@@ -14,6 +14,10 @@ import Mathlib
 -- prime valuations, in particular for every degree congruent to 2 modulo 4.
 -- A fourth-order expansion plus a residue count proves that the transposition
 -- criterion itself holds for a set of degrees of natural density one.
+-- Iterating the smooth-number estimate four times makes the weighted reciprocal
+-- sum over reducible degrees finite. Mathlib's theorem on logarithmically
+-- weighted prime sums in progressions now gives infinitely many prime degrees
+-- congruent to 3 modulo 4 with the full symmetric group.
 
 namespace OMA.R_oeis_a218465_R1_H3_R1
 open OMA.S_oeis_a218465 Polynomial Finset
@@ -580,13 +584,15 @@ lemma small_gcd_count {x y A D N : ℕ} (hy : 1 ≤ y) (hA : A ≤ 4^N) (s : Fin
 /-- Count the surviving constants. An m in the exceptional set is small, smooth,
 has a large gcd(m,p-1), or contributes a lattice point for one of the few
 prime divisors of a^(2d)-1. The bound is uniform in the two cutoffs y,D. -/
-lemma obstruction_count {y D N : ℕ} (hy : 1 ≤ y) (hD : 0 < D) (hN : 1 ≤ N)
+lemma count_with_smooth_bound {B : ℝ} {y D N : ℕ} (hy : 1 ≤ y) (hD : 0 < D) (hN : 1 ≤ N)
+    (hb : ∀ u : Finset ℕ, (∀ m ∈ u, 1 ≤ m ∧ m ≤ 4^N ∧
+      (N:ℝ)/2 ≤ Real.log m ∧ ∀ p : ℕ, p.Prime → p ∣ m → p ≤ y) → (u.card:ℝ) ≤ B)
     (s : Finset ℕ)
     (hs : ∀ m ∈ s, 1 ≤ m ∧ m ≤ 4^N ∧
       ∃ a : ℕ, 1 < a ∧ a^2 ≤ 2*m-1 ∧ a ∣ 2*m-1 ∧
         ∀ p : ℕ, p.Prime → p ∣ m → p ∣ a ^ (2 * m.gcd (p-1)) - 1) :
     (s.card:ℝ) ≤ 2*(2:ℝ)^N +
-      (2*4^N * Real.log y * (1 + Real.log y) / (N / (2:ℝ)) +
+      (B +
       (4^N * (1 + Real.log (4^N)) * (1 / (D:ℝ)) +
       (D:ℝ)*(4*D*N) * ((2*4^N/y)*(1 + Real.log (2*2^N)) + 2*2^N))) := by
   let x : ℕ := 4^N
@@ -633,7 +639,7 @@ lemma obstruction_count {y D N : ℕ} (hy : 1 ≤ y) (hD : 0 < D) (hN : 1 ≤ N)
         obtain ⟨p,hp,hpd,hq⟩ := hq
         exact .inr ⟨hb,p,hp,hq,hpd⟩
     · intro u hu
-      simpa [x] using smooth_count hy (N/(2:ℝ)) (by positivity) u hu
+      exact hb u hu
     · intro u hu
       apply divide_count u
         (fun m => 1 ≤ m ∧ m ≤ x ∧ ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ D < m.gcd (p-1))
@@ -651,6 +657,18 @@ lemma obstruction_count {y D N : ℕ} (hy : 1 ≤ y) (hD : 0 < D) (hN : 1 ≤ N)
         simpa [x] using large_gcd_count hx hD v hv
       · intro v hv
         simpa [x,A] using small_gcd_count hy hA v hv
+
+lemma obstruction_count {y D N : ℕ} (hy : 1 ≤ y) (hD : 0 < D) (hN : 1 ≤ N)
+    (s : Finset ℕ)
+    (hs : ∀ m ∈ s, 1 ≤ m ∧ m ≤ 4^N ∧
+      ∃ a : ℕ, 1 < a ∧ a^2 ≤ 2*m-1 ∧ a ∣ 2*m-1 ∧
+        ∀ p : ℕ, p.Prime → p ∣ m → p ∣ a ^ (2 * m.gcd (p-1)) - 1) :
+    (s.card:ℝ) ≤ 2*(2:ℝ)^N +
+      (2*4^N * Real.log y * (1 + Real.log y) / (N / (2:ℝ)) +
+      (4^N * (1 + Real.log (4^N)) * (1 / (D:ℝ)) +
+      (D:ℝ)*(4*D*N) * ((2*4^N/y)*(1 + Real.log (2*2^N)) + 2*2^N))) := by
+  exact count_with_smooth_bound hy hD hN (fun u hu => by
+    simpa using smooth_count hy (N/(2:ℝ)) (by positivity) u hu) s hs
 
 open Filter Topology
 
@@ -1800,6 +1818,441 @@ theorem transposition_density :
       ∃ σ : f.Gal, (Gal.galActionHom f ℂ σ).IsSwap)).card : ℝ) / x) atTop (𝓝 1) :=
   density_one_of_valuation _ fun _ _ _ _ hp hn ha hu he => swap_of_odd_valuation hp hn ha hu he
 
+lemma log_drop {y H : ℕ} {L : ℝ} (hy : 1 ≤ y) (hL : 0 < L) (hl : Real.log y ≤ L)
+    (k x : ℕ) (s : Finset ℕ)
+    (hs : ∀ m ∈ s, 1 ≤ m ∧ m ≤ x ∧ k*L ≤ Real.log m ∧
+      ∀ p : ℕ, p.Prime → p ∣ m → p ≤ y ∧ m.factorization p ≤ H) :
+    (s.card:ℝ) ≤ x * (H * Real.log y * (1 + Real.log y) / L)^k := by
+  have hy' : 0 ≤ Real.log y := Real.log_nonneg (by exact_mod_cast hy)
+  induction k generalizing s x with
+  | zero =>
+    have h : s ⊆ Icc 1 x := fun m hm => mem_Icc.mpr ⟨(hs m hm).1,(hs m hm).2.1⟩
+    simpa [Nat.card_Icc] using card_le_card h
+  | succ k ih =>
+    let B := H * Real.log y * (1 + Real.log y) / L
+    have he (m : ℕ) (hm : m ∈ s) :
+        Real.log m = ∑ p ∈ Icc 1 y, (m.factorization p:ℝ) * Real.log p := by
+      rw [Real.log_nat_eq_sum_factorization]
+      apply Finsupp.sum_of_support_subset _ _ _ (by simp)
+      rw [Nat.support_factorization]
+      intro p hp
+      obtain ⟨pr,hd,_⟩ := Nat.mem_primeFactors.mp hp
+      exact mem_Icc.mpr ⟨pr.pos,((hs m hm).2.2.2 p pr hd).1⟩
+    have h₁ (p : ℕ) (hp : p ∈ Icc 1 y) :
+        ∑ m ∈ s, (m.factorization p:ℝ)*Real.log p ≤
+        ((x:ℝ)*B^k*(H*Real.log y))*(1/p) := by
+      obtain ⟨hp₁,hp₂⟩ := mem_Icc.mp hp
+      let t := s.filter (fun m => p ∣ m)
+      have ht : (t.card:ℝ) ≤ (x:ℝ)/p * B^k := by
+        have hi : Set.InjOn (fun m => m/p) (t:Set ℕ) := by
+          intro a ha b hb h
+          have h₁ := Nat.mul_div_cancel' (mem_filter.mp ha).2
+          have h₂ := Nat.mul_div_cancel' (mem_filter.mp hb).2
+          dsimp only at h
+          exact h₁.symm.trans (by rw [h,h₂])
+        rw [← card_image_iff.mpr hi]
+        refine (ih (x/p) _ ?_).trans
+          (mul_le_mul_of_nonneg_right Nat.cast_div_le (by positivity))
+        intro a ha
+        obtain ⟨m,hm,rfl⟩ := mem_image.mp ha
+        obtain ⟨hm,hd⟩ := mem_filter.mp hm
+        obtain ⟨hm₁,hm₂,h₃,h₄⟩ := hs m hm
+        have hq := Nat.div_pos (Nat.le_of_dvd hm₁ hd) hp₁
+        have hq' := Nat.div_dvd_of_dvd hd
+        refine ⟨hq,Nat.div_le_div_right hm₂,?_,?_⟩
+        · have hlog := Real.log_mul (show (p:ℝ) ≠ 0 by positivity)
+            (show (↑(m/p):ℝ) ≠ 0 by positivity)
+          rw [← Nat.cast_mul,Nat.mul_div_cancel' hd] at hlog
+          have hy₁ : Real.log p ≤ Real.log y :=
+            Real.log_le_log (by positivity) (by exact_mod_cast hp₂)
+          rw [Nat.cast_succ] at h₃
+          linarith
+        · intro q hq₁ hq₂
+          obtain ⟨h₅,h₆⟩ := h₄ q hq₁ (hq₂.trans hq')
+          exact ⟨h₅,le_trans (Finsupp.le_def.mp
+            ((Nat.factorization_le_iff_dvd (by omega) (by omega)).mpr hq') q) h₆⟩
+      calc
+        _ = ∑ m ∈ t, (m.factorization p:ℝ)*Real.log p := by
+          unfold t
+          rw [sum_filter]
+          apply sum_congr rfl
+          intro m _
+          split_ifs with h
+          · rfl
+          · simp [Nat.factorization_eq_zero_of_not_dvd h]
+        _ ≤ ∑ _m ∈ t, (H:ℝ)*Real.log y := by
+          apply sum_le_sum
+          intro m hm
+          obtain ⟨hm,hd⟩ := mem_filter.mp hm
+          have hf : m.factorization p ≤ H := by
+            by_cases h : p.Prime
+            · exact ((hs m hm).2.2.2 p h hd).2
+            · simp [Nat.factorization_eq_zero_of_not_prime _ h]
+          have h₅ : Real.log p ≤ Real.log y :=
+            Real.log_le_log (by positivity) (by exact_mod_cast hp₂)
+          exact (mul_le_mul_of_nonneg_left h₅ (by positivity)).trans
+            (mul_le_mul_of_nonneg_right (by exact_mod_cast hf) hy')
+        _ ≤ _ := by
+          rw [sum_const,nsmul_eq_mul]
+          exact (mul_le_mul_of_nonneg_right ht (by positivity : 0 ≤ (H:ℝ)*Real.log y)).trans
+            (le_of_eq (by ring))
+    rw [pow_succ,← mul_assoc,← mul_div_assoc,le_div_iff₀ hL]
+    calc
+      _ = ∑ _m ∈ s, L := by simp
+      _ ≤ ∑ m ∈ s, Real.log m := by
+        apply sum_le_sum
+        intro m hm
+        have h := (hs m hm).2.2.1
+        rw [Nat.cast_succ] at h
+        nlinarith [Nat.cast_nonneg (α:=ℝ) k]
+      _ = ∑ p ∈ Icc 1 y, ∑ m ∈ s, (m.factorization p:ℝ)*Real.log p := by
+        rw [sum_comm]
+        exact sum_congr rfl he
+      _ ≤ ∑ p ∈ Icc 1 y, ((x:ℝ)*B^k*(H*Real.log y))*(1/p) := sum_le_sum h₁
+      _ ≤ _ := by
+        rw [← mul_sum]
+        have hB : 0 ≤ B := by unfold B;positivity
+        exact (mul_le_mul_of_nonneg_left (harmonic_sum y)
+          (by positivity : 0 ≤ (x:ℝ)*B^k*(H*Real.log y))).trans (le_of_eq (by rw [mul_assoc]))
+
+lemma high_power_count {x y H : ℕ} (s : Finset ℕ)
+    (hs : ∀ m ∈ s, 1 ≤ m ∧ m ≤ x ∧ ∃ p ∈ Icc 2 y, p^H ∣ m) :
+    (s.card:ℝ) ≤ y * (x/(2:ℝ)^H) := by
+  calc
+    _ ≤ ∑ _p ∈ Icc 2 y, (x:ℝ)/2^H := by
+      apply cover_count s (Icc 2 y) (fun p m => 1 ≤ m ∧ m ≤ x ∧ p^H ∣ m)
+      · intro m hm
+        obtain ⟨h₁,h₂,p,hp,hd⟩ := hs m hm
+        exact ⟨p,hp,h₁,h₂,hd⟩
+      · intro p hp t ht
+        have h : t.card ≤ x / p^H := by
+          rw [← Nat.card_multiples']
+          apply card_le_card
+          intro m hm
+          obtain ⟨h₁,h₂,h₃⟩ := ht m hm
+          exact mem_filter.mpr ⟨mem_range.mpr (by omega),by omega,h₃⟩
+        refine (Nat.cast_le.mpr h).trans (Nat.cast_div_le.trans ?_)
+        push_cast
+        apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+        exact_mod_cast Nat.pow_le_pow_left (mem_Icc.mp hp).1 H
+    _ ≤ _ := by
+      rw [sum_const,nsmul_eq_mul,Nat.card_Icc]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast (show y+1-2≤y by omega)) (by positivity)
+
+set_option maxHeartbeats 500000 in
+lemma smooth_power {x N H : ℕ} (hu : N^32 ≤ 2^H) (hv : (H:ℝ) ≤ 96*Real.log N) (hN : 1 ≤ N)
+    (hlog : 1 ≤ Real.log N) (hsmall : 16 * Real.log N ≤ N/(8:ℝ))
+    (s : Finset ℕ) (hs : ∀ m ∈ s, 1 ≤ m ∧ m ≤ x ∧
+      (N:ℝ)/2 ≤ Real.log m ∧ ∀ p : ℕ, p.Prime → p ∣ m → p ≤ N^16) :
+    (s.card:ℝ) ≤ x/(N:ℝ)^16 + x*(208896*(Real.log N)^3/N)^4 := by
+  apply divide_count s
+    (fun m => 1 ≤ m ∧ m ≤ x ∧ ∃ p ∈ Icc 2 (N^16),p^H ∣ m)
+    (fun m => 1 ≤ m ∧ m ≤ x ∧ (4:ℕ)*(N/(8:ℝ)) ≤ Real.log m ∧
+      ∀ p : ℕ, p.Prime → p ∣ m → p ≤ N^16 ∧ m.factorization p ≤ H)
+  · intro m hm
+    obtain ⟨h₁,h₂,h₃,h₄⟩ := hs m hm
+    by_cases he : ∃ p ∈ Icc 2 (N^16),p^H ∣ m
+    · exact .inl ⟨h₁,h₂,he⟩
+    · right
+      refine ⟨h₁,h₂,by push_cast;linarith,?_⟩
+      intro p hp hd
+      refine ⟨h₄ p hp hd,?_⟩
+      by_contra! h
+      exact he ⟨p,mem_Icc.mpr ⟨hp.two_le,h₄ p hp hd⟩,
+        (hp.pow_dvd_iff_le_factorization (by omega)).mpr h.le⟩
+  · intro t ht
+    have h := high_power_count t ht
+    push_cast at h
+    have hu' : (N:ℝ)^32 ≤ 2^H := by exact_mod_cast hu
+    refine h.trans ?_
+    calc
+      _ ≤ (N:ℝ)^16 * (x / (N:ℝ)^32) := by gcongr
+      _ = _ := by field_simp
+  · intro t ht
+    have h₀ : Real.log (↑(N^16):ℝ) ≤ N/(8:ℝ) := by
+      rw [Nat.cast_pow,Real.log_pow]
+      exact_mod_cast hsmall
+    have h := log_drop (H:=H) (Nat.one_le_pow _ _ hN) (by positivity) h₀ 4 x t ht
+    rw [Nat.cast_pow,Real.log_pow] at h
+    push_cast at h
+    have h₁ : 0 < Real.log N := by linarith
+    refine h.trans ?_
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    apply pow_le_pow_left₀ (by positivity)
+    calc
+      _ ≤ (96*Real.log N) * (16*Real.log N) * (17*Real.log N) / (N/(8:ℝ)) := by
+        gcongr
+        linarith
+      _ = _ := by ring
+
+lemma exponent_exists (N : ℕ) (hN : 1 ≤ N) (hlog : 1 ≤ Real.log N) :
+    ∃ H : ℕ, N^32 ≤ 2^H ∧ (H:ℝ) ≤ 96*Real.log N := by
+  let H := 32*(Nat.log 2 N+1)
+  have hu : N^32 ≤ 2^H := by
+    unfold H
+    rw [mul_comm 32,pow_mul]
+    have hh : N < 2^(Nat.log 2 N+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 2) N
+    exact Nat.pow_le_pow_left hh.le 32
+  have hv : (H:ℝ) ≤ 96*Real.log N := by
+    have h := Nat.pow_log_le_self 2 (by omega : N ≠ 0)
+    have h' := Real.log_le_log (show (0:ℝ) < 2^(Nat.log 2 N) by positivity)
+      (show (2:ℝ)^(Nat.log 2 N) ≤ N by exact_mod_cast h)
+    rw [Real.log_pow] at h'
+    unfold H
+    push_cast
+    have h₂ : (1:ℝ)/2 ≤ Real.log 2 := by linarith only [Real.log_two_gt_d9]
+    linarith only [hlog,h',mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (α:=ℝ) (Nat.log 2 N))]
+  exact ⟨H,hu,hv⟩
+
+set_option maxHeartbeats 1300000 in
+lemma weighted_limit :
+    Tendsto (fun N : ℕ =>
+      (2*(2:ℝ)^N + (4^N/(N:ℝ)^16 + 4^N*(208896*(Real.log N)^3/N)^4 +
+      (4^N * (1 + Real.log (4^N)) * (1 / (N:ℝ)^5) +
+      (N:ℝ)^5*(4*N^5*N) * ((2*4^N/(N:ℝ)^16)*(1 + Real.log (2*2^N)) + 2*2^N)))) *
+      (N:ℝ)^3 / 4^N) atTop (𝓝 0) := by
+  have hp (k : ℕ) : Tendsto (fun n : ℕ => (n:ℝ)^k / 2^n) atTop (𝓝 0) :=
+    tendsto_pow_const_div_const_pow_of_one_lt k (by norm_num)
+  have hl : Tendsto (fun n : ℕ => (Real.log n)^12 / n) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      (Real.tendsto_pow_log_div_mul_add_atTop 1 0 12 (by norm_num)).comp
+        (tendsto_natCast_atTop_atTop (R:=ℝ))
+  have hi : Tendsto (fun n : ℕ => 1 / (n:ℝ)) atTop (𝓝 0) :=
+    tendsto_one_div_atTop_nhds_zero_nat
+  have h := ((hp 3).const_mul 2).add ((hi.pow 13).add
+    ((hl.const_mul (208896^4)).add ((((hi.pow 2).const_mul (1+8*(1+Real.log 2))).add
+      (hi.const_mul (Real.log 4+8*Real.log 2))).add ((hp 14).const_mul 8))))
+  simp only [mul_zero,zero_add,zero_pow (by decide : 2 ≠ 0),
+    zero_pow (by decide : 13 ≠ 0)] at h
+  apply h.congr'
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [Real.log_pow,Real.log_mul (by norm_num) (by positivity),Real.log_pow,
+    show (4:ℝ) = 2*2 by norm_num,mul_pow]
+  field_simp
+  ring
+
+set_option maxHeartbeats 700000 in
+lemma weighted_count :
+    ∀ᶠ N : ℕ in atTop, ∀ s : Finset ℕ,
+      (∀ n ∈ s, 1 ≤ n ∧ n < 4^N ∧ ¬ Irreducible ((S n).map (Int.castRingHom ℚ))) →
+      (s.card:ℝ) * N^3 ≤ 4^N := by
+  have hl : Tendsto (fun n : ℕ => Real.log n / n) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 (by norm_num)).comp
+        (tendsto_natCast_atTop_atTop (R:=ℝ))
+  have hu : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  filter_upwards [eventually_ge_atTop 1,hu.eventually (eventually_ge_atTop 1),
+    hl.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1/128)),
+    weighted_limit.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1))] with N hN hlog hsmall ht
+  intro s hs
+  obtain ⟨H,h₁,h₂⟩ := exponent_exists N hN hlog
+  have hm : 16 * Real.log N ≤ N/(8:ℝ) := by
+    rw [div_lt_iff₀ (by positivity)] at hsmall
+    linarith
+  have h := count_with_smooth_bound (y:=N^16) (D:=N^5) (N:=N)
+    (Nat.one_le_pow _ _ hN) (by positivity) hN
+    (smooth_power (x:=4^N) h₁ h₂ hN hlog hm) (s.image Nat.succ) (by
+      intro m hm'
+      obtain ⟨n,hn,rfl⟩ := mem_image.mp hm'
+      obtain ⟨hn₁,hn₂,hp⟩ := hs n hn
+      obtain ⟨a,b,ha,hab,hb,_,hd⟩ := obstruction hn₁ hp
+      rw [show 2*n.succ - 1 = 2*n+1 by omega]
+      exact ⟨by omega,by omega,a,ha,by rw [pow_two,← hb];exact Nat.mul_le_mul_left _ hab,
+        ⟨b,hb.symm⟩,hd⟩)
+  rw [card_image_of_injective _ Nat.succ_injective] at h
+  push_cast at h
+  rw [div_lt_iff₀ (by positivity),one_mul] at ht
+  exact (mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ (N:ℝ)^3)).trans ht.le
+
+lemma sum_blocks (f : ℕ → ℝ) (hn : ∀ n, 0 ≤ f n)
+    (h : Summable fun k : ℕ => ∑ n ∈ Ico (4^k) (4^(k+1)), f n) :
+    Summable f := by
+  let g := fun k : ℕ => ∑ n ∈ Ico (4^k) (4^(k+1)), f n
+  apply summable_of_sum_range_le (c:=(∑' k : ℕ, g k) + f 0) hn
+  intro m
+  have he : ∑ k ∈ range m, g k = ∑ i ∈ range (4^m), f i - f 0 := by
+    have h₀ (k : ℕ) : g k = ∑ i ∈ range (4^(k+1)), f i - ∑ i ∈ range (4^k), f i :=
+      sum_Ico_eq_sub _ (Nat.pow_le_pow_right (by decide) (Nat.le_succ _))
+    simp only [h₀]
+    rw [sum_range_sub (fun k => ∑ i ∈ range (4^k), f i)]
+    simp
+  have hp : ∑ i ∈ range m, f i ≤ ∑ i ∈ range (4^m), f i :=
+    sum_le_sum_of_subset_of_nonneg (range_mono (Nat.lt_pow_self (by decide : 1 < 4)).le)
+      (fun i _ _ => hn i)
+  refine hp.trans ?_
+  rw [← sub_le_iff_le_add,← he]
+  exact h.sum_le_tsum _ (fun _ _ => sum_nonneg (fun n _ => hn n))
+
+open scoped Classical in
+lemma weighted_bad_bound :
+    ∀ᶠ k : ℕ in atTop,
+    (∑ n ∈ Ico (4^k) (4^(k+1)),
+      if ¬ Irreducible ((S n).map (Int.castRingHom ℚ)) then Real.log n / n else 0) ≤
+      (4*Real.log 4)*(1 / ((k:ℝ)+1)^2) := by
+  filter_upwards [(tendsto_add_atTop_nat 1).eventually weighted_count] with k hk
+  let s := (Ico (4^k) (4^(k+1))).filter fun n =>
+    ¬ Irreducible ((S n).map (Int.castRingHom ℚ))
+  have h₁ : 1 ≤ 4^k := Nat.one_le_pow _ _ (by decide)
+  have h := hk s fun n hn => by
+    obtain ⟨ha,hb⟩ := mem_filter.mp hn
+    obtain ⟨hc,hd⟩ := mem_Ico.mp ha
+    exact ⟨h₁.trans hc,hd,hb⟩
+  rw [Nat.cast_succ,pow_succ (4:ℝ) k] at h
+  rw [← sum_filter]
+  have hl : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  calc
+    _ ≤ ∑ _n ∈ s, (((k:ℝ)+1) * Real.log 4 / 4^k) := by
+      apply sum_le_sum
+      intro n hn
+      obtain ⟨h₂,h₃⟩ := mem_Ico.mp (mem_filter.mp hn).1
+      have hn' := h₁.trans h₂
+      have h₄ := Real.log_le_log (show 0 < (n:ℝ) by positivity)
+        (show (n:ℝ) ≤ 4^(k+1) by exact_mod_cast h₃.le)
+      rw [Real.log_pow,Nat.cast_succ] at h₄
+      refine (div_le_div_of_nonneg_right h₄ (by positivity)).trans ?_
+      apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+      exact_mod_cast h₂
+    _ ≤ _ := by
+      rw [sum_const,nsmul_eq_mul]
+      calc
+        _ = ((s.card:ℝ)*((k:ℝ)+1)^3)*Real.log 4 / (4^k*((k:ℝ)+1)^2) := by field_simp
+        _ ≤ ((4:ℝ)^k*4)*Real.log 4 / (4^k*((k:ℝ)+1)^2) := by
+          exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right h hl) (by positivity)
+        _ = _ := by field_simp
+
+open scoped Classical in
+/-- The logarithmically weighted reciprocal sum of the reducible degrees converges. -/
+theorem weighted_reducible :
+    Summable (fun n : ℕ =>
+      if ¬ Irreducible ((S n).map (Int.castRingHom ℚ)) then Real.log n / n else 0) := by
+  have hn (n : ℕ) : 0 ≤
+      if ¬ Irreducible ((S n).map (Int.castRingHom ℚ)) then Real.log n / n else 0 := by
+    split
+    · rcases n with _|n
+      · simp
+      · exact div_nonneg (Real.log_nonneg (by exact_mod_cast Nat.succ_pos n)) (by positivity)
+    · exact le_rfl
+  apply sum_blocks _ hn
+  have hs : Summable (fun k : ℕ => 1/((k:ℝ)+1)^2) := by
+    simpa using (summable_nat_add_iff 1).mpr
+      (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))
+  apply Summable.of_norm_bounded_eventually (hs.mul_left (4*Real.log 4))
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [weighted_bad_bound] with k h
+  rw [Real.norm_eq_abs,abs_of_nonneg (sum_nonneg fun n _ => hn n)]
+  exact h
+
+lemma symmetric_local (n : ℕ) (hn : 1 ≤ n)
+    (hi : Irreducible ((S n).map (Int.castRingHom ℚ)))
+    (h2 : 2 ≤ n → ¬ n.Prime →
+    let f := (S n).map (Int.castRingHom ℚ)
+    letI : Fact ((f.map (algebraMap ℚ ℂ)).Splits) := ⟨IsAlgClosed.splits _⟩
+    MulAction.IsPreprimitive (Gal.galActionHom f ℂ).range (f.rootSet ℂ))
+    (h3 : 2 ≤ n → 
+    (¬ ∃ (p d : ℕ) (u : ℤ), p.Prime ∧ ¬ (p:ℤ) ∣ 2*((n:ℤ)+1) ∧ ¬ (p:ℤ) ∣ 2*(n:ℤ)+3 ∧
+      ¬ (p:ℤ) ∣ u ∧ (2*(n:ℤ)+3)^(n+2) - (-(2*(n:ℤ)+1))^n = (p:ℤ)^(2*d+1)*u) →
+    let f := (S n).map (Int.castRingHom ℚ)
+    letI : Fact ((f.map (algebraMap ℚ ℂ)).Splits) := ⟨IsAlgClosed.splits _⟩
+    letI : DecidableEq (f.rootSet ℂ) := Classical.decEq _
+    ∃ σ : f.Gal, (Gal.galActionHom f ℂ σ).IsSwap) :
+    Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n)) := by
+  let f := (S n).map (Int.castRingHom ℚ)
+  let : Fact ((f.map (algebraMap ℚ ℂ)).Splits) := ⟨IsAlgClosed.splits _⟩
+  let : DecidableEq (f.rootSet ℂ) := Classical.decEq _
+  let ρ := Gal.galActionHom f ℂ
+  have hc : Fintype.card (f.rootSet ℂ) = n := by
+    rw [card_rootSet_eq_natDegree hi.separable (IsAlgClosed.splits _)]
+    exact ((digit_degree n).1.natDegree_map _).trans (digit_degree n).2
+  suffices hs : Function.Surjective ρ from
+    ⟨(MulEquiv.ofBijective ρ ⟨Gal.galActionHom_injective _ _, hs⟩).trans
+      (Equiv.permCongrHom (Fintype.equivFinOfCardEq hc))⟩
+  by_cases h : 2 ≤ n
+  · have : MulAction.IsPretransitive ρ.range (f.rootSet ℂ) := by
+      constructor
+      intro x y
+      obtain ⟨σ,hσ⟩ := (Gal.galAction_isPretransitive f ℂ hi).exists_smul_eq x y
+      exact ⟨⟨ρ σ,σ,rfl⟩,hσ⟩
+    have hp : MulAction.IsPreprimitive ρ.range (f.rootSet ℂ) := by
+      by_cases pr : n.Prime
+      · exact MulAction.IsPreprimitive.of_prime_card (by rw [Nat.card_eq_fintype_card,hc];exact pr)
+      · exact h2 h pr
+    have hs : ∃ σ : f.Gal, (ρ σ).IsSwap := by
+      by_cases he : ∃ (p d : ℕ) (u : ℤ), p.Prime ∧ ¬ (p:ℤ) ∣ 2*((n:ℤ)+1) ∧
+          ¬ (p:ℤ) ∣ 2*(n:ℤ)+3 ∧ ¬ (p:ℤ) ∣ u ∧
+          (2*(n:ℤ)+3)^(n+2) - (-(2*(n:ℤ)+1))^n = (p:ℤ)^(2*d+1)*u
+      · obtain ⟨p,d,u,hp,hn,ha,hu,he⟩ := he
+        exact swap_of_odd_valuation hp hn ha hu he
+      · exact h3 h he
+    obtain ⟨σ,hσ⟩ := hs
+    exact MonoidHom.range_eq_top.mp
+      (Equiv.Perm.subgroup_eq_top_of_isPreprimitive_of_isSwap_mem hp _ hσ ⟨σ,rfl⟩)
+  · have := (Nat.card_eq_one_iff_unique (α:=f.rootSet ℂ)).mp
+      (by rw [Nat.card_eq_fintype_card,hc];omega) |>.1
+    exact fun g => ⟨1,Subsingleton.elim _ _⟩
+
+theorem prime_three_symmetry {n : ℕ} (hp : n.Prime) (hn : n%4 = 3)
+    (hi : Irreducible ((S n).map (Int.castRingHom ℚ))) :
+    Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n)) := by
+  apply symmetric_local n hp.pos hi (fun _ h => (h hp).elim)
+  intro _ he
+  exact ((residue_if_no_prime he).1 (by omega)).elim
+
+lemma prime_weight (n : ℕ) :
+    (if n.Prime then ArithmeticFunction.vonMangoldt.residueClass (3:ZMod 4) n else 0) / (n:ℝ) =
+    if n.Prime ∧ n%4 = 3 then Real.log n / n else 0 := by
+  by_cases hp : n.Prime
+  · have h : ((n:ZMod 4) = 3) ↔ n%4 = 3 := by
+      exact ZMod.natCast_eq_natCast_iff n 3 4
+    simp [hp,ArithmeticFunction.vonMangoldt.residueClass,Set.indicator,
+      ArithmeticFunction.vonMangoldt_apply_prime hp,h,ite_div]
+  · simp [hp]
+
+lemma weight_nonnegative (n : ℕ) : 0 ≤ Real.log n / n := by
+  rcases n with _|n
+  · simp
+  · exact div_nonneg (Real.log_nonneg (by exact_mod_cast Nat.succ_pos n)) (by positivity)
+
+open scoped Classical in
+/-- Full symmetry holds for prime degrees 3 mod 4 carrying a divergent
+logarithmically weighted reciprocal sum. -/
+theorem weighted_full_symmetry :
+    ¬ Summable (fun n : ℕ =>
+      if n.Prime ∧ n%4 = 3 ∧
+          Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n))
+        then Real.log n / n else 0) := by
+  intro h
+  have h₀ : IsUnit (3:ZMod 4) := (ZMod.isUnit_iff_coprime 3 4).mpr (by decide)
+  apply ArithmeticFunction.vonMangoldt.not_summable_residueClass_prime_div h₀
+  refine Summable.of_nonneg_of_le ?_ ?_ (h.add weighted_reducible)
+  · intro n
+    rw [prime_weight]
+    split
+    · exact weight_nonnegative n
+    · exact le_rfl
+  · intro n
+    rw [prime_weight]
+    have h₁ := weight_nonnegative n
+    split
+    · rename_i ht
+      by_cases hi : Irreducible ((S n).map (Int.castRingHom ℚ))
+      · rw [if_pos ⟨ht.1,ht.2,prime_three_symmetry ht.1 ht.2 hi⟩,if_neg (not_not.mpr hi),add_zero]
+      · rw [if_pos hi]
+        split <;> linarith
+    · split_ifs <;> linarith
+
+/-- Infinitely many prime degrees congruent to 3 modulo 4 have the full
+symmetric group required in Sun's Galois conjecture. -/
+theorem infinitely_many_full_symmetric :
+    Set.Infinite {n : ℕ | n.Prime ∧ n%4 = 3 ∧
+      Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n))} := by
+  classical
+  intro hf
+  apply weighted_full_symmetry
+  apply summable_of_ne_finset_zero (s:=hf.toFinset)
+  intro n hn
+  exact if_neg (fun h => hn (hf.mem_toFinset.mpr h))
+
 /-- The subfamily of degrees passing the factor-constant test. -/
 def H1 : Prop :=
   ∀ n : ℕ, 1 ≤ n → (∃ a b : ℕ, 1 < a ∧ a ≤ b ∧ a*b = 2*n+1 ∧ a.Coprime b ∧
@@ -1827,41 +2280,10 @@ def H3 : Prop :=
 
 theorem main : H1 → H2 → H3 → OMA.R_oeis_a218465_R1.H3 := by
   intro h1 h2 h3 n hn
-  let f := (S n).map (Int.castRingHom ℚ)
-  let : Fact ((f.map (algebraMap ℚ ℂ)).Splits) := ⟨IsAlgClosed.splits _⟩
-  let : DecidableEq (f.rootSet ℂ) := Classical.decEq _
-  have hi : Irreducible f := by
+  have hi : Irreducible ((S n).map (Int.castRingHom ℚ)) := by
     by_contra h
     exact h (h1 n hn (obstruction hn h))
-  let ρ := Gal.galActionHom f ℂ
-  have hc : Fintype.card (f.rootSet ℂ) = n := by
-    rw [card_rootSet_eq_natDegree hi.separable (IsAlgClosed.splits _)]
-    exact ((digit_degree n).1.natDegree_map _).trans (digit_degree n).2
-  suffices hs : Function.Surjective ρ from
-    ⟨(MulEquiv.ofBijective ρ ⟨Gal.galActionHom_injective _ _, hs⟩).trans
-      (Equiv.permCongrHom (Fintype.equivFinOfCardEq hc))⟩
-  by_cases h : 2 ≤ n
-  · have : MulAction.IsPretransitive ρ.range (f.rootSet ℂ) := by
-      constructor
-      intro x y
-      obtain ⟨σ,hσ⟩ := (Gal.galAction_isPretransitive f ℂ hi).exists_smul_eq x y
-      exact ⟨⟨ρ σ,σ,rfl⟩,hσ⟩
-    have hp : MulAction.IsPreprimitive ρ.range (f.rootSet ℂ) := by
-      by_cases pr : n.Prime
-      · exact MulAction.IsPreprimitive.of_prime_card (by rw [Nat.card_eq_fintype_card,hc];exact pr)
-      · exact h2 n h pr hi
-    have hs : ∃ σ : f.Gal, (ρ σ).IsSwap := by
-      by_cases he : ∃ (p d : ℕ) (u : ℤ), p.Prime ∧ ¬ (p:ℤ) ∣ 2*((n:ℤ)+1) ∧
-          ¬ (p:ℤ) ∣ 2*(n:ℤ)+3 ∧ ¬ (p:ℤ) ∣ u ∧
-          (2*(n:ℤ)+3)^(n+2) - (-(2*(n:ℤ)+1))^n = (p:ℤ)^(2*d+1)*u
-      · obtain ⟨p,d,u,hp,hn,ha,hu,he⟩ := he
-        exact swap_of_odd_valuation hp hn ha hu he
-      · exact h3 n h (fun ht => he (fourth_certificate ht)) he hi
-    obtain ⟨σ,hσ⟩ := hs
-    exact MonoidHom.range_eq_top.mp
-      (Equiv.Perm.subgroup_eq_top_of_isPreprimitive_of_isSwap_mem hp _ hσ ⟨σ,rfl⟩)
-  · have := (Nat.card_eq_one_iff_unique (α:=f.rootSet ℂ)).mp
-      (by rw [Nat.card_eq_fintype_card,hc];omega) |>.1
-    exact fun g => ⟨1,Subsingleton.elim _ _⟩
+  exact symmetric_local n hn hi (fun h pr => h2 n h pr hi)
+    (fun h he => h3 n h (fun ht => he (fourth_certificate ht)) he hi)
 
 end OMA.R_oeis_a218465_R1_H3_R1
