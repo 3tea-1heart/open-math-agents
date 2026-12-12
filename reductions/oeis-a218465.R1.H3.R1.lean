@@ -4,23 +4,29 @@ import Mathlib
 -- Reduction of the Galois group step for A218465
 -- Credit: @koganei
 -- Original conjecture by Zhi-Wei Sun. Parent reduction by @EN1AK.
--- The sparse identity, unit-disk argument and special cases were discussed by
+-- The sparse identity, unit-disk argument, coprime constants, differential
+-- and discriminant formulas, local valuations and earlier infinite families
+-- with n+1 prime are due here to the following comment by
 -- @ckpxgfnksd-max on the statement PR (https://github.com/lefttosolve2/open-math-agents/pull/61708#issuecomment-7623813852).
 -- Here one takes the product of roots of a monic factor modulo every prime
 -- dividing n+1. This imposes simultaneous congruences on its constant term.
 -- The proof below bounds the number of surviving degrees by elementary counting.
 -- Separately, it computes a square class for the discriminant, uses the Mathlib
 -- one-collision theorem by Thomas Browning and derives transpositions from odd
--- prime valuations, in particular for every degree congruent to 2 modulo 4.
+-- prime valuations, in particular for every degree congruent to 2 or 3 mod 4.
 -- A fourth-order expansion plus a residue count proves that the transposition
 -- criterion itself holds for a set of degrees of natural density one.
 -- Iterating the smooth-number estimate four times makes the weighted reciprocal
 -- sum over reducible degrees finite. Mathlib's theorem on logarithmically
 -- weighted prime sums in progressions now gives infinitely many prime degrees
--- congruent to 3 modulo 4 with the full symmetric group.
+-- with full symmetry in every arithmetic progression with coprime residue
+-- and modulus. See weighted_full_progression and full_symmetric_progression.
 
 namespace OMA.R_oeis_a218465_R1_H3_R1
 open OMA.S_oeis_a218465 Polynomial Finset
+
+
+/-! ## The odd-digit polynomial and the obstruction from factor constants -/
 
 lemma digit_step (n : ℕ) :
     S (n+1) = S n * X + C (2*(n:ℤ)+3) := by
@@ -204,7 +210,6 @@ theorem factor_constant_test {n p : ℕ} (hp : p.Prime) (hd : p ∣ n+1)
   · exact (Nat.modEq_iff_dvd' hl).mp hm'.symm
   · rw [Nat.sub_eq_zero_of_le hl]; exact dvd_zero _
 
-
 lemma split_coprime {n : ℕ} (hn : 1 ≤ n) (u v : ℤ[X]) (he : u*v = S n) :
     (u.eval 0).natAbs.Coprime (v.eval 0).natAbs := by
   refine Nat.coprime_of_dvd' fun k _ hu hv => Int.natCast_dvd_natCast.mp ?_
@@ -248,6 +253,8 @@ theorem obstruction {n : ℕ} (hn : 1 ≤ n)
   · exact ⟨_,_,large_constant hn v hv (Nat.pos_of_ne_zero dv) hd2,hl,
       by rw [mul_comm];exact hh, hco.symm, fun p hp hpd => factor_constant_test hp hpd v hv hd2⟩
 
+/-! ## An explicit criterion for irreducibility -/
+
 /-- A sufficient criterion involving one large prime factor of n+1. -/
 theorem large_prime {n p : ℕ} (hn : 1 ≤ n) (hp : p.Prime) (ho : p ≠ 2)
     (hd : p ∣ n+1) (hg : (n+1).Coprime (p-1)) (hl : n + 2*p < 2*p^2) :
@@ -282,6 +289,8 @@ theorem prime_square {n p : ℕ} (hp : p.Prime) (ho : p ≠ 2) (hm : n+1 = p^2) 
       have := Nat.le_of_dvd (by omega) h
       omega)
   · nlinarith
+
+/-! ## Counting the surviving degrees -/
 
 lemma cover_count (s I : Finset ℕ) (P : ℕ → ℕ → Prop) (B : ℕ → ℝ)
     (hc : ∀ m ∈ s, ∃ i ∈ I, P i m)
@@ -703,7 +712,6 @@ lemma cutoff_limit :
   field_simp
   ring
 
-
 /- Pass from the geometric cutoffs to all natural densities. -/
 set_option maxHeartbeats 1000000 in
 lemma density_zero_of_test (P : ℕ → Prop) [DecidablePred P]
@@ -776,6 +784,8 @@ theorem irreducible_density :
   field_simp
   linarith
 
+/-! ## Odd valuations and inertia in the splitting field -/
+
 open NumberField
 
 lemma int_mem_prime {R : Type} [CommRing R] {p : ℕ} (P : Ideal R)
@@ -828,6 +838,8 @@ lemma inertia_moves {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
   have h₃ (x : ↥(P.inertia (K ≃ₐ[ℚ] K))) : x.val = 1 :=
     by_contra fun hx => h _ hx x.property
   exact (h₃ _).trans (h₃ _).symm
+
+/-! ## A single collision among roots at a good prime -/
 
 lemma repeats_div_derivative {R : Type} [CommRing R] [DecidableEq R] (s : Multiset R) :
     ((s - s.dedup).map fun z => X - C z).prod ∣
@@ -898,6 +910,8 @@ lemma common_degree {R : Type} [CommRing R] [IsDomain R] {n : ℕ}
     rw [natDegree_add_C,natDegree_C_mul hn',natDegree_X]
   exact (natDegree_le_of_dvd hp (fun h0 => by rw [h0,natDegree_zero] at hdeg;contradiction)).trans
     hdeg.le
+
+/-! ## Transport between integral and complex roots -/
 
 lemma integral_splitting (u : ℤ[X]) (hm : u.Monic) :
     let f := u.map (Int.castRingHom ℚ)
@@ -1001,6 +1015,7 @@ lemma root_count_mod {R : Type} [CommRing R] [IsDomain R] {n p : ℕ}
 lemma normal_splitting {F : Type} [Field F] (f : F[X]) : Normal F f.SplittingField := by
   infer_instance
 
+/-! ## The square class of the discriminant -/
 
 lemma derivative_product {K : Type} [Field K] (s : Multiset K) :
     ∃ (ε : ℤ) (v : K), (ε = 1 ∨ ε = -1) ∧
@@ -1159,6 +1174,8 @@ theorem discriminant_square {K : Type} [Field K] [CharZero K] {n : ℕ}
   change _ = (ε:K)*8*m^(n+5)*(A^(n+2)-B^n)
   linear_combination 4*ε*m^5*h₄ - 64*m^10*v^2*h₅
 
+/-! ## Transpositions from the discriminant -/
+
 lemma ramified_square {K : Type} [Field K] [NumberField K] {p d : ℕ} {u : ℤ}
     (hp : p.Prime) (hu : ¬ (p:ℤ) ∣ u) (P : Ideal (𝓞 K)) [hP : P.IsPrime]
     [P.LiesOver (Ideal.span {(p:ℤ)})] {z : K} (he : z^2 = (p:K)^(2*d+1)*u) :
@@ -1256,6 +1273,8 @@ theorem swap_of_odd_valuation {n p d : ℕ} {u : ℤ} (hp : p.Prime)
   apply hσ
   apply (Gal.galActionHom_injective f ℂ)
   exact hx.trans (map_one (Gal.galActionHom f ℂ)).symm
+
+/-! ## A certificate for degrees congruent to 2 modulo 4 -/
 
 lemma nonsquare_factor {N : ℕ} (hN : ∀ q : ℕ, q^2 ≠ N) :
     ∃ p d u : ℕ, p.Prime ∧ ¬ p ∣ u ∧ N = p^(2*d+1)*u := by
@@ -1382,6 +1401,8 @@ lemma fourth_certificate {n : ℕ} (hn : n % 4 = 2) :
   obtain ⟨v,hv⟩ := odd_valuation_even_degree (by omega) hp ho
     (Int.natCast_dvd_natCast.not.mpr hu) ht
   exact ⟨p,d,v,hp,hv⟩
+
+/-! ## A fourth-order expansion and necessary conditions for failure -/
 
 lemma four_consecutive (a : ℤ) : (8:ℤ) ∣ a*(a-1)*(a-2)*(a-3) := by
   have h : ∀ b : ZMod 8, b*(b-1)*(b-2)*(b-3) = 0 := by decide
@@ -1565,6 +1586,29 @@ lemma residue_if_no_prime {n : ℕ}
     exact square_restrictions (m:=n+1) (t:=t) (z:=z) (s:=s) (by simpa using hs) (by simpa using hv)
   · push Not at hz
     exact (h (odd_outside rfl hQ hj he hv hz)).elim
+
+/-- A direct transposition test requiring no irreducibility assumption. -/
+theorem swap_class {n : ℕ}
+    (hn : n % 4 = 2 ∨ n % 4 = 3 ∨
+      ∃ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p % 3 = 2 ∧ p ∣ n+1) :
+    let f := (S n).map (Int.castRingHom ℚ)
+    letI : Fact ((f.map (algebraMap ℚ ℂ)).Splits) := ⟨IsAlgClosed.splits _⟩
+    letI : DecidableEq (f.rootSet ℂ) := Classical.decEq _
+    ∃ σ : f.Gal, (Gal.galActionHom f ℂ σ).IsSwap := by
+  have hc : ∃ (p d : ℕ) (u : ℤ), p.Prime ∧ ¬ (p:ℤ) ∣ 2*((n:ℤ)+1) ∧
+      ¬ (p:ℤ) ∣ 2*(n:ℤ)+3 ∧ ¬ (p:ℤ) ∣ u ∧
+      (2*(n:ℤ)+3)^(n+2) - (-(2*(n:ℤ)+1))^n = (p:ℤ)^(2*d+1)*u := by
+    by_contra h
+    obtain ⟨h₀,h₁⟩ := residue_if_no_prime h
+    rcases hn with hn|hn|⟨p,hp,ho,hr,hd⟩
+    · exact h (fourth_certificate hn)
+    · omega
+    · have := h₁ p hp hd ho
+      omega
+  obtain ⟨p,d,u,hp,hn,ha,hu,he⟩ := hc
+  exact swap_of_odd_valuation hp hn ha hu he
+
+/-! ## Density one for the transposition criterion -/
 
 lemma residue_product (m : ℕ) (hm : 0 < m)
     (h : ∀ p : ℕ, p.Prime → p ∣ m → p % 3 = 1) : m % 3 = 1 := by
@@ -1817,6 +1861,8 @@ theorem transposition_density :
       letI : DecidableEq (f.rootSet ℂ) := Classical.decEq _
       ∃ σ : f.Gal, (Gal.galActionHom f ℂ σ).IsSwap)).card : ℝ) / x) atTop (𝓝 1) :=
   density_one_of_valuation _ fun _ _ _ _ hp hn ha hu he => swap_of_odd_valuation hp hn ha hu he
+
+/-! ## An iterated count and a convergent sum over reducible degrees -/
 
 lemma log_drop {y H : ℕ} {L : ℝ} (hy : 1 ≤ y) (hL : 0 < L) (hl : Real.log y ≤ L)
     (k x : ℕ) (s : Finset ℕ)
@@ -2143,6 +2189,8 @@ theorem weighted_reducible :
   rw [Real.norm_eq_abs,abs_of_nonneg (sum_nonneg fun n _ => hn n)]
   exact h
 
+/-! ## Full symmetry for prime degrees in a progression -/
+
 lemma symmetric_local (n : ℕ) (hn : 1 ≤ n)
     (hi : Irreducible ((S n).map (Int.castRingHom ℚ)))
     (h2 : 2 ≤ n → ¬ n.Prime →
@@ -2252,6 +2300,92 @@ theorem infinitely_many_full_symmetric :
   apply summable_of_ne_finset_zero (s:=hf.toFinset)
   intro n hn
   exact if_neg (fun h => hn (hf.mem_toFinset.mpr h))
+
+lemma refine_progression {a q : ℕ} (hq : q ≠ 0) (ha : a.Coprime q) :
+    ∃ r b : ℕ, r ≠ 0 ∧ b.Coprime r ∧
+      ∀ n : ℕ, n ≡ b [MOD r] → n ≡ a [MOD q] ∧
+        (n.Prime → Irreducible ((S n).map (Int.castRingHom ℚ)) →
+          Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n))) := by
+  obtain ⟨p,hp,hp',hmod⟩ := Nat.forall_exists_prime_gt_and_modEq (q+2)
+    (by decide : 3 ≠ 0) (by decide : Nat.Coprime 2 3)
+  have hc : q.Coprime p :=
+    (hp'.coprime_iff_not_dvd.mpr fun h => by have := Nat.le_of_dvd (by omega) h;omega).symm
+  obtain ⟨b,hb,hb'⟩ := Nat.chineseRemainder hc a (p-1)
+  have hb₁ : b.Coprime q := by
+    apply Nat.coprime_of_dvd'
+    intro d _ hdb hdq
+    rw [← ha.gcd_eq_one]
+    exact Nat.dvd_gcd ((hb.dvd_iff hdq).mp hdb) hdq
+  have hb₂ : b.Coprime p := by
+    apply Nat.Coprime.symm
+    rw [hp'.coprime_iff_not_dvd,hb'.dvd_iff (dvd_refl _)]
+    intro h
+    have := Nat.le_of_dvd (by omega) h
+    omega
+  refine ⟨q*p,b,mul_ne_zero hq hp'.ne_zero,hb₁.mul_right hb₂,?_⟩
+  intro n hn
+  have h₀ := (hn.of_dvd (dvd_mul_left _ _)).trans hb'
+  have hd : p ∣ n+1 := ((h₀.add_right 1).dvd_iff (dvd_refl _)).mpr (by
+    rw [Nat.sub_add_cancel (by omega)])
+  refine ⟨(hn.of_dvd (dvd_mul_right _ _)).trans hb,?_⟩
+  intro hpr hi
+  apply symmetric_local n hpr.pos hi (fun _ h => (h hpr).elim)
+  intro _ he
+  have h₁ := (residue_if_no_prime he).2 p hp' hd (by omega)
+  change p%3 = 2 at hmod
+  omega
+
+open scoped Classical in
+/-- Every coprime progression contains prime degrees with full symmetry
+whose logarithmically weighted reciprocal sum diverges. -/
+theorem weighted_full_progression {a q : ℕ} (hq : q ≠ 0) (ha : a.Coprime q) :
+    ¬ Summable (fun n : ℕ =>
+      if n.Prime ∧ n ≡ a [MOD q] ∧
+          Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n))
+        then Real.log n / n else 0) := by
+  intro h
+  obtain ⟨r,b,hr,hb,href⟩ := refine_progression hq ha
+  have : NeZero r := ⟨hr⟩
+  have hw (n : ℕ) :
+      (if n.Prime then ArithmeticFunction.vonMangoldt.residueClass (b:ZMod r) n else 0) / (n:ℝ) =
+      if n.Prime ∧ n ≡ b [MOD r] then Real.log n / n else 0 := by
+    by_cases hp : n.Prime
+    · simp [hp,ArithmeticFunction.vonMangoldt.residueClass,Set.indicator,
+        ArithmeticFunction.vonMangoldt_apply_prime hp,ZMod.natCast_eq_natCast_iff,ite_div]
+    · simp [hp]
+  apply ArithmeticFunction.vonMangoldt.not_summable_residueClass_prime_div
+    ((ZMod.isUnit_iff_coprime b r).mpr hb)
+  refine Summable.of_nonneg_of_le ?_ ?_ (h.add weighted_reducible)
+  · intro n
+    rw [hw]
+    split
+    · exact weight_nonnegative n
+    · exact le_rfl
+  · intro n
+    rw [hw]
+    have h₁ := weight_nonnegative n
+    split
+    · rename_i ht
+      obtain ⟨h₂,h₃⟩ := href n ht.2
+      by_cases hi : Irreducible ((S n).map (Int.castRingHom ℚ))
+      · rw [if_pos ⟨ht.1,h₂,h₃ ht.1 hi⟩,if_neg (not_not.mpr hi),add_zero]
+      · rw [if_pos hi]
+        split <;> linarith
+    · split_ifs <;> linarith
+
+/-- Sun's full symmetric group occurs in infinitely many prime degrees
+in every arithmetic progression with coprime residue and modulus. -/
+theorem full_symmetric_progression {a q : ℕ} (hq : q ≠ 0) (ha : a.Coprime q) :
+    Set.Infinite {n : ℕ | n.Prime ∧ n ≡ a [MOD q] ∧
+      Nonempty (((S n).map (Int.castRingHom ℚ)).Gal ≃* Equiv.Perm (Fin n))} := by
+  classical
+  intro hf
+  apply weighted_full_progression hq ha
+  apply summable_of_ne_finset_zero (s:=hf.toFinset)
+  intro n hn
+  exact if_neg (fun h => hn (hf.mem_toFinset.mpr h))
+
+/-! ## Remaining hypotheses for the universal Galois group conjecture -/
 
 /-- The subfamily of degrees passing the factor-constant test. -/
 def H1 : Prop :=
