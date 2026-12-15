@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a130187
 import Mathlib
 
-namespace OMA.P_oeis_a130187
 
 open OMA.S_oeis_a130187 Nat
 
@@ -21,7 +20,7 @@ theorem dvd_df (n j : ℕ) (h : j ≤ n) : 2 * j + 1 ∣ (2 * n + 1)‼ := by
     · exact dvd_mul_right _ _
     · exact (ih (by omega)).mul_left _
 
-theorem main' : type_of% @OMA.S_oeis_a130187.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a130187.main := by
   intro n
   have ho : oddPart (n + 1) * 2 ^ (padicValNat 2 (n + 1)) = n + 1 :=
     Nat.div_mul_cancel pow_padicValNat_dvd
@@ -57,6 +56,4 @@ theorem main' : type_of% @OMA.S_oeis_a130187.main := by
   rw [Int.natAbs_pow, Int.natAbs_natCast]
   exact Nat.Coprime.pow_right _ (Nat.coprime_two_right.mpr hAodd)
 
-end OMA.P_oeis_a130187
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a130187.main := OMA.P_oeis_a130187.main'

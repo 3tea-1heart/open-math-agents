@@ -1,6 +1,5 @@
 import OMAReductions.R_OeisA234246_conjecture_1_R1_H2_R1
 
-namespace OMA.F1A234246
 
 open OeisA234246
 
@@ -16,7 +15,7 @@ theorem pos_of (n k r : ℕ) (hk1 : 1 ≤ k) (hkn : k < n)
   norm_num
 
 /-- `(c^2 g + c) (4 g) + 1 = (2 c g + 1)^2` and `(c^2 g - c) (4 g) + 1 = (2 c g - 1)^2`. -/
-theorem H1_holds : OMA.R_OeisA234246_conjecture_1_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_OeisA234246_conjecture_1_R1_H2_R1.H1 := by
   intro m g c hm hc hg
   have hc1 : 1 ≤ c := hc.pos
   constructor
@@ -35,6 +34,4 @@ theorem H1_holds : OMA.R_OeisA234246_conjecture_1_R1_H2_R1.H1 := by
     zify [h1, show 1 ≤ 2 * c * g by nlinarith]
     ring
 
-end OMA.F1A234246
 
-theorem OMA.solution : OMA.R_OeisA234246_conjecture_1_R1_H2_R1.H1 := OMA.F1A234246.H1_holds

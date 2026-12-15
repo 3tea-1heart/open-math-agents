@@ -7,9 +7,8 @@ import Mathlib.Tactic
 
 open PowerSeries
 
-namespace OMA.P_oeis_a111984
 
-theorem solution : type_of% @OMA.S_oeis_a111984.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a111984.main := by
   intro A S hA0 hS hA3
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   let φ : PowerSeries ℤ →+* PowerSeries (ZMod 5) := map (Int.castRingHom (ZMod 5))
@@ -54,6 +53,4 @@ theorem solution : type_of% @OMA.S_oeis_a111984.main := by
     · rw [hs5 p.1 (by omega) (by omega), zero_mul]
   · rw [coeff_expand_of_not_dvd (h := hd), zero_mul]
 
-end OMA.P_oeis_a111984
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a111984.main := OMA.P_oeis_a111984.solution

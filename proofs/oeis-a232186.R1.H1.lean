@@ -5,7 +5,6 @@ import Mathlib.Tactic
 -- Credit: @prathameshnium. Kernel-checked finite verification (decide +kernel): for every n in range, witnesses
 -- (p, q) packed 13 bits per n into one natural number, each checked by `decide`.
 
-namespace PolyH1_oeis_a232186
 
 /-- The target property. -/
 def P (n : ℕ) : Prop := ∃ p q : ℕ, 0 < q ∧ n = p + q ∧ p.Prime ∧ (p ^ 3 + n * q ^ 2).Prime
@@ -70,10 +69,8 @@ def W : ℕ := 10155095423819881887624775574573989776959229747406067674917036234
 
 theorem cert : go 98 3 W = true := by decide +kernel
 
-theorem solution' : OMA.R_oeis_a232186_R1.H1 := by
+theorem OMA.solution : OMA.R_oeis_a232186_R1.H1 := by
   intro n h1 h2
   exact go_sound 98 3 W cert n (by omega) (by omega)
 
-end PolyH1_oeis_a232186
 
-theorem OMA.solution : OMA.R_oeis_a232186_R1.H1 := PolyH1_oeis_a232186.solution'

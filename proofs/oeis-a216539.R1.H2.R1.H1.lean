@@ -6,7 +6,6 @@ A composite below 257² has a factor at most 256. For a prime endpoint we
 search for the two earlier primes at distances 6t and 12t, with 1 ≤ t ≤ 93.
 -/
 
-namespace PrimeProgressions
 
 private def isPrime (n : ℕ) : Bool :=
   if n ≤ 256 then decide n.Prime else n.gcd (Nat.factorial 256) == 1
@@ -35,7 +34,7 @@ private theorem checked :
     (List.range 128).all (fun b => (List.range 256).all fun r =>
       check (2 * (256 * b + r) + 1)) = true := by decide +kernel
 
-theorem complete : OMA.R_oeis_a216539_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_oeis_a216539_R1_H2_R1.H1 := by
   intro p lo hi hp
   have hodd := hp.odd_of_ne_two (by omega)
   obtain ⟨k, hk⟩ := hodd
@@ -54,6 +53,4 @@ theorem complete : OMA.R_oeis_a216539_R1_H2_R1.H1 := by
   · dsimp [d]; omega
   · omega
 
-end PrimeProgressions
 
-theorem OMA.solution : OMA.R_oeis_a216539_R1_H2_R1.H1 := PrimeProgressions.complete

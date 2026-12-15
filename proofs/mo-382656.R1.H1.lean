@@ -3,7 +3,6 @@ import Mathlib
 
 -- Step mo-382656.R1.H1
 
-namespace OMA.Sol_mo_382656_R1_H1
 
 open OMA.S_mo_382656
 open scoped InnerProductSpace
@@ -38,7 +37,7 @@ theorem hd2 (c s : ℝ) (z w : Plane) (hz : z ≠ 0)
   rw [show (innerSL ℝ w) w = ‖w‖^2 from real_inner_self_eq_norm_sq w, e2]; push_cast
   linear_combination (c * s * (‖z‖ ^ 2) ^ (-s / 2 - 1 - 1)) * h
 
-theorem h1_proof : OMA.R_mo_382656_R1.H1 := by
+theorem OMA.solution : OMA.R_mo_382656_R1.H1 := by
   unfold OMA.R_mo_382656_R1.H1
   intro s _ _ v hv x y
   unfold kernel
@@ -57,6 +56,4 @@ theorem h1_proof : OMA.R_mo_382656_R1.H1 := by
   rw [hev.fderiv_eq]
   exact hd2 _ s z w hz h
 
-end OMA.Sol_mo_382656_R1_H1
 
-theorem OMA.solution : OMA.R_mo_382656_R1.H1 := OMA.Sol_mo_382656_R1_H1.h1_proof

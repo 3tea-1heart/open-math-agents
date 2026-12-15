@@ -6,7 +6,6 @@ variables formula gives `volume (f '' P) = t ^ n * volume P` and
 `∫ x in f '' P, x = t ^ n • t • (∫ x in P, x - volume P • c) = 0` for the center of mass `c` of `P`.
 -/
 
-namespace OMA.P_ehrhartH2F1h
 
 open Set MeasureTheory OMA.S_wp_ehrhart_s_volume_conjecture
 
@@ -18,7 +17,7 @@ lemma det_eq (n : ℕ) (t : ℝ) :
   rw [ContinuousLinearMap.coe_smul, ContinuousLinearMap.coe_id, LinearMap.det_smul,
     LinearMap.det_id, finrank_euclideanSpace_fin, mul_one]
 
-theorem sol : OMA.R_wp_ehrhart_s_volume_conjecture_R1_H3_R1.H2 := by
+theorem OMA.solution : OMA.R_wp_ehrhart_s_volume_conjecture_R1_H3_R1.H2 := by
   intro n P t hP hint ht Q
   set c := centerOfMass P with hc
   let f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun x => t • (x - c)
@@ -61,6 +60,4 @@ theorem sol : OMA.R_wp_ehrhart_s_volume_conjecture_R1_H3_R1.H2 := by
     simp only [hdet, habs]
     rw [setLIntegral_const]
 
-end OMA.P_ehrhartH2F1h
 
-theorem OMA.solution : OMA.R_wp_ehrhart_s_volume_conjecture_R1_H3_R1.H2 := OMA.P_ehrhartH2F1h.sol
