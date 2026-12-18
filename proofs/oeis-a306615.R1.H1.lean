@@ -3,301 +3,80 @@ import Mathlib
 
 theorem OMA.solution : OMA.R_oeis_a306615_R1.H1 := by
   intro n h300 h4
-  interval_cases n
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 41, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 23, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 59, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨10, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 23, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 71, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨10, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 43, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 23, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 31, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨5, 101, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 101, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 107, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨7, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 59, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨5, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 31, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 137, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 149, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨5, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 31, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 79, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨16, 193, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 83, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 89, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 179, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 61, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 23, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨5, 271, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 47, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 191, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 97, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 197, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨9, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 103, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 103, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨14, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 53, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 43, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 73, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 227, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 79, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 239, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨10, 31, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 31, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 103, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 127, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨6, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 29, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 53, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 67, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨11, 89, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 269, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨9, 19, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 137, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨13, 53, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 139, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 281, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨2, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 71, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 11, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨3, 7, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 97, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 17, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨4, 109, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 5, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 37, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 3, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 149, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
-  · exact ⟨1, 13, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (by decide +kernel), by norm_num⟩
+  interval_cases n <;> first
+    | (refine ⟨1, 3, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 3, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 5, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 5, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 7, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 11, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨4, 5, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 7, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 7, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 17, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 13, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨6, 7, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 19, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 13, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 29, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 19, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 23, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 59, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨10, 11, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 37, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 71, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 37, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 37, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 43, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 31, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨4, 29, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨4, 13, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨5, 11, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 149, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 19, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 79, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 11, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 29, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 97, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨9, 19, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 53, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 41, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 23, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨5, 101, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 101, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 13, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 107, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨7, 29, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 31, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 137, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨6, 13, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 31, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨16, 193, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 83, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 89, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 179, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 61, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨5, 271, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 47, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 191, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 197, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 17, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 103, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 103, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨14, 29, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 73, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 227, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 239, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨10, 31, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨3, 103, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 127, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨6, 19, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 67, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨11, 89, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 269, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨2, 137, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨13, 53, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 139, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨1, 281, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨4, 17, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel); done)
+    | (refine ⟨4, 109, ?_, ?_, Nat.dvd_of_mod_eq_zero (?_), ?_⟩ <;> (first | norm_num | decide +kernel))
