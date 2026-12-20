@@ -1,71 +1,22 @@
 import OMAReductions.R_oeis_a088018_R1
+import Mathlib
 
-theorem OMA.solution : OMA.R_oeis_a088018_R1.H1 := by
-  intro n h6 h1
-  by_cases h : n ≤ 11
-  · exact ⟨11, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 17
-  · exact ⟨17, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 29
-  · exact ⟨29, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 41
-  · exact ⟨41, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 59
-  · exact ⟨59, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 71
-  · exact ⟨71, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 101
-  · exact ⟨101, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 107
-  · exact ⟨107, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 137
-  · exact ⟨137, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 149
-  · exact ⟨149, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 179
-  · exact ⟨179, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 191
-  · exact ⟨191, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 197
-  · exact ⟨197, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 227
-  · exact ⟨227, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 239
-  · exact ⟨239, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 269
-  · exact ⟨269, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 281
-  · exact ⟨281, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 311
-  · exact ⟨311, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 347
-  · exact ⟨347, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 419
-  · exact ⟨419, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 431
-  · exact ⟨431, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 461
-  · exact ⟨461, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 521
-  · exact ⟨521, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 569
-  · exact ⟨569, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 599
-  · exact ⟨599, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 617
-  · exact ⟨617, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 641
-  · exact ⟨641, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 659
-  · exact ⟨659, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 809
-  · exact ⟨809, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 821
-  · exact ⟨821, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 827
-  · exact ⟨827, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 857
-  · exact ⟨857, by omega, by omega, by norm_num, by norm_num⟩
-  by_cases h : n ≤ 881
-  · exact ⟨881, by omega, by omega, by norm_num, by norm_num⟩
-  · exact ⟨1019, by omega, by omega, by norm_num, by norm_num⟩
+def pr (x : ℕ) : Bool := Nat.ble 2 x && (List.range' 2 (x.sqrt - 1)).all fun m => Nat.blt 0 (x % m)
+theorem pr_prime (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range'_1, Nat.blt_eq] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b d => (h.2 m ⟨a, by omega⟩).ne' (Nat.mod_eq_zero_of_dvd d)⟩
+
+
+
+set_option maxHeartbeats 4000000 in
+theorem T : ∀ n ≤ 1000, n ≤ 6 ∨ ∃ k < 150, k + 2 ≤ n ∧ pr (n + k) = true ∧ pr (n + k + 2) = true := by
+  have h : ∀ c < 41, ∀ n : ℕ, n < 25 * c + 25 → n < 25 * c ∨ 1000 < n ∨
+      (n ≤ 6 ∨ ∃ k < 150, k + 2 ≤ n ∧ pr (n + k) = true ∧ pr (n + k + 2) = true) := by
+    intro c hc
+    interval_cases c <;> decide +kernel
+  exact fun n hn => ((h (n / 25) (by omega) n (by omega)).resolve_left (by omega)).resolve_left
+    (by omega)
+
+theorem OMA.solution : OMA.R_oeis_a088018_R1.H1 := fun n h1 h2 => by
+  obtain ⟨k, -, a, b, c⟩ := (T n h2).resolve_left (by omega)
+  exact ⟨_, by omega, by omega, pr_prime _ b, pr_prime _ c⟩
