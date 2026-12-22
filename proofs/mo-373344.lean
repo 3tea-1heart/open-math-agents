@@ -1,70 +1,50 @@
 import OMAStatements.S_mo_373344
-import Mathlib
 
-namespace OMA.P373344
+-- Credit: @menelikbaye-digitalmethod
 
-open OMA.S_mo_373344
+open OMA.S_mo_373344 Real Set
 
-noncomputable def H (p : ℝ) : ℝ := p - Real.sin p
+noncomputable section
 
-noncomputable def F (t : ℝ) (x : Phase) : Phase := (x.1 + t * (1 - Real.cos x.2), x.2)
+private def energy (p : ℝ) := p - sin p
+private def flow (t : ℝ) (x : Phase) : Phase := (x.1 + t * (1 - cos x.2), x.2)
+private def momentum (k : ℕ) : ℝ := k * (2 * π)
 
-theorem deriv_H (p : ℝ) : deriv H p = 1 - Real.cos p := by
-  have : HasDerivAt H (1 - Real.cos p) p := (hasDerivAt_id p).sub (Real.hasDerivAt_sin p)
-  exact this.deriv
+private theorem fixed_point (t : ℝ) (k : ℕ) : flow t (0, momentum k) = (0, momentum k) := by
+  simp [flow, momentum, cos_nat_mul_two_pi]
 
-theorem cos_pt (n : ℕ) : Real.cos (n * (2 * Real.pi)) = 1 := Real.cos_nat_mul_two_pi n
+private theorem hits (k : ℕ) : (0, momentum k) ∈ ends flow :=
+  ⟨⟨(0, momentum k), rfl, fixed_point 1 k⟩, rfl⟩
 
-theorem sin_pt (n : ℕ) : Real.sin (n * (2 * Real.pi)) = 0 := by
-  rw [show (n:ℝ) * (2 * Real.pi) = ((2 * n : ℕ) : ℝ) * Real.pi by push_cast; ring]
-  exact Real.sin_nat_mul_pi _
+private theorem unbounded_momentum (b : ℝ) : ∃ k, b < momentum k := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (b / (2 * π))
+  exact ⟨k, (div_lt_iff₀ (by positivity)).mp hk⟩
 
-theorem mem_ends (n : ℕ) : ((0:ℝ), (n:ℝ) * (2 * Real.pi)) ∈ ends F := by
-  refine ⟨⟨(0, n * (2 * Real.pi)), rfl, ?_⟩, rfl⟩
-  simp [F, cos_pt]
+private theorem action_value (k : ℕ) : action energy flow (0, momentum k) = -momentum k := by
+  have hs : sin (momentum k) = 0 := by simpa [momentum] using sin_nat_mul_two_pi_sub 0 k
+  simp [action, fixed_point, energy, hs]
 
-theorem action_pt (n : ℕ) : action H F ((0:ℝ), (n:ℝ) * (2 * Real.pi)) = -((n:ℝ) * (2 * Real.pi)) := by
-  have hz : ∀ t, F t (F (-1) ((0:ℝ), (n:ℝ) * (2 * Real.pi))) =
-      ((0:ℝ), (n:ℝ) * (2 * Real.pi)) := by
-    intro t
-    simp [F, cos_pt]
-  unfold action
-  simp only [hz]
-  simp [H, sin_pt]
-
-end OMA.P373344
-
-open OMA.P373344 in
 theorem OMA.solution : type_of% @OMA.S_mo_373344.main := by
-  refine ⟨H, F, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold H
-    exact contDiff_id.sub Real.contDiff_sin
-  · unfold F
-    fun_prop
+  refine ⟨energy, flow, by unfold energy; fun_prop, by unfold flow; fun_prop,
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro x
-    simp [F]
+    simp [flow]
   · intro s t x
-    simp only [F]
-    ext <;> simp; ring
+    ext <;> simp [flow] <;> ring
   · intro t x
-    simp only [F, deriv_H]
-    have h1 : HasDerivAt (fun s : ℝ => x.1 + s * (1 - Real.cos x.2)) (1 - Real.cos x.2) t := by
-      simpa using ((hasDerivAt_id t).mul_const (1 - Real.cos x.2)).const_add x.1
-    exact h1.prodMk (hasDerivAt_const t x.2)
+    have hE : HasDerivAt energy (1 - cos x.2) x.2 :=
+      (hasDerivAt_id x.2).sub (hasDerivAt_sin x.2)
+    change HasDerivAt (fun s => (x.1 + s * (1 - cos x.2), x.2)) (deriv energy x.2, 0) t
+    rw [hE.deriv]
+    exact ((hasDerivAt_id t).mul_const (1 - cos x.2) |>.const_add x.1).prodMk
+      (hasDerivAt_const t x.2) |>.congr_deriv (by simp)
   · intro hc
-    obtain ⟨b, hb⟩ := (hc.image continuous_snd).isBounded.bddAbove
-    obtain ⟨n, hn⟩ := exists_nat_gt b
-    have := hb ⟨_, mem_ends n, rfl⟩
-    simp only at this
-    have hp : (n:ℝ) ≤ n * (2 * Real.pi) := by
-      have := Real.pi_gt_three
-      nlinarith
-    linarith
+    obtain ⟨b, hb⟩ := hc.bddAbove_image (f := Prod.snd) continuous_snd.continuousOn
+    obtain ⟨k, hk⟩ := unbounded_momentum b
+    exact hk.not_ge (hb ⟨_, hits k, rfl⟩)
   · intro hc
-    obtain ⟨b, hb⟩ := hc.isBounded.bddBelow
-    obtain ⟨n, hn⟩ := exists_nat_gt (-b)
-    have := hb ⟨_, mem_ends n, action_pt n⟩
-    have hp : (n:ℝ) ≤ n * (2 * Real.pi) := by
-      have := Real.pi_gt_three
-      nlinarith
+    obtain ⟨b, hb⟩ := hc.bddBelow
+    obtain ⟨k, hk⟩ := unbounded_momentum (-b)
+    have hh := hb (mem_image_of_mem (action energy flow) (hits k))
+    rw [action_value] at hh
     linarith
