@@ -152,7 +152,7 @@ theorem scaled_linear {a b c l r s u v w : ℕ}
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+4+c=1*a+1*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+4+c=1*a+1*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^8)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),4294967296),((0,1),34359738368),((0,2),120259084288),((0,3),240518168576),((0,4),300647710720),((0,5),240518168576),
     ((0,6),120259084288),((0,7),34359738368),((0,8),4294967296),((1,0),34359738368),((1,1),242665652224),((1,2),736586891264),
@@ -182,7 +182,7 @@ theorem sum_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+2+c=1*a+1*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+2+c=1*a+1*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),4096),((0,1),24576),((0,2),61440),((0,3),81920),((0,4),61440),((0,5),24576),
     ((0,6),4096),((1,0),24576),((1,1),129024),((1,2),276480),((1,3),307200),((1,4),184320),
@@ -207,7 +207,7 @@ theorem sum_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+1+c=1*a+1*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+1+c=1*a+1*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^8)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),256),((0,1),2048),((0,2),7168),((0,3),14336),((0,4),17920),((0,5),14336),
     ((0,6),7168),((0,7),2048),((0,8),256),((1,0),2048),((1,1),15360),((1,2),50176),
@@ -237,7 +237,7 @@ theorem sum_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^2)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),2),((0,2),1),((1,0),2),((1,1),4),((1,2),2),
     ((2,0),1),((2,1),2),((2,2),1)]
@@ -255,7 +255,7 @@ theorem sum_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+1) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+1) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^8)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),8),((0,2),28),((0,3),56),((0,4),70),((0,5),56),
     ((0,6),28),((0,7),8),((0,8),1),((1,0),8),((1,1),72),((1,2),280),
@@ -285,7 +285,7 @@ theorem sum_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+2) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+2) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),6),((0,2),15),((0,3),20),((0,4),15),((0,5),6),
     ((0,6),1),((1,0),6),((1,1),54),((1,2),180),((1,3),300),((1,4),270),
@@ -310,7 +310,7 @@ theorem sum_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem sum_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+4) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+4) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^8)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),8),((0,2),28),((0,3),56),((0,4),70),((0,5),56),
     ((0,6),28),((0,7),8),((0,8),1),((1,0),8),((1,1),184),((1,2),1064),
@@ -340,7 +340,7 @@ theorem sum_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+5+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+5+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),33554432),((0,1),167772160),((0,2),340787200),((0,3),356515840),((0,4),199557120),((0,5),55508992),
     ((0,6),6236160),((0,7),348160),((0,8),10400),((0,9),160),((0,10),1),((1,0),167772160),
@@ -362,7 +362,7 @@ theorem twice_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+4+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+4+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1048576),((0,1),5242880),((0,2),10813440),((0,3),11796480),((0,4),7249920),((0,5),2482176),
     ((0,6),453120),((0,7),46080),((0,8),2640),((0,9),80),((0,10),1),((1,0),5242880),
@@ -384,7 +384,7 @@ theorem twice_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+3+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+3+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^4)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),4096),((0,1),16384),((0,2),26624),((0,3),22528),((0,4),10624),((0,5),2816),
     ((0,6),416),((0,7),32),((0,8),1),((1,0),16384),((1,1),49152),((1,2),55296),
@@ -405,7 +405,7 @@ theorem twice_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+2+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+2+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^3)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),64),((0,1),192),((0,2),240),((0,3),160),((0,4),60),((0,5),12),
     ((0,6),1),((1,0),192),((1,1),384),((1,2),288),((1,3),96),((1,4),12),
@@ -424,7 +424,7 @@ theorem twice_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+1+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+1+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^2)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),4),((0,1),8),((0,2),8),((0,3),4),((0,4),1),((1,0),8),
     ((1,1),8),((1,2),4),((2,0),4)]
@@ -442,7 +442,7 @@ theorem twice_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),6),((0,2),21),((0,3),50),((0,4),90),((0,5),126),
     ((0,6),141),((0,7),126),((0,8),90),((0,9),50),((0,10),21),((0,11),6),
@@ -467,7 +467,7 @@ theorem twice_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+1) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+1) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),5),((0,2),20),((0,3),50),((0,4),105),((0,5),161),
     ((0,6),210),((0,7),200),((0,8),160),((0,9),80),((0,10),32),((1,0),5),
@@ -489,7 +489,7 @@ theorem twice_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+2) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+2) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),5),((0,2),30),((0,3),90),((0,4),285),((0,5),561),
     ((0,6),1140),((0,7),1440),((0,8),1920),((0,9),1280),((0,10),1024),((1,0),5),
@@ -511,7 +511,7 @@ theorem twice_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+3) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+3) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),6),((0,2),63),((0,3),260),((0,4),1455),((0,5),4326),
     ((0,6),16241),((0,7),34608),((0,8),93120),((0,9),133120),((0,10),258048),((0,11),196608),
@@ -536,7 +536,7 @@ theorem twice_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+4) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+4) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),6),((0,2),111),((0,3),500),((0,4),4815),((0,5),16326),
     ((0,6),105441),((0,7),261216),((0,8),1232640),((0,9),2048000),((0,10),7274496),((0,11),6291456),
@@ -561,7 +561,7 @@ theorem twice_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+5) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+5) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^7)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),7),((0,2),245),((0,3),1379),((0,4),24899),((0,5),112021),
     ((0,6),1365287),((0,7),4803905),((0,8),43689184),((0,9),114709504),((0,10),815890432),((0,11),1445986304),
@@ -588,7 +588,7 @@ theorem twice_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem twice_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+6) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 0*a+0*b+0+c=0*a+2*b+6) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),6),((0,2),399),((0,3),1940),((0,4),65295),((0,5),249606),
     ((0,6),5613441),((0,7),15974784),((0,8),267448320),((0,9),508559360),((0,10),6694109184),((0,11),6442450944),
@@ -613,7 +613,7 @@ theorem twice_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+5+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+5+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,10),1),((1,8),160),((1,9),160),((2,6),10240),((2,7),20480),((2,8),10400),
     ((3,4),327680),((3,5),983040),((3,6),1003520),((3,7),348160),((4,2),5242880),((4,3),20971520),
@@ -635,7 +635,7 @@ theorem progression_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+4+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+4+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,10),1),((1,8),80),((1,9),80),((2,6),2560),((2,7),5120),((2,8),2640),
     ((3,4),40960),((3,5),122880),((3,6),128000),((3,7),46080),((4,2),327680),((4,3),1310720),
@@ -657,7 +657,7 @@ theorem progression_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+3+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+3+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^4)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,8),1),((1,6),32),((1,7),32),((2,4),384),((2,5),768),((2,6),416),
     ((3,2),2048),((3,3),6144),((3,4),6912),((3,5),2816),((4,0),4096),((4,1),16384),
@@ -678,7 +678,7 @@ theorem progression_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+2+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+2+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^3)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,6),1),((1,4),12),((1,5),12),((2,2),48),((2,3),96),((2,4),60),
     ((3,0),64),((3,1),192),((3,2),288),((3,3),160),((4,0),192),((4,1),384),
@@ -697,7 +697,7 @@ theorem progression_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+1+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+1+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^2)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,4),1),((1,2),4),((1,3),4),((2,0),4),((2,1),8),((2,2),8),
     ((3,0),8),((3,1),8),((4,0),4)]
@@ -715,7 +715,7 @@ theorem progression_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+0) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,12),1),((1,10),6),((1,11),6),((2,8),15),((2,9),30),((2,10),21),
     ((3,6),20),((3,7),60),((3,8),90),((3,9),50),((4,4),15),((4,5),60),
@@ -740,7 +740,7 @@ theorem progression_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+1) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+1) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,10),32),((1,8),80),((1,9),80),((2,6),80),((2,7),160),((2,8),160),
     ((3,4),40),((3,5),120),((3,6),280),((3,7),200),((4,2),10),((4,3),40),
@@ -762,7 +762,7 @@ theorem progression_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+2) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+2) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^5)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,10),1024),((1,8),1280),((1,9),1280),((2,6),640),((2,7),1280),((2,8),1920),
     ((3,4),160),((3,5),480),((3,6),1760),((3,7),1440),((4,2),20),((4,3),80),
@@ -784,7 +784,7 @@ theorem progression_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+3) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+3) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,12),262144),((1,10),196608),((1,11),196608),((2,8),61440),((2,9),122880),((2,10),258048),
     ((3,6),10240),((3,7),30720),((3,8),153600),((3,9),133120),((4,4),960),((4,5),3840),
@@ -809,7 +809,7 @@ theorem progression_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+4) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+4) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,12),16777216),((1,10),6291456),((1,11),6291456),((2,8),983040),((2,9),1966080),((2,10),7274496),
     ((3,6),81920),((3,7),245760),((3,8),2211840),((3,9),2048000),((4,4),3840),((4,5),15360),
@@ -834,7 +834,7 @@ theorem progression_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+5) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+5) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^7)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,14),34359738368),((1,12),7516192768),((1,13),7516192768),((2,10),704643072),((2,11),1409286144),((2,12),8220835840),
     ((3,8),36700160),((3,9),110100480),((3,10),1519386624),((3,11),1445986304),((4,6),1146880),((4,7),4587520),
@@ -861,7 +861,7 @@ theorem progression_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 4000000 in
 theorem progression_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+6) :
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) (link : 1*a+0*b+0+c=0*a+2*b+6) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^6)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,12),68719476736),((1,10),6442450944),((1,11),6442450944),((2,8),251658240),((2,9),503316480),((2,10),6694109184),
     ((3,6),5242880),((3,7),15728640),((3,8),519045120),((3,9),508559360),((4,4),61440),((4,5),245760),
@@ -884,9 +884,9 @@ theorem progression_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
 
 
 theorem sum_planes {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a)
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a)
     (h : c+4=a+b ∨ c+2=a+b ∨ c+1=a+b ∨ c=a+b ∨ c=a+b+1 ∨ c=a+b+2 ∨ c=a+b+4) :
-    ∃ m : ℕ, 0<m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+    ∃ m : ℕ, 0 < m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
   have plane : (c+4=(a+b)+0) ∨ (c+2=(a+b)+0) ∨ (c+1=(a+b)+0) ∨ (c+0=(a+b)+0) ∨ (c+0=(a+b)+1) ∨ (c+0=(a+b)+2) ∨ (c+0=(a+b)+4) := by omega
   rcases plane with link|link|link|link|link|link|link
   · exact ⟨8,by decide,by decide,sum_neg4 lo (by omega)⟩
@@ -898,9 +898,9 @@ theorem sum_planes {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
   · exact ⟨8,by decide,by decide,sum_pos4 lo (by omega)⟩
 
 theorem double_band {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a)
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a)
     (h : 2*b≤c+5 ∧ c≤2*b+6) :
-    ∃ m : ℕ, 0<m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+    ∃ m : ℕ, 0 < m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
   have plane : (c+5=(2*b)+0) ∨ (c+4=(2*b)+0) ∨ (c+3=(2*b)+0) ∨ (c+2=(2*b)+0) ∨ (c+1=(2*b)+0) ∨ (c+0=(2*b)+0) ∨ (c+0=(2*b)+1) ∨ (c+0=(2*b)+2) ∨ (c+0=(2*b)+3) ∨ (c+0=(2*b)+4) ∨ (c+0=(2*b)+5) ∨ (c+0=(2*b)+6) := by omega
   rcases plane with link|link|link|link|link|link|link|link|link|link|link|link
   · exact ⟨5,by decide,by decide,twice_neg5 lo (by omega)⟩
@@ -917,9 +917,9 @@ theorem double_band {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
   · exact ⟨6,by decide,by decide,twice_pos6 lo (by omega)⟩
 
 theorem third_band {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a)
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a)
     (h : 2*b≤a+c+5 ∧ a+c≤2*b+6) :
-    ∃ m : ℕ, 0<m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+    ∃ m : ℕ, 0 < m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
   have plane : ((a+c)+5=(2*b)+0) ∨ ((a+c)+4=(2*b)+0) ∨ ((a+c)+3=(2*b)+0) ∨ ((a+c)+2=(2*b)+0) ∨ ((a+c)+1=(2*b)+0) ∨ ((a+c)+0=(2*b)+0) ∨ ((a+c)+0=(2*b)+1) ∨ ((a+c)+0=(2*b)+2) ∨ ((a+c)+0=(2*b)+3) ∨ ((a+c)+0=(2*b)+4) ∨ ((a+c)+0=(2*b)+5) ∨ ((a+c)+0=(2*b)+6) := by omega
   rcases plane with link|link|link|link|link|link|link|link|link|link|link|link
   · exact ⟨5,by decide,by decide,progression_neg5 lo (by omega)⟩
@@ -937,14 +937,14 @@ theorem third_band {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
 
 /-- A bounded exponent for each member of the 43-plane union. -/
 theorem on_any_plane {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*b+i*a+42≤j'*b+i'*a ∨ j'*b+i'*a+42≤j*b+i*a)
+        j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a)
     (hit : (c+4=a+b ∨ c+2=a+b ∨ c+1=a+b ∨ c=a+b ∨ c=a+b+1 ∨ c=a+b+2 ∨ c=a+b+4) ∨ (2*b≤c+5 ∧ c≤2*b+6) ∨ (2*a≤c+5 ∧ c≤2*a+6) ∨ (2*b≤a+c+5 ∧ a+c≤2*b+6)) :
-    ∃ m : ℕ, 0<m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+    ∃ m : ℕ, 0 < m ∧ m≤8 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
   rcases hit with h|h|h|h
   · exact sum_planes lo h
   · exact double_band lo h
   · have swap : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
-        j*a+i*b+42≤j'*a+i'*b ∨ j'*a+i'*b+42≤j*a+i*b := by
+        j*a+i*b+42 ≤ j'*a+i'*b ∨ j'*a+i'*b+42 ≤ j*a+i*b := by
       intro i j u v hij huv ne
       have g := lo j i v u (by omega) (by omega) (by rcases ne with h|h; exact Or.inr h; exact Or.inl h)
       omega
@@ -998,14 +998,14 @@ theorem accept_square {a b z t m width limit : ℕ} (wpos : 0<width)
 theorem axial_to_square {a b w D : ℕ}
     (ax : ∀ i j : ℕ, i≤D → j≤D → (i≠0 ∨ j≠0) → w≤Nat.dist (i*a) (j*b)) :
     ∀ i j u v : ℕ, (i≤D ∧ j≤D) → (u≤D ∧ v≤D) → (i≠u ∨ j≠v) →
-      j*b+i*a+w≤v*b+u*a ∨ v*b+u*a+w≤j*b+i*a := by
+      j*b+i*a+w≤v*b+u*a ∨ v*b+u*a+w ≤ j*b+i*a := by
   have mulgap {i u : ℕ} (h:i≤u) (t : ℕ) : i*t+(u-i)*t=u*t := by
     rw [←Nat.add_mul]; congr 1; omega
   have ordered (i j u v : ℕ) (h:u≤D) (h':j≤D) (h'':v≤D)
       (ne:i≠u ∨ j≠v) (hu:i≤u) :
-      j*b+i*a+w≤v*b+u*a ∨ v*b+u*a+w≤j*b+i*a := by
+      j*b+i*a+w≤v*b+u*a ∨ v*b+u*a+w ≤ j*b+i*a := by
     have ia := mulgap hu a
-    by_cases vv : v≤j
+    by_cases vv : v ≤ j
     · have jb := mulgap vv b
       have g := ax (u-i) (j-v) (by omega) (by omega) (by omega)
       unfold Nat.dist at g
@@ -1028,7 +1028,7 @@ theorem axial_to_square {a b w D : ℕ}
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 64000000 in
 theorem wide_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) → (i'≤22 ∧ j'≤22) → (i≠i' ∨ j≠j') →
-        j*b+i*a+98≤j'*b+i'*a ∨ j'*b+i'*a+98≤j*b+i*a) (link : 0*a+0*b+3+c=1*a+1*b+0) :
+        j*b+i*a+98 ≤ j'*b+i'*a ∨ j'*b+i'*a+98 ≤ j*b+i*a) (link : 0*a+0*b+3+c=1*a+1*b+0) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),73786976294838206464),((0,1),1623313478486440542208),((0,2),17044791524107625693184),((0,3),113631943494050837954560),((0,4),539751731596741480284160),((0,5),1943106233748269329022976),
     ((0,6),5505467662286763098898432),((0,7),12583926085226887083196416),((0,8),23594861409800413280993280),((0,9),36703117748578420659322880),((0,10),47714053073151946857119744),((0,11),52051694261620305662312448),
@@ -1133,7 +1133,7 @@ theorem wide_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) �
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 64000000 in
 theorem wide_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) → (i'≤22 ∧ j'≤22) → (i≠i' ∨ j≠j') →
-        j*b+i*a+98≤j'*b+i'*a ∨ j'*b+i'*a+98≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+3) :
+        j*b+i*a+98 ≤ j'*b+i'*a ∨ j'*b+i'*a+98 ≤ j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+3) :
     Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),22),((0,2),231),((0,3),1540),((0,4),7315),((0,5),26334),
     ((0,6),74613),((0,7),170544),((0,8),319770),((0,9),497420),((0,10),646646),((0,11),705432),
@@ -1238,7 +1238,7 @@ theorem wide_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) �
 /-- Outside finitely many additional affine lines, exponent 22 works on both remaining central planes. -/
 theorem three_outside_lines {a b c : ℕ}
     (lo : ∀ i j u v : ℕ, i+j≤24 → u+v≤24 → (i≠u ∨ j≠v) →
-        j*b+i*a+42≤v*b+u*a ∨ v*b+u*a+42≤j*b+i*a)
+        j*b+i*a+42≤v*b+u*a ∨ v*b+u*a+42 ≤ j*b+i*a)
     (three : c+3=a+b ∨ a+b+3=c)
     (regular : ¬(∃ i j : ℕ, i≤22 ∧ j≤22 ∧ (i≠0 ∨ j≠0) ∧
       42≤Nat.dist (i*a) (j*b) ∧ Nat.dist (i*a) (j*b)<98)) :
@@ -1303,7 +1303,7 @@ theorem eval_sheet (a b c i j n : ℕ) :
   simp only [ eval_add, eval_one, eval_mul, eval_C, eval_pow, eval_X, pow_add, pow_mul']
 
 theorem stable_powers (a b c i j n t L m : ℕ)
-    (hs : ((1 + Polynomial.C (2^a)*X^j + Polynomial.C (2^b)*X^i + Polynomial.C (2^c)*X^(i+j) : Polynomial ℕ)).eval 1 < 2^L) (hm : 0<m)
+    (hs : ((1 + Polynomial.C (2^a)*X^j + Polynomial.C (2^b)*X^i + Polynomial.C (2^c)*X^(i+j) : Polynomial ℕ)).eval 1 < 2^L) (hm : 0 < m)
     (hn : m*L ≤ n) (ht : m*L ≤ t) :
     (Nat.digits 2 ((1+2^(a+j*n)+2^(b+i*n)+2^(c+(i+j)*n))^m)).sum =
     (Nat.digits 2 ((1+2^(a+j*t)+2^(b+i*t)+2^(c+(i+j)*t))^m)).sum := by
@@ -1319,8 +1319,8 @@ theorem stable_powers (a b c i j n t L m : ℕ)
 
 
 theorem ray_origin (a b i j : ℕ) (ha : 4≤a) (hb : 4≤b)
-    (hi : 0<i) (hi' : i≤22) (hj : j≤22)
-    (hab : i*a≤j*b+97) (hba : j*b≤i*a+97) :
+    (hi : 0 < i) (hi' : i≤22) (hj : j≤22)
+    (hab : i*a ≤ j*b+97) (hba : j*b ≤ i*a+97) :
     ∃ A B n : ℕ, 4≤A ∧ A≤700 ∧ 4≤B ∧ B≤700 ∧ a=A+j*n ∧ b=B+i*n := by
   by_cases cut : j+4≤a ∧ i+4≤b
   · have ea : a=a-j+j := by omega
@@ -1331,36 +1331,36 @@ theorem ray_origin (a b i j : ℕ) (ha : 4≤a) (hb : 4≤b)
       (by omega) (by omega) hi hi' hj (by omega) (by omega)
     refine ⟨A,B,n+1,hA,uA,hB,uB,?_,?_⟩ <;> simp only [Nat.mul_succ] <;> omega
   · refine ⟨a,b,0,ha,?_,hb,?_,by simp,by simp⟩
-    · by_cases h : a<j+4
+    · by_cases h : a < j+4
       · omega
       · have h' : b≤25 := by omega
         have m := Nat.mul_le_mul hj h'
         have u := Nat.le_mul_of_pos_left a hi
         omega
-    · by_cases h : b<i+4
+    · by_cases h : b < i+4
       · omega
       · have h' : a≤25 := by omega
         have m := Nat.mul_le_mul hi' h'
-        have u := Nat.le_mul_of_pos_left b (show 0<j by omega)
+        have u := Nat.le_mul_of_pos_left b (show 0 < j by omega)
         omega
 termination_by a+b
 decreasing_by omega
 
 def H1 : Prop :=
   ∀ a b c : ℕ, 0<a → a<b → b<c → b≤2200700 → (c+3=a+b ∨ a+b+3=c) →
-    ∃ m : ℕ, 0<m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
+    ∃ m : ℕ, 0 < m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
 
 theorem compress_near (small : H1) (a b c i j : ℕ)
     (ha : 4≤a) (hab : a<b) (hbc : b<c) (off : c+3=a+b ∨ a+b+3=c)
     (hi : i≤22) (hj : j≤22) (nz : i≠0 ∨ j≠0)
-    (near₁ : i*a≤j*b+97) (near₂ : j*b≤i*a+97) :
-    ∃ m : ℕ, 0<m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+    (near₁ : i*a ≤ j*b+97) (near₂ : j*b ≤ i*a+97) :
+    ∃ m : ℕ, 0 < m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
   by_cases hsmall : b≤2200700
   · exact small a b c (by omega) hab hbc hsmall off
-  have ipos : 0<i := by
+  have ipos : 0 < i := by
     by_contra! q
     have e : i=0 := by omega
-    have jpos : 0<j := by omega
+    have jpos : 0 < j := by omega
     have u := Nat.le_mul_of_pos_left b jpos
     simp only [e,Nat.zero_mul,Nat.zero_add] at near₂
     omega
@@ -1371,9 +1371,9 @@ theorem compress_near (small : H1) (a b c i j : ℕ)
     omega
   let a' := A+j*100000
   let b' := B+i*100000
-  have order : j≤i := by
+  have order : j ≤ i := by
     by_contra! h
-    have h' := Nat.mul_le_mul_right n (show i+1≤j by omega)
+    have h' := Nat.mul_le_mul_right n (show i+1 ≤ j by omega)
     rw [Nat.add_mul, Nat.one_mul] at h'
     omega
   have hab' : a'<b' := by

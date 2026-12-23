@@ -161,7 +161,7 @@ theorem short_counts_sufficient {n m : ℕ} (hn : 0<n) (hm : n+1=2*m) (small : n
 
 /-- A local density assumption turns each long constraint into a short one. -/
 theorem color_local_of_few {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {n m : ℕ} (hm : 0<m)
+    [DecidableRel G.Adj] {n m : ℕ} (hm : 0 < m)
     (fewRanks : ((univ : Finset V).powerset.filter (fun T => T.card ≤ (n+9)/10)).card < 2^(m-1)) (dense : ∀ T : Finset V, T.card = (n+9)/10 →
       m ≤ (inducedEdges G T).card) :
     ∃ c : Sym2 V → Bool, ∀ S : Finset V, m ≤ (inducedEdges G S).card →
@@ -201,7 +201,7 @@ theorem color_local_all {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph 
     ∃ c : Sym2 V → Bool, ∀ S : Finset V, m ≤ (inducedEdges G S).card →
       ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f := by
   classical
-  apply color_local_of_few G (by omega : 0<m) _ dense
+  apply color_local_of_few G (by omega : 0 < m) _ dense
   by_cases large : 128 ≤ n
   · exact small_subsets univ (by simpa using hn) hm large
   have nu : (univ : Finset V).card = n := by simpa using hn

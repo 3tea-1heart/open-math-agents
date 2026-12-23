@@ -243,7 +243,7 @@ theorem order_private {p q : ℕ} (F : Finset ℕ)
 theorem candidate_size {q : ℕ} (hq : 0<q) (cop : Nat.Coprime 10 q) :
     q < 10 ^ orderOf (10:ZMod (3*q)) := by
   let m := orderOf (10:ZMod (3*q))
-  have P : 0<m := (orbit_finite hq cop).orderOf_pos
+  have P : 0 < m := (orbit_finite hq cop).orderOf_pos
   have v : (10:ℕ)^m ≡ 1 [MOD 3*q] := by
     apply (ZMod.natCast_eq_natCast_iff _ _ _).mp; push_cast
     exact pow_orderOf_eq_one _
@@ -717,7 +717,7 @@ def H1 : Prop := ∀ K : ℕ, 9≤K →
     let B := 2^(K-1)
     ∀ F : Finset ℕ, F ⊆ range (10^B) → F.card=K → ∀ p∈F, 5≤p →
     (∀ q∈F, q.Prime ∧ Nat.Coprime 10 q) →
-    (∀ q∈F, ∃ m, 0<m ∧ m≤B ∧ (3*q)∣10^m-1 ∧
+    (∀ q∈F, ∃ m, 0 < m ∧ m≤B ∧ (3*q)∣10^m-1 ∧
       1+(m.primeFactorsList.map (fun l => l-1)).sum ≤ K) →
     (∀ t<B.factorial, ∃ q∈F, q∣append3 p t) →
     (∀ q∈F, ∃ t<B.factorial, ∀ r∈F, r∣append3 p t ↔ r=q) →
@@ -728,7 +728,7 @@ def H2 : Prop := ∀ K : ℕ, 9≤K →
     let B := 2^(K-1)
     ∀ F : Finset ℕ, F ⊆ range (10^B) → F.card=K → ∀ p∈F, 5≤p →
     (∀ q∈F, q.Prime ∧ Nat.Coprime 10 q) →
-    (∀ q∈F, ∃ m, 0<m ∧ m≤B ∧ (3*q)∣10^m-1 ∧
+    (∀ q∈F, ∃ m, 0 < m ∧ m≤B ∧ (3*q)∣10^m-1 ∧
       1+(m.primeFactorsList.map (fun l => l-1)).sum ≤ K) →
     (∀ t<B.factorial, ∃ q∈F, q∣append3 p t) →
     (∀ q∈F, ∃ t<B.factorial, ∀ r∈F, r∣append3 p t ↔ r=q) →
@@ -753,7 +753,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a232210_R2.H1 := by
   have pm : p∈F := (Nat.prime_dvd_prime_iff_eq (vf r hr).1 pp).mp rd ▸ hr
   let B := 2^(F.card-1)
   let m (q : ℕ) := orderOf (10:ZMod (3*q))
-  have mpos (q) (h:q∈F) : 0<m q := (orbit_finite (vf q h).1.pos (vf q h).2).orderOf_pos
+  have mpos (q) (h:q∈F) : 0 < m q := (orbit_finite (vf q h).1.pos (vf q h).2).orderOf_pos
   have restrict (q) (h:q∈F) : 1+((m q).primeFactorsList.map (fun l => l-1)).sum ≤ F.card ∧ m q≤B := by
     obtain ⟨x,hx⟩ := solo q h;exact order_private F vf cov h x hx
   have domain : F⊆range (10^B) := by
@@ -787,7 +787,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a232210_R2.H1 := by
 theorem finite_converse (solved : OMA.R_oeis_a232210_R2.H1) (K : ℕ)
     (F : Finset ℕ) (dom : F⊆range (10^(2^(K-1)))) (p : ℕ) (pm : p∈F) (p5 : 5≤p)
     (valid : ∀ q∈F, q.Prime ∧ Nat.Coprime 10 q)
-    (cert : ∀ q∈F, ∃ m, 0<m ∧ m≤2^(K-1) ∧ (3*q)∣10^m-1 ∧
+    (cert : ∀ q∈F, ∃ m, 0 < m ∧ m≤2^(K-1) ∧ (3*q)∣10^m-1 ∧
       1+(m.primeFactorsList.map (fun l => l-1)).sum ≤ K)
     (period : ∀ t<(2^(K-1)).factorial, ∃ q∈F, q∣append3 p t) :
     ∃ k<2^(K-1), 0<k ∧ (append3 p k).Prime := by

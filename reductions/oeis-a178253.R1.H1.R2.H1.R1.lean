@@ -183,7 +183,7 @@ private theorem square_weight (a b : ℕ) (ha : 2≤a) (hb : a<b)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 private theorem small_case (a b : ℕ) (ha : a<12) (hb : b<34) (ap : 0<a) (ab : a<b) :
-    ∃ m : ℕ, 1≤m ∧ m≤17 ∧ Odd (Nat.digits 2 (((1+2^a)*(1+2^b))^m)).sum := by
+    ∃ m : ℕ, 1 ≤ m ∧ m≤17 ∧ Odd (Nat.digits 2 (((1+2^a)*(1+2^b))^m)).sum := by
   let tab : Array (Array ℕ) := #[#[2,4,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
     #[4,2,4,5,2,3,3,7,4,6,5,6,6,6,7,8,9,10,9,12,9,10,11,12,11,11,14,14,17,14,14,13,14,15],
     #[2,4,2,3,2,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
@@ -196,15 +196,15 @@ private theorem small_case (a b : ℕ) (ha : a<12) (hb : b<34) (ap : 0<a) (ab : 
     #[2,6,2,2,3,3,2,5,2,4,2,5,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
     #[2,5,2,2,2,2,2,2,4,2,4,2,4,2,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,2,2,2,2,2],
     #[2,6,2,2,2,3,3,2,2,5,2,4,2,4,2,2,2,2,2,2,2,3,2,3,2,2,2,2,2,2,2,2,2,2]]
-  have cert : ∀ i : Fin 12, ∀ j : Fin 34, 0<i.val → i.val<j.val →
-      let m := tab[i.val]![j.val]!
-      1≤m ∧ m≤17 ∧ (Nat.digits 2 (((1+2^i.val)*(1+2^j.val))^m)).sum%2=1 := by decide
+  have cert : ∀ i : Fin 12, ∀ j : Fin 34, 0 < i.val → i.val<j.val →
+      let m := (tab[i.val]!)[j.val]!
+      1 ≤ m ∧ m≤17 ∧ (Nat.digits 2 (((1+2^i.val)*(1+2^j.val))^m)).sum%2=1 := by decide
   obtain ⟨lo,hi,odd⟩ := cert ⟨a,ha⟩ ⟨b,hb⟩ ap ab
   exact ⟨_,lo,hi,Nat.odd_iff.mpr odd⟩
 
 /-- Every four-bit rectangle has an odious power of exponent at most 17. -/
 theorem has_odious_power (a b : ℕ) (ha : 0<a) (hb : a<b) :
-    ∃ m : ℕ, 1≤m ∧ m≤17 ∧ Odd (Nat.digits 2 (((1+2^a)*(1+2^b))^m)).sum := by
+    ∃ m : ℕ, 1 ≤ m ∧ m≤17 ∧ Odd (Nat.digits 2 (((1+2^a)*(1+2^b))^m)).sum := by
   by_cases sm : a<12 ∧ b<34
   · exact small_case a b sm.1 sm.2 ha hb
   by_cases one : a=1
@@ -238,7 +238,7 @@ theorem has_odious_power (a b : ℕ) (ha : 0<a) (hb : a<b) :
 
 set_option maxRecDepth 16000 in
 theorem exponent_seventeen_is_needed :
-    (∀ m : Fin 17, 0<m.val → Even (Nat.digits 2 (((1+2^1)*(1+2^28))^m.val)).sum) ∧
+    (∀ m : Fin 17, 0 < m.val → Even (Nat.digits 2 (((1+2^1)*(1+2^28))^m.val)).sum) ∧
     Odd (Nat.digits 2 (((1+2^1)*(1+2^28))^17)).sum := by decide
 
 

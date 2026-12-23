@@ -36,7 +36,7 @@ private lemma exit_digit (r s u : ℕ) (hr : r<3) :
     have heq : r+r^s*(u*r)=r+r^(s+1)*u := by ring
     rw [←heq]; exact (vmod.mul_left _).add_left _
 
-private lemma three_part (m : ℕ) (hm : 0<m) : ∃ a u : ℕ, m=3^a*u ∧ u%3≠0 := by
+private lemma three_part (m : ℕ) (hm : 0 < m) : ∃ a u : ℕ, m=3^a*u ∧ u%3≠0 := by
   refine ⟨m.factorization 3, m / (3^m.factorization 3), (Nat.ordProj_mul_ordCompl_eq_self m 3).symm,?_⟩
   intro hz
   exact Nat.not_dvd_ordCompl (by decide : Nat.Prime 3) (by omega : m≠0) (Nat.dvd_of_mod_eq_zero hz)
@@ -59,12 +59,12 @@ private lemma above {n : ℕ} (hn : 6≤n) (s : ℕ) : 6≤(fun z : ℕ => z*(z/
 
 /-- Odd initial run length. The surviving first unit is one. The numerator
 reached after the second run is restricted to actual two-switch images. -/
-def H1 : Prop := ∀ s u t v : ℕ, 3≤s → s%2=1 → u%3=1 → 1≤t → v%3=1 →
+def H1 : Prop := ∀ s u t v : ℕ, 3 ≤ s → s%2=1 → u%3=1 → 1 ≤ t → v%3=1 →
   let f := fun z : ℕ => z*(z/3)
   f^[s] (5+3^s*u)=4+3^t*v → ∃ k : ℕ, (b (f^[t] (4+3^t*v)) k).den=1
 
 /-- Even initial run length. The surviving first unit is two. -/
-def H2 : Prop := ∀ s u t v : ℕ, 3≤s → s%2=0 → u%3=2 → 1≤t → v%3=1 →
+def H2 : Prop := ∀ s u t v : ℕ, 3 ≤ s → s%2=0 → u%3=2 → 1 ≤ t → v%3=1 →
   let f := fun z : ℕ => z*(z/3)
   f^[s] (5+3^s*u)=4+3^t*v → ∃ k : ℕ, (b (f^[t] (4+3^t*v)) k).den=1
 
@@ -86,7 +86,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a087666_R1_H2_R1.H1 := by
   · exact ⟨s,by rw [b_eq]; exact den_third _ hstop⟩
   have hmres : m%3=1 := by split_ifs at hd1 <;> omega
   have hm := above hn s
-  change 6≤m at hm
+  change 6 ≤ m at hm
   have hm0 : m=4+3*((m-4)/3) := by omega
   obtain ⟨d,v,hd,hv⟩ := three_part ((m-4)/3) (by omega)
   let t := d+1

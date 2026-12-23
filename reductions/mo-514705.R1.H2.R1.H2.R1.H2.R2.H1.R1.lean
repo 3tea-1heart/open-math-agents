@@ -2392,7 +2392,7 @@ theorem maximal_core_score (D : Finset (Finset α)) (meet : ∀X∈D,∀Y∈D,X�
   let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (·⊆C)
   let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((column E i).card:ℤ)
   let principal (D : Finset (Finset α)) (a : α) := (if h : (column D a).Nonempty then Classical.choose ((column D a).exists_min_image Finset.card h) else {a})
-  change 0≤score (trace D W) a
+  change 0 ≤ score (trace D W) a
   let K := principal D
   let H := column (trace D W) a
   let L := (trace D W).filter (a∉·)
@@ -2590,7 +2590,7 @@ theorem atom_window (U : Finset α) (D : Finset (Finset α)) (r : α→α)
   intro i ij no
   have zeroCol : column G i=∅ := eq_empty_iff_forall_notMem.mpr
     (fun X h => no (mem_filter.mpr ⟨ij,X,(mem_filter.mp h).1,(mem_filter.mp h).2⟩))
-  change 0≤score G i
+  change 0 ≤ score G i
   simp [score,zeroCol]
 
 end OMA.ZeroSinks
@@ -2614,7 +2614,7 @@ theorem no_sink_weights (U : Finset α) (D : Finset (Finset α)) (ne : U.Nonempt
   have ext' (i) : i∈K i := (properties D meet i).1
   have least (X) (hx:X∈D) (i) (ix:i∈X) : K i⊆X := ((properties D meet i).2 X hx ix).2
   have realized (X) (hx:X∈D) (i) (ix:i∈X) : K i∈D := ((properties D meet i).2 X hx ix).1
-  have singleWeight (i) (iu:i∈U) (win : ∀W⊆U,W.card=5 → 0≤score (trace D W) i) :
+  have singleWeight (i) (iu:i∈U) (win : ∀W⊆U,W.card=5 → 0 ≤ score (trace D W) i) :
       ∃w:α→ℕ,(∃i∈U,0<w i) ∧ ∀W⊆U,W.card=5 → 0≤∑i∈W,(w i:ℤ)*score (trace D W) i := by
     refine ⟨fun j => if j=i then 1 else 0,⟨i,iu,by simp⟩,?_⟩
     intro W wu wc
@@ -2728,10 +2728,10 @@ theorem forced_support (U : Finset α) (D : Finset (Finset α)) (sub : ∀X∈D,
   let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (·⊆C)
   let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((column E i).card:ℤ)
   let principal (D : Finset (Finset α)) (a : α) := (if h : (column D a).Nonempty then Classical.choose ((column D a).exists_min_image Finset.card h) else {a})
-  change (∃i∈U,∀W:Finset α,W.card=5 → 0≤score (trace D W) i) ∨
+  change (∃i∈U,∀W:Finset α,W.card=5 → 0 ≤ score (trace D W) i) ∨
         ∀i∈U, let A:=U.filter (fun j=>∀X∈D,i∈X→j∈X)
               A.card≤3 ∧ (3≤A.card → ∀j∈A,∀X∈D,j∈X→i∈X)
-  by_cases ready:∃i∈U,∀W:Finset α,W.card=5 → 0≤score (trace D W) i
+  by_cases ready:∃i∈U,∀W:Finset α,W.card=5 → 0 ≤ score (trace D W) i
   · exact Or.inl ready
   right
   have full (i) (iu:i∈U): ∃X∈D,i∈X := by
@@ -2893,17 +2893,17 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.
         by_contra! high
         exact (bad i).not_ge (OMA.SevenSinks.combined_rank U F top sub m size i j iu ju ij
           force x hx high)
-      have present : 1≤sinks.card := by
+      have present : 1 ≤ sinks.card := by
         by_contra! zero
         have fr (i) (iu:i∈U) (j) (ju:j∈U) (ij:i≠j) (yj:U.erase j∈F) :
             ¬(∀A∈F,i∉A → j∉A) := by
           intro edge
-          have high : 0<sinks.card := card_pos.mpr ⟨j,mem_filter.mpr ⟨ju,yj,i,iu,ij,edge⟩⟩
+          have high : 0 < sinks.card := card_pos.mpr ⟨j,mem_filter.mpr ⟨ju,yj,i,iu,ij,edge⟩⟩
           omega
         obtain ⟨i,_,good⟩ := OMA.ZeroSinks.no_forced_coatom U F m size top sub closed fr
           (fun B => ∏j∈B,x j) (fun _ => prod_nonneg (fun i _ => hx i))
         exact (bad i).not_ge good
-      have several : 2≤sinks.card := by
+      have several : 2 ≤ sinks.card := by
         by_contra! few
         obtain ⟨i,good⟩ := one n m F x hm
           ⟨U,top,size,sub,hfour,show sinks.card=1 by omega⟩ closed small hx
