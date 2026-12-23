@@ -31,7 +31,7 @@ Source: https://mathoverflow.net/questions/503833
 Companion: https://github.com/KishanBagaria/open-math-agents/blob/cf1cada8c70e4756c0137f73f3679f8bad774595/research/mo-503833/PrecisionNine.md
 -/
 
-namespace OMA.R_mo_503833_R2
+namespace OMA.R_mo_503833_R3
 
 open Polynomial
 
@@ -319,4 +319,4 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_mo_503833.main := by
     exact irreducible_outside_square red F prim dp lead G ir 3 primary once
   · exact other p hp test
 
-end OMA.R_mo_503833_R2
+end OMA.R_mo_503833_R3
