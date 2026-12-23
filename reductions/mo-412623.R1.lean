@@ -12,13 +12,13 @@ open OMA.S_mo_412623
 private theorem digit_pos {x : ℕ} (hx : 0<x) : 0<(Nat.digits 10 x).length := by
   exact (Nat.lt_digits_length_iff (k:=0) (by decide : 1<10) x).2 (by simpa using (show 1≤x by omega))
 
-private theorem pos_step {x : ℕ} (hx : 0<x) : 0<step x := by
+private theorem pos_step {x : ℕ} (hx : 0<x) : 0 < step x := by
   simp only [step]
   split
   · exact Nat.div_pos (Nat.le_of_dvd hx ‹_›) (digit_pos hx)
   · exact Nat.mul_pos hx (digit_pos hx)
 
-private theorem pos_iter {x : ℕ} (hx : 0<x) (i : ℕ) : 0<step^[i] x := by
+private theorem pos_iter {x : ℕ} (hx : 0<x) (i : ℕ) : 0 < step^[i] x := by
   induction i with
   | zero => exact hx
   | succ i ih => rw [Function.iterate_succ_apply'];exact pos_step ih
@@ -26,7 +26,7 @@ private theorem pos_iter {x : ℕ} (hx : 0<x) (i : ℕ) : 0<step^[i] x := by
 private theorem dominated_by_division (h : ∀ x : ℕ, 0<x →
     let m := fun v : ℕ => v*(Nat.digits 10 v).length
     ∃ i : ℕ, (Nat.digits 10 (m^[i] x)).length ∣ m^[i] x) (x : ℕ) (hx : 0<x) :
-    ∃ i : ℕ, x≤step^[i] x ∧ (Nat.digits 10 (step^[i] x)).length ∣ step^[i] x := by
+    ∃ i : ℕ, x ≤ step^[i] x ∧ (Nat.digits 10 (step^[i] x)).length ∣ step^[i] x := by
   let m := fun v : ℕ => v*(Nat.digits 10 v).length
   obtain ⟨k,w⟩ := h x hx
   change (Nat.digits 10 (m^[k] x)).length ∣ m^[k] x at w
@@ -36,7 +36,7 @@ private theorem dominated_by_division (h : ∀ x : ℕ, 0<x →
     by_cases div : (Nat.digits 10 x).length∣x
     · exact ⟨0,le_rfl,div⟩
     have st : step x=m x := by simp [step,m,div]
-    have incr : x≤m x := Nat.le_mul_of_pos_right _ (digit_pos hx)
+    have incr : x ≤ m x := Nat.le_mul_of_pos_right _ (digit_pos hx)
     rw [Function.iterate_succ_apply] at w
     obtain ⟨i,hi,good⟩ := ih (m x) (hx.trans_le incr) w
     refine ⟨i+1,?_,?_⟩ <;> rw [Function.iterate_succ_apply,st]
@@ -71,7 +71,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_412623.main := by
   obtain ⟨i,j,ne,eq⟩ := Finite.exists_ne_map_eq_of_infinite seq
   have eqv : step^[i] y=step^[j] y := congrArg Fin.val eq
   have extract (i j : ℕ) (lt : i<j) (hit : step^[i] y=step^[j] y) :
-      ∃ start period : ℕ, 0<period ∧ ∀ t≥start, step^[t+period] x=step^[t] x := by
+      ∃ start period : ℕ, 0<period ∧ ∀ t ≥ start, step^[t+period] x=step^[t] x := by
     refine ⟨i+a,j-i,by omega,fun t ht => ?_⟩
     obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le ht
     have hleft : t+(j-i)=k+j+a := by omega
