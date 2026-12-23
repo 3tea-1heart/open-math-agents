@@ -17,7 +17,9 @@ H1 asks only for a closed rational two-cochain with a nonzero
 projective period. H2 is injectivity after cupping with the r-th
 power of that class, expressed using rational cochains on chains.
 H3 asks for the inverse comparison on off-diagonal complex tests.
-The latter is a statement about differential forms and periods.
+Tests whose periods vanish on all smooth cycles need no inverse.
+This includes k=0, where the complementary degree is top degree
+and there is no off-diagonal test in degree zero.
 The classical interpretation is hard Lefschetz and the compatibility
 of the inverse with the Hodge types, up to a Tate shift.
 
@@ -108,6 +110,7 @@ def H3 : Prop :=
       Nat.rec (motive:=fun m => Chain (2*(k+m)) (HSpace n) →ₗ[ℚ] Chain (2*k) (HSpace n))
         LinearMap.id (fun i f => f.comp (cut (2*(k+i))))
     ∀ η, OffDiagonalTest X (2*k+r) (k+r) η →
+    (∀ u, ChainIn X u → IsSmoothChain u → IsCycle u → period η u = 0) ∨
     ∃ β, OffDiagonalTest X (2*k+r) k β ∧
       ∃ G : Chain (2*k) (HSpace n) →ₗ[ℚ] ℂ,
         (∀ b, ChainIn X b → G (boundary (2*k) b) = 0) ∧
@@ -323,7 +326,8 @@ theorem main : H1 → H2 → H3 → OMA.R_wp_hodge_conjecture_R1_H3_R1_H1_R1.H1 
         (sep n k (i+1) X hx hr L cl nz) c ic sc zc
   obtain ⟨u,iu,su,zu,b,ib,eb⟩ := lift
   have e (η) (test : OffDiagonalTest X (2*k+r) (k+r) η) : period η u = 0 := by
-    obtain ⟨β,hβ,G,cG,vG,tG⟩ := inv n k r X hx hr L cl nz η test
+    rcases inv n k r X hx hr L cl nz η test with trivialPeriods | ⟨β,hβ,G,cG,vG,tG⟩
+    · exact trivialPeriods u iu su zu
     have h := cG b ib
     rw [eb,map_sub,vG c ic sc zc,per β hβ,zero_sub,neg_eq_zero] at h
     exact (tG u iu su zu).trans h
