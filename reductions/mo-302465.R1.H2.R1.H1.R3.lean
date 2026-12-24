@@ -17,7 +17,7 @@ original integer, and @xyzzyy supplied the fixed-multiplier parent.
 Credit: @KishanBagaria.
 Uses: #524432, #532262, #536093, #1157400.
 -/
-namespace OMA.R_mo_302465_R1_H2_R1_H1_R1
+namespace OMA.R_mo_302465_R1_H2_R1_H1_R3
 
 
 
@@ -217,4 +217,4 @@ theorem main : H1 → H2 → OMA.R_mo_302465_R1_H2_R1.H1 := by
   · exact rest b h0 h40 sf
   · exact nonsquarefree sun (by omega) sf
 
-end OMA.R_mo_302465_R1_H2_R1_H1_R1
+end OMA.R_mo_302465_R1_H2_R1_H1_R3
