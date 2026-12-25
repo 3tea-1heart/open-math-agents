@@ -1,0 +1,203 @@
+import OMAReductions.R_oeis_a178307_R1_H2_R1_H1_R1
+import Mathlib
+
+-- Credit: @jmillertasirio
+/-
+Drop all the shape and binary-weight hypotheses. Every odd b between 3
+and 8191 has a power of even binary weight with exponent between 1 and
+11. This cap is sharp at b = 1305 for the enlarged domain. The fuel
+bound for the bit counter is checked separately for each witness.
+-/
+namespace EvenWeight
+
+private def bits : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | k+1, n => if n = 0 then 0 else n % 2 + bits k (n / 2)
+
+private theorem count {n k : ℕ} (h : n < 2^k) :
+    (Nat.digits 2 n).sum = bits k n := by
+  induction k generalizing n with
+  | zero =>
+    rw [pow_zero] at h
+    have : n = 0 := by omega
+    simp [this, bits]
+  | succ k ih =>
+    by_cases hn : n = 0
+    · simp [hn, bits]
+    rw [pow_succ] at h
+    have hl : n / 2 < 2^k := (Nat.div_lt_iff_lt_mul (by decide)).mpr h
+    rw [Nat.digits_def' (by decide : 1 < 2) (Nat.pos_of_ne_zero hn), List.sum_cons,
+      ih hl, bits, if_neg hn]
+
+private def valid (i m : ℕ) : Bool :=
+  let z := (2*i+3)^m
+  decide (1 ≤ m ∧ m ≤ 11 ∧ z < 2^143 ∧ bits 143 z % 2 = 0)
+
+-- The next 4 bits give a candidate, not an assumption.
+private def scan : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | k+1, i, a => valid i (a &&& 15) && scan k (i+1) (a >>> 4)
+
+private theorem extract {k i a : ℕ} (h : scan k i a = true) :
+    ∀ j, i ≤ j → j < i + k → ∃ w, valid j w = true := by
+  induction k generalizing i a with
+  | zero => intros; omega
+  | succ k ih =>
+    rw [scan, Bool.and_eq_true] at h
+    intro j lo hi
+    rcases eq_or_ne i j with rfl | hn
+    · exact ⟨_, h.1⟩
+    · exact ih h.2 j (by omega) (by omega)
+
+private def Covers (l u : ℕ) : Prop :=
+  ∀ j, l ≤ j → j < u → ∃ w, valid j w = true
+
+private theorem glue {l m u : ℕ} (a : Covers l m) (b : Covers m u) : Covers l u := by
+  intro j lo hi
+  by_cases h : j < m
+  · exact a j lo h
+  · exact b j (by omega) hi
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part0 : Covers 0 256 := by
+  exact extract (k := 256) (i := 0)
+    (a := 0x1311314211321311312212112211312211321511351131321211513211241211412315112211213313113132112212112611713311421211215313112311212411251511231121531311312211221211621151541142141121421211331121241311314211221911412313112411212411251311421131241311412311231311)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part1 : Covers 256 512 := by
+  exact extract (k := 256) (i := 256)
+    (a := 0x1126141123116123131161321122131142113192112312115164131122112132141131221124141121231211621121331122121125114135131161251123121142115123112515116123141123112122114312113211313213113142112513112165121124112135121141461132151123113134112215114123121124112124)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part2 : Covers 512 768 := by
+  exact extract (k := 256) (i := 512)
+    (a := 0x41231311231121421211212311421211231121221122181151231311271141341511412211531311213216114211215311261311221121321211b1421137151125112122113217112122131122112122114714113311212212112123115512112132131122112133141121331124121126112122113212112124121123112124)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part3 : Covers 768 1024 := by
+  exact extract (k := 256) (i := 768)
+    (a := 0x1311314211321811313213112311313211221311221121431411312411231211312213113711612312114132115514112311212511331311412716112311213211521511261151231311215211221211821151221122131141221311221131221211312211221611212712112611312411531311221161221211512511251211)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part4 : Covers 1024 1280 := by
+  exact extract (k := 256) (i := 1024)
+    (a := 0x21331211321131531211416211251411341161441133131121621211321131331a1151631152121121221411231121321122121122113126121121221122121126113134112212112124141122112145115213112211212216113123113215112174121125113122121131431142151143113132114212112124121123112124)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part5 : Covers 1280 1536 := by
+  exact extract (k := 256) (i := 1280)
+    (a := 0x4211312611271211312312113411212211241511231141321311312911231311212512112311312212114132113513112311313711321211413213114211218311221311321171431411318311261311321121221123131131431211221131221211712211251211215312112311317411231211221121521411216211531311)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part6 : Covers 1536 1792 := by
+  exact extract (k := 256) (i := 1536)
+    (a := 0x1311412211551211412314113211312211221311421121231211415211261711412612114411212612113124113212112311213311251211312212112511214211421411271121341211313511231211421141441164131121531311231121321311312411221211712213112411414311621211351161231211712311261211)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part7 : Covers 1792 2048 := by
+  exact extract (k := 256) (i := 1792)
+    (a := 0x1127141123114124131181621142121123114145112313112154141143114135131131431142151121221211321121441123121193112125131131221152161172112132113312112125141123114122113213112211212212113124112313112133121192115142131161221123131122112132112316113153141123112132)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part8 : Covers 2048 2304 := by
+  exact extract (k := 256) (i := 2048)
+    (a := 0x21a2171132112134131121321123121122114125112219112122121142112122141131321132141121431211221121221172151123113132131121221123121129113123114312112152151153112133112312116211212212112126113312112147121143112136141121231122121123115142113212112124121123112124)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part9 : Covers 2304 2560 := by
+  exact extract (k := 256) (i := 2304)
+    (a := 0x2611212211321311215412114411217211841311461151431311213311221411212213113211216212112144113214112311312311441311312215112211212411271311361121221211312311341311231131281133131121231311751131231211913211351211212212114211213211221211321131251211213311221211)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part10 : Covers 2560 2816 := by
+  exact extract (k := 256) (i := 2560)
+    (a := 0x1611215211231311213413113311518211231311541121221611213311221611214312112211519319114172113313112311213211221211212513112211214211421411981121321211213211541611421151281123121131451311321121521311214211221311312412113411512611221211331131221711214211351311)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part11 : Covers 2816 3072 := by
+  exact extract (k := 256) (i := 2816)
+    (a := 0x412313112311213213112162113213112211212211321211312312113211314212112122112214118132121122112142112212113211312314113152112212112411212211521311612317116211a122113214112311513213114124112313113122121152112173121121221134131122114122112212113122141123112133)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part12 : Covers 3072 3328 := by
+  exact extract (k := 256) (i := 3072)
+    (a := 0x1211212211221211414414116311412711321211421131a31311913311241211213513112211312612115122116212112211212211541211212415114211412311241311221131281211513211521211431131221124131121221311231121231511513311341211214214112211212211241611421141251211712411261211)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part13 : Covers 3328 3584 := by
+  exact extract (k := 256) (i := 3328)
+    (a := 0x113213112311212213112122112313115311212211221211412214112311612b131121231123121121561211221121421123141163112132141141231147121142114122117216114122141122112122113312112511213212113142112212115123131124115142141121221145121142113174113412114122131132112172)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part14 : Covers 3584 3840 := by
+  exact extract (k := 256) (i := 3584)
+    (a := 0x312415112511312214112182112412113211312211261411212312115411215513112132112215113143121162115132112512113211212616112135116512112311412211451211213612119311214211231211321121331211214311221411312212114211412312112123116412112211314211631711213314112b112132)
+    (by decide +kernel)
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+private theorem part15 : Covers 3840 4095 := by
+  exact extract (k := 255) (i := 3840)
+    (a := 0x311314211521311313213112411313211321211421131321311312211251911312213112311313514112155112313112211212411231311312413113211312211321311421131241311312211271211341121821123121121221511271121721211412211231211212212113411212411231311421121421511313311231311)
+    (by decide +kernel)
+
+private theorem checked : Covers 0 4095 :=
+  (glue (glue (glue (glue part0 part1) (glue part2 part3)) (glue (glue part4 part5) (glue part6 part7))) (glue (glue (glue part8 part9) (glue part10 part11)) (glue (glue part12 part13) (glue part14 part15))))
+
+private theorem bounded {b : ℕ} (lo : 3 ≤ b) (hi : b < 8192) (ho : Odd b) :
+    ∃ m : ℕ, 1 ≤ m ∧ m ≤ 11 ∧ Even (Nat.digits 2 (b^m)).sum := by
+  obtain ⟨i, rfl⟩ := ho
+  obtain ⟨m, hm⟩ := checked (i-1) (by omega) (by omega)
+  have e : 2*(i-1)+3 = 2*i+1 := by omega
+  simp only [valid, e, decide_eq_true_eq] at hm
+  obtain ⟨h₁, h₂, hs, he⟩ := hm
+  exact ⟨m, h₁, h₂, Nat.even_iff.mpr (by rw [count hs]; exact he)⟩
+
+private theorem obstruction (m : ℕ) (lo : 1 ≤ m) (hi : m < 11) :
+    Odd (Nat.digits 2 (1305^m)).sum := by
+  have table : ∀ i : ℕ, i < 11 → 1 ≤ i → 1305^i < 2^143 ∧ bits 143 (1305^i) % 2 = 1 := by
+    decide +kernel
+  obtain ⟨h, e⟩ := table m hi lo
+  rw [Nat.odd_iff, count h]
+  exact e
+
+end EvenWeight
+
+theorem OMA.solution : OMA.R_oeis_a178307_R1_H2_R1_H1_R1.H1 := by
+  intro b hb ho _ hw _ _ _ _
+  have lo : 3 ≤ b := by
+    by_contra! h
+    have : b = 1 := by have := Nat.odd_iff.mp ho; omega
+    subst b
+    exact (by decide : ¬ 5 ≤ (Nat.digits 2 1).sum) hw
+  obtain ⟨m, hm, _, he⟩ := EvenWeight.bounded lo (by omega) ho
+  exact ⟨m,hm,he⟩
