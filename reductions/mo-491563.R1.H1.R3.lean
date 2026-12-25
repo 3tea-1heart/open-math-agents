@@ -26,7 +26,7 @@ Credit: @KishanBagaria.
 Uses: #680693.
 -/
 
-namespace OMA.R_mo_491563_R1_H1_R1
+namespace OMA.R_mo_491563_R1_H1_R3
 open Finset Polynomial
 open OMA.S_mo_491563
 
@@ -478,4 +478,4 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
 
   · exact unit n b e hn he hp binary (fun _ pr _ => power_test pr eqn) eqn
 
-end OMA.R_mo_491563_R1_H1_R1
+end OMA.R_mo_491563_R1_H1_R3
