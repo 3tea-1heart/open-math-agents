@@ -6,7 +6,7 @@ import OMAStatements.S_mo_412623
 Source: Bernardo Recamán Santos, https://mathoverflow.net/questions/412623
 Credit: @KishanBagaria
 -/
-namespace OMA.R_mo_412623_R1
+namespace OMA.R_mo_412623_R3
 open OMA.S_mo_412623
 
 private theorem digit_pos {x : ℕ} (hx : 0<x) : 0<(Nat.digits 10 x).length := by
@@ -83,4 +83,4 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_412623.main := by
   · exact extract i j l eqv
   · exact extract j i g eqv.symm
 
-end OMA.R_mo_412623_R1
+end OMA.R_mo_412623_R3
