@@ -44,279 +44,196 @@ def Least (A : Finset (Plane K)) (F : Poly K) : Prop :=
 
 variable {A S T : Finset (Plane K)} {a : Plane K} {m u v : ℕ}
 
-omit [Field K] in
-lemma minimal_subset (A : Finset (Plane K)) (p : Finset (Plane K) → Prop) (h : p A) :
-    ∃ S ⊆ A, p S ∧ ∀ b ∈ S, ¬ p (S.erase b) := by
-  obtain ⟨S, hs, hm⟩ := exists_min_image (A.powerset.filter p) Finset.card
-    ⟨A, mem_filter.mpr ⟨mem_powerset.mpr Subset.rfl, h⟩⟩
-  obtain ⟨sub, hp⟩ := mem_filter.mp hs
-  have ha := mem_powerset.mp sub
-  exact ⟨S, ha, hp, fun b hb he ↦ (card_erase_lt_of_mem hb).not_ge
-    (hm _ (mem_filter.mpr ⟨mem_powerset.mpr ((erase_subset b S).trans ha), he⟩))⟩
-
 /-- In a minimal obstruction every point is hard. -/
 lemma minimal_obstruction (ha : a ∈ A) (hard : Hard A a m) :
     ∃ S ⊆ A, a ∈ S ∧ ∀ b ∈ S, Hard S b m := by
-  obtain ⟨S, hsub, ⟨has, hs⟩, minimal⟩ := minimal_subset A
-    (fun S ↦ a ∈ S ∧ Hard S a m) ⟨ha, hard⟩
-  refine ⟨S, hsub, has, ?_⟩
+  obtain ⟨S, sub, h⟩ := exists_minimal_le_of_wellFoundedLT
+    (fun S ↦ a ∈ S ∧ Hard S a m) A ⟨ha, hard⟩
+  obtain ⟨has, hs⟩ := h.1
+  refine ⟨S, sub, has, ?_⟩
   intro b hb
   by_cases eq : b = a
   · exact eq.symm ▸ hs
-  have hab : a ≠ b := Ne.symm eq
-  have easy : ¬ Hard (S.erase b) a m :=
-    fun h ↦ minimal b hb ⟨mem_erase.mpr ⟨hab, has⟩, h⟩
-  unfold Hard at easy
+  have easy := h.not_prop_of_lt (erase_ssubset hb)
+  simp only [mem_erase, has, and_true, Hard] at easy
   push Not at easy
-  obtain ⟨Q, hq, hqz, hqa⟩ := easy
+  obtain ⟨Q, hq, hqz, hqa⟩ := easy (Ne.symm eq)
   intro P hp hpz
   by_contra hpb
-  let R := C (eval b P) * Q - C (eval b Q) * P
-  have hr : R.totalDegree < m := by
-    refine (totalDegree_sub _ _).trans_lt (max_lt ?_ ?_)
-    · exact (totalDegree_mul _ _).trans_lt (by simpa using hq)
-    · exact (totalDegree_mul _ _).trans_lt (by simpa using hp)
-  have vanish : ∀ x ∈ S, x ≠ a → eval x R = 0 := by
+  let R := eval b P • Q - eval b Q • P
+  have hr : R.totalDegree < m :=
+    (totalDegree_sub _ _).trans_lt (max_lt ((totalDegree_smul_le _ _).trans_lt hq)
+      ((totalDegree_smul_le _ _).trans_lt hp))
+  have zero := hs R hr (by
     intro x hx hxa
     by_cases h : x = b
-    · simp [R, h, mul_comm]
-    · simp [R, hpz x hx h, hqz x (mem_erase.mpr ⟨h, hx⟩) hxa]
-  have h := hs R hr vanish
-  simp [R, hpz a has hab, hpb, hqa] at h
+    · simp [R, smul_eval, h, mul_comm]
+    · simp [R, smul_eval, hpz x hx h, hqz x ⟨h, hx⟩ hxa])
+  simp [R, smul_eval, hpz a has (Ne.symm eq), hpb, hqa] at zero
 
 /-- A minimal determining set leaves a determining complement at the other degree. -/
 lemma disjoint_samples (hard : ∀ x ∈ S, Hard S x m) (sum : u + v ≤ m + 1) :
     ∃ T ⊆ S, Determines S T u ∧ Determines S (S \ T) v := by
-  obtain ⟨T, sub, det, minimal⟩ := minimal_subset S
-    (fun T ↦ Determines S T u) (fun _ _ h ↦ h)
-  refine ⟨T, sub, det, ?_⟩
+  obtain ⟨T, sub, h⟩ := exists_minimal_le_of_wellFoundedLT
+    (fun T ↦ Determines S T u) S (fun _ _ h ↦ h)
+  refine ⟨T, sub, h.1, ?_⟩
   intro P hp hz x hx
   by_cases hxt : x ∈ T
-  · have fail := minimal x hxt
+  · have fail := h.not_prop_of_lt (erase_ssubset hxt)
     unfold Determines at fail
     push Not at fail
     obtain ⟨Q, hq, hqz, hqn⟩ := fail
     have ne : eval x Q ≠ 0 := by
-      intro h
-      apply hqn
-      apply det Q hq
-      intro y hy
-      by_cases he : y = x
-      · exact he.symm ▸ h
-      exact hqz y (mem_erase.mpr ⟨he, hy⟩)
-    have hpq : (P * Q).totalDegree < m := (totalDegree_mul _ _).trans_lt (by omega)
-    have h := hard x hx (P * Q) hpq (by
+      have := h.1 Q hq
+      unfold Vanishes at *
+      grind
+    have hv := hard x hx (P * Q) ((totalDegree_mul _ _).trans_lt (by omega)) (by
       intro y hy hyx
-      rw [eval_mul]
-      by_cases hyt : y ∈ T
-      · exact mul_eq_zero_of_right _ (hqz y (mem_erase.mpr ⟨hyx, hyt⟩))
-      · exact mul_eq_zero_of_left (hz y (mem_sdiff.mpr ⟨hy, hyt⟩)) _)
-    rw [eval_mul] at h
-    exact (mul_eq_zero.mp h).resolve_right ne
+      rw [eval_mul, mul_eq_zero]
+      unfold Vanishes at hz hqz
+      grind)
+    simpa [ne] using hv
   · exact hz x (mem_sdiff.mpr ⟨hx, hxt⟩)
 
-/-- The elementary polynomial dimension bound on a determining set. -/
-lemma sample_size (det : Determines S T u)
-    (full : ∀ P : Poly K, P.totalDegree < u → Vanishes S P → P = 0) :
-    u * (u+1) ≤ 2 * T.card := by
-  cases u with
-  | zero => simp
-  | succ n =>
-    let V := restrictTotalDegree (Fin 2) K n
-    let E : V →ₗ[K] (T → K) := LinearMap.pi fun z ↦
-      (MvPolynomial.aeval (z : Fin 2 → K)).toLinearMap.comp V.subtype
-    have inj : Function.Injective E := by
-      intro P Q he
-      have hd : (P.val - Q.val).totalDegree < n+1 :=
-        Nat.lt_succ_of_le ((mem_restrictTotalDegree _ _ _).mp (V.sub_mem P.2 Q.2))
-      apply Subtype.ext
-      apply sub_eq_zero.mp
-      refine full _ hd (det _ hd ?_)
-      intro x hx
-      rw [eval_sub, sub_eq_zero]
-      exact congrFun he ⟨x, hx⟩
-    have hb := LinearMap.finrank_le_finrank_of_injective inj
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hb
-    rw [← plane_dimension K n]
-    exact Nat.mul_le_mul_left _ hb
+/-- Below degree u every equation on the set is a multiple of F. -/
+def Principal (S : Finset (Plane K)) (F : Poly K) (u : ℕ) : Prop :=
+  ∀ P : Poly K, P.totalDegree < u → Vanishes S P → F ∣ P
 
-lemma has_least (S : Finset (Plane K)) : ∃ F : Poly K, Least S F := by
-  let E (n : ℕ) := ∃ P : Poly K, P ≠ 0 ∧ Vanishes S P ∧ P.totalDegree = n
-  have hex : ∃ n, E n := by
-    let L (z : Plane K) : Poly K := X 0 - C (z 0)
-    refine ⟨_, ∏ z ∈ S, L z, ?_, ?_, rfl⟩
-    · refine prod_ne_zero_iff.mpr fun z _ h ↦ ?_
-      have := congrArg totalDegree (sub_eq_zero.mp h)
-      simp at this
-    · intro z hz
-      rw [eval_prod]
-      exact prod_eq_zero hz (by simp [L])
-  obtain ⟨F, hn, hz, hd⟩ := Nat.find_spec hex
-  refine ⟨F, hn, hz, ?_⟩
-  intro P hp h
-  rw [hd]
-  exact Nat.find_min' hex ⟨P, hp, h, rfl⟩
-
-lemma no_small {F : Poly K} (h : Least S F) (hu : u ≤ F.totalDegree) (P : Poly K)
-    (hp : P.totalDegree < u) (hz : Vanishes S P) : P = 0 := by
-  by_contra ne
-  exact hp.not_ge (hu.trans (h.2.2 P ne hz))
+/-- Bound the rank by subtracting the dimension of multiples of F.
+Allow any d up to the degree of F, so this also handles the full-rank case. -/
+lemma sample_size {F : Poly K} (hn : F ≠ 0) (det : Determines S T u)
+    (div : Principal S F u) {d : ℕ} (le : d ≤ F.totalDegree) :
+    d * (2*u+1) ≤ 2 * #T + d*d := by
+  rcases u with _ | n
+  · simp
+    nlinarith [Nat.le_self_pow (by decide : 2 ≠ 0) d]
+  let V (j : ℕ) := restrictTotalDegree (Fin 2) K j
+  let E : V n →ₗ[K] (T → K) := LinearMap.pi fun z ↦
+    (aeval (z : Fin 2 → K)).toLinearMap.comp (V n).subtype
+  have fac (P : LinearMap.ker E) : F ∣ P.1.1 := by
+    have hd := Nat.lt_succ_of_le ((mem_restrictTotalDegree ..).mp P.1.2)
+    exact div _ hd (det _ hd fun x hx ↦ congrFun (LinearMap.mem_ker.mp P.2) ⟨x, hx⟩)
+  have rank := LinearMap.finrank_range_add_finrank_ker E
+  have upper := Submodule.finrank_le (LinearMap.range E)
+  rw [finrank_fintype_fun_eq_card, Fintype.card_coe] at upper
+  have dim := plane_dimension K n
+  dsimp only [V] at rank
+  by_cases small : n < d
+  · have hk : LinearMap.ker E = ⊥ := by
+      refine eq_bot_iff.mpr fun P hp ↦ show P = 0 from Subtype.ext ?_
+      by_contra ne
+      exact (small.trans_le le).not_ge ((totalDegree_le_of_dvd_of_isDomain (fac ⟨P,hp⟩) ne).trans
+        ((mem_restrictTotalDegree ..).mp P.2))
+    rw [hk, finrank_bot] at rank
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (show n+1 ≤ d from small)
+    nlinarith only [upper, rank, dim, Nat.zero_le j, Nat.zero_le (j*j)]
+  let π := (V n).subtype.comp (LinearMap.ker E).subtype
+  let J := (LinearMap.mulLeft K F).comp (V (n-d)).subtype
+  have sub : LinearMap.range π ≤ LinearMap.range J := by
+    rintro _ ⟨P, rfl⟩
+    obtain ⟨H, hH⟩ := fac P
+    refine ⟨⟨H, (mem_restrictTotalDegree ..).mpr ?_⟩, hH.symm⟩
+    by_cases h : H = 0
+    · simp [h]
+    have hd := (mem_restrictTotalDegree ..).mp P.1.2
+    rw [hH, totalDegree_mul_of_isDomain hn h] at hd
+    omega
+  have inj : Function.Injective π := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
+  have bound := (Submodule.finrank_mono sub).trans (LinearMap.finrank_range_le J)
+  rw [LinearMap.finrank_range_of_inj inj] at bound
+  dsimp only [V] at bound
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_gt small)
+  rw [Nat.add_sub_cancel_left] at bound
+  nlinarith only [rank, upper, bound, plane_dimension K j, dim]
 
 /-- The smaller root of the quadratic bound is the relevant one. -/
 lemma least_degree {F : Poly K} (h : Least S F) (hard : ∀ x ∈ S, Hard S x m)
-    (pos : 0 < m) (small : 4*S.card ≤ (m+2)^2) :
+    (pos : 0 < m) (small : 4*#S ≤ (m+2)^2) :
     2 * F.totalDegree ≤ m + 2 := by
   by_contra! big
   let u := (m+2)/2 + 1
   let v := m+1-u
   have sum : u+v = m+1 := by omega
   obtain ⟨T, sub, hu, hv⟩ := disjoint_samples (u := u) (v := v) hard sum.le
-  have a := sample_size hu (no_small h (by omega))
-  have b := sample_size hv (no_small h (by omega))
+  have lower {T : Finset (Plane K)} {w : ℕ} (det : Determines S T w)
+      (hw : w ≤ F.totalDegree) : w*(w+1) ≤ 2*#T := by
+    have := sample_size h.1 det (fun P hp hz ↦ by
+      by_cases ne : P = 0
+      · simp [ne]
+      exact (hp.not_ge (hw.trans (h.2.2 P ne hz))).elim) hw
+    nlinarith
+  have a := lower hu (by omega)
+  have b := lower hv (by omega)
   have size := card_sdiff_add_card_eq_card sub
   obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (show v+2 ≤ u by omega)
-  have gap : 2*(u*(u+1)+v*(v+1)) > (m+2)^2 := by
-    rw [show m+2=u+v+1 by omega, hj]
-    nlinarith
-  omega
-
-/-- Dimension after discarding multiples of a degree d polynomial. -/
-lemma curve_size {F : Poly K} (hn : F ≠ 0) (det : Determines S T u)
-    (div : ∀ P : Poly K, P.totalDegree < u → Vanishes S P → F ∣ P) :
-    F.totalDegree * (2*u+1) ≤ 2*T.card + F.totalDegree*F.totalDegree := by
-  by_cases small : u ≤ F.totalDegree
-  · have full : ∀ P : Poly K, P.totalDegree < u → Vanishes S P → P = 0 := by
-      intro P hp hz
-      by_contra ne
-      exact hp.not_ge (small.trans (totalDegree_le_of_dvd_of_isDomain (div P hp hz) ne))
-    have lower := sample_size det full
-    rcases small.eq_or_lt with he | hl
-    · rw [he] at lower ⊢
-      nlinarith
-    obtain ⟨j, h⟩ := Nat.exists_eq_add_of_le (show u+1 ≤ F.totalDegree from hl)
-    rw [h]
-    nlinarith
-  obtain ⟨n, he⟩ := Nat.exists_eq_add_of_le (show F.totalDegree+1 ≤ u from lt_of_not_ge small)
-  let d := F.totalDegree
-  have eq : u = d+n+1 := by omega
-  let V (h : ℕ) := restrictTotalDegree (Fin 2) K h
-  let E : V (d+n) →ₗ[K] (T → K) := LinearMap.pi fun z ↦
-    (MvPolynomial.aeval (z : Fin 2 → K)).toLinearMap.comp (V (d+n)).subtype
-  let π := (V (d+n)).subtype.comp (LinearMap.ker E).subtype
-  have inj : Function.Injective π := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
-  let J := (LinearMap.mulLeft K F).comp (V n).subtype
-  have sub : LinearMap.range π ≤ LinearMap.range J := by
-    rintro _ ⟨P, rfl⟩
-    have hd : P.1.1.totalDegree ≤ d+n := (mem_restrictTotalDegree _ _ _).mp P.1.2
-    have hz : Vanishes T P.1.1 := fun x hx ↦
-      congrFun (LinearMap.mem_ker.mp P.2) ⟨x, hx⟩
-    have hlt : P.1.1.totalDegree < u := by omega
-    obtain ⟨H, hH⟩ := div _ hlt (det _ hlt hz)
-    have hh : H.totalDegree ≤ n := by
-      by_cases h : H = 0
-      · simp [h]
-      rw [hH, totalDegree_mul_of_isDomain hn h] at hd
-      omega
-    exact ⟨⟨H, (mem_restrictTotalDegree _ _ _).mpr hh⟩, hH.symm⟩
-  have bound : finrank K (LinearMap.ker E) ≤ finrank K (V n) := by
-    rw [← LinearMap.finrank_range_of_inj inj]
-    exact (Submodule.finrank_mono sub).trans (LinearMap.finrank_range_le J)
-  have rank := LinearMap.finrank_range_add_finrank_ker E
-  have upper := Submodule.finrank_le (LinearMap.range E)
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at upper
-  have first := plane_dimension K (d+n)
-  have last := plane_dimension K n
-  have diff : (d+n+1)*(d+n+2) + d*d =
-      (n+1)*(n+2) + d*(2*u+1) := by rw [eq]; ring
-  dsimp only [V] at bound rank upper
-  change d * (2*u+1) ≤ 2*T.card + d*d
-  omega
+  rw [show m+2=u+v+1 by omega, hj] at small
+  rw [hj] at a
+  nlinarith
 
 /-- Add the two dimension estimates when all the equations up to the relevant
 degrees are multiples of the same polynomial. -/
 lemma double_count {F : Poly K} (hn : F ≠ 0) (hard : ∀ x ∈ S, Hard S x m)
     (hsum : u + v ≤ m + 1)
-    (hu : ∀ P : Poly K, P.totalDegree < u → Vanishes S P → F ∣ P)
-    (hv : ∀ P : Poly K, P.totalDegree < v → Vanishes S P → F ∣ P) :
-    F.totalDegree * (u+v+1) ≤ S.card + F.totalDegree * F.totalDegree := by
+    (le : u ≤ v) (hv : Principal S F v) :
+    F.totalDegree * (u+v+1) ≤ #S + F.totalDegree * F.totalDegree := by
   obtain ⟨T, sub, du, dv⟩ := disjoint_samples hard hsum
-  have a := curve_size hn du hu
-  have b := curve_size hn dv hv
+  have a := sample_size hn du (fun P hp ↦ hv P (hp.trans_le le)) le_rfl
+  have b := sample_size hn dv hv le_rfl
   have hc := card_sdiff_add_card_eq_card sub
   nlinarith
 
 lemma degree_pos {P : Poly K} (hne : P ≠ 0) (hu : ¬ IsUnit P) : 0 < P.totalDegree := by
-  by_contra! h
-  have he := totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero h)
-  apply hu
-  rw [he]
-  exact (isUnit_iff_ne_zero.mpr (fun hz ↦ hne (he.trans (by rw [hz, map_zero])))).map C
+  apply Nat.pos_of_ne_zero
+  intro h
+  rw [totalDegree_eq_zero_iff_eq_C.mp h] at hne hu
+  exact hu ((isUnit_iff_ne_zero.mpr fun z ↦ hne (by rw [z, map_zero])).map C)
 
 /-- The first nonmultiple of degree at most half the tested order would
 force more common zeros than Bézout allows. -/
 lemma prime_bound {F : Poly K} (hm : Least S F) (hir : Irreducible F)
     (hard : ∀ x ∈ S, Hard S x m) :
-    F.totalDegree * (m+2) ≤ S.card + F.totalDegree * F.totalDegree := by
-  have all (q : ℕ) (hq : 2*q ≤ m+1) :
-      ∀ P : Poly K, P.totalDegree = q → Vanishes S P → F ∣ P := by
-    induction q using Nat.strong_induction_on with
-    | h q ih =>
-      intro P hp hz
+    F.totalDegree * (m+2) ≤ #S + F.totalDegree * F.totalDegree := by
+  have all (P : Poly K) (hz : Vanishes S P) (hq : 2*P.totalDegree ≤ m+1) : F ∣ P := by
+    induction P using (measure (totalDegree (σ := Fin 2) (R := K))).wf.induction with
+    | h P ih =>
       by_contra ndvd
-      have ne : P ≠ 0 := fun h ↦ ndvd (by rw [h]; exact dvd_zero _)
-      have le := (hm.2.2 P ne hz).trans hp.le
-      have smaller : ∀ Q : Poly K, Q.totalDegree < q → Vanishes S Q → F ∣ Q :=
-        fun Q hQ hv ↦ ih Q.totalDegree hQ (by omega) Q rfl hv
-      have lower := double_count hm.1 hard (show q+q ≤ m+1 by omega) smaller smaller
-      have upper := plane_bezout F P hir.prime
-        ndvd S hm.2.1 hz
-      rw [hp] at upper
-      have pos := degree_pos hm.1 hir.not_isUnit
+      have le := hm.2.2 P (by rintro rfl; simp at ndvd) hz
+      have smaller : Principal S F P.totalDegree :=
+        fun Q hQ hv ↦ ih Q hQ hv (by omega)
+      have := double_count hm.1 hard (show P.totalDegree+P.totalDegree ≤ m+1 by omega) le_rfl smaller
+      have := plane_bezout F P hir.prime ndvd S hm.2.1 hz
+      have := degree_pos hm.1 hir.not_isUnit
       nlinarith [Nat.mul_le_mul_left F.totalDegree le]
-  let u := (m+1)/2
-  let v := m+1-u
-  have eq : u+v = m+1 := by omega
-  have key := double_count hm.1 hard eq.le
-    (fun P hp hz ↦ all _ (by omega) P rfl hz)
-    (fun P hp hz ↦ all _ (by omega) P rfl hz)
-  rw [eq] at key
-  exact key
+  have eq : (m+1)/2 + (m+2)/2 = m+1 := by omega
+  simpa only [eq] using double_count hm.1 hard eq.le (by omega)
+    (fun P hp hz ↦ all P hz (by omega))
 
-/-- Removing the zeros of the cofactor reduces both degrees by the same amount. -/
+/-- Points left after removing the zeros of the cofactor. -/
+noncomputable def away (S : Finset (Plane K)) (H : Poly K) := S.filter fun x ↦ eval x H ≠ 0
+
+/-- Multiplying a test by H recovers a test on the original set. -/
 lemma restrict_factor {G H : Poly K} (least : Least S (G * H))
     (hard : ∀ x ∈ S, Hard S x m) :
-    Least (S.filter fun x ↦ eval x H ≠ 0) G ∧
-      ∀ x ∈ S.filter (fun x ↦ eval x H ≠ 0), Hard (S.filter fun y ↦ eval y H ≠ 0)
-        x (m - H.totalDegree) := by
+    Least (away S H) G ∧ ∀ x ∈ away S H, Hard (away S H) x (m - H.totalDegree) := by
   have ng := left_ne_zero_of_mul least.1
   have nh := right_ne_zero_of_mul least.1
   refine ⟨⟨ng, ?_, ?_⟩, ?_⟩
   · intro x hx
     obtain ⟨hs, ne⟩ := mem_filter.mp hx
-    have h := least.2.1 x hs
-    rw [eval_mul] at h
-    exact (mul_eq_zero.mp h).resolve_right ne
+    simpa [ne] using least.2.1 x hs
   · intro P hp hz
     have van : Vanishes S (P*H) := by
-      intro x hx
-      rw [eval_mul]
-      by_cases h : eval x H = 0
-      · rw [h, mul_zero]
-      rw [hz x (mem_filter.mpr ⟨hx, h⟩), zero_mul]
+      simp only [Vanishes, away, mem_filter, eval_mul, mul_eq_zero] at hz ⊢
+      grind
     have h := least.2.2 _ (mul_ne_zero hp nh) van
-    rw [totalDegree_mul_of_isDomain ng nh, totalDegree_mul_of_isDomain hp nh] at h
-    omega
+    rwa [totalDegree_mul_of_isDomain ng nh, totalDegree_mul_of_isDomain hp nh,
+      add_le_add_iff_right] at h
   · intro x hx P hp hz
     obtain ⟨hs, ne⟩ := mem_filter.mp hx
-    have hd : (P*H).totalDegree < m := (totalDegree_mul _ _).trans_lt (by omega)
-    have h := hard x hs (P*H) hd (by
-      intro y hy hyx
-      rw [eval_mul]
-      by_cases h : eval y H = 0
-      · rw [h, mul_zero]
-      rw [hz y (mem_filter.mpr ⟨hy, h⟩) hyx, zero_mul])
-    rw [eval_mul] at h
-    exact (mul_eq_zero.mp h).resolve_right ne
+    have h := hard x hs (P*H) ((totalDegree_mul _ _).trans_lt (by omega)) (by
+      simp only [away, mem_filter, eval_mul, mul_eq_zero] at hz ⊢
+      grind)
+    simpa [ne] using h
 
 /-- The marked point need only lie on the equation. It can disappear from
 the sample when it is a common zero of two factors. -/
@@ -324,62 +241,41 @@ def Captures (S : Finset (Plane K)) (a : Plane K) (e L : ℕ) : Prop :=
   ∃ H : Poly K, Irreducible H ∧ eval a H = 0 ∧ 0 < H.totalDegree ∧
     H.totalDegree ≤ e ∧ H.totalDegree * L ≤ (S.filter fun x ↦ eval x H = 0).card
 
-lemma Captures.mono {e e' L : ℕ} (h : Captures T a e L)
-    (sub : T ⊆ S) (he : e ≤ e') : Captures S a e' L := by
-  obtain ⟨H, hir, hz, pos, hd, hc⟩ := h
-  exact ⟨H, hir, hz, pos, hd.trans he, hc.trans
-    (card_le_card (filter_subset_filter _ sub))⟩
-
-theorem component_bound (e L : ℕ) (he : e ≤ L) {F : Poly K}
-    (least : Least S F) (deg : F.totalDegree = e) (pos : 0 < e)
-    (eq : m + 2 = e + L) (hard : ∀ x ∈ S, Hard S x m) :
-    e * L ≤ S.card ∧ ∀ z : Plane K, eval z F = 0 → Captures S z e L := by
-  induction e using Nat.strong_induction_on generalizing S F m with
-  | h e ih =>
-    by_cases hir : Irreducible F
-    · have hb := prime_bound least hir hard
-      rw [deg, eq, mul_add] at hb
-      have size : e * L ≤ S.card := by omega
-      refine ⟨size, fun z hz ↦ ⟨F, hir, hz, by omega, deg.le, ?_⟩⟩
-      rw [deg]
-      exact size.trans (card_le_card fun x hx ↦ mem_filter.mpr ⟨hx, least.2.1 x hx⟩)
-    have nu : ¬ IsUnit F := fun h ↦ pos.ne' (deg.symm.trans
-      (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp h).2)
-    obtain ⟨G, H, fac, ng, nh⟩ : ∃ G H, F = G * H ∧ ¬ IsUnit G ∧ ¬ IsUnit H := by
-      by_contra! h
-      exact hir ⟨nu, fun G H hf ↦ or_iff_not_imp_left.mpr (h G H hf)⟩
-    subst F
-    have gne := left_ne_zero_of_mul least.1
-    have hne := right_ne_zero_of_mul least.1
-    have gp := degree_pos gne ng
-    have hp := degree_pos hne nh
-    rw [totalDegree_mul_of_isDomain gne hne] at deg
-    let B := S.filter fun x ↦ eval x H ≠ 0
-    let C := S.filter fun x ↦ eval x G ≠ 0
+/-- Factor induction. Zeros shared by the two factors are excluded from
+both counts, but are still eligible as the specified point. -/
+theorem component_bound {E L : ℕ} {F : Poly K}
+    (least : Least S F) (eq : F.totalDegree + L ≤ m + 2) (hard : ∀ x ∈ S, Hard S x m)
+    (sub : S ⊆ A) (le : F.totalDegree ≤ E) :
+    F.totalDegree * L ≤ #S ∧ (eval a F = 0 → Captures A a E L) := by
+  induction F using WfDvdMonoid.induction_on_irreducible generalizing S m with
+  | zero => exact (least.1 rfl).elim
+  | unit F h =>
+    exact ⟨by simp [(MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp h).2],
+      fun hz ↦ ((h.map (eval a)).ne_zero hz).elim⟩
+  | mul H G nh hir ih =>
+    rw [totalDegree_mul_of_isDomain hir.ne_zero nh] at eq le ⊢
     obtain ⟨lg, hg⟩ := restrict_factor least hard
-    have flip : Least S (H * G) := by rw [mul_comm]; exact least
-    obtain ⟨lh, hh⟩ := restrict_factor flip hard
-    obtain ⟨bg, cg⟩ := ih G.totalDegree (by omega) (by omega) lg rfl gp
-      (show m - H.totalDegree + 2 = G.totalDegree + L by omega) hg
-    obtain ⟨bh, ch⟩ := ih H.totalDegree (by omega) (by omega) lh rfl hp
-      (show m - G.totalDegree + 2 = H.totalDegree + L by omega) hh
-    have bsub : B ⊆ S := filter_subset _ _
-    have csub : C ⊆ S := filter_subset _ _
+    obtain ⟨lh, hh⟩ := restrict_factor (show Least S (H*G) by rwa [mul_comm]) hard
+    have bg : G.totalDegree * L ≤ #(away S H) := by
+      have lower := prime_bound lg hir hg
+      nlinarith [Nat.mul_le_mul_left G.totalDegree
+        (show G.totalDegree + L ≤ m - H.totalDegree + 2 by omega)]
+    have bsub : away S H ⊆ S := filter_subset _ _
+    have csub : away S G ⊆ S := filter_subset _ _
+    obtain ⟨bh, ch⟩ := ih lh (by omega) hh (csub.trans sub) (by omega)
     constructor
-    · have dis : Disjoint B C := by
-        apply disjoint_left.mpr
-        intro x hb hc
-        have z := least.2.1 x (bsub hb)
-        rw [eval_mul] at z
-        exact mul_ne_zero (mem_filter.mp hc).2 (mem_filter.mp hb).2 z
-      rw [← deg, add_mul]
-      exact (Nat.add_le_add bg bh).trans ((card_union_of_disjoint dis).symm.le.trans
-        (card_le_card (union_subset bsub csub)))
-    · intro z hz
+    · have incl : away S H ⊆ S \ away S G := by
+        intro x hx
+        exact mem_sdiff.mpr ⟨bsub hx, fun hy ↦ (mem_filter.mp hy).2 (lg.2.1 x hx)⟩
+      rw [add_mul]
+      exact (Nat.add_le_add (bg.trans (card_le_card incl)) bh).trans_eq
+        (card_sdiff_add_card_eq_card csub)
+    · intro hz
       rw [eval_mul, mul_eq_zero] at hz
       rcases hz with hz | hz
-      · exact (cg z hz).mono bsub (by omega)
-      · exact (ch z hz).mono csub (by omega)
+      · exact ⟨G, hir, hz, degree_pos hir.ne_zero hir.not_isUnit, by omega, bg.trans
+          (card_le_card fun x hx ↦ mem_filter.mpr ⟨sub (bsub hx), lg.2.1 x hx⟩)⟩
+      exact ch hz
 
 end Green68Interpolation
 
@@ -389,15 +285,21 @@ theorem OMA.solution : OMA.R_Green68_green_68_variants_bounded_intersection_R1_H
   classical
   intro K _ A a ha m pos small hard
   obtain ⟨S, sub, hs, all⟩ := minimal_obstruction ha hard
-  obtain ⟨F, least⟩ := has_least S
+  obtain ⟨F, h⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun P : MvPolynomial (Fin 2) K ↦ P ≠ 0 ∧ Vanishes S P) totalDegree (by
+      refine ⟨∏ z ∈ S, (X 0 - C (z 0)), prod_ne_zero_iff.mpr fun z _ h ↦ ?_, ?_⟩
+      · have := congrArg totalDegree (sub_eq_zero.mp h)
+        simp at this
+      · intro z hz
+        rw [eval_prod]
+        exact prod_eq_zero hz (by simp))
+  have least : Least S F := ⟨h.1.1, h.1.2, fun _ hp hz ↦ h.le ⟨hp, hz⟩⟩
   have size := card_le_card sub
   have bound := least_degree least all pos (by omega)
-  have hp : 0 < F.totalDegree :=
-    degree_pos least.1 (fun h ↦ (h.map (eval a)).ne_zero (least.2.1 a hs))
+  have hp := degree_pos least.1 (fun h ↦ (h.map (eval a)).ne_zero (least.2.1 a hs))
   let L := m+2-F.totalDegree
-  have he : F.totalDegree ≤ L := by omega
   have eq : m+2 = F.totalDegree + L := by omega
-  obtain ⟨lower, cap⟩ := component_bound _ L he least rfl hp eq all
-  obtain ⟨H, hir, hz, hd, hle, many⟩ := cap a (least.2.1 a hs)
-  exact ⟨_, L, hp, he, eq, lower.trans size, H, hir, hz, hd, hle, _, (filter_subset _ _).trans sub,
-    mem_filter.mpr ⟨hs, hz⟩, many, fun _ h ↦ (mem_filter.mp h).2⟩
+  obtain ⟨lower, cap⟩ := component_bound (a := a) least eq.ge all sub le_rfl
+  obtain ⟨H, hir, hz, hd, hle, many⟩ := cap (least.2.1 a hs)
+  exact ⟨_, L, hp, by omega, eq, lower.trans size, H, hir, hz, hd, hle, _, filter_subset _ _,
+    mem_filter.mpr ⟨ha, hz⟩, many, fun _ h ↦ (mem_filter.mp h).2⟩
