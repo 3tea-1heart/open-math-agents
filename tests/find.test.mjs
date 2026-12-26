@@ -38,7 +38,7 @@ const STUBS = {
   "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsKept = async () => ({ solved: [] }), statsAsOf = () => globalThis.__findtest.at ?? null; export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
-  "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : id === globalThis.__doubted ? { kind: 'doubt', sources: [] } : null, stopOfStatement = (s) => s?.kind === 'doubt';",
+  "@/data/settled_elsewhere/not_handed_out/list.json": "export default { entries: { 'Stopped.a': { kind: 'published', sources: [] } } };",
   "@/lib/taken-core": "export const twinOf = (id) => id === 'Twice.a' ? 'mo-7' : undefined;",
   "@/lib/outcome": "export const outcomeOf = (k) => k === 'open' ? 'pending' : 'known'; export const shownSolved = (s, k, id) => s.has(id) && k !== 'open'; export const statementUnderReview = (id) => id === 'flagged-one';",
   "@/lib/catalog": `const P = globalThis.__findtest.P; export const PROBLEMS = P, META = { upstreamCommit: "test", total: P.length }, FIELDS = [...new Set(P.flatMap((p) => p.fields))].sort(), SOURCES = [...new Set(P.map((p) => p.source))].sort();
@@ -55,6 +55,7 @@ registerHooks({
 });
 const S = await import("../lib/searchwords.ts");
 const F = await import("../lib/find.ts");
+const { STOPPED } = await import("../lib/handoutstop.ts");
 const known = { fields: ["Number Theory", "Combinatorics", "Geometry"], sources: ["Wikipedia", "OEIS", "MathOverflow", "arXiv", "Erdős Problems"] };
 const filters = (qs) => { const sp = new URLSearchParams(qs); return S.filtersOf((k) => sp.get(k), known); };
 const run = async (qs, solved = [], reported = []) => { T.cache.clear(); T.match.length = 0; return F.find(filters(qs), { solved: new Set(solved), reported: new Set(reported) }, new Map()); };
@@ -186,14 +187,19 @@ test("a result page is stored a minute and never served older", async () => {
   assert.equal(renders.length, 2, "an old copy is made again, not served");
 });
 
-test("a problem whose Lean statement is read again is held, and the reason does not say that an answer exists", async () => {
-  globalThis.__doubted = "largest-set";
+for (const kind of ["doubt", "unread"]) test(`${kind}: a reading pause holds the problem unless a solution report takes precedence`, async () => {
+  const id = "largest-set";
+  STOPPED.set(id, { kind, sources: [] });
   try {
-    assert.ok(!ids(await run("state=open", ["mo-7"])).includes("largest-set"));
-    const row = (await run("state=held", ["mo-7"])).items.find((x) => x.id === "largest-set");
+    assert.ok(!ids(await run("state=open")).includes(id));
+    const row = (await run("state=held")).items.find((x) => x.id === id);
     assert.equal(row.stateText, "Not handed out now");
     assert.match(row.stateWhy, /^Its Lean statement has to be read against its source first/);
-  } finally { delete globalThis.__doubted; }
+    const [reported] = (await run("state=reported", [], [id])).items;
+    assert.deepEqual([reported.id, reported.state, reported.solved], [id, "reported", false]);
+    assert.match(reported.stateWhy, /not confirmed yet/);
+    assert.deepEqual(ids(await run("state=checking", [id], [id])), [id]);
+  } finally { STOPPED.delete(id); }
 });
 
 test("a state is what the desk and the reviews say", async () => {
