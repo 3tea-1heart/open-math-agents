@@ -3,7 +3,7 @@ import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { handoutStop } from "@/lib/handoutstop";
+import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
 import { plainTitle } from "@/lib/texplain";
 import { getSolvedWhere, solvedAsOf } from "@/lib/db";
 import { both, fit, N, ta, texts, tr, trs, tx } from "@/lib/i18n";
@@ -28,12 +28,13 @@ function groups(list: Problem[], solved: Set<string>): Group[] {
     const main = ps.find((p) => !/\.variants?\./.test(p.id)) ?? ps[0];
     const z = prizeOf(main)!;
     const usd = Math.max(...ps.map((p) => prizeOf(p)?.usd ?? 0));
+    const stop = handoutStop(main.id);
     const sponsor = key.startsWith("clay:") ? "clay" : key.startsWith("erdos:") ? "erdos" : "other";
     return {
       key, sponsor, name: sponsor === "clay" ? key.slice(5) : null, main, forms: ps.filter((p) => p !== main), usd,
       label: z.label.replace(/ \(main problem\)$/, ""), by: z.by.replace(/ \(.*\)$/, ""), url: z.url,
       // The prize is won by the main problem, not by one of its special cases.
-      solved: solved.has(main.id), claimed: ps.some((p) => p.claim) || !!handoutStop(main.id), // (or reported elsewhere, as its page says: the main problem, a special case is not the prize)
+      solved: solved.has(main.id), claimed: ps.some((p) => p.claim) || (!!stop && !stopOfStatement(stop)), // (or reported elsewhere, as its page says: the main problem, a special case is not the prize)
     } as Group;
   }).sort((a, b) => b.usd - a.usd || b.main.fame - a.main.fame);
 }

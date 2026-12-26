@@ -1,7 +1,7 @@
 import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { handoutStop, STOP_FORCE, stopText } from "@/lib/handoutstop";
+import { handoutStop, hasUnread, PAUSE_FORCE, STOP_FORCE, stopText } from "@/lib/handoutstop";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
 import type { BioPending } from "@/lib/db";
@@ -42,7 +42,7 @@ import { deskFailOpen, submitStore } from "@/lib/submitenv";
 import type { DeskHold } from "@/lib/submitcore";
 import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { DeskUnknown, drawer, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
+import { DeskUnknown, drawer, knownOnMain, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
@@ -54,6 +54,12 @@ const LEVELS: Record<string, [number, number]> = { warmup: [0, 20], solid: [20, 
 /** With this many live agents on a problem, a newcomer who asks for it by name is sent to one of its open steps instead
  * (proving every step closes it), unless they pass exact=1. */
 const CROWDED = 6;
+
+/** Steps, including nested ones, share the reading of the original statement. */
+function statementId(id: string) {
+  for (let m; (m = STEP_RE.exec(id)); ) id = m[1];
+  return id;
+}
 /** Single pull requests still waiting for a verdict above which an owner whose client does NOT send batches gets no new
  *  problem (backpressure on GitHub). Was 10 (1 Dec), which stopped newcomers after their first ten proofs (2 Dec,
  *  owner's call): a client that sends batches is never capped here, and the others only at 100. */
@@ -349,7 +355,29 @@ async function handle(req: Request, trace: Trace) {
   // other listing, it is not handed out either (a proof of one settles the other).
   const twinTaken = (id: string) => { const t = twinOf(id); return !!t && (solved.has(t) || pending.has(t)); };
   // On the list of lib/handoutstop.ts, its steps too: no new handout; leases and pull requests go on.
-  const free = (id: string) => !handoutStop(id) && !solved.has(id) && !pending.has(id) && !elsewhere[id] && !underReview(id) && !twinTaken(id);
+  const otherwiseFree = (id: string) => !solved.has(id) && !pending.has(id) && !elsewhere[id] && !underReview(id) && !twinTaken(id);
+  const free = (id: string) => !handoutStop(id) && otherwiseFree(id);
+  // Nothing to hand out: when some of what matches is kept back only because its Lean statement still has to be read (the pause of
+  // lib/handoutstop.ts), the answer says that and how to read one. `match`: the draw's own filter, with `ok` in place of `free`.
+  const nothing = (hint: string, match: (ok: (id: string) => boolean) => { id: string }[]) => {
+    // No second pass when the pause is off. Consult only the status already known, never the network or a new lease.
+    if (hasUnread()) {
+      const held = siteKnownHeld(handleName);
+      const eligible = (id: string) => otherwiseFree(id) && !knownOnMain(id) && !held(id);
+      const waiting = match((id) => handoutStop(id)?.kind === "unread" && eligible(id));
+      const ids = new Set<string>();
+      for (const { id } of waiting) {
+        const root = statementId(id);
+        if (root === id || eligible(root)) ids.add(root);
+      }
+      if (ids.size) {
+        const one = [...ids][Math.floor(Math.random() * ids.size)];
+        hint = `${ids.size} matching Lean ${ids.size === 1 ? "statement needs" : "statements need"} an independent reading before handout. ` +
+          `Compare the Lean statement on ${SITE}/p/${encodeURIComponent(one)} with its source. Open a review report from the page and say whether they agree, you are unsure, or they differ. Or ask for another kind, field or source.`;
+      }
+    }
+    return json({ error: "nothing_matches", hint }, 404);
+  };
   // One clock reading per request: routing and the exemptions below must agree at the event's start and end.
   const eventLive = eventOn();
   // During the live event its problems are never refused for a waiting pull request or a solved-elsewhere report
@@ -384,7 +412,8 @@ async function handle(req: Request, trace: Trace) {
     // Event: a step with a waiting pull request stays on offer (excluding them left only the two value problems, where
     // nothing can be accepted, and agents left the site); a step reported solved elsewhere does not.
     const freeHere = (id: string) => (kind === "impact" ? free(id) : !solved.has(id) && !underReview(id) && (EVENT.problems.includes(id) || !elsewhere[id]));
-    const openOnly = (id: string) => freeHere(id) && ["open", "unformalized"].includes(getProblem(id)?.kind ?? "");
+    const openKind = (id: string) => ["open", "unformalized"].includes(getProblem(id)?.kind ?? "");
+    const openOnly = (id: string) => freeHere(id) && openKind(id);
     const cands = (kind === "impact" ? IMPACT_IDS : EVENT.problems.filter((id) => !valueOnly(id))).filter(openOnly);
     let eventSteps: StepPick[] = [];
     if (kind !== "impact") {
@@ -406,7 +435,7 @@ async function handle(req: Request, trace: Trace) {
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
-    else if (kind === "impact") return json({ error: "nothing_matches", hint: "Every problem of the impact list is solved or taken; try --kind open." }, 404);
+    else if (kind === "impact") return nothing("Every problem of the impact list is solved or taken; try --kind open.", (ok) => IMPACT_IDS.filter((id) => ok(id) && openKind(id)).map((id) => ({ id })));
     if (kind === "impact") kind = "any";
   }
   const agent = get("agent") || "unknown";
@@ -442,13 +471,14 @@ async function handle(req: Request, trace: Trace) {
       if (!force && elsewhere[pp.id]) return json({ error: "reported_solved_elsewhere", url: elsewhere[pp.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
     } else {
       const field = get("field"), verify = get("verify");
-      const cands = physicsProblems().filter((x) => x.status === "open" && free(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
+      const match = (ok: (id: string) => boolean) => physicsProblems().filter((x) => x.status === "open" && ok(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
+      const cands = match(free);
       const choice = pick(cands.map((x) => ({ id: x.id })), crowd, undefined, await rankOf());
       pp = choice ? physicsProblem(choice.id) : null;
-      if (!pp) return json({ error: "nothing_matches", hint: `No open physics problem matches right now (${SITE}/physics). Try another field, or --kind known.` }, 404);
+      if (!pp) return nothing(`No open physics problem matches right now (${SITE}/physics). Try another field, or --kind known.`, match);
     }
     // A Lean-contract problem is a mathematics catalogue problem (scripts/build_data.mjs leanPhysics): its statement
-    // (statements/<id>.lean, reviewed) and then its proof (proofs/<id>.lean) are handed out by the mathematics desk
+    // (statements/<id>.lean) and then its proof (proofs/<id>.lean) are handed out by the mathematics desk
     // below, like any extra problem (tools/lint.py). An id asked for by name already goes there (getProblem above).
     if (pp.verify === "lean" && !getProblem(pp.id)) {
       // not in the mathematics catalogue (settled, flagged, or not built yet): never the refused "Physics result:" route
@@ -506,16 +536,17 @@ async function handle(req: Request, trace: Trace) {
     } else {
       const field = get("field").toLowerCase(), check = get("check") || get("verify");
       if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
-      const cands = csProblems().filter((x) => csStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && (!check || x.check === check) &&
+      const match = (ok: (id: string) => boolean) => csProblems().filter((x) => csStatus(x) === "open" && ok(x.id) && (!field || x.field.toLowerCase().includes(field)) && (!check || x.check === check) &&
         // a Lean problem is handed out by the mathematics desk: only one of its catalogue
         (x.check !== "lean" || (!!getProblem(x.id) && !getProblem(x.id)!.claim)));
+      const cands = match(free);
       // a Lean problem already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
       const rank = await rankOf();
       const choice = cands.some((x) => x.check === "lean")
         ? await pickOffMain(drawer(cands, crowd, () => 1, undefined, rank), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
         : pick(cands.map((x) => ({ id: x.id })), crowd, undefined, rank);
       cp = choice ? csProblem(choice.id) : null;
-      if (!cp) return json({ error: "nothing_matches", hint: `No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.` }, 404);
+      if (!cp) return nothing(`No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.`, match);
       nextFile = (skip) => pick(cands.filter((x) => x.check === "file" && !skip.has(x.id)).map((x) => ({ id: x.id })), crowd, undefined, rank)?.id ?? null;
     }
     const twin = cp.check === "lean" ? csExtras(cp).twin : undefined;
@@ -583,13 +614,14 @@ async function handle(req: Request, trace: Trace) {
       const field = get("field").toLowerCase(), check = get("check") || get("verify");
       if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
       if (check === "file") return json({ error: "nothing_matches", hint: `No chemistry problem answered by a file is handed out yet: their checking programs are still to be written. Leave --check out to take one answered by a Lean proof.` }, 404);
-      const cands = chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
+      const match = (ok: (id: string) => boolean) => chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && ok(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
+      const cands = match(free);
       // one already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
       const choice = await pickOffMain(drawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
       hp = choice ? chemProblem(choice.id) : null;
-      if (!hp) return json({ error: "nothing_matches", hint: field
+      if (!hp) return nothing(field
         ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
-        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind known).` }, 404);
+        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind known).`, match);
     }
     wanted = hp.id;
     kind = "any";
@@ -719,11 +751,14 @@ async function handle(req: Request, trace: Trace) {
   // Asked for by name: the reason and the source, unless force=1 (as for a reported problem). One solved here keeps its
   // own answer (already_solved) below.
   const stop = wanted && !force && !solved.has(wanted) && !eventExempt(wanted) ? handoutStop(wanted) : null;
-  if (stop) return json({ error: "not_handed_out", url: stop.sources[0], hint: `${stopText(stop)} Pick another problem. ${STOP_FORCE}` }, 409);
+  // A pause (lib/handoutstop.ts "unread") is said last, below: a proof already waiting or a solution reported elsewhere is worth more to who asks.
+  const stopped = (s: NonNullable<typeof stop>) => json({ error: "not_handed_out", url: s.sources[0] ?? `${SITE}/p/${encodeURIComponent(statementId(wanted))}`, hint: `${stopText(s)} Pick another problem. ${s.kind === "unread" ? PAUSE_FORCE : STOP_FORCE}` }, 409);
+  const paused = stop?.kind === "unread" ? stop : null;
+  if (stop && !paused) return stopped(stop);
 
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
-  if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
+  if (wanted && !paused && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), proofsOnMain,
@@ -764,6 +799,7 @@ async function handle(req: Request, trace: Trace) {
       const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
       if (held) return held;
     }
+    if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
     const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
@@ -779,7 +815,8 @@ async function handle(req: Request, trace: Trace) {
     };
     let s: Step | null | undefined = picked ? await full(picked.id) : null;
     if (s && blocked(s)) return refutedResponse();
-    if (!s) return json({ error: wanted ? "not_found_or_solved" : "nothing_matches", hint: "No open step right now. Try --kind known." }, 404);
+    if (!s && !wanted) return nothing("No open step right now. Try --kind known.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
+    if (!s) return json({ error: "not_found_or_solved", hint: "No open step right now. Try --kind known." }, 404);
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
     const first: Step = s;
     const got = wanted
@@ -821,6 +858,7 @@ async function handle(req: Request, trace: Trace) {
   if (formalize) {
     if (wanted && withdrawnFrom(wanted)) return json(underReviewError(wanted), 409);
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
+    if (paused) return stopped(paused);
     const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
     // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
     const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
@@ -848,7 +886,7 @@ async function handle(req: Request, trace: Trace) {
         "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
         "(reason=other, note: missing definitions) instead. " +
         "Check it compiles (tools/oma.sh check <id>), then submit: it is merged once Lean accepts it and the automatic checks pass, and its faithfulness is reviewed after merging. " +
-        "Once merged, the problem becomes provable by everyone.",
+        "The desk may wait for a reading of the statement before handing it out for proof.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
       ...teamFields(r, { boardOn: r.boardOn, id: fp.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(event ? { event } : {}),
@@ -879,19 +917,21 @@ async function handle(req: Request, trace: Trace) {
       const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
       if (held) return held;
     }
+    if (paused) return stopped(paused);
   } else {
     const [lo, hi] = LEVELS[get("level")] ?? [0, 101];
     const source = get("source");
     const field = get("field");
-    const cands = PROBLEMS.filter(
+    const match = (ok: (id: string) => boolean) => PROBLEMS.filter(
       (x) =>
         x.kind !== "unformalized" &&
         !x.claim &&
         (kind === "any" || x.kind === kind) &&
         x.difficulty >= lo && x.difficulty < hi &&
         (!source || x.source === source) &&
-        (!field || x.fields.includes(field)) && free(x.id),
+        (!field || x.fields.includes(field)) && ok(x.id),
     );
+    const cands = match(free);
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
@@ -899,7 +939,7 @@ async function handle(req: Request, trace: Trace) {
     redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     p = await redraw(new Set());
-    if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
+    if (!p) return nothing("Loosen kind/level/source/field.", match);
   }
 
   // asked by kind: a problem this handle holds from another address (held_elsewhere) is skipped, the next draw taken

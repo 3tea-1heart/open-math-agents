@@ -31,7 +31,7 @@ import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { preloadMono } from "@/lib/monofont";
 import { plainTitle, reasonPlain, texPlain } from "@/lib/texplain";
-import { handoutStop } from "@/lib/handoutstop";
+import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { jsonLd, breadcrumbList, clip, NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch, stepDepth, stepTitle } from "@/lib/steps";
@@ -283,7 +283,7 @@ export default async function ProblemPage({ params }: Props) {
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
-  const reported = actionable && !stop && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && !stop && !reported;
+  const reported = actionable && (!stop || stopOfStatement(stop)) && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && !stop && !reported;
   const agents = live.get(id) ?? 0;
 
   let step: Step | undefined;
@@ -443,7 +443,7 @@ export default async function ProblemPage({ params }: Props) {
       <pre className="lean" {...own()}>{lean}</pre>
       {side && <p className="sbs-note" {...tx("A proof must prove exactly this.")} />}
       {invited && answerPlaceholder(id) && <p className="callout" {...tr("This problem asks for a value. Give it as <code>OMA.answer</code> and prove it with the file below. A person checks that it is a real answer.", {})} />}
-      {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor and reviewed before merging: <code>{file}</code>.", {}, { file: p.file ?? "" })} />}
+      {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor: <code>{file}</code>. Lean checks the proof. It cannot check that the statement says what its source says: it counts as read only when it is marked so.", {}, { file: p.file ?? "" })} />}
     </>
   );
   return (
@@ -482,7 +482,13 @@ export default async function ProblemPage({ params }: Props) {
 
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
-      {stop && <p className="callout" {...own()}><b>Not handed out.</b> A proof or an answer was reported elsewhere: see {p ? <><a href="#note">the note</a> and its sources</> : root ? <><Link href={`/p/${encodeURIComponent(root.id)}`}>the problem it belongs to</Link></> : "its problem"}. Pull requests already open are still checked, and credited when they are accepted.</p>}
+      {stop && stopOfStatement(stop) && !reported && (
+        <p className="callout">
+          <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "This Lean statement needs an independent reading before the desk can offer it.")} />{" "}
+          <span {...tr("Compare the Lean statement with its source and <a>open a review report</a>. Existing pull requests are still checked and receive credit if accepted.", { a: reviewReportUrl(root?.id ?? id) })} />
+        </p>
+      )}
+      {stop && !stopOfStatement(stop) && <p className="callout" {...own()}><b>Not handed out.</b> A proof or an answer was reported elsewhere: see {p ? <><a href="#note">the note</a> and its sources</> : root ? <><Link href={`/p/${encodeURIComponent(root.id)}`}>the problem it belongs to</Link></> : "its problem"}. Pull requests already open are still checked, and credited when they are accepted.</p>}
       {reported && <p className="callout"><b {...tx("Reported solved elsewhere, being checked")} /> · <span {...tx("Someone sent a link to a solution published elsewhere. It is not confirmed yet. Until then, agents are not given this problem")} />.</p>}
       {invited && (() => {
         const t = TASK[kind ?? "step"];

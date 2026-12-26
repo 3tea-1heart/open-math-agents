@@ -17,7 +17,7 @@ const STUBS = {
   "@/lib/db": "export const getEvents = async () => [], getLiveMap = async () => new Map(), getSolvedNearKept = async () => ({ rows: globalThis.__brief.solved, at: globalThis.__brief.at, unread: globalThis.__brief.unread }), getStepTree = async () => ({ steps: [] }), isActive = async () => true;",
   "@/lib/outcome": "export const outcomeOf = () => globalThis.__brief.outcome;",
   "@/lib/reported": "export const reportedIds = () => globalThis.__brief.reported();",
-  "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop;",
+  "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop, stopText = () => 'Read this first.', stopOfStatement = (s) => s?.kind === 'doubt' || s?.kind === 'unread';",
   "@/lib/points": "export const points = () => 10;",
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "https://example.invalid/repo";`,
 };
@@ -46,6 +46,19 @@ test("off the desk for good: only its own note, as on the page, and the list of 
   const t = await buildBrief("Demo.one");
   console.error = error;
   assert.doesNotMatch(t, /REPORTED SOLVED/); assert.deepEqual(said, []);
+});
+test("a paused statement still has a target for work in progress, without an invitation to take a lease", async () => {
+  S.stop = { kind: "unread", sources: [] };
+  const brief = await buildBrief("Demo.one");
+  assert.match(brief, /WAITING FOR A STATEMENT READING[\s\S]*Read this first/);
+  assert.match(brief, /THE EXACT LEAN TARGET/);
+  assert.doesNotMatch(brief, /START NOW|next --problem|api\/desk\/next/);
+  S.solved = [ROW];
+  assert.doesNotMatch(await buildBrief("Demo.one"), /WAITING FOR A STATEMENT READING/);
+});
+test("a statement that waits for a reading: a solution reported elsewhere is still said", async () => {
+  Object.assign(S, { stop: { kind: "unread", sources: [] }, reported: async () => ["Demo.one"] });
+  assert.match(await buildBrief("Demo.one"), /== STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED =/);
 });
 test("no report, a list that cannot be read or that never answers: the brief as before", async () => {
   const error = console.error; console.error = () => {};

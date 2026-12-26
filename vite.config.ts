@@ -31,7 +31,16 @@ function openReviewAsText() {
     applyToEnvironment: (env: { name: string }) => env.name !== "client",
     buildStart() {
       fs.mkdirSync(path.resolve(__dirname, "data/gen"), { recursive: true });
-      for (const r of REVIEWS) fs.writeFileSync(r.txt, oneByteJson(fs.readFileSync(r.src, "utf8")));
+      for (const r of REVIEWS) {
+        let text = fs.readFileSync(r.src, "utf8");
+        if (r.alias === "@/content/community_review.json") {
+          // The desk needs only cards.unread. Do not copy every reading into every Worker isolate.
+          const reviews = JSON.parse(text);
+          delete reviews.read;
+          text = JSON.stringify(reviews);
+        }
+        fs.writeFileSync(r.txt, oneByteJson(text));
+      }
     },
     // The import as written, or as resolved by the "@/" alias before this hook (vinext resolves it first).
     resolveId(id: string) {

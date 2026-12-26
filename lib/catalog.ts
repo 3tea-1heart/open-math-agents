@@ -1,9 +1,10 @@
 import "server-only";
 import PLACEHOLDERS from "@/data/placeholders.json";
+import { CLAY } from "@/lib/clay";
 import THIRD_PARTY from "@/content/prizes.json";
 import cardsText from "@/data/gen/cards.txt";
 import overridesRaw from "@/data/status_overrides.json";
-import { handoutStop, stopNote } from "@/lib/handoutstop";
+import { handoutStop, setUnread, stopNote, stopOfStatement } from "@/lib/handoutstop";
 import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
@@ -110,6 +111,8 @@ const cards = readCards(cardsText) as {
   sources: string[]; kinds: Kind[]; fieldLists: string[][]; rows: CardRow[];
   /** id → [former kind index, until] for reclassified problems (scripts/build_data.mjs). */
   was?: Record<string, [number, string]>;
+  /** One digit per row: the Lean statement still has to be read against its source (scripts/unread.mjs). */
+  unread?: string;
 };
 
 // The build interns fields and drops empty tails, avoiding two transient arrays per card.
@@ -123,6 +126,7 @@ const ALL: Problem[] = cards.rows.map(([id, title, si, ki, fi, difficulty, fame,
   if (was) p.was = { kind: cards.kinds[was[0]], until: was[1] };
   return p;
 });
+setUnread(cards.unread, (i) => ALL[i].id);
 {
   const lv = levels(ALL);
   for (let i = 0; i < ALL.length; i++) ALL[i].level = lv[i];
@@ -285,7 +289,8 @@ export async function getFull(id: string): Promise<FullProblem | undefined> {
   return {
     statement: "", lean: "", module: "", file: "", line: 0, category: p.kind === "unformalized" ? "unformalized" : "", ref: null, erdosState: null,
     ...(d as Partial<FullProblem>), ...p,
-    ...(stop ? { note: stopNote(stop, p.note) } : {}),
+    // Statement holds belong to the live page and brief, where a proof or report takes precedence.
+    ...(stop && !stopOfStatement(stop) ? { note: stopNote(stop, p.note) } : {}),
   };
 }
 
@@ -340,16 +345,7 @@ export type Query = {
 };
 
 /** Clay Millennium Prize problems in the catalogue: $1,000,000 each from the Clay Mathematics Institute, under its rules. */
-export const CLAY: Record<string, string> = {
-  "ComplexityTheory.P_ne_NP": "P vs NP",
-  "NavierStokes.navier_stokes_existence_and_smoothness_R3": "Navier–Stokes existence and smoothness",
-  "NavierStokes.navier_stokes_existence_and_smoothness_periodic": "Navier–Stokes existence and smoothness",
-  "WeierstrassCurve.Affine.Rat.weakBSD": "Birch and Swinnerton-Dyer conjecture",
-  "WeierstrassCurve.Affine.Rat.strongBSD": "Birch and Swinnerton-Dyer conjecture",
-  "wp-birch-and-swinnerton-dyer-conjecture": "Birch and Swinnerton-Dyer conjecture",
-  "wp-hodge-conjecture": "Hodge conjecture",
-  "wpc-yang-mills-existence-and-mass-gap": "Yang–Mills existence and mass gap",
-};
+export { CLAY };
 export const CLAY_RULES = "https://www.claymath.org/millennium-problems/rules/";
 
 export type Prize = { usd: number; label: string; by: string; claim: string; url: string };
@@ -621,7 +617,7 @@ export function reductionSkeleton(p: FullProblem, n = 1, handle = "<your GitHub 
   ].join("\n");
 }
 
-/** Skeleton of a Lean statement for a problem that has none. Reviewed by a person before it is merged. */
+/** Skeleton of a Lean statement for a problem that has none. It can be merged before a person has read it. */
 export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>") {
   const ns = "OMA.S_" + p.id.replace(/[^A-Za-z0-9]/g, "_");
   return [
@@ -634,7 +630,7 @@ export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>
     `Credit: @${handle}`,
     ``,
     `State the problem EXACTLY as the source states it: same quantifiers, same ranges, no simplification.`,
-    `Do not prove it here: the theorem body stays \`sorry\`. A person reviews the translation before merging.`,
+    `Do not prove it here: the theorem body stays \`sorry\`. It can be merged before anyone has read it, and Lean cannot check the translation: compare it with the source yourself.`,
     `Define every notion from Mathlib. Never leave one as a structure field of type Prop, a predicate field that nothing`,
     `constrains, a \`def … : Prop := True\` or \`Nonempty (Decidable …)\`: a prover or refuter would set it to True or False.`,
     `If Mathlib lacks a notion the problem needs, release the lease (reason other, note: missing definitions) instead.`,

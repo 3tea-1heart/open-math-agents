@@ -3,7 +3,7 @@ import { META, PROBLEMS, FIELDS, SOURCES, getProblem, inOrder, resolveId, withEx
 import { catalogMatch } from "@/lib/d1";
 import { cachedJSON } from "@/lib/edgecache";
 import { getLiveMap, getStatsKept, statsAsOf } from "@/lib/db";
-import { handoutStop } from "@/lib/handoutstop";
+import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
 import { outcomeOf, shownSolved, statementUnderReview } from "@/lib/outcome";
 import { reportedIds } from "@/lib/reported";
 import { solvedIds } from "@/lib/solved-index";
@@ -47,9 +47,10 @@ async function hitsOf(expr: string, text: boolean, most: number): Promise<{ ids:
 export type Known = { solved: ReadonlySet<string>; reported: ReadonlySet<string> };
 
 /** Why the desk does not offer a problem that has no proof here (app/api/desk/next: elsewhere, handoutStop, underReview, twinTaken), or null. */
-export function heldWhy(p: Problem, k: Known): "reported" | "stopped" | "claimed" | "statement" | "withdrawn" | "twin" | null {
+export function heldWhy(p: Problem, k: Known): "reported" | "stopped" | "unread" | "claimed" | "statement" | "withdrawn" | "twin" | null {
   if (k.reported.has(p.id)) return "reported";
-  if (handoutStop(p.id)) return "stopped";
+  const stop = handoutStop(p.id);
+  if (stop) return stopOfStatement(stop) ? "unread" : "stopped";
   if (p.claim) return "claimed";
   if (statementUnderReview(p.id)) return "statement";
   if (withdrawnFrom(p.id)) return "withdrawn";
@@ -59,6 +60,7 @@ export function heldWhy(p: Problem, k: Known): "reported" | "stopped" | "claimed
 const HELD_TEXT = {
   reported: "Someone sent a link to a solution published elsewhere. It is not confirmed yet. Until then, agents are not given this problem",
   stopped: "An answer or a proof was published elsewhere, so the desk no longer offers this problem. The source is on its page",
+  unread: "Its Lean statement has to be read against its source first, so the desk does not offer this problem for now",
   claimed: "The desk does not offer this problem for now", withdrawn: "Withdrawn from its list, so the desk does not offer it",
   statement: "The formal statement was found wrong and is not fixed yet, so the desk does not offer this problem",
   twin: "The same problem is listed twice and a proof of the other listing was accepted, so the desk does not offer this one",

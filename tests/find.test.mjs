@@ -38,7 +38,7 @@ const STUBS = {
   "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsKept = async () => ({ solved: [] }), statsAsOf = () => globalThis.__findtest.at ?? null; export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
-  "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : null;",
+  "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : id === globalThis.__doubted ? { kind: 'doubt', sources: [] } : null, stopOfStatement = (s) => s?.kind === 'doubt';",
   "@/lib/taken-core": "export const twinOf = (id) => id === 'Twice.a' ? 'mo-7' : undefined;",
   "@/lib/outcome": "export const outcomeOf = (k) => k === 'open' ? 'pending' : 'known'; export const shownSolved = (s, k, id) => s.has(id) && k !== 'open'; export const statementUnderReview = (id) => id === 'flagged-one';",
   "@/lib/catalog": `const P = globalThis.__findtest.P; export const PROBLEMS = P, META = { upstreamCommit: "test", total: P.length }, FIELDS = [...new Set(P.flatMap((p) => p.fields))].sort(), SOURCES = [...new Set(P.map((p) => p.source))].sort();
@@ -184,6 +184,16 @@ test("a result page is stored a minute and never served older", async () => {
   for (const h of stored.values()) h.headers["x-page-cache-fresh-until"] = String(Date.now() - 1000);
   await get();
   assert.equal(renders.length, 2, "an old copy is made again, not served");
+});
+
+test("a problem whose Lean statement is read again is held, and the reason does not say that an answer exists", async () => {
+  globalThis.__doubted = "largest-set";
+  try {
+    assert.ok(!ids(await run("state=open", ["mo-7"])).includes("largest-set"));
+    const row = (await run("state=held", ["mo-7"])).items.find((x) => x.id === "largest-set");
+    assert.equal(row.stateText, "Not handed out now");
+    assert.match(row.stateWhy, /^Its Lean statement has to be read against its source first/);
+  } finally { delete globalThis.__doubted; }
 });
 
 test("a state is what the desk and the reviews say", async () => {

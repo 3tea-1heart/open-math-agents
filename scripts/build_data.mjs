@@ -17,12 +17,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { CLAY } from "../lib/clay.ts";
 import { levels } from "../lib/levelcore.ts";
 import { countReviews } from "../lib/reviewcounts.ts";
 import { mapFiles } from "../lib/mapdata.ts";
 import { csLeanRows } from "./cs_lean_rows.mjs";
 import { chemistryRows } from "./chemistry_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
+import { pauseOn, seenBefore, unreadDigits } from "./unread.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -61,15 +63,8 @@ function settledUpstream(p) {
 // formal-conjectures files every problem of its Millennium/ folder under "Millennium Prize", including nearby
 // conjectures that carry no Clay prize (NP ≠ coNP, P = BPP, the extended Riemann hypothesis, BSD over number fields,
 // the open smooth cases of Poincaré). Only the Clay problems themselves keep that source; the others are listed as
-// related. Keep CLAY_IDS in sync with CLAY in lib/catalog.ts (plus the Poincaré conjecture, whose prize was awarded).
-const CLAY_IDS = new Set([
-  "ComplexityTheory.P_ne_NP",
-  "NavierStokes.navier_stokes_existence_and_smoothness_R3",
-  "NavierStokes.navier_stokes_existence_and_smoothness_periodic",
-  "WeierstrassCurve.Affine.Rat.weakBSD",
-  "WeierstrassCurve.Affine.Rat.strongBSD",
-  "PoincareConjecture.poincare_conjecture",
-]);
+// related. Include the Poincaré conjecture here as its prize was awarded.
+const CLAY_IDS = new Set([...Object.keys(CLAY), "PoincareConjecture.poincare_conjecture"]);
 const MILLENNIUM_RELATED = "Related to the Millennium Prize problems";
 const millenniumSource = (p) => (p.source === "Millennium Prize" && !CLAY_IDS.has(p.id) ? { ...p, source: MILLENNIUM_RELATED } : p);
 
@@ -107,7 +102,7 @@ const core = [
 ];
 
 // Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
-// start unformalized: a Lean statement (statements/<id>.lean, human-reviewed) makes them provable.
+// start unformalized: a Lean statement (statements/<id>.lean) makes them provable.
 function communityProposals() {
   const dir = path.join(ROOT, "content", "proposals");
   if (!fs.existsSync(dir)) return [];
@@ -128,7 +123,7 @@ function communityProposals() {
 }
 
 // Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean"). They take the
-// mathematics path: a reviewed Lean statement (statements/<id>.lean), then proofs/<id>.lean, checked like any proof
+// mathematics path: a Lean statement (statements/<id>.lean), then proofs/<id>.lean, checked like any proof
 // (tools/lint.py lists them as extra problems). Until a statement is merged they are unformalized, like a proposal.
 // The physics pages (lib/physics.ts) keep listing them too; the other contracts (certified, reproducible) stay there
 // alone.
@@ -321,11 +316,30 @@ const rows = all.map((p) => [
   p.forumPosts ?? 0, p.qid ? 1 : 0,
   ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
+// Without a history that can tell the new statements, no digits and a warning while the pause is off; with it on, no deploy.
+function unreadHere() {
+  const J = (...f) => JSON.parse(fs.readFileSync(path.join(ROOT, ...f), "utf8"));
+  const config = path.join(ROOT, "cloudflare.config.ts");
+  if (!fs.existsSync(path.join(ROOT, "statements")) && !fs.existsSync(config)) return; // small catalogue fixtures
+  try {
+    if (!fs.existsSync(path.join(ROOT, "statements")) || !Object.keys(statements).length) throw new Error("no Lean statements available");
+    return unreadDigits(all, {
+      stated: (id) => Object.hasOwn(statements, id) && !provedHere(id), seen: seenBefore(J("data", "history.json")),
+      open: J("content", "open_review.json"), community: J("content", "community_review.json"), prizes: { ...CLAY, ...J("content", "prizes.json").prizes },
+      blob: (id) => { const b = fs.readFileSync(path.join(ROOT, "statements", `${id}.lean`)); return createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex"); },
+    });
+  } catch (e) {
+    if (pauseOn(fs.readFileSync(config, "utf8"))) throw e;
+    console.warn(`warning: which statements still have to be read is not known (${e.message}); the pause is off, so the build goes on`);
+  }
+}
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
   // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
   ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
+  // the Lean statements that still have to be read against their source, one digit per row (scripts/unread.mjs)
+  unread: unreadHere(),
 }));
 // cards.txt: the same data column by column, one JSON value per line (head without rows, ids, titles, the 7 numbers of
 // every row, the optional tails by row index). lib/catalog.ts imports it as a Workers Text module: a fresh isolate

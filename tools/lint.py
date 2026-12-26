@@ -15,7 +15,7 @@ Four kinds of file:
   proofs/<X>.R<n>.H<k>.lean     proves or refutes step H<k> of the merged reduction reductions/<X>.R<n>.lean
   reductions/<X>.R<n>.lean      splits X (a problem or a step) into 2 to 4 hypotheses H1..Hk with H1 → … → Hk → X
   statements/<id>.lean          states, for the first time, a problem that had no Lean statement (data/extra.json);
-                                compiles with exactly one sorry (the body of main); merged only after human review
+                                compiles with exactly one sorry (the body of main); it can be merged before a person has read it
 
 Why so strict: Lean can run arbitrary code while it compiles (#eval, macros, elab, initialize, run_tac, run_meta, simprocs ...).
 A submission must not be able to touch the CI runner or forge its own verdict, so everything that could

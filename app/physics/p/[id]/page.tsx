@@ -163,7 +163,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4 {...tx("What must be proved, in Lean 4")} />
               <pre className="lean" {...own()}>{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor and reviewed by people after merging: <code>{file}</code>.", {}, { file: `statements/${id}.lean` })} />
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor: <code>{file}</code>. Lean checks the proof. It cannot check that the statement says what its source says: it counts as read only when it is marked so.", {}, { file: `statements/${id}.lean` })} />
             </div>
           )}
 

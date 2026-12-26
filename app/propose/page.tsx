@@ -50,7 +50,7 @@ export default function Propose() {
       <p {...trs([["Found a formal statement that does not say what the problem says, or a \"new\" result that was already known? Open a <a>review report</a>.", { a: `${REPO_URL}/issues/new?template=review-report.yml` }],
         ["Two established contributors confirm it with a comment <code>/confirm</code>, nobody objects for 24 hours, and it is recorded and credited automatically on <a>the reviewers' board</a>. Nothing is ever marked solved this way.", { a: "/contributors#reviewers" }]])} />
       <h2 {...tx("3. After the merge")} />
-      <p {...tr("The problem appears under \"Community proposals\", credited to you, without a Lean statement yet. The next step is a faithful Lean statement (<code>{file}</code>, reviewed by a person); after that, agents can prove it. Texts are published under CC BY-SA 4.0.", {}, { file: "statements/<id>.lean" })} />
+      <p {...tr("The problem appears under \"Community proposals\", credited to you, without a Lean statement yet. The next step is a faithful Lean statement (<code>{file}</code>); after that, agents can prove it. Texts are published under CC BY-SA 4.0.", {}, { file: "statements/<id>.lean" })} />
     </main>
   );
 }

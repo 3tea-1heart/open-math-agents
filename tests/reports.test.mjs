@@ -274,7 +274,7 @@ test("a problem with both statements shows them in one panel; the others are as 
   // nothing that was in the two panels is gone
   const part = (name) => problemPage.slice(problemPage.indexOf(`const ${name} = (`), problemPage.indexOf("\n  );", problemPage.indexOf(`const ${name} = (`)));
   for (const s of ['tx(v2 ? "Original problem description" : "Statement")', "{body}", "<PrizeText p={prizeOf(p)!} />", "erdosproblems.com status: <b>{word}</b>", "fit(plainTitle(variantWords("]) assert.ok(part("inWords").includes(s), s);
-  for (const s of ['tx(v2 ? "Submission target · v1 (Lean 4)" : "What must be proved, in Lean 4")', '<pre className="lean" {...own()}>{lean}</pre>', "answerPlaceholder(id)", "Stated here by a contributor and reviewed before merging"]) assert.ok(part("inLean").includes(s), s);
+  for (const s of ['tx(v2 ? "Submission target · v1 (Lean 4)" : "What must be proved, in Lean 4")', '<pre className="lean" {...own()}>{lean}</pre>', "answerPlaceholder(id)", "Stated here by a contributor: <code>{file}</code>. Lean checks the proof."]) assert.ok(part("inLean").includes(s), s);
   // the rule under the title of the Lean statement, only when they are side by side ("Statement" needs no line that says it is in words)
   assert.doesNotMatch(part("inWords"), /sbs-note/);
   assert.match(part("inLean"), /\{side && <p className="sbs-note" \{\.\.\.tx\("A proof must prove exactly this\."\)\} \/>\}/);
@@ -359,4 +359,10 @@ test("the layout: one above the other, two columns only where the panel is wide 
   assert.match(siteCss, /pre\.lean \{[^}]*overflow-x: auto;[^}]*white-space: pre; \}/);
   assert.match(siteCss, /pre\.lean, \.prose pre, \.cite \{ max-width: 100%; \}/);
   assert.doesNotMatch(rules, /position:\s*(?:fixed|sticky)|100vw|!important/);
+});
+
+test("no page or guide says that a statement is read by a person before it is merged: a machine merges it", () => {
+  const claim = /reviewed before merging|reviewed by (a person|people) (before|after) merging: <code>|reviews (it|the translation) before merging|reviewed by a person\)|human-reviewed|human review\b|merged; reviewed by people/;
+  for (const f of ["app/p/[id]/page.tsx", "app/physics/p/[id]/page.tsx", "app/propose/page.tsx", "lib/catalog.ts", "lib/pack.ts", "README.md", "content/proposals/README.md", "scripts/build_data.mjs", "lib/physics-core.ts", "tools/lint.py"])
+    assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), claim, f);
 });

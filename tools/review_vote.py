@@ -10,11 +10,17 @@ Nobody who authored the proof file counts for a check: the authors are the peopl
 pull requests that brought the file to main (or the site's receipts, for its own landings), the person the site credits,
 and the commits' authors, all compared by GitHub account number (a login can change). While one of them is not known, a
 confirmation waits, neither counted nor refused; the log says why, and a maintainer can name them in
-.github/proof-openers. It writes only two small files:
-  content/community_review.json                     {"flagged": {...}, "known": {...}, "checked": {...}}
+.github/proof-openers.
+A READING compares a Lean statement with its source before a proof is accepted. Record the reader's confidence
+under "read" after MIN_OPEN_HOURS from the last edit, with no hold or objection. One qualified reader other than the
+authors suffices for recording. Only scripts/unread.mjs decides when to lift the desk's pause. Readings earn no credit
+and do not count as a result verdict. A reader can withdraw a sure reading by filing an unsure one for that version.
+A confirmed misstatement clears all readings of that problem.
+It writes only two small files:
+  content/community_review.json                     {"flagged": {...}, "known": {...}, "checked": {...}, "read": {...}}
   data/settled_elsewhere/community_reports.json     problems without a proof here that were settled elsewhere
 
-An issue titled "Review: ..." made with the form is applied when
+For other findings an issue titled "Review: ..." made with the form is applied when
   - its problem id is in the catalogue and not already reviewed by a maintainer (content/open_review.json);
   - at least CONFIRMS other people posted a comment line "/confirm", each qualified to vote (tools/proposal_vote.py
     qualifies(): an account at least MIN_ACCOUNT_DAYS old with pull requests merged here on MIN_MERGED_DAYS different
@@ -31,7 +37,7 @@ MIN_FIRST_MERGE_DAYS (3) (both read by tools/proposal_vote.py), MIN_OPEN_HOURS (
 REVIEW_VOTE_STATE (a JSON file kept between passes: reports unchanged since the last pass are skipped),
 MAX_OPENER_READS (100: GitHub reads per pass to learn who brought a proof to main; the answers, one per commit and proof, never
 change and are kept in the state) and MAX_PROOF_READS (20: at most that many of them for one proof, which then goes on 2 h
-later),
+later), READS_PER_DAY (20: readings of statements recorded for one person a day),
 REVISIT_HOURS (6: re-read an unchanged report anyway, e.g. a confirmer's account got old enough),
 AUTHORS_BACKOFF_MAX_HOURS (24: longest wait before retrying a report whose proof authors could not be read),
 READ_AHEAD (4: concurrent comment reads outside the priority queue, 1 = one at a time),
@@ -80,6 +86,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -121,6 +128,7 @@ SAVE_EVERY = 25  # reports processed between two saves of the state
 # every attempt are reserved while findings wait: a pass that ends on its write budget can still use all of them,
 # instead of dropping everything it gathered on the first conflict.
 COMMIT_ATTEMPTS = 4
+READS_PER_DAY = int(os.environ.get("READS_PER_DAY", "20"))   # readings of statements recorded for one person a day (UTC)
 
 
 class WriteBudget(Exception):
@@ -165,6 +173,11 @@ KIND_SETTLED = "already settled elsewhere"
 KIND_STEP = "reduction step"
 KIND_LOOPHOLE = "only exploits a loophole"
 KIND_CONFIRM = "genuinely new"
+# Only the two explicit form choices can record a reading. In particular, never infer certainty from free text.
+READINGS = {
+    "the formal statement says what its source says: i read both and i am sure (reading, for a problem without a proof here)": True,
+    "the formal statement seems to say what its source says: i read both but i am not sure (a second person should read it)": False,
+}
 CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩]")
 THROTTLED = pv.THROTTLED
 NOT_FOUND = re.compile(r"(HTTP|status)\s*404|404 Not Found|Not Found \(HTTP 404\)", re.I)
@@ -266,17 +279,18 @@ def person(user):
     return (user or {}).get("id") or (user or {}).get("login")
 
 
-def proof_authors(pid):
+def proof_authors(pid, folder="proofs"):
     """{account number: login} of every commit author of proofs/<pid>.lean on main. None when it cannot be read: a check is then
-    not recorded this time. proof_openers() adds the other people a confirmation is compared with."""
+    not recorded this time. proof_openers() adds the other people a confirmation is compared with. folder: "statements" for
+    the authors of the statement instead (here and below)."""
     try:
-        cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote('proofs/' + pid + '.lean')}&per_page=100",
+        cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote(folder + '/' + pid + '.lean')}&per_page=100",
                  paginate=True) or []
     except RuntimeError as e:
         if THROTTLED.search(str(e)):
             raise   # stops the pass (13 Dec)
         return None
-    _history[pid] = cs
+    _history[pid if folder == "proofs" else f"{folder}/{pid}"] = cs
     return {person(c["author"]): c["author"].get("login") for c in cs if person(c.get("author"))}
 
 
@@ -346,11 +360,11 @@ def named(sha, path):
     return who
 
 
-def submitters(c, pid):
+def submitters(c, pid, folder="proofs"):
     """(people, reason): who sent proofs/<pid>.lean, for a landing of the site (tools/site_batch.sh), which can hold
     files of many people: the site's own receipts, by the numbers on the landing's Receipt: lines, each for this file
     with these very bytes."""
-    message, path = (c.get("commit") or {}).get("message") or "", f"proofs/{pid}.lean"
+    message, path = (c.get("commit") or {}).get("message") or "", f"{folder}/{pid}.lean"
     if ((c.get("author") or {}).get("login") != "github-actions[bot]" or len(c.get("parents") or []) != 1
             or not LANDING.fullmatch(message.split("\n", 1)[0])):
         return {}, "GitHub links it to no pull request"
@@ -371,11 +385,11 @@ def submitters(c, pid):
     return who, "" if who else "its landing has no receipt for this file"
 
 
-def brought_by(c, pid):
+def brought_by(c, pid, folder="proofs"):
     """(people, reason): whoever brought proofs/<pid>.lean to main with commit `c`: named() when a maintainer says, else
     the openers of its merged pull requests, as GitHub records them, or without any pull request, submitters(). Nobody
     and the reason when none of them says."""
-    sha, path = c["sha"], f"proofs/{pid}.lean"
+    sha, path = c["sha"], f"{folder}/{pid}.lean"
     key = f"{sha} {path}"
     who = named(sha, path) or kept(key)
     if who:
@@ -390,7 +404,7 @@ def brought_by(c, pid):
         if any(not n or w.endswith("[bot]") for n, w in who.items()):
             why = "its pull request has no opener with a user account"
     else:
-        who, why = submitters(c, pid)
+        who, why = submitters(c, pid, folder)
     if why:   # not kept: GitHub can link the pull request a little after the merge
         return {}, why
     _kept[key] = who
@@ -427,21 +441,24 @@ def credited(pid, live=False):
     return who, ""
 
 
-def proof_openers(pid, live=False):
+def proof_openers(pid, live=False, folder="proofs"):
     """(people, ""): everyone who brought a version of proofs/<pid>.lean to main, and the person credited for it; or
     (None, reason) while one of them is not known: the confirmations then wait. Reads the commits proof_authors()
     listed; what an earlier pass learned is not read again, so a long history is read over several passes. live: the
-    credit is read in this pass, for a record."""
+    credit is read in this pass, for a record. A statement has no such credit: statement_authors() adds its own."""
     out = {}
-    if not _history.get(pid):
-        return None, "no commit of the proof is listed"
+    commits = _history.get(pid if folder == "proofs" else f"{folder}/{pid}")
+    if not commits:
+        return None, "no commit of the proof is listed" if folder == "proofs" else "no commit of the statement is listed"
     try:
-        for c in _history[pid]:
+        for c in commits:
             at = f"commit {c['sha']}"
-            who, why = brought_by(c, pid)
+            who, why = brought_by(c, pid, folder)
             if why:
                 return None, f"{at}: {why}"
             out.update(who)
+        if folder != "proofs":
+            return out, ""
         at = "the credit"
         solver, why = credited(pid, live)
         if why:
@@ -453,6 +470,44 @@ def proof_openers(pid, live=False):
             raise   # stops the pass
         return None, f"{at}: it cannot be read ({e})"
     return {**out, **solver}, ""
+
+
+def statement_authors(pid):
+    """Authors and Git blob of the same version. Pin the contents to the newest path commit: the checkout can be
+    older, and main can move while we resolve the openers. A reading of an old blob cannot release a changed file."""
+    people = proof_authors(pid, "statements")
+    if people is None:
+        return None, None, "the commits of the statement cannot be read"
+    who, why = proof_openers(pid, folder="statements")
+    if who is None:
+        return None, None, why
+    path = f"statements/{pid}.lean"
+    commits = _history[f"statements/{pid}"]
+    for c in commits:
+        if not person(c.get("author")) and not named(c["sha"], path):
+            return None, None, f"commit {c['sha']}: no GitHub account for the author"
+    try:
+        version = opener_read(pid, f"repos/{REPO}/contents/{urllib.parse.quote(path)}?ref={commits[0]['sha']}")
+        if not version.get("sha") or not version.get("content"):
+            return None, None, "the statement contents or version are missing"
+        text = base64.b64decode(version["content"]).decode("utf-8")
+        credits = re.findall(r"^\W*Credit:(.*)$", text, re.M | re.I)
+        for login in {x.lower() for line in credits for x in re.findall(r"@([A-Za-z0-9-]+)", line)}:
+            u = account(pid, login)
+            if not u:
+                override = named("credit", path)
+                if not override:
+                    return None, None, f"the credit @{login} can no longer be resolved"
+                who.update(override)
+            else:
+                who[u["id"]] = u["login"]
+    except ReadsUsed as e:
+        return None, None, str(e)
+    except (RuntimeError, ValueError, KeyError, TypeError) as e:
+        if THROTTLED.search(str(e)):
+            raise
+        return None, None, f"the Credit line of the statement cannot be read ({e})"
+    return {**people, **who}, version["sha"], ""
 
 
 def maintainer_reviewed():
@@ -532,6 +587,8 @@ def apply_finding(data, f):
         data.setdefault("about", "Problems reported as already settled, checked by maintainers or by a community vote (tools/review_vote.py).")
         data.setdefault("entries", {})[pid] = f["entry"]
         return "added"
+    if f["state"] == "read":
+        return add_reading(data, pid, f)
     cur = data.get(f["state"], {}).get(pid)
     if cur is not None:
         return "own" if own_entry(cur, f) else None
@@ -542,6 +599,41 @@ def apply_finding(data, f):
         data.setdefault("flagged", {})
         data.setdefault("known", {})
     data.setdefault(f["state"], {})[pid] = f["entry"]
+    if f["state"] == "flagged":
+        data.get("read", {}).pop(pid, None)   # found wrong: once it is corrected, it has to be read again
+    return "added"
+
+
+def add_reading(data, pid, f):
+    """Adds the readers of report `f` to the readings of `pid` already there, one line per account. "I am not sure" from
+    someone who was sure takes their reading back: the line goes. "back" keeps the numbers of the reports whose line was
+    replaced or deleted, and of the one that took it back: read again (reopened, or not closed), they change nothing."""
+    if any(pid in data.get(k, {}) for k in ("flagged", "known", "checked")):
+        return None
+    cur = data.get("read", {}).get(pid) or {"authors": [], "by": []}
+    if f["num"] in [x.get("issue") for x in cur["by"]] + cur.get("back", []):
+        return "own"
+    by = f["entry"]["by"]
+    blob = by[0]["blob"]
+    prior = {x["id"]: x for x in cur["by"] if x["blob"] == blob}
+    # Changing one's own first "not sure" to "sure" cannot stand in for the second reader of this version.
+    needs_second = cur.get("needs_second") == blob or (not prior and not by[0]["sure"])
+    back = {x["id"] for x in by if not x["sure"] and prior.get(x["id"], {}).get("sure")}
+    counts = read_today(data, pid)
+    now = {x["id"] for x in by}
+    if any(counts[n] >= READS_PER_DAY for n in now - back):
+        return None   # another pass used the last slot; decide again with the current counts
+    today = pv.NOW.date().isoformat()
+    withdrawn = {x["id"] for x in cur.get("withdrawn", []) if x["date"] == today} - now
+    withdrawn.update(n for n in back if prior[n]["date"] == today)
+    past = {x["issue"] for x in cur["by"] if x.get("id") in now} | ({f["num"]} if back else set()) | set(cur.get("back", []))
+    data.setdefault("read", {})[pid] = {
+        "authors": sorted({*cur["authors"], *f["entry"]["authors"]}, key=str.lower),
+        "author_ids": sorted({*cur.get("author_ids", []), *f["entry"]["author_ids"]}),
+        "by": [x for x in cur["by"] if x.get("id") not in now] + [x for x in f["entry"]["by"] if x["id"] not in back],
+        **({"needs_second": blob} if needs_second else {}),
+        **({"withdrawn": [{"id": n, "date": today} for n in sorted(withdrawn)]} if withdrawn else {}),
+        **({"back": sorted(past)} if past else {})}
     return "added"
 
 
@@ -676,6 +768,172 @@ def openers_wait(issue, pid, why):
     return "retry"
 
 
+def commands(allc):
+    """({login: "/confirm" or "/object"}, {login: account number}): each person's latest command in these comments."""
+    cmds, voters = {}, {}
+    for c in allc:
+        u = c.get("user") or {}
+        if u.get("type") != "User":
+            continue
+        for line in (c.get("body") or "").splitlines():
+            # first word, so "/confirm checked the statement" counts; a quote ("> /confirm") or code does not
+            t = (line.strip().lower().split() or [""])[0].rstrip(".,:;")
+            if t in ("/confirm", "/object"):
+                cmds[u["login"]] = t
+                voters[u["login"]] = person(u)
+    return cmds, voters
+
+
+def edited_at(num):
+    """When the text of a report was last changed by hand, or None: GitHub's REST answers do not say it."""
+    owner, name = REPO.split("/")
+    got = api("graphql", "POST", {"query": "query($o:String!,$n:String!,$i:Int!){repository(owner:$o,name:$n){issue(number:$i){lastEditedAt}}}",
+                                  "variables": {"o": owner, "n": name, "i": num}})
+    if got.get("errors"):
+        raise RuntimeError(f"GitHub could not verify the last edit: {got['errors']}")
+    return got["data"]["repository"]["issue"]["lastEditedAt"]
+
+
+def prose(text):
+    """Quoted reports and code blocks alone are not a reader's explanation."""
+    text = re.sub(r"(?m)^[ \t]*>.*$", "", text)
+    return re.sub(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", "", text)
+
+
+def second_readers(allc, reporter, since):
+    """Only the last command per account counts. Require an explanation after /confirm and disregard confirmations
+    that predate a change to the statement or to the report (including a change of problem id)."""
+    out = {}
+    for c in allc:
+        u, body = c.get("user") or {}, c.get("body") or ""
+        got = commands([c])[0].get(u.get("login"))
+        if not got or person(u) == person(reporter):
+            continue
+        out.pop(person(u), None)
+        if got != "/confirm" or pv.ts(c["created_at"]) <= since:
+            continue
+        said = clean(re.split(r"(?im)^[ \t]*/confirm\b", body)[-1], len(body))
+        if len(said) >= 80:
+            uncertain = re.search(r"\b(?:not (?:sure|certain)|unsure|uncertain)\b", said, re.I)
+            out[person(u)] = (u["login"], not uncertain)
+    return out
+
+
+def read_today(data, pid, pending=()):
+    """Number of other statements per account today. Count once per statement, even after a withdrawal.
+    Check at decision time with pending reports, then again against the actual parent of each commit attempt."""
+    today = pv.NOW.date().isoformat()
+    rows = [r for key, r in data.get("read", {}).items() if key != pid]
+    rows.extend(f["entry"] for f in pending if f["state"] == "read" and f["pid"] != pid)
+    counts = Counter()
+    for row in rows:
+        counts.update({x["id"] for x in row["by"] + row.get("withdrawn", []) if x["date"] == today})
+    return counts
+
+
+def process_reading(issue, pid, finding, head):
+    """Record eligible readers of a statement without an accepted proof. The reporter and independent /confirm
+    comments each need their own comparison. scripts/unread.mjs decides whether the desk can hand it out."""
+    num, reporter = issue["number"], issue["user"]["login"]
+    refusal = None
+    if exists_on_main(f"proofs/{pid}.lean"):
+        refusal = f"`{pid}` already has an accepted proof: review the result instead. Confirm it only if you also checked that it is new."
+    elif not exists_on_main(f"statements/{pid}.lean"):
+        refusal = f"`{pid}` has no Lean statement in this repository to read."
+    elif len(clean(prose(sections(issue.get("body")).get("evidence", "")), 2000)) < 80:
+        refusal = "Say in the Evidence field what you compared (at least 80 characters), including the source and how the Lean statement matches it."
+    data = records(CR_PATH, pid, ("flagged", "known", "checked", "read"))
+    if not refusal and any(pid in data.get(k, {}) for k in ("flagged", "known", "checked")):
+        refusal = f"`{pid}` already has a community finding against it; a maintainer decides."
+    if refusal:
+        comment(num, "\n".join(head + [refusal]))
+        return
+    allc = comments_of(num) if issue.get("comments") != 0 else []
+    if _throttled.is_set():
+        return "retry"
+    # A quoted or fenced example is not a command, even when it follows a real objection.
+    comments = [{**c, "body": prose(c.get("body") or "")} for c in allc]
+    cmds, _ = commands(comments)
+    authors, blob, why = statement_authors(pid)
+    if authors is None:
+        return openers_wait(issue, pid, why)
+    # When the statement last changed: a reading made before that is about another text.
+    changed = max(pv.ts(c["commit"]["committer"]["date"]) for c in _history[f"statements/{pid}"])
+    edited = edited_at(num)
+    opened = max(pv.ts(x) for x in (issue["created_at"], edited) if x)   # (else a report changed after its 24 hours would be recorded at once)
+    readers = second_readers(comments, issue["user"], max(changed, opened))
+    if pv.ts(issue["created_at"]) > changed:
+        readers = {person(issue["user"]): (reporter, READINGS[finding]), **readers}
+    if not all(type(n) is int and n > 0 for n in (*readers, *authors)) or not all(authors.values()):
+        print(f"#{num}: missing GitHub account information, retry later")
+        return "retry"
+    recorded = data.get("read", {}).get(pid) or {}
+    sure_before = {x["id"] for x in recorded.get("by", []) if x["sure"] and x["blob"] == blob}
+    counts = read_today(data, pid, PENDING)
+    by, blockers, ignored, late = [], [], [], []
+    if cmds.get(reporter) == "/object":
+        blockers.append(f"objection by @{reporter}")
+    for number, (login, sure) in readers.items():
+        ok, why = (False, "wrote the statement") if number in authors else pv.qualifies(login, strict=True)
+        if pv.unsure(why):
+            raise RuntimeError(f"@{login} ({why})")
+        if not ok:
+            ignored.append(f"@{login} ({why})")
+        elif counts[number] >= READS_PER_DAY and (sure or number not in sure_before):
+            late.append(f"@{login} has {READS_PER_DAY} readings recorded today, the most for one day")
+        else:
+            by.append({"who": login, "id": number, "sure": sure, "date": pv.NOW.date().isoformat(), "issue": num})
+    for login in sorted(u for u, t in cmds.items() if t == "/object" and u != reporter):
+        ok, why = pv.qualifies(login, strict=False)
+        if pv.unsure(why):
+            raise RuntimeError(f"@{login} ({why})")
+        if ok:
+            blockers.append(f"objection by @{login}")
+    ready = opened + dt.timedelta(hours=MIN_OPEN_HOURS)
+    # (for the next pass's order: only the 24 h are missing, or something only a new comment or another day can change)
+    issue["_votes"] = {"c": CONFIRMS if by else 0, "b": int(bool(blockers)), "n": issue.get("comments", 0),
+                       "opened": opened.isoformat()}
+    if not by:
+        blockers += late or ["no reading that counts yet" + (": the statement changed after this report was written; read it again and open a new one"
+                                                             if pv.ts(issue["created_at"]) <= changed else "")]
+    else:
+        ignored += late
+    if ready > pv.NOW:
+        blockers.append(f"can be recorded from {ready:%Y-%m-%d %H:%M UTC} ({MIN_OPEN_HOURS} h minimum)")
+    if HOLD in {l["name"] for l in issue.get("labels", [])}:
+        blockers.append("on hold by a maintainer")
+    lines = head + [f"- Problem: `{pid}` · its Lean statement read against its source",
+                    "- Readings that count: " + (", ".join(f"@{x['who']}" + ("" if x["sure"] else " (not sure)") for x in by) or "none")]
+    if ignored:
+        lines.append("- Not counted: " + "; ".join(ignored))
+    lines += ["", f"How it works: someone who did not write the statement compares it with its source ({pv.rule_text()}). Another reader "
+              "posts `/confirm` followed by what they compared (at least 80 characters, including 'not sure' if uncertain). "
+              "Anyone who finds a difference posts `/object` with it. After "
+              f"{MIN_OPEN_HOURS} h without an objection the reading is recorded, at most {READS_PER_DAY} a day for one person. It says "
+              "nothing about whether the problem is solved, and gives no points.", ""]
+    if blockers:
+        if comment(num, "\n".join(lines + ["Not recorded yet:\n" + "\n".join(f"- {b}" for b in blockers)]), allc):
+            issue["_votes"]["p"] = 1
+        print(f"#{num}: waiting ({'; '.join(blockers)})")
+        return
+    if any(f["pid"] == pid for f in PENDING):
+        print(f"#{num}: {pid} already waits in this pass under another report: read again next pass")
+        return "retry"
+    # The version read: the build does not count a reading of another one (scripts/unread.mjs).
+    by = [{**x, "blob": blob} for x in by]
+    entry = {"authors": sorted(set(authors.values()), key=str.lower), "author_ids": sorted(authors), "by": by}
+    done = num in [x.get("issue") for x in recorded.get("by", [])] + recorded.get("back", [])
+    what = "read against its source by " + ", ".join(
+        x["who"] + ("" if x["sure"] else " (withdrawn)" if x["id"] in sure_before else " (not sure)") for x in by)
+    told = "\n".join(lines + [f"**Recorded:** `{pid}` {what}. When enabled, the pause ends after a sure reading. "
+                              "Prize problems and statements whose first reader was unsure need two independent readers, "
+                              "at least one sure. To withdraw a sure reading, open another one for the same problem "
+                              "and choose \"I am not sure\"."])
+    if done:
+        told = "\n".join(head + [f"This reading of `{pid}` was already processed. Reopening it cannot restore a withdrawn reading."])
+    return record(issue, pid, CR_PATH, "read", entry, what, told, allc, done)
+
+
 def process(issue, ids, reviewed):
     num, reporter = issue["number"], issue["user"]["login"]
     labels = {l["name"] for l in issue.get("labels", [])}
@@ -708,7 +966,7 @@ def process(issue, ids, reviewed):
         ]))
         return
     check = KIND_CONFIRM in finding
-    if not any(k in finding for k in (KIND_MISSTATED, KIND_LOOPHOLE, KIND_SETTLED, KIND_CONFIRM)):
+    if finding not in READINGS and not any(k in finding for k in (KIND_MISSTATED, KIND_LOOPHOLE, KIND_SETTLED, KIND_CONFIRM)):
         comment(num, "\n".join(head + ["The Finding field is missing or unknown; please edit the issue with the form's options."]))
         return
     if pid not in ids and re.search(r"\.R\d+\.H\d+$", pid):
@@ -725,27 +983,20 @@ def process(issue, ids, reviewed):
                                            "review are decided by a maintainer, who will read this report."]))
             return
 
+    if finding in READINGS:
+        return process_reading(issue, pid, finding, head)
     if check:
         if not exists_on_main(f"proofs/{pid}.lean"):
             comment(num, "\n".join(head + [f"`{pid}` has no accepted proof on main, so there is no result to confirm yet. "
                                            "A statement that is wrong can be reported with the first option of the form."]))
             return
 
-    cmds, voters, allc = {}, {}, []
+    allc = []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
         allc = comments_of(num)
         if _throttled.is_set():
             return "retry"
-    for c in allc:
-        u = c.get("user") or {}
-        if u.get("type") != "User":
-            continue
-        for line in (c.get("body") or "").splitlines():
-            # first word, so "/confirm checked the statement" counts; a quote ("> /confirm") or code does not
-            t = (line.strip().lower().split() or [""])[0].rstrip(".,:;")
-            if t in ("/confirm", "/object"):
-                cmds[u["login"]] = t
-                voters[u["login"]] = person(u)
+    cmds, voters = commands(allc)
 
     def count(authors):
         confirms, objections, ignored = [], [], []
@@ -894,13 +1145,20 @@ def process(issue, ids, reviewed):
             issue["_votes"]["b"] = 1
             comment(num, "\n".join(lines + ["Already recorded."]), allc)
             return
-    if DRY:
-        print(f"#{num}: would write {path}: {pid} {what}")
-        return
     told = "\n".join(lines + [f"**Recorded:** `{pid}` {what}, crediting @{reporter} and "
                               + ", ".join("@" + c for c in confirms) + ". It shows on the site after the next deploy. "
                               "A maintainer can still revert it."])
-    if done_text:
+    return record(issue, pid, path, state, entry, what, told, allc, bool(done_text))
+
+
+def record(issue, pid, path, state, entry, what, told, allc, done):
+    """Puts a decided finding among those waiting for the next commit ("pending"), or tells and closes the report when its
+    finding is on main already (done)."""
+    num = issue["number"]
+    if DRY:
+        print(f"#{num}: would write {path}: {pid} {what}")
+        return
+    if done:
         if _writes["n"] + _writes["reserve"] + 2 > MAX_WRITES:
             raise WriteBudget()
         # Recovery bypasses commit_findings, so it needs the same check here.
@@ -983,7 +1241,7 @@ def unchanged(issue, st):
     if not st or st.get("u") != issue["updated_at"]:
         return False
     last = pv.ts(st["t"])
-    ready = pv.ts(issue["created_at"]) + dt.timedelta(hours=MIN_OPEN_HOURS)
+    ready = pv.ts(st.get("opened", issue["created_at"])) + dt.timedelta(hours=MIN_OPEN_HOURS)
     if last < ready <= pv.NOW:
         return False
     return (pv.NOW - last).total_seconds() < REVISIT_HOURS * 3600
@@ -993,12 +1251,14 @@ def decidable(issue, st):
     """True when the report may be recorded on this read: its 24 h window is open, no hold, it has enough comments
     to hold the confirmations (plus the bot's tally once labeled), and the last read did not already find too few
     confirmations or an objection with nothing changed since. A cheap guess from the listing; process() decides."""
-    if pv.ts(issue["created_at"]) + dt.timedelta(hours=MIN_OPEN_HOURS) > pv.NOW:
+    st = st or {}
+    ready = pv.ts(st.get("opened", issue["created_at"])) + dt.timedelta(hours=MIN_OPEN_HOURS)
+    if ready > pv.NOW:
         return False
     labels = {l["name"] for l in issue.get("labels", [])}
-    if HOLD in labels or issue.get("comments", 0) < CONFIRMS + (LABEL in labels):
+    alone = target(sections(issue.get("body")))[1] in READINGS   # a reading needs no comment, even if labeled
+    if HOLD in labels or (not alone and issue.get("comments", 0) < CONFIRMS + (LABEL in labels)):
         return False
-    st = st or {}
     n = st.get("n")
     counts = (n, n + st.get("p", 0)) if n is not None else ()   # "p": that read added the tally, one more comment
     if "c" in st and (st.get("u") == issue["updated_at"] or issue.get("comments", 0) in counts):
@@ -1006,14 +1266,14 @@ def decidable(issue, st):
         return st["c"] >= CONFIRMS and not st.get("b")
     if st.get("u") != issue["updated_at"]:
         return True  # never read, or something happened since (a vote, an edit)
-    return pv.ts(st["t"]) < pv.ts(issue["created_at"]) + dt.timedelta(hours=MIN_OPEN_HOURS)  # state from older code
+    return pv.ts(st["t"]) < ready  # state from older code
 
 
 def backing_off(issue, st):
     if not st or not st.get("r") or pv.ts(st["r"]) <= pv.NOW:
         return False
     pid, finding = target(sections(issue.get("body")))
-    return pid == st.get("proof") and KIND_CONFIRM in finding
+    return pid == st.get("proof") and (KIND_CONFIRM in finding or finding in READINGS)
 
 
 def in_turn(a, b):

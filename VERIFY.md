@@ -110,7 +110,7 @@ stricter rule for confirmations never lets a contested report through. With 2 co
 no objection and 24 hours open, a bot (`tools/review_vote.py`, run by the merger) records the finding in
 `content/community_review.json` (or `data/settled_elsewhere/community_reports.json`), credits the reporter and the
 confirmers, and closes the issue. Findings that lower a claim (mis-stated statement, loophole proof, already settled
-elsewhere) are applied directly. A confirmation that a result is faithful and new (the form's last option; only for a
+elsewhere) are applied directly. A confirmation that a result is faithful and new (only for a
 problem with an accepted proof, and nobody who authored the proof counts) is recorded under `checked` as *checked by the
 community, awaiting maintainer sign-off*: the result stays pending until a maintainer signs it off, so nothing is ever
 marked solved by the vote. A maintainer can put any report on hold (`review-hold`) or revert it.
@@ -120,6 +120,18 @@ in `proofs/<step id>.lean`. An accepted disproof retires that branch, while the 
 Recorded reviews are credited on the Auditor track, <https://lefttosolve.com/contributors#auditors>, separate from points:
 findings that lowered a claim, checks that a result is faithful and new, and confirmations. Flags raised by AI reviewers alone
 credit nobody until a person checks them; the ones awaiting a person are listed at <https://lefttosolve.com/review#ai-flags>.
+
+**Reading a statement before a proof is accepted.** Compare the source and the Lean file, including definitions,
+quantifiers and boundary cases. In the Review report form, choose the first finding for a mismatch. Otherwise
+choose the sure or unsure reading and explain what you compared in at least 80 characters. Another reader can
+use `/confirm` with a comparison of at least 80 characters, including “not sure” if uncertain. Use `/object` to contest it.
+The same eligibility rules apply. Statement authors cannot count as readers. Recording waits at least 24 hours
+after the report was opened or last edited and is blocked by an eligible objection or a maintainer hold.
+
+Readings apply to one version of a statement. One sure reading is sufficient for an ordinary statement.
+An open prize or an unsure first reading requires two independent readers, at least one sure. A reader can withdraw a sure reading by
+filing an unsure one for that statement. A reading can lift only the desk's unread pause. It gives no credit,
+points or result verdict and never removes a separate hold.
 
 The review queue and each pending problem page also show *automatic checks* of the Lean statement (`lib/auditstatic.ts`):
 ℕ subtraction, division by zero, `sSup ∅`, `ncard` of an infinite set, `→`/`↔` precedence, a docstring that admits a solved

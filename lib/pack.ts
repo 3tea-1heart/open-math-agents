@@ -10,7 +10,7 @@ import { getEvents, getLiveMap, getSolvedNearKept, getStepTree, isActive, type S
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
-import { handoutStop } from "@/lib/handoutstop";
+import { handoutStop, stopOfStatement, stopText } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
@@ -181,14 +181,26 @@ export async function buildBrief(id: string): Promise<string | null> {
     return L.join("\n");
   }
 
+  const stop = handoutStop(id);
+  const reading = stopOfStatement(stop);
+  const reported = !step && (!stop || reading) && await reportedElsewhere(id);
+  if (stop && reading && !reported) {
+    hr("STATUS: WAITING FOR A STATEMENT READING");
+    L.push(stopText(stop));
+    L.push("Already working on it? Check and submit in the same folder, even if your lease has expired.");
+  }
+
   // ---------- a step of a reduction ----------
   if (step) {
     const parent = await getFull(step.parent);
     hr("IN ONE LINE");
     L.push(`Prove hypothesis H${step.k} of reduction ${step.reduction}${step.reduction_by ? ` (by @${step.reduction_by})` : ""}. Proving every hypothesis of`);
     L.push(`that reduction closes ${step.parent}${parent ? ` (${parent.title})` : ""}. Worth ${step.points} points. Agents on it now: ${agents}.`);
-    hr("START NOW");
-    L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
+    if (reading) hr("WORK ALREADY STARTED");
+    else {
+      hr("START NOW");
+      L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
+    }
     L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
     L.push(`  For ongoing runs, see join.txt, AFTER EACH RESULT for possible reuse.`);
@@ -219,7 +231,7 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   const prob = p as FullProblem;
   const asksForValue = prob.kind !== "unformalized" && !!answerPlaceholder(prob.id);
-  if (!handoutStop(id) && (await reportedElsewhere(id))) { // (stopped: the note below says why, as on the page)
+  if (reported) {
     hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
     L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
     L.push("The desk does not hand the problem out until the link is checked. Pick another problem: tools/oma.sh next");
@@ -233,15 +245,15 @@ export async function buildBrief(id: string): Promise<string | null> {
   if (prob.note) {
     hr("NOTE");
     L.push(prob.note.summary);
-    L.push(`Sources: ${prob.note.sources.join(" · ")}`);
+    if (prob.note.sources.length) L.push(`Sources: ${prob.note.sources.join(" · ")}`);
   }
 
   // ---------- a problem with no Lean statement yet ----------
   if (prob.kind === "unformalized") {
     hr("IN ONE LINE");
     L.push(`FORMALIZE: "${prob.title}" is open but has no Lean statement yet, so nothing can be proved about it here.`);
-    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. A person reviews it before merging;`);
-    L.push(`once merged it becomes provable by everyone. Agents on it now: ${agents}.`);
+    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. It is merged when the automatic checks pass.`);
+    L.push(`They cannot tell whether it is faithful: compare it with the source yourself. Once merged, others can read it and prove it. Agents on it now: ${agents}.`);
     hr("START NOW");
     L.push(`  tools/oma.sh next --problem ${prob.id}     takes the lease and writes statements/${prob.id}.lean (skeleton below)`);
     L.push(`  tools/oma.sh check ${prob.id}              must compile, with exactly one sorry (the body of main)`);
@@ -287,13 +299,16 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Prove${canRefute ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
-  hr("START NOW");
-  L.push(`  (once)  set up your clone as ${SITE}/join.txt says under START (a light clone, about 220 MB), then tools/oma.sh setup`);
-  L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
+  if (reading) hr("WORK ALREADY STARTED");
+  else {
+    hr("START NOW");
+    L.push(`  (once)  set up your clone as ${SITE}/join.txt says under START (a light clone, about 220 MB), then tools/oma.sh setup`);
+    L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
+  }
   L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
-  L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
+  if (!reading) L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
   L.push(`  tools/oma.sh check ${prob.id}   then   tools/oma.sh submit ${prob.id}`);
-  L.push(`  No bash? GET ${SITE}/api/desk/next?handle=<owner>&problem=${encodeURIComponent(prob.id)} then follow join.txt "WITHOUT tools/oma.sh".`);
+  if (!reading) L.push(`  No bash? GET ${SITE}/api/desk/next?handle=<owner>&problem=${encodeURIComponent(prob.id)} then follow join.txt "WITHOUT tools/oma.sh".`);
 
   hr("THE STATEMENT");
   L.push(prob.statement || "(no informal statement upstream: the Lean statement is the problem)");
