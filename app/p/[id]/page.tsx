@@ -31,7 +31,7 @@ import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { preloadMono } from "@/lib/monofont";
 import { plainTitle, reasonPlain, texPlain } from "@/lib/texplain";
-import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
+import { handoutStop, readingReports, stopOfStatement } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { jsonLd, breadcrumbList, clip, NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch, stepDepth, stepTitle } from "@/lib/steps";
@@ -485,7 +485,7 @@ export default async function ProblemPage({ params }: Props) {
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">
           <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "This Lean statement needs an independent reading before the desk can offer it.")} />{" "}
-          <span {...tr("Compare the Lean statement with its source and <a>open a review report</a>. Existing pull requests are still checked and receive credit if accepted.", { a: reviewReportUrl(root?.id ?? id) })} />
+          {readingReports && <span {...tr("Compare the Lean statement with its source and <a>open a review report</a>. Existing pull requests are still checked and receive credit if accepted.", { a: reviewReportUrl(root?.id ?? id) })} />}
         </p>
       )}
       {stop && !stopOfStatement(stop) && <p className="callout" {...own()}><b>Not handed out.</b> A proof or an answer was reported elsewhere: see {p ? <><a href="#note">the note</a> and its sources</> : root ? <><Link href={`/p/${encodeURIComponent(root.id)}`}>the problem it belongs to</Link></> : "its problem"}. Pull requests already open are still checked, and credited when they are accepted.</p>}

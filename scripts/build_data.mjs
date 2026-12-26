@@ -25,6 +25,7 @@ import { csLeanRows } from "./cs_lean_rows.mjs";
 import { chemistryRows } from "./chemistry_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 import { pauseOn, seenBefore, unreadDigits } from "./unread.mjs";
+import { readingEnabled } from "./reading-enabled.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -316,22 +317,33 @@ const rows = all.map((p) => [
   p.forumPosts ?? 0, p.qid ? 1 : 0,
   ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
-// Without a history that can tell the new statements, no digits and a warning while the pause is off; with it on, no deploy.
+// Enabling the pause requires a rebuild. A missing setting or incomplete inputs must never publish an empty pause.
 function unreadHere() {
-  const J = (...f) => JSON.parse(fs.readFileSync(path.join(ROOT, ...f), "utf8"));
-  const config = path.join(ROOT, "cloudflare.config.ts");
-  if (!fs.existsSync(path.join(ROOT, "statements")) && !fs.existsSync(config)) return; // small catalogue fixtures
-  try {
-    if (!fs.existsSync(path.join(ROOT, "statements")) || !Object.keys(statements).length) throw new Error("no Lean statements available");
-    return unreadDigits(all, {
-      stated: (id) => Object.hasOwn(statements, id) && !provedHere(id), seen: seenBefore(J("data", "history.json")),
-      open: J("content", "open_review.json"), community: J("content", "community_review.json"), prizes: { ...CLAY, ...J("content", "prizes.json").prizes },
-      blob: (id) => { const b = fs.readFileSync(path.join(ROOT, "statements", `${id}.lean`)); return createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex"); },
-    });
-  } catch (e) {
-    if (pauseOn(fs.readFileSync(config, "utf8"))) throw e;
-    console.warn(`warning: which statements still have to be read is not known (${e.message}); the pause is off, so the build goes on`);
+  const config = fs.readFileSync(path.join(ROOT, "cloudflare.config.ts"), "utf8");
+  if (!pauseOn(config)) {
+    if (/^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*(["'])0\1\s*\)\s*,?\s*(?:\/\/.*)?$/m.test(config)) return;
+    throw new Error("cloudflare.config.ts: expected DESK_PAUSE_UNREAD set to 0, 1 or 2");
   }
+  const requireMap = (value, name) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`expected an object for ${name}`);
+    return value;
+  };
+  if (!Object.keys(requireMap(statements, "data/statements.json")).length || !fs.statSync(path.join(ROOT, "statements")).isDirectory()) throw new Error("no Lean statements available");
+  const content = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, "content", name), "utf8"));
+  const open = content("open_review.json"), community = content("community_review.json");
+  const read = requireMap(content("statement_readings.json")?.read, "statement_readings.json read");
+  const prizes = requireMap(content("prizes.json")?.prizes, "prizes.json prizes");
+  return unreadDigits(all, {
+    stated: (id) => Object.hasOwn(statements, id) && !provedHere(id), seen: seenBefore(D("history.json")),
+    open: { confirmed: requireMap(open.confirmed, "open_review.json confirmed"), flagged: requireMap(open.flagged, "open_review.json flagged") },
+    community: { checked: requireMap(community.checked, "community_review.json checked"), flagged: requireMap(community.flagged, "community_review.json flagged"), read },
+    prizes: { ...CLAY, ...prizes },
+    // Read a file only to check a recorded reading against the current Git blob. A missing file aborts the build.
+    blob: (id) => {
+      const b = fs.readFileSync(path.join(ROOT, "statements", `${id}.lean`));
+      return createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex");
+    },
+  });
 }
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
@@ -340,6 +352,7 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
   // the Lean statements that still have to be read against their source, one digit per row (scripts/unread.mjs)
   unread: unreadHere(),
+  readingReports: readingEnabled(ROOT),
 }));
 // cards.txt: the same data column by column, one JSON value per line (head without rows, ids, titles, the 7 numbers of
 // every row, the optional tails by row index). lib/catalog.ts imports it as a Workers Text module: a fresh isolate

@@ -1,7 +1,7 @@
 import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { handoutStop, hasUnread, PAUSE_FORCE, STOP_FORCE, stopText } from "@/lib/handoutstop";
+import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, STOP_FORCE, stopText } from "@/lib/handoutstop";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
 import type { BioPending } from "@/lib/db";
@@ -371,9 +371,12 @@ async function handle(req: Request, trace: Trace) {
         if (root === id || eligible(root)) ids.add(root);
       }
       if (ids.size) {
-        const one = [...ids][Math.floor(Math.random() * ids.size)];
-        hint = `${ids.size} matching Lean ${ids.size === 1 ? "statement needs" : "statements need"} an independent reading before handout. ` +
-          `Compare the Lean statement on ${SITE}/p/${encodeURIComponent(one)} with its source. Open a review report from the page and say whether they agree, you are unsure, or they differ. Or ask for another kind, field or source.`;
+        hint = `${ids.size} matching Lean ${ids.size === 1 ? "statement needs" : "statements need"} an independent reading before handout. `;
+        if (readingReports) {
+          const one = [...ids][Math.floor(Math.random() * ids.size)];
+          hint += `Compare the Lean statement on ${SITE}/p/${encodeURIComponent(one)} with its source. Open a review report from the page and say whether they agree, you are unsure, or they differ. `;
+        }
+        hint += "Try another kind, field or source.";
       }
     }
     return json({ error: "nothing_matches", hint }, 404);

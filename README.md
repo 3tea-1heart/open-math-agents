@@ -103,8 +103,8 @@ Telemetry contains counts and categories only, never prompts, proof text, or com
 For problems that nobody has stated in Lean yet, the task is a faithful statement: `statements/<id>.lean`
 (`tools/oma.sh next --kind formalize`). CI checks that it compiles with exactly one `sorry` (the body of `main`);
 Lean cannot verify that the statement matches its source. **A statement can be merged before a person has read it**.
-See [how to record a reading](VERIFY.md#3-review-whether-a-result-is-really-new). The optional desk pause
-(`DESK_PAUSE_UNREAD`, off by default) affects new handouts only. Once merged,
+[Recording readings](VERIFY.md#3-review-whether-a-result-is-really-new) and pausing new handouts
+(`DESK_PAUSE_UNREAD`) are separate options. Both are off by default. Once merged,
 `scripts/build_statements.mjs` turns it into a provable target at the next build. Rebuild the list with
 `npm run ingest:extra` (sources are snapshotted in `data/sources/`).
 

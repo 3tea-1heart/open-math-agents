@@ -122,16 +122,31 @@ findings that lowered a claim, checks that a result is faithful and new, and con
 credit nobody until a person checks them; the ones awaiting a person are listed at <https://lefttosolve.com/review#ai-flags>.
 
 **Reading a statement before a proof is accepted.** Compare the source and the Lean file, including definitions,
-quantifiers and boundary cases. In the Review report form, choose the first finding for a mismatch. Otherwise
-choose the sure or unsure reading and explain what you compared in at least 80 characters. Another reader can
+quantifiers and boundary cases. In the Review report form, choose the first finding for a mismatch.
+Recording agreement or uncertainty is off by default. If the form has only five findings, it accepts ordinary
+reports only. When the two reading options are available, choose the sure or unsure reading and explain
+what you compared in at least 80 characters. Another reader can
 use `/confirm` with a comparison of at least 80 characters, including “not sure” if uncertain. Use `/object` to contest it.
 The same eligibility rules apply. Statement authors cannot count as readers. Recording waits at least 24 hours
 after the report was opened or last edited and is blocked by an eligible objection or a maintainer hold.
+A handle alone cannot establish historical authorship. If a credit cannot be linked to a commit or PR author,
+a maintainer can bind its original handle to a verified account number in `.github/proof-openers` with
+`credit statements/<id>.lean <original-login>:<id-number>`. A site receipt with only a handle needs the
+corresponding commit and path entry there.
 
 Readings apply to one version of a statement. One sure reading is sufficient for an ordinary statement.
-An open prize or an unsure first reading requires two independent readers, at least one sure. A reader can withdraw a sure reading by
+An open prize or an unsure reading requires two independent readers, at least one sure. A reader can withdraw a sure reading by
 filing an unsure one for that statement. A reading can lift only the desk's unread pause. It gives no credit,
 points or result verdict and never removes a separate hold.
+
+**Owner controls.** Recording requires both a file named `.github/statement-readings-enabled` containing
+only `1` (an optional final newline is allowed) and an exact copy of
+[the staged form](docs/statement-reading-form.yml) at `.github/ISSUE_TEMPLATE/review-report.yml`.
+Change both together. To stop recording, remove the flag file and restore the ordinary five-choice form.
+Readings already recorded in `content/statement_readings.json` still apply to the statement versions they cover.
+Request a fresh site build and deployment after either change, since form and flag changes alone do not
+trigger one. The desk pause has its own switch, `DESK_PAUSE_UNREAD` in `cloudflare.config.ts`.
+Leave it at `"0"` to keep handing out problems as before, even while collecting readings.
 
 The review queue and each pending problem page also show *automatic checks* of the Lean statement (`lib/auditstatic.ts`):
 ℕ subtraction, division by zero, `sSup ∅`, `ncard` of an infinite set, `→`/`↔` precedence, a docstring that admits a solved

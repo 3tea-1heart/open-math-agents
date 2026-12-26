@@ -59,3 +59,20 @@ for (const [section, id] of Object.entries(ids)) test(`${section}: only the hand
   assert.doesNotMatch(await text(), /read against its source|next --problem/);
   state.solved = [];
 });
+
+test("a missing CS twin is neither offered nor waiting for a reading", async () => {
+  const { csExtras, csProblem } = await import("../lib/cs.ts");
+  const twins = state.glob["/data/cs_lean.json"]["/data/cs_lean.json"].twins;
+  const id = "example-lean-unlisted";
+  pause(true);
+  try {
+    twins[id].same = "missing-twin";
+    setUnread("1", () => "missing-twin");
+    const extra = csExtras(csProblem(id));
+    assert.equal(extra.twin, undefined);
+    assert.equal(extra.reading, undefined);
+  } finally {
+    twins[id].same = ids.cs;
+    pause(false);
+  }
+});

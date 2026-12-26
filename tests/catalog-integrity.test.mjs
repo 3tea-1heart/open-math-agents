@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readingEnabled } from "../scripts/reading-enabled.mjs";
 
 test("the catalogue copies the original theorem signature without its proof", t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-catalog-"));
@@ -54,16 +55,18 @@ test("the catalogue copies the original theorem signature without its proof", t 
   for (const [id, signature] of Object.entries(expected)) assert.equal(result[id].lean, signature, id);
 });
 
-test("catalogue versions track each partition independently and cuts preserve Unicode", t => {
+function catalogueFixture(t) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-data-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ["scripts", "lib", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
-  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts"])
+  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "scripts/reading-enabled.mjs", "lib/reading.ts", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts"])
     fs.copyFileSync(new URL("../" + file, import.meta.url), path.join(cwd, file));
   const write = (file, value) => fs.writeFileSync(path.join(cwd, file),
     file.endsWith(".gz") ? gzipSync(JSON.stringify(value)) : JSON.stringify(value));
   const read = file => fs.readFileSync(path.join(cwd, file), "utf8");
 
+  const config = (level) => fs.writeFileSync(path.join(cwd, "cloudflare.config.ts"), `DESK_PAUSE_UNREAD: bindings.text("${level}"),\n`);
+  config("0");
   // Straddle the detail JSON boundary, then the search prefix boundary.
   const first = "x".repeat(11999 - '{"statement":"'.length) + "𝒜";
   const searchable = first.padEnd(11999, "y");
@@ -79,7 +82,7 @@ test("catalogue versions track each partition independently and cuts preserve Un
   function build(lean, question, statementV2) {
     write("data/statements.json", { p: { lean, decl: "Test.main", statementV2 } });
     write("data/extra3.json.gz", { meta: { total: 1 }, rows: [[1, "T", [], [], 1, 2, 0, "2020", "A", question]] });
-    execFileSync(process.execPath, ["scripts/build_data.mjs"], { cwd });
+    execFileSync(process.execPath, ["scripts/build_data.mjs"], { cwd, stdio: "pipe" });
     return ["", "-mo"].map(part => {
       const sql = read("data/gen/catalog" + part + ".sql");
       const version = read("data/gen/version" + part + ".txt").trim();
@@ -90,6 +93,11 @@ test("catalogue versions track each partition independently and cuts preserve Un
     });
   }
 
+  return { cwd, read, write, build, config, statement, source, searchable };
+}
+
+test("catalogue versions track each partition independently and cuts preserve Unicode", t => {
+  const { read, build, statement, source, searchable } = catalogueFixture(t);
   const a = build("x < y", "old"), b = build("x ≤ y", "old"), c = build("x ≤ y", "new");
   assert.deepEqual(c, build("x ≤ y", "new"));
   assert.notEqual(a[0], b[0]);
@@ -116,6 +124,87 @@ test("catalogue versions track each partition independently and cuts preserve Un
   assert.equal(db.prepare("SELECT statement FROM fts").get().statement, searchable);
   assert.equal(JSON.parse(read("public/map-data.json")).rows.find(r => r[0] === "p")[1], "x".repeat(69));
   assert.ok(JSON.parse(read("public/map-titles.json")).titles.split("\n").includes("x".repeat(69)));
+});
+
+test("the build requires a pause setting, but no reading data or statement files when off", t => {
+  const { cwd, config, read, build } = catalogueFixture(t);
+  const run = () => build("x", "question");
+  const file = path.join(cwd, "cloudflare.config.ts");
+  fs.unlinkSync(file);
+  assert.throws(run, /cloudflare.config.ts/);
+  fs.writeFileSync(file, "// DESK_PAUSE_UNREAD: bindings.text(\"0\")");
+  assert.throws(run, /DESK_PAUSE_UNREAD/);
+  config("0");
+  run();
+  assert.ok(!Object.hasOwn(JSON.parse(read("data/gen/cards.json")), "unread"));
+  assert.ok(!fs.existsSync(path.join(cwd, "content/statement_readings.json")));
+  fs.writeFileSync(path.join(cwd, "content/statement_readings.json"), "{");
+  run();
+});
+
+test("the catalogue offers reading reports only when both the form and recorder are enabled", t => {
+  const { cwd, build, read } = catalogueFixture(t);
+  const offersReadings = () => {
+    build("x", "question");
+    return JSON.parse(read("data/gen/cards.txt").split("\n", 1)[0]).readingReports === true;
+  };
+  fs.mkdirSync(path.join(cwd, ".github/ISSUE_TEMPLATE"), { recursive: true });
+  fs.mkdirSync(path.join(cwd, "docs"));
+  const flag = path.join(cwd, ".github/statement-readings-enabled"), published = path.join(cwd, ".github/ISSUE_TEMPLATE/review-report.yml");
+  const staged = path.join(cwd, "docs/statement-reading-form.yml");
+  const form = fs.readFileSync(new URL("../docs/statement-reading-form.yml", import.meta.url), "utf8");
+  fs.writeFileSync(staged, form);
+  fs.writeFileSync(published, form);
+  assert.equal(offersReadings(), false);
+  for (const value of ["", "0", "true", "1 ", "1\n\n", "1", "1\n"]) {
+    fs.writeFileSync(flag, value);
+    assert.equal(readingEnabled(cwd), value === "1" || value === "1\n", JSON.stringify(value));
+  }
+  assert.equal(offersReadings(), true);
+  fs.writeFileSync(published, form + "\n");
+  assert.equal(offersReadings(), false);
+  for (const text of [form.slice(form.indexOf("\n") + 1), form.replace("I am sure", "changed"), form.replace("I am not sure", "changed")]) {
+    fs.writeFileSync(staged, text);
+    fs.writeFileSync(published, text);
+    assert.equal(readingEnabled(cwd), false);
+  }
+});
+
+test("an active pause needs complete inputs and counts only separate readings of the current file", t => {
+  const { cwd, config, read, write, build } = catalogueFixture(t);
+  const run = () => {
+    build("x", "question");
+    const { unread, rows } = JSON.parse(read("data/gen/cards.json"));
+    return unread[rows.findIndex(([id]) => id === "p")];
+  };
+  const pathToStatement = path.join(cwd, "statements", "p.lean");
+  const text = "theorem main : 0 ≤ 1 := sorry\n";
+  const blob = createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest("hex");
+  const record = { authors: ["writer"], author_ids: [1], by: [{ who: "reader", id: 2, sure: true, blob, issue: 1, date: "2026-12-27", at: 1798372800 }] };
+  config("1");
+  fs.mkdirSync(path.join(cwd, "statements"));
+  write("content/open_review.json", { confirmed: {}, flagged: {} });
+  write("content/community_review.json", { checked: {}, flagged: {}, read: { p: record } });
+  write("content/prizes.json", { prizes: {} });
+  assert.throws(run, /statement_readings.json/);
+  write("content/statement_readings.json", { read: [] });
+  assert.throws(run, /statement_readings.json/);
+  write("content/statement_readings.json", { read: {} });
+  assert.throws(run, /history.json/);
+  write("data/history.json", { upTo: "2026-12-18", lean: { "2026-12-18": Array.from({ length: 50000 }, (_, i) => `old-${i}`).join(" ") } });
+  assert.equal(run(), "1", "no legacy reading in community_review releases a statement");
+  write("content/statement_readings.json", { read: { p: record } });
+  assert.throws(run, /p\.lean/);
+  fs.writeFileSync(pathToStatement, text);
+  assert.equal(run(), "0", "valid recorded readings count even with the recorder off");
+  config("2");
+  fs.writeFileSync(pathToStatement, text + "-- edited\n");
+  assert.equal(run(), "1", "an older version cannot release the current one");
+  fs.mkdirSync(path.join(cwd, "proofs"));
+  fs.writeFileSync(path.join(cwd, "proofs", "p.lean"), "-- synthetic proof");
+  assert.equal(run(), "0", "never suggest a reading for an accepted proof");
+  write("content/prizes.json", {});
+  assert.throws(run, /prizes.json/);
 });
 
 test("OEIS editions preserve submission targets and exact decimal terms", t => {

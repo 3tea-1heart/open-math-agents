@@ -1,3 +1,5 @@
+import { enough } from "../lib/reading.ts";
+
 // Which Lean statements of this repository still have to be read against their source before the desk hands them out
 // (the Worker variable DESK_PAUSE_UNREAD, cloudflare.config.ts). Called by scripts/build_data.mjs, which writes one digit per
 // problem in the head of data/gen/cards.txt (server only): "1" added since SINCE, "2" an older MathOverflow one, "0" the rest.
@@ -5,21 +7,6 @@
 
 /** The day (UTC) from which a new statement waits for a reading. */
 export const SINCE = "2026-12-19";
-
-/** A manual removal log names logins. Automated readings must also match immutable GitHub
- * account numbers and the current statement blob. An unsure first reader cannot self-release. */
-export function enough(r, prize = false, blob = null) {
-  const name = (x) => typeof x === "string" ? x.trim().replace(/^@/, "").toLowerCase() : "";
-  const account = (x) => Number.isSafeInteger(x) && x > 0;
-  if (!Array.isArray(r?.authors) || !r.authors.length || !r.authors.every(name) || !Array.isArray(r.by)) return false;
-  const authors = new Set(r.authors.map(name));
-  if (blob && (!Array.isArray(r.author_ids) || !r.author_ids.length || !r.author_ids.every(account))) return false;
-  const readers = r.by.filter((x) => name(x?.who) && !authors.has(name(x.who)) && typeof x.sure === "boolean" &&
-    (!blob || (x.blob === blob && account(x.id) && !r.author_ids.includes(x.id))));
-  if (!readers.some((x) => x.sure)) return false;
-  if (!prize && !(blob && r.needs_second === blob)) return true;
-  return new Set(readers.map((x) => name(x.who))).size >= 2 && (!blob || new Set(readers.map((x) => x.id)).size >= 2);
-}
 
 /** The statements that were on main before SINCE: data/history.json, whose past days never change. */
 export function seenBefore(history, least = 50_000) {

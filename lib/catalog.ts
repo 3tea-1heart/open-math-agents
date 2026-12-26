@@ -113,6 +113,7 @@ const cards = readCards(cardsText) as {
   was?: Record<string, [number, string]>;
   /** One digit per row: the Lean statement still has to be read against its source (scripts/unread.mjs). */
   unread?: string;
+  readingReports?: boolean;
 };
 
 // The build interns fields and drops empty tails, avoiding two transient arrays per card.
@@ -126,7 +127,7 @@ const ALL: Problem[] = cards.rows.map(([id, title, si, ki, fi, difficulty, fame,
   if (was) p.was = { kind: cards.kinds[was[0]], until: was[1] };
   return p;
 });
-setUnread(cards.unread, (i) => ALL[i].id);
+setUnread(cards.unread, (i) => ALL[i].id, cards.readingReports);
 {
   const lv = levels(ALL);
   for (let i = 0; i < ALL.length; i++) ALL[i].level = lv[i];

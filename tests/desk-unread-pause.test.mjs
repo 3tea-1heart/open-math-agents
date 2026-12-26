@@ -65,15 +65,16 @@ registerHooks({
   load: (url, context, next) => (url.startsWith("stub:") ? { source: STUBS[url.slice(5)], format: "module", shortCircuit: true } : next(url, context)),
 });
 const read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
-const { enough, pauseOn, seenBefore, unreadDigits, SINCE } = await import("../scripts/unread.mjs");
+const { enough } = await import("../lib/reading.ts");
+const { pauseOn, seenBefore, unreadDigits, SINCE } = await import("../scripts/unread.mjs");
 const { handoutStop, setUnread, stopNote, stopOfStatement, STOPPED } = await import("../lib/handoutstop.ts");
 const { forgetOnMain } = await import("../lib/deskonmain.ts");
 const { GET } = await import("../app/api/desk/next/route.ts");
 
 const IDS = Object.keys(PROBLEMS);
-const pause = (step, digits = IDS.map((id) => DIGITS[id] ?? "0").join("")) => {
+const pause = (step, digits = IDS.map((id) => DIGITS[id] ?? "0").join(""), reports = false) => {
   if (step === undefined) delete process.env.DESK_PAUSE_UNREAD; else process.env.DESK_PAUSE_UNREAD = step;
-  setUnread(digits, (i) => IDS[i]);
+  setUnread(digits, (i) => IDS[i], reports);
 };
 afterEach(() => { pause(undefined, ""); D.solved = []; D.pending = []; D.elsewhere = {}; D.live = false; D.claims = []; D.onMain = []; forgetOnMain(); });
 const ask = async (q) => { const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&${q}`)); return { status: r.status, body: await r.json() }; };
@@ -138,6 +139,16 @@ test("asked for by name: why, where to read it, and that work under way goes on;
   assert.equal((await ask("problem=New.one")).body.error, "already_solved");
 });
 
+test("the desk pause and the invitation to record a reading are independent", async () => {
+  pause("1");
+  const paused = await ask("kind=impact");
+  assert.equal(paused.body.error, "nothing_matches");
+  assert.match(paused.body.hint, /^1 matching Lean statement needs an independent reading before handout\. Try another/);
+  assert.doesNotMatch(paused.body.hint, /review report|https:/);
+  pause("0", undefined, true);
+  assert.equal((await ask("kind=impact")).body.problem.id, "New.one");
+});
+
 test("nothing left because of the pause: the desk says that statements are being read, and how to read one", async () => {
   const says = /^(\d+) matching Lean statements? needs? an independent reading .*https:\/\/example\.invalid\/p\/(\S+) with its source\. Open a review report/;
   const empty = async (q, n, ids) => {
@@ -146,7 +157,7 @@ test("nothing left because of the pause: the desk says that statements are being
     assert.deepEqual([r.status, r.body.error, Number(m?.[1])], [404, "nothing_matches", n], `${q}: ${r.body.hint}`);
     assert.ok(ids.includes(m[2]), m[2]);
   };
-  pause("1", "11111111");
+  pause("1", "11111111", true);
   D.solved = ["phys-run"];
   await empty("kind=open", 7, IDS); await empty("kind=known", 1, ["Old.one"]); await empty("kind=impact", 1, ["New.one"]);
   await empty("kind=step", 3, ["Old.two", "New.one", "mo-5"]); await empty("kind=physics", 1, ["phys-new"]); await empty("kind=chemistry", 1, ["chem-new"]); await empty("kind=cs&check=lean", 1, ["cs-new"]);
@@ -251,19 +262,19 @@ test("the build: a statement on no list waits at once; read, flagged or without 
   assert.equal(unreadDigits(P.map(([id, , prize = null]) => ({ id, prize, kind: "open" })), lists), P.map((x) => x[1]).join(""));
 });
 
-test("the day a statement was added comes from the committed history; a file that cannot tell stops the build", () => {
+test("the day a statement was added comes from the committed history", () => {
   const h = read("data/history.json"), seen = seenBefore(h);
   assert.equal(SINCE, "2026-12-19");
   assert.ok(seen.size > 50_000 && Object.keys(h.lean).some((d) => d >= SINCE));
   for (const [d, ids] of Object.entries(h.lean)) if (d >= SINCE) assert.ok(!ids.split(" ").some((id) => seen.has(id)), d);
   for (const bad of [null, {}, { upTo: "2026-12-17", lean: h.lean }, { upTo: "2026-12-24", lean: {} }]) assert.throws(() => seenBefore(bad));
-  assert.match(readFileSync(new URL("../scripts/build_data.mjs", import.meta.url), "utf8"), /if \(pauseOn\([^\n]*throw e;/);
-  assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id\);/);
+  assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id, cards\.readingReports\);/);
 });
 
-test("a history that cannot tell stops the build only while the pause is on", () => {
+test("the pause recognizes both active levels and ships off", () => {
   const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[012]"\)/;
   assert.match(config, line);
+  assert.equal(pauseOn(config), false);
   assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
   assert.deepEqual(["0", "1", "2"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true]);
 });
@@ -309,7 +320,10 @@ test("each removal of a doubt names enough independent readings for its own add 
 });
 
 test("the readings recorded so far name their authors and readers", () => {
-  for (const [id, r] of Object.entries(read("content/community_review.json").read ?? {})) {
+  const readings = read("content/statement_readings.json");
+  assert.deepEqual(Object.keys(readings), ["read"]);
+  assert.ok(!Object.hasOwn(read("content/community_review.json"), "read"));
+  for (const [id, r] of Object.entries(readings.read)) {
     assert.ok(Array.isArray(r.authors) && r.authors.length && Array.isArray(r.by), id);   // (no line left: its only reader took it back)
     for (const x of r.by) assert.ok(x.who && typeof x.sure === "boolean" && /^\d{4}-\d\d-\d\d$/.test(x.date) && x.issue, id);
   }

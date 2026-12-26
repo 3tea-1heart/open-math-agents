@@ -16,7 +16,14 @@ export const STOPPED = new Map<string, HandoutStop>(Object.entries(LIST.entries)
  * are is worked out by the build (scripts/unread.mjs) and handed over by lib/catalog.ts: digit i is problem idAt(i).
  */
 let digits = "", idAt: (i: number) => string = () => "", waiting: Set<string> | null = null;
-export const setUnread = (d: string | undefined, at: (i: number) => string) => { digits = d ?? ""; idAt = at; waiting = null; };
+/** The form and recorder are enabled separately from the desk pause. Older builds offer no reading link. */
+export let readingReports = false;
+export function setUnread(d: string | undefined, at: (i: number) => string, reports = false) {
+  digits = d ?? "";
+  idAt = at;
+  waiting = null;
+  readingReports = reports === true;
+}
 const UNREAD: HandoutStop = { kind: "unread", sources: [] };
 /** Read the Worker setting once per isolate, when first needed. */
 function unread() {
@@ -27,8 +34,8 @@ function unread() {
   }
   return waiting;
 }
-export const hasUnread = () => unread().size > 0;
-const stopAt = (id: string) => STOPPED.get(id) ?? (unread().has(id) ? UNREAD : null);
+export const hasUnread = () => !!digits && unread().size > 0;
+const stopAt = (id: string) => STOPPED.get(id) ?? (digits && unread().has(id) ? UNREAD : null);
 
 /** The entry of a problem, or of the problem a step (…R1.H2, nested ones too) belongs to. Asked for every problem of the
  * catalogue at each draw: two lookups, and the pattern only for an id that can be a step's. */

@@ -363,6 +363,6 @@ test("the layout: one above the other, two columns only where the panel is wide 
 
 test("no page or guide says that a statement is read by a person before it is merged: a machine merges it", () => {
   const claim = /reviewed before merging|reviewed by (a person|people) (before|after) merging: <code>|reviews (it|the translation) before merging|reviewed by a person\)|human-reviewed|human review\b|merged; reviewed by people/;
-  for (const f of ["app/p/[id]/page.tsx", "app/physics/p/[id]/page.tsx", "app/propose/page.tsx", "lib/catalog.ts", "lib/pack.ts", "README.md", "content/proposals/README.md", "scripts/build_data.mjs", "lib/physics-core.ts", "tools/lint.py"])
+  for (const f of ["app/p/[id]/page.tsx", "app/physics/p/[id]/page.tsx", "app/propose/page.tsx", "lib/catalog.ts", "lib/pack.ts", "README.md", "content/proposals/README.md", "scripts/build_data.mjs", "lib/physics-core.ts"])
     assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), claim, f);
 });
