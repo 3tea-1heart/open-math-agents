@@ -5,6 +5,7 @@ import { chemStatusOf, type ChemExisting, type ChemExtras, type ChemProblem, typ
 import { csProblem, csStatus } from "@/lib/cs";
 import { CHEMISTRY_ENABLED } from "@/lib/flags";
 import { outcomeOf } from "@/lib/outcome";
+import { readingPause } from "@/lib/science-reading";
 import { physicsProblem } from "@/lib/physics";
 
 // As lib/cs.ts: bundled at build time (a Worker has no file system), and with the section off empty, not merely hidden: a
@@ -46,5 +47,6 @@ export const chemStatus = (p: ChemProblem, proved: Proved = NONE): ChemStatus =>
  * out as one, first its statement ("unformalized"), then its proof. */
 export const chemExtras = (p: ChemProblem, proved: Proved = NONE): ChemExtras => {
   const m = p.check === "lean" ? getProblem(p.id) : undefined, done = provedAs(p, proved);
-  return { results: chemResults(p.id), listed: !!m, onMain: !!m && m.kind !== "unformalized", ...(done ? { proved: done } : {}) };
+  const reading = !done && !p.withdrawn && m ? readingPause(p.id) : undefined;
+  return { reading, results: chemResults(p.id), listed: !!m, onMain: !!m && m.kind !== "unformalized", ...(done ? { proved: done } : {}) };
 };

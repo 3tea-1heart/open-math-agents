@@ -30,7 +30,7 @@ export function seenBefore(history, least = 50_000) {
 }
 
 /** Is the pause on in cloudflare.config.ts? A deploy stops for a history it cannot use only then (scripts/build_data.mjs). */
-export const pauseOn = (config) => /^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\("[12]"\)/m.test(config);
+export const pauseOn = (config) => /^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*["'][12]["']\s*\)/m.test(config);
 
 /** One digit per problem, in the order of `problems` ({ id, prize }). `stated(id)`: statements/<id>.lean is here. */
 export function unreadDigits(problems, { stated, seen, open, community, prizes = {}, blob = () => null }) {

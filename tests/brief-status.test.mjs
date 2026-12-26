@@ -12,7 +12,7 @@ const STUBS = {
     export const PROBLEMS = [P], META = {}, KIND_LABEL = { open: "Open" }, getProblem = () => P, getFull = async (id) => (id === P.id ? P : null), getFullMany = async () => [], prizeOf = () => null, answerPlaceholder = () => null,
       skeleton = () => "", statementSkeleton = () => "", proofPath = () => "proofs/Demo.one.lean";`,
   "@/lib/d1": "export const upstreamFileFromDb = async () => null;",
-  "@/lib/stepinfo": "export const findStep = async () => null;",
+  "@/lib/stepinfo": "export const findStep = async (id) => ({step: {id, k: 1, parent: 'Demo.one', points: 2, reduction: 'Demo.one.R1', statement: 'True'}, subtree: []});",
   "@/lib/team": "export const deadEnds = async () => [], getBoard = async () => null;",
   "@/lib/db": "export const getEvents = async () => [], getLiveMap = async () => new Map(), getSolvedNearKept = async () => ({ rows: globalThis.__brief.solved, at: globalThis.__brief.at, unread: globalThis.__brief.unread }), getStepTree = async () => ({ steps: [] }), isActive = async () => true;",
   "@/lib/outcome": "export const outcomeOf = () => globalThis.__brief.outcome;",
@@ -59,6 +59,18 @@ test("a paused statement still has a target for work in progress, without an inv
 test("a statement that waits for a reading: a solution reported elsewhere is still said", async () => {
   Object.assign(S, { stop: { kind: "unread", sources: [] }, reported: async () => ["Demo.one"] });
   assert.match(await buildBrief("Demo.one"), /== STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED =/);
+});
+test("a reported solution takes precedence over a paused step, without checking reports on ordinary steps", async () => {
+  const id = "Demo.one.R1.H1";
+  let reads = 0;
+  S.reported = async () => { reads++; return [id]; };
+  assert.match(await buildBrief(id), /START NOW/);
+  assert.equal(reads, 0);
+  S.stop = { kind: "unread", sources: [] };
+  const brief = await buildBrief(id);
+  assert.match(brief, /REPORTED SOLVED ELSEWHERE/);
+  assert.doesNotMatch(brief, /WAITING FOR A STATEMENT READING|START NOW|next --problem/);
+  assert.equal(reads, 1);
 });
 test("no report, a list that cannot be read or that never answers: the brief as before", async () => {
   const error = console.error; console.error = () => {};

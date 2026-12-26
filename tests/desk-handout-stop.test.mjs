@@ -157,7 +157,9 @@ test("only the desk, the page text and the search read the list: no catalogue, p
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  // Only the three catalogue sections use this helper to suppress a take prompt.
+  assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good
   // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search and the page "One step left" (lib/onestep.ts, its list of problems to show) reads it
   assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/search/route.ts", "app/search/page.tsx", "lib/onestep.ts"]);

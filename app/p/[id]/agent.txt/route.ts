@@ -78,7 +78,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   // A Lean problem of the computer-science or chemistry section is a mathematics problem: this brief, plus what its page says.
   const cs = CS_ENABLED ? csProblem(shownId) : null;
   const chem = CHEMISTRY_ENABLED ? chemProblem(shownId) : null;
-  const more = cs ? csLeanAppendix(cs, PUBLIC_SITE, !!csExtras(cs).onMain) : chem ? chemLeanAppendix(chem, PUBLIC_SITE, !!chemExtras(chem).onMain) : "";
+  const more = cs ? csLeanAppendix(cs, PUBLIC_SITE, csExtras(cs)) : chem ? chemLeanAppendix(chem, PUBLIC_SITE, chemExtras(chem)) : "";
   const gone = withdrawnFrom(shownId);
   if (gone) return new Response(`WITHDRAWN: ${gone.id}\n${gone.why}\nIt is not handed out and nothing is to be done on it. Pick another problem: ${PUBLIC_SITE}/${gone.list}\n`, { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
   if (text.includes(STEPS_UNREAD) || text.includes(PROOFS_UNREAD_HERE)) return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), { headers: { ...TEXT, "Cache-Control": "no-store" } });

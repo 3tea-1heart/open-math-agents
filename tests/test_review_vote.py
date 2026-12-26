@@ -2100,7 +2100,8 @@ class StatementReadings(Base):
     def test_one_reading_is_recorded_without_any_confirmation(self):
         got = self.go(self.reading())
         self.assertEqual(got, {"p-7": {**self.AUTHORS, "by": [
-            {"who": "rep", "id": uid("rep"), "sure": True, "date": NOW.date().isoformat(), "issue": 7, "blob": "b1"}]}})
+            {"who": "rep", "id": uid("rep"), "sure": True, "date": NOW.date().isoformat(), "issue": 7, "blob": "b1",
+             "at": int((NOW - dt.timedelta(days=3)).timestamp())}]}})
         self.assertEqual([k for k, v in self.files[self.CR].items() if v and k not in ("read", "about")], [], "nothing but the reading")
         self.assertEqual(self.commits[0][1], [self.CR])
         self.assertIn("**Recorded:**", self.said[-1])
@@ -2224,7 +2225,8 @@ class StatementReadings(Base):
         self.go(self.reading())
         self.go(self.reading(8, finding=self.UNSURE))
         self.assertEqual(self.go(self.reading())["p-7"], {**self.AUTHORS, "by": [], "back": [7, 8],
-                                                        "withdrawn": [{"id": uid("rep"), "date": NOW.date().isoformat()}]})
+                                                        "withdrawn": [{"id": uid("rep"), "date": NOW.date().isoformat(), "issue": 8,
+                                                                       "blob": "b1", "at": int((NOW - dt.timedelta(days=3)).timestamp())}]})
 
     def test_a_bare_confirm_is_not_a_reading_and_one_can_be_not_sure(self):
         for body in ("/confirm", "/confirm looks right", "/confirm\n> " + self.LONG, self.LONG + "\n/confirm",
@@ -2249,9 +2251,9 @@ class StatementReadings(Base):
 
     def test_a_confirmed_mistake_deletes_the_readings(self):
         self.go(self.reading(votes=["alice"]))
-        self.assertEqual(self.go(self.reading(8, "bob", self.WRONG, votes=["dave", "erin"])), {})
+        self.assertFalse(self.go(self.reading(8, "bob", self.WRONG, votes=["dave", "erin"]))["p-7"]["by"])
         self.assertIn("p-7", self.files[self.CR]["flagged"])
-        self.assertEqual(self.go(self.reading(9, "zoe")), {}, "and no reading is recorded over it")
+        self.assertFalse(self.go(self.reading(9, "zoe"))["p-7"]["by"], "and no reading is recorded over it")
         self.assertIn("already has a community finding against it", self.said[0])
 
     def test_a_person_has_a_limit_a_day(self):
@@ -2261,6 +2263,44 @@ class StatementReadings(Base):
             self.assertIn("the most for one day", self.said[-1] + self.said[0])
             self.assertEqual(list(self.go(two[1])), ["p-7"], "and from one pass to the next")
             self.assertEqual(sorted(self.go(two[1], hours=24)), ["p-7", "p-8"], "the next day it counts")
+
+    def test_pending_withdrawal_counts_the_statement_only_once(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 2):
+            self.go(self.reading())
+            got = self.go(self.reading(8, finding=self.UNSURE), self.reading(9, pid="p-8"))
+            self.assertIn("p-8", got)
+            self.assertFalse(got["p-7"]["by"])
+
+    def test_withdrawing_yesterdays_reading_does_not_spend_a_slot_today(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.go(self.reading())
+            got = self.go(self.reading(8, finding=self.UNSURE), self.reading(9, pid="p-8"), hours=24)
+            self.assertIn("p-8", got)
+            self.assertFalse(got["p-7"]["by"])
+
+    def test_invalidating_a_reading_does_not_restore_daily_capacity(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.go(self.reading())
+            self.go(self.reading(8, "bob", self.WRONG, votes=["dave", "erin"]))
+            self.assertNotIn("p-8", self.go(self.reading(9, pid="p-8")))
+            self.assertIn("p-8", self.go(self.reading(9, pid="p-8"), hours=24))
+
+    def test_delayed_report_cannot_undo_a_later_withdrawal(self):
+        self.go(self.reading(7, days=5))
+        self.go(self.reading(9, finding=self.UNSURE, days=3))
+        # A previous report held until the next day, even with a higher issue number.
+        got = self.go(self.reading(10, days=4), hours=24)
+        self.assertFalse(got["p-7"]["by"])
+        self.assertEqual(self.who(self.go(self.reading(11, days=2), hours=24)["p-7"]), [("rep", True)])
+
+    def test_markdown_examples_do_not_override_objections_or_express_certainty(self):
+        for indent in ("    ", "\t"):
+            vote = "/object missing case\n\n" + indent + "/confirm " + self.LONG
+            self.assertEqual(self.go(self.reading(votes=[("alice", vote)])), {})
+        for hedge in ("**not** sure", "not *certain*", "not entirely sure", "not 100% sure"):
+            self.files = {}
+            got = self.go(self.reading(finding=self.UNSURE, votes=[("alice", "/confirm I am " + hedge + ". " + self.LONG)]))
+            self.assertEqual(self.who(got["p-7"]), [("rep", False), ("alice", False)])
 
     def test_quota_is_rechecked_if_main_moves(self):
         def another_pass(files):

@@ -264,6 +264,7 @@ test("the day a statement was added comes from the committed history; a file tha
 test("a history that cannot tell stops the build only while the pause is on", () => {
   const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[012]"\)/;
   assert.match(config, line);
+  assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
   assert.deepEqual(["0", "1", "2"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true]);
 });
 

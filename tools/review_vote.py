@@ -600,8 +600,20 @@ def apply_finding(data, f):
         data.setdefault("known", {})
     data.setdefault(f["state"], {})[pid] = f["entry"]
     if f["state"] == "flagged":
-        data.get("read", {}).pop(pid, None)   # found wrong: once it is corrected, it has to be read again
+        # No reading survives a confirmed error. Keep today's spent slots, just as for withdrawals.
+        old = data.get("read", {}).pop(pid, None)
+        if old:
+            spent = [{"id": x["id"], "date": x["date"]} for x in old["by"] + old.get("withdrawn", [])
+                     if x["date"] == pv.NOW.date().isoformat()]
+            if spent:
+                data["read"][pid] = {"authors": old["authors"], "by": [], "withdrawn": spent}
     return "added"
+
+
+def superseded(row, reader, blob, at, issue):
+    """Retry order is not vote order. An older report must not reverse a later decision, including a withdrawal."""
+    return any(x["id"] == reader and x.get("blob") == blob and (x.get("at", 0), x["issue"]) > (at, issue)
+               for x in row.get("by", []) + row.get("withdrawn", []))
 
 
 def add_reading(data, pid, f):
@@ -615,6 +627,8 @@ def add_reading(data, pid, f):
         return "own"
     by = f["entry"]["by"]
     blob = by[0]["blob"]
+    if any(superseded(cur, x["id"], blob, x["at"], f["num"]) for x in by):
+        return None   # main moved: re-evaluate the readers next pass
     prior = {x["id"]: x for x in cur["by"] if x["blob"] == blob}
     # Changing one's own first "not sure" to "sure" cannot stand in for the second reader of this version.
     needs_second = cur.get("needs_second") == blob or (not prior and not by[0]["sure"])
@@ -623,16 +637,17 @@ def add_reading(data, pid, f):
     now = {x["id"] for x in by}
     if any(counts[n] >= READS_PER_DAY for n in now - back):
         return None   # another pass used the last slot; decide again with the current counts
-    today = pv.NOW.date().isoformat()
-    withdrawn = {x["id"] for x in cur.get("withdrawn", []) if x["date"] == today} - now
-    withdrawn.update(n for n in back if prior[n]["date"] == today)
+    # Keep the withdrawal time for ordering but charge only the day of the original reading.
+    withdrawn = [x for x in cur.get("withdrawn", []) if x["id"] not in now]
+    withdrawn.extend({"id": x["id"], "date": prior[x["id"]]["date"], "at": x["at"], "blob": blob, "issue": f["num"]}
+                     for x in by if x["id"] in back)
     past = {x["issue"] for x in cur["by"] if x.get("id") in now} | ({f["num"]} if back else set()) | set(cur.get("back", []))
     data.setdefault("read", {})[pid] = {
         "authors": sorted({*cur["authors"], *f["entry"]["authors"]}, key=str.lower),
         "author_ids": sorted({*cur.get("author_ids", []), *f["entry"]["author_ids"]}),
         "by": [x for x in cur["by"] if x.get("id") not in now] + [x for x in f["entry"]["by"] if x["id"] not in back],
         **({"needs_second": blob} if needs_second else {}),
-        **({"withdrawn": [{"id": n, "date": today} for n in sorted(withdrawn)]} if withdrawn else {}),
+        **({"withdrawn": withdrawn} if withdrawn else {}),
         **({"back": sorted(past)} if past else {})}
     return "added"
 
@@ -796,7 +811,8 @@ def edited_at(num):
 
 def prose(text):
     """Quoted reports and code blocks alone are not a reader's explanation."""
-    text = re.sub(r"(?m)^[ \t]*>.*$", "", text)
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
+    text = re.sub(r"(?m)^(?:[ \t]*>| {4}| *\t).*$", "", text)
     return re.sub(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", "", text)
 
 
@@ -814,8 +830,9 @@ def second_readers(allc, reporter, since):
             continue
         said = clean(re.split(r"(?im)^[ \t]*/confirm\b", body)[-1], len(body))
         if len(said) >= 80:
-            uncertain = re.search(r"\b(?:not (?:sure|certain)|unsure|uncertain)\b", said, re.I)
-            out[person(u)] = (u["login"], not uncertain)
+            words = re.sub(r"[*_`~]", "", said)
+            uncertain = re.search(r"\b(?:not (?:[\w%]+ ){0,3}(?:sure|certain)|unsure|uncertain)\b", words, re.I)
+            out[person(u)] = (u["login"], not uncertain, int(pv.ts(c["created_at"]).timestamp()))
     return out
 
 
@@ -823,12 +840,12 @@ def read_today(data, pid, pending=()):
     """Number of other statements per account today. Count once per statement, even after a withdrawal.
     Check at decision time with pending reports, then again against the actual parent of each commit attempt."""
     today = pv.NOW.date().isoformat()
-    rows = [r for key, r in data.get("read", {}).items() if key != pid]
-    rows.extend(f["entry"] for f in pending if f["state"] == "read" and f["pid"] != pid)
-    counts = Counter()
-    for row in rows:
-        counts.update({x["id"] for x in row["by"] + row.get("withdrawn", []) if x["date"] == today})
-    return counts
+    # A pending replacement or withdrawal and its saved vote spend the same slot.
+    spent = {(key, x["id"]) for key, row in data.get("read", {}).items() if key != pid
+             for x in row["by"] + row.get("withdrawn", []) if x["date"] == today}
+    spent.update((f["pid"], x["id"]) for f in pending if f["state"] == "read" and f["pid"] != pid
+                 for x in f["entry"]["by"] if x["date"] == today)
+    return Counter(reader for _, reader in spent)
 
 
 def process_reading(issue, pid, finding, head):
@@ -863,17 +880,20 @@ def process_reading(issue, pid, finding, head):
     opened = max(pv.ts(x) for x in (issue["created_at"], edited) if x)   # (else a report changed after its 24 hours would be recorded at once)
     readers = second_readers(comments, issue["user"], max(changed, opened))
     if pv.ts(issue["created_at"]) > changed:
-        readers = {person(issue["user"]): (reporter, READINGS[finding]), **readers}
+        readers = {person(issue["user"]): (reporter, READINGS[finding], int(opened.timestamp())), **readers}
     if not all(type(n) is int and n > 0 for n in (*readers, *authors)) or not all(authors.values()):
         print(f"#{num}: missing GitHub account information, retry later")
         return "retry"
     recorded = data.get("read", {}).get(pid) or {}
-    sure_before = {x["id"] for x in recorded.get("by", []) if x["sure"] and x["blob"] == blob}
+    sure_before = {x["id"]: x["date"] for x in recorded.get("by", []) if x["sure"] and x["blob"] == blob}
     counts = read_today(data, pid, PENDING)
     by, blockers, ignored, late = [], [], [], []
     if cmds.get(reporter) == "/object":
         blockers.append(f"objection by @{reporter}")
-    for number, (login, sure) in readers.items():
+    for number, (login, sure, at) in readers.items():
+        if superseded(recorded, number, blob, at, num):
+            ignored.append(f"@{login} (a later reading or withdrawal is already recorded)")
+            continue
         ok, why = (False, "wrote the statement") if number in authors else pv.qualifies(login, strict=True)
         if pv.unsure(why):
             raise RuntimeError(f"@{login} ({why})")
@@ -882,7 +902,10 @@ def process_reading(issue, pid, finding, head):
         elif counts[number] >= READS_PER_DAY and (sure or number not in sure_before):
             late.append(f"@{login} has {READS_PER_DAY} readings recorded today, the most for one day")
         else:
-            by.append({"who": login, "id": number, "sure": sure, "date": pv.NOW.date().isoformat(), "issue": num})
+            date = pv.NOW.date().isoformat()
+            if not sure:
+                date = sure_before.get(number, date)   # pending withdrawals spend no new slot
+            by.append({"who": login, "id": number, "sure": sure, "at": at, "date": date, "issue": num})
     for login in sorted(u for u, t in cmds.items() if t == "/object" and u != reporter):
         ok, why = pv.qualifies(login, strict=False)
         if pv.unsure(why):
@@ -893,7 +916,8 @@ def process_reading(issue, pid, finding, head):
     # (for the next pass's order: only the 24 h are missing, or something only a new comment or another day can change)
     issue["_votes"] = {"c": CONFIRMS if by else 0, "b": int(bool(blockers)), "n": issue.get("comments", 0),
                        "opened": opened.isoformat()}
-    if not by:
+    done = num in [x.get("issue") for x in recorded.get("by", [])] + recorded.get("back", [])
+    if not by and not done:
         blockers += late or ["no reading that counts yet" + (": the statement changed after this report was written; read it again and open a new one"
                                                              if pv.ts(issue["created_at"]) <= changed else "")]
     else:
@@ -922,7 +946,6 @@ def process_reading(issue, pid, finding, head):
     # The version read: the build does not count a reading of another one (scripts/unread.mjs).
     by = [{**x, "blob": blob} for x in by]
     entry = {"authors": sorted(set(authors.values()), key=str.lower), "author_ids": sorted(authors), "by": by}
-    done = num in [x.get("issue") for x in recorded.get("by", [])] + recorded.get("back", [])
     what = "read against its source by " + ", ".join(
         x["who"] + ("" if x["sure"] else " (withdrawn)" if x["id"] in sure_before else " (not sure)") for x in by)
     told = "\n".join(lines + [f"**Recorded:** `{pid}` {what}. When enabled, the pause ends after a sure reading. "

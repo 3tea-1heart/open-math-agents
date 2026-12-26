@@ -4,6 +4,7 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
+import ReadingPause from "@/components/ReadingPause";
 import CopyPrompt from "@/components/CopyPrompt";
 import ReportError from "@/components/ReportError";
 import { reportsOpen } from "@/lib/reports-open";
@@ -45,7 +46,7 @@ export default async function CsProblemPage({ params }: Props) {
   const x = csExtras(p, proved);
   const state = leanState(p, x.onMain);
   const reader = fileState(p, x.record);
-  const status = csStatus(p, proved), open = status === "open" && !x.proved; // open: can be taken
+  const status = csStatus(p, proved), open = status === "open" && !x.proved && !x.reading; // open: can be taken
   const beats = x.record ? csBeats(x.record) : [];
   const format = x.record ? csFormat(x.record) : null;
   const results = x.results ?? [];
@@ -69,10 +70,10 @@ export default async function CsProblemPage({ params }: Props) {
       <h1 className="ptitle" {...own()}>{name}</h1>
       <AsOf at={at} unread={unread && p.check === "lean"} />
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {status === "open" ? <span className="badge open" {...tx(c.chip)} /> : <span className="badge known" {...tx(status === "checking" ? CHECKING : status === "solved" ? (x.proved ? "Solved" : "Answered") : "Withdrawn")} />}
+        {status === "open" ? <span className="badge open" {...tx(x.reading ? "Open" : c.chip)} /> : <span className="badge known" {...tx(status === "checking" ? CHECKING : status === "solved" ? (x.proved ? "Solved" : "Answered") : "Withdrawn")} />}
         <span className="badge" {...tx(c.label)} />
         <span className="badge" {...tx(DIFFICULTY[p.difficulty].label)} />
-        {state && !x.twin ? <span className="badge known" {...tx(LEAN_STATE[state].label)} /> : null}
+        {state && !x.twin && !x.reading ? <span className="badge known" {...tx(LEAN_STATE[state].label)} /> : null}
         {reader ? <span className="badge known" {...tx(FILE_STATE[reader].label)} /> : null}
       </div>
 
@@ -86,6 +87,8 @@ export default async function CsProblemPage({ params }: Props) {
 
       {x.proved && status !== "withdrawn" ? (
         <p className="callout" {...trs([[titled(PROVED[x.proved])], ["<a>Its proof page</a>.", { a: `/p/${encodeURIComponent(csProofId(p))}` }]])} />
+      ) : status === "open" && x.reading ? (
+        <ReadingPause id={csProofId(p)} />
       ) : status === "open" ? (
         <>
           <div className="task task-open" {...tr(TASK[p.check])} />
@@ -128,7 +131,7 @@ export default async function CsProblemPage({ params }: Props) {
 
           <div className="panel" id="check">
             <h4 {...tx(p.check === "lean" ? "How it is checked: a Lean proof" : reader === "program" ? "How it is checked: a file tested by a program" : "How it is checked: a file read by a person")} />
-            {state && !x.twin ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} /> : null}
+            {state && !x.twin && !x.reading ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} /> : null}
             {p.checker && !x.record ? <>{p.checker_lean ? <><p className="cs-p" {...tx("The condition to test, written in Lean (a working text, not checked or reviewed):")} /><pre className="lean" {...own()}>{p.checker}</pre></> : <><p className="cs-p"><b {...tx("What the answer is tested for.")} /></p><Html className="cs-p" text={p.checker} /></>}</> : null}
             {reader ? <p className="callout cs-lean" {...tr(titled(FILE_STATE[reader]))} /> : null}
             {format ? <><p className="cs-p"><b {...tx("Format of answer.txt.")} /> <span {...own()}>{format.lines.join(" ")}</span></p>{format.example.length ? <pre className="lean">{format.example.join("\n")}</pre> : null}</> : null}

@@ -3,6 +3,7 @@ import { csStatusOf, raisedRecord, type CsExtras, type CsProblem, type CsRecord,
 import { getProblem } from "@/lib/catalog";
 import { CS_ENABLED } from "@/lib/flags";
 import { outcomeOf } from "@/lib/outcome";
+import { readingPause } from "@/lib/science-reading";
 import { texPlain } from "@/lib/texplain";
 
 // Bundled at build time (a Worker has no file system). The /cs pages and the desk import this module: the home page reads the
@@ -62,5 +63,6 @@ export const csExtras = (p: CsProblem, proved: Proved = NONE): CsExtras => {
   const m = p.check === "lean" ? getProblem(p.id) : undefined;
   const twin = p.check === "lean" && !m && Object.hasOwn(TWINS, p.id) ? TWINS[p.id].same : undefined;
   const done = provedAs(p, proved);
-  return { ...(done ? { proved: done } : {}), record: csRecord(p.id), results: csResults(p.id), ...(twin && getProblem(twin) ? { twin } : {}), listed: !!m, onMain: !!m && m.kind !== "unformalized" };
+  const reading = !done && !p.withdrawn && (m || twin) ? readingPause(twin ?? p.id) : undefined;
+  return { ...(done ? { proved: done } : {}), reading, record: csRecord(p.id), results: csResults(p.id), ...(twin && getProblem(twin) ? { twin } : {}), listed: !!m, onMain: !!m && m.kind !== "unformalized" };
 };

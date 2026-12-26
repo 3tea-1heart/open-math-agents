@@ -183,8 +183,12 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   const stop = handoutStop(id);
   const reading = stopOfStatement(stop);
-  const reported = !step && (!stop || reading) && await reportedElsewhere(id);
-  if (stop && reading && !reported) {
+  const reported = (reading || (!step && !stop)) && await reportedElsewhere(id);
+  if (reported) {
+    hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
+    L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
+    L.push("The desk does not hand the problem out until the link is checked. Pick another problem: tools/oma.sh next");
+  } else if (stop && reading) {
     hr("STATUS: WAITING FOR A STATEMENT READING");
     L.push(stopText(stop));
     L.push("Already working on it? Check and submit in the same folder, even if your lease has expired.");
@@ -231,11 +235,6 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   const prob = p as FullProblem;
   const asksForValue = prob.kind !== "unformalized" && !!answerPlaceholder(prob.id);
-  if (reported) {
-    hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
-    L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
-    L.push("The desk does not hand the problem out until the link is checked. Pick another problem: tools/oma.sh next");
-  }
   if (prob.claim) {
     hr("STATUS: A SOLUTION HAS BEEN CLAIMED (NOT VERIFIED)");
     L.push(prob.claim.summary);

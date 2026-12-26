@@ -20,8 +20,9 @@ export async function GET() {
       ...(x.record ? { beat: csBeats(x.record) } : {}),
       ...(x.results?.length ? { accepted: x.results.map((r) => ({ value: r.value ?? null, by: r.by, pr: r.pr, date: r.date })) } : {}),
       ...(x.proved ? { proof: `${SITE}/p/${encodeURIComponent(csProofId(p))}` } : {}),
-      // null: not handed out (withdrawn, answered, proved, or a Lean problem that is not on the mathematics desk yet)
-      take: status !== "open" || x.proved ? null : (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : x.twin ? `tools/oma.sh next --problem ${x.twin}` : null,
+      reading: x.reading,
+      // null: withdrawn, answered, proved, awaiting a reading or not yet listed
+      take: status !== "open" || x.proved || x.reading ? null : (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : x.twin ? `tools/oma.sh next --problem ${x.twin}` : null,
       ...(x.twin ? { same_as: x.twin } : {}),
       check_with: `tools/oma.sh check ${x.twin ?? p.id}`,
       url: `${SITE}/cs/p/${p.id}`, brief: `${SITE}/cs/p/${p.id}/agent.txt`,

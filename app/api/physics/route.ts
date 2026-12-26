@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { PHYSICS_ENABLED } from "@/lib/flags";
 import { chemProvedKept } from "@/lib/chemistry-proved";
-import { physicsProblems, physicsProved } from "@/lib/physics";
-import type { PhysicsProved } from "@/lib/physics-core";
+import { physicsProblems, physicsProved, physicsReading } from "@/lib/physics";
+import type { PhysicsProblem, PhysicsProved } from "@/lib/physics-core";
 import { SITE } from "@/lib/site";
 
-const provedOf = (done: PhysicsProved | undefined, id: string) =>
-  !done ? {} : { proof: `${SITE}/p/${encodeURIComponent(id)}`, ...(done === "pending" ? { status: "checking" } : done === "settled" ? { status: "settled" } : {}) };
+const provedOf = (done: PhysicsProved | undefined, p: PhysicsProblem) =>
+  !done ? { reading: physicsReading(p) } : { proof: `${SITE}/p/${encodeURIComponent(p.id)}`, ...(done === "pending" ? { status: "checking" } : done === "settled" ? { status: "settled" } : {}) };
 
 /** The physics catalogue as JSON (every accepted problem with its contract, status and checked contributions).
  * 404 while the physics section is off. */
@@ -16,7 +16,7 @@ export async function GET() {
   const problems = physicsProblems().map((p) => ({
     ...p,
     // "checking": Lean accepted a proof and nobody has confirmed its statement yet. The desk does not hand it out.
-    ...provedOf(physicsProved(p, proved), p.id),
+    ...provedOf(physicsProved(p, proved), p),
     url: `${SITE}/physics/p/${p.id}`,
     brief: `${SITE}/physics/p/${p.id}/agent.txt`,
   }));

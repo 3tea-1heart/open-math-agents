@@ -3,6 +3,7 @@ import { CHEMISTRY_ENABLED } from "@/lib/flags";
 import { chemExisting, chemExtras, chemProblems, chemStatus } from "@/lib/chemistry";
 import { chemProvedKept, proofsRead } from "@/lib/chemistry-proved";
 import { POINTS, existingPath, leanState, takeable } from "@/lib/chemistry-core";
+import { readingPause } from "@/lib/science-reading";
 import { SITE } from "@/lib/site";
 
 /** The chemistry catalogue as JSON, one short entry per problem with how to take it; the brief holds the rest.
@@ -19,7 +20,8 @@ export async function GET() {
       checked_by: p.check === "lean" ? "lean" : null, lean_statement: leanState(p, x.onMain), known: p.known,
       ...(x.results?.length ? { accepted: x.results.map((r) => ({ by: r.by, pr: r.pr, date: r.date })) } : {}),
       ...(x.proved ? { proof: `${SITE}/p/${encodeURIComponent(p.id)}` } : {}),
-      // null: not handed out (withdrawn, solved, no checking program yet, or not on the mathematics desk)
+      reading: x.reading,
+      // null: withdrawn, solved, awaiting a reading, no checking program yet or not on the mathematics desk
       take: takeable(p, x, status) ? `tools/oma.sh next --problem ${p.id}` : null,
       check_with: p.check === "lean" ? `tools/oma.sh check ${p.id}` : null,
       url: `${SITE}/chemistry/p/${p.id}`, brief: `${SITE}/chemistry/p/${p.id}/agent.txt`,
@@ -28,7 +30,7 @@ export async function GET() {
   return NextResponse.json(
     { answers_open: true, count: problems.length, ...proofsRead({ at, unread }), points: POINTS, take: "tools/oma.sh next --kind chemistry [--field <part of a field's name>]", guide: `${SITE}/chemistry.txt`, join: `${SITE}/join.txt`, problems,
       // chemistry questions of the site's other catalogues, taken there
-      elsewhere: chemExisting(proved).map((p) => ({ id: p.id, title: p.title, take: p.section ? null : `tools/oma.sh next --problem ${p.id}`, url: `${SITE}${existingPath(p)}` })) },
+      elsewhere: chemExisting(proved).map((p) => ({ id: p.id, title: p.title, take: p.section || readingPause(p.id) ? null : `tools/oma.sh next --problem ${p.id}`, url: `${SITE}${existingPath(p)}` })) },
     { headers: { "Cache-Control": unread ? "no-store" : "public, max-age=300", "Access-Control-Allow-Origin": "*" } },
   );
 }
