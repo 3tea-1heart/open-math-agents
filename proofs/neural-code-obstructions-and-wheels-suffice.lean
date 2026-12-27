@@ -1,3182 +1,1335 @@
 import OMAStatements.S_neural_code_obstructions_and_wheels_suffice
 import Mathlib
 
-namespace DisproofWheelsSuffice
+namespace NCQ
 
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+lemma seg_in {A : Set E} (hA : IsOpen A) (hc : Convex ℝ A) {y z : E} {u t : ℝ}
+    (hu : 0 ≤ u) (hut : u < t) (hy : y ∈ A)
+    (h : AffineMap.lineMap y z t ∈ closure A) : AffineMap.lineMap y z u ∈ A := by
+  have ht : 0 < t := lt_of_le_of_lt hu hut
+  have key := hc.combo_interior_closure_mem_interior (x := y) (y := AffineMap.lineMap y z t)
+    (by rwa [hA.interior_eq]) h (a := 1 - u / t) (b := u / t)
+    (by rw [sub_pos, div_lt_one ht]; exact hut) (by positivity) (by ring)
+  rw [hA.interior_eq] at key
+  convert key using 1
+  simp only [AffineMap.lineMap_apply_module]
+  have e : u = u / t * t := by field_simp
+  rw [smul_add, smul_smul, smul_smul, ← add_assoc, ← add_smul, ← e]
+  congr 2
+  linear_combination -e
+
+lemma mem_closure_left {S : Set E} {y z : E} {a t : ℝ} (ha : a < t)
+    (h : ∀ u, a ≤ u → u < t → AffineMap.lineMap y z u ∈ S) :
+    AffineMap.lineMap y z t ∈ closure S := by
+  have hcont : Continuous (fun u : ℝ => (AffineMap.lineMap y z u : E)) :=
+    AffineMap.lineMap_continuous
+  have h1 : t ∈ closure (Ico a t) := by
+    rw [closure_Ico ha.ne]; exact ⟨ha.le, le_rfl⟩
+  refine closure_mono ?_ (image_closure_subset_closure_image hcont ⟨t, h1, rfl⟩)
+  rintro _ ⟨u, hu, rfl⟩
+  exact h u hu.1 hu.2
+
+/-- Two convex open sets that both have the point `P` of an open set `Z` in their closure and that
+meet, also meet inside `Z`. -/
+lemma meet_near {Z P Q : Set E} (hZ : IsOpen Z) (hP : IsOpen P) (hQ : IsOpen Q)
+    (cP : Convex ℝ P) (cQ : Convex ℝ Q) {w e : E} (hw : w ∈ Z) (hwP : w ∈ closure P)
+    (hwQ : w ∈ closure Q) (eP : e ∈ P) (eQ : e ∈ Q) : ∃ v, v ∈ Z ∧ v ∈ P ∧ v ∈ Q := by
+  by_contra hne
+  push_neg at hne
+  have h1 : AffineMap.lineMap e w (1 : ℝ) ∈ closure Zᶜ := by
+    refine mem_closure_left zero_lt_one fun u h0 h1 hu => ?_
+    exact hne _ hu (seg_in hP cP h0 h1 eP (by simpa using hwP))
+      (seg_in hQ cQ h0 h1 eQ (by simpa using hwQ))
+  rw [hZ.isClosed_compl.closure_eq] at h1
+  exact h1 (by simpa using hw)
+
+/-- The geometric core: a point of `Z` that is a limit of `Z ∩ A \ B` and of `Z ∩ B \ A`. -/
+lemma exists_limit {Z A B : Set E} (hA : IsOpen A) (hB : IsOpen B)
+    (cZ : Convex ℝ Z) (cA : Convex ℝ A) (cB : Convex ℝ B) {c d x : E}
+    (cz : c ∈ Z) (ca : c ∈ A) (dz : d ∈ Z) (db : d ∈ B) (xz : x ∈ Z) (xa : x ∈ A) (xb : x ∈ B)
+    (hcd : ∀ v ∈ segment ℝ c d, v ∈ A → v ∉ B) :
+    ∃ w ∈ Z, w ∈ closure (Z ∩ (A \ B)) ∧ w ∈ closure (Z ∩ (B \ A)) := by
+  let f : ℝ × ℝ → E := fun r =>
+    AffineMap.lineMap (AffineMap.lineMap x c r.1 : E) (AffineMap.lineMap x d r.1 : E) r.2
+  have hf : Continuous f := by
+    simp only [f, AffineMap.lineMap_apply_module]
+    fun_prop
+  -- the uncovered parameters form a nonempty compact set
+  let K : Set (ℝ × ℝ) := (Icc 0 1 ×ˢ Icc 0 1) ∩ f ⁻¹' (A ∪ B)ᶜ
+  have hK : IsCompact K :=
+    (isCompact_Icc.prod isCompact_Icc).inter_right ((hA.union hB).isClosed_compl.preimage hf)
+  have hKne : K.Nonempty := by
+    by_contra hne
+    have hcov : segment ℝ c d ⊆ A ∪ B := by
+      intro v hv
+      rw [segment_eq_image_lineMap] at hv
+      obtain ⟨t, ht, rfl⟩ := hv
+      by_contra hv
+      exact hne ⟨(1, t), ⟨⟨by simp, ht⟩, by simpa [f] using hv⟩⟩
+    obtain ⟨v, hv, hva, hvb⟩ := (convex_segment c d).isPreconnected A B hA hB hcov
+      ⟨c, left_mem_segment ℝ c d, ca⟩ ⟨d, right_mem_segment ℝ c d, db⟩
+    exact hcd v hv hva hvb
+  obtain ⟨⟨s, t⟩, ⟨⟨hs, ht⟩, hst⟩, hmin⟩ := hK.exists_isMinOn hKne continuous_fst.continuousOn
+  simp only [mem_Icc] at hs ht
+  have hstA : f (s, t) ∉ A := fun h => hst (Or.inl h)
+  have hstB : f (s, t) ∉ B := fun h => hst (Or.inr h)
+  have hs0 : 0 < s := by
+    rcases hs.1.eq_or_lt with h | h
+    · subst h
+      exact absurd (by simpa [f] using xa) hstA
+    · exact h
+  have hbefore : ∀ s' t', 0 ≤ s' → s' < s → 0 ≤ t' → t' ≤ 1 → f (s', t') ∈ A ∪ B := by
+    intro s' t' h1 h2 h3 h4
+    by_contra h
+    have := hmin (show (s', t') ∈ K from ⟨⟨⟨h1, h2.le.trans hs.2⟩, ⟨h3, h4⟩⟩, h⟩)
+    simp only [mem_setOf_eq] at this
+    linarith
+  have hclos : ∀ t', 0 ≤ t' → t' ≤ 1 → f (s, t') ∈ closure A ∨ f (s, t') ∈ closure B := by
+    intro t' h3 h4
+    have h1 : s ∈ closure (Ico 0 s) := by
+      rw [closure_Ico hs0.ne]; exact ⟨hs0.le, le_rfl⟩
+    have hg : Continuous fun s' : ℝ => f (s', t') := by fun_prop
+    have h2 : f (s, t') ∈ closure (A ∪ B) := by
+      refine closure_mono ?_ (image_closure_subset_closure_image hg ⟨s, h1, rfl⟩)
+      rintro _ ⟨u, hu, rfl⟩
+      exact hbefore u t' hu.1 hu.2 h3 h4
+    rwa [closure_union] at h2
+  set y : E := AffineMap.lineMap x c s with hy
+  set z : E := AffineMap.lineMap x d s with hz
+  have ya : y ∈ A := cA.lineMap_mem xa ca hs
+  have yz : y ∈ Z := cZ.lineMap_mem xz cz hs
+  have zb : z ∈ B := cB.lineMap_mem xb db hs
+  have zz : z ∈ Z := cZ.lineMap_mem xz dz hs
+  have fdef : ∀ r, f (s, r) = AffineMap.lineMap y z r := fun r => rfl
+  have frev : ∀ r, f (s, r) = AffineMap.lineMap z y (1 - r) := fun r => by
+    rw [fdef, AffineMap.lineMap_apply_one_sub]
+  have fZ : ∀ r, 0 ≤ r → r ≤ 1 → f (s, r) ∈ Z := fun r h0 h1 => cZ.lineMap_mem yz zz ⟨h0, h1⟩
+  -- a point in the closure of `A` puts every earlier point in `A`; likewise for `B` and later
+  have goA : ∀ u r, 0 ≤ u → u < r → f (s, r) ∈ closure A → f (s, u) ∈ A :=
+    fun u r h0 h1 h => seg_in hA cA h0 h1 ya h
+  have goB : ∀ u r, u ≤ 1 → r < u → f (s, r) ∈ closure B → f (s, u) ∈ B := by
+    intro u r h0 h1 h
+    rw [frev] at h ⊢
+    exact seg_in hB cB (by linarith) (by linarith) zb h
+  have t0 : 0 < t := by
+    rcases ht.1.eq_or_lt with h | h
+    · subst h
+      exact absurd (by simpa [f] using ya) hstA
+    · exact h
+  have t1 : t < 1 := by
+    rcases ht.2.eq_or_lt with h | h
+    · subst h
+      exact absurd (by simpa [f] using zb) hstB
+    · exact h
+  have left : ∀ u, 0 ≤ u → u < t → f (s, u) ∈ Z ∩ (A \ B) := by
+    intro u h0 h1
+    refine ⟨fZ u h0 (by linarith), ?_, fun h => hstB (goB t u ht.2 h1 (subset_closure h))⟩
+    rcases hclos ((u + t) / 2) (by linarith) (by linarith) with h | h
+    · exact goA u _ h0 (by linarith) h
+    · exact absurd (goB t _ ht.2 (by linarith) h) hstB
+  have right : ∀ u, t < u → u ≤ 1 → f (s, u) ∈ Z ∩ (B \ A) := by
+    intro u h0 h1
+    refine ⟨fZ u (by linarith) h1, ?_, fun h => hstA (goA t u ht.1 h0 (subset_closure h))⟩
+    rcases hclos ((u + t) / 2) (by linarith) (by linarith) with h | h
+    · exact absurd (goA t _ ht.1 (by linarith) h) hstA
+    · exact goB u _ h1 (by linarith) h
+  refine ⟨f (s, t), fZ t ht.1 ht.2, mem_closure_left t0 left, ?_⟩
+  rw [frev]
+  refine mem_closure_left (a := 0) (by linarith) fun u h0 h1 => ?_
+  have := right (1 - u) (by linarith) (by linarith)
+  rwa [frev, sub_sub_cancel] at this
+
+/-- The general non-convexity criterion, for convex open sets `Z A B G P Q`. -/
+theorem criterion {Z A B G P Q : Set E}
+    (hZ : IsOpen Z) (hA : IsOpen A) (hB : IsOpen B) (hP : IsOpen P) (hQ : IsOpen Q)
+    (cZ : Convex ℝ Z) (cA : Convex ℝ A) (cB : Convex ℝ B) (cG : Convex ℝ G)
+    (cP : Convex ℝ P) (cQ : Convex ℝ Q)
+    (h1 : ∀ v, v ∈ Z → v ∈ A → v ∉ B → v ∈ P)
+    (h2 : ∀ v, v ∈ Z → v ∈ B → v ∉ A → v ∈ Q)
+    (h3 : ∀ v, v ∈ Z → v ∈ A → v ∈ B → v ∉ G)
+    (h4 : ∀ v, v ∈ Z → v ∈ P → v ∉ Q)
+    {c d x e : E} (cz : c ∈ Z) (ca : c ∈ A) (cg : c ∈ G) (dz : d ∈ Z) (db : d ∈ B) (dg : d ∈ G)
+    (xz : x ∈ Z) (xa : x ∈ A) (xb : x ∈ B) (ep : e ∈ P) (eq : e ∈ Q) : False := by
+  obtain ⟨w, wz, w1, w2⟩ := exists_limit hA hB cZ cA cB cz ca dz db xz xa xb
+    fun v hv va vb => h3 v (cZ.segment_subset cz dz hv) va vb (cG.segment_subset cg dg hv)
+  obtain ⟨v, vz, vp, vq⟩ := meet_near hZ hP hQ cP cQ wz
+    (closure_mono (fun v hv => h1 v hv.1 hv.2.1 hv.2.2) w1)
+    (closure_mono (fun v hv => h2 v hv.1 hv.2.1 hv.2.2) w2) ep eq
+  exact h4 v vz vp vq
+
+end NCQ
+
+namespace OMA_H_O
 open OMA.S_neural_code_obstructions_and_wheels_suffice
-open scoped BigOperators RealInnerProductSpace
+open scoped RealInnerProductSpace
 
-/-! ### Section 1: Jeffs's 8-neuron sunflower code `C3` -/
+/-- A facet of the neural complex is an inclusion-maximal word of the code. -/
+def IsFacet {n : ℕ} (C : Set (Finset (Fin n))) (F : Finset (Fin n)) : Prop :=
+  F ∈ C ∧ ∀ c ∈ C, F ⊆ c → c = F
 
-private def C3_finset : Finset (Finset (Fin 8)) :=
-  { ∅,
-    {0, 3}, {1, 3}, {2, 3}, {0, 1, 3}, {0, 2, 3}, {1, 2, 3},
-    {4}, {5}, {6}, {7},
-    {1, 2, 3, 4}, {0, 2, 3, 5}, {0, 1, 3, 6}, {0, 1, 2, 3, 7},
-    {4, 5, 6, 7} }
+abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
 
-private def C3 : Set (Finset (Fin 8)) := (C3_finset : Set (Finset (Fin 8)))
+/-- Linear coordinates splitting off two extra dimensions. -/
+lemma coords (d : ℕ) : ∃ (P : E (d+2) →ₗ[ℝ] E d) (y s : E (d+2) →ₗ[ℝ] ℝ),
+    ∀ (x : E d) (a b : ℝ), ∃ w, P w = x ∧ y w = a ∧ s w = b := by
+  refine ⟨(WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm.toLinearMap ∘ₗ
+    LinearMap.funLeft ℝ ℝ (Fin.castAdd 2) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap,
+    LinearMap.proj (Fin.natAdd d 0) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap,
+    LinearMap.proj (Fin.natAdd d 1) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap, ?_⟩
+  intro x a b
+  refine ⟨WithLp.toLp 2 (Fin.append x.ofLp ![a, b]), ?_, ?_, ?_⟩
+  · ext i
+    simp [LinearMap.funLeft_apply]
+  · simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+      WithLp.linearEquiv_apply]
+    exact (Fin.append_right x.ofLp ![a, b] 0)
+  · simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+      WithLp.linearEquiv_apply]
+    exact (Fin.append_right x.ofLp ![a, b] 1)
 
-private lemma C3_empty : (∅ : Finset (Fin 8)) ∈ C3 := by
-  simp [C3, C3_finset]
+section Lift
+variable {n d : ℕ} (C : Set (Finset (Fin n))) (U : Fin n → Set (E d))
+  (t t' : Finset (Fin n)) (P : E (d+2) →ₗ[ℝ] E d) (y s : E (d+2) →ₗ[ℝ] ℝ)
+  (q : Finset (Fin n) → E d) (k : Finset (Fin n) → ℕ) (ε : Finset (Fin n) → ℝ)
 
-/-! ### Section 2: `NoLocalObstruction C3` -/
+def dome : Set (E (d+2)) := {w | ‖P w‖ ^ 2 + (y w) ^ 2 < s w}
 
-private def optIns (k : Fin 8) (b : Bool) (t : Finset (Fin 8)) : Finset (Fin 8) :=
-  if b then insert k t else t
+/-- Complement of a closed cap: an open half-space. -/
+def off (c : Finset (Fin n)) : Set (E (d+2)) :=
+  {w | 2 * ⟪q c, P w⟫ + 2 * k c * y w - ‖q c‖ ^ 2 - (k c : ℝ) ^ 2 + ε c < s w}
 
-private def maskToFinset (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) : Finset (Fin 8) :=
-  optIns 0 b0 (optIns 1 b1 (optIns 2 b2 (optIns 3 b3
-    (optIns 4 b4 (optIns 5 b5 (optIns 6 b6 (optIns 7 b7 ∅)))))))
+def slab (c : Finset (Fin n)) : Set (E (d+2)) := {w | -(k c : ℝ) - 1 < s w ∧ s w < -(k c : ℝ)}
 
-private lemma mem_optIns (i k : Fin 8) (b : Bool) (t : Finset (Fin 8)) :
-    i ∈ optIns k b t ↔ (i = k ∧ b = true) ∨ i ∈ t := by
-  unfold optIns; cases b <;> simp [and_comm]
+/-- The lifted realization. -/
+def lift (i : Fin n) : Set (E (d+2)) :=
+  {w | (w ∈ dome P y s ∧ P w ∈ region U t' ∧ P w ∈ U i ∧
+      ∀ c ∈ C, t ⊆ c → i ∉ c → w ∈ off P y s q k ε c) ∨
+    ∃ c ∈ C, ¬ t ⊆ c ∧ i ∈ c ∧ w ∈ slab s k c}
 
-private lemma eq_maskToFinset (s : Finset (Fin 8)) :
-    s = maskToFinset (decide ((0 : Fin 8) ∈ s)) (decide ((1 : Fin 8) ∈ s))
-      (decide ((2 : Fin 8) ∈ s)) (decide ((3 : Fin 8) ∈ s))
-      (decide ((4 : Fin 8) ∈ s)) (decide ((5 : Fin 8) ∈ s))
-      (decide ((6 : Fin 8) ∈ s)) (decide ((7 : Fin 8) ∈ s)) := by
-  ext i
-  simp only [maskToFinset, mem_optIns, Finset.notMem_empty, or_false]
-  fin_cases i <;> simp
+lemma dome_pos {w} (h : w ∈ dome P y s) : 0 < s w := by
+  have : ‖P w‖ ^ 2 + (y w) ^ 2 < s w := h
+  nlinarith [sq_nonneg ‖P w‖, sq_nonneg (y w)]
 
-private lemma forall_finset8 {P : Finset (Fin 8) → Prop}
-    (h : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, P (maskToFinset b0 b1 b2 b3 b4 b5 b6 b7)) :
-    ∀ s : Finset (Fin 8), P s := by
-  intro s
-  rw [eq_maskToFinset s]
-  exact h _ _ _ _ _ _ _ _
-
-private lemma contractible_of_star {S : Set (Fin 8 → ℝ)} (p : Fin 8 → ℝ) (hp : p ∈ S)
-    (hstar : ∀ x ∈ S, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → (1 - t) • x + t • p ∈ S) :
-    ContractibleSpace S := by
-  rw [contractible_iff_id_nullhomotopic]
-  refine ⟨⟨p, hp⟩, ⟨{
-    toFun := fun tx => ⟨((1 : ℝ) - (tx.1 : ℝ)) • (tx.2 : Fin 8 → ℝ) + (tx.1 : ℝ) • p,
-      hstar tx.2.1 tx.2.2 (tx.1 : ℝ) tx.1.2.1 tx.1.2.2⟩
-    continuous_toFun := by
-      refine Continuous.subtype_mk ?_ _
-      have ht : Continuous (fun tx : unitInterval × S => (tx.1 : ℝ)) :=
-        continuous_subtype_val.comp continuous_fst
-      have hx : Continuous (fun tx : unitInterval × S => (tx.2 : Fin 8 → ℝ)) :=
-        continuous_subtype_val.comp continuous_snd
-      exact ((continuous_const.sub ht).smul hx).add (ht.smul continuous_const)
-    map_zero_left := fun x => by
-      ext i
-      simp
-    map_one_left := fun x => by
-      ext i
-      simp
-  }⟩⟩
-
-set_option maxRecDepth 8192 in
-private lemma C3_missing_apex :
-    ∀ σ : Finset (Fin 8), σ.Nonempty → (∃ c ∈ C3_finset, σ ⊆ c) → σ ∉ C3_finset →
-      σ = {3} ∨ ∃ a : Fin 8, a ∉ σ ∧ ∀ c ∈ C3_finset, σ ⊆ c → a ∈ c :=
-  forall_finset8 fun b0 b1 b2 b3 b4 b5 b6 b7 => by
-    cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;>
-      cases b4 <;> cases b5 <;> cases b6 <;> cases b7 <;> decide
-
-private noncomputable def retr3 (x : Fin 8 → ℝ) : Fin 8 → ℝ
-  | ⟨0, _⟩ => x 0 + (1 / 2) * x 5 + (1 / 2) * x 6 + (1 / 3) * x 7
-  | ⟨1, _⟩ => x 1 + (1 / 2) * x 4 + (1 / 2) * x 6 + (1 / 3) * x 7
-  | ⟨2, _⟩ => x 2 + (1 / 2) * x 4 + (1 / 2) * x 5 + (1 / 3) * x 7
-  | ⟨3, _⟩ => 0
-  | ⟨4, _⟩ => 0
-  | ⟨5, _⟩ => 0
-  | ⟨6, _⟩ => 0
-  | ⟨7, _⟩ => 0
-
-private lemma continuous_retr3 : Continuous retr3 := by
-  refine continuous_pi fun i => ?_
-  fin_cases i
-  · change Continuous (fun x : Fin 8 → ℝ => x 0 + (1 / 2) * x 5 + (1 / 2) * x 6 + (1 / 3) * x 7)
-    fun_prop
-  · change Continuous (fun x : Fin 8 → ℝ => x 1 + (1 / 2) * x 4 + (1 / 2) * x 6 + (1 / 3) * x 7)
-    fun_prop
-  · change Continuous (fun x : Fin 8 → ℝ => x 2 + (1 / 2) * x 4 + (1 / 2) * x 5 + (1 / 3) * x 7)
-    fun_prop
-  · exact continuous_const
-  · exact continuous_const
-  · exact continuous_const
-  · exact continuous_const
-  · exact continuous_const
-
-private lemma retr3_nonneg (x : Fin 8 → ℝ) (hx : ∀ i, 0 ≤ x i) (i : Fin 8) :
-    0 ≤ retr3 x i := by
-  fin_cases i
-  · change 0 ≤ x 0 + (1 / 2) * x 5 + (1 / 2) * x 6 + (1 / 3) * x 7
-    have := hx 0; have := hx 5; have := hx 6; have := hx 7; linarith
-  · change 0 ≤ x 1 + (1 / 2) * x 4 + (1 / 2) * x 6 + (1 / 3) * x 7
-    have := hx 1; have := hx 4; have := hx 6; have := hx 7; linarith
-  · change 0 ≤ x 2 + (1 / 2) * x 4 + (1 / 2) * x 5 + (1 / 3) * x 7
-    have := hx 2; have := hx 4; have := hx 5; have := hx 7; linarith
-  · change (0 : ℝ) ≤ 0; norm_num
-  · change (0 : ℝ) ≤ 0; norm_num
-  · change (0 : ℝ) ≤ 0; norm_num
-  · change (0 : ℝ) ≤ 0; norm_num
-  · change (0 : ℝ) ≤ 0; norm_num
-
-private lemma retr3_sum (x : Fin 8 → ℝ) (hx3 : x 3 = 0) (hsum : ∑ i : Fin 8, x i = 1) :
-    ∑ i : Fin 8, retr3 x i = 1 := by
-  rw [Fin.sum_univ_eight] at hsum ⊢
-  change (x 0 + (1 / 2) * x 5 + (1 / 2) * x 6 + (1 / 3) * x 7) +
-         (x 1 + (1 / 2) * x 4 + (1 / 2) * x 6 + (1 / 3) * x 7) +
-         (x 2 + (1 / 2) * x 4 + (1 / 2) * x 5 + (1 / 3) * x 7) +
-         0 + 0 + 0 + 0 + 0 = 1
+lemma slab_neg {w c} (h : w ∈ slab s k c) : s w < 0 := by
+  have h2 := h.2
+  have : (0:ℝ) ≤ k c := Nat.cast_nonneg _
   linarith
 
-private lemma retr3_supp_sub (x : Fin 8 → ℝ) (c : Finset (Fin 8)) (hc : c ∈ C3_finset)
-    (h3 : ({3} : Finset (Fin 8)) ⊆ c)
-    (hsupp : ∀ i : Fin 8, x i ≠ 0 → i ∈ c ∧ i ∉ ({3} : Finset (Fin 8)))
-    (i : Fin 8) (hi : retr3 x i ≠ 0) :
-    i ∈ c ∧ i ∉ ({3} : Finset (Fin 8)) := by
-  have hx0 : ∀ j : Fin 8, j ∉ c → x j = 0 := fun j hj => by
-    by_contra hne; exact hj (hsupp j hne).1
-  simp only [C3_finset, Finset.mem_insert, Finset.mem_singleton] at hc
-  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals
-    try (exfalso; exact absurd h3 (by decide))
-  -- Now 10 cases of c ∈ C3 containing 3:
-  · -- {0, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h1 := hx0 1 (by decide); have h2 := hx0 2 (by decide)
-    fin_cases i <;> simp [retr3, h1, h2, h4, h5, h6, h7] at hi ⊢
-  · -- {1, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h0 := hx0 0 (by decide); have h2 := hx0 2 (by decide)
-    fin_cases i <;> simp [retr3, h0, h2, h4, h5, h6, h7] at hi ⊢
-  · -- {2, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h0 := hx0 0 (by decide); have h1 := hx0 1 (by decide)
-    fin_cases i <;> simp [retr3, h0, h1, h4, h5, h6, h7] at hi ⊢
-  · -- {0, 1, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h2 := hx0 2 (by decide)
-    fin_cases i <;> simp [retr3, h2, h4, h5, h6, h7] at hi ⊢
-  · -- {0, 2, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h1 := hx0 1 (by decide)
-    fin_cases i <;> simp [retr3, h1, h4, h5, h6, h7] at hi ⊢
-  · -- {1, 2, 3}
-    have h4 := hx0 4 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    have h0 := hx0 0 (by decide)
-    fin_cases i <;> simp [retr3, h0, h4, h5, h6, h7] at hi ⊢
-  · -- {1, 2, 3, 4}
-    have h0 := hx0 0 (by decide); have h5 := hx0 5 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    fin_cases i <;> simp [retr3, h0, h5, h6, h7] at hi ⊢
-  · -- {0, 2, 3, 5}
-    have h1 := hx0 1 (by decide); have h4 := hx0 4 (by decide)
-    have h6 := hx0 6 (by decide); have h7 := hx0 7 (by decide)
-    fin_cases i <;> simp [retr3, h1, h4, h6, h7] at hi ⊢
-  · -- {0, 1, 3, 6}
-    have h2 := hx0 2 (by decide); have h4 := hx0 4 (by decide)
-    have h5 := hx0 5 (by decide); have h7 := hx0 7 (by decide)
-    fin_cases i <;> simp [retr3, h2, h4, h5, h7] at hi ⊢
-  · -- {0, 1, 2, 3, 7}
-    fin_cases i <;> simp [retr3] at hi ⊢
+lemma slab_inj (hk : Function.Injective k) {w c c'} (h : w ∈ slab s k c) (h' : w ∈ slab s k c') :
+    c = c' := by
+  apply hk
+  obtain ⟨h1, h2⟩ := h
+  obtain ⟨h3, h4⟩ := h'
+  have a : (k c : ℝ) < k c' + 1 := by linarith
+  have b : (k c' : ℝ) < k c + 1 := by linarith
+  have a' : k c < k c' + 1 := by exact_mod_cast a
+  have b' : k c' < k c + 1 := by exact_mod_cast b
+  omega
 
-private lemma retr3_supp_012 (x : Fin 8 → ℝ) (i : Fin 8) (hi : retr3 x i ≠ 0) :
-    i ∈ ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∧ i ∉ ({3} : Finset (Fin 8)) := by
-  fin_cases i <;> simp [retr3] at hi ⊢
+lemma cap_dist {w c} (h : w ∈ dome P y s) (h' : w ∉ off P y s q k ε c) :
+    ‖P w - q c‖ ^ 2 + (y w - k c) ^ 2 < ε c := by
+  have h1 : ‖P w‖ ^ 2 + (y w) ^ 2 < s w := h
+  have h2 : s w ≤ 2 * ⟪q c, P w⟫ + 2 * k c * y w - ‖q c‖ ^ 2 - (k c : ℝ) ^ 2 + ε c := not_lt.mp h'
+  rw [norm_sub_sq_real, real_inner_comm]
+  nlinarith
 
-private lemma contractible_link3 : ContractibleSpace (linkSpace C3 {3}) := by
-  rw [contractible_iff_id_nullhomotopic]
-  let p0 : Fin 8 → ℝ := Pi.single (0 : Fin 8) (1 : ℝ)
-  have hp0 : p0 ∈ linkSpace C3 {3} := by
-    refine ⟨fun i => ?_, ?_, {0, 1, 2, 3, 7}, by simp [C3, C3_finset], by decide, fun i hi => ?_⟩
-    · by_cases h : i = 0 <;> simp [p0, h]
-    · simp [p0]
-    · have hi0 : i = 0 := by
-        by_contra hne; exact hi (by simp [p0, hne])
-      subst hi0; decide
-  have hretr_mem : ∀ x : linkSpace C3 {3}, retr3 x.1 ∈ linkSpace C3 {3} := by
-    rintro ⟨x, hxnn, hxsum, c, hc, h3c, hsupp⟩
-    have hx3 : x 3 = 0 := by
-      by_contra hne; exact (hsupp 3 hne).2 (by simp)
-    exact ⟨retr3_nonneg x hxnn, retr3_sum x hx3 hxsum,
-      {0, 1, 2, 3, 7}, by simp [C3, C3_finset], by decide, retr3_supp_012 x⟩
-  let rMap : C(linkSpace C3 {3}, linkSpace C3 {3}) :=
-    ⟨fun x => ⟨retr3 x.1, hretr_mem x⟩,
-      Continuous.subtype_mk (continuous_retr3.comp continuous_subtype_val) _⟩
-  have h1_mem : ∀ tx : unitInterval × linkSpace C3 {3},
-      ((1 : ℝ) - (tx.1 : ℝ)) • tx.2.1 + (tx.1 : ℝ) • retr3 tx.2.1 ∈ linkSpace C3 {3} := by
-    rintro ⟨⟨t, ht0, ht1⟩, ⟨x, hxnn, hxsum, c, hc, h3c, hsupp⟩⟩
-    have hx3 : x 3 = 0 := by
-      by_contra hne; exact (hsupp 3 hne).2 (by simp)
-    refine ⟨fun i => ?_, ?_, c, hc, h3c, fun i hi => ?_⟩
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      have h1' : 0 ≤ (1 - t) * x i := mul_nonneg (by linarith) (hxnn i)
-      have h2' : 0 ≤ t * retr3 x i := mul_nonneg ht0 (retr3_nonneg x hxnn i)
-      linarith
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
-      rw [hxsum, retr3_sum x hx3 hxsum]; ring
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hi
-      by_cases hxi : x i = 0
-      · have hri : retr3 x i ≠ 0 := by
-          intro hr; exact hi (by simp [hxi, hr])
-        exact retr3_supp_sub x c hc h3c hsupp i hri
-      · exact hsupp i hxi
-  have h1 : (ContinuousMap.id (linkSpace C3 {3})).Homotopic rMap :=
-    ⟨{
-      toFun := fun tx => ⟨((1 : ℝ) - (tx.1 : ℝ)) • tx.2.1 + (tx.1 : ℝ) • retr3 tx.2.1, h1_mem tx⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have ht : Continuous (fun tx : unitInterval × linkSpace C3 {3} => (tx.1 : ℝ)) :=
-          continuous_subtype_val.comp continuous_fst
-        have hx : Continuous (fun tx : unitInterval × linkSpace C3 {3} => tx.2.1) :=
-          continuous_subtype_val.comp continuous_snd
-        exact ((continuous_const.sub ht).smul hx).add (ht.smul (continuous_retr3.comp hx))
-      map_zero_left := fun x => by ext i; simp
-      map_one_left := fun x => by ext i; simp [rMap]
-    }⟩
-  have h2_mem : ∀ tx : unitInterval × linkSpace C3 {3},
-      ((1 : ℝ) - (tx.1 : ℝ)) • retr3 tx.2.1 + (tx.1 : ℝ) • p0 ∈ linkSpace C3 {3} := by
-    rintro ⟨⟨t, ht0, ht1⟩, ⟨x, hxnn, hxsum, c, hc, h3c, hsupp⟩⟩
-    have hx3 : x 3 = 0 := by
-      by_contra hne; exact (hsupp 3 hne).2 (by simp)
-    refine ⟨fun i => ?_, ?_, {0, 1, 2, 3, 7}, by simp [C3, C3_finset], by decide, fun i hi => ?_⟩
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      have h1' : 0 ≤ (1 - t) * retr3 x i := mul_nonneg (by linarith) (retr3_nonneg x hxnn i)
-      have hp0nn : 0 ≤ p0 i := by by_cases h : i = 0 <;> simp [p0, h]
-      have h2' : 0 ≤ t * p0 i := mul_nonneg ht0 hp0nn
-      linarith
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
-      have hp0sum : ∑ i : Fin 8, p0 i = 1 := by simp [p0]
-      rw [retr3_sum x hx3 hxsum, hp0sum]; ring
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hi
-      by_cases hri : retr3 x i = 0
-      · have hp0i : p0 i ≠ 0 := by intro hp; exact hi (by simp [hri, hp])
-        have hi0 : i = 0 := by by_contra hne; exact hp0i (by simp [p0, hne])
-        subst hi0; decide
-      · exact retr3_supp_012 x i hri
-  have h2 : rMap.Homotopic (ContinuousMap.const (linkSpace C3 {3}) ⟨p0, hp0⟩) :=
-    ⟨{
-      toFun := fun tx => ⟨((1 : ℝ) - (tx.1 : ℝ)) • retr3 tx.2.1 + (tx.1 : ℝ) • p0, h2_mem tx⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        have ht : Continuous (fun tx : unitInterval × linkSpace C3 {3} => (tx.1 : ℝ)) :=
-          continuous_subtype_val.comp continuous_fst
-        have hx : Continuous (fun tx : unitInterval × linkSpace C3 {3} => tx.2.1) :=
-          continuous_subtype_val.comp continuous_snd
-        exact ((continuous_const.sub ht).smul (continuous_retr3.comp hx)).add
-          (ht.smul continuous_const)
-      map_zero_left := fun x => by ext i; simp [rMap]
-      map_one_left := fun x => by ext i; simp
-    }⟩
-  exact ⟨⟨p0, hp0⟩, h1.trans h2⟩
+lemma cap_inj (hk : Function.Injective k) (hε : ∀ c, ε c ≤ 1/9) {w c c'} (h : w ∈ dome P y s)
+    (h1 : w ∉ off P y s q k ε c) (h2 : w ∉ off P y s q k ε c') : c = c' := by
+  apply hk
+  have a1 := cap_dist P y s q k ε h h1
+  have a2 := cap_dist P y s q k ε h h2
+  have e1 := hε c
+  have e2 := hε c'
+  have b1 : (y w - k c) ^ 2 < (1/3) ^ 2 := by nlinarith [sq_nonneg ‖P w - q c‖]
+  have b2 : (y w - k c') ^ 2 < (1/3) ^ 2 := by nlinarith [sq_nonneg ‖P w - q c'‖]
+  have c1 := abs_lt_of_sq_lt_sq' b1 (by norm_num)
+  have c2 := abs_lt_of_sq_lt_sq' b2 (by norm_num)
+  have a : (k c : ℝ) < k c' + 1 := by linarith [c1.1, c1.2, c2.1, c2.2]
+  have b : (k c' : ℝ) < k c + 1 := by linarith [c1.1, c1.2, c2.1, c2.2]
+  have a' : k c < k c' + 1 := by exact_mod_cast a
+  have b' : k c' < k c + 1 := by exact_mod_cast b
+  omega
 
-private lemma C3_noLocalObstruction : NoLocalObstruction C3 := by
-  intro σ hne hface hnc
-  by_contra hnot
-  have hnot' : σ ∉ C3_finset := hnot
-  have hface' : ∃ c ∈ C3_finset, σ ⊆ c := hface
-  rcases C3_missing_apex σ hne hface' hnot' with rfl | ⟨a, ha_not, ha_all⟩
-  · exact hnc contractible_link3
-  · apply hnc
-    rcases hface' with ⟨c0, hc0, hσc0⟩
-    let pa : Fin 8 → ℝ := Pi.single a (1 : ℝ)
-    have hpa : pa ∈ linkSpace C3 σ := by
-      refine ⟨fun i => ?_, ?_, c0, hc0, hσc0, fun i hi => ?_⟩
-      · by_cases h : i = a <;> simp [pa, h]
-      · simp [pa]
-      · have hia : i = a := by by_contra hne; exact hi (by simp [pa, hne])
-        subst hia; exact ⟨ha_all c0 hc0 hσc0, ha_not⟩
-    refine contractible_of_star pa hpa fun x hx t ht0 ht1 => ?_
-    rcases hx with ⟨hxnn, hxsum, c, hc, hσc, hsupp⟩
-    refine ⟨fun i => ?_, ?_, c, hc, hσc, fun i hi => ?_⟩
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      have hpann : 0 ≤ pa i := by by_cases h : i = a <;> simp [pa, h]
-      have h1' : 0 ≤ (1 - t) * x i := mul_nonneg (by linarith) (hxnn i)
-      have h2' : 0 ≤ t * pa i := mul_nonneg ht0 hpann
-      linarith
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
-      have hpasum : ∑ i : Fin 8, pa i = 1 := by simp [pa]
-      rw [hxsum, hpasum]; ring
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hi
-      by_cases hxi : x i = 0
-      · have hpai : pa i ≠ 0 := by intro hp; exact hi (by simp [hxi, hp])
-        have hia : i = a := by by_contra hne; exact hpai (by simp [pa, hne])
-        subst hia; exact ⟨ha_all c hc hσc, ha_not⟩
-      · exact hsupp i hxi
+lemma isOpen_region (hU : ∀ i, IsOpen (U i)) (σ : Finset (Fin n)) : IsOpen (region U σ) := by
+  have : region U σ = ⋂ i ∈ σ, U i := by ext x; simp [region]
+  rw [this]
+  exact isOpen_biInter_finset fun i _ => hU i
 
-/-! ### Section 3: `∀ a b c t, ¬ IsWheel C3 a b c t` via two explicit realizations `U1` (ℝ³) and `U2` (ℝ²) -/
+lemma isOpen_dome : IsOpen (dome P y s) := by
+  have := P.continuous_of_finiteDimensional
+  have := y.continuous_of_finiteDimensional
+  have := s.continuous_of_finiteDimensional
+  exact isOpen_lt (by fun_prop) (by fun_prop)
 
-abbrev R3 := EuclideanSpace ℝ (Fin 3)
-abbrev R2 := EuclideanSpace ℝ (Fin 2)
-abbrev R1 := EuclideanSpace ℝ (Fin 1)
+lemma isOpen_off (c) : IsOpen (off P y s q k ε c) := by
+  have := P.continuous_of_finiteDimensional
+  have := y.continuous_of_finiteDimensional
+  have := s.continuous_of_finiteDimensional
+  exact isOpen_lt (by fun_prop) (by fun_prop)
 
-private lemma isOpen_lin3 (a0 a1 a2 c : ℝ) :
-    IsOpen {p : R3 | c < a0 * p 0 + a1 * p 1 + a2 * p 2} := by
-  have h0 : Continuous fun p : R3 => p 0 := PiLp.continuous_apply 2 (fun _ => ℝ) 0
-  have h1 : Continuous fun p : R3 => p 1 := PiLp.continuous_apply 2 (fun _ => ℝ) 1
-  have h2 : Continuous fun p : R3 => p 2 := PiLp.continuous_apply 2 (fun _ => ℝ) 2
-  exact isOpen_lt continuous_const
-    (((continuous_const.mul h0).add (continuous_const.mul h1)).add (continuous_const.mul h2))
+lemma isOpen_slab (c) : IsOpen (slab s k c) := by
+  have := s.continuous_of_finiteDimensional
+  have h1 : IsOpen {w : E (d+2) | -(k c : ℝ) - 1 < s w} := isOpen_lt (by fun_prop) (by fun_prop)
+  have h2 : IsOpen {w : E (d+2) | s w < -(k c : ℝ)} := isOpen_lt (by fun_prop) (by fun_prop)
+  exact h1.inter h2
 
-private lemma convex_lin3 (a0 a1 a2 c : ℝ) :
-    Convex ℝ {p : R3 | c < a0 * p 0 + a1 * p 1 + a2 * p 2} := by
-  intro x hx y hy s t hs ht hst
-  simp only [Set.mem_setOf_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
-  by_cases hs0 : s = 0
-  · subst hs0; have ht1 : t = 1 := by linarith
-    subst ht1; simpa using hy
-  · have hspos : 0 < s := lt_of_le_of_ne hs (Ne.symm hs0)
-    have h1 : s * c < s * (a0 * x 0 + a1 * x 1 + a2 * x 2) := mul_lt_mul_of_pos_left hx hspos
-    have h2 : t * c ≤ t * (a0 * y 0 + a1 * y 1 + a2 * y 2) :=
-      mul_le_mul_of_nonneg_left (le_of_lt hy) ht
-    have h3 : (s + t) * c = c := by rw [hst, one_mul]
-    linarith
+lemma isOpen_lift (hU : ∀ i, IsOpen (U i)) (i) : IsOpen (lift C U t t' P y s q k ε i) := by
+  have hP := P.continuous_of_finiteDimensional
+  have : lift C U t t' P y s q k ε i =
+      (dome P y s ∩ (P ⁻¹' region U t' ∩ (P ⁻¹' U i ∩
+        ⋂ c : Finset (Fin n), ⋂ _ : c ∈ C ∧ t ⊆ c ∧ i ∉ c, off P y s q k ε c))) ∪
+      ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ ¬ t ⊆ c ∧ i ∈ c, slab s k c := by
+    ext w
+    simp [lift, and_assoc]
+  rw [this]
+  refine IsOpen.union ((isOpen_dome P y s).inter (((isOpen_region U hU t').preimage hP).inter
+    (((hU i).preimage hP).inter ?_))) ?_
+  · exact isOpen_iInter_of_finite fun c => isOpen_iInter_of_finite fun _ => isOpen_off P y s q k ε c
+  · exact isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_slab s k c
 
-private lemma isOpen_lin2 (a0 a1 c : ℝ) :
-    IsOpen {p : R2 | c < a0 * p 0 + a1 * p 1} := by
-  have h0 : Continuous fun p : R2 => p 0 := PiLp.continuous_apply 2 (fun _ => ℝ) 0
-  have h1 : Continuous fun p : R2 => p 1 := PiLp.continuous_apply 2 (fun _ => ℝ) 1
-  exact isOpen_lt continuous_const ((continuous_const.mul h0).add (continuous_const.mul h1))
+lemma convex_dome : Convex ℝ (dome P y s) := by
+  have h1 : ConvexOn ℝ Set.univ (fun w : E (d+2) => ‖P w‖ ^ 2) := by
+    have := (convexOn_univ_norm (E := E d)).pow (fun _ _ => norm_nonneg _) 2
+    exact this.comp_linearMap P
+  have h2 : ConvexOn ℝ Set.univ (fun w : E (d+2) => (y w) ^ 2) := by
+    have : ConvexOn ℝ Set.univ (fun x : ℝ => x ^ 2) := even_two.convexOn_pow
+    exact this.comp_linearMap y
+  have h3 : ConcaveOn ℝ Set.univ (fun w : E (d+2) => s w) := s.concaveOn convex_univ
+  have := ((h1.add h2).sub h3).convex_lt 0
+  have e : dome P y s = {w | w ∈ Set.univ ∧ (((fun w => ‖P w‖ ^ 2) + fun w => (y w) ^ 2) -
+      fun w => s w) w < 0} := by
+    ext w
+    simp [dome]
+  rw [e]
+  exact this
 
-private lemma convex_lin2 (a0 a1 c : ℝ) :
-    Convex ℝ {p : R2 | c < a0 * p 0 + a1 * p 1} := by
-  intro x hx y hy s t hs ht hst
-  simp only [Set.mem_setOf_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
-  by_cases hs0 : s = 0
-  · subst hs0; have ht1 : t = 1 := by linarith
-    subst ht1; simpa using hy
-  · have hspos : 0 < s := lt_of_le_of_ne hs (Ne.symm hs0)
-    have h1 : s * c < s * (a0 * x 0 + a1 * x 1) := mul_lt_mul_of_pos_left hx hspos
-    have h2 : t * c ≤ t * (a0 * y 0 + a1 * y 1) := mul_le_mul_of_nonneg_left (le_of_lt hy) ht
-    have h3 : (s + t) * c = c := by rw [hst, one_mul]
-    linarith
+lemma convex_off (c) : Convex ℝ (off P y s q k ε c) := by
+  intro u hu v hv a b ha hb hab
+  simp only [off, Set.mem_setOf_eq, map_add, map_smul, inner_add_right, inner_smul_right,
+    smul_eq_mul] at *
+  obtain rfl : b = 1 - a := by linarith
+  rcases eq_or_lt_of_le ha with rfl | ha'
+  · simp; linarith
+  · nlinarith [mul_lt_mul_of_pos_left hu ha', mul_le_mul_of_nonneg_left hv.le hb]
 
-private def box3 (x0 x1 y0 y1 z0 z1 : ℝ) : Set R3 :=
-  {p | x0 < p 0 ∧ p 0 < x1 ∧ y0 < p 1 ∧ p 1 < y1 ∧ z0 < p 2 ∧ p 2 < z1}
-
-private lemma box3_isOpen (x0 x1 y0 y1 z0 z1 : ℝ) : IsOpen (box3 x0 x1 y0 y1 z0 z1) := by
-  have heq : box3 x0 x1 y0 y1 z0 z1 =
-      {p : R3 | x0 < 1 * p 0 + 0 * p 1 + 0 * p 2} ∩
-      {p : R3 | -x1 < (-1) * p 0 + 0 * p 1 + 0 * p 2} ∩
-      {p : R3 | y0 < 0 * p 0 + 1 * p 1 + 0 * p 2} ∩
-      {p : R3 | -y1 < 0 * p 0 + (-1) * p 1 + 0 * p 2} ∩
-      {p : R3 | z0 < 0 * p 0 + 0 * p 1 + 1 * p 2} ∩
-      {p : R3 | -z1 < 0 * p 0 + 0 * p 1 + (-1) * p 2} := by
-    ext p; simp only [box3, Set.mem_inter_iff, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨h1, h2, h3, h4, h5, h6⟩
-      exact ⟨⟨⟨⟨⟨by linarith, by linarith⟩, by linarith⟩, by linarith⟩, by linarith⟩, by linarith⟩
-    · rintro ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
-      exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  rw [heq]
-  exact (((((isOpen_lin3 _ _ _ _).inter (isOpen_lin3 _ _ _ _)).inter (isOpen_lin3 _ _ _ _)).inter
-    (isOpen_lin3 _ _ _ _)).inter (isOpen_lin3 _ _ _ _)).inter (isOpen_lin3 _ _ _ _)
-
-private lemma box3_convex (x0 x1 y0 y1 z0 z1 : ℝ) : Convex ℝ (box3 x0 x1 y0 y1 z0 z1) := by
-  have heq : box3 x0 x1 y0 y1 z0 z1 =
-      {p : R3 | x0 < 1 * p 0 + 0 * p 1 + 0 * p 2} ∩
-      {p : R3 | -x1 < (-1) * p 0 + 0 * p 1 + 0 * p 2} ∩
-      {p : R3 | y0 < 0 * p 0 + 1 * p 1 + 0 * p 2} ∩
-      {p : R3 | -y1 < 0 * p 0 + (-1) * p 1 + 0 * p 2} ∩
-      {p : R3 | z0 < 0 * p 0 + 0 * p 1 + 1 * p 2} ∩
-      {p : R3 | -z1 < 0 * p 0 + 0 * p 1 + (-1) * p 2} := by
-    ext p; simp only [box3, Set.mem_inter_iff, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨h1, h2, h3, h4, h5, h6⟩
-      exact ⟨⟨⟨⟨⟨by linarith, by linarith⟩, by linarith⟩, by linarith⟩, by linarith⟩, by linarith⟩
-    · rintro ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
-      exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  rw [heq]
-  exact (((((convex_lin3 _ _ _ _).inter (convex_lin3 _ _ _ _)).inter (convex_lin3 _ _ _ _)).inter
-    (convex_lin3 _ _ _ _)).inter (convex_lin3 _ _ _ _)).inter (convex_lin3 _ _ _ _)
-
-private def box2 (x0 x1 y0 y1 : ℝ) : Set R2 :=
-  {p | x0 < p 0 ∧ p 0 < x1 ∧ y0 < p 1 ∧ p 1 < y1}
-
-private lemma box2_isOpen (x0 x1 y0 y1 : ℝ) : IsOpen (box2 x0 x1 y0 y1) := by
-  have heq : box2 x0 x1 y0 y1 =
-      {p : R2 | x0 < 1 * p 0 + 0 * p 1} ∩
-      {p : R2 | -x1 < (-1) * p 0 + 0 * p 1} ∩
-      {p : R2 | y0 < 0 * p 0 + 1 * p 1} ∩
-      {p : R2 | -y1 < 0 * p 0 + (-1) * p 1} := by
-    ext p; simp only [box2, Set.mem_inter_iff, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨h1, h2, h3, h4⟩
-      exact ⟨⟨⟨by linarith, by linarith⟩, by linarith⟩, by linarith⟩
-    · rintro ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
-      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-  rw [heq]
-  exact (((isOpen_lin2 _ _ _).inter (isOpen_lin2 _ _ _)).inter (isOpen_lin2 _ _ _)).inter
-    (isOpen_lin2 _ _ _)
-
-private lemma box2_convex (x0 x1 y0 y1 : ℝ) : Convex ℝ (box2 x0 x1 y0 y1) := by
-  have heq : box2 x0 x1 y0 y1 =
-      {p : R2 | x0 < 1 * p 0 + 0 * p 1} ∩
-      {p : R2 | -x1 < (-1) * p 0 + 0 * p 1} ∩
-      {p : R2 | y0 < 0 * p 0 + 1 * p 1} ∩
-      {p : R2 | -y1 < 0 * p 0 + (-1) * p 1} := by
-    ext p; simp only [box2, Set.mem_inter_iff, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨h1, h2, h3, h4⟩
-      exact ⟨⟨⟨by linarith, by linarith⟩, by linarith⟩, by linarith⟩
-    · rintro ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
-      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-  rw [heq]
-  exact (((convex_lin2 _ _ _).inter (convex_lin2 _ _ _)).inter (convex_lin2 _ _ _)).inter
-    (convex_lin2 _ _ _)
-
--- Realization U1 in ℝ³
-private def U1_base3 : Set R3 := box3 (-1) 2 (-1) 2 (-1) 2 ∩ {p | 0 < 1 * p 0 + 1 * p 1 + 1 * p 2}
-private def U1_B4 : Set R3 := box3 (-4/5) (-7/10) (1/2) (3/5) (1/2) (3/5)
-private def U1_B5 : Set R3 := box3 (1/2) (3/5) (-4/5) (-7/10) (1/2) (3/5)
-private def U1_B6 : Set R3 := box3 (1/2) (3/5) (1/2) (3/5) (-4/5) (-7/10)
-private def U1_B7 : Set R3 := box3 0 2 0 2 0 2
-private def U1_E4 : Set R3 := box3 4 5 0 1 0 1
-private def U1_E5 : Set R3 := box3 6 7 0 1 0 1
-private def U1_E6 : Set R3 := box3 8 9 0 1 0 1
-private def U1_E7 : Set R3 := box3 10 11 0 1 0 1
-private def U1_Core : Set R3 := box3 12 13 0 1 0 1
-
-private def U1 : Fin 8 → Set R3
-  | ⟨0, _⟩ => U1_base3 ∩ {p | 0 < 1 * p 0 + 0 * p 1 + 0 * p 2}
-  | ⟨1, _⟩ => U1_base3 ∩ {p | 0 < 0 * p 0 + 1 * p 1 + 0 * p 2}
-  | ⟨2, _⟩ => U1_base3 ∩ {p | 0 < 0 * p 0 + 0 * p 1 + 1 * p 2}
-  | ⟨3, _⟩ => U1_base3
-  | ⟨4, _⟩ => U1_B4 ∪ U1_E4 ∪ U1_Core
-  | ⟨5, _⟩ => U1_B5 ∪ U1_E5 ∪ U1_Core
-  | ⟨6, _⟩ => U1_B6 ∪ U1_E6 ∪ U1_Core
-  | ⟨7, _⟩ => U1_B7 ∪ U1_E7 ∪ U1_Core
-
-private lemma U1_open (i : Fin 8) : IsOpen (U1 i) := by
-  have hb3 : IsOpen U1_base3 := (box3_isOpen _ _ _ _ _ _).inter (isOpen_lin3 _ _ _ _)
-  fin_cases i
-  · exact hb3.inter (isOpen_lin3 _ _ _ _)
-  · exact hb3.inter (isOpen_lin3 _ _ _ _)
-  · exact hb3.inter (isOpen_lin3 _ _ _ _)
-  · exact hb3
-  · exact ((box3_isOpen _ _ _ _ _ _).union (box3_isOpen _ _ _ _ _ _)).union (box3_isOpen _ _ _ _ _ _)
-  · exact ((box3_isOpen _ _ _ _ _ _).union (box3_isOpen _ _ _ _ _ _)).union (box3_isOpen _ _ _ _ _ _)
-  · exact ((box3_isOpen _ _ _ _ _ _).union (box3_isOpen _ _ _ _ _ _)).union (box3_isOpen _ _ _ _ _ _)
-  · exact ((box3_isOpen _ _ _ _ _ _).union (box3_isOpen _ _ _ _ _ _)).union (box3_isOpen _ _ _ _ _ _)
-
-private def pt3 (x y z : ℝ) : R3 := WithLp.toLp 2 ![x, y, z]
-
-private lemma eq_finset8_of_mem (σ τ : Finset (Fin 8))
-    (h : ∀ i : Fin 8, i ∈ σ ↔ i ∈ τ) : σ = τ := Finset.ext h
-
-private lemma U1_witness (σ : Finset (Fin 8)) (x y z : ℝ)
-    (h0 : (pt3 x y z ∈ U1 0) ↔ (0 : Fin 8) ∈ σ)
-    (h1 : (pt3 x y z ∈ U1 1) ↔ (1 : Fin 8) ∈ σ)
-    (h2 : (pt3 x y z ∈ U1 2) ↔ (2 : Fin 8) ∈ σ)
-    (h3 : (pt3 x y z ∈ U1 3) ↔ (3 : Fin 8) ∈ σ)
-    (h4 : (pt3 x y z ∈ U1 4) ↔ (4 : Fin 8) ∈ σ)
-    (h5 : (pt3 x y z ∈ U1 5) ↔ (5 : Fin 8) ∈ σ)
-    (h6 : (pt3 x y z ∈ U1 6) ↔ (6 : Fin 8) ∈ σ)
-    (h7 : (pt3 x y z ∈ U1 7) ↔ (7 : Fin 8) ∈ σ) :
-    ∃ p : R3, ∀ i : Fin 8, p ∈ U1 i ↔ i ∈ σ := by
-  refine ⟨pt3 x y z, fun i => ?_⟩
-  fin_cases i <;> assumption
-
-set_option maxHeartbeats 2000000 in
-private lemma U1_realizes : Realizes C3 U1 := by
-  intro σ
+/-- Region of `σ` inside the lifted rim region. -/
+lemma region_lift_rim (htt : t ⊆ t') (ht : t.Nonempty) (hk : Function.Injective k) :
+    region (lift C U t t' P y s q k ε) t = dome P y s ∩ P ⁻¹' region U t' := by
+  ext w
   constructor
-  · intro hσ
-    simp only [C3, C3_finset, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hσ
-    rcases hσ with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact U1_witness _ (-5) 0 0
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ 1 (-1/5) (-1/5)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (-1/5) 1 (-1/5)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (-1/5) (-1/5) 1
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (1/2) (1/2) (-1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (1/2) (-1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (-1/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (9/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (13/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (17/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (21/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (-3/4) (11/20) (11/20)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (11/20) (-3/4) (11/20)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (11/20) (11/20) (-3/4)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ 1 1 1
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-    · exact U1_witness _ (25/2) (1/2) (1/2)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_base3, box3, pt3] <;> norm_num) (by simp [U1, U1_base3, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B4, U1_E4, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B5, U1_E5, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B6, U1_E6, U1_Core, box3, pt3] <;> norm_num)
-        (by simp [U1, U1_B7, U1_E7, U1_Core, box3, pt3] <;> norm_num)
-  · rintro ⟨p, hp⟩
-    have hmem : ∀ τ : Finset (Fin 8), (∀ i : Fin 8, p ∈ U1 i ↔ i ∈ τ) → τ ∈ C3_finset → σ ∈ C3 := by
-      intro τ hτ hτC
-      have heq : σ = τ := Finset.ext fun i => (hp i).symm.trans (hτ i)
-      subst heq; exact hτC
-    by_cases hbase : p ∈ U1_base3
-    · rcases hbase with ⟨⟨hx0, hx1, hy0, hy1, hz0, hz1⟩, hsum⟩
-      simp only [Set.mem_setOf_eq] at hsum
-      have hnE4 : p ∉ U1_E4 := fun h => by simp [U1_E4, box3] at h; linarith
-      have hnE5 : p ∉ U1_E5 := fun h => by simp [U1_E5, box3] at h; linarith
-      have hnE6 : p ∉ U1_E6 := fun h => by simp [U1_E6, box3] at h; linarith
-      have hnE7 : p ∉ U1_E7 := fun h => by simp [U1_E7, box3] at h; linarith
-      have hnCore : p ∉ U1_Core := fun h => by simp [U1_Core, box3] at h; linarith
-      have hp3 : p ∈ U1 3 := ⟨⟨hx0, hx1, hy0, hy1, hz0, hz1⟩, hsum⟩
-      by_cases px : 0 < p 0
-      · have hp0 : p ∈ U1 0 := ⟨hp3, by simp; linarith⟩
-        have hn4 : p ∉ U1 4 := by
-          simp only [U1, Set.mem_union, hnE4, hnCore, or_false, U1_B4, box3, Set.mem_setOf_eq]
-          intro h; linarith
-        by_cases py : 0 < p 1
-        · have hp1 : p ∈ U1 1 := ⟨hp3, by simp; linarith⟩
-          have hn5 : p ∉ U1 5 := by
-            simp only [U1, Set.mem_union, hnE5, hnCore, or_false, U1_B5, box3, Set.mem_setOf_eq]
-            intro h; linarith
-          by_cases pz : 0 < p 2
-          · have hp2 : p ∈ U1 2 := ⟨hp3, by simp; linarith⟩
-            have hn6 : p ∉ U1 6 := by
-              simp only [U1, Set.mem_union, hnE6, hnCore, or_false, U1_B6, box3, Set.mem_setOf_eq]
-              intro h; linarith
-            have hp7 : p ∈ U1 7 := Or.inl (Or.inl ⟨px, hx1, py, hy1, pz, hz1⟩)
-            exact hmem {0, 1, 2, 3, 7} (fun i => by fin_cases i <;> simp [hp0, hp1, hp2, hp3, hn4, hn5, hn6, hp7]) (by decide)
-          · have hn2 : p ∉ U1 2 := fun h => pz (by simpa [U1] using h.2)
-            have hn7 : p ∉ U1 7 := by
-              simp only [U1, Set.mem_union, hnE7, hnCore, or_false, U1_B7, box3, Set.mem_setOf_eq]
-              intro h; linarith
-            by_cases h6 : p ∈ U1 6
-            · exact hmem {0, 1, 3, 6} (fun i => by fin_cases i <;> simp [hp0, hp1, hn2, hp3, hn4, hn5, h6, hn7]) (by decide)
-            · exact hmem {0, 1, 3} (fun i => by fin_cases i <;> simp [hp0, hp1, hn2, hp3, hn4, hn5, h6, hn7]) (by decide)
-        · have hn1 : p ∉ U1 1 := fun h => py (by simpa [U1] using h.2)
-          have hn6 : p ∉ U1 6 := by
-            simp only [U1, Set.mem_union, hnE6, hnCore, or_false, U1_B6, box3, Set.mem_setOf_eq]
-            intro h; linarith
-          have hn7 : p ∉ U1 7 := by
-            simp only [U1, Set.mem_union, hnE7, hnCore, or_false, U1_B7, box3, Set.mem_setOf_eq]
-            intro h; linarith
-          by_cases pz : 0 < p 2
-          · have hp2 : p ∈ U1 2 := ⟨hp3, by simp; linarith⟩
-            by_cases h5 : p ∈ U1 5
-            · exact hmem {0, 2, 3, 5} (fun i => by fin_cases i <;> simp [hp0, hn1, hp2, hp3, hn4, h5, hn6, hn7]) (by decide)
-            · exact hmem {0, 2, 3} (fun i => by fin_cases i <;> simp [hp0, hn1, hp2, hp3, hn4, h5, hn6, hn7]) (by decide)
-          · have hn2 : p ∉ U1 2 := fun h => pz (by simpa [U1] using h.2)
-            have hn5 : p ∉ U1 5 := by
-              simp only [U1, Set.mem_union, hnE5, hnCore, or_false, U1_B5, box3, Set.mem_setOf_eq]
-              intro h; linarith
-            exact hmem {0, 3} (fun i => by fin_cases i <;> simp [hp0, hn1, hn2, hp3, hn4, hn5, hn6, hn7]) (by decide)
-      · have hn0 : p ∉ U1 0 := fun h => px (by simpa [U1] using h.2)
-        have hn5 : p ∉ U1 5 := by
-          simp only [U1, Set.mem_union, hnE5, hnCore, or_false, U1_B5, box3, Set.mem_setOf_eq]
-          intro h; linarith
-        have hn6 : p ∉ U1 6 := by
-          simp only [U1, Set.mem_union, hnE6, hnCore, or_false, U1_B6, box3, Set.mem_setOf_eq]
-          intro h; linarith
-        have hn7 : p ∉ U1 7 := by
-          simp only [U1, Set.mem_union, hnE7, hnCore, or_false, U1_B7, box3, Set.mem_setOf_eq]
-          intro h; linarith
-        by_cases py : 0 < p 1
-        · have hp1 : p ∈ U1 1 := ⟨hp3, by simp; linarith⟩
-          by_cases pz : 0 < p 2
-          · have hp2 : p ∈ U1 2 := ⟨hp3, by simp; linarith⟩
-            by_cases h4 : p ∈ U1 4
-            · exact hmem {1, 2, 3, 4} (fun i => by fin_cases i <;> simp [hn0, hp1, hp2, hp3, h4, hn5, hn6, hn7]) (by decide)
-            · exact hmem {1, 2, 3} (fun i => by fin_cases i <;> simp [hn0, hp1, hp2, hp3, h4, hn5, hn6, hn7]) (by decide)
-          · have hn2 : p ∉ U1 2 := fun h => pz (by simpa [U1] using h.2)
-            have hn4 : p ∉ U1 4 := by
-              simp only [U1, Set.mem_union, hnE4, hnCore, or_false, U1_B4, box3, Set.mem_setOf_eq]
-              intro h; linarith
-            exact hmem {1, 3} (fun i => by fin_cases i <;> simp [hn0, hp1, hn2, hp3, hn4, hn5, hn6, hn7]) (by decide)
-        · have hn1 : p ∉ U1 1 := fun h => py (by simpa [U1] using h.2)
-          have pz : 0 < p 2 := by linarith
-          have hp2 : p ∈ U1 2 := ⟨hp3, by simp; linarith⟩
-          have hn4 : p ∉ U1 4 := by
-            simp only [U1, Set.mem_union, hnE4, hnCore, or_false, U1_B4, box3, Set.mem_setOf_eq]
-            intro h; linarith
-          exact hmem {2, 3} (fun i => by fin_cases i <;> simp [hn0, hn1, hp2, hp3, hn4, hn5, hn6, hn7]) (by decide)
-    · -- Outside U1_base3: none of B4, B5, B6, B7 can contain p!
-      have hn0 : p ∉ U1 0 := fun h => hbase h.1
-      have hn1 : p ∉ U1 1 := fun h => hbase h.1
-      have hn2 : p ∉ U1 2 := fun h => hbase h.1
-      have hn3 : p ∉ U1 3 := hbase
-      have hnB4 : p ∉ U1_B4 := fun h => hbase ⟨⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2.1], by linarith [h.2.2.2.1], by linarith [h.2.2.2.2.1], by linarith [h.2.2.2.2.2]⟩, by simp; linarith [h.1, h.2.2.1, h.2.2.2.2.1]⟩
-      have hnB5 : p ∉ U1_B5 := fun h => hbase ⟨⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2.1], by linarith [h.2.2.2.1], by linarith [h.2.2.2.2.1], by linarith [h.2.2.2.2.2]⟩, by simp; linarith [h.1, h.2.2.1, h.2.2.2.2.1]⟩
-      have hnB6 : p ∉ U1_B6 := fun h => hbase ⟨⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2.1], by linarith [h.2.2.2.1], by linarith [h.2.2.2.2.1], by linarith [h.2.2.2.2.2]⟩, by simp; linarith [h.1, h.2.2.1, h.2.2.2.2.1]⟩
-      have hnB7 : p ∉ U1_B7 := fun h => hbase ⟨⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2.1], by linarith [h.2.2.2.1], by linarith [h.2.2.2.2.1], by linarith [h.2.2.2.2.2]⟩, by simp; linarith [h.1, h.2.2.1, h.2.2.2.2.1]⟩
-      by_cases hC : p ∈ U1_Core
-      · have h4 : p ∈ U1 4 := Or.inr hC
-        have h5 : p ∈ U1 5 := Or.inr hC
-        have h6 : p ∈ U1 6 := Or.inr hC
-        have h7 : p ∈ U1 7 := Or.inr hC
-        exact hmem {4, 5, 6, 7} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, h6, h7]) (by decide)
-      · by_cases hE4 : p ∈ U1_E4
-        · have h4 : p ∈ U1 4 := Or.inl (Or.inr hE4)
-          have hn5 : p ∉ U1 5 := by simp [U1, hnB5, hC, U1_E5, box3]; intro h; simp [U1_E4, box3] at hE4; linarith
-          have hn6 : p ∉ U1 6 := by simp [U1, hnB6, hC, U1_E6, box3]; intro h; simp [U1_E4, box3] at hE4; linarith
-          have hn7 : p ∉ U1 7 := by simp [U1, hnB7, hC, U1_E7, box3]; intro h; simp [U1_E4, box3] at hE4; linarith
-          exact hmem {4} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, hn5, hn6, hn7]) (by decide)
-        · by_cases hE5 : p ∈ U1_E5
-          · have h5 : p ∈ U1 5 := Or.inl (Or.inr hE5)
-            have hn4 : p ∉ U1 4 := by simp [U1, hnB4, hE4, hC]
-            have hn6 : p ∉ U1 6 := by simp [U1, hnB6, hC, U1_E6, box3]; intro h; simp [U1_E5, box3] at hE5; linarith
-            have hn7 : p ∉ U1 7 := by simp [U1, hnB7, hC, U1_E7, box3]; intro h; simp [U1_E5, box3] at hE5; linarith
-            exact hmem {5} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, hn4, h5, hn6, hn7]) (by decide)
-          · by_cases hE6 : p ∈ U1_E6
-            · have h6 : p ∈ U1 6 := Or.inl (Or.inr hE6)
-              have hn4 : p ∉ U1 4 := by simp [U1, hnB4, hE4, hC]
-              have hn5 : p ∉ U1 5 := by simp [U1, hnB5, hE5, hC]
-              have hn7 : p ∉ U1 7 := by simp [U1, hnB7, hC, U1_E7, box3]; intro h; simp [U1_E6, box3] at hE6; linarith
-              exact hmem {6} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, hn4, hn5, h6, hn7]) (by decide)
-            · by_cases hE7 : p ∈ U1_E7
-              · have h7 : p ∈ U1 7 := Or.inl (Or.inr hE7)
-                have hn4 : p ∉ U1 4 := by simp [U1, hnB4, hE4, hC]
-                have hn5 : p ∉ U1 5 := by simp [U1, hnB5, hE5, hC]
-                have hn6 : p ∉ U1 6 := by simp [U1, hnB6, hE6, hC]
-                exact hmem {7} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, hn4, hn5, hn6, h7]) (by decide)
-              · have hn4 : p ∉ U1 4 := by simp [U1, hnB4, hE4, hC]
-                have hn5 : p ∉ U1 5 := by simp [U1, hnB5, hE5, hC]
-                have hn6 : p ∉ U1 6 := by simp [U1, hnB6, hE6, hC]
-                have hn7 : p ∉ U1 7 := by simp [U1, hnB7, hE7, hC]
-                exact hmem ∅ (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]) (by decide)
-
--- Realization U2 in ℝ² (petals U4, U5, U6, U7 are open rectangles!)
-private def U2_A4 : Set R2 := box2 3 4 (-1/2) (1/2)
-private def U2_A5 : Set R2 := box2 (-4) (-3) (-1/2) (1/2)
-private def U2_A6 : Set R2 := box2 (-1/2) (1/2) 3 4
-private def U2_A7 : Set R2 := box2 (-1/2) (1/2) (-4) (-3)
-private def U2_D03 : Set R2 := box2 10 11 0 1
-private def U2_D13 : Set R2 := box2 12 13 0 1
-private def U2_D23 : Set R2 := box2 14 15 0 1
-private def U2_D013 : Set R2 := box2 16 17 0 1
-private def U2_D023 : Set R2 := box2 18 19 0 1
-private def U2_D123 : Set R2 := box2 20 21 0 1
-
-private def U2 : Fin 8 → Set R2
-  | ⟨0, _⟩ => U2_A5 ∪ U2_A6 ∪ U2_A7 ∪ U2_D03 ∪ U2_D013 ∪ U2_D023
-  | ⟨1, _⟩ => U2_A4 ∪ U2_A6 ∪ U2_A7 ∪ U2_D13 ∪ U2_D013 ∪ U2_D123
-  | ⟨2, _⟩ => U2_A4 ∪ U2_A5 ∪ U2_A7 ∪ U2_D23 ∪ U2_D023 ∪ U2_D123
-  | ⟨3, _⟩ => U2_A4 ∪ U2_A5 ∪ U2_A6 ∪ U2_A7 ∪ U2_D03 ∪ U2_D13 ∪ U2_D23 ∪ U2_D013 ∪ U2_D023 ∪ U2_D123
-  | ⟨4, _⟩ => box2 (-1) 5 (-1) 1
-  | ⟨5, _⟩ => box2 (-5) 1 (-1) 1
-  | ⟨6, _⟩ => box2 (-1) 1 (-1) 5
-  | ⟨7, _⟩ => box2 (-1) 1 (-5) 1
-
-private lemma U2_open (i : Fin 8) : IsOpen (U2 i) := by
-  fin_cases i
-  · exact (((((box2_isOpen _ _ _ _).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)
-  · exact (((((box2_isOpen _ _ _ _).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)
-  · exact (((((box2_isOpen _ _ _ _).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)
-  · exact (((((((((box2_isOpen _ _ _ _).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union (box2_isOpen _ _ _ _)).union
-      (box2_isOpen _ _ _ _)
-  · exact box2_isOpen _ _ _ _
-  · exact box2_isOpen _ _ _ _
-  · exact box2_isOpen _ _ _ _
-  · exact box2_isOpen _ _ _ _
-
-private def pt2 (x y : ℝ) : R2 := WithLp.toLp 2 ![x, y]
-
-private lemma U2_witness (σ : Finset (Fin 8)) (x y : ℝ)
-    (h0 : (pt2 x y ∈ U2 0) ↔ (0 : Fin 8) ∈ σ)
-    (h1 : (pt2 x y ∈ U2 1) ↔ (1 : Fin 8) ∈ σ)
-    (h2 : (pt2 x y ∈ U2 2) ↔ (2 : Fin 8) ∈ σ)
-    (h3 : (pt2 x y ∈ U2 3) ↔ (3 : Fin 8) ∈ σ)
-    (h4 : (pt2 x y ∈ U2 4) ↔ (4 : Fin 8) ∈ σ)
-    (h5 : (pt2 x y ∈ U2 5) ↔ (5 : Fin 8) ∈ σ)
-    (h6 : (pt2 x y ∈ U2 6) ↔ (6 : Fin 8) ∈ σ)
-    (h7 : (pt2 x y ∈ U2 7) ↔ (7 : Fin 8) ∈ σ) :
-    ∃ p : R2, ∀ i : Fin 8, p ∈ U2 i ↔ i ∈ σ := by
-  refine ⟨pt2 x y, fun i => ?_⟩
-  fin_cases i <;> assumption
-
-set_option maxHeartbeats 2000000 in
-private lemma U2_realizes : Realizes C3 U2 := by
-  intro σ
-  constructor
-  · intro hσ
-    simp only [C3, C3_finset, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hσ
-    rcases hσ with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact U2_witness _ (-10) 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (21/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (25/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (29/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (33/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (37/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (41/2) (1/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 2 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (-2) 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 0 2
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 0 (-2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (7/2) 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ (-7/2) 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 0 (7/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 0 (-7/2)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-    · exact U2_witness _ 0 0
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013, U2_D023, U2_D123, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-        (by simp [U2, box2, pt2] <;> norm_num) (by simp [U2, box2, pt2] <;> norm_num)
-  · rintro ⟨p, hp⟩
-    have hmem : ∀ τ : Finset (Fin 8), (∀ i : Fin 8, p ∈ U2 i ↔ i ∈ τ) → τ ∈ C3_finset → σ ∈ C3 := by
-      intro τ hτ hτC
-      have heq : σ = τ := Finset.ext fun i => (hp i).symm.trans (hτ i)
-      subst heq; exact hτC
-    -- Clean box-membership helper:
-    have box_disj : ∀ (x0 x1 y0 y1 a0 a1 b0 b1 : ℝ),
-        (x1 ≤ a0 ∨ a1 ≤ x0 ∨ y1 ≤ b0 ∨ b1 ≤ y0) →
-        p ∈ box2 x0 x1 y0 y1 → p ∉ box2 a0 a1 b0 b1 := fun _ _ _ _ _ _ _ _ hd hp ha => by
-      simp only [box2, Set.mem_setOf_eq] at hp ha
-      rcases hd with h | h | h | h <;> linarith
-    have box_sub : ∀ (x0 x1 y0 y1 a0 a1 b0 b1 : ℝ),
-        a0 ≤ x0 → x1 ≤ a1 → b0 ≤ y0 → y1 ≤ b1 →
-        p ∈ box2 x0 x1 y0 y1 → p ∈ box2 a0 a1 b0 b1 := fun _ _ _ _ _ _ _ _ h1 h2 h3 h4 hp => by
-      simp only [box2, Set.mem_setOf_eq] at hp ⊢
-      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-    by_cases hA4 : p ∈ U2_A4
-    · have nA5 : p ∉ U2_A5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nA6 : p ∉ U2_A6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nA7 : p ∉ U2_A7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD03 : p ∉ U2_D03 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD13 : p ∉ U2_D13 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have h4 : p ∈ U2 4 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hA4
-      have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA4
-      have n0 : p ∉ U2 0 := by simp [U2, nA5, nA6, nA7, nD03, nD013, nD023]
-      have h1 : p ∈ U2 1 := by simp [U2, hA4]
-      have h2 : p ∈ U2 2 := by simp [U2, hA4]
-      have h3 : p ∈ U2 3 := by simp [U2, hA4]
-      exact hmem {1, 2, 3, 4} (fun i => by fin_cases i <;> simp [n0, h1, h2, h3, h4, n5, n6, n7]) (by decide)
-    · by_cases hA5 : p ∈ U2_A5
-      · have nA6 : p ∉ U2_A6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nA7 : p ∉ U2_A7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD03 : p ∉ U2_D03 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD13 : p ∉ U2_D13 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have h5 : p ∈ U2 5 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hA5
-        have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA5
-        have h0 : p ∈ U2 0 := by simp [U2, hA5]
-        have n1 : p ∉ U2 1 := by simp [U2, hA4, nA6, nA7, nD13, nD013, nD123]
-        have h2 : p ∈ U2 2 := by simp [U2, hA5]
-        have h3 : p ∈ U2 3 := by simp [U2, hA5]
-        exact hmem {0, 2, 3, 5} (fun i => by fin_cases i <;> simp [h0, n1, h2, h3, n4, h5, n6, n7]) (by decide)
-      · by_cases hA6 : p ∈ U2_A6
-        · have nA7 : p ∉ U2_A7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD03 : p ∉ U2_D03 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD13 : p ∉ U2_D13 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have h6 : p ∈ U2 6 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hA6
-          have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA6
-          have h0 : p ∈ U2 0 := by simp [U2, hA6]
-          have h1 : p ∈ U2 1 := by simp [U2, hA6]
-          have n2 : p ∉ U2 2 := by simp [U2, hA4, hA5, nA7, nD23, nD023, nD123]
-          have h3 : p ∈ U2 3 := by simp [U2, hA6]
-          exact hmem {0, 1, 3, 6} (fun i => by fin_cases i <;> simp [h0, h1, n2, h3, n4, n5, h6, n7]) (by decide)
-        · by_cases hA7 : p ∈ U2_A7
-          · have nD03 : p ∉ U2_D03 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have nD13 : p ∉ U2_D13 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hA7
-            have h7 : p ∈ U2 7 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hA7
-            have h0 : p ∈ U2 0 := by simp [U2, hA7]
-            have h1 : p ∈ U2 1 := by simp [U2, hA7]
-            have h2 : p ∈ U2 2 := by simp [U2, hA7]
-            have h3 : p ∈ U2 3 := by simp [U2, hA7]
-            exact hmem {0, 1, 2, 3, 7} (fun i => by fin_cases i <;> simp [h0, h1, h2, h3, n4, n5, n6, h7]) (by decide)
-          · by_cases hD03 : p ∈ U2_D03
-            · have nD13 : p ∉ U2_D13 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD03
-              have h0 : p ∈ U2 0 := by simp [U2, hD03]
-              have n1 : p ∉ U2 1 := by simp [U2, hA4, hA6, hA7, nD13, nD013, nD123]
-              have n2 : p ∉ U2 2 := by simp [U2, hA4, hA5, hA7, nD23, nD023, nD123]
-              have h3 : p ∈ U2 3 := by simp [U2, hD03]
-              exact hmem {0, 3} (fun i => by fin_cases i <;> simp [h0, n1, n2, h3, n4, n5, n6, n7]) (by decide)
-            · by_cases hD13 : p ∈ U2_D13
-              · have nD23 : p ∉ U2_D23 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD13
-                have n0 : p ∉ U2 0 := by simp [U2, hA5, hA6, hA7, hD03, nD013, nD023]
-                have h1 : p ∈ U2 1 := by simp [U2, hD13]
-                have n2 : p ∉ U2 2 := by simp [U2, hA4, hA5, hA7, nD23, nD023, nD123]
-                have h3 : p ∈ U2 3 := by simp [U2, hD13]
-                exact hmem {1, 3} (fun i => by fin_cases i <;> simp [n0, h1, n2, h3, n4, n5, n6, n7]) (by decide)
-              · by_cases hD23 : p ∈ U2_D23
-                · have nD013 : p ∉ U2_D013 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD23
-                  have n0 : p ∉ U2 0 := by simp [U2, hA5, hA6, hA7, hD03, nD013, nD023]
-                  have n1 : p ∉ U2 1 := by simp [U2, hA4, hA6, hA7, hD13, nD013, nD123]
-                  have h2 : p ∈ U2 2 := by simp [U2, hD23]
-                  have h3 : p ∈ U2 3 := by simp [U2, hD23]
-                  exact hmem {2, 3} (fun i => by fin_cases i <;> simp [n0, n1, h2, h3, n4, n5, n6, n7]) (by decide)
-                · by_cases hD013 : p ∈ U2_D013
-                  · have nD023 : p ∉ U2_D023 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD013
-                    have h0 : p ∈ U2 0 := by simp [U2, hD013]
-                    have h1 : p ∈ U2 1 := by simp [U2, hD013]
-                    have n2 : p ∉ U2 2 := by simp [U2, hA4, hA5, hA7, hD23, nD023, nD123]
-                    have h3 : p ∈ U2 3 := by simp [U2, hD013]
-                    exact hmem {0, 1, 3} (fun i => by fin_cases i <;> simp [h0, h1, n2, h3, n4, n5, n6, n7]) (by decide)
-                  · by_cases hD023 : p ∈ U2_D023
-                    · have nD123 : p ∉ U2_D123 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD023
-                      have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD023
-                      have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD023
-                      have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD023
-                      have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD023
-                      have h0 : p ∈ U2 0 := by simp [U2, hD023]
-                      have n1 : p ∉ U2 1 := by simp [U2, hA4, hA6, hA7, hD13, hD013, nD123]
-                      have h2 : p ∈ U2 2 := by simp [U2, hD023]
-                      have h3 : p ∈ U2 3 := by simp [U2, hD023]
-                      exact hmem {0, 2, 3} (fun i => by fin_cases i <;> simp [h0, n1, h2, h3, n4, n5, n6, n7]) (by decide)
-                    · by_cases hD123 : p ∈ U2_D123
-                      · have n4 : p ∉ U2 4 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD123
-                        have n5 : p ∉ U2 5 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD123
-                        have n6 : p ∉ U2 6 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD123
-                        have n7 : p ∉ U2 7 := box_disj _ _ _ _ _ _ _ _ (by norm_num) hD123
-                        have n0 : p ∉ U2 0 := by simp [U2, hA5, hA6, hA7, hD03, hD013, hD023]
-                        have h1 : p ∈ U2 1 := by simp [U2, hD123]
-                        have h2 : p ∈ U2 2 := by simp [U2, hD123]
-                        have h3 : p ∈ U2 3 := by simp [U2, hD123]
-                        exact hmem {1, 2, 3} (fun i => by fin_cases i <;> simp [n0, h1, h2, h3, n4, n5, n6, n7]) (by decide)
-                      · -- Not in any of the 10 small boxes: p ∉ U2 0,1,2,3
-                        have hn0 : p ∉ U2 0 := by simp [U2, hA5, hA6, hA7, hD03, hD013, hD023]
-                        have hn1 : p ∉ U2 1 := by simp [U2, hA4, hA6, hA7, hD13, hD013, hD123]
-                        have hn2 : p ∉ U2 2 := by simp [U2, hA4, hA5, hA7, hD23, hD023, hD123]
-                        have hn3 : p ∉ U2 3 := by simp [U2, hA4, hA5, hA6, hA7, hD03, hD13, hD23, hD013, hD023, hD123]
-                        by_cases hcore : p ∈ box2 (-1) 1 (-1) 1
-                        · have h4 : p ∈ U2 4 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hcore
-                          have h5 : p ∈ U2 5 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hcore
-                          have h6 : p ∈ U2 6 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hcore
-                          have h7 : p ∈ U2 7 := box_sub _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) hcore
-                          exact hmem {4, 5, 6, 7} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, h6, h7]) (by decide)
-                        · by_cases h4 : p ∈ U2 4
-                          · have h4' := h4; simp only [U2, box2, Set.mem_setOf_eq] at h4' hcore
-                            have hx : 1 ≤ p 0 := by by_contra h; exact hcore ⟨h4'.1, by linarith, h4'.2.2.1, h4'.2.2.2⟩
-                            have n5 : p ∉ U2 5 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                            have n6 : p ∉ U2 6 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                            have n7 : p ∉ U2 7 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                            exact hmem {4} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, n5, n6, n7]) (by decide)
-                          · by_cases h5 : p ∈ U2 5
-                            · have h5' := h5; simp only [U2, box2, Set.mem_setOf_eq] at h5' hcore
-                              have hx : p 0 ≤ -1 := by by_contra h; exact hcore ⟨by linarith, h5'.2.1, h5'.2.2.1, h5'.2.2.2⟩
-                              have n6 : p ∉ U2 6 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                              have n7 : p ∉ U2 7 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                              exact hmem {5} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, n6, n7]) (by decide)
-                            · by_cases h6 : p ∈ U2 6
-                              · have h6' := h6; simp only [U2, box2, Set.mem_setOf_eq] at h6' hcore
-                                have hy : 1 ≤ p 1 := by by_contra h; exact hcore ⟨h6'.1, h6'.2.1, h6'.2.2.1, by linarith⟩
-                                have n7 : p ∉ U2 7 := fun h => by simp only [U2, box2, Set.mem_setOf_eq] at h; linarith
-                                exact hmem {6} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, h6, n7]) (by decide)
-                              · by_cases h7 : p ∈ U2 7
-                                · exact hmem {7} (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, h6, h7]) (by decide)
-                                · exact hmem ∅ (fun i => by fin_cases i <;> simp [hn0, hn1, hn2, hn3, h4, h5, h6, h7]) (by decide)
-
--- Trunk correspondence
-private def tk (s : Finset (Fin 8)) : Finset (Finset (Fin 8)) :=
-  C3_finset.filter (fun c => s ⊆ c)
-
-private lemma region_inter_eq {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (a b : Finset (Fin 8)) : region U a ∩ region U b = region U (a ∪ b) := by
-  ext p
-  simp only [region, Set.mem_inter_iff, Set.mem_setOf_eq, Finset.mem_union]
-  constructor
-  · rintro ⟨ha, hb⟩ i (hi | hi)
-    · exact ha i hi
-    · exact hb i hi
   · intro h
-    exact ⟨fun i hi => h i (Or.inl hi), fun i hi => h i (Or.inr hi)⟩
-
-private lemma tk_union (a b : Finset (Fin 8)) : tk (a ∪ b) = tk a ∩ tk b := by
-  ext c; simp only [tk, Finset.mem_filter, Finset.mem_inter, Finset.union_subset_iff]; tauto
-
-private lemma region_eq_of_tk_eq {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (hR : Realizes C3 U) {a b : Finset (Fin 8)} (h : tk a = tk b) :
-    region U a = region U b := by
-  ext p
-  classical
-  let σ : Finset (Fin 8) := Finset.univ.filter (fun i => p ∈ U i)
-  have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨p, fun i => by simp [σ]⟩
-  have h1 : p ∈ region U a ↔ σ ∈ tk a := by
-    simp only [region, Set.mem_setOf_eq, tk, Finset.mem_filter, hσ, true_and, Finset.subset_iff,
-      σ, Finset.mem_filter, Finset.mem_univ, true_and]
-  have h2 : p ∈ region U b ↔ σ ∈ tk b := by
-    simp only [region, Set.mem_setOf_eq, tk, Finset.mem_filter, hσ, true_and, Finset.subset_iff,
-      σ, Finset.mem_filter, Finset.mem_univ, true_and]
-  rw [h1, h2, h]
-
-private lemma tk_eq_of_region_eq {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (hR : Realizes C3 U) {a b : Finset (Fin 8)} (h : region U a = region U b) :
-    tk a = tk b := by
-  ext c
-  simp only [tk, Finset.mem_filter]
-  constructor
-  · rintro ⟨hc, hac⟩
-    refine ⟨hc, ?_⟩
-    rcases (hR c).mp hc with ⟨p, hp⟩
-    have hpa : p ∈ region U a := fun i hi => (hp i).mpr (hac hi)
-    have hpb : p ∈ region U b := h ▸ hpa
-    exact fun i hi => (hp i).mp (hpb i hi)
-  · rintro ⟨hc, hbc⟩
-    refine ⟨hc, ?_⟩
-    rcases (hR c).mp hc with ⟨p, hp⟩
-    have hpb : p ∈ region U b := fun i hi => (hp i).mpr (hbc hi)
-    have hpa : p ∈ region U a := h.symm ▸ hpb
-    exact fun i hi => (hp i).mp (hpa i hi)
-
-private lemma tk_nonempty_of_region_nonempty {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (hR : Realizes C3 U) {a : Finset (Fin 8)} (h : (region U a).Nonempty) :
-    (tk a).Nonempty := by
-  classical
-  rcases h with ⟨p, hp⟩
-  let σ : Finset (Fin 8) := Finset.univ.filter (fun i => p ∈ U i)
-  have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨p, fun i => by simp [σ]⟩
-  exact ⟨σ, Finset.mem_filter.mpr ⟨hσ, fun i hi => by simp [σ, hp i hi]⟩⟩
-
-private lemma region_empty_of_tk_empty {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (hR : Realizes C3 U) {a : Finset (Fin 8)} (h : tk a = ∅) :
-    region U a = ∅ := by
-  by_contra hne
-  rcases Set.nonempty_iff_ne_empty.mpr hne with hne'
-  rcases tk_nonempty_of_region_nonempty U hR hne' with ⟨c, hc⟩
-  rw [h] at hc; exact Finset.notMem_empty c hc
-
-private lemma tk_empty_of_region_empty {d : ℕ} (U : Fin 8 → Set (EuclideanSpace ℝ (Fin d)))
-    (hR : Realizes C3 U) {a : Finset (Fin 8)} (h : region U a = ∅) :
-    tk a = ∅ := by
-  by_contra hne
-  rcases Finset.nonempty_iff_ne_empty.mpr hne with ⟨c, hc⟩
-  rw [tk, Finset.mem_filter] at hc
-  rcases (hR c).mp hc.1 with ⟨p, hp⟩
-  have hpa : p ∈ region U a := fun i hi => (hp i).mpr (hc.2 hi)
-  rw [h] at hpa; exact hpa
-
--- Convexity of trunks in U1 and U2
-private lemma U1_region_convex (s : Finset (Fin 8))
-    (hnot : tk s ≠ tk {4} ∧ tk s ≠ tk {5} ∧ tk s ≠ tk {6} ∧ tk s ≠ tk {7}) :
-    Convex ℝ (region U1 s) := by
-  have hclass :
-      tk s = ∅ ∨ tk s = tk ∅ ∨
-      tk s = tk {0} ∨ tk s = tk {1} ∨ tk s = tk {2} ∨ tk s = tk {3} ∨
-      tk s = tk {0, 1} ∨ tk s = tk {0, 2} ∨ tk s = tk {1, 2} ∨
-      tk s = tk {1, 2, 3, 4} ∨ tk s = tk {0, 2, 3, 5} ∨
-      tk s = tk {0, 1, 3, 6} ∨ tk s = tk {0, 1, 2, 3, 7} ∨ tk s = tk {4, 5, 6, 7} :=
-    (forall_finset8 (P := fun s =>
-      (tk s ≠ tk {4} ∧ tk s ≠ tk {5} ∧ tk s ≠ tk {6} ∧ tk s ≠ tk {7}) →
-      tk s = ∅ ∨ tk s = tk ∅ ∨
-      tk s = tk {0} ∨ tk s = tk {1} ∨ tk s = tk {2} ∨ tk s = tk {3} ∨
-      tk s = tk {0, 1} ∨ tk s = tk {0, 2} ∨ tk s = tk {1, 2} ∨
-      tk s = tk {1, 2, 3, 4} ∨ tk s = tk {0, 2, 3, 5} ∨
-      tk s = tk {0, 1, 3, 6} ∨ tk s = tk {0, 1, 2, 3, 7} ∨ tk s = tk {4, 5, 6, 7})
-      (fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide)) s hnot
-  have hb3 : Convex ℝ U1_base3 := (box3_convex _ _ _ _ _ _).inter (convex_lin3 _ _ _ _)
-  rcases hclass with h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · rw [region_empty_of_tk_empty U1 U1_realizes h]; exact convex_empty
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 ∅ = Set.univ := by ext p; simp [region]
-    rw [this]; exact convex_univ
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0} = U1 0 := by ext p; simp [region]
-    rw [this]; exact hb3.inter (convex_lin3 _ _ _ _)
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {1} = U1 1 := by ext p; simp [region]
-    rw [this]; exact hb3.inter (convex_lin3 _ _ _ _)
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {2} = U1 2 := by ext p; simp [region]
-    rw [this]; exact hb3.inter (convex_lin3 _ _ _ _)
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {3} = U1_base3 := by ext p; simp [region, U1]
-    rw [this]; exact hb3
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0, 1} = U1 0 ∩ U1 1 := by ext p; simp [region]
-    rw [this]; exact (hb3.inter (convex_lin3 _ _ _ _)).inter (hb3.inter (convex_lin3 _ _ _ _))
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0, 2} = U1 0 ∩ U1 2 := by ext p; simp [region]
-    rw [this]; exact (hb3.inter (convex_lin3 _ _ _ _)).inter (hb3.inter (convex_lin3 _ _ _ _))
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {1, 2} = U1 1 ∩ U1 2 := by ext p; simp [region]
-    rw [this]; exact (hb3.inter (convex_lin3 _ _ _ _)).inter (hb3.inter (convex_lin3 _ _ _ _))
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {1, 2, 3, 4} = U1_B4 := by
-      ext p; simp only [region, U1, U1_base3, U1_B4, U1_E4, U1_Core, box3, Set.mem_setOf_eq,
-        Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h4 := hp 4 (by decide)
-        rcases h4 with (hB4 | hE4) | hC
-        · exact hB4
-        · linarith [h3.1.2.1, hE4.1]
-        · linarith [h3.1.2.1, hC.1]
-      · intro hB4 i hi
-        rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-        · exact ⟨⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩, by linarith [hB4.2.2.1]⟩
-        · exact ⟨⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩, by linarith [hB4.2.2.2.2.1]⟩
-        · exact ⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩
-        · exact Or.inl (Or.inl hB4)
-    rw [this]; exact box3_convex _ _ _ _ _ _
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0, 2, 3, 5} = U1_B5 := by
-      ext p; simp only [region, U1, U1_base3, U1_B5, U1_E5, U1_Core, box3, Set.mem_setOf_eq,
-        Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h5 := hp 5 (by decide)
-        rcases h5 with (hB5 | hE5) | hC
-        · exact hB5
-        · linarith [h3.1.2.1, hE5.1]
-        · linarith [h3.1.2.1, hC.1]
-      · intro hB5 i hi
-        rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-        · exact ⟨⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩, by linarith [hB5.1]⟩
-        · exact ⟨⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩, by linarith [hB5.2.2.2.2.1]⟩
-        · exact ⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩
-        · exact Or.inl (Or.inl hB5)
-    rw [this]; exact box3_convex _ _ _ _ _ _
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0, 1, 3, 6} = U1_B6 := by
-      ext p; simp only [region, U1, U1_base3, U1_B6, U1_E6, U1_Core, box3, Set.mem_setOf_eq,
-        Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h6 := hp 6 (by decide)
-        rcases h6 with (hB6 | hE6) | hC
-        · exact hB6
-        · linarith [h3.1.2.1, hE6.1]
-        · linarith [h3.1.2.1, hC.1]
-      · intro hB6 i hi
-        rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-        · exact ⟨⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩, by linarith [hB6.1]⟩
-        · exact ⟨⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩, by linarith [hB6.2.2.1]⟩
-        · exact ⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩
-        · exact Or.inl (Or.inl hB6)
-    rw [this]; exact box3_convex _ _ _ _ _ _
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {0, 1, 2, 3, 7} = U1_B7 := by
-      ext p; simp only [region, U1, U1_base3, U1_B7, U1_E7, U1_Core, box3, Set.mem_setOf_eq,
-        Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h7 := hp 7 (by decide)
-        rcases h7 with (hB7 | hE7) | hC
-        · exact hB7
-        · linarith [h3.1.2.1, hE7.1]
-        · linarith [h3.1.2.1, hC.1]
-      · intro hB7 i hi
-        rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-        · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.1]⟩
-        · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.2.2.1]⟩
-        · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.2.2.2.2.1]⟩
-        · exact ⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩
-        · exact Or.inl (Or.inl hB7)
-    rw [this]; exact box3_convex _ _ _ _ _ _
-  · rw [region_eq_of_tk_eq U1 U1_realizes h]
-    have : region U1 {4, 5, 6, 7} = U1_Core := by
-      ext p; simp only [region, U1, U1_B4, U1_B5, U1_E4, U1_E5, U1_Core, box3, Set.mem_setOf_eq,
-        Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h4 := hp 4 (by decide); have h5 := hp 5 (by decide)
-        rcases h4 with (hB4 | hE4) | hC
-        · rcases h5 with (hB5 | hE5) | hC
-          · linarith [hB4.2.1, hB5.1]
-          · linarith [hB4.2.1, hE5.1]
-          · exact hC
-        · rcases h5 with (hB5 | hE5) | hC
-          · linarith [hE4.1, hB5.2.1]
-          · linarith [hE4.2.1, hE5.1]
-          · exact hC
-        · exact hC
-      · intro hC i hi
-        rcases hi with rfl | rfl | rfl | rfl <;> exact Or.inr hC
-    rw [this]; exact box3_convex _ _ _ _ _ _
-
-private lemma U2_region_convex (s : Finset (Fin 8))
-    (hsub : tk s = ∅ ∨ tk s = tk {4} ∨ tk s = tk {5} ∨ tk s = tk {6} ∨ tk s = tk {7} ∨
-      tk s = tk {1, 2, 3, 4} ∨ tk s = tk {0, 2, 3, 5} ∨
-      tk s = tk {0, 1, 3, 6} ∨ tk s = tk {0, 1, 2, 3, 7} ∨ tk s = tk {4, 5, 6, 7}) :
-    Convex ℝ (region U2 s) := by
-  rcases hsub with h | h | h | h | h | h | h | h | h | h
-  · rw [region_empty_of_tk_empty U2 U2_realizes h]; exact convex_empty
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {4} = U2 4 := by ext p; simp [region]
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {5} = U2 5 := by ext p; simp [region]
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {6} = U2 6 := by ext p; simp [region]
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {7} = U2 7 := by ext p; simp [region]
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {1, 2, 3, 4} = U2_A4 := by
-      ext p; simp only [region, U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013,
-        U2_D023, U2_D123, box2, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h4 := hp 4 (by decide)
-        simp only [Set.mem_union, Set.mem_setOf_eq] at h3 h4
-        rcases h3 with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h) <;> first | exact h | linarith
-      · intro hA4 i hi
-        rcases hi with rfl | rfl | rfl | rfl
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hA4))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hA4))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hA4))))))))
-        · exact ⟨by linarith [hA4.1], by linarith [hA4.2.1], by linarith [hA4.2.2.1], by linarith [hA4.2.2.2]⟩
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {0, 2, 3, 5} = U2_A5 := by
-      ext p; simp only [region, U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013,
-        U2_D023, U2_D123, box2, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h5 := hp 5 (by decide)
-        simp only [Set.mem_union, Set.mem_setOf_eq] at h3 h5
-        rcases h3 with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h) <;> first | exact h | linarith
-      · intro hA5 i hi
-        rcases hi with rfl | rfl | rfl | rfl
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hA5))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA5))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA5))))))))
-        · exact ⟨by linarith [hA5.1], by linarith [hA5.2.1], by linarith [hA5.2.2.1], by linarith [hA5.2.2.2]⟩
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {0, 1, 3, 6} = U2_A6 := by
-      ext p; simp only [region, U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013,
-        U2_D023, U2_D123, box2, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h6 := hp 6 (by decide)
-        simp only [Set.mem_union, Set.mem_setOf_eq] at h3 h6
-        rcases h3 with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h) <;> first | exact h | linarith
-      · intro hA6 i hi
-        rcases hi with rfl | rfl | rfl | rfl
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA6))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA6))))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA6)))))))
-        · exact ⟨by linarith [hA6.1], by linarith [hA6.2.1], by linarith [hA6.2.2.1], by linarith [hA6.2.2.2]⟩
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {0, 1, 2, 3, 7} = U2_A7 := by
-      ext p; simp only [region, U2, U2_A4, U2_A5, U2_A6, U2_A7, U2_D03, U2_D13, U2_D23, U2_D013,
-        U2_D023, U2_D123, box2, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h3 := hp 3 (by decide); have h7 := hp 7 (by decide)
-        simp only [Set.mem_union, Set.mem_setOf_eq] at h3 h7
-        rcases h3 with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h) <;> first | exact h | linarith
-      · intro hA7 i hi
-        rcases hi with rfl | rfl | rfl | rfl | rfl
-        · exact Or.inl (Or.inl (Or.inl (Or.inr hA7)))
-        · exact Or.inl (Or.inl (Or.inl (Or.inr hA7)))
-        · exact Or.inl (Or.inl (Or.inl (Or.inr hA7)))
-        · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hA7))))))
-        · exact ⟨by linarith [hA7.1], by linarith [hA7.2.1], by linarith [hA7.2.2.1], by linarith [hA7.2.2.2]⟩
-    rw [this]; exact box2_convex _ _ _ _
-  · rw [region_eq_of_tk_eq U2 U2_realizes h]
-    have : region U2 {4, 5, 6, 7} = box2 (-1) 1 (-1) 1 := by
-      ext p; simp only [region, U2, box2, Set.mem_setOf_eq, Finset.mem_insert, Finset.mem_singleton]
-      constructor
-      · intro hp
-        have h4 := hp 4 (by decide); have h5 := hp 5 (by decide)
-        have h6 := hp 6 (by decide); have h7 := hp 7 (by decide)
-        exact ⟨h4.1, h5.2.1, h4.2.2.1, h4.2.2.2⟩
-      · intro h i hi
-        rcases hi with rfl | rfl | rfl | rfl <;> exact ⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2.1], by linarith [h.2.2.2]⟩
-    rw [this]; exact box2_convex _ _ _ _
-
--- Helper for U1 linear separation of B4, B5, B6, B7
-private def petalRegion : Fin 4 → Set R3
-  | ⟨0, _⟩ => U1_B4
-  | ⟨1, _⟩ => U1_B5
-  | ⟨2, _⟩ => U1_B6
-  | ⟨3, _⟩ => U1_B7
-
-private def petalCode : Fin 4 → Finset (Fin 8)
-  | ⟨0, _⟩ => {1, 2, 3, 4}
-  | ⟨1, _⟩ => {0, 2, 3, 5}
-  | ⟨2, _⟩ => {0, 1, 3, 6}
-  | ⟨3, _⟩ => {0, 1, 2, 3, 7}
-
-private lemma U1_region_petal (k : Fin 4) : region U1 (petalCode k) = petalRegion k := by
-  fin_cases k
-  · ext p; simp only [region, petalCode, petalRegion, U1, U1_base3, U1_B4, U1_E4, U1_Core, box3,
-      Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hp; have h3 := hp 3 (by decide); have h4 := hp 4 (by decide)
-      simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union] at h3 h4
-      rcases h4 with (h | h) | h <;> first | exact h | linarith [h3.1.2.1, h.1]
-    · intro hB4 i hi; rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-      · exact ⟨⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩, by linarith [hB4.2.2.1]⟩
-      · exact ⟨⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩, by linarith [hB4.2.2.2.2.1]⟩
-      · exact ⟨⟨by linarith [hB4.1], by linarith [hB4.2.1], by linarith [hB4.2.2.1], by linarith [hB4.2.2.2.1], by linarith [hB4.2.2.2.2.1], by linarith [hB4.2.2.2.2.2]⟩, by linarith [hB4.1, hB4.2.2.1, hB4.2.2.2.2.1]⟩
-      · exact Or.inl (Or.inl hB4)
-  · ext p; simp only [region, petalCode, petalRegion, U1, U1_base3, U1_B5, U1_E5, U1_Core, box3,
-      Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hp; have h3 := hp 3 (by decide); have h5 := hp 5 (by decide)
-      simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union] at h3 h5
-      rcases h5 with (h | h) | h <;> first | exact h | linarith [h3.1.2.1, h.1]
-    · intro hB5 i hi; rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-      · exact ⟨⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩, by linarith [hB5.1]⟩
-      · exact ⟨⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩, by linarith [hB5.2.2.2.2.1]⟩
-      · exact ⟨⟨by linarith [hB5.1], by linarith [hB5.2.1], by linarith [hB5.2.2.1], by linarith [hB5.2.2.2.1], by linarith [hB5.2.2.2.2.1], by linarith [hB5.2.2.2.2.2]⟩, by linarith [hB5.1, hB5.2.2.1, hB5.2.2.2.2.1]⟩
-      · exact Or.inl (Or.inl hB5)
-  · ext p; simp only [region, petalCode, petalRegion, U1, U1_base3, U1_B6, U1_E6, U1_Core, box3,
-      Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hp; have h3 := hp 3 (by decide); have h6 := hp 6 (by decide)
-      simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union] at h3 h6
-      rcases h6 with (h | h) | h <;> first | exact h | linarith [h3.1.2.1, h.1]
-    · intro hB6 i hi; rcases hi with rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-      · exact ⟨⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩, by linarith [hB6.1]⟩
-      · exact ⟨⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩, by linarith [hB6.2.2.1]⟩
-      · exact ⟨⟨by linarith [hB6.1], by linarith [hB6.2.1], by linarith [hB6.2.2.1], by linarith [hB6.2.2.2.1], by linarith [hB6.2.2.2.2.1], by linarith [hB6.2.2.2.2.2]⟩, by linarith [hB6.1, hB6.2.2.1, hB6.2.2.2.2.1]⟩
-      · exact Or.inl (Or.inl hB6)
-  · ext p; simp only [region, petalCode, petalRegion, U1, U1_base3, U1_B7, U1_E7, U1_Core, box3,
-      Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hp; have h3 := hp 3 (by decide); have h7 := hp 7 (by decide)
-      simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union] at h3 h7
-      rcases h7 with (h | h) | h <;> first | exact h | linarith [h3.1.2.1, h.1]
-    · intro hB7 i hi; rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_union]
-      · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.1]⟩
-      · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.2.2.1]⟩
-      · exact ⟨⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩, by linarith [hB7.2.2.2.2.1]⟩
-      · exact ⟨⟨by linarith [hB7.1], by linarith [hB7.2.1], by linarith [hB7.2.2.1], by linarith [hB7.2.2.2.1], by linarith [hB7.2.2.2.2.1], by linarith [hB7.2.2.2.2.2]⟩, by linarith [hB7.1, hB7.2.2.1, hB7.2.2.2.2.1]⟩
-      · exact Or.inl (Or.inl hB7)
-
-private lemma seg_combo_neg (x y z : R3) (hz : z ∈ segment ℝ x y) (f : R3 → ℝ)
-    (hlin : ∀ s t : ℝ, f (s • x + t • y) = s * f x + t * f y)
-    (hx : f x < 0) (hy : f y < 0) (hz0 : 0 < f z) : False := by
-  rcases hz with ⟨s, t, hs, ht, hst, rfl⟩
-  rw [hlin] at hz0
-  by_cases hs0 : s = 0
-  · subst hs0; have ht1 : t = 1 := by linarith
-    subst ht1; linarith
-  · have h1 : s * f x < 0 := mul_neg_of_pos_of_neg (lt_of_le_of_ne hs (Ne.symm hs0)) hx
-    have h2 : t * f y ≤ 0 := mul_nonpos_of_nonneg_of_nonpos ht (le_of_lt hy)
-    linarith
-
-private lemma petal_no_segment (i j k : Fin 4) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (x : R3) (hx : x ∈ petalRegion i) (y : R3) (hy : y ∈ petalRegion k)
-    (z : R3) (hzs : z ∈ segment ℝ x y) (hzj : z ∈ petalRegion j) : False := by
-  have lin_xy : ∀ s t : ℝ, (s • x + t • y) 0 + (s • x + t • y) 1 =
-      s * (x 0 + x 1) + t * (y 0 + y 1) := fun s t => by simp; ring
-  have lin_xz : ∀ s t : ℝ, (s • x + t • y) 0 + (s • x + t • y) 2 =
-      s * (x 0 + x 2) + t * (y 0 + y 2) := fun s t => by simp; ring
-  have lin_yz : ∀ s t : ℝ, (s • x + t • y) 1 + (s • x + t • y) 2 =
-      s * (x 1 + x 2) + t * (y 1 + y 2) := fun s t => by simp; ring
-  have lin_nx : ∀ s t : ℝ, -(s • x + t • y) 0 = s * (-x 0) + t * (-y 0) := fun s t => by simp; ring
-  have lin_ny : ∀ s t : ℝ, -(s • x + t • y) 1 = s * (-x 1) + t * (-y 1) := fun s t => by simp; ring
-  have lin_nz : ∀ s t : ℝ, -(s • x + t • y) 2 = s * (-x 2) + t * (-y 2) := fun s t => by simp; ring
-  fin_cases i <;> fin_cases j <;> fin_cases k
-  all_goals try exact absurd rfl hij
-  all_goals try exact absurd rfl hik
-  all_goals try exact absurd rfl hjk
-  all_goals simp only [petalRegion, U1_B4, U1_B5, U1_B6, U1_B7, box3, Set.mem_ofPred_eq] at hx hy hzj
-  -- 24 remaining ordered triples of distinct elements of Fin 4:
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 2) lin_xz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 1) lin_ny (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 1) lin_xy (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 2) lin_nz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 1) lin_xy (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 2) lin_xz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 1 + p 2) lin_yz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 0) lin_nx (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 1) lin_xy (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 2) lin_nz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 1) lin_xy (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 1 + p 2) lin_yz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 1 + p 2) lin_yz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 0) lin_nx (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 2) lin_xz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 1) lin_ny (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 0 + p 2) lin_xz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => p 1 + p 2) lin_yz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 0) lin_nx (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 0) lin_nx (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 1) lin_ny (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 1) lin_ny (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 2) lin_nz (by linarith) (by linarith) (by linarith)
-  · exact seg_combo_neg x y z hzs (fun p => -p 2) lin_nz (by linarith) (by linarith) (by linarith)
-
--- Finite combinatorics for C3 trunks (each decided via depth-8 Bool mask!)
-private lemma tk_sub_petal_class (k : Fin 4) :
-    ∀ s : Finset (Fin 8),
-      let P := tk ({⟨k.val + 4, by omega⟩} : Finset (Fin 8))
-      tk s ⊆ P →
-        (tk s = ∅ ∨ tk s = P ∨ tk s = tk (petalCode k) ∨ tk s = tk {4, 5, 6, 7}) := by
-  fin_cases k <;> exact forall_finset8 fun b0 b1 b2 b3 => by
-    cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-
-private lemma tk_nonpetal_sub (t : Finset (Fin 8))
-    (ht : tk t ≠ tk ∅ ∧ tk t ≠ tk {4} ∧ tk t ≠ tk {5} ∧ tk t ≠ tk {6} ∧ tk t ≠ tk {7}) :
-    ∀ s : Finset (Fin 8), tk s ⊆ tk t →
-      tk s ≠ tk {4} ∧ tk s ≠ tk {5} ∧ tk s ≠ tk {6} ∧ tk s ≠ tk {7} := by
-  intro s hs
-  have h1 : ∀ a : Finset (Fin 8),
-      (tk a ≠ tk ∅ ∧ tk a ≠ tk {4} ∧ tk a ≠ tk {5} ∧ tk a ≠ tk {6} ∧ tk a ≠ tk {7}) →
-      ¬ (tk {4} ⊆ tk a) ∧ ¬ (tk {5} ⊆ tk a) ∧ ¬ (tk {6} ⊆ tk a) ∧ ¬ (tk {7} ⊆ tk a) :=
-    forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-  rcases h1 t ht with ⟨h4, h5, h6, h7⟩
-  exact ⟨fun heq => h4 (heq ▸ hs), fun heq => h5 (heq ▸ hs),
-    fun heq => h6 (heq ▸ hs), fun heq => h7 (heq ▸ hs)⟩
-
-private lemma tk_petal_or_in_U3 :
-    ∀ s : Finset (Fin 8),
-      tk s = tk ∅ ∨ tk s = tk {4} ∨ tk s = tk {5} ∨ tk s = tk {6} ∨ tk s = tk {7} ∨
-      tk s = tk {4, 5, 6, 7} ∨ tk s ⊆ tk {3} :=
-  forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-
-private lemma tk_in_U3_contains_01237_or_singleton :
-    ∀ s : Finset (Fin 8), tk s ⊆ tk {3} → (tk s).Nonempty →
-      ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s ∨
-      tk s = tk (petalCode 0) ∨ tk s = tk (petalCode 1) ∨ tk s = tk (petalCode 2) :=
-  forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-
-private lemma tk_in_U3_non_singleton_has_two_petals :
-    ∀ s : Finset (Fin 8), tk s ⊆ tk {3} → (tk s).Nonempty →
-      tk s ≠ tk (petalCode 0) → tk s ≠ tk (petalCode 1) →
-      tk s ≠ tk (petalCode 2) → tk s ≠ tk (petalCode 3) →
-      ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s ∧
-      (({1, 2, 3, 4} : Finset (Fin 8)) ∈ tk s ∨ ({0, 2, 3, 5} : Finset (Fin 8)) ∈ tk s ∨
-       ({0, 1, 3, 6} : Finset (Fin 8)) ∈ tk s) :=
-  forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-
-private lemma tk_meets_U3_and_outside :
-    ∀ s : Finset (Fin 8), tk s ≠ tk ∅ →
-      (∃ c ∈ tk s, c ∉ tk {3}) → (∃ c ∈ tk s, c ∈ tk {3}) →
-      tk s = tk {4} ∨ tk s = tk {5} ∨ tk s = tk {6} ∨ tk s = tk {7} :=
-  forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-
-private lemma tk_petal_inter_U3 (k : Fin 4) :
-    tk ({⟨k.val + 4, by omega⟩} : Finset (Fin 8)) ∩ tk {3} = tk (petalCode k) := by
-  fin_cases k <;> decide
-
-private lemma tk_nonempty_petal_sub_U3 (s t : Finset (Fin 8))
-    (hs : tk s = tk {4} ∨ tk s = tk {5} ∨ tk s = tk {6} ∨ tk s = tk {7})
-    (ht : tk t ⊆ tk {3}) (hne : (tk s ∩ tk t).Nonempty) :
-    ∃ k : Fin 4, tk s ∩ tk t = tk (petalCode k) := by
-  rcases hs with h | h | h | h
-  · have h0 : tk {4} ∩ tk {3} = tk (petalCode 0) := by decide
-    have hsub : tk s ∩ tk t ⊆ tk (petalCode 0) := by rw [← h0, ← h]; exact Finset.inter_subset_inter_left ht
-    refine ⟨0, Finset.Subset.antisymm hsub ?_⟩
-    rcases hne with ⟨c, hc⟩
-    have hc' := hsub hc
-    have hsing : tk (petalCode 0) = {{1, 2, 3, 4}} := by decide
-    rw [hsing] at hc' ⊢
-    rw [Finset.mem_singleton] at hc'
-    subst hc'; intro x hx; rw [Finset.mem_singleton.mp hx]; exact hc
-  · have h1 : tk {5} ∩ tk {3} = tk (petalCode 1) := by decide
-    have hsub : tk s ∩ tk t ⊆ tk (petalCode 1) := by rw [← h1, ← h]; exact Finset.inter_subset_inter_left ht
-    refine ⟨1, Finset.Subset.antisymm hsub ?_⟩
-    rcases hne with ⟨c, hc⟩
-    have hc' := hsub hc
-    have hsing : tk (petalCode 1) = {{0, 2, 3, 5}} := by decide
-    rw [hsing] at hc' ⊢
-    rw [Finset.mem_singleton] at hc'
-    subst hc'; intro x hx; rw [Finset.mem_singleton.mp hx]; exact hc
-  · have h2 : tk {6} ∩ tk {3} = tk (petalCode 2) := by decide
-    have hsub : tk s ∩ tk t ⊆ tk (petalCode 2) := by rw [← h2, ← h]; exact Finset.inter_subset_inter_left ht
-    refine ⟨2, Finset.Subset.antisymm hsub ?_⟩
-    rcases hne with ⟨c, hc⟩
-    have hc' := hsub hc
-    have hsing : tk (petalCode 2) = {{0, 1, 3, 6}} := by decide
-    rw [hsing] at hc' ⊢
-    rw [Finset.mem_singleton] at hc'
-    subst hc'; intro x hx; rw [Finset.mem_singleton.mp hx]; exact hc
-  · have h3 : tk {7} ∩ tk {3} = tk (petalCode 3) := by decide
-    have hsub : tk s ∩ tk t ⊆ tk (petalCode 3) := by rw [← h3, ← h]; exact Finset.inter_subset_inter_left ht
-    refine ⟨3, Finset.Subset.antisymm hsub ?_⟩
-    rcases hne with ⟨c, hc⟩
-    have hc' := hsub hc
-    have hsing : tk (petalCode 3) = {{0, 1, 2, 3, 7}} := by decide
-    rw [hsing] at hc' ⊢
-    rw [Finset.mem_singleton] at hc'
-    subst hc'; intro x hx; rw [Finset.mem_singleton.mp hx]; exact hc
-
-set_option maxHeartbeats 1600000 in
-set_option maxRecDepth 8192 in
-private lemma C3_noWheel : ∀ a b c t : Finset (Fin 8), ¬ IsWheel C3 a b c t := by
-  intro a b c t hW
-  have hW1 := hW 3 U1 U1_open U1_realizes
-  have hW2 := hW 2 U2 U2_open U2_realizes
-  rcases hW1 with ⟨⟨hAB, hAD, hBD, hcore_ne⟩, hcoreT, hseg1⟩
-  rcases hW2 with ⟨_, _, hseg2⟩
-  -- Translate W(i) and W(ii) to finite trunks:
-  have hAB_tk : tk a ∩ tk b = tk a ∩ tk b ∩ tk c := by
-    simp only [← tk_union]
-    exact tk_eq_of_region_eq U1 U1_realizes (by simpa [region_inter_eq] using hAB)
-  have hAD_tk : tk a ∩ tk c = tk a ∩ tk b ∩ tk c := by
-    simp only [← tk_union]
-    exact tk_eq_of_region_eq U1 U1_realizes (by simpa [region_inter_eq] using hAD)
-  have hBD_tk : tk b ∩ tk c = tk a ∩ tk b ∩ tk c := by
-    simp only [← tk_union]
-    exact tk_eq_of_region_eq U1 U1_realizes (by simpa [region_inter_eq] using hBD)
-  have hcore_tk_ne : (tk a ∩ tk b ∩ tk c).Nonempty := by
-    simp only [← tk_union]
-    exact tk_nonempty_of_region_nonempty U1 U1_realizes (by simpa [region_inter_eq] using hcore_ne)
-  have hcoreT_tk : tk a ∩ tk b ∩ tk c ∩ tk t = ∅ := by
-    simp only [← tk_union]
-    exact tk_empty_of_region_empty U1 U1_realizes (by simpa [region_inter_eq] using hcoreT)
-  -- Case split on tk t:
-  rcases tk_petal_or_in_U3 t with ht_full | ht4 | ht5 | ht6 | ht7 | ht_core | ht_U3
-  · -- tk t = tk ∅: impossible since core_tk_ne and core ∩ tk t = ∅
-    rcases hcore_tk_ne with ⟨x, hx⟩
-    have hxt : x ∈ tk t := by
-      rw [ht_full]; exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_inter.mp (Finset.mem_inter.mp hx).1).1).1, Finset.empty_subset _⟩
-    have hx' : x ∈ tk a ∩ tk b ∩ tk c ∩ tk t := Finset.mem_inter.mpr ⟨hx, hxt⟩
-    rw [hcoreT_tk] at hx'; exact Finset.notMem_empty x hx'
-  · -- tk t = tk {4}: use U2!
-    have hconvT : Convex ℝ (region U2 t) := U2_region_convex t (Or.inr (Or.inl ht4))
-    have hconvAT : Convex ℝ (region U2 a ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 0 (a ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inl h))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvBT : Convex ℝ (region U2 b ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 0 (b ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inl h))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvDT : Convex ℝ (region U2 c ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 0 (c ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inl h))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    rcases hseg2 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, _, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    have hDT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨y, hy⟩)
-    -- Each nonempty sub-trunk of tk {4} contains {1,2,3,4} or {4,5,6,7} -> pigeonhole!
-    have hmem2 : ∀ s : Finset (Fin 8), tk s ⊆ tk {4} → (tk s).Nonempty →
-        ({1, 2, 3, 4} : Finset (Fin 8)) ∈ tk s ∨ ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk s :=
-      forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-    have h1 := hmem2 (a ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) hAT_ne
-    have h2 := hmem2 (b ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) hBT_ne
-    have h3 := hmem2 (c ∪ t) (by rw [tk_union, ht4]; exact Finset.inter_subset_right) hDT_ne
-    rw [tk_union] at h1 h2 h3
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
-    all_goals
-      try (have hm : ({1, 2, 3, 4} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-      try (have hm : ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-  · -- tk t = tk {5}: use U2!
-    have hconvT : Convex ℝ (region U2 t) := U2_region_convex t (Or.inr (Or.inr (Or.inl ht5)))
-    have hconvAT : Convex ℝ (region U2 a ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 1 (a ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inl h)))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvBT : Convex ℝ (region U2 b ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 1 (b ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inl h)))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvDT : Convex ℝ (region U2 c ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 1 (c ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inl h)))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    rcases hseg2 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, _, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    have hDT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨y, hy⟩)
-    have hmem2 : ∀ s : Finset (Fin 8), tk s ⊆ tk {5} → (tk s).Nonempty →
-        ({0, 2, 3, 5} : Finset (Fin 8)) ∈ tk s ∨ ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk s :=
-      forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-    have h1 := hmem2 (a ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) hAT_ne
-    have h2 := hmem2 (b ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) hBT_ne
-    have h3 := hmem2 (c ∪ t) (by rw [tk_union, ht5]; exact Finset.inter_subset_right) hDT_ne
-    rw [tk_union] at h1 h2 h3
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
-    all_goals
-      try (have hm : ({0, 2, 3, 5} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-      try (have hm : ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-  · -- tk t = tk {6}: use U2!
-    have hconvT : Convex ℝ (region U2 t) := U2_region_convex t (Or.inr (Or.inr (Or.inr (Or.inl ht6))))
-    have hconvAT : Convex ℝ (region U2 a ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 2 (a ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inl h))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvBT : Convex ℝ (region U2 b ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 2 (b ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inl h))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvDT : Convex ℝ (region U2 c ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 2 (c ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inl h))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    rcases hseg2 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, _, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    have hDT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨y, hy⟩)
-    have hmem2 : ∀ s : Finset (Fin 8), tk s ⊆ tk {6} → (tk s).Nonempty →
-        ({0, 1, 3, 6} : Finset (Fin 8)) ∈ tk s ∨ ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk s :=
-      forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-    have h1 := hmem2 (a ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) hAT_ne
-    have h2 := hmem2 (b ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) hBT_ne
-    have h3 := hmem2 (c ∪ t) (by rw [tk_union, ht6]; exact Finset.inter_subset_right) hDT_ne
-    rw [tk_union] at h1 h2 h3
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
-    all_goals
-      try (have hm : ({0, 1, 3, 6} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-      try (have hm : ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-  · -- tk t = tk {7}: use U2!
-    have hconvT : Convex ℝ (region U2 t) := U2_region_convex t (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ht7)))))
-    have hconvAT : Convex ℝ (region U2 a ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 3 (a ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvBT : Convex ℝ (region U2 b ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 3 (b ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    have hconvDT : Convex ℝ (region U2 c ∩ region U2 t) := by
-      rw [region_inter_eq]
-      rcases tk_sub_petal_class 3 (c ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) with h|h|h|h
-      · exact U2_region_convex _ (Or.inl h)
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
-      · exact U2_region_convex _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
-    rcases hseg2 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, _, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    have hDT_ne := tk_nonempty_of_region_nonempty U2 U2_realizes (by rw [← region_inter_eq]; exact ⟨y, hy⟩)
-    have hmem2 : ∀ s : Finset (Fin 8), tk s ⊆ tk {7} → (tk s).Nonempty →
-        ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s ∨ ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk s :=
-      forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-    have h1 := hmem2 (a ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) hAT_ne
-    have h2 := hmem2 (b ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) hBT_ne
-    have h3 := hmem2 (c ∪ t) (by rw [tk_union, ht7]; exact Finset.inter_subset_right) hDT_ne
-    rw [tk_union] at h1 h2 h3
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
-    all_goals
-      try (have hm : ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-      try (have hm : ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-            simp only [Finset.mem_inter] at h1 h2 h3
-            first
-            | (have := hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hAD_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h1.2⟩)
-            | (have := hBD_tk ▸ Finset.mem_inter.mpr ⟨h2.1, h3.1⟩; exact Finset.mem_inter.mpr ⟨this, h2.2⟩)
-           rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm)
-  · -- tk t = tk {4,5,6,7} (singleton): use U1!
-    have ht_not : tk t ≠ tk ∅ ∧ tk t ≠ tk {4} ∧ tk t ≠ tk {5} ∧ tk t ≠ tk {6} ∧ tk t ≠ tk {7} := by
-      rw [ht_core]; decide
-    have hconvT := U1_region_convex t ht_not.2
-    have hconvAT : Convex ℝ (region U1 a ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    have hconvBT : Convex ℝ (region U1 b ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    have hconvDT : Convex ℝ (region U1 c ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    rcases hseg1 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, _, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U1 U1_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U1 U1_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    rcases hAT_ne with ⟨c1, hc1⟩; rcases hBT_ne with ⟨c2, hc2⟩
-    rw [tk_union, Finset.mem_inter] at hc1 hc2
-    have hsing : tk {4, 5, 6, 7} = {{4, 5, 6, 7}} := by decide
-    have hc1' : c1 = {4, 5, 6, 7} := Finset.mem_singleton.mp (hsing ▸ ht_core ▸ hc1.2)
-    have hc2' : c2 = {4, 5, 6, 7} := Finset.mem_singleton.mp (hsing ▸ ht_core ▸ hc2.2)
-    subst hc1'; subst hc2'
-    have hm : ({4, 5, 6, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t := by
-      have := hAB_tk ▸ Finset.mem_inter.mpr ⟨hc1.1, hc2.1⟩
-      exact Finset.mem_inter.mpr ⟨this, hc1.2⟩
-    rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm
-  · -- tk t ⊆ tk {3}: use U1!
-    have ht_not : tk t ≠ tk ∅ ∧ tk t ≠ tk {4} ∧ tk t ≠ tk {5} ∧ tk t ≠ tk {6} ∧ tk t ≠ tk {7} := by
-      have h : ∀ s : Finset (Fin 8), tk s ⊆ tk {3} →
-          tk s ≠ tk ∅ ∧ tk s ≠ tk {4} ∧ tk s ≠ tk {5} ∧ tk s ≠ tk {6} ∧ tk s ≠ tk {7} :=
-        forall_finset8 fun b0 b1 b2 b3 => by cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> decide
-      exact h t ht_U3
-    have hconvT := U1_region_convex t ht_not.2
-    have hconvAT : Convex ℝ (region U1 a ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    have hconvBT : Convex ℝ (region U1 b ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    have hconvDT : Convex ℝ (region U1 c ∩ region U1 t) := by
-      rw [region_inter_eq]; exact U1_region_convex _ (tk_nonpetal_sub t ht_not _ (by rw [tk_union]; exact Finset.inter_subset_right))
-    rcases hseg1 hconvT hconvAT hconvBT hconvDT with ⟨x, hx, y, hy, z, hzs, hz⟩
-    have hAT_ne := tk_nonempty_of_region_nonempty U1 U1_realizes (by rw [← region_inter_eq]; exact ⟨x, hx⟩)
-    have hBT_ne := tk_nonempty_of_region_nonempty U1 U1_realizes (by rw [← region_inter_eq]; exact ⟨z, hz⟩)
-    have hDT_ne := tk_nonempty_of_region_nonempty U1 U1_realizes (by rw [← region_inter_eq]; exact ⟨y, hy⟩)
-    rw [tk_union] at hAT_ne hBT_ne hDT_ne
-    -- None of tk a, tk b, tk c can equal tk ∅ (otherwise core = one of the others, contradicting nonempty ∩ tk t):
-    have ha_nfull : tk a ≠ tk ∅ := by
-      intro hfull
-      rcases hBT_ne with ⟨w, hw⟩
-      have hw_ab : w ∈ tk a ∩ tk b := by
-        refine Finset.mem_inter.mpr ⟨?_, (Finset.mem_inter.mp hw).1⟩
-        rw [hfull]; exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1, Finset.empty_subset _⟩
-      have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t := Finset.mem_inter.mpr ⟨hAB_tk ▸ hw_ab, (Finset.mem_inter.mp hw).2⟩
-      rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-    have hb_nfull : tk b ≠ tk ∅ := by
-      intro hfull
-      rcases hAT_ne with ⟨w, hw⟩
-      have hw_ab : w ∈ tk a ∩ tk b := by
-        refine Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hw).1, ?_⟩
-        rw [hfull]; exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1, Finset.empty_subset _⟩
-      have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t := Finset.mem_inter.mpr ⟨hAB_tk ▸ hw_ab, (Finset.mem_inter.mp hw).2⟩
-      rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-    have hc_nfull : tk c ≠ tk ∅ := by
-      intro hfull
-      rcases hAT_ne with ⟨w, hw⟩
-      have hw_ac : w ∈ tk a ∩ tk c := by
-        refine Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hw).1, ?_⟩
-        rw [hfull]; exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1, Finset.empty_subset _⟩
-      have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t := Finset.mem_inter.mpr ⟨hAD_tk ▸ hw_ac, (Finset.mem_inter.mp hw).2⟩
-      rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-    rcases hcore_tk_ne with ⟨c0, hc0⟩
-    have hc0_a : c0 ∈ tk a := (Finset.mem_inter.mp (Finset.mem_inter.mp hc0).1).1
-    have hc0_b : c0 ∈ tk b := (Finset.mem_inter.mp (Finset.mem_inter.mp hc0).1).2
-    have hc0_c : c0 ∈ tk c := (Finset.mem_inter.mp hc0).2
-    have hc0_nt : c0 ∉ tk t := fun ht0 => by
-      have hm : c0 ∈ tk a ∩ tk b ∩ tk c ∩ tk t := Finset.mem_inter.mpr ⟨hc0, ht0⟩
-      rw [hcoreT_tk] at hm; exact Finset.notMem_empty c0 hm
-    by_cases hc0_U3 : c0 ∈ tk {3}
-    · -- Impossible! Every non-full trunk containing c0 ∈ tk {3} \ tk t and meeting tk t ⊆ tk {3} must contain {0,1,2,3,7} ∈ tk t!
-      have h01237 : ∀ s : Finset (Fin 8), tk s ≠ tk ∅ → c0 ∈ tk s → (tk s ∩ tk t).Nonempty →
-          ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s ∩ tk t := by
-        intro s hs_nf hsc0 hst
-        have hcheck : ∀ s1 : Finset (Fin 8), tk s1 ≠ tk ∅ →
-            ∀ c1 ∈ tk s1, c1 ∈ tk {3} → ∀ c2 ∈ tk s1, c2 ∈ tk {3} → c1 ≠ c2 →
-            ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s1 :=
-          forall_finset8 fun b0 b1 b2 b3 b4 b5 b6 b7 => by
-            cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;>
-              cases b4 <;> cases b5 <;> cases b6 <;> cases b7 <;> decide
-        rcases hst with ⟨c2, hc2⟩
-        rw [Finset.mem_inter] at hc2
-        have hne : c0 ≠ c2 := fun heq => hc0_nt (heq ▸ hc2.2)
-        have h1 : ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk s :=
-          hcheck s hs_nf c0 hsc0 hc0_U3 c2 hc2.1 (ht_U3 hc2.2) hne
-        -- Also {0,1,2,3,7} ∈ tk t because tk t ⊆ tk {3} and c2 ∈ tk t cannot be one of the 3 non-01237 singletons if c0 ∈ tk s...
-        -- Wait: check if c2 could be {1,2,3,4} while tk t = {{1,2,3,4}}!
-        -- If tk t = {{1,2,3,4}}, then tk a ∩ tk t and tk b ∩ tk t are both nonempty subsets of a 1-element set!
-        have hcases_t := tk_in_U3_contains_01237_or_singleton t ht_U3 ⟨c2, hc2.2⟩
-        rcases hcases_t with h07 | ht0 | ht1 | ht2
-        · exact Finset.mem_inter.mpr ⟨h1, h07⟩
-        · exfalso
-          rcases hAT_ne with ⟨u1, hu1⟩; rcases hBT_ne with ⟨u2, hu2⟩
-          rw [Finset.mem_inter] at hu1 hu2
-          have hsing : tk (petalCode 0) = {{1, 2, 3, 4}} := by decide
-          have eu1 : u1 = {1, 2, 3, 4} := Finset.mem_singleton.mp (hsing ▸ ht0 ▸ hu1.2)
-          have eu2 : u2 = {1, 2, 3, 4} := Finset.mem_singleton.mp (hsing ▸ ht0 ▸ hu2.2)
-          subst eu1; subst eu2
-          have hm : ({1, 2, 3, 4} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-            Finset.mem_inter.mpr ⟨hAB_tk ▸ Finset.mem_inter.mpr ⟨hu1.1, hu2.1⟩, hu1.2⟩
-          rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm
-        · exfalso
-          rcases hAT_ne with ⟨u1, hu1⟩; rcases hBT_ne with ⟨u2, hu2⟩
-          rw [Finset.mem_inter] at hu1 hu2
-          have hsing : tk (petalCode 1) = {{0, 2, 3, 5}} := by decide
-          have eu1 : u1 = {0, 2, 3, 5} := Finset.mem_singleton.mp (hsing ▸ ht1 ▸ hu1.2)
-          have eu2 : u2 = {0, 2, 3, 5} := Finset.mem_singleton.mp (hsing ▸ ht1 ▸ hu2.2)
-          subst eu1; subst eu2
-          have hm : ({0, 2, 3, 5} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-            Finset.mem_inter.mpr ⟨hAB_tk ▸ Finset.mem_inter.mpr ⟨hu1.1, hu2.1⟩, hu1.2⟩
-          rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm
-        · exfalso
-          rcases hAT_ne with ⟨u1, hu1⟩; rcases hBT_ne with ⟨u2, hu2⟩
-          rw [Finset.mem_inter] at hu1 hu2
-          have hsing : tk (petalCode 2) = {{0, 1, 3, 6}} := by decide
-          have eu1 : u1 = {0, 1, 3, 6} := Finset.mem_singleton.mp (hsing ▸ ht2 ▸ hu1.2)
-          have eu2 : u2 = {0, 1, 3, 6} := Finset.mem_singleton.mp (hsing ▸ ht2 ▸ hu2.2)
-          subst eu1; subst eu2
-          have hm : ({0, 1, 3, 6} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-            Finset.mem_inter.mpr ⟨hAB_tk ▸ Finset.mem_inter.mpr ⟨hu1.1, hu2.1⟩, hu1.2⟩
-          rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm
-      have h1 := h01237 a ha_nfull hc0_a hAT_ne
-      have h2 := h01237 b hb_nfull hc0_b hBT_ne
-      rw [Finset.mem_inter] at h1 h2
-      have hm : ({0, 1, 2, 3, 7} : Finset (Fin 8)) ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-        Finset.mem_inter.mpr ⟨hAB_tk ▸ Finset.mem_inter.mpr ⟨h1.1, h2.1⟩, h1.2⟩
-      rw [hcoreT_tk] at hm; exact Finset.notMem_empty _ hm
-    · -- c0 ∉ tk {3}: then each of tk a, tk b, tk c meets both tk {3} and its complement!
-      have ha_pet : tk a = tk {4} ∨ tk a = tk {5} ∨ tk a = tk {6} ∨ tk a = tk {7} :=
-        tk_meets_U3_and_outside a ha_nfull ⟨c0, hc0_a, hc0_U3⟩
-          (let ⟨w, hw⟩ := hAT_ne; ⟨w, (Finset.mem_inter.mp hw).1, ht_U3 (Finset.mem_inter.mp hw).2⟩)
-      have hb_pet : tk b = tk {4} ∨ tk b = tk {5} ∨ tk b = tk {6} ∨ tk b = tk {7} :=
-        tk_meets_U3_and_outside b hb_nfull ⟨c0, hc0_b, hc0_U3⟩
-          (let ⟨w, hw⟩ := hBT_ne; ⟨w, (Finset.mem_inter.mp hw).1, ht_U3 (Finset.mem_inter.mp hw).2⟩)
-      have hc_pet : tk c = tk {4} ∨ tk c = tk {5} ∨ tk c = tk {6} ∨ tk c = tk {7} :=
-        tk_meets_U3_and_outside c hc_nfull ⟨c0, hc0_c, hc0_U3⟩
-          (let ⟨w, hw⟩ := hDT_ne; ⟨w, (Finset.mem_inter.mp hw).1, ht_U3 (Finset.mem_inter.mp hw).2⟩)
-      rcases tk_nonempty_petal_sub_U3 a t ha_pet ht_U3 hAT_ne with ⟨ia, hia⟩
-      rcases tk_nonempty_petal_sub_U3 b t hb_pet ht_U3 hBT_ne with ⟨ib, hib⟩
-      rcases tk_nonempty_petal_sub_U3 c t hc_pet ht_U3 hDT_ne with ⟨ic, hic⟩
-      have h_ne_ab : ia ≠ ib := by
-        intro heq; subst heq
-        rcases hAT_ne with ⟨w, hw⟩
-        have hw' : w ∈ tk b ∩ tk t := by rw [hib, ← hia]; exact hw
-        have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-          Finset.mem_inter.mpr ⟨hAB_tk ▸ Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hw).1, (Finset.mem_inter.mp hw').1⟩, (Finset.mem_inter.mp hw).2⟩
-        rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-      have h_ne_ac : ia ≠ ic := by
-        intro heq; subst heq
-        rcases hAT_ne with ⟨w, hw⟩
-        have hw' : w ∈ tk c ∩ tk t := by rw [hic, ← hia]; exact hw
-        have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-          Finset.mem_inter.mpr ⟨hAD_tk ▸ Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hw).1, (Finset.mem_inter.mp hw').1⟩, (Finset.mem_inter.mp hw).2⟩
-        rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-      have h_ne_bc : ib ≠ ic := by
-        intro heq; subst heq
-        rcases hBT_ne with ⟨w, hw⟩
-        have hw' : w ∈ tk c ∩ tk t := by rw [hic, ← hib]; exact hw
-        have hm : w ∈ tk a ∩ tk b ∩ tk c ∩ tk t :=
-          Finset.mem_inter.mpr ⟨hBD_tk ▸ Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hw).1, (Finset.mem_inter.mp hw').1⟩, (Finset.mem_inter.mp hw).2⟩
-        rw [hcoreT_tk] at hm; exact Finset.notMem_empty w hm
-      have hx' : x ∈ petalRegion ia := by
-        rw [← U1_region_petal, ← region_eq_of_tk_eq U1 U1_realizes (by rw [tk_union, hia]), ← region_inter_eq]
-        exact hx
-      have hz' : z ∈ petalRegion ib := by
-        rw [← U1_region_petal, ← region_eq_of_tk_eq U1 U1_realizes (by rw [tk_union, hib]), ← region_inter_eq]
-        exact hz
-      have hy' : y ∈ petalRegion ic := by
-        rw [← U1_region_petal, ← region_eq_of_tk_eq U1 U1_realizes (by rw [tk_union, hic]), ← region_inter_eq]
-        exact hy
-      exact petal_no_segment ia ib ic h_ne_ab h_ne_ac h_ne_bc x hx' y hy' z hzs hz'
-
-/-! ### Section 4: `¬ IsConvexCode C3` via Triangle Lemma + Jeffs's 4-petal Open Sunflower Theorem -/
-
-private lemma open_convex_combo_closure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {U : Set E} (hopen : IsOpen U) (hconv : Convex ℝ U)
-    {y z : E} (hy : y ∈ closure U) (hz : z ∈ U) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    (1 - t) • y + t • z ∈ U := by
-  by_cases ht1' : t = 1
-  · subst ht1'; simpa using hz
-  · have htlt : t < 1 := lt_of_le_of_ne ht1 ht1'
-    rcases Metric.isOpen_iff.mp hopen z hz with ⟨r, hr, hball⟩
-    have hδ : 0 < (t / (1 - t)) * r := by positivity
-    rcases Metric.mem_closure_iff.mp hy ((t / (1 - t)) * r) hδ with ⟨y', hy'U, hy'd⟩
-    let z' : E := z + ((1 - t) / t) • (y - y')
-    have hz'U : z' ∈ U := by
-      apply hball
-      rw [Metric.mem_ball, dist_eq_norm]
-      have hsub : z' - z = ((1 - t) / t) • (y - y') := by simp [z']
-      rw [hsub, norm_smul, Real.norm_of_nonneg (by positivity)]
-      rw [dist_eq_norm] at hy'd
-      have h1 : (1 - t) / t * ‖y - y'‖ < (1 - t) / t * ((t / (1 - t)) * r) :=
-        mul_lt_mul_of_pos_left hy'd (by positivity)
-      have h2 : (1 - t) / t * ((t / (1 - t)) * r) = r := by
-        field_simp [ne_of_gt ht0, ne_of_gt (sub_pos.mpr htlt)]
-      linarith
-    have hcomb : (1 - t) • y' + t • z' = (1 - t) • y + t • z := by
-      simp only [z', smul_add, smul_sub, smul_smul]
-      have hmul : t * ((1 - t) / t) = 1 - t := by field_simp [ne_of_gt ht0]
-      rw [hmul]
-      abel
-    rw [← hcomb]
-    exact hconv hy'U hz'U (by linarith) (by linarith) (by ring)
-
-private lemma triangle_triple_inter {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {U0 U1 U2 : Set E}
-    (ho0 : IsOpen U0) (ho1 : IsOpen U1) (ho2 : IsOpen U2)
-    (hc0 : Convex ℝ U0) (hc1 : Convex ℝ U1) (hc2 : Convex ℝ U2)
-    {p0 p1 p2 : E}
-    (hp0 : p0 ∈ U1 ∧ p0 ∈ U2 ∧ p0 ∉ U0)
-    (hp1 : p1 ∈ U0 ∧ p1 ∈ U2 ∧ p1 ∉ U1)
-    (hp2 : p2 ∈ U0 ∧ p2 ∈ U1 ∧ p2 ∉ U2)
-    (hcov : ∀ a b c : ℝ, 0 ≤ a → 0 ≤ b → 0 ≤ c → a + b + c = 1 →
-      a • p0 + b • p1 + c • p2 ∈ U0 ∪ U1 ∪ U2) :
-    ∃ a b c : ℝ, 0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c ∧ a + b + c = 1 ∧
-      a • p0 + b • p1 + c • p2 ∈ U0 ∩ U1 ∩ U2 := by
-  let m : ℝ → E := fun s => (1 - s) • p1 + s • p2
-  have hm_cont : Continuous m := by
-    have : Continuous (fun s : ℝ => (1 - s) • p1 + s • p2) := by fun_prop
-    exact this
-  have hm_U0 : ∀ s : ℝ, 0 ≤ s → s ≤ 1 → m s ∈ U0 := fun s hs0 hs1 =>
-    hc0 hp1.1 hp2.1 (by linarith) hs0 (by ring)
-  let S : ℝ → Set ℝ := fun s => {t : ℝ | 0 ≤ t ∧ t ≤ 1 ∧ (1 - t) • p0 + t • m s ∈ U0}
-  let tstar : ℝ → ℝ := fun s => sInf (S s)
-  have hS_bdd : ∀ s, BddBelow (S s) := fun s => ⟨0, fun t ht => ht.1⟩
-  have h1_mem : ∀ s, 0 ≤ s → s ≤ 1 → (1 : ℝ) ∈ S s := fun s hs0 hs1 =>
-    ⟨by norm_num, le_rfl, by simpa using hm_U0 s hs0 hs1⟩
-  have htstar_ge0 : ∀ s, 0 ≤ s → s ≤ 1 → 0 ≤ tstar s := fun s hs0 hs1 =>
-    le_csInf ⟨1, h1_mem s hs0 hs1⟩ fun t ht => ht.1
-  have htstar_lt1 : ∀ s, 0 ≤ s → s ≤ 1 → tstar s < 1 := by
-    intro s hs0 hs1
-    have hcont : Continuous (fun t : ℝ => (1 - t) • p0 + t • m s) := by fun_prop
-    have hopen : IsOpen ((fun t : ℝ => (1 - t) • p0 + t • m s) ⁻¹' U0) := ho0.preimage hcont
-    have h1in : (1 : ℝ) ∈ (fun t : ℝ => (1 - t) • p0 + t • m s) ⁻¹' U0 := by simpa using hm_U0 s hs0 hs1
-    rcases Metric.isOpen_iff.mp hopen 1 h1in with ⟨δ, hδ, hball⟩
-    let t1 := max (0 : ℝ) (1 - δ / 2)
-    have ht1_lt : t1 < 1 := max_lt (by norm_num) (by linarith)
-    have ht1_mem : t1 ∈ S s := by
-      refine ⟨le_max_left _ _, le_of_lt ht1_lt, hball ?_⟩
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor <;> [linarith [le_max_right (0 : ℝ) (1 - δ / 2)]; linarith]
-    exact lt_of_le_of_lt (csInf_le (hS_bdd s) ht1_mem) ht1_lt
-  have hgt_mem : ∀ s, 0 ≤ s → s ≤ 1 → ∀ t, tstar s < t → t ≤ 1 → (1 - t) • p0 + t • m s ∈ U0 := by
-    intro s hs0 hs1 t ht ht1
-    rcases exists_lt_of_csInf_lt ⟨1, h1_mem s hs0 hs1⟩ ht with ⟨t', ht'S, ht'lt⟩
-    by_cases ht1' : t = 1
-    · subst ht1'; simpa using hm_U0 s hs0 hs1
-    · have ht'lt1 : t' < 1 := lt_of_lt_of_le ht'lt ht1
-      let α : ℝ := (1 - t) / (1 - t')
-      have hα0 : 0 ≤ α := div_nonneg (by linarith) (by linarith)
-      have hα1 : α ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
-      have hcomb : (1 - t) • p0 + t • m s =
-          α • ((1 - t') • p0 + t' • m s) + (1 - α) • m s := by
-        simp only [smul_add, smul_smul]
-        have h1' : α * (1 - t') = 1 - t := by simp only [α]; field_simp [ne_of_gt (sub_pos.mpr ht'lt1)]
-        have h2' : α * t' + (1 - α) = t := by
-          simp only [α]; field_simp [ne_of_gt (sub_pos.mpr ht'lt1)]; ring
-        rw [h1', add_assoc, ← add_smul, h2']
-      rw [hcomb]
-      exact hc0 ht'S.2.2 (hm_U0 s hs0 hs1) hα0 (by linarith) (by ring)
-  have hq_not_U0 : ∀ s, 0 ≤ s → s ≤ 1 → (1 - tstar s) • p0 + tstar s • m s ∉ U0 := by
-    intro s hs0 hs1 hin
-    by_cases h0 : tstar s = 0
-    · rw [h0] at hin; simp at hin; exact hp0.2.2 hin
-    · have hpos : 0 < tstar s := lt_of_le_of_ne (htstar_ge0 s hs0 hs1) (Ne.symm h0)
-      have hcont : Continuous (fun t : ℝ => (1 - t) • p0 + t • m s) := by fun_prop
-      rcases Metric.isOpen_iff.mp (ho0.preimage hcont) (tstar s) hin with ⟨δ, hδ, hball⟩
-      let t1 := max (0 : ℝ) (tstar s - δ / 2)
-      have ht1_lt : t1 < tstar s := max_lt hpos (by linarith)
-      have ht1_mem : t1 ∈ S s := by
-        refine ⟨le_max_left _ _, le_of_lt (lt_trans ht1_lt (htstar_lt1 s hs0 hs1)), hball ?_⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> [linarith [le_max_right (0 : ℝ) (tstar s - δ / 2)]; linarith]
-      linarith [csInf_le (hS_bdd s) ht1_mem]
-  -- Continuity of tstar on [0, 1]
-  have htstar_cont : ContinuousOn tstar (Set.Icc 0 1) := by
-    intro s0 hs0
-    rw [Metric.continuousWithinAt_iff]
-    intro ε hε
-    -- Upper bound: tstar s < tstar s0 + ε
-    let t1 := min (1 : ℝ) (tstar s0 + ε / 2)
-    have ht1_gt : tstar s0 < t1 := lt_min (htstar_lt1 s0 hs0.1 hs0.2) (by linarith)
-    have ht1_in : (1 - t1) • p0 + t1 • m s0 ∈ U0 :=
-      hgt_mem s0 hs0.1 hs0.2 t1 ht1_gt (min_le_left _ _)
-    have hcont1 : Continuous (fun s : ℝ => (1 - t1) • p0 + t1 • m s) := by fun_prop
-    rcases Metric.isOpen_iff.mp (ho0.preimage hcont1) s0 ht1_in with ⟨δ1, hδ1, hball1⟩
-    -- Lower bound: tstar s0 - ε < tstar s
-    have hlow : ∃ δ2 > 0, ∀ s ∈ Set.Icc (0 : ℝ) 1, dist s s0 < δ2 → tstar s0 - ε < tstar s := by
-      by_cases hsmall : tstar s0 ≤ ε / 2
-      · refine ⟨1, one_pos, fun s hs _ => by linarith [htstar_ge0 s hs.1 hs.2]⟩
-      · push_neg at hsmall
-        let t2 := tstar s0 - ε / 2
-        have ht2_pos : 0 < t2 := by dsimp only [t2]; linarith
-        have ht2_lt : t2 < tstar s0 := by dsimp only [t2]; linarith
-        have htstar_lt : tstar s0 < 1 := htstar_lt1 s0 hs0.1 hs0.2
-        have h1mt2_pos : 0 < 1 - t2 := by linarith
-        let α : ℝ := (1 - tstar s0) / (1 - t2)
-        have hα0 : 0 < α := div_pos (by linarith) h1mt2_pos
-        have hα1 : α < 1 := (div_lt_one h1mt2_pos).mpr (by linarith)
-        let w : ℝ → E := fun s => m s0 + (α * t2 / (1 - α)) • (m s0 - m s)
-        have hw_cont : Continuous w := by fun_prop
-        have hw0 : w s0 ∈ U0 := by simpa [w] using hm_U0 s0 hs0.1 hs0.2
-        rcases Metric.isOpen_iff.mp (ho0.preimage hw_cont) s0 hw0 with ⟨δ2, hδ2, hball2⟩
-        refine ⟨δ2, hδ2, fun s hs hds => ?_⟩
-        by_contra hle
-        push_neg at hle
-        -- tstar s ≤ tstar s0 - ε < t2, so (1 - t2) p0 + t2 m s ∈ U0!
-        have hzU0 : (1 - t2) • p0 + t2 • m s ∈ U0 :=
-          hgt_mem s hs.1 hs.2 t2 (by dsimp only [t2]; linarith) (by dsimp only [t2]; linarith)
-        have hwU0 : w s ∈ U0 := hball2 hds
-        have hcomb : α • ((1 - t2) • p0 + t2 • m s) + (1 - α) • w s =
-            (1 - tstar s0) • p0 + tstar s0 • m s0 := by
-          simp only [w, smul_add, smul_sub, smul_smul]
-          have h1' : α * (1 - t2) = 1 - tstar s0 := by simp only [α]; field_simp [ne_of_gt h1mt2_pos]
-          have h2' : (1 - α) * (α * t2 / (1 - α)) = α * t2 := by field_simp [ne_of_gt (sub_pos.mpr hα1)]
-          have h3' : (1 - α) + α * t2 = tstar s0 := by
-            simp only [α]; field_simp [ne_of_gt h1mt2_pos]; ring
-          rw [h1', h2']
-          have hcancel : (α * t2) • m s + ((1 - α) • m s0 + ((α * t2) • m s0 - (α * t2) • m s)) =
-              ((1 - α) + α * t2) • m s0 := by rw [add_smul]; abel
-          rw [add_assoc, hcancel, h3']
-        have hq0_in : (1 - tstar s0) • p0 + tstar s0 • m s0 ∈ U0 := by
-          rw [← hcomb]; exact hc0 hzU0 hwU0 (le_of_lt hα0) (by linarith) (by ring)
-        exact hq_not_U0 s0 hs0.1 hs0.2 hq0_in
-    rcases hlow with ⟨δ2, hδ2, hlow_fn⟩
-    refine ⟨min δ1 δ2, lt_min hδ1 hδ2, fun s hs hds => ?_⟩
-    have hds1 : dist s s0 < δ1 := lt_of_lt_of_le hds (min_le_left _ _)
-    have hds2 : dist s s0 < δ2 := lt_of_lt_of_le hds (min_le_right _ _)
-    have ht1_S : t1 ∈ S s := ⟨by linarith [htstar_ge0 s0 hs0.1 hs0.2], min_le_left _ _, hball1 hds1⟩
-    have hup : tstar s ≤ t1 := csInf_le (hS_bdd s) ht1_S
-    have hup' : tstar s < tstar s0 + ε := lt_of_le_of_lt (le_trans hup (min_le_right _ _)) (by linarith)
-    have hlo' : tstar s0 - ε < tstar s := hlow_fn s hs hds2
-    rw [Real.dist_eq, abs_lt]
-    exact ⟨by linarith, by linarith⟩
-  -- Define continuous curve q(s) on [0, 1] inside U1 ∪ U2
-  let q : ℝ → E := fun s => (1 - tstar s) • p0 + tstar s • m s
-  have hq_cont : ContinuousOn q (Set.Icc 0 1) := by
-    have h1 : ContinuousOn (fun s => (1 - tstar s) • p0) (Set.Icc 0 1) :=
-      (continuousOn_const.sub htstar_cont).smul continuousOn_const
-    have h2 : ContinuousOn (fun s => tstar s • m s) (Set.Icc 0 1) :=
-      htstar_cont.smul hm_cont.continuousOn
-    exact h1.add h2
-  have hq_cov : ∀ s ∈ Set.Icc (0 : ℝ) 1, q s ∈ U1 ∪ U2 := by
-    intro s hs
-    have hge := htstar_ge0 s hs.1 hs.2
-    have hlt := htstar_lt1 s hs.1 hs.2
-    have hq_eq : q s = (1 - tstar s) • p0 + (tstar s * (1 - s)) • p1 + (tstar s * s) • p2 := by
-      simp only [q, m, smul_add, smul_smul]; abel
-    have hmem3 := hcov (1 - tstar s) (tstar s * (1 - s)) (tstar s * s)
-      (by linarith) (mul_nonneg hge (by linarith [hs.2])) (mul_nonneg hge hs.1) (by ring)
-    rw [← hq_eq] at hmem3
-    rcases hmem3 with (hU0 | hU1) | hU2
-    · exact absurd hU0 (hq_not_U0 s hs.1 hs.2)
-    · exact Or.inl hU1
-    · exact Or.inr hU2
-  have hq0_U2 : q 0 ∈ U2 := by
-    have hge := htstar_ge0 0 le_rfl zero_le_one
-    have hlt := htstar_lt1 0 le_rfl zero_le_one
-    have hm0 : m 0 = p1 := by simp [m]
-    simpa [q, hm0] using hc2 hp0.2.1 hp1.2.1 (by linarith) hge (by ring)
-  have hq1_U1 : q 1 ∈ U1 := by
-    have hge := htstar_ge0 1 zero_le_one le_rfl
-    have hlt := htstar_lt1 1 zero_le_one le_rfl
-    have hm1 : m 1 = p2 := by simp [m]
-    simpa [q, hm1] using hc1 hp0.1 hp2.2.1 (by linarith) hge (by ring)
-  -- Apply connectedness of q '' [0, 1]!
-  have hconn : IsConnected (q '' Set.Icc 0 1) := (isConnected_Icc (zero_le_one : (0 : ℝ) ≤ 1)).image q hq_cont
-  have hsub : q '' Set.Icc 0 1 ⊆ U1 ∪ U2 := by rintro _ ⟨s, hs, rfl⟩; exact hq_cov s hs
-  have hne1 : (q '' Set.Icc 0 1 ∩ U1).Nonempty := ⟨q 1, ⟨1, ⟨zero_le_one, le_rfl⟩, rfl⟩, hq1_U1⟩
-  have hne2 : (q '' Set.Icc 0 1 ∩ U2).Nonempty := ⟨q 0, ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩, hq0_U2⟩
-  rcases hconn.isPreconnected U1 U2 ho1 ho2 hsub hne1 hne2 with ⟨_, ⟨s0, hs0, rfl⟩, hU1, hU2⟩
-  -- Nudge t slightly above tstar s0 into U0 while remaining in U1 ∩ U2!
-  have hcont_t : Continuous (fun t : ℝ => (1 - t) • p0 + t • m s0) := by fun_prop
-  have hopen12 : IsOpen ((fun t : ℝ => (1 - t) • p0 + t • m s0) ⁻¹' (U1 ∩ U2)) :=
-    (ho1.inter ho2).preimage hcont_t
-  rcases Metric.isOpen_iff.mp hopen12 (tstar s0) ⟨hU1, hU2⟩ with ⟨δ, hδ, hball⟩
-  let t3 := min (1 : ℝ) (tstar s0 + δ / 2)
-  have ht3_gt : tstar s0 < t3 := lt_min (htstar_lt1 s0 hs0.1 hs0.2) (by linarith)
-  have ht3_le1 : t3 ≤ 1 := min_le_left _ _
-  have ht3_ge0 : 0 ≤ t3 := le_of_lt (lt_of_le_of_lt (htstar_ge0 s0 hs0.1 hs0.2) ht3_gt)
-  have ht3_U0 : (1 - t3) • p0 + t3 • m s0 ∈ U0 := hgt_mem s0 hs0.1 hs0.2 t3 ht3_gt ht3_le1
-  have ht3_U12 : (1 - t3) • p0 + t3 • m s0 ∈ U1 ∩ U2 := by
-    apply hball
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> [linarith; linarith [min_le_right (1 : ℝ) (tstar s0 + δ / 2)]]
-  refine ⟨1 - t3, t3 * (1 - s0), t3 * s0, by linarith, mul_nonneg ht3_ge0 (by linarith [hs0.2]),
-    mul_nonneg ht3_ge0 hs0.1, by ring, ?_⟩
-  have heq : (1 - t3) • p0 + (t3 * (1 - s0)) • p1 + (t3 * s0) • p2 = (1 - t3) • p0 + t3 • m s0 := by
-    simp only [m, smul_add, smul_smul]; abel
-  rw [heq]
-  exact ⟨⟨ht3_U0, ht3_U12.1⟩, ht3_U12.2⟩
-
--- Jeffs's Open Sunflower Theorem for d = 1, 2, 3 using the z0 = -t • v maximization trick!
-private lemma sunflower_R1
-    (V : Fin 2 → Set R1) (core : Set R1)
-    (hinter : V 0 ∩ V 1 = core)
-    (v : R1) (hv : v ≠ 0) (c : ℝ)
-    (hcore_lt : ∀ x ∈ core, ⟪v, x⟫ < c)
-    (p : Fin 2 → R1) (hpV : ∀ i, p i ∈ V i) (hpH : ∀ i, ⟪v, p i⟫ = c) : False := by
-  have hv0 : v 0 ≠ 0 := by
-    intro h; apply hv; ext i; fin_cases i; exact h
-  have hp01 : p 0 = p 1 := by
-    ext i; fin_cases i
-    have h0 := hpH 0; have h1 := hpH 1
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_one] at h0 h1
-    have : v 0 * p 0 0 = v 0 * p 1 0 := by linarith
-    exact mul_left_cancel₀ hv0 this
-  have hmem : p 0 ∈ core := by rw [← hinter]; exact ⟨hpV 0, hp01 ▸ hpV 1⟩
-  linarith [hcore_lt (p 0) hmem, hpH 0]
-
--- Common step: given open convex sunflower V : Fin (k+1) → Set E in EuclideanSpace ℝ (Fin d),
--- restrict to a bounded open ball B(0, R) and find a supporting hyperplane H0 = {⟪v', x - p⟫ = 0}
--- with ⟪v', x - p⟫ ≤ -(1/2) ‖x - p‖^2 for all x ∈ closure core', p ∈ closure core', and q̂_i ∈ V_i ∩ H0!
-private lemma sunflower_supporting_hyperplane {d m : ℕ}
-    (V : Fin m → Set (EuclideanSpace ℝ (Fin d)))
-    (core : Set (EuclideanSpace ℝ (Fin d)))
-    (hopen : ∀ i, IsOpen (V i)) (hconv : ∀ i, Convex ℝ (V i))
-    (hcore_sub : ∀ i, core ⊆ V i) (hcore_open : IsOpen core) (hcore_conv : Convex ℝ core)
-    (h0_core : (0 : EuclideanSpace ℝ (Fin d)) ∈ core)
-    (v : EuclideanSpace ℝ (Fin d)) (hv : v ≠ 0) (c : ℝ)
-    (hcore_lt : ∀ x ∈ core, ⟪v, x⟫ < c)
-    (p_in : Fin m → EuclideanSpace ℝ (Fin d)) (hpV : ∀ i, p_in i ∈ V i) (hpH : ∀ i, ⟪v, p_in i⟫ = c) :
-    ∃ (R : ℝ) (v' p0 : EuclideanSpace ℝ (Fin d)) (qhat : Fin m → EuclideanSpace ℝ (Fin d)),
-      0 < R ∧ v' ≠ 0 ∧ p0 ∈ closure (core ∩ Metric.ball 0 R) ∧
-      (∀ x ∈ closure (core ∩ Metric.ball 0 R), ⟪v', x - p0⟫ ≤ -(1/2) * ‖x - p0‖ ^ 2) ∧
-      ⟪v', (0 : EuclideanSpace ℝ (Fin d)) - p0⟫ < 0 ∧
-      (∀ i, qhat i ∈ V i ∩ Metric.ball 0 R ∧ ⟪v', qhat i - p0⟫ = 0) := by
-  have hv_pos : 0 < ‖v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv)
-  -- Nudge each p_in i slightly in direction +v so ⟪v, p'_i⟫ > c while still in V i:
-  have hnudge : ∀ i : Fin m, ∃ p' ∈ V i, c < ⟪v, p'⟫ := by
-    intro i
-    rcases Metric.isOpen_iff.mp (hopen i) (p_in i) (hpV i) with ⟨r, hr, hball⟩
-    let δ := r / (2 * ‖v‖)
-    have hδ : 0 < δ := div_pos hr (by positivity)
-    refine ⟨p_in i + δ • v, hball ?_, ?_⟩
-    · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (le_of_lt hδ)]
-      have : δ * ‖v‖ = r / 2 := by simp only [δ]; field_simp [ne_of_gt (norm_pos_iff.mpr hv)]
-      linarith
-    · rw [inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq, hpH i]
-      nlinarith
-  choose p' hp'V hp'gt using hnudge
-  -- Choose R0 = 1 + ∑ i, (‖p' i‖ + 1) so all p' i ∈ B(0, R0) and 0 ∈ B(0, R0):
-  let R0 : ℝ := 1 + ∑ i : Fin m, (‖p' i‖ + 1)
-  have hR0_ge1 : 1 ≤ R0 := by
-    have hnn : 0 ≤ ∑ i : Fin m, (‖p' i‖ + 1) :=
-      Finset.sum_nonneg fun i _ => by positivity
-    dsimp only [R0]; linarith
-  have hp'_ball : ∀ i : Fin m, p' i ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R0 := by
-    intro i
-    rw [Metric.mem_ball, dist_zero_right]
-    have hle : ‖p' i‖ + 1 ≤ ∑ j : Fin m, (‖p' j‖ + 1) :=
-      Finset.single_le_sum (f := fun j : Fin m => ‖p' j‖ + 1) (fun j _ => by positivity) (Finset.mem_univ i)
-    dsimp only [R0]; linarith
-  have hR0_pos : 0 < R0 := by linarith
-  -- Let δ_min = min_i (⟪v, p' i⟫ - c) > 0? Even simpler: handle m = 0 vs m > 0, or just find t large enough for all i!
-  let K : Set (EuclideanSpace ℝ (Fin d)) := closure (core ∩ Metric.ball 0 R0)
-  have hK_bdd : Bornology.IsBounded K :=
-    (Metric.isBounded_ball.subset Set.inter_subset_right).closure
-  have hK_cpt : IsCompact K := Metric.isCompact_of_isClosed_isBounded isClosed_closure hK_bdd
-  have h0_K : (0 : EuclideanSpace ℝ (Fin d)) ∈ K :=
-    subset_closure ⟨h0_core, Metric.mem_ball_self hR0_pos⟩
-  have hK_ball : ∀ x ∈ K, ‖x‖ ≤ R0 := by
-    intro x hx
-    have hsub : K ⊆ Metric.closedBall 0 R0 :=
-      closure_minimal (Set.inter_subset_right.trans Metric.ball_subset_closedBall) Metric.isClosed_closedBall
-    simpa [Metric.mem_closedBall, dist_zero_right] using hsub hx
-  have hK_le_c : ∀ x ∈ K, ⟪v, x⟫ ≤ c := by
-    intro x hx
-    have hclosed : IsClosed {y : EuclideanSpace ℝ (Fin d) | ⟪v, y⟫ ≤ c} :=
-      isClosed_le (continuous_const.inner continuous_id) continuous_const
-    exact closure_minimal (fun y hy => le_of_lt (hcore_lt y hy.1)) hclosed hx
-  -- Choose t > 0 large enough that for all i, ⟪p0 + t•v, p' i - p0⟫ > 0 for ANY p0 ∈ K!
-  -- Note ⟪p0 + t•v, p' i - p0⟫ = t * ⟪v, p' i - p0⟫ + ⟪p0, p' i - p0⟫ ≥ t*(⟪v, p' i⟫ - c) - 2*R0^2
-  have hex_t : ∃ t : ℝ, 0 < t ∧ ∀ i : Fin m, 2 * R0 ^ 2 < t * (⟪v, p' i⟫ - c) := by
-    -- Pick t = max 1 (∑ i, (2 * R0^2 + 1) / (⟪v, p' i⟫ - c) + 1)
-    let t : ℝ := 1 + ∑ i : Fin m, (2 * R0 ^ 2 + 1) / (⟪v, p' i⟫ - c)
-    have ht_pos : 0 < t := by
-      have hnn : 0 ≤ ∑ i : Fin m, (2 * R0 ^ 2 + 1) / (⟪v, p' i⟫ - c) :=
-        Finset.sum_nonneg fun i _ => div_nonneg (by positivity) (le_of_lt (sub_pos.mpr (hp'gt i)))
-      linarith
-    refine ⟨t, ht_pos, fun i => ?_⟩
-    have hterm : (2 * R0 ^ 2 + 1) / (⟪v, p' i⟫ - c) ≤ ∑ j : Fin m, (2 * R0 ^ 2 + 1) / (⟪v, p' j⟫ - c) :=
-      Finset.single_le_sum (fun j _ => div_nonneg (by positivity) (le_of_lt (sub_pos.mpr (hp'gt j)))) (Finset.mem_univ i)
-    have hgap : 0 < ⟪v, p' i⟫ - c := sub_pos.mpr (hp'gt i)
-    have h1 : (2 * R0 ^ 2 + 1) / (⟪v, p' i⟫ - c) < t := by linarith
-    have h2 : (2 * R0 ^ 2 + 1) < t * (⟪v, p' i⟫ - c) := by
-      have := mul_lt_mul_of_pos_right h1 hgap
-      rwa [div_mul_cancel₀ _ (ne_of_gt hgap)] at this
-    linarith
-  rcases hex_t with ⟨t0, ht0_pos, ht0_big⟩
-  let t : ℝ := max t0 ((R0 + 1) / ‖v‖)
-  have ht_pos : 0 < t := lt_of_lt_of_le ht0_pos (le_max_left _ _)
-  let z0 : EuclideanSpace ℝ (Fin d) := (-t) • v
-  -- Maximize ‖x - z0‖^2 over compact nonempty K!
-  have hcont_f : ContinuousOn (fun x : EuclideanSpace ℝ (Fin d) => ‖x - z0‖ ^ 2) K :=
-    ((continuous_id.sub continuous_const).norm.pow 2).continuousOn
-  rcases hK_cpt.exists_isMaxOn ⟨0, h0_K⟩ hcont_f with ⟨p0, hp0K, hp0max⟩
-  let v' : EuclideanSpace ℝ (Fin d) := p0 - z0
-  have hv'_ne : v' ≠ 0 := by
-    intro heq
-    have hp0z : p0 = z0 := sub_eq_zero.mp heq
-    have hnorm_z : ‖z0‖ = t * ‖v‖ := by
-      simp only [z0, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos ht_pos]
-    have h1 : R0 + 1 ≤ t * ‖v‖ := by
-      have hle : (R0 + 1) / ‖v‖ ≤ t := le_max_right _ _
-      have := mul_le_mul_of_nonneg_right hle (norm_nonneg v)
-      rwa [div_mul_cancel₀ _ (ne_of_gt (norm_pos_iff.mpr hv))] at this
-    have h2 : ‖p0‖ ≤ R0 := hK_ball p0 hp0K
-    rw [hp0z, hnorm_z] at h2
-    linarith
-  have hquad : ∀ x ∈ K, ⟪v', x - p0⟫ ≤ -(1 / 2) * ‖x - p0‖ ^ 2 := by
-    intro x hx
-    have hle : ‖x - z0‖ ^ 2 ≤ ‖p0 - z0‖ ^ 2 := hp0max hx
-    have hsplit : x - z0 = (x - p0) + v' := by simp [v']
-    rw [hsplit, norm_add_sq_real, real_inner_comm v' (x - p0)] at hle
-    linarith
-  have h0_lt : ⟪v', (0 : EuclideanSpace ℝ (Fin d)) - p0⟫ < 0 := by
-    by_cases hp00 : p0 = 0
-    · -- Wait: can p0 = 0? Since 0 ∈ core ∩ B(0, R0) (OPEN!), ∃ ε > 0 with ε • v ∈ core ∩ B(0, R0),
-      -- whose norm to z0 = -t • v is strictly bigger than ‖0 - z0‖!
-      exfalso
-      have hopen0 : IsOpen (core ∩ Metric.ball 0 R0) := hcore_open.inter Metric.isOpen_ball
-      rcases Metric.isOpen_iff.mp hopen0 0 ⟨h0_core, Metric.mem_ball_self hR0_pos⟩ with ⟨r, hr, hball⟩
-      let δ := r / (2 * ‖v‖)
-      have hδ : 0 < δ := div_pos hr (by positivity)
-      have hmem : δ • v ∈ K := subset_closure (hball (by
-        rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (le_of_lt hδ)]
-        have : δ * ‖v‖ = r / 2 := by simp only [δ]; field_simp [ne_of_gt (norm_pos_iff.mpr hv)]
-        linarith))
-      have hle := hquad (δ • v) hmem
-      rw [hp00, sub_zero] at hle
-      have hv'0 : v' = t • v := by simp [v', z0, hp00]
-      rw [hv'0, inner_smul_left, inner_smul_right, real_inner_self_eq_norm_sq] at hle
-      simp only [conj_trivial] at hle
-      have hpos : 0 < t * (δ * ‖v‖ ^ 2) := by positivity
-      have hsq : 0 ≤ ‖δ • v‖ ^ 2 := sq_nonneg _
-      linarith
-    · have hpos : 0 < ‖(0 : EuclideanSpace ℝ (Fin d)) - p0‖ ^ 2 := by
-        rw [zero_sub, norm_neg]; exact sq_pos_of_pos (norm_pos_iff.mpr hp00)
-      linarith [hquad 0 h0_K]
-  -- Now for each i, ⟪v', p' i - p0⟫ > 0, so the segment [0, p' i] ⊆ V i ∩ B(0, R0) crosses {⟪v', x - p0⟫ = 0}!
-  have hcross : ∀ i : Fin m, ∃ q ∈ V i ∩ Metric.ball 0 R0, ⟪v', q - p0⟫ = 0 := by
-    intro i
-    have hgt : 0 < ⟪v', p' i - p0⟫ := by
-      have hv'eq : v' = p0 + t • v := by simp [v', z0]
-      rw [hv'eq, inner_add_left, inner_smul_left]
-      have hsub_v : ⟪v, p' i - p0⟫ = ⟪v, p' i⟫ - ⟪v, p0⟫ := inner_sub_right _ _ _
-      rw [hsub_v]
-      have h1 : ⟪v, p' i⟫ - c ≤ ⟪v, p' i⟫ - ⟪v, p0⟫ := by linarith [hK_le_c p0 hp0K]
-      have h2 : 2 * R0 ^ 2 < t * (⟪v, p' i⟫ - ⟪v, p0⟫) := by
-        have ht_ge : t0 ≤ t := le_max_left _ _
-        have hgap : 0 < ⟪v, p' i⟫ - c := sub_pos.mpr (hp'gt i)
-        nlinarith [ht0_big i]
-      have h3 : -(2 * R0 ^ 2) ≤ ⟪p0, p' i - p0⟫ := by
-        have hcs := abs_real_inner_le_norm p0 (p' i - p0)
-        have hnp0 : ‖p0‖ ≤ R0 := hK_ball p0 hp0K
-        have hnp' : ‖p' i‖ ≤ R0 := le_of_lt (by simpa [Metric.mem_ball, dist_zero_right] using hp'_ball i)
-        have hndiff : ‖p' i - p0‖ ≤ 2 * R0 := le_trans (norm_sub_le _ _) (by linarith)
-        have hmul : ‖p0‖ * ‖p' i - p0‖ ≤ R0 * (2 * R0) :=
-          mul_le_mul hnp0 hndiff (norm_nonneg _) (le_of_lt hR0_pos)
-        linarith [neg_abs_le ⟪p0, p' i - p0⟫]
-      simp only [conj_trivial]
-      linarith
-    let a0 := ⟪v', (0 : EuclideanSpace ℝ (Fin d)) - p0⟫
-    let a1 := ⟪v', p' i - p0⟫
-    let s := -a0 / (a1 - a0)
-    have hden : 0 < a1 - a0 := by linarith
-    have hs0 : 0 < s := div_pos (by linarith) hden
-    have hs1 : s < 1 := (div_lt_one hden).mpr (by linarith)
-    refine ⟨(1 - s) • 0 + s • p' i, ?_, ?_⟩
-    · exact ((hconv i).inter (convex_ball 0 R0))
-        ⟨hcore_sub i h0_core, Metric.mem_ball_self hR0_pos⟩ ⟨hp'V i, hp'_ball i⟩
-        (by linarith) (le_of_lt hs0) (by ring)
-    · have hsub : (1 - s) • (0 : EuclideanSpace ℝ (Fin d)) + s • p' i - p0 =
-          (1 - s) • (0 - p0) + s • (p' i - p0) := by
-        simp only [smul_sub, sub_smul, one_smul]; abel
-      rw [hsub, inner_add_right, inner_smul_right, inner_smul_right]
-      change (1 - s) * a0 + s * a1 = 0
-      simp only [s]; field_simp [ne_of_gt hden]; ring
-  choose qhat hqhat using hcross
-  exact ⟨R0, v', p0, qhat, hR0_pos, hv'_ne, hp0K, hquad, h0_lt, hqhat⟩
-
-private lemma sunflower_R2
-    (V : Fin 3 → Set R2) (core : Set R2)
-    (hopen : ∀ i, IsOpen (V i)) (hconv : ∀ i, Convex ℝ (V i))
-    (hinter : ∀ i j : Fin 3, i ≠ j → V i ∩ V j = core)
-    (h0_core : (0 : R2) ∈ core)
-    (v : R2) (hv : v ≠ 0) (c : ℝ)
-    (hcore_lt : ∀ x ∈ core, ⟪v, x⟫ < c)
-    (p_in : Fin 3 → R2) (hpV : ∀ i, p_in i ∈ V i) (hpH : ∀ i, ⟪v, p_in i⟫ = c) : False := by
-  have hcore_sub : ∀ i : Fin 3, core ⊆ V i := fun i => by
-    have h01 : V 0 ∩ V 1 = core := hinter 0 1 (by decide)
-    have h02 : V 0 ∩ V 2 = core := hinter 0 2 (by decide)
-    fin_cases i
-    · rw [← h01]; exact Set.inter_subset_left
-    · rw [← h01]; exact Set.inter_subset_right
-    · rw [← h02]; exact Set.inter_subset_right
-  have hcore_open : IsOpen core := by rw [← hinter 0 1 (by decide)]; exact (hopen 0).inter (hopen 1)
-  have hcore_conv : Convex ℝ core := by rw [← hinter 0 1 (by decide)]; exact (hconv 0).inter (hconv 1)
-  rcases sunflower_supporting_hyperplane V core hopen hconv hcore_sub hcore_open hcore_conv
-    h0_core v hv c hcore_lt p_in hpV hpH with
-    ⟨R, v', p0, qhat, hR, hv'_ne, hp0K, hquad, h0_lt, hqhat⟩
-  -- Pick nonzero w0 ⊥ v' in ℝ²: w0 = (-v' 1, v' 0)
-  let w0 : R2 := pt2 (-v' 1) (v' 0)
-  have hw0_ne : w0 ≠ 0 := by
-    intro h; apply hv'_ne; ext i
-    have h0 : w0 0 = 0 := congr_fun (congr_arg WithLp.ofLp h) 0
-    have h1 : w0 1 = 0 := congr_fun (congr_arg WithLp.ofLp h) 1
-    simp only [w0, pt2, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at h0 h1
-    fin_cases i <;> simp [h1] <;> linarith
-  have hw0_orth : ⟪v', w0⟫ = 0 := by
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_two,
-      w0, pt2, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-    ring
-  -- By pigeonhole among 3 points qhat 0, qhat 1, qhat 2, two have same sign of ⟪w0, qhat i - p0⟫!
-  have hpig : ∃ (w : R2) (i1 i2 : Fin 3), i1 ≠ i2 ∧ w ≠ 0 ∧ ⟪v', w⟫ = 0 ∧
-      0 ≤ ⟪w, qhat i1 - p0⟫ ∧ 0 ≤ ⟪w, qhat i2 - p0⟫ := by
-    by_cases s0 : 0 ≤ ⟪w0, qhat 0 - p0⟫
-    · by_cases s1 : 0 ≤ ⟪w0, qhat 1 - p0⟫
-      · exact ⟨w0, 0, 1, by decide, hw0_ne, hw0_orth, s0, s1⟩
-      · by_cases s2 : 0 ≤ ⟪w0, qhat 2 - p0⟫
-        · exact ⟨w0, 0, 2, by decide, hw0_ne, hw0_orth, s0, s2⟩
-        · exact ⟨-w0, 1, 2, by decide, neg_ne_zero.mpr hw0_ne, by rw [inner_neg_right, hw0_orth, neg_zero],
-            by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-    · by_cases s1 : 0 ≤ ⟪w0, qhat 1 - p0⟫
-      · by_cases s2 : 0 ≤ ⟪w0, qhat 2 - p0⟫
-        · exact ⟨w0, 1, 2, by decide, hw0_ne, hw0_orth, s1, s2⟩
-        · exact ⟨-w0, 0, 2, by decide, neg_ne_zero.mpr hw0_ne, by rw [inner_neg_right, hw0_orth, neg_zero],
-            by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-      · exact ⟨-w0, 0, 1, by decide, neg_ne_zero.mpr hw0_ne, by rw [inner_neg_right, hw0_orth, neg_zero],
-          by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-  rcases hpig with ⟨w, i1, i2, hne12, hw_ne, hw_orth, hge1, hge2⟩
-  have hw_pos : 0 < ‖w‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hw_ne)
-  have hv'_pos : 0 < ‖v'‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv'_ne)
-  -- Nudge qhat i1, qhat i2 in direction +w so ⟪w, phat - p0⟫ > 0 while staying in V i ∩ B(0, R) ∩ H0:
-  have hnudge_w : ∀ i : Fin 3, 0 ≤ ⟪w, qhat i - p0⟫ →
-      ∃ ph ∈ V i ∩ Metric.ball 0 R, ⟪v', ph - p0⟫ = 0 ∧ 0 < ⟪w, ph - p0⟫ := by
-    intro i hge
-    have hopen_i : IsOpen (V i ∩ Metric.ball 0 R) := (hopen i).inter Metric.isOpen_ball
-    rcases Metric.isOpen_iff.mp hopen_i (qhat i) (hqhat i).1 with ⟨r, hr, hball⟩
-    let δ := r / (2 * ‖w‖)
-    have hδ : 0 < δ := div_pos hr (by positivity)
-    refine ⟨qhat i + δ • w, hball ?_, ?_, ?_⟩
-    · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (le_of_lt hδ)]
-      have : δ * ‖w‖ = r / 2 := by simp only [δ]; field_simp [ne_of_gt (norm_pos_iff.mpr hw_ne)]
-      linarith
-    · rw [add_sub_right_comm, inner_add_right, (hqhat i).2, inner_smul_right, hw_orth]; ring
-    · rw [add_sub_right_comm, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq]
-      nlinarith
-  rcases hnudge_w i1 hge1 with ⟨ph1, hph1V, hph1H, hph1w⟩
-  rcases hnudge_w i2 hge2 with ⟨ph2, hph2V, hph2H, hph2w⟩
-  let α : ℝ := min ⟪w, ph1 - p0⟫ ⟪w, ph2 - p0⟫ / 2
-  have hα_pos : 0 < α := half_pos (lt_min hph1w hph2w)
-  -- Take r1, r2 on open segments (p0, ph1], (p0, ph2] with ⟪w, r - p0⟫ = α!
-  have hri : ∀ (i : Fin 3) (ph : R2), ph ∈ V i ∩ Metric.ball 0 R → ⟪v', ph - p0⟫ = 0 →
-      α < ⟪w, ph - p0⟫ → ∃ r ∈ V i ∩ Metric.ball 0 R, ⟪v', r - p0⟫ = 0 ∧ ⟪w, r - p0⟫ = α := by
-    intro i ph hphV hphH hphw
-    let s := α / ⟪w, ph - p0⟫
-    have hs0 : 0 < s := div_pos hα_pos (lt_trans hα_pos hphw)
-    have hs1 : s ≤ 1 := le_of_lt ((div_lt_one (lt_trans hα_pos hphw)).mpr hphw)
-    have hp0_cl : p0 ∈ closure (V i ∩ Metric.ball 0 R) :=
-      closure_mono (Set.inter_subset_inter_left _ (hcore_sub i)) hp0K
-    refine ⟨(1 - s) • p0 + s • ph,
-      open_convex_combo_closure ((hopen i).inter Metric.isOpen_ball)
-        ((hconv i).inter (convex_ball 0 R)) hp0_cl hphV hs0 hs1, ?_, ?_⟩
-    · have hsub : (1 - s) • p0 + s • ph - p0 = s • (ph - p0) := by
-        simp only [sub_smul, one_smul, smul_sub]; abel
-      rw [hsub, inner_smul_right, hphH, mul_zero]
-    · have hsub : (1 - s) • p0 + s • ph - p0 = s • (ph - p0) := by
-        simp only [sub_smul, one_smul, smul_sub]; abel
-      rw [hsub, inner_smul_right]
-      simp only [s]; exact div_mul_cancel₀ _ (ne_of_gt (lt_trans hα_pos hphw))
-  rcases hri i1 ph1 hph1V hph1H (by dsimp only [α]; linarith [min_le_left ⟪w, ph1 - p0⟫ ⟪w, ph2 - p0⟫]) with ⟨r1, hr1V, hr1H, hr1w⟩
-  rcases hri i2 ph2 hph2V hph2H (by dsimp only [α]; linarith [min_le_right ⟪w, ph1 - p0⟫ ⟪w, ph2 - p0⟫]) with ⟨r2, hr2V, hr2H, hr2w⟩
-  -- Wait: in ℝ², H0 = {⟪v', x - p0⟫ = 0} is a 1D LINE, so r1 = r2 ALREADY!
-  -- Look! ⟪v', r1 - r2⟫ = 0 AND ⟪w, r1 - r2⟫ = α - α = 0, and {v', w} is an orthogonal basis of ℝ²!
-  have hr12 : r1 = r2 := by
-    have hv'd : ⟪v', r1 - r2⟫ = 0 := by
-      have : r1 - r2 = (r1 - p0) - (r2 - p0) := by abel
-      rw [this, inner_sub_right, hr1H, hr2H, sub_self]
-    have hwd : ⟪w, r1 - r2⟫ = 0 := by
-      have : r1 - r2 = (r1 - p0) - (r2 - p0) := by abel
-      rw [this, inner_sub_right, hr1w, hr2w, sub_self]
-    -- Since v' ⊥ w and both nonzero in ℝ², det([[v' 0, v' 1], [w 0, w 1]]) ≠ 0!
-    -- Even simpler: compute ‖v'‖² ‖r1 - r2‖² using dot product!
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_two] at hv'd hwd hw_orth
-    have hdet : v' 0 * w 1 - v' 1 * w 0 ≠ 0 := by
-      intro hd
-      have hsq : (v' 0 ^ 2 + v' 1 ^ 2) * (w 0 ^ 2 + w 1 ^ 2) =
-          (v' 0 * w 0 + v' 1 * w 1) ^ 2 + (v' 0 * w 1 - v' 1 * w 0) ^ 2 := by ring
-      have hv'n : 0 < v' 0 ^ 2 + v' 1 ^ 2 := by
-        have := hv'_pos; rwa [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, Real.norm_eq_abs,
-          Real.norm_eq_abs, sq_abs, sq_abs] at this
-      have hwn : 0 < w 0 ^ 2 + w 1 ^ 2 := by
-        have := hw_pos; rwa [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, Real.norm_eq_abs,
-          Real.norm_eq_abs, sq_abs, sq_abs] at this
-      have h0 : (v' 0 ^ 2 + v' 1 ^ 2) * (w 0 ^ 2 + w 1 ^ 2) = 0 := by
-        nlinarith [hsq, hw_orth, hd]
-      linarith [mul_pos hv'n hwn]
-    ext k; fin_cases k
-    · have h0 : (v' 0 * w 1 - v' 1 * w 0) * (r1 0 - r2 0) =
-          w 1 * ((r1 - r2) 0 * v' 0 + (r1 - r2) 1 * v' 1) -
-          v' 1 * ((r1 - r2) 0 * w 0 + (r1 - r2) 1 * w 1) := by simp; ring
-      rw [hv'd, hwd] at h0; simp only [mul_zero, sub_self] at h0
-      have := (mul_eq_zero.mp h0).resolve_left hdet
-      exact sub_eq_zero.mp this
-    · have h1 : (v' 0 * w 1 - v' 1 * w 0) * (r1 1 - r2 1) =
-          v' 0 * ((r1 - r2) 0 * w 0 + (r1 - r2) 1 * w 1) -
-          w 0 * ((r1 - r2) 0 * v' 0 + (r1 - r2) 1 * v' 1) := by simp; ring
-      rw [hv'd, hwd] at h1; simp only [mul_zero, sub_self] at h1
-      have := (mul_eq_zero.mp h1).resolve_left hdet
-      exact sub_eq_zero.mp this
-  -- SO r1 ∈ (V i1 ∩ V i2) ∩ B(0, R) = core ∩ B(0, R) ⊆ K, contradicting ⟪v', r1 - p0⟫ = 0 & r1 ≠ p0!
-  have hr1_K : r1 ∈ closure (core ∩ Metric.ball 0 R) := by
-    apply subset_closure
-    have hmem : r1 ∈ V i1 ∩ V i2 := ⟨hr1V.1, hr12 ▸ hr2V.1⟩
-    rw [hinter i1 i2 hne12] at hmem
-    exact ⟨hmem, hr1V.2⟩
-  have hle := hquad r1 hr1_K
-  rw [hr1H] at hle
-  have hne_p0 : r1 - p0 ≠ 0 := by intro h; rw [h, inner_zero_right] at hr1w; linarith
-  have hsq : 0 < ‖r1 - p0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hne_p0)
-  linarith
-
-private def cross3 (a b : R3) : R3 :=
-  pt3 (a 1 * b 2 - a 2 * b 1) (a 2 * b 0 - a 0 * b 2) (a 0 * b 1 - a 1 * b 0)
-
-private lemma inner_cross3_left (a b : R3) : ⟪a, cross3 a b⟫ = 0 := by
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_three,
-    cross3, pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons]
-  ring
-
-private lemma inner_cross3_right (a b : R3) : ⟪b, cross3 a b⟫ = 0 := by
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_three,
-    cross3, pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons]
-  ring
-
-private lemma norm_sq_cross3 (a b : R3) :
-    ‖cross3 a b‖ ^ 2 = ‖a‖ ^ 2 * ‖b‖ ^ 2 - ⟪a, b⟫ ^ 2 := by
-  simp only [EuclideanSpace.norm_sq_eq, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-    dotProduct, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
-    cross3, pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons]
-  ring
-
-set_option maxHeartbeats 1600000 in
-private lemma sunflower_R3
-    (V : Fin 4 → Set R3) (core : Set R3)
-    (hopen : ∀ i, IsOpen (V i)) (hconv : ∀ i, Convex ℝ (V i))
-    (hinter : ∀ i j : Fin 4, i ≠ j → V i ∩ V j = core)
-    (h0_core : (0 : R3) ∈ core)
-    (v : R3) (hv : v ≠ 0) (c : ℝ)
-    (hcore_lt : ∀ x ∈ core, ⟪v, x⟫ < c)
-    (p_in : Fin 4 → R3) (hpV : ∀ i, p_in i ∈ V i) (hpH : ∀ i, ⟪v, p_in i⟫ = c) : False := by
-  have hcore_sub : ∀ i : Fin 4, core ⊆ V i := fun i => by
-    have h01 : V 0 ∩ V 1 = core := hinter 0 1 (by decide)
-    have h02 : V 0 ∩ V 2 = core := hinter 0 2 (by decide)
-    have h03 : V 0 ∩ V 3 = core := hinter 0 3 (by decide)
-    fin_cases i
-    · rw [← h01]; exact Set.inter_subset_left
-    · rw [← h01]; exact Set.inter_subset_right
-    · rw [← h02]; exact Set.inter_subset_right
-    · rw [← h03]; exact Set.inter_subset_right
-  have hcore_open : IsOpen core := by rw [← hinter 0 1 (by decide)]; exact (hopen 0).inter (hopen 1)
-  have hcore_conv : Convex ℝ core := by rw [← hinter 0 1 (by decide)]; exact (hconv 0).inter (hconv 1)
-  rcases sunflower_supporting_hyperplane V core hopen hconv hcore_sub hcore_open hcore_conv
-    h0_core v hv c hcore_lt p_in hpV hpH with
-    ⟨R, v', p0, qhat, hR, hv'_ne, hp0K, hquad, h0_lt, hqhat⟩
-  have hv'_pos : 0 < ‖v'‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv'_ne)
-  -- Pick nonzero w0 ⊥ v' with ⟪w0, qhat 0 - p0⟫ = 0:
-  have hw0_ex : ∃ w0 : R3, w0 ≠ 0 ∧ ⟪v', w0⟫ = 0 ∧ ⟪w0, qhat 0 - p0⟫ = 0 := by
-    by_cases hq0 : qhat 0 - p0 = 0
-    · by_cases h01 : v' 0 ≠ 0 ∨ v' 1 ≠ 0
-      · refine ⟨pt3 (-v' 1) (v' 0) 0, ?_, ?_, ?_⟩
-        · intro h
-          have e0 : (pt3 (-v' 1) (v' 0) 0) 0 = 0 := congr_fun (congr_arg WithLp.ofLp h) 0
-          have e1 : (pt3 (-v' 1) (v' 0) 0) 1 = 0 := congr_fun (congr_arg WithLp.ofLp h) 1
-          simp only [pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at e0 e1
-          rcases h01 with h0 | h1
-          · exact h0 e1
-          · exact h1 (by linarith)
-        · simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_three,
-            pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-            Matrix.head_cons, Matrix.tail_cons]; ring
-        · rw [hq0, inner_zero_right]
-      · push_neg at h01
-        refine ⟨pt3 1 0 0, ?_, ?_, ?_⟩
-        · intro h
-          have e0 : (pt3 1 0 0) 0 = 0 := congr_fun (congr_arg WithLp.ofLp h) 0
-          simp [pt3] at e0
-        · simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_three,
-            pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-            Matrix.head_cons, Matrix.tail_cons, h01.1]; ring
-        · rw [hq0, inner_zero_right]
-    · refine ⟨cross3 v' (qhat 0 - p0), ?_, inner_cross3_left _ _, ?_⟩
-      · intro h
-        have hsq := norm_sq_cross3 v' (qhat 0 - p0)
-        rw [h, norm_zero, zero_pow two_ne_zero, (hqhat 0).2, zero_pow two_ne_zero, sub_zero] at hsq
-        have hpos : 0 < ‖v'‖ ^ 2 * ‖qhat 0 - p0‖ ^ 2 := mul_pos hv'_pos (sq_pos_of_pos (norm_pos_iff.mpr hq0))
+    obtain ⟨i, hi⟩ := ht
+    rcases h i hi with h1 | ⟨c, hc, htc, hic, hw⟩
+    · exact ⟨h1.1, h1.2.1⟩
+    · exfalso
+      obtain ⟨j, hj, hjc⟩ := Finset.not_subset.mp htc
+      rcases h j hj with h2 | ⟨c', hc', _, hjc', hw'⟩
+      · have := dome_pos P y s h2.1
+        have := slab_neg s k hw
         linarith
-      · rw [real_inner_comm]; exact inner_cross3_right _ _
-  rcases hw0_ex with ⟨w0, hw0_ne, hw0_orth, hw0_q0⟩
-  -- Pigeonhole on {qhat 1, qhat 2, qhat 3}: at least two have same sign of ⟪w0, qhat i - p0⟫!
-  have hpig : ∃ (w : R3) (j1 j2 : Fin 4), j1 ≠ 0 ∧ j2 ≠ 0 ∧ j1 ≠ j2 ∧
-      w ≠ 0 ∧ ⟪v', w⟫ = 0 ∧ 0 ≤ ⟪w, qhat 0 - p0⟫ ∧ 0 ≤ ⟪w, qhat j1 - p0⟫ ∧ 0 ≤ ⟪w, qhat j2 - p0⟫ := by
-    by_cases s1 : 0 ≤ ⟪w0, qhat 1 - p0⟫
-    · by_cases s2 : 0 ≤ ⟪w0, qhat 2 - p0⟫
-      · exact ⟨w0, 1, 2, by decide, by decide, by decide, hw0_ne, hw0_orth, le_of_eq hw0_q0.symm, s1, s2⟩
-      · by_cases s3 : 0 ≤ ⟪w0, qhat 3 - p0⟫
-        · exact ⟨w0, 1, 3, by decide, by decide, by decide, hw0_ne, hw0_orth, le_of_eq hw0_q0.symm, s1, s3⟩
-        · exact ⟨-w0, 2, 3, by decide, by decide, by decide, neg_ne_zero.mpr hw0_ne,
-            by rw [inner_neg_right, hw0_orth, neg_zero],
-            by rw [inner_neg_left, hw0_q0, neg_zero],
-            by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-    · by_cases s2 : 0 ≤ ⟪w0, qhat 2 - p0⟫
-      · by_cases s3 : 0 ≤ ⟪w0, qhat 3 - p0⟫
-        · exact ⟨w0, 2, 3, by decide, by decide, by decide, hw0_ne, hw0_orth, le_of_eq hw0_q0.symm, s2, s3⟩
-        · exact ⟨-w0, 1, 3, by decide, by decide, by decide, neg_ne_zero.mpr hw0_ne,
-            by rw [inner_neg_right, hw0_orth, neg_zero],
-            by rw [inner_neg_left, hw0_q0, neg_zero],
-            by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-      · exact ⟨-w0, 1, 2, by decide, by decide, by decide, neg_ne_zero.mpr hw0_ne,
-          by rw [inner_neg_right, hw0_orth, neg_zero],
-          by rw [inner_neg_left, hw0_q0, neg_zero],
-          by rw [inner_neg_left]; linarith, by rw [inner_neg_left]; linarith⟩
-  rcases hpig with ⟨w, j1, j2, hj1, hj2, hj12, hw_ne, hw_orth, hge0, hge1, hge2⟩
-  have hw_pos : 0 < ‖w‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hw_ne)
-  -- Index the 3 selected petals by idx : Fin 3 → Fin 4
-  let idx : Fin 3 → Fin 4 := ![0, j1, j2]
-  have hidx_inj : Function.Injective idx := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp [idx] at hab ⊢
-    · exact absurd hab.symm hj1
-    · exact absurd hab.symm hj2
-    · exact absurd hab hj1
-    · exact absurd hab hj12
-    · exact absurd hab hj2
-    · exact absurd hab.symm hj12
-  have hge_idx : ∀ k : Fin 3, 0 ≤ ⟪w, qhat (idx k) - p0⟫ := fun k => by
-    fin_cases k <;> [exact hge0; exact hge1; exact hge2]
-  -- Nudge qhat (idx k) in +w direction and intersect segment (p0, ph_k] with {⟪w, x - p0⟫ = α}:
-  have hnudge_w : ∀ k : Fin 3, ∃ ph ∈ V (idx k) ∩ Metric.ball 0 R, ⟪v', ph - p0⟫ = 0 ∧ 0 < ⟪w, ph - p0⟫ := by
-    intro k
-    have hopen_k : IsOpen (V (idx k) ∩ Metric.ball 0 R) := (hopen (idx k)).inter Metric.isOpen_ball
-    rcases Metric.isOpen_iff.mp hopen_k (qhat (idx k)) (hqhat (idx k)).1 with ⟨r, hr, hball⟩
-    let δ := r / (2 * ‖w‖)
-    have hδ : 0 < δ := div_pos hr (by positivity)
-    refine ⟨qhat (idx k) + δ • w, hball ?_, ?_, ?_⟩
-    · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (le_of_lt hδ)]
-      have : δ * ‖w‖ = r / 2 := by simp only [δ]; field_simp [ne_of_gt (norm_pos_iff.mpr hw_ne)]
-      linarith
-    · rw [add_sub_right_comm, inner_add_right, (hqhat (idx k)).2, inner_smul_right, hw_orth]; ring
-    · rw [add_sub_right_comm, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq]
-      have := hge_idx k; nlinarith
-  choose ph hphV hphH hphw using hnudge_w
-  let α : ℝ := min (⟪w, ph 0 - p0⟫) (min ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫) / 2
-  have hα_pos : 0 < α := half_pos (lt_min (hphw 0) (lt_min (hphw 1) (hphw 2)))
-  have hα_lt : ∀ k : Fin 3, α < ⟪w, ph k - p0⟫ := fun k => by
-    have h0 := hphw 0; have h1 := hphw 1; have h2 := hphw 2
-    fin_cases k
-    · change α < ⟪w, ph 0 - p0⟫; dsimp only [α]
-      linarith [min_le_left (⟪w, ph 0 - p0⟫) (min ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫)]
-    · change α < ⟪w, ph 1 - p0⟫; dsimp only [α]
-      linarith [min_le_right (⟪w, ph 0 - p0⟫) (min ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫),
-                min_le_left ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫]
-    · change α < ⟪w, ph 2 - p0⟫; dsimp only [α]
-      linarith [min_le_right (⟪w, ph 0 - p0⟫) (min ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫),
-                min_le_right ⟪w, ph 1 - p0⟫ ⟪w, ph 2 - p0⟫]
-  have hri : ∀ k : Fin 3, ∃ r ∈ V (idx k) ∩ Metric.ball 0 R, ⟪v', r - p0⟫ = 0 ∧ ⟪w, r - p0⟫ = α := by
-    intro k
-    let s := α / ⟪w, ph k - p0⟫
-    have hs0 : 0 < s := div_pos hα_pos (hphw k)
-    have hs1 : s ≤ 1 := le_of_lt ((div_lt_one (hphw k)).mpr (hα_lt k))
-    have hp0_cl : p0 ∈ closure (V (idx k) ∩ Metric.ball 0 R) :=
-      closure_mono (Set.inter_subset_inter_left _ (hcore_sub (idx k))) hp0K
-    refine ⟨(1 - s) • p0 + s • ph k,
-      open_convex_combo_closure ((hopen (idx k)).inter Metric.isOpen_ball)
-        ((hconv (idx k)).inter (convex_ball 0 R)) hp0_cl (hphV k) hs0 hs1, ?_, ?_⟩
-    · have hsub : (1 - s) • p0 + s • ph k - p0 = s • (ph k - p0) := by
-        simp only [sub_smul, one_smul, smul_sub]; abel
-      rw [hsub, inner_smul_right, hphH k, mul_zero]
-    · have hsub : (1 - s) • p0 + s • ph k - p0 = s • (ph k - p0) := by
-        simp only [sub_smul, one_smul, smul_sub]; abel
-      rw [hsub, inner_smul_right]
-      simp only [s]; exact div_mul_cancel₀ _ (ne_of_gt (hphw k))
-  choose rpt hrptV hrptH hrptw using hri
-  -- Choose ε > 0 small enough that:
-  -- (1) ε < α^2 / (4 * ‖w‖^2), so H_ε ∩ {⟪w, x - p0⟫ ≥ α} is disjoint from K!
-  -- (2) ε < -⟪v', 0 - p0⟫, so the segment (0, p0) ⊆ core ∩ B(0, R) hits H_ε!
-  -- (3) rpt k - (ε / ‖v'‖^2) • v' ∈ V (idx k) ∩ B(0, R) for all k : Fin 3!
-  have hshift_open : ∀ k : Fin 3, ∃ δ > 0, ∀ ε : ℝ, 0 < ε → ε < δ →
-      rpt k - (ε / ‖v'‖ ^ 2) • v' ∈ V (idx k) ∩ Metric.ball 0 R := by
-    intro k
-    have hopen_k : IsOpen (V (idx k) ∩ Metric.ball 0 R) := (hopen (idx k)).inter Metric.isOpen_ball
-    rcases Metric.isOpen_iff.mp hopen_k (rpt k) (hrptV k) with ⟨ρ, hρ, hball⟩
-    refine ⟨ρ * ‖v'‖, by positivity, fun ε hε0 hεδ => hball ?_⟩
-    rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-      Real.norm_of_nonneg (div_nonneg (le_of_lt hε0) (le_of_lt hv'_pos))]
-    have h1 : ε / ‖v'‖ ^ 2 * ‖v'‖ = ε / ‖v'‖ := by field_simp [ne_of_gt (norm_pos_iff.mpr hv'_ne)]
-    rw [h1]
-    exact (div_lt_iff₀ (norm_pos_iff.mpr hv'_ne)).mpr hεδ
-  choose δs hδs_pos hδs_mem using hshift_open
-  let ε : ℝ := min (min (α ^ 2 / (4 * ‖w‖ ^ 2)) (-⟪v', (0 : R3) - p0⟫ / 2))
-    (min (δs 0) (min (δs 1) (δs 2))) / 2
-  have hmin_pos : 0 < min (min (α ^ 2 / (4 * ‖w‖ ^ 2)) (-⟪v', (0 : R3) - p0⟫ / 2))
-      (min (δs 0) (min (δs 1) (δs 2))) := by
-    have h1 : 0 < α ^ 2 / (4 * ‖w‖ ^ 2) := by positivity
-    have h2 : 0 < -⟪v', (0 : R3) - p0⟫ / 2 := by linarith
-    have h3 : 0 < min (δs 0) (min (δs 1) (δs 2)) := lt_min (hδs_pos 0) (lt_min (hδs_pos 1) (hδs_pos 2))
-    exact lt_min (lt_min h1 h2) h3
-  have hε_pos : 0 < ε := half_pos hmin_pos
-  have hε_quad : ε < α ^ 2 / (4 * ‖w‖ ^ 2) := by
-    have h1 : ε < min (min (α ^ 2 / (4 * ‖w‖ ^ 2)) (-⟪v', (0 : R3) - p0⟫ / 2))
-      (min (δs 0) (min (δs 1) (δs 2))) := half_lt_self hmin_pos
-    exact lt_of_lt_of_le h1 (le_trans (min_le_left _ _) (min_le_left _ _))
-  have hε_0 : ε < -⟪v', (0 : R3) - p0⟫ := by
-    have h1 : ε < min (min (α ^ 2 / (4 * ‖w‖ ^ 2)) (-⟪v', (0 : R3) - p0⟫ / 2))
-      (min (δs 0) (min (δs 1) (δs 2))) := half_lt_self hmin_pos
-    have h2 := lt_of_lt_of_le h1 (le_trans (min_le_left _ _) (min_le_right _ _))
-    linarith
-  have hε_δ : ∀ k : Fin 3, ε < δs k := fun k => by
-    have h1 : ε < min (min (α ^ 2 / (4 * ‖w‖ ^ 2)) (-⟪v', (0 : R3) - p0⟫ / 2))
-      (min (δs 0) (min (δs 1) (δs 2))) := half_lt_self hmin_pos
-    have h2 := lt_of_lt_of_le h1 (min_le_right _ _)
-    fin_cases k
-    · exact lt_of_lt_of_le h2 (min_le_left _ _)
-    · exact lt_of_lt_of_le h2 (le_trans (min_le_right _ _) (min_le_left _ _))
-    · exact lt_of_lt_of_le h2 (le_trans (min_le_right _ _) (min_le_right _ _))
-  -- Find center point q_ε ∈ (core ∩ B(0, R)) ∩ H_ε on open segment (0, p0)!
-  let s_c := 1 - ε / (-⟪v', (0 : R3) - p0⟫)
-  have hsc0 : 0 < 1 - s_c := by simp only [s_c]; linarith [div_pos hε_pos (show 0 < -⟪v', (0 : R3) - p0⟫ by linarith)]
-  have hsc1 : 1 - s_c ≤ 1 := by
-    simp only [s_c, sub_sub_cancel]; exact le_of_lt ((div_lt_one (by linarith)).mpr hε_0)
-  let q_ε : R3 := s_c • p0 + (1 - s_c) • 0
-  have hq_ε_core : q_ε ∈ core ∩ Metric.ball 0 R := by
-    have h := open_convex_combo_closure (hcore_open.inter Metric.isOpen_ball)
-      (hcore_conv.inter (convex_ball 0 R)) hp0K ⟨h0_core, Metric.mem_ball_self hR⟩ hsc0 hsc1
-    simpa [q_ε] using h
-  have hq_ε_H : ⟪v', q_ε - p0⟫ = -ε := by
-    have hsub : q_ε - p0 = (1 - s_c) • ((0 : R3) - p0) := by
-      simp only [q_ε, smul_zero, add_zero, sub_smul, one_smul, smul_sub]; abel
-    rw [hsub, inner_smul_right]
-    simp only [s_c, sub_sub_cancel]
-    have hne : -⟪v', (0 : R3) - p0⟫ ≠ 0 := ne_of_gt (by linarith)
-    have : ε / -⟪v', (0 : R3) - p0⟫ * ⟪v', (0 : R3) - p0⟫ = -ε := by
-      rw [div_mul_eq_mul_div, div_eq_iff hne]; ring
-    exact this
-  -- Parameterize H_ε ≅ ℝ² centered at q_ε using orthogonal basis {w, u} of v'⊥, where u = cross3 v' w!
-  let u : R3 := cross3 v' w
-  have hu_orth_v : ⟪v', u⟫ = 0 := inner_cross3_left v' w
-  have hu_orth_w : ⟪w, u⟫ = 0 := inner_cross3_right v' w
-  have hu_pos : 0 < ‖u‖ ^ 2 := by
-    rw [norm_sq_cross3, hw_orth, zero_pow two_ne_zero, sub_zero]
-    exact mul_pos hv'_pos hw_pos
-  let Ψ : R2 → R3 := fun ab => q_ε + ab 0 • w + ab 1 • u
-  have hΨ_cont : Continuous Ψ := by
-    have h0 : Continuous (fun ab : R2 => ab 0) := PiLp.continuous_apply 2 (fun _ => ℝ) 0
-    have h1 : Continuous (fun ab : R2 => ab 1) := PiLp.continuous_apply 2 (fun _ => ℝ) 1
-    exact (continuous_const.add (h0.smul continuous_const)).add (h1.smul continuous_const)
-  have hΨ_aff : ∀ (x y : R2) (a b : ℝ), a + b = 1 →
-      Ψ (a • x + b • y) = a • Ψ x + b • Ψ y := by
-    intro x y a b hab
-    simp only [Ψ, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, add_smul, mul_smul, smul_add]
-    have hq : q_ε = a • q_ε + b • q_ε := by rw [← add_smul, hab, one_smul]
-    conv_lhs => rw [hq]
-    abel
-  have hΨ_H : ∀ ab : R2, ⟪v', Ψ ab - p0⟫ = -ε := by
-    intro ab
-    have hsub : Ψ ab - p0 = (q_ε - p0) + ab 0 • w + ab 1 • u := by simp [Ψ]; abel
-    rw [hsub, inner_add_right, inner_add_right, hq_ε_H, inner_smul_right, inner_smul_right,
-      hw_orth, hu_orth_v]; ring
-  -- Pull back V (idx k) ∩ B(0, R) and core ∩ B(0, R) along Ψ to ℝ²!
-  let W : Fin 3 → Set R2 := fun k => Ψ ⁻¹' (V (idx k) ∩ Metric.ball 0 R)
-  let core2 : Set R2 := Ψ ⁻¹' (core ∩ Metric.ball 0 R)
-  have hW_open : ∀ k, IsOpen (W k) := fun k => ((hopen (idx k)).inter Metric.isOpen_ball).preimage hΨ_cont
-  have hW_conv : ∀ k, Convex ℝ (W k) := by
-    intro k x hx y hy a b ha hb hab
-    simp only [W, Set.mem_preimage] at hx hy ⊢
-    rw [hΨ_aff x y a b hab]
-    exact ((hconv (idx k)).inter (convex_ball 0 R)) hx hy ha hb hab
-  have hW_inter : ∀ k1 k2 : Fin 3, k1 ≠ k2 → W k1 ∩ W k2 = core2 := by
-    intro k1 k2 hne
-    ext ab; simp only [W, core2, Set.mem_inter_iff, Set.mem_preimage]
-    have hi : idx k1 ≠ idx k2 := fun h => hne (hidx_inj h)
-    constructor
-    · rintro ⟨⟨h1, hb⟩, ⟨h2, _⟩⟩
-      exact ⟨(hinter (idx k1) (idx k2) hi) ▸ ⟨h1, h2⟩, hb⟩
-    · rintro ⟨hc, hb⟩
-      rw [← hinter (idx k1) (idx k2) hi] at hc
-      exact ⟨⟨hc.1, hb⟩, ⟨hc.2, hb⟩⟩
-  have h0_core2 : (0 : R2) ∈ core2 := by
-    simp only [core2, Set.mem_preimage, Ψ, PiLp.zero_apply, zero_smul, add_zero]
-    exact hq_ε_core
-  -- Vector v2 = (1, 0) in ℝ², threshold c2 = (α - ⟪w, q_ε - p0⟫) / ‖w‖^2!
-  let v2 : R2 := pt2 1 0
-  have hv2_ne : v2 ≠ 0 := by
-    intro h; have e0 : v2 0 = 0 := congr_fun (congr_arg WithLp.ofLp h) 0
-    simp [v2, pt2] at e0
-  let c2 : ℝ := (α - ⟪w, q_ε - p0⟫) / ‖w‖ ^ 2
-  have hcore2_lt : ∀ ab ∈ core2, ⟪v2, ab⟫ < c2 := by
-    intro ab hab
-    have hv2_ab : ⟪v2, ab⟫ = ab 0 := by
-      simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two, v2, pt2]
-    rw [hv2_ab]
-    by_contra hge
-    push_neg at hge
-    -- Then ⟪w, Ψ ab - p0⟫ = ⟪w, q_ε - p0⟫ + ab 0 * ‖w‖^2 ≥ α!
-    have hw_ge : α ≤ ⟪w, Ψ ab - p0⟫ := by
-      have hsub : Ψ ab - p0 = (q_ε - p0) + ab 0 • w + ab 1 • u := by simp [Ψ]; abel
-      rw [hsub, inner_add_right, inner_add_right, inner_smul_right, inner_smul_right,
-        real_inner_self_eq_norm_sq, hu_orth_w, mul_zero, add_zero]
-      have := mul_le_mul_of_nonneg_right hge (le_of_lt hw_pos)
-      rw [div_mul_cancel₀ _ (ne_of_gt hw_pos)] at this
-      linarith
-    -- By Cauchy-Schwarz, α ≤ ‖w‖ * ‖Ψ ab - p0‖, so ‖Ψ ab - p0‖^2 ≥ α^2 / ‖w‖^2!
-    have hcs : α ≤ ‖w‖ * ‖Ψ ab - p0‖ := le_trans hw_ge (le_trans (le_abs_self _) (abs_real_inner_le_norm _ _))
-    have hsq_ge : α ^ 2 ≤ ‖w‖ ^ 2 * ‖Ψ ab - p0‖ ^ 2 := by
-      have := mul_self_le_mul_self (le_of_lt hα_pos) hcs
-      nlinarith
-    -- Contradiction with hquad (Ψ ab) (subset_closure hab): -ε = ⟪v', Ψ ab - p0⟫ ≤ -(1/2) ‖Ψ ab - p0‖^2!
-    have hle := hquad (Ψ ab) (subset_closure hab)
-    rw [hΨ_H ab] at hle
-    have h2 : α ^ 2 ≤ ‖w‖ ^ 2 * (2 * ε) := by nlinarith
-    have h3 : α ^ 2 / (4 * ‖w‖ ^ 2) ≤ ε / 2 := by
-      rw [div_le_iff₀ (by positivity)]; nlinarith
-    linarith
-  -- Map each shifted point r_k' = rpt k - (ε / ‖v'‖^2) • v' ∈ H_ε ∩ V (idx k) ∩ B(0, R) to p2 k ∈ W k with ⟪v2, p2 k⟫ = c2!
-  have hp2_ex : ∀ k : Fin 3, ∃ ab ∈ W k, ⟪v2, ab⟫ = c2 := by
-    intro k
-    let rk' : R3 := rpt k - (ε / ‖v'‖ ^ 2) • v'
-    have hrk'_V : rk' ∈ V (idx k) ∩ Metric.ball 0 R := hδs_mem k ε hε_pos (hε_δ k)
-    have hrk'_H : ⟪v', rk' - p0⟫ = -ε := by
-      have hsub : rk' - p0 = (rpt k - p0) - (ε / ‖v'‖ ^ 2) • v' := by simp [rk']; abel
-      rw [hsub, inner_sub_right, hrptH k, inner_smul_right, real_inner_self_eq_norm_sq,
-        div_mul_cancel₀ _ (ne_of_gt hv'_pos)]
-      ring
-    have hrk'_w : ⟪w, rk' - p0⟫ = α := by
-      have hsub : rk' - p0 = (rpt k - p0) - (ε / ‖v'‖ ^ 2) • v' := by simp [rk']; abel
-      rw [hsub, inner_sub_right, hrptw k, inner_smul_right, real_inner_comm v' w, hw_orth]; ring
-    -- Decompose d_k = rk' - q_ε in the orthogonal basis {v', w, u} (note ⟪v', d_k⟫ = 0!):
-    let dk : R3 := rk' - q_ε
-    have hdk_v : ⟪v', dk⟫ = 0 := by
-      have : dk = (rk' - p0) - (q_ε - p0) := by simp [dk]
-      rw [this, inner_sub_right, hrk'_H, hq_ε_H, sub_self]
-    have hdk_w : ⟪w, dk⟫ = α - ⟪w, q_ε - p0⟫ := by
-      have : dk = (rk' - p0) - (q_ε - p0) := by simp [dk]
-      rw [this, inner_sub_right, hrk'_w]
-    let a0 := ⟪w, dk⟫ / ‖w‖ ^ 2
-    let b0 := ⟪u, dk⟫ / ‖u‖ ^ 2
-    have hdecomp : q_ε + a0 • w + b0 • u = rk' := by
-      -- Difference e = rk' - (q_ε + a0 • w + b0 • u) is orthogonal to v', w, u (orthogonal basis of ℝ³)!
-      let e : R3 := dk - (a0 • w + b0 • u)
-      have hev : ⟪v', e⟫ = 0 := by
-        simp only [e, inner_sub_right, inner_add_right, inner_smul_right, hdk_v, hw_orth, hu_orth_v]; ring
-      have hew : ⟪w, e⟫ = 0 := by
-        simp only [e, inner_sub_right, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq,
-          hu_orth_w, a0]
-        rw [div_mul_cancel₀ _ (ne_of_gt hw_pos)]; ring
-      have heu : ⟪u, e⟫ = 0 := by
-        simp only [e, inner_sub_right, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq,
-          real_inner_comm w u, hu_orth_w, b0]
-        rw [div_mul_cancel₀ _ (ne_of_gt hu_pos)]; ring
-      -- In ℝ³, u = cross3 v' w, so ⟪cross3 v' w, e⟫ = 0, ⟪v', e⟫ = 0, ⟪w, e⟫ = 0 ⇒ e = 0!
-      have he0 : e = 0 := by
-        -- Lagrange / Gram identity: ‖v'‖² ‖w‖² ‖e‖² = ‖cross3 v' w‖² ‖e‖²; wait: expand ⟪u, e⟫² + ... = ‖u‖² ‖e‖²!
-        -- Even simpler: compute ‖cross3 v' e‖² = ‖v'‖² ‖e‖² - ⟪v', e⟫² = ‖v'‖² ‖e‖²,
-        -- and cross3 v' e is parallel to w? Actually: dot product identity for any v', w, e with v'⊥w, v'⊥e, w⊥e:
-        -- ‖v'‖² ‖w‖² ‖e‖² = det([v', w, e])² = ⟪cross3 v' w, e⟫² = ⟪u, e⟫² = 0!
-        have hdet_sq : ‖v'‖ ^ 2 * ‖w‖ ^ 2 * ‖e‖ ^ 2 =
-            ⟪u, e⟫ ^ 2 + ‖e‖ ^ 2 * ⟪v', w⟫ ^ 2 + ‖w‖ ^ 2 * ⟪v', e⟫ ^ 2 + ‖v'‖ ^ 2 * ⟪w, e⟫ ^ 2
-              - 2 * ⟪v', w⟫ * ⟪v', e⟫ * ⟪w, e⟫ := by
-          simp only [EuclideanSpace.norm_sq_eq, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-            dotProduct, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
-            u, cross3, pt3, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-            Matrix.head_cons, Matrix.tail_cons]
-          ring
-        rw [heu, hw_orth, hev, hew] at hdet_sq
-        simp only [zero_pow two_ne_zero, mul_zero, add_zero, sub_zero, zero_add] at hdet_sq
-        have hpos : 0 < ‖v'‖ ^ 2 * ‖w‖ ^ 2 := mul_pos hv'_pos hw_pos
-        have he_sq0 : ‖e‖ ^ 2 = 0 := by nlinarith
-        exact norm_eq_zero.mp (sq_eq_zero_iff.mp he_sq0)
-      have hdk_eq : dk = a0 • w + b0 • u := sub_eq_zero.mp he0
-      simp only [dk] at hdk_eq
-      rw [add_assoc, ← hdk_eq]; abel
-    refine ⟨pt2 a0 b0, ?_, ?_⟩
-    · simp only [W, Set.mem_preimage, Ψ, pt2, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-      rw [hdecomp]; exact hrk'_V
-    · simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_two,
-        v2, pt2, WithLp.ofLp_toLp, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, a0, c2, hdk_w]
-      ring
-  choose p2 hp2W hp2H using hp2_ex
-  exact sunflower_R2 W core2 hW_open hW_conv hW_inter h0_core2 v2 hv2_ne c2 hcore2_lt p2 hp2W hp2H
+      · exact hjc (slab_inj s k hk hw hw' ▸ hjc')
+  · rintro ⟨h1, h2⟩ i hi
+    exact Or.inl ⟨h1, h2, h2 i (htt hi), fun c _ htc hic => absurd (htc hi) hic⟩
 
-private lemma C3_not_convex : ¬ IsConvexCode C3 := by
-  rintro ⟨d, U, hR, hOC⟩
-  have hopen : ∀ i, IsOpen (U i) := fun i => (hOC i).1
-  have hconv : ∀ i, Convex ℝ (U i) := fun i => (hOC i).2
-  -- Extract witness points from Realizes C3 U:
-  rcases (hR {1, 2, 3, 4}).mp (by simp [C3, C3_finset]) with ⟨p0, hp0⟩
-  rcases (hR {0, 2, 3, 5}).mp (by simp [C3, C3_finset]) with ⟨p1, hp1⟩
-  rcases (hR {0, 1, 3, 6}).mp (by simp [C3, C3_finset]) with ⟨p2, hp2⟩
-  rcases (hR {4, 5, 6, 7}).mp (by simp [C3, C3_finset]) with ⟨q, hq⟩
-  -- Combinatorial inclusions from Realizes C3 U:
-  have hU3_cov : U 3 ⊆ U 0 ∪ U 1 ∪ U 2 := by
-    intro x hx3
-    classical
-    let σ : Finset (Fin 8) := Finset.univ.filter (fun i => x ∈ U i)
-    have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨x, fun i => by simp [σ]⟩
-    have h3σ : (3 : Fin 8) ∈ σ := by simp [σ, hx3]
-    have hdisj : ∀ s ∈ C3_finset, (3 : Fin 8) ∈ s → (0 : Fin 8) ∈ s ∨ (1 : Fin 8) ∈ s ∨ (2 : Fin 8) ∈ s := by
-      intro s hs; simp only [C3_finset, Finset.mem_insert, Finset.mem_singleton] at hs
-      rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    rcases hdisj σ hσ h3σ with h | h | h
-    · exact Or.inl (Or.inl (Finset.mem_filter.mp h).2)
-    · exact Or.inl (Or.inr (Finset.mem_filter.mp h).2)
-    · exact Or.inr (Finset.mem_filter.mp h).2
-  have h012_U7 : U 0 ∩ U 1 ∩ U 2 ⊆ U 7 := by
-    intro x ⟨⟨hx0, hx1⟩, hx2⟩
-    classical
-    let σ : Finset (Fin 8) := Finset.univ.filter (fun i => x ∈ U i)
-    have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨x, fun i => by simp [σ]⟩
-    have h7 : ∀ s ∈ C3_finset, (0 : Fin 8) ∈ s → (1 : Fin 8) ∈ s → (2 : Fin 8) ∈ s → (7 : Fin 8) ∈ s := by
-      intro s hs; simp only [C3_finset, Finset.mem_insert, Finset.mem_singleton] at hs
-      rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    exact (Finset.mem_filter.mp (h7 σ hσ (by simp [σ, hx0]) (by simp [σ, hx1]) (by simp [σ, hx2]))).2
-  let core : Set (EuclideanSpace ℝ (Fin d)) := U 4 ∩ U 5 ∩ U 6 ∩ U 7
-  have hpet_inter : ∀ i j : Fin 4, i ≠ j →
-      U ⟨i.val + 4, by omega⟩ ∩ U ⟨j.val + 4, by omega⟩ = core := by
-    intro i j hne
-    ext x; classical
-    let σ : Finset (Fin 8) := Finset.univ.filter (fun k => x ∈ U k)
-    have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨x, fun k => by simp [σ]⟩
-    have hcheck : ∀ (a b : Fin 4), a ≠ b → ∀ s ∈ C3_finset,
-        (⟨a.val + 4, by omega⟩ : Fin 8) ∈ s → (⟨b.val + 4, by omega⟩ : Fin 8) ∈ s →
-        (4 : Fin 8) ∈ s ∧ (5 : Fin 8) ∈ s ∧ (6 : Fin 8) ∈ s ∧ (7 : Fin 8) ∈ s := by
-      intro a b hab s hs; simp only [C3_finset, Finset.mem_insert, Finset.mem_singleton] at hs
-      rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-        (revert a b hab; decide)
-    constructor
-    · rintro ⟨hi, hj⟩
-      rcases hcheck i j hne σ hσ (by simp [σ, hi]) (by simp [σ, hj]) with ⟨h4, h5, h6, h7⟩
-      exact ⟨⟨⟨(Finset.mem_filter.mp h4).2, (Finset.mem_filter.mp h5).2⟩, (Finset.mem_filter.mp h6).2⟩, (Finset.mem_filter.mp h7).2⟩
-    · rintro ⟨⟨⟨h4, h5⟩, h6⟩, h7⟩
-      constructor
-      · fin_cases i <;> assumption
-      · fin_cases j <;> assumption
-  have hcore_disj_U3 : Disjoint core (U 3) := by
-    rw [Set.disjoint_left]
-    intro x ⟨⟨⟨h4, h5⟩, h6⟩, h7⟩ h3
-    classical
-    let σ : Finset (Fin 8) := Finset.univ.filter (fun k => x ∈ U k)
-    have hσ : σ ∈ C3_finset := (hR σ).mpr ⟨x, fun k => by simp [σ]⟩
-    have hno : ∀ s ∈ C3_finset, (3 : Fin 8) ∈ s → (4 : Fin 8) ∈ s → (5 : Fin 8) ∈ s → False := by
-      intro s hs; simp only [C3_finset, Finset.mem_insert, Finset.mem_singleton] at hs
-      rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    exact hno σ hσ (by simp [σ, h3]) (by simp [σ, h4]) (by simp [σ, h5])
-  -- Apply Triangle Lemma to get a, b, c ≥ 0, a+b+c = 1, a•p0 + b•p1 + c•p2 ∈ U 7!
-  have htri_in_U3 : ∀ a b c : ℝ, 0 ≤ a → 0 ≤ b → 0 ≤ c → a + b + c = 1 →
-      a • p0 + b • p1 + c • p2 ∈ U 3 := by
-    intro a b c ha hb hc habc
-    have hp0_3 : p0 ∈ U 3 := (hp0 3).mpr (by decide)
-    have hp1_3 : p1 ∈ U 3 := (hp1 3).mpr (by decide)
-    have hp2_3 : p2 ∈ U 3 := (hp2 3).mpr (by decide)
-    by_cases hab0 : a + b = 0
-    · have ha0 : a = 0 := by linarith
-      have hb0 : b = 0 := by linarith
-      have hc1 : c = 1 := by linarith
-      subst ha0; subst hb0; subst hc1; simpa using hp2_3
-    · have hab_pos : 0 < a + b := lt_of_le_of_ne (by linarith) (Ne.symm hab0)
-      have hm : (a / (a + b)) • p0 + (b / (a + b)) • p1 ∈ U 3 :=
-        hconv 3 hp0_3 hp1_3 (div_nonneg ha (le_of_lt hab_pos)) (div_nonneg hb (le_of_lt hab_pos))
-          (by field_simp [hab0])
-      have hcomb : (a + b) • ((a / (a + b)) • p0 + (b / (a + b)) • p1) + c • p2 =
-          a • p0 + b • p1 + c • p2 := by
-        simp only [smul_add, smul_smul]
-        rw [mul_div_cancel₀ _ hab0, mul_div_cancel₀ _ hab0]
-      rw [← hcomb]
-      exact hconv 3 hm hp2_3 (le_of_lt hab_pos) hc habc
-  rcases triangle_triple_inter (hopen 0) (hopen 1) (hopen 2) (hconv 0) (hconv 1) (hconv 2)
-    ⟨(hp0 1).mpr (by decide), (hp0 2).mpr (by decide), fun h => by have := (hp0 0).mp h; exact absurd this (by decide)⟩
-    ⟨(hp1 0).mpr (by decide), (hp1 2).mpr (by decide), fun h => by have := (hp1 1).mp h; exact absurd this (by decide)⟩
-    ⟨(hp2 0).mpr (by decide), (hp2 1).mpr (by decide), fun h => by have := (hp2 2).mp h; exact absurd this (by decide)⟩
-    (fun a b c ha hb hc habc => hU3_cov (htri_in_U3 a b c ha hb hc habc)) with
-    ⟨α0, α1, α2, hα0, hα1, hα2, hαsum, hα_in⟩
-  have hα_U7 : α0 • p0 + α1 • p1 + α2 • p2 ∈ U 7 := h012_U7 hα_in
-  -- Pull back U 4, U 5, U 6, U 7 along continuous affine map Φ : ℝ³ → ℝ^d!
-  let Φ : R3 → EuclideanSpace ℝ (Fin d) :=
-    fun x => q + x 0 • (p0 - q) + x 1 • (p1 - q) + x 2 • (p2 - q)
-  have hΦ_cont : Continuous Φ := by
-    have h0 : Continuous (fun x : R3 => x 0) := PiLp.continuous_apply 2 (fun _ => ℝ) 0
-    have h1 : Continuous (fun x : R3 => x 1) := PiLp.continuous_apply 2 (fun _ => ℝ) 1
-    have h2 : Continuous (fun x : R3 => x 2) := PiLp.continuous_apply 2 (fun _ => ℝ) 2
-    exact ((continuous_const.add (h0.smul continuous_const)).add (h1.smul continuous_const)).add
-      (h2.smul continuous_const)
-  have hΦ_aff : ∀ (x y : R3) (s t : ℝ), s + t = 1 →
-      Φ (s • x + t • y) = s • Φ x + t • Φ y := by
-    intro x y s t hst
-    simp only [Φ, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, add_smul, smul_add, smul_smul]
-    have hq' : q = s • q + t • q := by rw [← add_smul, hst, one_smul]
-    calc q + ((s * x 0) • (p0 - q) + (t * y 0) • (p0 - q)) +
-          ((s * x 1) • (p1 - q) + (t * y 1) • (p1 - q)) +
-          ((s * x 2) • (p2 - q) + (t * y 2) • (p2 - q))
-        = (s • q + t • q) + ((s * x 0) • (p0 - q) + (t * y 0) • (p0 - q)) +
-          ((s * x 1) • (p1 - q) + (t * y 1) • (p1 - q)) +
-          ((s * x 2) • (p2 - q) + (t * y 2) • (p2 - q)) := by rw [← hq']
-      _ = s • q + (s * x 0) • (p0 - q) + (s * x 1) • (p1 - q) + (s * x 2) • (p2 - q) +
-          (t • q + (t * y 0) • (p0 - q) + (t * y 1) • (p1 - q) + (t * y 2) • (p2 - q)) := by abel
-  let V : Fin 4 → Set R3 := fun i => Φ ⁻¹' U ⟨i.val + 4, by omega⟩
-  let core3 : Set R3 := Φ ⁻¹' core
-  have hV_open : ∀ i, IsOpen (V i) := fun i => (hopen _).preimage hΦ_cont
-  have hV_conv : ∀ i, Convex ℝ (V i) := fun i x hx y hy s t hs ht hst => by
-    simp only [V, Set.mem_preimage] at hx hy ⊢
-    rw [hΦ_aff x y s t hst]; exact hconv _ hx hy hs ht hst
-  have hV_inter : ∀ i j : Fin 4, i ≠ j → V i ∩ V j = core3 := fun i j hne => by
-    ext x; simp only [V, core3, Set.mem_inter_iff, Set.mem_preimage]
-    rw [← Set.mem_inter_iff, hpet_inter i j hne]
-  have h0_core3 : (0 : R3) ∈ core3 := by
-    simp only [core3, Set.mem_preimage, Φ, PiLp.zero_apply, zero_smul, add_zero]
-    exact ⟨⟨⟨(hq 4).mpr (by decide), (hq 5).mpr (by decide)⟩, (hq 6).mpr (by decide)⟩, (hq 7).mpr (by decide)⟩
-  -- Define simplex Δ ⊆ ℝ³; Φ(Δ) ⊆ U 3 so Disjoint core3 Δ!
-  let Δ : Set R3 := {x : R3 | 0 ≤ x 0 ∧ 0 ≤ x 1 ∧ 0 ≤ x 2 ∧ x 0 + x 1 + x 2 = 1}
-  have hΔ_conv : Convex ℝ Δ := by
-    intro x hx y hy s t hs ht hst
-    simp only [Δ, Set.mem_setOf_eq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] at hx hy ⊢
-    refine ⟨by nlinarith, by nlinarith, by nlinarith, ?_⟩
-    linear_combination s * hx.2.2.2 + t * hy.2.2.2 + hst
-  have hdisj_Δ : Disjoint core3 Δ := by
-    rw [Set.disjoint_left]
-    intro x hxc hxΔ
-    have hΦx : Φ x = x 0 • p0 + x 1 • p1 + x 2 • p2 := by
-      simp only [Φ, smul_sub]
-      have h1 : q - x 0 • q - x 1 • q - x 2 • q = (1 - (x 0 + x 1 + x 2)) • q := by
-        simp only [sub_smul, add_smul, one_smul]; abel
-      rw [hxΔ.2.2.2, sub_self, zero_smul] at h1
-      calc q + (x 0 • p0 - x 0 • q) + (x 1 • p1 - x 1 • q) + (x 2 • p2 - x 2 • q)
-          = (q - x 0 • q - x 1 • q - x 2 • q) + (x 0 • p0 + x 1 • p1 + x 2 • p2) := by abel
-        _ = x 0 • p0 + x 1 • p1 + x 2 • p2 := by rw [h1, zero_add]
-    have hU3 : Φ x ∈ U 3 := hΦx ▸ htri_in_U3 (x 0) (x 1) (x 2) hxΔ.1 hxΔ.2.1 hxΔ.2.2.1 hxΔ.2.2.2
-    exact Set.disjoint_left.mp hcore_disj_U3 hxc hU3
-  -- Separate open convex core3 from convex Δ using geometric_hahn_banach_open!
-  have hcore3_open : IsOpen core3 := by rw [← hV_inter 0 1 (by decide)]; exact (hV_open 0).inter (hV_open 1)
-  have hcore3_conv : Convex ℝ core3 := by rw [← hV_inter 0 1 (by decide)]; exact (hV_conv 0).inter (hV_conv 1)
-  rcases geometric_hahn_banach_open hcore3_conv hcore3_open hΔ_conv hdisj_Δ with ⟨f, c, hf_lt, hf_ge⟩
-  -- Represent f : StrongDual ℝ R3 as inner product ⟪v, ·⟫ via Riesz representation!
-  let v : R3 := (InnerProductSpace.toDual ℝ R3).symm f
-  have hv_eq : ∀ x : R3, ⟪v, x⟫ = f x := fun x => InnerProductSpace.toDual_symm_apply
-  have h0_lt_c : ⟪v, (0 : R3)⟫ < c := by rw [hv_eq]; exact hf_lt 0 h0_core3
-  -- Build the 4 points in Δ ∩ V i:
-  let e_pts : Fin 4 → R3 := fun i => match i.val with
-    | 0 => pt3 1 0 0
-    | 1 => pt3 0 1 0
-    | 2 => pt3 0 0 1
-    | _ => pt3 α0 α1 α2
-  have he_Δ : ∀ i : Fin 4, e_pts i ∈ Δ := fun i => by
-    fin_cases i
-    · change (0 : ℝ) ≤ 1 ∧ (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ 0 ∧ (1 : ℝ) + 0 + 0 = 1; norm_num
-    · change (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ 1 ∧ (0 : ℝ) ≤ 0 ∧ (0 : ℝ) + 1 + 0 = 1; norm_num
-    · change (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ 1 ∧ (0 : ℝ) + 0 + 1 = 1; norm_num
-    · change 0 ≤ α0 ∧ 0 ≤ α1 ∧ 0 ≤ α2 ∧ α0 + α1 + α2 = 1; exact ⟨hα0, hα1, hα2, hαsum⟩
-  have he_V : ∀ i : Fin 4, e_pts i ∈ V i := fun i => by
-    fin_cases i
-    · change q + (1 : ℝ) • (p0 - q) + (0 : ℝ) • (p1 - q) + (0 : ℝ) • (p2 - q) ∈ U 4
-      simp only [one_smul, zero_smul, add_zero, add_sub_cancel]
-      exact (hp0 4).mpr (by decide)
-    · change q + (0 : ℝ) • (p0 - q) + (1 : ℝ) • (p1 - q) + (0 : ℝ) • (p2 - q) ∈ U 5
-      simp only [one_smul, zero_smul, add_zero, add_sub_cancel]
-      exact (hp1 5).mpr (by decide)
-    · change q + (0 : ℝ) • (p0 - q) + (0 : ℝ) • (p1 - q) + (1 : ℝ) • (p2 - q) ∈ U 6
-      simp only [one_smul, zero_smul, add_zero, add_sub_cancel]
-      exact (hp2 6).mpr (by decide)
-    · change q + α0 • (p0 - q) + α1 • (p1 - q) + α2 • (p2 - q) ∈ U 7
-      have hΦα : q + α0 • (p0 - q) + α1 • (p1 - q) + α2 • (p2 - q) = α0 • p0 + α1 • p1 + α2 • p2 := by
-        simp only [smul_sub]
-        have h1 : q - α0 • q - α1 • q - α2 • q = (1 - (α0 + α1 + α2)) • q := by
-          simp only [sub_smul, add_smul, one_smul]; abel
-        rw [hαsum, sub_self, zero_smul] at h1
-        calc q + (α0 • p0 - α0 • q) + (α1 • p1 - α1 • q) + (α2 • p2 - α2 • q)
-            = (q - α0 • q - α1 • q - α2 • q) + (α0 • p0 + α1 • p1 + α2 • p2) := by abel
-          _ = α0 • p0 + α1 • p1 + α2 • p2 := by rw [h1, zero_add]
-      rw [hΦα]; exact hα_U7
-  have hv_ne : v ≠ 0 := by
-    intro hv0
-    have h1 := hf_ge (e_pts 0) (he_Δ 0)
-    rw [← hv_eq, hv0, inner_zero_left] at h1
-    rw [hv0, inner_zero_left] at h0_lt_c
-    linarith
-  -- Project each segment [0, e_pts i] onto {⟪v, x⟫ = c}:
-  have hp_on_H : ∀ i : Fin 4, ∃ p ∈ V i, ⟪v, p⟫ = c := by
+lemma region_lift (htt : t ⊆ t') (σ : Finset (Fin n)) {w} (hw : w ∈ dome P y s)
+    (hw' : P w ∈ region U t') :
+    w ∈ region (lift C U t t' P y s q k ε) σ ↔ P w ∈ region U σ ∧
+      ∀ c ∈ C, t ⊆ c → ¬ σ ⊆ c → w ∈ off P y s q k ε c := by
+  have key : ∀ i, w ∈ lift C U t t' P y s q k ε i ↔ (P w ∈ U i ∧
+      ∀ c ∈ C, t ⊆ c → i ∉ c → w ∈ off P y s q k ε c) := by
     intro i
-    have hge : c ≤ ⟪v, e_pts i⟫ := by rw [hv_eq]; exact hf_ge (e_pts i) (he_Δ i)
-    have h0_eq : ⟪v, (0 : R3)⟫ = 0 := inner_zero_right v
-    have hc_pos : 0 < c := by linarith
-    have hvi_pos : 0 < ⟪v, e_pts i⟫ := by linarith
-    let s := c / ⟪v, e_pts i⟫
-    have hs0 : 0 ≤ s := div_nonneg (le_of_lt hc_pos) (le_of_lt hvi_pos)
-    have hs1 : s ≤ 1 := (div_le_one hvi_pos).mpr hge
-    have h0_Vi : (0 : R3) ∈ V i := by
-      have h01 := hV_inter 0 1 (by decide)
-      have h02 := hV_inter 0 2 (by decide)
-      have h03 := hV_inter 0 3 (by decide)
-      fin_cases i
-      · exact (h01 ▸ h0_core3).1
-      · exact (h01 ▸ h0_core3).2
-      · exact (h02 ▸ h0_core3).2
-      · exact (h03 ▸ h0_core3).2
-    refine ⟨(1 - s) • 0 + s • e_pts i, hV_conv i h0_Vi (he_V i) (by linarith) hs0 (by ring), ?_⟩
-    simp only [smul_zero, zero_add, inner_smul_right, s]
-    exact div_mul_cancel₀ _ (ne_of_gt hvi_pos)
-  choose pH hpHV hpHH using hp_on_H
-  exact sunflower_R3 V core3 hV_open hV_conv hV_inter h0_core3 v hv_ne c
-    (fun x hx => by rw [hv_eq]; exact hf_lt x hx) pH hpHV hpHH
+    constructor
+    · rintro (h | ⟨c, _, _, _, h⟩)
+      · exact h.2.2
+      · have := dome_pos P y s hw
+        have := slab_neg s k h
+        linarith
+    · intro h
+      exact Or.inl ⟨hw, hw', h⟩
+  constructor
+  · intro h
+    refine ⟨fun i hi => ((key i).1 (h i hi)).1, fun c hc htc hσ => ?_⟩
+    obtain ⟨i, hi, hic⟩ := Finset.not_subset.mp hσ
+    exact ((key i).1 (h i hi)).2 c hc htc hic
+  · rintro ⟨h1, h2⟩ i hi
+    exact (key i).2 ⟨h1 i hi, fun c hc htc hic => h2 c hc htc fun h => hic (h hi)⟩
 
-end DisproofWheelsSuffice
+lemma convex_lift (htt : t ⊆ t') (ht : t.Nonempty) (hk : Function.Injective k)
+    (σ : Finset (Fin n)) (hc : Convex ℝ (region U σ ∩ region U t')) :
+    Convex ℝ (region (lift C U t t' P y s q k ε) σ ∩ region (lift C U t t' P y s q k ε) t) := by
+  have : region (lift C U t t' P y s q k ε) σ ∩ region (lift C U t t' P y s q k ε) t =
+      (dome P y s ∩ P ⁻¹' (region U σ ∩ region U t')) ∩
+        ⋂ c : Finset (Fin n), ⋂ _ : c ∈ C ∧ t ⊆ c ∧ ¬ σ ⊆ c, off P y s q k ε c := by
+    ext w
+    rw [region_lift_rim C U t t' P y s q k ε htt ht hk]
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      rw [region_lift C U t t' P y s q k ε htt σ h2 h3] at h1
+      refine ⟨⟨h2, h1.1, h3⟩, ?_⟩
+      simp only [Set.mem_iInter]
+      exact fun c hc => h1.2 c hc.1 hc.2.1 hc.2.2
+    · rintro ⟨⟨h2, h1, h3⟩, h4⟩
+      simp only [Set.mem_iInter] at h4
+      exact ⟨(region_lift C U t t' P y s q k ε htt σ h2 h3).2
+        ⟨h1, fun c a b e => h4 c ⟨a, b, e⟩⟩, h2, h3⟩
+  rw [this]
+  exact ((convex_dome P y s).inter (hc.linear_preimage P)).inter
+    (convex_iInter fun c => convex_iInter fun _ => convex_off P y s q k ε c)
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_neural_code_obstructions_and_wheels_suffice.main) := by
+end Lift
+
+/-- Facets containing a word. -/
+lemma exists_facet {n : ℕ} {C : Set (Finset (Fin n))} {c} (hc : c ∈ C) :
+    ∃ F, IsFacet C F ∧ c ⊆ F := by
+  obtain ⟨F, hF, hm⟩ := (Set.toFinite C).exists_le_maximal hc
+  exact ⟨F, ⟨hm.prop, fun c' hc' h => le_antisymm (hm.le_of_ge hc' h) h⟩, hF⟩
+
+/-- Key step: a failure of the segment condition for `t'` lifts to one for `t`. -/
+lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Finset (Fin n)}
+    (ht : t.Nonempty) (htt : t ⊆ t') (hF : ∀ c ∈ C, t ⊆ c → ∃ F, IsFacet C F ∧ c ⊆ F ∧ t' ⊆ F)
+    (hw : IsWheel C a b c t) : IsWheel C a b c t' := by
+  classical
+  intro d U hU hR
+  have h1 := hw d U hU hR
+  refine ⟨h1.1, ?_, ?_⟩
+  · have h2 := h1.2.1
+    rw [Set.eq_empty_iff_forall_notMem] at h2 ⊢
+    exact fun x hx => h2 x ⟨hx.1, fun i hi => hx.2 i (htt hi)⟩
+  intro cT cA cB cD
+  obtain ⟨P, y, s, hP⟩ := coords d
+  obtain ⟨k, hk⟩ := exists_injective_nat (Finset (Fin n))
+  have hq : ∀ e : Finset (Fin n), ∃ (q : E d) (ε : ℝ), 0 < ε ∧ ε ≤ 1/9 ∧ (e ∈ C → t ⊆ e →
+      ∀ x : E d, ‖x - q‖ ^ 2 < ε → ∃ F, e ⊆ F ∧ t' ⊆ F ∧ ∀ i, x ∈ U i ↔ i ∈ F) := by
+    intro e
+    by_cases he : e ∈ C ∧ t ⊆ e
+    · obtain ⟨F, hF1, heF, htF⟩ := hF e he.1 he.2
+      obtain ⟨q, hq⟩ := (hR F).1 hF1.1
+      have ho := isOpen_region U hU F
+      obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.1 ho q (fun i hi => (hq i).2 hi)
+      refine ⟨q, min (r^2) (1/9), by positivity, min_le_right _ _, fun _ _ x hx => ⟨F, heF, htF, ?_⟩⟩
+      have hx1 : ‖x - q‖ < r := lt_of_pow_lt_pow_left₀ 2 hr.le (hx.trans_le (min_le_left _ _))
+      have hx2 : x ∈ region U F := hb (by simpa [dist_eq_norm] using hx1)
+      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+      have := hF1.2 _ hx3 (fun i hi => by simpa using hx2 i hi)
+      intro i
+      rw [← this]; simp
+    · exact ⟨0, 1/9, by norm_num, le_rfl, fun h h' => absurd ⟨h, h'⟩ he⟩
+  choose q ε hε hε' hq using hq
+  set W := lift C U t t' P y s q k ε with hW
+  have hrim := region_lift_rim C U t t' P y s q k ε htt ht hk
+  have hRW : Realizes C W := by
+    intro σ
+    constructor
+    · intro hσ
+      by_cases hts : t ⊆ σ
+      · obtain ⟨w, w1, w2, w3⟩ := hP (q σ) (k σ) (‖q σ‖ ^ 2 + (k σ : ℝ) ^ 2 + ε σ / 2)
+        have hwd : w ∈ dome P y s := by
+          change ‖P w‖ ^ 2 + (y w) ^ 2 < s w
+          rw [w1, w2, w3]; linarith [hε σ]
+        have hwo : w ∉ off P y s q k ε σ := by
+          change ¬ (2 * ⟪q σ, P w⟫ + 2 * k σ * y w - ‖q σ‖ ^ 2 - (k σ : ℝ) ^ 2 + ε σ < s w)
+          rw [w1, w2, w3, real_inner_self_eq_norm_sq]
+          nlinarith [hε σ]
+        obtain ⟨F, hF1, hF2, hF3⟩ := hq σ hσ hts (P w) (by rw [w1]; simpa using hε σ)
+        refine ⟨w, fun i => ?_⟩
+        constructor
+        · rintro (h | ⟨e, _, _, _, h⟩)
+          · by_contra hi
+            exact hwo (h.2.2.2 σ hσ hts hi)
+          · have := dome_pos P y s hwd
+            have := slab_neg s k h
+            linarith
+        · intro hi
+          refine Or.inl ⟨hwd, fun j hj => (hF3 j).2 (hF2 hj), (hF3 i).2 (hF1 hi), ?_⟩
+          intro e _ _ hie
+          by_contra hoff
+          have := cap_inj P y s q k ε hk hε' hwd hwo hoff
+          exact hie (this ▸ hi)
+      · obtain ⟨w, w1, w2, w3⟩ := hP 0 0 (-(k σ : ℝ) - 1/2)
+        have hws : w ∈ slab s k σ := by
+          constructor <;> rw [w3] <;> linarith
+        refine ⟨w, fun i => ⟨?_, fun hi => Or.inr ⟨σ, hσ, hts, hi, hws⟩⟩⟩
+        rintro (h | ⟨e, _, _, hi, h⟩)
+        · have := dome_pos P y s h.1
+          have := slab_neg s k hws
+          linarith
+        · rwa [slab_inj s k hk hws h]
+    · rintro ⟨w, hw⟩
+      by_cases hr : w ∈ dome P y s ∧ P w ∈ region U t'
+      · by_cases hoff : ∃ e ∈ C, t ⊆ e ∧ w ∉ off P y s q k ε e
+        · obtain ⟨e, he, hte, hwo⟩ := hoff
+          suffices σ = e by rwa [this]
+          have hd := cap_dist P y s q k ε hr.1 hwo
+          obtain ⟨F, hF1, hF2, hF3⟩ := hq e he hte (P w) (by nlinarith [sq_nonneg (y w - k e)])
+          ext i
+          rw [← hw i]
+          constructor
+          · rintro (h | ⟨e', _, _, _, h⟩)
+            · by_contra hi
+              exact hwo (h.2.2.2 e he hte hi)
+            · have := dome_pos P y s hr.1
+              have := slab_neg s k h
+              linarith
+          · intro hi
+            refine Or.inl ⟨hr.1, hr.2, (hF3 i).2 (hF1 hi), ?_⟩
+            intro e' _ _ hie
+            by_contra hoff
+            have := cap_inj P y s q k ε hk hε' hr.1 hwo hoff
+            exact hie (this ▸ hi)
+        · push Not at hoff
+          refine (hR σ).2 ⟨P w, fun i => ?_⟩
+          rw [← hw i]
+          constructor
+          · exact fun h => Or.inl ⟨hr.1, hr.2, h, fun e he hte _ => hoff e he hte⟩
+          · rintro (h | ⟨e', _, _, _, h⟩)
+            · exact h.2.2.1
+            · have := dome_pos P y s hr.1
+              have := slab_neg s k h
+              linarith
+      · by_cases hs : ∃ e ∈ C, ¬ t ⊆ e ∧ w ∈ slab s k e
+        · obtain ⟨e, he, hte, hws⟩ := hs
+          suffices σ = e by rwa [this]
+          ext i
+          rw [← hw i]
+          constructor
+          · rintro (h | ⟨e', _, _, hi, h⟩)
+            · exact absurd ⟨h.1, h.2.1⟩ hr
+            · rwa [slab_inj s k hk hws h]
+          · exact fun hi => Or.inr ⟨e, he, hte, hi, hws⟩
+        · suffices σ = ∅ by rwa [this]
+          ext i
+          rw [← hw i]
+          simp only [Finset.notMem_empty, iff_false]
+          rintro (h | ⟨e', he, hte, hi, h⟩)
+          · exact hr ⟨h.1, h.2.1⟩
+          · exact hs ⟨e', he, hte, h⟩
+  have h2 := (hw (d+2) W (isOpen_lift C U t t' P y s q k ε hU) hRW).2.2
+  have proj : ∀ σ w, w ∈ region W σ → w ∈ region W t → P w ∈ region U σ ∩ region U t' := by
+    intro σ w h3 h4
+    rw [hrim] at h4
+    exact ⟨((region_lift C U t t' P y s q k ε htt σ h4.1 h4.2).1 h3).1, h4.2⟩
+  have hcT : Convex ℝ (region W t) := by
+    rw [hrim]
+    exact (convex_dome P y s).inter (cT.linear_preimage P)
+  obtain ⟨u, hu, v, hv, z, hz, hz'⟩ := h2 hcT
+    (convex_lift C U t t' P y s q k ε htt ht hk a cA)
+    (convex_lift C U t t' P y s q k ε htt ht hk b cB)
+    (convex_lift C U t t' P y s q k ε htt ht hk c cD)
+  refine ⟨P u, proj a u hu.1 hu.2, P v, proj c v hv.1 hv.2, P z, ?_, proj b z hz'.1 hz'.2⟩
+  obtain ⟨α, β, hα, hβ, hab, rfl⟩ := hz
+  exact ⟨α, β, hα, hβ, hab, by simp⟩
+
+/-- Every code with the empty word has an open realization with convex regions for facets. -/
+lemma slabs {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) :
+    ∃ U : Fin n → Set (E 2), (∀ i, IsOpen (U i)) ∧ Realizes C U ∧
+      ∀ F, IsFacet C F → F.Nonempty → Convex ℝ (region U F) := by
+  obtain ⟨P, y, s, hP⟩ := coords 0
+  obtain ⟨k, hk⟩ := exists_injective_nat (Finset (Fin n))
+  have hpat : ∀ e ∈ C, ∀ w ∈ slab s k e, ∀ i,
+      (w ∈ ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c) ↔ i ∈ e := by
+    intro e he w hw i
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨c, hc, h⟩
+      rw [slab_inj s k hk hw h]; exact hc.2
+    · exact fun hi => ⟨e, ⟨he, hi⟩, hw⟩
+  refine ⟨fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c, ?_, ?_, ?_⟩
+  · exact fun i => isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_slab s k c
+  · intro σ
+    constructor
+    · intro hσ
+      obtain ⟨w, -, -, w3⟩ := hP 0 0 (-(k σ : ℝ) - 1/2)
+      have hws : w ∈ slab s k σ := by
+        constructor <;> rw [w3] <;> linarith
+      exact ⟨w, hpat σ hσ w hws⟩
+    · rintro ⟨w, hw⟩
+      by_cases hs : ∃ e ∈ C, w ∈ slab s k e
+      · obtain ⟨e, he, hws⟩ := hs
+        suffices σ = e by rwa [this]
+        ext i
+        rw [← hw i, hpat e he w hws i]
+      · suffices σ = ∅ by rwa [this]
+        ext i
+        rw [← hw i]
+        simp only [Finset.notMem_empty, iff_false, Set.mem_iUnion]
+        rintro ⟨c, hc, h⟩
+        exact hs ⟨c, hc.1, h⟩
+  · intro F hF hne
+    have : region (fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c) F
+        = slab s k F := by
+      ext w
+      constructor
+      · intro h
+        obtain ⟨i, hi⟩ := hne
+        have h1 := h i hi
+        simp only [Set.mem_iUnion] at h1
+        obtain ⟨c, hc, hwc⟩ := h1
+        have := hF.2 c hc.1 fun j hj => (hpat c hc.1 w hwc j).1 (h j hj)
+        rwa [this] at hwc
+      · exact fun h i hi => (hpat F hF.1 w h i).2 hi
+    rw [this]
+    intro u hu v hv a b ha hb hab
+    have : Convex ℝ (Set.Ioo (-(k F : ℝ) - 1) (-(k F : ℝ))) := convex_Ioo _ _
+    have h := this hu hv ha hb hab
+    simpa [slab] using h
+
+lemma facet_not_rim {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c F : Finset (Fin n)}
+    (hF : IsFacet C F) (hne : F.Nonempty) (hw : IsWheel C a b c F) : False := by
+  classical
+  obtain ⟨U, hU, hR, hc⟩ := slabs C h0
+  have hcF := hc F hF hne
+  obtain ⟨-, h2, h3⟩ := hw 2 U hU hR
+  have full : ∀ x ∈ region U F, ∀ i, x ∈ U i ↔ i ∈ F := by
+    intro x hx i
+    have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+    have := hF.2 _ hx3 (fun i hi => by simpa using hx i hi)
+    rw [← this]; simp
+  have sub : ∀ σ, (∃ x, x ∈ region U σ ∩ region U F) → σ ⊆ F := by
+    rintro σ ⟨x, h, h'⟩ i hi
+    exact (full x h' i).1 (h i hi)
+  have cv : ∀ σ, Convex ℝ (region U σ ∩ region U F) := by
+    intro σ
+    by_cases h : σ ⊆ F
+    · rwa [Set.inter_eq_right.2 (show region U F ⊆ region U σ from fun x hx i hi => hx i (h hi))]
+    · have : region U σ ∩ region U F = ∅ := by
+        by_contra hh
+        exact h (sub σ (Set.nonempty_iff_ne_empty.2 hh))
+      rw [this]; exact convex_empty
+  obtain ⟨x, hx, v, hv, z, -, hz⟩ := h3 hcF (cv a) (cv b) (cv c)
+  have ha := sub a ⟨x, hx⟩
+  have hb := sub b ⟨z, hz⟩
+  have hd := sub c ⟨v, hv⟩
+  rw [Set.eq_empty_iff_forall_notMem] at h2
+  exact h2 x ⟨⟨⟨hx.1, fun i hi => hx.2 i (hb hi)⟩, fun i hi => hx.2 i (hd hi)⟩, hx.2⟩
+
+
+/-- A wheel can be moved to a rim that is the intersection of at least two facets. -/
+lemma bubble {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t : Finset (Fin n)}
+    (hw : IsWheel C a b c t) :
+    ∃ t' : Finset (Fin n), IsWheel C a b c t' ∧ ∃ S : Finset (Finset (Fin n)), 2 ≤ S.card ∧
+      (∀ F ∈ S, IsFacet C F) ∧ ∀ j, j ∈ t' ↔ ∀ F ∈ S, j ∈ F := by
+  classical
+  obtain ⟨U, hU, hR, -⟩ := slabs C h0
+  have h1 := hw 2 U hU hR
+  have ht : t.Nonempty := by
+    rw [Finset.nonempty_iff_ne_empty]
+    rintro rfl
+    obtain ⟨x, hx⟩ := h1.1.2.2.2
+    have h2 := h1.2.1
+    rw [Set.eq_empty_iff_forall_notMem] at h2
+    exact h2 x ⟨hx, fun i hi => absurd hi (Finset.notMem_empty i)⟩
+  set S : Finset (Finset (Fin n)) := Finset.univ.filter fun F => IsFacet C F ∧ t ⊆ F with hS
+  set t' : Finset (Fin n) := Finset.univ.filter fun j => ∀ F ∈ S, j ∈ F with ht'
+  have htt : t ⊆ t' := by
+    intro i hi
+    simp only [ht', hS, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact fun F hF => hF.2 hi
+  have hSF : ∀ F ∈ S, t' ⊆ F := by
+    intro F hF i hi
+    simp only [ht', Finset.mem_filter, Finset.mem_univ, true_and] at hi
+    exact hi F hF
+  have hw' : IsWheel C a b c t' := by
+    refine key h0 ht htt ?_ hw
+    intro e he hte
+    obtain ⟨F, hF, heF⟩ := exists_facet he
+    exact ⟨F, hF, heF, hSF F (by simp [hS, hF, hte.trans heF])⟩
+  refine ⟨t', hw', S, ?_, fun F hF => (by simpa [hS] using hF : _ ∧ _).1,
+    fun j => by simp [ht']⟩
+  by_contra hcard
+  have hcard : S.card = 0 ∨ S.card = 1 := by omega
+  rcases hcard with h | h
+  · -- no facet contains `t`: every region of `t` is empty
+    have hempty : region U t = ∅ := by
+      rw [Set.eq_empty_iff_forall_notMem]
+      intro x hx
+      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+      obtain ⟨F, hF, heF⟩ := exists_facet hx3
+      have : F ∈ S := by
+        simp only [hS, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨hF, fun i hi => heF (by simpa using hx i hi)⟩
+      rw [Finset.card_eq_zero.1 h] at this
+      exact absurd this (Finset.notMem_empty _)
+    have h3 := h1.2.2
+    simp only [hempty, Set.inter_empty, Set.mem_empty_iff_false, false_and, exists_false] at h3
+    exact h3 convex_empty convex_empty convex_empty convex_empty
+  · obtain ⟨F, hF⟩ := Finset.card_eq_one.1 h
+    have hFS : F ∈ S := by simp [hF]
+    have hF1 : IsFacet C F ∧ t ⊆ F := by simpa [hS] using hFS
+    have : t' = F := by
+      ext j; simp [ht', hF]
+    rw [this] at hw'
+    exact facet_not_rim h0 hF1.1 (ht.mono hF1.2) hw'
+
+/-! ## The code, with words stored as bit masks -/
+
+def mk (s : Finset (Fin 6)) : ℕ := ∑ i ∈ s, 2 ^ (i : ℕ)
+def sb (x w : ℕ) : Bool := x &&& w == x
+def CM : List ℕ := [0, 1, 2, 4, 6, 7, 8, 9, 10, 12, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 32, 33,
+  34, 36, 37, 38, 39, 40, 41, 44, 45, 48]
+def FM : List ℕ := [27, 45, 23, 39, 48]
+def RIMS : List ℕ := [19, 7, 37, 9, 3, 5, 1, 16, 32]
+def C0 : Set (Finset (Fin 6)) := {s | mk s ∈ CM}
+
+lemma mk_lt : ∀ s : Finset (Fin 6), mk s < 64 := by decide +kernel
+lemma br_sub : ∀ s : Finset (Fin 6), ∀ m < 64,
+    ((∀ i ∈ s, m.testBit (i : ℕ) = true) ↔ sb (mk s) m = true) := by decide +kernel
+lemma br_eq : ∀ s : Finset (Fin 6), ∀ m < 64,
+    (∀ i : Fin 6, m.testBit (i : ℕ) = true ↔ i ∈ s) → m = mk s := by decide +kernel
+lemma br_bit : ∀ s : Finset (Fin 6), ∀ i : Fin 6, ((mk s).testBit (i : ℕ) = true ↔ i ∈ s) := by
+  decide +kernel
+lemma cm_lt : ∀ w ∈ CM, w < 64 := by decide
+lemma cm_fm : ∀ w ∈ CM, ∃ F ∈ FM, sb w F = true := by decide
+lemma fm_cm : ∀ F ∈ FM, F ∈ CM := by decide
+
+lemma sb_bit {x w : ℕ} (h : sb x w = true) (i : ℕ) (hi : x.testBit i = true) :
+    w.testBit i = true := by
+  have h' : x &&& w = x := by simpa [sb] using h
+  have h2 := Nat.testBit_and x w i
+  rw [h', hi] at h2
+  simpa using h2.symm
+
+lemma sb_trans {x w F : ℕ} (h1 : sb x w = true) (h2 : sb w F = true) : sb x F = true := by
+  have a : x &&& w = x := by simpa [sb] using h1
+  have b : w &&& F = w := by simpa [sb] using h2
+  have : x &&& F = x := by
+    calc x &&& F = (x &&& w) &&& F := by rw [a]
+      _ = x &&& (w &&& F) := Nat.and_assoc _ _ _
+      _ = x := by rw [b, a]
+  simpa [sb] using this
+
+/-! ## One-dimensional realizations from zigzag walks -/
+
+abbrev Zig (wl : List ℕ) : Prop := ∀ k < wl.length,
+  sb (wl.getD (2 * k) 0) (wl.getD (2 * k + 1) 0) = true ∧
+    sb (wl.getD (2 * k + 2) 0) (wl.getD (2 * k + 1) 0) = true
+abbrev OkW (wl : List ℕ) : Prop := Zig wl ∧ (∀ w ∈ wl, w ∈ CM) ∧ (∀ c ∈ CM, c ∈ wl)
+abbrev PP (wl : List ℕ) (m1 m2 j : ℕ) : Prop :=
+  sb m1 (wl.getD j 0) = true ∧ sb m2 (wl.getD j 0) = true
+abbrev Ctg (wl : List ℕ) (m1 m2 : ℕ) : Prop :=
+  ∀ j1 < wl.length, PP wl m1 m2 j1 → ∀ j3 < wl.length, PP wl m1 m2 j3 → j1 < j3 →
+    PP wl m1 m2 (j3 - 1)
+abbrev Qt (T x y : ℕ) : Prop := (∃ w ∈ CM, sb x w = true ∧ sb y w = true) ∧
+  ∀ w ∈ CM, ¬ (sb x w = true ∧ sb y w = true ∧ sb T w = true)
+def ctg3B (wl : List ℕ) (m1 m2 j1 j3 : ℕ) : Bool :=
+  decide (PP wl m1 m2 j3 → j1 < j3 → PP wl m1 m2 (j3 - 1))
+def ctg2B (wl : List ℕ) (m1 m2 j1 : ℕ) : Bool :=
+  decide (∀ j3 < wl.length, ctg3B wl m1 m2 j1 j3 = true)
+def ctg1B (wl : List ℕ) (m1 m2 j1 : ℕ) : Bool :=
+  decide (PP wl m1 m2 j1 → ctg2B wl m1 m2 j1 = true)
+def ctgB (wl : List ℕ) (m1 m2 : ℕ) : Bool :=
+  decide (∀ j1 < wl.length, ctg1B wl m1 m2 j1 = true)
+
+lemma ctgB_ok {wl : List ℕ} {m1 m2 : ℕ} (h : ctgB wl m1 m2 = true) : Ctg wl m1 m2 := by
+  intro j1 h1 p1 j3 h3 p3 hlt
+  have a1 : ctg1B wl m1 m2 j1 = true := of_decide_eq_true h j1 h1
+  have a2 : ctg2B wl m1 m2 j1 = true := of_decide_eq_true a1 p1
+  have a3 : ctg3B wl m1 m2 j1 j3 = true := of_decide_eq_true a2 j3 h3
+  exact of_decide_eq_true a3 p3 hlt
+def qtB (T x y : ℕ) : Bool := decide (Qt T x y)
+def zigB (wl : List ℕ) : Bool := decide (Zig wl)
+def okB (wl : List ℕ) : Bool := zigB wl && decide ((∀ w ∈ wl, w ∈ CM) ∧ (∀ c ∈ CM, c ∈ wl))
+abbrev H3 (T : ℕ) (w1 w2 : List ℕ) : Prop :=
+  ∀ x < 64, ctgB w1 x T = true ∨
+    ∀ y < 64, qtB T x y = true → ctgB w2 x T = true ∧ ctgB w2 y T = true
+
+lemma okB_ok {wl : List ℕ} (h : okB wl = true) : OkW wl := by
+  unfold okB at h
+  rw [Bool.and_eq_true] at h
+  exact ⟨of_decide_eq_true h.1, of_decide_eq_true h.2⟩
+
+lemma ctg_full {wl : List ℕ} {m1 m2 : ℕ} (h : Ctg wl m1 m2) {j1 j2 j3 : ℕ}
+    (h3 : j3 < wl.length) (p1 : PP wl m1 m2 j1) (p3 : PP wl m1 m2 j3) (h12 : j1 ≤ j2)
+    (h23 : j2 ≤ j3) : PP wl m1 m2 j2 := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h23
+  induction d with
+  | zero => exact p3
+  | succ d ih =>
+    have hlt : j1 < j2 + (d + 1) := by omega
+    have h4 := h j1 (by omega) p1 _ h3 p3 hlt
+    have e : j2 + (d + 1) - 1 = j2 + d := by omega
+    rw [e] at h4
+    exact ih (by omega) h4 (by omega)
+
+lemma zig_all {wl : List ℕ} (h : Zig wl) (k : ℕ) :
+    sb (wl.getD (2 * k) 0) (wl.getD (2 * k + 1) 0) = true ∧
+      sb (wl.getD (2 * k + 2) 0) (wl.getD (2 * k + 1) 0) = true := by
+  by_cases hk : k < wl.length
+  · exact h k hk
+  · have e : ∀ j, wl.length ≤ j → wl.getD j 0 = 0 := fun j hj => List.getD_eq_default _ _ hj
+    rw [e (2 * k) (by omega), e (2 * k + 1) (by omega), e (2 * k + 2) (by omega)]
+    exact ⟨rfl, rfl⟩
+
+noncomputable def idxZ (x : ℝ) : ℤ := 2 * ⌊x⌋ + (if Int.fract x = 0 then 0 else 1)
+noncomputable def wd (wl : List ℕ) (x : ℝ) : ℕ := wl.getD (idxZ x).toNat 0
+def UU (wl : List ℕ) (i : Fin 6) : Set (E 1) := {v | (wd wl (v 0)).testBit (i : ℕ) = true}
+
+lemma wd_mem {wl : List ℕ} (h : ∀ w ∈ wl, w ∈ CM) (x : ℝ) : wd wl x ∈ CM := by
+  unfold wd
+  by_cases hj : (idxZ x).toNat < wl.length
+  · rw [List.getD_eq_getElem _ _ hj]; exact h _ (List.getElem_mem hj)
+  · rw [List.getD_eq_default _ _ (not_lt.mp hj)]; decide
+
+lemma idx_half (j : ℕ) : (idxZ ((j : ℝ) / 2)).toNat = j := by
+  rcases Nat.even_or_odd' j with ⟨m, rfl | rfl⟩
+  · have e : (((2 * m : ℕ) : ℝ)) / 2 = ((m : ℤ) : ℝ) := by push_cast; ring
+    unfold idxZ
+    rw [e, Int.floor_intCast, Int.fract_intCast]
+    simp
+    omega
+  · have e : (((2 * m + 1 : ℕ) : ℝ)) / 2 = ((m : ℤ) : ℝ) + 1 / 2 := by push_cast; ring
+    have hf : ⌊((m : ℤ) : ℝ) + 1 / 2⌋ = (m : ℤ) := by
+      rw [Int.floor_eq_iff]; constructor <;> norm_num
+    have hfr : Int.fract (((m : ℤ) : ℝ) + 1 / 2) ≠ 0 := by
+      unfold Int.fract; rw [hf]; norm_num
+    unfold idxZ
+    rw [e, hf, if_neg hfr]
+    omega
+
+lemma idx_mono : Monotone fun x : ℝ => (idxZ x).toNat := by
+  intro x y hxy
+  apply Int.toNat_le_toNat
+  unfold idxZ
+  have hf : ⌊x⌋ ≤ ⌊y⌋ := Int.floor_mono hxy
+  rcases hf.lt_or_eq with h | h
+  · split_ifs <;> omega
+  · by_cases hx : Int.fract x = 0
+    · rw [if_pos hx, h]; split_ifs <;> omega
+    · have hy : Int.fract y ≠ 0 := by
+        intro hy
+        have h1 : Int.fract x ≤ Int.fract y := by
+          unfold Int.fract; rw [h]; linarith
+        have h2 := Int.fract_nonneg x
+        exact hx (le_antisymm (hy ▸ h1) h2)
+      rw [if_neg hx, if_neg hy, h]
+
+lemma step_bits {wl : List ℕ} (hz : Zig wl) (i : ℕ) (n : ℤ)
+    (h : (wl.getD (2 * n).toNat 0).testBit i = true) :
+    (wl.getD (2 * n - 1).toNat 0).testBit i = true ∧
+      (wl.getD (2 * n + 1).toNat 0).testBit i = true := by
+  rcases lt_trichotomy n 0 with hn | hn | hn
+  · have e1 : (2 * n - 1).toNat = (2 * n).toNat := by omega
+    have e2 : (2 * n + 1).toNat = (2 * n).toNat := by omega
+    rw [e1, e2]; exact ⟨h, h⟩
+  · subst hn
+    have e0 : (2 * (0 : ℤ)).toNat = 0 := by decide
+    have e1 : (2 * (0 : ℤ) - 1).toNat = 0 := by decide
+    have e2 : (2 * (0 : ℤ) + 1).toNat = 1 := by decide
+    rw [e0] at h
+    rw [e1, e2]
+    exact ⟨h, sb_bit (zig_all hz 0).1 i h⟩
+  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = (m : ℤ) + 1 := ⟨(n - 1).toNat, by omega⟩
+    have e0 : (2 * ((m : ℤ) + 1)).toNat = 2 * m + 2 := by omega
+    have e1 : (2 * ((m : ℤ) + 1) - 1).toNat = 2 * m + 1 := by omega
+    have e2 : (2 * ((m : ℤ) + 1) + 1).toNat = 2 * (m + 1) + 1 := by omega
+    rw [e0] at h
+    rw [e1, e2]
+    have z2 := (zig_all hz (m + 1)).1
+    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at z2
+    refine ⟨sb_bit (zig_all hz m).2 i h, ?_⟩
+    rw [show 2 * (m + 1) = 2 * m + 2 by ring]
+    exact sb_bit z2 i h
+
+lemma isOpen_UU {wl : List ℕ} (hz : Zig wl) (i : Fin 6) : IsOpen (UU wl i) := by
+  have hc : Continuous fun v : E 1 => v 0 :=
+    (EuclideanSpace.proj (0 : Fin 1) : E 1 →L[ℝ] ℝ).continuous
+  have key : IsOpen {x : ℝ | (wd wl x).testBit (i : ℕ) = true} := by
+    rw [isOpen_iff_forall_mem_open]
+    intro x hx
+    have hx' : (wl.getD (idxZ x).toNat 0).testBit (i : ℕ) = true := hx
+    have hfl := Int.floor_le x
+    have hlt := Int.lt_floor_add_one x
+    have hsf := Int.self_sub_floor x
+    by_cases hfr : Int.fract x = 0
+    · have hxn : ((⌊x⌋ : ℤ) : ℝ) = x := by linarith
+      have ex : idxZ x = 2 * ⌊x⌋ := by unfold idxZ; rw [if_pos hfr]; ring
+      rw [ex] at hx'
+      obtain ⟨b1, b2⟩ := step_bits hz i ⌊x⌋ hx'
+      refine ⟨Set.Ioo (((⌊x⌋ : ℤ) : ℝ) - 1) (((⌊x⌋ : ℤ) : ℝ) + 1), ?_, isOpen_Ioo,
+        ⟨by linarith, by linarith⟩⟩
+      intro y hy
+      show (wl.getD (idxZ y).toNat 0).testBit (i : ℕ) = true
+      rcases lt_trichotomy y x with hyx | hyx | hyx
+      · have hfy : ⌊y⌋ = ⌊x⌋ - 1 := by
+          rw [Int.floor_eq_iff]; push_cast; constructor <;> linarith [hy.1]
+        have hne : Int.fract y ≠ 0 := by
+          intro h0
+          have := Int.self_sub_floor y
+          rw [hfy, h0] at this; push_cast at this; linarith [hy.1]
+        have ey : idxZ y = 2 * ⌊x⌋ - 1 := by unfold idxZ; rw [hfy, if_neg hne]; ring
+        rw [ey]; exact b1
+      · rw [hyx, ex]; exact hx'
+      · have hfy : ⌊y⌋ = ⌊x⌋ := by
+          rw [Int.floor_eq_iff]; constructor <;> linarith [hy.2]
+        have hne : Int.fract y ≠ 0 := by
+          intro h0
+          have := Int.self_sub_floor y
+          rw [hfy, h0] at this; linarith
+        have ey : idxZ y = 2 * ⌊x⌋ + 1 := by unfold idxZ; rw [hfy, if_neg hne]
+        rw [ey]; exact b2
+    · have hpos : 0 < Int.fract x := lt_of_le_of_ne (Int.fract_nonneg x) (Ne.symm hfr)
+      refine ⟨Set.Ioo ((⌊x⌋ : ℤ) : ℝ) (((⌊x⌋ : ℤ) : ℝ) + 1), ?_, isOpen_Ioo,
+        ⟨by linarith, by linarith⟩⟩
+      intro y hy
+      show (wl.getD (idxZ y).toNat 0).testBit (i : ℕ) = true
+      have hfy : ⌊y⌋ = ⌊x⌋ := by
+        rw [Int.floor_eq_iff]; exact ⟨hy.1.le, hy.2⟩
+      have hne : Int.fract y ≠ 0 := by
+        intro h0
+        have := Int.self_sub_floor y
+        rw [hfy, h0] at this; linarith [hy.1]
+      have ey : idxZ y = idxZ x := by unfold idxZ; rw [hfy, if_neg hne, if_neg hfr]
+      rw [ey]; exact hx'
+  exact key.preimage hc
+
+lemma pt_UU {wl : List ℕ} (h : OkW wl) : ∀ w ∈ CM, ∃ v : E 1, wd wl (v 0) = w := by
+  intro w hw
+  obtain ⟨j, hj, hje⟩ := List.getElem_of_mem (h.2.2 w hw)
+  refine ⟨EuclideanSpace.single 0 ((j : ℝ) / 2), ?_⟩
+  have e : (EuclideanSpace.single (0 : Fin 1) ((j : ℝ) / 2) : E 1) 0 = (j : ℝ) / 2 := by simp
+  rw [e]
+  unfold wd
+  rw [idx_half, List.getD_eq_getElem _ _ hj, hje]
+
+lemma real_UU {wl : List ℕ} (h : OkW wl) : Realizes C0 (UU wl) := by
+  intro σ
+  constructor
+  · intro hσ
+    obtain ⟨v, hv⟩ := pt_UU h (mk σ) hσ
+    refine ⟨v, fun i => ?_⟩
+    show (wd wl (v 0)).testBit (i : ℕ) = true ↔ i ∈ σ
+    rw [hv]; exact br_bit σ i
+  · rintro ⟨v, hv⟩
+    have hm := wd_mem h.2.1 (v 0)
+    have e : wd wl (v 0) = mk σ := br_eq σ _ (cm_lt _ hm) hv
+    show mk σ ∈ CM
+    rw [← e]; exact hm
+
+lemma reg_UU {wl : List ℕ} (h : OkW wl) (s : Finset (Fin 6)) (v : E 1) :
+    v ∈ region (UU wl) s ↔ sb (mk s) (wd wl (v 0)) = true := by
+  rw [← br_sub s _ (cm_lt _ (wd_mem h.2.1 (v 0)))]
+  rfl
+
+lemma conv_UU {wl : List ℕ} (h : OkW wl) (a t : Finset (Fin 6)) (ht : mk t ≠ 0)
+    (hc : Ctg wl (mk a) (mk t)) : Convex ℝ (region (UU wl) a ∩ region (UU wl) t) := by
+  have hS : Convex ℝ {x : ℝ | PP wl (mk a) (mk t) (idxZ x).toNat} := by
+    apply Set.OrdConnected.convex
+    constructor
+    intro x hx z hz y hy
+    have lt : ∀ w : ℝ, PP wl (mk a) (mk t) (idxZ w).toNat → (idxZ w).toNat < wl.length := by
+      intro w hw
+      by_contra hlt
+      have h0 := hw.2
+      rw [List.getD_eq_default _ _ (not_lt.mp hlt)] at h0
+      have h1 : mk t &&& 0 = mk t := by simpa [sb] using h0
+      rw [Nat.and_zero] at h1
+      exact ht h1.symm
+    exact ctg_full hc (lt z hz) hx hz (idx_mono hy.1) (idx_mono hy.2)
+  intro u hu v hv p q hp hq hpq
+  have hu' : PP wl (mk a) (mk t) (idxZ (u 0)).toNat :=
+    ⟨(reg_UU h a u).1 hu.1, (reg_UU h t u).1 hu.2⟩
+  have hv' : PP wl (mk a) (mk t) (idxZ (v 0)).toNat :=
+    ⟨(reg_UU h a v).1 hv.1, (reg_UU h t v).1 hv.2⟩
+  have h3 := hS hu' hv' hp hq hpq
+  have e : (p • u + q • v) 0 = p • u 0 + q • v 0 := by simp
+  exact ⟨(reg_UU h a _).2 (by rw [e]; exact h3.1), (reg_UU h t _).2 (by rw [e]; exact h3.2)⟩
+
+/-! ## No partial wheel at a max-intersection rim, and the two walks of each rim -/
+
+abbrev lv (t a : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb t F = true
+abbrev lv2 (t a b : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true ∧ sb t F = true
+abbrev pr (a b : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true
+abbrev cor (a b c : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true ∧ sb c F = true
+abbrev PI (a b c : ℕ) : Prop := ∀ w ∈ CM,
+  (sb a w = true → sb b w = true → sb c w = true) ∧
+  (sb a w = true → sb c w = true → sb b w = true) ∧
+  (sb b w = true → sb c w = true → sb a w = true)
+
+def piB (a b c : ℕ) : Bool := decide (PI a b c)
+def np3B (t a b c : ℕ) : Bool :=
+  decide (lv t c → cor a b c → ¬ lv2 t a c → ¬ lv2 t b c → piB a b c = false)
+def np2aB (t a b : ℕ) : Bool := (List.range 64).all (fun c => np3B t a b c)
+def np2B (t a b : ℕ) : Bool :=
+  decide (lv t b → pr a b → ¬ lv2 t a b → np2aB t a b = true)
+
+lemma npwB : ∀ t ∈ RIMS, ∀ a < 64, lv t a → ∀ b < 64, np2B t a b = true := by
+  decide +kernel
+
+lemma npw : ∀ t ∈ RIMS, ∀ a < 64, lv t a → ∀ b < 64, lv t b → pr a b → ¬ lv2 t a b →
+    ∀ c < 64, lv t c → cor a b c → ¬ lv2 t a c → ¬ lv2 t b c → ¬ PI a b c := by
+  intro t ht a ha la b hb lb pab n2 c hc lc co n3 n4 hpi
+  have h0 : np2aB t a b = true := of_decide_eq_true (npwB t ht a ha la b hb) lb pab n2
+  have h1 : np3B t a b c = true := List.all_eq_true.1 h0 c (List.mem_range.2 hc)
+  have h2 : piB a b c = false := of_decide_eq_true h1 lc co n3 n4
+  have h3 : piB a b c = true := decide_eq_true hpi
+  rw [h2] at h3
+  exact Bool.false_ne_true h3
+
+lemma fin_step {wl : List ℕ} (h : OkW wl) {a b c t : Finset (Fin 6)} (hT : mk t ∈ RIMS)
+    (W : IsWheelOf (UU wl) a b c t) (ct : Ctg wl (mk t) (mk t))
+    (ga : Ctg wl (mk a) (mk t)) (gb : Ctg wl (mk b) (mk t)) (gc : Ctg wl (mk c) (mk t)) :
+    False := by
+  have ht0 : mk t ≠ 0 := by
+    intro e; rw [e] at hT; revert hT; decide
+  obtain ⟨⟨eAB, eAD, eBD, x0, hx0⟩, hii, hiii⟩ := W
+  have R := fun s v => reg_UU h s v
+  have cT : Convex ℝ (region (UU wl) t) := by
+    have h5 := conv_UU h t t ht0 ct
+    rwa [Set.inter_self] at h5
+  obtain ⟨x, hx, y, hy, p, -, hp⟩ :=
+    hiii cT (conv_UU h a t ht0 ga) (conv_UU h b t ht0 gb) (conv_UU h c t ht0 gc)
+  have fac : ∀ v : E 1, ∃ F ∈ FM, sb (wd wl (v 0)) F = true :=
+    fun v => cm_fm _ (wd_mem h.2.1 _)
+  have no2 : ∀ (s1 s2 : Finset (Fin 6)), region (UU wl) s1 ∩ region (UU wl) s2 ⊆
+      region (UU wl) a ∩ region (UU wl) b ∩ region (UU wl) c →
+      ¬ ∃ F ∈ FM, sb (mk s1) F = true ∧ sb (mk s2) F = true ∧ sb (mk t) F = true := by
+    rintro s1 s2 hsub ⟨F, hF, f1, f2, f3⟩
+    obtain ⟨v, rfl⟩ := pt_UU h F (fm_cm F hF)
+    have hv := hsub ⟨(R s1 v).2 f1, (R s2 v).2 f2⟩
+    have h6 : v ∈ (∅ : Set (E 1)) := hii.subset ⟨hv, (R t v).2 f3⟩
+    exact h6
+  have lvx : ∀ (s : Finset (Fin 6)) (v : E 1), v ∈ region (UU wl) s ∩ region (UU wl) t →
+      ∃ F ∈ FM, sb (mk s) F = true ∧ sb (mk t) F = true := by
+    intro s v hv
+    obtain ⟨F, hF, hF'⟩ := fac v
+    exact ⟨F, hF, sb_trans ((R s v).1 hv.1) hF', sb_trans ((R t v).1 hv.2) hF'⟩
+  obtain ⟨F0, hF0, hF0'⟩ := fac x0
+  have pi : PI (mk a) (mk b) (mk c) := by
+    intro w hw
+    obtain ⟨v, rfl⟩ := pt_UU h w hw
+    exact ⟨fun h1 h2 => (R c v).1 (eAB.subset ⟨(R a v).2 h1, (R b v).2 h2⟩).2,
+      fun h1 h2 => (R b v).1 (eAD.subset ⟨(R a v).2 h1, (R c v).2 h2⟩).1.2,
+      fun h1 h2 => (R a v).1 (eBD.subset ⟨(R b v).2 h1, (R c v).2 h2⟩).1.1⟩
+  exact npw _ hT _ (mk_lt a) (lvx a x hx) _ (mk_lt b) (lvx b p hp)
+    ⟨F0, hF0, sb_trans ((R a x0).1 hx0.1.1) hF0', sb_trans ((R b x0).1 hx0.1.2) hF0'⟩
+    (no2 a b eAB.subset) _ (mk_lt c) (lvx c y hy)
+    ⟨F0, hF0, sb_trans ((R a x0).1 hx0.1.1) hF0', sb_trans ((R b x0).1 hx0.1.2) hF0',
+      sb_trans ((R c x0).1 hx0.2) hF0'⟩
+    (no2 a c eAD.subset) (no2 b c eBD.subset) pi
+
+lemma qsymm {T x y : ℕ} (h : Qt T x y) : Qt T y x := by
+  obtain ⟨⟨w, hw, h1, h2⟩, h3⟩ := h
+  exact ⟨⟨w, hw, h2, h1⟩, fun w hw hh => h3 w hw ⟨hh.2.1, hh.1, hh.2.2⟩⟩
+
+theorem rim_no_wheel (t : Finset (Fin 6)) (w1 w2 : List ℕ) (hT : mk t ∈ RIMS)
+    (o1 : okB w1 = true) (o2 : okB w2 = true) (k1 : ctgB w1 (mk t) (mk t) = true)
+    (k2 : ctgB w2 (mk t) (mk t) = true)
+    (h3 : H3 (mk t) w1 w2) (a b c : Finset (Fin 6)) : ¬ IsWheel C0 a b c t := by
+  intro hw
+  have h1 := okB_ok o1
+  have h2 := okB_ok o2
+  have c1 : Ctg w1 (mk t) (mk t) := ctgB_ok k1
+  have c2 : Ctg w2 (mk t) (mk t) := ctgB_ok k2
+  have W1 := hw 1 (UU w1) (isOpen_UU h1.1) (real_UU h1)
+  have W2 := hw 1 (UU w2) (isOpen_UU h2.1) (real_UU h2)
+  have R := fun s v => reg_UU h1 s v
+  obtain ⟨x0, hx0⟩ := W1.1.2.2.2
+  have qq : ∀ (s1 s2 : Finset (Fin 6)), x0 ∈ region (UU w1) s1 → x0 ∈ region (UU w1) s2 →
+      region (UU w1) s1 ∩ region (UU w1) s2 ⊆
+        region (UU w1) a ∩ region (UU w1) b ∩ region (UU w1) c →
+      Qt (mk t) (mk s1) (mk s2) := by
+    intro s1 s2 m1 m2 hsub
+    refine ⟨⟨wd w1 (x0 0), wd_mem h1.2.1 _, (R s1 x0).1 m1, (R s2 x0).1 m2⟩, ?_⟩
+    rintro w hw' ⟨f1, f2, f3⟩
+    obtain ⟨v, rfl⟩ := pt_UU h1 w hw'
+    have hv := hsub ⟨(R s1 v).2 f1, (R s2 v).2 f2⟩
+    have h6 : v ∈ (∅ : Set (E 1)) := W1.2.1.subset ⟨hv, (R t v).2 f3⟩
+    exact h6
+  have qab := qq a b hx0.1.1 hx0.1.2 W1.1.1.subset
+  have qac := qq a c hx0.1.1 hx0.2 W1.1.2.1.subset
+  have qbc := qq b c hx0.1.2 hx0.2 W1.1.2.2.1.subset
+  have ma := mk_lt a
+  have mb := mk_lt b
+  have mc := mk_lt c
+  have D : ∀ {x y : ℕ}, Qt (mk t) x y → qtB (mk t) x y = true := fun h => decide_eq_true h
+  have O : ∀ {wl : List ℕ} {x : ℕ}, ctgB wl x (mk t) = true → Ctg wl x (mk t) :=
+    fun h => ctgB_ok h
+  rcases h3 _ ma with ga | ga
+  · rcases h3 _ mb with gb | gb
+    · rcases h3 _ mc with gc | gc
+      · exact fin_step h1 hT W1 c1 (O ga) (O gb) (O gc)
+      · exact fin_step h2 hT W2 c2 (O (gc _ ma (D (qsymm qac))).2) (O (gc _ mb (D (qsymm qbc))).2)
+          (O (gc _ ma (D (qsymm qac))).1)
+    · exact fin_step h2 hT W2 c2 (O (gb _ ma (D (qsymm qab))).2) (O (gb _ ma (D (qsymm qab))).1)
+        (O (gb _ mc (D qbc)).2)
+  · exact fin_step h2 hT W2 c2 (O (ga _ mb (D qab)).1) (O (ga _ mb (D qab)).2)
+      (O (ga _ mc (D qac)).2)
+
+lemma h0C : (∅ : Finset (Fin 6)) ∈ C0 := by
+  show mk ∅ ∈ CM
+  decide
+
+lemma facet_mask : ∀ F : Finset (Fin 6), mk F ∈ CM →
+    (∀ c : Finset (Fin 6), mk c ∈ CM → F ⊆ c → c = F) → mk F ∈ FM := by decide +kernel
+
+def FS : Finset (Finset (Fin 6)) := {{0, 1, 3, 4}, {0, 2, 3, 5}, {0, 1, 2, 4}, {0, 1, 2, 5}, {4, 5}}
+
+lemma fm_fs : ∀ F : Finset (Fin 6), mk F ∈ FM → F ∈ FS := by decide +kernel
+
+lemma rims_of : ∀ t : Finset (Fin 6),
+    (∃ F1 ∈ FS, ∃ F2 ∈ FS, F1 ≠ F2 ∧ t ⊆ F1 ∧ t ⊆ F2) →
+    (∀ j, (∀ F ∈ FS, t ⊆ F → j ∈ F) → j ∈ t) → mk t ∈ 0 :: RIMS := by decide +kernel
+
+lemma mk_zero : ∀ s : Finset (Fin 6), mk s = 0 → s = ∅ := by decide +kernel
+
+def wA19 : List ℕ := [0, 27, 19, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wB19 : List ℕ := [0, 27, 19, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wA7 : List ℕ := [0, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wB7 : List ℕ := [0, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wA37 : List ℕ := [0, 45, 37, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
+def wB37 : List ℕ := [0, 45, 37, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
+def wA9 : List ℕ := [0, 27, 25, 25, 9, 41, 41, 45, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 44, 0, 48, 0]
+def wB9 : List ℕ := [0, 27, 25, 25, 9, 41, 41, 45, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 44, 0, 48, 0]
+def wA3 : List ℕ := [0, 27, 19, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wB3 : List ℕ := [0, 27, 19, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
+def wA5 : List ℕ := [0, 45, 37, 39, 7, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
+def wB5 : List ℕ := [0, 45, 37, 39, 7, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
+def wA1 : List ℕ := [0, 23, 19, 27, 25, 25, 17, 17, 1, 7, 1, 9, 1, 33, 33, 41, 41, 45, 37, 39, 0, 2, 0, 4, 0, 6, 0, 8, 0, 10, 0, 12, 0, 16, 0, 18, 0, 20, 0, 22, 0, 24, 0, 26, 0, 32, 0, 34, 0, 36, 0, 38, 0, 40, 0, 44, 0, 48, 0]
+def wB1 : List ℕ := [0, 23, 19, 27, 25, 25, 17, 17, 1, 7, 1, 9, 1, 33, 33, 41, 41, 45, 37, 39, 0, 2, 0, 4, 0, 6, 0, 8, 0, 10, 0, 12, 0, 16, 0, 18, 0, 20, 0, 22, 0, 24, 0, 26, 0, 32, 0, 34, 0, 36, 0, 38, 0, 40, 0, 44, 0, 48, 0]
+def wA16 : List ℕ := [0, 20, 20, 22, 22, 23, 19, 19, 17, 25, 25, 27, 26, 26, 24, 24, 16, 18, 16, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0]
+def wB16 : List ℕ := [0, 17, 17, 25, 25, 27, 19, 23, 22, 22, 18, 26, 24, 24, 16, 20, 16, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0]
+def wA32 : List ℕ := [0, 34, 34, 38, 38, 39, 37, 37, 33, 41, 41, 45, 44, 44, 40, 40, 32, 36, 32, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0]
+def wB32 : List ℕ := [0, 33, 33, 41, 41, 45, 37, 39, 38, 38, 36, 44, 40, 40, 32, 34, 32, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0]
+
+lemma walks : ∀ T ∈ RIMS, ∃ w1 w2 : List ℕ,
+    okB w1 = true ∧ okB w2 = true ∧ ctgB w1 T T = true ∧ ctgB w2 T T = true ∧ H3 T w1 w2 := by
+  intro T hT
+  simp only [RIMS, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hT
+  rcases hT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨wA19, wB19, by decide +kernel⟩
+  · exact ⟨wA7, wB7, by decide +kernel⟩
+  · exact ⟨wA37, wB37, by decide +kernel⟩
+  · exact ⟨wA9, wB9, by decide +kernel⟩
+  · exact ⟨wA3, wB3, by decide +kernel⟩
+  · exact ⟨wA5, wB5, by decide +kernel⟩
+  · exact ⟨wA1, wB1, by decide +kernel⟩
+  · exact ⟨wA16, wB16, by decide +kernel⟩
+  · exact ⟨wA32, wB32, by decide +kernel⟩
+
+theorem no_wheel (a b c t : Finset (Fin 6)) : ¬ IsWheel C0 a b c t := by
+  intro hw
+  obtain ⟨t', hw', S, hS2, hSF, hSt⟩ := bubble h0C hw
+  have hsub : ∀ F ∈ S, F ∈ FS := by
+    intro F hF
+    exact fm_fs F (facet_mask F (hSF F hF).1 (fun c hc hFc => (hSF F hF).2 c hc hFc))
+  obtain ⟨F1, hF1, F2, hF2, hne⟩ := Finset.one_lt_card.1 hS2
+  have hr := rims_of t' ⟨F1, hsub F1 hF1, F2, hsub F2 hF2, hne,
+    fun j hj => (hSt j).1 hj F1 hF1, fun j hj => (hSt j).1 hj F2 hF2⟩
+    (fun j hj => (hSt j).2 fun F hF => hj F (hsub F hF) fun i hi => (hSt i).1 hi F hF)
+  rcases List.mem_cons.1 hr with h | h
+  · have h7 := mk_zero t' h
+    subst h7
+    obtain ⟨U, hU, hR, -⟩ := slabs C0 h0C
+    have h1 := hw' 2 U hU hR
+    obtain ⟨x, hx⟩ := h1.1.2.2.2
+    have h2 := h1.2.1
+    rw [Set.eq_empty_iff_forall_notMem] at h2
+    exact h2 x ⟨hx, fun i hi => absurd hi (Finset.notMem_empty i)⟩
+  · obtain ⟨w1, w2, o1, o2, k1, k2, k3⟩ := walks _ h
+    exact rim_no_wheel t' w1 w2 h o1 o2 k1 k2 k3 a b c hw'
+
+/-! ## No local obstruction -/
+
+lemma six : ∀ c : Finset (Fin 6), mk c ∈ CM → ∀ σ : Finset (Fin 6), σ ⊆ c → σ.Nonempty →
+    mk σ ∉ CM → σ ∈ ({{0, 1}, {0, 1, 3}, {0, 1, 5}, {0, 2}, {0, 2, 3}, {0, 2, 4}} :
+      Finset (Finset (Fin 6))) := by decide +kernel
+
+/-- A link that collapses a dominated vertex `u` onto `v` and is then a cone over `w`
+is contractible. -/
+lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉ σ) (hw : w ∉ σ)
+    (hne : ∃ c : Finset (Fin 6), mk c ∈ CM ∧ σ ⊆ c)
+    (d1 : ∀ c : Finset (Fin 6), mk c ∈ CM → σ ⊆ c → u ∈ c →
+      ∃ c' : Finset (Fin 6), mk c' ∈ CM ∧ c ⊆ c' ∧ v ∈ c')
+    (d2 : ∀ c : Finset (Fin 6), mk c ∈ CM → σ ⊆ c →
+      ∃ c' : Finset (Fin 6), mk c' ∈ CM ∧ σ ⊆ c' ∧ w ∈ c' ∧ (∀ i ∈ c, i ≠ u → i ∈ c') ∧
+        (u ∈ c → v ∈ c')) :
+    ContractibleSpace (linkSpace C0 σ) := by
+  classical
+  let g : ℝ → ℝ → (Fin 6 → ℝ) → (Fin 6 → ℝ) := fun l m x i =>
+    (1 - m) * (x i + l * x u * ((if i = v then 1 else 0) - (if i = u then 1 else 0)))
+      + m * (if i = w then 1 else 0)
+  have gi : ∀ l m x i, g l m x i = (1 - m) * (x i + l * x u *
+      ((if i = v then 1 else 0) - (if i = u then 1 else 0))) + m * (if i = w then 1 else 0) :=
+    fun l m x i => rfl
+  have mem : ∀ (l m : ℝ), 0 ≤ l → l ≤ 1 → 0 ≤ m → m ≤ 1 → (m = 0 ∨ l = 1) →
+      ∀ x ∈ linkSpace C0 σ, g l m x ∈ linkSpace C0 σ := by
+    rintro l m hl0 hl1 hm0 hm1 hlm x ⟨hx0, hx1, c, hc, hσc, hsup⟩
+    have hxu := hx0 u
+    have yi : ∀ i, 0 ≤ x i + l * x u *
+        ((if i = v then (1 : ℝ) else 0) - (if i = u then 1 else 0)) := by
+      intro i
+      have hxi := hx0 i
+      by_cases hiv : i = v
+      · have hiu : i ≠ u := fun e => huv (e.symm.trans hiv)
+        rw [if_pos hiv, if_neg hiu]
+        nlinarith [mul_nonneg hl0 hxu]
+      · by_cases hiu : i = u
+        · rw [if_neg hiv, if_pos hiu, hiu]
+          nlinarith [mul_le_of_le_one_left hxu hl1]
+        · rw [if_neg hiv, if_neg hiu]
+          simpa using hxi
+    refine ⟨fun i => ?_, ?_, ?_⟩
+    · rw [gi]
+      have hw1 : (0 : ℝ) ≤ (if i = w then 1 else 0) := by split_ifs <;> norm_num
+      exact add_nonneg (mul_nonneg (by linarith) (yi i)) (mul_nonneg hm0 hw1)
+    · have e1 : ∑ i : Fin 6, (if i = v then (1 : ℝ) else 0) = 1 := by simp
+      have e2 : ∑ i : Fin 6, (if i = u then (1 : ℝ) else 0) = 1 := by simp
+      have e3 : ∑ i : Fin 6, (if i = w then (1 : ℝ) else 0) = 1 := by simp
+      have e4 : ∀ i, g l m x i = (1 - m) * x i + ((1 - m) * (l * x u)) *
+          (if i = v then 1 else 0) - ((1 - m) * (l * x u)) * (if i = u then 1 else 0)
+          + m * (if i = w then 1 else 0) := by
+        intro i; rw [gi]; ring
+      simp only [e4]
+      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+        ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, e1, e2, e3, hx1]
+      ring
+    · rcases hlm with rfl | rfl
+      · by_cases hu0 : x u = 0
+        · refine ⟨c, hc, hσc, fun i hi => hsup i ?_⟩
+          intro h0; apply hi; rw [gi, h0, hu0]; ring
+        · obtain ⟨c', hc', hcc', hvc'⟩ := d1 c hc hσc (hsup u hu0).1
+          refine ⟨c', hc', hσc.trans hcc', fun i hi => ?_⟩
+          by_cases hiv : i = v
+          · exact hiv ▸ ⟨hvc', hv⟩
+          · have hxi : x i ≠ 0 := by
+              intro h0; apply hi; rw [gi, h0, if_neg hiv]
+              by_cases hiu : i = u
+              · exact absurd (hiu ▸ h0) hu0
+              · rw [if_neg hiu]; ring
+            exact ⟨hcc' (hsup i hxi).1, (hsup i hxi).2⟩
+      · obtain ⟨c', hc', hσc', hwc', hall, huv'⟩ := d2 c hc hσc
+        refine ⟨c', hc', hσc', fun i hi => ?_⟩
+        by_cases hiw : i = w
+        · exact hiw ▸ ⟨hwc', hw⟩
+        · by_cases hiv : i = v
+          · by_cases hu0 : x u = 0
+            · have hxi : x i ≠ 0 := by
+                intro h0; apply hi; rw [gi, h0, hu0, if_neg hiw]; ring
+              have hiu : i ≠ u := fun e => huv (e.symm.trans hiv)
+              exact ⟨hall i (hsup i hxi).1 hiu, (hsup i hxi).2⟩
+            · exact hiv ▸ ⟨huv' (hsup u hu0).1, hv⟩
+          · by_cases hiu : i = u
+            · exfalso; apply hi; rw [gi, if_neg hiw, if_neg hiv, if_pos hiu, hiu]; ring
+            · have hxi : x i ≠ 0 := by
+                intro h0; apply hi; rw [gi, h0, if_neg hiw, if_neg hiv, if_neg hiu]; ring
+              exact ⟨hall i (hsup i hxi).1 hiu, (hsup i hxi).2⟩
+  obtain ⟨c0, hc0, hσc0⟩ := hne
+  have base : (fun i : Fin 6 => if i = w then (1 : ℝ) else 0) ∈ linkSpace C0 σ := by
+    obtain ⟨c', hc', hσc', hwc', -, -⟩ := d2 c0 hc0 hσc0
+    refine ⟨fun i => ?_, by simp, c', hc', hσc', fun i hi => ?_⟩
+    · show (0 : ℝ) ≤ if i = w then 1 else 0
+      split_ifs <;> norm_num
+    by_cases hiw : i = w
+    · exact hiw ▸ ⟨hwc', hw⟩
+    · exact absurd (if_neg hiw) hi
+  have z1 : min (1 : ℝ) (2 * 0) = 0 := by norm_num
+  have z2 : max (0 : ℝ) (2 * 0 - 1) = 0 := by norm_num
+  have o1 : min (1 : ℝ) (2 * 1) = 1 := by norm_num
+  have o2 : max (0 : ℝ) (2 * 1 - 1) = 1 := by norm_num
+  have hs : Continuous fun p : unitInterval × linkSpace C0 σ => (p.1 : ℝ) :=
+    continuous_subtype_val.comp continuous_fst
+  have hl : Continuous fun p : unitInterval × linkSpace C0 σ => min 1 (2 * (p.1 : ℝ)) :=
+    continuous_const.min (continuous_const.mul hs)
+  have hm : Continuous fun p : unitInterval × linkSpace C0 σ => max 0 (2 * (p.1 : ℝ) - 1) :=
+    continuous_const.max ((continuous_const.mul hs).sub continuous_const)
+  have hxi : ∀ i, Continuous fun p : unitInterval × linkSpace C0 σ => (p.2 : Fin 6 → ℝ) i :=
+    fun i => (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
+  refine (contractible_iff_id_nullhomotopic _).2 ⟨⟨_, base⟩, ⟨?_⟩⟩
+  refine
+    { toFun := fun p => ⟨g (min 1 (2 * (p.1 : ℝ))) (max 0 (2 * (p.1 : ℝ) - 1)) p.2.1,
+        mem _ _ (le_min zero_le_one (by linarith [p.1.2.1])) (min_le_left _ _) (le_max_left _ _)
+          (max_le zero_le_one (by linarith [p.1.2.2]))
+          (by
+            rcases le_total (2 * (p.1 : ℝ)) 1 with h | h
+            · exact Or.inl (max_eq_left (by linarith))
+            · exact Or.inr (min_eq_left h)) _ p.2.2⟩
+      continuous_toFun := ?_
+      map_zero_left := ?_
+      map_one_left := ?_ }
+  · refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
+    simp only [gi]
+    exact ((continuous_const.sub hm).mul ((hxi i).add ((hl.mul (hxi u)).mul continuous_const))).add
+      (hm.mul continuous_const)
+  · intro x
+    apply Subtype.ext
+    funext i
+    show g (min 1 (2 * ((0 : unitInterval) : ℝ))) (max 0 (2 * ((0 : unitInterval) : ℝ) - 1)) x.1 i
+      = x.1 i
+    rw [Set.Icc.coe_zero, z1, z2, gi]; ring
+  · intro x
+    apply Subtype.ext
+    funext i
+    show g (min 1 (2 * ((1 : unitInterval) : ℝ))) (max 0 (2 * ((1 : unitInterval) : ℝ) - 1)) x.1 i
+      = if i = w then (1 : ℝ) else 0
+    rw [Set.Icc.coe_one, o1, o2, gi]; ring
+
+theorem nlo : NoLocalObstruction C0 := by
+  intro σ hne hface hnc
+  by_contra hσ
+  obtain ⟨c, hc, hσc⟩ := hface
+  have h6 := six c hc σ hσc hne hσ
+  apply hnc
+  have hne' : ∃ c : Finset (Fin 6), mk c ∈ CM ∧ σ ⊆ c := ⟨c, hc, hσc⟩
+  simp only [Finset.mem_insert, Finset.mem_singleton] at h6
+  rcases h6 with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact collapse _ 5 2 4 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+  · exact collapse _ 0 4 4 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+  · exact collapse _ 0 2 2 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+  · exact collapse _ 4 1 5 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+  · exact collapse _ 0 5 5 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+  · exact collapse _ 0 1 1 (by decide) (by decide) (by decide) hne' (by decide +kernel)
+      (by decide +kernel)
+
+/-! ## The code is not convex -/
+
+lemma v1 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 1 ∈ σ → 2 ∉ σ → 4 ∈ σ := by decide +kernel
+lemma v2 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 2 ∈ σ → 1 ∉ σ → 5 ∈ σ := by decide +kernel
+lemma v3 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 1 ∈ σ → 2 ∈ σ → 3 ∉ σ := by decide +kernel
+lemma v4 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 4 ∈ σ → 5 ∉ σ := by decide +kernel
+
+theorem not_convex : ¬ IsConvexCode C0 := by
+  rintro ⟨d, U, hC, hU⟩
+  have word : ∀ v, ∃ σ : Finset (Fin 6), mk σ ∈ CM ∧ ∀ i, v ∈ U i ↔ i ∈ σ := by
+    classical
+    intro v
+    refine ⟨Finset.univ.filter fun i => v ∈ U i, ?_, fun i => by simp⟩
+    exact (hC _).2 ⟨v, fun i => by simp⟩
+  have point : ∀ σ : Finset (Fin 6), mk σ ∈ CM → ∃ v, ∀ i, v ∈ U i ↔ i ∈ σ :=
+    fun σ h => (hC σ).1 h
+  obtain ⟨c, hc⟩ := point {0, 1, 3, 4} (by decide)
+  obtain ⟨d', hd⟩ := point {0, 2, 3, 5} (by decide)
+  obtain ⟨x, hx⟩ := point {0, 1, 2} (by decide)
+  obtain ⟨e, he⟩ := point {4, 5} (by decide)
+  refine NCQ.criterion (Z := U 0) (A := U 1) (B := U 2) (G := U 3) (P := U 4) (Q := U 5)
+    (hU _).1 (hU _).1 (hU _).1 (hU _).1 (hU _).1
+    (hU _).2 (hU _).2 (hU _).2 (hU _).2 (hU _).2 (hU _).2 ?_ ?_ ?_ ?_
+    (c := c) (d := d') (x := x) (e := e)
+    ((hc _).2 (by decide)) ((hc _).2 (by decide)) ((hc _).2 (by decide))
+    ((hd _).2 (by decide)) ((hd _).2 (by decide)) ((hd _).2 (by decide))
+    ((hx _).2 (by decide)) ((hx _).2 (by decide)) ((hx _).2 (by decide))
+    ((he _).2 (by decide)) ((he _).2 (by decide))
+  all_goals
+    intro v
+    obtain ⟨σ, hσ, h⟩ := word v
+    simp only [h]
+  · exact v1 σ hσ
+  · exact v2 σ hσ
+  · exact v3 σ hσ
+  · exact v4 σ hσ
+
+end OMA_H_O
+
+open OMA_H_O OMA.S_neural_code_obstructions_and_wheels_suffice in
+/-- The six-neuron code `C0` has no local obstruction and no wheel, but it is not convex. -/
+theorem OMA.disproof :
+    ¬ (type_of% @OMA.S_neural_code_obstructions_and_wheels_suffice.main) := by
   intro h
-  exact DisproofWheelsSuffice.C3_not_convex
-    (h 8 DisproofWheelsSuffice.C3 DisproofWheelsSuffice.C3_empty
-      DisproofWheelsSuffice.C3_noLocalObstruction DisproofWheelsSuffice.C3_noWheel)
+  exact not_convex (h 6 C0 h0C nlo no_wheel)
