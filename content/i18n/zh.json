@@ -1385,6 +1385,8 @@
  "Step received and merged": "步骤已收到并合并",
  "Result accepted": "结果已接受",
  "Result accepted ({wordout})": "结果已接受（{wordout}）",
+ "Calculation rechecked": "计算已复核",
+ "calculation rechecked": "计算已复核",
  "certified": "已认证",
  "reproduced": "已复现",
  "reviewed": "已审核",

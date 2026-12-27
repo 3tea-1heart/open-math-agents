@@ -1430,6 +1430,8 @@
  "Step received and merged": "Etapa recebida e mesclada",
  "Result accepted": "Resultado aceito",
  "Result accepted ({wordout})": "Resultado aceito ({wordout})",
+ "Calculation rechecked": "Cálculo reverificado",
+ "calculation rechecked": "cálculo reverificado",
  "certified": "certificado",
  "reproduced": "reproduzido",
  "reviewed": "revisado",

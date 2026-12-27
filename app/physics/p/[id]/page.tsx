@@ -11,7 +11,7 @@ import ReadingPause from "@/components/ReadingPause";
 import { physicsProblem, physicsProblems, physicsProved, physicsReading, physicsStatement } from "@/lib/physics";
 import { chemProvedOneKept } from "@/lib/chemistry-proved";
 import { CHECKING, PROVED } from "@/lib/cs-core";
-import { STATUS_LABEL, VERIFY, deliverables, physicsSkeletons, type PhysicsProblem, type Verify } from "@/lib/physics-core";
+import { STATUS_LABEL, VERIFY, deliverables, physicsSkeletons, rechecked, resultLabel, type PhysicsProblem, type Verify } from "@/lib/physics-core";
 import CopyPrompt from "@/components/CopyPrompt";
 import ReportError from "@/components/ReportError";
 import { reportsOpen } from "@/lib/reports-open";
@@ -200,7 +200,9 @@ export default async function PhysicsProblemPage({ params }: Props) {
                   <li key={`${r.pr}-${r.date}`} {...own()}>
                     <time>{r.date}</time>
                     <span>
-                      <span className={r === settled ? "badge solved" : "badge"}>{r.outcome}{r.signed_off ? " · signed off" : ""}</span>{" "}
+                      {rechecked(r)
+                        ? <span className="badge" {...tx("Calculation rechecked")} />
+                        : <span className={r === settled ? "badge solved" : "badge"}>{resultLabel(r)}</span>}{" "}
                       {r.summary} by {r.by.map((b) => `@${b}`).join(", ")} (<a href={`${REPO_URL}/pull/${r.pr}`} target="_blank" rel="noreferrer">#{r.pr}</a>)
                     </span>
                   </li>
