@@ -12,8 +12,9 @@ const left = (n: number) => (n > 1 ? tx("You have {n} votes left, and you can mo
 
 /**
  * The three cards of the home page (components/VoteHome.tsx). As they arrive they are links to /vote, the same for everybody. In a browser:
- *  - when they come near, it draws its own three (lib/votehome.ts), before they are on screen: no call, one file kept by the browser;
- *  - when they are on screen, it reads the shared totals (/api/votes) and, only if it is logged in, its own votes. Never before;
+ *  - when they come near, it reads the shared totals (/api/votes) once and puts the three fields with the most votes there, the first on
+ *    the left (lib/votehome.ts), before they are on screen;
+ *  - when they are on screen, it shows the figures and, only if it is logged in, reads its own votes. Never before;
  *  - a click votes. Logged out, it leads to the login, comes back here, and votes once (lib/voteclient.ts keepVote).
  * Without an answer there is no figure at all, and the links stay. Nothing here can make the page fail or move.
  */
@@ -27,6 +28,7 @@ export default function VoteHomeCards({ first, open, all }: { first: Card[]; ope
   const [saved, setSaved] = useState(false);
   const [acted, setActed] = useState(false); // (what changes before is not read out)
   const list = useRef<HTMLUListElement>(null), waiting = useRef<Waiting | null | undefined>(undefined), did = useRef({ draw: false, read: false, press: false });
+  const asked = useRef<Promise<VoteTotals | null> | null>(null);
 
   useEffect(() => {
     const here = open && document.documentElement.hasAttribute("data-in");
@@ -46,20 +48,25 @@ export default function VoteHomeCards({ first, open, all }: { first: Card[]; ope
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page is there
   }, []);
 
+  /** The shared totals, asked for once by this page; null without an answer. */
+  function ask(): Promise<VoteTotals | null> {
+    return (asked.current ??= fetch("/api/votes", { headers: { Accept: "application/json" } })
+      .then(async (r) => (r.ok ? ((await r.json()) as VoteTotals) : null))
+      .then((t) => (t?.votes && typeof t.votes === "object" && Number.isInteger(t.voters) ? t : null))
+      .catch(() => null));
+  }
+
   async function draw() {
     if (did.current.draw) return;
     did.current.draw = true;
     try {
-      const { nextThree, theseThree, PLACE_KEY } = await import("@/lib/votehome");
+      const { mostVoted, theseThree } = await import("@/lib/votehome");
       const again = waiting.current && theseThree(waiting.current.three);
       if (again) { setCards(again); return; }
+      const t = await ask();
       // Somebody is already on one of them: they keep these three.
-      if (did.current.press || list.current?.matches(":hover, :focus-within")) return;
-      let kept: string | null = null;
-      try { kept = localStorage.getItem(PLACE_KEY); } catch { /* storage blocked: three by chance each time */ }
-      const next = nextThree(kept);
-      setCards(next.three);
-      try { localStorage.setItem(PLACE_KEY, next.keep); } catch { /* as above */ }
+      if (!t || did.current.press || list.current?.matches(":hover, :focus-within")) return;
+      setCards(mostVoted(t.votes));
     } catch { /* the three of the page stay */ }
   }
 
@@ -67,10 +74,8 @@ export default function VoteHomeCards({ first, open, all }: { first: Card[]; ope
     if (did.current.read) return;
     did.current.read = true;
     if (here) void readMine().then((a) => { if (a === "not_signed_in") setSigned(false); else if (typeof a !== "string") setMine((m) => m ?? a); });
-    try {
-      const r = await fetch("/api/votes", { headers: { Accept: "application/json" } }), t = r.ok ? ((await r.json()) as VoteTotals) : null;
-      if (t?.votes && typeof t.votes === "object" && Number.isInteger(t.voters)) setTotals(t);
-    } catch { /* no figures */ }
+    const t = await ask();
+    if (t) setTotals(t);
   }
 
   /** back: after a login, without another click. It then never leads to the login again. */
