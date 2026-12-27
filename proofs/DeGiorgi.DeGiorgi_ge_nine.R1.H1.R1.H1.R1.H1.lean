@@ -12,299 +12,68 @@ derivatives and the Laplacian gives the exact identity
 which is strictly positive whenever `v < u`.
 -/
 
-open scoped Laplacian
-
 namespace DeGiorgiH1Proof
 
-private def uBlock (w : EuclideanSpace ℝ (Fin 8)) : ℝ :=
-  ∑ i : Fin 4, (w ⟨i.val, by omega⟩) ^ 2
+open scoped Laplacian
 
-private def vBlock (w : EuclideanSpace ℝ (Fin 8)) : ℝ :=
-  ∑ i : Fin 4, (w ⟨i.val + 4, by omega⟩) ^ 2
+variable (z w : EuclideanSpace ℝ (Fin 8)) (i j : Fin 8)
 
-private def Wfn (w : EuclideanSpace ℝ (Fin 8)) : ℝ :=
-  (uBlock w) ^ 2 - (vBlock w) ^ 2
+private abbrev uBlock : ℝ := ∑ k : Fin 4, z ⟨k, by omega⟩ ^ 2
 
-private lemma contDiff_uBlock : ContDiff ℝ 3 uBlock := by
-  refine ContDiff.sum fun i _ => ?_
-  exact ((EuclideanSpace.proj (𝕜 := ℝ) (⟨i.val, by omega⟩ : Fin 8) :
-    EuclideanSpace ℝ (Fin 8) →L[ℝ] ℝ)).contDiff.pow 2
+private abbrev vBlock : ℝ := ∑ k : Fin 4, z ⟨k.1 + 4, by omega⟩ ^ 2
 
-private lemma contDiff_vBlock : ContDiff ℝ 3 vBlock := by
-  refine ContDiff.sum fun i _ => ?_
-  exact ((EuclideanSpace.proj (𝕜 := ℝ) (⟨i.val + 4, by omega⟩ : Fin 8) :
-    EuclideanSpace ℝ (Fin 8) →L[ℝ] ℝ)).contDiff.pow 2
+private abbrev Wfn : ℝ := uBlock z ^ 2 - vBlock z ^ 2
 
-private lemma contDiff_Wfn : ContDiff ℝ 3 Wfn :=
-  (contDiff_uBlock.pow 2).sub (contDiff_vBlock.pow 2)
+private lemma dc : HasDerivAt (fun t : ℝ => (z + t • w) i) (w i) 0 := by
+  simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (w i)).const_add (z i)
 
-private lemma hasDerivAt_coord_line (w : EuclideanSpace ℝ (Fin 8)) (k i : Fin 8) :
-    HasDerivAt (fun t : ℝ => (w + t • EuclideanSpace.single i (1 : ℝ)) k)
-      (if k = i then (1 : ℝ) else 0) 0 := by
-  have hcoord : (fun t : ℝ => (w + t • EuclideanSpace.single i (1 : ℝ)) k) =
-      fun t : ℝ => w k + t * (if k = i then (1 : ℝ) else 0) := by
-    ext t
-    simp [PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, smul_eq_mul]
-  rw [hcoord]
-  have h := ((hasDerivAt_id (0 : ℝ)).mul_const (if k = i then (1 : ℝ) else 0)).const_add (w k)
-  rwa [one_mul] at h
+private lemma dS (f : Fin 4 → Fin 8) :
+    HasDerivAt (fun t : ℝ => ∑ k, (z + t • w) (f k) ^ 2) (∑ k, 2 * z (f k) * w (f k)) 0 :=
+  (HasDerivAt.fun_sum fun k _ => (dc z w (f k)).fun_pow 2).congr_deriv (by simp)
 
-private lemma hasDerivAt_uBlock_line (w : EuclideanSpace ℝ (Fin 8)) (i : Fin 8) :
-    HasDerivAt (fun t : ℝ => uBlock (w + t • EuclideanSpace.single i (1 : ℝ)))
-      (if i.val < 4 then 2 * w i else 0) 0 := by
-  unfold uBlock
-  have hterm : ∀ k ∈ (Finset.univ : Finset (Fin 4)),
-      HasDerivAt (fun t : ℝ => ((w + t • EuclideanSpace.single i (1 : ℝ)) ⟨k.val, by omega⟩) ^ 2)
-        (2 * w ⟨k.val, by omega⟩ * (if (⟨k.val, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0)) 0 := by
-    intro k _
-    have hsq := (hasDerivAt_coord_line w ⟨k.val, by omega⟩ i).pow 2
-    have hder : (2 : ℕ) * ((w + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ)) ⟨k.val, by omega⟩) ^
-        (2 - 1) * (if (⟨k.val, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0) =
-        2 * w ⟨k.val, by omega⟩ * (if (⟨k.val, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0) := by
-      simp
-    rwa [hder] at hsq
-  have hsum := HasDerivAt.fun_sum hterm
-  have hval : (∑ k : Fin 4, 2 * w ⟨k.val, by omega⟩ *
-      (if (⟨k.val, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0)) =
-      if i.val < 4 then 2 * w i else 0 := by
-    fin_cases i <;> simp [Fin.sum_univ_four]
-  rwa [hval] at hsum
+-- line derivatives of the two block sums along a coordinate direction
+private lemma dUV :
+    HasDerivAt (fun t : ℝ => uBlock (z + t • EuclideanSpace.single i 1))
+      (if i.1 < 4 then 2 * z i else 0) 0 ∧
+    HasDerivAt (fun t : ℝ => vBlock (z + t • EuclideanSpace.single i 1))
+      (if i.1 < 4 then 0 else 2 * z i) 0 := by
+  constructor <;> refine (dS z _ _).congr_deriv ?_ <;> fin_cases i <;> simp [Fin.sum_univ_four]
 
-private lemma hasDerivAt_vBlock_line (w : EuclideanSpace ℝ (Fin 8)) (i : Fin 8) :
-    HasDerivAt (fun t : ℝ => vBlock (w + t • EuclideanSpace.single i (1 : ℝ)))
-      (if i.val < 4 then 0 else 2 * w i) 0 := by
-  unfold vBlock
-  have hterm : ∀ k ∈ (Finset.univ : Finset (Fin 4)),
-      HasDerivAt (fun t : ℝ =>
-          ((w + t • EuclideanSpace.single i (1 : ℝ)) ⟨k.val + 4, by omega⟩) ^ 2)
-        (2 * w ⟨k.val + 4, by omega⟩ *
-          (if (⟨k.val + 4, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0)) 0 := by
-    intro k _
-    have hsq := (hasDerivAt_coord_line w ⟨k.val + 4, by omega⟩ i).pow 2
-    have hder : (2 : ℕ) * ((w + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ)) ⟨k.val + 4, by omega⟩) ^
-        (2 - 1) * (if (⟨k.val + 4, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0) =
-        2 * w ⟨k.val + 4, by omega⟩ *
-          (if (⟨k.val + 4, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0) := by
-      simp
-    rwa [hder] at hsq
-  have hsum := HasDerivAt.fun_sum hterm
-  have hval : (∑ k : Fin 4, 2 * w ⟨k.val + 4, by omega⟩ *
-      (if (⟨k.val + 4, by omega⟩ : Fin 8) = i then (1 : ℝ) else 0)) =
-      if i.val < 4 then 0 else 2 * w i := by
-    fin_cases i <;> simp [Fin.sum_univ_four]
-  rwa [hval] at hsum
+private lemma ld : lineDeriv ℝ Wfn z (EuclideanSpace.single i 1) =
+    if i.1 < 4 then 4 * uBlock z * z i else -(4 * vBlock z * z i) :=
+  (((dUV z i).1.pow 2).sub ((dUV z i).2.pow 2)).deriv.trans (by split_ifs <;> simp <;> ring)
 
-private lemma lineDeriv_Wfn (w : EuclideanSpace ℝ (Fin 8)) (i : Fin 8) :
-    lineDeriv ℝ Wfn w (EuclideanSpace.single i (1 : ℝ)) =
-      if i.val < 4 then 4 * uBlock w * w i else -(4 * vBlock w * w i) := by
-  have hu := (hasDerivAt_uBlock_line w i).pow 2
-  have hv := (hasDerivAt_vBlock_line w i).pow 2
-  have hsub := hu.sub hv
-  have hval :
-      (2 : ℕ) * (uBlock (w + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ))) ^ (2 - 1) *
-          (if i.val < 4 then 2 * w i else 0) -
-        (2 : ℕ) * (vBlock (w + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ))) ^ (2 - 1) *
-          (if i.val < 4 then 0 else 2 * w i) =
-      if i.val < 4 then 4 * uBlock w * w i else -(4 * vBlock w * w i) := by
-    by_cases hi : i.val < 4 <;> simp [hi] <;> ring
-  rw [hval] at hsub
-  exact hsub.deriv
+-- second line derivatives, one lemma for each branch of `ld`
+private lemma ldu : lineDeriv ℝ (fun z => 4 * uBlock z * z i) w (EuclideanSpace.single j 1) =
+    4 * (if j.1 < 4 then 2 * w j else 0) * w i + 4 * uBlock w * EuclideanSpace.single j 1 i :=
+  (((dUV w j).1.const_mul 4).fun_mul (dc w _ i)).deriv.trans (by simp)
 
-private lemma second_lineDeriv_Wfn (w : EuclideanSpace ℝ (Fin 8)) (i j : Fin 8) :
-    lineDeriv ℝ (fun z => lineDeriv ℝ Wfn z (EuclideanSpace.single i (1 : ℝ))) w
-        (EuclideanSpace.single j (1 : ℝ)) =
-      if i.val < 4 then
-        (if j.val < 4 then 8 * w j * w i else 0) + (if i = j then 4 * uBlock w else 0)
-      else
-        -(if j.val < 4 then 0 else 8 * w j * w i) - (if i = j then 4 * vBlock w else 0) := by
-  have hfun : (fun z => lineDeriv ℝ Wfn z (EuclideanSpace.single i (1 : ℝ))) =
-      fun z => if i.val < 4 then 4 * uBlock z * z i else -(4 * vBlock z * z i) := by
-    ext z
-    exact lineDeriv_Wfn z i
-  rw [hfun]
-  by_cases hi : i.val < 4
-  · simp only [hi, ↓reduceIte]
-    have h1 := ((hasDerivAt_uBlock_line w j).const_mul 4).mul (hasDerivAt_coord_line w i j)
-    have hval :
-        (4 * (if j.val < 4 then 2 * w j else 0)) * (w + (0 : ℝ) • EuclideanSpace.single j (1 : ℝ)) i +
-          4 * uBlock (w + (0 : ℝ) • EuclideanSpace.single j (1 : ℝ)) *
-            (if i = j then (1 : ℝ) else 0) =
-        (if j.val < 4 then 8 * w j * w i else 0) + (if i = j then 4 * uBlock w else 0) := by
-      simp only [zero_smul, add_zero]
-      by_cases hj : j.val < 4 <;> by_cases hij : i = j <;> simp only [hj, hij, ↓reduceIte] <;> ring
-    rw [hval] at h1
-    exact h1.deriv
-  · simp only [hi, ↓reduceIte]
-    have h1 := (((hasDerivAt_vBlock_line w j).const_mul 4).mul (hasDerivAt_coord_line w i j)).neg
-    have hval :
-        -((4 * (if j.val < 4 then 0 else 2 * w j)) *
-            (w + (0 : ℝ) • EuclideanSpace.single j (1 : ℝ)) i +
-          4 * vBlock (w + (0 : ℝ) • EuclideanSpace.single j (1 : ℝ)) *
-            (if i = j then (1 : ℝ) else 0)) =
-        -(if j.val < 4 then 0 else 8 * w j * w i) - (if i = j then 4 * vBlock w else 0) := by
-      simp only [zero_smul, add_zero]
-      by_cases hj : j.val < 4 <;> by_cases hij : i = j <;> simp only [hj, hij, ↓reduceIte] <;> ring
-    rw [hval] at h1
-    exact h1.deriv
+private lemma ldv : lineDeriv ℝ (fun z => -(4 * vBlock z * z i)) w (EuclideanSpace.single j 1) =
+    -(4 * (if j.1 < 4 then 0 else 2 * w j) * w i + 4 * vBlock w * EuclideanSpace.single j 1 i) :=
+  (((dUV w j).2.const_mul 4).fun_mul (dc w _ i)).fun_neg.deriv.trans (by simp)
 
-private lemma second_lineDeriv_eq_iteratedFDeriv
-    {g : EuclideanSpace ℝ (Fin 8) → ℝ} {w : EuclideanSpace ℝ (Fin 8)}
-    (hg : ContDiffAt ℝ 2 g w) (u v : EuclideanSpace ℝ (Fin 8)) :
-    lineDeriv ℝ (fun z => lineDeriv ℝ g z u) w v = iteratedFDeriv ℝ 2 g w ![v, u] := by
-  have hev : (fun z => lineDeriv ℝ g z u) =ᶠ[nhds w] (fun z => fderiv ℝ g z u) := by
-    filter_upwards [hg.eventually (by norm_num)] with z hz
-    exact (hz.differentiableAt (by norm_num)).lineDeriv_eq_fderiv
-  have h_eq : lineDeriv ℝ (fun z => lineDeriv ℝ g z u) w v =
-      lineDeriv ℝ (fun z => fderiv ℝ g z u) w v := by
-    unfold lineDeriv
-    have hcomp : (fun t : ℝ => lineDeriv ℝ g (w + t • v) u) =ᶠ[nhds (0 : ℝ)]
-        (fun t : ℝ => fderiv ℝ g (w + t • v) u) := by
-      have hcont : ContinuousAt (fun t : ℝ => w + t • v) 0 :=
-        continuousAt_const.add (continuousAt_id.smul continuousAt_const)
-      have h0 : w + (0 : ℝ) • v = w := by simp
-      rw [← h0] at hev
-      exact hcont.eventually hev
-    exact hcomp.deriv_eq
-  rw [h_eq]
-  have hf1 : ContDiffAt ℝ 1 (fderiv ℝ g) w := hg.fderiv_right (by norm_num)
-  have hdiff : DifferentiableAt ℝ (fderiv ℝ g) w := hf1.differentiableAt one_ne_zero
-  have hclm := hdiff.hasFDerivAt.clm_apply (hasFDerivAt_const u w)
-  have hld := hclm.differentiableAt.lineDeriv_eq_fderiv (v := v)
-  rw [hld, hclm.fderiv, iteratedFDeriv_two_apply]
-  simp
-
-private lemma laplacian_Wfn (w : EuclideanSpace ℝ (Fin 8)) :
-    Δ Wfn w = ∑ i : Fin 8,
-      lineDeriv ℝ (fun z => lineDeriv ℝ Wfn z (EuclideanSpace.single i (1 : ℝ))) w
-        (EuclideanSpace.single i (1 : ℝ)) := by
-  have hL := InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis Wfn
-    (EuclideanSpace.basisFun (Fin 8) ℝ)
-  rw [congrFun hL w]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [EuclideanSpace.basisFun_apply]
-  exact (second_lineDeriv_eq_iteratedFDeriv (contDiff_Wfn.of_le (by norm_num)).contDiffAt _ _).symm
+-- the Laplacian as the sum of the iterated coordinate line derivatives
+private lemma lap : Δ Wfn w = ∑ i : Fin 8,
+    lineDeriv ℝ (fun z => lineDeriv ℝ Wfn z (EuclideanSpace.single i 1)) w
+      (EuclideanSpace.single i 1) := by
+  have h : ContDiff ℝ 2 Wfn := by fun_prop
+  simp [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _
+      (EuclideanSpace.basisFun (Fin 8) ℝ), iteratedFDeriv_two_apply,
+    (h.differentiable (by norm_num) _).lineDeriv_eq_fderiv,
+    (((h.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero w).hasFDerivAt.clm_apply
+      (hasFDerivAt_const _ w)).hasLineDerivAt _ |>.lineDeriv]
 
 end DeGiorgiH1Proof
 
 theorem OMA.solution :
     OMA.R_DeGiorgi_DeGiorgi_ge_nine_R1_H1_R1_H1_R1.H1 := by
-  intro w hvu
-  change 0 < (1 + ∑ i : Fin 8, (lineDeriv ℝ DeGiorgiH1Proof.Wfn w (EuclideanSpace.single i 1)) ^ 2) *
-      (Δ DeGiorgiH1Proof.Wfn w) -
-    ∑ i : Fin 8, ∑ j : Fin 8,
-      lineDeriv ℝ DeGiorgiH1Proof.Wfn w (EuclideanSpace.single i 1) *
-      lineDeriv ℝ DeGiorgiH1Proof.Wfn w (EuclideanSpace.single j 1) *
-      lineDeriv ℝ (fun z => lineDeriv ℝ DeGiorgiH1Proof.Wfn z (EuclideanSpace.single i 1)) w
-        (EuclideanSpace.single j 1)
-  rw [DeGiorgiH1Proof.laplacian_Wfn]
-  simp_rw [DeGiorgiH1Proof.second_lineDeriv_Wfn, DeGiorgiH1Proof.lineDeriv_Wfn]
-  set u := DeGiorgiH1Proof.uBlock w
-  set v := DeGiorgiH1Proof.vBlock w
-  have hu_eq : u = (w 0) ^ 2 + (w 1) ^ 2 + (w 2) ^ 2 + (w 3) ^ 2 := by
-    dsimp only [u, DeGiorgiH1Proof.uBlock]
-    rw [Fin.sum_univ_four]
-    rfl
-  have hv_eq : v = (w 4) ^ 2 + (w 5) ^ 2 + (w 6) ^ 2 + (w 7) ^ 2 := by
-    dsimp only [v, DeGiorgiH1Proof.vBlock]
-    rw [Fin.sum_univ_four]
-    rfl
-  have hv_nn : 0 ≤ v := by
-    rw [hv_eq]
-    positivity
-  have hvu' : v < u := hvu
-  have hgrad :
-      (∑ i : Fin 8, (if i.val < 4 then 4 * u * w i else -(4 * v * w i)) ^ 2) =
-        16 * (u ^ 3 + v ^ 3) := by
-    simp only [Fin.sum_univ_eight, Fin.val_zero, Fin.val_one, Fin.val_two]
-    norm_num
-    rw [hu_eq, hv_eq]
-    ring
-  have hlap :
-      (∑ i : Fin 8,
-        if i.val < 4 then
-          (if i.val < 4 then 8 * w i * w i else 0) + (if True then 4 * u else 0)
-        else
-          -(if i.val < 4 then 0 else 8 * w i * w i) - (if True then 4 * v else 0)) =
-        24 * (u - v) := by
-    simp only [Fin.sum_univ_eight, Fin.val_zero, Fin.val_one, Fin.val_two, ↓reduceIte]
-    norm_num
-    rw [hu_eq, hv_eq]
-    ring
-  have hinner : ∀ i : Fin 8,
-      (∑ j : Fin 8,
-        (if i.val < 4 then 4 * u * w i else -(4 * v * w i)) *
-        (if j.val < 4 then 4 * u * w j else -(4 * v * w j)) *
-        (if i.val < 4 then
-          (if j.val < 4 then 8 * w j * w i else 0) + (if i = j then 4 * u else 0)
-        else
-          -(if j.val < 4 then 0 else 8 * w j * w i) - (if i = j then 4 * v else 0))) =
-      if i.val < 4 then 192 * u ^ 3 * (w i) ^ 2 else -(192 * v ^ 3 * (w i) ^ 2) := by
-    intro i
-    by_cases hi : i.val < 4
-    · simp only [hi, ↓reduceIte]
-      have hterm : ∀ j : Fin 8,
-          (4 * u * w i) * (if j.val < 4 then 4 * u * w j else -(4 * v * w j)) *
-            ((if j.val < 4 then 8 * w j * w i else 0) + (if i = j then 4 * u else 0)) =
-          (if j.val < 4 then 128 * u ^ 2 * (w i) ^ 2 * (w j) ^ 2 else 0) +
-          (if i = j then 64 * u ^ 3 * (w i) ^ 2 else 0) := by
-        intro j
-        by_cases hj : j.val < 4 <;> by_cases hij : i = j
-        · subst hij; simp only [hi, ↓reduceIte]; ring
-        · simp only [hj, hij, ↓reduceIte]; ring
-        · subst hij; exact absurd hi hj
-        · simp only [hj, hij, ↓reduceIte]; ring
-      simp_rw [hterm, Finset.sum_add_distrib]
-      have h1 : (∑ j : Fin 8, if j.val < 4 then 128 * u ^ 2 * (w i) ^ 2 * (w j) ^ 2 else 0) =
-          128 * u ^ 2 * (w i) ^ 2 * u := by
-        simp only [Fin.sum_univ_eight]
-        norm_num
-        rw [hu_eq]
-        ring
-      have h2 : (∑ j : Fin 8, if i = j then 64 * u ^ 3 * (w i) ^ 2 else 0) =
-          64 * u ^ 3 * (w i) ^ 2 := by simp
-      rw [h1, h2]
-      ring
-    · simp only [hi, ↓reduceIte]
-      have hterm : ∀ j : Fin 8,
-          -(4 * v * w i) * (if j.val < 4 then 4 * u * w j else -(4 * v * w j)) *
-            (-(if j.val < 4 then 0 else 8 * w j * w i) - (if i = j then 4 * v else 0)) =
-          (if j.val < 4 then 0 else -(128 * v ^ 2 * (w i) ^ 2 * (w j) ^ 2)) +
-          (if i = j then -(64 * v ^ 3 * (w i) ^ 2) else 0) := by
-        intro j
-        by_cases hj : j.val < 4 <;> by_cases hij : i = j
-        · subst hij; exact absurd hj hi
-        · simp only [hj, hij, ↓reduceIte]; ring
-        · subst hij; simp only [hi, ↓reduceIte]; ring
-        · simp only [hj, hij, ↓reduceIte]; ring
-      simp_rw [hterm, Finset.sum_add_distrib]
-      have h1 : (∑ j : Fin 8, if j.val < 4 then 0 else -(128 * v ^ 2 * (w i) ^ 2 * (w j) ^ 2)) =
-          -(128 * v ^ 2 * (w i) ^ 2 * v) := by
-        simp only [Fin.sum_univ_eight]
-        norm_num
-        rw [hv_eq]
-        ring
-      have h2 : (∑ j : Fin 8, if i = j then -(64 * v ^ 3 * (w i) ^ 2) else 0) =
-          -(64 * v ^ 3 * (w i) ^ 2) := by simp
-      rw [h1, h2]
-      ring
-  have hhess :
-      (∑ i : Fin 8, ∑ j : Fin 8,
-        (if i.val < 4 then 4 * u * w i else -(4 * v * w i)) *
-        (if j.val < 4 then 4 * u * w j else -(4 * v * w j)) *
-        (if i.val < 4 then
-          (if j.val < 4 then 8 * w j * w i else 0) + (if i = j then 4 * u else 0)
-        else
-          -(if j.val < 4 then 0 else 8 * w j * w i) - (if i = j then 4 * v else 0))) =
-        192 * (u ^ 4 - v ^ 4) := by
-    simp_rw [hinner]
-    simp only [Fin.sum_univ_eight]
-    norm_num
-    rw [hu_eq, hv_eq]
-    ring
-  rw [hgrad, hlap, hhess]
-  have hid : (1 + 16 * (u ^ 3 + v ^ 3)) * (24 * (u - v)) - 192 * (u ^ 4 - v ^ 4) =
-      24 * (u - v) + 192 * (u + v) * (u - v) ^ 3 := by ring
-  rw [hid]
-  have hdiff : 0 < u - v := sub_pos.mpr hvu'
-  have hsum_pos : 0 < u + v := by linarith
-  positivity
+  intro w h
+  have := sub_pos.2 h
+  -- the operator equals `24 (u - v) + 192 (u - v)^3 (u + v)`
+  convert (by positivity : 0 < 24 * (DeGiorgiH1Proof.uBlock w - DeGiorgiH1Proof.vBlock w) +
+    192 * (DeGiorgiH1Proof.uBlock w - DeGiorgiH1Proof.vBlock w) ^ 3 *
+      (DeGiorgiH1Proof.uBlock w + DeGiorgiH1Proof.vBlock w)) using 1
+  simp [Fin.sum_univ_eight, DeGiorgiH1Proof.lap, DeGiorgiH1Proof.ld, DeGiorgiH1Proof.ldu,
+    DeGiorgiH1Proof.ldv]
+  simp [Fin.sum_univ_four]
+  ring
