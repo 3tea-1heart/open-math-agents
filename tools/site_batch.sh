@@ -3045,6 +3045,7 @@ for kind in statements reductions proofs; do
     fi
     die "cannot check out $TIP in $WS"
   fi
+  AX_COOK=1   # (a checkout that worked: only such a claim clears the count of claims in a row with a refused one, below)
   log "$kind: ${#todo[@]} files on $TIP"
   for i in "${todo[@]}"; do   # the claim's one check alone, first; any other file owed one goes back for a later claim
     alone_due "$i" || continue
@@ -4460,7 +4461,8 @@ if (( REMOTE )); then remote_checks; fi
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
 check_only_total
 if [[ ${SITE_AX_LAND:-0} == 1 && -n ${SITE_AX_STOP_FILE:-} ]]; then   # (SITE_AX_LAND: claims in a row with a refused checkout, above)
-  if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :; else rm -f "$SITE_AX_STOP_FILE.cofail"; fi
+  if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :
+  elif (( ${AX_COOK:-0} )); then rm -f "$SITE_AX_STOP_FILE.cofail"; fi   # (a claim that tried no checkout changes nothing)
 fi
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
