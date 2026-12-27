@@ -1,7 +1,7 @@
 /-
-DRAFT, NOT COMPILED. Written without Lean or Mathlib at hand: no line of this file has been through a compiler.
-Names of Mathlib declarations are from memory and may be wrong. It is a working text for whoever sends
-statements/neural-code-six-neurons-triples-7.lean, not a statement of the site. Nobody has reviewed it.
+DRAFT. It compiles with Lean 4.33.1 and Mathlib 0df444a360 (checked with the imports narrowed to the modules it uses);
+that it says exactly what the problem says still has to be reviewed. It is a working text for whoever sends
+statements/neural-code-six-neurons-triples-7.lean, not a statement of the site.
 
 Problem: is code (7) of Appendix B.1 of the source, on six neurons, convex?
 Source: A. Ruys de Perez, L. F. Matusevich and A. Shiu, "Wheels: A new criterion for non-convexity of neural codes",

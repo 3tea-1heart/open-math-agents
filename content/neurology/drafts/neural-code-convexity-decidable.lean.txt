@@ -1,7 +1,7 @@
 /-
-DRAFT, NOT COMPILED. Written without Lean or Mathlib at hand: no line of this file has been through a compiler.
-Names of Mathlib declarations are from memory and may be wrong. It is a working text for whoever sends
-statements/neural-code-convexity-decidable.lean, not a statement of the site. Nobody has reviewed it.
+DRAFT. It compiles with Lean 4.33.1 and Mathlib 0df444a360 (checked with the imports narrowed to the modules it uses);
+that it says exactly what the problem says still has to be reviewed. It is a working text for whoever sends
+statements/neural-code-convexity-decidable.lean, not a statement of the site.
 
 Problem: is there an algorithm that decides whether a neural code is convex?
 Source: A. Kunin, C. Lienkaemper and Z. Rosen, "Oriented Matroids and Combinatorial Neural Codes",
