@@ -51,3 +51,32 @@ test("the difficulty and the points are not touched: the order is all that chang
     assert.doesNotMatch(src, /\.(difficulty|level|points)\s*=[^=]/, f);
   }
 });
+
+test("a stale-list read that never settles holds no request past 3 s, and is not joined after 15 s", async () => {
+  const { registerHooks } = await import("node:module");
+  const G = (globalThis.__easiest = { calls: 0, hang: true });
+  registerHooks({
+    resolve: (s, c, next) => (s === "cloudflare:workers" || s === "@/lib/db" || s === "@/lib/easiestcore" ? { url: `stub:${s}`, shortCircuit: true, format: "module" } : next(s, c)),
+    load: (u, c, next) => (u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: {
+      "stub:cloudflare:workers": "export const env = { SEARCH_EASIEST_HONEST: '1' };",
+      "stub:@/lib/easiestcore": "export const honestOn = (v) => v === '1';",
+      "stub:@/lib/db": "export const getStaleIds = () => { const g = globalThis.__easiest; g.calls++; return g.hang ? new Promise(() => {}) : Promise.resolve(new Set(['x'])); };",
+    }[u] } : next(u, c)),
+  });
+  const real = Date.now;
+  let shift = 0;
+  Date.now = () => real() + shift;
+  try {
+    const M = await import("../lib/easiest.ts");
+    assert.equal(M.easiestHonest(), true);
+    const t0 = real();
+    assert.equal(await M.staleForEasiest(), null);
+    assert.ok(real() - t0 < 4000);
+    assert.equal(G.calls, 1);
+    shift = 20_000; G.hang = false;
+    assert.deepEqual([...(await M.staleForEasiest())], ["x"]);
+    assert.equal(G.calls, 2);
+    assert.deepEqual([...(await M.staleForEasiest())], ["x"]); // kept: no new read
+    assert.equal(G.calls, 2);
+  } finally { Date.now = real; }
+});

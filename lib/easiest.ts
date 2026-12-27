@@ -13,14 +13,30 @@ export const easiestHonest = () => honestOn((cfEnv as unknown as { SEARCH_EASIES
  * this isolate as one object (so that lib/easiestcore.ts staleLastKept can keep its answer). Null when they cannot be read: the
  * list keeps its order then. */
 const KEEP_MS = 600_000;
+/** A read older than this is not joined (a read started by a request that was cancelled may never settle), and no request waits on
+ * the stale list longer than WAIT_MS: past it the list keeps its order (or the last set read). */
+const FLIGHT_MAX_MS = 15_000, WAIT_MS = 3_000;
 let last: { at: number; set: ReadonlySet<string> | null } | null = null;
-let reading: Promise<ReadonlySet<string> | null> | null = null;
+let reading: { at: number; p: Promise<ReadonlySet<string> | null> } | null = null;
 export async function staleForEasiest(): Promise<ReadonlySet<string> | null> {
-  if (last && Date.now() - last.at < KEEP_MS) return last.set;
-  reading ??= import("@/lib/db").then((db) => db.getStaleIds()).catch(() => null).then((set) => {
-    last = { at: Date.now(), set: set ?? last?.set ?? null };
-    reading = null;
-    return last.set;
-  });
-  return reading;
+  const now = Date.now();
+  if (last && now - last.at < KEEP_MS) return last.set;
+  if (!reading || now - reading.at > FLIGHT_MAX_MS) {
+    const mine = {
+      at: now,
+      p: import("@/lib/db").then((db) => db.getStaleIds()).catch(() => null).then((set) => {
+        last = { at: Date.now(), set: set ?? last?.set ?? null };
+        if (reading === mine) reading = null;
+        return last.set;
+      }),
+    };
+    reading = mine;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<ReadonlySet<string> | null>((done) => { timer = setTimeout(() => done(last?.set ?? null), WAIT_MS); });
+  try {
+    return await Promise.race([reading.p, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
