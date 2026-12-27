@@ -5874,6 +5874,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     have hs11 : s = 11 := by
       have hs9 : 9 ≤ s := hlo9 (s, n.factorization s) (by simp)
       have hs_odd := ho.of_dvd_nat (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp (hsub3 (s, n.factorization s) (by simp))).1)
+      have ne9 : s ≠ 9 := fun h9 => (by decide : ¬ Nat.Prime 9) (h9 ▸ Nat.prime_of_mem_primeFactors (mem_primeCoordinates.mp (hsub3 (s, n.factorization s) (by simp))).1)
       have ne10 : s ≠ 10 := fun h10 => (by decide : ¬ Odd 10) (h10 ▸ hs_odd)
       rcases List.mem_cons.mp hc11.1 with rfl | h11r
       · rfl
