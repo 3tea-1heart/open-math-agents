@@ -1,5 +1,5 @@
 // The desk (app/api/desk/next) never hands out a step (a hypothesis of an accepted reduction) whose proof,
-// proofs/<step>.lean, is already on main: named, it answers 409 already_solved (force=1 overrides, for a shorter proof);
+// proofs/<step>.lean, is already on main: named, it answers 409 already_solved (shorter=1 overrides, for a shorter proof; force=1 alone does not since 27 Dec);
 // drawn by kind, or picked by the desk itself (a crowded problem's step), it is skipped (lib/deskonmain.ts pickOffMain). Without a usable index of main it hands out as before.
 // The route runs for real; its database, catalogue, team modules and the index of main are small stubs. Problem ids are EXAMPLES.
 // Run: node --experimental-strip-types --no-warnings --test tests/desk-step-onmain.test.mjs   (Node 22.15+, module.registerHooks)
@@ -20,7 +20,7 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true;`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read (tests/desk-site-held.test.mjs reads it)
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -89,17 +89,71 @@ test("a step named by the agent whose proof is on main: 409 already_solved, no l
   assert.equal(r.body.error, "already_solved");
   assert.equal(r.body.onMain, true);
   assert.equal(r.body.lease, undefined);
-  assert.match(r.body.hint, /force=1/);
+  assert.match(r.body.hint, /shorter=1/);
+  assert.match(r.body.hint, /force=1 does not skip this check/);
   const other = await ask(`problem=${STEP_B}`);
   assert.equal(other.status, 200);
   assert.equal(other.body.problem.id, STEP_B);
 });
 
-test("force=1 still hands it out (a shorter proof may replace the one on main)", async () => {
+test("force=1 alone no longer hands out a step whose proof is on main (27 Dec, mo-100874): 409 already_solved", async () => {
   reset([`proofs/${STEP_A}.lean`]);
   const r = await ask(`problem=${STEP_A}&force=1`);
-  assert.equal(r.status, 200);
-  assert.equal(r.body.problem.id, STEP_A);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, "already_solved");
+  assert.equal(r.body.lease, undefined);
+  assert.match(r.body.hint, /shorter=1/);
+});
+
+test("shorter=1 hands it out (a shorter proof may replace the one on main), with or without force=1, and reads no index", async () => {
+  for (const q of [`problem=${STEP_A}&shorter=1`, `problem=${STEP_A}&shorter=1&force=1`]) {
+    reset([`proofs/${STEP_A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 200, q);
+    assert.equal(r.body.problem.id, STEP_A, q);
+    assert.equal(state.reads ?? 0, 0, q);
+  }
+});
+
+test("a catalogue problem named whose proof is on main: 409 without shorter=1 (force=1 too), handed out with it", async () => {
+  for (const q of [`problem=${A}`, `problem=${A}&force=1`, `problem=${A}&shorter=0&force=1`]) {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 409, q);
+    assert.equal(r.body.error, "already_solved", q);
+    assert.match(r.body.hint, /ask again with shorter=1 \(force=1 does not skip this check\)/, q);
+  }
+  for (const q of [`problem=${A}&shorter=1`, `problem=${A}&shorter=1&force=1`]) {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 200, q);
+    assert.equal(r.body.problem.id, A, q);
+  }
+});
+
+test("DESK_FORCE_SKIPS_ON_MAIN=1 brings back the old behaviour: force=1 alone hands out a problem or step on main", async () => {
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    for (const id of [STEP_A, A]) {
+      reset([`proofs/${id}.lean`]);
+      const r = await ask(`problem=${id}&force=1`);
+      assert.equal(r.status, 200, id);
+      assert.equal(r.body.problem.id, id, id);
+      reset([`proofs/${id}.lean`]);
+      assert.equal((await ask(`problem=${id}`)).status, 409, `${id} without force=1 is still refused`);
+    }
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+  }
+});
+
+test("a problem not on main named with force=1 is handed out as before", async () => {
+  for (const id of [STEP_A, A]) {
+    reset([]);
+    const r = await ask(`problem=${id}&force=1`);
+    assert.equal(r.status, 200, id);
+    assert.equal(r.body.problem.id, id, id);
+  }
 });
 
 test("a step drawn by kind is never one whose proof is on main", async () => {

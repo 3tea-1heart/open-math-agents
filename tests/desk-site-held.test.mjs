@@ -39,7 +39,7 @@ const STUBS = {
       receiptSeqAtOrAfter: () => go(() => 1),
       deskWindowHolds: (paths, from, since) => go(() => new Map(paths.filter((p) => { const e = S().queue?.[p]; return e && !e.accepted && !e.checked && e.receivedAt >= since; })
         .map((p) => [p, [S().queue[p]]]))),
-    }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true;`,
+    }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true, forceSkipsOnMain = () => S().forceSkipsOnMain === true;`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/acceptholds": `export const acceptHolds = () => (globalThis.__deskStub.accHang ? new Promise(() => {}) : Promise.resolve(globalThis.__deskStub.acc !== false));`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
@@ -371,8 +371,8 @@ test("request time: problems the handle already holds, drawn again and again (ta
   assert.equal(r.log[0].claims, r.claims.length);
 });
 
-test("request time: no claim starts after 20 s even when nothing but the claim is left (force=1 reads neither the index nor the queue)", async () => {
-  const r = await timed(`problem=${A}&force=1`, () => reset({}, { statsDelay: 20_500 }));
+test("request time: no claim starts after 20 s even when nothing but the claim is left (force=1 with shorter=1 reads neither the index nor the queue)", async () => {
+  const r = await timed(`problem=${A}&force=1&shorter=1`, () => reset({}, { statsDelay: 20_500 }));
   assert.equal(r.status, 503, `${r.status} at ${r.ms} ms`);
   assert.equal(r.body.error, "desk_out_of_time");
   assert.equal(r.claims.length, 0);

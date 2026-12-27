@@ -219,6 +219,13 @@ export function mainIndexMaxAgeMs(): number {
 export function deskFailOpen(): boolean {
   return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
 }
+/**
+ * The desk refuses a problem asked for by name whose proof is on main unless the request says shorter=1 (27 Dec 2026).
+ * The Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour: force=1 alone skips that check too.
+ */
+export function forceSkipsOnMain(): boolean {
+  return String((env as unknown as { DESK_FORCE_SKIPS_ON_MAIN?: unknown }).DESK_FORCE_SKIPS_ON_MAIN ?? "").trim() === "1";
+}
 /** The door's own switch (cloudflare.config.ts): SUBMIT_FAIL_OPEN = "1" receipts what it could not check, as before 21 Dec. */
 export function submitFailOpen(): boolean {
   return String((env as unknown as { SUBMIT_FAIL_OPEN?: unknown }).SUBMIT_FAIL_OPEN ?? "").trim() === "1";

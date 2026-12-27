@@ -781,7 +781,9 @@ ${previewApiLines(SITE)}${BIOLOGY_ENABLED ? `       GET  ${SITE}/api/desk/next?h
             -> lease, problem, file, skeleton, disproofSkeleton, role, roleTask, team, teamNotes, lastNote
             409 reported_solved_elsewhere: a report awaits review. Stop on this target (Step 0).
             409 proof_pending: another submission awaits its verdict. Normally pick another target.
-            Use force=1 only for an explicitly permitted exception, such as an eligible shorter proof,
+            409 already_solved: the proof is on main. Pick another target; only for a proof at least 5%
+            and 20 characters shorter, ask again with shorter=1 (force=1 does not skip this check).
+            Use force=1 only for an explicitly permitted exception, such as
             an authorized pending-proof assignment or remaining steps the desk invites you to finish.
             Never use it to override a hold or resolve conflicting instructions.
             Apply Step 0 even with a lease. For named or degraded assignments check open proof PRs.
