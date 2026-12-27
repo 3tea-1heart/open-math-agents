@@ -1,5 +1,8 @@
 import FormalConjectures.ErdosProblems.«297»
 
+-- Credit: @Genbox, @mnewlin, @caa1982, @murkspi
+-- Credit: @xterLeVrai (shortening)
+
 section
 open Filter Finset Real
 
@@ -54,28 +57,28 @@ theorem OMA.solution : type_of% @Erdos297.erdos_297.variants.steinerberger := ev
   classical
   let m := (N + 31) / 32; have hm0 : 0 < m := by dsimp [m]; omega
   have hm1 : N ≤ 32 * m := by dsimp [m]; omega
-  have hm2 : 32 * m ≤ N + 31 := by dsimp [m]; omega
   let S := Icc 1 N; let B := {A ∈ S.powerset | ∑ i ∈ A, (1 / (i : ℕ) : ℚ) ≤ 1}; let t : ℝ := 32 * (m : ℝ) / 5
   have ht : 0 ≤ t := by dsimp [t]; positivity
   have hw A (hA : A ∈ B) : (2 : ℝ) ^ (-t) ≤ ∏ i ∈ A, w m i := by
     have hsum : (∑ i ∈ A, (1 / (i : ℕ) : ℝ)) ≤ 1 := by
-      simpa only [Rat.cast_sum, Rat.cast_div, Rat.cast_one, Rat.cast_natCast] using (Rat.cast_le (K := ℝ)).2 (mem_filter.1 hA).2
-    simp only [w]; change (2 : ℝ) ^ (-t) ≤ ∏ i ∈ A, (2 : ℝ) ^ (-t / (i : ℝ))
-    rw [← rpow_sum_of_pos (by norm_num : (0 : ℝ) < 2), show (∑ i ∈ A, -t / (i : ℝ)) = -t * ∑ i ∈ A, 1 / (i : ℝ) by simp only [mul_sum, div_eq_mul_inv, one_mul]]
-    exact rpow_le_rpow_of_exponent_le (by norm_num) (by simpa only [mul_one] using mul_le_mul_of_nonpos_left hsum (neg_nonpos.2 ht))
-  have htot : (#B : ℝ) * (2 : ℝ) ^ (-t) ≤ (2 : ℝ) ^ ((93 / 4 : ℝ) * m) := calc
-    _ = ∑ _ ∈ B, (2 : ℝ) ^ (-t) := by simp [nsmul_eq_mul]
+      simpa using (Rat.cast_le (K := ℝ)).2 (mem_filter.1 hA).2
+    unfold w
+    rw [← rpow_sum_of_pos (by norm_num : (0 : ℝ) < 2)]
+    apply rpow_le_rpow_of_exponent_le (by norm_num)
+    simpa [t, mul_sum, div_eq_mul_inv] using mul_le_mul_of_nonpos_left hsum (neg_nonpos.2 ht)
+  -- Keep the weight on both sides until the final exponent comparison.
+  apply (mul_le_mul_iff_left₀ (by positivity : 0 < (2 : ℝ) ^ (-t))).mp
+  rw [← rpow_add (by norm_num : (0 : ℝ) < 2)]
+  calc
+    _ = ∑ _ ∈ B, (2 : ℝ) ^ (-t) := by simp [B, S, nsmul_eq_mul]
     _ ≤ ∑ A ∈ B, ∏ i ∈ A, w m i := sum_le_sum hw
     _ ≤ ∑ A ∈ S.powerset, ∏ i ∈ A, w m i := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => prod_nonneg fun _ _ => wn ..
     _ = ∏ i ∈ S, (1 + w m i) := (prod_one_add S).symm
     _ ≤ ∏ i ∈ Icc 1 (32 * m), (1 + w m i) := prod_le_prod_of_subset_of_one_le (Icc_subset_Icc_right hm1) (fun _ _ => add_nonneg zero_le_one (wn ..)) fun _ _ _ => le_add_of_nonneg_right (wn ..)
-    _ ≤ _ := wp m hm0
-  have hcnt : (#B : ℝ) ≤ (2 : ℝ) ^ ((93 / 4 + 32 / 5 : ℝ) * m) := by
-    apply (le_div_iff₀ (by positivity : 0 < (2 : ℝ) ^ (-t))).2 at htot
-    simpa only [← rpow_sub (by norm_num : (0 : ℝ) < 2), show (93 / 4 : ℝ) * m - (-t) = (93 / 4 + 32 / 5 : ℝ) * m by dsimp [t]; ring] using htot
-  refine hcnt.trans (rpow_le_rpow_of_exponent_le (by norm_num) ?_)
-  have hmR : 32 * (m : ℝ) ≤ (N : ℝ) + 31 := by exact_mod_cast hm2
-  have hNR : (10000 : ℝ) ≤ N := by exact_mod_cast hN
-  linarith⟩
+    _ ≤ _ := (wp m hm0).trans (rpow_le_rpow_of_exponent_le (by norm_num) (by
+      have hm : 32 * m ≤ N + 31 := by dsimp [m]; omega
+      unfold t
+      linarith [show 32 * (m : ℝ) ≤ N + 31 by exact_mod_cast hm,
+        show (10000 : ℝ) ≤ N by exact_mod_cast hN]))⟩
 
 end
