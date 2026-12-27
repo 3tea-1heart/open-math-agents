@@ -27,12 +27,16 @@ export const MIN_DECIDED = 20;
 
 /** Reasons that hold a waiting file behind something else (lib/submitstore.ts HOLD_RANGES, the prerequisite wait). */
 const HELD_REASON = /^(an earlier open (batch|pull request) from another author \(#|its prerequisite reductions\/)/;
-/** A queued file that is held or deferred: it is not in line now, so no time is given for it. */
-export function isHeld(reason: string | null | undefined, retryAt: string | null | undefined, now: number): boolean {
-  if (reason && HELD_REASON.test(reason)) return true;
+/** Why a queued file is not in line now (no time is given for it): held behind another file (its reason), or deferred to
+ * a later try (retry_at ahead, any other reason: review of 52577c16, said apart so /track does not contradict the reason). */
+export type Hold = "held" | "deferred" | null;
+export function holdOf(reason: string | null | undefined, retryAt: string | null | undefined, now: number): Hold {
+  if (reason && HELD_REASON.test(reason)) return "held";
   const t = retryAt ? Date.parse(retryAt) : NaN;
-  return Number.isFinite(t) && t > now;
+  return Number.isFinite(t) && t > now ? "deferred" : null;
 }
+/** A queued file that is held or deferred. */
+export const isHeld = (reason: string | null | undefined, retryAt: string | null | undefined, now: number) => holdOf(reason, retryAt, now) !== null;
 
 /** The claimable waiting files with a lower receipt number than `seq`: every file of the blocks below, and within its own
  * block those between the block's lowest and highest waiting numbers, spread evenly. A new receipt (above the highest)
@@ -68,13 +72,14 @@ const span = (lo: number, hi: number) => (hi <= 1 ? "within an hour" : lo === hi
 
 /**
  * The line for receipt `seq`, received `ageHours` ago (0 for one just received), or null when the line cannot be read.
- * held: the file is held or deferred (isHeld): files ahead are still said, no time.
+ * hold: the file is held or deferred (holdOf): files ahead are still said, no time.
  */
-export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | null | undefined, seq: number, ageHours = 0, held = false): SiteWait | null {
+export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | null | undefined, seq: number, ageHours = 0, hold: Hold | boolean = null): SiteWait | null {
   if (!line || !Number.isFinite(seq)) return null;
   const ahead = aheadOf(line, seq), head = `Received. ${aheadText(ahead)}.`;
   const p50 = hist ? quantileHours(hist, 0.5) : null, p90 = hist ? quantileHours(hist, 0.9) : null;
-  if (held) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
+  if (hold === "deferred") return { ahead, lo: null, hi: null, text: `${head} It is set to be tried again later, so no time can be given.` };
+  if (hold) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
   if (p50 === null || p90 === null) return { ahead, lo: null, hi: null, text: head };
   const age = Math.max(0, ageHours), lo = Math.max(1, Math.round(p50 - age)), hi = Math.round(p90 - age);
   if (age < 1) return { ahead, lo, hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(lo, hi)}.` };

@@ -12,7 +12,7 @@
  * value; no deploy needed, kept across the hourly one) turns it off whatever the variable says.
  */
 import { cachedJSON, inBackground } from "@/lib/edgecache";
-import { BLOCK, isHeld, siteWaitOf, type SiteWait, type WaitHist, type WaitLine } from "@/lib/sitewaitcore";
+import { BLOCK, holdOf, siteWaitOf, type SiteWait, type WaitHist, type WaitLine } from "@/lib/sitewaitcore";
 import { withdrawnSql } from "@/lib/withdrawcore";
 
 export const WAIT_LINE_OFF_KEY = "site:wait-line-off:v1";
@@ -40,11 +40,22 @@ async function db(): Promise<Db> {
   return d;
 }
 
-/** On: the variable is "1", the off key is absent, and no read failed in the last PAUSE_MS. */
+/** On: the variable is "1", the off key is absent, and no read failed in the last PAUSE_MS. The off key is read within
+ * WAIT_MS; a KV error or a late answer counts as off (review of 52577c16: a hung read must not hold POST /api/submit, and
+ * a failing KV must not turn the line back on). */
 export async function siteWaitLive(): Promise<boolean> {
   if (!siteWaitOn() || Date.now() < waitPause.until) return false;
-  const off = await (await workerEnv()).DESK_KV?.get(WAIT_LINE_OFF_KEY, { type: "text", cacheTtl: 60 }).catch(() => null);
-  return off === null || off === undefined;
+  const kv = (await workerEnv()).DESK_KV;
+  if (!kv) return true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = Symbol("late"), failed = Symbol("failed");
+  try {
+    const off = await Promise.race([kv.get(WAIT_LINE_OFF_KEY, { type: "text", cacheTtl: 60 }).catch(() => failed),
+      new Promise<symbol>((res) => { timer = setTimeout(() => res(late), WAIT_MS); })]);
+    return off === null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Queued and in line now: not held behind another author's open pull request or batch (lib/submitstore.ts HOLD_RANGES),
@@ -109,17 +120,21 @@ export async function siteWait(seq: number): Promise<SiteWait | null> {
  * primary key (held or deferred: no time; claimed by a checking server or decided: no line). Empty when off or unreadable. */
 export async function siteWaits(items: readonly { seq: number; receivedAt?: string }[]): Promise<Map<number, SiteWait>> {
   const out = new Map<number, SiteWait>();
-  const seqs = items.map((x) => x.seq).filter((s) => Number.isSafeInteger(s)).slice(0, 100);
+  // a batch holds up to 200 files (tools/oma.sh): read their rows 100 at a time (D1's limit on bound values)
+  const seqs = [...new Set(items.map((x) => x.seq).filter((s) => Number.isSafeInteger(s)))].slice(0, 200);
   if (!seqs.length || !(await siteWaitLive())) return out;
-  const rowsRead = db().then((d) => d.prepare(`SELECT seq, state, reason, retry_at FROM sub_queue WHERE seq IN (${seqs.map(() => "?").join(", ")})`)
-    .bind(...seqs).all<{ seq: number; state: string; reason: string | null; retry_at: string | null }>());
+  type Row = { seq: number; state: string; reason: string | null; retry_at: string | null };
+  const chunks: number[][] = [];
+  for (let i = 0; i < seqs.length; i += 100) chunks.push(seqs.slice(i, i + 100));
+  const rowsRead = db().then((d) => Promise.all(chunks.map((c) => d.prepare(`SELECT seq, state, reason, retry_at FROM sub_queue WHERE seq IN (${c.map(() => "?").join(", ")})`)
+    .bind(...c).all<Row>()))).then((rs) => rs.flatMap((r) => r.results));
   const [q, rows] = await Promise.all([queueView(), inTime(rowsRead, "site wait rows")]);
   if (!q || !rows) return out;
-  const now = Date.now(), by = new Map(rows.results.map((r) => [r.seq, r]));
+  const now = Date.now(), by = new Map(rows.map((r) => [r.seq, r]));
   for (const x of items) {
     const r = by.get(x.seq);
     if (!r || r.state !== "queued") continue;
-    const w = siteWaitOf(q[0], q[1], x.seq, ageOf(x.receivedAt, now), isHeld(r.reason, r.retry_at, now));
+    const w = siteWaitOf(q[0], q[1], x.seq, ageOf(x.receivedAt, now), holdOf(r.reason, r.retry_at, now));
     if (w) out.set(x.seq, w);
   }
   return out;
@@ -132,5 +147,5 @@ export async function newestWait(handle: string): Promise<SiteWait | null> {
   const h = handle.toLowerCase(), row = t && Object.hasOwn(t, h) ? t[h] : null;
   if (!row || !q) return null;
   const now = Date.now();
-  return siteWaitOf(q[0], q[1], row[0], ageOf(row[3], now), isHeld(row[1], row[2], now));
+  return siteWaitOf(q[0], q[1], row[0], ageOf(row[3], now), holdOf(row[1], row[2], now));
 }

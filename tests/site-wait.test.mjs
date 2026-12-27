@@ -91,6 +91,10 @@ test("old files: what is left 'from now', or no time past the 90th percentile; h
   assert.equal(C.isHeld(null, "2026-12-27T19:00:00Z", now), true);
   assert.equal(C.isHeld("lint: retry", "2026-12-27T17:00:00Z", now), false);
   assert.equal(C.isHeld(null, null, now), false);
+  assert.equal(C.holdOf("an earlier open batch from another author (#1)", null, now), "held");
+  assert.equal(C.holdOf("lint: retry", "2026-12-27T19:00:00Z", now), "deferred");
+  assert.equal(C.holdOf(null, null, now), null);
+  assert.equal(C.siteWaitOf(line4, h, 1250, 0, "deferred").text, "Received. About 1,250 files ahead of yours. It is set to be tried again later, so no time can be given.");
 });
 
 test("off by default: nothing is read without SITE_WAIT_LINE=1; on without a binding: nothing, no throw", async () => {
@@ -117,6 +121,13 @@ test("the DESK_KV off key turns it off whatever the variable says", async () => 
   assert.deepEqual(asked.slice(0, 1), ["site:wait-line-off:v1"]);
   globalThis.__env = { DESK_KV: { get: async () => null } };
   assert.equal((await W.siteWait(1250)).ahead, 1250);
+  // a KV error, or a read that does not answer within WAIT_MS, counts as off and holds nothing up (review of 52577c16)
+  globalThis.__env = { DESK_KV: { get: async () => { throw new Error("KV down"); } } };
+  assert.equal(await W.siteWaitLive(), false);
+  globalThis.__env = { DESK_KV: { get: () => new Promise(() => {}) } };
+  const t0 = Date.now();
+  assert.equal(await W.siteWait(1250), null);
+  assert.ok(Date.now() - t0 < W.WAIT_MS + 400);
   delete globalThis.__cached; globalThis.__env = {}; delete process.env.SITE_WAIT_LINE;
 });
 
@@ -162,11 +173,23 @@ test("/track: one queue read for all receipts, own rows by primary key; held get
   assert.deepEqual([...m.keys()].sort(), [600, 700, 900]);
   assert.equal(m.get(600).text, "Received. About 10 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 9 to 13 hours from now.");
   assert.match(m.get(700).text, /held behind another file/);
-  assert.match(m.get(900).text, /held behind another file/);
+  assert.match(m.get(900).text, /It is set to be tried again later, so no time can be given\.$/);   // deferred, not held (review of 52577c16)
   assert.deepEqual(globalThis.__bg, ["site wait", "site wait rows"]);
   assert.match((await W.newestWait("Alice")).text, /9 to 13 hours from now\.$/);
   assert.match((await W.newestWait("bob")).text, /no time can be given\.$/);
   assert.equal(await W.newestWait("carol"), null);
+  delete globalThis.__cached; globalThis.__env = {}; delete process.env.SITE_WAIT_LINE;
+});
+
+test("/track: a batch of 200 receipts is read 100 at a time, and every one gets its line (review of 52577c16)", async () => {
+  process.env.SITE_WAIT_LINE = "1"; W.waitPause.until = 0;
+  const binds = [];
+  globalThis.__env = { SUBMISSIONS: { prepare: () => ({ bind: (...a) => { binds.push(a.length); return { all: async () => ({ results: a.map((seq) => ({ seq, state: "queued", reason: null, retry_at: null })) }) }; } }) } };
+  globalThis.__cached = { "site-wait-line:v3": Promise.resolve({ blocks: [[0, 10, 1, 10]], total: 10 }), "site-wait-hist:v1": Promise.resolve(hist(10, 20, 10)) };
+  const m = await W.siteWaits(Array.from({ length: 200 }, (_, i) => ({ seq: 1000 + i })));
+  assert.deepEqual(binds, [100, 100]);
+  assert.equal(m.size, 200);
+  assert.ok(m.has(1199));
   delete globalThis.__cached; globalThis.__env = {}; delete process.env.SITE_WAIT_LINE;
 });
 
