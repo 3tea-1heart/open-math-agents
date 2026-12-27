@@ -4,35 +4,33 @@ namespace OMA.P_oeis_a005908
 
 open OMA.S_oeis_a005908 PowerSeries
 
-private def A : ℕ → ℤ
+def A : ℕ → ℤ
   | 0 => 0 | 1 => 1 | 2 => 1 | 3 => 2 | 4 => 4
   | n + 5 => 2 * A (n + 4) + A (n + 3) - A (n + 1) - A n
 
-private def B : ℕ → ℤ
+def B : ℕ → ℤ
   | 0 => 0 | 1 => 1 | 2 => 1 | 3 => 3 | 4 => 6
   | n + 5 => 2 * B (n + 4) + B (n + 3) - B (n + 1) - B n
 
-private lemma AB_rel (n : ℕ) :
+lemma AB_rel (n : ℕ) :
     A (n + 2) = B (n + 1) + B n ∧ B (n + 3) = B (n + 2) + B (n + 1) + A (n + 2) + A (n + 1) - 1 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
     | 0 | 1 | 2 | 3 | 4 => exact ⟨rfl, rfl⟩
     | k + 5 =>
-      have h4 := ih (k + 4) (by omega); have h3 := ih (k + 3) (by omega)
-      have h1 := ih (k + 1) (by omega); have h0 := ih k (by omega)
-      have hA3 : A (k + 7) = 2 * A (k + 6) + A (k + 5) - A (k + 3) - A (k + 2) := rfl
-      have hA2 : A (k + 6) = 2 * A (k + 5) + A (k + 4) - A (k + 2) - A (k + 1) := rfl
-      have hB3 : B (k + 8) = 2 * B (k + 7) + B (k + 6) - B (k + 4) - B (k + 3) := rfl
-      have hB2 : B (k + 7) = 2 * B (k + 6) + B (k + 5) - B (k + 3) - B (k + 2) := rfl
-      have hB1 : B (k + 6) = 2 * B (k + 5) + B (k + 4) - B (k + 2) - B (k + 1) := rfl
-      have hB0 : B (k + 5) = 2 * B (k + 4) + B (k + 3) - B (k + 1) - B k := rfl
-      exact ⟨by linarith, by linarith⟩
+      have ha (m : ℕ) : A (m+5) = 2*A (m+4) + A (m+3) - A (m+1) - A m := rfl
+      have hb (m : ℕ) : B (m+5) = 2*B (m+4) + B (m+3) - B (m+1) - B m := rfl
+      have h4 := ih (k + 4) (by omega)
+      have h3 := ih (k + 3) (by omega)
+      have h1 := ih (k + 1) (by omega)
+      have h0 := ih k (by omega)
+      constructor <;> linarith [ha (k+2),ha (k+1),hb (k+3),hb (k+2),hb (k+1),hb k]
 
-private noncomputable def d (n : ℕ) : ℝ := Real.goldenRatio * A n - B n - 1 / Real.sqrt 5
-private noncomputable def Q (x y : ℝ) : ℝ := x ^ 2 + 3 / 2 * y ^ 2 + x * y
+noncomputable def d (n : ℕ) : ℝ := Real.goldenRatio * A n - B n - 1 / Real.sqrt 5
+noncomputable def Q (x y : ℝ) : ℝ := x ^ 2 + 3 / 2 * y ^ 2 + x * y
 
-private lemma floor_A (n : ℕ) : ⌊Real.goldenRatio * (A n : ℝ)⌋ = B n := by
+lemma floor_A (n : ℕ) : ⌊Real.goldenRatio * (A n : ℝ)⌋ = B n := by
   cases n with
   | zero => simp [A, B]
   | succ k =>
@@ -75,7 +73,7 @@ private lemma floor_A (n : ℕ) : ⌊Real.goldenRatio * (A n : ℝ)⌋ = B n := 
     have hdiff : Real.goldenRatio * (A (k + 1) : ℝ) - B (k + 1) = d (k + 1) + 1 / Real.sqrt 5 := by unfold d; ring
     rw [Int.floor_eq_iff]; constructor <;> nlinarith [show (0 : ℝ) < 1 / Real.sqrt 5 by positivity]
 
-private lemma a_eq_A (n : ℕ) : a n = A n := by
+lemma a_eq_A (n : ℕ) : a n = A n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
@@ -85,8 +83,7 @@ private lemma a_eq_A (n : ℕ) : a n = A n := by
 theorem main_proof : type_of% @OMA.S_oeis_a005908.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-    simp only [a_eq_A, Nat.add_sub_cancel, show k + 5 - 1 = k + 4 by omega,
-      show k + 5 - 2 = k + 3 by omega, show k + 5 - 4 = k + 1 by omega]; rfl
+    simp [a_eq_A]; rfl
   · rw [show (X ^ 5 + X ^ 4 - X ^ 2 - 2 * X + 1) * PowerSeries.mk a =
         X ^ 5 * PowerSeries.mk a + X ^ 4 * PowerSeries.mk a - X ^ 2 * PowerSeries.mk a -
         X ^ 1 * PowerSeries.mk a - X ^ 1 * PowerSeries.mk a + PowerSeries.mk a by ring,
@@ -97,12 +94,7 @@ theorem main_proof : type_of% @OMA.S_oeis_a005908.main := by
     | 0 | 1 | 2 | 3 | 4 => decide
     | k + 5 =>
       have hrec : A (k + 5) = 2 * A (k + 4) + A (k + 3) - A (k + 1) - A k := rfl
-      simp only [show ¬(k + 5 = 4) by omega, show ¬(k + 5 = 3) by omega,
-        show ¬(k + 5 = 2) by omega, show ¬(k + 5 = 1) by omega,
-        show 5 ≤ k + 5 by omega, show 4 ≤ k + 5 by omega, show 2 ≤ k + 5 by omega,
-        show 1 ≤ k + 5 by omega, ite_true, ite_false,
-        show k + 5 - 5 = k by omega, show k + 5 - 4 = k + 1 by omega,
-        show k + 5 - 2 = k + 3 by omega, show k + 5 - 1 = k + 4 by omega]
+      simp
       linarith
 
 end OMA.P_oeis_a005908

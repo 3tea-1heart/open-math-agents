@@ -1,6 +1,11 @@
 import OMAStatements.S_oeis_a264273
 import Mathlib.GroupTheory.Perm.Finite
-import Mathlib.Tactic
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Push
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Proof of OEIS A264273
@@ -1143,63 +1148,17 @@ def v2 : State → ℕ
   | (true, true, true, true) => 4
   | _ => 0
 
-private lemma sum_state_eq (g : State → ℕ)
-    (h0 : ∀ s : State, v1 s = 0 → g s = 0) :
-    (∑ s : State, g s) =
-      g (false, false, false, false) +
-      g (false, false, true, true) +
-      g (false, true, true, false) +
-      g (true, false, false, true) +
-      g (true, true, false, false) +
-      g (true, true, true, true) := by
-  have huniv : (Finset.univ : Finset State) =
-      {(false, false, false, false), (false, false, false, true),
-       (false, false, true, false), (false, false, true, true),
-       (false, true, false, false), (false, true, false, true),
-       (false, true, true, false), (false, true, true, true),
-       (true, false, false, false), (true, false, false, true),
-       (true, false, true, false), (true, false, true, true),
-       (true, true, false, false), (true, true, false, true),
-       (true, true, true, false), (true, true, true, true)} := by decide
-  rw [huniv]
-  simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
-    Prod.mk.injEq, Bool.false_eq_true, Bool.true_eq_false, and_self, and_false, false_and,
-    or_self, not_false_eq_true]
-  rw [h0 (false, false, false, true) rfl,
-      h0 (false, false, true, false) rfl,
-      h0 (false, true, false, false) rfl,
-      h0 (false, true, false, true) rfl,
-      h0 (false, true, true, true) rfl,
-      h0 (true, false, false, false) rfl,
-      h0 (true, false, true, false) rfl,
-      h0 (true, false, true, true) rfl,
-      h0 (true, true, false, true) rfl,
-      h0 (true, true, true, false) rfl]
-  omega
-
 private lemma stepCard_zero :
     ∀ ns : State, stepCard (false, false, false, false) ns = v1 ns := by
   decide
 
 private lemma sum_v1_stepCard :
-    ∀ ns : State,
-      v1 (false, false, false, false) * stepCard (false, false, false, false) ns +
-      v1 (false, false, true, true) * stepCard (false, false, true, true) ns +
-      v1 (false, true, true, false) * stepCard (false, true, true, false) ns +
-      v1 (true, false, false, true) * stepCard (true, false, false, true) ns +
-      v1 (true, true, false, false) * stepCard (true, true, false, false) ns +
-      v1 (true, true, true, true) * stepCard (true, true, true, true) ns = v2 ns := by
-  decide
+    ∀ ns : State, ∑ s, v1 s * stepCard s ns = v2 ns := by
+  decide +kernel
 
 private lemma sum_v2_stepCard :
-    ∀ ns : State,
-      v2 (false, false, false, false) * stepCard (false, false, false, false) ns +
-      v2 (false, false, true, true) * stepCard (false, false, true, true) ns +
-      v2 (false, true, true, false) * stepCard (false, true, true, false) ns +
-      v2 (true, false, false, true) * stepCard (true, false, false, true) ns +
-      v2 (true, true, false, false) * stepCard (true, true, false, false) ns +
-      v2 (true, true, true, true) * stepCard (true, true, true, true) ns = 5 * v2 ns := by
-  decide
+    ∀ ns : State, ∑ s, v2 s * stepCard s ns = 5 * v2 ns := by
+  decide +kernel
 
 lemma cnt_one (ns : State) : cnt 1 ns = v1 ns := by
   rw [cnt_succ 0 ns]
@@ -1214,10 +1173,7 @@ lemma cnt_one (ns : State) : cnt 1 ns = v1 ns := by
 
 lemma cnt_two (ns : State) : cnt 2 ns = v2 ns := by
   rw [cnt_succ 1 ns]
-  have h1 : (∑ s : State, cnt 1 s * stepCard s ns) =
-      ∑ s : State, v1 s * stepCard s ns :=
-    Finset.sum_congr rfl fun s _ => by rw [cnt_one]
-  rw [h1, sum_state_eq _ (fun s hs => by simp [hs])]
+  simp_rw [cnt_one]
   exact sum_v1_stepCard ns
 
 lemma cnt_ge_two (k : ℕ) (ns : State) : cnt (k + 2) ns = v2 ns * 5 ^ k := by
@@ -1231,12 +1187,7 @@ lemma cnt_ge_two (k : ℕ) (ns : State) : cnt (k + 2) ns = v2 ns * 5 ^ k := by
       refine Finset.sum_congr rfl fun s _ => ?_
       rw [ih s]
       ring
-    rw [h1, sum_state_eq _ (fun s hs => by
-      have hv2 : v2 s = 0 := by
-        rcases s with ⟨a, b, c, d⟩
-        cases a <;> cases b <;> cases c <;> cases d <;> simp [v1, v2] at hs ⊢
-      simp [hv2])]
-    rw [sum_v2_stepCard ns]
+    rw [h1,sum_v2_stepCard]
     ring
 
 lemma F_one : F 1 = 3 := by
@@ -1263,10 +1214,8 @@ lemma a_three : a 3 = 256 := by
 
 lemma a_formula {n : ℕ} (hn : 2 < n) : a n = 256 * 5 ^ (n - 3) := by
   rw [a_eq_mul, F_ge_two (by omega), F_ge_two (by omega)]
-  calc 16 * 5 ^ (n / 2 + 1 - 2) * (16 * 5 ^ ((n + 1) / 2 - 2))
-      = 256 * (5 ^ (n / 2 + 1 - 2) * 5 ^ ((n + 1) / 2 - 2)) := by ring
-    _ = 256 * 5 ^ ((n / 2 + 1 - 2) + ((n + 1) / 2 - 2)) := by rw [← pow_add]
-    _ = 256 * 5 ^ (n - 3) := by congr 2; omega
+  rw [show n-3 = (n/2+1-2) + ((n+1)/2-2) by omega,pow_add]
+  ring
 
 open PowerSeries in
 lemma gen_series :
@@ -1281,32 +1230,12 @@ lemma gen_series :
     simp only [zsmul_eq_mul]; norm_num; ring
   rw [hL, hR]
   ext k
-  match k with
-  | 0 =>
-    simp only [P, map_sub, map_add, map_zsmul, coeff_zero_mul_X, coeff_X_pow, coeff_mk]
-    norm_num
-  | 1 =>
-    simp only [P, map_sub, map_add, map_zsmul, coeff_succ_mul_X, coeff_X_pow, coeff_mk]
-    norm_num [a_one]
-  | 2 =>
-    simp only [P, map_sub, map_add, map_zsmul, coeff_succ_mul_X, coeff_X_pow, coeff_mk]
-    norm_num [a_one, a_two]
-  | 3 =>
-    simp only [P, map_sub, map_add, map_zsmul, coeff_succ_mul_X, coeff_X_pow, coeff_mk]
-    norm_num [a_two, a_three]
-  | m + 4 =>
-    have h4 : a (m + 4) = 256 * 5 ^ (m + 1) := by simpa using a_formula (n := m + 4) (by omega)
-    have h3 : a (m + 3) = 256 * 5 ^ m := by simpa using a_formula (n := m + 3) (by omega)
-    simp only [P, map_sub, map_add, map_zsmul, coeff_succ_mul_X, coeff_X_pow, coeff_mk]
-    have hne0 : m + 4 ≠ 0 := by omega
-    have hne0' : m + 3 ≠ 0 := by omega
-    have hne1 : m + 4 ≠ 1 := by omega
-    have hne2 : m + 4 ≠ 2 := by omega
-    have hne3 : m + 4 ≠ 3 := by omega
-    simp only [hne0, hne0', hne1, hne2, hne3, ↓reduceIte, smul_zero, add_zero, zsmul_eq_mul]
-    rw [h4, h3]
-    push_cast
-    ring
+  rcases k with _|_|_|_|k
+  all_goals simp only [P,map_sub,map_add,map_zsmul,coeff_zero_mul_X,coeff_succ_mul_X,coeff_X_pow,coeff_mk]
+  all_goals try (norm_num [a_one,a_two,a_three]; done)
+  rw [a_formula (n:=k+4) (by omega),a_formula (n:=k+3) (by omega)]
+  simp [pow_succ]
+  ring
 
 end A264273
 

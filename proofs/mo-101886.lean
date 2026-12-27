@@ -1,7 +1,12 @@
 import OMAStatements.S_mo_101886
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Convert
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.NormNum
 
 open Finset Filter OMA.S_mo_101886
 open scoped Topology
@@ -148,35 +153,36 @@ theorem OMA.solution : type_of% @OMA.S_mo_101886.main := by
   have N (n : ℕ) : L n = n.choose (r n) := by simp [L, r, middleLayer]
   have g (n : ℕ) (hn : 1 ≤ n) : (0 : ℝ) < L n := by
     exact_mod_cast (show 0 < L n from lt_of_lt_of_le (by omega) (l n))
-  have hq : Tendsto q atTop (𝓝 (1 / 2 : ℝ)) := by
-    have C : Tendsto (fun n : ℕ => (1 / 2 : ℝ) - 1 / n) atTop (𝓝 (1 / 2 : ℝ)) := by
-      simpa using (tendsto_const_nhds (x := (1 / 2 : ℝ))).sub (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
-    refine C.squeeze' tendsto_const_nhds ?_ ?_
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      have u : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-      have j := g n hn
-      have V : (n : ℝ) ≤ L n := by exact_mod_cast l n
-      have X : (L n : ℝ) ≤ 2 * ((L n / 2 : ℕ) : ℝ) + 1 := by exact_mod_cast (show L n ≤ 2 * (L n / 2) + 1 by omega)
-      have h1 : (1 / 2 : ℝ) - 1 / (L n : ℝ) ≤ q n := by
-        dsimp [q]; rw [le_div_iff₀ j, sub_mul, div_mul_cancel₀ _ j.ne']; linarith
-      linarith [one_div_le_one_div_of_le u V]
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      dsimp [q]; rw [div_le_iff₀ (g n hn)]
-      have X : 2 * ((L n / 2 : ℕ) : ℝ) ≤ L n := by exact_mod_cast (show 2 * (L n / 2) ≤ L n by omega)
+  have half (a b : ℕ → ℕ)
+      (h : ∀ n, n ≤ b n + 1 ∧ b n ≤ 2*a n + 1 ∧ 2*a n ≤ b n + 1) :
+      Tendsto (fun n => (a n : ℝ) / b n) atTop (𝓝 (1 / 2 : ℝ)) := by
+    have hb : Tendsto b atTop atTop := tendsto_atTop.2 fun m => by
+      filter_upwards [eventually_ge_atTop (m+2)] with n hn
+      specialize h n
+      omega
+    have t := (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hb
+    have c := tendsto_const_nhds (α := ℕ) (f := atTop) (x := (1/2:ℝ))
+    have h₀ := c.sub t
+    have h₁ := c.add t
+    rw [sub_zero] at h₀
+    rw [add_zero] at h₁
+    refine h₀.squeeze' h₁ ?_ ?_
+    · filter_upwards [hb.eventually (eventually_gt_atTop 0)] with n hn
+      have j : (0:ℝ) < b n := by exact_mod_cast hn
+      have x : (b n:ℝ) ≤ 2*a n + 1 := by exact_mod_cast (h n).2.1
+      change 1/2 - 1/(b n:ℝ) ≤ _
+      rw [le_div_iff₀ j, sub_mul, div_mul_cancel₀ _ j.ne']
       linarith
-  have hr : Tendsto (fun n : ℕ => (r n : ℝ) / n) atTop (𝓝 (1 / 2 : ℝ)) := by
-    have D : Tendsto (fun n : ℕ => (1 / 2 : ℝ) + 1 / n) atTop (𝓝 (1 / 2 : ℝ)) := by
-      simpa using (tendsto_const_nhds (x := (1 / 2 : ℝ))).add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
-    refine tendsto_const_nhds.squeeze' D ?_ ?_
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      rw [le_div_iff₀ (by exact_mod_cast (show 0 < n by omega) : (0 : ℝ) < n)]
-      have : (n : ℝ) ≤ 2 * (r n : ℝ) := by exact_mod_cast (show n ≤ 2 * r n by dsimp [r]; omega)
+    · filter_upwards [hb.eventually (eventually_gt_atTop 0)] with n hn
+      have j : (0:ℝ) < b n := by exact_mod_cast hn
+      have x : 2*(a n:ℝ) ≤ b n + 1 := by exact_mod_cast (h n).2.2
+      change _ ≤ 1/2 + 1/(b n:ℝ)
+      rw [div_le_iff₀ j, add_mul, div_mul_cancel₀ _ j.ne']
       linarith
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      have u : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-      rw [div_le_iff₀ u, add_mul, div_mul_cancel₀ _ u.ne']
-      have : 2 * (r n : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (show 2 * r n ≤ n + 1 by dsimp [r]; omega)
-      linarith
+  have hq := half (fun n => L n / 2) L fun n => by
+    have h : n ≤ L n := l n
+    omega
+  have hr := half r id fun n => by simp only [r,id]; omega
   have hs : Tendsto s atTop (𝓝 (1 / 2 : ℝ)) := by
     refine hr.congr' ?_
     filter_upwards [eventually_ge_atTop 3] with n hn
@@ -187,19 +193,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_101886.main := by
       rw [N]; simpa [Nat.choose_one_right] using Nat.choose_mul (n := n) (k := r n) (s := 1) (by dsimp [r]; omega)
     have Q : (L n : ℝ) * (r n : ℝ) = (n : ℝ) * ((n - 1).choose (r n - 1) : ℝ) := by exact_mod_cast I
     linarith
-  have Z : Tendsto (fun n : ℕ => ((r n : ℝ) - 1) / ((n : ℝ) - 1)) atTop (𝓝 (1 / 2 : ℝ)) := by
-    have h := (hr.sub (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))).div
-      ((tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))) (by norm_num)
-    have h' : Tendsto (fun n : ℕ => ((r n : ℝ) / n - 1 / n) / (1 - 1 / (n : ℝ))) atTop (𝓝 (1 / 2 : ℝ)) := by
-      simpa only [Pi.div_apply, sub_zero, div_one] using! h
-    refine h'.congr' ?_
-    filter_upwards [eventually_ge_atTop 2] with n hn
-    have u : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-    have hn0 : (n : ℝ) ≠ 0 := by linarith
-    have Y : (n : ℝ) - 1 ≠ 0 := by linarith
-    field_simp
+  have Z := half (fun n => r n - 1) (fun n => n - 1) fun n => by dsimp [r]; omega
   have hd : Tendsto d atTop (𝓝 (1 / 4 : ℝ)) := by
-    have h : Tendsto (fun n => s n * (((r n : ℝ) - 1) / ((n : ℝ) - 1))) atTop (𝓝 (1 / 4 : ℝ)) := by
+    have h : Tendsto (fun n => s n * (((r n - 1:ℕ):ℝ) / ((n - 1:ℕ):ℝ))) atTop (𝓝 (1 / 4 : ℝ)) := by
       convert hs.mul Z using 1; norm_num
     refine h.congr' ?_
     filter_upwards [eventually_ge_atTop 3] with n hn
@@ -209,11 +205,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_101886.main := by
     have I : (n - 1).choose (r n - 1) * (r n - 1) = (n - 1) * (n - 2).choose (r n - 2) := by
       simpa [Nat.choose_one_right, Nat.sub_sub] using
         Nat.choose_mul (n := n - 1) (k := r n - 1) (s := 1) (by dsimp [r]; omega)
-    have Q : ((n - 1).choose (r n - 1) : ℝ) * ((r n : ℝ) - 1) =
-        ((n : ℝ) - 1) * ((n - 2).choose (r n - 2) : ℝ) := by
-      have hc := congrArg (fun k : ℕ => (k : ℝ)) I
-      simpa only [Nat.cast_mul, Nat.cast_sub (show 1 ≤ r n by dsimp [r]; omega),
-        Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_one] using hc
+    have Q : ((n - 1).choose (r n - 1) : ℝ) * ((r n - 1:ℕ):ℝ) =
+        ((n-1:ℕ):ℝ) * ((n-2).choose (r n-2):ℝ) := by exact_mod_cast I
+    have y : (0:ℝ) < ((n-1:ℕ):ℝ) := by exact_mod_cast (show 0<n-1 by omega)
     dsimp [s, d]; field_simp; linarith
   have U : Tendsto (fun n => 2 * q n - q n ^ 2) atTop (𝓝 (3 / 4 : ℝ)) := by
     convert (hq.const_mul 2).sub (hq.pow 2) using 1; norm_num
