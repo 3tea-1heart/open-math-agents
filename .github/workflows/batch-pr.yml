@@ -653,8 +653,80 @@ jobs:
                   print(inc['from'], inc['to'], inc['sha256'], inc['size'], inc['url'])
           OMA_BOOTSTRAP_EOF
       # END mirror bootstrap
+      # Main's tools, data and .github without a Git read (vars.BATCH_REST_TOOLS=0: off, the checkouts below as before). On
+      # 27 Dec GitHub refused the Git reads of actions/checkout with a 429, run after run (site-5: two checkouts refused in
+      # 16 min). Read as pr-ingest.yml's "Tools at this commit (no git)": main's commit over REST, then its three folders
+      # over GraphQL, each file checked against its Git blob id (a file the text cannot give: its raw blob over REST). All of
+      # them, or none: written into a scratch folder, moved into the workspace only when every file is there. Failed: the
+      # checkouts below run as before.
+      - name: Main's tools, data and .github (no git)
+        id: co_rest
+        # (not with the mirror: its recovery and bootstrap build on a checkout's .git, which this read has none of)
+        if: ${{ vars.BATCH_REST_TOOLS != '0' && env.OMA_MIRROR_URL == '' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, shutil, subprocess, sys, time
+          from pathlib import Path
+          repo = os.environ['GITHUB_REPOSITORY']; owner, name = repo.split('/')
+          work = Path(os.environ['GITHUB_WORKSPACE']); tmp = Path(os.environ['RUNNER_TEMP']) / 'oma-rest-tools'
+          def gh(args, body=None):
+              for wait in (5, 15, 30, 60, None):
+                  try:
+                      run = subprocess.run(['gh', 'api', *args], input=body, capture_output=True, text=True, timeout=60)
+                      if run.returncode == 0:
+                          return json.loads(run.stdout)
+                  except (ValueError, subprocess.TimeoutExpired):
+                      pass
+                  if wait is None:
+                      sys.exit('batch-pr: main could not be read from the GitHub API (no git): the checkouts follow')
+                  time.sleep(wait)
+          commit = gh([f'repos/{repo}/commits/main', '--jq', '{sha: .sha}'])['sha']
+          assert len(commit) == 40 and all(c in '0123456789abcdef' for c in commit), commit
+          query = """query($o:String!,$n:String!,$e:String!) { repository(owner:$o,name:$n) { object(expression:$e) {
+            ... on Tree { entries { name type mode object { oid ... on Blob { text isBinary isTruncated } } } } } } }"""
+          def oid(data):
+              return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+          shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+          n = 0; todo = ['tools', 'data', '.github']
+          while todo:
+              d = todo.pop()
+              got = gh(['graphql', '--input', '-'], json.dumps(dict(query=query, variables=dict(o=owner, n=name, e=f'{commit}:{d}'))))
+              tree = ((got.get('data') or {}).get('repository') or {}).get('object')
+              if not tree or 'entries' not in tree:
+                  sys.exit(f'batch-pr: {d} of {commit} could not be read (no git): the checkouts follow')
+              (tmp / d).mkdir(parents=True, exist_ok=True)
+              if d == '.github' and any(e['name'] == 'batch-map-rest-main' for e in tree['entries']):
+                  # (tools/batch_lib.sh reads that switch from the checkout's Git tree, which this read does not make)
+                  sys.exit('batch-pr: .github/batch-map-rest-main is on main: the checkouts follow, which that switch reads')
+              for e in tree['entries']:
+                  path, blob = f"{d}/{e['name']}", e['object']
+                  if e['type'] == 'tree':
+                      todo.append(path); continue
+                  if e['type'] != 'blob':
+                      continue   # (a submodule: actions/checkout leaves it empty too)
+                  data = (blob.get('text') or '').encode()
+                  if blob.get('isBinary') or blob.get('isTruncated') or oid(data) != blob['oid']:
+                      data = base64.b64decode(gh([f"repos/{repo}/git/blobs/{blob['oid']}"])['content'])
+                  if oid(data) != blob['oid']:
+                      sys.exit(f'batch-pr: {path} does not match its git blob id: the checkouts follow')
+                  if e['mode'] == 0o120000:
+                      os.symlink(data.decode('utf-8', 'surrogateescape'), tmp / path)
+                  else:
+                      (tmp / path).write_bytes(data); os.chmod(tmp / path, 0o755 if e['mode'] == 0o100755 else 0o644)
+                  n += 1
+          for d in ('tools', 'data', '.github'):
+              shutil.rmtree(work / d, ignore_errors=True); os.replace(tmp / d, work / d)
+          shutil.rmtree(tmp, ignore_errors=True)
+          print(f'batch-pr: {n} files of main {commit} (tools, data, .github), no git')
+          PY
       - uses: actions/checkout@v4
         id: co1
+        if: ${{ steps.co_rest.outcome != 'success' }}
         continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
         # the job; the action retries its fetch only). Git counts the first request: 2 more tries, 60 s apart or the

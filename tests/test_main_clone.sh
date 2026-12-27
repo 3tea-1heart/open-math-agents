@@ -222,7 +222,7 @@ for x in (s["ws_art"], by["The last clone given out"]):   # (its own budget, the
 assert s["ws_art"]["continue-on-error"] is True and "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in s["ws_art"]["if"] and s["ws_art"]["run"].split("  #")[0].rstrip() == "exec bash .github/main_clone.sh take"
 assert s["ws_cache"]["if"] == "${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' && env.OMA_MIRROR_URL == '' }}"
 assert "(env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure')" in s["ws_art"]["if"]   # no take without a successful checkout
-assert ids.index("co1") < i and "if" not in s["co1"]
+assert ids.index("co1") < i and s["co1"].get("if") == "${{ steps.co_rest.outcome != 'success' }}" and ids.index("co_rest") == ids.index("co1") - 1   # (main_clone.sh from REST, else the checkout)
 assert s["co3"]["continue-on-error"] == "${{ env.OMA_MIRROR_URL != '' }}"
 assert ids.index("co3") < ids.index("co_mirror") < ids.index("co_ready") < ids.index("stagger") < i
 assert all("steps.ws_reuse.outputs.ok != '1'" in s[k]["if"] for k in ("mirror", "mirror_cache", "mirror_cache_use"))
