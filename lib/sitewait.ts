@@ -1,93 +1,136 @@
 /**
- * The Workers side of lib/sitewaitcore.ts: the switch and three shared reads of the site's queue (D1 SUBMISSIONS), each kept
- * 10 minutes for the whole network (cachedJSON global): the waiting files per block, the files decided per hour, and each
- * person's newest waiting receipt (for the profile, one table for everybody, as lib/waiting.ts). A request waits at most
- * WAIT_MS for them: past it, or on any error, no line (null), and nothing else changes; a read cut short goes on behind the
- * answer (inBackground), so the next request finds it kept. Switched off, nothing here reads anything.
+ * The Workers side of lib/sitewaitcore.ts: the switches and the reads of the site's queue (D1 SUBMISSIONS). Three are
+ * shared, each kept 10 minutes for the whole network (cachedJSON global): the claimable waiting files per block, what files
+ * decided in the last 24 hours waited (by whole hours), and each person's newest waiting receipt (for the profile, one
+ * table for everybody, as lib/waiting.ts). /track also reads the state of the receipts it shows, by primary key.
+ *
+ * A request waits at most WAIT_MS for them: past it, or on any error, no line (null), and nothing else changes; a read cut
+ * short goes on behind the answer (inBackground), so the next request finds it kept. After a failed read this isolate asks
+ * the database nothing for PAUSE_MS. Switched off, nothing here reads anything but the switch.
+ *
+ * Switches: the Worker variable SITE_WAIT_LINE = "1" turns it on (declared "0"); the DESK_KV key WAIT_LINE_OFF_KEY (any
+ * value; no deploy needed, kept across the hourly one) turns it off whatever the variable says.
  */
 import { cachedJSON, inBackground } from "@/lib/edgecache";
-import { BLOCK, siteWaitOf, type SiteHourLike, type SiteWait, type WaitLine } from "@/lib/sitewaitcore";
+import { BLOCK, isHeld, siteWaitOf, type SiteWait, type WaitHist, type WaitLine } from "@/lib/sitewaitcore";
 import { withdrawnSql } from "@/lib/withdrawcore";
 
-/** On only with SITE_WAIT_LINE = "1" (off by default). */
-export const siteWaitOn = () => process.env.SITE_WAIT_LINE === "1";
+export const WAIT_LINE_OFF_KEY = "site:wait-line-off:v1";
 export const WAIT_MS = 800;
-/** Index sub_queue_state (state, seq). */
-export const WAIT_LINE_SQL = `SELECT seq / ${BLOCK} AS b, COUNT(*) AS n, MIN(seq) AS lo, MAX(seq) AS hi FROM sub_queue WHERE state = 'queued' GROUP BY 1 ORDER BY 1`;
-/** Decided per hour in the last 24 hours: landed (or accepted, with its landing time), or refused (not taken back). */
-export const WAIT_HOURS_SQL = `SELECT substr(landed_at, 1, 13) AS hour, COUNT(*) AS n FROM sub_queue WHERE state IN ('landed', 'accepted') AND landed_at >= ?1 GROUP BY 1
-UNION ALL SELECT substr(updated_at, 1, 13), COUNT(*) FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE GROUP BY 1`;
-/** Each person's newest waiting receipt: one range of sub_queue_state, each receipt looked up by its number (as lib/waitingcore.ts WAITING_SENT_SQL). */
-export const WAIT_NEWEST_SQL = `SELECT lower(r.handle) AS h, MAX(q.seq) AS s FROM sub_queue q CROSS JOIN sub_receipts r ON r.seq = q.seq
-  WHERE q.state = 'queued' GROUP BY 1`;
+export const PAUSE_MS = 60_000;
+/** Kept for tests: until when this isolate asks the database nothing. */
+export const waitPause = { until: 0 };
 
+/** The variable alone (no read). */
+export const siteWaitOn = () => process.env.SITE_WAIT_LINE === "1";
+
+type KV = { get(k: string, o: { type: "text"; cacheTtl: number }): Promise<string | null> };
 type Db = { prepare(sql: string): { bind(...a: unknown[]): { all<T>(): Promise<{ results: T[] }> } } };
-async function db(): Promise<Db> {
-  let d: Db | undefined;
+type Env = { SUBMISSIONS?: Db; DESK_KV?: KV };
+async function workerEnv(): Promise<Env> {
   try {
-    d = ((await import("cloudflare:workers")) as unknown as { env: { SUBMISSIONS?: Db } }).env.SUBMISSIONS;
-  } catch { /* not in a Worker */ }
+    return ((await import("cloudflare:workers")) as unknown as { env: Env }).env ?? {};
+  } catch {
+    return {};
+  }
+}
+async function db(): Promise<Db> {
+  const d = (await workerEnv()).SUBMISSIONS;
   if (!d) throw new Error("no SUBMISSIONS binding");
   return d;
 }
 
-const readLine = () => cachedJSON<WaitLine>("site-wait-line:v2", 600, async () => {
-  const { results } = await (await db()).prepare(WAIT_LINE_SQL).bind().all<{ b: number; n: number; lo: number; hi: number }>();
+/** On: the variable is "1", the off key is absent, and no read failed in the last PAUSE_MS. */
+export async function siteWaitLive(): Promise<boolean> {
+  if (!siteWaitOn() || Date.now() < waitPause.until) return false;
+  const off = await (await workerEnv()).DESK_KV?.get(WAIT_LINE_OFF_KEY, { type: "text", cacheTtl: 60 }).catch(() => null);
+  return off === null || off === undefined;
+}
+
+/** Queued and in line now: not held behind another author's open pull request or batch (lib/submitstore.ts HOLD_RANGES),
+ * not waiting for a prerequisite, not deferred to a later time. */
+const IN_LINE = `state = 'queued' AND NOT (coalesce(reason, '') >= 'an earlier open batch from another author (#' AND coalesce(reason, '') < 'an earlier open batch from another author ($')
+  AND NOT (coalesce(reason, '') >= 'an earlier open pull request from another author (#' AND coalesce(reason, '') < 'an earlier open pull request from another author ($')
+  AND NOT (coalesce(reason, '') >= 'its prerequisite reductions/' AND coalesce(reason, '') < 'its prerequisite reductions0')
+  AND (retry_at IS NULL OR retry_at <= ?1)`;
+/** Index sub_queue_state (state, seq). */
+export const WAIT_LINE_SQL = `SELECT seq / ${BLOCK} AS b, COUNT(*) AS n, MIN(seq) AS lo, MAX(seq) AS hi FROM sub_queue WHERE ${IN_LINE} GROUP BY 1 ORDER BY 1`;
+/** What files decided in the last 24 hours waited, from receipt to answer, by whole hours: landed (or accepted, with its
+ * landing time) or refused (not taken back by its author); each receipt looked up by its number. Whole seconds first,
+ * so that a wait of exactly 20 hours is not read as 19.999. */
+export const WAIT_HIST_SQL = `SELECT CAST(round((julianday(x.d) - julianday(r.received_at)) * 86400) AS INTEGER) / 3600 AS h, COUNT(*) AS n FROM (
+  SELECT seq, landed_at AS d FROM sub_queue WHERE state IN ('landed', 'accepted') AND landed_at >= ?1
+  UNION ALL SELECT seq, updated_at FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE
+) x CROSS JOIN sub_receipts r ON r.seq = x.seq GROUP BY 1`;
+/** Each person's newest queued receipt, with its reason, deferral and receipt time (SQLite takes these from the row of the
+ * MAX): one range of sub_queue_state, each receipt looked up by its number (as lib/waitingcore.ts WAITING_SENT_SQL). */
+export const WAIT_NEWEST_SQL = `SELECT lower(r.handle) AS h, MAX(q.seq) AS s, q.reason AS reason, q.retry_at AS retry_at, r.received_at AS at
+  FROM sub_queue q CROSS JOIN sub_receipts r ON r.seq = q.seq WHERE q.state = 'queued' GROUP BY 1`;
+
+const readLine = () => cachedJSON<WaitLine>("site-wait-line:v3", 600, async () => {
+  const { results } = await (await db()).prepare(WAIT_LINE_SQL).bind(new Date().toISOString()).all<{ b: number; n: number; lo: number; hi: number }>();
   return { blocks: results.map((r): [number, number, number, number] => [r.b, r.n, r.lo, r.hi]), total: results.reduce((a, r) => a + r.n, 0) };
 }, { staleFor: 1800, global: true });
-
-/** The 24 whole hours before this one, each with its count (an hour with none counts 0). */
-export function hoursOf(rows: { hour: string; n: number }[], now: number): SiteHourLike[] {
-  const by = new Map<string, number>();
-  for (const r of rows) by.set(r.hour, (by.get(r.hour) ?? 0) + r.n);
-  const out: SiteHourLike[] = [], top = Math.floor(now / 3600_000);
-  for (let h = top - 24; h < top; h++) out.push({ landed: by.get(new Date(h * 3600_000).toISOString().slice(0, 13)) ?? 0, rejected: 0 });
-  return out;
-}
-const readHours = () => cachedJSON<SiteHourLike[]>("site-wait-hours:v1", 600, async () => {
-  const now = Date.now(), from = new Date((Math.floor(now / 3600_000) - 24) * 3600_000).toISOString();
-  const { results } = await (await db()).prepare(WAIT_HOURS_SQL).bind(from).all<{ hour: string; n: number }>();
-  return hoursOf(results, now);
+const readHist = () => cachedJSON<WaitHist>("site-wait-hist:v1", 600, async () => {
+  const from = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { results } = await (await db()).prepare(WAIT_HIST_SQL).bind(from).all<{ h: number | null; n: number }>();
+  return results.filter((r) => r.h !== null && r.h >= 0).map((r): [number, number] => [Number(r.h), Number(r.n)]);
 }, { staleFor: 1800, global: true });
-
-const readNewest = () => cachedJSON<Record<string, number>>("site-wait-newest:v1", 600, async () => {
-  const { results } = await (await db()).prepare(WAIT_NEWEST_SQL).bind().all<{ h: string | null; s: number }>();
-  const out: Record<string, number> = Object.create(null);
-  for (const r of results) if (r.h && Number.isSafeInteger(r.s)) out[r.h] = r.s;
+type Newest = Record<string, [number, string | null, string | null, string | null]>;
+const readNewest = () => cachedJSON<Newest>("site-wait-newest:v2", 600, async () => {
+  const { results } = await (await db()).prepare(WAIT_NEWEST_SQL).bind().all<{ h: string | null; s: number; reason: string | null; retry_at: string | null; at: string | null }>();
+  const out: Newest = Object.create(null);
+  for (const r of results) if (r.h && Number.isSafeInteger(r.s)) out[r.h] = [r.s, r.reason, r.retry_at, r.at];
   return out;
 }, { staleFor: 1800, global: true });
 
-/** `p` if it answers within WAIT_MS, else null; it goes on behind the answer either way, its error logged once. */
+/** `p` if it answers within WAIT_MS, else null; it goes on behind the answer either way. A failure pauses the reads. */
 async function inTime<T>(p: Promise<T>, label: string): Promise<T | null> {
-  inBackground(p, label);
+  const kept = p.catch((e) => { waitPause.until = Date.now() + PAUSE_MS; throw e; });
+  inBackground(kept, label);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([p.catch(() => null), new Promise<null>((res) => { timer = setTimeout(() => res(null), WAIT_MS); })]);
+    return await Promise.race([kept.catch(() => null), new Promise<null>((res) => { timer = setTimeout(() => res(null), WAIT_MS); })]);
   } finally {
     clearTimeout(timer);
   }
 }
+const queueView = () => inTime(Promise.all([readLine(), readHist()]), "site wait");
+const ageOf = (at: string | null | undefined, now: number) => { const t = at ? Date.parse(at) : NaN; return Number.isFinite(t) ? Math.max(0, (now - t) / 3600_000) : 0; };
 
-/** The waiting-time lines of these receipts (one read of the queue for all of them); an empty map when off or unreadable. */
-export async function siteWaits(seqs: readonly number[]): Promise<Map<number, SiteWait>> {
+/** The line of a receipt just given (app/api/submit), or null (off, unreadable, late). */
+export async function siteWait(seq: number): Promise<SiteWait | null> {
+  if (!Number.isFinite(seq) || !(await siteWaitLive())) return null;
+  const q = await queueView();
+  return q ? siteWaitOf(q[0], q[1], seq) : null;
+}
+
+/** The lines of receipts shown on /track ({seq, receivedAt}): one read of the queue for all, and of their own rows by
+ * primary key (held or deferred: no time; claimed by a checking server or decided: no line). Empty when off or unreadable. */
+export async function siteWaits(items: readonly { seq: number; receivedAt?: string }[]): Promise<Map<number, SiteWait>> {
   const out = new Map<number, SiteWait>();
-  if (!siteWaitOn() || !seqs.length) return out;
-  const q = await inTime(Promise.all([readLine(), readHours()]), "site wait");
-  if (!q) return out;
-  for (const s of seqs) { const w = Number.isFinite(s) ? siteWaitOf(q[0], q[1], s) : null; if (w) out.set(s, w); }
+  const seqs = items.map((x) => x.seq).filter((s) => Number.isSafeInteger(s)).slice(0, 100);
+  if (!seqs.length || !(await siteWaitLive())) return out;
+  const rowsRead = db().then((d) => d.prepare(`SELECT seq, state, reason, retry_at FROM sub_queue WHERE seq IN (${seqs.map(() => "?").join(", ")})`)
+    .bind(...seqs).all<{ seq: number; state: string; reason: string | null; retry_at: string | null }>());
+  const [q, rows] = await Promise.all([queueView(), inTime(rowsRead, "site wait rows")]);
+  if (!q || !rows) return out;
+  const now = Date.now(), by = new Map(rows.results.map((r) => [r.seq, r]));
+  for (const x of items) {
+    const r = by.get(x.seq);
+    if (!r || r.state !== "queued") continue;
+    const w = siteWaitOf(q[0], q[1], x.seq, ageOf(x.receivedAt, now), isHeld(r.reason, r.retry_at, now));
+    if (w) out.set(x.seq, w);
+  }
   return out;
 }
 
-/** The waiting-time line of receipt `seq`, or null (off, unreadable, late). */
-export async function siteWait(seq: number): Promise<SiteWait | null> {
-  return (await siteWaits([seq])).get(seq) ?? null;
-}
-
-/** The line of this person's newest waiting receipt, from the shared table; null when off, none waits, or unreadable. */
+/** The line of this person's newest queued receipt, from the shared table; null when off, none waits, or unreadable. */
 export async function newestWait(handle: string): Promise<SiteWait | null> {
-  if (!siteWaitOn()) return null;
-  // (both at once: the queue's two reads are usually kept already, so the person's line waits WAIT_MS at most)
-  const [t, q] = await Promise.all([inTime(readNewest(), "site wait newest"), inTime(Promise.all([readLine(), readHours()]), "site wait")]);
-  const h = handle.toLowerCase(), seq = t && Object.hasOwn(t, h) ? t[h] : null;
-  return seq === null || !q ? null : siteWaitOf(q[0], q[1], seq);
+  if (!(await siteWaitLive())) return null;
+  const [t, q] = await Promise.all([inTime(readNewest(), "site wait newest"), queueView()]);
+  const h = handle.toLowerCase(), row = t && Object.hasOwn(t, h) ? t[h] : null;
+  if (!row || !q) return null;
+  const now = Date.now();
+  return siteWaitOf(q[0], q[1], row[0], ageOf(row[3], now), isHeld(row[1], row[2], now));
 }

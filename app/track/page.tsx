@@ -89,7 +89,7 @@ async function result(q: string) {
   if (!sub) return <p {...tx("Submission not found. Check the ID.")} />;
   // (SITE_WAIT_LINE) the waiting-time line of each file shown that still waits for its turn (lib/sitewaitcore.ts; shared reads)
   const shown = sub.receipts.filter(x => !r || r.seq === x.seq);
-  const waits = await siteWaits(shown.filter(x => x.state === "queued").map(x => x.seq)).catch(() => new Map<number, never>());
+  const waits = await siteWaits(shown.filter(x => x.state === "queued").map(x => ({ seq: x.seq, receivedAt: x.receivedAt }))).catch(() => new Map<number, never>());
   return <>
     <h2 {...tx("Direct submission")} />
     {!sub.receipts.length && <p {...tx("No files received a receipt. Review intake exclusions below.")} />}
@@ -99,7 +99,7 @@ async function result(q: string) {
       {whyOn() && x.state === "rejected" && !isWithdrawn(x.reason) && <Refused reason={x.reason} />}
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`} {...tx("View landing commit")} />}
       {x.state === "queued" && (waits.get(x.seq)
-        ? <p {...tx("Filed {dur} ago: {line} (an estimate from the last 24 hours).", { dur: pendingFor(x.receivedAt, Date.now()) ?? "", line: waits.get(x.seq)!.text })} />
+        ? <p {...tx("Filed {dur} ago. {line}", { dur: pendingFor(x.receivedAt, Date.now()) ?? "", line: waits.get(x.seq)!.text })} />
         : <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />)}
     </li>)}</ol>
     <p {...tx("A receipt proves that we received the file, not that you have the credit.")} />

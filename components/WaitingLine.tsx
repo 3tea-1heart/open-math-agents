@@ -14,7 +14,7 @@ export default function WaitingLine({ w, href, time }: { w?: Waiting | null; hre
   return <p className="pt-wait" data-waiting="">
     {href ? <a href={href} rel="nofollow"><b {...tx("Waiting")} /></a> : <b {...tx("Waiting")} />}
     <span>{parts.map((p, i) => <Fragment key={p.key}>{i > 0 && " · "}<span data-wait={p.key} {...tx(p.text, { n: p.n })} /></Fragment>)}</span>
-    {time && <span data-wait="time" {...tx("Latest file sent: {line} (an estimate from the last 24 hours).", { line: time })} />}
+    {time && <span data-wait="time" {...tx("Latest file sent: {line}", { line: time })} />}
     <small {...tx("Not points. Each one leaves this count once it is merged, credited or refused.")} />
   </p>;
 }

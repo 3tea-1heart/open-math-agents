@@ -1,6 +1,8 @@
-// The waiting-time line of a file sent through the site (lib/sitewaitcore.ts, lib/sitewait.ts): "received, N files ahead,
-// usually about X hours", from the queue's shape and the pace of the last 24 hours; no line when the pace cannot be read;
-// the two shared reads on SQLite; the client prints it after submit only when the site sends one.
+// The waiting-time line of a file sent through the site (lib/sitewaitcore.ts, lib/sitewait.ts): "Received. About N files
+// ahead of yours. Files like this usually get an answer within A to B hours.", from the claimable queue and what files
+// decided in the last 24 hours actually waited (median to 90th percentile); no time for held or deferred files; "from now"
+// or no time for old files; the 60 s pause after a failed read; the DESK_KV off key; the three shared reads on SQLite; the
+// client prints it last after submit, only when the site sends one.
 // Run: node --experimental-strip-types --no-warnings --test tests/site-wait.test.mjs   (Node 22.15+, node:sqlite, python3)
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -12,28 +14,35 @@ import { readFileSync } from "node:fs";
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "@/lib/edgecache") return { url: "stub:edgecache", shortCircuit: true, format: "module" };
+    if (specifier === "cloudflare:workers") return { url: "stub:workers", shortCircuit: true, format: "module" };
     if (!specifier.startsWith("@/")) return next(specifier, context);
     return next(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
   },
   load(url, context, next) {
     if (url === "stub:edgecache") return { source: `export const cachedJSON = async (k, t, f) => (globalThis.__cached?.[k] ?? f());
       export const inBackground = (p, label) => { (globalThis.__bg ??= []).push(label); };`, format: "module", shortCircuit: true };
+    if (url === "stub:workers") return { source: `export const env = new Proxy({}, { get: (_, k) => globalThis.__env?.[k] });`, format: "module", shortCircuit: true };
     return next(url, context);
   },
 });
 const C = await import("../lib/sitewaitcore.ts");
 const W = await import("../lib/sitewait.ts");
 
-const flat = (n, per) => Array.from({ length: n }, () => ({ landed: per, rejected: 0 }));
+/** n decided files spread evenly over hours [from, to). */
+const hist = (from, to, n) => Array.from({ length: to - from }, (_, i) => [from + i, n]);
+const line4 = { blocks: [[0, 500, 0, 499], [1, 500, 500, 999], [2, 500, 1000, 1499], [3, 500, 1500, 1999]], total: 2000 };
 
-test("the line: files ahead by receipt number, usual time at the 24 h pace (half the queue plus half its place)", () => {
-  // 2,000 waiting in blocks 0..3 (500 each, numbers spread over each block); receipt 1,250 sits halfway in block 2
-  const line = { blocks: [[0, 500, 0, 499], [1, 500, 500, 999], [2, 500, 1000, 1499], [3, 500, 1500, 1999]], total: 2000 };
-  const w = C.siteWaitOf(line, flat(24, 100), 1250);
+test("the line: files ahead by receipt number, the time from measured waits (median to 90th percentile)", () => {
+  // 100 decided files waited 10..19 hours (10 each hour): half had their answer by the end of hour 14, 90% by the end of 18
+  assert.equal(C.quantileHours(hist(10, 20, 10), 0.5), 15);
+  assert.equal(C.quantileHours(hist(10, 20, 10), 0.9), 19);
+  const w = C.siteWaitOf(line4, hist(10, 20, 10), 1250);
   assert.equal(w.ahead, 1250);
-  // (2000 + 1251) / 2 = 1625.5 files at 100 an hour: about 16 hours
-  assert.equal(w.text, "received, 1,250 files ahead, usually about 16 hours");
-  assert.equal(w.hours, 16.3);
+  assert.equal(w.text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 15 to 19 hours.");
+  assert.deepEqual([w.lo, w.hi], [15, 19]);
+  // the ask's example
+  const ex = C.siteWaitOf({ blocks: [[0, 320, 1, 320]], total: 320 }, [...hist(18, 19, 50), ...hist(19, 26, 5), ...hist(26, 27, 10)], 400);
+  assert.equal(ex.text, "Received. About 320 files ahead of yours. Files like this usually get an answer within 19 to 27 hours.");
 });
 
 test("a new receipt above the newest waiting one has its whole block ahead (review r1 P1-1)", () => {
@@ -41,97 +50,161 @@ test("a new receipt above the newest waiting one has its whole block ahead (revi
   assert.equal(C.aheadOf(line, 10100), 100);
   assert.equal(C.aheadOf(line, 10000), 0);
   assert.equal(C.aheadOf(line, 10050), 50);
-  assert.equal(C.aheadOf(line, 12000), 100);   // a later block than any read: everything ahead
-  assert.equal(C.siteWaitOf(line, flat(24, 10), 10100).text, "received, 100 files ahead, usually about 10 hours");
+  assert.equal(C.aheadOf(line, 12000), 100);
 });
 
-test("the newest file at the end of the line; small queues; days", () => {
+test("files ahead, rounded as people say it", () => {
+  assert.equal(C.aheadText(0), "No file is ahead of yours");
+  assert.equal(C.aheadText(1), "1 file is ahead of yours");
+  assert.equal(C.aheadText(7), "About 7 files ahead of yours");
+  assert.equal(C.aheadText(123), "About 120 files ahead of yours");
+  assert.equal(C.aheadText(1234), "About 1,250 files ahead of yours");
+  assert.equal(C.aheadText(18250), "About 18,500 files ahead of yours");
+});
+
+test("short waits, too few decided files, and an unreadable line", () => {
   const line = { blocks: [[0, 10, 1, 10]], total: 10 };
-  assert.equal(C.siteWaitOf(line, flat(24, 100), 600).text, "received, 10 files ahead, usually under an hour");
-  assert.equal(C.siteWaitOf({ blocks: [], total: 0 }, flat(24, 5), 3).text, "received, 0 files ahead, usually under an hour");
-  assert.equal(C.siteWaitOf({ blocks: [[0, 1, 4, 4]], total: 1 }, flat(24, 1), 9).text, "received, 1 file ahead, usually about 2 hours");
-  assert.equal(C.siteWaitOf({ blocks: [[0, 480, 1, 480]], total: 480 }, flat(24, 4), 1000).text, "received, 480 files ahead, usually about 5 days");
+  assert.equal(C.siteWaitOf(line, hist(0, 1, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within an hour.");
+  assert.equal(C.siteWaitOf(line, hist(4, 5, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within about 5 hours.");
+  // fewer than MIN_DECIDED decided in 24 hours: files ahead only, no time
+  const few = C.siteWaitOf(line, hist(3, 6, 5), 600);
+  assert.equal(few.text, "Received. About 10 files ahead of yours.");
+  assert.equal(few.hi, null);
+  assert.equal(C.siteWaitOf(line, [], 600).text, "Received. About 10 files ahead of yours.");
+  assert.equal(C.siteWaitOf(null, hist(10, 20, 10), 5), null);
+  assert.equal(C.siteWaitOf(line, hist(10, 20, 10), NaN), null);
 });
 
-test("no line when the pace or the line cannot be read", () => {
-  const line = { blocks: [[0, 10, 1, 10]], total: 10 };
-  assert.equal(C.siteWaitOf(null, flat(24, 10), 5), null);
-  assert.equal(C.siteWaitOf(line, [], 5), null);
-  assert.equal(C.siteWaitOf(line, null, 5), null);
-  assert.equal(C.siteWaitOf(line, flat(24, 0), 5), null);   // nothing decided in 24 hours: no promise
-  assert.equal(C.siteWaitOf(line, flat(24, 10), NaN), null);
+test("old files: what is left 'from now', or no time past the 90th percentile; held or deferred files: no time", () => {
+  const h = hist(10, 20, 10);   // 15 to 19 hours
+  assert.equal(C.siteWaitOf(line4, h, 1250, 6).text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 9 to 13 hours from now.");
+  assert.equal(C.siteWaitOf(line4, h, 1250, 17).text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 1 to 2 hours from now.");
+  const late = C.siteWaitOf(line4, h, 1250, 22);
+  assert.equal(late.text, "Received. About 1,250 files ahead of yours. It has waited longer than most files, so no time can be given.");
+  assert.equal(late.hi, null);
+  const held = C.siteWaitOf(line4, h, 1250, 0, true);
+  assert.equal(held.text, "Received. About 1,250 files ahead of yours. It is held behind another file for now, so no time can be given.");
+  const now = Date.parse("2026-12-27T18:00:00Z");
+  assert.equal(C.isHeld("an earlier open pull request from another author (#381246) touches proofs/x.lean", null, now), true);
+  assert.equal(C.isHeld("an earlier open batch from another author (#1)", null, now), true);
+  assert.equal(C.isHeld("its prerequisite reductions/a.lean is still waiting", null, now), true);
+  assert.equal(C.isHeld(null, "2026-12-27T19:00:00Z", now), true);
+  assert.equal(C.isHeld("lint: retry", "2026-12-27T17:00:00Z", now), false);
+  assert.equal(C.isHeld(null, null, now), false);
 });
 
-test("roughHours", () => {
-  assert.equal(C.roughHours(0.4), "under an hour");
-  assert.equal(C.roughHours(1.2), "about 1 hour");
-  assert.equal(C.roughHours(18.6), "about 19 hours");
-  assert.equal(C.roughHours(47), "about 47 hours");
-  assert.equal(C.roughHours(72), "about 3 days");
-});
-
-test("off by default: nothing is read and nothing answered without SITE_WAIT_LINE=1", async () => {
-  delete process.env.SITE_WAIT_LINE;
+test("off by default: nothing is read without SITE_WAIT_LINE=1; on without a binding: nothing, no throw", async () => {
+  delete process.env.SITE_WAIT_LINE; globalThis.__env = {};
   assert.equal(W.siteWaitOn(), false);
+  assert.equal(await W.siteWaitLive(), false);
   assert.equal(await W.siteWait(5), null);
-  assert.equal((await W.siteWaits([5, 6])).size, 0);
+  assert.equal((await W.siteWaits([{ seq: 5 }])).size, 0);
   assert.equal(await W.newestWait("someone"), null);
   process.env.SITE_WAIT_LINE = "1";
-  assert.equal(W.siteWaitOn(), true);
-  assert.equal(await W.siteWait(5), null);   // on, but no SUBMISSIONS binding here: still nothing, no throw
-  assert.equal(await W.newestWait("someone"), null);
+  assert.equal(await W.siteWaitLive(), true);
+  assert.equal(await W.siteWait(5), null);
+  W.waitPause.until = 0;
   delete process.env.SITE_WAIT_LINE;
 });
 
-test("a slow read is cut at WAIT_MS but kept going behind the answer (review r1 P1-5); one read for many receipts (P1-4)", async () => {
+test("the DESK_KV off key turns it off whatever the variable says", async () => {
   process.env.SITE_WAIT_LINE = "1";
+  const asked = [];
+  globalThis.__env = { DESK_KV: { get: async (k) => { asked.push(k); return k === W.WAIT_LINE_OFF_KEY ? "1" : null; } } };
+  globalThis.__cached = { "site-wait-line:v3": Promise.resolve(line4), "site-wait-hist:v1": Promise.resolve(hist(10, 20, 10)) };
+  assert.equal(await W.siteWaitLive(), false);
+  assert.equal(await W.siteWait(1250), null);
+  assert.deepEqual(asked.slice(0, 1), ["site:wait-line-off:v1"]);
+  globalThis.__env = { DESK_KV: { get: async () => null } };
+  assert.equal((await W.siteWait(1250)).ahead, 1250);
+  delete globalThis.__cached; globalThis.__env = {}; delete process.env.SITE_WAIT_LINE;
+});
+
+test("a failed read pauses the reads for PAUSE_MS; a slow read is cut at WAIT_MS but goes on behind the answer", async () => {
+  process.env.SITE_WAIT_LINE = "1"; globalThis.__env = {}; W.waitPause.until = 0;
+  globalThis.__bg = [];
+  globalThis.__cached = { "site-wait-line:v3": Promise.reject(new Error("D1 down")), "site-wait-hist:v1": Promise.resolve([]) };
+  assert.equal(await W.siteWait(5), null);
+  assert.ok(W.waitPause.until > Date.now() + W.PAUSE_MS - 5000);
+  assert.equal(await W.siteWaitLive(), false);
+  // during the pause nothing is read at all
+  globalThis.__cached = { "site-wait-line:v3": Promise.resolve(line4), "site-wait-hist:v1": Promise.resolve(hist(10, 20, 10)) };
+  assert.equal(await W.siteWait(1250), null);
+  W.waitPause.until = 0;
+  assert.equal((await W.siteWait(1250)).lo, 15);
   globalThis.__bg = [];
   const never = new Promise(() => {});
-  globalThis.__cached = { "site-wait-line:v2": never, "site-wait-hours:v1": never };
+  globalThis.__cached = { "site-wait-line:v3": never, "site-wait-hist:v1": never };
   const t0 = Date.now();
   assert.equal(await W.siteWait(5), null);
   assert.ok(Date.now() - t0 < W.WAIT_MS + 400);
   assert.deepEqual(globalThis.__bg, ["site wait"]);
-  globalThis.__bg = [];
-  globalThis.__cached = { "site-wait-line:v2": Promise.resolve({ blocks: [[0, 10, 1, 10]], total: 10 }), "site-wait-hours:v1": Promise.resolve(flat(24, 10)),
-    "site-wait-newest:v1": Promise.resolve({ alice: 7 }) };
-  const m = await W.siteWaits([3, 7, 600, 900]);
-  assert.equal(m.size, 4);
-  assert.equal(globalThis.__bg.length, 1);
-  assert.equal(m.get(600).ahead, 10);
-  assert.equal((await W.newestWait("Alice")).ahead, 6);
-  assert.equal(await W.newestWait("carol"), null);
+  assert.equal(W.waitPause.until, 0);   // late is not failed
   delete globalThis.__cached; delete process.env.SITE_WAIT_LINE;
 });
 
-test("the two reads on SQLite: waiting files per block, decided per hour (withdrawn refusals left out)", () => {
-  const db = new DatabaseSync(":memory:");
-  db.exec("CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, state TEXT, reason TEXT, landed_at TEXT, updated_at TEXT)");
-  db.exec("CREATE TABLE sub_receipts (seq INTEGER PRIMARY KEY, handle TEXT)");
-  const now = Date.parse("2026-12-27T18:30:00Z"), iso = (ms) => new Date(ms).toISOString();
-  const ins = db.prepare("INSERT INTO sub_queue VALUES (?, ?, ?, ?, ?)");
-  for (let s = 1; s <= 1200; s++) ins.run(s, s % 4 === 0 ? "landed" : "queued", null, s % 4 === 0 ? iso(now - (s % 20) * 3600_000) : null, iso(now));
-  ins.run(5001, "rejected", "lint: bad", null, iso(now - 2 * 3600_000));
-  ins.run(5002, "rejected", "withdrawn by its author on 2026-12-27 10:00 UTC, before a decision", null, iso(now - 2 * 3600_000));
-  ins.run(5003, "rejected", "old", null, iso(now - 30 * 3600_000));
-  const lines = db.prepare(W.WAIT_LINE_SQL).all();
-  assert.deepEqual(lines.map((r) => [r.b, r.n, r.lo, r.hi]), [[0, 375, 1, 499], [1, 375, 501, 999], [2, 150, 1001, 1199]]);
-  // each person's newest waiting receipt (a claimed or landed one is not waiting)
-  const rec = db.prepare("INSERT INTO sub_receipts VALUES (?, ?)");
-  for (let s = 1; s <= 1200; s++) rec.run(s, s <= 600 ? "Alice" : "bob");
-  db.prepare("UPDATE sub_queue SET state = 'claimed' WHERE seq = 1199").run();
-  assert.deepEqual(db.prepare(W.WAIT_NEWEST_SQL).all().map((r) => [r.h, r.s]).sort(), [["alice", 599], ["bob", 1198]]);
-  const from = iso((Math.floor(now / 3600_000) - 24) * 3600_000);
-  const rows = db.prepare(W.WAIT_HOURS_SQL.replaceAll("?1", "?")).all(from, from);
-  const hours = W.hoursOf(rows, now);
-  assert.equal(hours.length, 24);
-  const total = hours.reduce((a, h) => a + h.landed + h.rejected, 0);
-  // landed in the 24 whole hours before 18:00 (the current hour 18:xx is not one of them), plus the one refusal
-  const landed = [...Array(1200).keys()].map((i) => i + 1).filter((s) => s % 4 === 0 && s % 20 >= 1).length;
-  assert.equal(total, landed + 1);
+test("/track: one queue read for all receipts, own rows by primary key; held gets no time, claimed gets no line; the profile's newest", async () => {
+  process.env.SITE_WAIT_LINE = "1"; W.waitPause.until = 0;
+  const now = Date.now(), iso = (ms) => new Date(ms).toISOString();
+  const rows = [
+    { seq: 600, state: "queued", reason: null, retry_at: null },
+    { seq: 700, state: "queued", reason: "an earlier open pull request from another author (#5)", retry_at: null },
+    { seq: 800, state: "claimed", reason: null, retry_at: null },
+    { seq: 900, state: "queued", reason: null, retry_at: iso(now + 3600_000) },
+  ];
+  let sql = "";
+  globalThis.__env = { SUBMISSIONS: { prepare: (s) => { sql = s; return { bind: (...a) => ({ all: async () => ({ results: rows.filter((r) => a.includes(r.seq)) }) }) }; } } };
+  globalThis.__cached = { "site-wait-line:v3": Promise.resolve({ blocks: [[0, 10, 1, 10]], total: 10 }), "site-wait-hist:v1": Promise.resolve(hist(10, 20, 10)),
+    "site-wait-newest:v2": Promise.resolve({ alice: [600, null, null, iso(now - 6 * 3600_000)], bob: [700, "an earlier open batch from another author (#9)", null, iso(now)] }) };
+  globalThis.__bg = [];
+  const m = await W.siteWaits([600, 700, 800, 900, 1000].map((seq) => ({ seq, receivedAt: iso(now - 6 * 3600_000) })));
+  assert.match(sql, /WHERE seq IN \(\?, \?, \?, \?, \?\)/);
+  assert.deepEqual([...m.keys()].sort(), [600, 700, 900]);
+  assert.equal(m.get(600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within 9 to 13 hours from now.");
+  assert.match(m.get(700).text, /held behind another file/);
+  assert.match(m.get(900).text, /held behind another file/);
+  assert.deepEqual(globalThis.__bg, ["site wait", "site wait rows"]);
+  assert.match((await W.newestWait("Alice")).text, /9 to 13 hours from now\.$/);
+  assert.match((await W.newestWait("bob")).text, /no time can be given\.$/);
+  assert.equal(await W.newestWait("carol"), null);
+  delete globalThis.__cached; globalThis.__env = {}; delete process.env.SITE_WAIT_LINE;
 });
 
-test("tools/oma.sh prints the line after the receipt line, and nothing when the site sends none", () => {
+test("the three reads on SQLite: claimable files per block, measured waits of the last 24 hours, newest per person", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, state TEXT, reason TEXT, retry_at TEXT, landed_at TEXT, updated_at TEXT)");
+  db.exec("CREATE TABLE sub_receipts (seq INTEGER PRIMARY KEY, handle TEXT, received_at TEXT)");
+  const now = Date.parse("2026-12-27T18:30:00Z"), iso = (ms) => new Date(ms).toISOString();
+  const q = db.prepare("INSERT INTO sub_queue VALUES (?, ?, ?, ?, ?, ?)"), r = db.prepare("INSERT INTO sub_receipts VALUES (?, ?, ?)");
+  for (let s = 1; s <= 1200; s++) { q.run(s, "queued", null, null, null, iso(now)); r.run(s, s <= 600 ? "Alice" : "bob", iso(now - 3600_000)); }
+  // held, prerequisite-waiting and deferred files are not in line; one whose deferral has passed is
+  db.prepare("UPDATE sub_queue SET reason = 'an earlier open pull request from another author (#7) touches x' WHERE seq = 10").run();
+  db.prepare("UPDATE sub_queue SET reason = 'an earlier open batch from another author (#8)' WHERE seq = 11").run();
+  db.prepare("UPDATE sub_queue SET reason = 'its prerequisite reductions/a.lean waits' WHERE seq = 12").run();
+  db.prepare("UPDATE sub_queue SET retry_at = ? WHERE seq = 13").run(iso(now + 3600_000));
+  db.prepare("UPDATE sub_queue SET retry_at = ?, reason = 'lint: retry' WHERE seq = 14").run(iso(now - 3600_000));
+  const lines = db.prepare(W.WAIT_LINE_SQL).all(iso(now));
+  assert.deepEqual(lines.map((x) => [x.b, x.n, x.lo, x.hi]), [[0, 495, 1, 499], [1, 500, 500, 999], [2, 201, 1000, 1200]]);
+  // decided files: waited 5 h (landed), 20 h (accepted), 3 h (refused), a withdrawn one and one decided 30 hours ago left out
+  const dec = (seq, state, reason, receivedH, decidedH) => {
+    q.run(seq, state, reason, null, state === "rejected" ? null : iso(now - decidedH * 3600_000), state === "rejected" ? iso(now - decidedH * 3600_000) : iso(now));
+    r.run(seq, "carol", iso(now - receivedH * 3600_000));
+  };
+  dec(5001, "landed", null, 7, 2);
+  dec(5002, "accepted", null, 21, 1);
+  dec(5003, "rejected", "lint: bad", 4, 1);
+  dec(5004, "rejected", "withdrawn by its author on 2026-12-27 10:00 UTC, before a decision", 9, 1);
+  dec(5005, "landed", null, 40, 30);
+  const h = db.prepare(W.WAIT_HIST_SQL).all(iso(now - 24 * 3600_000)).map((x) => [x.h, x.n]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(h, [[3, 1], [5, 1], [20, 1]]);
+  // newest waiting receipt per person, with its own reason, deferral and receipt time (a claimed one is not waiting)
+  db.prepare("UPDATE sub_queue SET state = 'claimed' WHERE seq = 1200").run();
+  db.prepare("UPDATE sub_queue SET reason = 'an earlier open batch from another author (#3)' WHERE seq = 600").run();
+  const n = db.prepare(W.WAIT_NEWEST_SQL).all().map((x) => [x.h, x.s, x.reason, x.at]).sort();
+  assert.deepEqual(n, [["alice", 600, "an earlier open batch from another author (#3)", iso(now - 3600_000)], ["bob", 1199, null, iso(now - 3600_000)]]);
+});
+
+test("tools/oma.sh prints the line last, and nothing when the site sends none", () => {
   const src = readFileSync(new URL("../tools/oma.sh", import.meta.url), "utf8");
   const start = src.indexOf("python3 -I -c 'import json, sys, time\no = json.load(open(sys.argv[1]))");
   assert.ok(start > 0);
@@ -142,8 +215,9 @@ test("tools/oma.sh prints the line after the receipt line, and nothing when the 
     return execFileSync("python3", ["-I", "-c", code, `${dir}/o.json`, `${dir}/log`, `${dir}/sub`, `${dir}/a4`, `${dir}/a5`, `${dir}/a6`, `${dir}/a7`]).toString();
   };
   const base = { ok: true, submission: "s1", mode: "live", receipts: [{ path: "proofs/x.lean", seq: 7 }] };
-  assert.doesNotMatch(run(base), /files ahead/);
-  const out = run({ ...base, wait: { ahead: 3, hours: 2, text: "received, 3 files ahead, usually about 2 hours" } });
+  assert.doesNotMatch(run(base), /ahead of yours/);
+  const text = "Received. About 320 files ahead of yours. Files like this usually get an answer within 19 to 27 hours.";
+  const out = run({ ...base, wait: { ahead: 320, lo: 19, hi: 27, text } });
   assert.match(out, /^oma: the site receipted 1 files/m);
-  assert.match(out, /^oma: received, 3 files ahead, usually about 2 hours \(an estimate from the last 24 hours, not a promise\)$/m);
+  assert.equal(out.trimEnd().split("\n").at(-1), `oma: ${text}`);
 });

@@ -1,24 +1,41 @@
 /**
  * The waiting-time line of a file sent through the site (27 Dec 2026, Phase B ask: the site queue's median wait was about
- * 18.6 hours and senders were told nothing): "received, N files ahead, usually about X hours". Shown right after
- * tools/oma.sh submit (app/api/submit answers it as "wait"), on /track for a waiting receipt and on the profile
- * (components/SiteWaitLine.tsx). Off unless the Worker has SITE_WAIT_LINE = "1" (lib/sitewait.ts).
+ * 18.6 hours and senders were told nothing): "Received. About N files ahead of yours. Files like this usually get an answer
+ * within A to B hours." Shown right after tools/oma.sh submit (app/api/submit answers it as "wait"), on /track for a
+ * waiting receipt and on the profile. Off unless the Worker has SITE_WAIT_LINE = "1" and the DESK_KV off key is absent
+ * (lib/sitewait.ts).
  *
- * The estimate is the one of the person's own page (lib/waitcore.ts siteRange): the queue's order is loose, so a file counts
- * for half the queue plus half its place, at the mean pace of the files decided per hour in the last 24 hours. Its near end
- * is half that time; "usually about" is that time itself. Never a promise: no line when the pace cannot be read.
+ * - Files ahead: the waiting files with a lower receipt number that can be claimed now (queued, not held behind another
+ *   author's open pull request or batch, not waiting for a prerequisite, not deferred to a later time).
+ * - The time: what files decided in the last 24 hours actually waited, from receipt to answer (landed or refused; files
+ *   their author took back left out): the median to the 90th percentile (review of 5dd19c89: the queue-and-pace estimate
+ *   came out about 3 times too long). For a file received a while ago, what is left of that, "from now"; past the 90th
+ *   percentile, no time. A file that is held or deferred gets no time at all.
  *
  * Pure (no Workers imports), so node --test runs it.
  */
-export type SiteHourLike = { landed: number; rejected: number };
-/** The waiting files per block of BLOCK receipt numbers: [block, count, lowest number, highest number]. */
-export type WaitLine = { blocks: [number, number, number, number][]; total: number };
-export type SiteWait = { ahead: number; hours: number; text: string };
-export const BLOCK = 500;
 
-/** The waiting files with a lower receipt number than `seq`: every file of the blocks below, and within its own block those
- * between the block's lowest and highest waiting numbers, spread evenly. A new receipt (above the highest) has the whole
- * block ahead of it (review r1 P1-1: spreading over the 500 numbers counted 20 of 100 for a fresh file). */
+/** The claimable waiting files per block of BLOCK receipt numbers: [block, count, lowest number, highest number]. */
+export type WaitLine = { blocks: [number, number, number, number][]; total: number };
+/** Files decided in the last 24 hours by whole hours waited, from receipt to answer: [hours, count]. */
+export type WaitHist = [number, number][];
+export type SiteWait = { ahead: number; lo: number | null; hi: number | null; text: string };
+export const BLOCK = 500;
+/** Fewer decided files than this in 24 hours: no time is given (too few to say what is usual). */
+export const MIN_DECIDED = 20;
+
+/** Reasons that hold a waiting file behind something else (lib/submitstore.ts HOLD_RANGES, the prerequisite wait). */
+const HELD_REASON = /^(an earlier open (batch|pull request) from another author \(#|its prerequisite reductions\/)/;
+/** A queued file that is held or deferred: it is not in line now, so no time is given for it. */
+export function isHeld(reason: string | null | undefined, retryAt: string | null | undefined, now: number): boolean {
+  if (reason && HELD_REASON.test(reason)) return true;
+  const t = retryAt ? Date.parse(retryAt) : NaN;
+  return Number.isFinite(t) && t > now;
+}
+
+/** The claimable waiting files with a lower receipt number than `seq`: every file of the blocks below, and within its own
+ * block those between the block's lowest and highest waiting numbers, spread evenly. A new receipt (above the highest)
+ * has the whole block ahead of it. */
 export function aheadOf(line: WaitLine, seq: number): number {
   const mine = Math.floor(seq / BLOCK);
   let ahead = 0;
@@ -29,21 +46,37 @@ export function aheadOf(line: WaitLine, seq: number): number {
   return ahead;
 }
 
-/** "under an hour", "about 3 hours", "about 2 days" (one figure, rounded as people say it). */
-export function roughHours(h: number): string {
-  if (!(h >= 1)) return "under an hour";
-  if (h < 48) return `about ${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"}`;
-  return `about ${Math.round(h / 24)} days`;
+/** The hours by which `share` of the decided files had their answer (the upper end of that whole hour), or null. */
+export function quantileHours(hist: WaitHist, share: number): number | null {
+  const rows = hist.filter(([h, n]) => Number.isFinite(h) && h >= 0 && n > 0).sort((a, b) => a[0] - b[0]);
+  const total = rows.reduce((a, [, n]) => a + n, 0);
+  if (total < MIN_DECIDED) return null;
+  let seen = 0;
+  for (const [h, n] of rows) { seen += n; if (seen >= share * total) return h + 1; }
+  return rows[rows.length - 1][0] + 1;
 }
 
-/** The line for receipt `seq`, or null when the queue's shape or pace cannot be read. */
-export function siteWaitOf(line: WaitLine | null | undefined, hours: SiteHourLike[] | null | undefined, seq: number): SiteWait | null {
-  if (!line || !hours?.length || !Number.isFinite(seq)) return null;
-  const per = hours.map((h) => h.landed + h.rejected), mean = per.reduce((a, b) => a + b, 0) / per.length;
-  if (!(mean >= 1)) return null;
-  const ahead = aheadOf(line, seq), place = ahead + 1;
-  const typical = ((Math.max(line.total, place) + place) / 2) / mean;
-  const when = roughHours(typical);
-  return { ahead, hours: Math.round(typical * 10) / 10,
-    text: `received, ${ahead.toLocaleString("en-US")} file${ahead === 1 ? "" : "s"} ahead, usually ${when}` };
+/** "About 320 files ahead of yours" (rounded as people say it). */
+export function aheadText(n: number): string {
+  if (n === 0) return "No file is ahead of yours";
+  if (n === 1) return "1 file is ahead of yours";
+  const r = n < 20 ? n : n < 1000 ? Math.round(n / 10) * 10 : n < 2000 ? Math.round(n / 50) * 50 : Math.round(n / 500) * 500;
+  return `About ${r.toLocaleString("en-US")} files ahead of yours`;
+}
+const span = (lo: number, hi: number) => (hi <= 1 ? "within an hour" : lo === hi ? `within about ${hi} hours` : `within ${lo} to ${hi} hours`);
+
+/**
+ * The line for receipt `seq`, received `ageHours` ago (0 for one just received), or null when the line cannot be read.
+ * held: the file is held or deferred (isHeld): files ahead are still said, no time.
+ */
+export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | null | undefined, seq: number, ageHours = 0, held = false): SiteWait | null {
+  if (!line || !Number.isFinite(seq)) return null;
+  const ahead = aheadOf(line, seq), head = `Received. ${aheadText(ahead)}.`;
+  const p50 = hist ? quantileHours(hist, 0.5) : null, p90 = hist ? quantileHours(hist, 0.9) : null;
+  if (held) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
+  if (p50 === null || p90 === null) return { ahead, lo: null, hi: null, text: head };
+  const age = Math.max(0, ageHours), lo = Math.max(1, Math.round(p50 - age)), hi = Math.round(p90 - age);
+  if (age < 1) return { ahead, lo, hi, text: `${head} Files like this usually get an answer ${span(lo, hi)}.` };
+  if (hi < 1) return { ahead, lo: null, hi: null, text: `${head} It has waited longer than most files, so no time can be given.` };
+  return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get an answer ${span(Math.min(lo, hi), hi)} from now.` };
 }
