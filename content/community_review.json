@@ -37310,6 +37310,339 @@
     "jwiedeman"
    ],
    "issue": 202503
+  },
+  "mo-141123": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/141123",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141123.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202504"
+   ],
+   "reason": "Community review (issue 202504): **Source** (https://mathoverflow.net/questions/141123): My question is whether, other than appearing as incidental concepts in references such as the above, there exist any systematic treatments in the literature of any or all of these weakened notions of independence. **Formal statement** (`statements/mo-141123.lean`): [code] `main` says that `P ≪ P_X ⊗ P_Y` (and the reverse) is preserved under measurable recodings of `X` and `Y`, and reflected under recodings with measurable left inverses. That follows because pushforward preserves absolute continuity. The question is a reference request: whether systematic treatments of these weakened notions of independence exist in the literature. `main` gives no reference and does not say whether such treatments exist. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141123.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202504
+  },
+  "mo-160534": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/160534",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160534.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202526"
+   ],
+   "reason": "Community review (issue 202526): **Source** (https://mathoverflow.net/questions/160534): How do I do that when this unknown function shows up in the operator? **Formal statement** (`statements/mo-160534.lean`): [code] `main` says that with `Λ ≡ 0` on `[−h, h]`, `0` is an eigenvalue under periodic end conditions but not under hinged ones, and that on `[−π, π]` with hinged ends `0` is an eigenvalue for `Λ ≡ 1` but not for `Λ ≡ 0`. That is, the spectrum depends on the boundary conditions and on the coefficient, which the asker takes for granted. The question is how to find or analyse the spectrum of `d⁴/ds⁴ + d/ds(Λ d/ds)` for stability when `Λ` is an unknown even function obtained numerically, and asks for a recommended text. `main` gives no method, estimate or reference. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160534.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202526
+  },
+  "mo-177630": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/177630",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177630.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202527"
+   ],
+   "reason": "Community review (issue 202527): **Source** (https://mathoverflow.net/questions/177630): Here are some of my questions: (1) Does the axioms above occur in abstract algebra and what are the names of the properties they express? **Formal statement** (`statements/mo-177630.lean`): [code] `main` says that on hereditarily finite sets, `adj x y = x ∪ {y}` satisfies the three axioms and `adj 0 x ≠ x`. The asker gives this as the intended interpretation, and the axioms are taken from Kirby's paper on this model. The questions are: (1) whether these axioms occur in abstract algebra and what the properties are called; (2) whether normal adjunction algebras are free in some sense; (3) whether induction can be represented by identities or quasi-identities. `main` does not address any of them. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177630.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202527
+  },
+  "mo-186815": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/186815",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186815.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202528"
+   ],
+   "reason": "Community review (issue 202528): **Source** (https://mathoverflow.net/questions/186815): So I'd particularly like to know if $\\{\\tilde f:f\\in H(U)\\}$ is dense in some space of 'nice' functions $A_U\\rightarrow A$. **Formal statement** (`statements/mo-186815.lean`): [code] For `U = ℂ`, `entireCalc f x` is defined as `Σ (f⁽ⁿ⁾(0)/n!) xⁿ`. `main` says that `F = entireCalc f` for some entire `f` iff `F x = Σ cₙ xⁿ` with `Σ |cₙ| rⁿ ∞` for every `r`. That is the fact that a function is entire iff its Taylor coefficients have infinite radius of convergence, so it re-encodes the definition of the set rather than describing it. The asker says the main interest is whether `{f̃ : f ∈ H(U)}` is dense in some space of nice functions `A_U → A`, and `main` does not address density. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186815.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202528
+  },
+  "mo-191445": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/191445",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191445.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202552"
+   ],
+   "reason": "Community review (issue 202552): **Source** (https://mathoverflow.net/questions/191445): 1)So I was wondering how can one compute $P_{x}(T_{B_{r}(0)}\\infty \\cap T_{B_{r}(y)}\\infty)$ where the spheres are disjoint and x is \"outside\" (eg. for $|y|2r$ and $|x||y|+2r$)? **Formal statement** (`statements/mo-191445.lean`): [code] `main` says that for any probability measure `ν` supported on `[L−r, L+r]`, `(r/R)^p ∫ (r/s)^p dν` lies between `(r/R)^p (r/(L+r))^p` and `(r/R)^p (r/(L−r))^p`, and that a certain power of `s` is not integrable on `(1, ∞)`. The first two are monotonicity of the integrand on the interval; `ν` is arbitrary. The link to the hitting distribution of Brownian motion is made only in the file header. The question asks how to compute the probability that Brownian motion hits both balls (and the averaged, PDE and finite-time variants). `main` does not mention Brownian motion, hitting times or harmonic measure, so it neither computes nor bounds that probability as a theorem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191445.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202552
+  },
+  "mo-212760": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/212760",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-212760.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202553"
+   ],
+   "reason": "Community review (issue 202553): **Source** (https://mathoverflow.net/questions/212760): Are there general properties of $s$ and the $p_i$ that characterize when $f$ can have very low degree, i.e. $d(f) \\ll n$? **Formal statement** (`statements/mo-212760.lean`): [code] `main` says `deg(s ∘ p) ≤ d` iff for every `I` with `|I| d`, `Σ_y #{x ⊆ I : p(x) = y} · s(y) = 0` (mod 2). The left side of that condition is `Σ_{x ⊆ I} s(p(x))`, the Möbius coefficient of `s ∘ p` at `I`, regrouped by the value `p(x)`. So `main` says the degree is at most `d` iff all coefficients above degree `d` vanish, which is the definition. The question asks for general properties of `s` and the `pᵢ` that characterize low degree; `main` gives no condition on them. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-212760.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202553
+  },
+  "mo-215491": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/215491",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-215491.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202554"
+   ],
+   "reason": "Community review (issue 202554): **Source** (https://mathoverflow.net/questions/215491): Are there any more solutions? **Formal statement** (`statements/mo-215491.lean`): [code] `main` says that the three families the asker lists map `[0,1]` into `[0,1]` and are involutions (including non-integer `n`, which the asker also notes). The question asks which involutions `A(x) = Σ aₖ xᵏ` with `a₀ = 1` and `aₖ ≤ 0` exist, and in particular whether there are more solutions than these families (\"Are there lots more solutions?!\"). `main` does not involve the power-series condition and says nothing about other solutions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-215491.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202554
+  },
+  "mo-210671": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/210671",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210671.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202555"
+   ],
+   "reason": "Community review (issue 202555): **Source** (https://mathoverflow.net/questions/210671): My question is, what is the distribution of the inter-arrival times after the request aggregation? **Formal statement** (`statements/mo-210671.lean`): [code] `main` says `P(retained gap ≤ x) = Σₙ P(Sₙ ≤ T Sₙ₊₁, Sₙ₊₁ ≤ x)`, where `Sₙ` are partial sums of arbitrary positive random variables and `T` is any window. That splits the event by the index at which the window ends and applies countable additivity; it uses neither independence nor the inter-arrival density `f`. The question asks for the distribution of the inter-arrival times after aggregation (for fixed and random `T`), or a usable approximation. `main` gives no expression in terms of `f` and no approximation. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210671.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202555
+  },
+  "mo-243756": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/243756",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-243756.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202586"
+   ],
+   "reason": "Community review (issue 202586): **Source** (https://mathoverflow.net/questions/243756): Has there been any work on this kind of question? **Formal statement** (`statements/mo-243756.lean`): [code] `main` exhibits two specific `2 × 2` positive definite matrices `A, B` with `A² + AB + BA` negative at `(1, 10)`. The asker already says that `T² + ŜT + TŜ ≻ 0` \"is certainly not guaranteed\". The question asks for the set of positive definite `T` for which it holds (or, for given `A`, the set of `B`), in the regime `n, p → ∞` with `p/n` constant, and whether there is prior work. `main` describes neither the set nor the high-dimensional setting, and gives no reference. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-243756.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202586
+  },
+  "mo-240153": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/240153",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-240153.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202587"
+   ],
+   "reason": "Community review (issue 202587): **Source** (https://mathoverflow.net/questions/240153): We want a practical way (1) to calculate $\\dim_{\\mathbb K} R/(\\mathcal D \\bullet R)$, if it is finite, (2) to determine if a given polynomial $F\\in R$ is in $(\\mathcal D \\bullet R)$ or not. **Formal statement** (`statements/mo-240153.lean`): [code] `main` says that for the single operator `x·d/dx − a` in one variable, a polynomial is in its image iff its coefficient of `x^a` is `0`. That operator acts diagonally on monomials, so the image is read off coefficient by coefficient. The question asks for a practical method, for any finite set of Weyl-algebra operators in `n` variables, to compute `dim R/(D • R)` and to test membership, and specifically whether this can be done with Gröbner bases in the Weyl algebra. `main` treats one hand-picked example and contains no general method. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-240153.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202587
+  },
+  "mo-238162": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/238162",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238162.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202588"
+   ],
+   "reason": "Community review (issue 202588): **Source** (https://mathoverflow.net/questions/238162): Are they any ideas or reference for these kind of equations ? **Formal statement** (`statements/mo-238162.lean`): [code] `main` says that if `Hf = Rf` and `|R| ≥ A` for `|x| ≥ b`, then `A · ‖f · 1_{|x| ≥ b}‖₂ ≤ ‖f‖₂`. This follows from `‖Hf‖₂ = ‖f‖₂` by comparing tails, and uses nothing about `R` beyond the lower bound. The asker describes exactly this idea (\"Since $H$ is an isometry on $L^2(\\mathbb{R})$, I thought I could extract a necessary condition on the growth of $f$\") and says they suspect it gives nothing. The question asks for ideas or references for solving `Hf = Rf`; `main` says nothing about which `f` solve it. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238162.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202588
+  },
+  "mo-256793": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/256793",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-256793.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202633"
+   ],
+   "reason": "Community review (issue 202633): **Source** (https://mathoverflow.net/questions/256793): But this does not produce colimits, right? **Formal statement** (`statements/mo-256793.lean`): [code] `main` assumes that `Alg(T)` is accessible (Corollary 2.75) and that every complete accessible category is cocomplete (Corollary 2.47, taken as a hypothesis), and concludes that `Alg(T)` has colimits; what is proved is only that limits lift from `C`. This is the fix the asker proposes in the body (\"I think that instead we can use Corollary 2.47 ... And $\\mathbf{Alg}(T)$ is complete simply because $\\mathcal{C}$ is complete.\"). The questions are whether the book's remark (free algebras giving a strong generator) actually produces colimits, and whether its use of the adjoint functor theorem is circular. `main` addresses neither. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-256793.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 202633
+  },
+  "mo-260740": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/260740",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-260740.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202634"
+   ],
+   "reason": "Community review (issue 202634): **Source** (https://mathoverflow.net/questions/260740): **Questions: 1. Is there are nice closed formula for the dominant dimension in terms of $a,i$ and $n$? **Formal statement** (`statements/mo-260740.lean`): [code] `main` says that the number of `n`-CNaks with dominant dimension at least `2` is `(n−1)²`. The asker lists this in the body (\"Here the number of $n$-Cnaks with dominant dimension at least 2: numer should be equal to $(n-1)^2$.\"). Dominant dimension at least `2` only looks at the first two steps of the orbit. The two numbered questions ask for a closed formula for the dominant dimension in terms of `a, i, n`, and for a way to see when it is even or odd. `main` addresses neither. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-260740.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202634
+  },
+  "mo-287404": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/287404",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-287404.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202665"
+   ],
+   "reason": "Community review (issue 202665): **Source** (https://mathoverflow.net/questions/287404): What conditions on $V$ enable the existence of a fibration $\\pi:M\\times N\\to M$ such that $V$ is tangent to the fibres? **Formal statement** (`statements/mo-287404.lean`): [code] Put `π(x, y) = A(−h(y), x)`. Then `π(A(h(y) − h(y₀), x₀), y) = A(−h(y₀), x₀)` is constant in `y`, so the curve `y ↦ (A(h(y) − h(p.2), p.1), y)` in the hypothesis lies in the fibre of `π` through `p`. The hypothesis of `main` (that `V p` is the derivative of that curve applied to some `w`) therefore already says that `V` is tangent to the fibres of `π`, and the conclusion `dπ(V) = 0` repeats it. The question asks what conditions on `V` allow such a fibration; `main` gives no condition stated in terms of `V` itself. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-287404.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202665
+  },
+  "mo-302535": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/302535",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-302535.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202725"
+   ],
+   "reason": "Community review (issue 202725): **Source** (https://mathoverflow.net/questions/302535): Is there a closed form for the following integer sequence: $$ 1,6,145,8806,830622,100317140,14342519633,2325250316950,... $$ **Formal statement** (`statements/mo-302535.lean`): [code] `main` says that `degree n`, defined in the file as a signed sum of coefficients of `x^target` in `x^staircase · s_{(2,2)}^{2n}`, equals the same signed sum with each coefficient expanded by the multinomial theorem over the 20 tableaux. Both sides are definitions in the file; the identity rewrites a coefficient of a polynomial power as a sum over compositions of `2n` into 20 parts. The question asks for a closed form (or a combinatorial interpretation) of `1, 6, 145, 8806, …`; the asker notes that integral expressions \"don't count\". A finite multinomial expansion is not a closed form, and nothing in `main` links `degree n` to the Schubert intersection numbers or checks the listed values. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-302535.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202725
+  },
+  "mo-313378": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/313378",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313378.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202727"
+   ],
+   "reason": "Community review (issue 202727): **Source** (https://mathoverflow.net/questions/313378): What can be said about the pdf's of the $T_i$ in relation to $f_P$, $f_N$, and $f_Z$? **Formal statement** (`statements/mo-313378.lean`): [code] `main` says that `P(T_{n+1} t)`, `P(T_{n+1} t)` and `P(T_{n+1} = 0)` equal the product measure of the input densities applied to the corresponding preimage of the recursion map, split by the sign of `T_n`. That is the definition of the law of a function of independent inputs, with the three cases of the recursion unfolded. The question asks what can be said about the densities of `T_i` in terms of `f_P, f_N, f_Z` (for example a recursive convolution formula, or the mass of the atom at `0`). `main` gives no relation between the densities. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313378.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202727
+  },
+  "mo-109611": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/109611,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202776"
+   ],
+   "reason": "Community review (issue 202776): **Lean (`main`):** `∃ p : ℕ, ∃ hp : p.Prime, HasCyclicSylow G p hp` with `HasCyclicSylow G p hp := ∃ P : Sylow p G, IsCyclic P` (no requirement that p divides |G|) **Source:** \"All finite simple groups have a cyclic Sylow $p$-subgroup for some $p$\" (https://mathoverflow.net/questions/109611, 2012-10-14; CFSG-free proof asked) **Why:** Any prime p not dividing |G| has the trivial Sylow p-subgroup, which is cyclic, so the formal statement is vacuous (the proof takes p |G| and never uses simplicity). The intended statement needs p | |G| (nontrivial cyclic Sylow). Checked on upstream main: `HasCyclicSylow G p hp := ∃ P : Sylow p G, IsCyclic P` places no restriction on p, so for any prime p ∤ |G| the (unique, trivial) Sylow p-subgroup is cyclic and `main` holds for every finite group. The merged proof says so itself: \"Take a prime p larger than the order of G, so p does not divide it. Any Sylow p-subgroup ... is trivial, hence cyclic. Simplicity is not needed.\" The theorem quoted in the question (\"All finite simple groups have a cyclic Sylow p-subgroup for some p\", slide by Jack Schmidt; Kimmerle–Lyons–Sandling–Teague, Thm 4.9, proved via CFSG) is about primes dividing the group order;…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202776
+  },
+  "mo-279514": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/279514,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202777"
+   ],
+   "reason": "Community review (issue 202777): **Lean (`main`):** `z*(F a x y z+1) = (x*z+1)^2-(y*z+1)^3+a*x*y*z^2 ∧ (F a x y 0 = 0 ↔ 2*x-3*y = 1) ∧ deriv (fun v : ℂ = F a v y 0) x = 2` **Source:** \"Are the hypersurfaces which arise when a != 0 contractible as well? Are they known to play a role in the theory of these hypersurfaces?\" (https://mathoverflow.net/questions/279514, 2017-08-24) **Why:** Only a polynomial identity and a derivative on the slice z=0 are stated (the docstring admits it proves neither smoothness elsewhere nor contractibility). Neither question asked is formalized. Checked on upstream main: `main` is a polynomial identity `z*(F a x y z + 1) = (x*z+1)^2 - (y*z+1)^3 + a*x*y*z^2`, the description of the slice z = 0 (`F a x y 0 = 0 ↔ 2x − 3y = 1`) and one partial derivative on it. The question asks: \"Are the hypersurfaces which arise when a ≠ 0 contractible as well? Are they known to play a role in the theory of these hypersurfaces?\" No topology (contractibility, homotopy type) and no smoothness of the hypersurface appear in `main`; the statement docstring itself says neither is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202777
+  },
+  "mo-335726": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/335726",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335726.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202797"
+   ],
+   "reason": "Community review (issue 202797): **Source** (https://mathoverflow.net/questions/335726): Of course, the name is made up; hence the question for the probability people here: Is there a better name for such a property? **Formal statement** (`statements/mo-335726.lean`): [code] `main` says that `F(x) x^q` near `0⁺` iff `log F(x)/log x q` near `0⁺`, that this is decided by `d q` when `log F/log x → d ≠ q`, and that at `q = d` the function `x^d` is not thick while `2x^d` is. These follow from taking logarithms of the definition. The question is a terminology request: is there an established name for the (q-)thick left tail property? `main` gives no name or reference; the suggestion of local dimension is only in the docstring. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335726.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202797
+  },
+  "mo-336712": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/336712",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336712.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202798"
+   ],
+   "reason": "Community review (issue 202798): **Source** (https://mathoverflow.net/questions/336712): I am intersted in the fibers of this map, the preimage of zero is well-studied, how about other fibers (dimension, irreducible components, singularity)? **Formal statement** (`statements/mo-336712.lean`): [code] `main` says that for `3 × 3` matrices, `A² = E₁₃` (one fixed nilpotent matrix of Jordan type `(2,1)`) iff `A = root(u, z)` for a unique `(u, z) ∈ Fˣ × F`, so that single fiber is a copy of `Fˣ × F`. The question asks about the fibers of `A ↦ A^m` on `n × n` nilpotent matrices for general `n` and `m n`: their dimension, irreducible components, singularities, and compactly supported cohomology. `main` computes one fiber for `n = 3`, `m = 2` by hand and says nothing about the general case or about cohomology. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336712.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202798
+  },
+  "mo-392549": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/392549",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202915"
+   ],
+   "reason": "Community review (issue 202915): **Lean (`main`):** `h ∅ (Scheme.emptyTo _) ...` (disproof instantiates V = empty scheme; proof comment: \"take V the empty scheme\") **Source:** \"Let V be a smooth Q-variety. Assume that for any non-trivial finite Galois extension K/Q the K-points are Zariski dense in V. Must V have a Q-point then?\" https://mathoverflow.net/questions/392549 (2021-05-12) **Why:** A variety is nonempty by convention; the statement lacks a nonemptiness hypothesis, so the empty scheme refutes it vacuously. The question itself is untouched. Checked on upstream main: `main` quantifies over all schemes V with a smooth, separated, locally finite type, quasi-compact map to Spec ℚ, with no nonemptiness (or irreducibility) hypothesis. The merged disproof uses only the empty scheme: \"The statement is false as formalised: take V the empty scheme with its unique map to Spec ℚ ... every subset of an empty space is dense. But there is no morphism Spec ℚ ⟶ ∅\" (proof L5–8; `h ∅ (Scheme.emptyTo _) ...` at L14). The question is about \"a smooth ℚ-variety\" V whose K-points are Zariski dense for every nontrivial finite Galois K/ℚ, and asks \"Must V have a ℚ-point then?\". A variety is nonempty (integral) by the standard conv…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202915
   }
  },
  "known": {
@@ -69091,6 +69424,96 @@
     "mradon1337"
    ],
    "issue": 202457
+  },
+  "mo-332554": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/332554",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202752"
+   ],
+   "reason": "Community review (issue 202752): **Lean (`main`):** `∃ y, Feasible v₀ w y ∧ (∀ S, IsCut v₀ S → 0 ≤ y S) ∧ ∀ y', Feasible v₀ w y' → obj v₀ y' ≤ obj v₀ y` **Source:** ANSWER 333621 (2019-06-09): \"The answer is 'Yes'.\" ... \"Added on July 3, 2019: One can find the details in Lemma 2.3 of the paper http://arxiv.org/abs/1907.01155\" https://mathoverflow.net/questions/332554 **Why:** The asker's own answer and the cited lemma prove exactly the affirmative claim before the PR. Checked on upstream main: `main` asserts, for metric weights (zero diagonal, symmetric, triangle inequality) on an even vertex set, an optimal dual solution `y` of the min-weight perfect matching LP that is nonnegative on all cuts. This is exactly the question's \"Yes\"-or-no claim, answered by the asker's own answer 333621 (Mikhail Ostrovskii, 2019-06-09, verified via the Stack Exchange API): \"I worked it out myself. The answer is 'Yes'. It can be obtained by following the algorithm described in Section 9.2 of Lovasz-Plummer ... Added on July 3, 2019: One can find the details in Lemma 2.3 of the paper http://arxiv.org/abs/1907.01155\". _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202752
+  },
+  "mo-211782": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/211782",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202754"
+   ],
+   "reason": "Community review (issue 202754): **Lean (`main`):** `(∀ u v, u ≠ v → (dist (c u) (c v) = r u + r v ↔ G.Adj u v))` for every planar G **Source:** \"My friend told me that this fact has been proved, can anybody help me to find the proof?\" https://mathoverflow.net/questions/211782 (2015-07-17); the fact is the Koebe-Andreev-Thurston circle packing theorem (Koebe 1936). **Why:** The claim is the classical theorem, proved decades before the question. Checked on upstream main: `main` states that every finite planar graph has a contact representation by disks with disjoint interiors (`r u + r v ≤ dist (c u) (c v)` for u ≠ v, with equality iff adjacent). This is the Koebe–Andreev–Thurston circle packing theorem (P. Koebe, \"Kontaktprobleme der konformen Abbildung\", Ber. Sächs. Akad. Wiss. Leipzig 88 (1936); rediscovered by Andreev 1970 and Thurston). The question itself notes that it is known: \"My friend told me that this fact has been proved, can anybody help me to find the proof?\" _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202754
+  },
+  "mo-344894": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/344894,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202779"
+   ],
+   "reason": "Community review (issue 202779): **Lean (`main`):** `(∀ p : R, p ≠ 0 → ∀ T : M, ∃ S : M, T = p • S) → ∀ T : Fin n → M, ∃ S : Fin n → M, T = matVecMul P S` (with `Matrix.det P ≠ 0`) **Source:** \"let us consider Q the transposed of the comatrix of P. ... by the Lojasiewicz-Hormander theorem, we can find a tempered distribution T~ such that T=(det T)T~=PQT~=PS, S=Q T~.\" (self-answer, https://mathoverflow.net/questions/344894, 2019-11-17) **Why:** The scalar division theorem is the hypothesis and the proof is exactly the adjugate step already given in the answer, which predates the PR. The distribution setting is not formalized. Checked on upstream main: `main` says that if every nonzero scalar divides every element of M (the scalar division hypothesis) and det P ≠ 0, then every vector T can be written as P S. The asker's own answer on the question (2019-11-17) gives exactly this argument: \"let us consider Q the transposed of the comatrix of P ... by the Lojasiewicz-Hormander theorem, we can find a tempered distribution T~ such that T = (det T) T~ = P Q T~ = P S, S = Q T~.\" The formal statement abstracts the distributions to a module with the division property taken as hypothesis, and the proof is this adjugate step.…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202779
+  },
+  "mo-42981": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/42981,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203072"
+   ],
+   "reason": "Community review (issue 203072): **Lean (`main`):** `∀ a b, r a b → a = b` for every left-invariant partial order on a torsion group **Source:** ANSWER 44424 (https://mathoverflow.net/questions/42981, 2010-11-01): \"If G is a torsion group, then no elements may be comparable, so the only left-invariant order is the trivial one.\" **Why:** The formal statement is exactly the answer's claim. mo-232753: FAITHFUL Checked on upstream main: `main` says that on a torsion group every left-invariant partial order is trivial (`r a b → a = b`). This is verbatim the content of answer 44424 on the question (2010-11-01, verified via the Stack Exchange API): \"If G is a torsion group, then no elements may be comparable, so the only left-invariant order is the trivial one.\" (Standard one-line argument: if 1 g then 1 g g² … gⁿ = 1.) _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203072
+  },
+  "mo-45772": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/45772,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203343"
+   ],
+   "reason": "Community review (issue 203343): **Lean (`main`):** `Nat.card (G →* H) = Nat.card (H →* G)` for finite simple G, H not embeddable in each other. **Source:** \"r_{G,H} = 1 if G and H are simple and not subgroups of one another (Alex Bartel and Richard Kent)\" (https://mathoverflow.net/questions/45772, question edit, asked 2010-11-12). **Why:** The exact claim is listed in the question as already known; the proof is the trivial \"both Hom sets are {1}\". Checked on upstream main: `main` says that for finite simple groups G, H, neither isomorphic to a subgroup of the other, |Hom(G,H)| = |Hom(H,G)|. The question body itself lists exactly this among the already known facts: \"r_{G,H} = 1 if G and H are simple and not subgroups of one another (Alex Bartel and Richard Kent).\" The reason is immediate: a nontrivial homomorphism from a simple group is injective, so both Hom sets consist of the trivial map only. The merged proof is this argument. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203343
+  },
+  "mo-193506": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/193506",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203483"
+   ],
+   "reason": "Community review (issue 203483): **Lean (`main`):** `(∃ S, S.sum a = K) ↔ (∃ S, (S.sum a) / (S.prod exp(a i / K)) ≥ K / exp 1)` with `univ.sum a = 2K` **Source:** \"Let function H(x)=x e^{-x/K} ... unique maximum at x=K, i.e. H(x) = H(K)=K/e. ... the original problem maximized if and only if there exists a subset S such that sum a_i = K\" https://mathoverflow.net/questions/193506 answer 193768 (2015-01-12) **Why:** The answer already gives exactly this reduction argument (b_i = e^{a_i/K}, maximum of H at K); the Lean proof follows the same steps. The NP-hardness question itself is not formalized. Checked on upstream main: `main` states that, for positive integers a_i with Σ a_i = 2K, a subset with sum K exists iff some subset S has (Σ_S a_i) / Π_S exp(a_i/K) ≥ K/e. This is exactly the reduction in the asker's own answer 193768 (Ruxian, 2015-01-12, verified via the Stack Exchange API): \"We set b_i = e^{a_i/K} ... Let function H(x) = x e^{−x/K} ... it has the unique maximum at x = K, i.e., H(x) ≤ H(K) = K/e ... Thus, the original problem maximized if and only if there exists a subset S such that Σ_{i∈S} a_i = K, which is the solution to the Partition problem.\" _AI-assisted review (Claude); the quoted Lean lines and so…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203483
   }
  },
  "checked": {
@@ -72846,6 +73269,20 @@
     "mradon1337"
    ],
    "issue": 202485
+  },
+  "oeis-a284849": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192918"
+   ],
+   "reason": "Community review (issue 192918): **Finding, in detail.** `main` states the conjecture exactly as the entry now gives it: for n 63, B(n,x) has 3 zeros in the open unit disc if n ≡ 1 (mod 4) and 4 otherwise. That line is the October 2026 correction by Alper Ferudun of Charles R Greathouse IV's 2017 conjecture. The original 2017 wording (\"3 for n odd\") was false, and I confirm the failing cases independently below. The proof approximates the scaled B(n,z) by cos(2πz − nπ/2) on |z| = 21/20. The delicate zero near −1 is placed by the exact value B(n,−1) = −n. I checked the conclusion numerically and with exact rational sign tests, and found no earlier proof. I am fairly confident. **Pull request.** #114151 (Adventure-Works-LLC, merged 2026-12-01 19:57:48 UTC). The PR version proves the count with a Rouché-type argument on circles. The file on main has since been replaced by a shorter proof with the same strategy (commit 681633bdb6, Thomas Markovich, 2026-12-01 22:26 UTC). I read both and checked the shorter one in more detail. The statement was added in commit 5ac6b853fe (jarrettbranch, 2026-11-29). **Source.** OEIS A284849 (Michel Lagneau, May 09 2017), \"Number of zeros strictly inside the unit circle of the Bernoulli…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 192918
   }
  }
 }
