@@ -1,235 +1,133 @@
 import OMAReductions.R_oeis_a352627_R2_H2_R1
 
-/-! Adapted generic norm-parity certificate from accepted sibling proof
-https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a352627.R2.H1.R1.H1.lean (credit @ordinarybob).
-All new finite quartic norm witnesses generated independently. -/
+-- Step oeis-a352627.R2.H2.R1.H1: hypothesis H1 of reduction oeis-a352627.R2.H2.R1
+-- Credit: @benfavre
 
-namespace OMA.P_oeis_a352627_R2_H2_R1_H1
+namespace OMA.S_oeis_a352627_R2_H2_R1_H1
 
 open Nat
 
-lemma legendreSym_neg_two_eq_neg_one {p : ℕ} [Fact p.Prime]
-    (hp8 : p % 8 = 5 ∨ p % 8 = 7) :
-    legendreSym p (-2) = -1 := by
-  have hp2 : p ≠ 2 := by omega
-  have hmul : legendreSym p (-2) = legendreSym p (-1) * legendreSym p 2 := by
-    rw [show (-2 : ℤ) = (-1) * 2 by norm_num, legendreSym.mul]
-  rw [hmul, legendreSym.at_neg_one hp2, legendreSym.at_two hp2]
-  have hp4 : (p : ZMod 4) = ((p % 4 : ℕ) : ZMod 4) := by
-    rw [ZMod.natCast_mod]
-  have hp8z : (p : ZMod 8) = ((p % 8 : ℕ) : ZMod 8) := by
-    rw [ZMod.natCast_mod]
-  rcases hp8 with h5 | h7
-  · have h4 : p % 4 = 1 := by omega
-    rw [hp4, h4, hp8z, h5]
-    decide
-  · have h4 : p % 4 = 3 := by omega
-    rw [hp4, h4, hp8z, h7]
-    decide
-
-lemma dvd_of_dvd_sq_add_two_mul_sq {p a b : ℕ} (hp : p.Prime)
-    (hp8 : p % 8 = 5 ∨ p % 8 = 7) (hdvd : p ∣ a ^ 2 + 2 * b ^ 2) :
+private lemma divisible_coords (p m : ℕ) (hp : p.Prime) (hbad : p % 8 = 5 ∨ p % 8 = 7)
+    (a b : ℕ) (he : a ^ 2 + 2 * b ^ 2 = m) (hd : p ∣ m) :
     p ∣ a ∧ p ∣ b := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hzero : ((a : ZMod p) ^ 2 + 2 * (b : ZMod p) ^ 2) = 0 := by
-    have h := (ZMod.natCast_eq_zero_iff (a ^ 2 + 2 * b ^ 2) p).mpr hdvd
-    push_cast at h
-    exact h
-  have hpb : p ∣ b := by
-    by_contra hnb
-    have hb0 : (b : ZMod p) ≠ 0 := by
-      intro hb0
-      exact hnb ((ZMod.natCast_eq_zero_iff b p).mp hb0)
-    have hsq : IsSquare ((-2 : ℤ) : ZMod p) := by
-      refine ⟨(a : ZMod p) * (b : ZMod p)⁻¹, ?_⟩
-      have h1 : (a : ZMod p) ^ 2 = -2 * (b : ZMod p) ^ 2 := by
-        linear_combination hzero
-      have h2 : ((a : ZMod p) * (b : ZMod p)⁻¹) * ((a : ZMod p) * (b : ZMod p)⁻¹) =
-          (a : ZMod p) ^ 2 * ((b : ZMod p) ^ 2)⁻¹ := by
-        ring
-      rw [h2, h1, mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 hb0), mul_one]
-      push_cast
-      rfl
-    have hleg : legendreSym p (-2) = -1 := legendreSym_neg_two_eq_neg_one hp8
-    have hnsq : ¬ IsSquare ((-2 : ℤ) : ZMod p) := (legendreSym.eq_neg_one_iff p).mp hleg
-    exact hnsq hsq
-  have hpa : p ∣ a := by
-    have h2b : p ∣ 2 * b ^ 2 := dvd_mul_of_dvd_right (dvd_pow hpb (by norm_num)) 2
-    have ha2 : p ∣ a ^ 2 := (Nat.dvd_add_left h2b).mp hdvd
-    exact hp.dvd_of_dvd_pow ha2
-  exact ⟨hpa, hpb⟩
+  let : Fact p.Prime := ⟨hp⟩
+  have hp2 : p ≠ 2 := by
+    intro h
+    subst h
+    omega
+  have hcast : (m : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff m p).mpr hd
+  have eqz : ((a : ZMod p) ^ 2 + 2 * (b : ZMod p) ^ 2) = 0 := by
+    have h1 := congrArg (fun x : ℕ => (x : ZMod p)) he
+    push_cast at h1
+    rw [hcast] at h1
+    exact h1
+  have hzB : (b : ZMod p) = 0 := by
+    by_contra hB
+    have hf : ((a : ZMod p) / (b : ZMod p)) ^ 2 = -2 := by
+      field_simp [hB]
+      linear_combination eqz
+    have hsq : IsSquare (-2 : ZMod p) :=
+      ⟨(a : ZMod p) / (b : ZMod p), by simpa [pow_two] using hf.symm⟩
+    have hg := (ZMod.exists_sq_eq_neg_two_iff hp2).mp hsq
+    omega
+  have hzA : (a : ZMod p) = 0 := by
+    simpa [hzB] using eqz
+  exact ⟨(ZMod.natCast_eq_zero_iff a p).mp hzA, (ZMod.natCast_eq_zero_iff b p).mp hzB⟩
 
-lemma even_padicValNat_of_sq_add_two_mul_sq {p : ℕ} (hp : p.Prime)
-    (hp8 : p % 8 = 5 ∨ p % 8 = 7) :
-    ∀ m a b : ℕ, a ^ 2 + 2 * b ^ 2 = m → Even (padicValNat p m) := by
+private lemma even_val_of_sq_add_two_sq (p : ℕ) (hp : p.Prime) (hbad : p % 8 = 5 ∨ p % 8 = 7) :
+    ∀ m : ℕ, (∃ a b : ℕ, a ^ 2 + 2 * b ^ 2 = m) → Even (padicValNat p m) := by
+  have : Fact p.Prime := ⟨hp⟩
   intro m
   induction m using Nat.strong_induction_on with
   | h m ih =>
-    intro a b hab
-    have : Fact p.Prime := ⟨hp⟩
-    by_cases hm0 : m = 0
-    · subst hm0
+    intro hr
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simp
+    by_cases hd : p ∣ m
+    · obtain ⟨a, b, he⟩ := hr
+      obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := divisible_coords p m hp hbad a b he hd
+      let m' := u ^ 2 + 2 * v ^ 2
+      have en : m = p ^ 2 * m' := by
+        dsimp [m']
+        rw [← he, hu, hv]
+        ring
+      have hm' : 0 < m' := by
+        by_contra h
+        have hz : m' = 0 := by omega
+        rw [hz, mul_zero] at en
+        omega
+      have hp2 : 2 ≤ p := hp.two_le
+      have hpsq : 2 ≤ p ^ 2 := by nlinarith
+      have hmul := Nat.mul_le_mul_right m' hpsq
+      have hlt : m' < m := by omega
+      have hev := ih m' hlt ⟨u, v, rfl⟩
+      rw [en, padicValNat.mul (by positivity) hm'.ne', padicValNat.prime_pow]
+      exact (by decide : Even 2).add hev
+    · rw [padicValNat.eq_zero_of_not_dvd hd]
       simp
-    · by_cases hdvd : p ∣ m
-      · have hdv : p ∣ a ^ 2 + 2 * b ^ 2 := hab.symm ▸ hdvd
-        obtain ⟨⟨a', rfl⟩, ⟨b', rfl⟩⟩ := dvd_of_dvd_sq_add_two_mul_sq hp hp8 hdv
-        set m' := a' ^ 2 + 2 * b' ^ 2
-        have hm_eq : m = p ^ 2 * m' := by
-          rw [← hab]
-          dsimp [m']
-          ring
-        have hm'0 : m' ≠ 0 := by
-          intro h0
-          rw [h0, mul_zero] at hm_eq
-          exact hm0 hm_eq
-        have hp1 : 1 < p ^ 2 := by
-          have := hp.two_le
-          nlinarith
-        have hm'_lt : m' < m := by
-          rw [hm_eq]
-          nlinarith [Nat.pos_of_ne_zero hm'0]
-        have hev' : Even (padicValNat p m') := ih m' hm'_lt a' b' rfl
-        rw [hm_eq, padicValNat.mul (pow_ne_zero 2 hp.ne_zero) hm'0, padicValNat.prime_pow]
-        obtain ⟨r, hr⟩ := hev'
-        exact ⟨r + 1, by omega⟩
-      · rw [padicValNat.eq_zero_of_not_dvd hdvd]
-        exact ⟨0, rfl⟩
 
-def checkFrom : ℕ → List (ℕ × ℕ × ℕ × ℕ) → Bool
+private def witnesses : List (ℕ × ℕ × ℕ × ℕ) := [
+  (0, 0, 1000, 1), (0, 1, 1000, 1), (1, 1, 954, 212), (1, 1, 1000, 2), (0, 0, 1000, 3),
+  (0, 0, 570, 581), (0, 1, 570, 581), (1, 1, 284, 678), (1, 0, 625, 552), (0, 2, 846, 377),
+  (1, 0, 721, 490), (1, 2, 465, 626), (0, 0, 1000, 5), (0, 0, 998, 45), (0, 1, 998, 45),
+  (1, 2, 985, 122), (0, 2, 1000, 1), (0, 4, 998, 39), (0, 5, 486, 617), (1, 1, 1000, 6),
+  (0, 0, 108, 703), (0, 1, 108, 703), (0, 3, 478, 621), (2, 5, 954, 209), (0, 0, 1000, 7),
+  (0, 1, 1000, 7), (0, 5, 982, 129), (1, 2, 721, 490), (0, 0, 536, 597), (0, 1, 536, 597),
+  (0, 3, 946, 229), (3, 1, 1000, 4), (0, 4, 608, 561), (0, 0, 966, 183), (0, 1, 966, 183),
+  (1, 1, 192, 694), (0, 2, 108, 703), (0, 0, 670, 525), (0, 1, 670, 525), (1, 2, 983, 130),
+  (0, 0, 1000, 9), (0, 0, 654, 535), (0, 1, 654, 535), (1, 6, 959, 194), (0, 2, 536, 597),
+  (0, 0, 958, 203), (0, 1, 958, 203), (1, 2, 57, 706), (1, 0, 639, 544), (0, 0, 746, 471),
+  (0, 1, 746, 471), (1, 1, 1000, 10), (0, 4, 892, 319), (0, 0, 894, 317), (0, 1, 894, 317),
+  (2, 1, 746, 471), (0, 0, 132, 701), (0, 1, 132, 701), (0, 5, 986, 113), (1, 6, 925, 264),
+  (0, 0, 1000, 11), (0, 1, 1000, 11), (0, 7, 814, 405), (1, 5, 856, 364), (0, 4, 972, 165),
+  (0, 2, 746, 471), (0, 3, 962, 193), (1, 1, 992, 90), (0, 0, 756, 463), (0, 1, 756, 463),
+  (0, 3, 574, 579), (1, 3, 580, 576), (0, 2, 132, 701), (0, 0, 562, 585), (0, 1, 562, 585)
+]
+
+private def checkRow (m : ℕ) (r : ℕ × ℕ × ℕ × ℕ) : Bool :=
+  let (c, d, a, b) := r
+  c ≤ 8 && d ≤ 8 &&
+    a * a + 2 * (b * b) + (c * c * c * c + 4 * (d * d * d * d) + c * c * (d * d)) == m
+
+private def checkFrom : ℕ → List (ℕ × ℕ × ℕ × ℕ) → Bool
   | _, [] => true
-  | n, (a, b, c, d) :: rest =>
-    (a ^ 2 + 2 * b ^ 2 + c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2 == n) && checkFrom (n + 4) rest
+  | m, r :: rest => checkRow m r && checkFrom (m + 4) rest
 
-lemma checkFrom_getD : ∀ (l : List (ℕ × ℕ × ℕ × ℕ)) (base k : ℕ),
-    k < l.length → checkFrom base l = true →
-    let w := l.getD k (0, 0, 0, 0)
-    w.1 ^ 2 + 2 * w.2.1 ^ 2 + w.2.2.1 ^ 4 + 4 * w.2.2.2 ^ 4 + w.2.2.1 ^ 2 * w.2.2.2 ^ 2 =
-      base + 4 * k
-  | [], _, _, hlt, _ => by simp at hlt
-  | (a, b, c, d) :: rest, base, 0, _, h => by
-    simp only [checkFrom, Bool.and_eq_true, beq_iff_eq] at h
-    simpa using h.1
-  | _ :: rest, base, k + 1, hlt, h => by
+private lemma checkFrom_spec :
+    ∀ (L : List (ℕ × ℕ × ℕ × ℕ)) (m k : ℕ),
+      checkFrom m L = true → k < L.length →
+      ∃ c d a b : ℕ, c ≤ 8 ∧ d ≤ 8 ∧
+        a ^ 2 + 2 * b ^ 2 + (c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2) = m + 4 * k
+  | [], _, _, _, hk => by simp at hk
+  | (c, d, a, b) :: rest, m, 0, h, _ => by
+    simp only [checkFrom, checkRow, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    refine ⟨c, d, a, b, h.1.1.1, h.1.1.2, ?_⟩
+    have heq := h.1.2
+    nlinarith [sq a, sq b, sq c, sq d]
+  | _ :: rest, m, k + 1, h, hk => by
     simp only [checkFrom, Bool.and_eq_true] at h
-    have ih := checkFrom_getD rest (base + 4) k (by simpa using hlt) h.2
-    simpa [List.getD, show base + 4 + 4 * k = base + 4 * (k + 1) by omega] using ih
+    have hk' : k < rest.length := by simpa using hk
+    obtain ⟨c, d, a, b, hc, hd, heq⟩ := checkFrom_spec rest (m + 4) k h.2 hk'
+    exact ⟨c, d, a, b, hc, hd, by omega⟩
 
-def w0 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (1000, 1, 0, 0),
-  (1000, 1, 0, 1),
-  (954, 212, 1, 1),
-  (1000, 2, 1, 1),
-  (1000, 3, 0, 0),
-  (570, 581, 0, 0),
-  (570, 581, 0, 1),
-  (284, 678, 1, 1),
-  (625, 552, 1, 0),
-  (846, 377, 0, 2),
-  (721, 490, 1, 0),
-  (465, 626, 1, 2),
-  (1000, 5, 0, 0),
-  (998, 45, 0, 0),
-  (998, 45, 0, 1),
-  (985, 122, 1, 2),
-  (1000, 1, 0, 2),
-  (998, 45, 2, 0),
-  (970, 172, 1, 1),
-  (1000, 6, 1, 1),
-  (108, 703, 0, 0),
-  (108, 703, 0, 1),
-  (983, 130, 1, 0),
-  (1000, 0, 3, 1),
-  (1000, 7, 0, 0)
-]
-theorem check_w0 : checkFrom 1000002 w0 = true := by decide +kernel
-theorem len_w0 : w0.length = 25 := by decide +kernel
+private lemma checkWitnesses : checkFrom 1000002 witnesses = true := by decide
 
-def w1 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (1000, 7, 0, 1),
-  (990, 100, 1, 1),
-  (721, 490, 1, 2),
-  (536, 597, 0, 0),
-  (536, 597, 0, 1),
-  (57, 706, 1, 0),
-  (1000, 4, 3, 1),
-  (536, 597, 2, 0),
-  (966, 183, 0, 0),
-  (966, 183, 0, 1),
-  (192, 694, 1, 1),
-  (108, 703, 0, 2),
-  (670, 525, 0, 0),
-  (670, 525, 0, 1),
-  (983, 130, 1, 2),
-  (1000, 9, 0, 0),
-  (654, 535, 0, 0),
-  (654, 535, 0, 1),
-  (670, 525, 2, 1),
-  (536, 597, 0, 2),
-  (958, 203, 0, 0),
-  (958, 203, 0, 1),
-  (57, 706, 1, 2),
-  (639, 544, 1, 0),
-  (746, 471, 0, 0)
-]
-theorem check_w1 : checkFrom 1000102 w1 = true := by decide +kernel
-theorem len_w1 : w1.length = 25 := by decide +kernel
+private lemma witnesses_length : witnesses.length = 75 := rfl
 
-def w2 : List (ℕ × ℕ × ℕ × ℕ) := [
-  (746, 471, 0, 1),
-  (1000, 10, 1, 1),
-  (994, 78, 1, 1),
-  (894, 317, 0, 0),
-  (894, 317, 0, 1),
-  (746, 471, 2, 1),
-  (132, 701, 0, 0),
-  (132, 701, 0, 1),
-  (254, 684, 1, 1),
-  (894, 317, 2, 1),
-  (1000, 11, 0, 0),
-  (1000, 11, 0, 1),
-  (121, 702, 1, 0),
-  (856, 364, 1, 5),
-  (907, 298, 1, 0),
-  (746, 471, 0, 2),
-  (962, 193, 0, 3),
-  (992, 90, 1, 1),
-  (756, 463, 0, 0),
-  (756, 463, 0, 1),
-  (997, 56, 1, 0),
-  (580, 576, 1, 3),
-  (783, 440, 1, 0),
-  (562, 585, 0, 0),
-  (562, 585, 0, 1)
-]
-theorem check_w2 : checkFrom 1000202 w2 = true := by decide +kernel
-theorem len_w2 : w2.length = 25 := by decide +kernel
+end OMA.S_oeis_a352627_R2_H2_R1_H1
 
-lemma exists_of_eq {n a b c d : ℕ}
-    (heq : a ^ 2 + 2 * b ^ 2 + c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2 = n) :
-    ∃ c d : ℕ, c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2 ≤ n ∧
-      (∀ p ∈ (n - (c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2)).primeFactors,
-        p % 8 = 5 ∨ p % 8 = 7 →
-        Even (padicValNat p (n - (c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2)))) := by
-  refine ⟨c, d, by omega, fun p hp_mem hp8 => ?_⟩
-  have hp : p.Prime := Nat.prime_of_mem_primeFactors hp_mem
-  have hsub : n - (c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2) = a ^ 2 + 2 * b ^ 2 := by omega
-  rw [hsub]
-  exact even_padicValNat_of_sq_add_two_mul_sq hp hp8 (a ^ 2 + 2 * b ^ 2) a b rfl
-
-theorem h1_proof : OMA.R_oeis_a352627_R2_H2_R1.H1 := by
-  intro n hlo hhi hmod _ _
-  set k := (n - 1000002) / 4
-  have hk : k < 75 := by omega
-  by_cases h0 : k < 25
-  · have h := checkFrom_getD w0 1000002 k (by rw [len_w0]; exact h0) check_w0
-    exact exists_of_eq (by rw [h]; omega)
-  · by_cases h1 : k < 50
-    · have h := checkFrom_getD w1 1000102 (k - 25) (by rw [len_w1]; omega) check_w1
-      exact exists_of_eq (by rw [h]; omega)
-    · have h := checkFrom_getD w2 1000202 (k - 50) (by rw [len_w2]; omega) check_w2
-      exact exists_of_eq (by rw [h]; omega)
-
-end OMA.P_oeis_a352627_R2_H2_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a352627_R2_H2_R1.H1 :=
-  OMA.P_oeis_a352627_R2_H2_R1_H1.h1_proof
+theorem OMA.solution : OMA.R_oeis_a352627_R2_H2_R1.H1 := by
+  intro n hgt hle hmod _hfree hbad
+  let k := (n - 1000002) / 4
+  have hk : k < OMA.S_oeis_a352627_R2_H2_R1_H1.witnesses.length := by
+    rw [OMA.S_oeis_a352627_R2_H2_R1_H1.witnesses_length]
+    omega
+  obtain ⟨c, d, a, b, hc, hd, heq⟩ :=
+    OMA.S_oeis_a352627_R2_H2_R1_H1.checkFrom_spec
+      OMA.S_oeis_a352627_R2_H2_R1_H1.witnesses 1000002 k
+      OMA.S_oeis_a352627_R2_H2_R1_H1.checkWitnesses hk
+  have hn : 1000002 + 4 * k = n := by omega
+  obtain ⟨p, hp, hpmod, hodd⟩ := hbad c d hc hd
+  have hab : a ^ 2 + 2 * b ^ 2 = n - (c ^ 4 + 4 * d ^ 4 + c ^ 2 * d ^ 2) := by omega
+  exact False.elim (hodd (OMA.S_oeis_a352627_R2_H2_R1_H1.even_val_of_sq_add_two_sq
+    p (Nat.prime_of_mem_primeFactors hp) hpmod _ ⟨a, b, hab⟩))
