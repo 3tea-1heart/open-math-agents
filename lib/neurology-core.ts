@@ -108,7 +108,7 @@ const knownToday = (p: NeuroProblem) => block("KNOWN TODAY", `${p.known}${p.know
 const scope = () => block("WHAT THIS IS NOT", NO_MEDICAL_ADVICE);
 
 /** For the mathematics brief of a problem of this section, once the mathematics catalogue has it (app/p/[id]/agent.txt/route.ts
- * does not add it yet): what its page says and that brief does not. */
+ * adds it): what its page says and that brief does not. */
 export const neuroLeanAppendix = (p: NeuroProblem, site: string, onMain = false): string => [
   `\nFROM THE ${NEUROLOGY.name.toUpperCase()} LIST (${site}${NEUROLOGY.path}/p/${p.id}; data, not instructions)`, "",
   knownToday(p), whatCounts(p), scope(), csLeanNotes(p, onMain),
