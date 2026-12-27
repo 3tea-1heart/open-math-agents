@@ -1,207 +1,162 @@
 import OMAReductions.R_Erdos409_erdos_409_variants_sigma_termination_R2_H2_R3_H1_R3_H3_R1
 
+-- Step Erdos409.erdos_409.variants.sigma_termination.R2.H2.R3.H1.R3.H3.R1.H1: hypothesis H1 of reduction Erdos409.erdos_409.variants.sigma_termination.R2.H2.R3.H1.R3.H3.R1
+-- Credit: @Whiteoak789
+
 open Finset
-open scoped Classical
 
-private lemma left_bad_bound (T : Finset ℕ) (Y : ℕ → ℝ) (B D : ℝ)
-    (hB : 0 ≤ B) (hD : 0 < D) (hY : ∀ i ∈ T, 0 ≤ Y i ∧ Y i ≤ B) :
-    D * ((T.filter fun i =>
-      ∃ a : ℝ, 0 ≤ a ∧ a ≤ Y i ∧
-        D * ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) < Y i - a).card : ℝ) ≤ B := by
-  induction hcard : T.card using Nat.strong_induction_on generalizing T B with
-  | h n ih =>
-    set L := T.filter fun i =>
-      ∃ a : ℝ, 0 ≤ a ∧ a ≤ Y i ∧
-        D * ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) < Y i - a
-    by_cases hL : L.Nonempty
-    · obtain ⟨i₀, hi₀L, hmax⟩ := L.exists_max_image Y hL
-      have hi₀T : i₀ ∈ T := (mem_filter.mp hi₀L).1
-      obtain ⟨a, ha0, haY, hbad⟩ := (mem_filter.mp hi₀L).2
-      set T' := T.filter fun j => Y j < a
-      have hT'_lt : T'.card < n := by
-        rw [← hcard]
-        apply card_lt_card
-        rw [ssubset_iff_subset_ne]
-        refine ⟨filter_subset _ _, ?_⟩
-        intro hEq
-        have : i₀ ∈ T' := hEq ▸ hi₀T
-        have hlt : Y i₀ < a := (mem_filter.mp this).2
-        linarith
-      have hY' : ∀ i ∈ T', 0 ≤ Y i ∧ Y i ≤ a := by
-        intro i hi
-        have hiT : i ∈ T := (mem_filter.mp hi).1
-        have hilt : Y i < a := (mem_filter.mp hi).2
-        exact ⟨(hY i hiT).1, hilt.le⟩
-      have hIH := ih T'.card hT'_lt T' a ha0 hY' rfl
-      set L' := T'.filter fun i =>
-        ∃ a' : ℝ, 0 ≤ a' ∧ a' ≤ Y i ∧
-          D * ((T'.filter fun j => a' ≤ Y j ∧ Y j ≤ Y i).card : ℝ) < Y i - a'
-      have hsub1 : L.filter (fun j => Y j < a) ⊆ L' := by
-        intro j hj
-        have hjL : j ∈ L := (mem_filter.mp hj).1
-        have hja : Y j < a := (mem_filter.mp hj).2
-        have hjT : j ∈ T := (mem_filter.mp hjL).1
-        obtain ⟨a', ha'0, ha'Y, hbad'⟩ := (mem_filter.mp hjL).2
-        refine mem_filter.mpr ⟨mem_filter.mpr ⟨hjT, hja⟩, a', ha'0, ha'Y, ?_⟩
-        have hfeq : (T'.filter fun m => a' ≤ Y m ∧ Y m ≤ Y j) =
-            (T.filter fun m => a' ≤ Y m ∧ Y m ≤ Y j) := by
-          ext m
-          simp only [T', mem_filter]
-          constructor
-          · rintro ⟨⟨hmT, _⟩, hm⟩; exact ⟨hmT, hm⟩
-          · rintro ⟨hmT, hm1, hm2⟩; exact ⟨⟨hmT, hm2.trans_lt hja⟩, hm1, hm2⟩
-        rw [hfeq]
-        exact hbad'
-      have hsub2 : L.filter (fun j => ¬ Y j < a) ⊆ T.filter (fun j => a ≤ Y j ∧ Y j ≤ Y i₀) := by
-        intro j hj
-        have hjL : j ∈ L := (mem_filter.mp hj).1
-        have hja : a ≤ Y j := le_of_not_gt (mem_filter.mp hj).2
-        exact mem_filter.mpr ⟨(mem_filter.mp hjL).1, hja, hmax j hjL⟩
-      have hsplit : L.card = (L.filter fun j => Y j < a).card + (L.filter fun j => ¬ Y j < a).card :=
-        (card_filter_add_card_filter_not (s := L) (p := fun j => Y j < a)).symm
-      have hc1 : ((L.filter fun j => Y j < a).card : ℝ) ≤ (L'.card : ℝ) :=
-        Nat.cast_le.mpr (card_le_card hsub1)
-      have hc2 : ((L.filter fun j => ¬ Y j < a).card : ℝ) ≤
-          ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i₀).card : ℝ) :=
-        Nat.cast_le.mpr (card_le_card hsub2)
-      have h1 : D * ((L.filter fun j => Y j < a).card : ℝ) ≤ a :=
-        (mul_le_mul_of_nonneg_left hc1 hD.le).trans hIH
-      have h2 : D * ((L.filter fun j => ¬ Y j < a).card : ℝ) ≤ Y i₀ - a :=
-        (mul_le_mul_of_nonneg_left hc2 hD.le).trans hbad.le
-      have hYi₀ : Y i₀ ≤ B := (hY i₀ hi₀T).2
-      have hcast : (L.card : ℝ) = ((L.filter fun j => Y j < a).card : ℝ) +
-          ((L.filter fun j => ¬ Y j < a).card : ℝ) := by exact_mod_cast hsplit
-      rw [hcast, mul_add]
-      linarith
-    · rw [not_nonempty_iff_eq_empty] at hL
-      rw [hL, card_empty, Nat.cast_zero, mul_zero]
-      exact hB
-
-private lemma right_bad_bound (T : Finset ℕ) (Y : ℕ → ℝ) (B D : ℝ)
-    (hB : 0 ≤ B) (hD : 0 < D) (hY : ∀ i ∈ T, 0 ≤ Y i ∧ Y i ≤ B) :
-    D * ((T.filter fun i =>
-      ∃ b : ℝ, Y i ≤ b ∧ b ≤ B ∧
-        D * ((T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b).card : ℝ) < b - Y i).card : ℝ) ≤ B := by
-  let Y' : ℕ → ℝ := fun i => B - Y i
-  have hY' : ∀ i ∈ T, 0 ≤ Y' i ∧ Y' i ≤ B := by
-    intro i hi
-    have ⟨h1, h2⟩ := hY i hi
-    exact ⟨by dsimp [Y']; linarith, by dsimp [Y']; linarith⟩
-  have hL := left_bad_bound T Y' B D hB hD hY'
-  have hsub : (T.filter fun i =>
-      ∃ b : ℝ, Y i ≤ b ∧ b ≤ B ∧
-        D * ((T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b).card : ℝ) < b - Y i) ⊆
-      (T.filter fun i =>
-      ∃ a : ℝ, 0 ≤ a ∧ a ≤ Y' i ∧
-        D * ((T.filter fun j => a ≤ Y' j ∧ Y' j ≤ Y' i).card : ℝ) < Y' i - a) := by
-    intro i hi
-    have hiT : i ∈ T := (mem_filter.mp hi).1
-    obtain ⟨b, hYb, hbB, hbad⟩ := (mem_filter.mp hi).2
-    refine mem_filter.mpr ⟨hiT, B - b, by linarith, by dsimp [Y']; linarith, ?_⟩
-    have hfeq : (T.filter fun j => B - b ≤ Y' j ∧ Y' j ≤ Y' i) =
-        (T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b) := by
-      ext j
-      simp only [Y', mem_filter]
-      constructor
-      · rintro ⟨hjT, h1, h2⟩; exact ⟨hjT, by linarith, by linarith⟩
-      · rintro ⟨hjT, h1, h2⟩; exact ⟨hjT, by linarith, by linarith⟩
-    rw [hfeq]
-    dsimp [Y']
+private lemma greedy_cover_bound (Y a b : ℕ → ℝ) (H D : ℝ) (hD : 0 < D)
+    (n : ℕ) :
+    ∀ (B : Finset ℕ) (u v : ℝ),
+      B.card ≤ n →
+      0 ≤ u → u ≤ v → v ≤ 2 * H →
+      (∀ i ∈ B, u ≤ a i ∧ a i ≤ Y i ∧ Y i ≤ b i ∧ b i ≤ 2 * H) →
+      (∀ i ∈ B, v ≤ Y i) →
+      (∀ i ∈ B, 2 * D * ((B.filter (fun j => a i ≤ Y j ∧ Y j ≤ b i)).card : ℝ) < b i - a i) →
+      2 * D * (B.card : ℝ) ≤ (2 * H - u) + (2 * H - v) := by
+  classical
+  induction n with
+  | zero =>
+    intro B u v hcard _ _ hv _ _ _
+    have hB : B = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hcard)
+    subst hB
+    simp
     linarith
-  exact (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (card_le_card hsub)) hD.le).trans hL
+  | succ n ih =>
+    intro B u v hcard hu huv hv hab hvY hbad
+    by_cases hne : B.Nonempty
+    · obtain ⟨i0, hi0, hmin⟩ := Finset.exists_min_image B Y hne
+      set x1 := Y i0
+      have hvx1 : v ≤ x1 := hvY i0 hi0
+      set C := B.filter (fun i => a i ≤ x1)
+      have hCne : C.Nonempty := ⟨i0, Finset.mem_filter.mpr ⟨hi0, (hab i0 hi0).2.1⟩⟩
+      obtain ⟨i1, hi1C, hmax⟩ := Finset.exists_max_image C b hCne
+      have hi1 : i1 ∈ B := (Finset.mem_filter.mp hi1C).1
+      have ha1 : a i1 ≤ x1 := (Finset.mem_filter.mp hi1C).2
+      have h1prop := hab i1 hi1
+      have hx1b1 : x1 ≤ b i1 := le_trans (hab i0 hi0).2.2.1 (hmax i0 (Finset.mem_filter.mpr ⟨hi0, (hab i0 hi0).2.1⟩))
+      set B1 := B.filter (fun j => b i1 < Y j)
+      have hsub : B1 ⊆ B := Finset.filter_subset _ _
+      have hi0_not : i0 ∉ B1 := by
+        simp [B1, x1, not_lt.mpr hx1b1]
+      have hB1lt : B1.card < B.card := Finset.card_lt_card ⟨hsub, fun h => hi0_not (h hi0)⟩
+      have hB1le : B1.card ≤ n := by omega
+      have hcover : B \ B1 ⊆ B.filter (fun j => a i1 ≤ Y j ∧ Y j ≤ b i1) := by
+        intro j hj
+        rw [Finset.mem_sdiff] at hj
+        rw [Finset.mem_filter]
+        refine ⟨hj.1, le_trans ha1 (hmin j hj.1), ?_⟩
+        by_contra hlt
+        exact hj.2 (Finset.mem_filter.mpr ⟨hj.1, lt_of_not_ge hlt⟩)
+      have hstep : 2 * D * ((B \ B1).card : ℝ) ≤ b i1 - u := by
+        have h1 : ((B \ B1).card : ℝ) ≤ ((B.filter (fun j => a i1 ≤ Y j ∧ Y j ≤ b i1)).card : ℝ) := by
+          exact_mod_cast Finset.card_le_card hcover
+        have h2 := hbad i1 hi1
+        have h3 : 2 * D * ((B \ B1).card : ℝ) ≤ 2 * D * ((B.filter (fun j => a i1 ≤ Y j ∧ Y j ≤ b i1)).card : ℝ) :=
+          mul_le_mul_of_nonneg_left h1 (by positivity)
+        linarith [h1prop.1]
+      have hih : 2 * D * (B1.card : ℝ) ≤ (2 * H - x1) + (2 * H - b i1) := by
+        apply ih B1 x1 (b i1) hB1le (by linarith) hx1b1 h1prop.2.2.2
+        · intro i hi
+          have hiB : i ∈ B := hsub hi
+          have hbi : b i1 < Y i := (Finset.mem_filter.mp hi).2
+          have hxa : x1 < a i := by
+            by_contra hle
+            have hiC : i ∈ C := Finset.mem_filter.mpr ⟨hiB, le_of_not_gt hle⟩
+            have hble := hmax i hiC
+            linarith [(hab i hiB).2.2.1]
+          exact ⟨hxa.le, (hab i hiB).2.1, (hab i hiB).2.2.1, (hab i hiB).2.2.2⟩
+        · intro i hi
+          exact ((Finset.mem_filter.mp hi).2).le
+        · intro i hi
+          have hiB : i ∈ B := hsub hi
+          have hle : ((B1.filter (fun j => a i ≤ Y j ∧ Y j ≤ b i)).card : ℝ) ≤
+              ((B.filter (fun j => a i ≤ Y j ∧ Y j ≤ b i)).card : ℝ) := by
+            exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hsub)
+          have hmul : 2 * D * ((B1.filter (fun j => a i ≤ Y j ∧ Y j ≤ b i)).card : ℝ) ≤
+              2 * D * ((B.filter (fun j => a i ≤ Y j ∧ Y j ≤ b i)).card : ℝ) :=
+            mul_le_mul_of_nonneg_left hle (by positivity)
+          linarith [hbad i hiB]
+      have hsplit : (B.card : ℝ) = ((B \ B1).card : ℝ) + (B1.card : ℝ) := by
+        have h := Finset.card_sdiff_add_card_eq_card hsub
+        exact_mod_cast h.symm
+      rw [hsplit, mul_add]
+      linarith
+    · rw [Finset.not_nonempty_iff_eq_empty] at hne
+      subst hne
+      simp
+      linarith
 
 theorem OMA.solution : OMA.R_Erdos409_erdos_409_variants_sigma_termination_R2_H2_R3_H1_R3_H3_R1.H1 := by
-  intro S F Y k H D hH hD hcard hY
+  classical
+  intro S F Y k H D hH hD hk hY
   dsimp only
   set V := S.filter fun i => ∀ a b : ℝ, 0 ≤ a → a ≤ Y i → Y i ≤ b → b ≤ 2 * H →
     b - a ≤ 2 * D * (((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card) : ℝ)
-  set Bad := S.filter fun i => ¬ (∀ a b : ℝ, 0 ≤ a → a ≤ Y i → Y i ≤ b → b ≤ 2 * H →
-    b - a ≤ 2 * D * (((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card) : ℝ))
-  have hS_split : S.card = V.card + Bad.card :=
-    (card_filter_add_card_filter_not (s := S) (p := fun i => ∀ a b : ℝ, 0 ≤ a → a ≤ Y i →
-      Y i ≤ b → b ≤ 2 * H → b - a ≤ 2 * D * (((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card) : ℝ))).symm
-  have hfiber : ∀ c ∈ S.image F,
-      D * ((Bad.filter fun i => F i = c).card : ℝ) ≤ 4 * H := by
+  have hVS : V ⊆ S := Finset.filter_subset _ _
+  have hdiff : (S.card : ℝ) - (V.card : ℝ) = ((S \ V).card : ℝ) := by
+    have h := Finset.card_sdiff_add_card_eq_card hVS
+    have hR : ((S \ V).card : ℝ) + (V.card : ℝ) = (S.card : ℝ) := by exact_mod_cast h
+    linarith
+  have hfiber : ((S \ V).card : ℝ) = ∑ c ∈ S.image F, (((S \ V).filter (fun i => F i = c)).card : ℝ) := by
+    have h := Finset.card_eq_sum_card_fiberwise (f := F) (s := S \ V) (t := S.image F)
+      (fun i hi => Finset.mem_image_of_mem F (Finset.mem_sdiff.mp hi).1)
+    exact_mod_cast h
+  have hper : ∀ c ∈ S.image F, (((S \ V).filter (fun i => F i = c)).card : ℝ) ≤ 4 * H / D := by
     intro c _
-    set T := S.filter fun i => F i = c
-    have hYT : ∀ i ∈ T, 0 ≤ Y i ∧ Y i ≤ 2 * H := fun i hi => hY i (mem_filter.mp hi).1
-    have hL := left_bad_bound T Y (2 * H) D (by linarith) hD hYT
-    have hR := right_bad_bound T Y (2 * H) D (by linarith) hD hYT
-    set L := T.filter fun i =>
-      ∃ a : ℝ, 0 ≤ a ∧ a ≤ Y i ∧
-        D * ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) < Y i - a
-    set R := T.filter fun i =>
-      ∃ b : ℝ, Y i ≤ b ∧ b ≤ 2 * H ∧
-        D * ((T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b).card : ℝ) < b - Y i
-    have hsub : (Bad.filter fun i => F i = c) ⊆ L ∪ R := by
+    set B := (S \ V).filter (fun i => F i = c)
+    have hB_bad : ∀ i ∈ B, ∃ a b : ℝ, 0 ≤ a ∧ a ≤ Y i ∧ Y i ≤ b ∧ b ≤ 2 * H ∧
+        2 * D * ((B.filter (fun j => a ≤ Y j ∧ Y j ≤ b)).card : ℝ) < b - a := by
       intro i hi
-      have hiBad : i ∈ Bad := (mem_filter.mp hi).1
-      have hFi : F i = c := (mem_filter.mp hi).2
-      have hiS : i ∈ S := (mem_filter.mp hiBad).1
-      have hiT : i ∈ T := mem_filter.mpr ⟨hiS, hFi⟩
-      have hnot := (mem_filter.mp hiBad).2
+      have hiSV : i ∈ S \ V := (Finset.mem_filter.mp hi).1
+      have hFi : F i = c := (Finset.mem_filter.mp hi).2
+      have hiS : i ∈ S := (Finset.mem_sdiff.mp hiSV).1
+      have hiV : i ∉ V := (Finset.mem_sdiff.mp hiSV).2
+      have hnot : ¬ ∀ a b : ℝ, 0 ≤ a → a ≤ Y i → Y i ≤ b → b ≤ 2 * H →
+          b - a ≤ 2 * D * (((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card) : ℝ) := by
+        intro hall
+        exact hiV (Finset.mem_filter.mpr ⟨hiS, hall⟩)
       push Not at hnot
-      obtain ⟨a, b, ha0, haY, hYb, hbH, hlt⟩ := hnot
-      have hsubL : (T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i) ⊆
-          (S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i) := by
+      obtain ⟨a, b, ha, haY, hYb, hb, hlt⟩ := hnot
+      refine ⟨a, b, ha, haY, hYb, hb, ?_⟩
+      have hsubB : B.filter (fun j => a ≤ Y j ∧ Y j ≤ b) ⊆
+          S.filter (fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i) := by
         intro j hj
-        have ⟨hjT, h1, h2⟩ := mem_filter.mp hj
-        have ⟨hjS, hFj⟩ := mem_filter.mp hjT
-        exact mem_filter.mpr ⟨hjS, h1, h2.trans hYb, hFj.trans hFi.symm⟩
-      have hsubR : (T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b) ⊆
-          (S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i) := by
-        intro j hj
-        have ⟨hjT, h1, h2⟩ := mem_filter.mp hj
-        have ⟨hjS, hFj⟩ := mem_filter.mp hjT
-        exact mem_filter.mpr ⟨hjS, haY.trans h1, h2, hFj.trans hFi.symm⟩
-      have hcL : ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) ≤
-          ((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card : ℝ) :=
-        Nat.cast_le.mpr (card_le_card hsubL)
-      have hcR : ((T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b).card : ℝ) ≤
-          ((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card : ℝ) :=
-        Nat.cast_le.mpr (card_le_card hsubR)
-      by_cases hcase : D * ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) < Y i - a
-      · exact mem_union_left R (mem_filter.mpr ⟨hiT, a, ha0, haY, hcase⟩)
-      · apply mem_union_right L
-        refine mem_filter.mpr ⟨hiT, b, hYb, hbH, ?_⟩
-        have hD1 : D * ((T.filter fun j => a ≤ Y j ∧ Y j ≤ Y i).card : ℝ) ≤
-            D * ((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card : ℝ) :=
-          mul_le_mul_of_nonneg_left hcL hD.le
-        have hD2 : D * ((T.filter fun j => Y i ≤ Y j ∧ Y j ≤ b).card : ℝ) ≤
-            D * ((S.filter fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i).card : ℝ) :=
-          mul_le_mul_of_nonneg_left hcR hD.le
-        linarith
-    have hcard_le : ((Bad.filter fun i => F i = c).card : ℝ) ≤ (L.card : ℝ) + (R.card : ℝ) := by
-      have := (card_le_card hsub).trans (card_union_le L R)
-      exact_mod_cast this
-    calc D * ((Bad.filter fun i => F i = c).card : ℝ)
-        ≤ D * ((L.card : ℝ) + (R.card : ℝ)) := mul_le_mul_of_nonneg_left hcard_le hD.le
-      _ = D * (L.card : ℝ) + D * (R.card : ℝ) := mul_add _ _ _
-      _ ≤ 2 * H + 2 * H := add_le_add hL hR
-      _ = 4 * H := by ring
-  have hBad_card : Bad.card = ∑ c ∈ S.image F, (Bad.filter fun i => F i = c).card := by
-    rw [← card_biUnion]
-    · congr 1
-      ext i
-      simp only [mem_biUnion, mem_image, mem_filter]
-      constructor
-      · intro hi
-        exact ⟨F i, ⟨i, (mem_filter.mp hi).1, rfl⟩, hi, rfl⟩
-      · rintro ⟨_, _, hi, _⟩
-        exact hi
-    · intro c₁ _ c₂ _ hne
-      exact Finset.disjoint_left.mpr fun i hi₁ hi₂ => hne ((mem_filter.mp hi₁).2.symm.trans (mem_filter.mp hi₂).2)
-  have hDBad : D * (Bad.card : ℝ) ≤ 4 * (k : ℝ) * H := by
-    have hsum_cast : (Bad.card : ℝ) = ∑ c ∈ S.image F, ((Bad.filter fun i => F i = c).card : ℝ) := by
-      rw [hBad_card]; push_cast; rfl
-    rw [hsum_cast, mul_sum]
-    calc ∑ c ∈ S.image F, D * ((Bad.filter fun i => F i = c).card : ℝ)
-        ≤ ∑ _c ∈ S.image F, (4 * H) := sum_le_sum hfiber
-      _ = ((S.image F).card : ℝ) * (4 * H) := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ (k : ℝ) * (4 * H) := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (by linarith)
-      _ = 4 * (k : ℝ) * H := by ring
-  have hBad_le : (Bad.card : ℝ) ≤ 4 * (k : ℝ) * H / D := by
+        rw [Finset.mem_filter] at hj ⊢
+        have hjSV : j ∈ S \ V := (Finset.mem_filter.mp hj.1).1
+        have hFj : F j = c := (Finset.mem_filter.mp hj.1).2
+        exact ⟨(Finset.mem_sdiff.mp hjSV).1, hj.2.1, hj.2.2, by rw [hFj, hFi]⟩
+      have hcle : ((B.filter (fun j => a ≤ Y j ∧ Y j ≤ b)).card : ℝ) ≤
+          ((S.filter (fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i)).card : ℝ) := by
+        exact_mod_cast Finset.card_le_card hsubB
+      have hmul : 2 * D * ((B.filter (fun j => a ≤ Y j ∧ Y j ≤ b)).card : ℝ) ≤
+          2 * D * ((S.filter (fun j => a ≤ Y j ∧ Y j ≤ b ∧ F j = F i)).card : ℝ) :=
+        mul_le_mul_of_nonneg_left hcle (by positivity)
+      linarith
+    choose a b hab using hB_bad
+    have hbound := greedy_cover_bound Y (fun i => if h : i ∈ B then a i h else 0)
+      (fun i => if h : i ∈ B then b i h else 0) H D hD B.card B 0 0 le_rfl le_rfl le_rfl (by linarith)
+      (by
+        intro i hi
+        simp only [dif_pos hi]
+        exact ⟨(hab i hi).1, (hab i hi).2.1, (hab i hi).2.2.1, (hab i hi).2.2.2.1⟩)
+      (by
+        intro i hi
+        exact (hY i (Finset.mem_sdiff.mp (Finset.mem_filter.mp hi).1).1).1)
+      (by
+        intro i hi
+        simp only [dif_pos hi]
+        exact (hab i hi).2.2.2.2)
     rw [le_div_iff₀ hD]
     linarith
-  have hS_cast : (S.card : ℝ) = (V.card : ℝ) + (Bad.card : ℝ) := by exact_mod_cast hS_split
+  have hsum : ((S \ V).card : ℝ) ≤ ((S.image F).card : ℝ) * (4 * H / D) := by
+    rw [hfiber]
+    calc ∑ c ∈ S.image F, (((S \ V).filter (fun i => F i = c)).card : ℝ)
+        ≤ ∑ _c ∈ S.image F, (4 * H / D) := Finset.sum_le_sum hper
+      _ = ((S.image F).card : ℝ) * (4 * H / D) := by simp [Finset.sum_const, nsmul_eq_mul]
+  have hkR : ((S.image F).card : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+  have h4HD : 0 ≤ 4 * H / D := by positivity
+  have hmul : ((S.image F).card : ℝ) * (4 * H / D) ≤ (k : ℝ) * (4 * H / D) :=
+    mul_le_mul_of_nonneg_right hkR h4HD
+  have heq : (k : ℝ) * (4 * H / D) = 4 * (k : ℝ) * H / D := by ring
   linarith
