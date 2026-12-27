@@ -1,3 +1,4 @@
+-- Credit: @chrisneeley
 -- Credit: @bigdegenenergy
 -- Source: https://mathoverflow.net/questions/500472
 import OMAReductions.R_mo_500472_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H3_R1_H3_R1_H1_R1_H1_R1_H1_R1
