@@ -1756,13 +1756,157 @@ theorem seed13 : Seeded case13 :=
   start (g:=6) (k:=24) (n:=2346) (last:=11)
     (L:=[1, 3, 7, 9, 11]) (D:=[13, 21, 33, 39, 63, 77, 91, 99, 117, 143, 231, 273, 429, 693]) (by decide +kernel)
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 40000000 in
-theorem boot13_1 : scanBoot1 case13 = true := by decide +kernel
+theorem testOdd_add (f : ℕ → Bool) (a b s : ℕ) :
+    testOdd f (a + b) s = (testOdd f a s && testOdd f b (s + 2 * a)) := by
+  induction a generalizing s with
+  | zero => simp [testOdd]
+  | succ a ih =>
+    rw [show a + 1 + b = (a + b) + 1 by omega, testOdd, testOdd, ih, Bool.and_assoc,
+      show s + 2 + 2 * a = s + 2 * (a + 1) by omega]
+
+theorem powLoop_step {p cap m s orig : ℕ} {f : ℕ → ℕ → Bool} {n : ℕ}
+    (h1 : (Nat.ble cap (m * p) || f (m * p) (s * p + orig)) = true)
+    (h2 : powLoop p cap f n (m * p) (s * p + orig) orig = true) :
+    powLoop p cap f (n + 1) m s orig = true := by
+  rw [powLoop]
+  simp only [Bool.or_eq_true, Bool.and_eq_true] at h1 ⊢
+  rcases h1 with hcap | hf
+  · exact Or.inl hcap
+  · exact Or.inr ⟨hf, h2⟩
+
+def boot13_f (t : ℕ) : Bool :=
+  !(rough t) || powers t 220000000000 9009 17472 (bootstrap 7 (t + 2))
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 40000000 in
-theorem boot13_2 : scanBoot2 case13 = true := by decide +kernel
+theorem boot13_s_a : testOdd boot13_f 8 15 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_b : testOdd boot13_f 3 31 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_c : testOdd boot13_f 2 37 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_d : testOdd boot13_f 2 41 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_e : testOdd boot13_f 3 45 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_f : testOdd boot13_f 5 51 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_g : testOdd boot13_f 5 61 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_h : testOdd boot13_f 10 71 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_i : testOdd boot13_f 10 91 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_t0 : testOdd boot13_f 15 111 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_s_t1 : testOdd boot13_f 15 141 = true := by decide +kernel
+
+theorem boot13_1_9009 : bootstrap 8 15 9009 17472 = true := by
+  have h1 : testOdd boot13_f 11 15 = true := by
+    rw [show (11 : ℕ) = 8 + 3 by decide, testOdd_add, boot13_s_a, boot13_s_b]; rfl
+  have h2 : testOdd boot13_f 13 15 = true := by
+    rw [show (13 : ℕ) = 11 + 2 by decide, testOdd_add, h1, boot13_s_c]; rfl
+  have h3 : testOdd boot13_f 15 15 = true := by
+    rw [show (15 : ℕ) = 13 + 2 by decide, testOdd_add, h2, boot13_s_d]; rfl
+  have h4 : testOdd boot13_f 18 15 = true := by
+    rw [show (18 : ℕ) = 15 + 3 by decide, testOdd_add, h3, boot13_s_e]; rfl
+  have h5 : testOdd boot13_f 23 15 = true := by
+    rw [show (23 : ℕ) = 18 + 5 by decide, testOdd_add, h4, boot13_s_f]; rfl
+  have h6 : testOdd boot13_f 28 15 = true := by
+    rw [show (28 : ℕ) = 23 + 5 by decide, testOdd_add, h5, boot13_s_g]; rfl
+  have h7 : testOdd boot13_f 38 15 = true := by
+    rw [show (38 : ℕ) = 28 + 10 by decide, testOdd_add, h6, boot13_s_h]; rfl
+  have h8 : testOdd boot13_f 48 15 = true := by
+    rw [show (48 : ℕ) = 38 + 10 by decide, testOdd_add, h7, boot13_s_i]; rfl
+  have h9 : testOdd boot13_f 63 15 = true := by
+    rw [show (63 : ℕ) = 48 + 15 by decide, testOdd_add, h8, boot13_s_t0]; rfl
+  have h10 : testOdd boot13_f 78 15 = true := by
+    rw [show (78 : ℕ) = 63 + 15 by decide, testOdd_add, h9, boot13_s_t1]; rfl
+  have hhi : min (220000000000 / 9009 + 1) (ceiling 9009 (17472 / (2 * 9009 - 17472) + 1 + 1) 5) = 170 := by decide +kernel
+  have hpre : (Nat.ble 9009 9009 && (Nat.ble (17472 + 1152) (2 * 9009) || Nat.ble (24 * ceiling 9009 (17472 / (2 * 9009 - 17472) + 1 + 1) 5) 9009)) = true := by decide +kernel
+  unfold bootstrap testRange
+  rw [hhi, hpre, Bool.true_and]
+  have hr : (let s := if Nat.beq (15 % 2) 1 then 15 else 15 + 1; testOdd (fun t => !(rough t) || powers t 220000000000 9009 17472 (bootstrap 7 (t + 2))) ((170 - s + 1) / 2) s) = true := by
+    exact h10
+  rw [hr, Bool.or_true]
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_1_11_1_13_2 :
+    powLoop 13 ((10^21 - 1) / (13^5) + 1) (fun m s => bootstrap 8 15 m s) 29 9009 17472 1248 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_1_11_2 :
+    powLoop 11 ((10^21 - 1) / (13^5) + 1) (fun m s => powers 13 ((10^21 - 1) / (13^5) + 1) m s fun m s => bootstrap 8 15 m s) 29 693 1248 104 = true := by decide +kernel
+
+theorem boot13_1 : scanBoot1 case13 = true := by
+  unfold scanBoot1 case13
+  dsimp only
+  have h9 : (Nat.ble ((10^21 - 1) / (13^5) + 1) (9 * 7 * 11 * 13) || bootstrap 8 15 (9 * 7 * 11 * 13) (((13 * 7 + 13) * 11 + (13 * 7 + 13)) * 13 + ((13 * 7 + 13) * 11 + (13 * 7 + 13)))) = true := by
+    rw [show 9 * 7 * 11 * 13 = 9009 by decide, show ((13 * 7 + 13) * 11 + (13 * 7 + 13)) * 13 + ((13 * 7 + 13) * 11 + (13 * 7 + 13)) = 17472 by decide, boot13_1_9009, Bool.or_true]
+  have h13 : powers 13 ((10^21 - 1) / (13^5) + 1) (9 * 7 * 11) ((13 * 7 + 13) * 11 + (13 * 7 + 13)) (fun m s => bootstrap 8 15 m s) = true :=
+    powers_split h9 boot13_1_11_1_13_2
+  have h11 : powers 11 ((10^21 - 1) / (13^5) + 1) (9 * 7) (13 * 7 + 13) (fun m s => powers 13 ((10^21 - 1) / (13^5) + 1) m s fun m s => bootstrap 8 15 m s) = true :=
+    powers_split (by rw [h13, Bool.or_true]) boot13_1_11_2
+  rw [h11, Bool.or_true]
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_2_7_2_11_1_13_1 :
+    (Nat.ble ((10^21 - 1) / (13^5) + 1) (441 * 11 * 13) ||
+      bootstrap 8 15 (441 * 11 * 13) ((741 * 11 + 741) * 13 + (741 * 11 + 741))) = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_2_7_2_11_1_13_2 :
+    powLoop 13 ((10^21 - 1) / (13^5) + 1) (fun m s => bootstrap 8 15 m s) 29 (441 * 11 * 13) ((741 * 11 + 741) * 13 + (741 * 11 + 741)) (741 * 11 + 741) = true := by decide +kernel
+
+theorem boot13_2_7_2_11_1 :
+    (Nat.ble ((10^21 - 1) / (13^5) + 1) (441 * 11) ||
+      powers 13 ((10^21 - 1) / (13^5) + 1) (441 * 11) (741 * 11 + 741) fun m s => bootstrap 8 15 m s) = true := by
+  have h13 : powers 13 ((10^21 - 1) / (13^5) + 1) (441 * 11) (741 * 11 + 741) (fun m s => bootstrap 8 15 m s) = true :=
+    powers_split boot13_2_7_2_11_1_13_1 boot13_2_7_2_11_1_13_2
+  rw [h13, Bool.or_true]
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_2_7_2_11_2 :
+    powLoop 11 ((10^21 - 1) / (13^5) + 1) (fun m s => powers 13 ((10^21 - 1) / (13^5) + 1) m s fun m s => bootstrap 8 15 m s) 29 (441 * 11) (741 * 11 + 741) 741 = true := by decide +kernel
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 40000000 in
+theorem boot13_2_7_3 :
+    powLoop 7 ((10^21 - 1) / (13^5) + 1) (fun m s => powers 11 ((10^21 - 1) / (13^5) + 1) m s fun m s => powers 13 ((10^21 - 1) / (13^5) + 1) m s fun m s => bootstrap 8 15 m s) 28 441 741 13 = true := by decide +kernel
+
+theorem boot13_2 : scanBoot2 case13 = true := by
+  unfold scanBoot2 case13
+  dsimp only
+  apply powLoop_step
+  · have h11 : powers 11 ((10^21 - 1) / (13^5) + 1) (9 * 7 * 7) ((13 * 7 + 13) * 7 + 13) (fun m s => powers 13 ((10^21 - 1) / (13^5) + 1) m s fun m s => bootstrap 8 15 m s) = true :=
+      powers_split boot13_2_7_2_11_1 boot13_2_7_2_11_2
+    rw [h11, Bool.or_true]
+  · exact boot13_2_7_3
 
 theorem boot13 : scanBoot case13 = true := powers_split boot13_1 boot13_2
 
