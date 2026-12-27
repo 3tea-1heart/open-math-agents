@@ -70298,6 +70298,21 @@
     "mradon1337"
    ],
    "issue": 207174
+  },
+  "mo-326936": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/326936",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207175"
+   ],
+   "reason": "Community review (issue 207175): **Lean (`main`):** `∃ c : V → Finset ℕ, (∀ v, (c v).card = w v) ∧ (∀ u v, G.Adj u v → Disjoint ...) ∧ (∀ v, c v ⊆ Finset.range (sup ... w x + ∑ u ∈ neighborFinset x, w u))` **Source:** \"By generalizing the well-known greedy coloring algorithm to weighted graphs, one obtains the upper bound $\\chi(G,w) \\le \\max_v \\{w(v)+w(N(v))\\}$\". https://mathoverflow.net/questions/326936 (2019-04-02) **Why:** The graph bound is asserted with its greedy proof idea; the actual question (hypergraphs) is not formalized. mo-126796: FAITHFUL mo-327550: FAITHFUL mo-436269: FAITHFUL mo-202089: FAITHFUL Checked against the source: `main` asserts the weighted greedy bound χ(G,w) ≤ max_v (w(v) + w(N(v))) for graphs. The question (2019-04-02) states this bound as known: \"By generalizing the well-known greedy coloring algorithm to weighted graphs, one obtains the upper bound χ(G,w) ≤ max_v {w(v)+w(N(v))}\". What it actually asks is a similar bound for weighted hypergraphs (\"What is a similar upper bound for the weighted chromatic number of a hypergraph?\"), and that is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before fil…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207175
   }
  },
  "checked": {
