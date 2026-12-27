@@ -3,7 +3,7 @@ import FormalConjectures.Wikipedia.Hadamard
 -- Problem: Hadamard's conjecture — first cases
 -- Upstream: formal-conjectures FormalConjectures/Wikipedia/Hadamard.lean:142 (declaration Hadamard.HadamardConjecture.variants.first_cases)
 -- Credit: @koolkao (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/8a1fe9c76856fba078a5ccf127d92c40e9f48c59/proofs/Hadamard.HadamardConjecture.variants.first_cases.lean (via LTS Wiki)
 
 /-!
 # Hadamard matrices of every order `4k`, `k ≤ 166`
@@ -25,7 +25,8 @@ then pass to a real matrix with `|det| = n ^ (n / 2)`.
   from relative difference sets (`q24`).
 
 The sequence data were taken from the tables compiled in SageMath and checked here by the kernel.
-All Lean code is original.
+The constructions and data are from @koolkao's proof. This revision classifies
+odd k once, so only exceptional orders need individual certificates.
 -/
 
 open Matrix Finset
@@ -741,441 +742,186 @@ theorem hex4_149 : HexI (4 * 149) := q0 (by norm_num) (q29 147
   (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   (by decide +kernel))
 
-/- ### One construction for each odd `k ≤ 165` (except `k = 101, 149`) -/
-
-theorem hex4_1 : HexI (4 * 1) := by
-  have : Fact (Nat.Prime 3) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 3 (by norm_num))
-
-theorem hex4_3 : HexI (4 * 3) := by
-  have : Fact (Nat.Prime 11) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 11 (by norm_num))
-
-theorem hex4_5 : HexI (4 * 5) := by
-  have : Fact (Nat.Prime 19) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 19 (by norm_num))
-
-theorem hex4_7 : HexI (4 * 7) := by
-  have : Fact (Nat.Prime 13) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 13 (by norm_num))
-
-theorem hex4_9 : HexI (4 * 9) := by
-  have : Fact (Nat.Prime 17) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 17 (by norm_num))
-
-theorem hex4_11 : HexI (4 * 11) := by
-  have : Fact (Nat.Prime 43) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 43 (by norm_num))
-
-/-- Goethals–Seidel, data: will. -/
-theorem hex4_13 : HexI (4 * 13) := q0 (by norm_num) (q3 12
-  720
-  7470
-  3804
-  3804
-  (by decide +kernel))
-
-theorem hex4_15 : HexI (4 * 15) := by
-  have : Fact (Nat.Prime 59) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 59 (by norm_num))
-
-theorem hex4_17 : HexI (4 * 17) := by
-  have : Fact (Nat.Prime 67) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 67 (by norm_num))
-
-theorem hex4_19 : HexI (4 * 19) := by
-  have : Fact (Nat.Prime 37) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 37 (by norm_num))
-
-theorem hex4_21 : HexI (4 * 21) := by
-  have : Fact (Nat.Prime 83) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 83 (by norm_num))
-
-/-- Goethals–Seidel, data: will. -/
-theorem hex4_23 : HexI (4 * 23) := q0 (by norm_num) (q3 22
-  3909084
-  4817298
-  1877304
-  1146504
-  (by decide +kernel))
-
-/-- Goethals–Seidel, data: will. -/
-theorem hex4_25 : HexI (4 * 25) := q0 (by norm_num) (q3 24
-  2805072
-  14287212
-  7090392
-  23266074
-  (by decide +kernel))
-
-theorem hex4_27 : HexI (4 * 27) := by
-  have : Fact (Nat.Prime 107) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 107 (by norm_num))
-
-/-- Goethals–Seidel, data: will. -/
-theorem hex4_29 : HexI (4 * 29) := q0 (by norm_num) (q3 28
-  120974136
-  389286714
-  39587472
-  228725100
-  (by decide +kernel))
-
-theorem hex4_31 : HexI (4 * 31) := by
-  have : Fact (Nat.Prime 61) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 61 (by norm_num))
-
-theorem hex4_33 : HexI (4 * 33) := by
-  have : Fact (Nat.Prime 131) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 131 (by norm_num))
-
-theorem hex4_35 : HexI (4 * 35) := by
-  have : Fact (Nat.Prime 139) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 139 (by norm_num))
-
-theorem hex4_37 : HexI (4 * 37) := by
-  have : Fact (Nat.Prime 73) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 73 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_39 : HexI (4 * 39) := q0 (by norm_num) (q3 38
-  499333381584
-  344751321154
-  473212019336
-  468701397222
-  (by decide +kernel))
-
-theorem hex4_41 : HexI (4 * 41) := by
-  have : Fact (Nat.Prime 163) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 163 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_43 : HexI (4 * 43) := q0 (by norm_num) (q3 42
-  5117392458156
-  5117392458156
-  3755977809018
-  1395688473793
-  (by decide +kernel))
-
-theorem hex4_45 : HexI (4 * 45) := by
-  have : Fact (Nat.Prime 179) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 179 (by norm_num))
-
-/-- Goethals–Seidel, data: tseq. -/
-theorem hex4_47 : HexI (4 * 47) := q0 (by norm_num) (q3 46
-  65168284714926
-  52206268122953
-  65168286021713
-  88531205687113
-  (by decide +kernel))
-
-theorem hex4_49 : HexI (4 * 49) := by
-  have : Fact (Nat.Prime 97) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 97 (by norm_num))
-
-theorem hex4_51 : HexI (4 * 51) := by
-  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 101 (by norm_num))
-
-theorem hex4_53 : HexI (4 * 53) := by
-  have : Fact (Nat.Prime 211) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 211 (by norm_num))
-
-theorem hex4_55 : HexI (4 * 55) := by
-  have : Fact (Nat.Prime 109) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 109 (by norm_num))
-
-theorem hex4_57 : HexI (4 * 57) := by
-  have : Fact (Nat.Prime 227) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 227 (by norm_num))
-
-/-- Goethals–Seidel, data: tseq. -/
-theorem hex4_59 : HexI (4 * 59) := q0 (by norm_num) (q3 58
-  437091855667246112
-  235746216561030177
-  437091855960427487
-  340714535449211937
-  (by decide +kernel))
-
-/-- Goethals–Seidel, data: will. -/
-theorem hex4_61 : HexI (4 * 61) := q0 (by norm_num) (q3 60
-  980244285659567724
-  980244285659567724
-  2108698770711933102
-  197144238501760848
-  (by decide +kernel))
-
-theorem hex4_63 : HexI (4 * 63) := by
-  have : Fact (Nat.Prime 251) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 251 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_65 : HexI (4 * 65) := q0 (by norm_num) (q3 64
-  32374889200631854576
-  12701519162707093890
-  784179586197400812
-  6709323671786651200
-  (by decide +kernel))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_67 : HexI (4 * 67) := q0 (by norm_num) (q3 66
-  61808106872519771730
-  7860292854920327566
-  114717466348671366736
-  7339548030373285052
-  (by decide +kernel))
-
-theorem hex4_69 : HexI (4 * 69) := by
-  have : Fact (Nat.Prime 137) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 137 (by norm_num))
-
-theorem hex4_71 : HexI (4 * 71) := by
-  have : Fact (Nat.Prime 283) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 283 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_73 : HexI (4 * 73) := q0 (by norm_num) (q3 72
-  9042599403342592790176
-  1715294641098217138176
-  8094605636775596943008
-  23389805723951640927
-  (by decide +kernel))
-
-theorem hex4_75 : HexI (4 * 75) := by
-  have : Fact (Nat.Prime 149) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 149 (by norm_num))
-
-theorem hex4_77 : HexI (4 * 77) := by
-  have : Fact (Nat.Prime 307) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 307 (by norm_num))
-
-theorem hex4_79 : HexI (4 * 79) := by
-  have : Fact (Nat.Prime 157) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 157 (by norm_num))
-
-theorem hex4_81 : HexI (4 * 81) := gs2_hex 8 8
-  630468148537486398168526
-  1226581758506390952120905
-  232077170398846333815429
-  2068856789973291790370563
-  (by decide +kernel)
-
-theorem hex4_83 : HexI (4 * 83) := by
-  have : Fact (Nat.Prime 331) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 331 (by norm_num))
-
-/-- Goethals–Seidel, data: cw5x17. -/
-theorem hex4_85 : HexI (4 * 85) := q0 (by norm_num) (q3 84
-  10567595096845848461833734
-  5650498296529939301492103
-  16757381391207689656606205
-  2181127822973122937392765
-  (by decide +kernel))
-
-theorem hex4_87 : HexI (4 * 87) := by
-  have : Fact (Nat.Prime 347) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 347 (by norm_num))
-
-/-- Goethals–Seidel, data: tseq. -/
-theorem hex4_89 : HexI (4 * 89) := q0 (by norm_num) (q3 88
-  113974647585430478000108224
-  421700132593588082370006335
-  113974647201934702312279359
-  197269887432597830407146815
-  (by decide +kernel))
-
-theorem hex4_91 : HexI (4 * 91) := by
-  have : Fact (Nat.Prime 181) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 181 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_93 : HexI (4 * 93) := q0 (by norm_num) (q3 92
-  2598311555733345003793503866
-  3997333041610256279656339788
-  9791329286632119855180460524
-  5606887207705569911202946152
-  (by decide +kernel))
-
-theorem hex4_95 : HexI (4 * 95) := by
-  have : Fact (Nat.Prime 379) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 379 (by norm_num))
-
-theorem hex4_97 : HexI (4 * 97) := by
-  have : Fact (Nat.Prime 193) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 193 (by norm_num))
-
-theorem hex4_99 : HexI (4 * 99) := by
-  have : Fact (Nat.Prime 197) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 197 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_103 : HexI (4 * 103) := q0 (by norm_num) (q3 102
-  7794179692703159759099620882872
-  443043060329971472411804821444
-  7882672018541227811069763415694
-  9021438811519065711278011865630
-  (by decide +kernel))
-
-theorem hex4_105 : HexI (4 * 105) := by
-  have : Fact (Nat.Prime 419) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 419 (by norm_num))
-
-/-- Goethals–Seidel, data: tseq. -/
-theorem hex4_107 : HexI (4 * 107) := q0 (by norm_num) (q3 106
-  119248894060070021979558352815746
-  63299323569783054129665832089981
-  119248894061210615305632627521917
-  98959953258289715935848051472765
-  (by decide +kernel))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_109 : HexI (4 * 109) := q0 (by norm_num) (q3 108
-  123459675551352000816092535023078
-  133430319674679116411051224115224
-  441819033027258125526959733944914
-  230730465453557616443923388797274
-  (by decide +kernel))
-
-theorem hex4_111 : HexI (4 * 111) := by
-  have : Fact (Nat.Prime 443) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 443 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_113 : HexI (4 * 113) := q0 (by norm_num) (q3 112
-  3344197861305871323060357997126506
-  7986437295470406459173996972920784
-  4990453293018079577299979729491238
-  9291803127227728181044594075947476
-  (by decide +kernel))
-
-theorem hex4_115 : HexI (4 * 115) := by
-  have : Fact (Nat.Prime 229) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 229 (by norm_num))
-
-theorem hex4_117 : HexI (4 * 117) := by
-  have : Fact (Nat.Prime 467) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 467 (by norm_num))
-
-/-- Goethals–Seidel, data: cw7x17. -/
-theorem hex4_119 : HexI (4 * 119) := q0 (by norm_num) (q3 118
-  359802979893708438310212668804752794
-  404230419027649635635704678547092151
-  643261204488558214325666905744822693
-  599442256243051743344440642480621193
-  (by decide +kernel))
-
-theorem hex4_121 : HexI (4 * 121) := by
-  have : Fact (Nat.Prime 241) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 241 (by norm_num))
-
-theorem hex4_123 : HexI (4 * 123) := by
-  have : Fact (Nat.Prime 491) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 491 (by norm_num))
-
-theorem hex4_125 : HexI (4 * 125) := by
-  have : Fact (Nat.Prime 499) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 499 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_127 : HexI (4 * 127) := q0 (by norm_num) (q3 126
-  30790515292689894969866990722818747158
-  164553985446118980021128635465599674774
-  170031998885396078193270883716963993398
-  144750698989741433121040559526395792544
-  (by decide +kernel))
-
-theorem hex4_129 : HexI (4 * 129) := by
-  have : Fact (Nat.Prime 257) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 257 (by norm_num))
-
-theorem hex4_131 : HexI (4 * 131) := by
-  have : Fact (Nat.Prime 523) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 523 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_133 : HexI (4 * 133) := q0 (by norm_num) (q3 132
-  7942647804560016447713734847576855692612
-  6380609705683622259289542672990016437768
-  1403403954254707772143955877925547868370
-  8097323306954330336317689630496586843542
-  (by decide +kernel))
-
-theorem hex4_135 : HexI (4 * 135) := by
-  have : Fact (Nat.Prime 269) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 269 (by norm_num))
-
-theorem hex4_137 : HexI (4 * 137) := by
-  have : Fact (Nat.Prime 547) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 547 (by norm_num))
-
-theorem hex4_139 : HexI (4 * 139) := by
-  have : Fact (Nat.Prime 277) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 277 (by norm_num))
-
-theorem hex4_141 : HexI (4 * 141) := by
-  have : Fact (Nat.Prime 563) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 563 (by norm_num))
-
-theorem hex4_143 : HexI (4 * 143) := by
-  have : Fact (Nat.Prime 571) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 571 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_145 : HexI (4 * 145) := q0 (by norm_num) (q3 144
-  23579831101534759513072580534518622313392700
-  3823609839665890011129782742117883110984718
-  35242117700903372516339130846979766794085200
-  17993423883908222951078322874238521148600676
-  (by decide +kernel))
-
-theorem hex4_147 : HexI (4 * 147) := by
-  have : Fact (Nat.Prime 587) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 587 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_151 : HexI (4 * 151) := q0 (by norm_num) (q3 150
-  1144267159190969317896070117456432421177003314
-  720663383830420833255545847144864618580641812
-  2486594102399190239895960764092477504680166398
-  1846614654125591630493096650747539574244785736
-  (by decide +kernel))
-
-/-- Goethals–Seidel, data: cw9x17. -/
-theorem hex4_153 : HexI (4 * 153) := q0 (by norm_num) (q3 152
-  4099740666797090884077736836929091454289979290
-  5011548844889436015451228469271824981868088395
-  605884980572856658443354005787406617452730057
-  1700890339459985114906209909947831493758352665
-  (by decide +kernel))
-
-theorem hex4_155 : HexI (4 * 155) := by
-  have : Fact (Nat.Prime 619) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 619 (by norm_num))
-
-theorem hex4_157 : HexI (4 * 157) := by
-  have : Fact (Nat.Prime 313) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 313 (by norm_num))
-
-theorem hex4_159 : HexI (4 * 159) := by
-  have : Fact (Nat.Prime 317) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q2 317 (by norm_num))
-
-theorem hex4_161 : HexI (4 * 161) := by
-  have : Fact (Nat.Prime 643) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 643 (by norm_num))
-
-/-- Goethals–Seidel, data: skew. -/
-theorem hex4_163 : HexI (4 * 163) := q0 (by norm_num) (q3 162
-  1664259177461776699951958694591402940219036787638
-  6216067312173878904540994703258213788490468754946
-  10385147151030179519217636758261853422182935052370
-  3461422350741554151044530629799274536264528082016
-  (by decide +kernel))
-
-theorem hex4_165 : HexI (4 * 165) := by
-  have : Fact (Nat.Prime 659) := ⟨by norm_num⟩
-  exact q0 (by norm_num) (q1 659 (by norm_num))
-
+/- For odd k, choose Paley I or II whenever possible. The remaining
+orders use the two bordered arrays above and the explicit certificates below. -/
+set_option maxHeartbeats 16000000 in
 theorem odd_hex (k : ℕ) (hk : k ≤ 166) (hodd : Odd k) : HexI (4 * k) := by
-  interval_cases k <;> first | exact absurd hodd (by decide) | exact hex4_101 | exact hex4_149 | exact hex4_1 | exact hex4_3 | exact hex4_5 | exact hex4_7 | exact hex4_9 | exact hex4_11 | exact hex4_13 | exact hex4_15 | exact hex4_17 | exact hex4_19 | exact hex4_21 | exact hex4_23 | exact hex4_25 | exact hex4_27 | exact hex4_29 | exact hex4_31 | exact hex4_33 | exact hex4_35 | exact hex4_37 | exact hex4_39 | exact hex4_41 | exact hex4_43 | exact hex4_45 | exact hex4_47 | exact hex4_49 | exact hex4_51 | exact hex4_53 | exact hex4_55 | exact hex4_57 | exact hex4_59 | exact hex4_61 | exact hex4_63 | exact hex4_65 | exact hex4_67 | exact hex4_69 | exact hex4_71 | exact hex4_73 | exact hex4_75 | exact hex4_77 | exact hex4_79 | exact hex4_81 | exact hex4_83 | exact hex4_85 | exact hex4_87 | exact hex4_89 | exact hex4_91 | exact hex4_93 | exact hex4_95 | exact hex4_97 | exact hex4_99 | exact hex4_103 | exact hex4_105 | exact hex4_107 | exact hex4_109 | exact hex4_111 | exact hex4_113 | exact hex4_115 | exact hex4_117 | exact hex4_119 | exact hex4_121 | exact hex4_123 | exact hex4_125 | exact hex4_127 | exact hex4_129 | exact hex4_131 | exact hex4_133 | exact hex4_135 | exact hex4_137 | exact hex4_139 | exact hex4_141 | exact hex4_143 | exact hex4_145 | exact hex4_147 | exact hex4_151 | exact hex4_153 | exact hex4_155 | exact hex4_157 | exact hex4_159 | exact hex4_161 | exact hex4_163 | exact hex4_165
+  rw [Nat.odd_iff] at hodd
+  have cases' : ∀ i : Fin 167, i.val % 2 = 1 →
+      Nat.Prime (4 * i.val - 1) ∨ Nat.Prime (2 * i.val - 1) ∨
+      i.val ∈ [13, 23, 25, 29, 39, 43, 47, 59, 61, 65, 67, 73, 81, 85, 89, 93, 101, 103, 107, 109, 113, 119, 127, 133, 145, 149, 151, 153, 163] := by
+    decide +kernel
+  rcases cases' ⟨k, Nat.lt_succ_of_le hk⟩ hodd with h | h | h
+  · change Nat.Prime (4 * k - 1) at h
+    exact q0 (by omega) (@q1 (4 * k - 1) ⟨h⟩ (by omega))
+  · change Nat.Prime (2 * k - 1) at h
+    exact q0 (by omega) (@q2 (2 * k - 1) ⟨h⟩ (by omega))
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact q3 12
+      720
+      7470
+      3804
+      3804
+      (by decide +kernel)
+  · exact q3 22
+      3909084
+      4817298
+      1877304
+      1146504
+      (by decide +kernel)
+  · exact q3 24
+      2805072
+      14287212
+      7090392
+      23266074
+      (by decide +kernel)
+  · exact q3 28
+      120974136
+      389286714
+      39587472
+      228725100
+      (by decide +kernel)
+  · exact q3 38
+      499333381584
+      344751321154
+      473212019336
+      468701397222
+      (by decide +kernel)
+  · exact q3 42
+      5117392458156
+      5117392458156
+      3755977809018
+      1395688473793
+      (by decide +kernel)
+  · exact q3 46
+      65168284714926
+      52206268122953
+      65168286021713
+      88531205687113
+      (by decide +kernel)
+  · exact q3 58
+      437091855667246112
+      235746216561030177
+      437091855960427487
+      340714535449211937
+      (by decide +kernel)
+  · exact q3 60
+      980244285659567724
+      980244285659567724
+      2108698770711933102
+      197144238501760848
+      (by decide +kernel)
+  · exact q3 64
+      32374889200631854576
+      12701519162707093890
+      784179586197400812
+      6709323671786651200
+      (by decide +kernel)
+  · exact q3 66
+      61808106872519771730
+      7860292854920327566
+      114717466348671366736
+      7339548030373285052
+      (by decide +kernel)
+  · exact q3 72
+      9042599403342592790176
+      1715294641098217138176
+      8094605636775596943008
+      23389805723951640927
+      (by decide +kernel)
+  · exact gs2_hex 8 8
+      630468148537486398168526
+      1226581758506390952120905
+      232077170398846333815429
+      2068856789973291790370563
+      (by decide +kernel)
+  · exact q3 84
+      10567595096845848461833734
+      5650498296529939301492103
+      16757381391207689656606205
+      2181127822973122937392765
+      (by decide +kernel)
+  · exact q3 88
+      113974647585430478000108224
+      421700132593588082370006335
+      113974647201934702312279359
+      197269887432597830407146815
+      (by decide +kernel)
+  · exact q3 92
+      2598311555733345003793503866
+      3997333041610256279656339788
+      9791329286632119855180460524
+      5606887207705569911202946152
+      (by decide +kernel)
+  · exact hex4_101
+  · exact q3 102
+      7794179692703159759099620882872
+      443043060329971472411804821444
+      7882672018541227811069763415694
+      9021438811519065711278011865630
+      (by decide +kernel)
+  · exact q3 106
+      119248894060070021979558352815746
+      63299323569783054129665832089981
+      119248894061210615305632627521917
+      98959953258289715935848051472765
+      (by decide +kernel)
+  · exact q3 108
+      123459675551352000816092535023078
+      133430319674679116411051224115224
+      441819033027258125526959733944914
+      230730465453557616443923388797274
+      (by decide +kernel)
+  · exact q3 112
+      3344197861305871323060357997126506
+      7986437295470406459173996972920784
+      4990453293018079577299979729491238
+      9291803127227728181044594075947476
+      (by decide +kernel)
+  · exact q3 118
+      359802979893708438310212668804752794
+      404230419027649635635704678547092151
+      643261204488558214325666905744822693
+      599442256243051743344440642480621193
+      (by decide +kernel)
+  · exact q3 126
+      30790515292689894969866990722818747158
+      164553985446118980021128635465599674774
+      170031998885396078193270883716963993398
+      144750698989741433121040559526395792544
+      (by decide +kernel)
+  · exact q3 132
+      7942647804560016447713734847576855692612
+      6380609705683622259289542672990016437768
+      1403403954254707772143955877925547868370
+      8097323306954330336317689630496586843542
+      (by decide +kernel)
+  · exact q3 144
+      23579831101534759513072580534518622313392700
+      3823609839665890011129782742117883110984718
+      35242117700903372516339130846979766794085200
+      17993423883908222951078322874238521148600676
+      (by decide +kernel)
+  · exact hex4_149
+  · exact q3 150
+      1144267159190969317896070117456432421177003314
+      720663383830420833255545847144864618580641812
+      2486594102399190239895960764092477504680166398
+      1846614654125591630493096650747539574244785736
+      (by decide +kernel)
+  · exact q3 152
+      4099740666797090884077736836929091454289979290
+      5011548844889436015451228469271824981868088395
+      605884980572856658443354005787406617452730057
+      1700890339459985114906209909947831493758352665
+      (by decide +kernel)
+  · exact q3 162
+      1664259177461776699951958694591402940219036787638
+      6216067312173878904540994703258213788490468754946
+      10385147151030179519217636758261853422182935052370
+      3461422350741554151044530629799274536264528082016
+      (by decide +kernel)
 
 theorem hex0 : HexI 0 :=
   ⟨0, fun i => Fin.elim0 i, by ext i; exact Fin.elim0 i⟩
