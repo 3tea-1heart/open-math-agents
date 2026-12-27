@@ -6345,7 +6345,7 @@ private theorem e2_f3 : R [(3, 2), (5, 3)] 9 Z 5 :=
   s157
 
 private theorem e2_fge4 : ∀ f, 4 ≤ f → N (pf15 2 ++ [(5, f)]) 7 5 :=
-  (addE 4 (liftRange 4 s177) (addE 5 (liftRange 4 s178) (addE 6 (liftRange 4 s179) (addE 7 (liftRange 4 s180) (addE 8 (liftRange 4 s181) (addE 9 (liftRange 4 s182) (addE 10 (liftRange 4 s183) (addE 11 (liftRange 4 s184) (addE 12 (liftRange 4 s185) (addE 13 (liftRange 4 s186) (addE 14 (liftRange 4 s187) (addE 15 (liftRange 4 s188) (addE 16 (liftRange 4 s189) (addE 17 (liftRange 4 s190) (addE 18 (liftRange 4 s191) (addE 19 (liftRange 4 s192) (addE 20 (liftRange 4 s193) (addE 21 (liftRange 4 s194) finishP (pf15 2) 4 22 5 (by decide +kernel)))))))))))))))))))
+  (addE 4 (liftRange 4 s177) (addE 5 (liftRange 4 s178) (addE 6 (liftRange 4 s179) (addE 7 (liftRange 4 s180) (addE 8 (liftRange 4 s181) (addE 9 (liftRange 4 s182) (addE 10 (liftRange 4 s183) (addE 11 (liftRange 4 s184) (addE 12 (liftRange 4 s185) (addE 13 (liftRange 4 s186) (addE 14 (liftRange 4 s187) (addE 15 (liftRange 4 s188) (addE 16 (liftRange 4 s189) (addE 17 (liftRange 4 s190) (addE 18 (liftRange 4 s191) (addE 19 (liftRange 4 s192) (addE 20 (liftRange 4 s193) (addE 21 (liftRange 4 s194) (finishP (pf15 2) 4 22 5 (by decide +kernel))))))))))))))))))))
 
 private theorem apply_e5_ge9 {n : ℕ} {e3 e5 : ℕ} (hn : n < 10 ^ 21) (ho : Odd n)
     (ha : n.Abundant) (hprim : ∀ d ∈ n.properDivisors, d.Deficient)
@@ -6368,7 +6368,7 @@ private theorem apply_e5_ge9 {n : ℕ} {e3 e5 : ℕ} (hn : n < 10 ^ 21) (ho : Od
     have hq5 : 5 ≤ q := h5L (q, eq) (by simp)
     have h5m : (5, n.factorization 5) ∈ (q, eq) :: L' := by
       have hmem := mem_primeCoordinates.mpr ⟨Nat.mem_primeFactors.mpr ⟨by decide, h5, hn0⟩, rfl⟩
-      rw [hsh] at hmem; rcases List.mem_cons.mp hmem with h | h; · simp at h; · exact h
+      rw [hsh] at hmem; exact (List.mem_cons.mp hmem).resolve_left (by simp)
     have hq_le : q ≤ 5 := by
       rcases List.mem_cons.mp h5m with h | h; · exact (congrArg Prod.fst h).symm.le
       · exact ((List.pairwise_cons.mp hpair1).1 _ h).le
@@ -6421,7 +6421,7 @@ private theorem k7_apply_e5_7 {n : ℕ} {e3 e5 : ℕ} (hn : n < 10 ^ 21) (ho : O
     have hq5 : 5 ≤ q := h5L (q, eq) (by simp)
     have h5m : (5, n.factorization 5) ∈ (q, eq) :: L' := by
       have hmem := mem_primeCoordinates.mpr ⟨Nat.mem_primeFactors.mpr ⟨by decide, h5, hn0⟩, rfl⟩
-      rw [hsh] at hmem; rcases List.mem_cons.mp hmem with h | h; · simp at h; · exact h
+      rw [hsh] at hmem; exact (List.mem_cons.mp hmem).resolve_left (by simp)
     have hq_le : q ≤ 5 := by
       rcases List.mem_cons.mp h5m with h | h; · exact (congrArg Prod.fst h).symm.le
       · exact ((List.pairwise_cons.mp hpair1).1 _ h).le
