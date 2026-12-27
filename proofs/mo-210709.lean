@@ -35,40 +35,19 @@ lemma part1 (n : ℕ) (hn : 1 ≤ n) :
     refine Finset.sum_congr rfl ?_
     intro i hi
     rw [Finset.mem_range] at hi
-    have : i + (m - i) = m := by omega
-    calc i * catalan i * catalan (m - i) + (m - i) * catalan i * catalan (m - i)
-        = (i + (m - i)) * (catalan i * catalan (m - i)) := by ring
-      _ = m * (catalan i * catalan (m - i)) := by rw [this]
-  rw [hcat]
-  -- LHS = choose (2m+3) (m+1) = (2m+3) * catalan (m+1)
-  have hpascal : (2 * (m + 1)).choose (m + 1) + (2 * (m + 1)).choose (m + 1 - 1) =
-      (2 * m + 3).choose (m + 1) := by
-    have e1 : 2 * (m + 1) = 2 * m + 2 := by ring
-    have e2 : m + 1 - 1 = m := by omega
-    rw [e1, e2, show 2 * m + 3 = (2 * m + 2) + 1 by ring, Nat.choose_succ_succ (2 * m + 2) m]
+    rw [← add_mul, ← add_mul, Nat.add_sub_of_le (by omega), mul_assoc]
+  have hc := succ_mul_catalan_eq_centralBinom (m + 1)
+  rw [Nat.centralBinom] at hc
+  have hsm := Nat.add_one_mul_choose_eq (2 * (m + 1)) (m + 1)
+  rw [Nat.choose_symm_half, ← hc] at hsm
+  have hval : (2 * (m + 1) + 1).choose (m + 1) =
+      (2 * (m + 1) + 1) * catalan (m + 1) := by
+    apply Nat.eq_of_mul_eq_mul_right (by omega : 0 < m + 1 + 1)
+    rw [← hsm]
     ring
-  have hc : (m + 2) * catalan (m + 1) = (2 * m + 2).choose (m + 1) := by
-    have := succ_mul_catalan_eq_centralBinom (m + 1)
-    rw [Nat.centralBinom] at this
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at this
-    rw [← this]
-  have hsm := Nat.add_one_mul_choose_eq (2 * m + 2) (m + 1)
-  have hsym : (2 * m + 2 + 1).choose (m + 1 + 1) = (2 * m + 3).choose (m + 1) := by
-    rw [show 2 * m + 2 + 1 = 2 * m + 3 by ring]
-    exact Nat.choose_symm_of_eq_add (by ring)
-  rw [hsym] at hsm
-  rw [hpascal]
-  have key : (2 * m + 3).choose (m + 1) * (m + 2) = ((2 * m + 3) * catalan (m + 1)) * (m + 2) := by
-    calc (2 * m + 3).choose (m + 1) * (m + 2) = (2 * m + 2 + 1) * (2 * m + 2).choose (m + 1) := by
-          rw [hsm]
-      _ = ((2 * m + 3) * catalan (m + 1)) * (m + 2) := by rw [← hc]; ring
-  have hval := Nat.eq_of_mul_eq_mul_right (by omega : 0 < m + 2) key
-  rw [hval]
-  calc (2 * m + 3) * catalan (m + 1) = 3 * catalan (m + 1) + 2 * (m * catalan (m + 1)) := by ring
-    _ = 3 * catalan (m + 1) + 2 * (2 * ∑ i ∈ Finset.range (m + 1), i * catalan i * catalan (m - i)) := by
-          rw [h2S]
-    _ = 3 * catalan (m + 1) + 4 * ∑ i ∈ Finset.range (m + 1), i * catalan i * catalan (m - i) := by
-          ring
+  rw [hcat, Nat.add_sub_cancel, add_comm ((2 * (m + 1)).choose (m + 1)),
+    ← Nat.choose_succ_succ', hval]
+  linarith
 
 /-! ### Identity (2) -/
 
@@ -239,17 +218,7 @@ lemma part2 (n k : ℕ) (hn : 1 ≤ n) (hnk : n ≤ k) (hk : k ≤ 2 * n - 1) :
   rw [f1, f4, f2, f3]
   ring
 
-theorem solution_main :
-    (∀ n : ℕ, 1 ≤ n →
-      (2 * n).choose n + (2 * n).choose (n - 1) =
-        ∑ i ∈ Finset.range n, (4 * i + 3) * catalan i * catalan (n - i - 1)) ∧
-    (∀ n k : ℕ, 1 ≤ n → n ≤ k → k ≤ 2 * n - 1 →
-      ((k - n + 1 : ℕ) : ℚ) / n * ((2 * n).choose (k + 1) : ℚ) =
-        ∑ i ∈ Finset.range (2 * n - k),
-          ((2 * k - 2 * n + 1 : ℕ) : ℚ) / ((k - i : ℕ) : ℚ) *
-            ((2 * (n - i - 1)).choose (k - i - 1) : ℚ) * (catalan i : ℚ)) :=
-  ⟨part1, part2⟩
-
 end OMA.P_mo_210709
 
-theorem OMA.solution : type_of% @OMA.S_mo_210709.main := OMA.P_mo_210709.solution_main
+open OMA.P_mo_210709 in
+theorem OMA.solution : type_of% @OMA.S_mo_210709.main := ⟨part1, part2⟩
