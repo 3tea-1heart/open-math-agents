@@ -166,7 +166,7 @@ export default async function BiologyProblemPage({ params }: Props) {
                   {best.map((b, i) => (
                     <span key={b.side} {...own()}>
                       {i ? "; " : ""}{b.side === "lower" ? "lower bound" : "upper bound"} <code>{b.value}</code> by {b.by.map((w) => `@${w}`).join(", ")}{" "}
-                      (<a href={biologyPullUrl(b.pr)} target="_blank" rel="noreferrer">#{b.pr}</a>)
+                      (<a href={biologyPullUrl(b.pr)} target="_blank" rel="noreferrer">#{b.pr}</a>{b.signedOff ? null : <>, <span {...tx("computer-checked, not yet signed off by a person")} /></>})
                     </span>
                   ))}
                 </p>

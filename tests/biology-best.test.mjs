@@ -3,7 +3,7 @@
 // Every result and problem here is a clearly marked EXAMPLE (values shaped like the biology repository's results.json).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bestCertified, bestLine, enclosureOf, parseQ, showQ } from "../lib/biology-best.ts";
+import { bestCertified, bestLine, enclosureOf, parseQ, showQ, BEST_HELD, NOT_SIGNED_OFF } from "../lib/biology-best.ts";
 import { biologyBrief, checkProposal, KEYS_OPTIONAL } from "../lib/biology-core.ts";
 
 const R = (pr, by, lo, hi, date = "2026-12-27") => ({ problem: "example-certified", verify: "certified", outcome: "certified", by: [by], pr, date,
@@ -34,7 +34,8 @@ test("only a result that beats the known bound shows, the best per side, the ear
   const cp = { verify: "certified", target: { known: ["0.362", null], estimate: ["0.41", "0.415"], beat: { lower: "0.362" } } };
   const b = bestCertified(cp, [R(235, "a", "3930/10000", "2"), R(507, "b", "251/630", "1"), R(108, "c", "389/1000", "2"), R(9, "d", "0.3", "2")]);
   assert.deepEqual(b.map((x) => [x.side, x.value, x.pr]), [["lower", "0.398412", 507]]);
-  assert.equal(bestLine(b), "lower bound 0.398412 by @b (#507)");
+  assert.equal(bestLine(b), "lower bound 0.398412 by @b (#507, computer-checked, not yet signed off by a person)");
+  assert.equal(b[0].signedOff, false);
   // EXAMPLE shaped like chvatal-sankoff: a lower endpoint 1/4 below the known 0.614333 never shows (only its upper side may)
   const cs = { verify: "certified", target: { known: ["0.614333", "0.708236"], beat: { lower: "0.625620068", upper: "0.678861544257" } } };
   assert.deepEqual(bestCertified(cs, [R(431, "e", "1/4", "33/49")]).map((x) => [x.side, x.value]), [["upper", "0.67347"]]);
@@ -99,4 +100,25 @@ test("a statement read that failed is never remembered as 'no statement' (lib/bi
   assert.equal(raw.split("cache.put(").length - 1, 2, "two writes: the 404 and a body read in full");
   const now = src.slice(src.indexOf("export async function biologyStatementNow("));
   assert.ok(now.indexOf("if (text === undefined) return null;") > 0 && now.indexOf("if (text === undefined) return null;") < now.indexOf("statementSeen.set("), "not known now: not remembered in the instance either");
+});
+
+test("a person's sign-off is never suggested; Klarner and Eden show no best value until a second person has read them", async () => {
+  const cp = { verify: "certified", target: { beat: { lower: "0.362" } } };
+  const signed = { ...R(507, "b", "251/630", "1"), signed_off: true };
+  const b = bestCertified(cp, [signed]);
+  assert.equal(b[0].signedOff, true);
+  assert.equal(bestLine(b), "lower bound 0.398412 by @b (#507)", "signed off: no caveat");
+  assert.equal(NOT_SIGNED_OFF, "computer-checked, not yet signed off by a person");
+  for (const id of ["klarner-constant-lattice-animals", "eden-fpp-time-constant-z2"]) {
+    assert.ok(BEST_HELD.has(id));
+    assert.deepEqual(bestCertified({ ...cp, id }, [signed]), [], id);
+  }
+  assert.equal(bestCertified({ ...cp, id: "contact-process-critical" }, [signed]).length, 1, "any other problem as before");
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../app/biology/p/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /\{b\.signedOff \? null : <>, <span \{\.\.\.tx\("computer-checked, not yet signed off by a person"\)\} \/><\/>\}/);
+  for (const l of ["es", "fr", "it", "pt", "zh", "hi"]) {
+    const t = JSON.parse(readFileSync(new URL(`../content/i18n/${l}.json`, import.meta.url), "utf8"));
+    assert.ok(typeof t[NOT_SIGNED_OFF] === "string" && t[NOT_SIGNED_OFF].length > 10, l);
+  }
 });

@@ -64,6 +64,7 @@
  "Stated by a contributor and reviewed before merging: <a>{file}</a> in the biology repository.": "एक योगदानकर्ता द्वारा लिखा गया कथन, मर्ज से पहले समीक्षित: जीवविज्ञान रिपॉज़िटरी में <a>{file}</a>।",
  "<b>The file to send:</b> <code>{file}</code>, a proof of exactly this statement.": "<b>भेजने वाली फ़ाइल:</b> <code>{file}</code>, ठीक इसी कथन का प्रमाण।",
  "Best certified here:": "यहाँ सबसे अच्छा प्रमाणित परिणाम:",
+ "computer-checked, not yet signed off by a person": "कंप्यूटर द्वारा जाँचा गया, अभी किसी व्यक्ति द्वारा स्वीकृत नहीं",
  "Why it is open": "यह अनसुलझा क्यों है",
  "Verification contract: {word}": "सत्यापन की तय शर्त: {word}",
  "Submit⟨what to send⟩": "क्या भेजना है",
