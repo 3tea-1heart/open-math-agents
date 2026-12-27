@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a270594
-import Mathlib
 
 /-!
 # OEIS A270594: the list of n with a(n) = 1 is incomplete
@@ -41,36 +40,22 @@ theorem unique (x y : ℕ) (z : ℤ) (h : OMA.S_oeis_a270594.P 66738 x y z) :
   set g : ℤ := z * (3 * z - 1) / 2 with hg
   have hTx : ((T x : ℕ) : ℤ) = (x : ℤ) * (x + 1) / 2 := by
     unfold T; push_cast; rfl
-  have hT0 : (0 : ℤ) ≤ (x : ℤ) * (x + 1) / 2 := by omega
-  have hg2 : g ^ 2 ≤ 66738 := by nlinarith
-  have hy2 : (y : ℤ) ^ 2 ≤ 66738 := by nlinarith
-  have hzlo : -12 ≤ z := by
-    by_contra hc
-    have hw : 520 ≤ z * (3 * z - 1) := by nlinarith
-    have : 260 ≤ g := by omega
-    nlinarith
-  have hzhi : z ≤ 13 := by
-    by_contra hc
-    have hw : 574 ≤ z * (3 * z - 1) := by nlinarith
-    have : 287 ≤ g := by omega
-    nlinarith
-  have hyle : y ≤ 258 := by nlinarith
+  rw [← hTx] at he
+  have hg' : g ≤ 258 := by nlinarith
+  have : z * (3*z - 1) ≤ 517 := by omega
+  have hzlo : -12 ≤ z := by nlinarith
+  have hzhi : z ≤ 13 := by nlinarith
+  have hyle : (y : ℤ) ≤ 258 := by nlinarith
   obtain ⟨i, hi⟩ : ∃ i : ℕ, z = (i : ℤ) - 12 := ⟨(z + 12).toNat, by omega⟩
-  have hi26 : i < 26 := by omega
-  have hc := List.all_eq_true.mp (List.all_eq_true.mp check i (List.mem_range.mpr hi26)) y
+  have hc := List.all_eq_true.mp (List.all_eq_true.mp check i (List.mem_range.mpr (by omega))) y
     (List.mem_range.mpr (by omega))
   simp only [ok] at hc
   rw [← hi, ← hg] at hc
   set r : ℤ := 66738 - (y : ℤ) ^ 2 - g ^ 2 with hr
-  have hrx : r = ((T x : ℕ) : ℤ) := by rw [hTx, hr]; linarith
-  have hrn : r.toNat = T x := by omega
-  rw [hrn, discriminant, Nat.sqrt_eq'] at hc
-  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
-    bne_iff_ne, ne_self_iff_false, or_false] at hc
-  rcases hc with (h0 | hneg) | ⟨⟨hi25, hy74⟩, hroot⟩
-  · omega
-  · omega
-  · exact ⟨by omega, hy74, by omega⟩
+  have hrx : r = (T x : ℤ) := by linarith
+  rw [hrx, Int.toNat_natCast, discriminant, Nat.sqrt_eq'] at hc
+  simp at hc
+  omega
 
 end OMA.A270594Helpers
 
@@ -84,9 +69,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a270594.main) := by
     · exact OMA.A270594Helpers.unique x y z
     · rintro ⟨rfl, rfl, rfl⟩
       refine ⟨by norm_num, by norm_num⟩
-  have ha : OMA.S_oeis_a270594.a 66738 = 1 := by
-    unfold OMA.S_oeis_a270594.a
-    simp_all
-  have hm := (h 66738 (by norm_num)).2 ha
-  revert hm
-  decide
+  exact absurd ((h 66738 (by decide)).2 (by rw [OMA.S_oeis_a270594.a, hset, Set.ncard_singleton])) (by decide)
