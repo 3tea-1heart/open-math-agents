@@ -897,6 +897,28 @@ def blob_batch_on():
     return os.environ.get('OMA_PR_LEDGER_BLOB_BATCH', '').strip().lower() in ('1', 'on')
 
 
+BLOB_GROUP = 5   # merged PRs per batched blob request (27 Dec, measured upstream: 5 PRs 1.1-2.2 s; 10 PRs 2.0-6.6 s, one failed)
+
+
+def blob_group():
+    """OMA_PR_LEDGER_BLOB_GROUP: merged PRs per batched blob request, 1..10 (default BLOB_GROUP; anything else that
+    is not a whole number is the default)."""
+    text = os.environ.get('OMA_PR_LEDGER_BLOB_GROUP', '').strip()
+    return max(1, min(10, int(text))) if re.fullmatch(r'-?[0-9]{1,6}', text) else BLOB_GROUP
+
+
+def blob_groups(wants, size):
+    """wants [(merge oid, [paths])] in groups of at most `size` PRs and BLOB_BATCH paths; a PR with more paths than
+    that is a group of its own (merged_blobs_many splits it into requests of BLOB_BATCH)."""
+    groups = []
+    for oid, paths in wants:
+        if (not groups or len(groups[-1]) >= size
+                or sum(len(p) for _, p in groups[-1]) + len(paths) > BLOB_BATCH):
+            groups.append([])
+        groups[-1].append((oid, paths))
+    return groups
+
+
 def blobs_query(commits, count):
     names = ''.join(f',$c{k}:String!' for k in range(commits)) + ''.join(f',$e{i}:String!' for i in range(count))
     body = (' '.join(f'c{k}: object(expression:$c{k}) {{ oid }}' for k in range(commits)) + ' '
@@ -935,8 +957,9 @@ def merged_blobs_many(repo, wants, root, budget, read):
 def prefetch_blobs(repo, numbers, nodes, root, budget, read):
     """The merge-commit blob ids of the merged PRs of one node batch, read together (blob_batch_on), for by_number.
     Only PRs whose whole file list is in their node (no further page, no rename: their old paths need REST) are
-    asked; a read error gives {} (each PR is then read as before, with its own retries). Throttled, OverBudget and
-    the run's deadline propagate."""
+    asked, blob_group() PRs (and at most BLOB_BATCH paths) a request. A read error drops only that group's answers:
+    its PRs are then read as before, one by one with their own retries; the other groups keep theirs. Throttled,
+    OverBudget and the run's deadline propagate."""
     wants = []
     for n in numbers:
         node = nodes.get(n)
@@ -956,13 +979,13 @@ def prefetch_blobs(repo, numbers, nodes, root, budget, read):
         paths = list(dict.fromkeys(f['path'] for f in listed if PATH.fullmatch(f['path'])))
         if paths:
             wants.append((oid, paths))
-    if not wants:
-        return {}
-    try:
-        return merged_blobs_many(repo, wants, root, budget, read)
-    except READ_ERRORS as error:
-        print(f'PR ledger: batched blob read failed ({why(error)}): read PR by PR', flush=True)
-        return {}
+    out = {}
+    for group in blob_groups(wants, blob_group()):
+        try:
+            out.update(merged_blobs_many(repo, group, root, budget, read))
+        except READ_ERRORS as error:
+            print(f'PR ledger: batched blob read failed ({why(error)}): {len(group)} PR(s) read one by one', flush=True)
+    return out
 
 
 def why(error):

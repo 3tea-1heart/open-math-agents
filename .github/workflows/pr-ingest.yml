@@ -173,7 +173,8 @@ jobs:
           OMA_SITE: ${{ vars.OMA_SITE }}
           ROOT: ${{ steps.switch.outputs.root }}
           # the catch-up reads the merge-commit blob ids of a node batch's merged PRs together (tools/pr_ledger.py
-          # prefetch_blobs; docs/pr-ledger-put.md "Blob batch"): about 2 requests per 10 PRs instead of ~11
+          # prefetch_blobs; docs/pr-ledger-put.md "Blob batch"; OMA_PR_LEDGER_BLOB_GROUP PRs a request, default 5): about
+          # 3 requests per 10 PRs instead of ~11
           OMA_PR_LEDGER_BLOB_BATCH: '1'
         run: |
           set -euo pipefail
