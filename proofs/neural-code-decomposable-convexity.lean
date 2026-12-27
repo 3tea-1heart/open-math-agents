@@ -14,7 +14,8 @@ lemma transport {n : ℕ} (C : Set (Finset (Fin n))) (F : Type) [NormedAddCommGr
     (ho : ∀ i, IsOpen (S i) ∧ Convex ℝ (S i)) : IsConvexCode C := by
   let Φ : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) ≃L[ℝ] F :=
     ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
-  refine ⟨Module.finrank ℝ F, fun i => Φ ⁻¹' S i, ?_, ?_⟩
+  refine ⟨Module.finrank ℝ F, fun i => Φ ⁻¹' S i,
+    ⟨fun i => (ho i).1.preimage Φ.continuous, ?_⟩, ?_⟩
   · intro σ
     rw [hS σ]
     constructor
@@ -24,9 +25,7 @@ lemma transport {n : ℕ} (C : Set (Finset (Fin n))) (F : Type) [NormedAddCommGr
       exact hx i
     · rintro ⟨x, hx⟩
       exact ⟨Φ x, fun i => hx i⟩
-  · intro i
-    refine ⟨(ho i).1.preimage Φ.continuous, ?_⟩
-    intro x hx y hy a b ha hb hab
+  · intro i x hx y hy a b ha hb hab
     show Φ (a • x + b • y) ∈ S i
     rw [map_add, map_smul, map_smul]
     exact (ho i).2 hx hy ha hb hab
@@ -149,8 +148,10 @@ theorem key (n : ℕ) (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (φ ψ : Finse
     (h1 : IsConvexCode (restrict C φ)) (h2 : IsConvexCode (restrict C φᶜ)) :
     IsConvexCode C := by
   classical
-  obtain ⟨d1, W, hW, hWoc⟩ := h1
-  obtain ⟨d2, U, hU, hUoc⟩ := h2
+  obtain ⟨d1, W, ⟨hWo, hW⟩, hWc⟩ := h1
+  obtain ⟨d2, U, ⟨hUo, hU⟩, hUc⟩ := h2
+  have hWoc : ∀ i, IsOpen (W i) ∧ Convex ℝ (W i) := fun i => ⟨hWo i, hWc i⟩
+  have hUoc : ∀ i, IsOpen (U i) ∧ Convex ℝ (U i) := fun i => ⟨hUo i, hUc i⟩
   have hdis : ∀ i, i ∈ φ → i ∉ ψ := fun i hi => Finset.disjoint_left.1 hd hi
   have L1 : ∀ τ, τ ∈ restrict C φᶜ → τ ∈ C ∧ ∀ i ∈ τ, i ∉ φ := by
     rintro τ ⟨c, hc, rfl⟩
@@ -373,5 +374,5 @@ theorem key (n : ℕ) (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (φ ψ : Finse
 end OMA_H_O
 
 theorem OMA.solution : type_of% @OMA.S_neural_code_decomposable_convexity.main := by
-  intro n C h0 φ ψ _ _ _ hd hψ hdec h1 h2
+  intro n C h0 φ ψ hd _ _ _ hψ hdec h1 h2
   exact OMA_H_O.key n C h0 φ ψ hd hψ hdec h1 h2
