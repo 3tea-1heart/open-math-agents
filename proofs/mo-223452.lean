@@ -2,92 +2,78 @@ import OMAStatements.S_mo_223452
 
 open OMA.S_mo_223452
 
-private noncomputable def decode (r : ℝ) : ℕ := (Int.floor r).natAbs
+namespace SineEncoding
 
-private theorem decode_nat (n : ℕ) : decode (n : ℝ) = n := by
-  simp [decode]
+variable {ι : Type}
 
-private theorem decode_sin (r : ℝ) (h : Real.sin (Real.pi * r) = 0) :
-    (decode r : ℝ) = |r| := by
-  obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.mp h
-  have hr : r = (k : ℝ) := by
-    apply mul_left_cancel₀ Real.pi_ne_zero
-    rw [mul_comm Real.pi (k : ℝ)]
-    exact hk.symm
-  rw [hr, decode, Int.floor_intCast, Nat.cast_natAbs, Int.cast_abs]
+-- Combine zero tests without allowing cancellation.
+private def both (a b : Expr ι) : Expr ι := .add (.abs a) (.abs b)
 
-private theorem encode {ι : Type} {f : (ι → ℕ) → ℤ} (hf : IsPoly f) :
-    ∃ a c : Expr ι,
-      (∀ w, 0 ≤ c.eval w) ∧
-      (∀ n : ι → ℕ, c.eval (fun i => (n i : ℝ)) = 0) ∧
-      (∀ w, c.eval w = 0 → a.eval w = (f (fun i => decode (w i)) : ℝ)) := by
+private theorem both_zero (w : ι → ℝ) (a b : Expr ι) :
+    (both a b).eval w = 0 ↔ a.eval w = 0 ∧ b.eval w = 0 := by
+  simp only [both, Expr.eval, add_eq_zero_iff_of_nonneg (abs_nonneg (a.eval w)) (abs_nonneg (b.eval w)),
+    abs_eq_zero]
+
+-- The guard only needs to test variables which actually occur in the polynomial.
+-- A single decoding function works for both children, including shared variables.
+private theorem compile {f : (ι → ℕ) → ℤ} (hf : IsPoly f) :
+    ∃ e g : Expr ι, (∀ n : ι → ℕ, g.eval (fun i => (n i : ℝ)) = 0) ∧
+      ∀ w : ι → ℝ, g.eval w = 0 → e.eval w = (f (fun i => ⌊|w i|⌋₊) : ℝ) := by
   induction hf with
   | proj i =>
-    refine ⟨.abs (.var i), .abs (.sin (.mul .pi (.var i))), ?_, ?_, ?_⟩
-    · intro w
-      exact abs_nonneg _
+    refine ⟨.abs (.var i), .sin (.mul (.var i) .pi), ?_, ?_⟩
     · intro n
-      simp only [Expr.eval, abs_eq_zero]
-      exact Real.sin_eq_zero_iff.mpr ⟨n i, by simp [mul_comm]⟩
+      simp only [Expr.eval, Real.sin_nat_mul_pi]
     · intro w h
-      simp only [Expr.eval, abs_eq_zero] at h
-      simpa only [Expr.eval, Int.cast_natCast] using (decode_sin (w i) h).symm
-  | const k =>
-    exact ⟨.int k, .int 0, by intro; simp [Expr.eval],
-      by intro; simp [Expr.eval], by intros; rfl⟩
-  | sub hf hg ihf ihg =>
-    obtain ⟨a, c, hc, hz, ha⟩ := ihf
-    obtain ⟨b, d, hd, hw, hb⟩ := ihg
-    refine ⟨.add a (.mul (.int (-1)) b), .add c d, ?_, ?_, ?_⟩
-    · intro w
-      exact add_nonneg (hc w) (hd w)
-    · intro n
-      simp [Expr.eval, hz n, hw n]
-    · intro w h
-      have hh := (add_eq_zero_iff_of_nonneg (hc w) (hd w)).mp h
-      simp [Expr.eval, ha w hh.1, hb w hh.2, sub_eq_add_neg]
-  | mul hf hg ihf ihg =>
-    obtain ⟨a, c, hc, hz, ha⟩ := ihf
-    obtain ⟨b, d, hd, hw, hb⟩ := ihg
-    refine ⟨.mul a b, .add c d, ?_, ?_, ?_⟩
-    · intro w
-      exact add_nonneg (hc w) (hd w)
-    · intro n
-      simp [Expr.eval, hz n, hw n]
-    · intro w h
-      have hh := (add_eq_zero_iff_of_nonneg (hc w) (hd w)).mp h
-      simp [Expr.eval, ha w hh.1, hb w hh.2]
+      simp only [Expr.eval] at h ⊢
+      obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.mp h
+      have hw := mul_right_cancel₀ Real.pi_ne_zero hk
+      have ha : |w i| = (k.natAbs : ℝ) := by
+        rw [← hw, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+      rw [ha, Nat.floor_natCast, Int.cast_natCast]
+  | const c =>
+    exact ⟨.int c, .int 0, fun _ => by simp [Expr.eval], fun _ _ => by rw [Expr.eval]⟩
+  | sub _ _ ih₁ ih₂ =>
+    obtain ⟨a, g, hg, ha⟩ := ih₁
+    obtain ⟨b, t, ht, hb⟩ := ih₂
+    refine ⟨.add a (.mul (.int (-1)) b), both g t,
+      fun n => (both_zero _ _ _).mpr ⟨hg n, ht n⟩, ?_⟩
+    intro w h
+    obtain ⟨h₁, h₂⟩ := (both_zero _ _ _).mp h
+    simp [Expr.eval, ha w h₁, hb w h₂, sub_eq_add_neg]
+  | mul _ _ ih₁ ih₂ =>
+    obtain ⟨a, g, hg, ha⟩ := ih₁
+    obtain ⟨b, t, ht, hb⟩ := ih₂
+    refine ⟨.mul a b, both g t, fun n => (both_zero _ _ _).mpr ⟨hg n, ht n⟩, ?_⟩
+    intro w h
+    obtain ⟨h₁, h₂⟩ := (both_zero _ _ _).mp h
+    rw [Expr.eval, ha w h₁, hb w h₂, Int.cast_mul]
+
+end SineEncoding
+
+open SineEncoding
 
 theorem OMA.solution : type_of% @OMA.S_mo_223452.main := by
-  intro α S hS
-  obtain ⟨β, p, hp⟩ := hS
-  obtain ⟨a, c, hc, hz, ha⟩ := encode p.isPoly
-  refine ⟨β, .add (.abs a) c, ?_⟩
-  intro v
-  rw [hp v]
+  rintro α S ⟨β, p, hp⟩
+  obtain ⟨e, g, hg, he⟩ := compile p.isPoly
+  refine ⟨β, both g e, fun v => (hp v).trans ?_⟩
   constructor
   · rintro ⟨t, ht⟩
-    let w : α ⊕ β → ℝ := Sum.elim (fun i => (v i : ℝ)) (fun i => (t i : ℝ))
-    have hcast : w = fun i => ((Sum.elim v t i : ℕ) : ℝ) := by
+    refine ⟨fun b => (t b : ℝ), ?_⟩
+    have eq : Sum.elim (fun a => (v a : ℝ)) (fun b => (t b : ℝ)) =
+        (fun i => ((Sum.elim v t i : ℕ) : ℝ)) := by
       funext i
       cases i <;> rfl
-    have hd : (fun i => decode (w i)) = Sum.elim v t := by
-      rw [hcast]
-      funext i
-      exact decode_nat _
-    have hcw : c.eval w = 0 := by rw [hcast]; exact hz _
-    have haw : a.eval w = 0 := by rw [ha w hcw, hd, ht]; simp
-    exact ⟨fun i => (t i : ℝ), by change |a.eval w| + c.eval w = 0
-                                  simp [haw, hcw]⟩
+    rw [eq, both_zero]
+    refine ⟨hg _, ?_⟩
+    rw [he _ (hg _)]
+    simpa using congrArg (Int.cast : ℤ → ℝ) ht
   · rintro ⟨x, hx⟩
-    let w : α ⊕ β → ℝ := Sum.elim (fun i => (v i : ℝ)) x
-    have hh : |a.eval w| = 0 ∧ c.eval w = 0 :=
-      (add_eq_zero_iff_of_nonneg (abs_nonneg _) (hc w)).mp hx
-    have hd : (fun i => decode (w i)) = Sum.elim v (fun i => decode (x i)) := by
+    obtain ⟨h, hz⟩ := (both_zero _ _ _).mp hx
+    refine ⟨fun b => ⌊|x b|⌋₊, ?_⟩
+    have eq : (fun i => ⌊|Sum.elim (fun a => (v a : ℝ)) x i|⌋₊) =
+        Sum.elim v (fun b => ⌊|x b|⌋₊) := by
       funext i
-      cases i with
-      | inl i => exact decode_nat _
-      | inr i => rfl
-    have he := ha w hh.2
-    rw [hd, abs_eq_zero.mp hh.1] at he
-    exact ⟨fun i => decode (x i), by exact_mod_cast he.symm⟩
+      cases i <;> simp
+    rw [he _ h, eq, Int.cast_eq_zero] at hz
+    exact hz
