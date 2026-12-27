@@ -52,6 +52,9 @@
 #     oldest listed head, alone, last in hz1's order, up to MERGER_HZ1_LARGE_BYTES (a file over MERGER_HZ1_MAX_BYTES
 #     included), no top-up; hz1 with other work: the ordinary pass; another file waiting after the grace: the large
 #     file's batch cancelled; no list: as before
+#  17 MERGER_CHECK=large: only the listed heads, alone, on an idle hz1, accepts as rows (spooled as hz1's); hz1 busy
+#     or no list: nothing sent (exit 4 / 3), never an ordinary pass; check-proof's verdicts not noted; another value
+#     (bogus): off
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -136,7 +139,7 @@ for v in "" off; do
       python3 -I "$R/base/tools/merger_hz1.py" pass ) > "$fx/out" 2>&1 || fail "1: pass off failed"
 done
 load bogus "$MERGER_SECRET"
-[[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] && grep -q 'not off, shadow or hz1: taken as off' "$fx/setup.out" || fail "1: an unknown value is not off"
+[[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] && grep -q 'not off, shadow, hz1 or large: taken as off' "$fx/setup.out" || fail "1: an unknown value is not off"
 [[ ! -e $MOCK_LF/calls.log ]] || fail "1: a request was made off"
 # merger_loop.sh: every hook through a declare -F guard (the functions above are no-ops off)
 L="$here/tools/merger_loop.sh"
@@ -768,6 +771,29 @@ wait "$bg"; rc=$?
 [[ $rc == 0 && $(posts) == 1 && ! -s $fx/rows && -n $(deleted) ]] && grep -q 'another file waits on hz1 (queued_all 1): the large file cancelled' "$fx/err" ||
   fail "16c: rc $rc, deleted '$(deleted)': $(cat "$fx/err")"
 ok "16c large files: another file waiting after the grace -> the large file cancelled"
+
+# --- 17: MERGER_CHECK=large ---------------------------------------------------------------------------------------------
+topup_case 17a 700 703 0 '{"free_slots": 3, "queued_all": 0}'
+load large "$MERGER_SECRET"; MERGER_HZ1_URL="http://127.0.0.1:$PPORT"
+[[ $MERGER_CHECK_MODE == large && $MERGER_HZ1_ON == 1 ]] || fail "17: MERGER_CHECK=large not taken ($MERGER_CHECK_MODE/$MERGER_HZ1_ON)"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 3 && ! -s $MOCK_LF/posts.log ]] || fail "17a: no list: rc $rc, posts $(posts) $(cat "$fx/err")"
+printf '702\t%s\n' "$(G -C "$O" rev-parse refs/pull/702/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+for _ in 1 2; do merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?; done
+[[ $rc == 3 && $(posts) == 1 && $(ids 0) == '["s702"]' ]] && jq -se '.[0].files[0].order > 1000000000000' "$MOCK_LF/posts.log" > /dev/null &&
+  jq -se 'length == 1 and .[0].mode == "large" and .[0].hz1 == "accepted"' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "17a: rc $rc, posts $(posts): $(ids 0) $(cat "$fx/err")"
+note 701 "$(G -C "$O" rev-parse refs/pull/701/head)" rejected proofs/t701.lean
+[[ ! -s $R/hz1/checkproof.tsv ]] || fail "17a: check-proof's verdict noted in large mode"
+ok "17a MERGER_CHECK=large: the listed head alone on an idle hz1, an accept recorded; the others never sent"
+topup_case 17b 710 711 0 '{"free_slots": 0, "queued_all": 2}'
+load large "$MERGER_SECRET"; MERGER_HZ1_URL="http://127.0.0.1:$PPORT"
+printf '710\t%s\n' "$(G -C "$O" rev-parse refs/pull/710/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 4 && ! -s $MOCK_LF/posts.log ]] && grep -q 'large files: hz1 has other work, nothing sent' "$fx/err" || fail "17b: rc $rc, posts $(posts) $(cat "$fx/err")"
+load bogus "$MERGER_SECRET"
+[[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] || fail "17b: MERGER_CHECK=bogus not off ($MERGER_CHECK_MODE)"
+ok "17b MERGER_CHECK=large: hz1 busy -> nothing sent (never an ordinary pass); another value -> off"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

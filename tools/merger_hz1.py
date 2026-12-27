@@ -62,7 +62,10 @@ Julian's rules (hz1 operator):
     flight, stay below MERGER_HZ1_BATCH (20: the key lts-merger-1 holds 20 open jobs). A pass vets up to twice
     MERGER_HZ1_BATCH heads (within MERGER_HZ1_SCAN) for this; those not sent are not counted and come again next pass.
 
-Large files (hz1 mode only; off unless base/.github/merger-hz1-large.tsv lists pull requests, "number<TAB>head" a line):
+MERGER_CHECK=large (MERGER_CHECK_MODE large): the large files below ONLY: a pass with no list, or with hz1 not idle,
+sends nothing (exit 3 / 4); never an ordinary pass, no alternation; accepts become rows exactly as in hz1 mode.
+
+Large files (hz1 or large mode; off unless base/.github/merger-hz1-large.tsv lists pull requests, "number<TAB>head" a line):
 the heads that the batch checker sets aside as too large for a runner's memory (batch-check-large.tsv, memory.tsv) can
 be checked here, on the hz1 operator's terms (27 Dec): ONE file at a time, only while hz1 has no other work (GET
 /v1/capacity: queued_all 0 and a free slot), sent last in hz1's order (as if received now), up to the lint's own size
@@ -139,6 +142,9 @@ class Cfg:
     def __init__(self):
         self.root = os.environ.get("ROOT") or os.getcwd()
         self.mode = os.environ.get("MERGER_CHECK_MODE", "off")
+        self.large_only = self.mode == "large"   # (hz1 mode for the listed large files only: the docstring)
+        if self.large_only:
+            self.mode = "hz1"
         self.repo = os.environ.get("REPO", "")
         self.run_id = os.environ.get("GITHUB_RUN_ID", "")
         self.git_url = os.environ.get("MERGER_HZ1_GIT_URL") or (f"https://github.com/{self.repo}" if self.repo else "")
@@ -961,7 +967,19 @@ def do_pass(cfg) -> int:
         hd.update(dict.fromkeys(rejected_heads(cfg, paths), int(time.time())))
     large, listed = False, (large_listed(cfg) if cfg.mode == "hz1" else set())
     marker = cfg.p("large-last")
-    if listed and not cfg.no_large:
+    if cfg.large_only:
+        if not listed:
+            return 3
+        if not hz1_idle(capacity(cfg)):
+            log("large files: hz1 has other work, nothing sent")
+            return 4
+        cands = hz1_candidates(cfg, ans, tr, sk, hd, only=listed)
+        if cands is None:
+            return 2
+        if not cands:
+            return 3
+        large = True
+    elif listed and not cfg.no_large:
         if os.path.exists(marker):
             os.unlink(marker)   # (the pass after a large one is an ordinary one: the large files never starve the others)
             log("large files listed: the ordinary pass's turn")
@@ -1036,7 +1054,7 @@ def do_pass(cfg) -> int:
             break
     if not picked:
         held_log()
-        if large:   # (every listed head held or skipped: the ordinary pass instead)
+        if large and not cfg.large_only:   # (every listed head held or skipped: the ordinary pass instead)
             cfg.no_large = True
             return do_pass(cfg)
         return 3
@@ -1105,13 +1123,15 @@ def do_pass(cfg) -> int:
         (files if len(files) < limit else spare).append(({"id": sid, "path": path, "content": text}, row))
     held_log()
     if not files:
-        if large:
+        if large and not cfg.large_only:
             cfg.no_large = True
             return do_pass(cfg)
         return 3
     if large and not hz1_idle(capacity(cfg)):
         # (hz1 took other work while the head was read: nothing sent; the ordinary pass's turn next)
         log("hz1 no longer idle: the large file not sent")
+        if cfg.large_only:
+            return 4
         cfg.no_large = True
         return do_pass(cfg)
     claim = next_claim(cfg)
@@ -1159,7 +1179,7 @@ def do_pass(cfg) -> int:
         log(f"the checking server took no batch (HTTP {st}): {len(files)} files left to check-proof for now")
         return 2
     log(f"batch {bid} ({claim}): {len(files)} files on main {oma[:12]}" + (" (a large file, hz1 idle)" if large else ""))
-    if large:
+    if large and not cfg.large_only:
         write_atomic(marker, b"1\n")
     files = None
     head_b = fl.batches[0]
@@ -1260,7 +1280,7 @@ def do_pass(cfg) -> int:
         t = int(now)
         append(cfg.p("results.jsonl"), json.dumps({
             "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
-            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": cfg.mode,
+            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": "large" if cfg.large_only else cfg.mode,
             **({"blob": r["blob"], "imports": r["imports"]} if klass == "rejected" else {})}, sort_keys=True))
         if klass == "accepted":
             write_atomic(cfg.p("receipts", f"{r['pr']}.{r['head']}.json"), json.dumps(res.get("receipt")).encode())
