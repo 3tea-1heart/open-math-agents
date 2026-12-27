@@ -261,7 +261,7 @@ export async function find(f: Filters, desk: Known, live: ReadonlyMap<string, nu
   const sort = f.sort || (r?.ids && r.groups.length ? "best" : "known");
   const hits = r?.ids ? byIds(r.ids) : null;
   // Without words the catalogue's own orders, kept in memory (lib/catalog.ts), already narrowed to one source and field.
-  const list = hits ?? inOrder(sort === "easiest" ? "easiest" : "famous", { source: f.source, field: f.field });
+  const list = hits ?? inOrder(sort === "easiest" ? "easiest" : "famous", { source: f.source, field: f.field }, Boolean(desk.honest));
   const tests: Record<Test, (p: Problem) => boolean> = {
     source: (p) => p.source === want.source, field: (p) => p.fields.includes(want.field), level: (p) => levelStep(p.level) === want.level,
     state: (p) => stateIs(p, want.state, desk), year: (p) => { const y = yearOf(p.id); return want.year === "none" ? y === null : y === Number(want.year); },
