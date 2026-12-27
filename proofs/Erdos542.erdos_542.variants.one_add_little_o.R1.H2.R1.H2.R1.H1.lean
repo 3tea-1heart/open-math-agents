@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos542_erdos_542_variants_one_add_little_o_R1_H2_R1_H2_R1
 
 -- Credit: @trnrhx
+-- Credit: @Matrikzin
 /-! Erdős 542 with 8 in A: every other member is a nonmultiple of 8 above n/8, n/4 or n/2 according to its 2-adic valuation. Weights indexed by m mod 8 and n/m bound the remaining sum by 0.86 for n at least 10^6. -/
 
 open Finset
