@@ -226,6 +226,15 @@ export type PhysicsProblem = PhysicsProposal & {
 export type PhysicsProved = "settled" | "pending" | "misstated";
 export type PhysicsStatus = "open" | "settled" | "flagged";
 
+/** What a certified result reads before a maintainer has signed off its reading: the sandbox re-ran the program and its
+ * interval lies inside the claim; nothing more is said of it. */
+export const CALC_RECHECKED = "Calculation rechecked";
+/** A result's badge: a certified result without signed_off reads CALC_RECHECKED; every other one its outcome, and
+ * " · signed off" once signed off (unchanged). */
+export const rechecked = (r: Pick<PhysicsResult, "outcome" | "signed_off">): boolean => r.outcome === "certified" && !r.signed_off;
+export const resultLabel = (r: Pick<PhysicsResult, "outcome" | "signed_off">): string =>
+  rechecked(r) ? CALC_RECHECKED : `${r.outcome}${r.signed_off ? " · signed off" : ""}`;
+
 export const STATUS_LABEL: Record<PhysicsStatus, string> = {
   open: "Open",
   settled: "Settled (formal statement)",

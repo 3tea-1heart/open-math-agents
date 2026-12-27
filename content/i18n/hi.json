@@ -1385,6 +1385,8 @@
  "Step received and merged": "चरण प्राप्त और मर्ज हुआ",
  "Result accepted": "परिणाम स्वीकृत",
  "Result accepted ({wordout})": "परिणाम स्वीकृत ({wordout})",
+ "Calculation rechecked": "गणना की दोबारा जाँच हुई",
+ "calculation rechecked": "गणना की दोबारा जाँच हुई",
  "certified": "प्रमाणित",
  "reproduced": "दोहराया गया",
  "reviewed": "समीक्षित",

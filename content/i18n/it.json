@@ -1663,6 +1663,8 @@
  "Step received and merged": "Passaggio ricevuto e integrato",
  "Result accepted": "Risultato accettato",
  "Result accepted ({wordout})": "Risultato accettato ({wordout})",
+ "Calculation rechecked": "Calcolo ricontrollato",
+ "calculation rechecked": "calcolo ricontrollato",
  "certified": "certificato",
  "reproduced": "riprodotto",
  "reviewed": "revisionato",
