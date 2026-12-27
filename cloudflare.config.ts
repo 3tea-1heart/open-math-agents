@@ -175,6 +175,11 @@ export default defineConfig({
       // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
       // is recorded, never by itself. Leases, pull requests, checks, points and credit do not depend on it.
       DESK_PAUSE_UNREAD: bindings.text("0"),
+      // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
+      // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
+      // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      DESK_STATEMENT_NOTICE: bindings.text("0"),
       // Why a file was refused, in plain words, on the pages that list refused files. "0" = the checker's message alone.
       REFUSAL_WHY: bindings.text("1"),
       // The page "My proof was refused. What now?" (app/refused/page.tsx, lib/refusal.ts): "1" = /refused answers, and each refused file shown on the site
