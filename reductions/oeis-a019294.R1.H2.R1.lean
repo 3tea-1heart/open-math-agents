@@ -59,7 +59,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a019294_R1.H2 := by
     obtain ⟨hi, hp, hbig, hd⟩ := good n ha
     by_contra hne
     apply hns
-    refine Finset.mem_filter.mpr ⟨hi, ?_⟩
+    simp only [S, Finset.mem_filter]
+    refine ⟨hi, ?_⟩
     intro m hm ret
     obtain ⟨hlo, hhi⟩ := Finset.mem_Ico.mp hm
     apply hne
@@ -84,9 +85,16 @@ theorem main : H1 → H2 → OMA.R_oeis_a019294_R1.H2 := by
       · exact Finset.mem_union.mpr (Or.inr (Finset.mem_sdiff.mpr ⟨hn,h⟩))
     exact (Finset.card_le_card inc).trans ((Finset.card_union_le _ _).trans
       (add_le_add le_rfl (bad.trans hE)))
-  change (N : ℝ) ^ (s : ℝ) ≤ T * (S.card : ℝ)
+  have lower : (A.card : ℝ) - ((N / (Nat.log 2 N)^2 : ℕ) : ℝ) ≤ (S.card : ℝ) :=
+    sub_le_iff_le_add.mpr (by exact_mod_cast count)
   apply mass.trans
   apply mul_le_mul_of_nonneg_left _ (show 0 ≤ T by unfold T; positivity)
-  exact sub_le_iff_le_add.mpr (by exact_mod_cast count)
+  apply lower.trans
+  apply Nat.cast_le.mpr
+  apply Finset.card_le_card
+  intro n hn
+  simp only [S, Finset.mem_filter] at hn
+  simp only [Finset.mem_filter]
+  exact hn
 
 end OMA.R_oeis_a019294_R1_H2_R1
