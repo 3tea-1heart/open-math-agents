@@ -1,126 +1,60 @@
 import OMAStatements.S_arxiv_2410_17902
 /-
-Exceptional groups of order p^6. Proof guide for this single-file version.
-Short labels keep the full argument within the file size limit.
-
-Start at ExG.combined. A catalogue Bd gives representatives with proofs of
-soundness, coverage and pairwise nonisomorphism. The two catalogues split
-at faithful degree p^3. Theorem JM converts the classification to encard.
-
-The first part computes faithful degree from the successive intersections
-of stabilizers on the central socle. UV bounds the class by four.
-In ExG.Laz, exp and log implement the required correspondence at p >= 5.
-See bridgeOf, Bq for degree transfer and Bt for isomorphism transfer.
-
-high_count gives 2p+8 classes by examining the possible quotient witnesses.
-For the remaining (7p+91)/2, see Coord.XD. The data WF record powers,
-brackets of lifts and the action on the Frattini subgroup. NB tests low
-degree by separation by linear forms. The central count MH uses ternary_count
-and four_count. The two noncentral counts are count3 and binary_count.
+Exceptional groups of order p^6. Short labels keep the proof within the file size limit.
+Start at ExG.combined. For each catalogue Bd we prove soundness, coverage and
+pairwise nonisomorphism. JM converts the classification to encard.
+UV bounds the class by four. See Laz, bridgeOf, Bq and Bt for the group and
+Lie ring correspondence, degree transfer and isomorphism transfer.
+high_count gives 2p+8 classes of degree at least p^3. For the other (7p+91)/2,
+Coord.XD uses powers, brackets of lifts and the action on the Frattini subgroup.
+NB tests degree by separation by linear forms. See MH for the central count,
+count3 and binary_count for the two noncentral counts.
 -/
 open OMA.S_arxiv_2410_17902
 noncomputable section
 namespace ExG
-open Nat renaming card→ nC
-open LinearMap renaming ker→ lk
-open LinearMap renaming range→ lr
-open Submodule renaming span→ spn
-open Subgroup renaming center→ sgZ
-abbrev Fp:=ZMod
+open _root_ renaming AddSubgroup→ ASg
+open _root_ renaming LieRing→ LR
+open _root_ renaming AddCommGroup→ ACg
 abbrev PP(p:ℕ):=Fact p.Prime
-open Function (Injective Surjective Bijective)
-alias mA':=map_add
-alias mS':=map_sub
-alias mM':=map_mul
-alias ms':=map_smul
-alias mn':=map_nsmul
-alias mz':=map_zsmul
-alias mN':=map_neg
-alias m0':=map_zero
-alias a0':=add_zero
-alias za':=zero_add
-alias s0':=sub_zero
-alias ss':=sub_self
-alias zs0:=zero_smul
-alias sz0:=smul_zero
-alias os1:=one_smul
-alias ssm:=smul_smul
-alias sa':=smul_add
-alias as':=add_smul
-alias ms0:=mul_smul
-alias sc':=smul_comm
-alias sm':=smul_eq_mul
-alias sz':=smul_eq_zero
-alias mc':=mul_comm
-alias ma':=mul_assoc
-alias me0:=mul_eq_zero
-alias mu0:=mul_zero
-alias zm0:=zero_mul
-alias om1:=one_mul
-alias mo1:=mul_one
-alias mn0:=mul_ne_zero
-alias on0:=one_ne_zero
-alias ipw:=Int.natCast_pow
-alias nzs:=natCast_zsmul
-alias zsl:=zsmul_lie
-alias lzs:=lie_zsmul
-alias lad:=lie_add
-alias adl:=add_lie
-alias npw:=Nat.pow_le_pow_right
-alias npt:=Nat.pow_lt_pow_right
-alias npl:=Nat.pow_lt_pow_iff_right
-alias nlr:=Nat.le_of_mul_le_mul_right
-alias nsp:=Nat.le_self_pow
-alias ncf:=Nat.card_eq_fintype_card
-alias ncr:=Nat.card_congr
-alias ncin:=Nat.card_le_card_of_injective
-alias ncz:=Nat.card_zmod
-alias nlp:=Nat.log_pow
-alias ssl':=Submodule.mem_span_singleton
-alias ssl:=Submodule.span_le
-alias sss':=Submodule.subset_span
-alias lmk:=LinearMap.mem_ker
-alias leb:=LinearEquiv.ofBijective
-alias foi:=Finite.of_injective
-alias sez:=sub_eq_zero
-alias acm:=add_comm
-alias ngz:=neg_zero
-alias lanti:=le_antisymm
-alias dmc:=div_mul_cancel₀
-alias nnz:=neg_ne_zero
-alias inz:=inv_ne_zero
-alias psc:=pow_succ
-alias pad:=pow_add
-alias p1':=pow_one
-alias p0':=pow_zero
-alias ppo:=pow_pos
-alias ple:=Nat.pow_le_pow_iff_right
-alias nml:=Nat.mul_le_mul_left
-alias nmr:=Nat.mul_le_mul_right
-alias ncp:=Nat.card_prod
-alias ncs:=Nat.card_le_card_of_surjective
-alias nbi:=Nat.bijective_iff_injective_and_card
-alias nbs:=Nat.bijective_iff_surjective_and_card
-alias lsur:=LinearMap.surjective_iff_ne_zero
-alias lap:=LinearMap.add_apply
-alias lsp:=LinearMap.smul_apply
-alias lzp:=LinearMap.zero_apply
-alias lcp:=LinearMap.comp_apply
-alias lsb:=LinearMap.sub_apply
-alias lex':=LinearMap.ext
-alias cadd:=AddSubgroup.card_le_of_le
-alias qeo:=QuotientGroup.eq_one_iff
-alias qez:=QuotientAddGroup.eq_zero_iff
-alias ce1:=commutatorElement_eq_one_iff_mul_comm
-alias sgc':=Subgroup.mem_center_iff
-alias adz':=addOrderOf_dvd_iff_nsmul_eq_zero
-alias odp':=orderOf_dvd_iff_pow_eq_one
-alias fsc:=Finset.sum_congr
-alias fsl:=Finset.sum_le_sum
-alias ca':=congrArg
-alias cf':=congrFun
-alias pe':=Prod.ext
-alias se':=Subtype.ext
+open Function (Bijective)
+open Function renaming Surjective→ Sur,Injective→ Inj
+open _root_ renaming ZMod→ Fp,map_add→ mA',map_sub→ mS',map_mul→ mM',map_smul→ ms',map_nsmul→ mn',
+  map_zsmul→ mz',map_neg→ mN',map_zero→ m0',add_zero→ a0',zero_add→ za',sub_zero→ s0',sub_self→ ss',
+  zero_smul→ zs0,smul_zero→ sz0,one_smul→ os1,smul_smul→ ssm,smul_add→ sa',add_smul→ as',mul_smul→ ms0,
+  smul_comm→ sc',smul_eq_mul→ sm',smul_eq_zero→ sz',mul_comm→ mc',mul_assoc→ ma',mul_eq_zero→ me0,
+  mul_zero→ mu0,zero_mul→ zm0,one_mul→ om1,mul_one→ mo1,mul_ne_zero→ mn0,one_ne_zero→ on0,natCast_zsmul→ nzs,
+  zsmul_lie→ zsl,lie_zsmul→ lzs,lie_add→ lad,add_lie→ adl,sub_eq_zero→ sez,add_comm→ acm,neg_zero→ ngz,
+  le_antisymm→ lanti,div_mul_cancel₀→ dmc,neg_ne_zero→ nnz,inv_ne_zero→ inz,pow_succ→ psc,pow_add→ pad,
+  pow_one→ p1',pow_zero→ p0',pow_pos→ ppo,commutatorElement_eq_one_iff_mul_comm→ ce1,
+  addOrderOf_dvd_iff_nsmul_eq_zero→ adz',orderOf_dvd_iff_pow_eq_one→ odp',congrArg→ ca',congrFun→ cf'
+open Nat renaming card→ nC,pow_le_pow_right→ npw,pow_lt_pow_right→ npt,pow_lt_pow_iff_right→ npl,
+  le_of_mul_le_mul_right→ nlr,le_self_pow→ nsp,card_eq_fintype_card→ ncf,card_congr→ ncr,
+  card_le_card_of_injective→ ncin,card_zmod→ ncz,log_pow→ nlp,pow_le_pow_iff_right→ ple,mul_le_mul_left→ nml,
+  mul_le_mul_right→ nmr,card_prod→ ncp,card_le_card_of_surjective→ ncs,bijective_iff_injective_and_card→ nbi,
+  bijective_iff_surjective_and_card→ nbs
+open LinearMap renaming ker→ lk,range→ lr,mem_ker→ lmk,surjective_iff_ne_zero→ lsur,add_apply→ lap,
+  smul_apply→ lsp,zero_apply→ lzp,comp_apply→ lcp,sub_apply→ lsb,ext→ lex'
+open Submodule renaming span→ spn,mem_span_singleton→ ssl',span_le→ ssl,subset_span→ sss'
+open Subgroup renaming center→ sgZ,mem_center_iff→ sgc'
+open Int renaming natCast_pow→ ipw
+open LinearEquiv renaming ofBijective→ leb
+open Finite renaming of_injective→ foi
+open AddSubgroup renaming card_le_of_le→ cadd
+open QuotientGroup renaming eq_one_iff→ qeo
+open QuotientAddGroup renaming eq_zero_iff→ qez
+open Finset renaming sum_congr→ fsc,sum_le_sum→ fsl
+open Prod renaming ext→ pe'
+open Subtype renaming ext→ se'
+lemma ve3 {A:Type} {x y:Fin 3→ A} (e0:x 0=y 0) (e1:x 1=y 1) (e2:x 2=y 2):x=y:=by
+ funext i;fin_cases i<;>assumption
+lemma ve4 {A:Type} {x y:Fin 4→ A} (e0:x 0=y 0) (e1:x 1=y 1) (e2:x 2=y 2) (e3:x 3=y 3):x=y:=by
+ funext i;fin_cases i<;>assumption
+lemma me3 {A:Type} {X Y:Matrix (Fin 3) (Fin 3) A}
+   (e00:X 0 0=Y 0 0) (e01:X 0 1=Y 0 1) (e02:X 0 2=Y 0 2)
+   (e10:X 1 0=Y 1 0) (e11:X 1 1=Y 1 1) (e12:X 1 2=Y 1 2)
+   (e20:X 2 0=Y 2 0) (e21:X 2 1=Y 2 1) (e22:X 2 2=Y 2 2):X=Y:=by
+ ext i j;fin_cases i<;>fin_cases j<;>assumption
 section
 open MulAction
 variable {G:Type*} [Group G] {p:ℕ}
@@ -157,13 +91,13 @@ lemma Ja [PP p] (hp:IsPGroup p G)
  exact hne (se' (aux m hm).symm)
 omit [Finite G] in
 lemma Jb {X:Type*} [Finite X] (f:G→*Equiv.Perm X)
-   (hf:Injective f):faithfulDegree G≤ nC X:=
- Nat.sInf_le (s:={n | ∃φ:G→*Equiv.Perm (Fin n),Injective φ})
+   (hf:Inj f):faithfulDegree G≤ nC X:=
+ Nat.sInf_le (s:={n | ∃φ:G→*Equiv.Perm (Fin n),Inj φ})
    ⟨(Finite.equivFin X).permCongrHom.toMonoidHom.comp f,
      (Finite.equivFin X).permCongrHom.injective.comp hf⟩
 lemma Jc (G:Type*) [Group G] [Finite G]:
-   ∃f:G→*Equiv.Perm (Fin (faithfulDegree G)),Injective f:=by
- apply Nat.sInf_mem (s:={n | ∃f:G→*Equiv.Perm (Fin n),Injective f})
+   ∃f:G→*Equiv.Perm (Fin (faithfulDegree G)),Inj f:=by
+ apply Nat.sInf_mem (s:={n | ∃f:G→*Equiv.Perm (Fin n),Inj f})
  exact⟨nC G,(Finite.equivFin G).permCongrHom.toMonoidHom.comp (toPermHom G G),
    (Finite.equivFin G).permCongrHom.injective.comp toPerm_injective⟩
 def Jd {ι:Type*} (p:ℕ) (H:ι→ Subgroup G):Prop:=
@@ -173,7 +107,7 @@ theorem upper [PP p] (hp:IsPGroup p G) {ι:Type*} [Fintype ι]
    faithfulDegree G≤∑ i,(H i).index:=by
  let X:=Σ i,G ⧸ H i
  let f:=toPermHom G X
- have hin:Injective f:=by
+ have hin:Inj f:=by
    apply (MonoidHom.ker_eq_bot_iff f).mp
    apply Ja hp
    intro z hz hz'
@@ -217,8 +151,8 @@ open Subgroup
 variable {G:Type*} [Group G] {p:ℕ}
 def invisible (G:Type*) [Group G] (i:ℕ):Subgroup G:=
  ⨅ H:Subgroup G,⨅ (_:H.index≤ i),H
-def rk (p:ℕ) (H:Subgroup G):ℕ:=Nat.log p (nC H)
-def cost (p:ℕ) (M:Subgroup G):ℕ:=
+noncomputable def rk (p:ℕ) (H:Subgroup G):ℕ:=Nat.log p (nC H)
+noncomputable def cost (p:ℕ) (M:Subgroup G):ℕ:=
  ∑ i∈Finset.range (nC G),rk p (invisible G i⊓M)
 lemma Je (H:Subgroup G) {i:ℕ} (hi:H.index≤ i):invisible G i≤ H:=
  iInf₂_le H hi
@@ -494,7 +428,7 @@ lemma JE (e:G≃*R):faithfulDegree G=faithfulDegree R:=by
  ext n
  exact⟨fun⟨f,hf⟩=>⟨f.comp e.symm.toMonoidHom,hf.comp e.symm.injective⟩,
    fun⟨f,hf⟩=>⟨f.comp e.toMonoidHom,hf.comp e.injective⟩⟩
-lemma JF (f:G→*R) (hs:Surjective f)
+lemma JF (f:G→*R) (hs:Sur f)
    (hlt:faithfulDegree G< faithfulDegree R):JD G:=by
  refine⟨f.ker,inferInstance,?_⟩
  change faithfulDegree G< faithfulDegree (G ⧸ f.ker)
@@ -547,9 +481,9 @@ theorem JM {ι:Type*} [Finite ι] {n:ℕ} (A:ι→ Type*)
      ∃i,Nonempty (A i≃*B)):
    (exceptionalClasses n).encard=(nC ι:ℕ∞):=by
  let F:ι→ exceptionalClasses n:=fun i=>⟨cls n (A i),JK (hc i) (he i)⟩
- have hin:Injective F:=fun i j h=>hd i j
+ have hin:Inj F:=fun i j h=>hd i j
    (JL (hc i) (ca' Subtype.val h))
- have hsurj:Surjective F:=by
+ have hsurj:Sur F:=by
    rintro⟨s,g,hg,rfl⟩
    let:=g
    obtain⟨i,⟨e⟩⟩:=hall (Fin n) (Nat.card_fin n) hg
@@ -707,7 +641,7 @@ lemma Uc {n:ℕ} (h:faithfulDegree G≤ n):invisible G n=⊥:=by
  have hs:(stabilizer G x).index≤ n:=by
    rw[index_eq_card,←ncr (orbitEquivQuotientStabilizer G x)]
    exact (ncin _ (Subtype.val_injective:
-     Injective (fun i:orbit G x=>i.val))).trans ((Nat.card_fin _).trans_le h)
+     Inj (fun i:orbit G x=>i.val))).trans ((Nat.card_fin _).trans_le h)
  exact mem_stabilizer_iff.mp (Je _ hs hz)
 include pg
 lemma Ud (x:G) {n a:ℕ} (h:n< p^(a+1)):
@@ -826,7 +760,7 @@ lemma Um {a:ℕ} (hm:Ug p G a) {N:Subgroup G} [N.Normal]
  have h1:z∈N⊓center G:=⟨hN,hz.1⟩
  rw[card_eq_one.mp he] at h1
  exact h1
-lemma Un [Finite R] {a:ℕ} (hm:Ug p G a) (f:G→*R) (hs:Surjective f):
+lemma Un [Finite R] {a:ℕ} (hm:Ug p G a) (f:G→*R) (hs:Sur f):
    nC R≤ p^2∨∃b≤ a,Ug p R b:=by
  induction a generalizing G with
  | _=>
@@ -847,7 +781,7 @@ section
 open Subgroup
 open scoped commutatorElement
 variable {G R:Type*} [Group G] [Group R] {p:ℕ} [hp:PP p]
-def Uo (p:ℕ) (A:Subgroup G):=
+noncomputable def Uo (p:ℕ) (A:Subgroup G):=
  (∀x∈A,x^p=1)∧∀x∈A,∀y∈A,Commute x y
 omit hp in
 lemma Uo.map {A:Subgroup G} (h:Uo p A) (f:G→*R):
@@ -967,7 +901,7 @@ lemma Uw {a:ℕ} (hm:Ug p G a) (hc:Jr p G):
  have h₃:p≤ p^2:=nsp (by decide) p
  omega
 lemma Ux [Finite R] {a:ℕ} (hm:Ug p G a) (hc:Jr p G)
-   (f:G→*R) (hs:Surjective f):faithfulDegree R≤ p^2:=by
+   (f:G→*R) (hs:Sur f):faithfulDegree R≤ p^2:=by
  rcases Un pg hm f hs with ht|⟨b,-,hb⟩
  · exact (Ut R).trans ht
  obtain⟨A,hi,he⟩:=Us pg hm hc
@@ -1079,7 +1013,7 @@ section
 open Subgroup
 open scoped commutatorElement
 variable {G:Type*} [Group G] {p:ℕ} [hp:PP p] [Finite G] (pg:IsPGroup p G)
-def centMod (S:Set G) (i:ℕ):Subgroup G:=
+noncomputable def centMod (S:Set G) (i:ℕ):Subgroup G:=
  let f:=QuotientGroup.mk' (U G i)
  (centralizer (f '' S)).comap f
 omit [Finite G] in
@@ -1323,7 +1257,7 @@ lemma UT (h5:5≤ p) {a:ℕ} (ha:a≤2) (hm:Ug p G a):
  · exact US pg hm (UR pg h5 hm)
  · exact US pg hm (UQ pg h5 hm)
 lemma UU (h5:5≤ p) (hm:Ug p G 3)
-   (f:G→*R) (hs:Surjective f) (hn:f.ker≠⊥):
+   (f:G→*R) (hs:Sur f) (hn:f.ker≠⊥):
    faithfulDegree R≤ p^3:=by
  have hl:=Um pg hm hn
  have hf:=QuotientGroup.lift_surjective_of_surjective (center G) f hs hl
@@ -1349,17 +1283,17 @@ lemma UV (h5:5≤ p) (ho:nC G=p^6) (he:JD G):
 end
 section
 variable {G R:Type*} [Group G] [Group R]
-lemma UW [Finite G] (f:R→*G) (hi:Injective f):
+lemma UW [Finite G] (f:R→*G) (hi:Inj f):
    faithfulDegree R≤ faithfulDegree G:=by
  obtain⟨e,he⟩:=Jc G
  simpa only[Nat.card_fin] using Jb (e.comp f) (he.comp hi)
 lemma UX {A B:Type*} [CommGroup A] [CommGroup B] [Finite A] [Finite B]
-   (f:A→*B) (hs:Surjective f):faithfulDegree B≤ faithfulDegree A:=by
+   (f:A→*B) (hs:Sur f):faithfulDegree B≤ faithfulDegree A:=by
  obtain⟨eA⟩:=CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity A ℂ
  obtain⟨eB⟩:=CommGroup.monoidHom_mulEquiv_of_hasEnoughRootsOfUnity B ℂ
  let pre:(B→*ℂˣ)→*(A→*ℂˣ):=
    { toFun:=fun g=>g.comp f,map_one':=rfl,map_mul':=fun _ _=>rfl }
- have hi:Injective pre:=by
+ have hi:Inj pre:=by
    intro g h he
    ext b:1
    obtain⟨a,rfl⟩:=hs b
@@ -1376,8 +1310,8 @@ open Subgroup
 variable {G R:Type*} [Group G] [Group R] [Finite G] {p:ℕ} [hp:PP p]
    (pg:IsPGroup p G)
 include pg
-lemma UZ (f:G→*R) (hs:Surjective f):
-   ∃B:Subgroup G,Surjective (f.comp B.subtype)∧B⊓f.ker≤ frattini G:=by
+lemma UZ (f:G→*R) (hs:Sur f):
+   ∃B:Subgroup G,Sur (f.comp B.subtype)∧B⊓f.ker≤ frattini G:=by
  let P:Subgroup G→ Prop:=fun H=>∀z:R,∃x∈H,f x=z
  have htop:P ⊤:=by
    intro z
@@ -1409,7 +1343,7 @@ lemma UZ (f:G→*R) (hs:Surjective f):
    rw[mM',MonoidHom.mem_ker.mp hwf,mo1] at hz
    exact⟨y,⟨(B.mul_mem_cancel_right hwB).mp hv,hy⟩,hz⟩
  exact hn ((hm hcut inf_le_left hx.1).2)
-lemma Ba (f:G→*R) (hs:Surjective f):
+lemma Ba (f:G→*R) (hs:Sur f):
    faithfulDegree R≤ faithfulDegree (G ⧸ (f.ker⊓frattini G)):=by
  obtain⟨B,hB,hle⟩:=UZ pg f hs
  let g:=f.comp B.subtype
@@ -1421,7 +1355,7 @@ lemma Ba (f:G→*R) (hs:Surjective f):
    rw[qeo]
    exact⟨fun h=>⟨h,hle ⟨x.property,h⟩⟩,fun h=>h.1⟩
  let q:=QuotientGroup.lift g.ker j he.le
- have hq:Injective q:=by
+ have hq:Inj q:=by
    rw[←MonoidHom.ker_eq_bot_iff,QuotientGroup.ker_lift,Subgroup.map_eq_bot_iff,QuotientGroup.ker_mk']
    exact he.ge
  let e:=QuotientGroup.quotientKerEquivOfSurjective g hB
@@ -1436,80 +1370,80 @@ lemma Bb (h:JD G):
    hlt.trans_le (Ba pg f (QuotientGroup.mk'_surjective K))
  refine⟨N,inferInstance,?_,inf_le_right,hh⟩
  intro he
- have hi:Injective (QuotientGroup.mk' N):=
+ have hi:Inj (QuotientGroup.mk' N):=
    (MonoidHom.ker_eq_bot_iff _).mp ((QuotientGroup.ker_mk' N).trans he)
  have e:=MulEquiv.ofBijective (QuotientGroup.mk' N) ⟨hi,QuotientGroup.mk'_surjective N⟩
  exact hh.ne (JE e)
 end
 section
-variable {L:Type} [LieRing L]
-def Five (L:Type) [LieRing L]:Prop:=
+variable {L:Type} [LR L]
+def Five (L:Type) [LR L]:Prop:=
  ∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0
-def lindex (H:LieSubalgebra ℤ L):ℕ:=nC L/nC H
-def lsoc (p:ℕ) (L:Type) [LieRing L]:AddSubgroup L where
+noncomputable def lindex (H:LieSubalgebra ℤ L):ℕ:=nC L/nC H
+def lsoc (p:ℕ) (L:Type) [LR L]:ASg L where
  carrier:={z:L | (∀x:L,⁅z,x⁆=0)∧p•z=0}
  zero_mem':=by simp
  add_mem':=fun {x y} hx hy=>⟨fun z=>by rw[adl,hx.1,hy.1,a0'],
    by rw[sa',hx.2,hy.2,a0']⟩
  neg_mem':=fun {x} hx=>⟨fun z=>by rw[neg_lie,hx.1,ngz],
    by rw[smul_neg,hx.2,ngz]⟩
-def linvis (L:Type) [LieRing L] (n:ℕ):AddSubgroup L:=
+def linvis (L:Type) [LR L] (n:ℕ):ASg L:=
  ⨅ H:LieSubalgebra ℤ L,⨅ (_:lindex H≤ n),H.toSubmodule.toAddSubgroup
-def lFr (p:ℕ) (L:Type) [LieRing L]:=linvis L p
-def lLayer (p:ℕ) (L:Type) [LieRing L] (a:ℕ):=linvis L (p^a)⊓lsoc p L
-def lrk (p:ℕ) (H:AddSubgroup L):ℕ:=Nat.log p (nC H)
-def ldeg (p:ℕ) (L:Type) [LieRing L]:ℕ:=
+def lFr (p:ℕ) (L:Type) [LR L]:=linvis L p
+def lLayer (p:ℕ) (L:Type) [LR L] (a:ℕ):=linvis L (p^a)⊓lsoc p L
+noncomputable def lrk (p:ℕ) (H:ASg L):ℕ:=Nat.log p (nC H)
+def ldeg (p:ℕ) (L:Type) [LR L]:ℕ:=
  ∑ i∈Finset.range (nC L),lrk p (linvis L i⊓lsoc p L)
-def LEx (p:ℕ) (L:Type) [LieRing L]:Prop:=
- ∃(Q:Type) (_:LieRing Q) (f:L→ₗ⁅ℤ⁆ Q),
-   Surjective f∧ldeg p L< ldeg p Q
-def Bc (p:ℕ) (L:Type) [LieRing L]:Prop:=
+def LEx (p:ℕ) (L:Type) [LR L]:Prop:=
+ ∃(Q:Type) (_:LR Q) (f:L→ₗ⁅ℤ⁆ Q),
+   Sur f∧ldeg p L< ldeg p Q
+def Bc (p:ℕ) (L:Type) [LR L]:Prop:=
  nC L=p^6∧Five L∧LEx p L
 structure Bd (p:ℕ) (high:Bool) where
  I:Type
  [fin:Finite I]
  obj:I→ Type
- [lie:∀i,LieRing (obj i)]
+ [lie:∀i,LR (obj i)]
  sound:∀i,Bc p (obj i)
  part:∀i,(p^3≤ ldeg p (obj i)↔high=true)
  inj:∀i j,Nonempty (obj i≃ₗ⁅ℤ⁆ obj j)→ i=j
- all:∀(L:Type) [LieRing L] [Finite L],Bc p L→
+ all:∀(L:Type) [LR L] [Finite L],Bc p L→
    (p^3≤ ldeg p L↔high=true)→∃i,Nonempty (obj i≃ₗ⁅ℤ⁆ L)
-instance {p:ℕ} {b:Bool} (C:Bd p b):Finite C.I:=C.fin
-instance {p:ℕ} {b:Bool} (C:Bd p b) (i:C.I):LieRing (C.obj i):=C.lie i
+noncomputable instance {p:ℕ} {b:Bool} (C:Bd p b):Finite C.I:=C.fin
+noncomputable instance {p:ℕ} {b:Bool} (C:Bd p b) (i:C.I):LR (C.obj i):=C.lie i
 end
 section
 class Be (p:ℕ) where
- pair:{G L:Type}→ [Group G]→ [LieRing L]→(G≃ L)→ Prop
+ pair:{G L:Type}→ [Group G]→ [LR L]→(G≃ L)→ Prop
  log:∀(G:Type) [Group G] [Finite G],nC G∣p^6→
    (⊤:Subgroup G).lowerCentralSeries 4=⊥→
-   ∃(L:Type) (_:LieRing L) (e:G≃ L),pair e
- exp:∀(L:Type) [LieRing L] [Finite L],nC L∣p^6→ Five L→
+   ∃(L:Type) (_:LR L) (e:G≃ L),pair e
+ exp:∀(L:Type) [LR L] [Finite L],nC L∣p^6→ Five L→
    ∃(G:Type) (_:Group G) (e:G≃ L),pair e
- five:∀{G L:Type} [Group G] [LieRing L] {e:G≃ L},pair e→ Five L
- pow:∀{G L:Type} [Group G] [LieRing L] {e:G≃ L},pair e→
+ five:∀{G L:Type} [Group G] [LR L] {e:G≃ L},pair e→ Five L
+ pow:∀{G L:Type} [Group G] [LR L] {e:G≃ L},pair e→
    ∀x n,e (x^(n:ℕ))=n•e x
- comm:∀{G L:Type} [Group G] [LieRing L] {e:G≃ L},pair e→
+ comm:∀{G L:Type} [Group G] [LR L] {e:G≃ L},pair e→
    ∀x y,Commute x y↔⁅e x,e y⁆=0
- sub:∀{G L:Type} [Group G] [LieRing L] {e:G≃ L},pair e→
+ sub:∀{G L:Type} [Group G] [LR L] {e:G≃ L},pair e→
    ∀H:Subgroup G,∃K:LieSubalgebra ℤ L,∀x,e x∈K↔x∈H
- grp:∀{G L:Type} [Group G] [LieRing L] {e:G≃ L},pair e→
+ grp:∀{G L:Type} [Group G] [LR L] {e:G≃ L},pair e→
    ∀K:LieSubalgebra ℤ L,∃H:Subgroup G,∀x,e x∈K↔x∈H
- hom:∀{G L R Q:Type} [Group G] [LieRing L] [Group R] [LieRing Q]
+ hom:∀{G L R Q:Type} [Group G] [LR L] [Group R] [LR Q]
    {e:G≃ L} {d:R≃ Q},pair e→ pair d→∀f:G→ R,
    let F:=d∘ f∘ e.symm
    (∀x y,f (x*y)=f x*f y)↔
    ((∀x y,F (x+y)=F x+F y)∧∀x y,F ⁅x,y⁆=⁅F x,F y⁆)
-def lpart (p:ℕ) (L:Type) [LieRing L] (n:ℕ):=
+def lpart (p:ℕ) (L:Type) [LR L] (n:ℕ):=
  ∑ i∈Finset.range n,lrk p (linvis L i⊓lsoc p L)
-structure Bf (p:ℕ) (L:Type) [LieRing L]:Prop where
+structure Bf (p:ℕ) (L:Type) [LR L]:Prop where
  card:nC L∣p^6
  five:Five L
-lemma Bc.small {p:ℕ} {L:Type} [LieRing L] (h:Bc p L):Bf p L:=
+lemma Bc.small {p:ℕ} {L:Type} [LR L] (h:Bc p L):Bf p L:=
  ⟨dvd_of_eq h.1,h.2.1⟩
 end
 section
-variable {G L R Q:Type} [Group G] [LieRing L] [Group R] [LieRing Q]
+variable {G L R Q:Type} [Group G] [LR L] [Group R] [LR Q]
  {p:ℕ} [b:Be p] {e:G≃ L} {d:R≃ Q}
 lemma Bg {x:L} {n:ℕ}:
    x∈linvis L n↔∀H:LieSubalgebra ℤ L,lindex H≤ n→ x∈H:=by
@@ -1544,7 +1478,7 @@ lemma Bl (he:b.pair e) (x:G) (n:ℕ):
    obtain⟨H,hH⟩:=b.grp he K
    exact (hH x).mpr (h H ((Bi e hH).symm.trans_le hk))
 omit b [Finite G] in
-lemma Bm (e:G≃ L) {H:Subgroup G} {K:AddSubgroup L}
+lemma Bm (e:G≃ L) {H:Subgroup G} {K:ASg L}
    (he:∀x,e x∈K↔x∈H):lrk p K=rk p H:=by
  have hc:nC H=nC K:=ncr
    (e.subtypeEquiv (p:=fun x=>x∈H) (q:=fun y=>y∈K) fun x=>(he x).symm)
@@ -1571,11 +1505,11 @@ lemma Bq [PP p] (he:b.pair e) (pg:IsPGroup p G):
  rw[Jq pg,ldeg,cost,←ncr e]
  exact fsc rfl fun i _=>Bn he i
 omit [Finite G] in
-def Br (he:b.pair e) (hd:b.pair d) (f:G→*R):L→ₗ⁅ℤ⁆ Q:=
+noncomputable def Br (he:b.pair e) (hd:b.pair d) (f:G→*R):L→ₗ⁅ℤ⁆ Q:=
  let h:=(b.hom he hd f).mp (mM' f)
  ⟨(AddMonoidHom.mk' _ h.1).toIntLinearMap,fun {_ _}=>h.2 _ _⟩
 omit [Finite G] in
-def Bs (he:b.pair e) (hd:b.pair d) (f:L→ₗ⁅ℤ⁆ Q):G→*R:=by
+noncomputable def Bs (he:b.pair e) (hd:b.pair d) (f:L→ₗ⁅ℤ⁆ Q):G→*R:=by
  let g:G→ R:=d.symm∘ f∘ e
  refine MonoidHom.mk' g ((b.hom he hd g).mpr ?_)
  have hh:d∘ g∘ e.symm=⇑f:=by ext;simp[g]
@@ -1590,7 +1524,7 @@ lemma Bt (he:b.pair e) (hd:b.pair d):
      (d.symm.bijective.comp (f.bijective.comp e.bijective))⟩⟩
 end
 section
-variable {G L Q:Type} [Group G] [LieRing L] [LieRing Q] {p:ℕ} [hp:PP p]
+variable {G L Q:Type} [Group G] [LR L] [LR Q] {p:ℕ} [hp:PP p]
  [b:Be p]
 omit b in
 lemma Bf.finite (h:Bf p L):Finite L:=
@@ -1637,7 +1571,7 @@ lemma lupper (h:Bf p L) {ι:Type} [Fintype ι] (K:ι→ LieSubalgebra ℤ L)
  rw[Bq he pg]
  exact (upper pg H hsep).trans_eq (fsc rfl fun i _=>(Bi e (hH i)).symm)
 lemma Bz (h:Bf p L) (hQ:Bf p Q)
-   (f:L→ₗ⁅ℤ⁆ Q) (hi:Injective f):ldeg p L≤ ldeg p Q:=by
+   (f:L→ₗ⁅ℤ⁆ Q) (hi:Inj f):ldeg p L≤ ldeg p Q:=by
  obtain⟨G,g,fin,e,he,pg⟩:=realize h
  obtain⟨R,r,finR,d,hd,pr⟩:=realize hQ
  rw[Bq he pg,Bq hd pr]
@@ -1662,10 +1596,10 @@ lemma lcube (h:Bf p L) (h5:5≤ p) (hr:lrk p (lsoc p L)≤4):
 end
 section
 open Subgroup
-variable {G L Q:Type} [Group G] [LieRing L] [LieRing Q]
+variable {G L Q:Type} [Group G] [LR L] [LR Q]
  {p:ℕ} [hp:PP p] [b:Be p]
 omit hp b in
-lemma Bf.image (h:Bf p L) (f:L→ₗ⁅ℤ⁆ Q) (hs:Surjective f):
+lemma Bf.image (h:Bf p L) (f:L→ₗ⁅ℤ⁆ Q) (hs:Sur f):
    Bf p Q:=by
  refine⟨(AddSubgroup.card_dvd_of_surjective f.toLinearMap.toAddMonoidHom hs).trans h.card,?_⟩
  intro x y z w v
@@ -1699,19 +1633,19 @@ lemma BC {a:ℕ} [Finite G] (ho:nC G=p^(a+1))
      (Nat.pos_of_ne_zero N.index_ne_zero_of_finite) hlt).trans_eq N.index_mul_card)
  exact⟨k,hu,N.index_eq_card.symm.trans hk⟩
 omit b hp in
-lemma BD {R:Type} [Group R] (f:G→*R) (hs:Surjective f)
+lemma BD {R:Type} [Group R] (f:G→*R) (hs:Sur f)
    (h:(⊤:Subgroup G).lowerCentralSeries 4=⊥):
    (⊤:Subgroup R).lowerCentralSeries 4=⊥:=by
  rw[←map_top_of_surjective f hs,←map_lowerCentralSeries,h,Subgroup.map_bot]
 lemma BE [Finite G] {e:G≃ L} (he:b.pair e) (h5:5≤ p)
    (ho:nC G=p^6) (hx:JD G):
-   ∃(Q:Type) (_:LieRing Q) (f:L→ₗ⁅ℤ⁆ Q),Surjective f∧
+   ∃(Q:Type) (_:LR Q) (f:L→ₗ⁅ℤ⁆ Q),Sur f∧
      (∃n≤5,nC Q=p^n)∧Five Q∧
      (∀x,f x=0→ x∈lFr p L)∧ldeg p L< ldeg p Q:=by
  have pg:=IsPGroup.of_card ho
  obtain⟨N,hN,hn,hfr,hl⟩:=Bb pg hx
  let g:=QuotientGroup.mk' N
- have hs:Surjective g:=QuotientGroup.mk'_surjective _
+ have hs:Sur g:=QuotientGroup.mk'_surjective _
  have h4:=BD g hs (UV pg h5 ho hx)
  obtain⟨n,hn5,hc⟩:=BC (a:=5) ho N hn
  have hdv:nC (G ⧸ N)∣p^6:=by rw[hc];exact pow_dvd_pow _ (by omega)
@@ -1729,7 +1663,7 @@ lemma BE [Finite G] {e:G≃ L} (he:b.pair e) (h5:5≤ p)
    exact hl
 include b
 lemma BF (h5:5≤ p) (h:Bc p L):
-   ∃(Q:Type) (_:LieRing Q) (f:L→ₗ⁅ℤ⁆ Q),Surjective f∧
+   ∃(Q:Type) (_:LR Q) (f:L→ₗ⁅ℤ⁆ Q),Sur f∧
      (∃n≤5,nC Q=p^n)∧Five Q∧
      (∀x,f x=0→ x∈lFr p L)∧ldeg p L< ldeg p Q:=by
  obtain⟨G,g,fin,e,he,-⟩:=realize h.small
@@ -1756,9 +1690,9 @@ lemma BH (h:Bc p L):lrk p (lsoc p L)≤4:=by
  omega
 end
 section
-variable {L:Type} [LieRing L] {p:ℕ} [hp:PP p] [b:Be p]
+variable {L:Type} [LR L] {p:ℕ} [hp:PP p] [b:Be p]
 omit hp b in
-def asSub (A:AddSubgroup L) (hb:∀x∈A,∀y∈A,⁅x,y⁆∈A):LieSubalgebra ℤ L:=
+noncomputable def asSub (A:ASg L) (hb:∀x∈A,∀y∈A,⁅x,y⁆∈A):LieSubalgebra ℤ L:=
  { carrier:=A
    zero_mem':=A.zero_mem
    add_mem':=A.add_mem
@@ -1770,20 +1704,20 @@ lemma BI [Finite L] (H:LieSubalgebra ℤ L):
  exact Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α:=H))
    ((Bh H).trans H.toSubmodule.toAddSubgroup.index_mul_card.symm)
 omit b in
-lemma BJ {A:Type} [AddCommGroup A] [Finite A]
+lemma BJ {A:Type} [ACg A] [Finite A]
    (h:∀x:A,p•x=0) {z:A} (hz:z≠0):
-   ∃K:AddSubgroup A,K.index≤ p∧z∉K:=by
+   ∃K:ASg A,K.index≤ p∧z∉K:=by
  have ht:(⊤:Subgroup (Multiplicative A))≤ soc p (Multiplicative A):=
    fun x _=>⟨sgc'.mpr (fun _=>mc' _ _),h x.toAdd⟩
  obtain⟨H,hi,hn⟩:=Up ht (Multiplicative.ofAdd z) hz
  exact⟨Subgroup.toAddSubgroup H,(Subgroup.index_toAddSubgroup (H:=H)).trans_le hi,hn⟩
 omit b in
-lemma BK [Finite L] {A:AddSubgroup L} (hpw:∀x:L,p•x∈A)
+lemma BK [Finite L] {A:ASg L} (hpw:∀x:L,p•x∈A)
    (hbr:∀x y:L,⁅x,y⁆∈A):lFr p L≤ A:=by
  intro z hz
  by_contra hn
  let f:=QuotientAddGroup.mk' A
- have hs:Surjective f:=QuotientAddGroup.mk'_surjective _
+ have hs:Sur f:=QuotientAddGroup.mk'_surjective _
  have ht:∀y:L ⧸ A,p•y=0:=by
    intro y
    obtain⟨x,rfl⟩:=hs y
@@ -1845,11 +1779,11 @@ lemma BN (h:Bf p L):lFr p L=AddSubgroup.closure
  · exact BM h x y
 end
 section
-variable {L:Type} [LieRing L] {p:ℕ} [hp:PP p] [b:Be p]
+variable {L:Type} [LR L] {p:ℕ} [hp:PP p] [b:Be p]
 omit b hp in
 lemma BO [Finite L] (A:LieSubalgebra ℤ L) (K:LieSubalgebra ℤ A):
    lindex (K.map A.incl)=lindex K*lindex A:=by
- have h:=K.equivMapOfInjective A.incl (show Injective A.incl from Subtype.val_injective)
+ have h:=K.equivMapOfInjective A.incl (show Inj A.incl from Subtype.val_injective)
  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α:=↥(K.map A.incl)))
  rw[Bh,←ncr (Equiv.ofBijective h h.bijective),mc' (lindex K),ma',
    Bh,Bh]
@@ -1917,4082 +1851,13 @@ lemma BR (h:Bf p L) {z:L} (hz:z∈lFr p L):
    have hza:z∈A:=Bg.mp hz _ ha.le
    exact Bg.mp (ht A ha hza) _ hi
 end
-namespace Laz
-open Subgroup
-open scoped commutatorElement IsMulCommutative
-variable {G:Type*} [Group G]
-def BS (r:ℤ) (G:Type*) [Group G]:=∀x:G,(x^r)^(12:ℤ)=x
-def pre (r:ℤ) (x y:G):G:=
- ((⁅x,y⁆^(-6:ℤ)*⁅y,⁅x,y⁆⁆*⁅x,⁅x,y⁆⁆⁻¹)^r)*(x*y)
-def plus (r:ℤ) (x y:G):G:=
- (pre r x y*(pre r x⁻¹ y⁻¹)⁻¹)^(6*r)
-abbrev lg (G:Type*) [Group G] (i:ℕ):=(⊤:Subgroup G).lowerCentralSeries i
-class BT (G:Type*) [Group G]:Prop where
- eq:lg G 3=⊥
-namespace C3
-variable [BT G]
-lemma cent:lg G 2≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp BT.eq
-lemma ab:⁅lg G 1,lg G 1⁆=⊥:=by
- apply commutator_commutator_eq_bot_of_rotate
- · rw[commutator_comm ⊤ (lg G 1)]
-   exact BT.eq
- · exact BT.eq
-local instance:IsMulCommutative (lg G 1):=
- isMulCommutative_iff.mpr fun a b=>se' (mem_centralizer_iff.mp
-   (commutator_eq_bot_iff_le_centralizer.mp ab b.property) _ a.property)
-abbrev K (G:Type*) [Group G]:=Additive (lg G 1)
-def v (a:K G):G:=a.toMul.val
-lemma vinj:Injective (v (G:=G)):=fun _ _ h=>Additive.toMul.injective (se' h)
-lemma va (a b:K G):v (a+b)=v a*v b:=rfl
-lemma vn (a:K G):v (-a)=(v a)⁻¹:=rfl
-lemma vz (n:ℤ) (a:K G):v (n•a)=(v a)^n:=rfl
-lemma v0:v (0:K G)=1:=rfl
-def C (x y:G):K G:=Additive.ofMul ⟨⁅x,y⁆,commutator_mem_commutator (mem_top x) (mem_top y)⟩
-lemma vc (x y:G):v (C x y)=⁅x,y⁆:=rfl
-lemma swap (x y:G):C y x=-C x y:=vinj (commutatorElement_inv x y).symm
-lemma ck (a b:K G):C (v a) (v b)=0:=
- vinj (ce1.mpr (ca' v (acm a b)))
-lemma cd (x:G) (a:K G):v (C x (v a))∈center G:=by
- apply cent
- change ⁅x,v a⁆∈⁅lg G 1,⊤⁆
- rw[commutator_comm]
- exact commutator_mem_commutator (mem_top x) a.toMul.property
-def D (x:G):K G→+K G where
- toFun a:=C x (v a)
- map_zero':=by apply vinj;rw[vc,v0];simp
- map_add' a b:=by
-   apply vinj
-   rw[va,va,vc,vc,vc]
-   have h:=mem_center_iff.mp (cd x b) (v a)
-   rw[vc] at h
-   calc
-     _=⁅x,v a⁆*(v a*⁅x,v b⁆)*(v a)⁻¹:=by simp only[commutatorElement_def];group
-     _=_:=by rw[h];group
-lemma dd (x y:G) (a:K G):D x (D y a)=0:=
- vinj (ce1.mpr (mem_center_iff.mp (cd y a) x))
-lemma cv (x:G) (a:K G):C (v a) x=-D x a:=swap _ _
-lemma dv (a b:K G):D (v a) b=0:=ck a b
-lemma cm (x y z:G):C (x*y) z=C x z+C y z+D x (C y z):=by
- rw[acm _ (D _ _),acm (C x z),←add_assoc]
- apply vinj
- simp only[va,D,AddMonoidHom.coe_mk,ZeroHom.coe_mk,vc,commutatorElement_def]
- group
-lemma dm (x y:G) (a:K G):D (x*y) a=D x a+D y a:=by
- change C (x*y) (v a)=_
- rw[cm,show C y (v a)=D y a from rfl,dd,a0'];rfl
-lemma jac (x y z:G):D x (C y z)+D z (C x y)=D y (C x z):=by
- have h:x*y=v (C x y)*(y*x):=by rw[vc,commutatorElement_def];group
- have e:=ca' (fun t=>C t z) h
- rw[cm,cm (v _),cv,dv,cm,a0'] at e
- calc
-   _=(C x z+C y z+D x (C y z))+(D z (C x y)-C x z-C y z):=by abel
-   _=_:=by rw[e];abel
-def F (r:ℤ) (x y:G):K G:=
- r•((-6:ℤ)•C x y+D y (C x y)-D x (C x y))
-variable {r:ℤ}
-lemma BU (r:ℤ) (x y:G):pre r x y=v (F r x y)*(x*y):=by
- unfold F pre
- rw[vz,sub_eq_add_neg,va,va,vn,vz];rfl
-lemma cf (r:ℤ) (x y z:G):
-   C (pre r x y) z=C x z+C y z+D x (C y z)-D z (F r x y):=by
- rw[BU,cm,cv,dv,cm,a0'];abel
-lemma df (r:ℤ) (x y:G) (a:K G):D (pre r x y) a=D x a+D y a:=by
- rw[BU,dm,dv,dm,za']
-variable (hr:BS r G)
-include hr
-lemma cancel12:Injective (fun a:K G=>(12:ℤ)•a):=by
- have h (a:K G):r•((12:ℤ)•a)=a:=by
-   rw[sc']
-   apply vinj
-   rw[vz,vz,hr]
- exact Function.LeftInverse.injective (f:=fun a:K G=>(12:ℤ)•a) (g:=(r•·)) h
-lemma f12 (x y:G):
-   (12:ℤ)•F r x y=(-6:ℤ)•C x y+D y (C x y)-D x (C x y):=by
- unfold F
- apply vinj
- rw[vz,vz,hr]
-lemma d6 (x y z:G):(6:ℤ)•D x (F r y z)=(-3:ℤ)•D x (C y z):=by
- apply cancel12 hr
- change (12:ℤ)•_=(12:ℤ)•_
- rw[sc',←mz',f12 hr,mS',mA',mz',dd,dd]
- abel
-lemma BV (x y:G):pre r x y=pre r y x:=by
- have h:F r x y+C x y=F r y x:=by
-   apply cancel12 hr
-   simp only[sa',f12 hr,swap x y,mN'];abel
- have e:x*y=v (C x y)*(y*x):=by rw[vc,commutatorElement_def];group
- rw[BU,BU,e,←ma',←va,h]
-lemma BW (x y z:G):pre r (pre r x y) z=pre r x (pre r y z):=by
- have h:F r (pre r x y) z+F r x y=F r x (pre r y z)+(D x (F r y z)+F r y z):=by
-   apply cancel12 hr
-   have j:=jac x y z
-   simp only[sa',f12 hr,cf,swap (pre r y z) x,df,swap x y,swap x z,mN',
-     mA',mS',dd]
-   simp only[sa',smul_sub,smul_neg,neg_smul,d6 hr]
-   rw[←mz' (D x) (12:ℤ),f12 hr,mS',mA',mz',dd,dd,←j]
-   abel
- have e:x*v (F r y z)=v (D x (F r y z)+F r y z)*x:=by
-   rw[va,show v (D x (F r y z))=⁅x,v (F r y z)⁆ from rfl,commutatorElement_def];group
- rw[BU,BU r x (pre r y z)]
- have l:pre r x y*z=v (F r x y)*(x*(y*z)):=by rw[BU,ma',ma']
- have m:x*pre r y z=v (D x (F r y z)+F r y z)*(x*(y*z)):=by
-   rw[BU,←ma',e,ma']
- rw[l,m,←ma',←ma' (v (F r x (pre r y z))),←va,←va,h]
-end C3
-lemma BX (r:ℤ) {x y:G} (h:Commute x y):pre r x y=x*y:=by
- simp[pre,h.commutator_eq]
-lemma BY {r:ℤ} (hr:BS r G) {x y:G} (h:Commute x y):plus r x y=x*y:=by
- rw[plus,BX r h,BX r h.inv_left.inv_right,mul_inv_rev,inv_inv,inv_inv,←h.eq,
-   ←sq,←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,hr]
-lemma C3.correct [BT G] {r:ℤ} (hr:BS r G) (x y:G):plus r x y=pre r x y:=by
- have h:pre r (pre r x y) (pre r x⁻¹ y⁻¹)=1:=by
-   rw[BW hr,←BW hr y,BV hr y,BW hr x⁻¹,BX r (Commute.refl y).inv_right,
-     mul_inv_cancel,BX r (Commute.one_right _),mo1,BX r (Commute.refl x).inv_right,mul_inv_cancel]
- have e:pre r x⁻¹ y⁻¹=(pre r x y)⁻¹:=by
-   calc
-     _=pre r (pre r (pre r x y)⁻¹ (pre r x y)) (pre r x⁻¹ y⁻¹):=by
-         rw[BX r (Commute.refl _).inv_left,inv_mul_cancel,BX r (Commute.one_left _),om1]
-     _=_:=by rw[BW hr,h,BX r (Commute.one_right _),mo1]
- rw[plus,e,inv_inv,←sq,←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,hr]
-end Laz
-namespace Laz
-open Subgroup
-open scoped commutatorElement
-variable {G J:Type*} [Group G] [Group J] {r:ℤ}
-lemma BZ (f:G→*J) (r:ℤ) (x y:G):
-   f (pre r x y)=pre r (f x) (f y):=by simp only[pre,mM',map_inv,map_zpow,map_commutatorElement]
-lemma Ya (f:G→*J) (r:ℤ) (x y:G):
-   f (plus r x y)=plus r (f x) (f y):=by simp only[plus,BZ,map_zpow,mM',map_inv]
-lemma Yb (r:ℤ) (x y:G):plus r x⁻¹ y⁻¹=(plus r x y)⁻¹:=by
- rw[plus,plus,inv_inv,inv_inv,←inv_zpow,mul_inv_rev,inv_inv]
-lemma BS.inj (h:BS r G):Injective (fun x:G=>x^2):=by
- have e (x:G):(x^2)^(6*r)=x:=by
-   rw[←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,h]
- exact Function.LeftInverse.injective (f:=fun x:G=>x^2) (g:=(·^(6*r))) e
-lemma Yc {S:Set G} (hs:closure S=⊤) (n:ℕ) {x:G}
-   (h:∀y∈S,⁅x,y⁆∈Subgroup.upperCentralSeries G n):x∈Subgroup.upperCentralSeries G (n+1):=by
- let N:=Subgroup.upperCentralSeries G n
- let q:=QuotientGroup.mk' N
- have l:closure S≤(centralizer {q x}).comap q:=by
-   refine (closure_le _).mpr ?_
-   intro y hy
-   apply mem_centralizer_iff.mpr
-   rintro _ rfl
-   rw[←ce1,←map_commutatorElement]
-   exact (qeo _).mpr (h _ hy)
- rw[hs] at l
- intro y
- apply (qeo (N:=N) _).mp
- change q ⁅x,y⁆=1
- rw[map_commutatorElement,ce1]
- exact mem_centralizer_iff.mp (show q y∈centralizer {q x} from l (mem_top y)) _ rfl
-lemma Yd (S:Set J)
-   (h:∀a∈S,∀b∈S,∀c∈S,∀d∈S,⁅⁅⁅a,b⁆,c⁆,d⁆=1):
-   BT (closure S):=by
- constructor
- rw[lowerCentralSeries_eq_bot_iff_upperCentralSeries_eq_top,eq_top_iff,←closure_preimage_eq_top S]
- refine (closure_le _).mpr ?_
- intro a ha
- apply Yc (closure_preimage_eq_top S) 2
- intro b hb
- apply Yc (closure_preimage_eq_top S) 1
- intro c hc
- apply Yc (closure_preimage_eq_top S) 0
- intro d hd
- exact (mem_bot.mpr (se' (h _ ha _ hb _ hc _ hd)))
-lemma flip1 {a b:G} (hc:⁅a,b⁆∈center G):⁅a,b⁻¹⁆=⁅a,b⁆⁻¹:=by
- rw[commutatorElement_inv_right,←commutatorElement_inv,
-   mem_center_iff.mp ((center G).inv_mem hc) b⁻¹,ma',inv_mul_cancel,mo1]
-lemma flip2 {a b:G} (hc:⁅a,b⁆∈center G):⁅a⁻¹,b⁻¹⁆=⁅a,b⁆:=by
- rw[commutatorElement_inv_left,←commutatorElement_inv,flip1 hc,inv_inv,
-   mem_center_iff.mp hc a⁻¹,ma',inv_mul_cancel,mo1]
-lemma Ye (N:Subgroup G) [N.Normal] {a b a':G}
-   (ha:∀z:G,⁅a⁻¹*a',z⁆∈N)
-   (hc:∀z:G,⁅⁅a,b⁆,z⁆∈N):
-   (QuotientGroup.mk' N) ⁅a',b⁻¹⁆=(QuotientGroup.mk' N) ⁅a,b⁆⁻¹:=by
- let q:=QuotientGroup.mk' N
- have c (w:G) (hw:∀z:G,⁅w,z⁆∈N):q w∈center _:=by
-   apply mem_center_iff.mpr
-   intro z
-   obtain⟨t,rfl⟩:=QuotientGroup.mk_surjective z
-   symm
-   change q w*q t=q t*q w
-   rw[←ce1,←map_commutatorElement]
-   exact (qeo _).mpr (hw t)
- have h:=c _ hc
- rw[map_commutatorElement] at h
- have e:a'=a*(a⁻¹*a'):=(mul_inv_cancel_left _ _).symm
- change q _=q _
- conv_lhs=>rw[e,map_commutatorElement,mM',map_inv,commutatorElement_mul_left_eq_conj_mul,
-   (ce1.mpr (mem_center_iff.mp (c _ ha) _).symm),
-   mo1,mul_inv_cancel,om1,flip1 h]
- rw[map_inv,map_commutatorElement]
-lemma flip4 (hg:lg G 4=⊥) (a b c d:G):
-   ⁅⁅⁅a⁻¹,b⁻¹⁆,c⁻¹⁆,d⁻¹⁆=⁅⁅⁅a,b⁆,c⁆,d⁆:=by
- have t:⁅a,b⁆∈lg G 1:=commutator_mem_commutator (mem_top a) (mem_top b)
- have u:⁅⁅a,b⁆,c⁆∈lg G 2:=commutator_mem_commutator t (mem_top c)
- have v:lg G 3≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp hg
- have e:⁅a,b⁆⁻¹*⁅a⁻¹,b⁻¹⁆∈lg G 2:=by
-   let q:=QuotientGroup.mk' (lg G 2)
-   apply QuotientGroup.eq.mp
-   change q _=q _
-   simp only[map_commutatorElement,map_inv]
-   symm
-   apply flip2
-   apply mem_center_iff.mpr
-   intro z
-   obtain⟨x,rfl⟩:=QuotientGroup.mk_surjective z
-   symm
-   change _*q x=q x*_
-   rw[←ce1,←map_commutatorElement,←map_commutatorElement]
-   exact (qeo _).mpr (commutator_mem_commutator t (mem_top x))
- have f:=Ye (lg G 3) (a:=⁅a,b⁆) (a':=⁅a⁻¹,b⁻¹⁆) (b:=c)
-   (fun z=>commutator_mem_commutator e (mem_top z)) (fun z=>commutator_mem_commutator u (mem_top z))
- have h:=v (QuotientGroup.eq.mp f.symm)
- set X:=⁅⁅a,b⁆,c⁆
- set Y:=⁅⁅a⁻¹,b⁻¹⁆,c⁻¹⁆
- have w:⁅X,d⁆∈center G:=v (commutator_mem_commutator u (mem_top d))
- have eq:Y=X⁻¹*((X⁻¹)⁻¹*Y):=(mul_inv_cancel_left _ _).symm
- rw[eq,commutatorElement_mul_left_eq_conj_mul,
-   ce1.mpr (mem_center_iff.mp h _).symm,
-   mo1,mul_inv_cancel,om1,flip2 w]
-def diag (G:Type*) [Group G]:Subgroup (G×G) where
- carrier:={p | p.1=p.2∧p.1∈center G}
- one_mem':=⟨rfl,(center G).one_mem⟩
- mul_mem':=fun ha hb=>⟨congrArg₂ (·*·) ha.1 hb.1,(center G).mul_mem ha.2 hb.2⟩
- inv_mem':=fun ha=>⟨ca' Inv.inv ha.1,(center G).inv_mem ha.2⟩
-instance:(diag G).Normal where
- conj_mem p hp g:=by
-   have c:g*p=p*g:=by
-     apply pe'
-     · exact mem_center_iff.mp hp.2 _
-     · change g.2*p.2=p.2*g.2
-       rw[←hp.1];exact mem_center_iff.mp hp.2 _
-   rwa[c,mul_inv_cancel_right]
-def tw (x:G):=(QuotientGroup.mk' (diag G)) (x,x⁻¹)
-abbrev H (G:Type*) [Group G]:=closure (Set.range (tw (G:=G)))
-def t (x:G):H G:=⟨tw x,subset_closure ⟨x,rfl⟩⟩
-lemma Yf (hg:lg G 4=⊥):BT (H G):=by
- apply Yd
- rintro _ ⟨a,rfl⟩ _ ⟨b,rfl⟩ _ ⟨c,rfl⟩ _ ⟨d,rfl⟩
- unfold tw
- rw[←map_commutatorElement,←map_commutatorElement,←map_commutatorElement]
- apply (qeo _).mpr
- refine⟨(flip4 hg a b c d).symm,?_⟩
- have v:lg G 3≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp hg
- exact v (commutator_mem_commutator (commutator_mem_commutator
-   (commutator_mem_commutator (mem_top a) (mem_top b)) (mem_top c)) (mem_top d))
-lemma tinj (hr:BS r G):Injective (t (G:=G)):=by
- intro x y e
- have h:x⁻¹*y=(x⁻¹)⁻¹*y⁻¹:=(show (x,x⁻¹)⁻¹*(y,y⁻¹)∈diag G from
-   QuotientGroup.eq.mp (ca' Subtype.val e)).1
- apply hr.inj
- change x^2=y^2
- rw[sq,sq]
- calc
-   _=x*((x⁻¹)⁻¹*y⁻¹)*y:=by group
-   _=_:=by rw[←h];group
-lemma tplus (r:ℤ) (x y:G):t (plus r x y)=plus r (t x) (t y):=by
- apply se'
- change tw _=(H G).subtype (plus _ _ _)
- rw[Ya]
- change tw _=plus r (tw x) (tw y)
- unfold tw
- rw[←Ya]
- congr 1
- apply pe'
- · exact (Ya (MonoidHom.fst G G) r (x,x⁻¹) (y,y⁻¹)).symm
- · exact (Yb r x y).symm.trans (Ya (MonoidHom.snd G G) r (x,x⁻¹) (y,y⁻¹)).symm
-lemma Yg (hr:BS r G):BS r (H G):=by
- intro x
- apply se'
- change (x.val^r)^(12:ℤ)=x.val
- obtain⟨⟨a,b⟩,h⟩:=QuotientGroup.mk'_surjective (diag G) x.val
- rw[←h,←map_zpow,←map_zpow,show (((a,b)^r)^(12:ℤ))=(a,b) from pe' (hr a) (hr b)]
-class Yh (r:ℤ) (G:Type*) [Group G]:Prop where
- roots:BS r G
- four:lg G 4=⊥
-lemma Yi {r:ℤ} [h:Yh r G] (x y:G):plus r x y=plus r y x:=by
- letI:=Yf h.four
- apply tinj h.roots
- rw[tplus,tplus,C3.correct (Yg h.roots),C3.correct (Yg h.roots),C3.BV (Yg h.roots)]
-lemma Yj {r:ℤ} [h:Yh r G] (x y z:G):
-   plus r (plus r x y) z=plus r x (plus r y z):=by
- letI:=Yf h.four
- apply tinj h.roots
- simp only[tplus,C3.correct (Yg h.roots),C3.BW (Yg h.roots)]
-end Laz
-namespace Laz
-variable {L:Type*} [LieRing L] {r:ℤ}
-class Yk (r:ℤ) (L:Type*) [LieRing L]:Prop where
- roots:∀x:L,(12:ℤ)•(r•x)=x
- five:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0
-def bch (x y:L):L:=
- x+y+(6:ℤ)•⁅x,y⁆+(12:ℤ)•⁅⁅x,y⁆,y-x⁆-(72:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
-lemma skew (x y:L):⁅x,y⁆=-⁅y,x⁆:=by rw[lie_skew]
-lemma rightLie (x y z:L):⁅x,⁅y,z⁆⁆=⁅⁅x,y⁆,z⁆-⁅⁅x,z⁆,y⁆:=by
- rw[leibniz_lie,skew y ⁅x,z⁆,sub_eq_add_neg]
-lemma jac3 (x y z:L):⁅⁅y,z⁆,x⁆=⁅⁅x,z⁆,y⁆-⁅⁅x,y⁆,z⁆:=by
- rw[skew ⁅y,z⁆,rightLie];abel
-lemma jac4 (a b c d:L):⁅⁅⁅a,b⁆,c⁆,d⁆=⁅⁅⁅a,b⁆,d⁆,c⁆-⁅⁅⁅c,d⁆,a⁆,b⁆+⁅⁅⁅c,d⁆,b⁆,a⁆:=by
- have h:=skew ⁅a,b⁆ ⁅c,d⁆
- rw[rightLie,rightLie] at h
- rw[←sub_add_cancel ⁅⁅⁅a,b⁆,c⁆,d⁆ ⁅⁅⁅a,b⁆,d⁆,c⁆,h];abel
-variable (r) [h:Yk r L]
-include h
-lemma five (x y z w v:L):⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0:=h.five _ _ _ _ _
-lemma Yl (x y z:L):⁅bch x y,z⁆=
-   ⁅x,z⁆+⁅y,z⁆+(6:ℤ)•⁅⁅x,y⁆,z⁆+(12:ℤ)•⁅⁅⁅x,y⁆,y-x⁆,z⁆:=by
- simp only[bch,adl,sub_lie,zsl,five r,sz0,s0']
-lemma Ym (x y z:L):⁅x,bch y z⁆=
-   ⁅x,y⁆+⁅x,z⁆-(6:ℤ)•⁅⁅y,z⁆,x⁆-(12:ℤ)•⁅⁅⁅y,z⁆,z-y⁆,x⁆:=by
- rw[skew,Yl r,skew y x,skew z x];abel
-set_option maxHeartbeats 1800000 in
-set_option maxRecDepth 4096 in
-lemma Yn (x y z:L):bch (bch x y) z=bch x (bch y z):=by
- conv_lhs=>rw[bch]
- conv_rhs=>rw[bch]
- simp only[lie_sub,Yl r,Ym r,adl,sub_lie,zsl,
-   five r,sz0,a0',s0']
- simp only[bch,adl,sub_lie,lad,lie_sub,lzs,zero_lie,
-   rightLie,five r,sz0,a0',s0']
- simp only[jac4 x y y z,jac4 x y x z,jac3 x y z,sub_lie]
- abel
-lemma cross (x y:L):⁅⁅⁅x,y⁆,y⁆,x⁆=⁅⁅⁅x,y⁆,x⁆,y⁆:=by
- have t:=rightLie ⁅x,y⁆ x y
- rw[lie_self,eq_comm,sez] at t
- exact t.symm
-def ex (x y:L):L:=y+(12:ℤ)•⁅x,y⁆-(72:ℤ)•⁅⁅x,y⁆,x⁆+(288:ℤ)•⁅⁅⁅x,y⁆,x⁆,x⁆
-def cb (x y:L):L:=⁅x,y⁆-(6:ℤ)•(⁅⁅x,y⁆,x⁆+⁅⁅x,y⁆,y⁆)+
- (24:ℤ)•(⁅⁅⁅x,y⁆,x⁆,x⁆+⁅⁅⁅x,y⁆,y⁆,y⁆)+(36:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
-set_option maxHeartbeats 900000 in
-lemma Yo (x y:L):bch (bch x y) (-x)=ex x y:=by
- rw[bch]
- simp only[lie_sub,lie_neg,Yl r,Ym r,adl,sub_lie,zsl,
-   neg_lie,five r,sz0,a0',s0',lie_self,zero_lie]
- simp only[bch,ex,skew y x,adl,sub_lie,neg_lie,lie_neg,zsl,lie_zero,ngz,a0',za',zero_lie,lad,lie_sub,lzs,lie_self,rightLie,five r,sz0,s0',cross r x y]
- abel
-lemma Yp (x y:L):bch (ex x y) (-y)=(12:ℤ)•cb x y:=by
- simp only[bch,ex,cb,lie_neg,lie_sub,lad,lzs,adl,sub_lie,neg_lie,zsl,
-   lie_self,zero_lie,five r,rightLie,sz0,a0',za',s0',ngz]
- abel
-def Exp (r:ℤ) (L:Type*):=L
-def unexp (r:ℤ):Exp r L≃ L:=Equiv.refl _
-def exp (r:ℤ):L≃ Exp r L:=(unexp r).symm
-omit h in
-lemma Yq {x y:L} (h:⁅x,y⁆=0):bch x y=x+y:=by simp[bch,h]
-instance:Group (Exp r L) where
- mul:=bch (L:=L)
- one:=(0:L)
- inv:=Neg.neg (α:=L)
- mul_assoc:=Yn r (L:=L)
- one_mul x:=by change bch (0:L) (unexp r x)=unexp r x;rw[Yq (zero_lie _),za']
- mul_one x:=by change bch (unexp r x) (0:L)=unexp r x;rw[Yq (lie_zero _),a0']
- inv_mul_cancel x:=by
-   change bch (-(unexp r x)) (unexp r x)=(0:L)
-   rw[Yq (by rw[neg_lie,lie_self,ngz]),neg_add_cancel]
-lemma Yr {x y:L} (hx:⁅x,y⁆=0):exp r x*exp r y=exp r (x+y):=
- ca' (exp r) (Yq hx)
-lemma Ys (x:L):(exp r x)⁻¹=exp r (-x):=rfl
-lemma Yt:exp r (0:L)=1:=rfl
-lemma Yu (n:ℤ) (x:L):exp r x^n=exp r (n•x):=by
- let f:Multiplicative ℤ→*Exp r L:={
-   toFun:=fun n=>exp r (n.toAdd•x)
-   map_one':=by change exp r ((0:ℤ)•x)=_;rw[zs0,Yt]
-   map_mul':=fun a b=>by
-     change exp r ((a.toAdd+b.toAdd)•x)=_
-     rw[as',Yr r (by rw[zsl,lzs,lie_self,sz0,sz0])] }
- have e:=(map_zpow f (Multiplicative.ofAdd 1) n).symm
- change exp r ((1:ℤ)•x)^n=exp r ((n•(1:ℤ))•x) at e
- simpa using e
-open scoped commutatorElement in
-lemma Yv (x y:L):⁅exp r x,exp r y⁆=exp r ((12:ℤ)•cb x y):=by
- rw[commutatorElement_def]
- change exp r (bch (bch (bch x y) (-x)) (-y))=_
- rw[Yo r,Yp r]
-end Laz
-namespace Laz
-open Subgroup
-open scoped commutatorElement
-variable {L:Type*} [LieRing L] (r:ℤ) [h:Yk r L]
-include h
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma Yw (x y z:L):cb ((12:ℤ)•cb x y) z=
-   (12:ℤ)•(⁅⁅x,y⁆,z⁆-(6:ℤ)•(⁅⁅⁅x,y⁆,x⁆,z⁆+⁅⁅⁅x,y⁆,y⁆,z⁆+⁅⁅⁅x,y⁆,z⁆,z⁆)):=by
- simp only[cb,lie_sub,lad,lzs,adl,sub_lie,zsl,
-   lie_self,zero_lie,lie_zero,five r,rightLie,sz0,a0',za',s0',ngz]
- abel
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma Yx (x y z w u:L):
-   ⁅⁅⁅⁅exp r x,exp r y⁆,exp r z⁆,exp r w⁆,exp r u⁆=1:=by
- simp only[Yv r,Yw r]
- simp only[cb,lie_sub,lad,lzs,adl,sub_lie,zsl,
-   zero_lie,lie_zero,five r,rightLie,sz0,a0',za',s0',Yt r]
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma Yy:Yh r (Exp r L) where
- roots x:=by
-   obtain⟨a,rfl⟩:=(exp r (L:=L)).surjective x
-   rw[Yu,Yu,h.roots]
- four:=by
-   rw[lowerCentralSeries_eq_bot_iff_upperCentralSeries_eq_top,eq_top_iff]
-   intro x _ y z w u
-   exact mem_bot.mpr (Yx r (unexp r x) (unexp r y) (unexp r z) (unexp r w) (unexp r u))
-def fixB (x y:L):L:=
- (-6:ℤ)•⁅x,y⁆+(48:ℤ)•⁅⁅x,y⁆,x⁆+(24:ℤ)•⁅⁅x,y⁆,y⁆-
-   (288:ℤ)•⁅⁅⁅x,y⁆,x⁆,x⁆-(216:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
-def defect (x y:L):L:=
- (72:ℤ)•(⁅⁅⁅x,y⁆,y⁆,y⁆-⁅⁅⁅x,y⁆,x⁆,x⁆)
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma Yz (x y:L):
-   (⁅exp r x,exp r y⁆^(-6:ℤ)*⁅exp r y,⁅exp r x,exp r y⁆⁆*
-     ⁅exp r x,⁅exp r x,exp r y⁆⁆⁻¹)^r=exp r (fixB x y):=by
- rw[←commutatorElement_inv ⁅exp r x,exp r y⁆ (exp r y),commutatorElement_inv (exp r x) ⁅_,_⁆,
-   Yv,Yv,Yv,Ys,Yu,Yw r,Yw r]
- rw[Yr,Yr,Yu]
- · congr 1
-   rw[←h.roots (fixB x y),sc' (12:ℤ) r]
-   apply ca' (r•·)
-   simp only[fixB,cb,cross r x y]
-   abel
- all_goals
-   simp only[cb,lie_neg,lie_sub,lad,lzs,adl,sub_lie,neg_lie,zsl,
-     lie_self,zero_lie,lie_zero,five r,rightLie,sz0,a0',za',s0',ngz]
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma YA (x y:L):bch (fixB x y) (bch x y)=x+y+defect x y:=by
- rw[bch]
- simp only[lie_sub,Ym r,adl,sub_lie,zsl,neg_lie,five r,
-   zero_lie,sz0,a0',s0']
- simp only[bch,fixB,defect,lie_neg,lie_sub,lad,lzs,adl,sub_lie,neg_lie,zsl,
-   lie_self,zero_lie,lie_zero,five r,rightLie,sz0,a0',za',s0',ngz,cross r x y]
- abel
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma YB (x y:L):pre r (exp r x) (exp r y)=exp r (x+y+defect x y):=by
- rw[pre,Yz r,←YA r];rfl
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 4096 in
-lemma YC (x y:L):plus r (exp r x) (exp r y)=exp r (x+y):=by
- rw[plus,Ys,Ys,YB,YB,Ys,Yr,Yu]
- · have e:defect (-x) (-y)=defect x y:=by simp only[defect,neg_lie,lie_neg,neg_neg]
-   rw[e,show x+y+defect x y+-(-x+-y+defect x y)=(2:ℤ)•(x+y) by abel,
-     ←ms0,show 6*r*2=12*r by ring,ms0,h.roots]
- · have t (a b c:L):⁅defect a b,c⁆=0:=by
-     simp only[defect,zsl,sub_lie,five r,s0',sz0]
-   rw[lie_neg,adl,t,lad,skew _ (defect _ _),t,show-x+-y=-(x+y) by abel,
-     lie_neg,lie_self];abel
-end Laz
-namespace Laz
-open Subgroup
-variable {G J:Type*} [Group G] [Group J] (r:ℤ)
-lemma BS.YD {r:ℤ} (hr:BS r G) (f:G→*J) (hf:Surjective f):BS r J:=by
- intro x
- obtain⟨y,rfl⟩:=hf x
- rw[←map_zpow,←map_zpow,hr]
-lemma YE (H:Subgroup G) {x y:G} (hx:x∈H) (hy:y∈H):plus r x y∈H:=by
- rw[←show H.subtype ⟨x,hx⟩=x from rfl,←show H.subtype ⟨y,hy⟩=y from rfl,←Ya]
- exact Subtype.property _
-variable [h:Yh r G]
-def Log (_r:ℤ) (G:Type*):=G
-def log:G≃ Log r G:=Equiv.refl _
-def back:Log r G≃ G:=(log r).symm
-instance:AddCommGroup (Log r G) where
- add:=plus (G:=G) r
- zero:=(1:G)
- neg:=Inv.inv (α:=G)
- add_assoc:=Yj (G:=G)
- add_comm:=Yi (G:=G)
- zero_add x:=(BY h.roots (Commute.one_left (back r x))).trans (om1 _)
- add_zero x:=(BY h.roots (Commute.one_right (back r x))).trans (mo1 _)
- neg_add_cancel x:=(BY h.roots (Commute.refl (back r x)).inv_left).trans (inv_mul_cancel _)
- nsmul n x:=back r x^n
- nsmul_zero x:=p0' (back r x)
- nsmul_succ n x:=(psc (back r x) n).trans (BY h.roots ((Commute.refl _).pow_left n)).symm
- zsmul n x:=back r x^n
- zsmul_zero' x:=zpow_zero (back r x)
- zsmul_succ' n x:=by
-   change back r x^((n.succ:ℕ):ℤ)=plus r (back r x^(n:ℤ)) (back r x)
-   rw[zpow_natCast,zpow_natCast,psc,BY h.roots ((Commute.refl _).pow_left _)]
- zsmul_neg' n x:=by
-   change back r x^Int.negSucc n=(back r x^((n.succ:ℕ):ℤ))⁻¹
-   rw[zpow_natCast,zpow_negSucc]
-lemma log_pow (x:G) (n:ℕ):log r (x^n)=n•log r x:=rfl
-def layer (i:ℕ):AddSubgroup (Log r G) where
- carrier:={x | back r x∈lg G i}
- zero_mem':=(lg G i).one_mem
- add_mem':=fun a b=>YE r (lg G i) a b
- neg_mem':=fun a=>(lg G i).inv_mem a
-def linear (f:G→*G):AddMonoid.End (Log r G) where
- toFun x:=log r (f (back r x))
- map_add' x y:=ca' (log r) (Ya f r (back r x) (back r y))
- map_zero':=ca' (log r) (map_one f)
-def delta (x:G):AddMonoid.End (Log r G):=linear r (MulAut.conj x).toMonoidHom-1
-open scoped commutatorElement in
-lemma YF (x:G) (i:ℕ) (y:Log r G) (hy:y∈layer r i):
-   delta r x y∈layer r (i+1):=by
- let N:=lg G (i+1)
- let q:=QuotientGroup.mk' N
- have e:q ⁅x,back r y⁆=1:=by
-   apply (qeo _).mpr
-   change ⁅_,_⁆∈⁅lg G i,⊤⁆
-   rw[commutator_comm]
-   exact commutator_mem_commutator (mem_top x) hy
- change plus r (MulAut.conj x (back r y)) (back r y)⁻¹∈N
- apply (qeo _).mp
- change q _=1
- have hr:=h.roots.YD q (QuotientGroup.mk'_surjective _)
- rw[Ya,conj_eq_commutatorElement_mul,mM',e,om1,map_inv,
-   BY hr (Commute.refl _).inv_right,mul_inv_cancel]
-def ops:NonUnitalSubring (AddMonoid.End (Log r G)) where
- carrier:={f | ∀i:ℕ,∀x∈layer r i,f x∈layer r (i+1)}
- zero_mem':=fun _ _ _=>AddSubgroup.zero_mem _
- add_mem':=fun a b i x hx=>AddSubgroup.add_mem _ (a i x hx) (b i x hx)
- neg_mem':=fun a i x hx=>AddSubgroup.neg_mem _ (a i x hx)
- mul_mem':=fun a b i x hx=>a i _ (Subgroup.lowerCentralSeries_antitone (⊤:Subgroup G) (Nat.le_succ i) (b i x hx))
-abbrev Op (r:ℤ) (G:Type*) [Group G] [Yh r G]:=↥(ops (G:=G) r)
-def dif (x:G):Op r G:=⟨delta r x,YF r x⟩
-lemma op4 (a b c d:Op r G):a*(b*(c*d))=0:=by
- apply se'
- apply AddMonoidHom.ext
- intro v
- have t:=a.property 3 _ (b.property 2 _ (c.property 1 _ (d.property 0 v (mem_top (back r v)))))
- change back r (a.val (b.val (c.val (d.val v))))∈lg G 4 at t
- rw[h.four,mem_bot] at t
- exact t
-lemma op12 (a:Op r G):(12:ℤ)•(r•a)=a:=by
- apply se'
- apply AddMonoidHom.ext
- intro v
- exact h.roots (back r (a.val v))
-end Laz
-namespace Laz
-variable {G:Type*} [Group G] (r:ℤ) [h:Yh r G]
-instance:LieRing (Op r G) where
- add_lie _ _ _:=by simp only[Ring.lie_def,add_mul,mul_add];abel
- lie_add _ _ _:=by simp only[Ring.lie_def,add_mul,mul_add];abel
- lie_self:=by simp only[Ring.lie_def,ss',implies_true]
- leibniz_lie _ _ _:=by simp only[Ring.lie_def,sub_mul,mul_sub,ma'];abel
-instance:Yk r (Op r G) where
- roots:=op12 r
- five a b c d e:=by
-   simp only[Ring.lie_def,sub_mul,mul_sub,ma',op4 r,mu0,zm0,s0']
-def polynomial (a:Op r G):Op r G:=
- (12:ℤ)•a+(72:ℤ)•(a*a)+(288:ℤ)•(a*(a*a))
-def inversePoly (a:Op r G):Op r G:=
- r•(r•((12:ℤ)•a-(6:ℤ)•(a*a)+(4:ℤ)•(a*(a*a))))
-lemma YG (a:Op r G):inversePoly r (polynomial r a)=a:=by
- have t (x:Op r G):r•((12:ℤ)•x)=x:=by rw[sc',op12]
- unfold inversePoly
- conv_rhs=>rw[←t a,←t ((12:ℤ)•a)]
- apply ca' (r•·)
- apply ca' (r•·)
- simp only[polynomial,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,ma',op4 r,mu0,sz0,a0']
- abel
-set_option maxHeartbeats 1200000 in
-lemma YH (a b:Op r G):polynomial r (bch a b)=
-   polynomial r a+polynomial r b+polynomial r a*polynomial r b:=by
- have t:⁅⁅⁅a,b⁆,a⁆,b⁆=0:=by
-   simp only[Ring.lie_def,sub_mul,mul_sub,ma',op4 r,s0']
- let l:=a+b
- let q:=(6:ℤ)•⁅a,b⁆
- let c:=(12:ℤ)•⁅⁅a,b⁆,b-a⁆
- have e:bch a b=l+q+c:=by rw[bch,t,sz0,s0']
- have f:bch a b*bch a b=l*l+l*q+q*l:=by
-   rw[e]
-   simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
-     ma',op4 r,mu0,sz0,s0',a0',za']
-   abel
- have g:bch a b*(bch a b*bch a b)=l*(l*l):=by
-   rw[f,e]
-   simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
-     ma',op4 r,mu0,sz0,s0',a0',za']
- unfold polynomial
- rw[g,f,e]
- simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
-   ma',op4 r,mu0,sz0,s0',a0',za']
- abel
-lemma YI (x y:G):dif r (x*y)=dif r x+dif r y+dif r x*dif r y:=by
- apply se'
- have e:linear r (MulAut.conj (x*y)).toMonoidHom=
-     linear r (MulAut.conj x).toMonoidHom*linear r (MulAut.conj y).toMonoidHom:=by
-   ext v
-   change log r (MulAut.conj (x*y) (back r v))=
-     log r (MulAut.conj x (MulAut.conj y (back r v)))
-   rw[mM'];rfl
- change delta r (x*y)=delta r x+delta r y+delta r x*delta r y
- unfold delta
- rw[e,sub_mul,mul_sub,mo1,om1];abel
-variable [Finite G]
-instance:Finite (Log r G):=Finite.of_equiv G (log r)
-lemma YJ (a:Op r G):polynomial r (inversePoly r a)=a:=by
- have hi:Injective (polynomial r (G:=G)):=
-   Function.LeftInverse.injective (g:=inversePoly r) (YG r)
- haveI:Finite (AddMonoid.End (Log r G)):=
-   foi (fun f:AddMonoid.End (Log r G)=>(f:Log r G→ Log r G))
-     (fun _ _ e=>AddMonoidHom.ext (cf' e))
- obtain⟨b,rfl⟩:=Finite.surjective_of_injective hi a
- rw[YG]
-def ad (x:G):Op r G:=inversePoly r (dif r x)
-def Ad:G→*Exp r (Op r G):=MonoidHom.mk' (fun x=>exp r (ad r x))<| by
- intro x y
- change exp r (ad r (x*y))=exp r (bch (ad r x) (ad r y))
- apply ca' (exp r)
- apply Function.LeftInverse.injective (g:=inversePoly r) (YG r)
- unfold ad
- rw[YH,YJ,YJ,YJ,YI]
-lemma YK (x:G):(ad r x).val (log r x)=0:=by
- have d:(dif r x).val (log r x)=0:=by
-   change log r (x*x*x⁻¹)-log r x=0
-   rw[mul_inv_cancel_right,ss']
- let a:=(dif r x).val
- change r•(r•((12:ℤ)•a (log r x)-(6:ℤ)•a (a (log r x))+
-   (4:ℤ)•a (a (a (log r x)))))=0
- simp only[a,d,m0',sz0,s0',a0']
-end Laz
-namespace Laz
-variable {L:Type*} [LieRing L] (r:ℤ) [h:Yk r L]
-def de (x y:L):=ex x y-y
-include h in
-set_option maxHeartbeats 900000 in
-lemma recover (x y:L):
-   r•(r•((12:ℤ)•de x y-(6:ℤ)•de x (de x y)+
-     (4:ℤ)•de x (de x (de x y))))=⁅x,y⁆:=by
- have e (a b:L):de a b=
-     (12:ℤ)•⁅a,b⁆-(72:ℤ)•⁅⁅a,b⁆,a⁆+(288:ℤ)•⁅⁅⁅a,b⁆,a⁆,a⁆:=by
-   unfold de ex;abel
- have t (v:L):r•((12:ℤ)•v)=v:=by rw[sc',h.roots]
- conv_rhs=>rw[←t ⁅x,y⁆,←t ((12:ℤ)•⁅x,y⁆)]
- apply ca' (r•·)
- apply ca' (r•·)
- have k (a:L):de x a=
-     -(12:ℤ)•⁅a,x⁆+(72:ℤ)•⁅⁅a,x⁆,x⁆-(288:ℤ)•⁅⁅⁅a,x⁆,x⁆,x⁆:=by
-   rw[e,skew x a,neg_lie,neg_lie];abel
- simp only[e x y,k,adl,sub_lie,zsl,five r,zero_lie,sz0,s0',a0']
- abel
-end Laz
-namespace Laz
-variable {G:Type*} [Group G] {L:Type*} [LieRing L] (r:ℤ)
-   [h:Yh r G] [k:Yk r L]
-lemma YL (x y:L):MulAut.conj (exp r x) (exp r y)=exp r (ex x y):=
- ca' (exp r) (Yo r x y)
-def induced (f:G→*Exp r L):Log r G→+L where
- toFun x:=unexp r (f (back r x))
- map_zero':=by change unexp r (f 1)=0;rw[map_one];rfl
- map_add' x y:=by
-   let a:=unexp r (f (back r x))
-   let b:=unexp r (f (back r y))
-   change unexp r (f (plus r (back r x) (back r y)))=a+b
-   rw[Ya]
-   exact ca' (unexp r) (YC r a b)
-include k in
-lemma YM (F:Log r G→+L)
-   (he:∀x:G,∀y:Log r G,F ((dif r x).val y)=de (F (log r x)) (F y))
-   (x:G) (y:Log r G):F ((ad r x).val y)=⁅F (log r x),F y⁆:=by
- let a:=(dif r x).val
- change F (r•(r•((12:ℤ)•a y-(6:ℤ)•a (a y)+(4:ℤ)•a (a (a y)))))=_
- simp only[a,mz',mA',mS',he]
- exact recover r _ _
-lemma YN (f:G→*Exp r L) (x:G) (y:Log r G):
-   induced r f ((ad r x).val y)=⁅induced r f (log r x),induced r f y⁆:=by
- apply YM r
- intro g v
- let a:=unexp r (f g)
- let b:=unexp r (f (back r v))
- change induced r f (log r (g*back r v*g⁻¹)-v)=ex a b-b
- rw[mS']
- change unexp r (f (g*back r v*g⁻¹))-b=ex a b-b
- rw[mM' f,mM' f,map_inv f]
- exact ca' (fun w=>unexp r w-b) (YL r a b)
-variable [Finite G]
-def bracket (x y:Log r G):Log r G:=(ad r (back r x)).val y
-instance:LieRing (Log r G) where
- bracket:=bracket r
- add_lie x y z:=ca' (fun a:Op r G=>a.val z) (mA' (induced r (Ad r (G:=G))) x y)
- lie_add x y z:=mA' ((ad r (back r x)).val) y z
- lie_self x:=YK r (back r x)
- leibniz_lie x y z:=by
-   have e:=YN r (Ad r (G:=G)) (back r x) y
-   have j:=ca' (fun a:Op r G=>a.val z) e
-   change bracket r (bracket r x y) z=
-     bracket r x (bracket r y z)-bracket r y (bracket r x z) at j
-   exact (eq_sub_iff_add_eq.mp j).symm
-instance log_prepared:Yk r (Log r G) where
- roots x:=h.roots (back r x)
- five x y z w v:=by
-   rw[skew _ v,skew _ w,skew _ z,lie_neg,lie_neg,lie_neg,neg_neg]
-   have m:=ca' (fun a:Op r G=>a.val y)
-     (op4 r (ad r (back r v)) (ad r (back r w)) (ad r (back r z)) (ad r (back r x)))
-   change ⁅v,⁅w,⁅z,⁅x,y⁆⁆⁆⁆=0 at m
-   simp only[m,ngz]
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 1000000 in
-lemma YO (x y:G):log r (MulAut.conj x y)=ex (log r x) (log r y):=by
- have e:polynomial r (ad r x)=dif r x:=YJ r _
- have t:=ca' (fun a:Op r G=>a.val (log r y)) e
- let a:=log r x
- let b:=log r y
- change (12:ℤ)•⁅a,b⁆+(72:ℤ)•⁅a,⁅a,b⁆⁆+(288:ℤ)•⁅a,⁅a,⁅a,b⁆⁆⁆=
-   log r (MulAut.conj x y)-b at t
- change _=ex a b
- rw[←eq_sub_iff_add_eq.mp t,ex,skew a ⁅a,b⁆,lie_neg,skew a ⁅⁅a,b⁆,a⁆];abel
-end Laz
-namespace Laz
-open Subgroup
-open scoped commutatorElement
-variable {G J:Type*} [Group G] [Group J] {r:ℤ}
-lemma YP (hr:BS r G) (K:Subgroup G) {a b:G}
-   (ha:a∈normalizer (K:Set G)) (hb:b∈normalizer (K:Set G)) (hc:⁅a,b⁆∈K):
-   plus r a b*(a*b)⁻¹∈K:=by
- let T:=normalizer (K:Set G)
- let x:T:=⟨a,ha⟩
- let y:T:=⟨b,hb⟩
- let N:=K.subgroupOf T
- let f:=QuotientGroup.mk' N
- have hr':BS r T:=fun v=>se' (hr v.val)
- have ht:=hr'.YD f (QuotientGroup.mk'_surjective N)
- have e:Commute (f x) (f y):=by
-   rw[←commutatorElement_eq_one_iff_commute,←map_commutatorElement]
-   exact (qeo _).mpr hc
- have p:plus r x y*(x*y)⁻¹∈N:=by
-   apply (qeo _).mp
-   change f _=1
-   rw[mM',Ya,BY ht e,map_inv,mM' f,mul_inv_cancel]
- change T.subtype (plus r x y*(x*y)⁻¹)∈K at p
- rw[mM' T.subtype,Ya] at p
- exact p
-variable [h:Yh r G]
-include h
-lemma YQ (S:Set G) (ho:1∈S)
-   (hi:∀a∈S,a⁻¹∈S) (hp:∀a∈S,∀b∈S,plus r a b∈S)
-   (hc:∀a∈S,∀b∈S,a*b*a⁻¹∈S):∀a∈S,∀b∈S,a*b∈S:=by
- let P (i:ℕ):=∀a∈S,a∈lg G i→∀b∈S,a*b∈S
- have down (i:ℕ) (ih:P (i+1)):P i:=by
-   let N:=lg G (i+1)
-   let K:Subgroup G:={
-     carrier:=S ∩ (N:Set G)
-     one_mem':=⟨ho,N.one_mem⟩
-     inv_mem':=fun a=>⟨hi _ a.1,N.inv_mem a.2⟩
-     mul_mem':=fun a b=>⟨ih _ a.1 a.2 _ b.1,N.mul_mem a.2 b.2⟩ }
-   have cn (a:G) (ha:a∈S) (b:G) (hb:b∈K):a*b*a⁻¹∈K:=
-     ⟨hc a ha b hb.1,Subgroup.Normal.conj_mem (inferInstance:N.Normal) b hb.2 a⟩
-   have norm (a:G) (ha:a∈S):a∈normalizer (K:Set G):=by
-     apply mem_normalizer_iff.mpr
-     intro b
-     refine⟨cn _ ha _,fun he=>?_⟩
-     simpa only[inv_inv,inv_mul_cancel_left,
-       ma',inv_mul_cancel,mo1] using cn _ (hi a ha) _ he
-   intro a ha hN b hb
-   let d:=plus r (b*a*b⁻¹) a⁻¹
-   have hd:d∈K:=by
-     refine⟨hp _ (hc _ hb _ ha) _ (hi _ ha),?_⟩
-     let f:=QuotientGroup.mk' N
-     have hf:=h.roots.YD f (QuotientGroup.mk'_surjective N)
-     have e:f (b*a*b⁻¹)=f a:=by
-       rw[←mul_inv_eq_one,←map_inv,←mM']
-       apply (qeo _).mpr
-       change ⁅b,a⁆∈⁅lg G i,⊤⁆
-       rw[commutator_comm];exact commutator_mem_commutator (mem_top b) hN
-     apply (qeo _).mp
-     change f (plus _ _ _)=1
-     rw[Ya,e,map_inv,BY hf (Commute.refl _).inv_right,mul_inv_cancel]
-   have ed:plus r d a=b*a*b⁻¹:=by
-     unfold d
-     rw[Yj,BY h.roots (Commute.refl _).inv_left,inv_mul_cancel,
-       BY h.roots (Commute.one_right _),mo1]
-   have ck:⁅d,a⁆∈K:=by
-     rw[commutatorElement_def,ma',ma',←ma' a]
-     exact K.mul_mem hd (cn a ha _ (K.inv_mem hd))
-   have cb:=(K.mul_mem (YP h.roots K (le_normalizer hd) (norm a ha) ck) hd)
-   rw[ed,mul_inv_rev,ma',inv_mul_cancel_right] at cb
-   have c:⁅a,b⁆∈K:=by rw[←commutatorElement_inv];exact K.inv_mem cb
-   have g:=K.inv_mem (YP h.roots K (norm a ha) (norm b hb) c)
-   have w:=ih _ g.1 g.2 _ (hp _ ha _ hb)
-   rwa[mul_inv_rev,inv_inv,inv_mul_cancel_right] at w
- have e:P 4:=by
-   intro a _ ha b hb
-   rw[h.four,mem_bot] at ha
-   rwa[ha,om1]
- exact fun a ha=>down 0 (down 1 (down 2 (down 3 e))) a ha (mem_top a)
-lemma YR [k:Yh r J] (f:G→ J) (ho:f 1=1)
-   (hi:∀a,f a⁻¹=(f a)⁻¹) (hp:∀a b,f (plus r a b)=plus r (f a) (f b))
-   (hc:∀a b,f (MulAut.conj a b)=MulAut.conj (f a) (f b)):
-   ∀a b,f (a*b)=f a*f b:=by
- letI:Yh r (G×J):={
-   roots:=fun p=>pe' (h.roots p.1) (k.roots p.2)
-   four:=by
-     have hg:=h.four
-     have hj:=k.four
-     unfold lg at*
-     rw[top_lowerCentralSeries_prod,hg,hj,bot_prod_bot] }
- let S:Set (G×J):={p | f p.1=p.2}
- have m:∀a∈S,∀b∈S,a*b∈S:=by
-   apply YQ (r:=r) S ho
-   · intro a ha
-     exact (hi a.1).trans (ca' Inv.inv ha)
-   · intro a ha b hb
-     change f ((MonoidHom.fst G J) (plus r a b))=(MonoidHom.snd G J) (plus r a b)
-     rw[Ya,Ya,hp]
-     exact congrArg₂ (plus r) ha hb
-   · intro a ha b hb
-     exact (hc a.1 b.1).trans (congrArg₂ (fun x y:J=>MulAut.conj x y) ha hb)
- exact fun a b=>m (a,f a) rfl (b,f b) rfl
-end Laz
-namespace Laz
-variable {G L:Type*} [Group G] [LieRing L] {r:ℤ} {p n:ℕ}
-lemma cop12 (hp:p.Prime) (h5:5≤ p):Nat.Coprime 12 (p^n):=by
- apply Nat.Coprime.pow_right
- rw[Nat.coprime_comm,hp.coprime_iff_not_dvd,show 12=2*2*3 from rfl,hp.dvd_mul,hp.dvd_mul]
- have b:¬ p∣2:=fun e=>by have:=Nat.le_of_dvd (by decide) e;omega
- have c:¬ p∣3:=fun e=>by have:=Nat.le_of_dvd (by decide) e;omega
- tauto
-lemma gcd12 (hp:p.Prime) (h5:5≤ p):
-   Nat.gcdA 12 (p^n)*(12:ℤ)=1-(p^n:ℕ)*Nat.gcdB 12 (p^n):=by
- have e:=Nat.gcd_eq_gcd_ab 12 (p^n)
- rw[(cop12 hp h5).gcd_eq_one] at e
- norm_num only[Nat.cast_one,Nat.cast_ofNat] at e
- rw[mc'];exact eq_sub_iff_add_eq.mpr e.symm
-lemma Yh.YS (hp:p.Prime) (h5:5≤ p) (hc:nC G∣p^n) (hg:lg G 4=⊥):
-   Yh (Nat.gcdA 12 (p^n)) G:=by
- refine⟨fun x=>?_,hg⟩
- have e:x^(p^n)=1:=by
-   obtain⟨a,ha⟩:=hc
-   rw[ha,pow_mul,pow_card_eq_one',one_pow]
- rw[←zpow_mul,gcd12 hp h5,zpow_sub,zpow_mul,zpow_natCast,e,one_zpow,inv_one,mo1,zpow_one]
-lemma Yh.of_card (hp:p.Prime) (h5:5≤ p) (hc:nC G=p^n) (hg:lg G 4=⊥):
-   Yh (Nat.gcdA 12 (p^n)) G:=Yh.YS hp h5 hc.dvd hg
-lemma Yk.YS (hp:p.Prime) (h5:5≤ p) (hc:nC L∣p^n)
-   (hg:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0):Yk (Nat.gcdA 12 (p^n)) L:=by
- refine⟨fun x=>?_,hg⟩
- have e:(p^n:ℕ)•x=0:=by
-   obtain⟨a,ha⟩:=hc
-   rw[ha,mc',ms0,card_nsmul_eq_zero',sz0]
- rw[sc',←ms0,gcd12 hp h5,sub_smul,mc' ((p^n:ℕ):ℤ),ms0,
-   nzs,e,sz0,s0',os1]
-lemma Yk.of_card (hp:p.Prime) (h5:5≤ p) (hc:nC L=p^n)
-   (hg:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0):Yk (Nat.gcdA 12 (p^n)) L:=
- Yk.YS hp h5 hc.dvd hg
-structure YT (r:ℤ) (e:G≃ L):Prop where
- ready:Yh r G
- prepared:Yk r L
- mul:∀x y,e (x*y)=bch (e x) (e y)
-theorem YU (r:ℤ) (L:Type*) [LieRing L] [Yk r L]:
-   YT r (unexp r (L:=L)):=⟨Yy r,inferInstance,fun _ _=>rfl⟩
-theorem YV (r:ℤ) (G:Type*) [Group G] [Finite G] [h:Yh r G]:
-   YT r (log r (G:=G)):=by
- refine⟨h,inferInstance,fun x y=>?_⟩
- letI:=Yy r (L:=Log r G)
- let f:=fun x:G=>exp r (log r x)
- have s:∀a b,f (a*b)=f a*f b:=by
-   refine YR (G:=G) (J:=Exp r (Log r G)) (r:=r) f rfl (fun _=>rfl) ?_ ?_
-   · exact fun a b=>(YC r (log r a) (log r b)).symm
-   · intro a b
-     unfold f
-     rw[YL,YO]
- exact ca' (unexp r) (s x y)
-namespace YT
-variable {e:G≃ L} (h:YT r e)
-include h
-lemma five (x y z w v:L):⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0:=h.prepared.five x y z w v
-lemma YW (x y:G):e (plus r x y)=e x+e y:=by
- letI:=h.prepared
- let f:G→*Exp r L:=MonoidHom.mk' (fun x=>exp r (e x))
-   (fun x y=>ca' (exp r) (h.mul x y))
- exact ca' (unexp r) ((Ya f r x y).trans (YC r (e x) (e y)))
-lemma conj (x y:G):e (MulAut.conj x y)=ex (e x) (e y):=by
- letI:=h.prepared
- let f:G→*Exp r L:=MonoidHom.mk' (fun x=>exp r (e x))
-   (fun x y=>ca' (exp r) (h.mul x y))
- have t:f (MulAut.conj x y)=MulAut.conj (f x) (f y):=by
-   simp only[MulAut.conj_apply,mM',map_inv]
- exact ca' (unexp r) (t.trans (YL r (e x) (e y)))
-lemma one:e 1=0:=by
- have t:=h.YW 1 1
- rw[BY h.ready.roots (Commute.one_left _),om1] at t
- exact (add_left_cancel ((a0' (e 1)).trans t)).symm
-lemma inv (x:G):e x⁻¹=-e x:=by
- have t:=h.YW x⁻¹ x
- rw[BY h.ready.roots (Commute.refl _).inv_left,inv_mul_cancel,h.one] at t
- exact eq_neg_of_add_eq_zero_left t.symm
-lemma pow (x:G) (n:ℕ):e (x^n)=n•e x:=by
- induction n with
- | zero=>rw[p0',h.one,zs0]
- | succ n ih=>rw[psc,←BY h.ready.roots ((Commute.refl x).pow_left n),h.YW,ih,succ_nsmul]
-lemma zpow (x:G) (n:ℤ):e (x^n)=n•e x:=by
- cases n with
- | ofNat n=>simpa using h.pow x n
- | negSucc n=>rw[zpow_negSucc,h.inv,h.pow,negSucc_zsmul]
-lemma comm (x y:G):Commute x y↔⁅e x,e y⁆=0:=by
- have e1:Commute x y↔ex (e x) (e y)=e y:=by
-   rw[←h.conj,e.injective.eq_iff,MulAut.conj_apply,mul_inv_eq_iff_eq_mul]
-   rfl
- rw[e1]
- constructor
- · intro he
-   letI:=h.prepared
-   rw[←recover r (e x) (e y)]
-   have hx:de (e x) (e y)=0:=sez.mpr he
-   have hy:de (e x) 0=0:=by simp[de,ex]
-   rw[hx,hy,hy];simp
- · intro he
-   simp only[ex,he,zero_lie,sz0,a0',s0']
-end YT
-end Laz
-namespace Laz.YT
-variable {G L R Q:Type*} [Group G] [LieRing L] [Group R] [LieRing Q] {r:ℤ}
-   {e:G≃ L} (h:YT r e) {d:R≃ Q}
-def grp (h:YT r e) (K:LieSubalgebra ℤ L):Subgroup G where
- carrier:={x | e x∈K}
- one_mem':=by change e 1∈K;rw[h.one];exact K.zero_mem
- mul_mem':=fun {x y} hx hy=>by
-   change e x∈K at hx
-   change e y∈K at hy
-   change e (x*y)∈K
-   rw[h.mul,bch]
-   exact K.sub_mem (K.add_mem (K.add_mem (K.add_mem hx hy) (K.smul_mem _ (K.lie_mem hx hy)))
-     (K.smul_mem _ (K.lie_mem (K.lie_mem hx hy) (K.sub_mem hy hx))))
-     (K.smul_mem _ (K.lie_mem (K.lie_mem (K.lie_mem hx hy) hx) hy))
- inv_mem':=fun {x} hx=>by change e x⁻¹∈K;rw[h.inv];exact K.neg_mem hx
-lemma YX (K:LieSubalgebra ℤ L) (x:G):x∈h.grp K↔e x∈K:=Iff.rfl
-def sub (h:YT r e) (H:Subgroup G):LieSubalgebra ℤ L:=by
- let S:Submodule ℤ L:={
-   carrier:={x | e.symm x∈H}
-   zero_mem':=by change e.symm 0∈H;rw[←h.one,e.symm_apply_apply];exact H.one_mem
-   add_mem':=fun {x y} hx hy=>by
-     change e.symm (x+y)∈H
-     have t:=h.YW (e.symm x) (e.symm y)
-     rw[e.apply_symm_apply,e.apply_symm_apply] at t
-     rw[←t,e.symm_apply_apply]
-     exact YE r H hx hy
-   smul_mem':=fun z {x} hx=>by
-     change e.symm (z•x)∈H
-     have t:=h.zpow (e.symm x) z
-     rw[e.apply_symm_apply] at t
-     rw[←t,e.symm_apply_apply]
-     exact H.zpow_mem hx z }
- refine { toSubmodule:=S,lie_mem':=?_ }
- intro x y hx hy
- have m (a b:L) (ha:a∈S) (hb:b∈S):de a b∈S:=by
-   apply S.sub_mem _ hb
-   change e.symm (ex a b)∈H
-   have t:=h.conj (e.symm a) (e.symm b)
-   rw[e.apply_symm_apply,e.apply_symm_apply] at t
-   rw[←t,e.symm_apply_apply]
-   exact H.mul_mem (H.mul_mem ha hb) (H.inv_mem ha)
- letI:=h.prepared
- rw[←recover r x y]
- have z:=m x y hx hy
- have w:=m x _ hx z
- exact S.smul_mem _ (S.smul_mem _ (S.add_mem (S.sub_mem (S.smul_mem _ z)
-   (S.smul_mem _ w)) (S.smul_mem _ (m x _ hx w))))
-lemma YY (H:Subgroup G) (x:G):e x∈h.sub H↔x∈H:=by
- change e.symm (e x)∈H↔_
- rw[e.symm_apply_apply]
-include h in
-lemma YZ (k:YT r d) (f:G→ R):
-   let F:=d∘ f∘ e.symm
-   (∀x y,f (x*y)=f x*f y)↔
-   ((∀x y,F (x+y)=F x+F y)∧∀x y,F ⁅x,y⁆=⁅F x,F y⁆):=by
- intro F
- have w (x:G):F (e x)=d (f x):=by simp only[F,Function.comp_apply,e.symm_apply_apply]
- constructor
- · intro hf
-   let g:=MonoidHom.mk' f hf
-   have a (x y:L):F (x+y)=F x+F y:=by
-     obtain⟨u,rfl⟩:=e.surjective x
-     obtain⟨v,rfl⟩:=e.surjective y
-     rw[←h.YW,w,w,w,←k.YW]
-     exact ca' d (Ya g r u v)
-   refine⟨a,?_⟩
-   let A:L→+Q:=AddMonoidHom.mk' F a
-   have t (x y:L):A (de x y)=de (A x) (A y):=by
-     rw[de,de,mS']
-     obtain⟨u,rfl⟩:=e.surjective x
-     obtain⟨v,rfl⟩:=e.surjective y
-     change F (ex (e u) (e v))-_=ex (F (e u)) (F (e v))-_
-     rw[←h.conj,w,w,w,←k.conj]
-     have c:g (MulAut.conj u v)=MulAut.conj (g u) (g v):=by simp only[MulAut.conj_apply,mM',map_inv]
-     exact ca' (fun s=>d s-A (e v)) c
-   intro x y
-   letI:=h.prepared
-   letI:=k.prepared
-   change A ⁅x,y⁆=⁅A x,A y⁆
-   rw[←recover r x y]
-   simp only[mz',mA',mS',t]
-   exact recover r _ _
- · rintro⟨a,b⟩ x y
-   let A:L→+Q:=AddMonoidHom.mk' F a
-   have t (x y:L):A ⁅x,y⁆=⁅A x,A y⁆:=b x y
-   apply d.injective
-   rw[k.mul,←w,←w,←w,h.mul]
-   change A (bch (e x) (e y))=bch (A (e x)) (A (e y))
-   simp only[bch,mz',mA',mS',t]
-end Laz.YT
-section
-open Laz
-def bridgeOf (p:ℕ) [hp:PP p] (h5:5≤ p):Be p where
- pair:=YT (Nat.gcdA 12 (p^6))
- log G _ _ hc hg:=by
-   letI:=Yh.YS hp.out h5 hc hg
-   exact⟨Log (Nat.gcdA 12 (p^6)) G,inferInstance,log _ ,YV _ G⟩
- exp L _ _ hc hl:=by
-   letI:=Yk.YS hp.out h5 hc hl
-   exact⟨Exp (Nat.gcdA 12 (p^6)) L,inferInstance,unexp _,YU _ L⟩
- five h:=h.five
- pow h:=h.pow
- comm h:=h.comm
- sub h H:=⟨h.sub H,h.YY H⟩
- grp h K:=⟨h.grp K,fun x=>(h.YX K x).symm⟩
- hom h k:=h.YZ k
-end
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {A:Type} [AddCommGroup A]
-lemma Ha {n m:ℕ} (hc:nC A∣p^m) {x:A} (he:(p^n:ℕ)•x≠0):
-   p^(n+1)≤ addOrderOf x:=by
- obtain⟨k,_,h⟩:=(Nat.dvd_prime_pow hp.out).mp
-   (dvd_trans (adz'.mpr card_nsmul_eq_zero':addOrderOf x∣nC A) hc)
- rw[h]
- apply npw hp.out.pos
- by_contra! e
- exact he (adz'.mp (h▸pow_dvd_pow p (Nat.le_of_lt_succ e)))
-lemma cycles {d:ℕ} {x:A} (hx:d≤ addOrderOf x) {i j:Fin d} (he:i.val•x=j.val•x):
-   i=j:=Fin.ext (nsmul_injOn_Iio_addOrderOf (x:=x)
-     (lt_of_lt_of_le i.isLt hx) (lt_of_lt_of_le j.isLt hx) he)
-lemma Hb (hf:Five L) {a:L} (h:a≠0):∃z:L,z≠0∧∀w:L,⁅z,w⁆=0:=by
- by_contra! hn
- obtain⟨x,hx⟩:=hn _ h
- obtain⟨y,hy⟩:=hn _ hx
- obtain⟨z,hz⟩:=hn _ hy
- obtain⟨w,hw⟩:=hn _ hz
- exact hw (hf a x y z w)
-lemma Hc [Finite L] {n:ℕ} (hf:Five L) (hc:nC L∣p^(2*(n+1))) (x y:L):
-   (p^n:ℕ)•⁅x,y⁆=0:=by
- by_contra he
- have hm:=Ha hc he
- let I:=Fin (p^(n+1))
- let f:=fun a:I×I=>a.1.val•x+a.2.val•y
- have proj (a:I×I):⁅f a,y⁆=a.1.val•⁅x,y⁆∧⁅x,f a⁆=a.2.val•⁅x,y⁆:=by
-   simp only[f,adl,lad,nsmul_lie,lie_nsmul,lie_self,sz0,za',a0',and_self]
- have inj:Injective f:=by
-   intro a b h
-   have t:=proj a
-   rw[h,(proj b).1,(proj b).2] at t
-   exact pe' (cycles hm t.1.symm) (cycles hm t.2.symm)
- have hc':nC (I×I)=nC L:=by
-   refine lanti (ncin f inj) ?_
-   rw[ncp,Nat.card_fin,←pad,←two_mul]
-   exact Nat.le_of_dvd (ppo hp.out.pos _) hc
- have hs:=((nbi f).mpr ⟨inj,hc'⟩).2
- obtain⟨z,hz,hc⟩:=Hb hf (a:=⁅x,y⁆) (fun e=>he (by rw[e,sz0]))
- obtain⟨a,rfl⟩:=hs z
- let o:I:=⟨0,ppo hp.out.pos _⟩
- have t:⁅x,f a⁆=0:=by rw[←lie_skew,hc x,ngz]
- have e:a=(o,o):=by
-   refine pe' (cycles hm ?_) (cycles hm ?_)
-   · rw[←(proj a).1,hc];exact (zs0 ℕ _).symm
-   · rw[←(proj a).2,t];exact (zs0 ℕ _).symm
- exact hz (by rw[e];simp[f,o])
-lemma Hd [Finite L] (h:Bf p L) (x y:L):⁅(p^2:ℕ)•x,y⁆=0:=by
- rw[nsmul_lie]
- exact Hc (n:=2) h.five h.card x y
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {A:Type} [AddCommGroup A]
-lemma separate [Finite A] {k:ℕ} (hk:k≠0) (he:∀a:A,k•a=0) {z:A} (hz:z≠0):
-   ∃H:AddSubgroup A,H.index≤ k∧z∉H:=by
- letI:NeZero k:=⟨hk⟩
- obtain⟨f,hf⟩:=CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity
-   (Multiplicative A) ℂ (a:=Multiplicative.ofAdd z) hz
- have le:f.range≤ rootsOfUnity k ℂ:=by
-   rintro _ ⟨a,rfl⟩
-   rw[mem_rootsOfUnity,←map_pow,show a^k=1 from he a.toAdd,map_one]
- exact⟨Subgroup.toAddSubgroup f.ker,(Subgroup.index_toAddSubgroup (H:=f.ker)).trans_le<| (Subgroup.index_ker f).trans_le<|
-                                        (Subgroup.card_le_of_le le).trans (card_rootsOfUnity ℂ _),hf⟩
-def He (x:A) (H:AddSubgroup A):Prop:=
- (∀a:A,∃i:ℤ,∃b∈H,a=i•x+b)∧
- (∀i:ℤ,i•x∈H→ i•x=0)
-lemma Hf {n:ℕ} {x:A} (he:(p^n:ℕ)•x≠0) (hz:(p^(n+1):ℕ)•x=0):
-   addOrderOf x=p^(n+1):=by
- obtain⟨k,hk,h⟩:=(Nat.dvd_prime_pow hp.out).mp (adz'.mpr hz)
- rw[h]
- by_cases t:k≤ n
- · exact (he (adz'.mp (h▸pow_dvd_pow p t))).elim
- · rw[show k=n+1 by omega]
-lemma Hg [Finite A] {n:ℕ} {x:A} (hz:(p^(n+1):ℕ)•x=0) (H:AddSubgroup A)
-   (hn:(p^n:ℕ)•x∉H) (hi:H.index≤ p^(n+1)):
-   H.index=p^(n+1)∧He x H:=by
- let q:=QuotientAddGroup.mk' H
- have hu:(p^n:ℕ)•q x≠0:=by rw[←mn'];exact fun h=>hn ((qez _).mp h)
- have hq:addOrderOf (q x)=p^(n+1):=Hf hu (by rw[←mn',hz,m0'])
- have hi':H.index=p^(n+1):=by
-   refine lanti hi ?_
-   have t:H.index≠0:=index_ne_zero_of_finite
-   rw[←hq]
-   exact Nat.le_of_dvd (Nat.pos_of_ne_zero t)
-     (adz'.mpr (by
-       rw[←mn'];exact (qez _).mpr (H.nsmul_index_mem x)))
- refine⟨hi',?_,?_⟩
- · have ht:zmultiples (q x)=⊤:=by
-     apply eq_top_of_card_eq
-     rw[Nat.card_zmultiples,hq,←hi',AddSubgroup.index_eq_card]
-   intro a
-   obtain⟨i,hi⟩:=(show q a∈zmultiples (q x) from ht▸mem_top _)
-   change i•q x=q a at hi
-   refine⟨i,a-i•x,?_,by abel⟩
-   apply (qez _).mp
-   change q _=0
-   rw[mS',mz',hi,ss']
- · intro i h
-   have t:i•q x=0:=by rw[←mz'];exact (qez _).mpr h
-   rw[←addOrderOf_dvd_iff_zsmul_eq_zero,hq] at t
-   obtain⟨j,rfl⟩:=t
-   rw[mc',ms0,nzs,hz,sz0]
-lemma split [Finite A] {n:ℕ} (he:∀a:A,(p^(n+1):ℕ)•a=0) {x:A} (hx:(p^n:ℕ)•x≠0):
-   ∃H:AddSubgroup A,H.index=p^(n+1)∧He x H:=by
- obtain⟨H,hi,hn⟩:=separate (pow_ne_zero _ hp.out.ne_zero) he hx
- exact⟨H,Hg (he x) H hn hi⟩
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {A:Type} [AddCommGroup A]
-lemma Hh [Finite L] (h:Bf p L) {n:ℕ} {H:LieSubalgebra ℤ L}
-   (hi:lindex H< p^(n+1)):lindex H∣p^n:=by
- have e:=(dvd_of_mul_right_eq _ (Bh H)).trans h.card
- obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp e
- rw[hm] at hi ⊢
- exact pow_dvd_pow _ (le_of_not_gt fun hn=>hi.not_ge (npw hp.out.pos hn))
-lemma Hi (h:Bf p L) (x:L) (n:ℕ):(p^n:ℕ)•x∈linvis L (p^n):=by
- have:=h.finite
- apply Bg.mpr
- intro H hi
- have e:=Hh h (hi.trans_lt (npt hp.out.one_lt (Nat.lt_succ_self n)))
- rw[BI] at e
- obtain⟨m,hm⟩:=e
- rw[hm,mc',ms0]
- exact H.nsmul_mem (H.toSubmodule.toAddSubgroup.nsmul_index_mem x) m
-lemma cheaper (h:Bf p L) {n i:ℕ} (hi:i< p^(n+1)):linvis L (p^n)≤ linvis L i:=by
- have:=h.finite
- intro x hx
- exact Bg.mpr fun H hH=>Bg.mp hx H
-   (Nat.le_of_dvd (ppo hp.out.pos _) (Hh h (hH.trans_lt hi)))
-lemma positive (h:Bf p L) {M:AddSubgroup L} {x:L} (hx:x∈M) (hn:x≠0):
-   1≤ lrk p M:=by
- have:=h.finite
- have e:1< nC M:=by
-   haveI:Nontrivial M:=⟨⟨⟨x,hx⟩,0,fun he=>hn (ca' Subtype.val he)⟩⟩
-   letI:=Fintype.ofFinite M
-   rw[ncf]
-   exact Fintype.one_lt_card_iff_nontrivial.mpr inferInstance
- obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp (M.card_dvd_of_le (le_top:M≤⊤) |>.trans
-   (by rw[card_top];exact h.card))
- rw[lrk,hm,nlp hp.out.one_lt]
- by_contra! hh
- simp[hm,Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ hh)] at e
-lemma Hj (h:Bf p L) {M:AddSubgroup L} {x y:L}
-   (hx:x∈M) (hn:x≠0) (hy:y∈M) (ho:y∉zmultiples x):2≤ lrk p M:=by
- have:=h.finite
- have hc:nC (zmultiples x)< nC M:=by
-   by_contra! he
-   exact ho ((eq_of_le_of_card_ge (zmultiples_le.mpr hx) he).symm▸hy)
- have b:=positive h (mem_zmultiples x) hn
- obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp (M.card_dvd_of_le (le_top:M≤⊤) |>.trans
-   (by rw[card_top];exact h.card))
- rw[lrk,hm,nlp hp.out.one_lt]
- rw[hm] at hc
- have hh:p^1≤ nC (zmultiples x):=
-   (Nat.le_log_iff_pow_le hp.out.one_lt (Nat.card_pos.ne')).mp b
- exact le_of_not_gt fun hg=>hc.not_ge ((npw hp.out.pos (show m≤1 by omega)).trans hh)
-variable [b:Be p]
-include b
-lemma Hk (h:Bf p L) {n:ℕ} {z:L}
-   (hz:z∈lLayer p L n) (hn:z≠0):p^(n+1)≤ ldeg p L:=by
- apply le_trans _ (Bu h (p^(n+1)))
- unfold lpart
- calc
-   _=∑ _i∈Finset.range (p^(n+1)),1:=by simp
-   _≤_:=fsl fun i hi=>positive h (M:=linvis L i⊓lsoc p L)
-     ⟨cheaper h (Finset.mem_range.mp hi) hz.1,hz.2⟩ hn
-lemma Hl (h:Bf p L) {n a:ℕ} (ha:a≤ n) {z x y:L}
-   (hz:z∈lLayer p L n) (hn:z≠0)
-   (hx:x∈lLayer p L a) (hne:x≠0) (hy:y∈lLayer p L a) (ho:y∉zmultiples x):
-   p^(n+1)+p^(a+1)≤ ldeg p L:=by
- apply le_trans _ (Bu h (p^(n+1)))
- unfold lpart
- let s:=Finset.range (p^(n+1))
- let t:=Finset.range (p^(a+1))
- have ht:t ⊆ s:=Finset.range_mono (npw hp.out.pos (Nat.succ_le_succ ha))
- calc
-   _=∑ i∈s,(1+if i∈t then 1 else 0):=by
-     rw[Finset.sum_add_distrib,←Finset.sum_filter,Finset.filter_mem_eq_inter,Finset.inter_eq_right.mpr ht]
-     simp[s,t]
-   _≤_:=by
-     apply fsl
-     intro i hi
-     split
-     · next hu=>
-       have l:=inf_le_inf_left (lsoc p L) (cheaper h (Finset.mem_range.mp hu))
-       rw[inf_comm,inf_comm (lsoc p L)] at l
-       exact Hj h (l hx) hne (l hy) ho
-     · exact positive h ⟨cheaper h (Finset.mem_range.mp hi) hz.1,hz.2⟩ hn
-lemma Hm (h:Bf p L) (M:LieSubalgebra ℤ L)
-   (hd:∀z∈lsoc p L,z∈M→ z=0):ldeg p L≤ lindex M:=by
- simpa using lupper h (fun _:Unit=>M) (fun z hz ht=>hd z hz (ht ()))
-lemma Hn (h:Bf p L) (M N:LieSubalgebra ℤ L)
-   (hd:∀z∈lsoc p L,z∈M→ z∈N→ z=0):ldeg p L≤ lindex M+lindex N:=by
- simpa[Fintype.sum_bool] using lupper h (fun i:Bool=>if i then M else N)
-   (fun z hz ht=>hd z hz (ht true) (ht false))
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-structure Ho (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q):Prop where
- root:Bc p L
- surj:Surjective f
- card:nC Q∣p^5
- fr:∀x,f x=0→ x∈lFr p L
- lt:ldeg p L< ldeg p Q
- high:p^3≤ ldeg p L
-variable {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
-include w
-lemma Ho.small:Bf p Q:=w.root.small.image f w.surj
-lemma Ho.nontrivial:∃x:L,f x=0∧x≠0:=by
- have:=w.small.finite
- by_contra! hn
- have hi:Injective f:=by
-   intro a b h
-   exact sez.mp (hn (a-b) (by rw[mS',h,ss']))
- have t:=ncin f hi
- rw[w.root.1] at t
- exact (npt hp.out.one_lt (by decide:5<6)).not_ge
-   (t.trans (Nat.le_of_dvd (ppo hp.out.pos _) w.card))
-lemma Ho.centralKernel:∃x∈lLayer p L 1,f x=0∧x≠0:=by
- obtain⟨x,hx,hn⟩:=w.nontrivial
- have t (a:L) (ha:f a=0) (b:L):f ⁅a,b⁆=0:=by rw[f.map_lie,ha,zero_lie]
- have z:∃z:L,f z=0∧z≠0∧∀a:L,⁅z,a⁆=0:=by
-   by_contra! he
-   obtain⟨a,ha⟩:=he _ hx hn
-   obtain⟨b,hb⟩:=he _ (t _ hx _) ha
-   obtain⟨c,hc⟩:=he _ (t _ (t _ hx _) _) hb
-   obtain⟨d,hd⟩:=he _ (t _ (t _ (t _ hx _) _) _) hc
-   exact hd (w.root.2.1 x a b c d)
- obtain⟨z,hz,hne,hc⟩:=z
- by_contra he
- have aux (a:L) (ha:f a=0) (hb:∀b:L,⁅a,b⁆=0)
-     (n:ℕ) (hz:(p^n:ℕ)•a=0):a=0:=by
-   induction n generalizing a with
-   | zero=>simpa using hz
-   | succ n ih=>
-     have hu:=ih (p•a) (by rw[mn',ha,sz0])
-       (fun b=>by rw[nsmul_lie,hb,sz0]) (by rwa[←ms0,←psc])
-     exact by_contra fun h=>he ⟨a,⟨by rw[p1'];exact w.fr a ha,hb,hu⟩,ha,h⟩
- exact hne (aux _ hz hc 6 (by rw[←w.root.1,card_nsmul_eq_zero']))
-omit w in
-lemma Hp (h:Bf p Q) (he:∃x:Q,(p^2:ℕ)•x≠0):
-   ∃(n:ℕ) (x:Q),2≤ n∧(p^n:ℕ)•x≠0∧∀a:Q,(p^(n+1):ℕ)•a=0:=by
- classical
- have h6:∃k:ℕ,∀x:Q,(p^k:ℕ)•x=0:=by
-   refine⟨6,fun x=>?_⟩
-   obtain⟨i,hi⟩:=h.card
-   rw[hi,mc',ms0,card_nsmul_eq_zero',sz0]
- have ht:=Nat.find_spec h6
- obtain⟨z,hz⟩:=he
- have hb:2< Nat.find h6:=by
-   by_contra! hle
-   obtain⟨j,hj⟩:=pow_dvd_pow p hle
-   exact hz (by rw[hj,mc',ms0,ht,sz0])
- obtain⟨n,hn⟩:=Nat.exists_eq_succ_of_ne_zero (show Nat.find h6≠0 by omega)
- have h':=Nat.find_min h6 (show n< Nat.find h6 by omega)
- push Not at h'
- obtain⟨x,hx⟩:=h'
- exact⟨n,x,by omega,hx,by rw[hn] at ht;exact ht⟩
-variable [b:Be p]
-include b
-lemma Ho.expensive {n:ℕ} (h2:2≤ n) (x:Q) (hx:(p^n:ℕ)•x≠0):
-   p^(n+1)+p^2< ldeg p Q:=by
- have h:=w.root.small
- have:=h.finite
- by_contra! he
- obtain⟨y,rfl⟩:=w.surj x
- have hsp:=npw hp.out.pos (show 2≤ n+1 by omega)
- have ht:ldeg p L< p^(n+1+1):=calc
-   _<_:=w.lt.trans_le he
-   _≤ p^(n+1)+p^(n+1):=Nat.add_le_add_left hsp _
-   _≤_:=by rw[←mul_two,psc p (n+1)];exact nml _ hp.out.two_le
- let z:=(p^n:ℕ)•y
- have hm:f z≠0:=by unfold z;rw[mn'];exact hx
- have hn:z≠0:=fun he=>hm (by rw[he,m0'])
- have hz:z∈lsoc p L:=by
-   refine⟨fun a=>?_,?_⟩
-   · obtain⟨j,hj⟩:=pow_dvd_pow p h2
-     rw[show z=j•(p^2•y) by rw[←ms0,mc',←hj],nsmul_lie,Hd h,sz0]
-   · unfold z
-     rw[←ms0,←pow_succ',By h ht]
- obtain⟨a,ha,hk,hne⟩:=w.centralKernel
- have ho:z∉zmultiples a:=by
-   rintro⟨i,hi⟩
-   change i•a=z at hi
-   exact hm (by rw[←hi,mz',hk,sz0])
- have h1:z∈linvis L (p^1):=by
-   apply cheaper h (n:=n) (npt hp.out.one_lt (by omega))
-   exact Hi h y n
- exact (w.lt.trans_le he).not_ge (Hl h (a:=1) (n:=n) (by omega)
-   ⟨Hi h y n,hz⟩ hn ha hne ⟨h1,hz⟩ ho)
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-def cyc (x:Q):LieSubalgebra ℤ Q:=asSub (zmultiples x) (by
- rintro _ ⟨i,rfl⟩ _ ⟨j,rfl⟩
- change ⁅i•x,j•x⁆∈_
- rw[zsl,lzs,lie_self,sz0,sz0]
- exact zero_mem _)
-lemma Hq (x:Q):nC (cyc x)=addOrderOf x:=Nat.card_zmultiples x
-lemma Hr (H:AddSubgroup Q) {x:Q} (hx:x∈H) [Finite Q]:
-   addOrderOf x≤ nC H:=by
- rw[←Nat.card_zmultiples]
- exact card_le_of_le (zmultiples_le.mpr hx)
-lemma Hs {x y:Q} (h:⁅x,y⁆≠0):y∉zmultiples x:=by
- rintro⟨i,hi⟩
- change i•x=y at hi
- exact h (by rw[←hi,lzs,lie_self,sz0])
-lemma Ht [Finite Q] (h:Bf p Q) {H:AddSubgroup Q} (hc:nC H≤ p^2)
-   {x y:Q} (hx:x∈H) (hy:y∈H) (he:⁅x,y⁆≠0):
-   nC H=p^2∧addOrderOf x=p:=by
- have hne:x≠0:=fun e=>he (by rw[e,zero_lie])
- have hr:=Hj h hx hne hy (Hs he)
- have ho:=(Nat.le_log_iff_pow_le hp.out.one_lt (Nat.card_pos.ne')).mp hr
- have ec:=lanti hc ho
- refine⟨ec,?_⟩
- have hd:=H.addOrderOf_dvd_natCard hx
- rw[ec] at hd
- obtain⟨m,hm,hm'⟩:=(Nat.dvd_prime_pow hp.out).mp hd
- have hb:m≠0:=by
-   intro e
-   have u:=addOrderOf_nsmul_eq_zero x
-   rw[hm',e,p0',os1] at u
-   exact hne u
- have ha:m≠2:=by
-   intro em
-   have t:H=zmultiples x:=(eq_of_le_of_card_ge (zmultiples_le.mpr hx) (by
-     rw[ec,Nat.card_zmultiples,hm',em])).symm
-   exact Hs he (t▸hy)
- rw[hm',show m=1 by omega,p1']
-variable [b:Be p]
-include b
-lemma Hu [Finite Q] (h:Bf p Q) {x y:Q} (he:⁅x,y⁆≠0) (hx:addOrderOf x=p):
-   ldeg p Q≤ lindex (cyc x):=by
- apply Hm h
- intro z hz hm
- by_contra hne
- have ho:addOrderOf z=p:=by
-   simpa using Hf (p:=p) (n:=0) (x:=z) (by simpa using hne) (by simpa using hz.2)
- have t:=eq_of_le_of_card_ge (zmultiples_le.mpr (show z∈zmultiples x from hm)) (by
-   rw[Nat.card_zmultiples,Nat.card_zmultiples,ho,hx])
- obtain⟨i,hi⟩:=(show x∈zmultiples z from t.symm▸mem_zmultiples _)
- change i•z=x at hi
- exact he (by rw[←hi,zsl,hz.1,sz0])
-variable {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
-include w
-lemma Ho.noncomm {n:ℕ} (hn:2≤ n) {x:Q} (hx:(p^n:ℕ)•x≠0)
-   (he:(p^(n+1):ℕ)•x=0) {H:AddSubgroup Q} (hi:H.index=p^(n+1)) (hs:He x H):
-   ∃a∈H,∃b∈H,⁅a,b⁆≠0:=by
- have:=w.small.finite
- by_contra! hab
- let K:=asSub H (fun a ha b hb=>(hab a ha b hb).symm▸H.zero_mem)
- have h1:lindex K=p^(n+1):=by rw[BI];exact hi
- have h2:lindex (cyc x)≤ p^2:=by
-   apply le_of_mul_le_mul_right _ (show 0< nC (cyc x) from Nat.card_pos)
-   rw[Bh,Hq,Hf hx he,←pad]
-   exact (Nat.le_of_dvd (ppo hp.out.pos _) w.card).trans (npw hp.out.pos (by omega))
- apply (w.expensive hn x hx).not_ge
- refine (Hn w.small K (cyc x) ?_).trans (Nat.add_le_add h1.le h2)
- rintro z _ hz hz'
- obtain⟨i,hi⟩:=(show z∈zmultiples x from hz')
- change i•x=z at hi
- exact hi▸hs.2 i (hi.symm▸(show z∈H from hz))
-lemma Ho.big {n:ℕ} (hn:2≤ n) {x:Q} (hx:(p^n:ℕ)•x≠0)
-   (he:∀a:Q,(p^(n+1):ℕ)•a=0):
-   n=2∧nC Q=p^5∧ldeg p Q≤ p^4:=by
- have:=w.small.finite
- obtain⟨H,hi,hs⟩:=split he hx
- obtain⟨a,ha,c,hc,hne⟩:=w.noncomm hn hx (he x) hi hs
- have ht:=H.index_mul_card
- rw[hi] at ht
- have hl:=Nat.le_of_dvd (ppo hp.out.pos _) w.card
- have hu:nC H≤ p^2:=by
-   apply le_of_mul_le_mul_left _ (ppo hp.out.pos (n+1))
-   rw[ht,←pad]
-   exact hl.trans (npw hp.out.pos (by omega))
- obtain⟨hh,ho⟩:=Ht w.small hu ha hc hne
- rw[hh,←pad] at ht
- have en:n=2:=by
-   by_contra h
-   exact (npt hp.out.one_lt (show 5< n+1+2 by omega)).not_ge (ht.trans_le hl)
- subst n
- refine⟨rfl,ht.symm,(Hu w.small hne ho).trans ?_⟩
- apply le_of_mul_le_mul_right _ (show 0< nC (cyc a) from Nat.card_pos)
- rw[Bh,Hq,ho,←psc];exact hl
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
-lemma He.unique {x:Q} {K:AddSubgroup Q} (hs:He x K)
-   {u v:Q} (hu:u∈K) (hv:v∈K)
-   {i:ℤ} (e:u=i•x+v):u=v:=by
- have t:i•x∈K:=by rw[←add_sub_cancel_right (i•x) v,←e];exact K.sub_mem hu hv
- rw[e,hs.2 i t,za']
-lemma Hv [Finite L] (h:Bf p L) (hs:Surjective f)
-   (X:L) (hx:(p^2:ℕ)•f X≠0)
-   {H:AddSubgroup L} (ht:nC H=p^3) (hm:He X H)
-   {K:AddSubgroup Q} (hk:He (f X) K)
-   {u v:Q} (hu:u∈K) (hv:v∈K) (hnu:p•u=0) (hnv:p•v=0)
-   (hne:⁅u,v⁆≠0):
-   (∀a∈H,(p^2:ℕ)•a=0)∧∃y∈H,∃t∈H,f ⁅y,t⁆≠0:=by
- have sur (a:Q):∃i:ℤ,∃y∈H,a=i•f X+f y:=by
-   obtain⟨b,rfl⟩:=hs a
-   obtain⟨i,y,hy,rfl⟩:=hm.1 b
-   exact⟨i,y,hy,by rw[mA',mz']⟩
- obtain⟨i,y,hy,ey⟩:=sur u
- obtain⟨j,t,ht',et⟩:=sur v
- have e0 (a:L) (ha:a∈H):(p^2:ℕ)•a=0:=by
-   by_contra hn
-   have he:H=zmultiples a:=(eq_of_le_of_card_ge (zmultiples_le.mpr ha) (by
-     rw[ht,Nat.card_zmultiples];exact Ha h.card hn)).symm
-   obtain⟨b,eb⟩:=(show y∈zmultiples a from he▸hy)
-   obtain⟨c,ec⟩:=(show t∈zmultiples a from he▸ht')
-   change b•a=y at eb
-   change c•a=t at ec
-   obtain⟨d,w,hw,ew⟩:=hk.1 (f a)
-   have eu:u=b•w:=hk.unique hu (K.zsmul_mem hw b) (i:=i+b*d) (by
-     rw[ey,←eb,mz',ew,sa',as',ms0,add_assoc])
-   have ev:v=c•w:=hk.unique hv (K.zsmul_mem hw c) (i:=j+c*d) (by
-     rw[et,←ec,mz',ew,sa',as',ms0,add_assoc])
-   exact hne (by rw[eu,ev,zsl,lzs,lie_self,sz0,sz0])
- have divp (a:Q) (b:L) (hb:b∈H) (hc:p•a=0)
-     (k:ℤ) (e:a=k•f X+f b):(p:ℤ)∣k:=by
-   have he:(p^2:ℕ)•a=0:=by rw[sq,ms0,hc,sz0]
-   rw[e,sa',←mn',e0 b hb,m0',a0',sc'] at he
-   rw[←addOrderOf_dvd_iff_zsmul_eq_zero] at he
-   have hd:addOrderOf ((p^2:ℕ)•f X)∣nC Q:=adz'.mpr card_nsmul_eq_zero'
-   have hcQ:=(h.image f hs).card
-   obtain⟨n,_,hn⟩:=(Nat.dvd_prime_pow hp.out).mp (hd.trans hcQ)
-   have hb:n≠0:=by
-     intro h0
-     have eq:=addOrderOf_nsmul_eq_zero ((p^2:ℕ)•f X)
-     rw[hn,h0,p0',os1] at eq
-     exact hx eq
-   exact dvd_trans (Int.natCast_dvd_natCast.mpr (hn▸dvd_pow_self p hb)) he
- obtain⟨i',rfl⟩:=divp u y hy hnu i ey
- obtain⟨j',rfl⟩:=divp v t ht' hnv j et
- refine⟨e0,y,hy,t,ht',?_⟩
- have e1:⁅u,v⁆=⁅f y,v⁆:=by
-   rw[ey,adl,zsl,mc' (p:ℤ),ms0,nzs,←lie_nsmul,hnv,lie_zero,sz0,za']
- have e2:p•⁅f y,f X⁆=0:=by
-   have t:=ca' (fun w=>⁅w,f X⁆) hnu
-   simp only[ey,nsmul_lie,adl,zsl,lie_self,sz0,za',zero_lie] at t
-   exact t
- rw[e1,et,lad,lzs,mc' (p:ℤ) j',ms0,nzs,e2,sz0,za'] at hne
- rwa[f.map_lie]
-variable [b:Be p] (w:Ho p f)
-include w b
-lemma Ho.lift (X:L) (hx:(p^2:ℕ)•f X≠0) (he:∀a:Q,(p^3:ℕ)•a=0):
-   (∀x:L,(p^3:ℕ)•x=0)∧∃H:LieSubalgebra ℤ L,nC H=p^3∧
-     He X H.toSubmodule.toAddSubgroup∧(∀a∈H,(p^2:ℕ)•a=0)∧
-     ∃y∈H,∃t∈H,f ⁅y,t⁆≠0:=by
- have h:=w.root.small
- have:=h.finite
- have:=w.small.finite
- obtain⟨-,hc,hq⟩:=w.big le_rfl hx he
- have hl:ldeg p L< p^4:=w.lt.trans_le hq
- have hex:=By h (a:=3) hl
- have hn:(p^2:ℕ)•X≠0:=fun e=>hx (by rw[←mn',e,m0'])
- have hh:(p^2:ℕ)•X∉linvis L (p^3):=by
-   intro hm
-   have ht:(p^2:ℕ)•X∈lsoc p L:=⟨Hd h X,by rw[←ms0,←pow_succ',hex]⟩
-   exact hl.not_ge (Hk h (n:=3) ⟨hm,ht⟩ hn)
- rw[Bg] at hh
- push Not at hh
- obtain⟨H,hi,hh⟩:=hh
- rw[BI] at hi
- obtain⟨hidx,hm⟩:=Hg (n:=2) (hex X) H.toSubmodule.toAddSubgroup hh hi
- have hcard:nC H=p^3:=by
-   apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 3)
-   conv_lhs=>rw[←hidx]
-   exact (H.toSubmodule.toAddSubgroup.index_mul_card.trans w.root.1).trans (pad p 3 3)
- obtain⟨K,ik,hk⟩:=split he hx
- obtain⟨u,hu,v,hv,hne⟩:=w.noncomm le_rfl hx (he _) ik hk
- have ck:nC K≤ p^2:=by
-   apply le_of_mul_le_mul_left _ (show 0< K.index from Nat.pos_of_ne_zero index_ne_zero_of_finite)
-   rw[K.index_mul_card,hc,ik,←pad]
- have hu':=(Ht w.small ck hu hv hne).2
- have hv':=(Ht w.small ck hv hu (by rw[←lie_skew];exact nnz.mpr hne)).2
- refine⟨hex,H,hcard,hm,?_⟩
- exact Hv h w.surj X hx hcard hm hk hu hv
-   (by rw[←hu',addOrderOf_nsmul_eq_zero]) (by rw[←hv',addOrderOf_nsmul_eq_zero]) hne
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-lemma killed {z:L} (hn:z≠0) (hpw:p•z=0):addOrderOf z=p:=by
- simpa using Hf (p:=p) (n:=0) (x:=z) (by simpa using hn) (by simpa using hpw)
-lemma Hw {z:L} (hn:z≠0) (hpw:p•z=0) {i:ℤ} (e:i•z=0):(p:ℤ)∣i:=
- (killed hn hpw)▸addOrderOf_dvd_iff_zsmul_eq_zero.mpr e
-lemma kill {z:L} (hpw:p•z=0) {i:ℤ} (e:(p:ℤ)∣i):i•z=0:=by
- obtain⟨j,rfl⟩:=e
- rw[mc',ms0,nzs,hpw,sz0]
-lemma ht3 {X:L} (hx:(p^2:ℕ)•X≠0) (he:(p^3:ℕ)•X=0)
-   {i:ℤ} (h:p•(i•X)=0):((p:ℤ)^2)∣i:=by
- apply Int.dvd_of_mul_dvd_mul_left (a:=p) (Int.natCast_ne_zero.mpr hp.out.ne_zero)
- rw[←pow_succ',←ipw,←Hf hx he,addOrderOf_dvd_iff_zsmul_eq_zero,ms0,nzs,h]
-lemma Hx [Finite L] {u v:L} (hu:p•u=0) (hv:v≠0) (hm:v∈zmultiples u):
-   zmultiples v=zmultiples u:=by
- have h:u≠0:=by rintro rfl;exact hv (by simpa using hm)
- have hv':p•v=0:=by
-   obtain⟨i,hi⟩:=hm
-   change i•u=v at hi
-   rw[←hi,sc',hu,sz0]
- exact eq_of_le_of_card_ge (zmultiples_le.mpr hm) (by
-   rw[Nat.card_zmultiples,Nat.card_zmultiples,killed h hu,killed hv hv'])
-lemma Hy (h:Five L) (a z:L) (i:ℤ) (he:⁅z,a⁆=i•z)
-   (hn:z≠0) (hpw:p•z=0):(p:ℤ)∣i:=by
- have t:=h z a a a a
- simp only[he,zsl,←ms0] at t
- have hh:=Hw hn hpw t
- have e:(p:ℤ)∣i^4:=by convert hh using 1;ring
- exact (Nat.prime_iff_prime_int.mp hp.out).dvd_of_dvd_pow e
-lemma Hz [Finite L] (h:Five L) (H:LieSubalgebra ℤ L) (hc:nC H=p^3)
-   {x y:L} (hx:x∈H) (hy:y∈H):p•⁅x,y⁆=0:=by
- have hh:Five H:=fun a b c d e=>se' (h a b c d e)
- have t:=Hc (n:=1) (p:=p) hh (hc▸pow_dvd_pow p (by decide:3≤2*(1+1)))
-   ⟨x,hx⟩ ⟨y,hy⟩
- rw[p1'] at t
- exact ca' Subtype.val t
-lemma HA [Finite L] (h:Five L) (H:LieSubalgebra ℤ L) (hc:nC H=p^3)
-   {T Y B:L} (ht:T∈H) (hy:Y∈H) (hb:B∈H)
-   (hne:⁅T,Y⁆≠0) (hcB:∀a:L,⁅B,a⁆=0) (hB:B≠0) (hpB:p•B=0):
-   ∀v∈H,∃i j k:Fin p,v=(i.val:ℤ)•T+(j.val:ℤ)•Y+(k.val:ℤ)•B:=by
- let I:=Fin p×Fin p×Fin p
- let f:I→ H:=fun a=>⟨a.1.val•T+a.2.1.val•Y+a.2.2.val•B,
-   H.add_mem (H.add_mem (H.nsmul_mem ht _) (H.nsmul_mem hy _)) (H.nsmul_mem hb _)⟩
- have l (a:I):⁅(f a).val,Y⁆=a.1.val•⁅T,Y⁆:=by
-   simp only[f,adl,nsmul_lie,lie_self,hcB,sz0,a0']
- have r (a:I):⁅T,(f a).val⁆=a.2.1.val•⁅T,Y⁆:=by
-   simp only[f,lad,lie_nsmul,lie_self,show ⁅T,B⁆=0 by rw[←lie_skew,hcB,ngz],
-     sz0,za',a0']
- have hi:Injective f:=by
-   intro a b he
-   have e:=l a
-   have d:=r a
-   rw[he,l] at e
-   rw[he,r] at d
-   have hm:=(killed hne (Hz h H hc ht hy)).ge
-   have ha:=cycles hm e.symm
-   have hb:=cycles hm d.symm
-   have t:=ca' Subtype.val he
-   dsimp only[f] at t
-   rw[ha,hb] at t
-   exact pe' ha (pe' hb (cycles (killed hB hpB).ge (add_left_cancel t)))
- have hs:=((nbi f).mpr ⟨hi,by
-   simp only[I,ncp,Nat.card_fin,hc];ring⟩).2
- intro v hv
- obtain⟨a,ha⟩:=hs ⟨v,hv⟩
- exact⟨a.1,a.2.1,a.2.2,by
-   simp only[nzs];exact ca' Subtype.val ha.symm⟩
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-structure HC (p:ℕ) (X:L) (H:LieSubalgebra ℤ L) (B:L):Prop where
- small:Bf p L
- card:nC L=p^6
- hcard:nC H=p^3
- split:He X H.toSubmodule.toAddSubgroup
- top:(p^2:ℕ)•X≠0
- e:(p^3:ℕ)•X=0
- hB:B∈H
- b:B≠0
- pb:p•B=0
- cent:∀a:L,⁅B,a⁆=0
- nc:∃T∈H,∃Y∈H,⁅T,Y⁆≠0
-lemma Ho.core [Be p] {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
-   (he:∃a:Q,(p^2:ℕ)•a≠0):
-   ∃(X:L) (H:LieSubalgebra ℤ L) (B:L),HC p X H B:=by
- obtain⟨n,x,hn,hx,hq⟩:=Hp w.small he
- have en:=(w.big hn hx hq).1
- subst n
- obtain⟨X,rfl⟩:=w.surj x
- obtain⟨hL,H,hcard,hs,_,T,hT,Y,hY,hnc⟩:=w.lift X hx hq
- obtain⟨z,hz,hk,hne⟩:=w.centralKernel
- obtain⟨i,B,hb,hi⟩:=hs.1 z
- have ht:(p^2:ℕ)•X≠0:=fun h=>hx (by rw[←mn',h,m0'])
- have h:p•(i•X)+p•B=0:=by rw[←sa',←hi];exact hz.2.2
- have hu:p•(i•X)=0:=by
-   rw[←nzs,←ms0]
-   apply hs.2
-   rw[ms0,nzs,eq_neg_of_add_eq_zero_left h]
-   exact H.neg_mem (H.nsmul_mem hb p)
- have hb0:B≠0:=by
-   intro h0
-   rw[hi,h0,a0',mz'] at hk
-   rw[←addOrderOf_dvd_iff_zsmul_eq_zero,Hf hx (hq _),←Hf ht (hL _),
-     addOrderOf_dvd_iff_zsmul_eq_zero] at hk
-   exact hne (by rw[hi,h0,hk,a0'])
- refine⟨X,H,B,w.root.small,w.root.1,hcard,hs,ht,hL _,hb,hb0,?_,?_,T,hT,Y,hY,?_⟩
- · rwa[hu,za'] at h
- · intro a
-   have:=w.root.small.finite
-   obtain⟨j,rfl⟩:=ht3 ht (hL _) hu
-   have hc:=hz.2.1 a
-   rwa[hi,mc' ((p:ℤ)^2),ms0,←ipw,nzs,adl,zsl,
-     Hd w.root.small,sz0,za'] at hc
- · exact fun h=>hnc (by rw[h,m0'])
-namespace HC
-variable [Finite L] {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
-include h
-lemma span (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0):
-   ∀a∈H,∃i j k:Fin p,a=(i.val:ℤ)•T+(j.val:ℤ)•Y+(k.val:ℤ)•B:=
- HA h.small.five H h.hcard ht hy h.hB hne h.cent h.b h.pb
-lemma derived (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0):zmultiples ⁅T,Y⁆=zmultiples B:=by
- have hpw:=Hz h.small.five H h.hcard ht hy
- obtain⟨i,j,k,he⟩:=h.span ht hy hne _ (H.lie_mem ht hy)
- have hi:=Hy h.small.five Y ⁅T,Y⁆ (i.val:ℤ) (by
-   conv_lhs=>rw[he]
-   rw[adl,adl,zsl,zsl,zsl,h.cent,lie_self,
-     sz0,sz0,a0',a0']) hne hpw
- have hj:=Hy h.small.five T ⁅T,Y⁆ (-(j.val:ℤ)) (by
-   conv_lhs=>rw[he]
-   rw[adl,adl,zsl,zsl,zsl,h.cent,lie_self,
-     sz0,sz0,za',a0',←lie_skew,smul_neg,neg_smul]) hne hpw
- apply Hx h.pb hne
- have z (a:Fin p) (ha:(p:ℤ)∣(a.val:ℤ)):(a.val:ℤ)=0:=by
-   rw[Int.natCast_dvd_natCast] at ha
-   exact_mod_cast (Nat.eq_zero_of_dvd_of_lt ha a.isLt)
- rw[he,z i hi,z j (dvd_neg.mp hj),zs0,zs0,za',za']
- exact⟨(k.val:ℤ),rfl⟩
-lemma rad {a:L} (ha:a∈H) (hc:∀y∈H,⁅a,y⁆=0):a∈zmultiples B:=by
- obtain⟨T,ht,Y,hy,hne⟩:=h.nc
- have hq:=Hz h.small.five H h.hcard ht hy
- obtain⟨i,j,k,he⟩:=h.span ht hy hne a ha
- have f:=hc Y hy
- have g:=hc T ht
- simp only[he,adl,zsl,h.cent,lie_self,sz0,za',a0'] at f g
- rw[←lie_skew,smul_neg,neg_eq_zero] at g
- have z (a:Fin p) (ha:(a.val:ℤ)•⁅T,Y⁆=0):(a.val:ℤ)=0:=by
-   have hd:=Int.natCast_dvd_natCast.mp (Hw hne hq ha)
-   exact_mod_cast (Nat.eq_zero_of_dvd_of_lt hd a.isLt)
- rw[he,z i f,z j g,zs0,zs0,za',za']
- exact⟨(k.val:ℤ),rfl⟩
-lemma powers {a:L} (ha:a∈H):p•a∈zmultiples B:=
- h.rad (H.nsmul_mem ha p) fun _ hb=>(nsmul_lie _ _ p).trans (Hz h.small.five H h.hcard ha hb)
-lemma acts {a:L} (ha:a∈H) (x:L):p•⁅a,x⁆=0:=by
- obtain⟨i,hi⟩:=h.powers ha
- change i•B=p•a at hi
- rw[←nsmul_lie,←hi,zsl,h.cent,sz0]
-end HC
-end High
-namespace High.HC
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L]
- {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
-include h
-lemma zcent (a:L):⁅(p^2:ℕ)•X,a⁆=0:=Hd h.small X a
-lemma torsion {a:L} (ha:p•a=0):
-   ∃(j:ℤ) (b:L),b∈H∧p•b=0∧a=j•((p^2:ℕ)•X)+b:=by
- obtain⟨i,b,hb,rfl⟩:=h.split.1 a
- rw[sa'] at ha
- have ht:p•(i•X)=0:=by
-   rw[←nzs,←ms0]
-   apply h.split.2
-   rw[ms0,nzs,eq_neg_of_add_eq_zero_left ha]
-   exact H.neg_mem (H.nsmul_mem hb p)
- rw[ht,za'] at ha
- obtain⟨j,rfl⟩:=ht3 h.top h.e ht
- exact⟨j,b,hb,ha,by rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs]⟩
-lemma HB {a:L} (ha:a∈H) (hc:∀y∈H,⁅a,y⁆=0) (x:L):⁅a,x⁆=0:=by
- obtain⟨i,hi⟩:=h.rad ha hc
- change i•B=a at hi
- rw[←hi,zsl,h.cent,sz0]
-lemma cpower {a:L} (ha:a∈H):p•⁅X,a⁆=0:=by
- rw[←lie_skew,smul_neg,h.acts ha,ngz]
-lemma HD (ht:T∈H) (hy:Y∈H) (x:L):⁅⁅T,Y⁆,x⁆=0:=by
- by_cases hn:⁅T,Y⁆=0
- · rw[hn,zero_lie]
- have hm:=(h.derived ht hy hn).le (mem_zmultiples _)
- obtain⟨i,hi⟩:=hm
- change i•B=⁅T,Y⁆ at hi
- rw[←hi,zsl,h.cent,sz0]
-lemma HE:∃Y∈H,p•Y=0∧∃T∈H,⁅T,Y⁆≠0:=by
- obtain⟨T,ht,Y,hy,hne⟩:=h.nc
- by_cases hn:p•T=0
- · exact⟨T,ht,hn,Y,hy,by rw[←lie_skew];exact nnz.mpr hne⟩
- obtain⟨k,hk⟩:=(Hx h.pb hn (h.powers ht)).ge (h.powers hy)
- change k•(p•T)=p•Y at hk
- refine⟨Y-k•T,H.sub_mem hy (H.smul_mem k ht),?_,T,ht,?_⟩
- · rw[smul_sub,sc',hk,ss']
- · rwa[lie_sub,lzs,lie_self,sz0,s0']
-lemma axis:∃Y∈H,p•Y=0∧(∀a:L,⁅⁅X,Y⁆,a⁆=0)∧∃T∈H,⁅T,Y⁆≠0:=by
- by_contra! hno
- have step (a:L) (ha:a∈H) (hpw:p•a=0) (hn:∃t∈H,⁅t,a⁆≠0):
-     ∃b∈H,p•b=0∧(∃t∈H,⁅t,b⁆≠0)∧⁅X,b⁆=⁅X,⁅X,a⁆⁆:=by
-   obtain⟨i,b,hb,hp,e⟩:=h.torsion (h.cpower ha)
-   have hc (u:L):⁅⁅X,a⁆,u⁆=⁅b,u⁆:=by rw[e,adl,zsl,h.zcent,sz0,za']
-   refine⟨b,hb,hp,?_,by rw[←lie_skew X b,←lie_skew X ⁅X,a⁆,hc]⟩
-   by_contra! he
-   obtain⟨t,ht,hne⟩:=hn
-   exact hne (hno a ha hpw (fun u=>(hc u).trans (h.HB hb
-     (fun z hz=>by rw[←lie_skew,he z hz,ngz]) u)) t ht)
- obtain⟨a,ha,pa,na⟩:=h.HE
- obtain⟨b,hb,pb,nb,eb⟩:=step a ha pa na
- obtain⟨c,hc,pc,nc,ec⟩:=step b hb pb nb
- obtain⟨t,ht,hne⟩:=nc
- apply hne (hno c hc pc _ t ht)
- intro u
- rw[ec,eb,←lie_skew X ⁅X,⁅X,a⁆⁆,←lie_skew X ⁅X,a⁆,←lie_skew X a]
- simp only[neg_lie,h.small.five a X X X u,ngz]
-end High.HC
-namespace High
-open AddSubgroup
-structure HF (p:ℕ) {L:Type} [LieRing L] (X T Y:L) (s A C F:ℤ):Prop where
- card:nC L=p^6
- top:(p^2:ℕ)•X≠0
- px:(p^3:ℕ)•X=0
- pt:p•T=s•⁅T,Y⁆
- py:p•Y=0
- nw:⁅T,Y⁆≠0
- sep:(p^2:ℕ)•X∉zmultiples ⁅T,Y⁆
- cw:∀a:L,⁅⁅T,Y⁆,a⁆=0
- cz:∀a:L,⁅p•X,a⁆=0
- act:⁅X,T⁆=A•Y+C•((p^2:ℕ)•X)
- endact:⁅X,Y⁆=F•((p^2:ℕ)•X)
-end High
-namespace High.HC
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L]
- {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
-include h
-lemma cx (x:L):⁅p•X,x⁆=0:=by
- obtain⟨i,b,hb,rfl⟩:=h.split.1 x
- rw[nsmul_lie,lad,lzs,lie_self,sz0,za',h.cpower hb]
-lemma affine (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0)
-   (a:L) (ha:p•a=0) (he:⁅a,Y⁆=0):
-   ∃i j k:ℤ,a=i•Y+j•((p^2:ℕ)•X)+k•⁅T,Y⁆:=by
- obtain⟨j,b,hb,_,rfl⟩:=h.torsion ha
- obtain⟨d,i,k,ek⟩:=h.span ht hy hne b hb
- rw[ek] at he
- simp only[adl,zsl,h.zcent,h.cent,lie_self,sz0,za',a0'] at he
- have hd:=Int.natCast_dvd_natCast.mp (Hw hne (Hz h.small.five H h.hcard ht hy) he)
- have hzero:=Nat.eq_zero_of_dvd_of_lt hd d.isLt
- obtain⟨l,hl⟩:=(h.derived ht hy hne).ge (mem_zmultiples _)
- change l•⁅T,Y⁆=B at hl
- exact⟨i.val,j,k.val*l,by rw[ek,hzero,Nat.cast_zero,zs0,za',ms0,hl];abel⟩
-lemma raw:∃(x t y:L) (s A C F:ℤ),HF p x t y s A C F:=by
- obtain⟨Y,hy,py,cy,T,ht,hne⟩:=h.axis
- have hw:=h.derived ht hy hne
- obtain⟨s,hs⟩:=hw.ge (h.powers ht)
- change s•⁅T,Y⁆=p•T at hs
- have hxy:⁅⁅X,T⁆,Y⁆=0:=by
-   rw[←sub_eq_iff_eq_add.mpr (leibniz_lie X T Y),←lie_skew X ⁅T,Y⁆,h.HD ht hy,
-     ←lie_skew T ⁅X,Y⁆,cy,ngz,s0']
- obtain⟨A,C,j,hj⟩:=h.affine ht hy hne _ (h.cpower ht) hxy
- obtain⟨i,F,k,hk⟩:=h.affine ht hy hne _ (h.cpower hy) (cy Y)
- have iz:i•Y=0:=by
-   have e:=cy T
-   rw[hk,adl,adl,zsl,zsl,zsl,h.zcent,h.HD ht hy,
-     ←lie_skew Y T,smul_neg,sz0,sz0,a0',a0',neg_eq_zero] at e
-   exact kill py (Hw hne (Hz h.small.five H h.hcard ht hy) e)
- rw[iz,za'] at hk
- let x:=X+j•Y-k•T
- have e2:(p^2:ℕ)•x=(p^2:ℕ)•X:=by
-   have hw0:=Hz h.small.five H h.hcard ht hy
-   have ut:(p^2:ℕ)•T=0:=by rw[sq,ms0,←hs,sc',hw0,sz0]
-   have uy:(p^2:ℕ)•Y=0:=by rw[sq,ms0,py,sz0]
-   unfold x
-   rw[smul_sub,sa',sc' _ j,sc' _ k,ut,uy,sz0,sz0,a0',s0']
- refine⟨x,T,Y,s,A,C,F,h.card,?_,?_,hs.symm,py,hne,?_,h.HD ht hy,?_,?_,?_⟩
- · rw[e2];exact h.top
- · rw[show 3=2+1 by rfl,pow_succ',ms0,e2,←ms0,←pow_succ'];exact h.e
- · rw[e2]
-   intro hm
-   apply h.top
-   rw[←nzs]
-   apply h.split.2
-   rw[nzs]
-   exact (zmultiples_le.mpr (show ⁅T,Y⁆∈H.toSubmodule.toAddSubgroup from H.lie_mem ht hy)) hm
- · intro a
-   unfold x
-   rw[smul_sub,sa',sub_lie,adl,h.cx,sc' _ j,sc' _ k,py,←hs,
-     sz0,zero_lie,zsl,zsl,h.HD ht hy,sz0,sz0,s0',a0']
- · rw[e2]
-   unfold x
-   rw[sub_lie,adl,zsl,zsl,hj,lie_self,←lie_skew Y T,smul_neg,sz0];abel
- · rw[e2]
-   unfold x
-   rw[sub_lie,adl,zsl,zsl,hk,lie_self,sz0];abel
-end High.HC
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-lemma HG {a b:ℤ} {z:L} (hz:p•z=0) (h:(a:Fp p)=(b:Fp p)):
-   a•z=b•z:=by
- have hd:=(ZMod.intCast_zmod_eq_zero_iff_dvd (a-b) p).mp (by rw[Int.cast_sub,h,ss'])
- obtain⟨k,hk⟩:=hd
- rw[←sez,←sub_smul,hk,mc',ms0,nzs,hz,sz0]
-lemma HH {a:ℤ} {z:L} (hz:p•z=0) (hn:z≠0)
-   (h:(a:Fp p)≠0):a•z≠0:=by
- let b:ℤ:=((a:Fp p)⁻¹).val
- have hb:b•(a•z)=z:=by
-   rw[←ms0,HG (b:=1) hz,os1]
-   simp[b,h]
- exact fun he=>hn (by rw[←hb,he,sz0])
-namespace HF
-variable {X T Y:L} {s A C F:ℤ} (h:HF p X T Y s A C F)
-include h
-lemma pz:p•((p^2:ℕ)•X)=0:=by rw[←ms0,←pow_succ'];exact h.px
-lemma pw:p•⁅T,Y⁆=0:=by rw[←lie_nsmul,h.py,lie_zero]
-lemma zc (v:L):⁅(p^2:ℕ)•X,v⁆=0:=by rw[sq,ms0,nsmul_lie,h.cz,sz0]
-lemma yc:⁅Y,T⁆=-⁅T,Y⁆:=by rw[lie_skew]
-set_option maxHeartbeats 700000 in
-lemma changeBasis {s' A' C' F' u d t b g:ℤ}
-   (hu:(u:Fp p)≠0) (hd:(d:Fp p)≠0) (hb:(b:Fp p)≠0)
-   (hs:((s'*b:ℤ):Fp p)=(s:Fp p))
-   (ha:((A'*b:ℤ):Fp p)=((u*d*A:ℤ):Fp p))
-   (hc:((C'*u+A'*g:ℤ):Fp p)=((u*d*C+u*t*F:ℤ):Fp p))
-   (hf:(F':Fp p)=((b*F:ℤ):Fp p)):
-   HF p (u•X) (d•T+t•Y) (b•Y+g•((p^2:ℕ)•X)) s' A' C' F':=by
- let z:=(p^2:ℕ)•X
- have e (x:L):⁅x,z⁆=0:=by rw[←lie_skew,h.zc,ngz]
- have ew:⁅d•T+t•Y,b•Y+g•z⁆=(d*b)•⁅T,Y⁆:=by
-   rw[lad,lzs,lzs,e,sz0,a0',adl,zsl,zsl,lie_self,
-     sz0,a0',sc',ms0]
- have ez:(p^2:ℕ)•(u•X)=u•z:=sc' _ _ _
- refine⟨h.card,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
- · rw[ez];exact HH h.pz h.top hu
- · rw[sc',h.px,sz0]
- · rw[ew,sa',sc' p d,sc' p t,h.pt,h.py,sz0,a0',
-     ←HG h.pw hs]
-   module
- · rw[sa',sc' p b,sc' p g,h.py,h.pz,sz0,sz0,a0']
- · rw[ew];exact HH h.pw h.nw (by rw[Int.cast_mul];exact mn0 hd hb)
- · rw[ew,ez]
-   rintro⟨i,hi⟩
-   let a:ℤ:=((u:Fp p)⁻¹).val
-   have hv:a•(u•z)=z:=by
-     rw[←ms0,HG (b:=1) h.pz,os1]
-     simp[a,hu]
-   apply h.sep
-   refine⟨a*(i*(d*b)),?_⟩
-   change i•(d*b)•⁅T,Y⁆=u•z at hi
-   change (a*(i*(d*b)))•⁅T,Y⁆=z
-   rw[ms0,ms0 i,hi,hv]
- · intro v;rw[ew,zsl,h.cw,sz0]
- · intro v;rw[sc' p u,zsl,h.cz,sz0]
- · rw[ez,zsl,lad,lzs,lzs,h.act,h.endact]
-   have ha':=HG h.py ha
-   have hc':=HG h.pz hc
-   calc
-     _=(u*d*A)•Y+(u*d*C+u*t*F)•z:=by unfold z;module
-     _=_:=by rw[←ha',←hc'];module
- · rw[ez,zsl,lad,lzs,lzs,h.endact,e,sz0,a0',sc' F' u,HG h.pz hf]
-   module
-end HF
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-abbrev Idx (p:ℕ):=(Bool×Bool)⊕ Option (Bool×Fp p)
-lemma HI:nC (Idx p)=2*p+5:=by
- rw[ncf]
- simp[Idx,Fintype.card_option,ZMod.card]
- <;>omega
-def bit (x:Bool):ℤ:=if x then 1 else 0
-def s:Idx p→ℤ
- | .inl _=>0
- | .inr _=>1
-def A:Idx p→ℤ
- | .inl (a,_) | .inr (some (a,_))=>bit a
- | .inr none=>0
-def C:Idx p→ℤ
- | .inr none=>1
- | _=>0
-def F:Idx p→ℤ
- | .inl (_,f)=>bit f
- | .inr (some (_,f))=>f.val
- | .inr none=>0
-def Normal (p:ℕ) (L:Type) [LieRing L]:=
- ∃(i:Idx p) (x t y:L),HF p x t y (s i) (A i) (C i) (F i)
-namespace HF
-variable {X T Y:L} {a c f σ:ℤ} (h:HF p X T Y σ a c f)
-include h
-lemma reducing (i:Idx p) (u d t b g:Fp p)
-   (hu:u≠0) (hd:d≠0) (hb:b≠0)
-   (hs:(s i:Fp p)*b=σ) (ha:(A i:Fp p)*b=u*d*a)
-   (hc:(C i:Fp p)*u+(A i:Fp p)*g=u*d*c+u*t*f)
-   (hf:(F i:Fp p)=b*f):Normal p L:=by
- refine⟨i,_,_,_,h.changeBasis (u:=u.val) (d:=d.val) (t:=t.val) (b:=b.val) (g:=g.val)
-   ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
- all_goals simp only[Int.cast_mul,Int.cast_add,Int.cast_natCast,ZMod.natCast_zmod_val]
- all_goals assumption
-lemma s1 (hs:(σ:Fp p)≠0):Normal p L:=by
- by_cases ha:(a:Fp p)=0
- · by_cases hf:(f:Fp p)=0
-   · by_cases hc:(c:Fp p)=0
-     · apply h.reducing (.inr (some (false,0))) 1 1 0 σ 0
-       all_goals simp[s,A,C,F,bit,hs,ha,hf,hc]
-     · apply h.reducing (.inr none) 1 (c:Fp p)⁻¹ 0 σ 0
-       all_goals simp[s,A,C,F,hs,ha,hf,hc]
-   · apply h.reducing (.inr (some (false,σ*f))) 1 1 (-c/f) σ 0
-     all_goals simp[s,A,C,F,bit,hs,ha,hf]
- · apply h.reducing (.inr (some (true,σ*f))) (σ/a) 1 0 σ ((σ/a:Fp p)*c)
-   all_goals simp[s,A,C,F,bit,hs,ha,div_ne_zero]
-lemma swap (hs:(σ:Fp p)=0) (ha:(a:Fp p)=0):HF p X Y T 0 0 f c:=by
- refine⟨h.card,h.top,h.px,?_,?_,?_,?_,?_,h.cz,?_,?_⟩
- · rw[h.py,zs0]
- · rw[h.pt,HG (b:=0) h.pw (by simpa using hs),zs0]
- · rw[h.yc];exact nnz.mpr h.nw
- · rw[h.yc,zmultiples_neg];exact h.sep
- · intro z;rw[h.yc,neg_lie,h.cw,ngz]
- · rw[h.endact,zs0,za']
- · rw[h.act,HG (b:=0) h.py (by simpa using ha),zs0,za']
-lemma s0f (hs:(σ:Fp p)=0) (hf:(f:Fp p)≠0):Normal p L:=by
- by_cases ha:(a:Fp p)=0
- · apply h.reducing (.inl (false,true)) 1 1 (-c/f) (f:Fp p)⁻¹ 0
-   all_goals simp[s,A,C,F,bit,hs,ha,hf]
- · let u:Fp p:=(f:Fp p)⁻¹/a
-   apply h.reducing (.inl (true,true)) u 1 0 (f:Fp p)⁻¹ (u*c)
-   all_goals simp[s,A,C,F,bit,hs,ha,hf,u,div_ne_zero]
-lemma normalize:Normal p L:=by
- by_cases hs:(σ:Fp p)=0
- · by_cases hf:(f:Fp p)=0
-   · by_cases ha:(a:Fp p)=0
-     · by_cases hc:(c:Fp p)=0
-       · apply h.reducing (.inl (false,false)) 1 1 0 1 0
-         all_goals simp[s,A,C,F,bit,hs,ha,hf,hc]
-       · exact (h.swap hs ha).s0f (by simp) hc
-     · apply h.reducing (.inl (true,false)) (a:Fp p)⁻¹ 1 0 1 ((a:Fp p)⁻¹*c)
-       all_goals simp[s,A,C,F,bit,hs,ha,hf]
-   · exact h.s0f hs hf
- · exact h.s1 hs
-end HF
-end High
-namespace High
-namespace Model
-abbrev V:=ℤ×ℤ×ℤ×ℤ
-def rel (p:ℕ) (σ:ℤ):V→+V:=AddMonoidHom.mk'
- (fun a=>((p:ℤ)^3*a.1,p*a.2.1,p*a.2.2.1,p*a.2.2.2-σ*a.2.1)) (by
-   rintro⟨a,b,c,d⟩ ⟨e,f,g,h⟩
-   simp only[Prod.mk_add_mk,Prod.mk.injEq]
-   refine⟨by ring,by ring,by ring,by ring⟩)
-def M {p:ℕ} (i:Idx p):=V ⧸ (rel p (s i)).range
-variable {p:ℕ} (i:Idx p)
-instance:AddCommGroup (M i):=inferInstanceAs (AddCommGroup (V ⧸ (rel p (s i)).range))
-def q:V→+M i:=QuotientAddGroup.mk' _
-def mk (a b c d:ℤ):=q i (a,b,c,d)
-lemma cover (x:M i):∃a b c d:ℤ,x=mk i a b c d:=by
- obtain⟨⟨a,b,c,d⟩,h⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
- exact⟨a,b,c,d,h.symm⟩
-lemma add (a b c d x y z w:ℤ):mk i a b c d+mk i x y z w=mk i (a+x) (b+y) (c+z) (d+w):=
- (mA' (q i) _ _).symm
-lemma sub (a b c d x y z w:ℤ):mk i a b c d-mk i x y z w=mk i (a-x) (b-y) (c-z) (d-w):=
- (mS' (q i) _ _).symm
-lemma scale (n a b c d:ℤ):n•mk i a b c d=mk i (n*a) (n*b) (n*c) (n*d):=by
- unfold mk
- rw[←mz']
- simp only[Prod.smul_mk,zsmul_eq_mul,Int.cast_id]
-lemma zero:mk i 0 0 0 0=0:=m0' (q i)
-lemma kernel (a b c d:ℤ):mk i a b c d=0↔
-   ∃e f g h:ℤ,a=(p:ℤ)^3*e∧b=p*f∧c=p*g∧d=p*h-s i*f:=by
- change (↑((a,b,c,d):V):V ⧸ (rel p (s i)).range)=0↔_
- rw[qez]
- constructor
- · rintro⟨⟨e,f,g,h⟩,he⟩
-   exact⟨e,f,g,h,Prod.mk.inj he.symm |>.1,(Prod.mk.inj (Prod.mk.inj he.symm).2).1,
-     Prod.mk.inj (Prod.mk.inj (Prod.mk.inj he.symm).2).2⟩
- · rintro⟨e,f,g,h,rfl,rfl,rfl,rfl⟩;exact⟨(e,f,g,h),rfl⟩
-variable [hp:PP p]
-def digits (v:Fin (p^3)×Fin p×Fin p×Fin p):M i:=mk i v.1.val v.2.1.val v.2.2.1.val v.2.2.2.val
-lemma HJ {n:ℕ} {x y:Fin n} (d:(n:ℤ)∣(x.val:ℤ)-y.val):x=y:=by
- have t:=Int.modEq_iff_dvd.mpr d
- change (y.val:ℤ) % n=(x.val:ℤ) % n at t
- rw[Int.emod_eq_of_lt (by omega) (by omega),Int.emod_eq_of_lt (by omega) (by omega)] at t
- exact Fin.ext (by omega)
-lemma bij:Bijective (digits i):=by
- constructor
- · rintro⟨a,b,c,d⟩ ⟨a',b',c',d'⟩ he
-   change mk i a.val b.val c.val d.val=mk i a'.val b'.val c'.val d'.val at he
-   rw[←sez,sub,kernel] at he
-   obtain⟨x,y,z,t,hx,hy,hz,ht⟩:=he
-   have hb:=HJ (x:=b) (y:=b') ⟨y,hy⟩
-   have hp':(p:ℤ)≠0:=Int.natCast_ne_zero.mpr hp.out.ne_zero
-   rw[hb,ss',eq_comm,me0,or_iff_right hp'] at hy
-   rw[hy,mu0,s0'] at ht
-   exact pe' (HJ ⟨x,by rw[ipw];exact hx⟩)
-     (pe' hb (pe' (HJ ⟨z,hz⟩) (HJ ⟨t,ht⟩)))
- · intro v
-   obtain⟨a,b,c,d,rfl⟩:=cover i v
-   have red (n:ℕ) [NeZero n] (x:ℤ):∃k:Fin n,x-k.val=(n:ℤ)*(x/n):=by
-     have hn:=Int.natCast_pos.mpr (NeZero.pos n)
-     have l:=Int.emod_nonneg x hn.ne'
-     have u:=Int.emod_lt_of_pos x hn
-     refine⟨⟨(x%n).toNat,by omega⟩,?_⟩
-     dsimp only
-     have:=Int.emod_add_mul_ediv x n
-     omega
-   obtain⟨a',ha⟩:=red (p^3) a
-   obtain⟨b',hb⟩:=red p b
-   obtain⟨c',hc⟩:=red p c
-   obtain⟨d',hd⟩:=red p (d+s i*(b/p))
-   refine⟨(a',b',c',d'),?_⟩
-   change mk i a'.val b'.val c'.val d'.val=_
-   rw[eq_comm,←sez,sub,kernel]
-   rw[ipw] at ha
-   exact⟨_,_,_,(d+s i*(b/p))/p,ha,hb,hc,by linear_combination hd⟩
-instance:Finite (M i):=Finite.of_surjective _ (bij i).2
-lemma card:nC (M i)=p^6:=by
- rw[←ncr (Equiv.ofBijective _ (bij i))]
- simp only[ncp,Nat.card_fin]
- ring
-end Model
-end High
-namespace High.Model
-variable {p:ℕ} (i:Idx p)
-def X:=mk i 1 0 0 0
-def T:=mk i 0 1 0 0
-def Y:=mk i 0 0 1 0
-def W:=mk i 0 0 0 1
-def Z:=mk i ((p:ℤ)^2) 0 0 0
-def U:=A i•Y i+C i•Z i
-def D:=F i•Z i
-lemma expand (a b c d:ℤ):mk i a b c d=a•X i+b•T i+c•Y i+d•W i:=by
- simp only[X,T,Y,W,scale,add,mo1,mu0,a0',za']
-lemma zx:((p:ℤ)^2)•X i=Z i:=by simp only[X,Z,scale,mo1,mu0]
-lemma px:((p:ℤ)^3)•X i=0:=by
- rw[X,scale,kernel]
- exact⟨1,0,0,0,by simp⟩
-lemma pt:(p:ℤ)•T i=s i•W i:=by
- rw[T,W,scale,scale,←sez,sub,kernel]
- exact⟨0,1,0,0,by simp⟩
-lemma py:(p:ℤ)•Y i=0:=by
- rw[Y,scale,kernel]
- exact⟨0,0,1,0,by simp⟩
-lemma pw:(p:ℤ)•W i=0:=by
- rw[W,scale,kernel]
- exact⟨0,0,0,1,by simp⟩
-lemma pz:(p:ℤ)•Z i=0:=by rw[←zx,←ms0,←pow_succ',px]
-lemma pu:(p:ℤ)•U i=0:=by rw[U,sa',sc' _ (A i),sc' _ (C i),py,pz];simp
-lemma pd:(p:ℤ)•D i=0:=by rw[D,sc',pz,sz0]
-def B (a b:V):M i:=
- (a.1*b.2.1-b.1*a.2.1)•U i+(a.1*b.2.2.1-b.1*a.2.2.1)•D i+
-   (a.2.1*b.2.2.1-b.2.1*a.2.2.1)•W i
-lemma flip (a b:V):B i a b=-B i b a:=by unfold B;module
-def bil:V→+V→+M i:=AddMonoidHom.mk' (fun a=>
- AddMonoidHom.mk' (B i a) (by
-   intro b c
-   simp only[B,Prod.fst_add,Prod.snd_add]
-   module)) (by
-     intro a b
-     ext c
-     change B i (a+b) c=B i a c+B i b c
-     simp only[B,Prod.fst_add,Prod.snd_add];module)
-lemma vanish {a:V} (ha:a∈(rel p (s i)).range) (b:V):B i a b=0:=by
- obtain⟨⟨x,y,z,w⟩,rfl⟩:=ha
- change B i ((p:ℤ)^3*x,p*y,p*z,p*w-s i*y) b=0
- calc
-   _=((p:ℤ)^2*x*b.2.1-b.1*y)•((p:ℤ)•U i)+
-       ((p:ℤ)^2*x*b.2.2.1-b.1*z)•((p:ℤ)•D i)+
-       (y*b.2.2.1-b.2.1*z)•((p:ℤ)•W i):=by unfold B;module
-   _=_:=by rw[pu,pd,pw];simp
-def bracket:M i→+M i→+M i:=
- let f:V→+M i→+M i:=AddMonoidHom.mk' (fun a=>
-   QuotientAddGroup.lift (rel p (s i)).range (bil i a) (by
-     intro b hb
-     change B i a b=0
-     rw[flip,vanish i hb,ngz])) (by
-       intro a b
-       apply AddMonoidHom.ext
-       intro x
-       obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
-       exact DFunLike.congr_fun (mA' (bil i) a b) v)
- QuotientAddGroup.lift (rel p (s i)).range f (by
-   intro a ha
-   apply AddMonoidHom.ext
-   intro x
-   obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
-   exact vanish i ha v)
-lemma bmk (a b c d e f g h:ℤ):
-   bracket i (mk i a b c d) (mk i e f g h)=
-     (a*f-e*b)•U i+(a*g-e*c)•D i+(b*g-f*c)•W i:=rfl
-lemma bW (v:M i):bracket i v (W i)=0:=by
- obtain⟨a,b,c,d,rfl⟩:=cover i v
- rw[W,bmk];simp
-lemma bZ (v:M i):bracket i v (Z i)=0:=by
- obtain⟨a,b,c,d,rfl⟩:=cover i v
- rw[Z,bmk]
- calc
-   _=(-(p:ℤ)*b)•((p:ℤ)•U i)+(-(p:ℤ)*c)•((p:ℤ)•D i):=by module
-   _=_:=by rw[pu,pd];simp
-lemma triple (x y z:V):bracket i (q i x) (bracket i (q i y) (q i z))=
-   (y.1*z.2.1-z.1*y.2.1)•(A i•(x.1•D i+x.2.1•W i)):=by
- change bracket i (q i x) (B i y z)=_
- have d:bracket i (q i x) (Y i)=x.1•D i+x.2.1•W i:=by
-   change B i x (0,0,1,0)=_
-   simp[B]
- rw[B,mA',mA',mz',mz',mz',bW,D,mz',bZ,U,mA',
-   mz',mz',bZ,d]
- simp[D]
-lemma skew (x y:M i):bracket i x y=-bracket i y x:=by
- obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
- obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range y
- exact flip i a b
-instance:LieRing (M i) where
- bracket x y:=bracket i x y
- add_lie x y z:=DFunLike.congr_fun (mA' (bracket i) x y) z
- lie_add x y z:=mA' (bracket i x) y z
- lie_self x:=by
-   obtain⟨a,b,c,d,rfl⟩:=cover i x
-   change bracket i _ _=_
-   rw[bmk];simp
- leibniz_lie x y z:=by
-   obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
-   obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range y
-   obtain⟨c,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range z
-   change bracket i (q i a) (bracket i (q i b) (q i c))=
-     bracket i (bracket i (q i a) (q i b)) (q i c)+bracket i (q i b) (bracket i (q i a) (q i c))
-   rw[skew i (bracket _ _ _),triple,triple,triple]
-   module
-end High.Model
-namespace High.Model
-open AddSubgroup
-variable {p:ℕ} (i:Idx p)
-lemma lie (a b c d e f g h:ℤ):
-   ⁅mk i a b c d,mk i e f g h⁆=
-   (a*f-e*b)•U i+(a*g-e*c)•D i+(b*g-f*c)•W i:=rfl
-lemma ty:⁅T i,Y i⁆=W i:=by rw[T,Y,lie];simp
-lemma cw (x:M i):⁅W i,x⁆=0:=by rw[←lie_skew];exact neg_eq_zero.mpr (bW i x)
-lemma cz (x:M i):⁅Z i,x⁆=0:=by rw[←lie_skew];exact neg_eq_zero.mpr (bZ i x)
-lemma ct (x:M i):⁅(p:ℤ)•X i,x⁆=0:=by
- obtain⟨a,b,c,d,rfl⟩:=cover i x
- rw[zsl,X,lie,sa',sa',sc' (p:ℤ),pu,sc' (p:ℤ),pd,sc' (p:ℤ),pw]
- simp
-lemma nil (x y z v w:M i):⁅⁅⁅⁅x,y⁆,z⁆,v⁆,w⁆=0:=by
- obtain⟨a,b,c,d,rfl⟩:=cover i x
- obtain⟨e,f,g,h,rfl⟩:=cover i y
- obtain⟨j,k,l,m,rfl⟩:=cover i z
- simp only[lie,U,D,Y,adl,zsl,cw,cz,sz0,zero_lie,a0',
-   mu0,zm0,s0',ss',zs0,za']
-variable [hp:PP p]
-lemma zsep:Z i∉zmultiples (W i):=by
- rintro⟨a,ha⟩
- change a•W i=Z i at ha
- rw[W,scale,eq_comm,Z,←sez,sub,kernel] at ha
- obtain⟨b,c,d,e,hb,-⟩:=ha
- have h:p^3∣p^2:=by
-   apply Int.natCast_dvd_natCast.mp
-   rw[ipw,ipw]
-   exact⟨b,by simpa using hb⟩
- exact (npt hp.out.one_lt (by decide:2<3)).not_ge
-   (Nat.le_of_dvd (ppo hp.out.pos _) h)
-lemma nw:W i≠0:=by
- intro e
- rw[W,kernel] at e
- obtain⟨a,b,c,d,_,hb,_,hd⟩:=e
- have h:=Int.natCast_ne_zero.mpr hp.out.ne_zero
- rw[eq_comm,me0,or_iff_right h] at hb
- rw[hb,mu0,s0'] at hd
- have t:p∣1:=Int.natCast_dvd_natCast.mp ⟨d,by simpa using hd⟩
- exact hp.out.not_dvd_one t
-lemma frame:HF p (X i) (T i) (Y i) (s i) (A i) (C i) (F i):=by
- have ht:Z i≠0:=fun e=>zsep i (e.symm▸zero_mem _)
- constructor
- · exact card i
- · rwa[←nzs,ipw,zx]
- · rw[←nzs,ipw,px]
- · rw[←nzs,pt,ty]
- · rw[←nzs,py]
- · rw[ty];exact nw i
- · rw[ty,←nzs,ipw,zx];exact zsep i
- · rw[ty];exact cw i
- · rw[←nzs];exact ct i
- · rw[←nzs,ipw,zx,X,T,lie];simp[U]
- · rw[←nzs,ipw,zx,X,Y,lie];simp[D]
-end High.Model
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {x t y:L}
-namespace HF
-variable {σ a c f:ℤ} (h:HF p x t y σ a c f)
-include h
-lemma p2t:(p^2:ℕ)•t=0:=by rw[sq,ms0,h.pt,sc',h.pw,sz0]
-lemma p2y:(p^2:ℕ)•y=0:=by rw[sq,ms0,h.py,sz0]
-lemma p2w:(p^2:ℕ)•⁅t,y⁆=0:=by rw[sq,ms0,h.pw,sz0]
-lemma zzero {i j:ℤ} (he:i•((p^2:ℕ)•x)+j•⁅t,y⁆=0):
-   (p:ℤ)∣i∧(p:ℤ)∣j:=by
- have u:(p:ℤ)∣i:=by
-   by_contra hn
-   have hi:=mt (ZMod.intCast_zmod_eq_zero_iff_dvd i p).mp hn
-   let b:ℤ:=((i:Fp p)⁻¹).val
-   have hb:b•i•((p^2:ℕ)•x)=(p^2:ℕ)•x:=by
-     rw[←ms0,HG (b:=1) h.pz,os1]
-     simp[b,hi]
-   apply h.sep
-   rw[←hb,eq_neg_of_add_eq_zero_left he,smul_neg,←ms0]
-   exact (zmultiples _).neg_mem ⟨b*j,rfl⟩
- rw[kill h.pz u,za'] at he
- exact⟨u,Hw h.nw h.pw he⟩
-lemma test {i j k l:ℤ} (e:i•x+j•t+k•y+l•⁅t,y⁆=0):
-   ∃u v w r:ℤ,i=(p:ℤ)^3*u∧j=p*v∧k=p*w∧l=p*r-σ*v:=by
- have g:=ca' (fun v:L=>(p^2:ℕ)•v) e
- simp only[sa',sc' (p^2:ℕ) i,sc' (p^2:ℕ) j,sc' (p^2:ℕ) k,
-   sc' (p^2:ℕ) l,h.p2t,h.p2y,h.p2w,sz0,a0'] at g
- have d:=Hw h.top h.pz g
- have ht:=ca' (fun v:L=>⁅v,t⁆) e
- have hy:=ca' (fun v:L=>⁅v,y⁆) e
- have pa:p•⁅x,t⁆=0:=by rw[←nsmul_lie,h.cz]
- have pb:p•⁅x,y⁆=0:=by rw[←nsmul_lie,h.cz]
- simp only[adl,zsl,h.cw,lie_self,h.yc,kill pa d,kill pb d,smul_neg,neg_eq_zero,
-   zero_lie,sz0,za',a0'] at ht hy
- obtain⟨v,rfl⟩:=Hw h.nw h.pw hy
- obtain⟨w,rfl⟩:=Hw h.nw h.pw ht
- rw[mc' (p:ℤ) v,mc' (p:ℤ) w,ms0,ms0 (w:ℤ),nzs,nzs,
-   h.py,h.pt,sz0,a0',←ms0,add_assoc,←as'] at e
- have hu:=ht3 h.top h.px (i:=i) (by
-   rw[eq_neg_of_add_eq_zero_left e,smul_neg,sc',h.pw,sz0,ngz])
- obtain⟨u,rfl⟩:=hu
- rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs] at e
- obtain⟨⟨d,hd⟩,⟨b,hb⟩⟩:=h.zzero e
- exact⟨d,v,w,b,by rw[hd];ring,rfl,rfl,by linear_combination hb⟩
-lemma eval (i j k l m n o q:ℤ):
-   ⁅i•x+j•t+k•y+l•⁅t,y⁆,m•x+n•t+o•y+q•⁅t,y⁆⁆=
-     (i*n-m*j)•(a•y+c•((p^2:ℕ)•x))+(i*o-m*k)•(f•((p^2:ℕ)•x))+
-       (j*o-n*k)•⁅t,y⁆:=by
- have z (v:L):⁅v,⁅t,y⁆⁆=0:=by rw[←lie_skew,h.cw,ngz]
- simp only[adl,lad,zsl,lzs,h.cw,z,lie_self,h.yc,
-   show ⁅t,x⁆=-⁅x,t⁆ by rw[lie_skew],show ⁅y,x⁆=-⁅x,y⁆ by rw[lie_skew],h.act,h.endact,sz0]
- module
-end HF
-end High
-namespace High.Model
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
- {x t y:L} (i:Idx p) (h:HF p x t y (s i) (A i) (C i) (F i))
-def image (h:HF p x t y (s i) (A i) (C i) (F i)):M i→+L:=by
- let f:V→+L:=AddMonoidHom.mk' (fun v=>
-   v.1•x+v.2.1•t+v.2.2.1•y+v.2.2.2•⁅t,y⁆) (by
-     intro a b;simp only[Prod.fst_add,Prod.snd_add,as'];abel)
- refine QuotientAddGroup.lift (rel p (s i)).range f ?_
- rintro _ ⟨⟨a,b,c,d⟩,rfl⟩
- change ((p:ℤ)^3*a)•x+((p:ℤ)*b)•t+((p:ℤ)*c)•y+
-   ((p:ℤ)*d-s i*b)•⁅t,y⁆=0
- rw[mc' _ a,mc' _ b,mc' _ c,mc' _ d,mc' (s i) b,
-   sub_smul,ms0,ms0 b,ms0 c,ms0 d,ms0 b,←ipw]
- simp only[nzs,h.px,h.pt,h.py,h.pw,sz0];abel
-lemma HK (a b c d:ℤ):image i h (mk i a b c d)=a•x+b•t+c•y+d•⁅t,y⁆:=rfl
-def morph (h:HF p x t y (s i) (A i) (C i) (F i)):M i→ₗ⁅ℤ⁆ L:=
- ⟨(image i h).toIntLinearMap,fun {a b}=>by
-   change image i h ⁅a,b⁆=⁅image i h a,image i h b⁆
-   obtain⟨v,w,u,j,rfl⟩:=cover i a
-   obtain⟨v',w',u',j',rfl⟩:=cover i b
-   rw[lie,HK,HK,h.eval]
-   simp only[U,D,W,Z,Y,mA',mz',HK,zs0,os1,za',a0',
-     ←ipw,nzs]⟩
-def equiv (h:HF p x t y (s i) (A i) (C i) (F i)):M i≃ₗ⁅ℤ⁆ L:=by
- have:=Nat.finite_of_card_ne_zero (α:=L) (by rw[h.card];exact pow_ne_zero _ hp.out.ne_zero)
- refine LieEquiv.ofBijective (morph i h) ((nbi _).mpr
-   ⟨?_,(card i).trans h.card.symm⟩)
- intro a b e
- rw[←sez]
- rw[←sez,←mS'] at e
- change image i h (a-b)=0 at e
- obtain⟨v,w,u,j,eq⟩:=cover i (a-b)
- rw[eq,HK] at e
- rw[eq,kernel]
- exact h.test e
-end High.Model
-namespace High
-variable {p:ℕ} [hp:PP p]
-lemma HL (i i':Idx p) (a e f h j:Fp p)
-   (ha:a≠0) (hd:e*j-h*f≠0)
-   (s1:e*s i=(e*j-h*f)*s i') (s2:h*s i=0)
-   (a1:a*e*A i=j*A i') (a2:a*h*A i=0) (a3:h*A i'=0)
-   (ac:A i'=0→ e*C i+f*F i=C i')
-   (ff:h*C i+j*F i=F i'):i=i':=by
- have dimp:(e≠0∨h≠0)∧(f≠0∨j≠0):=by
-   constructor<;>by_contra! hh<;>simp[hh.1,hh.2] at hd
- have sg:(s i:Fp p)=0↔(s i':Fp p)=0:=by
-   constructor
-   · intro l;rw[l,mu0,eq_comm] at s1
-     exact (me0.mp s1).resolve_left hd
-   · intro l;rw[l,mu0] at s1
-     by_contra hx
-     exact dimp.1.elim (fun he=>mn0 he hx s1) (fun hh=>mn0 hh hx s2)
- have ag:(A i':Fp p)=0→(A i:Fp p)=0:=by
-   intro l
-   rw[l,mu0] at a1
-   by_contra hn
-   exact dimp.1.elim (fun he=>mn0 (mn0 ha he) hn a1)
-     (fun hh=>mn0 (mn0 ha hh) hn a2)
- have ae:(A i':Fp p)=0↔(A i:Fp p)=0:=by
-   refine⟨ag,fun l=>?_⟩
-   by_contra hn
-   rw[l,mu0,eq_comm] at a1
-   have hj:=(me0.mp a1).resolve_right hn
-   have hh:=(me0.mp a3).resolve_right hn
-   exact hd (by rw[hj,hh,mu0,zm0,s0'])
- have unit (hs:(s i:Fp p)=1) (hs':(s i':Fp p)=1):
-     h=0∧e≠0∧j=1:=by
-   rw[hs,mo1] at s2
-   rw[hs,hs',mo1,mo1,s2,zm0,s0'] at s1
-   have he:=dimp.1.resolve_right (not_not.mpr s2)
-   exact⟨s2,he,mul_left_cancel₀ he (s1.symm.trans (mo1 e).symm)⟩
- have fz (hc:(C i:Fp p)=0) (hc':(C i':Fp p)=0)
-     (hf:(F i':Fp p)=0):(F i:Fp p)=0:=by
-   rw[hc,mu0,za',hf] at ff
-   by_contra hn
-   have hj:=(me0.mp ff).resolve_right hn
-   rw[hj,zm0] at a1
-   have hA:(A i:Fp p)=0:=by
-     by_contra hne
-     exact dimp.1.elim (fun he=>mn0 (mn0 ha he) hne a1)
-       (fun hh=>mn0 (mn0 ha hh) hne a2)
-   have a0:=ae.mpr hA
-   have t:=ac (by
-     cases i' with
-     | inl a=>cases a with
-       | mk a b=>cases a<;>simp[A,bit] at a0 ⊢
-     | inr o=>cases o with
-       | none=>rfl
-       | some a=>cases a with
-         | mk a b=>cases a<;>simp[A,bit] at a0 ⊢)
-   rw[hc,hc',mu0,za'] at t
-   exact (dimp.2.resolve_right (not_not.mpr hj)) ((me0.mp t).resolve_right hn)
- rcases i with⟨a,b⟩|(_|⟨a,b⟩)<;>rcases i' with⟨c,d⟩|(_|⟨c,d⟩)<;>
-   simp only[s,Int.cast_zero,Int.cast_one] at sg<;>try simp at sg
- · cases a<;>cases c<;>cases b<;>cases d<;>
-     simp[A,C,F,bit] at ae ff fz ⊢
- · rfl
- · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
-   cases c<;>simp[A,C,F,bit,he] at ae ff ac ⊢
- · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
-   cases a<;>simp[A,C,F,bit,he] at ae ff ac ⊢
-   simp[ff] at ac
- · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
-   cases a<;>cases c<;>simp[A,C,F,bit] at ae ff ⊢<;>exact ff
-end High
-namespace High.Model
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] (i:Idx p)
-lemma pSquare (a b c d:ℤ):(p^2:ℕ)•mk i a b c d=a•Z i:=by
- rw[expand,sa',sa',sa',sc' (p^2:ℕ) a,sc' (p^2:ℕ) b,
-   sc' (p^2:ℕ) c,sc' (p^2:ℕ) d,(frame i).p2t,(frame i).p2y]
- have e:(p^2:ℕ)•W i=0:=by rw[sq,ms0,show p•W i=0 by rw[←nzs,pw],sz0]
- rw[e,sz0,sz0,sz0,a0',a0',a0',←nzs,ipw,zx]
-lemma z0 {a:ℤ} (e:a•Z i=0):(a:Fp p)=0:=by
- rw[ZMod.intCast_zmod_eq_zero_iff_dvd]
- exact Hw (z:=Z i) (by rw[←zx,←ipw,nzs];exact (frame i).top)
-   (by rw[←nzs,pz]) e
-lemma powerEq {a b c d l:ℤ} (ha:(a:Fp p)=0)
-   (e:p•mk i a b c d=l•W i):(b:Fp p)*s i=l:=by
- have h:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp ha
- obtain⟨t,rfl⟩:=h
- rw[expand,←nzs,sa',sa',sa',sc' _ d,sc' _ c,
-   sc' _ b,pw,py,pt,sz0,sz0,a0',a0'] at e
- have g:(p:ℤ)•((p:ℤ)*t)•X i=t•Z i:=by rw[←zx];module
- rw[g,←ms0,←sez,add_sub_assoc,←sub_smul] at e
- have q:=(frame i).zzero (i:=t) (j:=b*s i-l) (by
-   rw[←nzs,ipw,zx,ty];exact e)
- have m:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr q.2
- rwa[Int.cast_sub,Int.cast_mul,sez] at m
-lemma coeff (a b c d t e f g u h j k l n:ℤ)
-   (ha:(a:Fp p)≠0) (ht:(t:Fp p)=0)
-   (he:⁅mk i a b c d,mk i t e f g⁆=l•mk i u h j k+n•(a•Z i)):
-   (a:Fp p)*e*A i=j*l∧(h:Fp p)*l=0∧
-     (l=0→(e:Fp p)*C i+f*F i=n):=by
- rw[lie,U,D,Y,Z,W] at he
- simp only[scale,add,mu0,mo1,za',a0'] at he
- rw[←sez,sub,kernel] at he
- obtain⟨α,β,γ,δ,ex,et,ey,ew⟩:=he
- have cast (x y:ℤ) (h:x=p*y):(x:Fp p)=0:=by rw[h];simp
- have h1:=cast _ _ ey
- have h2:=cast _ _ et
- simp only[Int.cast_add,Int.cast_sub,Int.cast_mul,Int.cast_zero,ht,zm0,s0',sez] at h1 h2
- refine⟨by rw[mc' (j:Fp p)];exact h1,by rw[mc'];exact h2.symm,?_⟩
- rintro rfl
- have eq:(a*e-t*b)*C i+(a*f-t*c)*F i-n*a=(p:ℤ)*α:=by
-   apply mul_left_cancel₀ (pow_ne_zero 2 (Int.natCast_ne_zero.mpr hp.out.ne_zero))
-   linear_combination ex
- have h3:=cast _ _ eq
- simp only[Int.cast_add,Int.cast_sub,Int.cast_mul,ht,zm0,s0',sez] at h3
- apply mul_left_cancel₀ ha
- linear_combination h3
-lemma rigid {i':Idx p} {x t y:M i} (r:HF p x t y (s i') (A i') (C i') (F i')):
-   i=i':=by
- obtain⟨a,b,c,d,rfl⟩:=cover i x
- obtain⟨u,e,f,g,rfl⟩:=cover i t
- obtain⟨v,h,j,k,rfl⟩:=cover i y
- have ha:(a:Fp p)≠0:=by
-   intro he
-   apply r.top
-   rw[pSquare,HG (b:=0) (p:=p) (by rw[←nzs,pz]) (by simpa using he),zs0]
- have hu:=z0 i (a:=u) (by rw[←pSquare i u e f g];exact r.p2t)
- have hv:=z0 i (a:=v) (by rw[←pSquare i v h j k];exact r.p2y)
- have hw:⁅mk i u e f g,mk i v h j k⁆=(e*j-h*f)•W i:=by
-   rw[lie,HG (b:=0) (z:=U i) (p:=p) (by rw[←nzs,pu]) (by simp[hu,hv]),
-     HG (b:=0) (z:=D i) (p:=p) (by rw[←nzs,pd]) (by simp[hu,hv]),
-     zs0,zs0,za',za']
- have hd:(e:Fp p)*j-h*f≠0:=by
-   intro ht
-   apply r.nw
-   rw[hw,HG (b:=0) (p:=p) (by rw[←nzs,pw]) (by simpa using ht),zs0]
- have s1:=r.pt
- rw[hw,←ms0,mc'] at s1
- have s2:=r.py
- have m:=coeff i a b c d u e f g v h j k (A i') (C i') ha hu (by rw[r.act,pSquare])
- have n:=coeff i a b c d v h j k v h j k 0 (F i') ha hv (by rw[r.endact,pSquare,zs0,za'])
- exact HL i i' a e f h j ha hd (by simpa using powerEq i hu s1)
-   (by simpa using powerEq i (b:=h) (c:=j) (d:=k) (l:=0) hv (by rw[s2,zs0]))
-   m.1 (by simpa using n.1) m.2.1 m.2.2 (n.2.2 rfl)
-lemma unique {i':Idx p} (e:M i'≃ₗ⁅ℤ⁆ M i):i=i':=by
- have r:=frame i'
- apply rigid i (i':=i') (x:=e (X i')) (t:=e (T i')) (y:=e (Y i'))
- constructor
- · exact card i
- · rw[←mn']
-   exact fun h=>r.top (e.injective (h.trans (m0' e).symm))
- · rw[←mn',r.px,m0']
- · rw[←mn',r.pt,mz',e.map_lie]
- · rw[←mn',r.py,m0']
- · rw[←e.map_lie]
-   exact fun h=>r.nw (e.injective (h.trans (m0' e).symm))
- · rintro⟨k,hk⟩
-   change k•⁅e (T i'),e (Y i')⁆=_ at hk
-   rw[←e.map_lie,←mz',←mn'] at hk
-   exact r.sep ⟨k,e.injective hk⟩
- · intro a
-   obtain⟨b,rfl⟩:=(show Surjective (fun x=>e x) from e.surjective) a
-   rw[←e.map_lie,←e.map_lie,r.cw,m0']
- · intro a
-   obtain⟨b,rfl⟩:=(show Surjective (fun x=>e x) from e.surjective) a
-   rw[←mn',←e.map_lie,r.cz,m0']
- · rw[←e.map_lie,r.act,mA',mz',mz',mn']
- · rw[←e.map_lie,r.endact,mz',mn']
-end High.Model
-namespace High.Model
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] (i:Idx p)
-lemma small:Bf p (M i):=⟨(card i).dvd,nil i⟩
-def left:LieSubalgebra ℤ (M i) where
- carrier:={v | ∃b c d:ℤ,v=mk i 0 b c d}
- zero_mem':=⟨0,0,0,(zero i).symm⟩
- add_mem':=by
-   rintro _ _ ⟨b,c,d,rfl⟩ ⟨e,f,g,rfl⟩
-   exact⟨b+e,c+f,d+g,by rw[add,za']⟩
- smul_mem':=by
-   rintro n _ ⟨b,c,d,rfl⟩
-   exact⟨n*b,n*c,n*d,by rw[scale,mu0]⟩
- lie_mem':=by
-   rintro _ _ ⟨b,c,d,rfl⟩ ⟨e,f,g,rfl⟩
-   refine⟨0,0,b*f-e*c,?_⟩
-   rw[lie,W,scale];simp
-def right:LieSubalgebra ℤ (M i) where
- carrier:={v | ∃a c:ℤ,v=mk i a 0 c 0}
- zero_mem':=⟨0,0,(zero i).symm⟩
- add_mem':=by
-   rintro _ _ ⟨a,c,rfl⟩ ⟨b,d,rfl⟩
-   refine⟨a+b,c+d,?_⟩
-   rw[add,za']
- smul_mem':=by
-   rintro n _ ⟨a,c,rfl⟩
-   refine⟨n*a,n*c,?_⟩
-   rw[scale,mu0]
- lie_mem':=by
-   rintro _ _ ⟨a,c,rfl⟩ ⟨b,d,rfl⟩
-   refine⟨(a*d-b*c)*(F i*((p:ℤ)^2)),0,?_⟩
-   rw[lie,D,Z,scale,scale];simp
-lemma upper [Be p]:ldeg p (M i)≤ p^3+p^2:=by
- let z:Fin p:=⟨0,hp.out.pos⟩
- let z3:Fin (p^3):=⟨0,ppo hp.out.pos _⟩
- let l:Fin p×Fin p×Fin p→ left i:=
-   fun a=>⟨digits i (z3,a),a.1.val,a.2.1.val,a.2.2.val,by simp[digits,z3]⟩
- let r:Fin (p^3)×Fin p→ right i:=
-   fun a=>⟨digits i (a.1,z,a.2,z),a.1.val,a.2.val,by simp[digits,z]⟩
- have ll:=ncin l (by
-   intro x y e;exact (Prod.mk.inj ((bij i).1 (ca' Subtype.val e))).2)
- have rr:=ncin r (by
-   rintro⟨a,b⟩ ⟨c,d⟩ e
-   have h:=(bij i).1 (ca' Subtype.val e)
-   exact pe' (Prod.mk.inj h).1 (Prod.mk.inj (Prod.mk.inj (Prod.mk.inj h).2).2).1)
- simp only[ncp,Nat.card_fin] at ll rr
- refine (Hn (small i) (left i) (right i) ?_).trans (Nat.add_le_add ?_ ?_)
- · rintro v hv ⟨b,c,d,hl⟩ ⟨a,k,hr⟩
-   rw[hr,←sez,sub,kernel] at hl
-   obtain⟨t,_,_,_,ht,_⟩:=hl
-   rw[s0'] at ht
-   have he:v=k•Y i:=by
-     rw[hr,expand,ht,mc',ms0,px,sz0,zs0,za',za',zs0,a0']
-   have hm:=hv.1 (T i)
-   rw[he,zsl,←lie_skew,ty,smul_neg,neg_eq_zero] at hm
-   rw[he]
-   exact kill (frame i).py (Hw (nw i) (by rw[←nzs,pw]) hm)
- · apply le_of_mul_le_mul_right _ (Nat.card_pos (α:=left i))
-   rw[Bh,card]
-   exact (show p^6=p^3*(p*(p*p)) by ring).trans_le (nml _ ll)
- · apply le_of_mul_le_mul_right _ (Nat.card_pos (α:=right i))
-   rw[Bh,card]
-   exact (show p^6=p^2*(p^3*p) by ring).trans_le (nml _ rr)
-def central:LieIdeal ℤ (M i) where
- carrier:=(zmultiples (W i-Z i):Set (M i))
- zero_mem':=zero_mem _
- add_mem':=fun a b=>AddSubgroup.add_mem _ a b
- smul_mem':=fun n _ h=>AddSubgroup.zsmul_mem _ h n
- lie_mem:=by
-   rintro a b ⟨k,hk⟩
-   change k•(W i-Z i)=b at hk
-   rw[←hk,lzs,lie_sub,←lie_skew a (W i),←lie_skew a (Z i),cw,cz,ss',sz0]
-   exact zero_mem _
-def down:M i→ₗ⁅ℤ⁆ M i ⧸ central i:=⟨(central i).toSubmodule.mkQ,fun {_ _}=>rfl⟩
-lemma sur:Surjective (down i):=Submodule.mkQ_surjective _
-lemma HM (v:M i):down i v=0↔v∈zmultiples (W i-Z i):=
- Submodule.Quotient.mk_eq_zero (central i).toSubmodule
-lemma survives:down i (Z i)≠0:=by
- intro he
- obtain⟨n,hn⟩:=(HM i _).mp he
- change n•(W i-Z i)=Z i at hn
- rw[smul_sub,sub_eq_iff_eq_add] at hn
- have e:(1+n)•Z i+(-n)•W i=0:=by
-   rw[as',os1,neg_smul,hn,add_neg_cancel]
- rw[←zx,←ipw,nzs,←ty] at e
- obtain⟨a,b⟩:=(frame i).zzero e
- have t:=dvd_add a b
- rw[add_assoc,add_neg_cancel,a0'] at t
- exact hp.out.not_dvd_one (Int.natCast_dvd_natCast.mp (by simpa using t))
-end High.Model
-namespace High.Model
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] (i:Idx p)
-lemma missed (K:LieSubalgebra ℤ (M i)) (hi:lindex K≤ p^3) (hz:Z i∉K):W i∈K:=by
- have h:=frame i
- have n:(p^2:ℕ)•X i∉K:=by rwa[←nzs,ipw,zx]
- rw[BI] at hi
- obtain⟨_,hs⟩:=Hg h.px K.toSubmodule.toAddSubgroup n hi
- have reduce (u:M i) (hu:(p^2:ℕ)•u=0):∃w∈K,∀a:M i,⁅u,a⁆=⁅w,a⁆:=by
-   obtain⟨j,w,hw,rfl⟩:=hs.1 u
-   rw[sa',sc' _ j] at hu
-   have hj:j•((p^2:ℕ)•X i)=0:=by
-     rw[←nzs,←ms0]
-     apply hs.2
-     rw[ms0,nzs,eq_neg_of_add_eq_zero_left hu]
-     exact K.neg_mem (K.nsmul_mem hw _)
-   obtain⟨b,rfl⟩:=Hw h.top h.pz hj
-   exact⟨w,hw,fun a=>by
-     rw[adl,mc',ms0,nzs,zsl,h.cz,sz0,za']⟩
- obtain⟨t,ht,et⟩:=reduce _ h.p2t
- obtain⟨y,hy,ey⟩:=reduce _ h.p2y
- rw[←ty,et,←lie_skew,ey]
- exact K.neg_mem (K.lie_mem hy ht)
-lemma big [Be p]:p^4≤ ldeg p (M i ⧸ central i):=by
- have h:=(small i).image (down i) (sur i)
- have:=h.finite
- apply Hk h (n:=3) _ (survives i)
- refine⟨Bg.mpr ?_,?_,?_⟩
- · intro H hi
-   by_contra he
-   let K:=H.comap (down i)
-   have hk:lindex K≤ p^3:=by
-     rw[BI] at hi ⊢
-     exact (H.toSubmodule.toAddSubgroup.index_comap_of_surjective
-       (f:=(down i).toLinearMap.toAddMonoidHom) (sur i)).trans_le hi
-   have e:=missed i K hk he
-   have en:W i-Z i∈K:=by
-     change down i _∈H
-     rw[(HM i _).mpr (mem_zmultiples _)]
-     exact H.zero_mem
-   exact he (show Z i∈K from by simpa using K.sub_mem e en)
- · intro a
-   obtain⟨x,rfl⟩:=sur i a
-   rw[←(down i).map_lie,cz,m0']
- · rw[←mn',←nzs,pz,m0']
-variable [Be p]
-lemma sound (h5:5≤ p):Bc p (M i):=by
- refine⟨card i,nil i,_,_,down i,sur i,(upper i).trans_lt (lt_of_lt_of_le ?_ (big i))⟩
- have h1:p^2≤ p^3:=npw hp.out.pos (by decide)
- calc
-   _≤ p^3+p^3:=Nat.add_le_add_left h1 _
-   _< p^4:=by
-     rw[←mul_two,psc p 3]
-     exact Nat.mul_lt_mul_of_pos_left (by omega) (ppo hp.out.pos _)
-lemma high:p^3≤ ldeg p (M i):=
- le_of_not_gt (fun e=>(frame i).top (By (small i) (a:=2) e _))
-end High.Model
-namespace High
-variable {p:ℕ} [hp:PP p] [b:Be p]
- {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
-include b
-lemma HN (w:Ho p f) (he:∃a:Q,(p^2:ℕ)•a≠0):
-   ∃i:Idx p,Nonempty (Model.M i≃ₗ⁅ℤ⁆ L):=by
- have:=w.root.small.finite
- obtain⟨X,H,B,h⟩:=w.core he
- obtain⟨x,t,y,s,A,C,F,r⟩:=h.raw
- obtain⟨i,a,c,d,hf⟩:=r.normalize
- exact⟨i,⟨Model.equiv i hf⟩⟩
-namespace Model
-lemma strict (i:Idx p):p^3< ldeg p (M i):=by
- let h:=frame i
- have hs:Z i∈lsoc p (M i):=⟨cz i,by rw[←nzs,pz]⟩
- have hz:Z i∈lLayer p (M i) 2:=
-   ⟨by rw[←zx,←ipw,nzs];exact Hi (small i) _ _,hs⟩
- have ht:W i∈lLayer p (M i) 1:=⟨by rw[p1',←ty];exact BM (small i) _ _,
-   cw i,by rw[←nzs,pw]⟩
- have hb:Z i∈lLayer p (M i) 1:=
-   ⟨cheaper (small i) (n:=2) (npt hp.out.one_lt (by decide:1<3)) hz.1,hs⟩
- have hn:Z i≠0:=fun e=>zsep i (e.symm▸AddSubgroup.zero_mem _)
- exact (Nat.lt_add_of_pos_right (ppo hp.out.pos (1+1))).trans_le
-   (Hl (small i) (by decide:1≤2) hz hn ht (nw i) hb (zsep i))
-end Model
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-lemma rel {A B:AddSubgroup L} (h:A≤ B):nC A*A.relIndex B=nC B:=by
- simpa only[relIndex_bot_left] using relIndex_mul_relIndex _ _ _ (bot_le:(⊥:AddSubgroup L)≤ A) h
-lemma mapcard {Q:Type} [AddCommGroup Q] (f:L→+Q) (A:AddSubgroup L):
-   nC (A⊓f.ker:AddSubgroup L)*nC (A.map f)=nC A:=by
- rw[←relIndex_ker,←inf_relIndex_left,rel inf_le_left]
-lemma outside {A B:AddSubgroup L} [Finite L] (h:nC A< nC B):∃x∈B,x∉A:=by
- by_contra! he
- exact h.not_ge (card_le_of_le (show B≤ A from fun x hx=>he x hx))
-lemma HO {A:AddSubgroup L} {x:L} (hx:x∉A) (hpw:p•x∈A)
-   {i:ℤ} (he:i•x∈A):(p:ℤ)∣i:=by
- let q:=QuotientAddGroup.mk' A
- have hn:q x≠0:=fun h=>hx ((qez _).mp h)
- have hz:p•q x=0:=by rw[←mn'];exact (qez _).mpr hpw
- have h:addOrderOf (q x)=p:=by
-   simpa using Hf (p:=p) (n:=0) (x:=q x) (by simpa using hn) (by simpa using hz)
- rw[←h,addOrderOf_dvd_iff_zsmul_eq_zero,←mz']
- exact (qez _).mpr he
-lemma HP {A:AddSubgroup L} {x:L} (hx:x∉A) (hpw:p•x∈A):
-   nC (A⊔zmultiples x:AddSubgroup L)=nC A*p:=by
- let q:=QuotientAddGroup.mk' A
- have hn:q x≠0:=fun h=>hx ((qez _).mp h)
- have hz:p•q x=0:=by rw[←mn'];exact (qez _).mpr hpw
- have h:addOrderOf (q x)=p:=by
-   simpa using Hf (p:=p) (n:=0) (x:=q x) (by simpa using hn) (by simpa using hz)
- have eq:A.relIndex (zmultiples x)=p:=by
-   have he:=relIndex_ker (zmultiples x) q
-   rw[AddMonoidHom.map_zmultiples,Nat.card_zmultiples,h,show q.ker=A from QuotientAddGroup.ker_mk' A] at he
-   exact he
- rw[←rel (show A≤ A⊔zmultiples x from le_sup_left),relIndex_sup_left,eq]
-lemma peel {A B:AddSubgroup L} (hab:A≤ B) {x:L} (hx:x∉B) (hpw:p•x∈A)
-   {y:L} (hy:y∈B) (h:y∈A⊔zmultiples x):y∈A:=by
- obtain⟨a,ha,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
- obtain⟨j,rfl⟩:=HO hx (hab hpw) ((B.add_mem_cancel_left (hab ha)).mp hy:i•x∈B)
- apply A.add_mem ha
- change ((p:ℤ)*j)•x∈_
- rw[mc',ms0,nzs]
- exact A.zsmul_mem hpw _
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-abbrev pm (p:ℕ) (L:Type) [LieRing L]:L→+L:=nsmulAddMonoidHom p
-lemma HQ (f:L→+L):nC f.ker*nC f.range=nC L:=by
- rw[←index_ker,card_mul_index]
-lemma HR [Finite L] (he:∀a:L,(p^2:ℕ)•a=0):
-   nC (pm p L).range^2≤ nC L:=by
- have h:(pm p L).range≤(pm p L).ker:=by
-   rintro _ ⟨x,rfl⟩
-   change p•p•x=0
-   rw[←ms0,←sq,he]
- rw[sq,←HQ (pm p L)]
- exact nmr _ (card_le_of_le h)
-lemma HS [Finite L] (h:Bf p L) (he:∀a:L,(p^2:ℕ)•a=0)
-   (hn:∃x y:L,p•⁅x,y⁆≠0):
-   nC L=p^6∧(pm p L).ker=(pm p L).range∧nC (pm p L).ker=p^3∧
-   ∃z∈lsoc p L,z≠0∧(∃a b:L,z=p•⁅a,b⁆)∧
-   (∀a∈lsoc p L,a∈zmultiples z):=by
- obtain⟨x,y,hz,hc⟩:∃x y:L,p•⁅x,y⁆≠0∧∀a:L,⁅p•⁅x,y⁆,a⁆=0:=by
-   obtain⟨x,y,hxy⟩:=hn
-   by_contra! bad
-   obtain⟨a,ha⟩:=bad x y hxy
-   rw[nsmul_lie] at ha
-   obtain⟨b,hb⟩:=bad _ _ ha
-   rw[nsmul_lie] at hb
-   obtain⟨c,hh⟩:=bad _ _ hb
-   exact hh (by rw[nsmul_lie,h.five,sz0])
- let z:=p•⁅x,y⁆
- let P:=(pm p L).range
- let A:=zmultiples z
- let B:=A⊔zmultiples (p•x)
- let C:=B⊔zmultiples (p•y)
- have pp (a:L):p•p•a=0:=by rw[←ms0,←sq,he]
- have az (a:L) (ha:a∈A) (t:L):⁅a,t⁆=0:=by
-   obtain⟨i,rfl⟩:=ha
-   change ⁅i•z,t⁆=0
-   rw[zsl,hc,sz0]
- have bx (a:L) (ha:a∈B):⁅a,x⁆=0:=by
-   obtain⟨c,hc,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp ha
-   change ⁅c+i•p•x,x⁆=0
-   rw[adl,az _ hc,zsl,nsmul_lie,lie_self,sz0,sz0,a0']
- have nx:p•x∉A:=fun t=>hz (by rw[←nsmul_lie,az _ t])
- have ny:p•y∉B:=fun t=>hz (by rw[←lie_nsmul,←lie_skew,bx _ t,ngz])
- have ca:nC A=p:=(Nat.card_zmultiples _).trans (killed hz (pp _))
- have cb:nC B=p^2:=(HP nx (by rw[pp];exact A.zero_mem)).trans (by rw[ca,sq])
- have cc:nC C=p^3:=(HP ny (by rw[pp];exact B.zero_mem)).trans (by rw[cb,←psc])
- have mem (a:L):p•a∈P:=⟨a,rfl⟩
- have cl:C≤ P:=sup_le (sup_le (zmultiples_le.mpr (mem _)) (zmultiples_le.mpr (mem _))) (zmultiples_le.mpr (mem _))
- have lo:=card_le_of_le cl
- rw[cc] at lo
- have hi:=(HR he).trans (Nat.le_of_dvd (ppo hp.out.pos _) h.card)
- have cp:nC P=p^3:=lanti (by
-   apply le_of_pow_le_pow_left₀ (by decide:(2:ℕ)≠0) (Nat.zero_le _)
-   rw[←pow_mul];exact hi) lo
- have ul:=HR he
- rw[cp,←pow_mul] at ul
- have eq:=lanti (Nat.le_of_dvd (ppo hp.out.pos _) h.card) ul
- have ck:nC (pm p L).ker=p^3:=by
-   apply Nat.eq_of_mul_eq_mul_right (ppo hp.out.pos 3)
-   conv_lhs=>rw[←cp]
-   rw[HQ,eq,←pad]
- have ke:(pm p L).ker=P:=by
-   symm
-   apply eq_of_le_of_card_ge _ (by rw[cp,ck])
-   rintro _ ⟨a,rfl⟩
-   exact pp a
- refine⟨eq,ke,ck,z,⟨hc,pp _⟩,hz,⟨x,y,rfl⟩,?_⟩
- intro a ha
- have ac:a∈C:=by rw[eq_of_le_of_card_ge cl (by rw[cc,cp]),←ke];exact ha.2
- obtain⟨d,hd,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp ac
- have t:=ha.1 x
- change ⁅d+i•p•y,x⁆=0 at t
- rw[adl,bx _ hd,za',zsl,nsmul_lie,←lie_skew,smul_neg,smul_neg,neg_eq_zero] at t
- change d+i•p•y∈_
- rw[kill (pp y) (Hw hz (pp _) t),a0']
- have hd':d∈lsoc p L:=by
-   change d+i•p•y∈lsoc p L at ha
-   rwa[kill (pp y) (Hw hz (pp _) t),a0'] at ha
- obtain⟨d,hd0,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp hd
- have u:=hd'.1 y
- change ⁅d+j•p•x,y⁆=0 at u
- rw[adl,az _ hd0,za',zsl,nsmul_lie] at u
- change d+j•p•x∈_
- rw[kill (pp x) (Hw hz (pp _) u),a0'];exact hd0
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L]
-lemma hyper {S:AddSubgroup L} (he:∀x∈S,p•x=0) {z:L} (hz:z∈S) (hn:z≠0):
-   ∃A:AddSubgroup L,A≤ S∧z∉A∧nC S=nC A*p:=by
- obtain⟨K,hi,hk⟩:=BJ (p:=p) (A:=S) (fun x=>se' (he _ x.property))
-   (z:=⟨z,hz⟩) (fun h=>hn (ca' Subtype.val h))
- have hs:=Hg (p:=p) (n:=0) (x:=(⟨z,hz⟩:S))
-   (by rw[p1'];exact se' (he _ hz)) K (by simpa using hk) (by simpa)
- refine⟨K.map S.subtype,map_subtype_le K,?_,?_⟩
- · rintro⟨x,hx,h⟩
-   exact hk ((show x=⟨z,hz⟩ from se' h)▸hx)
- · rw[card_map_of_injective (show Injective S.subtype from Subtype.val_injective),
-     ←p1' p,←hs.1,card_mul_index]
-lemma HT {S E A B:AddSubgroup L} (ha:A≤ S) (ca:nC S≤ nC A*p)
-   (f:L→+L) (hf:∀x∈E,f x∈S) (hc:nC B*p< nC E):
-   ∃x∈E,x∉B∧f x∈A:=by
- let R:=E.map f
- let K:=E⊓A.comap f
- have hr:R≤ S:=by rintro _ ⟨x,hx,rfl⟩;exact hf _ hx
- have h1:A.relIndex S≤ p:=by
-   apply le_of_mul_le_mul_left _ (Nat.card_pos (α:=A))
-   rwa[rel ha]
- have h2:K.relIndex E≤ p:=by
-   unfold K
-   rw[inf_relIndex_left,relIndex_comap]
-   exact (relIndex_le_of_le_right hr (show A.relIndex S≠0 from index_ne_zero_of_finite)).trans h1
- obtain⟨x,hx,hb⟩:=outside (A:=B) (B:=K) (by
-   by_contra! he
-   exact hc.not_ge ((rel (show K≤ E from inf_le_left)).symm.trans_le (Nat.mul_le_mul he h2)))
- exact⟨x,hx.1,hb,hx.2⟩
-lemma HU (h:Five L) {S E:AddSubgroup L} (he:∀x∈E,∀y:L,⁅x,y⁆∈E)
-   (hc:nC S< nC E):∃x∈E,x∉S∧∀y:L,⁅x,y⁆∈S:=by
- obtain⟨x,hx,hxs⟩:=outside hc
- by_contra! bad
- obtain⟨a,ha⟩:=bad x hx hxs
- obtain⟨b,hb⟩:=bad _ (he _ hx _) ha
- obtain⟨c,hc⟩:=bad _ (he _ (he _ hx _) _) hb
- obtain⟨d,hd⟩:=bad _ (he _ (he _ (he _ hx _) _) _) hc
- exact hd (by rw[h];exact S.zero_mem)
-lemma HV {A:AddSubgroup L} (ha:A≤ lsoc p L) (x:L):
-   ∀a∈A⊔zmultiples x,∀b∈A⊔zmultiples x,⁅a,b⁆∈A:=by
- intro a h b k
- obtain⟨u,hu,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
- obtain⟨v,hv,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
- change ⁅u+i•x,v+j•x⁆∈_
- rw[adl,(ha hu).1,za',lad,←lie_skew,(ha hv).1,ngz,zsl,lzs,
-   lie_self,sz0,sz0,a0']
- exact A.zero_mem
-lemma plane (h:Five L) {A E:AddSubgroup L} (ha:A≤ lsoc p L)
-   (ca:nC (lsoc p L)≤ nC A*p) (he:∀x∈E,∀y:L,⁅x,y⁆∈E)
-   (hpw:∀x∈E,p•x∈A) (hc:nC (lsoc p L)*p*p< nC E):
-   ∃H:LieSubalgebra ℤ L,nC H=nC A*p*p∧
-     ∀z∈lsoc p L,z∈H→ z∈A:=by
- let S:=lsoc p L
- have h1:nC S< nC E:=lt_of_le_of_lt ((Nat.le_mul_of_pos_right _ hp.out.pos).trans
-   (Nat.le_mul_of_pos_right _ hp.out.pos)) hc
- obtain⟨x,hx,hxs,hc'⟩:=HU h he h1
- let B:=S⊔zmultiples x
- let g:L→+L:=⟨⟨fun a=>⁅x,a⁆,lie_zero x⟩,lad x⟩
- obtain⟨y,hy,hyb,hxy⟩:=HT ha ca (E:=E) (B:=B) g (fun a _=>hc' a)
-   (by unfold B;rw[HP hxs (ha (hpw _ hx))];exact hc)
- let C:=A⊔zmultiples x
- let D:=C⊔zmultiples y
- have cb:C≤ B:=sup_le_sup_right ha _
- have hd:∀a∈D,∀b∈D,⁅a,b⁆∈D:=by
-   have u (a:L) (hu:a∈C):⁅a,y⁆∈A:=by
-     obtain⟨v,hv,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp hu
-     change ⁅v+i•x,y⁆∈A
-     rw[adl,(ha hv).1,za',zsl]
-     exact A.zsmul_mem hxy _
-   intro a h b k
-   obtain⟨s,hs,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
-   obtain⟨t,ht,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
-   change ⁅s+i•y,t+j•y⁆∈_
-   rw[adl,lad,lad,lzs,zsl,←lie_skew y t,zsl,lzs,
-     lie_self,sz0,sz0,a0']
-   exact (show A≤ D from le_sup_left.trans le_sup_left) (A.add_mem
-     (A.add_mem (HV ha x _ hs _ ht) (A.zsmul_mem (u _ hs) _)) (A.zsmul_mem (A.neg_mem (u _ ht)) _))
- refine⟨asSub D hd,?_,fun z hz hm=>peel ha hxs (hpw _ hx) hz
-   (peel cb hyb ((show A≤ C from le_sup_left) (hpw _ hy)) ((show S≤ B from le_sup_left) hz) hm)⟩
- change nC D=_
- unfold D
- rw[HP (show y∉C from fun h=>hyb (cb h)) ((show A≤ C from le_sup_left) (hpw _ hy))]
- unfold C
- rw[HP
-   (show x∉A from fun h=>hxs (ha h)) (hpw _ hx)]
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L]
-lemma HW {n:ℕ} {H:LieSubalgebra ℤ L} (h:nC L≤ n*nC H):lindex H≤ n:=
- le_of_mul_le_mul_right ((Bh H).trans_le h) Nat.card_pos
-lemma HX {A:AddSubgroup L} (ha:A≤ lsoc p L) {x:L} (hx:x∉lsoc p L) (ht:p•x∈A):
-   ∃H:LieSubalgebra ℤ L,nC H=nC A*p∧∀z∈lsoc p L,z∈H→ z∈A:=
- ⟨asSub (A⊔zmultiples x) (fun a h b k=>(show A≤ A⊔zmultiples x from le_sup_left) (HV ha x a h b k)),
-   HP (fun e=>hx (ha e)) ht,fun _ hz=>peel ha hx ht hz⟩
-lemma HY (h:∀x:L,p•x∈lsoc p L) {n:ℕ} (hn:p^2≤ n)
-   (hc:nC L≤ n*nC (lsoc p L)):
-     linvis L n⊓lsoc p L=⊥:=by
- apply le_bot_iff.mp
- intro z hz
- change z=0
- by_contra he
- obtain⟨A,ha,hz',ca⟩:=hyper (fun a (b:a∈lsoc p L)=>b.2) hz.2 he
- by_cases e:nC (lsoc p L)*p< nC L
- · obtain⟨x,_,hx,ht⟩:=HT ha ca.le (E:=⊤) (B:=lsoc p L) (pm p L)
-     (fun x _=>h x) (by rwa[card_top])
-   obtain⟨H,c,d⟩:=HX ha hx ht
-   exact hz' (d z hz.2 (Bg.mp hz.1 H (HW (by rw[c,←ca];exact hc))))
- · let H:=asSub A (fun a ht b _=>by rw[(ha ht).1];exact A.zero_mem)
-   have hi:lindex H≤ n:=HW (by
-     change _≤ n*nC A
-     apply (le_of_not_gt e).trans
-     rw[ca,ma',←sq,mc']
-     exact nmr _ hn)
-   exact hz' (Bg.mp hz.1 H hi)
-lemma HZ {A B:AddSubgroup L} (h:A≤ B) (p:ℕ):lrk p A≤ lrk p B:=
- Nat.log_mono_right (card_le_of_le h)
-lemma Wa {A:AddSubgroup L} {n:ℕ} (h:nC A≤ p^n):lrk p A≤ n:=
- (Nat.log_mono_right h).trans_eq (nlp hp.out.one_lt _)
-variable [br:Be p]
-include br
-lemma Wb (h:Bf p L) {k:ℕ} (hk:lrk p (lsoc p L)≤ k) {j:ℕ}
-   (hj:lLayer p L j=⊥):ldeg p L≤ p^j*k:=by
- rw[Bv h hj]
- unfold lpart
- exact (fsl (g:=fun _=>k) fun _ _=>(HZ inf_le_right p).trans hk).trans_eq
-   (by simp)
-lemma single (h:Bf p L) (hc:nC L≤ p^5) (hs:nC (lsoc p L)≤ p)
-   (hpw:∀x:L,p•x∈lsoc p L):ldeg p L≤ p^3:=by
- let S:=lsoc p L
- let E:=(pm p L).ker
- have ht:=HQ (pm p L)
- have cr:nC (pm p L).range≤ p:=(card_le_of_le (show (pm p L).range≤ S by
-   rintro _ ⟨x,rfl⟩;exact hpw x)).trans hs
- have ce:nC L≤ nC E*p:=ht.symm.trans_le (nml _ cr)
- have ep (x:L) (hx:x∈E):p•x∈(⊥:AddSubgroup L):=hx
- by_cases h1:p^3< nC E
- · obtain⟨H,c,d⟩:=plane h.five (A:=⊥) bot_le (by simpa) (fun x hx y=>by
-     change p•⁅x,y⁆=0
-     rw[←nsmul_lie,show p•x=0 from hx,zero_lie]) ep
-     ((nmr _ (nmr p hs)).trans_lt (by rwa[←sq,←psc]))
-   exact (Hm h H d).trans (HW (by rw[c,card_bot,om1,←sq,←pad];exact hc))
- by_cases h2:nC S< nC E
- · obtain⟨x,hx,hxs⟩:=outside h2
-   obtain⟨H,c,d⟩:=HX (A:=⊥) bot_le hxs (ep _ hx)
-   exact (Hm h H d).trans (HW (by rw[c,card_bot,om1];exact ce.trans (nmr _ (le_of_not_gt h1))))
- have hlo:nC L≤ p^3:=ce.trans ((nmr _ ((le_of_not_gt h2).trans hs)).trans
-   (by rw[←sq];exact npw hp.out.pos (by decide)))
- exact (Hm h ⊥ (fun _ _ hm=>hm)).trans (HW (hlo.trans (Nat.le_mul_of_pos_right _ Nat.card_pos)))
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-structure Thin (p:ℕ) (Q:Type) [LieRing Q]:Prop where
- small:Bf p Q
- card:nC Q=p^5
- soc:nC (lsoc p Q)=p^2
- pow:∀x:Q,p•x∈lsoc p Q
- top:lLayer p Q 3=⊥
- low:p^3< ldeg p Q
-variable [b:Be p]
-include b
-lemma Ho.thin {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f) (h5:5≤ p)
-   (he:∀x:Q,(p^2:ℕ)•x=0):Thin p Q:=by
- have h:=w.small
- have:=h.finite
- have cq:=Nat.le_of_dvd (ppo hp.out.pos _) w.card
- have pw (x:Q):p•x∈lsoc p Q:=by
-   refine⟨fun y=>?_,by rw[←ms0,←sq,he]⟩
-   rw[nsmul_lie]
-   by_contra hn
-   exact (npt hp.out.one_lt (by decide:5<6)).not_ge
-     ((HS h he ⟨x,y,hn⟩).1.symm.trans_le cq)
- have lo:=w.high.trans_lt w.lt
- have hs:p< nC (lsoc p Q):=lt_of_not_ge fun hh=>lo.not_ge (single h cq hh pw)
- have hi:p^2*nC (lsoc p Q)< nC Q:=by
-   by_contra! e
-   have c:=(card_le_of_le (show lsoc p Q≤⊤ from le_top)).trans (card_top.trans_le cq)
-   exact lo.not_ge ((Wb h (Wa c) (j:=2) (HY pw le_rfl e)).trans
-     (by rw[psc p 2];exact nml _ h5))
- obtain⟨s,_,cs⟩:=(Nat.dvd_prime_pow hp.out).mp ((lsoc p Q).card_dvd_of_le le_top |>.trans
-   (by rw[card_top];exact w.card))
- obtain⟨n,hn,cn⟩:=(Nat.dvd_prime_pow hp.out).mp w.card
- have e:1< s:=by apply (npl hp.out.one_lt).mp;rwa[p1',←cs]
- rw[cs,cn,←pad] at hi
- have e':=(npl hp.out.one_lt).mp hi
- rw[show n=5 by omega] at cn
- rw[show s=2 by omega] at cs
- exact⟨h,cn,cs,pw,HY pw (npw hp.out.pos (by decide))
-   (by rw[cn,cs,←pad]),lo⟩
-variable (q:Thin p Q)
-include q
-lemma Thin.upper:ldeg p Q≤ p^3*2:=by
- have:=q.small.finite
- exact Wb q.small (Wa q.soc.le) q.top
-lemma Thin.four:ldeg p Q≤ p^4:=q.upper.trans (by rw[psc p 3];exact nml _ hp.out.two_le)
-lemma Thin.line (he:lLayer p Q 2≠lsoc p Q):ldeg p Q≤ p^3+p^2:=by
- have:=q.small.finite
- have hr:lrk p (lLayer p Q 2)≤1:=by
-   have e:lLayer p Q 2≤ lsoc p Q:=inf_le_right
-   obtain⟨n,hn,hc⟩:=(Nat.dvd_prime_pow hp.out).mp ((card_dvd_of_le e).trans q.soc.dvd)
-   have lt:n<2:=lt_of_le_of_ne hn fun en=>he (eq_of_le_of_card_ge e (by rw[hc,en,q.soc]))
-   exact (Wa hc.le).trans (by omega)
- rw[Bv q.small q.top,Bx q.small 2]
- have hb:lpart p Q (p^2)≤ p^2*2:=
-   (fsl (g:=fun _=>2) (s:=Finset.range (p^2))
-     fun _ _=>(HZ inf_le_right p).trans (Wa q.soc.le)).trans_eq (by simp)
- have h:=npw hp.out.pos (by decide:2≤3)
- exact (Nat.add_le_add hb (nml (p^3-p^2) hr)).trans (by omega)
-lemma Thin.power (h5:5≤ p):∃x:Q,p•x≠0:=by
- have:=q.small.finite
- by_contra! he
- apply q.low.not_ge
- apply le_of_lt
- rw[lcube q.small h5 ((Wa q.soc.le).trans (by decide))]
- apply le_bot_iff.mp
- intro z hz
- change z=0
- by_contra hn
- obtain⟨A,ha,hz',ca⟩:=hyper (fun a (b:a∈lsoc p Q)=>b.2) hz.2 hn
- obtain⟨H,ch,d⟩:=plane q.small.five ha ca.le (E:=⊤) (fun _ _ _=>mem_top _)
-   (fun x _=>by rw[he];exact A.zero_mem)
-   (by rw[card_top,q.card,q.soc,←psc,←psc];exact npt hp.out.one_lt (by decide))
- exact hz' (d z hz.2 (Bg.mp hz.1 H (HW (by rw[q.card,ch,←ca,q.soc,←psc,←pad]))))
-lemma Thin.full (h5:5≤ p) (he:lLayer p Q 2=lsoc p Q):(pm p Q).range=lsoc p Q:=by
- have:=q.small.finite
- let A:=(pm p Q).range
- have ha:A≤ lsoc p Q:=by rintro _ ⟨x,rfl⟩;exact q.pow x
- obtain⟨x,hx⟩:=q.power h5
- have ca:p≤ nC A:=(killed hx (q.pow x).2).symm.trans_le (Hr A ⟨x,rfl⟩)
- have h2:nC (lsoc p Q)≤ nC A*p:=by rw[q.soc,sq];exact nmr _ ca
- obtain⟨H,ch,d⟩:=plane q.small.five ha h2 (E:=⊤) (fun _ _ _=>mem_top _) (fun x _=>⟨x,rfl⟩)
-   (by rw[card_top,q.card,q.soc,←psc,←psc];exact npt hp.out.one_lt (by decide))
- refine lanti ha fun z hz=>d z hz (Bg.mp ((show z∈lLayer p Q 2 by rwa[he]).1) H (HW ?_))
- rw[q.card,ch]
- exact (show p^5=p^2*(p*p*p) by ring).trans_le
-   (nml _ (nmr _ (nmr _ ca)))
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
-structure Tiny (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q):Prop extends Ho p f where
- toThin:Thin p Q
-abbrev kerf (f:L→ₗ⁅ℤ⁆ Q):=(f:L→+Q).ker
-variable (w:Tiny p f)
-include w
-lemma Tiny.ck:nC (kerf f)=p:=by
- apply Nat.eq_of_mul_eq_mul_right (ppo hp.out.pos 5)
- have hr:(f:L→+Q).range=⊤:=AddMonoidHom.range_eq_top.mpr w.surj
- have hi:(kerf f).index=p^5:=(index_ker _).trans (by rw[hr,card_top,w.toThin.card])
- conv_lhs=>rw[←hi]
- rw[card_mul_index,w.root.1,←pow_succ']
-lemma Tiny.lineker {z:L} (hz:f z=0) (hn:z≠0):kerf f=zmultiples z:=by
- have:=w.root.small.finite
- symm
- apply eq_of_le_of_card_ge (zmultiples_le.mpr hz)
- rw[w.ck,Nat.card_zmultiples]
- exact (killed hn (by rw[←w.ck];exact adz'.mp ((kerf f).addOrderOf_dvd_natCard hz))).ge
-lemma Tiny.kerSoc:kerf f≤ lsoc p L:=by
- obtain⟨z,hz,hf,hn⟩:=w.toHo.centralKernel
- rw[w.lineker hf hn]
- exact zmultiples_le.mpr hz.2
-variable [b:Be p]
-include b
-lemma Tiny.miss {z:L} (hz:z∈lsoc p L) (hn:z≠0):
-   ∃H:LieSubalgebra ℤ L,p^3≤ nC H∧z∉H:=by
- have:=w.root.small.finite
- have he:z∉linvis L (p^3):=fun hh=>
-   (w.lt.trans_le w.toThin.four).not_ge (Hk w.root.small (n:=3) ⟨hh,hz⟩ hn)
- rw[Bg] at he
- push Not at he
- obtain⟨H,hi,hz⟩:=he
- refine⟨H,le_of_mul_le_mul_left ?_ (ppo hp.out.pos 3),hz⟩
- rw[←pad,show 3+3=6 by rfl,←w.root.1,←Bh H]
- exact nmr _ hi
-lemma Tiny.flat (he:∀x:L,(p^2:ℕ)•x=0) (x y:L):p•⁅x,y⁆=0:=by
- have:=w.root.small.finite
- by_contra hn
- obtain⟨-,e,c,z,hz,hne,⟨a,d,hz'⟩,rad⟩:=HS w.root.small he ⟨x,y,hn⟩
- have ker (u v:L):f (p•⁅u,v⁆)=0:=by
-   rw[mn',f.map_lie,←nsmul_lie,(w.toThin.pow _).1]
- have hf:f z=0:=hz'▸ker a d
- obtain⟨H,ch,ho⟩:=w.miss hz hne
- let B:=H.toSubmodule.toAddSubgroup
- let P:=pm p L
- let C:=B⊓P.ker
- have cm:nC (B.map P)≤ nC C:=card_le_of_le (by
-   rintro _ ⟨u,hu,rfl⟩
-   exact⟨B.nsmul_mem hu p,by change p•p•u=0;rw[←ms0,←sq,he]⟩)
- have cl:p^2≤ nC C:=by
-   obtain⟨n,_,en⟩:=(Nat.dvd_prime_pow hp.out).mp ((card_dvd_of_le (show C≤ P.ker from inf_le_right)).trans c.dvd)
-   rw[en]
-   apply npw hp.out.pos
-   by_contra! hlt
-   have hg:nC C≤ p:=by
-     rw[en];exact (npw hp.out.pos (show n≤1 by omega)).trans_eq (p1' _)
-   exact (npt hp.out.one_lt (by decide:2<3)).not_ge (ch.trans
-     ((mapcard P B).symm.trans_le (by rw[sq];exact Nat.mul_le_mul hg (cm.trans hg))))
- have h1:P.range=C⊔zmultiples z:=by
-   rw[←show P.ker=P.range from e]
-   symm
-   apply eq_of_le_of_card_ge (sup_le inf_le_right (zmultiples_le.mpr hz.2))
-   rw[c,HP (show z∉C from fun h=>ho h.1) (by rw[hz.2];exact C.zero_mem),psc p 2]
-   exact nmr _ cl
- have hz0 (u:L) (hu:u∈B) (h:f u=0):u=0:=by
-   by_contra he
-   apply ho
-   apply (show kerf f≤ B from by rw[w.lineker h he];exact zmultiples_le.mpr hu)
-   exact hf
- have cent (u:L) (hu:u∈B) (v:L):⁅p•u,v⁆=0:=by
-   have hv:p•v∈C⊔zmultiples z:=by rw[←h1];exact⟨v,rfl⟩
-   obtain⟨t,ht,_,⟨i,rfl⟩,hv⟩:=mem_sup.mp hv
-   change t+i•z=_ at hv
-   rw[nsmul_lie,←lie_nsmul,←hv,lad,lzs,←lie_skew u z,hz.1,ngz,sz0,a0']
-   apply hz0 _ (H.lie_mem hu ht.1)
-   rw[show ⁅u,t⁆=p•⁅u,v⁆ by rw[←lie_nsmul,←hv,lad,lzs,←lie_skew u z,hz.1,ngz,sz0,a0']]
-   exact ker u v
- have le:B≤ P.ker:=by
-   intro u hu
-   apply hz0 _ (B.nsmul_mem hu p)
-   apply (show zmultiples z≤ kerf f from zmultiples_le.mpr hf)
-   exact rad _ ⟨cent u hu,by rw[←ms0,←sq,he]⟩
- exact ho ((eq_of_le_of_card_ge le (c.trans_le ch)).ge hz.2)
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LieRing L] [LieRing Q]
- {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f)
-include w b
-lemma Tiny.hard (h5:5≤ p):∃z∈lLayer p L 2,z≠0:=by
- by_contra! h
- exact w.high.not_gt ((lcube w.root.small h5 (BH w.root)).mpr
-   (le_bot_iff.mp fun z hz=>h z hz))
-lemma Tiny.only (h5:5≤ p) (he:lLayer p Q 2≠lsoc p Q)
-   {a:L} (ha:a∈lLayer p L 1):f a=0:=by
- obtain⟨z,hz,hn⟩:=w.hard h5
- obtain⟨x,hx,hf,hu⟩:=w.toHo.centralKernel
- by_contra h
- have ho:a∉zmultiples x:=by
-   rintro⟨i,rfl⟩
-   exact h (by change f (i•x)=0;rw[mz',hf,sz0])
- exact (w.lt.trans_le (w.toThin.line he)).not_ge (Hl w.root.small (by decide:1≤2) hz hn hx hu ha ho)
-lemma Tiny.hardQ (h5:5≤ p):∃z∈lLayer p Q 2,z≠0:=by
- have:=w.toThin.small.finite
- by_contra! h
- exact w.toThin.low.le.not_gt ((lcube w.toThin.small h5 ((Wa w.toThin.soc.le).trans (by decide))).mpr
-   (le_bot_iff.mp fun z hz=>h z hz))
-lemma Tiny.noElem (h5:5≤ p) (A:AddSubgroup Q) (ca:nC A=p^4)
-   (ab:∀x∈A,∀y∈A,⁅x,y⁆=0) (he:∀x∈A,p•x=0):False:=by
- have:=w.toThin.small.finite
- obtain⟨z,hz,hn⟩:=w.hardQ h5
- have hza:z∈A:=Bg.mp hz.1 (asSub A (fun x hx y hy=>(ab _ hx _ hy).symm▸A.zero_mem))
-   (HW (by change _≤_*nC A;rw[ca,w.toThin.card,←pad];exact npw hp.out.pos (by decide)))
- obtain⟨B,hb,hz',cb⟩:=hyper he hza hn
- exact hz' (Bg.mp hz.1 (asSub B (fun x hx y hy=>(ab _ (hb hx) _ (hb hy)).symm▸B.zero_mem))
-   (HW (by change _≤_*nC B;rw[w.toThin.card,psc p 4,←ca,cb,sq];exact le_of_eq (by ring))))
-lemma Tiny.forceFull (h5:5≤ p) (he:∀x:L,(p^2:ℕ)•x=0):lLayer p Q 2=lsoc p Q:=by
- by_contra hn
- obtain⟨x,hx⟩:=w.toThin.power h5
- obtain⟨a,rfl⟩:=w.surj x
- rw[←mn'] at hx
- exact hx (w.only h5 hn ⟨by rw[p1'];exact BL w.root.small a,fun y=>by rw[nsmul_lie,w.flat he],
-   by rw[←ms0,←sq,he]⟩)
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
-structure Comp (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q) (X:L) (H:LieSubalgebra ℤ L):Prop extends Tiny p f where
- nx:(p^2:ℕ)•X≠0
- ez:f ((p^2:ℕ)•X)=0
- px:(p^3:ℕ)•X=0
- hc:nC H=p^3
- hs:He X H.toSubmodule.toAddSubgroup
-lemma Tiny.compl [Be p] (w:Tiny p f) {X:L} (nx:(p^2:ℕ)•X≠0):
-   ∃H:LieSubalgebra ℤ L,Comp p f X H:=by
- have:=w.root.small.finite
- have ez:f ((p^2:ℕ)•X)=0:=by rw[mn',sq,ms0,(w.toThin.pow _).2]
- have px:(p^3:ℕ)•X=0:=by rw[pow_succ',ms0];exact (w.kerSoc ez).2
- obtain⟨H,ch,ho⟩:=w.miss (w.kerSoc ez) nx
- have hi:lindex H≤ p^3:=HW (by rw[w.root.1,show p^6=p^3*p^3 by rw[←pad]];exact nml _ ch)
- rw[BI] at hi
- obtain⟨idx,sp⟩:=Hg (n:=2) px _ ho hi
- refine⟨H,w,nx,ez,px,?_,sp⟩
- apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 3)
- conv_lhs=>rw[←idx]
- exact (H.toSubmodule.toAddSubgroup.index_mul_card.trans w.root.1).trans (pad p 3 3)
-namespace Comp
-variable {X:L} {H:LieSubalgebra ℤ L} (c:Comp p f X H)
-include c
-lemma kzero {u:L} (hu:u∈H) (he:f u=0):u=0:=by
- have h:u∈kerf f:=he
- rw[c.toTiny.lineker c.ez c.nx] at h
- obtain⟨i,rfl⟩:=h
- change i•(p^2:ℕ)•X=0
- change i•(p^2:ℕ)•X∈H at hu
- rw[←nzs,←ms0] at hu ⊢
- exact c.hs.2 _ hu
-lemma hp2 {a:L} (ha:a∈H):(p^2:ℕ)•a=0:=
- c.kzero (H.nsmul_mem ha _) (by rw[mn',sq,ms0,(c.toThin.pow _).2])
-lemma img:nC (H.map f)=p^3∧p•f X∉H.map f:=by
- constructor
- · let B:=H.toSubmodule.toAddSubgroup
-   have e:B⊓kerf f=⊥:=le_bot_iff.mp fun _ h=>c.kzero h.1 h.2
-   have t:=mapcard (f:L→+Q) B
-   rw[e,card_bot,om1] at t
-   exact t.trans c.hc
- · rintro⟨y,hy,h⟩
-   change f y=p•f X at h
-   have ht:p•y=0:=c.kzero (H.nsmul_mem hy _) (by rw[mn',h,(c.toThin.pow _).2])
-   have he:p•X-y∈kerf f:=by change f _=0;rw[mS',mn',h,ss']
-   rw[c.toTiny.lineker c.ez c.nx] at he
-   obtain⟨i,hi⟩:=he
-   change i•(p^2:ℕ)•X=p•X-y at hi
-   have hz:=(c.toTiny.kerSoc c.ez).2
-   have e:=ca' (fun t=>p•t) hi
-   rw[sc' p i,hz,sz0,smul_sub,ht,s0',←ms0,←sq] at e
-   exact c.nx e.symm
-variable [b:Be p]
-include b
-lemma line:lLayer p Q 2≠lsoc p Q:=by
- have:=c.toThin.small.finite
- intro he
- have t:p•f X∈lLayer p Q 2:=he▸c.toThin.pow _
- exact c.img.2 (Bg.mp t.1 _ (HW (by rw[c.img.1,c.toThin.card,←pad])))
-lemma nonabelian (h5:5≤ p) (he:∀a∈H,p•a=0):
-   ∃a∈H,∃b∈H,⁅a,b⁆≠0:=by
- by_contra! ha
- let A:=(H.map f).toSubmodule.toAddSubgroup
- let z:=p•f X
- have hz:=c.toThin.pow (f X)
- let D:=A⊔zmultiples z
- have ca:nC A=p^3:=c.img.1
- have cd:nC D=p^4:=(HP (A:=A) c.img.2
-   (by rw[hz.2];exact A.zero_mem)).trans (by rw[ca,←psc])
- apply c.toTiny.noElem h5 D cd
- · intro a h b k
-   obtain⟨_,⟨x,hx,rfl⟩,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
-   obtain⟨_,⟨y,hy,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
-   change ⁅f x+i•z,f y+j•z⁆=0
-   rw[adl,zsl,hz.1,sz0,a0',lad,lzs,←lie_skew (f x) z,hz.1,ngz,
-     sz0,a0',←f.map_lie,ha _ hx _ hy,m0']
- · intro a h
-   obtain⟨_,⟨x,hx,rfl⟩,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
-   change p•(f x+i•z)=0
-   rw[sa',←mn',he _ hx,m0',sc',hz.2,sz0,a0']
-end Comp
-end High
-namespace High.Comp
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
- {X:L} {H:LieSubalgebra ℤ L} (c:Comp p f X H)
-include c
-lemma tors {u:L} (h:p•u=0):∃v∈H,p•v=0∧∃j:ℤ,u=j•(p^2:ℕ)•X+v:=by
- obtain⟨i,v,hv,rfl⟩:=c.hs.1 u
- rw[sa'] at h
- have t:p•(i•X)=0:=by
-   rw[←nzs,←ms0]
-   apply c.hs.2
-   rw[ms0,nzs,eq_neg_of_add_eq_zero_left h]
-   exact H.neg_mem (H.nsmul_mem hv p)
- rw[t,za'] at h
- obtain⟨j,rfl⟩:=ht3 c.nx c.px t
- exact⟨v,hv,h,j,by rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs]⟩
-lemma force [Be p] (h5:5≤ p):∃T∈H,p•⁅X,T⁆≠0:=by
- have:=c.root.small.finite
- by_contra! hn
- have h (a:L) (ha:a∈H) (u:L):p•⁅a,u⁆=0:=by
-   obtain⟨i,d,hd,rfl⟩:=c.hs.1 u
-   rw[lad,lzs,←lie_skew a X,sa',sc' p i,smul_neg,hn _ ha,ngz,sz0,
-     Hz c.root.small.five H c.hc ha hd,za']
- have he (a:L) (ha:a∈H):p•a=0:=c.kzero (H.nsmul_mem ha _)
-   (c.toTiny.only h5 c.line ⟨by rw[p1'];exact BL c.root.small _,
-     fun u=>by rw[nsmul_lie,h _ ha],by rw[←ms0,←sq,c.hp2 ha]⟩)
- let D:=AddSubgroup.closure {z:L | ∃a∈H,∃b∈H,⁅a,b⁆=z}
- have dh:D≤ H.toSubmodule.toAddSubgroup:=by
-   apply (AddSubgroup.closure_le _).mpr
-   rintro _ ⟨a,ha,b,hb,rfl⟩
-   exact H.lie_mem ha hb
- have dw:D≤ lFr p L:=by
-   apply (AddSubgroup.closure_le _).mpr
-   rintro _ ⟨a,ha,b,hb,rfl⟩
-   exact BM c.root.small a b
- have dd (u:L) (hu:u∈D) (y:L):⁅u,y⁆∈D:=by
-   let g:L→+L:=⟨⟨fun a=>⁅a,y⁆,zero_lie y⟩,fun _ _=>adl _ _ _⟩
-   suffices D≤ D.comap g from this hu
-   apply (AddSubgroup.closure_le _).mpr
-   rintro _ ⟨a,ha,b,hb,rfl⟩
-   change ⁅⁅a,b⁆,y⁆∈D
-   obtain⟨s,hs,-,i,es⟩:=c.tors (h a ha y)
-   obtain⟨t,ht,-,j,et⟩:=c.tors (h b hb y)
-   rw[←sub_eq_iff_eq_add.mpr (leibniz_lie a b y),es,et,lad,lad,lzs,lzs,
-     ←lie_skew a ((p^2:ℕ)•X),←lie_skew b ((p^2:ℕ)•X),Hd c.root.small,
-     Hd c.root.small,ngz,sz0,sz0,za',za']
-   exact D.sub_mem (AddSubgroup.subset_closure ⟨a,ha,t,ht,rfl⟩) (AddSubgroup.subset_closure ⟨b,hb,s,hs,rfl⟩)
- obtain⟨a,ha,b,hb,hnc⟩:=c.nonabelian h5 he
- have h1:nC (⊥:AddSubgroup L)< nC D:=by
-   by_contra! hi
-   have e:=eq_of_le_of_card_ge bot_le hi
-   exact hnc (show ⁅a,b⁆∈(⊥:AddSubgroup L) from e.symm▸(show ⁅a,b⁆∈D from
-     AddSubgroup.subset_closure ⟨a,ha,b,hb,rfl⟩))
- obtain⟨z,hz,hn,hc⟩:=HU c.root.small.five dd h1
- exact hn (c.kzero (dh hz) (c.toTiny.only h5 c.line ⟨by rw[p1'];exact dw hz,hc,he _ (dh hz)⟩))
-end High.Comp
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-structure Flat (p:ℕ) (L:Type) [LieRing L]:Prop where
- pow:∀x:L,p•x∈lsoc p L
- br:∀x y:L,p•⁅x,y⁆=0
-abbrev K (p:ℕ) (L:Type) [LieRing L]:=(pm p L).ker
-abbrev Char (p:ℕ) (L:Type) [LieRing L]:=K p L→+Fp p
-namespace Flat
-variable (h:Flat p L)
-def P (h:Flat p L) (u:Char p L):L→+Fp p:=
- u.comp ((pm p L).codRestrict (K p L) (fun x=>(h.pow x).2))
-def B (h:Flat p L) (u:Char p L) (x y:L):=u ⟨⁅x,y⁆,h.br x y⟩
-def q (h:Flat p L) (u v:Char p L) (x y z:L):=
- h.P u x*h.B v y z+h.P u y*h.B v z x+h.P u z*h.B v x y
-lemma badd (u:Char p L) (x y z:L):h.B u (x+y) z=h.B u x z+h.B u y z:=by
- unfold B
- rw[←mA']
- exact ca' u (se' (adl x y z))
-lemma bopp (u:Char p L) (x y:L):h.B u x y=-h.B u y x:=by
- unfold B
- rw[←mN']
- exact ca' u (se' (by exact (neg_eq_iff_eq_neg.mp (lie_skew y x))))
-lemma qcy (u v:Char p L) (x y z:L):h.q u v x y z=h.q u v y z x:=by unfold q;ring
-lemma qsw (u v:Char p L) (x y z:L):h.q u v x y z=-h.q u v y x z:=by
- unfold q
- rw[h.bopp v y z,h.bopp v z x,h.bopp v x y]
- ring
-lemma qsame (u v:Char p L) (x y:L):h.q u v x x y=0:=by
- have e:h.B v x x=0:=by unfold B;rw[show (⟨⁅x,x⁆,h.br x x⟩:K p L)=0 from se' (lie_self x),m0']
- unfold q
- rw[e,h.bopp v x y]
- ring
-lemma qmap (u v:Char p L) (y z:L):∃g:L→+Fp p,(∀x,g x=h.q u v x y z)∧lsoc p L≤ g.ker:=by
- have a (x t:L):h.q u v (x+t) y z=h.q u v x y z+h.q u v t y z:=by
-   unfold q
-   rw[mA',h.badd,h.bopp v z (x+t),h.badd,h.bopp v z x,h.bopp v z t]
-   ring
- have b (x:L) (hx:x∈lsoc p L):h.q u v x y z=0:=by
-   have t:h.P u x=0:=by
-     change u ⟨p•x,_⟩=0
-     exact (ca' u (show (⟨p•x,(h.pow x).2⟩:K p L)=0 from se' hx.2)).trans (m0' u)
-   have s (a:L):h.B v x a=0:=by
-     unfold B
-     rw[show (⟨⁅x,a⁆,h.br x a⟩:K p L)=0 from se' (hx.1 a),m0']
-   unfold q
-   rw[t,h.bopp v z x,s,s]
-   ring
- exact⟨⟨⟨fun x=>h.q u v x y z,b 0 (zero_mem _)⟩,a⟩,fun _=>rfl,fun x hx=>b x hx⟩
-lemma qspan [Finite L] (cs:nC (lsoc p L)=p^3) (cl:nC L=p^6):
-   ∃x y z:L,∀u v:Char p L,h.q u v x y z=0→∀a b c,h.q u v a b c=0:=by
- let S:=lsoc p L
- have ext (A:AddSubgroup L) (n:ℕ) (hn:n<6) (ca:nC A=p^n) (ha:S≤ A):
-     ∃x:L,nC (A⊔zmultiples x:AddSubgroup L)=p^(n+1):=by
-   obtain⟨x,_,hx⟩:=outside (A:=A) (B:=⊤) (by rw[ca,card_top,cl];exact npt hp.out.one_lt hn)
-   exact⟨x,by rw[HP hx (ha (h.pow _)),ca,←psc]⟩
- obtain⟨x,cx⟩:=ext S 3 (by decide) cs le_rfl
- obtain⟨y,cy⟩:=ext _ 4 (by decide) cx le_sup_left
- obtain⟨z,cz⟩:=ext _ 5 (by decide) cy (le_sup_left.trans le_sup_left)
- have t:=eq_top_of_card_eq _ (cz.trans cl.symm)
- refine⟨x,y,z,?_⟩
- intro u v he
- have span (b c:L) (a:L) (hx:h.q u v x b c=0) (hy:h.q u v y b c=0)
-     (hz:h.q u v z b c=0):h.q u v a b c=0:=by
-   obtain⟨g,hg,hs⟩:=h.qmap u v b c
-   have h0:(⊤:AddSubgroup L)≤ g.ker:=t▸(show S⊔zmultiples x⊔zmultiples y⊔zmultiples z≤ g.ker from
-     sup_le (sup_le (sup_le hs (zmultiples_le.mpr ((hg x).trans hx))) (zmultiples_le.mpr ((hg y).trans hy)))
-     (zmultiples_le.mpr ((hg z).trans hz)))
-   rw[←hg];exact h0 (mem_top _)
- have pair (x y z:L) (sp:∀a b c,h.q u v x b c=0→ h.q u v y b c=0→
-     h.q u v z b c=0→ h.q u v a b c=0) (e:h.q u v x y z=0) (a:L):
-     h.q u v a x y=0:=sp a x y (h.qsame _ _ _ _) (by rw[h.qsw,h.qcy,h.qsame,ngz]) (by rwa[h.qcy])
- have p1:=pair x y z (fun a b c=>span b c a) he
- have p2:=pair y z x (fun a b c i j k=>span b c a k i j) (by rwa[←h.qcy u v x y z] )
- have p3:=pair z x y (fun a b c i j k=>span b c a j k i) (by rw[h.qcy];exact he)
- intro a b c
- apply span
- all_goals rw[h.qcy];apply span
- all_goals
-   first | rw[h.qcy,h.qcy,h.qsame] | rw[h.qcy,p1] | rw[h.qcy,p2] | rw[h.qcy,p3]
-         | rw[h.qsw,p1,ngz] | rw[h.qsw,p2,ngz] | rw[h.qsw,p3,ngz]
-end Flat
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
-lemma Wc {V:Type} [AddCommGroup V] [Module (Fp p) V] (z:V) {A:AddSubgroup V} (hz:z∉A):
-   ∃u:V→+Fp p,u z≠0∧∀a∈A,u a=0:=by
- let B:=AddSubgroup.toZModSubmodule p A
- obtain⟨f,hf,he⟩:=Submodule.exists_dual_map_eq_bot_of_notMem (show z∉B from hz) inferInstance
- exact⟨f.toAddMonoidHom,hf,fun y hy=>(Submodule.mem_bot (R:=Fp p)).mp
-   (he▸(show f y∈B.map f from⟨y,hy,rfl⟩))⟩
-lemma Wd (z:K p L) {A:AddSubgroup L} (hz:z.val∉A):
-   ∃u:Char p L,u z≠0∧∀a:K p L,a.val∈A→ u a=0:=by
- let m:Module (Fp p) (K p L):=AddCommGroup.zmodModule (fun a=>se' a.property)
- exact Wc (p:=p) z (A:=A.comap (K p L).subtype) hz
-def van (u:Char p L):AddSubgroup L:=u.ker.map (K p L).subtype
-lemma vanish {u:Char p L} {z:K p L}:z.val∈van u↔u z=0:=
- ⟨fun⟨_,ha,e⟩=>(show _=z from se' e)▸ha,fun hz=>⟨z,hz,rfl⟩⟩
-namespace Flat
-variable (h:Flat p L)
-def Test (h:Flat p L) (u:Char p L):Prop:=
- ∃A:LieSubalgebra ℤ L,lindex A=p∧(∀x∈A,h.P u x=0)∧
-   ∀x∈A,∀y∈A,h.B u x y=0
-lemma hyper [Finite L] (u:Char p L) (x:L) (hx:h.P u x≠0):(h.P u).ker.index=p:=by
- rw[index_ker]
- have e:addOrderOf (h.P u x)=p:=by
-   have hz:p•h.P u x=0:=by rw[nsmul_eq_mul,ZMod.natCast_self,zm0]
-   simpa using Hf (p:=p) (n:=0) (x:=h.P u x) (by simpa using hx) (by simpa using hz)
- exact lanti ((card_le_of_le (show (h.P u).range≤⊤ from le_top)).trans_eq
-   (card_top.trans (ncz _))) (e.symm.trans_le (Nat.le_of_dvd Nat.card_pos
-     ((h.P u).range.addOrderOf_dvd_natCard (show h.P u x∈_ from⟨x,rfl⟩))))
-lemma of_q [Finite L] (u:Char p L) (x:L) (hx:h.P u x≠0)
-   (hz:∀a b c,h.q u u a b c=0):h.Test u:=by
- let A:=asSub (h.P u).ker (fun a _ b _=>by
-   change u (⟨p•⁅a,b⁆,(h.pow _).2⟩:K p L)=0
-   rw[show (⟨p•⁅a,b⁆,(h.pow _).2⟩:K p L)=0 from se' (h.br a b),m0'])
- refine⟨A,(BI A).trans (h.hyper u x hx),fun _ ha=>ha,fun a ha b hb=>?_⟩
- have t:=hz x a b
- unfold q at t
- rw[show h.P u a=0 from ha,show h.P u b=0 from hb,zm0,zm0,a0',a0'] at t
- exact (me0.mp t).resolve_left hx
-lemma bsub (u:Char p L) (x y z:L) (i j:ℤ):
-   h.B u (i•x-j•y) z=(i:Fp p)*h.B u x z-(j:Fp p)*h.B u y z:=by
- unfold B
- rw[←zsmul_eq_mul,←zsmul_eq_mul,←mz',←mz',←mS']
- exact ca' u (se' (by change ⁅i•x-j•y,z⁆=i•⁅x,z⁆-j•⁅y,z⁆;rw[sub_lie,zsl,zsl]))
-lemma to_q [Finite L] {u:Char p L} (t:h.Test u) (x y z:L):h.q u u x y z=0:=by
- obtain⟨A,hi,ha,hb⟩:=t
- have aux (x y z:L) (hx:h.P u x≠0):h.q u u x y z=0:=by
-   have eq:A.toSubmodule.toAddSubgroup=(h.P u).ker:=by
-     apply eq_of_le_of_card_ge (fun a h=>ha a h)
-     apply le_of_mul_le_mul_left _ hp.out.pos
-     change p*nC (h.P u).ker≤ p*nC A
-     exact le_of_eq (by simpa only[h.hyper u x hx,hi] using
-       ((h.P u).ker.index_mul_card.trans (Bh A).symm))
-   let i (a:L):=((h.P u a).val:ℤ)
-   have ei (a:L):(i a:Fp p)=h.P u a:=by simp[i]
-   have mem (a:L):i x•a-i a•x∈A:=by
-     change _∈A.toSubmodule.toAddSubgroup
-     rw[eq,AddMonoidHom.mem_ker,mS',mz',mz',zsmul_eq_mul,zsmul_eq_mul,ei,ei,mc',ss']
-   have hz:=hb _ (mem y) _ (mem z)
-   have e:h.B u x x=0:=by unfold B;rw[show (⟨⁅x,x⁆,h.br x x⟩:K p L)=0 from se' (lie_self x),m0']
-   rw[h.bsub,h.bopp u y,h.bopp u x,h.bsub,h.bsub,e,h.bopp u z y,ei,ei,ei] at hz
-   apply (me0.mp (show h.P u x*h.q u u x y z=0 from ?_)).resolve_left hx
-   unfold q
-   linear_combination hz
- by_cases hx:h.P u x=0
- · by_cases hy:h.P u y=0
-   · by_cases hz:h.P u z=0
-     · simp[q,hx,hy,hz]
-     · rw[←h.qcy];exact aux _ _ _ hz
-   · rw[h.qcy];exact aux _ _ _ hy
- · exact aux _ _ _ hx
-end Flat
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LieRing L] [LieRing Q]
-lemma We [Finite L] (A:LieSubalgebra ℤ L) (B:AddSubgroup L)
-   (ha:∀x∈A,p•x∈B) (hb:∀x∈A,∀y∈A,⁅x,y⁆∈B)
-   {z:L} (hz:z∈linvis L (p^2)) (hi:lindex A=p):z∈B:=by
- have hz':=Bg.mp hz A (hi.trans_le (nsp (by decide) _))
- have h:(⟨z,hz'⟩:A)∈lFr p A:=by
-   apply Bg.mpr
-   intro T ht
-   have e:lindex (T.map A.incl)≤ p^2:=by
-     rw[BO,hi,sq];exact nmr _ ht
-   obtain⟨y,hy,he⟩:=Bg.mp hz _ e
-   exact (show y=(⟨z,hz'⟩:A) from se' he)▸hy
- exact BK (L:=A) (A:=B.comap (A.incl:A→+L)) (p:=p)
-   (fun x=>ha x x.property) (fun x y=>hb x x.property y y.property) h
-namespace Flat
-variable (h:Flat p L)
-include b
-lemma Wf (s:Bf p L) (z:K p L) (hfr:z.val∈lFr p L)
-   (hn:z.val∉linvis L (p^2)):∃u:Char p L,u z≠0∧h.Test u:=by
- have:=s.finite
- rw[BR s hfr] at hn
- push Not at hn
- obtain⟨A,hi,hz,hn⟩:=hn
- let B:=(lFr p A).map A.toSubmodule.toAddSubgroup.subtype
- have ho:z.val∉B:=by
-   rintro⟨a,ha,e⟩
-   exact hn ((show a=(⟨z.val,hz⟩:A) from se' e)▸ha)
- obtain⟨u,hu,he⟩:=Wd z ho
- exact⟨u,hu,A,hi,fun x hx=>he _ ⟨_,BL (s.subalgebra A) ⟨x,hx⟩,rfl⟩,
-   fun x hx y hy=>he _ ⟨_,BM (s.subalgebra A) ⟨x,hx⟩ ⟨y,hy⟩,rfl⟩⟩
-lemma Wg [Finite L] {u:Char p L} (t:h.Test u) {z:K p L}
-   (hz:z.val∈linvis L (p^2)):u z=0:=by
- obtain⟨A,hi,hp,hb⟩:=t
- exact vanish.mp (We A _ (fun x hx=>vanish.mpr (hp x hx:u ⟨p•x,(h.pow _).2⟩=0))
-   (fun x hx y hy=>vanish.mpr (hb x hx y hy:u ⟨⁅x,y⁆,h.br _ _⟩=0)) hz hi)
-end Flat
-variable {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f)
-include w
-lemma Tiny.project (h:Flat p L) (all:lLayer p Q 2=lsoc p Q) {u:Char p L} (t:h.Test u)
-   (hk:kerf f≤ van u) {z:K p L} (hz:f z∈lsoc p Q):u z=0:=by
- have:=w.toThin.small.finite
- have:=w.root.small.finite
- obtain⟨A,hi,ha,hb⟩:=t
- have hidx:lindex (A.map f)=p:=by
-   have he:kerf f≤ A.toSubmodule.toAddSubgroup:=fun x hx=>
-     Bg.mp (w.fr _ hx) _ hi.le
-   rw[BI] at hi ⊢
-   change (A.toSubmodule.toAddSubgroup.map (f:L→+Q)).index=p
-   rw[index_map,sup_eq_left.mpr he,AddMonoidHom.range_eq_top.mpr w.surj,index_top,mo1,hi]
- have hd:f z∈linvis Q (p^2):=(show f z∈lLayer p Q 2 by rwa[all]).1
- have e:f z∈(van u).map (f:L→+Q):=by
-   apply We (A.map f) _ _ _ hd hidx
-   · rintro _ ⟨a,ha',rfl⟩
-     exact⟨p•a,vanish.mpr (ha a ha':u ⟨p•a,(h.pow _).2⟩=0),mn' f _ _⟩
-   · rintro _ ⟨a,ha',rfl⟩ _ ⟨d,hd',rfl⟩
-     exact⟨⁅a,d⁆,vanish.mpr (hb a ha' d hd':u ⟨⁅a,d⁆,h.br _ _⟩=0),f.map_lie _ _⟩
- change z.val∈((van u).map (f:L→+Q)).comap (f:L→+Q) at e
- rw[comap_map_eq,sup_eq_left.mpr hk] at e
- exact vanish.mp e
-end High
-namespace High.Flat
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] (h:Flat p L)
-lemma expand (u v w:Char p L) (x y z:L) (a b:Fp p):
-   h.q (w+a•u+b•v) (w+a•u+b•v) x y z=
-   h.q w w x y z+b*(h.q w v x y z+h.q v w x y z)+b^2*h.q v v x y z+
-   a*(h.q w u x y z+h.q u w x y z+b*(h.q u v x y z+h.q v u x y z))+a^2*h.q u u x y z:=by
- simp only[q,P,B,AddMonoidHom.comp_apply,AddMonoidHom.add_apply,AddMonoidHom.smul_apply,sm']
- ring
-lemma cone (h5:5≤ p) (x y z:L) (u v w:Char p L) (d e:K p L)
-   (hu:h.q u u x y z=0) (hv:h.q v v x y z=0)
-   (hdu:u d=0) (hdv:v d=0) (hdw:w d≠0) (heu:u e=0) (hev:v e≠0)
-   (hd:∃a:Fp p,h.q (a•u+v) (a•u+v) x y z≠0):
-   ∃r s:Char p L,h.q r r x y z=0∧h.q s s x y z=0∧
-     r d≠0∧r d=s d∧r e≠s e:=by
- let k:=h.q u v x y z+h.q v u x y z
- have hk:k≠0:=by
-   intro h0
-   obtain⟨a,ha⟩:=hd
-   apply ha
-   have e:=h.expand u v 0 x y z a 1
-   rw[za',os1,hu,hv,show h.q u v x y z+h.q v u x y z=0 from h0] at e
-   simpa[q,P,B] using e
- let t:=h.q w u x y z+h.q u w x y z
- let l:=h.q w v x y z+h.q v w x y z
- let i:=(1-t)/k
- let j:=(1+1-t)/k
- have nij:i≠j:=by
-   intro e
-   have ee:=ca' (·*k) e
-   dsimp only[i,j] at ee
-   rw[dmc _ hk,dmc _ hk,sub_left_inj] at ee
-   exact on0 (α:=Fp p) (by linear_combination-ee)
- have aux (b:Fp p) (hb:t+b*k≠0):
-     ∃r:Char p L,h.q r r x y z=0∧r d=w d∧r e=w e+b*v e:=by
-   let a:=-(h.q w w x y z+b*l)/(t+b*k)
-   refine⟨w+a•u+b•v,?_,?_,?_⟩
-   · rw[h.expand,hu,hv,mu0,mu0,a0',a0']
-     change h.q w w x y z+b*l+(-(h.q w w x y z+b*l)/(t+b*k))*(t+b*k)=0
-     rw[dmc _ hb,add_neg_cancel]
-   · simp[hdu,hdv]
-   · simp[heu]
- obtain⟨r,hr,rd,re⟩:=aux i (by unfold i;rw[dmc _ hk,acm,sub_add_cancel];exact on0)
- obtain⟨s,hs,sd,se⟩:=aux j (by
-   unfold j;rw[dmc _ hk,acm,sub_add_cancel]
-   rw[one_add_one_eq_two,←Nat.cast_ofNat]
-   exact fun h=>(Nat.not_dvd_of_pos_of_lt (by decide:0<2) (by omega:2< p)) ((ZMod.natCast_eq_zero_iff _ _).mp h))
- refine⟨r,s,hr,hs,by rwa[rd],rd.trans sd.symm,fun he=>nij ?_⟩
- rw[re,se,add_right_inj] at he
- exact mul_right_cancel₀ hev he
-end High.Flat
-namespace High.Tiny
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LieRing L] [LieRing Q]
- {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f) (h5:5≤ p) (h:Flat p L)
-include w h5 h b
-lemma full:lLayer p Q 2=lsoc p Q:=
- w.forceFull h5 (fun x=>by rw[sq,ms0];exact (h.pow x).2)
-lemma Wh {z:L} (hz:f z∈lsoc p Q):∃a:L,z-p•a∈kerf f:=by
- rw[←w.toThin.full h5 (w.full h5 h)] at hz
- obtain⟨t,ht⟩:=hz
- obtain⟨a,rfl⟩:=w.surj t
- exact⟨a,by change f _=0;rw[mS',mn',sez];exact ht.symm⟩
-omit h5 h b in
-lemma Wi {z:L} (hz:z∈lsoc p L):f z∈lsoc p Q:=by
- refine⟨fun x=>?_,by rw[←mn',hz.2,m0']⟩
- obtain⟨y,rfl⟩:=w.surj x
- rw[←f.map_lie,hz.1,m0']
-lemma Wj {z:L} (hz:z∈lsoc p L):z∈lFr p L:=by
- obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hz)
- exact (sub_add_cancel z (p•a))▸(lFr p L).add_mem (w.fr _ ha) (BL w.root.small a)
-lemma Wk:nC (lsoc p L)=p^3:=by
- have eq:(lsoc p L).map (f:L→+Q)=lsoc p Q:=by
-   refine lanti ?_ ?_
-   · rintro _ ⟨z,hz,rfl⟩;exact w.Wi hz
-   · intro x hx
-     obtain⟨z,rfl⟩:=w.surj x
-     obtain⟨a,ha⟩:=w.Wh h5 h hx
-     exact⟨z,by simpa using (lsoc p L).add_mem (w.kerSoc ha) (h.pow a),rfl⟩
- have t:=mapcard (f:L→+Q) (lsoc p L)
- rw[eq,inf_eq_right.mpr w.kerSoc,w.ck,w.toThin.soc,←pow_succ'] at t
- exact t.symm
-lemma diff {u:Char p L} (hu:∀x,h.P u x=0) (hk:kerf f≤ van u)
-   {z:K p L} (hz:z.val∈lsoc p L):u z=0:=by
- obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hz)
- apply vanish.mp
- have hv:p•a∈van u:=vanish.mpr (hu a:u ⟨p•a,(h.pow a).2⟩=0)
- simpa using (van u).add_mem (hk ha) hv
-lemma const {u v:Char p L} (hu:∀x,h.P u x=0) (hv:∀x,h.P v x=0)
-   {d:K p L} (hd:d.val∈lsoc p L) (hne:u d≠0) (he:u d=v d)
-   {e:K p L} (hs:e.val∈lsoc p L):u e=v e:=by
- obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hd)
- let t:K p L:=⟨p•a,(h.pow a).2⟩
- have ht:u t=0:=hu a
- have ht':v t=0:=hv a
- have hd0:d.val-p•a≠0:=fun h0=>hne ((ca' u (show d=t from se'
-   (sez.mp h0))).trans ht)
- have hk:kerf f≤ van (u-v):=by
-   rw[w.lineker ha hd0]
-   apply zmultiples_le.mpr
-   apply (vanish (z:=d-t)).mpr
-   rw[AddMonoidHom.sub_apply,mS',mS',ht,ht',he,ss']
- exact sez.mp (w.diff h5 h (u:=u-v)
-   (fun x=>by change h.P u x-h.P v x=0;rw[hu,hv,ss']) hk hs)
-lemma detect (d:K p L) (hd:d.val∈lLayer p L 2) (hn:d≠0):
-   ∃e:K p L,e.val∈lsoc p L∧∃u v:Char p L,
-     h.Test u∧h.Test v∧u e=0∧v e≠0∧∃a:K p L,a.val∈lsoc p L∧u a≠0:=by
- have:=w.root.small.finite
- let S:=lsoc p L
- have aux (A:AddSubgroup L) (ha:A≤ S) (ca:p^2≤ nC A):
-     ∃x:K p L,x.val∈A∧∃u:Char p L,u x≠0∧h.Test u:=by
-   have hne:d.val≠0:=fun e=>hn (se' e)
-   obtain⟨x,hx,ho⟩:=outside (A:=zmultiples d.val) (B:=A) (by
-     rw[Nat.card_zmultiples,killed hne hd.2.2];exact lt_of_lt_of_le
-       (by simpa using npt hp.out.one_lt (by decide:1<2)) ca)
-   refine⟨⟨x,(ha hx).2⟩,hx,h.Wf w.root.small _ (w.Wj h5 h (ha hx)) ?_⟩
-   intro he
-   have t:=Hl w.root.small le_rfl hd hne hd hne ⟨he,ha hx⟩ ho
-   rw[←mul_two] at t
-   exact (w.lt.trans_le w.toThin.upper).not_ge t
- obtain⟨x,hx,u,hu,tu⟩:=aux S le_rfl (by unfold S;rw[w.Wk h5 h];exact npw hp.out.pos (by decide))
- let g:S→+Fp p:=u.comp (S.subtype.codRestrict (K p L) (fun a=>(show a.val∈lsoc p L from a.property).2))
- have cg:nC g.ker*nC g.range=p^3:=by
-   rw[←index_ker,card_mul_index];exact w.Wk h5 h
- have le:nC g.range≤ p:=(card_le_of_le le_top).trans_eq (card_top.trans (ncz _))
- have lo:p^2≤ nC (g.ker.map S.subtype):=by
-   rw[card_map_of_injective (show Injective S.subtype from Subtype.val_injective)]
-   apply le_of_mul_le_mul_right _ hp.out.pos
-   rw[←psc,←cg];exact nml _ le
- obtain⟨e,he,v,hv,tv⟩:=aux _ (map_subtype_le _) lo
- refine⟨e,map_subtype_le _ he,u,v,tu,tv,?_,hv,x,hx,hu⟩
- obtain⟨a,ha,ea⟩:=he
- exact (ca' u (show e=⟨a.val,(show a.val∈lsoc p L from a.property).2⟩ from se' ea.symm)).trans ha
-end High.Tiny
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
-include b
-lemma Tiny.noFlat (w:Tiny p f) (h5:5≤ p) (h:Flat p L):False:=by
- have:=w.root.small.finite
- obtain⟨x,y,z,span⟩:=h.qspan (w.Wk h5 h) w.root.1
- obtain⟨d0,hd0,hn0⟩:=w.hard h5
- let d:K p L:=⟨d0,hd0.2.2⟩
- have hd:d.val∈lLayer p L 2:=hd0
- obtain⟨e,he,u,v,tu,tv,heu,hev,a,ha,hau⟩:=w.detect h5 h d hd (fun hh=>hn0 (ca' Subtype.val hh))
- obtain⟨r,hr,-⟩:=Wd d (A:=⊥) hn0
- obtain⟨n,hns,hnf,hn⟩:=w.toHo.centralKernel
- let m:K p L:=⟨n,hns.2.2⟩
- have um:u m≠0:=by
-   intro h0
-   have le:kerf f≤ van u:=by rw[w.lineker hnf hn];exact zmultiples_le.mpr (vanish.mpr h0)
-   exact hau (w.project h (w.full h5 h) tu le (w.Wi ha))
- have bad:∃k:Fp p,h.q (k•u+v) (k•u+v) x y z≠0:=by
-   let k:=-v m/u m
-   refine⟨k,?_⟩
-   intro hq
-   let g:=k•u+v
-   have hg:g e≠0:=by simp[g,heu,hev]
-   have h0:g m=0:=by simp[g,k,sm',dmc _ um]
-   · have le:kerf f≤ van g:=by rw[w.lineker hnf hn];exact zmultiples_le.mpr (vanish.mpr h0)
-     by_cases t:∀x,h.P g x=0
-     · exact hg (w.diff h5 h t le he)
-     · push Not at t
-       obtain⟨x,hx⟩:=t
-       exact hg (w.project h (w.full h5 h) (h.of_q _ _ hx (span _ _ hq)) le (w.Wi he))
- obtain⟨s,t,hs,ht,hsd,hde,hne⟩:=h.cone h5 x y z u v r d e (h.to_q tu _ _ _) (h.to_q tv _ _ _)
-   (h.Wg tu hd.1) (h.Wg tv hd.1) hr heu hev bad
- have pw (g:Char p L) (hq:h.q g g x y z=0) (hg:g d≠0) (a:L):h.P g a=0:=by
-   by_contra hn'
-   exact hg (h.Wg (h.of_q _ a hn' (span _ _ hq)) hd.1)
- exact hne (w.const h5 h (pw _ hs hsd) (pw _ ht (hde▸hsd)) hd.2 hsd hde he)
-end High
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
- {X T Y:L} {H:LieSubalgebra ℤ L}
-structure Wl (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q) (X T Y:L) (H:LieSubalgebra ℤ L):Prop extends Comp p f X H where
- ht:T∈H
- hy:Y∈H
- py:p•Y=0
- ny:Y∉zmultiples T
- norm:p•⁅X,T⁆=(p^2:ℕ)•X
-lemma Comp.triad [Be p] (c:Comp p f X H) (h5:5≤ p):∃T Y,Wl p f X T Y H:=by
- have:=c.root.small.finite
- obtain⟨t,ht,hn⟩:=c.force h5
- have e:f (p•⁅X,t⁆)=0:=by rw[mn',f.map_lie,←nsmul_lie,(c.toThin.pow _).1]
- obtain⟨i,hi⟩:=(c.toTiny.lineker e hn).le (show (p^2:ℕ)•X∈kerf f from c.ez)
- change i•p•⁅X,t⁆=_ at hi
- let T:=i•t
- have ht':T∈H:=H.smul_mem _ ht
- have ht0:p•⁅X,T⁆=(p^2:ℕ)•X:=by unfold T;rw[lzs,sc',hi]
- have hn':p•T≠0:=fun h=>c.nx (by rw[←ht0,←lie_nsmul,h,lie_zero])
- have ct:nC (zmultiples T)=p^2:=by
-   rw[Nat.card_zmultiples];exact Hf (n:=1) (by simpa) (c.hp2 ht')
- obtain⟨B,ib,sp⟩:=split (p:=p) (n:=1) (A:=H) (x:=⟨T,ht'⟩)
-   (fun a=>se' (c.hp2 a.property)) (by rw[p1'];exact fun h=>hn' (ca' Subtype.val h))
- have cb:nC B=p:=by
-   apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 2)
-   conv_lhs=>rw[←ib]
-   rw[index_mul_card,c.hc,←psc]
- obtain⟨y,hy,hne⟩:=outside (B:=B) (A:=⊥) (by rw[card_bot,cb];exact hp.out.one_lt)
- refine⟨T,y,c,ht',y.property,?_,?_,ht0⟩
- · exact ca' Subtype.val (show p•y=0 from adz'.mp
-     ((B.addOrderOf_dvd_natCard hy).trans cb.dvd))
- · rintro⟨j,hj⟩
-   have hj':j•(⟨T,ht'⟩:H)=y:=se' hj
-   exact hne (hj'▸sp.2 j (by rwa[hj']))
-lemma Wm (h:Five L) {a x u:L} {k:ℤ} {D:AddSubgroup L} (hx:x∉D) (px:p•x=0) (du:u∈D) (da:⁅a,u⁆∈D)
-   (e:⁅a,x⁆=u+k•x) (hu:⁅a,⁅a,u⁆⁆=0):k•x=0:=by
- let y:=⁅a,x⁆
- let z:=⁅a,y⁆
- have ey:z=⁅a,u⁆+k•y:=by unfold z y;conv_lhs=>rw[e,lad,lzs]
- have py:p•y=0:=by unfold y;rw[←lie_nsmul,px,lie_zero]
- have aux (v:L) (hn:v≠0) (hpv:p•v=0) (he:⁅a,v⁆=k•v):k•x=0:=by
-   apply kill px
-   exact (Int.dvd_neg.mp (Hy h a v (-k) (by rw[neg_smul,←lie_skew v a,he]) hn hpv))
- by_cases hk:(p:ℤ)∣k
- · exact kill px hk
- have h1:y∉D:=fun hv=>hk (HO hx (by rw[px];exact D.zero_mem)
-   ((D.add_mem_cancel_left du).mp (e▸(show ⁅a,x⁆∈D from hv))))
- have hz:z≠0:=fun h0=>hk (HO h1 (by rw[py];exact D.zero_mem)
-   ((D.add_mem_cancel_left da).mp (by rw[←ey,h0];exact D.zero_mem)))
- exact aux z hz (by unfold z;rw[←lie_nsmul,py,lie_zero])
-     (by conv_lhs=>rw[ey,lad,hu,za',lzs])
-end High
-namespace High.Wl
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
- {X T Y:L} {H:LieSubalgebra ℤ L} (t:Wl p f X T Y H)
-include t
-lemma nt:p•T≠0:=fun h=>t.nx (by rw[←t.norm,←lie_nsmul,h,lie_zero])
-lemma pt:p•p•T=0:=by rw[←ms0,←sq,t.hp2 t.ht]
-lemma pz:p•(p^2:ℕ)•X=0:=(t.kerSoc t.ez).2
-lemma cz (x:L):⁅x,(p^2:ℕ)•X⁆=0:=by rw[←lie_skew,(t.kerSoc t.ez).1,ngz]
-lemma coords {a:L} (ha:p•a=0):
-   ∃i j k:ℤ,a=i•(p^2:ℕ)•X+j•p•T+k•Y:=by
- have:=t.root.small.finite
- obtain⟨b,hb,pb,i,rfl⟩:=t.tors ha
- have ct:nC (zmultiples T)=p^2:=by
-   rw[Nat.card_zmultiples];exact Hf (n:=1) (by rw[p1'];exact t.nt) (t.hp2 t.ht)
- have he:zmultiples T⊔zmultiples Y=H.toSubmodule.toAddSubgroup:=
-   eq_of_le_of_card_ge (sup_le (zmultiples_le.mpr t.ht) (zmultiples_le.mpr t.hy)) (by
-     rw[HP t.ny (by rw[t.py];exact zero_mem _),ct,←psc];exact t.hc.le)
- have hm:b∈zmultiples T⊔zmultiples Y:=he.ge hb
- obtain⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩:=mem_sup.mp hm
- change p•(j•T+k•Y)=0 at pb
- rw[sa',sc' p j,sc' p k,t.py,sz0,a0'] at pb
- obtain⟨l,rfl⟩:=Hw t.nt t.pt pb
- exact⟨i,l,k,by change _+(((p:ℤ)*l)•T+k•Y)=_;rw[mc',ms0,nzs,add_assoc]⟩
-lemma outsideD:Y∉zmultiples ((p^2:ℕ)•X)⊔zmultiples (p•T):=by
- intro hm
- obtain⟨_,⟨i,hi⟩,_,⟨j,hj⟩,he⟩:=mem_sup.mp hm
- rw[←hi,←hj] at he
- change i•(p^2:ℕ)•X+j•p•T=Y at he
- have e:i•(p^2:ℕ)•X=0:=t.kzero
-   (by rw[eq_sub_of_add_eq he];exact H.sub_mem t.hy (H.smul_mem _ (H.nsmul_mem t.ht _)))
-   (by rw[mz',t.ez,sz0])
- rw[e,za'] at he
- exact t.ny (he▸(zmultiples T).zsmul_mem ((zmultiples T).nsmul_mem (mem_zmultiples _) p) j)
-lemma act (a:L) (ha:⁅a,p•T⁆∈zmultiples ((p^2:ℕ)•X)):
-   ∃i j:ℤ,⁅a,Y⁆=i•(p^2:ℕ)•X+j•p•T:=by
- obtain⟨i,j,k,e⟩:=t.coords (show p•⁅a,Y⁆=0 by rw[←lie_nsmul,t.py,lie_zero])
- obtain⟨l,hl⟩:=ha
- change l•(p^2:ℕ)•X=_ at hl
- have h0:k•Y=0:=by
-   refine Wm t.root.small.five t.outsideD t.py ?_ ?_ e ?_
-   · exact mem_sup.mpr ⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩
-   · rw[lad,lzs,t.cz,sz0,za',lzs,←hl]
-     exact mem_sup.mpr ⟨_,⟨j*l,ms0 _ _ _⟩,0,zero_mem _,a0' _⟩
-   · rw[lad,lzs,t.cz,sz0,za',lzs,←hl,lzs,lzs,t.cz,sz0,sz0]
- exact⟨i,j,by rwa[h0,a0'] at e⟩
-lemma brackets:⁅T,Y⁆=0∧∃d e:ℤ,⁅X,Y⁆=d•(p^2:ℕ)•X+e•p•T:=by
- obtain⟨d,e,hxy⟩:=t.act X (by rw[lie_nsmul,t.norm];exact mem_zmultiples _)
- refine⟨?_,d,e,hxy⟩
- obtain⟨l,k,hty⟩:=t.act T (by rw[lie_nsmul,lie_self,sz0];exact zero_mem _)
- have h0:l•(p^2:ℕ)•X=0:=t.kzero
-   (by rw[eq_sub_of_add_eq hty.symm];exact H.sub_mem (H.lie_mem t.ht t.hy) (H.smul_mem _ (H.nsmul_mem t.ht _)))
-   (by rw[mz',t.ez,sz0])
- rw[h0,za'] at hty
- obtain⟨i,j,c,hxt⟩:=t.coords (show p•(⁅X,T⁆-p•X)=0 by rw[smul_sub,t.norm,←ms0,←sq,ss'])
- have a:⁅⁅X,T⁆,Y⁆=0:=by
-   rw[sub_eq_iff_eq_add.mp hxt]
-   simp only[adl,zsl,←lie_skew Y ((p^2:ℕ)•X),t.cz,nsmul_lie,←lie_nsmul,
-     t.py,lie_zero,lie_self,sz0,a0',za',ngz]
-   rw[sq,ms0,t.py,sz0,lie_zero,sz0]
- have b:⁅T,⁅X,Y⁆⁆=0:=by rw[hxy,lad,lzs,t.cz,lzs,lie_nsmul,lie_self,sz0,sz0,sz0,a0']
- have eq:=leibniz_lie X T Y
- rw[a,b,a0',hty,lzs,lie_nsmul,t.norm] at eq
- rw[hty,kill t.pt (Hw t.nx t.pz eq)]
-end High.Wl
-namespace High
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q] {f:L→ₗ⁅ℤ⁆ Q}
- {X T Y:L} {H:LieSubalgebra ℤ L}
-structure Wn (p:ℕ) {L:Type} [LieRing L] (X T Y:L) (c e:ℤ):Prop where
- card:nC L=p^6
- top:(p^2:ℕ)•X≠0
- px:(p^3:ℕ)•X=0
- pt:p•p•T=0
- py:p•Y=0
- xt:⁅X,T⁆=p•X+c•Y
- xy:⁅X,Y⁆=e•p•T
- ty:⁅T,Y⁆=0
- unit:(e:Fp p)≠0
-namespace Wl
-variable (t:Wl p f X T Y H)
-include t
-lemma unit {d e:ℤ} (hxy:⁅X,Y⁆=d•(p^2:ℕ)•X+e•p•T):(e:Fp p)≠0:=by
- have:=t.toThin.small.finite
- have:=t.root.small.finite
- intro he
- rw[kill t.pt ((ZMod.intCast_zmod_eq_zero_iff_dvd e p).mp he),a0'] at hxy
- let B:=(H.map f).toSubmodule.toAddSubgroup
- let A:=lsoc p Q⊓B
- have hy:f Y∈A:=by
-   refine⟨⟨?_,by rw[←mn',t.py,m0']⟩,⟨Y,t.hy,rfl⟩⟩
-   intro x
-   obtain⟨u,rfl⟩:=t.surj x
-   obtain⟨i,v,hv,rfl⟩:=t.hs.1 u
-   have vspan:zmultiples T⊔zmultiples Y=H.toSubmodule.toAddSubgroup:=by
-     apply eq_of_le_of_card_ge (sup_le (zmultiples_le.mpr t.ht) (zmultiples_le.mpr t.hy))
-     rw[HP t.ny (by rw[t.py];exact zero_mem _),Nat.card_zmultiples,
-       Hf (p:=p) (n:=1) (x:=T) (by rw[p1'];exact t.nt) (t.hp2 t.ht),←psc]
-     exact t.hc.le
-   obtain⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩:=mem_sup.mp (vspan.ge hv)
-   change ⁅f Y,f (i•X+(j•T+k•Y))⁆=0
-   rw[←f.map_lie,←lie_skew,adl,adl,zsl,zsl,zsl,lie_self,
-     t.brackets.1,hxy,sz0,sz0,a0',a0',mN',mz',mz',t.ez,sz0,sz0,ngz]
- have ht:p•f T∈A:=⟨t.toThin.pow (f T) ,(H.map f).nsmul_mem ⟨T,t.ht,rfl⟩ _⟩
- have hn:p•f T≠0:=fun e=>t.nt (t.kzero (H.nsmul_mem t.ht _) (by rw[mn',e]))
- have ho:f Y∉zmultiples (p•f T):=by
-   rintro⟨i,hi⟩
-   change i•p•f T=f Y at hi
-   have eq:Y-i•p•T=0:=t.kzero (H.sub_mem t.hy (H.smul_mem _ (H.nsmul_mem t.ht _)))
-     (by rw[mS',mz',mn',hi,ss'])
-   exact t.ny ((sez.mp eq).symm▸(zmultiples T).zsmul_mem ((zmultiples T).nsmul_mem (mem_zmultiples _) p) i)
- have cr:=Hj t.toThin.small ht hn hy ho
- have eq:A=lsoc p Q:=eq_of_le_of_card_ge inf_le_left (by
-   rw[t.toThin.soc];exact (Nat.le_log_iff_pow_le hp.out.one_lt Nat.card_pos.ne').mp cr)
- exact t.img.2 ((eq.ge (t.toThin.pow (f X))).2)
-lemma short:∃(x a y:L) (c e:ℤ),Wn p x a y c e:=by
- obtain⟨hty,d,e,hxy⟩:=t.brackets
- have he:=t.unit hxy
- obtain⟨j,b,c,hxt⟩:=t.coords (show p•(⁅X,T⁆-p•X)=0 by rw[smul_sub,t.norm,←ms0,←sq,ss'])
- let B:=b+c*d
- let x:=X+B•T
- let a:=T-j•p•T
- let y:=Y-d•p•T
- have pa:p•a=p•T:=by unfold a;rw[smul_sub,sc' p j,t.pt,sz0,s0']
- have px:(p^2:ℕ)•x=(p^2:ℕ)•X:=by
-   unfold x;rw[sa',sc' (p^2:ℕ) B,t.hp2 t.ht,sz0,a0']
- refine⟨x,a,y,c,e,t.root.1,by rw[px];exact t.nx,by rw[pow_succ',ms0,px,t.pz],
-   by rw[pa,t.pt],by unfold y;rw[smul_sub,t.py,sc' p d,t.pt,sz0,s0'],?_,?_,?_,he⟩
- · unfold x a y B
-   rw[adl,lie_sub,lzs,lie_nsmul,t.norm,zsl,lie_sub,lzs,lie_nsmul,lie_self,
-     sz0,sz0,s0',sz0,a0',sub_eq_iff_eq_add.mp hxt]
-   module
- · rw[pa]
-   unfold x y
-   rw[adl,lie_sub,lzs,lie_nsmul,t.norm,zsl,lie_sub,lzs,lie_nsmul,lie_self,
-     hty,sz0,sz0,s0',sz0,a0',hxy]
-   abel
- · unfold a y
-   simp only[sub_lie,lie_sub,zsl,lzs,nsmul_lie,lie_nsmul,lie_self,hty,sz0,s0']
-end Wl
-end High
-namespace High.Wn
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {X T Y:L} {c e:ℤ}
- (h:Wn p X T Y c e)
-include h
-lemma pz:p•(p^2:ℕ)•X=0:=by rw[←ms0,←pow_succ',h.px]
-lemma pxt:p•⁅X,T⁆=(p^2:ℕ)•X:=by
- rw[h.xt,sa',sc' p c,h.py,sz0,a0',←ms0,←sq]
-lemma pxy:p•⁅X,Y⁆=0:=by rw[←lie_nsmul,h.py,lie_zero]
-lemma nt:p•T≠0:=fun he=>h.top (by rw[←h.pxt,←lie_nsmul,he,lie_zero])
-lemma yt:⁅Y,T⁆=0:=by rw[←lie_skew,h.ty,ngz]
-lemma yx:⁅Y,X⁆=-(e•p•T):=by rw[←lie_skew,h.xy]
-lemma tx:⁅T,X⁆=-(p•X+c•Y):=by rw[←lie_skew,h.xt]
-lemma eval (a b d i j k:ℤ):
-   ⁅a•X+b•T+d•Y,i•X+j•T+k•Y⁆=
-   (a*j-i*b)•(p•X+c•Y)+(a*k-i*d)•e•p•T:=by
- simp only[adl,lad,zsl,lzs,h.yt,h.ty,h.yx,h.tx,h.xt,h.xy,lie_self,sz0]
- module
-lemma central {a b d:ℤ} (hc:∀x:L,⁅x,a•X+b•T+d•Y⁆=0):
-   (p:ℤ)^2∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
- have ht:=hc T
- rw[lad,lad,lzs,lzs,lzs,lie_self,h.ty,sz0,sz0,
-   a0',a0',←lie_skew T X,smul_neg,neg_eq_zero] at ht
- have ho:addOrderOf ⁅X,T⁆=p^2:=
-   Hf (n:=1) (by rw[p1',h.pxt];exact h.top)
-     (by rw[sq,ms0,h.pxt,h.pz])
- rw[←addOrderOf_dvd_iff_zsmul_eq_zero,ho,ipw] at ht
- have hx:=hc X
- rw[lad,lad,lzs,lzs,lzs,lie_self,sz0,za'] at hx
- have hh:=ca' (fun z=>p•z) hx
- simp only[sa',sc' p b,sc' p d,h.pxt,h.pxy,sz0,a0'] at hh
- obtain⟨j,rfl⟩:=Hw h.top h.pz hh
- rw[mc' (p:ℤ),ms0,nzs,h.pxt,h.xy] at hx
- have hd:=ca' (fun z=>⁅X,z⁆) hx
- simp only[lad,lzs,lie_nsmul,lie_self,sz0,h.pxt,za',lie_zero] at hd
- rw[←ms0] at hd
- have dd:=((Nat.prime_iff_prime_int.mp hp.out).dvd_mul.mp (Hw h.top h.pz hd)).resolve_right
-   (mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h.unit)
- rw[←ms0 d,kill h.pt (dvd_mul_of_dvd_left dd _),a0'] at hx
- exact⟨ht,by rw[sq];exact mul_dvd_mul_left _ (Hw h.top h.pz hx),dd⟩
-lemma test {a b d:ℤ} (hz:a•X+b•T+d•Y=0):
-   (p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
- obtain⟨-,hb,hd⟩:=h.central (a:=a) (b:=b) (d:=d) (by intro x;rw[hz,lie_zero])
- have bt:b•T=0:=by
-   obtain⟨j,hj⟩:=hb
-   rw[hj,mc',ms0,sq,ms0,nzs,nzs,h.pt,sz0]
- rw[bt,kill h.py hd,a0',a0',←addOrderOf_dvd_iff_zsmul_eq_zero,
-   Hf h.top h.px,ipw] at hz
- exact⟨hz,hb,hd⟩
-end High.Wn
-namespace High.Mini
-abbrev V:=ℤ×ℤ×ℤ
-def red (p:ℕ):V→+ZMod (p^3)×ZMod (p^2)×Fp p:=AddMonoidHom.mk'
- (fun v=>(v.1,v.2.1,v.2.2)) (by intro a b;simp)
-def M (p:ℕ) (_c _e:ℤ):=V ⧸ (red p).ker
-variable (p:ℕ) (c e:ℤ)
-instance:AddCommGroup (M p c e):=inferInstanceAs (AddCommGroup (V ⧸ (red p).ker))
-def q:V→+M p c e:=QuotientAddGroup.mk' _
-def mk (x y z:ℤ):=q p c e (x,y,z)
-def X:=mk p c e 1 0 0
-def T:=mk p c e 0 1 0
-def Y:=mk p c e 0 0 1
-def U:=(p:ℤ)•X p c e+c•Y p c e
-def D:=e•(p:ℤ)•T p c e
-lemma ker (a b d:ℤ):(a,b,d)∈(red p).ker↔(p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
- change ((a:ZMod (p^3)),(b:ZMod (p^2)),(d:Fp p))=(0,0,0)↔_
- rw[Prod.mk.injEq,Prod.mk.injEq,ZMod.intCast_zmod_eq_zero_iff_dvd,
-   ZMod.intCast_zmod_eq_zero_iff_dvd,ZMod.intCast_zmod_eq_zero_iff_dvd,ipw,ipw]
-lemma kernel (a b d:ℤ):mk p c e a b d=0↔(p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=
- (qez _).trans (ker p a b d)
-lemma cover (v:M p c e):∃a b d:ℤ,v=mk p c e a b d:=by
- obtain⟨⟨a,b,d⟩,hv⟩:=QuotientAddGroup.mk'_surjective (red p).ker v
- exact⟨a,b,d,hv.symm⟩
-lemma scale (i a b d:ℤ):i•mk p c e a b d=mk p c e (i*a) (i*b) (i*d):=by
- unfold mk;rw[←mz'];simp[zsmul_eq_mul]
-lemma add (a b d x y z:ℤ):mk p c e a b d+mk p c e x y z=mk p c e (a+x) (b+y) (d+z):=
- (mA' (q p c e) _ _).symm
-lemma expand (a b d:ℤ):mk p c e a b d=a•X p c e+b•T p c e+d•Y p c e:=by
- simp only[X,T,Y,scale,add,mo1,mu0,a0',za']
-lemma px:((p:ℤ)^3)•X p c e=0:=by rw[X,scale,kernel];simp
-lemma pt:((p:ℤ)^2)•T p c e=0:=by rw[T,scale,kernel];simp
-lemma py:(p:ℤ)•Y p c e=0:=by rw[Y,scale,kernel];simp
-lemma pu:((p:ℤ)^2)•U p c e=0:=by
- rw[U,sa',←ms0,←psc,px,sc' _ c,sq,ms0,py,sz0,sz0,a0']
-lemma pd:(p:ℤ)•D p c e=0:=by rw[D,sc' (p:ℤ) e,←ms0 (p:ℤ),←sq,pt,sz0]
-lemma card [hp:PP p]:nC (M p c e)=p^6:=by
- have sur:Surjective (red p):=by
-   rintro⟨x,y,z⟩
-   exact⟨(x.val,y.val,z.val),by change ((↑(x.val:ℤ):ZMod (p^3)),(↑(y.val:ℤ):ZMod (p^2)),(↑(z.val:ℤ):Fp p))=_;simp⟩
- change nC (V ⧸ (red p).ker)=_
- rw[←AddSubgroup.index_eq_card,AddSubgroup.index_ker,AddMonoidHom.range_eq_top.mpr sur,
-   AddSubgroup.card_top,ncp,ncp,ncz,ncz,ncz]
- ring
-instance [hp:PP p]:Finite (M p c e):=Nat.finite_of_card_ne_zero
- (by rw[card];exact pow_ne_zero _ hp.out.ne_zero)
-end High.Mini
-namespace High.Mini
-variable (p:ℕ) (c e:ℤ)
-def B (a b:V):M p c e:=
- (a.1*b.2.1-b.1*a.2.1)•U p c e+(a.1*b.2.2-b.1*a.2.2)•D p c e
-lemma flip (a b:V):B p c e a b=-B p c e b a:=by unfold B;module
-def bil:V→+V→+M p c e:=AddMonoidHom.mk' (fun a=>
- AddMonoidHom.mk' (B p c e a) (by
-   intro b d
-   simp only[B,Prod.fst_add,Prod.snd_add]
-   module)) (by
-     intro a b
-     ext d
-     change B p c e (a+b) d=B p c e a d+B p c e b d
-     simp only[B,Prod.fst_add,Prod.snd_add];module)
-lemma vanish {a:V} (ha:a∈(red p).ker) (b:V):B p c e a b=0:=by
- obtain⟨x,y,z⟩:=a
- obtain⟨⟨u,rfl⟩,⟨v,rfl⟩,⟨w,rfl⟩⟩:=(ker p x y z).mp ha
- calc
-   _=((p:ℤ)*u*b.2.1-b.1*v)•(((p:ℤ)^2)•U p c e)+
-       ((p:ℤ)^2*u*b.2.2-b.1*w)•((p:ℤ)•D p c e):=by unfold B;module
-   _=_:=by rw[pu,pd];simp
-def bracket:M p c e→+M p c e→+M p c e:=
- let f:V→+M p c e→+M p c e:=AddMonoidHom.mk' (fun a=>
-   QuotientAddGroup.lift (red p).ker (bil p c e a) (by
-     intro b hb
-     change B p c e a b=0
-     rw[flip,vanish p c e hb,ngz])) (by
-       intro a b
-       apply AddMonoidHom.ext
-       intro x
-       obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
-       exact DFunLike.congr_fun (mA' (bil p c e) a b) v)
- QuotientAddGroup.lift (red p).ker f (by
-   intro a ha
-   apply AddMonoidHom.ext
-   intro x
-   obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
-   exact vanish p c e ha v)
-lemma triple (x y z:V):bracket p c e (q p c e x) (bracket p c e (q p c e y) (q p c e z))=
-   (y.1*z.2.1-z.1*y.2.1)•((p:ℤ)•((-x.2.1)•U p c e)+c•(x.1•D p c e))+
-   (y.1*z.2.2-z.1*y.2.2)•(e•(p:ℤ)•(x.1•U p c e)):=by
- change bracket p c e (q p c e x) (B p c e y z)=_
- have a:bracket p c e (q p c e x) (X p c e)=(-x.2.1)•U p c e+(-x.2.2)•D p c e:=by
-   change B p c e x (1,0,0)=_;simp[B]
- have b:bracket p c e (q p c e x) (T p c e)=x.1•U p c e:=by
-   change B p c e x (0,1,0)=_;simp[B]
- have d:bracket p c e (q p c e x) (Y p c e)=x.1•D p c e:=by
-   change B p c e x (0,0,1)=_;simp[B]
- rw[B,mA',mz',mz',U,D,mA',mz',mz',mz',mz',a,b,d]
- rw[sa' (p:ℤ),sc' (p:ℤ) (-x.2.2),pd,sz0,a0']
- rfl
-lemma skew (x y:M p c e):bracket p c e x y=-bracket p c e y x:=by
- obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
- obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker y
- exact flip p c e a b
-instance:LieRing (M p c e) where
- bracket x y:=bracket p c e x y
- add_lie x y z:=DFunLike.congr_fun (mA' (bracket p c e) x y) z
- lie_add x y z:=mA' (bracket p c e x) y z
- lie_self x:=by
-   obtain⟨a,b,d,rfl⟩:=cover p c e x
-   change B p c e (a,b,d) (a,b,d)=_
-   simp[B]
- leibniz_lie x y z:=by
-   obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
-   obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker y
-   obtain⟨d,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker z
-   change bracket p c e (q p c e a) (bracket p c e (q p c e b) (q p c e d))=
-     bracket p c e (bracket p c e (q p c e a) (q p c e b)) (q p c e d)+
-     bracket p c e (q p c e b) (bracket p c e (q p c e a) (q p c e d))
-   rw[skew p c e (bracket _ _ _ _ _),triple,triple,triple]
-   module
-end High.Mini
-namespace High.Mini
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {x t y:L} {c e:ℤ}
- (h:Wn p x t y c e)
-def image (h:Wn p x t y c e):M p c e→+L:=by
- let f:V→+L:=AddMonoidHom.mk' (fun v=>
-   v.1•x+v.2.1•t+v.2.2•y) (by
-     intro a b;simp only[Prod.fst_add,Prod.snd_add,as'];abel)
- refine QuotientAddGroup.lift (red p).ker f ?_
- rintro⟨a,b,d⟩ hv
- obtain⟨⟨i,rfl⟩,⟨j,rfl⟩,⟨k,rfl⟩⟩:=(ker p a b d).mp hv
- change ((p:ℤ)^3*i)•x+((p:ℤ)^2*j)•t+((p:ℤ)*k)•y=0
- rw[mc' _ i,mc' _ j,mc' _ k,ms0,ms0 j,ms0 k,←ipw]
- simp only[sq,ms0 (p:ℤ),nzs,h.px,h.pt,h.py,sz0,a0']
-lemma HK (a b d:ℤ):image h (mk p c e a b d)=a•x+b•t+d•y:=rfl
-lemma lie (p:ℕ) (c e a b d i j k:ℤ):
-   ⁅mk p c e a b d,mk p c e i j k⁆=(a*j-i*b)•U p c e+(a*k-i*d)•D p c e:=rfl
-def morph (h:Wn p x t y c e):M p c e→ₗ⁅ℤ⁆ L:=
- ⟨(image h).toIntLinearMap,fun {a b}=>by
-   change image h ⁅a,b⁆=⁅image h a,image h b⁆
-   obtain⟨v,w,u,rfl⟩:=cover p c e a
-   obtain⟨v',w',u',rfl⟩:=cover p c e b
-   rw[lie,HK,HK,h.eval]
-   simp only[U,D,X,T,Y,mA',mz',HK,zs0,os1,za',a0',nzs,mn']⟩
-def equiv (h:Wn p x t y c e):M p c e≃ₗ⁅ℤ⁆ L:=by
- have:=Nat.finite_of_card_ne_zero (α:=L) (by rw[h.card];exact pow_ne_zero _ hp.out.ne_zero)
- refine LieEquiv.ofBijective (morph h) ((nbi _).mpr
-   ⟨?_,(card p c e).trans h.card.symm⟩)
- intro a b he
- rw[←sez]
- rw[←sez,←mS'] at he
- change image h (a-b)=0 at he
- obtain⟨v,w,u,eq⟩:=cover p c e (a-b)
- rw[eq,HK] at he
- rw[eq,kernel]
- exact h.test he
-lemma frame (p:ℕ) [hp:PP p] (c e:ℤ) (he:(e:Fp p)≠0):
-   Wn p (X p c e) (T p c e) (Y p c e) c e:=by
- refine⟨card p c e,?_,?_,?_,?_,?_,?_,?_,he⟩
- · rw[←nzs,ipw,X,scale,ne_eq,kernel,mo1]
-   intro ht
-   exact (Nat.not_dvd_of_pos_of_lt (ppo hp.out.pos 2) (npt hp.out.one_lt
-     (by decide:2<3))) (Int.natCast_dvd_natCast.mp (by rw[ipw,ipw];exact ht.1))
- · rw[←nzs,ipw,px]
- · rw[←ms0,←sq,←nzs,ipw,pt]
- · rw[←nzs,py]
- · rw[X,T,lie];simp[U,X]
- · rw[X,Y,lie];simp[D]
- · rw[T,Y,lie];simp
-end High.Mini
 namespace High
 variable {p:ℕ} [hp:PP p]
 abbrev BT:=Option Bool
-def cc:BT→ℤ
+noncomputable def cc:BT→ℤ
  | none=>0
  | some _=>1
-def ee (n:Fp p):BT→ℤ
+noncomputable def ee (n:Fp p):BT→ℤ
  | some true=>n.val
  | _=>1
 lemma nsq (h5:5≤ p):∃n:Fp p,¬IsSquare n:=
@@ -6023,305 +1888,6 @@ lemma Wp {n:Fp p} (hn:¬IsSquare n) (i j:BT) {u:Fp p} (hu:u≠0)
  · exact hn ⟨u,he⟩
  · exact hn ⟨u⁻¹,by field_simp;linear_combination-he⟩
 end High
-namespace High.Wn
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {X T Y:L} {c e:ℤ}
- (h:Wn p X T Y c e)
-include h
-lemma new (u v:ℤ) {a d:ℤ} (hu:(u:Fp p)≠0)
-   (h1:(u:Fp p)*c=a*v) (h2:(u:Fp p)*v*e=d) (hd:(d:Fp p)≠0):
-   Wn p (u•X) T (v•Y) a d:=by
- refine⟨h.card,by rw[sc'];exact HH h.pz h.top hu,
-   by rw[sc',h.px,sz0],h.pt,by rw[sc',h.py,sz0],?_,?_,
-   by rw[lzs,h.ty,sz0],hd⟩
- · rw[zsl,h.xt,sa',sc' p u,←ms0 u c,←ms0 a v,HG (b:=a*v) h.py
-     (by rw[Int.cast_mul,Int.cast_mul];exact h1)]
- · rw[zsl,lzs,h.xy,←ms0,←ms0]
-   exact HG h.pt (by rw[Int.cast_mul,Int.cast_mul];exact h2)
-lemma normalize (h5:5≤ p) {n:Fp p} (hn:¬IsSquare n):
-   ∃(i:BT) (x t y:L),Wn p x t y (cc i) (ee n i):=by
- by_cases hc:(c:Fp p)=0
- · exact⟨none,_,_,_,h.new 1 ((e:Fp p)⁻¹).val (by simp)
-     (by simp[cc,hc]) (by simp[ee,h.unit]) (eunit hn none)⟩
- obtain⟨i,u,hu,he⟩:=Wo h5 hn _ (mn0 hc h.unit)
- refine⟨some i,_,_,_,h.new u.val (u.val*c) (by simpa) ?_ ?_ (eunit hn _)⟩
- · simp[cc]
- · simp only[Int.cast_mul,Int.cast_natCast,ZMod.natCast_zmod_val]
-   rw[←he];ring
-end High.Wn
-namespace High.Wn
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] {X T Y:L} {c e:ℤ}
- (h:Wn p X T Y c e)
-include h
-lemma span (x:L):∃a b d:ℤ,x=a•X+b•T+d•Y:=by
- obtain⟨v,rfl⟩:=(Mini.equiv h).surjective x
- obtain⟨a,b,d,rfl⟩:=Mini.cover p c e v
- exact⟨a,b,d,rfl⟩
-lemma cz (x:L):⁅x,(p^2:ℕ)•X⁆=0:=by
- obtain⟨a,b,d,rfl⟩:=h.span x
- have hb:(p^2:ℕ)•⁅X,T⁆=0:=by rw[sq,ms0,h.pxt,h.pz]
- have hd:(p^2:ℕ)•⁅X,Y⁆=0:=by rw[sq,ms0,h.pxy,sz0]
- rw[←lie_skew,nsmul_lie,lad,lad,lzs,lzs,lzs,lie_self,sz0,za',sa',
-   sc' _ b,sc' _ d,hb,hd,sz0,sz0,a0',ngz]
-lemma act (a b d i j:ℤ):
-   ⁅a•X+b•T+d•Y,i•(p•X+c•Y)+j•p•T⁆=
-   (j*a-i*b)•(p^2:ℕ)•X+(i*c*a*e)•p•T:=by
- have u:⁅a•X+b•T+d•Y,p•X⁆=(-b)•(p^2:ℕ)•X:=by
-   rw[←lie_skew,nsmul_lie,lad,lad,lzs,lzs,lzs,lie_self,sz0,za',sa',
-     sc' _ b,sc' _ d,h.pxt,h.pxy,sz0,a0',neg_smul]
- have v:⁅a•X+b•T+d•Y,p•T⁆=a•(p^2:ℕ)•X:=by
-   rw[lie_nsmul,adl,adl,zsl,zsl,zsl,h.yt,lie_self,sz0,
-     sz0,a0',a0',sc',h.pxt]
- have w:⁅a•X+b•T+d•Y,Y⁆=a•e•p•T:=by
-   rw[adl,adl,zsl,zsl,zsl,h.ty,lie_self,h.xy,sz0,sz0,a0',a0']
- rw[lad,lzs,lzs,lad,lzs,u,v,w]
- module
-lemma act' (a b d i j:ℤ):
-   ⁅a•X+b•T+d•Y,i•(p^2:ℕ)•X+j•p•T⁆=
-   (j*a)•(p^2:ℕ)•X:=by
- rw[lad,lzs,h.cz,sz0,za',lzs,lie_nsmul,adl,adl,zsl,
-   zsl,zsl,h.yt,lie_self,sz0,sz0,a0',a0',sc' p a,h.pxt,ms0]
-lemma five:Five L:=by
- intro x y z w v
- obtain⟨a,b,d,rfl⟩:=h.span x
- obtain⟨i,j,k,rfl⟩:=h.span y
- obtain⟨l,m,n,rfl⟩:=h.span z
- obtain⟨r,s,t,rfl⟩:=h.span w
- rw[h.eval,←ms0 (a*k-i*d),←lie_skew _ (l•X+m•T+n•Y),h.act,neg_lie,
-   ←lie_skew _ (r•X+s•T+t•Y),h.act',neg_neg,←lie_skew _ v,lzs,h.cz,sz0,ngz]
-lemma cube (a b d:ℤ) (y:L):
-   let x:=a•X+b•T+d•Y
-   ⁅x,⁅x,⁅x,y⁆⁆⁆=(a*a*(c*e))•p•⁅x,y⁆:=by
- obtain⟨i,j,k,rfl⟩:=h.span y
- dsimp only
- rw[h.eval,←ms0 (a*k-i*d),h.act,h.act',sa',sc' p (a*j-i*b),
-   sc' p ((a*k-i*d)*e),h.pt,sz0,a0',sa',sc' p c,h.py,sz0,a0']
- rw[←ms0 p,←sq]
- module
-lemma invariant {x t y:L} {r s:ℤ} (g:Wn p x t y r s):
-   ∃u:Fp p,u≠0∧(r:Fp p)*s=u*u*((c:Fp p)*e):=by
- obtain⟨a,b,d,hx⟩:=h.span x
- have ca:(a:Fp p)≠0:=by
-   intro ha
-   have pt:(p^2:ℕ)•T=0:=by rw[sq,ms0,h.pt]
-   have py:(p^2:ℕ)•Y=0:=by rw[sq,ms0,h.py,sz0]
-   exact g.top (by rw[hx,sa',sa',sc' _ a,sc' _ b,sc' _ d,pt,py,
-                       kill h.pz ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp ha),sz0,sz0,a0',a0'])
- refine⟨a,ca,?_⟩
- have c1:=h.cube a b d t
- dsimp only at c1
- rw[←hx] at c1
- have c2:⁅x,⁅x,⁅x,t⁆⁆⁆=(r*s)•(p^2:ℕ)•x:=by
-   rw[g.xt,lad,lie_nsmul,lie_self,sz0,za',lzs,g.xy,lzs,lzs,
-     lie_nsmul,g.pxt,ms0]
- rw[c2,g.pxt,←sez,←sub_smul] at c1
- have eq:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr (Hw g.top g.pz c1)
- push_cast at eq
- exact sez.mp eq
-end High.Wn
-namespace High.Wn
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L] {X T Y:L} {c e:ℤ}
- (h:Wn p X T Y c e)
-include h
-lemma small:Bf p L:=⟨h.card.dvd,h.five⟩
-lemma Wq [Be p]:ldeg p L=p^3:=by
- have lo:p^3≤ ldeg p L:=le_of_not_gt fun e=>h.top (By h.small (a:=2) e _)
- let A:=zmultiples T⊔zmultiples Y
- have hny:Y∉zmultiples T:=by
-   rintro⟨i,hi⟩
-   change i•T=Y at hi
-   have hd:=(h.test (a:=0) (b:=i) (d:=-1) (by rw[hi];simp)).2.2
-   exact hp.out.ne_one (by simpa using (Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp
-     (show (p:ℤ)∣(↑(1:ℕ):ℤ) by simpa using hd))))
- have ca:nC A=p^3:=by
-   unfold A
-   rw[HP hny (by rw[h.py];exact zero_mem _),Nat.card_zmultiples,
-     Hf (p:=p) (n:=1) (x:=T) (by rw[p1'];exact h.nt) (by rw[sq,ms0,h.pt]),←psc]
- have hab:∀a∈A,∀b∈A,⁅a,b⁆∈A:=by
-   intro a ha b hb
-   obtain⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp ha
-   obtain⟨_,⟨k,rfl⟩,_,⟨l,rfl⟩,rfl⟩:=mem_sup.mp hb
-   change ⁅i•T+j•Y,k•T+l•Y⁆∈A
-   simp only[adl,lad,zsl,lzs,h.ty,h.yt,lie_self,sz0,a0']
-   exact A.zero_mem
- refine lanti ((Hm h.small (asSub A hab) ?_).trans
-   (HW (by change _≤_*nC A;rw[ca,h.card,←pad]))) lo
- intro z hz hm
- obtain⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp (show z∈A from hm)
- change i•T+j•Y=0
- obtain⟨-,⟨a,rfl⟩,hd⟩:=h.central (a:=0) (b:=i) (d:=j) (fun x=>by
-   rw[zs0,za',←lie_skew,hz.1,ngz])
- rw[kill h.py hd,a0',mc',ms0,sq,ms0,nzs,nzs,h.pt,sz0]
-def ideal (h:Wn p X T Y c e):LieIdeal ℤ L where
- carrier:=(zmultiples ((p^2:ℕ)•X):Set L)
- zero_mem':=zero_mem _
- add_mem':=fun a b=>AddSubgroup.add_mem _ a b
- smul_mem':=fun n _ h=>AddSubgroup.zsmul_mem _ h n
- lie_mem:=by
-   rintro a _ ⟨i,rfl⟩
-   change ⁅a,i•(p^2:ℕ)•X⁆∈_
-   rw[lzs,h.cz,sz0]
-   exact zero_mem _
-lemma hidden (H:LieSubalgebra ℤ L) (hi:lindex H≤ p^2) (hz:(p^2:ℕ)•X∈H):p•T∈H:=by
- by_contra hn
- rw[BI] at hi
- obtain⟨-,hs⟩:=Hg (p:=p) (n:=1) (x:=T) (by rw[sq,ms0,h.pt]) _
-   (by rw[p1'];exact hn) hi
- obtain⟨i,u,hu,hx⟩:=hs.1 X
- obtain⟨j,v,hv,hy⟩:=hs.1 Y
- have q:=h.py
- rw[hy,sa',sc' p j] at q
- have hj:j•p•T=0:=by
-   rw[←nzs,←ms0];apply hs.2
-   rw[ms0,nzs,eq_neg_of_add_eq_zero_left q]
-   exact H.neg_mem (H.nsmul_mem hv p)
- obtain⟨d,rfl⟩:=Hw h.nt h.pt hj
- have hm:e•p•T∈H:=by
-   have ht:⁅T,v⁆=0:=by have t:=h.ty;rwa[hy,lad,lzs,lie_self,sz0,za'] at t
-   have hh:⁅X,v⁆∈H:=by rw[hx,adl,zsl,ht,sz0,za'];exact H.lie_mem hu hv
-   rw[←h.xy,hy,lad,lzs,mc',ms0,nzs,h.pxt]
-   exact H.add_mem (H.smul_mem _ hz) hh
- let l:ℤ:=((e:Fp p)⁻¹).val
- have e':l•e•p•T=p•T:=by
-   rw[←ms0,HG (b:=1) h.pt,os1]
-   simp[l,h.unit]
- exact hn (e'▸H.smul_mem l hm)
-end High.Wn
-namespace High.Wn
-open AddSubgroup
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L] [Finite L] {X T Y:L} {c e:ℤ}
- (h:Wn p X T Y c e)
-include h
-lemma sound [Be p]:Bc p L:=by
- let Q:=L ⧸ h.ideal
- let f:L→ₗ⁅ℤ⁆ Q:=⟨h.ideal.toSubmodule.mkQ,fun {_ _}=>rfl⟩
- have sur:Surjective f:=Submodule.mkQ_surjective _
- have ker (u:L):f u=0↔u∈zmultiples ((p^2:ℕ)•X):=
-   Submodule.Quotient.mk_eq_zero h.ideal.toSubmodule
- have sm:=h.small.image f sur
- have:=sm.finite
- have hz:f ((p^2:ℕ)•X)=0:=(ker _).mpr (mem_zmultiples _)
- have nt:f (p•T)≠0:=by
-   intro he
-   obtain⟨i,hi⟩:=(ker _).mp he
-   change i•(p^2:ℕ)•X=p•T at hi
-   exact h.top (by rw[←h.pxt,←lie_nsmul,←hi,lzs,h.cz,sz0])
- have sep:f (p•X)∉zmultiples (f (p•T)):=by
-   rintro⟨i,hi⟩
-   have he:f (p•X-i•p•T)=0:=by
-     change i•f (p•T)=f (p•X) at hi
-     rw[mS',mz',hi,ss']
-   obtain⟨j,hj⟩:=(ker _).mp he
-   change j•(p^2:ℕ)•X=_ at hj
-   have a:=ca' (fun v=>⁅T,v⁆) hj
-   simp only[lzs,h.cz,sz0,lie_sub,lie_nsmul,lie_self,s0'] at a
-   rw[←lie_skew T X,smul_neg,h.pxt,eq_comm,neg_eq_zero] at a
-   exact h.top a
- have soc (a:L):f (p•a)∈lsoc p Q:=by
-   have p2:(p^2:ℕ)•a∈zmultiples ((p^2:ℕ)•X):=by
-     obtain⟨i,j,k,rfl⟩:=h.span a
-     have t:(p^2:ℕ)•T=0:=by rw[sq,ms0,h.pt]
-     have y:(p^2:ℕ)•Y=0:=by rw[sq,ms0,h.py,sz0]
-     rw[sa',sa',sc' _ i,sc' _ j,sc' _ k,t,y,sz0,sz0,a0',a0']
-     exact⟨i,rfl⟩
-   refine⟨?_,by rw[←mn',←ms0,←sq];exact (ker _).mpr p2⟩
-   intro u
-   obtain⟨v,rfl⟩:=sur u
-   obtain⟨i,j,k,rfl⟩:=h.span a
-   obtain⟨r,s,t,rfl⟩:=h.span v
-   rw[←f.map_lie,nsmul_lie,h.eval,sa',sc' p (i*s-r*j),sc' p (i*t-r*k),
-     sc' p e,h.pt,sz0,sz0,a0',←h.xt,h.pxt,mz',hz,sz0]
- have layer (a:L):f (p•a)∈lLayer p Q 1:=
-   ⟨by rw[mn',p1'];exact BL sm _,soc a⟩
- have ht:f (p•T)∈lLayer p Q 2:=by
-   refine⟨Bg.mpr ?_,soc T⟩
-   intro H hi
-   let A:=H.comap f
-   have ha:lindex A≤ p^2:=by
-     rw[BI] at hi ⊢
-     exact (H.toSubmodule.toAddSubgroup.index_comap_of_surjective (f:=(f:L→+Q)) sur).trans_le hi
-   exact h.hidden A ha (by change f _∈H;rw[hz];exact H.zero_mem)
- refine⟨h.card,h.five,Q,_,f,sur,?_⟩
- rw[h.Wq]
- exact (Nat.lt_add_of_pos_right (ppo hp.out.pos _)).trans_le
-   (Hl sm (by decide:1≤2) ht nt (layer T) nt (layer X) sep)
-end High.Wn
-namespace High
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
- {X T Y:L} {c e:ℤ} {n:Fp p}
-lemma Wn.move (h:Wn p X T Y c e) (f:L≃ₗ⁅ℤ⁆ Q):
-   Wn p (f X) (f T) (f Y) c e:=by
- refine⟨(ncr (Equiv.ofBijective f f.bijective)).symm.trans h.card,?_,?_,?_,?_,?_,?_,?_,h.unit⟩
- · rw[←mn'];exact fun he=>h.top (f.injective (by rwa[m0']))
- · rw[←mn',h.px,m0']
- · rw[←mn',←mn',h.pt,m0']
- · rw[←mn',h.py,m0']
- · rw[←f.map_lie,h.xt,mA',mn',mz']
- · rw[←f.map_lie,h.xy,mz',mn']
- · rw[←f.map_lie,h.ty,m0']
-abbrev smallM (n:Fp p) (i:BT):=Mini.M p (cc i) (ee n i)
-lemma uniqueS (hn:¬IsSquare n) {i j:BT} (f:smallM n i≃ₗ⁅ℤ⁆ smallM n j):i=j:=by
- obtain⟨u,hu,he⟩:=(Mini.frame p (cc i) _ (eunit hn i)).invariant
-   ((Mini.frame p (cc j) _ (eunit hn j)).move f.symm)
- exact Wp hn i j hu he
-lemma Wr [Be p] {f:L→ₗ⁅ℤ⁆ Q} (h5:5≤ p) (hn:¬IsSquare n) (w:Ho p f)
-   (he:∀x:Q,(p^2:ℕ)•x=0):∃i:BT,Nonempty (smallM n i≃ₗ⁅ℤ⁆ L):=by
- have t:Tiny p f:=⟨w,w.thin h5 he⟩
- by_cases hw:∀x:L,(p^2:ℕ)•x=0
- · exact (t.noFlat h5 ⟨fun x=>⟨fun y=>by rw[nsmul_lie,t.flat hw],by rw[←ms0,←sq,hw]⟩,t.flat hw⟩).elim
- push Not at hw
- obtain⟨X,hx⟩:=hw
- obtain⟨H,hc⟩:=t.compl hx
- obtain⟨T,Y,ht⟩:=hc.triad h5
- obtain⟨x,a,y,c,e,h⟩:=ht.short
- obtain⟨i,u,v,w,h'⟩:=h.normalize h5 hn
- exact⟨i,⟨Mini.equiv h'⟩⟩
-end High
-section
-open High
-namespace High
-variable {p:ℕ} [hp:PP p] [b:Be p]
-def item (n:Fp p):Idx p⊕ BT→ Type
- | .inl i=>Model.M i
- | .inr j=>smallM n j
-instance (n:Fp p) (i:Idx p⊕ BT):LieRing (item n i):=by
- cases i<;>unfold item<;>infer_instance
-include b
-lemma apart {n:Fp p} (hn:¬IsSquare n) (i:Idx p) (j:BT) (e:Model.M i≃ₗ⁅ℤ⁆ smallM n j):
-   False:=by
- have h:=Mini.frame p (cc j) _ (eunit hn j)
- exact (Model.strict i).ne ((BA (Model.small i) h.small e).trans h.Wq).symm
-lemma catalogue {n:Fp p} (hn:¬IsSquare n) (h5:5≤ p):
-   ∃C:Bd p true,nC C.I=2*p+8:=by
- refine⟨{ I:=Idx p⊕ BT,obj:=item n,sound:=?_,part:=?_,inj:=?_,all:=?_ },?_⟩
- · rintro (i|i)
-   · exact Model.sound i h5
-   · exact (Mini.frame p (cc i) _ (eunit hn i)).sound
- · rintro (i|i)
-   · exact iff_of_true (Model.high i) rfl
-   · exact iff_of_true (Mini.frame p (cc i) _ (eunit hn i)).Wq.ge rfl
- · rintro (i|i) (j|j) ⟨e⟩
-   · exact ca' Sum.inl (Model.unique j e).symm
-   · exact (apart hn i j e).elim
-   · exact (apart hn j i e.symm).elim
-   · exact ca' Sum.inr (uniqueS hn (i:=i) (j:=j) e)
- · intro L l fin h hl
-   obtain⟨Q,lq,f,hs,⟨a,ha,eq⟩,_,hf,hlt⟩:=BF h5 h
-   have w:Ho p f:=⟨h,hs,eq▸pow_dvd_pow p ha,hf,hlt,hl.mpr rfl⟩
-   by_cases he:∃x:Q,(p^2:ℕ)•x≠0
-   · obtain⟨i,hi⟩:=HN w he
-     exact⟨.inl i,hi⟩
-   · push Not at he
-     obtain⟨i,hi⟩:=Wr h5 hn w he
-     exact⟨.inr i,hi⟩
- · change nC (Idx p⊕ BT)=_
-   rw[Nat.card_sum,HI,show nC BT=3 by rw[ncf];decide]
-end High
-theorem high_count (p:ℕ) [PP p] [Be p] (h5:5≤ p):
-   ∃C:Bd p true,nC C.I=2*p+8:=by
- obtain⟨n,hn⟩:=nsq h5
- exact catalogue hn h5
-end
 section
 variable {p:ℕ} [hp:PP p] [b:Be p]
 include b
@@ -6331,7 +1897,7 @@ theorem enumerate (h5:5≤ p) (C:∀t:Bool,Bd p t):
  classical
  let I:=Σ t,(C t).I
  let L:I→ Type:=fun i=>(C i.1).obj i.2
- let:∀i,LieRing (L i):=fun i=>(C i.1).lie i.2
+ let:∀i,LR (L i):=fun i=>(C i.1).lie i.2
  have hs:∀i:I,Bc p (L i):=fun i=>(C i.1).sound i.2
  choose A g fin e pair pg using fun i:I=>realize (hs i).small
  have ho (i:I):nC (A i)=p^6:=(ncr (e i)).trans (hs i).1
@@ -6380,11 +1946,11 @@ theorem combined (h5:5≤ p)
 end
 namespace Coord
 variable {p:ℕ} [hp:PP p]
-variable {V:Type} [AddCommGroup V] [Module (Fp p) V] [Finite V]
-lemma kill (p:ℕ) [PP p] {M:Type} [AddCommGroup M] [Module (Fp p) M]
+variable {V:Type} [ACg V] [Module (Fp p) V] [Finite V]
+lemma kill (p:ℕ) [PP p] {M:Type} [ACg M] [Module (Fp p) M]
    (x:M):p•x=0:=by
  rw[←Nat.cast_smul_eq_nsmul (Fp p),ZMod.natCast_self,zs0]
-def step (a b:Fp p):ℕ:=(a.val+b.val)/p
+noncomputable def step (a b:Fp p):ℕ:=(a.val+b.val)/p
 lemma Ws (a b:Fp p):(a+b).val+p*step a b=a.val+b.val:=by
  rw[ZMod.val_add]
  exact Nat.mod_add_div _ _
@@ -6419,11 +1985,11 @@ lemma Wv (n:ℕ) (x:Fp p):
  have h3:=Ws (n•x) x
  rw[Nat.succ_mul] at h2 ⊢
  omega
-def carry (p:ℕ) [PP p] {V:Type} [AddCommGroup V] [Module (Fp p) V]
+def carry (p:ℕ) [PP p] {V:Type} [ACg V] [Module (Fp p) V]
    [Finite V] (x y:V):V:=
  let e:=(Module.finBasis (Fp p) V).equivFun
  e.symm fun i=>(step (e x i) (e y i):Fp p)
-def digit (p:ℕ) [PP p] {V:Type} [AddCommGroup V] [Module (Fp p) V]
+def digit (p:ℕ) [PP p] {V:Type} [ACg V] [Module (Fp p) V]
    [Finite V] (n:ℕ) (x:V):V:=
  let e:=(Module.finBasis (Fp p) V).equivFun
  e.symm fun i=>((n*(e x i).val/p:ℕ):Fp p)
@@ -6451,11 +2017,11 @@ lemma WA (x:V):digit p p x=x:=by
  ext i
  simp[digit,Nat.mul_div_cancel_left _ hp.out.pos]
 lemma WB (x:V):digit p 0 x=0:=by simp[digit]
-def liftSum (p:ℕ) [PP p] {V M:Type} [AddCommGroup V] [Module (Fp p) V]
-   [Finite V] [AddCommGroup M] (f:V→ M) (x:V):M:=
+def liftSum (p:ℕ) [PP p] {V M:Type} [ACg V] [Module (Fp p) V]
+   [Finite V] [ACg M] (f:V→ M) (x:V):M:=
  let b:=Module.finBasis (Fp p) V
  ∑ i,(b.equivFun x i).val•f (b i)
-variable {M:Type} [AddCommGroup M]
+variable {M:Type} [ACg M]
 lemma WC (f:V→ M):liftSum p f 0=0:=by simp[liftSum]
 lemma WD (f:V→ M) (x y:V):
    liftSum p f x+liftSum p f y=liftSum p f (x+y)+p•liftSum p f (carry p x y):=by
@@ -6470,7 +2036,7 @@ end Coord
 namespace Coord
 section
 variable (p:ℕ) [hp:PP p]
- (V W:Type) [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ (V W:Type) [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
 structure WF where
  P:V→ₗ[Fp p] W
  K:V→ₗ[Fp p] V→ₗ[Fp p] W
@@ -6484,7 +2050,7 @@ variable {p V W}
 namespace WF
 variable (D:WF p V W)
 def Full:Prop:=
- ∀U:AddSubgroup W,(∀x,D.P x∈U)→(∀x y,D.K x y∈U)→
+ ∀U:ASg W,(∀x,D.P x∈U)→(∀x y,D.K x y∈U)→
    (∀x w,D.A x w∈U)→ U=⊤
 structure Ring (_D:WF p V W) where
  x:V
@@ -6493,22 +2059,22 @@ lemma Ring.ext {D:WF p V W} {a b:D.Ring} (hx:a.x=b.x) (hw:a.w=b.w):a=b:=by
  cases a
  cases b
  simp_all
-def equiv:D.Ring≃ V×W where
+noncomputable def equiv:D.Ring≃ V×W where
  toFun u:=(u.x,u.w)
  invFun b:=⟨b.1,b.2⟩
  left_inv _:=rfl
  right_inv _:=rfl
 variable [Finite V]
-instance [Finite W]:Finite D.Ring:=D.equiv.finite_iff.mpr inferInstance
+noncomputable instance [Finite W]:Finite D.Ring:=D.equiv.finite_iff.mpr inferInstance
 omit [Finite V] in
 lemma card [Finite W]:nC D.Ring=nC V*nC W:=
  (ncr D.equiv).trans (ncp _ _)
 private def add (a b:D.Ring):D.Ring:=
  ⟨a.x+b.x,a.w+b.w+D.P (carry p a.x b.x)⟩
-instance:Zero D.Ring:=⟨⟨0,0⟩⟩
-instance:Add D.Ring:=⟨D.add⟩
-instance:Neg D.Ring:=⟨fun a=>⟨-a.x,-a.w-D.P (carry p (-a.x) a.x)⟩⟩
-instance:AddCommGroup D.Ring where
+noncomputable instance:Zero D.Ring:=⟨⟨0,0⟩⟩
+noncomputable instance:Add D.Ring:=⟨D.add⟩
+noncomputable instance:Neg D.Ring:=⟨fun a=>⟨-a.x,-a.w-D.P (carry p (-a.x) a.x)⟩⟩
+noncomputable instance:ACg D.Ring where
  add_assoc a b c:=by
    apply Ring.ext
    · exact add_assoc _ _ _
@@ -6541,17 +2107,17 @@ instance:AddCommGroup D.Ring where
      abel
  nsmul:=nsmulRec
  zsmul:=zsmulRec
-def inc:W→+D.Ring where
+noncomputable def inc:W→+D.Ring where
  toFun w:=⟨0,w⟩
  map_zero':=rfl
  map_add' x y:=by
    change (⟨0,x+y⟩:D.Ring)=⟨0+0,x+y+D.P (carry p 0 0)⟩
    simp[Ww]
-def pr:D.Ring→+V where
+noncomputable def pr:D.Ring→+V where
  toFun x:=x.x
  map_zero':=rfl
  map_add' _ _:=rfl
-lemma inj:Injective D.inc:=fun _ _ h=>ca' Ring.w h
+lemma inj:Inj D.inc:=fun _ _ h=>ca' Ring.w h
 lemma nsmul (a:D.Ring) (n:ℕ):
    n•a=(⟨n•a.x,n•a.w+D.P (digit p n a.x)⟩:D.Ring):=by
  induction n with
@@ -6568,13 +2134,13 @@ lemma nsmul (a:D.Ring) (n:ℕ):
 lemma power (a:D.Ring):p•a=D.inc (D.P a.x):=by
  rw[nsmul,kill p a.x,kill p a.w,WA,za']
  rfl
-def bracket (a b:D.Ring):W:=D.K a.x b.x+D.A a.x b.w-D.A b.x a.w
+noncomputable def bracket (a b:D.Ring):W:=D.K a.x b.x+D.A a.x b.w-D.A b.x a.w
 @[simp] lemma WG (a b:D.Ring):(a+b).x=a.x+b.x:=rfl
 @[simp] lemma WH (a b:D.Ring):
    (a+b).w=a.w+b.w+D.P (carry p a.x b.x):=rfl
 @[simp] lemma WI (w:W):(D.inc w).x=0:=rfl
 @[simp] lemma WJ (w:W):(D.inc w).w=w:=rfl
-instance:LieRing D.Ring where
+noncomputable instance:LR D.Ring where
  bracket a b:=D.inc (D.bracket a b)
  add_lie a b c:=by
    rw[←mA']
@@ -6600,7 +2166,7 @@ lemma five:Five D.Ring:=by
  intro a b c d e
  simp only[WK,bracket,WI,WJ]
  simp[D.nil]
-def lift (x:V):D.Ring:=⟨x,0⟩
+noncomputable def lift (x:V):D.Ring:=⟨x,0⟩
 lemma WL (x:V):p•D.lift x=D.inc (D.P x):=D.power _
 lemma WM (x y:V):⁅D.lift x,D.lift y⁆=D.inc (D.K x y):=by
  rw[WK];simp[bracket,lift]
@@ -6613,18 +2179,18 @@ end
 end Coord
 namespace Coord
 section
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
- {V W T:Type} [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup T] [Module (Fp p) T]
-def bi (f:V→ T→ W) (h₁:∀x y z,f (x+y) z=f x z+f y z)
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+ {V W T:Type} [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W] [ACg T] [Module (Fp p) T]
+noncomputable def bi (f:V→ T→ W) (h₁:∀x y z,f (x+y) z=f x z+f y z)
    (h₂:∀x y z,f x (y+z)=f x y+f x z):V→ₗ[Fp p] T→ₗ[Fp p] W:=
  (AddMonoidHom.mk' (fun x=>(AddMonoidHom.mk' (f x) (h₂ x)).toZModLinearMap p)
    (fun x y=>lex' (h₁ x y))).toZModLinearMap p
-structure HF (p:ℕ) (V W L:Type) [AddCommGroup V] [AddCommGroup W] [LieRing L] where
+structure HF (p:ℕ) (V W L:Type) [ACg V] [ACg W] [LR L] where
  q:L→+V
  i:W→+L
- surj:Surjective q
- inj:Injective i
+ surj:Sur q
+ inj:Inj i
  exactness:∀a,q a=0↔a∈i.range
  pwr:∀a,p•a∈i.range
  br:∀a c:L,⁅a,c⁆∈i.range
@@ -6634,10 +2200,10 @@ namespace HF
 variable (F:HF p V W L) [Finite V]
 omit hp [Module (Fp p) V] [Module (Fp p) W] [Finite V] in
 lemma qi (w:W):F.q (F.i w)=0:=(F.exactness _).mpr ⟨_,rfl⟩
-def repr (a:L) (h:a∈F.i.range):W:=Classical.choose h
+noncomputable def repr (a:L) (h:a∈F.i.range):W:=Classical.choose h
 omit hp [Module (Fp p) V] [Module (Fp p) W] [Finite V] in
 lemma WO (a:L) (h:a∈F.i.range):F.i (F.repr a h)=a:=Classical.choose_spec h
-def s (x:V):L:=liftSum p (Function.surjInv F.surj) x
+noncomputable def s (x:V):L:=liftSum p (Function.surjInv F.surj) x
 omit [Module (Fp p) W] in
 lemma qs (x:V):F.q (F.s x)=x:=by
  have h (a:V):F.q (Function.surjInv F.surj a)=a:=Function.surjInv_eq _ _
@@ -6655,23 +2221,23 @@ lemma WR (x y:V) (z:L):⁅F.s (x+y),z⁆=⁅F.s x,z⁆+⁅F.s y,z⁆:=by
  rw[←adl,F.WQ,adl,nsmul_lie,F.killed (F.br _ _),a0']
 lemma WS (x:L) (y z:V):⁅x,F.s (y+z)⁆=⁅x,F.s y⁆+⁅x,F.s z⁆:=by
  rw[←lad,F.WQ,lad,lie_nsmul,F.killed (F.br _ _),a0']
-def power:V→ₗ[Fp p] W:=
+noncomputable def power:V→ₗ[Fp p] W:=
  (AddMonoidHom.mk' (fun x=>F.repr _ (F.pwr (F.s x))) (fun x y=>by
    apply F.inj
    rw[mA',F.WO,F.WO,F.WO,←sa',F.WQ,sa',F.killed (F.pwr _),a0'])
    ).toZModLinearMap p
-def comm:V→ₗ[Fp p] V→ₗ[Fp p] W:=
+noncomputable def comm:V→ₗ[Fp p] V→ₗ[Fp p] W:=
  bi (fun x y=>F.repr _ (F.br (F.s x) (F.s y)))
    (fun x y z=>by apply F.inj;rw[mA',F.WO,F.WO,F.WO,F.WR])
    (fun x y z=>by apply F.inj;rw[mA',F.WO,F.WO,F.WO,F.WS])
-def action:V→ₗ[Fp p] W→ₗ[Fp p] W:=
+noncomputable def action:V→ₗ[Fp p] W→ₗ[Fp p] W:=
  bi (fun x w=>F.repr _ (F.br (F.s x) (F.i w)))
    (fun x y z=>by apply F.inj;rw[mA',F.WO,F.WO,F.WO,F.WR])
    (fun x y z=>by apply F.inj;simp only[mA',F.WO,lad])
 lemma WT (x:V):F.i (F.power x)=p•F.s x:=F.WO _ _
 lemma WU (x y:V):F.i (F.comm x y)=⁅F.s x,F.s y⁆:=F.WO _ _
 lemma WV (x:V) (w:W):F.i (F.action x w)=⁅F.s x,F.i w⁆:=F.WO _ _
-def data:WF p V W where
+noncomputable def data:WF p V W where
  P:=F.power
  K:=F.comm
  A:=F.action
@@ -6696,16 +2262,16 @@ end
 end Coord
 namespace Coord
 section
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
- {V W:Type} [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+ {V W:Type} [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W]
 namespace HF
 variable (F:HF p V W L)
 lemma expand (x y:V) (u w:W):
    ⁅F.s x+F.i u,F.s y+F.i w⁆=
    F.i (F.data.K x y+F.data.A x w-F.data.A y u):=by
  rw[adl,lad,lad,F.ab,mS',mA',F.i_K,F.i_A,F.i_A,a0',sub_eq_add_neg,lie_skew]
-def eval:F.data.Ring→ₗ⁅ℤ⁆ L:=
+noncomputable def eval:F.data.Ring→ₗ⁅ℤ⁆ L:=
  let f:F.data.Ring→+L:=AddMonoidHom.mk' (fun a=>F.s a.x+F.i a.w) (fun a c=>by
    rw[WF.WG,WF.WH,mA',mA',F.i_P]
    calc
@@ -6728,15 +2294,15 @@ lemma WX:Bijective F.eval:=by
    have ht:x-F.s (F.q x)∈F.i.range:=(F.exactness _).mp<| by rw[mS',F.qs,ss']
    obtain⟨w,hw⟩:=ht
    exact⟨⟨F.q x,w⟩,by change F.s (F.q x)+F.i w=x;rw[hw,add_sub_cancel]⟩
-def iso:F.data.Ring≃ₗ⁅ℤ⁆ L:=LieEquiv.ofBijective F.eval F.WX
+noncomputable def iso:F.data.Ring≃ₗ⁅ℤ⁆ L:=LieEquiv.ofBijective F.eval F.WX
 end HF
 end
 end Coord
 namespace Coord
 section
-variable {p:ℕ} [hp:PP p] {L:Type} [LieRing L]
- {V W:Type} [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+ {V W:Type} [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W]
 lemma HF.full [Finite L] (F:HF p V W L) (hi:F.i.range≤ lFr p L):F.data.Full:=by
  intro T hP hK hA
  have hfr:lFr p L≤ T.map F.i:=by
@@ -6775,9 +2341,9 @@ end WF
 end
 end Coord
 namespace Coord
-variable {p:ℕ} [hp:PP p] [b:Be p] {L:Type} [LieRing L]
-def Low (p:ℕ) (L:Type) [LieRing L]:=lLayer p L 2=⊥
-def Thin (p:ℕ) (L:Type) [LieRing L]:Prop:=
+variable {p:ℕ} [hp:PP p] [b:Be p] {L:Type} [LR L]
+def Low (p:ℕ) (L:Type) [LR L]:=lLayer p L 2=⊥
+def Thin (p:ℕ) (L:Type) [LR L]:Prop:=
  (∀z∈lFr p L,p•z=0)∧(∀x∈lFr p L,∀y∈lFr p L,⁅x,y⁆=0)
 include b
 lemma Nb (h:Bf p L) (hc:Low p L):
@@ -6809,11 +2375,11 @@ lemma Nc (h:Bf p L) (hc:Thin p L) {x:L} (hx:x∈lFr p L) (a c d:L):
  rw[←lie_skew d x,lie_neg,←lie_skew c,neg_neg,←lie_skew a,hn,ngz]
 abbrev Vec (p d:ℕ):=Fin d→ Fp p
 omit b in
-lemma Nd {T:Type} [AddCommGroup T] [Finite T] [Module (Fp p) T]:
+lemma Nd {T:Type} [ACg T] [Finite T] [Module (Fp p) T]:
    ∃d:ℕ,Nonempty (T≃+Vec p d):=
  ⟨Module.finrank (Fp p) T,⟨(Module.finBasis (Fp p) T).equivFun.toAddEquiv⟩⟩
 omit b in
-lemma Ne {T:Type} [AddCommGroup T] [Finite T] (ht:∀x:T,p•x=0):
+lemma Ne {T:Type} [ACg T] [Finite T] (ht:∀x:T,p•x=0):
    ∃d:ℕ,Nonempty (T≃+Vec p d):=by
  let m:Module (Fp p) T:=AddCommGroup.zmodModule ht
  exact Nd (p:=p) (T:=T)
@@ -6822,7 +2388,7 @@ lemma Nf (h:Bf p L) (hc:Thin p L):
  have:=h.finite
  let A:=lFr p L
  let q:=QuotientAddGroup.mk' A
- have hq:Surjective q:=QuotientAddGroup.mk'_surjective A
+ have hq:Sur q:=QuotientAddGroup.mk'_surjective A
  have hpq (y:L ⧸ A):p•y=0:=by
    obtain⟨x,rfl⟩:=hq y
    rw[←mn']
@@ -6860,9 +2426,9 @@ end Coord
 namespace Coord
 section
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V'] [Finite V']
- [AddCommGroup W'] [Module (Fp p) W']
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V'] [Finite V']
+ [ACg W'] [Module (Fp p) W']
 namespace WF
 variable (D:WF p V W) (E:WF p V' W')
 structure Ng where
@@ -6872,14 +2438,14 @@ structure Ng where
  power:∀x,g (D.P x)=E.P (f x)
  action:∀x w,g (D.A x w)=E.A (f x) (g w)
  comm:∀x y,g (D.K x y)=E.K (f x) (f y)+E.A (f x) (r y)-E.A (f y) (r x)
-def act (x:V):D.Ring→+W where
+noncomputable def act (x:V):D.Ring→+W where
  toFun a:=D.A x a.w
  map_zero':=(D.A x).map_zero
  map_add' a c:=by rw[WH,mA',mA',D.acts,a0']
 variable {D E}
 namespace Ng
 variable (u:Ng D E)
-def t (x:V):E.Ring:=liftSum p (fun z=>(⟨u.f z,u.r z⟩:E.Ring)) x
+noncomputable def t (x:V):E.Ring:=liftSum p (fun z=>(⟨u.f z,u.r z⟩:E.Ring)) x
 lemma t_x (x:V):(u.t x).x=u.f x:=by
  change E.pr (u.t x)=_
  simp only[t,liftSum,map_sum,mn']
@@ -6892,7 +2458,7 @@ lemma Ni (x y:V):
    u.t x+u.t y=u.t (x+y)+E.inc (u.g (D.P (carry p x y))):=by
  rw[u.power,←t_x,←E.power]
  exact WD _ x y
-def eval (a:D.Ring):E.Ring:=u.t a.x+E.inc (u.g a.w)
+noncomputable def eval (a:D.Ring):E.Ring:=u.t a.x+E.inc (u.g a.w)
 lemma Nj (a:D.Ring):(u.eval a).x=u.f a.x:=by simp[eval,t_x]
 lemma Nk (a:D.Ring):(u.eval a).w=(u.t a.x).w+u.g a.w:=by
  simp[eval,Ww]
@@ -6907,7 +2473,7 @@ lemma Nn (a c:D.Ring):u.eval ⁅a,c⁆=⁅u.eval a,u.eval c⁆:=by
  apply ca' E.inc
  simp only[bracket,Nj,Nk,mA',mS',u.comm,u.action,Nh]
  abel
-def hom:D.Ring→ₗ⁅ℤ⁆ E.Ring:=
+noncomputable def hom:D.Ring→ₗ⁅ℤ⁆ E.Ring:=
  ⟨(AddMonoidHom.mk' u.eval u.Nm).toIntLinearMap,fun {_ _}=>u.Nn _ _⟩
 end Ng
 end WF
@@ -6916,12 +2482,12 @@ end Coord
 namespace Coord.WF.Ng
 section
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V'] [Finite V']
- [AddCommGroup W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V'] [Finite V']
+ [ACg W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
  (u:Ng D E)
-lemma injective (hf:Injective u.f) (hg:Injective u.g):
-   Injective u.hom:=by
+lemma injective (hf:Inj u.f) (hg:Inj u.g):
+   Inj u.hom:=by
  intro a c h
  change u.eval a=u.eval c at h
  have hx:=ca' Ring.x h
@@ -6929,8 +2495,8 @@ lemma injective (hf:Injective u.f) (hg:Injective u.g):
  have hw:=ca' Ring.w h
  rw[Nk,Nk,hf hx] at hw
  exact Ring.ext (hf hx) (hg (add_left_cancel hw))
-lemma surjective (hf:Surjective u.f) (hg:Surjective u.g):
-   Surjective u.hom:=by
+lemma surjective (hf:Sur u.f) (hg:Sur u.g):
+   Sur u.hom:=by
  rintro⟨y,z⟩
  obtain⟨x,rfl⟩:=hf y
  obtain⟨w,hw⟩:=hg (z-(u.t x).w)
@@ -6941,16 +2507,16 @@ lemma surjective (hf:Surjective u.f) (hg:Surjective u.g):
  · rw[Nk]
    change (u.t x).w+u.g w=z
    rw[hw,add_sub_cancel]
-def iso (hf:Bijective u.f) (hg:Bijective u.g):D.Ring≃ₗ⁅ℤ⁆ E.Ring:=
+noncomputable def iso (hf:Bijective u.f) (hg:Bijective u.g):D.Ring≃ₗ⁅ℤ⁆ E.Ring:=
  LieEquiv.ofBijective u.hom ⟨u.injective hf.1 hg.1,u.surjective hf.2 hg.2⟩
 end
 end Coord.WF.Ng
 namespace Coord.WF
 section
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V'] [Finite V']
- [AddCommGroup W'] [Module (Fp p) W']
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V'] [Finite V']
+ [ACg W'] [Module (Fp p) W']
  {D:WF p V W} {E:WF p V' W'}
 lemma No (D:WF p V W) (x y:V):
    D.lift x+D.lift y=D.lift (x+y)+D.inc (D.P (carry p x y)):=by
@@ -6965,7 +2531,7 @@ lemma wr (D:WF p V W) (a:D.Ring):D.lift a.x+D.inc a.w=a:=by
    simp[lift]
 lemma Np (E:WF p V' W') (a:E.Ring) (h:a.x=0):E.inc a.w=a:=
  Ring.ext h.symm rfl
-lemma linearize (D:WF p V W) {T:Type} [AddCommGroup T] (f:D.Ring→+T)
+lemma linearize (D:WF p V W) {T:Type} [ACg T] (f:D.Ring→+T)
    (h:∀z,f (D.inc (D.P z))=0) (x y:V):
    f (D.lift (x+y))=f (D.lift x)+f (D.lift y):=by
  rw[←mA',No,mA',h,a0']
@@ -7021,9 +2587,9 @@ end
 end Coord.WF
 namespace Coord.WF
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V'] [Finite V']
- [AddCommGroup W'] [Module (Fp p) W']
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V'] [Finite V']
+ [ACg W'] [Module (Fp p) W']
  {D:WF p V W} {E:WF p V' W'}
 lemma Nq (hD:D.Full) (φ:D.Ring→ₗ⁅ℤ⁆ E.Ring):
    ∃u:Ng D E,(∀a,(φ a).x=u.f a.x)∧(∀w,φ (D.inc w)=E.inc (u.g w)):=by
@@ -7080,10 +2646,10 @@ lemma Nt (hD:D.Full) (hE:E.Full) (φ:D.Ring≃ₗ⁅ℤ⁆ E.Ring):
 end Coord.WF
 namespace Coord
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W]
 omit [Finite V] in
-lemma Nu {T:AddSubgroup V} {x:V} (h:x∉T):
+lemma Nu {T:ASg V} {x:V} (h:x∉T):
    ∃f:Module.Dual (Fp p) V,f x≠0∧∀y∈T,f y=0:=by
  let A:=AddSubgroup.toZModSubmodule p T
  obtain⟨f,hf,he⟩:=Submodule.exists_dual_map_eq_bot_of_notMem
@@ -7100,22 +2666,22 @@ def On (lam:Module.Dual (Fp p) W) (f:Module.Dual (Fp p) V):Prop:=
 def Good (lam:Module.Dual (Fp p) W):Prop:=
  ∃f:Module.Dual (Fp p) V,f≠0∧D.On lam f
 def Cuts:Prop:=∀w:W,(∀lam,D.Good lam→ lam w=0)→ w=0
-def hyper (f:Module.Dual (Fp p) V):LieSubalgebra ℤ D.Ring:=
+noncomputable def hyper (f:Module.Dual (Fp p) V):LieSubalgebra ℤ D.Ring:=
  asSub (f.toAddMonoidHom.comp D.pr).ker (fun x _ y _=>by
    change f (⁅x,y⁆:D.Ring).x=0
    rw[D.WK,WI,m0'])
 lemma Nv {f:Module.Dual (Fp p) V} {x:D.Ring}:
    x∈D.hyper f↔f x.x=0:=Iff.rfl
-def into (f:Module.Dual (Fp p) V):W→+D.hyper f:=
+noncomputable def into (f:Module.Dual (Fp p) V):W→+D.hyper f:=
  D.inc.codRestrict (D.hyper f).toSubmodule.toAddSubgroup (fun w=>by
    change f (D.inc w).x=0
    rw[WI,m0'])
-lemma Nw (f:Module.Dual (Fp p) V):Injective (D.into f):=
+lemma Nw (f:Module.Dual (Fp p) V):Inj (D.into f):=
  fun _ _ h=>D.inj (ca' Subtype.val h)
 variable [Finite W]
 lemma Nx {f:Module.Dual (Fp p) V} (hf:f≠0):lindex (D.hyper f)=p:=by
- have hs:Surjective (f.toAddMonoidHom.comp D.pr):=
-   (lsur.mpr hf).comp (show Surjective D.pr from
+ have hs:Sur (f.toAddMonoidHom.comp D.pr):=
+   (lsur.mpr hf).comp (show Sur D.pr from
      fun x=>⟨D.lift x,rfl⟩)
  rw[BI]
  change (f.toAddMonoidHom.comp D.pr).ker.index=p
@@ -7158,8 +2724,8 @@ end WF
 end Coord
 namespace Coord.WF
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [Finite W] [b:Be p]
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [Finite W] [b:Be p]
  (D:WF p V W)
 omit b in
 lemma Nz {lam:Module.Dual (Fp p) W} {f:Module.Dual (Fp p) V} (ho:D.On lam f)
@@ -7236,16 +2802,16 @@ lemma NB (h:Bf p D.Ring) (hf:D.Full):Low p D.Ring↔D.Cuts:=by
    exact zero_mem _
 end Coord.WF
 namespace Coord
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
 omit hp in
-lemma NC [Finite L] {A B:AddSubgroup L} (h:A≤ B):lrk p A≤ lrk p B:=
+lemma NC [Finite L] {A B:ASg L} (h:A≤ B):lrk p A≤ lrk p B:=
  Nat.log_monotone (cadd h)
-lemma ND [Finite L] {n:ℕ} (hc:nC L=p^n) (A:AddSubgroup L):
+lemma ND [Finite L] {n:ℕ} (hc:nC L=p^n) (A:ASg L):
    lrk p A≤ n:=by
  have hu:=Nat.log_monotone (b:=p) (ncin (fun x:A=>x.val) Subtype.val_injective)
  rw[hc,nlp hp.out.one_lt] at hu
  exact hu
-lemma NE (h:Bf p L) (A:AddSubgroup L):nC A=p^lrk p A:=by
+lemma NE (h:Bf p L) (A:ASg L):nC A=p^lrk p A:=by
  have hd:=(dvd_of_mul_right_eq _ A.card_mul_index).trans h.card
  obtain⟨n,-,hn⟩:=(Nat.dvd_prime_pow hp.out).mp hd
  rw[lrk,hn,nlp hp.out.one_lt]
@@ -7267,7 +2833,7 @@ lemma NG (h5:5≤ p) (h:Bf p L) (hc:Low p L) (hr:lrk p (lFr p L)≤4):
  calc
    _≤ p*6+(p^2-p)*4:=Nat.add_le_add (nml _ hu) (nml _ hs)
    _=p^2*4+p*2:=by have:=Nat.sub_add_cancel hle;omega
-   _< p^2*5:=by have:=nml p h5;nlinarith
+   _< p^2*5:=by have:=nml p h5;rw[←sq] at this;omega
    _≤ p^3:=by rw[psc p 2];exact nml _ h5
 lemma NH (h:Bf p L) (hd:ldeg p L< p^3):Low p L:=by
  obtain⟨G,g,fin,e,he,pg⟩:=realize h
@@ -7295,7 +2861,7 @@ lemma NI (h5:5≤ p) (h:Bf p L) (hc:Low p L) (hQ:Bf p Q)
 end Coord
 namespace Coord
 variable {p:ℕ} [hp:PP p] [b:Be p]
- {L Q:Type} [LieRing L] [LieRing Q]
+ {L Q:Type} [LR L] [LR Q]
 include b
 lemma NJ (h:Bf p L) (hq:Bf p Q) (φ:L→ₗ⁅ℤ⁆ Q)
    {x:L} (hx:x∈lFr p L):φ x∈lFr p Q:=by
@@ -7308,7 +2874,7 @@ lemma NJ (h:Bf p L) (hq:Bf p Q) (φ:L→ₗ⁅ℤ⁆ Q)
  | zero=>rw[m0'];exact zero_mem _
  | add x y _ _ hx hy=>rw[mA'];exact AddSubgroup.add_mem _ hx hy
  | neg x _ hx=>rw[mN'];exact AddSubgroup.neg_mem _ hx
-lemma NK (h:Bf p L) (φ:L→ₗ⁅ℤ⁆ Q) (hs:Surjective φ):
+lemma NK (h:Bf p L) (φ:L→ₗ⁅ℤ⁆ Q) (hs:Sur φ):
    (lFr p L).map φ.toLinearMap.toAddMonoidHom=lFr p Q:=by
  have hq:=h.image φ hs
  have:=hq.finite
@@ -7324,7 +2890,7 @@ lemma NK (h:Bf p L) (φ:L→ₗ⁅ℤ⁆ Q) (hs:Surjective φ):
      obtain⟨y,rfl⟩:=hs y
      exact⟨_,BM h x y,φ.map_lie _ _⟩
 lemma NL (h:Bf p L) (hc:Low p L) (φ:L→ₗ⁅ℤ⁆ Q)
-   (hs:Surjective φ):
+   (hs:Sur φ):
    (∀z∈lFr p Q,p•z=0)∧(∀x∈lFr p Q,∀y∈lFr p Q,⁅x,y⁆=0):=by
  rw[←NK h φ hs]
  obtain⟨h₁,h₂⟩:=Nb h hc
@@ -7338,12 +2904,12 @@ lemma NL (h:Bf p L) (hc:Low p L) (φ:L→ₗ⁅ℤ⁆ Q)
 end Coord
 namespace Coord.WF
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V'] [Finite V']
- [AddCommGroup W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
+ [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V'] [Finite V']
+ [ACg W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
 omit [Finite V] [Finite V'] in
 lemma Ng.NM (u:Ng D E) (hf:Bijective u.f)
-   (hg:Surjective u.g) (lam:Module.Dual (Fp p) W')
+   (hg:Sur u.g) (lam:Module.Dual (Fp p) W')
    (h:D.Good (lam.comp u.g)):E.Good lam:=by
  obtain⟨x,hx,hp',hk,ha⟩:=h
  let f:=leb u.f hf
@@ -7377,12 +2943,12 @@ variable [Finite W] [Finite W'] [b:Be p]
 include b
 omit [Finite W] [Finite W'] in
 lemma NN (h:Bf p D.Ring) (hd:D.Full) (he:E.Full)
-   (φ:D.Ring→ₗ⁅ℤ⁆ E.Ring) (hs:Surjective φ)
+   (φ:D.Ring→ₗ⁅ℤ⁆ E.Ring) (hs:Sur φ)
    (ht:∀a,φ a=0→ a∈lFr p D.Ring):
-   ∃u:Ng D E,Bijective u.f∧Surjective u.g:=by
+   ∃u:Ng D E,Bijective u.f∧Sur u.g:=by
  obtain⟨u,hf,hg⟩:=Nq hd φ
  have hq:=h.image φ hs
- have hg':Surjective u.g:=by
+ have hg':Sur u.g:=by
    intro z
    have hz:E.inc z∈lFr p E.Ring:=by rw[E.Na hq he];exact⟨_,rfl⟩
    rw[←NK h φ hs,D.Na h hd] at hz
@@ -7407,7 +2973,7 @@ lemma NN (h:Bf p D.Ring) (hd:D.Full) (he:E.Full)
 end Coord.WF
 namespace Coord
 variable {p:ℕ} [hp:PP p] [b:Be p]
- {L Q:Type} [LieRing L] [LieRing Q]
+ {L Q:Type} [LR L] [LR Q]
 omit hp b in
 lemma NO (h:Bf p L) (e:L≃ₗ⁅ℤ⁆ Q):Bf p Q:=
  h.image e.toLieHom e.surjective
@@ -7418,11 +2984,11 @@ lemma NP (h:Bc p L) (e:L≃ₗ⁅ℤ⁆ Q):Bc p Q:=by
  exact⟨(ncr (Equiv.ofBijective e e.bijective)).symm.trans h.1,hq.five,T,t,
    f.comp e.symm.toLieHom,hs.comp e.symm.surjective,(BA h.small hq e).symm.trans_lt hl⟩
 namespace WF
-variable {V W:Type} [AddCommGroup V] [Module (Fp p) V] [Finite V]
- [AddCommGroup W] [Module (Fp p) W] [Finite W] {D:WF p V W}
+variable {V W:Type} [ACg V] [Module (Fp p) V] [Finite V]
+ [ACg W] [Module (Fp p) W] [Finite W] {D:WF p V W}
 lemma NQ (h5:5≤ p) (hr:Bc p D.Ring) (hc:D.Cuts) (hd:D.Full):
    ∃(d w:ℕ) (E:WF p (Vec p d) (Vec p w)) (u:Ng D E),
-     Bijective u.f∧Surjective u.g∧E.Full∧
+     Bijective u.f∧Sur u.g∧E.Full∧
      (∃n≤5,nC E.Ring=p^n)∧Bf p E.Ring∧ldeg p D.Ring< ldeg p E.Ring:=by
  obtain⟨Q,q,φ,hs,ho,_,hk,hl⟩:=BF h5 hr
  have hq:=hr.small.image φ hs
@@ -7434,7 +3000,7 @@ lemma NQ (h5:5≤ p) (hr:Bc p D.Ring) (hc:D.Cuts) (hd:D.Full):
  have he:=NO hq e
  have hf:=F.full hF.le
  let ψ:=e.toLieHom.comp φ
- have hψ:Surjective ψ:=e.surjective.comp hs
+ have hψ:Sur ψ:=e.surjective.comp hs
  have ht:∀a,ψ a=0→ a∈lFr p D.Ring:=fun a ha=>
    hk a (e.injective ((show e (φ a)=0 from ha).trans (m0' e).symm))
  obtain⟨u,hu,hg⟩:=NN hr.small hd hf ψ hψ ht
@@ -7445,10 +3011,10 @@ end WF
 end Coord
 namespace Coord.WF
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup V'] [Module (Fp p) V']
- [AddCommGroup W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
-lemma Ng.full (u:Ng D E) (hd:D.Full) (hg:Surjective u.g):E.Full:=by
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W] [ACg V'] [Module (Fp p) V']
+ [ACg W'] [Module (Fp p) W'] {D:WF p V W} {E:WF p V' W'}
+lemma Ng.full (u:Ng D E) (hd:D.Full) (hg:Sur u.g):E.Full:=by
  intro U hP hK hA
  have ht:U.comap u.g.toAddMonoidHom=⊤:=by
    apply hd
@@ -7468,13 +3034,13 @@ lemma Ng.full (u:Ng D E) (hd:D.Full) (hg:Surjective u.g):E.Full:=by
  obtain⟨w,rfl⟩:=hg z
  exact show w∈U.comap u.g.toAddMonoidHom by rw[ht];trivial
 lemma Ng.cuts (u:Ng D E) (hf:Bijective u.f)
-   (hg:Surjective u.g) (hall:∀lam,D.Good lam):E.Cuts:=by
+   (hg:Sur u.g) (hall:∀lam,D.Good lam):E.Cuts:=by
  intro w hw
  by_contra h
  obtain⟨lam,hn,_⟩:=Nu (p:=p) (T:=⊥) (x:=w) h
  exact hn (hw lam (u.NM hf hg lam (hall _)))
-lemma Ng.central (u:Ng D E) (hf:Surjective u.f)
-   (hg:Surjective u.g) (h:D.A=0):E.A=0:=by
+lemma Ng.central (u:Ng D E) (hf:Sur u.f)
+   (hg:Sur u.g) (h:D.A=0):E.A=0:=by
  ext x w
  obtain⟨x,rfl⟩:=hf x
  obtain⟨w,rfl⟩:=hg w
@@ -7519,9 +3085,9 @@ end Coord.WF
 namespace Coord.WF
 section
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W]
-def point (D:WF p V W) (lam:Module.Dual (Fp p) W):WF p V (Fp p) where
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W]
+noncomputable def point (D:WF p V W) (lam:Module.Dual (Fp p) W):WF p V (Fp p) where
  P:=lam.comp D.P
  K:=bi (fun x y=>lam (D.K x y))
    (fun x y z=>by rw[mA',lap,mA'])
@@ -7533,7 +3099,7 @@ def point (D:WF p V W) (lam:Module.Dual (Fp p) W):WF p V (Fp p) where
  jac _ _ _:=by simp
  nil _ _ _ _:=rfl
 variable {D:WF p V W} {lam:Module.Dual (Fp p) W}
-def projection (h:∀x w,lam (D.A x w)=0):Ng D (D.point lam) where
+noncomputable def projection (h:∀x w,lam (D.A x w)=0):Ng D (D.point lam) where
  f:=LinearMap.id
  g:=lam
  r:=0
@@ -7549,7 +3115,7 @@ lemma NU (h:∀x w,lam (D.A x w)=0) (hb:¬ D.Good lam):
  apply hc
  intro f hf
  by_contra hn
- have hinj:Injective f:=by
+ have hinj:Inj f:=by
    intro a c he
    have hv:∀z,f z=z*f 1:=fun z=>by
      simpa using (f.map_smul z 1)
@@ -7583,7 +3149,7 @@ lemma NV (h5:5≤ p) (ho:nC D.Ring=p^6) (hw:nC W≤ p^4)
    obtain⟨x,hx,-⟩:=Nu (p:=p) (T:=⊥) (x:=v) hv
    exact hb ⟨x,fun he=>hx (he▸rfl),by simp[On,he]⟩
  let u:=projection h
- have hg:Surjective u.g:=lsur.mpr hn
+ have hg:Sur u.g:=lsur.mpr hn
  have he:=u.full hf hg
  have hu:=u.surjective Function.surjective_id hg
  have hq:=hs.image u.hom hu
@@ -7596,14 +3162,14 @@ namespace Coord
 section
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
-lemma vsize (p:ℕ) [PP p] (V:Type) [AddCommGroup V] [Module (Fp p) V]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
+lemma vsize (p:ℕ) [PP p] (V:Type) [ACg V] [Module (Fp p) V]
    [Finite V]:nC V=p^finrank (Fp p) V:=by
  let:=Fintype.ofFinite V
  rw[ncf,Module.card_eq_pow_finrank (K:=Fp p),ZMod.card]
 lemma vcard (p:ℕ) [PP p] (d:ℕ):nC (Vec p d)=p^d:=by
  rw[vsize p,Module.finrank_pi,Fintype.card_fin]
-abbrev NW (p:ℕ) [PP p] (V:Type) [AddCommGroup V] [Module (Fp p) V]:=
+abbrev NW (p:ℕ) [PP p] (V:Type) [ACg V] [Module (Fp p) V]:=
  LinearMap.BilinForm (Fp p) V×Dual (Fp p) V
 def plain (z:NW p V):Prop:=
  ∃f:Dual (Fp p) V,f≠0∧(∀x,f x=0→ z.2 x=0)∧
@@ -7615,7 +3181,7 @@ def admiss (S:Submodule (Fp p) (NW p V)) (w:ℕ):Prop:=
  ∃z∈S,¬ plain z
 namespace WF
 variable (D:WF p V W)
-def forms:Dual (Fp p) W→ₗ[Fp p] NW p V:=
+noncomputable def forms:Dual (Fp p) W→ₗ[Fp p] NW p V:=
  { toFun:=fun lam=>((D.point lam).K,lam.comp D.P)
    map_add':=fun _ _=>rfl
    map_smul':=fun _ _=>rfl }
@@ -7631,7 +3197,7 @@ lemma NZ (ha:D.A=0) (lam:Dual (Fp p) W):
    exact⟨x,hx,hP,hK⟩
  · rintro⟨x,hx,hP,hK⟩
    exact⟨x,hx,hP,hK,by simp[ha]⟩
-lemma Ma (ha:D.A=0):D.Full↔Injective D.forms:=by
+lemma Ma (ha:D.A=0):D.Full↔Inj D.forms:=by
  constructor
  · intro hf f g he
    have ht:(f-g).toAddMonoidHom.ker=⊤:=by
@@ -7680,19 +3246,19 @@ namespace Coord
 section
 open Module
 variable {p:ℕ} [hp:PP p] {V:Type}
- [AddCommGroup V] [Module (Fp p) V]
-abbrev Me (p:ℕ) [PP p] (V:Type) [AddCommGroup V] [Module (Fp p) V]:=
+ [ACg V] [Module (Fp p) V]
+abbrev Me (p:ℕ) [PP p] (V:Type) [ACg V] [Module (Fp p) V]:=
  Submodule (Fp p) (NW p V)
 def alternating (S:Me p V):Prop:=∀z∈S,∀x,z.1 x x=0
 variable {S:Me p V}
-def evalP (S:Me p V):V→ₗ[Fp p] Dual (Fp p) S:=
+noncomputable def evalP (S:Me p V):V→ₗ[Fp p] Dual (Fp p) S:=
  { toFun:=fun x=>
      { toFun:=fun z=>z.val.2 x
        map_add':=fun _ _=>rfl
        map_smul':=fun _ _=>rfl }
    map_add':=fun x y=>lex' fun z=>mA' z.val.2 x y
    map_smul':=fun a x=>lex' fun z=>ms' z.val.2 a x }
-def evalK (S:Me p V):V→ₗ[Fp p] V→ₗ[Fp p] Dual (Fp p) S:=
+noncomputable def evalK (S:Me p V):V→ₗ[Fp p] V→ₗ[Fp p] Dual (Fp p) S:=
  { toFun:=fun x=>
      { toFun:=fun y=>
          { toFun:=fun z=>z.val.1 x y
@@ -7704,7 +3270,7 @@ def evalK (S:Me p V):V→ₗ[Fp p] V→ₗ[Fp p] Dual (Fp p) S:=
      LinearMap.congr_fun (mA' z.val.1 x y) t
    map_smul':=fun a x=>lex' fun t=>lex' fun z=>
      LinearMap.congr_fun (ms' z.val.1 a x) t }
-def systemPacket (ha:alternating S):WF p V (Dual (Fp p) S) where
+noncomputable def systemPacket (ha:alternating S):WF p V (Dual (Fp p) S) where
  P:=evalP S
  K:=evalK S
  A:=0
@@ -7713,7 +3279,7 @@ def systemPacket (ha:alternating S):WF p V (Dual (Fp p) S) where
  commute _ _ _:=rfl
  jac _ _ _:=by simp
  nil _ _ _ _:=rfl
-instance finiteForms [Finite V]:Finite (NW p V):=by
+noncomputable instance finiteForms [Finite V]:Finite (NW p V):=by
  let:Finite (Dual (Fp p) V):=foi
    (fun f:Dual (Fp p) V=>(f:V→ Fp p)) (fun _ _ h=>lex' (cf' h))
  let:Finite (LinearMap.BilinForm (Fp p) V):=foi
@@ -7722,16 +3288,16 @@ instance finiteForms [Finite V]:Finite (NW p V):=by
  unfold NW
  infer_instance
 variable [Finite V]
-instance finiteSys (S:Me p V):Finite S:=
+noncomputable instance finiteSys (S:Me p V):Finite S:=
  foi (fun x:S=>(x.val:NW p V)) Subtype.val_injective
-instance finiteCov (S:Me p V):Finite (Dual (Fp p) S):=
+noncomputable instance finiteCov (S:Me p V):Finite (Dual (Fp p) S):=
  foi (fun f:Dual (Fp p) S=>(f:S→ Fp p))
    (fun _ _ h=>lex' (cf' h))
-local instance addSys (S:Me p V):AddCommGroup S:=Module.addCommMonoidToAddCommGroup (Fp p)
+local instance addSys (S:Me p V):ACg S:=Module.addCommMonoidToAddCommGroup (Fp p)
 set_option synthInstance.maxSize 512 in
 local instance reflexSys (S:Me p V):IsReflexive (Fp p) S:=by
  have:Finite S:=finiteSys S
- exact (show ∀(T:Type) [AddCommGroup T] [Module (Fp p) T] [Finite T],
+ exact (show ∀(T:Type) [ACg T] [Module (Fp p) T] [Finite T],
    IsReflexive (Fp p) T from fun T _ _ _=>inferInstance) S
 lemma Mf (ha:alternating S) (z:S):
    (systemPacket ha).forms (evalEquiv (Fp p) S z)=z.val:=by
@@ -7775,9 +3341,9 @@ namespace Coord
 section
 open Module
 variable {p:ℕ} [hp:PP p] {V W T:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W] [AddCommGroup T] [Module (Fp p) T]
-def pull (e:V≃ₗ[Fp p] V):NW p V→ₗ[Fp p] NW p V:=
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W] [ACg T] [Module (Fp p) T]
+noncomputable def pull (e:V≃ₗ[Fp p] V):NW p V→ₗ[Fp p] NW p V:=
  { toFun:=fun z=>(z.1.compl₁₂ e.toLinearMap e.toLinearMap,z.2.comp e.toLinearMap)
    map_add':=fun _ _=>rfl
    map_smul':=fun _ _=>rfl }
@@ -7788,7 +3354,7 @@ def pull (e:V≃ₗ[Fp p] V):NW p V→ₗ[Fp p] NW p V:=
 @[simp] lemma Ml (e:V≃ₗ[Fp p] V) (z:NW p V):
    pull e.symm (pull e z)=z:=by
  ext<;>simp
-lemma Mm (e:V≃ₗ[Fp p] V):Injective (pull e):=
+lemma Mm (e:V≃ₗ[Fp p] V):Inj (pull e):=
  Function.LeftInverse.injective (g:=pull e.symm) (Ml e)
 def related (S R:Me p V):Prop:=
  ∃e:V≃ₗ[Fp p] V,∀z,z∈S↔pull e.symm z∈R
@@ -7800,7 +3366,7 @@ lemma Mn (hd:D.Full) (he:E.Full) (ha:D.A=0) (hb:E.A=0)
      ∀lam,D.forms (g lam)=pull e (E.forms lam):=by
  obtain⟨e,hh⟩:=h
  let f:=(pull e).comp E.forms
- have hf:Injective f:=(Mm e).comp ((E.Ma hb).mp he)
+ have hf:Inj f:=(Mm e).comp ((E.Ma hb).mp he)
  have heq:lr f=D.space:=by
    ext z
    rw[hh]
@@ -7875,9 +3441,9 @@ end Coord
 namespace Coord.WF
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W] {D:WF p V W}
-lemma Mp (hd:D.Full) {T:Type} [AddCommGroup T] [Module (Fp p) T]
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W] {D:WF p V W}
+lemma Mp (hd:D.Full) {T:Type} [ACg T] [Module (Fp p) T]
    (f:W→ₗ[Fp p] T) (hp':∀x,f (D.P x)=0)
    (hk:∀x y,f (D.K x y)=0) (ha:∀x w,f (D.A x w)=0) (w:W):
    f w=0:=by
@@ -7946,14 +3512,14 @@ end Coord.WF
 namespace Coord.WF
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
 lemma skewK (D:WF p V W) (x y:V):D.K y x=-D.K x y:=by
  have h:=D.alt (x+y)
  rw[mA' D.K,lap,mA',mA',D.alt,D.alt,za',a0'] at h
  exact eq_neg_of_add_eq_zero_left (by rw[acm];exact h)
 abbrev X2 (p:ℕ) [PP p]:Vec p 2:=![1,0]
 abbrev Y2 (p:ℕ) [PP p]:Vec p 2:=![0,1]
-def area (x y:Vec p 2):=x 0*y 1-x 1*y 0
+noncomputable def area (x y:Vec p 2):=x 0*y 1-x 1*y 0
 lemma split2 (x:Vec p 2):x=x 0•X2 p+x 1•Y2 p:=by
  ext i
  fin_cases i<;>simp[X2,Y2]
@@ -7988,25 +3554,25 @@ end Coord.WF
 namespace Coord
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
 structure Mu (p:ℕ) [PP p] where
  d:ℕ
  W:Type
- [add:AddCommGroup W]
+ [add:ACg W]
  [mod:Module (Fp p) W]
  [fin:Finite W]
  data:WF p (Vec p d) W
-instance (B:Mu p):AddCommGroup B.W:=B.add
-instance (B:Mu p):Module (Fp p) B.W:=B.mod
-instance (B:Mu p):Finite B.W:=B.fin
+noncomputable instance (B:Mu p):ACg B.W:=B.add
+noncomputable instance (B:Mu p):Module (Fp p) B.W:=B.mod
+noncomputable instance (B:Mu p):Finite B.W:=B.fin
 namespace Mu
-def pack {d:ℕ} [Finite W] (D:WF p (Vec p d) W):Mu p where
+noncomputable def pack {d:ℕ} [Finite W] (D:WF p (Vec p d) W):Mu p where
  d:=d
  W:=W
  data:=D
 def Mv (B:Mu p):Prop:=
  B.data.Full∧Bc p B.data.Ring∧ldeg p B.data.Ring< p^3
-def Same (B C:Mu p):=Nonempty (B.data.Ring≃ₗ⁅ℤ⁆ C.data.Ring)
+noncomputable def Same (B C:Mu p):=Nonempty (B.data.Ring≃ₗ⁅ℤ⁆ C.data.Ring)
 variable {B C:Mu p}
 lemma Mw (hb:B.Mv) (hc:C.Mv) (he:B.Same C):B.d=C.d:=by
  obtain⟨e⟩:=he
@@ -8054,7 +3620,7 @@ lemma Mv.admissible (hb:B.Mv) (h5:5≤ p) (ha:B.data.A=0):
    rw[WF.NX,B.data.alt,m0']
  · obtain⟨lam,hl⟩:=WF.NT h5 hb.2.1 hb.cuts hb.1 ha
    exact⟨_,⟨lam,rfl⟩,fun h=>hl ((B.data.NZ ha lam).mpr h)⟩
-lemma MA {L:Type} [LieRing L] [Finite L] (hr:Bc p L) (hl:ldeg p L< p^3):
+lemma MA {L:Type} [LR L] [Finite L] (hr:Bc p L) (hl:ldeg p L< p^3):
    ∃B:Mu p,B.Mv∧Nonempty (B.data.Ring≃ₗ⁅ℤ⁆ L):=by
  obtain⟨d,w,F,hF⟩:=Nf hr.small (Nb hr.small (NH hr.small hl))
  have h:=NP hr F.iso.symm
@@ -8227,12 +3793,12 @@ variable {p:ℕ} [hp:PP p]
 abbrev a (p:ℕ) [PP p]:V3 p:=![1,0,0]
 abbrev b (p:ℕ) [PP p]:V3 p:=![0,1,0]
 abbrev c (p:ℕ) [PP p]:V3 p:=![0,0,1]
-def vol (x y z:V3 p):Fp p:=
+noncomputable def vol (x y z:V3 p):Fp p:=
  x 0*(y 1*z 2-y 2*z 1)+x 1*(y 2*z 0-y 0*z 2)+x 2*(y 0*z 1-y 1*z 0)
 lemma split3 (x:V3 p):x=x 0•a p+x 1•b p+x 2•c p:=by
  ext i
  fin_cases i<;>simp[a,b,c]
-def cross:V3 p→ₗ[Fp p] B3 p where
+noncomputable def cross:V3 p→ₗ[Fp p] B3 p where
  toFun x:=
    { toFun:=fun y=>
        { toFun:=vol x y
@@ -8261,7 +3827,7 @@ lemma MJ {x:V3 p} (h:∀y z,vol x y z=0):x=0:=by
  · simpa[vol,b,c] using h (b p) (c p)
  · simpa[vol,c,a] using h (c p) (a p)
  · simpa[vol,a,b] using h (a p) (b p)
-lemma MK:Injective (cross (p:=p)):=by
+lemma MK:Inj (cross (p:=p)):=by
  intro x y h
  apply sez.mp
  apply MJ
@@ -8285,7 +3851,7 @@ lemma ML (F:B3 p) (h:∀x,F x x=0):
    hs (c p) (a p),hs (a p) (b p),sm']
  simp[vol]
  ring
-def det (e:V3 p≃ₗ[Fp p] V3 p):Fp p:=vol (e (a p)) (e (b p)) (e (c p))
+noncomputable def det (e:V3 p≃ₗ[Fp p] V3 p):Fp p:=vol (e (a p)) (e (b p)) (e (c p))
 set_option maxHeartbeats 700000 in
 lemma MM (e:V3 p≃ₗ[Fp p] V3 p) (x y z:V3 p):
    vol (e x) (e y) (e z)=det e*vol x y z:=by
@@ -8338,9 +3904,9 @@ lemma MP {x:V3 p} {f:D3 p}
    simp only[vol,Pi.sub_apply,Pi.smul_apply,sm']
    ring
  exact (me0.mp ((me0.mp he).resolve_left hn)).resolve_left hn
-def embed:MC p→ₗ[Fp p] NW p (V3 p):=
+noncomputable def embed:MC p→ₗ[Fp p] NW p (V3 p):=
  LinearMap.prodMap cross LinearMap.id
-lemma MQ:Injective (embed (p:=p)):=by
+lemma MQ:Inj (embed (p:=p)):=by
  intro x y he
  exact pe' (MK (ca' Prod.fst he)) (ca' (fun z:NW p (V3 p)=>z.2) he)
 lemma MR (x:MC p) (y:V3 p):(embed x).1 y y=0:=by
@@ -8480,9 +4046,9 @@ namespace Coord.Tri
 open Module ExG.Orbits
 section
 variable {p:ℕ} [hp:PP p]
-def pair (B:B3 p):V3 p→ₗ[Fp p] MC p:=LinearMap.id.prod B
-def graph (B:B3 p):S3 p:=lr (pair B)
-lemma Fa (B:B3 p):Injective (pair B):=
+noncomputable def pair (B:B3 p):V3 p→ₗ[Fp p] MC p:=LinearMap.id.prod B
+noncomputable def graph (B:B3 p):S3 p:=lr (pair B)
+lemma Fa (B:B3 p):Inj (pair B):=
  fun _ _ h=>ca' (fun z:MC p=>z.1) h
 @[simp] lemma Fb (B:B3 p) (x:V3 p) (f:D3 p):
    (x,f)∈graph B↔B x=f:=by
@@ -8517,13 +4083,13 @@ lemma Fd (S:S3 p) (h:ok S):lowRank p S∨∃B,admissible p B∧graph B=S:=by
  · exact .inl ⟨h.1,hh,h.2⟩
  push Not at hh
  let f:S→ₗ[Fp p] V3 p:=(LinearMap.fst _ _ _).comp S.subtype
- have hs:Surjective f:=by
+ have hs:Sur f:=by
    intro x
    obtain⟨g,hg⟩:=hh x
    exact⟨⟨(x,g),hg⟩,rfl⟩
  have hd:finrank (Fp p) S=finrank (Fp p) (V3 p):=by
    rw[h.1,Module.finrank_pi,Fintype.card_fin]
- have hi:Injective f:=
+ have hi:Inj f:=
    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd (f:=f)).mpr hs
  let e:=leb f ⟨hi,hs⟩
  let B:B3 p:=(LinearMap.snd _ _ _).comp (S.subtype.comp e.symm.toLinearMap)
@@ -8621,9 +4187,9 @@ lemma Fh {S T U:S3 p} (h:similar p S T) (k:similar p T U):
    simp[ma']
  rw[hh]
  rfl
-def origin (S:S3 p):=S.map (LinearMap.fst (Fp p) (V3 p) (D3 p))
-def pure (S:S3 p):=S.comap (LinearMap.inr (Fp p) (V3 p) (D3 p))
-def support (S:S3 p):=(pure S).dualCoannihilator
+noncomputable def origin (S:S3 p):=S.map (LinearMap.fst (Fp p) (V3 p) (D3 p))
+noncomputable def pure (S:S3 p):=S.comap (LinearMap.inr (Fp p) (V3 p) (D3 p))
+noncomputable def support (S:S3 p):=(pure S).dualCoannihilator
 lemma Fi (S:S3 p) (x:V3 p):x∈origin S↔∃f:D3 p,(x,f)∈S:=by
  constructor
  · rintro⟨⟨y,f⟩,hy,rfl⟩
@@ -8635,8 +4201,8 @@ lemma Fk (S:S3 p) (x:V3 p):
    x∈support S↔∀f:D3 p,(0,f)∈S→ f x=0:=by
  rw[support,Submodule.mem_dualCoannihilator]
  rfl
-lemma Fl {K M N:Type} [Field K] [AddCommGroup M] [Module K M]
-   [AddCommGroup N] [Module K N] [FiniteDimensional K M] [FiniteDimensional K N]
+lemma Fl {K M N:Type} [Field K] [ACg M] [Module K M]
+   [ACg N] [Module K N] [FiniteDimensional K M] [FiniteDimensional K N]
    (S:Submodule K (M×N)):
    finrank K (S.map (LinearMap.fst K M N))+finrank K (S.comap (LinearMap.inr K M N))=
      finrank K S:=by
@@ -8650,7 +4216,7 @@ lemma Fl {K M N:Type} [Field K] [AddCommGroup M] [Module K M]
    · rintro⟨hz,he⟩
      have ht:g z.2=z:=pe' (show z.1=0 from he).symm rfl
      exact⟨z.2,show g z.2∈S by rwa[ht],ht⟩
- have hg:Injective g:=fun _ _ h=>ca' (fun z:M×N=>z.2) h
+ have hg:Inj g:=fun _ _ h=>ca' (fun z:M×N=>z.2) h
  rw[(Submodule.equivMapOfInjective g hg (S.comap g)).finrank_eq,h]
  let l:=f.comp S.subtype
  have hrs:lr l=S.map f:=by
@@ -8708,7 +4274,7 @@ lemma Fq {S:S3 p} (h:lowRank p S):
  rw[finrank_bot] at h1
  rw[finrank_top,Module.finrank_pi,Fintype.card_fin] at h2
  omega
-def relates (S T:S3 p) (e:V3 p≃ₗ[Fp p] V3 p) (s:Fp p):=
+noncomputable def relates (S T:S3 p) (e:V3 p≃ₗ[Fp p] V3 p) (s:Fp p):=
  s≠0∧∀(x:V3 p) (f:D3 p),(x,f)∈S↔
    (e x,s•f.comp e.symm.toLinearMap)∈T
 variable {e:V3 p≃ₗ[Fp p] V3 p} {s:Fp p}
@@ -8758,7 +4324,7 @@ end Coord.Tri
 namespace Coord.Tri
 open Module ExG.Orbits
 variable {p:ℕ} [hp:PP p] {S:S3 p}
-def nullSpan (S:S3 p):=spn (Fp p) {z | z∈S∧z.2 z.1=0}
+noncomputable def nullSpan (S:S3 p):=spn (Fp p) {z | z∈S∧z.2 z.1=0}
 lemma Fr {f:D3 p} (h:(0,f)∈S):(0,f)∈nullSpan S:=
  sss' ⟨h,m0' f⟩
 lemma Fs {x:V3 p} {f:D3 p} (h:(x,f)∈S) (hx:x∉support S):
@@ -8807,7 +4373,7 @@ section
 open Module ExG.Orbits
 variable {p:ℕ} [hp:PP p]
 abbrev Sub (p:ℕ) [PP p]:=Submodule (Fp p) (V3 p)
-def attached (U R:Sub p) (B:B3 p):S3 p where
+noncomputable def attached (U R:Sub p) (B:B3 p):S3 p where
  carrier:={ z | z.1∈U∧∀y∈R,z.2 y=B z.1 y }
  zero_mem':=⟨U.zero_mem,fun y _=>by change (0:Fp p)=B 0 y;simp⟩
  add_mem':=fun {x y} hx hy=>⟨U.add_mem hx.1 hy.1,fun z hz=>by
@@ -8885,8 +4451,8 @@ namespace Coord.Tri
 open Module ExG.Orbits
 section
 variable {p:ℕ} [hp:PP p]
-def line (x:V3 p):Sub p:=spn (Fp p) {x}
-def sheet (x y:V3 p):Sub p:=line x⊔line y
+noncomputable def line (x:V3 p):Sub p:=spn (Fp p) {x}
+noncomputable def sheet (x y:V3 p):Sub p:=line x⊔line y
 lemma FD {x y:V3 p}:y∈line x↔∃s:Fp p,s•x=y:=
  ssl'
 lemma own (x:V3 p):x∈line x:=FD.mpr ⟨1,os1 _ _⟩
@@ -8943,14 +4509,14 @@ namespace Coord.Tri
 open Module ExG.Orbits
 variable {p:ℕ} [hp:PP p]
 section
-def columns (u v w:V3 p):V3 p→ₗ[Fp p] V3 p where
+noncomputable def columns (u v w:V3 p):V3 p→ₗ[Fp p] V3 p where
  toFun x:=x 0•u+x 1•v+x 2•w
  map_add' x y:=by simp only[Pi.add_apply,as'];abel
  map_smul' s x:=by simp[ms0,sa']
 lemma three {u v w:V3 p} (hu:u≠0) (hv:v∉line u) (hw:w∉sheet u v):
    ∃e:V3 p≃ₗ[Fp p] V3 p,e (a p)=u∧e (b p)=v∧e (c p)=w:=by
  let f:=columns u v w
- have hi:Injective f:=by
+ have hi:Inj f:=by
    apply LinearMap.ker_eq_bot.mp
    refine le_bot_iff.mp ?_
    intro x hx
@@ -9033,9 +4599,9 @@ lemma FQ {S:S3 p} (h:lowRank p S) (hd:finrank (Fp p) (origin S)=1):
    rw[ms',sm',ht] at hf
    exact (mn0 h0 (mn0 h0 hg) hf).elim
  exact hg (Fo.mp (show (0,g)∈S from hs hv) v (by rw[←he,hh];exact own v))
-def flag (p:ℕ) [PP p] (i:Bool):Fp p:=if i then 1 else 0
+noncomputable def flag (p:ℕ) [PP p] (i:Bool):Fp p:=if i then 1 else 0
 @[simp] lemma FR {i:Bool}:flag p i=0↔i=false:=by cases i<;>simp[flag]
-def term (i j:Fin 3) (r:Fp p):B3 p where
+noncomputable def term (i j:Fin 3) (r:Fp p):B3 p where
  toFun x:=
    { toFun:=fun y=>r*x i*y j
      map_add':=fun y z=>by simp[mul_add]
@@ -9048,7 +4614,7 @@ def term (i j:Fin 3) (r:Fp p):B3 p where
    simp;ring
 @[simp] lemma FS (i j:Fin 3) (r:Fp p) (x y:V3 p):
    term i j r x y=r*x i*y j:=rfl
-def single (p:ℕ) [PP p] (i:Bool):=
+noncomputable def single (p:ℕ) [PP p] (i:Bool):=
  attached (line (a p)) (line (b p)) (term 0 1 (flag p i))
 lemma FT (i:Bool):lowRank p (single p i):=by
  have ha:a p∉line (b p):=by
@@ -9120,8 +4686,8 @@ namespace Coord.Tri
 open Module ExG.Orbits
 section
 variable {p:ℕ} [hp:PP p]
-def north (p:ℕ) [PP p]:=sheet (a p) (b p)
-def east (p:ℕ) [PP p]:=sheet (a p) (c p)
+noncomputable def north (p:ℕ) [PP p]:=sheet (a p) (b p)
+noncomputable def east (p:ℕ) [PP p]:=sheet (a p) (c p)
 lemma FX (x:V3 p):x∈north p↔x 2=0:=by
  rw[north,FE]
  constructor
@@ -9166,9 +4732,9 @@ lemma planes {U R:Sub p} (hu:finrank (Fp p) U=2) (hr:finrank (Fp p) R=2)
  refine⟨e,fun x=>?_,fun x=>?_⟩
  · rw[north,FN e,ha,hb,←he]
  · rw[east,FN e,ha,hc',←hc]
-def rectangle (A B C D:Fp p):=
+noncomputable def rectangle (A B C D:Fp p):=
  term 0 0 A+term 0 2 B+term 1 0 C+term 1 2 D
-def corner (A B C D:Fp p):=attached (north p) (east p) (rectangle A B C D)
+noncomputable def corner (A B C D:Fp p):=attached (north p) (east p) (rectangle A B C D)
 lemma Ec (A B C D:Fp p):lowRank p (corner A B C D):=by
  unfold corner
  apply Fv (v:=b p)
@@ -9248,7 +4814,7 @@ lemma move {A B C D a' b' c' d' s:Fp p} (hs:s≠0)
  · rw[h1,h2,Ed];simp[a,b];linear_combination hc
  · rw[h2,h3,Ed];simp[a,b,c];linear_combination hd
 abbrev Ei:=Bool⊕ Option (Bool×Bool)
-def seven (p:ℕ) [PP p]:Ei→ S3 p
+noncomputable def seven (p:ℕ) [PP p]:Ei→ S3 p
  | .inl i=>corner 1 0 0 (flag p i)
  | .inr none=>corner 0 0 0 (1:Fp p)
  | .inr (some (i,j))=>corner 0 (flag p i) (flag p j) 0
@@ -9371,8 +4937,8 @@ namespace Coord.Tri
 open Module ExG.Orbits
 section
 variable {p:ℕ} [hp:PP p]
-def symB (r:Fp p):B3 p:=term 0 1 r+term 1 0 (1-r)
-def samePlane (r:Fp p):=attached (north p) (north p) (symB r)
+noncomputable def symB (r:Fp p):B3 p:=term 0 1 r+term 1 0 (1-r)
+noncomputable def samePlane (r:Fp p):=attached (north p) (north p) (symB r)
 lemma Es (r:Fp p) (x y:V3 p):
    symB r x y=r*x 0*y 1+(1-r)*x 1*y 0:=rfl
 lemma Et (r:Fp p) (x:V3 p):symB r x x=x 0*x 1:=by
@@ -9526,7 +5092,7 @@ lemma EA {r t:Fp p} (h:similar p (samePlane r) (samePlane t)):
    rw[hx,zm0,a0'] at hu
    rw[hx,zm0,mu0,a0',hu] at hxy
    exact hxy.symm.trans (mc' _ _)
-def halfVal (p:ℕ) [PP p] (i:Fin ((p+1)/2)):Fp p:=((i.val:Fp p)+1)/2
+noncomputable def halfVal (p:ℕ) [PP p] (i:Fin ((p+1)/2)):Fp p:=((i.val:Fp p)+1)/2
 lemma EB (h:5≤ p):(2:Fp p)≠0:=by
  have ht:=ZMod.val_natCast_of_lt (n:=p) (a:=2) (by omega)
  norm_num at ht
@@ -9633,18 +5199,18 @@ lemma EJ (p:ℕ) [PP p] (h5:5≤ p):lowGoal p:=by
 end Coord.Tri
 namespace Coord
 open AddSubgroup
-variable {L Q:Type} [AddCommGroup L] [AddCommGroup Q] [Finite L] [Finite Q]
+variable {L Q:Type} [ACg L] [ACg Q] [Finite L] [Finite Q]
 omit [Finite L] [Finite Q] in
-lemma EK (U H:AddSubgroup L):
+lemma EK (U H:ASg L):
    nC ↥(H⊓U)*H.relIndex U=nC U:=by
  simpa only[relIndex_bot_left,bot_inf_eq] using relIndex_inf_mul_relIndex ⊥ H U
 omit [Finite Q] in
-lemma EL (f:L→+L) (U:AddSubgroup L) (h:U.map f≤ U):
+lemma EL (f:L→+L) (U:ASg L) (h:U.map f≤ U):
    nC ↥(f.ker⊓U)=(U.map f).relIndex U:=by
  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α:=U.map f))
  rw[←relIndex_ker,EK,mc',relIndex_ker]
  simpa only[inf_of_le_left h] using (EK U (U.map f)).symm
-lemma EM (f:L→+L) (g:Q→+Q) (q:L→+Q) (U:AddSubgroup L)
+lemma EM (f:L→+L) (g:Q→+Q) (q:L→+Q) (U:ASg L)
    (h:U.map f≤ U) (he:q.comp f=g.comp q):
    nC ↥(g.ker⊓U.map q)≤ nC ↥(f.ker⊓U):=by
  have hq:(U.map q).map g=(U.map f).map q:=by rw[map_map,map_map,he]
@@ -9655,10 +5221,10 @@ lemma EM (f:L→+L) (g:Q→+Q) (q:L→+Q) (U:AddSubgroup L)
  exact Nat.card_pos
 end Coord
 namespace Coord
-variable {p:ℕ} [hp:PP p] {L Q:Type} [LieRing L] [LieRing Q]
-def right (x:L):L→+L:=AddMonoidHom.mk' (fun z=>⁅z,x⁆) (fun _ _=>adl _ _ _)
-def Flat (p:ℕ) (L:Type) [LieRing L]:Prop:=
- ∃(f:L→+Fp p),Surjective f∧lFr p L≤ f.ker∧
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+noncomputable def right (x:L):L→+L:=AddMonoidHom.mk' (fun z=>⁅z,x⁆) (fun _ _=>adl _ _ _)
+def Flat (p:ℕ) (L:Type) [LR L]:Prop:=
+ ∃(f:L→+Fp p),Sur f∧lFr p L≤ f.ker∧
    (∀z∈f.ker,p•z=0)∧(∀y∈f.ker,∀z∈f.ker,⁅y,z⁆=0)
 lemma EN (f:L→+Fp p) {x:L} (hx:f x≠0) (z:L):
    ∃n:ℕ,∃y∈f.ker,z=y+n•x:=by
@@ -9668,7 +5234,7 @@ lemma EN (f:L→+Fp p) {x:L} (hx:f x≠0) (z:L):
  rw[mS',mn',nsmul_eq_mul,ZMod.natCast_zmod_val,dmc _ hx,ss']
 lemma EO [Finite Q] (f:L→+Fp p) (ht:∀z∈f.ker,p•z=0)
    (hc:∀y∈f.ker,∀z∈f.ker,⁅y,z⁆=0)
-   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Surjective φ) (hn:lFr p Q≠⊥):
+   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Sur φ) (hn:lFr p Q≠⊥):
    lsoc p Q≤ f.ker.map φ.toLinearMap.toAddMonoidHom:=by
  intro z hz
  obtain⟨x,rfl⟩:=hs z
@@ -9691,7 +5257,7 @@ lemma EO [Finite Q] (f:L→+Fp p) (ht:∀z∈f.ker,p•z=0)
 end Coord
 namespace Coord
 variable {p:ℕ} [hp:PP p] [b:Be p]
- {L Q:Type} [LieRing L] [LieRing Q]
+ {L Q:Type} [LR L] [LR Q]
 omit b in
 lemma EP {f:L→+Fp p} (ht:∀z∈f.ker,p•z=0)
    (hc:∀y∈f.ker,∀z∈f.ker,⁅y,z⁆=0)
@@ -9702,7 +5268,7 @@ lemma EP {f:L→+Fp p} (ht:∀z∈f.ker,p•z=0)
  rw[lad,hc y hy.2 w hw,lie_nsmul,show ⁅y,x⁆=0 from hy.1,sz0,za']
 include b
 lemma EQ (h:Bf p L) (hf:Flat p L)
-   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Surjective φ) (hn:lFr p Q≠⊥):
+   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Sur φ) (hn:lFr p Q≠⊥):
    lrk p (lsoc p Q)≤ lrk p (lsoc p L)∧
    lrk p (lLayer p Q 1)≤ lrk p (lLayer p L 1):=by
  have:=h.finite
@@ -9714,7 +5280,7 @@ lemma EQ (h:Bf p L) (hf:Flat p L)
  have he:q.comp (right x)=(right (φ x)).comp q:=
    AddMonoidHom.ext fun y=>φ.map_lie y x
  have hq:lsoc p Q≤(right (φ x)).ker:=fun z hz=>hz.1 _
- have ha (U:AddSubgroup L) (hu:lFr p L≤ U):U.map (right x)≤ U:=by
+ have ha (U:ASg L) (hu:lFr p L≤ U):U.map (right x)≤ U:=by
    rintro _ ⟨z,_,rfl⟩
    exact hu (BM h z x)
  constructor
@@ -9730,7 +5296,7 @@ lemma EQ (h:Bf p L) (hf:Flat p L)
    exact (NC hu).trans
      ((Nat.log_monotone (EM _ _ q _ (ha _ le_rfl) he)).trans (NC hv))
 lemma ER (h:Bf p L) (hf:Flat p L) (h1:Low p L)
-   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Surjective φ) (h2:Low p Q) (hn:lFr p Q≠⊥):
+   (φ:L→ₗ⁅ℤ⁆ Q) (hs:Sur φ) (h2:Low p Q) (hn:lFr p Q≠⊥):
    ldeg p Q≤ ldeg p L:=by
  have hu:=EQ h hf φ hs hn
  rw[NF h h1,NF (h.image φ hs) h2]
@@ -9738,7 +5304,7 @@ lemma ER (h:Bf p L) (hf:Flat p L) (h1:Low p L)
 end Coord
 namespace Coord
 variable {p:ℕ} [hp:PP p] [b:Be p]
- {L Q:Type} [LieRing L] [LieRing Q]
+ {L Q:Type} [LR L] [LR Q]
 include b
 lemma ES (h:Bc p L) (hl:Low p L):0< lrk p (lLayer p L 1):=by
  have ht:=(Nb h.small hl).1
@@ -9771,8 +5337,8 @@ lemma ET (h5:5≤ p) (h:Bc p L) (hl:Low p L) (hq:Bf p Q)
    AddSubgroup.card_bot,Nat.log_one_right] at hh
  exact (lt_irrefl _ hh)
 namespace WF
-variable {V W:Type} [AddCommGroup V] [Module (Fp p) V] [Finite V]
-   [AddCommGroup W] [Module (Fp p) W] [Finite W] {D:WF p V W}
+variable {V W:Type} [ACg V] [Module (Fp p) V] [Finite V]
+   [ACg W] [Module (Fp p) W] [Finite W] {D:WF p V W}
 def EU (D:WF p V W):Prop:=
  ∃f:Module.Dual (Fp p) V,f≠0∧(∀x,f x=0→ D.P x=0)∧
    (∀x y,f x=0→ f y=0→ D.K x y=0)∧(∀x w,f x=0→ D.A x w=0)
@@ -9811,13 +5377,13 @@ namespace Coord.WF
 open Module
 section
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W]
  {D:WF p V W} {f:Dual (Fp p) V} {l m n:Dual (Fp p) W}
-def Step (D:WF p V W) (f:Dual (Fp p) V) (l m:Dual (Fp p) W):=
+noncomputable def Step (D:WF p V W) (f:Dual (Fp p) V) (l m:Dual (Fp p) W):=
  ∀v w,l (D.A v w)=f v*m w
-def EW (D:WF p V W) (l:Dual (Fp p) W):=∀v w,l (D.A v w)=0
-def succCov (D:WF p V W) (l:Dual (Fp p) W) (x:V):=l.comp (D.A x)
+noncomputable def EW (D:WF p V W) (l:Dual (Fp p) W):=∀v w,l (D.A v w)=0
+noncomputable def succCov (D:WF p V W) (l:Dual (Fp p) W) (x:V):=l.comp (D.A x)
 lemma On.step (h:D.On l f) {x:V} (hx:f x=1):D.Step f l (D.succCov l x):=by
  intro v w
  have he:=h.2.2 (v-f v•x) w (by simp[hx])
@@ -9880,12 +5446,12 @@ end Coord.WF
 namespace Coord
 open Module
 variable {p:ℕ} [hp:PP p] {U V W:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W]
- [AddCommGroup U] [Module (Fp p) U]
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W]
+ [ACg U] [Module (Fp p) U]
 lemma Da {q:W→ₗ[Fp p] U} {l:Dual (Fp p) W}
-   (hq:Surjective q) {w:W} (hw:q w=0) (hl:l w≠0):
-   Surjective (q.prod l):=by
+   (hq:Sur q) {w:W} (hw:q w=0) (hl:l w≠0):
+   Sur (q.prod l):=by
  rintro⟨x,y⟩
  obtain⟨v,rfl⟩:=hq x
  refine⟨v+((y-l v)/l w)•w,pe' ?_ ?_⟩
@@ -9894,19 +5460,19 @@ lemma Da {q:W→ₗ[Fp p] U} {l:Dual (Fp p) W}
  · change l (v+_•w)=y
    rw[mA',ms',sm',dmc _ hl,add_sub_cancel]
 lemma Db [Finite W] [Finite U] {q:W→ₗ[Fp p] U}
-   (hq:Surjective q) (h:finrank (Fp p) W≤ finrank (Fp p) U):Injective q:=
+   (hq:Sur q) (h:finrank (Fp p) W≤ finrank (Fp p) U):Inj q:=
  ((nbs q).mpr ⟨hq,lanti
    (by rw[vsize p W,vsize p U];exact npw hp.out.pos h)
    (ncs _ hq)⟩).1
 namespace WF
 variable {D:WF p V W} {f:Dual (Fp p) V} {l m n:Dual (Fp p) W}
 lemma Step.surj (h:D.Step f l m) (ht:D.EW m) (hm:m≠0)
-   {x:V} (hx:f x=1):Surjective (m.prod l):=by
+   {x:V} (hx:f x=1):Sur (m.prod l):=by
  have hs:=lsur.mpr hm
  obtain⟨w,hw⟩:=hs 1
  exact Da hs (ht x w) (by rw[h,hx,hw,om1];exact on0)
 lemma Step.surj3 (h:D.Step f l m) (k:D.Step f m n) (ht:D.EW n) (hn:n≠0)
-   {x:V} (hx:f x=1):Surjective ((n.prod m).prod l):=by
+   {x:V} (hx:f x=1):Sur ((n.prod m).prod l):=by
  obtain⟨w,hw⟩:=lsur.mpr hn 1
  refine Da (k.surj ht hn hx) (w:=D.A x (D.A x w)) (pe' (ht x _) ?_) ?_
  · change m (D.A x (D.A x w))=0
@@ -9957,11 +5523,11 @@ namespace Coord.WF
 open Module
 section
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
  {D:WF p V W} {U:Submodule (Fp p) W}
-def De (D:WF p V W) (U:Submodule (Fp p) W):=
+noncomputable def De (D:WF p V W) (U:Submodule (Fp p) W):=
  ∀x,U≤ U.comap (D.A x)
-def modAct (h:D.De U):V→ₗ[Fp p] (W ⧸ U)→ₗ[Fp p] (W ⧸ U):=
+noncomputable def modAct (h:D.De U):V→ₗ[Fp p] (W ⧸ U)→ₗ[Fp p] (W ⧸ U):=
  (AddMonoidHom.mk' (fun x=>U.mapQ U (D.A x) (h x)) (by
    intro x y
    apply lex'
@@ -9971,7 +5537,7 @@ def modAct (h:D.De U):V→ₗ[Fp p] (W ⧸ U)→ₗ[Fp p] (W ⧸ U):=
    rw[mA',lap,mA'])).toZModLinearMap p
 lemma Df (h:D.De U) (x:V) (w:W):
    modAct h x (U.mkQ w)=U.mkQ (D.A x w):=rfl
-def descend (h:D.De U):WF p V (W ⧸ U) where
+noncomputable def descend (h:D.De U):WF p V (W ⧸ U) where
  P:=U.mkQ.comp D.P
  K:=bi (fun x y=>U.mkQ (D.K x y))
    (fun x y z=>by rw[mA',lap,mA'])
@@ -9988,7 +5554,7 @@ def descend (h:D.De U):WF p V (W ⧸ U) where
  nil x y z w:=by
    obtain⟨w,rfl⟩:=U.mkQ_surjective w
    simp only[Df,D.nil,m0']
-def down (h:D.De U):Ng D (descend h) where
+noncomputable def down (h:D.De U):Ng D (descend h) where
  f:=LinearMap.id
  g:=U.mkQ
  r:=0
@@ -10023,7 +5589,7 @@ lemma Dh (h5:5≤ p) (ho:nC D.Ring=p^6) (hw:nC W≤ p^4)
    exact (Nat.log_monotone hw).trans_eq (nlp hp.out.one_lt _)
  have hlt:=NG h5 hs ((D.NB hs hf).mpr hc) hr
  let u:=down h
- have hg:Surjective u.g:=U.mkQ_surjective
+ have hg:Sur u.g:=U.mkQ_surjective
  have he:=u.full hf hg
  have hu:=u.surjective Function.surjective_id hg
  have hq:=hs.image u.hom hu
@@ -10035,8 +5601,8 @@ end Coord.WF
 namespace Coord.WF
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V]
- [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V]
+ [ACg W] [Module (Fp p) W]
  {D:WF p V W} {f:Dual (Fp p) V} {l m:Dual (Fp p) W}
 lemma Step.stable (h:D.Step f l m) (ht:D.EW m):
    D.De (lk l⊓lk m):=by
@@ -10082,7 +5648,7 @@ end Coord.WF
 namespace Coord.WF
 open Module
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
  {D:WF p V W} {f:Dual (Fp p) V} {l m:Dual (Fp p) W}
 lemma proportional {f g:Dual (Fp p) V} {x:V} (hx:f x=1)
    (h:∀v,f v=0→ g v=0) (v:V):g v=f v*g x:=by
@@ -10155,7 +5721,7 @@ namespace Coord.WF
 open Module
 section
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
  {D:WF p V W} {f:Dual (Fp p) V} {l m n:Dual (Fp p) W}
 structure Di (D:WF p V W) where
  l:Dual (Fp p) W
@@ -10205,7 +5771,7 @@ lemma on_n (hg:T.g≠0):D.On T.n T.g:=T.rise'.on T.m_ne hg T.good_n
 lemma mK (hd:D.Full):∃v w,T.m (D.K v w)≠0:=by
  by_contra! hk
  exact T.m_ne (lex' (Mp hd T.m T.mP hk T.st))
-def pair (T:Di D):W≃ₗ[Fp p] (Fp p×Fp p)×Fp p:=
+noncomputable def pair (T:Di D):W≃ₗ[Fp p] (Fp p×Fp p)×Fp p:=
  leb _ T.bij
 lemma ext {y z:W} (hm:T.m y=T.m z) (hl:T.l y=T.l z) (hn:T.n y=T.n z):
    y=z:=T.bij.1 (pe' (pe' hm hl) hn)
@@ -10222,7 +5788,7 @@ namespace Coord.WF
 open Module
 section
 variable {p:ℕ} [hp:PP p] {V W:Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
  {D:WF p V W} {f:Dual (Fp p) V} {l:Dual (Fp p) W}
 lemma On.wedge (h:D.On l f) {x:V} (hx:f x=1) (y z:V):
    l (D.K y z)=f y*l (D.K x z)-f z*l (D.K x y):=by
@@ -10247,7 +5813,7 @@ lemma split (hn:¬ D.EU):
      fun v w hv hw=>h.2.1 _ _ (ht v hv) (ht w hw),
      fun v w hv=>h.2.2 _ _ (ht v hv)⟩)
  exact .inr ⟨(T.g y)⁻¹•y,by simp[hy],by simp[hg']⟩
-def t:=T.m.comp (D.K T.x)
+noncomputable def t:=T.m.comp (D.K T.x)
 lemma wedge (y z:V):T.m (D.K y z)=T.f y*T.t z-T.f z*T.t y:=
  T.on_m.wedge T.hx y z
 lemma t_x:T.t T.x=0:=by rw[t,lcp,D.alt,m0']
@@ -10282,39 +5848,39 @@ structure Code (p:ℕ) where
  i:Fp p
  r:Fp p
  s:Fp p
-def det2 (k l:Fin 3) (x y:V p):Fp p:=x k*y l-x l*y k
-def act (F:Code p) (x w:V p):V p:=![0,x 0*w 0,F.j*x 1*w 0]
-def pow (F:Code p) (x:V p):V p:=![0,F.d*x 0,F.g*x 0+F.h*x 1+F.i*x 2]
-def com (F:Code p) (x y:V p):V p:=
+noncomputable def det2 (k l:Fin 3) (x y:V p):Fp p:=x k*y l-x l*y k
+noncomputable def act (F:Code p) (x w:V p):V p:=![0,x 0*w 0,F.j*x 1*w 0]
+noncomputable def pow (F:Code p) (x:V p):V p:=![0,F.d*x 0,F.g*x 0+F.h*x 1+F.i*x 2]
+noncomputable def com (F:Code p) (x y:V p):V p:=
  ![det2 0 1 x y,0,F.r*det2 0 2 x y+F.s*det2 1 2 x y]
-def model (F:Code p):WF p (V p) (V p) where
+noncomputable def model (F:Code p):WF p (V p) (V p) where
  P:=(AddMonoidHom.mk' (pow F) (by
-   intro x y;ext k;fin_cases k<;>simp[pow]<;>ring)).toZModLinearMap p
+   intro x y;apply ve3<;>simp[pow]<;>ring)).toZModLinearMap p
  K:=bi (com F) (by
-   intro x y z;ext k;fin_cases k<;>simp[com,det2]<;>ring) (by
-   intro x y z;ext k;fin_cases k<;>simp[com,det2]<;>ring)
+   intro x y z;apply ve3<;>simp[com,det2]<;>ring) (by
+   intro x y z;apply ve3<;>simp[com,det2]<;>ring)
  A:=bi (act F) (by
-   intro x y z;ext k;fin_cases k<;>simp[act]<;>ring) (by
-   intro x y z;ext k;fin_cases k<;>simp[act]<;>ring)
+   intro x y z;apply ve3<;>simp[act]<;>ring) (by
+   intro x y z;apply ve3<;>simp[act]<;>ring)
  alt x:=by
    change com F x x=0
-   ext k;fin_cases k<;>simp[com,det2]<;>ring
+   apply ve3<;>simp[com,det2]<;>ring
  acts x y:=by
    change act F x (pow F y)=0
-   ext k;fin_cases k<;>simp[act,pow]
+   apply ve3<;>simp[act,pow]
  commute x y z:=by
    change act F x (act F y z)=act F y (act F x z)
-   ext k;fin_cases k<;>simp[act]
+   apply ve3<;>simp[act]
  jac x y z:=by
    change act F x (com F y z)=-act F z (com F x y)+act F y (com F x z)
-   ext k;fin_cases k<;>simp[com,det2,act]<;>ring
+   apply ve3<;>simp[com,det2,act]<;>ring
  nil x y z w:=by
    change act F x (act F y (act F z w))=0
-   ext k;fin_cases k<;>simp[act]
+   apply ve3<;>simp[act]
 lemma mP (F:Code p) (x:V p):(model F).P x=pow F x:=rfl
 lemma mK (F:Code p) (x y:V p):(model F).K x y=com F x y:=rfl
 lemma mA (F:Code p) (x w:V p):(model F).A x w=act F x w:=rfl
-def cov (k:Fin 3):Dual (Fp p) (V p):=LinearMap.proj k
+noncomputable def cov (k:Fin 3):Dual (Fp p) (V p):=LinearMap.proj k
 @[simp] lemma Dm (k:Fin 3) (x:V p):cov k x=x k:=rfl
 lemma nz (k:Fin 3):(cov k:Dual (Fp p) (V p))≠0:=by
  intro h
@@ -10340,8 +5906,7 @@ lemma orgood (F:Code p):(model F).On (cov 1) (cov 0):=by
 lemma cuts (F:Code p) (h:(model F).Good (cov 2)):(model F).Cuts:=by
  have ho:=((step1 F).advance (x:=Tri.a p) (by rfl)).1
  intro w hw
- ext k
- fin_cases k
+ apply ve3
  · exact hw (cov 0) ⟨cov 0,nz _,ho⟩
  · exact hw (cov 1) ⟨cov 0,nz _,orgood F⟩
  · exact hw (cov 2) h
@@ -10353,8 +5918,8 @@ section
 variable {p:ℕ} [hp:PP p] {F:Code p}
 def Bad (F:Code p):Prop:=
  F.h≠F.j*(F.d+F.g)∨F.i≠0∨F.s≠F.j*F.r
-def slope (F:Code p):Dual (Fp p) (V p):=cov 0+F.j•cov 1
-def mix (p:ℕ) [PP p]:Dual (Fp p) (V p):=cov 1+cov 2
+noncomputable def slope (F:Code p):Dual (Fp p) (V p):=cov 0+F.j•cov 1
+noncomputable def mix (p:ℕ) [PP p]:Dual (Fp p) (V p):=cov 1+cov 2
 lemma rising (F:Code p):(model F).Step (slope F) (mix p) (cov 0):=by
  intro v w
  change v 0*w 0+F.j*v 1*w 0=(v 0+F.j*v 1)*w 0
@@ -10431,13 +5996,12 @@ lemma power (v:V p):E.g (pow F v)=pow G (E.f v):=E.u.power _
 lemma bracket (v w:V p):E.g (com F v w)=com G (E.f v) (E.f w)+
    act G (E.f v) (E.r w)-act G (E.f w) (E.r v):=E.u.comm _ _
 lemma a_k {F:Code p} (w:V p):act F (a p) w=w 0•b p:=by
- ext j
- fin_cases j<;>simp[act,a,b]
+ apply ve3<;>simp[act,a,b]
 lemma g0 (w:V p):E.g w 0=E.k*w 0:=by
  obtain⟨v,hv⟩:=E.hf.2 (a p)
  change E.f v=a p at hv
  have ht:act F v w=w 0•act F v (a p):=by
-   ext i;fin_cases i<;>simp[act,a]<;>ring
+   apply ve3<;>simp[act,a]<;>ring
  have he:=E.action v w
  rw[ht,ms',E.action,hv,a_k,a_k] at he
  have hh:=cf' he 1
@@ -10473,7 +6037,7 @@ lemma gb:E.g (b p)=act G (E.f (a p)) (E.g (a p)):=by
  rw[←E.action,a_k];simp[a]
 lemma f0 (hj:F.j=0) (v:V p):E.f v 0=E.f (a p) 0*v 0:=by
  have ht:act F v (a p)=v 0•b p:=by
-   ext i;fin_cases i<;>simp[act,hj,a,b]
+   apply ve3<;>simp[act,hj,a,b]
  have he:=E.action v (a p)
  rw[ht,ms',E.gb] at he
  have hh:=cf' he 1
@@ -10499,7 +6063,7 @@ lemma fb1 (hj:F.j=0):E.f (b p) 1≠0:=by
 include E in
 lemma passive (hj:F.j=0):G.j=0:=by
  have he:=E.action (b p) (a p)
- have ht:act F (b p) (a p)=0:=by ext i;fin_cases i<;>simp[act,hj,a,b]
+ have ht:act F (b p) (a p)=0:=by apply ve3<;>simp[act,hj,a,b]
  rw[ht,m0'] at he
  have hh:G.j*E.f (b p) 1*E.k=0:=cf' he.symm 2
  exact (me0.mp ((me0.mp hh).resolve_right E.k_ne)).resolve_right (E.fb1 hj)
@@ -10526,7 +6090,7 @@ lemma gc2 (hj:F.j=0):E.g (c p) 2≠0:=by
 include E
 lemma Dq (hj:F.j=0) (hg:F.g=0):F.d=0↔G.d=0:=by
  have ht:pow F (a p)=F.d•b p:=by
-   ext i;fin_cases i<;>simp[pow,hg,a,b]
+   apply ve3<;>simp[pow,hg,a,b]
  have hh:=E.power (a p)
  rw[ht,ms',E.gb] at hh
  have he:F.d*(E.f (a p) 0*E.k)=G.d*E.f (a p) 0:=cf' hh 1
@@ -10557,17 +6121,15 @@ end Coord.BT.Dp
 namespace Coord.BT.Dp
 open Module Tri
 variable {p:ℕ} [hp:PP p] {F G:Code p} (E:Dp F G)
-def double (F:Code p):=F.j=1∧F.g=0∧F.i=0∧F.r=0
+noncomputable def double (F:Code p):=F.j=1∧F.g=0∧F.i=0∧F.r=0
 lemma gc (hj:F.j=1):E.g (c p)=act G (E.f (b p)) (E.g (a p)):=by
  rw[←E.action]
  have ht:act F (b p) (a p)=c p:=by simp[act,b,a,c,hj]
  rw[ht]
 lemma Dv (h:double F):pow F (a p)=F.d•b p:=by
- ext i
- fin_cases i<;>simp[pow,a,b,h.2.1]
-lemma Dw (h:double F):pow F (b p)=F.h•c p:=by
- ext i
- fin_cases i<;>simp[pow,b,c]
+ apply ve3<;>simp[pow,a,b,h.2.1]
+lemma Dw (_h:double F):pow F (b p)=F.h•c p:=by
+ apply ve3<;>simp[pow,b,c]
 lemma Dx (h:double F) (h':double G):
    F.d*(E.f (a p) 0*E.k)=G.d*E.f (a p) 0∧
    F.d*(E.f (a p) 1*E.k)=G.h*E.f (a p) 1∧
@@ -10588,9 +6150,9 @@ lemma Dy (h:double F) (h':double G):
  have h1:=E.bracket (a p) (c p)
  have h2:=E.bracket (b p) (c p)
  have ha:com F (a p) (c p)=0:=by
-   ext i;fin_cases i<;>simp[com,det2,a,c,h.2.2.2]
+   apply ve3<;>simp[com,det2,a,c,h.2.2.2]
  have hb:com F (b p) (c p)=F.s•c p:=by
-   ext i;fin_cases i<;>simp[com,det2,b,c]
+   apply ve3<;>simp[com,det2,b,c]
  rw[ha,m0'] at h1
  rw[hb,ms',E.gc h.1] at h2
  have e1:=cf' h1 1
@@ -10636,14 +6198,14 @@ section
 variable {p:ℕ} [hp:PP p]
 abbrev Kind:=Bool×Option Bool
 abbrev DA:=Bool×Kind
-def code1 (d:Fp p):Kind→ Code p
+noncomputable def code1 (d:Fp p):Kind→ Code p
  | (false,none)=>⟨0,d,0,0,1,1,0⟩
  | (false,some false)=>⟨0,d,0,1,0,0,0⟩
  | (false,some true)=>⟨0,d,0,0,1,0,0⟩
  | (true,none)=>⟨0,d,0,0,0,0,1⟩
  | (true,some false)=>⟨0,d,0,1,0,0,1⟩
  | (true,some true)=>⟨0,d,0,0,1,0,1⟩
-def oneRep (p:ℕ) [PP p] (i:DA):Code p:=code1 (flag p i.1) i.2
+noncomputable def oneRep (p:ℕ) [PP p] (i:DA):Code p:=code1 (flag p i.1) i.2
 lemma oneProps (i:DA):
    (oneRep p i).j=0∧(oneRep p i).g=0∧(oneRep p i).d=flag p i.1∧Bad (oneRep p i):=by
  rcases i with⟨_,(_|_),(_|(_|_))⟩<;>simp[oneRep,code1,Bad]
@@ -10667,7 +6229,7 @@ lemma DB [Be p] (h5:5≤ p) (i:DA):
  · exact by_z (flag p i) 0 0 1
  · exact by_y (flag p i) 1 1
  · exact by_z (flag p i) 1 0 1
-def readKind (F:Code p):Kind:=
+noncomputable def readKind (F:Code p):Kind:=
  (decide (F.s≠0),if F.s=0∧F.r≠0 then none else
    if F.i≠0 then some true else if F.h≠0 then some false else none)
 lemma DC (d:Fp p) (i:Kind):readKind (code1 d i)=i:=by
@@ -10699,8 +6261,8 @@ open Tri Module
 section
 variable {p:ℕ} [hp:PP p]
 abbrev DF (p:ℕ):=Bool⊕ Bool×Fin ((p+1)/2)
-def code2 (d h s:Fp p):Code p:=⟨1,d,0,h,0,0,s⟩
-def twoRep (p:ℕ) [PP p]:DF p→ Code p
+noncomputable def code2 (d h s:Fp p):Code p:=⟨1,d,0,h,0,0,s⟩
+noncomputable def twoRep (p:ℕ) [PP p]:DF p→ Code p
  | .inl k=>code2 (flag p k) (flag p k) 1
  | .inr (k,i)=>code2 (halfVal p i) (halfVal p i-1) (flag p k)
 lemma twoProps (i:DF p):Dp.double (twoRep p i)∧Bad (twoRep p i):=by
@@ -10747,10 +6309,10 @@ namespace Coord.BT
 section
 open Tri Module
 variable {p:ℕ} [hp:PP p]
-def lower (a b u c v w:Fp p):V p→ₗ[Fp p] V p where
+noncomputable def lower (a b u c v w:Fp p):V p→ₗ[Fp p] V p where
  toFun x:=![a*x 0,b*x 1+c*x 0,u*x 2+v*x 1+w*x 0]
- map_add' x y:=by ext j;fin_cases j<;>simp<;>ring
- map_smul' t x:=by ext j;fin_cases j<;>simp<;>ring
+ map_add' x y:=by apply ve3<;>simp<;>ring
+ map_smul' t x:=by apply ve3<;>simp<;>ring
 lemma DI {a b u:Fp p} (ha:a≠0) (hb:b≠0) (hu:u≠0)
    (c v w:Fp p):Bijective (lower a b u c v w):=by
  apply (nbi _).mpr
@@ -10763,8 +6325,7 @@ lemma DI {a b u:Fp p} (ha:a≠0) (hb:b≠0) (hu:u≠0)
  simp[lower,ha] at h0
  simp[lower,h0,hb] at h1
  simp[lower,h0,h1,hu] at h2
- ext i
- fin_cases i<;>simp[h0,h1,h2]
+ apply ve3<;>simp[h0,h1,h2]
 set_option maxHeartbeats 600000 in
 lemma DJ {F G:Code p} (hj:F.j=0) (hh:G.j=0) (hg:G.g=0)
    (a b u c v w k:Fp p) (ha:a≠0) (hb:b≠0) (hu:u≠0) (hk:k≠0)
@@ -10779,18 +6340,15 @@ lemma DJ {F G:Code p} (hj:F.j=0) (hh:G.j=0) (hg:G.g=0)
    refine { f:=f,g:=g,r:=0,power:=?_,action:=?_,comm:=?_ }
    · intro x
      rw[mP,mP]
-     ext i
-     fin_cases i<;>simp[f,g,lower,pow,hd,hg]
+     apply ve3<;>simp[f,g,lower,pow,hd,hg]
      · ring
      · linear_combination x 0*h1+x 1*h2+x 2*h3
    · intro x y
      rw[mA,mA]
-     ext i
-     fin_cases i<;>simp[act,f,g,lower,hj,hh]<;>ring
+     apply ve3<;>simp[act,f,g,lower,hj,hh];ring
    · intro x y
      simp only[lzp,m0',a0',s0',mK]
-     ext i
-     fin_cases i<;>simp[com,det2,f,g,lower,m]
+     apply ve3<;>simp[com,det2,f,g,lower,m]
      · ring
      · linear_combination (x 0*y 2-x 2*y 0)*h4+(x 1*y 2-x 2*y 1)*h5
  exact⟨ht.iso (DI ha hb hu c v w)
@@ -10912,15 +6470,14 @@ lemma DU [Be p] (F:Code p) (hs:Bf p (model F).Ring)
        lzp,m0',lzp]
      have he:D.A z.x ![0,x 0,x 1]=0:=by
        change act F z.x ![0,x 0,x 1]=0
-       ext i;fin_cases i<;>simp[act]
+       apply ve3<;>simp[act]
      rw[he,a0',s0',m0']
    · rw[←mn',kill p,m0']
  rw[←vcard p 2]
  apply ncin (fun x=>(⟨_,hin x⟩:lLayer p D.Ring 1))
  intro x y h
  have he:(![0,x 0,x 1]:V p)=![0,y 0,y 1]:=D.inj (ca' Subtype.val h)
- ext i
- fin_cases i
+ ext i;fin_cases i
  · exact cf' he 1
  · exact cf' he 2
 end Coord.BT
@@ -10945,7 +6502,7 @@ lemma DV (h5:5≤ p) (d:Fp p):¬ (Mu.pack (model (code2 d d 0))).Mv:=by
    have hk'':=hk'.trans_le (npw hp.out.pos hk)
    rw[E.card,←ncr (Equiv.ofBijective u.f hf),vcard p 3,
      show p^5=p^3*p^2 by rw[←pad]] at hk''
-   exact Nat.le_of_mul_le_mul_left hk'' (by have:=hp.out.pos;positivity)
+   exact Nat.le_of_mul_le_mul_left hk'' (pow_pos hp.out.pos 3)
  have hi:lLayer p E.Ring 1≤ lFr p E.Ring:=by rw[lLayer,p1'];exact inf_le_left
  have heq:lFr p E.Ring≤ lLayer p E.Ring 1:=by
    let i:lLayer p E.Ring 1→ lFr p E.Ring:=fun z=>⟨z.val,hi z.property⟩
@@ -10969,7 +6526,7 @@ lemma DV (h5:5≤ p) (d:Fp p):¬ (Mu.pack (model (code2 d d 0))).Mv:=by
      change act (code2 d d 0) (b p) (a p)=c p
      simp[act,b,a,c,code2]
    rw[←he'];exact hu _
- have ht:Surjective (fun t:Fp p=>t•u.g (a p)):=by
+ have ht:Sur (fun t:Fp p=>t•u.g (a p)):=by
    intro z
    obtain⟨v,rfl⟩:=hg z
    refine⟨v 0,?_⟩
@@ -10993,44 +6550,42 @@ lemma DW {d h s k u t:Fp p} (hk:k≠0) (hu:u≠0) (ht:k*s=u*t):
  let l:WF.Ng (model (code2 d h s)) (model (code2 (k*d) (k*h) t)):=by
    refine { f:=f,g:=g,r:=0,power:=?_,action:=?_,comm:=?_ }
    · intro x
-     ext i;fin_cases i<;>simp[mP,pow,lower,code2,f,g]<;>ring
+     apply ve3<;>simp[mP,pow,lower,code2,f,g]<;>ring
    · intro x w
-     ext i;fin_cases i<;>simp[mA,act,lower,code2,f,g]<;>ring
+     apply ve3<;>simp[mA,act,lower,code2,f,g]<;>ring
    · intro x y
      simp only[lzp,m0',a0',s0',mK]
-     ext i
-     fin_cases i<;>simp[com,det2,f,g,lower,code2]
+     apply ve3<;>simp[com,det2,f,g,lower,code2]
      · ring
      · linear_combination (x 1*y 2-x 2*y 1)*ht
  exact⟨l.iso (DI hk on0 hu 0 0 0)
    (DI hk (mn0 hk hk) hk 0 0 0)⟩
-def flipV (p:ℕ) [PP p]:V p→ₗ[Fp p] V p where
+noncomputable def flipV (p:ℕ) [PP p]:V p→ₗ[Fp p] V p where
  toFun x:=![x 1,x 0,x 2]
- map_add' x y:=by ext i;fin_cases i<;>simp
- map_smul' t x:=by ext i;fin_cases i<;>simp
-def flipW (p:ℕ) [PP p]:V p→ₗ[Fp p] V p where
+ map_add' x y:=by apply ve3<;>simp
+ map_smul' t x:=by apply ve3<;>simp
+noncomputable def flipW (p:ℕ) [PP p]:V p→ₗ[Fp p] V p where
  toFun x:=![-x 0,-x 2,-x 1]
- map_add' x y:=by ext i;fin_cases i<;>simp[acm]
- map_smul' t x:=by ext i;fin_cases i<;>simp
-def adjust (l:Dual (Fp p) (V p)):V p→ₗ[Fp p] V p where
+ map_add' x y:=by apply ve3<;>simp[acm]
+ map_smul' t x:=by apply ve3<;>simp
+noncomputable def adjust (l:Dual (Fp p) (V p)):V p→ₗ[Fp p] V p where
  toFun x:=![l x,0,0]
- map_add' x y:=by ext i;fin_cases i<;>simp
- map_smul' t x:=by ext i;fin_cases i<;>simp
+ map_add' x y:=by apply ve3<;>simp
+ map_smul' t x:=by apply ve3<;>simp
 lemma DX (d h s:Fp p):
    Nonempty ((model (code2 d h s)).Ring≃ₗ⁅ℤ⁆ (model (code2 (-h) (-d) s)).Ring):=by
  let l:WF.Ng (model (code2 d h s)) (model (code2 (-h) (-d) s)):=by
    refine { f:=flipV p,g:=flipW p,r:=adjust ((-s)•cov 2),power:=?_,action:=?_,comm:=?_ }
    · intro x
-     ext i;fin_cases i<;>simp[mP,pow,code2,flipV,flipW]
+     apply ve3<;>simp[mP,pow,code2,flipV,flipW]
    · intro x w
-     ext i;fin_cases i<;>simp[mA,act,code2,flipV,flipW]
+     apply ve3<;>simp[mA,act,code2,flipV,flipW]
    · intro x y
-     ext i
-     fin_cases i<;>simp[mK,mA,act,com,det2,code2,adjust,flipV,flipW]<;>ring
+     apply ve3<;>simp[mK,mA,act,com,det2,code2,adjust,flipV,flipW]<;>ring
  have hv:Function.Involutive (flipV p):=by
-   intro x;ext i;fin_cases i<;>simp[flipV]
+   intro x;apply ve3<;>simp[flipV]
  have hw:Function.Involutive (flipW p):=by
-   intro x;ext i;fin_cases i<;>simp[flipW]
+   intro x;apply ve3<;>simp[flipW]
  exact⟨l.iso hv.bijective hw.bijective⟩
 end
 end Coord.BT
@@ -11075,12 +6630,12 @@ end Coord.BT
 namespace Coord.BT
 section
 open Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  {D:WF p (V p) W}
-def rows (f g h:Dual (Fp p) W):W→ₗ[Fp p] V p where
+noncomputable def rows (f g h:Dual (Fp p) W):W→ₗ[Fp p] V p where
  toFun x:=![f x,g x,h x]
- map_add' x y:=by ext i;fin_cases i<;>simp
- map_smul' s x:=by ext i;fin_cases i<;>simp
+ map_add' x y:=by apply ve3<;>simp
+ map_smul' s x:=by apply ve3<;>simp
 lemma Rc {f g h:Dual (Fp p) W} (hi:Bijective ((f.prod g).prod h)):
    Bijective (rows f g h):=by
  constructor
@@ -11090,7 +6645,7 @@ lemma Rc {f g h:Dual (Fp p) W} (hi:Bijective ((f.prod g).prod h)):
    obtain⟨x,hx⟩:=hi.2 ((y 0,y 1),y 2)
    obtain⟨hfg,hh⟩:=Prod.mk.inj (show ((f x,g x),h x)=_ from hx)
    obtain⟨hf,hg⟩:=Prod.mk.inj hfg
-   exact⟨x,by ext i;fin_cases i<;>simp[rows,hf,hg,hh]⟩
+   exact⟨x,by apply ve3<;>simp[rows,hf,hg,hh]⟩
 lemma Rd {f g:Dual (Fp p) (V p)} {x y:V p}
    (hx:f x=1) (hy:f y=0) (hg:g y=1):
    ∃e:V p≃ₗ[Fp p] V p,(∀v,e v 0=f v)∧(∀v,e v 1=g v):=by
@@ -11131,11 +6686,11 @@ end Coord.BT
 namespace Coord.BT.Re
 section
 open Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  {D:WF p (V p) W} (T:Re D)
-def X:=T.e.symm (a p)
-def Y:=T.e.symm (b p)
-def Z:=T.e.symm (c p)
+noncomputable def X:=T.e.symm (a p)
+noncomputable def Y:=T.e.symm (b p)
+noncomputable def Z:=T.e.symm (c p)
 @[simp] lemma eX:T.e T.X=a p:=T.e.apply_symm_apply _
 @[simp] lemma eY:T.e T.Y=b p:=T.e.apply_symm_apply _
 @[simp] lemma eZ:T.e T.Z=c p:=T.e.apply_symm_apply _
@@ -11160,20 +6715,20 @@ lemma alt (B:Orbits.B3 p) (h:∀v,B v v=0) (v w:V p):
  simp only[mA',ms',lap,lsp,sm',h,
    hsk T.X T.Y,hsk T.X T.Z,hsk T.Y T.Z,det2]
  ring
-def tweak:Dual (Fp p) (V p):=T.k•T.l.comp (D.K T.X)
-def P:Dual (Fp p) (V p):=T.k•T.n.comp D.P
-def B:Orbits.B3 p:=bi (fun v w=>
+noncomputable def tweak:Dual (Fp p) (V p):=T.k•T.l.comp (D.K T.X)
+noncomputable def P:Dual (Fp p) (V p):=T.k•T.n.comp D.P
+noncomputable def B:Orbits.B3 p:=bi (fun v w=>
    T.k*T.n (D.K v w)-(T.g v*T.tweak w-T.g w*T.tweak v))
  (by intro x y z;rw[mA' D.K,lap,mA',mA',mA'];ring)
  (by intro x y z;rw[mA',mA',mA',mA'];ring)
 lemma Rg (v w:V p):T.B v w=
    T.k*T.n (D.K v w)-(T.g v*T.tweak w-T.g w*T.tweak v):=rfl
-def raw:Code p:=⟨T.j,T.k*T.l (D.P T.X),T.P T.X,T.P T.Y,T.P T.Z,T.B T.X T.Z,T.B T.Y T.Z⟩
-def weight:W→ₗ[Fp p] V p:=
+noncomputable def raw:Code p:=⟨T.j,T.k*T.l (D.P T.X),T.P T.X,T.P T.Y,T.P T.Z,T.B T.X T.Z,T.B T.Y T.Z⟩
+noncomputable def weight:W→ₗ[Fp p] V p:=
  (lower T.k T.k T.k 0 0 (-(T.B T.X T.Y)*T.k)).comp (rows T.m T.l T.n)
 lemma Rh (w:W):T.weight w=
    ![T.k*T.m w,T.k*T.l w,T.k*T.n w-T.B T.X T.Y*(T.k*T.m w)]:=by
- ext i;fin_cases i<;>simp[weight,lower,rows]<;>ring
+ apply ve3<;>simp[weight,lower,rows];ring
 lemma Ri:Bijective T.weight:=
  (DI T.hk T.hk T.hk _ _ _).comp (Rc T.bij)
 end
@@ -11181,7 +6736,7 @@ end Coord.BT.Re
 namespace Coord.BT.Re
 section
 open Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  {D:WF p (V p) W} (T:Re D)
 lemma wP (x:V p):T.weight (D.P x)=pow T.raw (T.e x):=by
  rw[T.Rh,T.toDi.mP]
@@ -11189,12 +6744,10 @@ lemma wP (x:V p):T.weight (D.P x)=pow T.raw (T.e x):=by
  change T.k*T.n (D.P x)=_ at ht
  have hl:=T.on_l.power T.fx x
  rw[←T.first] at hl
- ext i
- fin_cases i<;>simp[pow,raw,hl,ht]<;>ring
+ apply ve3<;>simp[pow,raw,hl,ht];ring
 lemma wA (x:V p) (w:W):T.weight (D.A x w)=act T.raw (T.e x) (T.weight w):=by
  rw[T.Rh,T.Rh,T.st x,T.rise x,T.rise' x,T.second,←T.first]
- ext i
- fin_cases i<;>simp[act,raw]<;>ring
+ apply ve3<;>simp[act,raw]<;>ring
 lemma wK (v w:V p):T.weight (D.K v w)=
    com T.raw (T.e v) (T.e w)+act T.raw (T.e v) (adjust T.tweak w)-
      act T.raw (T.e w) (adjust T.tweak v):=by
@@ -11209,15 +6762,15 @@ lemma wK (v w:V p):T.weight (D.K v w)=
    unfold raw
    linear_combination he
  rw[T.Rh,T.area,hl,ht]
- ext i;fin_cases i<;>simp[act,com,adjust]
-def hom:WF.Ng D (model T.raw) where
+ apply ve3<;>simp[act,com,adjust]
+noncomputable def hom:WF.Ng D (model T.raw) where
  f:=T.e.toLinearMap
  g:=T.weight
  r:=adjust T.tweak
  power:=T.wP
  action:=T.wA
  comm:=T.wK
-def iso:D.Ring≃ₗ⁅ℤ⁆ (model T.raw).Ring:=T.hom.iso T.e.bijective T.Ri
+noncomputable def iso:D.Ring≃ₗ⁅ℤ⁆ (model T.raw).Ring:=T.hom.iso T.e.bijective T.Ri
 lemma full (hd:D.Full):(model T.raw).Full:=
  T.hom.full hd T.Ri.2
 lemma valid [Be p] (hd:D.Full) (hr:Bc p D.Ring) (hl:ldeg p D.Ring< p^3):
@@ -11237,20 +6790,20 @@ end
 end Coord.BT.Re
 namespace Coord.BT
 open Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  {D:WF p (V p) W}
 lemma Rk {F:Code p} (h:F.j=0) (hs:F.s=0) (hi:F.i=0) (hh:F.h=0):
    (model F).EU:=by
  refine⟨cov 0,nz _,?_,?_,?_⟩
  · intro x hx
    rw[Dm] at hx
-   ext k;fin_cases k<;>simp[mP,pow,hi,hh,hx]
+   apply ve3<;>simp[mP,pow,hi,hh,hx]
  · intro x y hx hy
    rw[Dm] at hx hy
-   ext k;fin_cases k<;>simp[mK,com,det2,hx,hy,hs]
+   apply ve3<;>simp[mK,com,det2,hx,hy,hs]
  · intro x w hx
    rw[Dm] at hx
-   ext k;fin_cases k<;>simp[mA,act,h,hx]
+   apply ve3<;>simp[mA,act,h,hx]
 lemma Rl {l:Dual (Fp p) W} (h:D.Good l) (x y z:V p):
    l (D.K y z)*l (D.P x)-l (D.K x z)*l (D.P y)+l (D.K x y)*l (D.P z)=0:=by
  obtain⟨f,hf,h⟩:=h
@@ -11275,8 +6828,8 @@ section
 open Module Tri
 variable {p:ℕ} [hp:PP p] [bri:Be p]
 abbrev Idx (p:ℕ):=DA⊕ DF p
-def rep (p:ℕ) [PP p]:Idx p→ Code p:=Sum.elim (oneRep p) (twoRep p)
-def group3 (p:ℕ) [PP p] (i:Idx p):=Mu.pack (model (rep p i))
+noncomputable def rep (p:ℕ) [PP p]:Idx p→ Code p:=Sum.elim (oneRep p) (twoRep p)
+noncomputable def group3 (p:ℕ) [PP p] (i:Idx p):=Mu.pack (model (rep p i))
 include bri in
 lemma Rn (h5:5≤ p) (i:Idx p):(group3 p i).Mv:=by
  rcases i with i|i
@@ -11303,7 +6856,7 @@ lemma Ro (h5:5≤ p) (i j:Idx p) (he:(group3 p i).Same (group3 p j)):i=j:=by
      obtain⟨v,h1,h2⟩:=WF.Nr hj hi e.symm
      exact (separate (i:=j) (j:=i) ⟨v,h1,h2⟩).elim
    | inr j=>exact ca' Sum.inr (DH h5 (i:=i) (j:=j) hu)
-lemma cover {W:Type} [AddCommGroup W] [Module (Fp p) W] [Finite W]
+lemma cover {W:Type} [ACg W] [Module (Fp p) W] [Finite W]
    (h5:5≤ p) {D:WF p (V p) W} (hv:(Mu.pack D).Mv) (ha:D.A≠0):
    ∃i:Idx p,Nonempty ((model (rep p i)).Ring≃ₗ⁅ℤ⁆ D.Ring):=by
  have hh:=Mu.My hv
@@ -11342,8 +6895,8 @@ namespace Orbits.Tern
 open Matrix
 variable {p:ℕ} [PP p]
 abbrev M3 (p:ℕ):=Matrix (Fin 3) (Fin 3) (Fp p)
-def G (g h k κ:Fp p):M3 p:=!![0,1+g,h;1-g,0,k;-h,-k,κ]
-def F (M:M3 p):B3 p:=Matrix.toLinearMap₂' (Fp p) M
+noncomputable def G (g h k κ:Fp p):M3 p:=!![0,1+g,h;1-g,0,k;-h,-k,κ]
+noncomputable def F (M:M3 p):B3 p:=Matrix.toLinearMap₂' (Fp p) M
 def R (M N:M3 p):Prop:=
  ∃(c:Fp p) (P:M3 p),c≠0∧IsUnit P.det∧Pᵀ*N*P=c•M
 lemma R.refl (M:M3 p):R M M:=
@@ -11370,7 +6923,7 @@ lemma Rp {M N:M3 p} (h:R M N):congruent p (F M) (F N):=by
  unfold F
  rw[h1,e,ms']
  rfl
-lemma Rq:Injective (F:M3 p→ B3 p):=
+lemma Rq:Inj (F:M3 p→ B3 p):=
  (Matrix.toLinearMap₂' (Fp p)).injective
 lemma Rr {M N:M3 p} (h:congruent p (F M) (F N)):R M N:=by
  obtain⟨c,hc,e,he⟩:=h
@@ -11422,40 +6975,40 @@ lemma Rw {M N:M3 p} (h:R M N) (hN:Nᵀ=N):Mᵀ=M:=by
 lemma Rx (g h k κ:Fp p):R (G (-g) (-k) (-h) κ) (G g h k κ):=by
  refine⟨1,!![0,1,0;1,0,0;0,0,-1],on0,?_,?_⟩
  · simp[det_fin_three]
- · ext i j;fin_cases i<;>fin_cases j<;>
-     simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>ring
+ · apply me3<;>
+     simp[G,Matrix.mul_apply,Fin.sum_univ_three];ring
 lemma Ry (h2:(2:Fp p)≠0) (g h k t:Fp p):
    R (G (g+t*h) h (k+t*g+t^2*h/2) 1) (G g h k 1):=by
  refine⟨1,!![1,-t^2/2,-t;0,1,0;0,t,1],on0,?_,?_⟩
  · simp[det_fin_three]
- · ext i j;fin_cases i<;>fin_cases j<;>
+ · apply me3<;>
      simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp<;>ring
 lemma Rz (g h k l:Fp p) (hl:l≠0):
    R (G g (l*h) (k/l) 1) (G g h k 1):=by
  refine⟨1,!![l,0,0;0,1/l,0;0,0,1],on0,?_,?_⟩
  · simp[det_fin_three,hl]
- · ext i j;fin_cases i<;>fin_cases j<;>
-     simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp<;>ring
+ · apply me3<;>
+     simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp
 lemma RA (g h k κ:Fp p) (hκ:κ≠0):
    R (G g h (k/κ) 1) (G g h k κ):=by
  refine⟨κ,!![κ,0,0;0,1,0;0,0,1],hκ,?_,?_⟩
  · simp[det_fin_three,hκ]
- · ext i j;fin_cases i<;>fin_cases j<;>
-     simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp<;>ring
+ · apply me3<;>
+     simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp
 lemma RB (g h k t:Fp p):R (G (g+t*h) h k 0) (G g h k 0):=by
  refine⟨1,!![1,0,0;0,1,0;0,t,1],on0,?_,?_⟩
  · simp[det_fin_three]
- · ext i j;fin_cases i<;>fin_cases j<;>
+ · apply me3<;>
      simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>ring
 lemma RC (h:Fp p) (hh:h≠0):R (G 0 1 0 0) (G 0 h 0 0):=by
  refine⟨1,!![1,0,0;0,1,0;0,0,1/h],on0,?_,?_⟩
  · simp[det_fin_three,hh]
- · ext i j;fin_cases i<;>fin_cases j<;>
+ · apply me3<;>
      simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>field_simp
 lemma RD (h k:Fp p) (hh:h≠0) (hk:k≠0):R (G 0 1 1 0) (G 0 h k 0):=by
  refine⟨h*k,!![k,0,0;0,h,0;0,0,1],mn0 hh hk,?_,?_⟩
  · simp[det_fin_three,hh,hk]
- · ext i j;fin_cases i<;>fin_cases j<;>
+ · apply me3<;>
      simp[G,Matrix.mul_apply,Fin.sum_univ_three]<;>ring
 end Orbits.Tern
 namespace Orbits.Tern
@@ -11470,7 +7023,7 @@ lemma RE (h5:5≤ p):(2:Fp p)≠0:=by
 lemma RF (C:B3 p) (h2:(2:Fp p)≠0) (hC:admissible p C):
    ∃u v:V3 p,C u u=0∧C v v=0∧C u v+C v u≠0:=by
  by_contra hne
- push_neg at hne
+ push Not at hne
  obtain⟨hspan,x,hx⟩:=hC
  have k1:∀u,C u u=0→∀y,C u y+C y u=0:=by
    intro u hu y
@@ -11513,9 +7066,7 @@ lemma gram (C:B3 p) (Q:M3 p) (i j:Fin 3):
    Matrix.toLin'_apply]
  have hc:∀i,Qᵀ*ᵥ Pi.single i 1=Q i:=fun i=>by
    funext k
-   first
-   | simp[mulVec_single_one]
-   | simp[mulVec,dotProduct,Pi.single_apply]
+   simp
  rw[hc,hc]
 lemma step0 (C:B3 p) (h2:(2:Fp p)≠0) (hC:admissible p C):
    ∃g h k κ:Fp p,R (G g h k κ) (LinearMap.toMatrix₂' (Fp p) C):=by
@@ -11611,19 +7162,19 @@ lemma RI (g h k:Fp p) (hh:h≠0):
  by_cases hk:k=0
  · subst hk;exact Or.inl ((RC h hh).trans s1)
  · exact Or.inr ((RD h k hh hk).trans s1)
-def sv (i:Fin ((p+1)/2)):Fp p:=(i.val:Fp p)
+noncomputable def sv (i:Fin ((p+1)/2)):Fp p:=(i.val:Fp p)
 lemma RJ (hodd:p % 2=1) (g:Fp p):
    ∃i:Fin ((p+1)/2),g=sv i∨g=-sv i:=by
- haveI:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
+ have:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
  have hp2:=(Fact.out:p.Prime).two_le
  by_cases hg:g.val<(p+1)/2
- · exact⟨⟨g.val,hg⟩,Or.inl (by simp[sv,ZMod.natCast_zmod_val])⟩
+ · exact⟨⟨g.val,hg⟩,Or.inl (by simp[sv])⟩
  · have hg0:g≠0:=by
      rintro rfl;rw[ZMod.val_zero] at hg;omega
    have hlt:=ZMod.val_lt g
    refine⟨⟨(-g).val,?_⟩,Or.inr ?_⟩
    · rw[ZMod.neg_val,if_neg hg0];omega
-   · simp[sv,ZMod.natCast_zmod_val]
+   · simp[sv]
 lemma RK (hodd:p % 2=1) (i j:Fin ((p+1)/2)) (h:sv i^2=sv j^2):
    i=j:=by
  have hi:=i.isLt
@@ -11639,7 +7190,7 @@ lemma RK (hodd:p % 2=1) (i j:Fin ((p+1)/2)) (h:sv i^2=sv j^2):
    have:=Nat.eq_zero_of_dvd_of_lt this (by omega)
    exact Fin.ext (by omega)
 abbrev I (p:ℕ):=Option (Fp p⊕ Fin ((p+1)/2)⊕ Bool)
-def T:I p→ M3 p
+noncomputable def T:I p→ M3 p
  | none=>G 0 0 0 1
  | some (Sum.inl m)=>G 0 (-m) 1 1
  | some (Sum.inr (Sum.inl i))=>G (sv i) 0 0 0
@@ -11707,7 +7258,7 @@ lemma adm1 (h2:(2:Fp p)≠0) (g h k:Fp p):admissible p (F (G g h k 1)):=by
    show F (G g h k 1) _ _=0;rw[qG];simp)
  have e:![(0:Fp p),0,1]=
      (2⁻¹:Fp p)•![2,-1,2]-![1,0,0]+(2⁻¹:Fp p)•![0,1,0]:=by
-   funext j;fin_cases j<;>simp<;>field_simp<;>ring
+   funext j;fin_cases j<;>simp<;>field_simp;ring
  have h22:![(0:Fp p),0,1]∈S:=by
    rw[e];exact add_mem (sub_mem (S.smul_mem _ hz) h0) (S.smul_mem _ h1)
  exact⟨RL h0 h1 h22,![0,0,1],by rw[qG];simp⟩
@@ -11726,7 +7277,7 @@ lemma adjD (h2:(2:Fp p)≠0) (s:Fp p):
    adjugate (G s 0 0 0)=((1-s^2)/4)•adjugate (G s 0 0 0+(G s 0 0 0)ᵀ):=by
  have h4:(4:Fp p)≠0:=by
    have:=mn0 h2 h2;norm_num at this;exact this
- ext i j;fin_cases i<;>fin_cases j<;>simp[G,adjugate_fin_three]<;>field_simp<;>ring
+ apply me3<;>simp[G,adjugate_fin_three];field_simp;ring
 lemma distinct (h2:(2:Fp p)≠0) (hodd:p % 2=1) (i j:I p)
    (h:congruent p (F (T i)) (F (T j))):i=j:=by
  have h1:R (T i) (T j):=Rr h
@@ -11737,7 +7288,7 @@ lemma distinct (h2:(2:Fp p)≠0) (hodd:p % 2=1) (i j:I p)
  have h8d:=mn0 h8 hd
  have h2d:=mn0 h2 hd
  have sym0:(T (none:I p))ᵀ=T none:=by
-   ext a b;fin_cases a<;>fin_cases b<;>simp[T,G]
+   apply me3<;>simp[T,G]
  have nsym:∀m:Fp p,(T (some (Sum.inl m):I p))ᵀ≠T (some (Sum.inl m)):=by
    intro m hm
    have:=cf' (cf' hm 2) 1
@@ -11791,7 +7342,7 @@ lemma distinct (h2:(2:Fp p)≠0) (hodd:p % 2=1) (i j:I p)
  · exact absurd (h2 (by linear_combination-ed)) id
  · rfl
 lemma RM (hodd:p % 2=1):nC (I p)=(3*p+7)/2:=by
- haveI:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
+ have:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
  rw[ncf]
  simp only[Fintype.card_option,Fintype.card_sum,ZMod.card,Fintype.card_fin,
    Fintype.card_bool]
@@ -11804,7 +7355,7 @@ theorem ternary_count (p:ℕ) [PP p] (h5:5≤ p):ExG.Orbits.ternaryGoal p:=by
    rcases (Fact.out:p.Prime).eq_two_or_odd with h | h
    · omega
    · exact h
- haveI:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
+ have:NeZero p:=⟨(Fact.out:p.Prime).ne_zero⟩
  exact⟨ExG.Orbits.Tern.I p,inferInstance,fun i=>ExG.Orbits.Tern.F (ExG.Orbits.Tern.T i),
    ExG.Orbits.Tern.RM hodd,ExG.Orbits.Tern.adm h2,
    ExG.Orbits.Tern.distinct h2 hodd,ExG.Orbits.Tern.complete h2 hodd⟩
@@ -11816,12 +7367,12 @@ abbrev W (p:ℕ):=V4 p×Fp p
 abbrev Map (p:ℕ):=W p→ₗ[Fp p] E p
 abbrev Tot (p:ℕ):=W p→ₗ[Fp p] F p
 variable {p:ℕ} [hp:PP p]
-def j (p:ℕ):V4 p→ₗ[Fp p] W p:=inl _ _ _
-def t (p:ℕ):W p:=(0,1)
-def det (a b:E p):=a.1*b.2-a.2*b.1
-def alt (z:MD p):=∀x,z.1 x x=0
-def extB (z:MD p) (x y:W p):=z.1 x.1 y.1+z.2 x.1*y.2-z.2 y.1*x.2
-def wedge (m:Map p):MD p:=
+noncomputable def j (p:ℕ):V4 p→ₗ[Fp p] W p:=inl _ _ _
+noncomputable def t (p:ℕ):W p:=(0,1)
+noncomputable def det (a b:E p):=a.1*b.2-a.2*b.1
+noncomputable def alt (z:MD p):=∀x,z.1 x x=0
+noncomputable def extB (z:MD p) (x y:W p):=z.1 x.1 y.1+z.2 x.1*y.2-z.2 y.1*x.2
+noncomputable def wedge (m:Map p):MD p:=
  (LinearMap.mk₂ (Fp p) (fun x y=>det (m (j p x)) (m (j p y)))
    (by intros;simp[det];ring) (by intros;simp[det];ring)
    (by intros;simp[det];ring) (by intros;simp[det];ring),
@@ -11886,7 +7437,7 @@ end Orbits.Four
 namespace Orbits.Four
 open LinearMap
 variable {p:ℕ} [hp:PP p]
-def row (z:MD p) (x:W p):Module.Dual (Fp p) (W p):=
+noncomputable def row (z:MD p) (x:W p):Module.Dual (Fp p) (W p):=
  ⟨⟨extB z x,by intros;simp[extB];ring⟩,by intros;simp[extB];ring⟩
 lemma antisym {z:MD p} (hz:alt z) (a b:W p):extB z a b=-extB z b a:=by
  unfold extB;rw[skew hz b.1 a.1];ring
@@ -11931,7 +7482,7 @@ lemma RU {g:E p→ₗ[Fp p] Fp p} (hg:g≠0) {x y:E p}
  apply RQ _ _ _ _ hx hy
  by_contra! e
  exact hg (lex' fun a=>by rw[RT];simp[e.1,e.2])
-lemma onto {m:Map p} (hm:wedge m≠0):Surjective m:=by
+lemma onto {m:Map p} (hm:wedge m≠0):Sur m:=by
  rw[←LinearMap.range_eq_top]
  by_contra he
  obtain⟨x,hx⟩:∃x,x∉lr m:=by
@@ -11945,9 +7496,9 @@ end Orbits.Four
 namespace Orbits.Four
 open LinearMap
 variable {p:ℕ} [hp:PP p]
-def pencil (u v:MD p):E p→ₗ[Fp p] MD p:=
+noncomputable def pencil (u v:MD p):E p→ₗ[Fp p] MD p:=
  ⟨⟨fun x=>x.1•u+x.2•v,by intros;simp[as'];abel⟩,by intros;simp[sa',ms0]⟩
-def space (m n:Map p):=lr (pencil (wedge m) (wedge n))
+noncomputable def space (m n:Map p):=lr (pencil (wedge m) (wedge n))
 lemma RV {m n:Map p} {z:MD p}:
    z∈space m n↔∃a b:Fp p,a•wedge m+b•wedge n=z:=by
  constructor
@@ -11965,7 +7516,7 @@ lemma RX {z:MD p} (h:simple p z) (a:Fp p):simple p (a•z):=by
 lemma RY (m n:Map p) (a b:Fp p):alt (a•wedge m+b•wedge n):=by
  intro x
  simp[RP m x,RP n x]
-lemma single {m n:Map p} (hs:Surjective (m.prod n)) {a b:Fp p}
+lemma single {m n:Map p} (hs:Sur (m.prod n)) {a b:Fp p}
    (hu:simple p (a•wedge m+b•wedge n)):a=0∨b=0:=by
  obtain⟨x,hx⟩:=hs ((1,0),(0,0))
  obtain⟨y,hy⟩:=hs ((0,1),(0,0))
@@ -11974,8 +7525,8 @@ lemma single {m n:Map p} (hs:Surjective (m.prod n)) {a b:Fp p}
  have t:=plucker (RY m n a b) hu x y z w
  simpa[sum,scale,rep,(Prod.mk.inj hx).1,(Prod.mk.inj hx).2,(Prod.mk.inj hy).1,(Prod.mk.inj hy).2,
    (Prod.mk.inj hz).1,(Prod.mk.inj hz).2,(Prod.mk.inj hw).1,(Prod.mk.inj hw).2,det] using t
-lemma coords {m n:Map p} (hs:Surjective (m.prod n)):
-   Injective (pencil (wedge m) (wedge n)):=by
+lemma coords {m n:Map p} (hs:Sur (m.prod n)):
+   Inj (pencil (wedge m) (wedge n)):=by
  obtain⟨x,hx⟩:=hs ((1,0),(0,0))
  obtain⟨y,hy⟩:=hs ((0,1),(0,0))
  obtain⟨z,hz⟩:=hs ((0,0),(1,0))
@@ -11988,9 +7539,9 @@ lemma coords {m n:Map p} (hs:Surjective (m.prod n)):
  · simpa[sum,scale,rep,(Prod.mk.inj hz).1,(Prod.mk.inj hz).2,(Prod.mk.inj hw).1,(Prod.mk.inj hw).2,det]
      using ca' (fun v=>extB v z w) e
 lemma dimE (p:ℕ) [PP p]:Module.finrank (Fp p) (E p)=2:=by simp[E,Module.finrank_prod]
-lemma RZ {m n:Map p} (h:Injective (pencil (wedge m) (wedge n))):
+lemma RZ {m n:Map p} (h:Inj (pencil (wedge m) (wedge n))):
    Module.finrank (Fp p) (space m n)=2:=(finrank_range_of_inj h).trans (dimE p)
-lemma Xa {m n:Map p} (hs:Surjective (m.prod n)):plane p (space m n):=by
+lemma Xa {m n:Map p} (hs:Sur (m.prod n)):plane p (space m n):=by
  obtain⟨a,b⟩:=generators m n
  refine⟨RZ (coords hs),?_,?_,wedge m+wedge n,(space m n).add_mem a b,?_⟩
  · intro z hz
@@ -12002,7 +7553,7 @@ lemma Xa {m n:Map p} (hs:Surjective (m.prod n)):plane p (space m n):=by
    have t:=single hs (a:=1) (b:=1) (by simpa using h)
    simp at t
 lemma together (m n:Map p) (hm:wedge m≠0) (hn:wedge n≠0) {z:MD p}
-   (hz:z∈space m n) (bad:¬simple p z):Surjective (m.prod n):=by
+   (hz:z∈space m n) (bad:¬simple p z):Sur (m.prod n):=by
  rw[←range_eq_top]
  by_contra h
  obtain⟨x,hx⟩:∃x,x∉lr (m.prod n):=by
@@ -12048,9 +7599,9 @@ end Orbits.Four
 namespace Orbits.Four
 open LinearMap Submodule
 variable {p:ℕ} [hp:PP p]
-lemma indep {V:Type} [AddCommGroup V] [Module (Fp p) V]
+lemma indep {V:Type} [ACg V] [Module (Fp p) V]
    {u v:V} (hn:u≠0) (ho:v∉spn (Fp p) {u}):
-   Injective (fun x:E p=>x.1•u+x.2•v):=by
+   Inj (fun x:E p=>x.1•u+x.2•v):=by
  rintro⟨a,b⟩ ⟨c,d⟩ he
  change a•u+b•v=c•u+d•v at he
  have e:(a-c)•u+(b-d)•v=0:=by
@@ -12063,12 +7614,12 @@ lemma indep {V:Type} [AddCommGroup V] [Module (Fp p) V]
 lemma Xb {V:Type} [AddCommMonoid V] [Module (Fp p) V]
    {A B:Submodule (Fp p) V} (le:A≤ B) (da:Module.finrank (Fp p) A=2)
    (db:Module.finrank (Fp p) B=2):A=B:=by
- letI:AddCommGroup V:=Module.addCommMonoidToAddCommGroup (Fp p)
+ let:ACg V:=Module.addCommMonoidToAddCommGroup (Fp p)
  have:FiniteDimensional (Fp p) B:=Module.finite_of_finrank_pos (by rw[db];decide)
  exact Submodule.eq_of_le_of_finrank_eq le (da.trans db.symm)
 set_option maxHeartbeats 400000 in
 lemma extract {S:S4 p} (h:plane p S):
-   ∃m n:Map p,Surjective (m.prod n)∧S=space m n:=by
+   ∃m n:Map p,Sur (m.prod n)∧S=space m n:=by
  obtain⟨hd,ha,hg,z,hz,hb⟩:=h
  have aux (T:S4 p) (ht:z∉T):∃u∈S,simple p u∧u∉T:=by
    by_contra! he
@@ -12083,33 +7634,34 @@ lemma extract {S:S4 p} (h:plane p S):
    exact hb (ha▸RX hs a))
  obtain⟨m,rfl⟩:=RS (ha _ hu) hs
  obtain⟨n,rfl⟩:=RS (ha _ hv) ht
- have hi:Injective (pencil (wedge m) (wedge n)):=
+ have hi:Inj (pencil (wedge m) (wedge n)):=
    indep (u:=wedge m) (v:=wedge n) hn ho
  have hS:space m n=S:=Xb (V:=MD p) (A:=space m n) (B:=S) (RW hu hv) (RZ hi) hd
  exact⟨m,n,together m n hn (fun e=>ho (e▸zero_mem _)) (hS.symm▸hz) hb,hS.symm⟩
-lemma swap {m n:Map p} (h:Surjective (m.prod n)):Surjective (n.prod m):=by
+omit hp in
+lemma swap {m n:Map p} (h:Sur (m.prod n)):Sur (n.prod m):=by
  rintro⟨x,y⟩
  obtain⟨v,hv⟩:=h (y,x)
  exact⟨v,pe' (Prod.mk.inj hv).2 (Prod.mk.inj hv).1⟩
 lemma swapped (m n:Map p):space m n=space n m:=
  lanti (RW (generators _ _).2 (generators _ _).1)
    (RW (generators _ _).2 (generators _ _).1)
-lemma Xc {m n:Map p} (h:Surjective (m.prod n)):Surjective m:=by
+lemma Xc {m n:Map p} (h:Sur (m.prod n)):Sur m:=by
  intro x
  obtain⟨v,hv⟩:=h (x,0)
  exact⟨v,(Prod.mk.inj hv).1⟩
-lemma nzero {m:Map p} (hm:Surjective m):wedge m≠0:=by
+lemma nzero {m:Map p} (hm:Sur m):wedge m≠0:=by
  obtain⟨x,hx⟩:=hm (1,0)
  obtain⟨y,hy⟩:=hm (0,1)
  intro he
  have t:=rep m x y
  rw[hx,hy,he,zero] at t
  simp[det] at t
-lemma mates {m n x y:Map p} (hs:Surjective (m.prod n))
-   (ht:Surjective (x.prod y)) (he:space m n=space x y):
+lemma mates {m n x y:Map p} (hs:Sur (m.prod n))
+   (ht:Sur (x.prod y)) (he:space m n=space x y):
    (∃a b:Fp p,a≠0∧b≠0∧wedge m=a•wedge x∧wedge n=b•wedge y)∨
    (∃a b:Fp p,a≠0∧b≠0∧wedge m=a•wedge y∧wedge n=b•wedge x):=by
- have aux (u:Map p) (hu:wedge u∈space m n) (hn:Surjective u):
+ have aux (u:Map p) (hu:wedge u∈space m n) (hn:Sur u):
      ∃a:Fp p,a≠0∧(wedge u=a•wedge x∨wedge u=a•wedge y):=by
    obtain⟨a,b,hb⟩:=RV.mp (he.le hu)
    rcases single ht (a:=a) (b:=b) (by rw[hb];exact RR _) with rfl|rfl
@@ -12133,8 +7685,8 @@ end Orbits.Four
 namespace Orbits.Four
 open LinearMap
 variable {p:ℕ} [hp:PP p]
-variable {V R:Type} [AddCommGroup V] [Module (Fp p) V] [AddCommGroup R] [Module (Fp p) R]
-lemma Xd (f:V→ₗ[Fp p] R) (hf:Surjective f):
+variable {V R:Type} [ACg V] [Module (Fp p) V] [ACg R] [Module (Fp p) R]
+lemma Xd (f:V→ₗ[Fp p] R) (hf:Sur f):
    ∃e:(lk f×R)≃ₗ[Fp p] V,∀x,f (e x)=x.2:=by
  obtain⟨g,hg⟩:=f.exists_rightInverse_of_surjective (range_eq_top.mpr hf)
  have rt (x:R):f (g x)=x:=DFunLike.congr_fun hg x
@@ -12150,7 +7702,7 @@ lemma Xd (f:V→ₗ[Fp p] R) (hf:Surjective f):
  · intro v
    exact⟨(⟨v-g (f v),by rw[lmk,mS',rt,ss']⟩,f v),sub_add_cancel _ _⟩
 lemma Xe [FiniteDimensional (Fp p) V] [FiniteDimensional (Fp p) R]
-   (f g:V→ₗ[Fp p] R) (hf:Surjective f) (hg:Surjective g):
+   (f g:V→ₗ[Fp p] R) (hf:Sur f) (hg:Sur g):
    ∃e:V≃ₗ[Fp p] V,∀x,g (e x)=f x:=by
  obtain⟨a,ha⟩:=Xd f hf
  obtain⟨b,hb⟩:=Xd g hg
@@ -12167,13 +7719,13 @@ lemma Xf [FiniteDimensional (Fp p) V] [FiniteDimensional (Fp p) R]
    (f g:V→ₗ[Fp p] R) (h:lr f=lr g):
    ∃e:V≃ₗ[Fp p] V,∀x,g (e x)=f x:=by
  let k:=g.codRestrict (lr f) (fun x=>h.ge ⟨x,rfl⟩)
- have hk:Surjective k:=by
+ have hk:Sur k:=by
    intro y
    obtain⟨v,hv⟩:=h.le y.property
    exact⟨v,se' hv⟩
  obtain⟨e,he⟩:=Xe f.rangeRestrict k (range_eq_top.mp f.range_rangeRestrict) hk
  exact⟨e,fun x=>ca' Subtype.val (he x)⟩
-lemma post (f g:V→ₗ[Fp p] R) (hf:Surjective f) (hg:Surjective g)
+lemma post (f g:V→ₗ[Fp p] R) (hf:Sur f) (hg:Sur g)
    (h:lk f=lk g):
    ∃e:R≃ₗ[Fp p] R,∀x,e (f x)=g x:=by
  obtain⟨a,ha⟩:=f.exists_rightInverse_of_surjective (range_eq_top.mpr hf)
@@ -12197,8 +7749,8 @@ open LinearMap
 variable {p:ℕ} [hp:PP p]
 abbrev G (p:ℕ):=E p≃ₗ[Fp p] E p
 abbrev Xg (p:ℕ):=V4 p≃ₗ[Fp p] V4 p
-def hat (e:Xg p):W p≃ₗ[Fp p] W p:=e.prodCongr (LinearEquiv.refl _ _)
-def pull (e:Xg p) (z:MD p):MD p:=
+noncomputable def hat (e:Xg p):W p≃ₗ[Fp p] W p:=e.prodCongr (LinearEquiv.refl _ _)
+noncomputable def pull (e:Xg p) (z:MD p):MD p:=
  (z.1.compl₁₂ e.toLinearMap e.toLinearMap,z.2.comp e.toLinearMap)
 def moved (m n x y:Map p):Prop:=
  ∃(e:Xg p) (g h:G p),(∀a,x (hat e a)=g (m a))∧∀a,y (hat e a)=h (n a)
@@ -12231,13 +7783,13 @@ lemma Xk (g:G p) (x y:E p):
    rw[←ms',←ms',←mA'];congr 1;ext<;>simp
  rw[h x,h y]
  simp[det];ring
-lemma Xl {m n x y:Map p} (hm:Surjective (m.prod n))
-   (ht:Surjective (x.prod y)) (he:moved m n x y):
+lemma Xl {m n x y:Map p} (hm:Sur (m.prod n))
+   (ht:Sur (x.prod y)) (he:moved m n x y):
    equivalent p (space m n) (space x y):=by
  obtain⟨e,g,h,hg,hh⟩:=he
  let r:=x.comp (hat e).toLinearMap
  let s:=y.comp (hat e).toLinearMap
- have hrs:Surjective (r.prod s):=ht.comp (hat e).surjective
+ have hrs:Sur (r.prod s):=ht.comp (hat e).surjective
  have aux (g:G p) (m r:Map p) (he:∀a,r a=g (m a)):
      wedge r=det (g (1,0)) (g (0,1))•wedge m:=by
    apply RN
@@ -12250,7 +7802,7 @@ lemma Xl {m n x y:Map p} (hm:Surjective (m.prod n))
    · rw[aux h n s hh];exact (space m n).smul_mem _ (generators m n).2
  refine⟨e,fun z=>?_⟩
  exact (show z∈space m n↔z∈space r s by rw[eq]).trans (Xj e x y z).symm
-lemma rad {m:Map p} (h:Surjective m) (a:W p):
+lemma rad {m:Map p} (h:Sur m) (a:W p):
    m a=0↔∀b,extB (wedge m) a b=0:=by
  constructor
  · intro ha b;rw[rep,ha];simp[det]
@@ -12258,7 +7810,7 @@ lemma rad {m:Map p} (h:Surjective m) (a:W p):
    obtain⟨x,hx⟩:=h (0,1)
    obtain⟨y,hy⟩:=h (1,0)
    exact pe' (by simpa[rep,hx,det] using ht x) (by simpa[rep,hy,det] using ht y)
-lemma identify {m x:Map p} (hm:Surjective m) (hx:Surjective x) {a:Fp p}
+lemma identify {m x:Map p} (hm:Sur m) (hx:Sur x) {a:Fp p}
    (ha:a≠0) (he:wedge m=a•wedge x):∃g:G p,∀v,x v=g (m v):=by
  have eq:lk m=lk x:=by
    ext v
@@ -12266,13 +7818,13 @@ lemma identify {m x:Map p} (hm:Surjective m) (hx:Surjective x) {a:Fp p}
    simp only[scale,me0,or_iff_right ha]
  obtain⟨g,hg⟩:=post m x hm hx eq
  exact⟨g,fun v=>(hg v).symm⟩
-lemma Xm {m n x y:Map p} (hm:Surjective (m.prod n))
-   (ht:Surjective (x.prod y)) (he:equivalent p (space m n) (space x y)):
+lemma Xm {m n x y:Map p} (hm:Sur (m.prod n))
+   (ht:Sur (x.prod y)) (he:equivalent p (space m n) (space x y)):
    moved m n x y∨moved m n y x:=by
  obtain⟨e,h⟩:=he
  let r:=x.comp (hat e).toLinearMap
  let s:=y.comp (hat e).toLinearMap
- have hrs:Surjective (r.prod s):=ht.comp (hat e).surjective
+ have hrs:Sur (r.prod s):=ht.comp (hat e).surjective
  have eq:space m n=space r s:=SetLike.ext fun z=>(h z).trans (Xj e x y z)
  rcases mates hm hrs eq with⟨a,b,ha,hb,h1,h2⟩|⟨a,b,ha,hb,h1,h2⟩
  · obtain⟨g,hg⟩:=identify (Xc hm) (Xc hrs) ha h1
@@ -12291,7 +7843,7 @@ structure Tag (p:ℕ) where
 abbrev Tag.val (a:Tag p):=a.d a.u
 def valid (a b:Tag p):Prop:=(a.d=0∧b.d=0)∨a.val+b.val=1
 structure Data (m n:Map p) (a b:Tag p):Prop where
- sur:Surjective (m.prod n)
+ sur:Sur (m.prod n)
  left:m (t p)=a.u
  right:n (t p)=b.u
  ok:valid a b
@@ -12304,7 +7856,7 @@ lemma Data.swapD {m n:Map p} {a b:Tag p} (h:Data m n a b):Data n m b a:=by
  · intro x y
    rw[acm,←h.im]
    simp only[and_comm]
-lemma encode (m n:Map p) (hs:Surjective (m.prod n)):∃a b,Data m n a b:=by
+lemma encode (m n:Map p) (hs:Sur (m.prod n)):∃a b,Data m n a b:=by
  let r:=(m.prod n).comp (j p)
  have eq (x y:E p):(∃z:V4 p,m (z,0)=x∧n (z,0)=y)↔(x,y)∈lr r:=
    exists_congr fun z=>⟨fun e=>pe' e.1 e.2,fun e=>Prod.mk.inj e⟩
@@ -12443,10 +7995,13 @@ end Orbits.Four
 namespace Orbits.Four
 open LinearMap
 variable {p:ℕ} [hp:PP p]
+omit hp in
 lemma Same.refl (a:Tag p):Same a a:=⟨LinearEquiv.refl _ _,rfl,fun _=>rfl⟩
+omit hp in
 lemma Same.symm {a b:Tag p} (h:Same a b):Same b a:=by
  obtain⟨g,hg,e⟩:=h
  exact⟨g.symm,by rw[hg,g.symm_apply_apply],fun x=>by rw[←e,g.apply_symm_apply]⟩
+omit hp in
 lemma Same.trans {a b c:Tag p} (h:Same a b) (k:Same b c):Same a c:=by
  obtain⟨g,hg,e⟩:=h
  obtain⟨l,hl,i⟩:=k
@@ -12457,15 +8012,15 @@ lemma Same.inv {a b:Tag p} (h:Same a b):
  refine⟨⟨fun h=>?_,fun h=>?_⟩,by rw[hg,map_eq_zero_iff g g.injective],by unfold Tag.val;rw[hg,e]⟩
  · apply lex';intro x;obtain⟨y,rfl⟩:=g.surjective x;rw[e,h];rfl
  · apply lex';intro x;rw[←e,h];rfl
-def bit (p:ℕ) (b:Bool):Fp p:=if b then 1 else 0
-def off (p:ℕ) (b:Bool):Tag p:=⟨(bit p b,0),0⟩
-def on (p:ℕ) (b:Bool):Tag p:=⟨(0,bit p b),fst _ _ _⟩
-def hit (x:Fp p):Tag p:=⟨(x,0),fst _ _ _⟩
+noncomputable def bit (p:ℕ) (b:Bool):Fp p:=if b then 1 else 0
+noncomputable def off (p:ℕ) (b:Bool):Tag p:=⟨(bit p b,0),0⟩
+noncomputable def on (p:ℕ) (b:Bool):Tag p:=⟨(0,bit p b),fst _ _ _⟩
+noncomputable def hit (x:Fp p):Tag p:=⟨(x,0),fst _ _ _⟩
 lemma Xo (a b:E p) (d:E p→ₗ[Fp p] Fp p) (ha:d a≠0)
    (hb:d b=0) (hn:b≠0):∃e:G p,e (1,0)=a∧e (0,1)=b:=by
  let g:E p→ₗ[Fp p] E p:=⟨⟨fun x=>x.1•a+x.2•b,by intros;simp[as'];abel⟩,
    by intros;simp[sa',ms0]⟩
- have hi:Injective g:=by
+ have hi:Inj g:=by
    apply (LinearMap.ker_eq_bot (f:=g)).mp
    apply eq_bot_iff.mpr
    rintro⟨x,y⟩ h
@@ -12518,8 +8073,9 @@ lemma Xt {a:Tag p} (h:a.val≠0):Same (hit a.val) a:=by
 end Orbits.Four
 namespace Orbits.Four
 abbrev Half (p:ℕ):=Fin ((p-1)/2)
-def alpha {p:ℕ} (i:Half p):Fp p:=↑(i.val+2)
+noncomputable def alpha {p:ℕ} (i:Half p):Fp p:=↑(i.val+2)
 variable {p:ℕ} [hp:PP p]
+omit hp in
 lemma av (i:Half p):(alpha i).val=i.val+2:=
  ZMod.val_natCast_of_lt (by have:=i.isLt;omega)
 lemma oneval (p:ℕ) [hp:PP p]:(1:Fp p).val=1:=
@@ -12571,7 +8127,7 @@ namespace Orbits.Four
 open LinearMap
 variable {p:ℕ} [hp:PP p]
 abbrev Key (p:ℕ):=Fin 7⊕ Half p
-def fixed (p:ℕ) [PP p] (i:Fin 7):Tag p×Tag p:=
+noncomputable def fixed (p:ℕ) [PP p] (i:Fin 7):Tag p×Tag p:=
  match i.val with
  | 0=>(off p false,off p false)
  | 1=>(off p false,off p true)
@@ -12580,14 +8136,14 @@ def fixed (p:ℕ) [PP p] (i:Fin 7):Tag p×Tag p:=
  | 4=>(hit 1,off p true)
  | 5=>(hit 1,on p false)
  | _=>(hit 1,on p true)
-def tags {p:ℕ} [PP p]:Key p→ Tag p×Tag p
+noncomputable def tags {p:ℕ} [PP p]:Key p→ Tag p×Tag p
  | .inl i=>fixed p i
  | .inr i=>(hit (alpha i),hit (1-alpha i))
 lemma Xw (i:Key p):valid (tags i).1 (tags i).2:=by
  rcases i with i|i
  · fin_cases i<;>simp[tags,fixed,valid,off,on,hit,Tag.val]
  · right;change alpha i+(1-alpha i)=1;ring
-def Fits (a b:Tag p) (i:Key p):=
+noncomputable def Fits (a b:Tag p) (i:Key p):=
  (Same a (tags i).1∧Same b (tags i).2)∨(Same a (tags i).2∧Same b (tags i).1)
 lemma Fits.swap {a b:Tag p} {i:Key p} (h:Fits a b i):Fits b a i:=
  h.elim (fun j=>.inr j.symm) (fun j=>.inl j.symm)
@@ -12628,7 +8184,7 @@ lemma Xx {a b:Tag p} (h:valid a b):∃i,Fits a b i:=by
  · exact .inr ⟨show Same a (hit (1-alpha i)) by rw[hj];exact (Xt ha).symm,
      show Same b (hit (alpha i)) by rw[hi];exact (Xt hb).symm⟩
 open Classical in
-def score (a:Tag p):ℕ:=
+noncomputable def score (a:Tag p):ℕ:=
  if a.d=0 then (if a.u=0 then 0 else 1)
  else if a.val=0 then (if a.u=0 then 2 else 3) else 5
 lemma Same.Xy {a b:Tag p} (e:Same a b):score a=score b:=by
@@ -12641,7 +8197,7 @@ lemma XA (i:Fin 7):
    score (fixed p i).1+score (fixed p i).2=(if i.val<3 then i.val else i.val+2):=by
  have ht:(fst (Fp p) (Fp p) (Fp p))≠0:=fun he=>
    on0 (α:=Fp p) (DFunLike.congr_fun he (1,0))
- fin_cases i<;>simp[fixed,Xz on0,score,off,on,hit,Tag.val,bit,ht,Prod.mk_eq_zero]
+ fin_cases i<;>simp[fixed,score,off,on,hit,Tag.val,bit,ht,Prod.mk_eq_zero]
 lemma XB (i:Half p):
    score (tags (.inr i)).1+score (tags (.inr i)).2=10:=by
  simp only[tags,Xz (an i).1,Xz (an i).2]
@@ -12717,8 +8273,8 @@ lemma XD (h5:5≤ p) (h4:Orbits.fourGoal p)
 end Coord
 namespace Coord.WF
 variable {p:ℕ} [hp:PP p] {V W V' W':Type}
- [AddCommGroup V] [Module (Fp p) V] [AddCommGroup W] [Module (Fp p) W]
- [AddCommGroup V'] [Module (Fp p) V'] [AddCommGroup W'] [Module (Fp p) W']
+ [ACg V] [Module (Fp p) V] [ACg W] [Module (Fp p) W]
+ [ACg V'] [Module (Fp p) V'] [ACg W'] [Module (Fp p) W']
  {D:WF p V W} {E:WF p V' W'}
 lemma generate (hd:D.Full) (U:Submodule (Fp p) W)
    (hP:∀x,D.P x∈U) (hK:∀x y,D.K x y∈U) (hA:∀x,U≤ U.comap (D.A x)):
@@ -12738,8 +8294,8 @@ lemma generate (hd:D.Full) (U:Submodule (Fp p) W)
  have ht:U.toAddSubgroup=⊤:=hd _ hP hK
    (fun v w=>show w∈U.comap (D.A v) by rw[h1];trivial)
  exact top_unique fun w _=>show w∈U.toAddSubgroup by rw[ht];trivial
-lemma Ng.onto (u:Ng D E) (hr:u.r=0) (he:E.Full) (hf:Surjective u.f):
-   Surjective u.g:=by
+lemma Ng.onto (u:Ng D E) (hr:u.r=0) (he:E.Full) (hf:Sur u.f):
+   Sur u.g:=by
  apply LinearMap.range_eq_top.mp
  apply generate he
  · intro x
@@ -12765,8 +8321,7 @@ abbrev T (p:ℕ) [PP p]:Z p:=![0,1,0,0]
 abbrev R (p:ℕ) [PP p]:Z p:=![0,0,1,0]
 abbrev Q (p:ℕ) [PP p]:Z p:=![0,0,0,1]
 lemma split4 (w:Z p):w=w 0•C p+w 1•T p+w 2•R p+w 3•Q p:=by
- ext i
- fin_cases i<;>simp[C,T,R,Q]
+ apply ve4<;>simp[C,T,R,Q]
 structure Data (p:ℕ) where
  k:Fp p
  h:Fp p
@@ -12778,34 +8333,34 @@ structure Data (p:ℕ) where
  hasR:k≠0∨a≠0
  hasQ:h≠0∨b≠0
 variable (F:Data p)
-def act (x:V p) (w:Z p):Z p:=![0,x 0*w 0,F.k*x 0*w 1,F.h*x 1*w 0]
-def pow (x:V p):Z p:=![0,F.e*x 1,F.a*x 0,F.b*x 1]
-def com (x y:V p):Z p:=![area x y,0,0,0]
-def model:WF p (V p) (Z p) where
+noncomputable def act (x:V p) (w:Z p):Z p:=![0,x 0*w 0,F.k*x 0*w 1,F.h*x 1*w 0]
+noncomputable def pow (x:V p):Z p:=![0,F.e*x 1,F.a*x 0,F.b*x 1]
+noncomputable def com (x y:V p):Z p:=![area x y,0,0,0]
+noncomputable def model:WF p (V p) (Z p) where
  P:=(AddMonoidHom.mk' (pow F) (by
-   intro x y;ext k;fin_cases k<;>simp[pow]<;>ring)).toZModLinearMap p
+   intro x y;apply ve4<;>simp[pow]<;>ring)).toZModLinearMap p
  K:=bi com (by
-   intro x y z;ext k;fin_cases k<;>simp[com,area]<;>ring) (by
-   intro x y z;ext k;fin_cases k<;>simp[com,area]<;>ring)
+   intro x y z;apply ve4<;>simp[com,area];ring) (by
+   intro x y z;apply ve4<;>simp[com,area];ring)
  A:=bi (act F) (by
-   intro x y z;ext k;fin_cases k<;>simp[act]<;>ring) (by
-   intro x y z;ext k;fin_cases k<;>simp[act]<;>ring)
+   intro x y z;apply ve4<;>simp[act]<;>ring) (by
+   intro x y z;apply ve4<;>simp[act]<;>ring)
  alt x:=by
    change com x x=0
-   ext k;fin_cases k<;>simp[com,area]<;>ring
+   apply ve4<;>simp[com,area];ring
  acts x y:=by
    change act F x (pow F y)=0
-   ext i;fin_cases i<;>simp[-mul_eq_zero,act,pow]
+   apply ve4<;>simp[-mul_eq_zero,act,pow]
    linear_combination x 0*y 1*F.zero
  commute x y z:=by
    change act F x (act F y z)=act F y (act F x z)
-   ext k;fin_cases k<;>simp[act]<;>ring
+   apply ve4<;>simp[act];ring
  jac x y z:=by
    change act F x (com y z)=-act F z (com x y)+act F y (com x z)
-   ext k;fin_cases k<;>simp[com,area,act]<;>ring
+   apply ve4<;>simp[com,area,act]<;>ring
  nil x y z w:=by
    change act F x (act F y (act F z w))=0
-   ext k;fin_cases k<;>simp[act]
+   apply ve4<;>simp[act]
 lemma mP (x:V p):(model F).P x=pow F x:=rfl
 lemma mK (x y:V p):(model F).K x y=com x y:=rfl
 lemma mA (x:V p) (w:Z p):(model F).A x w=act F x w:=rfl
@@ -12821,21 +8376,21 @@ lemma full:(model F).Full:=by
  have hr:R p∈S:=by
    rcases F.hasR with h|h
    · have he:(model F).A (X2 p) (T p)=F.k•R p:=by
-       ext i;fin_cases i<;>simp[mA,act,X2,T,R]
+       apply ve4<;>simp[mA,act,X2,T,R]
      apply (S.smul_mem_iff h).mp
      rw[←he];exact hA _ _
    · have he:(model F).P (X2 p)=F.a•R p:=by
-       ext i;fin_cases i<;>simp[mP,pow,X2,R]
+       apply ve4<;>simp[mP,pow,X2,R]
      apply (S.smul_mem_iff h).mp
      rw[←he];exact hP _
  have hq:Q p∈S:=by
    rcases F.hasQ with h|h
    · have he:(model F).A (Y2 p) (C p)=F.h•Q p:=by
-       ext i;fin_cases i<;>simp[mA,act,Y2,C,Q]
+       apply ve4<;>simp[mA,act,Y2,C,Q]
      apply (S.smul_mem_iff h).mp
      rw[←he];exact hA _ _
    · have he:(model F).P (Y2 p)=F.e•T p+F.b•Q p:=by
-       ext i;fin_cases i<;>simp[mP,pow,Y2,T,Q]
+       apply ve4<;>simp[mP,pow,Y2,T,Q]
      apply (S.smul_mem_iff h).mp
      apply (S.add_mem_iff_right (S.smul_mem F.e ht)).mp
      rw[←he];exact hP _
@@ -12855,14 +8410,14 @@ namespace Coord.Two
 open WF Module
 section
 variable {p:ℕ} [hp:PP p] (F:Data p)
-def row {n:ℕ} (i:Fin n):Dual (Fp p) (Vec p n):=LinearMap.proj i
+noncomputable def row {n:ℕ} (i:Fin n):Dual (Fp p) (Vec p n):=LinearMap.proj i
 @[simp] lemma XE {n:ℕ} (i:Fin n) (x:Vec p n):row i x=x i:=rfl
 lemma XF {n:ℕ} (i:Fin n):(row i:Dual (Fp p) (Vec p n))≠0:=by
  intro h
  have he:row i (fun _=>(1:Fp p))=0:=by rw[h];rfl
  exact on0 he
-def mix (s t:Fp p):Dual (Fp p) (Z p):=row 1+s•row 2+t•row 3
-def slope (t:Fp p):Dual (Fp p) (V p):=row 0+(t*F.h)•row 1
+noncomputable def mix (s t:Fp p):Dual (Fp p) (Z p):=row 1+s•row 2+t•row 3
+noncomputable def slope (t:Fp p):Dual (Fp p) (V p):=row 0+(t*F.h)•row 1
 lemma unit (t:Fp p):slope F t (X2 p)=1:=by simp[slope,X2]
 lemma step (s t:Fp p) (hs:F.k*s=0):
    (model F).Step (slope F t) (mix s t) (row 0):=by
@@ -12905,7 +8460,7 @@ lemma cuts:(model F).Cuts:=by
  have hz:=hw _ ht
  have h2:w 2=0:=hw _ hr
  have h3:w 3=0:=hw _ hq
- ext i;fin_cases i
+ apply ve4
  · exact hw _ hc
  · simpa[mix,h2,h3] using hz
  · exact h2
@@ -12929,7 +8484,7 @@ namespace Coord.Two
 open WF Module
 section
 variable {p:ℕ} [hp:PP p] (F:Data p)
-lemma on_y {W:Type} [AddCommGroup W] [Module (Fp p) W]
+lemma on_y {W:Type} [ACg W] [Module (Fp p) W]
    {D:WF p (V p) W} {l:Dual (Fp p) W} {f:Dual (Fp p) (V p)}
    (ho:D.On l f) {x y:V p} {z:W} (hx:l (D.A x z)≠0) (hy:l (D.A y z)=0):
    f y=0:=by
@@ -12950,21 +8505,21 @@ lemma miss (hk:F.k≠0):(model F).Miss (spn (Fp p) {Q p-R p}):=by
  have hq:=hl (Q p-R p) (sss' (Set.mem_singleton _))
  rw[mS',sez] at hq
  have ha:(model F).A (X2 p) (T p)=F.k•R p:=by
-   ext i;fin_cases i<;>simp[mA,act,X2,T,R]
+   apply ve4<;>simp[mA,act,X2,T,R]
  have hb:(model F).A (Y2 p) (T p)=0:=by
-   ext i;fin_cases i<;>simp[mA,act,Y2,T]
+   apply ve4<;>simp[mA,act,Y2,T]
  have hy:f (Y2 p)=0:=on_y ho (x:=X2 p) (z:=T p)
    (by rw[ha,ms',sm'];exact mn0 hk hr) (by rw[hb,m0'])
  rcases F.hasQ with h|h
  · have he:=ho.2.2 _ (C p) hy
    have ht:(model F).A (Y2 p) (C p)=F.h•Q p:=by
-     ext i;fin_cases i<;>simp[mA,act,Y2,C,Q]
+     apply ve4<;>simp[mA,act,Y2,C,Q]
    rw[ht,ms',sm',hq] at he
    exact mn0 h hr he
  · have he:=ho.1 _ hy
    have hz:=(me0.mp F.zero).resolve_left hk
    have ht:(model F).P (Y2 p)=F.b•Q p:=by
-     ext i;fin_cases i<;>simp[mP,pow,Y2,Q,hz]
+     apply ve4<;>simp[mP,pow,Y2,Q,hz]
    rw[ht,ms',sm',hq] at he
    exact mn0 h hr he
 lemma valid [Be p] (h5:5≤ p):(Mu.pack (model F)).Mv:=by
@@ -12979,7 +8534,7 @@ lemma valid [Be p] (h5:5≤ p):(Mu.pack (model F)).Mv:=by
    intro x w hw
    obtain⟨t,rfl⟩:=ssl'.mp hw
    have hz:(model F).A x (Q p-R p)=0:=by
-     ext i;fin_cases i<;>simp[mA,act,Q,R]
+     apply ve4<;>simp[mA,act,Q,R]
    rw[Submodule.mem_comap,ms',hz,sz0]
    exact Submodule.zero_mem _
 end
@@ -13003,7 +8558,7 @@ lemma g0 (w:Z p):E.g w 0=E.d*w 0:=by
  obtain⟨v,hv⟩:=E.hf.2 (X2 p)
  change E.f v=X2 p at hv
  have ht:act F v w=w 0•act F v (C p)+w 1•act F v (T p):=by
-   ext i;fin_cases i<;>simp[act,C,T]<;>ring
+   apply ve4<;>simp[act,C,T]<;>ring
  have hT:E.g (T p) 0=0:=by
    have hh:=E.action (X2 p) (C p)
    rw[show act F (X2 p) (C p)=T p by simp[act,X2,C,T]] at hh
@@ -13026,7 +8581,7 @@ lemma gT:E.g (T p)=act G (E.f (X2 p)) (E.g (C p)):=by
 lemma gQ:F.h•E.g (Q p)=act G (E.f (Y2 p)) (E.g (C p)):=by
  rw[←E.action,←ms']
  congr 1
- ext i;fin_cases i<;>simp[act,Y2,C,Q]
+ apply ve4<;>simp[act,Y2,C,Q]
 lemma fY:E.f (Y2 p) 0=0:=by
  have hy:=cf' E.gQ 1
  change F.h*E.g (Q p) 1=E.f (Y2 p) 0*E.d at hy
@@ -13040,7 +8595,7 @@ lemma fY:E.f (Y2 p) 0=0:=by
      exact (me0.mp hh).resolve_left h
    have he:=E.power (Y2 p)
    have hh:pow F (Y2 p)=F.e•T p+F.b•Q p:=by
-     ext i;fin_cases i<;>simp[pow,Y2,T,Q]
+     apply ve4<;>simp[pow,Y2,T,Q]
    rw[hh,mA',ms',ms',E.gT] at he
    have hz:G.a*E.f (Y2 p) 0=0:=by
      simpa[pow,act,ht,hk] using cf' he.symm 2
@@ -13049,7 +8604,7 @@ lemma fY:E.f (Y2 p) 0=0:=by
    change E.f x=X2 p at hx
    have he:=E.action x (act F (Y2 p) (C p))
    have hz:act F x (act F (Y2 p) (C p))=0:=by
-     ext i;fin_cases i<;>simp[act,Y2,C]
+     apply ve4<;>simp[act,Y2,C]
    rw[hz,m0',E.action,hx] at he
    have hh:G.k*1*(E.f (Y2 p) 0*E.d)=0:=cf' he.symm 2
    simpa[hk,E.dne] using hh
@@ -13068,7 +8623,7 @@ lemma Ds:F.h=0↔G.h=0:=by
    · intro h
      have ht:G.h*E.f (Y2 p) 1*E.d=0:=cf' h 3
      simpa[E.yne,E.dne] using ht
-   · intro h;ext i;fin_cases i<;>simp[act,E.fY,h]
+   · intro h;apply ve4<;>simp[act,E.fY,h]
  exact (show F.h=0↔F.h•E.g (Q p)=0 by simp[hq]).trans ((Iff.of_eq he).trans hz)
 lemma XG:F.k=0↔G.k=0:=by
  have he:=E.action (X2 p) (T p)
@@ -13076,13 +8631,13 @@ lemma XG:F.k=0↔G.k=0:=by
  have h1:act F (X2 p) (T p)=0↔F.k=0:=by
    constructor
    · intro h;simpa[act,X2,T] using cf' h 2
-   · intro h;ext i;fin_cases i<;>simp[act,X2,T,h]
+   · intro h;apply ve4<;>simp[act,X2,T,h]
  have h2:act G (E.f (X2 p)) (act G (E.f (X2 p)) (E.g (C p)))=0↔G.k=0:=by
    constructor
    · intro h
      have ht:G.k*E.f (X2 p) 0*(E.f (X2 p) 0*E.d)=0:=cf' h 2
      simpa[E.xne,E.dne] using ht
-   · intro h;ext i;fin_cases i<;>simp[act,h]
+   · intro h;apply ve4<;>simp[act,h]
  rw[←h1,←h2,←he]
  exact⟨fun h=>by rw[h,m0'],fun h=>E.hg.1 (h.trans E.g.map_zero.symm)⟩
 end Dp
@@ -13094,11 +8649,11 @@ variable {p:ℕ} [hp:PP p] {F G:Data p} (E:Dp F G)
 lemma py:F.e•E.g (T p)+F.b•E.g (Q p)=pow G (E.f (Y2 p)):=by
  rw[←E.power,←ms',←ms',←mA']
  congr 1
- ext i;fin_cases i<;>simp[pow,Y2,T,Q]
+ apply ve4<;>simp[pow,Y2,T,Q]
 lemma px:F.a•E.g (R p)=pow G (E.f (X2 p)):=by
  rw[←E.power,←ms']
  congr 1
- ext i;fin_cases i<;>simp[pow,X2,R]
+ apply ve4<;>simp[pow,X2,R]
 lemma e_eq (hh:F.h=1):G.e=E.f (X2 p) 0*E.f (X2 p) 0*F.e:=by
  have hq:=E.gQ
  rw[hh,os1] at hq
@@ -13143,17 +8698,17 @@ variable {p:ℕ} [hp:PP p]
 abbrev XJ:=Option (Bool⊕ Bool)
 abbrev XK:=Bool×Option Bool
 abbrev Idx:=XJ⊕ XK
-def sigma (n:Fp p) (i:Bool):Fp p:=(High.ee n (some i):Fp p)
+noncomputable def sigma (n:Fp p) (i:Bool):Fp p:=(High.ee n (some i):Fp p)
 lemma nonzero {n:Fp p} (hn:¬ IsSquare n) (i:Bool):sigma n i≠0:=
  High.eunit hn _
-def sh (n:Fp p):XJ→ Data p
+noncomputable def sh (n:Fp p):XJ→ Data p
  | none=>⟨0,0,1,1,0,by simp,by simp,.inr on0,.inr on0⟩
  | some (.inl j)=>⟨0,1,1,flag p j,0,by simp,by simp,.inr on0,.inl on0⟩
  | some (.inr j)=>⟨0,1,1,0,sigma n j,by simp,by simp,.inr on0,.inl on0⟩
-def lg (p:ℕ) [PP p]:XK→ Data p
+noncomputable def lg (p:ℕ) [PP p]:XK→ Data p
  | (i,none)=>⟨1,0,flag p i,1,0,by simp,by simp,.inl on0,.inr on0⟩
  | (i,some j)=>⟨1,1,flag p i,flag p j,0,by simp,by simp,.inl on0,.inl on0⟩
-def rep (n:Fp p):Idx→ Data p:=Sum.elim (sh n) (lg p)
+noncomputable def rep (n:Fp p):Idx→ Data p:=Sum.elim (sh n) (lg p)
 lemma sh_k (n:Fp p) (i:XJ):(sh n i).k=0:=by rcases i with _|(_|_)<;>rfl
 lemma lg_k (p:ℕ) [PP p] (i:XK):(lg p i).k=1:=by
  rcases i with⟨_,(_|_)⟩<;>rfl
@@ -13209,9 +8764,9 @@ end Coord.Two
 namespace Coord.Two
 section
 open Module WF
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  {D:WF p (V p) W} {x y:V p}
-def cols (x y:V p):V p→ₗ[Fp p] V p where
+noncomputable def cols (x y:V p):V p→ₗ[Fp p] V p where
  toFun z:=z 0•x+z 1•y
  map_add' z w:=by simp[as'];abel
  map_smul' t z:=by simp[ms0,sa']
@@ -13243,7 +8798,7 @@ lemma comp (hy:y≠0):∃x,area x y≠0:=by
 lemma basisK (D:WF p (V p) W) (x y u v:V p):
    D.K (cols x y u) (cols x y v)=area u v•D.K x y:=by
  rw[D.binary,XO,ms0,←D.binary x y]
-def wt (c z r q:W):Z p→ₗ[Fp p] W where
+noncomputable def wt (c z r q:W):Z p→ₗ[Fp p] W where
  toFun w:=w 0•c+w 1•z+w 2•r+w 3•q
  map_add' x y:=by simp[as'];abel
  map_smul' t x:=by simp[ms0,sa']
@@ -13270,7 +8825,7 @@ lemma action (v:V p) (w:Z p):
  rw[XN,mA',ms',ms',lap,lsp,
    lsp]
  simp[wt,act,h.r0,h.q0,h.ay,h.xx,h.yx,sa',ssm,mc',ma',mul_left_comm]
-def morph:Ng (model F) D where
+noncomputable def morph:Ng (model F) D where
  f:=cols x y
  g:=wt (D.K x y) (D.A x (D.K x y)) r q
  r:=0
@@ -13288,9 +8843,9 @@ end
 end Coord.Two
 namespace Coord.Two
 open WF Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
    {D:WF p (V p) W} {n:Fp p}
-def XQ (n:Fp p) (D:WF p (V p) W):=
+noncomputable def XQ (n:Fp p) (D:WF p (V p) W):=
  ∃i:Idx,Nonempty ((model (rep n i)).Ring≃ₗ⁅ℤ⁆ D.Ring)
 lemma relation [Finite W] (hw:finrank (Fp p) W=4)
    (hc:D.Cuts) (ha:D.A≠0) (hs:D.Wn):
@@ -13299,7 +8854,7 @@ lemma relation [Finite W] (hw:finrank (Fp p) W=4)
  let u:V p×V p→+W:=AddMonoidHom.mk' (fun t=>D.A t.1 (D.K (X2 p) (Y2 p))-D.P t.2)
    (by intro a b;simp only[Prod.fst_add,Prod.snd_add,mA',lap];abel)
  by_contra! hn
- have hi:Injective u:=by
+ have hi:Inj u:=by
    apply (injective_iff_map_eq_zero u).mpr
    rintro⟨a,b⟩ hab
    change D.A a (D.K (X2 p) (Y2 p))-D.P b=0 at hab
@@ -13360,7 +8915,7 @@ end Coord.Two
 namespace Coord.Two
 open WF Module
 section
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
 structure XS (D:WF p (V p) W) where
  l:Dual (Fp p) W
  m:Dual (Fp p) W
@@ -13393,7 +8948,7 @@ abbrev c:=D.K L.x L.y
 abbrev z:=D.A L.x L.c
 abbrev r:=D.A L.x L.z
 abbrev t:=D.A L.y L.c
-def Dark (w:W):=L.n w=0∧L.m w=0∧L.l w=0
+noncomputable def Dark (w:W):=L.n w=0∧L.m w=0∧L.l w=0
 lemma nc (hd:D.Full):L.n L.c≠0:=by
  intro hz
  have hk:L.n (D.K (X2 p) (Y2 p))=0:=by
@@ -13442,7 +8997,7 @@ end
 end Coord.Two
 namespace Coord.Two.XS
 open WF Module
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  [Finite W] {D:WF p (V p) W} (L:XS D) {q:W}
 lemma line (hw:finrank (Fp p) W=4) (hc:D.Cuts)
    (hq:L.Dark q) (hne:q≠0) {w:W} (h:L.Dark w):∃d:Fp p,w=d•q:=by
@@ -13482,7 +9037,7 @@ lemma splitP (hd:D.Full) (hw:finrank (Fp p) W=4) (hc:D.Cuts)
 end Coord.Two.XS
 namespace Coord.Two.XS
 open WF Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  [Finite W] {D:WF p (V p) W} (L:XS D)
 lemma XT (hw:finrank (Fp p) W=4) (hc:D.Cuts) (ht:L.t≠0)
    {a d:Fp p} (hx:D.P L.x=a•L.r+d•L.t) (hy:D.P L.y=0):d=0:=by
@@ -13538,7 +9093,7 @@ lemma choose (hd:D.Full) (hw:finrank (Fp p) W=4) (hc:D.Cuts) (hn:¬D.EU):
 end Coord.Two.XS
 namespace Coord.Two
 open WF Module Tri
-variable {p:ℕ} [hp:PP p] {W:Type} [AddCommGroup W] [Module (Fp p) W]
+variable {p:ℕ} [hp:PP p] {W:Type} [ACg W] [Module (Fp p) W]
  [Finite W] {D:WF p (V p) W}
 lemma factors {h a b:Fp p} (hh:h=0∧b=1∨h=1):
    ∃(i:XK) (s v:Fp p),s≠0∧v≠0∧(lg p i).h=h∧
@@ -13587,7 +9142,7 @@ lemma XU (n:Fp p) (hd:D.Full) (hw:finrank (Fp p) W=4) (hc:D.Cuts)
      unfold Y q' y
      rw[ms',hy,ssm,ssm,hb]
    · rw[lg_k,os1,hk]
-     simp[X,r',r,ssm,ma',mul_left_comm,mc']
+     simp[X,r',r,ssm,mc']
    · rw[D.commute,ht',ms']
      unfold q'
      rw[ms',hz,sz0,sz0]
@@ -13599,7 +9154,7 @@ namespace Coord
 open Module Two
 variable {p:ℕ} [hp:PP p] [b:Be p]
 include b in
-lemma Two.cover {W:Type} [AddCommGroup W] [Module (Fp p) W] [Finite W]
+lemma Two.cover {W:Type} [ACg W] [Module (Fp p) W] [Finite W]
    (n:Fp p) (hn:¬ IsSquare n) (h5:5≤ p) {D:WF p (Two.V p) W}
    (hv:(Mu.pack D).Mv) (ha:D.A≠0):XQ n D:=by
  have hh:=Mu.My hv
@@ -13622,11 +9177,4420 @@ theorem binary_count (p:ℕ) [PP p] [b':Be p] (h5:5≤ p):
    subst d
    exact Two.cover n hn h5 (D:=D) hv ha
 end Coord
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {A:Type} [ACg A]
+lemma Ha {n m:ℕ} (hc:nC A∣p^m) {x:A} (he:(p^n:ℕ)•x≠0):
+   p^(n+1)≤ addOrderOf x:=by
+ obtain⟨k,_,h⟩:=(Nat.dvd_prime_pow hp.out).mp
+   (dvd_trans (adz'.mpr card_nsmul_eq_zero':addOrderOf x∣nC A) hc)
+ rw[h]
+ apply npw hp.out.pos
+ by_contra! e
+ exact he (adz'.mp (h▸pow_dvd_pow p (Nat.le_of_lt_succ e)))
+lemma cycles {d:ℕ} {x:A} (hx:d≤ addOrderOf x) {i j:Fin d} (he:i.val•x=j.val•x):
+   i=j:=Fin.ext (nsmul_injOn_Iio_addOrderOf (x:=x)
+     (lt_of_lt_of_le i.isLt hx) (lt_of_lt_of_le j.isLt hx) he)
+lemma Hb (hf:Five L) {a:L} (h:a≠0):∃z:L,z≠0∧∀w:L,⁅z,w⁆=0:=by
+ by_contra! hn
+ obtain⟨x,hx⟩:=hn _ h
+ obtain⟨y,hy⟩:=hn _ hx
+ obtain⟨z,hz⟩:=hn _ hy
+ obtain⟨w,hw⟩:=hn _ hz
+ exact hw (hf a x y z w)
+lemma Hc [Finite L] {n:ℕ} (hf:Five L) (hc:nC L∣p^(2*(n+1))) (x y:L):
+   (p^n:ℕ)•⁅x,y⁆=0:=by
+ by_contra he
+ have hm:=Ha hc he
+ let I:=Fin (p^(n+1))
+ let f:=fun a:I×I=>a.1.val•x+a.2.val•y
+ have proj (a:I×I):⁅f a,y⁆=a.1.val•⁅x,y⁆∧⁅x,f a⁆=a.2.val•⁅x,y⁆:=by
+   simp only[f,adl,lad,nsmul_lie,lie_nsmul,lie_self,sz0,za',a0',and_self]
+ have inj:Inj f:=by
+   intro a b h
+   have t:=proj a
+   rw[h,(proj b).1,(proj b).2] at t
+   exact pe' (cycles hm t.1.symm) (cycles hm t.2.symm)
+ have hc':nC (I×I)=nC L:=by
+   refine lanti (ncin f inj) ?_
+   rw[ncp,Nat.card_fin,←pad,←two_mul]
+   exact Nat.le_of_dvd (ppo hp.out.pos _) hc
+ have hs:=((nbi f).mpr ⟨inj,hc'⟩).2
+ obtain⟨z,hz,hc⟩:=Hb hf (a:=⁅x,y⁆) (fun e=>he (by rw[e,sz0]))
+ obtain⟨a,rfl⟩:=hs z
+ let o:I:=⟨0,ppo hp.out.pos _⟩
+ have t:⁅x,f a⁆=0:=by rw[←lie_skew,hc x,ngz]
+ have e:a=(o,o):=by
+   refine pe' (cycles hm ?_) (cycles hm ?_)
+   · rw[←(proj a).1,hc];exact (zs0 ℕ _).symm
+   · rw[←(proj a).2,t];exact (zs0 ℕ _).symm
+ exact hz (by rw[e];simp[f,o])
+lemma Hd [Finite L] (h:Bf p L) (x y:L):⁅(p^2:ℕ)•x,y⁆=0:=by
+ rw[nsmul_lie]
+ exact Hc (n:=2) h.five h.card x y
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {A:Type} [ACg A]
+lemma separate [Finite A] {k:ℕ} (hk:k≠0) (he:∀a:A,k•a=0) {z:A} (hz:z≠0):
+   ∃H:ASg A,H.index≤ k∧z∉H:=by
+ let:NeZero k:=⟨hk⟩
+ obtain⟨f,hf⟩:=CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity
+   (Multiplicative A) ℂ (a:=Multiplicative.ofAdd z) hz
+ have le:f.range≤ rootsOfUnity k ℂ:=by
+   rintro _ ⟨a,rfl⟩
+   rw[mem_rootsOfUnity,←map_pow,show a^k=1 from he a.toAdd,map_one]
+ exact⟨Subgroup.toAddSubgroup f.ker,(Subgroup.index_toAddSubgroup (H:=f.ker)).trans_le<| (Subgroup.index_ker f).trans_le<|
+                                        (Subgroup.card_le_of_le le).trans (card_rootsOfUnity ℂ _),hf⟩
+def He (x:A) (H:ASg A):Prop:=
+ (∀a:A,∃i:ℤ,∃b∈H,a=i•x+b)∧
+ (∀i:ℤ,i•x∈H→ i•x=0)
+lemma Hf {n:ℕ} {x:A} (he:(p^n:ℕ)•x≠0) (hz:(p^(n+1):ℕ)•x=0):
+   addOrderOf x=p^(n+1):=by
+ obtain⟨k,hk,h⟩:=(Nat.dvd_prime_pow hp.out).mp (adz'.mpr hz)
+ rw[h]
+ by_cases t:k≤ n
+ · exact (he (adz'.mp (h▸pow_dvd_pow p t))).elim
+ · rw[show k=n+1 by omega]
+lemma Hg [Finite A] {n:ℕ} {x:A} (hz:(p^(n+1):ℕ)•x=0) (H:ASg A)
+   (hn:(p^n:ℕ)•x∉H) (hi:H.index≤ p^(n+1)):
+   H.index=p^(n+1)∧He x H:=by
+ let q:=QuotientAddGroup.mk' H
+ have hu:(p^n:ℕ)•q x≠0:=by rw[←mn'];exact fun h=>hn ((qez _).mp h)
+ have hq:addOrderOf (q x)=p^(n+1):=Hf hu (by rw[←mn',hz,m0'])
+ have hi':H.index=p^(n+1):=by
+   refine lanti hi ?_
+   have t:H.index≠0:=index_ne_zero_of_finite
+   rw[←hq]
+   exact Nat.le_of_dvd (Nat.pos_of_ne_zero t)
+     (adz'.mpr (by
+       rw[←mn'];exact (qez _).mpr (H.nsmul_index_mem x)))
+ refine⟨hi',?_,?_⟩
+ · have ht:zmultiples (q x)=⊤:=by
+     apply eq_top_of_card_eq
+     rw[Nat.card_zmultiples,hq,←hi',AddSubgroup.index_eq_card]
+   intro a
+   obtain⟨i,hi⟩:=(show q a∈zmultiples (q x) from ht▸mem_top _)
+   change i•q x=q a at hi
+   refine⟨i,a-i•x,?_,by abel⟩
+   apply (qez _).mp
+   change q _=0
+   rw[mS',mz',hi,ss']
+ · intro i h
+   have t:i•q x=0:=by rw[←mz'];exact (qez _).mpr h
+   rw[←addOrderOf_dvd_iff_zsmul_eq_zero,hq] at t
+   obtain⟨j,rfl⟩:=t
+   rw[mc',ms0,nzs,hz,sz0]
+lemma split [Finite A] {n:ℕ} (he:∀a:A,(p^(n+1):ℕ)•a=0) {x:A} (hx:(p^n:ℕ)•x≠0):
+   ∃H:ASg A,H.index=p^(n+1)∧He x H:=by
+ obtain⟨H,hi,hn⟩:=separate (pow_ne_zero _ hp.out.ne_zero) he hx
+ exact⟨H,Hg (he x) H hn hi⟩
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {A:Type} [ACg A]
+lemma Hh [Finite L] (h:Bf p L) {n:ℕ} {H:LieSubalgebra ℤ L}
+   (hi:lindex H< p^(n+1)):lindex H∣p^n:=by
+ have e:=(dvd_of_mul_right_eq _ (Bh H)).trans h.card
+ obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp e
+ rw[hm] at hi ⊢
+ exact pow_dvd_pow _ (le_of_not_gt fun hn=>hi.not_ge (npw hp.out.pos hn))
+lemma Hi (h:Bf p L) (x:L) (n:ℕ):(p^n:ℕ)•x∈linvis L (p^n):=by
+ have:=h.finite
+ apply Bg.mpr
+ intro H hi
+ have e:=Hh h (hi.trans_lt (npt hp.out.one_lt (Nat.lt_succ_self n)))
+ rw[BI] at e
+ obtain⟨m,hm⟩:=e
+ rw[hm,mc',ms0]
+ exact H.nsmul_mem (H.toSubmodule.toAddSubgroup.nsmul_index_mem x) m
+lemma cheaper (h:Bf p L) {n i:ℕ} (hi:i< p^(n+1)):linvis L (p^n)≤ linvis L i:=by
+ have:=h.finite
+ intro x hx
+ exact Bg.mpr fun H hH=>Bg.mp hx H
+   (Nat.le_of_dvd (ppo hp.out.pos _) (Hh h (hH.trans_lt hi)))
+lemma positive (h:Bf p L) {M:ASg L} {x:L} (hx:x∈M) (hn:x≠0):
+   1≤ lrk p M:=by
+ have:=h.finite
+ have e:1< nC M:=by
+   have:Nontrivial M:=⟨⟨⟨x,hx⟩,0,fun he=>hn (ca' Subtype.val he)⟩⟩
+   let:=Fintype.ofFinite M
+   rw[ncf]
+   exact Fintype.one_lt_card_iff_nontrivial.mpr inferInstance
+ obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp (M.card_dvd_of_le (le_top:M≤⊤) |>.trans
+   (by rw[card_top];exact h.card))
+ rw[lrk,hm,nlp hp.out.one_lt]
+ by_contra! hh
+ simp[hm,Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ hh)] at e
+lemma Hj (h:Bf p L) {M:ASg L} {x y:L}
+   (hx:x∈M) (hn:x≠0) (hy:y∈M) (ho:y∉zmultiples x):2≤ lrk p M:=by
+ have:=h.finite
+ have hc:nC (zmultiples x)< nC M:=by
+   by_contra! he
+   exact ho ((eq_of_le_of_card_ge (zmultiples_le.mpr hx) he).symm▸hy)
+ have b:=positive h (mem_zmultiples x) hn
+ obtain⟨m,_,hm⟩:=(Nat.dvd_prime_pow hp.out).mp (M.card_dvd_of_le (le_top:M≤⊤) |>.trans
+   (by rw[card_top];exact h.card))
+ rw[lrk,hm,nlp hp.out.one_lt]
+ rw[hm] at hc
+ have hh:p^1≤ nC (zmultiples x):=
+   (Nat.le_log_iff_pow_le hp.out.one_lt (Nat.card_pos.ne')).mp b
+ exact le_of_not_gt fun hg=>hc.not_ge ((npw hp.out.pos (show m≤1 by omega)).trans hh)
+variable [b:Be p]
+include b
+lemma Hk (h:Bf p L) {n:ℕ} {z:L}
+   (hz:z∈lLayer p L n) (hn:z≠0):p^(n+1)≤ ldeg p L:=by
+ apply le_trans _ (Bu h (p^(n+1)))
+ unfold lpart
+ calc
+   _=∑ _i∈Finset.range (p^(n+1)),1:=by simp
+   _≤_:=fsl fun i hi=>positive h (M:=linvis L i⊓lsoc p L)
+     ⟨cheaper h (Finset.mem_range.mp hi) hz.1,hz.2⟩ hn
+lemma Hl (h:Bf p L) {n a:ℕ} (ha:a≤ n) {z x y:L}
+   (hz:z∈lLayer p L n) (hn:z≠0)
+   (hx:x∈lLayer p L a) (hne:x≠0) (hy:y∈lLayer p L a) (ho:y∉zmultiples x):
+   p^(n+1)+p^(a+1)≤ ldeg p L:=by
+ apply le_trans _ (Bu h (p^(n+1)))
+ unfold lpart
+ let s:=Finset.range (p^(n+1))
+ let t:=Finset.range (p^(a+1))
+ have ht:t ⊆ s:=Finset.range_mono (npw hp.out.pos (Nat.succ_le_succ ha))
+ calc
+   _=∑ i∈s,(1+if i∈t then 1 else 0):=by
+     rw[Finset.sum_add_distrib,←Finset.sum_filter,Finset.filter_mem_eq_inter,Finset.inter_eq_right.mpr ht]
+     simp[s,t]
+   _≤_:=by
+     apply fsl
+     intro i hi
+     split
+     · next hu=>
+       have l:=inf_le_inf_left (lsoc p L) (cheaper h (Finset.mem_range.mp hu))
+       rw[inf_comm,inf_comm (lsoc p L)] at l
+       exact Hj h (l hx) hne (l hy) ho
+     · exact positive h ⟨cheaper h (Finset.mem_range.mp hi) hz.1,hz.2⟩ hn
+lemma Hm (h:Bf p L) (M:LieSubalgebra ℤ L)
+   (hd:∀z∈lsoc p L,z∈M→ z=0):ldeg p L≤ lindex M:=by
+ simpa using lupper h (fun _:Unit=>M) (fun z hz ht=>hd z hz (ht ()))
+lemma Hn (h:Bf p L) (M N:LieSubalgebra ℤ L)
+   (hd:∀z∈lsoc p L,z∈M→ z∈N→ z=0):ldeg p L≤ lindex M+lindex N:=by
+ simpa[Fintype.sum_bool] using lupper h (fun i:Bool=>if i then M else N)
+   (fun z hz ht=>hd z hz (ht true) (ht false))
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+structure Ho (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q):Prop where
+ root:Bc p L
+ surj:Sur f
+ card:nC Q∣p^5
+ fr:∀x,f x=0→ x∈lFr p L
+ lt:ldeg p L< ldeg p Q
+ high:p^3≤ ldeg p L
+variable {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
+include w
+omit hp in
+lemma Ho.small:Bf p Q:=w.root.small.image f w.surj
+lemma Ho.nontrivial:∃x:L,f x=0∧x≠0:=by
+ have:=w.small.finite
+ by_contra! hn
+ have hi:Inj f:=by
+   intro a b h
+   exact sez.mp (hn (a-b) (by rw[mS',h,ss']))
+ have t:=ncin f hi
+ rw[w.root.1] at t
+ exact (npt hp.out.one_lt (by decide:5<6)).not_ge
+   (t.trans (Nat.le_of_dvd (ppo hp.out.pos _) w.card))
+lemma Ho.centralKernel:∃x∈lLayer p L 1,f x=0∧x≠0:=by
+ obtain⟨x,hx,hn⟩:=w.nontrivial
+ have t (a:L) (ha:f a=0) (b:L):f ⁅a,b⁆=0:=by rw[f.map_lie,ha,zero_lie]
+ have z:∃z:L,f z=0∧z≠0∧∀a:L,⁅z,a⁆=0:=by
+   by_contra! he
+   obtain⟨a,ha⟩:=he _ hx hn
+   obtain⟨b,hb⟩:=he _ (t _ hx _) ha
+   obtain⟨c,hc⟩:=he _ (t _ (t _ hx _) _) hb
+   obtain⟨d,hd⟩:=he _ (t _ (t _ (t _ hx _) _) _) hc
+   exact hd (w.root.2.1 x a b c d)
+ obtain⟨z,hz,hne,hc⟩:=z
+ by_contra he
+ have aux (a:L) (ha:f a=0) (hb:∀b:L,⁅a,b⁆=0)
+     (n:ℕ) (hz:(p^n:ℕ)•a=0):a=0:=by
+   induction n generalizing a with
+   | zero=>simpa using hz
+   | succ n ih=>
+     have hu:=ih (p•a) (by rw[mn',ha,sz0])
+       (fun b=>by rw[nsmul_lie,hb,sz0]) (by rwa[←ms0,←psc])
+     exact by_contra fun h=>he ⟨a,⟨by rw[p1'];exact w.fr a ha,hb,hu⟩,ha,h⟩
+ exact hne (aux _ hz hc 6 (by rw[←w.root.1,card_nsmul_eq_zero']))
+omit w in
+omit hp in
+lemma Hp (h:Bf p Q) (he:∃x:Q,(p^2:ℕ)•x≠0):
+   ∃(n:ℕ) (x:Q),2≤ n∧(p^n:ℕ)•x≠0∧∀a:Q,(p^(n+1):ℕ)•a=0:=by
+ classical
+ have h6:∃k:ℕ,∀x:Q,(p^k:ℕ)•x=0:=by
+   refine⟨6,fun x=>?_⟩
+   obtain⟨i,hi⟩:=h.card
+   rw[hi,mc',ms0,card_nsmul_eq_zero',sz0]
+ have ht:=Nat.find_spec h6
+ obtain⟨z,hz⟩:=he
+ have hb:2< Nat.find h6:=by
+   by_contra! hle
+   obtain⟨j,hj⟩:=pow_dvd_pow p hle
+   exact hz (by rw[hj,mc',ms0,ht,sz0])
+ obtain⟨n,hn⟩:=Nat.exists_eq_succ_of_ne_zero (show Nat.find h6≠0 by omega)
+ have h':=Nat.find_min h6 (show n< Nat.find h6 by omega)
+ push Not at h'
+ obtain⟨x,hx⟩:=h'
+ exact⟨n,x,by omega,hx,by rw[hn] at ht;exact ht⟩
+variable [b:Be p]
+include b
+lemma Ho.expensive {n:ℕ} (h2:2≤ n) (x:Q) (hx:(p^n:ℕ)•x≠0):
+   p^(n+1)+p^2< ldeg p Q:=by
+ have h:=w.root.small
+ have:=h.finite
+ by_contra! he
+ obtain⟨y,rfl⟩:=w.surj x
+ have hsp:=npw hp.out.pos (show 2≤ n+1 by omega)
+ have ht:ldeg p L< p^(n+1+1):=calc
+   _<_:=w.lt.trans_le he
+   _≤ p^(n+1)+p^(n+1):=Nat.add_le_add_left hsp _
+   _≤_:=by rw[←mul_two,psc p (n+1)];exact nml _ hp.out.two_le
+ let z:=(p^n:ℕ)•y
+ have hm:f z≠0:=by unfold z;rw[mn'];exact hx
+ have hn:z≠0:=fun he=>hm (by rw[he,m0'])
+ have hz:z∈lsoc p L:=by
+   refine⟨fun a=>?_,?_⟩
+   · obtain⟨j,hj⟩:=pow_dvd_pow p h2
+     rw[show z=j•(p^2•y) by rw[←ms0,mc',←hj],nsmul_lie,Hd h,sz0]
+   · unfold z
+     rw[←ms0,←pow_succ',By h ht]
+ obtain⟨a,ha,hk,hne⟩:=w.centralKernel
+ have ho:z∉zmultiples a:=by
+   rintro⟨i,hi⟩
+   change i•a=z at hi
+   exact hm (by rw[←hi,mz',hk,sz0])
+ have h1:z∈linvis L (p^1):=by
+   apply cheaper h (n:=n) (npt hp.out.one_lt (by omega))
+   exact Hi h y n
+ exact (w.lt.trans_le he).not_ge (Hl h (a:=1) (n:=n) (by omega)
+   ⟨Hi h y n,hz⟩ hn ha hne ⟨h1,hz⟩ ho)
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+noncomputable def cyc (x:Q):LieSubalgebra ℤ Q:=asSub (zmultiples x) (by
+ rintro _ ⟨i,rfl⟩ _ ⟨j,rfl⟩
+ change ⁅i•x,j•x⁆∈_
+ rw[zsl,lzs,lie_self,sz0,sz0]
+ exact zero_mem _)
+lemma Hq (x:Q):nC (cyc x)=addOrderOf x:=Nat.card_zmultiples x
+lemma Hr (H:ASg Q) {x:Q} (hx:x∈H) [Finite Q]:
+   addOrderOf x≤ nC H:=by
+ rw[←Nat.card_zmultiples]
+ exact card_le_of_le (zmultiples_le.mpr hx)
+lemma Hs {x y:Q} (h:⁅x,y⁆≠0):y∉zmultiples x:=by
+ rintro⟨i,hi⟩
+ change i•x=y at hi
+ exact h (by rw[←hi,lzs,lie_self,sz0])
+lemma Ht [Finite Q] (h:Bf p Q) {H:ASg Q} (hc:nC H≤ p^2)
+   {x y:Q} (hx:x∈H) (hy:y∈H) (he:⁅x,y⁆≠0):
+   nC H=p^2∧addOrderOf x=p:=by
+ have hne:x≠0:=fun e=>he (by rw[e,zero_lie])
+ have hr:=Hj h hx hne hy (Hs he)
+ have ho:=(Nat.le_log_iff_pow_le hp.out.one_lt (Nat.card_pos.ne')).mp hr
+ have ec:=lanti hc ho
+ refine⟨ec,?_⟩
+ have hd:=H.addOrderOf_dvd_natCard hx
+ rw[ec] at hd
+ obtain⟨m,hm,hm'⟩:=(Nat.dvd_prime_pow hp.out).mp hd
+ have hb:m≠0:=by
+   intro e
+   have u:=addOrderOf_nsmul_eq_zero x
+   rw[hm',e,p0',os1] at u
+   exact hne u
+ have ha:m≠2:=by
+   intro em
+   have t:H=zmultiples x:=(eq_of_le_of_card_ge (zmultiples_le.mpr hx) (by
+     rw[ec,Nat.card_zmultiples,hm',em])).symm
+   exact Hs he (t▸hy)
+ rw[hm',show m=1 by omega,p1']
+variable [b:Be p]
+include b
+lemma Hu [Finite Q] (h:Bf p Q) {x y:Q} (he:⁅x,y⁆≠0) (hx:addOrderOf x=p):
+   ldeg p Q≤ lindex (cyc x):=by
+ apply Hm h
+ intro z hz hm
+ by_contra hne
+ have ho:addOrderOf z=p:=by
+   simpa using Hf (p:=p) (n:=0) (x:=z) (by simpa using hne) (by simpa using hz.2)
+ have t:=eq_of_le_of_card_ge (zmultiples_le.mpr (show z∈zmultiples x from hm)) (by
+   rw[Nat.card_zmultiples,Nat.card_zmultiples,ho,hx])
+ obtain⟨i,hi⟩:=(show x∈zmultiples z from t.symm▸mem_zmultiples _)
+ change i•z=x at hi
+ exact he (by rw[←hi,zsl,hz.1,sz0])
+variable {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
+include w
+lemma Ho.noncomm {n:ℕ} (hn:2≤ n) {x:Q} (hx:(p^n:ℕ)•x≠0)
+   (he:(p^(n+1):ℕ)•x=0) {H:ASg Q} (hi:H.index=p^(n+1)) (hs:He x H):
+   ∃a∈H,∃b∈H,⁅a,b⁆≠0:=by
+ have:=w.small.finite
+ by_contra! hab
+ let K:=asSub H (fun a ha b hb=>(hab a ha b hb).symm▸H.zero_mem)
+ have h1:lindex K=p^(n+1):=by rw[BI];exact hi
+ have h2:lindex (cyc x)≤ p^2:=by
+   apply le_of_mul_le_mul_right _ (show 0< nC (cyc x) from Nat.card_pos)
+   rw[Bh,Hq,Hf hx he,←pad]
+   exact (Nat.le_of_dvd (ppo hp.out.pos _) w.card).trans (npw hp.out.pos (by omega))
+ apply (w.expensive hn x hx).not_ge
+ refine (Hn w.small K (cyc x) ?_).trans (Nat.add_le_add h1.le h2)
+ rintro z _ hz hz'
+ obtain⟨i,hi⟩:=(show z∈zmultiples x from hz')
+ change i•x=z at hi
+ exact hi▸hs.2 i (hi.symm▸(show z∈H from hz))
+lemma Ho.big {n:ℕ} (hn:2≤ n) {x:Q} (hx:(p^n:ℕ)•x≠0)
+   (he:∀a:Q,(p^(n+1):ℕ)•a=0):
+   n=2∧nC Q=p^5∧ldeg p Q≤ p^4:=by
+ have:=w.small.finite
+ obtain⟨H,hi,hs⟩:=split he hx
+ obtain⟨a,ha,c,hc,hne⟩:=w.noncomm hn hx (he x) hi hs
+ have ht:=H.index_mul_card
+ rw[hi] at ht
+ have hl:=Nat.le_of_dvd (ppo hp.out.pos _) w.card
+ have hu:nC H≤ p^2:=by
+   apply le_of_mul_le_mul_left _ (ppo hp.out.pos (n+1))
+   rw[ht,←pad]
+   exact hl.trans (npw hp.out.pos (by omega))
+ obtain⟨hh,ho⟩:=Ht w.small hu ha hc hne
+ rw[hh,←pad] at ht
+ have en:n=2:=by
+   by_contra h
+   exact (npt hp.out.one_lt (show 5< n+1+2 by omega)).not_ge (ht.trans_le hl)
+ subst n
+ refine⟨rfl,ht.symm,(Hu w.small hne ho).trans ?_⟩
+ apply le_of_mul_le_mul_right _ (show 0< nC (cyc a) from Nat.card_pos)
+ rw[Bh,Hq,ho,←psc];exact hl
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+lemma He.unique {x:Q} {K:ASg Q} (hs:He x K)
+   {u v:Q} (hu:u∈K) (hv:v∈K)
+   {i:ℤ} (e:u=i•x+v):u=v:=by
+ have t:i•x∈K:=by rw[←add_sub_cancel_right (i•x) v,←e];exact K.sub_mem hu hv
+ rw[e,hs.2 i t,za']
+lemma Hv [Finite L] (h:Bf p L) (hs:Sur f)
+   (X:L) (hx:(p^2:ℕ)•f X≠0)
+   {H:ASg L} (ht:nC H=p^3) (hm:He X H)
+   {K:ASg Q} (hk:He (f X) K)
+   {u v:Q} (hu:u∈K) (hv:v∈K) (hnu:p•u=0) (hnv:p•v=0)
+   (hne:⁅u,v⁆≠0):
+   (∀a∈H,(p^2:ℕ)•a=0)∧∃y∈H,∃t∈H,f ⁅y,t⁆≠0:=by
+ have sur (a:Q):∃i:ℤ,∃y∈H,a=i•f X+f y:=by
+   obtain⟨b,rfl⟩:=hs a
+   obtain⟨i,y,hy,rfl⟩:=hm.1 b
+   exact⟨i,y,hy,by rw[mA',mz']⟩
+ obtain⟨i,y,hy,ey⟩:=sur u
+ obtain⟨j,t,ht',et⟩:=sur v
+ have e0 (a:L) (ha:a∈H):(p^2:ℕ)•a=0:=by
+   by_contra hn
+   have he:H=zmultiples a:=(eq_of_le_of_card_ge (zmultiples_le.mpr ha) (by
+     rw[ht,Nat.card_zmultiples];exact Ha h.card hn)).symm
+   obtain⟨b,eb⟩:=(show y∈zmultiples a from he▸hy)
+   obtain⟨c,ec⟩:=(show t∈zmultiples a from he▸ht')
+   change b•a=y at eb
+   change c•a=t at ec
+   obtain⟨d,w,hw,ew⟩:=hk.1 (f a)
+   have eu:u=b•w:=hk.unique hu (K.zsmul_mem hw b) (i:=i+b*d) (by
+     rw[ey,←eb,mz',ew,sa',as',ms0,add_assoc])
+   have ev:v=c•w:=hk.unique hv (K.zsmul_mem hw c) (i:=j+c*d) (by
+     rw[et,←ec,mz',ew,sa',as',ms0,add_assoc])
+   exact hne (by rw[eu,ev,zsl,lzs,lie_self,sz0,sz0])
+ have divp (a:Q) (b:L) (hb:b∈H) (hc:p•a=0)
+     (k:ℤ) (e:a=k•f X+f b):(p:ℤ)∣k:=by
+   have he:(p^2:ℕ)•a=0:=by rw[sq,ms0,hc,sz0]
+   rw[e,sa',←mn',e0 b hb,m0',a0',sc'] at he
+   rw[←addOrderOf_dvd_iff_zsmul_eq_zero] at he
+   have hd:addOrderOf ((p^2:ℕ)•f X)∣nC Q:=adz'.mpr card_nsmul_eq_zero'
+   have hcQ:=(h.image f hs).card
+   obtain⟨n,_,hn⟩:=(Nat.dvd_prime_pow hp.out).mp (hd.trans hcQ)
+   have hb:n≠0:=by
+     intro h0
+     have eq:=addOrderOf_nsmul_eq_zero ((p^2:ℕ)•f X)
+     rw[hn,h0,p0',os1] at eq
+     exact hx eq
+   exact dvd_trans (Int.natCast_dvd_natCast.mpr (hn▸dvd_pow_self p hb)) he
+ obtain⟨i',rfl⟩:=divp u y hy hnu i ey
+ obtain⟨j',rfl⟩:=divp v t ht' hnv j et
+ refine⟨e0,y,hy,t,ht',?_⟩
+ have e1:⁅u,v⁆=⁅f y,v⁆:=by
+   rw[ey,adl,zsl,mc' (p:ℤ),ms0,nzs,←lie_nsmul,hnv,lie_zero,sz0,za']
+ have e2:p•⁅f y,f X⁆=0:=by
+   have t:=ca' (fun w=>⁅w,f X⁆) hnu
+   simp only[ey,nsmul_lie,adl,zsl,lie_self,sz0,za',zero_lie] at t
+   exact t
+ rw[e1,et,lad,lzs,mc' (p:ℤ) j',ms0,nzs,e2,sz0,za'] at hne
+ rwa[f.map_lie]
+variable [b:Be p] (w:Ho p f)
+include w b
+lemma Ho.lift (X:L) (hx:(p^2:ℕ)•f X≠0) (he:∀a:Q,(p^3:ℕ)•a=0):
+   (∀x:L,(p^3:ℕ)•x=0)∧∃H:LieSubalgebra ℤ L,nC H=p^3∧
+     He X H.toSubmodule.toAddSubgroup∧(∀a∈H,(p^2:ℕ)•a=0)∧
+     ∃y∈H,∃t∈H,f ⁅y,t⁆≠0:=by
+ have h:=w.root.small
+ have:=h.finite
+ have:=w.small.finite
+ obtain⟨-,hc,hq⟩:=w.big le_rfl hx he
+ have hl:ldeg p L< p^4:=w.lt.trans_le hq
+ have hex:=By h (a:=3) hl
+ have hn:(p^2:ℕ)•X≠0:=fun e=>hx (by rw[←mn',e,m0'])
+ have hh:(p^2:ℕ)•X∉linvis L (p^3):=by
+   intro hm
+   have ht:(p^2:ℕ)•X∈lsoc p L:=⟨Hd h X,by rw[←ms0,←pow_succ',hex]⟩
+   exact hl.not_ge (Hk h (n:=3) ⟨hm,ht⟩ hn)
+ rw[Bg] at hh
+ push Not at hh
+ obtain⟨H,hi,hh⟩:=hh
+ rw[BI] at hi
+ obtain⟨hidx,hm⟩:=Hg (n:=2) (hex X) H.toSubmodule.toAddSubgroup hh hi
+ have hcard:nC H=p^3:=by
+   apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 3)
+   conv_lhs=>rw[←hidx]
+   exact (H.toSubmodule.toAddSubgroup.index_mul_card.trans w.root.1).trans (pad p 3 3)
+ obtain⟨K,ik,hk⟩:=split he hx
+ obtain⟨u,hu,v,hv,hne⟩:=w.noncomm le_rfl hx (he _) ik hk
+ have ck:nC K≤ p^2:=by
+   apply le_of_mul_le_mul_left _ (show 0< K.index from Nat.pos_of_ne_zero index_ne_zero_of_finite)
+   rw[K.index_mul_card,hc,ik,←pad]
+ have hu':=(Ht w.small ck hu hv hne).2
+ have hv':=(Ht w.small ck hv hu (by rw[←lie_skew];exact nnz.mpr hne)).2
+ refine⟨hex,H,hcard,hm,?_⟩
+ exact Hv h w.surj X hx hcard hm hk hu hv
+   (by rw[←hu',addOrderOf_nsmul_eq_zero]) (by rw[←hv',addOrderOf_nsmul_eq_zero]) hne
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+lemma killed {z:L} (hn:z≠0) (hpw:p•z=0):addOrderOf z=p:=by
+ simpa using Hf (p:=p) (n:=0) (x:=z) (by simpa using hn) (by simpa using hpw)
+lemma Hw {z:L} (hn:z≠0) (hpw:p•z=0) {i:ℤ} (e:i•z=0):(p:ℤ)∣i:=
+ (killed hn hpw)▸addOrderOf_dvd_iff_zsmul_eq_zero.mpr e
+omit hp in
+lemma kill {z:L} (hpw:p•z=0) {i:ℤ} (e:(p:ℤ)∣i):i•z=0:=by
+ obtain⟨j,rfl⟩:=e
+ rw[mc',ms0,nzs,hpw,sz0]
+lemma ht3 {X:L} (hx:(p^2:ℕ)•X≠0) (he:(p^3:ℕ)•X=0)
+   {i:ℤ} (h:p•(i•X)=0):((p:ℤ)^2)∣i:=by
+ apply Int.dvd_of_mul_dvd_mul_left (a:=p) (Int.natCast_ne_zero.mpr hp.out.ne_zero)
+ rw[←pow_succ',←ipw,←Hf hx he,addOrderOf_dvd_iff_zsmul_eq_zero,ms0,nzs,h]
+lemma Hx [Finite L] {u v:L} (hu:p•u=0) (hv:v≠0) (hm:v∈zmultiples u):
+   zmultiples v=zmultiples u:=by
+ have h:u≠0:=by rintro rfl;exact hv (by simpa using hm)
+ have hv':p•v=0:=by
+   obtain⟨i,hi⟩:=hm
+   change i•u=v at hi
+   rw[←hi,sc',hu,sz0]
+ exact eq_of_le_of_card_ge (zmultiples_le.mpr hm) (by
+   rw[Nat.card_zmultiples,Nat.card_zmultiples,killed h hu,killed hv hv'])
+lemma Hy (h:Five L) (a z:L) (i:ℤ) (he:⁅z,a⁆=i•z)
+   (hn:z≠0) (hpw:p•z=0):(p:ℤ)∣i:=by
+ have t:=h z a a a a
+ simp only[he,zsl,←ms0] at t
+ have hh:=Hw hn hpw t
+ have e:(p:ℤ)∣i^4:=by convert hh using 1;ring
+ exact (Nat.prime_iff_prime_int.mp hp.out).dvd_of_dvd_pow e
+lemma Hz [Finite L] (h:Five L) (H:LieSubalgebra ℤ L) (hc:nC H=p^3)
+   {x y:L} (hx:x∈H) (hy:y∈H):p•⁅x,y⁆=0:=by
+ have hh:Five H:=fun a b c d e=>se' (h a b c d e)
+ have t:=Hc (n:=1) (p:=p) hh (hc▸pow_dvd_pow p (by decide:3≤2*(1+1)))
+   ⟨x,hx⟩ ⟨y,hy⟩
+ rw[p1'] at t
+ exact ca' Subtype.val t
+lemma HA [Finite L] (h:Five L) (H:LieSubalgebra ℤ L) (hc:nC H=p^3)
+   {T Y B:L} (ht:T∈H) (hy:Y∈H) (hb:B∈H)
+   (hne:⁅T,Y⁆≠0) (hcB:∀a:L,⁅B,a⁆=0) (hB:B≠0) (hpB:p•B=0):
+   ∀v∈H,∃i j k:Fin p,v=(i.val:ℤ)•T+(j.val:ℤ)•Y+(k.val:ℤ)•B:=by
+ let I:=Fin p×Fin p×Fin p
+ let f:I→ H:=fun a=>⟨a.1.val•T+a.2.1.val•Y+a.2.2.val•B,
+   H.add_mem (H.add_mem (H.nsmul_mem ht _) (H.nsmul_mem hy _)) (H.nsmul_mem hb _)⟩
+ have l (a:I):⁅(f a).val,Y⁆=a.1.val•⁅T,Y⁆:=by
+   simp only[f,adl,nsmul_lie,lie_self,hcB,sz0,a0']
+ have r (a:I):⁅T,(f a).val⁆=a.2.1.val•⁅T,Y⁆:=by
+   simp only[f,lad,lie_nsmul,lie_self,show ⁅T,B⁆=0 by rw[←lie_skew,hcB,ngz],
+     sz0,za',a0']
+ have hi:Inj f:=by
+   intro a b he
+   have e:=l a
+   have d:=r a
+   rw[he,l] at e
+   rw[he,r] at d
+   have hm:=(killed hne (Hz h H hc ht hy)).ge
+   have ha:=cycles hm e.symm
+   have hb:=cycles hm d.symm
+   have t:=ca' Subtype.val he
+   dsimp only[f] at t
+   rw[ha,hb] at t
+   exact pe' ha (pe' hb (cycles (killed hB hpB).ge (add_left_cancel t)))
+ have hs:=((nbi f).mpr ⟨hi,by
+   simp only[I,ncp,Nat.card_fin,hc];ring⟩).2
+ intro v hv
+ obtain⟨a,ha⟩:=hs ⟨v,hv⟩
+ exact⟨a.1,a.2.1,a.2.2,by
+   simp only[nzs];exact ca' Subtype.val ha.symm⟩
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+structure HC (p:ℕ) (X:L) (H:LieSubalgebra ℤ L) (B:L):Prop where
+ small:Bf p L
+ card:nC L=p^6
+ hcard:nC H=p^3
+ split:He X H.toSubmodule.toAddSubgroup
+ top:(p^2:ℕ)•X≠0
+ e:(p^3:ℕ)•X=0
+ hB:B∈H
+ b:B≠0
+ pb:p•B=0
+ cent:∀a:L,⁅B,a⁆=0
+ nc:∃T∈H,∃Y∈H,⁅T,Y⁆≠0
+lemma Ho.core [Be p] {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f)
+   (he:∃a:Q,(p^2:ℕ)•a≠0):
+   ∃(X:L) (H:LieSubalgebra ℤ L) (B:L),HC p X H B:=by
+ obtain⟨n,x,hn,hx,hq⟩:=Hp w.small he
+ have en:=(w.big hn hx hq).1
+ subst n
+ obtain⟨X,rfl⟩:=w.surj x
+ obtain⟨hL,H,hcard,hs,_,T,hT,Y,hY,hnc⟩:=w.lift X hx hq
+ obtain⟨z,hz,hk,hne⟩:=w.centralKernel
+ obtain⟨i,B,hb,hi⟩:=hs.1 z
+ have ht:(p^2:ℕ)•X≠0:=fun h=>hx (by rw[←mn',h,m0'])
+ have h:p•(i•X)+p•B=0:=by rw[←sa',←hi];exact hz.2.2
+ have hu:p•(i•X)=0:=by
+   rw[←nzs,←ms0]
+   apply hs.2
+   rw[ms0,nzs,eq_neg_of_add_eq_zero_left h]
+   exact H.neg_mem (H.nsmul_mem hb p)
+ have hb0:B≠0:=by
+   intro h0
+   rw[hi,h0,a0',mz'] at hk
+   rw[←addOrderOf_dvd_iff_zsmul_eq_zero,Hf hx (hq _),←Hf ht (hL _),
+     addOrderOf_dvd_iff_zsmul_eq_zero] at hk
+   exact hne (by rw[hi,h0,hk,a0'])
+ refine⟨X,H,B,w.root.small,w.root.1,hcard,hs,ht,hL _,hb,hb0,?_,?_,T,hT,Y,hY,?_⟩
+ · rwa[hu,za'] at h
+ · intro a
+   have:=w.root.small.finite
+   obtain⟨j,rfl⟩:=ht3 ht (hL _) hu
+   have hc:=hz.2.1 a
+   rwa[hi,mc' ((p:ℤ)^2),ms0,←ipw,nzs,adl,zsl,
+     Hd w.root.small,sz0,za'] at hc
+ · exact fun h=>hnc (by rw[h,m0'])
+namespace HC
+variable [Finite L] {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
+include h
+lemma span (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0):
+   ∀a∈H,∃i j k:Fin p,a=(i.val:ℤ)•T+(j.val:ℤ)•Y+(k.val:ℤ)•B:=
+ HA h.small.five H h.hcard ht hy h.hB hne h.cent h.b h.pb
+lemma derived (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0):zmultiples ⁅T,Y⁆=zmultiples B:=by
+ have hpw:=Hz h.small.five H h.hcard ht hy
+ obtain⟨i,j,k,he⟩:=h.span ht hy hne _ (H.lie_mem ht hy)
+ have hi:=Hy h.small.five Y ⁅T,Y⁆ (i.val:ℤ) (by
+   conv_lhs=>rw[he]
+   rw[adl,adl,zsl,zsl,zsl,h.cent,lie_self,
+     sz0,sz0,a0',a0']) hne hpw
+ have hj:=Hy h.small.five T ⁅T,Y⁆ (-(j.val:ℤ)) (by
+   conv_lhs=>rw[he]
+   rw[adl,adl,zsl,zsl,zsl,h.cent,lie_self,
+     sz0,sz0,za',a0',←lie_skew,smul_neg,neg_smul]) hne hpw
+ apply Hx h.pb hne
+ have z (a:Fin p) (ha:(p:ℤ)∣(a.val:ℤ)):(a.val:ℤ)=0:=by
+   rw[Int.natCast_dvd_natCast] at ha
+   exact_mod_cast (Nat.eq_zero_of_dvd_of_lt ha a.isLt)
+ rw[he,z i hi,z j (dvd_neg.mp hj),zs0,zs0,za',za']
+ exact⟨(k.val:ℤ),rfl⟩
+lemma rad {a:L} (ha:a∈H) (hc:∀y∈H,⁅a,y⁆=0):a∈zmultiples B:=by
+ obtain⟨T,ht,Y,hy,hne⟩:=h.nc
+ have hq:=Hz h.small.five H h.hcard ht hy
+ obtain⟨i,j,k,he⟩:=h.span ht hy hne a ha
+ have f:=hc Y hy
+ have g:=hc T ht
+ simp only[he,adl,zsl,h.cent,lie_self,sz0,za',a0'] at f g
+ rw[←lie_skew,smul_neg,neg_eq_zero] at g
+ have z (a:Fin p) (ha:(a.val:ℤ)•⁅T,Y⁆=0):(a.val:ℤ)=0:=by
+   have hd:=Int.natCast_dvd_natCast.mp (Hw hne hq ha)
+   exact_mod_cast (Nat.eq_zero_of_dvd_of_lt hd a.isLt)
+ rw[he,z i f,z j g,zs0,zs0,za',za']
+ exact⟨(k.val:ℤ),rfl⟩
+lemma powers {a:L} (ha:a∈H):p•a∈zmultiples B:=
+ h.rad (H.nsmul_mem ha p) fun _ hb=>(nsmul_lie _ _ p).trans (Hz h.small.five H h.hcard ha hb)
+lemma acts {a:L} (ha:a∈H) (x:L):p•⁅a,x⁆=0:=by
+ obtain⟨i,hi⟩:=h.powers ha
+ change i•B=p•a at hi
+ rw[←nsmul_lie,←hi,zsl,h.cent,sz0]
+end HC
+end High
+namespace High.HC
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L]
+ {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
+include h
+lemma zcent (a:L):⁅(p^2:ℕ)•X,a⁆=0:=Hd h.small X a
+omit [Finite L] in
+lemma torsion {a:L} (ha:p•a=0):
+   ∃(j:ℤ) (b:L),b∈H∧p•b=0∧a=j•((p^2:ℕ)•X)+b:=by
+ obtain⟨i,b,hb,rfl⟩:=h.split.1 a
+ rw[sa'] at ha
+ have ht:p•(i•X)=0:=by
+   rw[←nzs,←ms0]
+   apply h.split.2
+   rw[ms0,nzs,eq_neg_of_add_eq_zero_left ha]
+   exact H.neg_mem (H.nsmul_mem hb p)
+ rw[ht,za'] at ha
+ obtain⟨j,rfl⟩:=ht3 h.top h.e ht
+ exact⟨j,b,hb,ha,by rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs]⟩
+lemma HB {a:L} (ha:a∈H) (hc:∀y∈H,⁅a,y⁆=0) (x:L):⁅a,x⁆=0:=by
+ obtain⟨i,hi⟩:=h.rad ha hc
+ change i•B=a at hi
+ rw[←hi,zsl,h.cent,sz0]
+lemma cpower {a:L} (ha:a∈H):p•⁅X,a⁆=0:=by
+ rw[←lie_skew,smul_neg,h.acts ha,ngz]
+lemma HD (ht:T∈H) (hy:Y∈H) (x:L):⁅⁅T,Y⁆,x⁆=0:=by
+ by_cases hn:⁅T,Y⁆=0
+ · rw[hn,zero_lie]
+ have hm:=(h.derived ht hy hn).le (mem_zmultiples _)
+ obtain⟨i,hi⟩:=hm
+ change i•B=⁅T,Y⁆ at hi
+ rw[←hi,zsl,h.cent,sz0]
+lemma HE:∃Y∈H,p•Y=0∧∃T∈H,⁅T,Y⁆≠0:=by
+ obtain⟨T,ht,Y,hy,hne⟩:=h.nc
+ by_cases hn:p•T=0
+ · exact⟨T,ht,hn,Y,hy,by rw[←lie_skew];exact nnz.mpr hne⟩
+ obtain⟨k,hk⟩:=(Hx h.pb hn (h.powers ht)).ge (h.powers hy)
+ change k•(p•T)=p•Y at hk
+ refine⟨Y-k•T,H.sub_mem hy (H.smul_mem k ht),?_,T,ht,?_⟩
+ · rw[smul_sub,sc',hk,ss']
+ · rwa[lie_sub,lzs,lie_self,sz0,s0']
+lemma axis:∃Y∈H,p•Y=0∧(∀a:L,⁅⁅X,Y⁆,a⁆=0)∧∃T∈H,⁅T,Y⁆≠0:=by
+ by_contra! hno
+ have step (a:L) (ha:a∈H) (hpw:p•a=0) (hn:∃t∈H,⁅t,a⁆≠0):
+     ∃b∈H,p•b=0∧(∃t∈H,⁅t,b⁆≠0)∧⁅X,b⁆=⁅X,⁅X,a⁆⁆:=by
+   obtain⟨i,b,hb,hp,e⟩:=h.torsion (h.cpower ha)
+   have hc (u:L):⁅⁅X,a⁆,u⁆=⁅b,u⁆:=by rw[e,adl,zsl,h.zcent,sz0,za']
+   refine⟨b,hb,hp,?_,by rw[←lie_skew X b,←lie_skew X ⁅X,a⁆,hc]⟩
+   by_contra! he
+   obtain⟨t,ht,hne⟩:=hn
+   exact hne (hno a ha hpw (fun u=>(hc u).trans (h.HB hb
+     (fun z hz=>by rw[←lie_skew,he z hz,ngz]) u)) t ht)
+ obtain⟨a,ha,pa,na⟩:=h.HE
+ obtain⟨b,hb,pb,nb,eb⟩:=step a ha pa na
+ obtain⟨c,hc,pc,nc,ec⟩:=step b hb pb nb
+ obtain⟨t,ht,hne⟩:=nc
+ apply hne (hno c hc pc _ t ht)
+ intro u
+ rw[ec,eb,←lie_skew X ⁅X,⁅X,a⁆⁆,←lie_skew X ⁅X,a⁆,←lie_skew X a]
+ simp only[neg_lie,h.small.five a X X X u,ngz]
+end High.HC
+namespace High
+open AddSubgroup
+structure HF (p:ℕ) {L:Type} [LR L] (X T Y:L) (s A C F:ℤ):Prop where
+ card:nC L=p^6
+ top:(p^2:ℕ)•X≠0
+ px:(p^3:ℕ)•X=0
+ pt:p•T=s•⁅T,Y⁆
+ py:p•Y=0
+ nw:⁅T,Y⁆≠0
+ sep:(p^2:ℕ)•X∉zmultiples ⁅T,Y⁆
+ cw:∀a:L,⁅⁅T,Y⁆,a⁆=0
+ cz:∀a:L,⁅p•X,a⁆=0
+ act:⁅X,T⁆=A•Y+C•((p^2:ℕ)•X)
+ endact:⁅X,Y⁆=F•((p^2:ℕ)•X)
+end High
+namespace High.HC
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L]
+ {X B T Y:L} {H:LieSubalgebra ℤ L} (h:HC p X H B)
+include h
+lemma cx (x:L):⁅p•X,x⁆=0:=by
+ obtain⟨i,b,hb,rfl⟩:=h.split.1 x
+ rw[nsmul_lie,lad,lzs,lie_self,sz0,za',h.cpower hb]
+lemma affine (ht:T∈H) (hy:Y∈H) (hne:⁅T,Y⁆≠0)
+   (a:L) (ha:p•a=0) (he:⁅a,Y⁆=0):
+   ∃i j k:ℤ,a=i•Y+j•((p^2:ℕ)•X)+k•⁅T,Y⁆:=by
+ obtain⟨j,b,hb,_,rfl⟩:=h.torsion ha
+ obtain⟨d,i,k,ek⟩:=h.span ht hy hne b hb
+ rw[ek] at he
+ simp only[adl,zsl,h.zcent,h.cent,lie_self,sz0,za',a0'] at he
+ have hd:=Int.natCast_dvd_natCast.mp (Hw hne (Hz h.small.five H h.hcard ht hy) he)
+ have hzero:=Nat.eq_zero_of_dvd_of_lt hd d.isLt
+ obtain⟨l,hl⟩:=(h.derived ht hy hne).ge (mem_zmultiples _)
+ change l•⁅T,Y⁆=B at hl
+ exact⟨i.val,j,k.val*l,by rw[ek,hzero,Nat.cast_zero,zs0,za',ms0,hl];abel⟩
+lemma raw:∃(x t y:L) (s A C F:ℤ),HF p x t y s A C F:=by
+ obtain⟨Y,hy,py,cy,T,ht,hne⟩:=h.axis
+ have hw:=h.derived ht hy hne
+ obtain⟨s,hs⟩:=hw.ge (h.powers ht)
+ change s•⁅T,Y⁆=p•T at hs
+ have hxy:⁅⁅X,T⁆,Y⁆=0:=by
+   rw[←sub_eq_iff_eq_add.mpr (leibniz_lie X T Y),←lie_skew X ⁅T,Y⁆,h.HD ht hy,
+     ←lie_skew T ⁅X,Y⁆,cy,ngz,s0']
+ obtain⟨A,C,j,hj⟩:=h.affine ht hy hne _ (h.cpower ht) hxy
+ obtain⟨i,F,k,hk⟩:=h.affine ht hy hne _ (h.cpower hy) (cy Y)
+ have iz:i•Y=0:=by
+   have e:=cy T
+   rw[hk,adl,adl,zsl,zsl,zsl,h.zcent,h.HD ht hy,
+     ←lie_skew Y T,smul_neg,sz0,sz0,a0',a0',neg_eq_zero] at e
+   exact kill py (Hw hne (Hz h.small.five H h.hcard ht hy) e)
+ rw[iz,za'] at hk
+ let x:=X+j•Y-k•T
+ have e2:(p^2:ℕ)•x=(p^2:ℕ)•X:=by
+   have hw0:=Hz h.small.five H h.hcard ht hy
+   have ut:(p^2:ℕ)•T=0:=by rw[sq,ms0,←hs,sc',hw0,sz0]
+   have uy:(p^2:ℕ)•Y=0:=by rw[sq,ms0,py,sz0]
+   unfold x
+   rw[smul_sub,sa',sc' _ j,sc' _ k,ut,uy,sz0,sz0,a0',s0']
+ refine⟨x,T,Y,s,A,C,F,h.card,?_,?_,hs.symm,py,hne,?_,h.HD ht hy,?_,?_,?_⟩
+ · rw[e2];exact h.top
+ · rw[show 3=2+1 by rfl,pow_succ',ms0,e2,←ms0,←pow_succ'];exact h.e
+ · rw[e2]
+   intro hm
+   apply h.top
+   rw[←nzs]
+   apply h.split.2
+   rw[nzs]
+   exact (zmultiples_le.mpr (show ⁅T,Y⁆∈H.toSubmodule.toAddSubgroup from H.lie_mem ht hy)) hm
+ · intro a
+   unfold x
+   rw[smul_sub,sa',sub_lie,adl,h.cx,sc' _ j,sc' _ k,py,←hs,
+     sz0,zero_lie,zsl,zsl,h.HD ht hy,sz0,sz0,s0',a0']
+ · rw[e2]
+   unfold x
+   rw[sub_lie,adl,zsl,zsl,hj,lie_self,←lie_skew Y T,smul_neg,sz0];abel
+ · rw[e2]
+   unfold x
+   rw[sub_lie,adl,zsl,zsl,hk,lie_self,sz0];abel
+end High.HC
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+lemma HG {a b:ℤ} {z:L} (hz:p•z=0) (h:(a:Fp p)=(b:Fp p)):
+   a•z=b•z:=by
+ have hd:=(ZMod.intCast_zmod_eq_zero_iff_dvd (a-b) p).mp (by rw[Int.cast_sub,h,ss'])
+ obtain⟨k,hk⟩:=hd
+ rw[←sez,←sub_smul,hk,mc',ms0,nzs,hz,sz0]
+lemma HH {a:ℤ} {z:L} (hz:p•z=0) (hn:z≠0)
+   (h:(a:Fp p)≠0):a•z≠0:=by
+ let b:ℤ:=((a:Fp p)⁻¹).val
+ have hb:b•(a•z)=z:=by
+   rw[←ms0,HG (b:=1) hz,os1]
+   simp[b,h]
+ exact fun he=>hn (by rw[←hb,he,sz0])
+namespace HF
+variable {X T Y:L} {s A C F:ℤ} (h:HF p X T Y s A C F)
+include h
+omit hp in
+lemma pz:p•((p^2:ℕ)•X)=0:=by rw[←ms0,←pow_succ'];exact h.px
+omit hp in
+lemma pw:p•⁅T,Y⁆=0:=by rw[←lie_nsmul,h.py,lie_zero]
+omit hp in
+lemma zc (v:L):⁅(p^2:ℕ)•X,v⁆=0:=by rw[sq,ms0,nsmul_lie,h.cz,sz0]
+omit hp in
+lemma yc:⁅Y,T⁆=-⁅T,Y⁆:=by rw[lie_skew]
+set_option maxHeartbeats 700000 in
+lemma changeBasis {s' A' C' F' u d t b g:ℤ}
+   (hu:(u:Fp p)≠0) (hd:(d:Fp p)≠0) (hb:(b:Fp p)≠0)
+   (hs:((s'*b:ℤ):Fp p)=(s:Fp p))
+   (ha:((A'*b:ℤ):Fp p)=((u*d*A:ℤ):Fp p))
+   (hc:((C'*u+A'*g:ℤ):Fp p)=((u*d*C+u*t*F:ℤ):Fp p))
+   (hf:(F':Fp p)=((b*F:ℤ):Fp p)):
+   HF p (u•X) (d•T+t•Y) (b•Y+g•((p^2:ℕ)•X)) s' A' C' F':=by
+ let z:=(p^2:ℕ)•X
+ have e (x:L):⁅x,z⁆=0:=by rw[←lie_skew,h.zc,ngz]
+ have ew:⁅d•T+t•Y,b•Y+g•z⁆=(d*b)•⁅T,Y⁆:=by
+   rw[lad,lzs,lzs,e,sz0,a0',adl,zsl,zsl,lie_self,
+     sz0,a0',sc',ms0]
+ have ez:(p^2:ℕ)•(u•X)=u•z:=sc' _ _ _
+ refine⟨h.card,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+ · rw[ez];exact HH h.pz h.top hu
+ · rw[sc',h.px,sz0]
+ · rw[ew,sa',sc' p d,sc' p t,h.pt,h.py,sz0,a0',
+     ←HG h.pw hs]
+   module
+ · rw[sa',sc' p b,sc' p g,h.py,h.pz,sz0,sz0,a0']
+ · rw[ew];exact HH h.pw h.nw (by rw[Int.cast_mul];exact mn0 hd hb)
+ · rw[ew,ez]
+   rintro⟨i,hi⟩
+   let a:ℤ:=((u:Fp p)⁻¹).val
+   have hv:a•(u•z)=z:=by
+     rw[←ms0,HG (b:=1) h.pz,os1]
+     simp[a,hu]
+   apply h.sep
+   refine⟨a*(i*(d*b)),?_⟩
+   change i•(d*b)•⁅T,Y⁆=u•z at hi
+   change (a*(i*(d*b)))•⁅T,Y⁆=z
+   rw[ms0,ms0 i,hi,hv]
+ · intro v;rw[ew,zsl,h.cw,sz0]
+ · intro v;rw[sc' p u,zsl,h.cz,sz0]
+ · rw[ez,zsl,lad,lzs,lzs,h.act,h.endact]
+   have ha':=HG h.py ha
+   have hc':=HG h.pz hc
+   calc
+     _=(u*d*A)•Y+(u*d*C+u*t*F)•z:=by unfold z;module
+     _=_:=by rw[←ha',←hc'];module
+ · rw[ez,zsl,lad,lzs,lzs,h.endact,e,sz0,a0',sc' F' u,HG h.pz hf]
+   module
+end HF
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+abbrev Idx (p:ℕ):=(Bool×Bool)⊕ Option (Bool×Fp p)
+lemma HI:nC (Idx p)=2*p+5:=by
+ rw[ncf]
+ simp[Idx,Fintype.card_option,ZMod.card]
+ omega
+noncomputable def bit (x:Bool):ℤ:=if x then 1 else 0
+noncomputable def s:Idx p→ℤ
+ | .inl _=>0
+ | .inr _=>1
+noncomputable def A:Idx p→ℤ
+ | .inl (a,_) | .inr (some (a,_))=>bit a
+ | .inr none=>0
+noncomputable def C:Idx p→ℤ
+ | .inr none=>1
+ | _=>0
+noncomputable def F:Idx p→ℤ
+ | .inl (_,f)=>bit f
+ | .inr (some (_,f))=>f.val
+ | .inr none=>0
+def Normal (p:ℕ) (L:Type) [LR L]:=
+ ∃(i:Idx p) (x t y:L),HF p x t y (s i) (A i) (C i) (F i)
+namespace HF
+variable {X T Y:L} {a c f σ:ℤ} (h:HF p X T Y σ a c f)
+include h
+lemma reducing (i:Idx p) (u d t b g:Fp p)
+   (hu:u≠0) (hd:d≠0) (hb:b≠0)
+   (hs:(s i:Fp p)*b=σ) (ha:(A i:Fp p)*b=u*d*a)
+   (hc:(C i:Fp p)*u+(A i:Fp p)*g=u*d*c+u*t*f)
+   (hf:(F i:Fp p)=b*f):Normal p L:=by
+ refine⟨i,_,_,_,h.changeBasis (u:=u.val) (d:=d.val) (t:=t.val) (b:=b.val) (g:=g.val)
+   ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
+ all_goals simp only[Int.cast_mul,Int.cast_add,Int.cast_natCast,ZMod.natCast_zmod_val]
+ all_goals assumption
+lemma s1 (hs:(σ:Fp p)≠0):Normal p L:=by
+ by_cases ha:(a:Fp p)=0
+ · by_cases hf:(f:Fp p)=0
+   · by_cases hc:(c:Fp p)=0
+     · apply h.reducing (.inr (some (false,0))) 1 1 0 σ 0
+       all_goals simp[s,A,C,F,bit,hs,ha,hf,hc]
+     · apply h.reducing (.inr none) 1 (c:Fp p)⁻¹ 0 σ 0
+       all_goals simp[s,A,C,F,hs,ha,hf,hc]
+   · apply h.reducing (.inr (some (false,σ*f))) 1 1 (-c/f) σ 0
+     all_goals simp[s,A,C,F,bit,hs,ha,hf]
+ · apply h.reducing (.inr (some (true,σ*f))) (σ/a) 1 0 σ ((σ/a:Fp p)*c)
+   all_goals simp[s,A,C,F,bit,hs,ha]
+lemma swap (hs:(σ:Fp p)=0) (ha:(a:Fp p)=0):HF p X Y T 0 0 f c:=by
+ refine⟨h.card,h.top,h.px,?_,?_,?_,?_,?_,h.cz,?_,?_⟩
+ · rw[h.py,zs0]
+ · rw[h.pt,HG (b:=0) h.pw (by simpa using hs),zs0]
+ · rw[h.yc];exact nnz.mpr h.nw
+ · rw[h.yc,zmultiples_neg];exact h.sep
+ · intro z;rw[h.yc,neg_lie,h.cw,ngz]
+ · rw[h.endact,zs0,za']
+ · rw[h.act,HG (b:=0) h.py (by simpa using ha),zs0,za']
+lemma s0f (hs:(σ:Fp p)=0) (hf:(f:Fp p)≠0):Normal p L:=by
+ by_cases ha:(a:Fp p)=0
+ · apply h.reducing (.inl (false,true)) 1 1 (-c/f) (f:Fp p)⁻¹ 0
+   all_goals simp[s,A,C,F,bit,hs,ha,hf]
+ · let u:Fp p:=(f:Fp p)⁻¹/a
+   apply h.reducing (.inl (true,true)) u 1 0 (f:Fp p)⁻¹ (u*c)
+   all_goals simp[s,A,C,F,bit,hs,ha,hf,u]
+lemma normalize:Normal p L:=by
+ by_cases hs:(σ:Fp p)=0
+ · by_cases hf:(f:Fp p)=0
+   · by_cases ha:(a:Fp p)=0
+     · by_cases hc:(c:Fp p)=0
+       · apply h.reducing (.inl (false,false)) 1 1 0 1 0
+         all_goals simp[s,A,C,F,bit,hs,ha,hf,hc]
+       · exact (h.swap hs ha).s0f (by simp) hc
+     · apply h.reducing (.inl (true,false)) (a:Fp p)⁻¹ 1 0 1 ((a:Fp p)⁻¹*c)
+       all_goals simp[s,A,C,F,bit,hs,ha,hf]
+   · exact h.s0f hs hf
+ · exact h.s1 hs
+end HF
+end High
+namespace High
+namespace Model
+abbrev V:=ℤ×ℤ×ℤ×ℤ
+noncomputable def rel (p:ℕ) (σ:ℤ):V→+V:=AddMonoidHom.mk'
+ (fun a=>((p:ℤ)^3*a.1,p*a.2.1,p*a.2.2.1,p*a.2.2.2-σ*a.2.1)) (by
+   rintro⟨a,b,c,d⟩ ⟨e,f,g,h⟩
+   simp only[Prod.mk_add_mk,Prod.mk.injEq]
+   refine⟨by ring,by ring,by ring,by ring⟩)
+noncomputable def M {p:ℕ} (i:Idx p):=V ⧸ (rel p (s i)).range
+variable {p:ℕ} (i:Idx p)
+noncomputable instance:ACg (M i):=inferInstanceAs (ACg (V ⧸ (rel p (s i)).range))
+noncomputable def q:V→+M i:=QuotientAddGroup.mk' _
+noncomputable def mk (a b c d:ℤ):=q i (a,b,c,d)
+lemma cover (x:M i):∃a b c d:ℤ,x=mk i a b c d:=by
+ obtain⟨⟨a,b,c,d⟩,h⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
+ exact⟨a,b,c,d,h.symm⟩
+lemma add (a b c d x y z w:ℤ):mk i a b c d+mk i x y z w=mk i (a+x) (b+y) (c+z) (d+w):=
+ (mA' (q i) _ _).symm
+lemma sub (a b c d x y z w:ℤ):mk i a b c d-mk i x y z w=mk i (a-x) (b-y) (c-z) (d-w):=
+ (mS' (q i) _ _).symm
+lemma scale (n a b c d:ℤ):n•mk i a b c d=mk i (n*a) (n*b) (n*c) (n*d):=by
+ unfold mk
+ rw[←mz']
+ simp only[Prod.smul_mk,zsmul_eq_mul,Int.cast_id]
+lemma zero:mk i 0 0 0 0=0:=m0' (q i)
+lemma kernel (a b c d:ℤ):mk i a b c d=0↔
+   ∃e f g h:ℤ,a=(p:ℤ)^3*e∧b=p*f∧c=p*g∧d=p*h-s i*f:=by
+ change (↑((a,b,c,d):V):V ⧸ (rel p (s i)).range)=0↔_
+ rw[qez]
+ constructor
+ · rintro⟨⟨e,f,g,h⟩,he⟩
+   exact⟨e,f,g,h,Prod.mk.inj he.symm |>.1,(Prod.mk.inj (Prod.mk.inj he.symm).2).1,
+     Prod.mk.inj (Prod.mk.inj (Prod.mk.inj he.symm).2).2⟩
+ · rintro⟨e,f,g,h,rfl,rfl,rfl,rfl⟩;exact⟨(e,f,g,h),rfl⟩
+variable [hp:PP p]
+noncomputable def digits (v:Fin (p^3)×Fin p×Fin p×Fin p):M i:=mk i v.1.val v.2.1.val v.2.2.1.val v.2.2.2.val
+lemma HJ {n:ℕ} {x y:Fin n} (d:(n:ℤ)∣(x.val:ℤ)-y.val):x=y:=by
+ have t:=Int.modEq_iff_dvd.mpr d
+ change (y.val:ℤ) % n=(x.val:ℤ) % n at t
+ rw[Int.emod_eq_of_lt (by omega) (by omega),Int.emod_eq_of_lt (by omega) (by omega)] at t
+ exact Fin.ext (by omega)
+lemma bij:Bijective (digits i):=by
+ constructor
+ · rintro⟨a,b,c,d⟩ ⟨a',b',c',d'⟩ he
+   change mk i a.val b.val c.val d.val=mk i a'.val b'.val c'.val d'.val at he
+   rw[←sez,sub,kernel] at he
+   obtain⟨x,y,z,t,hx,hy,hz,ht⟩:=he
+   have hb:=HJ (x:=b) (y:=b') ⟨y,hy⟩
+   have hp':(p:ℤ)≠0:=Int.natCast_ne_zero.mpr hp.out.ne_zero
+   rw[hb,ss',eq_comm,me0,or_iff_right hp'] at hy
+   rw[hy,mu0,s0'] at ht
+   exact pe' (HJ ⟨x,by rw[ipw];exact hx⟩)
+     (pe' hb (pe' (HJ ⟨z,hz⟩) (HJ ⟨t,ht⟩)))
+ · intro v
+   obtain⟨a,b,c,d,rfl⟩:=cover i v
+   have red (n:ℕ) [NeZero n] (x:ℤ):∃k:Fin n,x-k.val=(n:ℤ)*(x/n):=by
+     have hn:=Int.natCast_pos.mpr (NeZero.pos n)
+     have l:=Int.emod_nonneg x hn.ne'
+     have u:=Int.emod_lt_of_pos x hn
+     refine⟨⟨(x%n).toNat,by omega⟩,?_⟩
+     dsimp only
+     have:=Int.emod_add_mul_ediv x n
+     omega
+   obtain⟨a',ha⟩:=red (p^3) a
+   obtain⟨b',hb⟩:=red p b
+   obtain⟨c',hc⟩:=red p c
+   obtain⟨d',hd⟩:=red p (d+s i*(b/p))
+   refine⟨(a',b',c',d'),?_⟩
+   change mk i a'.val b'.val c'.val d'.val=_
+   rw[eq_comm,←sez,sub,kernel]
+   rw[ipw] at ha
+   exact⟨_,_,_,(d+s i*(b/p))/p,ha,hb,hc,by linear_combination hd⟩
+noncomputable instance:Finite (M i):=Finite.of_surjective _ (bij i).2
+lemma card:nC (M i)=p^6:=by
+ rw[←ncr (Equiv.ofBijective _ (bij i))]
+ simp only[ncp,Nat.card_fin]
+ ring
+end Model
+end High
+namespace High.Model
+variable {p:ℕ} (i:Idx p)
+noncomputable def X:=mk i 1 0 0 0
+noncomputable def T:=mk i 0 1 0 0
+noncomputable def Y:=mk i 0 0 1 0
+noncomputable def W:=mk i 0 0 0 1
+noncomputable def Z:=mk i ((p:ℤ)^2) 0 0 0
+noncomputable def U:=A i•Y i+C i•Z i
+noncomputable def D:=F i•Z i
+lemma expand (a b c d:ℤ):mk i a b c d=a•X i+b•T i+c•Y i+d•W i:=by
+ simp only[X,T,Y,W,scale,add,mo1,mu0,a0',za']
+lemma zx:((p:ℤ)^2)•X i=Z i:=by simp only[X,Z,scale,mo1,mu0]
+lemma px:((p:ℤ)^3)•X i=0:=by
+ rw[X,scale,kernel]
+ exact⟨1,0,0,0,by simp⟩
+lemma pt:(p:ℤ)•T i=s i•W i:=by
+ rw[T,W,scale,scale,←sez,sub,kernel]
+ exact⟨0,1,0,0,by simp⟩
+lemma py:(p:ℤ)•Y i=0:=by
+ rw[Y,scale,kernel]
+ exact⟨0,0,1,0,by simp⟩
+lemma pw:(p:ℤ)•W i=0:=by
+ rw[W,scale,kernel]
+ exact⟨0,0,0,1,by simp⟩
+lemma pz:(p:ℤ)•Z i=0:=by rw[←zx,←ms0,←pow_succ',px]
+lemma pu:(p:ℤ)•U i=0:=by rw[U,sa',sc' _ (A i),sc' _ (C i),py,pz];simp
+lemma pd:(p:ℤ)•D i=0:=by rw[D,sc',pz,sz0]
+noncomputable def B (a b:V):M i:=
+ (a.1*b.2.1-b.1*a.2.1)•U i+(a.1*b.2.2.1-b.1*a.2.2.1)•D i+
+   (a.2.1*b.2.2.1-b.2.1*a.2.2.1)•W i
+lemma flip (a b:V):B i a b=-B i b a:=by unfold B;module
+noncomputable def bil:V→+V→+M i:=AddMonoidHom.mk' (fun a=>
+ AddMonoidHom.mk' (B i a) (by
+   intro b c
+   simp only[B,Prod.fst_add,Prod.snd_add]
+   module)) (by
+     intro a b
+     ext c
+     change B i (a+b) c=B i a c+B i b c
+     simp only[B,Prod.fst_add,Prod.snd_add];module)
+lemma vanish {a:V} (ha:a∈(rel p (s i)).range) (b:V):B i a b=0:=by
+ obtain⟨⟨x,y,z,w⟩,rfl⟩:=ha
+ change B i ((p:ℤ)^3*x,p*y,p*z,p*w-s i*y) b=0
+ calc
+   _=((p:ℤ)^2*x*b.2.1-b.1*y)•((p:ℤ)•U i)+
+       ((p:ℤ)^2*x*b.2.2.1-b.1*z)•((p:ℤ)•D i)+
+       (y*b.2.2.1-b.2.1*z)•((p:ℤ)•W i):=by unfold B;module
+   _=_:=by rw[pu,pd,pw];simp
+noncomputable def bracket:M i→+M i→+M i:=
+ let f:V→+M i→+M i:=AddMonoidHom.mk' (fun a=>
+   QuotientAddGroup.lift (rel p (s i)).range (bil i a) (by
+     intro b hb
+     change B i a b=0
+     rw[flip,vanish i hb,ngz])) (by
+       intro a b
+       apply AddMonoidHom.ext
+       intro x
+       obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
+       exact DFunLike.congr_fun (mA' (bil i) a b) v)
+ QuotientAddGroup.lift (rel p (s i)).range f (by
+   intro a ha
+   apply AddMonoidHom.ext
+   intro x
+   obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
+   exact vanish i ha v)
+lemma bmk (a b c d e f g h:ℤ):
+   bracket i (mk i a b c d) (mk i e f g h)=
+     (a*f-e*b)•U i+(a*g-e*c)•D i+(b*g-f*c)•W i:=rfl
+lemma bW (v:M i):bracket i v (W i)=0:=by
+ obtain⟨a,b,c,d,rfl⟩:=cover i v
+ rw[W,bmk];simp
+lemma bZ (v:M i):bracket i v (Z i)=0:=by
+ obtain⟨a,b,c,d,rfl⟩:=cover i v
+ rw[Z,bmk]
+ calc
+   _=(-(p:ℤ)*b)•((p:ℤ)•U i)+(-(p:ℤ)*c)•((p:ℤ)•D i):=by module
+   _=_:=by rw[pu,pd];simp
+lemma triple (x y z:V):bracket i (q i x) (bracket i (q i y) (q i z))=
+   (y.1*z.2.1-z.1*y.2.1)•(A i•(x.1•D i+x.2.1•W i)):=by
+ change bracket i (q i x) (B i y z)=_
+ have d:bracket i (q i x) (Y i)=x.1•D i+x.2.1•W i:=by
+   change B i x (0,0,1,0)=_
+   simp[B]
+ rw[B,mA',mA',mz',mz',mz',bW,D,mz',bZ,U,mA',
+   mz',mz',bZ,d]
+ simp[D]
+lemma skew (x y:M i):bracket i x y=-bracket i y x:=by
+ obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
+ obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range y
+ exact flip i a b
+noncomputable instance:LR (M i) where
+ bracket x y:=bracket i x y
+ add_lie x y z:=DFunLike.congr_fun (mA' (bracket i) x y) z
+ lie_add x y z:=mA' (bracket i x) y z
+ lie_self x:=by
+   obtain⟨a,b,c,d,rfl⟩:=cover i x
+   rw[bmk];simp
+ leibniz_lie x y z:=by
+   obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range x
+   obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range y
+   obtain⟨c,rfl⟩:=QuotientAddGroup.mk'_surjective (rel p (s i)).range z
+   change bracket i (q i a) (bracket i (q i b) (q i c))=
+     bracket i (bracket i (q i a) (q i b)) (q i c)+bracket i (q i b) (bracket i (q i a) (q i c))
+   rw[skew i (bracket _ _ _),triple,triple,triple]
+   module
+end High.Model
+namespace High.Model
+open AddSubgroup
+variable {p:ℕ} (i:Idx p)
+lemma lie (a b c d e f g h:ℤ):
+   ⁅mk i a b c d,mk i e f g h⁆=
+   (a*f-e*b)•U i+(a*g-e*c)•D i+(b*g-f*c)•W i:=rfl
+lemma ty:⁅T i,Y i⁆=W i:=by rw[T,Y,lie];simp
+lemma cw (x:M i):⁅W i,x⁆=0:=by rw[←lie_skew];exact neg_eq_zero.mpr (bW i x)
+lemma cz (x:M i):⁅Z i,x⁆=0:=by rw[←lie_skew];exact neg_eq_zero.mpr (bZ i x)
+lemma ct (x:M i):⁅(p:ℤ)•X i,x⁆=0:=by
+ obtain⟨a,b,c,d,rfl⟩:=cover i x
+ rw[zsl,X,lie,sa',sa',sc' (p:ℤ),pu,sc' (p:ℤ),pd,sc' (p:ℤ),pw]
+ simp
+lemma nil (x y z v w:M i):⁅⁅⁅⁅x,y⁆,z⁆,v⁆,w⁆=0:=by
+ obtain⟨a,b,c,d,rfl⟩:=cover i x
+ obtain⟨e,f,g,h,rfl⟩:=cover i y
+ obtain⟨j,k,l,m,rfl⟩:=cover i z
+ simp only[lie,U,D,Y,adl,zsl,cw,cz,sz0,zero_lie,a0',
+   mu0,zm0,ss',zs0,za']
+variable [hp:PP p]
+lemma zsep:Z i∉zmultiples (W i):=by
+ rintro⟨a,ha⟩
+ change a•W i=Z i at ha
+ rw[W,scale,eq_comm,Z,←sez,sub,kernel] at ha
+ obtain⟨b,c,d,e,hb,-⟩:=ha
+ have h:p^3∣p^2:=by
+   apply Int.natCast_dvd_natCast.mp
+   rw[ipw,ipw]
+   exact⟨b,by simpa using hb⟩
+ exact (npt hp.out.one_lt (by decide:2<3)).not_ge
+   (Nat.le_of_dvd (ppo hp.out.pos _) h)
+lemma nw:W i≠0:=by
+ intro e
+ rw[W,kernel] at e
+ obtain⟨a,b,c,d,_,hb,_,hd⟩:=e
+ have h:=Int.natCast_ne_zero.mpr hp.out.ne_zero
+ rw[eq_comm,me0,or_iff_right h] at hb
+ rw[hb,mu0,s0'] at hd
+ have t:p∣1:=Int.natCast_dvd_natCast.mp ⟨d,by simpa using hd⟩
+ exact hp.out.not_dvd_one t
+lemma frame:HF p (X i) (T i) (Y i) (s i) (A i) (C i) (F i):=by
+ have ht:Z i≠0:=fun e=>zsep i (e.symm▸zero_mem _)
+ constructor
+ · exact card i
+ · rwa[←nzs,ipw,zx]
+ · rw[←nzs,ipw,px]
+ · rw[←nzs,pt,ty]
+ · rw[←nzs,py]
+ · rw[ty];exact nw i
+ · rw[ty,←nzs,ipw,zx];exact zsep i
+ · rw[ty];exact cw i
+ · rw[←nzs];exact ct i
+ · rw[←nzs,ipw,zx,X,T,lie];simp[U]
+ · rw[←nzs,ipw,zx,X,Y,lie];simp[D]
+end High.Model
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {x t y:L}
+namespace HF
+variable {σ a c f:ℤ} (h:HF p x t y σ a c f)
+include h
+omit hp in
+lemma p2t:(p^2:ℕ)•t=0:=by rw[sq,ms0,h.pt,sc',h.pw,sz0]
+omit hp in
+lemma p2y:(p^2:ℕ)•y=0:=by rw[sq,ms0,h.py,sz0]
+omit hp in
+lemma p2w:(p^2:ℕ)•⁅t,y⁆=0:=by rw[sq,ms0,h.pw,sz0]
+lemma zzero {i j:ℤ} (he:i•((p^2:ℕ)•x)+j•⁅t,y⁆=0):
+   (p:ℤ)∣i∧(p:ℤ)∣j:=by
+ have u:(p:ℤ)∣i:=by
+   by_contra hn
+   have hi:=mt (ZMod.intCast_zmod_eq_zero_iff_dvd i p).mp hn
+   let b:ℤ:=((i:Fp p)⁻¹).val
+   have hb:b•i•((p^2:ℕ)•x)=(p^2:ℕ)•x:=by
+     rw[←ms0,HG (b:=1) h.pz,os1]
+     simp[b,hi]
+   apply h.sep
+   rw[←hb,eq_neg_of_add_eq_zero_left he,smul_neg,←ms0]
+   exact (zmultiples _).neg_mem ⟨b*j,rfl⟩
+ rw[kill h.pz u,za'] at he
+ exact⟨u,Hw h.nw h.pw he⟩
+lemma test {i j k l:ℤ} (e:i•x+j•t+k•y+l•⁅t,y⁆=0):
+   ∃u v w r:ℤ,i=(p:ℤ)^3*u∧j=p*v∧k=p*w∧l=p*r-σ*v:=by
+ have g:=ca' (fun v:L=>(p^2:ℕ)•v) e
+ simp only[sa',sc' (p^2:ℕ) i,sc' (p^2:ℕ) j,sc' (p^2:ℕ) k,
+   sc' (p^2:ℕ) l,h.p2t,h.p2y,h.p2w,sz0,a0'] at g
+ have d:=Hw h.top h.pz g
+ have ht:=ca' (fun v:L=>⁅v,t⁆) e
+ have hy:=ca' (fun v:L=>⁅v,y⁆) e
+ have pa:p•⁅x,t⁆=0:=by rw[←nsmul_lie,h.cz]
+ have pb:p•⁅x,y⁆=0:=by rw[←nsmul_lie,h.cz]
+ simp only[adl,zsl,h.cw,lie_self,h.yc,kill pa d,kill pb d,smul_neg,neg_eq_zero,
+   zero_lie,sz0,za',a0'] at ht hy
+ obtain⟨v,rfl⟩:=Hw h.nw h.pw hy
+ obtain⟨w,rfl⟩:=Hw h.nw h.pw ht
+ rw[mc' (p:ℤ) v,mc' (p:ℤ) w,ms0,ms0 (w:ℤ),nzs,nzs,
+   h.py,h.pt,sz0,a0',←ms0,add_assoc,←as'] at e
+ have hu:=ht3 h.top h.px (i:=i) (by
+   rw[eq_neg_of_add_eq_zero_left e,smul_neg,sc',h.pw,sz0,ngz])
+ obtain⟨u,rfl⟩:=hu
+ rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs] at e
+ obtain⟨⟨d,hd⟩,⟨b,hb⟩⟩:=h.zzero e
+ exact⟨d,v,w,b,by rw[hd];ring,rfl,rfl,by linear_combination hb⟩
+omit hp in
+lemma eval (i j k l m n o q:ℤ):
+   ⁅i•x+j•t+k•y+l•⁅t,y⁆,m•x+n•t+o•y+q•⁅t,y⁆⁆=
+     (i*n-m*j)•(a•y+c•((p^2:ℕ)•x))+(i*o-m*k)•(f•((p^2:ℕ)•x))+
+       (j*o-n*k)•⁅t,y⁆:=by
+ have z (v:L):⁅v,⁅t,y⁆⁆=0:=by rw[←lie_skew,h.cw,ngz]
+ simp only[adl,lad,zsl,lzs,h.cw,z,lie_self,h.yc,
+   show ⁅t,x⁆=-⁅x,t⁆ by rw[lie_skew],show ⁅y,x⁆=-⁅x,y⁆ by rw[lie_skew],h.act,h.endact,sz0]
+ module
+end HF
+end High
+namespace High.Model
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+ {x t y:L} (i:Idx p) (h:HF p x t y (s i) (A i) (C i) (F i))
+noncomputable def image (h:HF p x t y (s i) (A i) (C i) (F i)):M i→+L:=by
+ let f:V→+L:=AddMonoidHom.mk' (fun v=>
+   v.1•x+v.2.1•t+v.2.2.1•y+v.2.2.2•⁅t,y⁆) (by
+     intro a b;simp only[Prod.fst_add,Prod.snd_add,as'];abel)
+ refine QuotientAddGroup.lift (rel p (s i)).range f ?_
+ rintro _ ⟨⟨a,b,c,d⟩,rfl⟩
+ change ((p:ℤ)^3*a)•x+((p:ℤ)*b)•t+((p:ℤ)*c)•y+
+   ((p:ℤ)*d-s i*b)•⁅t,y⁆=0
+ rw[mc' _ a,mc' _ b,mc' _ c,mc' _ d,mc' (s i) b,
+   sub_smul,ms0,ms0 b,ms0 c,ms0 d,ms0 b,←ipw]
+ simp only[nzs,h.px,h.pt,h.py,h.pw,sz0];abel
+omit hp in
+lemma HK (a b c d:ℤ):image i h (mk i a b c d)=a•x+b•t+c•y+d•⁅t,y⁆:=rfl
+noncomputable def morph (h:HF p x t y (s i) (A i) (C i) (F i)):M i→ₗ⁅ℤ⁆ L:=
+ ⟨(image i h).toIntLinearMap,fun {a b}=>by
+   change image i h ⁅a,b⁆=⁅image i h a,image i h b⁆
+   obtain⟨v,w,u,j,rfl⟩:=cover i a
+   obtain⟨v',w',u',j',rfl⟩:=cover i b
+   rw[lie,HK,HK,h.eval]
+   simp only[U,D,W,Z,Y,mA',mz',HK,zs0,os1,za',a0',
+     ←ipw,nzs]⟩
+noncomputable def equiv (h:HF p x t y (s i) (A i) (C i) (F i)):M i≃ₗ⁅ℤ⁆ L:=by
+ have:=Nat.finite_of_card_ne_zero (α:=L) (by rw[h.card];exact pow_ne_zero _ hp.out.ne_zero)
+ refine LieEquiv.ofBijective (morph i h) ((nbi _).mpr
+   ⟨?_,(card i).trans h.card.symm⟩)
+ intro a b e
+ rw[←sez]
+ rw[←sez,←mS'] at e
+ change image i h (a-b)=0 at e
+ obtain⟨v,w,u,j,eq⟩:=cover i (a-b)
+ rw[eq,HK] at e
+ rw[eq,kernel]
+ exact h.test e
+end High.Model
+namespace High
+variable {p:ℕ} [hp:PP p]
+lemma HL (i i':Idx p) (a e f h j:Fp p)
+   (ha:a≠0) (hd:e*j-h*f≠0)
+   (s1:e*s i=(e*j-h*f)*s i') (s2:h*s i=0)
+   (a1:a*e*A i=j*A i') (a2:a*h*A i=0) (a3:h*A i'=0)
+   (ac:A i'=0→ e*C i+f*F i=C i')
+   (ff:h*C i+j*F i=F i'):i=i':=by
+ have dimp:(e≠0∨h≠0)∧(f≠0∨j≠0):=by
+   constructor<;>by_contra! hh<;>simp[hh.1,hh.2] at hd
+ have sg:(s i:Fp p)=0↔(s i':Fp p)=0:=by
+   constructor
+   · intro l;rw[l,mu0,eq_comm] at s1
+     exact (me0.mp s1).resolve_left hd
+   · intro l;rw[l,mu0] at s1
+     by_contra hx
+     exact dimp.1.elim (fun he=>mn0 he hx s1) (fun hh=>mn0 hh hx s2)
+ have ag:(A i':Fp p)=0→(A i:Fp p)=0:=by
+   intro l
+   rw[l,mu0] at a1
+   by_contra hn
+   exact dimp.1.elim (fun he=>mn0 (mn0 ha he) hn a1)
+     (fun hh=>mn0 (mn0 ha hh) hn a2)
+ have ae:(A i':Fp p)=0↔(A i:Fp p)=0:=by
+   refine⟨ag,fun l=>?_⟩
+   by_contra hn
+   rw[l,mu0,eq_comm] at a1
+   have hj:=(me0.mp a1).resolve_right hn
+   have hh:=(me0.mp a3).resolve_right hn
+   exact hd (by rw[hj,hh,mu0,zm0,s0'])
+ have unit (hs:(s i:Fp p)=1) (hs':(s i':Fp p)=1):
+     h=0∧e≠0∧j=1:=by
+   rw[hs,mo1] at s2
+   rw[hs,hs',mo1,mo1,s2,zm0,s0'] at s1
+   have he:=dimp.1.resolve_right (not_not.mpr s2)
+   exact⟨s2,he,mul_left_cancel₀ he (s1.symm.trans (mo1 e).symm)⟩
+ have fz (hc:(C i:Fp p)=0) (hc':(C i':Fp p)=0)
+     (hf:(F i':Fp p)=0):(F i:Fp p)=0:=by
+   rw[hc,mu0,za',hf] at ff
+   by_contra hn
+   have hj:=(me0.mp ff).resolve_right hn
+   rw[hj,zm0] at a1
+   have hA:(A i:Fp p)=0:=by
+     by_contra hne
+     exact dimp.1.elim (fun he=>mn0 (mn0 ha he) hne a1)
+       (fun hh=>mn0 (mn0 ha hh) hne a2)
+   have a0:=ae.mpr hA
+   have t:=ac (by
+     cases i' with
+     | inl a=>cases a with
+       | mk a b=>cases a<;>simp[A,bit] at a0 ⊢
+     | inr o=>cases o with
+       | none=>rfl
+       | some a=>cases a with
+         | mk a b=>cases a<;>simp[A,bit] at a0 ⊢)
+   rw[hc,hc',mu0,za'] at t
+   exact (dimp.2.resolve_right (not_not.mpr hj)) ((me0.mp t).resolve_right hn)
+ rcases i with⟨a,b⟩|(_|⟨a,b⟩)<;>rcases i' with⟨c,d⟩|(_|⟨c,d⟩)<;>
+   simp only[s,Int.cast_zero,Int.cast_one] at sg<;>try simp at sg
+ · cases a<;>cases c<;>cases b<;>cases d<;>
+     simp[A,C,F,bit] at ae ff fz ⊢
+ · rfl
+ · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
+   cases c<;>simp[A,C,F,bit,he] at ae ff ac ⊢
+ · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
+   cases a<;>simp[A,C,F,bit] at ae ff ac ⊢
+   simp[ff] at ac
+ · obtain⟨rfl,he,rfl⟩:=unit (by simp[s]) (by simp[s])
+   cases a<;>cases c<;>simp[A,C,F,bit] at ae ff ⊢<;>exact ff
+end High
+namespace High.Model
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] (i:Idx p)
+lemma pSquare (a b c d:ℤ):(p^2:ℕ)•mk i a b c d=a•Z i:=by
+ rw[expand,sa',sa',sa',sc' (p^2:ℕ) a,sc' (p^2:ℕ) b,
+   sc' (p^2:ℕ) c,sc' (p^2:ℕ) d,(frame i).p2t,(frame i).p2y]
+ have e:(p^2:ℕ)•W i=0:=by rw[sq,ms0,show p•W i=0 by rw[←nzs,pw],sz0]
+ rw[e,sz0,sz0,sz0,a0',a0',a0',←nzs,ipw,zx]
+lemma z0 {a:ℤ} (e:a•Z i=0):(a:Fp p)=0:=by
+ rw[ZMod.intCast_zmod_eq_zero_iff_dvd]
+ exact Hw (z:=Z i) (by rw[←zx,←ipw,nzs];exact (frame i).top)
+   (by rw[←nzs,pz]) e
+lemma powerEq {a b c d l:ℤ} (ha:(a:Fp p)=0)
+   (e:p•mk i a b c d=l•W i):(b:Fp p)*s i=l:=by
+ have h:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp ha
+ obtain⟨t,rfl⟩:=h
+ rw[expand,←nzs,sa',sa',sa',sc' _ d,sc' _ c,
+   sc' _ b,pw,py,pt,sz0,sz0,a0',a0'] at e
+ have g:(p:ℤ)•((p:ℤ)*t)•X i=t•Z i:=by rw[←zx];module
+ rw[g,←ms0,←sez,add_sub_assoc,←sub_smul] at e
+ have q:=(frame i).zzero (i:=t) (j:=b*s i-l) (by
+   rw[←nzs,ipw,zx,ty];exact e)
+ have m:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr q.2
+ rwa[Int.cast_sub,Int.cast_mul,sez] at m
+lemma coeff (a b c d t e f g u h j k l n:ℤ)
+   (ha:(a:Fp p)≠0) (ht:(t:Fp p)=0)
+   (he:⁅mk i a b c d,mk i t e f g⁆=l•mk i u h j k+n•(a•Z i)):
+   (a:Fp p)*e*A i=j*l∧(h:Fp p)*l=0∧
+     (l=0→(e:Fp p)*C i+f*F i=n):=by
+ rw[lie,U,D,Y,Z,W] at he
+ simp only[scale,add,mu0,mo1,za',a0'] at he
+ rw[←sez,sub,kernel] at he
+ obtain⟨α,β,γ,δ,ex,et,ey,ew⟩:=he
+ have cast (x y:ℤ) (h:x=p*y):(x:Fp p)=0:=by rw[h];simp
+ have h1:=cast _ _ ey
+ have h2:=cast _ _ et
+ simp only[Int.cast_sub,Int.cast_mul,Int.cast_zero,ht,zm0,s0',sez] at h1 h2
+ refine⟨by rw[mc' (j:Fp p)];exact h1,by rw[mc'];exact h2.symm,?_⟩
+ rintro rfl
+ have eq:(a*e-t*b)*C i+(a*f-t*c)*F i-n*a=(p:ℤ)*α:=by
+   apply mul_left_cancel₀ (pow_ne_zero 2 (Int.natCast_ne_zero.mpr hp.out.ne_zero))
+   linear_combination ex
+ have h3:=cast _ _ eq
+ simp only[Int.cast_add,Int.cast_sub,Int.cast_mul,ht,zm0,s0',sez] at h3
+ apply mul_left_cancel₀ ha
+ linear_combination h3
+lemma rigid {i':Idx p} {x t y:M i} (r:HF p x t y (s i') (A i') (C i') (F i')):
+   i=i':=by
+ obtain⟨a,b,c,d,rfl⟩:=cover i x
+ obtain⟨u,e,f,g,rfl⟩:=cover i t
+ obtain⟨v,h,j,k,rfl⟩:=cover i y
+ have ha:(a:Fp p)≠0:=by
+   intro he
+   apply r.top
+   rw[pSquare,HG (b:=0) (p:=p) (by rw[←nzs,pz]) (by simpa using he),zs0]
+ have hu:=z0 i (a:=u) (by rw[←pSquare i u e f g];exact r.p2t)
+ have hv:=z0 i (a:=v) (by rw[←pSquare i v h j k];exact r.p2y)
+ have hw:⁅mk i u e f g,mk i v h j k⁆=(e*j-h*f)•W i:=by
+   rw[lie,HG (b:=0) (z:=U i) (p:=p) (by rw[←nzs,pu]) (by simp[hu,hv]),
+     HG (b:=0) (z:=D i) (p:=p) (by rw[←nzs,pd]) (by simp[hu,hv]),
+     zs0,zs0,za',za']
+ have hd:(e:Fp p)*j-h*f≠0:=by
+   intro ht
+   apply r.nw
+   rw[hw,HG (b:=0) (p:=p) (by rw[←nzs,pw]) (by simpa using ht),zs0]
+ have s1:=r.pt
+ rw[hw,←ms0,mc'] at s1
+ have s2:=r.py
+ have m:=coeff i a b c d u e f g v h j k (A i') (C i') ha hu (by rw[r.act,pSquare])
+ have n:=coeff i a b c d v h j k v h j k 0 (F i') ha hv (by rw[r.endact,pSquare,zs0,za'])
+ exact HL i i' a e f h j ha hd (by simpa using powerEq i hu s1)
+   (by simpa using powerEq i (b:=h) (c:=j) (d:=k) (l:=0) hv (by rw[s2,zs0]))
+   m.1 (by simpa using n.1) m.2.1 m.2.2 (n.2.2 rfl)
+lemma unique {i':Idx p} (e:M i'≃ₗ⁅ℤ⁆ M i):i=i':=by
+ have r:=frame i'
+ apply rigid i (i':=i') (x:=e (X i')) (t:=e (T i')) (y:=e (Y i'))
+ constructor
+ · exact card i
+ · rw[←mn']
+   exact fun h=>r.top (e.injective (h.trans (m0' e).symm))
+ · rw[←mn',r.px,m0']
+ · rw[←mn',r.pt,mz',e.map_lie]
+ · rw[←mn',r.py,m0']
+ · rw[←e.map_lie]
+   exact fun h=>r.nw (e.injective (h.trans (m0' e).symm))
+ · rintro⟨k,hk⟩
+   change k•⁅e (T i'),e (Y i')⁆=_ at hk
+   rw[←e.map_lie,←mz',←mn'] at hk
+   exact r.sep ⟨k,e.injective hk⟩
+ · intro a
+   obtain⟨b,rfl⟩:=(show Sur (fun x=>e x) from e.surjective) a
+   rw[←e.map_lie,←e.map_lie,r.cw,m0']
+ · intro a
+   obtain⟨b,rfl⟩:=(show Sur (fun x=>e x) from e.surjective) a
+   rw[←mn',←e.map_lie,r.cz,m0']
+ · rw[←e.map_lie,r.act,mA',mz',mz',mn']
+ · rw[←e.map_lie,r.endact,mz',mn']
+end High.Model
+namespace High.Model
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] (i:Idx p)
+lemma small:Bf p (M i):=⟨(card i).dvd,nil i⟩
+noncomputable def left:LieSubalgebra ℤ (M i) where
+ carrier:={v | ∃b c d:ℤ,v=mk i 0 b c d}
+ zero_mem':=⟨0,0,0,(zero i).symm⟩
+ add_mem':=by
+   rintro _ _ ⟨b,c,d,rfl⟩ ⟨e,f,g,rfl⟩
+   exact⟨b+e,c+f,d+g,by rw[add,za']⟩
+ smul_mem':=by
+   rintro n _ ⟨b,c,d,rfl⟩
+   exact⟨n*b,n*c,n*d,by rw[scale,mu0]⟩
+ lie_mem':=by
+   rintro _ _ ⟨b,c,d,rfl⟩ ⟨e,f,g,rfl⟩
+   refine⟨0,0,b*f-e*c,?_⟩
+   rw[lie,W,scale];simp
+noncomputable def right:LieSubalgebra ℤ (M i) where
+ carrier:={v | ∃a c:ℤ,v=mk i a 0 c 0}
+ zero_mem':=⟨0,0,(zero i).symm⟩
+ add_mem':=by
+   rintro _ _ ⟨a,c,rfl⟩ ⟨b,d,rfl⟩
+   refine⟨a+b,c+d,?_⟩
+   rw[add,za']
+ smul_mem':=by
+   rintro n _ ⟨a,c,rfl⟩
+   refine⟨n*a,n*c,?_⟩
+   rw[scale,mu0]
+ lie_mem':=by
+   rintro _ _ ⟨a,c,rfl⟩ ⟨b,d,rfl⟩
+   refine⟨(a*d-b*c)*(F i*((p:ℤ)^2)),0,?_⟩
+   rw[lie,D,Z,scale,scale];simp
+lemma upper [Be p]:ldeg p (M i)≤ p^3+p^2:=by
+ let z:Fin p:=⟨0,hp.out.pos⟩
+ let z3:Fin (p^3):=⟨0,ppo hp.out.pos _⟩
+ let l:Fin p×Fin p×Fin p→ left i:=
+   fun a=>⟨digits i (z3,a),a.1.val,a.2.1.val,a.2.2.val,by simp[digits,z3]⟩
+ let r:Fin (p^3)×Fin p→ right i:=
+   fun a=>⟨digits i (a.1,z,a.2,z),a.1.val,a.2.val,by simp[digits,z]⟩
+ have ll:=ncin l (by
+   intro x y e;exact (Prod.mk.inj ((bij i).1 (ca' Subtype.val e))).2)
+ have rr:=ncin r (by
+   rintro⟨a,b⟩ ⟨c,d⟩ e
+   have h:=(bij i).1 (ca' Subtype.val e)
+   exact pe' (Prod.mk.inj h).1 (Prod.mk.inj (Prod.mk.inj (Prod.mk.inj h).2).2).1)
+ simp only[ncp,Nat.card_fin] at ll rr
+ refine (Hn (small i) (left i) (right i) ?_).trans (Nat.add_le_add ?_ ?_)
+ · rintro v hv ⟨b,c,d,hl⟩ ⟨a,k,hr⟩
+   rw[hr,←sez,sub,kernel] at hl
+   obtain⟨t,_,_,_,ht,_⟩:=hl
+   rw[s0'] at ht
+   have he:v=k•Y i:=by
+     rw[hr,expand,ht,mc',ms0,px,sz0,zs0,za',za',zs0,a0']
+   have hm:=hv.1 (T i)
+   rw[he,zsl,←lie_skew,ty,smul_neg,neg_eq_zero] at hm
+   rw[he]
+   exact kill (frame i).py (Hw (nw i) (by rw[←nzs,pw]) hm)
+ · apply le_of_mul_le_mul_right _ (Nat.card_pos (α:=left i))
+   rw[Bh,card]
+   exact (show p^6=p^3*(p*(p*p)) by ring).trans_le (nml _ ll)
+ · apply le_of_mul_le_mul_right _ (Nat.card_pos (α:=right i))
+   rw[Bh,card]
+   exact (show p^6=p^2*(p^3*p) by ring).trans_le (nml _ rr)
+noncomputable def central:LieIdeal ℤ (M i) where
+ carrier:=(zmultiples (W i-Z i):Set (M i))
+ zero_mem':=zero_mem _
+ add_mem':=fun a b=>AddSubgroup.add_mem _ a b
+ smul_mem':=fun n _ h=>AddSubgroup.zsmul_mem _ h n
+ lie_mem:=by
+   rintro a b ⟨k,hk⟩
+   change k•(W i-Z i)=b at hk
+   rw[←hk,lzs,lie_sub,←lie_skew a (W i),←lie_skew a (Z i),cw,cz,ss',sz0]
+   exact zero_mem _
+noncomputable def down:M i→ₗ⁅ℤ⁆ M i ⧸ central i:=⟨(central i).toSubmodule.mkQ,fun {_ _}=>rfl⟩
+omit hp in
+lemma sur:Sur (down i):=Submodule.mkQ_surjective _
+omit hp in
+lemma HM (v:M i):down i v=0↔v∈zmultiples (W i-Z i):=
+ Submodule.Quotient.mk_eq_zero (central i).toSubmodule
+lemma survives:down i (Z i)≠0:=by
+ intro he
+ obtain⟨n,hn⟩:=(HM i _).mp he
+ change n•(W i-Z i)=Z i at hn
+ rw[smul_sub,sub_eq_iff_eq_add] at hn
+ have e:(1+n)•Z i+(-n)•W i=0:=by
+   rw[as',os1,neg_smul,hn,add_neg_cancel]
+ rw[←zx,←ipw,nzs,←ty] at e
+ obtain⟨a,b⟩:=(frame i).zzero e
+ have t:=dvd_add a b
+ rw[add_assoc,add_neg_cancel,a0'] at t
+ exact hp.out.not_dvd_one (Int.natCast_dvd_natCast.mp (by simpa using t))
+end High.Model
+namespace High.Model
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] (i:Idx p)
+lemma missed (K:LieSubalgebra ℤ (M i)) (hi:lindex K≤ p^3) (hz:Z i∉K):W i∈K:=by
+ have h:=frame i
+ have n:(p^2:ℕ)•X i∉K:=by rwa[←nzs,ipw,zx]
+ rw[BI] at hi
+ obtain⟨_,hs⟩:=Hg h.px K.toSubmodule.toAddSubgroup n hi
+ have reduce (u:M i) (hu:(p^2:ℕ)•u=0):∃w∈K,∀a:M i,⁅u,a⁆=⁅w,a⁆:=by
+   obtain⟨j,w,hw,rfl⟩:=hs.1 u
+   rw[sa',sc' _ j] at hu
+   have hj:j•((p^2:ℕ)•X i)=0:=by
+     rw[←nzs,←ms0]
+     apply hs.2
+     rw[ms0,nzs,eq_neg_of_add_eq_zero_left hu]
+     exact K.neg_mem (K.nsmul_mem hw _)
+   obtain⟨b,rfl⟩:=Hw h.top h.pz hj
+   exact⟨w,hw,fun a=>by
+     rw[adl,mc',ms0,nzs,zsl,h.cz,sz0,za']⟩
+ obtain⟨t,ht,et⟩:=reduce _ h.p2t
+ obtain⟨y,hy,ey⟩:=reduce _ h.p2y
+ rw[←ty,et,←lie_skew,ey]
+ exact K.neg_mem (K.lie_mem hy ht)
+lemma big [Be p]:p^4≤ ldeg p (M i ⧸ central i):=by
+ have h:=(small i).image (down i) (sur i)
+ have:=h.finite
+ apply Hk h (n:=3) _ (survives i)
+ refine⟨Bg.mpr ?_,?_,?_⟩
+ · intro H hi
+   by_contra he
+   let K:=H.comap (down i)
+   have hk:lindex K≤ p^3:=by
+     rw[BI] at hi ⊢
+     exact (H.toSubmodule.toAddSubgroup.index_comap_of_surjective
+       (f:=(down i).toLinearMap.toAddMonoidHom) (sur i)).trans_le hi
+   have e:=missed i K hk he
+   have en:W i-Z i∈K:=by
+     change down i _∈H
+     rw[(HM i _).mpr (mem_zmultiples _)]
+     exact H.zero_mem
+   exact he (show Z i∈K from by simpa using K.sub_mem e en)
+ · intro a
+   obtain⟨x,rfl⟩:=sur i a
+   rw[←(down i).map_lie,cz,m0']
+ · rw[←mn',←nzs,pz,m0']
+variable [Be p]
+lemma sound (h5:5≤ p):Bc p (M i):=by
+ refine⟨card i,nil i,_,_,down i,sur i,(upper i).trans_lt (lt_of_lt_of_le ?_ (big i))⟩
+ have h1:p^2≤ p^3:=npw hp.out.pos (by decide)
+ calc
+   _≤ p^3+p^3:=Nat.add_le_add_left h1 _
+   _< p^4:=by
+     rw[←mul_two,psc p 3]
+     exact Nat.mul_lt_mul_of_pos_left (by omega) (ppo hp.out.pos _)
+lemma high:p^3≤ ldeg p (M i):=
+ le_of_not_gt (fun e=>(frame i).top (By (small i) (a:=2) e _))
+end High.Model
+namespace High
+variable {p:ℕ} [hp:PP p] [b:Be p]
+ {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+include b
+lemma HN (w:Ho p f) (he:∃a:Q,(p^2:ℕ)•a≠0):
+   ∃i:Idx p,Nonempty (Model.M i≃ₗ⁅ℤ⁆ L):=by
+ have:=w.root.small.finite
+ obtain⟨X,H,B,h⟩:=w.core he
+ obtain⟨x,t,y,s,A,C,F,r⟩:=h.raw
+ obtain⟨i,a,c,d,hf⟩:=r.normalize
+ exact⟨i,⟨Model.equiv i hf⟩⟩
+namespace Model
+lemma strict (i:Idx p):p^3< ldeg p (M i):=by
+ let h:=frame i
+ have hs:Z i∈lsoc p (M i):=⟨cz i,by rw[←nzs,pz]⟩
+ have hz:Z i∈lLayer p (M i) 2:=
+   ⟨by rw[←zx,←ipw,nzs];exact Hi (small i) _ _,hs⟩
+ have ht:W i∈lLayer p (M i) 1:=⟨by rw[p1',←ty];exact BM (small i) _ _,
+   cw i,by rw[←nzs,pw]⟩
+ have hb:Z i∈lLayer p (M i) 1:=
+   ⟨cheaper (small i) (n:=2) (npt hp.out.one_lt (by decide:1<3)) hz.1,hs⟩
+ have hn:Z i≠0:=fun e=>zsep i (e.symm▸AddSubgroup.zero_mem _)
+ exact (Nat.lt_add_of_pos_right (ppo hp.out.pos (1+1))).trans_le
+   (Hl (small i) (by decide:1≤2) hz hn ht (nw i) hb (zsep i))
+end Model
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+lemma rel {A B:ASg L} (h:A≤ B):nC A*A.relIndex B=nC B:=by
+ simpa only[relIndex_bot_left] using relIndex_mul_relIndex _ _ _ (bot_le:(⊥:ASg L)≤ A) h
+lemma mapcard {Q:Type} [ACg Q] (f:L→+Q) (A:ASg L):
+   nC (A⊓f.ker:ASg L)*nC (A.map f)=nC A:=by
+ rw[←relIndex_ker,←inf_relIndex_left,rel inf_le_left]
+lemma outside {A B:ASg L} [Finite L] (h:nC A< nC B):∃x∈B,x∉A:=by
+ by_contra! he
+ exact h.not_ge (card_le_of_le (show B≤ A from fun x hx=>he x hx))
+lemma HO {A:ASg L} {x:L} (hx:x∉A) (hpw:p•x∈A)
+   {i:ℤ} (he:i•x∈A):(p:ℤ)∣i:=by
+ let q:=QuotientAddGroup.mk' A
+ have hn:q x≠0:=fun h=>hx ((qez _).mp h)
+ have hz:p•q x=0:=by rw[←mn'];exact (qez _).mpr hpw
+ have h:addOrderOf (q x)=p:=by
+   simpa using Hf (p:=p) (n:=0) (x:=q x) (by simpa using hn) (by simpa using hz)
+ rw[←h,addOrderOf_dvd_iff_zsmul_eq_zero,←mz']
+ exact (qez _).mpr he
+lemma HP {A:ASg L} {x:L} (hx:x∉A) (hpw:p•x∈A):
+   nC (A⊔zmultiples x:ASg L)=nC A*p:=by
+ let q:=QuotientAddGroup.mk' A
+ have hn:q x≠0:=fun h=>hx ((qez _).mp h)
+ have hz:p•q x=0:=by rw[←mn'];exact (qez _).mpr hpw
+ have h:addOrderOf (q x)=p:=by
+   simpa using Hf (p:=p) (n:=0) (x:=q x) (by simpa using hn) (by simpa using hz)
+ have eq:A.relIndex (zmultiples x)=p:=by
+   have he:=relIndex_ker (zmultiples x) q
+   rw[AddMonoidHom.map_zmultiples,Nat.card_zmultiples,h,show q.ker=A from QuotientAddGroup.ker_mk' A] at he
+   exact he
+ rw[←rel (show A≤ A⊔zmultiples x from le_sup_left),relIndex_sup_left,eq]
+lemma peel {A B:ASg L} (hab:A≤ B) {x:L} (hx:x∉B) (hpw:p•x∈A)
+   {y:L} (hy:y∈B) (h:y∈A⊔zmultiples x):y∈A:=by
+ obtain⟨a,ha,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
+ obtain⟨j,rfl⟩:=HO hx (hab hpw) ((B.add_mem_cancel_left (hab ha)).mp hy:i•x∈B)
+ apply A.add_mem ha
+ change ((p:ℤ)*j)•x∈_
+ rw[mc',ms0,nzs]
+ exact A.zsmul_mem hpw _
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+abbrev pm (p:ℕ) (L:Type) [LR L]:L→+L:=nsmulAddMonoidHom p
+lemma HQ (f:L→+L):nC f.ker*nC f.range=nC L:=by
+ rw[←index_ker,card_mul_index]
+omit hp in
+lemma HR [Finite L] (he:∀a:L,(p^2:ℕ)•a=0):
+   nC (pm p L).range^2≤ nC L:=by
+ have h:(pm p L).range≤(pm p L).ker:=by
+   rintro _ ⟨x,rfl⟩
+   change p•p•x=0
+   rw[←ms0,←sq,he]
+ rw[sq,←HQ (pm p L)]
+ exact nmr _ (card_le_of_le h)
+lemma HS [Finite L] (h:Bf p L) (he:∀a:L,(p^2:ℕ)•a=0)
+   (hn:∃x y:L,p•⁅x,y⁆≠0):
+   nC L=p^6∧(pm p L).ker=(pm p L).range∧nC (pm p L).ker=p^3∧
+   ∃z∈lsoc p L,z≠0∧(∃a b:L,z=p•⁅a,b⁆)∧
+   (∀a∈lsoc p L,a∈zmultiples z):=by
+ obtain⟨x,y,hz,hc⟩:∃x y:L,p•⁅x,y⁆≠0∧∀a:L,⁅p•⁅x,y⁆,a⁆=0:=by
+   obtain⟨x,y,hxy⟩:=hn
+   by_contra! bad
+   obtain⟨a,ha⟩:=bad x y hxy
+   rw[nsmul_lie] at ha
+   obtain⟨b,hb⟩:=bad _ _ ha
+   rw[nsmul_lie] at hb
+   obtain⟨c,hh⟩:=bad _ _ hb
+   exact hh (by rw[nsmul_lie,h.five,sz0])
+ let z:=p•⁅x,y⁆
+ let P:=(pm p L).range
+ let A:=zmultiples z
+ let B:=A⊔zmultiples (p•x)
+ let C:=B⊔zmultiples (p•y)
+ have pp (a:L):p•p•a=0:=by rw[←ms0,←sq,he]
+ have az (a:L) (ha:a∈A) (t:L):⁅a,t⁆=0:=by
+   obtain⟨i,rfl⟩:=ha
+   change ⁅i•z,t⁆=0
+   rw[zsl,hc,sz0]
+ have bx (a:L) (ha:a∈B):⁅a,x⁆=0:=by
+   obtain⟨c,hc,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp ha
+   change ⁅c+i•p•x,x⁆=0
+   rw[adl,az _ hc,zsl,nsmul_lie,lie_self,sz0,sz0,a0']
+ have nx:p•x∉A:=fun t=>hz (by rw[←nsmul_lie,az _ t])
+ have ny:p•y∉B:=fun t=>hz (by rw[←lie_nsmul,←lie_skew,bx _ t,ngz])
+ have ca:nC A=p:=(Nat.card_zmultiples _).trans (killed hz (pp _))
+ have cb:nC B=p^2:=(HP nx (by rw[pp];exact A.zero_mem)).trans (by rw[ca,sq])
+ have cc:nC C=p^3:=(HP ny (by rw[pp];exact B.zero_mem)).trans (by rw[cb,←psc])
+ have mem (a:L):p•a∈P:=⟨a,rfl⟩
+ have cl:C≤ P:=sup_le (sup_le (zmultiples_le.mpr (mem _)) (zmultiples_le.mpr (mem _))) (zmultiples_le.mpr (mem _))
+ have lo:=card_le_of_le cl
+ rw[cc] at lo
+ have hi:=(HR he).trans (Nat.le_of_dvd (ppo hp.out.pos _) h.card)
+ have cp:nC P=p^3:=lanti (by
+   apply le_of_pow_le_pow_left₀ (by decide:(2:ℕ)≠0) (Nat.zero_le _)
+   rw[←pow_mul];exact hi) lo
+ have ul:=HR he
+ rw[cp,←pow_mul] at ul
+ have eq:=lanti (Nat.le_of_dvd (ppo hp.out.pos _) h.card) ul
+ have ck:nC (pm p L).ker=p^3:=by
+   apply Nat.eq_of_mul_eq_mul_right (ppo hp.out.pos 3)
+   conv_lhs=>rw[←cp]
+   rw[HQ,eq,←pad]
+ have ke:(pm p L).ker=P:=by
+   symm
+   apply eq_of_le_of_card_ge _ (by rw[cp,ck])
+   rintro _ ⟨a,rfl⟩
+   exact pp a
+ refine⟨eq,ke,ck,z,⟨hc,pp _⟩,hz,⟨x,y,rfl⟩,?_⟩
+ intro a ha
+ have ac:a∈C:=by rw[eq_of_le_of_card_ge cl (by rw[cc,cp]),←ke];exact ha.2
+ obtain⟨d,hd,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp ac
+ have t:=ha.1 x
+ change ⁅d+i•p•y,x⁆=0 at t
+ rw[adl,bx _ hd,za',zsl,nsmul_lie,←lie_skew,smul_neg,smul_neg,neg_eq_zero] at t
+ change d+i•p•y∈_
+ rw[kill (pp y) (Hw hz (pp _) t),a0']
+ have hd':d∈lsoc p L:=by
+   change d+i•p•y∈lsoc p L at ha
+   rwa[kill (pp y) (Hw hz (pp _) t),a0'] at ha
+ obtain⟨d,hd0,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp hd
+ have u:=hd'.1 y
+ change ⁅d+j•p•x,y⁆=0 at u
+ rw[adl,az _ hd0,za',zsl,nsmul_lie] at u
+ change d+j•p•x∈_
+ rw[kill (pp x) (Hw hz (pp _) u),a0'];exact hd0
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L]
+lemma hyper {S:ASg L} (he:∀x∈S,p•x=0) {z:L} (hz:z∈S) (hn:z≠0):
+   ∃A:ASg L,A≤ S∧z∉A∧nC S=nC A*p:=by
+ obtain⟨K,hi,hk⟩:=BJ (p:=p) (A:=S) (fun x=>se' (he _ x.property))
+   (z:=⟨z,hz⟩) (fun h=>hn (ca' Subtype.val h))
+ have hs:=Hg (p:=p) (n:=0) (x:=(⟨z,hz⟩:S))
+   (by rw[p1'];exact se' (he _ hz)) K (by simpa using hk) (by simpa)
+ refine⟨K.map S.subtype,map_subtype_le K,?_,?_⟩
+ · rintro⟨x,hx,h⟩
+   exact hk ((show x=⟨z,hz⟩ from se' h)▸hx)
+ · rw[card_map_of_injective (show Inj S.subtype from Subtype.val_injective),
+     ←p1' p,←hs.1,card_mul_index]
+omit hp in
+lemma HT {S E A B:ASg L} (ha:A≤ S) (ca:nC S≤ nC A*p)
+   (f:L→+L) (hf:∀x∈E,f x∈S) (hc:nC B*p< nC E):
+   ∃x∈E,x∉B∧f x∈A:=by
+ let R:=E.map f
+ let K:=E⊓A.comap f
+ have hr:R≤ S:=by rintro _ ⟨x,hx,rfl⟩;exact hf _ hx
+ have h1:A.relIndex S≤ p:=by
+   apply le_of_mul_le_mul_left _ (Nat.card_pos (α:=A))
+   rwa[rel ha]
+ have h2:K.relIndex E≤ p:=by
+   unfold K
+   rw[inf_relIndex_left,relIndex_comap]
+   exact (relIndex_le_of_le_right hr (show A.relIndex S≠0 from index_ne_zero_of_finite)).trans h1
+ obtain⟨x,hx,hb⟩:=outside (A:=B) (B:=K) (by
+   by_contra! he
+   exact hc.not_ge ((rel (show K≤ E from inf_le_left)).symm.trans_le (Nat.mul_le_mul he h2)))
+ exact⟨x,hx.1,hb,hx.2⟩
+lemma HU (h:Five L) {S E:ASg L} (he:∀x∈E,∀y:L,⁅x,y⁆∈E)
+   (hc:nC S< nC E):∃x∈E,x∉S∧∀y:L,⁅x,y⁆∈S:=by
+ obtain⟨x,hx,hxs⟩:=outside hc
+ by_contra! bad
+ obtain⟨a,ha⟩:=bad x hx hxs
+ obtain⟨b,hb⟩:=bad _ (he _ hx _) ha
+ obtain⟨c,hc⟩:=bad _ (he _ (he _ hx _) _) hb
+ obtain⟨d,hd⟩:=bad _ (he _ (he _ (he _ hx _) _) _) hc
+ exact hd (by rw[h];exact S.zero_mem)
+omit hp [Finite L] in
+lemma HV {A:ASg L} (ha:A≤ lsoc p L) (x:L):
+   ∀a∈A⊔zmultiples x,∀b∈A⊔zmultiples x,⁅a,b⁆∈A:=by
+ intro a h b k
+ obtain⟨u,hu,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
+ obtain⟨v,hv,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
+ change ⁅u+i•x,v+j•x⁆∈_
+ rw[adl,(ha hu).1,za',lad,←lie_skew,(ha hv).1,ngz,zsl,lzs,
+   lie_self,sz0,sz0,a0']
+ exact A.zero_mem
+lemma plane (h:Five L) {A E:ASg L} (ha:A≤ lsoc p L)
+   (ca:nC (lsoc p L)≤ nC A*p) (he:∀x∈E,∀y:L,⁅x,y⁆∈E)
+   (hpw:∀x∈E,p•x∈A) (hc:nC (lsoc p L)*p*p< nC E):
+   ∃H:LieSubalgebra ℤ L,nC H=nC A*p*p∧
+     ∀z∈lsoc p L,z∈H→ z∈A:=by
+ let S:=lsoc p L
+ have h1:nC S< nC E:=lt_of_le_of_lt ((Nat.le_mul_of_pos_right _ hp.out.pos).trans
+   (Nat.le_mul_of_pos_right _ hp.out.pos)) hc
+ obtain⟨x,hx,hxs,hc'⟩:=HU h he h1
+ let B:=S⊔zmultiples x
+ let g:L→+L:=⟨⟨fun a=>⁅x,a⁆,lie_zero x⟩,lad x⟩
+ obtain⟨y,hy,hyb,hxy⟩:=HT ha ca (E:=E) (B:=B) g (fun a _=>hc' a)
+   (by unfold B;rw[HP hxs (ha (hpw _ hx))];exact hc)
+ let C:=A⊔zmultiples x
+ let D:=C⊔zmultiples y
+ have cb:C≤ B:=sup_le_sup_right ha _
+ have hd:∀a∈D,∀b∈D,⁅a,b⁆∈D:=by
+   have u (a:L) (hu:a∈C):⁅a,y⁆∈A:=by
+     obtain⟨v,hv,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp hu
+     change ⁅v+i•x,y⁆∈A
+     rw[adl,(ha hv).1,za',zsl]
+     exact A.zsmul_mem hxy _
+   intro a h b k
+   obtain⟨s,hs,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
+   obtain⟨t,ht,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
+   change ⁅s+i•y,t+j•y⁆∈_
+   rw[adl,lad,lad,lzs,zsl,←lie_skew y t,zsl,lzs,
+     lie_self,sz0,sz0,a0']
+   exact (show A≤ D from le_sup_left.trans le_sup_left) (A.add_mem
+     (A.add_mem (HV ha x _ hs _ ht) (A.zsmul_mem (u _ hs) _)) (A.zsmul_mem (A.neg_mem (u _ ht)) _))
+ refine⟨asSub D hd,?_,fun z hz hm=>peel ha hxs (hpw _ hx) hz
+   (peel cb hyb ((show A≤ C from le_sup_left) (hpw _ hy)) ((show S≤ B from le_sup_left) hz) hm)⟩
+ change nC D=_
+ unfold D
+ rw[HP (show y∉C from fun h=>hyb (cb h)) ((show A≤ C from le_sup_left) (hpw _ hy))]
+ unfold C
+ rw[HP
+   (show x∉A from fun h=>hxs (ha h)) (hpw _ hx)]
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L]
+lemma HW {n:ℕ} {H:LieSubalgebra ℤ L} (h:nC L≤ n*nC H):lindex H≤ n:=
+ le_of_mul_le_mul_right ((Bh H).trans_le h) Nat.card_pos
+omit [Finite L] in
+lemma HX {A:ASg L} (ha:A≤ lsoc p L) {x:L} (hx:x∉lsoc p L) (ht:p•x∈A):
+   ∃H:LieSubalgebra ℤ L,nC H=nC A*p∧∀z∈lsoc p L,z∈H→ z∈A:=
+ ⟨asSub (A⊔zmultiples x) (fun a h b k=>(show A≤ A⊔zmultiples x from le_sup_left) (HV ha x a h b k)),
+   HP (fun e=>hx (ha e)) ht,fun _ hz=>peel ha hx ht hz⟩
+lemma HY (h:∀x:L,p•x∈lsoc p L) {n:ℕ} (hn:p^2≤ n)
+   (hc:nC L≤ n*nC (lsoc p L)):
+     linvis L n⊓lsoc p L=⊥:=by
+ apply le_bot_iff.mp
+ intro z hz
+ change z=0
+ by_contra he
+ obtain⟨A,ha,hz',ca⟩:=hyper (fun a (b:a∈lsoc p L)=>b.2) hz.2 he
+ by_cases e:nC (lsoc p L)*p< nC L
+ · obtain⟨x,_,hx,ht⟩:=HT ha ca.le (E:=⊤) (B:=lsoc p L) (pm p L)
+     (fun x _=>h x) (by rwa[card_top])
+   obtain⟨H,c,d⟩:=HX ha hx ht
+   exact hz' (d z hz.2 (Bg.mp hz.1 H (HW (by rw[c,←ca];exact hc))))
+ · let H:=asSub A (fun a ht b _=>by rw[(ha ht).1];exact A.zero_mem)
+   have hi:lindex H≤ n:=HW (by
+     change _≤ n*nC A
+     apply (le_of_not_gt e).trans
+     rw[ca,ma',←sq,mc']
+     exact nmr _ hn)
+   exact hz' (Bg.mp hz.1 H hi)
+lemma HZ {A B:ASg L} (h:A≤ B) (p:ℕ):lrk p A≤ lrk p B:=
+ Nat.log_mono_right (card_le_of_le h)
+omit [Finite L] in
+lemma Wa {A:ASg L} {n:ℕ} (h:nC A≤ p^n):lrk p A≤ n:=
+ (Nat.log_mono_right h).trans_eq (nlp hp.out.one_lt _)
+variable [br:Be p]
+include br
+lemma Wb (h:Bf p L) {k:ℕ} (hk:lrk p (lsoc p L)≤ k) {j:ℕ}
+   (hj:lLayer p L j=⊥):ldeg p L≤ p^j*k:=by
+ rw[Bv h hj]
+ unfold lpart
+ exact (fsl (g:=fun _=>k) fun _ _=>(HZ inf_le_right p).trans hk).trans_eq
+   (by simp)
+lemma single (h:Bf p L) (hc:nC L≤ p^5) (hs:nC (lsoc p L)≤ p)
+   (hpw:∀x:L,p•x∈lsoc p L):ldeg p L≤ p^3:=by
+ let S:=lsoc p L
+ let E:=(pm p L).ker
+ have ht:=HQ (pm p L)
+ have cr:nC (pm p L).range≤ p:=(card_le_of_le (show (pm p L).range≤ S by
+   rintro _ ⟨x,rfl⟩;exact hpw x)).trans hs
+ have ce:nC L≤ nC E*p:=ht.symm.trans_le (nml _ cr)
+ have ep (x:L) (hx:x∈E):p•x∈(⊥:ASg L):=hx
+ by_cases h1:p^3< nC E
+ · obtain⟨H,c,d⟩:=plane h.five (A:=⊥) bot_le (by simpa) (fun x hx y=>by
+     change p•⁅x,y⁆=0
+     rw[←nsmul_lie,show p•x=0 from hx,zero_lie]) ep
+     ((nmr _ (nmr p hs)).trans_lt (by rwa[←sq,←psc]))
+   exact (Hm h H d).trans (HW (by rw[c,card_bot,om1,←sq,←pad];exact hc))
+ by_cases h2:nC S< nC E
+ · obtain⟨x,hx,hxs⟩:=outside h2
+   obtain⟨H,c,d⟩:=HX (A:=⊥) bot_le hxs (ep _ hx)
+   exact (Hm h H d).trans (HW (by rw[c,card_bot,om1];exact ce.trans (nmr _ (le_of_not_gt h1))))
+ have hlo:nC L≤ p^3:=ce.trans ((nmr _ ((le_of_not_gt h2).trans hs)).trans
+   (by rw[←sq];exact npw hp.out.pos (by decide)))
+ exact (Hm h ⊥ (fun _ _ hm=>hm)).trans (HW (hlo.trans (Nat.le_mul_of_pos_right _ Nat.card_pos)))
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+structure Thin (p:ℕ) (Q:Type) [LR Q]:Prop where
+ small:Bf p Q
+ card:nC Q=p^5
+ soc:nC (lsoc p Q)=p^2
+ pow:∀x:Q,p•x∈lsoc p Q
+ top:lLayer p Q 3=⊥
+ low:p^3< ldeg p Q
+variable [b:Be p]
+include b
+lemma Ho.thin {f:L→ₗ⁅ℤ⁆ Q} (w:Ho p f) (h5:5≤ p)
+   (he:∀x:Q,(p^2:ℕ)•x=0):Thin p Q:=by
+ have h:=w.small
+ have:=h.finite
+ have cq:=Nat.le_of_dvd (ppo hp.out.pos _) w.card
+ have pw (x:Q):p•x∈lsoc p Q:=by
+   refine⟨fun y=>?_,by rw[←ms0,←sq,he]⟩
+   rw[nsmul_lie]
+   by_contra hn
+   exact (npt hp.out.one_lt (by decide:5<6)).not_ge
+     ((HS h he ⟨x,y,hn⟩).1.symm.trans_le cq)
+ have lo:=w.high.trans_lt w.lt
+ have hs:p< nC (lsoc p Q):=lt_of_not_ge fun hh=>lo.not_ge (single h cq hh pw)
+ have hi:p^2*nC (lsoc p Q)< nC Q:=by
+   by_contra! e
+   have c:=(card_le_of_le (show lsoc p Q≤⊤ from le_top)).trans (card_top.trans_le cq)
+   exact lo.not_ge ((Wb h (Wa c) (j:=2) (HY pw le_rfl e)).trans
+     (by rw[psc p 2];exact nml _ h5))
+ obtain⟨s,_,cs⟩:=(Nat.dvd_prime_pow hp.out).mp ((lsoc p Q).card_dvd_of_le le_top |>.trans
+   (by rw[card_top];exact w.card))
+ obtain⟨n,hn,cn⟩:=(Nat.dvd_prime_pow hp.out).mp w.card
+ have e:1< s:=by apply (npl hp.out.one_lt).mp;rwa[p1',←cs]
+ rw[cs,cn,←pad] at hi
+ have e':=(npl hp.out.one_lt).mp hi
+ rw[show n=5 by omega] at cn
+ rw[show s=2 by omega] at cs
+ exact⟨h,cn,cs,pw,HY pw (npw hp.out.pos (by decide))
+   (by rw[cn,cs,←pad]),lo⟩
+variable (q:Thin p Q)
+include q
+lemma Thin.upper:ldeg p Q≤ p^3*2:=by
+ have:=q.small.finite
+ exact Wb q.small (Wa q.soc.le) q.top
+lemma Thin.four:ldeg p Q≤ p^4:=q.upper.trans (by rw[psc p 3];exact nml _ hp.out.two_le)
+lemma Thin.line (he:lLayer p Q 2≠lsoc p Q):ldeg p Q≤ p^3+p^2:=by
+ have:=q.small.finite
+ have hr:lrk p (lLayer p Q 2)≤1:=by
+   have e:lLayer p Q 2≤ lsoc p Q:=inf_le_right
+   obtain⟨n,hn,hc⟩:=(Nat.dvd_prime_pow hp.out).mp ((card_dvd_of_le e).trans q.soc.dvd)
+   have lt:n<2:=lt_of_le_of_ne hn fun en=>he (eq_of_le_of_card_ge e (by rw[hc,en,q.soc]))
+   exact (Wa hc.le).trans (by omega)
+ rw[Bv q.small q.top,Bx q.small 2]
+ have hb:lpart p Q (p^2)≤ p^2*2:=
+   (fsl (g:=fun _=>2) (s:=Finset.range (p^2))
+     fun _ _=>(HZ inf_le_right p).trans (Wa q.soc.le)).trans_eq (by simp)
+ have h:=npw hp.out.pos (by decide:2≤3)
+ exact (Nat.add_le_add hb (nml (p^3-p^2) hr)).trans (by omega)
+lemma Thin.power (h5:5≤ p):∃x:Q,p•x≠0:=by
+ have:=q.small.finite
+ by_contra! he
+ apply q.low.not_ge
+ apply le_of_lt
+ rw[lcube q.small h5 ((Wa q.soc.le).trans (by decide))]
+ apply le_bot_iff.mp
+ intro z hz
+ change z=0
+ by_contra hn
+ obtain⟨A,ha,hz',ca⟩:=hyper (fun a (b:a∈lsoc p Q)=>b.2) hz.2 hn
+ obtain⟨H,ch,d⟩:=plane q.small.five ha ca.le (E:=⊤) (fun _ _ _=>mem_top _)
+   (fun x _=>by rw[he];exact A.zero_mem)
+   (by rw[card_top,q.card,q.soc,←psc,←psc];exact npt hp.out.one_lt (by decide))
+ exact hz' (d z hz.2 (Bg.mp hz.1 H (HW (by rw[q.card,ch,←ca,q.soc,←psc,←pad]))))
+lemma Thin.full (h5:5≤ p) (he:lLayer p Q 2=lsoc p Q):(pm p Q).range=lsoc p Q:=by
+ have:=q.small.finite
+ let A:=(pm p Q).range
+ have ha:A≤ lsoc p Q:=by rintro _ ⟨x,rfl⟩;exact q.pow x
+ obtain⟨x,hx⟩:=q.power h5
+ have ca:p≤ nC A:=(killed hx (q.pow x).2).symm.trans_le (Hr A ⟨x,rfl⟩)
+ have h2:nC (lsoc p Q)≤ nC A*p:=by rw[q.soc,sq];exact nmr _ ca
+ obtain⟨H,ch,d⟩:=plane q.small.five ha h2 (E:=⊤) (fun _ _ _=>mem_top _) (fun x _=>⟨x,rfl⟩)
+   (by rw[card_top,q.card,q.soc,←psc,←psc];exact npt hp.out.one_lt (by decide))
+ refine lanti ha fun z hz=>d z hz (Bg.mp ((show z∈lLayer p Q 2 by rwa[he]).1) H (HW ?_))
+ rw[q.card,ch]
+ exact (show p^5=p^2*(p*p*p) by ring).trans_le
+   (nml _ (nmr _ (nmr _ ca)))
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+structure Tiny (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q):Prop extends Ho p f where
+ toThin:Thin p Q
+abbrev kerf (f:L→ₗ⁅ℤ⁆ Q):=(f:L→+Q).ker
+variable (w:Tiny p f)
+include w
+lemma Tiny.ck:nC (kerf f)=p:=by
+ apply Nat.eq_of_mul_eq_mul_right (ppo hp.out.pos 5)
+ have hr:(f:L→+Q).range=⊤:=AddMonoidHom.range_eq_top.mpr w.surj
+ have hi:(kerf f).index=p^5:=(index_ker _).trans (by rw[hr,card_top,w.toThin.card])
+ conv_lhs=>rw[←hi]
+ rw[card_mul_index,w.root.1,←pow_succ']
+lemma Tiny.lineker {z:L} (hz:f z=0) (hn:z≠0):kerf f=zmultiples z:=by
+ have:=w.root.small.finite
+ symm
+ apply eq_of_le_of_card_ge (zmultiples_le.mpr hz)
+ rw[w.ck,Nat.card_zmultiples]
+ exact (killed hn (by rw[←w.ck];exact adz'.mp ((kerf f).addOrderOf_dvd_natCard hz))).ge
+lemma Tiny.kerSoc:kerf f≤ lsoc p L:=by
+ obtain⟨z,hz,hf,hn⟩:=w.toHo.centralKernel
+ rw[w.lineker hf hn]
+ exact zmultiples_le.mpr hz.2
+variable [b:Be p]
+include b
+lemma Tiny.miss {z:L} (hz:z∈lsoc p L) (hn:z≠0):
+   ∃H:LieSubalgebra ℤ L,p^3≤ nC H∧z∉H:=by
+ have:=w.root.small.finite
+ have he:z∉linvis L (p^3):=fun hh=>
+   (w.lt.trans_le w.toThin.four).not_ge (Hk w.root.small (n:=3) ⟨hh,hz⟩ hn)
+ rw[Bg] at he
+ push Not at he
+ obtain⟨H,hi,hz⟩:=he
+ refine⟨H,le_of_mul_le_mul_left ?_ (ppo hp.out.pos 3),hz⟩
+ rw[←pad,show 3+3=6 by rfl,←w.root.1,←Bh H]
+ exact nmr _ hi
+lemma Tiny.flat (he:∀x:L,(p^2:ℕ)•x=0) (x y:L):p•⁅x,y⁆=0:=by
+ have:=w.root.small.finite
+ by_contra hn
+ obtain⟨-,e,c,z,hz,hne,⟨a,d,hz'⟩,rad⟩:=HS w.root.small he ⟨x,y,hn⟩
+ have ker (u v:L):f (p•⁅u,v⁆)=0:=by
+   rw[mn',f.map_lie,←nsmul_lie,(w.toThin.pow _).1]
+ have hf:f z=0:=hz'▸ker a d
+ obtain⟨H,ch,ho⟩:=w.miss hz hne
+ let B:=H.toSubmodule.toAddSubgroup
+ let P:=pm p L
+ let C:=B⊓P.ker
+ have cm:nC (B.map P)≤ nC C:=card_le_of_le (by
+   rintro _ ⟨u,hu,rfl⟩
+   exact⟨B.nsmul_mem hu p,by change p•p•u=0;rw[←ms0,←sq,he]⟩)
+ have cl:p^2≤ nC C:=by
+   obtain⟨n,_,en⟩:=(Nat.dvd_prime_pow hp.out).mp ((card_dvd_of_le (show C≤ P.ker from inf_le_right)).trans c.dvd)
+   rw[en]
+   apply npw hp.out.pos
+   by_contra! hlt
+   have hg:nC C≤ p:=by
+     rw[en];exact (npw hp.out.pos (show n≤1 by omega)).trans_eq (p1' _)
+   exact (npt hp.out.one_lt (by decide:2<3)).not_ge (ch.trans
+     ((mapcard P B).symm.trans_le (by rw[sq];exact Nat.mul_le_mul hg (cm.trans hg))))
+ have h1:P.range=C⊔zmultiples z:=by
+   rw[←show P.ker=P.range from e]
+   symm
+   apply eq_of_le_of_card_ge (sup_le inf_le_right (zmultiples_le.mpr hz.2))
+   rw[c,HP (show z∉C from fun h=>ho h.1) (by rw[hz.2];exact C.zero_mem),psc p 2]
+   exact nmr _ cl
+ have hz0 (u:L) (hu:u∈B) (h:f u=0):u=0:=by
+   by_contra he
+   apply ho
+   apply (show kerf f≤ B from by rw[w.lineker h he];exact zmultiples_le.mpr hu)
+   exact hf
+ have cent (u:L) (hu:u∈B) (v:L):⁅p•u,v⁆=0:=by
+   have hv:p•v∈C⊔zmultiples z:=by rw[←h1];exact⟨v,rfl⟩
+   obtain⟨t,ht,_,⟨i,rfl⟩,hv⟩:=mem_sup.mp hv
+   change t+i•z=_ at hv
+   rw[nsmul_lie,←lie_nsmul,←hv,lad,lzs,←lie_skew u z,hz.1,ngz,sz0,a0']
+   apply hz0 _ (H.lie_mem hu ht.1)
+   rw[show ⁅u,t⁆=p•⁅u,v⁆ by rw[←lie_nsmul,←hv,lad,lzs,←lie_skew u z,hz.1,ngz,sz0,a0']]
+   exact ker u v
+ have le:B≤ P.ker:=by
+   intro u hu
+   apply hz0 _ (B.nsmul_mem hu p)
+   apply (show zmultiples z≤ kerf f from zmultiples_le.mpr hf)
+   exact rad _ ⟨cent u hu,by rw[←ms0,←sq,he]⟩
+ exact ho ((eq_of_le_of_card_ge le (c.trans_le ch)).ge hz.2)
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LR L] [LR Q]
+ {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f)
+include w b
+lemma Tiny.hard (h5:5≤ p):∃z∈lLayer p L 2,z≠0:=by
+ by_contra! h
+ exact w.high.not_gt ((lcube w.root.small h5 (BH w.root)).mpr
+   (le_bot_iff.mp fun z hz=>h z hz))
+lemma Tiny.only (h5:5≤ p) (he:lLayer p Q 2≠lsoc p Q)
+   {a:L} (ha:a∈lLayer p L 1):f a=0:=by
+ obtain⟨z,hz,hn⟩:=w.hard h5
+ obtain⟨x,hx,hf,hu⟩:=w.toHo.centralKernel
+ by_contra h
+ have ho:a∉zmultiples x:=by
+   rintro⟨i,rfl⟩
+   exact h (by change f (i•x)=0;rw[mz',hf,sz0])
+ exact (w.lt.trans_le (w.toThin.line he)).not_ge (Hl w.root.small (by decide:1≤2) hz hn hx hu ha ho)
+lemma Tiny.hardQ (h5:5≤ p):∃z∈lLayer p Q 2,z≠0:=by
+ have:=w.toThin.small.finite
+ by_contra! h
+ exact w.toThin.low.le.not_gt ((lcube w.toThin.small h5 ((Wa w.toThin.soc.le).trans (by decide))).mpr
+   (le_bot_iff.mp fun z hz=>h z hz))
+lemma Tiny.noElem (h5:5≤ p) (A:ASg Q) (ca:nC A=p^4)
+   (ab:∀x∈A,∀y∈A,⁅x,y⁆=0) (he:∀x∈A,p•x=0):False:=by
+ have:=w.toThin.small.finite
+ obtain⟨z,hz,hn⟩:=w.hardQ h5
+ have hza:z∈A:=Bg.mp hz.1 (asSub A (fun x hx y hy=>(ab _ hx _ hy).symm▸A.zero_mem))
+   (HW (by change _≤_*nC A;rw[ca,w.toThin.card,←pad];exact npw hp.out.pos (by decide)))
+ obtain⟨B,hb,hz',cb⟩:=hyper he hza hn
+ exact hz' (Bg.mp hz.1 (asSub B (fun x hx y hy=>(ab _ (hb hx) _ (hb hy)).symm▸B.zero_mem))
+   (HW (by change _≤_*nC B;rw[w.toThin.card,psc p 4,←ca,cb,sq];exact le_of_eq (by ring))))
+lemma Tiny.forceFull (h5:5≤ p) (he:∀x:L,(p^2:ℕ)•x=0):lLayer p Q 2=lsoc p Q:=by
+ by_contra hn
+ obtain⟨x,hx⟩:=w.toThin.power h5
+ obtain⟨a,rfl⟩:=w.surj x
+ rw[←mn'] at hx
+ exact hx (w.only h5 hn ⟨by rw[p1'];exact BL w.root.small a,fun y=>by rw[nsmul_lie,w.flat he],
+   by rw[←ms0,←sq,he]⟩)
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+structure Comp (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q) (X:L) (H:LieSubalgebra ℤ L):Prop extends Tiny p f where
+ nx:(p^2:ℕ)•X≠0
+ ez:f ((p^2:ℕ)•X)=0
+ px:(p^3:ℕ)•X=0
+ hc:nC H=p^3
+ hs:He X H.toSubmodule.toAddSubgroup
+lemma Tiny.compl [Be p] (w:Tiny p f) {X:L} (nx:(p^2:ℕ)•X≠0):
+   ∃H:LieSubalgebra ℤ L,Comp p f X H:=by
+ have:=w.root.small.finite
+ have ez:f ((p^2:ℕ)•X)=0:=by rw[mn',sq,ms0,(w.toThin.pow _).2]
+ have px:(p^3:ℕ)•X=0:=by rw[pow_succ',ms0];exact (w.kerSoc ez).2
+ obtain⟨H,ch,ho⟩:=w.miss (w.kerSoc ez) nx
+ have hi:lindex H≤ p^3:=HW (by rw[w.root.1,show p^6=p^3*p^3 by rw[←pad]];exact nml _ ch)
+ rw[BI] at hi
+ obtain⟨idx,sp⟩:=Hg (n:=2) px _ ho hi
+ refine⟨H,w,nx,ez,px,?_,sp⟩
+ apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 3)
+ conv_lhs=>rw[←idx]
+ exact (H.toSubmodule.toAddSubgroup.index_mul_card.trans w.root.1).trans (pad p 3 3)
+namespace Comp
+variable {X:L} {H:LieSubalgebra ℤ L} (c:Comp p f X H)
+include c
+lemma kzero {u:L} (hu:u∈H) (he:f u=0):u=0:=by
+ have h:u∈kerf f:=he
+ rw[c.toTiny.lineker c.ez c.nx] at h
+ obtain⟨i,rfl⟩:=h
+ change i•(p^2:ℕ)•X=0
+ change i•(p^2:ℕ)•X∈H at hu
+ rw[←nzs,←ms0] at hu ⊢
+ exact c.hs.2 _ hu
+lemma hp2 {a:L} (ha:a∈H):(p^2:ℕ)•a=0:=
+ c.kzero (H.nsmul_mem ha _) (by rw[mn',sq,ms0,(c.toThin.pow _).2])
+lemma img:nC (H.map f)=p^3∧p•f X∉H.map f:=by
+ constructor
+ · let B:=H.toSubmodule.toAddSubgroup
+   have e:B⊓kerf f=⊥:=le_bot_iff.mp fun _ h=>c.kzero h.1 h.2
+   have t:=mapcard (f:L→+Q) B
+   rw[e,card_bot,om1] at t
+   exact t.trans c.hc
+ · rintro⟨y,hy,h⟩
+   change f y=p•f X at h
+   have ht:p•y=0:=c.kzero (H.nsmul_mem hy _) (by rw[mn',h,(c.toThin.pow _).2])
+   have he:p•X-y∈kerf f:=by change f _=0;rw[mS',mn',h,ss']
+   rw[c.toTiny.lineker c.ez c.nx] at he
+   obtain⟨i,hi⟩:=he
+   change i•(p^2:ℕ)•X=p•X-y at hi
+   have hz:=(c.toTiny.kerSoc c.ez).2
+   have e:=ca' (fun t=>p•t) hi
+   rw[sc' p i,hz,sz0,smul_sub,ht,s0',←ms0,←sq] at e
+   exact c.nx e.symm
+variable [b:Be p]
+include b
+omit b in
+lemma line:lLayer p Q 2≠lsoc p Q:=by
+ have:=c.toThin.small.finite
+ intro he
+ have t:p•f X∈lLayer p Q 2:=he▸c.toThin.pow _
+ exact c.img.2 (Bg.mp t.1 _ (HW (by rw[c.img.1,c.toThin.card,←pad])))
+lemma nonabelian (h5:5≤ p) (he:∀a∈H,p•a=0):
+   ∃a∈H,∃b∈H,⁅a,b⁆≠0:=by
+ by_contra! ha
+ let A:=(H.map f).toSubmodule.toAddSubgroup
+ let z:=p•f X
+ have hz:=c.toThin.pow (f X)
+ let D:=A⊔zmultiples z
+ have ca:nC A=p^3:=c.img.1
+ have cd:nC D=p^4:=(HP (A:=A) c.img.2
+   (by rw[hz.2];exact A.zero_mem)).trans (by rw[ca,←psc])
+ apply c.toTiny.noElem h5 D cd
+ · intro a h b k
+   obtain⟨_,⟨x,hx,rfl⟩,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
+   obtain⟨_,⟨y,hy,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp k
+   change ⁅f x+i•z,f y+j•z⁆=0
+   rw[adl,zsl,hz.1,sz0,a0',lad,lzs,←lie_skew (f x) z,hz.1,ngz,
+     sz0,a0',←f.map_lie,ha _ hx _ hy,m0']
+ · intro a h
+   obtain⟨_,⟨x,hx,rfl⟩,_,⟨i,rfl⟩,rfl⟩:=mem_sup.mp h
+   change p•(f x+i•z)=0
+   rw[sa',←mn',he _ hx,m0',sc',hz.2,sz0,a0']
+end Comp
+end High
+namespace High.Comp
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+ {X:L} {H:LieSubalgebra ℤ L} (c:Comp p f X H)
+include c
+lemma tors {u:L} (h:p•u=0):∃v∈H,p•v=0∧∃j:ℤ,u=j•(p^2:ℕ)•X+v:=by
+ obtain⟨i,v,hv,rfl⟩:=c.hs.1 u
+ rw[sa'] at h
+ have t:p•(i•X)=0:=by
+   rw[←nzs,←ms0]
+   apply c.hs.2
+   rw[ms0,nzs,eq_neg_of_add_eq_zero_left h]
+   exact H.neg_mem (H.nsmul_mem hv p)
+ rw[t,za'] at h
+ obtain⟨j,rfl⟩:=ht3 c.nx c.px t
+ exact⟨v,hv,h,j,by rw[mc' ((p:ℤ)^2),ms0,←ipw,nzs]⟩
+lemma force [Be p] (h5:5≤ p):∃T∈H,p•⁅X,T⁆≠0:=by
+ have:=c.root.small.finite
+ by_contra! hn
+ have h (a:L) (ha:a∈H) (u:L):p•⁅a,u⁆=0:=by
+   obtain⟨i,d,hd,rfl⟩:=c.hs.1 u
+   rw[lad,lzs,←lie_skew a X,sa',sc' p i,smul_neg,hn _ ha,ngz,sz0,
+     Hz c.root.small.five H c.hc ha hd,za']
+ have he (a:L) (ha:a∈H):p•a=0:=c.kzero (H.nsmul_mem ha _)
+   (c.toTiny.only h5 c.line ⟨by rw[p1'];exact BL c.root.small _,
+     fun u=>by rw[nsmul_lie,h _ ha],by rw[←ms0,←sq,c.hp2 ha]⟩)
+ let D:=AddSubgroup.closure {z:L | ∃a∈H,∃b∈H,⁅a,b⁆=z}
+ have dh:D≤ H.toSubmodule.toAddSubgroup:=by
+   apply (AddSubgroup.closure_le _).mpr
+   rintro _ ⟨a,ha,b,hb,rfl⟩
+   exact H.lie_mem ha hb
+ have dw:D≤ lFr p L:=by
+   apply (AddSubgroup.closure_le _).mpr
+   rintro _ ⟨a,ha,b,hb,rfl⟩
+   exact BM c.root.small a b
+ have dd (u:L) (hu:u∈D) (y:L):⁅u,y⁆∈D:=by
+   let g:L→+L:=⟨⟨fun a=>⁅a,y⁆,zero_lie y⟩,fun _ _=>adl _ _ _⟩
+   suffices D≤ D.comap g from this hu
+   apply (AddSubgroup.closure_le _).mpr
+   rintro _ ⟨a,ha,b,hb,rfl⟩
+   change ⁅⁅a,b⁆,y⁆∈D
+   obtain⟨s,hs,-,i,es⟩:=c.tors (h a ha y)
+   obtain⟨t,ht,-,j,et⟩:=c.tors (h b hb y)
+   rw[←sub_eq_iff_eq_add.mpr (leibniz_lie a b y),es,et,lad,lad,lzs,lzs,
+     ←lie_skew a ((p^2:ℕ)•X),←lie_skew b ((p^2:ℕ)•X),Hd c.root.small,
+     Hd c.root.small,ngz,sz0,sz0,za',za']
+   exact D.sub_mem (AddSubgroup.subset_closure ⟨a,ha,t,ht,rfl⟩) (AddSubgroup.subset_closure ⟨b,hb,s,hs,rfl⟩)
+ obtain⟨a,ha,b,hb,hnc⟩:=c.nonabelian h5 he
+ have h1:nC (⊥:ASg L)< nC D:=by
+   by_contra! hi
+   have e:=eq_of_le_of_card_ge bot_le hi
+   exact hnc (show ⁅a,b⁆∈(⊥:ASg L) from e.symm▸(show ⁅a,b⁆∈D from
+     AddSubgroup.subset_closure ⟨a,ha,b,hb,rfl⟩))
+ obtain⟨z,hz,hn,hc⟩:=HU c.root.small.five dd h1
+ exact hn (c.kzero (dh hz) (c.toTiny.only h5 c.line ⟨by rw[p1'];exact dw hz,hc,he _ (dh hz)⟩))
+end High.Comp
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+structure Flat (p:ℕ) (L:Type) [LR L]:Prop where
+ pow:∀x:L,p•x∈lsoc p L
+ br:∀x y:L,p•⁅x,y⁆=0
+abbrev K (p:ℕ) (L:Type) [LR L]:=(pm p L).ker
+abbrev Char (p:ℕ) (L:Type) [LR L]:=K p L→+Fp p
+namespace Flat
+variable (h:Flat p L)
+noncomputable def P (h:Flat p L) (u:Char p L):L→+Fp p:=
+ u.comp ((pm p L).codRestrict (K p L) (fun x=>(h.pow x).2))
+noncomputable def B (h:Flat p L) (u:Char p L) (x y:L):=u ⟨⁅x,y⁆,h.br x y⟩
+noncomputable def q (h:Flat p L) (u v:Char p L) (x y z:L):=
+ h.P u x*h.B v y z+h.P u y*h.B v z x+h.P u z*h.B v x y
+lemma badd (u:Char p L) (x y z:L):h.B u (x+y) z=h.B u x z+h.B u y z:=by
+ unfold B
+ rw[←mA']
+ exact ca' u (se' (adl x y z))
+lemma bopp (u:Char p L) (x y:L):h.B u x y=-h.B u y x:=by
+ unfold B
+ rw[←mN']
+ exact ca' u (se' (by exact (neg_eq_iff_eq_neg.mp (lie_skew y x))))
+lemma qcy (u v:Char p L) (x y z:L):h.q u v x y z=h.q u v y z x:=by unfold q;ring
+lemma qsw (u v:Char p L) (x y z:L):h.q u v x y z=-h.q u v y x z:=by
+ unfold q
+ rw[h.bopp v y z,h.bopp v z x,h.bopp v x y]
+ ring
+lemma qsame (u v:Char p L) (x y:L):h.q u v x x y=0:=by
+ have e:h.B v x x=0:=by unfold B;rw[show (⟨⁅x,x⁆,h.br x x⟩:K p L)=0 from se' (lie_self x),m0']
+ unfold q
+ rw[e,h.bopp v x y]
+ ring
+lemma qmap (u v:Char p L) (y z:L):∃g:L→+Fp p,(∀x,g x=h.q u v x y z)∧lsoc p L≤ g.ker:=by
+ have a (x t:L):h.q u v (x+t) y z=h.q u v x y z+h.q u v t y z:=by
+   unfold q
+   rw[mA',h.badd,h.bopp v z (x+t),h.badd,h.bopp v z x,h.bopp v z t]
+   ring
+ have b (x:L) (hx:x∈lsoc p L):h.q u v x y z=0:=by
+   have t:h.P u x=0:=by
+     change u ⟨p•x,_⟩=0
+     exact (ca' u (show (⟨p•x,(h.pow x).2⟩:K p L)=0 from se' hx.2)).trans (m0' u)
+   have s (a:L):h.B v x a=0:=by
+     unfold B
+     rw[show (⟨⁅x,a⁆,h.br x a⟩:K p L)=0 from se' (hx.1 a),m0']
+   unfold q
+   rw[t,h.bopp v z x,s,s]
+   ring
+ exact⟨⟨⟨fun x=>h.q u v x y z,b 0 (zero_mem _)⟩,a⟩,fun _=>rfl,fun x hx=>b x hx⟩
+lemma qspan [Finite L] (cs:nC (lsoc p L)=p^3) (cl:nC L=p^6):
+   ∃x y z:L,∀u v:Char p L,h.q u v x y z=0→∀a b c,h.q u v a b c=0:=by
+ let S:=lsoc p L
+ have ext (A:ASg L) (n:ℕ) (hn:n<6) (ca:nC A=p^n) (ha:S≤ A):
+     ∃x:L,nC (A⊔zmultiples x:ASg L)=p^(n+1):=by
+   obtain⟨x,_,hx⟩:=outside (A:=A) (B:=⊤) (by rw[ca,card_top,cl];exact npt hp.out.one_lt hn)
+   exact⟨x,by rw[HP hx (ha (h.pow _)),ca,←psc]⟩
+ obtain⟨x,cx⟩:=ext S 3 (by decide) cs le_rfl
+ obtain⟨y,cy⟩:=ext _ 4 (by decide) cx le_sup_left
+ obtain⟨z,cz⟩:=ext _ 5 (by decide) cy (le_sup_left.trans le_sup_left)
+ have t:=eq_top_of_card_eq _ (cz.trans cl.symm)
+ refine⟨x,y,z,?_⟩
+ intro u v he
+ have span (b c:L) (a:L) (hx:h.q u v x b c=0) (hy:h.q u v y b c=0)
+     (hz:h.q u v z b c=0):h.q u v a b c=0:=by
+   obtain⟨g,hg,hs⟩:=h.qmap u v b c
+   have h0:(⊤:ASg L)≤ g.ker:=t▸(show S⊔zmultiples x⊔zmultiples y⊔zmultiples z≤ g.ker from
+     sup_le (sup_le (sup_le hs (zmultiples_le.mpr ((hg x).trans hx))) (zmultiples_le.mpr ((hg y).trans hy)))
+     (zmultiples_le.mpr ((hg z).trans hz)))
+   rw[←hg];exact h0 (mem_top _)
+ have pair (x y z:L) (sp:∀a b c,h.q u v x b c=0→ h.q u v y b c=0→
+     h.q u v z b c=0→ h.q u v a b c=0) (e:h.q u v x y z=0) (a:L):
+     h.q u v a x y=0:=sp a x y (h.qsame _ _ _ _) (by rw[h.qsw,h.qcy,h.qsame,ngz]) (by rwa[h.qcy])
+ have p1:=pair x y z (fun a b c=>span b c a) he
+ have p2:=pair y z x (fun a b c i j k=>span b c a k i j) (by rwa[←h.qcy u v x y z] )
+ have p3:=pair z x y (fun a b c i j k=>span b c a j k i) (by rw[h.qcy];exact he)
+ intro a b c
+ apply span
+ all_goals rw[h.qcy];apply span
+ all_goals
+   first | rw[h.qcy,h.qcy,h.qsame] | rw[h.qcy,p1] | rw[h.qcy,p2] | rw[h.qcy,p3]
+         | rw[h.qsw,p1,ngz] | rw[h.qsw,p2,ngz] | rw[h.qsw,p3,ngz]
+end Flat
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L]
+lemma Wc {V:Type} [ACg V] [Module (Fp p) V] (z:V) {A:ASg V} (hz:z∉A):
+   ∃u:V→+Fp p,u z≠0∧∀a∈A,u a=0:=by
+ let B:=AddSubgroup.toZModSubmodule p A
+ obtain⟨f,hf,he⟩:=Submodule.exists_dual_map_eq_bot_of_notMem (show z∉B from hz) inferInstance
+ exact⟨f.toAddMonoidHom,hf,fun y hy=>(Submodule.mem_bot (R:=Fp p)).mp
+   (he▸(show f y∈B.map f from⟨y,hy,rfl⟩))⟩
+lemma Wd (z:K p L) {A:ASg L} (hz:z.val∉A):
+   ∃u:Char p L,u z≠0∧∀a:K p L,a.val∈A→ u a=0:=by
+ let m:Module (Fp p) (K p L):=AddCommGroup.zmodModule (fun a=>se' a.property)
+ exact Wc (p:=p) z (A:=A.comap (K p L).subtype) hz
+noncomputable def van (u:Char p L):ASg L:=u.ker.map (K p L).subtype
+lemma vanish {u:Char p L} {z:K p L}:z.val∈van u↔u z=0:=
+ ⟨fun⟨_,ha,e⟩=>(show _=z from se' e)▸ha,fun hz=>⟨z,hz,rfl⟩⟩
+namespace Flat
+variable (h:Flat p L)
+def Test (h:Flat p L) (u:Char p L):Prop:=
+ ∃A:LieSubalgebra ℤ L,lindex A=p∧(∀x∈A,h.P u x=0)∧
+   ∀x∈A,∀y∈A,h.B u x y=0
+lemma hyper [Finite L] (u:Char p L) (x:L) (hx:h.P u x≠0):(h.P u).ker.index=p:=by
+ rw[index_ker]
+ have e:addOrderOf (h.P u x)=p:=by
+   have hz:p•h.P u x=0:=by rw[nsmul_eq_mul,ZMod.natCast_self,zm0]
+   simpa using Hf (p:=p) (n:=0) (x:=h.P u x) (by simpa using hx) (by simpa using hz)
+ exact lanti ((card_le_of_le (show (h.P u).range≤⊤ from le_top)).trans_eq
+   (card_top.trans (ncz _))) (e.symm.trans_le (Nat.le_of_dvd Nat.card_pos
+     ((h.P u).range.addOrderOf_dvd_natCard (show h.P u x∈_ from⟨x,rfl⟩))))
+lemma of_q [Finite L] (u:Char p L) (x:L) (hx:h.P u x≠0)
+   (hz:∀a b c,h.q u u a b c=0):h.Test u:=by
+ let A:=asSub (h.P u).ker (fun a _ b _=>by
+   change u (⟨p•⁅a,b⁆,(h.pow _).2⟩:K p L)=0
+   rw[show (⟨p•⁅a,b⁆,(h.pow _).2⟩:K p L)=0 from se' (h.br a b),m0'])
+ refine⟨A,(BI A).trans (h.hyper u x hx),fun _ ha=>ha,fun a ha b hb=>?_⟩
+ have t:=hz x a b
+ unfold q at t
+ rw[show h.P u a=0 from ha,show h.P u b=0 from hb,zm0,zm0,a0',a0'] at t
+ exact (me0.mp t).resolve_left hx
+lemma bsub (u:Char p L) (x y z:L) (i j:ℤ):
+   h.B u (i•x-j•y) z=(i:Fp p)*h.B u x z-(j:Fp p)*h.B u y z:=by
+ unfold B
+ rw[←zsmul_eq_mul,←zsmul_eq_mul,←mz',←mz',←mS']
+ exact ca' u (se' (by change ⁅i•x-j•y,z⁆=i•⁅x,z⁆-j•⁅y,z⁆;rw[sub_lie,zsl,zsl]))
+lemma to_q [Finite L] {u:Char p L} (t:h.Test u) (x y z:L):h.q u u x y z=0:=by
+ obtain⟨A,hi,ha,hb⟩:=t
+ have aux (x y z:L) (hx:h.P u x≠0):h.q u u x y z=0:=by
+   have eq:A.toSubmodule.toAddSubgroup=(h.P u).ker:=by
+     apply eq_of_le_of_card_ge (fun a h=>ha a h)
+     apply le_of_mul_le_mul_left _ hp.out.pos
+     change p*nC (h.P u).ker≤ p*nC A
+     exact le_of_eq (by simpa only[h.hyper u x hx,hi] using
+       ((h.P u).ker.index_mul_card.trans (Bh A).symm))
+   let i (a:L):=((h.P u a).val:ℤ)
+   have ei (a:L):(i a:Fp p)=h.P u a:=by simp[i]
+   have mem (a:L):i x•a-i a•x∈A:=by
+     change _∈A.toSubmodule.toAddSubgroup
+     rw[eq,AddMonoidHom.mem_ker,mS',mz',mz',zsmul_eq_mul,zsmul_eq_mul,ei,ei,mc',ss']
+   have hz:=hb _ (mem y) _ (mem z)
+   have e:h.B u x x=0:=by unfold B;rw[show (⟨⁅x,x⁆,h.br x x⟩:K p L)=0 from se' (lie_self x),m0']
+   rw[h.bsub,h.bopp u y,h.bopp u x,h.bsub,h.bsub,e,h.bopp u z y,ei,ei,ei] at hz
+   apply (me0.mp (show h.P u x*h.q u u x y z=0 from ?_)).resolve_left hx
+   unfold q
+   linear_combination hz
+ by_cases hx:h.P u x=0
+ · by_cases hy:h.P u y=0
+   · by_cases hz:h.P u z=0
+     · simp[q,hx,hy,hz]
+     · rw[←h.qcy];exact aux _ _ _ hz
+   · rw[h.qcy];exact aux _ _ _ hy
+ · exact aux _ _ _ hx
+end Flat
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LR L] [LR Q]
+omit b in
+lemma We [Finite L] (A:LieSubalgebra ℤ L) (B:ASg L)
+   (ha:∀x∈A,p•x∈B) (hb:∀x∈A,∀y∈A,⁅x,y⁆∈B)
+   {z:L} (hz:z∈linvis L (p^2)) (hi:lindex A=p):z∈B:=by
+ have hz':=Bg.mp hz A (hi.trans_le (nsp (by decide) _))
+ have h:(⟨z,hz'⟩:A)∈lFr p A:=by
+   apply Bg.mpr
+   intro T ht
+   have e:lindex (T.map A.incl)≤ p^2:=by
+     rw[BO,hi,sq];exact nmr _ ht
+   obtain⟨y,hy,he⟩:=Bg.mp hz _ e
+   exact (show y=(⟨z,hz'⟩:A) from se' he)▸hy
+ exact BK (L:=A) (A:=B.comap (A.incl:A→+L)) (p:=p)
+   (fun x=>ha x x.property) (fun x y=>hb x x.property y y.property) h
+namespace Flat
+variable (h:Flat p L)
+include b
+lemma Wf (s:Bf p L) (z:K p L) (hfr:z.val∈lFr p L)
+   (hn:z.val∉linvis L (p^2)):∃u:Char p L,u z≠0∧h.Test u:=by
+ have:=s.finite
+ rw[BR s hfr] at hn
+ push Not at hn
+ obtain⟨A,hi,hz,hn⟩:=hn
+ let B:=(lFr p A).map A.toSubmodule.toAddSubgroup.subtype
+ have ho:z.val∉B:=by
+   rintro⟨a,ha,e⟩
+   exact hn ((show a=(⟨z.val,hz⟩:A) from se' e)▸ha)
+ obtain⟨u,hu,he⟩:=Wd z ho
+ exact⟨u,hu,A,hi,fun x hx=>he _ ⟨_,BL (s.subalgebra A) ⟨x,hx⟩,rfl⟩,
+   fun x hx y hy=>he _ ⟨_,BM (s.subalgebra A) ⟨x,hx⟩ ⟨y,hy⟩,rfl⟩⟩
+lemma Wg [Finite L] {u:Char p L} (t:h.Test u) {z:K p L}
+   (hz:z.val∈linvis L (p^2)):u z=0:=by
+ obtain⟨A,hi,hp,hb⟩:=t
+ exact vanish.mp (We A _ (fun x hx=>vanish.mpr (hp x hx:u ⟨p•x,(h.pow _).2⟩=0))
+   (fun x hx y hy=>vanish.mpr (hb x hx y hy:u ⟨⁅x,y⁆,h.br _ _⟩=0)) hz hi)
+end Flat
+variable {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f)
+include w
+lemma Tiny.project (h:Flat p L) (all:lLayer p Q 2=lsoc p Q) {u:Char p L} (t:h.Test u)
+   (hk:kerf f≤ van u) {z:K p L} (hz:f z∈lsoc p Q):u z=0:=by
+ have:=w.toThin.small.finite
+ have:=w.root.small.finite
+ obtain⟨A,hi,ha,hb⟩:=t
+ have hidx:lindex (A.map f)=p:=by
+   have he:kerf f≤ A.toSubmodule.toAddSubgroup:=fun x hx=>
+     Bg.mp (w.fr _ hx) _ hi.le
+   rw[BI] at hi ⊢
+   change (A.toSubmodule.toAddSubgroup.map (f:L→+Q)).index=p
+   rw[index_map,sup_eq_left.mpr he,AddMonoidHom.range_eq_top.mpr w.surj,index_top,mo1,hi]
+ have hd:f z∈linvis Q (p^2):=(show f z∈lLayer p Q 2 by rwa[all]).1
+ have e:f z∈(van u).map (f:L→+Q):=by
+   apply We (A.map f) _ _ _ hd hidx
+   · rintro _ ⟨a,ha',rfl⟩
+     exact⟨p•a,vanish.mpr (ha a ha':u ⟨p•a,(h.pow _).2⟩=0),mn' f _ _⟩
+   · rintro _ ⟨a,ha',rfl⟩ _ ⟨d,hd',rfl⟩
+     exact⟨⁅a,d⁆,vanish.mpr (hb a ha' d hd':u ⟨⁅a,d⁆,h.br _ _⟩=0),f.map_lie _ _⟩
+ change z.val∈((van u).map (f:L→+Q)).comap (f:L→+Q) at e
+ rw[comap_map_eq,sup_eq_left.mpr hk] at e
+ exact vanish.mp e
+end High
+namespace High.Flat
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] (h:Flat p L)
+lemma expand (u v w:Char p L) (x y z:L) (a b:Fp p):
+   h.q (w+a•u+b•v) (w+a•u+b•v) x y z=
+   h.q w w x y z+b*(h.q w v x y z+h.q v w x y z)+b^2*h.q v v x y z+
+   a*(h.q w u x y z+h.q u w x y z+b*(h.q u v x y z+h.q v u x y z))+a^2*h.q u u x y z:=by
+ simp only[q,P,B,AddMonoidHom.comp_apply,AddMonoidHom.add_apply,AddMonoidHom.smul_apply,sm']
+ ring
+lemma cone (h5:5≤ p) (x y z:L) (u v w:Char p L) (d e:K p L)
+   (hu:h.q u u x y z=0) (hv:h.q v v x y z=0)
+   (hdu:u d=0) (hdv:v d=0) (hdw:w d≠0) (heu:u e=0) (hev:v e≠0)
+   (hd:∃a:Fp p,h.q (a•u+v) (a•u+v) x y z≠0):
+   ∃r s:Char p L,h.q r r x y z=0∧h.q s s x y z=0∧
+     r d≠0∧r d=s d∧r e≠s e:=by
+ let k:=h.q u v x y z+h.q v u x y z
+ have hk:k≠0:=by
+   intro h0
+   obtain⟨a,ha⟩:=hd
+   apply ha
+   have e:=h.expand u v 0 x y z a 1
+   rw[za',os1,hu,hv,show h.q u v x y z+h.q v u x y z=0 from h0] at e
+   simpa[q,P,B] using e
+ let t:=h.q w u x y z+h.q u w x y z
+ let l:=h.q w v x y z+h.q v w x y z
+ let i:=(1-t)/k
+ let j:=(1+1-t)/k
+ have nij:i≠j:=by
+   intro e
+   have ee:=ca' (·*k) e
+   dsimp only[i,j] at ee
+   rw[dmc _ hk,dmc _ hk,sub_left_inj] at ee
+   exact on0 (α:=Fp p) (by linear_combination-ee)
+ have aux (b:Fp p) (hb:t+b*k≠0):
+     ∃r:Char p L,h.q r r x y z=0∧r d=w d∧r e=w e+b*v e:=by
+   let a:=-(h.q w w x y z+b*l)/(t+b*k)
+   refine⟨w+a•u+b•v,?_,?_,?_⟩
+   · rw[h.expand,hu,hv,mu0,mu0,a0',a0']
+     change h.q w w x y z+b*l+(-(h.q w w x y z+b*l)/(t+b*k))*(t+b*k)=0
+     rw[dmc _ hb,add_neg_cancel]
+   · simp[hdu,hdv]
+   · simp[heu]
+ obtain⟨r,hr,rd,re⟩:=aux i (by unfold i;rw[dmc _ hk,acm,sub_add_cancel];exact on0)
+ obtain⟨s,hs,sd,se⟩:=aux j (by
+   unfold j;rw[dmc _ hk,acm,sub_add_cancel]
+   rw[one_add_one_eq_two,←Nat.cast_ofNat]
+   exact fun h=>(Nat.not_dvd_of_pos_of_lt (by decide:0<2) (by omega:2< p)) ((ZMod.natCast_eq_zero_iff _ _).mp h))
+ refine⟨r,s,hr,hs,by rwa[rd],rd.trans sd.symm,fun he=>nij ?_⟩
+ rw[re,se,add_right_inj] at he
+ exact mul_right_cancel₀ hev he
+end High.Flat
+namespace High.Tiny
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LR L] [LR Q]
+ {f:L→ₗ⁅ℤ⁆ Q} (w:Tiny p f) (h5:5≤ p) (h:Flat p L)
+include w h5 h b
+lemma full:lLayer p Q 2=lsoc p Q:=
+ w.forceFull h5 (fun x=>by rw[sq,ms0];exact (h.pow x).2)
+lemma Wh {z:L} (hz:f z∈lsoc p Q):∃a:L,z-p•a∈kerf f:=by
+ rw[←w.toThin.full h5 (w.full h5 h)] at hz
+ obtain⟨t,ht⟩:=hz
+ obtain⟨a,rfl⟩:=w.surj t
+ exact⟨a,by change f _=0;rw[mS',mn',sez];exact ht.symm⟩
+omit h5 h b in
+omit hp in
+lemma Wi {z:L} (hz:z∈lsoc p L):f z∈lsoc p Q:=by
+ refine⟨fun x=>?_,by rw[←mn',hz.2,m0']⟩
+ obtain⟨y,rfl⟩:=w.surj x
+ rw[←f.map_lie,hz.1,m0']
+lemma Wj {z:L} (hz:z∈lsoc p L):z∈lFr p L:=by
+ obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hz)
+ exact (sub_add_cancel z (p•a))▸(lFr p L).add_mem (w.fr _ ha) (BL w.root.small a)
+lemma Wk:nC (lsoc p L)=p^3:=by
+ have eq:(lsoc p L).map (f:L→+Q)=lsoc p Q:=by
+   refine lanti ?_ ?_
+   · rintro _ ⟨z,hz,rfl⟩;exact w.Wi hz
+   · intro x hx
+     obtain⟨z,rfl⟩:=w.surj x
+     obtain⟨a,ha⟩:=w.Wh h5 h hx
+     exact⟨z,by simpa using (lsoc p L).add_mem (w.kerSoc ha) (h.pow a),rfl⟩
+ have t:=mapcard (f:L→+Q) (lsoc p L)
+ rw[eq,inf_eq_right.mpr w.kerSoc,w.ck,w.toThin.soc,←pow_succ'] at t
+ exact t.symm
+lemma diff {u:Char p L} (hu:∀x,h.P u x=0) (hk:kerf f≤ van u)
+   {z:K p L} (hz:z.val∈lsoc p L):u z=0:=by
+ obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hz)
+ apply vanish.mp
+ have hv:p•a∈van u:=vanish.mpr (hu a:u ⟨p•a,(h.pow a).2⟩=0)
+ simpa using (van u).add_mem (hk ha) hv
+lemma const {u v:Char p L} (hu:∀x,h.P u x=0) (hv:∀x,h.P v x=0)
+   {d:K p L} (hd:d.val∈lsoc p L) (hne:u d≠0) (he:u d=v d)
+   {e:K p L} (hs:e.val∈lsoc p L):u e=v e:=by
+ obtain⟨a,ha⟩:=w.Wh h5 h (w.Wi hd)
+ let t:K p L:=⟨p•a,(h.pow a).2⟩
+ have ht:u t=0:=hu a
+ have ht':v t=0:=hv a
+ have hd0:d.val-p•a≠0:=fun h0=>hne ((ca' u (show d=t from se'
+   (sez.mp h0))).trans ht)
+ have hk:kerf f≤ van (u-v):=by
+   rw[w.lineker ha hd0]
+   apply zmultiples_le.mpr
+   apply (vanish (z:=d-t)).mpr
+   rw[AddMonoidHom.sub_apply,mS',mS',ht,ht',he,ss']
+ exact sez.mp (w.diff h5 h (u:=u-v)
+   (fun x=>by change h.P u x-h.P v x=0;rw[hu,hv,ss']) hk hs)
+lemma detect (d:K p L) (hd:d.val∈lLayer p L 2) (hn:d≠0):
+   ∃e:K p L,e.val∈lsoc p L∧∃u v:Char p L,
+     h.Test u∧h.Test v∧u e=0∧v e≠0∧∃a:K p L,a.val∈lsoc p L∧u a≠0:=by
+ have:=w.root.small.finite
+ let S:=lsoc p L
+ have aux (A:ASg L) (ha:A≤ S) (ca:p^2≤ nC A):
+     ∃x:K p L,x.val∈A∧∃u:Char p L,u x≠0∧h.Test u:=by
+   have hne:d.val≠0:=fun e=>hn (se' e)
+   obtain⟨x,hx,ho⟩:=outside (A:=zmultiples d.val) (B:=A) (by
+     rw[Nat.card_zmultiples,killed hne hd.2.2];exact lt_of_lt_of_le
+       (by simpa using npt hp.out.one_lt (by decide:1<2)) ca)
+   refine⟨⟨x,(ha hx).2⟩,hx,h.Wf w.root.small _ (w.Wj h5 h (ha hx)) ?_⟩
+   intro he
+   have t:=Hl w.root.small le_rfl hd hne hd hne ⟨he,ha hx⟩ ho
+   rw[←mul_two] at t
+   exact (w.lt.trans_le w.toThin.upper).not_ge t
+ obtain⟨x,hx,u,hu,tu⟩:=aux S le_rfl (by unfold S;rw[w.Wk h5 h];exact npw hp.out.pos (by decide))
+ let g:S→+Fp p:=u.comp (S.subtype.codRestrict (K p L) (fun a=>(show a.val∈lsoc p L from a.property).2))
+ have cg:nC g.ker*nC g.range=p^3:=by
+   rw[←index_ker,card_mul_index];exact w.Wk h5 h
+ have le:nC g.range≤ p:=(card_le_of_le le_top).trans_eq (card_top.trans (ncz _))
+ have lo:p^2≤ nC (g.ker.map S.subtype):=by
+   rw[card_map_of_injective (show Inj S.subtype from Subtype.val_injective)]
+   apply le_of_mul_le_mul_right _ hp.out.pos
+   rw[←psc,←cg];exact nml _ le
+ obtain⟨e,he,v,hv,tv⟩:=aux _ (map_subtype_le _) lo
+ refine⟨e,map_subtype_le _ he,u,v,tu,tv,?_,hv,x,hx,hu⟩
+ obtain⟨a,ha,ea⟩:=he
+ exact (ca' u (show e=⟨a.val,(show a.val∈lsoc p L from a.property).2⟩ from se' ea.symm)).trans ha
+end High.Tiny
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] [b:Be p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+include b
+lemma Tiny.noFlat (w:Tiny p f) (h5:5≤ p) (h:Flat p L):False:=by
+ have:=w.root.small.finite
+ obtain⟨x,y,z,span⟩:=h.qspan (w.Wk h5 h) w.root.1
+ obtain⟨d0,hd0,hn0⟩:=w.hard h5
+ let d:K p L:=⟨d0,hd0.2.2⟩
+ have hd:d.val∈lLayer p L 2:=hd0
+ obtain⟨e,he,u,v,tu,tv,heu,hev,a,ha,hau⟩:=w.detect h5 h d hd (fun hh=>hn0 (ca' Subtype.val hh))
+ obtain⟨r,hr,-⟩:=Wd d (A:=⊥) hn0
+ obtain⟨n,hns,hnf,hn⟩:=w.toHo.centralKernel
+ let m:K p L:=⟨n,hns.2.2⟩
+ have um:u m≠0:=by
+   intro h0
+   have le:kerf f≤ van u:=by rw[w.lineker hnf hn];exact zmultiples_le.mpr (vanish.mpr h0)
+   exact hau (w.project h (w.full h5 h) tu le (w.Wi ha))
+ have bad:∃k:Fp p,h.q (k•u+v) (k•u+v) x y z≠0:=by
+   let k:=-v m/u m
+   refine⟨k,?_⟩
+   intro hq
+   let g:=k•u+v
+   have hg:g e≠0:=by simp[g,heu,hev]
+   have h0:g m=0:=by simp[g,k,sm',dmc _ um]
+   · have le:kerf f≤ van g:=by rw[w.lineker hnf hn];exact zmultiples_le.mpr (vanish.mpr h0)
+     by_cases t:∀x,h.P g x=0
+     · exact hg (w.diff h5 h t le he)
+     · push Not at t
+       obtain⟨x,hx⟩:=t
+       exact hg (w.project h (w.full h5 h) (h.of_q _ _ hx (span _ _ hq)) le (w.Wi he))
+ obtain⟨s,t,hs,ht,hsd,hde,hne⟩:=h.cone h5 x y z u v r d e (h.to_q tu _ _ _) (h.to_q tv _ _ _)
+   (h.Wg tu hd.1) (h.Wg tv hd.1) hr heu hev bad
+ have pw (g:Char p L) (hq:h.q g g x y z=0) (hg:g d≠0) (a:L):h.P g a=0:=by
+   by_contra hn'
+   exact hg (h.Wg (h.of_q _ a hn' (span _ _ hq)) hd.1)
+ exact hne (w.const h5 h (pw _ hs hsd) (pw _ ht (hde▸hsd)) hd.2 hsd hde he)
+end High
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+ {X T Y:L} {H:LieSubalgebra ℤ L}
+structure Wl (p:ℕ) (f:L→ₗ⁅ℤ⁆ Q) (X T Y:L) (H:LieSubalgebra ℤ L):Prop extends Comp p f X H where
+ ht:T∈H
+ hy:Y∈H
+ py:p•Y=0
+ ny:Y∉zmultiples T
+ norm:p•⁅X,T⁆=(p^2:ℕ)•X
+lemma Comp.triad [Be p] (c:Comp p f X H) (h5:5≤ p):∃T Y,Wl p f X T Y H:=by
+ have:=c.root.small.finite
+ obtain⟨t,ht,hn⟩:=c.force h5
+ have e:f (p•⁅X,t⁆)=0:=by rw[mn',f.map_lie,←nsmul_lie,(c.toThin.pow _).1]
+ obtain⟨i,hi⟩:=(c.toTiny.lineker e hn).le (show (p^2:ℕ)•X∈kerf f from c.ez)
+ change i•p•⁅X,t⁆=_ at hi
+ let T:=i•t
+ have ht':T∈H:=H.smul_mem _ ht
+ have ht0:p•⁅X,T⁆=(p^2:ℕ)•X:=by unfold T;rw[lzs,sc',hi]
+ have hn':p•T≠0:=fun h=>c.nx (by rw[←ht0,←lie_nsmul,h,lie_zero])
+ have ct:nC (zmultiples T)=p^2:=by
+   rw[Nat.card_zmultiples];exact Hf (n:=1) (by simpa) (c.hp2 ht')
+ obtain⟨B,ib,sp⟩:=split (p:=p) (n:=1) (A:=H) (x:=⟨T,ht'⟩)
+   (fun a=>se' (c.hp2 a.property)) (by rw[p1'];exact fun h=>hn' (ca' Subtype.val h))
+ have cb:nC B=p:=by
+   apply Nat.eq_of_mul_eq_mul_left (ppo hp.out.pos 2)
+   conv_lhs=>rw[←ib]
+   rw[index_mul_card,c.hc,←psc]
+ obtain⟨y,hy,hne⟩:=outside (B:=B) (A:=⊥) (by rw[card_bot,cb];exact hp.out.one_lt)
+ refine⟨T,y,c,ht',y.property,?_,?_,ht0⟩
+ · exact ca' Subtype.val (show p•y=0 from adz'.mp
+     ((B.addOrderOf_dvd_natCard hy).trans cb.dvd))
+ · rintro⟨j,hj⟩
+   have hj':j•(⟨T,ht'⟩:H)=y:=se' hj
+   exact hne (hj'▸sp.2 j (by rwa[hj']))
+lemma Wm (h:Five L) {a x u:L} {k:ℤ} {D:ASg L} (hx:x∉D) (px:p•x=0) (du:u∈D) (da:⁅a,u⁆∈D)
+   (e:⁅a,x⁆=u+k•x) (hu:⁅a,⁅a,u⁆⁆=0):k•x=0:=by
+ let y:=⁅a,x⁆
+ let z:=⁅a,y⁆
+ have ey:z=⁅a,u⁆+k•y:=by unfold z y;conv_lhs=>rw[e,lad,lzs]
+ have py:p•y=0:=by unfold y;rw[←lie_nsmul,px,lie_zero]
+ have aux (v:L) (hn:v≠0) (hpv:p•v=0) (he:⁅a,v⁆=k•v):k•x=0:=by
+   apply kill px
+   exact (Int.dvd_neg.mp (Hy h a v (-k) (by rw[neg_smul,←lie_skew v a,he]) hn hpv))
+ by_cases hk:(p:ℤ)∣k
+ · exact kill px hk
+ have h1:y∉D:=fun hv=>hk (HO hx (by rw[px];exact D.zero_mem)
+   ((D.add_mem_cancel_left du).mp (e▸(show ⁅a,x⁆∈D from hv))))
+ have hz:z≠0:=fun h0=>hk (HO h1 (by rw[py];exact D.zero_mem)
+   ((D.add_mem_cancel_left da).mp (by rw[←ey,h0];exact D.zero_mem)))
+ exact aux z hz (by unfold z;rw[←lie_nsmul,py,lie_zero])
+     (by conv_lhs=>rw[ey,lad,hu,za',lzs])
+end High
+namespace High.Wl
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+ {X T Y:L} {H:LieSubalgebra ℤ L} (t:Wl p f X T Y H)
+include t
+omit hp in
+lemma nt:p•T≠0:=fun h=>t.nx (by rw[←t.norm,←lie_nsmul,h,lie_zero])
+lemma pt:p•p•T=0:=by rw[←ms0,←sq,t.hp2 t.ht]
+lemma pz:p•(p^2:ℕ)•X=0:=(t.kerSoc t.ez).2
+lemma cz (x:L):⁅x,(p^2:ℕ)•X⁆=0:=by rw[←lie_skew,(t.kerSoc t.ez).1,ngz]
+lemma coords {a:L} (ha:p•a=0):
+   ∃i j k:ℤ,a=i•(p^2:ℕ)•X+j•p•T+k•Y:=by
+ have:=t.root.small.finite
+ obtain⟨b,hb,pb,i,rfl⟩:=t.tors ha
+ have ct:nC (zmultiples T)=p^2:=by
+   rw[Nat.card_zmultiples];exact Hf (n:=1) (by rw[p1'];exact t.nt) (t.hp2 t.ht)
+ have he:zmultiples T⊔zmultiples Y=H.toSubmodule.toAddSubgroup:=
+   eq_of_le_of_card_ge (sup_le (zmultiples_le.mpr t.ht) (zmultiples_le.mpr t.hy)) (by
+     rw[HP t.ny (by rw[t.py];exact zero_mem _),ct,←psc];exact t.hc.le)
+ have hm:b∈zmultiples T⊔zmultiples Y:=he.ge hb
+ obtain⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩:=mem_sup.mp hm
+ change p•(j•T+k•Y)=0 at pb
+ rw[sa',sc' p j,sc' p k,t.py,sz0,a0'] at pb
+ obtain⟨l,rfl⟩:=Hw t.nt t.pt pb
+ exact⟨i,l,k,by change _+(((p:ℤ)*l)•T+k•Y)=_;rw[mc',ms0,nzs,add_assoc]⟩
+lemma outsideD:Y∉zmultiples ((p^2:ℕ)•X)⊔zmultiples (p•T):=by
+ intro hm
+ obtain⟨_,⟨i,hi⟩,_,⟨j,hj⟩,he⟩:=mem_sup.mp hm
+ rw[←hi,←hj] at he
+ change i•(p^2:ℕ)•X+j•p•T=Y at he
+ have e:i•(p^2:ℕ)•X=0:=t.kzero
+   (by rw[eq_sub_of_add_eq he];exact H.sub_mem t.hy (H.smul_mem _ (H.nsmul_mem t.ht _)))
+   (by rw[mz',t.ez,sz0])
+ rw[e,za'] at he
+ exact t.ny (he▸(zmultiples T).zsmul_mem ((zmultiples T).nsmul_mem (mem_zmultiples _) p) j)
+lemma act (a:L) (ha:⁅a,p•T⁆∈zmultiples ((p^2:ℕ)•X)):
+   ∃i j:ℤ,⁅a,Y⁆=i•(p^2:ℕ)•X+j•p•T:=by
+ obtain⟨i,j,k,e⟩:=t.coords (show p•⁅a,Y⁆=0 by rw[←lie_nsmul,t.py,lie_zero])
+ obtain⟨l,hl⟩:=ha
+ change l•(p^2:ℕ)•X=_ at hl
+ have h0:k•Y=0:=by
+   refine Wm t.root.small.five t.outsideD t.py ?_ ?_ e ?_
+   · exact mem_sup.mpr ⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩
+   · rw[lad,lzs,t.cz,sz0,za',lzs,←hl]
+     exact mem_sup.mpr ⟨_,⟨j*l,ms0 _ _ _⟩,0,zero_mem _,a0' _⟩
+   · rw[lad,lzs,t.cz,sz0,za',lzs,←hl,lzs,lzs,t.cz,sz0,sz0]
+ exact⟨i,j,by rwa[h0,a0'] at e⟩
+lemma brackets:⁅T,Y⁆=0∧∃d e:ℤ,⁅X,Y⁆=d•(p^2:ℕ)•X+e•p•T:=by
+ obtain⟨d,e,hxy⟩:=t.act X (by rw[lie_nsmul,t.norm];exact mem_zmultiples _)
+ refine⟨?_,d,e,hxy⟩
+ obtain⟨l,k,hty⟩:=t.act T (by rw[lie_nsmul,lie_self,sz0];exact zero_mem _)
+ have h0:l•(p^2:ℕ)•X=0:=t.kzero
+   (by rw[eq_sub_of_add_eq hty.symm];exact H.sub_mem (H.lie_mem t.ht t.hy) (H.smul_mem _ (H.nsmul_mem t.ht _)))
+   (by rw[mz',t.ez,sz0])
+ rw[h0,za'] at hty
+ obtain⟨i,j,c,hxt⟩:=t.coords (show p•(⁅X,T⁆-p•X)=0 by rw[smul_sub,t.norm,←ms0,←sq,ss'])
+ have a:⁅⁅X,T⁆,Y⁆=0:=by
+   rw[sub_eq_iff_eq_add.mp hxt]
+   simp only[adl,zsl,nsmul_lie,←lie_nsmul,
+     t.py,lie_zero,lie_self,sz0,a0']
+   rw[sq,ms0,t.py,sz0,lie_zero,sz0]
+ have b:⁅T,⁅X,Y⁆⁆=0:=by rw[hxy,lad,lzs,t.cz,lzs,lie_nsmul,lie_self,sz0,sz0,sz0,a0']
+ have eq:=leibniz_lie X T Y
+ rw[a,b,a0',hty,lzs,lie_nsmul,t.norm] at eq
+ rw[hty,kill t.pt (Hw t.nx t.pz eq)]
+end High.Wl
+namespace High
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q] {f:L→ₗ⁅ℤ⁆ Q}
+ {X T Y:L} {H:LieSubalgebra ℤ L}
+structure Wn (p:ℕ) {L:Type} [LR L] (X T Y:L) (c e:ℤ):Prop where
+ card:nC L=p^6
+ top:(p^2:ℕ)•X≠0
+ px:(p^3:ℕ)•X=0
+ pt:p•p•T=0
+ py:p•Y=0
+ xt:⁅X,T⁆=p•X+c•Y
+ xy:⁅X,Y⁆=e•p•T
+ ty:⁅T,Y⁆=0
+ unit:(e:Fp p)≠0
+namespace Wl
+variable (t:Wl p f X T Y H)
+include t
+lemma unit {d e:ℤ} (hxy:⁅X,Y⁆=d•(p^2:ℕ)•X+e•p•T):(e:Fp p)≠0:=by
+ have:=t.toThin.small.finite
+ have:=t.root.small.finite
+ intro he
+ rw[kill t.pt ((ZMod.intCast_zmod_eq_zero_iff_dvd e p).mp he),a0'] at hxy
+ let B:=(H.map f).toSubmodule.toAddSubgroup
+ let A:=lsoc p Q⊓B
+ have hy:f Y∈A:=by
+   refine⟨⟨?_,by rw[←mn',t.py,m0']⟩,⟨Y,t.hy,rfl⟩⟩
+   intro x
+   obtain⟨u,rfl⟩:=t.surj x
+   obtain⟨i,v,hv,rfl⟩:=t.hs.1 u
+   have vspan:zmultiples T⊔zmultiples Y=H.toSubmodule.toAddSubgroup:=by
+     apply eq_of_le_of_card_ge (sup_le (zmultiples_le.mpr t.ht) (zmultiples_le.mpr t.hy))
+     rw[HP t.ny (by rw[t.py];exact zero_mem _),Nat.card_zmultiples,
+       Hf (p:=p) (n:=1) (x:=T) (by rw[p1'];exact t.nt) (t.hp2 t.ht),←psc]
+     exact t.hc.le
+   obtain⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩:=mem_sup.mp (vspan.ge hv)
+   change ⁅f Y,f (i•X+(j•T+k•Y))⁆=0
+   rw[←f.map_lie,←lie_skew,adl,adl,zsl,zsl,zsl,lie_self,
+     t.brackets.1,hxy,sz0,sz0,a0',a0',mN',mz',mz',t.ez,sz0,sz0,ngz]
+ have ht:p•f T∈A:=⟨t.toThin.pow (f T) ,(H.map f).nsmul_mem ⟨T,t.ht,rfl⟩ _⟩
+ have hn:p•f T≠0:=fun e=>t.nt (t.kzero (H.nsmul_mem t.ht _) (by rw[mn',e]))
+ have ho:f Y∉zmultiples (p•f T):=by
+   rintro⟨i,hi⟩
+   change i•p•f T=f Y at hi
+   have eq:Y-i•p•T=0:=t.kzero (H.sub_mem t.hy (H.smul_mem _ (H.nsmul_mem t.ht _)))
+     (by rw[mS',mz',mn',hi,ss'])
+   exact t.ny ((sez.mp eq).symm▸(zmultiples T).zsmul_mem ((zmultiples T).nsmul_mem (mem_zmultiples _) p) i)
+ have cr:=Hj t.toThin.small ht hn hy ho
+ have eq:A=lsoc p Q:=eq_of_le_of_card_ge inf_le_left (by
+   rw[t.toThin.soc];exact (Nat.le_log_iff_pow_le hp.out.one_lt Nat.card_pos.ne').mp cr)
+ exact t.img.2 ((eq.ge (t.toThin.pow (f X))).2)
+lemma short:∃(x a y:L) (c e:ℤ),Wn p x a y c e:=by
+ obtain⟨hty,d,e,hxy⟩:=t.brackets
+ have he:=t.unit hxy
+ obtain⟨j,b,c,hxt⟩:=t.coords (show p•(⁅X,T⁆-p•X)=0 by rw[smul_sub,t.norm,←ms0,←sq,ss'])
+ let B:=b+c*d
+ let x:=X+B•T
+ let a:=T-j•p•T
+ let y:=Y-d•p•T
+ have pa:p•a=p•T:=by unfold a;rw[smul_sub,sc' p j,t.pt,sz0,s0']
+ have px:(p^2:ℕ)•x=(p^2:ℕ)•X:=by
+   unfold x;rw[sa',sc' (p^2:ℕ) B,t.hp2 t.ht,sz0,a0']
+ refine⟨x,a,y,c,e,t.root.1,by rw[px];exact t.nx,by rw[pow_succ',ms0,px,t.pz],
+   by rw[pa,t.pt],by unfold y;rw[smul_sub,t.py,sc' p d,t.pt,sz0,s0'],?_,?_,?_,he⟩
+ · unfold x a y B
+   rw[adl,lie_sub,lzs,lie_nsmul,t.norm,zsl,lie_sub,lzs,lie_nsmul,lie_self,
+     sz0,sz0,s0',sz0,a0',sub_eq_iff_eq_add.mp hxt]
+   module
+ · rw[pa]
+   unfold x y
+   rw[adl,lie_sub,lzs,lie_nsmul,t.norm,zsl,lie_sub,lzs,lie_nsmul,lie_self,
+     hty,sz0,sz0,s0',sz0,a0',hxy]
+   abel
+ · unfold a y
+   simp only[sub_lie,lie_sub,zsl,lzs,nsmul_lie,lie_nsmul,lie_self,hty,sz0,s0']
+end Wl
+end High
+namespace High.Wn
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {X T Y:L} {c e:ℤ}
+ (h:Wn p X T Y c e)
+include h
+omit hp in
+lemma pz:p•(p^2:ℕ)•X=0:=by rw[←ms0,←pow_succ',h.px]
+omit hp in
+lemma pxt:p•⁅X,T⁆=(p^2:ℕ)•X:=by
+ rw[h.xt,sa',sc' p c,h.py,sz0,a0',←ms0,←sq]
+omit hp in
+lemma pxy:p•⁅X,Y⁆=0:=by rw[←lie_nsmul,h.py,lie_zero]
+omit hp in
+lemma nt:p•T≠0:=fun he=>h.top (by rw[←h.pxt,←lie_nsmul,he,lie_zero])
+omit hp in
+lemma yt:⁅Y,T⁆=0:=by rw[←lie_skew,h.ty,ngz]
+omit hp in
+lemma yx:⁅Y,X⁆=-(e•p•T):=by rw[←lie_skew,h.xy]
+omit hp in
+lemma tx:⁅T,X⁆=-(p•X+c•Y):=by rw[←lie_skew,h.xt]
+omit hp in
+lemma eval (a b d i j k:ℤ):
+   ⁅a•X+b•T+d•Y,i•X+j•T+k•Y⁆=
+   (a*j-i*b)•(p•X+c•Y)+(a*k-i*d)•e•p•T:=by
+ simp only[adl,lad,zsl,lzs,h.yt,h.ty,h.yx,h.tx,h.xt,h.xy,lie_self,sz0]
+ module
+lemma central {a b d:ℤ} (hc:∀x:L,⁅x,a•X+b•T+d•Y⁆=0):
+   (p:ℤ)^2∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
+ have ht:=hc T
+ rw[lad,lad,lzs,lzs,lzs,lie_self,h.ty,sz0,sz0,
+   a0',a0',←lie_skew T X,smul_neg,neg_eq_zero] at ht
+ have ho:addOrderOf ⁅X,T⁆=p^2:=
+   Hf (n:=1) (by rw[p1',h.pxt];exact h.top)
+     (by rw[sq,ms0,h.pxt,h.pz])
+ rw[←addOrderOf_dvd_iff_zsmul_eq_zero,ho,ipw] at ht
+ have hx:=hc X
+ rw[lad,lad,lzs,lzs,lzs,lie_self,sz0,za'] at hx
+ have hh:=ca' (fun z=>p•z) hx
+ simp only[sa',sc' p b,sc' p d,h.pxt,h.pxy,sz0,a0'] at hh
+ obtain⟨j,rfl⟩:=Hw h.top h.pz hh
+ rw[mc' (p:ℤ),ms0,nzs,h.pxt,h.xy] at hx
+ have hd:=ca' (fun z=>⁅X,z⁆) hx
+ simp only[lad,lzs,lie_nsmul,lie_self,sz0,h.pxt,za',lie_zero] at hd
+ rw[←ms0] at hd
+ have dd:=((Nat.prime_iff_prime_int.mp hp.out).dvd_mul.mp (Hw h.top h.pz hd)).resolve_right
+   (mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h.unit)
+ rw[←ms0 d,kill h.pt (dvd_mul_of_dvd_left dd _),a0'] at hx
+ exact⟨ht,by rw[sq];exact mul_dvd_mul_left _ (Hw h.top h.pz hx),dd⟩
+lemma test {a b d:ℤ} (hz:a•X+b•T+d•Y=0):
+   (p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
+ obtain⟨-,hb,hd⟩:=h.central (a:=a) (b:=b) (d:=d) (by intro x;rw[hz,lie_zero])
+ have bt:b•T=0:=by
+   obtain⟨j,hj⟩:=hb
+   rw[hj,mc',ms0,sq,ms0,nzs,nzs,h.pt,sz0]
+ rw[bt,kill h.py hd,a0',a0',←addOrderOf_dvd_iff_zsmul_eq_zero,
+   Hf h.top h.px,ipw] at hz
+ exact⟨hz,hb,hd⟩
+end High.Wn
+namespace High.Mini
+abbrev V:=ℤ×ℤ×ℤ
+noncomputable def red (p:ℕ):V→+ZMod (p^3)×ZMod (p^2)×Fp p:=AddMonoidHom.mk'
+ (fun v=>(v.1,v.2.1,v.2.2)) (by intro a b;simp)
+noncomputable def M (p:ℕ) (_c _e:ℤ):=V ⧸ (red p).ker
+variable (p:ℕ) (c e:ℤ)
+noncomputable instance:ACg (M p c e):=inferInstanceAs (ACg (V ⧸ (red p).ker))
+noncomputable def q:V→+M p c e:=QuotientAddGroup.mk' _
+noncomputable def mk (x y z:ℤ):=q p c e (x,y,z)
+noncomputable def X:=mk p c e 1 0 0
+noncomputable def T:=mk p c e 0 1 0
+noncomputable def Y:=mk p c e 0 0 1
+noncomputable def U:=(p:ℤ)•X p c e+c•Y p c e
+noncomputable def D:=e•(p:ℤ)•T p c e
+lemma ker (a b d:ℤ):(a,b,d)∈(red p).ker↔(p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=by
+ change ((a:ZMod (p^3)),(b:ZMod (p^2)),(d:Fp p))=(0,0,0)↔_
+ rw[Prod.mk.injEq,Prod.mk.injEq,ZMod.intCast_zmod_eq_zero_iff_dvd,
+   ZMod.intCast_zmod_eq_zero_iff_dvd,ZMod.intCast_zmod_eq_zero_iff_dvd,ipw,ipw]
+lemma kernel (a b d:ℤ):mk p c e a b d=0↔(p:ℤ)^3∣a∧(p:ℤ)^2∣b∧(p:ℤ)∣d:=
+ (qez _).trans (ker p a b d)
+lemma cover (v:M p c e):∃a b d:ℤ,v=mk p c e a b d:=by
+ obtain⟨⟨a,b,d⟩,hv⟩:=QuotientAddGroup.mk'_surjective (red p).ker v
+ exact⟨a,b,d,hv.symm⟩
+lemma scale (i a b d:ℤ):i•mk p c e a b d=mk p c e (i*a) (i*b) (i*d):=by
+ unfold mk;rw[←mz'];simp
+lemma add (a b d x y z:ℤ):mk p c e a b d+mk p c e x y z=mk p c e (a+x) (b+y) (d+z):=
+ (mA' (q p c e) _ _).symm
+lemma expand (a b d:ℤ):mk p c e a b d=a•X p c e+b•T p c e+d•Y p c e:=by
+ simp only[X,T,Y,scale,add,mo1,mu0,a0',za']
+lemma px:((p:ℤ)^3)•X p c e=0:=by rw[X,scale,kernel];simp
+lemma pt:((p:ℤ)^2)•T p c e=0:=by rw[T,scale,kernel];simp
+lemma py:(p:ℤ)•Y p c e=0:=by rw[Y,scale,kernel];simp
+lemma pu:((p:ℤ)^2)•U p c e=0:=by
+ rw[U,sa',←ms0,←psc,px,sc' _ c,sq,ms0,py,sz0,sz0,a0']
+lemma pd:(p:ℤ)•D p c e=0:=by rw[D,sc' (p:ℤ) e,←ms0 (p:ℤ),←sq,pt,sz0]
+lemma card [hp:PP p]:nC (M p c e)=p^6:=by
+ have sur:Sur (red p):=by
+   rintro⟨x,y,z⟩
+   exact⟨(x.val,y.val,z.val),by change ((↑(x.val:ℤ):ZMod (p^3)),(↑(y.val:ℤ):ZMod (p^2)),(↑(z.val:ℤ):Fp p))=_;simp⟩
+ change nC (V ⧸ (red p).ker)=_
+ rw[←AddSubgroup.index_eq_card,AddSubgroup.index_ker,AddMonoidHom.range_eq_top.mpr sur,
+   AddSubgroup.card_top,ncp,ncp,ncz,ncz,ncz]
+ ring
+noncomputable instance [hp:PP p]:Finite (M p c e):=Nat.finite_of_card_ne_zero
+ (by rw[card];exact pow_ne_zero _ hp.out.ne_zero)
+end High.Mini
+namespace High.Mini
+variable (p:ℕ) (c e:ℤ)
+noncomputable def B (a b:V):M p c e:=
+ (a.1*b.2.1-b.1*a.2.1)•U p c e+(a.1*b.2.2-b.1*a.2.2)•D p c e
+lemma flip (a b:V):B p c e a b=-B p c e b a:=by unfold B;module
+noncomputable def bil:V→+V→+M p c e:=AddMonoidHom.mk' (fun a=>
+ AddMonoidHom.mk' (B p c e a) (by
+   intro b d
+   simp only[B,Prod.fst_add,Prod.snd_add]
+   module)) (by
+     intro a b
+     ext d
+     change B p c e (a+b) d=B p c e a d+B p c e b d
+     simp only[B,Prod.fst_add,Prod.snd_add];module)
+lemma vanish {a:V} (ha:a∈(red p).ker) (b:V):B p c e a b=0:=by
+ obtain⟨x,y,z⟩:=a
+ obtain⟨⟨u,rfl⟩,⟨v,rfl⟩,⟨w,rfl⟩⟩:=(ker p x y z).mp ha
+ calc
+   _=((p:ℤ)*u*b.2.1-b.1*v)•(((p:ℤ)^2)•U p c e)+
+       ((p:ℤ)^2*u*b.2.2-b.1*w)•((p:ℤ)•D p c e):=by unfold B;module
+   _=_:=by rw[pu,pd];simp
+noncomputable def bracket:M p c e→+M p c e→+M p c e:=
+ let f:V→+M p c e→+M p c e:=AddMonoidHom.mk' (fun a=>
+   QuotientAddGroup.lift (red p).ker (bil p c e a) (by
+     intro b hb
+     change B p c e a b=0
+     rw[flip,vanish p c e hb,ngz])) (by
+       intro a b
+       apply AddMonoidHom.ext
+       intro x
+       obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
+       exact DFunLike.congr_fun (mA' (bil p c e) a b) v)
+ QuotientAddGroup.lift (red p).ker f (by
+   intro a ha
+   apply AddMonoidHom.ext
+   intro x
+   obtain⟨v,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
+   exact vanish p c e ha v)
+lemma triple (x y z:V):bracket p c e (q p c e x) (bracket p c e (q p c e y) (q p c e z))=
+   (y.1*z.2.1-z.1*y.2.1)•((p:ℤ)•((-x.2.1)•U p c e)+c•(x.1•D p c e))+
+   (y.1*z.2.2-z.1*y.2.2)•(e•(p:ℤ)•(x.1•U p c e)):=by
+ change bracket p c e (q p c e x) (B p c e y z)=_
+ have a:bracket p c e (q p c e x) (X p c e)=(-x.2.1)•U p c e+(-x.2.2)•D p c e:=by
+   change B p c e x (1,0,0)=_;simp[B]
+ have b:bracket p c e (q p c e x) (T p c e)=x.1•U p c e:=by
+   change B p c e x (0,1,0)=_;simp[B]
+ have d:bracket p c e (q p c e x) (Y p c e)=x.1•D p c e:=by
+   change B p c e x (0,0,1)=_;simp[B]
+ rw[B,mA',mz',mz',U,D,mA',mz',mz',mz',mz',a,b,d]
+ rw[sa' (p:ℤ),sc' (p:ℤ) (-x.2.2),pd,sz0,a0']
+ rfl
+lemma skew (x y:M p c e):bracket p c e x y=-bracket p c e y x:=by
+ obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
+ obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker y
+ exact flip p c e a b
+noncomputable instance:LR (M p c e) where
+ bracket x y:=bracket p c e x y
+ add_lie x y z:=DFunLike.congr_fun (mA' (bracket p c e) x y) z
+ lie_add x y z:=mA' (bracket p c e x) y z
+ lie_self x:=by
+   obtain⟨a,b,d,rfl⟩:=cover p c e x
+   change B p c e (a,b,d) (a,b,d)=_
+   simp[B]
+ leibniz_lie x y z:=by
+   obtain⟨a,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker x
+   obtain⟨b,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker y
+   obtain⟨d,rfl⟩:=QuotientAddGroup.mk'_surjective (red p).ker z
+   change bracket p c e (q p c e a) (bracket p c e (q p c e b) (q p c e d))=
+     bracket p c e (bracket p c e (q p c e a) (q p c e b)) (q p c e d)+
+     bracket p c e (q p c e b) (bracket p c e (q p c e a) (q p c e d))
+   rw[skew p c e (bracket _ _ _ _ _),triple,triple,triple]
+   module
+end High.Mini
+namespace High.Mini
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {x t y:L} {c e:ℤ}
+ (h:Wn p x t y c e)
+noncomputable def image (h:Wn p x t y c e):M p c e→+L:=by
+ let f:V→+L:=AddMonoidHom.mk' (fun v=>
+   v.1•x+v.2.1•t+v.2.2•y) (by
+     intro a b;simp only[Prod.fst_add,Prod.snd_add,as'];abel)
+ refine QuotientAddGroup.lift (red p).ker f ?_
+ rintro⟨a,b,d⟩ hv
+ obtain⟨⟨i,rfl⟩,⟨j,rfl⟩,⟨k,rfl⟩⟩:=(ker p a b d).mp hv
+ change ((p:ℤ)^3*i)•x+((p:ℤ)^2*j)•t+((p:ℤ)*k)•y=0
+ rw[mc' _ i,mc' _ j,mc' _ k,ms0,ms0 j,ms0 k,←ipw]
+ simp only[sq,ms0 (p:ℤ),nzs,h.px,h.pt,h.py,sz0,a0']
+lemma HK (a b d:ℤ):image h (mk p c e a b d)=a•x+b•t+d•y:=rfl
+lemma lie (p:ℕ) (c e a b d i j k:ℤ):
+   ⁅mk p c e a b d,mk p c e i j k⁆=(a*j-i*b)•U p c e+(a*k-i*d)•D p c e:=rfl
+noncomputable def morph (h:Wn p x t y c e):M p c e→ₗ⁅ℤ⁆ L:=
+ ⟨(image h).toIntLinearMap,fun {a b}=>by
+   change image h ⁅a,b⁆=⁅image h a,image h b⁆
+   obtain⟨v,w,u,rfl⟩:=cover p c e a
+   obtain⟨v',w',u',rfl⟩:=cover p c e b
+   rw[lie,HK,HK,h.eval]
+   simp only[U,D,X,T,Y,mA',mz',HK,zs0,os1,za',a0',nzs,mn']⟩
+noncomputable def equiv (h:Wn p x t y c e):M p c e≃ₗ⁅ℤ⁆ L:=by
+ have:=Nat.finite_of_card_ne_zero (α:=L) (by rw[h.card];exact pow_ne_zero _ hp.out.ne_zero)
+ refine LieEquiv.ofBijective (morph h) ((nbi _).mpr
+   ⟨?_,(card p c e).trans h.card.symm⟩)
+ intro a b he
+ rw[←sez]
+ rw[←sez,←mS'] at he
+ change image h (a-b)=0 at he
+ obtain⟨v,w,u,eq⟩:=cover p c e (a-b)
+ rw[eq,HK] at he
+ rw[eq,kernel]
+ exact h.test he
+lemma frame (p:ℕ) [hp:PP p] (c e:ℤ) (he:(e:Fp p)≠0):
+   Wn p (X p c e) (T p c e) (Y p c e) c e:=by
+ refine⟨card p c e,?_,?_,?_,?_,?_,?_,?_,he⟩
+ · rw[←nzs,ipw,X,scale,ne_eq,kernel,mo1]
+   intro ht
+   exact (Nat.not_dvd_of_pos_of_lt (ppo hp.out.pos 2) (npt hp.out.one_lt
+     (by decide:2<3))) (Int.natCast_dvd_natCast.mp (by rw[ipw,ipw];exact ht.1))
+ · rw[←nzs,ipw,px]
+ · rw[←ms0,←sq,←nzs,ipw,pt]
+ · rw[←nzs,py]
+ · rw[X,T,lie];simp[U,X]
+ · rw[X,Y,lie];simp[D]
+ · rw[T,Y,lie];simp
+end High.Mini
+namespace High.Wn
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {X T Y:L} {c e:ℤ}
+ (h:Wn p X T Y c e)
+include h
+lemma new (u v:ℤ) {a d:ℤ} (hu:(u:Fp p)≠0)
+   (h1:(u:Fp p)*c=a*v) (h2:(u:Fp p)*v*e=d) (hd:(d:Fp p)≠0):
+   Wn p (u•X) T (v•Y) a d:=by
+ refine⟨h.card,by rw[sc'];exact HH h.pz h.top hu,
+   by rw[sc',h.px,sz0],h.pt,by rw[sc',h.py,sz0],?_,?_,
+   by rw[lzs,h.ty,sz0],hd⟩
+ · rw[zsl,h.xt,sa',sc' p u,←ms0 u c,←ms0 a v,HG (b:=a*v) h.py
+     (by rw[Int.cast_mul,Int.cast_mul];exact h1)]
+ · rw[zsl,lzs,h.xy,←ms0,←ms0]
+   exact HG h.pt (by rw[Int.cast_mul,Int.cast_mul];exact h2)
+lemma normalize (h5:5≤ p) {n:Fp p} (hn:¬IsSquare n):
+   ∃(i:BT) (x t y:L),Wn p x t y (cc i) (ee n i):=by
+ by_cases hc:(c:Fp p)=0
+ · exact⟨none,_,_,_,h.new 1 ((e:Fp p)⁻¹).val (by simp)
+     (by simp[cc,hc]) (by simp[ee,h.unit]) (eunit hn none)⟩
+ obtain⟨i,u,hu,he⟩:=Wo h5 hn _ (mn0 hc h.unit)
+ refine⟨some i,_,_,_,h.new u.val (u.val*c) (by simpa) ?_ ?_ (eunit hn _)⟩
+ · simp[cc]
+ · simp only[Int.cast_mul,Int.cast_natCast,ZMod.natCast_zmod_val]
+   rw[←he];ring
+end High.Wn
+namespace High.Wn
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] {X T Y:L} {c e:ℤ}
+ (h:Wn p X T Y c e)
+include h
+lemma span (x:L):∃a b d:ℤ,x=a•X+b•T+d•Y:=by
+ obtain⟨v,rfl⟩:=(Mini.equiv h).surjective x
+ obtain⟨a,b,d,rfl⟩:=Mini.cover p c e v
+ exact⟨a,b,d,rfl⟩
+lemma cz (x:L):⁅x,(p^2:ℕ)•X⁆=0:=by
+ obtain⟨a,b,d,rfl⟩:=h.span x
+ have hb:(p^2:ℕ)•⁅X,T⁆=0:=by rw[sq,ms0,h.pxt,h.pz]
+ have hd:(p^2:ℕ)•⁅X,Y⁆=0:=by rw[sq,ms0,h.pxy,sz0]
+ rw[←lie_skew,nsmul_lie,lad,lad,lzs,lzs,lzs,lie_self,sz0,za',sa',
+   sc' _ b,sc' _ d,hb,hd,sz0,sz0,a0',ngz]
+omit hp in
+lemma act (a b d i j:ℤ):
+   ⁅a•X+b•T+d•Y,i•(p•X+c•Y)+j•p•T⁆=
+   (j*a-i*b)•(p^2:ℕ)•X+(i*c*a*e)•p•T:=by
+ have u:⁅a•X+b•T+d•Y,p•X⁆=(-b)•(p^2:ℕ)•X:=by
+   rw[←lie_skew,nsmul_lie,lad,lad,lzs,lzs,lzs,lie_self,sz0,za',sa',
+     sc' _ b,sc' _ d,h.pxt,h.pxy,sz0,a0',neg_smul]
+ have v:⁅a•X+b•T+d•Y,p•T⁆=a•(p^2:ℕ)•X:=by
+   rw[lie_nsmul,adl,adl,zsl,zsl,zsl,h.yt,lie_self,sz0,
+     sz0,a0',a0',sc',h.pxt]
+ have w:⁅a•X+b•T+d•Y,Y⁆=a•e•p•T:=by
+   rw[adl,adl,zsl,zsl,zsl,h.ty,lie_self,h.xy,sz0,sz0,a0',a0']
+ rw[lad,lzs,lzs,lad,lzs,u,v,w]
+ module
+lemma act' (a b d i j:ℤ):
+   ⁅a•X+b•T+d•Y,i•(p^2:ℕ)•X+j•p•T⁆=
+   (j*a)•(p^2:ℕ)•X:=by
+ rw[lad,lzs,h.cz,sz0,za',lzs,lie_nsmul,adl,adl,zsl,
+   zsl,zsl,h.yt,lie_self,sz0,sz0,a0',a0',sc' p a,h.pxt,ms0]
+lemma five:Five L:=by
+ intro x y z w v
+ obtain⟨a,b,d,rfl⟩:=h.span x
+ obtain⟨i,j,k,rfl⟩:=h.span y
+ obtain⟨l,m,n,rfl⟩:=h.span z
+ obtain⟨r,s,t,rfl⟩:=h.span w
+ rw[h.eval,←ms0 (a*k-i*d),←lie_skew _ (l•X+m•T+n•Y),h.act,neg_lie,
+   ←lie_skew _ (r•X+s•T+t•Y),h.act',neg_neg,←lie_skew _ v,lzs,h.cz,sz0,ngz]
+lemma cube (a b d:ℤ) (y:L):
+   let x:=a•X+b•T+d•Y
+   ⁅x,⁅x,⁅x,y⁆⁆⁆=(a*a*(c*e))•p•⁅x,y⁆:=by
+ obtain⟨i,j,k,rfl⟩:=h.span y
+ dsimp only
+ rw[h.eval,←ms0 (a*k-i*d),h.act,h.act',sa',sc' p (a*j-i*b),
+   sc' p ((a*k-i*d)*e),h.pt,sz0,a0',sa',sc' p c,h.py,sz0,a0']
+ rw[←ms0 p,←sq]
+ module
+lemma invariant {x t y:L} {r s:ℤ} (g:Wn p x t y r s):
+   ∃u:Fp p,u≠0∧(r:Fp p)*s=u*u*((c:Fp p)*e):=by
+ obtain⟨a,b,d,hx⟩:=h.span x
+ have ca:(a:Fp p)≠0:=by
+   intro ha
+   have pt:(p^2:ℕ)•T=0:=by rw[sq,ms0,h.pt]
+   have py:(p^2:ℕ)•Y=0:=by rw[sq,ms0,h.py,sz0]
+   exact g.top (by rw[hx,sa',sa',sc' _ a,sc' _ b,sc' _ d,pt,py,
+                       kill h.pz ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp ha),sz0,sz0,a0',a0'])
+ refine⟨a,ca,?_⟩
+ have c1:=h.cube a b d t
+ dsimp only at c1
+ rw[←hx] at c1
+ have c2:⁅x,⁅x,⁅x,t⁆⁆⁆=(r*s)•(p^2:ℕ)•x:=by
+   rw[g.xt,lad,lie_nsmul,lie_self,sz0,za',lzs,g.xy,lzs,lzs,
+     lie_nsmul,g.pxt,ms0]
+ rw[c2,g.pxt,←sez,←sub_smul] at c1
+ have eq:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr (Hw g.top g.pz c1)
+ push_cast at eq
+ exact sez.mp eq
+end High.Wn
+namespace High.Wn
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L] {X T Y:L} {c e:ℤ}
+ (h:Wn p X T Y c e)
+include h
+omit [Finite L] in
+lemma small:Bf p L:=⟨h.card.dvd,h.five⟩
+lemma Wq [Be p]:ldeg p L=p^3:=by
+ have lo:p^3≤ ldeg p L:=le_of_not_gt fun e=>h.top (By h.small (a:=2) e _)
+ let A:=zmultiples T⊔zmultiples Y
+ have hny:Y∉zmultiples T:=by
+   rintro⟨i,hi⟩
+   change i•T=Y at hi
+   have hd:=(h.test (a:=0) (b:=i) (d:=-1) (by rw[hi];simp)).2.2
+   exact hp.out.ne_one (by simpa using (Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp
+     (show (p:ℤ)∣(↑(1:ℕ):ℤ) by simpa using hd))))
+ have ca:nC A=p^3:=by
+   unfold A
+   rw[HP hny (by rw[h.py];exact zero_mem _),Nat.card_zmultiples,
+     Hf (p:=p) (n:=1) (x:=T) (by rw[p1'];exact h.nt) (by rw[sq,ms0,h.pt]),←psc]
+ have hab:∀a∈A,∀b∈A,⁅a,b⁆∈A:=by
+   intro a ha b hb
+   obtain⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp ha
+   obtain⟨_,⟨k,rfl⟩,_,⟨l,rfl⟩,rfl⟩:=mem_sup.mp hb
+   change ⁅i•T+j•Y,k•T+l•Y⁆∈A
+   simp only[adl,lad,zsl,lzs,h.ty,h.yt,lie_self,sz0,a0']
+   exact A.zero_mem
+ refine lanti ((Hm h.small (asSub A hab) ?_).trans
+   (HW (by change _≤_*nC A;rw[ca,h.card,←pad]))) lo
+ intro z hz hm
+ obtain⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩:=mem_sup.mp (show z∈A from hm)
+ change i•T+j•Y=0
+ obtain⟨-,⟨a,rfl⟩,hd⟩:=h.central (a:=0) (b:=i) (d:=j) (fun x=>by
+   rw[zs0,za',←lie_skew,hz.1,ngz])
+ rw[kill h.py hd,a0',mc',ms0,sq,ms0,nzs,nzs,h.pt,sz0]
+noncomputable def ideal (h:Wn p X T Y c e):LieIdeal ℤ L where
+ carrier:=(zmultiples ((p^2:ℕ)•X):Set L)
+ zero_mem':=zero_mem _
+ add_mem':=fun a b=>AddSubgroup.add_mem _ a b
+ smul_mem':=fun n _ h=>AddSubgroup.zsmul_mem _ h n
+ lie_mem:=by
+   rintro a _ ⟨i,rfl⟩
+   change ⁅a,i•(p^2:ℕ)•X⁆∈_
+   rw[lzs,h.cz,sz0]
+   exact zero_mem _
+lemma hidden (H:LieSubalgebra ℤ L) (hi:lindex H≤ p^2) (hz:(p^2:ℕ)•X∈H):p•T∈H:=by
+ by_contra hn
+ rw[BI] at hi
+ obtain⟨-,hs⟩:=Hg (p:=p) (n:=1) (x:=T) (by rw[sq,ms0,h.pt]) _
+   (by rw[p1'];exact hn) hi
+ obtain⟨i,u,hu,hx⟩:=hs.1 X
+ obtain⟨j,v,hv,hy⟩:=hs.1 Y
+ have q:=h.py
+ rw[hy,sa',sc' p j] at q
+ have hj:j•p•T=0:=by
+   rw[←nzs,←ms0];apply hs.2
+   rw[ms0,nzs,eq_neg_of_add_eq_zero_left q]
+   exact H.neg_mem (H.nsmul_mem hv p)
+ obtain⟨d,rfl⟩:=Hw h.nt h.pt hj
+ have hm:e•p•T∈H:=by
+   have ht:⁅T,v⁆=0:=by have t:=h.ty;rwa[hy,lad,lzs,lie_self,sz0,za'] at t
+   have hh:⁅X,v⁆∈H:=by rw[hx,adl,zsl,ht,sz0,za'];exact H.lie_mem hu hv
+   rw[←h.xy,hy,lad,lzs,mc',ms0,nzs,h.pxt]
+   exact H.add_mem (H.smul_mem _ hz) hh
+ let l:ℤ:=((e:Fp p)⁻¹).val
+ have e':l•e•p•T=p•T:=by
+   rw[←ms0,HG (b:=1) h.pt,os1]
+   simp[l,h.unit]
+ exact hn (e'▸H.smul_mem l hm)
+end High.Wn
+namespace High.Wn
+open AddSubgroup
+variable {p:ℕ} [hp:PP p] {L:Type} [LR L] [Finite L] {X T Y:L} {c e:ℤ}
+ (h:Wn p X T Y c e)
+include h
+lemma sound [Be p]:Bc p L:=by
+ let Q:=L ⧸ h.ideal
+ let f:L→ₗ⁅ℤ⁆ Q:=⟨h.ideal.toSubmodule.mkQ,fun {_ _}=>rfl⟩
+ have sur:Sur f:=Submodule.mkQ_surjective _
+ have ker (u:L):f u=0↔u∈zmultiples ((p^2:ℕ)•X):=
+   Submodule.Quotient.mk_eq_zero h.ideal.toSubmodule
+ have sm:=h.small.image f sur
+ have:=sm.finite
+ have hz:f ((p^2:ℕ)•X)=0:=(ker _).mpr (mem_zmultiples _)
+ have nt:f (p•T)≠0:=by
+   intro he
+   obtain⟨i,hi⟩:=(ker _).mp he
+   change i•(p^2:ℕ)•X=p•T at hi
+   exact h.top (by rw[←h.pxt,←lie_nsmul,←hi,lzs,h.cz,sz0])
+ have sep:f (p•X)∉zmultiples (f (p•T)):=by
+   rintro⟨i,hi⟩
+   have he:f (p•X-i•p•T)=0:=by
+     change i•f (p•T)=f (p•X) at hi
+     rw[mS',mz',hi,ss']
+   obtain⟨j,hj⟩:=(ker _).mp he
+   change j•(p^2:ℕ)•X=_ at hj
+   have a:=ca' (fun v=>⁅T,v⁆) hj
+   simp only[lzs,h.cz,sz0,lie_sub,lie_nsmul,lie_self,s0'] at a
+   rw[←lie_skew T X,smul_neg,h.pxt,eq_comm,neg_eq_zero] at a
+   exact h.top a
+ have soc (a:L):f (p•a)∈lsoc p Q:=by
+   have p2:(p^2:ℕ)•a∈zmultiples ((p^2:ℕ)•X):=by
+     obtain⟨i,j,k,rfl⟩:=h.span a
+     have t:(p^2:ℕ)•T=0:=by rw[sq,ms0,h.pt]
+     have y:(p^2:ℕ)•Y=0:=by rw[sq,ms0,h.py,sz0]
+     rw[sa',sa',sc' _ i,sc' _ j,sc' _ k,t,y,sz0,sz0,a0',a0']
+     exact⟨i,rfl⟩
+   refine⟨?_,by rw[←mn',←ms0,←sq];exact (ker _).mpr p2⟩
+   intro u
+   obtain⟨v,rfl⟩:=sur u
+   obtain⟨i,j,k,rfl⟩:=h.span a
+   obtain⟨r,s,t,rfl⟩:=h.span v
+   rw[←f.map_lie,nsmul_lie,h.eval,sa',sc' p (i*s-r*j),sc' p (i*t-r*k),
+     sc' p e,h.pt,sz0,sz0,a0',←h.xt,h.pxt,mz',hz,sz0]
+ have layer (a:L):f (p•a)∈lLayer p Q 1:=
+   ⟨by rw[mn',p1'];exact BL sm _,soc a⟩
+ have ht:f (p•T)∈lLayer p Q 2:=by
+   refine⟨Bg.mpr ?_,soc T⟩
+   intro H hi
+   let A:=H.comap f
+   have ha:lindex A≤ p^2:=by
+     rw[BI] at hi ⊢
+     exact (H.toSubmodule.toAddSubgroup.index_comap_of_surjective (f:=(f:L→+Q)) sur).trans_le hi
+   exact h.hidden A ha (by change f _∈H;rw[hz];exact H.zero_mem)
+ refine⟨h.card,h.five,Q,_,f,sur,?_⟩
+ rw[h.Wq]
+ exact (Nat.lt_add_of_pos_right (ppo hp.out.pos _)).trans_le
+   (Hl sm (by decide:1≤2) ht nt (layer T) nt (layer X) sep)
+end High.Wn
+namespace High
+variable {p:ℕ} [hp:PP p] {L Q:Type} [LR L] [LR Q]
+ {X T Y:L} {c e:ℤ} {n:Fp p}
+omit hp in
+lemma Wn.move (h:Wn p X T Y c e) (f:L≃ₗ⁅ℤ⁆ Q):
+   Wn p (f X) (f T) (f Y) c e:=by
+ refine⟨(ncr (Equiv.ofBijective f f.bijective)).symm.trans h.card,?_,?_,?_,?_,?_,?_,?_,h.unit⟩
+ · rw[←mn'];exact fun he=>h.top (f.injective (by rwa[m0']))
+ · rw[←mn',h.px,m0']
+ · rw[←mn',←mn',h.pt,m0']
+ · rw[←mn',h.py,m0']
+ · rw[←f.map_lie,h.xt,mA',mn',mz']
+ · rw[←f.map_lie,h.xy,mz',mn']
+ · rw[←f.map_lie,h.ty,m0']
+abbrev smallM (n:Fp p) (i:BT):=Mini.M p (cc i) (ee n i)
+lemma uniqueS (hn:¬IsSquare n) {i j:BT} (f:smallM n i≃ₗ⁅ℤ⁆ smallM n j):i=j:=by
+ obtain⟨u,hu,he⟩:=(Mini.frame p (cc i) _ (eunit hn i)).invariant
+   ((Mini.frame p (cc j) _ (eunit hn j)).move f.symm)
+ exact Wp hn i j hu he
+lemma Wr [Be p] {f:L→ₗ⁅ℤ⁆ Q} (h5:5≤ p) (hn:¬IsSquare n) (w:Ho p f)
+   (he:∀x:Q,(p^2:ℕ)•x=0):∃i:BT,Nonempty (smallM n i≃ₗ⁅ℤ⁆ L):=by
+ have t:Tiny p f:=⟨w,w.thin h5 he⟩
+ by_cases hw:∀x:L,(p^2:ℕ)•x=0
+ · exact (t.noFlat h5 ⟨fun x=>⟨fun y=>by rw[nsmul_lie,t.flat hw],by rw[←ms0,←sq,hw]⟩,t.flat hw⟩).elim
+ push Not at hw
+ obtain⟨X,hx⟩:=hw
+ obtain⟨H,hc⟩:=t.compl hx
+ obtain⟨T,Y,ht⟩:=hc.triad h5
+ obtain⟨x,a,y,c,e,h⟩:=ht.short
+ obtain⟨i,u,v,w,h'⟩:=h.normalize h5 hn
+ exact⟨i,⟨Mini.equiv h'⟩⟩
+end High
+section
+open High
+namespace High
+variable {p:ℕ} [hp:PP p] [b:Be p]
+def item (n:Fp p):Idx p⊕ BT→ Type
+ | .inl i=>Model.M i
+ | .inr j=>smallM n j
+noncomputable instance (n:Fp p) (i:Idx p⊕ BT):LR (item n i):=by
+ cases i<;>unfold item<;>infer_instance
+include b
+lemma apart {n:Fp p} (hn:¬IsSquare n) (i:Idx p) (j:BT) (e:Model.M i≃ₗ⁅ℤ⁆ smallM n j):
+   False:=by
+ have h:=Mini.frame p (cc j) _ (eunit hn j)
+ exact (Model.strict i).ne ((BA (Model.small i) h.small e).trans h.Wq).symm
+lemma catalogue {n:Fp p} (hn:¬IsSquare n) (h5:5≤ p):
+   ∃C:Bd p true,nC C.I=2*p+8:=by
+ refine⟨{ I:=Idx p⊕ BT,obj:=item n,sound:=?_,part:=?_,inj:=?_,all:=?_ },?_⟩
+ · rintro (i|i)
+   · exact Model.sound i h5
+   · exact (Mini.frame p (cc i) _ (eunit hn i)).sound
+ · rintro (i|i)
+   · exact iff_of_true (Model.high i) rfl
+   · exact iff_of_true (Mini.frame p (cc i) _ (eunit hn i)).Wq.ge rfl
+ · rintro (i|i) (j|j) ⟨e⟩
+   · exact ca' Sum.inl (Model.unique j e).symm
+   · exact (apart hn i j e).elim
+   · exact (apart hn j i e.symm).elim
+   · exact ca' Sum.inr (uniqueS hn (i:=i) (j:=j) e)
+ · intro L l fin h hl
+   obtain⟨Q,lq,f,hs,⟨a,ha,eq⟩,_,hf,hlt⟩:=BF h5 h
+   have w:Ho p f:=⟨h,hs,eq▸pow_dvd_pow p ha,hf,hlt,hl.mpr rfl⟩
+   by_cases he:∃x:Q,(p^2:ℕ)•x≠0
+   · obtain⟨i,hi⟩:=HN w he
+     exact⟨.inl i,hi⟩
+   · push Not at he
+     obtain⟨i,hi⟩:=Wr h5 hn w he
+     exact⟨.inr i,hi⟩
+ · change nC (Idx p⊕ BT)=_
+   rw[Nat.card_sum,HI,show nC BT=3 by rw[ncf];decide]
+end High
+theorem high_count (p:ℕ) [PP p] [Be p] (h5:5≤ p):
+   ∃C:Bd p true,nC C.I=2*p+8:=by
+ obtain⟨n,hn⟩:=nsq h5
+ exact catalogue hn h5
+end
+namespace Laz
+open Subgroup
+open scoped commutatorElement IsMulCommutative
+variable {G:Type*} [Group G]
+def BS (r:ℤ) (G:Type*) [Group G]:=∀x:G,(x^r)^(12:ℤ)=x
+noncomputable def pre (r:ℤ) (x y:G):G:=
+ ((⁅x,y⁆^(-6:ℤ)*⁅y,⁅x,y⁆⁆*⁅x,⁅x,y⁆⁆⁻¹)^r)*(x*y)
+noncomputable def plus (r:ℤ) (x y:G):G:=
+ (pre r x y*(pre r x⁻¹ y⁻¹)⁻¹)^(6*r)
+abbrev lg (G:Type*) [Group G] (i:ℕ):=(⊤:Subgroup G).lowerCentralSeries i
+class BT (G:Type*) [Group G]:Prop where
+ eq:lg G 3=⊥
+namespace C3
+variable [BT G]
+lemma cent:lg G 2≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp BT.eq
+lemma ab:⁅lg G 1,lg G 1⁆=⊥:=by
+ apply commutator_commutator_eq_bot_of_rotate
+ · rw[commutator_comm ⊤ (lg G 1)]
+   exact BT.eq
+ · exact BT.eq
+local instance:IsMulCommutative (lg G 1):=
+ isMulCommutative_iff.mpr fun a b=>se' (mem_centralizer_iff.mp
+   (commutator_eq_bot_iff_le_centralizer.mp ab b.property) _ a.property)
+abbrev K (G:Type*) [Group G]:=Additive (lg G 1)
+noncomputable def v (a:K G):G:=a.toMul.val
+omit [BT G] in
+lemma vinj:Inj (v (G:=G)):=fun _ _ h=>Additive.toMul.injective (se' h)
+omit [BT G] in
+lemma va (a b:K G):v (a+b)=v a*v b:=rfl
+omit [BT G] in
+lemma vn (a:K G):v (-a)=(v a)⁻¹:=rfl
+omit [BT G] in
+lemma vz (n:ℤ) (a:K G):v (n•a)=(v a)^n:=rfl
+omit [BT G] in
+lemma v0:v (0:K G)=1:=rfl
+noncomputable def C (x y:G):K G:=Additive.ofMul ⟨⁅x,y⁆,commutator_mem_commutator (mem_top x) (mem_top y)⟩
+omit [BT G] in
+lemma vc (x y:G):v (C x y)=⁅x,y⁆:=rfl
+omit [BT G] in
+lemma swap (x y:G):C y x=-C x y:=vinj (commutatorElement_inv x y).symm
+lemma ck (a b:K G):C (v a) (v b)=0:=
+ vinj (ce1.mpr (ca' v (acm a b)))
+lemma cd (x:G) (a:K G):v (C x (v a))∈center G:=by
+ apply cent
+ change ⁅x,v a⁆∈⁅lg G 1,⊤⁆
+ rw[commutator_comm]
+ exact commutator_mem_commutator (mem_top x) a.toMul.property
+noncomputable def D (x:G):K G→+K G where
+ toFun a:=C x (v a)
+ map_zero':=by apply vinj;rw[vc,v0];simp
+ map_add' a b:=by
+   apply vinj
+   rw[va,va,vc,vc,vc]
+   have h:=mem_center_iff.mp (cd x b) (v a)
+   rw[vc] at h
+   rw[commutatorElement_mul_right_eq_mul_conj,ma' _ (v a) ⁅x,v b⁆,h,←ma',mul_inv_cancel_right]
+lemma dd (x y:G) (a:K G):D x (D y a)=0:=
+ vinj (ce1.mpr (mem_center_iff.mp (cd y a) x))
+lemma cv (x:G) (a:K G):C (v a) x=-D x a:=swap _ _
+lemma dv (a b:K G):D (v a) b=0:=ck a b
+lemma cm (x y z:G):C (x*y) z=C x z+C y z+D x (C y z):=by
+ rw[acm _ (D _ _),acm (C x z),←add_assoc]
+ apply vinj
+ simp only[va,D,AddMonoidHom.coe_mk,ZeroHom.coe_mk,vc]
+ rw[commutatorElement_mul_left_eq_conj_mul,←conj_eq_commutatorElement_mul];rfl
+lemma dm (x y:G) (a:K G):D (x*y) a=D x a+D y a:=by
+ change C (x*y) (v a)=_
+ rw[cm,show C y (v a)=D y a from rfl,dd,a0'];rfl
+lemma jac (x y z:G):D x (C y z)+D z (C x y)=D y (C x z):=by
+ have h:x*y=v (C x y)*(y*x):=by simp[vc,commutatorElement_def,ma']
+ have e:=ca' (fun t=>C t z) h
+ rw[cm,cm (v _),cv,dv,cm,a0'] at e
+ calc
+   _=(C x z+C y z+D x (C y z))+(D z (C x y)-C x z-C y z):=by abel
+   _=_:=by rw[e];abel
+noncomputable def F (r:ℤ) (x y:G):K G:=
+ r•((-6:ℤ)•C x y+D y (C x y)-D x (C x y))
+variable {r:ℤ}
+lemma BU (r:ℤ) (x y:G):pre r x y=v (F r x y)*(x*y):=by
+ unfold F pre
+ rw[vz,sub_eq_add_neg,va,va,vn,vz];rfl
+lemma cf (r:ℤ) (x y z:G):
+   C (pre r x y) z=C x z+C y z+D x (C y z)-D z (F r x y):=by
+ rw[BU,cm,cv,dv,cm,a0'];abel
+lemma df (r:ℤ) (x y:G) (a:K G):D (pre r x y) a=D x a+D y a:=by
+ rw[BU,dm,dv,dm,za']
+variable (hr:BS r G)
+include hr
+lemma cancel12:Inj (fun a:K G=>(12:ℤ)•a):=by
+ have h (a:K G):r•((12:ℤ)•a)=a:=by
+   rw[sc']
+   apply vinj
+   rw[vz,vz,hr]
+ exact Function.LeftInverse.injective (f:=fun a:K G=>(12:ℤ)•a) (g:=(r•·)) h
+lemma f12 (x y:G):
+   (12:ℤ)•F r x y=(-6:ℤ)•C x y+D y (C x y)-D x (C x y):=by
+ unfold F
+ apply vinj
+ rw[vz,vz,hr]
+lemma d6 (x y z:G):(6:ℤ)•D x (F r y z)=(-3:ℤ)•D x (C y z):=by
+ apply cancel12 hr
+ change (12:ℤ)•_=(12:ℤ)•_
+ rw[sc',←mz',f12 hr,mS',mA',mz',dd,dd]
+ abel
+lemma BV (x y:G):pre r x y=pre r y x:=by
+ have h:F r x y+C x y=F r y x:=by
+   apply cancel12 hr
+   simp only[sa',f12 hr,swap x y,mN'];abel
+ have e:x*y=v (C x y)*(y*x):=by simp[vc,commutatorElement_def,ma']
+ rw[BU,BU,e,←ma',←va,h]
+lemma BW (x y z:G):pre r (pre r x y) z=pre r x (pre r y z):=by
+ have h:F r (pre r x y) z+F r x y=F r x (pre r y z)+(D x (F r y z)+F r y z):=by
+   apply cancel12 hr
+   have j:=jac x y z
+   simp only[sa',f12 hr,cf,swap (pre r y z) x,df,swap x y,swap x z,mN',
+     mA',mS',dd]
+   simp only[sa',smul_sub,smul_neg,neg_smul,d6 hr]
+   rw[←mz' (D x) (12:ℤ),f12 hr,mS',mA',mz',dd,dd,←j]
+   abel
+ have e:x*v (F r y z)=v (D x (F r y z)+F r y z)*x:=by
+   rw[va,show v (D x (F r y z))=⁅x,v (F r y z)⁆ from rfl,←conj_eq_commutatorElement_mul,MulAut.conj_apply,inv_mul_cancel_right]
+ rw[BU,BU r x (pre r y z)]
+ have l:pre r x y*z=v (F r x y)*(x*(y*z)):=by rw[BU,ma',ma']
+ have m:x*pre r y z=v (D x (F r y z)+F r y z)*(x*(y*z)):=by
+   rw[BU,←ma',e,ma']
+ rw[l,m,←ma',←ma' (v (F r x (pre r y z))),←va,←va,h]
+end C3
+lemma BX (r:ℤ) {x y:G} (h:Commute x y):pre r x y=x*y:=by
+ simp[pre,h.commutator_eq]
+lemma BY {r:ℤ} (hr:BS r G) {x y:G} (h:Commute x y):plus r x y=x*y:=by
+ rw[plus,BX r h,BX r h.inv_left.inv_right,mul_inv_rev,inv_inv,inv_inv,←h.eq,
+   ←sq,←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,hr]
+lemma C3.correct [BT G] {r:ℤ} (hr:BS r G) (x y:G):plus r x y=pre r x y:=by
+ have h:pre r (pre r x y) (pre r x⁻¹ y⁻¹)=1:=by
+   rw[BW hr,←BW hr y,BV hr y,BW hr x⁻¹,BX r (Commute.refl y).inv_right,
+     mul_inv_cancel,BX r (Commute.one_right _),mo1,BX r (Commute.refl x).inv_right,mul_inv_cancel]
+ have e:pre r x⁻¹ y⁻¹=(pre r x y)⁻¹:=by
+   calc
+     _=pre r (pre r (pre r x y)⁻¹ (pre r x y)) (pre r x⁻¹ y⁻¹):=by
+         rw[BX r (Commute.refl _).inv_left,inv_mul_cancel,BX r (Commute.one_left _),om1]
+     _=_:=by rw[BW hr,h,BX r (Commute.one_right _),mo1]
+ rw[plus,e,inv_inv,←sq,←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,hr]
+end Laz
+namespace Laz
+open Subgroup
+open scoped commutatorElement
+variable {G J:Type*} [Group G] [Group J] {r:ℤ}
+lemma BZ (f:G→*J) (r:ℤ) (x y:G):
+   f (pre r x y)=pre r (f x) (f y):=by simp only[pre,mM',map_inv,map_zpow,map_commutatorElement]
+lemma Ya (f:G→*J) (r:ℤ) (x y:G):
+   f (plus r x y)=plus r (f x) (f y):=by simp only[plus,BZ,map_zpow,mM',map_inv]
+lemma Yb (r:ℤ) (x y:G):plus r x⁻¹ y⁻¹=(plus r x y)⁻¹:=by
+ rw[plus,plus,inv_inv,inv_inv,←inv_zpow,mul_inv_rev,inv_inv]
+lemma BS.inj (h:BS r G):Inj (fun x:G=>x^2):=by
+ have e (x:G):(x^2)^(6*r)=x:=by
+   rw[←zpow_natCast,←zpow_mul,show ((2:ℕ):ℤ)*(6*r)=r*12 by ring,zpow_mul,h]
+ exact Function.LeftInverse.injective (f:=fun x:G=>x^2) (g:=(·^(6*r))) e
+lemma Yc {S:Set G} (hs:closure S=⊤) (n:ℕ) {x:G}
+   (h:∀y∈S,⁅x,y⁆∈Subgroup.upperCentralSeries G n):x∈Subgroup.upperCentralSeries G (n+1):=by
+ let N:=Subgroup.upperCentralSeries G n
+ let q:=QuotientGroup.mk' N
+ have l:closure S≤(centralizer {q x}).comap q:=by
+   refine (closure_le _).mpr ?_
+   intro y hy
+   apply mem_centralizer_iff.mpr
+   rintro _ rfl
+   rw[←ce1,←map_commutatorElement]
+   exact (qeo _).mpr (h _ hy)
+ rw[hs] at l
+ intro y
+ apply (qeo (N:=N) _).mp
+ change q ⁅x,y⁆=1
+ rw[map_commutatorElement,ce1]
+ exact mem_centralizer_iff.mp (show q y∈centralizer {q x} from l (mem_top y)) _ rfl
+lemma Yd (S:Set J)
+   (h:∀a∈S,∀b∈S,∀c∈S,∀d∈S,⁅⁅⁅a,b⁆,c⁆,d⁆=1):
+   BT (closure S):=by
+ constructor
+ rw[lowerCentralSeries_eq_bot_iff_upperCentralSeries_eq_top,eq_top_iff,←closure_preimage_eq_top S]
+ refine (closure_le _).mpr ?_
+ intro a ha
+ apply Yc (closure_preimage_eq_top S) 2
+ intro b hb
+ apply Yc (closure_preimage_eq_top S) 1
+ intro c hc
+ apply Yc (closure_preimage_eq_top S) 0
+ intro d hd
+ exact (mem_bot.mpr (se' (h _ ha _ hb _ hc _ hd)))
+lemma flip1 {a b:G} (hc:⁅a,b⁆∈center G):⁅a,b⁻¹⁆=⁅a,b⁆⁻¹:=by
+ rw[commutatorElement_inv_right,←commutatorElement_inv,
+   mem_center_iff.mp ((center G).inv_mem hc) b⁻¹,ma',inv_mul_cancel,mo1]
+lemma flip2 {a b:G} (hc:⁅a,b⁆∈center G):⁅a⁻¹,b⁻¹⁆=⁅a,b⁆:=by
+ rw[commutatorElement_inv_left,←commutatorElement_inv,flip1 hc,inv_inv,
+   mem_center_iff.mp hc a⁻¹,ma',inv_mul_cancel,mo1]
+lemma Ye (N:Subgroup G) [N.Normal] {a b a':G}
+   (ha:∀z:G,⁅a⁻¹*a',z⁆∈N)
+   (hc:∀z:G,⁅⁅a,b⁆,z⁆∈N):
+   (QuotientGroup.mk' N) ⁅a',b⁻¹⁆=(QuotientGroup.mk' N) ⁅a,b⁆⁻¹:=by
+ let q:=QuotientGroup.mk' N
+ have c (w:G) (hw:∀z:G,⁅w,z⁆∈N):q w∈center _:=by
+   apply mem_center_iff.mpr
+   intro z
+   obtain⟨t,rfl⟩:=QuotientGroup.mk_surjective z
+   symm
+   change q w*q t=q t*q w
+   rw[←ce1,←map_commutatorElement]
+   exact (qeo _).mpr (hw t)
+ have h:=c _ hc
+ rw[map_commutatorElement] at h
+ have e:a'=a*(a⁻¹*a'):=(mul_inv_cancel_left _ _).symm
+ change q _=q _
+ conv_lhs=>rw[e,map_commutatorElement,mM',map_inv,commutatorElement_mul_left_eq_conj_mul,
+   (ce1.mpr (mem_center_iff.mp (c _ ha) _).symm),
+   mo1,mul_inv_cancel,om1,flip1 h]
+ rw[map_inv,map_commutatorElement]
+lemma flip4 (hg:lg G 4=⊥) (a b c d:G):
+   ⁅⁅⁅a⁻¹,b⁻¹⁆,c⁻¹⁆,d⁻¹⁆=⁅⁅⁅a,b⁆,c⁆,d⁆:=by
+ have t:⁅a,b⁆∈lg G 1:=commutator_mem_commutator (mem_top a) (mem_top b)
+ have u:⁅⁅a,b⁆,c⁆∈lg G 2:=commutator_mem_commutator t (mem_top c)
+ have v:lg G 3≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp hg
+ have e:⁅a,b⁆⁻¹*⁅a⁻¹,b⁻¹⁆∈lg G 2:=by
+   let q:=QuotientGroup.mk' (lg G 2)
+   apply QuotientGroup.eq.mp
+   change q _=q _
+   simp only[map_commutatorElement,map_inv]
+   symm
+   apply flip2
+   apply mem_center_iff.mpr
+   intro z
+   obtain⟨x,rfl⟩:=QuotientGroup.mk_surjective z
+   symm
+   change _*q x=q x*_
+   rw[←ce1,←map_commutatorElement,←map_commutatorElement]
+   exact (qeo _).mpr (commutator_mem_commutator t (mem_top x))
+ have f:=Ye (lg G 3) (a:=⁅a,b⁆) (a':=⁅a⁻¹,b⁻¹⁆) (b:=c)
+   (fun z=>commutator_mem_commutator e (mem_top z)) (fun z=>commutator_mem_commutator u (mem_top z))
+ have h:=v (QuotientGroup.eq.mp f.symm)
+ set X:=⁅⁅a,b⁆,c⁆
+ set Y:=⁅⁅a⁻¹,b⁻¹⁆,c⁻¹⁆
+ have w:⁅X,d⁆∈center G:=v (commutator_mem_commutator u (mem_top d))
+ have eq:Y=X⁻¹*((X⁻¹)⁻¹*Y):=(mul_inv_cancel_left _ _).symm
+ rw[eq,commutatorElement_mul_left_eq_conj_mul,
+   ce1.mpr (mem_center_iff.mp h _).symm,
+   mo1,mul_inv_cancel,om1,flip2 w]
+def diag (G:Type*) [Group G]:Subgroup (G×G) where
+ carrier:={p | p.1=p.2∧p.1∈center G}
+ one_mem':=⟨rfl,(center G).one_mem⟩
+ mul_mem':=fun ha hb=>⟨congrArg₂ (·*·) ha.1 hb.1,(center G).mul_mem ha.2 hb.2⟩
+ inv_mem':=fun ha=>⟨ca' Inv.inv ha.1,(center G).inv_mem ha.2⟩
+noncomputable instance:(diag G).Normal where
+ conj_mem p hp g:=by
+   have c:g*p=p*g:=by
+     apply pe'
+     · exact mem_center_iff.mp hp.2 _
+     · change g.2*p.2=p.2*g.2
+       rw[←hp.1];exact mem_center_iff.mp hp.2 _
+   rwa[c,mul_inv_cancel_right]
+noncomputable def tw (x:G):=(QuotientGroup.mk' (diag G)) (x,x⁻¹)
+abbrev H (G:Type*) [Group G]:=closure (Set.range (tw (G:=G)))
+noncomputable def t (x:G):H G:=⟨tw x,subset_closure ⟨x,rfl⟩⟩
+lemma Yf (hg:lg G 4=⊥):BT (H G):=by
+ apply Yd
+ rintro _ ⟨a,rfl⟩ _ ⟨b,rfl⟩ _ ⟨c,rfl⟩ _ ⟨d,rfl⟩
+ unfold tw
+ rw[←map_commutatorElement,←map_commutatorElement,←map_commutatorElement]
+ apply (qeo _).mpr
+ refine⟨(flip4 hg a b c d).symm,?_⟩
+ have v:lg G 3≤ center G:=commutator_top_right_eq_bot_iff_le_center.mp hg
+ exact v (commutator_mem_commutator (commutator_mem_commutator
+   (commutator_mem_commutator (mem_top a) (mem_top b)) (mem_top c)) (mem_top d))
+lemma tinj (hr:BS r G):Inj (t (G:=G)):=by
+ intro x y e
+ have h:x⁻¹*y=(x⁻¹)⁻¹*y⁻¹:=(show (x,x⁻¹)⁻¹*(y,y⁻¹)∈diag G from
+   QuotientGroup.eq.mp (ca' Subtype.val e)).1
+ apply hr.inj
+ change x^2=y^2
+ rw[sq,sq]
+ calc
+   _=x*((x⁻¹)⁻¹*y⁻¹)*y:=by simp[ma']
+   _=_:=by rw[←h,mul_inv_cancel_left]
+lemma tplus (r:ℤ) (x y:G):t (plus r x y)=plus r (t x) (t y):=by
+ apply se'
+ change tw _=(H G).subtype (plus _ _ _)
+ rw[Ya]
+ change tw _=plus r (tw x) (tw y)
+ unfold tw
+ rw[←Ya]
+ congr 1
+ apply pe'
+ · exact (Ya (MonoidHom.fst G G) r (x,x⁻¹) (y,y⁻¹)).symm
+ · exact (Yb r x y).symm.trans (Ya (MonoidHom.snd G G) r (x,x⁻¹) (y,y⁻¹)).symm
+lemma Yg (hr:BS r G):BS r (H G):=by
+ intro x
+ apply se'
+ change (x.val^r)^(12:ℤ)=x.val
+ obtain⟨⟨a,b⟩,h⟩:=QuotientGroup.mk'_surjective (diag G) x.val
+ rw[←h,←map_zpow,←map_zpow,show (((a,b)^r)^(12:ℤ))=(a,b) from pe' (hr a) (hr b)]
+class Yh (r:ℤ) (G:Type*) [Group G]:Prop where
+ roots:BS r G
+ four:lg G 4=⊥
+lemma Yi {r:ℤ} [h:Yh r G] (x y:G):plus r x y=plus r y x:=by
+ let:=Yf h.four
+ apply tinj h.roots
+ rw[tplus,tplus,C3.correct (Yg h.roots),C3.correct (Yg h.roots),C3.BV (Yg h.roots)]
+lemma Yj {r:ℤ} [h:Yh r G] (x y z:G):
+   plus r (plus r x y) z=plus r x (plus r y z):=by
+ let:=Yf h.four
+ apply tinj h.roots
+ simp only[tplus,C3.correct (Yg h.roots),C3.BW (Yg h.roots)]
+end Laz
+namespace Laz
+variable {L:Type*} [LR L] {r:ℤ}
+class Yk (r:ℤ) (L:Type*) [LR L]:Prop where
+ roots:∀x:L,(12:ℤ)•(r•x)=x
+ five:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0
+noncomputable def bch (x y:L):L:=
+ x+y+(6:ℤ)•⁅x,y⁆+(12:ℤ)•⁅⁅x,y⁆,y-x⁆-(72:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
+lemma skew (x y:L):⁅x,y⁆=-⁅y,x⁆:=by rw[lie_skew]
+lemma rightLie (x y z:L):⁅x,⁅y,z⁆⁆=⁅⁅x,y⁆,z⁆-⁅⁅x,z⁆,y⁆:=by
+ rw[leibniz_lie,skew y ⁅x,z⁆,sub_eq_add_neg]
+lemma jac3 (x y z:L):⁅⁅y,z⁆,x⁆=⁅⁅x,z⁆,y⁆-⁅⁅x,y⁆,z⁆:=by
+ rw[skew ⁅y,z⁆,rightLie];abel
+lemma jac4 (a b c d:L):⁅⁅⁅a,b⁆,c⁆,d⁆=⁅⁅⁅a,b⁆,d⁆,c⁆-⁅⁅⁅c,d⁆,a⁆,b⁆+⁅⁅⁅c,d⁆,b⁆,a⁆:=by
+ have h:=skew ⁅a,b⁆ ⁅c,d⁆
+ rw[rightLie,rightLie] at h
+ rw[←sub_add_cancel ⁅⁅⁅a,b⁆,c⁆,d⁆ ⁅⁅⁅a,b⁆,d⁆,c⁆,h];abel
+variable (r) [h:Yk r L]
+include h
+lemma five (x y z w v:L):⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0:=h.five _ _ _ _ _
+lemma Yl (x y z:L):⁅bch x y,z⁆=
+   ⁅x,z⁆+⁅y,z⁆+(6:ℤ)•⁅⁅x,y⁆,z⁆+(12:ℤ)•⁅⁅⁅x,y⁆,y-x⁆,z⁆:=by
+ simp only[bch,adl,sub_lie,zsl,five r,sz0,s0']
+lemma Ym (x y z:L):⁅x,bch y z⁆=
+   ⁅x,y⁆+⁅x,z⁆-(6:ℤ)•⁅⁅y,z⁆,x⁆-(12:ℤ)•⁅⁅⁅y,z⁆,z-y⁆,x⁆:=by
+ rw[skew,Yl r,skew y x,skew z x];abel
+set_option maxHeartbeats 1800000 in
+set_option maxRecDepth 4096 in
+lemma Yn (x y z:L):bch (bch x y) z=bch x (bch y z):=by
+ conv_lhs=>rw[bch]
+ conv_rhs=>rw[bch]
+ simp only[lie_sub,Yl r,Ym r,adl,sub_lie,zsl,
+   five r,sz0,a0',s0']
+ simp only[bch,adl,sub_lie,lad,lie_sub,lzs,zero_lie,
+   rightLie,five r,sz0,a0',s0']
+ simp only[jac4 x y y z,jac4 x y x z,jac3 x y z,sub_lie]
+ abel
+omit h in
+lemma cross (x y:L):⁅⁅⁅x,y⁆,y⁆,x⁆=⁅⁅⁅x,y⁆,x⁆,y⁆:=by
+ have t:=rightLie ⁅x,y⁆ x y
+ rw[lie_self,eq_comm,sez] at t
+ exact t.symm
+noncomputable def ex (x y:L):L:=y+(12:ℤ)•⁅x,y⁆-(72:ℤ)•⁅⁅x,y⁆,x⁆+(288:ℤ)•⁅⁅⁅x,y⁆,x⁆,x⁆
+noncomputable def cb (x y:L):L:=⁅x,y⁆-(6:ℤ)•(⁅⁅x,y⁆,x⁆+⁅⁅x,y⁆,y⁆)+
+ (24:ℤ)•(⁅⁅⁅x,y⁆,x⁆,x⁆+⁅⁅⁅x,y⁆,y⁆,y⁆)+(36:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
+set_option maxHeartbeats 900000 in
+lemma Yo (x y:L):bch (bch x y) (-x)=ex x y:=by
+ rw[bch]
+ simp only[lie_sub,lie_neg,Yl r,Ym r,adl,sub_lie,zsl,
+   neg_lie,five r,sz0,s0',lie_self,zero_lie]
+ simp only[bch,ex,skew y x,neg_lie,lie_neg,ngz,a0',za',zero_lie,lad,lie_sub,lzs,lie_self,rightLie,five r,sz0,s0',cross x y]
+ abel
+lemma Yp (x y:L):bch (ex x y) (-y)=(12:ℤ)•cb x y:=by
+ simp only[bch,ex,cb,lie_neg,lie_sub,lad,lzs,adl,sub_lie,neg_lie,zsl,
+   lie_self,zero_lie,five r,rightLie,sz0,a0',za',s0',ngz]
+ abel
+def Exp (_r:ℤ) (L:Type*):=L
+noncomputable def unexp (r:ℤ):Exp r L≃ L:=Equiv.refl _
+noncomputable def exp (r:ℤ):L≃ Exp r L:=(unexp r).symm
+omit h in
+lemma Yq {x y:L} (h:⁅x,y⁆=0):bch x y=x+y:=by simp[bch,h]
+noncomputable instance:Group (Exp r L) where
+ mul:=bch (L:=L)
+ one:=(0:L)
+ inv:=Neg.neg (α:=L)
+ mul_assoc:=Yn r (L:=L)
+ one_mul x:=by change bch (0:L) (unexp r x)=unexp r x;rw[Yq (zero_lie _),za']
+ mul_one x:=by change bch (unexp r x) (0:L)=unexp r x;rw[Yq (lie_zero _),a0']
+ inv_mul_cancel x:=by
+   change bch (-(unexp r x)) (unexp r x)=(0:L)
+   rw[Yq (by rw[neg_lie,lie_self,ngz]),neg_add_cancel]
+lemma Yr {x y:L} (hx:⁅x,y⁆=0):exp r x*exp r y=exp r (x+y):=
+ ca' (exp r) (Yq hx)
+lemma Ys (x:L):(exp r x)⁻¹=exp r (-x):=rfl
+lemma Yt:exp r (0:L)=1:=rfl
+lemma Yu (n:ℤ) (x:L):exp r x^n=exp r (n•x):=by
+ let f:Multiplicative ℤ→*Exp r L:={
+   toFun:=fun n=>exp r (n.toAdd•x)
+   map_one':=by change exp r ((0:ℤ)•x)=_;rw[zs0,Yt]
+   map_mul':=fun a b=>by
+     change exp r ((a.toAdd+b.toAdd)•x)=_
+     rw[as',Yr r (by rw[zsl,lzs,lie_self,sz0,sz0])] }
+ have e:=(map_zpow f (Multiplicative.ofAdd 1) n).symm
+ change exp r ((1:ℤ)•x)^n=exp r ((n•(1:ℤ))•x) at e
+ simpa using e
+open scoped commutatorElement in
+lemma Yv (x y:L):⁅exp r x,exp r y⁆=exp r ((12:ℤ)•cb x y):=by
+ rw[commutatorElement_def]
+ change exp r (bch (bch (bch x y) (-x)) (-y))=_
+ rw[Yo r,Yp r]
+end Laz
+namespace Laz
+open Subgroup
+open scoped commutatorElement
+variable {L:Type*} [LR L] (r:ℤ) [h:Yk r L]
+include h
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma Yw (x y z:L):cb ((12:ℤ)•cb x y) z=
+   (12:ℤ)•(⁅⁅x,y⁆,z⁆-(6:ℤ)•(⁅⁅⁅x,y⁆,x⁆,z⁆+⁅⁅⁅x,y⁆,y⁆,z⁆+⁅⁅⁅x,y⁆,z⁆,z⁆)):=by
+ simp only[cb,lie_sub,lad,lzs,adl,sub_lie,zsl,
+   zero_lie,five r,rightLie,sz0,a0',za',s0']
+ abel
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma Yx (x y z w u:L):
+   ⁅⁅⁅⁅exp r x,exp r y⁆,exp r z⁆,exp r w⁆,exp r u⁆=1:=by
+ simp only[Yv r,Yw r]
+ simp only[lie_sub,lad,lzs,adl,sub_lie,zsl,
+   zero_lie,five r,rightLie,sz0,a0',s0',Yt r]
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma Yy:Yh r (Exp r L) where
+ roots x:=by
+   obtain⟨a,rfl⟩:=(exp r (L:=L)).surjective x
+   rw[Yu,Yu,h.roots]
+ four:=by
+   rw[lowerCentralSeries_eq_bot_iff_upperCentralSeries_eq_top,eq_top_iff]
+   intro x _ y z w u
+   exact mem_bot.mpr (Yx r (unexp r x) (unexp r y) (unexp r z) (unexp r w) (unexp r u))
+noncomputable def fixB (x y:L):L:=
+ (-6:ℤ)•⁅x,y⁆+(48:ℤ)•⁅⁅x,y⁆,x⁆+(24:ℤ)•⁅⁅x,y⁆,y⁆-
+   (288:ℤ)•⁅⁅⁅x,y⁆,x⁆,x⁆-(216:ℤ)•⁅⁅⁅x,y⁆,x⁆,y⁆
+noncomputable def defect (x y:L):L:=
+ (72:ℤ)•(⁅⁅⁅x,y⁆,y⁆,y⁆-⁅⁅⁅x,y⁆,x⁆,x⁆)
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma Yz (x y:L):
+   (⁅exp r x,exp r y⁆^(-6:ℤ)*⁅exp r y,⁅exp r x,exp r y⁆⁆*
+     ⁅exp r x,⁅exp r x,exp r y⁆⁆⁻¹)^r=exp r (fixB x y):=by
+ rw[←commutatorElement_inv ⁅exp r x,exp r y⁆ (exp r y),commutatorElement_inv (exp r x) ⁅_,_⁆,
+   Yv,Yv,Yv,Ys,Yu,Yw r,Yw r]
+ rw[Yr,Yr,Yu]
+ · congr 1
+   rw[←h.roots (fixB x y),sc' (12:ℤ) r]
+   apply ca' (r•·)
+   simp only[fixB,cb,cross x y]
+   abel
+ all_goals
+   simp only[cb,lie_neg,lie_sub,lad,lzs,adl,sub_lie,neg_lie,zsl,
+     zero_lie,five r,rightLie,sz0,a0',s0',ngz]
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma YA (x y:L):bch (fixB x y) (bch x y)=x+y+defect x y:=by
+ rw[bch]
+ simp only[lie_sub,Ym r,adl,sub_lie,zsl,five r,
+   sz0,s0']
+ simp only[bch,fixB,defect,lie_sub,lad,lzs,adl,sub_lie,zsl,
+   lie_self,zero_lie,lie_zero,five r,rightLie,sz0,a0',s0',cross x y]
+ abel
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma YB (x y:L):pre r (exp r x) (exp r y)=exp r (x+y+defect x y):=by
+ rw[pre,Yz r,←YA r];rfl
+set_option maxHeartbeats 1200000 in
+set_option maxRecDepth 4096 in
+lemma YC (x y:L):plus r (exp r x) (exp r y)=exp r (x+y):=by
+ rw[plus,Ys,Ys,YB,YB,Ys,Yr,Yu]
+ · have e:defect (-x) (-y)=defect x y:=by simp only[defect,neg_lie,lie_neg,neg_neg]
+   rw[e,show x+y+defect x y+-(-x+-y+defect x y)=(2:ℤ)•(x+y) by abel,
+     ←ms0,show 6*r*2=12*r by ring,ms0,h.roots]
+ · have t (a b c:L):⁅defect a b,c⁆=0:=by
+     simp only[defect,zsl,sub_lie,five r,s0',sz0]
+   rw[lie_neg,adl,t,lad,skew _ (defect _ _),t,show-x+-y=-(x+y) by abel,
+     lie_neg,lie_self];abel
+end Laz
+namespace Laz
+open Subgroup
+variable {G J:Type*} [Group G] [Group J] (r:ℤ)
+lemma BS.YD {r:ℤ} (hr:BS r G) (f:G→*J) (hf:Sur f):BS r J:=by
+ intro x
+ obtain⟨y,rfl⟩:=hf x
+ rw[←map_zpow,←map_zpow,hr]
+lemma YE (H:Subgroup G) {x y:G} (hx:x∈H) (hy:y∈H):plus r x y∈H:=by
+ rw[←show H.subtype ⟨x,hx⟩=x from rfl,←show H.subtype ⟨y,hy⟩=y from rfl,←Ya]
+ exact Subtype.property _
+variable [h:Yh r G]
+def Log (_r:ℤ) (G:Type*):=G
+noncomputable def log:G≃ Log r G:=Equiv.refl _
+noncomputable def back:Log r G≃ G:=(log r).symm
+noncomputable instance:ACg (Log r G) where
+ add:=plus (G:=G) r
+ zero:=(1:G)
+ neg:=Inv.inv (α:=G)
+ add_assoc:=Yj (G:=G)
+ add_comm:=Yi (G:=G)
+ zero_add x:=(BY h.roots (Commute.one_left (back r x))).trans (om1 _)
+ add_zero x:=(BY h.roots (Commute.one_right (back r x))).trans (mo1 _)
+ neg_add_cancel x:=(BY h.roots (Commute.refl (back r x)).inv_left).trans (inv_mul_cancel _)
+ nsmul n x:=back r x^n
+ nsmul_zero x:=p0' (back r x)
+ nsmul_succ n x:=(psc (back r x) n).trans (BY h.roots ((Commute.refl _).pow_left n)).symm
+ zsmul n x:=back r x^n
+ zsmul_zero' x:=zpow_zero (back r x)
+ zsmul_succ' n x:=by
+   change back r x^((n.succ:ℕ):ℤ)=plus r (back r x^(n:ℤ)) (back r x)
+   rw[zpow_natCast,zpow_natCast,psc,BY h.roots ((Commute.refl _).pow_left _)]
+ zsmul_neg' n x:=by
+   change back r x^Int.negSucc n=(back r x^((n.succ:ℕ):ℤ))⁻¹
+   rw[zpow_natCast,zpow_negSucc]
+lemma log_pow (x:G) (n:ℕ):log r (x^n)=n•log r x:=rfl
+noncomputable def layer (i:ℕ):ASg (Log r G) where
+ carrier:={x | back r x∈lg G i}
+ zero_mem':=(lg G i).one_mem
+ add_mem':=fun a b=>YE r (lg G i) a b
+ neg_mem':=fun a=>(lg G i).inv_mem a
+noncomputable def linear (f:G→*G):AddMonoid.End (Log r G) where
+ toFun x:=log r (f (back r x))
+ map_add' x y:=ca' (log r) (Ya f r (back r x) (back r y))
+ map_zero':=ca' (log r) (map_one f)
+noncomputable def delta (x:G):AddMonoid.End (Log r G):=linear r (MulAut.conj x).toMonoidHom-1
+open scoped commutatorElement in
+lemma YF (x:G) (i:ℕ) (y:Log r G) (hy:y∈layer r i):
+   delta r x y∈layer r (i+1):=by
+ let N:=lg G (i+1)
+ let q:=QuotientGroup.mk' N
+ have e:q ⁅x,back r y⁆=1:=by
+   apply (qeo _).mpr
+   change ⁅_,_⁆∈⁅lg G i,⊤⁆
+   rw[commutator_comm]
+   exact commutator_mem_commutator (mem_top x) hy
+ change plus r (MulAut.conj x (back r y)) (back r y)⁻¹∈N
+ apply (qeo _).mp
+ change q _=1
+ have hr:=h.roots.YD q (QuotientGroup.mk'_surjective _)
+ rw[Ya,conj_eq_commutatorElement_mul,mM',e,om1,map_inv,
+   BY hr (Commute.refl _).inv_right,mul_inv_cancel]
+noncomputable def ops:NonUnitalSubring (AddMonoid.End (Log r G)) where
+ carrier:={f | ∀i:ℕ,∀x∈layer r i,f x∈layer r (i+1)}
+ zero_mem':=fun _ _ _=>AddSubgroup.zero_mem _
+ add_mem':=fun a b i x hx=>AddSubgroup.add_mem _ (a i x hx) (b i x hx)
+ neg_mem':=fun a i x hx=>AddSubgroup.neg_mem _ (a i x hx)
+ mul_mem':=fun a b i x hx=>a i _ (Subgroup.lowerCentralSeries_antitone (⊤:Subgroup G) (Nat.le_succ i) (b i x hx))
+abbrev Op (r:ℤ) (G:Type*) [Group G] [Yh r G]:=↥(ops (G:=G) r)
+noncomputable def dif (x:G):Op r G:=⟨delta r x,YF r x⟩
+lemma op4 (a b c d:Op r G):a*(b*(c*d))=0:=by
+ apply se'
+ apply AddMonoidHom.ext
+ intro v
+ have t:=a.property 3 _ (b.property 2 _ (c.property 1 _ (d.property 0 v (mem_top (back r v)))))
+ change back r (a.val (b.val (c.val (d.val v))))∈lg G 4 at t
+ rw[h.four,mem_bot] at t
+ exact t
+lemma op12 (a:Op r G):(12:ℤ)•(r•a)=a:=by
+ apply se'
+ apply AddMonoidHom.ext
+ intro v
+ exact h.roots (back r (a.val v))
+end Laz
+namespace Laz
+variable {G:Type*} [Group G] (r:ℤ) [h:Yh r G]
+noncomputable instance:LR (Op r G) where
+ add_lie _ _ _:=by simp only[Ring.lie_def,add_mul,mul_add];abel
+ lie_add _ _ _:=by simp only[Ring.lie_def,add_mul,mul_add];abel
+ lie_self:=by simp only[Ring.lie_def,ss',implies_true]
+ leibniz_lie _ _ _:=by simp only[Ring.lie_def,sub_mul,mul_sub,ma'];abel
+noncomputable instance:Yk r (Op r G) where
+ roots:=op12 r
+ five a b c d e:=by
+   simp only[Ring.lie_def,sub_mul,mul_sub,ma',op4 r,mu0,zm0,s0']
+noncomputable def polynomial (a:Op r G):Op r G:=
+ (12:ℤ)•a+(72:ℤ)•(a*a)+(288:ℤ)•(a*(a*a))
+noncomputable def inversePoly (a:Op r G):Op r G:=
+ r•(r•((12:ℤ)•a-(6:ℤ)•(a*a)+(4:ℤ)•(a*(a*a))))
+lemma YG (a:Op r G):inversePoly r (polynomial r a)=a:=by
+ have t (x:Op r G):r•((12:ℤ)•x)=x:=by rw[sc',op12]
+ unfold inversePoly
+ conv_rhs=>rw[←t a,←t ((12:ℤ)•a)]
+ apply ca' (r•·)
+ apply ca' (r•·)
+ simp only[polynomial,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,ma',op4 r,mu0,sz0,a0']
+ abel
+set_option maxHeartbeats 1200000 in
+lemma YH (a b:Op r G):polynomial r (bch a b)=
+   polynomial r a+polynomial r b+polynomial r a*polynomial r b:=by
+ have t:⁅⁅⁅a,b⁆,a⁆,b⁆=0:=by
+   simp only[Ring.lie_def,sub_mul,mul_sub,ma',op4 r,s0']
+ let l:=a+b
+ let q:=(6:ℤ)•⁅a,b⁆
+ let c:=(12:ℤ)•⁅⁅a,b⁆,b-a⁆
+ have e:bch a b=l+q+c:=by rw[bch,t,sz0,s0']
+ have f:bch a b*bch a b=l*l+l*q+q*l:=by
+   rw[e]
+   simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
+     ma',op4 r,mu0,sz0,s0',a0']
+   abel
+ have g:bch a b*(bch a b*bch a b)=l*(l*l):=by
+   rw[f,e]
+   simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
+     ma',op4 r,mu0,sz0,s0',a0']
+ unfold polynomial
+ rw[g,f,e]
+ simp only[l,q,c,Ring.lie_def,sub_mul,mul_sub,mul_add,add_mul,mul_smul_comm,smul_mul_assoc,
+   ma',op4 r,mu0,sz0,a0']
+ abel
+lemma YI (x y:G):dif r (x*y)=dif r x+dif r y+dif r x*dif r y:=by
+ apply se'
+ have e:linear r (MulAut.conj (x*y)).toMonoidHom=
+     linear r (MulAut.conj x).toMonoidHom*linear r (MulAut.conj y).toMonoidHom:=by
+   ext v
+   change log r (MulAut.conj (x*y) (back r v))=
+     log r (MulAut.conj x (MulAut.conj y (back r v)))
+   rw[mM'];rfl
+ change delta r (x*y)=delta r x+delta r y+delta r x*delta r y
+ unfold delta
+ rw[e,sub_mul,mul_sub,mo1,om1];abel
+variable [Finite G]
+noncomputable instance:Finite (Log r G):=Finite.of_equiv G (log r)
+lemma YJ (a:Op r G):polynomial r (inversePoly r a)=a:=by
+ have hi:Inj (polynomial r (G:=G)):=
+   Function.LeftInverse.injective (g:=inversePoly r) (YG r)
+ have:Finite (AddMonoid.End (Log r G)):=
+   foi (fun f:AddMonoid.End (Log r G)=>(f:Log r G→ Log r G))
+     (fun _ _ e=>AddMonoidHom.ext (cf' e))
+ obtain⟨b,rfl⟩:=Finite.surjective_of_injective hi a
+ rw[YG]
+noncomputable def ad (x:G):Op r G:=inversePoly r (dif r x)
+noncomputable def Ad:G→*Exp r (Op r G):=MonoidHom.mk' (fun x=>exp r (ad r x))<| by
+ intro x y
+ change exp r (ad r (x*y))=exp r (bch (ad r x) (ad r y))
+ apply ca' (exp r)
+ apply Function.LeftInverse.injective (g:=inversePoly r) (YG r)
+ unfold ad
+ rw[YH,YJ,YJ,YJ,YI]
+omit [Finite G] in
+lemma YK (x:G):(ad r x).val (log r x)=0:=by
+ have d:(dif r x).val (log r x)=0:=by
+   change log r (x*x*x⁻¹)-log r x=0
+   rw[mul_inv_cancel_right,ss']
+ let a:=(dif r x).val
+ change r•(r•((12:ℤ)•a (log r x)-(6:ℤ)•a (a (log r x))+
+   (4:ℤ)•a (a (a (log r x)))))=0
+ simp only[a,d,m0',sz0,s0',a0']
+end Laz
+namespace Laz
+variable {L:Type*} [LR L] (r:ℤ) [h:Yk r L]
+noncomputable def de (x y:L):=ex x y-y
+include h in
+set_option maxHeartbeats 900000 in
+lemma recover (x y:L):
+   r•(r•((12:ℤ)•de x y-(6:ℤ)•de x (de x y)+
+     (4:ℤ)•de x (de x (de x y))))=⁅x,y⁆:=by
+ have e (a b:L):de a b=
+     (12:ℤ)•⁅a,b⁆-(72:ℤ)•⁅⁅a,b⁆,a⁆+(288:ℤ)•⁅⁅⁅a,b⁆,a⁆,a⁆:=by
+   unfold de ex;abel
+ have t (v:L):r•((12:ℤ)•v)=v:=by rw[sc',h.roots]
+ conv_rhs=>rw[←t ⁅x,y⁆,←t ((12:ℤ)•⁅x,y⁆)]
+ apply ca' (r•·)
+ apply ca' (r•·)
+ have k (a:L):de x a=
+     -(12:ℤ)•⁅a,x⁆+(72:ℤ)•⁅⁅a,x⁆,x⁆-(288:ℤ)•⁅⁅⁅a,x⁆,x⁆,x⁆:=by
+   rw[e,skew x a,neg_lie,neg_lie];abel
+ simp only[e x y,k,adl,sub_lie,zsl,five r,zero_lie,sz0,s0',a0']
+ abel
+end Laz
+namespace Laz
+variable {G:Type*} [Group G] {L:Type*} [LR L] (r:ℤ)
+   [h:Yh r G] [k:Yk r L]
+lemma YL (x y:L):MulAut.conj (exp r x) (exp r y)=exp r (ex x y):=
+ ca' (exp r) (Yo r x y)
+noncomputable def induced (f:G→*Exp r L):Log r G→+L where
+ toFun x:=unexp r (f (back r x))
+ map_zero':=by change unexp r (f 1)=0;rw[map_one];rfl
+ map_add' x y:=by
+   let a:=unexp r (f (back r x))
+   let b:=unexp r (f (back r y))
+   change unexp r (f (plus r (back r x) (back r y)))=a+b
+   rw[Ya]
+   exact ca' (unexp r) (YC r a b)
+include k in
+lemma YM (F:Log r G→+L)
+   (he:∀x:G,∀y:Log r G,F ((dif r x).val y)=de (F (log r x)) (F y))
+   (x:G) (y:Log r G):F ((ad r x).val y)=⁅F (log r x),F y⁆:=by
+ let a:=(dif r x).val
+ change F (r•(r•((12:ℤ)•a y-(6:ℤ)•a (a y)+(4:ℤ)•a (a (a y)))))=_
+ simp only[a,mz',mA',mS',he]
+ exact recover r _ _
+lemma YN (f:G→*Exp r L) (x:G) (y:Log r G):
+   induced r f ((ad r x).val y)=⁅induced r f (log r x),induced r f y⁆:=by
+ apply YM r
+ intro g v
+ let a:=unexp r (f g)
+ let b:=unexp r (f (back r v))
+ change induced r f (log r (g*back r v*g⁻¹)-v)=ex a b-b
+ rw[mS']
+ change unexp r (f (g*back r v*g⁻¹))-b=ex a b-b
+ rw[mM' f,mM' f,map_inv f]
+ exact ca' (fun w=>unexp r w-b) (YL r a b)
+variable [Finite G]
+noncomputable def bracket (x y:Log r G):Log r G:=(ad r (back r x)).val y
+noncomputable instance:LR (Log r G) where
+ bracket:=bracket r
+ add_lie x y z:=ca' (fun a:Op r G=>a.val z) (mA' (induced r (Ad r (G:=G))) x y)
+ lie_add x y z:=mA' ((ad r (back r x)).val) y z
+ lie_self x:=YK r (back r x)
+ leibniz_lie x y z:=by
+   have e:=YN r (Ad r (G:=G)) (back r x) y
+   have j:=ca' (fun a:Op r G=>a.val z) e
+   change bracket r (bracket r x y) z=
+     bracket r x (bracket r y z)-bracket r y (bracket r x z) at j
+   exact (eq_sub_iff_add_eq.mp j).symm
+noncomputable instance log_prepared:Yk r (Log r G) where
+ roots x:=h.roots (back r x)
+ five x y z w v:=by
+   rw[skew _ v,skew _ w,skew _ z,lie_neg,lie_neg,lie_neg,neg_neg]
+   have m:=ca' (fun a:Op r G=>a.val y)
+     (op4 r (ad r (back r v)) (ad r (back r w)) (ad r (back r z)) (ad r (back r x)))
+   change ⁅v,⁅w,⁅z,⁅x,y⁆⁆⁆⁆=0 at m
+   simp only[m,ngz]
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 1000000 in
+lemma YO (x y:G):log r (MulAut.conj x y)=ex (log r x) (log r y):=by
+ have e:polynomial r (ad r x)=dif r x:=YJ r _
+ have t:=ca' (fun a:Op r G=>a.val (log r y)) e
+ let a:=log r x
+ let b:=log r y
+ change (12:ℤ)•⁅a,b⁆+(72:ℤ)•⁅a,⁅a,b⁆⁆+(288:ℤ)•⁅a,⁅a,⁅a,b⁆⁆⁆=
+   log r (MulAut.conj x y)-b at t
+ change _=ex a b
+ rw[←eq_sub_iff_add_eq.mp t,ex,skew a ⁅a,b⁆,lie_neg,skew a ⁅⁅a,b⁆,a⁆];abel
+end Laz
+namespace Laz
+open Subgroup
+open scoped commutatorElement
+variable {G J:Type*} [Group G] [Group J] {r:ℤ}
+lemma YP (hr:BS r G) (K:Subgroup G) {a b:G}
+   (ha:a∈normalizer (K:Set G)) (hb:b∈normalizer (K:Set G)) (hc:⁅a,b⁆∈K):
+   plus r a b*(a*b)⁻¹∈K:=by
+ let T:=normalizer (K:Set G)
+ let x:T:=⟨a,ha⟩
+ let y:T:=⟨b,hb⟩
+ let N:=K.subgroupOf T
+ let f:=QuotientGroup.mk' N
+ have hr':BS r T:=fun v=>se' (hr v.val)
+ have ht:=hr'.YD f (QuotientGroup.mk'_surjective N)
+ have e:Commute (f x) (f y):=by
+   rw[←commutatorElement_eq_one_iff_commute,←map_commutatorElement]
+   exact (qeo _).mpr hc
+ have p:plus r x y*(x*y)⁻¹∈N:=by
+   apply (qeo _).mp
+   change f _=1
+   rw[mM',Ya,BY ht e,map_inv,mM' f,mul_inv_cancel]
+ change T.subtype (plus r x y*(x*y)⁻¹)∈K at p
+ rw[mM' T.subtype,Ya] at p
+ exact p
+variable [h:Yh r G]
+include h
+lemma YQ (S:Set G) (ho:1∈S)
+   (hi:∀a∈S,a⁻¹∈S) (hp:∀a∈S,∀b∈S,plus r a b∈S)
+   (hc:∀a∈S,∀b∈S,a*b*a⁻¹∈S):∀a∈S,∀b∈S,a*b∈S:=by
+ let P (i:ℕ):=∀a∈S,a∈lg G i→∀b∈S,a*b∈S
+ have down (i:ℕ) (ih:P (i+1)):P i:=by
+   let N:=lg G (i+1)
+   let K:Subgroup G:={
+     carrier:=S ∩ (N:Set G)
+     one_mem':=⟨ho,N.one_mem⟩
+     inv_mem':=fun a=>⟨hi _ a.1,N.inv_mem a.2⟩
+     mul_mem':=fun a b=>⟨ih _ a.1 a.2 _ b.1,N.mul_mem a.2 b.2⟩ }
+   have cn (a:G) (ha:a∈S) (b:G) (hb:b∈K):a*b*a⁻¹∈K:=
+     ⟨hc a ha b hb.1,Subgroup.Normal.conj_mem (inferInstance:N.Normal) b hb.2 a⟩
+   have norm (a:G) (ha:a∈S):a∈normalizer (K:Set G):=by
+     apply mem_normalizer_iff.mpr
+     intro b
+     refine⟨cn _ ha _,fun he=>?_⟩
+     simpa only[inv_inv,inv_mul_cancel_left,
+       ma',inv_mul_cancel,mo1] using cn _ (hi a ha) _ he
+   intro a ha hN b hb
+   let d:=plus r (b*a*b⁻¹) a⁻¹
+   have hd:d∈K:=by
+     refine⟨hp _ (hc _ hb _ ha) _ (hi _ ha),?_⟩
+     let f:=QuotientGroup.mk' N
+     have hf:=h.roots.YD f (QuotientGroup.mk'_surjective N)
+     have e:f (b*a*b⁻¹)=f a:=by
+       rw[←mul_inv_eq_one,←map_inv,←mM']
+       apply (qeo _).mpr
+       change ⁅b,a⁆∈⁅lg G i,⊤⁆
+       rw[commutator_comm];exact commutator_mem_commutator (mem_top b) hN
+     apply (qeo _).mp
+     change f (plus _ _ _)=1
+     rw[Ya,e,map_inv,BY hf (Commute.refl _).inv_right,mul_inv_cancel]
+   have ed:plus r d a=b*a*b⁻¹:=by
+     unfold d
+     rw[Yj,BY h.roots (Commute.refl _).inv_left,inv_mul_cancel,
+       BY h.roots (Commute.one_right _),mo1]
+   have ck:⁅d,a⁆∈K:=by
+     rw[commutatorElement_def,ma',ma',←ma' a]
+     exact K.mul_mem hd (cn a ha _ (K.inv_mem hd))
+   have cb:=(K.mul_mem (YP h.roots K (le_normalizer hd) (norm a ha) ck) hd)
+   rw[ed,mul_inv_rev,ma',inv_mul_cancel_right] at cb
+   have c:⁅a,b⁆∈K:=by rw[←commutatorElement_inv];exact K.inv_mem cb
+   have g:=K.inv_mem (YP h.roots K (norm a ha) (norm b hb) c)
+   have w:=ih _ g.1 g.2 _ (hp _ ha _ hb)
+   rwa[mul_inv_rev,inv_inv,inv_mul_cancel_right] at w
+ have e:P 4:=by
+   intro a _ ha b hb
+   rw[h.four,mem_bot] at ha
+   rwa[ha,om1]
+ exact fun a ha=>down 0 (down 1 (down 2 (down 3 e))) a ha (mem_top a)
+lemma YR [k:Yh r J] (f:G→ J) (ho:f 1=1)
+   (hi:∀a,f a⁻¹=(f a)⁻¹) (hp:∀a b,f (plus r a b)=plus r (f a) (f b))
+   (hc:∀a b,f (MulAut.conj a b)=MulAut.conj (f a) (f b)):
+   ∀a b,f (a*b)=f a*f b:=by
+ let:Yh r (G×J):={
+   roots:=fun p=>pe' (h.roots p.1) (k.roots p.2)
+   four:=by
+     have hg:=h.four
+     have hj:=k.four
+     unfold lg at*
+     rw[top_lowerCentralSeries_prod,hg,hj,bot_prod_bot] }
+ let S:Set (G×J):={p | f p.1=p.2}
+ have m:∀a∈S,∀b∈S,a*b∈S:=by
+   apply YQ (r:=r) S ho
+   · intro a ha
+     exact (hi a.1).trans (ca' Inv.inv ha)
+   · intro a ha b hb
+     change f ((MonoidHom.fst G J) (plus r a b))=(MonoidHom.snd G J) (plus r a b)
+     rw[Ya,Ya,hp]
+     exact congrArg₂ (plus r) ha hb
+   · intro a ha b hb
+     exact (hc a.1 b.1).trans (congrArg₂ (fun x y:J=>MulAut.conj x y) ha hb)
+ exact fun a b=>m (a,f a) rfl (b,f b) rfl
+end Laz
+namespace Laz
+variable {G L:Type*} [Group G] [LR L] {r:ℤ} {p n:ℕ}
+lemma cop12 (hp:p.Prime) (h5:5≤ p):Nat.Coprime 12 (p^n):=by
+ apply Nat.Coprime.pow_right
+ rw[Nat.coprime_comm,hp.coprime_iff_not_dvd,show 12=2*2*3 from rfl,hp.dvd_mul,hp.dvd_mul]
+ have b:¬ p∣2:=fun e=>by have:=Nat.le_of_dvd (by decide) e;omega
+ have c:¬ p∣3:=fun e=>by have:=Nat.le_of_dvd (by decide) e;omega
+ simp[b,c]
+lemma gcd12 (hp:p.Prime) (h5:5≤ p):
+   Nat.gcdA 12 (p^n)*(12:ℤ)=1-(p^n:ℕ)*Nat.gcdB 12 (p^n):=by
+ have e:=Nat.gcd_eq_gcd_ab 12 (p^n)
+ rw[(cop12 hp h5).gcd_eq_one] at e
+ norm_num only[Nat.cast_one,Nat.cast_ofNat] at e
+ rw[mc'];exact eq_sub_iff_add_eq.mpr e.symm
+lemma Yh.YS (hp:p.Prime) (h5:5≤ p) (hc:nC G∣p^n) (hg:lg G 4=⊥):
+   Yh (Nat.gcdA 12 (p^n)) G:=by
+ refine⟨fun x=>?_,hg⟩
+ have e:x^(p^n)=1:=by
+   obtain⟨a,ha⟩:=hc
+   rw[ha,pow_mul,pow_card_eq_one',one_pow]
+ rw[←zpow_mul,gcd12 hp h5,zpow_sub,zpow_mul,zpow_natCast,e,one_zpow,inv_one,mo1,zpow_one]
+lemma Yh.of_card (hp:p.Prime) (h5:5≤ p) (hc:nC G=p^n) (hg:lg G 4=⊥):
+   Yh (Nat.gcdA 12 (p^n)) G:=Yh.YS hp h5 hc.dvd hg
+lemma Yk.YS (hp:p.Prime) (h5:5≤ p) (hc:nC L∣p^n)
+   (hg:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0):Yk (Nat.gcdA 12 (p^n)) L:=by
+ refine⟨fun x=>?_,hg⟩
+ have e:(p^n:ℕ)•x=0:=by
+   obtain⟨a,ha⟩:=hc
+   rw[ha,mc',ms0,card_nsmul_eq_zero',sz0]
+ rw[sc',←ms0,gcd12 hp h5,sub_smul,mc' ((p^n:ℕ):ℤ),ms0,
+   nzs,e,sz0,s0',os1]
+lemma Yk.of_card (hp:p.Prime) (h5:5≤ p) (hc:nC L=p^n)
+   (hg:∀x y z w v:L,⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0):Yk (Nat.gcdA 12 (p^n)) L:=
+ Yk.YS hp h5 hc.dvd hg
+structure YT (r:ℤ) (e:G≃ L):Prop where
+ ready:Yh r G
+ prepared:Yk r L
+ mul:∀x y,e (x*y)=bch (e x) (e y)
+theorem YU (r:ℤ) (L:Type*) [LR L] [Yk r L]:
+   YT r (unexp r (L:=L)):=⟨Yy r,inferInstance,fun _ _=>rfl⟩
+theorem YV (r:ℤ) (G:Type*) [Group G] [Finite G] [h:Yh r G]:
+   YT r (log r (G:=G)):=by
+ refine⟨h,inferInstance,fun x y=>?_⟩
+ let:=Yy r (L:=Log r G)
+ let f:=fun x:G=>exp r (log r x)
+ have s:∀a b,f (a*b)=f a*f b:=by
+   refine YR (G:=G) (J:=Exp r (Log r G)) (r:=r) f rfl (fun _=>rfl) ?_ ?_
+   · exact fun a b=>(YC r (log r a) (log r b)).symm
+   · intro a b
+     unfold f
+     rw[YL,YO]
+ exact ca' (unexp r) (s x y)
+namespace YT
+variable {e:G≃ L} (h:YT r e)
+include h
+lemma five (x y z w v:L):⁅⁅⁅⁅x,y⁆,z⁆,w⁆,v⁆=0:=h.prepared.five x y z w v
+lemma YW (x y:G):e (plus r x y)=e x+e y:=by
+ let:=h.prepared
+ let f:G→*Exp r L:=MonoidHom.mk' (fun x=>exp r (e x))
+   (fun x y=>ca' (exp r) (h.mul x y))
+ exact ca' (unexp r) ((Ya f r x y).trans (YC r (e x) (e y)))
+lemma conj (x y:G):e (MulAut.conj x y)=ex (e x) (e y):=by
+ let:=h.prepared
+ let f:G→*Exp r L:=MonoidHom.mk' (fun x=>exp r (e x))
+   (fun x y=>ca' (exp r) (h.mul x y))
+ have t:f (MulAut.conj x y)=MulAut.conj (f x) (f y):=by
+   simp only[MulAut.conj_apply,mM',map_inv]
+ exact ca' (unexp r) (t.trans (YL r (e x) (e y)))
+lemma one:e 1=0:=by
+ have t:=h.YW 1 1
+ rw[BY h.ready.roots (Commute.one_left _),om1] at t
+ exact (add_left_cancel ((a0' (e 1)).trans t)).symm
+lemma inv (x:G):e x⁻¹=-e x:=by
+ have t:=h.YW x⁻¹ x
+ rw[BY h.ready.roots (Commute.refl _).inv_left,inv_mul_cancel,h.one] at t
+ exact eq_neg_of_add_eq_zero_left t.symm
+lemma pow (x:G) (n:ℕ):e (x^n)=n•e x:=by
+ induction n with
+ | zero=>rw[p0',h.one,zs0]
+ | succ n ih=>rw[psc,←BY h.ready.roots ((Commute.refl x).pow_left n),h.YW,ih,succ_nsmul]
+lemma zpow (x:G) (n:ℤ):e (x^n)=n•e x:=by
+ cases n with
+ | ofNat n=>simpa using h.pow x n
+ | negSucc n=>rw[zpow_negSucc,h.inv,h.pow,negSucc_zsmul]
+lemma comm (x y:G):Commute x y↔⁅e x,e y⁆=0:=by
+ have e1:Commute x y↔ex (e x) (e y)=e y:=by
+   rw[←h.conj,e.injective.eq_iff,MulAut.conj_apply,mul_inv_eq_iff_eq_mul]
+   rfl
+ rw[e1]
+ constructor
+ · intro he
+   let:=h.prepared
+   rw[←recover r (e x) (e y)]
+   have hx:de (e x) (e y)=0:=sez.mpr he
+   have hy:de (e x) 0=0:=by simp[de,ex]
+   rw[hx,hy,hy];simp
+ · intro he
+   simp only[ex,he,zero_lie,sz0,a0',s0']
+end YT
+end Laz
+namespace Laz.YT
+variable {G L R Q:Type*} [Group G] [LR L] [Group R] [LR Q] {r:ℤ}
+   {e:G≃ L} (h:YT r e) {d:R≃ Q}
+noncomputable def grp (h:YT r e) (K:LieSubalgebra ℤ L):Subgroup G where
+ carrier:={x | e x∈K}
+ one_mem':=by change e 1∈K;rw[h.one];exact K.zero_mem
+ mul_mem':=fun {x y} hx hy=>by
+   change e x∈K at hx
+   change e y∈K at hy
+   change e (x*y)∈K
+   rw[h.mul,bch]
+   exact K.sub_mem (K.add_mem (K.add_mem (K.add_mem hx hy) (K.smul_mem _ (K.lie_mem hx hy)))
+     (K.smul_mem _ (K.lie_mem (K.lie_mem hx hy) (K.sub_mem hy hx))))
+     (K.smul_mem _ (K.lie_mem (K.lie_mem (K.lie_mem hx hy) hx) hy))
+ inv_mem':=fun {x} hx=>by change e x⁻¹∈K;rw[h.inv];exact K.neg_mem hx
+lemma YX (K:LieSubalgebra ℤ L) (x:G):x∈h.grp K↔e x∈K:=Iff.rfl
+noncomputable def sub (h:YT r e) (H:Subgroup G):LieSubalgebra ℤ L:=by
+ let S:Submodule ℤ L:={
+   carrier:={x | e.symm x∈H}
+   zero_mem':=by change e.symm 0∈H;rw[←h.one,e.symm_apply_apply];exact H.one_mem
+   add_mem':=fun {x y} hx hy=>by
+     change e.symm (x+y)∈H
+     have t:=h.YW (e.symm x) (e.symm y)
+     rw[e.apply_symm_apply,e.apply_symm_apply] at t
+     rw[←t,e.symm_apply_apply]
+     exact YE r H hx hy
+   smul_mem':=fun z {x} hx=>by
+     change e.symm (z•x)∈H
+     have t:=h.zpow (e.symm x) z
+     rw[e.apply_symm_apply] at t
+     rw[←t,e.symm_apply_apply]
+     exact H.zpow_mem hx z }
+ refine { toSubmodule:=S,lie_mem':=?_ }
+ intro x y hx hy
+ have m (a b:L) (ha:a∈S) (hb:b∈S):de a b∈S:=by
+   apply S.sub_mem _ hb
+   change e.symm (ex a b)∈H
+   have t:=h.conj (e.symm a) (e.symm b)
+   rw[e.apply_symm_apply,e.apply_symm_apply] at t
+   rw[←t,e.symm_apply_apply]
+   exact H.mul_mem (H.mul_mem ha hb) (H.inv_mem ha)
+ let:=h.prepared
+ rw[←recover r x y]
+ have z:=m x y hx hy
+ have w:=m x _ hx z
+ exact S.smul_mem _ (S.smul_mem _ (S.add_mem (S.sub_mem (S.smul_mem _ z)
+   (S.smul_mem _ w)) (S.smul_mem _ (m x _ hx w))))
+lemma YY (H:Subgroup G) (x:G):e x∈h.sub H↔x∈H:=by
+ change e.symm (e x)∈H↔_
+ rw[e.symm_apply_apply]
+include h in
+lemma YZ (k:YT r d) (f:G→ R):
+   let F:=d∘ f∘ e.symm
+   (∀x y,f (x*y)=f x*f y)↔
+   ((∀x y,F (x+y)=F x+F y)∧∀x y,F ⁅x,y⁆=⁅F x,F y⁆):=by
+ intro F
+ have w (x:G):F (e x)=d (f x):=by simp only[F,Function.comp_apply,e.symm_apply_apply]
+ constructor
+ · intro hf
+   let g:=MonoidHom.mk' f hf
+   have a (x y:L):F (x+y)=F x+F y:=by
+     obtain⟨u,rfl⟩:=e.surjective x
+     obtain⟨v,rfl⟩:=e.surjective y
+     rw[←h.YW,w,w,w,←k.YW]
+     exact ca' d (Ya g r u v)
+   refine⟨a,?_⟩
+   let A:L→+Q:=AddMonoidHom.mk' F a
+   have t (x y:L):A (de x y)=de (A x) (A y):=by
+     rw[de,de,mS']
+     obtain⟨u,rfl⟩:=e.surjective x
+     obtain⟨v,rfl⟩:=e.surjective y
+     change F (ex (e u) (e v))-_=ex (F (e u)) (F (e v))-_
+     rw[←h.conj,w,w,w,←k.conj]
+     have c:g (MulAut.conj u v)=MulAut.conj (g u) (g v):=by simp only[MulAut.conj_apply,mM',map_inv]
+     exact ca' (fun s=>d s-A (e v)) c
+   intro x y
+   let:=h.prepared
+   let:=k.prepared
+   change A ⁅x,y⁆=⁅A x,A y⁆
+   rw[←recover r x y]
+   simp only[mz',mA',mS',t]
+   exact recover r _ _
+ · rintro⟨a,b⟩ x y
+   let A:L→+Q:=AddMonoidHom.mk' F a
+   have t (x y:L):A ⁅x,y⁆=⁅A x,A y⁆:=b x y
+   apply d.injective
+   rw[k.mul,←w,←w,←w,h.mul]
+   change A (bch (e x) (e y))=bch (A (e x)) (A (e y))
+   simp only[bch,mz',mA',mS',t]
+end Laz.YT
+section
+open Laz
+noncomputable def bridgeOf (p:ℕ) [hp:PP p] (h5:5≤ p):Be p where
+ pair:=YT (Nat.gcdA 12 (p^6))
+ log G _ _ hc hg:=by
+   let:=Yh.YS hp.out h5 hc hg
+   exact⟨Log (Nat.gcdA 12 (p^6)) G,inferInstance,log _ ,YV _ G⟩
+ exp L _ _ hc hl:=by
+   let:=Yk.YS hp.out h5 hc hl
+   exact⟨Exp (Nat.gcdA 12 (p^6)) L,inferInstance,unexp _,YU _ L⟩
+ five h:=h.five
+ pow h:=h.pow
+ comm h:=h.comm
+ sub h H:=⟨h.sub H,h.YY H⟩
+ grp h K:=⟨h.grp K,fun x=>(h.YX K x).symm⟩
+ hom h k:=h.YZ k
+end
 end ExG
 end
 theorem OMA.solution : type_of% @OMA.S_arxiv_2410_17902.main := by
  intro p hp h5
- letI:Fact p.Prime:=⟨hp⟩
- letI:ExG.Be p:=ExG.bridgeOf p h5
+ let:Fact (Nat.Prime p):=⟨hp⟩
+ let:ExG.Be p:=ExG.bridgeOf p h5
  exact ExG.combined h5 (ExG.Coord.XD h5 (ExG.Orbits.four_count p h5)
    (ExG.Coord.binary_count p h5)) (ExG.high_count p h5)
