@@ -10,21 +10,6 @@ import Mathlib
 
 namespace OMA.R_oeis_a247010_R2
 
-noncomputable section
-
-def rough (m : ℕ) : Prop := m < m.minFac ^ 3
-
-def window (x : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.Ioc x (2*x)).filter fun q =>
-    rough q ∧ rough (2*q+3) ∧ rough (4*q+9)
-
-def total (q : ℕ) : ℕ :=
-  q.primeFactorsList.length + (2*q+3).primeFactorsList.length +
-    (4*q+9).primeFactorsList.length
-
-def penalty (q : ℕ) : ℕ := if total q % 2 = 0 then 1 else 0
-
 theorem factors (n : ℕ) (hn : 1 < n) :
     1 ≤ n.primeFactorsList.length ∧ (n.primeFactorsList.length = 1 → n.Prime) := by
   have he := Nat.prod_primeFactorsList (by omega : n ≠ 0)
@@ -42,9 +27,15 @@ theorem factors (n : ℕ) (hn : 1 < n) :
       exact hpn ▸ hp
 
 theorem extract (s : Finset ℕ) (hs : ∀ q ∈ s, 1 < q)
-    (hm : 3 * (∑ q ∈ s, total q) < 13 * s.card)
-    (he : 3 * (∑ q ∈ s, penalty q) ≤ 2 * s.card) :
+    :
+  let total (q : ℕ) : ℕ :=
+    q.primeFactorsList.length + (2*q+3).primeFactorsList.length +
+      (4*q+9).primeFactorsList.length
+  let penalty (q : ℕ) : ℕ := if total q % 2 = 0 then 1 else 0
+  3 * (∑ q ∈ s, total q) < 13 * s.card →
+  3 * (∑ q ∈ s, penalty q) ≤ 2 * s.card →
     ∃ q ∈ s, q.Prime ∧ (2*q+3).Prime ∧ (4*q+9).Prime := by
+  intro total penalty hm he
   by_contra bad
   have h : ∀ q ∈ s, 5 ≤ total q + penalty q := by
     intro q hq
@@ -63,15 +54,30 @@ theorem extract (s : Finset ℕ) (hs : ∀ q ∈ s, 1 < q)
   omega
 
 -- A first-moment bound on arbitrarily large windows.
-def H1 : Prop := ∀ M : ℕ, ∃ x : ℕ, M < x ∧
+def H1 : Prop :=
+  let window (x : ℕ) := (Finset.Ioc x (2*x)).filter fun q =>
+    q < q.minFac ^ 3 ∧ 2*q+3 < (2*q+3).minFac ^ 3 ∧ 4*q+9 < (4*q+9).minFac ^ 3
+  let total (q : ℕ) : ℕ :=
+    q.primeFactorsList.length + (2*q+3).primeFactorsList.length +
+      (4*q+9).primeFactorsList.length
+  ∀ M : ℕ, ∃ x : ℕ, M < x ∧
   3 * (∑ q ∈ window x, total q) < 13 * (window x).card
 
 -- A one-sided parity estimate, allowing up to two thirds even.
-def H2 : Prop := ∃ N : ℕ, ∀ x : ℕ, N ≤ x →
+def H2 : Prop :=
+  let window (x : ℕ) := (Finset.Ioc x (2*x)).filter fun q =>
+    q < q.minFac ^ 3 ∧ 2*q+3 < (2*q+3).minFac ^ 3 ∧ 4*q+9 < (4*q+9).minFac ^ 3
+  let total (q : ℕ) : ℕ :=
+    q.primeFactorsList.length + (2*q+3).primeFactorsList.length +
+      (4*q+9).primeFactorsList.length
+  let penalty (q : ℕ) : ℕ := if total q % 2 = 0 then 1 else 0
+  ∃ N : ℕ, ∀ x : ℕ, N ≤ x →
   3 * (∑ q ∈ window x, penalty q) ≤ 2 * (window x).card
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a247010.main := by
   intro firstMoment parity
+  let window (x : ℕ) := (Finset.Ioc x (2*x)).filter fun q =>
+    q < q.minFac ^ 3 ∧ 2*q+3 < (2*q+3).minFac ^ 3 ∧ 4*q+9 < (4*q+9).minFac ^ 3
   obtain ⟨N, hN⟩ := parity
   rw [Set.infinite_iff_exists_gt]
   intro M
@@ -86,7 +92,5 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a247010.main := by
   refine ⟨2*q+3, ⟨b, ?_, ?_⟩, by omega⟩
   · rwa [show (2*q+3-3)/2 = q by omega]
   · rwa [show 2*(2*q+3)+3 = 4*q+9 by omega]
-
-end
 
 end OMA.R_oeis_a247010_R2
