@@ -3,21 +3,22 @@ import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
+
+-- Credit: @Volkopat (original proof)
+-- Credit: @Carson1903 and @Cameron-Lyons (earlier shortenings)
+-- Credit: @StarrySky123123 (simultaneous coefficient and residue induction)
+-- Source: https://oeis.org/A397347 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/commit/e1b62f8f6e82e268ae4022e615d5e8766a0b9fe0
+
 open PowerSeries
 
-namespace OMA.P_oeis_a397347
-
-private def bSeq (a : ℕ → ℤ) : ℕ → ℤ
-  | 0 => 0
-  | 1 => 1
-  | n + 2 => a (n + 1) + ∑ k : Fin n, (2 * ((k.1 + 2 : ℕ) : ℤ)) * bSeq a (k.1 + 2) * a (n - k.1)
-
-lemma prove_main : type_of% @OMA.S_oeis_a397347.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a397347.main := by
   intro a hEq
   set B : PowerSeries ℚ := mk fun n => if n = 0 then 1 else if n = 1 then 1 else (2 * (n : ℚ) / (2 * (n : ℚ) ^ 2 - 1)) * (a n : ℚ)
   set L : PowerSeries ℚ := mk fun n => if n = 0 then 0 else (a n : ℚ) / (n : ℚ)
@@ -32,88 +33,83 @@ lemma prove_main : type_of% @OMA.S_oeis_a397347.main := by
     have hc := congrArg (coeff 0) hderiv
     rw [coeff_derivative, coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton, hdL 0] at hc
     simp only [B, coeff_mk] at hc; norm_num at hc; exact_mod_cast hc.symm
-  have hd (r : ℕ) : 2 * ((r + 2 : ℕ) : ℚ) ^ 2 - 1 ≠ 0 := by
-    push_cast; nlinarith [Nat.cast_nonneg (α := ℚ) r]
-  have ha_eq : ∀ n : ℕ, 1 ≤ n → a n = (2 * (n : ℤ) ^ 2 - 1) * bSeq a n := fun n => by
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro hn; rcases n with _ | _ | r
+  -- Differentiation has made the logarithmic coefficients integral.
+  -- Keep the remaining quotient as a witness attached to the same induction.
+  have aux (n : ℕ) : 1 ≤ n →
+      (a n : ZMod 4) = (if n % 4 = 1 then 1 else 3) ∧
+      (2 ≤ n → ∃ v : ℤ, coeff n B = 2*(n : ℚ)*v ∧
+        ((v : ZMod 4) = 1 ∨ (v : ZMod 4) = 3)) := by
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn
+      rcases n with _ | _ | r
       · omega
-      · simp [bSeq, ha1]
-      · have hc := congrArg (coeff (r + 1)) hderiv
-        rw [coeff_derivative, coeff_mul,
-          Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => coeff x B * coeff y (derivative ℚ L))] at hc
-        simp_rw [hdL] at hc
-        rw [Finset.sum_range_succ', Finset.sum_range_succ'] at hc
-        simp only [B, coeff_mk, show r + 1 + 1 ≠ 0 by omega, show r + 1 + 1 ≠ 1 by omega, ↓reduceIte,
-          Nat.sub_zero, one_mul, show r + 1 - 1 = r by omega] at hc
-        have hmid : ∑ j ∈ Finset.range r, (if j + 1 + 1 = 0 then (1 : ℚ) else if j + 1 + 1 = 1 then 1 else
-            2 * ((j + 1 + 1 : ℕ) : ℚ) / (2 * ((j + 1 + 1 : ℕ) : ℚ) ^ 2 - 1) * (a (j + 1 + 1) : ℚ)) *
-            (a (r + 1 - (j + 1 + 1) + 1) : ℚ) =
-            ((∑ k : Fin r, (2 * ((k.1 + 2 : ℕ) : ℤ)) * bSeq a (k.1 + 2) * a (r - k.1) : ℤ) : ℚ) := by
-          rw [Fin.sum_univ_eq_sum_range (fun k => (2 * ((k + 2 : ℕ) : ℤ)) * bSeq a (k + 2) * a (r - k))]
-          push_cast; refine Finset.sum_congr rfl fun j hj => ?_
-          have hj' := Finset.mem_range.mp hj
-          have hihQ : (a (j + 2) : ℚ) = (2 * ((j + 2 : ℕ) : ℚ) ^ 2 - 1) * (bSeq a (j + 2) : ℚ) := by
-            exact_mod_cast ih (j + 2) (by omega) (by omega)
-          rw [show j + 1 + 1 = j + 2 by omega, show r - (j + 1) + 1 = r - j by omega, hihQ]
-          push_cast
-          have hden := hd j
-          push_cast at hden
-          rw [show (j : ℚ) + 1 + 1 = (j : ℚ) + 2 by ring]; field_simp [hden]
-        have hden := hd r
-        rw [if_neg (by decide : (1 : ℕ) ≠ 0), one_mul, hmid, show r + 1 + 1 = r + 2 by omega,
-          show ((r + 1 : ℕ) : ℚ) + 1 = ((r + 2 : ℕ) : ℚ) by push_cast; ring] at hc
-        have hstep : (a (r + 2) : ℚ) / (2 * ((r + 2 : ℕ) : ℚ) ^ 2 - 1) = (bSeq a (r + 2) : ℚ) := by
-          conv_rhs => unfold bSeq
-          have hdiff : 2 * ((r + 2 : ℕ) : ℚ) / (2 * ((r + 2 : ℕ) : ℚ) ^ 2 - 1) * (a (r + 2) : ℚ) * ((r + 2 : ℕ) : ℚ) -
-              (a (r + 2) : ℚ) = (a (r + 2) : ℚ) / (2 * ((r + 2 : ℕ) : ℚ) ^ 2 - 1) := by field_simp [hden]; ring
-          push_cast at hc hdiff ⊢; linarith
-        exact_mod_cast (div_eq_iff hden).mp hstep |>.trans (mul_comm _ _)
-  have hsum2 : ∀ r : ℕ, (∑ k : Fin r, ((2 * (k.1 + 2) : ℕ) : ZMod 4)) = if r % 4 = 2 ∨ r % 4 = 3 then 2 else 0 := fun r => by
-    induction r with
-    | zero => simp
-    | succ r ih =>
-      rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]; rw [ih]
-      rw [show (r + 1) % 4 = (r % 4 + 1) % 4 by omega]
-      push_cast
-      rw [← ZMod.natCast_mod r]
-      have h : r % 4 < 4 := by omega
-      generalize r % 4 = j at h ⊢
-      interval_cases j <;> decide
-  have hmod4 : ∀ n : ℕ, 1 ≤ n →
-      ((bSeq a n : ℤ) : ZMod 4) = (if n % 4 = 3 then 3 else 1) ∧
-      ((a n : ℤ) : ZMod 4) = (if n % 4 = 1 then 1 else 3) := fun n => by
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro hn; rcases n with _ | _ | r
-      · omega
-      · simp [bSeq, ha1]
-      · have hbN : ((bSeq a (r + 2) : ℤ) : ZMod 4) = if (r + 2) % 4 = 3 then 3 else 1 := by
-          conv_lhs => unfold bSeq
-          push_cast; rw [(ih (r + 1) (by omega) (by omega)).2]
-          have hsum : (∑ k : Fin r, 2 * ((k.1 : ZMod 4) + 2) * ((bSeq a (k.1 + 2) : ℤ) : ZMod 4) *
-              ((a (r - k.1) : ℤ) : ZMod 4)) = ∑ k : Fin r, ((2 * (k.1 + 2) : ℕ) : ZMod 4) := by
-            refine Finset.sum_congr rfl fun k _ => ?_
-            have := k.isLt
-            rw [(ih (k.1 + 2) (by omega) (by omega)).1, (ih (r - k.1) (by omega) (by omega)).2]
+      · simp [ha1]
+      have mid (d : ℕ) (hd : d ≤ r) :
+          ∃ w : ℤ, (∑ j ∈ Finset.range d, coeff (j+2) B * (a (r-j) : ℚ)) = (w : ℚ) ∧
+            (w : ZMod 4) = (d : ZMod 4)*(d+3) := by
+        induction d with
+        | zero => exact ⟨0,by simp⟩
+        | succ d prev =>
+          obtain ⟨w,hw,hw'⟩ := prev (by omega)
+          obtain ⟨v,hv,hv'⟩ := (ih (d+2) (by omega) (by omega)).2 (by omega)
+          refine ⟨w + 2*((d:ℤ)+2)*v*a (r-d), ?_, ?_⟩
+          · rw [Finset.sum_range_succ,hw,hv]
             push_cast
-            split_ifs <;> generalize (k.1 : ZMod 4) = z <;> revert z <;> decide
-          rw [hsum, hsum2 r, show (r + 1) % 4 = (r % 4 + 1) % 4 by omega,
-            show (r + 2) % 4 = (r % 4 + 2) % 4 by omega]
-          have h : r % 4 < 4 := by omega
-          generalize r % 4 = j at h ⊢
-          interval_cases j <;> decide
-        refine ⟨hbN, ?_⟩
-        rw [ha_eq (r + 2) (by omega), Int.cast_mul, Int.cast_sub, Int.cast_mul, Int.cast_pow,
-          Int.cast_natCast, hbN, ← ZMod.natCast_mod (r + 2)]
-        have h : (r + 2) % 4 < 4 := by omega
-        generalize (r + 2) % 4 = j at h ⊢
-        interval_cases j <;> decide
+            rfl
+          · push_cast
+            rw [hw',(ih (r-d) (by omega) (by omega)).1]
+            rcases hv' with h|h <;> rw [h] <;> split_ifs <;>
+              generalize (d : ZMod 4) = x <;> revert x <;> decide
+      obtain ⟨w,hw,hw'⟩ := mid r le_rfl
+      have hc := congrArg (coeff (r+1)) hderiv
+      rw [coeff_derivative, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun x y => coeff x B * coeff y (derivative ℚ L))] at hc
+      simp_rw [hdL] at hc
+      rw [Finset.sum_range_succ', Finset.sum_range_succ'] at hc
+      have hB0 : coeff 0 B = 1 := by simp [B]
+      have hB1 : coeff 1 B = 1 := by simp [B]
+      rw [hB0,hB1,one_mul,one_mul,Nat.sub_zero,Nat.add_sub_cancel] at hc
+      have hmid : (∑ j ∈ Finset.range r, coeff (j+1+1) B *
+          (a (r+1-(j+1+1)+1) : ℚ)) = (w : ℚ) := by
+        rw [← hw]
+        apply Finset.sum_congr rfl
+        intro j hj
+        rw [Finset.mem_range] at hj
+        rw [show r+1-(j+1+1)+1=r-j by omega]
+      rw [hmid] at hc
+      let v := a (r+1)+w
+      let n := r+2
+      have hb : (2*(n:ℚ)^2-1)*coeff n B = 2*(n:ℚ)*(a n:ℚ) := by
+        have hne : 2*(n:ℚ)^2-1 ≠ 0 := by dsimp [n]; push_cast; nlinarith [Nat.cast_nonneg (α:=ℚ) r]
+        rw [show coeff n B = 2*(n:ℚ)/(2*(n:ℚ)^2-1)*(a n:ℚ) from by
+          dsimp only [B]; rw [coeff_mk,if_neg (by omega),if_neg (by omega)]]
+        field_simp
+      have hc' : coeff n B * (n:ℚ) = (a n:ℚ) + v := by
+        dsimp [v,n]; push_cast at hc ⊢; linear_combination hc
+      have hv : coeff n B = 2*(n:ℚ)*(v:ℚ) := by
+        linear_combination 2*(n:ℚ)*hc' - hb
+      have ha : a n = (2*(n:ℤ)^2-1)*v := by
+        apply Int.cast_injective (α := ℚ)
+        push_cast
+        rw [hv] at hc'
+        linear_combination -hc'
+      have hm : (v : ZMod 4) = (if (r+2)%4=3 then 3 else 1) := by
+        rw [show v=a (r+1)+w from rfl, Int.cast_add, hw', (ih (r+1) (by omega) (by omega)).1,
+          show (r+1)%4=(r%4+1)%4 by omega, show (r+2)%4=(r%4+2)%4 by omega,
+          ← ZMod.natCast_mod r]
+        have he : r%4 < 4 := by omega
+        generalize r%4 = x at he ⊢
+        interval_cases x <;> decide
+      refine ⟨?_, fun _ => ⟨v,hv, by rw [hm]; split_ifs <;> simp⟩⟩
+      change (a n : ZMod 4) = if n%4=1 then 1 else 3
+      change (v : ZMod 4) = (if n%4=3 then 3 else 1) at hm
+      rw [ha, Int.cast_mul, Int.cast_sub, Int.cast_mul, Int.cast_pow,
+        Int.cast_natCast, hm, ← ZMod.natCast_mod n]
+      have ht : n%4 < 4 := by omega
+      generalize n%4=x at ht ⊢
+      interval_cases x <;> decide
   intro n hn
-  have h4 := (hmod4 n hn).2
-  split_ifs at h4 ⊢ <;> have h := congrArg (fun x : ZMod 4 => (x.val : ℤ)) h4 <;> rw [ZMod.val_intCast] at h <;> exact h.trans (by decide)
-
-end OMA.P_oeis_a397347
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a397347.main := OMA.P_oeis_a397347.prove_main
+  have h4 := (aux n hn).1
+  split_ifs at h4 ⊢ <;> have h := congrArg (fun x : ZMod 4 => (x.val : ℤ)) h4 <;>
+    rw [ZMod.val_intCast] at h <;> exact h.trans (by decide)
