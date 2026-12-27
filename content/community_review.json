@@ -37643,6 +37643,187 @@
     "jwiedeman"
    ],
    "issue": 202915
+  },
+  "mo-371999": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/371999,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203546"
+   ],
+   "reason": "Community review (issue 203546): **Lean (`main`):** `∀ a b : ℝ, ... deriv (deriv (fun t = a * cos t + b * sin t)) t + ... = 0` (spatially constant case) **Source:** \"I don't know how to solve the inverse Fourier transforms in the formula: do there exist closed form expressions for such integrals?\" (https://mathoverflow.net/questions/371999, 2020-09-18) **Why:** Formalizes only the trivial zero-frequency ODE u''+u=0, not the closed forms of F^{-1}(cos sqrt(1+|xi|^2) t) etc.; the header admits it is not the general formula. mo-297685: FAITHFUL mo-127256: FAITHFUL mo-154838: FAITHFUL mo-172624: FAITHFUL mo-297380: FAITHFUL Checked on upstream main: `main` states only that t ↦ a cos t + b sin t solves u'' + u = 0 with u(0) = a, u'(0) = b, i.e. the spatially constant (zero-frequency) case of Klein–Gordon. The question derives the Fourier representation u = F⁻¹(cos(√(1+|ξ|²) t)) * u₁ + F⁻¹(sin(√(1+|ξ|²) t)/√(1+|ξ|²)) * u₂ + … on ℝ⁺ × ℝᵈ and asks: \"do there exist closed form expressions for such integrals?\" No inverse Fourier transform, no x-dependence and no closed-form kernel appear in `main`; the header itself says it is not the general formula. Proving it says nothing about the question. _AI-assisted review (Claude);…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203546
+  },
+  "mo-239319": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/239319",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203657"
+   ],
+   "reason": "Community review (issue 203657): **Lean (`main`):** `deriv (deriv ...) x + ... - (x^2+y^2+z^2)*F x y z = -3*F x y z` **Source:** \"I am trying to find the inverse of the following kernel in 3 dimensions ∇²-x²\" (Green's function) https://mathoverflow.net/questions/239319 (2016-05-19) **Why:** Only verifies that a Gaussian is an eigenfunction (eigenvalue -3); this is a side fact, not the Green function the question asks for. Checked on upstream main: `main` only says that (∇² − |x|²)F = −3F, i.e. that F is an eigenfunction of the 3-d harmonic-oscillator operator with eigenvalue −3 (F is the Gaussian defined in the file). The question asks for the inverse (Green's function) of ∇² − x² in 3 dimensions: \"I am trying to find the inverse of the following kernel in 3 dimensions ∇² − x² … Does anybody have a solution or a hint?\" No Green's function, integral kernel or inverse operator appears in `main`, so proving it says nothing about the question. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203657
+  },
+  "mo-282373": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/282373,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203784"
+   ],
+   "reason": "Community review (issue 203784): **Lean (`main`):** `| sub {x y} : G x → y ⊆ x → G y` and `| power {x} : G x → G x.powerset` **Source:** \"$G_{\\alpha,3}=G_{\\alpha,2}\\cup\\{\\varphi^{G_{\\alpha,2}}\\cap x: x\\in G_{\\alpha,2},\\mbox{ $\\varphi$ a formula}\\}$ ... $G_{\\alpha,4}=G_{\\alpha,3}\\cup\\{\\mathcal{P}(x)\\cap G_{\\alpha,3}: x\\in G_{\\alpha,3}\\}$\" (https://mathoverflow.net/questions/282373, 2017-09-30) **Why:** The inductive class G closes under arbitrary subsets and the full powerset. The source's model G only adds formula-definable subsets and P(x) ∩ G_{α,3}. The \"finite powerset towers over ordinals\" theorem therefore describes a much larger class, not the asked model. Checked on upstream main: the inductive predicate `G` that is meant to be the asker's model is closed under `sub : G x → y ⊆ x → G y` (every subset of a member, computed in V) and `power : G x → G x.powerset` (the full powerset in V). The question's construction is deliberately thin: \"G_{α,3} = G_{α,2} ∪ {φ^{G_{α,2}} ∩ x : x ∈ G_{α,2}, φ a formula}\" adds only formula-definable subsets, and \"G_{α,4} = G_{α,3} ∪ {P(x) ∩ G_{α,3} : x ∈ G_{α,3}}\" adds only the subsets already in G_{α,3}. The asker compares it with the construction of L. With arbitrary subsets a…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203784
+  },
+  "mo-151171": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/151171",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203945"
+   ],
+   "reason": "Community review (issue 203945): **Lean (`main`):** `theorem main : ∀ (B : Set ℕ) (k : ℕ), IsAsymptoticAddBasis B k → ∃ c, 0 c ∧ ∃ᶠ n in atTop, c * Real.log n representationCount B k n` (no `2 ≤ k`) **Source:** \"Erdos conjectured that $R_B(n) c \\log n$ infinitely often for some positive constant $c$ which depends on $B$.\" https://mathoverflow.net/questions/151171 (2013-12-08) **Why:** The disproof uses B = univ, k = 1 (count = 2), the degenerate order-1 case where a basis is cofinite and the conjecture is not meant to apply. The real conjecture (k = 2) stays open, so the disproof exploits a missing hypothesis. Checked on upstream main: `main` quantifies over every order k, including k = 1. The merged disproof uses exactly that degenerate case: `h Set.univ 1 …`, with B = ℕ and k = 1, where `representationCount ℕ 1 n ≤ 2` for all n. An asymptotic basis of order 1 is just a cofinite set, so every representation count is bounded and the \"logarithmic lower bound\" fails trivially. The source excludes this by its setup. It presents the conjecture as the claim that \"additive bases cannot be 'too thin'\", and all its examples and the cited thin bases (Erdős 1956 for k = 2, Erdős–Tetali 1991 for arbitrary k) concern order k…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203945
+  },
+  "mo-301754": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/301754",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204023"
+   ],
+   "reason": "Community review (issue 204023): **Lean (`main`):** `w + a * max 0 (g+w) = f ↔ w = if 0 ≤ f+g then (f-a*g)/(1+a) else f` **Source:** \"How do I show existence for this equation? ... -Δu + (g(x)-Δu)^+φ(u) = f(x)\" https://mathoverflow.net/questions/301754 (2018-06-01) **Why:** A pointwise real-number identity; the header admits it does not prove existence/regularity for the PDE. Checked on upstream main: `main` is a pointwise identity for real numbers, w + a·max(0, g + w) = f ⟺ w = (f − a g)/(1 + a) if f + g ≥ 0 and w = f otherwise. The question asks for existence of solutions of the boundary value problem −Δu + (g(x) − Δu)⁺ φ(u) = f(x) on a smooth bounded domain with u = 0 on ∂Ω (\"How do I show existence for this equation?\"). No domain, PDE, boundary condition or existence statement appears in `main`, and its header says it does not prove existence. At most it describes solving the algebraic relation for −Δu pointwise when φ(u) is frozen to a constant a. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204023
+  },
+  "mo-407275": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/407275",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204090"
+   ],
+   "reason": "Community review (issue 204090): **Lean (`main`):** `¬ Nonempty (Diffeomorph (modelWithCornersEuclideanHalfSpace 4) 𝓘(ℝ, Fin 2 → ℂ) C S ∞)` given `((modelWithCornersEuclideanHalfSpace 4).boundary C).Nonempty` **Source:** \"Is there an Akbulut cork that is diffeomorphic to a complex affine surface that can be given by a simple equation?\" https://mathoverflow.net/questions/407275 (2021-10-28) **Why:** Statement only says a manifold with nonempty boundary is not diffeomorphic to a boundaryless one (invariance of boundary; proof is 6 lines). Contractibility/cork structure and the affine equation are unused, so the real question (interior of a cork / open cork vs. affine surface) is not addressed. Checked on upstream main: `main` says that a smooth 4-manifold C modelled on the half-space with nonempty boundary is not diffeomorphic to a manifold S modelled on ℂ² (no boundary). This is invariance of the boundary. Contractibility, the cork twist and the affine equation play no role. The question asks: \"Is there an Akbulut cork that is diffeomorphic to a complex affine surface that can be given by a simple equation? (for example a surface given by zeros of a low-degree polynomial in ℂ³)\". Read literally, a compact manifold…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204090
+  },
+  "mo-93337": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/93337",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204268"
+   ],
+   "reason": "Community review (issue 204268): **Lean (`main`):** `theorem main : ∀ a b c d : ℝ, a*b = c*d → a*d+b*c = 0 → a*d-b*c = 0` **Source:** https://mathoverflow.net/questions/93337 (2012-04-06): asks about simultaneous bandwidth reduction/tridiagonalization of A and diagonal D_i; only remark: \"solving the generalized eigenvalue problem for the matrix pencil A, D_1 would give me a basis that simultaneously diagonalizes both\". **Why:** The question never claims two arbitrary symmetric matrices are simultaneously diagonalizable by congruence (the pencil remark is for definite D). The Lean statement is a 4-real-number identity encoding a self-made 2x2 example (A=[[0,1],[1,0]], D=diag(1,-1)), not an answer to the bandwidth question. Checked on upstream main: `main` is the real-number implication ab = cd ∧ ad + bc = 0 ⟹ ad − bc = 0. The question asks, for a symmetric A and several diagonal D₁, D₂, …: \"Are there any matrix transformations such as PᵀAP so that PᵀAP, PᵀD₁P, PᵀD₂P, … are either all tridiagonal, or all have minimal bandwidth in some sense?\" No matrices, congruence, bandwidth or tridiagonal form appear in `main`. It encodes at most a hand-picked 2×2 obstruction to simultaneous diagonalization, which the question do…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 204268
+  },
+  "mo-332743": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/332743",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204269"
+   ],
+   "reason": "Community review (issue 204269): **Lean (`main`):** `(∃ M : ModuleCat.{0} ℤ, ∀ P, Module.Finite ℤ P → Projective P → ∀ f : P ⟶ M, ¬ Epi f)` with example `ModuleCat ℤ` **Source:** \"Can one construct a Grothendieck category which has enough projective objects, which is also locally finitely generated ..., but which does not have enough finitely generated projective objects?\" https://mathoverflow.net/questions/332743 (2019-05-29) **Why:** \"Enough f.g. projectives\" is read as \"every object is a quotient of one f.g. projective\", which fails in every module category with an infinite module (Ab is a trivial example). The question must mean a generating set of f.g. projectives (Z is one in Ab), so the example does not answer it. Checked on upstream main: `main` takes Ab = ModuleCat ℤ as the example and encodes \"not enough finitely generated projectives\" as \"some object is not a quotient of a single finitely generated projective\". Read that way, the property fails in every module category with a non-finitely-generated module, so the question would be trivial. The question clearly means the usual notion, that finitely generated projectives generate (every object is a quotient of a coproduct of them): \"Can one construct a Gr…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204269
+  },
+  "mo-342800": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/342800",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204270"
+   ],
+   "reason": "Community review (issue 204270): **Lean (`main`):** `¬ ∃ (M : Type) (t : TopologicalSpace M), ∃ (_ : SecondCountableTopology M) (ι : ℝ → M), ∀ b : ℝ → Bool, ∃ f : M → Bool, Continuous f ∧ f ∘ ι = b` **Source:** \"So my question is whether there is a model structure on Gpd, such that C(U) is a cofibrant replacement for X, ... and where Morita/essential equivalences of groupoids are weak equivalences?\" https://mathoverflow.net/questions/342800 (2019-09-30) **Why:** The Lean statement is a point-set lemma (no second countable space carries R-many separable points), not a statement about model structures on Lie groupoids; it only supports a side obstruction (no R-indexed coproduct) under an assumed axiom, and does not decide the question. Checked on upstream main: `main` is a point-set lemma: no second-countable space M carries points ι : ℝ → M such that every Bool-valued function on ℝ extends to a continuous map M → Bool. The question asks \"whether there is a model structure on Gpd, such that C(U) is a cofibrant replacement for X, … and where Morita/essential equivalences of groupoids are weak equivalences\". No groupoid, model structure, cofibrant replacement or Morita equivalence appears in `main`. The header present…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204270
+  },
+  "mo-484810": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/484810",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204346"
+   ],
+   "reason": "Community review (issue 204346): **Lean (`main`):** `∃ g h, ... g = (ζ : ArithmeticFunction ℂ) ∧ f = g * h ∧ ∀ n, h n = ∑ ab ∈ n.divisorsAntidiagonal, (μ ab.1 : ℂ) * f ab.2` for every multiplicative f **Source:** https://mathoverflow.net/questions/484810 (2024-12-26): \"Can we write λ_{sym^r f}(n) as a convolution product of two arithmetic functions? And what are explicitly those functions?\" **Why:** Tautology f = ζ * (μ * f) for any f; says nothing specific about symmetric-power coefficients (the intended nontrivial factorization). Checked on upstream main: `main` states that every multiplicative f equals ζ * (μ * f), with both factors multiplicative. This is Möbius inversion and holds for any arithmetic function. The question asks specifically about the symmetric power coefficients: \"Can we write λ_{sym^r f}(n) as a convolution product of two arithmetic functions? And what are explicitly those functions?\" The intended answer is a factorization specific to sym^r (e.g. in terms of λ_f and characters), not the universal identity f = 1 * (μ * f). `main` never mentions λ_{sym^r f} or modular forms. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source be…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 204346
+  },
+  "mo-243567": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/243567,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204348"
+   ],
+   "reason": "Community review (issue 204348): **Lean (`main`):** `(μ.map Q) {y | Summable (fun i = (y i)^2)} = 1 ↔ (⨆ R, ⨅ n, μ {x | ∑ i ∈ range n, (Q x i)^2 ≤ R}) = 1` **Source:** \"How to check that still measure Q_*(μ) concentrates on ℓ2 ⊂ ℝ^∞, i.e. Q_*(μ)[ℓ2] = 1?\" (https://mathoverflow.net/questions/243567, 2016-07-03) **Why:** The statement is only a continuity-of-measure rewriting of the event \"Summable\" (union over R of intersection over n); it never shows the probability equals 1, which is what the question asks. mo-120602: FAITHFUL mo-303308: FAITHFUL mo-293034: FAITHFUL mo-135036: FAITHFUL mo-222184: FAITHFUL Checked on upstream main: `main` states only that Q_*(μ)(ℓ²) = 1 iff sup_R inf_n μ{x : Σ_{in} (Qx)_i² ≤ R} = 1. This is the definition of summability rewritten through continuity of measure (ℓ² = ⋃_R ⋂_n {partial sums ≤ R}). The question asks: \"How to check that still measure Q_*(μ) concentrates on ℓ² ⊂ ℝ^∞, i.e. Q_*(μ)[ℓ²] = 1?\", for a continuous linear Q : ℓ² → ℝ^∞ and a centered Gaussian μ, and suggests a trace-class criterion for the new covariance. `main` neither proves Q_*(μ)(ℓ²) = 1 nor gives a checkable criterion (covariance / trace class); the right-hand side is as hard to check as the left. _AI-assiste…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 204348
+  },
+  "mo-312003": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/312003",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204479"
+   ],
+   "reason": "Community review (issue 204479): **Lean (`main`):** `· exact integral_undef not_int` (proof of `∫ z in annulus n, integrand E F z = (0 : ℂ)` with n = 3, F = ∅) **Source:** \"My question is whether it is possible that ∫_{1|z|2} ∏_E (z_i/z_j+z_j/z_i-2) ∏_F |z_i-z_j|^2 dz = 0.\" https://mathoverflow.net/questions/312003 (2018-10-04) **Why:** The proof shows the integrand is NOT integrable (`not_int`), so Lean's Bochner integral is the junk value 0. The statement has no `Integrable` hypothesis, so it does not say the integral is 0 in the question's sense. Checked on upstream main and in the merged proof: `main` asks for n, E and F with `∫ z in annulus n, integrand E F z = 0` (Bochner integral), with no integrability hypothesis. The merged proof takes n = 3, E = {{0,1},{0,2}} and F = ∅. It proves `not_int : ¬ IntegrableOn (integrand Eset ∅) (annulus 3)` and closes the goal with `integral_undef not_int`, i.e. the \"integral\" is 0 only because Lean assigns the junk value 0 to non-integrable functions. That is not the vanishing the question asks about. Moreover, the source states for F = ∅: \"It is not difficult to see that ∫_{1|z|2} ∏_{{i,j}∈E} (z_i/z_j + z_j/z_i − 2) dz ≠ 0\". So the witness is exactly the case the asker tre…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 204479
   }
  },
  "known": {
@@ -69514,6 +69695,202 @@
     "jwiedeman"
    ],
    "issue": 203483
+  },
+  "mo-14253": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/14253",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203516"
+   ],
+   "reason": "Community review (issue 203516): **Lean (`main`):** `theorem main : ∃ g3 : MonoidAlgebra ℝ M, ∀ r, ∃ a b c d : ℝ, r = a • 1 + b • of g1 + c • of g2 + d • g3` (disproved) **Source:** \"It's easy to apply to the example you give, but in that case there are no \"missing\" relations, and thus the ring is infinite-dimensional over $R$, and there is no such $g_3$.\" (answer 52627, 2011-01-20) https://mathoverflow.net/questions/14253 **Why:** The answer already refutes exactly the formal premise (R[M] infinite-dimensional, so no 4-term decomposition); the asker also states M is infinite. Checked on upstream main: `main` asserts the asker's premise, that some g₃ ∈ ℝ[M] makes every element of ℝ[M] a real combination of 1, g₁, g₂, g₃ (M = ⟨g₁, g₂ | g₁² = 1, g₂² = g₂⟩), and the merged proof refutes it. Answer 52627 (arsmath, 2011-01-20, verified via the Stack Exchange API) already says exactly this: \"It's easy to apply to the example you give, but in that case there are no \"missing\" relations, and thus the ring is infinite-dimensional over R, and there is no such g₃.\" _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203516
+  },
+  "mo-271382": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/271382",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203517"
+   ],
+   "reason": "Community review (issue 203517): **Lean (`main`):** `theorem main : ∀ (m n : ℕ) (h : m + 2 ≤ n), Function.Surjective (pullback (Nat.le_add_right m 2) h)` **Source:** \"I found that the answer is affirmative. It follows from Th: 7.2 of the paper 'vector fields on spheres' by J.F.Adams.\" (answer 271461, 2017-06-05) https://mathoverflow.net/questions/271382 **Why:** The answer already settles the yes/no question (epimorphism in K-theory of stunted CP) citing Adams before the PR. Checked on upstream main: `main` states that the restriction map on the reduced K-groups of stunted complex projective spaces (modelled as kernels of truncations ℤ[x]/(x^{n+1}) → ℤ[x]/(x^{m+1})) from CP^n/CP^m to CP^{m+2}/CP^m is surjective. The asker (Bikram Banerjee) answered the question themselves in answer 271461 (2017-06-05, verified via the Stack Exchange API): \"I found that the answer is affirmative. It follows from Th: 7.2 of the paper 'vector fields on spheres' by J.F.Adams.\" So the yes/no question was settled on the page, via a classical theorem, long before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203517
+  },
+  "oeis-a358798": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A358798,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203544"
+   ],
+   "reason": "Community review (issue 203544): **Lean (`main`):** `(∃ a : ℕ → ℕ, Runs a) → ∀ e, 4 ≤ e → Even e → ∃ p q, p.Prime ∧ q.Prime ∧ p + q = e` **Source:** \"Proving that this sequence is non-terminating would prove the Goldbach conjecture.\" (https://oeis.org/A358798, comment C) **Why:** Statement is exactly the entry's own \"nontermination implies Goldbach\"; Goldbach only appears as conclusion, nontermination as hypothesis. Checked on upstream main: `main` is \"(∃ a, Runs a) → every even e ≥ 4 is a sum of two primes\", where `Runs a` encodes that the greedy construction of A358798 never terminates. This is literally the entry's own comment: \"%C A358798 Related to the Goldbach conjecture. Proving that this sequence is non-terminating would prove the Goldbach conjecture.\" The implication is immediate from the definition: every missing even number is eventually covered by a sum of two terms, all of which are primes. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203544
+  },
+  "mo-332062": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/332062,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203631"
+   ],
+   "reason": "Community review (issue 203631): **Lean (`main`):** `psi p ε ≤ C * phi p ε` negated via the point mass `lp.single 1 0 (1:ℝ)` **Source:** \"$\\Psi$ is not majorized by $\\Phi$. Indeed, let $p=(1,0,0,\\dots)$ ... $\\Phi(\\vp,p)=0$ ... $\\Psi(\\vp,p)=1-\\vp$.\" (https://mathoverflow.net/questions/332062, answer 332063, 2019-05-21) **Why:** The disproof is exactly the answer's point-mass counterexample, posted years before the PR. Checked on upstream main: `main` asserts a constant C ≥ 0 with Ψ(p, ε) ≤ C·Φ(p, ε) for all nonnegative non-increasing p ∈ ℓ¹ of norm 1 and all 0 ε ≤ 1; the merged disproof uses the point mass `lp.single 1 0 1`. Answer 332063 (Iosif Pinelis, 2019-05-21, verified via the Stack Exchange API) gives exactly this counterexample: \"Ψ is not majorized by Φ. Indeed, let p = (1,0,0,…) and ε ∈ (0,1). Then Φ(ε,p) = 0, whereas κ_p(t) = 1 ∧ t for t 0 and Ψ(ε,p) = 1 − ε.\" This refutes `main` as stated (the point mass satisfies all hypotheses, and Ψ = 1 − ε 0 = C·Φ). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203631
+  },
+  "mo-346180": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/346180",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203656"
+   ],
+   "reason": "Community review (issue 203656): **Lean (`main`):** `zeroLocus k (vanishingIdeal k (zeroLocus k I \\ {x | aeval x f = 0})) = {x | ∀ g, (∃ n, f ^ n * g ∈ I) → aeval x g = 0}` and the primary-component characterization. **Source:** \"The primary decomposition of I:f^∞ consists in the components of the primary decomposition of I that do not contain any power of f.\" and \"According to Proposition 3.13 of ... Stillman: V(I:f^∞) = closure of V(I)\\V(f).\" https://mathoverflow.net/questions/346180 (2019-11-16) **Why:** Both formal parts restate the two facts the question cites as known (Wikipedia, Stillman Prop. 3.13); the question only asks for references. mo-335706: FAITHFUL Checked on upstream main: `main` has two parts. (1) For a primary decomposition I = ⋂ Q of I, g ∈ I : f^∞ iff g lies in every component whose radical does not contain f. (2) Over an algebraically closed field, V(I : f^∞) is the Zariski closure of V(I) \\ V(f). Both are the facts the question quotes as known: \"The primary decomposition of I:f^∞ consists in the components of the primary decomposition of I that do not contain any power of f\" (quoted from Wikipedia) and \"According to Proposition 3.13 of … Stillman: V(I:f^∞) = closure of V(I)∖V(f)\". The quest…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 203656
+  },
+  "mo-439360": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/439360,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203698"
+   ],
+   "reason": "Community review (issue 203698): **Lean (`main`):** `∃ (U : Type) (s : CStarAlgebra U), ... ∃ x y z : U, relations x y z ∧ ∀ B a b c, relations a b c → ∃! f : StarAlgHom ℂ U B, f x = a ∧ f y = b ∧ f z = c` **Source:** comment by Dmitri Pavlov: \"Existence follows immediately from the representable functor theorem.\" and comment by Robert Furber: \"You can build the algebra as a quotient of the free product C^2 * C^2 * C([-1,1]) ... You take a quotient to impose your relations\" (https://mathoverflow.net/questions/439360, comments dated 2023-01-25, PR 2026-11). **Why:** The only formal claim is existence of the universal C*-algebra, which the comments already settle (the header admits this); the PR's own x=y=0 analysis is extra. mo-432649: FAITHFUL mo-437442: FAITHFUL mo-445542: FAITHFUL mo-419963: FAITHFUL mo-488380: FAITHFUL arxiv-2504.15864: FAITHFUL mo-76657: FAITHFUL mo-218070: FAITHFUL Checked on upstream main: `main` asserts only that the universal C*-algebra on x, y, z with the question's relations (x, y projections, [x,z] = y, [y,z] = −x, z* = −z, ‖z‖ ≤ 1) exists, i.e. a C*-algebra with such generators through which every other triple satisfying the relations factors uniquely. The question's first sub-question…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203698
+  },
+  "mo-379036": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/379036:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203855"
+   ],
+   "reason": "Community review (issue 203855): **Lean (`main`):** `theorem main : ∀ (A R S : Type) [CommRing A] [HenselianLocalRing A] ... ∃ g : S →+* R, g.comp (algebraMap R S) = RingHom.id R` (disproved, PR 140944, created 2026-11-30) **Source:** Piotr Achinger comment 2020-12-16 on https://mathoverflow.net/questions/379036: \"try A=k[[t]], R=A[X], S=R[Y]/(Y(tX-1)-1) = R[1/(tX-1)]. Then R/tR→S/tS is an isomorphism while R→S does not have a section.\" **Why:** Same counterexample (A = Z_2, S = R[1/(2X-1)]) is in the comments; Fedorov agrees 2020-12-17 the statement is wrong even for complete rings. Checked on upstream main: `main` claims that for henselian local A and a smooth map R → S of finite-type A-algebras, a section on the special fibre lifts to a section R ← S; the merged disproof refutes it with A = ℤ₂ and S = R[1/(2X−1)]. The same counterexample was posted in the comments on 2020-12-16 (verified via the Stack Exchange API). Piotr Achinger: \"try A = k[[t]], R = A[X], S = R[Y]/(Y(tX−1)−1) = R[1/(tX−1)]. Then R/tR → S/tS is an isomorphism while R → S does not have a section.\" Roman Fedorov agreed on 2020-12-17: \"of course you are right. The statement is wrong even for complete rings\". Achinger's example satisfies every hy…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203855
+  },
+  "mo-363035": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/363035:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203856"
+   ],
+   "reason": "Community review (issue 203856): **Lean (`main`):** `theorem main : ∀ (E ...) (k : ℕ) (α : E → E [⋀^Fin k]→L[ℝ] ℂ), ContDiff ℝ ∞ α → bounded → ∃ C, ∀ x, ‖extDeriv α x‖ ≤ C` (disproved) **Source:** Answer 363042, 2020-06-14, https://mathoverflow.net/questions/363035: \"On C, try ω = sin(|z|^2) dz.\" **Why:** The disproof uses exactly this form; the counterexample is the accepted-in-spirit answer given at question time. mo-386375: FAITHFUL mo-480781: FAITHFUL mo-478472: FAITHFUL mo-401582: FAITHFUL Checked on upstream main: `main` claims that on a finite-dimensional complex inner product space every smooth bounded k-form α has bounded exterior derivative dα. Answer 363042 (Ben McKay, 2020-06-14, verified via the Stack Exchange API) is: \"On ℂ, try ω = sin(|z|²) dz.\" This form is smooth and bounded, but dω = ∂_{z̄} sin(|z|²) dz̄ ∧ dz = z cos(|z|²) dz̄ ∧ dz is unbounded, so the answer refutes `main` exactly (E = ℂ, k = 1). The merged disproof uses this same form. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203856
+  },
+  "mo-458697": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/458697,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/203857"
+   ],
+   "reason": "Community review (issue 203857): **Lean (`main`):** `theorem main : F.Full ∧ F.Faithful` (disproved in PR 142165) **Source:** \"In particular, this is not the case for the category of commutative rings.\" (asker's UPD, https://mathoverflow.net/questions/458697, asked 2023-11-19); UPD2: \"it is possible to prove in ZFC that no algebraic category has a dense cogenerator\". **Why:** The asker already states the answer for commutative rings is no (via totality argument, Kelly) before the PR; the Lean disproof (fp rings countable) just formalizes it. mo-129909: FAITHFUL mo-45390: FAITHFUL mo-85628: FAITHFUL Checked on upstream main: `main` asserts that for C = CommRing the restricted Yoneda functor C^op → PSh(C_fp^op) is full and faithful, i.e. that the finitely presentable rings form a dense cogenerator; the merged disproof refutes it. The asker already answered this in the question's UPD (question asked 2023-11-19, last edited 2023-11-19, verified via the Stack Exchange API): \"The cocomplete category with a small dense generator is total (corollary 6.5, 'A survey of totality for enriched and ordinary categories', Max Kelly). Therefore, such an algebraic category C must be cototal, but this happens quite rarely. In partic…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 203857
+  },
+  "mo-131833": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/131833",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204019"
+   ],
+   "reason": "Community review (issue 204019): **Lean (`main`):** `∀ n ∈ Finset.Icc 3 35, Odd n → Squarefree n → ∃ A B : Polynomial ℤ, 4 * cyclotomic n ℤ = A ^ 2 - (-1)^((n-1)/2) * n * B ^ 2` **Source:** \"Brent gives the identity 4 Phi_n(x) = A_n(x)^2 - (-1)^{(n-1)/2} n B_n(x)^2 where n is odd squarefree\" https://mathoverflow.net/questions/131833 (2013-05-25) **Why:** The statement is a finite-range special case of the identity the source cites as known (Brent); the actual questions (A)/(B) are not addressed. oeis-a141387: FAITHFUL mo-283176: FAITHFUL mo-406065: FAITHFUL Checked on upstream main: `main` states, for odd squarefree n with 3 ≤ n ≤ 35, that 4Φₙ = A² − (−1)^{(n−1)/2} n B² for some integer polynomials A and B. The question opens by quoting exactly this as known: \"In 'On computing factors of cyclotomic polynomials', Richard P. Brent gives the identity 4Φₙ(x) = Aₙ(x)² − (−1)^{(n−1)/2} n Bₙ(x)² where n is odd squarefree\". This is the classical Gauss–Lucas identity. `main` is a finite-range instance of it. The question's own items (A) and (B), about multiplicative orders and counterexamples N, are not stated. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the s…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204019
+  },
+  "mo-249370": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/249370",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204265"
+   ],
+   "reason": "Community review (issue 204265): **Lean (`main`):** `theorem main : ¬ ∃ F : Set unitInterval, IsCompletePrimeFilter F` **Source:** Joseph Van Name comment on https://mathoverflow.net/questions/249370 (2016-09-08): \"the interval [0,1] is a completely distributive lattice, but [0,1] has no completely prime complete filters\". PR created 2026-12-02. **Why:** The formal claim is the comment's own stated fact, made 10 years before the PR; it does not address the question (large cardinal strength). Checked on upstream main: `main` says that [0,1] has no proper, completely prime, complete filter. Joseph Van Name stated exactly this in a comment on the question on 2016-09-08 (verified via the Stack Exchange API): \"the interval [0,1] is a completely distributive lattice, but [0,1] has no completely prime complete filters.\" The question's actual topic, the large-cardinal strength of the prime-filter statement for κ-complete κ-distributive lattices, is not stated. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204265
+  },
+  "mo-140147": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/140147",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204347"
+   ],
+   "reason": "Community review (issue 204347): **Lean (`main`):** `(∀ p ∈ factors.map (fun π = π.norm.natAbs), Nat.Prime p ∧ (p = 2 ∨ p % 4 = 1)) ∧ (factors.map ...).prod = (a ^ 2 + b ^ 2).natAbs` and `((a : ZMod N) * (b : ZMod N)⁻¹) ^ 2 = -1` **Source:** https://mathoverflow.net/questions/140147 (2013-08-22): \"taking the norms of the prime factors immediately gives you the prime(-power) factorization of N(G)\"; question: \"all prime factors of the norm of G are congruent to 1 modulo 4 and a/b is a square root of -1 modulo N(G)\". **Why:** Formalizes only the background facts the asker and the answer already state; the actual question (algorithmic difficulty) is not formalized. Checked on upstream main: `main` states two facts for G = a + ib with gcd(a, b) = 1. First, the norms of the Gaussian prime factors are primes equal to 2 or ≡ 1 (mod 4) and multiply to a² + b². Second, (a/b)² ≡ −1 (mod N(G)). The question states both as its premises (\"all prime factors of the norm of G are congruent to 1 modulo 4 and a/b is a square root of −1 modulo N(G)\"; \"a well-known strategy … factor the norm and finally recover the correct generator\"). The actual question is algorithmic and is not stated: \"is it easier to factor the Gaussian integer G…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 204347
+  },
+  "mo-143389": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/143389,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204393"
+   ],
+   "reason": "Community review (issue 204393): **Lean (`main`):** `theorem main : ∃ f : ℕ → ℕ, ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V), G.Connected → ∀ w, IsGreedyWalk G w → ∀ v, ∃ t ≤ f (Fintype.card V), w t = v` **Source:** \"Since every city is at distance at most $N-1$ from the last city, each of the $N$ cities is visited at most $N^{N-1}$ times. Thus $f(N) = N^N$ suffices.\" (answer 252594, https://mathoverflow.net/questions/143389, posted 2016-10-20) **Why:** The accepted-style answer proves exactly the existence of f for this algorithm, years before the PR (PR date not checked via gh). mo-500613: FAITHFUL Checked on upstream main: `main` asserts a bound f(N) such that the question's greedy traveller (least-used incident link, not the previous city) visits every vertex of any connected simple graph with N vertices within f(N) steps. Answer 252594 (D. Ror., 2016-10-20, verified via the Stack Exchange API) proves exactly this. Lemma 1: \"Suppose a city has d incident links, the least-used one(s) having been used m times. Then the city has been visited at most d(m+1) times … this guarantees that every link will be used eventually\". Lemma 2 gives the bound: \"A city of distance k from the final city has been…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 204393
   }
  },
  "checked": {
