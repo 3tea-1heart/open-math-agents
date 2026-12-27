@@ -38240,6 +38240,121 @@
     "mradon1337"
    ],
    "issue": 214041
+  },
+  "mo-10885": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/10885",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214087"
+   ],
+   "reason": "Community review (issue 214087): **Source** (https://mathoverflow.net/questions/10885): \"To be precise, I'm looking for a closed form evaluation of the integral above, preferably with some derivation that will help me work out more complex examples\", where the integral is ∫ over the metric cone of exp(−λ Σ D_ij). The asker had the n = 3 case and got stuck at n = 4. **Lean target**: `exponentialIntegral n rate = (Σ_{j=0}^{m} (−1)^{m−j} C(m,j) · latticeCount n (j·d)) / (d·rate)^m`, with m = n(n−1)/2 and d = `dilation n` = ((m)!)!. **Why this is not an answer to the question.** For any rational polytope P of dimension m, three generic facts give exactly this identity, with nothing specific to metrics: - ∫_{cone} e^{−λΣx} = m!·vol(cone ∩ {Σx ≤ 1})/λ^m. - L(t) = #(tdP ∩ ℤ^m) is a polynomial of degree m in t once dP is integral. - The m-th finite difference of a degree-m polynomial is m! times its leading coefficient, here m!·vol(P)·d^m. So the statement re-expresses the integral as \"the volume of the truncated metric cone, computed by Ehrhart interpolation\". The \"explicit finite formula\" requires counting lattice points at dilations j·((m)!)!. Already for n = 4 that is j·(720)!, and for n = 3 it is j·3! = 6j. It is not…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214087
+  },
+  "mo-402827": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214408"
+   ],
+   "reason": "Community review (issue 214408): **Source.** MO 402827 (\"Next smooth number\", 2021-08-30; SE API: 0 answers, 0 comments). The asker wants the least B-smooth n s. They describe the recursive factor-set enumeration with fewer than ∏ log s / log pᵢ candidates and a simplex-volume refinement to about (2 log s)^{π(B)} / π(B)! · ∏ 1/log pᵢ. Then they ask: \"What would be the complexity for the factor set algorithm?\" and \"Are there standard algorithms for this problem?\" **Statement.** `statements/mo-402827.lean` `main` asserts, for the statement's own definitions, five things: 1. `s next s B`; 2. `next s B` is a value `∏ p^{a p}`; 3. it is ≤ every B-smooth value above s; 4. `Fintype.card (Box s B) = ∏ (Nat.log p (cap s) + 1)`, the cardinality of a product of `Fin` types; 5. `(candidates s B).card ≤ ∏ (…)`, the card of an image is at most the card of the domain. Here `cap s` is the power of two above s and `next` is the minimum over a brute-force box. So `main` is the correctness of the exhaustive search the statement itself defines, plus the trivial count of its search box, which is the asker's own starting bound ∏ log s / log pᵢ. Neither question appears. The simplex-refined count, the complexity the asker asks about, is…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 214408
+  },
+  "mo-344794": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214447"
+   ],
+   "reason": "Community review (issue 214447): **Source.** MO 344794 (\"ultrametric Rademacher theorem\", 2019-10-29; SE API: 0 answers, 2 comments about tags). The question: Rademacher says Lipschitz functions are a.e. differentiable; in ultrametric settings there are Lipschitz, nowhere-differentiable functions (Koblitz). \"What is the best known approximation to the Rademacher theorem for ultrametric spaces?\" This is an open-ended request about differentiability-type results. **Statement.** `main`: for any ultrametric space X, metric space Y, L-Lipschitz f and r 0, there is an L-Lipschitz g that is constant on pairs at distance r and satisfies `dist (g x) (f x) ≤ L·r`. Differentiability, a.e., measure and derivatives do not appear. The statement is unrelated to the content of Rademacher's theorem. **It is a two-line fact.** In an ultrametric space the relation d(x,y) r is an equivalence relation; its classes are the open r-balls. Choose a representative c(x) of each ball and put g = f ∘ c. Then d(g x, f x) ≤ L·d(c(x), x) L·r. If x and y lie in different balls, then d(x,y) ≥ r d(x,c(x)), d(y,c(y)), so the ultrametric inequality gives d(c(x),c(y)) = d(x,y). Hence d(g x, g y) ≤ L·d(x,y). This is the standard \"locally constant on r-…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 214447
+  },
+  "mo-492230": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214498"
+   ],
+   "reason": "Community review (issue 214498): **Source.** MO 492230 (2025-05-07; SE API: 0 answers). For pure-noise complex Gaussian data, the asker wants E[max_θ Σ_{ij} W_ij cos(φ̂_ij − (θ_i − θ_j))], to use as a \"meaningful lower bound (or rather threshold)\". They report that they could only show it is ≥ the largest weight, and that simulations for n = 45 give 0.2–0.35 of Σ W_ij. They ask for \"any kind of input\". **Statement.** `main` says that for all n, m, J, K and non-negative weights w, `|expectedOpt (m+1) w − quadrature m J K w| ≤ (Σ w)·(8√(m+1)·(√((m+1)/J) + π/J) + 2π/K)`. Here `quadrature` averages, over every grid point `g : (Fin n → Fin m → Fin J) × (Fin n → Fin (m+1) → Fin J)`, the maximum of the score over a phase mesh `Fin n → Fin (K+1)`. So it is a brute-force Riemann sum (uniform spacings for the radii, angular bins for the phases) with a uniform error bound. **Why this does not answer the question.** - It gives no value, formula, asymptotic or bound for the expectation in terms of n and W. That is what the asker needs for a threshold, together with the \"≥ largest weight\" baseline they already had. - The approximant is not computable at the source's scale. It has J^{n(2m+1)} grid points, each needing a maximum…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 214498
+  },
+  "mo-314570": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214510"
+   ],
+   "reason": "Community review (issue 214510): **Source.** MO 314570 (Mare, 2018-11-04; SE API: 0 answers) begins: \"Call a **connected** quiver algebra A = KQ/I (finite quiver Q and admissible ideal I) derived-invariant in case every quiver algebra derived equivalent to A is even isomorphic to A.\" It then asks: \"Is there an acyclic quiver algebra with at least 3 simples modules that is derived invariant?\" The asker's examples are a point and A₂. The comments (Greg Stevenson, Mare, 2018-11-05) add the n-Kronecker algebras, all connected with ≤ 2 simples. **Statement.** `statements/mo-314570.lean` `main` asks for a basic finite-dimensional algebra A over an algebraically closed field with acyclic Ext-quiver and ≥ 3 pairwise non-isomorphic simples, such that every basic finite-dimensional B derived-equivalent to A is isomorphic to A. **Connectedness is not required.** The word does not occur in the statement, and A may be a product of blocks. **The accepted proof uses exactly that gap.** `proofs/mo-314570.lean` (4,940 lines) takes `WitnessAlgebra := OneArrow k × OneArrow k` (line 4268). This is the product of two copies of the A₂ path algebra (upper-triangular 2×2 matrices), with 4 simples. Each block is the asker's own example of…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214510
+  },
+  "mo-330895": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214576"
+   ],
+   "reason": "Community review (issue 214576): **Source.** MO 330895 (Sylvain Julien, 2019-05-06; SE API: 0 answers) is set up \"For n a large enough composite integer…\". It asks whether for every ε 0 there is a composite n(ε) whose primality radii contain a Sidon subsequence of size l (1−ε)·g(n). The question is about the regime where n is large and g(n) is large. For bounded g it is trivial, since any set of at most 2 elements is Sidon. **Statement.** `main : ∀ ε 0, ∃ n, ¬ n.Prime ∧ 1 n ∧ ∃ S ⊆ primalityRadii n, IsSidon S ∧ (1 − ε)·g n |S|`. The header states the choice: \"the formal statement is therefore the existence statement, with no largeness threshold\". Nothing forces n or g(n) to grow with 1/ε. **Degenerate witness.** The accepted proof (`proofs/mo-330895.lean`, 15 lines) takes n = 4 for every ε. Its primality radii are {1} (3 and 5 are prime), g(4) = 1, and S = {1} is Sidon with 1 (1−ε)·1. Any composite n with g(n) ≤ 2 would do. The question's content, whether almost all radii can be kept Sidon as g(n) → ∞, is not stated. A faithful version needs g(n) (or n) to be unbounded, e.g. `∀ ε 0, ∀ N, ∃ n N composite, …`, or \"infinitely many n\". Even then it should be checked against the edit noted in the header, which proposes…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214576
+  },
+  "oeis-a265161": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A265161",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217595"
+   ],
+   "reason": "Community review (issue 217595): `statements/oeis-a265161.lean` makes `main` the negation of Conjecture 2: [code] and its docstring says \"false as stated (counterexample: A(1,1) = 8 while Conjecture 2 gives A191107(1)*3 - 1 = 2), kept as the target of a disproof\". The proof (`not_main`) checks exactly that one cell. The printed formula in https://oeis.org/A265161 (\"Conjecture 2: A(n,k) = A191107(n)*3^k - 1\") is off by one in the exponent. It is wrong in *every* cell: row 1 would read 2, 8, 26, 80, … while the %e table reads 8, 26, 80, 242, …. With 3^(k+1) it reproduces the entry's entire 9×9 example table: - row 1 = 3^(k+1) − 1; - row 2 = 4·3^(k+1) − 1 = 35, 107, 323; - row 3 = 10·3^(k+1) − 1 = 89, 269, 809; - … - row 9 = 82·3^(k+1) − 1 = 737, 2213, …. With the Lean definitions (which reproduce all 45 DATA terms), I computed that the printed formula fails in 160/160 cells (n ≤ 20, k ≤ 8) and the 3^(k+1) version holds in 160/160. So the accepted \"result\" refutes only a misprinted exponent, which is the loophole listed in VERIFY.md §3: \"a disproof that only exploits a misprint in the source (… an index shift …)\". The intended conjecture, A(n,k) = A191107(n)·3^(k+1) − 1, remains a valid target. The sibling oeis-a2651…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217595
+  },
+  "oeis-a265159": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A265159:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217596"
+   ],
+   "reason": "Community review (issue 217596): `statements/oeis-a265159.lean` makes `main` the negation of both conjectures of https://oeis.org/A265159: [code] The docstring says \"false as stated … kept as the target of a disproof\". The proof checks the cell (1,1) (5 vs 2) and the x¹ coefficient of row 2 (32 vs A265100(2) = 14). Both failures are index slips in the entry. - **Conjecture 2.** \"A(n,k) = (A055246(n)*3^k + 1)/2\" is wrong in *every* cell: row 1 would be 2, 5, 14, …, the true row shifted by one column. With 3^(k+1) it reproduces the %e table: (1·9+1)/2 = 5, (27+1)/2 = 14, (7·9+1)/2 = 32, (19·9+1)/2 = 86, (25·9+1)/2 = 113, …. With the Lean definitions (which reproduce all 45 DATA terms), the printed form fails in 160/160 cells (n ≤ 20, k ≤ 8), and the 3^(k+1) form holds in 160/160. - **Row g.f.** x(c−(c+1)x)/((1−x)(1−3x)) is correct for every row with c = A(n,1) = 5 + 9·A005836(2n−1) = A265100(2n−1). I checked rows 1–8. With the printed A265100(n), it is right only for n = 1. A265100(2) = 14 is the row-1, column-2 entry, while row 2 starts at 32 = A265100(3). So the accepted \"result\" refutes only misprinted indices. That is the loophole of VERIFY.md §3, \"a disproof that only exploits a misprint in the source (… an ind…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217596
   }
  },
  "known": {
@@ -71027,6 +71142,176 @@
     "mradon1337"
    ],
    "issue": 214077
+  },
+  "mo-105512": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214273"
+   ],
+   "reason": "Community review (issue 214273): **Statement.** `statements/mo-105512.lean` `main`: for every n ≥ 1, with Haar probability μ on U(n) and ν on O(n+1), the law of the coefficient vector of `(X + 1) · charpoly(U Ū)` under μ equals the law of the coefficient vector of `charpoly(O)` under ν conditioned on det O = −1. This is the identity p_{UŪ} = p_O exactly as the question describes it: one eigenvalue of O is pinned at −1 and the other n eigenvalues match those of UŪ. Encoding it through characteristic-polynomial coefficients is a fair way to compare eigenvalue multisets. The merged result (PR #163422, 9,241 lines) proves `main`. **The identity was established before the question was asked.** It is not what the question asks. The question (MO 105512, Carlo Beenakker, 2012-08-26, read via the SE API) says: \"We discovered to our surprise that p_{UŪ} = p_O … Is there a more direct route to arrive at this identity …, without going through a separate calculation of each one? (You can find two such separate calculations in the Appendix of arXiv:1206.6687 …)\". I downloaded the arXiv source of 1206.6687 (Pikulin, Dahlhaus, Wimmer, Schomerus, Beenakker, \"Zero-voltage conductance peak from weak antilocalization in a Majorana na…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214273
+  },
+  "oeis-a007828": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214285"
+   ],
+   "reason": "Community review (issue 214285): **What was disproved.** `statements/oeis-a007828.lean` `main` asserts, for each of the 64 listed terms, that an n-point `data(n−1)`-design on S² exists and no n-point `(data(n−1)+1)`-design exists. The accepted disproof (`proofs/oeis-a007828.lean`, PR #210263) ends with `existsDesign62 : ∃ X, X.card = 62 ∧ IsDesign 10 X` and applies it at `k = 61`. That refutes the listed term a(62) = 9. **The entry's own cited source already says a(62) ≥ 10.** A007828 cites one paper: Hardin and Sloane, \"McLaren's improved snub cube and other new spherical designs in three dimensions\", DCG 15 (1996) 429–441. The comment reads \"Most of these values are just conjectures.\" The abstract (neilsloane.com/doc/snub.txt, read through web.archive.org because neilsloane.com returned 403 here) states: \"Evidence is presented to suggest that, in three dimensions, spherical … 9-designs for N=48, 50, 52, = 54; 10-designs for N=60, 62, = 64; … The existence of some of these designs is established analytically, while others are given by very accurate numerical coordinates.\" **Cross-check of the data against those lists.** I predicted a(N) = max t such that N is on the Hardin–Sloane list for t. The lists are those q…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214285
+  },
+  "mo-385528": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214385"
+   ],
+   "reason": "Community review (issue 214385): **Statement (faithful).** `main` is Question 2 of MO 385528 (ines, 2021-03-04): for every finite field K of odd characteristic, every non-square δ, every nontrivial ψ, every 1 s 2 with 1/s + 1/t = 1, and every f : K×K → ℂ, `‖f̂‖_t ≤ q^{2/t − 2/s} ‖f‖_s`. The norms use counting measure, and `f̂(z) = q⁻¹ Σ_w f(w) ψ(−Tr(zw))`, exactly as in the post. I re-read the post via the SE API. The model of F_q(√δ) as K×K with (x,y)(x',y') = (xx'+δyy', xy'+yx') and Tr = 2x matches the post's definitions. The question has 0 answers and 1 comment (Todd Trimble, on edits). **The disproof is the point mass, and its failure follows from the known norm of the finite Fourier transform.** For f = 1_{0}: ‖f‖_s = 1 and f̂ ≡ 1/q on q² points, so ‖f̂‖_t = q^{2/t − 1}. The claimed bound is q^{2/t − 2/s}, and 2/t − 1 2/t − 2/s ⟺ s 2. So (††) fails for every q and every s ∈ (1,2). The statement header records this numeric check (q = 3, s = 3/2: 1/3 vs 1/9). I recomputed it by hand. More generally, with these normalizations Riesz–Thorin between ‖f̂‖_∞ ≤ q⁻¹‖f‖₁ and Plancherel gives ‖f̂‖_t ≤ q^{2/t−1}‖f‖_s, and point masses (and characters) attain it. The exact L^s → L^t norm of the Fourier transform on every f…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 214385
+  },
+  "mo-390903": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214390"
+   ],
+   "reason": "Community review (issue 214390): **Statement.** `statements/mo-390903.lean` `main` is the claim \"must the leading coefficient always be at least 1\": for every group G, finite generating S, d : ℕ and K 0, if `|ball S n| / n^d → K` then `1 ≤ K`. The merged result is a disproof (`proofs/mo-390903.lean`, 247 lines). It takes G = ℤ⁴ with the eight signed unit vectors and counts the ℓ¹ ball, |B₄(n)| = (2/3)n⁴ + O(n³), so K = 2/3 1. **Settled on the source page, by the asker, in 2021.** MO 390903 (2021-04-22, read via the SE API) has no answers, but the comments settle the yes/no part. Ronnie Pavlov, the asker, wrote on 2021-04-29: \"Fairly embarrassing answer: you can trivially get leading coefficients less than 1. For instance, if G = ℤ⁴ with standard generators, then c_n(G) is the size of the n-ball in ℤ⁴ under the L₁-norm, which is asymptotically (2⁴/4!) n⁴ = (2/3) n⁴.\" He then reformulated the question as finding the minimum leading coefficient for each degree d. The Lean disproof uses exactly this group, generating set and count (`card_B4`). Earlier comments by YCor and Sophie M (2021-04-22) note that the limit exists (Pansu) and point to Breuillard–Le Donne (arXiv:1204.1613) for its value as the volume of a unit ba…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 214390
+  },
+  "mo-93161": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214415"
+   ],
+   "reason": "Community review (issue 214415): **Source.** MO 93161 (\"Stochastic control / geometric mean\", 2012-04-04; SE API: 0 answers, 4 comments, none of them mathematical content). The question itself says: \"The solution of this problem is K* = U⁻¹(U ♯ Ω) … I can get this result by a convoluted way (… the Algebraic Riccati equation as a constraint …). … I am looking for more elegant proofs of this result.\" **Statement.** `main` states that result. K* has an invariant second-moment matrix. Its cost trace((Ω + KᵀUK)P) is minimal over all (K, P) with P ⪰ 0 and KP + PKᵀ = ΣΣᵀ. It is the unique minimizer when ΣΣᵀ ≻ 0. The encoding is faithful. The header discloses that degenerate noise (Σ = 0) makes the minimizer non-unique, so uniqueness is stated only for ΣΣᵀ ≻ 0, which is reasonable. As a sanity check, the scalar case gives P = σ²/(2k) and cost (ω + uk²)σ²/(2k), minimized at k = √(ω/u) = u⁻¹√(uω). **Why \"already settled\".** The statement's own header says: \"The result itself is not new: the asker reports a derivation, and it also follows from the standard theory of the algebraic Riccati equation (here X U⁻¹ X = Ω, whose positive definite solution is U ♯ Ω).\" I agree. The asker had the result and a proof. What is open on the…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214415
+  },
+  "mo-185141": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214462"
+   ],
+   "reason": "Community review (issue 214462): **Statement (faithful).** `main`: for X locally of finite type and quasi-compact over Spec ℤ[[T]], if X has a ℤ_p-point over T ↦ p for every prime p, then X has a ℤ[[T]]-section. This is the question of MO 185141 (2014-10-23; SE API: 0 answers). The merged result is a disproof (`proofs/mo-185141.lean`, 45 lines). It takes X = Spec ℤ[[T]][x]/((2x−1)(3x−1)). For every p, 2 or 3 is a unit in ℤ_p, so there is a ℤ_p-root. A ℤ[[T]]-root would reduce under T ↦ 0 to an integer root of (2x−1)(3x−1), which does not exist. **Settled in the comments on the same day.** Felipe Voloch (2014-10-23): \"Won't you get a counterexample by taking X defined over ℤ and failing the Hasse principle?\" The asker (Milton, 2014-10-23): \"Thank you Felipe, I guess you're absolutely right. I was looking for a 'non-isotrivial' counterexample, but I had completely missed this possibility.\" ACL (2014-10-23) adds a second integral-points family (a 𝐆_m-torsor from a non-trivial invertible module over a non-principal ring of integers). The disproof is exactly Voloch's construction, with the textbook integral Hasse-principle failure (2x−1)(3x−1) = 0, pulled back from ℤ to ℤ[[T]]. The asker's remaining interest, a non-iso…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214462
+  },
+  "mo-369225": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214465"
+   ],
+   "reason": "Community review (issue 214465): **Statement.** `main`: for some p ∈ [1,∞] there is a map Φ on L^p[0,1] such that for every uniformly bounded f_n ⇀ F with g_n = f_n·sign(f_n − 1) ⇀ G, G = Φ F. In other words, \"can we write g in terms of f?\" The merged result is a disproof (`proofs/mo-369225.lean`, 71 lines). It uses the constant sequence f_n ≡ 1, which gives g_n ≡ 0 (sign 0 = 0), and the constants f_n ≡ 1 + 1/(n+1) → 1, which give g_n = f_n → 1. Both have weak limit F = 1 but different G, so no Φ exists. **Settled in the comments on the day of posting.** MO 369225 (2020-08-15; SE API: 0 answers). Christian Remling (2020-08-15): \"It depends. For example, if f_n → 1, then we can obviously have g_n → 1 as well, but also g_n → 0 if f_n − 1 changes sign frequently.\" This is exactly the non-uniqueness the disproof formalizes: same limit f = 1, limits g = 1 and g = 0. The disproof gets g = 0 more cheaply, from sign(0) = 0 at the constant 1 rather than from oscillation. The asker (Lao) then asked what extra assumptions give g = fχ, and Pietro Majer reformulated the question as the closure of the graph of f ↦ f·sign(f − 1). Neither follow-up is in `main`. So the yes/no part that `main` encodes was answered \"no\" on the page…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214465
+  },
+  "mo-154151": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214475"
+   ],
+   "reason": "Community review (issue 214475): **Source.** MO 154151 (2014-01-10; SE API: 0 answers). A Poisson process of intensity 1 on a circle, with an arc (p−ε, p+ε) drawn around each point. \"What is the law of L\", the covered length? The asker computes E L = 2π(1 − e^{−2ε}) in the question itself. Jon Peterson's comment (2014-01-10) explains why moment formulas change with ε. **Statement.** `main` has three conjuncts. 1. Conditional on n points, the covered length has the law of Σᵢ min(2ε, L·zᵢ/Σzⱼ) with zᵢ i.i.d. Exp(1). This is the classical representation of uniform circular spacings as normalized exponentials, followed by \"each spacing contributes min(spacing, 2ε)\". 2. E L = L(1 − e^{−min(L,2ε)}), the asker's own computation, with the truncation for 2ε ≥ L. 3. For n ≥ 2, P(full coverage) = Σ_j (−1)^j C(n,j) (1 − 2jε/L)_+^{n−1}. The unconditional law is defined as the Poisson mixture over n (`poissonCoverage`). **Each conjunct is classical.** - Conjunct 3 is **Stevens' formula**: W. L. Stevens, \"Solution to a geometrical problem in probability\", Annals of Eugenics 9 (1939), doi:10.1111/j.1469-1809.1939.tb02216.x. It gives the probability that n random arcs of length a cover the circle as Σ_j (−1)^j C(n,j)(1 − ja)_+^{n−…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214475
+  },
+  "mo-501201": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214481"
+   ],
+   "reason": "Community review (issue 214481): **Statement (faithful).** MO 501201 (2025-10-04; SE API: 0 answers). For a convex body K ⊂ ℝⁿ, let f be the density on S^{n−1} of the direction of X − Y, with X, Y independent and uniform in K. Is T = {r u : |r| ≤ f(u)^{1/n}} convex? `main` states yes for every n ≥ 1 and every convex body: a continuous density exists, and T is convex for it. The surface-measure normalization only dilates T, as the header notes. **T is a dilate of the radial mean body R_n K, whose convexity was proved in 1998.** X − Y has density g_K(x)/V(K)² on ℝⁿ, where g_K(x) = V(K ∩ (K + x)) is the covariogram. In polar coordinates f(u) = V(K)⁻² ∫₀^∞ g_K(ru) r^{n−1} dr. Gardner and Zhang (\"Affine inequalities and radial mean bodies\", Amer. J. Math. 120 (1998) 505–528) define for p −1 the radial mean body R_p K by ρ_{R_pK}(u)^p = (1/V(K)) ∫_K ρ_{K−x}(u)^p dx = (p/V(K)) ∫₀^∞ g_K(ru) r^{p−1} dr. At p = n this gives ρ_{R_nK}(u)^n = n V(K) f(u). So f(u)^{1/n} = (n V(K))^{−1/n} ρ_{R_nK}(u), and T = (n V(K))^{−1/n} R_n K. Both bodies are origin-symmetric (g_K is even). Gardner–Zhang prove R_p K is convex for p ≥ 0, using K. Ball's theorem on the p-th radial means of log-concave (here (1/n)-concave, by Brunn–Minkowski)…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214481
+  },
+  "mo-393635": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214503"
+   ],
+   "reason": "Community review (issue 214503): **Statement (faithful).** MO 393635 (kiran, 2021-05-24; SE API: 0 answers) asks: \"Is there a cosimplicial scheme D^• and a sequence of schemes S_1, S_2, … such that the geometric realization of the simplicial set Hom_Sch(D^•, S_n) is homotopy equivalent to the topological n-sphere S^n?\" `main` is that existence statement (`∃ D S, ∀ n : ℕ+, |D.op ⋙ yoneda.obj (S n)| ≃ₕ Sⁿ`). **Answered in a comment.** Ben Wieland (2022-01-29): \"The category of compact Hausdorff spaces embeds in schemes. Just take Dⁿ to be the spectrum of the ring of continuous real valued functions on the simplex. … But is this what you really want?\" This settles the existence question. For compact Hausdorff X and Y, every ring homomorphism C(Y,ℝ) → C(X,ℝ) is composition with a unique continuous map X → Y. (Ring maps C(Y,ℝ) → ℝ are point evaluations, and ring endomorphisms of ℝ are the identity.) Spec is fully faithful on affine schemes. So Hom_Sch(Spec C(Δ^•), Spec C(Sⁿ)) = Sing(Sⁿ), whose realization is homotopy equivalent to Sⁿ. The source's own note already describes this situation in Top, and the comment transports it to schemes. **What the Lean proof does instead.** `proofs/mo-393635.lean` (2,421 lines) gives…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214503
+  },
+  "mo-227141": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/214571"
+   ],
+   "reason": "Community review (issue 214571): **Statement (faithful).** `main` is Watkins' remark (JCT 1970, p. 28) as quoted in MO 227141 (2015-12-28; SE API: 0 answers, 0 comments). For finite connected vertex-transitive H₁ (not complete) and H₂ (≥ 2 vertices), every atomic part of H₁ ∘ H₂ induces a copy of H₂. The merged result is a disproof (`proofs/mo-227141.lean`, 279 lines). It takes H₁ = C₅ ∘ K₂, which has κ = 4 5 = δ, and H₂ = K₂. In G = H₁ ∘ H₂ (11-regular, with a cutset of size 8), every atomic part has ≥ 4 vertices, so no atomic part is a copy of K₂. **The question already contains the argument.** The asker writes: \"any minimum cutset C of G is the vertex set of one or more copies of H₂, in fact, of κ(H₁) copies of H₂. Removing C from G disconnects G into parts, each of which consist of copies of H₂. There exists a part which is a single copy of H₂ iff H₁ has a part consisting of a single vertex, i.e. iff κ(H₁) = δ(H₁).\" They add that the condition κ(H₁) = δ(H₁) \"seems to me … also necessary\". So the source itself argues that Watkins' remark fails exactly when κ(H₁) δ(H₁). A refutation then only needs one connected vertex-transitive non-complete H₁ with κ δ. Such graphs are standard, and C₅ ∘ K₂ is one (the lexicog…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214571
+  },
+  "oeis-a294224": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathworld.wolfram.com/GraphSkewness.html",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214626"
+   ],
+   "reason": "Community review (issue 214626): **Statement vs source.** OEIS A294224 (T(n,k) = number of n-vertex graphs with skewness k) has the comment \"Length of the n-th row kmax(n) is A000124(n-4) for n 3 (conjectured).\" The Lean `main` says the greatest value of 1 + (minimum number of deleted edges leaving a planar graph), over graphs on `Finset.range n`, is `1+(n-4)*((n-4)+1)/2` for `3n`. Since A000124(m) = 1 + m(m+1)/2, this is exactly the conjectured row length (row n lists k = 0..max skewness, so its length is 1 + max skewness). Planarity is encoded as \"spanning subgraph of the edge set of a triangulated 2-sphere reachable by 2D Pachner moves from a tetrahedron\"; the proof bounds every such sphere by 3n−6 edges and exhibits one with exactly 3n−6, so the encoding gives the usual answer. I see no mis-statement. **Already known.** The max skewness over n-vertex graphs is the skewness of K_n (skewness only grows when edges are added: deleting the same edge set from a subgraph leaves a subgraph of a planar graph). The skewness of K_n is classical: μ(K_n) = (n−3)(n−4)/2 for n ≥ 4 (Euler's bound 3n−6 on planar edge counts, attained by maximal planar graphs). It is stated with a reference to R. Cimikowski, \"Graph planarizatio…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214626
   }
  },
  "checked": {
@@ -75393,6 +75678,37 @@
     "mradon1337"
    ],
    "issue": 214051
+  },
+  "mo-59894": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/59894",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214095"
+   ],
+   "reason": "Community review (issue 214095): **Fidelity.** Source (https://mathoverflow.net/questions/59894): \"I think there exists only one point Y on the Stiefel manifold that is closest to X̃\", with distance ‖X̃X̃ᵀ − YYᵀ‖₂ (spectral norm) and X̃ = X + E. `main` asks that any two minimizers have the same projector YYᵀ. That is the weakest reading of uniqueness, since Y ↦ YQ preserves the distance, as the docstring explains. The norm is Mathlib's L2 operator norm, i.e. the spectral norm, as the question says. The merged result refutes it. **Counterexample re-derived.** n = 3, k = 2, X = [e₁ e₂], E = (1/5)e₁e₁ᵀ, so X̃X̃ᵀ = diag(36/25, 1, 0). For Z = [e₁, (0, c, s)] with c² + s² = 1, X̃X̃ᵀ − ZZᵀ = diag(11/25) ⊕ [[s², −cs], [−cs, −s²]]. The 2×2 block has eigenvalues ±s, so the distance is max(11/25, s). For every Stiefel Z, the (1,1) entry is 36/25 − ‖row₁(Z)‖² ≥ 11/25, so 11/25 is the minimum. It is attained by every Z with s ≤ 11/25, a continuum of distinct projectors (s = 0 and s = 5/13 are the two used in the proof). The perturbation is small, about 0.2 in norm, so this is not a degenerate choice such as E = −X: the spectral norm's flatness breaks uniqueness generically. **Novelty.** On the source: Federico Poloni's comment…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214095
+  },
+  "oeis-a265104": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A265104,",
+    "https://oeis.org/A265100.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217732"
+   ],
+   "reason": "Community review (issue 217732): Statement (`statements/oeis-a265104.lean`): - `IsGapNumber m := 1 ≤ m ∧ ¬ 3 ∣ catalan m ∧ 3 ∣ catalan (m - 1)` - `a n = A265100 (n+1) - 6` - `main` = (every gap number is some a(n), n ≥ 1) ∧ (each gap has order exactly 6) ∧ (g gap ⇒ 3g+2 gap). This is faithful to Conjectures 1–3 of https://oeis.org/A265104, with gap numbers as defined in https://oeis.org/A265100. - `1 ≤ m` avoids the ℕ-subtraction trap at m = 0, and A265100(n+1) − 6 is exact. - Below 60000, the Lean `a` reproduces the DATA, the 279 gap numbers are exactly the terms, every gap has order 6, and 3g+2 is again a gap number. Proof (255 lines): genuine. - Lucas' theorem mod 3 together with C(n) = C(2n,n) − C(2n,n+1) gives 3 ∤ C(n) ⇔ (n or n+1 has no base-3 digit 2). - Hence the gap numbers are exactly 9s+8 with s+1 free of the digit 2, and Conjectures 1–3 follow. Note: the key criterion is A265100's Conjecture 5, which the entry marks as \"proved by Robert Israel (see link for the proof)\" (seqfan, Dec 2015). So this result is an easy base-3 corollary of an already-proved statement. I found no source stating Conjectures 1–3 themselves. (Unlike siblings A265159/A265161, these conjectures are correct as printed, with no inde…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217732
   }
  }
 }
