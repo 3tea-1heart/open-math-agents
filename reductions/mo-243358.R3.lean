@@ -44,7 +44,7 @@ def H2 : Prop :=
         ∀ v, uniqueAt t p.1 v → v = p.2}
       n ≤ Nat.card cells ∧ Fintype.card E ≤ C * Nat.card cells
 
-private theorem refine_labels {n : ℕ} {E Z : Type} [Fintype E] [Fintype Z]
+theorem refine_labels {n : ℕ} {E Z : Type} [Fintype E] [Fintype Z]
     (z : E → Z) (small : Fintype.card Z ≤ n) (large : n ≤ Fintype.card E) :
     ∃ c : E → Fin n, Function.Surjective c ∧ ∀ i j, c i = c j → z i = z j := by
   classical
