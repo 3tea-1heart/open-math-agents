@@ -590,7 +590,7 @@ assert len(lean) == 3 and all("steps.nolocal.outputs.nolocal != '1'" in s.get("i
 workdir, sandbox = steps["Work directory"], steps["Sandbox (bubblewrap)"]
 assert sandbox["if"] == "${{ steps.nolocal.outputs.nolocal != '1' }}", sandbox
 assert all(w in sandbox["run"] for w in ("apt-get install", "kernel.apparmor_restrict_unprivileged_userns", "bwrap --unshare-all")), sandbox["run"]
-assert "if" not in workdir and workdir["env"] == {"NOLOCAL": "${{ steps.nolocal.outputs.nolocal }}"}, workdir
+assert "if" not in workdir and workdir["env"] == {"NOLOCAL": "${{ steps.nolocal.outputs.nolocal }}", "KIND": "${{ runner.environment }}"}, workdir
 assert not any(w in workdir["run"] for w in ("apt", "sysctl", "bwrap")), workdir["run"]
 assert names.index("Work directory") + 1 == names.index("Sandbox (bubblewrap)") < names.index("Pinned formal-conjectures"), names
 check, start = steps["The site lane asked for"], steps["Start the site lanes"]
@@ -771,6 +771,31 @@ for nl in 1 0; do
   if (( nl )); then [[ ! -e $fx/sudo.log ]] || fail "work directory, nolocal=1: sudo ran: $(cat "$fx/sudo.log")"
   else grep -q '^mkdir -p ' "$fx/sudo.log" || fail "work directory, nolocal=0: no sudo mkdir"; fi
 done
+# (SITE_NO_LOCAL_LANES, review r1 P1: a GitHub-hosted runner with nolocal=1: /mnt is root's there, so sudo makes /mnt/oma;
+# no sandbox; the step ends there, exit 0. A rented runner (any other kind) with nolocal=1: no sudo, as above)
+rm -rf "${fx:?}/mnt" "$fx/sudo.log"
+step workdir NOLOCAL=1 KIND=github-hosted MNT_OMA="$fx/mnt/oma" BC="$fx/mnt/oma/batch" PATH="$fx/sbin:$PATH"
+(( RC == 0 )) && [[ -d $fx/mnt/oma/batch ]] && grep -q '^mkdir -p ' "$fx/sudo.log" && grep -q 'no sandbox set up' "$fx/out" ||
+  fail "work directory, hosted, nolocal=1: rc $RC, sudo $(cat "$fx/sudo.log" 2> /dev/null) $(cat "$fx/out")"
+rm -rf "${fx:?}/mnt" "$fx/sudo.log"
+step workdir NOLOCAL=1 KIND=self-hosted MNT_OMA="$fx/mnt/oma" BC="$fx/mnt/oma/batch" PATH="$fx/sbin:$PATH"
+(( RC == 0 )) && [[ ! -e $fx/sudo.log ]] || fail "work directory, self-hosted, nolocal=1: rc $RC, sudo ran: $(cat "$fx/sudo.log" 2> /dev/null)"
+# (SITE_NO_LOCAL_LANES: a named site lane on a GitHub-hosted runner in land mode runs as nolocal=1; a lane not named, an
+# empty list, check mode (a warning), the SITE_AX_LANE lane (a warning), a pull request's run: as before, nolocal=0)
+nl_lanes() { nl_step KIND=github-hosted WAVES=1 ACCEPT=land SECOND_TRY=1 URL=https://x KEYS=1 "$@"; }
+nl_lanes NL_LANES="0 1 2 3 4" NL_LANE=site-2
+(( RC == 0 )) && grep -qx 'nolocal=1' "$fx/rt/out" && grep -q 'SITE_NO_LOCAL_LANES names site-2' "$fx/out" || fail "nolocal lanes, named: rc $RC $(cat "$fx/out")"
+nl_lanes NL_LANES="site-0,site-4" NL_LANE=site-4
+(( RC == 0 )) && grep -qx 'nolocal=1' "$fx/rt/out" || fail "nolocal lanes, named by name: rc $RC $(cat "$fx/out")"
+for c in "0 1 2 3 4|site-5|" "|site-2|" "1|site-12|" "2||" "2|site-2|1"; do
+  IFS='|' read -r l n h <<< "$c"
+  nl_lanes NL_LANES="$l" NL_LANE="$n" CHECKS_HERE="$h"
+  (( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" || fail "nolocal lanes, $c: not off (rc $RC $(cat "$fx/out"))"
+done
+nl_lanes NL_LANES="2" NL_LANE=site-2 ACCEPT=check
+(( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q '::warning title=batch-pr::SITE_NO_LOCAL_LANES names site-2 but the checking server is not in land mode' "$fx/out" || fail "nolocal lanes, check mode: rc $RC $(cat "$fx/out")"
+nl_lanes NL_LANES="5" NL_LANE=site-5 NL_AX=site-5
+(( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q '::warning title=batch-pr::SITE_NO_LOCAL_LANES names site-5, the lane of the new checking server' "$fx/out" || fail "nolocal lanes, the AX lane: rc $RC $(cat "$fx/out")"
 # OMA_NO_LOCAL_CHECKS=1, from the runner's own environment (no step sets it): on whatever the runner's kind or the
 # variable; land mode forced (SITE_REMOTE_ACCEPT=check is no error), the server itself still required; 0: off
 for kind in github-hosted self-hosted; do

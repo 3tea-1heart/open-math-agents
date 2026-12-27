@@ -47,8 +47,10 @@ block = '''      - name: Prepare mirror bootstrap
         if: ${{ env.OMA_MIRROR_URL != '' }}
         env:
           NOLOCAL: ${{ steps.nolocal.outputs.nolocal }}
+          KIND: ${{ runner.environment }}
         run: |
-          if [[ $NOLOCAL == 1 ]]; then
+          # (no sudo on the rented runners; a GitHub-hosted one, a SITE_NO_LOCAL_LANES lane included, has it and needs it)
+          if [[ $NOLOCAL == 1 && $KIND != github-hosted ]]; then
             mkdir -p /mnt/oma
           else
             sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma

@@ -38,7 +38,7 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 6g:240 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
@@ -441,6 +441,99 @@ t0=$(date +%s); SITE_DEADLINE=$(( t0 + 45 )) SITE_CHECK_MAX=1 SITE_REMOTE_TRY_TI
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the
 # official verdict) in the phase flow, a proof with its statement in the claim is checked here only.
+if want 6g; then
+# (6g) SITE_CLAIM_TAIL_MAX (27 Dec: a 174-file claim landed 56 at 21:09Z, then three 2-file ladder rounds until
+# 22:44Z): the same ladder; once the statement's wave landed and only the proof is left, waiting for the accepted
+# reduction to land, the claim ends: the reduction lands in the last landing, the proof goes back keeping its place
+# (tried again after SITE_CLAIM_TAIL_RETRY), never sent. Off (unset, 0), a tail over the max, a bad value: as before
+for v in "SITE_CLAIM_TAIL_MAX=2" "SITE_CLAIM_TAIL_MAX=1"; do
+  setup
+  printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+  env "$v" SITE_CLAIM_TAIL_RETRY=120 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 bash -c 'RC=0; WS="$1/ws" BC="$1/bc" LANES=2 bash "$1/repo/tools/site_batch.sh" > "$1/out" 2> "$1/err" || RC=$?; exit $(( RC == 6 ? 0 : RC ))' _ "$fx" || fail "6g $v: $(tail -5 "$fx/err")"
+  [[ $(reported 177) == landed* && $(reported 178) == landed* ]] || fail "6g $v: $(reported 177) / $(reported 178)"
+  [[ $(reported 179) == "defer the claim ended early (SITE_CLAIM_TAIL_MAX)"* ]] || fail "6g $v: the proof: $(reported 179)"
+  grep -q "the claim's tail: 1 files wait only for a prerequisite of this claim to land" "$fx/err" || fail "6g $v: no tail line: $(grep -i tail "$fx/err" | head -3)"
+  ! grep -q "c10.R1.H1" "$MOCK_LF/posts.log" 2>/dev/null || fail "6g $v: the proof was sent"
+  ra=$(jq -r 'select(.seq == 179) | .retryAt // empty' "$MOCK_SITE/reports.log" | tail -1); ra=$(date -u -d "$ra" +%s 2>/dev/null || echo 0)
+  (( ra - $(date +%s) >= 30 && ra - $(date +%s) <= 130 )) || fail "6g $v: retryAt $(( ra - $(date +%s) )) s from now (want SITE_CLAIM_TAIL_RETRY, 120)"
+done
+# (a file held by one claim before this one still goes back early: the limit is two)
+setup
+printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+jq 'map(if .seq == 179 then . + {claims: ["c-old-1"]} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+SITE_CLAIM_TAIL_MAX=2 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6g one before: $(tail -5 "$fx/err")"
+[[ $(reported 179) == "defer the claim ended early"* ]] || fail "6g one before: $(reported 179)"
+# (the lane selector alone, r_tail_lane: commas or blanks, names or numbers; "2" is not site-12; junk and no lane: off)
+eval "$(sed -n '/^r_tail_lane() {/,/^}/p' "$here/tools/site_batch_remote.sh")"
+for c in "2|site-2|0" "site-4,site-2|site-2|0" "1 2|site-2|0" "1 2|site-12|1" "2|site-12|1" "0 2|site-0|0" "site-1 site-2|site-2|0" "x,y|site-2|1" "2|2|1" "2||1" "|site-5|0" " , |site-5|0"; do
+  IFS='|' read -r w l want <<< "$c"; SITE_CLAIM_TAIL_LANES=$w SITE_CLAIM_TAIL_LANE=$l r_tail_lane; got=$?
+  (( got == want )) || fail "6g r_tail_lane: lanes '$w', lane '$l': $got (want $want)"
+done
+for v in "SITE_CLAIM_TAIL_MAX=0" "SITE_CLAIM_TAIL_MAX=x" "SITE_CLAIM_TAIL_MAX=99999" "SITE_CLAIM_TAIL_UNSET=1"; do
+  setup
+  printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+  env "$v" SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 bash -c 'RC=0; WS="$1/ws" BC="$1/bc" LANES=2 bash "$1/repo/tools/site_batch.sh" > "$1/out" 2> "$1/err" || RC=$?; exit $(( RC == 6 ? 0 : RC ))' _ "$fx" || fail "6g $v: $(tail -5 "$fx/err")"
+  [[ $(reported 179) == landed* ]] || fail "6g $v: the ladder did not land whole: $(reported 179)"
+  ! grep -q "the claim's tail" "$fx/err" || fail "6g $v: ended early"
+done
+# (SITE_CLAIM_TAIL_EARLY=1: once the statement's wave landed, the reduction, sendable now, and the proof go back before
+# another round is sent: the reduction retried after 60 s (its prerequisite on main), the proof after the retry;
+# neither sent. Without it, or with a max below the two files left: the reduction is sent as before)
+setup
+printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+SITE_CLAIM_TAIL_EARLY=1 SITE_CLAIM_TAIL_MAX=2 SITE_CLAIM_TAIL_RETRY=600 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6g early: $(tail -5 "$fx/err")"
+[[ $(reported 177) == landed* ]] || fail "6g early: the statement: $(reported 177)"
+[[ $(reported 178) == "defer the claim ended after its landing (SITE_CLAIM_TAIL_EARLY)"* ]] || fail "6g early: the reduction: $(reported 178)"
+[[ $(reported 179) == "defer the claim ended early (SITE_CLAIM_TAIL_MAX)"* ]] || fail "6g early: the proof: $(reported 179)"
+grep -q "the claim's tail: 2 files left (1 of them sendable now" "$fx/err" || fail "6g early: no tail line: $(grep -i tail "$fx/err" | head -3)"
+! grep -qE "c10.R1(.H1)?.lean" "$MOCK_LF/posts.log" 2>/dev/null || fail "6g early: the reduction or the proof was sent"
+# (both keep their place and lose no try: deferred, no attempt counted; retried after SITE_CLAIM_TAIL_RETRY from the end
+# of the landing, never at once, review v5 r1 P1)
+for sq in 178 179; do
+  ra=$(jq -r --argjson s "$sq" 'select(.seq == $s) | .retryAt // empty' "$MOCK_SITE/reports.log" | tail -1)
+  [[ -n $ra ]] || { fail "6g early: $sq has no retryAt"; continue; }
+  ra=$(date -u -d "$ra" +%s 2>/dev/null || echo 0)
+  (( ra - $(date +%s) >= 500 && ra - $(date +%s) <= 610 )) || fail "6g early: $sq retryAt $(( ra - $(date +%s) )) s from now (want SITE_CLAIM_TAIL_RETRY, 600)"
+  [[ $(jq -r --argjson s "$sq" 'select(.seq == $s) | .outcome' "$MOCK_SITE/reports.log" | tail -1) == defer ]] || fail "6g early: $sq not deferred"
+  ! jq -e --argjson s "$sq" 'select(.seq == $s) | ((.runnerFault // false) or (.slow // false) or (.slowPassed // false)) | select(.)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 || fail "6g early: $sq spent a try"
+done
+# (EARLY=1 with the max unset: off, the reduction sent as before)
+setup
+printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+SITE_CLAIM_TAIL_EARLY=1 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6g early, max unset: $(tail -5 "$fx/err")"
+[[ $(reported 178) == landed* && $(reported 179) == landed* ]] || fail "6g early, max unset: $(reported 178) / $(reported 179)"
+for v in "SITE_CLAIM_TAIL_EARLY=0 SITE_CLAIM_TAIL_MAX=2" "SITE_CLAIM_TAIL_EARLY=1 SITE_CLAIM_TAIL_MAX=1"; do
+  setup
+  printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+  read -r -a ev <<< "$v"
+  env "${ev[@]}" SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 bash -c 'RC=0; WS="$1/ws" BC="$1/bc" LANES=2 bash "$1/repo/tools/site_batch.sh" > "$1/out" 2> "$1/err" || RC=$?; exit $(( RC == 6 ? 0 : RC ))' _ "$fx" || fail "6g $v: $(tail -5 "$fx/err")"
+  [[ $(reported 178) == landed* ]] || fail "6g $v: the reduction was not sent and landed: $(reported 178)"
+  ! grep -q "SITE_CLAIM_TAIL_EARLY), those files go back" "$fx/err" || fail "6g $v: ended before the reduction's round"
+done
+# (no file goes back for ever: the proof was in two claims before this one; the claim checks it to the end, and says so)
+setup
+printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+jq 'map(if .seq == 179 then . + {claims: ["c-old-1", "c-old-2"]} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+SITE_CLAIM_TAIL_MAX=2 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6g limit: $(tail -5 "$fx/err")"
+[[ $(reported 179) == landed* ]] || fail "6g limit: the proof went back again: $(reported 179)"
+(( $(grep -c "the limit of two early returns, the claim checks them to the end" "$fx/err") == 1 )) || fail "6g limit: no single limit line: $(grep -c "limit of two" "$fx/err")"
+! grep -q "the claim ends early" "$fx/err" || fail "6g limit: ended early"
+# (SITE_CLAIM_TAIL_LANES: only the lanes listed; this lane listed by number or name: ends early; not listed, or no lane name: as before)
+for v in "SITE_CLAIM_TAIL_LANES=2 SITE_CLAIM_TAIL_LANE=site-2:1" "SITE_CLAIM_TAIL_LANES=site-4,site-2 SITE_CLAIM_TAIL_LANE=site-2:1" "SITE_CLAIM_TAIL_LANES=3 SITE_CLAIM_TAIL_LANE=site-2:0" "SITE_CLAIM_TAIL_LANES=2 SITE_CLAIM_TAIL_LANE=:0"; do
+  setup
+  printf '%s\n' "177/sJ statements/c10.lean alice s-c10" "178/sJ reductions/c10.R1.lean alice r-c10" "179/sJ proofs/c10.R1.H1.lean alice p-c10" | claim
+  read -r -a ev <<< "${v%:*}"
+  env "${ev[@]}" SITE_CLAIM_TAIL_MAX=2 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 bash -c 'RC=0; WS="$1/ws" BC="$1/bc" LANES=2 bash "$1/repo/tools/site_batch.sh" > "$1/out" 2> "$1/err" || RC=$?; exit $(( RC == 6 ? 0 : RC ))' _ "$fx" || fail "6g lanes $v: $(tail -5 "$fx/err")"
+  if [[ ${v##*:} == 1 ]]; then [[ $(reported 179) == "defer the claim ended early"* ]] || fail "6g lanes $v: $(reported 179)"
+  else [[ $(reported 179) == landed* ]] && ! grep -q "the claim's tail" "$fx/err" || fail "6g lanes $v: $(reported 179)"; fi
+done
+# (a tail of two files over a max of 1: two proofs of the same reduction wait for it; nothing ends early)
+setup
+printf '%s\n' "180/sK statements/c11.lean alice s-c11" "181/sK reductions/c11.R1.lean alice r-c11" "182/sK proofs/c11.R1.H1.lean alice p-c11" "183/sK proofs/c11.R1.H2.lean alice q-c11" | claim
+SITE_CLAIM_TAIL_MAX=1 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6g over: $(tail -5 "$fx/err")"
+[[ $(reported 182) == landed* && $(reported 183) == landed* ]] || fail "6g over: $(reported 182) / $(reported 183)"
+! grep -q "the claim's tail" "$fx/err" || fail "6g over: ended early"
+fi
 if want 7; then
 setup
 printf '%s\n' "71 statements/n7.lean alice n7" "72/s71 proofs/n7.lean alice p-n7" "73 proofs/s2.lean bob rejectme" "74 proofs/s3.lean carol p-s3" | claim
