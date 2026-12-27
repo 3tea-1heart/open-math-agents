@@ -1,23 +1,27 @@
 import OMAReductions.R_oeis_a067191_R1_H1_R1
+open Finset
 
 -- Step oeis-a067191.R1.H1.R1.H1
 -- Credit: @TurtlesMaster1
 
 private abbrev CheckG (n : ℕ) : Prop :=
-  ((Finset.range (n + 1)).filter (fun p => p.Prime ∧ (n - p).Prime ∧ p ≤ n - p)).card ≠ 5 ∨
+  ((range (n + 1)).filter (fun p => p.Prime ∧ (n - p).Prime ∧ p ≤ n - p)).card ≠ 5 ∨
   (n = 48 ∨ n = 54 ∨ n = 64 ∨ n = 70 ∨ n = 74 ∨ n = 76 ∨ n = 82 ∨ n = 86 ∨ n = 94 ∨
     n = 104 ∨ n = 124 ∨ n = 136 ∨ n = 148 ∨ n = 158 ∨ n = 164 ∨ n = 188)
 
-private lemma cg_0 : ∀ k < 30, CheckG (0 + k) := by decide +kernel
-private lemma cg_1 : ∀ k < 30, CheckG (30 + k) := by decide +kernel
-private lemma cg_2 : ∀ k < 30, CheckG (60 + k) := by decide +kernel
-private lemma cg_3 : ∀ k < 30, CheckG (90 + k) := by decide +kernel
-private lemma cg_4 : ∀ k < 30, CheckG (120 + k) := by decide +kernel
-private lemma cg_5 : ∀ k < 30, CheckG (150 + k) := by decide +kernel
-private lemma cg_6 : ∀ k < 30, CheckG (180 + k) := by decide +kernel
-private lemma cg_7 : ∀ k < 30, CheckG (210 + k) := by decide +kernel
-private lemma cg_8 : ∀ k < 30, CheckG (240 + k) := by decide +kernel
-private lemma cg_9 : ∀ k < 31, CheckG (270 + k) := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : ∀ k < ν0, CheckG (ν1 + k) := by decide +kernel) :
+    ∀ k < ν0, CheckG (ν1 + k) := h
+
+private def cg_0 := ckd1 30 0
+private def cg_1 := ckd1 30 30
+private def cg_2 := ckd1 30 60
+private def cg_3 := ckd1 30 90
+private def cg_4 := ckd1 30 120
+private def cg_5 := ckd1 30 150
+private def cg_6 := ckd1 30 180
+private def cg_7 := ckd1 30 210
+private def cg_8 := ckd1 30 240
+private def cg_9 := ckd1 31 270
 
 private lemma check_le_300 (n : ℕ) (hn : n ≤ 300) : CheckG n := by
   have castG : ∀ {a b : ℕ}, a = b → CheckG a → CheckG b := fun e h => e ▸ h

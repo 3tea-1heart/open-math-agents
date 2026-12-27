@@ -1,5 +1,6 @@
 import OMAReductions.R_Arxiv_1601_03081_crystals_components_unique_R1_H2_R3
 import Mathlib
+open List (range)
 
 /-! Kernel check of recurrence products through one million. -/
 -- Credit: @bigdegenenergy
@@ -20,7 +21,7 @@ private def cutoff (r : ℕ) : ℕ :=
   if r = 0 then 20 else if r = 1 then 4 else if r < 4 then 3 else if r < 10 then 2 else 1
 
 private def entries (k : ℕ) : List (ℕ × ℕ) :=
-  ((List.range 60).flatMap fun r => (List.range (cutoff r)).map fun i => (r,i)).filter
+  ((range 60).flatMap fun r => (range (cutoff r)).map fun i => (r,i)).filter
     (fun p => value p.1 p.2 % 8 == k)
 
 private theorem cutoff_bound (r : ℕ) : 1000000 < value r (cutoff r) := by
@@ -44,18 +45,21 @@ private theorem mem_entries {r i : ℕ} (h : value r i ≤ 1000000) :
     have mono : value r (cutoff r) ≤ value r i := (value_index_lt r).monotone le
     have gt := cutoff_bound r
     omega
-  apply List.mem_filter.mpr
-  refine ⟨List.mem_flatMap.mpr ⟨r, List.mem_range.mpr hr, ?_⟩, by simp⟩
-  exact List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩
+  apply List.mem_filter.2
+  refine ⟨List.mem_flatMap.2 ⟨r, List.mem_range.2 hr, ?_⟩, by simp⟩
+  exact List.mem_map.2 ⟨i, List.mem_range.2 hi, rfl⟩
 
-private theorem cert0 : ((entries 0).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert1 : ((entries 1).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert2 : ((entries 2).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert3 : ((entries 3).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert4 : ((entries 4).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert5 : ((entries 5).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert6 : ((entries 6).map fun p => value p.1 p.2).Nodup := by decide +kernel
-private theorem cert7 : ((entries 7).map fun p => value p.1 p.2).Nodup := by decide +kernel
+theorem ckd1 (ν0 : _) (h : ((entries ν0).map fun p => value p.1 p.2).Nodup := by decide +kernel) :
+    ((entries ν0).map fun p => value p.1 p.2).Nodup := h
+
+private def cert0 := ckd1 0
+private def cert1 := ckd1 1
+private def cert2 := ckd1 2
+private def cert3 := ckd1 3
+private def cert4 := ckd1 4
+private def cert5 := ckd1 5
+private def cert6 := ckd1 6
+private def cert7 := ckd1 7
 
 private theorem entries_nodup (k : ℕ) (hk : k < 8) :
     ((entries k).map fun p => value p.1 p.2).Nodup := by

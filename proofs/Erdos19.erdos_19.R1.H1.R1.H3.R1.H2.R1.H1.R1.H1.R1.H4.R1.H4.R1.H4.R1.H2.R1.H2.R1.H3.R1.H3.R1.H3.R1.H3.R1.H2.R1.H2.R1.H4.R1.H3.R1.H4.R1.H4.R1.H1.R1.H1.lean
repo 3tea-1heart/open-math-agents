@@ -11,7 +11,9 @@ private def codes115_3_10 : List (Nat × Nat) := [
 ]
 
 set_option maxRecDepth 18000 in
+section
 set_option maxHeartbeats 18000000 in
+section
 private def checked115_3_10 := E19Case5Ordered.W115.verify 3 10 codes115_3_10 (by decide +kernel)
 
 private def codes115_3_12 : List (Nat × Nat) := [
@@ -20,24 +22,18 @@ private def codes115_3_12 : List (Nat × Nat) := [
   (52,0x58d6d4fd5450564df16ddf15454c080cb1908f1804f0ec5c080c823c5b1604b1608c2208c225855257ed15954d535615595f57a8b0c424a2e94a4e8a0b8310c40d)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_3_12 := E19Case5Ordered.W115.verify 3 12 codes115_3_12 (by decide +kernel)
 
 private def codes115_3_17 : List (Nat × Nat) := [
   (57,0x37fdf96d549745497491e54895528955289557549745495c55d5755d5755d5755d59549525d97456552549765d1745d57556552549525495c571745715c5d15c570350d0330cc33)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_3_17 := E19Case5Ordered.W115.verify 3 17 codes115_3_17 (by decide +kernel)
 
 private def codes115_3_20 : List (Nat × Nat) := [
   (26,0x58d6d5864f9596155d6155d5755d5758d76585610f83d0f43d0c83c0c4320c43b)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_3_20 := E19Case5Ordered.W115.verify 3 20 codes115_3_20 (by decide +kernel)
 
 private def codes115_5_6 : List (Nat × Nat) := [
@@ -62,8 +58,6 @@ private def codes115_5_6 : List (Nat × Nat) := [
   (13,0x3b38a3b1993b3ecbb1ec264ec26460991)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_5_6 := E19Case5Ordered.W115.verify 5 6 codes115_5_6 (by decide +kernel)
 
 private def codes115_5_9 : List (Nat × Nat) := [
@@ -73,16 +67,12 @@ private def codes115_5_9 : List (Nat × Nat) := [
   (24,0xed658ed65896258ed2588ce266721c8cd9c8721c8ce1c5f61c8ce2667385)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_5_9 := E19Case5Ordered.W115.verify 5 9 codes115_5_9 (by decide +kernel)
 
 private def codes115_5_24 : List (Nat × Nat) := [
   (10,0x1ef2c1bd9c6506c1b07b1ec6f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_5_24 := E19Case5Ordered.W115.verify 5 24 codes115_5_24 (by decide +kernel)
 
 private def codes115_6_10 : List (Nat × Nat) := [
@@ -95,8 +85,6 @@ private def codes115_6_10 : List (Nat × Nat) := [
   (4,0x9d26feebba)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_6_10 := E19Case5Ordered.W115.verify 6 10 codes115_6_10 (by decide +kernel)
 
 private def codes115_10_0 : List (Nat × Nat) := [
@@ -113,8 +101,6 @@ private def codes115_10_0 : List (Nat × Nat) := [
   (13,0x3bb8de3793a37eaa37936378de7693a76)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_10_0 := E19Case5Ordered.W115.verify 10 0 codes115_10_0 (by decide +kernel)
 
 private def codes115_12_0 : List (Nat × Nat) := [
@@ -125,32 +111,24 @@ private def codes115_12_0 : List (Nat × Nat) := [
   (60,0xe9215853a5e920f83fa483e0fe8d3749d384df794c932dd7754c131de1304bd2e4bd2e4bb7749d324c12e4bd2eddb7549d2549d2549f74dd374497744952548521dcd21dd12549521dcd21)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_12_0 := E19Case5Ordered.W115.verify 12 0 codes115_12_0 (by decide +kernel)
 
 private def codes115_18_0 : List (Nat × Nat) := [
   (44,0x280af400c355d61721be55dad55dad585c8721ad6f9be6f9be4250e280a0280af438af4390a425094008c4008c23100400b0280a023114)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_18_0 := E19Case5Ordered.W115.verify 18 0 codes115_18_0 (by decide +kernel)
 
 private def codes125_3_17 : List (Nat × Nat) := [
   (32,0xc260f064d261349847269309a4c2391c8e47279349a4426134984e271349a4b26130964b)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_3_17 := E19Case5Ordered.W125.verify 3 17 codes125_3_17 (by decide +kernel)
 
 private def codes125_20_0 : List (Nat × Nat) := [
   (2,0x11289)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_20_0 := E19Case5Ordered.W125.verify 20 0 codes125_20_0 (by decide +kernel)
 
 private def codes205_3_0 : List (Nat × Nat) := [
@@ -158,8 +136,6 @@ private def codes205_3_0 : List (Nat × Nat) := [
   (41,0x40a19140e0505151a1910041818181814120403000a10020201000000020f0f0f0f14170000000f00)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked205_3_0 := E19Case5Ordered.W205.verify 3 0 codes205_3_0 (by decide +kernel)
 
 private def codes205_5_0 : List (Nat × Nat) := [
@@ -168,36 +144,19 @@ private def codes205_5_0 : List (Nat × Nat) := [
   (17,0x3136353332312c2d2c341c1c1c2727331e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked205_5_0 := E19Case5Ordered.W205.verify 5 0 codes205_5_0 (by decide +kernel)
 
 private def codes215_12_0 : List (Nat × Nat) := [
   (10,0x7979787776766143755f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked215_12_0 := E19Case5Ordered.W215.verify 12 0 codes215_12_0 (by decide +kernel)
+end
+end
 
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H1_R1.H1 := by
   intro key hk
   rw [OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H1_R1.group1_eq] at hk
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checked115_3_10
-  · exact checked115_3_12
-  · exact checked115_3_17
-  · exact checked115_3_20
-  · exact checked115_5_6
-  · exact checked115_5_9
-  · exact checked115_5_24
-  · exact checked115_6_10
-  · exact checked115_10_0
-  · exact checked115_12_0
-  · exact checked115_18_0
-  · exact checked125_3_17
-  · exact checked125_20_0
-  · exact checked205_3_0
-  · exact checked205_5_0
-  · exact checked215_12_0
+  exacts [checked115_3_10, checked115_3_12, checked115_3_17, checked115_3_20, checked115_5_6, checked115_5_9, checked115_5_24, checked115_6_10, checked115_10_0, checked115_12_0, checked115_18_0, checked125_3_17, checked125_20_0, checked205_3_0, checked205_5_0, checked215_12_0]

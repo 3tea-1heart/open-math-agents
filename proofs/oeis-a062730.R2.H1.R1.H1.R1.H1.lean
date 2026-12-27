@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a062730_R2_H1_R1_H1_R1
+open Nat
 
 -- Put k = i + 2d and write the row as 2k + b.  The gap hypothesis
 -- gives d (b + d) < k ≤ 150. Use the factorial quotient in the
@@ -10,23 +11,22 @@ private def test (d : ℕ) : Prop :=
   ∀ b < 15, ∀ k < 151, d * (b + d) < k →
     2 * bc (2*k+b) (k-d) ≠ bc (2*k+b) (k-2*d) + bc (2*k+b) k
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem gap8 : test 8 := by
-  unfold test
-  decide +kernel
+theorem ckm1 (ν0 : _) (h : test ν0 := by
+    unfold test
+    decide +kernel) :
+    test ν0 := h
 
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 8192 in
-private theorem gap10 : test 10 := by
-  unfold test
-  decide +kernel
+section
+private def gap8 := ckm1 8
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem gap12 : test 12 := by
-  unfold test
-  decide +kernel
+private def gap10 := ckm1 10
+
+private def gap12 := ckm1 12
+end
+end
 
 theorem OMA.solution : OMA.R_oeis_a062730_R2_H1_R1_H1_R1.H1 := by
   intro r i d hr _ hd hp hhalf hgap hap
@@ -48,9 +48,7 @@ theorem OMA.solution : OMA.R_oeis_a062730_R2_H1_R1_H1_R1.H1 := by
   have hc : test d := by
     have hh : d = 8 ∨ d = 10 ∨ d = 12 := by omega
     rcases hh with h | h | h
-    · exact h.symm ▸ gap8
-    · exact h.symm ▸ gap10
-    · exact h.symm ▸ gap12
+    exacts [h.symm ▸ gap8, h.symm ▸ gap10, h.symm ▸ gap12]
   exfalso
   apply hc b hb k (by omega) hgap
   have hx : 2*k+b = r := by unfold b k; omega
@@ -58,6 +56,6 @@ theorem OMA.solution : OMA.R_oeis_a062730_R2_H1_R1_H1_R1.H1 := by
   have hz : k-2*d = i := by unfold k; omega
   rw [hx, hy, hz]
   have hbc (j : ℕ) (hj : j ≤ r) : bc r j = r.choose j :=
-    (Nat.choose_eq_factorial_div_factorial hj).symm
+    (choose_eq_factorial_div_factorial hj).symm
   rw [hbc (i+d) (by omega), hbc i (by omega), hbc k (by unfold k; omega)]
   exact hap

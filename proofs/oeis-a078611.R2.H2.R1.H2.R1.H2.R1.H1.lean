@@ -6,104 +6,30 @@ private abbrev Row (i : ℕ) : Prop :=
   n.Prime → ∃ d : ℕ, 0 < d ∧ d < n ∧ (n-d).Prime ∧ (n+d).Prime
 
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 4096 in
+section
 private theorem cases150 (i : ℕ) (lo : 150 ≤ i) (hi : i ≤ 164) : Row i := by
   interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨12, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨12, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨30, by norm_num⟩
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨18, by norm_num⟩
+  exacts [fun h => absurd h (by norm_num), fun _ => ⟨6, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨12, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨12, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨30, by norm_num⟩, fun _ => ⟨6, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨18, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases165 (i : ℕ) (lo : 165 ≤ i) (hi : i ≤ 179) : Row i := by
   interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨36, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨18, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨42, by norm_num⟩
+  exacts [fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨36, by norm_num⟩, fun h => absurd h (by norm_num), fun _ => ⟨18, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨42, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases180 (i : ℕ) (lo : 180 ≤ i) (hi : i ≤ 194) : Row i := by
   interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨84, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨12, by norm_num⟩
-  · exact fun _ => ⟨66, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨18, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+  exacts [fun h => absurd h (by norm_num), fun _ => ⟨84, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨12, by norm_num⟩, fun _ => ⟨66, by norm_num⟩, fun h => absurd h (by norm_num), fun _ => ⟨18, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases195 (i : ℕ) (lo : 195 ≤ i) (hi : i ≤ 209) : Row i := by
   interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨36, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨42, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨36, by norm_num⟩
-  · exact fun _ => ⟨30, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨18, by norm_num⟩
+  exacts [fun h => absurd h (by norm_num), fun _ => ⟨36, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨42, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨36, by norm_num⟩, fun _ => ⟨30, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨18, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases210 (i : ℕ) (lo : 210 ≤ i) (hi : i ≤ 224) : Row i := by
   interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨48, by norm_num⟩
-  · exact fun _ => ⟨24, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨24, by norm_num⟩
-  · exact fun _ => ⟨24, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+  exacts [fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨48, by norm_num⟩, fun _ => ⟨24, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun _ => ⟨24, by norm_num⟩, fun _ => ⟨24, by norm_num⟩, fun h => absurd h (by norm_num), fun h => absurd h (by norm_num), fun h => absurd h (by norm_num)]
+end
+end
 
 set_option maxHeartbeats 1500000 in
 private theorem allCases (i : ℕ) (lo : 150 ≤ i) (hi : i ≤ 224) : Row i := by

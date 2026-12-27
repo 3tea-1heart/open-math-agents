@@ -50,21 +50,24 @@ private lemma chkRange_sound (lo n : ℕ) (h : chkRange lo n = true) :
     · subst heq; exact h.1
     · exact ih (lo + 1) h.2 m (by omega) (by omega)
 
-private lemma chk_0 : chkRange 4 20 = true := by decide
-private lemma chk_1 : chkRange 24 20 = true := by decide
-private lemma chk_2 : chkRange 44 20 = true := by decide
-private lemma chk_3 : chkRange 64 20 = true := by decide
-private lemma chk_4 : chkRange 84 20 = true := by decide
-private lemma chk_5 : chkRange 104 20 = true := by decide
-private lemma chk_6 : chkRange 124 20 = true := by decide
-private lemma chk_7 : chkRange 144 20 = true := by decide
-private lemma chk_8 : chkRange 164 20 = true := by decide
-private lemma chk_9 : chkRange 184 20 = true := by decide
-private lemma chk_10 : chkRange 204 20 = true := by decide
-private lemma chk_11 : chkRange 224 20 = true := by decide
-private lemma chk_12 : chkRange 244 20 = true := by decide
-private lemma chk_13 : chkRange 264 20 = true := by decide
-private lemma chk_14 : chkRange 284 20 = true := by decide
+theorem ckd1 (ν0 : _) (h : chkRange ν0 20 = true := by decide) :
+    chkRange ν0 20 = true := h
+
+private def chk_0 := ckd1 4
+private def chk_1 := ckd1 24
+private def chk_2 := ckd1 44
+private def chk_3 := ckd1 64
+private def chk_4 := ckd1 84
+private def chk_5 := ckd1 104
+private def chk_6 := ckd1 124
+private def chk_7 := ckd1 144
+private def chk_8 := ckd1 164
+private def chk_9 := ckd1 184
+private def chk_10 := ckd1 204
+private def chk_11 := ckd1 224
+private def chk_12 := ckd1 244
+private def chk_13 := ckd1 264
+private def chk_14 := ckd1 284
 
 private lemma chk_all (m : ℕ) (hlo : 4 ≤ m) (hm : m < 304) : chk m = true := by
   if h0 : m < 24 then
@@ -137,9 +140,7 @@ theorem solve : OMA.R_OeisA2426_conjecture_R1_H2_R4_H1_R1.H1 := by
     simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
       a_0_eq, a_4_eq, a_5_eq] at h7
     revert h7; decide
-  · exact hne3 (Nat.mod_eq_zero_of_dvd h3)
-  · exact hno2 h2in
-  · exact hnecnt (Nat.mod_eq_zero_of_dvd hcnt)
+  exacts [hne3 (Nat.mod_eq_zero_of_dvd h3), hno2 h2in, hnecnt (Nat.mod_eq_zero_of_dvd hcnt)]
 
 end OMA.P_OeisA2426_conjecture_R1_H2_R4_H1_R1_H1
 

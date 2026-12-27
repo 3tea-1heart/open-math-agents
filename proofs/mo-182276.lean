@@ -4,7 +4,6 @@ import OMAStatements.S_mo_182276
 # Mapping class group versus Out of pi_1 for lens spaces
 
 Source: https://mathoverflow.net/questions/182276
-Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
 
 The question asks for which closed 3-manifolds the natural map from the mapping class group
 to Out(pi_1) is injective or surjective. Scope formalized here: the arithmetic obstruction to
@@ -32,12 +31,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_182276.main := by
     rw [hord] at hdvd
     have := Nat.le_of_dvd (by norm_num) hdvd
     omega
-  refine ⟨g, ?_, ?_⟩
-  · intro h
+  refine ⟨g, ?_, ?_⟩ <;> (
+    intro h
     apply key
     have : g ^ 4 = (g ^ 2) ^ 2 := by group
-    rw [this, h]; simp
-  · intro h
-    apply key
-    have : g ^ 4 = (g ^ 2) ^ 2 := by group
-    rw [this, h]; simp
+    rw [this, h]; simp)
