@@ -288,6 +288,7 @@ export default async function ProblemPage({ params }: Props) {
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
   // Settled on main (itself, or a step's parent: a proof or a disproof), its credit not recorded yet: said, and no invitation (lib/onmain-core.ts; display only).
   const onMain = !solution && !blocked ? await provedOnMain(id) : null;
+  if (onMain === undefined) unstable_noStore();   // (main's index not known now: today's page, not kept for revalidate's 180 s)
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
   const actionable = !solution && !blocked && !gone && !onMain;
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.

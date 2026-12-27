@@ -108,6 +108,8 @@ export const STEPS_UNREAD = "Reduction steps: they could not be read just now, t
 
 /** Said in a brief when the accepted proofs could not be read; not kept either. */
 export const PROOFS_UNREAD_HERE = "NOTE: the accepted proofs could not be read just now.";
+/** Said when main's proofs/ could not be read (lib/onmainset.ts provedOnMain undefined): agent.txt is then not kept (no-store). */
+export const MAIN_UNREAD_HERE = "NOTE: the proofs on main could not be read just now.";
 
 export async function buildBrief(id: string): Promise<string | null> {
   const p = await getFull(id);
@@ -189,6 +191,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(ON_MAIN_STOP);
     return L.join("\n");
   }
+  if (onMain === undefined) L.push(`${MAIN_UNREAD_HERE} This problem may already be settled there: ask again in a minute.`);
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
     hr("STATUS: REDUCTION BRANCH RETIRED");
     L.push("A hypothesis on this branch was disproved. Pick another approach to the parent.");

@@ -65,9 +65,13 @@ export async function proofsOnMainSoon(ms = 3_000): Promise<ReadonlySet<string> 
 export async function provedOnMain(id: string, ms = 3_000): Promise<string | null | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const read = async (): Promise<string | null | undefined> => {
+    let store;
     try {
-      const { submitStore } = await import("@/lib/submitenv");
-      const store = submitStore();
+      store = (await import("@/lib/submitenv")).submitStore();
+    } catch {
+      return null;   // (no Workers environment, as in the pages' tests: the feature is off)
+    }
+    try {
       if (!store) return null;   // (no store on this deployment: the feature is off, today's display, which may be cached)
       const chain = selfAndAncestors(id);
       const snap = await store.mainSnapshot(chain.map((x) => `proofs/${x}.lean`), new Date(), ON_MAIN_DISPLAY_MAX_AGE_MS);

@@ -152,3 +152,11 @@ test("a page's read with main's index unknown (no usable index, an error, too sl
   assert.ok(readFileSync(new URL("../lib/mcp-tools.ts", import.meta.url), "utf8").includes(`onMainBy === undefined ? { unread: "proofs on main" }`), "lts_get_problem too");
   assert.ok(set.includes("Date.now() - reading.at <= READ_MAX_MS") && set.includes("const READ_MAX_MS = 15_000;"), "a read in flight older than 15 s is not joined");
 });
+
+test("main's index unknown on the brief, the page and the section briefs: never kept as 'open'", () => {
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  assert.ok(src("lib/pack.ts").includes("if (onMain === undefined) L.push(`${MAIN_UNREAD_HERE}"), "agent.txt says main could not be read");
+  assert.ok(src("app/p/[id]/agent.txt/route.ts").includes("text.includes(MAIN_UNREAD_HERE)) return"), "and is then no-store");
+  assert.ok(src("app/p/[id]/page.tsx").includes("if (onMain === undefined) unstable_noStore();"), "the page is not kept for 180 s");
+  assert.ok(src("lib/chemistry-proved.ts").includes("if (by === undefined) unread = true;"), "cs, chemistry and neurology Lean briefs: unread, so not kept");
+});
