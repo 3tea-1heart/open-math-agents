@@ -30,6 +30,7 @@ private lemma extend {V : Type} [DecidableEq V] (G : SimpleGraph V)
     ∃ d : V → Fin 5, ∀ x ∈ S, ∀ y ∈ S, G.Adj x y → d x ≠ d y := by
   refine ⟨fun x => if x = v then a else c x, ?_⟩
   intro x hx y hy hxy
+  change (if x = v then a else c x) ≠ (if y = v then a else c y)
   by_cases ex : x = v <;> by_cases ey : y = v
   · exact (G.ne_of_adj hxy (ex.trans ey.symm)).elim
   · rw [if_pos ex, if_neg ey]
