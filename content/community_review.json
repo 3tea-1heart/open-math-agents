@@ -74749,6 +74749,81 @@
     "mradon1337"
    ],
    "issue": 208391
+  },
+  "oeis-a315741": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315741",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208405"
+   ],
+   "reason": "Community review (issue 208405): **Definition vs source** (https://oeis.org/A315741): \"Coordination sequence Gal.6.210.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (411)/eu 4s 5c 6i4 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 8)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, May 15 2026\" (recurrence and g.f.), with t…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208405
+  },
+  "oeis-a315636": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315636",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208415"
+   ],
+   "reason": "Community review (issue 208415): **Definition vs source** (https://oeis.org/A315636): \"Coordination sequence Gal.6.346.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s 5c3 6f 6i 4.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 6)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 13 2021\" (recurrence a…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208415
+  },
+  "oeis-a313837": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313837",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208417"
+   ],
+   "reason": "Community review (issue 208417): **Definition vs source** (https://oeis.org/A313837): \"Coordination sequence Gal.6.618.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (51)/eu 5c5 6i 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 7)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Apr 06 2021\" (recurrence and g.f.), with the same index ra…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208417
+  },
+  "oeis-a315605": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315605",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208426"
+   ],
+   "reason": "Community review (issue 208426): **Definition vs source** (https://oeis.org/A315605): \"Coordination sequence Gal.6.577.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4g 4h 5b 6g 6i2 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 14 := (0, 0, 11)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 3.6.3.6, 3.6.3.6, 3.3.3.3.6, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 12 2021\"…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208426
+  },
+  "oeis-a313265": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313265",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208430"
+   ],
+   "reason": "Community review (issue 208430): **Definition vs source** (https://oeis.org/A313265): \"Coordination sequence Gal.6.475.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/6/eu 4f 4k 4l 5b 5c 5f 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 17 := (0, 0, 3)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 3.6.3.6, 3.4.4.6, 3.4.6.4, 3.3.3.3.6, 3.3.3.4.4, 3.3.4.3.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Mar 13 2021\" (re…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208430
   }
  }
 }
