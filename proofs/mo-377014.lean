@@ -34,10 +34,7 @@ lemma hom_ext {B : Type u} [CommRing B] [Algebra k B] (f g : JouanolouRing k →
   apply Ideal.Quotient.algHom_ext
   apply MvPolynomial.algHom_ext
   intro i
-  fin_cases i
-  · exact h0
-  · exact h1
-  · exact h2
+  fin_cases i <;> assumption
 
 lemma dom : IsDomain (JouanolouRing k) := by
   have hp : Prime (X 0 * (1 - X 0) - X 1 * X 2 : MvPolynomial (Fin 3) k) := by
@@ -48,27 +45,14 @@ lemma dom : IsDomain (JouanolouRing k) := by
     apply Irreducible.prime
     apply MvPolynomial.irreducible_mul_X_add
     · exact neg_ne_zero.2 h2.ne_zero
-    · rw [MvPolynomial.vars_neg, MvPolynomial.vars_X]; decide
-    · intro h
-      have h3 := MvPolynomial.vars_mul _ _ h
-      have h4 : (1 - X 0 : MvPolynomial (Fin 3) k).vars ⊆ {0} := by
-        refine (MvPolynomial.vars_sub_subset _).trans ?_
-        simp [MvPolynomial.vars_X]
-      rw [MvPolynomial.vars_X, Finset.mem_union] at h3
-      rcases h3 with h3 | h3
-      · revert h3; decide
-      · have := h4 h3
-        revert this; decide
+    · simp
+    · exact fun h => by simpa using Finset.union_subset_union subset_rfl (vars_sub_subset _) (vars_mul _ _ h)
     · rw [IsRelPrime.neg_left_iff, h2.irreducible.isRelPrime_iff_not_dvd]
       intro h
       rcases h2.dvd_or_dvd h with ⟨c, h⟩ | ⟨c, h⟩
-      · have := congrArg (MvPolynomial.eval ![(1 : k), 0, 0]) h
-        simp at this
-      · have := congrArg (MvPolynomial.eval ![(0 : k), 0, 0]) h
-        simp at this
-  have : (Ideal.span ({X 0 * (1 - X 0) - X 1 * X 2} : Set (MvPolynomial (Fin 3) k))).IsPrime :=
-    (Ideal.span_singleton_prime hp.ne_zero).2 hp
-  exact Ideal.Quotient.isDomain _
+      · simpa using congrArg (eval ![(1 : k), 0, 0]) h
+      · simpa using congrArg (eval ![(0 : k), 0, 0]) h
+  exact (Ideal.Quotient.isDomain_iff_prime _).2 ((Ideal.span_singleton_prime hp.ne_zero).2 hp)
 
 section gen
 variable {A : Type u} [CommRing A] [Algebra k A] (φ : A →ₐ[k] MvPolynomial (Fin 2) k)
@@ -146,30 +130,24 @@ lemma cov0 (P : PrimeSpectrum (MvPolynomial (Fin 2) k)) :
   by_contra! h
   rw [phi0_x, phi0_z] at h
   apply one_not P
-  have := P.asIdeal.add_mem h.1 (P.asIdeal.mul_mem_left (X 0) h.2)
-  simpa using this
+  simpa using P.asIdeal.add_mem h.1 (P.asIdeal.mul_mem_left (X 0) h.2)
 
 lemma cov1 (P : PrimeSpectrum (MvPolynomial (Fin 2) k)) :
     jouanolouPhi1 k (q k (X 1)) ∉ P.asIdeal ∨ jouanolouPhi1 k (q k (1 - X 0)) ∉ P.asIdeal := by
   by_contra! h
   rw [q1, map_sub, map_one, phi1_x, phi1_y] at h
   apply one_not P
-  have := P.asIdeal.add_mem h.2 (P.asIdeal.mul_mem_left (X 0) h.1)
-  simpa using this
+  simpa using P.asIdeal.add_mem h.2 (P.asIdeal.mul_mem_left (X 0) h.1)
 
-lemma inj0 : Function.Injective (PrimeSpectrum.comap (jouanolouPhi0 k).toRingHom) := by
-  intro P Q h
-  rcases cov0 Q with hQ | hQ
-  · exact eq_of _ _ (q k (X 1)) (q k (X 2)) (by rw [phi0_x, phi0_y]; ring) phi0_z.symm P Q h hQ
-  · exact eq_of _ _ (1 - q k (X 0)) (q k (X 2))
-      (by rw [map_sub, map_one, phi0_x, phi0_z]; ring) phi0_z.symm P Q h hQ
+lemma inj0 : Function.Injective (PrimeSpectrum.comap (jouanolouPhi0 k).toRingHom) := fun P Q h =>
+  (cov0 Q).elim (eq_of _ _ (q k (X 1)) (q k (X 2)) (by rw [phi0_x, phi0_y]; ring) phi0_z.symm P Q h)
+    (eq_of _ _ (1 - q k (X 0)) (q k (X 2))
+      (by rw [map_sub, map_one, phi0_x, phi0_z]; ring) phi0_z.symm P Q h)
 
-lemma inj1 : Function.Injective (PrimeSpectrum.comap (jouanolouPhi1 k).toRingHom) := by
-  intro P Q h
-  rcases cov1 Q with hQ | hQ
-  · exact eq_of _ _ (q k (X 0)) (q k (X 1)) (by rw [phi1_x, phi1_y]; ring) phi1_y.symm P Q h hQ
-  · exact eq_of _ _ (q k (X 2)) (q k (X 1))
-      (by rw [q1, map_sub, map_one, phi1_x, phi1_z]; ring) phi1_y.symm P Q h hQ
+lemma inj1 : Function.Injective (PrimeSpectrum.comap (jouanolouPhi1 k).toRingHom) := fun P Q h =>
+  (cov1 Q).elim (eq_of _ _ (q k (X 0)) (q k (X 1)) (by rw [phi1_x, phi1_y]; ring) phi1_y.symm P Q h)
+    (eq_of _ _ (q k (X 2)) (q k (X 1))
+      (by rw [q1, map_sub, map_one, phi1_x, phi1_z]; ring) phi1_y.symm P Q h)
 
 /-- a map out of the chart into a localization -/
 lemma lift_range (φ : JouanolouRing k →ₐ[k] MvPolynomial (Fin 2) k) (a c d : JouanolouRing k)
@@ -183,53 +161,25 @@ lemma lift_range (φ : JouanolouRing k →ₐ[k] MvPolynomial (Fin 2) k) (a c d 
   exact H _ g (IsLocalization.Away.invSelf a) (IsLocalization.Away.mul_invSelf a) _
     (MvPolynomial.aeval_X _ _) (MvPolynomial.aeval_X _ _)
 
-lemma grel {L : Type u} [CommRing L] [Algebra k L] (g : JouanolouRing k →ₐ[k] L) :
-    g (q k (X 0)) * (1 - g (q k (X 0))) = g (q k (X 1)) * g (q k (X 2)) := by
-  simpa only [map_mul, map_sub, map_one] using congrArg g (rel (k := k))
-
 lemma range0 (P : PrimeSpectrum (JouanolouRing k))
     (h : q k (X 0) ∉ P.asIdeal ∨ q k (X 2) ∉ P.asIdeal) :
     P ∈ Set.range (PrimeSpectrum.comap (jouanolouPhi0 k).toRingHom) := by
-  rcases h with h | h
-  · refine lift_range _ _ (q k (X 1)) (q k (X 2)) ?_ P h
-    intro L _ _ g v hv ψ h0 h1
-    have r := grel g
+  refine h.elim (lift_range _ _ (q k (X 1)) (q k (X 2)) ?_ P)
+    (lift_range _ _ (1 - q k (X 0)) (q k (X 2)) ?_ P) <;>
+  · intro L _ _ g v hv ψ h0 h1
+    have := congrArg g (rel (k := k))
     apply hom_ext <;> simp only [AlgHom.comp_apply, phi0_x, phi0_y, phi0_z, map_mul, map_sub,
-      map_one, h0, h1]
-    · linear_combination v * r - (1 - g (q k (X 0))) * hv
-    · linear_combination g (q k (X 1)) * v * (v * r - (1 - g (q k (X 0))) * hv)
-        + g (q k (X 1)) * hv
-  · refine lift_range _ _ (1 - q k (X 0)) (q k (X 2)) ?_ P h
-    intro L _ _ g v hv ψ h0 h1
-    have r := grel g
-    apply hom_ext <;> simp only [AlgHom.comp_apply, phi0_x, phi0_y, phi0_z, map_mul, map_sub,
-      map_one, h0, h1]
-    · linear_combination -(1 - g (q k (X 0))) * hv
-    · linear_combination (1 - g (q k (X 0))) * v * (-(1 - g (q k (X 0))) * hv)
-        + v * r + g (q k (X 1)) * hv
+      map_one, h0, h1] at this ⊢ <;> grind
 
 lemma range1 (P : PrimeSpectrum (JouanolouRing k))
     (h : q k (X 1) ∉ P.asIdeal ∨ q k (1 - X 0) ∉ P.asIdeal) :
     P ∈ Set.range (PrimeSpectrum.comap (jouanolouPhi1 k).toRingHom) := by
-  rcases h with h | h
-  · refine lift_range _ _ (q k (X 0)) (q k (X 1)) ?_ P h
-    intro L _ _ g v hv ψ h0 h1
-    have r := grel g
+  refine h.elim (lift_range _ _ (q k (X 0)) (q k (X 1)) ?_ P)
+    (lift_range _ _ (q k (X 2)) (q k (X 1)) ?_ P) <;>
+  · intro L _ _ g v hv ψ h0 h1
+    have := congrArg g (rel (k := k))
     apply hom_ext <;> simp only [AlgHom.comp_apply, phi1_x, phi1_y, phi1_z, map_mul, map_sub,
-      map_one, h0, h1]
-    · linear_combination g (q k (X 0)) * hv
-    · linear_combination -g (q k (X 0)) * v * (g (q k (X 0)) * hv)
-        + v * r + g (q k (X 2)) * hv
-  · rw [q1] at h
-    refine lift_range _ _ (q k (X 2)) (q k (X 1)) ?_ P h
-    intro L _ _ g v hv ψ h0 h1
-    have r := grel g
-    rw [map_sub, map_one] at hv
-    apply hom_ext <;> simp only [AlgHom.comp_apply, phi1_x, phi1_y, phi1_z, map_mul, map_sub,
-      map_one, h0, h1]
-    · linear_combination -v * r + g (q k (X 0)) * hv
-    · linear_combination -g (q k (X 2)) * v * (-v * r + g (q k (X 0)) * hv)
-        + g (q k (X 2)) * hv
+      map_one, h0, h1] at this hv ⊢ <;> grind
 
 abbrev Lo (k : Type u) [Field k] := Localization.Away (X 0 : MvPolynomial (Fin 2) k)
 noncomputable abbrev io : MvPolynomial (Fin 2) k →ₐ[k] Lo k := IsScalarTower.toAlgHom k _ _
@@ -252,8 +202,8 @@ lemma E_io (b : MvPolynomial (Fin 2) k) : E (io b) = (E0 b : Lo k) := by
 lemma E_iv : E (iv : Lo k) = io (X 0) := by
   have h := congrArg E (hiv (k := k))
   rw [map_mul, E_io, E0_0, map_one] at h
-  have h2 := hiv (k := k)
-  linear_combination io (X 0) * h - E iv * h2
+  have := hiv (k := k)
+  grind
 
 lemma E_E : (E (k := k)).comp E = AlgHom.id k _ := by
   apply IsLocalization.algHom_ext (Submonoid.powers (X 0 : MvPolynomial (Fin 2) k))
@@ -266,73 +216,14 @@ lemma E_E : (E (k := k)).comp E = AlgHom.id k _ := by
   · change E (E (io (X 1))) = io (X 1)
     rw [E_io, E0_1, E_io]
     simp only [map_mul, map_sub, map_one, E0_0, E0_1]
-    linear_combination (-1 + io (X 0) * io (X 1)) * iv * h2 + io (X 1) * h2
+    grind
 
 lemma E_phi (x : JouanolouRing k) : E (io (jouanolouPhi0 k x)) = (io (jouanolouPhi1 k x) : Lo k) := by
   have h2 := hiv (k := k)
   have : (E.comp io).comp (jouanolouPhi0 k) = (io (k := k)).comp (jouanolouPhi1 k) := by
     apply hom_ext <;> simp only [AlgHom.comp_apply, phi0_x, phi0_y, phi0_z, phi1_x, phi1_y, phi1_z,
-      E_io, map_mul, map_sub, map_one, E0_0, E0_1]
-    · linear_combination (-1 + io (X 0) * io (X 1)) * h2
-    · linear_combination iv * (-1 + io (X 0) * io (X 1)) * h2 + io (X 1) * h2
+      E_io, map_mul, map_sub, map_one, E0_0, E0_1] <;> grind
   exact DFunLike.congr_fun this x
-
-noncomputable def fw : MvPolynomial (Fin 2) k →ₐ[k] Polynomial (Polynomial k) :=
-  aeval ![Polynomial.C Polynomial.X, Polynomial.X]
-
-lemma free [Algebra (Polynomial k) (MvPolynomial (Fin 2) k)]
-    (h : algebraMap (Polynomial k) (MvPolynomial (Fin 2) k) =
-      (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) k)).toRingHom) :
-    Module.Free (Polynomial k) (MvPolynomial (Fin 2) k) := by
-  have ha (p : Polynomial k) : algebraMap (Polynomial k) (MvPolynomial (Fin 2) k) p =
-    Polynomial.aeval (X 0) p := by rw [h]; rfl
-  have fC (p : Polynomial k) : fw (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) k) p)
-      = Polynomial.C p := by
-    have : (fw (k := k)).comp (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) k)) =
-      (Polynomial.CAlgHom (R := k) (A := Polynomial k)) := by
-      apply Polynomial.algHom_ext
-      simp [fw]
-    exact DFunLike.congr_fun this p
-  let g : Polynomial (Polynomial k) →ₐ[Polynomial k] MvPolynomial (Fin 2) k :=
-    Polynomial.aeval (X 1)
-  have fg (p) : fw (g p) = p := by
-    induction p using Polynomial.induction_on' with
-    | add a b ha hb => rw [map_add, map_add, ha, hb]
-    | monomial n a =>
-      simp only [g, Polynomial.aeval_monomial, map_mul, ha, fC, map_pow]
-      simp [fw, Polynomial.C_mul_X_pow_eq_monomial]
-  have gf (p) : g (fw p) = p := by
-    induction p using MvPolynomial.induction_on with
-    | C r =>
-      have h1 : fw (C r : MvPolynomial (Fin 2) k) = Polynomial.C (Polynomial.C r) := by
-        rw [fw, ← MvPolynomial.algebraMap_eq, AlgHom.commutes]; rfl
-      rw [h1]
-      simp [g, ha, MvPolynomial.algebraMap_eq]
-    | add a b ha hb => rw [map_add, map_add, ha, hb]
-    | mul_X p i hp =>
-      rw [map_mul, map_mul, hp]
-      congr 1
-      fin_cases i <;> simp [g, fw, ha]
-  exact Module.Free.of_equiv
-    (LinearEquiv.ofBijective g.toLinearMap ⟨Function.LeftInverse.injective fg,
-      Function.RightInverse.surjective gf⟩)
-
-lemma surj [Algebra (Polynomial k) (MvPolynomial (Fin 2) k)]
-    (h : algebraMap (Polynomial k) (MvPolynomial (Fin 2) k) =
-      (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) k)).toRingHom) :
-    Function.Surjective (PrimeSpectrum.comap
-      (algebraMap (Polynomial k) (MvPolynomial (Fin 2) k))) := by
-  intro P
-  let r : MvPolynomial (Fin 2) k →ₐ[k] Polynomial k := aeval ![Polynomial.X, 0]
-  have hr : r.comp (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) k)) = AlgHom.id k _ := by
-    apply Polynomial.algHom_ext
-    simp [r]
-  refine ⟨PrimeSpectrum.comap r.toRingHom P, ?_⟩
-  apply PrimeSpectrum.ext
-  ext b
-  rw [h]
-  change r (Polynomial.aeval (X 0) b) ∈ P.asIdeal ↔ _
-  rw [show r (Polynomial.aeval (X 0) b) = b from DFunLike.congr_fun hr b]
 
 end OMA_Helpers
 
@@ -346,9 +237,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_377014.main := by
       (q k (X 1) ∉ p.asIdeal ∨ q k (1 - X 0) ∉ p.asIdeal)
     by_contra! h
     apply one_not p
-    have := p.asIdeal.add_mem h.1.1 h.2.2
-    rw [q1] at this
-    simpa using this
+    simpa [q1] using p.asIdeal.add_mem h.1.1 h.2.2
   · ext P
     change _ ↔ (q k (X 0) ∉ P.asIdeal ∨ q k (X 2) ∉ P.asIdeal)
     refine ⟨?_, range0 P⟩
@@ -382,5 +271,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_377014.main := by
     · exact (E_io (X 1)).trans E0_1
     · exact E_phi
   · intro _ h
-    have := free h
-    exact ⟨this, inferInstance, surj h⟩
+    have : Module.Free (Polynomial k) (MvPolynomial (Fin 2) k) :=
+      .of_equiv (AlgEquiv.ofRingEquiv (f := (Polynomial.Bivariate.equivMvPolynomial k).toRingEquiv)
+        fun x => by
+          simp [h, Polynomial.Bivariate.equivMvPolynomial]
+          exact Polynomial.eval_map_algebraMap ..).toLinearEquiv
+    exact ⟨this, inferInstance, PrimeSpectrum.comap_surjective_of_faithfullyFlat⟩
