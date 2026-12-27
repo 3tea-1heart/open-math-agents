@@ -93,6 +93,7 @@ again = []          # those of them whose turn it is in this round, (number, hea
 places = {}         # {(number, head): its place in the order} of the others that a round may take
 alone = set()       # those of `again` that a job starts with, alone
 long = {}           # {(number, head): lines} of those this round found too long
+big = {}            # {(number, head): lines} of those BATCH_ALONE_LINES sends straight to a check alone
 empty = {}          # {(number, head): merge commit} whose merge changes no proof, statement or reduction (empty.tsv)
 EMPTY_KEEP = 7 * 86400   # how long empty.tsv remembers one (a new merge commit of the same head is read again at once)
 
@@ -192,6 +193,13 @@ def complete_census(out):
 def size(per_hour, last, now):
     """The round's share of the hour since the last one, so that the rate holds however often the workflow starts."""
     return min(MOST, int(per_hour * min(3600, max(0, now - last)) / 3600))
+
+
+def alone_lines():
+    """BATCH_ALONE_LINES: a pull request whose file has more lines (and no more than LINES) skips the shared try at
+    CHECK_MEM and is checked alone, first in its job, at the memory of a check alone. Unset or "0": off."""
+    value = os.environ.get("BATCH_ALONE_LINES", "0").strip()
+    return int(value) if value.isdigit() else 0
 
 
 def empty_on():
@@ -560,12 +568,15 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
         for key in list(path):
             try:
                 blob = own_blob.pop(key, None)      # (counted once; one whose turn it is gets its check, however long)
-                if blob and key not in again and (lines := local("cat-file", "blob", blob).count("\n")) > LINES:
+                lines = local("cat-file", "blob", blob).count("\n") if blob and key not in again else 0
+                if lines > LINES:
                     long[key] = lines
                     for part in (path, needs, used, sizes, dependencies):
                         part.pop(key, None)
                     log(f"#{key[0]}: its file has {lines:,} lines, set aside")
                     continue
+                if 0 < alone_lines() < lines:
+                    big[key] = lines        # (its shared try at 6 GB would most likely be killed: 27 Dec, 3 of 3)
                 more = set()
                 for blob in {*needs[key], *used[key].values()}:
                     if blob not in read:
@@ -702,6 +713,7 @@ def read_round(out, count, first, hints, hold, now):
             priority, _ = batch_candidates(out, Path(__file__).resolve().parents[1], now)
             candidates = [k for k in candidates if k in priority] + [k for k in candidates if k not in priority]
         long.clear()
+        big.clear()
         empty.clear()       # (this listing's own reads only)
         candidates = again + candidates     # (before the resume point, else their turn would come after 20,000 others)
         # Head refs can outlive a closed PR. Record their absence of a merge ref without claiming they are open,
@@ -789,6 +801,18 @@ def main():
     rows, used, left = [], [], {}
     if count:
         rows, used, left = read_round(out, count, first, hints(now), os.environ.get("BATCH_HF_HOLD") or "", now)
+    sent_alone = set()      # (BATCH_ALONE_LINES: those sent straight to a check alone, "alone big" in round.tsv)
+    if big:
+        # One check alone a job at most, those handed on included (tools/batch_check.sh hand_on: a job's second one
+        # alone would be given up unchecked at the job's limit); the others get the shared try, as without the switch.
+        room = max(0, min(SHARDS, len(rows)) - sum(row[:2] in alone for row in rows))
+        sent_alone = {key for key in (row[:2] for row in rows) if key in big and key not in alone}
+        sent_alone = set(sorted(sent_alone, key=lambda key: -big[key])[:room])
+        alone.update(sent_alone)
+        if sent_alone:
+            log(f"{len(sent_alone)} with over {alone_lines():,} lines checked alone at once, without a shared try: "
+                + " ".join(f"#{key[0]}" for key in sorted(sent_alone, key=lambda key: int(key[0]))))
+        rows.sort(key=lambda row: row[:2] not in alone)     # (the checks alone first: one a job, the job's first turn)
     jobs = min(SHARDS, len(rows))
     result = {"count": len(rows), "shards": json.dumps(list(range(jobs)))}
     tried, recheck, done = heads(out / "tried.tsv"), heads(out / "recheck.tsv"), heads(out / "done.tsv")
@@ -801,7 +825,8 @@ def main():
                 job = load.index(min(load))
                 load[job] += ALONE if key in alone else 1
                 placed.append(job)
-                print(job, *row, *(["alone"] if key in alone else []), sep="\t", file=table_file)
+                print(job, *row, *(["alone"] if key in alone else []), *(["big"] if key in sent_alone else []), sep="\t",
+                      file=table_file)
                 if key not in recheck and (key in first or key in done or key in tried):
                     print(*key, (done.get(key) or [0])[0], sep="\t", file=rechecked)
         result.update(commit=local("rev-parse", "HEAD").strip(), sha256=pack(Path(os.environ["SOURCE"]), used))

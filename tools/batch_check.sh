@@ -1786,6 +1786,13 @@ worker() {
   if [[ -n ${BATCH_ROUND:-} ]]; then   # (what an earlier round handed on: alone, before anything else)
     mapfile -t SOLO < <(awk -v job="$SHARD" '$1 == job && $6 == "alone" { print $2, $3, $4 }' "$BATCH_ROUND")
   fi
+  # (sent straight to a check alone for its size, .github/batch_round.py BATCH_ALONE_LINES, "alone big": once checked
+  # alone, never again in a shared lane of this round, whatever its verdict: the next round decides a fault)
+  local -A BIG_SOLO=()
+  if [[ -n ${BATCH_ROUND:-} ]]; then
+    local big_p
+    while read -r big_p; do [[ $big_p =~ ^[0-9]+$ ]] && BIG_SOLO[$big_p]=1; done < <(awk -v job="$SHARD" '$1 == job && $6 == "alone" && $7 == "big" { print $2 }' "$BATCH_ROUND")
+  fi
   local -A HF_SOLO=()
   local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
@@ -1851,6 +1858,7 @@ worker() {
       t=$(check_tail "$BC/w0") && log "#$P ${H:0:10} $t"
       t=$(check_reuse "$BC/w0") && log "#$P ${H:0:10} $t"
       record "$BC/w0" "$P" "$M" "$H"; unset "LANE_ITEM[0]"
+      [[ -z ${BIG_SOLO[$P]:-} ]] || ROUND_RUNS[$P]=3
       log "#$P checked alone in $(( $(date -u +%s) - T0 )) s"; continue
     fi
     local NOW limit=$LANES
