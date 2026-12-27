@@ -20,124 +20,74 @@ import Mathlib.Tactic.FieldSimp
 -- allows iteration even though the optimal cut location is random.
 -- Symmetrization and a cosh estimate control the price of this sum.
 
+section
 open OMA.S_mse_3630788 Filter Topology
 namespace RandomMatches
-noncomputable section
 open scoped Classical
 
 variable {x y z : Word} {k i j : ℕ}
 
-lemma zeroA (x y : Word) : Align x y 0 := by
-  induction x with
-  | cons a x ih => exact .left ih
-  | nil =>
-    induction y with
-    | nil => exact .nil
-    | cons a y ih => exact .right ih
-
 lemma boundA (h : Align x y k) : k ≤ x.length := by
   induction h <;> simp_all; omega
 
-lemma best (x y : Word) : Align x y (Nat.findGreatest (Align x y) x.length) := by
-  by_cases e : Nat.findGreatest (Align x y) x.length = 0
-  · rw [e]; exact zeroA _ _
-  · exact Nat.findGreatest_of_ne_zero rfl e
+lemma best (x y : Word) : Align x y (Nat.findGreatest (Align x y) x.length) :=
+  Nat.findGreatest_spec (Nat.zero_le _)
+    (by induction x <;> (try induction y) <;> constructor <;> assumption)
 
-lemma liftA (h : Align x y k) : (k : ℝ) ≤ score x y := by
-  unfold score
-  exact_mod_cast Nat.le_findGreatest (boundA h) h
+lemma liftA (h : Align x y k) : (k : ℝ) ≤ score x y :=
+  Nat.cast_le.2 (Nat.le_findGreatest (boundA h) h)
 
-lemma flipA (h : Align x y k) : Align y x k := by
-  induction h with
-  | nil => exact .nil
-  | left _ ih => exact .right ih
-  | right _ ih => exact .left ih
-  | keep _ ih => exact .keep ih
+lemma flipA {x y k} : Align x y k → Align y x k
+  | .nil => .nil
+  | .left h => .right (flipA h)
+  | .right h => .left (flipA h)
+  | .keep h => .keep (flipA h)
 
 lemma sym (x y : Word) : score x y = score y x :=
   le_antisymm (liftA (flipA (best _ _))) (liftA (flipA (best _ _)))
 
-lemma joinA {u v : Word} {l : ℕ} (h : Align x y k) (g : Align u v l) :
-    Align (x ++ u) (y ++ v) (k+l) := by
-  induction h with
-  | nil => simpa using g
-  | left _ ih => exact .left ih
-  | right _ ih => exact .right ih
-  | keep _ ih =>
-    rw [Nat.succ_add]
-    exact .keep ih
+lemma joinA {x y k u v l} (g : Align u v l) : Align x y k → Align (x ++ u) (y ++ v) (l+k)
+  | .nil => g
+  | .left h => .left (joinA g h)
+  | .right h => .right (joinA g h)
+  | .keep h => .keep (joinA g h)
 
 lemma joinScore (x y u v : Word) :
     score x y + score u v ≤ score (x ++ u) (y ++ v) := by
-  simpa only [Nat.cast_add,score] using liftA (joinA (best x y) (best u v))
+  simpa only [Nat.cast_add,score,add_comm] using liftA (joinA (best u v) (best x y))
 
 inductive Change : Word → Word → Prop
   | now {a b : ℕ} {x : Word} : Change (a :: x) (b :: x)
   | later {a : ℕ} {x y : Word} : Change x y → Change (a :: x) (a :: y)
 
-lemma dropA (h : Align x y k) (hz : Change x z) :
-    ∃ l, Align z y l ∧ k ≤ l+1 := by
-  induction h generalizing z with
-  | nil => cases hz
-  | left h ih =>
-    cases hz with
-    | now => exact ⟨_, .left h, by omega⟩
-    | later q =>
-      obtain ⟨l,a,b⟩ := ih q
-      exact ⟨l, .left a,b⟩
-  | right _ ih =>
-    obtain ⟨l,a,b⟩ := ih hz
-    exact ⟨l, .right a,b⟩
-  | keep h ih =>
-    cases hz with
-    | now => exact ⟨_, .left (.right h), le_rfl⟩
-    | later q =>
-      obtain ⟨l,a,b⟩ := ih q
-      exact ⟨l+1, .keep a, by omega⟩
+lemma dropA {x y z k} : Align x y k → Change x z → ∃ l, Align z y l ∧ k ≤ l+1
+  | .left h, .now => ⟨_, .left h, by omega⟩
+  | .left h, .later q => let ⟨l,a,b⟩ := dropA h q; ⟨l, .left a, b⟩
+  | .right h, q => let ⟨l,a,b⟩ := dropA h q; ⟨l, .right a, b⟩
+  | .keep h, .now => ⟨_, .left (.right h), le_rfl⟩
+  | .keep h, .later q => let ⟨l,a,b⟩ := dropA h q; ⟨l+1, .keep a, by omega⟩
+  | .nil, q => nomatch q
 
-lemma oneLetter (h : Change x z) (y : Word) : score x y ≤ score z y + 1 := by
+lemma oneLetter {t : ℝ} (ht : 0 < t) (h : Change x z) (y : Word) :
+    t * score x y ≤ t * score z y + t := by
   obtain ⟨l,hl,e⟩ := dropA (best x y) h
-  exact le_trans (b := (l : ℝ) + 1) (by unfold score; exact_mod_cast e)
-    (add_le_add_left (liftA hl) _)
+  have : score x y ≤ l + 1 := by unfold score; exact_mod_cast e
+  nlinarith [liftA hl]
 
-lemma cut (h : Align x y k) (d : ℕ) (hd : d ≤ x.length + y.length) :
-    ∃ i j u v : ℕ, i + j = d ∧ i ≤ x.length ∧ j ≤ y.length ∧
-      Align (x.take i) (y.take j) u ∧ Align (x.drop i) (y.drop j) v ∧ k ≤ u+v+1 := by
-  induction h generalizing d with
-  | nil => exact ⟨0,0,0,0,by simp at hd; omega, le_rfl, le_rfl, .nil, .nil, by omega⟩
-  | @left x y k a h ih =>
-    cases d with
-    | zero => exact ⟨0,0,0,k,rfl, Nat.zero_le _,Nat.zero_le _,.nil,.left h,by omega⟩
-    | succ d =>
-      simp only [List.length_cons] at hd
-      obtain ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := ih d (by omega)
-      exact ⟨i+1,j,u,v,by omega, Nat.succ_le_succ hx,hy,.left p,q,r⟩
-  | @right x y k a h ih =>
-    cases d with
-    | zero => exact ⟨0,0,0,k,rfl,Nat.zero_le _,Nat.zero_le _,.nil,.right h,by omega⟩
-    | succ d =>
-      simp only [List.length_cons] at hd
-      obtain ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := ih d (by omega)
-      exact ⟨i,j+1,u,v,by omega,hx,Nat.succ_le_succ hy,.right p,q,r⟩
-  | @keep x y k a h ih =>
-    match d with
-    | 0 => exact ⟨0,0,0,k+1,rfl,Nat.zero_le _,Nat.zero_le _,.nil,.keep h,by omega⟩
-    | 1 => exact ⟨1,0,0,k,rfl,Nat.succ_le_succ (Nat.zero_le _),Nat.zero_le _,
-        .left .nil,.right h,by omega⟩
-    | d+2 =>
-      simp only [List.length_cons] at hd
-      obtain ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := ih d (by omega)
-      exact ⟨i+1,j+1,u+1,v,by omega,Nat.succ_le_succ hx,Nat.succ_le_succ hy,
-        .keep p,q,by omega⟩
-
-lemma splitScore (x y : Word) (d : ℕ) (hd : d ≤ x.length + y.length) :
-    ∃ i j, i + j = d ∧ i ≤ x.length ∧ j ≤ y.length ∧
-    score x y ≤ 1 + score (x.take i) (y.take j) + score (x.drop i) (y.drop j) := by
-  obtain ⟨i,j,u,v,e,a,b,c,f,g⟩ := cut (best x y) d hd
-  refine ⟨i,j,e,a,b,?_⟩
-  have r : score x y ≤ (u:ℝ) + v + 1 := by unfold score; exact_mod_cast g
-  linarith [liftA c,liftA f]
-
+lemma cut {x y k} : Align x y k → ∀ d ≤ x.length + y.length, ∃ i j u v : ℕ, i + j = d ∧ i ≤ x.length ∧
+    j ≤ y.length ∧ Align (x.take i) (y.take j) u ∧ Align (x.drop i) (y.drop j) v ∧ k ≤ u+v+1
+  | h, 0, _ => ⟨0,0,0,_,rfl,by simp,by simp,.nil,h,by omega⟩
+  | .left h, d+1, hd =>
+    let ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := cut h d (by simp at hd; omega)
+    ⟨i+1,j,u,v,by omega,Nat.succ_le_succ hx,hy,.left p,q,r⟩
+  | .right h, d+1, hd =>
+    let ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := cut h d (by simp at hd; omega)
+    ⟨i,j+1,u,v,by omega,hx,Nat.succ_le_succ hy,.right p,q,r⟩
+  | .keep h, 1, _ => ⟨1,0,0,_,rfl,by simp,by simp,.left .nil,.right h,by omega⟩
+  | .keep h, d+2, hd =>
+    let ⟨i,j,u,v,e,hx,hy,p,q,r⟩ := cut h d (by simp at hd; omega)
+    ⟨i+1,j+1,u+1,v,by omega,Nat.succ_le_succ hx,Nat.succ_le_succ hy,.keep p,q,by omega⟩
+  | .nil, _+1, hd => by simp at hd
 
 variable (K : ℕ)
 
@@ -157,8 +107,6 @@ lemma letter_add (f g : ℕ → ℝ) :
 lemma letter_mul (c : ℝ) (f : ℕ → ℝ) :
     letter K (fun a => c*f a) = c*letter K f := by
   simp only [letter,← Finset.mul_sum,mul_div_assoc]
-
-section Averages
 
 lemma avg_le (n : ℕ) {f g : Word → ℝ} (h : ∀ x : Word, x.length = n → f x ≤ g x) :
     avg K n f ≤ avg K n g := by
@@ -199,74 +147,44 @@ lemma avg_swap (i j : ℕ) (f : Word → Word → ℝ) :
     avg K i (fun x => avg K j (f x)) = avg K j (fun y => avg K i (fun x => f x y)) := by
   induction i generalizing f with
   | zero => rfl
-  | succ i ih =>
-    simp only [avg,letter,div_eq_mul_inv,avg_rmul,avg_sum]
-    exact congrArg (fun z : ℝ => z * ((K:ℝ)+2)⁻¹) (Finset.sum_congr rfl fun a _ =>
-      ih (fun x y => f (a :: x) y))
+  | succ i ih => simp only [avg,letter,div_eq_mul_inv,avg_rmul,avg_sum,ih]
 
 lemma avg_concat (i j : ℕ) (f : Word → ℝ) :
     avg K (i+j) f = avg K i fun x => avg K j fun y => f (x ++ y) := by
   induction i generalizing f with
   | zero => rw [zero_add]; rfl
-  | succ i ih =>
-    rw [Nat.succ_add, avg, avg]
-    exact congrArg (letter K) (funext fun a => ih (fun x => f (a :: x)))
+  | succ i ih => rw [Nat.succ_add, avg, avg]; simp only [ih, List.cons_append]
+
 lemma mean_le (i j : ℕ) {f g : Word → Word → ℝ}
     (h : ∀ x y : Word, x.length = i → y.length = j → f x y ≤ g x y) :
     mean K i j f ≤ mean K i j g :=
   avg_le K i fun x hx => avg_le K j fun y hy => h x y hx hy
 
-lemma mean_eq (i j : ℕ) {f g : Word → Word → ℝ}
-    (h : ∀ x y : Word, x.length = i → y.length = j → f x y = g x y) :
-    mean K i j f = mean K i j g :=
-  le_antisymm (mean_le K i j (fun x y a b => (h x y a b).le))
-    (mean_le K i j fun x y a b => (h x y a b).ge)
-
-lemma mean_const (i j : ℕ) (c : ℝ) : mean K i j (fun _ _ => c) = c := by
-  simp only [mean,avg_const]
-
-lemma mean_add (i j : ℕ) (f g : Word → Word → ℝ) :
-    mean K i j (fun x y => f x y + g x y) = mean K i j f + mean K i j g := by
-  simp only [mean,avg_add]
-
 lemma mean_mul (i j : ℕ) (c : ℝ) (f : Word → Word → ℝ) :
     mean K i j (fun x y => c * f x y) = c * mean K i j f := by
   simp only [mean,avg_mul]
 
-lemma mean_sum (i j : ℕ) (s : Finset ℕ) (f : ℕ → Word → Word → ℝ) :
-    mean K i j (fun x y => ∑ a ∈ s, f a x y) = ∑ a ∈ s, mean K i j (f a) := by
-  induction s using Finset.induction_on with
-  | empty => simp only [Finset.sum_empty,mean_const]
-  | @insert a s ha ih => simp only [Finset.sum_insert ha, mean_add, ih]
-
 lemma pair_concat (i j u v : ℕ) (f : Word → Word → ℝ) :
     mean K (i+u) (j+v) f =
       mean K i j fun x y => mean K u v fun z w => f (x ++ z) (y ++ w) := by
-  unfold mean
-  rw [avg_concat]
-  apply congrArg (avg K i)
-  funext x
-  simp only [avg_concat K j v]
-  exact avg_swap K u j (fun z y => avg K v fun w => f (x ++ z) (y ++ w))
+  simp only [mean, avg_concat]
+  exact congrArg (avg K i) (funext fun x => avg_swap K u j _)
 
-lemma ind_prod (i j u v : ℕ) (f g : Word → Word → ℝ) :
-    mean K (i+u) (j+v) (fun x y => f (x.take i) (y.take j) * g (x.drop i) (y.drop j)) =
-      mean K i j f * mean K u v g := by
+lemma ind_prod (t : ℝ) (i j u v : ℕ) :
+    mean K (i+u) (j+v) (fun x y => Real.exp (t * score (x.take i) (y.take j)) *
+      Real.exp (t * score (x.drop i) (y.drop j))) ≤ moment K t i j * moment K t u v := by
   rw [pair_concat]
-  trans mean K i j (fun x y => f x y * mean K u v g)
-  · apply mean_eq K
-    intro x y hx hy
-    simp only [List.take_left' hx,List.take_left' hy,List.drop_left' hx,List.drop_left' hy]
-    exact mean_mul K _ _ _ _
-  · simp only [mean,avg_rmul]
+  trans mean K i j (fun x y => Real.exp (t * score x y) * moment K t u v)
+  · exact mean_le K i j fun x y hx hy => by
+      simp only [List.take_left' hx,List.take_left' hy,List.drop_left' hx,List.drop_left' hy]
+      exact (mean_mul K _ _ _ _).le
+  · simp only [moment,mean,avg_rmul,le_refl]
 
 lemma super (i j u v : ℕ) :
     mean K i j score + mean K u v score ≤ mean K (i+u) (j+v) score := by
   rw [pair_concat]
-  calc
-    _ = mean K i j (fun x y => mean K u v (fun z w => score x y + score z w)) := by
-      simp only [mean_add,mean_const]
-    _ ≤ _ := mean_le K _ _ fun x y _ _ => mean_le K _ _ fun z w _ _ => joinScore _ _ _ _
+  exact le_of_eq_of_le (by simp only [mean,avg_add,avg_const])
+    (mean_le K _ _ fun x y _ _ => mean_le K _ _ fun z w _ _ => joinScore x y z w)
 
 lemma sym_bound (i j : ℕ) : 2 * mean K i j score ≤ μ K (i+j) := by
   have e : mean K j i score = mean K i j score := by
@@ -276,8 +194,6 @@ lemma sym_bound (i j : ℕ) : 2 * mean K i j score ≤ μ K (i+j) := by
   have h := super K i j j i
   rw [e, Nat.add_comm j i, ← two_mul] at h
   exact h
-
-end Averages
 
 lemma convex (n : ℕ) (f : Word → ℝ) :
     Real.exp (avg K n f) ≤ avg K n (fun x => Real.exp (f x)) := by
@@ -302,13 +218,11 @@ lemma moment_pos (t : ℝ) (i j : ℕ) : 0 < moment K t i j :=
   (Real.exp_pos _).trans_le (jensen K t i j)
 
 lemma posZ (m : ℕ) (t : ℝ) : 0 < partition K m t :=
-  Finset.sum_pos (fun _ _ => moment_pos K _ _ _) ⟨0, Finset.mem_range.mpr (by omega)⟩
+  Finset.sum_pos (fun _ _ => moment_pos K _ _ _) ⟨0, by simp⟩
 
 lemma diff_avg {n : ℕ} {a b : Word → ℝ} {t : ℝ} (h : ∀ x, a x ≤ b x + t) :
-    avg K n a ≤ avg K n b + t := by
-  calc
-    _ ≤ avg K n (fun x => b x + t) := avg_le K n fun x _ => h x
-    _ = _ := by rw [avg_add,avg_const]
+    avg K n a ≤ avg K n b + t :=
+  (avg_le K n fun x _ => h x).trans_eq (by rw [avg_add,avg_const])
 
 lemma center {t : ℝ} (f : ℕ → ℝ) (h : ∀ a b, f a ≤ f b + t)
     {a : ℕ} (ha : a ∈ Finset.range (K+2)) :
@@ -370,47 +284,21 @@ lemma tilt (n : ℕ) {t : ℝ} (ht : 0 < t) (f : Word → ℝ)
   induction n generalizing f with
   | zero => simp [avg]
   | succ n ih =>
-    let g := fun a => avg K n (fun x => f (a :: x))
-    have hg : ∀ a b, g a ≤ g b + t := fun a b => diff_avg K fun x => h _ _ .now
-    let d := (radius K * t)^2
     rw [avg,avg]
-    calc
-      _ ≤ letter K (fun a => Real.exp (g a + n*d/2)) :=
-        letter_le K fun a _ => ih (fun x => f (a :: x)) fun x z q => h _ _ (.later q)
-      _ = Real.exp (n*d/2) * letter K (fun a => Real.exp (g a)) := by
-        simp only [add_comm (g _),Real.exp_add,letter_mul]
-      _ ≤ Real.exp (n*d/2) * Real.exp (letter K g + d/2) :=
-        mul_le_mul_of_nonneg_left (letter_exp K ht g hg) (Real.exp_pos _).le
-      _ = _ := by
-        rw [← Real.exp_add,Nat.cast_succ]
-        change Real.exp _ = Real.exp (letter K g + ((n:ℝ)+1)*d/2)
-        ring_nf
+    refine (letter_le K fun a _ => ih (fun x => f (a :: x)) fun x z q => h _ _ (.later q)).trans
+      ((letter_exp K ht _ fun a b => ?_).trans_eq ?_)
+    · linarith [diff_avg K (n := n) fun x => h (a :: x) (b :: x) .now]
+    · rw [letter_add, letter_const, Nat.cast_succ]
+      ring_nf
 
 lemma moment_upper {t : ℝ} (ht : 0 < t) (i j : ℕ) :
     moment K t i j ≤ Real.exp (t * mean K i j score + (i+j:ℝ)*(radius K * t)^2/2) := by
-  let f := fun (x y : Word) => t * score x y
-  have hx : ∀ x z, Change x z → ∀ y, f x y ≤ f z y + t := by
-    intro x z h y
-    unfold f
-    nlinarith [oneLetter h y]
-  have hy : ∀ x y z, Change y z → f x y ≤ f x z + t := by
-    intro x y z h
-    unfold f
-    rw [sym x y, sym x z]
-    exact hx y z h x
-  have b := tilt K i ht (fun x => avg K j (f x)) (fun x z h => diff_avg K (hx x z h))
-  calc
-    _ ≤ avg K i (fun x => Real.exp (avg K j (f x) + j * (radius K * t)^2/2)) :=
-      avg_le K i fun x _ => tilt K j ht (f x) (hy x)
-    _ = avg K i (fun x => Real.exp (avg K j (f x))) * Real.exp (j * (radius K * t)^2/2) := by
-      simp only [Real.exp_add,avg_rmul]
-    _ ≤ Real.exp (avg K i (fun x => avg K j (f x)) + i * (radius K * t)^2/2) * Real.exp (j * (radius K * t)^2/2) :=
-      mul_le_mul_of_nonneg_right b (Real.exp_pos _).le
-    _ = _ := by
-      rw [← Real.exp_add]
-      simp only [mean,f,avg_mul]
-      congr 1
-      ring
+  refine (avg_le K i fun x _ => tilt K j ht (fun y => t * score x y) fun y z h => ?_).trans
+    ((tilt K i ht _ fun x z h => ?_).trans_eq ?_)
+  · simpa only [sym x y, sym x z] using oneLetter ht h x
+  · linarith [diff_avg K (n := j) fun y => oneLetter ht h y]
+  · simp only [avg_add, avg_const, mean, avg_mul]
+    ring_nf
 
 lemma log_upper (m : ℕ) {t : ℝ} (ht : 0 < t) :
     Real.log (partition K m t) + t ≤
@@ -419,9 +307,8 @@ lemma log_upper (m : ℕ) {t : ℝ} (ht : 0 < t) :
   have hz : partition K m t ≤ (2*(m:ℝ)+1) * Real.exp B := by
     calc
       _ ≤ ∑ _i ∈ Finset.range (2*m+1), Real.exp B := by
-        apply Finset.sum_le_sum
-        intro i hi
-        have h : i + (2*m-i) = 2*m := Nat.add_sub_of_le (Nat.le_of_lt_succ (Finset.mem_range.mp hi))
+        refine Finset.sum_le_sum fun i hi => ?_
+        have h : i + (2*m-i) = 2*m := by simp at hi; omega
         have hu := sym_bound K i (2*m-i)
         rw [h] at hu
         apply (moment_upper K ht i (2*m-i)).trans
@@ -434,67 +321,45 @@ lemma log_upper (m : ℕ) {t : ℝ} (ht : 0 < t) :
   unfold B at he
   linarith
 
-def cell (t : ℝ) (u v i j : ℕ) (x y : Word) : ℝ :=
-  if i ≤ u ∧ j ≤ v then
-    Real.exp t * (Real.exp (t * score (x.take i) (y.take j)) *
-      Real.exp (t * score (x.drop i) (y.drop j)))
-  else 0
+noncomputable def cell (t : ℝ) (u v i j : ℕ) (x y : Word) : ℝ :=
+  if i ≤ u ∧ j ≤ v then Real.exp t * (Real.exp (t * score (x.take i) (y.take j)) *
+    Real.exp (t * score (x.drop i) (y.drop j))) else 0
 
 lemma pointwise {t : ℝ} (ht : 0 < t) (u v d : ℕ) (h : d ≤ u + v)
     (x y : Word) (hx : x.length = u) (hy : y.length = v) :
     Real.exp (t * score x y) ≤ ∑ i ∈ Finset.range (d+1), cell t u v i (d-i) x y := by
-  obtain ⟨i,j,e,hi,hj,hc⟩ := splitScore x y d (by omega)
-  apply le_trans (b := cell t u v i (d-i) x y)
+  obtain ⟨i,j,a,b,e,hi,hj,c,f,g⟩ := cut (best x y) d (by omega)
+  have : score x y ≤ a + b + 1 := by unfold score; exact_mod_cast g
+  refine le_trans ?_ (Finset.single_le_sum (fun a _ => ?_) (Finset.mem_range.2 (show i < d+1 by omega)))
   · rw [show d-i=j by omega, cell, if_pos (by omega), ← Real.exp_add, ← Real.exp_add,
-        Real.exp_le_exp]
-    linarith [mul_le_mul_of_nonneg_left hc ht.le]
-  · refine Finset.single_le_sum (f := fun a => cell t u v a (d-a) x y) ?_ (a := i) ?_
-    · intro a _
-      unfold cell
-      split <;> positivity
-    · exact Finset.mem_range.mpr (by omega)
+      Real.exp_le_exp]
+    nlinarith [liftA c, liftA f]
+  · unfold cell
+    split <;> positivity
 
 lemma iter_bound (m : ℕ) {t : ℝ} (ht : 0 < t) (n u v : ℕ) (h : u+v=2*m*n) :
     moment K t u v ≤ (Real.exp t * partition K m t)^n := by
   induction n generalizing u v with
-  | zero =>
-    simp only [Nat.mul_zero] at h
-    obtain ⟨rfl,rfl⟩ := Nat.add_eq_zero_iff.mp h
-    have e : score [] [] = 0 := by simp [score]
-    simp [moment,mean,avg,e]
+  | zero => simp_all [moment,mean,avg,score]
   | succ n ih =>
     rw [Nat.mul_succ] at h
-    let B := Real.exp t * partition K m t
-    have hb : 0 < B := mul_pos (Real.exp_pos _) (posZ K _ _)
+    have := posZ K m t
     calc
-      _ ≤ mean K u v (fun x y =>
-          ∑ i ∈ Finset.range (2*m+1), cell t u v i (2*m-i) x y) :=
-        mean_le K u v (pointwise ht u v (2*m) (by omega))
-      _ = ∑ i ∈ Finset.range (2*m+1), mean K u v (cell t u v i (2*m-i)) :=
-        mean_sum K u v _ (fun i => cell t u v i (2*m-i))
-      _ ≤ ∑ i ∈ Finset.range (2*m+1), Real.exp t * (moment K t i (2*m-i) * B^n) := by
-        apply Finset.sum_le_sum
-        intro i hi
-        have hle := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
-        let j := 2*m-i
-        by_cases q : i ≤ u ∧ j ≤ v
-        · have e : mean K u v (cell t u v i j) =
-              Real.exp t * (moment K t i j * moment K t (u-i) (v-j)) := by
-            unfold cell
-            simp only [if_pos q,mean_mul]
-            have w := ind_prod K i j (u-i) (v-j)
-              (fun x y => Real.exp (t * score x y)) (fun x y => Real.exp (t * score x y))
-            rw [Nat.add_sub_of_le q.1,Nat.add_sub_of_le q.2] at w
-            exact congrArg (fun a => Real.exp t * a) w
-          change mean K u v (cell t u v i j) ≤ _
-          rw [e]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-              (ih (u-i) (v-j) (by unfold j at *; omega))
-              (moment_pos K _ _ _).le) (Real.exp_pos _).le
-        · change mean K u v (cell t u v i j) ≤ _
-          unfold cell
-          simp only [if_neg q,mean_const]
-          exact (mul_pos (Real.exp_pos _) (mul_pos (moment_pos K _ _ _) (pow_pos hb _))).le
+      _ ≤ ∑ i ∈ Finset.range (2*m+1), mean K u v (cell t u v i (2*m-i)) :=
+        (mean_le K u v (pointwise ht u v (2*m) (by omega))).trans_eq (by simp only [mean,avg_sum])
+      _ ≤ ∑ i ∈ Finset.range (2*m+1),
+          Real.exp t * (moment K t i (2*m-i) * (Real.exp t * partition K m t)^n) := by
+        gcongr with i hi
+        have := moment_pos K t i (2*m-i)
+        unfold cell
+        by_cases q : i ≤ u ∧ 2*m-i ≤ v
+        · obtain ⟨⟨a, rfl⟩, b, rfl⟩ := And.imp Nat.exists_eq_add_of_le Nat.exists_eq_add_of_le q
+          simp only [if_pos q, mean_mul]
+          gcongr
+          exact (ind_prod K t i _ a b).trans
+            (mul_le_mul_of_nonneg_left (ih a b (by simp at hi; omega)) this.le)
+        · simp only [if_neg q, mean, avg_const]
+          positivity
       _ = _ := by
         rw [← Finset.mul_sum, ← Finset.sum_mul, ← mul_assoc, pow_succ']
         rfl
@@ -509,15 +374,9 @@ lemma lower : BddBelow (Set.range fun n : ℕ => -μ K n / n) := by
   rintro z ⟨n,rfl⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  have b : μ K n ≤ (n:ℝ) := by
-    calc
-      _ ≤ mean K n n (fun _ _ => (n:ℝ)) := by
-        apply mean_le K
-        intro x y hx _
-        unfold score
-        rw [← hx]
-        exact_mod_cast Nat.findGreatest_le _
-      _ = _ := mean_const K _ _ _
+  have b : μ K n ≤ mean K n n (fun _ _ => n) :=
+    mean_le K n n fun x y hx _ => hx ▸ Nat.cast_le.2 (Nat.findGreatest_le _)
+  simp only [mean, avg_const] at b
   rw [le_div_iff₀ (by positivity : 0 < (n:ℝ))]
   linarith
 
@@ -525,7 +384,7 @@ lemma upper_finite (m : ℕ) {t : ℝ} (ht : 0 < t) {n : ℕ} (hn : 0 < n) :
     (m:ℝ) * t * (μ K n / n) ≤ Real.log (partition K m t) + t := by
   have e := (subMean K).apply_mul_add_le m n 0
   have hz : μ K 0 = 0 := by simp [μ,mean,avg,score]
-  simp only [hz,neg_zero,add_zero,mul_neg,neg_le_neg_iff] at e
+  simp [hz] at e
   have b := (jensen K t (m*n) (m*n)).trans (iter_bound K m ht n (m*n) (m*n) (by ring))
   have p := Real.log_le_log (Real.exp_pos _) b
   rw [Real.log_exp,Real.log_pow,Real.log_mul (Real.exp_pos _).ne' (posZ K _ _).ne',
@@ -534,7 +393,6 @@ lemma upper_finite (m : ℕ) {t : ℝ} (ht : 0 < t) {n : ℕ} (hn : 0 < n) :
   change t * μ K (m*n) ≤ _ at p
   linarith [mul_le_mul_of_nonneg_left e ht.le]
 
-end
 end RandomMatches
 
 open RandomMatches
@@ -543,11 +401,9 @@ theorem OMA.solution : type_of% @OMA.S_mse_3630788.main := by
   intro K
   have lim : Tendsto (fun n : ℕ => μ K n / n) atTop (𝓝 (-(subMean K).lim)) := by
     simpa only [neg_div,neg_neg] using ((subMean K).tendsto_lim (lower K)).neg
-  refine ⟨-(subMean K).lim,lim,?_,?_⟩
-  · intro n hn
-    simpa only [neg_div,neg_neg] using neg_le_neg ((subMean K).lim_le_div (lower K) hn.ne')
-  · intro m _ t ht
-    refine ⟨?_,log_upper K m ht⟩
-    exact le_of_tendsto (lim.const_mul ((m:ℝ)*t))
-      ((eventually_gt_atTop 0).mono fun _ hn => upper_finite K m ht hn)
+  exact ⟨_, lim, fun n hn => by
+    simpa only [neg_div,neg_neg] using neg_le_neg ((subMean K).lim_le_div (lower K) hn.ne'),
+    fun m _ t ht => ⟨le_of_tendsto (lim.const_mul _)
+      ((eventually_gt_atTop 0).mono fun _ hn => upper_finite K m ht hn), log_upper K m ht⟩⟩
 
+end
