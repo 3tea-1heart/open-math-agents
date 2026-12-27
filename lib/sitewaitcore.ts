@@ -61,6 +61,15 @@ export function quantileHours(hist: WaitHist, share: number): number | null {
   return rows[rows.length - 1][0] + 1;
 }
 
+/** For a file that has waited `age` hours: among the decided files that waited at least that long (whole hours), the hours
+ * by which `share` of them had their answer, counted from now; null under MIN_DECIDED such files. Subtracting the age from
+ * the overall percentiles would answer for files that were never this slow (Codex review of 6544b01e). */
+export function quantileLeft(hist: WaitHist, share: number, age: number): number | null {
+  const floor = Math.floor(Math.max(0, age));
+  const q = quantileHours(hist.filter(([h]) => h >= floor), share);
+  return q === null ? null : Math.max(1, Math.round(q - age));
+}
+
 /** "About 320 files ahead of yours" (rounded as people say it). */
 export function aheadText(n: number): string {
   if (n === 0) return "No file is ahead of yours";
@@ -81,8 +90,10 @@ export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | n
   if (hold === "deferred") return { ahead, lo: null, hi: null, text: `${head} It is set to be tried again later, so no time can be given.` };
   if (hold) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
   if (p50 === null || p90 === null) return { ahead, lo: null, hi: null, text: head };
-  const age = Math.max(0, ageHours), lo = Math.max(1, Math.round(p50 - age)), hi = Math.round(p90 - age);
-  if (age < 1) return { ahead, lo, hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(lo, hi)}.` };
-  if (hi < 1) return { ahead, lo: null, hi: null, text: `${head} It has waited longer than most files, so no time can be given.` };
+  const age = Math.max(0, ageHours);
+  if (age < 1) return { ahead, lo: Math.max(1, p50), hi: p90, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.max(1, p50), p90)}.` };
+  // older: what is left for files that had already waited this long (too few of them: no time)
+  const lo = hist ? quantileLeft(hist, 0.5, age) : null, hi = hist ? quantileLeft(hist, 0.9, age) : null;
+  if (lo === null || hi === null) return { ahead, lo: null, hi: null, text: `${head} It has waited longer than most files, so no time can be given.` };
   return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.min(lo, hi), hi)} from now.` };
 }
