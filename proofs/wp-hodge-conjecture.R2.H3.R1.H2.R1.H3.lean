@@ -1,4 +1,8 @@
 import OMAReductions.R_wp_hodge_conjecture_R2_H3_R1_H2_R1
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 
 -- Step wp-hodge-conjecture.R2.H3.R1.H2.R1.H3: hypothesis H3 of reduction wp-hodge-conjecture.R2.H3.R1.H2.R1
 -- Credit: @ebastos
