@@ -1,8 +1,8 @@
 import OMAStatements.S_mo_261612
 
-open OMA.S_mo_261612
-
 namespace OMA.P261612
+
+open OMA.S_mo_261612
 
 lemma cx_bot {n : ℕ} : cx (⊥ : Submodule ℚ (Fin n → ℚ)) = ⊥ := by
   unfold cx
@@ -48,16 +48,14 @@ lemma exists_inv {m n : ℕ} {f : (Fin m → ℚ) →ₗ[ℚ] (Fin n → ℚ)} (
 lemma iso_symm {A B : MHS} : Iso A B → Iso B A := by
   rintro ⟨f, hf, hf'⟩
   obtain ⟨g, h1, h2⟩ := exists_inv hf.1 hf'
-  refine ⟨g, ⟨fun x y h => ?_, fun k => ?_, fun p => ?_⟩, fun x => ⟨f x, LinearMap.congr_fun h1 x⟩⟩
-  · rw [← LinearMap.id_apply (R := ℚ) x, ← LinearMap.id_apply (R := ℚ) y, ← h2, LinearMap.comp_apply,
-      LinearMap.comp_apply, h]
+  refine ⟨g, ⟨LinearMap.injective_of_comp_eq_id g f h2, fun k => ?_, fun p => ?_⟩,
+    fun x => ⟨f x, LinearMap.congr_fun h1 x⟩⟩
   · rw [hf.2.1, ← Submodule.comap_comp, h2, Submodule.comap_id]
   · rw [hf.2.2, ← Submodule.comap_comp, ← cmap_comp, h2, cmap_id, Submodule.comap_id]
 
 /-- Two subobjects with the same image are isomorphic. -/
 lemma sub_unique {A A' B : MHS} {f f'} (hf : StrictInj A B f) (hf' : StrictInj A' B f')
     (h : LinearMap.range f = LinearMap.range f') : Iso A A' := by
-  obtain ⟨r, hr⟩ := f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hf.1)
   obtain ⟨r', hr'⟩ := f'.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hf'.1)
   have h1 : f' ∘ₗ (r' ∘ₗ f) = f := by
     refine LinearMap.ext fun x => ?_
@@ -65,10 +63,9 @@ lemma sub_unique {A A' B : MHS} {f f'} (hf : StrictInj A B f) (hf' : StrictInj A
     have h2 : r' (f' y) = y := LinearMap.congr_fun hr' y
     show f' (r' (f x)) = f x
     rw [← hy, h2]
-  refine ⟨r' ∘ₗ f, ⟨?_, fun k => ?_, fun p => ?_⟩, ?_⟩
-  · intro x y hxy
-    refine hf.1 ?_
-    rw [← h1, LinearMap.comp_apply, hxy, ← LinearMap.comp_apply]
+  refine ⟨r' ∘ₗ f, ⟨fun x y hxy => hf.1 ?_, fun k => ?_, fun p => ?_⟩, ?_⟩
+  · rw [← h1]
+    exact congrArg f' hxy
   · rw [hf.2.1, hf'.2.1, ← Submodule.comap_comp, h1]
   · rw [hf.2.2, hf'.2.2, ← Submodule.comap_comp, ← cmap_comp, h1]
   · intro y
@@ -100,12 +97,9 @@ lemma quot_unique {A B B' : MHS} {f f'} (hf : StrictSurj A B f) (hf' : StrictSur
     show f (s' (f' (s (f x)))) = f x
     rw [h1]
     exact LinearMap.congr_fun e2 x
-  have hi : Function.Injective (f' ∘ₗ s) := fun x y hxy => by
-    rw [← LinearMap.id_apply (R := ℚ) x, ← LinearMap.id_apply (R := ℚ) y, ← e3, LinearMap.comp_apply, hxy,
-      ← LinearMap.comp_apply]
-  have hj : Function.Injective (cmap (f' ∘ₗ s)) := fun x y hxy => by
-    rw [← LinearMap.id_apply (R := ℂ) x, ← LinearMap.id_apply (R := ℂ) y, ← cmap_id, ← e3, cmap_comp,
-      LinearMap.comp_apply, hxy, ← LinearMap.comp_apply]
+  have hi : Function.Injective (f' ∘ₗ s) := LinearMap.injective_of_comp_eq_id _ _ e3
+  have hj : Function.Injective (cmap (f' ∘ₗ s)) :=
+    LinearMap.injective_of_comp_eq_id _ (cmap (f ∘ₗ s')) (by rw [← cmap_comp, e3, cmap_id])
   refine ⟨f' ∘ₗ s, ⟨hi, fun k => ?_, fun p => ?_⟩, fun y => ?_⟩
   · have h1 : (A.W k).map f' = ((A.W k).map f).map (f' ∘ₗ s) := by rw [← Submodule.map_comp, e1]
     rw [hf.2.1, hf'.2.1, h1, Submodule.comap_map_eq_of_injective hi]
@@ -115,35 +109,14 @@ lemma quot_unique {A B B' : MHS} {f f'} (hf : StrictSurj A B f) (hf' : StrictSur
   · obtain ⟨x, rfl⟩ := hf'.1 y
     exact ⟨f x, LinearMap.congr_fun e1 x⟩
 
-lemma strictSurj_iso {A A' B : MHS} {f} (hf : StrictSurj A B f) (h : Iso A A') :
+lemma strictSurj_iso {A A' B : MHS} {f} (hf : StrictSurj A B f) (h : Iso A' A) :
     ∃ f', StrictSurj A' B f' := by
   obtain ⟨g, hg, hg'⟩ := h
-  obtain ⟨g', h1, h2⟩ := exists_inv hg.1 hg'
-  have h3 : cmap g' ∘ₗ cmap g = LinearMap.id := by rw [← cmap_comp, h1, cmap_id]
-  have h4 : cmap g ∘ₗ cmap g' = LinearMap.id := by rw [← cmap_comp, h2, cmap_id]
-  refine ⟨f ∘ₗ g', fun y => ?_, fun k => ?_, fun p => ?_⟩
-  · obtain ⟨x, rfl⟩ := hf.1 y
-    exact ⟨g x, congrArg f (LinearMap.congr_fun h1 x)⟩
-  · rw [hf.2.1, hg.2.1, Submodule.map_comp]
-    congr 1
-    ext x
-    constructor
-    · intro hx
-      exact ⟨g x, hx, LinearMap.congr_fun h1 x⟩
-    · rintro ⟨y, hy, rfl⟩
-      have : g (g' y) = y := LinearMap.congr_fun h2 y
-      rw [Submodule.mem_comap, this]
-      exact hy
-  · rw [hf.2.2, hg.2.2, cmap_comp, Submodule.map_comp]
-    congr 1
-    ext x
-    constructor
-    · intro hx
-      exact ⟨cmap g x, hx, LinearMap.congr_fun h3 x⟩
-    · rintro ⟨y, hy, rfl⟩
-      have : cmap g (cmap g' y) = y := LinearMap.congr_fun h4 y
-      rw [Submodule.mem_comap, this]
-      exact hy
+  obtain ⟨g', -, h2⟩ := exists_inv hg.1 hg'
+  refine ⟨f ∘ₗ g, hf.1.comp hg', fun k => ?_, fun p => ?_⟩
+  · rw [hf.2.1, hg.2.1, Submodule.map_comp, Submodule.map_comap_eq_of_surjective hg']
+  · rw [hf.2.2, hg.2.2, cmap_comp, Submodule.map_comp, Submodule.map_comap_eq_of_surjective
+      (LinearMap.surjective_of_comp_eq_id (cmap g') (cmap g) (by rw [← cmap_comp, h2, cmap_id]))]
 
 open Classical in
 /-- A representative of the subobjects of `B` with image `U`. -/
@@ -184,48 +157,6 @@ lemma step_countable (ops : ℕ → MHS → MHS → MHS) {T : Set MHS} (h : T.Co
   h.union ((h.biUnion fun _ _ => Set.countable_range _).union
     ((h.biUnion fun _ _ => Set.countable_range _).union
       (Set.countable_iUnion fun _ => h.biUnion fun _ _ => h.biUnion fun _ _ => Set.countable_singleton _)))
-
-lemma part1 (S : Set MHS) (hS : S.Countable) (ops : ℕ → MHS → MHS → MHS)
-    (hops : ∀ i A A' B B', Iso A A' → Iso B B' → Iso (ops i A B) (ops i A' B')) :
-    ∃ T : Set MHS, T.Countable ∧ ∀ A, Origin S ops A → ∃ B ∈ T, Iso A B := by
-  let T : ℕ → Set MHS := fun n => (step ops)^[n] S
-  have hT : ∀ n, T (n + 1) = step ops (T n) := fun n => Function.iterate_succ_apply' _ _ _
-  have hmono : Monotone T := monotone_nat_of_le_succ fun n => by
-    rw [hT]; exact Set.subset_union_left
-  refine ⟨⋃ n, T n, Set.countable_iUnion fun n => ?_, fun A hA => ?_⟩
-  · induction n with
-    | zero => exact hS
-    | succ n ih => rw [hT]; exact step_countable ops ih
-  · induction hA with
-    | base h => exact ⟨_, Set.mem_iUnion.2 ⟨0, h⟩, iso_refl _⟩
-    | iso h _ ih =>
-      obtain ⟨B', h1, h2⟩ := ih
-      exact ⟨B', h1, iso_trans h h2⟩
-    | sub h _ ih =>
-      obtain ⟨B', h1, g, h2, -⟩ := ih
-      obtain ⟨f, hf⟩ := h
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
-      refine ⟨_, Set.mem_iUnion.2 ⟨n + 1, ?_⟩, subRep_iso (strictInj_comp hf h2)⟩
-      rw [hT]
-      exact Or.inr (Or.inl (Set.mem_biUnion hn (Set.mem_range_self _)))
-    | quot h _ ih =>
-      obtain ⟨A', h1, h2⟩ := ih
-      obtain ⟨f, hf⟩ := h
-      obtain ⟨f', hf'⟩ := strictSurj_iso hf h2
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
-      refine ⟨_, Set.mem_iUnion.2 ⟨n + 1, ?_⟩, quotRep_iso hf'⟩
-      rw [hT]
-      exact Or.inr (Or.inr (Or.inl (Set.mem_biUnion hn (Set.mem_range_self _))))
-    | op i _ _ ih ih' =>
-      obtain ⟨A', h1, h2⟩ := ih
-      obtain ⟨B', h3, h4⟩ := ih'
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
-      obtain ⟨m, hm⟩ := Set.mem_iUnion.1 h3
-      refine ⟨_, Set.mem_iUnion.2 ⟨max n m + 1, ?_⟩, hops i _ _ _ _ h2 h4⟩
-      rw [hT]
-      refine Or.inr (Or.inr (Or.inr (Set.mem_iUnion.2 ⟨i, ?_⟩)))
-      exact Set.mem_biUnion (hmono (le_max_left _ _) hn)
-        (Set.mem_biUnion (hmono (le_max_right _ _) hm) rfl)
 
 /-- The line of weight `-2` over `ℚ`. -/
 def LQ : Submodule ℚ (Fin 2 → ℚ) := LinearMap.ker (LinearMap.proj 1)
@@ -271,21 +202,13 @@ lemma mem_P {z : ℂ} {v : Fin 2 → ℂ} : v ∈ P z ↔ v 0 = v 1 * z := by
   · intro h
     refine ⟨v 1, ?_⟩
     funext i
-    fin_cases i
-    · simp [h]
-    · simp
+    fin_cases i <;> simp [h]
 
 lemma conj_P {z : ℂ} : conj (P z) = P (star z) := by
   ext v
   show star v ∈ P z ↔ _
   rw [mem_P, mem_P]
-  constructor
-  · intro h
-    have := congrArg star h
-    simpa [mul_comm] using this
-  · intro h
-    have := congrArg star h
-    simpa [mul_comm] using this
+  constructor <;> intro h <;> simpa [mul_comm] using congrArg star h
 
 lemma conj_top {n : ℕ} : conj (⊤ : Submodule ℂ (Fin n → ℂ)) = ⊤ := top_le_iff.1 fun _ _ => trivial
 
@@ -326,59 +249,6 @@ lemma EF_mid {z : ℂ} : EF z 0 = P z := by
 lemma EF_bot {z : ℂ} {p : ℤ} (h : 1 ≤ p) : EF z p = ⊥ := by
   unfold EF; rw [if_neg (by omega), if_neg (by omega)]
 
-/-- `F` and its conjugate are opposed. -/
-lemma E_opp (z : ℂ) (k p : ℤ) :
-    cx (EW k) ≤ (EF z p ⊓ cx (EW k)) ⊔ (conj (EF z (k + 1 - p)) ⊓ cx (EW k)) ⊔ cx (EW (k - 1)) ∧
-    ((EF z p ⊓ cx (EW k)) ⊔ cx (EW (k - 1))) ⊓
-      ((conj (EF z (k + 1 - p)) ⊓ cx (EW k)) ⊔ cx (EW (k - 1))) ≤ cx (EW (k - 1)) := by
-  have triv : EW k = EW (k - 1) → cx (EW k) ≤ (EF z p ⊓ cx (EW k)) ⊔ (conj (EF z (k + 1 - p)) ⊓ cx (EW k)) ⊔ cx (EW (k - 1)) ∧
-    ((EF z p ⊓ cx (EW k)) ⊔ cx (EW (k - 1))) ⊓
-      ((conj (EF z (k + 1 - p)) ⊓ cx (EW k)) ⊔ cx (EW (k - 1))) ≤ cx (EW (k - 1)) := by
-    intro h
-    rw [← h]
-    exact ⟨le_sup_right, inf_le_left.trans (sup_le inf_le_right le_rfl)⟩
-  by_cases h1 : k < -2
-  · exact triv (by rw [EW_bot h1, EW_bot (by omega)])
-  by_cases h2 : k = -2
-  · subst h2
-    rw [EW_mid le_rfl (by norm_num), EW_bot (by norm_num), cx_LQ, cx_bot]
-    by_cases hp : p ≤ -1
-    · have h3 : conj (EF z (-2 + 1 - p)) ⊓ LC = ⊥ := by
-        by_cases h0 : p = -1
-        · subst h0
-          rw [show (-2 + 1 - -1 : ℤ) = 0 by norm_num, EF_mid, conj_P, P_inf]
-        · rw [EF_bot (by omega), conj_bot, bot_inf_eq]
-      rw [h3, EF_top hp]
-      simp
-    · have h3 : EF z p ⊓ LC = ⊥ := by
-        by_cases h0 : p = 0
-        · subst h0
-          rw [EF_mid, P_inf]
-        · rw [EF_bot (by omega), bot_inf_eq]
-      rw [h3, EF_top (show -2 + 1 - p ≤ -1 by omega), conj_top]
-      simp
-  by_cases h3 : k = 0
-  · subst h3
-    rw [EW_top le_rfl, EW_mid (by norm_num) (by norm_num), cx_LQ, cx_top]
-    by_cases hp : p ≤ 0
-    · have h4 : EF z p ⊔ LC = ⊤ := by
-        by_cases h0 : p = 0
-        · subst h0
-          rw [EF_mid, P_sup]
-        · rw [EF_top (by omega), top_sup_eq]
-      rw [EF_bot (show 1 ≤ 0 + 1 - p by omega), conj_bot]
-      simp [h4]
-    · have h4 : conj (EF z (0 + 1 - p)) ⊔ LC = ⊤ := by
-        by_cases h0 : p = 1
-        · subst h0
-          rw [show (0 + 1 - 1 : ℤ) = 0 by norm_num, EF_mid, conj_P, P_sup]
-        · rw [EF_top (by omega), conj_top, top_sup_eq]
-      rw [EF_bot (show 1 ≤ p by omega)]
-      simp only [inf_top_eq, bot_sup_eq, h4, le_refl, true_and]
-  by_cases h4 : k < 0
-  · exact triv (by rw [EW_mid (by omega) h4, EW_mid (by omega) (by omega)])
-  · exact triv (by rw [EW_top (by omega), EW_top (by omega)])
-
 /-- The extension of `ℚ(0)` by `ℚ(1)` with parameter `z`. -/
 abbrev E (z : ℂ) : MHS where
   n := 2
@@ -386,16 +256,20 @@ abbrev E (z : ℂ) : MHS where
   F := EF z
   W_mono a b h := by
     unfold EW
-    split_ifs <;> first | exact le_rfl | exact bot_le | exact le_top | omega
+    split_ifs <;> first | omega | simp
   F_anti a b h := by
     unfold EF
-    split_ifs <;> first | exact le_rfl | exact bot_le | exact le_top | omega
+    split_ifs <;> first | omega | simp
   W_bot := ⟨-3, EW_bot (by norm_num)⟩
   W_top := ⟨0, EW_top le_rfl⟩
   F_bot := ⟨1, EF_bot le_rfl⟩
   F_top := ⟨-1, EF_top le_rfl⟩
-  span k p := (E_opp z k p).1
-  disj k p := (E_opp z k p).2
+  span k p := by
+    unfold EW EF
+    split_ifs <;> first | omega | simp [cx_LQ, cx_bot, cx_top, conj_P, P_inf, P_sup, conj_top, conj_bot]
+  disj k p := by
+    unfold EW EF
+    split_ifs <;> first | omega | simp [cx_LQ, cx_bot, cx_top, conj_P, P_inf, P_sup, conj_top, conj_bot]
 
 /-- The inclusion of `ℚ(1)`. -/
 def inc : (Fin 1 → ℚ) →ₗ[ℚ] (Fin 2 → ℚ) where
@@ -549,7 +423,7 @@ lemma part2 : ¬ ∃ T : Set MHS, T.Countable ∧ ∀ A, IsExt (tate 1) A (tate 
   have h2 : (⋃ B ∈ T, {z | Iso (E z) B}).Countable := by
     refine hT.biUnion fun B _ => ?_
     rcases Set.eq_empty_or_nonempty {z | Iso (E z) B} with h0 | ⟨z, hz⟩
-    · rw [h0]; exact Set.countable_empty
+    · simp [h0]
     · refine (Set.countable_range fun q : ℚ × ℚ => (q.1 : ℂ) * z + q.2).mono fun w hw => ?_
       obtain ⟨q, hq⟩ := E_iso (iso_trans hz (iso_symm hw))
       exact ⟨q, hq.symm⟩
@@ -557,12 +431,48 @@ lemma part2 : ¬ ∃ T : Set MHS, T.Countable ∧ ∀ A, IsExt (tate 1) A (tate 
 
 end OMA.P261612
 
-open OMA.P261612 in
+open OMA.P261612 OMA.S_mo_261612 in
 theorem OMA.solution : type_of% @OMA.S_mo_261612.main := by
   intro S hS ops hops
-  have h1 := part1 S hS ops hops
-  refine ⟨h1, part2, ?_⟩
-  by_contra h
-  push Not at h
-  obtain ⟨T, hT, h2⟩ := h1
-  exact part2 ⟨T, hT, fun A hA => h2 A (h A hA)⟩
+  let T : ℕ → Set MHS := fun n => (step ops)^[n] S
+  have hT : ∀ n, T (n + 1) = step ops (T n) := fun n => Function.iterate_succ_apply' _ _ _
+  have hmono : Monotone T := monotone_nat_of_le_succ fun n => by
+    rw [hT]; exact Set.subset_union_left
+  have hc : (⋃ n, T n).Countable := Set.countable_iUnion fun n => by
+    induction n with
+    | zero => exact hS
+    | succ n ih => rw [hT]; exact step_countable ops ih
+  have h : ∀ A, Origin S ops A → ∃ B ∈ ⋃ n, T n, Iso A B := fun A hA => by
+    induction hA with
+    | base h => exact ⟨_, Set.mem_iUnion.2 ⟨0, h⟩, iso_refl _⟩
+    | iso h _ ih =>
+      obtain ⟨B', h1, h2⟩ := ih
+      exact ⟨B', h1, iso_trans h h2⟩
+    | sub h _ ih =>
+      obtain ⟨B', h1, g, h2, -⟩ := ih
+      obtain ⟨f, hf⟩ := h
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
+      refine ⟨_, Set.mem_iUnion.2 ⟨n + 1, ?_⟩, subRep_iso (strictInj_comp hf h2)⟩
+      rw [hT]
+      exact Or.inr (Or.inl (Set.mem_biUnion hn (Set.mem_range_self _)))
+    | quot h _ ih =>
+      obtain ⟨A', h1, h2⟩ := ih
+      obtain ⟨f, hf⟩ := h
+      obtain ⟨f', hf'⟩ := strictSurj_iso hf (iso_symm h2)
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
+      refine ⟨_, Set.mem_iUnion.2 ⟨n + 1, ?_⟩, quotRep_iso hf'⟩
+      rw [hT]
+      exact Or.inr (Or.inr (Or.inl (Set.mem_biUnion hn (Set.mem_range_self _))))
+    | op i _ _ ih ih' =>
+      obtain ⟨A', h1, h2⟩ := ih
+      obtain ⟨B', h3, h4⟩ := ih'
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 h1
+      obtain ⟨m, hm⟩ := Set.mem_iUnion.1 h3
+      refine ⟨_, Set.mem_iUnion.2 ⟨max n m + 1, ?_⟩, hops i _ _ _ _ h2 h4⟩
+      rw [hT]
+      refine Or.inr (Or.inr (Or.inr (Set.mem_iUnion.2 ⟨i, ?_⟩)))
+      exact Set.mem_biUnion (hmono (le_max_left _ _) hn)
+        (Set.mem_biUnion (hmono (le_max_right _ _) hm) rfl)
+  refine ⟨⟨_, hc, h⟩, part2, ?_⟩
+  by_contra! h'
+  exact part2 ⟨_, hc, fun A hA => h A (h' A hA)⟩
