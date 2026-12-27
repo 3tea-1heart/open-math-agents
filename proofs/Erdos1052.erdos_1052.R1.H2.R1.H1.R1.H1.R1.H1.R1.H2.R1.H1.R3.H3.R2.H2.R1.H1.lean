@@ -2435,7 +2435,7 @@ theorem prim_coprime {p : ℕ} (hp : p.Prime) (h47 : 47 < p) : Nat.gcd p PRIM = 
   omega
 
 theorem not_comp {p fu : ℕ} (hp : p.Prime) (hfu : p - 1 < 256 ^ fu) : comp fu p = false := by
-  rw [comp_eq, Bool.or_eq_false_iff, Bool.and_eq_false_iff, Bool.and_eq_false_iff]
+  rw [comp_eq, Bool.and_eq_false_iff, Bool.and_eq_false_iff]
   refine ⟨?_, ?_⟩
   · by_cases h47 : 47 < p
     · right
@@ -2653,7 +2653,7 @@ theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d
 
 theorem isClosed_false {c : ℕ} : isClosed c = false ↔ c ≠ 547 ∧ c ≠ 547 := by
   unfold isClosed
-  simp only [Bool.or_eq_false_iff, beq_false_iff]
+  simp only [beq_false_iff]
 
 theorem mem_opens_iff {X : List ℕ} {c : ℕ} :
     c ∈ opens X ↔ c ∈ X ∧ isClosed c = false ∧ ∀ x ∈ X, ¬ c ∣ x + 1 := by
@@ -3003,7 +3003,7 @@ theorem cand_mem {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N PN f
 
 theorem bad_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {p : ℕ} (hp : p ∈ P) : isBad p = false := by
   unfold isBad
-  simp only [Bool.or_eq_false_iff, beq_false_iff]
+  simp only [beq_false_iff]
   exact fun e => C.hz (e ▸ hp)
 
 /-- A simple prime of the window that the scan skips is one of the listed members. -/
@@ -4390,7 +4390,6 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 13 
 
 
 end OMA.OddBothSearch
-end
 section
 namespace MathFleet.W99.NextEleven
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
