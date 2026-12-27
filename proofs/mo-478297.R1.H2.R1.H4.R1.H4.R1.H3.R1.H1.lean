@@ -4,330 +4,125 @@ import Mathlib
 -- Credit: @bigdegenenergy
 -- Hilbert ultrapower construction adapted from OpenAI Math, Apache-2.0.
 
-namespace OMA.P_mo_478297_R1_H2_R1_H4_R1_H4_R1_H3_R1_H1
-
-section
-
 noncomputable section
-universe u v w
-open Filter
-open scoped Topology InnerProductSpace ENNReal
+open Filter Topology UniformSpace
 
-namespace NuclearUltrapower
+variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+  (ω : Ultrafilter ℕ)
 
-/-- Bounded scalar families have a genuine ultralimit. No countable completeness
-or separability hypothesis is used. -/
-theorem hilbert_tendsto_ultralimit_of_bounded {ι : Type u} (ω : Ultrafilter ι)
-    {F : Type v} [NormedAddCommGroup F] [ProperSpace F] (f : ι → F)
-    (hf : ∃ C : ℝ, ∀ i, ‖f i‖ ≤ C) :
-    Tendsto f (ω : Filter ι) (𝓝 (limUnder (ω : Filter ι) f)) := by
-  obtain ⟨C, hC⟩ := hf
-  apply tendsto_nhds_limUnder
-  obtain ⟨x, _, hx⟩ := (isCompact_closedBall (0 : F) C).ultrafilter_le_nhds'
-    (Ultrafilter.map f ω) (by
-      change {i | f i ∈ Metric.closedBall 0 C} ∈ (ω : Filter ι)
-      exact Filter.Eventually.of_forall (fun i => by simpa using hC i))
-  exact ⟨x, hx⟩
+/-- Bounded scalar families have a genuine ultralimit. -/
+theorem UHlim (f : ℕ → ℂ) (C : ℝ) (hC : ∀ i, ‖f i‖ ≤ C) : Tendsto f ω (𝓝 (limUnder ω.1 f)) :=
+  tendsto_nhds_limUnder (((isCompact_closedBall (0 : ℂ) C).ultrafilter_le_nhds (ω.map f)
+    (tendsto_principal.2 (.of_forall fun i => by simpa using hC i))).imp fun _ h => h.2)
 
-/-- A type synonym for bounded Hilbert families, equipped below with the
-ultralimit semi-inner-product (not with the supremum norm). -/
-def UltraPreHilbert {ι : Type u} (E : ι → Type v)
-    [∀ i, NormedAddCommGroup (E i)] (_ω : Ultrafilter ι) := lp E ∞
+-- Bounded vector families, equipped below with the ultralimit semi-inner product.
+variable (E) in
+def UPH (_ : Ultrafilter ℕ) := lp (fun _ : ℕ => E) ⊤
 
-namespace UltraPreHilbert
-variable {ι : Type u} {E : ι → Type v} [∀ i, NormedAddCommGroup (E i)]
-    [∀ i, InnerProductSpace ℂ (E i)] (ω : Ultrafilter ι)
+instance : AddCommGroup (UPH E ω) := inferInstanceAs (AddCommGroup (lp _ ⊤))
+instance : Module ℂ (UPH E ω) := inferInstanceAs (Module ℂ (lp _ ⊤))
 
-instance : AddCommGroup (UltraPreHilbert E ω) := inferInstanceAs (AddCommGroup (lp E ∞))
-instance : Module ℂ (UltraPreHilbert E ω) := inferInstanceAs (Module ℂ (lp E ∞))
+theorem UHinner (x y : UPH E ω) :
+    Tendsto (fun i => inner ℂ (x.1 i) (y.1 i)) ω
+      (𝓝 (limUnder ω.1 fun i => inner ℂ (x.1 i) (y.1 i))) :=
+  UHlim ω _ _ fun i => (norm_inner_le_norm _ _).trans (mul_le_mul
+    (lp.norm_apply_le_norm (by simp) x i) (lp.norm_apply_le_norm (by simp) y i)
+    (norm_nonneg _) (norm_nonneg _))
 
-def family (x : UltraPreHilbert E ω) : lp E ∞ := x
+def UHcore : PreInnerProductSpace.Core ℂ (UPH E ω) where
+  inner x y := limUnder ω.1 fun i => inner ℂ (x.1 i) (y.1 i)
+  conj_inner_symm x y := tendsto_nhds_unique ((UHinner ω y x).star.congr
+    fun i => inner_conj_symm (x.1 i) (y.1 i)) (UHinner ω x y)
+  re_inner_nonneg x := ge_of_tendsto' ((RCLike.continuous_re.tendsto _).comp (UHinner ω x x))
+    fun _ => inner_self_nonneg
+  add_left x y z := tendsto_nhds_unique (UHinner ω _ z)
+    (((UHinner ω x z).add (UHinner ω y z)).congr fun i => (inner_add_left _ _ _).symm)
+  smul_left x y r := tendsto_nhds_unique (UHinner ω _ y)
+    (((UHinner ω x y).const_mul _).congr fun i => (inner_smul_left _ _ _).symm)
 
-omit [∀ i, InnerProductSpace ℂ (E i)] in
-@[simp] theorem family_add (x y : UltraPreHilbert E ω) :
-    family ω (x + y) = family ω x + family ω y := rfl
-@[simp] theorem family_smul (r : ℂ) (x : UltraPreHilbert E ω) :
-    family ω (r • x) = r • family ω x := rfl
+instance : SeminormedAddCommGroup (UPH E ω) :=
+  InnerProductSpace.Core.toSeminormedAddCommGroup (c := UHcore ω)
 
-theorem inner_tendsto (x y : UltraPreHilbert E ω) :
-    Tendsto (fun i => inner ℂ (family ω x i) (family ω y i)) (ω : Filter ι)
-      (𝓝 (limUnder (ω : Filter ι) (fun i => inner ℂ (family ω x i) (family ω y i)))) := by
-  apply hilbert_tendsto_ultralimit_of_bounded
-  refine ⟨‖family ω x‖ * ‖family ω y‖, fun i => ?_⟩
-  exact (norm_inner_le_norm _ _).trans (mul_le_mul
-    (lp.norm_apply_le_norm ENNReal.top_ne_zero _ _)
-    (lp.norm_apply_le_norm ENNReal.top_ne_zero _ _) (norm_nonneg _) (norm_nonneg _))
-
-def core : PreInnerProductSpace.Core ℂ (UltraPreHilbert E ω) where
-  inner x y := limUnder (ω : Filter ι) (fun i => inner ℂ (family ω x i) (family ω y i))
-  conj_inner_symm x y := by
-    exact tendsto_nhds_unique ((inner_tendsto ω y x).star.congr
-      (fun i => inner_conj_symm (family ω x i) (family ω y i))) (inner_tendsto ω x y)
-  re_inner_nonneg x := by
-    exact le_of_tendsto_of_tendsto tendsto_const_nhds
-      ((Complex.continuous_re.tendsto _).comp (inner_tendsto ω x x))
-      (Filter.Eventually.of_forall (fun i => (inner_self_nonneg (𝕜 := ℂ) (x := family ω x i))))
-  add_left x y z := by
-    apply tendsto_nhds_unique (inner_tendsto ω (x + y) z)
-    simpa only [family_add, lp.coeFn_add, Pi.add_apply, inner_add_left] using
-      (inner_tendsto ω x z).add (inner_tendsto ω y z)
-  smul_left x y r := by
-    apply tendsto_nhds_unique (inner_tendsto ω (r • x) y)
-    simpa only [family_smul, lp.coeFn_smul, Pi.smul_apply, inner_smul_left] using
-      (inner_tendsto ω x y).const_mul (starRingEnd ℂ r)
-
-instance : SeminormedAddCommGroup (UltraPreHilbert E ω) :=
-  @InnerProductSpace.Core.toSeminormedAddCommGroup ℂ _ _ _ _ (core ω)
-
-instance : InnerProductSpace ℂ (UltraPreHilbert E ω) := InnerProductSpace.ofCore (core ω)
-
-@[simp] theorem inner_def (x y : UltraPreHilbert E ω) :
-    inner ℂ x y = limUnder (ω : Filter ι)
-      (fun i => inner ℂ (family ω x i) (family ω y i)) := rfl
+instance : InnerProductSpace ℂ (UPH E ω) := .ofCore (UHcore ω)
 
 /-- The seminorm is exactly the ultralimit of pointwise norms. -/
-theorem norm_tendsto (x : UltraPreHilbert E ω) :
-    Tendsto (fun i => ‖family ω x i‖) (ω : Filter ι) (𝓝 ‖x‖) := by
-  have h := ((Complex.continuous_re.tendsto _).comp (inner_tendsto ω x x)).sqrt
-  convert h using 1
-  · funext i
-    exact norm_eq_sqrt_re_inner (𝕜 := ℂ) _
-  · rw [norm_eq_sqrt_re_inner (𝕜 := ℂ) x, inner_def]
-    rfl
+theorem UHnorm (x : UPH E ω) : Tendsto (fun i => ‖x.1 i‖) ω (𝓝 ‖x‖) :=
+  ((RCLike.continuous_re.tendsto _).comp (UHinner ω x x)).sqrt.congr
+    fun _ => (norm_eq_sqrt_re_inner (𝕜 := ℂ) _).symm
 
-end UltraPreHilbert
+-- The Hilbert ultraproduct: the Hausdorff completion of bounded families.
+variable (E) in
+abbrev UHU := Completion (UPH E ω)
 
-/-- The Hilbert ultraproduct, implemented as the Hausdorff completion of bounded
-families for the ultralimit seminorm. This is equivalent to the standard
-norm-null quotient, but gives completeness without a separate lifting argument. -/
-abbrev HilbertUltraproduct {ι : Type u} (E : ι → Type v)
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℂ (E i)] (ω : Ultrafilter ι) :=
-  UniformSpace.Completion (UltraPreHilbert E ω)
+/-- The isometric constant-vector inclusion. -/
+def UHcP : E →ₗᵢ[ℂ] UPH E ω where
+  toFun x := ⟨fun _ => x, memℓp_infty ⟨‖x‖, by simp⟩⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  norm_map' _ := tendsto_nhds_unique (UHnorm ω _) tendsto_const_nhds
 
-namespace UltraPreHilbert
-variable {ι : Type u} {E : ι → Type v} {F : ι → Type w}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℂ (E i)]
-    [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace ℂ (F i)]
-    (ω : Ultrafilter ι)
+theorem UHext {A B : UHU E ω →L[ℂ] UHU E ω} (h : ∀ x : UPH E ω, A x = B x) : A = B :=
+  DFunLike.ext' (Completion.ext A.continuous B.continuous h)
+
+variable (T : lp (fun _ : ℕ => E →L[ℂ] E) ⊤)
 
 /-- Uniformly bounded operator families act on bounded vector families. -/
-def mapLinear (T : lp (fun i => E i →L[ℂ] F i) ∞) :
-    UltraPreHilbert E ω →ₗ[ℂ] UltraPreHilbert F ω where
-  toFun x := (⟨fun i => T i (family ω x i), memℓp_infty
-    ⟨‖T‖ * ‖family ω x‖, by
-      rintro _ ⟨i, rfl⟩
-      exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul
-        (lp.norm_apply_le_norm ENNReal.top_ne_zero _ _)
-        (lp.norm_apply_le_norm ENNReal.top_ne_zero _ _) (norm_nonneg _) (norm_nonneg _))⟩⟩ : lp F ∞)
-  map_add' x y := by apply Subtype.ext; funext i; exact map_add (T i) _ _
-  map_smul' c x := by apply Subtype.ext; funext i; exact map_smul (T i) _ _
-
-@[simp] theorem family_map (T : lp (fun i => E i →L[ℂ] F i) ∞)
-    (x : UltraPreHilbert E ω) (i : ι) :
-    family ω (mapLinear ω T x) i = T i (family ω x i) := rfl
+def UHmapL : UPH E ω →ₗ[ℂ] UPH E ω where
+  toFun x := ⟨fun i => T i (x.1 i), memℓp_infty ⟨_, by
+    rintro _ ⟨i, rfl⟩
+    exact (T i).le_of_opNorm_le_of_le (lp.norm_apply_le_norm (by simp) T i)
+      (lp.norm_apply_le_norm (by simp) x i)⟩⟩
+  map_add' x y := Subtype.ext (funext fun i => map_add (T i) _ _)
+  map_smul' c x := Subtype.ext (funext fun i => map_smul (T i) _ _)
 
 /-- Eventual, rather than uniform, bounds suffice after passing to the ultralimit. -/
-theorem mapLinear_norm_le (T : lp (fun i => E i →L[ℂ] F i) ∞) (C : ℝ)
-    (hT : ∀ᶠ i in (ω : Filter ι), ‖T i‖ ≤ C) (x : UltraPreHilbert E ω) :
-    ‖mapLinear ω T x‖ ≤ C * ‖x‖ := by
-  apply le_of_tendsto_of_tendsto (norm_tendsto ω (mapLinear ω T x))
-    ((norm_tendsto ω x).const_mul C)
-  exact hT.mono (fun i hi => (ContinuousLinearMap.le_opNorm _ _).trans
-    (mul_le_mul_of_nonneg_right hi (norm_nonneg _)))
+theorem UHbound (C : ℝ) (hT : ∀ᶠ i in ω, ‖T i‖ ≤ C) (x) : ‖UHmapL ω T x‖ ≤ C * ‖x‖ :=
+  le_of_tendsto_of_tendsto (UHnorm ω _) ((UHnorm ω x).const_mul C)
+    (hT.mono fun i hi => (T i).le_of_opNorm_le hi _)
 
-def mapContinuous (T : lp (fun i => E i →L[ℂ] F i) ∞) :
-    UltraPreHilbert E ω →L[ℂ] UltraPreHilbert F ω :=
-  (mapLinear ω T).mkContinuous ‖T‖ (mapLinear_norm_le ω T ‖T‖
-    (Filter.Eventually.of_forall (fun i => lp.norm_apply_le_norm ENNReal.top_ne_zero T i)))
+def UHmap : UHU E ω →L[ℂ] UHU E ω :=
+  ((UHmapL ω T).mkContinuous _ (UHbound ω T _ (.of_forall (lp.norm_apply_le_norm (by simp) T)))).completion
 
-end UltraPreHilbert
-
-namespace HilbertUltraproduct
-variable {ι : Type u} {E : ι → Type v} {F : ι → Type w}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℂ (E i)]
-    [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace ℂ (F i)]
-    (ω : Ultrafilter ι)
-
-/-- The induced operator on the completed Hilbert ultraproduct. -/
-def map (T : lp (fun i => E i →L[ℂ] F i) ∞) :
-    HilbertUltraproduct E ω →L[ℂ] HilbertUltraproduct F ω :=
-  (UltraPreHilbert.mapContinuous ω T).completion
-
-@[simp] theorem map_coe (T : lp (fun i => E i →L[ℂ] F i) ∞)
-    (x : UltraPreHilbert E ω) :
-    map ω T (x : HilbertUltraproduct E ω) =
-    (UltraPreHilbert.mapLinear ω T x : HilbertUltraproduct F ω) :=
+theorem UHcoe (x : UPH E ω) : UHmap ω T x = (UHmapL ω T x : UHU E ω) :=
   ContinuousLinearMap.completion_apply_coe _ _
 
-theorem map_norm_le (T : lp (fun i => E i →L[ℂ] F i) ∞) (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ᶠ i in (ω : Filter ι), ‖T i‖ ≤ C) : ‖map ω T‖ ≤ C := by
-  apply ContinuousLinearMap.opNorm_le_bound _ hC
-  intro x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    simpa only [map_coe, UniformSpace.Completion.norm_coe] using
-      UltraPreHilbert.mapLinear_norm_le ω T C hT x
+theorem UHnorm_le (C : ℝ) (hC : 0 ≤ C) (hT : ∀ᶠ i in ω, ‖T i‖ ≤ C) : ‖UHmap ω T‖ ≤ C :=
+  (UHmap ω T).opNorm_le_bound hC fun x =>
+    Completion.induction_on x (isClosed_le (by fun_prop) (by fun_prop)) fun x => by
+      simpa only [UHcoe, Completion.norm_coe] using UHbound ω T C hT x
 
-end HilbertUltraproduct
+theorem UHP1 (a : E →L[ℂ] E) (h : ∀ n, T n = a) (x : E) :
+    UHmap ω T (UHcP ω x) = ↑(UHcP ω (a x)) := by
+  rw [UHcoe]
+  congr 1
+  exact Subtype.ext (funext fun n => DFunLike.congr_fun (h n) x)
 
-end NuclearUltrapower
-
-namespace NuclearUltrapower
-namespace HilbertUltraproduct
-variable {ι : Type u} {E : ι → Type v}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℂ (E i)]
-    [∀ i, CompleteSpace (E i)] (ω : Ultrafilter ι)
-
-local instance (i : ι) : IsBoundedSMul ℂ (E i →L[ℂ] E i) :=
-  NormedSpace.toIsBoundedSMul
-
-omit [∀ i, CompleteSpace (E i)] in
-theorem map_zero  : map (E := E) (F := E) ω (0 : lp (fun i => E i →L[ℂ] E i) ∞) = 0 := by
-  ext x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    rw [map_coe]
-    have he : UltraPreHilbert.mapLinear (E := E) (F := E) ω 0 x = 0 := by
-      apply Subtype.ext; funext i
-      change (0 : E i →L[ℂ] E i) (UltraPreHilbert.family ω x i) = 0
-      rfl
-    rw [he, UniformSpace.Completion.coe_zero]
-    rfl
-
-omit [∀ i, CompleteSpace (E i)] in
-theorem map_add (T U : lp (fun i => E i →L[ℂ] E i) ∞) : map (E := E) (F := E) ω (T + U) = map (E := E) (F := E) ω T + map (E := E) (F := E) ω U := by
-  ext x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    simp only [add_apply, map_coe, ← UniformSpace.Completion.coe_add]
-    congr 1
-
-theorem map_smul (c : ℂ) (T : lp (fun i => E i →L[ℂ] E i) ∞) :
-    map (E := E) (F := E) ω (SMul.smul c T) = c • map (E := E) (F := E) ω T := by
-  apply ContinuousLinearMap.ext
-  intro x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp =>
-    exact isClosed_eq (map (E := E) (F := E) ω (SMul.smul c T)).continuous
-      (c • map (E := E) (F := E) ω T).continuous
-  | ih x =>
-    have he : UltraPreHilbert.mapLinear (E := E) (F := E) ω (SMul.smul c T) x =
-        c • UltraPreHilbert.mapLinear (E := E) (F := E) ω T x := by
-      apply Subtype.ext
-      funext i
-      rfl
-    rw [map_coe, smul_apply, map_coe,
-      ← UniformSpace.Completion.coe_smul, he]
-
-theorem map_mul (T U : lp (fun i => E i →L[ℂ] E i) ∞) : map (E := E) (F := E) ω (T * U) = map (E := E) (F := E) ω T * map (E := E) (F := E) ω U := by
-  ext x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    change map ω (T * U) (x : HilbertUltraproduct E ω) = map ω T (map ω U x)
-    rw [map_coe, map_coe, map_coe]
-    congr 1
-
-theorem map_star (T : lp (fun i => E i →L[ℂ] E i) ∞) : map (E := E) (F := E) ω (star T) = star (map (E := E) (F := E) ω T) := by
-  apply (ContinuousLinearMap.eq_adjoint_iff _ _).mpr
-  intro x y
-  induction x, y using UniformSpace.Completion.induction_on₂ with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x y =>
-    simp only [map_coe, UniformSpace.Completion.inner_coe, UltraPreHilbert.inner_def]
-    congr 1
-    funext i
-    simp only [UltraPreHilbert.family_map, lp.coeFn_star, Pi.star_apply]
-    exact ContinuousLinearMap.adjoint_inner_left _ _ _
+theorem UHP2 (ξ η : E) :
+    Tendsto (fun n => inner ℂ (T n ξ) η) ω (𝓝 (inner ℂ (UHmap ω T (UHcP ω ξ)) ↑(UHcP ω η))) := by
+  rw [UHcoe, Completion.inner_coe]
+  exact UHinner ω (UHmapL ω T (UHcP ω ξ)) (UHcP ω η)
 
 /-- Bounded operator products and adjoints descend to the Hilbert ultraproduct. -/
-def operatorRep : lp (fun i => E i →L[ℂ] E i) ∞ →⋆ₙₐ[ℂ]
-    (HilbertUltraproduct E ω →L[ℂ] HilbertUltraproduct E ω) where
-  toFun := map (E := E) (F := E) ω
-  map_zero' := map_zero ω
-  map_add' := map_add ω
-  map_smul' := map_smul ω
-  map_mul' := map_mul ω
-  map_star' := map_star ω
-
-@[simp] theorem operatorRep_apply (T : lp (fun i => E i →L[ℂ] E i) ∞) :
-    operatorRep ω T = map (E := E) (F := E) ω T := rfl
-
-end HilbertUltraproduct
-end NuclearUltrapower
-
-open NuclearUltrapower
-open OMA.R_mo_478297_R1_H2_R1_H4_R1_H4_R1_H3_R1
-
-variable {ι H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-def boundedConstant {E : Type*} [NormedAddCommGroup E] (x : E) : lp (fun _ : ι => E) ∞ :=
-  ⟨fun _ => x, memℓp_infty ⟨‖x‖, by rintro _ ⟨i, rfl⟩; exact le_rfl⟩⟩
-
-@[simp] theorem boundedConstant_apply {E : Type*} [NormedAddCommGroup E] (x : E) (i : ι) :
-    boundedConstant (ι := ι) x i = x := rfl
-
-/-- The ultralimit seminorm of a constant family is its original norm. -/
-def constantPreHilbert (ω : Ultrafilter ι) : H →ₗᵢ[ℂ] UltraPreHilbert (fun _ : ι => H) ω where
-  toFun := fun x => boundedConstant x
-  map_add' x y := by apply Subtype.ext; funext i; rfl
-  map_smul' c x := by apply Subtype.ext; funext i; rfl
-  norm_map' x := by
-    exact tendsto_nhds_unique (UltraPreHilbert.norm_tendsto ω (boundedConstant x))
-      tendsto_const_nhds
-
-/-- The isometric constant-vector inclusion in the completed Hilbert ultrapower. -/
-def constantHilbertInclusion (ω : Ultrafilter ι) :
-    H →ₗᵢ[ℂ] HilbertUltraproduct (fun _ : ι => H) ω :=
-  UniformSpace.Completion.toComplₗᵢ.comp (constantPreHilbert ω)
-
-omit [CompleteSpace H] in
-@[simp] theorem constantHilbertInclusion_apply (ω : Ultrafilter ι) (x : H) :
-    constantHilbertInclusion ω x =
-      ((constantPreHilbert ω x : UltraPreHilbert (fun _ : ι => H) ω) :
-        HilbertUltraproduct (fun _ : ι => H) ω) := rfl
-
-omit [CompleteSpace H] in
-/-- The coordinatewise action of a fixed operator preserves the constant subspace. -/
-theorem map_constant_operator (ω : Ultrafilter ι) (T : H →L[ℂ] H) (x : H) :
-    HilbertUltraproduct.map ω (boundedConstant T) (constantHilbertInclusion ω x) =
-      constantHilbertInclusion ω (T x) := by
-  rw [constantHilbertInclusion_apply, HilbertUltraproduct.map_coe,
-    constantHilbertInclusion_apply]
-  congr 1
-
-
-end
-end
-
-end OMA.P_mo_478297_R1_H2_R1_H4_R1_H4_R1_H3_R1_H1
-
-open OMA.P_mo_478297_R1_H2_R1_H4_R1_H4_R1_H3_R1_H1 Filter
-open scoped InnerProductSpace ENNReal Topology
+def UHrep : lp (fun _ : ℕ => E →L[ℂ] E) ⊤ →⋆ₙₐ[ℂ] (UHU E ω →L[ℂ] UHU E ω) where
+  toFun := UHmap ω
+  map_smul' c T := UHext ω fun x => by
+    simp only [UHcoe, smul_apply, ← Completion.coe_smul]
+    rfl
+  map_zero' := UHext ω (UHcoe ω 0)
+  map_add' T U := UHext ω fun x => by
+    simp only [UHcoe, add_apply, ← Completion.coe_add]
+    rfl
+  map_mul' T U := UHext ω fun x => by
+    simp only [UHcoe, mul_apply_eq_comp]
+    rfl
+  map_star' T := (ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y =>
+    Completion.induction_on₂ x y (isClosed_eq (by fun_prop) (by fun_prop)) fun x y => by
+      simp only [UHcoe, Completion.inner_coe]
+      exact congrArg (limUnder ω.1) (funext fun i => (T i).adjoint_inner_left (y.1 i) (x.1 i))
 
 theorem OMA.solution : OMA.R_mo_478297_R1_H2_R1_H4_R1_H4_R1_H3_R1.H1 := by
-  intro E _ _ _ ω
-  dsimp only
-  intro c hc
-  let U := NuclearUltrapower.HilbertUltraproduct (fun _ : ℕ => E) ω
-  let ρ := NuclearUltrapower.HilbertUltraproduct.operatorRep (E := fun _ : ℕ => E) ω
-  let J := constantHilbertInclusion (H := E) ω
-  refine ⟨U, inferInstance, inferInstance, inferInstance, ρ, J, ?_, ?_, ?_⟩
-  · intro a ξ
-    have he : c a = boundedConstant a := Subtype.ext (funext (hc a))
-    rw [he]
-    exact map_constant_operator ω a ξ
-  · intro a ξ η
-    change Tendsto (fun n => ⟪a n ξ, η⟫_ℂ) (ω : Filter ℕ)
-      (𝓝 ⟪NuclearUltrapower.HilbertUltraproduct.map ω a (constantHilbertInclusion ω ξ),
-        constantHilbertInclusion ω η⟫_ℂ)
-    rw [constantHilbertInclusion_apply, constantHilbertInclusion_apply,
-      NuclearUltrapower.HilbertUltraproduct.map_coe, UniformSpace.Completion.inner_coe,
-      NuclearUltrapower.UltraPreHilbert.inner_def]
-    exact NuclearUltrapower.UltraPreHilbert.inner_tendsto ω
-      (NuclearUltrapower.UltraPreHilbert.mapLinear ω a (constantPreHilbert ω ξ))
-      (constantPreHilbert ω η)
-  · exact NuclearUltrapower.HilbertUltraproduct.map_norm_le ω
+  intro E _ _ _ ω _ _ c hc
+  exact ⟨_, inferInstance, inferInstance, inferInstance, UHrep ω, Completion.toComplₗᵢ.comp (UHcP ω),
+    fun a => UHP1 ω _ a (hc a), UHP2 ω, UHnorm_le ω⟩
+
+end
