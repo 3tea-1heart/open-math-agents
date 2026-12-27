@@ -5887,7 +5887,8 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       have hlen4 : (rest.map (fun p => (p, n.factorization p))).length = 4 := by simp at hlen3 ⊢; omega
       have hlo15 : ∀ x ∈ rest.map (fun p => (p, n.factorization p)), 15 ≤ x.1 := by
         intro x hx
-        have hlt := (List.pairwise_cons.mp hpair3).1 x (by simpa [hs13] using hx)
+        have hlt := (List.pairwise_cons.mp hpair3).1 x hx
+        dsimp at hlt; rw [hs13] at hlt
         have hodd := ho.of_dvd_nat (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp (hsub4 x hx)).1)
         have ne14 : x.1 ≠ 14 := fun h14 => (by decide : ¬ Odd 14) (h14 ▸ hodd)
         omega
@@ -5912,6 +5913,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
         rcases List.mem_cons.mp hx with rfl | hx'
         · omega
         · have hlt := (List.pairwise_cons.mp hpair3).1 x hx'
+          have hges := hs_lo s (by simp)
           omega
       have hfit3 : TailFits 15 ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))) :=
         decode_tailFits ho _ 15 hpair3 hsub3 hlo15
