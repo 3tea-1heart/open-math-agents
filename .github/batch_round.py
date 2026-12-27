@@ -9,7 +9,9 @@ job makes about five Git reads, one after the other, and the jobs make none: mai
 the merged files their checks need reach them as the artifact bsource.
 
   .github/batch-check-round      pull requests to check per hour: the first number in the file (0: none)
-  .github/batch-check-first.tsv  pull requests to check first: number and head
+  .github/batch-check-first.tsv  pull requests to check first: number and head, and optionally a number of tries N: one
+                                 taken TIMES times or more without a verdict is still taken in the next rounds while it
+                                 has been tried fewer than N times (the once-a-day rule again after that)
   .github/batch-check-heavy.tsv  pull requests set aside, their check ran out of memory: number and head
   .github/batch-check-large.tsv  pull requests set aside, large and to be checked alone: number and head
 
@@ -87,6 +89,7 @@ waited = reads = refused = 0
 # What GitHub refused, for the count of 429 answers (batch-check.yml)
 MET = open(os.path.join(os.environ["RUNNER_TEMP"], "met429") if os.environ.get("RUNNER_TEMP") else os.devnull, "ab", 0)
 summary = []        # lines for the run's page
+first_tries = {}    # {(number, head): N} from batch-check-first.tsv's third column: tries allowed before once a day
 waiting = {}        # {(number, head): (why, times tried, when its turn comes)} of those that wait
 aside = set()       # the numbers of those set aside
 again = []          # those of them whose turn it is in this round, (number, head)
@@ -249,6 +252,7 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
         retry_first, retry_blocked = batch_candidates(out, Path(__file__).resolve().parents[1], now, open_heads)
         first = {**first, **retry_first}
     found, given_up, heavy, large, due, first_turn = [], [], [], [], [], []
+    why_given = dict.fromkeys(("fault", "no verdict", "other"), 0)
     waiting.clear()
     remembered = remembered_empty(out, now) if empty_on() else {}
     skipped_empty = 0
@@ -285,8 +289,11 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
             if key in handed:
                 first_turn.append((handed[key], int(key[0]), key))
                 continue
-            if times >= TIMES and key not in retry_first and now - last < DAY:
+            if times >= TIMES and key not in retry_first and times >= first_tries.get(key, 0) and now - last < DAY:
                 given_up.append(key[0])
+                # (what the census knows of its last try: a fault of ours, no verdict at all (a job died, timed out or
+                # left it unprepared), or another verdict (a recheck, as the land hold's))
+                why_given["fault" if when >= last and mark == "fault" else "no verdict" if when < last else "other"] += 1
                 waiting[key] = "taken with no verdict", times, last + DAY
                 continue
         elif key in first:
@@ -302,6 +309,9 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
                   for numbers, why in ((given_up, f"taken {TIMES} times or more with no verdict, tried once a day only"),
                                        (heavy, "wait for a checker with more memory"),
                                        (large, "large, to check alone")) if numbers]
+    if given_up:
+        summary.append(f"of the {len(given_up)} tried once a day, last mark after their last try: {why_given['fault']} a fault "
+                       f"of ours, {why_given['no verdict']} no verdict at all, {why_given['other']} other")
     for line in summary:
         log(line[:400])
     stale = [key for key in first if key not in open_heads]
@@ -819,7 +829,10 @@ def main():
         complete_census(out)
     last = table(out / "round-at")
     count = size(int(number[1]) if number else 0, int(last[0][0]) if last else 0, now)
-    first = {key: place for place, key in enumerate(heads(here / "batch-check-first.tsv"))}
+    listed = heads(here / "batch-check-first.tsv")
+    first = {key: place for place, key in enumerate(listed)}
+    first_tries.clear()
+    first_tries.update({key: int(row[0]) for key, row in listed.items() if row and re.fullmatch(r"[1-9]\d{0,2}", row[0])})
     if (here / "merger-retry").is_file():
         from merger_retry import batch_candidates
         retry_first, _ = batch_candidates(out, here.parent, now)
