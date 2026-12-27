@@ -308,11 +308,7 @@ export function saysPr(s: Submission, c: WaitCtx): Say {
 // --- files sent through the site ---------------------------------------------------------------------------------------------------
 /** Files per block of receipt numbers in SiteLine (lib/workcore.ts SITE_BUCKET, sitePlace). */
 const BLOCK = 500;
-/** The queue's shape and pace as lib/sitewaitcore.ts needs them (SiteLine, SiteHour of lib/workcore.ts have these fields). */
-export type SiteLineLike = { buckets: [number, number][]; total: number };
-export type SiteHourLike = { landed: number; rejected: number };
-/** A receipt's place in the line: the waiting files with a lower number, plus one. */
-export function placeIn(line: SiteLineLike | null, seq: number): number {
+function placeIn(line: SiteLine | null, seq: number): number {
   let before = 0;
   for (const [b, k] of line?.buckets ?? []) if (b < Math.floor(seq / BLOCK)) before += k; else if (b === Math.floor(seq / BLOCK)) before += Math.round((k * (seq % BLOCK)) / BLOCK);
   return before + 1;

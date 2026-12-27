@@ -16,7 +16,7 @@ import Refused from "@/components/Refused";
 import { redirect } from "next/navigation";
 import { fit, N, own, tr, tx } from "@/lib/i18n";
 import { receiptState } from "@/lib/receiptwords";
-import { siteWait, siteWaitOn } from "@/lib/sitewait";
+import { siteWaits } from "@/lib/sitewait";
 
 /** The reason of a file its author took back (lib/withdrawcore.ts withdrawnReason): it says all, the state adds nothing. */
 const TAKEN_BACK = [N("withdrawn by its author on {date}, before a decision")];
@@ -89,8 +89,7 @@ async function result(q: string) {
   if (!sub) return <p {...tx("Submission not found. Check the ID.")} />;
   // (SITE_WAIT_LINE) the waiting-time line of each file shown that still waits for its turn (lib/sitewaitcore.ts; shared reads)
   const shown = sub.receipts.filter(x => !r || r.seq === x.seq);
-  const waits = new Map(siteWaitOn() ? await Promise.all(shown.filter(x => x.state === "queued").slice(0, 20)
-    .map(async x => [x.seq, await siteWait(x.seq).catch(() => null)] as const)) : []);
+  const waits = await siteWaits(shown.filter(x => x.state === "queued").map(x => x.seq)).catch(() => new Map<number, never>());
   return <>
     <h2 {...tx("Direct submission")} />
     {!sub.receipts.length && <p {...tx("No files received a receipt. Review intake exclusions below.")} />}

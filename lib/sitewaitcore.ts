@@ -10,9 +10,24 @@
  *
  * Pure (no Workers imports), so node --test runs it.
  */
-import { placeIn, type SiteHourLike, type SiteLineLike } from "@/lib/waitcore";
-
+export type SiteHourLike = { landed: number; rejected: number };
+/** The waiting files per block of BLOCK receipt numbers: [block, count, lowest number, highest number]. */
+export type WaitLine = { blocks: [number, number, number, number][]; total: number };
 export type SiteWait = { ahead: number; hours: number; text: string };
+export const BLOCK = 500;
+
+/** The waiting files with a lower receipt number than `seq`: every file of the blocks below, and within its own block those
+ * between the block's lowest and highest waiting numbers, spread evenly. A new receipt (above the highest) has the whole
+ * block ahead of it (review r1 P1-1: spreading over the 500 numbers counted 20 of 100 for a fresh file). */
+export function aheadOf(line: WaitLine, seq: number): number {
+  const mine = Math.floor(seq / BLOCK);
+  let ahead = 0;
+  for (const [b, n, lo, hi] of line.blocks) {
+    if (b < mine) ahead += n;
+    else if (b === mine) ahead += seq > hi ? n : seq <= lo ? 0 : Math.round((n * (seq - lo)) / (hi - lo + 1));
+  }
+  return ahead;
+}
 
 /** "under an hour", "about 3 hours", "about 2 days" (one figure, rounded as people say it). */
 export function roughHours(h: number): string {
@@ -22,11 +37,11 @@ export function roughHours(h: number): string {
 }
 
 /** The line for receipt `seq`, or null when the queue's shape or pace cannot be read. */
-export function siteWaitOf(line: SiteLineLike | null | undefined, hours: SiteHourLike[] | null | undefined, seq: number): SiteWait | null {
+export function siteWaitOf(line: WaitLine | null | undefined, hours: SiteHourLike[] | null | undefined, seq: number): SiteWait | null {
   if (!line || !hours?.length || !Number.isFinite(seq)) return null;
   const per = hours.map((h) => h.landed + h.rejected), mean = per.reduce((a, b) => a + b, 0) / per.length;
   if (!(mean >= 1)) return null;
-  const place = placeIn(line, seq), ahead = Math.max(0, place - 1);
+  const ahead = aheadOf(line, seq), place = ahead + 1;
   const typical = ((Math.max(line.total, place) + place) / 2) / mean;
   const when = roughHours(typical);
   return { ahead, hours: Math.round(typical * 10) / 10,

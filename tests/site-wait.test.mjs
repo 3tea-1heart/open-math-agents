@@ -16,7 +16,8 @@ registerHooks({
     return next(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
   },
   load(url, context, next) {
-    if (url === "stub:edgecache") return { source: "export const cachedJSON = async (k, t, f) => f();", format: "module", shortCircuit: true };
+    if (url === "stub:edgecache") return { source: `export const cachedJSON = async (k, t, f) => (globalThis.__cached?.[k] ?? f());
+      export const inBackground = (p, label) => { (globalThis.__bg ??= []).push(label); };`, format: "module", shortCircuit: true };
     return next(url, context);
   },
 });
@@ -26,8 +27,8 @@ const W = await import("../lib/sitewait.ts");
 const flat = (n, per) => Array.from({ length: n }, () => ({ landed: per, rejected: 0 }));
 
 test("the line: files ahead by receipt number, usual time at the 24 h pace (half the queue plus half its place)", () => {
-  // 2,000 waiting in blocks 0..3 (500 each); receipt 1,250 sits in block 2 at half: 500 + 500 + 250 before it
-  const line = { buckets: [[0, 500], [1, 500], [2, 500], [3, 500]], total: 2000 };
+  // 2,000 waiting in blocks 0..3 (500 each, numbers spread over each block); receipt 1,250 sits halfway in block 2
+  const line = { blocks: [[0, 500, 0, 499], [1, 500, 500, 999], [2, 500, 1000, 1499], [3, 500, 1500, 1999]], total: 2000 };
   const w = C.siteWaitOf(line, flat(24, 100), 1250);
   assert.equal(w.ahead, 1250);
   // (2000 + 1251) / 2 = 1625.5 files at 100 an hour: about 16 hours
@@ -35,16 +36,25 @@ test("the line: files ahead by receipt number, usual time at the 24 h pace (half
   assert.equal(w.hours, 16.3);
 });
 
+test("a new receipt above the newest waiting one has its whole block ahead (review r1 P1-1)", () => {
+  const line = { blocks: [[20, 100, 10000, 10099]], total: 100 };
+  assert.equal(C.aheadOf(line, 10100), 100);
+  assert.equal(C.aheadOf(line, 10000), 0);
+  assert.equal(C.aheadOf(line, 10050), 50);
+  assert.equal(C.aheadOf(line, 12000), 100);   // a later block than any read: everything ahead
+  assert.equal(C.siteWaitOf(line, flat(24, 10), 10100).text, "received, 100 files ahead, usually about 10 hours");
+});
+
 test("the newest file at the end of the line; small queues; days", () => {
-  const line = { buckets: [[0, 10]], total: 10 };
+  const line = { blocks: [[0, 10, 1, 10]], total: 10 };
   assert.equal(C.siteWaitOf(line, flat(24, 100), 600).text, "received, 10 files ahead, usually under an hour");
-  assert.equal(C.siteWaitOf({ buckets: [], total: 0 }, flat(24, 5), 3).text, "received, 0 files ahead, usually under an hour");
-  assert.equal(C.siteWaitOf({ buckets: [[0, 1]], total: 1 }, flat(24, 1), 600).text, "received, 1 file ahead, usually about 2 hours");
-  assert.equal(C.siteWaitOf({ buckets: [[0, 480]], total: 480 }, flat(24, 4), 1000).text, "received, 480 files ahead, usually about 5 days");
+  assert.equal(C.siteWaitOf({ blocks: [], total: 0 }, flat(24, 5), 3).text, "received, 0 files ahead, usually under an hour");
+  assert.equal(C.siteWaitOf({ blocks: [[0, 1, 4, 4]], total: 1 }, flat(24, 1), 9).text, "received, 1 file ahead, usually about 2 hours");
+  assert.equal(C.siteWaitOf({ blocks: [[0, 480, 1, 480]], total: 480 }, flat(24, 4), 1000).text, "received, 480 files ahead, usually about 5 days");
 });
 
 test("no line when the pace or the line cannot be read", () => {
-  const line = { buckets: [[0, 10]], total: 10 };
+  const line = { blocks: [[0, 10, 1, 10]], total: 10 };
   assert.equal(C.siteWaitOf(null, flat(24, 10), 5), null);
   assert.equal(C.siteWaitOf(line, [], 5), null);
   assert.equal(C.siteWaitOf(line, null, 5), null);
@@ -60,19 +70,44 @@ test("roughHours", () => {
   assert.equal(C.roughHours(72), "about 3 days");
 });
 
-test("off by default: siteWait answers nothing without SITE_WAIT_LINE=1", async () => {
+test("off by default: nothing is read and nothing answered without SITE_WAIT_LINE=1", async () => {
   delete process.env.SITE_WAIT_LINE;
   assert.equal(W.siteWaitOn(), false);
   assert.equal(await W.siteWait(5), null);
+  assert.equal((await W.siteWaits([5, 6])).size, 0);
+  assert.equal(await W.newestWait("someone"), null);
   process.env.SITE_WAIT_LINE = "1";
   assert.equal(W.siteWaitOn(), true);
   assert.equal(await W.siteWait(5), null);   // on, but no SUBMISSIONS binding here: still nothing, no throw
+  assert.equal(await W.newestWait("someone"), null);
   delete process.env.SITE_WAIT_LINE;
+});
+
+test("a slow read is cut at WAIT_MS but kept going behind the answer (review r1 P1-5); one read for many receipts (P1-4)", async () => {
+  process.env.SITE_WAIT_LINE = "1";
+  globalThis.__bg = [];
+  const never = new Promise(() => {});
+  globalThis.__cached = { "site-wait-line:v2": never, "site-wait-hours:v1": never };
+  const t0 = Date.now();
+  assert.equal(await W.siteWait(5), null);
+  assert.ok(Date.now() - t0 < W.WAIT_MS + 400);
+  assert.deepEqual(globalThis.__bg, ["site wait"]);
+  globalThis.__bg = [];
+  globalThis.__cached = { "site-wait-line:v2": Promise.resolve({ blocks: [[0, 10, 1, 10]], total: 10 }), "site-wait-hours:v1": Promise.resolve(flat(24, 10)),
+    "site-wait-newest:v1": Promise.resolve({ alice: 7 }) };
+  const m = await W.siteWaits([3, 7, 600, 900]);
+  assert.equal(m.size, 4);
+  assert.equal(globalThis.__bg.length, 1);
+  assert.equal(m.get(600).ahead, 10);
+  assert.equal((await W.newestWait("Alice")).ahead, 6);
+  assert.equal(await W.newestWait("carol"), null);
+  delete globalThis.__cached; delete process.env.SITE_WAIT_LINE;
 });
 
 test("the two reads on SQLite: waiting files per block, decided per hour (withdrawn refusals left out)", () => {
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, state TEXT, reason TEXT, landed_at TEXT, updated_at TEXT)");
+  db.exec("CREATE TABLE sub_receipts (seq INTEGER PRIMARY KEY, handle TEXT)");
   const now = Date.parse("2026-12-27T18:30:00Z"), iso = (ms) => new Date(ms).toISOString();
   const ins = db.prepare("INSERT INTO sub_queue VALUES (?, ?, ?, ?, ?)");
   for (let s = 1; s <= 1200; s++) ins.run(s, s % 4 === 0 ? "landed" : "queued", null, s % 4 === 0 ? iso(now - (s % 20) * 3600_000) : null, iso(now));
@@ -80,7 +115,12 @@ test("the two reads on SQLite: waiting files per block, decided per hour (withdr
   ins.run(5002, "rejected", "withdrawn by its author on 2026-12-27 10:00 UTC, before a decision", null, iso(now - 2 * 3600_000));
   ins.run(5003, "rejected", "old", null, iso(now - 30 * 3600_000));
   const lines = db.prepare(W.WAIT_LINE_SQL).all();
-  assert.deepEqual(lines.map((r) => [r.b, r.n]), [[0, 375], [1, 375], [2, 150]]);
+  assert.deepEqual(lines.map((r) => [r.b, r.n, r.lo, r.hi]), [[0, 375, 1, 499], [1, 375, 501, 999], [2, 150, 1001, 1199]]);
+  // each person's newest waiting receipt (a claimed or landed one is not waiting)
+  const rec = db.prepare("INSERT INTO sub_receipts VALUES (?, ?)");
+  for (let s = 1; s <= 1200; s++) rec.run(s, s <= 600 ? "Alice" : "bob");
+  db.prepare("UPDATE sub_queue SET state = 'claimed' WHERE seq = 1199").run();
+  assert.deepEqual(db.prepare(W.WAIT_NEWEST_SQL).all().map((r) => [r.h, r.s]).sort(), [["alice", 599], ["bob", 1198]]);
   const from = iso((Math.floor(now / 3600_000) - 24) * 3600_000);
   const rows = db.prepare(W.WAIT_HOURS_SQL.replaceAll("?1", "?")).all(from, from);
   const hours = W.hoursOf(rows, now);
