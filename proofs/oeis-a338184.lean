@@ -3,7 +3,8 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace OMA.P_oeis_a338184
 
@@ -12,16 +13,16 @@ open PowerSeries
 
 /-! ### Part 1: Basic power-series & `Ring.inverse` helpers -/
 
-private lemma four_eq_zero_ps : (4 : PowerSeries (ZMod 4)) = 0 := by
+lemma four_eq_zero_ps : (4 : PowerSeries (ZMod 4)) = 0 := by
   change C (4 : ZMod 4) = 0
   rw [show (4 : ZMod 4) = 0 by decide, map_zero]
 
-private lemma isUnit_of_constantCoeff_one {R : Type*} [CommRing R] {f : PowerSeries R}
+lemma isUnit_of_constantCoeff_one {R : Type*} [CommRing R] {f : PowerSeries R}
     (hf : constantCoeff f = 1) : IsUnit f := by
   rw [isUnit_iff_constantCoeff, hf]
   exact isUnit_one
 
-private lemma isUnit_prod_one_add {R : Type*} [CommRing R] (A : PowerSeries R) (n : ℕ) :
+lemma isUnit_prod_one_add {R : Type*} [CommRing R] (A : PowerSeries R) (n : ℕ) :
     IsUnit (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * A)) := by
   apply isUnit_of_constantCoeff_one
   rw [map_prod]
@@ -29,7 +30,7 @@ private lemma isUnit_prod_one_add {R : Type*} [CommRing R] (A : PowerSeries R) (
   intro k _
   simp [map_add, map_mul, map_pow, constantCoeff_X]
 
-private lemma coeff_X_pow_mul_zero_of_lt {R : Type*} [CommRing R] (k : ℕ) (f : PowerSeries R)
+lemma coeff_X_pow_mul_zero_of_lt {R : Type*} [CommRing R] (k : ℕ) (f : PowerSeries R)
     {m : ℕ} (hm : m < k) : coeff m (X ^ k * f) = 0 := by
   rw [coeff_mul]
   apply Finset.sum_eq_zero
@@ -44,11 +45,11 @@ private noncomputable def Tterm {R : Type*} [CommRing R] (A : PowerSeries R) (n 
   (-1 : PowerSeries R) ^ n * X ^ (n * (n + 1) / 2) * A ^ n *
     Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * A))
 
-private lemma Tterm_zero {R : Type*} [CommRing R] (A : PowerSeries R) :
+lemma Tterm_zero {R : Type*} [CommRing R] (A : PowerSeries R) :
     Tterm A 0 = 1 := by
   simp [Tterm]
 
-private lemma Tterm_telescope {R : Type*} [CommRing R] (A : PowerSeries R) (n : ℕ) :
+lemma Tterm_telescope {R : Type*} [CommRing R] (A : PowerSeries R) (n : ℕ) :
     A * (Tterm A n + Tterm A (n + 1)) =
       (-1 : PowerSeries R) ^ n * X ^ (n * (n + 1) / 2) * A ^ (n + 1) *
         Ring.inverse (∏ k ∈ Finset.range (n + 1), (1 + X ^ (k + 1) * A)) := by
@@ -90,7 +91,7 @@ private noncomputable def Sseries {R : Type*} [CommRing R] (A : PowerSeries R) :
   mk fun m =>
     ∑ n ∈ Finset.Icc 1 m, coeff m (Tterm A n)
 
-private lemma coeff_Tterm_zero_of_lt {R : Type*} [CommRing R] (A : PowerSeries R) {n m : ℕ}
+lemma coeff_Tterm_zero_of_lt {R : Type*} [CommRing R] (A : PowerSeries R) {n m : ℕ}
     (hm : m < n * (n + 1) / 2) : coeff m (Tterm A n) = 0 := by
   dsimp [Tterm]
   rw [show (-1 : PowerSeries R) ^ n * X ^ (n * (n + 1) / 2) * A ^ n *
@@ -100,7 +101,7 @@ private lemma coeff_Tterm_zero_of_lt {R : Type*} [CommRing R] (A : PowerSeries R
           Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * A))) by ring]
   exact coeff_X_pow_mul_zero_of_lt _ _ hm
 
-private lemma rhsSeries_eq_mul_one_add_two_S (A : PowerSeries ℤ) :
+lemma rhsSeries_eq_mul_one_add_two_S (A : PowerSeries ℤ) :
     rhsSeries A = A * (1 + 2 * Sseries A) := by
   ext m
   rw [rhsSeries, coeff_mk]
@@ -163,13 +164,13 @@ private lemma rhsSeries_eq_mul_one_add_two_S (A : PowerSeries ℤ) :
 
 /-! ### Part 3: Reduction to `(ZMod 4)⟦X⟧` and collapse of `2 * Sseries` -/
 
-private lemma map_ring_inverse {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+lemma map_ring_inverse {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     {u : R} (hu : IsUnit u) : φ (Ring.inverse u) = Ring.inverse (φ u) := by
   have hfu : IsUnit (φ u) := hu.map φ
   apply hfu.mul_left_cancel
   rw [← map_mul, Ring.mul_inverse_cancel _ hu, map_one, Ring.mul_inverse_cancel _ hfu]
 
-private lemma map_Tterm {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+lemma map_Tterm {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     (A : PowerSeries R) (n : ℕ) :
     PowerSeries.map φ (Tterm A n) = Tterm (PowerSeries.map φ A) n := by
   dsimp [Tterm]
@@ -180,7 +181,7 @@ private lemma map_Tterm {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
   intro k _
   simp [map_add, map_mul, map_pow, PowerSeries.map_X]
 
-private lemma map_Sseries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+lemma map_Sseries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     (A : PowerSeries R) :
     PowerSeries.map φ (Sseries A) = Sseries (PowerSeries.map φ A) := by
   ext m
@@ -188,99 +189,12 @@ private lemma map_Sseries {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* 
   refine Finset.sum_congr rfl fun n _ => ?_
   rw [← coeff_map, map_Tterm]
 
-private lemma two_mul_inverse_add_two {u v : PowerSeries (ZMod 4)}
-    (hu : IsUnit u) (huv : IsUnit (u + 2 * v)) :
-    2 * Ring.inverse (u + 2 * v) = 2 * Ring.inverse u := by
-  apply hu.mul_left_cancel
-  have h1 : u * (2 * Ring.inverse (u + 2 * v)) = 2 * ((u + 2 * v) * Ring.inverse (u + 2 * v)) := by
-    calc u * (2 * Ring.inverse (u + 2 * v))
-        = 2 * ((u + 2 * v) * Ring.inverse (u + 2 * v)) - 4 * (v * Ring.inverse (u + 2 * v)) := by ring
-      _ = 2 * ((u + 2 * v) * Ring.inverse (u + 2 * v)) - 0 * (v * Ring.inverse (u + 2 * v)) := by
-            rw [four_eq_zero_ps]
-      _ = 2 * ((u + 2 * v) * Ring.inverse (u + 2 * v)) := by ring
-  rw [h1, Ring.mul_inverse_cancel _ huv, mul_one]
-  calc (2 : PowerSeries (ZMod 4))
-      = 2 * (u * Ring.inverse u) := by rw [Ring.mul_inverse_cancel _ hu, mul_one]
-    _ = u * (2 * Ring.inverse u) := by ring
-
-private lemma two_mul_Tterm_add_two (P : PowerSeries (ZMod 4)) (n : ℕ) :
-    2 * Tterm (1 + 2 * P) n = 2 * Tterm (1 : PowerSeries (ZMod 4)) n := by
-  have hprod : ∃ V : PowerSeries (ZMod 4),
-      (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))) =
-      (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4)))) + 2 * V := by
-    induction n with
-    | zero => exact ⟨0, by simp⟩
-    | succ r ih =>
-      rcases ih with ⟨V, hV⟩
-      rw [Finset.prod_range_succ, Finset.prod_range_succ, hV]
-      refine ⟨V * (1 + X ^ (r + 1)) +
-        (∏ k ∈ Finset.range r, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4)))) *
-          (X ^ (r + 1) * P) +
-        2 * V * (X ^ (r + 1) * P), ?_⟩
-      ring
-  rcases hprod with ⟨V, hV⟩
-  have hinv :
-      2 * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))) =
-      2 * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4)))) := by
-    rw [hV]
-    exact two_mul_inverse_add_two (isUnit_prod_one_add (1 : PowerSeries (ZMod 4)) n)
-      (by rw [← hV]; exact isUnit_prod_one_add (1 + 2 * P) n)
-  dsimp [Tterm]
-  have h1 : 2 * ((1 + 2 * P) ^ n *
-      Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P)))) =
-      2 * ((1 : PowerSeries (ZMod 4)) ^ n *
-      Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4))))) := by
-    have hpow' : ∀ k : ℕ, ∃ W : PowerSeries (ZMod 4), (1 + 2 * P) ^ k = 1 + 2 * W := by
-      intro k
-      induction k with
-      | zero => exact ⟨0, by simp⟩
-      | succ r ih =>
-        rcases ih with ⟨W, hW⟩
-        rw [pow_succ, hW]
-        exact ⟨W + P + 2 * W * P, by ring⟩
-    rcases hpow' n with ⟨W, hW⟩
-    rw [hW, one_pow, one_mul]
-    calc 2 * ((1 + 2 * W) * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))))
-        = 2 * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))) +
-          4 * (W * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P)))) := by ring
-      _ = 2 * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))) +
-          0 * (W * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P)))) := by
-            rw [four_eq_zero_ps]
-      _ = 2 * Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4)))) := by
-            rw [zero_mul, add_zero, hinv]
-  calc 2 * ((-1 : PowerSeries (ZMod 4)) ^ n * X ^ (n * (n + 1) / 2) * (1 + 2 * P) ^ n *
-          Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))))
-      = (-1 : PowerSeries (ZMod 4)) ^ n * X ^ (n * (n + 1) / 2) *
-          (2 * ((1 + 2 * P) ^ n *
-            Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 + 2 * P))))) := by ring
-    _ = (-1 : PowerSeries (ZMod 4)) ^ n * X ^ (n * (n + 1) / 2) *
-          (2 * ((1 : PowerSeries (ZMod 4)) ^ n *
-            Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4)))))) := by
-          rw [h1]
-    _ = 2 * ((-1 : PowerSeries (ZMod 4)) ^ n * X ^ (n * (n + 1) / 2) *
-          (1 : PowerSeries (ZMod 4)) ^ n *
-          Ring.inverse (∏ k ∈ Finset.range n, (1 + X ^ (k + 1) * (1 : PowerSeries (ZMod 4))))) := by ring
-
-private lemma two_mul_Sseries_add_two (P : PowerSeries (ZMod 4)) :
-    2 * Sseries (1 + 2 * P) = 2 * Sseries (1 : PowerSeries (ZMod 4)) := by
-  ext m
-  change coeff m (C (2 : ZMod 4) * Sseries (1 + 2 * P)) =
-         coeff m (C (2 : ZMod 4) * Sseries (1 : PowerSeries (ZMod 4)))
-  rw [coeff_C_mul, coeff_C_mul, Sseries, Sseries,
-    coeff_mk, coeff_mk, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  have h := congrArg (coeff m) (two_mul_Tterm_add_two P n)
-  change coeff m (C (2 : ZMod 4) * Tterm (1 + 2 * P) n) =
-         coeff m (C (2 : ZMod 4) * Tterm (1 : PowerSeries (ZMod 4)) n) at h
-  rw [coeff_C_mul, coeff_C_mul] at h
-  exact h
-
 /-! ### Part 4: Cauchy's `q`-binomial theorem in `(ZMod 2)⟦X⟧` and Euler's Pentagonal Theorem -/
 
 private noncomputable def qFac (n : ℕ) : PowerSeries (ZMod 2) :=
   ∏ k ∈ Finset.range n, (1 - (X : PowerSeries (ZMod 2)) ^ (k + 1))
 
-private lemma isUnit_qFac (n : ℕ) : IsUnit (qFac n) := by
+lemma isUnit_qFac (n : ℕ) : IsUnit (qFac n) := by
   apply isUnit_of_constantCoeff_one
   dsimp [qFac]
   rw [map_prod]
@@ -291,17 +205,17 @@ private lemma isUnit_qFac (n : ℕ) : IsUnit (qFac n) := by
 private noncomputable def qBinom (M n : ℕ) : PowerSeries (ZMod 2) :=
   if n ≤ M then qFac M * Ring.inverse (qFac n * qFac (M - n)) else 0
 
-private lemma qBinom_zero (M : ℕ) : qBinom M 0 = 1 := by
+lemma qBinom_zero (M : ℕ) : qBinom M 0 = 1 := by
   simp only [qBinom, Nat.zero_le, ↓reduceIte, Nat.sub_zero]
   have h0 : qFac 0 = 1 := by simp [qFac]
   rw [h0, one_mul, Ring.mul_inverse_cancel _ (isUnit_qFac M)]
 
-private lemma qBinom_self (M : ℕ) : qBinom M M = 1 := by
+lemma qBinom_self (M : ℕ) : qBinom M M = 1 := by
   simp only [qBinom, le_refl, ↓reduceIte, Nat.sub_self]
   have h0 : qFac 0 = 1 := by simp [qFac]
   rw [h0, mul_one, Ring.mul_inverse_cancel _ (isUnit_qFac M)]
 
-private lemma qBinom_pascal (M n : ℕ) (hn1 : 1 ≤ n) (hnM : n ≤ M) :
+lemma qBinom_pascal (M n : ℕ) (hn1 : 1 ≤ n) (hnM : n ≤ M) :
     qBinom (M + 1) n = qBinom M n + X ^ (M + 1 - n) * qBinom M (n - 1) := by
   have h1 : n ≤ M + 1 := by omega
   have h2 : n - 1 ≤ M := by omega
@@ -347,7 +261,7 @@ private lemma qBinom_pascal (M n : ℕ) (hn1 : 1 ≤ n) (hnM : n ≤ M) :
           qFac M * (X ^ (M + 1 - n) * X ^ n) := by rw [hexp]; ring
     _ = qFac M * (1 - X ^ (M + 1 - n)) + X ^ (M + 1 - n) * qFac M * (1 - X ^ n) := by ring
 
-private lemma cauchy_q_binom_poly (M : ℕ) :
+lemma cauchy_q_binom_poly (M : ℕ) :
     ∏ k ∈ Finset.range M,
       (1 + Polynomial.C ((X : PowerSeries (ZMod 2)) ^ (k + 1)) * Polynomial.X) =
     ∑ n ∈ Finset.range (M + 1),
@@ -442,7 +356,7 @@ private lemma cauchy_q_binom_poly (M : ℕ) :
           rw [h, Nat.add_mul_div_left _ _ (by omega)]; omega
         · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), add_zero]
 
-private lemma cauchy_q_binom_eval1 (M : ℕ) :
+lemma cauchy_q_binom_eval1 (M : ℕ) :
     qFac M = ∑ n ∈ Finset.range (M + 1),
       (X : PowerSeries (ZMod 2)) ^ (n * (n + 1) / 2) * qBinom M n := by
   have h := congrArg (Polynomial.eval (1 : PowerSeries (ZMod 2))) (cauchy_q_binom_poly M)
@@ -455,13 +369,13 @@ private lemma cauchy_q_binom_eval1 (M : ℕ) :
     intro k
     ext m
     rw [map_add, map_sub]
-    have h2 : ∀ a : ZMod 2, a = -a := by intro a; fin_cases a <;> rfl
+    have h2 : ∀ a : ZMod 2, a = -a := by decide
     rw [sub_eq_add_neg, ← h2]
   dsimp [qFac]
   rw [← h]
   refine Finset.prod_congr rfl fun k _ => (hsign k).symm
 
-private lemma coeff_qBinom_eq_inv_qFac {m M n : ℕ} (hM : m + n < M) :
+lemma coeff_qBinom_eq_inv_qFac {m M n : ℕ} (hM : m + n < M) :
     coeff m (qBinom M n) = coeff m (Ring.inverse (qFac n)) := by
   have hnM : n ≤ M := by omega
   simp only [qBinom, hnM, ↓reduceIte]
@@ -513,7 +427,7 @@ private lemma coeff_qBinom_eq_inv_qFac {m M n : ℕ} (hM : m + n < M) :
     rw [hprod_id n (le_refl _) p.2 (by omega)]
   rw [h1, ← coeff_mul, mul_one]
 
-private lemma coeff_Sseries_one_zmod2 (m : ℕ) (hm : 0 < m) :
+lemma coeff_Sseries_one_zmod2 (m : ℕ) (hm : 0 < m) :
     coeff m (Sseries (1 : PowerSeries (ZMod 2))) =
     coeff m (pentagonalSeries (ZMod 2)) := by
   have hev := coeff_prod_one_sub_X_pow_eventually_eq (ZMod 2) m
@@ -547,7 +461,7 @@ private lemma coeff_Sseries_one_zmod2 (m : ℕ) (hm : 0 < m) :
     dsimp [Tterm]
     have hsign : ∀ a : PowerSeries (ZMod 2), -a = a := by
       intro a; ext d; rw [map_neg]
-      have h2 : ∀ c : ZMod 2, -c = c := by intro c; fin_cases c <;> rfl
+      have h2 : ∀ c : ZMod 2, -c = c := by decide
       exact h2 _
     have hneg1 : (-1 : PowerSeries (ZMod 2)) ^ n = 1 := by
       rw [hsign, one_pow]
@@ -565,7 +479,7 @@ private lemma coeff_Sseries_one_zmod2 (m : ℕ) (hm : 0 < m) :
 
 /-! ### Part 5: Bridge to `ℤ` mod 4 and `IsGenPentagonal` -/
 
-private lemma isGenPentagonal_iff_mem_range (n : ℕ) :
+lemma isGenPentagonal_iff_mem_range (n : ℕ) :
     IsGenPentagonal n ↔ n ∈ Set.range pentagonal := by
   constructor
   · rintro ⟨k, hk⟩
@@ -575,7 +489,7 @@ private lemma isGenPentagonal_iff_mem_range (n : ℕ) :
   · rintro ⟨k, rfl⟩
     exact ⟨k, two_mul_natCast_pentagonal k⟩
 
-private lemma int_mod4_eq_of_zmod4 {x : ℤ} {r : ℤ} (hr0 : 0 ≤ r) (hr4 : r < 4)
+lemma int_mod4_eq_of_zmod4 {x : ℤ} {r : ℤ} (hr0 : 0 ≤ r) (hr4 : r < 4)
     (h : (x : ZMod 4) = (r : ZMod 4)) : x % 4 = r := by
   have hdvd : ((4 : ℕ) : ℤ) ∣ (x - r) := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -601,40 +515,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a338184.main := by
     simp only [map_mul, map_add, map_one, map_ofNat, map_Sseries] at hmap
     exact hmap
   have hAm_eq : Am = 1 + 2 * Sm := by
-    have hinv : (1 + 2 * Sm) * (1 - 2 * Sm) = 1 := by
-      calc (1 + 2 * Sm) * (1 - 2 * Sm) = 1 - 4 * Sm ^ 2 := by ring
-        _ = 1 - 0 * Sm ^ 2 := by rw [four_eq_zero_ps]
-        _ = 1 := by ring
-    have h1 : Am = 1 - 2 * Sm := by
-      calc Am = Am * 1 := by ring
-        _ = Am * ((1 + 2 * Sm) * (1 - 2 * Sm)) := by rw [hinv]
-        _ = (Am * (1 + 2 * Sm)) * (1 - 2 * Sm) := by ring
-        _ = 1 * (1 - 2 * Sm) := by rw [hrel4]
-        _ = 1 - 2 * Sm := by ring
-    calc Am = 1 - 2 * Sm := h1
-      _ = 1 + 2 * Sm - 4 * Sm := by ring
-      _ = 1 + 2 * Sm - 0 * Sm := by rw [four_eq_zero_ps]
-      _ = 1 + 2 * Sm := by ring
-  have hAm_one : Am = 1 + 2 * Sseries (1 : PowerSeries (ZMod 4)) := by
-    have hcoll := two_mul_Sseries_add_two Sm
-    rw [← hAm_eq] at hcoll
-    rw [hAm_eq, hcoll]
-  -- Extract coefficient n > 0 in ZMod 4
-  have hcoeff4 : ((coeff n A : ℤ) : ZMod 4) =
-      2 * coeff n (Sseries (1 : PowerSeries (ZMod 4))) := by
-    have h1 : ((coeff n A : ℤ) : ZMod 4) = coeff n Am := by
-      rw [coeff_map]; rfl
-    rw [h1, hAm_one, map_add, coeff_one, if_neg (by omega), zero_add]
-    change coeff n (C (2 : ZMod 4) *
-      Sseries (1 : PowerSeries (ZMod 4))) = _
-    rw [coeff_C_mul]
-  -- Compare with mod-2 value via ZMod.castHom
+    apply left_inv_eq_right_inv hrel4
+    rw [show (1 + 2 * Sm)*(1 + 2 * Sm) = 1 + 4*(Sm + Sm^2) by ring,
+        four_eq_zero_ps,zero_mul,add_zero]
   let π : ZMod 4 →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)
-  have hpi : ∀ x : ZMod 4, (2 : ZMod 4) * x = if π x = 0 then 0 else 2 := by
-    intro x; fin_cases x <;> decide
-  have hS2 : π (coeff n (Sseries (1 : PowerSeries (ZMod 4)))) =
-      coeff n (pentagonalSeries (ZMod 2)) := by
-    rw [← coeff_map, map_Sseries, map_one]
+  have hAm_one : PowerSeries.map π Am = 1 := by
+    rw [hAm_eq,map_add,map_one,map_mul,map_ofNat,show (2 : PowerSeries (ZMod 2)) = 0 by
+      change C (2 : ZMod 2) = 0
+      rw [show (2 : ZMod 2) = 0 by decide,map_zero],zero_mul,add_zero]
+  have hcoeff4 : ((coeff n A : ℤ) : ZMod 4) = 2 * coeff n Sm := by
+    have h1 : ((coeff n A : ℤ) : ZMod 4) = coeff n Am := by rw [coeff_map]; rfl
+    rw [h1,hAm_eq,map_add,coeff_one,if_neg (by omega),zero_add]
+    exact coeff_C_mul _ _ _
+  have hpi : ∀ x : ZMod 4, (2 : ZMod 4) * x = if π x = 0 then 0 else 2 := by decide
+  have hS2 : π (coeff n Sm) = coeff n (pentagonalSeries (ZMod 2)) := by
+    rw [← coeff_map, map_Sseries, hAm_one]
     exact coeff_Sseries_one_zmod2 n hn
   rw [hpi, hS2] at hcoeff4
   have hpent_iff : coeff n (pentagonalSeries (ZMod 2)) = 0 ↔
