@@ -4072,16 +4072,6 @@ lane_land_site() {
   stop=publisher; last_refusal="returned by the publisher $max times"
   return 0
 }
-# (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
-# none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
-# and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
-if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
-  for (( i = 0; i < N; i++ )); do
-    [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
-    keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
-    log "${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server was stopped in this claim: its accept does not land"
-  done
-fi
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 recheck_report mismatch   # (RECHECK_ONE_IN > 0 only: a mismatch here, and any the recheck outbox holds, to the site
@@ -4093,6 +4083,16 @@ accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking 
 # OMA_ACCEPT_CREDIT the files it accepted for mirroring, taken out of this landing; never fails, never waits past its cut; none
 # from a runner that saw a mismatch)
 recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
+# (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
+# none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
+# and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
+if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
+    keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server was stopped in this claim: its accept does not land"
+  done
+fi
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 # (the lane's overlap: the previous claim still landing, above)
 if (( has_accepted )) && prev_landing; then
