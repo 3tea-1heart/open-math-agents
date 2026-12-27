@@ -1,379 +1,182 @@
 import OMAStatements.S_mo_353781
 
-open OMA.S_mo_353781
+section
 
-namespace OMA.P353781
+open OMA.S_mo_353781
 
 variable {A : Type} {E : A → A → Prop}
 
-theorem coin (φ : Fm) : ∀ (v w : ℕ → A), (∀ i ∈ φ.fv, v i = w i) → (φ.sat E v ↔ φ.sat E w) := by
+theorem coinc (φ : Fm) : ∀ v w : ℕ → A, (∀ i ∈ φ.fv, v i = w i) → (φ.sat E v ↔ φ.sat E w) := by
   induction φ with
-  | eq i j => intro v w h; simp only [Fm.sat]; rw [h i (by simp [Fm.fv]), h j (by simp [Fm.fv])]
-  | mem i j => intro v w h; simp only [Fm.sat]; rw [h i (by simp [Fm.fv]), h j (by simp [Fm.fv])]
-  | neg a iha => intro v w h; simp only [Fm.sat]; rw [iha v w h]
-  | and a b iha ihb =>
-    intro v w h
-    simp only [Fm.sat]
-    rw [iha v w (fun i hi => h i (by simp [Fm.fv, hi])), ihb v w (fun i hi => h i (by simp [Fm.fv, hi]))]
-  | ex k a iha =>
-    intro v w h
-    simp only [Fm.sat]
-    refine exists_congr fun x => iha _ _ fun i hi => ?_
-    by_cases hik : i = k
-    · subst hik; simp
-    · rw [Function.update_of_ne hik, Function.update_of_ne hik]
-      exact h i (by simp [Fm.fv, hi, hik])
+  | neg _ ih => exact fun v w h => not_congr (ih v w h)
+  | and _ _ ih ih' =>
+    exact fun v w h => and_congr (ih v w fun i hi => h i (by simp [Fm.fv, hi]))
+      (ih' v w fun i hi => h i (by simp [Fm.fv, hi]))
+  | ex k _ ih =>
+    exact fun v w h => exists_congr fun x => ih _ _ fun i hi => by
+      by_cases i = k <;> simp_all [Fm.fv, Function.update_of_ne]
+  | _ => intro v w h; simp_all [Fm.sat, Fm.fv]
 
-theorem closed_iff {φ : Fm} (h : φ.fv = ∅) (v : ℕ → A) : Models A E φ ↔ φ.sat E v :=
-  ⟨fun H => H v, fun H w => (coin φ w v (by simp [h])).2 H⟩
+theorem clo_iff {φ : Fm} (h : φ.fv = ∅) (v : ℕ → A) : Models A E φ ↔ φ.sat E v :=
+  ⟨fun H => H v, fun H w => (coinc φ w v (by simp [h])).2 H⟩
 
-/-! ### Renaming all variables -/
-
-def ren (f : ℕ → ℕ) : Fm → Fm
+/-- Renaming all variables. -/
+def rn (f : ℕ → ℕ) : Fm → Fm
   | .eq i j => .eq (f i) (f j)
   | .mem i j => .mem (f i) (f j)
-  | .neg φ => .neg (ren f φ)
-  | .and φ ψ => .and (ren f φ) (ren f ψ)
-  | .ex i φ => .ex (f i) (ren f φ)
+  | .neg φ => .neg (rn f φ)
+  | .and φ ψ => .and (rn f φ) (rn f ψ)
+  | .ex i φ => .ex (f i) (rn f φ)
 
-theorem ren_sat {f : ℕ → ℕ} (hf : Function.Injective f) (φ : Fm) :
-    ∀ v : ℕ → A, (ren f φ).sat E v ↔ φ.sat E (v ∘ f) := by
+theorem rn_sat {f : ℕ → ℕ} (hf : Function.Injective f) (φ : Fm) :
+    ∀ v : ℕ → A, (rn f φ).sat E v ↔ φ.sat E (v ∘ f) := by
   induction φ with
-  | eq i j => intro v; rfl
-  | mem i j => intro v; rfl
-  | neg a iha => intro v; exact not_congr (iha v)
-  | and a b iha ihb => intro v; exact and_congr (iha v) (ihb v)
-  | ex k a iha =>
-    intro v
-    refine exists_congr fun x => (iha _).trans ?_
-    rw [Function.update_comp_eq_of_injective _ hf]
+  | neg _ ih => exact fun v => not_congr (ih v)
+  | and _ _ ih ih' => exact fun v => and_congr (ih v) (ih' v)
+  | ex k _ ih => exact fun v => exists_congr fun x => by rw [ih, Function.update_comp_eq_of_injective _ hf]
+  | _ => exact fun _ => .rfl
 
-theorem ren_d0 {f : ℕ → ℕ} (hf : Function.Injective f) {φ : Fm} (h : IsD0 φ) : IsD0 (ren f φ) := by
-  induction h with
-  | eq i j => exact .eq _ _
-  | mem i j => exact .mem _ _
-  | neg _ ih => exact .neg ih
-  | and _ _ ih ih' => exact .and ih ih'
-  | bex hij _ ih => exact .bex (hf.ne hij) ih
+theorem rn_d0 {f : ℕ → ℕ} (hf : Function.Injective f) {φ : Fm} (h : IsD0 φ) : IsD0 (rn f φ) := by
+  induction h <;> constructor <;> first | exact hf.ne ‹_› | assumption
 
-theorem ren_fv {f : ℕ → ℕ} (φ : Fm) : ∀ i ∈ (ren f φ).fv, ∃ j ∈ φ.fv, f j = i := by
-  induction φ with
-  | eq a b => intro i hi; simp only [ren, Fm.fv, Finset.mem_insert, Finset.mem_singleton] at hi ⊢; aesop
-  | mem a b => intro i hi; simp only [ren, Fm.fv, Finset.mem_insert, Finset.mem_singleton] at hi ⊢; aesop
-  | neg a iha => exact iha
-  | and a b iha ihb =>
-    intro i hi
-    simp only [ren, Fm.fv, Finset.mem_union] at hi ⊢
-    rcases hi with hi | hi
-    · obtain ⟨j, h1, h2⟩ := iha i hi; exact ⟨j, .inl h1, h2⟩
-    · obtain ⟨j, h1, h2⟩ := ihb i hi; exact ⟨j, .inr h1, h2⟩
-  | ex k a iha =>
-    intro i hi
-    simp only [ren, Fm.fv, Finset.mem_erase] at hi ⊢
-    obtain ⟨j, h1, h2⟩ := iha i hi.2
-    exact ⟨j, ⟨fun e => hi.1 (by rw [← h2, e]), h1⟩, h2⟩
+theorem rn_fv {f : ℕ → ℕ} (hf : Function.Injective f) (φ : Fm) : (rn f φ).fv = φ.fv.image f := by
+  induction φ <;> simp [rn, Fm.fv, Finset.image_union, *]
 
 /-! ### Blocks of quantifiers -/
 
 theorem exs_sat (l : List ℕ) (φ : Fm) : ∀ v : ℕ → A,
     (exs l φ).sat E v ↔ ∃ w : ℕ → A, (∀ i, i ∉ l → w i = v i) ∧ φ.sat E w := by
   induction l with
-  | nil =>
-    intro v
-    constructor
-    · intro h; exact ⟨v, fun _ _ => rfl, h⟩
-    · rintro ⟨w, h1, h2⟩
-      have : w = v := funext fun i => h1 i (by simp)
-      rw [this] at h2; exact h2
+  | nil => exact fun v => ⟨fun h => ⟨v, fun _ _ => rfl, h⟩, fun ⟨w, h1, h2⟩ => funext (fun i => h1 i (by simp)) ▸ h2⟩
   | cons k l ih =>
-    intro v
-    simp only [exs, Fm.sat]
-    constructor
-    · rintro ⟨a, ha⟩
-      obtain ⟨w, h1, h2⟩ := (ih _).1 ha
-      refine ⟨w, fun i hi => ?_, h2⟩
-      simp only [List.mem_cons, not_or] at hi
-      rw [h1 i hi.2, Function.update_of_ne hi.1]
-    · rintro ⟨w, h1, h2⟩
-      refine ⟨w k, (ih _).2 ⟨w, fun i hi => ?_, h2⟩⟩
-      by_cases hik : i = k
-      · subst hik; simp
-      · rw [Function.update_of_ne hik]; exact h1 i (by simp [hik, hi])
+    refine fun v => ⟨fun ⟨a, ha⟩ => ?_, fun ⟨w, h1, h2⟩ => ⟨w k, (ih _).2 ⟨w, fun i hi => ?_, h2⟩⟩⟩
+    · obtain ⟨w, h1, h2⟩ := (ih _).1 ha
+      exact ⟨w, fun i hi => by simp_all [Function.update_of_ne], h2⟩
+    · by_cases i = k <;> simp_all
 
 theorem alls_sat (l : List ℕ) (φ : Fm) : ∀ v : ℕ → A,
     (alls l φ).sat E v ↔ ∀ w : ℕ → A, (∀ i, i ∉ l → w i = v i) → φ.sat E w := by
-  induction l with
-  | nil =>
-    intro v
-    constructor
-    · intro h w hw
-      have : w = v := funext fun i => hw i (by simp)
-      rw [this]; exact h
-    · intro h; exact h v fun _ _ => rfl
-  | cons k l ih =>
-    intro v
-    simp only [alls, Fm.sat, not_exists, not_not]
-    constructor
-    · intro h w hw
-      refine (ih _).1 (h (w k)) w fun i hi => ?_
-      by_cases hik : i = k
-      · subst hik; simp
-      · rw [Function.update_of_ne hik]; exact hw i (by simp [hik, hi])
-    · intro h a
-      refine (ih _).2 fun w hw => h w fun i hi => ?_
-      simp only [List.mem_cons, not_or] at hi
-      rw [hw i hi.2, Function.update_of_ne hi.1]
+  have : ∀ v : ℕ → A, (alls l φ).sat E v ↔ ¬(exs l φ.neg).sat E v := by
+    induction l <;> simp [alls, exs, Fm.sat, *]
+  simp [this, exs_sat, Fm.sat]
 
-theorem exs_fv (l : List ℕ) (φ : Fm) (i : ℕ) : i ∈ (exs l φ).fv ↔ i ∈ φ.fv ∧ i ∉ l := by
-  induction l with
-  | nil => simp [exs]
-  | cons k l ih => simp only [exs, Fm.fv, Finset.mem_erase, ih, List.mem_cons]; tauto
+theorem exs_fv (l : List ℕ) (φ : Fm) (i : ℕ) :
+    (i ∈ (exs l φ).fv ↔ i ∈ φ.fv ∧ i ∉ l) ∧ (i ∈ (alls l φ).fv ↔ i ∈ φ.fv ∧ i ∉ l) := by
+  induction l <;> simp [exs, alls, Fm.fv, *] <;> tauto
 
-theorem alls_fv (l : List ℕ) (φ : Fm) (i : ℕ) : i ∈ (alls l φ).fv ↔ i ∈ φ.fv ∧ i ∉ l := by
-  induction l with
-  | nil => simp [alls]
-  | cons k l ih => simp only [alls, Fm.fv, Finset.mem_erase, ih, List.mem_cons]; tauto
+theorem rn_exs (f : ℕ → ℕ) (l : List ℕ) (φ : Fm) :
+    rn f (exs l φ) = exs (l.map f) (rn f φ) ∧ rn f (alls l φ) = alls (l.map f) (rn f φ) := by
+  induction l <;> simp_all [exs, alls, rn]
 
 /-! ### The implication of a Sigma_2 and a Pi_2 sentence is Pi_2 -/
 
-def ev (i : ℕ) : ℕ := 2 * i
-def od (i : ℕ) : ℕ := 2 * i + 1
+def ev2 := (2 * ·)
+def od2 := (2 * · + 1)
 
-theorem ev_inj : Function.Injective ev := fun a b h => by simp only [ev] at h; omega
-theorem od_inj : Function.Injective od := fun a b h => by simp only [od] at h; omega
+theorem ev2_inj : Function.Injective ev2 := fun _ _ => by simp [ev2]
+theorem od2_inj : Function.Injective od2 := fun _ _ => by simp [od2]
 
 /-- Even variables from `a`, odd variables from `b`. -/
-def mix (a b : ℕ → A) (i : ℕ) : A := if i % 2 = 0 then a i else b i
+def mx (a b : ℕ → A) (i : ℕ) : A := if i % 2 = 0 then a i else b i
 
-theorem mix_ev (a b : ℕ → A) : mix a b ∘ ev = a ∘ ev := by
-  funext i; simp [mix, ev]
+theorem mx_ev (a b : ℕ → A) : mx a b ∘ ev2 = a ∘ ev2 := funext fun i => if_pos (by simp [ev2])
+theorem mx_od (a b : ℕ → A) : mx a b ∘ od2 = b ∘ od2 := funext fun i => if_neg (by simp only [od2]; omega)
 
-theorem mix_od (a b : ℕ → A) : mix a b ∘ od = b ∘ od := by
-  funext i
-  have : ¬ (2 * i + 1) % 2 = 0 := by omega
-  simp [mix, od, this]
+theorem mem_ev {l : List ℕ} {i : ℕ} (h : ¬ i % 2 = 0) : i ∉ l.map ev2 := fun h' => by
+  obtain ⟨j, _, rfl⟩ := List.mem_map.1 h'; simp [ev2] at h
 
-theorem mem_ev {l : List ℕ} {i : ℕ} (h : i ∈ l.map ev) : i % 2 = 0 := by
-  obtain ⟨j, _, rfl⟩ := List.mem_map.1 h; simp [ev]
+theorem mem_od {l : List ℕ} {i : ℕ} (h : i % 2 = 0) : i ∉ l.map od2 := fun h' => by
+  obtain ⟨j, _, rfl⟩ := List.mem_map.1 h'; simp only [od2] at h; omega
 
-theorem mem_od {l : List ℕ} {i : ℕ} (h : i ∈ l.map od) : ¬ i % 2 = 0 := by
-  obtain ⟨j, _, rfl⟩ := List.mem_map.1 h; simp only [od]; omega
-
-theorem ren_exs (f : ℕ → ℕ) (l : List ℕ) (φ : Fm) : ren f (exs l φ) = exs (l.map f) (ren f φ) := by
-  induction l with
-  | nil => rfl
-  | cons k l ih => simp [exs, ren, ih]
-
-theorem ren_alls (f : ℕ → ℕ) (l : List ℕ) (φ : Fm) : ren f (alls l φ) = alls (l.map f) (ren f φ) := by
-  induction l with
-  | nil => rfl
-  | cons k l ih => simp [alls, ren, ih]
-
-theorem ren_models {f : ℕ → ℕ} (hf : Function.Injective f) {φ : Fm} (h : φ.fv = ∅) (v : ℕ → A) :
-    Models A E φ ↔ (ren f φ).sat E v := by
-  rw [ren_sat hf, closed_iff h (v ∘ f)]
+theorem rn_models {f : ℕ → ℕ} (hf : Function.Injective f) {φ : Fm} (h : φ.fv = ∅) (v : ℕ → A) :
+    Models A E φ ↔ (rn f φ).sat E v := by
+  rw [rn_sat hf, clo_iff h (v ∘ f)]
 
 theorem imp_pi2 {σ π : Fm} (hσ : IsSigma2 σ) (hπ : IsPi2 π) :
-    ∃ χ : Fm, IsPi2 χ ∧ ∀ (A : Type) (E : A → A → Prop), Nonempty A →
-      (Models A E χ ↔ (Models A E σ → Models A E π)) := by
-  obtain ⟨cσ, xs, ys, δ, hδ, eσ⟩ := hσ
-  obtain ⟨cπ, us, vs, ε, hε, eπ⟩ := hπ
-  have cχ : (alls (xs.map ev ++ us.map od) (exs (ys.map ev ++ vs.map od)
-      (.neg (.and (ren ev δ) (.neg (ren od ε)))))).fv = ∅ := by
-    ext i
-    simp only [alls_fv, exs_fv, Fm.fv, Finset.mem_union, List.mem_append, not_or, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h | h, h1, h2⟩, h3, h4⟩
-    · obtain ⟨j, hj, rfl⟩ := ren_fv _ i h
-      have : j ∈ σ.fv := by
-        rw [eσ, exs_fv, alls_fv]
-        exact ⟨⟨hj, fun h => h1 (List.mem_map_of_mem h)⟩, fun h => h3 (List.mem_map_of_mem h)⟩
-      rw [cσ] at this; simp at this
-    · obtain ⟨j, hj, rfl⟩ := ren_fv _ i h
-      have : j ∈ π.fv := by
-        rw [eπ, alls_fv, exs_fv]
-        exact ⟨⟨hj, fun h => h2 (List.mem_map_of_mem h)⟩, fun h => h4 (List.mem_map_of_mem h)⟩
-      rw [cπ] at this; simp at this
-  refine ⟨_, ⟨cχ, _, _, _, .neg (.and (ren_d0 ev_inj hδ) (.neg (ren_d0 od_inj hε))), rfl⟩, ?_⟩
-  intro A E ⟨a₀⟩
-  let v : ℕ → A := fun _ => a₀
-  rw [closed_iff cχ v, ren_models ev_inj cσ v, ren_models od_inj cπ v, eσ, eπ, ren_exs, ren_alls, ren_alls, ren_exs]
-  simp only [alls_sat, exs_sat, Fm.sat, not_and, not_not, ren_sat ev_inj, ren_sat od_inj, List.mem_append, not_or]
+    ∃ χ : Fm, IsPi2 χ ∧ ∀ (A : Type) (E : A → A → Prop), Models A E χ ↔ (Models A E σ → Models A E π) := by
+  obtain ⟨cσ, xs, ys, δ, hδ, rfl⟩ := hσ
+  obtain ⟨cπ, us, vs, ε, hε, rfl⟩ := hπ
+  refine ⟨_, ⟨?_, xs.map ev2 ++ us.map od2, ys.map ev2 ++ vs.map od2, _,
+    .neg (.and (rn_d0 ev2_inj hδ) (.neg (rn_d0 od2_inj hε))), rfl⟩, fun A E => ?_⟩
+  · ext i
+    simp only [exs_fv, Fm.fv, Finset.mem_union, rn_fv ev2_inj, rn_fv od2_inj, Finset.mem_image, List.mem_append,
+      Finset.notMem_empty, iff_false]
+    rintro ⟨⟨⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩, h1⟩, h2⟩ <;>
+      simp_all [Finset.eq_empty_iff_forall_notMem, exs_fv, ev2_inj, od2_inj]
+  have kσ := rn_models (E := E) ev2_inj cσ
+  have kπ := rn_models (E := E) od2_inj cπ
+  simp only [Models, rn_exs, alls_sat, exs_sat, Fm.sat, rn_sat ev2_inj, rn_sat od2_inj, List.mem_append, not_or,
+    and_imp, not_and, not_not] at kσ kπ ⊢
   constructor
-  · rintro H ⟨a, ha, hδa⟩ b hb
-    obtain ⟨w, hw, himp⟩ := H (mix a b) (by
-      rintro i ⟨h1, h2⟩
-      simp only [mix]; split_ifs
-      · exact ha i h1
-      · exact hb i h2)
-    refine ⟨mix b w, ?_, ?_⟩
-    · intro i hi
-      simp only [mix]; split_ifs with h
-      · rfl
-      · rw [hw i ⟨fun h' => h (mem_ev h'), hi⟩]; simp [mix, h]
-    · rw [mix_od]
-      apply himp
-      have := hδa (mix w a) (by
-        intro i hi
-        simp only [mix]; split_ifs with h
-        · rw [hw i ⟨hi, fun h' => mem_od h' h⟩]; simp [mix, h]
-        · rfl)
-      rwa [mix_ev] at this
-  · intro H w hw
-    by_cases hc : ∀ a' : ℕ → A, (∀ i, i ∉ ys.map ev → a' i = mix w v i) → δ.sat E (a' ∘ ev)
-    · obtain ⟨b, hb, hε⟩ := H ⟨mix w v, by
-        intro i hi
-        simp only [mix]; split_ifs with h
-        · exact hw i ⟨hi, fun h' => mem_od h' h⟩
-        · rfl, hc⟩ (mix v w) (by
-        intro i hi
-        simp only [mix]; split_ifs with h
-        · rfl
-        · exact hw i ⟨fun h' => h (mem_ev h'), hi⟩)
-      refine ⟨mix w b, ?_, fun _ => by rwa [mix_od]⟩
-      rintro i ⟨_, h2⟩
-      simp only [mix]; split_ifs with h
-      · rfl
-      · rw [hb i h2]; simp [mix, h]
-    · push Not at hc
-      obtain ⟨a', ha', hn⟩ := hc
-      refine ⟨mix a' w, ?_, fun h => absurd (by rwa [mix_ev] at h) hn⟩
-      rintro i ⟨h1, _⟩
-      simp only [mix]; split_ifs with h
-      · rw [ha' i h1]; simp [mix, h]
-      · rfl
-
-theorem entails_insert {T : Set Fm} {σ π χ : Fm} (h : ∀ (A : Type) (E : A → A → Prop), Nonempty A →
-      (Models A E χ ↔ (Models A E σ → Models A E π))) : Entails (insert σ T) π ↔ Entails T χ := by
-  constructor
-  · intro H A E hA hT
-    refine (h A E hA).2 fun hσ => H A E hA ?_
-    rintro τ (rfl | hτ)
-    · exact hσ
-    · exact hT τ hτ
-  · intro H A E hA hT
-    exact (h A E hA).1 (H A E hA fun τ hτ => hT τ (Set.mem_insert_of_mem _ hτ)) (hT σ (Set.mem_insert _ _))
+  · intro H hσ u
+    refine (kπ u).2 (fun b _ => ?_) u
+    obtain ⟨a, ha, hδa⟩ := (kσ b).1 hσ
+    obtain ⟨w, hw, h⟩ := H a a fun _ _ _ => rfl
+    exact ⟨mx b w, fun i hi => ite_eq_left_iff.2 fun h' => (hw i (mem_ev h') hi).trans (ha i (mem_ev h')),
+      mx_od b w ▸ h (mx_ev w a ▸ hδa (mx w a) fun i hi => ite_eq_right_iff.2 fun h' => hw i hi (mem_od h'))⟩
+  · intro H v w hw
+    by_contra hn
+    push Not at hn
+    obtain ⟨b, hb, h⟩ := (kπ w).1 (H ((kσ w).2 ⟨w, fun _ _ => rfl, fun a' ha' => (hn a' fun i hi _ => ha' i hi).1⟩))
+      w fun _ _ => rfl
+    exact (hn b fun i _ hi => hb i hi).2 h
 
 /-- A false Pi_2 sentence. -/
-theorem bot_pi2 : ∃ β : Fm, IsPi2 β ∧ ∀ (A : Type) (E : A → A → Prop), Nonempty A → ¬ Models A E β := by
-  refine ⟨alls [0] (exs [] (.neg (.eq 0 0))), ⟨by decide, _, _, _, .neg (.eq 0 0), rfl⟩, ?_⟩
-  intro A E ⟨a⟩ h
-  have h1 := h fun _ => a
-  rw [alls_sat] at h1
-  exact h1 (fun _ => a) (fun _ _ => rfl) rfl
-
-theorem consistent_iff (T : Set Fm) {β : Fm} (h : ∀ (A : Type) (E : A → A → Prop), Nonempty A → ¬ Models A E β) :
-    Consistent T ↔ ¬ Entails T β := by
-  constructor
-  · rintro ⟨A, E, hA, hT⟩ H
-    exact h A E hA (H A E hA hT)
-  · intro H
-    simp only [Entails, not_forall] at H
-    obtain ⟨A, E, hA, hT, _⟩ := H
-    exact ⟨A, E, hA, hT⟩
+theorem bot_pi2 : ∃ β : Fm, IsPi2 β ∧ ∀ T, Consistent T ↔ ¬ Entails T β :=
+  ⟨alls [0] (exs [] (.neg (.eq 0 0))), ⟨by decide, _, _, _, .neg (.eq 0 0), rfl⟩, fun _ =>
+    ⟨fun ⟨A, E, ⟨a⟩, hT⟩ H => H A E ⟨a⟩ hT (fun _ => a) ⟨a, fun h => h rfl⟩,
+      fun H => not_not.1 fun H' => H fun A E hA hT => (H' ⟨A, E, hA, hT⟩).elim⟩⟩
 
 /-! ### Satisfaction in a set -/
 
 /-- Relativization to the set in variable 0, the other variables being shifted. -/
-def rel : Fm → Fm
+def rl : Fm → Fm
   | .eq i j => .eq (i + 1) (j + 1)
   | .mem i j => .mem (i + 1) (j + 1)
-  | .neg φ => .neg (rel φ)
-  | .and φ ψ => .and (rel φ) (rel ψ)
-  | .ex i φ => .ex (i + 1) (.and (.mem (i + 1) 0) (rel φ))
+  | .neg φ => .neg (rl φ)
+  | .and φ ψ => .and (rl φ) (rl ψ)
+  | .ex i φ => .ex (i + 1) (.and (.mem (i + 1) 0) (rl φ))
 
-theorem rel_d0 (φ : Fm) : IsD0 (rel φ) := by
-  induction φ with
-  | eq i j => exact .eq _ _
-  | mem i j => exact .mem _ _
-  | neg _ ih => exact .neg ih
-  | and _ _ ih ih' => exact .and ih ih'
-  | ex i _ ih => exact .bex (Nat.succ_ne_zero i) ih
+theorem rl_d0 (φ : Fm) : IsD0 (rl φ) := by
+  induction φ <;> constructor <;> first | assumption | exact Nat.succ_ne_zero _
 
-theorem rel_fv (φ : Fm) : ∀ i ∈ (rel φ).fv, i = 0 ∨ ∃ j ∈ φ.fv, j + 1 = i := by
-  induction φ with
-  | eq a b => intro i hi; simp only [rel, Fm.fv, Finset.mem_insert, Finset.mem_singleton] at hi ⊢; aesop
-  | mem a b => intro i hi; simp only [rel, Fm.fv, Finset.mem_insert, Finset.mem_singleton] at hi ⊢; aesop
-  | neg a iha => exact iha
-  | and a b iha ihb =>
-    intro i hi
-    simp only [rel, Fm.fv, Finset.mem_union] at hi ⊢
-    rcases hi with hi | hi
-    · rcases iha i hi with h | ⟨j, h1, h2⟩
-      · exact .inl h
-      · exact .inr ⟨j, .inl h1, h2⟩
-    · rcases ihb i hi with h | ⟨j, h1, h2⟩
-      · exact .inl h
-      · exact .inr ⟨j, .inr h1, h2⟩
-  | ex k a iha =>
-    intro i hi
-    simp only [rel, Fm.fv, Finset.mem_erase, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hi ⊢
-    rcases hi with ⟨h0, (h | h) | h⟩
-    · exact absurd h h0
-    · exact .inl h
-    · rcases iha i h with h | ⟨j, h1, h2⟩
-      · exact .inl h
-      · exact .inr ⟨j, ⟨fun e => h0 (by rw [← h2, e]), h1⟩, h2⟩
+theorem rl_fv (φ : Fm) : ∀ i, i + 1 ∈ (rl φ).fv → i ∈ φ.fv := by
+  induction φ <;> simp [rl, Fm.fv] <;> aesop
 
-theorem rel_sat (s : A) (φ : Fm) : ∀ (v : ℕ → A) (w : ℕ → {a : A // E a s}), v 0 = s → (∀ i, v (i + 1) = (w i).1) →
-    ((rel φ).sat E v ↔ φ.sat (fun a b : {a : A // E a s} => E a.1 b.1) w) := by
+theorem rl_sat (s : A) (φ : Fm) : ∀ (v : ℕ → A) (w : ℕ → {a : A // E a s}), v 0 = s → (∀ i, v (i + 1) = (w i).1) →
+    ((rl φ).sat E v ↔ φ.sat (fun a b : {a : A // E a s} => E a.1 b.1) w) := by
   induction φ with
-  | eq i j => intro v w _ h; simp only [rel, Fm.sat, h, Subtype.ext_iff]
-  | mem i j => intro v w _ h; simp only [rel, Fm.sat, h]
-  | neg a iha => intro v w h0 h; exact not_congr (iha v w h0 h)
-  | and a b iha ihb => intro v w h0 h; exact and_congr (iha v w h0 h) (ihb v w h0 h)
-  | ex k a iha =>
+  | neg _ ih => exact fun v w h0 h => not_congr (ih v w h0 h)
+  | and _ _ ih ih' => exact fun v w h0 h => and_congr (ih v w h0 h) (ih' v w h0 h)
+  | ex k a ih =>
     intro v w h0 h
-    have key : ∀ (x : A) (hx : E x s), (rel a).sat E (Function.update v (k + 1) x) ↔
-        a.sat (fun a b : {a : A // E a s} => E a.1 b.1) (Function.update w k ⟨x, hx⟩) := by
-      intro x hx
-      refine iha _ _ (by rw [Function.update_of_ne (Nat.succ_ne_zero k).symm, h0]) fun i => ?_
-      by_cases hik : i = k
-      · subst hik; simp
-      · rw [Function.update_of_ne (by omega), Function.update_of_ne hik, h]
-    have e0 : ∀ x : A, Function.update v (k + 1) x 0 = s := fun x => by
-      rw [Function.update_of_ne (Nat.succ_ne_zero k).symm, h0]
-    simp only [rel, Fm.sat, Function.update_self, e0]
-    constructor
-    · rintro ⟨x, hx, h1⟩; exact ⟨⟨x, hx⟩, (key x hx).1 h1⟩
-    · rintro ⟨⟨x, hx⟩, h1⟩; exact ⟨x, hx, (key x hx).2 h1⟩
+    have key : ∀ x (hx : E x s), _ ↔ _ := fun x hx => ih (Function.update v (k + 1) x) (Function.update w k ⟨x, hx⟩)
+      (by rw [Function.update_of_ne (Nat.succ_ne_zero k).symm, h0]) fun i => by by_cases i = k <;> simp_all
+    simp only [rl, Fm.sat, Function.update_self, Function.update_of_ne (Nat.succ_ne_zero k).symm, h0]
+    exact ⟨fun ⟨x, hx, h1⟩ => ⟨⟨x, hx⟩, (key x hx).1 h1⟩, fun ⟨⟨x, hx⟩, h1⟩ => ⟨x, hx, (key x hx).2 h1⟩⟩
+  | _ => intro v w _ h; simp only [rl, Fm.sat, h, Subtype.ext_iff]
 
 theorem set_model (φ : Fm) (h : φ.fv = ∅) : ∃ σ : Fm, IsSigma2 σ ∧ SaysSetModel σ φ := by
-  have hc : (exs [0] (alls [] (.and (.ex 1 (.and (.mem 1 0) (.eq 1 1))) (rel φ)))).fv = ∅ := by
-    ext i
-    simp only [exs_fv, alls_fv, Fm.fv, Finset.mem_union, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton,
-      List.mem_singleton, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h1 | h1, _⟩, h2⟩
-    · omega
-    · rcases rel_fv φ i h1 with h3 | ⟨j, h3, _⟩
-      · exact h2 h3
-      · rw [h] at h3; simp at h3
-  refine ⟨_, ⟨hc, _, _, _, .and (.bex (by decide) (.eq 1 1)) (rel_d0 φ), rfl⟩, ?_⟩
-  intro A E ⟨a₀⟩
-  rw [closed_iff hc fun _ => a₀]
-  simp only [exs, alls, Fm.sat, Function.update_self, and_true]
-  refine exists_congr fun s => ?_
-  have e : ∀ x : A, Function.update (Function.update (fun _ : ℕ => a₀) 0 s) 1 x 0 = s := by
-    intro x; rw [Function.update_of_ne (by decide)]; simp
-  simp only [e]
-  refine and_congr_right ?_
-  rintro ⟨b, hb⟩
-  rw [closed_iff h (fun _ : ℕ => (⟨b, hb⟩ : {a : A // E a s})),
-    ← rel_sat s φ (fun i => if i = 0 then s else b) (fun _ => ⟨b, hb⟩) (by simp) (by simp)]
-  refine coin _ _ _ fun i hi => ?_
-  rcases rel_fv φ i hi with h3 | ⟨j, h3, _⟩
-  · subst h3; simp
-  · rw [h] at h3; simp at h3
+  have hc : (exs [0] (alls [] (.and (.ex 1 (.and (.mem 1 0) (.eq 1 1))) (rl φ)))).fv = ∅ := by
+    ext (_ | j)
+    · simp [exs, alls, Fm.fv]
+    · have := rl_fv φ j; simp_all [exs, alls, Fm.fv]
+  refine ⟨_, ⟨hc, _, _, _, .and (.bex (by decide) (.eq 1 1)) (rl_d0 φ), rfl⟩, fun A E ⟨a₀⟩ => ?_⟩
+  rw [clo_iff hc fun _ => a₀]
+  simp [exs, alls, Fm.sat]
+  refine exists_congr fun s => and_congr_right fun ⟨b, hb⟩ => ?_
+  rw [clo_iff h (fun _ => ⟨b, hb⟩), ← rl_sat s φ (fun i => if i = 0 then s else b) (fun _ => ⟨b, hb⟩) rfl fun _ => rfl]
+  exact coinc _ _ _ fun i hi => by rcases i with _ | j; simp; exact absurd (rl_fv φ j hi) (by simp [h])
 
-end OMA.P353781
-
-open OMA.P353781 in
 theorem OMA.solution : type_of% @OMA.S_mo_353781.main := by
   refine ⟨fun T S h σ hσ => ?_, set_model⟩
-  have key : SamePi2 (insert σ T) (insert σ S) := by
-    intro π hπ
+  have key : SamePi2 (insert σ T) (insert σ S) := fun π hπ => by
     obtain ⟨χ, hχ, e⟩ := imp_pi2 hσ hπ
-    rw [entails_insert e, entails_insert e]
-    exact h χ hχ
-  refine ⟨key, ?_⟩
+    have (T : Set Fm) : Entails (insert σ T) π ↔ Entails T χ :=
+      ⟨fun H A E hA hT => (e A E).2 fun hσ => H A E hA (Set.forall_mem_insert.2 ⟨hσ, hT⟩),
+        fun H A E hA hT => (e A E).1 (H A E hA (Set.forall_mem_insert.1 hT).2) (Set.forall_mem_insert.1 hT).1⟩
+    rw [this, this, h χ hχ]
   obtain ⟨β, hβ, hn⟩ := bot_pi2
-  rw [consistent_iff _ hn, consistent_iff _ hn, key β hβ]
+  exact ⟨key, by rw [hn, hn, key β hβ]⟩
+
+end
