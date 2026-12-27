@@ -1,201 +1,201 @@
 import OMAReductions.R_mo_32785_R1_H2_R1
 
--- Proof of mo-32785.R1.H2.R1.H1
--- Since E is complete and inclusionInDoubleDual is a linear isometry, its range is closed.
--- Pick b0 outside the range at positive distance d > 0, and rescale b = (2 / d) • b0.
--- For any finite T in E, let M = {f in E* | forall y in T, f y = 0}.
--- By Hahn-Banach, extend b0|_M to b1 in E** with ||b1|| = ||b0|_M||;
--- then b0 - b1 vanishes on M, so it belongs to span {J y | y in T} <= range J.
--- Hence ||b0|_M|| = ||b0 - (b0 - b1)|| >= d, so ||b|_M|| >= 2 > 1, giving f in M
--- with ||f|| <= 1 and b f = 1.
+-- Step mo-32785.R1.H2.R1.H1: hypothesis H1 of reduction mo-32785.R1.H2.R1
+-- Credit: @benfavre
 
 open scoped BigOperators
 
-private lemma ext_bound {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (M : Submodule ℝ F) (b0 : StrongDual ℝ F) (c : ℝ) (hc : 0 ≤ c)
-    (h : ∀ f : M, |b0 f.val| ≤ c * ‖f.val‖) :
-    ∃ b1 : StrongDual ℝ F, (∀ f : M, b1 f.val = b0 f.val) ∧ ‖b1‖ ≤ c := by
-  let g : M →L[ℝ] ℝ := b0.comp M.subtypeL
-  obtain ⟨b1, hb1_ext, hb1_norm⟩ := exists_extension_norm_eq M g
-  refine ⟨b1, fun f => hb1_ext f, ?_⟩
-  rw [hb1_norm]
-  exact g.opNorm_le_bound hc fun f => by
-    simpa [g, Real.norm_eq_abs] using h f
+namespace OMA.Proof_mo_32785_R1_H2_R1_H1
+
+private lemma ker_inter_subset_ker_imp_mem_span
+    {ι V : Type*} [DecidableEq ι] [AddCommGroup V] [Module ℝ V]
+    (s : Finset ι) (φ : ι → (V →ₗ[ℝ] ℝ)) (ψ : V →ₗ[ℝ] ℝ)
+    (h : ∀ v : V, (∀ i ∈ s, φ i v = 0) → ψ v = 0) :
+    ∃ c : ι → ℝ, ψ = ∑ i ∈ s, c i • φ i := by
+  induction s using Finset.induction_on generalizing ψ with
+  | empty =>
+    refine ⟨fun _ => 0, ?_⟩
+    ext v
+    simp [h v (fun _ hi => by simp at hi)]
+  | @insert a s ha ih =>
+    by_cases hdep : ∀ v : V, (∀ i ∈ s, φ i v = 0) → φ a v = 0
+    · have hs : ∀ v : V, (∀ i ∈ s, φ i v = 0) → ψ v = 0 := by
+        intro v hv
+        apply h v
+        intro i hi
+        rcases Finset.mem_insert.mp hi with rfl | his
+        · exact hdep v hv
+        · exact hv i his
+      obtain ⟨c, hc⟩ := ih ψ hs
+      refine ⟨fun i => if i = a then 0 else c i, ?_⟩
+      rw [Finset.sum_insert ha]
+      dsimp only
+      rw [if_pos rfl, zero_smul, zero_add, hc]
+      refine Finset.sum_congr rfl ?_
+      intro i hi
+      have hia : i ≠ a := fun hEq => ha (hEq ▸ hi)
+      simp [hia]
+    · push Not at hdep
+      obtain ⟨v₀, hv₀s, hv₀a⟩ := hdep
+      let lam : ℝ := ψ v₀ / φ a v₀
+      let ψ' : V →ₗ[ℝ] ℝ := ψ - lam • φ a
+      have hs' : ∀ v : V, (∀ i ∈ s, φ i v = 0) → ψ' v = 0 := by
+        intro v hv
+        let w : V := v - (φ a v / φ a v₀) • v₀
+        have hw : ∀ i ∈ insert a s, φ i w = 0 := by
+          intro i hi
+          rcases Finset.mem_insert.mp hi with rfl | his
+          · simp only [w, map_sub, map_smul, smul_eq_mul]
+            rw [div_mul_cancel₀ _ hv₀a, sub_self]
+          · simp only [w, map_sub, map_smul, smul_eq_mul, hv i his, hv₀s i his, mul_zero, sub_zero]
+        have hψw : ψ w = 0 := h w hw
+        simp only [w, map_sub, map_smul, smul_eq_mul] at hψw
+        simp only [ψ', LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, lam]
+        have hEq : φ a v / φ a v₀ * ψ v₀ = ψ v₀ / φ a v₀ * φ a v := by ring
+        linarith
+      obtain ⟨c, hc⟩ := ih ψ' hs'
+      refine ⟨fun i => if i = a then lam else c i, ?_⟩
+      rw [Finset.sum_insert ha]
+      dsimp only
+      rw [if_pos rfl]
+      have hsum : ∑ i ∈ s, (if i = a then lam else c i) • φ i = ∑ i ∈ s, c i • φ i := by
+        refine Finset.sum_congr rfl ?_
+        intro i hi
+        have hia : i ≠ a := fun hEq => ha (hEq ▸ hi)
+        simp [hia]
+      rw [hsum, ← hc]
+      ext v
+      simp [ψ']
+
+private lemma exists_pos_norm_dist_of_isClosed
+    {X : Type*} [NormedAddCommGroup X] {S : Set X} (hS : IsClosed S) {b₀ : X} (hb₀ : b₀ ∉ S) :
+    ∃ r : ℝ, 0 < r ∧ ∀ s ∈ S, r ≤ ‖b₀ - s‖ := by
+  obtain ⟨r, hrpos, hrball⟩ := Metric.isOpen_iff.mp hS.isOpen_compl b₀ hb₀
+  refine ⟨r, hrpos, fun s hs => ?_⟩
+  by_contra hlt
+  push Not at hlt
+  have hmem : s ∈ Metric.ball b₀ r := by
+    rw [Metric.mem_ball, dist_eq_norm, norm_sub_rev]
+    exact hlt
+  exact hrball hmem hs
+
+private lemma exists_large_on_subspace
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (W : Subspace ℝ F) (b : StrongDual ℝ F)
+    (h : ∀ g : StrongDual ℝ F, (∀ x : W, g x = b x) → (2 : ℝ) ≤ ‖g‖) :
+    ∃ f₀ : W, ‖f₀.1‖ < ‖b f₀.1‖ := by
+  let bW : StrongDual ℝ W := b.comp W.subtypeL
+  obtain ⟨g, hgeq, hgnorm⟩ := exists_extension_norm_eq W bW
+  have hg2 : (2 : ℝ) ≤ ‖g‖ := h g (fun x => hgeq x)
+  by_contra hall
+  push Not at hall
+  have hle1 : ‖bW‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound bW zero_le_one (fun f₀ => ?_)
+    simpa [bW, one_mul] using hall f₀
+  linarith
+
+end OMA.Proof_mo_32785_R1_H2_R1_H1
 
 theorem OMA.solution : OMA.R_mo_32785_R1_H2_R1.H1 := by
-  intro E _ _ _ hnsurj
   classical
-  let J : E →ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ E) := NormedSpace.inclusionInDoubleDualLi ℝ
-  have hnot_all : ∃ b0 : StrongDual ℝ (StrongDual ℝ E), b0 ∉ Set.range J := by
+  intro E _ _ _ hnsurj
+  let J : E →L[ℝ] StrongDual ℝ (StrongDual ℝ E) := NormedSpace.inclusionInDoubleDual ℝ E
+  have hisom : Isometry J := (NormedSpace.inclusionInDoubleDualLi (E := E) ℝ).isometry
+  have hclosed : IsClosed (Set.range J) := hisom.isUniformInducing.isComplete_range.isClosed
+  have hnotmem : ∃ b₀ : StrongDual ℝ (StrongDual ℝ E), b₀ ∉ Set.range J := by
     by_contra h
     push Not at h
     exact hnsurj h
-  obtain ⟨b0, hb0⟩ := hnot_all
-  have hclosed : IsClosed (Set.range J) := by
-    rw [← isOpen_compl_iff]
-    rw [show IsOpen (Set.range J)ᶜ ↔ ∀ z ∈ (Set.range J)ᶜ, ∃ ε > 0, Metric.ball z ε ⊆ (Set.range J)ᶜ from
-      by convert Metric.isOpen_iff (s := (Set.range J)ᶜ)]
-    intro z hz
-    by_contra! hbad
-    have hex_n : ∀ n : ℕ, ∃ y : E, dist (J y) z < 1 / ((n : ℝ) + 1) := by
-      intro n
-      have hnsub := hbad (1 / ((n : ℝ) + 1)) (by positivity)
-      obtain ⟨w, hw_ball, hw_mem⟩ := Set.not_subset.mp hnsub
-      have hw_r : w ∈ Set.range J := by simpa using hw_mem
-      obtain ⟨y, rfl⟩ := hw_r
-      exact ⟨y, by simpa [Metric.mem_ball] using hw_ball⟩
-    choose y hy using hex_n
-    have hcau_y : CauchySeq y := by
-      rw [Metric.cauchySeq_iff]
-      intro eps heps
-      obtain ⟨N, hN⟩ := exists_nat_gt (2 / eps)
-      refine ⟨N, fun m hm n hn => ?_⟩
-      rw [← J.isometry.dist_eq]
-      have hm_lt : 1 / ((m : ℝ) + 1) < eps / 2 := by
-        have h1 : 2 / eps < (m : ℝ) + 1 := by
-          have : (N : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-          linarith
-        have h2 : 2 < ((m : ℝ) + 1) * eps := (div_lt_iff₀ heps).mp h1
-        rw [div_lt_div_iff₀ (by positivity) (by norm_num : (0 : ℝ) < 2)]
-        linarith
-      have hn_lt : 1 / ((n : ℝ) + 1) < eps / 2 := by
-        have h1 : 2 / eps < (n : ℝ) + 1 := by
-          have : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-          linarith
-        have h2 : 2 < ((n : ℝ) + 1) * eps := (div_lt_iff₀ heps).mp h1
-        rw [div_lt_div_iff₀ (by positivity) (by norm_num : (0 : ℝ) < 2)]
-        linarith
-      have htr := dist_triangle (J (y m)) z (J (y n))
-      rw [dist_comm z (J (y n))] at htr
-      linarith [hy m, hy n]
-    obtain ⟨y0, hy0⟩ := cauchySeq_tendsto_of_complete hcau_y
-    have hdist0 : dist (J y0) z = 0 := by
-      refine le_antisymm ?_ dist_nonneg
-      refine le_of_forall_pos_le_add fun eps heps => ?_
-      rw [zero_add]
-      obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.mp hy0 (eps / 2) (by linarith)
-      obtain ⟨N2, hN2⟩ := exists_nat_gt (2 / eps)
-      let n := max N1 N2
-      have h1 : dist (J y0) (J (y n)) < eps / 2 := by
-        rw [J.isometry.dist_eq, dist_comm]
-        exact hN1 n (le_max_left _ _)
-      have h2 : dist (J (y n)) z < eps / 2 := by
-        have hlt : 2 / eps < (n : ℝ) + 1 := by
-          have : (N2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_max_right N1 N2
-          linarith
-        have hm : 2 < ((n : ℝ) + 1) * eps := (div_lt_iff₀ heps).mp hlt
-        have hn_lt : 1 / ((n : ℝ) + 1) < eps / 2 := by
-          rw [div_lt_div_iff₀ (by positivity) (by norm_num : (0 : ℝ) < 2)]
-          linarith
-        exact (hy n).trans hn_lt
-      exact (dist_triangle (J y0) (J (y n)) z).trans (by linarith)
-    exact hz ⟨y0, dist_eq_zero.mp hdist0⟩
-  have hne : (Set.range J).Nonempty := ⟨J 0, 0, rfl⟩
-  let d : ℝ := Metric.infDist b0 (Set.range J)
-  have hd_pos : 0 < d := (hclosed.notMem_iff_infDist_pos hne).mp hb0
-  let b : StrongDual ℝ (StrongDual ℝ E) := (2 / d) • b0
-  refine ⟨b, fun T => ?_⟩
-  let P : StrongDual ℝ E →ₗ[ℝ] (T → ℝ) :=
-    { toFun := fun f y => f y.val
-      map_add' := fun f g => by ext y; rfl
-      map_smul' := fun r f => by ext y; rfl }
-  let M : Submodule ℝ (StrongDual ℝ E) := LinearMap.ker P
-  have hex_f : ∃ f : M, d / 2 < |b0 f.val| ∧ ‖f.val‖ ≤ 1 := by
-    by_contra h
-    push Not at h
-    have hbd_all : ∀ f : M, |b0 f.val| ≤ d / 2 * ‖f.val‖ := by
-      intro f
-      by_cases hfz : ‖f.val‖ = 0
-      · have hf0 : f.val = 0 := norm_eq_zero.mp hfz
-        simp [hf0]
-      · have hf_pos : 0 < ‖f.val‖ := lt_of_le_of_ne (norm_nonneg f.val) (Ne.symm hfz)
-        let g : M := (‖f.val‖)⁻¹ • f
-        have hg_norm : ‖g.val‖ ≤ 1 := by
-          change ‖(‖f.val‖)⁻¹ • f.val‖ ≤ 1
-          rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hf_pos),
-            inv_mul_cancel₀ hf_pos.ne']
-        have h1 : |b0 g.val| ≤ d / 2 := by
-          by_contra hgt
-          push Not at hgt
-          exact (not_lt_of_ge hg_norm) (h g hgt)
-        have h2 : |b0 g.val| = (‖f.val‖)⁻¹ * |b0 f.val| := by
-          change |b0 ((‖f.val‖)⁻¹ • f.val)| = _
-          rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hf_pos)]
-        rw [h2] at h1
-        have := mul_le_mul_of_nonneg_left h1 hf_pos.le
-        field_simp [hf_pos.ne'] at this
-        linarith
-    obtain ⟨b1, hb1_ext, hb1_le⟩ := ext_bound M b0 (d / 2) (by linarith) hbd_all
-    have hdiff_ker : ∀ f : StrongDual ℝ E, P f = 0 → (b0 - b1) f = 0 := by
-      intro f hf
-      have h1 := hb1_ext ⟨f, hf⟩
-      change b1 f = b0 f at h1
-      change b0 f - b1 f = 0
-      linarith
-    have hker_le : LinearMap.ker P ≤ LinearMap.ker (b0 - b1).toLinearMap := hdiff_ker
-    let phi_q : (StrongDual ℝ E ⧸ LinearMap.ker P) →ₗ[ℝ] ℝ :=
-      Submodule.liftQ (LinearMap.ker P) (b0 - b1).toLinearMap hker_le
-    let e_iso : (StrongDual ℝ E ⧸ LinearMap.ker P) ≃ₗ[ℝ] LinearMap.range P := P.quotKerEquivRange
-    let phi0 : LinearMap.range P →ₗ[ℝ] ℝ := phi_q.comp e_iso.symm.toLinearMap
-    obtain ⟨phi, hphi_ext⟩ := phi0.exists_extend
-    let c : T → ℝ := fun y => phi (Pi.single y 1)
-    let y0 : E := ∑ y : T, c y • y.val
-    have hdiff_eq : b0 - b1 = J y0 := by
+  obtain ⟨b₀, hb₀⟩ := hnotmem
+  obtain ⟨r, hrpos, hrdist⟩ :=
+    OMA.Proof_mo_32785_R1_H2_R1_H1.exists_pos_norm_dist_of_isClosed hclosed hb₀
+  have hdist : ∀ y : E, r ≤ ‖b₀ - J y‖ := fun y => hrdist (J y) ⟨y, rfl⟩
+  let b : StrongDual ℝ (StrongDual ℝ E) := (2 / r) • b₀
+  have hbdist : ∀ y : E, (2 : ℝ) ≤ ‖b - J y‖ := by
+    intro y
+    let u : StrongDual ℝ (StrongDual ℝ E) := b₀ - J ((r / 2) • y)
+    have h1 : b - J y = (2 / r) • u := by
       ext f
-      have hPf : P f = ∑ y : T, (f y.val) • Pi.single y (1 : ℝ) := by
-        ext z
-        simp [P, Finset.sum_apply, Pi.single_apply]
-      have h1 : (b0 - b1) f = phi (P f) := by
-        have he : e_iso (Submodule.Quotient.mk f) = ⟨P f, ⟨f, rfl⟩⟩ := rfl
-        have hsym : e_iso.symm ⟨P f, ⟨f, rfl⟩⟩ = Submodule.Quotient.mk f := by
-          rw [← he]; exact e_iso.symm_apply_apply _
-        have := congrArg (fun (q : (LinearMap.range P) →ₗ[ℝ] ℝ) => q ⟨P f, ⟨f, rfl⟩⟩) hphi_ext
-        change phi (P f) = phi0 ⟨P f, ⟨f, rfl⟩⟩ at this
-        rw [this]
-        simp [phi0, hsym, phi_q]
-      rw [h1, hPf, map_sum]
-      change (∑ y : T, phi ((f y.val) • Pi.single y 1)) = f y0
-      simp [y0, c, map_sum, map_smul, smul_eq_mul, mul_comm]
-    have hb0M_ge : d ≤ ‖b1‖ := by
-      have heq : b1 = b0 - J y0 := by
-        ext f
-        have := congrFun (congrArg DFunLike.coe hdiff_eq) f
-        change b0 f - b1 f = J y0 f at this
-        change b1 f = b0 f - J y0 f
-        linarith
-      rw [heq, ← dist_eq_norm]
-      exact Metric.infDist_le_dist_of_mem ⟨y0, rfl⟩
+      change (2 / r) * b₀ f - J y f = (2 / r) * (b₀ f - J ((r / 2) • y) f)
+      rw [map_smul]
+      change (2 / r) * b₀ f - J y f = (2 / r) * (b₀ f - (r / 2) * J y f)
+      field_simp [hrpos.ne']
+    have h2 : ‖u‖ ≤ (r / 2) * ‖b - J y‖ := by
+      apply ContinuousLinearMap.opNorm_le_iff (by positivity) |>.mpr
+      intro f
+      have hf : ‖(b - J y) f‖ ≤ ‖b - J y‖ * ‖f‖ := (b - J y).le_opNorm f
+      have heq : ‖u f‖ = (r / 2) * ‖(b - J y) f‖ := by
+        rw [h1]
+        change ‖u f‖ = (r / 2) * ‖(2 / r) * u f‖
+        rw [norm_mul, Real.norm_of_nonneg (by positivity : 0 ≤ 2 / r)]
+        field_simp [hrpos.ne']
+      rw [heq]
+      have := mul_le_mul_of_nonneg_left hf (by positivity : 0 ≤ r / 2)
+      linarith
+    have hle : r ≤ ‖u‖ := hdist ((r / 2) • y)
+    have h3 : r ≤ (r / 2) * ‖b - J y‖ := hle.trans h2
+    have h4 : (2 / r) * r ≤ (2 / r) * ((r / 2) * ‖b - J y‖) :=
+      mul_le_mul_of_nonneg_left h3 (by positivity)
+    have h5 : (2 / r) * r = (2 : ℝ) := by field_simp [hrpos.ne']
+    have h6 : (2 / r) * ((r / 2) * ‖b - J y‖) = ‖b - J y‖ := by field_simp [hrpos.ne']
     linarith
-  obtain ⟨fm, hfm_gt, hfm_norm⟩ := hex_f
-  let s : ℝ := if 0 ≤ b0 fm.val then 1 else -1
-  let f1 : M := s • fm
-  have hf1_norm : ‖f1.val‖ ≤ 1 := by
-    have hs : |s| = 1 := by dsimp only [s]; split_ifs <;> norm_num
-    change ‖s • fm.val‖ ≤ 1
-    rw [norm_smul, Real.norm_eq_abs, hs, one_mul]
-    exact hfm_norm
-  have hbf1_gt : 1 < b f1.val := by
-    have hval : b0 f1.val = |b0 fm.val| := by
-      change b0 (s • fm.val) = _
-      rw [map_smul, smul_eq_mul]
-      dsimp only [s]
-      split_ifs with h0
-      · simp [abs_of_nonneg h0]
-      · simp [abs_of_neg (lt_of_not_ge h0)]
-    change 1 < (2 / d) * b0 f1.val
-    rw [hval]
-    have hmul := mul_lt_mul_of_pos_left hfm_gt (div_pos (by norm_num : (0 : ℝ) < 2) hd_pos)
-    have hsimp : 2 / d * (d / 2) = 1 := by field_simp [hd_pos.ne']
+  refine ⟨b, fun T => ?_⟩
+  let W : Subspace ℝ (StrongDual ℝ E) :=
+    { carrier := {f : StrongDual ℝ E | ∀ y ∈ T, f y = 0}
+      add_mem' := fun hf hg y hy => by simp [hf y hy, hg y hy]
+      zero_mem' := fun y _ => by simp
+      smul_mem' := fun c f hf y hy => by simp [hf y hy] }
+  have hex : ∃ f₀ : W, ‖f₀.1‖ < ‖b f₀.1‖ := by
+    refine OMA.Proof_mo_32785_R1_H2_R1_H1.exists_large_on_subspace W b (fun g hgeq => ?_)
+    have hkill : ∀ f : StrongDual ℝ E, (∀ y ∈ T, (J y).toLinearMap f = 0) →
+        (b - g).toLinearMap f = 0 := by
+      intro f hf
+      have hfW : f ∈ W := fun y hy => by
+        simpa [J, NormedSpace.dual_def] using hf y hy
+      have hgf : g f = b f := hgeq ⟨f, hfW⟩
+      simp [hgf]
+    obtain ⟨c, hc⟩ := OMA.Proof_mo_32785_R1_H2_R1_H1.ker_inter_subset_ker_imp_mem_span
+      T (fun y => (J y).toLinearMap) (b - g).toLinearMap hkill
+    let y₀ : E := ∑ y ∈ T, c y • y
+    have hbg : b - g = J y₀ := by
+      ext f
+      have hcf := LinearMap.congr_fun hc f
+      simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+        ContinuousLinearMap.coe_coe] at hcf
+      change (b - g) f = J y₀ f
+      rw [hcf]
+      simp [y₀, map_sum, map_smul]
+    have hgEq : g = b - J y₀ := by
+      ext f
+      have hf := congrArg (fun u : StrongDual ℝ (StrongDual ℝ E) => u f) hbg
+      change b f - g f = J y₀ f at hf
+      change g f = b f - J y₀ f
+      linarith
+    rw [hgEq]
+    exact hbdist y₀
+  obtain ⟨f₀, hf₀⟩ := hex
+  have hbf0_ne : b f₀.1 ≠ 0 := by
+    intro h0
+    rw [h0, norm_zero] at hf₀
+    have hnonneg : (0 : ℝ) ≤ ‖f₀.1‖ := norm_nonneg f₀.1
     linarith
-  let t : ℝ := b f1.val
-  have ht_pos : 0 < t := by linarith
-  refine ⟨t⁻¹ • f1.val, ?_, ?_, ?_⟩
-  · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht_pos)]
-    have h1 : ‖f1.val‖ ≤ 1 := hf1_norm
-    have h2 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-    nlinarith [norm_nonneg f1.val]
-  · rw [map_smul, smul_eq_mul, inv_mul_cancel₀ ht_pos.ne']
+  let f : StrongDual ℝ E := (b f₀.1)⁻¹ • f₀.1
+  refine ⟨f, ?_, ?_, ?_⟩
+  · have hpos : 0 < |b f₀.1| := abs_pos.mpr hbf0_ne
+    have hlt : ‖f₀.1‖ < |b f₀.1| := by
+      simpa [Real.norm_eq_abs] using hf₀
+    apply ContinuousLinearMap.opNorm_le_bound f zero_le_one
+    intro x
+    rw [one_mul]
+    change ‖(b f₀.1)⁻¹ * f₀.1 x‖ ≤ ‖x‖
+    rw [norm_mul, Real.norm_eq_abs, abs_inv]
+    have hfx : ‖f₀.1 x‖ ≤ ‖f₀.1‖ * ‖x‖ := f₀.1.le_opNorm x
+    calc |b f₀.1|⁻¹ * ‖f₀.1 x‖ ≤ |b f₀.1|⁻¹ * (‖f₀.1‖ * ‖x‖) :=
+          mul_le_mul_of_nonneg_left hfx (inv_nonneg.mpr hpos.le)
+      _ ≤ |b f₀.1|⁻¹ * (|b f₀.1| * ‖x‖) := by
+          gcongr
+      _ = ‖x‖ := by field_simp [hpos.ne']
+  · simp [f, map_smul, smul_eq_mul, inv_mul_cancel₀ hbf0_ne]
   · intro y hy
-    have h0 : P f1.val = 0 := f1.property
-    have hzy : f1.val y = 0 := congrFun h0 ⟨y, hy⟩
-    simp [hzy]
+    have hfy : f₀.1 y = 0 := f₀.2 y hy
+    simp [f, hfy]

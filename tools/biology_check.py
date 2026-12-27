@@ -35,7 +35,7 @@ FIELDS = [
 ]
 VERIFY = ["lean", "certified", "reproducible", "review"]
 KEYS_REQUIRED = ["id", "title", "statement", "why_open", "references", "fields", "verify", "verify_note", "proposer"]
-KEYS_OPTIONAL = ["quantity", "authors", "year", "plain_statement"]
+KEYS_OPTIONAL = ["quantity", "authors", "year", "plain_statement", "target"]
 LIMITS = {"title": (8, 160), "statement": (80, 8000), "why_open": (40, 3000), "verify_note": (30, 1500), "quantity": (10, 600), "plain_statement": (30, 300)}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{4,70}$")
 # The patterns are written so that Python's re and JavaScript's RegExp (lib/biology-core.ts, no "u" flag) agree on every
@@ -47,6 +47,7 @@ BAD_RE = re.compile(r"<[\t\n\v\f\r ]*/?[\t\n\v\f\r ]*[a-zA-Z!]|javascript:|data:
 # what JavaScript's String.prototype.trim() removes (lengths are measured on the trimmed text, as in the form)
 JS_WS = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 MAX_BYTES = 20000
+TARGET_KEYS = {"known", "estimate", "beat", "inside", "cells"}
 PR_FOLDER = "content/biology/problems/"
 
 
@@ -136,6 +137,14 @@ def check(obj, filename, author=None, known=None):
             text("quantity")
     elif "quantity" in obj:
         errs.append("quantity: only for the certified and reproducible contracts")
+    # "target": written by the biology repository's maintainers (its tools/biology_check.py checks the values exactly);
+    # the site only needs to accept it, keep it and read its shape (lib/biology-best.ts)
+    if "target" in obj:
+        t = obj["target"]
+        if v != "certified":
+            errs.append("target: only for the certified contract")
+        elif not isinstance(t, dict) or not t or set(t) - TARGET_KEYS:
+            errs.append("target: an object with keys among " + ", ".join(sorted(TARGET_KEYS)))
     prop = obj["proposer"]
     if not isinstance(prop, str) or not LOGIN_RE.fullmatch(prop):
         errs.append("proposer: your GitHub login")

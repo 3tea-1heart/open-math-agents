@@ -2,7 +2,8 @@
 # The merger's own check on hz1 (tools/merger_hz1.py says what each mode does), sourced by tools/merger_loop.sh.
 # Repository variable MERGER_CHECK: unset or "off" (the default) -> nothing here runs and nothing changes; "shadow" ->
 # hz1 checks the heads check-proof decided, the verdicts compared (lines "MERGER_SHADOW ..."), decisions from
-# check-proof only; "hz1" -> hz1's verified accepts are queued as batch rows, check-proof decides everything else.
+# check-proof only; "hz1" -> hz1's verified accepts are queued as batch rows, check-proof decides everything else;
+# "large" -> as "hz1", but only for the large files base/.github/merger-hz1-large.tsv lists (tools/merger_hz1.py).
 # Secret LTS_MERGER_KEY (the gateway key lts-merger-1; the workflow passes no other key since 20 Dec: lanes' key for lanes only); neither
 # -> the check is skipped (said once), the merger as with off. The key goes to a file only the merger's user reads
 # ($ROOT/hz1/key) and leaves the environment, so no worker inherits it.
@@ -11,17 +12,18 @@ merger_hz1_mode() {
     ''|off) echo off ;;
     shadow) echo shadow ;;
     hz1) echo hz1 ;;
+    large) echo large ;;   # (only the heads base/.github/merger-hz1-large.tsv lists, one at a time on an idle hz1)
     *) echo invalid ;;
   esac
 }
 merger_hz1_say() { echo "$*"; echo "$(date -u +%H:%M:%S) $*" >> "$ROOT/merger_out.txt"; }
-# Sets MERGER_CHECK_MODE (off, shadow or hz1) and MERGER_HZ1_ON (1: the poller runs and check-proof's verdicts are noted)
+# Sets MERGER_CHECK_MODE (off, shadow, hz1 or large) and MERGER_HZ1_ON (1: the poller runs and check-proof's verdicts are noted)
 merger_hz1_trim() { local v=$1; v=${v#"${v%%[![:space:]]*}"}; v=${v%"${v##*[![:space:]]}"}; printf '%s' "$v"; }
 merger_hz1_setup() {
   MERGER_HZ1_ON=0
   MERGER_CHECK_MODE=$(merger_hz1_mode)
   if [[ $MERGER_CHECK_MODE == invalid ]]; then
-    merger_hz1_say "merger hz1: MERGER_CHECK is not off, shadow or hz1: taken as off"
+    merger_hz1_say "merger hz1: MERGER_CHECK is not off, shadow, hz1 or large: taken as off"
     MERGER_CHECK_MODE=off
   fi
   [[ $MERGER_CHECK_MODE != off ]] || return 0
@@ -82,7 +84,7 @@ merger_hz1_poll() {
     mapfile -d '' -t e < <(merger_hz1_env)
     # (each row spooled as it comes: an accept early in a long wave is not held for the rest of the batch)
     env "${e[@]}" python3 -I "$ROOT/base/tools/merger_hz1.py" pass 2>> "$ROOT/hz1/log.txt" \
-      > >(while IFS= read -r line; do [[ $MERGER_CHECK_MODE == hz1 ]] && printf '%s\n' "$line" | spool; done) & child=$!
+      > >(while IFS= read -r line; do [[ $MERGER_CHECK_MODE == hz1 || $MERGER_CHECK_MODE == large ]] && printf '%s\n' "$line" | spool; done) & child=$!
     wait "$child"; rc=$?; child=""
     merger_hz1_py report 2>> "$ROOT/hz1/log.txt" | while IFS= read -r line; do merger_hz1_say "$line"; done
     case $rc in
@@ -112,7 +114,7 @@ merger_hz1_stop() {  # the poller ends its pass: its batch on hz1 is cancelled (
 # verdict() (merger_loop.sh), after its worker: check-proof's own verdict for this head (the run's artifact, never the
 # batch checker's or a requeued row) and the file its review read (decision.txt), for the shadow's comparison
 merger_hz1_note_checkproof() {  # $1 pr, $2 head, $3 worker dir, $4 row mode
-  [[ ${MERGER_HZ1_ON:-0} == 1 && -z ${4:-} && $1 =~ ^[1-9][0-9]{0,8}$ && $2 =~ ^[0-9a-f]{40}$ ]] || return 0
+  [[ ${MERGER_HZ1_ON:-0} == 1 && ${MERGER_CHECK_MODE:-} != large && -z ${4:-} && $1 =~ ^[1-9][0-9]{0,8}$ && $2 =~ ^[0-9a-f]{40}$ ]] || return 0
   local v path fmode
   v=$(jq -r '.verdict // "fault" | strings' "$3/artifact/verdict.json" 2>/dev/null) || v=fault
   case $v in accepted|rejected|fault) ;; *) v=fault ;; esac

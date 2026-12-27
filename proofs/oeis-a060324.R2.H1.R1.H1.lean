@@ -9,505 +9,256 @@ theorem C2001 : ∀ n : ℕ, 2001 ≤ n → n ≤ 2500 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨83, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨71, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨83, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨43, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨61, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨31, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -515,505 +266,256 @@ theorem C2501 : ∀ n : ℕ, 2501 ≤ n → n ≤ 3000 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨71, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨59, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨43, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -1021,505 +523,256 @@ theorem C3001 : ∀ n : ℕ, 3001 ≤ n → n ≤ 3500 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨47, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨83, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨47, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨31, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -1527,505 +780,256 @@ theorem C3501 : ∀ n : ℕ, 3501 ≤ n → n ≤ 4000 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨47, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨59, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨31, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨107, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -2033,505 +1037,256 @@ theorem C4001 : ∀ n : ℕ, 4001 ≤ n → n ≤ 4500 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨61, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨89, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨113, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨101, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨53, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨43, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨83, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨59, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -2539,505 +1294,256 @@ theorem C4501 : ∀ n : ℕ, 4501 ≤ n → n ≤ 5000 → Even n →
     ∃ q : ℕ, OMA.S_oeis_a060324.Good n q := by
   intro n h1 h2 x0
   interval_cases n
-  · exact absurd x0 (by decide)
+  all_goals (try exact absurd x0 (by decide))
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨37, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨71, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨173, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨29, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨41, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨23, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨31, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨173, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨167, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨13, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨43, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨7, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨5, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨2, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨19, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨17, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨3, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
-  · exact absurd x0 (by decide)
   · exact ⟨11, by unfold OMA.S_oeis_a060324.Good; exact ⟨by norm_num, by norm_num⟩⟩
 
 end OMA.Sol_oeis_a060324_R2_H1_R1_H1

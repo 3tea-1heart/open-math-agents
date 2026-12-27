@@ -1,76 +1,28 @@
 import OMAStatements.S_mo_459000
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-open CategoryTheory.Pretriangulated
-open OMA.S_mo_459000
-
-universe v u
-
-private theorem triangleFacts {C : Type u} [Category.{v} C]
-    [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
-    [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-    {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z)
-    (h : ∃ U : Triangle C, U ∈ distTriang C ∧ U.obj₁ = X ∧ U.obj₂ = Y ∧
-      U.obj₃ = Z ∧ HEq U.mor₁ f ∧ HEq U.mor₂ g) :
-    (IsIso f → IsZero Z) ∧ (IsZero X → IsIso g) ∧
-      (IsIso g → IsZero X) ∧ (IsZero Z → IsIso f) := by
-  obtain ⟨U, hU, rfl, rfl, rfl, hf, hg⟩ := h
-  cases eq_of_heq hf
-  cases eq_of_heq hg
-  exact ⟨(U.isZero₃_iff_isIso₁ hU).2, (U.isZero₁_iff_isIso₂ hU).1,
-    (U.isZero₁_iff_isIso₂ hU).2, (U.isZero₃_iff_isIso₁ hU).1⟩
-
-private theorem zeroIhom {C : Type u} [Category.{v} C] [MonoidalCategory C]
-    [SymmetricCategory C] [MonoidalClosed C] [Preadditive C]
-    {X : C} (h : IsZero X) (M : C) : IsZero (X ⟶[C] M) := by
-  rw [IsZero.iff_id_eq_zero]
-  apply MonoidalClosed.uncurry_injective
-  let Y := (X ⟶[C] M)
-  apply (cancel_epi (β_ Y X).hom).1
-  apply MonoidalClosed.curry_injective
-  exact h.eq_of_src _ _
+-- Both halves of the recollement are the same abstract statement about two objects with zero product.
+open CategoryTheory Limits MonoidalCategory Pretriangulated MonoidalClosed
+open scoped CartesianClosed
 
 theorem OMA.solution : type_of% @OMA.S_mo_459000.main := by
-  intro C _ _ _ _ _ _ _ _ _ T hT hu ha ht hh
-  have hab := (triangleFacts _ _ (ht T.obj₁)).1 ha
-  have hba := hab.of_iso (β_ T.obj₃ T.obj₁)
-  have hb := (triangleFacts _ _ (ht T.obj₃)).2.1 hba
-  have hb' : IsIso (T.mor₂ ▷ T.obj₃) := by
-    have he : T.mor₂ ▷ T.obj₃ =
-        (β_ T.obj₃ T.obj₂).inv ≫ (T.obj₃ ◁ T.mor₂) ≫ (β_ T.obj₃ T.obj₃).hom := by
-      rw [BraidedCategory.braiding_naturality_right, Iso.inv_hom_id_assoc]
-    rw [he]
-    infer_instance
-  have facts := fun N => triangleFacts _ _ (hh N)
-  have e (N : C) : N ≅ (T.obj₂ ⟶[C] N) :=
-    by
-      rw [hu]
-      exact MonoidalClosed.unitNatIso.app N
-  have az (M : C) : IsZero (T.obj₃ ⟶[C] (T.obj₁ ⟶[C] M)) :=
-    (zeroIhom hab M).of_iso (MonoidalClosed.ihomCurryIso _ _ _).symm
-  have bz (M : C) : IsZero (T.obj₁ ⟶[C] (T.obj₃ ⟶[C] M)) :=
-    (zeroIhom hba M).of_iso (MonoidalClosed.ihomCurryIso _ _ _).symm
-  have ac (M : C) := (facts (T.obj₁ ⟶[C] M)).2.1 (az M)
-  have bc (M : C) := (facts (T.obj₃ ⟶[C] M)).2.2.2 (bz M)
-  refine ⟨hab, hba, hb, hb', ⟨(asIso (T.obj₃ ◁ T.mor₂)).symm ≪≫ eqToIso (congrArg (T.obj₃ ⊗ ·) hu)
-    ≪≫ ρ_ _⟩, ?_, ?_, ?_, ?_⟩
-  · intro M
-    letI := ac M
-    exact ⟨ac M, ⟨(asIso ((MonoidalClosed.pre T.mor₁).app (T.obj₁ ⟶[C] M))).symm ≪≫ (e _).symm⟩, az M⟩
-  · intro M
-    letI := bc M
-    exact ⟨bc M, ⟨asIso ((MonoidalClosed.pre T.mor₂).app (T.obj₃ ⟶[C] M)) ≪≫ (e _).symm⟩, bz M⟩
-  · intro N
-    have h : _ ↔ _ := ⟨(facts N).2.2.1, (facts N).2.1⟩
-    have j : (∃ M : C, Nonempty (N ≅ (T.obj₁ ⟶[C] M))) ↔ _ :=
-      ⟨fun ⟨M, ⟨i⟩⟩ => (az M).of_iso ((ihom T.obj₃).mapIso i), fun hz => by
-        letI := h.mpr hz
-        exact ⟨N, ⟨e N ≪≫ asIso ((MonoidalClosed.pre T.mor₁).app N)⟩⟩⟩
-    exact ⟨h.trans j.symm, j⟩
-  · intro N
-    have h : _ ↔ _ := ⟨(facts N).1, (facts N).2.2.2⟩
-    have j : (∃ M : C, Nonempty (N ≅ (T.obj₃ ⟶[C] M))) ↔ _ :=
-      ⟨fun ⟨M, ⟨i⟩⟩ => (bz M).of_iso ((ihom T.obj₁).mapIso i), fun hz => by
-        letI := h.mpr hz
-        exact ⟨N, ⟨e N ≪≫ (asIso ((MonoidalClosed.pre T.mor₂).app N)).symm⟩⟩⟩
-    exact ⟨h.trans j.symm, j⟩
+  rintro C _ _ _ _ _ _ _ _ _ ⟨X, _, Z, f, g, w⟩ - rfl a t h
+  have F {X Y Z : C} {f : X ⟶ Y} {g : Y ⟶ Z} : (∃ U : Triangle C, U ∈ distTriang C ∧ U.obj₁ = X ∧ U.obj₂ = Y ∧
+      U.obj₃ = Z ∧ HEq U.mor₁ f ∧ HEq U.mor₂ g) → (IsIso f ↔ IsZero Z) ∧ (IsIso g ↔ IsZero X) := by
+    rintro ⟨U, h, rfl, rfl, rfl, ⟨⟩, ⟨⟩⟩
+    exact ⟨(U.isZero₃_iff_isIso₁ h).symm, (U.isZero₁_iff_isIso₂ h).symm⟩
+  have S {A B : C} {P : C → Prop} (h : IsZero (A ⊗ B)) (p : ∀ N, P N ↔ IsZero (B ⟹ N))
+      (q : ∀ N, P N → Nonempty (N ≅ A ⟹ N)) :
+      (∀ M, P (A ⟹ M) ∧ Nonempty (A ⟹ A ⟹ M ≅ A ⟹ M) ∧ IsZero (B ⟹ A ⟹ M)) ∧
+      ∀ N, (P N ↔ ∃ M, Nonempty (N ≅ A ⟹ M)) ∧ ((∃ M, Nonempty (N ≅ A ⟹ M)) ↔ IsZero (B ⟹ N)) := by
+    have a M : IsZero (B ⟹ A ⟹ M) := .of_iso ((IsZero.iff_id_eq_zero _).2 (uncurry_injective
+      ((cancel_epi (β_ _ _).hom).1 (curry_injective (h.eq_of_src _ _))))) (ihomCurryIso _ _ _).symm
+    have j N : (∃ M, Nonempty (N ≅ A ⟹ M)) ↔ IsZero (B ⟹ N) :=
+      ⟨fun ⟨M, ⟨i⟩⟩ => (a M).of_iso ((ihom B).mapIso i), fun h => ⟨N, q N ((p N).2 h)⟩⟩
+    exact ⟨fun M => ⟨(p _).2 (a M), (q _ ((p _).2 (a M))).map .symm, a M⟩, fun N => ⟨(p N).trans (j N).symm, j N⟩⟩
+  have b := (F (t X)).1.1 a
+  have c := b.of_iso (β_ Z X)
+  have d := (F (t Z)).2.2 c
+  have u := S b (fun N => (F (h N)).2) fun N _ => ⟨unitNatIso.app N ≪≫ asIso ((pre f).app N)⟩
+  have v := S c (fun N => (F (h N)).1) fun N _ => ⟨unitNatIso.app N ≪≫ (asIso ((pre g).app N)).symm⟩
+  exact ⟨b, c, d, (NatIso.isIso_map_iff (BraidedCategory.tensorLeftIsoTensorRight Z) g).1 d,
+    ⟨(asIso (Z ◁ g)).symm ≪≫ ρ_ _⟩, u.1, v.1, u.2, v.2⟩

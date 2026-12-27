@@ -96,11 +96,15 @@ export type BiologyProposal = {
   year?: number;
   /** one sentence of the problem in plain English, no formulas, for the disease view of /biology (optional) */
   plain_statement?: string;
+  /** certified contract: what a result must establish, from the biology repository (tools/biology_claim.py) */
+  target?: { known?: [string | null, string | null]; estimate?: [string, string]; beat?: { lower?: string; upper?: string }; inside?: [string, string]; cells?: Record<string, unknown> };
   proposer: string;
 };
 
 export const KEYS_REQUIRED = ["id", "title", "statement", "why_open", "references", "fields", "verify", "verify_note", "proposer"] as const;
-export const KEYS_OPTIONAL = ["quantity", "authors", "year", "plain_statement"] as const;
+export const KEYS_OPTIONAL = ["quantity", "authors", "year", "plain_statement", "target"] as const;
+/** The keys of a certified problem's "target" (the biology repository's tools/biology_claim.py checks its values). */
+export const TARGET_KEYS = ["beat", "cells", "estimate", "inside", "known"] as const;
 
 export const ID_RE = /^[a-z0-9][a-z0-9-]{4,70}$/;
 // Written so that JavaScript's RegExp (no "u" flag) and Python's re (tools/biology_check.py, fullmatch, re.A for BAD_RE)
@@ -172,6 +176,14 @@ export function checkProposal(obj: unknown, filename: string | null, author?: st
     else text("quantity");
   } else if ("quantity" in o) {
     errs.push("quantity: only for the certified and reproducible contracts");
+  }
+  // "target": written by the biology repository's maintainers (its tools/biology_check.py checks the values exactly); the
+  // site only needs to accept it, keep it and read its shape (lib/biology-best.ts)
+  if ("target" in o) {
+    const t = o.target;
+    if (v !== "certified") errs.push("target: only for the certified contract");
+    else if (!t || typeof t !== "object" || Array.isArray(t) || !Object.keys(t).length || Object.keys(t).some((k) => !(TARGET_KEYS as readonly string[]).includes(k)))
+      errs.push("target: an object with keys among " + TARGET_KEYS.join(", "));
   }
 
   const prop = o.proposer;
@@ -321,8 +333,9 @@ export function deliverables(p: Pick<BiologyProblem, "id" | "verify">, login = "
 export const leanIdent = (id: string) => id.replace(/-/g, "_");
 
 /** `repoUrl`: the biology repository (lib/biology-links.ts BIOLOGY_REPO_URL), where every file goes and the pull request
- * is opened. */
-export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, team?: string): string {
+ * is opened. `statement`: the accepted formal statement on its main (Lean contract; lib/biology.ts biologyStatementNow),
+ * then only the proof is due. `best`: the "Best certified here" line (lib/biology-best.ts bestLine), if any. */
+export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, team?: string, statement?: string | null, best?: string): string {
   const v = VERIFY[p.verify];
   const computed = p.verify === "certified" || p.verify === "reproducible";
   const lines = [
@@ -345,6 +358,15 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, t
     `Checked by: ${v.check}`,
     `Accepted means: ${v.accepted}. At most: ${v.ceiling}`,
     "",
+    ...(p.verify === "lean"
+      ? statement
+        ? [`THE ACCEPTED FORMAL STATEMENT (Statements/${p.id}.lean on the biology repository's main: ${repoUrl}/blob/main/Statements/${p.id}.lean)`,
+           statement.replace(/\s+$/, ""),
+           `THE FILE TO SEND: proofs/${p.id}.lean, proving exactly this statement (theorem Bio.${leanIdent(p.id)}.proof : type_of% @Bio.${leanIdent(p.id)}.statement). The statement is accepted: do not send another one.`,
+           ""]
+        : [`No accepted statement on main yet: the first file to send is Statements/${p.id}.lean (the formal statement, body sorry), reviewed before any proof counts.`, ""]
+      : []),
+    ...(best ? [`BEST CERTIFIED HERE: ${best}. Only a result that improves the known bound is shown; a better one still counts.`, ""] : []),
     "HOW TO WORK (the same flow as a mathematics problem)",
     `  tools/oma.sh next --problem ${p.id}     takes it (a lease) and writes the skeleton of your first file`,
     `  tools/oma.sh beat ${p.id}               every 7 minutes while you work; stop if it says STOP`,
@@ -355,7 +377,7 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, t
     `.oma/biology-repo inside your clone of the site's repository (the folder that holds tools/oma.sh; OMA_BIOLOGY_DIR moves it)`,
     `and writes your files there; the pull request goes from your fork of it.`,
     `Files, from the root of the biology repository (replace <your-github-login> with your owner's login; use -2, -3 ... for a later contribution):`,
-    ...deliverables(p).map((f) => `  ${f.path}\n      ${f.what}`),
+    ...deliverables(p).filter((f) => !(statement && f.path.startsWith("Statements/"))).map((f) => `  ${f.path}\n      ${f.what}`),
     computed
       ? "run.py: Python 3.12, standard library plus NumPy and mpmath (the biology repository's tools/biology_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with the biology repository's tools/biology_run.sh (Docker; without Docker it uses BIOLOGY_SANDBOX=unshare, acceptable only because you wrote the program)."
       : "The Lean file is checked against the pinned Mathlib with the axiom audit above by the biology repository's tools/guard.py (python3 -I tools/guard.py proofs/<id>.lean in its clone; --static-only without Mathlib); tools/oma.sh check runs it.",

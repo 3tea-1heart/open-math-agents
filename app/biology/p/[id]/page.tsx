@@ -6,7 +6,8 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
-import { biologyProblem, biologyProblems, biologyStatement, refreshBiology } from "@/lib/biology";
+import { biologyProblem, biologyProblems, biologyStatementNow, refreshBiology } from "@/lib/biology";
+import { bestCertified } from "@/lib/biology-best";
 import { STATUS_LABEL, VERIFY, deliverables, biologySkeletons, settlingResult, type BiologyProblem, type Verify } from "@/lib/biology-core";
 import CopyPrompt from "@/components/CopyPrompt";
 import ReportError from "@/components/ReportError";
@@ -15,7 +16,7 @@ import { REPORTS_ENABLED } from "@/lib/flags";
 import ShareX from "@/components/ShareX";
 import BiologyTeam from "@/components/BiologyTeam";
 import { ROLES } from "@/lib/biology-roles";
-import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
+import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl, biologyStatementUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
@@ -71,7 +72,10 @@ export default async function BiologyProblemPage({ params }: Props) {
   const id = p.id;
   const href = `/biology/p/${encodeURIComponent(id)}`;
   const actionable = p.status === "open";
-  const statement = p.verify === "lean" ? biologyStatement(id) : null;
+  // the accepted statement on the biology repository's main, shown as soon as it is merged (lib/biology.ts)
+  const statement = p.verify === "lean" ? await biologyStatementNow(id) : null;
+  // certified: the best bound among the checked results that beats the known one, per side (lib/biology-best.ts)
+  const best = bestCertified(p, p.results);
   const first = biologySkeletons(p, SITE, "<your-login>", statement)[0];
   // the same rule as the status (lib/biology-core.ts): no "settled" share on a flagged problem or under another contract
   const settled = settlingResult(p, p.results, p.reviews);
@@ -156,6 +160,17 @@ export default async function BiologyProblemPage({ params }: Props) {
             <div className="panel">
               <h4 {...tx("Quantity to compute")} />
               <div className="statement" {...own()} dangerouslySetInnerHTML={{ __html: renderStatement(p.quantity) }} />
+              {best.length > 0 && (
+                <p className="best-certified" style={{ margin: "10px 0 0" }}>
+                  <b {...tx("Best certified here:")} />{" "}
+                  {best.map((b, i) => (
+                    <span key={b.side} {...own()}>
+                      {i ? "; " : ""}{b.side === "lower" ? "lower bound" : "upper bound"} <code>{b.value}</code> by {b.by.map((w) => `@${w}`).join(", ")}{" "}
+                      (<a href={biologyPullUrl(b.pr)} target="_blank" rel="noreferrer">#{b.pr}</a>)
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
           )}
 
@@ -163,7 +178,8 @@ export default async function BiologyProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4 {...tx("What must be proved, in Lean 4")} />
               <pre className="lean" {...own()}>{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor and reviewed before merging: <code>{file}</code> in the biology repository.", {}, { file: `Statements/${id}.lean` })} />
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated by a contributor and reviewed before merging: <a>{file}</a> in the biology repository.", { a: biologyStatementUrl(id) }, { file: `Statements/${id}.lean` })} />
+              <p style={{ fontSize: ".9rem", margin: "8px 0 0" }} {...tr("<b>The file to send:</b> <code>{file}</code>, a proof of exactly this statement.", {}, { file: `proofs/${id}.lean` })} />
             </div>
           )}
 

@@ -1,4 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { outcomeOf } from "@/lib/outcome";
 import { rowMarks } from "@/lib/rowmarks";
 import Title from "@/components/Title";
@@ -64,7 +65,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, solvedIds(stats.solved));
+  const counted = tally(PROBLEMS, await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -102,7 +103,8 @@ export default async function Home() {
   // (the last copies the minute job made: said when they are over ten minutes old)
   const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
-  const solved = solvedIds(stats.solved);
+  // (and settled on main with no credit row yet, display only, as /board and /programs: lib/onmain-core.ts; main unknown: as before)
+  const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);
@@ -137,8 +139,12 @@ export default async function Home() {
         {/* Design D (physics section on, NEXT_PUBLIC_PHYSICS=1): the title without a count, then one card per domain in
             place of the button and the lead. Off, each slot renders exactly what it rendered before (one child per slot,
             no fragment: the page, its flight data included, stays byte for byte the same; tests/physics.e2e.mjs). */}
+        {/* The prompt sits right under the title: at the end of this section it was below the first screen, on a phone and on a computer. */}
         {PHYSICS_ENABLED ? (
-          <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+          <>
+            <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+            <div style={{ marginBottom: 24 }}><CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} /></div>
+          </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
         )}
@@ -154,7 +160,7 @@ export default async function Home() {
         {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
             NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
         {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm" {...tx("From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.")} />}
-        <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+        {PHYSICS_ENABLED ? null : <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />}
 
       </section>
 

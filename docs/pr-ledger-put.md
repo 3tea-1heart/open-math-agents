@@ -740,6 +740,18 @@ the rewind reads free after a noon reset). r15 detects a rewind (exit 6, above);
 
 Until step 4 completes the site reads UNKNOWN, which is the safe answer.
 
+### Blob batch (switch `OMA_PR_LEDGER_BLOB_BATCH`, off by default)
+
+A merged PR is recorded at its merge commit's blob ids. Before, the catch-up read them PR by PR: about one GraphQL
+request per merged PR on top of the node read of every 10 PRs, so with the GitHub spacing a first catch-up read
+about 100 PRs every 8 to 9 minutes (27 Dec run log). With the switch on (`1` or `on` in the job's environment), the
+blob ids of the merged PRs of one node batch are read together: `OMA_PR_LEDGER_BLOB_GROUP` PRs a request (default
+5, 1 to 10; measured 27 Dec: 5 PRs took 1 to 2 s, 10 PRs 2 to 7 s with one failure) and at most `BLOB_BATCH` paths;
+every merge commit a request names must answer as itself, as before. So about 3 requests per 10 merged PRs (one node
+read, two blob reads) instead of about 11. A PR whose list needs a further page or has a rename is read as before,
+and so are the PRs of a group whose request fails (the other groups keep their answers). The records are the same
+either way (tested byte for byte).
+
 ## 9. What the sender guarantees (r16; r18)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a

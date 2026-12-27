@@ -31,10 +31,10 @@ globalThis.__csGlob = (pattern) => state.glob[pattern] ?? {};
 const STUBS = {
   "server-only": "",
   "@/lib/physics": `export const physicsProblems = () => [], physicsProblem = () => null, physicsStatement = () => null;`,
-  "@/lib/biology": `export const biologyProblems = () => [], biologyProblem = () => null, biologyStatement = () => null;`,
+  "@/lib/biology": `export const biologyProblems = () => [], biologyProblem = () => null, biologyStatement = () => null, biologyStatementNow = async () => null;`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true;`,
-  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off";`,
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
