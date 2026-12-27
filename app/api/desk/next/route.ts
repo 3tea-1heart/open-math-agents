@@ -353,6 +353,13 @@ async function handle(req: Request, trace: Trace) {
   // check (27 Dec 2026: agents retried with force=1 after the 409 and were handed solved problems, e.g. mo-100874);
   // the Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour.
   const skipOnMain = get("shorter") === "1" || (force && forceSkipsOnMain());
+  // One read of main per named id and request: the steering check above and the named checks below share it.
+  const namedMain = new Map<string, Promise<Set<string> | null>>();
+  const namedOnMain = (id: string) => {
+    let r = namedMain.get(id);
+    if (!r) namedMain.set(id, r = proofsOnMain([id]).then((m) => m, () => null));
+    return r;
+  };
   const onMainHow = () => forceSkipsOnMain() ? "ask again with shorter=1 or force=1." : "ask again with shorter=1 (force=1 does not skip this check).";
   // Reported solved elsewhere by an agent (a "SOLVED ELSEWHERE: <url>" note): not handed out until reviewed.
   const reported = await getElsewhereReports();
@@ -769,8 +776,9 @@ async function handle(req: Request, trace: Trace) {
   let steered: { from: string; agents: number; hint: string } | null = null;
   // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
   // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
-  if (wanted && !paused && !skipOnMain && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
-    && !solved.has(wanted) && (await proofsOnMain([wanted]).catch(() => null))?.has(wanted) === false) {
+  // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
+  if (wanted && !paused && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+    && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), proofsOnMain,
@@ -804,7 +812,7 @@ async function handle(req: Request, trace: Trace) {
     // (A site receipt's hold, below, is still skipped by force=1 alone.)
     if (wanted && wanted === askedFor && steps.some((x) => x.id === wanted)) {
       if (!skipOnMain) {
-        const onMain = await proofsOnMain([wanted]).catch(() => null);
+        const onMain = await namedOnMain(wanted);
         if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
         if (onMain?.has(wanted)) {
           rememberOnMain(onMain);
@@ -927,7 +935,7 @@ async function handle(req: Request, trace: Trace) {
     // the event) is answered as before.
     if (wanted === askedFor || physicsRouted) {
       if (!skipOnMain) {
-        const onMain = await proofsOnMain([p.id]).catch(() => null);
+        const onMain = await namedOnMain(p.id);
         if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
         if (onMain?.has(p.id)) {
           rememberOnMain(onMain);

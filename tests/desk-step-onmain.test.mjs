@@ -14,7 +14,7 @@ globalThis.__deskStub = state;
 
 const STUBS = {
   // the site's index of main (lib/mainindex.ts): the files a test puts in onMain; null (no usable index) when onMain is null
-  "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => { globalThis.__deskStub.reads = (globalThis.__deskStub.reads ?? 0) + 1;
+  "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => { globalThis.__deskStub.reads = (globalThis.__deskStub.reads ?? 0) + 1; (globalThis.__deskStub.readPaths ??= []).push(...paths);
     return globalThis.__deskStub.onMain === null ? null : { files: new Set(paths.filter((p) => globalThis.__deskStub.onMain.includes(p))) }; };`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
@@ -215,6 +215,37 @@ test("a crowded problem whose own proof is on main is not steered to one of its 
     assert.equal(r.status, 200);
     assert.equal(r.body.problem.id, A);
     assert.equal(r.body.steered, undefined);
+  } finally {
+    state.live = undefined;
+  }
+});
+
+test("rollback mode: force=1 on a crowded problem not on main still steers to its open step, as before", async () => {
+  state.live = new Map([[A, 6]]);
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    reset([]);
+    const r = await ask(`problem=${A}&force=1`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, STEP_A);
+    assert.equal(r.body.steered?.from, A);
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+    state.live = undefined;
+  }
+});
+
+test("a crowded problem with no open step to steer to: main is read once for it, not again by the named check", async () => {
+  state.live = new Map([[A, 6]]);
+  try {
+    for (const q of [`problem=${A}`, `problem=${A}&force=1`]) {
+      reset([`proofs/${STEP_A}.lean`]);
+      state.readPaths = [];
+      const r = await ask(q);
+      assert.equal(r.status, 200, q);
+      assert.equal(r.body.problem.id, A, q);
+      assert.equal(state.readPaths.filter((x) => x === `proofs/${A}.lean`).length, 1, q);
+    }
   } finally {
     state.live = undefined;
   }
