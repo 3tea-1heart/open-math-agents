@@ -1,17 +1,17 @@
-// Proved on main, display only (27 Dec 2026, lib/onmain-core.ts): a problem or step whose proofs/<id>.lean is in main's index but
-// which has no credit row yet is shown as proved, not "find a proof"; a step under a proved parent too; an index that cannot be read
+// Settled on main (a proof or an OMA.disproof in proofs/<id>.lean), display only (27 Dec 2026, lib/onmain-core.ts): a problem or step whose proofs/<id>.lean is in main's index but
+// which has no credit row yet is shown as settled, not "find a proof"; a step under a settled parent too; an index that cannot be read
 // changes nothing (today's display). And the D1 store's mainProofIds: every proof id of the usable index, paged, null when stale.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { proofIdOfPath, provedOnMainBy, withOnMain, STEP_RE } from "../lib/onmain-core.ts";
+import { proofIdOfPath, provedOnMainBy, withOnMain, selfAndAncestors, STEP_RE } from "../lib/onmain-core.ts";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 
 test("STEP_RE is lib/steps.ts's", () => {
   assert.ok(readFileSync(new URL("../lib/steps.ts", import.meta.url), "utf8").includes(`export const STEP_RE = ${STEP_RE};`));
 });
 
-test("a proof on main with no credit row: proved for the pages and the lists", () => {
+test("a result on main with no credit row: settled for the pages and the lists", () => {
   const solved = new Set(["mo-1"]);                    // credit rows
   const onMain = new Set(["mo-1", "mo-310005"]);       // main's index
   assert.equal(provedOnMainBy("mo-310005", onMain), "mo-310005");
@@ -24,12 +24,14 @@ test("a proof on main with no credit row: proved for the pages and the lists", (
   assert.equal(proofIdOfPath("statements/mo-1.lean"), null);
 });
 
-test("steps: its own proof on main, or any proved ancestor", () => {
+test("steps: its own result on main, or any settled ancestor", () => {
   const onMain = new Set(["mo-470036", "mo-9.R1.H2"]);
   assert.equal(provedOnMainBy("mo-470036.R3.H1", onMain), "mo-470036");
   assert.equal(provedOnMainBy("mo-470036.R3.H1.R1.H4", onMain), "mo-470036");
   assert.equal(provedOnMainBy("mo-9.R1.H2", onMain), "mo-9.R1.H2");
   assert.equal(provedOnMainBy("mo-9.R1.H2.R4.H1", onMain), "mo-9.R1.H2");
+  assert.deepEqual(selfAndAncestors("mo-9.R1.H2.R4.H1"), ["mo-9.R1.H2.R4.H1", "mo-9.R1.H2", "mo-9"]);
+  assert.deepEqual(selfAndAncestors("mo-9"), ["mo-9"]);
   assert.equal(provedOnMainBy("mo-9.R1.H3", onMain), null, "a sibling step is still open");
   assert.equal(provedOnMainBy("mo-9", onMain), null, "a proved step does not prove its parent");
 });
@@ -56,7 +58,7 @@ function d1(db) {   // as tests/mainindex.test.mjs
   return { prepare: (sql) => mk(sql, []), async batch(stmts) { db.exec("BEGIN"); try { const out = stmts.map((s) => s._run()); db.exec("COMMIT"); return out; } catch (e) { db.exec("ROLLBACK"); throw e; } } };
 }
 
-test("mainProofIds: every proof id of the usable index (problems and steps, not statements); null when stale or unread", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+test("mainProofIds (the lists) and mainSnapshot on an id's own paths (its page and brief): every proof id of the usable index (problems and steps, not statements); null when stale or unread", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
   const T0 = new Date("2026-12-27T10:00:00Z");
@@ -74,7 +76,13 @@ test("mainProofIds: every proof id of the usable index (problems and steps, not 
   const set = new Set(ids);
   assert.ok(set.has("mo-0") && set.has(`mo-${n - 1}`) && set.has("mo-7.R1.H2") && !set.has("mo-1.lean"));
   assert.equal(provedOnMainBy("mo-7.R1.H2.R2.H1", set), "mo-7.R1.H2", "the nearest proved ancestor");
+  // a page's read (lib/onmainset.ts provedOnMain): only the id's own paths, nearest settled one first
+  const page = async (id) => { const chain = selfAndAncestors(id); const snap = await s.mainSnapshot(chain.map((x) => `proofs/${x}.lean`), T0, 3600_000); return snap ? chain.find((x) => snap.files.has(`proofs/${x}.lean`)) ?? null : null; };
+  assert.equal(await page("mo-7.R1.H2.R2.H1"), "mo-7.R1.H2");
+  assert.equal(await page("mo-1.R1.H1"), "mo-1");
+  assert.equal(await page(`mo-${n + 5}`), null);
   assert.equal(await s.mainProofIds(new Date(T0.getTime() + 2 * 3600_000), 3600_000), null, "older than the limit: unknown");
+  assert.equal(await s.mainSnapshot(["proofs/mo-1.lean"], new Date(T0.getTime() + 2 * 3600_000), 3600_000), null, "the page too");
   db.exec("DROP TABLE main_files");
   assert.equal(await s.mainProofIds(T0), null, "an error: unknown, never thrown");
 });

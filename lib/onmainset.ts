@@ -1,5 +1,5 @@
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
-import { provedOnMainBy, withOnMain } from "@/lib/onmain-core";
+import { selfAndAncestors, withOnMain } from "@/lib/onmain-core";
 
 /**
  * The ids (problems and steps) whose proofs/<id>.lean is in main's index, for the pages and lists (lib/onmain-core.ts says why).
@@ -45,9 +45,29 @@ export async function proofsOnMainSoon(ms = 3_000): Promise<ReadonlySet<string> 
   }
 }
 
-/** What proves `id` on main (itself or a step's ancestor), or null (none, or not known now). */
-export async function provedOnMain(id: string, ms?: number): Promise<string | null> {
-  return provedOnMainBy(id, await proofsOnMainSoon(ms));
+/**
+ * What settles `id` on main (itself or a step's nearest ancestor), or null (none, or not known now: today's display). For one page or
+ * brief: ONE indexed read of the id's own few paths (store.mainSnapshot), never the whole set, which only the lists need (memory).
+ */
+export async function provedOnMain(id: string, ms = 3_000): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const read = async (): Promise<string | null> => {
+    try {
+      const { submitStore } = await import("@/lib/submitenv");
+      const store = submitStore();
+      if (!store) return null;
+      const chain = selfAndAncestors(id);
+      const snap = await store.mainSnapshot(chain.map((x) => `proofs/${x}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
+      return snap ? chain.find((x) => snap.files.has(`proofs/${x}.lean`)) ?? null : null;
+    } catch {
+      return null;
+    }
+  };
+  try {
+    return await Promise.race([read(), new Promise<null>((res) => { timer = setTimeout(() => res(null), ms); })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The lists' solved set: the credit rows' and main's (lib/onmain-core.ts withOnMain); the same set when main's is not known. */

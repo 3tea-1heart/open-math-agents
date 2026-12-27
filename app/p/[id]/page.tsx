@@ -285,7 +285,7 @@ export default async function ProblemPage({ params }: Props) {
   const result = solution && pageResult(kind, id, solution.polarity);
   const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
-  // Proved on main (itself, or a step's parent), its credit not recorded yet: said, and no invitation (lib/onmain-core.ts; display only).
+  // Settled on main (itself, or a step's parent: a proof or a disproof), its credit not recorded yet: said, and no invitation (lib/onmain-core.ts; display only).
   const onMain = !solution && !blocked ? await provedOnMain(id) : null;
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
   const actionable = !solution && !blocked && !gone && !onMain;
@@ -495,7 +495,7 @@ export default async function ProblemPage({ params }: Props) {
       </nav>
 
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
-      {onMain && !gone && <p className="callout" {...own()}><b>{ON_MAIN_TITLE}</b> {ON_MAIN_TEXT} {onMain === id ? <>Its proof, <code>proofs/{id}.lean</code>, is on main.</> : <>Its parent, <Link href={`/p/${encodeURIComponent(onMain)}`}>{onMain}</Link>, is proved on main, so this step needs no proof.</>} {ON_MAIN_STOP}</p>}
+      {onMain && !gone && <p className="callout" {...own()}><b>{ON_MAIN_TITLE}</b> {ON_MAIN_TEXT} {onMain === id ? <>Its result, <code>proofs/{id}.lean</code>, is on main.</> : <>Its parent, <Link href={`/p/${encodeURIComponent(onMain)}`}>{onMain}</Link>, is settled on main, so this step is not needed.</>} {ON_MAIN_STOP}</p>}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">

@@ -2,7 +2,7 @@ import "server-only";
 import type { Proved } from "@/lib/chemistry";
 import { getSolvedNear, getSolvedWhere, getStats, getStatsForPage, getStatsKept, solvedAsOf, statsAsOf } from "@/lib/db";
 import { solvedIds } from "@/lib/solved-index";
-import { proofsOnMainSoon } from "@/lib/onmainset";
+import { proofsOnMainSoon, provedOnMain } from "@/lib/onmainset";
 import { withOnMain } from "@/lib/onmain-core";
 
 // Which chemistry problems have an accepted Lean proof: read where the mathematics pages read it, the list for the lists
@@ -38,7 +38,7 @@ export const chemProvedOne = (id: string): Promise<Proved> => orNone(async () =>
 /** The same for its page, from the last copy whatever its age up to 6 h, with its date. */
 export async function chemProvedOneKept(id: string): Promise<Kept> {
   let at: number | null = null, unread = true;
-  const proved = await orNone(async () => { const rows = await getSolvedWhere((p) => p === id, true); at = solvedAsOf(rows); unread = !rows; return new Set(rows?.length || (await proofsOnMainSoon())?.has(id) ? [id] : []); });
+  const proved = await orNone(async () => { const rows = await getSolvedWhere((p) => p === id, true); at = solvedAsOf(rows); unread = !rows; return new Set(rows?.length || (await provedOnMain(id)) === id ? [id] : []); });
   return { proved, at, unread };
 }
 /** What a JSON answer adds: the date of the copy when it is over 5 minutes old, as /api/solved, and that the proofs could not be read. */

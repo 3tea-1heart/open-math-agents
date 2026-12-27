@@ -42,7 +42,7 @@ export default async function Program({ params }: Props) {
   const solved = own ?? [];
   // Counted from the stats' solved list, as on /board and the home page; the full records only name the latest solvers.
   const solvedSet = solvedIds(stats.solved);
-  // the list and its marks also leave out what is proved on main without a credit row yet (display only; the counts stay as they are)
+  // the list and its marks also leave out what is settled on main without a credit row yet (display only; the counts stay as they are)
   const listed = await solvedWithMain(solvedSet);
   // The search tabs list every problem of a kind (solved ones marked); the figures above them count what is left.
   const counts = { open: ps.filter((p) => p.kind === "open").length, unformalized: ps.filter((p) => p.kind === "unformalized").length, known: ps.filter((p) => p.kind === "known").length, warmup: ps.filter((p) => p.kind === "warmup").length };
