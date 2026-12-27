@@ -4190,9 +4190,9 @@ if (( has_accepted )); then
     fi
     # (early: this pass only plans, while it waits: yield, the merger's turn, or gap, the push gap)
     early=""; keep=0; if site_keep_on "$LIVE"; then keep=1; else KEPT=0; fi
-    RACE_THIS=$RACE_NOW; RACE_NOW=0   # (SITE_RACE_RETRY: this pass is the one retry after a race; no waits before retip)
+    RACE_THIS=${RACE_NOW:-0}; RACE_NOW=0   # (SITE_RACE_RETRY: this pass is the one retry after a race; no waits before retip)
     # the merger's turn (tools/batch_lib.sh merger_yield_for): waits of their own, in slices
-    w=$(merger_yield_for "$LIVE"); (( RACE_THIS )) && w=0
+    w=$(merger_yield_for "$LIVE"); (( ${RACE_THIS:-0} )) && w=0
     # The merger's turn is waited for SITE_LAND_YIELD_CAP (600 s) per landing at most, then the landing pushes as
     # outside any turn. merger_yield_for counts its 600 s from the newest group seen, so with groups ~3-5 min apart it
     # never ran out, and only the 90-wait cap ended it: 12 Dec 00-07Z, 7 of 11 landings missed 5-11 openings in a row
@@ -4207,7 +4207,7 @@ if (( has_accepted )); then
         yield_waits=$(( ${yield_waits:-0} + 1 )); RACE_USED=0; sleep "$w"; continue
       fi
     fi
-    w=$(gap_wait_for "$LIVE"); (( RACE_THIS )) && w=0
+    w=$(gap_wait_for "$LIVE"); (( ${RACE_THIS:-0} )) && w=0
     if [[ -z $early ]] && (( w > 0 && gap_waits < 40 )); then
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the push gap (${w}s) runs into the time kept for the checks here: the rest lands after them"; return 0; fi
       if ! time_left "$w"; then stop=deadline; log "the push gap (${w}s) runs past the run's deadline: no more pushes"; break; fi
@@ -4267,10 +4267,10 @@ if (( has_accepted )); then
     # (main as it is now, when it moved only elsewhere: the push not refused as a race; moved otherwise: planned again,
     # nothing pushed, no push counted; the loop's iters bound it)
     rt=0; retip || rt=$?
-    if (( RACE_THIS && rt != 0 )); then log "race retry: not tried ($( (( rt == 2 )) && echo "main moved this landing's paths or the commit could not be made" || echo "main could not be read")): back to the usual waits"; RACE_THIS=0; fi
+    if (( ${RACE_THIS:-0} && rt != 0 )); then log "race retry: not tried ($( (( rt == 2 )) && echo "main moved this landing's paths or the commit could not be made" || echo "main could not be read")): back to the usual waits"; RACE_THIS=0; fi
     if (( rt == 2 )); then lu_sleep 1; continue; fi
     # (SITE_RACE_RETRY: the merger's new group, the one the race lost to, weighed now, so its opening counts below)
-    if (( RACE_THIS )); then w=$(merger_yield_for "$LIVE"); if (( w > 0 )); then log "race retry: not tried (no opening after the merger's new group): back to the usual waits"; RACE_THIS=0; continue; fi; fi
+    if (( ${RACE_THIS:-0} )); then w=$(merger_yield_for "$LIVE"); if (( w > 0 )); then log "race retry: not tried (no opening after the merger's new group): back to the usual waits"; RACE_THIS=0; continue; fi; fi
     # (.github/site-land-recheck "on": the already-proved rules on the exact main pushed onto, land_recheck)
     lr=0; land_recheck || lr=$?
     if (( lr == 1 )); then KEPT=0; lu_sleep $(( LR_FAILS ? 30 : 1 )); continue; fi
@@ -4298,7 +4298,7 @@ if (( has_accepted )); then
     # (the merger's turn, again after the push was prepared: its opening may have passed meanwhile)
     merger_push_s=150
     if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then
-      (( RACE_THIS )) && log "race retry: not tried (the merger's opening passed while it was prepared)"
+      (( ${RACE_THIS:-0} )) && log "race retry: not tried (the merger's opening passed while it was prepared)"
       yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue
     fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
@@ -4314,7 +4314,7 @@ if (( has_accepted )); then
       drop_head; requeue_postponed
       [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
       log "landed ${#LANDED[@]} files in $C"
-      (( RACE_THIS )) && log "race retry: landed (${#LANDED[@]} files on ${LIVE:0:12}, no wait for the push gap or the merger's next turn)"
+      (( ${RACE_THIS:-0} )) && log "race retry: landed (${#LANDED[@]} files on ${LIVE:0:12}, no wait for the push gap or the merger's next turn)"
       RACE_USED=0
       gap_waits=0; yield_waits=0; yield_t0=0   # (the next landing waits its gap and turn again: past a cap, one push, never a burst)
       continue
@@ -4330,8 +4330,8 @@ if (( has_accepted )); then
     msg=$(printf '%s' "$out" | grep -E 'rejected|error|remote:|fatal' | head -2 | tr '\n' ' ' | tr -s ' ' | cut -c1-160)
     [[ -n $msg ]] || msg="exit $rc"
     log "push $pushes refused (${#LANDED[@]} files, $kind): $msg"
-    (( RACE_THIS )) && log "race retry: refused again ($kind): back to the usual waits"
-    if [[ $kind == race ]] && (( RACE_RETRY_ON && ! RACE_USED && ! RACE_THIS )); then
+    (( ${RACE_THIS:-0} )) && log "race retry: refused again ($kind): back to the usual waits"
+    if [[ $kind == race ]] && (( ${RACE_RETRY_ON:-0} && ! ${RACE_USED:-0} && ! ${RACE_THIS:-0} )); then
       RACE_NOW=1; RACE_USED=1; log "race retry: main moved: trying once more at once, on main as it is now"; continue
     fi
     case $kind in
