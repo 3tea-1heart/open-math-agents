@@ -79,7 +79,7 @@ theorem zeroWord (G : Grammar) (h : G.size = 0) : G.word = [] := by
   | nil => intro acc _ ha; exact ha
   | cons r rs ih =>
     intro acc hz _
-    change r.length + rs.size = 0 at hz
+    change r.length + Grammar.size rs = 0 at hz
     have er : r = [] := List.length_eq_zero_iff.mp (by omega)
     subst r
     apply ih (step acc []) (by omega)
