@@ -6095,10 +6095,10 @@ private theorem leaf_r7_e1_s11_0 : CaseRange p0 9 11 6 :=
 private theorem leaf_r7_e1_s13 : CaseRange p0 13 CaseBound 6 :=
   (joinRanges 33 (joinRanges 21 (joinRanges 15 (useBlock group11 0) (useBlock group11 1)) (useBlock group11 2)) (useBlock group11 3))
 
-private theorem leaf_e11_ge2 : ∀ e, 2 ≤ e → CaseRange (p0 ++ [(11, e)]) 13 CaseBound 5 :=
+private theorem leaf_e11_ge2 : ∀ e, 2 ≤ e → CaseNode (p0 ++ [(11, e)]) 13 5 :=
   (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (countExponent (rangeClosed_of_nodeClosed (nodeClosed_of_nondeficient (by decide) (by decide +kernel))) (endExponents (by decide) (by decide +kernel)))))))))))))
 
-private theorem leaf_e7_ge2 : ∀ e, 2 ≤ e → CaseRange (p16 ++ [(7, e)]) 9 CaseBound 6 :=
+private theorem leaf_e7_ge2 : ∀ e, 2 ≤ e → CaseNode (p16 ++ [(7, e)]) 9 6 :=
   (countExponent (useBlock group11 4) (countExponent (useBlock group11 5) (countExponent (useBlock group11 6) (countExponent (useBlock group11 7) (countExponent (useBlock group11 8) (countExponent (useBlock group11 9) (countExponent (useBlock group11 10) (countExponent (useBlock group11 11) (countExponent (useBlock group11 12) (countExponent (useBlock group11 13) (countExponent (useBlock group11 14) (countExponent (useBlock group11 15) (countExponent (useBlock group11 16) (countExponent (useBlock group11 17) (endExponents (by decide) (by decide +kernel))))))))))))))))
 
 private theorem leaf_r11 : CaseRange p16 9 13 7 :=
@@ -6164,7 +6164,9 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
           have htlt : t < CaseBound := lt_of_le_of_lt (Nat.le_of_dvd ho.pos (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp (hsub4 (t, n.factorization t) (by simp))).1)) hn
           have hcat4 : (p0 ++ [(11, n.factorization 11)]) ++ ((t, n.factorization t) :: tail'.map (fun p => (p, n.factorization p))) = primeCoordinates n := by
             rw [hsh, he3, he5, hr7, hv7, hs11]; simp only [List.map_cons]; rfl
-          exact k7_apply (fs := p0 ++ [(11, n.factorization 11)]) hn ha hprim hn0 hcat4 (decode_tailFits ho _ 13 hpair4 hsub4 hlo13) hlen4 htlt (leaf_e11_ge2 _ hv11ge2)
+          have hpcL : PrimeCoordinates (primeCoordinates n) := ⟨fun x hx => (primeCoordinates_prime_pos hx).1, primeCoordinates_pairwise n⟩
+          have hnum : number ((p0 ++ [(11, n.factorization 11)]) ++ ((t, n.factorization t) :: tail'.map (fun p => (p, n.factorization p)))) = n := by rw [hcat4]; exact primeCoordinates_prod hn0
+          exact hnum ▸ leaf_e11_ge2 _ hv11ge2 _ (decode_tailFits ho _ 13 hpair4 hsub4 hlo13) hlen4 (by rw [hcat4]; exact hpcL) (by rw [hnum]; exact hn) (by rw [hnum]; exact ha) (by rw [hnum]; exact hprim)
       · have hcat3 : p0 ++ ((s, n.factorization s) :: tail.map (fun p => (p, n.factorization p))) = primeCoordinates n := by
           rw [hsh, he3, he5, hr7, hv7]; rfl
         by_cases hs_lt11 : s < 11
@@ -6180,7 +6182,9 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
           exact k7_apply (fs := p0) hn ha hprim hn0 hcat3 (decode_tailFits ho _ 13 hpair3 hsub3 hlo13) hlen3 hslt leaf_r7_e1_s13
     · have hcat3 : (p16 ++ [(7, n.factorization 7)]) ++ ((s, n.factorization s) :: tail.map (fun p => (p, n.factorization p))) = primeCoordinates n := by
         rw [hsh, he3, he5, hr7]; rfl
-      exact k7_apply (fs := p16 ++ [(7, n.factorization 7)]) hn ha hprim hn0 hcat3 (decode_tailFits ho _ 9 hpair3 hsub3 hlo9) hlen3 hslt (leaf_e7_ge2 _ (by omega))
+      have hpcL : PrimeCoordinates (primeCoordinates n) := ⟨fun x hx => (primeCoordinates_prime_pos hx).1, primeCoordinates_pairwise n⟩
+      have hnum : number ((p16 ++ [(7, n.factorization 7)]) ++ ((s, n.factorization s) :: tail.map (fun p => (p, n.factorization p)))) = n := by rw [hcat3]; exact primeCoordinates_prod hn0
+      exact hnum ▸ leaf_e7_ge2 _ (by omega) _ (decode_tailFits ho _ 9 hpair3 hsub3 hlo9) hlen3 (by rw [hcat3]; exact hpcL) (by rw [hnum]; exact hn) (by rw [hnum]; exact ha) (by rw [hnum]; exact hprim)
   · have hlo9 : ∀ x ∈ ((r, n.factorization r) :: (s, n.factorization s) :: tail.map (fun p => (p, n.factorization p))), 9 ≤ x.1 := by
       intro x hx
       have hodd := ho.of_dvd_nat (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp (hsub2 x hx)).1)
