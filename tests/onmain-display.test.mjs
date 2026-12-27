@@ -86,3 +86,59 @@ test("mainProofIds (the lists) and mainSnapshot on an id's own paths (its page a
   db.exec("DROP TABLE main_files");
   assert.equal(await s.mainProofIds(T0), null, "an error: unknown, never thrown");
 });
+
+test("display reads main's index up to 24 h old (the desk's refusals keep 1 h); an unknown set is never kept", async () => {
+  const core = await import("../lib/onmain-core.ts");
+  assert.equal(core.ON_MAIN_DISPLAY_MAX_AGE_MS, 24 * 3600_000);
+  assert.deepEqual(core.settledOnMainJson("mo-310005"), { by: "mo-310005", title: "Already settled, on main.", text: "Credit being recorded.", stop: core.ON_MAIN_STOP });
+  const set = readFileSync(new URL("../lib/onmainset.ts", import.meta.url), "utf8");
+  assert.ok(!set.includes("ON_MAIN_MAX_AGE_MS"), "the pages never use the desk's 1 h limit");
+  assert.equal(set.split("ON_MAIN_DISPLAY_MAX_AGE_MS)").length - 1, 2, "the lists' set and one page's read");
+  assert.match(set, /cachedJSON<string\[\]>\("onmain-proofs:v2"/);
+  assert.match(set, /if \(!Array\.isArray\(got\) \|\| !got\.length\) throw new Error\(UNKNOWN\);/, "thrown, so the data centre stores nothing");
+  assert.match(set, /kept\.known \? ON_MAIN_SET_TTL_S : ON_MAIN_RETRY_S/);
+  assert.match(set, /export const ON_MAIN_RETRY_S = 30;/);
+  const desk = readFileSync(new URL("../lib/deskonmain.ts", import.meta.url), "utf8");
+  assert.match(desk, /export const ON_MAIN_MAX_AGE_MS = 3600_000;/, "the desk's limit is unchanged");
+});
+
+test("settled on main: /api/problems/<id> and lts_get_problem say settledOnMain and give no skeleton; /map, /board and /programs count it", () => {
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const api = src("app/api/problems/[id]/route.ts");
+  assert.match(api, /const by = !solution && !blocked \? await provedOnMain\(id\) : null;/);
+  assert.equal(api.split("...(onMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),").length - 1, 2, "a problem and a step");
+  assert.match(api, /await settledBy\(withStatus\(step\)\.blocked\)/);
+  const mcp = src("lib/mcp-tools.ts");
+  assert.match(mcp, /const onMainBy = solution \? null : await provedOnMain\(p\.id\);/);
+  assert.match(mcp, /\.\.\.\(onMainBy \? \{ settledOnMain: settledOnMainJson\(onMainBy\), skeleton: null, disproofSkeleton: null, reductionSkeleton: null \} : \{\}\),/);
+  assert.match(src("app/api/map/route.ts"), /withOnMain\(new Set\(solved\.map\(\(s\) => s\.problem_id\)\), onMain\)/);
+  assert.match(src("app/api/map/route.ts"), /"map-overlay:v2"/);
+  assert.match(src("app/board/page.tsx"), /const solvedSet = withOnMain\(solvedIds\(stats\.solved\), onMain\);/);
+  assert.match(src("app/board/page.tsx"), /!provedOnMainBy\(s\.id, onMain\)/);
+  assert.match(src("app/programs/page.tsx"), /const s = await solvedWithMain\(solvedIds\(stats\.solved\)\);/);
+  assert.match(src("app/programs/[source]/page.tsx"), /const t = tally\(ps, listed\);/);
+});
+
+test("/api/problems rows: a problem the desk does not hand out (a held proof of a flagged statement, any heldWhy) is not 'Open: find a proof'", () => {
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const route = src("app/api/problems/route.ts");
+  assert.match(route, /const held = await import\("@\/lib\/find"\)\.then\(\(m\) => m\.heldRowMarks\(solved\)\)\.catch\(\(\) => null\);/);
+  assert.match(route, /\.\.\.rowMarks\(solved, p\.kind, p\.id\),\n\s*\.\.\.\(held\?\.\(p\) \?\? \{\}\),/);
+  const find = src("lib/find.ts");
+  assert.match(find, /if \(state !== "held" && state !== "reported"\) return \{\};/);
+  assert.match(find, /stateText: stateLabel\(state\), stateWhy: HELD_TEXT\[heldWhy\(p, k\) \?\? "statement"\]/);
+  // and the row shows stateText in place of the kind (components/ProblemRow.tsx)
+  assert.match(src("components/ProblemRow.tsx"), /\{p\.stateText \? <span className=\{`badge/);
+});
+
+test("testers (27 Dec): the home search keeps 'Not solved yet', and a phone's Mathematics tile keeps its link's words", async () => {
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const search = src("components/Search.tsx");
+  assert.match(search, /searchCarry\(\{ kind, source, field, status \}\)\.map\(\(\[k, v\]\) => <input key=\{k\} type="hidden" name=\{k\} value=\{v\} \/>\)/);
+  assert.match(search, /const UNSOLVED_STATE: Record<string, string> = \{ open: "open", unformalized: "unstated", known: "known" \};/);
+  const words = src("lib/searchwords.ts");
+  for (const s of ["open", "unstated", "known"]) assert.ok(words.includes(`["${s}", `), `/search has the state ${s}`);
+  const { HOME_DOMAINS_PHONE_CSS: phone } = await import("../lib/home-phone-style.ts");
+  const narrow = phone.split("@media (max-width:720px){")[1];
+  assert.ok(narrow.indexOf(".domains .domain.math .go{display:block") > narrow.indexOf(".domains .domain p,.domains .domain .go{display:none}"), "after the rule that hides it");
+});

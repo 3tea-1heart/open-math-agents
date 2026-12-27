@@ -161,8 +161,9 @@ test("only the desk, the page text and the search read the list: no catalogue, p
   // Only the three catalogue sections use this helper to suppress a take prompt.
   assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good
-  // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search and the page "One step left" (lib/onestep.ts, its list of problems to show) reads it
-  assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/search/route.ts", "app/search/page.tsx", "lib/onestep.ts"]);
+  // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search, the page "One step left" (lib/onestep.ts, its list of problems to show)
+  // and the rows of /api/problems (heldRowMarks: "Not handed out now" in place of "Open: find a proof", display only) reads it
+  assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/problems/route.ts", "app/api/search/route.ts", "app/search/page.tsx", "lib/onestep.ts"]);
   // one level down, where the loader of scripts/build_data.mjs (the .json files of data/settled_elsewhere/) does not look
   assert.ok(!readdirSync(root + "data/settled_elsewhere").some((f) => f.endsWith(".json") && text(`data/settled_elsewhere/${f}`).includes('"not_handed_out"')));
   assert.match(text("scripts/build_data.mjs"), /path\.join\(ROOT, "data", "settled_elsewhere"\)\)\.filter\(\(f\) => f\.endsWith\("\.json"\)\)/);

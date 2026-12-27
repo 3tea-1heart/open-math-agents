@@ -47,7 +47,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_get_problem",
-    description: "One mathematics problem: statement, Lean source, outcome, review, solution, prize, skeletons. Steps only when include_steps is true (500 per call; pass next_steps_after back as steps_after). Read-only.",
+    description: "One mathematics problem: statement, Lean source, outcome, review, solution, prize, skeletons (none, with settledOnMain, when its proof is already on main). Steps only when include_steps is true (500 per call; pass next_steps_after back as steps_after). Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -296,8 +296,10 @@ async function getProblem(a: Obj): Promise<ToolResult> {
       : { error: "not_found", did_you_mean: null, hint: "No matching id. Search with lts_find_problems." };
     return { text: JSON.stringify(data), isError: true, data };
   }
-  const [live, near, pending] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending()]);
+  const [live, near, pending, { provedOnMain }, { settledOnMainJson }] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending(), import("@/lib/onmainset"), import("@/lib/onmain-core")]);
   const row = pending.get(id), solution = firstSolution(near.rows, id) ?? null;
+  // Settled on main with no credit row yet (lib/onmain-core.ts), as /api/problems/<id> and the page say: no skeleton then.
+  const onMainBy = solution ? null : await provedOnMain(p.id);
   const data: Obj = {
     id: p.id,
     title: p.title,
@@ -326,6 +328,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     skeleton: skeleton(p, "proof"),
     disproofSkeleton: skeleton(p, "disproof"),
     reductionSkeleton: reductionSkeleton(p),
+    ...(onMainBy ? { settledOnMain: settledOnMainJson(onMainBy), skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
     upstreamCommit: META.upstreamCommit,
     url: problemUrl(p.id),
     agentBriefUrl: `${SITE}/p/${encodeURIComponent(p.id)}/agent.txt`,

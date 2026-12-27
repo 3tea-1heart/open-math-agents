@@ -49,3 +49,14 @@ export function withOnMain(solved: ReadonlySet<string>, onMain: ReadonlySet<stri
 export const ON_MAIN_TITLE = "Already settled, on main.";   // (proof or disproof: both live in proofs/<id>.lean)
 export const ON_MAIN_TEXT = "Credit being recorded.";
 export const ON_MAIN_STOP = "Do not start on it: pick another problem (tools/oma.sh next).";
+
+/** How old main's index may be for DISPLAY (the pages, the lists, the APIs' "settledOnMain"): 24 h. A proof does not leave main, so an
+ * older index still names settled results; only the desk's and the door's refusals need the 1 h limit (lib/deskonmain.ts
+ * ON_MAIN_MAX_AGE_MS), and those keep it. (27 Dec 2026: syncs that lag over an hour made every page fall back to "find a proof".) */
+export const ON_MAIN_DISPLAY_MAX_AGE_MS = 24 * 3600_000;
+
+/** The "settledOnMain" field of /api/problems/<id> and of the MCP tool lts_get_problem: what settles it (itself or an ancestor) and the
+ * page's words. Those answers then carry no skeleton: there is nothing left to prove. */
+export function settledOnMainJson(by: string): { by: string; title: string; text: string; stop: string } {
+  return { by, title: ON_MAIN_TITLE, text: ON_MAIN_TEXT, stop: ON_MAIN_STOP };
+}

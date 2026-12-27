@@ -50,6 +50,8 @@ async function compute(sp: URLSearchParams) {
     hideSolved: sp.get("unsolved") === "1",
     solvedFilter: sp.get("solved") === "only" ? "only" : sp.get("solved") === "hide" ? "hide" : undefined,
   });
+  // (display only, failing open: without it the rows are as before)
+  const held = await import("@/lib/find").then((m) => m.heldRowMarks(solved)).catch(() => null);
   const full = sp.get("full") === "1";
   const details = full ? new Map((await getFullMany(items.map((p) => p.id))).map((f) => [f.id, f])) : null;
   const cards = details ? null : new Map((await withExcerpts(items)).map((c) => [c.id, c]));
@@ -61,6 +63,7 @@ async function compute(sp: URLSearchParams) {
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,
       ...rowMarks(solved, p.kind, p.id),
+      ...(held?.(p) ?? {}),
     })),
   };
 }
