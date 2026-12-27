@@ -1,7 +1,7 @@
 /-
-DRAFT, NOT COMPILED. Written without Lean or Mathlib at hand: no line of this file has been through a compiler.
-Names of Mathlib declarations are from memory and may be wrong. It is a working text for whoever sends
-statements/neural-code-closed-dimension-exceeds-neurons.lean, not a statement of the site. Nobody has reviewed it.
+DRAFT. It compiles with Lean 4.33.1 and Mathlib 0df444a360 (checked with the imports narrowed to the modules it uses);
+that it says exactly what the problem says still has to be reviewed. It is a working text for whoever sends
+statements/neural-code-closed-dimension-exceeds-neurons.lean, not a statement of the site.
 
 Problem: a neural code whose closed embedding dimension is finite and larger than its number of neurons.
 Source: R. Amzi Jeffs, "Open, Closed, and Non-Degenerate Embedding Dimensions of Neural Codes",

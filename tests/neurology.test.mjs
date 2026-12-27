@@ -114,7 +114,7 @@ test("no field of the list is a field people can still vote for, and the vote li
   assert.doesNotMatch(read("lib/votefields.ts"), /neurology/i);
 });
 
-test("the draft of a Lean statement is a file of its own, marked as not compiled, and the entry holds a copy of it", () => {
+test("the draft of a Lean statement is a file of its own, marked as a draft still to be reviewed, and the entry holds a copy of it", () => {
   const dir = new URL("../content/neurology/drafts/", import.meta.url);
   const files = fs.readdirSync(dir);
   assert.ok(files.length > 0 && files.every((f) => f.endsWith(".lean.txt")), "no .lean file: nothing here is taken for a statement of the site");
@@ -122,7 +122,7 @@ test("the draft of a Lean statement is a file of its own, marked as not compiled
     const id = f.slice(0, -9), p = problems.find((x) => x.id === id), text = fs.readFileSync(new URL(f, dir), "utf8");
     assert.ok(p, `${f}: no problem`);
     assert.ok(text.split("\n")[1].startsWith(DRAFT_MARK), f);
-    assert.match(text, /Nobody has reviewed it\./, f);
+    assert.match(text, /that it says exactly what the problem says still has to be reviewed\./, f);
     assert.match(text, new RegExp(`namespace OMA\\.S_${id.replaceAll("-", "_")}\\n`), f);
     assert.match(text, /\ntheorem main[\s\S]*:= by\n  sorry\n/, f);
     assert.equal(text.match(/\bsorry\b/g).length, 1, f);
