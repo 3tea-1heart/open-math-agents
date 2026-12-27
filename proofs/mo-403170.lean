@@ -10,7 +10,7 @@ theorem trans {k A B C} (h : Reachable k A B) (g : Reachable k B C) : Reachable 
   | refl => exact g
   | step h _ ih => exact .step h (ih g)
 
-theorem one {A B} (f : Term [] (.arr A B)) (h : f.size ≤ 18) : Reachable 18 A B :=
+theorem one {A B} (f : Term [] (.arr A B)) (h : f.size ≤ 18 := by norm_num [Term.size, Member.depth]) : Reachable 18 A B :=
   .step ⟨f, h⟩ .refl
 
 def Build (A : Ty) : Prop := ∀ X : Ty, Reachable 18 X (.prod X A)
@@ -22,24 +22,20 @@ theorem mp {A B} (f : Build (.arr A B)) (a : Build A) : Build B := by
     (.app (.snd (.fst (.var .here))) (.snd (.var .here))))) ?_))
   norm_num [Term.size, Member.depth]
 
-theorem bid (A : Ty) : Build (.arr A A) := by
-  intro X
-  exact one (.lam (.pair (.var .here) (.lam (.var .here)))) (by norm_num [Term.size, Member.depth])
-
 theorem bf (A B : Ty) : Build (.arr (.prod A B) A) := by
   intro X
-  exact one (.lam (.pair (.var .here) (.lam (.fst (.var .here))))) (by norm_num [Term.size, Member.depth])
+  exact one (.lam (.pair (.var .here) (.lam (.fst (.var .here)))))
 
 theorem bs (A B : Ty) : Build (.arr (.prod A B) B) := by
   intro X
-  exact one (.lam (.pair (.var .here) (.lam (.snd (.var .here))))) (by norm_num [Term.size, Member.depth])
+  exact one (.lam (.pair (.var .here) (.lam (.snd (.var .here)))))
 
 theorem comp {A B C} (f : Build (.arr B C)) (g : Build (.arr A B)) :
     Build (.arr A C) := by
   have h : Build (.arr (.arr B C) (.arr (.arr A B) (.arr A C))) := by
     intro X
     exact one (.lam (.pair (.var .here) (.lam (.lam (.lam
-      (.app (.var (.there (.there .here))) (.app (.var (.there .here)) (.var .here)))))))) (by norm_num [Term.size, Member.depth])
+      (.app (.var (.there (.there .here))) (.app (.var (.there .here)) (.var .here))))))))
   exact mp (mp h f) g
 
 theorem bscomb (A B C : Ty) :
@@ -47,24 +43,24 @@ theorem bscomb (A B C : Ty) :
   intro X
   exact one (.lam (.pair (.var .here) (.lam (.lam (.lam
     (.app (.app (.var (.there (.there .here))) (.var .here))
-          (.app (.var (.there .here)) (.var .here)))))))) (by norm_num [Term.size, Member.depth])
+          (.app (.var (.there .here)) (.var .here))))))))
 
 theorem bpair (A B C : Ty) :
     Build (.arr (.arr A B) (.arr (.arr A C) (.arr A (.prod B C)))) := by
   intro X
   exact one (.lam (.pair (.var .here) (.lam (.lam (.lam
     (.pair (.app (.var (.there (.there .here))) (.var .here))
-           (.app (.var (.there .here)) (.var .here)))))))) (by norm_num [Term.size, Member.depth])
+           (.app (.var (.there .here)) (.var .here))))))))
 
 theorem bcurry (E A B : Ty) :
     Build (.arr (.arr (.prod A E) B) (.arr E (.arr A B))) := by
   intro X
   exact one (.lam (.pair (.var .here) (.lam (.lam (.lam
-    (.app (.var (.there (.there .here))) (.pair (.var .here) (.var (.there .here))))))))) (by norm_num [Term.size, Member.depth])
+    (.app (.var (.there (.there .here))) (.pair (.var .here) (.var (.there .here)))))))))
 
 theorem bunit : Build .unit := by
   intro X
-  exact one (.lam (.pair (.var .here) .tt)) (by norm_num [Term.size, Member.depth])
+  exact one (.lam (.pair (.var .here) .tt))
 
 def env : List Ty → Ty
   | [] => .unit
@@ -80,7 +76,7 @@ theorem bterm {Γ A} (t : Term Γ A) : Build (.arr (env Γ) A) := by
   | var m => exact bvar m
   | tt =>
     intro X
-    exact one (.lam (.pair (.var .here) (.lam .tt))) (by norm_num [Term.size, Member.depth])
+    exact one (.lam (.pair (.var .here) (.lam .tt)))
   | lam t ih => exact mp (bcurry _ _ _) ih
   | app f a hf ha => exact mp (mp (bscomb _ _ _) hf) ha
   | pair a b ha hb => exact mp (mp (bpair _ _ _) ha) hb
@@ -173,7 +169,7 @@ open OMA.P_mo_403170
 theorem OMA.solution : type_of% @OMA.S_mo_403170.main := by
   have all : ∀ A : Ty, Nonempty (Term [] A) → Reachable 18 .unit A := by
     intro A ⟨t⟩
-    exact trans (mp (bterm t) bunit .unit) (one (.lam (.snd (.var .here))) (by norm_num [Term.size, Member.depth]))
+    exact trans (mp (bterm t) bunit .unit) (one (.lam (.snd (.var .here))))
   refine ⟨all, fun A h => widen (all A h), fun h => ?_, ?_, ?_⟩
   · exact Ty.noConfusion (stay h rfl)
   · exact ⟨.lam (.lam (.lam (.app (.app (.var (.there (.there .here))) (.var .here))

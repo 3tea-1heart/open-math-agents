@@ -7,13 +7,10 @@ namespace OMA.P45548
 theorem gcd_dvd_gcd (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) (v : Fin 2 → ℤ) :
     Int.gcd (v 0) (v 1) ∣
       Int.gcd ((g : Matrix (Fin 2) (Fin 2) ℤ).mulVec v 0) ((g : Matrix (Fin 2) (Fin 2) ℤ).mulVec v 1) := by
-  apply Int.dvd_gcd
-  · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  apply Int.dvd_gcd <;> (
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     exact dvd_add (dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) _)
-      (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _)
-  · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    exact dvd_add (dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) _)
-      (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _)
+      (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _))
 
 theorem orbit_rep (v : Fin 2 → ℤ) : ∃ g : Matrix.SpecialLinearGroup (Fin 2) ℤ,
     (g : Matrix (Fin 2) (Fin 2) ℤ).mulVec ![(Int.gcd (v 0) (v 1) : ℤ), 0] = v := by

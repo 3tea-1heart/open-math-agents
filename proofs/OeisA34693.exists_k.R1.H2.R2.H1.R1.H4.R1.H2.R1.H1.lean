@@ -5,229 +5,70 @@ private abbrev Row (i : ℕ) : Prop :=
   ∃ j : ℕ, 2 * j < 2*i+1 ∧ (2 * (2*i+1) * j + 1).Prime
 
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 4096 in
+section
 private theorem cases4075 (i : ℕ) (lo : 4075 ≤ i) (hi : i ≤ 4084) : Row i := by
   interval_cases i
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
+  exacts [⟨3, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4085 (i : ℕ) (lo : 4085 ≤ i) (hi : i ≤ 4094) : Row i := by
   interval_cases i
-  · exact ⟨13, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨10, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
+  exacts [⟨13, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨10, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4095 (i : ℕ) (lo : 4095 ≤ i) (hi : i ≤ 4104) : Row i := by
   interval_cases i
-  · exact ⟨23, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨15, by decide, by norm_num⟩
+  exacts [⟨23, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨15, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4105 (i : ℕ) (lo : 4105 ≤ i) (hi : i ≤ 4114) : Row i := by
   interval_cases i
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨8, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
-  · exact ⟨14, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
+  exacts [⟨6, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨8, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩, ⟨14, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4115 (i : ℕ) (lo : 4115 ≤ i) (hi : i ≤ 4124) : Row i := by
   interval_cases i
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨9, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
+  exacts [⟨6, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨9, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4125 (i : ℕ) (lo : 4125 ≤ i) (hi : i ≤ 4134) : Row i := by
   interval_cases i
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨11, by decide, by norm_num⟩
+  exacts [⟨6, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨11, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4135 (i : ℕ) (lo : 4135 ≤ i) (hi : i ≤ 4144) : Row i := by
   interval_cases i
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨14, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
+  exacts [⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨14, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4145 (i : ℕ) (lo : 4145 ≤ i) (hi : i ≤ 4154) : Row i := by
   interval_cases i
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨8, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨11, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
+  exacts [⟨3, by decide, by norm_num⟩, ⟨8, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨11, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4155 (i : ℕ) (lo : 4155 ≤ i) (hi : i ≤ 4164) : Row i := by
   interval_cases i
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨11, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨8, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
+  exacts [⟨6, by decide, by norm_num⟩, ⟨11, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨8, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4165 (i : ℕ) (lo : 4165 ≤ i) (hi : i ≤ 4174) : Row i := by
   interval_cases i
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨12, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
+  exacts [⟨5, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨12, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4175 (i : ℕ) (lo : 4175 ≤ i) (hi : i ≤ 4184) : Row i := by
   interval_cases i
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨9, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
+  exacts [⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨9, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4185 (i : ℕ) (lo : 4185 ≤ i) (hi : i ≤ 4194) : Row i := by
   interval_cases i
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨9, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
+  exacts [⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨6, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨9, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4195 (i : ℕ) (lo : 4195 ≤ i) (hi : i ≤ 4204) : Row i := by
   interval_cases i
-  · exact ⟨4, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨12, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
+  exacts [⟨4, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨12, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4205 (i : ℕ) (lo : 4205 ≤ i) (hi : i ≤ 4214) : Row i := by
   interval_cases i
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨5, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨7, by decide, by norm_num⟩
-  · exact ⟨4, by decide, by norm_num⟩
+  exacts [⟨1, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨5, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨7, by decide, by norm_num⟩, ⟨4, by decide, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases4215 (i : ℕ) (lo : 4215 ≤ i) (hi : i ≤ 4224) : Row i := by
   interval_cases i
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
+  exacts [⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨1, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨3, by decide, by norm_num⟩, ⟨2, by decide, by norm_num⟩]
+end
+end
 
 set_option maxHeartbeats 1500000 in
 private theorem allCases (i : ℕ) (lo : 4075 ≤ i) (hi : i ≤ 4224) : Row i := by

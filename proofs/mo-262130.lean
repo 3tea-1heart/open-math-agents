@@ -15,13 +15,9 @@ theorem p1a (E : CCC) (X : Type) (f : X → E.Obj) (t : CCCType X) :
   | var x => rfl
   | one => rfl
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.prodMap_id _ _
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.prodMap_id _ _
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.prodMap_id _ _)
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.expMap_id _ _
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.expMap_id _ _
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.expMap_id _ _)
 
 theorem p1a2 (E : CCC) (X : Type) (f g h : X → E.Obj)
     (α : ∀ x, Iso E (f x) (g x)) (β : ∀ x, Iso E (g x) (h x)) (t : CCCType X) :
@@ -31,13 +27,9 @@ theorem p1a2 (E : CCC) (X : Type) (f g h : X → E.Obj)
   | var x => rfl
   | one => apply iso_ext' <;> exact (E.id_comp _).symm
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.prodMap_comp _ _ _ _
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.prodMap_comp _ _ _ _
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.prodMap_comp _ _ _ _)
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.expMap_comp _ _ _ _
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.expMap_comp _ _ _ _
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.expMap_comp _ _ _ _)
 
 theorem p1a3 (E : CCC) (X : Type) (f g : X → E.Obj)
     (α : ∀ x, Iso E (f x) (g x)) (t : CCCType X) :
@@ -46,13 +38,9 @@ theorem p1a3 (E : CCC) (X : Type) (f g : X → E.Obj)
   | var x => rfl
   | one => rfl
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm])
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext'
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
-    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
+    apply iso_ext' <;> (dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm])
 
 theorem p1b (E : CCC) (X : Type) (f : X → E.Obj) (t : PosCCCType X) :
     liftPosHom E (fun x => E.id (f x)) t = E.id (evalPos E f t) := by
