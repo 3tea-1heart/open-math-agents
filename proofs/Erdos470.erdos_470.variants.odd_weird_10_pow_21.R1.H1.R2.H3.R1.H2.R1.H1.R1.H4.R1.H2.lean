@@ -6002,4 +6002,4 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       · exact (congrArg Prod.fst h).symm.le
       · exact ((List.pairwise_cons.mp hpair1).1 _ h).le
     have hq_lt : q < 7 := by omega
-    exact k7_apply hn ha hprim hn0 (by rw [hsh]; rfl) hfit hlen hq_lt (by simpa [he3] using s237)
+    exact k7_apply hn ha hprim hn0 (by rw [hsh, he3]; rfl) hfit hlen hq_lt ( s237)
