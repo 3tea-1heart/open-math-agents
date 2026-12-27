@@ -67,7 +67,9 @@ theorem main : H1 → H2 → H3 → OMA.R_OeisA191004_conjecture_1_R2.H1 := by
     rw [Finset.sum_filter, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro q _
-    by_cases hg : good q <;> simp [hg]
+    by_cases hg : good q
+    · rw [if_pos hg, if_pos hg, add_zero]
+    · rw [if_neg hg, if_neg hg, zero_add]
   have wt : (∑ q ∈ A, W q) ≤ ∑ _q ∈ A, Real.log (n : ℝ)^2 := by
     apply Finset.sum_le_sum
     intro q hq
