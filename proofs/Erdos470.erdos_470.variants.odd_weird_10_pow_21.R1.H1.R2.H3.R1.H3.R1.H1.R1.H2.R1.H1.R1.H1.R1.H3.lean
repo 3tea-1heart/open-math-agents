@@ -5897,7 +5897,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       rcases List.mem_cons.mp hc13.1 with rfl | h13r
       · rfl
       · have hlt := (List.pairwise_cons.mp hpair3).1 (13, n.factorization 13) (List.mem_map_of_mem (f := fun p => (p, n.factorization p)) h13r)
-        omega
+        dsimp at hlt; omega
     cases rest with
     | nil => simp at hlen3
     | cons t rest' =>
@@ -5908,8 +5908,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
       have hlo105 : ∀ x ∈ ((t, n.factorization t) :: rest'.map (fun p => (p, n.factorization p))), 105 ≤ x.1 := by
         intro x hx
         have hlt : 13 < x.1 := by
-          have := (List.pairwise_cons.mp hpair3).1 x (by simpa [hs13] using hx)
-          exact this
+          have h := (List.pairwise_cons.mp hpair3).1 x hx; dsimp at h; rw [hs13] at h; exact h
         rcases List.mem_cons.mp hx with rfl | hx'
         · exact ht_lo t (by simp) hlt
         · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx'
@@ -5918,6 +5917,6 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
         decode_tailFits ho _ 105 hpair4 hsub4 hlo105
       have htlt : t < CaseBound := lt_of_le_of_lt (Nat.le_of_dvd ho.pos (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp (hsub4 (t, n.factorization t) (by simp))).1)) hn
       have hcat4 : P3 ++ ((t, n.factorization t) :: rest'.map (fun p => (p, n.factorization p))) = primeCoordinates n := by
-        rw [hsh, he3, he5, hr7, hv7, hs13, hc13.2]; rfl
+        rw [hsh, he3, he5, hr7, hv7, hs13]; simp only [List.map_cons, hc13.2]; rfl
       exact k7_apply (fs := P3) hn ha hprim hn0 hcat4 hfit4 hlen4 htlt leaf_r
 
