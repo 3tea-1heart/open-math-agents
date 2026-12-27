@@ -1,10 +1,10 @@
 import OMAStatements.S_mo_392172
 
-open TensorProduct OMA.S_mo_392172
-
 universe u
 
 section
+open TensorProduct OMA.S_mo_392172
+
 variable {R : Type u} [CommRing R] {K₀ K₁ K₂ : Type u} [AddCommGroup K₀] [Module R K₀]
   [AddCommGroup K₁] [Module R K₁] [AddCommGroup K₂] [Module R K₂]
 
@@ -13,56 +13,42 @@ def Gen (A : Type u) [CommRing A] [Algebra R A] (d₁ : K₁ →ₗ[R] K₂) : P
   ∀ w : A ⊗[R] K₁, d₁.baseChange A w = 0 →
     ∃ x : A ⊗[R] LinearMap.ker d₁, (LinearMap.ker d₁).subtype.baseChange A x = w
 
-/-- d is split near y. -/
-def Reg (y : PrimeSpectrum R) (d₁ : K₁ →ₗ[R] K₂) : Prop :=
-  ∃ f ∉ y.asIdeal, ∃ s : K₂ →ₗ[R] K₁, ∀ x, d₁ (s (d₁ x)) = f • d₁ x
-
-lemma phi_tmul (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R] K₁) (d₁ : K₁ →ₗ[R] K₂)
-    (x : A ⊗[R] LinearMap.ker d₁)
-    (hx : (LinearMap.ker d₁).subtype.baseChange A x ∈ LinearMap.ker (d₁.baseChange A)) :
-    φ A d₀ d₁ ((Submodule.mkQ _).baseChange A x) = Submodule.Quotient.mk ⟨_, hx⟩ := by
-  have key : ∀ x : A ⊗[R] LinearMap.ker d₁,
-      ∃ hx : (LinearMap.ker d₁).subtype.baseChange A x ∈ LinearMap.ker (d₁.baseChange A),
+/-- The quotient map stays onto after base change, and the base change map on classes. -/
+lemma phi_tmul (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R] K₁) (d₁ : K₁ →ₗ[R] K₂) :
+    Function.Surjective ((Submodule.mkQ ((LinearMap.range d₀).comap
+      (LinearMap.ker d₁).subtype)).baseChange A) ∧ ∀ x : A ⊗[R] LinearMap.ker d₁,
+    ∃ hx : (LinearMap.ker d₁).subtype.baseChange A x ∈ LinearMap.ker (d₁.baseChange A),
       φ A d₀ d₁ ((Submodule.mkQ _).baseChange A x) = Submodule.Quotient.mk ⟨_, hx⟩ := by
-    intro x
-    induction x with
-    | zero => exact ⟨by simp, by simp only [map_zero]; exact ((Submodule.Quotient.mk_eq_zero _).2 (by simp)).symm⟩
-    | tmul a z =>
-      refine ⟨by simp [LinearMap.mem_ker.1 z.2], ?_⟩
-      have : φ A d₀ d₁ (a ⊗ₜ Submodule.Quotient.mk z) =
-          a • Submodule.Quotient.mk (cocycleMap A d₁ z) := rfl
-      rw [LinearMap.baseChange_tmul, Submodule.mkQ_apply, this, ← Submodule.Quotient.mk_smul]
-      congr 1
-      apply Subtype.ext
-      show a • ((1 : A) ⊗ₜ[R] (z : K₁)) = _
-      rw [smul_tmul', smul_eq_mul, mul_one]
-      rfl
-    | add a b ha hb =>
-      obtain ⟨h1, e1⟩ := ha
-      obtain ⟨h2, e2⟩ := hb
-      refine ⟨by rw [map_add]; exact add_mem h1 h2, ?_⟩
-      rw [map_add, map_add, e1, e2, ← Submodule.Quotient.mk_add]
-      congr 1
-      apply Subtype.ext
-      simp
-  exact (key x).2
+  refine ⟨LinearMap.lTensor_surjective _ (Submodule.mkQ_surjective _), fun x => ?_⟩
+  induction x with
+  | zero => exact ⟨by simp, by simp only [map_zero]; exact ((Submodule.Quotient.mk_eq_zero _).2 (by simp)).symm⟩
+  | tmul a z =>
+    refine ⟨by simp [LinearMap.mem_ker.1 z.2], ?_⟩
+    have : φ A d₀ d₁ (a ⊗ₜ Submodule.Quotient.mk z) =
+        a • Submodule.Quotient.mk (cocycleMap A d₁ z) := rfl
+    rw [LinearMap.baseChange_tmul, Submodule.mkQ_apply, this, ← Submodule.Quotient.mk_smul]
+    congr 1
+    apply Subtype.ext
+    show a • ((1 : A) ⊗ₜ[R] (z : K₁)) = _
+    rw [smul_tmul', smul_eq_mul, mul_one]
+    rfl
+  | add a b ha hb =>
+    obtain ⟨h1, e1⟩ := ha
+    obtain ⟨h2, e2⟩ := hb
+    refine ⟨by rw [map_add]; exact add_mem h1 h2, ?_⟩
+    rw [map_add, map_add, e1, e2, ← Submodule.Quotient.mk_add]
+    congr 1
+    apply Subtype.ext
+    simp
 
 lemma surj_iff_gen (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R] K₁) (d₁ : K₁ →ₗ[R] K₂)
     (h : d₁ ∘ₗ d₀ = 0) : Function.Surjective (φ A d₀ d₁) ↔ Gen A d₁ := by
-  have kerm : ∀ x : A ⊗[R] LinearMap.ker d₁,
-      (LinearMap.ker d₁).subtype.baseChange A x ∈ LinearMap.ker (d₁.baseChange A) := by
-    intro x
-    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-    have : d₁ ∘ₗ (LinearMap.ker d₁).subtype = 0 := by ext z; exact z.2
-    rw [this]; simp
-  have sq : Function.Surjective ((Submodule.mkQ ((LinearMap.range d₀).comap
-      (LinearMap.ker d₁).subtype)).baseChange A) :=
-    LinearMap.lTensor_surjective _ (Submodule.mkQ_surjective _)
+  obtain ⟨sq, ph⟩ := phi_tmul A d₀ d₁
   constructor
   · intro hs w hw
     obtain ⟨q, hq⟩ := hs (Submodule.Quotient.mk ⟨w, hw⟩)
     obtain ⟨x, rfl⟩ := sq q
-    rw [phi_tmul A d₀ d₁ x (kerm x), Submodule.Quotient.eq] at hq
+    rw [(ph x).2, Submodule.Quotient.eq] at hq
     obtain ⟨v, hv⟩ := hq
     let d' : K₀ →ₗ[R] LinearMap.ker d₁ := d₀.codRestrict _ fun c => LinearMap.congr_fun h c
     have e : (LinearMap.ker d₁).subtype ∘ₗ d' = d₀ := by ext; rfl
@@ -72,7 +58,7 @@ lemma surj_iff_gen (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R
   · intro hg q
     obtain ⟨⟨w, hw⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     obtain ⟨x, rfl⟩ := hg w hw
-    exact ⟨_, phi_tmul A d₀ d₁ x hw⟩
+    exact ⟨_, (ph x).2⟩
 
 /-- The projector onto cocycles. -/
 lemma exists_proj {f : R} {s : K₂ →ₗ[R] K₁} {d₁ : K₁ →ₗ[R] K₂}
@@ -85,75 +71,49 @@ lemma exists_proj {f : R} {s : K₂ →ₗ[R] K₁} {d₁ : K₁ →ₗ[R] K₂}
   apply Subtype.ext
   simp [LinearMap.mem_ker.1 z.2]
 
+/-- Over a split locus, cocycles base change well and stay a summand. -/
 lemma gen_of_split (A : Type u) [CommRing A] [Algebra R A] {f : R} {s : K₂ →ₗ[R] K₁}
     {d₁ : K₁ →ₗ[R] K₂} (hs : ∀ x, d₁ (s (d₁ x)) = f • d₁ x) (hf : IsUnit (algebraMap R A f)) :
-    Gen A d₁ := by
-  obtain ⟨e, he, -⟩ := exists_proj hs
-  intro w hw
-  obtain ⟨u, hu⟩ := hf
-  refine ⟨(↑u⁻¹ : A) • e.baseChange A w, ?_⟩
-  have : (LinearMap.ker d₁).subtype ∘ₗ e = f • LinearMap.id - s ∘ₗ d₁ := by ext x; exact he x
-  rw [map_smul, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, this, LinearMap.baseChange_sub,
-    LinearMap.baseChange_smul, LinearMap.baseChange_comp, LinearMap.sub_apply, LinearMap.comp_apply, hw,
-    map_zero, sub_zero, LinearMap.smul_apply, LinearMap.baseChange_id, LinearMap.id_apply,
-    ← algebraMap_smul A f, ← hu, smul_smul, Units.inv_mul, one_smul]
-
-lemma ker_base (A : Type u) [CommRing A] [Algebra R A] (d₁ : K₁ →ₗ[R] K₂)
-    (x : A ⊗[R] LinearMap.ker d₁) :
-    (LinearMap.ker d₁).subtype.baseChange A x ∈ LinearMap.ker (d₁.baseChange A) := by
-  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-  have : d₁ ∘ₗ (LinearMap.ker d₁).subtype = 0 := by ext z; exact z.2
-  rw [this]; simp
-
-lemma phi_zero (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R] K₁) (d₁ : K₁ →ₗ[R] K₂)
-    (x : A ⊗[R] LinearMap.ker d₁) (h : φ A d₀ d₁ ((Submodule.mkQ _).baseChange A x) = 0) :
-    ∃ v, d₀.baseChange A v = (LinearMap.ker d₁).subtype.baseChange A x := by
-  rw [phi_tmul A d₀ d₁ x (ker_base A d₁ x), Submodule.Quotient.mk_eq_zero] at h
-  exact h
-
-lemma lift_eq (A : Type u) [CommRing A] [Algebra R A] {f : R}
-    {d₀ : K₀ →ₗ[R] K₁} {d₁ : K₁ →ₗ[R] K₂} (d' : K₀ →ₗ[R] LinearMap.ker d₁)
-    (e : K₁ →ₗ[R] LinearMap.ker d₁) (e1 : e ∘ₗ d₀ = f • d')
-    (e2 : e ∘ₗ (LinearMap.ker d₁).subtype = f • LinearMap.id)
-    (hf : IsUnit (algebraMap R A f)) (v : A ⊗[R] K₀) (x : A ⊗[R] LinearMap.ker d₁)
-    (hv : d₀.baseChange A v = (LinearMap.ker d₁).subtype.baseChange A x) :
-    d'.baseChange A v = x := by
-  have h3 := congrArg (e.baseChange A) hv
-  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-    ← LinearMap.baseChange_comp, e1, e2, LinearMap.baseChange_smul, LinearMap.baseChange_smul,
-    LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.baseChange_id, LinearMap.id_apply,
-    ← algebraMap_smul A f, ← algebraMap_smul A f] at h3
-  exact hf.smul_left_cancel.1 h3
-
-lemma mkQ_kill (A : Type u) [CommRing A] [Algebra R A] (d₀ : K₀ →ₗ[R] K₁) (d₁ : K₁ →ₗ[R] K₂)
-    (d' : K₀ →ₗ[R] LinearMap.ker d₁) (hd : ∀ c, (d' c : K₁) = d₀ c) (v : A ⊗[R] K₀) :
-    (Submodule.mkQ ((LinearMap.range d₀).comap (LinearMap.ker d₁).subtype)).baseChange A
-      (d'.baseChange A v) = 0 := by
-  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-  have : (Submodule.mkQ ((LinearMap.range d₀).comap (LinearMap.ker d₁).subtype)) ∘ₗ d' = 0 := by
-    ext c
-    exact (Submodule.Quotient.mk_eq_zero _).2 ⟨c, (hd c).symm⟩
-  rw [this]; simp
+    Gen A d₁ ∧ Function.Injective ((LinearMap.ker d₁).subtype.baseChange A) := by
+  obtain ⟨e, he, he'⟩ := exists_proj hs
+  constructor
+  · intro w hw
+    obtain ⟨u, hu⟩ := hf
+    refine ⟨(↑u⁻¹ : A) • e.baseChange A w, ?_⟩
+    have : (LinearMap.ker d₁).subtype ∘ₗ e = f • LinearMap.id - s ∘ₗ d₁ := by ext x; exact he x
+    rw [map_smul, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, this, LinearMap.baseChange_sub,
+      LinearMap.baseChange_smul, LinearMap.baseChange_comp, LinearMap.sub_apply, LinearMap.comp_apply, hw,
+      map_zero, sub_zero, LinearMap.smul_apply, LinearMap.baseChange_id, LinearMap.id_apply,
+      ← algebraMap_smul A f, ← hu, smul_smul, Units.inv_mul, one_smul]
+  · intro a b hab
+    have h := congrArg (e.baseChange A) hab
+    have e2 : e ∘ₗ (LinearMap.ker d₁).subtype = f • LinearMap.id := LinearMap.ext he'
+    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, e2,
+      LinearMap.baseChange_smul, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.baseChange_id,
+      LinearMap.id_apply, LinearMap.id_apply, ← algebraMap_smul A f, ← algebraMap_smul A f] at h
+    exact hf.smul_left_cancel.1 h
 
 lemma bij_of_split (A : Type u) [CommRing A] [Algebra R A] {f : R} {s : K₂ →ₗ[R] K₁}
     (d₀ : K₀ →ₗ[R] K₁) {d₁ : K₁ →ₗ[R] K₂} (h : d₁ ∘ₗ d₀ = 0)
     (hs : ∀ x, d₁ (s (d₁ x)) = f • d₁ x) (hf : IsUnit (algebraMap R A f)) :
     Function.Bijective (φ A d₀ d₁) := by
-  have hg := gen_of_split A hs hf
+  obtain ⟨hg, hi⟩ := gen_of_split A hs hf
+  obtain ⟨sq, ph⟩ := phi_tmul A d₀ d₁
   refine ⟨?_, (surj_iff_gen A d₀ d₁ h).2 hg⟩
-  obtain ⟨e, he, he'⟩ := exists_proj hs
   rw [injective_iff_map_eq_zero]
   intro q hq
-  have sq : Function.Surjective ((Submodule.mkQ ((LinearMap.range d₀).comap
-      (LinearMap.ker d₁).subtype)).baseChange A) :=
-    LinearMap.lTensor_surjective _ (Submodule.mkQ_surjective _)
   obtain ⟨x, rfl⟩ := sq q
-  obtain ⟨v, hv⟩ := phi_zero A d₀ d₁ x hq
+  rw [(ph x).2, Submodule.Quotient.mk_eq_zero] at hq
+  obtain ⟨v, hv⟩ := hq
   let d' : K₀ →ₗ[R] LinearMap.ker d₁ := d₀.codRestrict _ fun c => LinearMap.congr_fun h c
-  have e1 : e ∘ₗ d₀ = f • d' := LinearMap.ext fun c => he' (d' c)
-  have e2 : e ∘ₗ (LinearMap.ker d₁).subtype = f • LinearMap.id := LinearMap.ext fun c => he' c
-  rw [← lift_eq A d' e e1 e2 hf v x hv]
-  exact mkQ_kill A d₀ d₁ d' (fun _ => rfl) v
+  obtain rfl : d'.baseChange A v = x := hi (by
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
+    exact hv)
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
+  have : (Submodule.mkQ ((LinearMap.range d₀).comap (LinearMap.ker d₁).subtype)) ∘ₗ d' = 0 := by
+    ext c
+    exact (Submodule.Quotient.mk_eq_zero _).2 ⟨c, rfl⟩
+  rw [this]; simp
 
 lemma cancel_nat {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (T κ : Type u) [CommRing T] [Algebra R T] [CommRing κ] [Algebra R κ] [Algebra T κ]
@@ -182,38 +142,32 @@ lemma range_inj (T κ : Type u) [CommRing T] [Algebra R T] [CommRing κ] [Algebr
     have : (d₁.baseChange T).baseChange κ η = 0 := hξ
     rw [this, map_zero]
   obtain ⟨x, hx⟩ := h _ h0
-  have key : ∀ x : κ ⊗[R] LinearMap.ker d₁, (d₁.baseChange T).rangeRestrict.lTensor κ
-      ((AlgebraTensorModule.cancelBaseChange R T κ κ K₁).symm
-        ((LinearMap.ker d₁).subtype.baseChange κ x)) = 0 := by
-    intro x
-    induction x with
-    | zero => simp
-    | add a b ha hb => simp only [map_add, ha, hb, add_zero]
-    | tmul a z =>
-      have e : (d₁.baseChange T).rangeRestrict (1 ⊗ₜ[R] (z : K₁)) = 0 := by
-        apply Subtype.ext
-        simp [LinearMap.mem_ker.1 z.2]
-      rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_symm_tmul,
-        LinearMap.lTensor_tmul]
-      exact (congrArg (a ⊗ₜ[T] ·) e).trans (tmul_zero _ _)
-  have h1 := key x
-  rwa [hx, LinearEquiv.symm_apply_apply] at h1
+  rw [← LinearEquiv.symm_apply_apply (AlgebraTensorModule.cancelBaseChange R T κ κ K₁) η, ← hx]
+  clear hx
+  induction x with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb, add_zero]
+  | tmul a z =>
+    have e : (d₁.baseChange T).rangeRestrict (1 ⊗ₜ[R] (z : K₁)) = 0 := by
+      apply Subtype.ext
+      simp [LinearMap.mem_ker.1 z.2]
+    rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_symm_tmul,
+      LinearMap.lTensor_tmul]
+    exact (congrArg (a ⊗ₜ[T] ·) e).trans (tmul_zero _ _)
 
 lemma local_split (S : Type u) [CommRing S] [IsLocalRing S] {M N : Type u} [AddCommGroup M]
     [Module S M] [AddCommGroup N] [Module S N] [Module.Finite S M] [Module.Finite S N]
     [Module.Free S N] (d : M →ₗ[S] N)
     (inj : Function.Injective ((LinearMap.range d).subtype.lTensor (IsLocalRing.ResidueField S))) :
     ∃ s : N →ₗ[S] M, ∀ x, d (s (d x)) = d x := by
-  have : Module.Finite S (LinearMap.range d) := Module.Finite.range d
   obtain ⟨ρ, hρ⟩ := (IsLocalRing.split_injective_iff_lTensor_residueField_injective _).2 inj
   have : Module.Projective S (LinearMap.range d) := Module.Projective.of_split _ _ hρ
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property d.rangeRestrict LinearMap.id
     (LinearMap.surjective_rangeRestrict d)
   refine ⟨σ ∘ₗ ρ, fun x => ?_⟩
   have h1 : ρ (d x) = d.rangeRestrict x := LinearMap.congr_fun hρ (d.rangeRestrict x)
-  have h2 := congrArg Subtype.val (LinearMap.congr_fun hσ (d.rangeRestrict x))
   rw [LinearMap.comp_apply, h1]
-  exact h2
+  exact congrArg Subtype.val (LinearMap.congr_fun hσ (d.rangeRestrict x))
 
 lemma clear_denom (p : Submonoid R) (S : Type u) [CommRing S] [Algebra R S] [IsLocalization p S]
     (d₁ : K₁ →ₗ[R] K₂) [Module.Finite R K₁] [Module.FinitePresentation R K₂]
@@ -240,15 +194,13 @@ lemma clear_denom (p : Submonoid R) (S : Type u) [CommRing S] [Algebra R S] [IsL
 
 lemma reg_of_gen (y : PrimeSpectrum R) (d₁ : K₁ →ₗ[R] K₂) [Module.Finite R K₁]
     [Module.Finite R K₂] [Module.Projective R K₂]
-    (h : Gen y.asIdeal.ResidueField d₁) : Reg y d₁ := by
-  have : Module.Free (Localization.AtPrime y.asIdeal) (Localization.AtPrime y.asIdeal ⊗[R] K₂) :=
-    Module.free_of_flat_of_isLocalRing
+    (h : Gen y.asIdeal.ResidueField d₁) :
+    ∃ f ∉ y.asIdeal, ∃ s : K₂ →ₗ[R] K₁, ∀ x, d₁ (s (d₁ x)) = f • d₁ x := by
+  let S := Localization.AtPrime y.asIdeal
+  have : Module.Free S (S ⊗[R] K₂) := Module.free_of_flat_of_isLocalRing
   have : Module.FinitePresentation R K₂ := Module.finitePresentation_of_projective R K₂
-  obtain ⟨s, hs⟩ := local_split (Localization.AtPrime y.asIdeal)
-    (d₁.baseChange (Localization.AtPrime y.asIdeal))
-    (range_inj (Localization.AtPrime y.asIdeal) y.asIdeal.ResidueField d₁ h)
-  obtain ⟨f, hf, s, hs⟩ := clear_denom y.asIdeal.primeCompl _ d₁ s hs
-  exact ⟨f, hf, s, hs⟩
+  obtain ⟨s, hs⟩ := local_split S (d₁.baseChange S) (range_inj S y.asIdeal.ResidueField d₁ h)
+  exact clear_denom y.asIdeal.primeCompl _ d₁ s hs
 
 lemma inj_of_split {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (T κ : Type u) [CommRing T] [Algebra R T] [CommRing κ] [Algebra R κ] [Algebra T κ]
@@ -266,15 +218,13 @@ lemma inj_of_split {M N : Type u} [AddCommGroup M] [Module R M] [AddCommGroup N]
   obtain ⟨b, rfl⟩ := c₁.surjective b
   rw [← nat, ← nat] at hab
   rw [i1 (c₂.injective hab)]
-end
 
 theorem OMA.solution : type_of% @OMA.S_mo_392172.main := by
   intro R _ K₀ K₁ K₂ K₃ _ _ _ _ _ _ _ _ _ _ _ _ _ _ d₀ d₁ d₂ h01 h12 y hs
-  have reg₂ : Reg y d₂ := reg_of_gen y d₂ ((surj_iff_gen _ d₁ d₂ h12).1 hs)
-  obtain ⟨f, hf, s, hfs⟩ := reg₂
+  obtain ⟨f, hf, s, hfs⟩ := reg_of_gen y d₂ ((surj_iff_gen _ d₁ d₂ h12).1 hs)
   refine ⟨⟨f, hf, fun A _ _ hA => bij_of_split A d₁ h12 hfs hA⟩, ?_⟩
   rw [surj_iff_gen _ d₀ d₁ h01]
-  obtain ⟨e, he, he'⟩ := exists_proj hfs
+  obtain ⟨e, he, -⟩ := exists_proj hfs
   constructor
   · intro hg
     obtain ⟨f', hf', s', hfs'⟩ := reg_of_gen y d₁ hg
@@ -301,8 +251,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_392172.main := by
       show d₁ (-(f • s' z)) = (e (f' • (z : K₂) - d₁ (s' z)) : K₂) - (f * f') • (z : K₂)
       rw [h2, map_neg, map_smul, smul_sub, mul_smul]
       abel
-    have hu : IsUnit (algebraMap R T (f * f')) := IsLocalization.Away.algebraMap_isUnit _
-    obtain ⟨u, hu⟩ := hu
+    obtain ⟨u, hu⟩ := IsLocalization.Away.algebraMap_isUnit (S := T) (f * f')
     have comp' : ((↑u⁻¹ : T) • π.baseChange T) ∘ₗ i.baseChange T = LinearMap.id := by
       rw [LinearMap.smul_comp, ← LinearMap.baseChange_comp, comp, LinearMap.baseChange_smul,
         LinearMap.baseChange_id, ← algebraMap_smul T (f * f'), ← hu, smul_smul, Units.inv_mul, one_smul]
@@ -311,10 +260,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_392172.main := by
   · rintro ⟨g, hg, -, hproj⟩
     let T := Localization.Away g
     let κ := y.asIdeal.ResidueField
-    have hu : ∀ r ∉ y.asIdeal, IsUnit (algebraMap R κ r) := by
-      intro r hr
-      rw [isUnit_iff_ne_zero, Ne, Ideal.algebraMap_residueField_eq_zero]
-      exact hr
+    have hu : ∀ r ∉ y.asIdeal, IsUnit (algebraMap R κ r) := fun r hr =>
+      isUnit_iff_ne_zero.2 (Ideal.algebraMap_residueField_eq_zero.not.2 hr)
     let _ : Algebra T κ := (IsLocalization.Away.lift g (hu g hg)).toAlgebra
     have : IsScalarTower R T κ := IsScalarTower.of_algebraMap_eq fun r =>
       (IsLocalization.Away.lift_eq g (hu g hg) r).symm
@@ -323,30 +270,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_392172.main := by
       lTensor_exact T (LinearMap.exact_subtype_mkQ B) (Submodule.mkQ_surjective _)
     have surj : Function.Surjective (B.mkQ.baseChange T) :=
       LinearMap.lTensor_surjective _ (Submodule.mkQ_surjective _)
-    have inj : Function.Injective (B.subtype.baseChange T) :=
-      Module.Flat.lTensor_preserves_injective_linearMap _ B.subtype_injective
     obtain ⟨σ, hσ⟩ := Module.projective_lifting_property (B.mkQ.baseChange T) LinearMap.id surj
-    obtain ⟨-, l, hl⟩ := (ex.split_tfae'.out 0 1 :
-      (Function.Injective (B.subtype.baseChange T) ∧
-        ∃ l, (B.mkQ.baseChange T) ∘ₗ l = LinearMap.id) ↔
-      (Function.Surjective (B.mkQ.baseChange T) ∧
-        ∃ l, l ∘ₗ (B.subtype.baseChange T) = LinearMap.id)).1 ⟨inj, σ, hσ⟩
+    obtain ⟨l, hl⟩ := (ex.splitInjectiveEquiv surj).symm (ex.splitSurjectiveEquiv
+      (Module.Flat.lTensor_preserves_injective_linearMap _ B.subtype_injective) ⟨σ, hσ⟩)
     have iB := inj_of_split T κ B.subtype l hl
-    -- cocycles stay a summand
-    have iZ : Function.Injective ((LinearMap.ker d₂).subtype.baseChange κ) := by
-      intro a b hab
-      have h := congrArg (e.baseChange κ) hab
-      have e2 : e ∘ₗ (LinearMap.ker d₂).subtype = f • LinearMap.id := by
-        ext c
-        exact congrArg Subtype.val (he' c)
-      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, e2,
-        LinearMap.baseChange_smul, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.baseChange_id,
-        LinearMap.id_apply, LinearMap.id_apply, ← algebraMap_smul κ f, ← algebraMap_smul κ f] at h
-      exact (hu f hf).smul_left_cancel.1 h
-    let d'' : K₁ →ₗ[R] LinearMap.ker d₂ :=
-      d₁.codRestrict (LinearMap.ker d₂) fun c => LinearMap.congr_fun h12 c
-    have hB : ∀ c, d'' c ∈ B := fun c => Submodule.mem_comap.2 ⟨c, rfl⟩
-    let d' : K₁ →ₗ[R] B := d''.codRestrict B hB
+    let d' : K₁ →ₗ[R] B := (d₁.codRestrict (LinearMap.ker d₂) fun c =>
+      LinearMap.congr_fun h12 c).codRestrict B fun c => ⟨c, rfl⟩
     have fac : (LinearMap.ker d₂).subtype ∘ₗ B.subtype ∘ₗ d' = d₁ := by ext; rfl
     have sd : Function.Surjective d' := by
       rintro ⟨⟨z, hz⟩, ⟨w, hw⟩⟩
@@ -359,8 +288,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_392172.main := by
         exact congrArg (fun b : B => ((b : LinearMap.ker d₂) : K₂)) hx
       · rintro ⟨z, rfl⟩
         exact Subtype.ext (Subtype.ext z.2)
-    have ex'' := lTensor_exact κ ex' sd
     intro w hw
     rw [← fac, LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hw
-    have h1 : d'.baseChange κ w = 0 := iB (iZ (by simpa using hw))
-    exact (ex'' w).1 h1
+    have h1 : d'.baseChange κ w = 0 := iB ((gen_of_split κ hfs (hu f hf)).2 (by simpa using hw))
+    exact (lTensor_exact κ ex' sd w).1 h1
+
+end
