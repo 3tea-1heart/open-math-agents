@@ -34,7 +34,7 @@ T.env = { CATALOG: { prepare: (sql) => ({ bind: (...a) => ({ all: async () => { 
 T.P = P;
 const STUBS = {
   "server-only": "export {};", "cloudflare:workers": "export const env = globalThis.__findtest.env;",
-  "@/lib/edgecache": "const m = globalThis.__findtest.cache; export const cachedJSON = async (k, t, f) => { if (!m.has(k)) m.set(k, JSON.stringify(await f())); return JSON.parse(m.get(k)); };",
+  "@/lib/edgecache": "const m = globalThis.__findtest.cache; export const cachedJSON = async (k, t, f) => { if (!m.has(k)) m.set(k, JSON.stringify(await f())); return JSON.parse(m.get(k)); }; export const joinFlight = () => null;",
   "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsKept = async () => ({ solved: [] }), statsAsOf = () => globalThis.__findtest.at ?? null; export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
