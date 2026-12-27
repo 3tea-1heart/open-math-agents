@@ -1018,7 +1018,8 @@ r_verdict() {
   # (SITE_AX_LAND=1, the new checking server in land mode, tools/site_lane.sh SITE_AX_MODE: one verdict in SITE_AX_SAMPLE,
   # accept or rejection, picked at random, is checked here instead and compared, as in check mode (check_only_said, whose
   # first difference stops that server); every other verdict goes on as the usual server's would)
-  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( RANDOM % ${SITE_AX_SAMPLE:-10} == 0 )); then
+  # (once that server is stopped in this claim, co_stop, every later verdict of it is checked here, none decided on its word)
+  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( ${co_stop:-0} || RANDOM % ${SITE_AX_SAMPLE:-10} == 0 )); then
     RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
     r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in ${SITE_AX_SAMPLE:-10})"; return
   fi
