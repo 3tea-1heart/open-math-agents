@@ -37989,6 +37989,35 @@
     "jwiedeman"
    ],
    "issue": 207134
+  },
+  "mo-359735": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/359735,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208100"
+   ],
+   "reason": "Community review (issue 208100): **Lean (`main`):** `volume (common (abOval a b c) (bcOval a b c) (caOval a b c)) = areaFromSides a b c` with `areaFromSides := ∫⁻ x, width ...` **Source:** \"What is the area of the intersection of E_(A,B),C, E_(C,A),B, E_(B,A),B expressed as a function of the triangle's sidelengths a, b, c?\" (https://mathoverflow.net/questions/359735, 2020-05-08) **Why:** The RHS is just the Fubini iterated integral of the same intersection's vertical section widths, defined in the statement file. It restates the area as a quadrature, which is a proof of Tonelli, not an expression in a, b, c. Checked on upstream main: `main` asserts `volume (common (abOval a b c) (bcOval a b c) (caOval a b c)) = areaFromSides a b c`. The statement file defines `areaFromSides a b c := ∫⁻ x, width (abOval a b c) (bcOval a b c) (caOval a b c) x`, where `width` is the length of the vertical section of the same intersection at abscissa x. So the right-hand side is the Lebesgue measure of that same set written as an iterated integral (Tonelli/Cavalieri), not an expression in a, b, c. The question (2020-05-08) asks: \"What is the area of the intersection … expressed as a function of the triangle's sidelengths a, b, c?\" `ma…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208100
+  },
+  "mo-404172": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/404172,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208101"
+   ],
+   "reason": "Community review (issue 208101): **Lean (`main`):** `S = aeval (root k') (phaseRemainder h l' k' q b) ∧ (S ≠ 0 ↔ phaseRemainder h l' k' q b ≠ 0)` **Source:** \"My question is : how do we find the condition when S is non-zero and what S can evaluate to?\" (https://mathoverflow.net/questions/404172, 2021-09-17) **Why:** The claim only says S is its own polynomial representative mod the cyclotomic polynomial (minimal polynomial of the root), a tautology. It gives neither the nonvanishing condition ((k'/(k',q),q)=1) nor the value (Moebius times a root of unity) that the question asks for. Checked on upstream main: `phaseRemainder := phasePolynomial %ₘ cyclotomic k' ℚ`, where `phasePolynomial = Σ_{a ∈ exponents} X^{h·l'·a}` and `root k' = exp(2πi/k')`. `main` claims (1) S = aeval (root k') phaseRemainder and (2) S ≠ 0 ↔ phaseRemainder ≠ 0. Part (1) holds because the cyclotomic polynomial vanishes at the primitive root. Part (2) holds because it is the minimal polynomial and the remainder has smaller degree. Both are restatements of S as its own reduced representative. The question (2021-09-17) asks: \"how do we find the condition when S is non-zero and what S can evaluate to?\" `main` gives no explicit condition on h, k, l…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 208101
   }
  },
  "known": {
@@ -70313,6 +70342,108 @@
     "mradon1337"
    ],
    "issue": 207175
+  },
+  "mo-336522": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/208098"
+   ],
+   "reason": "Community review (issue 208098): Checked via the Stack Exchange API (comments on the question): on 2019-07-19, the day the question was asked, Jeppe Stig Nielsen commented: \"Trivially, the faces can also be regular 3k-gons and still stay fixed under that rotation, so e.g. the truncated tetrahedron (having only regular hexagons and equilateral triangles as faces) is also a 'fixed point'.\" He added the antiprisms with 6, 9, 12, … sides as further non-deltahedra \"for which P_1 equals P_0 in the most trivial way\". The asker replied \"Nice observations--Thanks!\" and then asked for fixed points \"in a non-trivial sense---reached after more than just 1 iteration\". `main` asks for a convex non-deltahedron P₀ that is similar to some iterate P_k with k ≥ 1. The merged proof uses exactly the truncated tetrahedron with k = 1, i.e. the trivial fixed point from the comment, which the asker explicitly set aside. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208098
+  },
+  "mo-156993": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/156993,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208099"
+   ],
+   "reason": "Community review (issue 208099): **Lean (`main`):** `∀ P : Set (Coll κ μ), LtClosed κ (SubLE P) → #P = μ → ForcingEquiv (SubLE P) ([@]CollLE κ μ)` (refuted at κ = ℵ₀, μ = 2^ℵ₀) **Source:** \"The result is not true in the generality you mentioned. For a counterexample, consider the case κ=ω: ... Add(ω,λ) is ω-closed (since any poset is) and has size λ, but it is not forcing equivalent to Coll(ω,λ).\" (https://mathoverflow.net/questions/156993, answer 156996, 2014-02-07) **Why:** The answer already refutes exactly the formal claim at κ = ω with the same counterexample family (Cohen forcing of size λ). Checked via the Stack Exchange API: answer 156996 (2014-02-07, score 2) begins \"The result is not true in the generality you mentioned. For a counterexample, consider the case κ=ω\". There Coll(ω,λ) ≅ Add(ω,λ) * Coll(ω,λ), and \"The first factor Add(ω,λ) is ω-closed (since any poset is) and has size λ, but it is not forcing equivalent to Coll(ω,λ).\" `main` claims the general statement, that every κ-closed suborder of size μ is forcing-equivalent to Coll(κ,μ). The merged PR refutes it at κ = ℵ₀, μ = 2^ℵ₀, which is the answer's counterexample family. _AI-assisted review (Claude); the quoted Lean lines and source text were ch…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208099
+  },
+  "mo-515498": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/208102"
+   ],
+   "reason": "Community review (issue 208102): Checked against the source and via the Stack Exchange API: `main` asserts that the red segment joining the two circle centres has length 2h, the height of the rectangle. The question itself says the equality has already been proved on Math.SE: \"I asked this question at MSE, expressing preference for pure geometry. Some proofs were given, including mine, but none of them use only pure geometry.\" What the question asks for is a pure-geometry proof. The statement file's header cites the coordinate proofs on MSE (math.stackexchange.com/questions/5112314). Answer 515659 (2026-10-01) also gives a classical proof, before the PR (2026-12-04). `main` formalizes only the equality, which was already proved; the method restriction is not and cannot be stated. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208102
+  },
+  "mo-356870": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/356870,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208115"
+   ],
+   "reason": "Community review (issue 208115): **Lean (`main`):** `theorem main : (∃ D μ C, ... DecayBound ... (fun _ = 0) ...) ∨ (...) ∨ (...)` (proved false) **Source:** \"Unfortunately, I think one can't get any kind of decay within a radius of order $\\sqrt{d}$.\" (answer 357679, https://mathoverflow.net/questions/356870, 2020-04-16; PR later) **Why:** The sole answer already gives the obstruction (radial symmetrization, transform = 1/2 for |omega| = c sqrt d) that the disproof formalizes. Checked via the Stack Exchange API and on upstream main: `main` is a disjunction of three decay scenarios for characteristic functions of probability measures on the unit ball of ℝ^d: 1. Stretched-exponential decay C·exp(−t^0.99) at every frequency. 2. The same decay outside radius K·log d. 3. Polynomial decay C/t^k for every k outside a radius R(d) = d^{o(1)}. The merged PR proves `main` false. Answer 357679 (2020-04-16), the only answer, gives exactly the obstruction: \"Unfortunately, I think one can't get any kind of decay within a radius of order √d\". After radial symmetrization, the Bessel kernel bound gives Ψ̂(ω) ≥ ½·Ψ̂(0) = ½ for ‖ω‖ ≤ c√d, for d large. All three scenarios demand a bound that is eventually ½ at some frequency of norm ≤…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 208115
+  },
+  "mo-120346": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/120346,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208116"
+   ],
+   "reason": "Community review (issue 208116): **Lean (`main`):** `Integrable (fun ω = ((A * ((μ + Y ω) * (μ + Y ω)ᴴ)) ^ n) i j) P` with Gaussian independent entries **Source:** \"The answer is yes, because the probability p(R)=P(|ζ_1|^2+...+|ζ_m|^2 R^2) goes to zero exponentially fast ... E(AX)^n bounded by C^{2n-1}|A|^n E(|Z|^{2n})\" (answer 120356, https://mathoverflow.net/questions/120346, 2013-01-30) **Why:** The answer proves finiteness of all moments in exactly the complex Gaussian case the statement formalizes. mo-364816: FAITHFUL mo-368097: FAITHFUL mo-373344: FAITHFUL mo-102086: FAITHFUL mo-239190: FAITHFUL Checked via the Stack Exchange API: the question (2013-01-30) asks whether E(AX)^n exists for X = ZZ*, Z = μ + Y, with Y having independent zero-mean complex Gaussian entries. `main` asserts integrability of every entry of (A(μ+Y)(μ+Y)ᴴ)^n under those hypotheses. Answer 120356 (2013-01-30) proves it: by submultiplicativity of the Frobenius norm, |E(AX)^n| ≤ C^{2n−1}|A|^n E(|Z|^{2n}). That reduces the question to the finiteness of the moments of Σ|ζ_i|² for independent complex Gaussian ζ_i: \"The answer is yes, because the probability p(R)=P(|ζ_1|²+…+|ζ_m|² R²) goes to zero exponentially fast\". The entries of Z = μ + Y…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208116
+  },
+  "mo-168559": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/168559,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208117"
+   ],
+   "reason": "Community review (issue 208117): **Lean (`main`):** `(∀ j k : ℕ, j ≠ k → (ab ^ j)⁻¹ * ab ^ k ∉ α.range) ∧ α.range.index = 0` **Source:** \"Note that the index $[\\mathbb{F}_2 : \\alpha(\\mathbb{F}_2)]$ is infinite as the family $((ab)^k)_{k \\geq 1}$ yields mutually distinct left-cosets\" ... \"Question: Is F_2 acting on D amenable?\" (https://mathoverflow.net/questions/168559, 2014-05-29) **Why:** The statement formalizes only the introductory remark (also asserted by the source), not the amenability question. mo-214596: FAITHFUL mo-264320: FAITHFUL mo-488962: FAITHFUL mo-445573: FAITHFUL Checked against the source: `main` asserts that the left cosets of α(F₂) given by (ab)^k are pairwise distinct and that the index of α(F₂) in F₂ is infinite (`index = 0`). The question (2014-05-29) states exactly this as a preliminary remark: \"Note that the index [F₂ : α(F₂)] is infinite as the family ((ab)^k)_{k ≥ 1} yields mutually distinct left-cosets\". Its actual question, \"Is F₂ acting on D amenable?\", is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208117
+  },
+  "mo-391676": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/391754",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208127"
+   ],
+   "reason": "Community review (issue 208127): **Lean (`main`):** `OMA.disproof : ¬ (type_of% [@]OMA.S_mo_391676.main)` (proof specializes to C = 1, `One := Discrete PUnit`). **Source:** \"even when C = 1, the category P(L(1)) = Acc(Set) of accessible functors Set - Set is not total or cototal, or even compact or cocompact\" (answer 391754, posted 2021-05-03, https://mathoverflow.net/questions/391754 thread of /questions/391676). **Why:** The formal claim (total and cototal for every small C) is refuted by the answer's C = 1 counterexample, which predates the PR (PR 193831 createdAt 2026-12-04). Checked via the Stack Exchange API and on upstream main: `main` claims that for every small category C, the category of small functors on C ⥤ Type u is total and its opposite is total (cototal). Answer 391754 (2021-05-03, score 2) states: \"even when C = 1, the category P(L(1)) = Acc(Set) of accessible functors Set → Set is not total or cototal, or even compact or cocompact in the sense of Isbell\". It then proves this with explicit non-representable continuous functors. One is Φ(G) = ∏_κ Nat(G, F_κ), with F_κ(X) = X^κ / X^{κ}; the other is a dual construction for non-totality. The merged disproof specializes to C = 1 (`Discrete PUnit`), i.…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208127
   }
  },
  "checked": {
@@ -74082,6 +74213,21 @@
     "tox5tox5"
    ],
    "issue": 192918
+  },
+  "oeis-a270985": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A270985",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208111"
+   ],
+   "reason": "Community review (issue 208111): **Definition vs source** (https://oeis.org/A270985): \"Number of active (ON, black) cells at stage 2^n-1 of the two-dimensional cellular automaton defined by \"Rule 238\", based on the 5-celled von Neumann neighborhood.\". In Lean, `cell` and `onCount` are character-for-character the same as in oeis-a271051 (bit `c + 2s` of the Wolfram code on ℤ², from one ON cell, ON cells counted on the square `[-t,t]²`). That matches the entry family's Mathematica program, as I checked in detail in #207666. `a n := onCount 238 (2 ^ n - 1)`. I simulated the automaton independently through stage 2¹⁰ − 1 = 1023: the counts at stages 2ⁿ − 1, n ≤ 10, equal the entry's b-file values. **Targets**: Barker's (Jun 07 2016) closed form (320 − 27·2^(3+n) + 175·4ⁿ + 384n)/144 for n 2, the recurrence 8,−21,22,−8 for n 6, and the g.f. (1+x)(1−4x+5x²−6x³+16x⁴−8x⁵)/((1−x)²(1−2x)(1−4x)). These are stated with the source's ranges (\"n k\" becomes `k+1 ≤ n`), with exponent subtractions only where they are ≥ 0, and with the g.f. (where present) as a product identity over ℚ. I checked each one against the entry's b-file for n = 0..15 (closed forms exactly in ℚ, recurrences from their first index, and g.f. numerators by mul…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208111
   }
  }
 }
