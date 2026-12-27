@@ -102,13 +102,15 @@ export type ProfileViewProps = {
   tabs?: boolean;
   /** Work that is waiting, counted apart from the points (lib/waitingcore.ts; absent: the line is off). */
   wait?: Waiting | null;
+  /** The waiting-time line of the newest file this person sent through the site (lib/sitewaitcore.ts; absent: off). */
+  waitTime?: string | null;
 };
 
 export { info };
 const computeBadges = snapshotBadges(info);
 
 /** The contributor page (app/a/[handle]/page.tsx) from its data, so it can also be drawn from other data. */
-export default function ProfileView({ h, p, board, records, badgeCopy, light, supporter, subs, others, pages: asked = {}, social, follow, tabs, wait }: ProfileViewProps) {
+export default function ProfileView({ h, p, board, records, badgeCopy, light, supporter, subs, others, pages: asked = {}, social, follow, tabs, wait, waitTime }: ProfileViewProps) {
   const part = tabs ? partOf(asked) : null;
   const pages: ProfileQuery = part ? tabQuery(asked, part) : { ...asked, tab: undefined };
   const prob = (id: string) => getProblem(id);
@@ -244,7 +246,7 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
       place={rankIdx + 1} shown={ranked.length} proofs={p ? count(proofs.length) : <b>—</b>} open={p ? count(openSolved) : <b>—</b>}
       points={p?.partial ? least(p.points ?? 0) : p || me ? <b {...num(p?.points ?? me?.points ?? 0)} /> : <b>—</b>}
       badges={whole ? badges : null} post={active && !p?.partial ? xText : null} preview={active && !p?.partial && preview} compare={active} follow={follow} notices={notices} parts={parts}
-      waiting={<WaitingLine w={wait} href={`/a/${encodeURIComponent(h)}?tab=submissions#tabs`} />}
+      waiting={<WaitingLine w={wait} time={waitTime} href={`/a/${encodeURIComponent(h)}?tab=submissions#tabs`} />}
       body={shown === "overview" ? <Overview h={h} live={p?.live ?? []} stats={whole ? stats : null} line={line} light={light} best={bare ? [] : best}
         say={!p ? "unread" : !active && !subs.items.length && !noted ? "empty" : !bare && !proofs.length ? "none" : null} />
         : shown === "activity" ? <>
@@ -329,7 +331,7 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
             <div>{count(openSolved)}<span {...tx("open problems solved")} /></div>
             <div>{count(outcomes.pending)}<span {...tx("statements in review")} /></div>
           </div>
-          <WaitingLine w={wait} href={submissions ? "#submissions" : undefined} />
+          <WaitingLine w={wait} time={waitTime} href={submissions ? "#submissions" : undefined} />
           {distribution}
         </aside>
       </section>

@@ -1476,6 +1476,9 @@ got = {r["path"] for r in o.get("receipts", [])}
 hints = {h["path"]: h for h in (o.get("mainHints") if isinstance(o.get("mainHints"), list) else []) if isinstance(h, dict)
          and h.get("path") in got and h.get("reason") in ("already_on_main", "not_shorter")}
 open(sys.argv[7], "w", encoding="utf-8").write("".join("%s\t%s\t%s\n" % (p, hints[p]["reason"], hints[p].get("mainCommit") if isinstance(hints[p].get("mainCommit"), str) else "") for p in sent if p in hints))
+# the waiting-time line (lib/sitewaitcore.ts, SITE_WAIT_LINE), last: printed only when the site sends one
+w = o.get("wait")
+if isinstance(w, dict) and isinstance(w.get("text"), str): print("oma: " + " ".join(w["text"][:300].split()))
 sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
 )
 # The site's hints (site.hints: path, reason, mainCommit) on files of a batch ($1) it receipted, against upstream main as
