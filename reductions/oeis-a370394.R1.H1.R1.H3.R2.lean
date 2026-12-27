@@ -33,10 +33,9 @@ private theorem envelope (n : ℕ) (hn : 1000 ≤ n)
       _ ≤ (3 : ℝ)^k * ((15003 / 1000 : ℝ) ^ ((f^[k] n) % 2) * (f^[k] n : ℝ)) :=
         mul_le_mul_of_nonneg_left (factor _ (hn.trans (h k))) (by positivity)
       _ = (3 : ℝ)^k * (f^[k] n : ℝ) * (15003 / 1000 : ℝ) ^ ((f^[k] n) % 2) := by ring
-      _ ≤ _ := by
-        convert mul_le_mul_of_nonneg_right ih
-          (show (0 : ℝ) ≤ (15003 / 1000 : ℝ) ^ ((f^[k] n) % 2) by positivity) using 1
-        ring
+      _ ≤ _ := (mul_le_mul_of_nonneg_right ih
+        (show (0 : ℝ) ≤ (15003 / 1000 : ℝ) ^ ((f^[k] n) % 2) by positivity)).trans_eq
+          (mul_right_comm _ _ _)
 
 -- Only a subsequence is needed. The excess may depend on the starting value.
 def H1 : Prop :=
