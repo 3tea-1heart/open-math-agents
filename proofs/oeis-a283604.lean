@@ -1,219 +1,157 @@
 import OMAStatements.S_oeis_a283604
+-- Adapted from the grid proof at https://github.com/lefttosolve2/open-math-agents/blob/c5e9cf8cdf7de743eff47baead24d34de784d2d9/proofs/oeis-a283604.lean
 
 
 /-!
-A283604: the x-axis of Rule 670. The region behind the moving front repeats every 8 stages, moved by 8
-(cone), and the strip |y| ≤ 1 left behind it no longer changes, whatever happens above it (still). Both
-start from finite checks on whole grids stored as numbers, so no pattern is tabulated. The recurrence
-follows by induction from its first values, and the generating function from the recurrence.
-
-It replaces a longer proof of the same statement in this repository. Apache License 2.0.
+The front advances with period 2. Inside it a three-row strip stays
+filled, since live cells with three or four live neighbors survive.
 -/
+
+namespace Axis283604
 
 open OMA.S_oeis_a283604 PowerSeries
 
 /-- One step of the rule on a whole grid stored as one number, on every bit at once. -/
-private def step (c a b n s : ℕ) : ℕ :=
+def step (c a b n s : ℕ) : ℕ :=
   ((a &&& b &&& n &&& s) ^^^ (c ||| a ||| b ||| n ||| s)) ^^^ ((c ^^^ (a ^^^ b ^^^ n ^^^ s)) &&& (a &&& b ||| n &&& s ||| (a ||| b) &&& (n ||| s)))
 
 /-- Cell (x, y) of stage t is bit x + 256 y + 32896. -/
-private def G : ℕ → ℕ
+def G : ℕ → ℕ
   | 0 => 2 ^ 32896
   | t + 1 => step (G t) (G t >>> 1) (G t <<< 1) (G t >>> 256) (G t <<< 256)
 
-private theorem next (t : ℕ) (x y : ℤ) : cell 670 (t + 1) x y = (670 : ℕ).testBit ((cell 670 t x y).toNat +
+theorem next (t : ℕ) (x y : ℤ) : cell 670 (t + 1) x y = (670 : ℕ).testBit ((cell 670 t x y).toNat +
     2 * ((cell 670 t (x + 1) y).toNat + (cell 670 t (x - 1) y).toNat + (cell 670 t x (y + 1)).toNat +
       (cell 670 t x (y - 1)).toNat)) := rfl
 
-private theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
+theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
     cell 670 t x y = (G t).testBit (x + 256 * y + 32896).toNat := by
   induction t generalizing x y with
   | zero =>
     simp only [cell, G, Nat.testBit_two_pow, decide_eq_decide]
     omega
   | succ t ih =>
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, x + 256 * y + 32896 = m + 256 := ⟨(x + 256 * y + 32640).toNat, by omega⟩
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
-      show x - 1 + 256 * y + 32896 = (m + 255 : ℕ) by push_cast; omega,
-      show x + 256 * (y + 1) + 32896 = (m + 512 : ℕ) by push_cast; omega,
-      show x + 256 * (y - 1) + 32896 = (m : ℕ) by omega,
-      show ((m : ℤ) + 256).toNat = m + 256 by omega]
-    simp only [G, step, Int.toNat_natCast, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_and, Nat.testBit_shiftRight,
-      Nat.testBit_shiftLeft, show 1 + (m + 256) = m + 257 by omega, show 256 + (m + 256) = m + 512 by omega,
-      show m + 256 - 1 = m + 255 by omega, show m + 256 - 256 = m by omega,
-      show m + 256 ≥ 1 by omega, show m + 256 ≥ 256 by omega, decide_true, Bool.true_and]
-    generalize (G t).testBit (m + 256) = c, (G t).testBit (m + 257) = a, (G t).testBit (m + 255) = b,
-      (G t).testBit (m + 512) = n, (G t).testBit m = s
-    revert c a b n s
-    decide
+    rw [next]
+    simp (disch := omega) only [ih]
+    set m := (x + 256*y + 32896).toNat
+    rw [show (x+1+256*y+32896).toNat=1+m by omega, show (x-1+256*y+32896).toNat=m-1 by omega,
+      show (x+256*(y+1)+32896).toNat=256+m by omega, show (x+256*(y-1)+32896).toNat=m-256 by omega]
+    all_goals
+      simp only [G,step,Nat.testBit_xor,Nat.testBit_or,Nat.testBit_and,
+        Nat.testBit_shiftRight,Nat.testBit_shiftLeft,show m ≥ 1 by omega,show m ≥ 256 by omega,decide_true,Bool.true_and]
+      generalize (G t).testBit m = c, (G t).testBit (1+m) = a, (G t).testBit (m-1) = b,
+        (G t).testBit (256+m) = n, (G t).testBit (m-256) = s
+      revert c a b n s
+      decide
 
-private theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 670 t x y = false := by
+theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 670 t x y = false := by
   induction t generalizing x y with
   | zero => simp [cell]; omega
   | succ t ih =>
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    simp (disch := omega) only [next,ih]
     rfl
 
-private theorem sym (t : ℕ) (x y : ℤ) : cell 670 t x y = cell 670 t y x ∧ cell 670 t (-x) y = cell 670 t x y := by
+theorem sym (t : ℕ) (x y : ℤ) : cell 670 t (-x) y = cell 670 t x y := by
   induction t generalizing x y with
-  | zero => simp [cell, and_comm]
+  | zero => simp [cell]
   | succ t ih =>
-    constructor
-    · rw [next, next, (ih x y).1, (ih (x + 1) y).1, (ih (x - 1) y).1, (ih x (y + 1)).1, (ih x (y - 1)).1]
-      congr 1
-      ring
-    · simp only [next, show -x + 1 = -(x - 1) by ring, show -x - 1 = -(x + 1) by ring, fun x y => (ih x y).2]
-      congr 1
-      ring
+    simp only [next,show -x+1=-(x-1) by ring,show -x-1=-(x+1) by ring,ih]
+    congr 1
+    ring
 
-private theorem quad (t : ℕ) (x y : ℤ) : cell 670 t x y = cell 670 t x.natAbs y.natAbs := by
-  have f (x y : ℤ) : cell 670 t x y = cell 670 t x.natAbs y := by
-    rcases x.natAbs_eq with h | h
-    · rw [← h]
-    · conv_lhs => rw [h, (sym _ _ _).2]
-  rw [f, (sym _ _ _).1, f, (sym _ _ _).1]
-
-/-- The edge region repeats after 8 stages, moved by 8: it determines its own next stage. -/
-private theorem cone (t : ℕ) (ht : 24 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤ x + 17) :
-    cell 670 (t + 8) (x + 8) y = cell 670 t x y := by
+theorem cone (t : ℕ) (ht : 9 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤ x + 7) :
+    cell 670 (t + 2) (x + 2) y = cell 670 t x y := by
   induction t, ht using Nat.le_induction generalizing x y with
   | base =>
-    by_cases o : (24 : ℤ) < x + y.natAbs
+    by_cases o : (9 : ℤ) < x + y.natAbs
     · rw [outside _ _ _ (by omega), outside _ _ _ (by omega)]
     rw [G_eq _ _ _ (by omega), G_eq _ _ _ (by omega)]
-    have := (by decide +kernel : ∀ x ∈ Finset.Icc (7 : ℤ) 24, ∀ y ∈ Finset.Icc (-8 : ℤ) 8, 24 + y.natAbs ≤ x + 17 →
-      (G 32).testBit (x + 8 + 256 * y + 32896).toNat = (G 24).testBit (x + 256 * y + 32896).toNat)
+    have := (by decide +kernel : ∀ x ∈ Finset.Icc (2 : ℤ) 9, ∀ y ∈ Finset.Icc (-3 : ℤ) 3, 9 + y.natAbs ≤ x + 7 →
+      (G 11).testBit (x + 2 + 256 * y + 32896).toNat = (G 9).testBit (x + 256 * y + 32896).toNat)
     exact this x (by simp; omega) y (by simp; omega) (by omega)
   | succ t ht ih =>
-    rw [show t + 1 + 8 = t + 8 + 1 by omega]
-    generalize t + 8 = u at ih ⊢
-    simp only [next, show x + 8 + 1 = x + 1 + 8 by ring, show x + 8 - 1 = x - 1 + 8 by ring]
-    rw [ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    rw [show t + 1 + 2 = t + 2 + 1 by omega]
+    generalize t + 2 = u at ih ⊢
+    simp only [next, show x + 2 + 1 = x + 1 + 2 by ring, show x + 2 - 1 = x - 1 + 2 by ring]
+    simp (disch := omega) only [ih]
 
-/-- Behind the edge the strip y ≤ 1 no longer changes, and row 1 does not see the row above it. -/
-private theorem still (t : ℕ) (ht : 24 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x + 13 ≤ t) :
-    (∀ y : ℤ, 0 ≤ y → y ≤ 1 → cell 670 (t + 1) x y = cell 670 t x y) ∧ (1 < x → ∀ u : Bool,
-      (670 : ℕ).testBit ((cell 670 t x 1).toNat + 2 * ((cell 670 t (x + 1) 1).toNat + (cell 670 t (x - 1) 1).toNat +
-        u.toNat + (cell 670 t x (1 - 1)).toNat)) = cell 670 (t + 1) x 1) := by
-  induction t using Nat.strong_induction_on generalizing x with | _ t ih
-  by_cases l : t < 32
-  · have := (by decide +kernel : ∀ t ∈ Finset.Ico (24 : ℕ) 32, ∀ x ∈ Finset.Icc (0 : ℤ) 18, x + 13 ≤ t →
-      (∀ y ∈ Finset.Icc (0 : ℤ) 1, (G (t + 1)).testBit (x + 256 * y + 32896).toNat = (G t).testBit (x + 256 * y + 32896).toNat) ∧
-      (1 < x → ∀ u : Bool, (670 : ℕ).testBit (((G t).testBit (x + 256 * 1 + 32896).toNat).toNat + 2 *
-        (((G t).testBit (x + 1 + 256 * 1 + 32896).toNat).toNat + ((G t).testBit (x - 1 + 256 * 1 + 32896).toNat).toNat +
-        u.toNat + ((G t).testBit (x + 256 * (1 - 1) + 32896).toNat).toNat)) = (G (t + 1)).testBit (x + 256 * 1 + 32896).toNat))
-      t (by simp; omega) x (by simp; omega) hk
-    refine ⟨fun y h0 h1 => ?_, ?_⟩
-    · rw [G_eq _ _ _ (by omega), G_eq _ _ _ (by omega)]
-      exact this.1 y (by simp; omega)
-    · repeat rw [G_eq _ _ _ (by omega)]
-      exact this.2
-  by_cases k : x + 15 ≤ t
-  · have q (s : ℕ) (hs : s < t) (h : 24 ≤ s) (z y : ℤ) (h0 : -1 ≤ y) (h1 : y ≤ 1) (h2 : -1 ≤ z) (h3 : z + 13 ≤ s) :
-        cell 670 (s + 1) z y = cell 670 s z y := by
-      rw [quad, quad s]
-      exact (ih s hs h _ (by omega) (by omega)).1 _ (by omega) (by omega)
-    constructor
-    · intro y h0 h1
-      obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-      push_cast at k
-      have q := q s (by omega) (by omega)
-      rw [add_right_comm]
-      generalize e : cell 670 (s + 1) x y = r
-      rw [next, q x y (by omega) h1 (by omega) (by omega), q (x + 1) y (by omega) h1 (by omega) (by omega),
-        q (x - 1) y (by omega) h1 (by omega) (by omega), q x (y - 1) (by omega) (by omega) (by omega) (by omega)]
-      rcases h1.eq_or_lt with rfl | h1
-      · by_cases g : 1 < x
-        · exact ((ih s (by omega) (by omega) x hx (by omega)).2 g _).trans e
-        · rw [(sym (s + 1) x _).1, q (1 + 1) x (by omega) (by omega) (by omega) (by omega), (sym s (1 + 1) x).1, ← e, next]
-      · rw [q x (y + 1) (by omega) (by omega) (by omega) (by omega), ← e, next]
-    · intro g u
-      obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-      push_cast at k
-      have q := q s (by omega) (by omega)
-      have i := (ih s (by omega) (by omega) x hx (by omega)).2 g
-      rw [next (s + 1), q x 1 (by omega) (by omega) (by omega) (by omega), q (x + 1) 1 (by omega) (by omega) (by omega) (by omega),
-        q (x - 1) 1 (by omega) (by omega) (by omega) (by omega), q x (1 - 1) (by omega) (by omega) (by omega) (by omega), i, i]
-  · obtain ⟨s, rfl⟩ : ∃ s, t = s + 8 := ⟨t - 8, by omega⟩
-    obtain ⟨z, rfl⟩ : ∃ z, x = z + 8 := ⟨x - 8, by ring⟩
-    obtain ⟨i, j⟩ := ih s (by omega) (by omega) z (by omega) (by push_cast at hk; omega)
-    push_cast at hk k
-    refine ⟨fun y h0 h1 => ?_, fun _ => ?_⟩
-    · rw [add_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), i y h0 h1]
-    · rw [add_right_comm s, add_right_comm z, add_sub_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega),
-        cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega)]
-      exact j (by omega)
+theorem fill (t : ℕ) (ht : 15 ≤ t) (x y : ℤ) (hy : y.natAbs ≤ 1)
+    (h : x.natAbs + 5 ≤ t) : cell 670 t x y = true := by
+  induction t using Nat.strong_induction_on generalizing x y with | _ t ih
+  by_cases l : t < 17
+  · rw [G_eq _ _ _ (by omega)]
+    exact (by decide +kernel : ∀ t ∈ Finset.Ico (15 : ℕ) 17, ∀ x ∈ Finset.Icc (-12 : ℤ) 12,
+      ∀ y ∈ Finset.Icc (-1 : ℤ) 1, x.natAbs+5≤t →
+        (G t).testBit (x + 256*y + 32896).toNat = true)
+      t (by simp; omega) x (by simp; omega) y (by simp; omega) h
+  by_cases k : x.natAbs+7 ≤ t
+  · obtain ⟨s,rfl⟩ : ∃ s, t = s+1 := ⟨t-1,by omega⟩
+    have q := ih s (by omega) (by omega)
+    have : -1 ≤ y := by omega
+    have : y ≤ 1 := by omega
+    interval_cases y <;> simp (disch := omega) only [next,q]
+    · cases cell 670 s x (-1 - 1) <;> rfl
+    · rfl
+    · cases cell 670 s x (1 + 1) <;> rfl
+  have u : cell 670 t x y = cell 670 t x.natAbs y := by
+    rcases x.natAbs_eq with e | e
+    · rw [← e]
+    · conv_lhs => rw [e,sym]
+  obtain ⟨s,rfl⟩ : ∃ s, t = s+2 := ⟨t-2,by omega⟩
+  rw [u,show (x.natAbs:ℤ) = (x.natAbs:ℤ)-2+2 by ring,cone _ (by omega) _ _ (by omega)]
+  exact ih s (by omega) (by omega) _ _ hy (by omega)
 
-private theorem rev (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if cell 670 n k 0 then (10 : ℤ) ^ k else 0 :=
+theorem move (t : ℕ) (ht : 15 ≤ t) (x : ℤ) (hx : 0 ≤ x) :
+    cell 670 (t+2) (x+2) 0 = cell 670 t x 0 := by
+  by_cases h : t≤x+7
+  · exact cone _ (by omega) _ _ (by omega)
+  · simp (disch := omega) only [fill]
+
+theorem rev (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if cell 670 n k 0 then (10 : ℤ) ^ k else 0 :=
   (Finset.sum_range_reflect _ _).symm.trans <| Finset.sum_congr rfl fun k hk => by
     have := Finset.mem_range.1 hk
-    rw [show n - (n + 1 - 1 - k) = k by omega, show ((n + 1 - 1 - k : ℕ) : ℤ) - n = -k by omega, (sym _ _ _).2]
+    rw [show n - (n + 1 - 1 - k) = k by omega, show ((n + 1 - 1 - k : ℕ) : ℤ) - n = -k by omega, sym]
 
 /-- The digit sum computed on the grid. -/
-private def d (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if (G n).testBit (k + 32896) then (10 : ℤ) ^ k else 0
+def d (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if (G n).testBit (k + 32896) then (10 : ℤ) ^ k else 0
 
-private theorem a_eq (n : ℕ) (h : n < 50) : a n = d n := by
+theorem a_eq (n : ℕ) (h : n < 50) : a n = d n := by
   rw [rev, d]
   refine Finset.sum_congr rfl fun k hk => ?_
   have := Finset.mem_range.1 hk
   rw [G_eq _ _ _ (by omega)]
   rfl
 
-private theorem tail (n : ℕ) (hn : 24 ≤ n) : a (n + 8 + 1) - a (n + 8) = 100000000 * (a (n + 1) - a n) := by
-  have E (n : ℕ) : a (n + 1) - a n = ∑ k ∈ Finset.range (n + 2),
-      ((if cell 670 (n + 1) k 0 then 1 else 0) - if k ≤ n ∧ cell 670 n k 0 then 1 else 0) * (10 : ℤ) ^ k := by
-    have z : a n = ∑ k ∈ Finset.range (n + 2), if k ≤ n ∧ cell 670 n k 0 then (10 : ℤ) ^ k else 0 := by
-      rw [rev]
-      exact Finset.sum_subset_zero_on_sdiff (Finset.range_mono (by omega)) (by simp; omega) fun k h => by
-        simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 h)]
-    rw [z, rev, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    split_ifs <;> ring
-  rw [E, E, show n + 8 + 2 = 8 + (n + 2) by omega, Finset.sum_range_add, Finset.sum_eq_zero, zero_add, Finset.mul_sum]
-  · refine Finset.sum_congr rfl fun k _ => ?_
-    rw [pow_add, Nat.cast_add, add_comm ((8 : ℕ) : ℤ), Nat.cast_ofNat]
-    by_cases h : k + 13 ≤ n
-    · rw [(still (n + 8) (by omega) (k + 8) (by omega) (by push_cast; omega)).1 0 le_rfl (by omega),
-        (still n hn k (by omega) (by omega)).1 0 le_rfl (by omega)]
-      simp [show 8 + k ≤ n + 8 by omega, show k ≤ n by omega]
-    · rw [add_right_comm, cone _ (by omega) _ _ (by simp; omega), cone _ (by omega) _ _ (by simp; omega)]
-      simp only [show 8 + k ≤ n + 8 ↔ k ≤ n by omega]
-      ring
-  · intro k hk
-    have := Finset.mem_range.1 hk
-    rw [(still (n + 8) (by omega) k (by omega) (by push_cast; omega)).1 0 le_rfl (by omega)]
-    simp [show k ≤ n + 8 by omega]
+theorem inc (n : ℕ) (hn : 15 ≤ n) : a (n+2) = 11+100*a n := by
+  rw [rev,rev,show n+2+1=2+(n+1) by omega,Finset.sum_range_add,Finset.mul_sum]
+  congr 1
+  · simp (disch := omega) [Finset.sum_range_succ,fill]
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Nat.cast_add,add_comm ((2:ℕ):ℤ),Nat.cast_ofNat,move n hn _ (by omega),pow_add]
+    split <;> ring
 
-private theorem rec (m : ℕ) : a (m + 18) = a (m + 17) + 100 * a (m + 16) - 100 * a (m + 15) := by
-  induction m using Nat.strong_induction_on with | _ m ih
-  by_cases h : m < 17
-  · repeat rw [a_eq _ (by omega)]
-    interval_cases m <;> decide +kernel
-  · obtain ⟨l, rfl⟩ : ∃ l, m = l + 8 := ⟨m - 8, by omega⟩
-    have i := ih l (by omega)
-    have j := tail (l + 17) (by omega)
-    have k := tail (l + 15) (by omega)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at *
-    omega
+theorem rec (m : ℕ) : a (m + 18) = a (m + 17) + 100 * a (m + 16) - 100 * a (m + 15) := by
+  have i := inc (m+15) (by omega)
+  have j := inc (m+16) (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at *
+  omega
 
+end Axis283604
+
+open Axis283604 OMA.S_oeis_a283604 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a283604.main := by
   refine ⟨?_, ?_⟩
   · intro n h
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     exact_mod_cast rec m
-  · have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
-        coeff n ((OfNat.ofNat k : PowerSeries ℚ) * φ) = OfNat.ofNat k * coeff n φ := by
-      rw [← map_ofNat C, coeff_C_mul]
-    have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-      simpa using coeff_X_pow_mul' φ 1 n
+  · ring_nf
     ext n
-    simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, neg_mul, map_neg, e, x, coeff_X_pow_mul', coeff_mk,
-      coeff_X_pow, coeff_X, coeff_one]
+    simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',
+      coeff_X_pow,coeff_X,coeff_mk,coeff_one]
     by_cases h : n < 18
     · obtain ⟨v, hv⟩ : ∃ v, v = d := ⟨d, rfl⟩
       interval_cases n <;> norm_num [a_eq, ← hv] <;> norm_cast <;> rw [hv] <;> decide +kernel
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
       have := congrArg (Int.cast : ℤ → ℚ) (rec m)
       push_cast at this
-      simp [this] <;> ring
+      simp [this]; ring
