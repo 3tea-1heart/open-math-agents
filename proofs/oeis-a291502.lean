@@ -27,11 +27,8 @@ private theorem A (n : ℕ) : a n = if n = 0 then 0 else if n < 10 then -55 else
     split_ifs <;> omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a291502.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · simp only [A]; split_ifs <;> omega
-  rw [show ((X - 1) ^ 2 : ℤ⟦X⟧) = 1 - X ^ 1 * 2 + X ^ 2 by ring,
-    show (X * (-X ^ 10 - 5 * X ^ 9 + 55 * X - 55) : ℤ⟦X⟧) = X ^ 2 * 55 - X ^ 1 * 55 - X ^ 10 * 5 - X ^ 11 by ring]
-  simp only [← map_ofNat (C (R := ℤ))]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, ← mul_assoc, map_add, map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk, A]
+  refine ⟨fun n hn => by simp [A]; split_ifs <;> omega, ?_⟩
+  ring_nf
+  ext (_ | n) <;> simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
+  simp [A]
   split_ifs <;> omega

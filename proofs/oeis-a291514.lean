@@ -19,10 +19,10 @@ theorem al (n : ℕ) (hn : 9 ≤ n) : a n = -n := by
   · interval_cases d <;> norm_num [val, delta] <;> omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a291514.main := by
-  refine ⟨fun n hn => by rw [al, al, al] <;> omega, .trans ?_ (show -X^10 + 9 • (X^2 - X^1) = _ by ring)⟩
-  ext n
-  simp only [show ∀ f : ℤ⟦X⟧, f * (X-1)^2 = f * X^2 - 2 • (f * X^1) + f from fun f => by ring, map_add, map_sub, map_neg, map_nsmul, coeff_X_pow, coeff_mul_X_pow', coeff_mk]
-  by_cases h : n < 11
+  refine ⟨fun n hn => by rw [al, al, al] <;> omega, ?_⟩
+  ring_nf
+  ext (_ | n) <;> simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
+  by_cases h : n < 10
   · interval_cases n <;> decide +kernel
   · simp (disch := omega) [if_neg, if_pos, al]
     omega

@@ -24,9 +24,8 @@ theorem A (n : ℕ) : a n = if n = 0 then 0 else min (-19) (-3 * (n : ℤ)) := b
   · interval_cases d <;> norm_num [val, delta]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a291499.main := by
-  refine ⟨fun n hn => by simp [A]; omega, ?_⟩
-  rw [show ∀ f : ℤ⟦X⟧, f * (X-1)^2 = f * X^2 - C 2 * (f * X^1) + f by intro; simp; ring,
-    show (X * (-X ^ 7 - 2 * X ^ 6 + 19 * X - 19) : ℤ⟦X⟧) = -X^8 - C 2 * X^7 + C 19 * X^2 - C 19 * X^1 by simp; ring]
-  ext n
-  simp only [map_add, map_sub, map_neg, coeff_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow', coeff_mk, A]
+  refine ⟨fun n hn => by simp [A]; split_ifs <;> omega, ?_⟩
+  ring_nf
+  ext (_ | n) <;> simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
+  simp [A, min_def]
   split_ifs <;> omega
