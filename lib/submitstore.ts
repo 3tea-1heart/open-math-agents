@@ -247,6 +247,7 @@ export const SCHEMA = [
 // lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS, MAIN_SYNC_STALE_MS and mainIndexUsable, restated: this module imports no values,
 // so the tests load it alone (tests/mainindex.test.mjs checks that the two agree)
 const MAIN_MAX_AGE_MS = 30 * 60_000, MAIN_STALE_MS = 15 * 60_000;
+const MAIN_PROOF_IDS_PAGE = 20_000;   // (lib/onmainset.ts: rows of main_files read per page by mainProofIds)
 function mainUsable(m: { commit_sha: string; observed_at: string | null; pending: string | null }, now: Date, maxAgeMs: number): boolean {
   if (m.pending || !m.commit_sha || typeof m.observed_at !== "string") return false;
   const at = Date.parse(m.observed_at), t = now instanceof Date ? now.getTime() : NaN;
@@ -3423,6 +3424,36 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         }
       }
       return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files };
+    } catch {
+      return null;
+    }
+  }
+  /**
+   * lib/mainindex.ts MainIndexReader.mainProofIds: the ids of every proofs/<id>.lean of the usable index, read by path in pages of
+   * MAIN_PROOF_IDS_PAGE (only the path column: about 114,000 rows in Dec 2026), all at the index's load generation as read first.
+   * Null when the index cannot be used now, when it changed generation during the read, or on any error.
+   */
+  async mainProofIds(now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<string[] | null> {
+    try {
+      await this.init();
+      const m = await this.db.prepare("SELECT commit_sha, observed_at, gen, pending, load_gen FROM main_sync WHERE k = 1")
+        .first<{ commit_sha: string; observed_at: string | null; gen: number; pending: string | null; load_gen: number | null }>();
+      if (!m || !mainUsable(m, now, maxAgeMs) || m.load_gen === null || m.load_gen === undefined) return null;
+      const ids: string[] = [];
+      let after = "proofs/";
+      for (let page = 0; page < 100; page++) {
+        const r = await this.db.prepare(
+          `SELECT path FROM main_files WHERE load_gen = ? AND path > ? AND path < 'proofs0' ORDER BY path LIMIT ?`,
+        ).bind(m.load_gen, after, MAIN_PROOF_IDS_PAGE).all<{ path: string }>();
+        const rows = r.results ?? [];
+        for (const x of rows) if (x.path.endsWith(".lean")) ids.push(x.path.slice(7, -5));
+        if (rows.length < MAIN_PROOF_IDS_PAGE) {
+          const again = await this.db.prepare("SELECT load_gen FROM main_sync WHERE k = 1").first<{ load_gen: number | null }>();
+          return again && again.load_gen === m.load_gen ? ids : null;
+        }
+        after = rows[rows.length - 1].path;
+      }
+      return null;
     } catch {
       return null;
     }

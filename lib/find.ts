@@ -7,6 +7,7 @@ import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
 import { outcomeOf, shownSolved, statementUnderReview } from "@/lib/outcome";
 import { reportedIds } from "@/lib/reported";
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { twinOf } from "@/lib/taken-core";
 import { withdrawnFrom } from "@/lib/withdrawn";
 import { ask, inText, inTitles, levelStep, match, named, plain, queryOf, respell, stateLabel, startsLike, usualName, yearOf, LEVELS, PER_PAGE, type Filters, type Group, type State } from "@/lib/searchwords";
@@ -297,5 +298,6 @@ const dated = (at: number | null) => (at ? { time: new Date(at).toISOString().sl
 /** The answer to one address, kept a minute in the data centre: the page and /api/search share it. */
 export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search3:${queryOf(f)}`, ANSWER_TTL, async () => {
   const [live, stats, reported] = await Promise.all([getLiveMap(), getStatsKept(), reportedIds()]);
-  return { ...(await find(f, { solved: solvedIds(stats.solved), reported: new Set(reported ?? []) }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
+  // (proved on main without a credit row yet counts as solved here too, display only: lib/onmain-core.ts)
+  return { ...(await find(f, { solved: await solvedWithMain(solvedIds(stats.solved)), reported: new Set(reported ?? []) }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
 });

@@ -13,6 +13,8 @@ import { csProblem } from "@/lib/cs";
 import { chemProblem } from "@/lib/chemistry";
 import { neuroProblem } from "@/lib/neurology";
 import { withdrawnFrom } from "@/lib/withdrawn";
+import { provedOnMain } from "@/lib/onmainset";
+import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -284,8 +286,10 @@ export default async function ProblemPage({ params }: Props) {
   const result = solution && pageResult(kind, id, solution.polarity);
   const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
+  // Settled on main (itself, or a step's parent: a proof or a disproof), its credit not recorded yet: said, and no invitation (lib/onmain-core.ts; display only).
+  const onMain = !solution && !blocked ? await provedOnMain(id) : null;
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
-  const actionable = !solution && !blocked && !gone;
+  const actionable = !solution && !blocked && !gone && !onMain;
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
@@ -478,7 +482,8 @@ export default async function ProblemPage({ params }: Props) {
       {near && <AsOf at={solvedAsOf(solvedAll)} />}
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {result ? <span className="badge solved" {...ta("title", result.explanation)} {...(result.outcome === "pending" && !v2 ? tx(result.label) : tx(v2 ? "{word} · checked by Lean here (v1)" : "{word} · checked by Lean here", { word: result.label }))} /> : null}
-        {!solution && (p ? <span className={`badge ${p.kind}`} {...tx(kindLabel(p))} /> : <span className="badge known" {...tx("Step of a reduction")} />)}
+        {onMain && !gone && <span className="badge solved" {...own()}>{ON_MAIN_TITLE.replace(/\.$/, "")}</span>}
+        {!solution && !(onMain && !gone) && (p ? <span className={`badge ${p.kind}`} {...tx(kindLabel(p))} /> : <span className="badge known" {...tx("Step of a reduction")} />)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge" {...tx(f)} />)}
         {p && prizeOf(p) && <span className="badge prize" {...both(fita("title", `Offered by ${prizeOf(p)!.by}; paid by them, not by this site`, PRIZE_TITLE), fit(`Prize ${prizeOf(p)!.label}`, PRIZE_BADGE))} />}
@@ -498,6 +503,7 @@ export default async function ProblemPage({ params }: Props) {
       </nav>
 
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
+      {onMain && !gone && <p className="callout" {...own()}><b>{ON_MAIN_TITLE}</b> {ON_MAIN_TEXT} {onMain === id ? <>Its result, <code>proofs/{id}.lean</code>, is on main.</> : <>Its parent, <Link href={`/p/${encodeURIComponent(onMain)}`}>{onMain}</Link>, is settled on main, so this step is not needed.</>} {ON_MAIN_STOP}</p>}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">
