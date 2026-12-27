@@ -158,13 +158,22 @@ backoff() {
 # claim also takes the hold, which no two runs have at once (.github/site-ax-stop.sh says what each of these is). At that
 # server's first wrong verdict (tools/site_batch.sh check_only_stop, which leaves $SITE_AX_STOP_FILE) it gets no claim
 # more in this run (ax_back), nor in a later one until a person clears the stop
+# SITE_AX_MODE=land (27 Dec; empty, check or anything else: check mode, as above): that lane's claims land on the new
+# server's word, as the usual server's do in land mode (SITE_REMOTE_ACCEPT=land: a new file accepted with its parity
+# checks and a pinned environment; SITE_REMOTE_FAULT=defer: the server down or full, a file goes back with no try used),
+# and one verdict in SITE_AX_SAMPLE (10: one in ten, 1..100), accept or rejection, picked at random, is checked here as
+# well (tools/site_batch_remote.sh r_verdict, SITE_AX_LAND=1): the first difference is the same stop as above
+# (check_only_stop: .github/site-ax-lane-stop on main, the lane back on its usual server from its next claim, every
+# later run too until a person deletes it). The stop, the replay's summary and the hold are read before every claim as
+# in check mode. Other lanes: untouched
 ax_host() { local h=${1#*://}; h=${h%%/*}; h=${h%%:*}; printf '%s' "${h,,}"; }
 ax_vars=(LEANFAST_URL LEANFAST_KEY_ID LEANFAST_SECRET SITE_REMOTE_CHECK_ONLY SITE_REMOTE_WAVES SITE_REMOTE_ACCEPT SITE_REMOTE_FAULT
-  SITE_ACCEPT_SHADOW SITE_REMOTE_WAIT_MAX SITE_BATCH_MAX SITE_AX_STOP_FILE)
+  SITE_ACCEPT_SHADOW SITE_REMOTE_WAIT_MAX SITE_BATCH_MAX SITE_AX_STOP_FILE SITE_AX_LAND SITE_AX_SAMPLE)
 declare -A ax_was=() ax_new=(); ax=0   # (each as it was, and for the new server; ax=1: this lane may use it)
 ax_lane() {
   local u=${LEANFAST_AX_URL:-} k=${LEANFAST_AX_KEY_ID:-} s=${LEANFAST_AX_SECRET:-} on=${SITE_AX_LANE:-} us=${LEANFAST_SECRET:-} why="" n
-  unset LEANFAST_AX_URL LEANFAST_AX_KEY_ID LEANFAST_AX_SECRET SITE_AX_LANE SITE_REMOTE_CHECK_ONLY SITE_AX_STOP_FILE
+  local mode=${SITE_AX_MODE:-check} sample=${SITE_AX_SAMPLE:-}
+  unset LEANFAST_AX_URL LEANFAST_AX_KEY_ID LEANFAST_AX_SECRET SITE_AX_LANE SITE_REMOTE_CHECK_ONLY SITE_AX_STOP_FILE SITE_AX_MODE SITE_AX_LAND SITE_AX_SAMPLE
   [[ -n $on && $on == "${SHARD:-}" ]] && (( ! gate )) || return 0
   if [[ ! $on =~ ^site-[0-9]$ ]]; then why="'${on:0:20}' is not a site lane"
   elif [[ -n ${SITE_SPLIT:-} || ${SITE_NO_LOCAL_LEAN:-0} != 0 || ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then why="this runner has no Lean, and a new server's verdicts must be checked here"
@@ -184,7 +193,12 @@ ax_lane() {
   (( $(num "${SITE_BATCH_MAX:-}" 100) > n )) || n=${SITE_BATCH_MAX:-}
   ax_new=([LEANFAST_URL]=$u [LEANFAST_KEY_ID]=$k [LEANFAST_SECRET]=$s [SITE_REMOTE_CHECK_ONLY]=1 [SITE_REMOTE_WAVES]=1
     [SITE_REMOTE_ACCEPT]=check [SITE_REMOTE_FAULT]=local [SITE_ACCEPT_SHADOW]=0 [SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-1800}
-    [SITE_BATCH_MAX]=$n [SITE_AX_STOP_FILE]=$BC.ax-stop)
+    [SITE_BATCH_MAX]=$n [SITE_AX_STOP_FILE]=$BC.ax-stop [SITE_AX_LAND]=0 [SITE_AX_SAMPLE]=10)
+  if [[ $mode == land ]]; then   # (SITE_AX_MODE=land, above: lands on its word, one verdict in SITE_AX_SAMPLE checked here)
+    sample=$(num "$sample" 10); (( sample >= 1 && sample <= 100 )) || sample=10
+    ax_new[SITE_REMOTE_CHECK_ONLY]=0; ax_new[SITE_REMOTE_ACCEPT]=land; ax_new[SITE_REMOTE_FAULT]=defer
+    ax_new[SITE_AX_LAND]=1; ax_new[SITE_AX_SAMPLE]=$sample
+  fi
   rm -f "$BC".ax-*; ax=1
 }
 ax_not() { log "SITE_AX_LANE=$SHARD: the new checking server is not used, the lane keeps its usual one: $1"; }
@@ -198,7 +212,9 @@ ax_claim() {
   if (( v == 0 )) && [[ ! -e $BC.ax-hold ]]; then bash "$ROOT/.github/site-ax-stop.sh" hold "$BC.ax-hold" "$SHARD"; v=$?; (( v != 1 )) || v=4; fi
   case $v in
     0) for v in "${ax_vars[@]}"; do export "$v=${ax_new[$v]}"; done
-       log "SITE_AX_LANE=$SHARD: this claim's files go to the new checking server, and every verdict of it is checked here" ;;
+       if [[ ${ax_new[SITE_AX_LAND]} == 1 ]]; then
+         log "SITE_AX_LANE=$SHARD SITE_AX_MODE=land: this claim's files go to the new checking server and land on its word; one verdict in ${ax_new[SITE_AX_SAMPLE]}, picked at random, is checked here too"
+       else log "SITE_AX_LANE=$SHARD: this claim's files go to the new checking server, and every verdict of it is checked here"; fi ;;
     1) ax=0; ax_not "it was stopped and nobody has cleared the stop (.github/site-ax-lane-stop on main says why; delete it to clear)" ;;
     3) ax=0; ax_not "no summary of a replay of 1,000 files or more with none wrong (.github/site-ax-replay on main, docs/checking-boxes.md)" ;;
     4) ax=0; ax_not "another run has it, or one that had it died or could not write its stop (the tag oma-site-ax/in-use says which; delete it once that is cleared)" ;;
