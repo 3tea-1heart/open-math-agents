@@ -1,9 +1,9 @@
 import OMAStatements.S_mo_440300
 
+namespace OMA.S_mo_440300
+
 open scoped LinearAlgebra.Projectivization
 open Polynomial
-
-namespace OMA.S_mo_440300
 
 theorem coeff_taylor_top (p : ℚ[X]) (n : ℕ) (hp : p.natDegree ≤ n + 1) (r : ℚ) :
     (taylor r p).coeff n = p.coeff n + (n + 1) * p.coeff (n + 1) * r := by
@@ -123,104 +123,49 @@ theorem mem_mk (a : Fin 4 → ℂ) (ha : a ≠ 0) :
     Projectivization.mk ℂ a ha ∈ tangentPlanes ↔ ContainsLine a ∧ TangentToFermat a := by
   obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep ℂ a ha
   change ContainsLine _ ∧ TangentToFermat _ ↔ _
+  rw [← hc]
   constructor
   · rintro ⟨h1, h2⟩
-    rw [← hc] at h1 h2
-    have e : a = (c⁻¹ : ℂˣ).val • (c • a) := by
-      rw [Units.smul_def, smul_smul, Units.inv_mul, one_smul]
-    rw [e]
+    rw [← inv_smul_smul c a]
     exact ⟨contains_smul h1 _, tangent_smul h2 _⟩
   · rintro ⟨h1, h2⟩
-    rw [← hc]
     exact ⟨contains_smul h1 _, tangent_smul h2 _⟩
 
 theorem tangent_pl (u : ℂ) : TangentToFermat (pl u) ↔ ∃ i, u ^ 3 = val i := by
   constructor
-  · rintro ⟨p, h0, h1, c, h2⟩
-    have e0 := h2 0
-    have e1 := h2 1
-    have e2 := h2 2
-    have e3 := h2 3
-    simp only [pl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at e0 e1 e2 e3
+  · rintro ⟨p, -, h1, c, h2⟩
+    have e0 : 1 = c * (3 * p 0 ^ 2) := h2 0
+    have e1 : 4 = c * (3 * p 1 ^ 2) := h2 1
+    have e2 : u = c * (3 * p 2 ^ 2) := h2 2
+    have e3 : 9 * u = c * (3 * p 3 ^ 2) := h2 3
     have hc : c ≠ 0 := by rintro rfl; simp at e0
-    have f1 : (p 1 - 2 * p 0) * (p 1 + 2 * p 0) = 0 := by
-      have : 3 * c * ((p 1 - 2 * p 0) * (p 1 + 2 * p 0)) = 0 := by linear_combination 4 * e0 - e1
-      simpa [hc] using this
-    have f3 : (p 3 - 3 * p 2) * (p 3 + 3 * p 2) = 0 := by
-      have : 3 * c * ((p 3 - 3 * p 2) * (p 3 + 3 * p 2)) = 0 := by linear_combination 9 * e2 - e3
-      simpa [hc] using this
+    have key : ∀ i (A B : ℂ), A ^ 2 / B ^ 2 = val i → B ≠ 0 → p 0 ^ 3 * A + p 2 ^ 3 * B = 0 →
+        ∃ i, u ^ 3 = val i := fun i A B hv hB h => ⟨i, by
+      rw [← hv, eq_div_iff (pow_ne_zero _ hB)]
+      linear_combination B ^ 2 * (u ^ 2 + 3 * c * u * p 2 ^ 2 + 9 * c ^ 2 * p 2 ^ 4) * e2 +
+        27 * c ^ 3 * (B * p 2 ^ 3 - A * p 0 ^ 3) * h -
+        A ^ 2 * (1 + 3 * c * p 0 ^ 2 + 9 * c ^ 2 * p 0 ^ 4) * e0⟩
     rw [Fin.sum_univ_four] at h1
-    have hp0 : p 0 ≠ 0 := by intro h; rw [h] at e0; simp at e0
-    have key : ∀ A B : ℂ, B ≠ 0 → p 0 ^ 3 * A + p 2 ^ 3 * B = 0 → u ^ 3 = A ^ 2 / B ^ 2 := by
-      intro A B hB h
-      have hu : u * p 0 ^ 2 = p 2 ^ 2 := by
-        have : 3 * c * (u * p 0 ^ 2 - p 2 ^ 2) = 0 := by linear_combination e2 - u * e0
-        have h3 : (3 * c : ℂ) ≠ 0 := by simp [hc]
-        exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left h3)
-      rw [eq_div_iff (pow_ne_zero _ hB)]
-      have h6 : p 0 ^ 6 ≠ 0 := pow_ne_zero _ hp0
-      apply mul_right_cancel₀ h6
-      have : u ^ 3 * p 0 ^ 6 = p 2 ^ 6 := by
-        calc u ^ 3 * p 0 ^ 6 = (u * p 0 ^ 2) ^ 3 := by ring
-          _ = _ := by rw [hu]; ring
-      linear_combination B ^ 2 * this + (p 2 ^ 3 * B - p 0 ^ 3 * A) * h
-    rcases mul_eq_zero.1 f1 with g1 | g1 <;> rcases mul_eq_zero.1 f3 with g3 | g3
-    · refine ⟨0, ?_⟩
-      have a1 : p 1 = 2 * p 0 := by linear_combination g1
-      have a3 : p 3 = 3 * p 2 := by linear_combination g3
-      rw [a1, a3] at h1
-      rw [key 9 28 (by norm_num) (by linear_combination h1)]; norm_num [val]
-    · refine ⟨1, ?_⟩
-      have a1 : p 1 = 2 * p 0 := by linear_combination g1
-      have a3 : p 3 = -3 * p 2 := by linear_combination g3
-      rw [a1, a3] at h1
-      rw [key 9 (-26) (by norm_num) (by linear_combination h1)]; norm_num [val]
-    · refine ⟨2, ?_⟩
-      have a1 : p 1 = -2 * p 0 := by linear_combination g1
-      have a3 : p 3 = 3 * p 2 := by linear_combination g3
-      rw [a1, a3] at h1
-      rw [key (-7) 28 (by norm_num) (by linear_combination h1)]; change _ = (49 / 784 : ℂ); norm_num
-    · refine ⟨3, ?_⟩
-      have a1 : p 1 = -2 * p 0 := by linear_combination g1
-      have a3 : p 3 = -3 * p 2 := by linear_combination g3
-      rw [a1, a3] at h1
-      rw [key (-7) (-26) (by norm_num) (by linear_combination h1)]; change _ = (49 / 676 : ℂ); norm_num
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 (mul_left_cancel₀ hc
+      (by linear_combination (4 * e0 - e1) / 3 : c * p 1 ^ 2 = c * (2 * p 0) ^ 2)) with g | g <;>
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 (mul_left_cancel₀ hc
+      (by linear_combination (9 * e2 - e3) / 3 : c * p 3 ^ 2 = c * (3 * p 2) ^ 2)) with k | k <;>
+    rw [g, k] at h1 <;>
+    [refine key 0 9 28 ?_ ?_ ?_; refine key 1 9 (-26) ?_ ?_ ?_; refine key 2 (-7) 28 ?_ ?_ ?_;
+      refine key 3 (-7) (-26) ?_ ?_ ?_] <;>
+    first | linear_combination h1 | (simp [val] <;> norm_num)
   · rintro ⟨i, hi⟩
-    have build : ∀ A B e f : ℂ, A ≠ 0 → B ≠ 0 → e ^ 2 = 4 → f ^ 2 = 9 → 1 + e ^ 3 = A →
-        1 + f ^ 3 = B → u ^ 3 = A ^ 2 / B ^ 2 → TangentToFermat (pl u) := by
-      intro A B e f hA hB he hf hA' hB' h
-      have hu : u ≠ 0 := by
-        rintro rfl
-        have : A ^ 2 / B ^ 2 ≠ 0 := div_ne_zero (pow_ne_zero _ hA) (pow_ne_zero _ hB)
-        exact this (by rw [← h]; norm_num)
-      have h' : u ^ 3 * B ^ 2 = A ^ 2 := by rw [h]; field_simp
-      -- p2 / p0 = -A / (B u)
-      let t : ℂ := -A / (B * u)
-      have ht : t * (B * u) = -A := by simp only [t]; field_simp
-      have ht2 : t ^ 2 = u := by
-        have h3 : (B * u) ^ 2 ≠ 0 := pow_ne_zero _ (mul_ne_zero hB hu)
-        apply mul_right_cancel₀ h3
-        linear_combination (t * (B * u) - A) * ht - h'
-      have ht3 : t ^ 3 * B = -A := by
-        linear_combination t * B * ht2 + ht
-      refine ⟨![1, e, t, f * t], fun h => by simpa using congrFun h 0, ?_, 1 / 3, ?_⟩
-      · simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        linear_combination hA' + t ^ 3 * hB' + ht3
-      · intro i
-        fin_cases i
-        · simp [pl]
-        · simp [pl]; linear_combination -he
-        · simp [pl]; linear_combination -ht2
-        · simp [pl]; linear_combination -9 * ht2 - t ^ 2 * hf
-    fin_cases i
-    · exact build 9 28 2 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by norm_num) (by rw [hi]; norm_num [val])
-    · exact build 9 (-26) 2 (-3) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by norm_num) (by norm_num) (by rw [hi]; norm_num [val])
-    · exact build (-7) 28 (-2) 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by norm_num) (by norm_num) (by rw [hi]; norm_num [val])
-    · exact build (-7) (-26) (-2) (-3) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by norm_num) (by norm_num) (by rw [hi]; norm_num [val])
+    have build : ∀ τ e f : ℂ, τ ≠ 0 → e ^ 2 = 4 → f ^ 2 = 9 → 1 + e ^ 3 + τ * (1 + f ^ 3) = 0 →
+        u ^ 3 = τ ^ 2 → TangentToFermat (pl u) := by
+      intro τ e f hτ he hf hs h
+      obtain ⟨t, h2, h3⟩ : ∃ t, t ^ 2 = u ∧ t ^ 3 = τ := ⟨u ^ 2 / τ,
+        by rw [div_pow, div_eq_iff (pow_ne_zero 2 hτ)]; linear_combination u * h,
+        by rw [div_pow, div_eq_iff (pow_ne_zero 3 hτ)]; linear_combination (u ^ 3 + τ ^ 2) * h⟩
+      exact ⟨![1, e, t, f * t], fun h => by simpa using congrFun h 0,
+        by simp [Fin.sum_univ_four]; linear_combination hs + (1 + f ^ 3) * h3, 3⁻¹,
+        fun j => by fin_cases j <;> simp [pl, he, hf, mul_pow, h2]⟩
+    fin_cases i <;> [apply build (-9 / 28) 2 3; apply build (9 / 26) 2 (-3);
+      apply build (1 / 4) (-2) 3; apply build (-7 / 26) (-2) (-3)] <;> norm_num [hi, val]
 
 theorem val_inj : Function.Injective val := by
   intro i j h
@@ -230,10 +175,8 @@ theorem val_ne (i : Fin 4) : val i ≠ 0 := by
   fin_cases i <;> norm_num [val]
 
 theorem count : tangentPlanes.ncard = 12 := by
-  have hr : ∀ i, ∃ r : ℂ, r ^ 3 = val i := fun i => IsAlgClosed.exists_pow_nat_eq _ (by norm_num)
-  choose r hr using hr
-  have hw := Complex.isPrimitiveRoot_exp 3 (by norm_num)
-  set w := Complex.exp (2 * Real.pi * Complex.I / (3 : ℕ)) with hwdef
+  choose r hr using fun i => IsAlgClosed.exists_pow_nat_eq (val i) three_pos
+  obtain ⟨w, hw⟩ : ∃ w : ℂ, IsPrimitiveRoot w 3 := ⟨_, Complex.isPrimitiveRoot_exp 3 (by norm_num)⟩
   let g : Fin 4 × Fin 3 → ℙ ℂ (Fin 4 → ℂ) := fun x =>
     Projectivization.mk ℂ (pl (r x.1 * w ^ (x.2 : ℕ))) (pl_ne _)
   have hcube : ∀ x : Fin 4 × Fin 3, (r x.1 * w ^ (x.2 : ℕ)) ^ 3 = val x.1 := by
@@ -263,31 +206,16 @@ theorem count : tangentPlanes.ncard = 12 := by
         have hcn : c ≠ 0 := by
           rintro rfl
           exact H.rep_nonzero (funext fun i => by simp [hc i])
-        have k : ∀ i, H.rep i = 0 → p i = 0 := by
-          intro i hi
-          have := hc i
-          rw [hi] at this
-          simpa [hcn] using this
+        have k : ∀ i, H.rep i = 0 → p i = 0 := fun i hi => by simpa [hcn, hi] using hc i
         have p0 := k 0 h0
         have p1 := k 1 (by rw [h1, h0]; ring)
         rw [Fin.sum_univ_four, p0, p1] at hs
-        have hsq : (p 3 - 3 * p 2) * (p 3 + 3 * p 2) = 0 := by
-          have : 3 * c * ((p 3 - 3 * p 2) * (p 3 + 3 * p 2)) = 0 := by
-            linear_combination h2 - hc 3 + 9 * hc 2
-          simpa [hcn] using this
+        have f3 := mul_left_cancel₀ hcn
+          (by linear_combination (h2 - hc 3 + 9 * hc 2) / 3 : c * p 3 ^ 2 = c * (3 * p 2) ^ 2)
         have p2 : p 2 = 0 := by
-          rcases mul_eq_zero.1 hsq with g | g
-          · have a3 : p 3 = 3 * p 2 := by linear_combination g
-            rw [a3] at hs
-            have : (28 : ℂ) * p 2 ^ 3 = 0 := by linear_combination hs
-            simpa using this
-          · have a3 : p 3 = -3 * p 2 := by linear_combination g
-            rw [a3] at hs
-            have : (-26 : ℂ) * p 2 ^ 3 = 0 := by linear_combination hs
-            simpa using this
-        have p3 : p 3 = 0 := by
-          rw [p2] at hsq; simpa using hsq
-        exact hp (funext fun i => by fin_cases i <;> simp [p0, p1, p2, p3])
+          simpa using (by linear_combination ((p 3 ^ 3 - p 2 ^ 3) * hs -
+            (p 3 ^ 4 + p 3 ^ 2 * (3 * p 2) ^ 2 + (3 * p 2) ^ 4) * f3) / 728 : p 2 ^ 6 = 0)
+        exact hp (funext fun i => by fin_cases i <;> simp [p0, p1, p2]; simpa [p2] using f3)
       let u := H.rep 2 / H.rep 0
       have hpl : H.rep = H.rep 0 • pl u := by
         funext i
@@ -312,14 +240,10 @@ theorem count : tangentPlanes.ncard = 12 := by
     · rintro ⟨x, rfl⟩
       rw [mem_mk]
       exact ⟨(contains_iff _).2 (by simp [pl]), (tangent_pl _).2 ⟨x.1, hcube x⟩⟩
-  rw [hrange, ← Set.image_univ, Set.ncard_image_of_injective _ hg, Set.ncard_univ]
+  rw [hrange, Set.ncard_range_of_injective hg]
   simp
 end OMA.S_mo_440300
 
 open OMA.S_mo_440300 in
 theorem OMA.solution : type_of% @OMA.S_mo_440300.main := by
-  refine ⟨koszul, ?_, count⟩
-  rw [koszul, count]
-  rw [Fin.prod_univ_three]
-  change ((12 : ℕ) : ℚ) = ((3 : ℤ) : ℚ) * ((2 : ℤ) : ℚ) * ((2 : ℤ) : ℚ)
-  norm_num
+  exact ⟨koszul, by rw [koszul, count]; simp [Fin.prod_univ_three]; norm_num, count⟩
