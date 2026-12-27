@@ -489,6 +489,45 @@ class Round(unittest.TestCase):
         code, output, log = self.run_round()
         self.assertIn("1", {row[1] for row in self.rows()}, log)                             # its turn: however long
 
+    def test_a_large_file_under_the_limit_goes_straight_to_a_check_alone(self):
+        text = "theorem OMA.solution : P := trivial\n"
+        self.pull(1, "proofs/P1.lean", text=text + "-- more\n" * 1600)         # over BATCH_ALONE_LINES, under LINES
+        self.pull(2, "proofs/P2.lean")
+        self.pull(3, "proofs/P3.lean", text=text + "-- more\n" * 2100)         # over LINES: set aside, as before
+        self.put(".github/batch-check-round", "3\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "3")
+        self.census()
+        code, output, log = self.run_round(BATCH_ALONE_LINES="1500")
+        rows = {int(row[1]): row[5:] for row in self.rows()}
+        self.assertEqual((code, rows), (0, {1: ["alone", "big"], 2: []}), log)
+        self.assertIn("1 with over 1,500 lines checked alone at once, without a shared try: #1", log)
+        self.assertRegex((self.out / "memory.tsv").read_text(), r"\A3\t")
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "round-next").unlink(missing_ok=True)
+        (self.out / "tried.tsv").write_text("")
+        (self.out / "memory.tsv").write_text("")
+        code, output, log = self.run_round()                                    # off: the shared try, as before
+        self.assertEqual((code, {int(row[1]): row[5:] for row in self.rows()}), (0, {1: [], 2: []}), log)
+        self.assertNotIn("checked alone at once", log)
+
+    def test_large_files_checked_alone_one_a_job_largest_first(self):
+        text = "theorem OMA.solution : P := trivial\n"
+        for number, lines in ((1, 1600), (2, 0), (3, 1900), (4, 1700), (5, 0)):
+            self.pull(number, f"proofs/P{number}.lean", text=text + "-- more\n" * lines)
+        self.put(".github/batch-check-round", "5\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "5")
+        self.census()
+        self.limits(SHARDS=2)
+        code, output, log = self.run_round(BATCH_ALONE_LINES="1500")
+        rows = [[row[0], int(row[1]), *row[5:]] for row in self.rows()]
+        self.assertEqual(code, 0, log)
+        self.assertEqual(rows[:2], [["0", 3, "alone", "big"], ["1", 4, "alone", "big"]], log)   # two jobs: the two largest
+        self.assertEqual(sorted(row[1] for row in rows[2:]), [1, 2, 5])
+        self.assertTrue(all(row[2:] == [] for row in rows[2:]), rows)                         # #1: the shared try, as before
+        self.assertIn("2 with over 1,500 lines checked alone at once, without a shared try: #3 #4", log)
+
     def test_retry_long_file_returns_after_week_without_resetting_attempts(self):
         self.put('.github/merger-retry', '')
         self.put('tools/merger_retry.py', (ROOT / 'tools/merger_retry.py').read_text())

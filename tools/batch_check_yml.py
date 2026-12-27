@@ -134,6 +134,8 @@ jobs:
           BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
           # the memory of merges that change no proof file (.github/batch_round.py empty.tsv): "0" turns it off
           BATCH_EMPTY_MEMORY: ${{{{ vars.BATCH_EMPTY_MEMORY || '1' }}}}
+          # a file over this many lines skips the shared try and is checked alone at once (.github/batch_round.py): unset or 0, off
+          BATCH_ALONE_LINES: ${{{{ vars.BATCH_ALONE_LINES || '0' }}}}
         run: |
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0
           GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
