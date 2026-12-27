@@ -150,6 +150,18 @@ class FakeGitHub:
             files = [dict(filename=f, status='renamed' if c == 'RENAMED' else c.lower(),
                           **(dict(previous_filename=renamed[f]) if c == 'RENAMED' else {})) for f, c in p['files']]
             return files[(variables['page'] - 1) * 100:variables['page'] * 100]
+        if 'c0' in variables:   # merge-commit blob ids of several merge commits (the blob batch)
+            owners = {p.get('merge_oid'): n for n, p in self.prs.items() if p['merged']}
+            out = {k: (dict(oid=v) if v in owners else None) for k, v in variables.items() if k.startswith('c')}
+            commits = {v for k, v in variables.items() if k.startswith('c')}
+            for k, v in variables.items():
+                if k.startswith('e'):
+                    oid, path = v.split(':', 1)
+                    assert oid in commits
+                    n = owners.get(oid)
+                    b = self.blob(n, path) if n is not None and path in dict(self.prs[n]['files']) else None
+                    out['b' + k[1:]] = dict(oid=b) if b else None
+            return out
         if 'c' in variables:   # merge-commit blob ids
             owners = {p.get('merge_oid'): n for n, p in self.prs.items() if p['merged']}
             n = owners.get(variables['c'])
@@ -1079,6 +1091,154 @@ class ListingModeTest(unittest.TestCase):
         sql = (ROOT / 'supabase/pending-review/040_pr_ledger_holds.sql').read_text()
         self.assertIn(f"date_trunc('second', s.scan_started) - interval '{ledger.MARGIN} seconds'", sql)
         self.assertNotIn("interval '5 seconds'", sql)
+
+
+class BlobBatchTest(unittest.TestCase):
+    """OMA_PR_LEDGER_BLOB_BATCH: the merge-commit blob ids of a node batch's merged PRs in one request (BLOB_BATCH
+    paths each), the records byte for byte those of the PR-by-PR reads."""
+    setUp, catch_up = ListingModeTest.setUp, ListingModeTest.catch_up
+
+    def world(self):
+        gh = FakeGitHub()
+        at = T0 - timedelta(hours=1)
+        for n in range(1, 26):   # 25 PRs updated after the last bound: merged ones of every shape, open, closed
+            files = [(f'proofs/p{n}.lean', 'ADDED')]
+            if n % 5 == 0:
+                files += [(f'statements/s{n}.lean', 'MODIFIED'), ('README.md', 'MODIFIED'), (f'proofs/d{n}.lean', 'DELETED')]
+            if n == 7:
+                files = [('README.md', 'MODIFIED')]   # no ledger path: nothing to read
+            if n == 11:
+                files = [(f'x{i}', 'ADDED') for i in range(120)] + [('proofs/big.lean', 'ADDED')]   # a second page
+            if n == 13:
+                files = [('proofs/new13.lean', 'RENAMED')]
+            gh.add(n, at - timedelta(minutes=n), files, **(dict(renamed={'proofs/new13.lean': 'proofs/old13.lean'}) if n == 13 else {}))
+            if n not in (3, 17):
+                gh.merge(n, at + timedelta(minutes=n % 9), f'{n:x}'.rjust(40, 'e'))
+            elif n == 17:
+                gh.prs[n].update(open=False, updated=at)
+        return gh
+
+    def run_catch_up(self, on):
+        self.gh = self.world()
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        self.assertEqual(len({p['pr'] for c in self.store.catchups for p in c['prs']}), 25)
+        return self.store.catchups, self.gh.calls
+
+    def test_same_records_far_fewer_requests(self):
+        off, calls_off = self.run_catch_up(False)
+        on, calls_on = self.run_catch_up(True)
+        self.assertEqual(json.dumps(on, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+        blob_off = [c for c in calls_off if 'c' in c or 'c0' in c]
+        blob_on = [c for c in calls_on if 'c' in c or 'c0' in c]
+        merged_with_paths = 22   # 23 merged, less #7 (no ledger path)
+        self.assertEqual(len(blob_off), merged_with_paths)
+        # batched: #11 (second page) and #13 (rename) read alone, as before; the rest BLOB_BATCH paths a request
+        self.assertLessEqual(len(blob_on), 2 + -(-31 // ledger.BLOB_BATCH) + 3)
+        self.assertLess(len(calls_on), len(calls_off) - 10)
+
+    def test_a_failed_batch_reads_pr_by_pr(self):
+        off, _ = self.run_catch_up(False)
+        self.gh = self.world()
+        self.gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if 'c0' in v else None
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': 'on'}), redirect_stdout(io.StringIO()) as out:
+            self.catch_up()
+        self.assertIn('batched blob read failed', out.getvalue())
+        self.assertEqual(json.dumps(self.store.catchups, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+
+    def test_a_batch_answer_that_does_not_name_its_commit_is_a_read_error(self):
+        gh = self.world()
+        real = gh.__call__
+
+        def bad(repo, query, variables, root, budget):
+            got = real(repo, query, variables, root, budget)
+            if 'c0' in variables:
+                got['c0'] = dict(oid='0' * 40)
+            return got
+        with self.assertRaisesRegex(RuntimeError, 'merge commit unreadable'):
+            ledger.merged_blobs_many('o/r', [(gh.prs[1]['merge_oid'], ['proofs/p1.lean'])], self.root,
+                                     ledger.LedgerBudget(), bad)
+        # and a path whose answer is malformed
+        def odd(repo, query, variables, root, budget):
+            got = real(repo, query, variables, root, budget)
+            got['b0'] = dict(oid='nope')
+            return got
+        with self.assertRaisesRegex(RuntimeError, 'blob unreadable'):
+            ledger.merged_blobs_many('o/r', [(gh.prs[1]['merge_oid'], ['proofs/p1.lean'])], self.root,
+                                     ledger.LedgerBudget(), odd)
+
+    def test_more_paths_than_one_request_holds(self):
+        gh = FakeGitHub()
+        for n in range(1, 11):   # 10 merged PRs, 3 ledger paths each: groups of 5 PRs (15 paths), two requests
+            gh.add(n, T0 - timedelta(hours=2), [(f'proofs/q{n}_{i}.lean', 'ADDED') for i in range(3)])
+            gh.merge(n, T0 - timedelta(hours=1), f'{n:x}'.rjust(40, 'd'))
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        gh.calls.clear()
+        got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+        self.assertEqual(len(got), 30)
+        self.assertEqual(len(gh.calls), -(-30 // ledger.BLOB_BATCH))
+        self.assertTrue(all(len([k for k in c if k.startswith('e')]) <= ledger.BLOB_BATCH for c in gh.calls))
+        self.assertEqual(got[(gh.prs[4]['merge_oid'], 'proofs/q4_1.lean')], blob_of(4, 'proofs/q4_1.lean'))
+
+    def one_path_world(self, count=10):
+        gh = FakeGitHub()
+        for n in range(1, count + 1):
+            gh.add(n, T0 - timedelta(hours=2), [(f'proofs/g{n}.lean', 'ADDED')])
+            gh.merge(n, T0 - timedelta(hours=1), f'{n:x}'.rjust(40, 'f'))
+        nodes = ledger.read_nodes('o/r', list(range(1, count + 1)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        gh.calls.clear()
+        return gh, nodes
+
+    def test_merged_prs_per_request_follow_the_group_size(self):
+        for value, requests in (('', 2), ('5', 2), ('10', 1), ('1', 10), ('3', 4), ('0', 10), ('99', 1), ('x', 2)):
+            gh, nodes = self.one_path_world()
+            with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_GROUP': value}):
+                got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+            self.assertEqual(len(gh.calls), requests, value)
+            self.assertEqual(len(got), 10, value)
+            self.assertTrue(all(len([k for k in c if k.startswith('c')]) <= max(1, min(10, int(value) if value.isdigit() else 5))
+                                for c in gh.calls), value)
+
+    def test_a_failed_group_falls_back_alone(self):
+        gh, nodes = self.one_path_world()
+        bad = gh.prs[7]['merge_oid']   # second group of 5 (PRs 6..10)
+        gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if bad in v.values() else None
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_GROUP': '5'}), redirect_stdout(io.StringIO()) as out:
+            got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+        self.assertIn('5 PR(s) read one by one', out.getvalue())
+        self.assertEqual(sorted(oid for oid, _ in got), sorted(gh.prs[n]['merge_oid'] for n in range(1, 6)))
+        # and the catch-up's records are those of PR-by-PR reads, the failed group read one by one
+        off, calls_off = self.run_catch_up(False)
+        self.gh = self.world()
+        failing = self.gh.prs[22]['merge_oid']
+        self.gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if 'c0' in v and failing in v.values() else None
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1'}), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        self.assertEqual(json.dumps(self.store.catchups, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+        singles = [c for c in self.gh.calls if 'c' in c]   # merged_blobs() alone
+        self.assertTrue(0 < len(singles) < len(calls_off))
+
+    def test_a_stop_of_the_run_is_not_swallowed(self):
+        gh = self.world()
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        for stop in (ledger.Deadline('x'), ingest.OverBudget('x'), ingest.Throttled('x')):
+            gh.fail = lambda v, stop=stop: stop if 'c0' in v else None
+            with self.assertRaises(type(stop)):
+                ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+
+    def test_off_by_default(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('OMA_PR_LEDGER_BLOB_BATCH', None)
+            self.assertFalse(ledger.blob_batch_on())
+        for v, want in (('1', True), ('on', True), ('ON ', True), ('0', False), ('yes', False)):
+            with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': v}):
+                self.assertEqual(ledger.blob_batch_on(), want, v)
 
 
 class ThrottleTest(unittest.TestCase):

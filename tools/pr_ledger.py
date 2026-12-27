@@ -886,6 +886,108 @@ def merged_blobs(repo, merge_oid, paths, root, budget, read):
     return blobs
 
 
+# Blob batch (switch OMA_PR_LEDGER_BLOB_BATCH "1"/"on", off by default): the catch-up reads the merge-commit blob ids of
+# all the merged PRs of one node batch (NODE_BATCH) together, BLOB_BATCH paths a request whatever PR they belong to,
+# instead of one request (or more) for each merged PR. 27 Dec (run log): a first catch-up read 100 PRs every 8-9 min,
+# about 110 GitHub requests at GITHUB_EVERY: one node read and about one blob read per merged PR for every 10 PRs.
+# Batched: about 2 requests per 10 PRs. The same reads (object(expression: "<merge oid>:<path>") { oid }, every
+# commit asked must answer as itself), the same records (by_number uses them only when every path of the PR is in
+# them; anything else, a failed batch included, reads as before).
+def blob_batch_on():
+    return os.environ.get('OMA_PR_LEDGER_BLOB_BATCH', '').strip().lower() in ('1', 'on')
+
+
+BLOB_GROUP = 5   # merged PRs per batched blob request (27 Dec, measured upstream: 5 PRs 1.1-2.2 s; 10 PRs 2.0-6.6 s, one failed)
+
+
+def blob_group():
+    """OMA_PR_LEDGER_BLOB_GROUP: merged PRs per batched blob request, 1..10 (default BLOB_GROUP; anything else that
+    is not a whole number is the default)."""
+    text = os.environ.get('OMA_PR_LEDGER_BLOB_GROUP', '').strip()
+    return max(1, min(10, int(text))) if re.fullmatch(r'-?[0-9]{1,6}', text) else BLOB_GROUP
+
+
+def blob_groups(wants, size):
+    """wants [(merge oid, [paths])] in groups of at most `size` PRs and BLOB_BATCH paths; a PR with more paths than
+    that is a group of its own (merged_blobs_many splits it into requests of BLOB_BATCH)."""
+    groups = []
+    for oid, paths in wants:
+        if (not groups or len(groups[-1]) >= size
+                or sum(len(p) for _, p in groups[-1]) + len(paths) > BLOB_BATCH):
+            groups.append([])
+        groups[-1].append((oid, paths))
+    return groups
+
+
+def blobs_query(commits, count):
+    names = ''.join(f',$c{k}:String!' for k in range(commits)) + ''.join(f',$e{i}:String!' for i in range(count))
+    body = (' '.join(f'c{k}: object(expression:$c{k}) {{ oid }}' for k in range(commits)) + ' '
+            + ' '.join(f'b{i}: object(expression:$e{i}) {{ oid }}' for i in range(count)))
+    return (f'query($owner:String!,$name:String!{names}) {{ rateLimit {{ remaining resetAt cost }} '
+            f'repository(owner:$owner,name:$name) {{ nameWithOwner {body} }} }}')
+
+
+def merged_blobs_many(repo, wants, root, budget, read):
+    """{(merge oid, path): blob id | None} for wants [(merge oid, [paths])], BLOB_BATCH paths a request across PRs.
+    Every merge commit a request names must answer as itself, every path as merged_blobs() reads it; else a read
+    error (never guessed absent)."""
+    items = list(dict.fromkeys((oid, path) for oid, paths in wants for path in paths))
+    out = {}
+    for i in range(0, len(items), BLOB_BATCH):
+        part = items[i:i + BLOB_BATCH]
+        commits = list(dict.fromkeys(oid for oid, _ in part))
+        variables = {f'c{k}': c for k, c in enumerate(commits)}
+        variables.update({f'e{j}': f'{oid}:{path}' for j, (oid, path) in enumerate(part)})
+        got = read(repo, blobs_query(len(commits), len(part)), variables, root, budget)
+        for k, c in enumerate(commits):
+            commit = got.get(f'c{k}')
+            if not isinstance(commit, dict) or commit.get('oid') != c:
+                raise RuntimeError('merge commit unreadable')
+        for j, key in enumerate(part):
+            value = got.get(f'b{j}', 'missing')
+            if value is None:
+                out[key] = None
+            elif isinstance(value, dict) and isinstance(value.get('oid'), str) and OID.fullmatch(value['oid']):
+                out[key] = value['oid']
+            else:
+                raise RuntimeError('merge commit blob unreadable')
+    return out
+
+
+def prefetch_blobs(repo, numbers, nodes, root, budget, read):
+    """The merge-commit blob ids of the merged PRs of one node batch, read together (blob_batch_on), for by_number.
+    Only PRs whose whole file list is in their node (no further page, no rename: their old paths need REST) are
+    asked, blob_group() PRs (and at most BLOB_BATCH paths) a request. A read error drops only that group's answers:
+    its PRs are then read as before, one by one with their own retries; the other groups keep theirs. Throttled,
+    OverBudget and the run's deadline propagate."""
+    wants = []
+    for n in numbers:
+        node = nodes.get(n)
+        if not isinstance(node, dict) or node.get('state') != 'MERGED' or node.get('baseRefName') != 'main':
+            continue
+        state, _, oid = pr_state(node, n)
+        files = node.get('files')
+        if state != 'MERGED' or not isinstance(files, dict) or not isinstance(files.get('nodes'), list):
+            continue
+        page = files.get('pageInfo')
+        if not isinstance(page, dict) or page.get('hasNextPage') is not False:
+            continue
+        listed = files['nodes']
+        if any(not isinstance(f, dict) or not isinstance(f.get('path'), str) or f.get('changeType') == 'RENAMED'
+               for f in listed):
+            continue
+        paths = list(dict.fromkeys(f['path'] for f in listed if PATH.fullmatch(f['path'])))
+        if paths:
+            wants.append((oid, paths))
+    out = {}
+    for group in blob_groups(wants, blob_group()):
+        try:
+            out.update(merged_blobs_many(repo, group, root, budget, read))
+        except READ_ERRORS as error:
+            print(f'PR ledger: batched blob read failed ({why(error)}): {len(group)} PR(s) read one by one', flush=True)
+    return out
+
+
 def why(error):
     """A failed read for the log: its type, and the text of our own errors only (RuntimeError, ValueError), cut. A
     subprocess's or the system's error can carry the command and its arguments: type only."""
@@ -904,7 +1006,7 @@ def naming(number):
         raise
 
 
-def record_of(repo, number, node, root, budget, read, listed_at, sleep):
+def record_of(repo, number, node, root, budget, read, listed_at, sleep, blobs=None):
     """by_number(), with the PR's number in the log when it fails. A failed read is tried again after a pause, READ_TRIES
     in all, from the PR's node read anew (it may have moved meanwhile). 26 Dec: one HTTP 502 on one PR ended a first
     catch-up, which then listed 22,600 PRs again (13 min). A stop of the run (Throttled, OverBudget, Deadline) stays one."""
@@ -913,7 +1015,7 @@ def record_of(repo, number, node, root, budget, read, listed_at, sleep):
             with naming(number):
                 if attempt:
                     node = read_nodes(repo, [number], root, budget, read, sleep)[number]
-                return by_number(repo, number, node, root, budget, read, listed_at, sleep)
+                return by_number(repo, number, node, root, budget, read, listed_at, sleep, blobs)
         except READ_ERRORS:
             if attempt + 1 == READ_TRIES:
                 raise
@@ -921,7 +1023,7 @@ def record_of(repo, number, node, root, budget, read, listed_at, sleep):
     raise AssertionError('unreachable')
 
 
-def by_number(repo, number, node, root, budget, read, listed_at, sleep):
+def by_number(repo, number, node, root, budget, read, listed_at, sleep, blobs=None):
     """The record of a PR read by number (catch-up, vanished PRs): its row with its current (or final) file list, and
     for a PR that is not open into main its state (row['gone']). r9 (P1-8): a PR the read did not return, or returned
     malformed, is a read error (the step fails and the site is invalidated), never an absence. r9 (P1-3): a merged
@@ -938,7 +1040,11 @@ def by_number(repo, number, node, root, budget, read, listed_at, sleep):
             raise RuntimeError(f'merged PR #{number} without its merge commit')
         gone = dict(state='MERGED', merged_at=iso_ms(merged_at), merge_oid=oid)
         if row.get('reason') is None:
-            blobs = merged_blobs(repo, oid, [f['path'] for f in row['files']], root, budget, read)
+            paths = [f['path'] for f in row['files']]
+            # (a blob batch's answers (prefetch_blobs), only when it holds every path: else read here, as before)
+            have = blobs if blobs and all((oid, path) in blobs for path in paths) else None
+            blobs = ({path: have[(oid, path)] for path in paths} if have is not None
+                     else merged_blobs(repo, oid, paths, root, budget, read))
             # recorded at the merge commit (head = merge oid): the blob of (pr, head, path) is that commit's
             row['head'] = oid
             row['files'] = [dict(path=f['path'], blob=blobs[f['path']],
@@ -1294,7 +1400,8 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
             listed_at = certified_now(db, clock)
             nodes = read_nodes(repo, part, root, budget, read, sleep)
             spent += 1
-            rows += [record_of(repo, n, nodes[n], root, budget, read, listed_at, sleep) for n in part]
+            pre = prefetch_blobs(repo, part, nodes, root, budget, read) if blob_batch_on() else None
+            rows += [record_of(repo, n, nodes[n], root, budget, read, listed_at, sleep, pre) for n in part]
             merged += sum(1 for r in rows[-len(part):] if r.get('gone', {}).get('state') == 'MERGED')
             if bootstrap and len(rows) >= CHUNK:   # no claim: nothing is proven yet
                 record(db, main, rows, owner=owner)
