@@ -9,6 +9,7 @@ import Search from "@/components/Search";
 import { sourceProblems, SOURCES, FIELDS, search, withExcerpts, tally } from "@/lib/catalog";
 import { deskOnline, getLiveMap, getSolvedWhere, getStatsKept, olderOf, solvedAsOf, statsAsOf } from "@/lib/db";
 import { segment } from "@/lib/params";
+import { solvedWithMain } from "@/lib/onmainset";
 import { NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
 import { N, num, texts, tr, translated, tx } from "@/lib/i18n";
@@ -41,6 +42,8 @@ export default async function Program({ params }: Props) {
   const solved = own ?? [];
   // Counted from the stats' solved list, as on /board and the home page; the full records only name the latest solvers.
   const solvedSet = solvedIds(stats.solved);
+  // the list and its marks also leave out what is proved on main without a credit row yet (display only; the counts stay as they are)
+  const listed = await solvedWithMain(solvedSet);
   // The search tabs list every problem of a kind (solved ones marked); the figures above them count what is left.
   const counts = { open: ps.filter((p) => p.kind === "open").length, unformalized: ps.filter((p) => p.kind === "unformalized").length, known: ps.filter((p) => p.kind === "known").length, warmup: ps.filter((p) => p.kind === "warmup").length };
   const t = tally(ps, solvedSet);
@@ -48,7 +51,7 @@ export default async function Program({ params }: Props) {
   // An open problem counts as solved once its statement is checked too, as on the home page; until then its proof is only accepted.
   const openSolved = openSolvedCounts(ps, solvedSet);
   const initKind = counts.open ? "open" : counts.unformalized ? "unformalized" : counts.known ? "known" : "warmup";
-  const initial = await search({ source: src, kind: initKind, sort: "famous", limit: 30, live, solved: solvedSet });
+  const initial = await search({ source: src, kind: initKind, sort: "famous", limit: 30, live, solved: listed });
   // The latest 8 solved here, looked up by id. This was solved.filter(s => ps.some(...)): every solved record against
   // every problem of the source (tens of thousands each for MathOverflow and OEIS), seconds of CPU per render.
   const recent: typeof solved = [];
@@ -76,7 +79,7 @@ export default async function Program({ params }: Props) {
         <p style={{ color: "var(--muted)" }} {...latest.mark}>{`${latest.text[0]} `}{recent.map((s, i) => <span key={s.problem_id} {...tr(i ? " · <a1>{title}</a1> by <a2>@{who}</a2>" : "<a1>{title}</a1> by <a2>@{who}</a2>", { a1: `/p/${encodeURIComponent(s.problem_id)}`, a2: `/a/${s.handle}` }, { title: plainTitle(byId.get(s.problem_id)?.title ?? s.problem_id), who: s.handle })} />)}</p>
       )}
       <Search sources={SOURCES} fields={FIELDS} counts={counts} initialSource={src} initialKind={initKind}
-        initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solvedSet, c.kind, c.id) })) }} />
+        initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(listed, c.kind, c.id) })) }} />
     </main>
   );
 }

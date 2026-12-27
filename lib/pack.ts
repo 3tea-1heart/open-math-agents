@@ -14,6 +14,8 @@ import { handoutStop, stopOfStatement, stopText } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
+import { provedOnMain } from "@/lib/onmainset";
+import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -173,6 +175,14 @@ export async function buildBrief(id: string): Promise<string | null> {
   if (solution) {
     hr("STATUS: ALREADY SOLVED");
     L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
+    return L.join("\n");
+  }
+  // Its proof (or a proved parent's, for a step) is on main, its credit not recorded yet (lib/onmain-core.ts): display only.
+  const onMain = await provedOnMain(id);
+  if (onMain) {
+    hr("STATUS: PROVED, ON MAIN");
+    L.push(`${ON_MAIN_TITLE} ${ON_MAIN_TEXT} ${onMain === id ? `proofs/${id}.lean is on main.` : `Its parent ${onMain} is proved on main (proofs/${onMain}.lean), so this step needs no proof.`}`);
+    L.push(ON_MAIN_STOP);
     return L.join("\n");
   }
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
