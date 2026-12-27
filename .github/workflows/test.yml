@@ -420,6 +420,8 @@ jobs:
   batch:
     needs: [source, batch_scope]
     # A skipped, failed or inconclusive check must still run the batch tests.
+    # (27 Dec: this job ran 28.7 min and was cancelled at its 30 min limit in the publisher step with no test failed; the
+    # site lane, accept mirror and publisher-lanes steps now run in parallel in batch_lanes, on a fresh copy.)
     if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
@@ -436,8 +438,6 @@ jobs:
         run: bash tests/test_read_tree.sh
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
         run: bash tests/test_read_tree_users.sh
-      - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: Mirror base artifacts (offline build, publication, disk and fetch retries)
         run: bash tests/test_mirror.sh --artifact-only
       - name: Mirror base GitHub fetch (stub git - 429, no-progress kill, wall cap, backoff budget)
@@ -453,12 +453,26 @@ jobs:
           python3 -I -B tests/test_mock_site_github.py
           python3 -I -B tests/test_mirror_requeue.py
           python3 -I -B tests/test_accept_lane_final.py
+      - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)
+        run: bash tests/test_lane_stagger.sh
+  batch_lanes:
+    # (apart from batch since 27 Dec: together they reached the 30 minutes)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive check must still run the batch tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    name: test (batch lanes, accept mirror, publisher lanes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in batch.
+      - *get-tree
+      - *open-tree   # (bash, git, jq and python only: no Node here)
+      - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
-      - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)
-        run: bash tests/test_lane_stagger.sh
   site:
     name: test (site, build, browser, sweep)
     # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
