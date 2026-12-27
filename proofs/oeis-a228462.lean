@@ -282,46 +282,21 @@ lemma values : a 1 = 17 ∧ a 2 = 91 ∧ a 3 = 310 ∧ a 4 = 821 ∧ a 5 = 1847 
 theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
-  have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+  qify
+  simp [a_eq]
+  ring
 
 /-- Barker's g.f., as A(x) (1 - x)^6 = N(x) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
     X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 6 =
-      A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3) + C 15 * (A * X ^ 4) - C 6 *
-        (A * X ^ 5) + A * X ^ 6 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) : ℤ⟦X⟧) =
-      X ^ 1 * C 17 - X ^ 2 * C 11 + X ^ 3 * C 19 - X ^ 4 * C 14 + X ^ 5 * C 6 - X ^ 6 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q +
-      7 = 5 by omega, show ¬ q + 7 = 6 by omega, if_true, if_false]
-    rw [h]
-    ring
+  obtain ⟨v1, v2, v3, v4, v5, v6⟩ := values
+  ring_nf
+  ext (_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      v1, v2, v3, v4, v5, v6] <;> norm_num
+  have h := recurrence (k + 7) (by omega)
+  simp at h
+  linarith
 
 /-- Hardin's empirical formula, for all n. -/
 theorem empirical (n : ℕ) : (a n : ℚ) = (2 / 15) * n ^ 5 + (7 / 6) * n ^ 4 + (25 / 6) * n ^ 3 + (19 / 3) * n ^ 2 + (21 / 5) * n + 1 := by

@@ -175,19 +175,11 @@ private theorem a_rec (m : ℕ) : (a (m + 7) : ℚ) = 6 * a (m + 6) - 15 * a (m 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
 private theorem gf : mk (fun n => if n < 1 then 0 else (a n : ℚ)) * (X ^ 6 - 6 * X ^ 5 + 15 * X ^ 4 - 20 * X ^ 3 + 15 * X ^ 2 - 6 * X + 1) = -X ^ 6 + 6 * X ^ 5 - X ^ 4 + 157 * X ^ 3 + 150 * X ^ 2 + 49 * X := by
-  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
-      coeff n ((OfNat.ofNat k : PowerSeries ℚ) * φ) = OfNat.ofNat k * coeff n φ := by
-    rw [← map_ofNat C, coeff_C_mul]
-  have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-    simpa using coeff_X_pow_mul' φ 1 n
-  ext n
-  simp only [mul_comm (PowerSeries.mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, e, x, coeff_X_pow_mul', coeff_mk,
-    coeff_X_pow, coeff_X]
-  by_cases h : n < 7
-  · interval_cases n <;> norm_num [polynomial]
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
-    simp [a_rec m]
-    ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [polynomial]
+  linarith [a_rec k]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a250082.main := by
   refine ⟨?_, ?_⟩

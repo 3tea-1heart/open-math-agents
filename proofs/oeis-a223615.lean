@@ -725,24 +725,14 @@ theorem gf_of (f : ℕ → ℕ) (hr : ∀ n, 8 ≤ n → (f n : ℤ) = 7 * f (n 
   have v5 : (f 5 : ℚ) = 2582 := by exact_mod_cast (hv 5 (by norm_num)).trans (by decide +kernel : tb 5 0 = 2582)
   have v6 : (f 6 : ℚ) = 6504 := by exact_mod_cast (hv 6 (by norm_num)).trans (by decide +kernel : tb 6 0 = 6504)
   have v7 : (f 7 : ℚ) = 14547 := by exact_mod_cast (hv 7 (by norm_num)).trans (by decide +kernel : tb 7 0 = 14547)
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 7 = A - C 7 * (A * X ^ 1) + C 21 * (A * X ^ 2) - C 35 * (A * X ^ 3) + C 35 * (A * X ^ 4) - C 21 * (A * X ^ 5) + C 7 * (A * X ^ 6) - (A * X ^ 7) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (7 + 44 * X ^ 2 - 20 * X ^ 3 + 20 * X ^ 4 - 6 * X ^ 5 + X ^ 6) : ℚ⟦X⟧) = X ^ 1 * C 7 + X ^ 3 * C 44 - X ^ 4 * C 20 + X ^ 5 * C 20 - X ^ 6 * C 6 + X ^ 7 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else (f k : ℚ) := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 8 with hn | hn
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-    have h := hr (m + 8) (by omega)
-    simp only [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega, show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega, show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 7 = m + 1 by omega] at h ⊢
-    simp only [show ¬ (m + 8 = 0) by omega, show 1 ≤ m + 8 by omega, show ¬ (m + 7 = 0) by omega, show 2 ≤ m + 8 by omega, show ¬ (m + 6 = 0) by omega, show 3 ≤ m + 8 by omega, show ¬ (m + 5 = 0) by omega, show 4 ≤ m + 8 by omega, show ¬ (m + 4 = 0) by omega, show 5 ≤ m + 8 by omega, show ¬ (m + 3 = 0) by omega, show 6 ≤ m + 8 by omega, show ¬ (m + 2 = 0) by omega, show 7 ≤ m + 8 by omega, show ¬ (m + 1 = 0) by omega, show ¬ (m + 8 = 1) by omega, show ¬ (m + 8 = 3) by omega, show ¬ (m + 8 = 4) by omega, show ¬ (m + 8 = 5) by omega, show ¬ (m + 8 = 6) by omega, show ¬ (m + 8 = 7) by omega, ↓reduceIte, zero_mul, mul_zero, add_zero, sub_zero]
-    have h' : ((f (m + 8) : ℤ) : ℚ) = (((7 * (f (m + 7) : ℤ) - 21 * (f (m + 6) : ℤ) + 35 * (f (m + 5) : ℤ) - 35 * (f (m + 4) : ℤ) + 21 * (f (m + 3) : ℤ) - 7 * (f (m + 2) : ℤ) + (f (m + 1) : ℤ) : ℤ)) : ℚ) := congrArg _ h
-    push_cast at h'
-    linarith
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  have h := hr (k + 8) (by omega)
+  qify at h
+  simp at h
+  linarith
 
 theorem solution_main :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 7 =
