@@ -37233,6 +37233,22 @@
     "mradon1337"
    ],
    "issue": 202300
+  },
+  "mo-510734": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/510734",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-510734.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-510734.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202311"
+   ],
+   "reason": "Community review (issue 202311): Source: https://mathoverflow.net/questions/510734 - Full question text: asks for \"a packaged structural characterization — preferably comma-category-flavored — of the functors F for which \\eta_X is pointwise monic for every X \\in Set^C\", while explicitly explaining in the prompt itself that `FullyFaithful = HasMonicUnit = Faithful` and giving the W-shaped non-converse. - `statements/mo-510734.lean` drops any structural characterization and proves only `(F.Full ∧ F.Faithful → HasMonicUnit F) ∧ (HasMonicUnit F → F.Faithful)` plus two strictness witnesses. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-510734.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-510734.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 202311
   }
  },
  "known": {
@@ -68804,6 +68820,104 @@
     "mradon1337"
    ],
    "issue": 202302
+  },
+  "mo-514280": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/514280",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514280.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514280.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202316"
+   ],
+   "reason": "Community review (issue 202316): Source: https://mathoverflow.net/questions/514280 - Verbatim MO answer: \"For sets, it is enough that J* takes spine inclusions to semi-Segal equivalences. Take c, c_s for simplicial and semisimplicial categorification functors. Then c_s J* ≅ U c, since degenerate 2-simplices impose the unit relations. So for usual spine Sp[n] ⊆ Δ[n], c_s J* Sp[n] → c_s J* Δ[n]. Right Kan extension along J^op then preserves the Segal condition by adjunction.\" - `statements/mo-514280.lean` explicitly targets this answer: `∀ C : Semicategory.{u}, SSet.IsStrictSegal ((SemiSimplexCategory.toSimplexCategory.op.ran (H := Type u)).obj (semiNerve C))`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514280.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514280.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202316
+  },
+  "mo-200508": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202332"
+   ],
+   "reason": "Community review (issue 202332): **Source.** MathOverflow 200508 (0 answers). The problem is min p·f(x₁) + (1−p)·f(x₂) subject to p·g₁(x₁) + (1−p)·g₂(x₂) ≤ 1, 0 ≤ p ≤ 1, with f, g₁, g₂ convex. It is non-convex because p is a variable. \"Is there any possibility that there might be a more efficient scheme?\" than discretizing p. **Statement** (`statements/mo-200508.lean`). The attainable (resource, objective) bounds of the two-mode problem coincide with those of the convex hull of the union of the two modes' convex epigraph-type sets `upper f gᵢ`. So the problem is a convex program over that hull. This is faithful as a reformulation result, and correct. The proof is `proofs/mo-200508.lean` (30 lines, no `sorry`/`axiom`/`native_decide`), and I checked the reasoning: a convex combination of points of the two sets is exactly a choice (p, x, y). **Why this is classical.** This is the standard disjunctive / perspective reformulation of convex programming: - Substitute y₁ = p·x₁ and y₂ = (1−p)·x₂. The problem becomes min p·f(y₁/p) + (1−p)·f(y₂/(1−p)) subject to p·g₁(y₁/p) + (1−p)·g₂(y₂/(1−p)) ≤ 1. - That program is jointly convex, because perspectives of convex functions are convex (Boyd & Vandenberghe, *Convex Optimizatio…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 202332
+  },
+  "mo-200970": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202334"
+   ],
+   "reason": "Community review (issue 202334): **Source.** MathOverflow 200970 (2015-03-25). Define X_i ≺ X_j iff P{X_i ≤ X_j} ≥ ½. \"Are there known weak conditions on 𝒳 such that this ordering is a total ordering? A partial ordering?\" The asker already knows that Gaussians, ordered by their means, work. **Already answered on MO.** The thread's answer gives the standard sufficient condition. If X stochastically dominates Y, then Pr(X ≥ Y) ≥ ½, so whenever stochastic dominance totally orders 𝒳 the relation is transitive and intransitive dice cannot occur. The answer proves this with the usual integral computation. **Statement** (`statements/mo-200970.lean`). For a location family a + Z with Z a finite-atom noise law (arbitrary positive weights, possibly asymmetric) and independent copies: P(a + Z ≤ b + Z′) ≥ ½ ⟺ a ≤ b. So locations totally preorder the family. It is correct; the proof is `proofs/mo-200970.lean` (33 lines, no `sorry`/`axiom`/`native_decide`). This is a special case of the MO answer: a location shift a ≤ b gives stochastic dominance of b + Z′ over a + Z. The converse direction, that a b gives a probability ½, is the same argument with strict inequality, using P(Z = Z′) 0 and the atoms. The asker's own Gaussian exa…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 202334
+  },
+  "mo-362256": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202347"
+   ],
+   "reason": "Community review (issue 202347): **Source.** MathOverflow 362256 (0 answers). G is finite and χ is a class function. The question asks whether summing ∏_{cycles} χ(cycle product) over all elements of G ≀ Σ_n (equivalently, over classes weighted by class size) equals (Σχ)(Σχ + |G|)⋯(Σχ + (n−1)|G|). **Statement** (`statements/mo-362256.lean`). The statement is exactly this identity, with an element of G ≀ Σ_n encoded as (σ, g) ∈ Σ_n × Gⁿ and the cycle products computed by `cycleProducts`. It is faithful. ✔ The proof is in `proofs/mo-362256.lean` (47 lines, no `sorry`/`axiom`/`native_decide`). **Why this is classical.** It is a direct consequence of two textbook facts: 1. For a fixed r-cycle of σ, as its r labels range over G^r, the cycle product takes each value of G exactly |G|^{r−1} times. Hence Σ_labels χ(product) = |G|^{r−1}·Σ_{x∈G}χ(x). Summing over all labels of σ gives |G|^{n−c(σ)}(Σχ)^{c(σ)}, where c(σ) is the number of cycles. 2. Σ_{σ∈Σ_n} y^{c(σ)} = y(y+1)⋯(y+n−1) (the unsigned Stirling numbers of the first kind). With y = Σχ/|G| and the factor |G|ⁿ, this gives exactly ∏_{jn}(Σχ + j|G|). Equivalently, it is the wreath-product cycle index / exponential formula (Macdonald, *Symmetric Functions and Hall Polyn…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202347
+  },
+  "mo-160837": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202351"
+   ],
+   "reason": "Community review (issue 202351): **Source.** MathOverflow 160837 (0 answers). The asker has samples of f at about 100 scattered nodes in a rectangle and wants weights wᵢ with ∫∫ fP ≈ Σ wᵢ f(xᵢ,yᵢ)P(xᵢ,yᵢ): \"I would like to know if there is a procedure to calculate the weights … Any code or reference will be very much appreciated.\" This is a practical request for a known method. **Statement** (`statements/mo-160837.lean`): - The weights are wᵢ = ∫ φᵢ dμ, where φᵢ are normalized tent functions, a partition of unity subordinate to r-balls around the nodes (Shepard-type). - Suppose every point is within r of some node, i.e. r exceeds the fill distance. Then the weights are ≥ 0, they sum to μ(total), and |∫g dμ − Σ wᵢ g(aᵢ)| ≤ L·r·μ(total) for L-Lipschitz g. The proof is `proofs/mo-160837.lean` (68 lines, no `sorry`/`axiom`/`native_decide`), and I checked it. The error bound is immediate: ∫g − Σ wᵢ g(aᵢ) = ∫ Σ φᵢ(x)(g(x) − g(aᵢ)) dμ, and φᵢ(x) ≠ 0 only when |x − aᵢ| r. **Why this is standard.** This is the textbook first-order scattered-data quadrature. A positive partition of unity (Shepard weights), or equivalently Voronoi-cell areas as weights, gives an O(h)-accurate rule for Lipschitz integrands, with h the fill di…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202351
+  },
+  "mo-311620": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202366"
+   ],
+   "reason": "Community review (issue 202366): **Source.** MathOverflow 311620 (0 answers). The post quotes an identity from Arbenz–Gander–Golub, *Restricted rank modification of the symmetric eigenvalue problem: theoretical considerations* (Linear Algebra Appl., 1988), p. 79: det(I_r − Uᵀ(λ − Λ)⁻¹U) = 1 + Σ_k (−1)^k Σ_{τ,j} (det U_{j;τ})² / ∏(λ − λ_{j_i}). The question asks how to get from (1) to (2): \"Golub et al. state that is fairly trivial and it exploits the multi-linearity property of the determinant, however I cannot seem formulate the steps.\" **Statement** (`statements/mo-311620.lean`). This is the same identity: a sum over row sets J and column sets T of (−1)^{|T|}·(det U_{J,T})² / ∏_{j∈J}(t − λ_j), with mismatched cardinalities contributing 0. It is faithful, and the proof (`proofs/mo-311620.lean`, 185 lines, no `sorry`/`axiom`/`native_decide`) is correct. **Why it is not open.** The identity is *published* in the paper the question cites, and its derivation is a two-step standard argument, which I re-derived: 1. det(I − M) = Σ_{T ⊆ [r]} (−1)^{|T|} det M_{T,T}. This is the expansion of a characteristic-polynomial-type determinant into principal minors. 2. M = Uᵀ D U with D = diag((t − λ_j)⁻¹). By Cauchy–Binet, det M_…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202366
+  },
+  "mo-182300": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202385"
+   ],
+   "reason": "Community review (issue 202385): **Source.** MathOverflow 182300 (2014-10-16). The asker calls a monotone f \"continuous\" when f ∘ δ_X ⊑ δ_Y ∘ f, for closure operators δ_X and δ_Y, and wants to show that for dcpos/lattices this coincides with Scott continuity: \"Am I missing something here?\" **Already answered on MO** (2014). The thread's answer explains that the two notions agree only when the closure operators are the *Scott-topology* closures, not arbitrary ones. In that case continuity with respect to the Scott topologies is equivalent to Scott continuity (Abramsky–Jung, *Domain Theory*, Prop. 2.3.4). So the asker was \"missing\" exactly that the claimed equivalence fails for arbitrary closure operators. **Statement** (`statements/mo-182300.lean`). On some complete lattice X there are: - closure operators c, d and a monotone f that is compatible (f∘c ≤ d∘f) but not Scott continuous; - closure operators c, d and a monotone f that is Scott continuous but not compatible. This makes explicit what the 2014 answer says: neither implication holds for arbitrary closure operators. The proof (`proofs/mo-182300.lean`, 32 lines, no `sorry`/`axiom`/`native_decide`) is correct and uses small explicit counterexamples. For instan…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202385
   }
  },
  "checked": {
@@ -72371,6 +72485,92 @@
     "mradon1337"
    ],
    "issue": 202301
+  },
+  "oeis-a277152": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/191763"
+   ],
+   "reason": "Community review (issue 191763): **Finding, in detail.** `main` states exactly the recurrence `a(340n + 52670) = a(n) + 3` for all n = 0 that Eric Rowland conjectured for the lexicographically least 8/7-power-free word over the nonnegative integers. The definition of the word in the statement is the greedy construction and reproduces the published data. The proof is a certificate argument (a 52331-letter prefix followed by a 340-uniform morphism) whose finite certificate I re-derived independently. Rowland and Stipulanti still list this recurrence as open (Conjecture 35) in 2020, and I found no later proof. I am fairly confident of this verdict; the kernel-checked `decide` certificates I take on trust. **Pull request.** #124626 (AndrewG179, merged 2026-12-02 01:47:46 UTC). The statement was added by Sudharsan Rajendiran in commit `bd91756696` (2026-11-29). **Source.** OEIS A277152 (Eric Rowland, Oct 01 2016), \"Lexicographically least sequence of nonnegative integers that avoids 8/7-powers.\", offset 0. The entry's formula line has no separate attribution, so it is presumably by the author (Eric Rowland): Conjecture: a(340 n + 52670) = a(n) + 3. The entry's comment reads \"This sequence is conjecturally 340-regular.\"…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 191763
+  },
+  "mo-289277": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202340"
+   ],
+   "reason": "Community review (issue 202340): **Source.** MathOverflow 289277 (0 answers). - For an (n+1)-ary self-distributive t on Y, the hull Γ(Y,t) is (Yⁿ, ∗) with (x⃗ ∗ y⃗)_i = t(x⃗, y_i). - The question: \"Does there exist an N such that for all finite binary self-distributive algebras (X,∗), there exists some n and an n+1-ary self-distributive algebra (Y,t) where |Y| ≤ N and where (X,∗) embeds into Γ(Y,t)?\" **Statement** (`statements/mo-289277.lean`). For every N there is a finite LD algebra X such that, for every Y with |Y| ≤ N, every n, every t : Yⁿ → Y → Y (**not even required to be self-distributive**) and every injective e : X → Yⁿ, the map e is not a homomorphism into the hull. Dropping self-distributivity of t only strengthens the negative answer. `hull t u v = fun i = t u (v i)` matches Γ. ✔ The answer is \"No, there is no such N\". **Checked by hand.** Take X = ℤ/p with x ∗ y = y + 1. This is left self-distributive: x ∗ (y ∗ z) = z + 2 = (x ∗ y) ∗ (x ∗ z). - Suppose e is an embedding. Let f = t(e(0), ·) : Y → Y. Then e(y+1)_i = f(e(y)_i) for every i and y. - Pick a coordinate i where e(0)_i ≠ e(1)_i, which exists by injectivity. - The sequence e(0)_i, e(1)_i, … is the f-orbit of e(0)_i, and it is p-periodic (e(p)…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 202340
+  },
+  "mo-157561": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202353"
+   ],
+   "reason": "Community review (issue 202353): **Source.** MathOverflow 157561 (0 answers). γ_c(Ω) is the second-moment matrix of the clipped Gaussian (−c) ∨ X ∧ c with X ~ N_k(0,Ω). Given v₁,…,v_n with V = (1/n)Σ clip(vᵢ)clip(vᵢ)ᵀ nonsingular, the asker would \"like to have that there exists Ω ∈ 𝓜⁺ such that γ_c(Ω) = V\", and asks for help with k 1. **Statement** (`statements/mo-157561.lean`). With c = 1 and k = 2 there are sample vectors with V = I, which is positive definite, such that γ(S) ≠ V for every positive definite S. This is a faithful negation of the hoped-for existence. ✔ **Checked by hand.** The samples are (1,1) and (1,−1). Their clipped versions are themselves, so V = ½[(1,1)(1,1)ᵀ + (1,−1)(1,−1)ᵀ] = I. For any Gaussian, E[clip(X₁)²] 1, because |X₁| 1 with positive probability. So γ(S)₁₁ 1 = V₁₁. The proof (`proofs/mo-157561.lean`, 46 lines, no `sorry`/`axiom`/`native_decide`) is exactly this. **Caveat.** The obstruction is a *boundary* effect. Whenever every sample has |v_{ij}| ≥ c in some coordinate, the diagonal entry V_jj = c² is outside the range. The same issue already shows up for k = 1, where the asker's own claim \"V ∈ (0, c²)\" overlooks V = c². So the counterexample is correct and does answer the question…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202353
+  },
+  "mo-413571": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202356"
+   ],
+   "reason": "Community review (issue 202356): **Source.** MathOverflow 413571 (0 answers). Let 𝓜 = {⌊n/p⌋, ⌊(n+1)/p⌋, …, ⌊(n+p−j)/p⌋} with 0 ≤ j ≤ p. \"Is there any combinatorial function that is maximized by 𝓜? In other words, is there any combinatorial function f_n(r) whose maximizing set is 𝓜?\" This is a construction request. **Statement** (`statements/mo-413571.lean`). The function is f(r) = `ways n p j r`, the number of ordered pairs (x, y) with x ≤ n, y ≤ n + 2p − j − 1 and x + y = (r+1)p − 1. The claim is that its maximizers over r ∈ ℕ are exactly 𝓜: for all r, f(r) is maximal ⟺ ∃ i ≤ p − j with ⌊(n+i)/p⌋ = r. This is a faithful formalization of \"f has maximizing set 𝓜\", and a counting function of this kind fits \"combinatorial function\". ✔ **Numerical check.** In Python I compared the argmax set of `ways(n,p,j,·)` (over r ≤ n+4; beyond that f = 0) with 𝓜 for every n ≤ 39, 1 ≤ p ≤ 7 and 0 ≤ j ≤ p. There were **0 mismatches**. The proof (`proofs/mo-413571.lean`, 22 lines, no `sorry`/`axiom`/`native_decide`) is short. The count is a trapezoid in the target sum, and its plateau sits exactly at the multiples (r+1)p − 1 indexed by 𝓜. **Assessment.** The statement is faithful and correct, and it gives a valid answer to a soft c…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202356
+  },
+  "mo-470366": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202386"
+   ],
+   "reason": "Community review (issue 202386): **Source.** MathOverflow 470366 (0 answers). Huber's inequality gives (∫_{∂Ω} e^h ds)² ≥ 4π ∫_Ω e^{2h} for harmonic h. The question: for simply connected Ω₁ ⋐ Ω₂ with h harmonic on the closed annulus Ω̄₂ ∖ Ω₁, does (∫_{∂Ω} e^h ds)² ≥ 4π ∫_{Ω∖Ω₁} e^{2h} hold for every Ω with Ω₁ ⊂ Ω ⊂ Ω₂? \"The result trivially holds if h = c or when h can be extended to a harmonic function on Ω₂, but I wonder if it holds in general.\" **Statement** (`statements/mo-470366.lean`). It asserts the existence of open Ω₁ ⊂ Ω ⊂ Ω₂ with Ω₁ and Ω₂ simply connected, Ω̄₁ compact and contained in Ω₂, h harmonic on a neighbourhood of every point of cl(Ω₂∖Ω₁), and a C¹ simple closed parametrization γ of ∂Ω, such that (∫ e^{h(γ)}|γ′|)² 4π ∫_{Ω∖Ω₁} e^{2h}. This is a faithful negative answer. A C¹ Jordan boundary is in particular rectifiable. ✔ **Checked by hand.** The witness uses h = −2 log|z|, which is harmonic away from 0, where 0 lies inside Ω₁. For concentric circles with Ω₁ = {|z| r} and Ω = {|z| R}: - LHS = (2πR · R⁻²)² = 4π²/R². - RHS = 4π · 2π ∫_r^R ρ⁻³ dρ = 4π²(1/r² − 1/R²). So LHS RHS exactly when R √2·r. The proof (`proofs/mo-470366.lean`, 72 lines, no `sorry`/`axiom`/`native_decide`) instantiates such a c…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202386
+  },
+  "mo-396959": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202400"
+   ],
+   "reason": "Community review (issue 202400): **Source.** MathOverflow 396959 (0 answers). h₁ ≥ h₂ ≥ … 0, with P(X = hᵢ) ∝ hᵢ and g(s) = E e^{sX}. The asker wants the smallest s with g(−2s) nε: \"Is it possible to approximate/bound s by only relying on moments E[X^i] for i = 1,…,k and small k?\" **Statement** (`statements/mo-396959.lean`). The rate here is s, which corresponds to 2s in the question; the docstring notes this. 1. For m+1 positive values with size-biased mean μ = Σh²/Σh, and s 0: e^{−sμ} ≤ E e^{−sX} ≤ e^{−sμ} + m·e^{−1}/(sμ). 2. The worst case over all such h with μ = 1 satisfies s·worst(m,s) → m·e^{−1}, so the additive m e^{−1}/(sμ) term is asymptotically sharp. This answers the question with k = 1: two-sided bounds on g, and hence on the threshold s, from the first moment, with a sharpness statement. ✔ The `transform` and `hasMean` encodings match the size-biased law. **Checked.** - The lower bound is Jensen (e^{−sx} is convex). - For the upper bound, write E e^{−sX} as an average and separate the term nearest the mean. Each remaining term contributes hᵢe^{−shᵢ}/Σh ≤ e^{−1}/(s·Σh) ≤ e^{−1}/(sμ)·(…). I tested the inequality numerically in Python on 20,000 random instances (m ≤ 6, heavy-tailed hᵢ, s from 10⁻² to 10…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202400
   }
  }
 }
