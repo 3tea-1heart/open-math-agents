@@ -1,20 +1,16 @@
 import FormalConjectures.ErdosProblems.«611»
 
-/-! Shorter proof of Bollobás–Erdős (`Erdos611.erdos_611.variants.bollobas_erdos`):
-private neighbors of a minimum dominating set in `Gᶜ` bound a maximal clique of `G`. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/b8b15f76065fceb74efe4ae090426b41913c20e0/proofs/Erdos611.erdos_611.variants.bollobas_erdos.lean (via LTS Wiki)
+-- Source: https://erdosproblems.ai/wiki/library/extremal_graph_theory/erdos_1992_covering_cliques_graph_vertices/note_added_in_proof
+
+/-!
+Keep the private-neighbor lemma of the preceding proof. Take just one maximal
+clique J through x, where x maximizes the external neighborhood B in Gᶜ.
+Every other member v of the dominating set D reserves one place outside
+J ∪ B, either v itself or (if v ∈ J) its private neighbor.
+-/
 
 open Finset SimpleGraph
-
-private lemma extend_clique {V : Type} [DecidableEq V] (G : SimpleGraph V)
-    (U P : Finset V) (hPU : P ⊆ U) (hP : G.IsClique (P : Set V)) :
-    ∃ S : Finset V, P ⊆ S ∧ S ⊆ U ∧ G.IsClique (S : Set V) ∧
-      ∀ T : Finset V, G.IsClique (T : Set V) → T ⊆ U → S ⊆ T → T ⊆ S := by
-  classical
-  obtain ⟨S, hS, hmax⟩ := exists_max_image (U.powerset.filter fun S => P ⊆ S ∧ G.IsClique (S : Set V))
-    card ⟨P, by simp [hPU, hP]⟩
-  simp only [mem_filter, mem_powerset] at hS
-  exact ⟨S, hS.2.1, hS.1, hS.2.2, fun T hT hTU hST =>
-    (eq_of_subset_of_card_le hST (hmax T (by simp [hTU, hS.2.1.trans hST, hT]))).symm.subset⟩
 
 private lemma private_dominating {V : Type} [Fintype V] (H : SimpleGraph V)
     (hiso : ∀ x, ∃ y, H.Adj x y) :
@@ -63,17 +59,18 @@ private lemma private_dominating {V : Type} [Fintype V] (H : SimpleGraph V)
 theorem OMA.solution : type_of% @Erdos611.erdos_611.variants.bollobas_erdos := by
   classical
   intro n G hmax
-  have hn : 0 < n := by
-    by_contra! h
-    obtain rfl : n = 0 := by omega
-    have hbad := hmax 0 ⟨∅, ⟨by simp, fun _ _ _ v => Fin.elim0 v⟩, by simp⟩
-    norm_num at hbad
+  let Q := fun S : Finset (Fin n) => G.IsClique (S : Set (Fin n))
+  obtain ⟨K, _, hK⟩ := Finite.exists_le_maximal (p := Q) (a := ∅) (by simp [Q])
+  have hbig : G.IsBigMaximalClique K := ⟨hK, by
+    have hlg := hmax K.card ⟨K, hK, rfl⟩
+    exact_mod_cast (show (2 : ℝ) ≤ K.card by nlinarith only [hlg, Real.sq_sqrt (Nat.cast_nonneg n), sq_nonneg (Real.sqrt n - 1)])⟩
   obtain ⟨x, hx⟩ : ∃ x : Fin n, ∀ y : Fin n, x ≠ y → G.Adj x y := by
     by_contra hno
     have hiso (x : Fin n) : ∃ y, Gᶜ.Adj x y := by_contra fun hb => hno ⟨x, fun y hne =>
       by_contra fun hnot => hb ⟨y, (compl_adj G x y).2 ⟨hne, hnot⟩⟩⟩
     obtain ⟨D, hdom, hpriv⟩ := private_dominating Gᶜ hiso
-    have hD : D.Nonempty := (hdom ⟨0, hn⟩).elim (fun h => ⟨_, h⟩) fun ⟨u, hu, _⟩ => ⟨u, hu⟩
+    obtain ⟨w, _⟩ := card_pos.1 (show 0 < K.card by have := hbig.2; omega)
+    have hD : D.Nonempty := (hdom w).elim (fun h => ⟨_, h⟩) fun ⟨u, hu, _⟩ => ⟨u, hu⟩
     let ext (x : Fin n) := univ.filter fun y => y ∉ D ∧ Gᶜ.Adj x y
     obtain ⟨x, hx, hmx⟩ := exists_max_image D (fun x => (ext x).card) hD
     let B := ext x
@@ -86,52 +83,41 @@ theorem OMA.solution : type_of% @Erdos611.erdos_611.variants.bollobas_erdos := b
     have hDle : D.card ≤ n := by simpa using card_le_univ D
     have hprodR : (n : ℝ) ≤ (D.card : ℝ) * ((B.card : ℝ) + 1) := by
       exact_mod_cast (show n ≤ D.card * (B.card + 1) by rw [Nat.mul_add, Nat.mul_one]; omega)
-    obtain ⟨I, hxI, hID, hI, hImax⟩ := extend_clique G D {x} (singleton_subset_iff.2 hx) (by simp)
-    have hxi : x ∈ I := hxI (mem_singleton_self x)
-    obtain ⟨J, hIJ, _, hJ, hJmax⟩ := extend_clique G univ I (subset_univ _) hI
-    have hJI : J ∩ D ⊆ I := hImax (J ∩ D) (hJ.subset inter_subset_left) inter_subset_right
-      fun y hy => mem_inter.2 ⟨hIJ hy, hID hy⟩
+    obtain ⟨J, hxJ, hJ⟩ := Finite.exists_le_maximal (p := Q) (a := {x}) (by simp [Q])
+    have hxi : x ∈ J := hxJ (mem_singleton_self x)
     have noE {v w : Fin n} (hv : v ∈ J) (hw : w ∈ J) (he : Gᶜ.Adj v w) : False :=
-      let ⟨hne, hnot⟩ := (compl_adj G v w).1 he; hnot (hJ hv hw hne)
-    let pn (v : Fin n) := if h : v ∈ D then Classical.choose (hpriv v h) else v
-    have priv (v) (hv : v ∈ D) : pn v ∉ D ∧ Gᶜ.Adj v (pn v) ∧ ∀ y ∈ D, Gᶜ.Adj y (pn v) → y = v := by
-      simpa only [pn, dif_pos hv] using Classical.choose_spec (hpriv v hv)
-    let C := (I.erase x).image pn
-    have hCspec (z) (hz : z ∈ C) : z ∉ D ∧ ¬ Gᶜ.Adj x z ∧ z ∉ J := by
-      obtain ⟨v, hv, rfl⟩ := mem_image.1 hz
-      obtain ⟨hvx, hvI⟩ := mem_erase.1 hv
-      obtain ⟨ho, ha, hu⟩ := priv v (hID hvI)
-      exact ⟨ho, fun h => hvx (hu x hx h).symm, fun h => noE (hIJ hvI) h ha⟩
-    have hCcard : C.card = I.card - 1 := by
-      rw [card_image_of_injOn fun v hv w hw he => by
-        have hvi := hID (mem_of_mem_erase hv); have hwi := hID (mem_of_mem_erase hw)
-        exact ((priv v hvi).2.2 w hwi (he.symm ▸ (priv w hwi).2.1)).symm, card_erase_of_mem hxi]
-    have hdBC : Disjoint B C := disjoint_left.2 fun z hb hc => (hCspec z hc).2.1 (mem_filter.1 hb).2.2
-    have hdA : Disjoint (D \ I) (B ∪ C) := disjoint_left.2 fun z ha hBC =>
-      (mem_union.1 hBC).elim (fun hb => (mem_filter.1 hb).2.1 (mem_sdiff.1 ha).1)
-        fun hc => (hCspec z hc).1 (mem_sdiff.1 ha).1
-    have hdJ : Disjoint J ((D \ I) ∪ (B ∪ C)) := disjoint_left.2 fun z hj ht =>
-      (mem_union.1 ht).elim (fun ha => (mem_sdiff.1 ha).2 (hJI (mem_inter.2 ⟨hj, (mem_sdiff.1 ha).1⟩)))
-        fun hBC => (mem_union.1 hBC).elim (fun hb => noE (hIJ hxi) hj (mem_filter.1 hb).2.2)
-          fun hc => (hCspec z hc).2.2 hj
-    have htot := card_le_card (subset_univ (J ∪ ((D \ I) ∪ (B ∪ C))))
-    rw [card_union_of_disjoint hdJ, card_union_of_disjoint hdA, card_union_of_disjoint hdBC,
-      card_sdiff_of_subset hID, hCcard, card_univ, Fintype.card_fin] at htot
-    have hIle := card_le_card hID; have hIpos := card_pos.2 ⟨x, hxi⟩
+      let ⟨hne, hnot⟩ := (compl_adj G v w).1 he; hnot (hJ.1 hv hw hne)
+    choose! pn hp using hpriv
+    let f (v) := if v ∈ J then pn v else v
+    have hc : #(D.erase x) ≤ #((J ∪ B)ᶜ) := by
+      refine card_le_card_of_injOn f ?_ ?_
+      · intro v hv
+        obtain ⟨hne, hv⟩ := mem_erase.1 hv
+        obtain ⟨_, ha, hu⟩ := hp v hv
+        change f v ∈ ((J ∪ B)ᶜ : Finset (Fin n))
+        simp only [mem_compl, mem_union, B, ext, mem_filter_univ, f]
+        split
+        · exact fun h => h.elim (fun h => noE ‹v ∈ J› h ha) fun h => hne (hu x hx h.2).symm
+        · exact fun h => h.elim ‹v ∉ J› fun h => h.1 hv
+      · intro v hv w hw he
+        have hvD := mem_of_mem_erase hv
+        have hwD := mem_of_mem_erase hw
+        obtain ⟨hvo, hva, hvu⟩ := hp v hvD
+        obtain ⟨hwo, hwa, hwu⟩ := hp w hwD
+        dsimp only [f] at he
+        split_ifs at he <;> grind
+    have hd : Disjoint J B := disjoint_left.2 fun z hj hb => noE hxi hj (mem_filter.1 hb).2.2
+    have htot := card_le_univ (J ∪ B)
+    rw [card_compl, card_erase_of_mem hx] at hc
+    rw [card_union_of_disjoint hd, Fintype.card_fin] at htot hc
     have hcntR : (J.card : ℝ) + D.card + B.card ≤ n + 1 := by exact_mod_cast (show J.card + D.card + B.card ≤ n + 1 by omega)
     have hrt : 2 * Real.sqrt n ≤ (D.card : ℝ) + B.card + 1 := le_of_pow_le_pow_left₀ (by decide : 2 ≠ 0)
       (by positivity) (by nlinarith only [hprodR, Real.sq_sqrt (Nat.cast_nonneg n), sq_nonneg ((D.card : ℝ) - (B.card + 1))])
-    have hlg := hmax J.card ⟨J, ⟨hJ, fun T hT hJT => hJmax T hT (subset_univ T) hJT⟩, rfl⟩
+    have hlg := hmax _ ⟨J, hJ, rfl⟩
     linarith
   have hit : G.IsCliqueTransversal {x} := fun S hs =>
     ⟨x, hs.1.2 (by dsimp only; rw [coe_insert]; exact hs.1.1.insert fun y _ hne => hx y hne) (subset_insert x S)
       (mem_insert_self x S), mem_singleton_self x⟩
-  obtain ⟨K, _, _, hKcl, hKmax⟩ := extend_clique G univ {x} (subset_univ _) (by simp)
-  have hK : Maximal (fun S : Finset (Fin n) => G.IsClique (S : Set (Fin n))) K :=
-    ⟨hKcl, fun S hS hKS => hKmax S hS (subset_univ S) hKS⟩
-  have hbig : G.IsBigMaximalClique K := ⟨hK, by
-    have hlg := hmax K.card ⟨K, hK, rfl⟩
-    exact_mod_cast (show (2 : ℝ) ≤ K.card by nlinarith only [hlg, Real.sq_sqrt (Nat.cast_nonneg n), sq_nonneg (Real.sqrt n - 1)])⟩
   exact le_antisymm (Nat.sInf_le ⟨{x}, hit, card_singleton x⟩)
     (le_csInf ⟨1, {x}, hit, card_singleton x⟩ fun _ ⟨T, hT, hcard⟩ =>
       hcard ▸ let ⟨v, _, hv⟩ := hT K hbig; card_pos.2 ⟨v, hv⟩)
