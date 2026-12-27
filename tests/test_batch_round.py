@@ -239,6 +239,17 @@ class Round(unittest.TestCase):
         (self.out / "round-at").write_text("0\n")
         code, output, log = self.run_round()
         self.assertIn("1 a fault of ours, 0 no verdict at all, 0 other", log)
+        # listed first with 4 tries: taken once more in the next round, then once a day again
+        self.change_main(first=f"1\t{head}\t4\n")
+        self.census()
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertEqual(output["count"], "1", log)
+        self.census()
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertEqual(output["count"], "0", log)
+        self.change_main(first="# none\n")
         (self.out / "tried.tsv").write_text(f"1\t{head}\t3\t{int(time.time()) - 90000}\n")   # a day later: once more
         self.assertEqual(self.run_round()[1]["count"], "1")
         # one answered since it was taken is not taken again; one whose answer is a fault is
