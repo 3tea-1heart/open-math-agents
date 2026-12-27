@@ -16,7 +16,7 @@ export default function ImpactWorld({ data }: { data: Published }) {
       <h1>Our results in the world</h1>
       <p>{data.about}</p>
       {views.length ? (
-        <p className="callout">{used} of {views.length} results listed here have a use outside Left to Solve that we know of. Updated {day(data.updated)}.</p>
+        <p className="callout">{views.length === 1 ? (used ? "The result listed here has a use outside Left to Solve that we know of." : "The result listed here has no use outside Left to Solve that we know of yet.") : `${used} of ${views.length} results listed here have a use outside Left to Solve that we know of.`} Updated {day(data.updated)}.</p>
       ) : (
         <p className="callout">No result is listed yet: each one waits for an independent reading, and each use for a person to read its source. Updated {day(data.updated)}.</p>
       )}

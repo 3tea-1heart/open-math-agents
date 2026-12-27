@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import http.client
 import json
 import os
 import re
@@ -97,23 +98,26 @@ class Fetcher:
                 return r.status, json.loads(r.read().decode("utf-8", "replace") or "null")
         except urllib.error.HTTPError as e:
             return e.code, None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError):
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException, json.JSONDecodeError, ValueError):
             return 0, None
 
 
 def entries_from(place, kind, who, url, date, text, flags=(), extra=None) -> tuple[list[dict], int]:
-    """One entry per result named in text (or url); (entries, 1) when it names none: a mention of the site only."""
+    """One entry per result named in text (or url); (entries, 1) when it names none: a mention of the site only.
+    kind is a word, or a function of (quote, id) giving the kind of that one result from its own sentence."""
     ids = ids_in(f"{text} {url}")
     out = []
     prs = sorted({int(n) for n in PR_PATTERN.findall(text or "")})
     if not ids and prs:
         # Names our pull requests but no result: kept with id null, for a person to map to the result.
-        e = {"id": None, "prs": prs, "who": who, "url": url, "date": date, "kind": kind,
-             "quote": quote_for(text, f"pull/{prs[0]}"), "place": place, "flags": sorted(set(flags) | {"pull-request-only"})}
+        q = quote_for(text, f"pull/{prs[0]}")
+        e = {"id": None, "prs": prs, "who": who, "url": url, "date": date, "kind": kind(q, None) if callable(kind) else kind,
+             "quote": q, "place": place, "flags": sorted(set(flags) | {"pull-request-only"})}
         e.update(extra or {})
         return [e], 0
     for rid in ids:
-        e = {"id": rid, "who": who, "url": url, "date": date, "kind": kind, "quote": quote_for(text, rid),
+        q = quote_for(text, rid)
+        e = {"id": rid, "who": who, "url": url, "date": date, "kind": kind(q, rid) if callable(kind) else kind, "quote": q,
              "place": place, "flags": sorted(set(flags))}
         e.update(extra or {})
         out.append(e)
@@ -122,22 +126,35 @@ def entries_from(place, kind, who, url, date, text, flags=(), extra=None) -> tup
 
 # ---------------------------------------------------------------- papers
 def paper_entries(place, f, url, rows_of, fields_of):
+    """(entries, set of links of works that mention the site but name no result, error or None)."""
     status, body = f.get(url)
-    if status != 200 or not isinstance(body, (dict, list)):
-        return [], 0, f"HTTP {status}"
-    out, site = [], 0
-    for w in rows_of(body) or []:
-        who, link, date, text = fields_of(w)
+    if status != 200 or not isinstance(body, dict):
+        return [], set(), f"HTTP {status}"
+    out, site = [], set()
+    rows = rows_of(body)
+    for w in rows if isinstance(rows, list) else []:
+        if not isinstance(w, dict):
+            continue
+        try:
+            who, link, date, text = fields_of(w)
+        except (TypeError, ValueError, AttributeError, KeyError):
+            continue  # one malformed record never loses the others
         if not link:
             continue
         got, s = entries_from(place, "cites", who, link, date, text)
         out += got
-        site += s
+        if s:
+            site.add(link)
     return out, site, None
 
 
+def _count(r):
+    out, site, err = r
+    return out, len(site), err
+
+
 def from_openalex(f):
-    out, site, seen = [], 0, set()
+    out, seen, site_works, errs = [], set(), set(), []
 
     def fields(w):
         loc = w.get("primary_location") or {}
@@ -149,24 +166,32 @@ def from_openalex(f):
         got, s, err = paper_entries("openalex", f, "https://api.openalex.org/works?" + urllib.parse.urlencode({**params, "per_page": 50}),
                                     lambda b: b.get("results"), fields)
         if err:
-            return out, site, f"{err} for {params}"
+            errs.append(f"{err} for {params}")
+            continue
         for e in got:
             if (e["url"], e["id"]) not in seen:
                 seen.add((e["url"], e["id"]))
                 out.append(e)
-        site += s
-    return out, site, None
+        site_works |= s
+    named = {e["url"] for e in out}
+    return out, len(site_works - named), ("; ".join(errs) or None)
 
 
 def from_crossref(f):
     def fields(w):
-        title = (w.get("title") or [""])[0]
-        parts = ((w.get("issued") or {}).get("date-parts") or [[None]])[0]
-        date = "-".join(f"{p:02d}" if i else str(p) for i, p in enumerate(parts) if p) or None
-        refs = [f"{r.get('unstructured', '')} {r.get('URL', '')}" for r in w.get("reference") or []]
+        title = str(((w.get("title") or [""]) + [""])[0] or "")
+        dp = ((w.get("issued") or {}).get("date-parts") or [[]])
+        parts = dp[0] if isinstance(dp, list) and dp and isinstance(dp[0], list) else []
+        lead = []
+        for x in parts:  # only the leading whole numbers: [2026, None, 3] is the year 2026, not March
+            if not isinstance(x, int) or isinstance(x, bool):
+                break
+            lead.append(x)
+        date = "-".join([str(lead[0])] + [f"{x:02d}" for x in lead[1:3]]) if lead else None
+        refs = [f"{r.get('unstructured') or ''} {r.get('URL') or ''}" for r in w.get("reference") or [] if isinstance(r, dict)]
         return (f"{(w.get('container-title') or ['a work'])[0]}: {title}", w.get("URL"), date, "\n\n".join([title] + refs))
-    return paper_entries("crossref", f, "https://api.crossref.org/works?" + urllib.parse.urlencode({"query": "lefttosolve", "rows": 40}),
-                         lambda b: (b.get("message") or {}).get("items"), fields)
+    return _count(paper_entries("crossref", f, "https://api.crossref.org/works?" + urllib.parse.urlencode({"query": "lefttosolve", "rows": 40}),
+                         lambda b: (b.get("message") or {}).get("items"), fields))
 
 
 def from_semanticscholar(f):
@@ -175,21 +200,24 @@ def from_semanticscholar(f):
         link = f"https://doi.org/{ext['DOI']}" if ext.get("DOI") else (f"https://arxiv.org/abs/{ext['ArXiv']}" if ext.get("ArXiv") else w.get("url"))
         return (f"{w.get('venue') or 'a paper'}: {w.get('title') or ''}", link, w.get("publicationDate"),
                 f"{w.get('title') or ''}. {w.get('abstract') or ''}")
-    return paper_entries("semanticscholar", f, "https://api.semanticscholar.org/graph/v1/paper/search?" + urllib.parse.urlencode(
+    return _count(paper_entries("semanticscholar", f, "https://api.semanticscholar.org/graph/v1/paper/search?" + urllib.parse.urlencode(
         {"query": "lefttosolve", "fields": "title,venue,abstract,publicationDate,externalIds,url", "limit": 50}),
-        lambda b: b.get("data"), fields)
+        lambda b: b.get("data"), fields))
 
 
 # ---------------------------------------------------------------- github code
 GITHUB_QUERIES = (f'"{SITE}" -org:lefttosolve2', f'"{REPO}" -org:lefttosolve2')
 
 
-def code_kind(path: str, text: str) -> str:
-    if path.endswith(".lean") and re.search(r"^\s*import\s+\S*(OpenMathAgents|Proofs)\b", text, re.M):
+def code_kind(path: str, text: str, quote: str = "", rid: str | None = None) -> str:
+    """The kind of one result's use in a file: "imports" only for an import of the site's own Lean namespace; "builds on"
+    only when the result's own sentence says so next to its link; else "cites" (a link alone is never more)."""
+    if path.endswith(".lean") and re.search(r"^\s*import\s+OpenMathAgents(?:\.|\s|$)", text, re.M):
         return "imports"
-    if re.search(r"\b(adapted from|based on|builds on|ported from)\b", text, re.I):
+    near = re.search(r"lefttosolve|open-math-agents", quote, re.I)  # the result's own link is in its sentence
+    if near and re.search(r"\b(adapted from|based on|builds on|ported from)\b", quote, re.I):
         return "builds on"
-    return "cites"  # a link alone: never a stronger kind
+    return "cites"
 
 
 def gh_headers(f, text_match=False):
@@ -202,8 +230,8 @@ def gh_headers(f, text_match=False):
 def from_github(f, max_pages=3, pause=7.0):
     if not f.token:
         return [], 0, "skipped: no token (FIND_USES_TOKEN or GITHUB_TOKEN); GitHub code search refuses anonymous calls"
-    files: list[dict] = []
-    seen, note, first = set(), None, True
+    by_url: dict[str, dict] = {}
+    note, first = None, True
     for q in GITHUB_QUERIES:
         for page in range(1, max_pages + 1):
             if not first:
@@ -214,25 +242,34 @@ def from_github(f, max_pages=3, pause=7.0):
             if status != 200 or not isinstance(body, dict):
                 note = f"stopped at {q!r} page {page} (HTTP {status})"
                 break
-            items = body.get("items") or []
+            items = body.get("items") if isinstance(body.get("items"), list) else []
             for it in items:
-                repo = it.get("repository") or {}
-                full = repo.get("full_name") or ""
-                owner, _, name = full.partition("/")
-                html = it.get("html_url") or ""
-                if not full or repo.get("fork") or owner.lower() == "lefttosolve2" or name.lower() == "open-math-agents" or html in seen:
+                if not isinstance(it, dict):
                     continue
-                seen.add(html)
-                files.append({"repo": full, "path": it.get("path", ""), "url": html,
-                              "text": "\n".join(m.get("fragment", "") for m in it.get("text_matches") or [])})
+                repo = it.get("repository") if isinstance(it.get("repository"), dict) else {}
+                full = str(repo.get("full_name") or "")
+                owner, _, name = full.partition("/")
+                html = str(it.get("html_url") or "")
+                if not full or not html or repo.get("fork") or owner.lower() == "lefttosolve2" or name.lower() == "open-math-agents":
+                    continue
+                frags = "\n".join(str(m.get("fragment") or "") for m in it.get("text_matches") or [] if isinstance(m, dict))
+                if html in by_url:  # found again by the other search: keep both searches' fragments
+                    by_url[html]["text"] += "\n\n" + frags
+                    continue
+                by_url[html] = {"repo": full, "path": str(it.get("path") or ""), "url": html, "text": frags}
             if len(items) < 100:
                 break
+    files = list(by_url.values())
     flags_of: dict[str, set] = {}
     meta_of: dict[str, dict] = {}
     unread = 0
-    for full in list(dict.fromkeys(x["repo"] for x in files))[:150]:
+    repos = list(dict.fromkeys(x["repo"] for x in files))
+    unread = max(0, len(repos) - 150)
+    for full in repos[150:]:
+        flags_of[full], meta_of[full] = {"unread-metadata"}, {}
+    for full in repos[:150]:
         fl = set()
-        st, meta = f.get(f"https://api.github.com/repos/{full}", gh_headers(f))
+        st, meta = f.get("https://api.github.com/repos/" + "/".join(urllib.parse.quote(x) for x in full.split("/", 1)), gh_headers(f))
         if st != 200 or not isinstance(meta, dict):
             meta, unread = {}, unread + 1
             fl.add("unread-metadata")
@@ -250,7 +287,8 @@ def from_github(f, max_pages=3, pause=7.0):
         if x["path"].rsplit("/", 1)[-1].startswith("NOTICE"):
             fl.add("notice")  # a copied licence notice: reuses files of the repository, says nothing of a result
         meta = meta_of.get(x["repo"], {})
-        got, s = entries_from("github", code_kind(x["path"], x["text"]), x["repo"], x["url"], (meta.get("pushed_at") or "")[:10] or None,
+        kind = (lambda q, rid, x=x: code_kind(x["path"], x["text"], q, rid))
+        got, s = entries_from("github", kind, x["repo"], x["url"], (str(meta.get("pushed_at") or ""))[:10] or None,
                               x["text"], fl, {"stars": meta.get("stargazers_count"), "path": x["path"]})
         out += got
         site += s
@@ -268,52 +306,62 @@ PR_REPOS = ("leanprover-community/mathlib4", "google-deepmind/formal-conjectures
 def from_prs(f, pause=7.0):
     if not f.token:
         return [], 0, "skipped: no token"
-    out, site = [], 0
+    out, site, errs = [], 0, []
     for i, repo in enumerate(PR_REPOS):
         if i:
             time.sleep(pause)
         st, body = f.get("https://api.github.com/search/issues?" + urllib.parse.urlencode(
             {"q": f"lefttosolve repo:{repo} is:pr", "per_page": 50}), gh_headers(f))
         if st != 200 or not isinstance(body, dict):
-            return out, site, f"HTTP {st} for {repo}"
+            errs.append(f"HTTP {st} for {repo}")
+            continue
         for it in body.get("items") or []:
+            if not isinstance(it, dict):
+                continue
             got, s = entries_from("prs", "discusses", f"{repo} pull request #{it.get('number')}", it.get("html_url"),
                                   (it.get("created_at") or "")[:10] or None, f"{it.get('title') or ''}\n\n{it.get('body') or ''}",
                                   ["merged"] if (it.get("pull_request") or {}).get("merged_at") else [])
             out += got
             site += s
-    return out, site, None
+    return out, site, ("; ".join(errs) or None)
 
 
 # ---------------------------------------------------------------- wikipedia, oeis
 def from_wikipedia(f):
-    out, site = [], 0
+    out, site, errs = [], 0, []
     for lang in ("en", "fr"):
         st, body = f.get(f"https://{lang}.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
             {"action": "query", "list": "exturlusage", "euquery": SITE, "euprotocol": "https", "eunamespace": 0,
              "euprop": "title|url", "eulimit": 100, "format": "json"}))
         if st != 200 or not isinstance(body, dict):
-            return out, site, f"{lang}: HTTP {st}"
+            errs.append(f"{lang}: HTTP {st}")
+            continue
         for u in (body.get("query") or {}).get("exturlusage") or []:
+            if not isinstance(u, dict):
+                continue
             title = u.get("title") or ""
             page = f"https://{lang}.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
-            got, s = entries_from("wikipedia", "cites", f"Wikipedia ({lang}): {title}", page, None, u.get("url") or "")
+            got, s = entries_from("wikipedia", "cites", f"Wikipedia ({lang}): {title}", page, None, str(u.get("url") or ""))
             out += got
             site += s
-    return out, site, None
+    return out, site, ("; ".join(errs) or None)
 
 
 def from_oeis(f):
     st, body = f.get("https://oeis.org/search?" + urllib.parse.urlencode({"q": "lefttosolve", "fmt": "json"}))
     if st != 200:
         return [], 0, f"HTTP {st}"
-    rows = body if isinstance(body, list) else (body or {}).get("results") or []
+    rows = body if isinstance(body, list) else (body.get("results") if isinstance(body, dict) else None)
     out, site = [], 0
-    for r in rows:
-        if not isinstance(r, dict) or "number" not in r:
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
             continue
-        a = "A%06d" % int(r["number"])
-        lines = [ln for k in ("link", "comment", "reference", "xref") for ln in (r.get(k) or []) if "lefttosolve" in ln.lower()]
+        try:
+            a = "A%06d" % int(r.get("number"))
+        except (TypeError, ValueError):
+            continue
+        lines = [ln for k in ("link", "comment", "reference", "xref") for ln in (r.get(k) if isinstance(r.get(k), list) else [])
+                 if isinstance(ln, str) and "lefttosolve" in ln.lower()]
         got, s = entries_from("oeis", "cites", f"OEIS {a}", f"https://oeis.org/{a}", None, "\n\n".join(lines))
         out += got
         site += s
@@ -359,8 +407,8 @@ def main(argv=None) -> int:
     bad = [p for p in only if p not in PLACES]
     if bad:
         ap.error(f"unknown place: {', '.join(bad)}")
-    if os.path.basename(a.out) == "published.json":
-        ap.error("this script writes the found file only; published.json is written by a person")
+    if a.out != "-" and os.path.basename(os.path.realpath(a.out)).lower() != "found.json":
+        ap.error("this script writes the found file only (a path ending in found.json); published.json is written by a person")
     rep = run(Fetcher(os.environ.get("FIND_USES_TOKEN") or os.environ.get("GITHUB_TOKEN") or None), only, a.max_github_pages)
     text = json.dumps(rep, indent=1, ensure_ascii=False) + "\n"
     if a.out == "-":

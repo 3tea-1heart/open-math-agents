@@ -43,6 +43,20 @@ test("each rule of a highlight, and no claim the source does not make", () => {
   assert.match(first(pub([], [hl(), hl()])), /listed twice/);
   assert.match(first(pub([], [hl({ unknown: "This was solved for the first time." })])), /claim only a source may make/);
   assert.match(first({ ...pub(), updated: "today" }), /updated/);
+  assert.match(first({ ...pub(), updated: "2026-02-31" }), /updated/);
+  assert.match(first({ ...pub(), about: "" }), /about/);
+  assert.match(first({ ...pub(), about: "write to x@example.org" }), /about/);
+});
+
+test("a malformed file is reported, never a crash", () => {
+  for (const bad of [null, [], "x", {}, { ...pub(), uses: "x" }, { ...pub(), highlights: {} }]) {
+    assert.ok(publishedProblems(bad).length > 0);
+    assert.doesNotThrow(() => resultViews(bad ?? {}));
+  }
+  assert.doesNotThrow(() => resultViews({ ...pub([use({ date: undefined }), use({ url: "https://example.org/x", date: undefined })]) }));
+  assert.match(first(pub([use({ url: "https://www.lefttosolve.com" })])), /outside Left to Solve/);
+  assert.match(first(pub([use({ url: "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/x" })])), /outside Left to Solve/);
+  assert.deepEqual(publishedProblems(pub([use({ url: "https://github.com/lefttosolve2x/y" })])), []);
 });
 
 test("highlights first in their order, then results with most uses; newest use first", () => {
@@ -57,6 +71,8 @@ test("the switch: off, /impact is the most useful problems as before and /impact
   assert.match(page, /return IMPACT_WORLD_ENABLED \? <ImpactWorld data=\{PUBLISHED as Published\} \/> : <UsefulProblems \/>;/);
   assert.match(page, /: USEFUL_META;/);
   assert.match(source("app/impact/problems/page.tsx"), /if \(!IMPACT_WORLD_ENABLED\) notFound\(\);/);
+  assert.match(source("app/impact/problems/page.tsx"), /export const metadata = IMPACT_WORLD_ENABLED \? USEFUL_META : \{\};/);
+  assert.match(source(".github/workflows/find-uses.yml"), /persist-credentials: false/);
   assert.match(source("components/Nav.tsx"), /\[IMPACT_WORLD_ENABLED \? "\/impact\/problems" : "\/impact", N\("Most useful"\)\]/);
   assert.match(source("lib/join.ts"), /\$\{SITE\}\/impact\$\{IMPACT_WORLD_ENABLED \? "\/problems" : ""\}/);
   assert.doesNotMatch(source(".github/workflows/deploy-cloudflare.yml"), /NEXT_PUBLIC_IMPACT_WORLD/);
@@ -74,7 +90,7 @@ test("the page reads only the published file, in English only, every use a link 
 test("the finder writes the found file only", () => {
   const f = source("tools/find_uses.py");
   assert.match(f, /ap\.add_argument\("--out", default="content\/impact\/found\.json"\)/);
-  assert.match(f, /this script writes the found file only; published\.json is written by a person/);
+  assert.match(f, /os\.path\.basename\(os\.path\.realpath\(a\.out\)\)\.lower\(\) != "found\.json"/);
   if (existsSync(new URL("../content/impact/found.json", import.meta.url))) {
     const found = JSON.parse(source("content/impact/found.json"));
     assert.ok(Array.isArray(found.entries));

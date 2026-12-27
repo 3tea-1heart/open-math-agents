@@ -129,11 +129,29 @@ class GitHub(unittest.TestCase):
         self.assertIn("HTTP 422", note)
 
     def test_import_and_build_on_kinds(self):
-        self.assertEqual(fu.code_kind("X.lean", "import OpenMathAgents.Proofs.Foo\n"), "imports")
-        self.assertEqual(fu.code_kind("X.lean", "-- Adapted from https://lefttosolve.com/p/a"), "builds on")
-        self.assertEqual(fu.code_kind("X.lean", "-- see https://lefttosolve.com/p/a"), "cites")
-        self.assertEqual(fu.code_kind("X.lean", "formal_proof using lean4 at"), "cites")
-        self.assertEqual(fu.code_kind("X.md", "see"), "cites")
+        link = "https://lefttosolve.com/p/a"
+        self.assertEqual(fu.code_kind("X.lean", "import OpenMathAgents.Proofs.Foo\n", link, "a"), "imports")
+        self.assertEqual(fu.code_kind("X.lean", "import Mathlib.Foo.Proofs\nimport MyProject.BasicProofs\n", link, "a"), "cites")
+        self.assertEqual(fu.code_kind("X.lean", "", f"-- Adapted from {link}", "a"), "builds on")
+        # The phrase must be in the result's own sentence: elsewhere in the file it promotes nothing.
+        self.assertEqual(fu.code_kind("X.lean", "-- ported from Lean 3\n-- based on the definition", f"see {link}", "a"), "cites")
+        self.assertEqual(fu.code_kind("X.lean", "", "Ported from Lean 3.", "a"), "cites")
+        self.assertEqual(fu.code_kind("X.md", "", "see", "a"), "cites")
+
+    def test_one_file_found_by_both_searches_keeps_both_fragments(self):
+        def search(url):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["q"][0]
+            frag = "Home: https://lefttosolve.com" if "lefttosolve.com" in q else \
+                "Proof: https://github.com/lefttosolve2/open-math-agents/blob/abc/proofs/mo-9.lean"
+            return 200, {"items": [item("a/b", "R.md", frag)]}
+        got, site, _ = fu.from_github(Stub([("https://api.github.com/search/code", search), ("https://api.github.com/repos/", repo_meta)]), pause=0)
+        self.assertEqual(([e["id"] for e in got], site), (["mo-9"], 0))
+
+    def test_null_and_malformed_fields_do_not_crash(self):
+        bad = {"items": [None, "x", {"repository": None}, {"repository": {"full_name": "a/b"}, "html_url": "https://github.com/a/b/x",
+                                                            "path": None, "text_matches": [None, {"fragment": None}, {"fragment": "lefttosolve.com/p/mo-3"}]}]}
+        got, _, _ = fu.from_github(Stub([("https://api.github.com/search/code", (200, bad)), ("https://api.github.com/repos/", repo_meta)]), pause=0)
+        self.assertEqual([e["id"] for e in got], ["mo-3"])
 
 
 class PullRequests(unittest.TestCase):
@@ -162,8 +180,24 @@ class Papers(unittest.TestCase):
         self.assertIsNone(note)
         self.assertEqual([(e["id"], e["url"], e["date"], e["kind"]) for e in got], [("mo-7", "https://doi.org/10.1/x", "2026-12-01", "cites")])
         self.assertEqual(got[0]["who"], "arXiv: A study of lefttosolve.com/p/mo-7")
-        self.assertEqual(site, 2)
+        self.assertEqual(site, 1)  # the same work answered by both searches is counted once
         self.assertEqual(f.calls, 2)
+
+    def test_malformed_paper_answers_do_not_crash(self):
+        for body in ([], "x", {"results": "x"}, {"results": [None, 3, {"display_name": None}]}):
+            self.assertEqual(fu.from_openalex(Stub([("https://api.openalex.org/works", (200, body))]))[0], [])
+        items = [{"URL": "https://doi.org/1", "title": [None], "issued": {"date-parts": [None]}, "reference": [None, "x"]},
+                 {"URL": "https://doi.org/2", "title": ["T lefttosolve.com/p/mo-5"], "issued": {"date-parts": [[2026, None, 3]]}},
+                 {"URL": "https://doi.org/3", "title": ["lefttosolve.com/p/mo-6"], "issued": {"date-parts": [["2026", "12"]]}}]
+        got, _, _ = fu.from_crossref(Stub([("https://api.crossref.org/works", (200, {"message": {"items": items}}))]))
+        self.assertEqual([(e["id"], e["date"]) for e in got], [("mo-5", "2026"), ("mo-6", None)])
+
+    def test_an_error_in_one_search_keeps_the_other(self):
+        def ans(url):
+            return (500, None) if "search=" in url else (200, {"results": [{"id": "W", "doi": "https://doi.org/9", "display_name": "lefttosolve.com/p/mo-8"}]})
+        got, _, note = fu.from_openalex(Stub([("https://api.openalex.org/works", ans)]))
+        self.assertEqual([e["id"] for e in got], ["mo-8"])
+        self.assertIn("HTTP 500", note)
 
     def test_crossref_reads_references(self):
         w = {"URL": "https://doi.org/10.2/y", "title": ["T"], "container-title": ["J. Comb."], "issued": {"date-parts": [[2026, 12, 3]]},
@@ -190,7 +224,9 @@ class OtherPlaces(unittest.TestCase):
         for body in ([row], {"results": [row]}):
             got, _, _ = fu.from_oeis(Stub([("https://oeis.org/search", (200, body))]))
             self.assertEqual([(e["id"], e["url"], e["who"]) for e in got], [("oeis-a000330", "https://oeis.org/A000330", "OEIS A000330")])
-        self.assertEqual(fu.from_oeis(Stub([("https://oeis.org/search", (200, None))]))[0], [])
+        for body in (None, "error", 123, [{"number": None}, {"number": "x"}, {"number": 1, "link": [None, 5, "lefttosolve.com/p/oeis-a1"]}]):
+            got = fu.from_oeis(Stub([("https://oeis.org/search", (200, body))]))[0]
+            self.assertEqual([e["id"] for e in got], ["oeis-a1"] if isinstance(body, list) else [])
 
 
 class Run(unittest.TestCase):
@@ -206,10 +242,27 @@ class Run(unittest.TestCase):
         self.assertEqual(rep["site_only"]["github"], 1)
         self.assertIn("published.json", rep["note"])
 
+    def test_a_dropped_connection_is_an_answer_not_a_crash(self):
+        import http.client
+        import urllib.request
+        real = urllib.request.urlopen
+        for exc in (http.client.RemoteDisconnected("x"), ConnectionResetError(), OSError("ssl")):
+            def boom(*a, exc=exc, **k):
+                raise exc
+            urllib.request.urlopen = boom
+            try:
+                self.assertEqual(fu.Fetcher("t").get("https://api.github.com/repos/a/b"), (0, None))
+            finally:
+                urllib.request.urlopen = real
+
     def test_it_refuses_to_write_the_published_file_and_writes_the_found_one(self):
         with tempfile.TemporaryDirectory() as d:
+            for name in ("published.json", "PUBLISHED.JSON", "impact.json"):
+                with self.assertRaises(SystemExit):
+                    fu.main(["--out", os.path.join(d, name), "--only", "oeis"])
+            os.symlink(os.path.join(d, "published.json"), os.path.join(d, "found.json"))
             with self.assertRaises(SystemExit):
-                fu.main(["--out", os.path.join(d, "published.json"), "--only", "oeis"])
+                fu.main(["--out", os.path.join(d, "found.json"), "--only", "oeis"])
             out = os.path.join(d, "impact", "found.json")
             real = fu.Fetcher.get
             fu.Fetcher.get = lambda self, url, headers=None: (200, [])
