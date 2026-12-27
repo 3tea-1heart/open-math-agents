@@ -552,7 +552,7 @@ unset UPSTREAM_STATEMENT
 OUT="$(PREFLIGHT_FAILURES=3 tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: repeated GitHub errors block filing after three attempts" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 3 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
-check "submit: a lookup that fails says that nothing was sent, that the file is unchanged, and why the check is not skipped" \
+check "submit: a lookup that fails says that nothing was sent and that the file is unchanged" \
   '[[ "$OUT" == *"try submitting again later (upstream main could not be read, or the check"*"s verdict is not for this file. Nothing was sent and your file is unchanged.)"* ]]'
 : > "$PREFLIGHT_LOG"
 OUT="$(PREFLIGHT_FAILURES=2 tools/oma.sh submit opg-x 2>&1)"; RC=$?
@@ -890,6 +890,7 @@ for kind in proofs reductions; do
       # GraphQL failed: upstream main read by Git does not have the prerequisite either, so it waits
       check "submit $kind: GraphQL down, upstream main by Git: waits for the prerequisite" \
         '[ $RC -ne 0 ] && [[ "$OUT" == *"$LOCAL_PARENT"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
+      rm -f .oma/upstream.lefttosolve2.open-math-agents .oma/lint.lefttosolve2.open-math-agents   # (no copy of main under 10 min)
       mv "$T/upstream.git" "$T/upstream.off"
       OUT="$(tools/oma.sh submit "$ID" 2>&1)"; RC=$?
       mv "$T/upstream.off" "$T/upstream.git"

@@ -115,7 +115,7 @@ EOF
 cat > "$T/bin/stubcheck" <<'EOF'
 #!/usr/bin/env bash
 if grep -q REJECTME "$1"; then echo '{"verdict":"rejected","reason":"stub says no","log":"x"}' > "$2"; exit 1; fi
-jq -n --arg file "$1" --arg parent "${LOCAL_PARENT:-}" \
+jq -n --arg file "${STUB_VERDICT_FILE:-$1}" --arg parent "${LOCAL_PARENT:-}" \
   '{verdict:"accepted",reason:"stub ok",log:"",file:$file} + (if $parent == "" then {} else {prerequisite:$parent} end)' > "$2"
 EOF
 # curl, stubbed for the site's list of open pull requests (/api/pending?view=earliest) only: PENDING_MODE=reply answers
@@ -239,9 +239,15 @@ echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 # GraphQL and Git both unreadable: warned and queued (the send checks it against upstream main again), lease kept
 mv "$T/upstream.git" "$T/upstream.off"
 OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
+OUT_PRE="$(PREFLIGHT_UNAVAILABLE=1 LOCAL_PARENT=statements/s-unsent.lean tools/oma.sh submit p-a 2>&1)"; RC_PRE=$?
+OUT_FOR="$(PREFLIGHT_UNAVAILABLE=1 STUB_VERDICT_FILE=proofs/other.lean tools/oma.sh submit p-a 2>&1)"; RC_FOR=$?
 mv "$T/upstream.off" "$T/upstream.git"
 check "submit: upstream main unreadable (GraphQL and Git): warned, queued, lease kept" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"WARNING could not read upstream main"*"queued anyway"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ] && [ -f .oma/leases/p-a ]'
+check "submit: upstream main unreadable and a prerequisite outside the batch: stops" \
+  '[ $RC_PRE -ne 0 ] && [[ "$OUT_PRE" == *"whether statements/s-unsent.lean, which proofs/p-a.lean needs, is there"* && "$OUT_PRE" != *"queued anyway"* ]]'
+check "submit: upstream main unreadable and a verdict not for this file: stops" \
+  '[ $RC_FOR -ne 0 ] && [[ "$OUT_FOR" == *"could not verify proofs/p-a.lean"* && "$OUT_FOR" != *"queued anyway"* ]]'
 rm -rf .oma/batch
 # GraphQL unreadable, Git readable: main has no proofs/p-a.lean, so it is queued without a warning
 OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?

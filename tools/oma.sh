@@ -672,18 +672,30 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
 # (upstream_main: fetched now, or this clone's copy under OMA_MAIN_MAX_AGE when GitHub limits the fetch) for when the
 # GraphQL question could not be answered. GitHub counts Git reads apart from GraphQL, so a refused GraphQL read does not
 # stop a submission while main can still be read. 1 when neither can be read.
-check_upstream_by_git() {
-  local file="$1" base dependency old
-  base=$(upstream_main 2>/dev/null) || return 1
-  dependency=$(python3 -I -c 'import json, sys
+# verdict_prereq <file>: the prerequisite the check's verdict names for <file> (empty: none); 1 when the verdict is not
+# an accepted one for <file>.
+verdict_prereq() {
+  python3 -I -c 'import json, sys
 d = json.load(sys.stdin)
 assert d["file"] == sys.argv[1] and d["verdict"] == "accepted"
-print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
-  if [[ -n $dependency ]] && ! git cat-file -e "$base:$dependency" 2>/dev/null; then PREFLIGHT="wait $dependency"; return 0; fi
-  if [[ $file == reductions/* ]] || ! old=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then PREFLIGHT=clear; return 0; fi
+print(d.get("prerequisite") or "")' "$1" < "$STATE/verdict.json" 2>/dev/null
+}
+check_upstream_by_git() {
+  local file="$1" base dependency old kept
+  dependency=$(verdict_prereq "$file") || return 1
+  case $file in proofs/*|reductions/*|statements/*) ;; *) return 1 ;; esac
+  # Only a main under 10 minutes old: a copy this clone fetched that recently (no read), else one fetch, one try
+  # (OMA_MAIN_MAX_AGE=600: never upstream_main's older fallback copy, which could miss a recent proof or prerequisite)
+  if kept=$(saved_main 600); then base=${kept#* }; else base=$(OMA_MAIN_MAX_AGE=600 upstream_main 2>/dev/null) || return 1; fi
+  # (tree lookups only: never a lazy blob fetch in a partial clone, which a limited GitHub would refuse)
+  GIT_NO_LAZY_FETCH=1 git rev-parse -q --verify "$base^{tree}" >/dev/null 2>&1 || return 1
+  if [[ -n $dependency ]] && ! GIT_NO_LAZY_FETCH=1 git rev-parse -q --verify "$base:$dependency" >/dev/null 2>&1; then PREFLIGHT="wait $dependency"; return 0; fi
+  if [[ $file == reductions/* ]] || ! old=$(GIT_NO_LAZY_FETCH=1 git rev-parse -q --verify "$base:$file" 2>/dev/null); then PREFLIGHT=clear; return 0; fi
   if [[ $file != proofs/* ]]; then PREFLIGHT=duplicate; return 0; fi
-  PREFLIGHT=$(git cat-file blob "$old" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file") || return 1
-  [[ $PREFLIGHT =~ ^(not_)?shorter\ [0-9]+\ [0-9]+$ ]]
+  local len
+  len=$(git cat-file blob "$old" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file") || return 1
+  [[ $len =~ ^(not_)?shorter\ [0-9]+\ [0-9]+$ ]] || return 1
+  PREFLIGHT=$len
 }
 # own_open_before_landing <owner> <branch> <file>: 0 when <owner>'s own pull request for <file> (branch <branch>, one
 # file) is open and was opened before upstream main's current <file> landed: an update to it goes through, as the
@@ -691,15 +703,15 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
 own_open_before_landing() {
   local owner="$1" branch="$2" file="$3" tip row pr opened landed
   [[ -n $owner ]] || return 1
-  tip=$(submission_tip "$branch" 2>/dev/null) || return 1
+  tip=$(GIT_NET_ONCE=1 submission_tip "$branch" 2>/dev/null) || return 1
   [[ -n $tip ]] || return 1
   row=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$branch" -f base=main -f state=open --jq '
     if type == "array" and length == 1 then .[0] | [.number, .created_at] | @tsv else empty end' 2>/dev/null) || return 1
   read -r pr opened <<< "$row"
-  [[ $pr =~ ^[1-9][0-9]*$ && $opened =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  [[ $pr =~ ^[1-9][0-9]*$ && $opened =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
   [[ "$(submission_pr_file "$pr" 2>/dev/null)" == "$file" ]] || return 1
   landed=$(gh api -X GET "repos/$UPSTREAM_REPO/commits" -f path="$file" -f sha=main -f per_page=1 --jq '.[0].commit.committer.date // empty' 2>/dev/null) || return 1
-  [[ $landed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  [[ $landed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
   [[ $opened < $landed ]] && echo "oma: your pull request #$pr for $file was opened before main's proof landed: updating it" >&2
 }
 # GraphQL can omit large blob text. Read the exact upstream snapshot that
@@ -2908,10 +2920,17 @@ submit)
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
   # Upstream main by GraphQL, else by Git (check_upstream_by_git). When neither can be read, a file for your batch goes
-  # on with a warning: the send checks every file against upstream main again and sends nothing without it. A file sent
-  # alone (OMA_BATCH=0) still stops here.
+  # on with a warning (the send checks every file against upstream main again and sends nothing without it), but only
+  # when the check's verdict is for this file and names no prerequisite outside your batch. A file sent alone
+  # (OMA_BATCH=0) still stops here.
   if ! check_upstream_submission "$FILE" && ! check_upstream_by_git "$FILE"; then
-    [[ $BATCH_ON != 0 ]] || die "could not verify $FILE on upstream main; try submitting again later (upstream main could not be read, or the check's verdict is not for this file. Nothing was sent and your file is unchanged.)"
+    VERIFY_FAIL="could not verify $FILE on upstream main; try submitting again later (upstream main could not be read, or the check's verdict is not for this file. Nothing was sent and your file is unchanged.)"
+    [[ $BATCH_ON != 0 ]] || die "$VERIFY_FAIL"
+    PRE=$(verdict_prereq "$FILE") || die "$VERIFY_FAIL"
+    if [[ -n $PRE ]] && ! batch_has "$PRE"; then
+      die "could not read upstream main to see whether $PRE, which $FILE needs, is there; try submitting again later. Nothing was sent and your file is unchanged."
+    fi
+    PREFLIGHT_UNVERIFIED=1
     echo "oma: WARNING could not read upstream main to see whether $FILE is already there; queued anyway. The send checks it against upstream main again and leaves it out if main has it (a proof: unless yours is at least 5% and 20 characters shorter)." >&2
     PREFLIGHT=clear
   fi
@@ -2940,7 +2959,7 @@ submit)
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     # (only where the update goes to that pull request's branch: with a batch, a new version is a new file of the batch)
     if [[ $FILE == proofs/* && $BATCH_ON == 0 ]] && own_open_before_landing "${PREFLIGHT_LOGIN:-$(me_login)}" "$BR" "$FILE"; then
-      RULE=clear
+      RULE=update
     else
       die "$TARGET is already solved: $FILE is already on upstream main. Yours has $NEWLEN counted characters and main's has $OLDLEN; a replacement must be at least 5% and 20 characters shorter (tools/prooflen.py). Nothing was sent. Get a new problem: tools/oma.sh release $TARGET other && tools/oma.sh next"
     fi
@@ -2949,7 +2968,7 @@ submit)
   if [ "$L" != none ]; then CODE="$(curl -sS -m 30 -o "$STATE/submit_beat.json" -w '%{http_code}' -X POST "$SITE/api/desk/beat?lease=$L" || true)"; fi
   # A settled problem can still accept a verified shorter proof. A missing or expired lease
   # or an unavailable desk does not block filing.
-  if [ "$CODE" = "410" ] && [ "$(jget status < "$STATE/submit_beat.json" 2>/dev/null)" = "settled" ] && [ "$RULE" != shorter ]; then
+  if [ "$CODE" = "410" ] && [ "$(jget status < "$STATE/submit_beat.json" 2>/dev/null)" = "settled" ] && [ "$RULE" != shorter ] && [ "$RULE" != update ]; then
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     clear_lease "$TARGET" "$L"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
   fi
@@ -2963,6 +2982,8 @@ submit)
       git_net fetch -q --no-tags --no-write-fetch-head origin "$SINGLE_TIP" || die "could not read $BR on your fork; try again"
     fi
     if [[ -n $SINGLE_TIP && "$(git rev-parse "$SINGLE_TIP:$FILE" 2>/dev/null)" == "$SUBMITTED" ]]; then
+      # (its own pull request would go out unchecked against upstream main: never without that check)
+      [[ ${PREFLIGHT_UNVERIFIED:-0} != 1 ]] || die "could not verify $FILE on upstream main, and it would go out on its own pull request branch $BR; try submitting again later. Nothing was sent."
       echo "oma: $FILE is already on its own pull request branch $BR: finishing that one instead of batching it"
     elif [[ -n $SINGLE_TIP && $BR == oma/id+* ]]; then
       die "the fallback branch $BR contains a different change; inspect it before batching"
@@ -3021,6 +3042,8 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [[ -n "$TIP" ]]; then
     EXISTING=$(open_submission_pr "$OWNER" "$BR" "$TIP" "$FILE") || die "could not verify the open pull request; try again"
   fi
+  # (an update let through for your open pull request goes to that one only: closed meanwhile, nothing is sent)
+  [[ "$RULE" != update || -n "$EXISTING" ]] || die "$TARGET is already solved and your pull request for $FILE is no longer open. Nothing was sent. Get a new problem: tools/oma.sh release $TARGET other && tools/oma.sh next"
   # Another author has it waiting in an earlier open pull request (advisory). Your own open pull request is finished, and
   # a shorter replacement is never skipped: the merger takes a later single pull request that beats main's proof.
   if [[ -z "$EXISTING" && "$RULE" != shorter ]] && order_skip "$OWNER" "$FILE"; then
