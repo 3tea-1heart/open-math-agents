@@ -27,11 +27,11 @@ theorem main : H1 → H2 → H3 → H4 →
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R1.H2 := by
   intro h1 h2 h3 h4 n hn ho ha hprim hc r s tail hsort e he1 he23 hr he1c h1113
   by_cases hA : n.factorization 3 = 1
-  · exact h1 n r s tail hA hn ho ha hprim hc hsort e he1 he23 hr he1c h1113
+  · exact h1 n r s tail hA hn ho ha hprim hc hsort he1 he23 hr he1c h1113
   · by_cases hB : n.factorization 3 = 2
-    · exact h2 n r s tail hB hn ho ha hprim hc hsort e he1 he23 hr he1c h1113
+    · exact h2 n r s tail hB hn ho ha hprim hc hsort he1 he23 hr he1c h1113
     · by_cases hC : n.factorization 3 = 3
-      · exact h3 n r s tail hC hn ho ha hprim hc hsort e he1 he23 hr he1c h1113
-      · exact h4 n r s tail (by omega) hn ho ha hprim hc hsort e he1 he23 hr he1c h1113
+      · exact h3 n r s tail hC hn ho ha hprim hc hsort he1 he23 hr he1c h1113
+      · exact h4 n r s tail (by omega) hn ho ha hprim hc hsort he1 he23 hr he1c h1113
 
 end OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R1_H2_R1
