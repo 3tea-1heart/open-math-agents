@@ -5900,14 +5900,14 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   have hsub2 : ∀ x ∈ ((r, n.factorization r) :: ps.map (fun p => (p, n.factorization p))), x ∈ primeCoordinates n :=
     fun x hx => by rw [hsh]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)
   have hlen2 : ((r, n.factorization r) :: ps.map (fun p => (p, n.factorization p))).length = 6 := by
-    have h := primeCoordinates_length n; rw [hc, hsh] at h; simp at h; omega
+    have h := primeCoordinates_length n; rw [hc, hsh] at h; simp at h ⊢; omega
   cases ps with
   | nil => simp at hlen2
   | cons s rest =>
     have hpair3 := (List.pairwise_cons.mp hpair2).2
     have hsub3 : ∀ x ∈ ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))), x ∈ primeCoordinates n :=
       fun x hx => hsub2 x (List.mem_cons_of_mem _ hx)
-    have hlen3 : ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))).length = 5 := by simp at hlen2; omega
+    have hlen3 : ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))).length = 5 := by simp at hlen2 ⊢; omega
     have hlo17 : ∀ x ∈ ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))), 17 ≤ x.1 := by
       intro x hx
       rcases List.mem_cons.mp hx with rfl | hx'
