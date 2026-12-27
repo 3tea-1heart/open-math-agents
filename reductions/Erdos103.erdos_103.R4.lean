@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«103»
 
-/-!
+/-
 # Independent sites and anchored orbit multiplicity
 
 The geometric question H1 involves no comparison of configurations
@@ -63,13 +63,13 @@ private theorem greedy {α : Type*} [DecidableEq α]
     · rw [Finset.card_insert_of_notMem hxT]
       exact Nat.succ_le_succ sz
     · intro u hu v hv huv hR
-      rcases Finset.mem_insert.mp hu with rfl | hu
-      · rcases Finset.mem_insert.mp hv with rfl | hv
+      rcases Finset.mem_insert.mp hu with rfl | huT
+      · rcases Finset.mem_insert.mp hv with rfl | hvT
         · exact huv rfl
-        · exact out v hv (Finset.mem_filter.mpr ⟨sub (hT hv),Or.inr (Or.inr hR)⟩)
-      · rcases Finset.mem_insert.mp hv with rfl | hv
-        · exact out u hu (Finset.mem_filter.mpr ⟨sub (hT hu),Or.inr (Or.inl hR)⟩)
-        · exact free u hu v hv huv hR
+        · exact out v hvT (Finset.mem_filter.mpr ⟨sub (hT hvT),Or.inr (Or.inr hR)⟩)
+      · rcases Finset.mem_insert.mp hv with rfl | hvT
+        · exact out u huT (Finset.mem_filter.mpr ⟨sub (hT huT),Or.inr (Or.inl hR)⟩)
+        · exact free u huT v hvT huv hR
 
 /-- Large products of independent choices at an optimal diameter. -/
 def H1 : Prop := ∀ m : ℕ, ∀ᶠ n : ℕ in atTop,
