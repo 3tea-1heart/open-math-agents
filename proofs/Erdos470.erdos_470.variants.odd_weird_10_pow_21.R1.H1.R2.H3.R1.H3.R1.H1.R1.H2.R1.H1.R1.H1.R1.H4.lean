@@ -5913,6 +5913,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
         rcases List.mem_cons.mp hx with rfl | hx'
         · omega
         · have hlt := (List.pairwise_cons.mp hpair3).1 x hx'
+          dsimp at hlt
           have hges := hs_lo s (by simp)
           omega
       have hfit3 : TailFits 15 ((s, n.factorization s) :: rest.map (fun p => (p, n.factorization p))) :=
