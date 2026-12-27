@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_337954_R1_H2_R1
+-- Credit: @bigdegenenergy
 import Mathlib
 
 -- Credit: @xterLeVrai
