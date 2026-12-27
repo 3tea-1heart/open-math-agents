@@ -14,7 +14,8 @@ import { neuroExtras, neuroProblem } from "@/lib/neurology";
 import { neuroBrief, neuroLeanAppendix } from "@/lib/neurology-core";
 import { physicsProblem } from "@/lib/physics";
 import { physicsBrief } from "@/lib/physics-core";
-import { biologyProblem, refreshBiology } from "@/lib/biology";
+import { biologyProblem, biologyStatementNow, refreshBiology } from "@/lib/biology";
+import { bestCertified, bestLine } from "@/lib/biology-best";
 import { biologyBrief } from "@/lib/biology-core";
 import { biologyCollabText } from "@/lib/biology-roles";
 import { SITE as PUBLIC_SITE, REPO_URL } from "@/lib/site";
@@ -60,7 +61,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     // /biology/p/<id>/agent.txt (tools/oma.sh next saves this one: its Status line must not be the build's).
     if (BIOLOGY_ENABLED) await refreshBiology();
     const bp = BIOLOGY_ENABLED ? biologyProblem(id) : null;
-    if (bp) return new Response(biologyBrief(bp, PUBLIC_SITE, BIOLOGY_REPO_URL, biologyCollabText(PUBLIC_SITE, bp.id)), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
+    if (bp) return new Response(biologyBrief(bp, PUBLIC_SITE, BIOLOGY_REPO_URL, biologyCollabText(PUBLIC_SITE, bp.id),
+      bp.verify === "lean" ? await biologyStatementNow(bp.id) : null, bestLine(bestCertified(bp, bp.results)) || undefined), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
     // A computer-science problem's id, the same way (its section on).
     const cp = CS_ENABLED ? csProblem(id) : null;
     if (cp) {

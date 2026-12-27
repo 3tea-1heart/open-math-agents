@@ -1,349 +1,283 @@
 import OMAStatements.S_mo_475326
+import Mathlib
 
-open OMA.S_mo_475326
-open MvPolynomial
-
-namespace OMA.P475326
+namespace OMA_Helpers
+open MvPolynomial OMA.S_mo_475326
 
 variable {K : Type} [Field K] {n : ℕ}
 
-abbrev Der (K : Type) [Field K] (n : ℕ) : Type :=
-  Derivation K (MvPolynomial (Fin n) K) (MvPolynomial (Fin n) K)
+abbrev P (K : Type) [Field K] (n : ℕ) := MvPolynomial (Fin n) K
 
-theorem der_sum (f : Fin n → Der K n) (p : MvPolynomial (Fin n) K) : (∑ i, f i) p = ∑ i, f i p := by
-  classical
-  have : ∀ s : Finset (Fin n), (∑ i ∈ s, f i) p = ∑ i ∈ s, f i p := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Derivation.add_apply, ih]
-  exact this _
-
-/-- A derivation is determined by the partial derivatives and its values on the variables. -/
-theorem der_apply (E : Der K n) (p : MvPolynomial (Fin n) K) : E p = ∑ k, pderiv k p * E (X k) := by
-  have h : E = ∑ k, E (X k) • pderiv k := by
-    apply derivation_ext
-    intro i
-    rw [der_sum]
-    simp only [Derivation.smul_apply, pderiv_X, smul_eq_mul]
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro j _ hj
-      rw [Pi.single_eq_of_ne (Ne.symm hj), mul_zero]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  conv_lhs => rw [h]
-  rw [der_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Derivation.smul_apply, smul_eq_mul, mul_comm]
-
-theorem unit_of_dual {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D) :
-    IsUnit (jacobian F).det := by
-  have e : jacobian F * Matrix.of (fun k i => D i (X k)) = 1 := by
-    ext j i
-    have h1 := h i j
-    rw [der_apply] at h1
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    simp only [jacobian, Matrix.of_apply]
-    rw [h1]
-    by_cases hij : i = j
-    · rw [if_pos hij, if_pos hij.symm]
-    · rw [if_neg hij, if_neg (Ne.symm hij)]
-  exact (Matrix.isUnit_iff_isUnit_det _).1 (IsUnit.of_mul_eq_one _ e)
-
-theorem exists_dual {F : Fin n → MvPolynomial (Fin n) K} (h : IsUnit (jacobian F).det) :
-    ∃ D : Fin n → Der K n, IsDual F D := by
-  refine ⟨fun i => mkDerivation K (fun k => (jacobian F)⁻¹ k i), fun i j => ?_⟩
-  rw [der_apply]
-  simp only [mkDerivation_X]
-  have e := congrFun (congrFun (Matrix.mul_nonsing_inv _ h) j) i
-  rw [Matrix.mul_apply, Matrix.one_apply] at e
-  simp only [jacobian, Matrix.of_apply] at e ⊢
-  rw [e]
-  by_cases hij : i = j
-  · rw [if_pos hij, if_pos hij.symm]
-  · rw [if_neg hij, if_neg (Ne.symm hij)]
-
-/-- A derivation that kills all the `F j` is zero when the Jacobian matrix is invertible. -/
-theorem der_zero {F : Fin n → MvPolynomial (Fin n) K} (h : IsUnit (jacobian F).det) (E : Der K n)
-    (hE : ∀ j, E (F j) = 0) : E = 0 := by
-  have hv : (jacobian F).mulVec (fun k => E (X k)) = 0 := by
-    funext j
-    have := hE j
-    rw [der_apply] at this
-    exact this
-  have hz : (fun k => E (X k)) = 0 := by
-    have : ((jacobian F)⁻¹ * jacobian F).mulVec (fun k => E (X k)) = 0 := by
-      rw [← Matrix.mulVec_mulVec, hv, Matrix.mulVec_zero]
-    rwa [Matrix.nonsing_inv_mul _ h, Matrix.one_mulVec] at this
-  apply derivation_ext
-  intro i
-  exact congrFun hz i
-
-theorem dual_unique {F : Fin n → MvPolynomial (Fin n) K} {D D' : Fin n → Der K n} (h : IsDual F D)
-    (h' : IsDual F D') : D' = D := by
-  funext i
-  have : D' i - D i = 0 := by
-    apply der_zero (unit_of_dual h)
-    intro j
-    rw [Derivation.sub_apply, h i j, h' i j, sub_self]
-  exact sub_eq_zero.1 this
-
-theorem dual_comm {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D) (i j : Fin n)
-    (p : MvPolynomial (Fin n) K) : D i (D j p) = D j (D i p) := by
-  have h0 : ⁅D i, D j⁆ = 0 := by
-    apply der_zero (unit_of_dual h)
-    intro k
-    rw [Derivation.commutator_apply, h i k, h j k]
-    split_ifs <;> simp
-  have := congrArg (fun E : Der K n => E p) h0
-  simp only [Derivation.commutator_apply, Derivation.zero_apply] at this
-  exact sub_eq_zero.1 this
-
-theorem const_of_pderiv [CharZero K] (p : MvPolynomial (Fin n) K) (h : ∀ i, pderiv i p = 0) : ∃ c, p = C c := by
+theorem const_of_pderiv [CharZero K] (p : P K n) (h : ∀ k, pderiv k p = 0) : ∃ c, p = C c := by
   refine ⟨coeff 0 p, ?_⟩
-  ext m
+  ext s
   rw [coeff_C]
-  split_ifs with hm
-  · rw [hm]
-  · obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
-      by_contra hcon
-      push Not at hcon
-      exact hm (Finsupp.ext hcon).symm
-    have h1 := coeff_pderiv (i := i) p (m - Finsupp.single i 1)
-    have h2 : m - Finsupp.single i 1 + Finsupp.single i 1 = m := by
-      ext j
-      by_cases hj : j = i
-      · subst hj
-        simp
-        omega
-      · simp [Finsupp.single_eq_of_ne hj]
-    rw [h i, coeff_zero, h2] at h1
-    have h3 : (((m - Finsupp.single i 1 : Fin n →₀ ℕ) i : ℕ) : K) + 1 ≠ 0 :=
-      Nat.cast_add_one_ne_zero _
-    exact (mul_eq_zero.1 h1.symm).resolve_right h3
+  split_ifs with hs
+  · rw [hs]
+  · have : ∃ k, s k ≠ 0 := by
+      by_contra hc
+      push Not at hc
+      exact hs (Finsupp.ext fun k => (hc k).symm)
+    obtain ⟨k, hk⟩ := this
+    have key : ∀ q : P K n, coeff (s - Finsupp.single k 1) (pderiv k q) = coeff s q * s k := by
+      intro q
+      induction q using MvPolynomial.induction_on' with
+      | monomial t a =>
+        rw [pderiv_monomial, coeff_monomial, coeff_monomial]
+        by_cases hts : t = s
+        · simp [hts]
+        · rw [if_neg hts]
+          split_ifs with h1
+          · by_cases ht : t k = 0
+            · simp [ht]
+            · exfalso
+              apply hts
+              ext j
+              have := DFunLike.congr_fun h1 j
+              simp only [Finsupp.tsub_apply, Finsupp.single_apply] at this
+              split_ifs at this with hj
+              · subst hj; omega
+              · omega
+          · simp
+      | add p q hp hq => rw [map_add, coeff_add, coeff_add, hp, hq, add_mul]
+    have h2 := key p
+    rw [h k, coeff_zero] at h2
+    rcases mul_eq_zero.1 h2.symm with h3 | h3
+    · exact h3
+    · exact absurd (Nat.cast_eq_zero.1 h3) hk
 
-/-- An element killed by all the dual derivations is a constant. -/
-theorem const_of_dual [CharZero K] {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D)
-    (p : MvPolynomial (Fin n) K) (hp : ∀ i, D i p = 0) : ∃ c, p = C c := by
-  apply const_of_pderiv
+theorem sum_app (s : Finset (Fin n)) (f : Fin n → Derivation K (P K n) (P K n)) (p : P K n) :
+    (∑ k ∈ s, f k) p = ∑ k ∈ s, f k p := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Derivation.add_apply, ih]
+
+theorem deriv_expand (D : Derivation K (P K n) (P K n)) (p : P K n) :
+    D p = ∑ k, D (X k) * pderiv k p := by
+  have : D = ∑ k, D (X k) • pderiv k := by
+    apply MvPolynomial.derivation_ext
+    intro i
+    rw [sum_app]
+    simp [pderiv_X, Pi.single_apply]
+  conv_lhs => rw [this]
+  rw [sum_app]
+  simp
+
+theorem dual_iff (F : Fin n → P K n) (D : Fin n → Derivation K (P K n) (P K n)) :
+    IsDual F D ↔ (Matrix.of fun i k => D i (X k)) * (jacobian F).transpose = 1 := by
+  rw [← Matrix.ext_iff]
+  refine forall_congr' fun i => forall_congr' fun j => ?_
+  rw [deriv_expand (D i) (F j), Matrix.mul_apply, Matrix.one_apply]
+  rfl
+
+theorem dual_det (F : Fin n → P K n) (D) (h : IsDual F D) : IsUnit (jacobian F).det := by
+  have h1 := Matrix.isUnit_det_of_left_inverse ((dual_iff F D).1 h)
+  rwa [Matrix.det_transpose] at h1
+
+theorem det_dual (F : Fin n → P K n) (h : IsUnit (jacobian F).det) : ∃ D, IsDual F D := by
+  refine ⟨fun i => mkDerivation K fun k => (jacobian F).transpose⁻¹ i k, ?_⟩
+  rw [dual_iff]
+  have : (Matrix.of fun i k => (mkDerivation K fun k => (jacobian F).transpose⁻¹ i k) (X k))
+      = (jacobian F).transpose⁻¹ := by
+    ext i k : 2
+    simp [mkDerivation_X]
+  rw [this]
+  exact Matrix.nonsing_inv_mul _ (by rwa [Matrix.det_transpose])
+
+theorem dual_unique (F : Fin n → P K n) (D D') (h : IsDual F D) (h' : IsDual F D') : D' = D := by
+  have e1 := (dual_iff F D).1 h
+  have e2 := (dual_iff F D').1 h'
+  have e3 := (Matrix.inv_eq_left_inv e1).symm.trans (Matrix.inv_eq_left_inv e2)
+  funext i
+  apply MvPolynomial.derivation_ext
   intro k
-  have h0 : pderiv k - ∑ i, pderiv k (F i) • D i = 0 := by
-    apply der_zero (unit_of_dual h)
-    intro j
-    rw [Derivation.sub_apply, der_sum]
-    simp only [Derivation.smul_apply, smul_eq_mul, h _ j, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, if_true, sub_self]
-  have := congrArg (fun E : Der K n => E p) h0
-  simp only [Derivation.sub_apply, der_sum, Derivation.smul_apply, hp, smul_zero,
-    Finset.sum_const_zero, sub_zero, Derivation.zero_apply] at this
-  exact this
+  exact (congrFun (congrFun e3 i) k).symm
 
-theorem iter_zero (D : Der K n) (m : ℕ) : (fun q => D q)^[m] 0 = 0 := by
-  induction m with
-  | zero => rfl
-  | succ m ih => rw [Function.iterate_succ_apply, map_zero, ih]
+/-- a derivation killing all F is zero -/
+theorem kill_zero (F : Fin n → P K n) (D) (h : IsDual F D) (E : Derivation K (P K n) (P K n))
+    (hE : ∀ j, E (F j) = 0) : E = 0 := by
+  have h1 := dual_unique F D (fun i => D i + E) h (fun i j => by
+    rw [Derivation.add_apply, hE j, h i j, add_zero])
+  apply MvPolynomial.derivation_ext
+  intro k
+  have h5 := congrFun h1 k
+  rw [add_eq_left.1 h5]
 
-theorem iter_add (D : Der K n) (m : ℕ) (p q : MvPolynomial (Fin n) K) :
-    (fun q => D q)^[m] (p + q) = (fun q => D q)^[m] p + (fun q => D q)^[m] q := by
-  induction m generalizing p q with
-  | zero => rfl
-  | succ m ih => rw [Function.iterate_succ_apply, map_add, ih]; rfl
+theorem dual_comm (F : Fin n → P K n) (D) (h : IsDual F D) (i j) (p : P K n) :
+    D i (D j p) = D j (D i p) := by
+  have h1 := kill_zero F D h ⁅D i, D j⁆ (fun k => by
+    rw [Derivation.commutator_apply, h, h]
+    split_ifs <;> simp)
+  have h2 := DFunLike.congr_fun h1 p
+  rw [Derivation.commutator_apply] at h2
+  exact sub_eq_zero.1 h2
 
-theorem iter_comm (D E : Der K n) (h : ∀ p, D (E p) = E (D p)) (m : ℕ) (p : MvPolynomial (Fin n) K) :
-    E ((fun q => D q)^[m] p) = (fun q => D q)^[m] (E p) := by
-  induction m generalizing p with
-  | zero => rfl
-  | succ m ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih, h]
+/-- joint kernel is the constants -/
+theorem dual_const [CharZero K] (F : Fin n → P K n) (D) (h : IsDual F D) (p : P K n)
+    (hp : ∀ i, D i p = 0) : ∃ c, p = C c := by
+  apply const_of_pderiv
+  have h1 := Matrix.isUnit_det_of_right_inverse ((dual_iff F D).1 h)
+  have h3 : Matrix.mulVec (Matrix.of fun i k => D i (X k)) (fun k => pderiv k p) = 0 := by
+    funext i
+    have := hp i
+    rw [deriv_expand] at this
+    exact this
+  have h4 := congrArg (Matrix.mulVec (Matrix.of fun i k => D i (X k))⁻¹) h3
+  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ h1, Matrix.one_mulVec, Matrix.mulVec_zero] at h4
+  exact fun k => congrFun h4 k
 
-/-- The `m`-th iterate on the `m`-th power of a slice times a constant. -/
-theorem iter_pow (D : Der K n) (f : MvPolynomial (Fin n) K) (hf : D f = 1) (m : ℕ) :
-    ∀ c : MvPolynomial (Fin n) K, D c = 0 → (fun q => D q)^[m] (f ^ m * c) = (m.factorial : MvPolynomial (Fin n) K) * c := by
+theorem iter_pow (D : Derivation K (P K n) (P K n)) (f : P K n) (hf : D f = 1) (m : ℕ) :
+    ∀ c, D c = 0 → D^[m] (f ^ m * c) = (m.factorial : K) • c := by
   induction m with
   | zero => intro c _; simp
   | succ m ih =>
     intro c hc
-    have e : D (f ^ (m + 1) * c) = f ^ m * (((m + 1 : ℕ) : MvPolynomial (Fin n) K) * c) := by
+    have : D (f ^ (m+1) * c) = f ^ m * (((m+1 : ℕ) : K) • c) := by
       rw [Derivation.leibniz, Derivation.leibniz_pow, hc, hf]
-      simp only [smul_eq_mul, mul_zero, zero_add, nsmul_eq_mul, mul_one, Nat.add_sub_cancel]
+      simp [MvPolynomial.smul_eq_C_mul]
       ring
-    have hc' : D (((m + 1 : ℕ) : MvPolynomial (Fin n) K) * c) = 0 := by
-      rw [Derivation.leibniz, hc, Derivation.map_natCast]
-      simp
-    rw [Function.iterate_succ_apply, e, ih _ hc', Nat.factorial_succ]
+    rw [Function.iterate_succ_apply, this, ih _ (by rw [D.map_smul, hc, smul_zero]), smul_smul,
+      Nat.factorial_succ]
     push_cast
-    ring
+    rw [mul_comm]
 
-/-- Polynomials killed by the derivations outside `s` are polynomials in the `F i`. -/
-theorem mem_range [CharZero K] {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D)
-    (hn : ∀ i, LocallyNilpotent (D i)) (s : Finset (Fin n)) :
-    ∀ p, (∀ i, i ∉ s → D i p = 0) → p ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    intro p hp
-    obtain ⟨c, rfl⟩ := const_of_dual h p fun i => hp i (Finset.notMem_empty i)
-    exact ⟨C c, by simp [algebraMap_eq]⟩
-  | insert a s ha ih =>
-    have key : ∀ m : ℕ, ∀ p, (fun q => D a q)^[m] p = 0 → (∀ i, i ∉ insert a s → D i p = 0) →
-        p ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range := by
-      intro m
-      induction m with
-      | zero =>
-        intro p hp _
-        have : p = 0 := hp
-        rw [this]
-        exact Subalgebra.zero_mem _
-      | succ m ihm =>
-        intro p hp hs
-        set c := (fun q => D a q)^[m] p with hc
-        have hac : D a c = 0 := by
-          rw [Function.iterate_succ_apply'] at hp
-          exact hp
-        have hic : ∀ i, i ∉ insert a s → D i c = 0 := by
-          intro i hi
-          rw [hc, iter_comm (D a) (D i) (fun p => dual_comm h a i p), hs i hi, iter_zero]
-        have hcB := ih c (by
-          intro i hi
-          by_cases hia : i = a
-          · rw [hia]; exact hac
-          · exact hic i (by simp [hia, hi]))
-        have hfac : (m.factorial : K) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
-        set c' := C ((m.factorial : K)⁻¹) * c with hc'
-        have hac' : D a c' = 0 := by
-          rw [hc', ← algebraMap_eq, ← Algebra.smul_def, Derivation.map_smul, hac, smul_zero]
-        have hFa : F a ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range :=
-          ⟨X a, by simp⟩
-        have hC : ∀ x : K, C x ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range :=
-          fun x => ⟨C x, by simp [algebraMap_eq]⟩
-        have ht : F a ^ m * c' ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range :=
-          Subalgebra.mul_mem _ (Subalgebra.pow_mem _ hFa m) (Subalgebra.mul_mem _ (hC _) hcB)
-        have hit : (fun q => D a q)^[m] (F a ^ m * c') = c := by
-          rw [iter_pow (D a) (F a) (by rw [h a a, if_pos rfl]) m c' hac', hc', ← mul_assoc]
-          have : (m.factorial : MvPolynomial (Fin n) K) * C ((m.factorial : K)⁻¹) = 1 := by
-            rw [← map_natCast (C : K →+* MvPolynomial (Fin n) K), ← C_mul, mul_inv_cancel₀ hfac, C_1]
-          rw [this, one_mul]
-        have hq : p - F a ^ m * c' ∈ (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).range := by
-          apply ihm
-          · have e := iter_add (D a) m (p - F a ^ m * c') (F a ^ m * c')
-            rw [sub_add_cancel, hit, ← hc] at e
-            exact (left_eq_add.1 (by rw [add_comm]; exact e)) 
-          · intro i hi
-            have hia : i ≠ a := fun hh => hi (by simp [hh])
-            have h1 : D i (F a) = 0 := by rw [h i a, if_neg hia]
-            have h2 : D i c' = 0 := by
-              rw [hc', ← algebraMap_eq, ← Algebra.smul_def, Derivation.map_smul, hic i hi, smul_zero]
-            rw [map_sub, hs i hi, Derivation.leibniz, Derivation.leibniz_pow, h1, h2]
-            simp
-        have := Subalgebra.add_mem _ hq ht
-        rwa [sub_add_cancel] at this
-    intro p hp
-    obtain ⟨m, hm⟩ := hn a p
-    exact key m p hm hp
+theorem iter_comm (D E : Derivation K (P K n) (P K n)) (h : ∀ p, D (E p) = E (D p)) (m : ℕ) (p) :
+    D (E^[m] p) = E^[m] (D p) :=
+  (Function.Commute.iterate_right (f := D) (g := E) h m) p
 
-/-- A surjective endomorphism of a Noetherian ring is injective. -/
-theorem inj_of_surj {A : Type} [CommRing A] [IsNoetherianRing A] (φ : A →+* A) (hs : Function.Surjective φ) :
-    Function.Injective φ := by
-  have hsucc : ∀ (k : ℕ) (y : A), (φ ^ (k + 1)) y = φ ((φ ^ k) y) := by
-    intro k y
-    rw [pow_succ']
-    rfl
-  have hsurj : ∀ k : ℕ, Function.Surjective (φ ^ k) := by
-    intro k
-    induction k with
-    | zero => intro x; exact ⟨x, rfl⟩
-    | succ k ih =>
-      intro x
-      obtain ⟨y, hy⟩ := hs x
-      obtain ⟨z, hz⟩ := ih y
-      exact ⟨z, by rw [hsucc, hz, hy]⟩
-  let f : ℕ →o Ideal A := ⟨fun k => RingHom.ker (φ ^ k), monotone_nat_of_le_succ (by
-    intro k y hy
-    rw [RingHom.mem_ker] at hy ⊢
-    rw [hsucc, hy, map_zero])⟩
-  obtain ⟨k, hk⟩ := (monotone_stabilizes_iff_noetherian (R := A) (M := A)).2 inferInstance f
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨y, rfl⟩ := hsurj k x
-  have h1 : y ∈ f (k + 1) := by
-    change y ∈ RingHom.ker (φ ^ (k + 1))
-    rw [RingHom.mem_ker, hsucc]
-    exact hx
-  rw [← hk (k + 1) (Nat.le_succ k)] at h1
-  exact (RingHom.mem_ker).1 h1
+theorem pderiv_comm (i j : Fin n) (p : P K n) : pderiv i (pderiv j p) = pderiv j (pderiv i p) := by
+  refine dual_comm (X : Fin n → P K n) (fun i => pderiv i) (fun i j => ?_) i j p
+  rw [pderiv_X, Pi.single_apply]
+  simp [eq_comm]
 
-theorem auto_of_nil [CharZero K] {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D)
-    (hn : ∀ i, LocallyNilpotent (D i)) : IsAutomorphism F := by
-  have hs : Function.Surjective (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K) := by
-    intro p
-    exact mem_range h hn Finset.univ p fun i hi => absurd (Finset.mem_univ i) hi
-  exact ⟨inj_of_surj
-    (aeval F : MvPolynomial (Fin n) K →ₐ[K] MvPolynomial (Fin n) K).toRingHom hs, hs⟩
-
-/-- The partial derivatives are locally nilpotent. -/
-theorem pderiv_nil (i : Fin n) : LocallyNilpotent (pderiv i : Der K n) := by
-  have mon : ∀ (k : ℕ) (s : Fin n →₀ ℕ) (a : K), s i = k →
-      (fun q => (pderiv i : Der K n) q)^[k + 1] (monomial s a) = 0 := by
-    intro k
-    induction k with
-    | zero =>
-      intro s a hs
-      rw [Function.iterate_succ_apply, pderiv_monomial, hs, Nat.cast_zero, mul_zero, monomial_zero, iter_zero]
-    | succ k ih =>
-      intro s a hs
-      rw [Function.iterate_succ_apply, pderiv_monomial]
-      apply ih
-      simp [hs]
-  have up : ∀ (m k : ℕ) (p : MvPolynomial (Fin n) K), (fun q => (pderiv i : Der K n) q)^[m] p = 0 →
-      (fun q => (pderiv i : Der K n) q)^[k + m] p = 0 := by
-    intro m k p hp
-    rw [Function.iterate_add_apply, hp, iter_zero]
-  intro p
+theorem pderiv_nil (i : Fin n) (p : P K n) : ∃ m : ℕ, (pderiv i)^[m] p = 0 := by
   induction p using MvPolynomial.induction_on' with
-  | monomial s a => exact ⟨_, mon _ s a rfl⟩
+  | monomial s a =>
+    refine ⟨s i + 1, ?_⟩
+    generalize hm : s i = m
+    induction m generalizing s a with
+    | zero => simp [pderiv_monomial, hm]
+    | succ m ih =>
+      rw [Function.iterate_succ_apply, pderiv_monomial]
+      exact ih _ _ (by simp [hm])
   | add p q hp hq =>
-    obtain ⟨m, hm⟩ := hp
-    obtain ⟨k, hk⟩ := hq
-    refine ⟨k + m, ?_⟩
-    rw [iter_add, up m k p hm, zero_add, add_comm k m, up k m q hk]
+    obtain ⟨a, ha⟩ := hp
+    obtain ⟨b, hb⟩ := hq
+    refine ⟨a + b, ?_⟩
+    have h1 : (pderiv i)^[a + b] p = 0 := by
+      rw [add_comm a b, Function.iterate_add_apply, ha, iterate_map_zero]
+    have h2 : (pderiv i)^[a + b] q = 0 := by
+      rw [Function.iterate_add_apply, hb, iterate_map_zero]
+    rw [iterate_map_add, h1, h2, add_zero]
 
-/-- The chain rule. -/
-theorem chain {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D) (i : Fin n)
-    (p : MvPolynomial (Fin n) K) : D i (aeval F p) = aeval F (pderiv i p) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C a => rw [aeval_C, Derivation.map_algebraMap, pderiv_C, map_zero]
-  | add p q hp hq => rw [map_add, map_add, hp, hq, map_add, map_add]
+theorem aeval_dual (F : Fin n → P K n) (D) (h : IsDual F D) (i) (q : P K n) :
+    D i (aeval F q) = aeval F (pderiv i q) := by
+  induction q using MvPolynomial.induction_on with
+  | C a => simp [MvPolynomial.algebraMap_eq]
+  | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p j hp =>
-    rw [map_mul, aeval_X, Derivation.leibniz, hp, h i j, Derivation.leibniz, pderiv_X]
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, hp, aeval_X, h i j, pderiv_X]
     by_cases hij : i = j
-    · subst hij
-      simp [mul_comm]
-    · rw [if_neg hij, Pi.single_eq_of_ne (Ne.symm hij)]
-      simp [mul_comm]
+    · subst hij; simp
+    · simp [hij, Ne.symm hij]
 
-theorem nil_of_auto {F : Fin n → MvPolynomial (Fin n) K} {D : Fin n → Der K n} (h : IsDual F D)
-    (ha : IsAutomorphism F) (i : Fin n) : LocallyNilpotent (D i) := by
-  have it : ∀ (m : ℕ) (q : MvPolynomial (Fin n) K), (fun q => D i q)^[m] (aeval F q) =
-      aeval F ((fun q => (pderiv i : Der K n) q)^[m] q) := by
+theorem aut_nil (F : Fin n → P K n) (D) (h : IsDual F D) (hF : IsAutomorphism F) (i) :
+    LocallyNilpotent (D i) := by
+  intro p
+  obtain ⟨q, rfl⟩ := hF.2 p
+  obtain ⟨m, hm⟩ := pderiv_nil i q
+  refine ⟨m, ?_⟩
+  have : ∀ m : ℕ, ∀ q : P K n, (D i)^[m] (aeval F q) = aeval F ((pderiv i)^[m] q) := by
     intro m
     induction m with
     | zero => intro q; rfl
-    | succ m ih => intro q; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, chain h, ih]
-  intro p
-  obtain ⟨q, rfl⟩ := ha.2 p
-  obtain ⟨m, hm⟩ := pderiv_nil i q
-  exact ⟨m, by rw [it, hm, map_zero]⟩
+    | succ m ih => intro q; rw [Function.iterate_succ_apply, aeval_dual F D h, ih]; rfl
+  exact (this m q).trans (by rw [hm, map_zero])
 
-end OMA.P475326
+theorem inj [CharZero K] (F : Fin n → P K n) (D) (h : IsDual F D) :
+    Function.Injective (aeval F : P K n →ₐ[K] P K n) := by
+  rw [injective_iff_map_eq_zero]
+  have key : ∀ S : Finset (Fin n), ∀ q : P K n, aeval F q = 0 → (∀ i ∉ S, pderiv i q = 0) → q = 0 := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty =>
+      intro q hq h0
+      obtain ⟨c, rfl⟩ := const_of_pderiv q (fun k => h0 k (by simp))
+      simpa [MvPolynomial.algebraMap_eq] using hq
+    | insert a S _ ih =>
+      intro q hq h0
+      obtain ⟨m, hm⟩ := pderiv_nil a q
+      induction m with
+      | zero => exact hm
+      | succ m ihm =>
+        apply ihm
+        apply ih
+        · clear hm ihm
+          induction m with
+          | zero => exact hq
+          | succ m ih2 => rw [Function.iterate_succ_apply', ← aeval_dual F D h, ih2, map_zero]
+        · intro i hi
+          by_cases hia : i = a
+          · subst hia; rwa [Function.iterate_succ_apply'] at hm
+          · rw [iter_comm _ _ (pderiv_comm i a), h0 i (by simp [hia, hi]), iterate_map_zero]
+  exact fun q hq => key Finset.univ q hq (by simp)
 
-open OMA.P475326 in
+theorem surj [CharZero K] (F : Fin n → P K n) (D) (h : IsDual F D)
+    (hD : ∀ i, LocallyNilpotent (D i)) :
+    Function.Surjective (aeval F : P K n →ₐ[K] P K n) := by
+  have key : ∀ S : Finset (Fin n), ∀ p : P K n, (∀ i ∉ S, D i p = 0) →
+      p ∈ (aeval F : P K n →ₐ[K] P K n).range := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty =>
+      intro p h0
+      obtain ⟨c, rfl⟩ := dual_const F D h p (fun k => h0 k (by simp))
+      exact ⟨C c, by simp [MvPolynomial.algebraMap_eq]⟩
+    | insert a S _ ih =>
+      intro p h0
+      obtain ⟨m, hm⟩ := hD a p
+      change (D a)^[m] p = 0 at hm
+      induction m generalizing p with
+      | zero => rw [show p = 0 from hm]; exact zero_mem _
+      | succ m ihm =>
+        rw [Function.iterate_succ_apply'] at hm
+        have hk : ∀ i ∉ S, D i ((D a)^[m] p) = 0 := by
+          intro i hi
+          by_cases hia : i = a
+          · subst hia; exact hm
+          · rw [iter_comm _ _ (dual_comm F D h i a), h0 i (by simp [hia, hi]), iterate_map_zero]
+        have hc := ih _ hk
+        set c := (D a)^[m] p with hcdef
+        have hFa : F a ∈ (aeval F : P K n →ₐ[K] P K n).range := ⟨X a, by simp⟩
+        have hr : F a ^ m * ((m.factorial : K)⁻¹ • c) ∈ (aeval F : P K n →ₐ[K] P K n).range :=
+          mul_mem (pow_mem hFa m) (Subalgebra.smul_mem _ hc _)
+        have hs := ihm (p - F a ^ m * ((m.factorial : K)⁻¹ • c)) (by
+          intro i hi
+          have hia : i ≠ a := fun e => hi (by simp [e])
+          have hiS : i ∉ S := fun e => hi (by simp [e])
+          rw [map_sub, h0 i hi, Derivation.leibniz, Derivation.leibniz_pow, h i a, if_neg hia,
+            Derivation.map_smul, hk i hiS]
+          simp) (by
+          rw [iterate_map_sub, iter_pow (D a) (F a) (by rw [h a a, if_pos rfl]) m _
+            (by rw [Derivation.map_smul, hm, smul_zero]), smul_smul,
+            mul_inv_cancel₀ (Nat.cast_ne_zero.2 m.factorial_ne_zero), one_smul, ← hcdef, sub_self])
+        have := add_mem hs hr
+        rwa [sub_add_cancel] at this
+  exact fun p => key Finset.univ p (by simp)
+
+theorem aut_iff [CharZero K] (F : Fin n → P K n) (D) (h : IsDual F D) :
+    IsAutomorphism F ↔ ∀ i, LocallyNilpotent (D i) :=
+  ⟨aut_nil F D h, fun hD => ⟨inj F D h, surj F D h hD⟩⟩
+
+end OMA_Helpers
+
+open OMA_Helpers OMA.S_mo_475326 in
 theorem OMA.solution : type_of% @OMA.S_mo_475326.main := by
   intro K _ _ n
-  refine ⟨fun F => ⟨⟨exists_dual, fun ⟨D, hD⟩ => unit_of_dual hD⟩, fun D hD => ⟨fun D' hD' => dual_unique hD hD',
-    dual_comm hD, fun ha i => nil_of_auto hD ha i, auto_of_nil hD⟩⟩, ?_, ?_⟩
-  · intro hJ F D hD i
-    exact nil_of_auto hD (hJ F (unit_of_dual hD)) i
+  refine ⟨fun F => ⟨⟨det_dual F, fun ⟨D, h⟩ => dual_det F D h⟩, fun D h =>
+    ⟨fun D' h' => dual_unique F D D' h h', dual_comm F D h, aut_iff F D h⟩⟩, ?_, ?_⟩
+  · intro hJ F D h
+    exact (aut_iff F D h).1 (hJ F (dual_det F D h))
   · intro hL F hF
-    obtain ⟨D, hD⟩ := exists_dual hF
-    exact auto_of_nil hD (hL F D hD)
+    obtain ⟨D, h⟩ := det_dual F hF
+    exact (aut_iff F D h).2 (hL F D h)

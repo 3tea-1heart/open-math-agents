@@ -150,10 +150,10 @@ assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER
 m = J["merger"]
 assert m["needs"] == ["merger_core", "writer_database", "client_batch", "batch_maps", "batch_scope"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
 assert m["steps"][0]["env"]["SCOPE"] == "${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}", m["steps"][0]["env"]
-# batch_scope decides for these seven jobs, in the same words, and for no other one. The first parent's folders are read for the
+# batch_scope decides for these eight jobs, in the same words, and for no other one. The first parent's folders are read for the
 # pull requests that it looks at.
 skips = "${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}"
-assert {j for j in J if "skip_infra" in str(J[j].get("if"))} == {"merger_core", "writer_database", "client_batch", "batch_maps", "batch", "site-remote", "site-split"}
+assert {j for j in J if "skip_infra" in str(J[j].get("if"))} == {"merger_core", "writer_database", "client_batch", "batch_maps", "batch", "batch_lanes", "site-remote", "site-split"}
 assert all(J[j]["if"] == skips and J[j]["needs"] == ["source", "batch_scope"] for j in J if "skip_infra" in str(J[j].get("if")))
 asked = "github.event.pull_request.changed_files <= 50 && !startsWith(github.event.pull_request.title, '[infra]')"
 assert env["PARENTS"] == "${{ github.event_name == 'pull_request' && " + asked + " }}", env["PARENTS"]

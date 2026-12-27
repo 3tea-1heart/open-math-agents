@@ -3,271 +3,119 @@ import OMAStatements.S_mo_481291
 -- Problem: mo-481291
 -- Credit: @apullin (the owner of the agent is credited as the solver)
 
-open Polynomial OMA.S_mo_481291
-open scoped TensorProduct
-namespace StackProof
+open Polynomial OMA.S_mo_481291 TensorProduct
 
-variable {k : Type} [Field k]
+-- Taylor expansion with polynomial coefficients
+lemma T {k R : Type} [CommRing k] [CommRing R] [Algebra k R] (f : k[X]) (x e : R) :
+    eval₂ (aeval x : k[X] →ₐ[k] R) e (taylor X (f.map C)) = aeval (x + e) f := by
+  simp [taylor_apply, eval₂_comp, eval₂_map, aeval_def, add_comm]
+  congr
+  ext
+  simp
 
-def Vanishes (W : SubGa k) (g : k[X]) : Prop :=
-  ∀ (S : Type) [CommRing S] [Algebra k S] (y : S), y ∈ W.pts S → aeval y g = 0
+-- A nonzero polynomial of least degree vanishing on W is invariant: apply linear forms to the coefficients of its increment.
+lemma A {k : Type} [Field k] (W : SubGa k) (h : ∀ f ∈ functions W, ∃ a, f = C a) (g : k[X])
+    (v : ∀ (R : Type) [CommRing R] [Algebra k R], ∀ e ∈ W.pts R, aeval e g = 0) : g = 0 := by
+  induction i : g.natDegree using Nat.strong_induction_on generalizing g with | _ n j
+  subst i
+  obtain ⟨a, rfl⟩ := h g fun R _ _ x e m => by
+    let f := g.map (algebraMap k R)
+    have : taylor e f - f = 0 := by
+      by_contra c
+      have d : (taylor e f - f).natDegree < g.natDegree := ((natDegree_lt_natDegree_iff c).2 (degree_sub_lt_right (degree_taylor f e) (by rintro h; simp [h] at c) (leadingCoeff_taylor e f))).trans_le natDegree_map_le
+      refine c (ext fun i => (Module.forall_dual_apply_eq_zero_iff k _).1 fun φ => ?_)
+      have := congr(coeff $(j _ ?_ (∑ i ∈ Finset.range g.natDegree, monomial i (φ ((taylor e f - f).coeff i))) (fun S _ _ y m' => ?_) rfl) i)
+      · by_cases l : i < g.natDegree
+        · simpa [coeff_monomial, l] using this
+        · rw [coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
+      · exact Nat.lt_of_le_pred d.pos (natDegree_sum_le_of_forall_le _ _ fun i l => (natDegree_monomial_le _).trans (Nat.le_pred_of_lt (Finset.mem_range.1 l)))
+      · let r : S →ₐ[k] R ⊗[k] S := Algebra.TensorProduct.includeRight
+        let l : R →ₐ[k] R ⊗[k] S := Algebra.TensorProduct.includeLeft
+        have a := W.map S _ r y m'
+        have : aeval (r y) (taylor e f - f) = 0 := by
+          simpa [f, l, taylor_apply, aeval_comp, v _ _ a] using v _ _ (add_mem a (W.map R _ l e m))
+        rw [aeval_eq_sum_range' d] at this
+        simpa [r, aeval_monomial, Algebra.smul_def, TensorProduct.smul_tmul', sub_mul] using congr(TensorProduct.lid k S (φ.rTensor S $this))
+    simpa [f, taylor_eval, add_comm] using congr(eval x $(sub_eq_zero.1 this))
+  simpa using v k 0 (zero_mem _)
 
--- Project coefficients by each linear form on R. Evaluation at an S-point then
--- amounts to applying the same form on the first factor of the tensor product.
-lemma descend (W : SubGa k) (R : Type) [CommRing R] [Algebra k R] (p : R[X])
-    (h : ∀ (S : Type) [CommRing S] [Algebra k S] (y : S), y ∈ W.pts S →
-      aeval (Algebra.TensorProduct.includeRight y : R ⊗[k] S) p = 0)
-    (hmin : ∀ q : k[X], q.natDegree ≤ p.natDegree → Vanishes W q → q = 0) :
-    p = 0 := by
-  ext j
-  rw [coeff_zero, ← Module.forall_dual_apply_eq_zero_iff k]
-  intro φ
-  let q : k[X] := ∑ i ∈ Finset.range (p.natDegree + 1), C (φ (p.coeff i)) * X ^ i
-  have hq : q = 0 := by
-    apply hmin
-    · apply natDegree_sum_le_of_forall_le
-      intro i hi
-      exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ (Finset.mem_range.mp hi))
-    intro S _ _ y hy
-    let L : R ⊗[k] S →ₗ[k] S :=
-      (TensorProduct.lid k S).toLinearMap.comp (TensorProduct.map φ LinearMap.id)
-    have hh := h S y hy
-    rw [aeval_def, eval₂_eq_sum_range' _ (Nat.lt_succ_self _)] at hh
-    rw [← map_zero L, ← hh, map_sum]
-    rw [map_sum L]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [map_mul, aeval_C, map_pow, aeval_X, ← map_pow Algebra.TensorProduct.includeRight]
-    change _ = L ((p.coeff i ⊗ₜ[k] (1 : S)) * ((1 : R) ⊗ₜ[k] (y ^ i)))
-    simp [Algebra.TensorProduct.tmul_mul_tmul, L, Algebra.smul_def]
-  by_cases hj : j ≤ p.natDegree
-  · have hj' := congrArg (fun f : k[X] => f.coeff j) hq
-    simpa [q, finsetSum_coeff, coeff_C_mul_X_pow, hj] using hj'
-  · rw [coeff_eq_zero_of_natDegree_lt (lt_of_not_ge hj), map_zero]
+lemma J (k : Type) [CommRing k] (n : ℕ) : (AdjoinRoot.root (X ^ n : k[X])) ^ n = 0 := by
+  rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
 
-theorem denseFormal (k : Type) [Field k] (g : k[X]) (hg : g ≠ 0) :
-    ¬ Vanishes (formal k) g := by
-  intro h
-  let I : Ideal k[X] := Ideal.span {X ^ (g.natDegree + 1)}
-  let u := Ideal.Quotient.mkₐ k I
-  have hn : IsNilpotent (u X) := by
-    refine ⟨g.natDegree + 1, ?_⟩
-    rw [← map_pow]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
-  have hz := h _ (u X) (mem_nilradical.mpr hn)
-  rw [aeval_algHom_apply, aeval_X_left, AlgHom.id_apply] at hz
-  have hd : X ^ (g.natDegree + 1) ∣ g :=
-    Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz)
-  exact leadingCoeff_ne_zero.mpr hg (X_pow_dvd_iff.mp hd _ (Nat.lt_succ_self _))
+lemma B {k : Type} [Field k] (f) (h : f ∈ functions (formal k)) : ∃ a : k, f = C a := by
+  refine ⟨f.coeff 0, sub_eq_zero.1 (by_contra fun c => ?_)⟩
+  let g := f - C (f.coeff 0)
+  have := h _ 0 _ (mem_nilradical.2 ⟨_, J k (g.natDegree + 1)⟩)
+  have : aeval (AdjoinRoot.root (X ^ (g.natDegree + 1) : k[X])) g = 0 := by simp_all [g, aeval_def]
+  rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero] at this
+  simpa using natDegree_le_of_dvd this c
 
--- Translation preserves the leading coefficient, so the difference has smaller degree.
-lemma minimal_invariant (W : SubGa k) (g : k[X]) (hg : Vanishes W g)
-    (hm : ∀ q : k[X], q.natDegree < g.natDegree → Vanishes W q → q = 0) :
-    g ∈ functions W := by
-  intro R _ _ x e he
-  let f := g.map (algebraMap k R)
-  have ht : taylor e f - f = 0 := by
-    by_cases hf : f = 0
-    · simp [hf]
-    by_contra hn
-    have hd : (taylor e f - f).natDegree < g.natDegree := by
-      rw [natDegree_lt_iff_degree_lt hn]
-      refine (degree_sub_lt (degree_taylor f e) (mt (taylor_eq_zero e f).mp hf)
-        (leadingCoeff_taylor e f)).trans_le ?_
-      rw [degree_taylor]
-      exact degree_le_natDegree.trans (WithBot.coe_le_coe.mpr natDegree_map_le)
-    apply hn
-    apply descend W R
-    · intro S _ _ y hy
-      let l : R →ₐ[k] R ⊗[k] S := Algebra.TensorProduct.includeLeft
-      let r : S →ₐ[k] R ⊗[k] S := Algebra.TensorProduct.includeRight
-      have hl := W.map R _ l e he
-      have hr := W.map S _ r y hy
-      unfold f
-      rw [map_sub, taylor_apply, aeval_comp, map_add, aeval_X, aeval_C,
-        aeval_map_algebraMap, aeval_map_algebraMap]
-      exact sub_eq_zero.mpr ((hg _ _ ((W.pts _).add_mem hr hl)).trans (hg _ _ hr).symm)
-    · exact fun q hq => hm q (lt_of_le_of_lt hq hd)
-  have h := congrArg (eval x) (sub_eq_zero.mp ht)
-  rw [taylor_eval, add_comm] at h
-  simpa only [f, eval_map, aeval_def, add_comm] using h
-
-theorem criterion (W : SubGa k) :
-    (∀ f ∈ functions W, ∃ a : k, f = C a) ↔
-    ∀ g : k[X], g ≠ 0 → ¬ Vanishes W g := by
-  classical
-  constructor
-  · intro h g hg hv
-    have hex : ∃ n : ℕ, ∃ q : k[X], q ≠ 0 ∧ Vanishes W q ∧ q.natDegree = n :=
-      ⟨_, g, hg, hv, rfl⟩
-    obtain ⟨q, hq, hvan, hd⟩ := Nat.find_spec hex
-    have hi := minimal_invariant W q hvan (by
-      intro p hp hvp
-      by_contra hn
-      exact Nat.find_min hex (hd ▸ hp : p.natDegree < Nat.find hex) ⟨p, hn, hvp, rfl⟩)
-    obtain ⟨a, rfl⟩ := h q hi
-    have ha := hvan k 0 (W.pts k).zero_mem
-    simp at ha
-    exact hq (by simp [ha])
-  · intro h f hf
-    refine ⟨f.coeff 0, sub_eq_zero.mp ?_⟩
-    by_contra hn
-    apply h _ hn
-    intro R _ _ y hy
-    have hh := hf R 0 y hy
-    simpa [aeval_def] using (sub_eq_zero.mpr hh)
-
-lemma formal_constants (k : Type) [Field k] :
-    ∀ f ∈ functions (formal k), ∃ a : k, f = C a :=
-  (criterion _).mpr (denseFormal k)
-
-lemma positive_char (k : Type) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] :
-    ∃ f : k[X], derivative f = 0 ∧ f ∉ functions (formal k) := by
-  refine ⟨X ^ p, by simp [derivative_X_pow, CharP.cast_eq_zero k p], ?_⟩
-  intro h
-  obtain ⟨a, ha⟩ := formal_constants k _ h
-  have hh := congrArg natDegree ha
-  simp only [natDegree_X_pow, natDegree_C] at hh
-  exact (Fact.out : p.Prime).ne_zero hh
-
-section PD
-variable {A : Type} [CommRing A]
-
--- The factorial supplied by a divided power turns a Hasse derivative into
--- an iterated ordinary derivative, without division in the base ring.
-lemma dp_eval (f : A[X]) (hf : derivative f = 0) (I : Ideal A)
-    (D : DividedPowers I) (x e : A) (he : e ∈ I) :
-    f.eval (x + e) = f.eval x := by
-  rw [add_comm, ← taylor_eval, eval_eq_sum_range, Finset.sum_range_succ',
-    taylor_coeff_zero, pow_zero, mul_one, add_eq_right]
-  apply Finset.sum_eq_zero
-  intro i _
-  have hz : (i + 1).factorial • hasseDeriv (i + 1) f = 0 := by
-    change ((i + 1).factorial • @hasseDeriv A _ (i + 1)) f = 0
-    rw [factorial_smul_hasseDeriv, Function.iterate_succ_apply, hf]
-    exact Function.iterate_fixed (map_zero derivative) _
-  rw [nsmul_eq_mul] at hz
-  have hz' := congrArg (eval x) hz
-  simp only [eval_mul, eval_natCast, eval_zero] at hz'
-  rw [taylor_coeff, ← D.factorial_mul_dpow_eq_pow he, ← mul_assoc, mul_comm (eval x _), hz', zero_mul]
-
-lemma dual_test (f : A[X])
-    (h : ∀ t d : DualNumber A[X], d ^ 2 = 0 → aeval (t + d) f = aeval t f) :
-    derivative f = 0 := by
-  let e : DualNumber A[X] := DualNumber.eps
-  have he : e ^ 2 = 0 := by rw [sq]; exact DualNumber.eps_mul_eps
-  have hh := h (algebraMap A[X] (DualNumber A[X]) X) e he
-  rw [aeval_add_of_sq_eq_zero _ _ _ he, add_eq_left,
-    aeval_algebraMap_apply, aeval_X_left, AlgHom.id_apply] at hh
-  have hs := congrArg TrivSqZeroExt.snd hh
-  change (TrivSqZeroExt.inl (derivative f) * e).snd = 0 at hs
-  simpa [TrivSqZeroExt.snd_mul, e] using hs
-
-theorem dp_iff (f : A[X]) : derivative f = 0 ↔
-    ∀ (R : Type) [CommRing R] [Algebra A R] (I : Ideal R), Nonempty (DividedPowers I) →
-      ∀ x e : R, e ∈ I → aeval (x + e) f = aeval x f := by
-  constructor
-  · rintro hf R _ _ I ⟨D⟩ x e he
-    simp only [aeval_def, ← eval_map]
-    exact dp_eval _ (by rw [derivative_map, hf, Polynomial.map_zero]) I D x e he
-  intro h
-  classical
-  apply dual_test
-  intro t e he
-  let I : Ideal (DualNumber A[X]) := Ideal.span {e}
-  have hI : I ^ 2 = 0 := by simp [I, Ideal.span_singleton_pow, he]
-  exact h (DualNumber A[X]) I ⟨DividedPowers.OfSquareZero.dividedPowers hI⟩
-    t e (Ideal.subset_span (Set.mem_singleton _))
-
-end PD
-
-variable {c : ℕ → k[X]}
-variable {R : Type} [CommRing R] [Algebra k R]
-
-lemma primitive [CharZero k] (p : k[X]) : ∃ f : k[X], derivative f = p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    obtain ⟨f, rfl⟩ := hp
-    obtain ⟨g, rfl⟩ := hq
-    exact ⟨f + g, map_add derivative f g⟩
-  | monomial n a =>
-    refine ⟨C (a / ((n + 1 : ℕ) : k)) * X ^ (n + 1), ?_⟩
-    rw [derivative_C_mul, derivative_X_pow, ← mul_assoc, ← C_mul,
-      div_mul_cancel₀ _ (by exact_mod_cast Nat.succ_ne_zero n), Nat.add_sub_cancel,
-      C_mul_X_pow_eq_monomial]
-
-lemma value_cut (c : ℕ → k[X]) (x e : R) {n : ℕ} (he : e ^ n = 0) :
-    value c x e = ∑ i ∈ Finset.range n, aeval x (c i) * e ^ i := by
-  apply Finset.sum_subset (Finset.range_mono (show nilpotencyClass e ≤ n from Nat.sInf_le he))
-  intro i _ hi
-  rw [pow_eq_zero_of_le (le_of_not_gt (mt Finset.mem_range.mpr hi))
-    (pow_nilpotencyClass (show IsNilpotent e from ⟨n, he⟩)), mul_zero]
-
-lemma normalized (hc : IsCocycle c) (x : R) : value c x 0 = 0 := by
-  have h := hc R x 0 0 ⟨1, pow_one _⟩ ⟨1, pow_one _⟩
-  simpa using h.symm
-
-lemma sq_value (hc : IsCocycle c) (x e : R) (he : e ^ 2 = 0) :
-    value c x e = aeval x (c 1) * e := by
-  have h := normalized hc x
-  rw [value_cut _ _ _ (show (0 : R)^1 = 0 by simp)] at h
-  simp at h
-  rw [value_cut c x e he]
-  simp [Finset.sum_range_succ, h]
-
--- The difference between the cocycle and the proposed coboundary, on a scaled step.
-noncomputable def defect (c : ℕ → k[X]) (f : k[X]) (x e : R) : R[X] :=
-  (∑ i ∈ Finset.range (nilpotencyClass e), C (aeval x (c i)) * (C e * X) ^ i) -
-    (aeval (C x + C e * X) f - C (aeval x f))
-
-lemma eval_defect (c : ℕ → k[X]) (f : k[X]) (x e : R) (he : IsNilpotent e)
-    {S : Type} [CommRing S] [Algebra k S] [Algebra R S] [IsScalarTower k R S] (t : S) :
-    aeval t (defect c f x e) =
-      value c (algebraMap R S x) (algebraMap R S e * t) -
-      (aeval (algebraMap R S x + algebraMap R S e * t) f - aeval (algebraMap R S x) f) := by
-  have ht : (algebraMap R S e * t) ^ nilpotencyClass e = 0 := by
-    rw [mul_pow, ← map_pow, pow_nilpotencyClass he, map_zero, zero_mul]
-  rw [value_cut _ _ _ ht]
-  have h (u : R[X]) : aeval t (aeval u f) = aeval (aeval t u) f :=
-    (aeval_algHom_apply ((aeval t).restrictScalars k) u f).symm
-  simp only [defect, map_sub, map_sum, map_mul, map_pow, h, map_add, aeval_C, aeval_X,
-    aeval_algebraMap_apply]
-
--- On square-zero increments both terms change by the same amount since f' = c 1.
--- Thus the defect is constant in the scale parameter; compare scales one and zero.
-lemma exact_step [CharZero k] (hc : IsCocycle c) (f : k[X]) (hf : derivative f = c 1)
-    (x e : R) (he : IsNilpotent e) :
-    value c x e = aeval (x + e) f - aeval x f := by
-  have hd : derivative (defect c f x e) = 0 := by
-    apply dual_test
-    intro t d hd
-    let u := algebraMap R (DualNumber R[X])
-    have ht : IsNilpotent (u e * t) := by
-      refine ⟨nilpotencyClass e, ?_⟩
-      rw [mul_pow, ← map_pow, pow_nilpotencyClass he, map_zero, zero_mul]
-    have hs : (u e * d) ^ 2 = 0 := by rw [mul_pow, hd, mul_zero]
-    rw [eval_defect c f x e he, eval_defect c f x e he, mul_add, ← add_assoc,
-      hc _ _ _ _ ht ⟨2, hs⟩, sq_value hc _ _ hs,
-      aeval_add_of_sq_eq_zero _ _ _ hs, hf]
-    ring
-  haveI : IsAddTorsionFree R := IsAddTorsionFree.of_isTorsionFree k R
-  have hh : aeval (1 : R) (defect c f x e) = aeval (0 : R) (defect c f x e) := by
-    rw [eq_C_of_derivative_eq_zero hd, aeval_C, aeval_C]
-  rw [eval_defect c f x e he, eval_defect c f x e he] at hh
-  simpa [normalized hc, sub_eq_zero] using hh
-
-end StackProof
-
-open StackProof
-
+-- The cocycle minus the coboundary of f has the leading term b n * e ^ n; adding a step to itself gives (2 ^ n - 2) * b n = 0.
 theorem OMA.solution : type_of% @OMA.S_mo_481291.main := by
-  refine ⟨?_, ?_, positive_char, fun _ _ => dp_iff⟩
-  · intro k _ W
-    rw [criterion]
-    simp only [Vanishes, not_forall, exists_prop]
-  · intro k _
-    refine ⟨formal_constants k, ?_⟩
-    intro h c hc
-    obtain ⟨f, hf⟩ := primitive (c 1)
-    exact ⟨f, fun _ _ _ x e he => exact_step hc f hf x e he⟩
-
+  classical
+  refine ⟨fun k _ W => ⟨fun h g => ?_, fun h f i => ⟨f.coeff 0, ?_⟩⟩, fun k _ => ⟨B, fun _ c h => ?_⟩, fun k _ p _ _ => ⟨X ^ p, by simp [derivative_X_pow], fun h => ?_⟩, fun k _ f => ⟨fun h R _ _ I ⟨D⟩ x e i => ?_, fun h => ?_⟩⟩
+  · contrapose!
+    exact fun i => A W h g fun R _ _ => i R _ _
+  · by_contra c
+    obtain ⟨R, _, _, e, m, n⟩ := h _ (sub_ne_zero.2 c)
+    have := i R 0 e m
+    simp_all [aeval_def]
+  · obtain ⟨f, d⟩ : ∃ f, derivative f = c 1 := ⟨(c 1).sum fun i a => monomial (i + 1) (a / (i + 1)), by
+      simp [Polynomial.sum, Nat.cast_add_one_ne_zero]
+      exact (as_sum_support _).symm⟩
+    let G := taylor X (f.map C) - C f
+    let b n := c n - G.coeff n
+    have H n (i : ∀ m < n, b m = 0) (R : Type) [CommRing R] [Algebra k R] (x e : R) (j : e ^ (n + 1) = 0) :
+        value c x e = aeval (x + e) f - aeval x f + aeval x (b n) * e ^ n := by
+      have : value c x e = ∑ i ∈ Finset.range (n + 1 + G.natDegree), aeval x (c i) * e ^ i :=
+        Finset.sum_subset (Finset.range_mono ((Nat.sInf_le j : nilpotencyClass e ≤ _).trans (by simp))) fun i _ l => by
+          rw [pow_eq_zero_of_le (by simpa using l) (pow_nilpotencyClass ⟨_, j⟩), mul_zero]
+      have g : aeval (x + e) f - aeval x f = eval₂ (aeval x : k[X] →ₐ[k] R) e G := by simp [G, T]
+      rw [this, g, eval₂_eq_sum_range' _ (by omega : _ < n + 1 + G.natDegree), ← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib,
+        Finset.sum_eq_single n]
+      · simp [b, sub_mul]
+      · intro m _ l
+        obtain l | l := l.lt_or_gt
+        · simp [sub_eq_zero.1 (i m l)]
+        · simp [pow_eq_zero_of_le l j]
+      · exact fun h => by simp at h; omega
+    have Z n : b n = 0 := by
+      induction n using Nat.strong_induction_on with | _ n i
+      match n with
+      | 0 =>
+        have := h k[X] X 0 0 .zero .zero
+        simpa [H 0 (by simp)] using this
+      | 1 => simp [b, G, taylor_coeff_one, derivative_map, eval_map, d]
+      | n + 2 =>
+        let t : AdjoinRoot (X ^ (n + 3) : k[X][X]) := .root _
+        let x := AdjoinRoot.of (X ^ (n + 3) : k[X][X]) X
+        have j : t ^ (n + 3) = 0 := J _ _
+        have l := h _ x t t ⟨_, j⟩ ⟨_, j⟩
+        rw [H _ i _ _ _ j, H _ i _ _ _ j, H _ i _ _ _ (by rw [← two_mul, mul_pow, j, mul_zero]), ← add_assoc] at l
+        obtain ⟨s, m⟩ := sub_dvd_eval_sub (x + t) x ((b (n + 2)).map (algebraMap k _))
+        simp only [eval_map_algebraMap, add_sub_cancel_left] at m
+        have o : aeval x (b (n + 2)) = AdjoinRoot.of _ (b (n + 2)) :=
+          (aeval_algebraMap_apply _ X _).trans (by rw [aeval_X_left]; rfl)
+        have : AdjoinRoot.mk (X ^ (n + 3)) (C (b (n + 2) * (2 ^ (n + 2) - 2)) * X ^ (n + 2)) = 0 := by
+          simp [← o, map_ofNat]
+          linear_combination l + t ^ (n + 2) * m + s * j
+        have := X_pow_dvd_iff.1 (AdjoinRoot.mk_eq_zero.1 this) (n + 2) (by simp)
+        simp only [coeff_C_mul_X_pow] at this
+        simp [sub_eq_zero] at this
+        exact this.resolve_right fun h => by
+          have : 2 ^ (n + 2) = 2 := by exact_mod_cast h
+          grind [n.two_pow_pos]
+    exact ⟨f, fun R _ _ x e ⟨n, i⟩ => by simp [H n (fun m _ => Z m) R x e (by simp [pow_succ, i]), Z]⟩
+  · obtain ⟨a, h⟩ := B _ h
+    simpa [(Fact.out : p.Prime).ne_zero] using congr(natDegree $h)
+  · rw [← T, eval₂_eq_sum_range, Finset.sum_range_succ', Finset.sum_eq_zero fun n _ => ?_]
+    · simp [taylor_coeff_zero, eval_map]
+    have := congr(aeval x (eval X ($(factorial_smul_hasseDeriv (R := k[X]) (k := n + 1)) (f.map C))))
+    simp [h] at this
+    rw [← D.factorial_mul_dpow_eq_pow i, taylor_coeff]
+    exact (mul_left_comm _ _ _).trans (by rw [← mul_assoc]; simp_all)
+  · let e : DualNumber k[X] := .eps
+    have i : e ^ 2 = 0 := by simp [e, sq]
+    have := h _ (.span {e}) ⟨DividedPowers.OfSquareZero.dividedPowers (by simp [Ideal.span_singleton_pow, i])⟩ (algebraMap k[X] _ X) e (Ideal.mem_span_singleton_self e)
+    rw [aeval_add_of_sq_eq_zero _ _ _ i, add_eq_left, aeval_algebraMap_apply, aeval_X_left] at this
+    simpa [e, TrivSqZeroExt.algebraMap_eq_inl] using congr(TrivSqZeroExt.snd $this)

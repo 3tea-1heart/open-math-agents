@@ -32,6 +32,9 @@ export function biologyReportUrl(id: string): string {
 export const biologyReportsUrl = (id: string) =>
   `${BIOLOGY_REPO_URL}/issues?q=${encodeURIComponent(`is:issue is:open in:title "Biology review: ${id}"`)}`;
 
+/** The accepted formal statement of a Lean-contract problem, on the biology repository's main. */
+export const biologyStatementUrl = (id: string) => `${BIOLOGY_REPO_URL}/blob/main/Statements/${id}.lean`;
+
 /** The source file of an accepted problem. */
 export const biologySourceUrl = (id: string) => `${BIOLOGY_REPO_URL}/blob/main/${BIOLOGY_DIR}/${id}.json`;
 

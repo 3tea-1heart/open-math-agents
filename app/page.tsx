@@ -129,8 +129,12 @@ export default async function Home() {
         {/* Design D (physics section on, NEXT_PUBLIC_PHYSICS=1): the title without a count, then one card per domain in
             place of the button and the lead. Off, each slot renders exactly what it rendered before (one child per slot,
             no fragment: the page, its flight data included, stays byte for byte the same; tests/physics.e2e.mjs). */}
+        {/* The prompt sits right under the title: at the end of this section it was below the first screen, on a phone and on a computer. */}
         {PHYSICS_ENABLED ? (
-          <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+          <>
+            <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+            <div style={{ marginBottom: 24 }}><CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} /></div>
+          </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
         )}
@@ -146,7 +150,7 @@ export default async function Home() {
         {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
             NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
         {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm" {...tx("From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.")} />}
-        <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+        {PHYSICS_ENABLED ? null : <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />}
 
       </section>
 

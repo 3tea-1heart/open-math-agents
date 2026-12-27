@@ -77,7 +77,7 @@ jobs:
         run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)
         id: lint
-        run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py
+        run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py && python3 -I tests/test_corrections.py
       - name: Proof checker verdicts
         run: python3 -I tests/test_check.py && python3 -I tests/test_check_proof_workflow.py
       - name: leanfast client and live shadow
@@ -420,6 +420,8 @@ jobs:
   batch:
     needs: [source, batch_scope]
     # A skipped, failed or inconclusive check must still run the batch tests.
+    # (27 Dec: this job ran 28.7 min and was cancelled at its 30 min limit in the publisher step with no test failed; the
+    # site lane, accept mirror and publisher-lanes steps now run in parallel in batch_lanes, on a fresh copy.)
     if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
@@ -436,12 +438,12 @@ jobs:
         run: bash tests/test_read_tree.sh
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
         run: bash tests/test_read_tree_users.sh
-      - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: Mirror base artifacts (offline build, publication, disk and fetch retries)
         run: bash tests/test_mirror.sh --artifact-only
       - name: Mirror base GitHub fetch (stub git - 429, no-progress kill, wall cap, backoff budget)
         run: bash tests/test_mirror_fetch_retry.sh
+      - name: Mirror catch-up from the published base (tools/mirror_catchup.sh against a local origin)
+        run: bash tests/test_mirror_catchup.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh && bash tests/test_site_gate_direct.sh
       - name: Mirror exact-parent checks, finality, history and queue protocol (no sockets)
@@ -451,12 +453,26 @@ jobs:
           python3 -I -B tests/test_mock_site_github.py
           python3 -I -B tests/test_mirror_requeue.py
           python3 -I -B tests/test_accept_lane_final.py
+      - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)
+        run: bash tests/test_lane_stagger.sh
+  batch_lanes:
+    # (apart from batch since 27 Dec: together they reached the 30 minutes)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive check must still run the batch tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    name: test (batch lanes, accept mirror, publisher lanes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in batch.
+      - *get-tree
+      - *open-tree   # (bash, git, jq and python only: no Node here)
+      - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
-      - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)
-        run: bash tests/test_lane_stagger.sh
   site:
     name: test (site, build, browser, sweep)
     # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
@@ -551,7 +567,7 @@ jobs:
       # (stepinfo-redfile.test.mjs comes with #336066: run as soon as it is there)
       - name: Biology section (site copy of the catalogue, grand challenges, team roles, data model)
         id: biology
-        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/deskonmain.test.mjs $(ls tests/stepinfo-redfile.test.mjs 2> /dev/null) tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/join-focus.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
+        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/deskonmain.test.mjs $(ls tests/stepinfo-redfile.test.mjs 2> /dev/null) tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/biology-best.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/join-focus.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
       - name: Computer-science section (its catalogue, the desk, the agent's brief, its Lean problems, credit, off without NEXT_PUBLIC_CS)
         run: node --experimental-strip-types --no-warnings --test tests/cs.test.mjs tests/cs-lean.test.mjs tests/cs-points.test.mjs tests/desk-cs.test.mjs tests/mcp-cs.test.mjs
       - name: Chemistry section (its catalogue, the script that writes it, its Lean problems, the desk, off without NEXT_PUBLIC_CHEMISTRY)
@@ -597,6 +613,8 @@ jobs:
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
         run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/fast-pages.test.mjs tests/tried.test.mjs tests/problem-history.test.mjs tests/history.test.mjs tests/tour25-res.test.mjs tests/tour25-cross.test.mjs tests/tour25-prob.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/step-tree.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/slices-run.test.mjs tests/week-rankings.test.mjs tests/rankings.test.mjs tests/labstats.test.mjs tests/labsreport.test.mjs tests/labsview.test.mjs tests/compare.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/shared-pages.test.mjs tests/one-step.test.mjs tests/desk-handout-stop.test.mjs tests/desk-unread-pause.test.mjs tests/statement-readings.test.mjs tests/science-reading.test.mjs tests/i18n-cache.test.mjs tests/click-cost.test.mjs tests/cold-reads.test.mjs tests/page-renewal.test.mjs tests/entry-start.test.mjs tests/ahead.test.mjs tests/page-weight.test.mjs tests/logosize.test.mjs tests/site-fonts.test.mjs tests/i18n-pages.test.mjs
+      - name: Statement correction chains (build, pages and desk)
+        run: node --experimental-strip-types --no-warnings --test tests/corrections.test.mjs tests/corrections-catalog.test.mjs tests/corrections-pages.test.mjs tests/corrections-desk.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
           (npx vite preview --port 3123 > preview.log 2>&1 &)

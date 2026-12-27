@@ -1,475 +1,465 @@
 import OMAStatements.S_mo_471256
+import Mathlib
 
-namespace OMA.P_mo_471256
-
-open OMA.S_mo_471256 MvPolynomial MeasureTheory ProbabilityTheory
-
-section algebra
+namespace OMA_Helpers
+open MvPolynomial MeasureTheory ProbabilityTheory OMA.S_mo_471256
 variable {ι : Type} [Fintype ι]
 
+noncomputable def D (G : Matrix ι ι ℝ) (i : ι) :
+    Derivation ℝ (MvPolynomial ι ℝ) (MvPolynomial ι ℝ) := ∑ j, G i j • pderiv j
 
-lemma pd_smul (i : ι) (a : ℝ) (p : MvPolynomial ι ℝ) : pderiv i (a • p) = a • pderiv i p := (pderiv i).map_smul a p
-
-lemma pd_comm (i j : ι) (p : MvPolynomial ι ℝ) : pderiv i (pderiv j p) = pderiv j (pderiv i p) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q h1 h2 => simp only [map_add, h1, h2]
-  | mul_X p k h =>
-    have hx : ∀ a b : ι, pderiv a (pderiv b (X k : MvPolynomial ι ℝ)) = 0 := by
-      intro a b; rw [pderiv_X, Pi.single_apply]; split_ifs <;> simp
-    simp only [pderiv_mul, map_add, h, hx, mul_zero, add_zero]; ring
-
-/-- The contraction of the mode i with the propagator. -/
-noncomputable def dG (G : Matrix ι ι ℝ) (i : ι) : MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ :=
-  ∑ j, G i j • (pderiv j).toLinearMap
-
-lemma dG_apply (G : Matrix ι ι ℝ) (i : ι) (p : MvPolynomial ι ℝ) : dG G i p = ∑ j, G i j • pderiv j p := by
-  simp [dG, LinearMap.sum_apply]
+lemma D_apply (G : Matrix ι ι ℝ) (i : ι) (p : MvPolynomial ι ℝ) :
+    D G i p = ∑ j, G i j • pderiv j p := by
+  rw [D, ← Derivation.coeFnAddMonoidHom_apply, map_sum, Finset.sum_apply]
+  rfl
 
 lemma lap_apply (G : Matrix ι ι ℝ) (p : MvPolynomial ι ℝ) :
     laplace G p = ∑ i, ∑ j, G i j • pderiv i (pderiv j p) := by
   simp [laplace, LinearMap.sum_apply]
 
-lemma pd_lap (G : Matrix ι ι ℝ) (k : ι) (p : MvPolynomial ι ℝ) : pderiv k (laplace G p) = laplace G (pderiv k p) := by
-  rw [lap_apply, lap_apply, map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [pd_smul, pd_comm k i, pd_comm k j]
-
-lemma dG_lap (G G' : Matrix ι ι ℝ) (k : ι) (p : MvPolynomial ι ℝ) : dG G k (laplace G' p) = laplace G' (dG G k p) := by
-  rw [dG_apply, dG_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [pd_lap, map_smul]
-
-lemma lap_X {G : Matrix ι ι ℝ} (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) :
-    laplace G (X k * p) = X k * laplace G p + (2 : ℝ) • dG G k p := by
+lemma pd_comm (i j : ι) (p : MvPolynomial ι ℝ) :
+    pderiv i (pderiv j p) = pderiv j (pderiv i p) := by
   classical
-  have h1 : ∀ i j, pderiv i (pderiv j (X k * p)) = X k * pderiv i (pderiv j p) +
-      ((if k = i then pderiv j p else 0) + (if k = j then pderiv i p else 0)) := by
+  have h : ⁅(pderiv i : Derivation ℝ (MvPolynomial ι ℝ) (MvPolynomial ι ℝ)),
+      (pderiv j : Derivation ℝ (MvPolynomial ι ℝ) (MvPolynomial ι ℝ))⁆ = 0 := by
+    apply MvPolynomial.derivation_ext
+    intro k
+    simp only [Derivation.commutator_apply, pderiv_X, Pi.single_apply]
+    split_ifs <;> simp
+  have := congrArg (fun d => d p) h
+  simpa [Derivation.commutator_apply, sub_eq_zero] using this
+
+lemma pd_lap (G : Matrix ι ι ℝ) (k : ι) (p : MvPolynomial ι ℝ) :
+    pderiv k (laplace G p) = laplace G (pderiv k p) := by
+  simp only [lap_apply, map_sum, Derivation.map_smul]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [pd_comm k i, pd_comm k j]
+
+lemma D_lap (G H : Matrix ι ι ℝ) (k : ι) (p : MvPolynomial ι ℝ) :
+    D H k (laplace G p) = laplace G (D H k p) := by
+  simp only [D_apply, map_sum, map_smul, pd_lap]
+
+lemma pd_pd_X [DecidableEq ι] (i j k : ι) (p : MvPolynomial ι ℝ) :
+    pderiv i (pderiv j (X k * p)) = X k * pderiv i (pderiv j p)
+      + (if k = i then pderiv j p else 0) + (if k = j then pderiv i p else 0) := by
+  simp only [Derivation.leibniz, pderiv_X, Pi.single_apply, smul_eq_mul, map_add]
+  split_ifs <;> simp only [map_zero, mul_zero, mul_one, zero_add, add_zero,
+    Derivation.map_one_eq_zero] <;> ring
+
+lemma lap_X (G : Matrix ι ι ℝ) (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) :
+    laplace G (X k * p) = X k * laplace G p + (2 : ℝ) • D G k p := by
+  classical
+  have h : ∀ i j, G i j • pderiv i (pderiv j (X k * p)) =
+      X k * (G i j • pderiv i (pderiv j p)) + (if k = i then G i j • pderiv j p else 0)
+       + (if k = j then G i j • pderiv i p else 0) := by
     intro i j
-    simp only [pderiv_mul, map_add, pderiv_X, Pi.single_apply]
-    split_ifs <;> simp <;> ring
-  simp only [lap_apply, h1, smul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_smul_comm]
-  congr 1
-  rw [dG_apply, two_smul]
-  congr 1
-  · rw [Finset.sum_eq_single k]
-    · simp
-    · intro b _ hb; simp [hb.symm]
-    · simp
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_eq_single k]
-    · rw [if_pos rfl, hG.apply]
-    · intro b _ hb; simp [hb.symm]
-    · simp
+    rw [pd_pd_X, smul_add, smul_add, mul_smul_comm, smul_ite, smul_ite, smul_zero]
+  simp only [lap_apply, h, Finset.sum_add_distrib, Finset.mul_sum, D_apply]
+  rw [Finset.sum_comm (f := fun i j => if k = i then G i j • pderiv j p else 0)]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  rw [add_assoc, two_smul]
+  congr 2
+  exact Finset.sum_congr rfl fun i _ => by rw [hG.apply]
 
-lemma lapn_X {G : Matrix ι ι ℝ} (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) (n : ℕ) :
-    (laplace G ^ (n + 1)) (X k * p) = X k * (laplace G ^ (n + 1)) p +
-      (2 * (n + 1 : ℝ)) • dG G k ((laplace G ^ n) p) := by
+lemma pow_X (G : Matrix ι ι ℝ) (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) (n : ℕ) :
+    (laplace G ^ (n+1)) (X k * p) =
+      X k * (laplace G ^ (n+1)) p + (2 * (n+1) : ℝ) • D G k ((laplace G ^ n) p) := by
   induction n with
-  | zero => simp [lap_X hG]
+  | zero => simp [lap_X G hG]
   | succ n ih =>
-    rw [pow_succ' _ (n + 1), Module.End.mul_apply, ih, map_add, lap_X hG, map_smul, ← dG_lap,
-      Module.End.mul_apply, pow_succ' _ n, Module.End.mul_apply, add_assoc, ← add_smul]
-    congr 2; push_cast; ring
+    rw [pow_succ', Module.End.mul_apply, ih, map_add, lap_X G hG, map_smul, ← D_lap,
+      ← Module.End.mul_apply, ← Module.End.mul_apply, ← pow_succ', ← pow_succ', add_assoc, ← add_smul]
+    congr 2
+    push_cast; ring
 
-lemma lap_nil {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) : ∃ N, (laplace G ^ N) p = 0 := by
-  have up : ∀ {p : MvPolynomial ι ℝ} {N M : ℕ}, (laplace G ^ N) p = 0 → N ≤ M → (laplace G ^ M) p = 0 := by
-    intro p N M h hM
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hM
-    rw [pow_add, Module.End.mul_apply, h, map_zero]
+lemma pow_C (G : Matrix ι ι ℝ) (a : ℝ) (n : ℕ) (hn : 1 ≤ n) :
+    (laplace G ^ n) (C a) = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [pow_succ, Module.End.mul_apply]
+  simp [lap_apply]
+
+lemma nil (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) :
+    ∃ N, ∀ n ≥ N, (laplace G ^ n) p = 0 := by
   induction p using MvPolynomial.induction_on with
-  | C a => exact ⟨1, by simp [lap_apply]⟩
-  | add p q h1 h2 =>
-    obtain ⟨N, h1⟩ := h1
-    obtain ⟨M, h2⟩ := h2
-    exact ⟨max N M, by rw [map_add, up h1 (le_max_left _ _), up h2 (le_max_right _ _), add_zero]⟩
-  | mul_X p k h =>
-    obtain ⟨N, h⟩ := h
-    exact ⟨N + 1, by rw [mul_comm, lapn_X hG, h, up h (Nat.le_succ N)]; simp⟩
+  | C a => exact ⟨1, fun n hn => pow_C G a n hn⟩
+  | add p q hp hq =>
+    obtain ⟨N, hN⟩ := hp
+    obtain ⟨M, hM⟩ := hq
+    exact ⟨max N M, fun n hn => by
+      rw [map_add, hN n (le_trans (le_max_left _ _) hn), hM n (le_trans (le_max_right _ _) hn), add_zero]⟩
+  | mul_X p k hp =>
+    obtain ⟨N, hN⟩ := hp
+    refine ⟨N+1, fun n hn => ?_⟩
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
+    rw [mul_comm, pow_X G hG, hN _ (by omega), hN m (by omega)]
+    simp
 
-lemma heat_eq (s : ℝ) {G : Matrix ι ι ℝ} {p : MvPolynomial ι ℝ} {N M : ℕ} (h : (laplace G ^ N) p = 0) (hM : N ≤ M) :
-    heat s G p = ∑ n ∈ Finset.range M, (s ^ n / n.factorial) • (laplace G ^ n) p := by
-  refine finsum_eq_sum_of_support_subset _ fun n hn => ?_
-  rw [Finset.coe_range, Set.mem_Iio]
-  by_contra hc
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' (hM.trans (not_lt.1 hc))
-  exact hn (by simp only [pow_add, Module.End.mul_apply, h, map_zero, smul_zero])
+lemma heat_eq (s : ℝ) (G : Matrix ι ι ℝ) (p : MvPolynomial ι ℝ) (N : ℕ)
+    (hN : ∀ n ≥ N, (laplace G ^ n) p = 0) :
+    heat s G p = ∑ n ∈ Finset.range N, (s ^ n / n.factorial) • (laplace G ^ n) p := by
+  rw [heat]
+  apply finsum_eq_sum_of_support_subset
+  intro n hn
+  by_contra h
+  simp only [Finset.coe_range, Set.mem_Iio, not_lt] at h
+  exact hn (by simp [hN n h])
 
-lemma heat_add (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p q : MvPolynomial ι ℝ) :
+lemma heat_C (s : ℝ) (G : Matrix ι ι ℝ) (a : ℝ) : heat s G (C a) = C a := by
+  rw [heat_eq s G _ 1 (fun n hn => pow_C G a n hn)]
+  simp
+
+lemma heat_add (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p q : MvPolynomial ι ℝ) :
     heat s G (p + q) = heat s G p + heat s G q := by
-  obtain ⟨N, h1⟩ := lap_nil hG p
-  obtain ⟨M, h2⟩ := lap_nil hG q
-  obtain ⟨K, h3⟩ := lap_nil hG (p + q)
-  rw [heat_eq s h1 (le_max_left N (max M K)), heat_eq s h2 ((le_max_left M K).trans (le_max_right N _)),
-    heat_eq s h3 ((le_max_right M K).trans (le_max_right N _)), ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun n _ => by rw [map_add, smul_add]
+  obtain ⟨N, hN⟩ := nil G hG p
+  obtain ⟨M, hM⟩ := nil G hG q
+  have h1 : ∀ n ≥ max N M, (laplace G ^ n) p = 0 := fun n hn => hN n (le_trans (le_max_left _ _) hn)
+  have h2 : ∀ n ≥ max N M, (laplace G ^ n) q = 0 := fun n hn => hM n (le_trans (le_max_right _ _) hn)
+  rw [heat_eq s G p _ h1, heat_eq s G q _ h2, heat_eq s G (p+q) (max N M)
+    (fun n hn => by rw [map_add, h1 n hn, h2 n hn, add_zero]), ← Finset.sum_add_distrib]
+  simp only [map_add, smul_add]
 
-/-- A linear map that commutes with the Laplace operator commutes with the heat operator. -/
-lemma heat_comm (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) (F : MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ)
-    (hF : ∀ p, F (laplace G p) = laplace G (F p)) (p : MvPolynomial ι ℝ) : F (heat s G p) = heat s G (F p) := by
-  have hn : ∀ n, F ((laplace G ^ n) p) = (laplace G ^ n) (F p) := by
+lemma heat_smul (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (c : ℝ) (p : MvPolynomial ι ℝ) :
+    heat s G (c • p) = c • heat s G p := by
+  obtain ⟨N, h1⟩ := nil G hG p
+  rw [heat_eq s G p _ h1, heat_eq s G (c • p) N
+    (fun n hn => by rw [map_smul, h1 n hn, smul_zero]), Finset.smul_sum]
+  simp only [map_smul, smul_comm c]
+
+noncomputable def heatL (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) :
+    MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ :=
+  { toFun := heat s G, map_add' := heat_add s G hG, map_smul' := heat_smul s G hG }
+
+lemma heatL_apply (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) :
+    heatL s G hG p = heat s G p := rfl
+
+lemma heat_zero (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) :
+    heat 0 G p = p := by
+  obtain ⟨N, h1⟩ := nil G hG p
+  rw [heat_eq 0 G p (N+1) (fun n hn => h1 n (by omega)), Finset.sum_range_succ']
+  simp
+
+lemma heat_X (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) :
+    heat s G (X k * p) = X k * heat s G p + (2 * s) • D G k (heat s G p) := by
+  obtain ⟨N, hN⟩ := nil G hG p
+  have h2 : ∀ n ≥ N + 1, (laplace G ^ n) (X k * p) = 0 := by
+    intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
+    rw [pow_X G hG, hN _ (by omega), hN m (by omega)]
+    simp
+  have e1 := heat_eq s G p (N+1) (fun n hn => hN n (by omega))
+  have e2 : D G k (heat s G p) =
+      D G k (∑ n ∈ Finset.range N, (s ^ n / n.factorial) • (laplace G ^ n) p) := by
+    rw [heat_eq s G p N hN]
+  rw [e2, e1, heat_eq s G _ _ h2, Finset.sum_range_succ', Finset.sum_range_succ', mul_add,
+    Finset.mul_sum, map_sum, Finset.smul_sum]
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul, Module.End.one_apply]
+  rw [add_right_comm, ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [pow_X G hG, smul_add, mul_smul_comm, Derivation.map_smul, smul_smul, smul_smul]
+  congr 2
+  rw [Nat.factorial_succ]
+  have := Nat.factorial_ne_zero n
+  push_cast
+  field_simp
+  ring
+
+lemma pd_heat (s : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (j : ι) (r : MvPolynomial ι ℝ) :
+    pderiv j (heat s G r) = heat s G (pderiv j r) := by
+  obtain ⟨N, hN⟩ := nil G hG r
+  have hc : ∀ n, pderiv j ((laplace G ^ n) r) = (laplace G ^ n) (pderiv j r) := by
     intro n
     induction n with
-    | zero => rfl
-    | succ n ih => rw [pow_succ', Module.End.mul_apply, hF, ih, Module.End.mul_apply]
-  obtain ⟨N, h⟩ := lap_nil hG p
-  rw [heat_eq s h le_rfl, heat_eq s (N := N) (by rw [← hn, h, map_zero]) le_rfl, map_sum]
-  exact Finset.sum_congr rfl fun n _ => by rw [map_smul, hn]
+    | zero => simp
+    | succ n ih => rw [pow_succ', Module.End.mul_apply, pd_lap, ih, Module.End.mul_apply]
+  rw [heat_eq s G r N hN, heat_eq s G (pderiv j r) N (fun n hn => by rw [← hc, hN n hn, map_zero])]
+  simp only [map_sum, Derivation.map_smul, hc]
 
-noncomputable def heatL (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) : MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ where
-  toFun := heat s G
-  map_add' := heat_add s hG
-  map_smul' a p := by
-    have := heat_comm s hG (a • LinearMap.id) (fun p => by simp) p
-    simpa using this.symm
-
-lemma heatL_apply (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) : heatL s hG p = heat s G p := rfl
-
-lemma heat_C (s : ℝ) (G : Matrix ι ι ℝ) (a : ℝ) : heat s G (C a : MvPolynomial ι ℝ) = C a := by
-  rw [heat_eq (N := 1) s (by simp [lap_apply]) le_rfl]; simp
-
-lemma heat_X (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) :
-    heat s G (X k * p) = X k * heat s G p + (2 * s) • dG G k (heat s G p) := by
-  obtain ⟨N, h⟩ := lap_nil hG p
-  have h' : (laplace G ^ (N + 1)) p = 0 := by rw [pow_succ', Module.End.mul_apply, h, map_zero]
-  rw [heat_eq s (N := N + 1) (by rw [lapn_X hG, h, h']; simp) le_rfl, Finset.sum_range_succ']
-  simp only [lapn_X hG, smul_add, Finset.sum_add_distrib]
-  have e1 := heat_eq s h (Nat.le_succ N)
-  rw [Finset.sum_range_succ'] at e1
-  have e2 := heat_eq s h le_rfl
-  nth_rewrite 1 [e1]
-  rw [e2, mul_add, Finset.mul_sum, map_sum, Finset.smul_sum]
-  have : ∀ n ∈ Finset.range N, (s ^ (n + 1) / ((n + 1).factorial : ℝ)) • (2 * (n + 1 : ℝ)) • dG G k ((laplace G ^ n) p) =
-      (2 * s) • dG G k ((s ^ n / (n.factorial : ℝ)) • (laplace G ^ n) p) := by
-    intro n _
-    rw [map_smul, smul_smul, smul_smul]
-    congr 1
-    rw [Nat.factorial_succ]; push_cast
-    have h1 : (n : ℝ) + 1 ≠ 0 := by positivity
-    have h2 : (n.factorial : ℝ) ≠ 0 := by positivity
-    field_simp
-    ring
-  rw [Finset.sum_congr rfl this]
-  simp only [mul_smul_comm, pow_zero, Module.End.one_apply]
-  abel
-
-lemma heat_dG (s : ℝ) {G G' : Matrix ι ι ℝ} (hG : G.IsSymm) (k : ι) (p : MvPolynomial ι ℝ) :
-    dG G' k (heat s G p) = heat s G (dG G' k p) :=
-  heat_comm s hG (dG G' k) (fun p => dG_lap G' G k p) p
-
-lemma unique {F H : MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ} (K : ι → MvPolynomial ι ℝ →ₗ[ℝ] MvPolynomial ι ℝ) (h1 : ∀ a, F (C a) = H (C a))
-    (hF : ∀ k p, F (X k * p) = X k * F p + K k (F p)) (hH : ∀ k p, H (X k * p) = X k * H p + K k (H p))
-    (p : MvPolynomial ι ℝ) : F p = H p := by
+lemma heat_heat (s t u : ℝ) (G G' H : Matrix ι ι ℝ) (hG : G.IsSymm) (hG' : G'.IsSymm)
+    (hH : H.IsSymm) (h : s • G + t • G' = u • H) (p : MvPolynomial ι ℝ) :
+    heat s G (heat t G' p) = heat u H p := by
+  have hD : ∀ k r, heat s G (D G' k r) = D G' k (heat s G r) := by
+    intro k r
+    rw [← heatL_apply s G hG]
+    simp only [D_apply, map_sum, map_smul, heatL_apply, pd_heat s G hG]
   induction p using MvPolynomial.induction_on with
-  | C a => exact h1 a
-  | add p q h1 h2 => rw [map_add, map_add, h1, h2]
-  | mul_X p k h => rw [mul_comm, hF, hH, h]
+  | C a => simp [heat_C]
+  | add p q hp hq => rw [heat_add _ _ hG', heat_add _ _ hG, hp, hq, heat_add _ _ hH]
+  | mul_X p k hp =>
+    rw [mul_comm, heat_X _ _ hG', heat_add _ _ hG, heat_X _ _ hG, heat_smul _ _ hG, hD, hp,
+      heat_X _ _ hH, add_assoc]
+    congr 1
+    simp only [D_apply, Finset.smul_sum, smul_smul, ← Finset.sum_add_distrib, ← add_smul]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    congr 1
+    have := congrFun (congrFun h k) j
+    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at this
+    linear_combination 2 * this
 
-lemma dG_add (G G' : Matrix ι ι ℝ) (k : ι) (p : MvPolynomial ι ℝ) : dG (G + G') k p = dG G k p + dG G' k p := by
-  simp only [dG_apply, Matrix.add_apply, add_smul, Finset.sum_add_distrib]
+lemma heat_inv (s t : ℝ) (h : s + t = 0) (G : Matrix ι ι ℝ) (hG : G.IsSymm)
+    (p : MvPolynomial ι ℝ) : heat s G (heat t G p) = p := by
+  rw [heat_heat s t 0 G G G hG hG hG (by rw [← add_smul, h]), heat_zero G hG]
 
-lemma heat_heat_neg (s : ℝ) {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) : heat (-s) G (heat s G p) = p := by
-  refine unique (F := heatL (-s) hG ∘ₗ heatL s hG) (H := LinearMap.id) (fun _ => 0) ?_ ?_ ?_ p
-  · intro a; simp only [LinearMap.comp_apply, heatL_apply, heat_C, LinearMap.id_apply]
-  · intro k p
-    simp only [LinearMap.comp_apply, heatL_apply]
-    rw [heat_X s hG, heat_add _ hG, heat_X _ hG, ← heatL_apply (-s) hG ((2 * s) • _), map_smul, heatL_apply,
-      ← heat_dG (-s) hG, LinearMap.zero_apply, add_assoc, ← add_smul]
-    simp
-  · intro k p; simp
+lemma inv1 (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) :
+    heat (1/2) G (heat (-1/2) G p) = p := heat_inv _ _ (by norm_num) G hG p
 
-lemma heat_sg (s : ℝ) {G G' : Matrix ι ι ℝ} (hG : G.IsSymm) (hG' : G'.IsSymm) (p : MvPolynomial ι ℝ) :
-    heat s (G + G') p = heat s G (heat s G' p) := by
-  refine unique (F := heatL s (hG.add hG')) (H := heatL s hG ∘ₗ heatL s hG')
-    (fun k => (2 * s) • dG (G + G') k) ?_ ?_ ?_ p
-  · intro a; simp only [LinearMap.comp_apply, heatL_apply, heat_C]
-  · intro k p; simp only [heatL_apply]; rw [heat_X s (hG.add hG')]; rfl
-  · intro k p
-    simp only [LinearMap.comp_apply, heatL_apply]
-    rw [heat_X s hG', heat_add _ hG, heat_X _ hG, ← heatL_apply s hG ((2 * s) • _), map_smul, heatL_apply,
-      ← heat_dG s hG, LinearMap.smul_apply, dG_add, smul_add, add_assoc]
+lemma inv2 (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) :
+    heat (-1/2) G (heat (1/2) G p) = p := heat_inv _ _ (by norm_num) G hG p
 
-lemma bv_eq (G : Matrix ι ι ℝ) (V : ι → MvPolynomial ι ℝ) : bv G V = ∑ i, (X i * V i - dG G i (V i)) := by
-  simp only [bv, dG_apply]
+lemma exists_vec (q : MvPolynomial ι ℝ) :
+    ∃ U : ι → MvPolynomial ι ℝ, q = C (constantCoeff q) + ∑ i, X i * U i := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C a => exact ⟨0, by simp⟩
+  | add p q hp hq =>
+    obtain ⟨U, hU⟩ := hp
+    obtain ⟨V, hV⟩ := hq
+    refine ⟨U + V, ?_⟩
+    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, map_add]
+    linear_combination hU + hV
+  | mul_X p k hp =>
+    refine ⟨Pi.single k p, ?_⟩
+    simp [Pi.single_apply, mul_comm]
 
-lemma wick_koszul {G : Matrix ι ι ℝ} (hG : G.IsSymm) (V : ι → MvPolynomial ι ℝ) :
+lemma wick_bv (G : Matrix ι ι ℝ) (hG : G.IsSymm) (V : ι → MvPolynomial ι ℝ) :
     wick G (∑ i, X i * V i) = bv G fun i => wick G (V i) := by
-  rw [wick, ← heatL_apply _ hG, map_sum, bv_eq]
+  unfold wick bv
+  rw [← heatL_apply _ G hG, map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [heatL_apply, heat_X _ hG, wick]
+  rw [heatL_apply, heat_X _ _ hG, D_apply]
   norm_num [sub_eq_add_neg]
 
-lemma koszul (p : MvPolynomial ι ℝ) : ∃ V : ι → MvPolynomial ι ℝ, p = C (constantCoeff p) + ∑ i, X i * V i := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C a => exact ⟨0, by simp⟩
-  | add p q h1 h2 =>
-    obtain ⟨V, hV⟩ := h1
-    obtain ⟨W, hW⟩ := h2
-    refine ⟨V + W, ?_⟩
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, map_add]
-    nth_rewrite 1 [hV, hW]; ring
-  | mul_X p k _ =>
-    refine ⟨Pi.single k p, ?_⟩
-    rw [Finset.sum_eq_single k]
-    · simp [mul_comm]
-    · intro b _ hb; simp [Pi.single_eq_of_ne hb]
-    · simp
-
-lemma const_koszul (V : ι → MvPolynomial ι ℝ) : constantCoeff (∑ i, X i * V i) = 0 := by simp [map_sum]
-
-lemma wick_heat {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) : wick G (heat (1 / 2) G p) = p := by
-  have := heat_heat_neg (1 / 2) hG p
-  rwa [show -(1 / 2 : ℝ) = -1 / 2 by ring] at this
-lemma heat_wick {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) : heat (1 / 2) G (wick G p) = p := by
-  have := heat_heat_neg (-1 / 2) hG p
-  rwa [show -(-1 / 2 : ℝ) = 1 / 2 by ring] at this
-
-lemma homology {G : Matrix ι ι ℝ} (hG : G.IsSymm) (p : MvPolynomial ι ℝ) (c : ℝ) :
+lemma class_iff (G : Matrix ι ι ℝ) (hG : G.IsSymm) (p : MvPolynomial ι ℝ) (c : ℝ) :
     (∃ V, p = C c + bv G V) ↔ c = classOf G p := by
   constructor
   · rintro ⟨V, rfl⟩
-    have h : bv G V = wick G (∑ i, X i * heat (1 / 2) G (V i)) := by
-      rw [wick_koszul hG]; simp only [wick_heat hG]
-    rw [classOf, heat_add _ hG, heat_C, h, heat_wick hG, map_add, const_koszul]; simp
+    have h1 : bv G V = wick G (∑ i, X i * heat (1/2) G (V i)) := by
+      rw [wick_bv G hG]
+      congr 1
+      funext i
+      exact (inv2 G hG _).symm
+    rw [classOf, heat_add _ _ hG, heat_C, h1, wick, inv1 G hG]
+    simp
   · rintro rfl
-    obtain ⟨V, hV⟩ := koszul (heat (1 / 2) G p)
-    refine ⟨fun i => wick G (V i), ?_⟩
-    rw [← wick_koszul hG]
-    have := congrArg (wick G) hV
-    rw [wick_heat hG] at this
-    rw [classOf]
-    nth_rewrite 1 [this]
-    rw [wick, heat_add _ hG, heat_C]; rfl
+    obtain ⟨U, hU⟩ := exists_vec (heat (1/2) G p)
+    refine ⟨fun i => wick G (U i), ?_⟩
+    rw [← wick_bv G hG]
+    have h2 : p = wick G (heat (1/2) G p) := (inv2 G hG _).symm
+    conv_lhs => rw [h2, hU]
+    rw [wick, heat_add _ _ hG, heat_C]
+    rfl
 
-lemma quartic {G : Matrix ι ι ℝ} (hG : G.IsSymm) (a : ι → ℝ) (q : MvPolynomial ι ℝ) (s : ℝ) (hq : q = ∑ i, a i • X i)
-    (hs : s = ∑ i, ∑ j, a i * G i j * a j) :
-    wick G (q ^ 4) = q ^ 4 - (6 * s) • q ^ 2 + C (3 * s ^ 2) ∧ wick G (q ^ 2) = q ^ 2 - C s := by
-  classical
-  let D : MvPolynomial ι ℝ → MvPolynomial ι ℝ := fun p => ∑ i, a i • dG G i p
-  have hD : ∀ p r, D (p * r) = p * D r + r * D p := by
-    intro p r
-    simp only [D, dG_apply, pderiv_mul, Finset.smul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    simp only [smul_add, mul_smul_comm]; rw [add_comm, mul_comm (pderiv j p)]
-  have hDa : ∀ p r, D (p + r) = D p + D r := by
-    intro p r; simp only [D, map_add, smul_add, Finset.sum_add_distrib]
-  have hDC : ∀ c, D (C c) = 0 := by intro c; simp [D, dG_apply]
-  have hDq : D q = C s := by
-    simp only [D, dG_apply, hq, hs, map_sum, pd_smul, pderiv_X, Pi.single_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_eq_single j]
-    · rw [if_pos rfl, smul_smul, smul_smul, smul_eq_C_mul, mul_one]
-    · intro b _ hb; rw [if_neg hb]; simp
-    · simp
-  have step : ∀ p, wick G (q * p) = q * wick G p - D (wick G p) := by
-    intro p
-    rw [hq, Finset.sum_mul, wick, ← heatL_apply _ hG, map_sum, Finset.sum_mul]
-    simp only [D, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [smul_mul_assoc, map_smul, heatL_apply, heat_X _ hG, wick, smul_mul_assoc, ← smul_sub]
-    norm_num [sub_eq_add_neg]
-  have w0 : wick G (1 : MvPolynomial ι ℝ) = 1 := by have := heat_C (-1 / 2) G 1; rwa [C_1] at this
-  have w1 : wick G q = q := by
-    have := step 1; rw [w0, mul_one, show D 1 = 0 by rw [← C_1, hDC], sub_zero] at this; exact this
-  have w2 : wick G (q * q) = q * q - C s := by rw [step, w1, hDq]
-  have e2 : D (q * q - C s) = 2 * q * C s := by
-    rw [sub_eq_add_neg, ← C_neg, hDa, hDC, hD, hDq]; ring
-  have w3 : wick G (q * (q * q)) = q * (q * q - C s) - 2 * q * C s := by rw [step, w2, e2]
-  have e3 : D (q * (q * q - C s) - 2 * q * C s) = 3 * q ^ 2 * C s - 3 * C s ^ 2 := by
-    have : q * (q * q - C s) - 2 * q * C s = q * (q * q - C s) + C (-2 * s) * q := by
-      rw [C_mul, C_neg]; simp only [map_ofNat]; ring
-    rw [this, hDa, hD, hD, e2, hDC, hDq, C_mul, C_neg]; simp only [map_ofNat]; ring
-  refine ⟨?_, by rw [pow_two]; exact w2⟩
-  rw [show q ^ 4 = q * (q * (q * q)) by ring, step, w3, e3]
-  simp only [smul_eq_C_mul, C_mul, C_pow, map_ofNat]; ring
-
-end algebra
-
-/-! ### The Gaussian expectation -/
-
-section gauss
-
-lemma int_pow (n : ℕ) : Integrable (fun x : ℝ => x ^ n) (gaussianReal 0 1) := by
-  have h := (memLp_id_gaussianReal' (μ := 0) (v := 1) (n : ENNReal) (by simp)).integrable_norm_pow'
+lemma moment_int (n : ℕ) : Integrable (fun x : ℝ => x ^ n) (gaussianReal 0 1) := by
+  have := (memLp_id_gaussianReal (μ := 0) (v := 1) (n : NNReal)).integrable_norm_pow'
   refine (integrable_norm_iff (by fun_prop)).1 ?_
-  simpa [norm_pow] using h
+  simpa using this
 
-lemma stein (n : ℕ) : ∫ x : ℝ, x ^ (n + 1) ∂(gaussianReal 0 1) = n * ∫ x : ℝ, x ^ (n - 1) ∂(gaussianReal 0 1) := by
-  have h1 : (1 : NNReal) ≠ 0 := one_ne_zero
-  have hint : ∀ m : ℕ, Integrable (fun x : ℝ => gaussianPDFReal 0 1 x * x ^ m) := by
-    intro m
-    have := int_pow m
-    rw [gaussianReal_of_var_ne_zero _ h1, integrable_withDensity_iff_integrable_smul'
-      (measurable_gaussianPDF 0 1) (by simp [gaussianPDF])] at this
-    refine this.congr (Filter.Eventually.of_forall fun x => ?_)
-    simp [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 x)]
-  have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => gaussianPDFReal 0 1 x * x ^ n)
-      (n * (gaussianPDFReal 0 1 x * x ^ (n - 1)) - gaussianPDFReal 0 1 x * x ^ (n + 1)) x := by
-    intro x
-    have h2 : HasDerivAt (gaussianPDFReal 0 1) (- x * gaussianPDFReal 0 1 x) x := by
-      have h3 : HasDerivAt (fun x : ℝ => -(x - 0) ^ 2 / (2 * ((1 : NNReal) : ℝ))) (-x) x := by
-        have := (((hasDerivAt_id x).sub_const 0).pow 2).neg.div_const (2 * ((1 : NNReal) : ℝ))
-        refine this.congr_deriv ?_
-        simp; ring
-      have := h3.exp.const_mul (√(2 * Real.pi * ((1 : NNReal) : ℝ)))⁻¹
-      rw [gaussianPDFReal_def]
-      refine this.congr_deriv ?_
-      ring
-    refine (h2.mul (hasDerivAt_pow n x)).congr_deriv ?_
-    ring
-  have h0 := integral_eq_zero_of_hasDerivAt_of_integrable hd
-    (((hint (n - 1)).const_mul (n : ℝ)).sub (hint (n + 1))) (hint n)
-  rw [integral_sub ((hint (n - 1)).const_mul _) (hint (n + 1)), integral_const_mul] at h0
-  rw [integral_gaussianReal_eq_integral_smul h1, integral_gaussianReal_eq_integral_smul h1]
-  simp only [smul_eq_mul]
-  linarith
+lemma moment_vol (n : ℕ) : Integrable (fun x : ℝ => x ^ n * gaussianPDFReal 0 1 x) := by
+  have := moment_int n
+  rw [gaussianReal_of_var_ne_zero _ one_ne_zero, integrable_withDensity_iff_integrable_smul'
+    (measurable_gaussianPDF 0 1) (by simp [gaussianPDF_lt_top])] at this
+  simpa [mul_comm] using this
+
+lemma pdf_deriv (x : ℝ) :
+    HasDerivAt (gaussianPDFReal 0 1) (-x * gaussianPDFReal 0 1 x) x := by
+  have e : gaussianPDFReal 0 1 =
+      fun x : ℝ => (√(2 * Real.pi * ((1 : NNReal) : ℝ)))⁻¹ * Real.exp (-(x ^ 2 / 2)) := by
+    funext y
+    simp [gaussianPDFReal, neg_div]
+  have h1 : HasDerivAt (fun x : ℝ => -(x ^ 2 / 2)) (-x) x :=
+    ((hasDerivAt_pow 2 x).div_const 2).fun_neg.congr_deriv (by norm_num)
+  rw [e]
+  refine (h1.exp.const_mul _).congr_deriv ?_
+  beta_reduce
+  ring
+
+lemma moment_rec (n : ℕ) : ∫ x, x ^ (n+1) ∂(gaussianReal 0 1) =
+    n * ∫ x, x ^ (n-1) ∂(gaussianReal 0 1) := by
+  have key := integral_mul_deriv_eq_deriv_mul_of_integrable
+    (u := fun x : ℝ => x ^ n) (u' := fun x => n * x ^ (n-1))
+    (v := gaussianPDFReal 0 1) (v' := fun x => -x * gaussianPDFReal 0 1 x)
+    (fun x _ => hasDerivAt_pow n x) (fun x _ => pdf_deriv x)
+    ((moment_vol (n+1)).neg.congr (Filter.Eventually.of_forall fun x => by
+      simp only [Pi.neg_apply, Pi.mul_apply]; ring))
+    (((moment_vol (n-1)).const_mul (n:ℝ)).congr (Filter.Eventually.of_forall fun x => by
+      simp only [Pi.mul_apply]; ring))
+    (moment_vol n)
+  rw [integral_gaussianReal_eq_integral_smul one_ne_zero,
+    integral_gaussianReal_eq_integral_smul one_ne_zero, ← integral_const_mul]
+  have a1 : ∀ x : ℝ, x ^ n * (-x * gaussianPDFReal 0 1 x) = -(gaussianPDFReal 0 1 x • x ^ (n+1)) := by
+    intro x; simp only [smul_eq_mul]; ring
+  have a2 : ∀ x : ℝ, n * x ^ (n-1) * gaussianPDFReal 0 1 x = n * (gaussianPDFReal 0 1 x • x ^ (n-1)) := by
+    intro x; simp only [smul_eq_mul]; ring
+  simp only [a1, a2, integral_neg, neg_inj] at key
+  exact key
 
 variable {κ : Type} [Fintype κ]
 
-
-lemma eval_mon (n : κ →₀ ℕ) (a : ℝ) (ξ : κ → ℝ) : eval ξ (monomial n a) = a * ∏ i, ξ i ^ n i := by
+lemma eval_mono (m : κ →₀ ℕ) (a : ℝ) (ξ : κ → ℝ) :
+    eval ξ (monomial m a) = a * ∏ k, ξ k ^ m k := by
   rw [eval_monomial, Finsupp.prod_fintype _ _ (by simp)]
 
-lemma int_mon (n : κ →₀ ℕ) (a : ℝ) : Integrable (fun ξ : κ → ℝ => eval ξ (monomial n a)) (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  simp only [eval_mon]
-  exact (Integrable.fintype_prod fun i => int_pow (n i)).const_mul a
+lemma poly_int (q : MvPolynomial κ ℝ) :
+    Integrable (fun ξ : κ → ℝ => eval ξ q) (Measure.pi fun _ => gaussianReal 0 1) := by
+  induction q using MvPolynomial.induction_on' with
+  | monomial m a =>
+    simp only [eval_mono]
+    exact (Integrable.fintype_prod (f := fun k (x : ℝ) => x ^ m k) fun k => moment_int _).const_mul a
+  | add p q hp hq =>
+    simp only [map_add]
+    exact hp.add hq
 
-lemma int_poly (p : MvPolynomial κ ℝ) : Integrable (fun ξ : κ → ℝ => eval ξ p) (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial n a => exact int_mon n a
-  | add p q h1 h2 => simp only [map_add]; exact h1.add h2
+noncomputable def E : MvPolynomial κ ℝ →ₗ[ℝ] ℝ :=
+  { toFun := fun q => ∫ ξ : κ → ℝ, eval ξ q ∂(Measure.pi fun _ => gaussianReal 0 1)
+    map_add' := fun p q => by
+      simp only [map_add]
+      exact integral_add (poly_int p) (poly_int q)
+    map_smul' := fun c p => by
+      simp only [smul_eval, RingHom.id_apply, smul_eq_mul]
+      exact integral_const_mul _ _ }
 
-lemma val_mon (n : κ →₀ ℕ) (a : ℝ) : ∫ ξ : κ → ℝ, eval ξ (monomial n a) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) =
-    a * ∏ i, ∫ x : ℝ, x ^ n i ∂(gaussianReal 0 1) := by
-  simp only [eval_mon]
-  rw [integral_const_mul, integral_fintype_prod_eq_prod (fun i (x : ℝ) => x ^ n i)]
+lemma E_apply (q : MvPolynomial κ ℝ) :
+    E q = ∫ ξ : κ → ℝ, eval ξ q ∂(Measure.pi fun _ => gaussianReal 0 1) := rfl
 
-lemma stein_pi (k : κ) (p : MvPolynomial κ ℝ) :
-    ∫ ξ : κ → ℝ, eval ξ (X k * p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = ∫ ξ : κ → ℝ, eval ξ (pderiv k p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) := by
+lemma E_mono (m : κ →₀ ℕ) (a : ℝ) :
+    E (monomial m a) = a * ∏ k, ∫ x, x ^ m k ∂(gaussianReal 0 1) := by
+  rw [E_apply]
+  simp only [eval_mono]
+  rw [integral_const_mul, integral_fintype_prod_eq_prod (fun k (x : ℝ) => x ^ m k)]
+
+lemma stein (k : κ) (q : MvPolynomial κ ℝ) : E (X k * q) = E (pderiv k q) := by
   classical
-  induction p using MvPolynomial.induction_on' with
-  | monomial n a =>
-    rw [pderiv_monomial, X, monomial_mul, one_mul, val_mon, val_mon, mul_assoc]
+  induction q using MvPolynomial.induction_on' with
+  | monomial m a =>
+    rw [pderiv_monomial, X, monomial_mul, E_mono, E_mono, one_mul, mul_assoc,
+      ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k),
+      ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
     congr 1
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k), ← Finset.mul_prod_erase (a := k) _ _ (Finset.mem_univ k),
-      ← mul_assoc]
+    rw [← mul_assoc]
     congr 1
-    · simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.tsub_apply]
-      rw [add_comm, stein]
-    · refine Finset.prod_congr rfl fun i hi => ?_
-      have : k ≠ i := (Finset.ne_of_mem_erase hi).symm
-      simp [Finsupp.single_apply, this]
-  | add p q h1 h2 =>
-    simp only [mul_add, map_add]
-    rw [integral_add (int_poly _) (int_poly _), integral_add (int_poly _) (int_poly _), h1, h2]
+    · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+      rw [add_comm 1, moment_rec]
+    · refine Finset.prod_congr rfl fun j hj => ?_
+      have : j ≠ k := Finset.ne_of_mem_erase hj
+      simp [Finsupp.single_apply, this.symm]
+  | add p q hp hq => rw [mul_add, map_add, map_add, map_add, hp, hq]
 
-variable {ι : Type} [Fintype ι]
-
-/-- Substitution of the noise. -/
-noncomputable def sub (A : Matrix ι κ ℝ) : MvPolynomial ι ℝ →ₐ[ℝ] MvPolynomial κ ℝ :=
+noncomputable def T (A : Matrix ι κ ℝ) : MvPolynomial ι ℝ →ₐ[ℝ] MvPolynomial κ ℝ :=
   aeval fun i => ∑ k, A i k • X k
 
-lemma eval_sub (A : Matrix ι κ ℝ) (ξ : κ → ℝ) (p : MvPolynomial ι ℝ) :
-    eval ξ (sub A p) = eval (A.mulVec ξ) p := by
+lemma eval_T (A : Matrix ι κ ℝ) (ξ : κ → ℝ) (p : MvPolynomial ι ℝ) :
+    eval ξ (T A p) = eval (A.mulVec ξ) p := by
   induction p using MvPolynomial.induction_on with
-  | C a => simp [sub]
-  | add p q h1 h2 => simp only [map_add, h1, h2]
-  | mul_X p k h =>
-    simp only [map_mul, h]
-    simp [sub, Matrix.mulVec, dotProduct, smul_eq_C_mul]
+  | C a => simp [T]
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p i hp =>
+    simp only [map_mul, hp]
+    simp [T, Matrix.mulVec, dotProduct]
 
-lemma chain (A : Matrix ι κ ℝ) (k : κ) (p : MvPolynomial ι ℝ) :
-    pderiv k (sub A p) = ∑ j, A j k • sub A (pderiv j p) := by
+lemma pd_T (A : Matrix ι κ ℝ) (k : κ) (p : MvPolynomial ι ℝ) :
+    pderiv k (T A p) = ∑ j, A j k • T A (pderiv j p) := by
   classical
-  have hX : ∀ i, pderiv k (sub A (X i)) = C (A i k) := by
-    intro i
-    simp only [sub, aeval_X, map_sum, pd_smul, pderiv_X, Pi.single_apply]
-    rw [Finset.sum_eq_single k]
-    · simp [smul_eq_C_mul]
-    · intro b _ hb; rw [if_neg hb]; simp
-    · simp
   induction p using MvPolynomial.induction_on with
-  | C a => simp [sub]
-  | add p q h1 h2 => simp only [map_add, h1, h2, smul_add, Finset.sum_add_distrib]
-  | mul_X p i h =>
-    simp only [map_mul, pderiv_mul, h, hX, map_add, smul_add, Finset.sum_add_distrib, Finset.sum_mul,
-      smul_mul_assoc]
+  | C a => simp [T]
+  | add p q hp hq => simp only [map_add, hp, hq, smul_add, Finset.sum_add_distrib]
+  | mul_X p i hp =>
+    have h1 : pderiv k (T A (X i)) = C (A i k) := by
+      simp [T, pderiv_X, Pi.single_apply, smul_eq_C_mul]
+    simp only [map_mul, Derivation.leibniz, hp, h1, map_add, smul_eq_mul, smul_add,
+      Finset.sum_add_distrib, pderiv_X, Finset.mul_sum, mul_smul_comm]
     congr 1
-    rw [Finset.sum_eq_single i]
-    · simp [smul_eq_C_mul, mul_comm]
-    · intro b _ hb; simp [pderiv_X, Pi.single_apply, hb.symm]
-    · simp
+    simp [Pi.single_apply, apply_ite, smul_eq_C_mul, mul_comm]
 
-lemma expect_bv (A : Matrix ι κ ℝ) (V : ι → MvPolynomial ι ℝ) :
-    ∫ ξ : κ → ℝ, eval (A.mulVec ξ) (bv (A * A.transpose) V) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = 0 := by
-  have hI : ∀ p : MvPolynomial ι ℝ, Integrable (fun ξ : κ → ℝ => eval (A.mulVec ξ) p) (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-    intro p; simp only [← eval_sub]; exact int_poly _
-  have hX : ∀ i p, ∫ ξ : κ → ℝ, eval (A.mulVec ξ) (X i * p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) =
-      ∑ j, (A * A.transpose) i j * ∫ ξ : κ → ℝ, eval (A.mulVec ξ) (pderiv j p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) := by
-    intro i p
-    have h1 : ∀ ξ : κ → ℝ, eval (A.mulVec ξ) (X i * p) = ∑ k, A i k * eval ξ (X k * sub A p) := by
-      intro ξ
-      simp only [map_mul, eval_X, eval_sub, Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
-    simp only [h1]
-    rw [integral_finset_sum _ fun k _ => (int_poly _).const_mul _]
-    have h2 : ∀ k, ∫ ξ : κ → ℝ, A i k * eval ξ (X k * sub A p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) =
-        ∑ j, A i k * A j k * ∫ ξ : κ → ℝ, eval (A.mulVec ξ) (pderiv j p) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) := by
-      intro k
-      rw [integral_const_mul, stein_pi, chain]
-      simp only [map_sum, smul_eval, eval_sub]
-      rw [integral_finset_sum _ fun j _ => (hI _).const_mul _, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by rw [integral_const_mul, mul_assoc]
-    rw [Finset.sum_congr rfl fun k _ => h2 k, Finset.sum_comm]
+lemma E_bv (A : Matrix ι κ ℝ) (V : ι → MvPolynomial ι ℝ) :
+    E (T A (bv (A * A.transpose) V)) = 0 := by
+  have hX : ∀ i, T A (X i) = ∑ k, A i k • X k := fun i => by simp [T]
+  simp only [bv, map_sum, map_sub, map_mul, map_smul, hX, Finset.sum_mul, smul_mul_assoc, stein,
+    pd_T]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [sub_eq_zero]
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
+  exact Finset.sum_comm
+
+lemma part3 (A : Matrix ι κ ℝ) (hG : (A * A.transpose).IsSymm) (p : MvPolynomial ι ℝ) :
+    ∫ ξ : κ → ℝ, eval (A.mulVec ξ) p ∂(Measure.pi fun _ => gaussianReal 0 1)
+      = classOf (A * A.transpose) p := by
+  obtain ⟨V, hV⟩ := (class_iff _ hG p _).2 rfl
+  have h : E (T A p) = classOf (A * A.transpose) p := by
+    generalize classOf (A * A.transpose) p = c at hV
+    rw [hV, map_add, map_add, E_bv, add_zero, E_apply]
+    simp [eval_T]
+  rw [← h, E_apply]
+  simp only [eval_T]
+
+lemma q4 (t : ℝ) (G : Matrix ι ι ℝ) (hG : G.IsSymm) (a : ι → ℝ) (q : MvPolynomial ι ℝ) (s : ℝ)
+    (hq : q = ∑ i, a i • X i) (hs : s = ∑ i, ∑ j, a i * G i j * a j) :
+    heat t G (q ^ 4) = q ^ 4 + (12 * t * s) • q ^ 2 + C (12 * t ^ 2 * s ^ 2) := by
+  classical
+  let F : Derivation ℝ (MvPolynomial ι ℝ) (MvPolynomial ι ℝ) := ∑ i, a i • D G i
+  have hF : ∀ p, F p = ∑ i, a i • D G i p := by
+    intro p
+    change (∑ i, a i • D G i) p = _
+    rw [← Derivation.coeFnAddMonoidHom_apply, map_sum, Finset.sum_apply]
+    rfl
+  have hFq : F q = C s := by
+    rw [hF, hs, hq]
+    simp only [D_apply, map_sum, Derivation.map_smul, pderiv_X, Pi.single_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.smul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Matrix.mul_apply, Finset.sum_mul]; rfl
-  simp only [bv, map_sum, map_sub]
-  rw [integral_finset_sum _ fun i _ => ?_]
-  · refine Finset.sum_eq_zero fun i _ => ?_
-    rw [integral_sub (hI _) (integrable_finset_sum _ fun j _ => ?_), hX, integral_finset_sum _ fun j _ => ?_]
-    · rw [sub_eq_zero]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp only [smul_eval]; rw [integral_const_mul]
-    · simp only [smul_eval]; exact (hI _).const_mul _
-    · simp only [smul_eval]; exact (hI _).const_mul _
-  · refine (hI _).sub (integrable_finset_sum _ fun j _ => ?_)
-    simp only [smul_eval]; exact (hI _).const_mul _
-
-end gauss
-
-theorem solution : type_of% @OMA.S_mo_471256.main := by
-  intro ι _ G hG
-  refine ⟨⟨LinearEquiv.ofLinear (heatL (-1 / 2) hG) (heatL (1 / 2) hG)
-      (LinearMap.ext fun p => wick_heat hG p) (LinearMap.ext fun p => heat_wick hG p),
-      fun _ => rfl, fun _ => rfl, wick_koszul hG⟩, homology hG, ?_, ⟨?_, ?_⟩, ?_⟩
-  · intro κ _ A hA p
-    obtain ⟨V, hV⟩ := (homology hG p _).2 rfl
-    have hI : ∀ p : MvPolynomial ι ℝ, Integrable (fun ξ : κ → ℝ => eval (A.mulVec ξ) p)
-        (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-      intro p; simp only [← eval_sub]; exact int_poly _
-    conv_lhs => rw [hV]
-    simp only [map_add]
-    rw [integral_add (hI _) (hI _), hA, expect_bv]
-    simp
-  · intro p; rw [classOf, heat_wick hG]
-  · intro a q s hq hs
-    have hq0 : constantCoeff (q ^ 4) = 0 := by rw [map_pow, hq]; simp [map_sum]
-    have hq0' : constantCoeff (q ^ 2) = 0 := by rw [map_pow, hq]; simp [map_sum]
-    obtain ⟨h4, h2⟩ := quartic hG a q s hq hs
-    refine ⟨h4, by rw [classOf, heat_wick hG, hq0], ?_⟩
-    have e4 : q ^ 4 = wick G (q ^ 4) + ((6 * s) • (wick G (q ^ 2) + C s) + C (-(3 * s ^ 2))) := by
-      rw [h4, h2, C_neg]; ring
-    have e2 : heatL (1 / 2) hG (q ^ 4) = q ^ 4 + ((6 * s) • (q ^ 2 + C s) + C (-(3 * s ^ 2))) := by
-      conv_lhs => rw [e4]
-      simp only [map_add, map_smul, heatL_apply, heat_wick hG, heat_C]
-    rw [classOf, ← heatL_apply _ hG, e2]
-    simp only [map_add, constantCoeff_smul, hq0, hq0', constantCoeff_C, smul_eq_mul]
+    simp only [smul_eq_C_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+      if_true, Finset.sum_ite_eq', C_mul]
     ring
-  · intro G' hG' p; exact heat_sg _ hG hG' p
+  have hm : ∀ p, heat t G (q * p) = q * heat t G p + C (2 * t) * F (heat t G p) := by
+    intro p
+    have : q * p = ∑ i, a i • (X i * p) := by
+      rw [hq, Finset.sum_mul]; simp only [smul_mul_assoc]
+    rw [this, ← heatL_apply t G hG, map_sum, hF, ← smul_eq_C_mul, Finset.smul_sum]
+    conv_rhs => rw [hq, Finset.sum_mul]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_smul, heatL_apply, heat_X _ _ hG, smul_add, smul_mul_assoc, smul_comm (a i)]
+  have hFC : ∀ c, F (C c) = 0 := fun c => F.map_algebraMap c
+  have h0 : heat t G 1 = 1 := by simpa using heat_C t G 1
+  have h1 : heat t G q = q := by
+    have := hm 1
+    rw [h0, F.map_one_eq_zero] at this
+    simpa using this
+  have h2 : heat t G (q * q) = q * q + C (2 * t) * C s := by rw [hm, h1, hFq]
+  have h3 : heat t G (q * (q * q)) = q * (q * q) + C (6 * t * s) * q := by
+    rw [hm, h2]
+    simp only [map_add, Derivation.leibniz, hFq, hFC, smul_eq_mul, C_mul]
+    simp only [map_ofNat]
+    ring
+  have h4 : q ^ 4 = q * (q * (q * q)) := by ring
+  rw [h4, hm, h3, smul_eq_C_mul]
+  simp only [map_add, Derivation.leibniz, hFq, hFC, smul_eq_mul, C_mul, C_pow]
+  simp only [map_ofNat]
+  ring
 
-end OMA.P_mo_471256
+end OMA_Helpers
 
-theorem OMA.solution : type_of% @OMA.S_mo_471256.main := OMA.P_mo_471256.solution
+open MvPolynomial OMA.S_mo_471256 OMA_Helpers in
+theorem OMA.solution : type_of% @OMA.S_mo_471256.main := by
+  intro ι _ G hG
+  refine ⟨⟨LinearEquiv.ofLinear (heatL (-1/2) G hG) (heatL (1/2) G hG) ?_ ?_, fun p => rfl,
+    fun p => rfl, wick_bv G hG⟩, class_iff G hG, ?_, ⟨?_, ?_⟩, ?_⟩
+  · exact LinearMap.ext fun p => inv2 G hG p
+  · exact LinearMap.ext fun p => inv1 G hG p
+  · intro κ _ A hA p
+    subst hA
+    exact part3 A hG p
+  · intro p
+    rw [classOf, wick, inv1 G hG]
+  · intro a q s hq hs
+    have h0 : constantCoeff q = 0 := by rw [hq]; simp
+    refine ⟨?_, ?_, ?_⟩
+    · rw [wick, q4 _ G hG a q s hq hs, sub_eq_add_neg, ← neg_smul]
+      congr 3 <;> ring
+    · rw [classOf, wick, inv1 G hG]
+      simp [h0]
+    · rw [classOf, q4 _ G hG a q s hq hs, smul_eq_C_mul]
+      simp only [map_add, map_mul, map_pow, h0, constantCoeff_C]
+      ring
+  · intro G' hG' p
+    exact (heat_heat _ _ _ G G' (G + G') hG hG' (hG.add hG') (smul_add _ _ _).symm p).symm

@@ -133,7 +133,8 @@ function unavailable(): ToolResult {
 async function solvedMarks() {
   const [{ getStatsKept, statsAsOf, deskOnline }, { solvedIds }] = await Promise.all([import("@/lib/db"), import("@/lib/solved-index")]);
   const stats = await getStatsKept(), at = statsAsOf(stats), unread = deskOnline && !stats.solved.length;
-  return { stats, deskOnline, solved: solvedIds(stats.solved), unread, read: { ...(at ? { asOf: new Date(at).toISOString(), asOfNote: OLD } : {}), ...(unread ? { unread: "accepted proofs" } : {}) } };
+  const { solvedWithMain } = await import("@/lib/onmainset");   // (and proved on main, no credit row yet: lib/onmain-core.ts)
+  return { stats, deskOnline, solved: await solvedWithMain(solvedIds(stats.solved)), unread, read: { ...(at ? { asOf: new Date(at).toISOString(), asOfNote: OLD } : {}), ...(unread ? { unread: "accepted proofs" } : {}) } };
 }
 const OLD = "Accepted proofs are counted up to asOf: a newer one may be missing. tools/oma.sh next checks again before it hands a problem out.";
 
@@ -414,7 +415,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
   if (section === "biology") {
     const bio = await import("@/lib/biology");
     await bio.refreshBiology();
-    statementOf = bio.biologyStatement;
+    statementOf = bio.biologyStatementNow;   // the accepted statement on the biology repository's main, without a deploy
     for (const p of bio.biologyProblems()) problems.push(p);
   } else {
     const [phy, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/physics"), import("@/lib/chemistry-proved")]);

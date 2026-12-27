@@ -1,5 +1,6 @@
 import { BIOLOGY_ENABLED } from "@/lib/flags";
-import { biologyProblem, refreshBiology } from "@/lib/biology";
+import { biologyProblem, biologyStatementNow, refreshBiology } from "@/lib/biology";
+import { bestCertified, bestLine } from "@/lib/biology-best";
 import { biologyBrief } from "@/lib/biology-core";
 import { biologyCollabText } from "@/lib/biology-roles";
 import { SITE, decodeParam } from "@/lib/site";
@@ -15,5 +16,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const id = decodeParam((await ctx.params).id);
   const p = biologyProblem(id);
   if (!p) return new Response(`No biology problem ${id.slice(0, 100)}. The list: ${SITE}/api/biology\n`, { status: 404, headers: TEXT });
-  return new Response(biologyBrief(p, SITE, BIOLOGY_REPO_URL, biologyCollabText(SITE, p.id)), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
+  const statement = p.verify === "lean" ? await biologyStatementNow(p.id) : null;
+  const best = bestLine(bestCertified(p, p.results)) || undefined;
+  return new Response(biologyBrief(p, SITE, BIOLOGY_REPO_URL, biologyCollabText(SITE, p.id), statement, best), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
 }

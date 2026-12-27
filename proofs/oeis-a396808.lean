@@ -1,9 +1,11 @@
 import OMAStatements.S_oeis_a396808
-import Mathlib.Data.ZMod.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/37748
+-- Source: https://oeis.org/A396808
 -- Original proof by @Volkopat.
 namespace OMA.P_oeis_a396808
 
@@ -13,12 +15,8 @@ private abbrev Series := PowerSeries (ZMod 2)
 
 private theorem coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
     coeff n (f ^ 2) = if Even n then coeff (n / 2) f else 0 := by
-  have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hfrob : frobenius (ZMod 2) 2 = RingHom.id _ := RingHom.ext hsq
   have hs : f ^ 2 = f.expand 2 (by decide) := by
-    simpa only [hfrob, MvPowerSeries.map_id, RingHom.id_apply, PowerSeries.expand] using
-      (MvPowerSeries.map_frobenius_expand 2 (by decide) (f := f)).symm
+    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := f) 2 (by decide)).symm
   simp only [hs, PowerSeries.coeff_expand, even_iff_two_dvd]
 
 private theorem pow_two_iff {n : ℕ} (hn : n ≠ 1) :
@@ -31,18 +29,6 @@ private theorem pow_two_iff {n : ℕ} (hn : n ≠ 1) :
   · rintro ⟨⟨m, rfl⟩, k, hk⟩
     exact ⟨k + 1, by rw [pow_succ']; omega⟩
 
-private lemma odd_iff_zmod2_eq_one (z : ℤ) : Odd z ↔ (z : ZMod 2) = 1 := by
-  constructor
-  · rintro ⟨k, rfl⟩; push_cast; have h2 : (2 : ZMod 2) = 0 := by decide
-    rw [h2, zero_mul, zero_add]
-  · intro h
-    rcases Int.even_or_odd z with ⟨k, rfl⟩ | hodd
-    · push_cast at h
-      have h2 : (k : ZMod 2) + (k : ZMod 2) = 0 := by
-        generalize (k : ZMod 2) = x; revert x; decide
-      rw [h2] at h; exact absurd h (by decide)
-    · exact hodd
-
 private lemma sq_even (f : Series) (r : ℕ) :
     coeff (2 * r) (f ^ 2) = coeff r f := by
   rw [coeff_sq_zmod2, if_pos (show Even (2 * r) from ⟨r, by omega⟩),
@@ -54,10 +40,11 @@ private lemma sq_odd (f : Series) (r : ℕ) : coeff (2 * r + 1) (f ^ 2) = 0 := b
 private lemma coeff_first {R f : Series} {n : ℕ}
     (h : ∀ i < n, coeff i R = 0) (hf : f.constantCoeff = 1) :
     coeff n (R * f) = coeff n R := by
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ]
-  have hs : ∑ i ∈ Finset.range n, coeff i R * coeff (n - i) f = 0 :=
-    Finset.sum_eq_zero fun i hi => by rw [h i (Finset.mem_range.mp hi), zero_mul]
-  simp [hs, coeff_zero_eq_constantCoeff_apply, hf]
+  obtain ⟨u,hu⟩ := X_pow_dvd_iff.mpr h
+  rw [hu, mul_assoc]
+  have first (w : Series) : (X^n*w).coeff n = w.constantCoeff := by
+    simpa [coeff_zero_eq_constantCoeff] using coeff_X_pow_mul w n 0
+  rw [first, first, map_mul, hf, mul_one]
 
 private theorem quadratic (B : Series) (h0 : B.constantCoeff = 1) (h1 : coeff 1 B = 1)
     (hEq : ∀ n : ℕ, 1 < n →
@@ -146,6 +133,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396808.main := by
     simp only [map_mul, map_natCast, ← coeff_map, map_pow] at h
     exact h
   intro n hn
-  rw [odd_iff_zmod2_eq_one]
+  rw [← ZMod.intCast_eq_one_iff_odd]
   change coeff n B = 1 ↔ _
   exact coeff_power_two B h1 (quadratic B h0 h1 hmod) n hn

@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a338278
 
 -- Credit: @RiverMint78
+-- Credit: @StarrySky123123 (direct summability argument)
+-- Source: https://oeis.org/A338278
 
 namespace OMA.Hanna
 open Finset PowerSeries S_oeis_a338278
@@ -26,17 +28,13 @@ private theorem fdAdd {c f g} (hf : FiniteDiff c f) (hg : FiniteDiff c g) :
       simp [diff]
       ring
 
-private theorem fdScale {c f} (z : ℤ) (hf : FiniteDiff c f) :
-    FiniteDiff c (fun m => z * f m) := by
+private theorem fdShift {c f} (hf : FiniteDiff c f) :
+    FiniteDiff c (fun m => f (m+1)) := by
   induction hf with
-  | zero => simpa using (FiniteDiff.zero (c := c))
-  | step _ ih =>
-    apply FiniteDiff.step
-    convert ih using 1
-    funext m
-    simp [diff]
-    ring
+  | zero => exact .zero
+  | step _ ih => exact .step ih
 
+/-- Use the shifted factor in the discrete product rule. -/
 private theorem fdMul {b f} (hb : FiniteDiff 1 b) (hf : FiniteDiff 2 f) :
     FiniteDiff 2 (fun m => b m * f m) := by
   induction hb generalizing f with
@@ -46,7 +44,7 @@ private theorem fdMul {b f} (hb : FiniteDiff 1 b) (hf : FiniteDiff 2 f) :
     | zero => simpa using (FiniteDiff.zero (c := 2))
     | @step f hf inner =>
       apply FiniteDiff.step
-      convert fdAdd (fdAdd (outer hf) (fdScale 2 (outer (.step hf)))) inner using 1
+      convert fdAdd (outer (fdShift (.step hf))) inner using 1
       funext m
       simp [diff]
       ring
@@ -96,78 +94,48 @@ private theorem coeffFD (s : ℤ) (p : ℤ⟦X⟧) (n : ℕ) :
       Int.cast_id, Nat.sub_zero, Nat.sub_add_eq]
     ring
 
-/-- The integer Newton basis for shift minus two. Each basis vector has weighted sum one. -/
-private def basis (k m : ℕ) : ℤ := (m.choose k : ℤ) * 2 ^ (m-k)
-
-private theorem basisStep (k m : ℕ) :
-    basis (k+1) (m+1) = 2 * basis (k+1) m + basis k m := by
-  by_cases h : k+1 ≤ m
-  · simp only [basis, Nat.choose_succ_succ, Nat.cast_add, Nat.add_sub_add_right]
-    rw [show m-k = m-(k+1)+1 by omega, pow_succ]
-    ring
-  · simp only [basis, Nat.choose_succ_succ, Nat.choose_eq_zero_of_lt (by omega : m < k+1),
-      add_zero, Nat.cast_zero, zero_mul, mul_zero, zero_add, Nat.add_sub_add_right]
-
-private inductive Expansion : (ℕ → ℤ) → Prop
-  | zero : Expansion (fun _ => 0)
-  | term {f} (z : ℤ) (k : ℕ) : Expansion f → Expansion (fun m => z * basis k m + f m)
-
-private theorem primitive {f} (hf : Expansion f) :
-    ∃ g, Expansion g ∧ g 0 = 0 ∧ ∀ m, g (m+1) = 2 * g m + f m := by
-  induction hf with
-  | zero => exact ⟨_, .zero, rfl, by simp⟩
-  | term z k _ ih =>
-    obtain ⟨g,hg,h0,hs⟩ := ih
-    exact ⟨_, .term z (k+1) hg, by simp [basis,h0], fun m => by rw [basisStep, hs]; ring⟩
-
-private theorem expand {f} (hf : FiniteDiff 2 f) : Expansion f := by
-  induction hf with
-  | zero => exact .zero
-  | @step f _ ih =>
-    obtain ⟨g,hg,h0,hs⟩ := primitive ih
-    convert Expansion.term (f 0) 0 hg using 1
+/-- If d is the normalized difference, then d(m)=3u(m+1)-2u(m).
+Summing the triangle inequality bounds all partial sums of |u|. -/
+private theorem recover (f : ℕ → ℤ) (z : ℤ)
+    (h : HasSum (fun m => ((diff 2 f m : ℤ) : ℝ) / 3^(m+1)) (z : ℝ)) :
+    HasSum (fun m => (f m : ℝ) / 3^(m+1)) ((z + f 0 : ℤ) : ℝ) := by
+  let u (m : ℕ) := (f m : ℝ) / 3^(m+1)
+  let d (m : ℕ) := 3*u (m+1) - 2*u m
+  have hd : HasSum d (z : ℝ) := by
+    convert! h using 1
     funext m
-    induction m with
-    | zero => simp [basis,h0]
-    | succ m ih =>
-      rw [hs]
-      simp only [basis, Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero, pow_succ] at *
-      simp only [diff] at *
-      linarith
-
-private theorem basisSum (k : ℕ) : HasSum (fun m => (basis k m : ℝ) / 3^(m+1)) 1 := by
-  rw [← hasSum_nat_add_iff' k]
-  have h := (hasSum_choose_mul_geometric_of_norm_lt_one k (r := (2/3 : ℝ)) (by norm_num)).mul_right
-    (1 / 3^(k+1))
-  have hzero : (∑ i ∈ range k, (basis k i : ℝ) / 3^(i+1)) = 0 := by
-    apply sum_eq_zero
-    intro i hi
-    simp [basis, Nat.choose_eq_zero_of_lt (mem_range.mp hi)]
-  rw [hzero, sub_zero]
-  convert! h using 1
-  · funext m
-    simp only [basis, Nat.add_sub_cancel, Int.cast_mul, Int.cast_natCast, Int.cast_pow,
-      Int.cast_ofNat, div_pow]
-    rw [show m+k+1 = m+(k+1) by omega, pow_add]
+    simp only [d,u,diff,Int.cast_sub,Int.cast_mul,Int.cast_ofNat,pow_succ]
     ring
-  · rw [show (1:ℝ) - 2/3 = 1/3 by norm_num, div_pow, one_pow]
-    field_simp
+  have hu : Summable u := by
+    apply Summable.of_abs
+    refine summable_of_sum_range_le (fun i => abs_nonneg _)
+      (c := 3*|u 0| + ∑' i, |d i|) ?_
+    intro m
+    have bound (i : ℕ) : 3*|u (i+1)| ≤ |d i| + 2*|u i| := by
+      have hsum := abs_add_le (d i) (2*u i)
+      rw [show d i + 2*u i = 3*u (i+1) by simp [d], abs_mul, abs_mul 2] at hsum
+      norm_num at hsum
+      exact hsum
+    have b := sum_le_sum (s:=range m) (fun i _ => bound i)
+    rw [← mul_sum, sum_add_distrib, ← mul_sum] at b
+    have e := sum_range_succ' (fun i => |u i|) m
+    rw [sum_range_succ] at e
+    have tail := hd.summable.abs.sum_le_tsum (range m) (fun _ _ => abs_nonneg _)
+    linarith [abs_nonneg (u m)]
+  have hs := (hasSum_nat_add_iff' 1).mpr hu.hasSum
+  rw [sum_range_one] at hs
+  have eq := hd.unique ((hs.mul_left 3).sub (hu.hasSum.mul_left 2))
+  have h0 : 3*u 0 = f 0 := by simp [u]; ring
+  rw [Int.cast_add,show (z:ℝ) + f 0 = ∑' i, u i by linarith]
+  exact hu.hasSum
 
 private theorem integerSum {f} (hf : FiniteDiff 2 f) :
     ∃ z : ℤ, HasSum (fun m => (f m : ℝ) / 3^(m+1)) (z : ℝ) := by
-  have he := expand hf
-  clear hf
-  induction he with
+  induction hf with
   | zero => exact ⟨0, by simp⟩
-  | term z k _ ih =>
-    obtain ⟨v,h⟩ := ih
-    refine ⟨z+v, ?_⟩
-    convert! ((basisSum k).mul_left (z : ℝ)).add h using 1
-    · funext m
-      push_cast
-      ring
-    · push_cast
-      ring
+  | step _ ih =>
+    obtain ⟨z,hz⟩ := ih
+    exact ⟨_,recover _ z hz⟩
 
 private noncomputable abbrev A := prodSeries 1 1
 private noncomputable abbrev Q : ℤ⟦X⟧ := 1 + X
@@ -226,15 +194,13 @@ private theorem extInitial (n : ℕ) :
 
 private theorem firstSum :
     HasSum (fun m => ((coeff 0 (A m) : ℤ) : ℝ) / 3^(m+1)) 1 := by
-  have h (m : ℕ) : coeff 0 (A m) = 2^m := by
-    induction m with
-    | zero => simp [A, prodSeries]
-    | succ m ih =>
-      change coeff 0 ((1 + binomialSeries ℤ ((m : ℤ)+1)) * A m) = _
-      simp only [coeff_mul, Nat.antidiagonal_zero, sum_singleton, map_add,
-        binomialSeries_coeff, Ring.choose_zero_right, one_smul, coeff_zero_one, ih, pow_succ]
-      ring
-  simpa only [h, basis, Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero] using basisSum 0
+  have hz : diff 2 (fun m => coeff 0 (A m)) = fun _ => 0 := by
+    funext m
+    change coeff 0 ((1 + binomialSeries ℤ ((m:ℤ)+1)) * A m) - 2*coeff 0 (A m) = 0
+    simp only [coeff_zero_eq_constantCoeff,map_mul,map_add,map_one,binomialSeries_constantCoeff]
+    ring
+  have h := recover (fun m => coeff 0 (A m)) 0 (by rw [hz];simp)
+  simpa [show A 0 = 1 from rfl] using h
 
 /-- Starting the product two places earlier gives an integral sum, hence a multiple of nine
 after shifting back. The two prefix terms contribute only in degrees zero and one. -/
@@ -259,12 +225,6 @@ private theorem congrStep (n : ℕ) (u v : ℤ)
   · exact_mod_cast (show (9:ℝ)*w = 4*v+2*u+4 by linarith)
   · exact_mod_cast (show (9:ℝ)*w = 4*v+2*u+0 by linarith)
 
-private theorem nextResidue (u v w : ℤ) (hu : u % 9 = 3) (hw : 9*w = 4*v + 2*u) :
-    v % 9 = 3 := by
-  have h : u = 9*(u/9)+3 := by omega
-  have e : v = 9*(7*w-14*(u/9)-3*v-5)+3 := by linarith
-  omega
-
 end OMA.Hanna
 
 open OMA.Hanna PowerSeries OMA.S_oeis_a338278 in
@@ -282,7 +242,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a338278.main := by
     | succ n ih =>
       obtain ⟨w,hw⟩ := congrStep (n+1) _ _ (hz (n+1)) (hz (n+2))
       change 9*w = 4 * z (n+1+1) + 2*z (n+1) + 0 at hw
-      exact nextResidue _ _ _ ih (by simpa only [add_zero] using hw)
+      omega
   intro n hn
   have he := hz n
   simp only [ordinaryCoeff, Int.cast_natCast] at he

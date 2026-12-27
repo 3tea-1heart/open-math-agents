@@ -6,6 +6,10 @@ import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
+-- Source: https://oeis.org/A303563
+-- Credit: @Solitude1312 (original proof, PR #26451)
+-- Based on the shorter proof in PR #234592 by @Pierren393.
+-- Credit: @StarrySky123123 (shortening of the existing diagonal proof)
 open PowerSeries
 open scoped Classical
 
@@ -20,19 +24,22 @@ private noncomputable def B : PowerSeries (ZMod 2) :=
   mk fun n => if n = 0 ∨ ∃ k : ℕ, n = 2 ^ k then 1 else 0
 
 private lemma b_eq : B = B ^ 2 + X := by
+  -- Split the binary support once, before testing the two residue classes.
+  have splitPow (n : ℕ) : (∃ k : ℕ, n = 2^k) ↔ n = 1 ∨ ∃ k : ℕ, n = 2 * 2^k := by
+    constructor
+    · rintro ⟨_ | k,rfl⟩
+      · exact .inl rfl
+      · exact .inr ⟨k,pow_succ' _ _⟩
+    · rintro (rfl | ⟨k,rfl⟩)
+      · exact ⟨0,rfl⟩
+      · exact ⟨k+1,(pow_succ' _ _).symm⟩
   ext n
+  rw [map_add,sq_exp,coeff_X]
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · rw [map_add, sq_exp, coeff_expand_mul, coeff_X, if_neg (by omega), add_zero]
-    simp only [B, coeff_mk]
-    congr 1; exact propext ⟨fun h => h.elim (fun _ => Or.inl (by omega)) fun ⟨k, hk⟩ => by
-      rcases k with _ | k; · simp at hk
-      · rw [pow_succ'] at hk; exact Or.inr ⟨k, by omega⟩,
-      fun h => h.elim (fun _ => Or.inl (by omega)) fun ⟨k, hk⟩ => Or.inr ⟨k + 1, by rw [pow_succ', hk]⟩⟩
-  · rw [map_add, sq_exp, coeff_expand_of_not_dvd (h := by omega), zero_add, coeff_X]
-    simp only [B, coeff_mk]
-    congr 1; exact propext ⟨fun h => h.elim (fun _ => by omega) fun ⟨k, hk⟩ => by
-      rcases k with _ | k; · exact hk
-      · rw [pow_succ'] at hk; omega, fun h => Or.inr ⟨0, h⟩⟩
+  · rw [coeff_expand_mul]
+    simp [B,splitPow (2*m), show 2*m ≠ 1 by omega]
+  · rw [coeff_expand_of_not_dvd (h := by omega)]
+    simp [B,splitPow (2*m+1), show ∀ k : ℕ, 2*m+1 ≠ 2*2^k by intros; omega]
 
 private lemma odd_pow (e : ℕ) : B ^ (2 * e + 1) = (B ^ (e + 1)) ^ 2 + X * (B ^ e) ^ 2 := by
   rw [pow_succ, mul_comm 2 e, pow_mul, mul_comm, pow_succ B e, mul_pow]
@@ -43,7 +50,7 @@ private lemma diag_odd (m q : ℕ) (hm : 0 < m) (hq : Odd q) : (B ^ (m * q + 1))
   | h m ih =>
     rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
     · obtain ⟨j, rfl⟩ : ∃ a, j = a + 1 := ⟨j - 1, by omega⟩
-      rw [show 2 * (j + 1) * q + 1 = 2 * ((j + 1) * q) + 1 by ring, odd_pow, map_add, sq_exp,
+      rw [mul_assoc, odd_pow, map_add, sq_exp,
         coeff_expand_mul, show 2 * (j + 1) = (2 * j + 1) + 1 by omega, coeff_succ_X_mul, sq_exp,
         coeff_expand_of_not_dvd (h := by omega), add_zero]
       exact ih (j + 1) (by omega) (by omega)
@@ -56,13 +63,12 @@ theorem parity (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 :
   have h0 : recipCoeff 0 = 1 := by rw [recipCoeff]; decide
   have hid : (mk recipCoeff).map φ = B := by
     let F := (mk recipCoeff).map φ
-    have f0 : F.constantCoeff = 1 := by simp [F, ← coeff_zero_eq_constantCoeff_apply, h0]
     have b0 : B.constantCoeff = 1 := by simp [B, ← coeff_zero_eq_constantCoeff_apply]
     change F = B; ext m
     induction m using Nat.strong_induction_on with
     | h m ih =>
       rcases m with _ | _ | r
-      · simpa [coeff_zero_eq_constantCoeff] using f0.trans b0.symm
+      · simp [F, B, h0]
       · have h1 : recipCoeff 1 = -1 := by rw [recipCoeff]; decide
         simp [F, B, h1, show ∃ k : ℕ, 1 = 2 ^ k from ⟨0, rfl⟩]
       · set m := r + 2
@@ -73,15 +79,13 @@ theorem parity (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 :
           rw [coeff_derivative, mul_assoc, show (e : PowerSeries ℤ) = C (e : ℤ) by simp, coeff_C_mul] at hd
           refine ⟨(P ^ e).coeff m - ((r : ℤ) + 3) * (P ^ (e - 1) * derivative ℤ P).coeff (r + 1), ?_⟩
           dsimp [e, m] at hd ⊢; linear_combination -((r : ℤ) + 3) * hd
-        have he : ((e : ℕ) : ZMod 2) = 1 := by
-          rcases Nat.even_or_odd' m with ⟨j, hm | hm⟩ <;> simp [e, hm, show (2 : ZMod 2) = 0 by decide]; decide
-        have hF : F.coeff m = -((P.map φ ^ e).coeff m) := by
-          have hex := congrArg φ (Int.ediv_mul_cancel (dvd_neg.mpr hdiv))
-          have hrec : recipCoeff m = -((P ^ e).coeff m) / ((m : ℤ) ^ 2 + m + 1) := by
-            conv_lhs => rw [recipCoeff]
-            simp [P, e, show ¬m < 2 by omega]; rfl
-          rw [← hrec, map_mul, show φ ((m : ℤ) ^ 2 + m + 1) = 1 by exact_mod_cast he, mul_one] at hex
-          simpa [F, ← map_pow, coeff_map] using hex
+        have he : (e : ZMod 2) = 1 := by simp [e,ZMod.pow_card,CharTwo.add_self_eq_zero]
+        have hF : F.coeff m = (P.map φ ^ e).coeff m := by
+          have hr : recipCoeff m * (e : ℤ) = -((P ^ e).coeff m) := by
+            conv_lhs => lhs; rw [recipCoeff]
+            simp only [show ¬ m < 2 by omega, ↓reduceIte, e, Nat.cast_add, Nat.cast_pow, Nat.cast_one]
+            exact Int.ediv_mul_cancel (dvd_neg.mpr hdiv)
+          simpa [F,φ,he,← map_pow] using congrArg φ hr
         have hB : (B ^ e).coeff m = 0 := by
           dsimp [e]
           rcases Nat.even_or_odd' m with ⟨j, hm | hm⟩
@@ -97,12 +101,13 @@ theorem parity (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n = 2 ^ k - 1 :
         have sh (U : PowerSeries (ZMod 2)) : (X ^ m * U).coeff m = U.constantCoeff := by
           simpa [coeff_zero_eq_constantCoeff] using coeff_X_pow_mul U m 0
         have q0 : Q.constantCoeff = 1 := by simp [Q, P, ← coeff_zero_eq_constantCoeff_apply, h0]
-        have hd : (B ^ e).coeff m - (Q ^ e).coeff m = (e : ZMod 2) * (B.coeff m - Q.coeff m) := by
-          rw [← map_sub, ← (Commute.all B Q).mul_geom_sum₂ e, hT, mul_assoc, sh, map_mul,
-            show constantCoeff (∑ i ∈ Finset.range e, B ^ i * Q ^ (e - 1 - i)) = e by simp [b0, q0],
-            show B.coeff m - Q.coeff m = T.constantCoeff by rw [← map_sub, hT, sh], mul_comm]
-        rw [hB, he, show Q.coeff m = 0 by simp [Q, P], zero_sub, sub_zero, one_mul] at hd
-        exact hF.trans hd
+        -- The geometric quotient has constant coefficient e = 1 modulo 2.
+        have hd := congrArg (coeff (R := ZMod 2) m) ((Commute.all B Q).mul_geom_sum₂ e)
+        rw [hT, mul_assoc, sh, map_mul, map_sub, hB, zero_sub] at hd
+        have ht := congrArg (coeff (R := ZMod 2) m) hT
+        rw [map_sub, show Q.coeff m = 0 by simp [Q,P], sub_zero, sh] at ht
+        simp [b0,q0,he,← ht] at hd
+        exact hF.trans hd.symm
   let A := series.map φ
   have hinv : A * B = 1 := by
     rw [← hid]; dsimp [A]; rw [← map_mul,
