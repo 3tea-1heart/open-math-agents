@@ -459,6 +459,7 @@ theorem a_poly (n : ℕ) : (a (n + 1) : ℚ) = (23 / 360) * ((n : ℚ) + 1) ^ 6
   rw [ch1, ch2, ch3, ch4, ch5, ch6]
   ring
 
+open PowerSeries in
 theorem gf_aux (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 22) (h2 : f 2 = 158) (h3 : f 3 = 666)
     (h4 : f 4 = 2111) (h5 : f 5 = 5548) (h6 : f 6 = 12752) (h7 : f 7 = 26494)
     (hr : ∀ n, f (n + 8) = 7 * f (n + 7) - 21 * f (n + 6) + 35 * f (n + 5) - 35 * f (n + 4)
@@ -466,48 +467,11 @@ theorem gf_aux (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 22) (h2 : f 2 = 158)
     PowerSeries.mk f * (1 - PowerSeries.X) ^ 7 =
       PowerSeries.X * (22 + 4 * PowerSeries.X + 22 * PowerSeries.X ^ 2 - 3 * PowerSeries.X ^ 3
         - 3 * PowerSeries.X ^ 4 + 5 * PowerSeries.X ^ 5 - PowerSeries.X ^ 6) := by
-  have c3 : (PowerSeries.C (3 : ℚ) : PowerSeries ℚ) = 3 := map_ofNat _ 3
-  have c4 : (PowerSeries.C (4 : ℚ) : PowerSeries ℚ) = 4 := map_ofNat _ 4
-  have c5 : (PowerSeries.C (5 : ℚ) : PowerSeries ℚ) = 5 := map_ofNat _ 5
-  have c7 : (PowerSeries.C (7 : ℚ) : PowerSeries ℚ) = 7 := map_ofNat _ 7
-  have c21 : (PowerSeries.C (21 : ℚ) : PowerSeries ℚ) = 21 := map_ofNat _ 21
-  have c22 : (PowerSeries.C (22 : ℚ) : PowerSeries ℚ) = 22 := map_ofNat _ 22
-  have c35 : (PowerSeries.C (35 : ℚ) : PowerSeries ℚ) = 35 := map_ofNat _ 35
-  have e1 : PowerSeries.mk f * (1 - PowerSeries.X) ^ 7
-      = PowerSeries.mk f - PowerSeries.C (7 : ℚ) * (PowerSeries.X ^ 1 * PowerSeries.mk f)
-        + PowerSeries.C (21 : ℚ) * (PowerSeries.X ^ 2 * PowerSeries.mk f)
-        - PowerSeries.C (35 : ℚ) * (PowerSeries.X ^ 3 * PowerSeries.mk f)
-        + PowerSeries.C (35 : ℚ) * (PowerSeries.X ^ 4 * PowerSeries.mk f)
-        - PowerSeries.C (21 : ℚ) * (PowerSeries.X ^ 5 * PowerSeries.mk f)
-        + PowerSeries.C (7 : ℚ) * (PowerSeries.X ^ 6 * PowerSeries.mk f)
-        - PowerSeries.X ^ 7 * PowerSeries.mk f := by
-    rw [c7, c21, c35]
-    ring
-  have e2 : (PowerSeries.X : PowerSeries ℚ) * (22 + 4 * PowerSeries.X + 22 * PowerSeries.X ^ 2
-        - 3 * PowerSeries.X ^ 3 - 3 * PowerSeries.X ^ 4 + 5 * PowerSeries.X ^ 5
-        - PowerSeries.X ^ 6)
-      = PowerSeries.C (22 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 2
-        + PowerSeries.C (22 : ℚ) * PowerSeries.X ^ 3 - PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 4
-        - PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 5 + PowerSeries.C (5 : ℚ) * PowerSeries.X ^ 6
-        - PowerSeries.X ^ 7 := by
-    rw [c3, c4, c5, c22]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
-  · norm_num [h0]
-  · norm_num [h0, h1]
-  · norm_num [h0, h1, h2]
-  · norm_num [h0, h1, h2, h3]
-  · norm_num [h0, h1, h2, h3, h4]
-  · norm_num [h0, h1, h2, h3, h4, h5]
-  · norm_num [h0, h1, h2, h3, h4, h5, h6]
-  · norm_num [h0, h1, h2, h3, h4, h5, h6, h7]
-  · have h := hr n
-    simp
-    linarith
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul,
+        coeff_X_pow, coeff_mul_X_pow'] <;>
+      simp [coeff_X, coeff_succ_mul_X, h0, h1, h2, h3, h4, h5, h6, h7, hr] <;> ring
 
 end A223913
 

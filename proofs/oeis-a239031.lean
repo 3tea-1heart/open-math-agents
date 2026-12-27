@@ -319,24 +319,14 @@ theorem recur : ∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 1) - 10 * a (n -
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       (1 - X) ^ 5 = X * (4 - 9 * X + 13 * X ^ 2 - 11 * X ^ 3 + 5 * X ^ 4) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 5 = A - A * X ^ 1 * C 5 + A * X ^ 2 * C 10 - A * X ^ 3 * C 10 + A * X ^ 4 * C 5 - A * X ^ 5 := by
-    rw [show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (10 : ℚ) : ℚ⟦X⟧) = 10 from map_ofNat C 10]
-    ring
-  have e2 : (X * (4 - 9 * X + 13 * X ^ 2 - 11 * X ^ 3 + 5 * X ^ 4) : ℚ⟦X⟧) = X ^ 1 * C 4 - X ^ 2 * C 9 + X ^ 3 * C 13 - X ^ 4 * C 11 + X ^ 5 * C 5 := by
-    rw [show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4, show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9, show (C (11 : ℚ) : ℚ⟦X⟧) = 11 from map_ofNat C 11, show (C (13 : ℚ) : ℚ⟦X⟧) = 13 from map_ofNat C 13]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | n
-  all_goals try (solve | simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num)
-  · have hz := a_rec_z n
-    have hq : (a (n + 6) : ℚ) + 5 * (a (n + 2) : ℚ) + 10 * (a (n + 4) : ℚ) = (a (n + 1) : ℚ) + 10 * (a (n + 3) : ℚ) + 5 * (a (n + 5) : ℚ) := by
-      exact_mod_cast hz
-    simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd]
-    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-    linear_combination hq
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_1, a_2, a_3, a_4, a_5] <;> norm_num
+  have h := a_rec_z n
+  qify at h
+  linear_combination h
+
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :

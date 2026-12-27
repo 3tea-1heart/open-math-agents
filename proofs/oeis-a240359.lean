@@ -696,86 +696,14 @@ theorem recur : ∀ n : ℕ, 13 < n → (a n : ℤ) = 9 * a (n - 1) - 36 * a (n 
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       (1 - X) ^ 9 = X * (4 - 21 * X + 52 * X ^ 2 - 72 * X ^ 3 + 54 * X ^ 4 - 8 * X ^ 5 - 32 * X ^ 6 + 55 * X ^ 7 - 67 * X ^ 8 + 66 * X ^ 9 - 46 * X ^ 10 + 20 * X ^ 11 - 4 * X ^ 12) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 9 = A - A * X ^ 1 * C 9 + A * X ^ 2 * C 36 - A * X ^ 3 * C 84 + A * X ^ 4 * C 126 - A * X ^ 5 * C 126 + A * X ^ 6 * C 84 - A * X ^ 7 * C 36 + A * X ^ 8 * C 9 - A * X ^ 9 := by
-    rw [show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9, show (C (36 : ℚ) : ℚ⟦X⟧) = 36 from map_ofNat C 36, show (C (84 : ℚ) : ℚ⟦X⟧) = 84 from map_ofNat C 84, show (C (126 : ℚ) : ℚ⟦X⟧) = 126 from map_ofNat C 126]
-    ring
-  have e2 : (X * (4 - 21 * X + 52 * X ^ 2 - 72 * X ^ 3 + 54 * X ^ 4 - 8 * X ^ 5 - 32 * X ^ 6 + 55 * X ^ 7 - 67 * X ^ 8 + 66 * X ^ 9 - 46 * X ^ 10 + 20 * X ^ 11 - 4 * X ^ 12) : ℚ⟦X⟧) = X ^ 1 * C 4 - X ^ 2 * C 21 + X ^ 3 * C 52 - X ^ 4 * C 72 + X ^ 5 * C 54 - X ^ 6 * C 8 - X ^ 7 * C 32 + X ^ 8 * C 55 - X ^ 9 * C 67 + X ^ 10 * C 66 - X ^ 11 * C 46 + X ^ 12 * C 20 - X ^ 13 * C 4 := by
-    rw [show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4, show (C (8 : ℚ) : ℚ⟦X⟧) = 8 from map_ofNat C 8, show (C (20 : ℚ) : ℚ⟦X⟧) = 20 from map_ofNat C 20, show (C (21 : ℚ) : ℚ⟦X⟧) = 21 from map_ofNat C 21, show (C (32 : ℚ) : ℚ⟦X⟧) = 32 from map_ofNat C 32, show (C (46 : ℚ) : ℚ⟦X⟧) = 46 from map_ofNat C 46, show (C (52 : ℚ) : ℚ⟦X⟧) = 52 from map_ofNat C 52, show (C (54 : ℚ) : ℚ⟦X⟧) = 54 from map_ofNat C 54, show (C (55 : ℚ) : ℚ⟦X⟧) = 55 from map_ofNat C 55, show (C (66 : ℚ) : ℚ⟦X⟧) = 66 from map_ofNat C 66, show (C (67 : ℚ) : ℚ⟦X⟧) = 67 from map_ofNat C 67, show (C (72 : ℚ) : ℚ⟦X⟧) = 72 from map_ofNat C 72]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 14) : ℚ) + 9 * (a (n + 0 + 6) : ℚ) + 84 * (a (n + 0 + 8) : ℚ) + 126 * (a (n + 0 + 10) : ℚ) + 36 * (a (n + 0 + 12) : ℚ) = (a (n + 0 + 5) : ℚ) + 36 * (a (n + 0 + 7) : ℚ) + 126 * (a (n + 0 + 9) : ℚ) + 84 * (a (n + 0 + 11) : ℚ) + 9 * (a (n + 0 + 13) : ℚ) := by
-      exact_mod_cast hz
-    simp only [show n + 0 + 14 = n + 14 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 10 = n + 10 by omega, show n + 0 + 12 = n + 12 by omega, show n + 0 + 5 = n + 5 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega, show n + 0 + 11 = n + 11 by omega, show n + 0 + 13 = n + 13 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 14 = 0) by omega,
-      show 1 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 1 = 0) by omega,
-      show n + 14 - 1 = n + 13 by omega,
-      show ¬ (n + 13 = 0) by omega,
-      show 2 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 2 = 0) by omega,
-      show n + 14 - 2 = n + 12 by omega,
-      show ¬ (n + 12 = 0) by omega,
-      show 3 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 3 = 0) by omega,
-      show n + 14 - 3 = n + 11 by omega,
-      show ¬ (n + 11 = 0) by omega,
-      show 4 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 4 = 0) by omega,
-      show n + 14 - 4 = n + 10 by omega,
-      show ¬ (n + 10 = 0) by omega,
-      show 5 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 5 = 0) by omega,
-      show n + 14 - 5 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 6 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 6 = 0) by omega,
-      show n + 14 - 6 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 7 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 7 = 0) by omega,
-      show n + 14 - 7 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 8 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 8 = 0) by omega,
-      show n + 14 - 8 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 9 ≤ n + 14 by omega,
-      show ¬ (n + 14 - 9 = 0) by omega,
-      show n + 14 - 9 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show ¬ (n + 14 = 1) by omega,
-      show ¬ (n + 14 = 2) by omega,
-      show ¬ (n + 14 = 3) by omega,
-      show ¬ (n + 14 = 4) by omega,
-      show ¬ (n + 14 = 5) by omega,
-      show ¬ (n + 14 = 6) by omega,
-      show ¬ (n + 14 = 7) by omega,
-      show ¬ (n + 14 = 8) by omega,
-      show ¬ (n + 14 = 9) by omega,
-      show ¬ (n + 14 = 10) by omega,
-      show ¬ (n + 14 = 11) by omega,
-      show ¬ (n + 14 = 12) by omega,
-      show ¬ (n + 14 = 13) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13] <;> norm_num
+  have h := a_rec_z n
+  qify at h
+  linear_combination h
+
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :

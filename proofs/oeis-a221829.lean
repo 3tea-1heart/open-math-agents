@@ -528,45 +528,36 @@ private theorem cv_rec (n : ℕ) : ∀ i, cv (n + 4) i + 2 * cv (n + 2) i = 5 * 
       5 * ∑ j, T i j * cv (n + 3) j
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [show T i j * cv (n + 4) j + 2 * (T i j * cv (n + 2) j) =
-      T i j * (cv (n + 4) j + 2 * cv (n + 2) j) by ring, ih j]
-    ring
+    rw [mul_left_comm _ (T i j), ← mul_add, ih, mul_left_comm]
 
 private def f7 (x : ℕ) : Fin 7 := ⟨x % 7, Nat.mod_lt _ (by norm_num)⟩
 
 private theorem card_img (m : ℕ) : a (m + 1) = (Finset.univ.filter fun w : Fin (m + 1) → L =>
     ∃ mv, valid (m + 1) mv ∧ ∀ i, tr (occ (m + 1) mv i) = val (w i)).card := by
   unfold a
-  apply Finset.card_nbij'
-    (fun (z : Fin (m + 1) → Fin 2 → ℕ) i => (f7 (z i 0), f7 (z i 1)))
-    (fun (w : Fin (m + 1) → L) i j => ![((w i).1 : ℕ), ((w i).2 : ℕ)] j)
+  apply Finset.card_nbij (fun z i => (f7 (z i 0), f7 (z i 1)))
   · intro z hz
-    rw [Finset.mem_coe] at hz
     obtain ⟨mv, hmv, rfl⟩ := Finset.mem_image.1 hz
-    rw [Finset.mem_coe, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, mv, (Finset.mem_filter.1 hmv).2, fun i => ?_⟩
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, mv, (Finset.mem_filter.1 hmv).2, fun i => ?_⟩
     have h := occ_le m mv i
     simp only [tr, val, f7, Prod.mk.injEq]
     omega
-  · intro w hw
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hw
-    obtain ⟨mv, hmv, h⟩ := hw
-    rw [Finset.mem_coe]
-    have he : (fun i j => ![((w i).1 : ℕ), ((w i).2 : ℕ)] j) = occ (m + 1) mv :=
-      funext fun i => funext fun j => by
-        have := h i
-        simp only [tr, val, Prod.mk.injEq] at this
-        fin_cases j <;> simp [this.1, this.2]
-    exact Finset.mem_image.2 ⟨mv, by simpa using hmv, he.symm⟩
-  · intro z hz
-    rw [Finset.mem_coe] at hz
-    obtain ⟨mv, hmv, rfl⟩ := Finset.mem_image.1 hz
+  · intro z hz y hy e
+    obtain ⟨u, -, rfl⟩ := Finset.mem_image.1 hz
+    obtain ⟨v, -, rfl⟩ := Finset.mem_image.1 hy
     funext i j
-    have h := occ_le m mv i
-    fin_cases j <;> simp [f7] <;> omega
-  · intro w _
+    have h := congrFun e i
+    have hu := occ_le m u i
+    have hv := occ_le m v i
+    simp only [Prod.mk.injEq, Fin.ext_iff, f7] at h
+    fin_cases j <;> simp <;> omega
+  · intro w hw
+    obtain ⟨mv, hmv, h⟩ := (Finset.mem_filter.1 hw).2
+    refine ⟨_, Finset.mem_image_of_mem _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hmv⟩), ?_⟩
     funext i
-    ext <;> simp [f7, Nat.mod_eq_of_lt (Fin.isLt _)]
+    have hv := h i
+    simp only [tr, val, Prod.mk.injEq] at hv
+    simp [Prod.ext_iff, Fin.ext_iff, f7, hv]
 
 private theorem start_iff (ws : List V) :
     (∃ r0, ok r0 ∧ U r0 = 0 ∧ RunFrom (H r0, r0) ws) ↔ AccS (SS 0) ws := by
@@ -598,29 +589,14 @@ private theorem a_rec (m : ℕ) : a (m + 5) + 2 * a (m + 3) = 5 * a (m + 4) := b
 private theorem gf :
     (1 - 5 * X + 2 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X ^ 2 * (3 + X - X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 5 * X + 2 * X ^ 2) * s =
-      s - (s * C (5 : ℤ)) * X ^ 1 + (s * C (2 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X ^ 2 * (3 + X - X ^ 2) : PowerSeries ℤ) =
-      C (3 : ℤ) * X ^ 2 + C (1 : ℤ) * X ^ 3 - C (1 : ℤ) * X ^ 4 := by
-    simp only [map_ofNat, map_one]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_ | _ | _ | _ | _ | m) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a1, a2, a3, a4]
+  have h := a_rec m
+  norm_num [Nat.add_assoc]
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   (((5 - Real.sqrt 17) / 2) ^ n * (-7 + Real.sqrt 17) +
@@ -638,35 +614,24 @@ private theorem R_eq (n : ℕ) : (2 : ℝ) ^ (-4 - (n : ℤ)) * ((5 - Real.sqrt 
 
 private theorem R_rec (j : ℕ) : R (j + 2) = 5 * R (j + 1) - 2 * R j := by
   have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hx : ((5 - Real.sqrt 17) / 2) ^ (j + 2) =
-      5 * ((5 - Real.sqrt 17) / 2) ^ (j + 1) - 2 * ((5 - Real.sqrt 17) / 2) ^ j := by
-    linear_combination ((5 - Real.sqrt 17) / 2) ^ j * hs / 4
-  have hy : ((5 + Real.sqrt 17) / 2) ^ (j + 2) =
-      5 * ((5 + Real.sqrt 17) / 2) ^ (j + 1) - 2 * ((5 + Real.sqrt 17) / 2) ^ j := by
-    linear_combination ((5 + Real.sqrt 17) / 2) ^ j * hs / 4
-  unfold R
-  rw [hx, hy]
-  ring
+  simp only [R, pow_add]
+  field_simp
+  grind
 
 private theorem closed (m : ℕ) : (a (m + 3) : ℝ) = R (m + 3) ∧ (a (m + 4) : ℝ) = R (m + 4) := by
   have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hp : (0 : ℝ) < Real.sqrt 17 := by positivity
   induction m with
   | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a3, R, eq_div_iff (by positivity)]; push_cast
-      linear_combination (-11 * Real.sqrt 17 / 2) * hs
-    · rw [a4, R, eq_div_iff (by positivity)]; push_cast
-      linear_combination (-(Real.sqrt 17 * (Real.sqrt 17 ^ 2 + 307)) / 8) * hs
+    norm_num [a1, a2, a3, a4, R]
+    all_goals field_simp
+    all_goals grind
   | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 5) : ℝ) + 2 * (a (m + 3) : ℝ) = 5 * (a (m + 4) : ℝ) := by
-      exact_mod_cast a_rec m
-    have e := R_rec (m + 3)
-    rw [show m + 1 + 4 = m + 5 by ring, show m + 3 + 2 = m + 5 by ring,
-      show m + 3 + 1 = m + 4 by ring] at *
-    rw [e]
+    refine ⟨ih.2, ?_⟩
+    have h := a_rec m
+    rify at h
+    have r := R_rec (m + 3)
+    norm_num [Nat.add_assoc] at r ⊢
+    rcases ih with ⟨h1, h2⟩
     linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a221829.main := by

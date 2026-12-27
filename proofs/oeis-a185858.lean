@@ -25,42 +25,68 @@ private theorem valid_iff (n : ℕ) (A : Fin (n + 2) → Row) : valid n A ↔ VV
     · rw [← h1]; exact h i (by omega)
     · rw [← h1]; exact (h i' (by omega)).symm
 
--- The trace of the first subblock of three given rows.
-private def tr (r c d : Row) : ℕ := (r 0).val + (c 1).val + (d 2).val
 
-private theorem entry_shift {k : ℕ} (r : Row) (y : Fin (k + 2) → Row) (i j : ℕ) :
-    entry (Fin.cons r y : Fin (k + 1 + 2) → Row) (i + 1) j = entry y i j := by
-  unfold entry
-  by_cases h : i < k + 2 ∧ j < 3
-  · rw [dif_pos (by omega), dif_pos h]; rfl
-  · rw [dif_neg (by omega), dif_neg h]
+-- Rotate each column so that each original diagonal becomes one row.
+private def offset (n : ℕ) (j : Fin 3) : Fin (n+2) := ⟨j.val%(n+2), Nat.mod_lt _ (by omega)⟩
 
-private theorem trace_shift {k : ℕ} (r : Row) (y : Fin (k + 2) → Row) (i j : ℕ) :
-    trace (Fin.cons r y : Fin (k + 1 + 2) → Row) (i + 1) j = trace y i j := by
-  unfold trace
-  rw [show i + 1 + 2 = (i + 2) + 1 by ring, entry_shift, entry_shift, entry_shift]
+private def rot (n : ℕ) : (Fin (n+2) → Row) ≃ (Fin (n+2) → Row) where
+  toFun A i j := A (i+offset n j) j
+  invFun A i j := A (i-offset n j) j
+  left_inv A := by funext i j; simp
+  right_inv A := by funext i j; simp
 
-private theorem trace0 {k : ℕ} (r c d : Row) (w : Fin k → Row) :
-    trace (Fin.cons r (Fin.cons c (Fin.cons d w)) : Fin (k + 1 + 2) → Row) 0 0 = tr r c d := by
-  unfold trace entry
-  rw [dif_pos (by omega), dif_pos (by omega), dif_pos (by omega)]
+private def weight (x : Row) : Fin 4 :=
+  ⟨(x 0).val+(x 1).val+(x 2).val, by omega⟩
+
+private theorem diag {n : ℕ} (A : Fin (n+2) → Row) (i : ℕ) (hi : i < n) :
+    trace A i 0 = (weight (rot n A ⟨i, by omega⟩)).val := by
+  have shift (j : Fin 3) : rot n A ⟨i, by omega⟩ j =
+      A ⟨i+j.val, by omega⟩ j := by
+    change A (⟨i, by omega⟩ + offset n j) j = _
+    congr 1
+    apply Fin.ext
+    simp [Fin.val_add, offset, Nat.mod_eq_of_lt (by omega : j.val < n+2),
+      Nat.mod_eq_of_lt (by omega : i+j.val < n+2)]
+  simp only [weight, trace, entry]
+  rw [shift, shift, shift, dif_pos (by omega), dif_pos (by omega), dif_pos (by omega)]
   rfl
 
-private theorem VV_cons (m : ℕ) (r c d e : Row) (z : Fin m → Row) :
-    VV (m + 2) (Fin.cons r (Fin.cons c (Fin.cons d (Fin.cons e z)))) ↔
-      tr r c d ≠ tr c d e ∧ VV (m + 1) (Fin.cons c (Fin.cons d (Fin.cons e z))) := by
-  unfold VV
+-- The two unused rows account for the 64 empty continuations.
+private def ok (n p : ℕ) (A : Fin (n+2) → Row) : Prop :=
+  (0 < n → p ≠ (weight (A 0)).val) ∧
+  ∀ i : ℕ, ∀ h : i+1 < n, (weight (A ⟨i,by omega⟩)).val ≠
+    (weight (A ⟨i+1,by omega⟩)).val
+
+private noncomputable instance (n p : ℕ) : DecidablePred (ok n p) := Classical.decPred _
+private noncomputable def G (n p : ℕ) := (Finset.univ.filter (ok n p)).card
+
+private theorem card_eq (n : ℕ) : a n = G n 4 / 128 := by
+  have h (A) : valid n A ↔ ok n 4 (rot n A) := by
+    rw [valid_iff]
+    unfold VV ok
+    have low : 4 ≠ (weight (rot n A 0)).val := by omega
+    rw [and_iff_right (fun _ => low)]
+    apply forall_congr'
+    intro i
+    apply forall_congr'
+    intro hi
+    rw [diag _ _ (by omega), diag _ _ hi]
+  unfold a G
+  congr 1
+  exact Finset.card_equiv (rot n) (by intro A; simp [h])
+
+private theorem ok_cons (m p : ℕ) (r : Row) (A : Fin (m+2) → Row) :
+    ok (m+1) p (Fin.cons r A) ↔ p ≠ (weight r).val ∧ ok m (weight r).val A := by
+  unfold ok
+  simp only [Nat.succ_pos, true_implies, Fin.cons_zero]
+  apply and_congr_right
+  intro _
   constructor
   · intro h
-    refine ⟨?_, fun i hi => ?_⟩
-    · have := h 0 (by omega)
-      rwa [trace0, trace_shift, trace0] at this
-    · have := h (i + 1) (by omega)
-      rwa [trace_shift, trace_shift] at this
-  · rintro ⟨h0, h⟩ i hi
-    cases i with
-    | zero => rw [trace0, trace_shift, trace0]; exact h0
-    | succ i => rw [trace_shift, trace_shift]; exact h i (by omega)
+    exact ⟨fun hm => by simpa using h 0 (by omega), fun i hi => h (i+1) (by omega)⟩
+  · rintro ⟨h0,h⟩ (_|i) hi
+    · simpa using h0 (by omega)
+    · exact h i (by omega)
 
 private theorem card_cons {α : Type} [Fintype α] [DecidableEq α] (n : ℕ)
     (P : (Fin (n + 1) → α) → Prop) [DecidablePred P] :
@@ -72,146 +98,65 @@ private theorem card_cons {α : Type} [Fintype α] [DecidableEq α] (n : ℕ)
   simp only [Finset.card_filter]
   congr! 3
 
-private theorem lump {α : Type} [Fintype α] {k : ℕ} (f : α → Fin k) (P : α → Prop)
-    [DecidablePred P] (g : Fin k → ℕ) :
-    ∑ c : α, (if P c then g (f c) else 0) =
-      ∑ j, (Finset.univ.filter fun c => P c ∧ f c = j).card * g j := by
-  rw [← Finset.sum_fiberwise Finset.univ f]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.sum_congr rfl (g := fun c => if P c then g j else 0)
-    (fun c hc => by rw [(Finset.mem_filter.1 hc).2])]
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul,
-    Finset.filter_filter]
-  congr 2
-  ext c
-  simp [and_comm]
 
-private abbrev St := Row × Row × Row
-
-private def Cnd (s : St) (e : Row) : Prop := tr s.1 s.2.1 s.2.2 ≠ tr s.2.1 s.2.2 e
-
-private instance (s : St) : DecidablePred (Cnd s) := fun e => by unfold Cnd; infer_instance
-
--- The class of three consecutive rows: their trace t, the partial trace p of the last two
--- rows and the entry q of the last row that the next two traces see, lumped to 7 classes.
-private def tab : List (Fin 7) :=
-  [2, 0, 5, 5, 4, 6, 1, 3, 0, 2, 4, 6, 6, 4, 2, 0, 3, 1, 6, 4, 5, 5, 0, 2]
-
-private def cls (s : St) : Fin 7 :=
-  tab.getD (6 * tr s.1 s.2.1 s.2.2 + 2 * ((s.2.1 0).val + (s.2.2 1).val) + (s.2.2 0).val) 0
-
-private def T : Fin 7 → Fin 7 → ℕ :=
-  ![![1, 0, 1, 0, 1, 0, 1], ![1, 0, 1, 0, 0, 2, 0], ![1, 1, 1, 1, 0, 0, 0],
-    ![0, 0, 0, 0, 1, 2, 1], ![1, 0, 1, 0, 2, 2, 2], ![2, 1, 2, 1, 1, 0, 1],
-    ![2, 1, 2, 1, 0, 2, 0]]
-
-private def K : Fin 7 → ℕ := ![112, 48, 112, 48, 64, 64, 64]
-
-private theorem hT : ∀ (s : St) (j : Fin 7),
-    (Finset.univ.filter fun e => Cnd s e ∧ cls (s.2.1, s.2.2, e) = j).card = T (cls s) j := by
-  decide +kernel
-
-private theorem hK : ∀ j : Fin 7, (Finset.univ.filter fun s : St => True ∧ cls s = j).card = K j := by
-  decide +kernel
-
-private def g : ℕ → Fin 7 → ℕ
-  | 0 => fun _ => 1
-  | m + 1 => fun k => ∑ i, T k i * g m i
-
-private noncomputable def G (m : ℕ) (s : St) : ℕ :=
-  (Finset.univ.filter fun z : Fin m → Row =>
-    VV (m + 1) (Fin.cons s.1 (Fin.cons s.2.1 (Fin.cons s.2.2 z)))).card
-
-private theorem G_succ (m : ℕ) (s : St) :
-    G (m + 1) s = ∑ e : Row, if Cnd s e then G m (s.2.1, s.2.2, e) else 0 := by
-  rw [G, card_cons]
-  refine Finset.sum_congr rfl fun e _ => ?_
-  simp only [VV_cons]
-  by_cases h : Cnd s e
-  · rw [if_pos h]; simp only [Cnd] at h; simp [h, G]
-  · rw [if_neg h]; simp only [Cnd, not_not] at h; simp [h]
-
-private theorem G_eq (m : ℕ) : ∀ s, G m s = g m (cls s) := by
-  induction m with
-  | zero =>
-    intro s
-    simp [G, VV, g]
-  | succ m ih =>
-    intro s
-    rw [G_succ, Finset.sum_congr rfl (g := fun e => if Cnd s e then
-        g m (cls (s.2.1, s.2.2, e)) else 0) (fun e _ => by rw [ih]),
-      lump (fun e => cls (s.2.1, s.2.2, e)), g]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hT, mul_comm]
-
-private def h (m : ℕ) : ℕ := ∑ j, K j * g m j
-
-private theorem card_eq (m : ℕ) : (Finset.univ.filter (valid (m + 1))).card = h m := by
-  rw [Finset.filter_congr (fun A _ => valid_iff (m + 1) A)]
-  show (Finset.univ.filter fun A : Fin (m + 2 + 1) → Row => VV (m + 1) A).card = h m
-  rw [card_cons]
-  simp only [card_cons (n := m + 1)]
-  simp only [card_cons (n := m)]
-  rw [show (∑ r : Row, ∑ c : Row, ∑ d : Row, (Finset.univ.filter fun z : Fin m → Row =>
-      VV (m + 1) (Fin.cons r (Fin.cons c (Fin.cons d z)))).card) = ∑ s : St, G m s by
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Fintype.sum_prod_type]
-    rfl]
-  rw [Finset.sum_congr rfl (g := fun s => if True then g m (cls s) else 0)
-    (fun s _ => by rw [G_eq, if_pos trivial]), lump, h]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [hK]
-
-private theorem a_succ (m : ℕ) : a (m + 1) = h m / 128 := by
-  rw [a, card_eq]
-
-private theorem h_rec (m : ℕ) : h (m + 2) = 4 * h (m + 1) + 9 * h m := by
-  simp only [h, g, Fin.sum_univ_seven, K, T]
-  simp
+-- A binary triple has weights 0,1,2,3 with multiplicities 1,3,3,1.
+private theorem weighted (f : ℕ → ℕ) :
+    (∑ r : Row, f (weight r).val) = f 0+3*f 1+3*f 2+f 3 := by
+  have mult : ∀ i : Fin 4,
+      (Finset.univ.filter (fun r => weight r = i)).card = ![1,3,3,1] i := by decide +kernel
+  rw [← Finset.sum_fiberwise Finset.univ weight]
+  have fiber (i) : (∑ r ∈ Finset.univ.filter (fun r => weight r = i), f (weight r).val) =
+      ![1,3,3,1] i * f i.val := by
+    rw [Finset.sum_congr rfl (g := fun _ => f i.val)
+      (fun r hr => by rw [(Finset.mem_filter.mp hr).2]), Finset.sum_const, mult, smul_eq_mul]
+  simp_rw [fiber]
+  simp [Fin.sum_univ_succ]
   ring
 
-private theorem h_dvd (m : ℕ) : 128 ∣ h m ∧ 128 ∣ h (m + 1) := by
-  induction m with
-  | zero => exact ⟨⟨4, by decide⟩, ⟨22, by decide⟩⟩
-  | succ m ih =>
-    refine ⟨ih.2, ?_⟩
-    rw [h_rec]
-    exact Nat.dvd_add (Dvd.dvd.mul_left ih.2 _) (Dvd.dvd.mul_left ih.1 _)
+private theorem start (p : ℕ) : G 0 p = 64 := by
+  have e : ok 0 p = fun _ => True := by ext; simp [ok]
+  norm_num [G, e, Row, Fintype.card_fun]
 
-private theorem a_rec (m : ℕ) : a (m + 3) = 4 * a (m + 2) + 9 * a (m + 1) := by
-  rw [a_succ, a_succ, a_succ, h_rec]
-  have h1 := (h_dvd m).1
-  have h2 := (h_dvd m).2
+private theorem step (n p : ℕ) : G (n+1) p =
+    (if p = 0 then 0 else G n 0) + 3*(if p = 1 then 0 else G n 1) +
+    3*(if p = 2 then 0 else G n 2) + (if p = 3 then 0 else G n 3) := by
+  rw [← weighted (fun j => if p = j then 0 else G n j)]
+  unfold G
+  rw [card_cons (n+2)]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  split_ifs with h
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    exact fun A _ ha => ((ok_cons n p r A).mp ha).1 h
+  · congr 1
+    ext A
+    simp [ok_cons, h]
+
+private theorem recG (m : ℕ) : G (m+3) 4 = 4*G (m+2) 4 + 9*G (m+1) 4 := by
+  simp [step]
+  ring
+
+private theorem a1 : a 1 = 4 := by norm_num [card_eq, step, start]
+private theorem a2 : a 2 = 22 := by norm_num [card_eq, step, start]
+
+private theorem a_rec (m : ℕ) : a (m+3) = 4*a (m+2)+9*a (m+1) := by
+  have dvd : 128 ∣ G (m+1) 4 ∧ 128 ∣ G (m+2) 4 := by
+    induction m with
+    | zero => norm_num [step, start]
+    | succ m ih =>
+      refine ⟨ih.2,?_⟩
+      rw [recG]
+      exact Nat.dvd_add (ih.2.mul_left _) (ih.1.mul_left _)
+  rw [card_eq, card_eq, card_eq, recG]
   omega
-
-private theorem a1 : a 1 = 4 := by rw [a_succ]; decide
-private theorem a2 : a 2 = 22 := by rw [a_succ]; decide
-
 
 private theorem gf :
     (1 - 4 * X - 9 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (2 * X * (2 + 3 * X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 4 * X - 9 * X ^ 2) * s =
-      s - (s * C (4 : ℤ)) * X ^ 1 - (s * C (9 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (2 * X * (2 + 3 * X) : PowerSeries ℤ) = C (4 : ℤ) * X ^ 1 + C (6 : ℤ) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
+
   ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ 3 ≤ n) with h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := a_rec m
-    simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-    simp
-    omega
+  rcases n with _|_|_|n <;>
+    simp [← map_ofNat C, -eq_intCast, sub_mul, mul_add, mul_assoc, pow_succ,
+      coeff_X, a1, a2, a_rec]
 
 private noncomputable def R (n : ℕ) : ℝ :=
   ((2 - Real.sqrt 13) ^ n * (-4 + Real.sqrt 13) + (2 + Real.sqrt 13) ^ n * (4 + Real.sqrt 13)) /

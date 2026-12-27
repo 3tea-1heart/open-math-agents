@@ -180,30 +180,15 @@ theorem recurrence (n : ℕ) (hn : 5 < n) :
 /-- Barker's g.f., as A(x) (1 - x)^5 = N(x) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 5 =
     X * (14 - 3 * X + 9 * X ^ 2 - 5 * X ^ 3 + X ^ 4) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 5 =
-      A - C 5 * (A * X ^ 1) + C 10 * (A * X ^ 2) - C 10 * (A * X ^ 3) + C 5 * (A * X ^ 4) - A * X ^
-        5 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (14 - 3 * X + 9 * X ^ 2 - 5 * X ^ 3 + X ^ 4) : ℤ⟦X⟧) =
-      X ^ 1 * C 14 - X ^ 2 * C 3 + X ^ 3 * C 9 - X ^ 4 * C 5 + X ^ 5 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
+  ring_nf
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow']
   rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> simp_all
+  · have v := values
+    interval_cases n <;> simp_all [coeff_X, coeff_succ_mul_X]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
     have h := recurrence (q + 6) (by omega)
-    simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega, show q + 6 - 3 =
-      q + 3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show
-      ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 6 by
-      omega, show 2 ≤ q + 6 by omega, show 3 ≤ q + 6 by omega, show 4 ≤ q + 6 by omega, show 5 ≤ q +
-      6 by omega, show ¬ q + 6 = 1 by omega, show ¬ q + 6 = 2 by omega, show ¬ q + 6 = 3 by omega,
-      show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
+    simp [coeff_X, coeff_succ_mul_X] at h ⊢
     rw [h]
     ring
 

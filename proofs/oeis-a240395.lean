@@ -544,64 +544,14 @@ theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 5 * a (n - 1) - 10 * a (n 
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       (1 - X) ^ 5 = X * (2 + 2 * X - 8 * X ^ 2 + 2 * X ^ 3 + 18 * X ^ 4 - 26 * X ^ 5 + 29 * X ^ 6 - 29 * X ^ 7 + 20 * X ^ 8 - 6 * X ^ 9) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 5 = A - A * X ^ 1 * C 5 + A * X ^ 2 * C 10 - A * X ^ 3 * C 10 + A * X ^ 4 * C 5 - A * X ^ 5 := by
-    rw [show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (10 : ℚ) : ℚ⟦X⟧) = 10 from map_ofNat C 10]
-    ring
-  have e2 : (X * (2 + 2 * X - 8 * X ^ 2 + 2 * X ^ 3 + 18 * X ^ 4 - 26 * X ^ 5 + 29 * X ^ 6 - 29 * X ^ 7 + 20 * X ^ 8 - 6 * X ^ 9) : ℚ⟦X⟧) = X ^ 1 * C 2 + X ^ 2 * C 2 - X ^ 3 * C 8 + X ^ 4 * C 2 + X ^ 5 * C 18 - X ^ 6 * C 26 + X ^ 7 * C 29 - X ^ 8 * C 29 + X ^ 9 * C 20 - X ^ 10 * C 6 := by
-    rw [show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2, show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6, show (C (8 : ℚ) : ℚ⟦X⟧) = 8 from map_ofNat C 8, show (C (18 : ℚ) : ℚ⟦X⟧) = 18 from map_ofNat C 18, show (C (20 : ℚ) : ℚ⟦X⟧) = 20 from map_ofNat C 20, show (C (26 : ℚ) : ℚ⟦X⟧) = 26 from map_ofNat C 26, show (C (29 : ℚ) : ℚ⟦X⟧) = 29 from map_ofNat C 29]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 11) : ℚ) + 5 * (a (n + 0 + 7) : ℚ) + 10 * (a (n + 0 + 9) : ℚ) = (a (n + 0 + 6) : ℚ) + 10 * (a (n + 0 + 8) : ℚ) + 5 * (a (n + 0 + 10) : ℚ) := by
-      exact_mod_cast hz
-    simp only [show n + 0 + 11 = n + 11 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 10 = n + 10 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 11 = 0) by omega,
-      show 1 ≤ n + 11 by omega,
-      show ¬ (n + 11 - 1 = 0) by omega,
-      show n + 11 - 1 = n + 10 by omega,
-      show ¬ (n + 10 = 0) by omega,
-      show 2 ≤ n + 11 by omega,
-      show ¬ (n + 11 - 2 = 0) by omega,
-      show n + 11 - 2 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 3 ≤ n + 11 by omega,
-      show ¬ (n + 11 - 3 = 0) by omega,
-      show n + 11 - 3 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 4 ≤ n + 11 by omega,
-      show ¬ (n + 11 - 4 = 0) by omega,
-      show n + 11 - 4 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 5 ≤ n + 11 by omega,
-      show ¬ (n + 11 - 5 = 0) by omega,
-      show n + 11 - 5 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show ¬ (n + 11 = 1) by omega,
-      show ¬ (n + 11 = 2) by omega,
-      show ¬ (n + 11 = 3) by omega,
-      show ¬ (n + 11 = 4) by omega,
-      show ¬ (n + 11 = 5) by omega,
-      show ¬ (n + 11 = 6) by omega,
-      show ¬ (n + 11 = 7) by omega,
-      show ¬ (n + 11 = 8) by omega,
-      show ¬ (n + 11 = 9) by omega,
-      show ¬ (n + 11 = 10) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
+  have h := a_rec_z n
+  qify at h
+  linear_combination h
+
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :

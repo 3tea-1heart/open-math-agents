@@ -499,47 +499,14 @@ theorem recur : ∀ n : ℕ, 4 < n → (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       (1 - X) ^ 4 = X * (5 - 7 * X + 3 * X ^ 2) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 4 = A - A * X ^ 1 * C 4 + A * X ^ 2 * C 6 - A * X ^ 3 * C 4 + A * X ^ 4 := by
-    rw [show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4, show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6]
-    ring
-  have e2 : (X * (5 - 7 * X + 3 * X ^ 2) : ℚ⟦X⟧) = X ^ 1 * C 5 - X ^ 2 * C 7 + X ^ 3 * C 3 := by
-    rw [show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3, show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (7 : ℚ) : ℚ⟦X⟧) = 7 from map_ofNat C 7]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 5) : ℚ) + (a (n + 0 + 1) : ℚ) + 6 * (a (n + 0 + 3) : ℚ) = 4 * (a (n + 0 + 2) : ℚ) + 4 * (a (n + 0 + 4) : ℚ) := by
-      exact_mod_cast hz
-    simp only [show n + 0 + 5 = n + 5 by omega, show n + 0 + 1 = n + 1 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 2 = n + 2 by omega, show n + 0 + 4 = n + 4 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 5 = 0) by omega,
-      show 1 ≤ n + 5 by omega,
-      show ¬ (n + 5 - 1 = 0) by omega,
-      show n + 5 - 1 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 2 ≤ n + 5 by omega,
-      show ¬ (n + 5 - 2 = 0) by omega,
-      show n + 5 - 2 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 3 ≤ n + 5 by omega,
-      show ¬ (n + 5 - 3 = 0) by omega,
-      show n + 5 - 3 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 4 ≤ n + 5 by omega,
-      show ¬ (n + 5 - 4 = 0) by omega,
-      show n + 5 - 4 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 5 = 1) by omega,
-      show ¬ (n + 5 = 2) by omega,
-      show ¬ (n + 5 = 3) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_1, a_2, a_3, a_4] <;> norm_num
+  have h := a_rec_z n
+  qify at h
+  linear_combination h
+
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :
