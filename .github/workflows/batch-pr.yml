@@ -1241,9 +1241,16 @@ jobs:
           # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
           SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
           SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # how often shard 0 starts the credit sweeps (tools/batch_pr.sh maybe_sweep: the PR batches' sweep, then the site's,
+          # tools/site_batch.sh --sweep, 200 owed rows each); variable, minutes; default 120, as before
+          BATCH_SWEEP_MINUTES: ${{ vars.BATCH_SWEEP_MINUTES || '120' }}
+          # the site's credit sweep on its own clock, in the background of shard 0 (tools/batch_pr.sh); variable, minutes,
+          # 5 to 1440; empty (default): after the PR batches' sweep, every BATCH_SWEEP_MINUTES, as before
+          BATCH_SITE_SWEEP_MINUTES: ${{ vars.BATCH_SITE_SWEEP_MINUTES || '' }}
           # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
-          # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
-          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
+          # minutes, 5 to 1440; default 120, as before). Pinned: empty would follow BATCH_SWEEP_MINUTES, so a faster
+          # sweep would also run the main sync and the purge that often
+          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '120' }}
           # the same purge from the site's lanes, in turns of this many minutes (tools/site_lane.sh SITE_LANE_PURGE_MINUTES;
           # variable, 10 or more; 0: only shard 0, as before)
           SITE_LANE_PURGE_MINUTES: ${{ vars.SITE_LANE_PURGE_MINUTES || '30' }}
