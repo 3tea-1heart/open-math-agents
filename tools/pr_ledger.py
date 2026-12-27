@@ -258,6 +258,7 @@ SITE_URL = re.compile(r'https://[A-Za-z0-9.-]+(:[0-9]{1,5})?')
 PATH_SQL = r"^(proofs|statements|reductions)/[A-Za-z0-9_.''-]+\.lean$"
 READ_ERRORS = (RuntimeError, ValueError, OSError, subprocess.SubprocessError)
 RESET_FILE = 'pr-ledger-reset-at'
+LIST_FILE = 'pr-ledger-list.json'   # the first catch-up's listing, for the next run (pr-ingest.yml hands it on)
 SESSION_IDLE = 20       # seconds: the cycle's psql session is not reused after this long unused (a slow GitHub read)
 HOURLY_GITHUB = 1500    # GitHub requests an hour, every run together: each one is reserved in the store BEFORE it is
                         # made (pr_ingest_ledger.pace_*, RESERVE_SQL); none past the cap (exit 4 until the next hour)
@@ -1167,6 +1168,36 @@ def record(db, main, rows, through_at=None, sweep=None, owner=None):
         write(db, RECORD_SQL % literal(json.dumps(page)), owner)
 
 
+def save_list(root, key, start, found):
+    """The bootstrap catch-up's listing after a whole pass begun at start: every PR it found since key's bound. A file
+    that cannot be written costs only a new listing."""
+    path = Path(root) / LIST_FILE
+    try:
+        path.with_suffix('.new').write_text(json.dumps(dict(key=key, start=iso_ms(start), prs=[
+            [n, node['state'], node['updatedAt']] for n, node in sorted(found.items())]), separators=(',', ':')))
+        path.with_suffix('.new').replace(path)
+    except OSError as error:
+        print(f'PR ledger: the PR list was not saved ({type(error).__name__})', flush=True)
+
+
+def load_list(root, key, now):
+    """(start, {number: node}) of a listing save_list() kept for the same store state (key), else None: the catch-up
+    lists from its bound again. A file that is not exactly that, or begun after now, is not used."""
+    try:
+        got = json.loads((Path(root) / LIST_FILE).read_text())
+        if got['key'] != key or ingest.timestamp(got['start']) > now:
+            return None
+        found = {}
+        for number, state, updated in got['prs']:
+            if type(number) is not int or number <= 0 or state not in ('OPEN', 'CLOSED', 'MERGED'):
+                return None
+            ingest.timestamp(updated)
+            found[number] = dict(number=number, state=state, updatedAt=updated)
+        return ingest.timestamp(got['start']), found
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=None, sleep=None,
              owner=None):
     """Every PR into main updated, and every PR merged, since the store's watermark. Returns (claim, [PR numbers])
@@ -1185,7 +1216,9 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     its progress (25 Dec: every run since 22 Dec read the same PRs again up to its request bound and wrote nothing,
     while the backlog grew): a PR the store already read after its last update is not read again (CURRENT_SQL), and
     what was read is written every CHUNK PRs, without a claim, as read_vanished does. The claim is still written last,
-    and only once every listed PR is read.
+    and only once every listed PR is read. Its listing is kept too (26 Dec: every restart listed the same 22,600 PRs
+    again, 14 of the run's 45 min): save_list() after each whole pass; the next try, in this run or the next, goes on
+    with the pass after it (bound: the kept pass's start), as if it were one catch-up.
     owner (r14, P1-2): the Sender, told the store generations around each of its writes (Sender.wrote)."""
     sleep = sleep or pager.sleep
     state = ledger_state(db)
@@ -1201,6 +1234,11 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
         requests = BOOTSTRAP_REQUESTS if bootstrap else CATCHUP_REQUESTS
     merged_lower = floor_s(floor - timedelta(seconds=MARGIN + MERGE_LOOKBACK)) if bootstrap else open_lower
     lower, found, spent, claim = merged_lower, {}, 0, None
+    key = [repo, sweep, int(state.get('from_sweep') or 1), iso_ms(merged_lower)]
+    kept = load_list(root, key, certified_now(db, clock)) if bootstrap else None
+    if kept:
+        lower, found = floor_s(kept[0] - timedelta(seconds=MARGIN)), kept[1]
+        print(f'PR ledger: catch-up: goes on from the list of {iso_ms(kept[0])} ({len(found)} PRs)', flush=True)
     for attempt in range(CATCHUP_PASSES):
         if attempt:
             sleep(PASS_PAUSE)
@@ -1222,6 +1260,8 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
             if done or not info['hasNextPage']:
                 break
             cursor = info['endCursor']
+        if bootstrap:
+            save_list(root, key, start, found)
         if pages == 1:   # one request: an atomic view of everything updated since the previous bound - MARGIN
             claim = floor_ms(start - timedelta(seconds=MARGIN))
             break
@@ -1238,6 +1278,8 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
         current = set(json.loads(db(CURRENT_SQL % literal(json.dumps(
             [dict(pr=n, state=found[n]['state'], updated_at=found[n]['updatedAt']) for n in wanted])))))
         wanted = [n for n in wanted if n not in current]
+        print(f'PR ledger: catch-up: {len(numbers)} PRs listed, {len(current)} read before, {len(wanted)} left',
+              flush=True)
     rows, merged, saved = [], 0, 0
     try:
         for i in range(0, len(wanted), NODE_BATCH):
@@ -1257,10 +1299,13 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
             if bootstrap and len(rows) >= CHUNK:   # no claim: nothing is proven yet
                 record(db, main, rows, owner=owner)
                 saved, rows = saved + len(rows), []
+                print(f'PR ledger: catch-up: {len(wanted) - saved} PRs left', flush=True)
     except ingest.OverBudget:   # r15 review (P2, f): the run's budget (or the hour's cap) is spent: the run stops,
         print('PR ledger: catch-up over budget: watermark kept', flush=True)   # exit 4 (r14 swallowed it: exit 0)
         raise
     record(db, main, rows, through_at=claim, sweep=sweep, owner=owner)
+    if bootstrap:
+        (Path(root) / LIST_FILE).unlink(missing_ok=True)
     print(f'PR ledger: catch-up: {len(wanted)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}'
           + (f', {len(current)} read before' if bootstrap else ''), flush=True)
     return claim, numbers

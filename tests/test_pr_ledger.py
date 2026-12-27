@@ -965,6 +965,62 @@ class ListingModeTest(unittest.TestCase):
         self.assertEqual(claims, [None] * (len(claims) - 1) + [ledger.iso_ms(got[0])])   # the claim goes last
         self.assertEqual(self.store.state['caught_up_sweep'], 1)
 
+    def test_a_bootstrap_catch_up_goes_on_from_the_kept_list(self):
+        # 26 Dec: every restart listed the same 22,600 PRs again (14 of the run's 45 min)
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 451):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        listings = lambda: sum('cursor' in c for c in self.gh.calls)
+        reads = lambda: [n for c in self.gh.calls for k, n in c.items() if re.fullmatch(r'm\d+', k)]
+        out, kept = io.StringIO(), self.root / ledger.LIST_FILE
+        with redirect_stdout(out):
+            self.assertIsNone(self.catch_up(requests=40))
+        done = reads()
+        self.assertGreater(listings(), 4)
+        self.assertIn('450 PRs listed, 0 read before, 450 left', out.getvalue())
+        self.assertIn('catch-up: 350 PRs left', out.getvalue())
+        self.assertEqual(len(json.loads(kept.read_text())['prs']), 450)
+        # since then: 7 (read before) and 440 (not yet) updated, 451 opened, 449 merged
+        at = T0 + timedelta(minutes=5)
+        self.gh.prs[7]['updated'] = self.gh.prs[440]['updated'] = at
+        self.gh.add(451, at, [('proofs/p451.lean', 'ADDED')])
+        self.gh.merge(449, at, 'e' * 40)
+        self.gh.calls.clear()
+        now, out = T0 + timedelta(minutes=10), io.StringIO()
+        with redirect_stdout(out):
+            got = self.catch_up(clock=lambda: now, requests=100)
+        self.assertEqual(listings(), 1)
+        self.assertEqual(sorted(reads()), [7] + list(range(len(done) + 1, 452)))
+        self.assertEqual(got, (now - timedelta(seconds=ledger.MARGIN), list(range(1, 452))))
+        self.assertIn(f'451 PRs listed, {len(done) - 1} read before, {452 - len(done)} left', out.getvalue())
+        rows = {p['pr']: p for c in self.store.catchups for p in c['prs']}
+        self.assertEqual((len(rows), rows[449]['gone']['state']), (451, 'MERGED'))
+        self.assertFalse(kept.exists())   # seeded: nothing to hand on
+
+    def test_a_kept_list_that_is_not_this_catch_ups_is_not_used(self):
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in (1, 2):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        kept = self.root / ledger.LIST_FILE
+        self.gh.fail = lambda v: ledger.Deadline('x') if 'm0' in v else None
+        with self.assertRaises(ledger.Deadline), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        good = json.loads(kept.read_text())
+        now = T0 + timedelta(minutes=1)
+        self.assertEqual(sorted(ledger.load_list(self.root, good['key'], now)[1]), [1, 2])
+        for bad in (dict(good, key=good['key'][:-1] + [z(T0)]), dict(good, start=z(T0 + timedelta(hours=1))),
+                    dict(good, prs=[[1, 'GONE', z(T0)]]), dict(good, prs=[['1', 'OPEN', z(T0)]]),
+                    dict(good, prs=[[1, 'OPEN', 'x']]), dict(good, prs=[[1, 'OPEN']]), dict(good, prs=None), [], None):
+            kept.write_text(json.dumps(bad))
+            self.assertIsNone(ledger.load_list(self.root, good['key'], now), bad)
+        kept.write_text('{"key":')
+        self.assertIsNone(ledger.load_list(self.root, good['key'], now))
+        kept.write_text(json.dumps(dict(good, key=[], prs=[])))   # another state's list, and empty: listed again
+        self.gh.fail = lambda v: None
+        self.assertEqual(self.catch_up()[1], [1, 2])
+
     def test_only_the_bootstrap_catch_up_has_the_runs_whole_request_budget(self):
         # 26 Dec: 22,565 PRs to list: 400 requests a catch-up left too few for the reads by number
         for n in range(1, 451):
@@ -3256,7 +3312,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_every_script_is_strict(self):
         scripts = re.findall(r'run: \|\n((?:          .*\n|\n)+)', self.text)
-        self.assertEqual(len(scripts), 5)
+        self.assertEqual(len(scripts), 6)
         for script in scripts:
             self.assertEqual(script.strip().splitlines()[0], 'set -euo pipefail')
 
@@ -3301,6 +3357,23 @@ class WorkflowTest(unittest.TestCase):
         code, written = self.tools_step('print(2)\n', oid, base64.b64encode(b'print(3)').decode())
         self.assertNotEqual(code, 0)
         self.assertIsNone(written)
+
+    def test_the_pr_list_comes_only_from_this_workflow_on_main(self):
+        ours = dict(path='.github/workflows/pr-ingest.yml', head_branch='main', event='workflow_dispatch',
+                    head_repository=dict(full_name='o/r'), repository=dict(full_name='o/r'))
+        for run, taken in ((ours, True), (dict(ours, event='schedule'), True), (dict(ours, event='pull_request'), False),
+                           (dict(ours, path='.github/workflows/x.yml'), False), (dict(ours, head_branch='x'), False),
+                           (dict(ours, head_repository=dict(full_name='a/r')), False)):
+            with TemporaryDirectory() as tmp:
+                (Path(tmp) / 'list').write_text(json.dumps(dict(artifacts=[dict(expired=False, workflow_run=dict(id=5))])))
+                (Path(tmp) / 'run').write_text(json.dumps(run))
+                env = self.fake_gh(tmp, f'''if [[ $1 == run ]]; then mkdir -p "$9"; echo x > "$9/pr-ledger-list.json"; exit; fi
+f=run; [[ $2 != *artifacts* ]] || f=list
+jq -r "$4" "{tmp}/$f"
+''')
+                got = subprocess.run(['bash', '-c', self.step("The last run's PR list")], env=dict(env, ROOT=tmp),
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((got.returncode, (Path(tmp) / 'pr-ledger-list.json').exists()), (0, taken), got.stderr)
 
     def test_a_failed_dispatch_is_tried_again(self):
         # 21 Dec 2026 18:12Z: one HTTP 500 ended the chain
