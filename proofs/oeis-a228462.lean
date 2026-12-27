@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a228462
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/d7b7f485cf0b725ef6cbcabfb7b3f26f43e2b8fe/proofs/oeis-a228462.lean (via LTS Wiki)
+
 namespace OMA.S_oeis_a228462
 
 open PowerSeries
@@ -45,7 +47,7 @@ lemma core (x0 x1 x2 x3 x4 x5 x6 : ℕ) :
 
 lemma XS_lt {N : ℕ} (Y : Fin 5 → ℕ) (h : ∀ i, Y i < N) (j : Fin 7) : XS Y j < N := by
   have := h 0
-  fin_cases j <;> simp [XS, min_lt_iff, h]
+  fin_cases j <;> simp [XS, h]
 
 /-- y is a maxima array iff it satisfies `good`. -/
 lemma mem_iff {n : ℕ} (y : Fin 5 → Fin (n + 1)) :
@@ -156,48 +158,43 @@ theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k →
   refine (Finset.sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
   rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card (f := pc P)]
   simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  have hu : ∀ m ≥ min (n + 1 + 1) (k + 1), (n + 1).choose m * pc P m = 0 := fun m hm => by
-    rcases min_le_iff.mp hm with h | h
-    · rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-    · rw [show pc P m = 0 from Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun g _ hg => by
-        have := Fintype.card_le_of_surjective g hg.1
-        simp only [Fintype.card_fin] at this
-        omega), mul_zero]
-  rw [Finset.eventually_constant_sum hu (min_le_left _ _), Finset.eventually_constant_sum hu (min_le_right _ _)]
+  have hz : ∀ j, k < j → pc P j = 0 := by
+    intro j hj
+    unfold pc
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro g - ⟨hs, -⟩
+    have := Fintype.card_le_of_surjective g hs
+    simp only [Fintype.card_fin] at this
+    omega
+  have e1 : ∑ m ∈ Finset.range (n + 1 + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+    intro m _ hm
+    simp only [Finset.mem_range, not_lt] at hm
+    rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
+  have e2 : ∑ m ∈ Finset.range (k + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+    intro m _ hm
+    simp only [Finset.mem_range, not_lt] at hm
+    rw [hz m (by omega), mul_zero]
+  rw [e1, e2]
 
 end Patterns
 
-section Head
-
-variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
-
-/-- Splitting a count of functions on Fin (k + 1) by the value at 0. -/
-theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
-    (Finset.univ.filter Q).card =
-      ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  simp only [Finset.card_filter]
-  exact ((Fin.consEquiv fun _ : Fin (k + 1) => Fin j).sum_comp _).symm.trans (Fintype.sum_prod_type _)
-
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
-
-end Head
-
 lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
-  rw [Nat.cast_choose_two]; push_cast; ring
+  induction n with
+  | zero => simp [Nat.choose]
+  | succ m ih =>
+    rw [Nat.choose_succ_succ', Nat.cast_add, ih, Nat.choose_one_right]
+    push_cast
+    ring
 
 lemma ch3 (n : ℕ) : ((n + 1).choose 3 : ℚ) = (n + 1) * n * (n - 1) / 6 := by
   induction n with
   | zero => simp [Nat.choose]
   | succ m ih =>
-    rw [Nat.choose_succ_succ' (m + 1) 2, Nat.cast_add, ih, ch2]
+    rw [Nat.choose_succ_succ', Nat.cast_add, ih, ch2]
     push_cast
     ring
 
@@ -205,7 +202,7 @@ lemma ch4 (n : ℕ) : ((n + 1).choose 4 : ℚ) = (n + 1) * n * (n - 1) * (n - 2)
   induction n with
   | zero => simp [Nat.choose]
   | succ m ih =>
-    rw [Nat.choose_succ_succ' (m + 1) 3, Nat.cast_add, ih, ch3]
+    rw [Nat.choose_succ_succ', Nat.cast_add, ih, ch3]
     push_cast
     ring
 
@@ -213,7 +210,7 @@ lemma ch5 (n : ℕ) : ((n + 1).choose 5 : ℚ) = (n + 1) * n * (n - 1) * (n - 2)
   induction n with
   | zero => simp [Nat.choose]
   | succ m ih =>
-    rw [Nat.choose_succ_succ' (m + 1) 4, Nat.cast_add, ih, ch4]
+    rw [Nat.choose_succ_succ', Nat.cast_add, ih, ch4]
     push_cast
     ring
 
@@ -223,41 +220,9 @@ lemma hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin 5 → Fin m),
   simp only [good, ← e₁.monotone.map_max, ← e₁.monotone.map_min, ← e₂.monotone.map_max,
     ← e₂.monotone.map_min, EmbeddingLike.apply_eq_iff_eq]
 
-lemma pc0 : pc good 0 = 0 := by
-  decide +kernel
-
-lemma pc1 : pc good 1 = 1 := by
-  decide +kernel
-
-lemma pc2 : pc good 2 = 15 := by
-  decide +kernel
-
-lemma pc3 : pc good 3 = 43 := by
-  decide +kernel
-
-lemma pc4 : pc good 4 = 44 := by
-  decide +kernel
-
-lemma pcs0 : pcs good 5 0 = 1 := by
-  decide +kernel
-
-lemma pcs1 : pcs good 5 1 = 1 := by
-  decide +kernel
-
-lemma pcs2 : pcs good 5 2 = 2 := by
-  decide +kernel
-
-lemma pcs3 : pcs good 5 3 = 4 := by
-  decide +kernel
-
-lemma pcs4 : pcs good 5 4 = 8 := by
-  decide +kernel
-
-lemma pc5 : pc good 5 = 16 := by
-  simp only [pc_succ, Fin.sum_univ_five, pcs0, pcs1, pcs2, pcs3, pcs4]
-
+set_option maxHeartbeats 4000000 in
 lemma pcv : pc good 0 = 0 ∧ pc good 1 = 1 ∧ pc good 2 = 15 ∧ pc good 3 = 43 ∧ pc good 4 = 44 ∧ pc good 5 = 16 :=
-  ⟨pc0, pc1, pc2, pc3, pc4, pc5⟩
+  by refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 /-- The closed form a(n) = Sum_j c_j binomial(n+1, j). -/
 lemma a_eq (n : ℕ) : (a n : ℚ) =
@@ -281,74 +246,23 @@ lemma values : a 1 = 17 ∧ a 2 = 91 ∧ a 3 = 310 ∧ a 4 = 821 ∧ a 5 = 1847 
 /-- Barker's recurrence, for n > 6. -/
 theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
-  have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
-
-/-- Barker's g.f., as A(x) (1 - x)^6 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-    X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 6 =
-      A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3) + C 15 * (A * X ^ 4) - C 6 *
-        (A * X ^ 5) + A * X ^ 6 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) : ℤ⟦X⟧) =
-      X ^ 1 * C 17 - X ^ 2 * C 11 + X ^ 3 * C 19 - X ^ 4 * C 14 + X ^ 5 * C 6 - X ^ 6 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q +
-      7 = 5 by omega, show ¬ q + 7 = 6 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (2 / 15) * n ^ 5 + (7 / 6) * n ^ 4 + (25 / 6) * n ^ 3 + (19 / 3) * n ^ 2 + (21 / 5) * n + 1 := by
-  rw [a_eq]
+  obtain ⟨q,rfl⟩ : ∃ q, n=q+7 := ⟨n-7,by omega⟩
+  apply Int.cast_injective (α := ℚ)
+  simp (disch := omega) [a_eq]
   ring
 
-/-- Controls: the entry's data a(1..32). -/
-theorem controls : a 1 = 17 ∧ a 2 = 91 ∧ a 3 = 310 ∧ a 4 = 821 ∧ a 5 = 1847 ∧ a 6 = 3703 ∧
-    a 7 = 6812 ∧ a 8 = 11721 ∧ a 9 = 19117 ∧ a 10 = 29843 ∧ a 11 = 44914 ∧ a 12 = 65533 ∧
-    a 13 = 93107 ∧ a 14 = 129263 ∧ a 15 = 175864 ∧ a 16 = 235025 ∧ a 17 = 309129 ∧ a 18 = 400843 ∧
-    a 19 = 513134 ∧ a 20 = 649285 ∧ a 21 = 812911 ∧ a 22 = 1007975 ∧ a 23 = 1238804 ∧
-    a 24 = 1510105 ∧ a 25 = 1826981 ∧ a 26 = 2194947 ∧ a 27 = 2619946 ∧ a 28 = 3108365 ∧
-    a 29 = 3667051 ∧ a 30 = 4303327 ∧ a 31 = 5025008 ∧ a 32 = 5840417 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 6 < n →
-      (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) :=
-  ⟨recurrence, gf⟩
+set_option maxHeartbeats 1200000 in
+theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
+    X * (17 - 11 * X + 19 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) := by
+  obtain ⟨v1,v2,v3,v4,v5,v6⟩ := values
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [v1,v2,v3,v4,v5,v6,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_mul_C,coeff_X,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
+  have h := recurrence (m+7) (by omega)
+  simp only [Nat.reduceSubDiff] at h
+  linear_combination h
 
 end OMA.S_oeis_a228462
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a228462.main :=
-  OMA.S_oeis_a228462.conjecture
+  ⟨OMA.S_oeis_a228462.recurrence, OMA.S_oeis_a228462.gf⟩
