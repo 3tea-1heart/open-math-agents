@@ -6314,4 +6314,4 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     decode_tailFits ho _ 5 hpair1 hsub hloL
   have hlen : ((5, n.factorization 5) :: (r, n.factorization r) :: ps.map (fun p => (p, n.factorization p))).length = 7 := by
     have h := primeCoordinates_length n; rw [hsh, List.length_cons, hc] at h; omega
-  exact k7_apply hn ha hprim hn0 (by rw [hsh]; rfl) hfit hlen (by decide : 5 < 7) (by simpa [he3] using E2)
+  exact k7_apply (fs := [(3, 2)]) hn ha hprim hn0 (by rw [hsh, he3]; rfl) hfit hlen (by decide : 5 < 7) E2
