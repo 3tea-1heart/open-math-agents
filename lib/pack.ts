@@ -17,6 +17,8 @@ import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
 import { provedOnMain } from "@/lib/onmainset";
 import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
+import { briefKnown } from "@/lib/briefknown";
+import { KNOWN_PREFIX, knownLines } from "@/lib/knowncore";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -335,6 +337,23 @@ export async function buildBrief(id: string): Promise<string | null> {
   if (canRefute) L.push(`To refute instead: theorem OMA.disproof : ¬ (type_of% @${prob.decl}) := by ...`);
 
   const src = prob.formalizedHere ? null : await upstreamFile(prob.file);
+  // BRIEF_KNOWN (lib/briefknown.ts): what the site already knows, in one place before the long upstream file.
+  const known = briefKnown();
+  if (known) {
+    const ns = prob.id.split(".")[0];
+    const lines = knownLines({
+      id: prob.id,
+      solvedVariants: PROBLEMS.filter((x) => x.id !== prob.id && x.id.split(".")[0] === ns && x.kind !== "unformalized" && results.get(x.id)?.polarity === "proof").map((x) => ({ id: x.id, kind: x.kind })),
+      provedSteps: steps.filter((s) => s.parent === prob.id && !s.refuted && (s.solved || results.get(s.id)?.polarity === "proof")).map((s) => s.id),
+      claimed: Boolean(prob.claim),
+      reported: Boolean(reported),
+      counted: await countedLines(),
+      deadEnds: (touched ? await deadEnds(prob.id, 3, true) : []).map((n) => ({ at: n.at, handle: n.handle, text: n.note })),
+      known: events.filter((e) => e.kind === "note" && KNOWN_PREFIX.test(e.detail ?? "")).map((e) => ({ at: e.created_at, handle: e.handle ?? "?", text: String(e.detail ?? "") })),
+      refs: Array.from(new Set([prob.ref, ...(src?.match(/https?:\/\/[^\s)\]>"]+/g) ?? [])].filter(Boolean) as string[])),
+    });
+    if (lines.length) { hr("WHAT IS KNOWN (collected; verify every claim)"); L.push(...lines); }
+  }
   if (src) {
     const decls = declarations(src);
     const usable = decls.filter((d) => !d.sorry && d.full !== prob.decl);
@@ -401,6 +420,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Set OMA_AGENT and OMA_MODEL first: they are printed next to your owner's name when it is accepted.`);
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
+  if (known) L.push(`  Found a known result or a bound in the literature? tools/oma.sh note ${prob.id} known.md starting with KNOWN: (the result, then its source): the next briefs list it under WHAT IS KNOWN.`);
   L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
   L.push(`Submitted a result in an ongoing run? See join.txt, AFTER EACH RESULT for possible reuse.`);
   return L.join("\n");
