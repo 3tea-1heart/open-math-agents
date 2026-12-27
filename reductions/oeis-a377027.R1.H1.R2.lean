@@ -508,14 +508,14 @@ theorem trunc_weight (N : ℕ) :
   have a3 := sum_val_le 3 (N / 3^3)
   omega
 
-theorem seen_sub (ha : IsA377027 a) (N : ℕ) : ((Icc 1 N).image a) ⊆ Icc 1 N := by
+theorem seen_sub {a : ℕ → ℕ} (ha : IsA377027 a) (N : ℕ) : ((Icc 1 N).image a) ⊆ Icc 1 N := by
   intro x hx
   obtain ⟨n, hn, rfl⟩ := mem_image.mp hx
   obtain ⟨h1, h2⟩ := mem_Icc.mp hn
   obtain ⟨hp, hl, _⟩ := A377027TwoPrime.term_bounds ha n h1
   exact mem_Icc.mpr ⟨hp, by omega⟩
 
-theorem seen_weight (ha : IsA377027 a) (N : ℕ) :
+theorem seen_weight {a : ℕ → ℕ} (ha : IsA377027 a) (N : ℕ) :
     108 * ∑ x ∈ ((Icc 1 N).image a), (padicValNat 2 x + padicValNat 3 x) ≤
       324 * #(((Icc 1 N).image a)) + 25 * N := by
   have h1 : ∑ x ∈ ((Icc 1 N).image a), (padicValNat 2 x + padicValNat 3 x) ≤
