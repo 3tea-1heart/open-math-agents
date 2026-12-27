@@ -1,5 +1,23 @@
 import OMAStatements.S_oeis_a072633
 
+-- Credit: @MattGaiser (analytic estimates and original Lean proof)
+-- Credit: @hafidh561 (previous shortening)
+-- Credit: @artnoage (fixed-point interval for A332102)
+-- Credit: @StarrySky123123 (direct interval and reconstructed exponent)
+-- Source: https://oeis.org/A072633
+-- Source: https://arxiv.org/abs/2611.28637 (Remark 10, counterexample announced by A. Sanso)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/43063
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/142090
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/44114
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/383492
+
+/-!
+The only large input is the same threshold N as in the earlier proof.
+Bound log 2 directly at 1/3. Both endpoints and the exponent are
+computed from the same integer sum. The strict comparison disproves
+the formula at m = N-1.
+-/
+
 open Finset
 
 namespace ProofA072633
@@ -364,352 +382,188 @@ lemma sum_fails_of_normalized {N n : ℕ} (hN : 4 ≤ N)
   rw [hset] at hcast
   linarith
 
-def horner (q2 : ℕ) : ℕ → ℕ → ℕ × ℕ
-  | _, 0 => (0, 1)
-  | i, k + 1 =>
-    let p := horner q2 (i + 1) k
-    (2 * p.2 * q2 + (2 * i + 1) * p.1, (2 * i + 1) * q2 * p.2)
-
-lemma horner_pos (q2 i k : ℕ) (hq : 0 < q2) : 0 < (horner q2 i k).2 := by
-  induction k generalizing i with
-  | zero => simp [horner]
-  | succ k ih =>
-    simp only [horner]
-    exact Nat.mul_pos (Nat.mul_pos (by omega) hq) (ih (i + 1))
-
-lemma horner_val (q i k : ℕ) (hq : 0 < q) :
-    ((horner (q * q) i k).1 : ℝ) / ((q : ℝ) * (horner (q * q) i k).2) =
-      2 * ∑ j ∈ range k, (1 / (q : ℝ)) ^ (2 * j + 1) / (2 * ((i + j : ℕ) : ℝ) + 1) := by
-  induction k generalizing i with
-  | zero => simp [horner]
-  | succ k ih =>
-    have hq2 : 0 < q * q := Nat.mul_pos hq hq
-    have hdp : 0 < (horner (q * q) (i + 1) k).2 := horner_pos (q * q) (i + 1) k hq2
-    have hqr : (0 : ℝ) < q := by exact_mod_cast hq
-    have hdpr : (0 : ℝ) < (horner (q * q) (i + 1) k).2 := by exact_mod_cast hdp
-    have hstep :
-        ((horner (q * q) i (k + 1)).1 : ℝ) / ((q : ℝ) * (horner (q * q) i (k + 1)).2) =
-        2 * ((1 / (q : ℝ)) / (2 * (i : ℝ) + 1)) +
-          (((horner (q * q) (i + 1) k).1 : ℝ) / ((q : ℝ) * (horner (q * q) (i + 1) k).2)) / (q : ℝ) ^ 2 := by
-      simp only [horner, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      field_simp
-    rw [hstep, ih (i + 1), Finset.sum_range_succ']
-    have hlhs : 2 * (1 / (q : ℝ) / (2 * (i : ℝ) + 1)) +
-        (2 * ∑ j ∈ range k, (1 / (q : ℝ)) ^ (2 * j + 1) / (2 * ((i + 1 + j : ℕ) : ℝ) + 1)) / (q : ℝ) ^ 2 =
-        2 * ((∑ j ∈ range k, (1 / (q : ℝ)) ^ (2 * j + 1) / (2 * ((i + 1 + j : ℕ) : ℝ) + 1) * ((q : ℝ) ^ 2)⁻¹) +
-          (1 / (q : ℝ)) / (2 * (i : ℝ) + 1)) := by
-      rw [mul_div_assoc, div_eq_mul_inv (∑ _ ∈ _, _), Finset.sum_mul]; ring
-    rw [hlhs]
-    congr 1
-    congr 1
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      have hcast : ((i + 1 + j : ℕ) : ℝ) = ((i + (j + 1) : ℕ) : ℝ) := by congr 1; omega
-      rw [hcast, pow_add, pow_add]
-      ring
-    · simp
-
-def bnd (q N : ℕ) : ℕ × ℕ × ℕ :=
-  let q2 := q * q
-  let p := horner q2 0 N
-  let d := q * p.2
-  let ed := q * q2 ^ (N - 1) * (q2 - 1)
-  (p.1 * ed, p.1 * ed + 2 * d, d * ed)
-
-lemma bnd_pos {q N : ℕ} (hq : 2 ≤ q) : 0 < (bnd q N).2.2 := by
-  have hq0 : 0 < q := by omega
-  have hq2 : 1 < q * q := by nlinarith
-  have hdp : 0 < (horner (q * q) 0 N).2 := horner_pos (q * q) 0 N (Nat.mul_pos hq0 hq0)
-  dsimp [bnd]
-  exact Nat.mul_pos (Nat.mul_pos hq0 hdp)
-    (Nat.mul_pos (Nat.mul_pos hq0 (by positivity)) (Nat.sub_pos_of_lt hq2))
-
-lemma log_bnd {q N : ℕ} (hq : 2 ≤ q) (hN : 1 ≤ N) :
-    ((bnd q N).1 : ℝ) / ((bnd q N).2.2 : ℝ) ≤ Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1)) ∧
-    Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1)) ≤ ((bnd q N).2.1 : ℝ) / ((bnd q N).2.2 : ℝ) := by
-  have hq0 : 0 < q := by omega
-  have hqr : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
-  have hx0 : (0 : ℝ) ≤ 1 / (q : ℝ) := by positivity
-  have hx1 : 1 / (q : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
-  have hlo := Real.sum_range_le_log_div hx0 hx1 N
-  have hhi := Real.log_div_le_sum_range_add hx0 hx1 N
-  have hratio : (1 + 1 / (q : ℝ)) / (1 - 1 / (q : ℝ)) = ((q : ℝ) + 1) / ((q : ℝ) - 1) := by
-    have : (q : ℝ) ≠ 0 := by linarith
-    field_simp
-  rw [hratio] at hlo hhi
-  have hval := horner_val q 0 N hq0
-  simp only [Nat.zero_add] at hval
-  have hdp : (0 : ℝ) < (horner (q * q) 0 N).2 := by
-    exact_mod_cast horner_pos (q * q) 0 N (Nat.mul_pos hq0 hq0)
-  have hsum_eq : (∑ i ∈ range N, (1 / (q : ℝ)) ^ (2 * i + 1) / (2 * (i : ℝ) + 1)) =
-      ((horner (q * q) 0 N).1 : ℝ) / (2 * ((q : ℝ) * (horner (q * q) 0 N).2)) := by
-    apply mul_left_cancel₀ (by norm_num : (2 : ℝ) ≠ 0)
-    rw [← hval]; ring
-  have hq2 : 1 ≤ q * q := by nlinarith
-  have hed : (q : ℝ) * ((q : ℝ) * (q : ℝ)) ^ (N - 1) * ((q : ℝ) * (q : ℝ) - 1) =
-      (q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1) := by
-    have hexp : 1 + 2 * (N - 1) = 2 * N - 1 := by omega
-    calc (q : ℝ) * ((q : ℝ) * (q : ℝ)) ^ (N - 1) * ((q : ℝ) * (q : ℝ) - 1)
-        = (q : ℝ) ^ 1 * ((q : ℝ) ^ 2) ^ (N - 1) * ((q : ℝ) ^ 2 - 1) := by ring
-      _ = (q : ℝ) ^ (1 + 2 * (N - 1)) * ((q : ℝ) ^ 2 - 1) := by rw [← pow_mul, ← pow_add]
-      _ = (q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1) := by rw [hexp]
-  have htail : 2 * ((1 / (q : ℝ)) ^ (2 * N + 1) / (1 - (1 / (q : ℝ)) ^ 2)) =
-      2 / (((q : ℝ) ^ (2 * N - 1)) * ((q : ℝ) ^ 2 - 1)) := by
-    have hne1 : (q : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-    have hne2 : (q : ℝ) ≠ 0 := by linarith
-    have hexp : 2 * N + 1 = (2 * N - 1) + 2 := by omega
-    rw [hexp, pow_add]
-    field_simp
-    rw [← mul_pow, one_div_mul_cancel hne2, one_pow]
-  have hed_pos : (0 : ℝ) < (q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1) :=
-    mul_pos (pow_pos (by linarith) _) (by nlinarith)
-  have hd_pos : (0 : ℝ) < (q : ℝ) * (horner (q * q) 0 N).2 := mul_pos (by linarith) hdp
-  dsimp [bnd]
-  push_cast
-  rw [Nat.cast_sub hq2]
-  push_cast
-  rw [hed]
-  have hq2_ne : (q : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  constructor
-  · have h1 : ((horner (q * q) 0 N).1 : ℝ) / ((q : ℝ) * (horner (q * q) 0 N).2) ≤
-        Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1)) := by rw [hsum_eq] at hlo; linarith
-    calc ((horner (q * q) 0 N).1 : ℝ) * ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1)) /
-          (((q : ℝ) * (horner (q * q) 0 N).2) * ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1)))
-        = ((horner (q * q) 0 N).1 : ℝ) / ((q : ℝ) * (horner (q * q) 0 N).2) := by field_simp
-      _ ≤ Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1)) := h1
-  · have h2 : Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1)) ≤
-        ((horner (q * q) 0 N).1 : ℝ) / ((q : ℝ) * (horner (q * q) 0 N).2) +
-          2 / ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1)) := by
-      rw [hsum_eq] at hhi; linarith [htail]
-    calc Real.log (((q : ℝ) + 1) / ((q : ℝ) - 1))
-        ≤ ((horner (q * q) 0 N).1 : ℝ) / ((q : ℝ) * (horner (q * q) 0 N).2) +
-            2 / ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1)) := h2
-      _ = (((horner (q * q) 0 N).1 : ℝ) * ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1)) +
-            2 * ((q : ℝ) * (horner (q * q) 0 N).2)) /
-            (((q : ℝ) * (horner (q * q) 0 N).2) * ((q : ℝ) ^ (2 * N - 1) * ((q : ℝ) ^ 2 - 1))) := by
-          field_simp
-
-lemma log_identity : Real.log 2 =
-    72 * Real.log (((161 : ℝ) + 1) / ((161 : ℝ) - 1)) -
-    45 * Real.log (((449 : ℝ) + 1) / ((449 : ℝ) - 1)) -
-    19 * Real.log (((4801 : ℝ) + 1) / ((4801 : ℝ) - 1)) +
-    31 * Real.log (((8749 : ℝ) + 1) / ((8749 : ℝ) - 1)) := by
-  have hr : ((((161 : ℝ) + 1) / ((161 : ℝ) - 1)) ^ 72 * (((8749 : ℝ) + 1) / ((8749 : ℝ) - 1)) ^ 31) /
-      ((((449 : ℝ) + 1) / ((449 : ℝ) - 1)) ^ 45 * (((4801 : ℝ) + 1) / ((4801 : ℝ) - 1)) ^ 19) = 2 := by
-    norm_num
-  have hl := congrArg Real.log hr
-  rw [Real.log_div (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity)] at hl
-  simp only [Real.log_pow] at hl
-  linarith
-
-lemma log_comb_bounds {b1 b2 b3 b4 : ℕ × ℕ × ℕ}
-    (hb1 : (0 : ℝ) < b1.2.2) (hb2 : (0 : ℝ) < b2.2.2) (hb3 : (0 : ℝ) < b3.2.2) (hb4 : (0 : ℝ) < b4.2.2)
-    (h1 : (b1.1 : ℝ) / b1.2.2 ≤ Real.log (((161 : ℝ) + 1) / ((161 : ℝ) - 1)) ∧
-          Real.log (((161 : ℝ) + 1) / ((161 : ℝ) - 1)) ≤ (b1.2.1 : ℝ) / b1.2.2)
-    (h2 : (b2.1 : ℝ) / b2.2.2 ≤ Real.log (((449 : ℝ) + 1) / ((449 : ℝ) - 1)) ∧
-          Real.log (((449 : ℝ) + 1) / ((449 : ℝ) - 1)) ≤ (b2.2.1 : ℝ) / b2.2.2)
-    (h3 : (b3.1 : ℝ) / b3.2.2 ≤ Real.log (((4801 : ℝ) + 1) / ((4801 : ℝ) - 1)) ∧
-          Real.log (((4801 : ℝ) + 1) / ((4801 : ℝ) - 1)) ≤ (b3.2.1 : ℝ) / b3.2.2)
-    (h4 : (b4.1 : ℝ) / b4.2.2 ≤ Real.log (((8749 : ℝ) + 1) / ((8749 : ℝ) - 1)) ∧
-          Real.log (((8749 : ℝ) + 1) / ((8749 : ℝ) - 1)) ≤ (b4.2.1 : ℝ) / b4.2.2) :
-    ((72 * (b1.1 : ℤ) * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-      45 * b2.2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.2.1 * b1.2.2 * b2.2.2 * b4.2.2 : ℤ) : ℝ) /
-      ((b1.2.2 * b2.2.2 * b3.2.2 * b4.2.2 : ℕ) : ℝ) ≤ Real.log 2 ∧
-    Real.log 2 ≤
-    ((72 * (b1.2.1 : ℤ) * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.2.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-      45 * b2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.1 * b1.2.2 * b2.2.2 * b4.2.2 : ℤ) : ℝ) /
-      ((b1.2.2 * b2.2.2 * b3.2.2 * b4.2.2 : ℕ) : ℝ) := by
-  have hlo_eq : ((72 * (b1.1 : ℤ) * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-      45 * b2.2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.2.1 * b1.2.2 * b2.2.2 * b4.2.2 : ℤ) : ℝ) /
-      ((b1.2.2 * b2.2.2 * b3.2.2 * b4.2.2 : ℕ) : ℝ) =
-      72 * ((b1.1 : ℝ) / b1.2.2) - 45 * ((b2.2.1 : ℝ) / b2.2.2) -
-      19 * ((b3.2.1 : ℝ) / b3.2.2) + 31 * ((b4.1 : ℝ) / b4.2.2) := by
-    push_cast; field_simp; ring
-  have hhi_eq : ((72 * (b1.2.1 : ℤ) * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.2.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-      45 * b2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.1 * b1.2.2 * b2.2.2 * b4.2.2 : ℤ) : ℝ) /
-      ((b1.2.2 * b2.2.2 * b3.2.2 * b4.2.2 : ℕ) : ℝ) =
-      72 * ((b1.2.1 : ℝ) / b1.2.2) - 45 * ((b2.1 : ℝ) / b2.2.2) -
-      19 * ((b3.1 : ℝ) / b3.2.2) + 31 * ((b4.2.1 : ℝ) / b4.2.2) := by
-    push_cast; field_simp; ring
-  rw [log_identity, hlo_eq, hhi_eq]
-  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2]
-
-lemma disproof_of_facts (a : ℕ → ℕ)
-    (ha_def : ∀ n, a n = sInf { m : ℕ | 1 ≤ m ∧ (m + 1) ^ n ≤ ∑ k ∈ Finset.Icc 1 m, k ^ n })
-    (tn tN : ℕ) (numLo numHi denL : ℤ)
-    (hlog_lo : (numLo : ℝ) / denL ≤ Real.log 2) (hlog_hi : Real.log 2 ≤ (numHi : ℝ) / denL)
-    (hfacts : (0 : ℤ) < tn ∧ (4 : ℤ) ≤ tN ∧ (tn : ℤ) ≤ tN ∧ (0 : ℤ) < numLo ∧ (0 : ℤ) < denL ∧
-      (tn : ℤ) * denL ≤ numLo * tN ∧
-      numHi * tN ≤ (tn + 2 : ℤ) * denL ∧
-      (2 * (tn : ℤ) * tN + 3 * tn - 4) * denL ≤ 2 * (tN : ℤ) ^ 2 * numLo ∧
-      2 * (tN : ℤ) ^ 2 * numHi ≤ (2 * (tn : ℤ) * tN + 3 * tn + 4) * denL ∧
-      (numHi * tN - tn * denL) ^ 2 ≤ tn * denL ^ 2 ∧
-      6 * (tN : ℤ) ^ 3 * (numHi * tN - tn * denL) - 9 * tn * tN ^ 2 * denL - 26 * tn * tN * denL +
-        18 * (tn : ℤ) ^ 2 * denL + 42000000000 * tN * denL < 0 ∧
-      (2 * ((tN : ℤ) - 2) - 1) * numHi ≤ 2 * tn * denL ∧
-      2 * (tn : ℤ) * denL < (2 * ((tN : ℤ) - 2) + 1) * numLo) :
-    ¬ (∀ n : ℕ, 1 ≤ n → (a n : ℤ) = 1 + round ((n : ℝ) / Real.log 2)) := by
-  intro hmain
-  obtain ⟨htn, htN4, htnN, hlo_pos, hden_pos, h1, h2, h3, h4, h5, h6, h7, h8⟩ := hfacts
-  have hdenR : (0 : ℝ) < denL := by exact_mod_cast hden_pos
-  have hloposR : (0 : ℝ) < (numLo : ℝ) / denL := div_pos (by exact_mod_cast hlo_pos) hdenR
-  have htNR : (0 : ℝ) < tN := by exact_mod_cast (show (0 : ℤ) < tN by omega)
-  have htnR : (0 : ℝ) < tn := by exact_mod_cast htn
-  have hN4 : 4 ≤ tN := by omega
-  have ht1 : invN tN ≤ 1 / 4 := by
-    unfold invN; rw [inv_eq_one_div, div_le_div_iff₀ htNR (by norm_num)]
-    linarith [show (4 : ℝ) ≤ tN by exact_mod_cast htN4]
-  have ha0 : 0 < coefA tN tn := by unfold coefA; positivity
-  have ha : coefA tN tn ≤ invN tN / 2 := by
-    unfold coefA invN; rw [inv_eq_one_div, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    have : (tn : ℝ) ≤ tN := by exact_mod_cast htnN
-    nlinarith
-  have hb : coefB tN tn ≤ (invN tN) ^ 2 / 3 := by
-    unfold coefB invN
-    rw [inv_eq_one_div, div_pow, one_pow, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    have : (tn : ℝ) ≤ tN := by exact_mod_cast htnN
-    nlinarith [sq_nonneg (tN : ℝ)]
-  have hlo_div : (tn : ℝ) / tN ≤ (numLo : ℝ) / denL := by
-    rw [div_le_div_iff₀ htNR hdenR]; exact_mod_cast h1
-  have hhi_div : (numHi : ℝ) / denL ≤ ((tn : ℝ) + 2) / tN := by
-    rw [div_le_div_iff₀ hdenR htNR]; exact_mod_cast h2
-  have hd0 : 0 ≤ delta tN tn := by unfold delta; linarith
-  have hd : delta tN tn ≤ 2 * invN tN := by
-    unfold delta invN
-    have : 2 * (tN : ℝ)⁻¹ = ((tn : ℝ) + 2) / tN - tn / tN := by field_simp; ring
-    linarith
-  have hclose : |delta tN tn - 3 * coefA tN tn| ≤ 2 * (invN tN) ^ 2 := by
-    unfold delta coefA invN
-    have hc1 : (2 * (tn : ℝ) * tN + 3 * tn - 4) * denL ≤ numLo * (2 * (tN : ℝ) ^ 2) := by
-      have : (2 * (tn : ℝ) * tN + 3 * tn - 4) * denL ≤ 2 * (tN : ℝ) ^ 2 * numLo := by exact_mod_cast h3
-      linarith
-    have hc2 : (numHi : ℝ) * (2 * (tN : ℝ) ^ 2) ≤ (2 * (tn : ℝ) * tN + 3 * tn + 4) * denL := by
-      have : 2 * (tN : ℝ) ^ 2 * numHi ≤ (2 * (tn : ℝ) * tN + 3 * tn + 4) * denL := by exact_mod_cast h4
-      linarith
-    have hc1' : (2 * (tn : ℝ) * tN + 3 * tn - 4) / (2 * (tN : ℝ) ^ 2) ≤ (numLo : ℝ) / denL :=
-      (div_le_div_iff₀ (by positivity) hdenR).mpr hc1
-    have hc2' : (numHi : ℝ) / denL ≤ (2 * (tn : ℝ) * tN + 3 * tn + 4) / (2 * (tN : ℝ) ^ 2) :=
-      (div_le_div_iff₀ hdenR (by positivity)).mpr hc2
-    have hinv2 : 2 * ((tN : ℝ)⁻¹) ^ 2 = 4 / (2 * (tN : ℝ) ^ 2) := by field_simp; norm_num
-    have heq1 : (tn : ℝ) / tN + 3 * (tn / (2 * (tN : ℝ) ^ 2)) - 4 / (2 * (tN : ℝ) ^ 2) =
-        (2 * (tn : ℝ) * tN + 3 * tn - 4) / (2 * (tN : ℝ) ^ 2) := by field_simp
-    have heq2 : (tn : ℝ) / tN + 3 * (tn / (2 * (tN : ℝ) ^ 2)) + 4 / (2 * (tN : ℝ) ^ 2) =
-        (2 * (tn : ℝ) * tN + 3 * tn + 4) / (2 * (tN : ℝ) ^ 2) := by field_simp
-    apply abs_le.mpr; constructor <;> linarith
-  have hd2 : (delta tN tn) ^ 2 ≤ 2 * coefA tN tn := by
-    have hdhi : delta tN tn ≤ (numHi : ℝ) / denL - tn / tN := by unfold delta; linarith
-    have hsq1 : (delta tN tn) ^ 2 ≤ ((numHi : ℝ) / denL - tn / tN) ^ 2 :=
-      (sq_le_sq₀ hd0 (by linarith)).2 hdhi
-    have hsq2 : ((numHi : ℝ) / denL - tn / tN) ^ 2 ≤ 2 * coefA tN tn := by
-      unfold coefA
-      have h5R : ((numHi : ℝ) * tN - tn * denL) ^ 2 ≤ tn * denL ^ 2 := by exact_mod_cast h5
-      have hlhs : ((numHi : ℝ) / denL - tn / tN) ^ 2 =
-          ((numHi : ℝ) * tN - tn * denL) ^ 2 / ((tN : ℝ) ^ 2 * denL ^ 2) := by field_simp
-      have hrhs : 2 * ((tn : ℝ) / (2 * (tN : ℝ) ^ 2)) = (tn * denL ^ 2) / ((tN : ℝ) ^ 2 * denL ^ 2) := by
-        field_simp
-      rw [hlhs, hrhs]
-      exact div_le_div_of_nonneg_right h5R (by positivity)
-    exact hsq1.trans hsq2
-  have hmargin : 1 + 2 * delta tN tn - 6 * coefA tN tn - 26 * coefB tN tn +
-      24 * (coefA tN tn) ^ 2 + 14000000000 * (invN tN) ^ 3 < 1 := by
-    unfold delta coefA coefB invN
-    have h6R : 6 * (tN : ℝ) ^ 3 * ((numHi : ℝ) * tN - tn * denL) - 9 * tn * tN ^ 2 * denL -
-        26 * tn * tN * denL + 18 * (tn : ℝ) ^ 2 * denL + 42000000000 * tN * denL < 0 := by
-      exact_mod_cast h6
-    have hexpr : 2 * ((numHi : ℝ) / denL - tn / tN) - 6 * (tn / (2 * (tN : ℝ) ^ 2)) -
-        26 * (tn / (3 * (tN : ℝ) ^ 3)) + 24 * (tn / (2 * (tN : ℝ) ^ 2)) ^ 2 +
-        14000000000 * ((tN : ℝ)⁻¹) ^ 3 =
-        (6 * (tN : ℝ) ^ 3 * ((numHi : ℝ) * tN - tn * denL) - 9 * tn * tN ^ 2 * denL -
-          26 * tn * tN * denL + 18 * (tn : ℝ) ^ 2 * denL + 42000000000 * tN * denL) /
-          (3 * (tN : ℝ) ^ 4 * denL) := by field_simp; ring
-    have hlt0 : 2 * ((numHi : ℝ) / denL - tn / tN) - 6 * (tn / (2 * (tN : ℝ) ^ 2)) -
-        26 * (tn / (3 * (tN : ℝ) ^ 3)) + 24 * (tn / (2 * (tN : ℝ) ^ 2)) ^ 2 +
-        14000000000 * ((tN : ℝ)⁻¹) ^ 3 < 0 := by
-      rw [hexpr]; exact div_neg_of_neg_of_pos h6R (by positivity)
-    linarith
-  have hsum := normalized_sum_lt_one hN4 ht1 ha0 ha hb hd0 hd hclose hd2 hmargin
-  have hfail := sum_fails_of_normalized hN4 hsum
-  have hlogpos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hroundlo : ((tN - 2 : ℤ) : ℝ) - 1 / 2 ≤ (tn : ℝ) / Real.log 2 := by
-    have h7R : (2 * ((tN : ℝ) - 2) - 1) * numHi ≤ 2 * tn * denL := by exact_mod_cast h7
-    have hhi_pos : (0 : ℝ) < (numHi : ℝ) / denL := lt_of_lt_of_le hloposR (hlog_lo.trans hlog_hi)
-    have h1' : ((tN - 2 : ℤ) : ℝ) - 1 / 2 ≤ (tn : ℝ) / ((numHi : ℝ) / denL) := by
-      rw [le_div_iff₀ hhi_pos]
-      have : (((tN - 2 : ℤ) : ℝ) - 1 / 2) * ((numHi : ℝ) / denL) =
-          (2 * ((tN : ℝ) - 2) - 1) * numHi / (2 * denL) := by push_cast; ring
-      rw [this, div_le_iff₀ (by positivity)]
-      linarith
-    exact h1'.trans (div_le_div_of_nonneg_left htnR.le hlogpos hlog_hi)
-  have hroundhi : (tn : ℝ) / Real.log 2 < ((tN - 2 : ℤ) : ℝ) + 1 / 2 := by
-    have h8R : 2 * (tn : ℝ) * denL < (2 * ((tN : ℝ) - 2) + 1) * numLo := by exact_mod_cast h8
-    have h2' : (tn : ℝ) / ((numLo : ℝ) / denL) < ((tN - 2 : ℤ) : ℝ) + 1 / 2 := by
-      rw [div_lt_iff₀ hloposR]
-      have : (((tN - 2 : ℤ) : ℝ) + 1 / 2) * ((numLo : ℝ) / denL) =
-          (2 * ((tN : ℝ) - 2) + 1) * numLo / (2 * denL) := by push_cast; ring
-      rw [this, lt_div_iff₀ (by positivity)]
-      linarith
-    exact lt_of_le_of_lt (div_le_div_of_nonneg_left htnR.le hloposR hlog_lo) h2'
-  have hround : round ((tn : ℝ) / Real.log 2) = (tN : ℤ) - 2 :=
-    round_eq_iff.mpr ⟨hroundlo, hroundhi⟩
-  have hcast : (a tn : ℤ) = ((tN - 1 : ℕ) : ℤ) := by
-    have heq := hmain tn (by exact_mod_cast htn)
-    rw [hround] at heq
-    have hk : 1 + ((tN : ℤ) - 2) = ((tN - 1 : ℕ) : ℤ) := by omega
-    linarith
-  have hnat : a tn = tN - 1 := by exact_mod_cast hcast
-  rw [ha_def] at hnat
-  have hnot : tN - 1 ∉ { m : ℕ | 1 ≤ m ∧ (m + 1) ^ tn ≤ ∑ k ∈ Finset.Icc 1 m, k ^ tn } := by
-    intro hm
-    apply hfail
-    have hsucc : tN - 1 + 1 = tN := by omega
-    simpa [hsucc] using hm.2
-  exact (inf_ne_of_not_mem (by omega) hnot) hnat
-
-def tn : ℕ := 825938178725862470668731143853500055770827366427774395569242416121947420931438276432101429051717195553612323601798832846355583992322952343538822134069965039223614070919286865817634667434475142051826747655585028110155598130153493113423366879864589933523243147286414596703368678554144766303539160428257852463856280045877280683594018
-def tN : ℕ := 1191576914528664123784717060775273647852688449892112206924116188751831644154968091644105541878983504848545393296472853196562675470764337425401251579941463303658693921795482359739680582494394366592674438878489002372667200075104530144638322769295400338204017807902419934810556189845880825836086804741254485133524842556911686853669587
-
-def b1 := bnd 161 160
-def b2 := bnd 449 128
-def b3 := bnd 4801 96
-def b4 := bnd 8749 96
-
-def denL : ℤ := (b1.2.2 * b2.2.2 * b3.2.2 * b4.2.2 : ℕ)
-def numLo : ℤ :=
-  72 * b1.1 * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-  45 * b2.2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.2.1 * b1.2.2 * b2.2.2 * b4.2.2
-def numHi : ℤ :=
-  72 * b1.2.1 * b2.2.2 * b3.2.2 * b4.2.2 + 31 * b4.2.1 * b1.2.2 * b2.2.2 * b3.2.2 -
-  45 * b2.1 * b1.2.2 * b3.2.2 * b4.2.2 - 19 * b3.1 * b1.2.2 * b2.2.2 * b4.2.2
-
-set_option maxRecDepth 100000 in
-lemma factsZ :
-    (0 : ℤ) < tn ∧ (4 : ℤ) ≤ tN ∧ (tn : ℤ) ≤ tN ∧ (0 : ℤ) < numLo ∧ (0 : ℤ) < denL ∧
-    (tn : ℤ) * denL ≤ numLo * tN ∧
-    numHi * tN ≤ (tn + 2 : ℤ) * denL ∧
-    (2 * (tn : ℤ) * tN + 3 * tn - 4) * denL ≤ 2 * (tN : ℤ) ^ 2 * numLo ∧
-    2 * (tN : ℤ) ^ 2 * numHi ≤ (2 * (tn : ℤ) * tN + 3 * tn + 4) * denL ∧
-    (numHi * tN - tn * denL) ^ 2 ≤ tn * denL ^ 2 ∧
-    6 * (tN : ℤ) ^ 3 * (numHi * tN - tn * denL) - 9 * tn * tN ^ 2 * denL - 26 * tn * tN * denL +
-      18 * (tn : ℤ) ^ 2 * denL + 42000000000 * tN * denL < 0 ∧
-    (2 * ((tN : ℤ) - 2) - 1) * numHi ≤ 2 * tn * denL ∧
-    2 * (tn : ℤ) * denL < (2 * ((tN : ℤ) - 2) + 1) * numLo := by decide
-
-lemma disproof_main (a : ℕ → ℕ)
-    (ha_def : ∀ n, a n = sInf { m : ℕ | 1 ≤ m ∧ (m + 1) ^ n ≤ ∑ k ∈ Finset.Icc 1 m, k ^ n }) :
-    ¬ (∀ n : ℕ, 1 ≤ n → (a n : ℤ) = 1 + round ((n : ℝ) / Real.log 2)) := by
-  have hb := log_comb_bounds (b1 := b1) (b2 := b2) (b3 := b3) (b4 := b4)
-    (by exact_mod_cast bnd_pos (q := 161) (N := 160) (by omega))
-    (by exact_mod_cast bnd_pos (q := 449) (N := 128) (by omega))
-    (by exact_mod_cast bnd_pos (q := 4801) (N := 96) (by omega))
-    (by exact_mod_cast bnd_pos (q := 8749) (N := 96) (by omega))
-    (log_bnd (q := 161) (N := 160) (by omega) (by omega))
-    (log_bnd (q := 449) (N := 128) (by omega) (by omega))
-    (log_bnd (q := 4801) (N := 96) (by omega) (by omega))
-    (log_bnd (q := 8749) (N := 96) (by omega) (by omega))
-  exact disproof_of_facts a ha_def tn tN numLo numHi denL hb.1 hb.2 factsZ
-
 end ProofA072633
 
+namespace DoubleSumLog
+open Classical
+noncomputable section
+
+def den (i : ℕ) : ℕ := (2*i+1)*3^(2*i+1)
+def sumnat (C K : ℕ) : ℕ := ∑ i ∈ range K, C / den i
+
+theorem div_floor_bounds (C d : ℕ) (hd : 0 < d) :
+    ((C / d : ℕ) : ℝ) ≤ (C : ℝ) / d ∧ (C : ℝ) / d < ((C / d : ℕ) : ℝ) + 1 := by
+  have h₁ : (C / d) * d ≤ C := Nat.div_mul_le_self C d
+  have h₂ : C < (C / d + 1) * d := by
+    have h := Nat.mod_lt C hd
+    have h' := Nat.mod_add_div C d
+    nlinarith
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  constructor
+  · apply (le_div_iff₀ hd').2
+    exact_mod_cast h₁
+  · apply (div_lt_iff₀ hd').2
+    exact_mod_cast h₂
+
+theorem term_floor_bounds (C i : ℕ) :
+    ((C / den i : ℕ) : ℝ) ≤ (C : ℝ) * ((1/3 : ℝ)^(2*i+1)/(2*i+1)) ∧
+    (C : ℝ) * ((1/3 : ℝ)^(2*i+1)/(2*i+1)) < ((C / den i : ℕ) : ℝ) + 1 := by
+  have hd : 0 < den i := by unfold den; positivity
+  have h := div_floor_bounds C (den i) hd
+  have he : (C : ℝ) / (den i : ℝ) = (C : ℝ) * ((1/3 : ℝ)^(2*i+1)/(2*i+1)) := by
+    simp only [den, Nat.cast_mul, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, one_div, inv_pow]
+    field_simp
+    ring
+  rwa [he] at h
+
+theorem sumnat_bounds (C K : ℕ) :
+    (sumnat C K : ℝ) ≤ (C : ℝ) * ∑ i ∈ range K, ((1/3 : ℝ)^(2*i+1)/(2*i+1)) ∧
+    (C : ℝ) * ∑ i ∈ range K, ((1/3 : ℝ)^(2*i+1)/(2*i+1)) ≤ (sumnat C K : ℝ) + K := by
+  constructor
+  · simp only [sumnat, Nat.cast_sum, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i hi
+    exact (term_floor_bounds C i).1
+  · calc
+      (C : ℝ) * ∑ i ∈ range K, ((1/3 : ℝ)^(2*i+1)/(2*i+1)) =
+          ∑ i ∈ range K, (C : ℝ) * ((1/3 : ℝ)^(2*i+1)/(2*i+1)) := Finset.mul_sum ..
+      _ ≤ ∑ i ∈ range K, (((C / den i : ℕ) : ℝ) + 1) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact (term_floor_bounds C i).2.le
+      _ = (sumnat C K : ℝ) + K := by simp [sumnat, Finset.sum_add_distrib]
+
+theorem log_bracket (C K : ℕ) (hC : 0 < C) :
+    2*(sumnat C K : ℝ)/(C : ℝ) ≤ Real.log 2 ∧
+    Real.log 2 ≤ 2*((sumnat C K : ℝ)+K)/(C : ℝ) +
+      2*(1/3 : ℝ)^(2*K+1)/(1-(1/3 : ℝ)^2) := by
+  have hlo := Real.sum_range_le_log_div (x := (1/3 : ℝ)) (by norm_num) (by norm_num) K
+  have hhi := Real.log_div_le_sum_range_add (x := (1/3 : ℝ)) (by norm_num) (by norm_num) K
+  have hratio : (1 + (1/3 : ℝ)) / (1 - (1/3 : ℝ)) = (2 : ℝ) := by norm_num
+  rw [hratio] at hlo hhi
+  have hC' : (0 : ℝ) < C := by exact_mod_cast hC
+  obtain ⟨hp1,hp2⟩ := sumnat_bounds C K
+  have hp1' : (sumnat C K : ℝ)/(C:ℝ) ≤ ∑ i ∈ range K, ((1/3 : ℝ)^(2*i+1)/(2*i+1)) := (div_le_iff₀ hC').2 (by nlinarith [hp1])
+  have hp2' : (∑ i ∈ range K, ((1/3 : ℝ)^(2*i+1)/(2*i+1))) ≤ ((sumnat C K : ℝ)+K)/(C:ℝ) := (le_div_iff₀ hC').2 (by nlinarith [hp2])
+  simp only [div_eq_mul_inv] at *
+  constructor <;> nlinarith
+
+end
+end DoubleSumLog
+
+namespace DoubleSumCert
+
+open DoubleSumLog
+
+/-- The only large input. Its exponent is reconstructed below from the lower endpoint. -/
+def threshold : ℕ := 1191576914528664123784717060775273647852688449892112206924116188751831644154968091644105541878983504848545393296472853196562675470764337425401251579941463303658693921795482359739680582494394366592674438878489002372667200075104530144638322769295400338204017807902419934810556189845880825836086804741254485133524842556911686853669587
+
+def terms : ℕ := 704
+def scale : ℕ := 3^(2*terms)
+def mass : ℕ := sumnat scale terms
+def exponent : ℕ := (2*threshold-3) * mass / scale
+
+def lowerQ : ℚ := 2*(mass : ℚ)/scale
+def upperQ : ℚ := 2*((mass : ℚ)+terms)/scale +
+  2*(1/3 : ℚ)^(2*terms+1)/(1-(1/3 : ℚ)^2)
+
+/-- Keep the endpoints symbolic until the kernel checks the inequalities.
+The two floor sums and the rounding test use exactly the same integer mass. -/
+theorem log_bounds : (lowerQ : ℝ) ≤ Real.log 2 ∧
+    Real.log 2 ≤ (upperQ : ℝ) := by
+  have h := log_bracket scale terms (by unfold scale; positivity)
+  simpa only [lowerQ, upperQ, mass, Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_natCast,
+    Rat.cast_pow, Rat.cast_sub, Rat.cast_ofNat, Rat.cast_one] using h
+
+def tQ : ℚ := 1/(threshold:ℚ)
+def aQ : ℚ := (exponent:ℚ)/(2*(threshold:ℚ)^2)
+def bQ : ℚ := (exponent:ℚ)/(3*(threshold:ℚ)^3)
+def dLowQ : ℚ := lowerQ - (exponent:ℚ)/(threshold:ℚ)
+def dHighQ : ℚ := upperQ - (exponent:ℚ)/(threshold:ℚ)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 10000000 in
+theorem numeric_bounds :
+    0 < exponent ∧ 4 ≤ threshold ∧ 0 < lowerQ ∧ tQ ≤ 1/4 ∧
+    0 < aQ ∧ aQ ≤ tQ/2 ∧ bQ ≤ tQ^2/3 ∧ 0 ≤ dLowQ ∧ dHighQ ≤ 2*tQ ∧
+    -(2*tQ^2) ≤ dLowQ-3*aQ ∧ dHighQ-3*aQ ≤ 2*tQ^2 ∧ dHighQ^2 ≤ 2*aQ ∧
+    2*dHighQ-6*aQ-26*bQ+24*aQ^2+14000000000*tQ^3 < 0 ∧
+    (threshold:ℚ)-5/2 ≤ (exponent:ℚ)/upperQ ∧ (exponent:ℚ)/lowerQ < (threshold:ℚ)-3/2 := by
+  decide +kernel
+
+open Finset
+
+noncomputable def t : ℝ := 1/(threshold:ℝ)
+noncomputable def a : ℝ := (exponent:ℝ)/(2*(threshold:ℝ)^2)
+noncomputable def b : ℝ := (exponent:ℝ)/(3*(threshold:ℝ)^3)
+noncomputable def d : ℝ := Real.log 2 - (exponent:ℝ)/(threshold:ℝ)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 3000000 in
+private theorem witness_facts (hl : (lowerQ : ℝ) ≤ Real.log 2)
+    (hu : Real.log 2 ≤ (upperQ : ℝ)) :
+    0 < exponent ∧ 4 ≤ threshold ∧ t ≤ 1/4 ∧ 0 < a ∧ a ≤ t/2 ∧ b ≤ t^2/3 ∧
+    0 ≤ d ∧ d ≤ 2*t ∧ |d-3*a| ≤ 2*t^2 ∧ d^2 ≤ 2*a ∧
+    2*d-6*a-26*b+24*a^2+14000000000*t^3 < 0 ∧
+    round ((exponent:ℝ)/Real.log 2) = (threshold : ℤ) - 2 := by
+  obtain ⟨hn, hm, hlpos, htmax, hapos, hamax, hbmax,
+    hd0, hdup, hlow, hhigh, hsq, hmargin, hround1, hround2⟩ := numeric_bounds
+  have dl : (dLowQ : ℝ) ≤ d := by simpa only [dLowQ,d,Rat.cast_sub,Rat.cast_div,Rat.cast_natCast] using sub_le_sub_right hl ((exponent:ℝ)/threshold)
+  have du : d ≤ (dHighQ : ℝ) := by simpa only [dHighQ,d,Rat.cast_sub,Rat.cast_div,Rat.cast_natCast] using sub_le_sub_right hu ((exponent:ℝ)/threshold)
+  have hlow' := (Rat.cast_le (K := ℝ)).mpr hlow
+  have hhigh' := (Rat.cast_le (K := ℝ)).mpr hhigh
+  have hsq' := (Rat.cast_le (K := ℝ)).mpr hsq
+  have hmargin' := (Rat.cast_lt (K := ℝ)).mpr hmargin
+  have hround1' := (Rat.cast_le (K := ℝ)).mpr hround1
+  have hround2' := (Rat.cast_lt (K := ℝ)).mpr hround2
+  have htc : (tQ : ℝ) = t := by unfold tQ t; push_cast; rfl
+  have hac : (aQ : ℝ) = a := by unfold aQ a; push_cast; rfl
+  have hbc : (bQ : ℝ) = b := by unfold bQ b; push_cast; rfl
+  push_cast at hlow' hhigh' hsq' hmargin' hround1' hround2'
+  simp only [htc, hac, hbc] at hlow' hhigh' hsq' hmargin'
+  have hdl : (0:ℝ) ≤ (dLowQ:ℝ) := by exact_mod_cast hd0
+  have hd : 0 ≤ d := hdl.trans dl
+  refine ⟨hn, hm, ?_, ?_, ?_, ?_, hd, ?_, abs_le.mpr ⟨by linarith, by linarith⟩,
+     ((sq_le_sq₀ hd (hd.trans du)).mpr du).trans hsq', by linarith, ?_⟩
+  · rw [← htc]
+    simpa using (Rat.cast_le (K := ℝ)).mpr htmax
+  · rw [← hac]
+    exact_mod_cast hapos
+  · rw [← hac, ← htc]
+    exact_mod_cast hamax
+  · rw [← hbc, ← htc]
+    exact_mod_cast hbmax
+  · refine du.trans ?_
+    rw [← htc]
+    exact_mod_cast hdup
+  · apply round_eq_iff.mpr
+    push_cast
+    have hlowpos : (0 : ℝ) < (lowerQ : ℝ) := by exact_mod_cast hlpos
+    have hmono1 := div_le_div_of_nonneg_left (Nat.cast_nonneg exponent) (hlowpos.trans_le hl) hu
+    have hmono2 := div_le_div_of_nonneg_left (Nat.cast_nonneg exponent) hlowpos hl
+    constructor <;> linarith
+
+end DoubleSumCert
+
+open DoubleSumCert ProofA072633 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a072633.main) := by
   intro h
-  exact ProofA072633.disproof_main OMA.S_oeis_a072633.a (fun _ => rfl) h
+  obtain ⟨hl,hu⟩ := DoubleSumCert.log_bounds
+  obtain ⟨hn,hN,ht,ha,ha',hb,hd,hd',hc,hs,hm,hr⟩ := witness_facts hl hu
+  have ht' : ProofA072633.invN threshold ≤ 1/4 := by simpa only [t,one_div,invN] using ht
+  have fail := sum_fails_of_normalized hN
+    (normalized_sum_lt_one (n := exponent) hN ht' ha
+      (by simpa only [t,one_div,invN,DoubleSumCert.a,coefA] using ha')
+      (by simpa only [t,one_div,invN,b,coefB] using hb)
+      hd (by simpa only [t,one_div,invN,d,delta] using hd')
+      (by simpa only [t,one_div,invN,d,delta,DoubleSumCert.a,coefA] using hc)
+      hs (by
+        simp only [invN,coefA,coefB,delta]
+        simp only [t,one_div,d,DoubleSumCert.a,b] at hm
+        linarith))
+  have eq := h exponent hn
+  rw [hr] at eq
+  have he : OMA.S_oeis_a072633.a exponent = threshold - 1 := by omega
+  refine inf_ne_of_not_mem (by omega : 0 < threshold - 1) ?_ he
+  intro hh
+  exact fail (by simpa only [Nat.sub_add_cancel (show 1 ≤ threshold by omega)] using hh.2)
