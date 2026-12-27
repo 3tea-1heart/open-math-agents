@@ -68,8 +68,11 @@ be checked here, on the hz1 operator's terms (27 Dec): ONE file at a time, only 
 /v1/capacity: queued_all 0 and a free slot), sent last in hz1's order (as if received now), up to the lint's own size
 limit (MERGER_HZ1_LARGE_BYTES, 524288), and cancelled as soon as another file waits behind it (queued_all 1 or more
 after its first MERGER_HZ1_LARGE_GRACE seconds, 60: room for its own start). A pass with such a head and an idle hz1
-sends only that file (no top-up); any other pass is the ordinary one. The usual rules hold: duplicates, prerequisites,
-the receipt, MERGER_HZ1_TRIES, a row only for a verified accept.
+sends only that file (no top-up; hz1 asked again just before it is sent); the pass after a large one is always an
+ordinary one, so the large files never starve the others; a listed head is never in an ordinary pass; when every
+listed head is held or skipped, the pass is the ordinary one. A cancel that fails keeps the batch named in
+hz1/inflight (the next pass asks again). The usual rules hold: duplicates, prerequisites, the receipt,
+MERGER_HZ1_TRIES, a row only for a verified accept.
 
 Subcommands (ROOT: the merger's directory, with base/ = main):
   pass     one cycle: candidates, Git reads, one POST /v1/batches (and its top-ups), their events, the verdicts
@@ -154,6 +157,7 @@ class Cfg:
         self.topup_every = num("MERGER_HZ1_TOPUP_SECONDS", 20, 2, 600)
         self.large_bytes = num("MERGER_HZ1_LARGE_BYTES", 524288, 1024, 524288)
         self.large_grace = num("MERGER_HZ1_LARGE_GRACE", 60, 10, 600)
+        self.no_large = False   # (this pass: the ordinary one, the large files' turn given up)
         self.open_heads = {}   # (hz1 mode: {pr: head} of the open pull requests, read_refs)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
         self.deadline = int(d) if re.fullmatch(r"[1-9][0-9]{9}", d) else 0
@@ -570,7 +574,7 @@ def hz1_idle(body):
     return qa == 0 and fs is not None and fs >= 1 and bool(room)
 
 
-def hz1_candidates(cfg, ans, tr, sk, hd=None, only=None):
+def hz1_candidates(cfg, ans, tr, sk, hd=None, only=None, exclude=frozenset()):
     refs = read_refs(cfg)
     if refs is None:
         return None
@@ -581,6 +585,8 @@ def hz1_candidates(cfg, ans, tr, sk, hd=None, only=None):
         h = refs[pr]
         if only is not None and (str(pr), h) not in only:
             continue   # (a large-file pass: the listed heads only)
+        if (str(pr), h) in exclude:
+            continue   # (listed as large: never in an ordinary pass, only alone on an idle hz1)
         if (pr, h) in ans or (pr, h) in sk or tr.get((pr, h), 0) >= cfg.tries:
             continue
         if now - hd.get((pr, h), 0) < cfg.hold:
@@ -953,15 +959,20 @@ def do_pass(cfg) -> int:
         # (a path with other rejected bytes whose imports changed: its heads are looked at again; held.tsv names no bytes)
         paths = {p for p, _ in rejected} - {p for p, b, _ in recent if (p, b) not in rejected}
         hd.update(dict.fromkeys(rejected_heads(cfg, paths), int(time.time())))
-    large = False
-    if cfg.mode == "hz1" and (listed := large_listed(cfg)):
-        if hz1_idle(capacity(cfg)):
+    large, listed = False, (large_listed(cfg) if cfg.mode == "hz1" else set())
+    marker = cfg.p("large-last")
+    if listed and not cfg.no_large:
+        if os.path.exists(marker):
+            os.unlink(marker)   # (the pass after a large one is an ordinary one: the large files never starve the others)
+            log("large files listed: the ordinary pass's turn")
+        elif hz1_idle(capacity(cfg)):
             cands = hz1_candidates(cfg, ans, tr, sk, hd, only=listed)
             large = bool(cands)
         else:
             log("large files listed: hz1 has other work, the ordinary pass")
     if not large:
-        cands = shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow" else hz1_candidates(cfg, ans, tr, sk, hd)
+        cands = (shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow"
+                 else hz1_candidates(cfg, ans, tr, sk, hd, exclude=listed))
     if cands is None:
         return 2
     if not cands:
@@ -1025,6 +1036,9 @@ def do_pass(cfg) -> int:
             break
     if not picked:
         held_log()
+        if large:   # (every listed head held or skipped: the ordinary pass instead)
+            cfg.no_large = True
+            return do_pass(cfg)
         return 3
     # Room first, as the site lanes (tools/site_batch_remote.sh r_cap): GET /v1/capacity's room (the shared queue cap,
     # LTS_MAX_QUEUED_ALL) and the key's own room bound the batch; no room: nothing sent, the caller asks again later
@@ -1091,7 +1105,15 @@ def do_pass(cfg) -> int:
         (files if len(files) < limit else spare).append(({"id": sid, "path": path, "content": text}, row))
     held_log()
     if not files:
+        if large:
+            cfg.no_large = True
+            return do_pass(cfg)
         return 3
+    if large and not hz1_idle(capacity(cfg)):
+        # (hz1 took other work while the head was read: nothing sent; the ordinary pass's turn next)
+        log("hz1 no longer idle: the large file not sent")
+        cfg.no_large = True
+        return do_pass(cfg)
     claim = next_claim(cfg)
     fl, bids = Flight(), []
     # (order: hz1 hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). The site lanes
@@ -1137,6 +1159,8 @@ def do_pass(cfg) -> int:
         log(f"the checking server took no batch (HTTP {st}): {len(files)} files left to check-proof for now")
         return 2
     log(f"batch {bid} ({claim}): {len(files)} files on main {oma[:12]}" + (" (a large file, hz1 idle)" if large else ""))
+    if large:
+        write_atomic(marker, b"1\n")
     files = None
     head_b = fl.batches[0]
     top = {"last": time.time(), "part": 1, "files": 0, "off": not cfg.topup or not spare}
@@ -1244,7 +1268,7 @@ def do_pass(cfg) -> int:
                 print(batch_row(cfg, r["pr"], r["head"], r["path"], rec, t), flush=True)
                 n_rows[0] += 1
 
-    sent_at, watch = time.time(), {"last": 0.0}
+    sent_at, watch, let_go, stuck = time.time(), {"last": 0.0}, set(), set()
 
     def large_watch():
         """A large file gives way: once its grace is over, at most every MERGER_HZ1_TOPUP_SECONDS, another file waiting on
@@ -1259,6 +1283,7 @@ def do_pass(cfg) -> int:
             for b in list(fl.live):
                 ok = cancel(b["bid"])
                 fl.live.remove(b)
+                (let_go if ok else stuck).add(b["bid"])
                 log(f"batch {b['bid']}: another file waits on hz1 (queued_all {qa}): the large file cancelled "
                     f"({'done' if ok else 'failed'})")
 
@@ -1267,13 +1292,14 @@ def do_pass(cfg) -> int:
         topup()
         large_watch()
 
-    let_go = set()
     try:
         follow(cfg, fl, on_result, between)
         for b in fl.batches:   # (their files still running on hz1 are let go before main is fetched)
-            if fl.left(b):
+            if b["bid"] not in let_go and fl.left(b):
                 ok = cancel(b["bid"])
                 log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
+                if not ok:
+                    stuck.add(b["bid"])
             let_go.add(b["bid"])
         settle_pending()
         for sid in rows:
@@ -1288,8 +1314,13 @@ def do_pass(cfg) -> int:
             if b["bid"] not in let_go and fl.left(b):
                 ok = cancel(b["bid"])
                 log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
+                if not ok:
+                    stuck.add(b["bid"])
         try:
-            os.unlink(cfg.p("inflight"))
+            if stuck:   # (a cancel that failed: named again, so the next pass's cancel_inflight asks again)
+                write_atomic(cfg.p("inflight"), "".join(b + "\n" for b in sorted(stuck)).encode())
+            else:
+                os.unlink(cfg.p("inflight"))
         except FileNotFoundError:
             pass
     return 0

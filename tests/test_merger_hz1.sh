@@ -739,16 +739,25 @@ printf '602\t%s\n604\t%s\n' "$(G -C "$O" rev-parse refs/pull/602/head)" "$(G -C 
 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s602"]' && $(wc -l < "$fx/rows") == 1 ]] && grep -q 'a large file, hz1 idle' "$fx/err" &&
   jq -se '.[0].files[0].order > 1000000000000' "$MOCK_LF/posts.log" > /dev/null || fail "16a: rc $rc, posts $(posts): $(ids 0) $(orders 0) $(cat "$fx/err")"
+MERGER_HZ1_TOPUP=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s600","s601","s603"]' ]] && grep -q "the ordinary pass's turn" "$fx/err" ||
+  fail "16a: the pass after a large one: rc $rc, $(ids 1) $(cat "$fx/err")"
 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
-[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s604"]' && $(wc -l < "$fx/rows") == 1 ]] || fail "16a: the file over MERGER_HZ1_MAX_BYTES: rc $rc, $(ids 1) $(cat "$fx/err")"
-ok "16a large files: hz1 idle -> the oldest listed head alone, last in order, up to the lint's size, no top-up"
-# 16b hz1 with other work: the ordinary pass (the large file of 604 not sendable there)
+[[ $rc == 0 && $(posts) == 3 && $(ids 2) == '["s604"]' && $(wc -l < "$fx/rows") == 1 ]] || fail "16a: the file over MERGER_HZ1_MAX_BYTES: rc $rc, $(ids 2) $(cat "$fx/err")"
+ok "16a large files: hz1 idle -> the oldest listed head alone, last in order, up to the lint's size, no top-up; then an ordinary pass without them"
+# 16b hz1 with other work: the ordinary pass, without the listed head (never there: not skipped for its size either)
 topup_case 16b 600 603 0 '{"free_slots": 0, "queued_all": 3}'
 printf '602\t%s\n' "$(G -C "$O" rev-parse refs/pull/602/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
 MERGER_HZ1_TOPUP=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
-[[ $rc == 0 && $(posts) == 1 && $(ids 0) == "$(seqids 600 603)" ]] && grep -q 'hz1 has other work, the ordinary pass' "$fx/err" ||
-  fail "16b: rc $rc, $(ids 0) $(cat "$fx/err")"
-ok "16b large files: hz1 with other work -> the ordinary pass"
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s600","s601","s603"]' ]] && grep -q 'hz1 has other work, the ordinary pass' "$fx/err" &&
+  ! grep -q '^602' "$R/hz1/skip.tsv" 2>/dev/null || fail "16b: rc $rc, $(ids 0) $(cat "$fx/err")"
+# every listed head held (its prerequisite not on main): the ordinary pass instead, not an idle exit
+topup_case 16b2 620 621 0 '{"free_slots": 3, "queued_all": 0}'
+pr 622 1 proofs/p622.lean=$'import OMAStatements.S_missing\n\ntheorem OMA.solution : True := trivial' > /dev/null
+printf '622\t%s\n' "$(G -C "$O" rev-parse refs/pull/622/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+MERGER_HZ1_TOPUP=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s620","s621"]' ]] || fail "16b: every listed head held: rc $rc, $(ids 0) $(cat "$fx/err")"
+ok "16b large files: hz1 with other work, or every listed head held -> the ordinary pass, without the listed heads"
 # 16c another file waits after the grace: the large file's batch cancelled, no row
 topup_case 16c 610 610 1 '{"free_slots": 3, "queued_all": 0}'; echo 40 > "$MOCK_LF/delay"
 printf '610\t%s\n' "$(G -C "$O" rev-parse refs/pull/610/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
