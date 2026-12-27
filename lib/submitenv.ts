@@ -220,6 +220,13 @@ export function deskFailOpen(): boolean {
   return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
 }
 /**
+ * The desk refuses a problem asked for by name whose proof is on main unless the request says shorter=1 (27 Dec 2026).
+ * The Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour: force=1 alone skips that check too.
+ */
+export function forceSkipsOnMain(): boolean {
+  return String((env as unknown as { DESK_FORCE_SKIPS_ON_MAIN?: unknown }).DESK_FORCE_SKIPS_ON_MAIN ?? "").trim() === "1";
+}
+/**
  * DESK_LINEAGE (26 Dec): "on": the desk never hands out a step whose ancestor (its reduction's problem, or a step above
  * it), or that ancestor's twin, is solved (the solved list) or proved on main (the index of main, read with the step):
  * there is nothing left to prove there, and tools/lint.py's already-proved rule refuses such a proof at landing.

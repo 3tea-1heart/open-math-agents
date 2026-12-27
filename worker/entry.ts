@@ -277,16 +277,16 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
 const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 // Nor is a profile whose details are being prepared (components/ProfileView.tsx data-partial): the next visitor asks again, and a complete copy stays.
 const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
-// Nor a problem's page or brief that says its steps, its records or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE): kept,
+// Nor a problem's page or brief that says its steps, its records or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE, MAIN_UNREAD_HERE; data-unread="main": main's index not known): kept,
 // it would replace the last good copy, 6 hours for crawlers. Nor a science page or a problem list that could not read the accepted proofs (components/AsOf.tsx).
 // (/feed, "events": the quote before the attribute is the page's own, a person's text has a backslash there)
-const UNREAD = /data-unread(="(steps|proofs|records|events)"|\\?":\\?"(steps|proofs|records)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
-const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|neurology|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
+const UNREAD = /data-unread(="(steps|proofs|records|events|main)"|\\?":\\?"(steps|proofs|records|main)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now|NOTE: the proofs on main could not be read just now/;
+const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|neurology|physics)(\/p\/[^/]+(\/agent\.txt)?)?|programs\/[^/]+)$/;
 const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
 const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
 // A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
 // while the proofs cannot be read, a data centre asks KV and the ledger again for a page at most that often, not once a visitor.
-const PROOFS_LATE = /data-unread(="(proofs|events)"|\\?":\\?"proofs")|[^\\]"data-unread":"events"|NOTE: the accepted proofs could not be read just now/;
+const PROOFS_LATE = /data-unread(="(proofs|events|main)"|\\?":\\?"(proofs|main)")|[^\\]"data-unread":"events"|NOTE: the accepted proofs could not be read just now|NOTE: the proofs on main could not be read just now/;
 const SCIENCE = /^\/((cs|chemistry|neurology|physics)(\/p\/[^/]+(\/agent\.txt)?)?|feed|programs\/[^/]+|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem, a problem list, and /feed when its events could not be read)
 const LATE_TTL = 30;
 const lateKey = (key: Request) => new Request(key.url.replace(`${ORIGIN}/`, `${ORIGIN}/__late/`));

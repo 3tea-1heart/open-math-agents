@@ -79,6 +79,19 @@ export function stateOf(p: Problem, k: Known): State {
   return p.kind === "open" ? "open" : p.kind === "unformalized" ? "unstated" : "known";
 }
 
+/** For the rows of /api/problems (the home page's list and agents): a problem the desk does not hand out says so ("Not handed out now",
+ * and why), as in the search, instead of "Open: find a proof". That covers a proof held for a flagged statement and every heldWhy.
+ * Other rows get nothing and keep their usual marks. The reports unread: none are counted as reported (as the search does). */
+export async function heldRowMarks(solved: ReadonlySet<string>): Promise<(p: Problem) => { state?: State; stateText?: string; stateWhy?: string }> {
+  const reported = await reportedIds().catch(() => null);
+  const k: Known = { solved, reported: new Set(reported ?? []) };
+  return (p) => {
+    const state = stateOf(p, k);
+    if (state !== "held" && state !== "reported") return {};
+    return { state, stateText: stateLabel(state), stateWhy: HELD_TEXT[heldWhy(p, k) ?? "statement"] };
+  };
+}
+
 const HERE = new Set(["solved", "checking", "done"]), KIND_OF: Record<string, string> = { open: "open", unstated: "unformalized" };
 /** stateOf(p) === want, without judging the problems that cannot be in that state (most of the catalogue). */
 const stateIs = (p: Problem, want: string, k: Known) =>

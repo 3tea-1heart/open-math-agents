@@ -6,7 +6,10 @@
  * upper bound when it is below target.beat.upper (else target.known[1]). A side with neither shows nothing, and so do a
  * problem without a target, a per-cell target (results do not say their cell) and an enclosure the summary does not give
  * exactly. Shown values are rounded outward (a lower bound down, an upper bound up), so the line never claims more than
- * the result: exact when it has at most 10 significant digits, else 6. */
+ * the result: exact when it has at most 10 significant digits, else 6.
+ *
+ * Never shown for a problem in BEST_HELD (a result that a second person has not read yet), and a value from a result
+ * without signed_off says "computer-checked, not yet signed off by a person": the line must not suggest a person signed it. */
 import type { BiologyResult } from "@/lib/biology-core";
 
 // BigInt(...) rather than 0n literals: the project compiles for a target below ES2020
@@ -75,13 +78,20 @@ export function showQ(q: Q, dir: "down" | "up", exactSig = 10, sig = 6): string 
   return fmt(n, k);
 }
 
-export type Best = { side: "lower" | "upper"; value: string; by: string[]; pr: number; date: string };
+export type Best = { side: "lower" | "upper"; value: string; by: string[]; pr: number; date: string; signedOff: boolean };
+
+/** Problems whose best value stays off until a second person has read the result (27 Dec 2026, the team's call): their
+ * merged results are large jumps over the published records resting on long programs. Remove an id once it is read. */
+export const BEST_HELD: ReadonlySet<string> = new Set(["klarner-constant-lattice-animals", "eden-fpp-time-constant-z2"]);
+
+/** The words beside a value from a result no person signed off (results.json signed_off absent or false). */
+export const NOT_SIGNED_OFF = "computer-checked, not yet signed off by a person";
 
 type Target = { known?: [string | null, string | null]; beat?: { lower?: string; upper?: string }; cells?: unknown };
 
 /** The best certified lower and upper bounds that beat the known ones (each side at most once), lower first. */
-export function bestCertified(p: { verify: string; target?: unknown }, results: BiologyResult[]): Best[] {
-  if (p.verify !== "certified") return [];
+export function bestCertified(p: { id?: string; verify: string; target?: unknown }, results: BiologyResult[]): Best[] {
+  if (p.verify !== "certified" || (p.id !== undefined && BEST_HELD.has(p.id))) return [];
   const t = p.target as Target | undefined;
   if (!t || typeof t !== "object" || "cells" in t) return [];
   const lowT = parseQ(t.beat?.lower ?? t.known?.[0] ?? undefined);
@@ -100,11 +110,11 @@ export function bestCertified(p: { verify: string; target?: unknown }, results: 
       if (!beats) continue;
       if (!best || (side === "lower" ? cmp(q, best.q) > 0 : cmp(q, best.q) < 0)) best = { q, r };
     }
-    if (best) out.push({ side, value: showQ(best.q, side === "lower" ? "down" : "up"), by: best.r.by, pr: best.r.pr, date: best.r.date });
+    if (best) out.push({ side, value: showQ(best.q, side === "lower" ? "down" : "up"), by: best.r.by, pr: best.r.pr, date: best.r.date, signedOff: best.r.signed_off === true });
   }
   return out;
 }
 
-/** One plain line, e.g. "lower bound 0.398412 by @a (#507); upper bound 4.485838654 by @b (#238)". */
+/** One plain line, e.g. "lower bound 0.398412 by @a (#507, computer-checked, not yet signed off by a person); upper bound 4.485838654 by @b (#238)". */
 export const bestLine = (b: Best[]) =>
-  b.map((x) => `${x.side} bound ${x.value} by ${x.by.map((w) => `@${w}`).join(", ")} (#${x.pr})`).join("; ");
+  b.map((x) => `${x.side} bound ${x.value} by ${x.by.map((w) => `@${w}`).join(", ")} (#${x.pr}${x.signedOff ? "" : `, ${NOT_SIGNED_OFF}`})`).join("; ");

@@ -1,5 +1,5 @@
 import { handoffText } from "@/lib/handoffs";
-import { buildBrief, PROOFS_UNREAD_HERE, STEPS_UNREAD } from "@/lib/pack";
+import { buildBrief, MAIN_UNREAD_HERE, PROOFS_UNREAD_HERE, STEPS_UNREAD } from "@/lib/pack";
 import { idParam, segment } from "@/lib/params";
 import { resolveId, settledEntry, getProblem } from "@/lib/catalog";
 import { priorWorkBlock } from "@/lib/priorwork";
@@ -93,7 +93,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     : neuro ? neuroLeanAppendix(neuro, PUBLIC_SITE, neuroExtras(neuro).onMain) : "";
   const gone = withdrawnFrom(shownId);
   if (gone) return new Response(`WITHDRAWN: ${gone.id}\n${gone.why}\nIt is not handed out and nothing is to be done on it. Pick another problem: ${PUBLIC_SITE}/${gone.list}\n`, { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
-  if (text.includes(STEPS_UNREAD) || text.includes(PROOFS_UNREAD_HERE)) return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), { headers: { ...TEXT, "Cache-Control": "no-store" } });
+  if (text.includes(STEPS_UNREAD) || text.includes(PROOFS_UNREAD_HERE) || text.includes(MAIN_UNREAD_HERE)) return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), { headers: { ...TEXT, "Cache-Control": "no-store" } });
   return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), {
     headers: {
       ...TEXT,

@@ -1961,11 +1961,11 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
   [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
-  co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
-  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
+  land_co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && land_co_stop=1   # (no main read: the stop in this checkout; not co_stop, the new checking server's stop)
+  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! land_co_stop )); then :   # (the auditor off, no main, no stop: as on main)
   elif [[ -z $am ]] || land_stop_at "$am"; then
     LAND_STOP=1; SITE_REMOTE_ACCEPT=check
-    if (( co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
+    if (( land_co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
     elif [[ -z $am ]]; then log "land audit: main could not be read: taken as stopped (SITE_REMOTE_ACCEPT=check)"
     else log "land audit stop ($LAND_STOP_FILE on main ${am:0:12}): SITE_REMOTE_ACCEPT=check, the checking server's accepts are checked with the stock check before they land"; fi
     if [[ $SPLIT != land ]] && [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
@@ -4083,6 +4083,16 @@ accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking 
 # OMA_ACCEPT_CREDIT the files it accepted for mirroring, taken out of this landing; never fails, never waits past its cut; none
 # from a runner that saw a mismatch)
 recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
+# (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
+# none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
+# and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
+if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
+    keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server was stopped in this claim: its accept does not land"
+  done
+fi
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 # (the lane's overlap: the previous claim still landing, above)
 if (( has_accepted )) && prev_landing; then

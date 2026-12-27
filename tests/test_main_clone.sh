@@ -113,7 +113,9 @@ job c fresh; find "$T/c/.git/objects/pack" -name '*.pack' -exec chmod u+w {} + -
 # 3. many refreshes, many packs: folded into one beside the biggest, nothing lost, nothing asked of GitHub
 job d; for i in 11 12 13 14 15; do commit "$i" 0; env_ git -C "$T/d" -c fetch.unpackLimit=1 fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main; done
 refresh; TIP=$(tip); G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/before"; : > "$T/fetches"; n=$(find "$T/d" -name '*.pack' | wc -l)
-run check TIP="$TIP" FOLD_OVER=3; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
+cp -a "$T/d" "$T/k"; J=k; run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=3; (( RC == 0 )) && [[ $(find "$T/k" -name '*.pack' | wc -l) == 4 ]] || fail "3: the biggest three kept ($RC $(cat "$T/out"))"
+G -C "$T/k" rev-list --objects --missing=allow-any "$TIP" | sort | cmp -s "$T/before" - || fail "3: the biggest three kept: something lost"; J=d
+run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=1; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
 (( RC == 0 && n >= 5 )) && [[ $(find "$T/d" -name '*.pack' | wc -l) == 2 && $(find "$T/d" -name '*.promisor' | wc -l) == 2 && ! -s $T/fetches ]] && cmp -s "$T/before" "$T/after" || fail "3: fold ($n packs, $RC $(cat "$T/out"))"
 GIT_NO_LAZY_FETCH=1 G -C "$T/d" fsck --connectivity-only > "$T/fsck" 2>&1 || fail "3: fsck: $(cat "$T/fsck")"
 

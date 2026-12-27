@@ -165,10 +165,11 @@ steps() {
   done
 }
 
-# the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30): the biggest stays
+# the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
+# biggest stay as they are: folding every pack but one outgrew its 900 s, and 8 runs of 27 Dec gave nothing out ("21 packs")
 fold() {
   local small n f
-  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed 1d | cut -d' ' -f2)
+  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed "1,${FOLD_KEEP:-8}d" | cut -d' ' -f2)
   n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
   : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
   while read -r f; do
