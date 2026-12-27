@@ -442,6 +442,8 @@ jobs:
         run: bash tests/test_mirror.sh --artifact-only
       - name: Mirror base GitHub fetch (stub git - 429, no-progress kill, wall cap, backoff budget)
         run: bash tests/test_mirror_fetch_retry.sh
+      - name: Mirror catch-up from the published base (tools/mirror_catchup.sh against a local origin)
+        run: bash tests/test_mirror_catchup.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh && bash tests/test_site_gate_direct.sh
       - name: Mirror exact-parent checks, finality, history and queue protocol (no sockets)
