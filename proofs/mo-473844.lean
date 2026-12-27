@@ -1,145 +1,89 @@
 import OMAStatements.S_mo_473844
 
-open OMA.S_mo_473844 Mark
+open OMA.S_mo_473844 OMA.S_mo_473844.Mark
 open scoped commutatorElement
 
-private def route (i : ℕ) : List Mark := [cPos i, bPos i, cNeg i, bNeg i]
+private theorem old_nodup (n : ℕ) : (oldBoundary n).Nodup := by
+  refine List.nodup_cons.mpr ⟨?_, List.nodup_flatMap.mpr ⟨?_, ?_⟩⟩
+  · simp [List.mem_flatMap, feet]
+  · intro i _
+    simp [feet]
+  · refine List.Pairwise.imp ?_ (List.nodup_range (n := n))
+    intro i j hij
+    change i ≠ j at hij
+    change (feet i).Disjoint (feet j)
+    simp [feet, List.disjoint_left, hij]
 
-private theorem adjacent (p q : List Mark) (x y : Mark)
-    (h : (p ++ x :: y :: q).Nodup) :
-    (p ++ x :: y :: q).formPerm x = y := by
-  have hlen : p.length + 1 < (p ++ x :: y :: q).length := by simp
-  simpa [List.getElem_append_right, Nat.add_sub_cancel_left] using
-    List.formPerm_apply_lt_getElem _ h p.length hlen
+-- 包括末尾到基点的那一步，原边界的每一段都由循环置换给出。
+private theorem rotation_chain (a : Mark) (l : List Mark) (h : (a :: l).Nodup) :
+    List.IsChain (fun x y => (a :: l).formPerm x = y) ((a :: l) ++ [a]) := by
+  refine List.isChain_append.mpr ⟨?_, .singleton _, ?_⟩
+  · exact List.isChain_iff_getElem.mpr fun i hi => List.formPerm_apply_lt_getElem _ h i hi
+  · intro x hx y hy
+    obtain ⟨_, rfl⟩ := List.mem_getLast?_eq_getLast hx
+    have : a = y := by simpa using hy
+    subst y
+    exact List.formPerm_apply_getLast a l
 
-private theorem old_nd (n : ℕ) : (oldBoundary n).Nodup := by
-  induction n with
-  | zero => simp [oldBoundary]
-  | succ n ih =>
-    have he : oldBoundary (n + 1) = oldBoundary n ++ feet n := by
-      simp [oldBoundary, List.range_succ]
-    rw [he, List.nodup_append']
-    refine ⟨ih, by simp [feet], ?_⟩
-    simp [List.disjoint_left, oldBoundary, feet]
-    grind
+private def crossings (i : ℕ) : List Mark := [cPos i, bPos i, cNeg i, bNeg i]
 
-private theorem split_range (n i : ℕ) (hi : i < n) :
-    ∃ q, List.range n = List.range i ++ i :: q := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [List.range_succ]
-    by_cases hn : i < n
-    · obtain ⟨q, hq⟩ := ih hn
-      exact ⟨q ++ [n], by rw [hq, List.append_assoc]; rfl⟩
-    · obtain rfl : i = n := by omega
-      exact ⟨[], rfl⟩
+-- 允许尾段的入口 x 变化。每块的三段内部边界按相反次序使用，
+-- 最后从 bNeg 越过带子到达 bPos，刚好接上原来的尾段。
+private theorem cross_chain (R : Mark → Mark → Prop) (s : List ℕ) (x : Mark)
+    (h : List.IsChain R (mate x :: (s.flatMap feet ++ [base]))) :
+    List.IsChain (fun u v => R (mate u) v) (x :: (s.flatMap crossings ++ [base])) := by
+  induction s generalizing x with
+  | nil => exact List.isChain_pair.mpr (List.isChain_pair.mp h)
+  | cons i s ih =>
+    simp only [List.flatMap_cons, feet, crossings, List.cons_append, List.nil_append,
+      List.isChain_cons_cons] at h ⊢
+    obtain ⟨enter, h₁, h₂, h₃, rest⟩ := h
+    exact ⟨enter, h₃, h₂, h₁, ih (bNeg i) rest⟩
 
-private theorem edges (n i : ℕ) (hi : i < n) :
-    step n (cPos i) = bPos i ∧ step n (bPos i) = cNeg i ∧
-    step n (cNeg i) = bNeg i ∧
-    step n (bNeg i) = (if i + 1 < n then cPos (i + 1) else base) := by
-  obtain ⟨q, hq⟩ := split_range n i hi
-  let p := oldBoundary i
-  have he : oldBoundary n = p ++ cPos i :: bNeg i :: cNeg i :: bPos i :: q.flatMap feet := by
-    simp [oldBoundary, hq, p, feet]
-  have hnd := old_nd n
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · change (oldBoundary n).formPerm (cNeg i) = bPos i
-    have eq : oldBoundary n = (p ++ [cPos i, bNeg i]) ++ cNeg i :: bPos i :: q.flatMap feet := by
-      simpa [List.append_assoc] using he
-    rw [eq] at hnd ⊢
-    exact adjacent _ _ _ _ hnd
-  · change (oldBoundary n).formPerm (bNeg i) = cNeg i
-    have eq : oldBoundary n = (p ++ [cPos i]) ++ bNeg i :: cNeg i :: bPos i :: q.flatMap feet := by
-      simpa [List.append_assoc] using he
-    rw [eq] at hnd ⊢
-    exact adjacent _ _ _ _ hnd
-  · change (oldBoundary n).formPerm (cPos i) = bNeg i
-    rw [he] at hnd ⊢
-    exact adjacent _ _ _ _ hnd
-  · unfold step
-    change (oldBoundary n).formPerm (bPos i) = _
-    split
-    next h =>
-      obtain ⟨r, hr⟩ := split_range n (i + 1) h
-      have eq : oldBoundary n =
-          (p ++ [cPos i, bNeg i, cNeg i]) ++ bPos i :: cPos (i + 1) ::
-            bNeg (i + 1) :: cNeg (i + 1) :: bPos (i + 1) :: r.flatMap feet := by
-        simp [oldBoundary, hr, p, List.range_succ (n := i), feet, List.append_assoc]
-      rw [eq] at hnd ⊢
-      exact adjacent _ _ _ _ hnd
-    next h =>
-      obtain rfl : n = i + 1 := by omega
-      have eq : oldBoundary (i + 1) =
-          base :: (((List.range i).flatMap feet ++ [cPos i, bNeg i, cNeg i]) ++ [bPos i]) := by
-        simp [oldBoundary, List.range_succ, feet, List.append_assoc]
-      rw [eq, List.formPerm_cons_concat_apply_last]
+private theorem read_chain (g : Mark → Mark) (l : List Mark) (x z : Mark)
+    (h : List.IsChain (fun u v => g u = v) (x :: (l ++ [z]))) :
+    List.iterate g x (l.length + 1) = x :: l ∧ g^[l.length + 1] x = z := by
+  induction l generalizing x with
+  | nil =>
+    simp only [List.nil_append, List.isChain_pair] at h
+    exact ⟨rfl, h⟩
+  | cons y l ih =>
+    rw [List.cons_append, List.isChain_cons_cons] at h
+    obtain ⟨rfl, tail⟩ := h
+    obtain ⟨path, last⟩ := ih _ tail
+    exact ⟨congrArg (List.cons x) path, last⟩
 
-private theorem start (n : ℕ) :
-    step n base = (if 0 < n then cPos 0 else base) := by
-  split
-  next h =>
-    obtain ⟨q, hq⟩ := split_range n 0 h
-    have eq : oldBoundary n = base :: cPos 0 :: bNeg 0 :: cNeg 0 :: bPos 0 :: q.flatMap feet := by
-      simp [oldBoundary, hq, feet]
-    have hnd := old_nd n
-    rw [eq] at hnd
-    simpa [step, mate, eq] using List.formPerm_apply_head _ _ _ hnd
-  next h =>
-    obtain rfl : n = 0 := by omega
-    simp [step, mate, oldBoundary]
+private theorem crossings_length (s : List ℕ) : (s.flatMap crossings).length = 4 * s.length := by
+  induction s with
+  | nil => rfl
+  | cons i s ih => simp [crossings, ih, Nat.mul_succ]
 
-private theorem trace (n m : ℕ) (hm : m ≤ n) :
-    List.iterate (step n) base (4 * m + 1) = base :: (List.range m).flatMap route ∧
-    (step n)^[4 * m + 1] base = (if m < n then cPos m else base) := by
-  induction m with
-  | zero => exact ⟨rfl, start n⟩
-  | succ m ih =>
-    have h : m < n := by omega
-    obtain ⟨hl, hp⟩ := ih (by omega)
-    rw [if_pos h] at hp
-    obtain ⟨hc, hb, hc', hb'⟩ := edges n m h
-    have hlen : 4 * (m + 1) + 1 = 4 * m + 1 + 4 := by omega
-    rw [hlen, List.iterate_add, hl, hp]
-    constructor
-    · change (base :: (List.range m).flatMap route) ++
-        [cPos m, step n (cPos m), step n (step n (cPos m)),
-          step n (step n (step n (cPos m)))] = _
-      simp [hc, hb, hc', List.range_succ, route]
-    · rw [show 4 * m + 1 + 4 = 4 + (4 * m + 1) by omega,
-        Function.iterate_add_apply, hp]
-      change step n (step n (step n (step n (cPos m)))) = _
-      rw [hc, hb, hc', hb']
+private theorem trace_boundary (n : ℕ) :
+    tour n = base :: (List.range n).flatMap crossings ∧ (step n)^[4 * n + 1] base = base := by
+  have before := rotation_chain base ((List.range n).flatMap feet) (old_nodup n)
+  have after := cross_chain (fun u v => (oldBoundary n).formPerm u = v)
+    (List.range n) base before
+  have traced := read_chain (step n) ((List.range n).flatMap crossings) base base after
+  rw [crossings_length, List.length_range] at traced
+  exact traced
 
-private theorem order_perm (n : ℕ) :
-    (base :: (List.range n).flatMap route).Perm (oldBoundary n) := by
-  have hp (i : ℕ) : (route i).Perm (feet i) := by
-    apply List.Perm.cons
-    exact (List.Perm.swap (cNeg i) (bPos i) _).trans
-      ((List.Perm.cons _ (List.Perm.swap (bNeg i) (bPos i) _)).trans
-        (List.Perm.swap (bNeg i) (cNeg i) _))
-  induction n with
-  | zero => exact List.Perm.refl _
-  | succ n ih =>
-    simpa [oldBoundary, List.range_succ] using ih.append (hp n)
+private theorem crossing_product {G : Type} [Group G] (f : G) (c b : ℕ → G) (s : List ℕ) :
+    ((s.flatMap crossings).map (label f c b)).prod = (s.map fun i => ⁅c i, b i⁆).prod := by
+  induction s with
+  | nil => rfl
+  | cons i s ih => simp [crossings, label, ih, commutatorElement_def, mul_assoc]
 
 theorem OMA.solution : type_of% @OMA.S_mo_473844.main := by
   intro n
-  have ht (k : ℕ) : tour k = base :: (List.range k).flatMap route := (trace k k le_rfl).1
-  have hp : (tour n).Perm (oldBoundary n) := (ht n) ▸ order_perm n
-  refine ⟨hp.nodup_iff.mpr (old_nd n), hp, ?_, ?_, ?_⟩
-  · simpa using (trace n n le_rfl).2
-  · rw [ht, ht]
-    simp [List.range_succ, route]
+  obtain ⟨path, closed⟩ := trace_boundary n
+  have hp : (tour n).Perm (oldBoundary n) := by
+    rw [path]
+    refine List.Perm.cons base (List.Perm.flatMap_left _ ?_)
+    intro i _
+    exact List.Perm.cons (cPos i) (List.reverse_perm [bNeg i, cNeg i, bPos i])
+  refine ⟨hp.nodup_iff.mpr (old_nodup n), hp, closed, ?_, ?_⟩
+  · rw [(trace_boundary (n + 1)).1, path, List.range_succ, List.flatMap_append]
+    simp [crossings]
   · intro G _ f c b
-    rw [ht]
-    simp only [List.map_cons, label, List.prod_cons]
-    congr 1
-    clear hp
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [List.range_succ, List.flatMap_append, List.map_append, List.map_append,
-        List.prod_append, List.prod_append, ih]
-      simp [route, label, commutatorElement_def, mul_assoc]
+    rw [path, List.map_cons, List.prod_cons, crossing_product]
+    rfl
