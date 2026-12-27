@@ -1,227 +1,129 @@
 import OMAReductions.R_Erdos535_erdos_535_R2_H1_R1
 import Mathlib
 
-/-!
-# Step H2 of the reduction Erdos535.erdos_535.R2.H1.R1
+/-
+# From sunflower-free families to words
 
-Colour the ground set with k colours. Averaging over all colourings, some colouring makes at
-least a k!/k^k fraction of the sets rainbow, and k^k is at most 3^k k!. A rainbow set is
-encoded by the word whose j-th letter is its element of colour j. Distinct words give distinct
-sets, and a word sunflower gives a set sunflower with kernel the common letters.
+Choose a coloring maximizing the number of rainbow sets. Inverting the color
+bijection on a rainbow set recovers its unique member of each color. We can
+therefore test membership in the set by reading a single letter of its word.
+
+Adapted and specialized from OpenAI's sunflower formalization (Apache-2.0,
+copyright OpenAI), including the double count and the inverse encoding.
+The previous target proof by @Salofe supplies the exponential estimate.
 -/
-
-namespace OMA.Helpers
+-- Source: https://github.com/openai/math/blob/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/Combinatorics/Sunflower/ColorCount.lean
+-- Source: https://github.com/openai/math/blob/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/Combinatorics/Sunflower/Transfer.lean
+-- Source: https://github.com/openai/math/blob/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/Combinatorics/Sunflower/Basic.lean
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/1987c66dfdda96df968c701a32d83fa49168a979/proofs/Erdos535.erdos_535.R2.H1.R1.H2.lean (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/221f49f3299965ac9763a55254922755969d6a37/reductions/Erdos535.erdos_535.variants.sunflower_strong.R2.lean#L7313-L7337 (via LTS Wiki)
 
 open Finset
 
-theorem count_inj {ι : Type} [Fintype ι] [DecidableEq ι] (p : ι → Prop) [DecidablePred p]
-    (k : ℕ) (hp : Fintype.card {i // p i} = k) :
-    (univ.filter (fun c : ι → Fin k => ∀ x y, p x → p y → c x = c y → x = y)).card
-      = k.factorial * k ^ (Fintype.card ι - k) := by
+private theorem rainbow {k : ℕ} (hk : 0 < k) (F : Finset (Finset ℕ))
+    (hu : ∀ A ∈ F, A.card = k) :
+    ∃ (c : ℕ → Fin k) (G : Finset (Finset ℕ)), G ⊆ F ∧ F.card ≤ 3 ^ k * G.card ∧
+      ∀ A ∈ G, Function.Bijective (fun x : A => c x) := by
   classical
-  rw [← Fintype.card_subtype]
-  have e : {c : ι → Fin k // ∀ x y, p x → p y → c x = c y → x = y} ≃
-      ({i // p i} ↪ Fin k) × ({i // ¬ p i} → Fin k) :=
-    ((Equiv.piEquivPiSubtypeProd p (fun _ => Fin k)).subtypeEquiv
-      (p := fun c => ∀ x y, p x → p y → c x = c y → x = y)
-      (q := fun z => Function.Injective z.1) (by
-        intro c
-        simp only [Equiv.piEquivPiSubtypeProd_apply]
-        constructor
-        · intro h a b hab
-          exact Subtype.ext (h a b a.2 b.2 hab)
-        · intro h x y hx hy hxy
-          exact congrArg Subtype.val (@h ⟨x, hx⟩ ⟨y, hy⟩ hxy))).trans
-    (Equiv.prodSubtypeFstEquivSubtypeProd.trans
-      (Equiv.prodCongr (Equiv.subtypeInjectiveEquivEmbedding _ _) (Equiv.refl _)))
-  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_embedding_eq, Fintype.card_fun,
-    Fintype.card_subtype_compl, hp, Fintype.card_fin, Nat.descFactorial_self]
+  let U := F.biUnion id
+  let ext (f : U → Fin k) (x : ℕ) := if h : x ∈ U then f ⟨x,h⟩ else ⟨0,hk⟩
+  let good (f : U → Fin k) (A : Finset ℕ) := Function.Bijective (fun x : A => ext f x)
+  let _ : Nonempty (Fin k) := ⟨⟨0,hk⟩⟩
+  obtain ⟨c, _, hmax⟩ := (univ : Finset (U → Fin k)).exists_max_image
+    (fun f => (F.filter (good f)).card) univ_nonempty
+  refine ⟨ext c, F.filter (good c), filter_subset _ _, ?_, fun _ h => (mem_filter.mp h).2⟩
+  -- Color A bijectively, then color its complement arbitrarily.
+  have count (A) (ha : A ∈ F) :
+      k.factorial * k ^ U.card ≤ (univ.filter (fun f => good f A)).card * k ^ k := by
+    have sub : A ⊆ U := subset_biUnion_of_mem id ha
+    let join (p : (A ≃ Fin k) × ((U \ A : Finset ℕ) → Fin k)) (u : U) :=
+      if h : u.val ∈ A then p.1 ⟨u,h⟩ else p.2 ⟨u,mem_sdiff.mpr ⟨u.property,h⟩⟩
+    have ok p : good (join p) A := by
+      change Function.Bijective (fun x : A => ext (join p) x)
+      convert p.1.bijective using 1
+      funext x
+      simp [ext, join, x.property, sub x.property]
+    have inj : Function.Injective join := by
+      intro p q e
+      refine Prod.ext (Equiv.ext fun x => ?_) (funext fun x => ?_)
+      · simpa [join, x.property] using congrFun e (⟨x, sub x.property⟩ : U)
+      · obtain ⟨hx, h⟩ := mem_sdiff.mp x.property
+        simpa [join, h] using congrFun e (⟨x,hx⟩ : U)
+    have h := Fintype.card_le_of_injective
+      (fun p => (⟨join p, ok p⟩ : {f // good f A})) (fun _ _ e => inj (congrArg Subtype.val e))
+    rw [Fintype.card_prod, Fintype.card_equiv (A.equivFinOfCardEq (hu A ha)),
+      Fintype.card_fun, Fintype.card_of_subtype (univ.filter (fun f => good f A)) (by simp)] at h
+    simp only [Fintype.card_coe, Fintype.card_fin, hu A ha] at h
+    have eq : (U \ A).card + k = U.card := hu A ha ▸ card_sdiff_add_card_eq_card sub
+    rw [← eq, pow_add, ← mul_assoc]
+    exact Nat.mul_le_mul_right _ h
+  have total := sum_le_sum count
+  conv_rhs at total => rw [← sum_mul]
+  have swap : (∑ A ∈ F, (univ.filter (fun f => good f A)).card) =
+      ∑ f : U → Fin k, (F.filter (good f)).card := by simp only [card_filter]; rw [sum_comm]
+  rw [swap] at total
+  replace total := total.trans (Nat.mul_le_mul_right _ (sum_le_sum hmax))
+  simp only [sum_const, smul_eq_mul, card_univ, Fintype.card_fun, Fintype.card_fin,
+    Fintype.card_coe] at total
+  have loss : k ^ k ≤ 3 ^ k * k.factorial := by
+    have e := Real.pow_div_factorial_le_exp (k : ℝ) (by positivity) k
+    rw [div_le_iff₀ (by positivity), ← Real.exp_one_pow] at e
+    have h : Real.exp 1 ≤ 3 := Real.exp_one_lt_d9.le.trans (by norm_num)
+    exact_mod_cast e.trans (mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (Real.exp_pos _).le h _) (by positivity))
+  apply Nat.le_of_mul_le_mul_right (c := k.factorial * k ^ U.card) (b := _)
+  · exact (total.trans (Nat.mul_le_mul_left _ loss)).trans_eq (by ring)
+  · positivity
 
-theorem pow_le_three_pow_mul_factorial (k : ℕ) : k ^ k ≤ 3 ^ k * k.factorial := by
-  have h1 : ((k : ℝ) ^ k / k.factorial) ≤ Real.exp k :=
-    Real.pow_div_factorial_le_exp (k : ℝ) (by positivity) k
-  have h2 : Real.exp (k : ℝ) ≤ 3 ^ k := by
-    rw [← Real.exp_one_pow]
-    exact pow_le_pow_left₀ (Real.exp_pos 1).le
-      (Real.exp_one_lt_d9.le.trans (by norm_num)) k
-  have hf : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
-  have h3 : (k : ℝ) ^ k ≤ 3 ^ k * k.factorial := by
-    rw [div_le_iff₀ hf] at h1
-    nlinarith
-  exact_mod_cast h3
-
-theorem exists_coloring (k : ℕ) (hk : 0 < k) (F : Finset (Finset ℕ))
-    (hF : ∀ A ∈ F, A.card = k) :
-    ∃ g : ℕ → Fin k, F.card ≤ 3 ^ k *
-      (F.filter (fun A => ∀ x ∈ A, ∀ y ∈ A, g x = g y → x = y)).card := by
-  set U : Finset ℕ := F.biUnion id with hU
-  have hsub : ∀ A ∈ F, A ⊆ U := fun A hA x hx => mem_biUnion.mpr ⟨A, hA, hx⟩
-  let ext : ({x // x ∈ U} → Fin k) → ℕ → Fin k :=
-    fun c x => if h : x ∈ U then c ⟨x, h⟩ else ⟨0, hk⟩
-  have hcount : ∀ A ∈ F, (univ.filter (fun c : {x // x ∈ U} → Fin k =>
-      ∀ x ∈ A, ∀ y ∈ A, ext c x = ext c y → x = y)).card
-        = k.factorial * k ^ (U.card - k) := by
-    intro A hA
-    have hp : Fintype.card {i : {x // x ∈ U} // i.1 ∈ A} = k := by
-      rw [Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtype (fun {x} hx => hsub A hA hx)),
-        Fintype.card_coe, hF A hA]
-    have := count_inj (fun i : {x // x ∈ U} => i.1 ∈ A) k hp
-    rw [Fintype.card_coe] at this
-    rw [← this]
-    congr 1
-    apply Finset.filter_congr
-    intro c _
-    constructor
-    · intro h x y hx hy hxy
-      apply Subtype.ext
-      apply h x.1 hx y.1 hy
-      simp only [ext, dif_pos x.2, dif_pos y.2]
-      exact hxy
-    · intro h x hx y hy hxy
-      have hxU := hsub A hA hx
-      have hyU := hsub A hA hy
-      simp only [ext, dif_pos hxU, dif_pos hyU] at hxy
-      exact congrArg Subtype.val (h ⟨x, hxU⟩ ⟨y, hyU⟩ hx hy hxy)
-  have hdc : ∑ c : {x // x ∈ U} → Fin k,
-      (F.filter (fun A => ∀ x ∈ A, ∀ y ∈ A, ext c x = ext c y → x = y)).card
-        = F.card * (k.factorial * k ^ (U.card - k)) := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm, Finset.card_eq_sum_ones F, Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro A hA
-    rw [← Finset.card_filter, hcount A hA, one_mul]
-  by_contra hcon
-  push Not at hcon
-  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-  have hlt : ∑ c : {x // x ∈ U} → Fin k, 3 ^ k *
-      (F.filter (fun A => ∀ x ∈ A, ∀ y ∈ A, ext c x = ext c y → x = y)).card
-        < ∑ c : {x // x ∈ U} → Fin k, F.card := by
-    apply Finset.sum_lt_sum_of_nonempty
-    · exact Finset.univ_nonempty
-    · intro c _
-      exact hcon (ext c)
-  rw [← Finset.mul_sum, hdc, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
-    Fintype.card_coe, Fintype.card_fin, smul_eq_mul] at hlt
-  rcases F.eq_empty_or_nonempty with hE | ⟨A, hA⟩
-  · subst hE
-    simp at hlt
-  have hkU : k ≤ U.card := (hF A hA) ▸ card_le_card (hsub A hA)
-  obtain ⟨d, hd⟩ : ∃ d, U.card = k + d := ⟨U.card - k, by omega⟩
-  rw [hd, Nat.add_sub_cancel_left, pow_add] at hlt
-  have hle := pow_le_three_pow_mul_factorial k
-  have key : k ^ k * k ^ d * F.card ≤ 3 ^ k * (F.card * (k.factorial * k ^ d)) := by
-    calc k ^ k * k ^ d * F.card ≤ 3 ^ k * k.factorial * k ^ d * F.card := by gcongr
-      _ = 3 ^ k * (F.card * (k.factorial * k ^ d)) := by ring
-  exact absurd hlt (not_lt.mpr key)
-
-end OMA.Helpers
-
-open Finset in
 theorem OMA.solution : OMA.R_Erdos535_erdos_535_R2_H1_R1.H2 := by
-  unfold OMA.R_Erdos535_erdos_535_R2_H1_R1.H2
-  intro r k hk F hF hfree
-  obtain ⟨g, hg⟩ := OMA.Helpers.exists_coloring k hk F hF
-  set S := F.filter (fun A => ∀ x ∈ A, ∀ y ∈ A, g x = g y → x = y) with hS
-  set M := (F.biUnion id).sup id + 1 with hM
-  have hMpos : 0 < M := Nat.succ_pos _
-  have hlt : ∀ A ∈ F, ∀ x ∈ A, x < M := by
-    intro A hA x hx
-    have hx' : x ∈ F.biUnion id := mem_biUnion.mpr ⟨A, hA, hx⟩
-    have := Finset.le_sup (f := id) hx'
-    simp only [id] at this
-    omega
-  let enc : Finset ℕ → Fin k → Fin M := fun A j =>
-    ⟨((A.filter (fun x => g x = j)).sum id) % M, Nat.mod_lt _ hMpos⟩
-  have hF1 : ∀ A ∈ S, ∀ x ∈ A, (enc A (g x)).val = x := by
-    intro A hA x hx
-    rw [mem_filter] at hA
-    have hfil : A.filter (fun y => g y = g x) = {x} := by
-      ext y
-      simp only [mem_filter, mem_singleton]
-      constructor
-      · rintro ⟨hy, hgy⟩
-        exact hA.2 y hy x hx hgy
-      · rintro rfl
-        exact ⟨hx, rfl⟩
-    show ((A.filter (fun y => g y = g x)).sum id) % M = x
-    rw [hfil, sum_singleton, id, Nat.mod_eq_of_lt (hlt A hA.1 x hx)]
-  have hF2 : ∀ A ∈ S, ∀ j : Fin k, ∃ x ∈ A, g x = j := by
-    intro A hA j
-    rw [mem_filter] at hA
-    have hcard : (A.image g).card = k := by
-      rw [card_image_of_injOn (fun x hx y hy h => hA.2 x hx y hy h), hF A hA.1]
-    have huniv : A.image g = univ := eq_univ_of_card _ (by rw [hcard, Fintype.card_fin])
-    have hj : j ∈ A.image g := by
-      rw [huniv]
-      exact mem_univ j
-    exact mem_image.mp hj
-  have hF3 : ∀ A ∈ S, ∀ j : Fin k, (enc A j).val ∈ A := by
-    intro A hA j
-    obtain ⟨x, hx, rfl⟩ := hF2 A hA j
-    rw [hF1 A hA x hx]
-    exact hx
-  have hinj : Set.InjOn enc S := by
-    intro A hA B hB hAB
-    have hA' : A ∈ S := hA
-    have hB' : B ∈ S := hB
-    ext x
+  classical
+  intro r k hk F hu hfree
+  obtain ⟨c, G, sub, size, hc⟩ := rainbow hk F hu
+  let U := G.biUnion id
+  let e (A : G) : (A : Finset ℕ) ≃ Fin k := Equiv.ofBijective _ (hc A A.property)
+  let word (A : G) (j : Fin k) := U.equivFin
+    ⟨(e A).symm j, mem_biUnion.mpr ⟨A, A.property, ((e A).symm j).property⟩⟩
+  let read (z : Fin U.card) : ℕ := U.equivFin.symm z
+  have mem (A : G) (x : ℕ) : x ∈ (A : Finset ℕ) ↔ read (word A (c x)) = x := by
+    simp only [read, word, Equiv.symm_apply_apply]
     constructor
     · intro hx
-      have := hF3 B hB' (g x)
-      rwa [← hAB, hF1 A hA' x hx] at this
-    · intro hx
-      have := hF3 A hA' (g x)
-      rwa [hAB, hF1 B hB' x hx] at this
-  refine ⟨M, S.image enc, ?_, ?_⟩
-  · rw [card_image_of_injOn hinj]
-    exact hg
-  · intro w hw hcoord a b
-    by_contra hab
-    choose A hAS hAw using fun i => mem_image.mp (hw i)
-    obtain ⟨j0, hj0⟩ : ∃ j, w a j ≠ w b j := by
-      by_contra h
-      push Not at h
-      exact hab (funext h)
-    have hinjj0 : Function.Injective (fun i => w i j0) := by
-      rcases hcoord j0 with h | h
-      · exact absurd (h a b) hj0
-      · exact h
-    have hAinj : Function.Injective A := by
-      intro i i' h
-      apply hinjj0
-      show w i j0 = w i' j0
-      rw [← hAw i, ← hAw i', h]
-    have hkey : ∀ i i', i ≠ i' → ∀ x, x ∈ A i → x ∈ A i' → ∀ c, x ∈ A c := by
-      intro i i' hii' x hxi hxi' c
-      have e1 : (w i (g x)).val = x := by
-        rw [← hAw i]
-        exact hF1 _ (hAS i) x hxi
-      have e2 : (w i' (g x)).val = x := by
-        rw [← hAw i']
-        exact hF1 _ (hAS i') x hxi'
-      have heq : w i (g x) = w i' (g x) := Fin.ext (e1.trans e2.symm)
-      rcases hcoord (g x) with h | h
-      · have e3 : (w c (g x)).val = x := by
-          rw [h c i]
-          exact e1
-        rw [← e3, ← hAw c]
-        exact hF3 _ (hAS c) (g x)
-      · exact absurd (h heq) hii'
-    have hab' : a ≠ b := fun h => hab (congrArg w h)
-    apply hfree
-    refine ⟨univ.image A, ?_, ?_, A a ∩ A b, ?_⟩
-    · intro X hX
-      obtain ⟨i, _, rfl⟩ := mem_image.mp hX
-      exact (mem_filter.mp (hAS i)).1
-    · rw [card_image_of_injective _ hAinj, card_univ, Fintype.card_fin]
-    · intro X hX Y hY hXY
-      obtain ⟨i, _, rfl⟩ := mem_image.mp hX
-      obtain ⟨i', _, rfl⟩ := mem_image.mp hY
-      have hii' : i ≠ i' := fun h => hXY (congrArg A h)
-      ext x
-      simp only [mem_inter]
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨hkey i i' hii' x h1 h2 a, hkey i i' hii' x h1 h2 b⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨hkey a b hab' x h1 h2 i, hkey a b hab' x h1 h2 i'⟩
+      change ((e A).symm (e A ⟨x,hx⟩)).val = x
+      rw [Equiv.symm_apply_apply]
+    · intro h
+      exact h ▸ ((e A).symm (c x)).property
+  have inj : Function.Injective word := by
+    intro A B h
+    apply Subtype.ext
+    ext x
+    rw [mem, mem, h]
+  refine ⟨U.card, univ.image word, by simpa [card_image_of_injective _ inj] using size, ?_⟩
+  intro w hw hadm a b
+  by_contra ne
+  have wi : Function.Injective w := by
+    intro i j he
+    by_contra hij
+    apply ne
+    funext z
+    exact (hadm z).elim (fun h => h a b) (fun h => (hij (h (congrFun he z))).elim)
+  choose A _ hA using fun i => mem_image.mp (hw i)
+  let s (i) : Finset ℕ := A i
+  have si : Function.Injective s := by
+    intro i j h
+    apply wi
+    rw [← hA i, ← hA j, show A i = A j from Subtype.ext h]
+  have test (i x) : x ∈ s i ↔ read (w i (c x)) = x := by rw [← hA]; exact mem _ _
+  apply hfree
+  refine ⟨univ.image s, image_subset_iff.mpr (fun i _ => sub (A i).property),
+    by simp [card_image_of_injective _ si], (s a).filter (fun x => ∀ i, x ∈ s i), ?_⟩
+  intro X hx Y hy hxy
+  obtain ⟨i, _, rfl⟩ := mem_image.mp hx
+  obtain ⟨j, _, rfl⟩ := mem_image.mp hy
+  ext x
+  simp only [mem_inter, mem_filter, test]
+  refine ⟨fun ⟨hi,hj⟩ => ?_, fun h => ⟨h.2 i,h.2 j⟩⟩
+  have eq := (show Function.Injective read from Subtype.val_injective.comp U.equivFin.symm.injective)
+    (hi.trans hj.symm)
+  rcases hadm (c x) with h | h
+  · exact ⟨(congrArg read (h a i)).trans hi, fun t => (congrArg read (h t i)).trans hi⟩
+  · exact (hxy (congrArg s (h eq))).elim
