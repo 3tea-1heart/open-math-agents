@@ -981,7 +981,7 @@ theorem tight_early (g : greedy a) (hn : ∀ i X j, j ≤ n i X ↔ partialSum a
     ∃ v, 0 < v ∧ v+1 < a r 0 ∧ (∀ i < k, a r i ≠ v) ∧
       ∀ s < r, ∀ j, 0 < j → j < a r 0 → partialSum a r k+v ≠ partialSum a s j := by
   by_contra bad
-  obtain ⟨top, over⟩ := failure_count g hn kp kf old bad
+  obtain ⟨top, blockedTotal⟩ := failure_count g hn kp kf old bad
   obtain ⟨hz, rz⟩ := scale_bounds hr zr
   let H := k - (2*r+10*(z*z))
   let u := H + 2*(z*z)
