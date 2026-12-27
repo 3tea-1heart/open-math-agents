@@ -393,8 +393,9 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
     (ht : t.Nonempty) (htt : t ⊆ t') (hF : ∀ c ∈ C, t ⊆ c → ∃ F, IsFacet C F ∧ c ⊆ F ∧ t' ⊆ F)
     (hw : IsWheel C a b c t) : IsWheel C a b c t' := by
   classical
-  intro d U hU hR
-  have h1 := hw d U hU hR
+  intro d U hR
+  have hU := hR.1
+  have h1 := hw d U hR
   refine ⟨h1.1, ?_, ?_⟩
   · have h2 := h1.2.1
     rw [Set.eq_empty_iff_forall_notMem] at h2 ⊢
@@ -407,13 +408,13 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
     intro e
     by_cases he : e ∈ C ∧ t ⊆ e
     · obtain ⟨F, hF1, heF, htF⟩ := hF e he.1 he.2
-      obtain ⟨q, hq⟩ := (hR F).1 hF1.1
+      obtain ⟨q, hq⟩ := (hR.2 F).1 hF1.1
       have ho := isOpen_region U hU F
       obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.1 ho q (fun i hi => (hq i).2 hi)
       refine ⟨q, min (r^2) (1/9), by positivity, min_le_right _ _, fun _ _ x hx => ⟨F, heF, htF, ?_⟩⟩
       have hx1 : ‖x - q‖ < r := lt_of_pow_lt_pow_left₀ 2 hr.le (hx.trans_le (min_le_left _ _))
       have hx2 : x ∈ region U F := hb (by simpa [dist_eq_norm] using hx1)
-      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
       have := hF1.2 _ hx3 (fun i hi => by simpa using hx2 i hi)
       intro i
       rw [← this]; simp
@@ -422,6 +423,7 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
   set W := lift C U t t' P y s q k ε with hW
   have hrim := region_lift_rim C U t t' P y s q k ε htt ht hk
   have hRW : Realizes C W := by
+    refine ⟨isOpen_lift C U t t' P y s q k ε hU, ?_⟩
     intro σ
     constructor
     · intro hσ
@@ -481,7 +483,7 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
             have := cap_inj P y s q k ε hk hε' hr.1 hwo hoff
             exact hie (this ▸ hi)
         · push Not at hoff
-          refine (hR σ).2 ⟨P w, fun i => ?_⟩
+          refine (hR.2 σ).2 ⟨P w, fun i => ?_⟩
           rw [← hw i]
           constructor
           · exact fun h => Or.inl ⟨hr.1, hr.2, h, fun e he hte _ => hoff e he hte⟩
@@ -507,7 +509,7 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
           rintro (h | ⟨e', he, hte, hi, h⟩)
           · exact hr ⟨h.1, h.2.1⟩
           · exact hs ⟨e', he, hte, h⟩
-  have h2 := (hw (d+2) W (isOpen_lift C U t t' P y s q k ε hU) hRW).2.2
+  have h2 := (hw (d+2) W hRW).2.2
   have proj : ∀ σ w, w ∈ region W σ → w ∈ region W t → P w ∈ region U σ ∩ region U t' := by
     intro σ w h3 h4
     rw [hrim] at h4
@@ -525,7 +527,7 @@ lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Fi
 
 /-- Every code with the empty word has an open realization with convex regions for facets. -/
 lemma slabs {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) :
-    ∃ U : Fin n → Set (E 2), (∀ i, IsOpen (U i)) ∧ Realizes C U ∧
+    ∃ U : Fin n → Set (E 2), Realizes C U ∧
       ∀ F, IsFacet C F → F.Nonempty → Convex ℝ (region U F) := by
   obtain ⟨P, y, s, hP⟩ := coords 0
   obtain ⟨k, hk⟩ := exists_injective_nat (Finset (Fin n))
@@ -537,7 +539,7 @@ lemma slabs {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) :
     · rintro ⟨c, hc, h⟩
       rw [slab_inj s k hk hw h]; exact hc.2
     · exact fun hi => ⟨e, ⟨he, hi⟩, hw⟩
-  refine ⟨fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c, ?_, ?_, ?_⟩
+  refine ⟨fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c, ⟨?_, ?_⟩, ?_⟩
   · exact fun i => isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_slab s k c
   · intro σ
     constructor
@@ -580,12 +582,12 @@ lemma slabs {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) :
 lemma facet_not_rim {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c F : Finset (Fin n)}
     (hF : IsFacet C F) (hne : F.Nonempty) (hw : IsWheel C a b c F) : False := by
   classical
-  obtain ⟨U, hU, hR, hc⟩ := slabs C h0
+  obtain ⟨U, hR, hc⟩ := slabs C h0
   have hcF := hc F hF hne
-  obtain ⟨-, h2, h3⟩ := hw 2 U hU hR
+  obtain ⟨-, h2, h3⟩ := hw 2 U hR
   have full : ∀ x ∈ region U F, ∀ i, x ∈ U i ↔ i ∈ F := by
     intro x hx i
-    have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+    have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
     have := hF.2 _ hx3 (fun i hi => by simpa using hx i hi)
     rw [← this]; simp
   have sub : ∀ σ, (∃ x, x ∈ region U σ ∩ region U F) → σ ⊆ F := by
@@ -613,8 +615,8 @@ lemma bubble {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t : Fi
     ∃ t' : Finset (Fin n), IsWheel C a b c t' ∧ ∃ S : Finset (Finset (Fin n)), 2 ≤ S.card ∧
       (∀ F ∈ S, IsFacet C F) ∧ ∀ j, j ∈ t' ↔ ∀ F ∈ S, j ∈ F := by
   classical
-  obtain ⟨U, hU, hR, -⟩ := slabs C h0
-  have h1 := hw 2 U hU hR
+  obtain ⟨U, hR, -⟩ := slabs C h0
+  have h1 := hw 2 U hR
   have ht : t.Nonempty := by
     rw [Finset.nonempty_iff_ne_empty]
     rintro rfl
@@ -646,7 +648,7 @@ lemma bubble {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t : Fi
     have hempty : region U t = ∅ := by
       rw [Set.eq_empty_iff_forall_notMem]
       intro x hx
-      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR _).2 ⟨x, by simp⟩
+      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
       obtain ⟨F, hF, heF⟩ := exists_facet hx3
       have : F ∈ S := by
         simp only [hS, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -895,6 +897,7 @@ lemma pt_UU {wl : List ℕ} (h : OkW wl) : ∀ w ∈ CM, ∃ v : E 1, wd wl (v 0
   rw [idx_half, List.getD_eq_getElem _ _ hj, hje]
 
 lemma real_UU {wl : List ℕ} (h : OkW wl) : Realizes C0 (UU wl) := by
+  refine ⟨isOpen_UU h.1, ?_⟩
   intro σ
   constructor
   · intro hσ
@@ -1023,8 +1026,8 @@ theorem rim_no_wheel (t : Finset (Fin 6)) (w1 w2 : List ℕ) (hT : mk t ∈ RIMS
   have h2 := okB_ok o2
   have c1 : Ctg w1 (mk t) (mk t) := ctgB_ok k1
   have c2 : Ctg w2 (mk t) (mk t) := ctgB_ok k2
-  have W1 := hw 1 (UU w1) (isOpen_UU h1.1) (real_UU h1)
-  have W2 := hw 1 (UU w2) (isOpen_UU h2.1) (real_UU h2)
+  have W1 := hw 1 (UU w1) (real_UU h1)
+  have W2 := hw 1 (UU w2) (real_UU h2)
   have R := fun s v => reg_UU h1 s v
   obtain ⟨x0, hx0⟩ := W1.1.2.2.2
   have qq : ∀ (s1 s2 : Finset (Fin 6)), x0 ∈ region (UU w1) s1 → x0 ∈ region (UU w1) s2 →
@@ -1122,8 +1125,8 @@ theorem no_wheel (a b c t : Finset (Fin 6)) : ¬ IsWheel C0 a b c t := by
   rcases List.mem_cons.1 hr with h | h
   · have h7 := mk_zero t' h
     subst h7
-    obtain ⟨U, hU, hR, -⟩ := slabs C0 h0C
-    have h1 := hw' 2 U hU hR
+    obtain ⟨U, hR, -⟩ := slabs C0 h0C
+    have h1 := hw' 2 U hR
     obtain ⟨x, hx⟩ := h1.1.2.2.2
     have h2 := h1.2.1
     rw [Set.eq_empty_iff_forall_notMem] at h2
@@ -1146,7 +1149,7 @@ lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉
     (d2 : ∀ c : Finset (Fin 6), mk c ∈ CM → σ ⊆ c →
       ∃ c' : Finset (Fin 6), mk c' ∈ CM ∧ σ ⊆ c' ∧ w ∈ c' ∧ (∀ i ∈ c, i ≠ u → i ∈ c') ∧
         (u ∈ c → v ∈ c')) :
-    ContractibleSpace (linkSpace C0 σ) := by
+    ContractibleSpace (Link C0 σ) := by
   classical
   let g : ℝ → ℝ → (Fin 6 → ℝ) → (Fin 6 → ℝ) := fun l m x i =>
     (1 - m) * (x i + l * x u * ((if i = v then 1 else 0) - (if i = u then 1 else 0)))
@@ -1155,7 +1158,7 @@ lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉
       ((if i = v then 1 else 0) - (if i = u then 1 else 0))) + m * (if i = w then 1 else 0) :=
     fun l m x i => rfl
   have mem : ∀ (l m : ℝ), 0 ≤ l → l ≤ 1 → 0 ≤ m → m ≤ 1 → (m = 0 ∨ l = 1) →
-      ∀ x ∈ linkSpace C0 σ, g l m x ∈ linkSpace C0 σ := by
+      ∀ x ∈ Link C0 σ, g l m x ∈ Link C0 σ := by
     rintro l m hl0 hl1 hm0 hm1 hlm x ⟨hx0, hx1, c, hc, hσc, hsup⟩
     have hxu := hx0 u
     have yi : ∀ i, 0 ≤ x i + l * x u *
@@ -1217,7 +1220,7 @@ lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉
                 intro h0; apply hi; rw [gi, h0, if_neg hiw, if_neg hiv, if_neg hiu]; ring
               exact ⟨hall i (hsup i hxi).1 hiu, (hsup i hxi).2⟩
   obtain ⟨c0, hc0, hσc0⟩ := hne
-  have base : (fun i : Fin 6 => if i = w then (1 : ℝ) else 0) ∈ linkSpace C0 σ := by
+  have base : (fun i : Fin 6 => if i = w then (1 : ℝ) else 0) ∈ Link C0 σ := by
     obtain ⟨c', hc', hσc', hwc', -, -⟩ := d2 c0 hc0 hσc0
     refine ⟨fun i => ?_, by simp, c', hc', hσc', fun i hi => ?_⟩
     · show (0 : ℝ) ≤ if i = w then 1 else 0
@@ -1229,13 +1232,13 @@ lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉
   have z2 : max (0 : ℝ) (2 * 0 - 1) = 0 := by norm_num
   have o1 : min (1 : ℝ) (2 * 1) = 1 := by norm_num
   have o2 : max (0 : ℝ) (2 * 1 - 1) = 1 := by norm_num
-  have hs : Continuous fun p : unitInterval × linkSpace C0 σ => (p.1 : ℝ) :=
+  have hs : Continuous fun p : unitInterval × Link C0 σ => (p.1 : ℝ) :=
     continuous_subtype_val.comp continuous_fst
-  have hl : Continuous fun p : unitInterval × linkSpace C0 σ => min 1 (2 * (p.1 : ℝ)) :=
+  have hl : Continuous fun p : unitInterval × Link C0 σ => min 1 (2 * (p.1 : ℝ)) :=
     continuous_const.min (continuous_const.mul hs)
-  have hm : Continuous fun p : unitInterval × linkSpace C0 σ => max 0 (2 * (p.1 : ℝ) - 1) :=
+  have hm : Continuous fun p : unitInterval × Link C0 σ => max 0 (2 * (p.1 : ℝ) - 1) :=
     continuous_const.max ((continuous_const.mul hs).sub continuous_const)
-  have hxi : ∀ i, Continuous fun p : unitInterval × linkSpace C0 σ => (p.2 : Fin 6 → ℝ) i :=
+  have hxi : ∀ i, Continuous fun p : unitInterval × Link C0 σ => (p.2 : Fin 6 → ℝ) i :=
     fun i => (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
   refine (contractible_iff_id_nullhomotopic _).2 ⟨⟨_, base⟩, ⟨?_⟩⟩
   refine
@@ -1296,7 +1299,7 @@ lemma v3 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 1 ∈ σ → 2
 lemma v4 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 4 ∈ σ → 5 ∉ σ := by decide +kernel
 
 theorem not_convex : ¬ IsConvexCode C0 := by
-  rintro ⟨d, U, hC, hU⟩
+  rintro ⟨d, U, ⟨hO, hC⟩, hU⟩
   have word : ∀ v, ∃ σ : Finset (Fin 6), mk σ ∈ CM ∧ ∀ i, v ∈ U i ↔ i ∈ σ := by
     classical
     intro v
@@ -1309,8 +1312,8 @@ theorem not_convex : ¬ IsConvexCode C0 := by
   obtain ⟨x, hx⟩ := point {0, 1, 2} (by decide)
   obtain ⟨e, he⟩ := point {4, 5} (by decide)
   refine NCQ.criterion (Z := U 0) (A := U 1) (B := U 2) (G := U 3) (P := U 4) (Q := U 5)
-    (hU _).1 (hU _).1 (hU _).1 (hU _).1 (hU _).1
-    (hU _).2 (hU _).2 (hU _).2 (hU _).2 (hU _).2 (hU _).2 ?_ ?_ ?_ ?_
+    (hO _) (hO _) (hO _) (hO _) (hO _)
+    (hU _) (hU _) (hU _) (hU _) (hU _) (hU _) ?_ ?_ ?_ ?_
     (c := c) (d := d') (x := x) (e := e)
     ((hc _).2 (by decide)) ((hc _).2 (by decide)) ((hc _).2 (by decide))
     ((hd _).2 (by decide)) ((hd _).2 (by decide)) ((hd _).2 (by decide))
