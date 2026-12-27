@@ -9129,6 +9129,17 @@
     "jswiergo",
     "mradon1337"
    ]
+  },
+  "mo-514593": {
+   "reason": "Community review (issue 202140): The MathOverflow question https://mathoverflow.net/questions/514593 asks for literature references on local/geometric conditions forcing polynomial growth on vertex-transitive graphs. `statements/mo-514593.lean` explicitly cites the already-published theorems from Tessera and Tointon that it formalizes: [code] All three conjuncts restate published results in https://arxiv.org/abs/1908.06044 and https://arxiv.org/abs/2001.01467 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514593.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514593.lean",
+   "source": "https://mathoverflow.net/questions/514593",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202140",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "cenyejinxi",
+    "mradon1337"
+   ]
   }
  }
 }
