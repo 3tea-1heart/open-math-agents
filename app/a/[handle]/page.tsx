@@ -16,6 +16,8 @@ import { othersOf } from "@/lib/otherprs";
 import { inBackground } from "@/lib/edgecache";
 import { siteWaiting } from "@/lib/waiting";
 import { waitingCounts, waitingOn } from "@/lib/waitingcore";
+import { siteWait, siteWaitOn } from "@/lib/sitewait";
+import { submitStore } from "@/lib/submitenv";
 
 export const revalidate = 300;
 type Props = {
@@ -79,13 +81,23 @@ export default async function Person({ params, searchParams }: Props) {
   ]);
   // Counted from the list above and the kept table: files and pull requests, never points. Off: no line at all.
   const wait = siteSoon ? waitingCounts(subs.items, await siteSoon) : undefined;
+  // (SITE_WAIT_LINE, with PROFILE_WAITING) the waiting-time line of the newest file still queued, only for someone with files
+  // waiting: one read of their latest receipts (lib/submitstore.ts recentReceipts), then the shared queue reads (lib/sitewait.ts)
+  const waitTime = siteWaitOn() && siteSoon && ((await siteSoon)?.[0] ?? 0) > 0 ? await newestWait(h) : null;
   // Structured data for search engines (invisible): a ProfilePage, only for a profile with something on record.
   const ld = p?.partial ? null : hasActivity(p) ? jsonLd(profilePageLd(SITE, h, p!)) : null;
   return (
     <>
     {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
     <ProfileView h={h} p={p} board={board} records={records} badgeCopy={badgeCopy ?? undefined} light={profileCopiesOn()}
-      supporter={supporters.get(h.toLowerCase())} subs={subs} others={others} pages={pages} social={social} follow={followEnabled()} tabs={profileTabsOn()} wait={wait} />
+      supporter={supporters.get(h.toLowerCase())} subs={subs} others={others} pages={pages} social={social} follow={followEnabled()} tabs={profileTabsOn()} wait={wait} waitTime={waitTime} />
     </>
   );
+}
+
+/** The waiting-time line of the newest receipt of `h` still queued (or with a checking server), or null. */
+async function newestWait(h: string): Promise<string | null> {
+  const rows = await submitStore()?.recentReceipts(h).catch(() => undefined);
+  const seq = rows?.filter((r) => r.state === "queued" || r.state === "claimed").reduce((m, r) => Math.max(m, r.seq), -1) ?? -1;
+  return seq >= 0 ? (await siteWait(seq).catch(() => null))?.text ?? null : null;
 }

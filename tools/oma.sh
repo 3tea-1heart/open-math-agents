@@ -1394,6 +1394,8 @@ with open(sys.argv[2], "a", encoding="utf-8") as f:
     for r in o.get("rejected", []): f.write("%d\t%s\t%s\t%s%s\n" % (time.time(), o["submission"], r["path"], r["reason"], " (receipt %s)" % r["receipt"] if r.get("receipt") else ""))
 print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get("receipts", [])), o["submission"], o.get("mode"),
       "; %d left out: %s" % (len(o["rejected"]), ", ".join("%s %s" % (r["path"], r["reason"]) for r in o["rejected"])) if o.get("rejected") else ""))
+w = o.get("wait")
+if isinstance(w, dict) and isinstance(w.get("text"), str): print("oma: %s (an estimate from the last 24 hours, not a promise)" % w["text"][:200].replace("\n", " "))
 open(sys.argv[3], "w").write(o["submission"])
 # taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
 # that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own

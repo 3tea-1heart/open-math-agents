@@ -204,6 +204,9 @@ export default defineConfig({
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
+      // The waiting-time line of a file sent through the site ("received, N files ahead, usually about X hours"; lib/sitewaitcore.ts,
+      // 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING, on the profile. OFF by default: "1" turns it on.
+      SITE_WAIT_LINE: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the

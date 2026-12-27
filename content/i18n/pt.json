@@ -1074,6 +1074,7 @@
  "Received {date}": "Recebido: {date}",
  "View landing commit": "Ver o commit de incorporação",
  "Filed {dur} ago. Wait for processing. No verdict time is available.": "Enviado há {dur}. Aguarde o processamento. Não há horário de veredito disponível.",
+ "Filed {dur} ago: {line} (an estimate from the last 24 hours).": null,
  "Check profile credit": "Ver o crédito no perfil",
  "Review all files and intake exclusions": "Ver todos os arquivos e as exclusões na recepção",
  "PR number or URL, @handle, receipt (r/123) or submission ID": "Número ou URL do PR, @usuário, recibo (r/123) ou ID do envio",
@@ -2613,6 +2614,7 @@
   "other": "{n} aprovados, aguardando mesclagem"
  },
  "Not points. Each one leaves this count once it is merged, credited or refused.": "Não são pontos. Cada um sai desta contagem quando é mesclado, creditado ou recusado.",
+ "Latest file sent: {line} (an estimate from the last 24 hours).": null,
  "Your last {n} merged files took {dur} from sending to merge (half of them less).": "Seus últimos {n} arquivos mesclados levaram {dur} do envio à mesclagem (metade deles, menos).",
  "of {n} by date received": "de {n} por data de recebimento",
  "Place unavailable": "Posição indisponível",
