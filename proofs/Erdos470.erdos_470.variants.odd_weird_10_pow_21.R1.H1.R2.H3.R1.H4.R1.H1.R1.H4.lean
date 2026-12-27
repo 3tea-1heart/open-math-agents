@@ -6179,174 +6179,203 @@ private abbrev p789 : Coordinates := [(3,26)]
 private abbrev blocks101 : List Block :=
   [(6,p358,9,33), (6,p358,33,57), (6,p358,57,81), (6,p358,81,105), (6,p358,105,129), (6,p358,129,153), (6,p358,153,177), (6,p358,177,201), (6,p358,201,225), (6,p358,225,249), (6,p358,249,273), (6,p358,273,297), (6,p358,297,309), (6,p358,309,311), (6,p358,311,313), (5,p359,315,339)]
 
+set_option maxRecDepth 200000 in
 private theorem group101 : BlocksClosed CaseBound blocks101 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks102 : List Block :=
   [(5,p359,339,CaseBound), (5,p360,315,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group102 : BlocksClosed CaseBound blocks102 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks103 : List Block :=
   [(6,p358,315,321), (6,p358,321,327), (6,p358,327,329), (6,p358,329,331), (5,p361,333,357)]
 
+set_option maxRecDepth 200000 in
 private theorem group103 : BlocksClosed CaseBound blocks103 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks104 : List Block :=
   [(5,p361,357,CaseBound), (5,p362,333,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group104 : BlocksClosed CaseBound blocks104 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks105 : List Block :=
   [(6,p358,333,345), (6,p358,345,357)]
 
+set_option maxRecDepth 200000 in
 private theorem group105 : BlocksClosed CaseBound blocks105 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks106 : List Block :=
   [(6,p358,357,369)]
 
+set_option maxRecDepth 200000 in
 private theorem group106 : BlocksClosed CaseBound blocks106 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks107 : List Block :=
   [(6,p358,369,381)]
 
+set_option maxRecDepth 200000 in
 private theorem group107 : BlocksClosed CaseBound blocks107 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks108 : List Block :=
   [(6,p358,381,393), (6,p358,393,417)]
 
+set_option maxRecDepth 200000 in
 private theorem group108 : BlocksClosed CaseBound blocks108 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks109 : List Block :=
   [(6,p358,417,441)]
 
+set_option maxRecDepth 200000 in
 private theorem group109 : BlocksClosed CaseBound blocks109 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks110 : List Block :=
   [(6,p358,441,CaseBound), (7,p363,9,13)]
 
+set_option maxRecDepth 200000 in
 private theorem group110 : BlocksClosed CaseBound blocks110 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks111 : List Block :=
   [(7,p363,13,19), (7,p363,19,31), (7,p363,31,CaseBound), (7,p364,7,9), (7,p364,9,11), (6,p365,13,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group111 : BlocksClosed CaseBound blocks111 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks112 : List Block :=
   [(6,p366,13,CaseBound), (6,p367,13,CaseBound), (6,p368,13,CaseBound), (6,p369,13,CaseBound), (6,p370,13,CaseBound), (6,p371,13,CaseBound), (6,p372,13,CaseBound), (6,p373,13,CaseBound), (6,p374,13,CaseBound), (7,p364,13,15), (7,p364,15,17), (6,p375,19,CaseBound), (6,p376,19,CaseBound), (6,p377,19,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group112 : BlocksClosed CaseBound blocks112 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks113 : List Block :=
   [(6,p378,19,CaseBound), (6,p379,19,CaseBound), (6,p380,19,CaseBound), (6,p381,19,CaseBound), (6,p382,19,CaseBound), (6,p383,21,CaseBound), (6,p384,21,CaseBound), (6,p385,21,CaseBound), (6,p386,21,CaseBound), (6,p387,21,CaseBound), (6,p388,21,CaseBound), (6,p389,21,CaseBound), (7,p364,21,25), (7,p364,25,31)]
 
+set_option maxRecDepth 200000 in
 private theorem group113 : BlocksClosed CaseBound blocks113 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks114 : List Block :=
   [(7,p364,31,CaseBound), (7,p390,7,9), (7,p390,9,11), (6,p391,13,CaseBound), (6,p392,13,CaseBound), (6,p393,13,CaseBound), (6,p394,13,CaseBound), (6,p395,13,CaseBound), (6,p396,13,CaseBound), (6,p397,13,CaseBound), (6,p398,13,CaseBound), (6,p399,13,CaseBound), (6,p400,13,CaseBound), (7,p390,13,15), (7,p390,15,17), (6,p401,19,CaseBound), (6,p402,19,CaseBound), (6,p403,19,CaseBound), (6,p404,19,CaseBound), (6,p405,19,CaseBound), (6,p406,19,CaseBound), (6,p407,19,CaseBound), (6,p408,21,CaseBound), (6,p409,21,CaseBound), (6,p410,21,CaseBound), (6,p411,21,CaseBound), (6,p412,21,CaseBound), (6,p413,21,CaseBound), (6,p414,21,CaseBound), (7,p390,21,23), (6,p415,25,CaseBound), (6,p416,25,CaseBound), (6,p417,25,CaseBound), (6,p418,25,CaseBound), (6,p419,25,CaseBound), (6,p420,25,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group114 : BlocksClosed CaseBound blocks114 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks115 : List Block :=
   [(7,p390,25,31)]
 
+set_option maxRecDepth 200000 in
 private theorem group115 : BlocksClosed CaseBound blocks115 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks116 : List Block :=
   [(7,p390,31,37)]
 
+set_option maxRecDepth 200000 in
 private theorem group116 : BlocksClosed CaseBound blocks116 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks117 : List Block :=
   [(7,p390,37,45), (7,p390,45,61), (7,p390,61,CaseBound), (7,p421,7,13), (7,p421,13,15), (7,p421,15,17), (6,p422,19,CaseBound), (6,p423,19,CaseBound), (6,p424,19,CaseBound), (6,p425,19,CaseBound), (6,p426,19,CaseBound), (6,p427,19,CaseBound), (6,p428,19,CaseBound), (7,p421,19,21), (7,p421,21,23), (6,p429,25,CaseBound), (6,p430,25,CaseBound), (6,p431,25,CaseBound), (6,p432,25,CaseBound), (6,p433,25,CaseBound), (6,p434,25,CaseBound), (7,p421,25,31)]
 
+set_option maxRecDepth 200000 in
 private theorem group117 : BlocksClosed CaseBound blocks117 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks118 : List Block :=
   [(7,p421,31,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group118 : BlocksClosed CaseBound blocks118 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks119 : List Block :=
   [(7,p435,7,CaseBound), (7,p436,7,CaseBound), (7,p437,7,CaseBound), (7,p438,7,CaseBound), (7,p439,7,CaseBound), (7,p440,7,CaseBound), (7,p441,7,CaseBound), (7,p442,7,CaseBound), (7,p443,7,CaseBound), (7,p444,7,CaseBound), (7,p445,7,CaseBound), (7,p446,7,CaseBound), (7,p447,7,CaseBound), (7,p475,9,11)]
 
+set_option maxRecDepth 200000 in
 private theorem group119 : BlocksClosed CaseBound blocks119 :=
   blocksF9_sound (K := 16384) (lg := 16) (by decide +kernel)
 
 private abbrev blocks127 : List Block :=
   [(8,p473,9,13), (8,p473,13,17), (8,p473,17,CaseBound), (8,p474,5,7), (8,p474,9,11)]
 
+set_option maxRecDepth 200000 in
 private theorem group127 : BlocksClosed CaseBound blocks127 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks144 : List Block :=
   [(8,p622,5,7), (7,p623,9,11), (7,p623,11,13), (6,p624,15,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group144 : BlocksClosed CaseBound blocks144 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks155 : List Block :=
   [(8,p622,13,17), (8,p622,17,CaseBound), (8,p679,5,7)]
 
+set_option maxRecDepth 200000 in
 private theorem group155 : BlocksClosed CaseBound blocks155 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks160 : List Block :=
   [(7,p683,9,CaseBound), (7,p684,9,CaseBound), (7,p685,9,CaseBound), (7,p686,9,CaseBound), (7,p687,9,CaseBound), (7,p688,9,CaseBound), (7,p689,9,CaseBound), (7,p690,9,CaseBound), (7,p691,9,CaseBound), (8,p679,9,13), (8,p679,13,17), (8,p679,17,CaseBound), (8,p692,5,7), (7,p693,9,11)]
 
+set_option maxRecDepth 200000 in
 private theorem group160 : BlocksClosed CaseBound blocks160 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks168 : List Block :=
   [(8,p692,9,13), (8,p692,13,17), (8,p692,17,CaseBound), (8,p749,5,7)]
 
+set_option maxRecDepth 200000 in
 private theorem group168 : BlocksClosed CaseBound blocks168 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks173 : List Block :=
   [(8,p749,9,13), (8,p749,13,17), (8,p749,17,CaseBound), (8,p761,5,7), (7,p762,9,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group173 : BlocksClosed CaseBound blocks173 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks174 : List Block :=
   [(7,p763,9,CaseBound), (7,p764,9,CaseBound), (7,p765,9,CaseBound), (7,p766,9,CaseBound), (7,p767,9,CaseBound), (7,p768,9,CaseBound), (7,p769,9,CaseBound), (7,p770,9,CaseBound), (7,p771,9,CaseBound), (8,p761,9,13), (8,p761,13,17), (8,p761,17,CaseBound), (8,p772,5,7)]
 
+set_option maxRecDepth 200000 in
 private theorem group174 : BlocksClosed CaseBound blocks174 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks175 : List Block :=
   [(8,p772,7,9), (8,p772,9,13), (8,p772,13,17), (8,p772,17,CaseBound), (8,p773,5,7)]
 
+set_option maxRecDepth 200000 in
 private theorem group175 : BlocksClosed CaseBound blocks175 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks176 : List Block :=
   [(8,p773,7,9), (8,p773,9,13), (8,p773,13,17), (8,p773,17,CaseBound), (8,p774,5,7), (8,p774,7,9), (8,p774,9,13), (8,p774,13,17), (8,p774,17,CaseBound), (8,p775,5,7), (8,p775,7,9), (8,p775,9,13), (8,p775,13,17), (8,p775,17,CaseBound), (8,p776,5,7), (8,p776,7,9), (8,p776,9,13), (8,p776,13,17), (8,p776,17,CaseBound), (8,p777,5,7), (8,p777,7,9), (8,p777,9,13), (8,p777,13,17), (8,p777,17,CaseBound), (8,p778,5,7), (8,p778,7,9), (8,p778,9,13), (8,p778,13,17), (8,p778,17,CaseBound), (8,p779,5,7), (8,p779,7,9), (8,p779,9,13), (8,p779,13,17), (8,p779,17,CaseBound), (8,p780,5,7), (8,p780,7,9), (8,p780,9,13), (8,p780,13,17), (8,p780,17,CaseBound), (8,p781,5,7)]
 
+set_option maxRecDepth 200000 in
 private theorem group176 : BlocksClosed CaseBound blocks176 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks177 : List Block :=
   [(8,p781,7,9), (8,p781,9,13), (8,p781,13,17), (8,p781,17,CaseBound), (8,p782,5,7), (8,p782,7,9), (8,p782,9,13), (8,p782,13,17), (8,p782,17,CaseBound), (8,p783,5,7), (8,p783,7,9), (8,p783,9,13), (8,p783,13,17), (8,p783,17,CaseBound), (8,p784,5,7), (8,p784,7,9), (8,p784,9,13), (8,p784,13,17), (8,p784,17,CaseBound), (8,p785,5,7), (8,p785,7,9), (8,p785,9,13), (8,p785,13,17), (8,p785,17,CaseBound), (8,p786,5,7), (8,p786,7,9), (8,p786,9,13), (8,p786,13,17), (8,p786,17,CaseBound), (8,p787,5,7), (8,p787,7,9), (8,p787,9,13), (8,p787,13,17), (8,p787,17,CaseBound), (8,p788,5,7), (8,p788,7,9), (8,p788,9,13), (8,p788,13,17), (8,p788,17,CaseBound), (8,p789,5,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group177 : BlocksClosed CaseBound blocks177 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
