@@ -36,6 +36,24 @@ jobs:
       RUN_ID: ${{ github.run_id }}
       OUT: /mnt/oma/ws.tar.zst
     steps:
+      # This run's start first, before any read of main: a run that fails starts the next one 20 minutes on ("The next
+      # one"), and that wait must hold even when the read of main is what failed (27 Dec, 21:57-22:16Z: twelve runs in a
+      # row, one every 1-2 min, each with three refused reads, as the checkout came before the wait). main_clone.sh pause
+      # then finds its time already come. Ends early when another run waits behind this one, as pause does.
+      - name: Wait for this run's start
+        timeout-minutes: 185
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ inputs.start }}
+        run: |
+          now=$(date +%s)
+          if [[ $START =~ ^[0-9]{10}$ ]] && (( START - now <= 10800 )); then
+            while now=$(date +%s); (( now < START )); do
+              others=$(timeout 60 gh api "repos/$REPO/actions/workflows/main-clone.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id != $RUN_ID and .event != \"schedule\" and (.status == \"pending\" or .status == \"queued\"))] | length") || others=0
+              if [[ $others =~ ^[1-9] ]]; then echo "main's clone: another run waits behind this one: no more waiting"; break; fi
+              sleep "$(( START - now < 180 ? START - now : 180 ))"
+            done
+          fi
       # No Git read for its own code: on 27 Dec GitHub refused Git reads with a 429 at this checkout, three runs in ten
       # minutes. The job runs three files of main, read one by one over the REST API at one commit of main (as
       # mirror-catchup.yml and deploy-cloudflare.yml read theirs), into boot/ where the checkout put them.
@@ -61,11 +79,10 @@ jobs:
           echo "main $main: $(cd boot && sha256sum .github/main_clone.sh tools/ws_cache_fetch.sh tools/batch_lib.sh | tr '\n' ' ')"
       - name: This run's time
         id: pause
-        timeout-minutes: 185
+        timeout-minutes: 10   # (the wait itself is the first step's; this one finds its time come, or the schedule's)
         env:
           GH_TOKEN: ${{ github.token }}
-          START: ${{ inputs.start }}
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ github.event_name }}   # (no START: the first step waited for it; pause only checks a scheduled run)
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           bash boot/.github/main_clone.sh pause; date +%s > "$RUNNER_TEMP/began"

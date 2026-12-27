@@ -197,7 +197,10 @@ assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["cont
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 2 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
 assert ups[0]["if"] == "${{ steps.check.outcome == 'success' }}" and "continue-on-error" not in by["Fit to be given out?"] and "continue-on-error" not in ups[1]
-boot = j["steps"][0]; assert "uses" not in boot and "git " not in boot["run"] and "contents/$f?ref=$main" in boot["run"] and "vnd.github.raw" in boot["run"]   # (no Git read: REST)
+assert "START" not in by["This run's time"]["env"]   # (the wait is the first step's alone: a second one would fail under 10 min)
+w = j["steps"][0]; assert w["name"] == "Wait for this run's start" and "uses" not in w and "boot/" not in w["run"] and "git " not in w["run"] and w["env"]["START"] == "${{ inputs.start }}" and w["timeout-minutes"] >= 180   # (before any read of main)
+open(f"{T}/wait.sh", "w").write(w["run"])
+boot = j["steps"][1]; assert "uses" not in boot and "git " not in boot["run"] and "contents/$f?ref=$main" in boot["run"] and "vnd.github.raw" in boot["run"]   # (no Git read: REST)
 assert not any("actions/checkout" in x.get("uses", "") for x in j["steps"])
 assert "Authorization: Bearer $GH_TOKEN" in boot["run"] and "-K -" in boot["run"] and "$GH_TOKEN\" " not in boot["run"].split("<<<")[0]   # (the token on stdin, never argv)
 import re
@@ -240,6 +243,13 @@ echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
 rm "$T/refuse"; job g none; block whole; run check TIP="$TIP"; (( RC == 0 )) || fail "5: a whole clone ($(cat "$T/out"))"
+# the wait for this run's start comes first, with no read of main: until START, or until another run waits behind it
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"; : > "$T/slept"; RC=0; env_ START=$(( $(date +%s) + 500 )) timeout 3 bash -e "$T/wait.sh" > "$T/out" 2>&1 || RC=$?
+(( RC == 124 )) && [[ $(head -1 "$T/slept") == 180 ]] || fail "5: the wait for this run's start: still waiting, 180 s at a time ($RC $(head -3 "$T/slept"))"
+: > "$T/slept"; env_ START=$(( NOW - 5 )) bash -e "$T/wait.sh" > "$T/out" 2>&1; [[ ! -s $T/slept ]] || fail "5: a start already past: no wait"
+printf '%s\n' '{"workflow_runs": [{"id": 7, "event": "workflow_dispatch", "status": "queued"}]}' > "$T/runs.json"; : > "$T/slept"; env_ START=$(( NOW + 500 )) bash -e "$T/wait.sh" > "$T/out" 2>&1
+[[ ! -s $T/slept ]] && grep -q 'another run waits' "$T/out" || fail "5: another run waits behind it: no more waiting ($(cat "$T/out"))"
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"
 # the boot step (REST): all three files or none, each an HTTP 200 bash can parse (a cut-off or redirected answer never left)
 mkdir -p "$T/bb/bin"; printf '#!/usr/bin/env bash\necho %s\n' "$TIP" > "$T/bb/bin/gh"
 cat > "$T/bb/bin/curl" <<STUB
