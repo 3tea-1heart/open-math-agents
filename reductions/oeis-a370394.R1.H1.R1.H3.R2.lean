@@ -27,7 +27,7 @@ private theorem envelope (n : ℕ) (hn : 1000 ≤ n)
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [sum_range_succ, pow_add, pow_succ, Function.iterate_succ_apply']
+    rw [sum_range_succ, pow_succ (3 : ℝ), pow_add (15003 / 1000 : ℝ), Function.iterate_succ_apply']
     calc
       _ = (3 : ℝ)^k * (3 * (f (f^[k] n) : ℝ)) := by ring
       _ ≤ (3 : ℝ)^k * ((15003 / 1000 : ℝ) ^ ((f^[k] n) % 2) * (f^[k] n : ℝ)) :=
