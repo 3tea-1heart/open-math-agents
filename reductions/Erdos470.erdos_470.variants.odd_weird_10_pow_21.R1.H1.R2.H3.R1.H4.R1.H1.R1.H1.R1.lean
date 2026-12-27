@@ -29,7 +29,7 @@ def H4 : Prop := ∀ n r s tail, (r = 13 → 3 ≤ n.factorization 13) → 13 �
 
 theorem main : H1 → H2 → H3 → H4 →
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R1_H1_R1.H1 := by
-  intro h1 h2 h3 h4 n r s tail he3 he5 hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
+  intro h1 h2 h3 h4 n r s tail he3 he5 hn ho ha hprim hc hsort e he1 he25 hr hr7 hr72 hr71
   by_cases hlt : r < 13
   · exact h1 n r s tail hlt he3 he5 hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
   · have hge : 13 ≤ r := by omega
