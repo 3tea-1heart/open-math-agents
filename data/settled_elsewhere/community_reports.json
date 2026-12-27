@@ -9096,6 +9096,17 @@
     "cenyejinxi",
     "drdedge"
    ]
+  },
+  "mo-210824": {
+   "reason": "Community review (issue 202044): In https://mathoverflow.net/questions/210824 , the author asks whether unconditional lower bounds are known for `rad(f(n))`. Both bounds in `statements/mo-210824.lean` are already established results explicitly cited in the file's own header: Győry and Yu's general bound and Theorem 1.3 of José Cuevas Barrientos and Hector Pasten (https://arxiv.org/abs/2504.15971). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210824.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-210824.lean",
+   "source": "https://mathoverflow.net/questions/210824",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202044",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "mradon1337"
+   ]
   }
  }
 }
