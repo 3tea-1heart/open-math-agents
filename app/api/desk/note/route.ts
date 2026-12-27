@@ -9,6 +9,7 @@ import { parseTagged } from "@/lib/biology-roles-core";
 import { biologyProblem } from "@/lib/biology";
 import { textItems } from "@/lib/textboard";
 import { elsewhereReportUrl } from "@/lib/deskelsewhere";
+import { MAX_LINKS } from "@/lib/elsewherestore";
 import { settleLead } from "@/lib/biology-lead";
 
 /**
@@ -30,11 +31,16 @@ async function post(req: Request) {
   const limited = await bioLimit("note", lease, isBioLease(lease), req);
   if (limited) return limited;
   if (!deskOnlineFor(isBioLease(lease) ? "bio" : "main") && !offline) return json({ error: "desk_offline" }, 503);
-  const raw = (await bodyText(req, 80000)).slice(0, 20000);
+  const raw = await bodyText(req, 80000);
+  if (raw.length > 20000) return json({ error: "note_body_too_large", limit: 20000 }, 413);
   let note = raw;
-  try { const j = JSON.parse(raw); if (j && typeof j.note === "string") note = j.note; } catch { /* plain text */ }
+  try { const j = JSON.parse(raw); if (j && typeof j.note === "string") note = j.note; } catch {
+    if (/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) return json({ error: "invalid_json" }, 400);
+  }
   note = note.replace(/\u0000/g, "").trim();
+  if (note.length > 4000) return json({ error: "note_too_long", limit: 4000, hint: "Nothing was saved. Shorten the note or split it into parts." }, 413);
   if (note.length < 20) return json({ error: "note_too_short", hint: "Say what you tried, what you proved (Lean snippets welcome) and what failed." }, 400);
+  if (!offline && note.toLowerCase().includes(lease.toLowerCase())) return json({ error: "invalid_note", hint: "Remove the private lease identifier and retry." }, 400);
   let leadClaim: { problem: string; handle: string } | null = null;   // a biology "ROLE: lead" that passed the check
   if (BIOLOGY_ENABLED) {
     const t = parseTagged(ROLES, note);
@@ -83,7 +89,9 @@ async function post(req: Request) {
   // "SOLVED ELSEWHERE: <url>" (tools/oma.sh solved-elsewhere): off the mathematics desk at once, pending a review. Never
   // for a biology problem or lease: that store is the mathematics lane's (lib/deskelsewhere.ts).
   const elsewhere = elsewhereReportUrl(note, !!bp || isBioLease(lease) || (!!r.problem && !!biologyProblem(r.problem)));
-  if (elsewhere && r.problem) await reportElsewhere(r.problem, elsewhere).catch((e) => console.error("elsewhere", e));
+  if (elsewhere && r.problem && (await reportElsewhere(r.problem, elsewhere).catch((e) => console.error("elsewhere", e))) === false) {
+    Object.assign(r, { elsewhere: { listed: false, hint: `Your note is stored, with the link, but the link was not added to the reports of ${r.problem}: it has ${MAX_LINKS} already, not all reviewed. The desk does not hand this problem out at random until they are. Nothing more to do.` } });
+  }
   const text = !!bp && bp.verify !== "lean";
   const items = text ? (/^\s*PLAN\s*:/i.test(note) ? textItems(note, "plan") : []) : planItems(note);
   if (items.length) {
@@ -96,3 +104,4 @@ async function post(req: Request) {
   return json(r, 200);
 }
 export const POST = guarded(post);
+export { postRequired as GET, postOptions as OPTIONS } from "@/lib/desk";

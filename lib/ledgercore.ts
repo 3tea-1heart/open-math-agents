@@ -11,8 +11,10 @@
  */
 import type { Kind } from "@/lib/catalog";
 import type { Event, Leader2, Profile, Solved, Stats } from "@/lib/db";
-import { PHYSICS_POINTS_FROM, physicsPoints, points as pointsOf } from "@/lib/points";
+import { CS_POINTS_FROM, csPoints, PHYSICS_POINTS_FROM, physicsPoints, points as pointsOf } from "@/lib/points";
 import { REDUCTION_FILE_RE, STEP_RE } from "@/lib/steps";
+import { SETTLED_ZERO_FROM, settledBefore } from "@/lib/settled";
+import { twinOf } from "@/lib/taken-core";
 
 export type LedgerKind = "proof" | "reduction" | "statement" | "shorter";
 export type LedgerEntry = {
@@ -95,7 +97,8 @@ export const ESCROW_FROM = Date.parse("2026-11-30T16:00:00Z");
 /** The part of a solution the escrow looks at. */
 type Payable = { problem_id: string; handle: string; polarity: string; created_at: string };
 type LStep = { reduction: string; points: number };
-type LReduction = { id: string; target: string; handle: string; pr_url: string; steps: string[] };
+/** settled: merged (from SETTLED_ZERO_FROM) after a first solve of its target, an ancestor or a twin (lib/settled.ts). */
+type LReduction = { id: string; target: string; handle: string; pr_url: string; steps: string[]; settled?: true };
 /** An event for a profile; pr: the credit it stands for (accepted), to match the solutions it belongs to. */
 type LEvent = Event & { handle: string; pr: string };
 
@@ -135,11 +138,12 @@ export type Lookup = (id: string) => { difficulty: number; kind: Kind; fame?: nu
  *    step worth max(1, the target's points / n), the database's figure when it has the step;
  *  - statements/<id>.lean and shorter proofs: no points, shown in the person's history;
  *  - physics: the credits of physicsCredits (content/physics/results.json), after the mathematics ones and apart from
- *    them (ids physics:<id>, never a catalogue or step id): they change no mathematics credit.
+ *    them (ids physics:<id>, never a catalogue or step id): they change no mathematics credit. The credits of csCredits
+ *    (content/cs/results.json, ids cs:<id>) come in the same list and follow the same rules.
  */
 export function computeWorld(
   entries: LedgerEntry[], problem: Lookup, dbSteps: Map<string, { points: number; reduction: string }>, repo: string, escrowFrom = ESCROW_FROM,
-  physics: Credit[] = [], compensation: CompensationRecord[] = [],
+  physics: Credit[] = [], compensation: CompensationRecord[] = [], settledFrom = SETTLED_ZERO_FROM,
 ): World {
   const sorted = [...entries].sort((a, b) => (a.merged_at < b.merged_at ? -1 : a.merged_at > b.merged_at ? 1 : a.pr - b.pr));
   const url = (n: number) => `https://github.com/${repo}/pull/${n}`;
@@ -213,9 +217,12 @@ export function computeWorld(
       if ((perTarget.get(target) ?? 0) >= 3) continue; // too_many_reductions
       perTarget.set(target, (perTarget.get(target) ?? 0) + 1);
       const red: LReduction = { id: rid, target, handle: e.handle, pr_url: pr, steps: [] };
+      // already solved when this reduction merged (forward only, lib/settled.ts): 0-point steps, never released
+      const settled = settledBefore(target, e.merged_at, (t) => firsts.has(t), settledFrom);
+      if (settled) red.settled = true;
       for (let k = 1; k <= n; k++) {
         const id = `${rid}.H${k}`;
-        steps.set(id, { reduction: rid, points: dbSteps.get(id)?.points ?? Math.max(1, Math.floor(pts / n)) });
+        steps.set(id, { reduction: rid, points: dbSteps.get(id)?.points ?? (settled ? 0 : Math.max(1, Math.floor(pts / n))) });
         red.steps.push(id);
       }
       reductions.set(rid, red);
@@ -235,6 +242,9 @@ export function computeWorld(
       points = dbSteps.get(id)?.points ?? steps.get(id)!.points;
     } else continue; // unknown_problem, unknown_step
     const first = !firsts.has(id);
+    // a twin solved first (forward only, lib/settled.ts): this listing's first solve is worth 0
+    const twin = kind ? twinOf(id) : undefined;
+    if (first && twin && settledBefore(twin, e.merged_at, (t) => firsts.has(t), settledFrom)) points = 0;
     const c: Credit = {
       problem_id: id, handle: e.handle, agent: e.agent, model: e.model, polarity: e.polarity, pr_url: pr,
       points: first ? points : 0, contributors: null, created_at: e.merged_at, first,
@@ -249,7 +259,7 @@ export function computeWorld(
     for (let guard = 0; guard < 100; guard++) {
       const st = steps.get(cur);
       const red = st ? reductions.get(st.reduction) : undefined;
-      if (!st || !red || !red.steps.every((s) => firsts.get(s)?.polarity === "proof") || firsts.has(red.target)) break;
+      if (!st || !red || red.settled || !red.steps.every((s) => firsts.get(s)?.polarity === "proof") || firsts.has(red.target)) break;
       const total = red.steps.reduce((a, s) => a + (steps.get(s)?.points ?? 0), 0);
       const cl: Credit = {
         problem_id: red.target, handle: red.handle, agent: "reduction", model: null, polarity: "proof", pr_url: `${red.pr_url}#closed`,
@@ -270,7 +280,7 @@ export function computeWorld(
     if (known !== undefined) return known;
     const red = reductions.get(rid);
     const parent = red ? steps.get(red.target) : undefined;
-    const ok = !!red && depth < 100 && red.steps.every((s) => firsts.get(s)?.polarity === "proof") && (!parent || isReleased(parent.reduction, depth + 1));
+    const ok = !!red && !red.settled && depth < 100 && red.steps.every((s) => firsts.get(s)?.polarity === "proof") && (!parent || isReleased(parent.reduction, depth + 1));
     released.set(rid, ok);
     return ok;
   };
@@ -287,7 +297,7 @@ export function computeWorld(
     }
   }
   for (const c of physics) {
-    if (!c.problem_id.startsWith(PHYSICS_PREFIX) || (c.first && firsts.has(c.problem_id))) continue;
+    if (!isResultCredit(c.problem_id) || (c.first && firsts.has(c.problem_id))) continue;
     const own = { ...c };
     credit(own);
     if (own.first) firsts.set(own.problem_id, own);
@@ -303,7 +313,8 @@ export function computeWorld(
       own.points = 0;
     }
     credit(own);
-    firsts.set(`${own.problem_id}#${own.handle.toLowerCase()}`, own);
+    // (a first author's record has its own key: the same person may also be an earlier filer of a proof of that problem)
+    firsts.set(`${own.problem_id}#${own.handle.toLowerCase()}${r.firstAuthor ? "#first-author" : ""}`, own);
   }
   const escrowTable = (): EscrowRow[] =>
     [...reductions.values()].map((r) => [r.id, r.steps.length, isReleased(r.id) ? 1 : 0, r.handle.toLowerCase()]);
@@ -317,6 +328,10 @@ export function computeWorld(
  * ID_RE), so a physics credit never settles a lease, never marks a mathematics problem solved and never meets a row of
  * the database (which has no physics solutions): it always reaches the pages as a ledger credit. */
 export const PHYSICS_PREFIX = "physics:";
+/** Ids of the credits of computer-science answers sent as a file (csCredits): cs:<problem id>, as physics:<problem id>. */
+export const CS_PREFIX = "cs:";
+/** A credit of a physics or computer-science result: points, never a catalogue problem solved by a Lean proof. */
+const isResultCredit = (id: string) => id.startsWith(PHYSICS_PREFIX) || id.startsWith(CS_PREFIX);
 
 /**
  * Compensation credits (owner's decision, 12 Dec 2026): pull requests wrongly closed as "filed early" (GitHub's merged_at
@@ -332,16 +347,31 @@ export const PHYSICS_PREFIX = "physics:";
  *  - escrow: held (shown as on hold) exactly while the merged proof's points are held (ESCROW_FROM, its landed_at);
  *  - idempotent: one credit per (handle, problem) and one per pull request, whatever the files repeat; an invalid
  *    record is skipped, never fixed. Removing a record is the only way to undo one.
+ * A record of kind "first-author-refused" (owner's decision, 26 Dec 2026; content/compensation/first-author-refused.json)
+ * pays the first author of a statement the site refused by mistake: { kind, problem (the statement), first_account,
+ * receipt (the site's receipt of that submission), filed_at, published_pr (the pull request that published the
+ * statement later, or null), points, added_on (the day the record is added) }. Its own rules (firstAuthorCredit):
+ *  - paid at once: never held, whatever published_pr is (merged or not; the problem page's mention alone waits for it);
+ *  - dated added_on (00:00 UTC), never filed_at, and never before FIRST_AUTHOR_FROM: a record added today counts in
+ *    this week, so no past week's ranking moves;
+ *  - one per (statement, account) and per receipt; not a proof, not a solve (as every compensation);
+ *  - never lowered, never moved: a record on main is never removed or changed (its points, its day); only published_pr
+ *    may be set later. firstAuthorTakenBack lists any such change, and tests/firstauthor-comp.test.mjs fails on it
+ *    against the base commit, and on a new record whose added_on is not in the week of its commit (or later than it).
  */
 export const COMPENSATION_PREFIX = "compensation:";
+/** The kind of a compensation record for the first author of a statement refused by our mistake (compensationRecords). */
+export const FIRST_AUTHOR_REFUSED = "first-author-refused";
+/** The earliest added_on of such a record: none is dated in a week whose rankings were already shown. */
+export const FIRST_AUTHOR_FROM = "2026-12-26";
 export const isCompensation = (id: string) => id.startsWith(COMPENSATION_PREFIX);
 export type CompensationRecord = Record<string, unknown>;
 /** A valid compensation record (compensationRecords): its credit, the compensated problem and the merged proof's time. */
-export type CompensationCredit = { credit: Credit; problem: string; landedAt: string };
+export type CompensationCredit = { credit: Credit; problem: string; landedAt: string; firstAuthor?: { receipt: number; publishedPr: number | null } };
 /** Whether a compensation is held: exactly when a proof of its problem merged at the record's landed_at would be (the
  * same `held` as the world's, or heldFromTable of its escrow table, so every path gives the same answer). */
 export const compensationHeld = (held: World["held"], r: CompensationCredit) =>
-  held({ problem_id: r.problem, handle: r.credit.handle, polarity: "proof", created_at: r.landedAt });
+  !r.firstAuthor && held({ problem_id: r.problem, handle: r.credit.handle, polarity: "proof", created_at: r.landedAt });
 /** One person's compensations for the profile (Profile["compensation"]), newest first; held as compensationHeld. Made
  * from the bundled records on every read, never from a profile slice, so a slice written before the records existed
  * (or by older code) can never hide one. */
@@ -349,9 +379,12 @@ export function compensationRows(comp: CompensationCredit[], handle: string, hel
   const k = handle.toLowerCase();
   return comp.filter((r) => r.credit.handle.toLowerCase() === k).map((r) => {
     const h = r.credit.points > 0 && compensationHeld(held, r);
-    return { problem_id: r.problem, pr_url: r.credit.pr_url, points: h ? 0 : r.credit.points, ...(h ? { held: r.credit.points } : {}), created_at: r.credit.created_at };
-  }).sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : Number(prKey(b.pr_url)) - Number(prKey(a.pr_url))));
+    return { problem_id: r.problem, pr_url: r.credit.pr_url, points: h ? 0 : r.credit.points, ...(h ? { held: r.credit.points } : {}), created_at: r.credit.created_at,
+      ...(r.firstAuthor ? { kind: FIRST_AUTHOR_REFUSED, receipt: r.firstAuthor.receipt } : {}) };
+  }).sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : rowNumber(b) - rowNumber(a)));
 }
+/** A compensation row's number for ties: its pull request, or its receipt (a first author's record); 0 otherwise. */
+const rowNumber = (r: { pr_url: string; receipt?: number }) => r.receipt ?? (Number(prKey(r.pr_url)) || 0);
 const COMPENSATION_MAX = 500;
 const PROBLEM_ID_RE = /^[A-Za-z0-9_.'\-]{1,300}$/;
 
@@ -360,8 +393,19 @@ export function compensationRecords(records: CompensationRecord[], repo: string)
   const out: CompensationCredit[] = [];
   const keys = new Set<string>();
   const prs = new Set<number>();
+  const firstKeys = new Set<string>(), receipts = new Set<number>();
   for (const r of Array.isArray(records) ? records : []) {
     if (!r || typeof r !== "object") continue;
+    if (r.kind === FIRST_AUTHOR_REFUSED) {
+      const c = firstAuthorCredit(r);
+      if (!c) continue;
+      const key = `${c.problem} ${c.credit.handle.toLowerCase()}`;
+      if (firstKeys.has(key) || receipts.has(c.firstAuthor!.receipt)) continue; // once per (statement, account) and per receipt
+      firstKeys.add(key);
+      receipts.add(c.firstAuthor!.receipt);
+      out.push(c);
+      continue;
+    }
     const handle = typeof r.handle === "string" && HANDLE_RE.test(r.handle) ? r.handle : null;
     const problem = typeof r.problem === "string" && PROBLEM_ID_RE.test(r.problem) ? r.problem : null;
     const pr = Number(r.pr), landedPr = Number(r.landed_pr), points = Number(r.points);
@@ -379,6 +423,52 @@ export function compensationRecords(records: CompensationRecord[], repo: string)
         pr_url: `https://github.com/${repo}/pull/${pr}`, points, contributors: null, created_at: new Date(at).toISOString(), first: true,
       },
     });
+  }
+  return out;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** A calendar day that exists, as YYYY-MM-DD (2026-02-31 does not, though Date.parse rolls it over). */
+const isDay = (d: unknown): d is string => typeof d === "string" && DAY_RE.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+const isId = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 99_999_999;
+
+/** A first-author-refused record as a credit (compensationRecords), or null when invalid (skipped, never fixed). Its
+ * pr_url is the site's receipt (/r/<receipt>): the person's own submission, never another person's pull request. */
+function firstAuthorCredit(r: CompensationRecord): CompensationCredit | null {
+  // (a person's handle: no [bot] account; filed_at begins with a real day, as the problem page's mention reads it)
+  const handle = typeof r.first_account === "string" && HANDLE_RE.test(r.first_account) && !r.first_account.endsWith("[bot]") ? r.first_account : null;
+  const problem = typeof r.problem === "string" && PROBLEM_ID_RE.test(r.problem) ? r.problem : null;
+  const pub = r.published_pr ?? null, points = r.points;
+  const filed = typeof r.filed_at === "string" && isDay(r.filed_at.slice(0, 10)) ? Date.parse(r.filed_at) : NaN;
+  if (!handle || !problem || !isId(r.receipt) || (pub !== null && !isId(pub))) return null;
+  if (typeof points !== "number" || !Number.isInteger(points) || points < 1 || points > COMPENSATION_MAX) return null;
+  if (!isDay(r.added_on) || r.added_on < FIRST_AUTHOR_FROM || !Number.isFinite(filed) || filed < EARLIEST) return null;
+  const at = `${r.added_on}T00:00:00.000Z`;
+  if (filed >= Date.parse(at) + 86_400_000) return null; // (filed after the day it was added: a mistyped record)
+  return {
+    problem, landedAt: at, firstAuthor: { receipt: r.receipt, publishedPr: pub },
+    credit: {
+      problem_id: COMPENSATION_PREFIX + problem, handle, agent: "compensation", model: null, polarity: "proof",
+      pr_url: `/r/${r.receipt}`, points, contributors: null, created_at: at, first: true,
+    },
+  };
+}
+
+/**
+ * What a change of the compensation files would take back or move from the first-author-refused records of `before`:
+ * each one must stay valid in `after`, for the same (statement, account), with the same points and day (a raise would
+ * change a past week's total too; only published_pr may change). A record added is fine. Empty when nothing changed.
+ */
+export function firstAuthorTakenBack(before: CompensationRecord[], after: CompensationRecord[], repo: string): string[] {
+  const key = (c: CompensationCredit) => `${c.problem} ${c.credit.handle.toLowerCase()}`;
+  const now = new Map(compensationRecords(after, repo).filter((c) => c.firstAuthor).map((c) => [key(c), c]));
+  const out: string[] = [];
+  for (const b of compensationRecords(before, repo)) {
+    if (!b.firstAuthor) continue;
+    const a = now.get(key(b));
+    if (!a) out.push(`${key(b)}: removed or made invalid`);
+    else if (a.credit.points !== b.credit.points) out.push(`${key(b)}: points ${b.credit.points} -> ${a.credit.points}`);
+    else if (a.credit.created_at !== b.credit.created_at) out.push(`${key(b)}: added_on changed`);
   }
   return out;
 }
@@ -476,6 +566,49 @@ export function physicsCredits(
   return out;
 }
 
+/** A record of content/cs/results.json (lib/cs-results.ts CsResult), as untrusted JSON. */
+export type CsRecord = Record<string, unknown>;
+
+/**
+ * Credits of computer-science answers sent as a file, from content/cs/results.json (written only on main, by a reviewer
+ * with tools/cs_record.py), in record order, with the rule of a physics result: the first valid answer of a problem earns
+ * csPoints() and is its first solve (cs:<id>); a later one is recorded only if it is strictly better, earns 0 and is
+ * shown in the person's history. Valid: signed off, and measured strictly better than the record it names, or
+ * ("reviewed", a problem without a checking program) read by the reviewer. One credit per pull request and per file.
+ * `from` null (lib/points.ts CS_POINTS_FROM): no credit at all, not even of 0 points.
+ */
+export function csCredits(records: CsRecord[], repo: string, from: string | null = CS_POINTS_FROM, points = csPoints()): Credit[] {
+  const out: Credit[] = [];
+  if (from === null) return out;
+  const prs = new Set<number>();
+  const files = new Set<string>();
+  const won = new Set<string>();
+  for (const r of Array.isArray(records) ? records : []) {
+    if (!r || typeof r !== "object") continue;
+    const pid = typeof r.problem === "string" && /^[a-z0-9][a-z0-9-]{2,70}$/.test(r.problem) ? r.problem : null;
+    const pr = Number(r.pr);
+    const by = Array.isArray(r.by) ? r.by.filter((b): b is string => typeof b === "string" && HANDLE_RE.test(b)) : [];
+    const date = typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    const file = typeof r.file_sha256 === "string" && /^[0-9a-f]{64}$/.test(r.file_sha256) ? `${pid} ${r.file_sha256}` : null;
+    if (!pid || r.verify !== "file" || !Number.isInteger(pr) || pr <= 0 || !by.length || !date || !file) continue;
+    if (date < from || prs.has(pr) || files.has(file) || r.signed_off !== true) continue;
+    const v = r.value, was = r.record; // (no single number to beat for a few problems: the checker compared it, record is absent)
+    const measured = r.outcome === "improved" && Number.isInteger(v) && (was === undefined || (Number.isInteger(was) &&
+      (r.direction === "above" ? (v as number) > (was as number) : r.direction === "below" && (v as number) < (was as number))));
+    if (!measured && r.outcome !== "reviewed") continue;
+    prs.add(pr);
+    files.add(file);
+    const first = !won.has(pid);
+    won.add(pid);
+    out.push({
+      problem_id: CS_PREFIX + pid, handle: by[0], agent: "cs", model: null, polarity: "proof",
+      pr_url: `https://github.com/${repo}/pull/${pr}`, points: first ? points : 0, contributors: by.length > 1 ? by.slice(1) : null,
+      created_at: `${date}T00:00:00.000Z`, first,
+    });
+  }
+  return out;
+}
+
 /** `held` of a world from its escrowTable alone: the same answer for any solution (the escrow looks only at the step's
  * reduction: its number of steps, whether its tree is released, its author). */
 export function heldFromTable(rows: EscrowRow[], escrowFrom = ESCROW_FROM): (s: Payable) => boolean {
@@ -538,17 +671,17 @@ function escrowWith<T extends { problem_id: string; polarity: string; created_at
 /** Every solved problem: the database's list plus the ledger's first solves it lacks, newest first. */
 export function mergeSolved(dbSolved: Solved[], extra0: Credit[], world?: World): Solved[] {
   const db = escrowSolved(world, dbSolved);
-  // the solved list (/solved, /api/solved) is the catalogue's Lean proofs: physics credits are on the board and profiles
-  const extra = extra0.filter((c) => !c.problem_id.startsWith(PHYSICS_PREFIX) && !isCompensation(c.problem_id));
+  // the solved list (/solved, /api/solved) is the catalogue's Lean proofs: physics and computer-science credits are on the board and profiles
+  const extra = extra0.filter((c) => !isResultCredit(c.problem_id) && !isCompensation(c.problem_id));
   if (!extra.length) return db;
   return [...db, ...extra.map(strip)].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 }
 
 export function mergeStats(stats: Stats, extra: Credit[], world: World, now = Date.now()): Stats {
   const have = new Set(stats.solved.map((s) => s.problem_id));
-  // physics credits are points, not catalogue problems solved by Lean proofs (the counts of the home page and the desk)
+  // physics and computer-science credits are points, not catalogue problems solved by Lean proofs (the counts of the home page and the desk)
   // compensations are points, not problems solved
-  const add = extra.filter((c) => !have.has(c.problem_id) && !c.problem_id.startsWith(PHYSICS_PREFIX) && !isCompensation(c.problem_id));
+  const add = extra.filter((c) => !have.has(c.problem_id) && !isResultCredit(c.problem_id) && !isCompensation(c.problem_id));
   if (!add.length && stats.contributors >= world.handles) return stats;
   const day = now - 86400_000;
   return {
