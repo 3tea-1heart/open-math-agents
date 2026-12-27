@@ -207,6 +207,7 @@ export default defineConfig({
       // The waiting-time line of a file sent through the site ("Received. About N files ahead of yours. Files like this usually get their
       // final answer (accepted or refused) within A to B hours."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
       // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
+      // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
       SITE_WAIT_LINE: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site

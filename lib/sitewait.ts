@@ -68,10 +68,12 @@ const IN_LINE = `state = 'queued' AND NOT (coalesce(reason, '') >= 'an earlier o
 export const WAIT_LINE_SQL = `SELECT seq / ${BLOCK} AS b, COUNT(*) AS n, MIN(seq) AS lo, MAX(seq) AS hi FROM sub_queue WHERE ${IN_LINE} GROUP BY 1 ORDER BY 1`;
 /** What files decided in the last 24 hours waited, from receipt to answer, by whole hours: landed (or accepted, with its
  * landing time) or refused (not taken back by its author); each receipt looked up by its number. Whole seconds first,
- * so that a wait of exactly 20 hours is not read as 19.999. */
+ * so that a wait of exactly 20 hours is not read as 19.999. INDEXED BY the partial indexes of
+ * migrations/submissions/0021 (SQLite would otherwise pick sub_queue_state and read every decided row ever made, review
+ * r2 of 52577c16); without 0021 the read fails, so no line and the PAUSE_MS pause, never a scan of all history. */
 export const WAIT_HIST_SQL = `SELECT CAST(round((julianday(x.d) - julianday(r.received_at)) * 86400) AS INTEGER) / 3600 AS h, COUNT(*) AS n FROM (
-  SELECT seq, landed_at AS d FROM sub_queue WHERE state IN ('landed', 'accepted') AND landed_at >= ?1
-  UNION ALL SELECT seq, updated_at FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE
+  SELECT seq, landed_at AS d FROM sub_queue INDEXED BY sub_queue_landed_at WHERE state IN ('landed', 'accepted') AND landed_at >= ?1
+  UNION ALL SELECT seq, updated_at FROM sub_queue INDEXED BY sub_queue_rejected_at WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE
 ) x CROSS JOIN sub_receipts r ON r.seq = x.seq GROUP BY 1`;
 /** Each person's newest queued receipt, with its reason, deferral and receipt time (SQLite takes these from the row of the
  * MAX): one range of sub_queue_state, each receipt looked up by its number (as lib/waitingcore.ts WAITING_SENT_SQL). */

@@ -218,6 +218,14 @@ test("the three reads on SQLite: claimable files per block, measured waits of th
   dec(5003, "rejected", "lint: bad", 4, 1);
   dec(5004, "rejected", "withdrawn by its author on 2026-12-27 10:00 UTC, before a decision", 9, 1);
   dec(5005, "landed", null, 40, 30);
+  // without migration 0021's partial indexes the read fails (no line), never a scan of every decided row
+  assert.throws(() => db.prepare(W.WAIT_HIST_SQL), /no such index/);
+  for (const sql of readFileSync(new URL("../migrations/submissions/0021_sub_queue_report_at.sql", import.meta.url), "utf8").match(/CREATE INDEX[^;]+;/g)) db.exec(sql);
+  db.exec("CREATE INDEX sub_queue_state ON sub_queue (state, seq)");
+  const plan = db.prepare("EXPLAIN QUERY PLAN " + W.WAIT_HIST_SQL).all(iso(now - 24 * 3600_000)).map((x) => x.detail).join("\n");
+  assert.match(plan, /USING INDEX sub_queue_landed_at/);
+  assert.match(plan, /USING INDEX sub_queue_rejected_at/);
+  assert.doesNotMatch(plan, /sub_queue_state|SCAN sub_queue/);
   const h = db.prepare(W.WAIT_HIST_SQL).all(iso(now - 24 * 3600_000)).map((x) => [x.h, x.n]).sort((a, b) => a[0] - b[0]);
   assert.deepEqual(h, [[3, 1], [5, 1], [20, 1]]);
   // newest waiting receipt per person, with its own reason, deferral and receipt time (a claimed one is not waiting)
