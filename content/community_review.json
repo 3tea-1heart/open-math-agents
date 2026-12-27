@@ -37249,6 +37249,67 @@
     "mradon1337"
    ],
    "issue": 202311
+  },
+  "mo-90084": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202425"
+   ],
+   "reason": "Community review (issue 202425): **Source.** MathOverflow 90084. Given n-sets R₁,…,R_n and C₁,…,C_n, \"When does there exist an n × n matrix in which the i-th row is a permutation of R_i … and the j-th column is a permutation of C_j?\" The question asks for a usable existence condition. It generalizes the existence of Latin squares and is related to Hall- or Ryser-type conditions. **What `main` proves** (`statements/mo-90084.lean`; proof 73 lines, no `sorry`/`axiom`/`native_decide`): such a matrix exists ⟺ 0 `criterion r c`. Here `criterion` is the inclusion–exclusion sum over all subsets B of the n² requirements \"column j contains c_j(k)\" of (−1)^{|B|}·∏ᵢ #(row-i permutations avoiding B). **Why this is degenerate.** The inclusion–exclusion sum is exactly the number of matrices whose rows are permutations of the R_i and whose columns contain every required element, i.e. the number of solutions. So the theorem reads \"a solution exists ⟺ the number of solutions is positive\", with the count written as a 2^{n²}-term alternating sum. This is a tautological reformulation. It gives no structural condition, and it is not even an efficient test (2^{n²} terms of permutation counts), so it does not address \"when does there exi…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "tomo3141592653"
+   ],
+   "issue": 202425
+  },
+  "mo-330082": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202462"
+   ],
+   "reason": "Community review (issue 202462): **Source.** MathOverflow 330082 (T. Amdeberhan). \"Is there a direct proof (or interpretation or transformation) of the following equality? det[I_{i+j}]_{i,j=0}^n = det[(i+1)^j]_{i,j=0}^n.\" Remark 1 says: \"I know how to prove them individually, so that's not what we seek here.\" **What `main` proves** (`statements/mo-330082.lean`; proof 168 lines, no `sorry`/`axiom`/`native_decide`). For each n there are unitriangular L, P, Cᵀ, Tᵀ with H = L·D·C and V·T = P·D, where D = diag(0!, 1!, …, n!), and hence det H = det V. **Why this does not answer the question.** The two factorizations show that each determinant equals ∏_{k≤n} k!, and this is exactly the \"prove them individually\" route the asker explicitly ruled out. - H = L D C is the standard LDU / orthogonal-polynomial factorization of the Hankel matrix of Gaussian moments, whose moments are the involution numbers. - V T = P D is the standard triangular reduction of a Vandermonde matrix at the nodes 1, …, n+1. Composing them gives H = (L P⁻¹)·V·(T C) with unitriangular factors. Formally that is a \"transformation\", but it is assembled from the two separate evaluations and gives no interpretation linking involutions to the Vandermonde mat…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "tomo3141592653"
+   ],
+   "issue": 202462
+  },
+  "mo-120520": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/120520",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120520.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202502"
+   ],
+   "reason": "Community review (issue 202502): **Source** (https://mathoverflow.net/questions/120520): My question is: have people approached subjects such as tree-decompositions (or path decompositions, etc.) explicitly from a point of view of continuous functions before, and has it proven a useful way of presenting results? **Formal statement** (`statements/mo-120520.lean`): [code] `main` says that the bag axioms of a tree decomposition are equivalent to having a map from vertices and edges to nonempty subtrees that reverses inclusion. That is a reformulation of the definition (the proof can send each edge to a singleton subtree). The question asks whether people have approached tree decompositions from the viewpoint of continuous or connectivity-preserving maps before, whether it has been useful, and for references. `main` does not address either. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120520.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202502
+  },
+  "mo-141003": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/141003",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141003.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/202503"
+   ],
+   "reason": "Community review (issue 202503): **Source** (https://mathoverflow.net/questions/141003): Are there derivations of this fact, possibly without resorting to moduli spaces or vertex operators that make the product structure of these counts particularly clear? **Formal statement** (`statements/mo-141003.lean`): [code] `main` is the identity `Σ_{r ∣ d} μ(r)/r² = ∏_{p ∣ d}(1 − 1/p²)`, which appears in the body while the asker quotes the Eskin–Masur–Schmoll counts. The question asks for a derivation of those counts of square-tiled surfaces that makes their product structure clear. The file header says: \"The post's question (an alternative derivation of the counting formulas for square-tiled surfaces) is not what is stated here.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141003.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202503
   }
  },
  "known": {
@@ -68918,6 +68979,118 @@
     "jwiedeman"
    ],
    "issue": 202385
+  },
+  "mo-298182": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202404"
+   ],
+   "reason": "Community review (issue 202404): **Source.** MathOverflow 298182 (0 answers). Let α be algebraic of degree ≤ d and height ≤ H. If α is not a Gaussian integer, there is r_{H,d} 0 with dist(α, ℤ[i]) ≥ r_{H,d}. \"Is it possible to find the explicit formula r_{H,d}?\" **Statement** (`statements/mo-298182.lean`). Let p be α's primitive integer minimal polynomial, of degree ≤ d and Mahler measure ≤ H^d. For every Gaussian integer z ≠ α, |α − z| ≥ 1/(B(B+2)^d) with B = H^d. This is faithful, and the proof (`proofs/mo-298182.lean`, 164 lines, no `sorry`/`axiom`/`native_decide`) is correct. **Why this is not open.** Explicit separation bounds of this kind are Liouville-type inequalities, which are classical and textbook. The standard argument, which I re-checked: - p(z) is a nonzero Gaussian integer for z ∈ ℤ[i] with z ≠ α (p is irreducible of degree ≥ 2, or of degree 1 with root ≠ z), so |p(z)| ≥ 1. - Write p(z) = p(z) − p(α) = (z − α)·q(z, α). Bounding |q| via the Mahler measure and |α|, |z| ≤ |α| + 1 gives |z − α| ≥ 1/(B(B+2)^d). - Only z near α matter, so |z| ≤ B + 1 suffices. General two-number versions, |α − β| ≥ c(d)·H(α)^{−d}H(β)^{−d}, appear in standard references, e.g. Y. Bugeaud, *Approximation by Algebraic Number…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202404
+  },
+  "mo-338389": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202410"
+   ],
+   "reason": "Community review (issue 202410): **Source.** MathOverflow 338389 (0 answers). For an invertible integral transform, \"how can we show that there is at most only one possible inverse Kernel K⁻¹? … Should an invertible integral transform check particular requirements in order to ensure the uniqueness of its inverse kernel?\" This is a conceptual \"how do we know / what conditions\" question. **Statement** (`statements/mo-338389.lean`): 1. Pointwise, a kernel is never unique when singletons are null: change K on a null set. 2. If two kernels with integrable rows induce the same transform on indicators of finite-measure sets, their rows agree a.e. 3. If, in addition, the rows are continuous and μ charges nonempty open sets, the kernels are equal. The statement and proof are correct (`proofs/mo-338389.lean`, 17 lines, no `sorry`/`axiom`/`native_decide`). **Why this is not open.** All three clauses are standard measure-theory facts: - An L¹ function whose integral over every finite-measure measurable set vanishes is 0 a.e. This is the uniqueness part of Radon–Nikodym and the \"fundamental lemma\" / du Bois-Reymond. Clause 2 applies it to K_y − L_y. - Two continuous functions that agree a.e. under an open-positive measure are…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202410
+  },
+  "mo-224637": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202421"
+   ],
+   "reason": "Community review (issue 202421): **Source.** MathOverflow 224637 (0 answers). The question: maximize Σ 1/xᵢ over x₁, …, x_m ≤ n with pairwise disjoint principal upsets in the divisibility poset of {1,…,n}, which (per Edit 1/2) means lcm(xᵢ, xⱼ) n for i ≠ j. \"I suppose I am asking about how small can f(𝓜) be, in comparison to primitive sets\", whose sums grow like log n/√(log log n). **Statement** (`statements/mo-224637.lean`). For every n, an exhaustive search (`packings`/`best`) finds a maximizer M of Σ_{x∈S} 1/x over S ⊆ [1,n] with pairwise lcm n, and 1 ≤ cost(M) 3/2. This is faithful. The proof (`proofs/mo-224637.lean`, 130 lines, no `sorry`/`axiom`/`native_decide`) is correct. Its answer to the comparison is that the optimum stays bounded, unlike for primitive sets. **Already known.** This maximum is the **Schinzel–Szekeres function** R(x) = max Σ_{a∈S} 1/a over S ⊆ [1,x] with lcm(a,b) x for all a ≠ b. - Schinzel and Szekeres (1959) proved R(x) ≤ 31/30, with equality only at x = 5 (S = {2,3,5}). - Lehman improved this to R(x) 7/6 + 1/(6x). - Weingartner, *The Schinzel–Szekeres function* (arXiv:2310.13038), gives asymptotics and the history. This is also an Erdős problem (see erdosproblems #542). So the bounded…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202421
+  },
+  "mo-465985": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202423"
+   ],
+   "reason": "Community review (issue 202423): **Source.** MathOverflow 465985 (0 answers). The transition density f(x,t | x₀,0) of a diffusion is Lipschitz on relatively compact sets. The question is whether the Markov product f(x_n | x_{n−1}) ⋯ f(x₁ | x₀) is Lipschitz on Sⁿ, and with what explicit constant. **Statement** (`statements/mo-465985.lean`). If each kernel Kᵢ is Lipschitz (constant Lᵢ) on (S ∪ {x₀})² and S is bounded, then the product is Lipschitz on Sⁿ for the max metric, with constant ∏ᵢ(|Kᵢ(x₀,x₀)| + Lᵢ·diam(S ∪ {x₀}) + Lᵢ). It is faithful and correct; the proof (`proofs/mo-465985.lean`, 47 lines, no `sorry`/`axiom`/`native_decide`) is straightforward. **Why this is not open.** The statement is the textbook fact that a finite product of bounded Lipschitz functions is Lipschitz, with constant controlled by the sup bounds and Lipschitz constants. Telescoping gives |∏aᵢ − ∏bᵢ| ≤ Σᵢ |aᵢ − bᵢ|·∏_{j≠i} max(|aⱼ|,|bⱼ|). Each Kᵢ is bounded on the bounded set by |Kᵢ(x₀,x₀)| + Lᵢ·diam, by the Lipschitz property, which gives exactly the stated constant (up to the harmless extra Lᵢ). Any analysis text that discusses Lipschitz algebras covers this, for example Weaver, *Lipschitz Algebras*, Prop. 1.5.3. The question is a routin…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 202423
+  },
+  "mo-425993": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202424"
+   ],
+   "reason": "Community review (issue 202424): **Source.** MathOverflow 425993 (0 answers). \"Are there connected properly irreducible graphs G_i, H_i (possibly infinite) for i = 1,2 such that G₁ × G₂ ≅ H₁ × H₂, but G_i ≇ H_j for all i, j?\" Here × is the categorical (tensor) product. **Already answered in the comments.** A comment under the question gives the counterexample K_{2!ω} × K_{3!c} ≅ K_{3!ω} × K_{2!c}, with c the continuum: complete multipartite graphs with 2 or 3 parts of the indicated sizes. It then asks whether the asker wants countable graphs. The mechanism is that the tensor product of the blow-ups K_p[q] and K_r[s] (complete p-partite with parts of size q, and so on) is the blow-up of K_p × K_r by q·s. Different factorizations of the part sizes therefore give isomorphic products. **Statement and proof** (`statements/mo-425993.lean`; `proofs/mo-425993.lean`, 74 lines, no `sorry`/`axiom`/`native_decide`). The statement is faithful (connected, properly irreducible, isomorphic products, all four pairs non-isomorphic). The proof uses exactly this family, `partite p q` = complete p-partite with parts of size q, in a finite version: K₂[3] × K₃[2] ≅ K₂[2] × K₃[3], both being blow-ups of K₂ × K₃ by 6. It also proves irred…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202424
+  },
+  "mo-195887": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202430"
+   ],
+   "reason": "Community review (issue 202430): **Source.** MathOverflow 195887 (0 answers). The asker believes the continuous 4-Laplacian equals the bi-Laplacian Δ², observes that the discrete versions differ, and asks: \"Am I right or do I make a mistake somewhere? … how should one understand it?\" **Already settled in the comments** (2015). Two comments correct the premise. The second says: \"The continuous 4-Laplacian Δ₄ is not the same as the bi-Laplacian Δ². Δ₄ is nonlinear and second order, Δ² is linear and fourth order.\" The asker replies \"You are right. Thanks.\" So the confusion behind the question was resolved in the thread, and the discrete operators differ for the same reason. **Statement** (`statements/mo-195887.lean`): `lap 4 ≠ fun u = lap 2 (lap 2 u)` for the free discrete p-Laplacian on ℤ. This is correct. The proof (`proofs/mo-195887.lean`, 18 lines, no `sorry`/`axiom`/`native_decide`) evaluates both operators on one test function. The 4-Laplacian is cubic in u and the bi-Laplacian is linear, so they differ, e.g. under scaling u ↦ 2u. **Assessment.** The formal statement confirms a one-line observation that the thread had already made explicit for the continuous case, and that carries over verbatim to the discrete…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202430
+  },
+  "mo-194041": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202433"
+   ],
+   "reason": "Community review (issue 202433): **Source.** MathOverflow 194041. Let σ swap x and y on ℚ(x,y), viewed as a ℚ-vector space. \"Is there a basis for ℚ(x,y) which is invariant under σ?\" **Already answered in the comments.** Alex Degtyarev's comment says: \"both invariant and skew-invariant subspaces are of countable dimension. Important is that they are equal, hence, a basis exist: e_i ± f_i, where e_i and f_i are some bases for the invariant and skew-invariant parts\". The asker replied \"@AlexDegtyarev, that works. Thanks.\" So the question was resolved in the thread. **Statement and proof** (`statements/mo-194041.lean`; `proofs/mo-194041.lean`, 45 lines, no `sorry`/`axiom`/`native_decide`). The statement asserts a ℚ-basis b and a permutation π with σ(b_i) = b_{π(i)}. It is faithful, and the proof is correct. It uses the same decomposition V = V⁺ ⊕ V⁻ (char 0) with both parts countably infinite-dimensional, and pairs the bases as e_i ± f_i, which σ swaps. **Assessment.** Correct formalization of an answer already given and accepted by the asker in the MO comments. It should not be counted as resolving an open problem.",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202433
+  },
+  "mo-242947": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202457"
+   ],
+   "reason": "Community review (issue 202457): **Source.** MathOverflow 242947. In the cylindrical Wiener process construction (Prévôt–Röckner, Prop. 2.5.2), the asker suspects that Q₁ = ιι* for a Hilbert–Schmidt embedding ι : U → U₁ is \"something simple like an orthogonal projection\". **Statement** (`statements/mo-242947.lean`): 1. For an injective bounded ι between Hilbert spaces, ιι* is an orthogonal projection ⟺ ι is an isometry. 2. Some injective Hilbert–Schmidt ι : ℝ → ℝ has ιι* that is not a projection. The statement is correct. The proof (`proofs/mo-242947.lean`, 29 lines, no `sorry`/`axiom`/`native_decide`) is fine; clause 2 uses ι = scalar multiplication, e.g. ι = 2 gives ιι* = 4. **Why this is standard.** Clause 1 is the textbook characterization of partial isometries: T is a partial isometry ⟺ TT* is a projection ⟺ T*T is a projection (e.g. Halmos, *A Hilbert Space Problem Book*, Problem 127; Conway, *A Course in Functional Analysis*, VIII.3). An injective partial isometry is an isometry. In the SPDE setting the embedding ι is Hilbert–Schmidt, hence compact. On an infinite-dimensional U it can never be an isometry, so ιι* is never a projection there. This is a two-line consequence of the standard fact. **Assessment.…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 202457
   }
  },
  "checked": {
@@ -72571,6 +72744,108 @@
     "mradon1337"
    ],
    "issue": 202400
+  },
+  "mo-357758": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202403"
+   ],
+   "reason": "Community review (issue 202403): **Source.** MathOverflow 357758 (0 answers). Take a complete graph with real edge weights such that every K₄ has a unique maximum-weight perfect matching whose two edges have different weights. Delete, from each K₄, the heavier edge of its heaviest perfect matching. \"Is the resulting graph planar?\" **Statement** (`statements/mo-357758.lean`). There is a symmetric weight function on K₆ with all edge weights distinct (stronger than the post's requirement) and a unique winning matching in every K₄, such that none of the nine edges between {0,1,2} and {3,4,5} is ever removed. So a K₃,₃ survives, and the result is non-planar. The encoding of the deletion rule (`Wins`, `Removed`) matches the post. ✔ This answers \"no\". **Proof** (`proofs/mo-357758.lean`, 52 lines, no `sorry`/`axiom`/`native_decide`): - Weights are powers of two, 2^{6·min+max}, with an extra factor 2^{36} on the edges *inside* the two triples. Distinct powers of two make every matching total distinct. - In any K₄, the winning matching uses as many heavy (intra-triple) edges as possible. Whenever a cross edge is part of a winning matching, the other edge of that matching is heavier, so the cross edge is never the one delete…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202403
+  },
+  "mo-386445": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202407"
+   ],
+   "reason": "Community review (issue 202407): **Source.** MathOverflow 386445 (2021, 0 answers). For 0 q 1, φ(q;x) = Π_{j≥0}(1 + q^j x) and l_k(x;q) = q^{k(k−1)/2}x^k / ((1−q)⋯(1−q^k)·φ(q;x)). The question: \"Is it true that, for all 2 ≤ m ∈ ℕ and all x ≥ 0, l_{mk}(x;q) ≤ l_k(x;q^m)?\" It comes from the Lupaş q-transform. **Statement** (`statements/mo-386445.lean`): - `φ q x = ∏' j, (1 + q^j x)` and `l k x q` match the post, with q^{k(k−1)/2} as an exact natural exponent. - The claim covers all 0 q 1, m ≥ 2, k ≥ 1 and x ≥ 0. This is faithful. Reading k ∈ ℕ as k ≥ 1 is natural, and k = 0 is trivial anyway (both sides are 1/φ). The answer is \"yes\". ✔ **Numerical check.** I evaluated log(l_{mk}(x;q)/l_k(x;q^m)) in Python on 30,000 random cases: q ∈ (0.01, 0.99), m ∈ [2,5], k ∈ [1,6], x ∈ [10⁻³, 10⁴] log-uniform, with φ computed to 10⁻¹⁷ precision. The maximum was −0.0115, so the inequality held strictly in every case. **Proof.** `proofs/mo-386445.lean` has 1470 lines and no `sorry`, `axiom`, `native_decide` or `implemented_by`. It is a full analytic proof that handles the infinite product. **Novelty.** The MO question has been unanswered since 2021. The related [0,1] inequalities for limit q-Bernstein operators were answered in oth…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202407
+  },
+  "mo-392986": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202409"
+   ],
+   "reason": "Community review (issue 202409): **Source.** MathOverflow 392986 (0 answers). Bourbaki (General Topology III §6 Ex. 11) calls a topological ring Gelfand when its units form an open set and inversion is continuous. Commutative algebra calls a ring Gelfand when every prime ideal lies in a unique maximal ideal. \"Is there a link between this notion and the one commonly accepted in commutative algebra?\" **Statement** (`statements/mo-392986.lean`). It encodes both notions faithfully: `topologicalGelfand` is units open plus inverse continuous, and `algebraicGelfand` is the unique-maximal-over-prime condition. It then shows they are independent: - ℤ with the discrete topology is topologically Gelfand (trivially). It is not algebraically Gelfand, because (0) lies in infinitely many maximal ideals (p). - ℝ^ℕ with the product topology is algebraically Gelfand. It is von Neumann regular (every element is a unit times an idempotent), so every prime ideal is maximal. It is not topologically Gelfand: every basic open neighbourhood of 1 restricts only finitely many coordinates, so it contains a non-unit with some coordinate 0, and the unit group is not open. I checked both examples by hand. The proof (`proofs/mo-392986.lean`, 56…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202409
+  },
+  "mo-9654": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202416"
+   ],
+   "reason": "Community review (issue 202416): **Source.** MathOverflow 9654 (2009-12-24). \"Is there some (huge) positive integer M with the following property: for any z M, there exist positive integers x, y₁, …, y_z such that x^x = y₁^{y₁} + ⋯ + y_z^{y_z}?\" The y's are allowed to repeat. The only answer (2009) is a heuristic leaning towards **no**: \"I think the answer might be 'no'\", based on the gaps between the smallest achievable z for consecutive x. **Statement** (`statements/mo-9654.lean`): ∃ M, ∀ z M, ∃ x 0 and y : Fin z → ℕ, all positive, with x^x = Σ yᵢ^{yᵢ}. This is faithful. ✔ The accepted result is the **positive** answer. **Numerical check.** For each x ≤ 6 I computed in Python, by dynamic programming, the exact set of term counts z for which x^x is a sum of z values k^k (1 ≤ k ≤ x). Every z with 24 ≤ z 400 is achieved by some x ≤ 6. The only failures below 400 are z ∈ {2,3,5,6,7,8,10,11,14,17,20,23}. So a small M (about 23) is plausible, consistent with the theorem. The 2009 heuristic only looks at the smallest few achievable counts for each x. It ignores that mixing many small terms (1 = 1¹, 4 = 2², 27 = 3³, …) fills in every intermediate count. For example, replacing one 4 by four 1's raises z by 3, and replaci…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202416
+  },
+  "mo-200655": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202431"
+   ],
+   "reason": "Community review (issue 202431): **Source.** MathOverflow 200655 (0 answers). For even f, does the partial sum f(0) + 2Σ_{n≤P} f(nx) converge uniformly on ℝ⁺ as P → ∞? The asker gives the concrete example f(x) = x²e^{−π²x²} − μ(x²μ²)e^{−π²μ²x²}. **Statement** (`statements/mo-200655.lean`): 1. For any f, the partial sums converge uniformly on (0,∞) ⟺ f ≡ 0 on (0,∞). 2. For the asker's f_μ the series converges pointwise for every μ 0, and it converges uniformly ⟺ μ = 1, which is the case f_μ ≡ 0. This is faithful, and it answers \"not uniformly, except trivially\". ✔ **Checked by hand.** Uniform convergence forces the terms to tend to 0 uniformly: sup_{x0}|f((N+1)x)| → 0. But sup_{x0}|f((N+1)x)| = sup_{y0}|f(y)| does not depend on N, so f vanishes on (0,∞). Conversely, f ≡ 0 gives constant partial sums. For f_μ, f_μ ≡ 0 iff μ = 1 (compare the Gaussian exponents). Pointwise convergence follows from Gaussian decay. The proof (`proofs/mo-200655.lean`, 76 lines, no `sorry`/`axiom`/`native_decide`) is correct. **Assessment.** The statement is faithful and correct, and it settles the question as asked. The key observation, that the sup of a dilated term is scale-invariant, is a one-liner, so the result is elementary. The th…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202431
+  },
+  "mo-202896": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202458"
+   ],
+   "reason": "Community review (issue 202458): **Source.** MathOverflow 202896 (0 answers). There are r i.i.d. rows of length ℓ over an alphabet of size a. Writing p_J for the probability that the length-k string J occurs in a row, the expected number of distinct length-k substrings is Σ_J 1 − (1 − p_J)^r. \"Can we bound the above value to any extent?\" **Statement** (`statements/mo-202896.lean`). For any row distribution μ (not only uniform), with N = a^k and W = ℓ + 1 − k: Σ_w [1 − (1 − p_w)^r] ≤ N·[1 − (max(0, 1 − W/N))^r]. `windows` lists the ≤ W length-k windows of a row, and `occurrence` = p_w. This is faithful, and it gives an explicit upper bound. ✔ **Checked by hand.** Each row contains at most W distinct windows, so Σ_w p_w = E[#distinct windows in one row] ≤ W. The function φ(p) = 1 − (1 − p)^r is concave and increasing on [0,1]. By Jensen, Σ_w φ(p_w) ≤ N·φ(min(1, Σ p_w/N)) ≤ N·φ(min(1, W/N)), and this equals the stated right-hand side. The proof (`proofs/mo-202896.lean`, 45 lines, no `sorry`/`axiom`/`native_decide`) follows this. **Assessment.** The statement is faithful and correct, and it is a valid answer to \"can we bound it?\". It is a one-step Jensen/concavity bound that a reader of the question would likely expec…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 202458
+  },
+  "mo-260286": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202485"
+   ],
+   "reason": "Community review (issue 202485): **Source.** MathOverflow 260286 (\"Game theory of writing multiple choice tests\"). The model: - The answer t is uniform on {0,1}^k, and the instructor shows an a-element menu C ∋ t, using a mixed strategy. - The student computes s, each bit independently correct with probability p 1/2, and returns the maximum-likelihood element of C given (C, s), knowing the instructor's strategy. - The instructor minimizes P(type I) + P(type II), that is, P(s≠t but the student answers correctly) + P(s=t but the student answers incorrectly). - The question asks: \"How well can the instructor do?\" It has no answers. **Line-by-line comparison with `main`** (`statements/mo-260286.lean`): - A mixed strategy is encoded as a joint law `w C t` (`IsMenuLaw`): nonnegative, supported on t ∈ C and |C| = a, with t-marginal uniform 1/2^n. Every such law comes from a mixture of pure strategies t ↦ C (take C given t independently for each t), and every mixture gives such a law. ✓ - `channel p n t s` = p^{agreements}(1−p)^{disagreements}, the student's noise. ✓ - `MenuMAP` says the student's choice maximizes w(C,u)·P(s|u), which is the asker's \"most likely to have led to the pair (C,s)\". The theorem quantifies over…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 202485
   }
  }
 }
