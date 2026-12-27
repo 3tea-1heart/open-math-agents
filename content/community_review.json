@@ -37824,6 +37824,171 @@
     "mradon1337"
    ],
    "issue": 204479
+  },
+  "mo-380413": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/380413,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/204711"
+   ],
+   "reason": "Community review (issue 204711): **Lean (`main`):** `def IsResolution (π : Y ⟶ X) : Prop := IsProper π ∧ Scheme.Birational Y X ∧ IsSmoothOverQ Y` (with `R n` arbitrary char-0 DVRs, not tied to a base field) **Source:** \"Suppose we are over a field of characteristic zero and f_i: X_i → Spec(R_i) are flat families of singularities over DVRs ... resolution of singularities Y→X\" (https://mathoverflow.net/questions/380413, asked 2021-01-05) **Why:** Requiring the resolution to be smooth over Spec ℚ (hence of finite type over ℚ) is not \"resolution of singularities\". The disproof takes R_n = k_n[[t]], X_n = Spec R_n, whose function field is uncountable, so no Y of finite type over ℚ is birational to it (proof: countability argument). The counterexample is an artifact of the encoding; X_n is regular and would be trivially equisingular in the intended reading. Checked on upstream main and in the merged proof: `IsResolution π` requires `IsSmoothOverQ Y`, i.e. a smooth morphism Y → Spec ℚ, which forces Y to be locally of finite type over ℚ. The source works \"over a field of characteristic zero\" with families over DVRs, and a resolution there means smooth over that base, not of finite type over ℚ. The merged disproof takes R_…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 204711
+  },
+  "mo-284437": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/284437",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205155"
+   ],
+   "reason": "Community review (issue 205155): **Lean (`main`):** `refine ⟨Empty, fun a b = a * b, fun p _ _ = p.elim, id, ...` (proof); statement `∃ (S : Type) ... ∀ p, G p ≠ p` has no `Nonempty S` **Source:** \"Is it possible to generalize the theorem of Sehgal by dropping the condition property A1?\" https://mathoverflow.net/questions/284437 (2017-10-26) **Why:** S = Empty makes every Menger/completeness/contraction clause and `∀ p, G p ≠ p` vacuous, so the counterexample is trivial; the header's intended S = ℕ with successor is not required. Missing nonemptiness of S. mo-140631: FAITHFUL oeis-a329343: FAITHFUL mo-439692: FAITHFUL Checked on upstream main and in the merged proof: `main` asks for S, T, F, G with T a continuous t-norm, (S, F, T) a complete Menger space, G a probabilistic contraction, and `∀ p, G p ≠ p`. Nothing requires S to be nonempty. The merged proof starts with `refine ⟨Empty, fun a b = a * b, fun p _ _ = p.elim, id, ...⟩`: on the empty type every Menger, completeness and contraction clause holds vacuously, and so does \"G has no fixed point\". The same witness refutes Sehgal's theorem itself, the one quoted in the question (with the A₁ condition, or even with T = min). So `main` cannot tell whether dropping…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205155
+  },
+  "mo-139433": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/139433,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205253"
+   ],
+   "reason": "Community review (issue 205253): **Lean (`main`):** `theorem main : ∀ (G X : Type) [AddGroup G] [Countable G] [Infinite G] [TopologicalSpace X] [CompactSpace X] [T2Space X] (act ...) ... → ∀ A, IsClosed A → capacity act F A = 0 → Thin act A` (no freeness or minimality hypothesis; disproof uses `OnePoint ℤ` with fixed point ∞) **Source:** \"If $\\alpha$ is free and minimal and $E\\subset X$ is closed, does $\\operatorname{ocap}(E)=0$ imply that $E$ is thin?\" (https://mathoverflow.net/questions/139433, 2013-08-14) **Why:** The question assumes a free and minimal action; the Lean claim drops both, and the counterexample (translation on the one-point compactification of ℤ) is neither free nor minimal. It refutes a different, stronger claim, not the question. mo-328754: FAITHFUL Checked on upstream main and in the merged proof: the question asks: \"If α is free and minimal and E ⊂ X is closed, does ocap(E) = 0 imply that E is thin?\" `main` quantifies over all continuous actions of a countably infinite group on a compact Hausdorff space, with no freeness or minimality hypothesis. The merged disproof uses translation of ℤ on the one-point compactification `OnePoint ℤ` (`act g := OnePoint.map (g + ·)`). This action fixes ∞, so…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205253
+  },
+  "mo-499047": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/499047",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205335"
+   ],
+   "reason": "Community review (issue 205335): **Lean (`main`):** `theorem main : ∀ (Ω V : Type*) ... (path : Ω → ℕ → V) ... (C : ℝ), 0 ≤ C → (∀ i j, eventProb μ (fun ω = path ω i = path ω j) ≤ C / (↑(i.dist j) + 1)) → ... ∧ (∀ A E, ... |timeTail μ T n - A / Real.log n| ≤ E / (Real.log n)^2 ... → eventProb μ (fun ω = rangeSize (path ω) (T ω) - 1 = r) ≤ ...)` **Source:** https://mathoverflow.net/questions/499047 \"For SSRW on $\\mathbb{Z}^2$, let $R$ be the number of distinct sites visited by a random walk starting at the origin before it revisits the origin. Can we say anything about the asymptotic behavior of $\\mathbb{P}(R=n)$?\" (no answers; fetched in local source dump) **Why:** The Lean statement is an abstract transfer lemma for an arbitrary process; the walk on Z^2, the return time T, the collision bound C/(1+|i-j|) and the tail A/log n are all hypotheses (the Erdős–Taylor inputs are only cited in a comment). SSRW is never instantiated, so P(R=n)=O(loglog n/log^2 n) for the actual walk is not proved. mo-322584: FAITHFUL mo-382396: FAITHFUL Checked on upstream main: `main` quantifies over an arbitrary measurable process `path : Ω → ℕ → V` on an arbitrary finite measure space and an arbitrary random time `T`. The two inputs th…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205335
+  },
+  "oeis-a192636": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A192636:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205342"
+   ],
+   "reason": "Community review (issue 205342): **Lean (`main`):** `∃ k : ℝ, 0.139485 ≤ k ∧ k 0.139486 ∧ IsEquivalent atTop (fun n = (a n : ℝ)) (fun n = k * n ^ 2)`, where `a` enumerates A192636 (powerful numbers that are sums of two powerful numbers). **Source:** the OEIS comment on https://oeis.org/A192636: \"Browning & Valckenborgh conjecture that a(n) ~ kn^2 with k approximately 0.139485255. See their Conjecture 1 and equation (14).\" **Why this is mis-stated.** The paper cited, Browning and Van Valckenborgh, \"Sums of three squareful numbers\" (arXiv:1106.4472), investigates \"the frequency of positive squareful numbers x, y, z for which x + y = z\", i.e. it counts solution triples under a height bound. It does not enumerate the distinct sums z, which is what A192636 lists. The merged disproof's own header says the same: \"Browning and Van Valckenborgh count primitive ordered triples with a given height bound ... The OEIS sequence enumerates distinct sums.\" The attributed asymptotic cannot hold for A192636 for an elementary reason. Every term is a powerful number, so a(n) ≥ P(n), the n-th powerful number. Since #{powerful ≤ B} ~ (ζ(3/2)/ζ(3))·√B, we get P(n) ~ n²/(ζ(3/2)/ζ(3))² ≈ 0.21173·n². Numerically, ζ(3/2)/ζ(3) = 2.1732543…,…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 205342
+  },
+  "mo-209892": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/209892",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205703"
+   ],
+   "reason": "Community review (issue 205703): **Lean (`main`):** `def workingWords (n : ℕ) : ℕ := 30 * n + 10` ... `workingWords n ≤ 40 * (n + 1)` **Source:** \"can weak connectivity be tested in time linear in the number of vertices and edges, with a linear number of working words?\" (https://mathoverflow.net/questions/209892) **Why:** The workspace bound is a tautology: `workingWords` is a hard-coded linear function of n, not measured from `run`'s state, so the space claim is vacuous (proved \"by linear arithmetic\"). Only correctness and work bound are real, and the work model is self-defined. mo-154835: FAITHFUL mo-195560: FAITHFUL mo-432486: FAITHFUL mo-207694: FAITHFUL mo-388562: FAITHFUL arxiv-2412.15179: FAITHFUL Checked on upstream main: the question asks whether weak connectivity \"can be tested in time linear in the number of vertices and edges, with a linear number of working words\". In `main` the third conjunct is `workingWords n ≤ 40 * (n + 1)`, where `workingWords` is defined as the constant expression `def workingWords (n : ℕ) : ℕ := 30 * n + 10`. It does not depend on `rows`, on `run`, or on any state the algorithm allocates. The space claim is therefore the arithmetic fact 30n + 10 ≤ 40n + 40. It says nothing abou…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205703
+  },
+  "mo-379702": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/379702,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205755"
+   ],
+   "reason": "Community review (issue 205755): **Lean (`main`):** `IsCyclic (ClassGroup R) ↔ ∀ p, p.Prime → p ∣ h → ∃ I, absNorm I ≤ bound K ∧ ¬ IsPrincipal (I ^ (h / p))` **Source:** \"what condition on $n$ would make $\\Bbb Q({\\zeta_n})$ to have a cyclic class group\" (https://mathoverflow.net/questions/379702, 2020-12-25). **Why:** The iff is the generic group-theory criterion for cyclicity (exponent test on each p | h) plus the Minkowski-bound generation of the class group; it holds for any number field and gives no condition on n, so it is a tautological reformulation, not the question. mo-478744: FAITHFUL mo-106989: FAITHFUL mo-416549: FAITHFUL mo-503574: FAITHFUL Checked on upstream main: the question asks \"what condition on n would make ℚ(ζ_n) to have a cyclic class group\". `main` asserts, for K = ℚ(ζ_n) and h = h_K, that Cl(K) is cyclic iff for every prime p ∣ h some ideal I with N(I) ≤ the Minkowski bound has I^{h/p} non-principal. This is the generic group-theoretic test for cyclicity of a finite abelian group of order h, namely that the exponent is h, i.e. for each p ∣ h some element has order not dividing h/p. It is combined with the fact that Cl(K) is generated by ideals below the Minkowski bound. Both hold for every…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205755
+  },
+  "mo-287681": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/287681",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205834"
+   ],
+   "reason": "Community review (issue 205834): **Lean (`main`):** `∃ (D : Set ℂ) (f : ℂ → ℂ), holDomain D ∧ DifferentiableOn ℂ f D ∧ holDomain (f '' D) ∧ ¬ InjOn f D` **Source:** \"if D is a domain of holomorphy, then f(D) is ... if f is biholomorphic ... Can we weaken the assumptions on f\" (domains in C^n) https://mathoverflow.net/questions/287681 (2017-12-04) **Why:** Works in one variable (ℂ) where every domain is a domain of holomorphy (witness D = univ), so the counterexample is trivial and says nothing about C^n. The second conjunct is a formal transport lemma. Checked on upstream main: the question is about domains in ℂⁿ: \"We recall that a domain of holomorphy is a domain in ℂⁿ that is holomorphically convex … if D is a domain of holomorphy, then f(D) is a domain of holomorphy if f is a biholomorphic mapping … Can we weaken the assumptions on f at all?\" `main` works only in one variable (`D : Set ℂ`). There every domain is a domain of holomorphy, so the \"non-injective holomorphic f with holDomain D and holDomain (f '' D)\" in the first conjunct is trivial: any open connected D and any non-injective entire f will do. The second conjunct is a formal transport lemma: a homeomorphism that carries one test class onto the other…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205834
+  },
+  "mo-405671": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/405671",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207005"
+   ],
+   "reason": "Community review (issue 207005): **Lean (`main`):** `refine ⟨fun _ = 10, fun lastState P _ = ?_⟩` (bound is any function ℕ → ℕ, equation chosen by `by_cases` on the truth value) **Source:** \"Can the minimum size (in bits) of such a Diophantine equation be bounded in terms of the size of the program?\" https://mathoverflow.net/questions/405671 (2021-10-07) **Why:** Since the bound is an arbitrary non-computable function and the equation may depend on whether P accepts some input, the constant equation 0=0 or 1=0 works; the statement is trivially true and says nothing about a uniform/computable bound. Checked on upstream main: `main` asks for `∃ bound : ℕ → ℕ` such that for each polynomial-time program P there is a Diophantine equation p of bit size ≤ bound(programBits P) that is solvable iff P accepts some input. Nothing requires p to be computed from P (uniformly or computably), and `bound` may be any function. So for each P one can take the constant polynomial 0 (solvable) if P accepts some input, and 1 (unsolvable) otherwise. That gives size ≤ 10 for every P, and the merged proof does exactly this (`refine ⟨fun _ = 10, …⟩`, then a case split on whether P accepts). The question asks whether the minimum size of the…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 207005
+  },
+  "mo-123694": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/123694,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207054"
+   ],
+   "reason": "Community review (issue 207054): **Lean (`main`):** `abbrev SchemeCPoints (X : Scheme) : Type _ := CSpec ⟶ X` (all scheme morphisms Spec ℂ → X, not over Spec ℂ) **Source:** \"Let $X/\\mathbb C$ be an affine scheme of finite type ... free abelian group generated by the $X(\\mathbb C)$\" (https://mathoverflow.net/questions/123694, 2013-03-06) **Why:** X(ℂ) means ℂ-points (morphisms over Spec ℂ). Ranging over all morphisms admits non-ℂ-linear points (conjugation), and the disproof (p=(id,id) vs q=(conj,conj)) uses exactly these. The refutation does not touch the intended question. Checked on upstream main and in the merged proof: `SchemeCPoints X := CSpec ⟶ X` ranges over all scheme morphisms Spec ℂ → X, not over morphisms over Spec ℂ. For X/ℂ this includes the \"points\" twisted by field automorphisms of ℂ, e.g. complex conjugation. In the question, X(ℂ) means ℂ-valued points of the ℂ-scheme X (\"Let X/ℂ be an affine scheme of finite type … ℤ[X(ℂ)]\"), i.e. ℂ-morphisms. The merged disproof uses exactly the extra points: its key lemma is `conj_ne : Spec.map (CommRingCat.ofHom (starRingEnd ℂ)) ≠ 𝟙 CSpec`, and it compares p = (id, id) with q = (conj, conj) (proof comment line 6). These are not both ℂ-points in the question's s…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207054
+  },
+  "mo-378279": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/378279,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207134"
+   ],
+   "reason": "Community review (issue 207134): **Lean (`main`):** `theorem main : ∀ x : ℕ, 1 ≤ x → E x 1 = 0 ∧ 1 ≤ Nat.sqrt x ∧ ∀ q : ℕ, 0 ≤ E x q` **Source:** \"How can I estimate min_{q=sqrt x} (x/q) sum_{1=aq,(a,q)=1} sum_{1=ba,(b,a)=1} phi(a+bq)/(a(a+bq)) ... as x goes to infinity?\" (https://mathoverflow.net/questions/378279, 2020-12-06) **Why:** The Lean only records the q = 1 empty-sum loophole (minimum 0) and nonnegativity; it does not address the asymptotics the question asks about (and the intended q range is evidently q = 2). Checked on upstream main and via the Stack Exchange API: `main` asserts `E x 1 = 0`, `1 ≤ Nat.sqrt x`, and `0 ≤ E x q` for all q. In other words, the minimum over q ≤ √x is 0, attained at q = 1, where the sum over 1 ≤ a q is empty (q = 2 is empty as well). The question (2020-12-06) asks how to estimate this minimum as x → ∞. The asker excludes the trivial value in their own comment (1607276833): \"It can be shawn that estimate in question is Pi(x) (number of primes less than x), maybe even O(x/logx)\". The other comments discuss the asymptotics of the double sum via φ(n)/n averages and L-functions. So the intended q range is the one where the sum is nonempty. `main` only records the empty-sum value…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 207134
   }
  },
  "known": {
@@ -69891,6 +70056,248 @@
     "mradon1337"
    ],
    "issue": 204393
+  },
+  "oeis-a363793": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A363793:",
+    "https://doi.org/10.1007/BF02567942,",
+    "https://wstein.org/oisin/Docs/Slides-90/Multiplicities",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205343"
+   ],
+   "reason": "Community review (issue 205343): **Lean (`main`):** `∀ p : ℕ, p.Prime → (classesGoodAway p).encard ≤ 24` (number of ℚ-isomorphism classes of elliptic curves over ℚ with good reduction away from p). **Source:** https://oeis.org/A363793: \"R. von Känel and B. Matschke conjecture that a(n) = 24 for all n.\" **The counterexample is a known one.** The merged disproof (`proofs/oeis-a363793.lean`) uses the prime p = 61263451. Its header says: \"Brumer and Silverman exhibited 13 elliptic curves of discriminant −61263451. Their quadratic twists by −61263451 give another 13 classes.\" It cites Brumer–Silverman, manuscripta math. (1996), https://doi.org/10.1007/BF02567942, p. 98. Independently, W. Stein's slides on multiplicities of elliptic-curve factors of J₀(N) (https://wstein.org/oisin/Docs/Slides-90/Multiplicities) also record 13 curves of conductor N = 61,263,451, attributed to Brumer's work. I checked that 61263451 is prime. Twisting by −p keeps good reduction away from p (the twists have conductor p²), and the twists are not isomorphic to the conductor-p originals. So 13 + 13 = 26 24 classes follow directly from the published 13-curve example. The bound \"a(n) ≤ 24 for all n\" was therefore contradicted by data in the lite…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 205343
+  },
+  "mo-388698": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/388698",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205381"
+   ],
+   "reason": "Community review (issue 205381): **Lean (`main`):** `∃ e : (G →* CategoryTheory.Aut (Over.mk π)) ≃ SchemeAction π G, ∀ ρ g, component π g ≫ (e ρ).val = (ρ g).hom.left` **Source:** \"As such, a morphism G_S×_S X → X uniquely corresponds to a scheme morphism ∐_{g∈G} X → X and therefore to a family of morphisms (f_g: X→X)_{g∈G}. In fact, these form an action (on a set) G → Aut_set(X) if and only if G_S×_S X → X is a group scheme action.\" https://mathoverflow.net/questions/388698 (answer 455408, 2023-09-27) **Why:** The answer already gives the bijection family-of-components - action morphism and the equivalence of the action axioms, which is the formal claim (PR created after 2023). Checked via the Stack Exchange API: answer 455408 (2023-09-27, score 2) states exactly the correspondence formalized in `main`: G_S ×_S X ≅ ∐_{g∈G} X, so \"a morphism G_S ×_S X → X uniquely corresponds to a scheme morphism ∐_{g∈G} X → X and therefore to a family of morphisms (f_g : X → X)_{g∈G}. In fact, these form an action … G → Aut(X) if and only if G_S ×_S X → X is a group scheme action.\" `main` asserts an equivalence between group homomorphisms G →* Aut(X/S) and G_S-scheme actions, compatible with the components (`component π g ≫ (e ρ)…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205381
+  },
+  "mo-163875": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/163875,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205454"
+   ],
+   "reason": "Community review (issue 205454): **Lean (`main`):** `List.TFAE [closed cover finite subcover, FIP open systems, open filters, open ultrafilters, ∃ S finite dense]` **Source:** \"Every open ultrafilter on $X$ has a non-empty intersection. The space $X$ has a finite dense subset. (This last equivalent condition is mentioned in [D, Theorem 3.3].)\" and \"This basically answers my first question.\" (https://mathoverflow.net/questions/163875, 2014-04-20) **Why:** The post lists exactly these five conditions as equivalent, cites Dontchev Thm 3.3 for the finite dense subset one, and the PR (2026) is long after. Checked against the source: `main` is `List.TFAE` of five conditions. These are: every closed cover has a finite subcover; every system of open sets with the finite intersection property has nonempty intersection; every open filter has nonempty intersection; every open ultrafilter has nonempty intersection; X has a finite dense subset. The question body (2014-04-20) lists exactly these five conditions and says: \"Using more-or-less standard arguments we can find out that the following conditions are equivalent\". It cites Dontchev [D, Theorem 3.3] for the finite-dense-subset condition and adds \"some authors call such sp…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205454
+  },
+  "mo-83168": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/83168",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205475"
+   ],
+   "reason": "Community review (issue 205475): **Lean (`main`):** `theorem main : ∀ n ≥ 2, ∀ C : Set (H n), IsIntPolyCone n C → ∃ q : ℚ, solidAngle n C = q` (disproved) **Source:** https://mathoverflow.net/questions/83168 (asked 2011-12-11), edit in the question: \"In general, $|C|$ is not rational. For example, $\\arctan(\\sqrt{3}/5)/(2\\pi)$ is the angle measure of an integer polytopal cone for $\\mathfrak{sl}(3)$, and it cannot be rational\". **Why:** The question text itself already gives the counterexample (sl(3), irrational angle); the disproof formalizes it. mo-217873: FAITHFUL mo-190533: FAITHFUL Checked via the Stack Exchange API: the question (posted 2011-12-11, last edited 2011-12-12) contains this edit: \"edit In the comments below, Anonymous has made clear the following. In general, |C| is not rational. For example, arctan(√3/5)/(2π) is the angle measure of an integer polytopal cone for sl(3), and it cannot be rational, by the links that Anonymous suggested. /edit\". `main` asserts that every integer polytopal cone in 𝔥 ⊂ ℝⁿ (n ≥ 2) has rational normalized solid angle. The merged PR disproves it. The source refuted exactly this universal claim in 2011, with an explicit sl(3) (n = 3) cone of irrational angle. What the asker…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205475
+  },
+  "mo-221966": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/221966,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205704"
+   ],
+   "reason": "Community review (issue 205704): **Lean (`main`):** `ribbon n N D = ∑ T ∈ D.powerset, (-1) ^ (D \\ T).card * hProd n N T` **Source:** \"one gets a formula for s_V as a sum over subsets of a set, and this formula can be proved by a direct Inclusion-Exclusion argument. I don't think there is a simpler explicit formula.\" (https://mathoverflow.net/questions/221966, answer 222089, 2015-10-29; Stanley EC1 Ex. 2.2.4) **Why:** The formal claim is exactly the inclusion-exclusion subset formula the answer gives, years before the PR. Checked via the Stack Exchange API: answer 222089 (R. Stanley, 2015-10-29) says the border strip determinant \"can be written as a sum over subsets of S and interpreted in terms of Inclusion-Exclusion. See Enumerative Combinatorics, vol. 1, second ed., Example 2.2.4 … Thus one gets a formula for s_V as a sum over subsets of a set, and this formula can be proved by a direct Inclusion-Exclusion argument. I don't think there is a simpler explicit formula.\" `main` states exactly that subset formula: ribbon n N D = Σ_{T ⊆ D} (−1)^{|D∖T|} hProd n N T (the border strip Schur function as an alternating sum of products of complete homogeneous functions over subsets of the descent set). The question asked fo…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205704
+  },
+  "mo-157690": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/157690,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/205758"
+   ],
+   "reason": "Community review (issue 205758): **Lean (`main`):** `(∀ f h, euler x D f = (2 - (n : ℂ) / 2) • f → euler x D h = ... → (∃ g, f - h = quadric x * g) → ∃ k, laplacian D f - laplacian D h = quadric x * k)` **Source:** \"Δ(x² g(x)) = (2n + 4·(-n/2)) g(x) + x² Δ g(x) = x² Δ g(x) where we've used that Σ x_i ∂_i g = -n/2 g\" (https://mathoverflow.net/questions/157690, 2014-02-15) **Why:** The question body already derives the commutator identity, the Euler-weight bookkeeping and the descent of Δ modulo x²; the Lean theorem is the same computation in an abstract derivation algebra (plus the standard weight shift by 2). Checked against the source: `main` says that for f, h of Euler weight 2 − n/2 with f ≡ h mod x², also Δf ≡ Δh mod x² (plus the corresponding weight bookkeeping). That is, the Laplacian descends to functions on the null quadric x² = 0. The question body (2014-02-15) proves exactly this in one line: \"Δ(x² g(x)) = (2n + 4·(−n/2)) g(x) + x² Δ g(x) = x² Δ g(x) where we've used that Σ_i x_i ∂_i g(x) = −n/2 g(x)\". The asker presents it as a \"nice fact\" already established. The actual question, \"Is there some general reason I should have expected this to be the case?\" (a conceptual explanation, e.g. via conformal geo…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 205758
+  },
+  "mo-79355": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/79355",
+    "https://github.com/lefttosolve2/open-math-agents/issues/206340"
+   ],
+   "reason": "Community review (issue 206340): **Lean (`main`):** `theorem main : ∀ q : ℕ, q.Prime → q % 4 = 3 → 3 q → q 500 → nonresCount q resCount q` **Source:** \"By plugging in r=3, one obtains L(...)=2π/(q^{1/2}(3-(3/q))) Σ_{0mq/3} (m/q). This implies that there are more quadratic residues than nonresidues in (0,q/3) for primes q ≡ 3 mod 4.\" https://mathoverflow.net/questions/79355 (asked 2011-10-28) **Why:** The question itself derives the full claim (all primes q≡3 mod 4) from the positivity of L(1,χ) and Dirichlet's formula; the Lean result is only the finite restriction q500 of that, checked by decide. The open part of the question (shortest interval) is not what is stated. Checked against the source: `main` says that for primes 3 q 500 with q ≡ 3 (mod 4), there are more quadratic residues than nonresidues in (0, q/3). The question (2011-10-28) derives this for all such primes from Dirichlet's class number formula. It generalizes Davenport's formula (8) to L(χ_q, 1) = π/(q^{1/2}(r − (r/q))) Σ_{0mq/2} (m/q)(r − 1 − 2⌊mr/q⌋) and then states: \"By plugging in r=3, one obtains … Σ_{0mq/3} (m/q). This implies that there are more quadratic residues than nonresidues in (0,q/3) for primes q ≡ 3 mod 4\", using L(1, χ) 0. So `main…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 206340
+  },
+  "mo-207082": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/207082",
+    "https://github.com/lefttosolve2/open-math-agents/issues/206634"
+   ],
+   "reason": "Community review (issue 206634): **Lean (`main`):** `(fun N = expectedExitTime d N) =Θ[Filter.atTop] (fun N : ℕ = (N : ℝ) ^ 2)` **Source:** https://mathoverflow.net/questions/207082 answer 239710 (2016-05-25): \"N^2 ≤ d E[τ_N] ≤ d(N+1)^2. The upper and lower bounds have the same order.\" **Why:** The answer proves exactly E τ_N = Θ(N^2) by the martingale Σ(S^(i))^2 − dn and optional stopping, and the Lean proof uses the same method. Finiteness follows from the same bound. Checked via the Stack Exchange API: answer 239710 (2016-05-25) proves the claim in full. It uses the martingale Y_n − dn with Y_n = Σ_{i=1}^d (S_n^{(i)})². At the exit time, Y_{τ_N} ≥ N², since one coordinate has left the box, and Y_{τ_N} ≤ dN² + 2dN + d = d(N+1)², since |S_{τ_N−1}^{(i)}| ≤ N. Optional stopping gives d·E[τ_N] = E[Y_{τ_N}], hence N² ≤ d·E[τ_N] ≤ d(N+1)², i.e. E[τ_N] = Θ(N²). `main` states exactly `expectedExitTime d N =Θ[atTop] N²`, and the merged proof uses the same martingale and optional stopping argument. The question asked \"is anything known about the behaviour of E(τ_N) as N → ∞?\". _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 206634
+  },
+  "mo-224130": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/224130",
+    "https://github.com/lefttosolve2/open-math-agents/issues/206938"
+   ],
+   "reason": "Community review (issue 206938): **Lean (`main`):** `theorem main : ∀ (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ], IsoModZero μ (volume.restrict (Set.Icc (0 : ℝ) 1))` **Source:** https://mathoverflow.net/questions/224130 answer 224136 (2015-11-20): \"there is only one purely non-atomic Lebesgue-Rolhlin space, and it is isomorphic to the unit interval endowed with the Lebesgue measure.\" Also Bogachev Thm 9.4.7 quoted in the question (2015-11-20). **Why:** The formal claim (atomless Borel probability measure on R is isomorphic mod 0 to Lebesgue on [0,1]) is exactly the answer's statement, backed by the cited Bogachev theorem; the PR (2026) is only a formalization. Checked against the source and via the Stack Exchange API: `main` says that every atomless Borel probability measure on ℝ is isomorphic mod 0 to Lebesgue measure on [0,1]. The question (2015-11-20) quotes Bogachev, Measure Theory vol. 2, Theorem 9.4.7: a Lebesgue–Rokhlin space is isomorphic mod 0 to ([0,1], B, cλ + Σ α_n δ_{1/n}), with α_n the atom masses. In the atomless case this is exactly isomorphism with Lebesgue measure on [0,1]. Answer 224136 (2015-11-20) states it: \"there is only one purely non-atomic Lebesgue-Rokhlin space, and…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 206938
+  },
+  "mo-284846": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/284846",
+    "https://github.com/lefttosolve2/open-math-agents/issues/206939"
+   ],
+   "reason": "Community review (issue 206939): **Lean (`main`):** `∃ n, ∀ m ≥ n, rightAnnihilator (f ^ m) = rightAnnihilator (f ^ n)` under `IsNoetherianRing (MonoidAlgebra ℝ G)ᵐᵒᵖ`; and bound `Fintype.card G ≤ m` **Source:** \"if ${\\mathbf R} G$ is a Goldie ring ... then every chain of annihilators is eventually stationary\" and \"It is obvious that if $|G| =m$, then $m-1$ is an upper bound.\" https://mathoverflow.net/questions/284846 (2017-10-31) **Why:** Both conjuncts restate facts the question itself calls automatic/obvious (ACC under Noetherian; |G| bound), and neither answers the asked questions (examples with n=2 / infinite-group classes; the update already settles finite groups). Checked against the source: `main` has two parts. The first says annihilator chains of powers stabilize when (ℝG)ᵒᵖ is Noetherian. The second says |G| bounds the stabilization index. The question (2017-10-31) states both as known: \"if ℝG is a Goldie ring … then every chain of annihilators is eventually stationary\", and for finite G \"It is obvious that if |G| = m, then m−1 is an upper bound.\" What it actually asks is for examples and classes of groups where the index is small (e.g. n = 2) and for the infinite-group case. `main` formalizes only the…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 206939
+  },
+  "mo-219587": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/219587",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207006"
+   ],
+   "reason": "Community review (issue 207006): **Lean (`main`):** `(N : ℝ) ^ (c / Real.log (Real.log N)) ≤ (gamma N α : ℝ) ∧ (gamma N α : ℝ) ≤ (N : ℝ) ^ (C / Real.log (Real.log N))` **Source:** answer 300761 (2018-05-21): \"for fixed α≥2 and for N→∞: γ(N,α) = N^{Θ(1/log log N)}\" with proof (Wigert upper bound, numbers n_T·m for the lower bound). https://mathoverflow.net/questions/219587 **Why:** The formal claim is exactly the answer's Theta statement, posted years before the PR. Checked via the Stack Exchange API: answer 300761 (2018-05-21, score 2) states: \"Answer: in fact, we have, for fixed α ≥ 2 and for N → ∞: γ(N, α) = N^{Θ(1/log log N)}\". The proof is given there: the upper bound is γ(N, α) ≤ γ(N) = N^{Θ(1/log log N)} by Wigert's divisor bound, and the lower bound uses N = n_T·m with n_T = ∏_{pT} p and m ∼ n_T^{α−1}. `main` asserts exactly N^{c/log log N} ≤ γ(N, α) ≤ N^{C/log log N}, i.e. the same Θ statement, years before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207006
+  },
+  "mo-126421": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/126421",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207007"
+   ],
+   "reason": "Community review (issue 207007): **Lean (`main`):** `theorem main : ∀ n : ℕ, ∀ B ..., IsBiInvariantMetric n B → ∃ c : ℝ, ∀ X Y, B X Y = c * (-(1/2) * trace (X * Y))` (disproved) **Source:** Robert Bryant, comment 325937, 2013-04-03: \"When n=4, there is a 2-parameter family of bi-invariant metrics on SO(4), but for n≠4, the bi-invariant Riemannian metric on SO(n) is unique up to a constant multiple.\" https://mathoverflow.net/questions/126421 **Why:** The counterexample at n=4 (so(4) = so(3)+so(3)) is stated in the comment on the day the question was asked; the claim holds for other n, so the n=4 refutation is the genuine content. Checked via the Stack Exchange API: the question (2013-04-03) asks \"Are there any other non-trivial differentiable bi-invariant metrics on So(n)?\" besides −½ tr(XY). `main` claims that for every n, every bi-invariant metric is a constant multiple of −½ tr(XY), and the merged PR disproves it. On the day the question was asked, Robert Bryant commented (comment 325937): \"When n=4, there is a 2-parameter family of bi-invariant metrics on SO(4), but for n≠4, the bi-invariant Riemannian metric on SO(n) is unique up to a constant multiple.\" That settles `main` exactly: it fails at n = 4 because s…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207007
+  },
+  "mo-331641": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/331641,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207135"
+   ],
+   "reason": "Community review (issue 207135): **Lean (`main`):** `Irrational Real.pi ∧ Irrational (Real.pi ^ 2) ∧ Irrational (∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2)` **Source:** \"Beukers gave a proof of the irrationality of $\\zeta(2)$ and $\\zeta(3)$ using Apery's ideas ... published in 1979.\" (answer 331642, https://mathoverflow.net/questions/331641, 2019-05-16) **Why:** The answer cites a published proof of exactly the claimed irrationality (ζ(2) = π²/6, hence π² and π); the question is a reference request for a classical result. Checked via the Stack Exchange API: `main` asserts that π, π² and Σ 1/n² are irrational. These are classical results: Lambert (1761) for π, Legendre (1794) for π², and with Σ 1/n² = π²/6 the third follows from the second. Answer 331642 (2019-05-16, score 2) points to Beukers' 1979 proof of the irrationality of ζ(2) (and ζ(3)) via Apéry's ideas in integral form. The question is a reference request for a proof via a series representation. `main` contains no new mathematical content beyond these long-published theorems. Proof on main: commit 838ba94180 (PR #206618). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207135
+  },
+  "mo-454325": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/454325,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207148"
+   ],
+   "reason": "Community review (issue 207148): **Lean (`main`):** `∀ S T, G.IsClosedSieve S → G.IsClosedSieve T → ¬ S ⊆ T → ∃ F, G.IsPoint F ∧ (S ∩ F).Nonempty ∧ Disjoint F T` under `∀ U C, G.cov U C → C.Finite` **Source:** https://mathoverflow.net/questions/454325, answer 456470 (2023-10-14): \"Without the following assumption the conclusion is in general false: Every admissible covering is finite. ... Let V be an admissible not contained in U. We need to find a point containing U, but not V. ... By Zorn's lemma there is a maximal element of Y. ... This shows the claim under the assumption.\" **Why:** The answer already gives exactly this Zorn argument (points of the locale separate opens when all admissible coverings are finite), about 3 years before the PR (2026). Checked via the Stack Exchange API: answer 456470 (2023-10-14, score 2) identifies opens of the locale of a G-topological space with collections of admissible opens closed under subsets and coverings, and points with prime such collections. It then states: \"Without the following assumption the conclusion is in general false: Every admissible covering is finite.\" Under that assumption it proves the separation: \"Let V be an admissible not contained in U. We need to fin…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207148
+  },
+  "mo-128735": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/128735",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207171"
+   ],
+   "reason": "Community review (issue 207171): **Lean (`main`):** `theorem main : ∀ k [CommRing k] a b c, RingQuot.mkAlgHom k (Rel k a b c) (g k a b c) ∈ Subalgebra.center k (SklyaninAlgebra k a b c)` **Source:** \"Such algebras $A$ contain a central regular element of degree $3$, let me call it $g$.\" ... \"in the foundational paper by Artin-Tate-Van den Bergh, only its existence (and its properties) are proved.\" https://mathoverflow.net/questions/128735 (2013-04-25) **Why:** Centrality of the displayed g is asserted by the source and attributed to a proof in ATV; the question asks only for a conceptual derivation. The polynomial identity covers all (a,b,c). Checked against the source: the question (2013-04-25) displays the degree-3 element g = c(c³−b³)y³ + b(c³−a³)yxz + a(b³−c³)xyz + c(a³−c³)x³ and states that Sklyanin / AS-regular algebras of type A \"contain a central regular element of degree 3\". It also says that Artin–Shelter found it by computer search and that Artin–Tate–Van den Bergh prove its existence and properties. `main` asserts exactly that this g is central. The asker treats that as established and asks only for a conceptual way to obtain g, which `main` does not address. _AI-assisted review (Claude); the quoted Le…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207171
+  },
+  "mo-153059": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/153059",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207174"
+   ],
+   "reason": "Community review (issue 207174): **Lean (`main`):** `Set.BijOn (fun c = ∑ i, c i * 3 ^ i + ∑ i, 3 ^ i) {c | ∀ i, c i ∈ {-1,0,1}} (Set.Ico 0 (3 ^ n))` **Source:** \"For $z=3$, $\\vec c\\cdot\\vec z + (1+z+\\dots+z^{n-1})$ ... is a random integer between $0$ and $3^n-1$, because $(c_0\\dots c_{n-1})$ represents this number in base $3$.\" https://mathoverflow.net/questions/153059 (2013-12-29) **Why:** The post already states the bijection with its balanced-ternary reason; the real question (bias mod q) is not formalized. Checked against the source: `main` asserts that c ↦ Σ c_i 3^i + Σ 3^i is a bijection from {−1,0,1}^n onto [0, 3^n). The question (2013-12-29) states this with its reason: for z = 3, c·z + (1+z+…+z^{n−1}) \"is a random integer between 0 and 3^n−1, because (c_0…c_{n−1}) represents this number in base 3\" (balanced ternary shifted by 1 in every digit). The actual question, near-uniformity of Σ c_i z^i mod q for a root z of −1 in F_q, is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207174
   }
  },
  "checked": {
