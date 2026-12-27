@@ -1,247 +1,144 @@
 import OMAStatements.S_oeis_a396806
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.Exp
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Algebra.BigOperators.ModEq
+import Mathlib.Tactic.Choose
+
+-- Credit: @Volkopat (original proof)
+-- Credit: @MMexicann, @matteson and @AbelCz (earlier shortenings)
+-- Credit: @StarrySky123123 (finite coefficient congruence via differentiation)
+-- Source: https://oeis.org/A396806 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/28365
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/132528
+
+namespace OMA.Hanna806
+
 open PowerSeries
 
--- Original proof by @Volkopat.
+abbrev S := PowerSeries ℚ
+noncomputable def jet (f : S) (n : ℕ) := (n.factorial : ℚ) * coeff n f
 
-namespace OMA.S_oeis_a396806
+def congruent (x y : ℚ) := ∃ a b : ℤ, x = (a : ℚ) ∧ y = (b : ℚ) ∧ a ≡ b [ZMOD 2]
+def same (n : ℕ) (f g : S) := ∀ i ≤ n, congruent (jet f i) (jet g i)
 
-private def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
-  mk fun n => (f n : ℚ) / (Nat.factorial n : ℚ)
+lemma congruent.mul {x y u v : ℚ} (h : congruent x y) (k : congruent u v) :
+    congruent (x*u) (y*v) := by
+  obtain ⟨a,b,rfl,rfl,hab⟩ := h
+  obtain ⟨c,d,rfl,rfl,hcd⟩ := k
+  exact ⟨a*c,b*d, by push_cast; rfl, by push_cast; rfl, hab.mul hcd⟩
 
-private def hdivpow (g : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, n => if n = 0 then 1 else 0
-  | _ + 1, 0 => 0
-  | k + 1, n + 1 =>
-    ∑ j ∈ Finset.range (n + 1), (Nat.choose n j : ℤ) * g (j + 1) * hdivpow g k (n - j)
+lemma congruent.sum (s : Finset ℕ) (f g : ℕ → ℚ)
+    (h : ∀ i ∈ s, congruent (f i) (g i)) :
+    congruent (∑ i ∈ s, f i) (∑ i ∈ s, g i) := by
+  choose! a b ha hb hh using h
+  exact ⟨∑ i ∈ s, a i, ∑ i ∈ s, b i, by rw [Int.cast_sum]; exact Finset.sum_congr rfl ha,
+    by rw [Int.cast_sum]; exact Finset.sum_congr rfl hb, Int.ModEq.sum hh⟩
 
-private def hcomp (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), f k * hdivpow g k n
+lemma same.trans {n : ℕ} {f g h : S} (u : same n f g) (v : same n g h) : same n f h := by
+  intro i hi
+  obtain ⟨a,b,ha,hb,hab⟩ := u i hi
+  obtain ⟨c,d,hc,hd,hcd⟩ := v i hi
+  have he : b = c := by exact_mod_cast hb.symm.trans hc
+  subst c
+  exact ⟨a,d,ha,hd,hab.trans hcd⟩
 
-private lemma egf_injective {f g : ℕ → ℤ} (h : egf f = egf g) : f = g := by
-  ext n
-  have hn := congr_arg (coeff n) h
-  simp only [egf, coeff_mk] at hn
-  have hfac : (Nat.factorial n : ℚ) ≠ 0 := by positivity
-  have hq : (f n : ℚ) = (g n : ℚ) := (div_left_inj' hfac).mp hn
-  exact_mod_cast hq
-
-private lemma egf_deriv (f : ℕ → ℤ) :
-    derivative (R := ℚ) (egf f) = egf (fun n => f (n + 1)) := by
-  ext n
-  rw [coeff_derivative, egf, coeff_mk, egf, coeff_mk]
-  rw [Nat.factorial_succ]
+lemma jet_deriv (f : S) (n : ℕ) : jet (derivative ℚ f) n = jet f (n+1) := by
+  unfold jet
+  rw [coeff_derivative,Nat.factorial_succ]
   push_cast
-  have h1 : (n : ℚ) + 1 ≠ 0 := by positivity
-  have h2 : (Nat.factorial n : ℚ) ≠ 0 := by positivity
+  ring
+
+lemma jet_mul (f g : S) (n : ℕ) : jet (f*g) n =
+    ∑ j ∈ Finset.range (n+1), (n.choose j : ℚ) * jet f j * jet g (n-j) := by
+  unfold jet
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i f * coeff j g), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  rw [Nat.cast_choose ℚ (Nat.le_of_lt_succ (Finset.mem_range.mp hj))]
   field_simp
 
-private lemma egf_mul (f g : ℕ → ℤ) :
-    egf f * egf g = egf (fun n => ∑ j ∈ Finset.range (n + 1),
-      (Nat.choose n j : ℤ) * f j * g (n - j)) := by
-  ext n
-  rw [coeff_mul]
-  change ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-    coeff x.1 (egf f) * coeff x.2 (egf g) = _
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i (egf f) * coeff j (egf g)) n]
-  simp only [egf, coeff_mk, Int.cast_sum, Finset.sum_div]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-  push_cast
-  rw [Nat.cast_choose ℚ hjn]
-  field_simp <;> ring
+lemma same.mul {n : ℕ} {a b f g : S} (h : same n a b) (k : same n f g) :
+    same n (a*f) (b*g) := by
+  intro i hi
+  rw [jet_mul,jet_mul]
+  apply congruent.sum
+  intro j hj
+  have hz : congruent (i.choose j : ℚ) (i.choose j : ℚ) :=
+    ⟨i.choose j, i.choose j, by simp, by simp, Int.ModEq.refl _⟩
+  rw [Finset.mem_range] at hj
+  exact (hz.mul (h j (by omega))).mul (k _ (by omega))
 
-private lemma hdivpow_zero_of_lt (g : ℕ → ℤ) : ∀ k n, n < k → hdivpow g k n = 0 := by
-  intro k
-  induction k with
-  | zero => intro n hn; omega
-  | succ k ih =>
-    intro n hn
-    cases n with
-    | zero => rfl
-    | succ m =>
-      simp only [hdivpow]
-      refine Finset.sum_eq_zero fun j hj => ?_
-      have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [ih (m - j) (by omega), mul_zero]
+lemma same.deriv {n : ℕ} {a b : S} (h : same (n+1) a b) :
+    same n (derivative ℚ a) (derivative ℚ b) := by
+  intro j hj
+  rw [jet_deriv,jet_deriv]
+  exact h _ (by omega)
 
-private lemma egf_hdivpow (g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    ∀ k : ℕ, egf (hdivpow g k) = C ((Nat.factorial k : ℚ)⁻¹) * (egf g) ^ k := by
-  intro k
-  induction k with
+lemma coeff0 (f g : S) (hg : constantCoeff g = 0) : coeff 0 (subst g f) = coeff 0 f := by
+  rw [coeff_subst' (HasSubst.of_constantCoeff_zero hg), finsum_eq_single _ 0]
+  · simp
+  · intro d hd
+    simp [coeff_zero_eq_constantCoeff_apply, map_pow, hg, hd]
+
+/-- Congruence through order n is preserved by substitution. The chain rule
+reduces this to the product formula one order lower. -/
+lemma compose {n : ℕ} {a b f g : S} (ha : constantCoeff a = 0)
+    (hb : constantCoeff b = 0) (h : same n a b) (k : same n f g) :
+    same n (subst a f) (subst b g) := by
+  induction n generalizing a b f g with
   | zero =>
-    ext n
-    cases n <;> simp [egf, hdivpow, coeff_one]
-  | succ k ih =>
-    have hderiv : derivative (R := ℚ) (egf (hdivpow g (k + 1))) =
-        derivative (R := ℚ) (C ((Nat.factorial (k + 1) : ℚ)⁻¹) * (egf g) ^ (k + 1)) := by
-      rw [egf_deriv]
-      have h1 : egf (fun n => hdivpow g (k + 1) (n + 1)) =
-          egf (fun n => g (n + 1)) * egf (hdivpow g k) := by
-        rw [egf_mul]
-        rfl
-      rw [h1, ih, ← egf_deriv]
-      rw [Derivation.leibniz, derivative_C, smul_zero, add_zero,
-        Derivation.leibniz_pow]
-      simp only [Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul]
-      rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = C ((k + 1 : ℕ) : ℚ) by ext m; simp]
-      have hfac : C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
-          C ((k + 1 : ℕ) : ℚ) = C ((Nat.factorial k : ℚ)⁻¹) := by
-        rw [← map_mul]; congr 1
-        rw [Nat.factorial_succ]; push_cast
-        have h1 : (k : ℚ) + 1 ≠ 0 := by positivity
-        have h2 : (Nat.factorial k : ℚ) ≠ 0 := by positivity
-        field_simp
-      calc derivative (R := ℚ) (egf g) *
-            (C ((Nat.factorial k : ℚ)⁻¹) * egf g ^ k)
-          = C ((Nat.factorial k : ℚ)⁻¹) *
-              (egf g ^ k * derivative (R := ℚ) (egf g)) := by ring
-        _ = C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
-              (C ((k + 1 : ℕ) : ℚ) *
-                (egf g ^ k * derivative (R := ℚ) (egf g))) := by
-            rw [← hfac]; ring
-    ext n
-    cases n with
+    intro j hj
+    have hh := k 0 le_rfl
+    rw [show j = 0 by omega, jet, jet, coeff0 _ _ ha, coeff0 _ _ hb]
+    exact hh
+  | succ n ih =>
+    intro j hj
+    cases j with
     | zero =>
-      simp [egf, hdivpow, hg0, zero_pow (Nat.succ_ne_zero k)]
-    | succ m =>
-      have h := congr_arg (coeff m) hderiv
-      rw [coeff_derivative, coeff_derivative] at h
-      have hne : ((m : ℚ) + 1) ≠ 0 := by positivity
-      exact mul_right_cancel₀ hne h
+      rw [jet,jet,coeff0 _ _ ha,coeff0 _ _ hb]
+      exact k 0 (by omega)
+    | succ j =>
+      rw [← jet_deriv, ← jet_deriv, derivative_subst (HasSubst.of_constantCoeff_zero ha),
+        derivative_subst (HasSubst.of_constantCoeff_zero hb)]
+      exact ((ih ha hb (fun i hi => h i (by omega)) k.deriv).mul h.deriv) j (by omega)
 
-private lemma egf_hasSubst (g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    HasSubst (egf g) := by
-  refine HasSubst.of_constantCoeff_zero ?_
-  change constantCoeff (egf g) = 0
-  rw [← coeff_zero_eq_constantCoeff, egf, coeff_mk, hg0]
-  simp
+noncomputable def F : S := X * exp ℚ
 
-private lemma subst_egf (f g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    subst (egf g) (egf f) = egf (hcomp f g) := by
-  have hs := egf_hasSubst g hg0
-  ext n
-  rw [coeff_subst' hs]
-  rw [finsum_eq_sum_of_support_subset _ (s := Finset.range (n + 1))]
-  · simp only [egf, coeff_mk, hcomp, Int.cast_sum, Finset.sum_div]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have hk := congr_arg (coeff n) (egf_hdivpow g hg0 k)
-    rw [coeff_C_mul, egf, coeff_mk] at hk
-    rw [smul_eq_mul]
-    calc (f k : ℚ) / (Nat.factorial k : ℚ) * coeff n (egf g ^ k)
-        = (f k : ℚ) * ((Nat.factorial k : ℚ)⁻¹ * coeff n (egf g ^ k)) := by ring
-      _ = (f k : ℚ) * ((hdivpow g k n : ℚ) / (Nat.factorial n : ℚ)) := by rw [← hk]
-      _ = ((f k * hdivpow g k n : ℤ) : ℚ) / (Nat.factorial n : ℚ) := by push_cast; ring
-  · intro k hk
-    simp only [Function.mem_support, ne_eq] at hk
-    by_contra hnot
-    simp only [Finset.mem_coe, Finset.mem_range, not_lt] at hnot
-    have hk0 := congr_arg (coeff n) (egf_hdivpow g hg0 k)
-    rw [coeff_C_mul, egf, coeff_mk,
-      hdivpow_zero_of_lt g k n (by omega), Int.cast_zero, zero_div] at hk0
-    have hfac : (Nat.factorial k : ℚ)⁻¹ ≠ 0 := by positivity
-    have hpow0 : coeff n (egf g ^ k) = 0 :=
-      (mul_eq_zero.mp hk0.symm).resolve_left hfac
-    exact hk (by rw [hpow0, smul_zero])
+lemma F_zero : constantCoeff F = 0 := by simp [F]
 
-private lemma exp_eq_egf_one : exp ℚ = egf (fun _ => 1) := by
-  ext n
-  rw [coeff_exp, egf, coeff_mk, Algebra.algebraMap_self,
-    RingHom.id_apply, Int.cast_one]
-
-private lemma X_mul_egf (f : ℕ → ℤ) :
-    X * egf f = egf (fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1)) := by
-  ext n
+lemma F_coeff (n : ℕ) : coeff n F = (n : ℚ) / n.factorial := by
   cases n with
-  | zero => simp [egf]
-  | succ m =>
-    rw [coeff_succ_X_mul, egf, coeff_mk, egf, coeff_mk]
-    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Nat.factorial_succ]
+  | zero => simp [F]
+  | succ n =>
+    rw [F, coeff_succ_X_mul, coeff_exp,Algebra.algebraMap_self_apply,Nat.factorial_succ]
     push_cast
-    have h1 : (m : ℚ) + 1 ≠ 0 := by positivity
-    have h2 : (Nat.factorial m : ℚ) ≠ 0 := by positivity
     field_simp
 
--- Congruence mod 2 on sequences ℕ → ℤ
-private lemma hdivpow_congr_mod2 {g1 g2 : ℕ → ℤ} {N : ℕ}
-    (hg : ∀ m ≤ N, g1 m % 2 = g2 m % 2) :
-    ∀ k n, n ≤ N → hdivpow g1 k n % 2 = hdivpow g2 k n % 2 := by
-  intro k
-  induction k with
-  | zero => intro n _; rfl
-  | succ k ih =>
-    intro n hn
-    cases n with
-    | zero => rfl
-    | succ m =>
-      simp only [hdivpow]
-      exact Int.ModEq.sum fun j hj =>
-        Int.ModEq.mul (Int.ModEq.mul_left _ (hg (j + 1) (by have := Finset.mem_range.mp hj; omega)))
-          (ih (m - j) (by omega))
-private lemma hcomp_congr_mod2 {f1 f2 g1 g2 : ℕ → ℤ} {N : ℕ}
-    (hf : ∀ m ≤ N, f1 m % 2 = f2 m % 2)
-    (hg : ∀ m ≤ N, g1 m % 2 = g2 m % 2) :
-    ∀ n ≤ N, hcomp f1 g1 n % 2 = hcomp f2 g2 n % 2 := by
-  intro n hn
-  simp only [hcomp]
-  exact Int.ModEq.sum fun k hk =>
-    Int.ModEq.mul (hf k (by have := Finset.mem_range.mp hk; omega)) (hdivpow_congr_mod2 hg k n hn)
-private lemma hcomp_zero {f g : ℕ → ℤ} (hf0 : f 0 = 0) : hcomp f g 0 = 0 := by
-  simp [hcomp, hdivpow, hf0]
+lemma F_jet (n : ℕ) : jet F n = (n : ℚ) := by
+  rw [jet,F_coeff]
+  field_simp
 
-private def f0 (n : ℕ) : ℤ := (n : ℤ)
+lemma double_coeff (n : ℕ) : jet (subst F F) n =
+    ((∑ k ∈ Finset.range (n+1), (k : ℤ) * (n.choose k : ℤ) * (k : ℤ)^(n-k) : ℤ) : ℚ) := by
+  rw [jet, coeff_subst' (HasSubst.of_constantCoeff_zero F_zero),
+    finsum_eq_sum_of_support_subset _ (s := Finset.range (n+1)) ?_,
+    Finset.mul_sum, Int.cast_sum]
+  · apply Finset.sum_congr rfl
+    intro k hk
+    have hkn := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+    rw [F_coeff, F, mul_pow, coeff_X_pow_mul', if_pos hkn, exp_pow_eq_rescale_exp,
+      coeff_rescale, coeff_exp, Algebra.algebraMap_self_apply, smul_eq_mul]
+    push_cast
+    rw [Nat.cast_choose ℚ hkn]
+    field_simp
+  · intro k hk
+    by_contra h
+    simp only [Finset.mem_coe, Finset.mem_range, not_lt] at h
+    exact hk (by dsimp only; rw [F,mul_pow,coeff_X_pow_mul',if_neg (by omega),smul_zero])
 
-private def idSeq (n : ℕ) : ℤ := if n = 1 then 1 else 0
-
-private lemma egf_f0 : egf f0 = X * exp ℚ := by
-  rw [exp_eq_egf_one, X_mul_egf]
-  congr 1; ext n
-  cases n <;> simp [f0]
-
-private lemma egf_idSeq : egf idSeq = X := by
-  ext n
-  match n with
-  | 0 => simp [egf, idSeq]
-  | 1 => simp [egf, idSeq]
-  | k + 2 => simp [egf, idSeq, coeff_X]
-
-private lemma hcomp_idSeq_left (g : ℕ → ℤ) (hg0 : g 0 = 0) : hcomp idSeq g = g := by
-  apply egf_injective
-  rw [← subst_egf idSeq g hg0, egf_idSeq, subst_X (egf_hasSubst g hg0)]
-
-private lemma hcomp_idSeq_right (f : ℕ → ℤ) : hcomp f idSeq = f := by
-  apply egf_injective
-  rw [← subst_egf f idSeq (by simp [idSeq]), egf_idSeq, X_subst]
-
-private lemma hdivpow_f0 (k n : ℕ) :
-    hdivpow f0 k n = (Nat.choose n k : ℤ) * (k : ℤ) ^ (n - k) := by
-  have heq : egf (hdivpow f0 k) =
-      egf (fun m => (Nat.choose m k : ℤ) * (k : ℤ) ^ (m - k)) := by
-    rw [egf_hdivpow f0 rfl, egf_f0, mul_pow]
-    have hexp_pow : (exp ℚ) ^ k = egf (fun m => (k : ℤ) ^ m) := by
-      induction k with
-      | zero => ext m; cases m <;> simp [egf, coeff_one]
-      | succ j ih =>
-        rw [pow_succ, ih, exp_eq_egf_one, egf_mul]
-        congr 1
-        funext m
-        rw [Nat.cast_succ, add_pow]
-        simp only [one_pow, mul_one]
-        exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
-    rw [hexp_pow]
-    ext m
-    rw [coeff_C_mul, coeff_X_pow_mul']
-    simp only [egf, coeff_mk]
-    split_ifs with hkm
-    · push_cast
-      rw [Nat.cast_choose ℚ hkm]
-      field_simp <;> ring
-    · simp only [Nat.choose_eq_zero_of_lt (by omega : m < k),
-        Nat.cast_zero, zero_mul, Int.cast_zero, zero_div, mul_zero]
-  exact congr_fun (egf_injective heq) n
-
-private lemma sum_mul_choose (n : ℕ) (hn : 1 ≤ n) :
+lemma sum_mul_choose (n : ℕ) (hn : 1 ≤ n) :
     ∑ k ∈ Finset.range (n + 1), k * Nat.choose n k = n * 2 ^ (n - 1) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [Finset.sum_range_succ']
@@ -250,86 +147,88 @@ private lemma sum_mul_choose (n : ℕ) (hn : 1 ≤ n) :
     rw [Nat.mul_comm (k + 1), ← Nat.add_one_mul_choose_eq]
   simp_rw [h, ← Finset.mul_sum, Nat.sum_range_choose]
 
-private lemma hcomp_f0_f0_mod2 (n : ℕ) :
-    hcomp f0 f0 n % 2 = idSeq n % 2 := by
-  simp only [hcomp, f0, hdivpow_f0]
-  have hterm : ∀ k ∈ Finset.range (n + 1),
-      ((k : ℤ) * ((Nat.choose n k : ℤ) * (k : ℤ) ^ (n - k))) % 2 =
-      ((k * Nat.choose n k : ℕ) : ℤ) % 2 := by
+lemma involution (n : ℕ) : same n (subst F F) X := by
+  intro i _
+  rw [double_coeff]
+  refine ⟨_,if i=1 then 1 else 0, rfl, ?_, ?_⟩
+  · by_cases h : i=1 <;> simp [jet,coeff_X,h]
+  have hp : ∀ k e : ℕ, (k : ℤ) * (k : ℤ)^e ≡ (k : ℤ) [ZMOD 2] := by
+    intro k e
+    induction e with
+    | zero => simp
+    | succ e ih =>
+      rw [pow_succ, ← mul_assoc]
+      apply (ih.mul_right (k : ℤ)).trans
+      unfold Int.ModEq
+      rw [Int.mul_emod]
+      rcases Int.emod_two_eq_zero_or_one (k:ℤ) with h|h <;> simp [h]
+  apply Int.ModEq.trans (b := ((∑ k ∈ Finset.range (i+1), k * i.choose k : ℕ) : ℤ))
+  · rw [Nat.cast_sum]
+    apply Int.ModEq.sum
     intro k _
-    have hpow : ((k : ℤ) * (k : ℤ) ^ (n - k)) % 2 = (k : ℤ) % 2 := by
-      have hpar : ∀ e : ℕ, ((k : ℤ) ^ (e + 1)) % 2 = (k : ℤ) % 2 := by
-        intro e
-        induction e with
-        | zero => simp
-        | succ e' ihe =>
-          rw [pow_succ, Int.mul_emod, ihe]
-          rcases Int.emod_two_eq_zero_or_one (k : ℤ) with h | h <;> simp [h]
-      rw [← pow_succ']
-      exact hpar (n - k)
-    calc ((k : ℤ) * ((Nat.choose n k : ℤ) * (k : ℤ) ^ (n - k))) % 2
-        = ((Nat.choose n k : ℤ) * ((k : ℤ) * (k : ℤ) ^ (n - k))) % 2 := by ring_nf
-      _ = ((Nat.choose n k : ℤ) % 2 * (((k : ℤ) * (k : ℤ) ^ (n - k)) % 2)) % 2 := Int.mul_emod _ _ _
-      _ = ((Nat.choose n k : ℤ) % 2 * ((k : ℤ) % 2)) % 2 := by rw [hpow]
-      _ = ((Nat.choose n k : ℤ) * (k : ℤ)) % 2 := (Int.mul_emod _ _ _).symm
-      _ = ((k * Nat.choose n k : ℕ) : ℤ) % 2 := by push_cast; ring_nf
-  rw [Finset.sum_int_mod, Finset.sum_congr rfl hterm, ← Finset.sum_int_mod]
-  rw [← Nat.cast_sum]
-  rcases n with _ | _ | m
-  · simp [idSeq]
-  · simp [idSeq, Finset.sum_range_succ]
-  · rw [sum_mul_choose (m + 2) (by omega)]
-    simp only [idSeq, show m + 2 ≠ 1 by omega, ↓reduceIte, Int.zero_emod]
-    have h2 : 2 ∣ (m + 2) * 2 ^ (m + 2 - 1) := by
-      rw [show m + 2 - 1 = m + 1 by omega, pow_succ]
-      exact ⟨(m + 2) * 2 ^ m, by ring⟩
-    rcases h2 with ⟨q, hq⟩
-    rw [hq]; push_cast; omega
+    rw [mul_right_comm, Nat.cast_mul]
+    exact (hp k _).mul_right _
+  rcases i with _|_|m
+  · simp
+  · simp [Finset.sum_range_succ]
+  rw [sum_mul_choose _ (by omega), if_neg (by omega)]
+  have h2 : 2 ∣ (m+2)*2^(m+2-1) :=
+    dvd_mul_of_dvd_right (dvd_pow_self _ (by omega)) _
+  exact Int.modEq_zero_iff_dvd.mpr (by exact_mod_cast h2)
 
-end OMA.S_oeis_a396806
+end OMA.Hanna806
 
-open OMA.S_oeis_a396806 in
+open PowerSeries OMA.Hanna806 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a396806.main := by
-  intro a A hA ha0 heq
-  change A = egf a at hA
-  let B (k : ℕ) := (fun f : ℕ → ℤ => hcomp f a)^[k] a
-  have step (k : ℕ) : B (k + 1) = hcomp (B k) a := Function.iterate_succ_apply' _ k _
-  have hz (k : ℕ) : B k 0 = 0 := by
+  intro a A hA ha0 hEq
+  have ht (n : ℕ) : jet A n = (a n : ℚ) := by
+    rw [jet,hA,coeff_mk]
+    field_simp
+  have h0 : constantCoeff A = 0 := by
+    rw [← coeff_zero_eq_constantCoeff, hA, coeff_mk, ha0]
+    simp
+  have hZ (k : ℕ) : constantCoeff ((subst A)^[k] A) = 0 := by
     induction k with
-    | zero => exact ha0
-    | succ k ih => rw [step, hcomp_zero ih]
-  have transport (k : ℕ) : (subst (egf a))^[k] (egf a) = egf (B k) := by
-    induction k with
-    | zero => rfl
-    | succ k ih => rw [Function.iterate_succ_apply', ih, subst_egf _ _ ha0, step]
-  have h : egf a = X * subst (egf (B 5)) (exp ℚ) := by
-    rw [← transport 5, ← hA]
-    exact heq
-  rw [exp_eq_egf_one, subst_egf _ _ (hz 5), X_mul_egf] at h
-  have hrec := egf_injective h
-  have hmod2 : ∀ n : ℕ, a n % 2 = f0 n % 2 := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp [ha0, f0]
-      · have hprev : ∀ m ≤ n - 1, a m % 2 = f0 m % 2 := fun m hm => ih m (by omega)
-        have toId {b : ℕ → ℤ} (hb : ∀ m ≤ n - 1, b m % 2 = f0 m % 2) :
-            ∀ m ≤ n - 1, hcomp b a m % 2 = idSeq m % 2 := fun m hm =>
-          (hcomp_congr_mod2 hb hprev m hm).trans (hcomp_f0_f0_mod2 m)
-        have toF {b : ℕ → ℤ} (hb : ∀ m ≤ n - 1, b m % 2 = idSeq m % 2) :
-            ∀ m ≤ n - 1, hcomp b a m % 2 = f0 m % 2 := fun m hm => by
-          simpa only [hcomp_idSeq_left f0 rfl] using hcomp_congr_mod2 hb hprev m hm
-        have hB : ∀ m ≤ n - 1, B 5 m % 2 = idSeq m % 2 :=
-          toId (toF (toId (toF (toId hprev))))
-        have hexp1 : hcomp (fun _ => 1) (B 5) (n - 1) % 2 = 1 := by
-          have := hcomp_congr_mod2 (f1 := fun _ => 1) (f2 := fun _ => 1)
-            (fun _ _ => rfl) hB (n - 1) le_rfl
-          rwa [hcomp_idSeq_right] at this
-        rw [congrFun hrec n, if_neg hn.ne', Int.mul_emod, hexp1, mul_one, Int.emod_emod]
-        rfl
+    | zero => exact h0
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ← coeff_zero_eq_constantCoeff, coeff0 _ _ h0,
+        coeff_zero_eq_constantCoeff, ih]
+  have induction_step (n : ℕ) : same n A F := by
+    induction n with
+    | zero =>
+      intro i hi
+      rw [show i=0 by omega, ht, F_jet, ha0]
+      exact ⟨0,0,by simp,by simp,Int.ModEq.refl _⟩
+    | succ n ih =>
+      have even {G : S} (h : same n G F) : same n (subst A G) X :=
+        (compose h0 F_zero ih h).trans (involution n)
+      have odd {G : S} (h : same n G X) : same n (subst A G) F := by
+        simpa only [subst_X (HasSubst.of_constantCoeff_zero F_zero)]
+          using compose h0 F_zero ih h
+      have h6 : same n ((subst A)^[5] A) X := even (odd (even (odd (even ih))))
+      have e : same n (exp ℚ) (exp ℚ) := by
+        intro k _
+        have he : jet (exp ℚ) k = 1 := by rw [jet,coeff_exp,Algebra.algebraMap_self_apply]; field_simp
+        rw [he]
+        exact ⟨1,1,by simp,by simp,Int.ModEq.refl _⟩
+      have hE := compose (hZ 5) constantCoeff_X h6 e
+      rw [X_subst] at hE
+      intro j hj
+      rcases j with _|j
+      · exact ih 0 (by omega)
+      have hx : A = X * subst ((subst A)^[5] A) (exp ℚ) := hEq
+      have aux (g : S) : jet (X*g) (j+1) = ((j+1 : ℕ) : ℚ) * jet g j := by
+        rw [jet,coeff_succ_X_mul,jet,Nat.factorial_succ,Nat.cast_mul,mul_assoc]
+      rw [hx,F,aux,aux]
+      have hn : congruent ((j+1 : ℕ) : ℚ) ((j+1 : ℕ) : ℚ) :=
+        ⟨j+1,j+1,by simp,by simp,Int.ModEq.refl _⟩
+      exact hn.mul (hE j (by omega))
   intro n _
-  have hm := hmod2 n
-  simp only [f0] at hm
-  rw [Int.odd_iff, Nat.odd_iff]
+  have h := induction_step n n le_rfl
+  rw [ht, F_jet] at h
+  obtain ⟨u,v,hu,hv,huv⟩ := h
+  have ha : a n = u := by exact_mod_cast hu
+  have hb : (n : ℤ) = v := by exact_mod_cast hv
+  rw [Int.odd_iff,Nat.odd_iff]
+  unfold Int.ModEq at huv
   omega
