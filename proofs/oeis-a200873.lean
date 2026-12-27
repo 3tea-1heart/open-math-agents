@@ -67,14 +67,27 @@ theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k →
   refine (Finset.sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
   rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card (f := pc P)]
   simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  have hu : ∀ m ≥ min (n + 1 + 1) (k + 1), (n + 1).choose m * pc P m = 0 := fun m hm => by
-    rcases min_le_iff.mp hm with h | h
-    · rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-    · rw [show pc P m = 0 from Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun g _ hg => by
-        have := Fintype.card_le_of_surjective g hg.1
-        simp only [Fintype.card_fin] at this
-        omega), mul_zero]
-  rw [Finset.eventually_constant_sum hu (min_le_left _ _), Finset.eventually_constant_sum hu (min_le_right _ _)]
+  have hz : ∀ j, k < j → pc P j = 0 := by
+    intro j hj
+    unfold pc
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro g - ⟨hs, -⟩
+    have := Fintype.card_le_of_surjective g hs
+    simp only [Fintype.card_fin] at this
+    omega
+  have e1 : ∑ m ∈ Finset.range (n + 1 + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+    intro m _ hm
+    simp only [Finset.mem_range, not_lt] at hm
+    rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
+  have e2 : ∑ m ∈ Finset.range (k + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+    intro m _ hm
+    simp only [Finset.mem_range, not_lt] at hm
+    rw [hz m (by omega), mul_zero]
+  rw [e1, e2]
 
 end Patterns
 
@@ -86,8 +99,25 @@ variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
 theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
     (Finset.univ.filter Q).card =
       ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  simp only [Finset.card_filter]
-  exact ((Fin.consEquiv fun _ : Fin (k + 1) => Fin j).sum_comp _).symm.trans (Fintype.sum_prod_type _)
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := Finset.univ)
+    (by intro x _; simp)]
+  refine Finset.sum_congr rfl (fun v _ => ?_)
+  symm
+  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
+  · intro h hh
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
+    exact ⟨hh, by simp⟩
+  · intro h₁ _ h₂ _ e
+    simpa using congrArg Fin.tail e
+  · intro g hg
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
+    obtain ⟨hq, h0⟩ := hg
+    refine ⟨Fin.tail g, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [← h0, Fin.cons_self_tail]
+      exact hq
+    · show Fin.cons v (Fin.tail g) = g
+      rw [← h0, Fin.cons_self_tail]
 
 /-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
 def pcs (j : ℕ) (v : Fin j) : ℕ :=
@@ -160,22 +190,16 @@ lemma values : a 1 = 16 ∧ a 2 = 77 ∧ a 3 = 236 ∧ a 4 = 567 ∧ a 5 = 1168 
   · rw [← Nat.cast_inj (R := ℚ), a_eq]
     norm_num
 
-/-- Barker's recurrence, for n > 6. -/
-theorem recurrence (n : ℕ) (hn : 6 < n) :
-    (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
-  have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+end OMA.S_oeis_a200873
 
-/-- Barker's g.f., as A(x) (1 - x)^6 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-    X * (16 - 19 * X + 14 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) := by
+open PowerSeries OMA.S_oeis_a200873 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a200873.main := by
+  have recn (n : ℕ) (hn : 6 < n) :
+    (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
+    qify
+    simp (disch := omega) only [a_eq,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨recn, ?_⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 6 =
       A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3) + C 15 * (A * X ^ 4) - C 6 *
@@ -191,34 +215,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   have v := values
   rcases Nat.lt_or_ge n 7 with hn | hn
   · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q +
-      7 = 5 by omega, show ¬ q + 7 = 6 by omega, if_true, if_false]
-    rw [h]
+  · simp (disch := omega) only [if_pos, if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (1 / 60) * n ^ 5 + (3 / 4) * n ^ 4 + (15 / 4) * n ^ 3 + (25 / 4) * n ^ 2 + (127 / 30) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 6 < n →
-      (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      X * (16 - 19 * X + 14 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) :=
-  ⟨recurrence, gf⟩
-
-end OMA.S_oeis_a200873
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a200873.main :=
-  OMA.S_oeis_a200873.conjecture
