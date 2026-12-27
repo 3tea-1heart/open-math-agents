@@ -1,5 +1,6 @@
 import OMAReductions.R_mse_1838931_R1_H2_R2_H1_R1
 import Mathlib
+open Bool (and_eq_true or_eq_true)
 
 /-! Factorial-residue certificates for `mse-1838931.R1.H2.R2.H1.R1.H1`.
 
@@ -28,7 +29,7 @@ theorem noDiv_spec (r : ℕ) : ∀ f d, noDiv r d f = true →
     split_ifs at h with hlt
     · have := Nat.mul_le_mul hde hde
       omega
-    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    · simp only [and_eq_true, bne_iff_ne, ne_eq] at h
       rcases Nat.eq_or_lt_of_le hde with rfl | hlt2
       · exact h.1 (Nat.mod_eq_zero_of_dvd hdiv)
       · exact ih (d + 1) h.2 e hlt2 he hdiv
@@ -37,7 +38,7 @@ theorem noDiv_spec (r : ℕ) : ∀ f d, noDiv r d f = true →
 def isPr (r : ℕ) : Bool := decide (2 ≤ r) && noDiv r 2 400
 
 theorem isPr_spec {r : ℕ} (h : isPr r = true) : r.Prime := by
-  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [isPr, and_eq_true, decide_eq_true_eq] at h
   by_contra hp
   have h1 : r ≠ 1 := by omega
   have hmp := Nat.minFac_prime h1
@@ -61,7 +62,7 @@ theorem hasDiv_spec (p : ℕ) : ∀ f d, 2 ≤ d → hasDiv p d f = true → ¬ 
     · rw [if_pos hlt] at h
       exact absurd h (by decide)
     · rw [if_neg hlt] at h
-      simp only [Bool.or_eq_true, beq_iff_eq] at h
+      simp only [or_eq_true, beq_iff_eq] at h
       rcases h with h | h
       · have hdvd : d ∣ p := Nat.dvd_of_mod_eq_zero h
         rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | h1
@@ -82,7 +83,7 @@ theorem srch_spec (p : ℕ) : ∀ f j acc, acc = j.factorial % p → srch p j ac
   | zero => intro j acc _ h; simp [srch] at h
   | succ f ih =>
     intro j acc hacc h
-    simp only [srch, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [srch, or_eq_true, and_eq_true, decide_eq_true_eq] at h
     rcases h with ⟨h1, h2⟩ | h
     · refine ⟨j, le_rfl, h1, ?_⟩
       rw [← hacc]
@@ -105,53 +106,45 @@ theorem chkFrom_spec : ∀ c i, chkFrom i c = true → ∀ t < c, okp (257 + 4 *
   | zero => intro i _ t ht; omega
   | succ c ih =>
     intro i h t ht
-    simp only [chkFrom, Bool.and_eq_true] at h
+    simp only [chkFrom, and_eq_true] at h
     rcases t with _ | t
     · simpa using h.1
     · have := ih (i + 1) h.2 t (by omega)
       rw [show i + (t + 1) = i + 1 + t by omega]
       exact this
 
-theorem s0 : chkFrom (2078 * 0) 2078 = true := by decide +kernel
+theorem ckd1 (ν1 : _) (h : chkFrom (2078 * ν1) 2078 = true := by decide +kernel) :
+    chkFrom (2078 * ν1) 2078 = true := h
 
-theorem s1 : chkFrom (2078 * 1) 2078 = true := by decide +kernel
+def s0 := ckd1 0
 
-theorem s2 : chkFrom (2078 * 2) 2078 = true := by decide +kernel
+def s1 := ckd1 1
 
-theorem s3 : chkFrom (2078 * 3) 2078 = true := by decide +kernel
+def s2 := ckd1 2
 
-theorem s4 : chkFrom (2078 * 4) 2078 = true := by decide +kernel
+def s3 := ckd1 3
 
-theorem s5 : chkFrom (2078 * 5) 2078 = true := by decide +kernel
+def s4 := ckd1 4
 
-theorem s6 : chkFrom (2078 * 6) 2078 = true := by decide +kernel
+def s5 := ckd1 5
 
-theorem s7 : chkFrom (2078 * 7) 2078 = true := by decide +kernel
+def s6 := ckd1 6
 
-theorem s8 : chkFrom (2078 * 8) 2078 = true := by decide +kernel
+def s7 := ckd1 7
 
-theorem s9 : chkFrom (2078 * 9) 2078 = true := by decide +kernel
+def s8 := ckd1 8
 
-theorem s10 : chkFrom (2078 * 10) 2078 = true := by decide +kernel
+def s9 := ckd1 9
 
-theorem s11 : chkFrom (2078 * 11) 2078 = true := by decide +kernel
+def s10 := ckd1 10
+
+def s11 := ckd1 11
 
 theorem all_ok (i : ℕ) (hi : i < 24936) : okp (257 + 4 * i) = true := by
   have key : ∀ s < 12, chkFrom (2078 * s) 2078 = true := by
     intro s hs
     interval_cases s
-    · exact s0
-    · exact s1
-    · exact s2
-    · exact s3
-    · exact s4
-    · exact s5
-    · exact s6
-    · exact s7
-    · exact s8
-    · exact s9
-    · exact s10
-    · exact s11
+    exacts [s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11]
   have hs := key (i / 2078) (by omega)
   have := chkFrom_spec 2078 _ hs (i % 2078) (Nat.mod_lt _ (by norm_num))
   rwa [Nat.div_add_mod] at this
@@ -163,7 +156,7 @@ theorem OMA.solution : OMA.R_mse_1838931_R1_H2_R2_H1_R1.H1 := by
   intros
   obtain ⟨i, rfl⟩ : ∃ i, p = 257 + 4 * i := ⟨(p - 257) / 4, by omega⟩
   have hok := OMA.P_mse_1838931_R1_H2_R2_H1_R1_H1.all_ok i (by omega)
-  simp only [OMA.P_mse_1838931_R1_H2_R2_H1_R1_H1.okp, Bool.or_eq_true] at hok
+  simp only [OMA.P_mse_1838931_R1_H2_R2_H1_R1_H1.okp, or_eq_true] at hok
   rcases hok with h | h
   · exact absurd hp (OMA.P_mse_1838931_R1_H2_R2_H1_R1_H1.hasDiv_spec _ 400 2 le_rfl h)
   · exact OMA.P_mse_1838931_R1_H2_R2_H1_R1_H1.srch_spec _ 100 17 _ rfl h

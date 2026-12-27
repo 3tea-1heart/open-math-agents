@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a004000_R3_H1_R1
+open Nat
 
 /-!
 Check monotone lists of nonzero decimal digits recursively, without constructing
@@ -11,7 +12,7 @@ namespace A004000Cycles
 open OMA.S_oeis_a004000
 
 private def step (m : ℕ) : ℕ :=
-  Nat.ofDigits 10 ((Nat.digits 10 (m + rev m)).insertionSort (· ≤ ·)).reverse
+  ofDigits 10 ((Nat.digits 10 (m + rev m)).insertionSort (· ≤ ·)).reverse
 
 private theorem step_eq : step = rats := by
   funext m
@@ -25,10 +26,7 @@ private theorem anchor_period {m : ℕ} (h : anchor m = true) :
   have ho : m = 0 ∨ m = 117 ∨ m = 111177 ∨ m = 1111113 := of_decide_eq_true h
   rw [← step_eq]
   rcases ho with rfl | rfl | rfl | rfl
-  · exact ⟨0, 1, by decide, by decide⟩
-  · exact ⟨0, 2, by decide, by decide⟩
-  · exact ⟨0, 2, by decide, by decide⟩
-  · exact ⟨0, 3, by decide, by decide⟩
+  exacts [⟨0, 1, by decide, by decide⟩, ⟨0, 2, by decide, by decide⟩, ⟨0, 2, by decide, by decide⟩, ⟨0, 3, by decide, by decide⟩]
 
 private def hit : ℕ → ℕ → Bool
   | 0, m => anchor m
@@ -57,293 +55,168 @@ private theorem wordsCheck_sound {l : List ℕ} {hi : ℕ} {test : List ℕ → 
   induction l generalizing hi test with
   | nil => exact hc
   | cons d l ih =>
-    have hpair := List.pairwise_cons.mp hs.pairwise
+    have hpair := List.pairwise_cons.1 hs.pairwise
     have hdi := hd d (by simp)
     have he : d - 1 + 1 = d := by omega
     simp only [List.length_cons, wordsCheck, List.all_eq_true] at hc
-    have hn := hc (d - 1) (List.mem_range.mpr (by omega))
+    have hn := hc (d - 1) (List.mem_range.2 (by omega))
     rw [he] at hn
     exact ih hpair.2.sortedGE
       (fun x hx => ⟨(hd x (List.mem_cons_of_mem _ hx)).1, hpair.1 x hx⟩) hn
 
 private def checkWord (l : List ℕ) : Bool :=
-  if l.sum % 9 = 0 then hit 24 (Nat.ofDigits 10 l) else true
+  if l.sum % 9 = 0 then hit 24 (ofDigits 10 l) else true
 
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_1 : wordsCheck (fun l => checkWord (1 :: l)) 0 1 = true := by decide +kernel
-
+theorem ckd1 (ν0 ν1 ν2 : _) (h : wordsCheck (fun l => checkWord (ν0 :: l)) ν1 ν2 = true := by decide +kernel) :
+    wordsCheck (fun l => checkWord (ν0 :: l)) ν1 ν2 = true := h
 
 set_option maxRecDepth 24000 in
+section
 set_option maxHeartbeats 8000000 in
-private theorem block_0_2 : wordsCheck (fun l => checkWord (2 :: l)) 0 2 = true := by decide +kernel
+section
+private def block_0_1 := ckd1 1 0 1
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_3 : wordsCheck (fun l => checkWord (3 :: l)) 0 3 = true := by decide +kernel
+private def block_0_2 := ckd1 2 0 2
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_4 : wordsCheck (fun l => checkWord (4 :: l)) 0 4 = true := by decide +kernel
+private def block_0_3 := ckd1 3 0 3
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_5 : wordsCheck (fun l => checkWord (5 :: l)) 0 5 = true := by decide +kernel
+private def block_0_4 := ckd1 4 0 4
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_6 : wordsCheck (fun l => checkWord (6 :: l)) 0 6 = true := by decide +kernel
+private def block_0_5 := ckd1 5 0 5
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_7 : wordsCheck (fun l => checkWord (7 :: l)) 0 7 = true := by decide +kernel
+private def block_0_6 := ckd1 6 0 6
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_8 : wordsCheck (fun l => checkWord (8 :: l)) 0 8 = true := by decide +kernel
+private def block_0_7 := ckd1 7 0 7
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_0_9 : wordsCheck (fun l => checkWord (9 :: l)) 0 9 = true := by decide +kernel
+private def block_0_8 := ckd1 8 0 8
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_1 : wordsCheck (fun l => checkWord (1 :: l)) 1 1 = true := by decide +kernel
+private def block_0_9 := ckd1 9 0 9
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_2 : wordsCheck (fun l => checkWord (2 :: l)) 1 2 = true := by decide +kernel
+private def block_1_1 := ckd1 1 1 1
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_3 : wordsCheck (fun l => checkWord (3 :: l)) 1 3 = true := by decide +kernel
+private def block_1_2 := ckd1 2 1 2
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_4 : wordsCheck (fun l => checkWord (4 :: l)) 1 4 = true := by decide +kernel
+private def block_1_3 := ckd1 3 1 3
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_5 : wordsCheck (fun l => checkWord (5 :: l)) 1 5 = true := by decide +kernel
+private def block_1_4 := ckd1 4 1 4
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_6 : wordsCheck (fun l => checkWord (6 :: l)) 1 6 = true := by decide +kernel
+private def block_1_5 := ckd1 5 1 5
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_7 : wordsCheck (fun l => checkWord (7 :: l)) 1 7 = true := by decide +kernel
+private def block_1_6 := ckd1 6 1 6
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_8 : wordsCheck (fun l => checkWord (8 :: l)) 1 8 = true := by decide +kernel
+private def block_1_7 := ckd1 7 1 7
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_1_9 : wordsCheck (fun l => checkWord (9 :: l)) 1 9 = true := by decide +kernel
+private def block_1_8 := ckd1 8 1 8
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_1 : wordsCheck (fun l => checkWord (1 :: l)) 2 1 = true := by decide +kernel
+private def block_1_9 := ckd1 9 1 9
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_2 : wordsCheck (fun l => checkWord (2 :: l)) 2 2 = true := by decide +kernel
+private def block_2_1 := ckd1 1 2 1
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_3 : wordsCheck (fun l => checkWord (3 :: l)) 2 3 = true := by decide +kernel
+private def block_2_2 := ckd1 2 2 2
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_4 : wordsCheck (fun l => checkWord (4 :: l)) 2 4 = true := by decide +kernel
+private def block_2_3 := ckd1 3 2 3
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_5 : wordsCheck (fun l => checkWord (5 :: l)) 2 5 = true := by decide +kernel
+private def block_2_4 := ckd1 4 2 4
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_6 : wordsCheck (fun l => checkWord (6 :: l)) 2 6 = true := by decide +kernel
+private def block_2_5 := ckd1 5 2 5
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_7 : wordsCheck (fun l => checkWord (7 :: l)) 2 7 = true := by decide +kernel
+private def block_2_6 := ckd1 6 2 6
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_8 : wordsCheck (fun l => checkWord (8 :: l)) 2 8 = true := by decide +kernel
+private def block_2_7 := ckd1 7 2 7
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_2_9 : wordsCheck (fun l => checkWord (9 :: l)) 2 9 = true := by decide +kernel
+private def block_2_8 := ckd1 8 2 8
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_1 : wordsCheck (fun l => checkWord (1 :: l)) 3 1 = true := by decide +kernel
+private def block_2_9 := ckd1 9 2 9
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_2 : wordsCheck (fun l => checkWord (2 :: l)) 3 2 = true := by decide +kernel
+private def block_3_1 := ckd1 1 3 1
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_3 : wordsCheck (fun l => checkWord (3 :: l)) 3 3 = true := by decide +kernel
+private def block_3_2 := ckd1 2 3 2
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_4 : wordsCheck (fun l => checkWord (4 :: l)) 3 4 = true := by decide +kernel
+private def block_3_3 := ckd1 3 3 3
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_5 : wordsCheck (fun l => checkWord (5 :: l)) 3 5 = true := by decide +kernel
+private def block_3_4 := ckd1 4 3 4
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_6 : wordsCheck (fun l => checkWord (6 :: l)) 3 6 = true := by decide +kernel
+private def block_3_5 := ckd1 5 3 5
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_7 : wordsCheck (fun l => checkWord (7 :: l)) 3 7 = true := by decide +kernel
+private def block_3_6 := ckd1 6 3 6
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_8 : wordsCheck (fun l => checkWord (8 :: l)) 3 8 = true := by decide +kernel
+private def block_3_7 := ckd1 7 3 7
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_3_9 : wordsCheck (fun l => checkWord (9 :: l)) 3 9 = true := by decide +kernel
+private def block_3_8 := ckd1 8 3 8
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_1 : wordsCheck (fun l => checkWord (1 :: l)) 4 1 = true := by decide +kernel
+private def block_3_9 := ckd1 9 3 9
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_2 : wordsCheck (fun l => checkWord (2 :: l)) 4 2 = true := by decide +kernel
+private def block_4_1 := ckd1 1 4 1
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_3 : wordsCheck (fun l => checkWord (3 :: l)) 4 3 = true := by decide +kernel
+private def block_4_2 := ckd1 2 4 2
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_4 : wordsCheck (fun l => checkWord (4 :: l)) 4 4 = true := by decide +kernel
+private def block_4_3 := ckd1 3 4 3
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_5 : wordsCheck (fun l => checkWord (5 :: l)) 4 5 = true := by decide +kernel
+private def block_4_4 := ckd1 4 4 4
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_6 : wordsCheck (fun l => checkWord (6 :: l)) 4 6 = true := by decide +kernel
+private def block_4_5 := ckd1 5 4 5
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_7 : wordsCheck (fun l => checkWord (7 :: l)) 4 7 = true := by decide +kernel
+private def block_4_6 := ckd1 6 4 6
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_8 : wordsCheck (fun l => checkWord (8 :: l)) 4 8 = true := by decide +kernel
+private def block_4_7 := ckd1 7 4 7
 
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
-private theorem block_4_9 : wordsCheck (fun l => checkWord (9 :: l)) 4 9 = true := by decide +kernel
+private def block_4_8 := ckd1 8 4 8
+
+
+private def block_4_9 := ckd1 9 4 9
+end
+end
 
 
 private theorem blocks {n d : ℕ} (hn : n ≤ 4) (hd : 0 < d) (hd9 : d ≤ 9) :
     wordsCheck (fun l => checkWord (d :: l)) n d = true := by
   interval_cases n <;> interval_cases d
-  · exact block_0_1
-  · exact block_0_2
-  · exact block_0_3
-  · exact block_0_4
-  · exact block_0_5
-  · exact block_0_6
-  · exact block_0_7
-  · exact block_0_8
-  · exact block_0_9
-  · exact block_1_1
-  · exact block_1_2
-  · exact block_1_3
-  · exact block_1_4
-  · exact block_1_5
-  · exact block_1_6
-  · exact block_1_7
-  · exact block_1_8
-  · exact block_1_9
-  · exact block_2_1
-  · exact block_2_2
-  · exact block_2_3
-  · exact block_2_4
-  · exact block_2_5
-  · exact block_2_6
-  · exact block_2_7
-  · exact block_2_8
-  · exact block_2_9
-  · exact block_3_1
-  · exact block_3_2
-  · exact block_3_3
-  · exact block_3_4
-  · exact block_3_5
-  · exact block_3_6
-  · exact block_3_7
-  · exact block_3_8
-  · exact block_3_9
-  · exact block_4_1
-  · exact block_4_2
-  · exact block_4_3
-  · exact block_4_4
-  · exact block_4_5
-  · exact block_4_6
-  · exact block_4_7
-  · exact block_4_8
-  · exact block_4_9
+  exacts [block_0_1, block_0_2, block_0_3, block_0_4, block_0_5, block_0_6, block_0_7, block_0_8, block_0_9, block_1_1, block_1_2, block_1_3, block_1_4, block_1_5, block_1_6, block_1_7, block_1_8, block_1_9, block_2_1, block_2_2, block_2_3, block_2_4, block_2_5, block_2_6, block_2_7, block_2_8, block_2_9, block_3_1, block_3_2, block_3_3, block_3_4, block_3_5, block_3_6, block_3_7, block_3_8, block_3_9, block_4_1, block_4_2, block_4_3, block_4_4, block_4_5, block_4_6, block_4_7, block_4_8, block_4_9]
 
 
 theorem finite : OMA.R_oeis_a004000_R3_H1_R1.H1 := by
@@ -351,23 +224,23 @@ theorem finite : OMA.R_oeis_a004000_R3_H1_R1.H1 := by
   by_cases hm : m = 0
   · subst m
     exact anchor_period (m := 0) (by decide)
-  have hnonempty : Nat.digits 10 m ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm
+  have hnonempty : Nat.digits 10 m ≠ [] := digits_ne_nil_iff_ne_zero.2 hm
   have hpos (d : ℕ) (hd : d ∈ Nat.digits 10 m) : 0 < d :=
-    (Nat.pos_of_ne_zero (Nat.getLast_digit_ne_zero 10 hm)).trans_le
+    (Nat.pos_of_ne_zero (getLast_digit_ne_zero 10 hm)).trans_le
       (hsort.pairwise.rel_getLast hd)
   obtain ⟨d, l, he⟩ := List.exists_cons_of_ne_nil hnonempty
   have hd : d ∈ Nat.digits 10 m := by rw [he]; simp
-  have hmax : d ≤ 9 := Nat.le_of_lt_succ (Nat.digits_lt_base (by decide) hd)
+  have hmax : d ≤ 9 := le_of_lt_succ (digits_lt_base (by decide) hd)
   have hsize : l.length ≤ 4 := by rw [he] at hlen; simp only [List.length_cons] at hlen; omega
-  have hpair := List.pairwise_cons.mp ((he ▸ hsort : (d :: l).SortedGE).pairwise)
+  have hpair := List.pairwise_cons.1 ((he ▸ hsort : (d :: l).SortedGE).pairwise)
   have hbound (x : ℕ) (hx : x ∈ l) : 0 < x ∧ x ≤ d :=
     ⟨hpos x (by rw [he]; exact List.mem_cons_of_mem d hx), hpair.1 x hx⟩
   have hc : checkWord (d :: l) = true :=
     wordsCheck_sound (l := l) (hi := d) (test := fun tail => checkWord (d :: tail))
       hpair.2.sortedGE hbound (blocks hsize (hpos d hd) hmax)
-  have hm' : Nat.ofDigits 10 (d :: l) = m := by rw [← he, Nat.ofDigits_digits]
+  have hm' : ofDigits 10 (d :: l) = m := by rw [← he, ofDigits_digits]
   have hsum : (d :: l).sum % 9 = 0 := by
-    have hnine := Nat.modEq_nine_digits_sum m
+    have hnine := modEq_nine_digits_sum m
     change m % 9 = (Nat.digits 10 m).sum % 9 at hnine
     rw [← he, ← hnine, hmod]
   unfold checkWord at hc

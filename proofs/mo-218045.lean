@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_218045
+open Module
 
 open OMA.S_mo_218045
 open scoped Quaternion
@@ -6,33 +7,30 @@ open scoped Quaternion
 
 
 set_option maxHeartbeats 4000000 in
+section
 private theorem det_scale (t : ℝ) (X : J27) :
     detJ (jSmul t X) = t ^ 3 * detJ X := by
   rcases X with ⟨⟨a,b,c⟩,u,v,w⟩
   simp [detJ, jSmul, oSmul, oNormSq, hNormSq, oRe, oMul]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem trace_adj (X : J27) : jTrace X (jAdj X) = 3 * detJ X := by
   rcases X with ⟨⟨a,b,c⟩,u,v,w⟩
   simp [jTrace, jAdj, detJ, oInner, oSub, oConj, oSmul, oNormSq, hNormSq,
     oRe, oMul]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem diag_scale (l m n : ℝ) (X : J27) :
     detJ (sl3Diag l m n X) = (l*m*n)^2 * detJ X := by
   rcases X with ⟨⟨a,b,c⟩,u,v,w⟩
   simp [detJ, sl3Diag, oSmul, oNormSq, hNormSq, oRe, oMul]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem cycle_det (X : J27) : detJ (jCycle X) = detJ X := by
   rcases X with ⟨⟨a,b,c⟩,u,v,w⟩
   simp [detJ, jCycle, oRe, oMul]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem chart_adj (a b : O) :
     jAdj (op2Chart a b) = ((0,0,0),((0,0),(0,0),(0,0))) := by
   simp only [op2Chart, jAdj, Prod.mk.injEq]
@@ -41,18 +39,15 @@ private theorem chart_adj (a b : O) :
   all_goals try apply Quaternion.ext
   all_goals simp [oSub, oSmul, oConj, oNormSq, hNormSq, oMul] <;> ring
 
-set_option maxHeartbeats 4000000 in
 private theorem trace_scale (s t : ℝ) (X Y : J27) :
     jTrace (jSmul s X) (jSmul t Y) = s*t*jTrace X Y := by
   simp [jTrace, jSmul, oInner, oSmul]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem trace_swap (X Y : J27) : jTrace X Y = jTrace Y X := by
   unfold jTrace oInner
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem adj_scale (t : ℝ) (X : J27) :
     jAdj (jSmul t X) = jSmul (t^2) (jAdj X) := by
   rcases X with ⟨⟨a,b,c⟩,u,v,w⟩
@@ -61,18 +56,15 @@ private theorem adj_scale (t : ℝ) (X : J27) :
   all_goals first | apply Quaternion.ext | skip
   all_goals simp [oNormSq, hNormSq] <;> ring
 
-set_option maxHeartbeats 4000000 in
 private theorem smul_one (X : J27) : jSmul 1 X = X := by
   simp [jSmul, oSmul]
 
-set_option maxHeartbeats 4000000 in
 private theorem neg_trace_left (X Y : J27) : jTrace (jNeg X) Y = -jTrace X Y := by
   simpa only [jNeg, smul_one, neg_one_mul, mul_one] using trace_scale (-1) 1 X Y
 
 private theorem neg_trace_right (X Y : J27) : jTrace X (jNeg Y) = -jTrace X Y := by
   rw [trace_swap X, neg_trace_left, trace_swap Y]
 
-set_option maxHeartbeats 4000000 in
 private theorem aut_det (q : H) (X : J27) (hq : hNormSq q = 1) :
     detJ (jAut q X) = detJ X := by
   have hn : Quaternion.normSq q = 1 := by
@@ -113,10 +105,9 @@ private theorem adj_zero_det (X : J27)
   simp [jTrace, oInner] at e
   linarith
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_218045.main := by
   refine ⟨?_, det_scale, trace_adj, adj_zero_det, ?_, cycle_det, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · norm_num [J27, F56, O, H, Module.finrank_prod, Quaternion.finrank_eq_four]
+  · norm_num [J27, F56, O, H, finrank_prod, Quaternion.finrank_eq_four]
   · intro l m n X h
     rw [diag_scale, h]
     ring
@@ -144,3 +135,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_218045.main := by
         oRe, oSub, oConj, oSmul]
     · intro a b
       simp [cartanQ, chart_adj, jTrace, oInner]
+end
