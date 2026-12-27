@@ -19,6 +19,8 @@
 #   alone.tsv       heads that a round's job had no time left to check alone, and when it handed them on, oldest first (from
 #                   the shards' artifacts and the previous census, for a week): .github/batch_round.py takes them first
 #   cursor          the last covered scan boundary
+#   feed-paths.tsv, feed.tsv, main-seen.tsv  the feeder's memory (.github/batch_feed.py): paths of heads earlier rounds
+#                   took, heads fed and when, when each prerequisite file was first seen on main
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
 # Only artifacts of runs of this workflow on main started by a schedule, a dispatch or a push are read: an artifact of
@@ -152,6 +154,8 @@ if newest bcensus "$T/prev"; then
   for F in tried.tsv round-at memory.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
   # (empty merges a round read, .github/batch_round.py empty.tsv: losing it only means reading them again)
   [[ ! -f "$T/prev/empty.tsv" ]] || cp "$T/prev/empty.tsv" "$OUT/empty.tsv" || true
+  # the feeder's own files (.github/batch_feed.py), carried whether it is on or not; losing them only loses its memory
+  for F in feed-paths.tsv feed.tsv main-seen.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || true; done
   if [[ $STRICT == 1 ]]; then
     rm -f "$OUT/round-next"
     [[ ! -e "$T/prev/round-next" ]] || cp "$T/prev/round-next" "$OUT/round-next" || prev_ok=0

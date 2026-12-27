@@ -136,6 +136,9 @@ jobs:
           BATCH_EMPTY_MEMORY: ${{{{ vars.BATCH_EMPTY_MEMORY || '1' }}}}
           # a file over this many lines skips the shared try and is checked alone at once (.github/batch_round.py): unset or 0, off
           BATCH_ALONE_LINES: ${{{{ vars.BATCH_ALONE_LINES || '0' }}}}
+          # the feeder (.github/batch_feed.py): off unless .github/batch-check-feed exists and BATCH_FEED_MAX is above 0
+          BATCH_FEED_MAX: ${{{{ vars.BATCH_FEED_MAX || '0' }}}}
+          BATCH_FEED_QUEUE: ${{{{ vars.BATCH_FEED_QUEUE || '200' }}}}
         run: |
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0
           GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"

@@ -94,6 +94,8 @@ jobs:
         run: python3 -I tests/test_proved_ahead.py && bash tests/test_git_merge_proved_ahead.sh
       - name: Merger bounded retries (switch off, startup handoff, shared budget)
         run: python3 -I tests/test_merger_retry.py
+      - name: Batch-check feeder (off by default; which answered heads a round takes again)
+        run: python3 -I tests/test_batch_feed.py
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)

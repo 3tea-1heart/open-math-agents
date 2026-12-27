@@ -96,6 +96,7 @@ long = {}           # {(number, head): lines} of those this round found too long
 big = {}            # {(number, head): lines} of those BATCH_ALONE_LINES sends straight to a check alone
 empty = {}          # {(number, head): merge commit} whose merge changes no proof, statement or reduction (empty.tsv)
 EMPTY_KEEP = 7 * 86400   # how long empty.tsv remembers one (a new merge commit of the same head is read again at once)
+FEED = []           # the feeder's picks and main's paths, once a round (.github/batch_feed.py)
 
 
 class Failed(Exception):
@@ -664,6 +665,11 @@ def read_round(out, count, first, hints, hold, now):
     module = module_paths(local("ls-tree", "-z", "--name-only", "HEAD", "statements/", "reductions/").split("\0"))
     rechecks = heads(out / "recheck.tsv")
     confirmed = None
+    # the feeder (.github/batch_feed.py): off unless .github/batch-check-feed and BATCH_FEED_MAX; once a round
+    fed, feed_on = None, False
+    if (Path(__file__).resolve().parent / "batch-check-feed").is_file():
+        from batch_feed import enabled
+        feed_on = enabled(Path(__file__).resolve().parents[1])
     for attempt in range(3):
         refs = {"head": {}, "merge": {}}
         current_main = None
@@ -704,10 +710,29 @@ def read_round(out, count, first, hints, hold, now):
         for (n, h), merge in confirmed.items():
             if n not in refs["head"] and refs["merge"].get(n) == merge:
                 merges[n, h] = merge
+        if fed is None:
+            fed = []
+            if feed_on:
+                try:
+                    from batch_feed import flagged, listed, select
+                    names = set(local("ls-tree", "-r", "-z", "--name-only", current_main, "--",
+                                      "proofs/", "statements/", "reductions/", "content/proposals/",
+                                      "content/physics/problems/").split("\0")[:-1])
+                    fed = select(out, Path(__file__).resolve().parents[1], merges, names, hold, now,
+                                 flagged(lambda name: local("show", f"HEAD:{name}")))[:count]
+                    listed(out, fed)
+                    FEED[:] = [fed, names]
+                except Exception as error:      # (the feeder never stops a round)
+                    log(f"feed: none this round ({type(error).__name__}: {error})")
+                    fed = []
         candidates = choose(out, merges, first, hints, hold, now, count)
         candidates = candidates[len(again):]
         if resume:
             candidates = resumed(candidates, resume[0][0], first, hints, heads(out / "tried.tsv"))
+        if fed:     # (the feeder's picks: after those whose turn it is and merger-retry's (below), never behind a resume point)
+            open_now = set(candidates)
+            fed_keys = [key for key, _, _ in fed if key in open_now]
+            candidates = fed_keys + [key for key in candidates if key not in set(fed_keys)]
         if (Path(__file__).resolve().parent / "merger-retry").is_file():
             from merger_retry import batch_candidates
             priority, _ = batch_candidates(out, Path(__file__).resolve().parents[1], now)
@@ -787,6 +812,7 @@ def main():
     out, now = Path(os.environ["OUT"]), int(time.time())
     here = Path(__file__).resolve().parent
     sys.path.insert(0, str(here.parent / "tools"))
+    sys.path.insert(1, str(here))     # (.github/batch_feed.py: -I leaves the script's own folder out)
     from batch_routes import hints
     number = re.search(r"^\s*(\d+)", (here / "batch-check-round").read_text(), re.M)
     if number and int(number[1]):
@@ -836,6 +862,15 @@ def main():
             summary.append(f"{len(empty)} pull requests read whose merge commit changes no proof, statement or reduction: "
                            "left out until GitHub makes a new merge commit for them")
             log(summary[-1])
+    if (here / "batch-check-feed").is_file():
+        from batch_feed import enabled, record_paths, taken
+        if enabled(here.parent):
+            try:        # (the feeder never stops a round)
+                record_paths(out, [(row[0], row[1], row[3]) for row in rows])     # (the paths it may take later)
+                if FEED:
+                    taken(out, FEED[0], {tuple(row[:2]) for row in rows}, FEED[1], now)
+            except Exception as error:
+                log(f"feed: its records not kept this round ({type(error).__name__}: {error})")
     if rows or left:
         for key in (*(row[:2] for row in rows), *(key for key in left if not left[key].startswith("no merge ref;")
                                                   and (left[key] != STALE or key not in again))):     # (not one more week for that)
