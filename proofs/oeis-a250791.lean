@@ -1,17 +1,19 @@
 import OMAStatements.S_oeis_a250791
-import Mathlib
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/62d7e2ef2e840ce5eea183ac155ffbe095a4499a/proofs/oeis-a250791.lean
 
 open OMA.S_oeis_a250791 Fin Matrix Finset PowerSeries
-theorem P {S} [Fintype S] [DecidableEq S] (M : Matrix S S ℕ) (n) (u : S → ℕ) : ∑ t : Fin (n+1) → S, u (t 0) * ∏ i : Fin n, M (t i.castSucc) (t i.succ) = u ⬝ᵥ (M.mulVecLin^n) 1 := by
-  induction n generalizing u with
-  | zero => simp [← (Equiv.funUnique (Fin 1) S).symm.sum_comp, dotProduct]
-  | succ n ih =>
+abbrev S := Fin 3 → Fin 2
+def M : Matrix S S ℕ := .of fun s t => if ∀ j : Fin 2, okBlock (s j.castSucc) (s j.succ) (t j.castSucc) (t j.succ) then 1 else 0
+abbrev L := M.mulVecLin
+lemma P n (u : S → ℕ) : ∑ t : Fin (n+1) → S, u (t 0) * ∏ i : Fin n, M (t i.castSucc) (t i.succ) = u ⬝ᵥ (L^n) 1 := by
+  induction n generalizing u
+  · simp [← (Equiv.funUnique (Fin 1) S).symm.sum_comp, dotProduct]
+  next n ih =>
     rw [← (consEquiv fun _ => S).sum_comp, Fintype.sum_prod_type, sum_comm, pow_succ', Module.End.mul_apply, mulVecLin_apply, dotProduct_mulVec, ← ih]
     simp [consEquiv, prod_univ_succ, ← mul_assoc, ← sum_mul]
     rfl
-def M : Matrix (Fin 3 → Fin 2) (Fin 3 → Fin 2) ℕ := .of fun s t => if ∀ j : Fin 2, okBlock (s j.castSucc) (s j.succ) (t j.castSucc) (t j.succ) then 1 else 0
-abbrev L := M.mulVecLin
-theorem A (n) : a (n+1) = 1 ⬝ᵥ (L^(n+1)) 1 := by
+lemma A n : a (n+1) = 1 ⬝ᵥ (L^(n+1)) 1 := by
   rw [← P, a, card_filter]
   congr with t
   simp [isValid, M, prod_boole]
