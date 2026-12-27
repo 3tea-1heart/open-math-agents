@@ -77,50 +77,12 @@ theorem cmp_cm {R : Type*} [CommRing R] (m : R) :
       pow_low (cm m) rfl _ _ (Nat.lt_succ_self n), add_zero, powSeq.eq_1]
     ring
 
-theorem pow_diag {R : Type*} [CommRing R] (g : ℕ → R) (h0 : g 0 = 0) (h1 : g 1 = 1) :
-    ∀ k, powSeq g k k = 1 := by
-  intro k
-  induction k with
-  | zero => simp [powSeq]
-  | succ k ih =>
-    show ∑ i ∈ Finset.range (k + 1 + 1), g i * powSeq g k (k + 1 - i) = 1
-    rw [Finset.sum_eq_single_of_mem 1 (Finset.mem_range.mpr (by omega))]
-    · simp [h1, ih]
-    · intro b hb hb1
-      have hb' := Finset.mem_range.mp hb
-      rcases Nat.eq_zero_or_pos b with hb0 | hbpos
-      · subst hb0; simp [h0]
-      · rw [pow_low g h0 k (k + 1 - b) (by omega), mul_zero]
-
-theorem uniq {R : Type*} [CommRing R] (A G B H : ℕ → R)
-    (hE : ∀ n, comp A G n = comp B H n) (h0 : A 0 = B 0) (hH0 : H 0 = 0) (hH1 : H 1 = 1)
-    (hG : ∀ m, (∀ j ≤ m, A j = B j) → ∀ j ≤ m + 1, G j = H j) : ∀ n, A n = B n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | m
-    · exact h0
-    · have hag : ∀ j ≤ m, A j = B j := fun j hj => ih j (by omega)
-      have hp (k : ℕ) := pow_congr G H (m + 1) (hG m hag) k (m + 1) le_rfl
-      have he := hE (m + 1)
-      simp only [comp] at he
-      rw [Finset.sum_range_succ _ (m + 1), Finset.sum_range_succ _ (m + 1)] at he
-      simp only [hp, pow_diag H hH0 hH1, mul_one] at he
-      have hs : ∑ k ∈ Finset.range (m + 1), A k * powSeq H k (m + 1) =
-          ∑ k ∈ Finset.range (m + 1), B k * powSeq H k (m + 1) := by
-        apply Finset.sum_congr rfl
-        intro k hk
-        rw [hag k (Finset.mem_range.mp hk |> Nat.lt_succ_iff.mp)]
-      rw [hs] at he
-      exact add_left_cancel he
-
-theorem cast_comp (N : ℕ) (a : ℕ → ℤ)
-    (hc : ∀ n : ℕ, comp a (innerSeq a) n = if n = 1 then 1 else 0) (n : ℕ) :
-    comp (fun i => ((a i : ℤ) : ZMod N)) (fun i => ((innerSeq a i : ℤ) : ZMod N)) n =
-      if n = 1 then 1 else 0 := by
-  have hh := congrArg (Int.castRingHom (ZMod N)) (hc n)
-  rw [cmp_map] at hh
-  simpa [apply_ite (Int.castRingHom (ZMod N)), eq_intCast] using hh
+theorem pow_diag {R : Type*} [CommRing R] (m : R) :
+    ∀ k, powSeq (cm m) k k = 1
+  | 0 => rfl
+  | k + 1 => by
+    rw [pow_rec m _ rfl (cm_succ m), pow_diag m k,
+        pow_low (cm m) rfl _ _ (Nat.lt_succ_self k), mul_zero, add_zero]
 
 -- Modulo 8: 7 = -1, so the inner series is x / (1 + x) and A = x / (1 - x).
 
@@ -141,16 +103,32 @@ theorem inner8 (a : ℕ → ℤ) (m : ℕ)
       simpa [cm] using h (i + 1) (by omega)
     simp [innerSeq, cm, hi, h7, pow_succ, mul_comm]
 
-theorem mod8 (a : ℕ → ℤ) (ha0 : a 0 = 0)
+theorem cast_eq (a : ℕ → ℤ) (ha0 : a 0 = 0)
     (hc : ∀ n : ℕ, comp a (innerSeq a) n = if n = 1 then 1 else 0) :
-    ∀ n, ((a n : ℤ) : ZMod 8) = cm (1 : ZMod 8) n :=
-  uniq (fun i => ((a i : ℤ) : ZMod 8)) (fun i => ((innerSeq a i : ℤ) : ZMod 8)) (cm 1) (cm (-1))
-    (fun n => by rw [cast_comp 8 a hc n, tgt8 n]) (by simp [ha0, cm])
-    rfl (by simp [cm]) (inner8 a)
+    ∀ n, ((a n : ℤ) : ZMod 8) = cm (1 : ZMod 8) n := by
+  let f := Int.castRingHom (ZMod 8)
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simp [ha0, cm]
+    | succ n =>
+      have h (j : ℕ) (hj : j ≤ n) : f (a j) = cm 1 j := ih j (by omega)
+      have hp (k : ℕ) := pow_congr (fun i => f (innerSeq a i)) (cm (-1)) (n + 1)
+        (inner8 a n h) k (n + 1) le_rfl
+      have e : comp (fun i => f (a i)) (fun i => f (innerSeq a i)) (n + 1) =
+          comp (cm 1) (cm (-1)) (n + 1) := by
+        rw [← cmp_map, hc, tgt8]
+        split <;> simp
+      simp only [comp, hp] at e
+      rw [Finset.sum_range_succ _ (n + 1), Finset.sum_range_succ _ (n + 1),
+          pow_diag, mul_one, mul_one] at e
+      refine add_left_cancel (e.trans (congrArg (· + cm (1 : ZMod 8) (n + 1)) ?_))
+      exact Finset.sum_congr rfl fun j hj => by rw [h j (Finset.mem_range.mp hj |> Nat.lt_succ_iff.mp)]
 
 end R393859
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a393859.main := by
   intro a ha0 hc n hn
   apply (ZMod.intCast_eq_intCast_iff (a n) 1 8).mp
-  simpa [R393859.cm, show n ≠ 0 by omega] using R393859.mod8 a ha0 hc n
+  simpa [R393859.cm, show n ≠ 0 by omega] using R393859.cast_eq a ha0 hc n

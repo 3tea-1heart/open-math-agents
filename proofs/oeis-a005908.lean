@@ -27,75 +27,76 @@ lemma AB_rel (n : ℕ) :
       have h0 := ih k (by omega)
       constructor <;> linarith [ha (k+2),ha (k+1),hb (k+3),hb (k+2),hb (k+1),hb k]
 
-noncomputable def d (n : ℕ) : ℝ := Real.goldenRatio * A n - B n - 1 / Real.sqrt 5
-noncomputable def Q (x y : ℝ) : ℝ := x ^ 2 + 3 / 2 * y ^ 2 + x * y
+-- Scale the centered error by √5. This quadratic form contracts exactly
+-- by the factor -goldenConj under the error recurrence.
+noncomputable def d (n : ℕ) : ℝ :=
+  (Real.sqrt 5 + 5) / 2 * A n - Real.sqrt 5 * B n - 1
+noncomputable def Q (x y : ℝ) : ℝ := x^2 + x*y + Real.goldenRatio*y^2
 
 lemma floor_A (n : ℕ) : ⌊Real.goldenRatio * (A n : ℝ)⌋ = B n := by
   cases n with
-  | zero => simp [A, B]
+  | zero => simp [A,B]
   | succ k =>
-    have hs1 : (21 / 10 : ℝ) < Real.sqrt 5 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
-    have hs2 : Real.sqrt 5 < 3 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+    have hlo : (11 / 5 : ℝ) < Real.sqrt 5 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
+    have hhi : Real.sqrt 5 < 9/4 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
     have hsq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-    have hsq3 : Real.sqrt 5 ^ 3 = 5 * Real.sqrt 5 := by rw [pow_succ, hsq]
-    have hd_rec : ∀ m, d (m + 3) = Real.goldenConj * (d (m + 2) + d (m + 1)) := fun m => by
-      have hA : (A (m + 3) : ℝ) = B (m + 2) + B (m + 1) := by exact_mod_cast (AB_rel (m + 1)).1
-      have hB : (B (m + 3) : ℝ) = B (m + 2) + B (m + 1) + A (m + 2) + A (m + 1) - 1 := by exact_mod_cast (AB_rel m).2
-      unfold d; rw [hA, hB, Real.goldenRatio, Real.goldenConj]
-      field_simp [(by linarith : Real.sqrt 5 ≠ 0)]; ring_nf; rw [hsq, hsq3]; ring
-    have hQ_step : ∀ x y, Q y (Real.goldenConj * (x + y)) ≤ Q x y := fun x y => by
-      have hc2 : Real.goldenConj ^ 2 = Real.goldenConj + 1 := Real.goldenConj_sq
-      have hcl : Real.goldenConj < -1 / 2 := by rw [Real.goldenConj]; linarith
-      have hcg : -1 < Real.goldenConj := by rw [Real.goldenConj]; linarith
-      have hid : Q x y - Q y (Real.goldenConj * (x + y)) =
-          (1 / 2 + Real.goldenConj / 2) * x ^ 2 + (-Real.goldenConj / 2) * y ^ 2 +
-          (-1 - 2 * Real.goldenConj) * (x + y) ^ 2 := by unfold Q; rw [mul_pow, hc2]; ring
-      linarith [mul_nonneg (show 0 ≤ 1 / 2 + Real.goldenConj / 2 by linarith) (sq_nonneg x),
-        mul_nonneg (show 0 ≤ -Real.goldenConj / 2 by linarith) (sq_nonneg y),
-        mul_nonneg (show 0 ≤ -1 - 2 * Real.goldenConj by linarith) (sq_nonneg (x + y))]
-    have hQ_le : ∀ m, Q (d (m + 1)) (d (m + 2)) ≤ Q (d 1) (d 2) := fun m => by
+    have hcube : Real.sqrt 5 ^ 3 = 5 * Real.sqrt 5 := by rw [pow_succ, hsq]
+    have bound (m : ℕ) : Q (d (m+1)) (d (m+2)) < 3/4 := by
       induction m with
-      | zero => exact le_rfl
+      | zero =>
+        norm_num [Q, d, A, B, Real.goldenRatio]
+        ring_nf
+        rw [hsq, hcube]
+        linarith
       | succ m ih =>
-        rw [show m + 1 + 2 = m + 3 from rfl, hd_rec m, add_comm (d (m + 2)) (d (m + 1))]
-        exact (hQ_step (d (m + 1)) (d (m + 2))).trans ih
-    have hd1 : d 1 = (3 - Real.sqrt 5) / (2 * Real.sqrt 5) := by
-      unfold d; simp only [A, B, Int.cast_one, mul_one, Real.goldenRatio]
-      field_simp [(by linarith : Real.sqrt 5 ≠ 0)]; ring_nf; rw [hsq]; ring
-    have hQ1 : Q (d 1) (d 2) = 7 / 2 * d 1 ^ 2 := by
-      rw [show d 2 = d 1 by simp [d, A, B]]; unfold Q; ring
-    have hlb : 5 / 6 * d (k + 1) ^ 2 ≤ Q (d (k + 1)) (d (k + 2)) := by
-      unfold Q; nlinarith [sq_nonneg (d (k + 1) + 3 * d (k + 2))]
-    have hdsq : d 1 ^ 2 = (3 - Real.sqrt 5) ^ 2 / 20 := by rw [hd1, div_pow, mul_pow, hsq]; ring
-    have hlt : d (k + 1) ^ 2 < (1 / Real.sqrt 5) ^ 2 := by
-      rw [div_pow, one_pow, hsq]; have := hQ_le k; nlinarith [show (3 - Real.sqrt 5) ^ 2 < (9 / 10 : ℝ) ^ 2 by nlinarith]
-    have h2inv : 1 / Real.sqrt 5 + 1 / Real.sqrt 5 < 1 := by rw [← add_div, div_lt_one (by linarith)]; linarith
-    have hdiff : Real.goldenRatio * (A (k + 1) : ℝ) - B (k + 1) = d (k + 1) + 1 / Real.sqrt 5 := by unfold d; ring
-    rw [Int.floor_eq_iff]; constructor <;> nlinarith [show (0 : ℝ) < 1 / Real.sqrt 5 by positivity]
+        have step : d (m+3) = Real.goldenConj * (d (m+1) + d (m+2)) := by
+          unfold d
+          rw [(AB_rel (m+1)).1, (AB_rel m).2, Real.goldenConj]
+          push_cast
+          ring_nf
+          rw [hsq]
+          ring
+        have contract (x y : ℝ) : Q y (Real.goldenConj * (x+y)) = -Real.goldenConj * Q x y := by
+          unfold Q Real.goldenConj Real.goldenRatio
+          ring_nf
+          rw [hsq, hcube]
+          ring
+        rw [show m + 1 + 2 = m + 3 from rfl, step, contract]
+        unfold Real.goldenConj
+        nlinarith
+    have h : d (k+1)^2 < 1 := by
+      have aux := bound k
+      unfold Q at aux
+      have hp : 1 < Real.goldenRatio := by unfold Real.goldenRatio; linarith
+      nlinarith [sq_nonneg (d (k+1) + 2*d (k+2)),
+        mul_nonneg (sub_nonneg.mpr hp.le) (sq_nonneg (d (k+2)))]
+    have hd : d (k+1) = Real.sqrt 5 * (Real.goldenRatio * (A (k+1) : ℝ) - B (k+1)) - 1 := by
+      unfold d Real.goldenRatio
+      ring_nf
+      rw [hsq]
+      ring
+    rw [Int.floor_eq_iff]
+    constructor
+    · apply (mul_le_mul_iff_right₀ (by linarith : 0 < Real.sqrt 5)).mp; nlinarith
+    · apply (mul_lt_mul_iff_right₀ (by linarith : 0 < Real.sqrt 5)).mp; nlinarith
 
 lemma a_eq_A (n : ℕ) : a n = A n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 | 1 => rfl
-    | k + 2 => rw [a, ih (k + 1) (by omega), ih k (by omega), floor_A (k + 1), floor_A k, (AB_rel k).1]
+  induction n using Nat.twoStepInduction with
+  | zero | one => rfl
+  | more k hk hs => rw [a, hs, hk, floor_A, floor_A, (AB_rel k).1]
 
 theorem main_proof : type_of% @OMA.S_oeis_a005908.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
     simp [a_eq_A]; rfl
-  · rw [show (X ^ 5 + X ^ 4 - X ^ 2 - 2 * X + 1) * PowerSeries.mk a =
-        X ^ 5 * PowerSeries.mk a + X ^ 4 * PowerSeries.mk a - X ^ 2 * PowerSeries.mk a -
-        X ^ 1 * PowerSeries.mk a - X ^ 1 * PowerSeries.mk a + PowerSeries.mk a by ring,
-      show (X * (-X ^ 3 - X ^ 2 - X + 1) : PowerSeries ℤ) = -(X ^ 4) - X ^ 3 - X ^ 2 + X by ring]
+  · rw [show (X * (-X ^ 3 - X ^ 2 - X + 1) : PowerSeries ℤ) = -(X ^ 4) - X ^ 3 - X ^ 2 + X by ring]
+    rw [← map_ofNat C 2]
     ext n
-    simp only [map_add, map_sub, map_neg, coeff_X_pow_mul', coeff_X_pow, coeff_X, coeff_mk, a_eq_A]
+    simp only [add_mul, sub_mul, mul_assoc, map_add, map_sub, map_neg, coeff_C_mul, one_mul,
+      coeff_X_pow_mul', coeff_X_pow, coeff_X, coeff_mk, a_eq_A]
     match n with
-    | 0 | 1 | 2 | 3 | 4 => decide
-    | k + 5 =>
-      have hrec : A (k + 5) = 2 * A (k + 4) + A (k + 3) - A (k + 1) - A k := rfl
-      simp
-      linarith
+    | 0 | 1 | 2 | 3 | 4 => norm_num [A, coeff_succ_X_mul, a_eq_A]
+    | k + 5 => simp [coeff_succ_X_mul, A, a_eq_A]; ring
 
 end OMA.P_oeis_a005908
 

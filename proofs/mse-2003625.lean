@@ -25,11 +25,7 @@ lemma step_nonneg (j : ℕ) (x : ℝ) : 0 ≤ step j x := by
 lemma step_monotone (j : ℕ) : Monotone (step j) := by
   intro x y hxy
   unfold step
-  split_ifs with hx hy
-  · exact le_rfl
-  · exact (hy (le_trans hx hxy)).elim
-  · positivity
-  · exact le_rfl
+  split_ifs <;> first | exact le_rfl | positivity | linarith
 
 lemma perturbation_monotone : Monotone perturbation := by
   intro x y hxy
@@ -51,21 +47,15 @@ lemma threshold_gt (j : ℕ) : j < threshold j := by
 
 lemma spike_lower (j : ℕ) :
     ((j + 1 : ℕ) : ℝ) * (threshold j : ℝ) ≤ perturbation (threshold j : ℝ) := by
-  have hj : j ∈ range (⌊(threshold j : ℝ)⌋₊ + 1) := by
-    simp only [floor_natCast, mem_range]
-    have := threshold_gt j
-    omega
-  have h := single_le_sum (s := range (⌊(threshold j : ℝ)⌋₊ + 1))
-    (fun k _ => step_nonneg k (threshold j : ℝ)) hj
-  simpa [perturbation, step, cast_mul] using h
+  have hj : j ∈ range (threshold j + 1) := mem_range.mpr (by have := threshold_gt j; omega)
+  simpa [perturbation, step] using single_le_sum (fun k _ => step_nonneg k (threshold j)) hj
 
 lemma not_bigO : ¬ g =O[atTop] (fun x : ℝ => x) := by
   intro hg
   obtain ⟨C, hC⟩ := isBigO_iff.mp hg
   obtain ⟨b, hb⟩ := eventually_atTop.mp hC
   obtain ⟨j, hj⟩ := exists_nat_gt (max b C)
-  have hjb : b < (j : ℝ) := lt_of_le_of_lt (le_max_left _ _) hj
-  have hjC : C < (j : ℝ) := lt_of_le_of_lt (le_max_right _ _) hj
+  obtain ⟨hjb, hjC⟩ := max_lt_iff.mp hj
   have hx0 : (0 : ℝ) < threshold j := by dsimp [threshold]; positivity
   have hjx : (j : ℝ) < threshold j := by exact_mod_cast threshold_gt j
   have hbound := hb (threshold j : ℝ) (le_of_lt (lt_trans hjb hjx))
@@ -80,18 +70,8 @@ lemma idx_succ (x : ℝ) (hx : 0 ≤ x) :
     OMA.S_mse_2003625.idx (fun n => n + 1) x = range ⌊x⌋₊ := by
   ext n
   simp only [OMA.S_mse_2003625.idx, mem_filter, mem_range]
-  have hcast : ((n + 1 : ℕ) : ℝ) ≤ x ↔ n + 1 ≤ ⌊x⌋₊ := (le_floor_iff hx).symm
-  rw [hcast]
+  rw [← le_floor_iff hx]
   omega
-
-lemma harmonic_sum (x : ℝ) :
-    (∑ n ∈ range ⌊x⌋₊, (1 : ℝ) / (n + 1 : ℕ)) = (harmonic ⌊x⌋₊ : ℝ) := by
-  simp [harmonic, one_div]
-
-lemma harmonic_lower (x : ℝ) (hx : 0 ≤ x) :
-    Real.log x ≤ ∑ n ∈ range ⌊x⌋₊, (1 : ℝ) / (n + 1 : ℕ) := by
-  rw [harmonic_sum]
-  exact log_le_harmonic_floor x hx
 
 lemma one_step_sum_bound (x : ℝ) (hx : 0 ≤ x) (j : ℕ) :
     (∑ n ∈ range ⌊x⌋₊, step j (x / (n + 1 : ℕ))) ≤ x * (j + 1) := by
@@ -100,11 +80,10 @@ lemma one_step_sum_bound (x : ℝ) (hx : 0 ≤ x) (j : ℕ) :
   let F := (range ⌊x⌋₊).filter (fun n => t ≤ x / (n + 1 : ℕ))
   have hsub : F ⊆ range ⌊x / t⌋₊ := by
     intro n hn
-    have hmul := (le_div_iff₀ (by positivity : (0 : ℝ) < (n + 1 : ℕ))).mp
-      (mem_filter.mp hn).2
-    have hnle : n + 1 ≤ ⌊x / t⌋₊ :=
-      le_floor ((le_div_iff₀ ht).2 (by simpa [mul_comm] using hmul))
-    exact mem_range.mpr (by omega)
+    apply mem_range.mpr
+    apply Nat.le_floor
+    rw [le_div_iff₀ ht, mul_comm, ← le_div_iff₀ (by positivity : (0 : ℝ) < (n + 1 : ℕ))]
+    exact (mem_filter.mp hn).2
   have hcard : F.card ≤ ⌊x / t⌋₊ := by simpa using card_le_card hsub
   have hcount : (F.card : ℝ) ≤ x / t :=
     (cast_le.mpr hcard).trans (floor_le (div_nonneg hx ht.le))
@@ -124,28 +103,16 @@ lemma error_sum_bound (x : ℝ) (hx : 0 ≤ x) :
     exact_mod_cast (le_add_left 1 n)
   calc
     _ ≤ ∑ n ∈ range ⌊x⌋₊, ∑ j ∈ range (⌊x⌋₊ + 1), step j (x / (n + 1 : ℕ)) := by
-      apply sum_le_sum
-      intro n hn
-      unfold perturbation
-      apply sum_le_sum_of_subset_of_nonneg
-      · apply range_mono
-        exact Nat.add_le_add_right (Nat.floor_mono (hdiv n)) 1
-      · intro j hj hnot
-        exact step_nonneg _ _
-    _ = ∑ j ∈ range (⌊x⌋₊ + 1), ∑ n ∈ range ⌊x⌋₊, step j (x / (n + 1 : ℕ)) := sum_comm
-    _ ≤ ∑ j ∈ range (⌊x⌋₊ + 1), if (threshold j : ℝ) ≤ x then x * (j + 1 : ℕ) else 0 := by
-      apply sum_le_sum
-      intro j hj
-      split_ifs with h
-      · simpa using one_step_sum_bound x hx j
-      · apply le_of_eq
-        apply sum_eq_zero
-        intro n hn
-        simp only [step]
-        rw [if_neg]
-        exact fun h' => h (le_trans h' (hdiv n))
-    _ = x * weights x := by
-      simp [weights, Finset.mul_sum, mul_ite]
+      exact sum_le_sum fun n _ => sum_le_sum_of_subset_of_nonneg
+        (range_mono (Nat.succ_le_succ (Nat.floor_mono (hdiv n)))) (fun _ _ _ => step_nonneg _ _)
+    _ ≤ _ := by
+      rw [sum_comm, weights, Finset.mul_sum]
+      refine sum_le_sum fun j _ => ?_
+      split
+      next h => simpa using one_step_sum_bound x hx j
+      next h =>
+        rw [mul_zero]
+        exact le_of_eq (sum_eq_zero fun n _ => if_neg (fun hn => h (hn.trans (hdiv n))))
 
 noncomputable def active (x : ℝ) : Finset ℕ :=
   (range (⌊x⌋₊ + 1)).filter fun j => (threshold j : ℝ) ≤ x
@@ -189,9 +156,8 @@ lemma weights_littleO_log : weights =o[atTop] Real.log := by
   have hK' : 1 < (K : ℝ) * (ε * Real.log 2) :=
     (div_lt_iff₀ (mul_pos hε hl2)).mp hK
   filter_upwards [eventually_ge_atTop (max 2 (threshold K : ℝ))] with x hx
-  have hx2 : 2 ≤ x := le_trans (le_max_left _ _) hx
-  have hlev : K ≤ level x := active_le_level x K (le_trans (le_max_right _ _) hx)
-  have hlev' : (K : ℝ) ≤ level x := by exact_mod_cast hlev
+  obtain ⟨hx2, hxt⟩ := max_le_iff.mp hx
+  have hlev' : (K : ℝ) ≤ level x := by exact_mod_cast active_le_level x K hxt
   have hlog : ((level x : ℝ) + 1) ^ 3 * Real.log 2 ≤ Real.log x := by
     have ht : (0 : ℝ) < threshold (level x) := by dsimp [threshold]; positivity
     simpa [threshold, Nat.cast_pow, Nat.cast_add, Nat.cast_one, Real.log_pow]
@@ -213,26 +179,19 @@ noncomputable def H (x : ℝ) : ℝ :=
 noncomputable def error (x : ℝ) : ℝ :=
   ∑ n ∈ range ⌊x⌋₊, perturbation (x / (n + 1 : ℕ))
 
-lemma perturbation_nonneg (x : ℝ) : 0 ≤ perturbation x :=
-  sum_nonneg fun j _ => step_nonneg j x
-
-lemma error_nonneg (x : ℝ) : 0 ≤ error x :=
-  sum_nonneg fun n _ => perturbation_nonneg _
-
 lemma error_littleO : error =o[atTop] (fun x => x * H x) := by
   have he : error =O[atTop] (fun x => x * weights x) := by
     apply Asymptotics.IsBigO.of_bound'
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    rw [norm_eq_abs, abs_of_nonneg (error_nonneg x), norm_eq_abs,
-      abs_of_nonneg (mul_nonneg hx (weights_nonneg x))]
-    exact error_sum_bound x hx
+    have h : 0 ≤ error x := sum_nonneg fun n _ => sum_nonneg fun j _ => step_nonneg j _
+    rw [norm_eq_abs, abs_of_nonneg h, norm_eq_abs]
+    exact (error_sum_bound x hx).trans (le_abs_self _)
   have hh : Real.log =O[atTop] H := by
-    apply Asymptotics.IsBigO.of_bound'
+    apply IsBigO.of_bound'
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
-    have hl := log_nonneg hx
-    have hH : Real.log x ≤ H x := harmonic_lower x (by linarith)
-    simpa only [norm_eq_abs, abs_of_nonneg hl,
-      abs_of_nonneg (hl.trans hH)] using hH
+    rw [norm_eq_abs, abs_of_nonneg (log_nonneg hx), norm_eq_abs]
+    apply le_trans _ (le_abs_self _)
+    simpa [H, harmonic, one_div] using log_le_harmonic_floor x (by linarith)
   exact he.trans_isLittleO ((isBigO_refl (fun x : ℝ => x) atTop).mul_isLittleO
     (weights_littleO_log.trans_isBigO hh))
 

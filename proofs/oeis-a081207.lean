@@ -4,13 +4,6 @@ open PowerSeries OMA.S_oeis_a081207
 
 noncomputable abbrev D := d⁄dX ℚ
 
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  rw [← map_ofNat C n, derivative_C]
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
-    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
-  rw [q]; simp; ring
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a081207.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
@@ -20,13 +13,31 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a081207.main := by
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := ((1 + X) * S) * (1 - 2 * X - X ^ 2 - 2 * X ^ 3 + X ^ 4)⁻¹ with e
-  have q : C 2 * D (D A) * X - C 4 * D (D A) * X ^ 2 - C 2 * D (D A) * X ^ 3 - C 4 * D (D A) * X ^ 4 + C 2 * D (D A) * X ^ 5 - C 2 * D A - C 2 * D A * X - C 4 * D A * X ^ 2 - C 14 * D A * X ^ 3 + C 10 * D A * X ^ 4 + C 4 * A - C 4 * A * X - C 2 * A * X ^ 2 + C 6 * A * X ^ 3 =
-      0 := mul_left_cancel₀ (a := (1 - 3 * X - 2 * X ^ 2 + 2 * X ^ 3 + 11 * X ^ 4 + 11 * X ^ 5 + 2 * X ^ 6 - 2 * X ^ 7 - 3 * X ^ 8 + X ^ 9 : ℚ⟦X⟧)) (fun z => by have := congrArg constantCoeff z; simp [map_ofNat] at this) (by
-    have h := o S (1 + X) (A * (1 - 2 * X - X ^ 2 - 2 * X ^ 3 + X ^ 4)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
-    have h2 := congrArg D h
-    simp [s, R, d] at h h2
-    simp only [map_ofNat, map_one]
-    linear_combination (X - 2 * X ^ 2 - X ^ 3 - 2 * X ^ 4 + X ^ 5) * h2 + (-1 + 4 * X + 3 * X ^ 2 + 8 * X ^ 3 - 5 * X ^ 4) * h)
-  have c := congrArg (coeff (k + 3)) q
-  rcases k with _ | _ | k <;> simp [coeff_mul_X_pow', coeff_derivative] at c ⊢ <;> linear_combination 1 / 2 * c
+  set A := ((1 + X) * S) * (1 - 2*X - X^2 - 2*X^3 + X^4)⁻¹
+  have product : A*S = 1+X := by
+    change (1+X)*S*R⁻¹*S = _
+    rw [mul_right_comm, mul_assoc (1+X), ← sq, s, mul_assoc, PowerSeries.mul_inv_cancel, mul_one]
+    simp [R]
+  -- Use the first-order equations for A and S, then eliminate the coefficient of S.
+  have first : 2*R*D A + D R*A = 2*S := by
+    have e := congrArg D product
+    rw [← s]
+    simp at e ⊢
+    linear_combination 2*S*e
+  have d : D 2 = 0 := D.map_natCast 2
+  have second : 2*X * D S - 2*S + 2*(1 - 2*X + 2*X^2 - X^3)*A = 0 := by
+    apply mul_right_cancel₀ (show S ≠ 0 from fun h => by
+      have := congrArg constantCoeff s
+      simp [h,R] at this)
+    have e := congrArg D s
+    simp [R,d] at e
+    rw [add_mul, mul_assoc _ A, product]
+    unfold R at s
+    linear_combination X * e - 2*s
+  simp [R,d] at first
+  have u1 := congrArg (coeff (k+3)) first
+  have u2 := congrArg (coeff (k+3)) second
+  rcases k with _|k <;>
+    simp [sq, sub_mul, add_mul, mul_assoc, ← map_ofNat C, coeff_succ_X_mul,
+      coeff_X_pow_mul', coeff_derivative] at u1 u2 ⊢ <;>
+    first | linear_combination u1 + u2 / 2 | linear_combination ((k+3 : ℚ) * u1 + u2) / 2

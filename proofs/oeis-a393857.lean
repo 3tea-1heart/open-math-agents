@@ -57,12 +57,9 @@ theorem cm_succ {R : Type*} [CommRing R] (m : R) (i : ℕ) :
 theorem pow_rec {R : Type*} [CommRing R] (m : R) (c : ℕ → R) (h0 : c 0 = 0)
     (hs : ∀ i, c (i + 1) = (if i = 0 then 1 else 0) + m * c i) (k n : ℕ) :
     powSeq c (k + 1) (n + 1) = powSeq c k n + m * powSeq c (k + 1) n := by
-  have e1 : powSeq c (k + 1) (n + 1) =
-      ∑ i ∈ Finset.range (n + 1 + 1), c i * powSeq c k (n + 1 - i) := rfl
-  have e2 : powSeq c (k + 1) n = ∑ i ∈ Finset.range (n + 1), c i * powSeq c k (n - i) := rfl
-  rw [e1, e2, Finset.sum_range_succ' (fun i => c i * powSeq c k (n + 1 - i)) (n + 1), h0,
-    zero_mul, add_zero]
-  simp [hs, Nat.add_sub_add_right, add_mul, Finset.sum_add_distrib, mul_assoc, Finset.mul_sum]
+  simp only [powSeq]
+  rw [Finset.sum_range_succ']
+  simp [h0, hs, Nat.add_sub_add_right, add_mul, Finset.sum_add_distrib, mul_assoc, Finset.mul_sum]
 
 theorem cmp_one {R : Type*} [CommRing R] (c : ℕ → R) (n : ℕ) :
     comp (cm (1 : R)) c n = ∑ k ∈ Finset.range n, powSeq c (k + 1) n := by
@@ -89,20 +86,12 @@ theorem cmp_cm {R : Type*} [CommRing R] (m : R) :
   | zero => simp [comp, cm]
   | succ n ih => rw [cmp_cm_succ, ih, cm_succ]
 
-theorem pow_diag {R : Type*} [CommRing R] (g : ℕ → R) (h0 : g 0 = 0) (h1 : g 1 = 1) :
-    ∀ k, powSeq g k k = 1 := by
-  intro k
-  induction k with
-  | zero => simp [powSeq]
-  | succ k ih =>
-    show ∑ i ∈ Finset.range (k + 1 + 1), g i * powSeq g k (k + 1 - i) = 1
-    rw [Finset.sum_eq_single_of_mem 1 (Finset.mem_range.mpr (by omega))]
-    · simp [h1, ih]
-    · intro b hb hb1
-      have hb' := Finset.mem_range.mp hb
-      rcases Nat.eq_zero_or_pos b with hb0 | hbpos
-      · subst hb0; simp [h0]
-      · rw [pow_low g h0 k (k + 1 - b) (by omega), mul_zero]
+theorem pow_diag {R : Type*} [CommRing R] (m : R) :
+    ∀ k, powSeq (cm m) k k = 1
+  | 0 => rfl
+  | k + 1 => by
+    rw [pow_rec m _ rfl (cm_succ m), pow_diag m k,
+        pow_low (cm m) rfl _ _ (Nat.lt_succ_self k), mul_zero, add_zero]
 
 theorem cm_s {R : Type*} [CommRing R] (m : R) (i : ℕ) : cm m (i + 1) = m ^ i := by
   simp [cm]
@@ -137,46 +126,25 @@ theorem inner_val (a : ℕ → ℤ) (m : ℕ)
 theorem cast_eq (a : ℕ → ℤ) (ha0 : a 0 = 0)
     (hc : ∀ n : ℕ, comp a (innerSeq a) n = if n = 1 then 1 else 0) :
     ∀ n, ((a n : ℤ) : ZMod 6) = cm (1 : ZMod 6) n := by
-  have hE : ∀ n, comp (fun i => ((a i : ℤ) : ZMod 6)) (fun i => ((innerSeq a i : ℤ) : ZMod 6)) n
-      = if n = 1 then 1 else 0 := by
-    intro n
-    have hh := congrArg (Int.castRingHom (ZMod 6)) (hc n)
-    rw [cmp_map] at hh
-    simp only [eq_intCast] at hh
-    rw [hh]
-    split_ifs <;> simp
+  let f := Int.castRingHom (ZMod 6)
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    rcases n with _ | m
-    · simp [ha0, cm]
-    · have hag : ∀ j ≤ m, ((a j : ℤ) : ZMod 6) = cm (1 : ZMod 6) j :=
-        fun j hj => ih j (by omega)
-      have hg := inner_val a m hag
-      have hP := pow_congr (fun i => ((innerSeq a i : ℤ) : ZMod 6)) (cm (-1 : ZMod 6)) (m + 1) hg
-      have hd : powSeq (cm (-1 : ZMod 6)) (m + 1) (m + 1) = 1 :=
-        pow_diag _ (cm_zero _) (by simp [cm]) (m + 1)
-      have e1 : comp (fun i => ((a i : ℤ) : ZMod 6)) (fun i => ((innerSeq a i : ℤ) : ZMod 6))
-          (m + 1) = ∑ k ∈ Finset.range (m + 1), ((a k : ℤ) : ZMod 6) *
-            powSeq (fun i => ((innerSeq a i : ℤ) : ZMod 6)) k (m + 1) +
-          ((a (m + 1) : ℤ) : ZMod 6) *
-            powSeq (fun i => ((innerSeq a i : ℤ) : ZMod 6)) (m + 1) (m + 1) :=
-        Finset.sum_range_succ _ _
-      have e2 : comp (cm (1 : ZMod 6)) (cm (-1 : ZMod 6)) (m + 1) =
-          ∑ k ∈ Finset.range (m + 1), cm (1 : ZMod 6) k * powSeq (cm (-1 : ZMod 6)) k (m + 1) +
-          cm (1 : ZMod 6) (m + 1) * powSeq (cm (-1 : ZMod 6)) (m + 1) (m + 1) :=
-        Finset.sum_range_succ _ _
-      have hS : ∑ k ∈ Finset.range (m + 1), ((a k : ℤ) : ZMod 6) *
-            powSeq (fun i => ((innerSeq a i : ℤ) : ZMod 6)) k (m + 1) =
-          ∑ k ∈ Finset.range (m + 1), cm (1 : ZMod 6) k * powSeq (cm (-1 : ZMod 6)) k (m + 1) := by
-        apply Finset.sum_congr rfl
-        intro k hk
-        rw [hag k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), hP k (m + 1) le_rfl]
-      have h1 := hE (m + 1)
-      have h2 := tgt_val (m + 1)
-      rw [hP (m + 1) (m + 1) le_rfl, hd] at e1
-      rw [hd] at e2
-      linear_combination -e1 + e2 + h1 - h2 - hS
+    cases n with
+    | zero => simp [ha0, cm]
+    | succ n =>
+      have h (j : ℕ) (hj : j ≤ n) : f (a j) = cm 1 j := ih j (by omega)
+      have hp (k : ℕ) := pow_congr (fun i => f (innerSeq a i)) (cm (-1)) (n + 1)
+        (inner_val a n h) k (n + 1) le_rfl
+      have e : comp (fun i => f (a i)) (fun i => f (innerSeq a i)) (n + 1) =
+          comp (cm 1) (cm (-1)) (n + 1) := by
+        rw [← cmp_map, hc, tgt_val]
+        split <;> simp
+      simp only [comp, hp] at e
+      rw [Finset.sum_range_succ _ (n + 1), Finset.sum_range_succ _ (n + 1),
+          pow_diag, mul_one, mul_one] at e
+      refine add_left_cancel (e.trans (congrArg (· + cm (1 : ZMod 6) (n + 1)) ?_))
+      exact Finset.sum_congr rfl fun j hj => by rw [h j (Finset.mem_range.mp hj |> Nat.lt_succ_iff.mp)]
 
 end R393857
 

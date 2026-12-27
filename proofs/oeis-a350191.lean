@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a350191
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.FinCases
 
 /-!
 Proof by @wtho704 (statement PR #21848, task-desk DONE #98534), golfed.
@@ -38,11 +38,10 @@ theorem least (s : Finset ℕ) : (∑ x ∈ range #s, x) ≤ ∑ x ∈ s, x ∧
     rw [range_add_one, ← ih.2 (by omega), show a = #s by omega]
 
 theorem key {m : ℕ} {s : Placement} (hs : s ∈ placements (triangle (3 * m))) :
-    #s ≤ 2 * m + 1 ∧ (#s = 2 * m + 1 → ∀ i, s.image (line i) = range (2 * m + 1)) := by
+    (#s : ℕ) ≤ 2 * m + 1 ∧ (#s = 2 * m + 1 → ∀ i, s.image (line i) = range (2 * m + 1)) := by
   obtain ⟨hb, hn⟩ := mP.mp hs
-  have L (i : Fin 3) : (∑ x ∈ range #s, x) ≤ ∑ p ∈ s, line i p ∧
-      ((∑ p ∈ s, line i p) = ∑ x ∈ range #s, x → s.image (line i) = range #s) := by
-    have := least (s.image (line i)); rwa [card_image_of_injOn (hn i), sum_image (hn i)] at this
+  have L (i : Fin 3) := least (s.image (line i))
+  simp only [card_image_of_injOn (hn _), sum_image (hn _)] at L
   have ht : (∑ p ∈ s, line 0 p) + (∑ p ∈ s, line 1 p) + (∑ p ∈ s, line 2 p) = #s * (3 * m) := by
     rw [← sum_add_distrib, ← sum_add_distrib]; exact sum_const_nat fun p hp => mT.mp (hb hp)
   have hd := sum_range_id_mul_two #s
@@ -50,7 +49,7 @@ theorem key {m : ℕ} {s : Placement} (hs : s ∈ placements (triangle (3 * m)))
   refine ⟨?_, fun hc i => hc ▸ (L i).2 ?_⟩
   · by_contra! h
     nlinarith [Nat.mul_lt_mul_of_pos_left (show 2 * m < #s - 1 by omega) (by omega : 0 < #s)]
-  · rw [hc, show 2 * m + 1 - 1 = 2 * m by omega] at hd
+  · rw [hc, Nat.add_sub_cancel] at hd
     have : #s * (3 * m) = 3 * ∑ x ∈ range #s, x := by rw [hc]; nlinarith only [hd]
     obtain rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 := by omega
     all_goals omega
@@ -61,9 +60,8 @@ def rook (m x : ℕ) : Cell :=
 theorem rinj {m x y : ℕ} (hx : x ∈ range (2 * m + 1)) (hy : y ∈ range (2 * m + 1)) (i : Fin 3)
     (h : line i (rook m x) = line i (rook m y)) : rook m x = rook m y := by
   simp only [mem_range] at hx hy
-  obtain rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 := by omega
-  all_goals by_cases h1 : x ≤ m <;> by_cases h2 : y ≤ m <;>
-    simp [line, rook, h1, h2] at h ⊢ <;> omega
+  unfold rook at *
+  fin_cases i <;> split_ifs at * <;> simp [line] at * <;> omega
 
 theorem same (m : ℕ) : maximumPlacements (placements (triangle (3 * m))) =
     (placements (hexagon m)).filter fun s => #s = 2 * m + 1 := by
@@ -77,14 +75,14 @@ theorem same (m : ℕ) : maximumPlacements (placements (triangle (3 * m))) =
       exact rinj hx hy i e
   have hA : #((range (2 * m + 1)).image (rook m)) = 2 * m + 1 := by
     rw [card_image_of_injOn, card_range]
-    intro x hx y hy e
-    have := congrArg (line 0) (rinj hx hy 0 (congrArg (line 0) e))
-    unfold rook at this; split_ifs at this <;> simpa [line] using this
+    intro x _ y _ e
+    unfold rook at e
+    split_ifs at e <;> exact congrArg Prod.fst e
   ext s
   simp only [maximumPlacements, mem_filter, mP, hexagon, subset_iff] at *
   constructor
   · rintro ⟨hs, hmax⟩
-    have hc : #s = 2 * m + 1 := by have := hmax _ A; have := (key (mP.mpr hs)).1; omega
+    have hc := le_antisymm (key (mP.mpr hs)).1 (hA ▸ hmax _ A)
     refine ⟨⟨fun p hp => ⟨hs.1 hp, fun i => ?_⟩, hs.2⟩, hc⟩
     have h := mem_image_of_mem (line i) hp
     rw [(key (mP.mpr hs)).2 hc i, mem_range] at h
