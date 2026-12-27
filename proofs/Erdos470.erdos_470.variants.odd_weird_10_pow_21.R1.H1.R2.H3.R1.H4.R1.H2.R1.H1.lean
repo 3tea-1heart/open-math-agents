@@ -6145,90 +6145,105 @@ private abbrev p449 : Coordinates := [(3,2),(7,1),(11,1)]
 private abbrev blocks86 : List Block :=
   [(7,p256,9,11), (5,p257,15,CaseBound), (5,p258,15,17)]
 
+set_option maxRecDepth 200000 in
 private theorem group86 : BlocksClosed CaseBound blocks86 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks87 : List Block :=
   [(4,p259,19,CaseBound), (4,p260,19,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group87 : BlocksClosed CaseBound blocks87 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks88 : List Block :=
   [(4,p261,19,CaseBound), (4,p262,19,CaseBound), (4,p263,19,CaseBound), (4,p264,19,CaseBound), (4,p265,19,CaseBound), (4,p266,19,CaseBound), (5,p258,19,21), (5,p258,21,27), (5,p258,27,39), (5,p258,39,CaseBound), (5,p267,15,CaseBound), (5,p268,15,CaseBound), (5,p269,15,CaseBound), (5,p270,15,CaseBound), (5,p271,15,CaseBound), (5,p272,15,CaseBound), (5,p273,15,CaseBound), (5,p274,15,CaseBound), (5,p275,15,CaseBound), (6,p276,15,17), (4,p277,21,23), (3,p278,25,27), (3,p278,27,29), (2,p279,31,61), (2,p279,61,121), (2,p279,121,241), (2,p279,241,481), (2,p279,481,961), (2,p279,961,1921), (2,p279,1921,3841), (2,p279,3841,7681), (2,p279,7681,15361), (2,p279,15361,30721), (2,p279,30721,61441)]
 
+set_option maxRecDepth 200000 in
 private theorem group88 : BlocksClosed CaseBound blocks88 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks89 : List Block :=
   [(2,p279,61441,122881), (2,p279,122881,153601)]
 
+set_option maxRecDepth 200000 in
 private theorem group89 : BlocksClosed CaseBound blocks89 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks90 : List Block :=
   [(2,p279,153601,184321)]
 
+set_option maxRecDepth 200000 in
 private theorem group90 : BlocksClosed CaseBound blocks90 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks91 : List Block :=
   [(2,p279,184321,245761), (2,p279,245761,CaseBound), (3,p278,31,37), (3,p278,37,49), (3,p278,49,CaseBound), (3,p280,25,CaseBound), (3,p281,25,CaseBound), (3,p282,25,CaseBound), (3,p283,25,CaseBound), (3,p284,25,CaseBound), (3,p285,25,CaseBound), (3,p286,25,CaseBound), (4,p277,25,27), (4,p277,27,33), (4,p277,33,45), (4,p277,45,CaseBound), (4,p287,21,CaseBound), (4,p288,21,CaseBound), (4,p289,21,CaseBound), (4,p290,21,CaseBound), (4,p291,21,CaseBound), (4,p292,21,CaseBound), (4,p293,21,CaseBound), (4,p294,21,CaseBound), (5,p295,21,25), (5,p295,25,31), (5,p295,31,43), (5,p295,43,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group91 : BlocksClosed CaseBound blocks91 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks92 : List Block :=
   [(5,p296,19,CaseBound), (5,p297,19,CaseBound), (5,p298,19,CaseBound), (5,p299,19,CaseBound), (5,p300,19,CaseBound), (5,p301,19,CaseBound), (5,p302,19,CaseBound), (5,p303,19,CaseBound), (6,p276,19,25), (6,p276,25,37), (6,p276,37,CaseBound), (6,p304,13,CaseBound), (6,p305,13,CaseBound), (6,p306,13,CaseBound), (6,p307,13,CaseBound), (6,p308,13,CaseBound), (6,p309,13,CaseBound), (6,p310,13,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group92 : BlocksClosed CaseBound blocks92 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks93 : List Block :=
   [(6,p311,13,CaseBound), (6,p312,13,CaseBound), (6,p313,13,CaseBound), (7,p256,13,15), (7,p256,15,21), (7,p256,21,33), (7,p256,33,CaseBound), (7,p314,9,11), (5,p315,15,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group93 : BlocksClosed CaseBound blocks93 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks94 : List Block :=
   [(5,p316,15,21)]
 
+set_option maxRecDepth 200000 in
 private theorem group94 : BlocksClosed CaseBound blocks94 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks95 : List Block :=
   [(5,p316,21,27), (5,p316,27,39), (5,p316,39,CaseBound), (5,p317,15,CaseBound), (5,p318,15,CaseBound), (5,p319,15,CaseBound), (5,p320,15,CaseBound), (5,p321,15,CaseBound), (5,p322,15,CaseBound), (5,p323,15,CaseBound), (5,p324,15,CaseBound), (6,p325,15,19), (6,p325,19,25), (6,p325,25,37), (6,p325,37,CaseBound), (6,p326,13,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group95 : BlocksClosed CaseBound blocks95 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks96 : List Block :=
   [(6,p327,13,CaseBound), (6,p328,13,CaseBound), (6,p329,13,CaseBound), (6,p330,13,CaseBound), (6,p331,13,CaseBound), (6,p332,13,CaseBound), (6,p333,13,CaseBound), (6,p334,13,CaseBound), (7,p314,13,15), (7,p314,15,21), (7,p314,21,33), (7,p314,33,CaseBound), (7,p335,9,11)]
 
+set_option maxRecDepth 200000 in
 private theorem group96 : BlocksClosed CaseBound blocks96 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks97 : List Block :=
   [(6,p336,13,15)]
 
+set_option maxRecDepth 200000 in
 private theorem group97 : BlocksClosed CaseBound blocks97 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks98 : List Block :=
   [(6,p336,15,19), (6,p336,19,25), (6,p336,25,37), (6,p336,37,CaseBound), (6,p337,13,CaseBound), (6,p338,13,CaseBound), (6,p339,13,CaseBound), (6,p340,13,CaseBound), (6,p341,13,CaseBound), (6,p342,13,CaseBound), (6,p343,13,CaseBound), (6,p344,13,CaseBound), (6,p345,13,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group98 : BlocksClosed CaseBound blocks98 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks99 : List Block :=
   [(7,p335,13,15), (7,p335,15,21), (7,p335,21,33), (7,p335,33,CaseBound), (7,p346,9,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group99 : BlocksClosed CaseBound blocks99 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
 private abbrev blocks100 : List Block :=
   [(7,p347,9,CaseBound), (7,p348,9,CaseBound), (7,p349,9,CaseBound), (7,p350,9,CaseBound), (7,p351,9,CaseBound), (7,p352,9,CaseBound), (7,p353,9,CaseBound), (7,p354,9,CaseBound), (7,p355,9,CaseBound), (7,p356,9,CaseBound), (8,p357,9,13), (8,p357,13,17), (8,p357,17,CaseBound), (7,p448,9,11), (6,p449,13,19)]
 
+set_option maxRecDepth 200000 in
 private theorem group100 : BlocksClosed CaseBound blocks100 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
@@ -6275,4 +6290,4 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     decode_tailFits ho _ 7 hpair1 hsub hloL
   have hlen : ((7, n.factorization 7) :: (r, n.factorization r) :: (s, n.factorization s) :: tail.map (fun p => (p, n.factorization p))).length = 8 := by
     have h := primeCoordinates_length n; rw [hsh, List.length_cons, hc] at h; omega
-  exact k7_apply hn ha hprim hn0 (by rw [hsh]; rfl) hfit hlen (by decide : 7 < 9) (by simpa [he3] using threeOrder1)
+  exact k7_apply (fs := [(3, 1)]) hn ha hprim hn0 (by rw [hsh, he3]; rfl) hfit hlen (by decide : 7 < 9) threeOrder1
