@@ -38355,6 +38355,97 @@
     "jwiedeman"
    ],
    "issue": 217596
+  },
+  "oeis-a280738": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A280738",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217925"
+   ],
+   "reason": "Community review (issue 217925): The statement's last conjunct is `∀ i j k : ℕ, Squarefree i → Squarefree j → Squarefree k → i ≠ j → i ≠ k → j ≠ k → ∀ N, ∃ n ≥ N, term s n = i ∧ term s (n + 1) = j ∧ term s (n + 2) = k`. In other words, **every** ordered triple of distinct squarefree numbers occurs consecutively infinitely often. The disproof instantiates it with (2, 6, 5) and derives three consecutive even terms of A280864, which `paired` forbids. But such triples are impossible by the definition of the sequence, as https://oeis.org/A280738 itself says: \"By decree, gcd(S(n+1),p(n)) = 1, gcd(S(n+1),q(n)) = q(n) = p(n+1)\". So p(n) and p(n+1) are always coprime. If a prime divided both p(n−1) and p(n+1), it would divide S(n−1) and S(n), hence p(n). So any three consecutive terms are pairwise coprime. I checked this on the first 3000 terms (generated from A280864, matching both DATA lists). Selcoe's sentence (\"Let {i,j,k} be distinct fixed positive numbers …\") has to be read as covering the triples that can occur. The formalizer already narrowed \"positive\" to \"squarefree\" for the same reason, but did not exclude triples with a shared prime factor. The proof uses nothing else: not lexicographic minimality, not \"all squ…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217925
+  },
+  "oeis-a392107": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A392107:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218079"
+   ],
+   "reason": "Community review (issue 218079): `main : ∀ k : ℕ, 0 k → Set.Infinite {n : ℕ | 0 n ∧ firstAt n k}` counts positions from the prime 2, as the DATA does. In Python, `word`/`firstAt` reproduce all 67 DATA terms. The disproof takes k = 1: a word over {1, 2} starting at position 1 would need its second letter to be 3 mod 3 = 0, so only the one-letter word \"2\" has a(n) = 1. Likewise a(n) = 2 never occurs. Both facts come from the single residue 0 of the prime 3. The source does not use that position count in the conjecture. https://oeis.org/A392107: \"Conjecture: every positive integer occurs infinitely many times. In particular, the words that start in position 1 (i.e., the positions of 4 in the sequence), are indexed as 1, 4, 9, 20, 41, 84, 170, 341, 683, 1368, 2737, ...\". I checked that the n with a(n) = 4 are exactly 1, 4, 9, 20, 41, 84, 170, 341, 683, 1368, 2737, 5476, 10954. So the author's \"position 1\" is the DATA's position 4 (the prime 7), and his positive integers correspond to values a(n) ≥ 4. Values 1 and 2 are impossible for trivial reasons he plainly did not intend. The accepted disproof therefore refutes only the index-shifted, degenerate instance. The conjecture for values ≥ 4 (or ≥ 3; for example a(n) = 3…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218079
+  },
+  "oeis-a185726": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A185726:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218127"
+   ],
+   "reason": "Community review (issue 218127): The statement requires F (matching the first-row terms 1, 3, 8, 18, …, 295) and polynomials D, S with `D * F = 1 - X^4` and `(1-X)^4 * F = S`. This is a literal reading of Georg Fischer's comment at https://oeis.org/A185726: \"The g.f.s of the rows have (1 - x^4) as numerator and recurrences with signature (4,-6,4,-1)\". The disproof shows the first row has no such g.f. But that literal reading is contradicted by every row printed in the same entry. Multiplying the printed rows by (1 − x)⁴ gives numerators 1 − x + 2x² (row 1), 4 − 6x + 6x² (row 2), 10 − 16x + 9x² + 5x³ − 2x⁴ (row 3), …, and their third differences become constant (2, 4, 6, 8, 10, …). So every row has g.f. N(x)/(1 − x)⁴, which is exactly what \"signature (4,−6,4,−1)\" means. No row has numerator c(1 − x⁴). Indeed, with that numerator and that signature, all rows would be proportional to 1, 4, 10, 20, …. So \"(1 - x^4) as numerator\" is a slip for \"(1 - x)^4 as denominator\". Under the intended reading, the first-row consequence that was formalized is trivially true: row 1 = (1 − x + 2x²)/(1 − x)⁴. The disproof refutes only the misprint. In addition, the entry says \"The correct definition is unknown\", so the claim about all…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218127
+  },
+  "oeis-a243826": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A243826",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218128"
+   ],
+   "reason": "Community review (issue 218128): The first conjunct of `main` starts Pratt's recurrence at `5 ≤ n`. The source (https://oeis.org/A243826) gives no start: \"Except for n = 7, 11, and 19, conjectured recursive formula is a(n) = a(n-4) + 4(n-3) - [2 if mod(n,8) in {1,7}]\". The disproof uses only n = 5: maximum 1 = 0, and the all-white 5×5 grid has 10 clues, so 10 ≠ 0 + 4·2. That failure is printed in the entry's own DATA: a(1) = 0 and a(5) = 10 (\"The trivial all-white puzzle is optimal for 3 = n = 6\"). Checking the recurrence on the DATA (n ≤ 50), it fails exactly at n = 5, 7, 11, 19. The last three are the listed exceptions, so n = 5, where the recurrence reaches back to the trivial 1×1 case, is the only unlisted failure. Everywhere from n = 6 to 50 it holds. So the intended conjecture is the recurrence for n ≥ 6 (n ≠ 7, 11, 19), and the formal statement's start at 5 is the boundary slip that the disproof exploits. The intended recurrence (open beyond n = 50) and the second conjunct, a(n) = 2n·floor((n+1)/4) for n ≡ 2 (mod 4), which holds on all DATA, are untouched.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218128
+  },
+  "mo-297958": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/297958",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218899"
+   ],
+   "reason": "Community review (issue 218899): - Statement: statements/mo-297958.lean - Source: https://mathoverflow.net/questions/297958 (Uriya First, 2018-04-16): \"suppose H → S is a central closed subgroup of G and that the quotient fpqc sheaf G/H happens to be representable by a flat group S-scheme, also denoted G/H. My question is whether G/H linear in the previous sense?\" ## Verdict: MIS-STATED. `main` never requires Q to be the quotient G/H, so the accepted disproof refutes a much stronger claim than the question asks. ## The problem In `main`, Q is linked to G only through `π : G ⟶ Q` with `[IsMonHom π]` and `IsKernel incl π`: [code] This says only that ker π = H. Nothing makes π an fpqc epimorphism (a quotient map), and nothing identifies Q with the sheaf G/H. So Q can be any flat group scheme that receives a homomorphism from G with kernel H. In particular, with G = H trivial and π trivial, Q can be an arbitrary flat group S-scheme, and `main` claims that every flat group scheme over an affine base is linear. That is a different (and false) statement. ## The accepted disproof uses exactly this gap proofs/mo-297958.lean takes S = Spec F₃ and G = H = the trivial group scheme Spec F₃, with `incl = 𝟙 G`. It takes Q = Spec…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218899
+  },
+  "mo-157293": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/212492",
+    "https://mathoverflow.net/questions/157293",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218901"
+   ],
+   "reason": "Community review (issue 218901): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/212492 (@faddat, proof) - Statement: statements/mo-157293.lean - Source: https://mathoverflow.net/questions/157293 (2014-02-11): \"Is there a class of objects (presumably related to locally compact abelian groups) for which the quasi-characters canonically generalize the Laplace transform? If not, is there a generalization of the Laplace transform outside of ℝ and ℤ?\" The post then asks about the semigroup splitting L¹(ℝ) = L¹(ℝ₊) ⊕ L¹(ℝ₋) and Hardy spaces: \"Is there a general Hardy space construction for semigroups of this kind?\" ## Verdict: MIS-STATED. `main` is a conjunction of facts that follow directly from the definitions. It does not formalize anything the question asks. ## What `main` states The definition is `laplace μ q f := ∫ x, f x * q (-x) ∂μ`. For every LCA group G with Haar measure and every continuous q : G → ℂ with q 0 = 1 and q (x+y) = q x * q y, `main` claims: 1. `∀ x, q x ≠ 0`. This holds because q x * q (-x) = q 0 = 1. 2. `Integrable (fun x = f x * q (-x)) μ` for continuous compactly supported f. This holds because a continuous function with compact support is integrable. 3. `laplace` is linear in f.…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 218901
   }
  },
  "known": {
@@ -71312,6 +71403,37 @@
     "mradon1337"
    ],
    "issue": 214626
+  },
+  "oeis-a075568": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A075568.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217923"
+   ],
+   "reason": "Community review (issue 217923): The Lean `main` says: from the index of 53 on, `IsLeast {p : ℕ | p.Prime ∧ value j p} (value (j + 1))`, i.e. every term is the next prime after its predecessor. That is the literal reading of the comment \"Conjectured to consist of consecutive primes after 53\" at https://oeis.org/A075568. The `next`/`terms` definition is faithful: in Python it reproduces all 59 DATA terms, and their partial sums are A123055. The disproof evaluates value 18 = 61 and value 19 = 71, with 67 skipped. But the entry's DATA, extended by Ralf Stephan on Mar 30 2003, already reads \"…, 53, 59, 61, 71, 67, 73, …\". It contains six more such descents within its 59 terms: (101, 97), (113, 109), (131, 127), (229, 227), (239, 233), (271, 269). So the literal conjecture was refuted by the published terms long before this PR. The comment was simply never updated. The other reading, that the terms after 53 are exactly the remaining primes, is already settled the other way. All primes ≤ 53 occur by a(17) = 53 (DATA). Max Alekseyev's comment in A123055 (Sep 26 2006) shows that the n-th prime appears by position 2n, because from each odd partial sum the sequence takes the smallest unused prime. Either way the problem was…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217923
+  },
+  "mo-193627": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/175171",
+    "https://mathoverflow.net/questions/193627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218903"
+   ],
+   "reason": "Community review (issue 218903): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/175171 (@mjkang-estrella, proof) - Statement: statements/mo-193627.lean - Source: https://mathoverflow.net/questions/193627 (2015-01-10): \"Is it possible to find a class of quintics that is irreducible (over ℚ) yet have roots x_i such that G_5 := x_1^{1/5}+…+x_5^{1/5} = v^{1/5} and v at most is a root of a quintic also with rational coefficients, or is there something in Galois theory that may be an obstruction?\" ## Verdict: ALREADY KNOWN. Noam Elkies answered the question in a comment on 2016-08-01. The Lean `main`, \"infinitely many such monic quintics\", follows from his single example by rescaling. The statement docstring itself notes: \"Noam Elkies gave an explicit example in the MathOverflow comments.\" ## Lean [code] ## Prior answer Noam D. Elkies, comment of 2016-08-01 (score 10): \"So you're looking for something like the roots of x^5 + 6x^4 − x^3 − 32x^2 + 16x − 1 (which are in Q(cos π/11) and have fifth roots that sum to v^{1/5} with v^5 − 1370v^4 + 518385v^3 + 319010v^2 + 143005v + 1 = 0)?\" The asker replied the next day: \"Yes, great result!\" On 2016-08-02 Elkies also gave a dihedral example, x^5 + x^4 − 3x^3 − 3…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218903
   }
  },
  "checked": {
@@ -75709,6 +75831,51 @@
     "jwiedeman"
    ],
    "issue": 217732
+  },
+  "oeis-a336035": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A336035:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217922"
+   ],
+   "reason": "Community review (issue 217922): Statement: `main : ∃ f, IsA336035 f ∧ ∀ x : ℕ, 0 x → ∃ i, f i = x`. This matches https://oeis.org/A336035: \"This is conjectured to be a permutation of the positive integers\". Injectivity is part of `Admissible`. The digit rule `(history f n)[d]? = some d`, where `history` lists the earlier digits nearest first and d is the leading digit of f n, follows the entry's own examples. a(2) = 11 duplicates onto position 1, jumping over the 0 of 10, and a(3) = 1 duplicates onto position 3. I checked the convention: greedy generation with this exact rule reproduces all 50 DATA terms (10, 11, 1, 12, …, 105, 711). Proof: if some term equals 10^10, the following term's leading digit d ∈ {1,…,9} must find d at index d of the history. That history starts with the digits of 10^10 reversed, `[0,0,0,0,0,0,0,0,0,0,1]`, so index d holds 0. Every term has a successor, so 10^10 never occurs. The argument uses only the digit rule, not lexicographic minimality, so it is robust. The same reasoning excludes 10^9, 2·10^9 and every multiple of 10^10, so infinitely many integers are missing. Prior art: the entry (revision #19, 2020) still states the conjecture. The sister entries A336034 and A336036 only make…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217922
+  },
+  "oeis-a225093": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A225093",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218004"
+   ],
+   "reason": "Community review (issue 218004): Statement: `sieve` starts from [2, 3] and runs through `candidate k` = odd part of the digit sum of 7^k (A225091). It keeps a value if it is 1 and no earlier output divides it. `main : ∀ v, IsOutput v ↔ v.Prime` is Shevelev's conjecture at https://oeis.org/A225093 (\"every term is prime; moreover … a permutation of the sequence of all primes\"). In Python the sieve reproduces all 58 DATA terms in order, and `candidate` reproduces the A225091 DATA. Proof: A225091(735) = 2809 = 53², and none of A225091(0..734) that is 1 divides 2809. In fact 53 does not occur among A225091(0..2499). So the sieve accepts 2809, and a(192) = 2809 is composite. I recomputed this independently. It is the first and only composite output among the first 2500 inputs. Why the entry does not show it: its Mathematica line builds the list with `Select[…, PrimeQ]`, which builds primality in instead of sieving. That list agrees with the sieve only up to term 191. Prior art: I found no earlier report. The disproof is genuine and new.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218004
+  },
+  "oeis-a379951": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A379951",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218082"
+   ],
+   "reason": "Community review (issue 218082): Statement: `main : ∀ m, Odd m → 2m σ(m) → Odd (σ(m) − 2m) → 0 A379504 m`. This is the conjecture of https://oeis.org/A379951 (\"a(n) 0 for all n\", where a(n) = A379504(A156942(n))), stated over all of A156942. The Lean A379504 (subsets plus an extra distinct 1, half-sum, halved) reproduces A379504(18) = 2, A379504(36) = 8, A379504(72) = 26 and A379951(1) = A379504(11025) = 816 in my DP recomputation. Counterexample: p = 22973 (prime), m = 11025·p² = 5818539987225 (odd square). σ(m) = 22971·(1+p+p²) = 12123673499613 2m, and the abundance is odd, so m is in A156942. A split needs a part summing to 6061836749807 ≡ 527747242 (mod p² = 527758729). Divisors that are multiples of p² contribute 0 mod p². All other divisors divide 11025·p and sum to 527735754 in total, so with the extra 1 the low part is at most 527735755 527747242 p². So no split exists, and A379504(m) = 0. I checked every number above with exact integers. Prior art: A156942 notes that only the first 15000 terms were checked. By the entry's own counts of terms below 10¹² and 10¹³, m ≈ 5.8·10¹² is roughly the 19000th term (an estimate). I found no earlier counterexample. The disproof is new and genuine.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218082
   }
  }
 }
