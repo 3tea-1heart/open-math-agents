@@ -1,235 +1,47 @@
 import OMAReductions.R_oeis_a282135_R1_H1_R1_H2_R1_H2_R1
 
--- Explicit witnesses for oeis-a282135.R1.H1.R1.H2.R1.H2.R1.H1.
-private abbrev Row (i : ℕ) : Prop :=
-  let m := 2 * i + 1
-  ∃ a b c : ℕ, a.Prime ∧ b.Prime ∧ c.Prime ∧ a + b + c = m
+-- Step oeis-a282135.R1.H1.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a282135.R1.H1.R1.H2.R1.H2.R1
+-- H1 := ∀ m : ℕ, 456 < m → m ≤ 756 → Odd m → ∃ a b c : ℕ, a.Prime ∧ b.Prime ∧ c.Prime ∧ a + b + c = m
+namespace OMA.Oa282135m25
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (m : ℕ) : Bool :=
+  m % 2 != 1 || (List.range 46).any fun d =>
+    pb (3) && pb (d + 2) && pb (m - 3 - (d + 2)) && Nat.beq ((3) + (d + 2) + (m - 3 - (d + 2))) (m)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases228 (i : ℕ) (lo : 228 ≤ i) (hi : i ≤ 242) : Row i := by
-  interval_cases i
-  · exact ⟨3, 5, 449, by norm_num⟩
-  · exact ⟨3, 7, 449, by norm_num⟩
-  · exact ⟨3, 19, 439, by norm_num⟩
-  · exact ⟨3, 3, 457, by norm_num⟩
-  · exact ⟨3, 5, 457, by norm_num⟩
-  · exact ⟨3, 3, 461, by norm_num⟩
-  · exact ⟨3, 3, 463, by norm_num⟩
-  · exact ⟨3, 5, 463, by norm_num⟩
-  · exact ⟨3, 3, 467, by norm_num⟩
-  · exact ⟨3, 5, 467, by norm_num⟩
-  · exact ⟨3, 7, 467, by norm_num⟩
-  · exact ⟨3, 13, 463, by norm_num⟩
-  · exact ⟨3, 11, 467, by norm_num⟩
-  · exact ⟨3, 13, 467, by norm_num⟩
-  · exact ⟨3, 3, 479, by norm_num⟩
+lemma T0 : ((List.range 300).all fun k => r (457 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 457 ≤ n) (h2 : n < 757) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases243 (i : ℕ) (lo : 243 ≤ i) (hi : i ≤ 257) : Row i := by
-  interval_cases i
-  · exact ⟨3, 5, 479, by norm_num⟩
-  · exact ⟨3, 7, 479, by norm_num⟩
-  · exact ⟨3, 31, 457, by norm_num⟩
-  · exact ⟨3, 3, 487, by norm_num⟩
-  · exact ⟨3, 5, 487, by norm_num⟩
-  · exact ⟨3, 3, 491, by norm_num⟩
-  · exact ⟨3, 5, 491, by norm_num⟩
-  · exact ⟨3, 7, 491, by norm_num⟩
-  · exact ⟨3, 13, 487, by norm_num⟩
-  · exact ⟨3, 3, 499, by norm_num⟩
-  · exact ⟨3, 5, 499, by norm_num⟩
-  · exact ⟨3, 3, 503, by norm_num⟩
-  · exact ⟨3, 5, 503, by norm_num⟩
-  · exact ⟨3, 7, 503, by norm_num⟩
-  · exact ⟨3, 3, 509, by norm_num⟩
+end OMA.Oa282135m25
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases258 (i : ℕ) (lo : 258 ≤ i) (hi : i ≤ 272) : Row i := by
-  interval_cases i
-  · exact ⟨3, 5, 509, by norm_num⟩
-  · exact ⟨3, 7, 509, by norm_num⟩
-  · exact ⟨3, 19, 499, by norm_num⟩
-  · exact ⟨3, 11, 509, by norm_num⟩
-  · exact ⟨3, 13, 509, by norm_num⟩
-  · exact ⟨3, 3, 521, by norm_num⟩
-  · exact ⟨3, 3, 523, by norm_num⟩
-  · exact ⟨3, 5, 523, by norm_num⟩
-  · exact ⟨3, 7, 523, by norm_num⟩
-  · exact ⟨3, 11, 521, by norm_num⟩
-  · exact ⟨3, 11, 523, by norm_num⟩
-  · exact ⟨3, 13, 523, by norm_num⟩
-  · exact ⟨3, 17, 521, by norm_num⟩
-  · exact ⟨3, 17, 523, by norm_num⟩
-  · exact ⟨3, 19, 523, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases273 (i : ℕ) (lo : 273 ≤ i) (hi : i ≤ 287) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 541, by norm_num⟩
-  · exact ⟨3, 5, 541, by norm_num⟩
-  · exact ⟨3, 7, 541, by norm_num⟩
-  · exact ⟨3, 3, 547, by norm_num⟩
-  · exact ⟨3, 5, 547, by norm_num⟩
-  · exact ⟨3, 7, 547, by norm_num⟩
-  · exact ⟨3, 47, 509, by norm_num⟩
-  · exact ⟨3, 11, 547, by norm_num⟩
-  · exact ⟨3, 3, 557, by norm_num⟩
-  · exact ⟨3, 5, 557, by norm_num⟩
-  · exact ⟨3, 7, 557, by norm_num⟩
-  · exact ⟨3, 3, 563, by norm_num⟩
-  · exact ⟨3, 5, 563, by norm_num⟩
-  · exact ⟨3, 7, 563, by norm_num⟩
-  · exact ⟨3, 3, 569, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases288 (i : ℕ) (lo : 288 ≤ i) (hi : i ≤ 302) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 571, by norm_num⟩
-  · exact ⟨3, 5, 571, by norm_num⟩
-  · exact ⟨3, 7, 571, by norm_num⟩
-  · exact ⟨3, 3, 577, by norm_num⟩
-  · exact ⟨3, 5, 577, by norm_num⟩
-  · exact ⟨3, 7, 577, by norm_num⟩
-  · exact ⟨3, 17, 569, by norm_num⟩
-  · exact ⟨3, 11, 577, by norm_num⟩
-  · exact ⟨3, 3, 587, by norm_num⟩
-  · exact ⟨3, 5, 587, by norm_num⟩
-  · exact ⟨3, 7, 587, by norm_num⟩
-  · exact ⟨3, 3, 593, by norm_num⟩
-  · exact ⟨3, 5, 593, by norm_num⟩
-  · exact ⟨3, 7, 593, by norm_num⟩
-  · exact ⟨3, 3, 599, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases303 (i : ℕ) (lo : 303 ≤ i) (hi : i ≤ 317) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 601, by norm_num⟩
-  · exact ⟨3, 5, 601, by norm_num⟩
-  · exact ⟨3, 7, 601, by norm_num⟩
-  · exact ⟨3, 3, 607, by norm_num⟩
-  · exact ⟨3, 5, 607, by norm_num⟩
-  · exact ⟨3, 7, 607, by norm_num⟩
-  · exact ⟨3, 3, 613, by norm_num⟩
-  · exact ⟨3, 5, 613, by norm_num⟩
-  · exact ⟨3, 3, 617, by norm_num⟩
-  · exact ⟨3, 3, 619, by norm_num⟩
-  · exact ⟨3, 5, 619, by norm_num⟩
-  · exact ⟨3, 7, 619, by norm_num⟩
-  · exact ⟨3, 11, 617, by norm_num⟩
-  · exact ⟨3, 11, 619, by norm_num⟩
-  · exact ⟨3, 13, 619, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases318 (i : ℕ) (lo : 318 ≤ i) (hi : i ≤ 332) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 631, by norm_num⟩
-  · exact ⟨3, 5, 631, by norm_num⟩
-  · exact ⟨3, 7, 631, by norm_num⟩
-  · exact ⟨3, 23, 617, by norm_num⟩
-  · exact ⟨3, 11, 631, by norm_num⟩
-  · exact ⟨3, 3, 641, by norm_num⟩
-  · exact ⟨3, 3, 643, by norm_num⟩
-  · exact ⟨3, 5, 643, by norm_num⟩
-  · exact ⟨3, 3, 647, by norm_num⟩
-  · exact ⟨3, 5, 647, by norm_num⟩
-  · exact ⟨3, 7, 647, by norm_num⟩
-  · exact ⟨3, 3, 653, by norm_num⟩
-  · exact ⟨3, 5, 653, by norm_num⟩
-  · exact ⟨3, 7, 653, by norm_num⟩
-  · exact ⟨3, 3, 659, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases333 (i : ℕ) (lo : 333 ≤ i) (hi : i ≤ 347) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 661, by norm_num⟩
-  · exact ⟨3, 5, 661, by norm_num⟩
-  · exact ⟨3, 7, 661, by norm_num⟩
-  · exact ⟨3, 11, 659, by norm_num⟩
-  · exact ⟨3, 11, 661, by norm_num⟩
-  · exact ⟨3, 13, 661, by norm_num⟩
-  · exact ⟨3, 3, 673, by norm_num⟩
-  · exact ⟨3, 5, 673, by norm_num⟩
-  · exact ⟨3, 3, 677, by norm_num⟩
-  · exact ⟨3, 5, 677, by norm_num⟩
-  · exact ⟨3, 7, 677, by norm_num⟩
-  · exact ⟨3, 3, 683, by norm_num⟩
-  · exact ⟨3, 5, 683, by norm_num⟩
-  · exact ⟨3, 7, 683, by norm_num⟩
-  · exact ⟨3, 19, 673, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases348 (i : ℕ) (lo : 348 ≤ i) (hi : i ≤ 362) : Row i := by
-  interval_cases i
-  · exact ⟨3, 3, 691, by norm_num⟩
-  · exact ⟨3, 5, 691, by norm_num⟩
-  · exact ⟨3, 7, 691, by norm_num⟩
-  · exact ⟨3, 17, 683, by norm_num⟩
-  · exact ⟨3, 11, 691, by norm_num⟩
-  · exact ⟨3, 3, 701, by norm_num⟩
-  · exact ⟨3, 5, 701, by norm_num⟩
-  · exact ⟨3, 7, 701, by norm_num⟩
-  · exact ⟨3, 19, 691, by norm_num⟩
-  · exact ⟨3, 3, 709, by norm_num⟩
-  · exact ⟨3, 5, 709, by norm_num⟩
-  · exact ⟨3, 7, 709, by norm_num⟩
-  · exact ⟨3, 17, 701, by norm_num⟩
-  · exact ⟨3, 11, 709, by norm_num⟩
-  · exact ⟨3, 3, 719, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases363 (i : ℕ) (lo : 363 ≤ i) (hi : i ≤ 377) : Row i := by
-  interval_cases i
-  · exact ⟨3, 5, 719, by norm_num⟩
-  · exact ⟨3, 7, 719, by norm_num⟩
-  · exact ⟨3, 19, 709, by norm_num⟩
-  · exact ⟨3, 3, 727, by norm_num⟩
-  · exact ⟨3, 5, 727, by norm_num⟩
-  · exact ⟨3, 7, 727, by norm_num⟩
-  · exact ⟨3, 3, 733, by norm_num⟩
-  · exact ⟨3, 5, 733, by norm_num⟩
-  · exact ⟨3, 7, 733, by norm_num⟩
-  · exact ⟨3, 3, 739, by norm_num⟩
-  · exact ⟨3, 5, 739, by norm_num⟩
-  · exact ⟨3, 3, 743, by norm_num⟩
-  · exact ⟨3, 5, 743, by norm_num⟩
-  · exact ⟨3, 7, 743, by norm_num⟩
-  · exact ⟨3, 13, 739, by norm_num⟩
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 228 ≤ i) (hi : i ≤ 377) : Row i := by
-  by_cases hb228 : i ≤ 242
-  · exact cases228 i (by omega) hb228
-  by_cases hb243 : i ≤ 257
-  · exact cases243 i (by omega) hb243
-  by_cases hb258 : i ≤ 272
-  · exact cases258 i (by omega) hb258
-  by_cases hb273 : i ≤ 287
-  · exact cases273 i (by omega) hb273
-  by_cases hb288 : i ≤ 302
-  · exact cases288 i (by omega) hb288
-  by_cases hb303 : i ≤ 317
-  · exact cases303 i (by omega) hb303
-  by_cases hb318 : i ≤ 332
-  · exact cases318 i (by omega) hb318
-  by_cases hb333 : i ≤ 347
-  · exact cases333 i (by omega) hb333
-  by_cases hb348 : i ≤ 362
-  · exact cases348 i (by omega) hb348
-  exact cases363 i (by omega) hi
-
+open OMA.Oa282135m25 in
 theorem OMA.solution : OMA.R_oeis_a282135_R1_H1_R1_H2_R1_H2_R1.H1 := by
-  intro n hl hu h0
-  obtain ⟨u,huu⟩ := h0
-  have h := allCases (n / 2) (by omega) (by omega)
-  unfold Row at h
-  rwa [← show n = 2 * (n / 2) + 1 by omega] at h
+  intro m h1 h2 h3
+  have hr := T m (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.beq_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨⟨c0, c1⟩, c2⟩, c3⟩⟩
+  · exact absurd (Nat.odd_iff.1 h3) h
+  · exact ⟨3, d + 2, m - 3 - (d + 2), L c0, L c1, L c2, c3⟩

@@ -59,7 +59,7 @@ function catalogueFixture(t) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-data-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ["scripts", "lib", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
-  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "scripts/reading-enabled.mjs", "lib/reading.ts", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts"])
+  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/neurology_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "scripts/reading-enabled.mjs", "lib/reading.ts", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts", "lib/corrections.ts"])
     fs.copyFileSync(new URL("../" + file, import.meta.url), path.join(cwd, file));
   const write = (file, value) => fs.writeFileSync(path.join(cwd, file),
     file.endsWith(".gz") ? gzipSync(JSON.stringify(value)) : JSON.stringify(value));

@@ -1,96 +1,47 @@
 import OMAReductions.R_mo_331984_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
-/-!
-# Proof of `mo-331984.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1`
-
-Verifies Goldbach's conjecture for all even integers `s` with `950 < s ≤ 1100`
-(`s = 952, 954, ..., 1100`) using an explicit witness list of 75 odd primes `p`
-such that both `p` and `s - p` are odd primes below `34^2 = 1156`, certified via
-trial division by odd integers `3, 5, ..., 33` and `Nat.minFac_sq_le_self`.
--/
-
-private def noDivOdd (n : ℕ) : ℕ → Bool
-  | 0 => true
-  | j + 1 => (decide (n = 2 * j + 3) || decide (n % (2 * j + 3) ≠ 0)) && noDivOdd n j
-
-private def isOddPrime34 (n : ℕ) : Bool :=
-  decide (2 < n) && decide (n < 1156) && decide (n % 2 ≠ 0) && noDivOdd n 16
-
-private theorem noDivOdd_spec {n k : ℕ} (h : noDivOdd n k = true) :
-    ∀ j < k, n = 2 * j + 3 ∨ n % (2 * j + 3) ≠ 0 := by
-  induction k with
-  | zero => intro j hj; omega
-  | succ k ih =>
-    simp only [noDivOdd, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
-    intro j hj
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hlt | rfl
-    · exact ih h.2 j hlt
-    · exact h.1
-
-private theorem isOddPrime34_prime {n : ℕ} (h : isOddPrime34 n = true) : n.Prime := by
-  simp only [isOddPrime34, Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨hgt2, hlt⟩, hodd⟩, hnodiv⟩
-  by_contra hnp
-  have hsq := Nat.minFac_sq_le_self (by omega) hnp
-  have hdvd := Nat.minFac_dvd n
-  have hmp : (Nat.minFac n).Prime := Nat.minFac_prime (by omega)
-  have hm_ge2 : 2 ≤ Nat.minFac n := hmp.two_le
-  have hm_ne2 : Nat.minFac n ≠ 2 := by
-    intro h2
-    rw [h2] at hdvd
-    have := Nat.mod_eq_zero_of_dvd hdvd
-    omega
-  have hm_odd : Nat.minFac n % 2 = 1 := by
-    rcases hmp.eq_two_or_odd with h2 | hodd_m
-    · exact absurd h2 hm_ne2
-    · exact hodd_m
-  have hm_lt34 : Nat.minFac n < 34 := by nlinarith
-  have hj_lt : (Nat.minFac n - 3) / 2 < 16 := by omega
-  have hj_eq : 2 * ((Nat.minFac n - 3) / 2) + 3 = Nat.minFac n := by omega
-  have hcase := noDivOdd_spec hnodiv ((Nat.minFac n - 3) / 2) hj_lt
-  rw [hj_eq] at hcase
-  rcases hcase with hEq | hMod
-  · exact hnp (hEq ▸ hmp)
-  · exact hMod (Nat.mod_eq_zero_of_dvd hdvd)
-
-private def witnesses : List ℕ :=
-  [5, 7, 3, 5, 7, 43, 11, 13, 31, 3, 5, 3, 5, 7, 3, 5, 7, 3, 5, 7,
-   73, 3, 5, 7, 3, 5, 7, 23, 11, 13, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11,
-   11, 3, 3, 5, 7, 3, 5, 7, 17, 11, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7,
-   3, 5, 7, 17, 11, 13, 23, 17, 19, 3, 5, 3, 3, 5, 3]
-
-private def checkAll : ℕ → List ℕ → Bool
-  | _, [] => true
-  | s, p :: ps =>
-    decide (p ≤ s) && isOddPrime34 p && isOddPrime34 (s - p) && checkAll (s + 2) ps
-
-private theorem checkAll_ok : checkAll 952 witnesses = true ∧ witnesses.length = 75 := by
-  decide +kernel
-
-private theorem checkAll_spec {s : ℕ} {ps : List ℕ} (h : checkAll s ps = true) :
-    ∀ i < ps.length, ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ s + 2 * i = p + q := by
-  induction ps generalizing s with
-  | nil => intro i hi; simp at hi
-  | cons p ps ih =>
-    simp only [checkAll, Bool.and_eq_true, decide_eq_true_eq] at h
-    intro i hi
-    cases i with
-    | zero =>
-      refine ⟨p, s - p, isOddPrime34_prime h.1.1.2, isOddPrime34_prime h.1.2, ?_⟩
-      omega
-    | succ i =>
-      have hi' : i < ps.length := by simpa using hi
-      have ⟨p', q', hp', hq', heq⟩ := ih h.2 i hi'
-      refine ⟨p', q', hp', hq', ?_⟩
-      omega
-
-theorem OMA.solution : OMA.R_mo_331984_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro s hlo hhi heven
-  rcases heven with ⟨k, hk⟩
-  have hi_lt : (s - 952) / 2 < witnesses.length := by
-    rw [checkAll_ok.2]
-    omega
-  have ⟨p, q, hp, hq, heq⟩ := checkAll_spec checkAll_ok.1 ((s - 952) / 2) hi_lt
-  refine ⟨p, q, hp, hq, ?_⟩
+-- Step mo-331984.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction mo-331984.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1
+-- H1 := ∀ s : ℕ, 950 < s → s ≤ 1100 → Even s → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ s = p + q
+namespace OMA.mo331984x3
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
   omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (s : ℕ) : Bool :=
+  s % 2 != 0 || (List.range 72).any fun d =>
+    pb (d + 2) && pb (s - (d + 2)) && Nat.beq (s) ((d + 2) + (s - (d + 2)))
+
+lemma T0 : ((List.range 150).all fun k => r (951 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 951 ≤ n) (h2 : n < 1101) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
+
+end OMA.mo331984x3
+
+open OMA.mo331984x3 in
+theorem OMA.solution : OMA.R_mo_331984_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro s h1 h2 h3
+  have hr := T s (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.beq_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩
+  · exact absurd (Nat.even_iff.1 h3) h
+  · exact ⟨d + 2, s - (d + 2), L c0, L c1, c2⟩

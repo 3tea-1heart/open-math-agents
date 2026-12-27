@@ -16,7 +16,7 @@ lemma sum_Iio {m : ℕ} (j : Fin m) (h : Fin m → ℕ) :
 
 lemma sum_Iio_zero {m : ℕ} (h : Fin (m + 1) → ℕ) : ∑ x ∈ Iio (0 : Fin (m + 1)), h x = 0 := by
   rw [sum_Iio]
-  simp [Fin.not_lt_zero]
+  simp
 
 lemma sum_Iio_succ {m : ℕ} (t : Fin m) (h : Fin (m + 1) → ℕ) :
     ∑ x ∈ Iio t.succ, h x = h 0 + ∑ x ∈ Iio t, h x.succ := by
@@ -189,9 +189,7 @@ lemma a_6 : a 6 = 3387 := by
   omega
 lemma a_7 : a 7 = 12063 := by
   have h := a_rec 1
-  simp only [show 1 + 6 = 7 from rfl, show 1 + 1 = 2 from rfl, show 1 + 2 = 3 from rfl,
-    show 1 + 3 = 4 from rfl, show 1 + 4 = 5 from rfl, show 1 + 5 = 6 from rfl, a_2, a_3, a_4, a_5,
-    a_6] at h
+  norm_num [a_2,a_3,a_4,a_5,a_6] at h
   omega
 
 /-- The second order recurrence: b(m) = a(m + 3) - 3 a(m + 2) - 2 a(m + 1) vanishes, because it
@@ -201,61 +199,19 @@ lemma rec2 : ∀ m, (a (m + 3) : ℤ) = 3 * a (m + 2) + 2 * a (m + 1) := by
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     rcases Nat.lt_or_ge m 5 with hm | hm
-    · interval_cases m
-      · simp [a_1, a_2, a_3]
-      · simp [a_2, a_3, a_4]
-      · simp [a_3, a_4, a_5]
-      · simp [a_4, a_5, a_6]
-      · simp [a_5, a_6, a_7]
-    · obtain ⟨j, rfl⟩ : ∃ j, m = j + 5 := ⟨m - 5, by omega⟩
-      have r0 : (a (j + 8) : ℤ) = 2 * a (j + 3) + 7 * a (j + 4) + 9 * a (j + 5) + 6 * a (j + 6) +
-          a (j + 7) := by exact_mod_cast a_rec (j + 2)
-      have r1 : (a (j + 7) : ℤ) = 2 * a (j + 2) + 7 * a (j + 3) + 9 * a (j + 4) + 6 * a (j + 5) +
-          a (j + 6) := by exact_mod_cast a_rec (j + 1)
-      have r2 : (a (j + 6) : ℤ) = 2 * a (j + 1) + 7 * a (j + 2) + 9 * a (j + 3) + 6 * a (j + 4) +
-          a (j + 5) := by exact_mod_cast a_rec j
+    · interval_cases m <;> norm_num [a_1,a_2,a_3,a_4,a_5,a_6,a_7]
+    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le' hm
+      have r0 := a_rec (j+2)
+      have r1 := a_rec (j+1)
+      have r2 := a_rec j
+      zify at r0 r1 r2
       have i0 := ih j (by omega)
       have i1 := ih (j + 1) (by omega)
       have i2 := ih (j + 2) (by omega)
       have i3 := ih (j + 3) (by omega)
       have i4 := ih (j + 4) (by omega)
-      simp only [show j + 1 + 3 = j + 4 by omega, show j + 1 + 2 = j + 3 by omega,
-        show j + 1 + 1 = j + 2 by omega, show j + 2 + 3 = j + 5 by omega,
-        show j + 2 + 2 = j + 4 by omega, show j + 2 + 1 = j + 3 by omega,
-        show j + 3 + 3 = j + 6 by omega, show j + 3 + 2 = j + 5 by omega,
-        show j + 3 + 1 = j + 4 by omega, show j + 4 + 3 = j + 7 by omega,
-        show j + 4 + 2 = j + 6 by omega, show j + 4 + 1 = j + 5 by omega] at i1 i2 i3 i4
-      rw [show j + 5 + 3 = j + 8 by omega, show j + 5 + 2 = j + 7 by omega,
-        show j + 5 + 1 = j + 6 by omega]
+      simp only [Nat.add_assoc,Nat.reduceAdd] at r0 r1 i1 i2 i3 i4 ⊢
       linear_combination r0 - 3 * r1 - 2 * r2 + 2 * i0 + 7 * i1 + 9 * i2 + 6 * i3 + i4
-
-/-- Barker's g.f. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-    (1 - 3 * X - 2 * X ^ 2) = 3 * X * (2 + X) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - 3 * X - 2 * X ^ 2) = A - A * X ^ 1 * C 3 - A * X ^ 2 * C 2 := by
-    rw [show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3, show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2]
-    ring
-  have e2 : (3 * X * (2 + X) : ℚ⟦X⟧) = X ^ 1 * C 6 + X ^ 2 * C 3 := by
-    rw [show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6, show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | n
-  · simp
-  · simp [a_1]
-  · simp [a_1, a_2]
-    norm_num
-  · have h := rec2 n
-    have hq : (a (n + 3) : ℚ) = 3 * a (n + 2) + 2 * a (n + 1) := by exact_mod_cast h
-    simp only [show ¬ (n + 1 + 1 + 1 = 0) by omega, show 1 ≤ n + 1 + 1 + 1 by omega,
-      show ¬ (n + 1 + 1 + 1 - 1 = 0) by omega, show n + 1 + 1 + 1 - 1 = n + 2 by omega,
-      show 2 ≤ n + 1 + 1 + 1 by omega, show n + 1 + 1 + 1 - 2 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega, show ¬ (n + 2 = 0) by omega, show ¬ (n + 1 + 1 + 1 = 1) by omega,
-      show ¬ (n + 1 + 1 + 1 = 2) by omega, if_false, if_true,
-      show n + 1 + 1 + 1 = n + 3 by omega]
-    linear_combination hq
 
 /-- The closed form of the entry, as a real function of n. -/
 noncomputable def c (n : ℕ) : ℝ :=
@@ -310,15 +266,14 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = 3 * (2 : ℝ) ^ (-2 - (n
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   exact (key m).1
 
-/-- Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 3 * X - 2 * X ^ 2) =
-      3 * X * (2 + X) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) = 3 * (2 : ℝ) ^ (-2 - (n : ℤ)) *
-      ((3 - √17) ^ n * (-5 + √17) + (3 + √17) ^ n * (5 + √17)) / √17 :=
-  ⟨gf, closed⟩
-
 end OMA.S_oeis_a200249
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a200249.main :=
-  OMA.S_oeis_a200249.conjecture
+open PowerSeries OMA.S_oeis_a200249 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a200249.main := by
+  refine ⟨?_, closed⟩
+  ring_nf
+  ext (_|_|_|m) <;>
+    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_1,a_2] <;> try norm_num
+  have h := rec2 m
+  qify at h
+  linear_combination h

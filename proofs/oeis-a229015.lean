@@ -1463,967 +1463,551 @@ private lemma wCount_eq_fast (k : Fin 5) (c1 : Fin (k.1 + 3)) :
   rw [h1, sum_fin_eq_foldl_range ((k.1 + 1) ^ 5) (fun code => if isSurjFast (k.1 + 1) code then inner code else 0)]
   congr 1; funext acc code; dsimp only [inner]; split_ifs <;> simp
 
-private lemma wCount_ok_1_0 : wCountFast 1 0 = 0 := by decide
-private lemma wCount_ok_1_1 : wCountFast 1 1 = 0 := by decide
-private lemma wCount_ok_1_2 : wCountFast 1 2 = 1 := by decide
-private lemma wCount_ok_2_0 : wCountFast 2 0 = 2 := by decide
-private lemma wCount_ok_2_1 : wCountFast 2 1 = 20 := by decide
-private lemma wCount_ok_2_2 : wCountFast 2 2 = 44 := by decide
-private lemma wCount_ok_2_3 : wCountFast 2 3 = 26 := by decide
-private lemma wCount_ok_3_0_p0 : wCountRange 3 0 0 64 = 7 := by decide
-private lemma wCount_ok_3_0_p1 : wCountRange 3 0 64 64 = 13 := by decide
-private lemma wCount_ok_3_0_p2 : wCountRange 3 0 128 64 = 12 := by decide
-private lemma wCount_ok_3_0_p3 : wCountRange 3 0 192 51 = 4 := by decide
+private lemma wcR (a b c d v : ℕ) (h : wCountRange a b c d = v := by decide +kernel) : wCountRange a b c d = v := h
+private lemma wcF (a b v : ℕ) (h : wCountFast a b = v := by decide) : wCountFast a b = v := h
+
+private def wCount_ok_1_0 := wcF 1 0 0
+private def wCount_ok_1_1 := wcF 1 1 0
+private def wCount_ok_1_2 := wcF 1 2 1
+private def wCount_ok_2_0 := wcF 2 0 2
+private def wCount_ok_2_1 := wcF 2 1 20
+private def wCount_ok_2_2 := wcF 2 2 44
+private def wCount_ok_2_3 := wcF 2 3 26
+private lemma extendCount {k c a u : ℕ} (h : wCountRange k c 0 a = u) (b v : ℕ)
+    (p : wCountRange k c a b = v := by decide +kernel) :
+    wCountRange k c 0 (a+b) = u+v := by
+  rw [wCountRange_add, Nat.zero_add, h, p]
+
+private def q30_0 := wcR 3 0 0 64 7
+private def q30_1 := extendCount q30_0 64 13
+private def q30_2 := extendCount q30_1 64 12
+private def q30_3 := extendCount q30_2 51 4
 private lemma wCount_ok_3_0 : wCountFast 3 0 = 36 := by
-  rw [wCountFast_eq_range, show (3 ^ 5 : ℕ) = 243 from rfl]
-  rw [show (243 : ℕ) = 192 + 51 from rfl, wCountRange_add 3 0 0 192 51]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 3 0 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 3 0 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_0_p0, wCount_ok_3_0_p1, wCount_ok_3_0_p2, wCount_ok_3_0_p3]
-private lemma wCount_ok_3_1_p0 : wCountRange 3 1 0 64 = 45 := by decide
-private lemma wCount_ok_3_1_p1 : wCountRange 3 1 64 64 = 63 := by decide
-private lemma wCount_ok_3_1_p2 : wCountRange 3 1 128 64 = 59 := by decide
-private lemma wCount_ok_3_1_p3 : wCountRange 3 1 192 51 = 31 := by decide
+  rw [wCountFast_eq_range]
+  exact q30_3
+
+private def q31_0 := wcR 3 1 0 64 45
+private def q31_1 := extendCount q31_0 64 63
+private def q31_2 := extendCount q31_1 64 59
+private def q31_3 := extendCount q31_2 51 31
 private lemma wCount_ok_3_1 : wCountFast 3 1 = 198 := by
-  rw [wCountFast_eq_range, show (3 ^ 5 : ℕ) = 243 from rfl]
-  rw [show (243 : ℕ) = 192 + 51 from rfl, wCountRange_add 3 1 0 192 51]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 3 1 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 3 1 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_1_p0, wCount_ok_3_1_p1, wCount_ok_3_1_p2, wCount_ok_3_1_p3]
-private lemma wCount_ok_3_2_p0 : wCountRange 3 2 0 64 = 96 := by decide
-private lemma wCount_ok_3_2_p1 : wCountRange 3 2 64 64 = 115 := by decide
-private lemma wCount_ok_3_2_p2 : wCountRange 3 2 128 64 = 110 := by decide
-private lemma wCount_ok_3_2_p3 : wCountRange 3 2 192 51 = 71 := by decide
+  rw [wCountFast_eq_range]
+  exact q31_3
+
+private def q32_0 := wcR 3 2 0 64 96
+private def q32_1 := extendCount q32_0 64 115
+private def q32_2 := extendCount q32_1 64 110
+private def q32_3 := extendCount q32_2 51 71
 private lemma wCount_ok_3_2 : wCountFast 3 2 = 392 := by
-  rw [wCountFast_eq_range, show (3 ^ 5 : ℕ) = 243 from rfl]
-  rw [show (243 : ℕ) = 192 + 51 from rfl, wCountRange_add 3 2 0 192 51]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 3 2 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 3 2 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_2_p0, wCount_ok_3_2_p1, wCount_ok_3_2_p2, wCount_ok_3_2_p3]
-private lemma wCount_ok_3_3_p0 : wCountRange 3 3 0 64 = 85 := by decide
-private lemma wCount_ok_3_3_p1 : wCountRange 3 3 64 64 = 93 := by decide
-private lemma wCount_ok_3_3_p2 : wCountRange 3 3 128 64 = 91 := by decide
-private lemma wCount_ok_3_3_p3 : wCountRange 3 3 192 51 = 65 := by decide
+  rw [wCountFast_eq_range]
+  exact q32_3
+
+private def q33_0 := wcR 3 3 0 64 85
+private def q33_1 := extendCount q33_0 64 93
+private def q33_2 := extendCount q33_1 64 91
+private def q33_3 := extendCount q33_2 51 65
 private lemma wCount_ok_3_3 : wCountFast 3 3 = 334 := by
-  rw [wCountFast_eq_range, show (3 ^ 5 : ℕ) = 243 from rfl]
-  rw [show (243 : ℕ) = 192 + 51 from rfl, wCountRange_add 3 3 0 192 51]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 3 3 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 3 3 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_3_p0, wCount_ok_3_3_p1, wCount_ok_3_3_p2, wCount_ok_3_3_p3]
-private lemma wCount_ok_3_4_p0 : wCountRange 3 4 0 64 = 27 := by decide
-private lemma wCount_ok_3_4_p1 : wCountRange 3 4 64 64 = 28 := by decide
-private lemma wCount_ok_3_4_p2 : wCountRange 3 4 128 64 = 28 := by decide
-private lemma wCount_ok_3_4_p3 : wCountRange 3 4 192 51 = 21 := by decide
+  rw [wCountFast_eq_range]
+  exact q33_3
+
+private def q34_0 := wcR 3 4 0 64 27
+private def q34_1 := extendCount q34_0 64 28
+private def q34_2 := extendCount q34_1 64 28
+private def q34_3 := extendCount q34_2 51 21
 private lemma wCount_ok_3_4 : wCountFast 3 4 = 104 := by
-  rw [wCountFast_eq_range, show (3 ^ 5 : ℕ) = 243 from rfl]
-  rw [show (243 : ℕ) = 192 + 51 from rfl, wCountRange_add 3 4 0 192 51]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 3 4 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 3 4 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_3_4_p0, wCount_ok_3_4_p1, wCount_ok_3_4_p2, wCount_ok_3_4_p3]
-private lemma wCount_ok_4_0_p0 : wCountRange 4 0 0 64 = 0 := by decide
-private lemma wCount_ok_4_0_p1 : wCountRange 4 0 64 64 = 5 := by decide
-private lemma wCount_ok_4_0_p2 : wCountRange 4 0 128 64 = 3 := by decide
-private lemma wCount_ok_4_0_p3 : wCountRange 4 0 192 64 = 5 := by decide
-private lemma wCount_ok_4_0_p4 : wCountRange 4 0 256 64 = 8 := by decide
-private lemma wCount_ok_4_0_p5 : wCountRange 4 0 320 64 = 3 := by decide
-private lemma wCount_ok_4_0_p6 : wCountRange 4 0 384 64 = 5 := by decide
-private lemma wCount_ok_4_0_p7 : wCountRange 4 0 448 64 = 5 := by decide
-private lemma wCount_ok_4_0_p8 : wCountRange 4 0 512 64 = 5 := by decide
-private lemma wCount_ok_4_0_p9 : wCountRange 4 0 576 64 = 5 := by decide
-private lemma wCount_ok_4_0_p10 : wCountRange 4 0 640 64 = 3 := by decide
-private lemma wCount_ok_4_0_p11 : wCountRange 4 0 704 64 = 8 := by decide
-private lemma wCount_ok_4_0_p12 : wCountRange 4 0 768 64 = 5 := by decide
-private lemma wCount_ok_4_0_p13 : wCountRange 4 0 832 64 = 3 := by decide
-private lemma wCount_ok_4_0_p14 : wCountRange 4 0 896 64 = 5 := by decide
-private lemma wCount_ok_4_0_p15 : wCountRange 4 0 960 64 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q34_3
+
+private def q40_0 := wcR 4 0 0 64 0
+private def q40_1 := extendCount q40_0 64 5
+private def q40_2 := extendCount q40_1 64 3
+private def q40_3 := extendCount q40_2 64 5
+private def q40_4 := extendCount q40_3 64 8
+private def q40_5 := extendCount q40_4 64 3
+private def q40_6 := extendCount q40_5 64 5
+private def q40_7 := extendCount q40_6 64 5
+private def q40_8 := extendCount q40_7 64 5
+private def q40_9 := extendCount q40_8 64 5
+private def q40_10 := extendCount q40_9 64 3
+private def q40_11 := extendCount q40_10 64 8
+private def q40_12 := extendCount q40_11 64 5
+private def q40_13 := extendCount q40_12 64 3
+private def q40_14 := extendCount q40_13 64 5
+private def q40_15 := extendCount q40_14 64 0
 private lemma wCount_ok_4_0 : wCountFast 4 0 = 68 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 0 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 0 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 0 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 0 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 0 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 0 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 0 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 0 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 0 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 0 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 0 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 0 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 0 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 0 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 0 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_0_p0, wCount_ok_4_0_p1, wCount_ok_4_0_p2, wCount_ok_4_0_p3, wCount_ok_4_0_p4, wCount_ok_4_0_p5, wCount_ok_4_0_p6, wCount_ok_4_0_p7, wCount_ok_4_0_p8, wCount_ok_4_0_p9, wCount_ok_4_0_p10, wCount_ok_4_0_p11, wCount_ok_4_0_p12, wCount_ok_4_0_p13, wCount_ok_4_0_p14, wCount_ok_4_0_p15]
-private lemma wCount_ok_4_1_p0 : wCountRange 4 1 0 64 = 4 := by decide
-private lemma wCount_ok_4_1_p1 : wCountRange 4 1 64 64 = 32 := by decide
-private lemma wCount_ok_4_1_p2 : wCountRange 4 1 128 64 = 20 := by decide
-private lemma wCount_ok_4_1_p3 : wCountRange 4 1 192 64 = 25 := by decide
-private lemma wCount_ok_4_1_p4 : wCountRange 4 1 256 64 = 42 := by decide
-private lemma wCount_ok_4_1_p5 : wCountRange 4 1 320 64 = 16 := by decide
-private lemma wCount_ok_4_1_p6 : wCountRange 4 1 384 64 = 28 := by decide
-private lemma wCount_ok_4_1_p7 : wCountRange 4 1 448 64 = 27 := by decide
-private lemma wCount_ok_4_1_p8 : wCountRange 4 1 512 64 = 27 := by decide
-private lemma wCount_ok_4_1_p9 : wCountRange 4 1 576 64 = 28 := by decide
-private lemma wCount_ok_4_1_p10 : wCountRange 4 1 640 64 = 16 := by decide
-private lemma wCount_ok_4_1_p11 : wCountRange 4 1 704 64 = 42 := by decide
-private lemma wCount_ok_4_1_p12 : wCountRange 4 1 768 64 = 25 := by decide
-private lemma wCount_ok_4_1_p13 : wCountRange 4 1 832 64 = 20 := by decide
-private lemma wCount_ok_4_1_p14 : wCountRange 4 1 896 64 = 32 := by decide
-private lemma wCount_ok_4_1_p15 : wCountRange 4 1 960 64 = 4 := by decide
+  rw [wCountFast_eq_range]
+  exact q40_15
+
+private def q41_0 := wcR 4 1 0 64 4
+private def q41_1 := extendCount q41_0 64 32
+private def q41_2 := extendCount q41_1 64 20
+private def q41_3 := extendCount q41_2 64 25
+private def q41_4 := extendCount q41_3 64 42
+private def q41_5 := extendCount q41_4 64 16
+private def q41_6 := extendCount q41_5 64 28
+private def q41_7 := extendCount q41_6 64 27
+private def q41_8 := extendCount q41_7 64 27
+private def q41_9 := extendCount q41_8 64 28
+private def q41_10 := extendCount q41_9 64 16
+private def q41_11 := extendCount q41_10 64 42
+private def q41_12 := extendCount q41_11 64 25
+private def q41_13 := extendCount q41_12 64 20
+private def q41_14 := extendCount q41_13 64 32
+private def q41_15 := extendCount q41_14 64 4
 private lemma wCount_ok_4_1 : wCountFast 4 1 = 388 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 1 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 1 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 1 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 1 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 1 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 1 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 1 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 1 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 1 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 1 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 1 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 1 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 1 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 1 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 1 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_1_p0, wCount_ok_4_1_p1, wCount_ok_4_1_p2, wCount_ok_4_1_p3, wCount_ok_4_1_p4, wCount_ok_4_1_p5, wCount_ok_4_1_p6, wCount_ok_4_1_p7, wCount_ok_4_1_p8, wCount_ok_4_1_p9, wCount_ok_4_1_p10, wCount_ok_4_1_p11, wCount_ok_4_1_p12, wCount_ok_4_1_p13, wCount_ok_4_1_p14, wCount_ok_4_1_p15]
-private lemma wCount_ok_4_2_p0 : wCountRange 4 2 0 64 = 16 := by decide
-private lemma wCount_ok_4_2_p1 : wCountRange 4 2 64 64 = 78 := by decide
-private lemma wCount_ok_4_2_p2 : wCountRange 4 2 128 64 = 50 := by decide
-private lemma wCount_ok_4_2_p3 : wCountRange 4 2 192 64 = 51 := by decide
-private lemma wCount_ok_4_2_p4 : wCountRange 4 2 256 64 = 88 := by decide
-private lemma wCount_ok_4_2_p5 : wCountRange 4 2 320 64 = 34 := by decide
-private lemma wCount_ok_4_2_p6 : wCountRange 4 2 384 64 = 63 := by decide
-private lemma wCount_ok_4_2_p7 : wCountRange 4 2 448 64 = 58 := by decide
-private lemma wCount_ok_4_2_p8 : wCountRange 4 2 512 64 = 58 := by decide
-private lemma wCount_ok_4_2_p9 : wCountRange 4 2 576 64 = 63 := by decide
-private lemma wCount_ok_4_2_p10 : wCountRange 4 2 640 64 = 34 := by decide
-private lemma wCount_ok_4_2_p11 : wCountRange 4 2 704 64 = 88 := by decide
-private lemma wCount_ok_4_2_p12 : wCountRange 4 2 768 64 = 51 := by decide
-private lemma wCount_ok_4_2_p13 : wCountRange 4 2 832 64 = 50 := by decide
-private lemma wCount_ok_4_2_p14 : wCountRange 4 2 896 64 = 78 := by decide
-private lemma wCount_ok_4_2_p15 : wCountRange 4 2 960 64 = 16 := by decide
+  rw [wCountFast_eq_range]
+  exact q41_15
+
+private def q42_0 := wcR 4 2 0 64 16
+private def q42_1 := extendCount q42_0 64 78
+private def q42_2 := extendCount q42_1 64 50
+private def q42_3 := extendCount q42_2 64 51
+private def q42_4 := extendCount q42_3 64 88
+private def q42_5 := extendCount q42_4 64 34
+private def q42_6 := extendCount q42_5 64 63
+private def q42_7 := extendCount q42_6 64 58
+private def q42_8 := extendCount q42_7 64 58
+private def q42_9 := extendCount q42_8 64 63
+private def q42_10 := extendCount q42_9 64 34
+private def q42_11 := extendCount q42_10 64 88
+private def q42_12 := extendCount q42_11 64 51
+private def q42_13 := extendCount q42_12 64 50
+private def q42_14 := extendCount q42_13 64 78
+private def q42_15 := extendCount q42_14 64 16
 private lemma wCount_ok_4_2 : wCountFast 4 2 = 876 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 2 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 2 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 2 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 2 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 2 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 2 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 2 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 2 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 2 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 2 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 2 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 2 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 2 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 2 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 2 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_2_p0, wCount_ok_4_2_p1, wCount_ok_4_2_p2, wCount_ok_4_2_p3, wCount_ok_4_2_p4, wCount_ok_4_2_p5, wCount_ok_4_2_p6, wCount_ok_4_2_p7, wCount_ok_4_2_p8, wCount_ok_4_2_p9, wCount_ok_4_2_p10, wCount_ok_4_2_p11, wCount_ok_4_2_p12, wCount_ok_4_2_p13, wCount_ok_4_2_p14, wCount_ok_4_2_p15]
-private lemma wCount_ok_4_3_p0 : wCountRange 4 3 0 64 = 24 := by decide
-private lemma wCount_ok_4_3_p1 : wCountRange 4 3 64 64 = 92 := by decide
-private lemma wCount_ok_4_3_p2 : wCountRange 4 3 128 64 = 60 := by decide
-private lemma wCount_ok_4_3_p3 : wCountRange 4 3 192 64 = 53 := by decide
-private lemma wCount_ok_4_3_p4 : wCountRange 4 3 256 64 = 92 := by decide
-private lemma wCount_ok_4_3_p5 : wCountRange 4 3 320 64 = 36 := by decide
-private lemma wCount_ok_4_3_p6 : wCountRange 4 3 384 64 = 71 := by decide
-private lemma wCount_ok_4_3_p7 : wCountRange 4 3 448 64 = 62 := by decide
-private lemma wCount_ok_4_3_p8 : wCountRange 4 3 512 64 = 62 := by decide
-private lemma wCount_ok_4_3_p9 : wCountRange 4 3 576 64 = 71 := by decide
-private lemma wCount_ok_4_3_p10 : wCountRange 4 3 640 64 = 36 := by decide
-private lemma wCount_ok_4_3_p11 : wCountRange 4 3 704 64 = 92 := by decide
-private lemma wCount_ok_4_3_p12 : wCountRange 4 3 768 64 = 53 := by decide
-private lemma wCount_ok_4_3_p13 : wCountRange 4 3 832 64 = 60 := by decide
-private lemma wCount_ok_4_3_p14 : wCountRange 4 3 896 64 = 92 := by decide
-private lemma wCount_ok_4_3_p15 : wCountRange 4 3 960 64 = 24 := by decide
+  rw [wCountFast_eq_range]
+  exact q42_15
+
+private def q43_0 := wcR 4 3 0 64 24
+private def q43_1 := extendCount q43_0 64 92
+private def q43_2 := extendCount q43_1 64 60
+private def q43_3 := extendCount q43_2 64 53
+private def q43_4 := extendCount q43_3 64 92
+private def q43_5 := extendCount q43_4 64 36
+private def q43_6 := extendCount q43_5 64 71
+private def q43_7 := extendCount q43_6 64 62
+private def q43_8 := extendCount q43_7 64 62
+private def q43_9 := extendCount q43_8 64 71
+private def q43_10 := extendCount q43_9 64 36
+private def q43_11 := extendCount q43_10 64 92
+private def q43_12 := extendCount q43_11 64 53
+private def q43_13 := extendCount q43_12 64 60
+private def q43_14 := extendCount q43_13 64 92
+private def q43_15 := extendCount q43_14 64 24
 private lemma wCount_ok_4_3 : wCountFast 4 3 = 980 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 3 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 3 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 3 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 3 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 3 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 3 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 3 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 3 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 3 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 3 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 3 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 3 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 3 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 3 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 3 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_3_p0, wCount_ok_4_3_p1, wCount_ok_4_3_p2, wCount_ok_4_3_p3, wCount_ok_4_3_p4, wCount_ok_4_3_p5, wCount_ok_4_3_p6, wCount_ok_4_3_p7, wCount_ok_4_3_p8, wCount_ok_4_3_p9, wCount_ok_4_3_p10, wCount_ok_4_3_p11, wCount_ok_4_3_p12, wCount_ok_4_3_p13, wCount_ok_4_3_p14, wCount_ok_4_3_p15]
-private lemma wCount_ok_4_4_p0 : wCountRange 4 4 0 64 = 16 := by decide
-private lemma wCount_ok_4_4_p1 : wCountRange 4 4 64 64 = 53 := by decide
-private lemma wCount_ok_4_4_p2 : wCountRange 4 4 128 64 = 35 := by decide
-private lemma wCount_ok_4_4_p3 : wCountRange 4 4 192 64 = 28 := by decide
-private lemma wCount_ok_4_4_p4 : wCountRange 4 4 256 64 = 48 := by decide
-private lemma wCount_ok_4_4_p5 : wCountRange 4 4 320 64 = 19 := by decide
-private lemma wCount_ok_4_4_p6 : wCountRange 4 4 384 64 = 40 := by decide
-private lemma wCount_ok_4_4_p7 : wCountRange 4 4 448 64 = 33 := by decide
-private lemma wCount_ok_4_4_p8 : wCountRange 4 4 512 64 = 33 := by decide
-private lemma wCount_ok_4_4_p9 : wCountRange 4 4 576 64 = 40 := by decide
-private lemma wCount_ok_4_4_p10 : wCountRange 4 4 640 64 = 19 := by decide
-private lemma wCount_ok_4_4_p11 : wCountRange 4 4 704 64 = 48 := by decide
-private lemma wCount_ok_4_4_p12 : wCountRange 4 4 768 64 = 28 := by decide
-private lemma wCount_ok_4_4_p13 : wCountRange 4 4 832 64 = 35 := by decide
-private lemma wCount_ok_4_4_p14 : wCountRange 4 4 896 64 = 53 := by decide
-private lemma wCount_ok_4_4_p15 : wCountRange 4 4 960 64 = 16 := by decide
+  rw [wCountFast_eq_range]
+  exact q43_15
+
+private def q44_0 := wcR 4 4 0 64 16
+private def q44_1 := extendCount q44_0 64 53
+private def q44_2 := extendCount q44_1 64 35
+private def q44_3 := extendCount q44_2 64 28
+private def q44_4 := extendCount q44_3 64 48
+private def q44_5 := extendCount q44_4 64 19
+private def q44_6 := extendCount q44_5 64 40
+private def q44_7 := extendCount q44_6 64 33
+private def q44_8 := extendCount q44_7 64 33
+private def q44_9 := extendCount q44_8 64 40
+private def q44_10 := extendCount q44_9 64 19
+private def q44_11 := extendCount q44_10 64 48
+private def q44_12 := extendCount q44_11 64 28
+private def q44_13 := extendCount q44_12 64 35
+private def q44_14 := extendCount q44_13 64 53
+private def q44_15 := extendCount q44_14 64 16
 private lemma wCount_ok_4_4 : wCountFast 4 4 = 544 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 4 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 4 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 4 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 4 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 4 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 4 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 4 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 4 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 4 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 4 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 4 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 4 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 4 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 4 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 4 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_4_p0, wCount_ok_4_4_p1, wCount_ok_4_4_p2, wCount_ok_4_4_p3, wCount_ok_4_4_p4, wCount_ok_4_4_p5, wCount_ok_4_4_p6, wCount_ok_4_4_p7, wCount_ok_4_4_p8, wCount_ok_4_4_p9, wCount_ok_4_4_p10, wCount_ok_4_4_p11, wCount_ok_4_4_p12, wCount_ok_4_4_p13, wCount_ok_4_4_p14, wCount_ok_4_4_p15]
-private lemma wCount_ok_4_5_p0 : wCountRange 4 5 0 64 = 4 := by decide
-private lemma wCount_ok_4_5_p1 : wCountRange 4 5 64 64 = 12 := by decide
-private lemma wCount_ok_4_5_p2 : wCountRange 4 5 128 64 = 8 := by decide
-private lemma wCount_ok_4_5_p3 : wCountRange 4 5 192 64 = 6 := by decide
-private lemma wCount_ok_4_5_p4 : wCountRange 4 5 256 64 = 10 := by decide
-private lemma wCount_ok_4_5_p5 : wCountRange 4 5 320 64 = 4 := by decide
-private lemma wCount_ok_4_5_p6 : wCountRange 4 5 384 64 = 9 := by decide
-private lemma wCount_ok_4_5_p7 : wCountRange 4 5 448 64 = 7 := by decide
-private lemma wCount_ok_4_5_p8 : wCountRange 4 5 512 64 = 7 := by decide
-private lemma wCount_ok_4_5_p9 : wCountRange 4 5 576 64 = 9 := by decide
-private lemma wCount_ok_4_5_p10 : wCountRange 4 5 640 64 = 4 := by decide
-private lemma wCount_ok_4_5_p11 : wCountRange 4 5 704 64 = 10 := by decide
-private lemma wCount_ok_4_5_p12 : wCountRange 4 5 768 64 = 6 := by decide
-private lemma wCount_ok_4_5_p13 : wCountRange 4 5 832 64 = 8 := by decide
-private lemma wCount_ok_4_5_p14 : wCountRange 4 5 896 64 = 12 := by decide
-private lemma wCount_ok_4_5_p15 : wCountRange 4 5 960 64 = 4 := by decide
+  rw [wCountFast_eq_range]
+  exact q44_15
+
+private def q45_0 := wcR 4 5 0 64 4
+private def q45_1 := extendCount q45_0 64 12
+private def q45_2 := extendCount q45_1 64 8
+private def q45_3 := extendCount q45_2 64 6
+private def q45_4 := extendCount q45_3 64 10
+private def q45_5 := extendCount q45_4 64 4
+private def q45_6 := extendCount q45_5 64 9
+private def q45_7 := extendCount q45_6 64 7
+private def q45_8 := extendCount q45_7 64 7
+private def q45_9 := extendCount q45_8 64 9
+private def q45_10 := extendCount q45_9 64 4
+private def q45_11 := extendCount q45_10 64 10
+private def q45_12 := extendCount q45_11 64 6
+private def q45_13 := extendCount q45_12 64 8
+private def q45_14 := extendCount q45_13 64 12
+private def q45_15 := extendCount q45_14 64 4
 private lemma wCount_ok_4_5 : wCountFast 4 5 = 120 := by
-  rw [wCountFast_eq_range, show (4 ^ 5 : ℕ) = 1024 from rfl]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 4 5 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 4 5 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 4 5 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 4 5 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 4 5 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 4 5 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 4 5 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 4 5 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 4 5 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 4 5 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 4 5 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 4 5 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 4 5 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 4 5 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 4 5 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_4_5_p0, wCount_ok_4_5_p1, wCount_ok_4_5_p2, wCount_ok_4_5_p3, wCount_ok_4_5_p4, wCount_ok_4_5_p5, wCount_ok_4_5_p6, wCount_ok_4_5_p7, wCount_ok_4_5_p8, wCount_ok_4_5_p9, wCount_ok_4_5_p10, wCount_ok_4_5_p11, wCount_ok_4_5_p12, wCount_ok_4_5_p13, wCount_ok_4_5_p14, wCount_ok_4_5_p15]
-private lemma wCount_ok_5_0_p0 : wCountRange 5 0 0 64 = 0 := by decide
-private lemma wCount_ok_5_0_p1 : wCountRange 5 0 64 64 = 0 := by decide
-private lemma wCount_ok_5_0_p2 : wCountRange 5 0 128 64 = 0 := by decide
-private lemma wCount_ok_5_0_p3 : wCountRange 5 0 192 64 = 2 := by decide
-private lemma wCount_ok_5_0_p4 : wCountRange 5 0 256 64 = 1 := by decide
-private lemma wCount_ok_5_0_p5 : wCountRange 5 0 320 64 = 0 := by decide
-private lemma wCount_ok_5_0_p6 : wCountRange 5 0 384 64 = 1 := by decide
-private lemma wCount_ok_5_0_p7 : wCountRange 5 0 448 64 = 0 := by decide
-private lemma wCount_ok_5_0_p8 : wCountRange 5 0 512 64 = 1 := by decide
-private lemma wCount_ok_5_0_p9 : wCountRange 5 0 576 64 = 0 := by decide
-private lemma wCount_ok_5_0_p10 : wCountRange 5 0 640 64 = 1 := by decide
-private lemma wCount_ok_5_0_p11 : wCountRange 5 0 704 64 = 2 := by decide
-private lemma wCount_ok_5_0_p12 : wCountRange 5 0 768 64 = 0 := by decide
-private lemma wCount_ok_5_0_p13 : wCountRange 5 0 832 64 = 0 := by decide
-private lemma wCount_ok_5_0_p14 : wCountRange 5 0 896 64 = 1 := by decide
-private lemma wCount_ok_5_0_p15 : wCountRange 5 0 960 64 = 1 := by decide
-private lemma wCount_ok_5_0_p16 : wCountRange 5 0 1024 64 = 0 := by decide
-private lemma wCount_ok_5_0_p17 : wCountRange 5 0 1088 64 = 1 := by decide
-private lemma wCount_ok_5_0_p18 : wCountRange 5 0 1152 64 = 0 := by decide
-private lemma wCount_ok_5_0_p19 : wCountRange 5 0 1216 64 = 0 := by decide
-private lemma wCount_ok_5_0_p20 : wCountRange 5 0 1280 64 = 1 := by decide
-private lemma wCount_ok_5_0_p21 : wCountRange 5 0 1344 64 = 1 := by decide
-private lemma wCount_ok_5_0_p22 : wCountRange 5 0 1408 64 = 1 := by decide
-private lemma wCount_ok_5_0_p23 : wCountRange 5 0 1472 64 = 1 := by decide
-private lemma wCount_ok_5_0_p24 : wCountRange 5 0 1536 64 = 0 := by decide
-private lemma wCount_ok_5_0_p25 : wCountRange 5 0 1600 64 = 1 := by decide
-private lemma wCount_ok_5_0_p26 : wCountRange 5 0 1664 64 = 1 := by decide
-private lemma wCount_ok_5_0_p27 : wCountRange 5 0 1728 64 = 2 := by decide
-private lemma wCount_ok_5_0_p28 : wCountRange 5 0 1792 64 = 0 := by decide
-private lemma wCount_ok_5_0_p29 : wCountRange 5 0 1856 64 = 0 := by decide
-private lemma wCount_ok_5_0_p30 : wCountRange 5 0 1920 64 = 1 := by decide
-private lemma wCount_ok_5_0_p31 : wCountRange 5 0 1984 64 = 0 := by decide
-private lemma wCount_ok_5_0_p32 : wCountRange 5 0 2048 64 = 1 := by decide
-private lemma wCount_ok_5_0_p33 : wCountRange 5 0 2112 64 = 0 := by decide
-private lemma wCount_ok_5_0_p34 : wCountRange 5 0 2176 64 = 1 := by decide
-private lemma wCount_ok_5_0_p35 : wCountRange 5 0 2240 64 = 0 := by decide
-private lemma wCount_ok_5_0_p36 : wCountRange 5 0 2304 64 = 0 := by decide
-private lemma wCount_ok_5_0_p37 : wCountRange 5 0 2368 64 = 3 := by decide
-private lemma wCount_ok_5_0_p38 : wCountRange 5 0 2432 64 = 0 := by decide
-private lemma wCount_ok_5_0_p39 : wCountRange 5 0 2496 64 = 0 := by decide
-private lemma wCount_ok_5_0_p40 : wCountRange 5 0 2560 64 = 1 := by decide
-private lemma wCount_ok_5_0_p41 : wCountRange 5 0 2624 64 = 0 := by decide
-private lemma wCount_ok_5_0_p42 : wCountRange 5 0 2688 64 = 1 := by decide
-private lemma wCount_ok_5_0_p43 : wCountRange 5 0 2752 64 = 0 := by decide
-private lemma wCount_ok_5_0_p44 : wCountRange 5 0 2816 64 = 1 := by decide
-private lemma wCount_ok_5_0_p45 : wCountRange 5 0 2880 64 = 2 := by decide
-private lemma wCount_ok_5_0_p46 : wCountRange 5 0 2944 64 = 0 := by decide
-private lemma wCount_ok_5_0_p47 : wCountRange 5 0 3008 64 = 0 := by decide
-private lemma wCount_ok_5_0_p48 : wCountRange 5 0 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q45_15
+
+private def q50_0 := wcR 5 0 0 64 0
+private def q50_1 := extendCount q50_0 64 0
+private def q50_2 := extendCount q50_1 64 0
+private def q50_3 := extendCount q50_2 64 2
+private def q50_4 := extendCount q50_3 64 1
+private def q50_5 := extendCount q50_4 64 0
+private def q50_6 := extendCount q50_5 64 1
+private def q50_7 := extendCount q50_6 64 0
+private def q50_8 := extendCount q50_7 64 1
+private def q50_9 := extendCount q50_8 64 0
+private def q50_10 := extendCount q50_9 64 1
+private def q50_11 := extendCount q50_10 64 2
+private def q50_12 := extendCount q50_11 64 0
+private def q50_13 := extendCount q50_12 64 0
+private def q50_14 := extendCount q50_13 64 1
+private def q50_15 := extendCount q50_14 64 1
+private def q50_16 := extendCount q50_15 64 0
+private def q50_17 := extendCount q50_16 64 1
+private def q50_18 := extendCount q50_17 64 0
+private def q50_19 := extendCount q50_18 64 0
+private def q50_20 := extendCount q50_19 64 1
+private def q50_21 := extendCount q50_20 64 1
+private def q50_22 := extendCount q50_21 64 1
+private def q50_23 := extendCount q50_22 64 1
+private def q50_24 := extendCount q50_23 64 0
+private def q50_25 := extendCount q50_24 64 1
+private def q50_26 := extendCount q50_25 64 1
+private def q50_27 := extendCount q50_26 64 2
+private def q50_28 := extendCount q50_27 64 0
+private def q50_29 := extendCount q50_28 64 0
+private def q50_30 := extendCount q50_29 64 1
+private def q50_31 := extendCount q50_30 64 0
+private def q50_32 := extendCount q50_31 64 1
+private def q50_33 := extendCount q50_32 64 0
+private def q50_34 := extendCount q50_33 64 1
+private def q50_35 := extendCount q50_34 64 0
+private def q50_36 := extendCount q50_35 64 0
+private def q50_37 := extendCount q50_36 64 3
+private def q50_38 := extendCount q50_37 64 0
+private def q50_39 := extendCount q50_38 64 0
+private def q50_40 := extendCount q50_39 64 1
+private def q50_41 := extendCount q50_40 64 0
+private def q50_42 := extendCount q50_41 64 1
+private def q50_43 := extendCount q50_42 64 0
+private def q50_44 := extendCount q50_43 64 1
+private def q50_45 := extendCount q50_44 64 2
+private def q50_46 := extendCount q50_45 64 0
+private def q50_47 := extendCount q50_46 64 0
+private def q50_48 := extendCount q50_47 53 0
 private lemma wCount_ok_5_0 : wCountFast 5 0 = 30 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 0 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 0 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 0 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 0 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 0 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 0 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 0 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 0 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 0 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 0 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 0 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 0 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 0 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 0 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 0 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 0 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 0 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 0 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 0 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 0 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 0 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 0 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 0 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 0 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 0 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 0 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 0 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 0 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 0 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 0 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 0 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 0 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 0 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 0 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 0 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 0 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 0 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 0 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 0 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 0 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 0 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 0 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 0 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 0 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 0 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 0 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 0 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 0 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_0_p0, wCount_ok_5_0_p1, wCount_ok_5_0_p2, wCount_ok_5_0_p3, wCount_ok_5_0_p4, wCount_ok_5_0_p5, wCount_ok_5_0_p6, wCount_ok_5_0_p7, wCount_ok_5_0_p8, wCount_ok_5_0_p9, wCount_ok_5_0_p10, wCount_ok_5_0_p11, wCount_ok_5_0_p12, wCount_ok_5_0_p13, wCount_ok_5_0_p14, wCount_ok_5_0_p15, wCount_ok_5_0_p16, wCount_ok_5_0_p17, wCount_ok_5_0_p18, wCount_ok_5_0_p19, wCount_ok_5_0_p20, wCount_ok_5_0_p21, wCount_ok_5_0_p22, wCount_ok_5_0_p23, wCount_ok_5_0_p24, wCount_ok_5_0_p25, wCount_ok_5_0_p26, wCount_ok_5_0_p27, wCount_ok_5_0_p28, wCount_ok_5_0_p29, wCount_ok_5_0_p30, wCount_ok_5_0_p31, wCount_ok_5_0_p32, wCount_ok_5_0_p33, wCount_ok_5_0_p34, wCount_ok_5_0_p35, wCount_ok_5_0_p36, wCount_ok_5_0_p37, wCount_ok_5_0_p38, wCount_ok_5_0_p39, wCount_ok_5_0_p40, wCount_ok_5_0_p41, wCount_ok_5_0_p42, wCount_ok_5_0_p43, wCount_ok_5_0_p44, wCount_ok_5_0_p45, wCount_ok_5_0_p46, wCount_ok_5_0_p47, wCount_ok_5_0_p48]
-private lemma wCount_ok_5_1_p0 : wCountRange 5 1 0 64 = 0 := by decide
-private lemma wCount_ok_5_1_p1 : wCountRange 5 1 64 64 = 0 := by decide
-private lemma wCount_ok_5_1_p2 : wCountRange 5 1 128 64 = 0 := by decide
-private lemma wCount_ok_5_1_p3 : wCountRange 5 1 192 64 = 14 := by decide
-private lemma wCount_ok_5_1_p4 : wCountRange 5 1 256 64 = 7 := by decide
-private lemma wCount_ok_5_1_p5 : wCountRange 5 1 320 64 = 0 := by decide
-private lemma wCount_ok_5_1_p6 : wCountRange 5 1 384 64 = 6 := by decide
-private lemma wCount_ok_5_1_p7 : wCountRange 5 1 448 64 = 0 := by decide
-private lemma wCount_ok_5_1_p8 : wCountRange 5 1 512 64 = 6 := by decide
-private lemma wCount_ok_5_1_p9 : wCountRange 5 1 576 64 = 0 := by decide
-private lemma wCount_ok_5_1_p10 : wCountRange 5 1 640 64 = 6 := by decide
-private lemma wCount_ok_5_1_p11 : wCountRange 5 1 704 64 = 12 := by decide
-private lemma wCount_ok_5_1_p12 : wCountRange 5 1 768 64 = 0 := by decide
-private lemma wCount_ok_5_1_p13 : wCountRange 5 1 832 64 = 1 := by decide
-private lemma wCount_ok_5_1_p14 : wCountRange 5 1 896 64 = 6 := by decide
-private lemma wCount_ok_5_1_p15 : wCountRange 5 1 960 64 = 6 := by decide
-private lemma wCount_ok_5_1_p16 : wCountRange 5 1 1024 64 = 0 := by decide
-private lemma wCount_ok_5_1_p17 : wCountRange 5 1 1088 64 = 6 := by decide
-private lemma wCount_ok_5_1_p18 : wCountRange 5 1 1152 64 = 0 := by decide
-private lemma wCount_ok_5_1_p19 : wCountRange 5 1 1216 64 = 0 := by decide
-private lemma wCount_ok_5_1_p20 : wCountRange 5 1 1280 64 = 6 := by decide
-private lemma wCount_ok_5_1_p21 : wCountRange 5 1 1344 64 = 6 := by decide
-private lemma wCount_ok_5_1_p22 : wCountRange 5 1 1408 64 = 6 := by decide
-private lemma wCount_ok_5_1_p23 : wCountRange 5 1 1472 64 = 6 := by decide
-private lemma wCount_ok_5_1_p24 : wCountRange 5 1 1536 64 = 0 := by decide
-private lemma wCount_ok_5_1_p25 : wCountRange 5 1 1600 64 = 6 := by decide
-private lemma wCount_ok_5_1_p26 : wCountRange 5 1 1664 64 = 6 := by decide
-private lemma wCount_ok_5_1_p27 : wCountRange 5 1 1728 64 = 12 := by decide
-private lemma wCount_ok_5_1_p28 : wCountRange 5 1 1792 64 = 0 := by decide
-private lemma wCount_ok_5_1_p29 : wCountRange 5 1 1856 64 = 0 := by decide
-private lemma wCount_ok_5_1_p30 : wCountRange 5 1 1920 64 = 6 := by decide
-private lemma wCount_ok_5_1_p31 : wCountRange 5 1 1984 64 = 0 := by decide
-private lemma wCount_ok_5_1_p32 : wCountRange 5 1 2048 64 = 6 := by decide
-private lemma wCount_ok_5_1_p33 : wCountRange 5 1 2112 64 = 0 := by decide
-private lemma wCount_ok_5_1_p34 : wCountRange 5 1 2176 64 = 7 := by decide
-private lemma wCount_ok_5_1_p35 : wCountRange 5 1 2240 64 = 0 := by decide
-private lemma wCount_ok_5_1_p36 : wCountRange 5 1 2304 64 = 0 := by decide
-private lemma wCount_ok_5_1_p37 : wCountRange 5 1 2368 64 = 18 := by decide
-private lemma wCount_ok_5_1_p38 : wCountRange 5 1 2432 64 = 0 := by decide
-private lemma wCount_ok_5_1_p39 : wCountRange 5 1 2496 64 = 0 := by decide
-private lemma wCount_ok_5_1_p40 : wCountRange 5 1 2560 64 = 6 := by decide
-private lemma wCount_ok_5_1_p41 : wCountRange 5 1 2624 64 = 0 := by decide
-private lemma wCount_ok_5_1_p42 : wCountRange 5 1 2688 64 = 6 := by decide
-private lemma wCount_ok_5_1_p43 : wCountRange 5 1 2752 64 = 0 := by decide
-private lemma wCount_ok_5_1_p44 : wCountRange 5 1 2816 64 = 7 := by decide
-private lemma wCount_ok_5_1_p45 : wCountRange 5 1 2880 64 = 14 := by decide
-private lemma wCount_ok_5_1_p46 : wCountRange 5 1 2944 64 = 0 := by decide
-private lemma wCount_ok_5_1_p47 : wCountRange 5 1 3008 64 = 0 := by decide
-private lemma wCount_ok_5_1_p48 : wCountRange 5 1 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q50_48
+
+private def q51_0 := wcR 5 1 0 64 0
+private def q51_1 := extendCount q51_0 64 0
+private def q51_2 := extendCount q51_1 64 0
+private def q51_3 := extendCount q51_2 64 14
+private def q51_4 := extendCount q51_3 64 7
+private def q51_5 := extendCount q51_4 64 0
+private def q51_6 := extendCount q51_5 64 6
+private def q51_7 := extendCount q51_6 64 0
+private def q51_8 := extendCount q51_7 64 6
+private def q51_9 := extendCount q51_8 64 0
+private def q51_10 := extendCount q51_9 64 6
+private def q51_11 := extendCount q51_10 64 12
+private def q51_12 := extendCount q51_11 64 0
+private def q51_13 := extendCount q51_12 64 1
+private def q51_14 := extendCount q51_13 64 6
+private def q51_15 := extendCount q51_14 64 6
+private def q51_16 := extendCount q51_15 64 0
+private def q51_17 := extendCount q51_16 64 6
+private def q51_18 := extendCount q51_17 64 0
+private def q51_19 := extendCount q51_18 64 0
+private def q51_20 := extendCount q51_19 64 6
+private def q51_21 := extendCount q51_20 64 6
+private def q51_22 := extendCount q51_21 64 6
+private def q51_23 := extendCount q51_22 64 6
+private def q51_24 := extendCount q51_23 64 0
+private def q51_25 := extendCount q51_24 64 6
+private def q51_26 := extendCount q51_25 64 6
+private def q51_27 := extendCount q51_26 64 12
+private def q51_28 := extendCount q51_27 64 0
+private def q51_29 := extendCount q51_28 64 0
+private def q51_30 := extendCount q51_29 64 6
+private def q51_31 := extendCount q51_30 64 0
+private def q51_32 := extendCount q51_31 64 6
+private def q51_33 := extendCount q51_32 64 0
+private def q51_34 := extendCount q51_33 64 7
+private def q51_35 := extendCount q51_34 64 0
+private def q51_36 := extendCount q51_35 64 0
+private def q51_37 := extendCount q51_36 64 18
+private def q51_38 := extendCount q51_37 64 0
+private def q51_39 := extendCount q51_38 64 0
+private def q51_40 := extendCount q51_39 64 6
+private def q51_41 := extendCount q51_40 64 0
+private def q51_42 := extendCount q51_41 64 6
+private def q51_43 := extendCount q51_42 64 0
+private def q51_44 := extendCount q51_43 64 7
+private def q51_45 := extendCount q51_44 64 14
+private def q51_46 := extendCount q51_45 64 0
+private def q51_47 := extendCount q51_46 64 0
+private def q51_48 := extendCount q51_47 53 0
 private lemma wCount_ok_5_1 : wCountFast 5 1 = 188 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 1 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 1 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 1 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 1 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 1 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 1 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 1 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 1 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 1 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 1 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 1 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 1 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 1 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 1 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 1 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 1 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 1 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 1 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 1 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 1 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 1 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 1 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 1 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 1 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 1 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 1 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 1 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 1 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 1 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 1 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 1 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 1 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 1 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 1 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 1 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 1 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 1 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 1 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 1 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 1 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 1 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 1 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 1 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 1 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 1 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 1 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 1 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 1 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_1_p0, wCount_ok_5_1_p1, wCount_ok_5_1_p2, wCount_ok_5_1_p3, wCount_ok_5_1_p4, wCount_ok_5_1_p5, wCount_ok_5_1_p6, wCount_ok_5_1_p7, wCount_ok_5_1_p8, wCount_ok_5_1_p9, wCount_ok_5_1_p10, wCount_ok_5_1_p11, wCount_ok_5_1_p12, wCount_ok_5_1_p13, wCount_ok_5_1_p14, wCount_ok_5_1_p15, wCount_ok_5_1_p16, wCount_ok_5_1_p17, wCount_ok_5_1_p18, wCount_ok_5_1_p19, wCount_ok_5_1_p20, wCount_ok_5_1_p21, wCount_ok_5_1_p22, wCount_ok_5_1_p23, wCount_ok_5_1_p24, wCount_ok_5_1_p25, wCount_ok_5_1_p26, wCount_ok_5_1_p27, wCount_ok_5_1_p28, wCount_ok_5_1_p29, wCount_ok_5_1_p30, wCount_ok_5_1_p31, wCount_ok_5_1_p32, wCount_ok_5_1_p33, wCount_ok_5_1_p34, wCount_ok_5_1_p35, wCount_ok_5_1_p36, wCount_ok_5_1_p37, wCount_ok_5_1_p38, wCount_ok_5_1_p39, wCount_ok_5_1_p40, wCount_ok_5_1_p41, wCount_ok_5_1_p42, wCount_ok_5_1_p43, wCount_ok_5_1_p44, wCount_ok_5_1_p45, wCount_ok_5_1_p46, wCount_ok_5_1_p47, wCount_ok_5_1_p48]
-private lemma wCount_ok_5_2_p0 : wCountRange 5 2 0 64 = 0 := by decide
-private lemma wCount_ok_5_2_p1 : wCountRange 5 2 64 64 = 0 := by decide
-private lemma wCount_ok_5_2_p2 : wCountRange 5 2 128 64 = 0 := by decide
-private lemma wCount_ok_5_2_p3 : wCountRange 5 2 192 64 = 40 := by decide
-private lemma wCount_ok_5_2_p4 : wCountRange 5 2 256 64 = 20 := by decide
-private lemma wCount_ok_5_2_p5 : wCountRange 5 2 320 64 = 0 := by decide
-private lemma wCount_ok_5_2_p6 : wCountRange 5 2 384 64 = 15 := by decide
-private lemma wCount_ok_5_2_p7 : wCountRange 5 2 448 64 = 0 := by decide
-private lemma wCount_ok_5_2_p8 : wCountRange 5 2 512 64 = 15 := by decide
-private lemma wCount_ok_5_2_p9 : wCountRange 5 2 576 64 = 0 := by decide
-private lemma wCount_ok_5_2_p10 : wCountRange 5 2 640 64 = 15 := by decide
-private lemma wCount_ok_5_2_p11 : wCountRange 5 2 704 64 = 30 := by decide
-private lemma wCount_ok_5_2_p12 : wCountRange 5 2 768 64 = 0 := by decide
-private lemma wCount_ok_5_2_p13 : wCountRange 5 2 832 64 = 5 := by decide
-private lemma wCount_ok_5_2_p14 : wCountRange 5 2 896 64 = 15 := by decide
-private lemma wCount_ok_5_2_p15 : wCountRange 5 2 960 64 = 15 := by decide
-private lemma wCount_ok_5_2_p16 : wCountRange 5 2 1024 64 = 0 := by decide
-private lemma wCount_ok_5_2_p17 : wCountRange 5 2 1088 64 = 15 := by decide
-private lemma wCount_ok_5_2_p18 : wCountRange 5 2 1152 64 = 0 := by decide
-private lemma wCount_ok_5_2_p19 : wCountRange 5 2 1216 64 = 0 := by decide
-private lemma wCount_ok_5_2_p20 : wCountRange 5 2 1280 64 = 15 := by decide
-private lemma wCount_ok_5_2_p21 : wCountRange 5 2 1344 64 = 15 := by decide
-private lemma wCount_ok_5_2_p22 : wCountRange 5 2 1408 64 = 15 := by decide
-private lemma wCount_ok_5_2_p23 : wCountRange 5 2 1472 64 = 15 := by decide
-private lemma wCount_ok_5_2_p24 : wCountRange 5 2 1536 64 = 0 := by decide
-private lemma wCount_ok_5_2_p25 : wCountRange 5 2 1600 64 = 15 := by decide
-private lemma wCount_ok_5_2_p26 : wCountRange 5 2 1664 64 = 15 := by decide
-private lemma wCount_ok_5_2_p27 : wCountRange 5 2 1728 64 = 30 := by decide
-private lemma wCount_ok_5_2_p28 : wCountRange 5 2 1792 64 = 0 := by decide
-private lemma wCount_ok_5_2_p29 : wCountRange 5 2 1856 64 = 0 := by decide
-private lemma wCount_ok_5_2_p30 : wCountRange 5 2 1920 64 = 15 := by decide
-private lemma wCount_ok_5_2_p31 : wCountRange 5 2 1984 64 = 0 := by decide
-private lemma wCount_ok_5_2_p32 : wCountRange 5 2 2048 64 = 15 := by decide
-private lemma wCount_ok_5_2_p33 : wCountRange 5 2 2112 64 = 0 := by decide
-private lemma wCount_ok_5_2_p34 : wCountRange 5 2 2176 64 = 20 := by decide
-private lemma wCount_ok_5_2_p35 : wCountRange 5 2 2240 64 = 0 := by decide
-private lemma wCount_ok_5_2_p36 : wCountRange 5 2 2304 64 = 0 := by decide
-private lemma wCount_ok_5_2_p37 : wCountRange 5 2 2368 64 = 45 := by decide
-private lemma wCount_ok_5_2_p38 : wCountRange 5 2 2432 64 = 0 := by decide
-private lemma wCount_ok_5_2_p39 : wCountRange 5 2 2496 64 = 0 := by decide
-private lemma wCount_ok_5_2_p40 : wCountRange 5 2 2560 64 = 15 := by decide
-private lemma wCount_ok_5_2_p41 : wCountRange 5 2 2624 64 = 0 := by decide
-private lemma wCount_ok_5_2_p42 : wCountRange 5 2 2688 64 = 15 := by decide
-private lemma wCount_ok_5_2_p43 : wCountRange 5 2 2752 64 = 0 := by decide
-private lemma wCount_ok_5_2_p44 : wCountRange 5 2 2816 64 = 20 := by decide
-private lemma wCount_ok_5_2_p45 : wCountRange 5 2 2880 64 = 40 := by decide
-private lemma wCount_ok_5_2_p46 : wCountRange 5 2 2944 64 = 0 := by decide
-private lemma wCount_ok_5_2_p47 : wCountRange 5 2 3008 64 = 0 := by decide
-private lemma wCount_ok_5_2_p48 : wCountRange 5 2 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q51_48
+
+private def q52_0 := wcR 5 2 0 64 0
+private def q52_1 := extendCount q52_0 64 0
+private def q52_2 := extendCount q52_1 64 0
+private def q52_3 := extendCount q52_2 64 40
+private def q52_4 := extendCount q52_3 64 20
+private def q52_5 := extendCount q52_4 64 0
+private def q52_6 := extendCount q52_5 64 15
+private def q52_7 := extendCount q52_6 64 0
+private def q52_8 := extendCount q52_7 64 15
+private def q52_9 := extendCount q52_8 64 0
+private def q52_10 := extendCount q52_9 64 15
+private def q52_11 := extendCount q52_10 64 30
+private def q52_12 := extendCount q52_11 64 0
+private def q52_13 := extendCount q52_12 64 5
+private def q52_14 := extendCount q52_13 64 15
+private def q52_15 := extendCount q52_14 64 15
+private def q52_16 := extendCount q52_15 64 0
+private def q52_17 := extendCount q52_16 64 15
+private def q52_18 := extendCount q52_17 64 0
+private def q52_19 := extendCount q52_18 64 0
+private def q52_20 := extendCount q52_19 64 15
+private def q52_21 := extendCount q52_20 64 15
+private def q52_22 := extendCount q52_21 64 15
+private def q52_23 := extendCount q52_22 64 15
+private def q52_24 := extendCount q52_23 64 0
+private def q52_25 := extendCount q52_24 64 15
+private def q52_26 := extendCount q52_25 64 15
+private def q52_27 := extendCount q52_26 64 30
+private def q52_28 := extendCount q52_27 64 0
+private def q52_29 := extendCount q52_28 64 0
+private def q52_30 := extendCount q52_29 64 15
+private def q52_31 := extendCount q52_30 64 0
+private def q52_32 := extendCount q52_31 64 15
+private def q52_33 := extendCount q52_32 64 0
+private def q52_34 := extendCount q52_33 64 20
+private def q52_35 := extendCount q52_34 64 0
+private def q52_36 := extendCount q52_35 64 0
+private def q52_37 := extendCount q52_36 64 45
+private def q52_38 := extendCount q52_37 64 0
+private def q52_39 := extendCount q52_38 64 0
+private def q52_40 := extendCount q52_39 64 15
+private def q52_41 := extendCount q52_40 64 0
+private def q52_42 := extendCount q52_41 64 15
+private def q52_43 := extendCount q52_42 64 0
+private def q52_44 := extendCount q52_43 64 20
+private def q52_45 := extendCount q52_44 64 40
+private def q52_46 := extendCount q52_45 64 0
+private def q52_47 := extendCount q52_46 64 0
+private def q52_48 := extendCount q52_47 53 0
 private lemma wCount_ok_5_2 : wCountFast 5 2 = 490 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 2 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 2 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 2 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 2 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 2 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 2 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 2 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 2 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 2 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 2 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 2 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 2 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 2 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 2 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 2 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 2 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 2 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 2 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 2 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 2 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 2 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 2 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 2 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 2 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 2 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 2 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 2 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 2 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 2 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 2 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 2 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 2 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 2 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 2 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 2 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 2 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 2 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 2 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 2 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 2 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 2 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 2 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 2 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 2 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 2 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 2 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 2 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 2 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_2_p0, wCount_ok_5_2_p1, wCount_ok_5_2_p2, wCount_ok_5_2_p3, wCount_ok_5_2_p4, wCount_ok_5_2_p5, wCount_ok_5_2_p6, wCount_ok_5_2_p7, wCount_ok_5_2_p8, wCount_ok_5_2_p9, wCount_ok_5_2_p10, wCount_ok_5_2_p11, wCount_ok_5_2_p12, wCount_ok_5_2_p13, wCount_ok_5_2_p14, wCount_ok_5_2_p15, wCount_ok_5_2_p16, wCount_ok_5_2_p17, wCount_ok_5_2_p18, wCount_ok_5_2_p19, wCount_ok_5_2_p20, wCount_ok_5_2_p21, wCount_ok_5_2_p22, wCount_ok_5_2_p23, wCount_ok_5_2_p24, wCount_ok_5_2_p25, wCount_ok_5_2_p26, wCount_ok_5_2_p27, wCount_ok_5_2_p28, wCount_ok_5_2_p29, wCount_ok_5_2_p30, wCount_ok_5_2_p31, wCount_ok_5_2_p32, wCount_ok_5_2_p33, wCount_ok_5_2_p34, wCount_ok_5_2_p35, wCount_ok_5_2_p36, wCount_ok_5_2_p37, wCount_ok_5_2_p38, wCount_ok_5_2_p39, wCount_ok_5_2_p40, wCount_ok_5_2_p41, wCount_ok_5_2_p42, wCount_ok_5_2_p43, wCount_ok_5_2_p44, wCount_ok_5_2_p45, wCount_ok_5_2_p46, wCount_ok_5_2_p47, wCount_ok_5_2_p48]
-private lemma wCount_ok_5_3_p0 : wCountRange 5 3 0 64 = 0 := by decide
-private lemma wCount_ok_5_3_p1 : wCountRange 5 3 64 64 = 0 := by decide
-private lemma wCount_ok_5_3_p2 : wCountRange 5 3 128 64 = 0 := by decide
-private lemma wCount_ok_5_3_p3 : wCountRange 5 3 192 64 = 60 := by decide
-private lemma wCount_ok_5_3_p4 : wCountRange 5 3 256 64 = 30 := by decide
-private lemma wCount_ok_5_3_p5 : wCountRange 5 3 320 64 = 0 := by decide
-private lemma wCount_ok_5_3_p6 : wCountRange 5 3 384 64 = 20 := by decide
-private lemma wCount_ok_5_3_p7 : wCountRange 5 3 448 64 = 0 := by decide
-private lemma wCount_ok_5_3_p8 : wCountRange 5 3 512 64 = 20 := by decide
-private lemma wCount_ok_5_3_p9 : wCountRange 5 3 576 64 = 0 := by decide
-private lemma wCount_ok_5_3_p10 : wCountRange 5 3 640 64 = 20 := by decide
-private lemma wCount_ok_5_3_p11 : wCountRange 5 3 704 64 = 40 := by decide
-private lemma wCount_ok_5_3_p12 : wCountRange 5 3 768 64 = 0 := by decide
-private lemma wCount_ok_5_3_p13 : wCountRange 5 3 832 64 = 10 := by decide
-private lemma wCount_ok_5_3_p14 : wCountRange 5 3 896 64 = 20 := by decide
-private lemma wCount_ok_5_3_p15 : wCountRange 5 3 960 64 = 20 := by decide
-private lemma wCount_ok_5_3_p16 : wCountRange 5 3 1024 64 = 0 := by decide
-private lemma wCount_ok_5_3_p17 : wCountRange 5 3 1088 64 = 20 := by decide
-private lemma wCount_ok_5_3_p18 : wCountRange 5 3 1152 64 = 0 := by decide
-private lemma wCount_ok_5_3_p19 : wCountRange 5 3 1216 64 = 0 := by decide
-private lemma wCount_ok_5_3_p20 : wCountRange 5 3 1280 64 = 20 := by decide
-private lemma wCount_ok_5_3_p21 : wCountRange 5 3 1344 64 = 20 := by decide
-private lemma wCount_ok_5_3_p22 : wCountRange 5 3 1408 64 = 20 := by decide
-private lemma wCount_ok_5_3_p23 : wCountRange 5 3 1472 64 = 20 := by decide
-private lemma wCount_ok_5_3_p24 : wCountRange 5 3 1536 64 = 0 := by decide
-private lemma wCount_ok_5_3_p25 : wCountRange 5 3 1600 64 = 20 := by decide
-private lemma wCount_ok_5_3_p26 : wCountRange 5 3 1664 64 = 20 := by decide
-private lemma wCount_ok_5_3_p27 : wCountRange 5 3 1728 64 = 40 := by decide
-private lemma wCount_ok_5_3_p28 : wCountRange 5 3 1792 64 = 0 := by decide
-private lemma wCount_ok_5_3_p29 : wCountRange 5 3 1856 64 = 0 := by decide
-private lemma wCount_ok_5_3_p30 : wCountRange 5 3 1920 64 = 20 := by decide
-private lemma wCount_ok_5_3_p31 : wCountRange 5 3 1984 64 = 0 := by decide
-private lemma wCount_ok_5_3_p32 : wCountRange 5 3 2048 64 = 20 := by decide
-private lemma wCount_ok_5_3_p33 : wCountRange 5 3 2112 64 = 0 := by decide
-private lemma wCount_ok_5_3_p34 : wCountRange 5 3 2176 64 = 30 := by decide
-private lemma wCount_ok_5_3_p35 : wCountRange 5 3 2240 64 = 0 := by decide
-private lemma wCount_ok_5_3_p36 : wCountRange 5 3 2304 64 = 0 := by decide
-private lemma wCount_ok_5_3_p37 : wCountRange 5 3 2368 64 = 60 := by decide
-private lemma wCount_ok_5_3_p38 : wCountRange 5 3 2432 64 = 0 := by decide
-private lemma wCount_ok_5_3_p39 : wCountRange 5 3 2496 64 = 0 := by decide
-private lemma wCount_ok_5_3_p40 : wCountRange 5 3 2560 64 = 20 := by decide
-private lemma wCount_ok_5_3_p41 : wCountRange 5 3 2624 64 = 0 := by decide
-private lemma wCount_ok_5_3_p42 : wCountRange 5 3 2688 64 = 20 := by decide
-private lemma wCount_ok_5_3_p43 : wCountRange 5 3 2752 64 = 0 := by decide
-private lemma wCount_ok_5_3_p44 : wCountRange 5 3 2816 64 = 30 := by decide
-private lemma wCount_ok_5_3_p45 : wCountRange 5 3 2880 64 = 60 := by decide
-private lemma wCount_ok_5_3_p46 : wCountRange 5 3 2944 64 = 0 := by decide
-private lemma wCount_ok_5_3_p47 : wCountRange 5 3 3008 64 = 0 := by decide
-private lemma wCount_ok_5_3_p48 : wCountRange 5 3 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q52_48
+
+private def q53_0 := wcR 5 3 0 64 0
+private def q53_1 := extendCount q53_0 64 0
+private def q53_2 := extendCount q53_1 64 0
+private def q53_3 := extendCount q53_2 64 60
+private def q53_4 := extendCount q53_3 64 30
+private def q53_5 := extendCount q53_4 64 0
+private def q53_6 := extendCount q53_5 64 20
+private def q53_7 := extendCount q53_6 64 0
+private def q53_8 := extendCount q53_7 64 20
+private def q53_9 := extendCount q53_8 64 0
+private def q53_10 := extendCount q53_9 64 20
+private def q53_11 := extendCount q53_10 64 40
+private def q53_12 := extendCount q53_11 64 0
+private def q53_13 := extendCount q53_12 64 10
+private def q53_14 := extendCount q53_13 64 20
+private def q53_15 := extendCount q53_14 64 20
+private def q53_16 := extendCount q53_15 64 0
+private def q53_17 := extendCount q53_16 64 20
+private def q53_18 := extendCount q53_17 64 0
+private def q53_19 := extendCount q53_18 64 0
+private def q53_20 := extendCount q53_19 64 20
+private def q53_21 := extendCount q53_20 64 20
+private def q53_22 := extendCount q53_21 64 20
+private def q53_23 := extendCount q53_22 64 20
+private def q53_24 := extendCount q53_23 64 0
+private def q53_25 := extendCount q53_24 64 20
+private def q53_26 := extendCount q53_25 64 20
+private def q53_27 := extendCount q53_26 64 40
+private def q53_28 := extendCount q53_27 64 0
+private def q53_29 := extendCount q53_28 64 0
+private def q53_30 := extendCount q53_29 64 20
+private def q53_31 := extendCount q53_30 64 0
+private def q53_32 := extendCount q53_31 64 20
+private def q53_33 := extendCount q53_32 64 0
+private def q53_34 := extendCount q53_33 64 30
+private def q53_35 := extendCount q53_34 64 0
+private def q53_36 := extendCount q53_35 64 0
+private def q53_37 := extendCount q53_36 64 60
+private def q53_38 := extendCount q53_37 64 0
+private def q53_39 := extendCount q53_38 64 0
+private def q53_40 := extendCount q53_39 64 20
+private def q53_41 := extendCount q53_40 64 0
+private def q53_42 := extendCount q53_41 64 20
+private def q53_43 := extendCount q53_42 64 0
+private def q53_44 := extendCount q53_43 64 30
+private def q53_45 := extendCount q53_44 64 60
+private def q53_46 := extendCount q53_45 64 0
+private def q53_47 := extendCount q53_46 64 0
+private def q53_48 := extendCount q53_47 53 0
 private lemma wCount_ok_5_3 : wCountFast 5 3 = 680 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 3 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 3 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 3 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 3 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 3 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 3 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 3 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 3 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 3 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 3 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 3 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 3 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 3 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 3 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 3 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 3 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 3 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 3 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 3 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 3 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 3 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 3 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 3 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 3 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 3 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 3 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 3 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 3 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 3 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 3 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 3 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 3 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 3 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 3 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 3 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 3 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 3 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 3 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 3 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 3 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 3 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 3 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 3 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 3 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 3 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 3 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 3 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 3 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_3_p0, wCount_ok_5_3_p1, wCount_ok_5_3_p2, wCount_ok_5_3_p3, wCount_ok_5_3_p4, wCount_ok_5_3_p5, wCount_ok_5_3_p6, wCount_ok_5_3_p7, wCount_ok_5_3_p8, wCount_ok_5_3_p9, wCount_ok_5_3_p10, wCount_ok_5_3_p11, wCount_ok_5_3_p12, wCount_ok_5_3_p13, wCount_ok_5_3_p14, wCount_ok_5_3_p15, wCount_ok_5_3_p16, wCount_ok_5_3_p17, wCount_ok_5_3_p18, wCount_ok_5_3_p19, wCount_ok_5_3_p20, wCount_ok_5_3_p21, wCount_ok_5_3_p22, wCount_ok_5_3_p23, wCount_ok_5_3_p24, wCount_ok_5_3_p25, wCount_ok_5_3_p26, wCount_ok_5_3_p27, wCount_ok_5_3_p28, wCount_ok_5_3_p29, wCount_ok_5_3_p30, wCount_ok_5_3_p31, wCount_ok_5_3_p32, wCount_ok_5_3_p33, wCount_ok_5_3_p34, wCount_ok_5_3_p35, wCount_ok_5_3_p36, wCount_ok_5_3_p37, wCount_ok_5_3_p38, wCount_ok_5_3_p39, wCount_ok_5_3_p40, wCount_ok_5_3_p41, wCount_ok_5_3_p42, wCount_ok_5_3_p43, wCount_ok_5_3_p44, wCount_ok_5_3_p45, wCount_ok_5_3_p46, wCount_ok_5_3_p47, wCount_ok_5_3_p48]
-private lemma wCount_ok_5_4_p0 : wCountRange 5 4 0 64 = 0 := by decide
-private lemma wCount_ok_5_4_p1 : wCountRange 5 4 64 64 = 0 := by decide
-private lemma wCount_ok_5_4_p2 : wCountRange 5 4 128 64 = 0 := by decide
-private lemma wCount_ok_5_4_p3 : wCountRange 5 4 192 64 = 50 := by decide
-private lemma wCount_ok_5_4_p4 : wCountRange 5 4 256 64 = 25 := by decide
-private lemma wCount_ok_5_4_p5 : wCountRange 5 4 320 64 = 0 := by decide
-private lemma wCount_ok_5_4_p6 : wCountRange 5 4 384 64 = 15 := by decide
-private lemma wCount_ok_5_4_p7 : wCountRange 5 4 448 64 = 0 := by decide
-private lemma wCount_ok_5_4_p8 : wCountRange 5 4 512 64 = 15 := by decide
-private lemma wCount_ok_5_4_p9 : wCountRange 5 4 576 64 = 0 := by decide
-private lemma wCount_ok_5_4_p10 : wCountRange 5 4 640 64 = 15 := by decide
-private lemma wCount_ok_5_4_p11 : wCountRange 5 4 704 64 = 30 := by decide
-private lemma wCount_ok_5_4_p12 : wCountRange 5 4 768 64 = 0 := by decide
-private lemma wCount_ok_5_4_p13 : wCountRange 5 4 832 64 = 10 := by decide
-private lemma wCount_ok_5_4_p14 : wCountRange 5 4 896 64 = 15 := by decide
-private lemma wCount_ok_5_4_p15 : wCountRange 5 4 960 64 = 15 := by decide
-private lemma wCount_ok_5_4_p16 : wCountRange 5 4 1024 64 = 0 := by decide
-private lemma wCount_ok_5_4_p17 : wCountRange 5 4 1088 64 = 15 := by decide
-private lemma wCount_ok_5_4_p18 : wCountRange 5 4 1152 64 = 0 := by decide
-private lemma wCount_ok_5_4_p19 : wCountRange 5 4 1216 64 = 0 := by decide
-private lemma wCount_ok_5_4_p20 : wCountRange 5 4 1280 64 = 15 := by decide
-private lemma wCount_ok_5_4_p21 : wCountRange 5 4 1344 64 = 15 := by decide
-private lemma wCount_ok_5_4_p22 : wCountRange 5 4 1408 64 = 15 := by decide
-private lemma wCount_ok_5_4_p23 : wCountRange 5 4 1472 64 = 15 := by decide
-private lemma wCount_ok_5_4_p24 : wCountRange 5 4 1536 64 = 0 := by decide
-private lemma wCount_ok_5_4_p25 : wCountRange 5 4 1600 64 = 15 := by decide
-private lemma wCount_ok_5_4_p26 : wCountRange 5 4 1664 64 = 15 := by decide
-private lemma wCount_ok_5_4_p27 : wCountRange 5 4 1728 64 = 30 := by decide
-private lemma wCount_ok_5_4_p28 : wCountRange 5 4 1792 64 = 0 := by decide
-private lemma wCount_ok_5_4_p29 : wCountRange 5 4 1856 64 = 0 := by decide
-private lemma wCount_ok_5_4_p30 : wCountRange 5 4 1920 64 = 15 := by decide
-private lemma wCount_ok_5_4_p31 : wCountRange 5 4 1984 64 = 0 := by decide
-private lemma wCount_ok_5_4_p32 : wCountRange 5 4 2048 64 = 15 := by decide
-private lemma wCount_ok_5_4_p33 : wCountRange 5 4 2112 64 = 0 := by decide
-private lemma wCount_ok_5_4_p34 : wCountRange 5 4 2176 64 = 25 := by decide
-private lemma wCount_ok_5_4_p35 : wCountRange 5 4 2240 64 = 0 := by decide
-private lemma wCount_ok_5_4_p36 : wCountRange 5 4 2304 64 = 0 := by decide
-private lemma wCount_ok_5_4_p37 : wCountRange 5 4 2368 64 = 45 := by decide
-private lemma wCount_ok_5_4_p38 : wCountRange 5 4 2432 64 = 0 := by decide
-private lemma wCount_ok_5_4_p39 : wCountRange 5 4 2496 64 = 0 := by decide
-private lemma wCount_ok_5_4_p40 : wCountRange 5 4 2560 64 = 15 := by decide
-private lemma wCount_ok_5_4_p41 : wCountRange 5 4 2624 64 = 0 := by decide
-private lemma wCount_ok_5_4_p42 : wCountRange 5 4 2688 64 = 15 := by decide
-private lemma wCount_ok_5_4_p43 : wCountRange 5 4 2752 64 = 0 := by decide
-private lemma wCount_ok_5_4_p44 : wCountRange 5 4 2816 64 = 25 := by decide
-private lemma wCount_ok_5_4_p45 : wCountRange 5 4 2880 64 = 50 := by decide
-private lemma wCount_ok_5_4_p46 : wCountRange 5 4 2944 64 = 0 := by decide
-private lemma wCount_ok_5_4_p47 : wCountRange 5 4 3008 64 = 0 := by decide
-private lemma wCount_ok_5_4_p48 : wCountRange 5 4 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q53_48
+
+private def q54_0 := wcR 5 4 0 64 0
+private def q54_1 := extendCount q54_0 64 0
+private def q54_2 := extendCount q54_1 64 0
+private def q54_3 := extendCount q54_2 64 50
+private def q54_4 := extendCount q54_3 64 25
+private def q54_5 := extendCount q54_4 64 0
+private def q54_6 := extendCount q54_5 64 15
+private def q54_7 := extendCount q54_6 64 0
+private def q54_8 := extendCount q54_7 64 15
+private def q54_9 := extendCount q54_8 64 0
+private def q54_10 := extendCount q54_9 64 15
+private def q54_11 := extendCount q54_10 64 30
+private def q54_12 := extendCount q54_11 64 0
+private def q54_13 := extendCount q54_12 64 10
+private def q54_14 := extendCount q54_13 64 15
+private def q54_15 := extendCount q54_14 64 15
+private def q54_16 := extendCount q54_15 64 0
+private def q54_17 := extendCount q54_16 64 15
+private def q54_18 := extendCount q54_17 64 0
+private def q54_19 := extendCount q54_18 64 0
+private def q54_20 := extendCount q54_19 64 15
+private def q54_21 := extendCount q54_20 64 15
+private def q54_22 := extendCount q54_21 64 15
+private def q54_23 := extendCount q54_22 64 15
+private def q54_24 := extendCount q54_23 64 0
+private def q54_25 := extendCount q54_24 64 15
+private def q54_26 := extendCount q54_25 64 15
+private def q54_27 := extendCount q54_26 64 30
+private def q54_28 := extendCount q54_27 64 0
+private def q54_29 := extendCount q54_28 64 0
+private def q54_30 := extendCount q54_29 64 15
+private def q54_31 := extendCount q54_30 64 0
+private def q54_32 := extendCount q54_31 64 15
+private def q54_33 := extendCount q54_32 64 0
+private def q54_34 := extendCount q54_33 64 25
+private def q54_35 := extendCount q54_34 64 0
+private def q54_36 := extendCount q54_35 64 0
+private def q54_37 := extendCount q54_36 64 45
+private def q54_38 := extendCount q54_37 64 0
+private def q54_39 := extendCount q54_38 64 0
+private def q54_40 := extendCount q54_39 64 15
+private def q54_41 := extendCount q54_40 64 0
+private def q54_42 := extendCount q54_41 64 15
+private def q54_43 := extendCount q54_42 64 0
+private def q54_44 := extendCount q54_43 64 25
+private def q54_45 := extendCount q54_44 64 50
+private def q54_46 := extendCount q54_45 64 0
+private def q54_47 := extendCount q54_46 64 0
+private def q54_48 := extendCount q54_47 53 0
 private lemma wCount_ok_5_4 : wCountFast 5 4 = 530 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 4 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 4 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 4 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 4 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 4 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 4 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 4 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 4 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 4 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 4 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 4 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 4 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 4 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 4 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 4 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 4 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 4 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 4 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 4 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 4 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 4 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 4 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 4 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 4 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 4 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 4 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 4 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 4 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 4 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 4 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 4 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 4 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 4 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 4 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 4 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 4 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 4 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 4 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 4 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 4 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 4 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 4 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 4 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 4 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 4 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 4 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 4 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 4 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_4_p0, wCount_ok_5_4_p1, wCount_ok_5_4_p2, wCount_ok_5_4_p3, wCount_ok_5_4_p4, wCount_ok_5_4_p5, wCount_ok_5_4_p6, wCount_ok_5_4_p7, wCount_ok_5_4_p8, wCount_ok_5_4_p9, wCount_ok_5_4_p10, wCount_ok_5_4_p11, wCount_ok_5_4_p12, wCount_ok_5_4_p13, wCount_ok_5_4_p14, wCount_ok_5_4_p15, wCount_ok_5_4_p16, wCount_ok_5_4_p17, wCount_ok_5_4_p18, wCount_ok_5_4_p19, wCount_ok_5_4_p20, wCount_ok_5_4_p21, wCount_ok_5_4_p22, wCount_ok_5_4_p23, wCount_ok_5_4_p24, wCount_ok_5_4_p25, wCount_ok_5_4_p26, wCount_ok_5_4_p27, wCount_ok_5_4_p28, wCount_ok_5_4_p29, wCount_ok_5_4_p30, wCount_ok_5_4_p31, wCount_ok_5_4_p32, wCount_ok_5_4_p33, wCount_ok_5_4_p34, wCount_ok_5_4_p35, wCount_ok_5_4_p36, wCount_ok_5_4_p37, wCount_ok_5_4_p38, wCount_ok_5_4_p39, wCount_ok_5_4_p40, wCount_ok_5_4_p41, wCount_ok_5_4_p42, wCount_ok_5_4_p43, wCount_ok_5_4_p44, wCount_ok_5_4_p45, wCount_ok_5_4_p46, wCount_ok_5_4_p47, wCount_ok_5_4_p48]
-private lemma wCount_ok_5_5_p0 : wCountRange 5 5 0 64 = 0 := by decide
-private lemma wCount_ok_5_5_p1 : wCountRange 5 5 64 64 = 0 := by decide
-private lemma wCount_ok_5_5_p2 : wCountRange 5 5 128 64 = 0 := by decide
-private lemma wCount_ok_5_5_p3 : wCountRange 5 5 192 64 = 22 := by decide
-private lemma wCount_ok_5_5_p4 : wCountRange 5 5 256 64 = 11 := by decide
-private lemma wCount_ok_5_5_p5 : wCountRange 5 5 320 64 = 0 := by decide
-private lemma wCount_ok_5_5_p6 : wCountRange 5 5 384 64 = 6 := by decide
-private lemma wCount_ok_5_5_p7 : wCountRange 5 5 448 64 = 0 := by decide
-private lemma wCount_ok_5_5_p8 : wCountRange 5 5 512 64 = 6 := by decide
-private lemma wCount_ok_5_5_p9 : wCountRange 5 5 576 64 = 0 := by decide
-private lemma wCount_ok_5_5_p10 : wCountRange 5 5 640 64 = 6 := by decide
-private lemma wCount_ok_5_5_p11 : wCountRange 5 5 704 64 = 12 := by decide
-private lemma wCount_ok_5_5_p12 : wCountRange 5 5 768 64 = 0 := by decide
-private lemma wCount_ok_5_5_p13 : wCountRange 5 5 832 64 = 5 := by decide
-private lemma wCount_ok_5_5_p14 : wCountRange 5 5 896 64 = 6 := by decide
-private lemma wCount_ok_5_5_p15 : wCountRange 5 5 960 64 = 6 := by decide
-private lemma wCount_ok_5_5_p16 : wCountRange 5 5 1024 64 = 0 := by decide
-private lemma wCount_ok_5_5_p17 : wCountRange 5 5 1088 64 = 6 := by decide
-private lemma wCount_ok_5_5_p18 : wCountRange 5 5 1152 64 = 0 := by decide
-private lemma wCount_ok_5_5_p19 : wCountRange 5 5 1216 64 = 0 := by decide
-private lemma wCount_ok_5_5_p20 : wCountRange 5 5 1280 64 = 6 := by decide
-private lemma wCount_ok_5_5_p21 : wCountRange 5 5 1344 64 = 6 := by decide
-private lemma wCount_ok_5_5_p22 : wCountRange 5 5 1408 64 = 6 := by decide
-private lemma wCount_ok_5_5_p23 : wCountRange 5 5 1472 64 = 6 := by decide
-private lemma wCount_ok_5_5_p24 : wCountRange 5 5 1536 64 = 0 := by decide
-private lemma wCount_ok_5_5_p25 : wCountRange 5 5 1600 64 = 6 := by decide
-private lemma wCount_ok_5_5_p26 : wCountRange 5 5 1664 64 = 6 := by decide
-private lemma wCount_ok_5_5_p27 : wCountRange 5 5 1728 64 = 12 := by decide
-private lemma wCount_ok_5_5_p28 : wCountRange 5 5 1792 64 = 0 := by decide
-private lemma wCount_ok_5_5_p29 : wCountRange 5 5 1856 64 = 0 := by decide
-private lemma wCount_ok_5_5_p30 : wCountRange 5 5 1920 64 = 6 := by decide
-private lemma wCount_ok_5_5_p31 : wCountRange 5 5 1984 64 = 0 := by decide
-private lemma wCount_ok_5_5_p32 : wCountRange 5 5 2048 64 = 6 := by decide
-private lemma wCount_ok_5_5_p33 : wCountRange 5 5 2112 64 = 0 := by decide
-private lemma wCount_ok_5_5_p34 : wCountRange 5 5 2176 64 = 11 := by decide
-private lemma wCount_ok_5_5_p35 : wCountRange 5 5 2240 64 = 0 := by decide
-private lemma wCount_ok_5_5_p36 : wCountRange 5 5 2304 64 = 0 := by decide
-private lemma wCount_ok_5_5_p37 : wCountRange 5 5 2368 64 = 18 := by decide
-private lemma wCount_ok_5_5_p38 : wCountRange 5 5 2432 64 = 0 := by decide
-private lemma wCount_ok_5_5_p39 : wCountRange 5 5 2496 64 = 0 := by decide
-private lemma wCount_ok_5_5_p40 : wCountRange 5 5 2560 64 = 6 := by decide
-private lemma wCount_ok_5_5_p41 : wCountRange 5 5 2624 64 = 0 := by decide
-private lemma wCount_ok_5_5_p42 : wCountRange 5 5 2688 64 = 6 := by decide
-private lemma wCount_ok_5_5_p43 : wCountRange 5 5 2752 64 = 0 := by decide
-private lemma wCount_ok_5_5_p44 : wCountRange 5 5 2816 64 = 11 := by decide
-private lemma wCount_ok_5_5_p45 : wCountRange 5 5 2880 64 = 22 := by decide
-private lemma wCount_ok_5_5_p46 : wCountRange 5 5 2944 64 = 0 := by decide
-private lemma wCount_ok_5_5_p47 : wCountRange 5 5 3008 64 = 0 := by decide
-private lemma wCount_ok_5_5_p48 : wCountRange 5 5 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q54_48
+
+private def q55_0 := wcR 5 5 0 64 0
+private def q55_1 := extendCount q55_0 64 0
+private def q55_2 := extendCount q55_1 64 0
+private def q55_3 := extendCount q55_2 64 22
+private def q55_4 := extendCount q55_3 64 11
+private def q55_5 := extendCount q55_4 64 0
+private def q55_6 := extendCount q55_5 64 6
+private def q55_7 := extendCount q55_6 64 0
+private def q55_8 := extendCount q55_7 64 6
+private def q55_9 := extendCount q55_8 64 0
+private def q55_10 := extendCount q55_9 64 6
+private def q55_11 := extendCount q55_10 64 12
+private def q55_12 := extendCount q55_11 64 0
+private def q55_13 := extendCount q55_12 64 5
+private def q55_14 := extendCount q55_13 64 6
+private def q55_15 := extendCount q55_14 64 6
+private def q55_16 := extendCount q55_15 64 0
+private def q55_17 := extendCount q55_16 64 6
+private def q55_18 := extendCount q55_17 64 0
+private def q55_19 := extendCount q55_18 64 0
+private def q55_20 := extendCount q55_19 64 6
+private def q55_21 := extendCount q55_20 64 6
+private def q55_22 := extendCount q55_21 64 6
+private def q55_23 := extendCount q55_22 64 6
+private def q55_24 := extendCount q55_23 64 0
+private def q55_25 := extendCount q55_24 64 6
+private def q55_26 := extendCount q55_25 64 6
+private def q55_27 := extendCount q55_26 64 12
+private def q55_28 := extendCount q55_27 64 0
+private def q55_29 := extendCount q55_28 64 0
+private def q55_30 := extendCount q55_29 64 6
+private def q55_31 := extendCount q55_30 64 0
+private def q55_32 := extendCount q55_31 64 6
+private def q55_33 := extendCount q55_32 64 0
+private def q55_34 := extendCount q55_33 64 11
+private def q55_35 := extendCount q55_34 64 0
+private def q55_36 := extendCount q55_35 64 0
+private def q55_37 := extendCount q55_36 64 18
+private def q55_38 := extendCount q55_37 64 0
+private def q55_39 := extendCount q55_38 64 0
+private def q55_40 := extendCount q55_39 64 6
+private def q55_41 := extendCount q55_40 64 0
+private def q55_42 := extendCount q55_41 64 6
+private def q55_43 := extendCount q55_42 64 0
+private def q55_44 := extendCount q55_43 64 11
+private def q55_45 := extendCount q55_44 64 22
+private def q55_46 := extendCount q55_45 64 0
+private def q55_47 := extendCount q55_46 64 0
+private def q55_48 := extendCount q55_47 53 0
 private lemma wCount_ok_5_5 : wCountFast 5 5 = 220 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 5 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 5 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 5 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 5 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 5 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 5 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 5 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 5 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 5 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 5 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 5 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 5 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 5 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 5 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 5 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 5 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 5 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 5 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 5 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 5 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 5 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 5 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 5 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 5 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 5 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 5 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 5 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 5 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 5 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 5 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 5 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 5 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 5 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 5 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 5 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 5 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 5 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 5 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 5 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 5 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 5 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 5 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 5 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 5 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 5 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 5 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 5 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 5 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_5_p0, wCount_ok_5_5_p1, wCount_ok_5_5_p2, wCount_ok_5_5_p3, wCount_ok_5_5_p4, wCount_ok_5_5_p5, wCount_ok_5_5_p6, wCount_ok_5_5_p7, wCount_ok_5_5_p8, wCount_ok_5_5_p9, wCount_ok_5_5_p10, wCount_ok_5_5_p11, wCount_ok_5_5_p12, wCount_ok_5_5_p13, wCount_ok_5_5_p14, wCount_ok_5_5_p15, wCount_ok_5_5_p16, wCount_ok_5_5_p17, wCount_ok_5_5_p18, wCount_ok_5_5_p19, wCount_ok_5_5_p20, wCount_ok_5_5_p21, wCount_ok_5_5_p22, wCount_ok_5_5_p23, wCount_ok_5_5_p24, wCount_ok_5_5_p25, wCount_ok_5_5_p26, wCount_ok_5_5_p27, wCount_ok_5_5_p28, wCount_ok_5_5_p29, wCount_ok_5_5_p30, wCount_ok_5_5_p31, wCount_ok_5_5_p32, wCount_ok_5_5_p33, wCount_ok_5_5_p34, wCount_ok_5_5_p35, wCount_ok_5_5_p36, wCount_ok_5_5_p37, wCount_ok_5_5_p38, wCount_ok_5_5_p39, wCount_ok_5_5_p40, wCount_ok_5_5_p41, wCount_ok_5_5_p42, wCount_ok_5_5_p43, wCount_ok_5_5_p44, wCount_ok_5_5_p45, wCount_ok_5_5_p46, wCount_ok_5_5_p47, wCount_ok_5_5_p48]
-private lemma wCount_ok_5_6_p0 : wCountRange 5 6 0 64 = 0 := by decide
-private lemma wCount_ok_5_6_p1 : wCountRange 5 6 64 64 = 0 := by decide
-private lemma wCount_ok_5_6_p2 : wCountRange 5 6 128 64 = 0 := by decide
-private lemma wCount_ok_5_6_p3 : wCountRange 5 6 192 64 = 4 := by decide
-private lemma wCount_ok_5_6_p4 : wCountRange 5 6 256 64 = 2 := by decide
-private lemma wCount_ok_5_6_p5 : wCountRange 5 6 320 64 = 0 := by decide
-private lemma wCount_ok_5_6_p6 : wCountRange 5 6 384 64 = 1 := by decide
-private lemma wCount_ok_5_6_p7 : wCountRange 5 6 448 64 = 0 := by decide
-private lemma wCount_ok_5_6_p8 : wCountRange 5 6 512 64 = 1 := by decide
-private lemma wCount_ok_5_6_p9 : wCountRange 5 6 576 64 = 0 := by decide
-private lemma wCount_ok_5_6_p10 : wCountRange 5 6 640 64 = 1 := by decide
-private lemma wCount_ok_5_6_p11 : wCountRange 5 6 704 64 = 2 := by decide
-private lemma wCount_ok_5_6_p12 : wCountRange 5 6 768 64 = 0 := by decide
-private lemma wCount_ok_5_6_p13 : wCountRange 5 6 832 64 = 1 := by decide
-private lemma wCount_ok_5_6_p14 : wCountRange 5 6 896 64 = 1 := by decide
-private lemma wCount_ok_5_6_p15 : wCountRange 5 6 960 64 = 1 := by decide
-private lemma wCount_ok_5_6_p16 : wCountRange 5 6 1024 64 = 0 := by decide
-private lemma wCount_ok_5_6_p17 : wCountRange 5 6 1088 64 = 1 := by decide
-private lemma wCount_ok_5_6_p18 : wCountRange 5 6 1152 64 = 0 := by decide
-private lemma wCount_ok_5_6_p19 : wCountRange 5 6 1216 64 = 0 := by decide
-private lemma wCount_ok_5_6_p20 : wCountRange 5 6 1280 64 = 1 := by decide
-private lemma wCount_ok_5_6_p21 : wCountRange 5 6 1344 64 = 1 := by decide
-private lemma wCount_ok_5_6_p22 : wCountRange 5 6 1408 64 = 1 := by decide
-private lemma wCount_ok_5_6_p23 : wCountRange 5 6 1472 64 = 1 := by decide
-private lemma wCount_ok_5_6_p24 : wCountRange 5 6 1536 64 = 0 := by decide
-private lemma wCount_ok_5_6_p25 : wCountRange 5 6 1600 64 = 1 := by decide
-private lemma wCount_ok_5_6_p26 : wCountRange 5 6 1664 64 = 1 := by decide
-private lemma wCount_ok_5_6_p27 : wCountRange 5 6 1728 64 = 2 := by decide
-private lemma wCount_ok_5_6_p28 : wCountRange 5 6 1792 64 = 0 := by decide
-private lemma wCount_ok_5_6_p29 : wCountRange 5 6 1856 64 = 0 := by decide
-private lemma wCount_ok_5_6_p30 : wCountRange 5 6 1920 64 = 1 := by decide
-private lemma wCount_ok_5_6_p31 : wCountRange 5 6 1984 64 = 0 := by decide
-private lemma wCount_ok_5_6_p32 : wCountRange 5 6 2048 64 = 1 := by decide
-private lemma wCount_ok_5_6_p33 : wCountRange 5 6 2112 64 = 0 := by decide
-private lemma wCount_ok_5_6_p34 : wCountRange 5 6 2176 64 = 2 := by decide
-private lemma wCount_ok_5_6_p35 : wCountRange 5 6 2240 64 = 0 := by decide
-private lemma wCount_ok_5_6_p36 : wCountRange 5 6 2304 64 = 0 := by decide
-private lemma wCount_ok_5_6_p37 : wCountRange 5 6 2368 64 = 3 := by decide
-private lemma wCount_ok_5_6_p38 : wCountRange 5 6 2432 64 = 0 := by decide
-private lemma wCount_ok_5_6_p39 : wCountRange 5 6 2496 64 = 0 := by decide
-private lemma wCount_ok_5_6_p40 : wCountRange 5 6 2560 64 = 1 := by decide
-private lemma wCount_ok_5_6_p41 : wCountRange 5 6 2624 64 = 0 := by decide
-private lemma wCount_ok_5_6_p42 : wCountRange 5 6 2688 64 = 1 := by decide
-private lemma wCount_ok_5_6_p43 : wCountRange 5 6 2752 64 = 0 := by decide
-private lemma wCount_ok_5_6_p44 : wCountRange 5 6 2816 64 = 2 := by decide
-private lemma wCount_ok_5_6_p45 : wCountRange 5 6 2880 64 = 4 := by decide
-private lemma wCount_ok_5_6_p46 : wCountRange 5 6 2944 64 = 0 := by decide
-private lemma wCount_ok_5_6_p47 : wCountRange 5 6 3008 64 = 0 := by decide
-private lemma wCount_ok_5_6_p48 : wCountRange 5 6 3072 53 = 0 := by decide
+  rw [wCountFast_eq_range]
+  exact q55_48
+
+private def q56_0 := wcR 5 6 0 64 0
+private def q56_1 := extendCount q56_0 64 0
+private def q56_2 := extendCount q56_1 64 0
+private def q56_3 := extendCount q56_2 64 4
+private def q56_4 := extendCount q56_3 64 2
+private def q56_5 := extendCount q56_4 64 0
+private def q56_6 := extendCount q56_5 64 1
+private def q56_7 := extendCount q56_6 64 0
+private def q56_8 := extendCount q56_7 64 1
+private def q56_9 := extendCount q56_8 64 0
+private def q56_10 := extendCount q56_9 64 1
+private def q56_11 := extendCount q56_10 64 2
+private def q56_12 := extendCount q56_11 64 0
+private def q56_13 := extendCount q56_12 64 1
+private def q56_14 := extendCount q56_13 64 1
+private def q56_15 := extendCount q56_14 64 1
+private def q56_16 := extendCount q56_15 64 0
+private def q56_17 := extendCount q56_16 64 1
+private def q56_18 := extendCount q56_17 64 0
+private def q56_19 := extendCount q56_18 64 0
+private def q56_20 := extendCount q56_19 64 1
+private def q56_21 := extendCount q56_20 64 1
+private def q56_22 := extendCount q56_21 64 1
+private def q56_23 := extendCount q56_22 64 1
+private def q56_24 := extendCount q56_23 64 0
+private def q56_25 := extendCount q56_24 64 1
+private def q56_26 := extendCount q56_25 64 1
+private def q56_27 := extendCount q56_26 64 2
+private def q56_28 := extendCount q56_27 64 0
+private def q56_29 := extendCount q56_28 64 0
+private def q56_30 := extendCount q56_29 64 1
+private def q56_31 := extendCount q56_30 64 0
+private def q56_32 := extendCount q56_31 64 1
+private def q56_33 := extendCount q56_32 64 0
+private def q56_34 := extendCount q56_33 64 2
+private def q56_35 := extendCount q56_34 64 0
+private def q56_36 := extendCount q56_35 64 0
+private def q56_37 := extendCount q56_36 64 3
+private def q56_38 := extendCount q56_37 64 0
+private def q56_39 := extendCount q56_38 64 0
+private def q56_40 := extendCount q56_39 64 1
+private def q56_41 := extendCount q56_40 64 0
+private def q56_42 := extendCount q56_41 64 1
+private def q56_43 := extendCount q56_42 64 0
+private def q56_44 := extendCount q56_43 64 2
+private def q56_45 := extendCount q56_44 64 4
+private def q56_46 := extendCount q56_45 64 0
+private def q56_47 := extendCount q56_46 64 0
+private def q56_48 := extendCount q56_47 53 0
 private lemma wCount_ok_5_6 : wCountFast 5 6 = 38 := by
-  rw [wCountFast_eq_range, show (5 ^ 5 : ℕ) = 3125 from rfl]
-  rw [show (3125 : ℕ) = 3072 + 53 from rfl, wCountRange_add 5 6 0 3072 53]
-  rw [show (3072 : ℕ) = 3008 + 64 from rfl, wCountRange_add 5 6 0 3008 64]
-  rw [show (3008 : ℕ) = 2944 + 64 from rfl, wCountRange_add 5 6 0 2944 64]
-  rw [show (2944 : ℕ) = 2880 + 64 from rfl, wCountRange_add 5 6 0 2880 64]
-  rw [show (2880 : ℕ) = 2816 + 64 from rfl, wCountRange_add 5 6 0 2816 64]
-  rw [show (2816 : ℕ) = 2752 + 64 from rfl, wCountRange_add 5 6 0 2752 64]
-  rw [show (2752 : ℕ) = 2688 + 64 from rfl, wCountRange_add 5 6 0 2688 64]
-  rw [show (2688 : ℕ) = 2624 + 64 from rfl, wCountRange_add 5 6 0 2624 64]
-  rw [show (2624 : ℕ) = 2560 + 64 from rfl, wCountRange_add 5 6 0 2560 64]
-  rw [show (2560 : ℕ) = 2496 + 64 from rfl, wCountRange_add 5 6 0 2496 64]
-  rw [show (2496 : ℕ) = 2432 + 64 from rfl, wCountRange_add 5 6 0 2432 64]
-  rw [show (2432 : ℕ) = 2368 + 64 from rfl, wCountRange_add 5 6 0 2368 64]
-  rw [show (2368 : ℕ) = 2304 + 64 from rfl, wCountRange_add 5 6 0 2304 64]
-  rw [show (2304 : ℕ) = 2240 + 64 from rfl, wCountRange_add 5 6 0 2240 64]
-  rw [show (2240 : ℕ) = 2176 + 64 from rfl, wCountRange_add 5 6 0 2176 64]
-  rw [show (2176 : ℕ) = 2112 + 64 from rfl, wCountRange_add 5 6 0 2112 64]
-  rw [show (2112 : ℕ) = 2048 + 64 from rfl, wCountRange_add 5 6 0 2048 64]
-  rw [show (2048 : ℕ) = 1984 + 64 from rfl, wCountRange_add 5 6 0 1984 64]
-  rw [show (1984 : ℕ) = 1920 + 64 from rfl, wCountRange_add 5 6 0 1920 64]
-  rw [show (1920 : ℕ) = 1856 + 64 from rfl, wCountRange_add 5 6 0 1856 64]
-  rw [show (1856 : ℕ) = 1792 + 64 from rfl, wCountRange_add 5 6 0 1792 64]
-  rw [show (1792 : ℕ) = 1728 + 64 from rfl, wCountRange_add 5 6 0 1728 64]
-  rw [show (1728 : ℕ) = 1664 + 64 from rfl, wCountRange_add 5 6 0 1664 64]
-  rw [show (1664 : ℕ) = 1600 + 64 from rfl, wCountRange_add 5 6 0 1600 64]
-  rw [show (1600 : ℕ) = 1536 + 64 from rfl, wCountRange_add 5 6 0 1536 64]
-  rw [show (1536 : ℕ) = 1472 + 64 from rfl, wCountRange_add 5 6 0 1472 64]
-  rw [show (1472 : ℕ) = 1408 + 64 from rfl, wCountRange_add 5 6 0 1408 64]
-  rw [show (1408 : ℕ) = 1344 + 64 from rfl, wCountRange_add 5 6 0 1344 64]
-  rw [show (1344 : ℕ) = 1280 + 64 from rfl, wCountRange_add 5 6 0 1280 64]
-  rw [show (1280 : ℕ) = 1216 + 64 from rfl, wCountRange_add 5 6 0 1216 64]
-  rw [show (1216 : ℕ) = 1152 + 64 from rfl, wCountRange_add 5 6 0 1152 64]
-  rw [show (1152 : ℕ) = 1088 + 64 from rfl, wCountRange_add 5 6 0 1088 64]
-  rw [show (1088 : ℕ) = 1024 + 64 from rfl, wCountRange_add 5 6 0 1024 64]
-  rw [show (1024 : ℕ) = 960 + 64 from rfl, wCountRange_add 5 6 0 960 64]
-  rw [show (960 : ℕ) = 896 + 64 from rfl, wCountRange_add 5 6 0 896 64]
-  rw [show (896 : ℕ) = 832 + 64 from rfl, wCountRange_add 5 6 0 832 64]
-  rw [show (832 : ℕ) = 768 + 64 from rfl, wCountRange_add 5 6 0 768 64]
-  rw [show (768 : ℕ) = 704 + 64 from rfl, wCountRange_add 5 6 0 704 64]
-  rw [show (704 : ℕ) = 640 + 64 from rfl, wCountRange_add 5 6 0 640 64]
-  rw [show (640 : ℕ) = 576 + 64 from rfl, wCountRange_add 5 6 0 576 64]
-  rw [show (576 : ℕ) = 512 + 64 from rfl, wCountRange_add 5 6 0 512 64]
-  rw [show (512 : ℕ) = 448 + 64 from rfl, wCountRange_add 5 6 0 448 64]
-  rw [show (448 : ℕ) = 384 + 64 from rfl, wCountRange_add 5 6 0 384 64]
-  rw [show (384 : ℕ) = 320 + 64 from rfl, wCountRange_add 5 6 0 320 64]
-  rw [show (320 : ℕ) = 256 + 64 from rfl, wCountRange_add 5 6 0 256 64]
-  rw [show (256 : ℕ) = 192 + 64 from rfl, wCountRange_add 5 6 0 192 64]
-  rw [show (192 : ℕ) = 128 + 64 from rfl, wCountRange_add 5 6 0 128 64]
-  rw [show (128 : ℕ) = 64 + 64 from rfl, wCountRange_add 5 6 0 64 64]
-  simp only [Nat.zero_add, Nat.reduceAdd, wCount_ok_5_6_p0, wCount_ok_5_6_p1, wCount_ok_5_6_p2, wCount_ok_5_6_p3, wCount_ok_5_6_p4, wCount_ok_5_6_p5, wCount_ok_5_6_p6, wCount_ok_5_6_p7, wCount_ok_5_6_p8, wCount_ok_5_6_p9, wCount_ok_5_6_p10, wCount_ok_5_6_p11, wCount_ok_5_6_p12, wCount_ok_5_6_p13, wCount_ok_5_6_p14, wCount_ok_5_6_p15, wCount_ok_5_6_p16, wCount_ok_5_6_p17, wCount_ok_5_6_p18, wCount_ok_5_6_p19, wCount_ok_5_6_p20, wCount_ok_5_6_p21, wCount_ok_5_6_p22, wCount_ok_5_6_p23, wCount_ok_5_6_p24, wCount_ok_5_6_p25, wCount_ok_5_6_p26, wCount_ok_5_6_p27, wCount_ok_5_6_p28, wCount_ok_5_6_p29, wCount_ok_5_6_p30, wCount_ok_5_6_p31, wCount_ok_5_6_p32, wCount_ok_5_6_p33, wCount_ok_5_6_p34, wCount_ok_5_6_p35, wCount_ok_5_6_p36, wCount_ok_5_6_p37, wCount_ok_5_6_p38, wCount_ok_5_6_p39, wCount_ok_5_6_p40, wCount_ok_5_6_p41, wCount_ok_5_6_p42, wCount_ok_5_6_p43, wCount_ok_5_6_p44, wCount_ok_5_6_p45, wCount_ok_5_6_p46, wCount_ok_5_6_p47, wCount_ok_5_6_p48]
+  rw [wCountFast_eq_range]
+  exact q56_48
 
 private lemma wCount_eq (k : Fin 5) (c1 : Fin (k.1 + 3)) :
     (∑ yc : Fin ((k.1 + 1) ^ 5), if isSurj (k.1 + 1) (decYC (k.1 + 1) yc) then ∑ mask : Fin (2 ^ (k.1 + 2)),

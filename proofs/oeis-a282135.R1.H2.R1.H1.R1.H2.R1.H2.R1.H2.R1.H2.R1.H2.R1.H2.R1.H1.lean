@@ -1,81 +1,47 @@
 import OMAReductions.R_oeis_a282135_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
 
-private def aWitnesses : Array ℕ := #[
-  2, 1, 1, 1, 1, 2, 3, 5, 1, 1, 2, 3, 5, 5, 1, 2, 3, 10, 5, 6,
-  7, 13, 21, 10, 1, 2, 3, 25, 1, 2, 3, 1, 2, 3, 7, 5, 1, 2, 3, 12,
-  5, 1, 2, 1, 1, 2, 1, 2, 3, 1, 2, 3, 7, 5, 6, 7, 11, 12, 1, 1,
-  2, 3, 5, 5, 1, 2, 1, 2, 3, 1, 2, 3, 1, 2, 3, 7, 1, 2, 3, 1,
-  2, 1, 2, 1, 2, 3, 6, 1, 1, 2, 3, 5, 1, 1, 1, 2, 3, 5, 5, 1,
-  2, 1, 1, 2, 3, 5, 5, 1, 2, 1, 2, 1, 1, 1, 2, 3, 1, 2, 1, 1,
-  2, 3, 5, 1, 2, 3, 11, 5, 6, 1, 2, 3, 10, 1, 1, 2, 1, 1, 2, 3,
-  5, 1, 2, 3, 11, 5, 6, 1, 1, 2
-]
+-- Step oeis-a282135.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a282135.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1
+-- H1 := ∀ k : ℕ, 1051 < k → k ≤ 1201 → ∃ a b : ℕ, (6 * a + 1).Prime ∧ (6 * b + 5).Prime ∧ a + b + 1 = k
+namespace OMA.Oa282135s45
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (k : ℕ) : Bool :=
+  (List.range 25).any fun d =>
+    pb (6 * (d + 1) + 1) && pb (6 * (k - 2 - d) + 5) && Nat.beq ((d + 1) + (k - 2 - d) + 1) (k)
 
-private def noDivBelow (n : ℕ) : ℕ → Bool
-  | 0 => true
-  | 1 => true
-  | 2 => true
-  | d + 3 => (decide (n ≤ d + 2) || (n % (d + 2) != 0)) && noDivBelow n (d + 2)
+lemma T0 : ((List.range 150).all fun k => r (1052 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 1052 ≤ n) (h2 : n < 1202) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private lemma noDivBelow_sound (n : ℕ) :
-    ∀ m, noDivBelow n m = true → ∀ d, 2 ≤ d → d < m → d < n → ¬ (d ∣ n)
-  | 0, _, _, _, _, _ => by omega
-  | 1, _, _, _, _, _ => by omega
-  | 2, _, _, _, _, _ => by omega
-  | m + 3, h, d, hd1, hd2, hdn => by
-    simp only [noDivBelow, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-      bne_iff_ne, ne_eq] at h
-    by_cases hdm : d = m + 2
-    · subst hdm
-      rcases h.1 with hle | hmod
-      · omega
-      · intro hdvd
-        exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
-    · exact noDivBelow_sound n (m + 2) h.2 d hd1 (by omega) hdn
+end OMA.Oa282135s45
 
-private lemma prime_of_noDivBelow {n : ℕ} (hn2 : 2 ≤ n) (hn_lt : n < 85 * 85)
-    (hnd : noDivBelow n 85 = true) : n.Prime := by
-  by_contra hnp
-  have hne1 : n ≠ 1 := by omega
-  have hmf_ge : 2 ≤ n.minFac := (Nat.minFac_prime hne1).two_le
-  have hmf_sq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
-  have hmf_lt : n.minFac < 85 := by nlinarith
-  have hmf_ltn : n.minFac < n := by nlinarith
-  exact noDivBelow_sound n 85 hnd n.minFac hmf_ge hmf_lt hmf_ltn (Nat.minFac_dvd n)
-
-private def checkOne (i : ℕ) : Bool :=
-  let k := 1052 + i
-  let a := aWitnesses.getD i 0
-  let b := k - 1 - a
-  let p := 6 * a + 1
-  let q := 6 * b + 5
-  (a + 1 ≤ k) &&
-  (2 ≤ p) && (p < 85 * 85) && noDivBelow p 85 &&
-  (2 ≤ q) && (q < 85 * 85) && noDivBelow q 85
-
-private def checkAll : ℕ → Bool
-  | 0 => true
-  | n + 1 => checkOne n && checkAll n
-
-private lemma checkAll_sound : ∀ n, checkAll n = true → ∀ i, i < n → checkOne i = true
-  | 0, _, _, hi => by omega
-  | n + 1, h, i, hi => by
-    simp only [checkAll, Bool.and_eq_true] at h
-    by_cases hin : i = n
-    · subst hin; exact h.1
-    · exact checkAll_sound n h.2 i (by omega)
-
-private lemma checkAll_150 : checkAll 150 = true := by decide +kernel
-
-theorem OMA.solution :
-    OMA.R_oeis_a282135_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro k hk1 hk2
-  have hi : k - 1052 < 150 := by omega
-  have hcheck : checkOne (k - 1052) = true := checkAll_sound 150 checkAll_150 (k - 1052) hi
-  simp only [checkOne, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hcheck
-  have hk_eq : 1052 + (k - 1052) = k := by omega
-  rw [hk_eq] at hcheck
-  rcases hcheck with ⟨h1, h2, h3, h4, h5, h6, h7⟩
-  exact ⟨aWitnesses.getD (k - 1052) 0, k - 1 - aWitnesses.getD (k - 1052) 0,
-    prime_of_noDivBelow h2 h3 h4, prime_of_noDivBelow h5 h6 h7, by omega⟩
+open OMA.Oa282135s45 in
+theorem OMA.solution : OMA.R_oeis_a282135_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro k h1 h2
+  have hr := T k (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.beq_eq] at hr
+  obtain ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩ := hr
+  exact ⟨d + 1, k - 2 - d, L c0, L c1, c2⟩

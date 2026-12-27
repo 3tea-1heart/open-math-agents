@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a224039
-import Mathlib
 
 -- Proof of the formulas of OEIS A224039 (statement by @ivillar).
 -- Idea: the conditions only involve three consecutive lines, so the count is a walk count on pairs of consecutive
@@ -400,7 +399,7 @@ theorem a_v5 : a 5 = 85 := by
 theorem a_rec : ∀ m : ℕ, 6 ≤ m → (a m : ℤ) = 4 * (a (m - 1) : ℤ) - 6 * (a (m - 2) : ℤ) + 4 * (a (m - 3) : ℤ) - (a (m - 4) : ℤ) := by
   intro m hm
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 6 := ⟨m - 6, by omega⟩
-  rw [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega, show k + 6 - 4 = k + 2 by omega]
+  simp only [Nat.reduceSubDiff]
   rw [show a (k + 6) = U (k + 4) from a_eq _, show a (k + 5) = U (k + 3) from a_eq _, show a (k + 4) = U (k + 2) from a_eq _, show a (k + 3) = U (k + 1) from a_eq _, show a (k + 2) = U (k) from a_eq _]
   rw [up4 k, up3 k, up2 k, up1 k, up0 k]
   push_cast
@@ -408,26 +407,17 @@ theorem a_rec : ∀ m : ℕ, 6 ≤ m → (a m : ℤ) = 4 * (a (m - 1) : ℤ) - 6
   have hz : -4 * (V k 5 : ℤ) = 0 := by exact_mod_cast h
   linear_combination hz
 
+open PowerSeries in
+set_option maxHeartbeats 1200000 in
 theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  set F' := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-  have e1 : F' * ((1 - PowerSeries.X) ^ 4) = F' - PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 1 * F') + PowerSeries.C (6 : ℚ) * (PowerSeries.X ^ 2 * F') - PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 3 * F') + PowerSeries.X ^ 4 * F' := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (PowerSeries.X * (8 - 11 * PowerSeries.X + PowerSeries.X ^ 2 + 4 * PowerSeries.X ^ 3 - PowerSeries.X ^ 4) : PowerSeries ℚ) = PowerSeries.C (8 : ℚ) * PowerSeries.X ^ 1 - PowerSeries.C (11 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.X ^ 3 + PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 4 - PowerSeries.X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
-  by_cases hn : n ≤ 5
-  · interval_cases n <;> norm_num [a_v1, a_v2, a_v3, a_v4, a_v5]
-  · obtain ⟨j, rfl⟩ : ∃ j, n = j + 6 := ⟨n - 6, by omega⟩
-    have h := a_rec (j + 6) (by omega)
-    rw [show j + 6 - 1 = j + 5 by omega, show j + 6 - 2 = j + 4 by omega, show j + 6 - 3 = j + 3 by omega, show j + 6 - 4 = j + 2 by omega] at h
-    have q : (a (j + 6) : ℚ) = 4 * (a (j + 5) : ℚ) - 6 * (a (j + 4) : ℚ) + 4 * (a (j + 3) : ℚ) - (a (j + 2) : ℚ) := by exact_mod_cast h
-    simp
-    linear_combination q
+  rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+  ext (_|_|_|_|_|_|m) <;>
+    simp [a_v1,a_v2,a_v3,a_v4,a_v5,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+  have h := congrArg (Int.cast : ℤ → ℚ) (a_rec (m+6) (by omega))
+  simp only [Nat.reduceSubDiff] at h
+  push_cast at h
+  linear_combination h
 
 theorem closed0 : ∀ n : ℕ, 2 ≤ n → (a n : ℚ) = (1 / 6) * (n : ℚ) ^ 3 + 1 * (n : ℚ) ^ 2 + (47 / 6) * (n : ℚ) := by
   intro n

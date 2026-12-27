@@ -23,12 +23,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267234.main := by
       exact sum_nbij' (fun f k => Fin.ofNat _ (f k)) (fun f k => f k) (by simp) (by simp [Fin.is_le]) (by simp +contextual [Nat.mod_eq_of_lt]) (by simp) (by simp +contextual [Nat.mod_eq_of_lt, Bool.toNat, Bool.cond_eq_ite])]
     simp [R, P, show W 1 n = n+1 by simp [W, ok]]
     ring
-  rw [show (1 - X : ℚ⟦X⟧)^6 = 1 - 6 • X^1 + 15 • X^2 - 20 • X^3 + 15 • X^4 - 6 • X^5 + X^6 by simp only [nsmul_eq_mul]; ring,
-    show (X : ℚ⟦X⟧) * (7 + 61*X + 51*X^2 + X^3) = 7 • X^1 + 61 • X^2 + 51 • X^3 + X^4 by simp only [nsmul_eq_mul]; ring]
-  ext n
-  simp only [mul_add, mul_sub, mul_smul_comm, mul_one, map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  obtain h | h := lt_or_ge n 6
-  · interval_cases n <;> norm_num [hp]
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    simp [hp]
-    ring
+  rw [show ((1-X)^6 : ℚ⟦X⟧) = 1 - 6*X + 15*X^2 - 20*X^3 + 15*X^4 - 6*X^5 + X^6 by ring]
+  ext (_|_|_|_|_|_|m) <;>
+    simp [hp,pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat C] <;> ring

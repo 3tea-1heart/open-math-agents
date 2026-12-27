@@ -1,0 +1,36 @@
+/-
+DRAFT. It compiles with Lean 4.33.1 and Mathlib 0df444a360 (checked with the imports narrowed to the modules it uses);
+that it says exactly what the problem says still has to be reviewed. It is a working text for whoever sends
+statements/neural-code-max-closed-dimension-grows.lean, not a statement of the site.
+
+Problem: does the largest finite closed embedding dimension grow with each neuron?
+Source: R. Amzi Jeffs, "Open, Closed, and Non-Degenerate Embedding Dimensions of Neural Codes",
+arXiv:2111.01010 (v1, 1 November 2021; v2, 12 June 2023), Conjecture 6.2, closed case.
+
+Choices made here:
+  * there are finitely many codes on n neurons, so the largest finite dimension is reached: "strictly larger at n + 1" is
+    written "every code on n neurons with a finite dimension is beaten by a code on n + 1 neurons with a finite one";
+  * n is at least 2: for n = 1 and n = 2 every code is realized by intervals, both maxima are 1 and the sentence of the
+    source fails there;
+  * every code holds the empty codeword, as in the source.
+-/
+import Mathlib
+
+namespace OMA.S_neural_code_max_closed_dimension_grows
+
+/-- The sets `U 0, …, U (n-1)` of `ℝ^d` have the code `C`: a set `σ` of neurons is a codeword exactly when some point lies in
+`U i` for every `i ∈ σ` and in no other `U j`. -/
+def Codes {n d : ℕ} (C : Set (Finset (Fin n))) (U : Fin n → Set (EuclideanSpace ℝ (Fin d))) : Prop :=
+  ∀ σ : Finset (Fin n), σ ∈ C ↔ ∃ x : EuclideanSpace ℝ (Fin d), ∀ i, x ∈ U i ↔ i ∈ σ
+
+/-- The code has a convex closed realization in `ℝ^d`. -/
+def RealizableIn {n : ℕ} (C : Set (Finset (Fin n))) (d : ℕ) : Prop :=
+  ∃ U : Fin n → Set (EuclideanSpace ℝ (Fin d)), Codes C U ∧ ∀ i, IsClosed (U i) ∧ Convex ℝ (U i)
+
+/-- Every code on `n ≥ 2` neurons with a finite closed embedding dimension `d` is beaten by a code on `n + 1` neurons. -/
+theorem main (n : ℕ) (hn : 2 ≤ n) (C : Set (Finset (Fin n))) (hC : ∅ ∈ C) (d : ℕ)
+    (hd : IsLeast {k | RealizableIn C k} d) :
+    ∃ (D : Set (Finset (Fin (n + 1)))) (e : ℕ), ∅ ∈ D ∧ d < e ∧ IsLeast {k | RealizableIn D k} e := by
+  sorry
+
+end OMA.S_neural_code_max_closed_dimension_grows

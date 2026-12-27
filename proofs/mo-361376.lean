@@ -5,85 +5,50 @@ namespace OMA_Helpers
 open OMA.S_mo_361376
 
 lemma tau_id {α : Type*} [LinearOrder α] [Finite α] (τ : Equiv.Perm α) (h : StrictMono τ) :
-    τ = 1 := by
-  have h2 : StrictMono τ.symm := by
-    intro a b hab
-    by_contra hc
-    have := h.monotone (not_lt.mp hc)
-    simp at this
-    exact absurd hab (not_lt.mpr this)
-  ext x
-  apply le_antisymm
-  · have := h2.le_apply (x := τ x)
-    simpa using this
-  · exact h.le_apply
+    τ = 1 := Equiv.ext (congrFun ((h.range_inj strictMono_id).1 (by simp)))
 
 lemma count_one {n : ℕ} (s : Finset (Fin n)) (F : Finset (Equiv.Perm (Fin n)))
     (hF : ∀ σ ∈ F, StrictMonoOn σ (s : Set (Fin n))) :
     Nat.factorial s.card * F.card ≤ Nat.factorial n := by
   classical
-  have h1 : Nat.factorial s.card * F.card
-      = ((Finset.univ : Finset (Equiv.Perm {x // x ∈ s})) ×ˢ F).card := by
-    rw [Finset.card_product, Finset.card_univ, Fintype.card_perm, Fintype.card_coe]
-  have h2 : Nat.factorial n = (Finset.univ : Finset (Equiv.Perm (Fin n))).card := by
-    rw [Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
-  rw [h1, h2]
-  apply Finset.card_le_card_of_injOn (fun p => p.2 * Equiv.Perm.ofSubtype p.1)
-  · intro _ _; simp
-  · rintro ⟨π, σ⟩ hp ⟨π', σ'⟩ hp' h
-    have hσ := hF σ (by simpa using hp)
-    have hσ' := hF σ' (by simpa using hp')
-    have hv : ∀ x, σ (Equiv.Perm.ofSubtype π x) = σ' (Equiv.Perm.ofSubtype π' x) :=
-      fun x => by simpa using congrArg (fun q : Equiv.Perm (Fin n) => q x) h
-    have hs : ∀ x : {x // x ∈ s}, σ (x : Fin n) = σ' ((π' (π⁻¹ x) : {x // x ∈ s}) : Fin n) := by
-      intro x
-      have := hv ((π⁻¹ x : {x // x ∈ s}) : Fin n)
-      rw [Equiv.Perm.ofSubtype_apply_coe, Equiv.Perm.ofSubtype_apply_coe] at this
-      simpa using this
-    have ht : π' * π⁻¹ = 1 := by
-      apply tau_id
-      intro a b hab
-      have h3 : σ (a : Fin n) < σ (b : Fin n) := hσ a.2 b.2 hab
-      rw [hs a, hs b] at h3
-      exact (hσ'.lt_iff_lt (Subtype.prop _) (Subtype.prop _)).1 h3
-    have hπ : π' = π := by rwa [mul_inv_eq_one] at ht
-    subst hπ
-    have : σ = σ' := by
-      have h' : σ * Equiv.Perm.ofSubtype π' = σ' * Equiv.Perm.ofSubtype π' := h
-      exact mul_right_cancel h'
-    rw [this]
+  have := Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (Equiv.Perm {x // x ∈ s})) ×ˢ F)
+    (t := Finset.univ) (fun p => p.2 * Equiv.Perm.ofSubtype p.1) (by simp) ?_
+  · simpa [Fintype.card_perm] using this
+  rintro ⟨π, σ⟩ hp ⟨π', σ'⟩ hp' h
+  have hσ := hF σ (by simpa using hp)
+  have hσ' := hF σ' (by simpa using hp')
+  have hs : ∀ x : {x // x ∈ s}, σ x = σ' (π' (π⁻¹ x)) := fun x => by
+    simpa using DFunLike.congr_fun h (π⁻¹ x).1
+  obtain rfl := mul_inv_eq_one.1 (tau_id (π' * π⁻¹) fun a b hab => by
+    have h3 := hσ a.2 b.2 hab
+    rw [hs a, hs b] at h3
+    exact (hσ'.lt_iff_lt (Subtype.prop _) (Subtype.prop _)).1 h3)
+  simpa using h
 
 lemma count (n k : ℕ) : Nat.factorial k *
         (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => k ≤ lis σ)).card ≤
         Nat.choose n k * Nat.factorial n := by
   classical
-  have hsub : (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => k ≤ lis σ)) ⊆
-      (Finset.powersetCard k (Finset.univ : Finset (Fin n))).biUnion
-        (fun s => Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
-          StrictMonoOn σ (s : Set (Fin n)))) := by
-    intro σ hσ
-    have hk : k ≤ lis σ := by simpa using hσ
-    unfold lis at hk
-    obtain ⟨t, ht, hte⟩ := Finset.exists_mem_eq_sup
-      ((Finset.univ : Finset (Finset (Fin n))).filter
-        (fun (s : Finset (Fin n)) => StrictMonoOn σ (s : Set (Fin n))))
-      ⟨∅, by simp [StrictMonoOn]⟩ Finset.card
-    have hk' : k ≤ t.card := by rw [← hte]; convert hk
-    obtain ⟨s, hs, hc⟩ := Finset.exists_subset_card_eq hk'
-    have htm : StrictMonoOn σ (t : Set (Fin n)) := by simpa using ht
-    simp only [Finset.mem_biUnion, Finset.mem_powersetCard, Finset.mem_filter,
-      Finset.mem_univ, true_and]
-    exact ⟨s, ⟨Finset.subset_univ _, hc⟩, htm.mono (by exact_mod_cast hs)⟩
   calc _ ≤ Nat.factorial k * ∑ s ∈ Finset.powersetCard k (Finset.univ : Finset (Fin n)),
         (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
           StrictMonoOn σ (s : Set (Fin n)))).card :=
-        Nat.mul_le_mul_left _ ((Finset.card_le_card hsub).trans Finset.card_biUnion_le)
-    _ = ∑ s ∈ Finset.powersetCard k (Finset.univ : Finset (Fin n)), Nat.factorial k *
-        (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
-          StrictMonoOn σ (s : Set (Fin n)))).card := Finset.mul_sum _ _ _
+        Nat.mul_le_mul_left _ ((Finset.card_le_card fun σ hσ => by
+          have hk : k ≤ lis σ := by simpa using hσ
+          unfold lis at hk
+          obtain ⟨t, ht, hte⟩ := Finset.exists_mem_eq_sup
+            ((Finset.univ : Finset (Finset (Fin n))).filter
+              (fun (s : Finset (Fin n)) => StrictMonoOn σ (s : Set (Fin n))))
+            ⟨∅, by simp [StrictMonoOn]⟩ Finset.card
+          have hk' : k ≤ t.card := by rw [← hte]; convert hk
+          obtain ⟨s, hs, hc⟩ := Finset.exists_subset_card_eq hk'
+          have htm : StrictMonoOn σ (t : Set (Fin n)) := by simpa using ht
+          simp only [Finset.mem_biUnion, Finset.mem_powersetCard, Finset.mem_filter,
+            Finset.mem_univ, true_and]
+          exact ⟨s, ⟨Finset.subset_univ _, hc⟩, htm.mono (by exact_mod_cast hs)⟩).trans
+          Finset.card_biUnion_le)
     _ ≤ ∑ s ∈ Finset.powersetCard k (Finset.univ : Finset (Fin n)), Nat.factorial n := by
-        apply Finset.sum_le_sum
-        intro s hs
+        rw [Finset.mul_sum]
+        refine Finset.sum_le_sum fun s hs => ?_
         rw [← (Finset.mem_powersetCard.1 hs).2]
         exact count_one s _ (fun σ hσ => by simpa using hσ)
     _ = _ := by simp
@@ -105,7 +70,6 @@ lemma L_ex {n : ℕ} (r : Fin n → Fin n → Prop) (i : Fin n) : ∃ s : Finset
 
 lemma L_lt {n : ℕ} (r : Fin n → Fin n → Prop) (htr : ∀ a b c, r a b → r b c → r a c)
     {i j : Fin n} (hij : i < j) (h : r i j) : L r i < L r j := by
-  classical
   obtain ⟨s, ⟨h1, h2, h3⟩, h4⟩ := L_ex r i
   have hj : j ∉ s := fun hj => absurd (h3 j hj) (not_le.2 hij)
   have : (insert j s).card ≤ L r j := by
@@ -135,38 +99,23 @@ lemma L_pos {n : ℕ} (r : Fin n → Fin n → Prop) (i : Fin n) : 1 ≤ L r i :
   obtain ⟨s, ⟨_, h2, _⟩, h4⟩ := L_ex r i
   rw [h4]; exact Finset.card_pos.2 ⟨i, h2⟩
 
-lemma es {n : ℕ} (σ : Equiv.Perm (Fin n)) : n ≤ lis σ * lds σ := by
-  classical
+lemma es (n : ℕ) (σ : Equiv.Perm (Fin n)) : n ≤ lis σ * lds σ := by
   let r : Fin n → Fin n → Prop := fun x y => σ x < σ y
   let q : Fin n → Fin n → Prop := fun x y => σ y < σ x
-  have hr : ∀ i, L r i ≤ lis σ := by
-    intro i
-    obtain ⟨s, ⟨h1, _, _⟩, h4⟩ := L_ex r i
-    rw [h4]; unfold lis
-    apply Finset.le_sup (f := Finset.card)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun x hx y hy hxy => h1 x hx y hy hxy
-  have hq : ∀ i, L q i ≤ lds σ := by
-    intro i
-    obtain ⟨s, ⟨h1, _, _⟩, h4⟩ := L_ex q i
-    rw [h4]; unfold lds
-    apply Finset.le_sup (f := Finset.card)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun x hx y hy hxy => h1 x hx y hy hxy
-  have key : ∀ i j, i < j → (L r i, L q i) ≠ (L r j, L q j) := by
-    intro i j hij he
+  have hr : ∀ i, L r i ≤ lis σ := fun i => Finset.sup_mono fun s hs => by
+    simp at hs ⊢; exact hs.1
+  have hq : ∀ i, L q i ≤ lds σ := fun i => Finset.sup_mono fun s hs => by
+    simp at hs ⊢; exact hs.1
+  have key : ∀ i j, (L r i, L q i) = (L r j, L q j) → ¬i < j := by
+    intro i j he hij
     rw [Prod.mk.injEq] at he
     rcases lt_or_gt_of_ne (fun h => hij.ne (σ.injective h)) with h | h
-    · exact (L_lt r (fun a b c h1 h2 => lt_trans h1 h2) hij h).ne he.1
-    · exact (L_lt q (fun a b c h1 h2 => lt_trans h2 h1) hij h).ne he.2
+    · exact (L_lt r (fun _ _ _ => lt_trans) hij h).ne he.1
+    · exact (L_lt q (fun _ _ _ h1 h2 => h2.trans h1) hij h).ne he.2
   have := Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (Fin n)))
     (t := Finset.Icc 1 (lis σ) ×ˢ Finset.Icc 1 (lds σ)) (fun i => (L r i, L q i))
-    (fun i _ => by simp [L_pos, hr, hq]) (by
-      intro i _ j _ h
-      rcases lt_trichotomy i j with h' | h' | h'
-      · exact absurd h (key i j h')
-      · exact h'
-      · exact absurd h.symm (key j i h'))
+    (fun i _ => by simp [L_pos, hr, hq]) fun i _ j _ h =>
+      le_antisymm (not_lt.1 (key j i h.symm)) (not_lt.1 (key i j h))
   simpa using this
 
 lemma det_le {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : |A.det| ≤ ∏ i, ∑ j, |A i j| := by
@@ -193,19 +142,16 @@ lemma det_sub {m : ℕ} (P Q : Matrix (Fin m) (Fin m) ℝ) (M d : ℝ) (hM : 0 �
       (fun _ => (WithLp.linearEquiv 1 ℝ (Fin m → ℝ)).toLinearMap)
   let e : Matrix (Fin m) (Fin m) ℝ → (Fin m → PiLp 1 (fun _ : Fin m => ℝ)) :=
     fun A i => WithLp.toLp 1 (A i)
-  have hn : ∀ v : PiLp 1 (fun _ : Fin m => ℝ), ‖v‖ = ∑ j, |v j| := by
-    intro v; simp [PiLp.norm_eq_of_L1]
-  have hb : ∀ A B, 0 ≤ B → RowSumBounded A B → ‖e A‖ ≤ B := by
-    intro A B hB h
-    rw [pi_norm_le_iff_of_nonneg hB]
-    intro i; rw [hn]; exact h i
+  have hn : ∀ v : PiLp 1 (fun _ : Fin m => ℝ), ‖v‖ = ∑ j, |v j| := fun v => by
+    simp [PiLp.norm_eq_of_L1]
+  have hb : ∀ A B, 0 ≤ B → RowSumBounded A B → ‖e A‖ ≤ B := fun A B hB h =>
+    (pi_norm_le_iff_of_nonneg hB).2 fun i => (hn _).trans_le (h i)
   have H := f.norm_image_sub_le_of_bound (C := 1) zero_le_one (fun v => by
     rw [one_mul]; simp_rw [hn]; exact det_le (fun i j => v i j)) (e P) (e Q)
   have h1 : ‖e P - e Q‖ ≤ d := hb (P - Q) d hd hPQ
   have h2 : max ‖e P‖ ‖e Q‖ ≤ M := max_le (hb _ _ hM hP) (hb _ _ hM hQ)
-  have h3 : |P.det - Q.det| ≤ 1 * (Fintype.card (Fin m)) * max ‖e P‖ ‖e Q‖ ^ (Fintype.card (Fin m) - 1) * ‖e P - e Q‖ := H
-  rw [Fintype.card_fin, one_mul] at h3
-  refine h3.trans ?_
+  refine H.trans ?_
+  rw [Fintype.card_fin, one_mul]
   gcongr
 
 section airy
@@ -255,7 +201,7 @@ lemma kderiv (x y s : ℝ) : HasDerivAt (fun s => airyKernel u u' (x + s) (y + s
 
 lemma kint (x y R : ℝ) : airyKernel u u' x y - airyKernel u u' (x + R) (y + R) =
           ∫ s in (0 : ℝ)..R, u (x + s) * u (y + s) := by
-  have hc : Continuous u := continuous_iff_continuousAt.2 (fun x => (h1 x).continuousAt)
+  have hc : Continuous u := continuous_iff_continuousAt.2 fun x => (h1 x).continuousAt
   have := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := R)
     (fun s _ => kderiv h1 h2 x y s) (Continuous.intervalIntegrable (by fun_prop) _ _)
   rw [intervalIntegral.integral_neg] at this
@@ -265,54 +211,23 @@ lemma kint (x y R : ℝ) : airyKernel u u' x y - airyKernel u u' (x + R) (y + R)
 lemma kpsd (h0 : ∀ x y, Filter.Tendsto (fun R => airyKernel u u' (x + R) (y + R))
           Filter.atTop (nhds 0)) (m : ℕ) (xs c : Fin m → ℝ) :
     0 ≤ ∑ i : Fin m, ∑ j : Fin m, c i * c j * airyKernel u u' (xs i) (xs j) := by
-  have hc : Continuous u := continuous_iff_continuousAt.2 (fun x => (h1 x).continuousAt)
-  have ht : Filter.Tendsto (fun R => ∑ i : Fin m, ∑ j : Fin m, c i * c j *
-      (airyKernel u u' (xs i) (xs j) - airyKernel u u' (xs i + R) (xs j + R))) Filter.atTop
-      (nhds (∑ i : Fin m, ∑ j : Fin m, c i * c j * (airyKernel u u' (xs i) (xs j) - 0))) :=
-    tendsto_finset_sum _ (fun i _ => tendsto_finset_sum _ (fun j _ =>
-      (tendsto_const_nhds.sub (h0 _ _)).const_mul _))
-  simp only [sub_zero] at ht
-  refine ge_of_tendsto ht ?_
-  filter_upwards [Filter.eventually_ge_atTop 0] with R hR
-  have : ∑ i : Fin m, ∑ j : Fin m, c i * c j *
-      (airyKernel u u' (xs i) (xs j) - airyKernel u u' (xs i + R) (xs j + R))
-      = ∫ s in (0:ℝ)..R, (∑ i, c i * u (xs i + s)) ^ 2 := by
-    simp_rw [kint h1 h2, ← intervalIntegral.integral_const_mul]
-    have e : ∀ s, (∑ i, c i * u (xs i + s)) ^ 2
-        = ∑ i, ∑ j, c i * c j * (u (xs i + s) * u (xs j + s)) := by
-      intro s
-      rw [sq, Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    simp_rw [e]
-    rw [intervalIntegral.integral_finset_sum
-      (fun i _ => Continuous.intervalIntegrable (by fun_prop) _ _)]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [intervalIntegral.integral_finset_sum
-      (fun i _ => Continuous.intervalIntegrable (by fun_prop) _ _)]
-  rw [this]
-  exact intervalIntegral.integral_nonneg hR (fun s _ => sq_nonneg _)
+  have hA : Antitone fun s => ∑ i, ∑ j, c i * c j * airyKernel u u' (xs i + s) (xs j + s) :=
+    antitone_of_hasDerivAt_nonpos (fun s => HasDerivAt.fun_sum fun i _ =>
+      HasDerivAt.fun_sum fun j _ => (kderiv h1 h2 _ _ s).const_mul _) fun s => by
+      simpa only [Pi.zero_apply, mul_neg, Finset.sum_neg_distrib, neg_nonpos, Finset.sum_mul_sum,
+        mul_mul_mul_comm] using mul_self_nonneg (∑ i, c i * u (xs i + s))
+  simpa using hA.le_of_tendsto (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
+    (h0 _ _).const_mul _) 0
 
 end airy
 end OMA_Helpers
 
 open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_361376.main := by
-  refine ⟨fun u u' h1 h2 => ⟨ksymm h1 h2, kcont h1 h2, kint h1 h2, ?_, kpsd h1 h2⟩, ?_,
-    fun n σ => es σ, count⟩
-  · intro x R hR
-    have h := kint h1 h2 x x R
-    have : 0 ≤ ∫ s in (0 : ℝ)..R, u (x + s) * u (x + s) :=
-      intervalIntegral.integral_nonneg hR (fun s _ => mul_self_nonneg _)
-    linarith
-  · intro m A K M C hM hC hA hK hKA n hn
-    have := det_sub (1 - K n) (1 - A) M (C * (n : ℝ) ^ (-(2 : ℝ) / 3)) hM (by positivity)
-      (hK n) hA (by
-        intro i
-        have h := hKA n hn i
-        refine le_trans (le_of_eq ?_) h
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [← abs_neg]
-        congr 1
-        simp only [Matrix.sub_apply]; ring)
-    rw [← mul_assoc] at this
-    exact this
+  refine ⟨fun u u' h1 h2 => ⟨ksymm h1 h2, kcont h1 h2, kint h1 h2, fun x R hR => by
+    simpa using antitone_of_hasDerivAt_nonpos (kderiv h1 h2 x x)
+      (fun s => neg_nonpos.2 (mul_self_nonneg _)) hR, kpsd h1 h2⟩, ?_, es, count⟩
+  intro m A K M C hM hC hA hK hKA n hn
+  rw [mul_assoc _ C]
+  exact det_sub _ _ M _ hM (by positivity) (hK n) hA fun i => by
+    simpa [abs_sub_comm] using hKA n hn i

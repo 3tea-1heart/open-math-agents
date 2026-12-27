@@ -2915,6 +2915,74 @@ def push_transport(repo, kill):
     return send
 
 
+def known_answer(repo, root, plan):
+    """git options that answer the push's question (push.negotiate) locally, as git_merge.sh's known_commits.
+
+    21 Dec: GitHub left that question (a git-upload-pack read, throttled here) unanswered for 112-150 s and more on
+    group pushes. Every commit named is on GitHub: the remote tips read before this plan and the members' PR heads,
+    which were fetched from it. A wrong answer lands nothing (GitHub refuses a pack with missing objects). On any doubt
+    this returns [] and the push asks GitHub as before. OMA_LOCAL_NEGOTIATE=0: always as before.
+    """
+    if os.environ.get('OMA_LOCAL_NEGOTIATE', '1') != '1':
+        return []
+    stage = Path(root).resolve() / 'publish-known.answer'
+    try:
+        urls = git(repo, 'config', '--get-all', 'remote.origin.url').splitlines()
+        if (len(urls) != 1 or not re.fullmatch(r'https?://[A-Za-z0-9._:/-]+', urls[0])
+                or not re.fullmatch(r'/[A-Za-z0-9._/-]+', str(stage))
+                or git(repo, 'remote', 'get-url', '--push', '--all', 'origin') != urls[0]):
+            return []
+        try:
+            git(repo, 'config', '--get-all', 'remote.origin.pushurl')
+            return []   # (a push URL of its own: keep the old way)
+        except subprocess.CalledProcessError:
+            pass
+        url = urls[0]
+        # All three refs are pushed at once, and git ends after one round only when every pushed tip reaches a named
+        # commit: a ref that is new on GitHub (no before tip) needs a second round this answer never gives (a hang).
+        names = ('main', 'journal', 'owner')
+        tips = [plan.get(name + '_before') for name in names]
+        pushed = [plan.get(name + '_after') for name in names]
+        if not all(isinstance(oid, str) and OID.fullmatch(oid) for oid in tips + pushed):
+            return []
+        # Only a head that is a parent of its member's merge: a PR head (refs/pull on GitHub). A [site] row's head is
+        # not a parent of its lane commit, and its objects may exist only here (mirror/inbox): never named.
+        merges = sorted({member['merge'] for member in plan['members']
+                         if isinstance(member.get('merge'), str) and OID.fullmatch(member['merge'])})
+        parents = {}
+        for line in (git(repo, '--no-lazy-fetch', 'log', '--no-walk=unsorted', '--format=%H %P', *merges).splitlines()
+                     if merges else []):
+            commit, *rest = line.split()
+            parents[commit] = set(rest)
+        heads = {member['head'] for member in plan['members']
+                 if isinstance(member.get('head'), str) and OID.fullmatch(member['head'])
+                 and member['head'] in parents.get(member.get('merge'), ())}
+        ordered = sorted(heads)
+        records = git(repo, '--no-lazy-fetch', 'cat-file', '--batch-check=%(objectname) %(objecttype)',
+                      data=''.join(oid + '\n' for oid in ordered)).splitlines() if ordered else []
+        # (a head that is not here is in no commit of this plan: naming it would make the whole answer fail)
+        here = {oid for oid, record in zip(ordered, records, strict=True) if record == f'{oid} commit'}
+        known = sorted(set(tips) | here)
+        # Git's protocol v2: what the server can do, then one acknowledgment for each commit.
+        stage.write_bytes(b'000eversion 2\n0017object-format=sha1\n0018fetch=wait-for-done\n0000'
+                          + b'0014acknowledgments\n' + b''.join(b'0031ACK %s\n' % oid.encode() for oid in known)
+                          + b'0000')
+        # (git asks at the URL with a slash at its end, and "cat" reads the question it does not answer)
+        answer = 'sh -c \'cat "${0%/}" && cat > /dev/null\''
+        options = ['-c', 'remote.origin.pushurl=oma-main:', '-c', f'url.{url}.insteadOf=oma-main:',
+                   '-c', f'url.file://{stage}.insteadOf={url}', '-c', f'remote.{url}.uploadpack={answer}',
+                   '-c', f'remote.{url.rstrip("/")}/.uploadpack={answer}']
+        # Asked here once as the push will ask it: git must take every commit named.
+        result = subprocess.run(['git', '-C', str(repo), *options, 'fetch', '--negotiate-only',
+                                 *(f'--negotiation-tip={oid}' for oid in pushed), url],
+                                capture_output=True, text=True, timeout=10, env=dict(os.environ, GIT_NO_LAZY_FETCH='1'))
+        if result.returncode or sorted(set(result.stdout.split())) != known:
+            return []
+        return options
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
 def definite_reject(error):
     """Only a completed atomic ref rejection, never a timeout/connection failure."""
     if not isinstance(error, subprocess.CalledProcessError) or error.returncode in (124, 137, -9):
@@ -2987,6 +3055,8 @@ def _publish_chain(repo, plan, root, transport, gap, kill, clock, gate=None):
     if ((root / 'budget_low').exists() or (root / 'writer-stop').exists()
             or not git(repo, 'ls-tree', before[MAIN], '--', 'tools/merge_by_git')):
         return False
+    # Before the barrier, the stage and the deadline: its own check takes up to 10 s of no one's budget.
+    known = known_answer(repo, root, plan)
     wire = literal(json.dumps(plan, separators=(',', ':')))
     # Round 6: the ordinary writers' barrier (writer-block-main, as the dedicated writer's publication_attempt) is up
     # from before the stage until the attempt is confirmed or released. Only this process's main lock kept them out
@@ -3013,7 +3083,7 @@ def _publish_chain(repo, plan, root, transport, gap, kill, clock, gate=None):
         rejected = False
         failure = None
         try:
-            transport('-c', 'push.negotiate=true', 'push', '--quiet', '--atomic',
+            transport(*known, '-c', 'push.negotiate=true', 'push', '--quiet', '--atomic',
                       *(['--porcelain'] if writer_mirror.enabled() else []),
                       *(f'--force-with-lease={ref}:{before[ref] or ""}' for ref in REFS), 'origin',
                       *(f'{after[ref]}:{ref}' for ref in REFS))

@@ -247,6 +247,7 @@ export const SCHEMA = [
 // lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS, MAIN_SYNC_STALE_MS and mainIndexUsable, restated: this module imports no values,
 // so the tests load it alone (tests/mainindex.test.mjs checks that the two agree)
 const MAIN_MAX_AGE_MS = 30 * 60_000, MAIN_STALE_MS = 15 * 60_000;
+const MAIN_PROOF_IDS_PAGE = 20_000;   // (lib/onmainset.ts: rows of main_files read per page by mainProofIds)
 function mainUsable(m: { commit_sha: string; observed_at: string | null; pending: string | null }, now: Date, maxAgeMs: number): boolean {
   if (m.pending || !m.commit_sha || typeof m.observed_at !== "string") return false;
   const at = Date.parse(m.observed_at), t = now instanceof Date ? now.getTime() : NaN;
@@ -786,6 +787,8 @@ export const PREREQ_WAIT_PREFIX = "its prerequisite reductions/", PREREQ_WAIT_SE
   PREREQ_WAIT_INDEX_MAX_MS = 2 * 3600 * 1000;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
+  /** init() has finished in this isolate (lib/deskholds.ts starts its background read only then, never init itself) */
+  initialized = false;
   private ledgerReady: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
   private countsLoading: Promise<Record<string, number>> | null = null;
@@ -875,7 +878,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         try { await this.db.prepare(`ALTER TABLE main_sync_hist ADD COLUMN ${c} ${def}`).run(); }
         catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
       }
-    })().then(() => undefined, (e) => { this.ready = null; throw e; });
+    })().then(() => { this.initialized = true; }, (e) => { this.ready = null; throw e; });
     return this.ready;
   }
   async head() {
@@ -2237,9 +2240,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
    * queued or claimed received at or after `since`, read from receipt `fromSeq` on (receiptSeqAtOrAfter: the index range
    * sub_receipts_path (path, seq) then covers only the window, not every receipt the path ever had). The same answer for
-   * every asker: the caller drops the asker's own and capped handles.
+   * every asker: the caller drops the asker's own and capped handles. shortSince (SITE_HOLD_LONG): per path and handle the
+   * earliest received at or after it as well, so a newer receipt still holds when the older one does not.
    */
-  async deskWindowHolds(paths: string[], fromSeq: number, since: string) {
+  async deskWindowHolds(paths: string[], fromSeq: number, since: string, shortSince?: string) {
     await this.init();
     const out = new Map<string, { seq: number; handle: string; receivedAt: string }[]>();
     const uniq = [...new Set(paths)];
@@ -2249,8 +2253,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         `SELECT r.path, MIN(r.seq) AS seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path
            CROSS JOIN sub_queue q ON q.seq = r.seq
          WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND r.seq >= ? AND r.received_at >= ? AND q.state IN ('queued', 'claimed')
-         GROUP BY r.path, lower(r.handle)`,
-      ).bind(...chunk, fromSeq, since).all<{ path: string; seq: number; handle: string; received_at: string }>();
+         GROUP BY r.path, lower(r.handle)${shortSince === undefined ? "" : ", r.received_at >= ?"}`,
+      ).bind(...chunk, fromSeq, since, ...(shortSince === undefined ? [] : [shortSince])).all<{ path: string; seq: number; handle: string; received_at: string }>();
       for (const x of r.results) {
         const l = out.get(x.path) ?? [];
         l.push({ seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
@@ -2259,6 +2263,20 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
     for (const l of out.values()) l.sort((a, b) => a.seq - b.seq);
     return out;
+  }
+  /**
+   * SITE_HOLD_LONG (lib/taken-core.ts longHoldCuts): every receipt still queued or claimed received in [since, before),
+   * its handle and number, to cap each handle's long holds. Read through sub_queue_state (state, seq): the queued and
+   * claimed rows only (about 16,000 on 26 Dec), each receipt by its primary key; no scan of the receipt log.
+   */
+  async deskLongHoldRows(since: string, before: string, limit = 60_000) {
+    await this.init();
+    const r = await this.db.prepare(
+      `SELECT r.handle, r.seq FROM sub_queue q INDEXED BY sub_queue_state CROSS JOIN sub_receipts r ON r.seq = q.seq
+       WHERE q.state IN ('queued', 'claimed') AND r.received_at >= ? AND r.received_at < ? LIMIT ?`,
+    ).bind(since, before, limit + 1).all<{ handle: string; seq: number }>();
+    const rows = r.results.slice(0, limit).map((x) => ({ handle: x.handle, seq: Number(x.seq) }));
+    return { rows, truncated: r.results.length > limit };
   }
   /**
    * OMA_ACCEPT_CREDIT: per path, the earliest receipt in state 'accepted' (checked, waiting for the mirror)
@@ -3406,6 +3424,36 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         }
       }
       return { commit: m.commit_sha, gen, observedAt: m.observed_at as string, files };
+    } catch {
+      return null;
+    }
+  }
+  /**
+   * lib/mainindex.ts MainIndexReader.mainProofIds: the ids of every proofs/<id>.lean of the usable index, read by path in pages of
+   * MAIN_PROOF_IDS_PAGE (only the path column: about 114,000 rows in Dec 2026), all at the index's load generation as read first.
+   * Null when the index cannot be used now, when it changed generation during the read, or on any error.
+   */
+  async mainProofIds(now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<string[] | null> {
+    try {
+      await this.init();
+      const m = await this.db.prepare("SELECT commit_sha, observed_at, gen, pending, load_gen FROM main_sync WHERE k = 1")
+        .first<{ commit_sha: string; observed_at: string | null; gen: number; pending: string | null; load_gen: number | null }>();
+      if (!m || !mainUsable(m, now, maxAgeMs) || m.load_gen === null || m.load_gen === undefined) return null;
+      const ids: string[] = [];
+      let after = "proofs/";
+      for (let page = 0; page < 100; page++) {
+        const r = await this.db.prepare(
+          `SELECT path FROM main_files WHERE load_gen = ? AND path > ? AND path < 'proofs0' ORDER BY path LIMIT ?`,
+        ).bind(m.load_gen, after, MAIN_PROOF_IDS_PAGE).all<{ path: string }>();
+        const rows = r.results ?? [];
+        for (const x of rows) if (x.path.endsWith(".lean")) ids.push(x.path.slice(7, -5));
+        if (rows.length < MAIN_PROOF_IDS_PAGE) {
+          const again = await this.db.prepare("SELECT load_gen FROM main_sync WHERE k = 1").first<{ load_gen: number | null }>();
+          return again && again.load_gen === m.load_gen ? ids : null;
+        }
+        after = rows[rows.length - 1].path;
+      }
+      return null;
     } catch {
       return null;
     }

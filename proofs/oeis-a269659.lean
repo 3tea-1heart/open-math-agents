@@ -6,6 +6,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a4520cc828fbb5d67716e36fed4c90e27e337688/proofs/oeis-a269659.lean
+
 open OMA.S_oeis_a269659 PowerSeries
 open scoped Classical BigOperators
 
@@ -104,26 +106,14 @@ private lemma a_poly (n : ℕ) :
   push_cast [Int.ofNat_sub (show 1 ≤ n by omega)]
   ring
 
-private lemma rec7 (n : ℕ) (hn : 7 ≤ n) :
-    a n = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) -
-      35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
-  have h : ∀ k ≤ 7, ((n - k : ℕ) : ℤ) = n - k := fun k hk => Int.natCast_sub (by omega)
-  simp only [a_poly, h, Nat.reduceLeDiff, le_refl, Nat.cast_ofNat]
-  ring
-
+set_option maxHeartbeats 650000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269659.main := by
-  refine ⟨?_, fun n hn => rec7 n (by omega)⟩
-  rw [show ((1 - X) : PowerSeries ℤ) ^ 7 =
-        1 - C 7 * X ^ 1 + C 21 * X ^ 2 - C 35 * X ^ 3 + C 35 * X ^ 4 -
-          C 21 * X ^ 5 + C 7 * X ^ 6 - X ^ 7 by norm_num; ring,
-      show (2 : PowerSeries ℤ) * X * (21 + 166 * X + 158 * X ^ 2 + 17 * X ^ 4 - 2 * X ^ 5) =
-        C 42 * X ^ 1 + C 332 * X ^ 2 + C 316 * X ^ 3 + C 34 * X ^ 5 - C 4 * X ^ 6 by norm_num; ring]
-  ext n
-  simp only [sub_mul, add_mul, one_mul, mul_assoc, map_add, map_sub,
-    coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  by_cases hn : n < 7
-  · interval_cases n <;> norm_num [a_poly]
-  · have h1 : ∀ k ≤ 7, k ≤ n := fun k hk => by omega
-    have h2 : ∀ k ≤ 6, n ≠ k := fun k hk => by omega
-    simp only [h1, h2, Nat.reduceLeDiff, le_refl, ↓reduceIte, mul_zero, add_zero, sub_zero]
-    have := rec7 n (by omega); omega
+  constructor
+  · rw [mul_comm _ (mk _),show ((1-X)^7 : ℤ⟦X⟧) = 1 - 7*X + 21*X^2 - 35*X^3 + 35*X^4 - 21*X^5 + 7*X^6 - X^7 by ring]
+    ext (_|_|_|_|_|_|_|_|m) <;>
+      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,-eq_intCast,← map_ofNat C] <;>
+      simp (disch := omega) [a_poly]
+    ring
+  · rintro (_|_|_|_|_|_|_|_|m) hn <;> try omega
+    simp (disch := omega) [Nat.add_assoc,a_poly]
+    ring

@@ -1,0 +1,27 @@
+import OMAReductions.R_wpc_sha_finite_R1
+
+/-!
+Split H1 by 0 < E.Δ vs E.Δ ≤ 0.
+-/
+
+namespace OMA.R_wpc_sha_finite_R1_H1_R1
+
+open Classical OMA.S_wpc_sha_finite
+
+def H1 : Prop :=
+  ∀ (E : WeierstrassCurve ℚ) [E.IsElliptic], 0 < E.Δ → ∃ N : ℕ, 0 < N ∧
+      ∃ f : CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) 2,
+        ∀ n : ℕ, 1 ≤ n → (UpperHalfPlane.qExpansion 1 f).coeff n = (E.LFunction n : ℂ)
+
+def H2 : Prop :=
+  ∀ (E : WeierstrassCurve ℚ) [E.IsElliptic], E.Δ ≤ 0 → ∃ N : ℕ, 0 < N ∧
+      ∃ f : CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) 2,
+        ∀ n : ℕ, 1 ≤ n → (UpperHalfPlane.qExpansion 1 f).coeff n = (E.LFunction n : ℂ)
+
+theorem main : H1 → H2 → OMA.R_wpc_sha_finite_R1.H1 := by
+  intro h1 h2 E _
+  by_cases h : 0 < E.Δ
+  · exact h1 E h
+  · exact h2 E (not_lt.mp h)
+
+end OMA.R_wpc_sha_finite_R1_H1_R1

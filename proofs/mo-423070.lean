@@ -1,136 +1,129 @@
 import OMAStatements.S_mo_423070
 
-open OMA.S_mo_423070 Filter Topology
-open scoped BigOperators
+namespace OMA.S_mo_423070
 
-private theorem inverse_bound (p : ℕ) [Fact p.Prime] (m : ℕ) (hm : m ≠ 0) :
+open Filter Topology
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+private lemma differential_coeff (f : tate p) (n : ℕ) :
+    (differential p f).val n = ((n + 1 : ℕ) : ℚ_[p]) * f.val (n + 1) := rfl
+
+/-- 逐项积分时的分母至多造成线性增长。 -/
+private lemma inv_norm_le (m : ℕ) (hm : m ≠ 0) :
     ‖(m : ℚ_[p])‖⁻¹ ≤ (m : ℝ) := by
-  have hm' : (m : ℚ_[p]) ≠ 0 := by exact_mod_cast hm
-  rw [Padic.norm_eq_zpow_neg_valuation hm', Padic.valuation_natCast,
-    ← zpow_neg, neg_neg, zpow_natCast]
-  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hm) (pow_padicValNat_dvd)
+  rw [Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.mpr hm),
+    Padic.valuation_natCast, zpow_neg, inv_inv, zpow_natCast]
+  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hm) (pow_padicValNat_dvd (p := p))
 
-private theorem dagger_image (p : ℕ) [Fact p.Prime] :
-    differential p '' dagger p = dagger p := by
-  ext f
-  constructor
-  · rintro ⟨g, ⟨r, hr, hg⟩, rfl⟩
-    refine ⟨r, hr, squeeze_zero (g := fun n : ℕ => r⁻¹ * (‖g.val (n + 1)‖ * r ^ (n + 1))) (fun n => mul_nonneg (norm_nonneg _) (by positivity))
-      (fun n => ?_) ?_⟩
-    · change ‖((n + 1 : ℕ) : ℚ_[p]) * g.val (n + 1)‖ * r ^ n ≤
-        r⁻¹ * (‖g.val (n + 1)‖ * r ^ (n + 1))
-      rw [pow_succ]
-      have h : 0 < r := by linarith
-      rw [show r⁻¹ * (‖g.val (n + 1)‖ * (r ^ n * r)) =
-          ‖g.val (n + 1)‖ * r ^ n by field_simp]
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right
-        (mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one ℚ_[p] _))
-        (by positivity)
-    · simpa using (hg.comp (tendsto_add_atTop_nat 1)).const_mul r⁻¹
-  · rintro ⟨r, hr, hf⟩
-    obtain ⟨s, hs, hsr⟩ := exists_between hr
-    have hr0 : 0 < r := by linarith
-    have hs0 : 0 < s := by linarith
-    have hq : |s / r| < 1 := by rw [abs_of_pos (div_pos hs0 hr0), div_lt_one hr0]; exact hsr
-    have ht : Tendsto (fun n : ℕ => (n + 1 : ℝ) * (s / r) ^ n) atTop (𝓝 0) := by
-      simpa [add_mul] using
-        (tendsto_self_mul_const_pow_of_abs_lt_one hq).add (tendsto_pow_atTop_nhds_zero_of_abs_lt_one hq)
-    let a : ℕ → ℚ_[p] := fun n => n.casesOn 0 (fun k => ((k + 1 : ℕ) : ℚ_[p])⁻¹ * f.val k)
-    have ha : Tendsto (fun n => ‖a n‖ * s ^ n) atTop (𝓝 0) := by
-      rw [← tendsto_add_atTop_iff_nat 1]
-      refine squeeze_zero (fun n => by positivity)
-        (fun n => ?_) (show Tendsto
-          (fun n : ℕ => s * (((n + 1 : ℝ) * (s / r) ^ n) * (‖f.val n‖ * r ^ n)))
-          atTop (𝓝 0) by simpa using (ht.mul hf).const_mul s)
-      change ‖((n + 1 : ℕ) : ℚ_[p])⁻¹ * f.val n‖ * s ^ (n + 1) ≤ _
-      rw [norm_mul, norm_inv]
-      calc
-        _ ≤ ((n + 1 : ℝ) * ‖f.val n‖) * s ^ (n + 1) := by
-          exact mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_right (by simpa using inverse_bound p (n + 1) (by omega))
-              (norm_nonneg _)) (by positivity)
-        _ = _ := by rw [div_pow, pow_succ]; field_simp
-    have ha' : Tendsto a atTop (𝓝 0) := by
-      apply tendsto_zero_iff_norm_tendsto_zero.mpr
-      exact squeeze_zero (fun n => norm_nonneg _) (fun n => le_mul_of_one_le_right
-        (norm_nonneg _) (one_le_pow₀ hs.le)) ha
-    refine ⟨⟨a, ha'⟩, ⟨s, hs, ha⟩, Subtype.ext (funext fun n => ?_)⟩
-    change ((n + 1 : ℕ) : ℚ_[p]) * (((n + 1 : ℕ) : ℚ_[p])⁻¹ * f.val n) = f.val n
-    rw [← mul_assoc, mul_inv_cancel₀ (by exact_mod_cast Nat.succ_ne_zero n), one_mul]
+private lemma derivative_mem {f : tate p} (hf : f ∈ dagger p) :
+    differential p f ∈ dagger p := by
+  obtain ⟨r, hr, h⟩ := hf
+  have hr0 : 0 < r := lt_trans zero_lt_one hr
+  refine ⟨r, hr, squeeze_zero (fun n => by positivity) ?_ ((tendsto_add_atTop_iff_nat 1).mpr h)⟩
+  intro n
+  rw [differential_coeff, norm_mul]
+  exact mul_le_mul
+    (mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one ℚ_[p] _))
+    (pow_le_pow_right₀ hr.le (Nat.le_succ n)) (by positivity) (norm_nonneg _)
 
-private theorem infinite_quotient (p : ℕ) [Fact p.Prime] :
-    ¬ FiniteDimensional ℚ_[p] ((tate p) ⧸ LinearMap.range (differential p)) := by
-  classical
-  let e (i k : ℕ) := p ^ (Nat.pair i k + 1) - 1
-  have hp : 1 < p := (Fact.out : p.Prime).one_lt
-  have he (i k : ℕ) : e i k + 1 = p ^ (Nat.pair i k + 1) :=
-    Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega)))
-  have hinj {i j k l : ℕ} (h : e i k = e j l) : i = j := by
-    have hz := congrArg (· + 1) h
-    rw [he, he] at hz
-    have hpair : Nat.pair i k = Nat.pair j l := by
-      have := (pow_right_injective₀ (show 0 < p by omega) (show p ≠ 1 by omega)) hz
-      omega
-    have := congrArg (fun n => (Nat.unpair n).1) hpair
-    simpa using this
-  have hnorm : Tendsto (fun k : ℕ => ‖(p : ℚ_[p])‖ ^ k) atTop (𝓝 0) := by
-    apply tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _)
-    rw [Padic.norm_p]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp)
-  let b (i n : ℕ) : ℚ_[p] := if ∃ k, e i k = n then ((n + 1 : ℕ) : ℚ_[p]) else 0
-  have hb (i : ℕ) : Tendsto (b i) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero, Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨K, hK⟩ := Metric.tendsto_atTop.mp hnorm ε hε
-    refine ⟨p ^ K, fun n hn => ?_⟩
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
-    by_cases H : ∃ k, e i k = n
-    · obtain ⟨k, rfl⟩ := H
-      have hk : K ≤ Nat.pair i k + 1 := by
-        by_contra! h
-        have := pow_le_pow_right₀ (show 1 ≤ p by omega) h.le
-        have := he i k
-        omega
-      simp only [b, if_pos (show ∃ l, e i l = e i k from ⟨k, rfl⟩), he, Nat.cast_pow, norm_pow]
-      simpa only [Real.dist_eq, sub_zero, abs_of_nonneg (pow_nonneg (norm_nonneg _) _)] using hK _ hk
-    · simpa [b, H] using hε
-  let v (i : ℕ) : tate p := ⟨b i, hb i⟩
-  let R := LinearMap.range (differential p)
-  have hli : LinearIndependent ℚ_[p] (fun i => R.mkQ (v i)) := by
-    rw [linearIndependent_iff']
-    intro S c hsum i hi
-    simp_rw [← map_smul, ← map_sum] at hsum
-    have hm : ∑ j ∈ S, c j • v j ∈ R := by
-      simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using hsum
-    obtain ⟨a, ha⟩ := hm
-    have hval (k : ℕ) : a.val (e i k + 1) = c i := by
-      have h := congrArg (fun f : tate p => f.val (e i k)) ha
-      change ((e i k + 1 : ℕ) : ℚ_[p]) * a.val (e i k + 1) = _ at h
-      have hsum' : (∑ j ∈ S, c j • v j : tate p).val (e i k) =
-          c i * ((e i k + 1 : ℕ) : ℚ_[p]) := by
-        change (∑ j ∈ S, c j • v j : tate p).val (e i k) = _
-        rw [Submodule.coe_sum, Finset.sum_apply, Finset.sum_eq_single i]
-        · simp [v, b]
-        · intro j hj hji
-          have H : ¬ ∃ l, e j l = e i k := fun ⟨l, hl⟩ => hji (hinj hl)
-          simp [v, b, H]
-        · exact fun h => (h hi).elim
-      rw [hsum', mul_comm (c i)] at h
-      exact mul_left_cancel₀ (by exact_mod_cast Nat.succ_ne_zero (e i k)) h
-    have heTop : Tendsto (fun k => e i k + 1) atTop atTop := by
-      apply tendsto_atTop_mono (g := fun k => e i k + 1) _ tendsto_id
-      intro k
-      rw [he]
-      exact (Nat.right_le_pair i k).trans ((Nat.le_succ _).trans (Nat.lt_pow_self hp).le)
-    have hc : Tendsto (fun _ : ℕ => c i) atTop (𝓝 0) := by
-      simpa only [Function.comp_def, hval] using a.property.comp heTop
-    exact tendsto_nhds_unique tendsto_const_nhds hc
-  intro hd
-  letI := hd
-  letI := hli.finite
-  exact not_finite ℕ
+/-- 在较小的半径 s 上，因子 (s/r)^n 足以抵消积分分母。 -/
+private lemma primitive_mem {f : tate p} (hf : f ∈ dagger p) :
+    ∃ g ∈ dagger p, differential p g = f := by
+  obtain ⟨r, hr, h⟩ := hf
+  obtain ⟨s, hs, hsr⟩ := exists_between hr
+  have hs0 : 0 < s := lt_trans zero_lt_one hs
+  have hr0 : 0 < r := hs0.trans hsr
+  let b : ℕ → ℚ_[p] := fun m => f.val (m - 1) / (m : ℚ_[p])
+  have hb : Tendsto (fun m => ‖b m‖ * s ^ m) atTop (𝓝 0) := by
+    have hq := tendsto_self_mul_const_pow_of_lt_one (show 0 ≤ s / r by positivity)
+      ((div_lt_one hr0).mpr hsr)
+    have hlim := (h.mul ((tendsto_add_atTop_iff_nat 1).mpr hq)).mul_const r
+    rw [zero_mul, zero_mul] at hlim
+    apply (tendsto_add_atTop_iff_nat 1).mp
+    refine squeeze_zero (fun n => by positivity) (fun n => ?_) hlim
+    dsimp only [b]
+    rw [Nat.add_sub_cancel, norm_div, div_eq_mul_inv]
+    calc
+      _ ≤ ‖f.val n‖ * ((n + 1 : ℕ) : ℝ) * s ^ (n + 1) :=
+        mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left (inv_norm_le (p := p) _ (Nat.succ_ne_zero n))
+            (norm_nonneg _)) (by positivity)
+      _ = _ := by
+        rw [div_pow, pow_succ r]
+        field_simp
+  have hb0 : Tendsto b atTop (𝓝 0) :=
+    squeeze_zero_norm (fun m => le_mul_of_one_le_right (norm_nonneg _) (one_le_pow₀ hs.le)) hb
+  refine ⟨⟨b, hb0⟩, ⟨s, hs, hb⟩, ?_⟩
+  apply Subtype.ext
+  funext n
+  rw [differential_coeff]
+  change ((n + 1 : ℕ) : ℚ_[p]) * b (n + 1) = f.val n
+  simp only [b, Nat.add_sub_cancel]
+  exact mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
+
+/-- 将指数 m 按配对函数分成无穷多组。在第 i 组的每个区间
+p^m ≤ n+1 < p^(m+1) 上取系数 p^m，其余区间取零。 -/
+private noncomputable def form (p : ℕ) [hp : Fact p.Prime] (i : ℕ) : tate p :=
+  ⟨fun n => if (Nat.unpair (Nat.log p (n + 1))).1 = i then
+      (p : ℚ_[p]) ^ Nat.log p (n + 1) else 0, by
+    have hlog : Tendsto (fun n => Nat.log p (n + 1)) atTop atTop := by
+      refine tendsto_atTop.2 fun m => ?_
+      filter_upwards [eventually_ge_atTop (p ^ m)] with n hn
+      exact Nat.le_log_of_pow_le hp.out.one_lt (hn.trans (Nat.le_succ n))
+    have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg (p : ℚ_[p]))
+      Padic.norm_p_lt_one
+    change Tendsto _ atTop (𝓝 0)
+    refine squeeze_zero_norm (fun n => ?_) (hpow.comp hlog)
+    dsimp only [Function.comp_apply]
+    split
+    · exact (norm_pow _ _).le
+    · rw [norm_zero]
+      positivity⟩
+
+private lemma form_coeff (i j k : ℕ) :
+    (form p j).val (p ^ Nat.pair i k - 1) =
+      if i = j then (p : ℚ_[p]) ^ Nat.pair i k else 0 := by
+  have hpos : 1 ≤ p ^ Nat.pair i k := pow_pos hp.out.pos _
+  simp only [form, Nat.sub_add_cancel hpos, Nat.log_pow hp.out.one_lt, Nat.unpair_pair]
+
+/-- 在次数 p^m - 1 处比较系数。若有限线性组合恰当，则原函数的
+系数在每组的无穷子列上恒等于该组的标量，故该标量只能为零。 -/
+private lemma independent_classes (p : ℕ) [hp : Fact p.Prime] :
+    LinearIndependent ℚ_[p]
+      (fun i : ℕ => (LinearMap.range (differential p)).mkQ (form p i)) := by
+  rw [linearIndependent_iff']
+  intro s a h i hi
+  have hmem : ∑ j ∈ s, a j • form p j ∈ LinearMap.range (differential p) := by
+    rw [← Submodule.ker_mkQ (LinearMap.range (differential p)), LinearMap.mem_ker, map_sum]
+    simpa only [map_smul] using h
+  obtain ⟨g, hg⟩ := hmem
+  have hsub (k : ℕ) : g.val (p ^ Nat.pair i k) = a i := by
+    have hpos : 1 ≤ p ^ Nat.pair i k := pow_pos hp.out.pos _
+    have he := congrArg (fun x : tate p => x.val (p ^ Nat.pair i k - 1)) hg
+    simp only [differential_coeff, Nat.sub_add_cancel hpos, Nat.cast_pow,
+      Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
+      smul_eq_mul, form_coeff] at he
+    rw [Finset.sum_eq_single_of_mem i hi] at he
+    · rw [if_pos rfl, mul_comm (a i)] at he
+      exact mul_left_cancel₀ (pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)) he
+    · intro j _ hji
+      rw [if_neg (Ne.symm hji), mul_zero]
+  have hpair : Tendsto (Nat.pair i) atTop atTop :=
+    tendsto_atTop_mono (Nat.right_le_pair i) tendsto_id
+  have hg0 : Tendsto g.val atTop (𝓝 0) := g.property
+  have ha : Tendsto (fun _ : ℕ => a i) atTop (𝓝 0) :=
+    (hg0.comp ((tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt).comp hpair)).congr hsub
+  exact tendsto_nhds_unique tendsto_const_nhds ha
+
+end OMA.S_mo_423070
+
+open OMA.S_mo_423070
 
 theorem OMA.solution : type_of% @OMA.S_mo_423070.main := by
   intro p hp
-  exact ⟨dagger_image p, infinite_quotient p⟩
+  constructor
+  · exact Set.ext fun f => ⟨fun ⟨g, hg, he⟩ => he ▸ derivative_mem hg, primitive_mem⟩
+  · intro hfin
+    exact Module.Finite.not_linearIndependent_of_infinite (R := ℚ_[p]) _
+      (independent_classes p)

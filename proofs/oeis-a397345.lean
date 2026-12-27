@@ -23,24 +23,22 @@ private lemma pair_rule (n : ℕ) :
                let u := (if n = 1 then 1 else 0) + 5 * (n : ℤ) * s
                (u, (n : ℤ) * u - s)) := by
   have h0 : terms 0 = (0, 0) := by rw [terms]; simp
-  by_cases hn : n = 0
-  · subst n; simp [h0, U, L, coeff_zero_eq_constantCoeff]
-  · conv_lhs => rw [terms]
-    rw [if_neg hn]; dsimp only
-    congr 1; all_goals
-      have htr : ((PowerSeries.mk fun k => if _h : k < n then (terms k).1 else 0) *
-          (PowerSeries.mk fun k => if _h : k < n then (terms k).2 else 0)).coeff n = (U * L).coeff n := by
-        rw [coeff_mul, coeff_mul]
-        refine Finset.sum_congr rfl fun ⟨i, j⟩ hij => ?_
-        have := Finset.mem_antidiagonal.mp hij
-        simp only [U, L, coeff_mk]
-        by_cases hi : i < n <;> by_cases hj : j < n
-        · simp [hi, hj]
-        · simp [show i = 0 by omega, h0]
-        · simp [hi, show j = 0 by omega, h0]
-        · omega
-      try rw [htr]
+  have htr : ((PowerSeries.mk fun k => if _h : k < n then (terms k).1 else 0) *
+      (PowerSeries.mk fun k => if _h : k < n then (terms k).2 else 0)).coeff n = (U * L).coeff n := by
+    rw [coeff_mul,coeff_mul]
+    refine Finset.sum_congr rfl fun ⟨i,j⟩ h => ?_
+    have := Finset.mem_antidiagonal.mp h
+    simp only [U,L,coeff_mk]
+    split <;> split <;> first | rfl | simp [show i = 0 by omega,h0] | simp [show j = 0 by omega,h0]
+  cases n with
+  | zero => simp [h0,U,L]
+  | succ k =>
+    conv_lhs => rw [terms]
+    rw [if_neg (by omega)]
+    dsimp only
+    rw [htr]
 
+set_option maxHeartbeats 400000 in
 private lemma reduced_eq :
     series.map (Int.castRingHom (ZMod 2)) = 1 + X * (series.map (Int.castRingHom (ZMod 2))) ^ 2 := by
   let φ := Int.castRingHom (ZMod 2)
@@ -56,73 +54,77 @@ private lemma reduced_eq :
     simp only [U, coeff_mk, map_add, map_mul, map_natCast,
       show φ 5 = 1 by decide, one_mul, apply_ite φ, map_one, map_zero] at h ⊢
     exact h
-  have hl : E u = (1 + u) * l := by
+  have hl : l = E u - u*l := by
     ext n
-    have h := congrArg (fun p : ℤ × ℤ => φ ((n : ℤ) * p.1 - p.2)) (pair_rule n)
-    dsimp only at h
-    rw [coeff_E, add_mul, one_mul, map_add, ← map_mul, coeff_map, coeff_map, coeff_map]
-    simp only [U, L, coeff_mk, map_sub, map_mul, map_natCast] at h ⊢
-    linear_combination h
-  have eu : E u = u := calc
-    E u = E (X + E (u * l)) := congrArg E hu
-    _ = X + E (u * l) := by
-      simp only [E, map_add, mul_add, derivative_X, mul_one]; exact congrArg (X + ·) (hE2 _)
-    _ = u := hu.symm
-  have fac : u = (1 + u) * l := eu.symm.trans hl
+    rw [map_sub,coeff_E,← map_mul,coeff_map,coeff_map,coeff_map]
+    have h := congrArg Prod.snd (pair_rule n)
+    change (terms n).2 = _ at h
+    simp only [L,U,coeff_mk,h,map_sub,map_mul,map_natCast]
+    rw [pair_rule]
+    simp [U,L]
+  have eu : E u = u := by
+    calc
+      _ = E (X + E (u*l)) := congrArg E hu
+      _ = u := by
+        simp only [E,map_add,mul_add,derivative_X,mul_one]
+        exact (congrArg (X + ·) (hE2 _)).trans hu.symm
   have el : E l = X := by
-    have h : u * l = u - l := by linear_combination -fac
-    have h1 := hu; rw [h] at h1
-    simp only [E, map_sub, mul_sub] at h1
-    change u = X + (E u - E l) at h1
-    rw [eu] at h1; linear_combination h1
-  have hd : E u = E u * l + (1 + u) * E l := by
-    have := congrArg E fac
-    simp only [E, Derivation.leibniz, smul_eq_mul, map_add, derivative_one, zero_add] at this ⊢
-    linear_combination this
-  rw [eu, el] at hd
-  have shifted : l = (1 + u) * X := by linear_combination hd - fac
-  rw [shifted] at fac
-  have cat : 1 + u = 1 + X * (1 + u) ^ 2 := by linear_combination fac
-  simpa only [series, map_add, map_one, u, U] using cat
+    rw [hl]
+    change X * _ = _
+    rw [map_sub,mul_sub]
+    change E (E u) - E (u*l) = _
+    rw [hE2,eu]
+    exact sub_eq_of_eq_add hu
+  have product : E (u*l) = E u*l + u*E l := by
+    simp only [E,Derivation.leibniz,smul_eq_mul]
+    ring
+  rw [eu,el] at product
+  rw [eu] at hl
+  rw [product] at hu
+  have eq : l = X*(1+u) := by linear_combination hl + hu
+  rw [eq] at hl
+  have t : 1+u = 1+X*(1+u)^2 := by linear_combination -hl
+  simpa only [series,map_add,map_one,u,U] using t
 
-theorem main_proof (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n + 1 = 2 ^ k := by
-  let F := series.map (Int.castRingHom (ZMod 2))
-  have hF : F = 1 + X * F ^ 2 := reduced_eq
-  have hsq : F ^ 2 = expand 2 (by decide) F := by
-    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
-  have hsupp : ∀ n : ℕ, F.coeff n ≠ 0 ↔ ∃ k : ℕ, n + 1 = 2 ^ k := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-      · cases m with
-        | zero =>
-          have f0 : F.coeff 0 = 1 := by simpa [coeff_one] using congrArg (coeff 0) hF
-          simpa [f0] using (⟨0, rfl⟩ : ∃ k, 1 = 2 ^ k)
-        | succ j =>
-          have he := congrArg (coeff ((2 * j + 1) + 1)) hF
-          rw [map_add, coeff_one, if_neg (by omega), zero_add, coeff_succ_X_mul, hsq,
-            coeff_expand_of_not_dvd 2 (by decide) F (by omega)] at he
-          rw [show 2 * (j + 1) = (2 * j + 1) + 1 by omega, he]
-          refine ⟨fun h => (h rfl).elim, fun ⟨k, hk⟩ => ?_⟩
-          cases k with
-          | zero => simp at hk
-          | succ k => rw [pow_succ] at hk; omega
-      · have ho := congrArg (coeff (2 * m + 1)) hF
-        simp only [map_add, coeff_one, if_neg (show 2 * m + 1 ≠ 0 by omega), zero_add,
-          coeff_succ_X_mul, hsq, coeff_expand_mul] at ho
-        rw [ho, ih m (by omega)]
-        refine ⟨fun ⟨k, hk⟩ => ⟨k + 1, by rw [pow_succ]; omega⟩, fun ⟨k, hk⟩ => ?_⟩
-        cases k with
-        | zero => simp at hk
-        | succ k => rw [pow_succ] at hk; exact ⟨k, by omega⟩
-  have h := hsupp n
-  rw [coeff_map, ne_eq] at h
-  change ¬ ((series.coeff n : ℤ) : ZMod 2) = 0 ↔ _ at h
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h
-  change ¬ (2 : ℤ) ∣ series.coeff n ↔ _ at h
-  rwa [← even_iff_two_dvd, Int.not_even_iff_odd] at h
+abbrev S := PowerSeries (ZMod 2)
+
+theorem frob (f : S) : expand 2 (by decide) f = f^2 := by
+  simpa [expand] using (MvPowerSeries.map_frobenius_expand (f:=f) 2 (by decide))
+
+theorem support {A : S} (h : A^2=A-X) (n : ℕ) (hn : 0<n) :
+    coeff n A=1 ↔ ∃ k : ℕ, n=2^k := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    have e := congrArg (coeff n) (sub_eq_iff_eq_add.mp ((frob A).trans h).symm)
+    rw [map_add,coeff_expand,coeff_X] at e
+    by_cases p : n=1
+    · subst n; exact iff_of_true (by simpa using e) ⟨0,rfl⟩
+    rw [if_neg p,add_zero] at e
+    rw [e]
+    constructor
+    · split
+      · intro l
+        obtain ⟨k,r⟩ := (ih (n/2) (by omega) (by omega)).mp l
+        exact ⟨k+1,by rw [pow_succ]; omega⟩
+      · simp
+    · rintro ⟨_|k,hk⟩
+      · simp [p] at hk
+      rw [pow_succ] at hk
+      rw [if_pos (by omega)]
+      exact (ih (n/2) (by omega) (by omega)).mpr ⟨k,by omega⟩
 
 end OMA.P_oeis_a397345
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a397345.main := OMA.P_oeis_a397345.main_proof
+open OMA.P_oeis_a397345 PowerSeries OMA.S_oeis_a397345
+theorem OMA.solution : type_of% @OMA.S_oeis_a397345.main := by
+  intro n
+  let f := series.map (Int.castRingHom (ZMod 2))
+  have h : (X*f)^2=X*f-X := by
+    have e : f=1+X*f^2 := reduced_eq
+    calc
+      _ = X*(1+X*f^2)-X := by ring
+      _ = _ := by rw [← e]
+  have t := support h (n+1) (by omega)
+  rw [coeff_succ_X_mul,coeff_map] at t
+  rw [← ZMod.intCast_eq_one_iff_odd]
+  exact t

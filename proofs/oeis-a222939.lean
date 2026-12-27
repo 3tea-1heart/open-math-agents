@@ -181,24 +181,8 @@ theorem closed_form (n : ℕ) (hn : 2 < n) :
   rw [show 3 + (m + 3) = m + 6 by ring, pow_add, pow_add]
   linear_combination hq / 6
 
-/-- Both of Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    gf = X * (1 + X) * (1 - 6 * X + 9 * X ^ 2 - 3 * X ^ 3) *
-      ((1 - X) * (1 - 2 * X) * (1 - 4 * X))⁻¹ ∧
-    ∀ n : ℕ, 2 < n → (a n : ℚ) = (256 + 9 * 2 ^ (3 + n) + 5 * 4 ^ n) / 384 :=
-  ⟨gf_eq, closed_form⟩
-
-/-- Controls: a(1..14), the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 3 ∧ a 4 = 7 ∧ a 5 = 20 ∧ a 6 = 66 ∧ a 7 = 238 ∧
-    a 8 = 902 ∧ a 9 = 3510 ∧ a 10 = 13846 ∧ a 11 = 54998 ∧ a 12 = 219222 ∧ a 13 = 875350 ∧
-    a 14 = 3498326 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_succ] <;> rfl
-
-set_option maxRecDepth 20000 in
-/-- Control by direct enumeration of the 625 columns of length 4. -/
-example : a 4 = 7 := by decide
-
 end OMA.S_oeis_a222939
 
+open OMA.S_oeis_a222939 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a222939.main :=
-  OMA.S_oeis_a222939.conjecture
+  ⟨gf_eq, closed_form⟩

@@ -37989,6 +37989,200 @@
     "jwiedeman"
    ],
    "issue": 207134
+  },
+  "mo-359735": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/359735,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208100"
+   ],
+   "reason": "Community review (issue 208100): **Lean (`main`):** `volume (common (abOval a b c) (bcOval a b c) (caOval a b c)) = areaFromSides a b c` with `areaFromSides := ∫⁻ x, width ...` **Source:** \"What is the area of the intersection of E_(A,B),C, E_(C,A),B, E_(B,A),B expressed as a function of the triangle's sidelengths a, b, c?\" (https://mathoverflow.net/questions/359735, 2020-05-08) **Why:** The RHS is just the Fubini iterated integral of the same intersection's vertical section widths, defined in the statement file. It restates the area as a quadrature, which is a proof of Tonelli, not an expression in a, b, c. Checked on upstream main: `main` asserts `volume (common (abOval a b c) (bcOval a b c) (caOval a b c)) = areaFromSides a b c`. The statement file defines `areaFromSides a b c := ∫⁻ x, width (abOval a b c) (bcOval a b c) (caOval a b c) x`, where `width` is the length of the vertical section of the same intersection at abscissa x. So the right-hand side is the Lebesgue measure of that same set written as an iterated integral (Tonelli/Cavalieri), not an expression in a, b, c. The question (2020-05-08) asks: \"What is the area of the intersection … expressed as a function of the triangle's sidelengths a, b, c?\" `ma…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208100
+  },
+  "mo-404172": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/404172,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208101"
+   ],
+   "reason": "Community review (issue 208101): **Lean (`main`):** `S = aeval (root k') (phaseRemainder h l' k' q b) ∧ (S ≠ 0 ↔ phaseRemainder h l' k' q b ≠ 0)` **Source:** \"My question is : how do we find the condition when S is non-zero and what S can evaluate to?\" (https://mathoverflow.net/questions/404172, 2021-09-17) **Why:** The claim only says S is its own polynomial representative mod the cyclotomic polynomial (minimal polynomial of the root), a tautology. It gives neither the nonvanishing condition ((k'/(k',q),q)=1) nor the value (Moebius times a root of unity) that the question asks for. Checked on upstream main: `phaseRemainder := phasePolynomial %ₘ cyclotomic k' ℚ`, where `phasePolynomial = Σ_{a ∈ exponents} X^{h·l'·a}` and `root k' = exp(2πi/k')`. `main` claims (1) S = aeval (root k') phaseRemainder and (2) S ≠ 0 ↔ phaseRemainder ≠ 0. Part (1) holds because the cyclotomic polynomial vanishes at the primitive root. Part (2) holds because it is the minimal polynomial and the remainder has smaller degree. Both are restatements of S as its own reduced representative. The question (2021-09-17) asks: \"how do we find the condition when S is non-zero and what S can evaluate to?\" `main` gives no explicit condition on h, k, l…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 208101
+  },
+  "mo-133561": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/133561",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208133"
+   ],
+   "reason": "Community review (issue 208133): **Lean (`main`):** `∀ ε, 0 ≤ ε → ¬ (∀ (V : Type) [Fintype V] [DecidableEq V] (k m : ℕ), ∃ recover, ∀ W e, ... → 81 * errors e (recover (lap W)) (Fintype.card V)^2)` **Source:** https://mathoverflow.net/questions/133561 (2013-06-12): \"is there a non-trivial upper bound on $\\|z - Yc\\|^2_2$ in terms of the $\\epsilon_{ij}$?\" **Why:** V, k, m range over all values including V = Fin 0, k = m = 0, where the conclusion reads 81*0 0 and is false; the proof just instantiates `Fin 0`. The \"no Laplacian-only method\" claim is thus a degenerate-case artifact, and it also differs from the question (bound on ‖z−Yc‖ for the global eigenvector). mo-391773: FAITHFUL Checked on upstream main and in the merged proof: `main` claims, for every ε ≥ 0, that there is no recovery map such that for all V, k, m, all weights W and all labellings e : Fin k × Fin m ≃ V satisfying the hypotheses, `81 * errors e (recover (lap W)) (Fintype.card V)^2`. The quantifier admits V = Fin 0 with k = m = 0. Then card V = 0, and the required strict inequality reads 81 · 0 0, which is false for every recovery map. The merged proof does exactly this: `obtain ⟨recover, hr⟩ := h (Fin 0) 0 0`, with `W = 0` and `e = Equiv.equivOfIs…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208133
+  },
+  "mo-358820": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/358820",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208154"
+   ],
+   "reason": "Community review (issue 208154): **Lean (`main`):** `∀ (R : Type u) [CommRing R] (n : ℕ) (g : PGL(Fin n, LaurentSeries R)), ∃ ι fs, IsZariskiCover fs ∧ ∀ i, LiftsAfterAway n (fs i) g` (PGL = Mathlib's naive quotient GL/center; proof: cover {1} + `ProjGenLinGroup.mk_surjective`) **Source:** \"Is the morphism of sheaves (R ↦ GL(R((h)))) → (R ↦ PGL(R((h)))) surjective in Zariski topology?\" https://mathoverflow.net/questions/358820 (2020-04-28) **Why:** PGL here is the group-scheme PGL_n (automorphisms of P^{n-1}), whose R-points are not GL_n(R)/R^*. Mathlib's `ProjGenLinGroup` is the naive quotient, so GL → PGL is surjective on global sections and the cover {1} suffices; the sheaf question is trivialized. Checked on upstream main and against the source: the statement uses Mathlib's `PGL(Fin n, LaurentSeries R)` = `ProjGenLinGroup`, the naive quotient GL_n(A)/A^× of the global points. With that definition every g has the form `ProjGenLinGroup.mk g'` by `mk_surjective`, so the trivial cover {1} already lifts it. That is exactly the merged proof: cover {1} plus `ProjGenLinGroup.mk_surjective`. The question (2020-04-28) asks whether the morphism of Zariski sheaves (R ↦ GL(R((h)))) → (R ↦ PGL(R((h)))) is surjective. It exp…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208154
+  },
+  "mo-198790": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/198790",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208829"
+   ],
+   "reason": "Community review (issue 208829): **Lean (`main`):** `noncomputable def uniformCoordinate : Measure ℝ := uniformOn (Icc (-Real.sqrt 3) (Real.sqrt 3))` **Source:** https://mathoverflow.net/questions/198790 (asked 2015-03-01): \"Can the GUE be thought of as a uniform point in a high-dimensional polytope\" (uniform cube/polytope sampling). **Why:** Mathlib's `uniformOn` is normalized counting measure, so on the infinite interval it is the zero measure. The disproof (PR 208418) only shows `cubeLaw` = 0 and the integrals of 1 cannot tend to 1. The formal statement is false because of the encoding, not the question; it should use `volume.restrict`/normalized Lebesgue measure. Checked on upstream main and in the merged proof: `uniformCoordinate := uniformOn (Icc (-√3) √3)`. Mathlib's `ProbabilityTheory.uniformOn s` is the normalized counting measure `count[|s]`, so on the uncountable interval it is the zero measure (`uniformOn_eq_zero`). Then `cubeLaw d n` is the zero product measure, and the second conjunct of `main` fails for trivial reasons. That conjunct says ∫ f(blockSums) d(cubeLaw) → ∫ f d(Gaussian), but the left side is 0 for every n, while for f = 1 the right side is 1. The merged disproof does exactly this. Its he…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208829
+  },
+  "mo-510131": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/510131,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208844"
+   ],
+   "reason": "Community review (issue 208844): **Lean (`main`):** `(∀ t x : ℝ, 0 t → t 1 → ∃ e : ℝ ≃L[ℝ] ℝ, (e : ℝ →L[ℝ] ℝ) = fderiv ℝ (fun y : ℝ = f (t, y)) x)` with `f p = p.1 * (p.2 + 1)` **Source:** \"If under these conditions D_x f[0,x_0] is an isomorphism, does the same conclusion of the above theorem hold?\" (https://mathoverflow.net/questions/510131, asked 2026-04-11). **Why:** The question's key hypothesis is that D_x f at the boundary point (0,x_0) is an isomorphism. The Lean statement only requires invertibility for 0t1, and the counterexample has f(0,·)=0, so D_x f[0,x_0]=0 is not an isomorphism. The hypothesis is dropped, and the counterexample violates it. Checked on upstream main and against the source: `main` takes f(t, x) = t·(x + 1) and asserts that ∂_x f(t, x) is invertible only for 0 t 1. It then concludes that there is no continuous branch u on [0, ε) with u(0) = 0 and f(t, u(t)) = 0. At the boundary point f(0, ·) ≡ 0, so D_x f[0, x₀] = 0 is not an isomorphism. The question (2026-04-11) makes exactly that its key hypothesis: \"Suppose that f(0,x₀) = 0 … If under these conditions D_x f[0,x₀] is an isomorphism, does the same conclusion of the above theorem hold?\" The counterexample therefore violates the asked h…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208844
+  },
+  "mo-117478": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/117478",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208963"
+   ],
+   "reason": "Community review (issue 208963): **Lean (`main`):** `∀ u : Space → ℝ, ContDiff ℝ ⊤ u → HasCompactSupport u → ...` (proof: `aux_zero`, `u = 0`) **Source:** \"find the best $C_1$ s.t. $\\|u\\|_{4,\\Omega}^4 \\le C_1 \\|u\\|_{2,\\Omega}\\|\\nabla u\\|_{2,\\Omega}^3$\" https://mathoverflow.net/questions/117478 (2012-12-29) **Why:** `⊤` is analyticity (ω) in current Mathlib, so the only test function is 0; every C ≥ 0 is admissible, c = 0 and 2c = 0, and the statement is vacuous. Checked on upstream main and in the merged proof: the admissible test functions are `u : Space → ℝ` with `ContDiff ℝ ⊤ u` and `HasCompactSupport u`. In current Mathlib `⊤ : WithTop ℕ∞` is ω, i.e. analyticity, not C^∞ (that would be `∞`). An analytic function on the connected space with compact support vanishes identically, so the only test function is u = 0. Then every C ≥ 0 is admissible, the least constant is 0 on both domains, and `IsLeast … c ∧ IsLeast … (2*c)` holds with c = 0. The merged proof does exactly this: `aux_zero` (\"In the statement, `ContDiff ℝ ⊤ u` is analyticity (`⊤ = ω`); an analytic function on …\"), via `hu.analyticOnNhd`. The question (2012-12-29) asks for the best constant C₁ in ‖u‖₄⁴ ≤ C₁ ‖u‖₂ ‖∇u‖₂³ over smooth compactly supported u…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208963
+  },
+  "mo-498843": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/498843",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208966"
+   ],
+   "reason": "Community review (issue 208966): **Lean (`main`):** `∑ G ∈ connectedGraphs n, Polynomial.X ^ (cofactor G).toNat - 1` (the `- 1` parses outside the sum; proof evaluates at 1 and gets `#connected - 1 = 0`) **Source:** \"what is the resulting distribution in $\\det L_{N-1}$ values\" https://mathoverflow.net/questions/498843 (2025-08-07) **Why:** The docstring/inclusion-exclusion intent is `∑ (X^k - 1)` (nonempty tree families); the precedence slip makes the identity false at n = 2 (3 vertices, more than one connected graph). The disproof only exploits this typo. Checked on upstream main and in the merged proof: `distributionPolynomial n := ∑ G ∈ connectedGraphs n, Polynomial.X ^ (cofactor G).toNat - 1`. The big-operator body binds tighter than `-`, so this parses as (∑_G X^{k(G)}) − 1 instead of ∑_G (X^{k(G)} − 1). The intended identity ∑_G (X^{k(G)} − 1) = Σ_{F ≠ ∅} 2^{C(n+1,2) − |used(F)|} (X − 1)^{|F|} is true by inclusion–exclusion. Write X^{k(G)} − 1 = Σ_{∅ ≠ F ⊆ T(G)} (X − 1)^{|F|} and count the graphs G ⊇ used(F); all of them are connected. That is exactly `overlapPolynomial`. The merged disproof uses only the parsing slip: it evaluates both sides at 1 (`eval_overlap … = 0`, the left side gives #connected − 1) an…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208966
+  },
+  "mo-497102": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/497102",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209066"
+   ],
+   "reason": "Community review (issue 209066): **Lean (`main`):** `def StrongNakayama ... := ∀ (M : ModuleCat A), grade A M ≠ ⊤` (disproof via M = 0) **Source:** \"The strong Nakayama conjecture states that every module M has finite grade\" https://mathoverflow.net/questions/497102 (2025-07-02) **Why:** The conjecture is about nonzero (finitely generated) modules; Lean quantifies over all modules incl. the zero module (grade ⊤), so the disproof is a degenerate loophole of the formalization. Checked on upstream main and against the source: `StrongNakayama := ∀ (M : ModuleCat A), grade A M ≠ ⊤`, with grade M = inf {i | Ext^i(M, A) ≠ 0}. For the zero module every Ext vanishes, so the infimum over the empty set is ⊤ and the formal conjecture fails trivially at M = 0. The merged disproof uses exactly that. The question (2025-07-02) lists the strong Nakayama conjecture among the homological conjectures for finite-dimensional algebras: \"every module M has finite grade\". As a standing open conjecture it is stated for nonzero (finitely generated) modules. The zero module has grade ∞ by the very definition quoted, so it cannot be meant, or the \"conjecture\" would be refuted by its own definition. The refutation is a degenerate-case artifact…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209066
+  },
+  "mo-319167": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/319167,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209113"
+   ],
+   "reason": "Community review (issue 209113): **Lean (`main`):** `∑ i, a i * x ^ e i = 0` with `x ^ e` = `Real.rpow`; proof uses `x ^ (-(1/2):ℝ) = 0` for x 0 (`neg_rpow_half`), so every x 0 is in A 1 and every real is in A 2. **Source:** \"Then $S_{\\mathbb{Q}}$ is the set of algebraic real numbers\" (https://mathoverflow.net/questions/319167, asked 2018-12-20). **Why:** Lean's junk value of rpow at negative base makes S ℚ contain all negative reals, contradicting the header's claim that S ℚ is still the algebraic reals. The chain collapses (A 2 = ℝ), so the \"disproof\" exploits the encoding, not the source's question. Checked on upstream main and in the merged proof: `S F` uses `x ^ e i` with real exponents, i.e. `Real.rpow`. For x 0 Mathlib defines x^y = exp(y·log|x|)·cos(yπ), so x^(−1/2) = 0 for every negative x (proof lemma `neg_rpow_half`). Hence the one-term \"polynomial\" 1·x^(−1/2) = 0, with coefficient 1 ∈ ℚ and exponent −1/2 ∈ ℚ, puts every negative real into A 1 = S ℚ (`neg_mem_A1`), and the chain collapses. The disproof rests on this junk value. The question (2018-12-20) explicitly says \"Then S_ℚ is the set of algebraic real numbers\", which is false under the Lean encoding, since all negative reals (including transcenden…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 209113
+  },
+  "mo-353651": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/353651,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211215"
+   ],
+   "reason": "Community review (issue 211215): **Lean (`main`):** `∀ (p q : Spec (.of K) ⟶ V), p ≫ w = 𝟙 _ → q ≫ w = 𝟙 _ → ∃ U hp hq f, evalAt p U hp f ≠ evalAt q U hq f` (no `p ≠ q`); proof takes `p = q = 𝟙`, `hne rfl`. **Source:** \"p,q are K-points of V. Must there be an open subset U of V containing both p and q and a regular function f ... such that f(p) and f(q) are not equal?\" (https://mathoverflow.net/questions/353651, 2020-02-27) **Why:** The question is about two distinct points; the formal statement also covers p = q, where f(p) = f(q) always, so the \"disproof\" is trivial and says nothing about the question. Checked on upstream main: `main` quantifies over all pairs of K-points `p q : Spec K ⟶ V` with sections p ≫ w = q ≫ w = 𝟙. It has no hypothesis p ≠ q, yet asks for a regular function f on some U ∋ p, q with f(p) ≠ f(q). The merged proof (`proofs/mo-353651.lean`, L7–10) instantiates V = Spec ℚ, p = q = 𝟙, takes the resulting f, and concludes with `exact hne rfl`, since f(p) = f(p). The question (2020-02-27) asks whether two K-points can be separated by a regular function on a common open neighbourhood. Asking for f(p) ≠ f(q) only makes sense for distinct points, so the source unmistakably excludes p = q. The dispro…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211215
+  },
+  "mo-116433": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/116433",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211468"
+   ],
+   "reason": "Community review (issue 211468): **Lean (`main`):** `¬ ∃ s : Finset (MvPolynomial Indet k), ∀ p, (∀ b ∈ OrthogonalComplement k a, act k b p = p) → p ∈ Algebra.adjoin k (s : Set _)` **Source:** \"Claim: k[x_1,...,x_16,t_1,...,t_16]^G is finitely generated. This is the famous first counterexample to Hilbert's ... fourteenth problem\" https://mathoverflow.net/questions/116433 (2012-12-15) **Why:** Nagata's non-finite-generation needs s to consist of invariants; here s is unconstrained, so s = the 32 variables generates everything and the statement is false for trivial reasons (the disproof exploits exactly this). It does not encode the source's claim or its negation. Checked on upstream main and in the merged proof. `main` is meant to state Nagata's theorem, that the invariant ring k[x, t]^G is not finitely generated, as follows: `¬ ∃ s : Finset (MvPolynomial Indet k), ∀ p, (p is G-invariant) → p ∈ Algebra.adjoin k s`. The finite set s is not required to consist of invariants. Taking s to be the 32 variables, `Algebra.adjoin k s` is the whole polynomial ring, so every invariant lies in it and `main` is false for every admissible choice of data. The merged disproof does exactly this: `⟨Finset.univ.image MvPolynomial.X,…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211468
+  },
+  "mo-248720": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/248720",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211472"
+   ],
+   "reason": "Community review (issue 211472): **Lean (`main`):** `ChartedSpace (EuclideanSpace ℝ (Fin q)) (orbitRel.Quotient G M) → q + g = m` (no `Nonempty M`) **Source:** \"Let G be a Lie group acting smoothly and freely on a smooth manifold M. Suppose that the quotient space M/G is a topological manifold. Do we have dim(M/G)=dim M-dim G?\" https://mathoverflow.net/questions/248720 (2016-08-31) **Why:** Disproof uses M = Empty with G = Circle: the empty space is charted over every R^q, so q + 1 = 0 fails. This is the empty-manifold degenerate case (dimension undefined), not a counterexample to the question. Checked on upstream main and in the merged proof. `main` concludes q + g = m whenever M/G carries a ChartedSpace structure over ℝ^q. It does not require M to be nonempty. The merged disproof (`proofs/mo-248720.lean`, L9–16) takes G = Circle (g = 1) and M = Empty (m = 0). It charts Empty over ℝ^0 (`ChartedSpace.empty`) and its empty quotient over ℝ^0 as well, and then refutes 0 + 1 = 0. Because the empty space is charted over every ℝ^q, it has no well-defined dimension. The question (2016-08-31) asks whether dim(M/G) = dim M − dim G for a free smooth action whose quotient is a topological manifold. This presupposes that the…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211472
   }
  },
  "known": {
@@ -70298,6 +70492,393 @@
     "mradon1337"
    ],
    "issue": 207174
+  },
+  "mo-326936": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/326936",
+    "https://github.com/lefttosolve2/open-math-agents/issues/207175"
+   ],
+   "reason": "Community review (issue 207175): **Lean (`main`):** `∃ c : V → Finset ℕ, (∀ v, (c v).card = w v) ∧ (∀ u v, G.Adj u v → Disjoint ...) ∧ (∀ v, c v ⊆ Finset.range (sup ... w x + ∑ u ∈ neighborFinset x, w u))` **Source:** \"By generalizing the well-known greedy coloring algorithm to weighted graphs, one obtains the upper bound $\\chi(G,w) \\le \\max_v \\{w(v)+w(N(v))\\}$\". https://mathoverflow.net/questions/326936 (2019-04-02) **Why:** The graph bound is asserted with its greedy proof idea; the actual question (hypergraphs) is not formalized. mo-126796: FAITHFUL mo-327550: FAITHFUL mo-436269: FAITHFUL mo-202089: FAITHFUL Checked against the source: `main` asserts the weighted greedy bound χ(G,w) ≤ max_v (w(v) + w(N(v))) for graphs. The question (2019-04-02) states this bound as known: \"By generalizing the well-known greedy coloring algorithm to weighted graphs, one obtains the upper bound χ(G,w) ≤ max_v {w(v)+w(N(v))}\". What it actually asks is a similar bound for weighted hypergraphs (\"What is a similar upper bound for the weighted chromatic number of a hypergraph?\"), and that is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before fil…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 207175
+  },
+  "mo-336522": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/208098"
+   ],
+   "reason": "Community review (issue 208098): Checked via the Stack Exchange API (comments on the question): on 2019-07-19, the day the question was asked, Jeppe Stig Nielsen commented: \"Trivially, the faces can also be regular 3k-gons and still stay fixed under that rotation, so e.g. the truncated tetrahedron (having only regular hexagons and equilateral triangles as faces) is also a 'fixed point'.\" He added the antiprisms with 6, 9, 12, … sides as further non-deltahedra \"for which P_1 equals P_0 in the most trivial way\". The asker replied \"Nice observations--Thanks!\" and then asked for fixed points \"in a non-trivial sense---reached after more than just 1 iteration\". `main` asks for a convex non-deltahedron P₀ that is similar to some iterate P_k with k ≥ 1. The merged proof uses exactly the truncated tetrahedron with k = 1, i.e. the trivial fixed point from the comment, which the asker explicitly set aside. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208098
+  },
+  "mo-156993": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/156993,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208099"
+   ],
+   "reason": "Community review (issue 208099): **Lean (`main`):** `∀ P : Set (Coll κ μ), LtClosed κ (SubLE P) → #P = μ → ForcingEquiv (SubLE P) ([@]CollLE κ μ)` (refuted at κ = ℵ₀, μ = 2^ℵ₀) **Source:** \"The result is not true in the generality you mentioned. For a counterexample, consider the case κ=ω: ... Add(ω,λ) is ω-closed (since any poset is) and has size λ, but it is not forcing equivalent to Coll(ω,λ).\" (https://mathoverflow.net/questions/156993, answer 156996, 2014-02-07) **Why:** The answer already refutes exactly the formal claim at κ = ω with the same counterexample family (Cohen forcing of size λ). Checked via the Stack Exchange API: answer 156996 (2014-02-07, score 2) begins \"The result is not true in the generality you mentioned. For a counterexample, consider the case κ=ω\". There Coll(ω,λ) ≅ Add(ω,λ) * Coll(ω,λ), and \"The first factor Add(ω,λ) is ω-closed (since any poset is) and has size λ, but it is not forcing equivalent to Coll(ω,λ).\" `main` claims the general statement, that every κ-closed suborder of size μ is forcing-equivalent to Coll(κ,μ). The merged PR refutes it at κ = ℵ₀, μ = 2^ℵ₀, which is the answer's counterexample family. _AI-assisted review (Claude); the quoted Lean lines and source text were ch…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208099
+  },
+  "mo-515498": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/208102"
+   ],
+   "reason": "Community review (issue 208102): Checked against the source and via the Stack Exchange API: `main` asserts that the red segment joining the two circle centres has length 2h, the height of the rectangle. The question itself says the equality has already been proved on Math.SE: \"I asked this question at MSE, expressing preference for pure geometry. Some proofs were given, including mine, but none of them use only pure geometry.\" What the question asks for is a pure-geometry proof. The statement file's header cites the coordinate proofs on MSE (math.stackexchange.com/questions/5112314). Answer 515659 (2026-10-01) also gives a classical proof, before the PR (2026-12-04). `main` formalizes only the equality, which was already proved; the method restriction is not and cannot be stated. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 208102
+  },
+  "mo-356870": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/356870,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208115"
+   ],
+   "reason": "Community review (issue 208115): **Lean (`main`):** `theorem main : (∃ D μ C, ... DecayBound ... (fun _ = 0) ...) ∨ (...) ∨ (...)` (proved false) **Source:** \"Unfortunately, I think one can't get any kind of decay within a radius of order $\\sqrt{d}$.\" (answer 357679, https://mathoverflow.net/questions/356870, 2020-04-16; PR later) **Why:** The sole answer already gives the obstruction (radial symmetrization, transform = 1/2 for |omega| = c sqrt d) that the disproof formalizes. Checked via the Stack Exchange API and on upstream main: `main` is a disjunction of three decay scenarios for characteristic functions of probability measures on the unit ball of ℝ^d: 1. Stretched-exponential decay C·exp(−t^0.99) at every frequency. 2. The same decay outside radius K·log d. 3. Polynomial decay C/t^k for every k outside a radius R(d) = d^{o(1)}. The merged PR proves `main` false. Answer 357679 (2020-04-16), the only answer, gives exactly the obstruction: \"Unfortunately, I think one can't get any kind of decay within a radius of order √d\". After radial symmetrization, the Bessel kernel bound gives Ψ̂(ω) ≥ ½·Ψ̂(0) = ½ for ‖ω‖ ≤ c√d, for d large. All three scenarios demand a bound that is eventually ½ at some frequency of norm ≤…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 208115
+  },
+  "mo-120346": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/120346,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208116"
+   ],
+   "reason": "Community review (issue 208116): **Lean (`main`):** `Integrable (fun ω = ((A * ((μ + Y ω) * (μ + Y ω)ᴴ)) ^ n) i j) P` with Gaussian independent entries **Source:** \"The answer is yes, because the probability p(R)=P(|ζ_1|^2+...+|ζ_m|^2 R^2) goes to zero exponentially fast ... E(AX)^n bounded by C^{2n-1}|A|^n E(|Z|^{2n})\" (answer 120356, https://mathoverflow.net/questions/120346, 2013-01-30) **Why:** The answer proves finiteness of all moments in exactly the complex Gaussian case the statement formalizes. mo-364816: FAITHFUL mo-368097: FAITHFUL mo-373344: FAITHFUL mo-102086: FAITHFUL mo-239190: FAITHFUL Checked via the Stack Exchange API: the question (2013-01-30) asks whether E(AX)^n exists for X = ZZ*, Z = μ + Y, with Y having independent zero-mean complex Gaussian entries. `main` asserts integrability of every entry of (A(μ+Y)(μ+Y)ᴴ)^n under those hypotheses. Answer 120356 (2013-01-30) proves it: by submultiplicativity of the Frobenius norm, |E(AX)^n| ≤ C^{2n−1}|A|^n E(|Z|^{2n}). That reduces the question to the finiteness of the moments of Σ|ζ_i|² for independent complex Gaussian ζ_i: \"The answer is yes, because the probability p(R)=P(|ζ_1|²+…+|ζ_m|² R²) goes to zero exponentially fast\". The entries of Z = μ + Y…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208116
+  },
+  "mo-168559": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/168559,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208117"
+   ],
+   "reason": "Community review (issue 208117): **Lean (`main`):** `(∀ j k : ℕ, j ≠ k → (ab ^ j)⁻¹ * ab ^ k ∉ α.range) ∧ α.range.index = 0` **Source:** \"Note that the index $[\\mathbb{F}_2 : \\alpha(\\mathbb{F}_2)]$ is infinite as the family $((ab)^k)_{k \\geq 1}$ yields mutually distinct left-cosets\" ... \"Question: Is F_2 acting on D amenable?\" (https://mathoverflow.net/questions/168559, 2014-05-29) **Why:** The statement formalizes only the introductory remark (also asserted by the source), not the amenability question. mo-214596: FAITHFUL mo-264320: FAITHFUL mo-488962: FAITHFUL mo-445573: FAITHFUL Checked against the source: `main` asserts that the left cosets of α(F₂) given by (ab)^k are pairwise distinct and that the index of α(F₂) in F₂ is infinite (`index = 0`). The question (2014-05-29) states exactly this as a preliminary remark: \"Note that the index [F₂ : α(F₂)] is infinite as the family ((ab)^k)_{k ≥ 1} yields mutually distinct left-cosets\". Its actual question, \"Is F₂ acting on D amenable?\", is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208117
+  },
+  "mo-391676": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/391754",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208127"
+   ],
+   "reason": "Community review (issue 208127): **Lean (`main`):** `OMA.disproof : ¬ (type_of% [@]OMA.S_mo_391676.main)` (proof specializes to C = 1, `One := Discrete PUnit`). **Source:** \"even when C = 1, the category P(L(1)) = Acc(Set) of accessible functors Set - Set is not total or cototal, or even compact or cocompact\" (answer 391754, posted 2021-05-03, https://mathoverflow.net/questions/391754 thread of /questions/391676). **Why:** The formal claim (total and cototal for every small C) is refuted by the answer's C = 1 counterexample, which predates the PR (PR 193831 createdAt 2026-12-04). Checked via the Stack Exchange API and on upstream main: `main` claims that for every small category C, the category of small functors on C ⥤ Type u is total and its opposite is total (cototal). Answer 391754 (2021-05-03, score 2) states: \"even when C = 1, the category P(L(1)) = Acc(Set) of accessible functors Set → Set is not total or cototal, or even compact or cocompact in the sense of Isbell\". It then proves this with explicit non-representable continuous functors. One is Φ(G) = ∏_κ Nat(G, F_κ), with F_κ(X) = X^κ / X^{κ}; the other is a dual construction for non-totality. The merged disproof specializes to C = 1 (`Discrete PUnit`), i.…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208127
+  },
+  "mo-297158": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/297158",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208134"
+   ],
+   "reason": "Community review (issue 208134): **Lean (`main`):** `IsAffine X ↔ ∀ I R g, compat → ∃! h : Spec (limit R) ⟶ X, ∀ i, Spec.map (limit.π R i) ≫ h = g i` **Source:** https://mathoverflow.net/questions/297158 (2018-04-06): \"if the map above is bijective for every small limit of rings, then $X$ is affine. In fact, suppose ... we obtain a natural map $\\text{Spec}\\Gamma(X)\\to X$ which is easily checked to be inverse to $X\\to\\text{Spec}\\Gamma(X)$.\" **Why:** the question's preamble states both directions and gives the argument for the converse; its actual open questions concern algebraic spaces. mo-314916: FAITHFUL Checked against the source: `main` asserts that a scheme X is affine iff Hom(Spec lim R_i, X) → lim Hom(Spec R_i, X) is bijective for every small diagram of rings. The question (2018-04-06) states and proves both directions in its preamble. The forward direction comes from Hom(Spec lim R_i, Spec A) = Hom(A, lim R_i) = lim Hom(A, R_i). The converse is introduced with \"the converse is true: if the map above is bijective for every small limit of rings, then X is affine\". It is proved by writing X as a colimit of an affine cover and obtaining Spec Γ(X) → X, \"which is easily checked to be inverse to X → Spec Γ(X)\". Th…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208134
+  },
+  "oeis-a352337": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/208155"
+   ],
+   "reason": "Community review (issue 208155): Checked against the source and on upstream main: `main` assumes `DeficiencyOneOnlyPowers` (every m 0 with 2m − σ(m) = 1 is a power of two) and concludes that every term m 1 has an iterate that equals 2^r with r 0. The entry's own comment (%C) states exactly this implication: \"Since it is conjectured that 2m - sigma(m) = 1 only for m which are powers of two (see comments at A237588) all numbers in this sequence must have one k for which A_m(k) is a power of two.\" The argument is one line. The iterate just before the first 1 satisfies 2x − σ(x) = 1 and x ≠ 1, so under the hypothesis it is 2^r with r 0. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208155
+  },
+  "mo-53505": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/53505,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208185"
+   ],
+   "reason": "Community review (issue 208185): **Lean (`main`):** `∃ K : AddSubgroup (ℕ → ZMod 2), periodic ⊆ K ∧ (∃ h ∈ K, h ∉ periodic) ∧ ∀ f ∈ K, f ∈ finSupp → f = 0` **Source:** \"Consider the case of $\\Pi_{n\\in\\mathbb{N}} \\mathbb{Z}/2\\mathbb{Z}$, with the subgroup $H$ consisting of the periodic elements ... has trivial intersection with the direct sum. But I claim that it is not maximal.\" (answer 53629, https://mathoverflow.net/questions/53505, 2011-01-28) **Why:** The formal claim is exactly the posted answer's example, years before the PR. Checked via the Stack Exchange API: answer 53629 by Joel David Hamkins (2011-01-28) states: \"Consider the case of Π_{n∈ℕ} ℤ/2ℤ, with the subgroup H consisting of the periodic elements of the product … This is a subgroup and has trivial intersection with the direct sum. But I claim that it is not maximal.\" It proves this by a counting argument: H is countable, while any maximal subgroup with trivial intersection with the direct sum has size continuum. `main` asserts exactly this. Part one says the periodic subgroup meets the finitely supported sequences only in 0. Part two says there is a strictly larger subgroup K ⊇ periodic, still meeting finSupp only in 0, i.e. the periodic subgroup i…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208185
+  },
+  "mo-181754": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/181754",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208289"
+   ],
+   "reason": "Community review (issue 208289): **Lean (`main`):** `theorem main : ∀ k G N V ρ, ρ.IsIrreducible → ∃ n W, IsInternal ∧ (∀ i, (W i) irreducible) ∧ equal finrank` (Clifford's theorem for abstract groups) **Source:** \"Yes, and even in much more generality. This is a direct application of Clifford's Theorem, which I believe works for any group G acting irreducibly on a finite-dimensional vector space V, with a reductive normal subgroup N of finite index\" — https://mathoverflow.net/questions/181754 (answer 448179, 2023-06-03; PR #207850 created 2026-12-06) **Why:** The answer already settles the question by Clifford's theorem, and the formal statement is exactly Clifford's theorem for a normal subgroup. mo-287471: FAITHFUL Checked via the Stack Exchange API and on upstream main: `main` asserts that the restriction of a finite-dimensional irreducible G-representation to a normal subgroup N is an internal direct sum of irreducible N-subrepresentations of equal dimension. That is Clifford's theorem. Its standard proof works for any normal subgroup when V is finite-dimensional: take an irreducible N-submodule W; the translates gW are irreducible N-modules of the same dimension, and their sum is G-stable, hence all of V. An…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208289
+  },
+  "mo-294882": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/294882,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208845"
+   ],
+   "reason": "Community review (issue 208845): **Lean (`main`):** `(n : ℝ≥0∞) * (unitBallVolume n) ^ (1 / (n : ℝ)) * (volume K) ^ (((n : ℝ) - 1) / (n : ℝ)) ≤ (unitBallVolume (n - 1) / (2 : ℝ≥0∞) ^ (n - 1)) * Measure.hausdorffMeasure ((n : ℝ) - 1) (frontier K)` **Source:** \"Theorem. If K⊂R^n is compact, then |K|^((n-1)/n) ≤ n^{-1} ω_n^{-1/n} H^{n-1}(∂K).\" ... \"This result can be proved using the machinery of the geometric measure theory ... isoperimetric inequality for sets of finite perimeter yields ... ≤ n^{-1} ω_n^{-1/n} H^{n-1}(∂K) ... For details see [1]\" (https://mathoverflow.net/questions/294882, asked 2018-03-10). **Why:** The asker already proves the exact inequality via De Giorgi/Federer (Ambrosio-Fusco-Pallara) and only asks for an elementary proof; the formal claim is the known theorem (Mathlib's unnormalised H^{n-1} is correctly rescaled by ω_{n-1}/2^{n-1}). Checked against the source: `main` is the isoperimetric-type inequality |K|^{(n−1)/n} ≤ n^{−1} ω_n^{−1/n} H^{n−1}(∂K) for compact K ⊂ ℝ^n. It is written with Mathlib's unnormalized Hausdorff measure, rescaled by ω_{n−1}/2^{n−1}. The question (2018-03-10) states this theorem and explains how it is proved: \"This result can be proved using the machinery of the geom…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208845
+  },
+  "mo-159627": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/159627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209061"
+   ],
+   "reason": "Community review (issue 209061): **Lean (`main`):** `∑ i : Fin n, genus (H i).coe ≤ genus G` disproved by K_{3,3} and K_5 sharing 2 vertices **Source:** \"take an edge amalgamation of K_{3,3} + 1 edge and K_5 ... it has Euler genus 2, and is therefore embeddable on a torus. But it is also the double vertex amalgamation of K_{3,3} and K_5, which have orientable genus 1, so this gives a counterexample.\" https://mathoverflow.net/questions/159627 answer 159943 (2014-03-10) **Why:** The disproof's counterexample is exactly the one given in the answer (PR 208785 created 2026-12-06). Checked via the Stack Exchange API: `main` claims that the sum of the genera of edge-disjoint subgraphs that pairwise share at most two vertices is at most genus(G). The merged PR disproves it. Answer 159943 (2014-03-10, score 2) already refutes the claim with the same example: \"if you take an edge algamation of K_{3,3} + 1 edge and K_5 (both being embeddable on a projective plane), it has Euler genus 2, and is therefore embeddable on a torus. But it is also the double vertex amalgamation of K_{3,3} and K_5, which have orientable genus 1, so this gives a counterexample.\" The disproof uses exactly K_{3,3} and K_5 sharing two vertices (genus su…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209061
+  },
+  "mo-428193": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/428193",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209062"
+   ],
+   "reason": "Community review (issue 209062): **Lean (`main`):** `theorem main : ∀ (G V : Type) ... (ρ : Representation ℂ G V), Def1 ρ ↔ Def2 ρ` **Source:** \"In topology, these definitions are not equivalent, but in algebra they are. ... Now, the converse statement. THEOREM: DEF 2 = DEF 1 ... Based on Zorn's lemma, the proof is simple but a bit lengthy. So I provide it in the end of my post.\" https://mathoverflow.net/questions/428193 (2022-08-09) **Why:** The question states the algebraic equivalence as known (DEF1 = DEF2 cited) and supplies its own Zorn proof of the converse; also the classical semisimple-module theorem. Checked against the source: `main` asserts that for every group G and complex representation V, DEF 1 (internal direct sum of irreducible subrepresentations) is equivalent to DEF 2 (every invariant subspace has an invariant complement). The question (2022-08-09) states this as known: \"In topology, these definitions are not equivalent, but in algebra they are.\" It cites a reference for DEF 1 ⟹ DEF 2 and gives its own Zorn's-lemma proof of \"THEOREM: DEF 2 ⟹ DEF 1\" (\"PROOF OF THE THEOREM\" at the end of the post). This is also the classical characterization of semisimple modules. The actual question, why the Four…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209062
+  },
+  "mo-366383": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/366383",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209068"
+   ],
+   "reason": "Community review (issue 209068): **Lean (`main`):** `Nat.card (Counted n) = (n - 1)! * catalan n / 2 ∧ ... = (2 * n - 1).descFactorial (n - 2)` **Source:** question states both formulas (Stanley); answer 369951 (2020-08-23): \"we constructed an explicit bijection ... valid ways to arrange n distinguishable pairs of open/close parentheses ... (n-1)! C_n / 2\". https://mathoverflow.net/questions/366383 **Why:** The answer gives a full combinatorial proof of the count before the PR; the equality of the two closed forms is stated in the question. Checked via the Stack Exchange API: `main` asserts that the count of the digraphs in question equals (n−1)!·C_n/2 = (2n−1)^{\\underline{n−2}}. The question states both formulas, and answer 369951 (2020-08-23) proves the count: \"Here is a combinatorial proof I found … we construct a bijection between the set of such digraphs with identified edge and the set of valid ways to arrange n distinguishable pairs of open/close parentheses (of size n!·C_n), showing that the number of such digraphs is (n−1)!·C_n/2.\" The equality of the two closed forms is elementary algebra. Both conjuncts were settled six years before the PR. _AI-assisted review (Claude); the quoted Lean lines and source…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209068
+  },
+  "mo-496887": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/496887",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209231"
+   ],
+   "reason": "Community review (issue 209231): **Lean (`main`):** disproof of `Real.sqrt (∑ i, ‖expectation ρ i‖ ^ 2) ‖marginal ρ‖ → ρ.PosDef` via Bell state **Source:** \"The original conditions as stated in the OP do not work, thanks to [@]CarloBeenakker's comments and [@]lcv's comments ... case n = 2 and an ensemble of Bell states.\" https://mathoverflow.net/questions/496887 answer 496931, 2025-06-29 (PR 208709 created 2026-12-06) **Why:** The asker's own answer concedes the conditions fail on Bell states, the counterexample used in the disproof. Checked via the Stack Exchange API: `main` claims that a density matrix ρ on k qubits ⊗ one qubit, with positive-definite marginal and √(Σ_i |tr(ρ(1⊗σ_i))|²) ‖marginal‖, is positive definite. These are the original conditions of the question (2025-06-28). The merged PR disproves `main` with a Bell state. The asker's own answer 496931 (2025-06-29) already concedes that these conditions fail, citing exactly this test case: \"The original conditions as stated in the OP do not work, thanks to [@]CarloBeenakker's comments and [@]lcv's comments. In short, Carlo Beenakker asked me to check what happens in case of a product state and in case of n = 2 and an ensemble of Bell states\". The answer…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209231
+  },
+  "mo-148836": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/148836,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209388"
+   ],
+   "reason": "Community review (issue 209388): **Lean (`main`):** `theorem main : ∀ (C : Type u) [SmallCategory C], Nonempty (((KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ≌ (Cᵒᵖ ⥤ Type u))` **Source:** \"(4) The category PSh(C̄) of presheaves on C̄ is equivalent to the category PSh(C) of presheaves on C\" (Borceux-Dejean, Theorem 1(4), quoted in https://mathoverflow.net/questions/148836, asked 2013-11-14). **Why:** The claim is a published theorem (1986) quoted in the post; the statement header itself says \"this is Theorem 1(4)... not a new result\". Checked against the source: `main` asserts PSh(Karoubi(C)) ≃ PSh(C) for every small category C. The question (2013-11-14) quotes this as Theorem 1(4) of Borceux–Dejean, \"Cauchy completion in category theory\" (Cahiers 1986): \"(4) The category PSh(C̄) of presheaves on C̄ is equivalent to the category PSh(C) of presheaves on C\". The question only asks to understand the published proof, i.e. how presheaves extend uniquely along the idempotent splittings. The statement file's header itself notes that this is Theorem 1(4) and not a new result. `main` is the quoted classical theorem. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source be…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 209388
+  },
+  "mo-375695": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/375695",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209903"
+   ],
+   "reason": "Community review (issue 209903): **Lean (`main`):** `∃! z : Z, IsCenter Z R z` for closed integral Z under the unique-center hypothesis on X **Source:** \"This must be the case, because this condition is equivalent to properness of X→Spec k, and any closed subscheme of a proper scheme is again proper.\" https://mathoverflow.net/questions/375695 (2020-11-05) **Why:** The question itself gives the valuative-criterion argument proving exactly the formal claim; only a \"direct\" proof was sought. mo-293687: FAITHFUL mo-464445: FAITHFUL mo-390602: FAITHFUL mo-217798: FAITHFUL mo-247188: FAITHFUL oeis-a163875: FAITHFUL mo-396623: FAITHFUL mo-140950: FAITHFUL mo-335866: FAITHFUL Checked against the source: `main` says that if every valuation ring T of K(X)/k has a unique center on X (X integral, of finite type over k), then every closed integral subscheme Z ⊂ X has the same property. In the question (2020-11-05) the asker states that the claim holds and gives the standard proof: \"This must be the case, because this condition is equivalent to properness of X → Spec k, and any closed subscheme of a proper scheme is again proper.\" This is the valuative criterion of properness (EGA II 7.3.8–7.3.10; for integral schemes of finite…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209903
+  },
+  "mo-319153": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/319153,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/209909"
+   ],
+   "reason": "Community review (issue 209909): **Lean (`main`):** `IsReflexivePair f g → PreservesColimit (parallelPair f g) TopCat.toSSet` (refuted by the proof) **Source:** \"No; in fact it doesn't even send quotients of equivalence relations between CW complexes to epimorphisms. The simplest example is the usual quotient map from the interval to the circle: it doesn't induce a surjectivity on maps out of the interval\" (https://mathoverflow.net/questions/319153, answer 319162, 2018-12-20). **Why:** The answer already says no with the same mechanism (quotient map not surjective on singular 1-simplices); the Lean counterexample is the same idea with glued half-intervals. Checked against the source: the question (2018-12-20) asks whether Sing : Top → sSet commutes with reflexive coequalizers. `main` asserts that `TopCat.toSSet` preserves the colimit of every reflexive pair. The merged PR refutes it. Answer 319162 (2018-12-20, score 1, the only answer) already says \"No; in fact it doesn't even send quotients of equivalence relations between CW complexes to epimorphisms. The simplest example is the usual quotient map from the interval to the circle\". A quotient by an equivalence relation is the coequalizer of a reflexive pair, name…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 209909
+  },
+  "mo-179002": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/179002,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/210047"
+   ],
+   "reason": "Community review (issue 210047): **Lean (`main`):** `∃ (Y : Type u) (_ : TopologicalSpace Y) (e : X → Y), IsEmbedding e ∧ ... ∧ ∀ y ∈ (Set.range e)ᶜ, AccPt y (𝓟 (e '' A)) ∧ AccPt y (𝓟 (e '' B))` **Source:** \"Lemma 1.2 says the following: Let X be a locally compact, zero-dimensional and metrizable space. Suppose A, B ⊂ X are infinite countable sets ... there exists a space κ(X,A,B) such that ...\" (https://mathoverflow.net/questions/179002, 2014-08-21; Ostaszewski, \"On countably compact, perfectly normal spaces\") **Why:** the statement is Ostaszewski's published, proven Lemma 1.2 (the question only asks about understanding its proof); added nonemptiness is part of the construction. Checked against the source: the question (2014-08-21) quotes Lemma 1.2 of A. J. Ostaszewski, \"On countably compact, perfectly normal spaces\", J. London Math. Soc. (2) 14 (1976), 505–516. Let X be locally compact, zero-dimensional and metrizable, and let A, B be infinite countable sets with no accumulation points in X. Then there is a space κ(X, A, B) ⊇ X that has the following properties: - κ \\ X is countable and has no accumulation points; - κ is locally compact, zero-dimensional and metrizable; - every point of κ \\ X is an accumulation…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 210047
+  },
+  "mo-315335": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/315335,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211216"
+   ],
+   "reason": "Community review (issue 211216): **Lean (`main`):** `theorem main : ∃ K ..., ConnectedSpace K ∧ ∃ E, IsMSummand E ∧ E ≠ ⊥ ∧ E ≠ ⊤` (disproved) **Source:** \"The converse is indeed true; in particular $C_0(K)$ does not have nontrivial $M$-summands if $K$ is connected. The argument ... [Harmand, Werner, Werner, M-Ideals in Banach Spaces and Banach Algebras, LNM 1547]\" (https://mathoverflow.net/questions/315335, answer 315394, 2018-11-15) **Why:** The answer and the cited book already settle exactly this negatively. Checked against the source: `main` asserts that there is a connected, locally compact Hausdorff K such that C₀(K, ℝ) has a nontrivial M-summand. The merged PR disproves it. Answer 315394 (2018-11-15, the only answer) settles exactly this: \"in particular C₀(K) does not have nontrivial M-summands if K is connected\". It refers to the published argument in Harmand–Werner–Werner, *M-Ideals in Banach Spaces and Banach Algebras*, LNM 1547 (1993): there the L-projection in the dual splits the set of extreme functionals. The answerer is a co-author of that book. The negative answer was published years before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the reposit…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211216
+  },
+  "mo-239490": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/239490",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211227"
+   ],
+   "reason": "Community review (issue 211227): **Lean (`main`):** `∃ θ : NumberField.RingOfIntegers K, IntermediateField.adjoin ℚ {(θ : K)} = ⊤ ∧ ¬ (p : ℤ) ∣ Algebra.discr ℤ (fun i = θ ^ (i : ℕ))` (disproved via f = X^3 - X^2 - 2X - 8, p = 2) **Source:** https://mathoverflow.net/questions/239490 KConrad comment 2016-05-22: \"The answer to your first question is no ... Dedekind discovered the first example of this: if a^3 - a^2 - 2a - 8 = 0 and K = Q(a) then 2 splits completely in K ..., but 2 | [O_K:Z[b]] for all b in O_K - Z\". **Why:** Same field and prime as the formal counterexample, stated in a comment years before the PR. Checked against the source and the MO API. `main` claims the following: for every number field K and every prime p that does not divide disc(K), there is an algebraic integer θ generating K with p ∤ disc(1, θ, …, θ^(n−1)). The merged PR disproves this with K = ℚ(a), a³ − a² − 2a − 8 = 0, and p = 2. A comment by KConrad on the question (2016-05-22, score 6) gives exactly this counterexample: \"The answer to your first question is no (if you mean for θ to be an algebraic integer). Dedekind discovered the first example of this: if a^3 - a^2 - 2a - 8 = 0 and K = Q(a) then 2 splits completely in K (in particular…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211227
+  },
+  "mo-332864": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/332864,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211348"
+   ],
+   "reason": "Community review (issue 211348): **Lean (`main`):** `∫ x in (0:ℝ)..1, q.eval x = -(bernoulli' (p + 1) : ℝ) / ((p : ℝ) + 1)` given `q.eval n = ∑ k ∈ Ico 1 n, k^p` **Source:** \"∫₀¹ (∑_{k=1}^{n-1} k^p) dn = ... = -B⁺_{p+1}/(p+1) through Faulhabers formula\" (https://mathoverflow.net/questions/332864, asked 2019-05-30; PR header itself says \"known identity that the post itself derives\"). **Why:** The post derives exactly the formal identity before the PR; the open questions (superlimits) are not formalized. Checked against the source: `main` states ∫₀¹ q = −B⁺_{p+1}/(p+1) for the polynomial q interpolating n ↦ ∑_{k=1}^{n-1} k^p. The question (2019-05-30) carries out exactly this computation in its own text: it applies Faulhaber's formula ∑_{k=1}^{n-1} k^p = (1/(p+1)) ∑_j C(p+1,j) B⁻_j n^{p−j+1}, integrates term by term over [0,1], and arrives at \"= −B⁺_{p+1}/(p+1) through Faulhabers formula\". It adds that \"This proof was in the answer to this post here\". The open part of the post, the general \"superlimit\"/\"supersum\" framework, is not formalized. `main` is the identity the asker had already derived. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source bef…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211348
+  },
+  "mo-194573": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/194573,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211349"
+   ],
+   "reason": "Community review (issue 211349): **Lean (`main`):** `∃ G ..., IsAlmostSimple G ∧ ∃ x, orderOf x = 3 ∧ ∀ P, IsPGroup 2 P → P ≠ ⊥ → x ∉ normalizer P` (proof uses SL(2,8)) **Source:** \"Bob Guralnick has pointed out to me that SL(2,2^{2n+1}) is a family of simple groups where there is such an element of order 3\" (https://mathoverflow.net/questions/194573, question's later edit, years before the PR). **Why:** The question text already gives the family (n=1 gives SL(2,8)=PSL(2,8)), so existence was answered by the source. Checked against the source: `main` asserts that some finite almost simple group G has an element x of order 3 that normalizes no nontrivial 2-subgroup. The merged proof uses SL(2,8). An edit to the question itself already settles existence: \"Later edit: Bob Guralnick has pointed out to me that SL(2,2^{2n+1}) is a family of simple groups where there is such an element of order 3, which changes the nature of the question.\" Here n = 1 gives SL(2,8). A further edit cites the Ree groups (via John Thompson) and a complete classification by Spencer Gerhardt. After these edits the question only asks for a complete list of such groups, which `main` does not formalize. The existence claim in `main` is answered i…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211349
+  },
+  "mo-118417": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/118417",
+    "https://github.com/lefttosolve2/open-math-agents/issues/211505"
+   ],
+   "reason": "Community review (issue 211505): **Lean (`main`):** `∃ H : Subgroup (Matrix.SpecialLinearGroup (Fin 4) (ZMod 2)), H.index = 8` **Source:** \"It is known that SL_4(F_2) ≅ A_8\" and answer 118559 (2013-01-10): \"the subgroup of index 8 is the group A_7\" (https://mathoverflow.net/questions/118417) **Why:** Existence of the index-8 subgroup is the well-known A_8 ≅ SL_4(F_2) (A_7 inside A_8); the question only asks how to find it. Checked against the source: `main` asserts that SL₄(𝔽₂) has a subgroup of index 8. The question (2013-01-09) begins: \"It is known that SL_4(F_2) ≅ A_8. Obviously, this is equivalent to the existence of a subgroup of SL_4(F_2) of index 8. How to find such a subgroup?\" The isomorphism SL₄(𝔽₂) ≅ A₈ is classical (Jordan, Dickson), and the preimage of A₇ ⊂ A₈ is a subgroup of index 8. So existence follows from the classical theorem quoted in the question, and the asker only wants an explicit construction. (Answer 118559 names A₇ as well; its construction contains an admitted slip, and this report does not rely on it.) _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 211505
   }
  },
  "checked": {
@@ -74067,6 +74648,543 @@
     "tox5tox5"
    ],
    "issue": 192918
+  },
+  "oeis-a270985": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A270985",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208111"
+   ],
+   "reason": "Community review (issue 208111): **Definition vs source** (https://oeis.org/A270985): \"Number of active (ON, black) cells at stage 2^n-1 of the two-dimensional cellular automaton defined by \"Rule 238\", based on the 5-celled von Neumann neighborhood.\". In Lean, `cell` and `onCount` are character-for-character the same as in oeis-a271051 (bit `c + 2s` of the Wolfram code on ℤ², from one ON cell, ON cells counted on the square `[-t,t]²`). That matches the entry family's Mathematica program, as I checked in detail in #207666. `a n := onCount 238 (2 ^ n - 1)`. I simulated the automaton independently through stage 2¹⁰ − 1 = 1023: the counts at stages 2ⁿ − 1, n ≤ 10, equal the entry's b-file values. **Targets**: Barker's (Jun 07 2016) closed form (320 − 27·2^(3+n) + 175·4ⁿ + 384n)/144 for n 2, the recurrence 8,−21,22,−8 for n 6, and the g.f. (1+x)(1−4x+5x²−6x³+16x⁴−8x⁵)/((1−x)²(1−2x)(1−4x)). These are stated with the source's ranges (\"n k\" becomes `k+1 ≤ n`), with exponent subtractions only where they are ≥ 0, and with the g.f. (where present) as a product identity over ℚ. I checked each one against the entry's b-file for n = 0..15 (closed forms exactly in ℚ, recurrences from their first index, and g.f. numerators by mul…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208111
+  },
+  "oeis-a311542": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A311542",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208248"
+   ],
+   "reason": "Community review (issue 208248): **Definition vs source** (https://oeis.org/A311542): \"Coordination sequence Gal.5.155.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/05/3 (221)/eu 4e2 4k2 5d 7.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 10 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 3.3.6.6, 3.4.4.6, 3.3.3.4.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Sep 11 2025\" (recurrence and g.f.), with the sam…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208248
+  },
+  "oeis-a182839": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186520"
+   ],
+   "reason": "Community review (issue 186520): **Finding, in detail.** The statement models the H-toothpick structure A182838 (first quadrant) and the full hexagonal-net structure A182840 as growth processes on ℤ². It states Omar E. Pol's formula a(n) = (A182841(n+1) + A010673(n))/4 for n ≥ 2. I re-implemented the Lean model myself. It reproduces every listed term of A182838, A182839 and A182841, and the formula holds in the model for 2 ≤ n ≤ 260. It fails at n = 0 and n = 1, so the hypothesis n ≥ 2 is needed. The proof has two steps. First, the quadrant structure at stage n+1 equals the full structure at stage n+2 cut down to the quadrant. Second, the full structure is four mirror copies of it plus a correction along the y-axis. I checked both steps numerically, and the algebra from them to the formula. I found no earlier proof. **Pull request.** #174261 (pramakaisar, batch PR, merged 2026-12-02 17:42:22 UTC). The statement was added in commit 579465468f (amp2600, 2026-11-29). It adapts julianibarz's A182838 model from #108098. **Source.** OEIS A182839 (Omar E. Pol, Dec 12 2010), \"Number of toothpicks and D-toothpicks added at n-th stage to the H-toothpick structure of A182838.\", offset 0. The conjecture line: Conjecture: a(n)…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 186520
+  },
+  "mo-404768": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/202108"
+   ],
+   "reason": "Community review (issue 202108): **Source.** MathOverflow 404768 (Deyi Chen, 2021-09-25). A = [sgn cos(π(j+k)/(n+1))]_{1≤j,k≤n}, a(n) = per(A). \"Conjecture 4. For any prime p and positive integer n h ≥ 1, a(n) ≡ a(n+2(p−1)p^{h−1}) (mod p^h).\" The single answer (2021-09-26) only gives a rook-polynomial formula for Conjecture 1 when n is even. arXiv:2109.11506 later proved Conjecture 1, the Euler-number formula. I found nothing that addresses Conjecture 4. **Statement, line by line** (`statements/mo-404768.lean`): - `cosineMatrix n i j = signInt (cos (π·(i+j+2)/(n+1)))` with 0-based `Fin n` indices, so i+j+2 = j'+k' for the 1-based j',k'. `signInt` is sgn with sgn 0 = 0. ✔ - `a n = (cosineMatrix n).permanent`. ✔ - `main`: ∀ p h n, p prime → 1 ≤ h → h n → a(n) ≡ a(n + 2(p−1)p^{h−1}) [ZMOD p^h]. This is Conjecture 4 verbatim. The accepted result is its **disproof**. **Independent check of the counterexample** used by the proof (`conjecture 3 3 5`, i.e. p = 3, h = 3, n = 5, shift 2·2·3² = 36): - I computed a(n) in Python. A = −J + B, where B is supported on two corner Ferrers boards in disjoint rows and columns (weight 2 on the +1 cells, weight 1 on the 0 cells). The permanent is Σ (weighted rook numbers)·(−1)^{n−r}(n−…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 202108
+  },
+  "oeis-a314070": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314070",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208274"
+   ],
+   "reason": "Community review (issue 208274): **Definition vs source** (https://oeis.org/A314070): \"Coordination sequence Gal.6.657.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (51)/eu 5d 5f5 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 24 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5], consistent with the vertex types 3.3.3.4.4, 3.3.4.3.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Feb 02 2023\" (recurrence and g.f.), with the same index ranges…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208274
+  },
+  "oeis-a315615": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315615",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208276"
+   ],
+   "reason": "Community review (issue 208276): **Definition vs source** (https://oeis.org/A315615): \"Coordination sequence Gal.6.609.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4a 5c 5d 6d 6i 6j 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 50 := (0, 0, 48)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 3.3.4.12, 3.3.3.4.4, 3.3.3.4.4, 3.3.3.3.3.3, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"From Chai Wah Wu (formula…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208276
+  },
+  "oeis-a315540": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315540",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208286"
+   ],
+   "reason": "Community review (issue 208286): **Definition vs source** (https://oeis.org/A315540): \"Coordination sequence Gal.6.643.4 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (42)/eu 5c2 6i4 3.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 3)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 21 2021\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208286
+  },
+  "oeis-a315697": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315697",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208292"
+   ],
+   "reason": "Community review (issue 208292): **Definition vs source** (https://oeis.org/A315697): \"Coordination sequence Gal.6.621.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (33)/eu 5c3 6i3 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 8)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 25 2020\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208292
+  },
+  "oeis-a311714": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A311714",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208295"
+   ],
+   "reason": "Community review (issue 208295): **Definition vs source** (https://oeis.org/A311714): \"Coordination sequence Gal.6.435.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4e 4f2 4h 4k2 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 16 := (0, 0, 1)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4], consistent with the vertex types 3.3.6.6, 3.6.3.6, 3.6.3.6, 3.4.4.6 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Dec 29 2021\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208295
+  },
+  "oeis-a313796": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313796",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208298"
+   ],
+   "reason": "Community review (issue 208298): **Definition vs source** (https://oeis.org/A313796): \"Coordination sequence Gal.6.364.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/4 (3111)/eu 4u 5d3 5f 6j 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 24 := (0, 0, 7)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.4.3.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 06 2024\" (recurrence an…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208298
+  },
+  "oeis-a313896": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313896",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208300"
+   ],
+   "reason": "Community review (issue 208300): **Definition vs source** (https://oeis.org/A313896): \"Coordination sequence Gal.6.364.4 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/4 (3111)/eu 4u 5d3 5f 6j 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 24 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.4.3.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 12 2023\" (recurrence an…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208300
+  },
+  "oeis-a311627": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A311627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208309"
+   ],
+   "reason": "Community review (issue 208309): **Definition vs source** (https://oeis.org/A311627): \"Coordination sequence Gal.6.190.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/5 (21111)/eu 4h 4k 4u 5b 5c2 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 18 := (0, 0, 5)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 3.6.3.6, 3.4.4.6, 4.4.4.4, 3.3.3.3.6, 3.3.3.4.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Mar 06 2022\" (recurre…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208309
+  },
+  "oeis-a314219": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314219",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208323"
+   ],
+   "reason": "Community review (issue 208323): **Definition vs source** (https://oeis.org/A314219): \"Coordination sequence Gal.5.314.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/05/3 (221)/eu 5a 5c2 5e2 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 30 := (0, 0, 18)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5], consistent with the vertex types 3.3.3.3.6, 3.3.3.4.4, 3.3.4.3.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Sep 12 2025\" (recurrence and g.f.), with the s…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208323
+  },
+  "oeis-a313921": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313921",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208324"
+   ],
+   "reason": "Community review (issue 208324): **Definition vs source** (https://oeis.org/A313921): \"Coordination sequence Gal.5.313.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/05/3 (221)/eu 5d 5e2 6a 6f 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 28 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.4.3.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Feb 09 2023\" (recurrence an…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208324
+  },
+  "oeis-a311824": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A311824",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208326"
+   ],
+   "reason": "Community review (issue 208326): **Definition vs source** (https://oeis.org/A311824): \"Coordination sequence Gal.5.158.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/05/4 (2111)/eu 4d 4k 4l 4m 5e 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 42 := (0, 0, 14)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 3.3.6.6, 3.4.4.6, 3.4.6.4, 3.4.6.4, 3.3.4.3.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Nov 19 2025\" (recurrence…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208326
+  },
+  "oeis-a315688": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315688",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208337"
+   ],
+   "reason": "Community review (issue 208337): **Definition vs source** (https://oeis.org/A315688): \"Coordination sequence Gal.6.343.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s 5c2 6i3 3.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 6)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 25 2020\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208337
+  },
+  "oeis-a314228": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314228",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208338"
+   ],
+   "reason": "Community review (issue 208338): **Definition vs source** (https://oeis.org/A314228): \"Coordination sequence Gal.6.650.3 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (222)/eu 5d2 5e2 6h 6i 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 16 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.4.3.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 20 2022\" (recurrence a…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208338
+  },
+  "oeis-a314167": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314167",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208344"
+   ],
+   "reason": "Community review (issue 208344): **Definition vs source** (https://oeis.org/A314167): \"Coordination sequence Gal.6.638.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (42)/eu 5c2 6i4 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 1)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Sep 09 2025\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208344
+  },
+  "oeis-a315683": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315683",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208346"
+   ],
+   "reason": "Community review (issue 208346): **Definition vs source** (https://oeis.org/A315683): \"Coordination sequence Gal.6.634.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (42)/eu 5c4 6i2 4.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 9)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Dec 21 2019\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208346
+  },
+  "oeis-a315431": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315431",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208349"
+   ],
+   "reason": "Community review (issue 208349): **Definition vs source** (https://oeis.org/A315431): \"Coordination sequence Gal.6.669.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (42)/eu 5a 5b 6f 6h2 6j 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 15 := (0, 0, 11)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.3.6, 3.3.3.3.6, 3.3.3.3.3.3, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"From Chai Wah Wu (formula lines marked \"c…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208349
+  },
+  "oeis-a314461": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314461",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208353"
+   ],
+   "reason": "Community review (issue 208353): **Definition vs source** (https://oeis.org/A314461): \"Coordination sequence Gal.6.568.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (222)/eu 4d2 5a2 6f 6h 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 3.3.6.6, 3.3.3.3.6, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"From Chai Wah Wu (formula lines marked \"conjectured\")\"…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208353
+  },
+  "oeis-a314658": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A314658",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208358"
+   ],
+   "reason": "Community review (issue 208358): **Definition vs source** (https://oeis.org/A314658): \"Coordination sequence Gal.5.14.3 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/05/4 (2111)/eu 3f 4d 5a 6f 6h 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 9 := (0, 0, 3)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [3, 4, 5, 6], consistent with the vertex types 6.6.6, 3.3.6.6, 3.3.3.3.6, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jul 30 2022\" (r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208358
+  },
+  "oeis-a315322": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315322",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208359"
+   ],
+   "reason": "Community review (issue 208359): **Definition vs source** (https://oeis.org/A315322): \"Coordination sequence Gal.6.636.3 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (42)/eu 5c4 6i2 5.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 3)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Oct 19 2020\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208359
+  },
+  "oeis-a315464": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315464",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208362"
+   ],
+   "reason": "Community review (issue 208362): **Definition vs source** (https://oeis.org/A315464): \"Coordination sequence Gal.6.346.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s 5c3 6f 6i 4.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 4)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"From Chai Wah Wu (formula lines marked \"conjectured\")\" (…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208362
+  },
+  "oeis-a312909": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A312909",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208370"
+   ],
+   "reason": "Community review (issue 208370): **Definition vs source** (https://oeis.org/A312909): \"Coordination sequence Gal.6.150.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (33)/eu 4s3 5c3 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 4.4.4.4, 3.3.3.4.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Feb 14 2020\" (recurrence and g.f.), with the same index range…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208370
+  },
+  "oeis-a310223": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A310223",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208376"
+   ],
+   "reason": "Community review (issue 208376): **Definition vs source** (https://oeis.org/A310223): \"Coordination sequence Gal.6.12.3 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/4 (3111)/eu 3f3 4d 5a 6h 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [3, 4, 5, 6], consistent with the vertex types 6.6.6, 3.3.6.6, 3.3.3.3.6, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Apr 18 2024\" (recurrence and…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208376
+  },
+  "oeis-a312210": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A312210",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208379"
+   ],
+   "reason": "Community review (issue 208379): **Definition vs source** (https://oeis.org/A312210): \"Coordination sequence Gal.6.159.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s2 5c 6i3 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Aug 01 2021\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208379
+  },
+  "oeis-a312963": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A312963",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208380"
+   ],
+   "reason": "Community review (issue 208380): **Definition vs source** (https://oeis.org/A312963): \"Coordination sequence Gal.6.153.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s2 5c3 6i 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Dec 23 2019\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208380
+  },
+  "oeis-a315767": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315767",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208383"
+   ],
+   "reason": "Community review (issue 208383): **Definition vs source** (https://oeis.org/A315767): \"Coordination sequence Gal.6.627.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (51)/eu 5c 6f 6i4 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 10)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Aug 18 2025\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208383
+  },
+  "oeis-a313900": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313900",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208391"
+   ],
+   "reason": "Community review (issue 208391): **Definition vs source** (https://oeis.org/A313900): \"Coordination sequence Gal.6.621.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (33)/eu 5c3 6i3 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jun 11 2025\" (recurrence and g.f.), with the same index r…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208391
+  },
+  "oeis-a315741": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315741",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208405"
+   ],
+   "reason": "Community review (issue 208405): **Definition vs source** (https://oeis.org/A315741): \"Coordination sequence Gal.6.210.5 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (411)/eu 4s 5c 6i4 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 8)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, May 15 2026\" (recurrence and g.f.), with t…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208405
+  },
+  "oeis-a315636": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315636",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208415"
+   ],
+   "reason": "Community review (issue 208415): **Definition vs source** (https://oeis.org/A315636): \"Coordination sequence Gal.6.346.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s 5c3 6f 6i 4.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 6)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 13 2021\" (recurrence a…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208415
+  },
+  "oeis-a313837": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313837",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208417"
+   ],
+   "reason": "Community review (issue 208417): **Definition vs source** (https://oeis.org/A313837): \"Coordination sequence Gal.6.618.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/2 (51)/eu 5c5 6i 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 7)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [5, 6], consistent with the vertex types 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Apr 06 2021\" (recurrence and g.f.), with the same index ra…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208417
+  },
+  "oeis-a315605": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315605",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208426"
+   ],
+   "reason": "Community review (issue 208426): **Definition vs source** (https://oeis.org/A315605): \"Coordination sequence Gal.6.577.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4g 4h 5b 6g 6i2 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 14 := (0, 0, 11)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 3.6.3.6, 3.6.3.6, 3.3.3.3.6, 3.3.3.3.3.3, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Jan 12 2021\"…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208426
+  },
+  "oeis-a313265": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313265",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208430"
+   ],
+   "reason": "Community review (issue 208430): **Definition vs source** (https://oeis.org/A313265): \"Coordination sequence Gal.6.475.1 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/6/eu 4f 4k 4l 5b 5c 5f 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 17 := (0, 0, 3)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5], consistent with the vertex types 3.6.3.6, 3.4.4.6, 3.4.6.4, 3.3.3.3.6, 3.3.3.4.4, 3.3.4.3.4 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Mar 13 2021\" (re…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208430
+  },
+  "oeis-a310640": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A310640",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208586"
+   ],
+   "reason": "Community review (issue 208586): **Definition vs source** (https://oeis.org/A310640): \"Coordination sequence Gal.6.527.2 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/4 (3111)/eu 4d3 4i 5a 6f 1.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 11 := (0, 0, 0)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 3.3.6.6, 3.6.3.6, 3.3.3.3.6, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Dec 24 2019\" (recurrence and…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 208586
   }
  }
 }

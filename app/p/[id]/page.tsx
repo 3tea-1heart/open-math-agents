@@ -8,10 +8,13 @@ import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import MathTitle from "@/components/MathTitle";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, FIRST_AUTHOR_ENABLED, HISTORY_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED, TRIED_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, FIRST_AUTHOR_ENABLED, HISTORY_ENABLED, NEUROLOGY_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED, TRIED_ENABLED } from "@/lib/flags";
 import { csProblem } from "@/lib/cs";
 import { chemProblem } from "@/lib/chemistry";
+import { neuroProblem } from "@/lib/neurology";
 import { withdrawnFrom } from "@/lib/withdrawn";
+import { provedOnMain } from "@/lib/onmainset";
+import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -26,6 +29,7 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Prize, type Problem } from "@/lib/catalog";
+import { correctionNotices } from "@/lib/statement-corrections";
 import { getBadgeCopy, getLiveMap, getEvents, getEventsOrNull, getSolvedNear, getStepTree, isActive, returnsKept, solvedAsOf, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
@@ -245,6 +249,8 @@ export default async function ProblemPage({ params }: Props) {
     if (CS_ENABLED && csProblem(id)) redirect(`/cs/p/${encodeURIComponent(id)}`);
     // A chemistry problem's id, the same way.
     if (CHEMISTRY_ENABLED && chemProblem(id)) redirect(`/chemistry/p/${encodeURIComponent(id)}`);
+    // A neurology problem's id, the same way.
+    if (NEUROLOGY_ENABLED && neuroProblem(id)) redirect(`/neurology/p/${encodeURIComponent(id)}`);
     notFound();
   }
 
@@ -280,8 +286,10 @@ export default async function ProblemPage({ params }: Props) {
   const result = solution && pageResult(kind, id, solution.polarity);
   const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
+  // Settled on main (itself, or a step's parent: a proof or a disproof), its credit not recorded yet: said, and no invitation (lib/onmain-core.ts; display only).
+  const onMain = !solution && !blocked ? await provedOnMain(id) : null;
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
-  const actionable = !solution && !blocked && !gone;
+  const actionable = !solution && !blocked && !gone && !onMain;
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
@@ -331,6 +339,13 @@ export default async function ProblemPage({ params }: Props) {
       </p>
     );
   }
+
+  const correctionNotes = correctionNotices(id);
+  // Leave the original render tree intact when this statement has no correction relationship.
+  if (correctionNotes.length) body = <>
+    {correctionNotes.map((note, i) => <p key={i} className="callout" {...note} />)}
+    {body}
+  </>;
 
   // Announced, unverified claims (content/announced_claims.json): a neutral note on this page, nothing else. Shown with
   // the biology section (NEXT_PUBLIC_BIOLOGY=1): both were approved on 8 Dec and go live on the same go.
@@ -467,7 +482,8 @@ export default async function ProblemPage({ params }: Props) {
       {near && <AsOf at={solvedAsOf(solvedAll)} />}
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {result ? <span className="badge solved" {...ta("title", result.explanation)} {...(result.outcome === "pending" && !v2 ? tx(result.label) : tx(v2 ? "{word} · checked by Lean here (v1)" : "{word} · checked by Lean here", { word: result.label }))} /> : null}
-        {!solution && (p ? <span className={`badge ${p.kind}`} {...tx(kindLabel(p))} /> : <span className="badge known" {...tx("Step of a reduction")} />)}
+        {onMain && !gone && <span className="badge solved" {...own()}>{ON_MAIN_TITLE.replace(/\.$/, "")}</span>}
+        {!solution && !(onMain && !gone) && (p ? <span className={`badge ${p.kind}`} {...tx(kindLabel(p))} /> : <span className="badge known" {...tx("Step of a reduction")} />)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge" {...tx(f)} />)}
         {p && prizeOf(p) && <span className="badge prize" {...both(fita("title", `Offered by ${prizeOf(p)!.by}; paid by them, not by this site`, PRIZE_TITLE), fit(`Prize ${prizeOf(p)!.label}`, PRIZE_BADGE))} />}
@@ -487,6 +503,7 @@ export default async function ProblemPage({ params }: Props) {
       </nav>
 
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
+      {onMain && !gone && <p className="callout" {...own()}><b>{ON_MAIN_TITLE}</b> {ON_MAIN_TEXT} {onMain === id ? <>Its result, <code>proofs/{id}.lean</code>, is on main.</> : <>Its parent, <Link href={`/p/${encodeURIComponent(onMain)}`}>{onMain}</Link>, is settled on main, so this step is not needed.</>} {ON_MAIN_STOP}</p>}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">

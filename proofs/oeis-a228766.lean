@@ -1,132 +1,92 @@
 import OMAStatements.S_oeis_a228766
 import Mathlib
 
-/-!
-Proof of Zhi-Wei Sun's conjecture in OEIS A228766: for every `n ≥ 4` the residues `1, ..., n-1`
-can be arranged on a circle so that the `n - 1` sums of neighbours are distinct modulo `n`.
+-- Credit: @ishaanko (the two circular arrangements)
+-- Credit: @StarrySky123123 (direct separation of the unwrapped sums)
+-- Source: https://oeis.org/A228766 (Zhi-Wei Sun)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/52389
+-- Source: https://github.com/lefttosolve2/open-math-agents/commit/3bfd4476aac8f9c2e354a0ca78be12502fdbb2f9
 
-* `n = 2q + 2`: the circle `q+1, 1, q+2, 2, ..., 2q, q, 2q+1` has neighbour sums
-  `q+2, ..., 3q+1` and closing sum `3q+2`, all distinct modulo `n`.
-* `n = 2q + 1`: with `h = q / 2`, take `y = (1, ..., h, -(h+1), ..., -q)` and the circle `y, -y`.
-  The sums `y_i + y_(i+1)` and `y_q - y_1` cover each class `{t, -t}` exactly once, so all sums of
-  the circle are the nonzero residues.
+namespace OMA.Sun766
 
-A permutation is built from an explicit position function `x` with an explicit residue function
-`g` for the neighbour sums (`build`); everything else is linear arithmetic checked by `omega`.
--/
+private def edge (m : ℕ) (x : ℕ → ℕ) (p : ℕ) := x p + x (if p=m then 0 else p+1)
 
-namespace OMA.A228766Proof
+/-- The sums lie below twice the modulus. Equality of residues thus
+requires either equal sums or a difference of exactly one modulus. -/
+private lemma lift (a b n : ℕ) (ha : a < 2*n) (hb : b < 2*n)
+    (h : a%n=b%n) : a=b ∨ a=b+n ∨ b=a+n := by
+  have r (u) (hu : u < 2*n) : u%n = if u<n then u else u-n := by
+    split_ifs with h
+    · exact Nat.mod_eq_of_lt h
+    rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
+  rw [r a ha, r b hb] at h
+  split_ifs at h <;> omega
 
-theorem mod_key (a n g : ℕ) (hg : g < n) (h : a = g ∨ a = g + n) : a % n = g := by
-  rcases h with rfl | rfl
-  · exact Nat.mod_eq_of_lt hg
-  · rw [Nat.add_mod_right]; exact Nat.mod_eq_of_lt hg
+private lemma build (m : ℕ) (x : ℕ → ℕ) (hx : ∀ i ≤ m, x i ≤ m)
+    (hi : ∀ i j, i ≤ m → j ≤ m → x i=x j → i=j)
+    (he : ∀ i j, i ≤ m → j ≤ m →
+      edge m x i = edge m x j ∨ edge m x i = edge m x j + (m+2) ∨
+        edge m x j = edge m x i + (m+2) → i=j) :
+    ∃ s : Equiv.Perm (Fin (m+1)), Function.Injective
+      (fun k : Fin (m+1) => ((s k).val+1+((s (k+1)).val+1))%(m+2)) := by
+  let f : Fin (m+1) → Fin (m+1) := fun i => ⟨x i,(hx i (by omega)).trans_lt (by omega)⟩
+  have hinj : Function.Injective f := fun i j h =>
+    Fin.ext (hi i j (by omega) (by omega) (congrArg Fin.val h))
+  refine ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp hinj), ?_⟩
+  intro i j h
+  change (x i+1+(x (i+1 : Fin (m+1))+1))%(m+2) =
+    (x j+1+(x (j+1 : Fin (m+1))+1))%(m+2) at h
+  have bound (p : Fin (m+1)) : x p+1+(x (p+1 : Fin (m+1))+1)<2*(m+2) := by
+    have := hx p (by omega)
+    have hp := hx (p+1 : Fin (m+1)) (Nat.le_of_lt_succ (p+1).isLt)
+    omega
+  have e := lift _ _ _ (bound i) (bound j) h
+  have nxt (p : Fin (m+1)) : (p+1).val = if p.val=m then 0 else p.val+1 := by
+    rw [Fin.val_add_one]
+    simp [Fin.ext_iff]
+  rw [nxt,nxt] at e
+  apply Fin.ext
+  apply he i j (by omega) (by omega)
+  unfold edge
+  omega
 
-theorem val_succ (m : ℕ) (k : Fin (m + 1)) :
-    ((k + 1 : Fin (m + 1)) : ℕ) = if (k : ℕ) = m then 0 else (k : ℕ) + 1 := by
-  rw [Fin.val_add_one]
-  by_cases h : (k : ℕ) = m
-  · have : k = Fin.last m := Fin.ext (by simp [h])
-    simp [this]
-  · have : k ≠ Fin.last m := fun e => h (by simp [e])
-    simp [this, h]
+end OMA.Sun766
 
-theorem build (m : ℕ) (x g : ℕ → ℕ)
-    (hx : ∀ p, p ≤ m → 1 ≤ x p ∧ x p ≤ m + 1)
-    (hinj : ∀ p₁ p₂, p₁ ≤ m → p₂ ≤ m → x p₁ = x p₂ → p₁ = p₂)
-    (hsum : ∀ p, p ≤ m → x p + x (if p = m then 0 else p + 1) = g p ∨
-        x p + x (if p = m then 0 else p + 1) = g p + (m + 2))
-    (hglt : ∀ p, p ≤ m → g p < m + 2)
-    (hg : ∀ p₁ p₂, p₁ ≤ m → p₂ ≤ m → g p₁ = g p₂ → p₁ = p₂) :
-    ∃ s : Equiv.Perm (Fin (m + 1)), Function.Injective
-      (fun k : Fin (m + 1) => ((s k).val + 1 + ((s (k + 1)).val + 1)) % (m + 2)) := by
-  let f : Fin (m + 1) → Fin (m + 1) :=
-    fun k => ⟨x k - 1, by have := hx k (by omega); omega⟩
-  have hf : Function.Injective f := by
-    intro a b hab
-    have h1 := congrArg Fin.val hab
-    simp only [f] at h1
-    have ha := hx a (by omega)
-    have hb := hx b (by omega)
-    exact Fin.ext (hinj a b (by omega) (by omega) (by omega))
-  set s := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf) with hs
-  refine ⟨s, ?_⟩
-  have hval : ∀ k : Fin (m + 1), (s k).val + 1 = x k := by
-    intro k
-    show x k - 1 + 1 = x k
-    have := hx k (by omega); omega
-  have hk : ∀ k : Fin (m + 1), ((s k).val + 1 + ((s (k + 1)).val + 1)) % (m + 2) = g k := by
-    intro k
-    rw [hval, hval, val_succ]
-    exact mod_key _ _ _ (hglt k (by omega)) (hsum k (by omega))
-  intro a b hab
-  simp only at hab
-  rw [hk, hk] at hab
-  exact Fin.ext (hg a b (by omega) (by omega) hab)
-
-/-- Even `N = 2q + 2` (`m = 2q`): the circle `q+1, 1, q+2, 2, ..., 2q, q, 2q+1`. -/
-def xe (q p : ℕ) : ℕ := if p % 2 = 0 then q + 1 + p / 2 else p / 2 + 1
-
-/-- The neighbour sum at position `p` modulo `2q + 2`. -/
-def ge (q p : ℕ) : ℕ := if p = 2 * q then q else if p < q then q + 2 + p else p - q
-
-/-- Odd `N = 2q + 1` (`m = 2q - 1`), with `h = q / 2`: the circle
-`1, ..., h, -(h+1), ..., -q, -1, ..., -h, h+1, ..., q` read modulo `N`. -/
-def xo (q p : ℕ) : ℕ :=
-  if p < q / 2 then p + 1 else if p < q then 2 * q - p
-  else if p < q + q / 2 then 3 * q - p else p - q + 1
-
-/-- The neighbour sum at position `p` modulo `2q + 1`. -/
-def go (q p : ℕ) : ℕ :=
-  if p + 1 < q / 2 then 2 * p + 3
-  else if p + 1 = q / 2 then 2 * q
-  else if p + 1 < q then 2 * q - 2 * p - 2
-  else if p + 1 = q then q
-  else if p + 1 < q + q / 2 then 4 * q - 2 * p - 2
-  else if p + 1 = q + q / 2 then 1
-  else if p + 1 < 2 * q then 2 * p - 2 * q + 3
-  else q + 1
-
-end OMA.A228766Proof
-
-namespace OMA.A228766Proof
-
-theorem xo_cases (q p : ℕ) :
-    (p < q / 2 ∧ xo q p = p + 1) ∨ (q / 2 ≤ p ∧ p < q ∧ xo q p = 2 * q - p) ∨
-    (q ≤ p ∧ p < q + q / 2 ∧ xo q p = 3 * q - p) ∨ (q + q / 2 ≤ p ∧ xo q p = p - q + 1) := by
-  unfold xo; split_ifs <;> omega
-
-theorem go_cases (q p : ℕ) :
-    (p + 1 < q / 2 ∧ go q p = 2 * p + 3) ∨ (p + 1 = q / 2 ∧ go q p = 2 * q) ∨
-    (q / 2 < p + 1 ∧ p + 1 < q ∧ go q p = 2 * q - 2 * p - 2) ∨ (p + 1 = q ∧ go q p = q) ∨
-    (q < p + 1 ∧ p + 1 < q + q / 2 ∧ go q p = 4 * q - 2 * p - 2) ∨
-    (p + 1 = q + q / 2 ∧ go q p = 1) ∨
-    (q + q / 2 < p + 1 ∧ p + 1 < 2 * q ∧ go q p = 2 * p - 2 * q + 3) ∨
-    (2 * q ≤ p + 1 ∧ go q p = q + 1) := by
-  unfold go; split_ifs <;> omega
-
-theorem odd_case (q : ℕ) (hq : 2 ≤ q) :
-    ∃ s : Equiv.Perm (Fin (2 * q - 1 + 1)), Function.Injective
-      (fun k : Fin (2 * q - 1 + 1) =>
-        ((s k).val + 1 + ((s (k + 1)).val + 1)) % (2 * q - 1 + 2)) := by
-  apply build (2 * q - 1) (xo q) (go q)
-  · intro p hp; unfold xo; split_ifs <;> omega
-  · intro p₁ p₂ h₁ h₂ h; unfold xo at h; split_ifs at h <;> omega
-  · intro p hp
-    split_ifs <;> [rcases xo_cases q 0 with b | b | b | b; rcases xo_cases q (p + 1) with b | b | b | b] <;>
-      rcases xo_cases q p with a | a | a | a <;> rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
-  · intro p hp; rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
-  · intro p₁ p₂ h₁ h₂ h
-    rcases go_cases q p₁ with a | a | a | a | a | a | a | a <;>
-      rcases go_cases q p₂ with b | b | b | b | b | b | b | b <;> omega
-
-end OMA.A228766Proof
-
-open OMA.A228766Proof in
+open OMA.Sun766 in
+set_option maxHeartbeats 3000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a228766.main := by
   intro m hm
-  rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
-  · apply build (2 * q) (xe q) (ge q) <;> intros <;> simp only [xe, ge] at * <;> split_ifs at * <;> omega
-  · have h := odd_case (q + 1) (by omega)
-    rwa [show 2 * (q + 1) - 1 = 2 * q + 1 by omega] at h
-
+  rcases Nat.even_or_odd' m with ⟨q,rfl|rfl⟩
+  · -- Interleave the two halves. The unwrapped sums increase by one.
+    apply build _ (fun p => if p%2=0 then q+p/2 else p/2)
+    · intro i hi; split_ifs <;> omega
+    · intro i j hi hj h; split_ifs at h <;> omega
+    · intro i j hi hj h
+      have e (p : ℕ) (hp : p ≤ 2*q) :
+          edge (2*q) (fun a => if a%2=0 then q+a/2 else a/2) p = q+p := by
+        dsimp only [edge]
+        split_ifs <;> omega
+      rw [e i hi,e j hj] at h
+      omega
+  · -- Reflect the middle two arcs of the order 1 through 2(q+1).
+    let r := q+1
+    let x (p : ℕ) := if p<r/2 then p else if p<r then 2*r-p-1
+      else if p<r+r/2 then 3*r-p-1 else p-r
+    apply build _ x
+    · intro i hi; unfold x; split_ifs <;> omega
+    · intro i j hi hj h; unfold x at h; split_ifs at h <;> omega
+    · intro i j hi hj h
+      have shape (p : ℕ) (hp : p ≤ 2*q+1) :
+          let s := edge (2*q+1) x p
+          (p+1 < r/2 ∧ s = 2*p+1) ∨
+          (p+1 = r/2 ∧ s+2 = 2*r) ∨
+          (r/2 < p+1 ∧ p+1 < r ∧ s+2*p+3 = 4*r) ∨
+          (p+1 = r ∧ s+1 = 3*r) ∨
+          (r < p+1 ∧ p+1 < r+r/2 ∧ s+2*p+3 = 6*r) ∨
+          (p+1 = r+r/2 ∧ s=2*r) ∨
+          (r+r/2 < p+1 ∧ p+1 < 2*r ∧ s+2*r = 2*p+1) ∨
+          (p+1 = 2*r ∧ s+1 = r) := by
+        dsimp only [edge, x]
+        split_ifs <;> omega
+      rcases shape i hi with a|a|a|a|a|a|a|a <;>
+        rcases shape j hj with b|b|b|b|b|b|b|b <;> omega

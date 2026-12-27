@@ -67,13 +67,10 @@ lemma before_iff {n : ℕ} (c c' : Cell n) :
 
 lemma rank_inj {n : ℕ} : Function.Injective (@rank n) := by
   intro c c' h
-  rcases lt_trichotomy c.1.1.val c'.1.1.val with h1 | h1 | h1
-  · have := (before_iff c c').1 (Or.inl h1); omega
-  · rcases lt_trichotomy c.1.2.val c'.1.2.val with h2 | h2 | h2
-    · have := (before_iff c c').1 (Or.inr ⟨Fin.ext h1, h2⟩); omega
-    · exact Subtype.ext (Prod.ext (Fin.ext h1) (Fin.ext h2))
-    · have := (before_iff c' c).1 (Or.inr ⟨Fin.ext h1.symm, h2⟩); omega
-  · have := (before_iff c' c).1 (Or.inl h1); omega
+  have x := (before_iff c c').not.mpr (by omega)
+  have y := (before_iff c' c).not.mpr (by omega)
+  simp only [Fin.lt_def,Fin.ext_iff] at x y
+  exact Subtype.ext (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
 
 lemma rank_surj (n k : ℕ) (hk : k < tri n) : ∃ c : Cell n, rank c = k := by
   have hex : ∃ i, k < tri (i + 1) := ⟨n, lt_of_lt_of_le hk (tri_mono (Nat.le_succ n))⟩
@@ -129,7 +126,7 @@ lemma rgs_cases {n : ℕ} (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c',
     x = rank ∨ ∃ a b : Cell n, rank a < rank b ∧ x = rep a b := by
   by_cases hall : ∀ c, x c = rank c
   · exact Or.inl (funext hall)
-  push_neg at hall
+  push Not at hall
   have hex : ∃ k, ∃ c, rank c = k ∧ x c ≠ rank c := let ⟨c, hc⟩ := hall; ⟨rank c, c, rfl, hc⟩
   obtain ⟨b, hbk, hbne⟩ := Nat.find_spec hex
   have hmin : ∀ c, rank c < rank b → x c = rank c := by
@@ -189,19 +186,11 @@ lemma rgs_rep {n : ℕ} (a b : Cell n) (hab : rank a < rank b) :
     ∀ c, ∀ u < rep a b c, ∃ c', rank c' < rank c ∧ rep a b c' = u := by
   intro c u hu
   have hc := rank_lt c
-  rcases lt_trichotomy (rank c) (rank b) with h | h | h
-  · rw [rep_lt h] at hu
-    obtain ⟨e, he⟩ := rank_surj n u (by omega)
-    exact ⟨e, by omega, by rw [rep_lt (by omega)]; exact he⟩
-  · rw [rep_eq h] at hu
-    obtain ⟨e, he⟩ := rank_surj n u (by omega)
-    exact ⟨e, by omega, by rw [rep_lt (by omega)]; exact he⟩
-  · rw [rep_gt h] at hu
-    by_cases hub : u < rank b
-    · obtain ⟨e, he⟩ := rank_surj n u (by omega)
-      exact ⟨e, by omega, by rw [rep_lt (by omega)]; exact he⟩
-    · obtain ⟨e, he⟩ := rank_surj n (u + 1) (by omega)
-      exact ⟨e, by omega, by rw [rep_gt (by omega)]; omega⟩
+  unfold rep at hu
+  obtain ⟨e,he⟩ := rank_surj n (if u < rank b then u else u+1) (by split_ifs at * <;> omega)
+  refine ⟨e,?_⟩
+  unfold rep
+  split_ifs at * <;> omega
 
 lemma rep_top {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : ∃ c, rep a b c + 2 = tri n := by
   have hb := rank_lt b
@@ -213,20 +202,9 @@ lemma rep_top {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : ∃ c, rep a b 
 
 lemma rep_inj {n : ℕ} (a b : Cell n) (hab : rank a < rank b) (c c' : Cell n)
     (h : rep a b c = rep a b c') (hne : c ≠ c') : (c = a ∧ c' = b) ∨ (c = b ∧ c' = a) := by
-  have hr : rank c ≠ rank c' := fun e => hne (rank_inj e)
-  rcases lt_trichotomy (rank c) (rank b) with h1 | h1 | h1 <;>
-    rcases lt_trichotomy (rank c') (rank b) with h2 | h2 | h2
-  · rw [rep_lt h1, rep_lt h2] at h; omega
-  · rw [rep_lt h1, rep_eq h2] at h
-    exact Or.inl ⟨rank_inj h, rank_inj h2⟩
-  · rw [rep_lt h1, rep_gt h2] at h; omega
-  · rw [rep_eq h1, rep_lt h2] at h
-    exact Or.inr ⟨rank_inj h1, rank_inj h.symm⟩
-  · omega
-  · rw [rep_eq h1, rep_gt h2] at h; omega
-  · rw [rep_gt h1, rep_lt h2] at h; omega
-  · rw [rep_gt h1, rep_eq h2] at h; omega
-  · rw [rep_gt h1, rep_gt h2] at h; omega
+  simp only [ne_eq, ← rank_inj.eq_iff] at hne ⊢
+  unfold rep at h
+  split_ifs at h <;> omega
 
 /-! ## The neighbor condition on these colorings -/
 
@@ -236,7 +214,7 @@ lemma nbr_symm {n : ℕ} {c c' : Cell n} (h : Nbr c c') : Nbr c' c := by
 lemma nbr_ne {n : ℕ} {c c' : Cell n} (h : Nbr c c') : c ≠ c' := by
   rintro rfl; unfold Nbr at h; omega
 
-lemma cond_rank {n : ℕ} : Cond (@rank n) := fun c c' h e => nbr_ne h (rank_inj e)
+lemma cond_rank {n : ℕ} : Cond (@rank n) := fun _ _ h e => nbr_ne h (rank_inj e)
 
 lemma cond_rep {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : Cond (rep a b) ↔ ¬ Nbr a b := by
   constructor
@@ -265,7 +243,7 @@ lemma set_eq {n : ℕ} (hn : 2 ≤ n) :
     simp only [tri] at this
     omega
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, coe_insert, coe_map, coe_filter, mem_univ, true_and,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, coe_insert, coe_map, coe_filter, mem_univ, true_and,
     Set.mem_insert_iff, tri_cast]
   constructor
   · rintro ⟨hr, hc, c0, h0⟩
@@ -291,21 +269,17 @@ lemma injOn_opt {n : ℕ} :
     rw [rep_eq rfl] at this; omega
   intro o ho o' ho' h
   simp only [coe_insert, coe_map, coe_filter, mem_univ, true_and, Set.mem_insert_iff,
-    Set.mem_image, Set.mem_setOf_eq, Function.Embedding.some_apply] at ho ho'
+    Set.mem_image, Set.mem_ofPred_eq, Function.Embedding.some_apply] at ho ho'
   rcases ho with rfl | ⟨⟨a, b⟩, ⟨hab, _⟩, rfl⟩ <;> rcases ho' with rfl | ⟨⟨a', b'⟩, ⟨hab', _⟩, rfl⟩
   · rfl
   · exact absurd h.symm (key a' b' hab')
   · exact absurd h (key a b hab)
   · simp only [Option.elim] at h
-    have h1 : rank a < rank b := hab
-    have h2 : rank a' < rank b' := hab'
-    have hb : rank b = rank b' := by
-      by_contra hne
-      rcases Nat.lt_or_gt_of_ne hne with hl | hl
-      · have := congrFun h b
-        rw [rep_eq rfl, rep_lt hl] at this; omega
-      · have := congrFun h b'
-        rw [rep_eq rfl, rep_lt hl] at this; omega
+    dsimp only at hab hab'
+    have u := congrFun h b
+    have v := congrFun h b'
+    rw [rep_eq rfl] at u v
+    have hb : rank b = rank b' := by unfold rep at u v; split_ifs at * <;> omega
     have hbb := rank_inj hb
     subst hbb
     have := congrFun h b
@@ -322,7 +296,7 @@ lemma a_one : a 1 = 0 := by
   unfold a
   convert Set.ncard_empty (Cell 1 → ℕ)
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
+  simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
   rintro - - ⟨c, hc⟩
   norm_num at hc
   omega
@@ -336,25 +310,15 @@ lemma mem_Tri {n : ℕ} {p : ℕ × ℕ} : p ∈ Tri n ↔ p.2 ≤ p.1 ∧ p.1 <
   unfold Tri; simp only [mem_filter, mem_product, mem_range]; omega
 
 lemma card_Tri (k : ℕ) : (Tri k).card = tri k := by
-  induction k with
-  | zero => simp [Tri, tri]
-  | succ k ih =>
-    have e : Tri (k + 1) = Tri k ∪ (range (k + 1)).image (fun j => (k, j)) := by
-      ext ⟨i, j⟩
-      simp only [mem_union, mem_image, mem_range, Prod.mk.injEq, mem_Tri]
-      constructor
-      · intro h
-        by_cases hi : i < k
-        · exact Or.inl ⟨h.1, hi⟩
-        · exact Or.inr ⟨j, by omega, by omega, rfl⟩
-      · rintro (h | ⟨j', hj', h1, h2⟩) <;> omega
-    rw [e, card_union_of_disjoint, ih, card_image_of_injective _ (fun _ _ h => by simpa using h),
-      card_range]
-    · rfl
-    · rw [disjoint_left]
-      rintro ⟨i, j⟩ h1 h2
-      simp only [mem_image, mem_range, Prod.mk.injEq, mem_Tri] at h1 h2
-      omega
+  have h := card_filter_add_card_filter_not (s := range k ×ˢ range k)
+    (fun p => p.1 < p.2)
+  simp only [card_product_filter_lt,not_lt,card_product,card_range,Nat.choose_two_right] at h
+  unfold Tri
+  have e := two_mul_tri k
+  rw [Nat.mul_sub_one] at h
+  rw [Nat.mul_add,Nat.mul_one] at e
+  have := Nat.le_mul_self k
+  omega
 
 /-- The pairs of cells whose second cell is the first moved by (di, dj): a triangle with
 n - max di dj rows. -/
@@ -364,20 +328,9 @@ lemma card_shift_pos (n di dj : ℕ) :
   rw [← card_Tri]
   apply card_nbij' (fun pq => (pq.1.1 - (max di dj - di), pq.1.2))
     (fun p => ((p.1 + (max di dj - di), p.2), (p.1 + max di dj, p.2 + dj)))
-  · rintro ⟨⟨i, j⟩, ⟨i', j'⟩⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri, and_true] at h ⊢
-    omega
-  · rintro ⟨i, j⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri, and_true] at h ⊢
-    omega
-  · rintro ⟨⟨i, j⟩, ⟨i', j'⟩⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri] at h
-    simp only [Prod.mk.injEq, and_true]
-    omega
-  · rintro ⟨i, j⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri] at h
-    simp only [Prod.mk.injEq, and_true]
-    omega
+  all_goals
+    rintro ⟨i,j⟩ h
+    simp [mem_Tri,Prod.ext_iff] at h ⊢ <;> omega
 
 /-- The pairs of cells whose second cell is the first moved by (di, -dj): a triangle with
 n - (di + dj) rows. -/
@@ -387,20 +340,9 @@ lemma card_shift_neg (n di dj : ℕ) :
   rw [← card_Tri]
   apply card_nbij' (fun pq => (pq.1.1 - dj, pq.1.2 - dj))
     (fun p => ((p.1 + dj, p.2 + dj), (p.1 + dj + di, p.2)))
-  · rintro ⟨⟨i, j⟩, ⟨i', j'⟩⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri, and_true] at h ⊢
-    omega
-  · rintro ⟨i, j⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri, and_true] at h ⊢
-    omega
-  · rintro ⟨⟨i, j⟩, ⟨i', j'⟩⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri] at h
-    simp only [Prod.mk.injEq, and_true]
-    omega
-  · rintro ⟨i, j⟩ h
-    simp only [mem_coe, mem_filter, mem_product, mem_Tri] at h
-    simp only [Prod.mk.injEq, and_true]
-    omega
+  all_goals
+    rintro ⟨i,j⟩ h
+    simp [mem_Tri,Prod.ext_iff] at h ⊢ <;> omega
 
 /-- A relation between cells read in coordinates. -/
 lemma card_pairs_coord {n : ℕ} (R : ℕ × ℕ → ℕ × ℕ → Prop) [DecidableRel R] :
@@ -409,53 +351,33 @@ lemma card_pairs_coord {n : ℕ} (R : ℕ × ℕ → ℕ × ℕ → Prop) [Decid
       ((Tri n ×ˢ Tri n).filter (fun pq => R pq.1 pq.2)).card := by
   apply card_nbij (fun p => ((p.1.1.1.val, p.1.1.2.val), (p.2.1.1.val, p.2.1.2.val)))
   · intro p hp
-    simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hp
-    simp only [coe_filter, mem_product, mem_Tri, Set.mem_setOf_eq]
-    exact ⟨⟨⟨p.1.2, p.1.1.1.isLt⟩, ⟨p.2.2, p.2.1.1.isLt⟩⟩, hp⟩
+    simp at hp
+    simp [mem_Tri]
+    exact ⟨⟨p.1.2,p.2.2⟩,hp⟩
   · intro p _ q _ h
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨⟨h1, h2⟩, h3, h4⟩ := h
-    exact Prod.ext (Subtype.ext (Prod.ext (Fin.ext h1) (Fin.ext h2)))
-      (Subtype.ext (Prod.ext (Fin.ext h3) (Fin.ext h4)))
+    unfold Cell at *
+    simpa [Prod.ext_iff,Subtype.ext_iff,Fin.ext_iff] using h
   · rintro ⟨⟨i, j⟩, ⟨i', j'⟩⟩ h
-    simp only [coe_filter, mem_product, mem_Tri, Set.mem_setOf_eq] at h
+    simp [mem_Tri] at h
     obtain ⟨⟨⟨h1, h2⟩, h3, h4⟩, hR⟩ := h
     refine ⟨(⟨(⟨i, h2⟩, ⟨j, by omega⟩), Fin.mk_le_mk.mpr h1⟩,
       ⟨(⟨i', h4⟩, ⟨j', by omega⟩), Fin.mk_le_mk.mpr h3⟩), ?_, rfl⟩
-    simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq]
-    exact hR
+    simpa using hR
 
-lemma card_lt_pairs (N : ℕ) :
-    2 * ((range N ×ˢ range N).filter (fun p : ℕ × ℕ => p.1 < p.2)).card = N * (N - 1) := by
-  rw [card_filter, sum_product_right]
-  have h : ∀ v ∈ range N, (∑ u ∈ range N, if (u, v).1 < (u, v).2 then 1 else 0) = v := by
-    intro v hv
-    rw [mem_range] at hv
-    have e : (range N).filter (fun u => u < v) = range v := by
-      ext u; simp only [mem_filter, mem_range]; omega
-    simp only [sum_boole, e, card_range, Nat.cast_id]
-  rw [sum_congr rfl h, mul_comm, sum_range_id_mul_two]
-
-/-- Twice the number of pairs of cells in row major order. -/
 lemma card_before (n : ℕ) :
     2 * (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2)).card = tri n * (tri n - 1) := by
-  rw [← card_lt_pairs (tri n)]
-  congr 1
-  apply card_nbij (fun p => (rank p.1, rank p.2))
-  · intro p hp
-    simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hp
-    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq]
-    exact ⟨⟨rank_lt _, rank_lt _⟩, hp⟩
-  · intro p _ q _ h
-    simp only [Prod.mk.injEq] at h
-    exact Prod.ext (rank_inj h.1) (rank_inj h.2)
-  · rintro ⟨u, v⟩ h
-    simp only [coe_filter, mem_product, mem_range, Set.mem_setOf_eq] at h
-    obtain ⟨a, ha⟩ := rank_surj n u h.1.1
-    obtain ⟨b, hb⟩ := rank_surj n v h.1.2
-    refine ⟨(a, b), ?_, by simp only [ha, hb]⟩
-    simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq]
-    rw [ha, hb]; exact h.2
+  let _ : LinearOrder (Cell n) := LinearOrder.lift' rank rank_inj
+  have h : (univ : Finset (Cell n)).card = tri n := by
+    rw [← card_range (tri n)]
+    apply card_nbij rank
+    · exact fun c _ => mem_range.mpr (rank_lt c)
+    · exact rank_inj.injOn
+    · exact fun k hk => by simpa using rank_surj n k (mem_range.mp hk)
+  change 2 * (univ.filter (fun p : Cell n × Cell n => p.1 < p.2)).card = _
+  rw [← univ_product_univ,card_product_filter_lt,h,Nat.choose_two_right,Nat.mul_div_cancel' (by
+    cases tri n with
+    | zero => simp
+    | succ t => simpa [mul_comm] using Nat.two_dvd_mul_add_one t)]
 
 lemma card_split (n : ℕ) :
     (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).card +
@@ -507,147 +429,29 @@ lemma card_adj (n : ℕ) :
 /-! ## The formula -/
 
 lemma a_poly (n : ℕ) (hn : 2 ≤ n) :
-    (a n : ℚ) = 1 + ((n : ℚ) * (n + 1) / 2) * ((n : ℚ) * (n + 1) / 2 - 1) / 2 -
-      (((n : ℚ) - 2) * ((n : ℚ) - 2 + 1) / 2 + ((n : ℚ) - 1) * ((n : ℚ) - 1 + 1) / 2) := by
+    (a n : ℚ) = (1*(n:ℚ)^4+2*n^3-9*n^2+14*n)/8 := by
   have e1 := a_eq hn
   have e2 := card_split n
   have e3 := card_before n
   have e4 := card_adj n
-  set A := (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).card
-  set B := (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ Nbr p.1 p.2)).card
-  set P := (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2)).card
   have h1 : 1 ≤ tri n := by have := tri_mono (show 1 ≤ n by omega); simp only [tri] at this; omega
-  have q1 : (a n : ℚ) = A + 1 := by exact_mod_cast e1
-  have q2 : (A : ℚ) + B = P := by exact_mod_cast e2
-  have q3 : 2 * (P : ℚ) = (tri n : ℚ) * ((tri n : ℚ) - 1) := by
-    have := congrArg (Nat.cast (R := ℚ)) e3
-    push_cast [Nat.cast_sub h1] at this
-    exact this
-  have q4 : (B : ℚ) = (tri (n - 2) : ℚ) + (tri (n - 1) : ℚ) := by exact_mod_cast e4
-  simp only [tri_q] at q3 q4
-  push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega)] at q4
-  linear_combination q1 + q2 + q3 / 2 - q4
-
-lemma a_two : a 2 = 3 := by
-  have h := a_poly 2 (by norm_num)
-  norm_num at h
-  exact_mod_cast h
-
-lemma a_three : a 3 = 12 := by
-  have h := a_poly 3 (by norm_num)
-  norm_num at h
-  exact_mod_cast h
-
-lemma a_four : a 4 = 37 := by
-  have h := a_poly 4 (by norm_num)
-  norm_num at h
-  exact_mod_cast h
-
-lemma a_five : a 5 = 90 := by
-  have h := a_poly 5 (by norm_num)
-  norm_num at h
-  exact_mod_cast h
-
-lemma a_six : a 6 = 186 := by
-  have h := a_poly 6 (by norm_num)
-  norm_num at h
-  exact_mod_cast h
-
-lemma a_rec (n : ℕ) :
-    a (n + 7) + 10 * a (n + 5) + 5 * a (n + 3) = 5 * a (n + 6) + 10 * a (n + 4) + a (n + 2) := by
-  have h : ((a (n + 7) + 10 * a (n + 5) + 5 * a (n + 3) : ℕ) : ℚ) =
-      ((5 * a (n + 6) + 10 * a (n + 4) + a (n + 2) : ℕ) : ℚ) := by
-    push_cast
-    rw [a_poly (n + 7) (by omega), a_poly (n + 6) (by omega), a_poly (n + 5) (by omega),
-      a_poly (n + 4) (by omega), a_poly (n + 3) (by omega), a_poly (n + 2) (by omega)]
-    push_cast
-    ring
-  exact_mod_cast h
-
-/-- Barker's recurrence. -/
-theorem rec_int : ∀ n : ℕ, 6 < n → (a n : ℤ) =
-      5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have h := a_rec m
-  rw [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega, show m + 7 - 3 = m + 4 by omega,
-    show m + 7 - 4 = m + 3 by omega, show m + 7 - 5 = m + 2 by omega]
-  have hz : ((a (m + 7) + 10 * a (m + 5) + 5 * a (m + 3) : ℕ) : ℤ) =
-      ((5 * a (m + 6) + 10 * a (m + 4) + a (m + 2) : ℕ) : ℤ) := by rw [h]
-  push_cast at hz
-  linarith
-
-/-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x^2(3 - 3x + 7x^2 - 5x^3 + x^4) / (1 - x)^5. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
-      X ^ 2 * (3 - 3 * X + 7 * X ^ 2 - 5 * X ^ 3 + X ^ 4) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 5 = A - A * X ^ 1 * C 5 + A * X ^ 2 * C 10 - A * X ^ 3 * C 10 + A * X ^ 4 * C 5 - A * X ^ 5 * C 1 := by
-    rw [show (C (1 : ℚ) : ℚ⟦X⟧) = 1 from map_one C,
-      show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5,
-      show (C (10 : ℚ) : ℚ⟦X⟧) = 10 from map_ofNat C 10]
-    ring
-  have e2 : (X ^ 2 * (3 - 3 * X + 7 * X ^ 2 - 5 * X ^ 3 + X ^ 4) : ℚ⟦X⟧) = X ^ 2 * C 3 - X ^ 3 * C 3 + X ^ 4 * C 7 - X ^ 5 * C 5 + X ^ 6 * C 1 := by
-    rw [show (C (1 : ℚ) : ℚ⟦X⟧) = 1 from map_one C,
-      show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3,
-      show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5,
-      show (C (7 : ℚ) : ℚ⟦X⟧) = 7 from map_ofNat C 7]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_one] <;> norm_num
-  · simp [a_one, a_two] <;> norm_num
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four, a_five] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four, a_five, a_six] <;> norm_num
-  · have h := a_rec n
-    have hq : (a (n + 7) : ℚ) + 10 * (a (n + 5) : ℚ) + 5 * (a (n + 3) : ℚ) =
-        5 * (a (n + 6) : ℚ) + 10 * (a (n + 4) : ℚ) + (a (n + 2) : ℚ) := by exact_mod_cast h
-    simp only [show ¬ (n + 7 = 0) by omega,
-      if_false,
-      if_true,
-      show 1 ≤ n + 7 by omega,
-      show n + 7 - 1 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 2 ≤ n + 7 by omega,
-      show n + 7 - 2 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 3 ≤ n + 7 by omega,
-      show n + 7 - 3 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 4 ≤ n + 7 by omega,
-      show n + 7 - 4 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 5 ≤ n + 7 by omega,
-      show n + 7 - 5 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show ¬ (n + 7 = 1) by omega,
-      show ¬ (n + 7 = 2) by omega,
-      show ¬ (n + 7 = 3) by omega,
-      show ¬ (n + 7 = 4) by omega,
-      show ¬ (n + 7 = 5) by omega,
-      show ¬ (n + 7 = 6) by omega]
-    linear_combination hq
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
-      X ^ 2 * (3 - 3 * X + 7 * X ^ 2 - 5 * X ^ 3 + X ^ 4) ∧
-    ∀ n : ℕ, 6 < n → (a n : ℤ) =
-      5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) :=
-  ⟨gf, rec_int⟩
-
-/-- Controls: the entry's terms a(1..10). -/
-theorem controls : a 1 = 0 ∧ a 2 = 3 ∧ a 3 = 12 ∧ a 4 = 37 ∧ a 5 = 90 ∧ a 6 = 186 ∧ a 7 = 343 ∧ a 8 = 582 ∧ a 9 = 927 ∧ a 10 = 1405 := by
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3
-  have h1 := a_one; have h2 := a_two; have h3 := a_three; have h4 := a_four; have h5 := a_five; have h6 := a_six
-  norm_num at r0 r1 r2 r3
-  omega
+  qify [Nat.cast_sub h1] at e1 e2 e3 e4
+  simp only [tri_q] at e3 e4
+  push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub hn] at e4
+  linear_combination e1 + e2 + e3 / 2 - e4
 
 end OMA.S_oeis_a211958
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a211958.main :=
-  OMA.S_oeis_a211958.conjecture
+open PowerSeries OMA.S_oeis_a211958 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a211958.main := by
+  have u := a_one
+  have t := a_poly
+  generalize a = f at u t ⊢
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|m) <;>
+      simp (disch := omega) [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,u,t] <;> ring
+  · intro n hn
+    qify
+    simp (disch := omega) [t,Nat.cast_sub]
+    ring

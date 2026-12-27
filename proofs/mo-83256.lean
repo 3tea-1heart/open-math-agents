@@ -1,35 +1,27 @@
 import OMAStatements.S_mo_83256
 import Mathlib
 
+section
+
 open CategoryTheory OMA.S_mo_83256
+
+theorem bunExt {G H : Type _} [Groupoid G] [Groupoid H] {F : G ⥤ H} {x y} {u v : F.obj x ⟶ y}
+    (h : u = v) : (⟨x, y, u⟩ : (bun F).P) = ⟨x, y, v⟩ := by rw [h]
 
 theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro G H _ _ F₁ F₂
     constructor
     · rintro ⟨α⟩
-      let e : (bun F₁).P ≃ (bun F₂).P :=
-        { toFun := fun ⟨x, y, u⟩ => ⟨x, y, α.inv.app x ≫ u⟩
-          invFun := fun ⟨x, y, v⟩ => ⟨x, y, α.hom.app x ≫ v⟩
-          left_inv := fun ⟨x, y, u⟩ => by
-            dsimp only; congr 1; congr 1
-            simp [← Category.assoc]
-          right_inv := fun ⟨x, y, v⟩ => by
-            dsimp only; congr 1; congr 1
-            simp [← Category.assoc] }
-      refine ⟨e, fun _ => rfl, fun _ => rfl, ?_, ?_⟩
-      · rintro x y g ⟨x', w, u⟩ hp
-        dsimp only [bun] at hp; subst hp
-        change (⟨y, w, α.inv.app y ≫ F₁.map (Groupoid.inv g) ≫ u⟩ : (bun F₂).P) =
-          ⟨y, w, F₂.map (Groupoid.inv g) ≫ α.inv.app x' ≫ u⟩
-        congr 1; congr 1
-        have hnat := α.inv.naturality (Groupoid.inv g)
-        rw [← Category.assoc, ← hnat, Category.assoc]
-      · rintro w z ⟨x, w', u⟩ h hp
-        dsimp only [bun] at hp; subst hp
-        change (⟨x, z, α.inv.app x ≫ u ≫ h⟩ : (bun F₂).P) = ⟨x, z, (α.inv.app x ≫ u) ≫ h⟩
-        congr 1; congr 1
-        exact (Category.assoc _ u h).symm
+      refine ⟨{ toFun := fun ⟨x, y, u⟩ => ⟨x, y, α.inv.app x ≫ u⟩
+                invFun := fun ⟨x, y, v⟩ => ⟨x, y, α.hom.app x ≫ v⟩
+                left_inv := fun ⟨x, y, u⟩ => bunExt (by simp)
+                right_inv := fun ⟨x, y, v⟩ => bunExt (by simp) },
+        fun _ => rfl, fun _ => rfl, ?_, ?_⟩
+      · rintro x y g ⟨x', w, u⟩ rfl
+        exact bunExt (α.inv.naturality_assoc _ _).symm
+      · rintro w z ⟨x, w', u⟩ h rfl
+        exact bunExt (Category.assoc _ _ _).symm
     · rintro ⟨e, hL, hR, hactL, hactR⟩
       have hα_data : ∀ x : G, ∃ u : F₂.obj x ⟶ F₁.obj x,
           e ⟨x, F₁.obj x, 𝟙 (F₁.obj x)⟩ = ⟨x, F₁.obj x, u⟩ := fun x => by
@@ -38,9 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
         rcases he : e ⟨x, F₁.obj x, 𝟙 (F₁.obj x)⟩ with ⟨x', y', u⟩
         rw [he] at h1 h2; dsimp only at h1 h2; subst h1; subst h2
         exact ⟨u, rfl⟩
-      let αinv : ∀ x : G, F₂.obj x ⟶ F₁.obj x := fun x => Classical.choose (hα_data x)
-      have hαinv : ∀ x : G, e ⟨x, F₁.obj x, 𝟙 (F₁.obj x)⟩ = ⟨x, F₁.obj x, αinv x⟩ :=
-        fun x => Classical.choose_spec (hα_data x)
+      choose αinv hαinv using hα_data
       have he_eq : ∀ (x : G) (y : H) (u : F₁.obj x ⟶ y),
           e ⟨x, y, u⟩ = ⟨x, y, αinv x ≫ u⟩ := fun x y u => by
         have h := hactR ⟨x, F₁.obj x, 𝟙 (F₁.obj x)⟩ u rfl
@@ -55,8 +45,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
       have hnat : ∀ {x y : G} (g : x ⟶ y),
           F₂.map g ≫ αinv y = αinv x ≫ F₁.map g := fun {x y} g => by
         have h := hactL (Groupoid.inv g) ⟨y, F₁.obj y, 𝟙 (F₁.obj y)⟩ rfl
-        have hinv : Groupoid.inv (Groupoid.inv g) = g := by
-          rw [Groupoid.inv_eq_inv, Groupoid.inv_eq_inv, IsIso.inv_inv]
+        have hinv : Groupoid.inv (Groupoid.inv g) = g := by simp
         have h' : e ⟨x, F₁.obj y, F₁.map g⟩ =
             (bun F₂).actL (Groupoid.inv g) (e ⟨y, F₁.obj y, 𝟙 (F₁.obj y)⟩) (hL _) := by
           simpa [bun, hinv] using h
@@ -69,19 +58,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
             ⟨x, F₁.obj y, F₂.map g ≫ αinv y⟩ := h'.trans (ha _ (hαinv y) _)
         injection h_eq with _ h2; injection h2 with _ h3
         exact h3.symm
-      refine ⟨NatIso.ofComponents (fun x => asIso (Groupoid.inv (αinv x))) ?_⟩
-      intro x y g
-      change F₁.map g ≫ Groupoid.inv (αinv y) = Groupoid.inv (αinv x) ≫ F₂.map g
-      calc F₁.map g ≫ Groupoid.inv (αinv y)
-          = (Groupoid.inv (αinv x) ≫ αinv x) ≫ F₁.map g ≫ Groupoid.inv (αinv y) := by simp
-        _ = Groupoid.inv (αinv x) ≫ (αinv x ≫ F₁.map g) ≫ Groupoid.inv (αinv y) := by
-              simp [Category.assoc]
-        _ = Groupoid.inv (αinv x) ≫ (F₂.map g ≫ αinv y) ≫ Groupoid.inv (αinv y) := by
-              rw [hnat g]
-        _ = Groupoid.inv (αinv x) ≫ F₂.map g := by simp [Category.assoc]
+      exact ⟨(NatIso.ofComponents (fun x => asIso (αinv x)) hnat).symm⟩
   · intro G H _ _ B
-    let sec : G → B.P := fun x => Classical.choose (B.surjL x)
-    have hsec : ∀ x : G, B.aL (sec x) = x := fun x => Classical.choose_spec (B.surjL x)
+    choose sec hsec using B.surjL
     let Fobj : G → H := fun x => B.aR (sec x)
     let Fmap : ∀ {x y : G}, (x ⟶ y) → (Fobj x ⟶ Fobj y) := fun {x y} g =>
       Classical.choose (B.transR (sec x) (B.actL (Groupoid.inv g) (sec y) (hsec y))
@@ -198,8 +177,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
       rw [← B.actR_comp]
       have h1 : B.actR (B.actR (sec y) (Fmap (Groupoid.inv g)) rfl) u (B.aR_actR _ _ _) =
           B.actR (B.actL g (sec x') (hsec x')) u (by rw [B.aR_actL]) := by
-        have hinv : Groupoid.inv (Groupoid.inv g) = g := by
-          rw [Groupoid.inv_eq_inv, Groupoid.inv_eq_inv, IsIso.inv_inv]
+        have hinv : Groupoid.inv (Groupoid.inv g) = g := by simp
         have hfm := hFmap (Groupoid.inv g)
         rw [hinv] at hfm
         have ha : ∀ (p : B.P), p = B.actL g (sec x') (hsec x') → ∀ (hr : B.aR p = Fobj x'),
@@ -223,36 +201,27 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
       have hx : x₁ = x₂ := congrArg (fun p : (bun F).P => p.1) hp
       have hz : z₁ = z₂ := congrArg (fun p : (bun E).P => p.2.1) hq
       subst hx; subst hz
+      change y₁ ⟶ y₂ at h
       have hv : E.map (Groupoid.inv h) ≫ v₁ = v₂ := by
         simpa [bun, Sigma.mk.inj_iff] using hq
       have hu : u₁ ≫ h = u₂ := by
         simpa [bun, Sigma.mk.inj_iff] using hp
-      let h' : y₁ ⟶ y₂ := h
-      have hv' : E.map (Groupoid.inv h') ≫ v₁ = v₂ := hv
-      have hu' : u₁ ≫ h' = u₂ := hu
+      subst hu hv
       congr 1; congr 1
-      change E.map (u₁ ≫ eqToHom rfl) ≫ v₁ = E.map (u₂ ≫ eqToHom rfl) ≫ v₂
-      simp only [eqToHom_refl, Category.comp_id]
-      rw [← hv', ← hu', E.map_comp, Category.assoc, ← Category.assoc (E.map h'),
-        ← E.map_comp, Groupoid.comp_inv, E.map_id, Category.id_comp])
+      change E.map (u₁ ≫ eqToHom rfl) ≫ v₁ = E.map ((u₁ ≫ h) ≫ eqToHom rfl) ≫ E.map (Groupoid.inv h) ≫ v₁
+      simp)
     let e : (bun (F ⋙ E)).P ≃ Q.P :=
       { toFun := toFun
         invFun := invFun
-        left_inv := fun ⟨x, z, w⟩ => by
-          change (⟨x, z, E.map (𝟙 (F.obj x) ≫ eqToHom rfl) ≫ w⟩ : (bun (F ⋙ E)).P) = ⟨x, z, w⟩
-          simp
+        left_inv := fun ⟨x, z, w⟩ => bunExt (show E.map (𝟙 (F.obj x) ≫ eqToHom rfl) ≫ w = w by simp)
         right_inv := fun q => by
           induction q using Quotient.inductionOn with | h a =>
           rcases a with ⟨⟨⟨x, y, u⟩, ⟨y', z, v⟩⟩, hy⟩
           dsimp only [bun] at hy; subst hy
           dsimp only [toFun, invFun]
           apply Quotient.sound
-          refine ⟨u, ?_, ?_⟩
-          · dsimp only [bun]; congr 1; congr 1; exact Category.id_comp u
-          · dsimp only [bun]; congr 1; congr 1
-            change E.map (Groupoid.inv u) ≫ E.map (u ≫ eqToHom rfl) ≫ v = v
-            simp only [eqToHom_refl, Category.comp_id]
-            rw [← Category.assoc, ← E.map_comp, Groupoid.inv_comp, E.map_id, Category.id_comp] }
+          exact ⟨u, bunExt (Category.id_comp u),
+            bunExt (show E.map (Groupoid.inv u) ≫ E.map (u ≫ eqToHom rfl) ≫ v = v by simp)⟩ }
     refine ⟨e, fun ⟨x, z, w⟩ => rfl, fun ⟨x, z, w⟩ => rfl, ?_, ?_⟩
     · rintro x y g ⟨x', z, w⟩ hp
       dsimp only [bun] at hp; subst hp
@@ -267,14 +236,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
       simp only [Quotient.lift_mk]
       rw [dif_pos hp1]
       apply Quotient.sound
-      refine ⟨F.map (Groupoid.inv g), ?_, ?_⟩
-      · dsimp only [bun, p1, q1]; congr 1; congr 1; simp
-      · change (⟨F.obj x', z, E.map (Groupoid.inv (F.map (Groupoid.inv g))) ≫ E.map (F.map (Groupoid.inv g)) ≫ w⟩ : (bun E).P) =
-          ⟨F.obj x', z, w⟩
-        have hinv : Groupoid.inv (F.map (Groupoid.inv g)) = F.map g := by
-          rw [Groupoid.inv_eq_inv, Groupoid.inv_eq_inv, ← Functor.map_inv, IsIso.inv_inv]
-        rw [hinv, ← Category.assoc, ← E.map_comp, ← F.map_comp, Groupoid.comp_inv,
-          F.map_id, E.map_id, Category.id_comp]
+      exact ⟨F.map (Groupoid.inv g), bunExt ((Category.id_comp _).trans (Category.comp_id _).symm),
+        bunExt (show E.map (Groupoid.inv (F.map (Groupoid.inv g))) ≫ E.map (F.map (Groupoid.inv g)) ≫ w = w by simp)⟩
     · rintro w z ⟨x, w', u⟩ h hp
       dsimp only [bun] at hp; subst hp
       let p1 : (bun F).P := ⟨x, F.obj x, 𝟙 (F.obj x)⟩
@@ -286,5 +249,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_83256.main := by
       have hp2 : (bun E).aR p2 = w' := rfl
       simp only [Quotient.lift_mk]
       rw [dif_pos hp2]
-      exact Quotient.sound ⟨𝟙 _, by dsimp only [bun, p1]; congr 1; congr 1; simp,
-        (bun E).actL_id q2⟩
+      exact Quotient.sound ⟨𝟙 _, (bun F).actR_id p1, (bun E).actL_id q2⟩
+
+end

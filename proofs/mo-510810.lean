@@ -55,7 +55,7 @@ theorem step_injective (m : ℕ) : Function.Injective (step m) := by
   subst c'
   by_cases hm : marked m b.val c.val <;> simpa [step, hm] using h
 
-theorem bump_even_zero {h b c : ℕ} (hb : b < 2 * h) (hc : c < 2 * h) :
+theorem bump_even_zero {h b c : ℕ} (hb : b < 2 * h := by omega) (hc : c < 2 * h := by omega) :
     bump (2 * h) b c = 0 ↔ (b < h ∧ h ≤ c) ∨ (h < b ∧ b + c + 1 = 2 * h) := by
   have d : (2 * h) / 2 = h := by omega
   have r : (2 * h) % 2 ≠ 1 := by omega
@@ -63,7 +63,7 @@ theorem bump_even_zero {h b c : ℕ} (hb : b < 2 * h) (hc : c < 2 * h) :
   simp only [d, r, false_and, if_false, hb, hc, and_true, true_and]
   split <;> rename_i H <;> simp_all <;> omega
 
-theorem bump_odd_zero {h b c : ℕ} (hb : b < 2 * h + 1) (hc : c < 2 * h + 1) :
+theorem bump_odd_zero {h b c : ℕ} (hb : b < 2 * h + 1 := by omega) (hc : c < 2 * h + 1 := by omega) :
     bump (2 * h + 1) b c = 0 ↔
       ¬ (b = 0 ∧ c = h) ∧
         ((b = 2 * h ∧ c = h) ∨ (b < h ∧ h ≤ c) ∨ (h < b ∧ b + c = 2 * h)) := by
@@ -81,11 +81,11 @@ theorem bump_eq_one_iff (m b c : ℕ) : bump m b c = 1 ↔ ¬ bump m b c = 0 := 
   unfold bump
   split <;> simp
 
-theorem bump_even_one {h b c : ℕ} (hb : b < 2 * h) (hc : c < 2 * h) :
+theorem bump_even_one {h b c : ℕ} (hb : b < 2 * h := by omega) (hc : c < 2 * h := by omega) :
     bump (2 * h) b c = 1 ↔ ¬ ((b < h ∧ h ≤ c) ∨ (h < b ∧ b + c + 1 = 2 * h)) :=
   (bump_eq_one_iff _ _ _).trans (not_congr (bump_even_zero hb hc))
 
-theorem bump_odd_one {h b c : ℕ} (hb : b < 2 * h + 1) (hc : c < 2 * h + 1) :
+theorem bump_odd_one {h b c : ℕ} (hb : b < 2 * h + 1 := by omega) (hc : c < 2 * h + 1 := by omega) :
     bump (2 * h + 1) b c = 1 ↔ ¬ (¬ (b = 0 ∧ c = h) ∧
         ((b = 2 * h ∧ c = h) ∨ (b < h ∧ h ≤ c) ∨ (h < b ∧ b + c = 2 * h))) :=
   (bump_eq_one_iff _ _ _).trans (not_congr (bump_odd_zero hb hc))
@@ -125,7 +125,6 @@ theorem reach_blocks {m a b c u v w k : ℕ}
     exact (ih (fun i hi => cert i (Nat.lt_succ_of_lt hi))).trans
       ((reach_step hu hau).trans ((reach_step hv hbv).trans
         (by simpa [Nat.succ_mul, add_assoc] using reach_step hw hcw)))
-
 
 
 /- A drop is an increment that sends the first coordinate from m-1 to zero. Between drops the sum increases at every increment. Three consecutive rotations would require a triangle of marked pairs. -/
@@ -309,6 +308,20 @@ def oddLow (h p q : ℕ) : ℕ × ℕ :=
 
 /- Even-modulus paths. Each block repeats three prescribed feedback bits and thus translates the three entries by the corresponding bits. The final step wraps to zero. -/
 
+theorem stride (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
+    (cert : ∀ i < k,
+      let A := a + i * u
+      let B := b + i * v
+      let C := c + i * w
+      bump m B C = u ∧ A + u < m ∧
+      bump m C (A + u) = v ∧ B + v < m ∧
+      bump m (A + u) (B + v) = w ∧ C + w < m)
+    (tail : Reach m (a + k * u, b + k * v, c + k * w) t) : Reach m (a, b, c) t :=
+  (reach_blocks cert).trans tail
+
+theorem land {m a b c p q : ℕ} (hd : bump m b c = 1) (h : a + 1 = m) (hb : b = p) (hc : c = q) :
+    Reach m (a,b,c) (p,q,0) := hb ▸ hc ▸ reach_drop hd h
+
 theorem er_LLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
     (h1 : p + q + 1 < 2 * h)
@@ -320,79 +333,33 @@ theorem er_LLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (2 * h - (p + 2), 2 * h - (q + 1)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (p + 1)) * 1
-  let b1 := q + (h - (p + 1)) * 1
-  let c1 := 0 + (h - (p + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p - (q)) * 1
-  let b2 := b1 + (p - (q)) * 0
-  let c2 := c1 + (p - (q)) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 0
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (q + 1) * 1
-  let b4 := b3 + (q + 1) * 0
-  let c4 := c3 + (q + 1) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (p + 1 - (q)) * 0
-  let b5 := b4 + (p + 1 - (q)) * 1
-  let c5 := c4 + (p + 1 - (q)) * 1
-  have walk4 : Reach (2 * h) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (p + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (h - (p + 2)) * 1
-  let b6 := b5 + (h - (p + 2)) * 1
-  let c6 := c5 + (h - (p + 2)) * 1
-  have walk5 : Reach (2 * h) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p + 2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = 2 * h - (p + 2) := by omega
-  have eb : c6 = 2 * h - (q + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 1 (h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  refine stride 1 0 1 (p - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 1 1 (p + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 1 1 (h - (p + 2)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -405,68 +372,29 @@ theorem er_LLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (h, h + p + 1 - (q)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p - (q)) * 1
-  let b2 := b1 + (p - (q)) * 0
-  let c2 := c1 + (p - (q)) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 0
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (q + 1) * 1
-  let b4 := b3 + (q + 1) * 0
-  let c4 := c3 + (q + 1) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (p + 1 - (q)) * 0
-  let b5 := b4 + (p + 1 - (q)) * 1
-  let c5 := c4 + (p + 1 - (q)) * 1
-  have walk4 : Reach (2 * h) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (p + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk5 : Reach (2 * h) (a5, b5, c5) (b5, c5, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b5 = h := by omega
-  have eb : c5 = h + p + 1 - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5)))))
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  refine stride 1 0 1 (p - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 1 1 (p + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -480,79 +408,33 @@ theorem er_LLRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (2 * h - (p + 1), 2 * h - (q)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q - (p)) * 1
-  let b2 := b1 + (q - (p)) * 1
-  let c2 := c1 + (q - (p)) * 0
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p + 1) * 1
-  let b3 := b2 + (p + 1) * 0
-  let c3 := c2 + (p + 1) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (q - (p + 1)) * 1
-  let b5 := b4 + (q - (p + 1)) * 0
-  let c5 := c4 + (q - (p + 1)) * 1
-  have walk4 : Reach (2 * h) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (h - (q)) * 1
-  let b6 := b5 + (h - (q)) * 1
-  let c6 := c5 + (h - (q)) * 1
-  have walk5 : Reach (2 * h) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = 2 * h - (p + 1) := by omega
-  have eb : c6 = 2 * h - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  refine stride 1 1 0 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (p + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 1 1 (h - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -566,68 +448,29 @@ theorem er_LLRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (h + q - (p), h + 1) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (q - (p)) * 1
-  let b1 := q + (q - (p)) * 1
-  let c1 := 0 + (q - (p)) * 0
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p + 1) * 1
-  let b2 := b1 + (p + 1) * 0
-  let c2 := c1 + (p + 1) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (q - (p + 1)) * 1
-  let b4 := b3 + (q - (p + 1)) * 0
-  let c4 := c3 + (q - (p + 1)) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (1) * 1
-  let b5 := b4 + (1) * 1
-  let c5 := c4 + (1) * 1
-  have walk4 : Reach (2 * h) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk5 : Reach (2 * h) (a5, b5, c5) (b5, c5, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b5 = h + q - (p) := by omega
-  have eb : c5 = h + 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5)))))
+  refine stride 1 1 0 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (p + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -642,57 +485,25 @@ theorem er_LLRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (2 * h - (q + 1), 2 * h - (q + 1)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q + 1) * 1
-  let b3 := b2 + (q + 1) * 0
-  let c3 := c2 + (q + 1) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (h - (q + 1)) * 1
-  let b4 := b3 + (h - (q + 1)) * 1
-  let c4 := c3 + (h - (q + 1)) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk4 : Reach (2 * h) (a4, b4, c4) (b4, c4, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b4 = 2 * h - (q + 1) := by omega
-  have eb : c4 = 2 * h - (q + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  refine stride 1 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -707,35 +518,17 @@ theorem er_LLRRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (h, h) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (h) * 1
-  let b2 := b1 + (h) * 0
-  let c2 := c1 + (h) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (h))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = h := by omega
-  have eb : c2 = h := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (h) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -750,57 +543,25 @@ theorem er_LLRRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (2 * h - (q + 1), 2 * h - (q)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q + 1) * 1
-  let b2 := b1 + (q + 1) * 0
-  let c2 := c1 + (q + 1) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (h - (q + 1)) * 1
-  let b4 := b3 + (h - (q + 1)) * 1
-  let c4 := c3 + (h - (q + 1)) * 1
-  have walk3 : Reach (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk4 : Reach (2 * h) (a4, b4, c4) (b4, c4, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b4 = 2 * h - (q + 1) := by omega
-  have eb : c4 = 2 * h - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LLRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -823,9 +584,9 @@ theorem er_LLRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
   let a2 := a1 + (1) * 1
   let b2 := b1 + (1) * 0
   let c2 := c1 + (1) * 1
@@ -834,9 +595,9 @@ theorem er_LLRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_zero).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
   let a3 := a2 + (1) * 0
   let b3 := b2 + (1) * 1
   let c3 := c2 + (1) * 1
@@ -845,9 +606,9 @@ theorem er_LLRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_zero).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
   let a4 := a3 + (h - (2)) * 1
   let b4 := b3 + (h - (2)) * 1
   let c4 := c3 + (h - (2)) * 1
@@ -856,20 +617,20 @@ theorem er_LLRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
   have walk4 : Reach (2 * h) (a4, b4, c4) (b4, c4, a4 + 1) := by
     apply reach_step
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
     · omega
   have walk5 : Reach (2 * h) (b4, c4, a4 + 1) (c4, a4 + 1, b4 + 1) := by
     apply reach_step
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
     · omega
   have walk6 : Reach (2 * h) (c4, a4 + 1, b4 + 1) (a4 + 1, b4 + 1, 0) := by
     apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
     · omega
   have ea : a4 + 1 = 2 * h - (1) := by omega
   have eb : b4 + 1 = 2 * h - (1) := by omega
@@ -886,46 +647,21 @@ theorem er_LRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, 2 * h - (p + 2)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p + q + 2)) * 1
-  let b1 := q + (2 * h - (p + q + 2)) * 0
-  let c1 := 0 + (2 * h - (p + q + 2)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p + q + 2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q) * 1
-  let b3 := b2 + (q) * 0
-  let c3 := c2 + (q) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = q := by omega
-  have eb : c3 = 2 * h - (p + 2) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 0 1 (2 * h - (p + q + 2)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -939,35 +675,17 @@ theorem er_LRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, q) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q) * 1
-  let b2 := b1 + (q) * 0
-  let c2 := c1 + (q) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -981,35 +699,17 @@ theorem er_LRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (h, h + 1) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h) * 1
-  let b1 := q + (h) * 0
-  let c1 := 0 + (h) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (h))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = h := by omega
-  have eb : c2 = h + 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (h) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1022,35 +722,17 @@ theorem er_LRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (0, 2 * h - (p + 2)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p + 2)) * 1
-  let b1 := q + (2 * h - (p + 2)) * 0
-  let c1 := 0 + (2 * h - (p + 2)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p + 2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = 0 := by omega
-  have eb : c2 = 2 * h - (p + 2) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (2 * h - (p + 2)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_LRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1063,24 +745,13 @@ theorem er_LRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (0, 0) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = 0 := by omega
-  have eb : c1 = 0 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1092,46 +763,21 @@ theorem er_RLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, 2 * h - (p)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (q + 1)) * 1
-  let b1 := q + (2 * h - (q + 1)) * 0
-  let c1 := 0 + (2 * h - (q + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q - (p)) * 1
-  let b3 := b2 + (q - (p)) * 0
-  let c3 := c2 + (q - (p)) * 1
-  have walk2 : Reach (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = q := by omega
-  have eb : c3 = 2 * h - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 0 1 (2 * h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1143,35 +789,17 @@ theorem er_RLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, q + 1 - (p)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 0
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q - (p)) * 1
-  let b2 := b1 + (q - (p)) * 0
-  let c2 := c1 + (q - (p)) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q + 1 - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 1 0 1 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1184,24 +812,13 @@ theorem er_RRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, 2 * h - (p + 1)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p + 1)) * 1
-  let b1 := q + (2 * h - (p + 1)) * 0
-  let c1 := 0 + (2 * h - (p + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 2 * h - (p + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 1 (2 * h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1215,35 +832,17 @@ theorem er_RRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, 2 * h - (q)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (q + 1)) * 1
-  let b1 := q + (2 * h - (q + 1)) * 0
-  let c1 := 0 + (2 * h - (q + 1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = 2 * h - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (2 * h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1257,24 +856,13 @@ theorem er_RRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, q - (1)) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (q - (1)) * 1
-  let b1 := q + (q - (1)) * 0
-  let c1 := 0 + (q - (1)) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = q - (1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 1 (q - (1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem er_RRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1)
@@ -1289,7 +877,7 @@ theorem er_RRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   rw [destination]
   have walk0 : Reach (2 * h) (p, q, 0) (q, 0, 0) := by
     apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_even_one).2 (by omega)
     · omega
   have ea : q = q := by omega
   have eb : 0 = 0 := by omega
@@ -1306,24 +894,13 @@ theorem er_RRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
   have destination : evenReturn h p q = (q, 1) := by
     unfold evenReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 0
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_even_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_even_one, bump_even_zero]
+    omega
+  apply land
+  · exact (bump_even_one).2 (by omega)
+  all_goals omega
 
 theorem reach_evenReturn {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
     (hq : q < 2 * h) (hu : bump (2 * h) p q = 1) :
@@ -1382,24 +959,13 @@ theorem or_LLLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * h - (p)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p)) * 1
-  let b1 := q + (2 * h - (p)) * 0
-  let c1 := 0 + (2 * h - (p)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 2 * h - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 1 (2 * h - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LLLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1414,24 +980,13 @@ theorem or_LLLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * h - (p)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p)) * 1
-  let b1 := q + (2 * h - (p)) * 0
-  let c1 := 0 + (2 * h - (p)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 2 * h - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 1 (2 * h - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LLLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1447,35 +1002,17 @@ theorem or_LLLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * q - (p + 1)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * q - (p + 1)) * 1
-  let b1 := q + (2 * q - (p + 1)) * 0
-  let c1 := 0 + (2 * q - (p + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * q - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = 2 * q - (p + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (2 * q - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LLLLRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1491,24 +1028,13 @@ theorem or_LLLLRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 0) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 0 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1521,35 +1047,17 @@ theorem or_LLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, q - (2)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (q - (2)) * 1
-  let b1 := q + (q - (2)) * 0
-  let c1 := 0 + (q - (2)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q - (2) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (q - (2)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1563,7 +1071,7 @@ theorem or_LLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   rw [destination]
   have walk0 : Reach (2 * h + 1) (p, q, 0) (q, 0, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : q = q := by omega
   have eb : 0 = 0 := by omega
@@ -1581,46 +1089,21 @@ theorem or_LRLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * h + 1 - (p)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (q)) * 1
-  let b1 := q + (2 * h - (q)) * 0
-  let c1 := 0 + (2 * h - (q)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q - (p)) * 1
-  let b3 := b2 + (q - (p)) * 0
-  let c3 := c2 + (q - (p)) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = q := by omega
-  have eb : c3 = 2 * h + 1 - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 0 1 (2 * h - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LRLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1635,35 +1118,17 @@ theorem or_LRLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, q + 1 - (p)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 0
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q - (p)) * 1
-  let b2 := b1 + (q - (p)) * 0
-  let c2 := c1 + (q - (p)) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q + 1 - (p) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LRLLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1686,9 +1151,9 @@ theorem or_LRLLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a2 := a1 + (h - (1)) * 1
   let b2 := b1 + (h - (1)) * 0
   let c2 := c1 + (h - (1)) * 1
@@ -1697,16 +1162,16 @@ theorem or_LRLLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, a2 + 0) := by
     apply reach_step
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
     · omega
   have walk3 : Reach (2 * h + 1) (b2, c2, a2 + 0) (c2, a2 + 0, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : c2 = h := by omega
   have eb : a2 + 0 = q := by omega
@@ -1725,57 +1190,25 @@ theorem or_LRLRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q + 1, p + 1) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * p - (q)) * 1
-  let b1 := q + (2 * p - (q)) * 0
-  let c1 := 0 + (2 * p - (q)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * p - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q - (p + 1)) * 1
-  let b3 := b2 + (q - (p + 1)) * 0
-  let c3 := c2 + (q - (p + 1)) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 1
-  let b4 := b3 + (1) * 1
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (b4, c4, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b4 = q + 1 := by omega
-  have eb : c4 = p + 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine stride 1 0 1 (2 * p - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LRLRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1792,11 +1225,11 @@ theorem or_LRLRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   rw [destination]
   have walk0 : Reach (2 * h + 1) (p, q, 0) (q, 0, p + 0) := by
     apply reach_step
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
     · omega
   have walk1 : Reach (2 * h + 1) (q, 0, p + 0) (0, p + 0, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : 0 = 0 := by omega
   have eb : p + 0 = p := by omega
@@ -1814,46 +1247,21 @@ theorem or_LRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q + 1, q) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (p - (1)) * 1
-  let b1 := q + (p - (1)) * 0
-  let c1 := 0 + (p - (1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = q + 1 := by omega
-  have eb : c3 = q := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 0 1 (p - (1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1866,35 +1274,17 @@ theorem or_LRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * h + 1 - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (q)) * 1
-  let b1 := q + (2 * h - (q)) * 0
-  let c1 := 0 + (2 * h - (q)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 0
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = 2 * h + 1 - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (2 * h - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_LRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1907,24 +1297,13 @@ theorem or_LRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 1) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 0
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = q := by omega
-  have eb : c1 = 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -1937,79 +1316,33 @@ theorem or_RLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h - (p), 2 * h + 1 - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q - (p)) * 1
-  let b2 := b1 + (q - (p)) * 1
-  let c2 := c1 + (q - (p)) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p + 2) * 1
-  let b3 := b2 + (p + 2) * 0
-  let c3 := c2 + (p + 2) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p + 2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (q - (p + 2)) * 1
-  let b5 := b4 + (q - (p + 2)) * 0
-  let c5 := c4 + (q - (p + 2)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p + 2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (h + 1 - (q)) * 1
-  let b6 := b5 + (h + 1 - (q)) * 1
-  let c6 := c5 + (h + 1 - (q)) * 1
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h + 1) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = 2 * h - (p) := by omega
-  have eb : c6 = 2 * h + 1 - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 1 0 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (p + 2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q - (p + 2)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (h + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2023,79 +1356,33 @@ theorem or_RLLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h + 1 - (p), h + 2) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (q - (p)) * 1
-  let b1 := q + (q - (p)) * 1
-  let c1 := 0 + (q - (p)) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (q - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p) * 1
-  let b3 := b2 + (p) * 0
-  let c3 := c2 + (p) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (q - (p + 1)) * 1
-  let b5 := b4 + (q - (p + 1)) * 0
-  let c5 := c4 + (q - (p + 1)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (2) * 1
-  let b6 := b5 + (2) * 1
-  let c6 := c5 + (2) * 1
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h + 1) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = 2 * h + 1 - (p) := by omega
-  have eb : c6 = h + 2 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 0 (q - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2118,9 +1405,9 @@ theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
   let a2 := a1 + (1) * 1
   let b2 := b1 + (1) * 1
   let c2 := c1 + (1) * 1
@@ -2129,9 +1416,9 @@ theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a3 := a2 + (1) * 0
   let b3 := b2 + (1) * 0
   let c3 := c2 + (1) * 1
@@ -2140,9 +1427,9 @@ theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a4 := a3 + (q - (1)) * 1
   let b4 := b3 + (q - (1)) * 0
   let c4 := c3 + (q - (1)) * 1
@@ -2151,9 +1438,9 @@ theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a5 := a4 + (1) * 1
   let b5 := b4 + (1) * 1
   let c5 := c4 + (1) * 1
@@ -2162,16 +1449,16 @@ theorem or_RLLRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   have walk5 : Reach (2 * h + 1) (a5, b5, c5) (b5, c5, a5 + 1) := by
     apply reach_step
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have walk6 : Reach (2 * h + 1) (b5, c5, a5 + 1) (c5, a5 + 1, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : c5 = h + 1 := by omega
   have eb : a5 + 1 = 2 * h := by omega
@@ -2198,9 +1485,9 @@ theorem or_RLLRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
   let a2 := a1 + (1) * 1
   let b2 := b1 + (1) * 1
   let c2 := c1 + (1) * 1
@@ -2209,9 +1496,9 @@ theorem or_RLLRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a3 := a2 + (q - (1)) * 1
   let b3 := b2 + (q - (1)) * 0
   let c3 := c2 + (q - (1)) * 1
@@ -2220,16 +1507,16 @@ theorem or_RLLRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   have walk3 : Reach (2 * h + 1) (a3, b3, c3) (b3, c3, a3 + 0) := by
     apply reach_step
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
     · omega
   have walk4 : Reach (2 * h + 1) (b3, c3, a3 + 0) (c3, a3 + 0, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : c3 = q := by omega
   have eb : a3 + 0 = 2 * q - (1) := by omega
@@ -2248,68 +1535,29 @@ theorem or_RLRLLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h - (p), 2 * h + 1 - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (2) * 1
-  let b2 := b1 + (2) * 1
-  let c2 := c1 + (2) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q) * 1
-  let b3 := b2 + (q) * 0
-  let c3 := c2 + (q) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (h + 1 - (q)) * 1
-  let b5 := b4 + (h + 1 - (q)) * 1
-  let c5 := c4 + (h + 1 - (q)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (b5, c5, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b5 = 2 * h - (p) := by omega
-  have eb : c5 = 2 * h + 1 - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5)))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 1 0 (2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (h + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2324,79 +1572,33 @@ theorem or_RLRLLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (h + 4, h + 2) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2) * 1
-  let b1 := q + (2) * 1
-  let c1 := 0 + (2) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p) * 1
-  let b3 := b2 + (p) * 0
-  let c3 := c2 + (p) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (1) * 1
-  let b5 := b4 + (1) * 0
-  let c5 := c4 + (1) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (2) * 1
-  let b6 := b5 + (2) * 1
-  let c6 := c5 + (2) * 1
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h + 1) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = h + 4 := by omega
-  have eb : c6 = h + 2 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 0 (2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2411,57 +1613,25 @@ theorem or_RLRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h - (q), 2 * h - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (q + 1)) * 1
-  let b1 := q + (h - (q + 1)) * 1
-  let c1 := 0 + (h - (q + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q + 1) * 1
-  let b3 := b2 + (q + 1) * 0
-  let c3 := c2 + (q + 1) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (h - (q)) * 1
-  let b4 := b3 + (h - (q)) * 1
-  let c4 := c3 + (h - (q)) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (b4, c4, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b4 = 2 * h - (q) := by omega
-  have eb : c4 = 2 * h - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine stride 1 1 1 (h - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (h - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2476,68 +1646,29 @@ theorem or_RLRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (h + 3, h + 2) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p) * 1
-  let b3 := b2 + (p) * 0
-  let c3 := c2 + (p) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 0
-  let c4 := c3 + (1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (2) * 1
-  let b5 := b4 + (2) * 1
-  let c5 := c4 + (2) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (2))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (b5, c5, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b5 = h + 3 := by omega
-  have eb : c5 = h + 2 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5)))))
+  refine stride 1 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 0 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (2) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2552,79 +1683,33 @@ theorem or_RLRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h - (p + 1), 2 * h - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (p + 1)) * 1
-  let b1 := q + (h - (p + 1)) * 1
-  let c1 := 0 + (h - (p + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p + 1 - (q)) * 1
-  let b2 := b1 + (p + 1 - (q)) * 0
-  let c2 := c1 + (p + 1 - (q)) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 0
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (q) * 1
-  let b4 := b3 + (q) * 0
-  let c4 := c3 + (q) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (p + 1 - (q)) * 0
-  let b5 := b4 + (p + 1 - (q)) * 1
-  let c5 := c4 + (p + 1 - (q)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (p + 1 - (q)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (h - (p + 1)) * 1
-  let b6 := b5 + (h - (p + 1)) * 1
-  let c6 := c5 + (h - (p + 1)) * 1
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h + 1) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = 2 * h - (p + 1) := by omega
-  have eb : c6 = 2 * h - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 1 (h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 1 (p + 1 - (q)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2640,68 +1725,29 @@ theorem or_RLRRLRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (2 * h - (p), 2 * h) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (h - (p + 1)) * 1
-  let b1 := q + (h - (p + 1)) * 1
-  let c1 := 0 + (h - (p + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p + 1) * 1
-  let b2 := b1 + (p + 1) * 0
-  let c2 := c1 + (p + 1) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 0
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (p) * 0
-  let b4 := b3 + (p) * 1
-  let c4 := c3 + (p) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (p))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (h - (p)) * 1
-  let b5 := b4 + (h - (p)) * 1
-  let c5 := c4 + (h - (p)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (h - (p)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (b5, c5, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b5 = 2 * h - (p) := by omega
-  have eb : c5 = 2 * h := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5)))))
+  refine stride 1 1 1 (h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 1 (p) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (h - (p)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2725,9 +1771,9 @@ theorem or_RLRRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a2 := a1 + (1) * 1
   let b2 := b1 + (1) * 0
   let c2 := c1 + (1) * 1
@@ -2736,9 +1782,9 @@ theorem or_RLRRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a3 := a2 + (1) * 0
   let b3 := b2 + (1) * 1
   let c3 := c2 + (1) * 1
@@ -2747,9 +1793,9 @@ theorem or_RLRRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_zero).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   let a4 := a3 + (h - (1)) * 1
   let b4 := b3 + (h - (1)) * 1
   let c4 := c3 + (h - (1)) * 1
@@ -2758,20 +1804,20 @@ theorem or_RLRRLRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     intro i hi
     dsimp only
     refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
   have walk4 : Reach (2 * h + 1) (a4, b4, c4) (b4, c4, a4 + 1) := by
     apply reach_step
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have walk5 : Reach (2 * h + 1) (b4, c4, a4 + 1) (c4, a4 + 1, b4 + 1) := by
     apply reach_step
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have walk6 : Reach (2 * h + 1) (c4, a4 + 1, b4 + 1) (a4 + 1, b4 + 1, 0) := by
     apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
+    · exact (bump_odd_one).2 (by omega)
     · omega
   have ea : a4 + 1 = 2 * h := by omega
   have eb : b4 + 1 = 2 * h := by omega
@@ -2790,79 +1836,33 @@ theorem or_RLRRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (h, 2 * p - (q)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (p - (q + 1)) * 1
-  let b2 := b1 + (p - (q + 1)) * 0
-  let c2 := c1 + (p - (q + 1)) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 0
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (q + 1) * 1
-  let b4 := b3 + (q + 1) * 0
-  let c4 := c3 + (q + 1) * 1
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q + 1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a5 := a4 + (p - (q + 1)) * 0
-  let b5 := b4 + (p - (q + 1)) * 1
-  let c5 := c4 + (p - (q + 1)) * 1
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 1) (k := (p - (q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a6 := a5 + (1) * 0
-  let b6 := b5 + (1) * 1
-  let c6 := c5 + (1) * 0
-  have walk5 : Reach (2 * h + 1) (a5, b5, c5) (a6, b6, c6) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk6 : Reach (2 * h + 1) (a6, b6, c6) (b6, c6, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b6 = h := by omega
-  have eb : c6 = 2 * p - (q) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (p - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q + 1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 1 (p - (q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2878,57 +1878,25 @@ theorem or_RLRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (h, h) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (p) * 1
-  let b3 := b2 + (p) * 0
-  let c3 := c2 + (p) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (p))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a4 := a3 + (1) * 0
-  let b4 := b3 + (1) * 1
-  let c4 := c3 + (1) * 0
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply reach_blocks (u := 0) (v := 1) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk4 : Reach (2 * h + 1) (a4, b4, c4) (b4, c4, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b4 = h := by omega
-  have eb : c4 = h := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (p) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 0 1 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RLRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2944,46 +1912,21 @@ theorem or_RLRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (h + 1, h + 1) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 1
-  let c1 := 0 + (1) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q) * 1
-  let b2 := b1 + (q) * 0
-  let c2 := c1 + (q) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (1) * 1
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = h + 1 := by omega
-  have eb : c3 = h + 1 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 1 1 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -2996,46 +1939,21 @@ theorem or_RRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, 2 * h - (p + 1)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p + q + 1)) * 1
-  let b1 := q + (2 * h - (p + q + 1)) * 0
-  let c1 := 0 + (2 * h - (p + q + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p + q + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a3 := a2 + (q) * 1
-  let b3 := b2 + (q) * 0
-  let c3 := c2 + (q) * 1
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk3 : Reach (2 * h + 1) (a3, b3, c3) (b3, c3, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b3 = q := by omega
-  have eb : c3 = 2 * h - (p + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine stride 1 0 1 (2 * h - (p + q + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -3048,35 +1966,17 @@ theorem or_RRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (0, 2 * h - (p + 1)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (2 * h - (p + 1)) * 1
-  let b1 := q + (2 * h - (p + 1)) * 0
-  let c1 := 0 + (2 * h - (p + 1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (2 * h - (p + 1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = 0 := by omega
-  have eb : c2 = 2 * h - (p + 1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (2 * h - (p + 1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -3090,35 +1990,17 @@ theorem or_RRRLL {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, q) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (q) * 1
-  let b2 := b1 + (q) * 0
-  let c2 := c1 + (q) * 1
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 1 (q) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RRRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -3132,35 +2014,17 @@ theorem or_RRRLR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (q, q - (1)) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (q - (1)) * 1
-  let b1 := q + (q - (1)) * 0
-  let c1 := 0 + (q - (1)) * 1
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 1) (k := (q - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 0
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk2 : Reach (2 * h + 1) (a2, b2, c2) (b2, c2, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b2 = q := by omega
-  have eb : c2 = q - (1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2))
+  refine stride 1 0 1 (q - (1)) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem or_RRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1)
@@ -3173,24 +2037,13 @@ theorem or_RRRR {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
   have destination : oddReturn h p q = (0, 0) := by
     unfold oddReturn; dsimp only; split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> first | omega | (constructor <;> omega)
   rw [destination]
-  let a1 := p + (1) * 1
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 0
-  have walk0 : Reach (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply reach_blocks (u := 1) (v := 0) (w := 0) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-    · exact (bump_odd_zero (by omega) (by omega)).2 (by omega)
-  have walk1 : Reach (2 * h + 1) (a1, b1, c1) (b1, c1, 0) := by
-    apply reach_drop
-    · exact (bump_odd_one (by omega) (by omega)).2 (by omega)
-    · omega
-  have ea : b1 = 0 := by omega
-  have eb : c1 = 0 := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine stride 1 0 0 (1) ?_ ?_
+  · intro i hi
+    simp (disch := omega) only [bump_odd_one, bump_odd_zero]
+    omega
+  apply land
+  · exact (bump_odd_one).2 (by omega)
+  all_goals omega
 
 theorem reach_oddReturn {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h + 1)
     (hq : q < 2 * h + 1) (hu : bump (2 * h + 1) p q = 1) :
@@ -3273,7 +2126,7 @@ theorem evenReturn_closed {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2*h) p q
   unfold evenReturn
   dsimp only
   split_ifs <;> dsimp only <;>
-    exact ⟨by omega, by omega, (bump_even_one (by omega) (by omega)).2 (by omega)⟩
+    exact ⟨by omega, by omega, (bump_even_one).2 (by omega)⟩
 
 theorem oddReturn_closed {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2*h+1) p q) :
     InSection (2*h+1) (oddReturn h p q).1 (oddReturn h p q).2 := by
@@ -3282,7 +2135,7 @@ theorem oddReturn_closed {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2*h+1) p 
   unfold oddReturn
   dsimp only
   split_ifs <;> dsimp only <;>
-    exact ⟨by omega, by omega, (bump_odd_one (by omega) (by omega)).2 (by omega)⟩
+    exact ⟨by omega, by omega, (bump_odd_one).2 (by omega)⟩
 
 theorem evenTransition {h p q r s : ℕ} (hh : 4 ≤ h) (hs : InSection (2*h) p q)
     (eq : evenReturn h p q = (r,s)) : InSection (2*h) r s ∧ Reach (2*h) (p,q,0) (r,s,0) := by
@@ -3505,982 +2358,57 @@ theorem reach_oddToLow {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2*h+1) p q)
 
 /- Even return paths within the smaller square. -/
 
-theorem reach_evenLowCaseLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    : evenReturn h (p) (q) = (2 * h - (p + 1), 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
 
-theorem reach_evenLowCaseLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    : evenReturn h (2 * h - (p + 1)) (2 * h - (q)) = (2 * h - (q), p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
+theorem evenHop {h p q : ℕ} {t : ℕ × ℕ × ℕ} (hh : 4 ≤ h) (hs : InSection (2*h) p q) (r s : ℕ)
+    (next : InSection (2*h) r s → Reach (2*h) (r,s,0) t)
+    (eq : evenReturn h p q = (r,s)) : Reach (2*h) (p,q,0) t := by
+  obtain ⟨hs', walk⟩ := evenTransition hh hs eq
+  exact walk.trans (next hs')
 
-theorem reach_evenLowCaseLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    : evenReturn h (2 * h - (q)) (p) = (p, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
+theorem oddHop {h p q : ℕ} {t : ℕ × ℕ × ℕ} (hh : 4 ≤ h) (hs : InSection (2*h+1) p q) (r s : ℕ)
+    (next : InSection (2*h+1) r s → Reach (2*h+1) (r,s,0) t)
+    (eq : oddReturn h p q = (r,s)) : Reach (2*h+1) (p,q,0) t := by
+  obtain ⟨hs', walk⟩ := oddTransition hh hs eq
+  exact walk.trans (next hs')
 
-theorem reach_evenLowCaseLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    : evenLow h p q = (p, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
+theorem reachEnd {m p q : ℕ} (t : ℕ × ℕ) (eq : t = (p,q)) :
+    Reach m (p,q,0) (t.1,t.2,0) := by rw [eq]; exact Reach.refl _ _
 
-theorem reach_evenLowCaseLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    : evenReturn h (p) (q) = (2 * h - (1), 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    : evenReturn h (2 * h - (1)) (2 * h - (q)) = (2 * h - (q), 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    : evenReturn h (2 * h - (q)) (0) = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    : evenLow h p q = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : 0 < q)
-    : evenReturn h (p) (q) = (2 * h - (p + 2), 2 * h - (q + 1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : 0 < q)
-    : evenReturn h (2 * h - (p + 2)) (2 * h - (q + 1)) = (2 * h - (q + 1), p + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : 0 < q)
-    : evenReturn h (2 * h - (q + 1)) (p + 2) = (p + 2, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : 0 < q)
-    : evenLow h p q = (p + 2, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : ¬ (0 < q))
-    : evenReturn h (p) (q) = (2 * h - (p + 2), 2 * h - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : ¬ (0 < q))
-    : evenReturn h (2 * h - (p + 2)) (2 * h - (1)) = (2 * h - (1), p + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : ¬ (0 < q))
-    : evenReturn h (2 * h - (1)) (p + 2) = (p + 2, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : p + 2 < h)
-    (h4 : ¬ (0 < q))
-    : evenLow h p q = (p + 2, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : 0 < q)
-    : evenReturn h (p) (q) = (h, h + p + 1 - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : 0 < q)
-    : evenReturn h (h) (h + p + 1 - (q)) = (h + p + 1 - (q), h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : 0 < q)
-    : evenReturn h (h + p + 1 - (q)) (h) = (h, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : 0 < q)
-    : evenReturn h (h) (q) = (q, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLLEq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : 0 < q)
-    : evenLow h p q = (q, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : ¬ (0 < q))
-    : evenReturn h (p) (q) = (h, h + p + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : ¬ (0 < q))
-    : evenReturn h (h) (h + p + 1) = (h + p + 1, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : ¬ (0 < q))
-    : evenReturn h (h + p + 1) (h) = (h, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : ¬ (0 < q))
-    : evenReturn h (h) (0) = (0, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRLREq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : p + 1 < h)
-    (h5 : ¬ (0 < q))
-    : evenLow h p q = (0, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : ¬ (p + 1 < h))
-    : evenReturn h (p) (q) = (q, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRLRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : q < p)
-    (h3 : ¬ (p + 2 < h))
-    (h4 : ¬ (p + 1 < h))
-    : evenLow h p q = (q, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : p + q < h)
-    : evenReturn h (p) (q) = (2 * h - (q + 1), 2 * h - (q + 1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : p + q < h)
-    : evenReturn h (2 * h - (q + 1)) (2 * h - (q + 1)) = (2 * h - (q + 1), q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : p + q < h)
-    : evenReturn h (2 * h - (q + 1)) (q + 1) = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : p + q < h)
-    : evenLow h p q = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : q + 3 < h)
-    : evenReturn h (p) (q) = (2 * h - (q + 1), 2 * h - (q + 1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : q + 3 < h)
-    : evenReturn h (2 * h - (q + 1)) (2 * h - (q + 1)) = (2 * h - (q + 1), q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : q + 3 < h)
-    : evenReturn h (2 * h - (q + 1)) (q + 1) = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : q + 3 < h)
-    : evenLow h p q = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : q + 1 < h)
-    : evenReturn h (p) (q) = (2 * h - (q + 1), 2 * h - (q + 1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : q + 1 < h)
-    : evenReturn h (2 * h - (q + 1)) (2 * h - (q + 1)) = (2 * h - (q + 1), q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : q + 1 < h)
-    : evenReturn h (2 * h - (q + 1)) (q + 1) = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : q + 1 < h)
-    : evenLow h p q = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : ¬ (q + 1 < h))
-    : evenReturn h (p) (q) = (h, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : ¬ (q + 1 < h))
-    : evenReturn h (h) (h) = (h, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : ¬ (q + 1 < h))
-    : evenReturn h (h) (q) = (q, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRLRRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : p < q)
-    (h4 : ¬ (p + q < h))
-    (h5 : ¬ (q + 3 < h))
-    (h6 : ¬ (q + 1 < h))
-    : evenLow h p q = (q, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : q + 1 < h)
-    : evenReturn h (p) (q) = (2 * h - (q + 1), 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : q + 1 < h)
-    : evenReturn h (2 * h - (q + 1)) (2 * h - (q)) = (2 * h - (q), q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : q + 1 < h)
-    : evenReturn h (2 * h - (q)) (q + 1) = (q + 1, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : q + 1 < h)
-    : evenLow h p q = (q + 1, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : ¬ (q + 1 < h))
-    : evenReturn h (p) (q) = (h, h + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : ¬ (q + 1 < h))
-    : evenReturn h (h) (h + 1) = (h + 1, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : ¬ (q + 1 < h))
-    : evenReturn h (h + 1) (h) = (h, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : ¬ (q + 1 < h))
-    : evenReturn h (h) (q - (1)) = (q - (1), q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRLREq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : 1 < q)
-    (h5 : ¬ (q + 1 < h))
-    : evenLow h p q = (q - (1), q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : 0 < q)
-    : evenReturn h (p) (q) = (2 * h - (2), 2 * h - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : 0 < q)
-    : evenReturn h (2 * h - (2)) (2 * h - (1)) = (2 * h - (1), 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : 0 < q)
-    : evenReturn h (2 * h - (1)) (2) = (2, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : 0 < q)
-    : evenLow h p q = (2, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : ¬ (0 < q))
-    : evenReturn h (p) (q) = (2 * h - (1), 2 * h - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : ¬ (0 < q))
-    : evenReturn h (2 * h - (1)) (2 * h - (1)) = (2 * h - (1), 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : ¬ (0 < q))
-    : evenReturn h (2 * h - (1)) (1) = (1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_evenLowCaseRRRRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (q < p))
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (1 < q))
-    (h5 : ¬ (0 < q))
-    : evenLow h p q = (1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_even_one hp hq).mp hs.2.2
-  unfold evenLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
     (h2 : 0 < p)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseLLEq0 hh hs hlp hlq h1 h2
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseLLEq1 hh hs hlp hlq h1 h2
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseLLEq2 hh hs hlp hlq h1 h2
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseLLEq3 hh hs hlp hlq h1 h2
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (p + 1)) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q)) (p) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (p) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
     (h2 : ¬ (0 < p))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseLREq0 hh hs hlp hlq h1 h2
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseLREq1 hh hs hlp hlq h1 h2
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseLREq2 hh hs hlp hlq h1 h2
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseLREq3 hh hs hlp hlq h1 h2
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (1)) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q)) (0) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (0) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRLLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4488,16 +2416,18 @@ theorem reach_evenLowCaseRLLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h3 : p + 2 < h)
     (h4 : 0 < q)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRLLLEq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRLLLEq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRLLLEq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRLLLEq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (p + 2)) (2 * h - (q + 1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q + 1)) (p + 2) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (p + 2) (q) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRLLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4505,16 +2435,18 @@ theorem reach_evenLowCaseRLLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h3 : p + 2 < h)
     (h4 : ¬ (0 < q))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRLLREq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRLLREq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRLLREq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRLLREq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (p + 2)) (2 * h - (1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (1)) (p + 2) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (p + 2) (0) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRLRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4523,18 +2455,19 @@ theorem reach_evenLowCaseRLRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : p + 1 < h)
     (h5 : 0 < q)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRLRLLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRLRLLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRLRLLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRLRLLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s4, walk3⟩ := evenTransition hh s3 e3
-  have e4 := reach_evenLowCaseRLRLLEq4 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (h) (h + p + 1 - (q)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (h + p + 1 - (q)) (h) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (h) (q) (fun s3 => ?_) ?_
+  refine evenHop hh s3 (q) (p) (fun s4 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRLRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4543,18 +2476,19 @@ theorem reach_evenLowCaseRLRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : p + 1 < h)
     (h5 : ¬ (0 < q))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRLRLREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRLRLREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRLRLREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRLRLREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s4, walk3⟩ := evenTransition hh s3 e3
-  have e4 := reach_evenLowCaseRLRLREq4 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (h) (h + p + 1) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (h + p + 1) (h) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (h) (0) (fun s3 => ?_) ?_
+  refine evenHop hh s3 (0) (p) (fun s4 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRLRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4562,12 +2496,16 @@ theorem reach_evenLowCaseRLRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h3 : ¬ (p + 2 < h))
     (h4 : ¬ (p + 1 < h))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRLRREq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRLRREq1 hh hs hlp hlq h1 h2 h3 h4
-  rw [e1]
-  exact walk0
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (q) (p) (fun s1 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4575,16 +2513,18 @@ theorem reach_evenLowCaseRRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h3 : p < q)
     (h4 : p + q < h)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRLLEq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRLLEq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRLLEq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRLLEq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (q + 1)) (2 * h - (q + 1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q + 1)) (q + 1) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (q + 1) (q) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4593,16 +2533,18 @@ theorem reach_evenLowCaseRRLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : ¬ (p + q < h))
     (h5 : q + 3 < h)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRLRLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRLRLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRLRLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRLRLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (q + 1)) (2 * h - (q + 1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q + 1)) (q + 1) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (q + 1) (q) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRLRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4612,16 +2554,18 @@ theorem reach_evenLowCaseRRLRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 
     (h5 : ¬ (q + 3 < h))
     (h6 : q + 1 < h)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRLRRLEq0 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRLRRLEq1 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRLRRLEq2 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRLRRLEq3 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (q + 1)) (2 * h - (q + 1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q + 1)) (q + 1) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (q + 1) (q) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRLRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4631,16 +2575,18 @@ theorem reach_evenLowCaseRRLRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 
     (h5 : ¬ (q + 3 < h))
     (h6 : ¬ (q + 1 < h))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRLRRREq0 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRLRRREq1 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRLRRREq2 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRLRRREq3 hh hs hlp hlq h1 h2 h3 h4 h5 h6
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (h) (h) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (h) (q) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (q) (q) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4649,16 +2595,18 @@ theorem reach_evenLowCaseRRRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : 1 < q)
     (h5 : q + 1 < h)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRRLLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRRLLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRRLLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRRLLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (q + 1)) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (q)) (q + 1) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (q + 1) (q - (1)) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4667,18 +2615,19 @@ theorem reach_evenLowCaseRRRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : 1 < q)
     (h5 : ¬ (q + 1 < h))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRRLREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRRLREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRRLREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRRLREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s4, walk3⟩ := evenTransition hh s3 e3
-  have e4 := reach_evenLowCaseRRRLREq4 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (h) (h + 1) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (h + 1) (h) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (h) (q - (1)) (fun s3 => ?_) ?_
+  refine evenHop hh s3 (q - (1)) (q - (1)) (fun s4 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4687,16 +2636,18 @@ theorem reach_evenLowCaseRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : ¬ (1 < q))
     (h5 : 0 < q)
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRRRLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRRRLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRRRLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRRRLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (2)) (2 * h - (1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (1)) (2) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (2) (0) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_evenLowCaseRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -4705,15 +2656,16 @@ theorem reach_evenLowCaseRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 *
     (h4 : ¬ (1 < q))
     (h5 : ¬ (0 < q))
     : Reach (2 * h) (p,q,0) ((evenLow h p q).1, (evenLow h p q).2,0) := by
-  have e0 := reach_evenLowCaseRRRRREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := evenTransition hh hs e0
-  have e1 := reach_evenLowCaseRRRRREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := evenTransition hh s1 e1
-  have e2 := reach_evenLowCaseRRRRREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := evenTransition hh s2 e2
-  have e3 := reach_evenLowCaseRRRRREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_even_one hs.1 hs.2.1).mp hs.2.2
+  refine evenHop hh hs (2 * h - (1)) (2 * h - (1)) (fun s1 => ?_) ?_
+  refine evenHop hh s1 (2 * h - (1)) (1) (fun s2 => ?_) ?_
+  refine evenHop hh s2 (1) (0) (fun s3 => ?_) ?_
+  refine reachEnd (evenLow h p q) ?_
+  all_goals
+    first | unfold evenLow | unfold evenReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
 theorem reach_evenLow {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
     (hlp : p < h) (hlq : q < h)
@@ -4750,1033 +2702,26 @@ theorem reach_evenLow {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h) p q)
 
 /- Odd return paths within the smaller square. -/
 
-theorem reach_oddLowCaseLLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : q + 1 < h)
-    : oddReturn h (p) (q) = (2 * h - (p), 2 * h + 1 - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
 
-theorem reach_oddLowCaseLLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : q + 1 < h)
-    : oddReturn h (2 * h - (p)) (2 * h + 1 - (q)) = (2 * h + 1 - (q), p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : q + 1 < h)
-    : oddReturn h (2 * h + 1 - (q)) (p) = (p, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : q + 1 < h)
-    : oddLow h p q = (p, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : 1 < p)
-    : oddReturn h (p) (q) = (2 * h + 1 - (p), h + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : 1 < p)
-    : oddReturn h (2 * h + 1 - (p)) (h + 2) = (h + 2, p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : 1 < p)
-    : oddReturn h (h + 2) (p - (1)) = (p - (1), q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : 1 < p)
-    : oddLow h p q = (p - (1), q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : ¬ (1 < p))
-    : oddReturn h (p) (q) = (2 * h, h + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : ¬ (1 < p))
-    : oddReturn h (2 * h) (h + 2) = (h + 2, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : ¬ (1 < p))
-    : oddReturn h (h + 2) (0) = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLLRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : 0 < p)
-    (h3 : ¬ (q + 1 < h))
-    (h4 : ¬ (1 < p))
-    : oddLow h p q = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : q + 1 < h)
-    : oddReturn h (p) (q) = (2 * h, 2 * h + 1 - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : q + 1 < h)
-    : oddReturn h (2 * h) (2 * h + 1 - (q)) = (2 * h + 1 - (q), 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : q + 1 < h)
-    : oddReturn h (2 * h + 1 - (q)) (0) = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : q + 1 < h)
-    : oddLow h p q = (0, q - (2)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (p) (q) = (h + 1, 2 * h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (h + 1) (2 * h) = (h, 2 * h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (h) (2 * h) = (0, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (0) (h) = (h, h + q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (h) (h + q) = (2 * h, h + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq5 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (2 * h) (h + 1) = (h + 1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq6 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddReturn h (h + 1) (0) = (0, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseLRREq7 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : p + 1 < q)
-    (h2 : ¬ (0 < p))
-    (h3 : ¬ (q + 1 < h))
-    : oddLow h p q = (0, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : p < q)
-    : oddReturn h (p) (q) = (2 * h - (q), 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : p < q)
-    : oddReturn h (2 * h - (q)) (2 * h - (q)) = (2 * h - (q), q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : p < q)
-    : oddReturn h (2 * h - (q)) (q + 1) = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : p < q)
-    : oddLow h p q = (q + 1, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : 0 < q)
-    : oddReturn h (p) (q) = (2 * h - (p + 1), 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : 0 < q)
-    : oddReturn h (2 * h - (p + 1)) (2 * h - (q)) = (2 * h - (q), p + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : 0 < q)
-    : oddReturn h (2 * h - (q)) (p + 2) = (p + 2, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : 0 < q)
-    : oddLow h p q = (p + 2, q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : 0 < p)
-    : oddReturn h (p) (q) = (2 * h - (p), 2 * h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : 0 < p)
-    : oddReturn h (2 * h - (p)) (2 * h) = (2 * h, p + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : 0 < p)
-    : oddReturn h (2 * h) (p + 1) = (p + 1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : 0 < p)
-    : oddLow h p q = (p + 1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : ¬ (0 < p))
-    : oddReturn h (p) (q) = (2 * h, 2 * h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : ¬ (0 < p))
-    : oddReturn h (2 * h) (2 * h) = (2 * h, 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : ¬ (0 < p))
-    : oddReturn h (2 * h) (1) = (1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRLRRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : p + 2 < h)
-    (h3 : ¬ (p < q))
-    (h4 : ¬ (0 < q))
-    (h5 : ¬ (0 < p))
-    : oddLow h p q = (1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : p < q)
-    : oddReturn h (p) (q) = (h + 3, h + 2) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : p < q)
-    : oddReturn h (h + 3) (h + 2) = (h + 2, p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : p < q)
-    : oddReturn h (h + 2) (p - (1)) = (p - (1), p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : p < q)
-    : oddLow h p q = (p - (1), p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : ¬ (p < q))
-    : oddReturn h (p) (q) = (h + 1, 2 * h - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : ¬ (p < q))
-    : oddReturn h (h + 1) (2 * h - (q)) = (2 * h - (q), h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : ¬ (p < q))
-    : oddReturn h (2 * h - (q)) (h) = (h, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : ¬ (p < q))
-    : oddReturn h (h) (q - (1)) = (q - (1), p + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLLREq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : 0 < q)
-    (h5 : ¬ (p < q))
-    : oddLow h p q = (q - (1), p + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : ¬ (0 < q))
-    : oddReturn h (p) (q) = (h + 2, 2 * h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : ¬ (0 < q))
-    : oddReturn h (h + 2) (2 * h) = (2 * h, p + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : ¬ (0 < q))
-    : oddReturn h (2 * h) (p + 1) = (p + 1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRLREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : p + 1 < h)
-    (h4 : ¬ (0 < q))
-    : oddLow h p q = (p + 1, 0) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : q + 1 < p)
-    : oddReturn h (p) (q) = (h, 2 * p - (q)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : q + 1 < p)
-    : oddReturn h (h) (2 * p - (q)) = (h + p - (q), h + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : q + 1 < p)
-    : oddReturn h (h + p - (q)) (h + 1) = (h + 1, q + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : q + 1 < p)
-    : oddReturn h (h + 1) (q + 1) = (q + 1, p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRLEq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : q + 1 < p)
-    : oddLow h p q = (q + 1, p - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRLEq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : q < p)
-    : oddReturn h (p) (q) = (h, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRLEq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : q < p)
-    : oddReturn h (h) (h) = (h, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRLEq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : q < p)
-    : oddReturn h (h) (p) = (p, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRLEq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : q < p)
-    : oddLow h p q = (p, p) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRREq0 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : ¬ (q < p))
-    : oddReturn h (p) (q) = (h + 1, h + 1) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRREq1 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : ¬ (q < p))
-    : oddReturn h (h + 1) (h + 1) = (h + 1, h) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRREq2 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : ¬ (q < p))
-    : oddReturn h (h + 1) (h) = (h, q - (1)) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRREq3 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : ¬ (q < p))
-    : oddReturn h (h) (q - (1)) = (q - (1), q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddReturn
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
-theorem reach_oddLowCaseRRRRREq4 {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
-    (hlp : p < h) (hlq : q < h)
-    (h1 : ¬ (p + 1 < q))
-    (h2 : ¬ (p + 2 < h))
-    (h3 : ¬ (p + 1 < h))
-    (h4 : ¬ (q + 1 < p))
-    (h5 : ¬ (q < p))
-    : oddLow h p q = (q - (1), q) := by
-  have hp := hs.1
-  have hq := hs.2.1
-  have hu := (bump_odd_one hp hq).mp hs.2.2
-  unfold oddLow
-  dsimp only
-  split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
-    first | omega | (constructor <;> omega)
-
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseLLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
     (h2 : 0 < p)
     (h3 : q + 1 < h)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseLLLEq0 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseLLLEq1 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseLLLEq2 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseLLLEq3 hh hs hlp hlq h1 h2 h3
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h - (p)) (2 * h + 1 - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h + 1 - (q)) (p) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseLLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
@@ -5784,16 +2729,18 @@ theorem reach_oddLowCaseLLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h
     (h3 : ¬ (q + 1 < h))
     (h4 : 1 < p)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseLLRLEq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseLLRLEq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseLLRLEq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseLLRLEq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h + 1 - (p)) (h + 2) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h + 2) (p - (1)) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p - (1)) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseLLRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
@@ -5801,72 +2748,76 @@ theorem reach_oddLowCaseLLRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h
     (h3 : ¬ (q + 1 < h))
     (h4 : ¬ (1 < p))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseLLRREq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseLLRREq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseLLRREq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseLLRREq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h) (h + 2) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h + 2) (0) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (0) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
     (h2 : ¬ (0 < p))
     (h3 : q + 1 < h)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseLRLEq0 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseLRLEq1 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseLRLEq2 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseLRLEq3 hh hs hlp hlq h1 h2 h3
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h) (2 * h + 1 - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h + 1 - (q)) (0) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (0) (q - (2)) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseLRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : p + 1 < q)
     (h2 : ¬ (0 < p))
     (h3 : ¬ (q + 1 < h))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseLRREq0 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseLRREq1 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseLRREq2 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseLRREq3 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s4, walk3⟩ := oddTransition hh s3 e3
-  have e4 := reach_oddLowCaseLRREq4 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s5, walk4⟩ := oddTransition hh s4 e4
-  have e5 := reach_oddLowCaseLRREq5 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s6, walk5⟩ := oddTransition hh s5 e5
-  have e6 := reach_oddLowCaseLRREq6 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s7, walk6⟩ := oddTransition hh s6 e6
-  have e7 := reach_oddLowCaseLRREq7 hh hs hlp hlq h1 h2 h3
-  rw [e7]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h + 1) (2 * h) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h) (2 * h) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (0) (h) (fun s3 => ?_) ?_
+  refine oddHop hh s3 (h) (h + q) (fun s4 => ?_) ?_
+  refine oddHop hh s4 (2 * h) (h + 1) (fun s5 => ?_) ?_
+  refine oddHop hh s5 (h + 1) (0) (fun s6 => ?_) ?_
+  refine oddHop hh s6 (0) (q - (1)) (fun s7 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
     (h2 : p + 2 < h)
     (h3 : p < q)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRLLEq0 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRLLEq1 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRLLEq2 hh hs hlp hlq h1 h2 h3
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRLLEq3 hh hs hlp hlq h1 h2 h3
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h - (q)) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h - (q)) (q + 1) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (q + 1) (q) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5874,16 +2825,18 @@ theorem reach_oddLowCaseRLRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h
     (h3 : ¬ (p < q))
     (h4 : 0 < q)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRLRLEq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRLRLEq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRLRLEq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRLRLEq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h - (p + 1)) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h - (q)) (p + 2) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p + 2) (q) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRLRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5892,16 +2845,18 @@ theorem reach_oddLowCaseRLRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : ¬ (0 < q))
     (h5 : 0 < p)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRLRRLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRLRRLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRLRRLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRLRRLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h - (p)) (2 * h) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h) (p + 1) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p + 1) (0) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRLRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5910,16 +2865,18 @@ theorem reach_oddLowCaseRLRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : ¬ (0 < q))
     (h5 : ¬ (0 < p))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRLRRREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRLRRREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRLRRREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRLRRREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (2 * h) (2 * h) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h) (1) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (1) (0) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRLLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5928,16 +2885,18 @@ theorem reach_oddLowCaseRRLLL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : 0 < q)
     (h5 : p < q)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRLLLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRLLLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRLLLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRLLLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h + 3) (h + 2) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h + 2) (p - (1)) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p - (1)) (p - (1)) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRLLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5946,18 +2905,19 @@ theorem reach_oddLowCaseRRLLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : 0 < q)
     (h5 : ¬ (p < q))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRLLREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRLLREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRLLREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRLLREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s4, walk3⟩ := oddTransition hh s3 e3
-  have e4 := reach_oddLowCaseRRLLREq4 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h + 1) (2 * h - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h - (q)) (h) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (h) (q - (1)) (fun s3 => ?_) ?_
+  refine oddHop hh s3 (q - (1)) (p + 1) (fun s4 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5965,16 +2925,18 @@ theorem reach_oddLowCaseRRLR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h
     (h3 : p + 1 < h)
     (h4 : ¬ (0 < q))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRLREq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRLREq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRLREq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRLREq3 hh hs hlp hlq h1 h2 h3 h4
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h + 2) (2 * h) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (2 * h) (p + 1) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p + 1) (0) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -5982,18 +2944,19 @@ theorem reach_oddLowCaseRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h
     (h3 : ¬ (p + 1 < h))
     (h4 : q + 1 < p)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRRLEq0 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRRLEq1 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRRLEq2 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRRLEq3 hh hs hlp hlq h1 h2 h3 h4
-  obtain ⟨s4, walk3⟩ := oddTransition hh s3 e3
-  have e4 := reach_oddLowCaseRRRLEq4 hh hs hlp hlq h1 h2 h3 h4
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h) (2 * p - (q)) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h + p - (q)) (h + 1) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (h + 1) (q + 1) (fun s3 => ?_) ?_
+  refine oddHop hh s3 (q + 1) (p - (1)) (fun s4 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -6002,16 +2965,18 @@ theorem reach_oddLowCaseRRRRL {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : ¬ (q + 1 < p))
     (h5 : q < p)
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRRRLEq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRRRLEq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRRRLEq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRRRLEq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e3]
-  exact walk0.trans (walk1.trans (walk2))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h) (h) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h) (p) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (p) (p) (fun s3 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
+set_option maxHeartbeats 1100000 in
 theorem reach_oddLowCaseRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
     (h1 : ¬ (p + 1 < q))
@@ -6020,17 +2985,17 @@ theorem reach_oddLowCaseRRRRR {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * 
     (h4 : ¬ (q + 1 < p))
     (h5 : ¬ (q < p))
     : Reach (2 * h + 1) (p,q,0) ((oddLow h p q).1, (oddLow h p q).2,0) := by
-  have e0 := reach_oddLowCaseRRRRREq0 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s1, walk0⟩ := oddTransition hh hs e0
-  have e1 := reach_oddLowCaseRRRRREq1 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s2, walk1⟩ := oddTransition hh s1 e1
-  have e2 := reach_oddLowCaseRRRRREq2 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s3, walk2⟩ := oddTransition hh s2 e2
-  have e3 := reach_oddLowCaseRRRRREq3 hh hs hlp hlq h1 h2 h3 h4 h5
-  obtain ⟨s4, walk3⟩ := oddTransition hh s3 e3
-  have e4 := reach_oddLowCaseRRRRREq4 hh hs hlp hlq h1 h2 h3 h4 h5
-  rw [e4]
-  exact walk0.trans (walk1.trans (walk2.trans (walk3)))
+  have hu := (bump_odd_one hs.1 hs.2.1).mp hs.2.2
+  refine oddHop hh hs (h + 1) (h + 1) (fun s1 => ?_) ?_
+  refine oddHop hh s1 (h + 1) (h) (fun s2 => ?_) ?_
+  refine oddHop hh s2 (h) (q - (1)) (fun s3 => ?_) ?_
+  refine oddHop hh s3 (q - (1)) (q) (fun s4 => ?_) ?_
+  refine reachEnd (oddLow h p q) ?_
+  all_goals
+    first | unfold oddLow | unfold oddReturn
+    dsimp only
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;>
+      first | omega | (constructor <;> omega)
 
 theorem reach_oddLow {h p q : ℕ} (hh : 4 ≤ h) (hs : InSection (2 * h + 1) p q)
     (hlp : p < h) (hlq : q < h)
@@ -6644,7 +3609,7 @@ theorem full_even {h : ℕ} (hh : 4 ≤ h) : Full (2*h) := by
     (fun _ _ hs => reach_evenToLow hh hs) ?_ (even_square_connected hh)
   intro p q hp hq
   have hs : InSection (2*h) p q :=
-    ⟨by omega, by omega, (bump_even_one (by omega) (by omega)).2 (by omega)⟩
+    ⟨by omega, by omega, (bump_even_one).2 (by omega)⟩
   exact reach_evenLow hh hs hp hq
 
 theorem full_odd {h : ℕ} (hh : 4 ≤ h) : Full (2*h+1) := by
@@ -6653,7 +3618,7 @@ theorem full_odd {h : ℕ} (hh : 4 ≤ h) : Full (2*h+1) := by
     (fun _ _ hs => reach_oddToLow hh hs) ?_ (odd_square_connected hh)
   intro p q hp hq
   have hs : InSection (2*h+1) p q :=
-    ⟨by omega, by omega, (bump_odd_one (by omega) (by omega)).2 (by omega)⟩
+    ⟨by omega, by omega, (bump_odd_one).2 (by omega)⟩
   exact reach_oddLow hh hs hp hq
 
 end OMA.Mo510810

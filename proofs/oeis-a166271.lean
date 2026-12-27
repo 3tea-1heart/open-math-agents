@@ -18,9 +18,8 @@ theorem split2 (g : ℕ → ℤ) (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 by ring, Finset.sum_range_succ g (2 * k + 1 + 1),
-      Finset.sum_range_succ g (2 * k + 1), ih, Finset.sum_range_succ (fun t => g (2 * t)) (k + 1),
-      Finset.sum_range_succ (fun t => g (2 * t + 1)) k, show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
+    rw [Nat.mul_succ, sum_range_succ g, sum_range_succ g, ih]
+    simp only [sum_range_succ]
     ring
 
 theorem split3 (g : ℕ → ℤ) (k : ℕ) :
@@ -30,12 +29,8 @@ theorem split3 (g : ℕ → ℤ) (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [show 3 * (k + 1) + 1 = 3 * k + 1 + 1 + 1 + 1 by ring,
-      Finset.sum_range_succ g (3 * k + 1 + 1 + 1), Finset.sum_range_succ g (3 * k + 1 + 1),
-      Finset.sum_range_succ g (3 * k + 1), ih, Finset.sum_range_succ (fun t => g (3 * t)) (k + 1),
-      Finset.sum_range_succ (fun t => g (3 * t + 1)) k,
-      Finset.sum_range_succ (fun t => g (3 * t + 2)) k,
-      show 3 * (k + 1) = 3 * k + 1 + 1 + 1 by ring, show 3 * k + 2 = 3 * k + 1 + 1 by ring]
+    rw [Nat.mul_succ, sum_range_succ g, sum_range_succ g, sum_range_succ g, ih]
+    simp only [sum_range_succ]
     ring
 
 theorem f2 (N t : ℕ) : f N (2 * t) = jacobiSym 2 (12 * N + 7) * f N t := by

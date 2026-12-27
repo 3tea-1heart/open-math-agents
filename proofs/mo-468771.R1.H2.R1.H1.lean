@@ -1,34 +1,19 @@
 import OMAReductions.R_mo_468771_R1_H2_R1
 
-/-!
-# Proof of `mo-468771.R1.H2.R1.H1`
+-- Credit: @jacobtop-tcg
+-- Credit: @xterLeVrai (shortening)
 
-Eliminates all 8 values `n ≤ 300` with `n % 36 = 27` by exhibiting a prime `p`
-such that `p ∣ m` and `¬ p ^ 2 ∣ m` for one of `m ∈ {n, n + 1, n + 2}`.
--/
-
-namespace OMA.P_mo_468771_R1_H2_R1_H1
-
-open OMA.S_mo_468771
-
-private lemma not_powerful_of_prime {m p : ℕ} (hp : p.Prime) (hd : p ∣ m) (hnd : ¬ p ^ 2 ∣ m) :
-    ¬ Powerful m :=
-  fun h => hnd (h.2 p hp hd)
-
-theorem solve : OMA.R_mo_468771_R1_H2_R1.H1 := by
-  intro n hle hmod ⟨h0, h1, h2⟩
-  have hcases : n = 27 ∨ n = 63 ∨ n = 99 ∨ n = 135 ∨ n = 171 ∨ n = 207 ∨ n = 243 ∨ n = 279 := by omega
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact not_powerful_of_prime (p := 7) (by norm_num) (by norm_num) (by norm_num) h1
-  · exact not_powerful_of_prime (p := 7) (by norm_num) (by norm_num) (by norm_num) h0
-  · exact not_powerful_of_prime (p := 11) (by norm_num) (by norm_num) (by norm_num) h0
-  · exact not_powerful_of_prime (p := 5) (by norm_num) (by norm_num) (by norm_num) h0
-  · exact not_powerful_of_prime (p := 19) (by norm_num) (by norm_num) (by norm_num) h0
-  · exact not_powerful_of_prime (p := 23) (by norm_num) (by norm_num) (by norm_num) h0
-  · exact not_powerful_of_prime (p := 61) (by norm_num) (by norm_num) (by norm_num) h1
-  · exact not_powerful_of_prime (p := 31) (by norm_num) (by norm_num) (by norm_num) h0
-
-end OMA.P_mo_468771_R1_H2_R1_H1
-
-theorem OMA.solution : OMA.R_mo_468771_R1_H2_R1.H1 :=
-  OMA.P_mo_468771_R1_H2_R1_H1.solve
+theorem OMA.solution : OMA.R_mo_468771_R1_H2_R1.H1 := by
+  intro n h hn ⟨h₀, h₁, _⟩
+  -- Check the original prime witnesses in one certificate.
+  let p (i : ℕ) := [7,7,11,5,19,23,61,31].getD i 0
+  have htest : ∀ i : Fin 8, let m := 36 * i.val + 27; let q := p i
+      q.Prime ∧ ((q ∣ m ∧ ¬ q ^ 2 ∣ m) ∨ (q ∣ m + 1 ∧ ¬ q ^ 2 ∣ m + 1)) := by
+    unfold p
+    decide +kernel
+  obtain ⟨hp, hd⟩ := htest ⟨n / 36, by omega⟩
+  dsimp only at hd
+  rw [show 36 * (n / 36) + 27 = n by omega] at hd
+  rcases hd with ⟨hd, hnd⟩ | ⟨hd, hnd⟩
+  · exact hnd (h₀.2 _ hp hd)
+  · exact hnd (h₁.2 _ hp hd)
