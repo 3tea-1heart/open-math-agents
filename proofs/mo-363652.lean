@@ -1,47 +1,19 @@
 import OMAStatements.S_mo_363652
-import Mathlib
 
-open CategoryTheory Limits Pretriangulated
-
+-- induct on cardinal rank, which gives finiteness and the bound together
+open OMA.S_mo_363652 CategoryTheory Pretriangulated in
 theorem OMA.solution : type_of% @OMA.S_mo_363652.main := by
-  intro C _ _ _ _ _ _ k _ H _ P hP X hX
-  have key : ∀ (n : ℕ) (X : C), OMA.S_mo_363652.Cells P n X →
-      FiniteDimensional k (H.obj X) ∧ Module.finrank k (H.obj X) ≤ n := by
-    intro n
-    induction n with
+  intro C _ _ _ _ _ _ k _ H _ P p X x
+  have q n X (h : Cells P n X) : Module.rank k (H.obj X) ≤ n := by
+    induction n generalizing X with
     | zero =>
-      intro X h
-      have hz : IsZero (H.obj X) := H.map_isZero h
-      have : Subsingleton (H.obj X) := ModuleCat.subsingleton_of_isZero hz
-      exact ⟨inferInstance, le_of_eq (Module.finrank_zero_of_subsingleton)⟩
-    | succ n ih =>
-      rintro X ⟨A, B, f, g, h, hT, hA, hB⟩
-      obtain ⟨hBf, hBd⟩ := ih B hB
-      obtain ⟨hAf, hAd⟩ := hP A hA
-      have ex := (H.map_distinguished_exact _ (rot_of_distTriang _ hT)).moduleCat_range_eq_ker
-      change LinearMap.range (H.map g).hom = LinearMap.ker (H.map h).hom at ex
-      have h1 : FiniteDimensional k (LinearMap.ker (H.map h).hom) := by
-        rw [← ex]; infer_instance
-      have h2 : FiniteDimensional k (LinearMap.range (H.map h).hom) := inferInstance
-      have hfin : FiniteDimensional k (H.obj X) := by
-        have : Module.Finite k (H.obj X ⧸ LinearMap.ker (H.map h).hom) :=
-          Module.Finite.equiv (H.map h).hom.quotKerEquivRange.symm
-        exact Module.Finite.of_submodule_quotient (LinearMap.ker (H.map h).hom)
-      refine ⟨hfin, ?_⟩
-      have r := LinearMap.finrank_range_add_finrank_ker (H.map h).hom
-      have a1 : Module.finrank k (LinearMap.ker (H.map h).hom) ≤ n := by
-        rw [← ex]; exact le_trans (LinearMap.finrank_range_le _) hBd
-      have a2 : Module.finrank k (LinearMap.range (H.map h).hom) ≤ 1 :=
-        le_trans (Submodule.finrank_le _) hAd
-      omega
-  have hex : ∃ n, OMA.S_mo_363652.Cells P n X := by
-    by_contra hc
-    push Not at hc
-    have : OMA.S_mo_363652.numcells P X = ⊤ := by
-      simp [OMA.S_mo_363652.numcells, hc]
-    rw [this] at hX
-    exact lt_irrefl _ hX
-  obtain ⟨n, hn⟩ := hex
-  refine ⟨(key n X hn).1, ?_⟩
-  unfold OMA.S_mo_363652.numcells
-  exact le_iInf₂ fun m hm => by exact_mod_cast (key m X hm).2
+      have := ModuleCat.subsingleton_of_isZero (H.map_isZero h)
+      simp
+    | succ n i =>
+      have ⟨A, B, f, g, h, t, a, b⟩ := h
+      have ⟨_, l⟩ := p A a
+      have e := (H.map_distinguished_exact _ (rot_of_distTriang _ t)).moduleCat_range_eq_ker
+      rw [← LinearMap.rank_range_add_rank_ker (H.map h).hom, add_comm, Nat.cast_succ]
+      exact add_le_add ((e ▸ rank_range_le (H.map g).hom).trans (i B b)) ((Submodule.rank_le _).trans (by rw [← Module.finrank_eq_rank]; exact_mod_cast l))
+  have ⟨n, h⟩ : ∃ n, Cells P n X := by simpa [numcells, iInf_lt_iff] using x
+  exact ⟨Module.rank_lt_aleph0_iff.1 ((q n X h).trans_lt Cardinal.natCast_lt_aleph0), le_iInf₂ fun m h => by exact_mod_cast Module.finrank_le_of_rank_le (q m X h)⟩

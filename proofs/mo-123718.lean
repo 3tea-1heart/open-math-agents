@@ -5,73 +5,17 @@ open OMA.S_mo_123718
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_123718.main := by
-  have hcoprime (k e : ℕ) (he : e ≠ 0) :
-      Nat.Coprime (2 ^ k) (mersenne e) := by
-    apply Nat.Coprime.pow_left
-    rw [Nat.coprime_comm, Nat.coprime_two_right]
-    exact mersenne_odd.mpr he
-  have hperfect (n : ℕ) (hn : 1 ≤ n)
-      (hp : Nat.Prime (2 ^ (2 * n - 1) - 1)) :
-      Nat.Perfect (kmPrefactor n) := by
-    let k := 2 * n - 2
-    have he : k + 1 = 2 * n - 1 := by dsimp [k]; omega
-    let m := mersenne (k + 1)
-    have hm : Nat.Prime m := by simpa only [m, mersenne, he] using hp
-    have hsum : (∑ d ∈ m.divisors, d) = 1 + m := by
-      rw [hm.divisors, Finset.sum_pair hm.ne_one.symm]
-    have hgeom : (∑ i ∈ Finset.range (k + 1), (2 : ℕ) ^ i) = m := by
-      have h := geom_sum_mul_add (1 : ℕ) (k + 1)
-      simp only [Nat.reduceAdd, mul_one] at h
-      dsimp [m, mersenne]
-      omega
-    have hpos : 0 < (2 : ℕ) ^ k * m := Nat.mul_pos (by positivity) hm.pos
-    unfold kmPrefactor
-    rw [← he]
-    change Nat.Perfect (2 ^ k * m)
-    rw [Nat.perfect_iff_sum_divisors_eq_two_mul hpos,
-      (hcoprime k (k + 1) (by omega)).sum_divisors_mul,
-      ← ArithmeticFunction.sigma_one_apply,
-      ArithmeticFunction.sigma_one_apply_prime_pow Nat.prime_two, hgeom, hsum,
-      add_comm 1 m, show m + 1 = 2 ^ (k + 1) from succ_mersenne _,
-      pow_succ]
-    ac_rfl
-  have b5 : bernoulli' 5 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by decide)
-  have b6 : bernoulli' 6 = 1 / 42 := by
-    rw [bernoulli'_def]
-    norm_num [Finset.sum_range_succ, Finset.sum_range_zero, b5, Nat.choose]
-  have b7 : bernoulli' 7 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by decide)
-  have b8 : bernoulli' 8 = -1 / 30 := by
-    rw [bernoulli'_def]
-    norm_num [Finset.sum_range_succ, Finset.sum_range_zero, b5, b6, b7, Nat.choose]
-  have b9 : bernoulli' 9 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by decide)
-  have b10 : bernoulli' 10 = 5 / 66 := by
-    rw [bernoulli'_def]
-    norm_num [Finset.sum_range_succ, Finset.sum_range_zero, b5, b6, b7, b8, b9, Nat.choose]
-  have b11 : bernoulli' 11 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by decide)
-  have b12 : bernoulli' 12 = -691 / 2730 := by
-    rw [bernoulli'_def]
-    norm_num [Finset.sum_range_succ, Finset.sum_range_zero, b5, b6, b7, b8, b9, b10, b11,
-      Nat.choose]
-  refine ⟨?_, ?_, ?_, ?_, hperfect, ?_⟩
-  · norm_num [bPOrder, kmPrefactor, bernoulli, b6, b8, b10, b12] <;> decide
-  · norm_num [jOrder, bernoulli, b6, b8, b10, b12] <;> decide
-  · norm_num [bPOrder, kmPrefactor, bernoulli, b6, b8, b10, b12] <;> decide
-  · intro n hn
-    have h₂ : 2 ≤ 2 * n - 2 := by omega
-    have h₃ : 3 ≤ 2 * n - 1 := by omega
-    have h₄ : 4 ∣ (2 : ℕ) ^ (2 * n - 2) := by
-      exact pow_dvd_pow 2 h₂
-    have ha : 4 ≤ (2 : ℕ) ^ (2 * n - 2) := by
-      exact pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ)) h₂
-    have hb : 8 ≤ (2 : ℕ) ^ (2 * n - 1) := by
-      exact pow_le_pow_right₀ (by decide : 1 ≤ (2 : ℕ)) h₃
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · unfold bPOrder kmPrefactor
-      exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left h₄ _) _
-    · unfold bPOrder kmPrefactor
-      exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
-    · exact hcoprime _ _ (by omega)
-    · unfold kmPrefactor
-      exact Nat.mul_le_mul ha (show 7 ≤ 2 ^ (2 * n - 1) - 1 by omega)
-  · exact ⟨hperfect 2 (by decide) (by decide), hperfect 3 (by decide) (by decide),
-      hperfect 4 (by decide) (by decide)⟩
+  have c a b (h : b ≠ 0) : Nat.Coprime (2 ^ a) (2 ^ b - 1) := .pow_left _ (Nat.coprime_two_left.2 (mersenne_odd.2 h))
+  -- Euclid's theorem on perfect numbers
+  have p n (hn : 1 ≤ n) (hp : Nat.Prime (2 ^ (2 * n - 1) - 1)) : Nat.Perfect (kmPrefactor n) := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    change Nat.Prime (2 ^ (2 * k + 1) - 1) at hp
+    change Nat.Perfect (2 ^ (2 * k) * (2 ^ (2 * k + 1) - 1))
+    rw [Nat.perfect_iff_sum_divisors_eq_two_mul (by have := hp.pos; positivity), (c _ _ (by simp)).sum_divisors_mul,
+      hp.sum_divisors, Nat.sum_divisors_prime_pow Nat.prime_two, Nat.geomSum_eq le_rfl, Nat.div_one, Nat.sub_add_cancel Nat.one_le_two_pow]
+    ring
+  refine ⟨?_, ?_, ?_, fun n hn => ⟨.mul_right (.mul_right (pow_dvd_pow 2 (by omega : 2 ≤ _)) _) _, .mul_right (.mul_left dvd_rfl _) _, c _ _ (by omega),
+    Nat.mul_le_mul (Nat.pow_le_pow_right two_pos (by omega : 2 ≤ _)) (Nat.sub_le_sub_right (Nat.pow_le_pow_right two_pos (by omega : 3 ≤ _)) 1)⟩,
+    p, p 2 (by simp) (by norm_num), p 3 (by simp) (by norm_num), p 4 (by simp) (by norm_num)⟩ <;>
+  norm_num [bPOrder, kmPrefactor, jOrder, bernoulli, bernoulli'_def 5, bernoulli'_def 6, bernoulli'_def 7, bernoulli'_def 8,
+    bernoulli'_def 9, bernoulli'_def 10, bernoulli'_def 11, bernoulli'_def 12, Finset.sum_range_succ, Nat.choose] <;> decide
