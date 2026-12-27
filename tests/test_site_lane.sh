@@ -232,6 +232,19 @@ ax
 grep -q "every verdict of it is checked here" "$fx/err" || fail "SITE_AX_LANE: not said in the log"
 ax SITE_BATCH_MAX=20 SITE_REMOTE_WAIT_MAX=900
 [[ $(cat "$fx/remote" 2>/dev/null) == *"|20|900|0|" ]] || fail "SITE_AX_LANE: a smaller claim or a wait already set was changed: $(cat "$fx/remote" 2>/dev/null)"
+# SITE_AX_MODE=land: that lane lands on the new server's word (check-only off, land, defer), said in the log; on another
+# lane, or with any other value, as before
+ax SITE_AX_MODE=land
+[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|60|1800|0|" ]] || fail "SITE_AX_MODE=land: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+grep -q "SITE_AX_MODE=land: this claim's files go to the new checking server and land on its word; one verdict in 10" "$fx/err" || fail "SITE_AX_MODE=land: not said in the log"
+ax SITE_AX_MODE=land SITE_AX_SAMPLE=4
+grep -q "one verdict in 4," "$fx/err" || fail "SITE_AX_SAMPLE=4: $(grep SITE_AX_MODE "$fx/err" | tail -1)"
+for v in SITE_AX_MODE=check SITE_AX_MODE=Land SITE_AX_MODE=; do
+  ax "$v"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|1|check|local|1|0|60|1800|0|" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+done
+ax SITE_AX_MODE=land SITE_AX_LANE=site-4
+[[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "SITE_AX_MODE=land on another lane: the claim was given $(cat "$fx/remote" 2>/dev/null)"
 for v in SITE_AX_LANE= SITE_AX_LANE=site-4 SITE_AX_LANE=site-55 "SITE_AX_LANE=site-5 "; do   # (off, or another lane: not a word)
   ax "$v"
   [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"

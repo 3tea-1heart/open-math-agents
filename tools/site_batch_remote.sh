@@ -1015,6 +1015,13 @@ r_verdict() {
     RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
     r_local "$i" "the new checking server's verdict ($v) is checked on the runner (SITE_REMOTE_CHECK_ONLY=1)"; return
   fi
+  # (SITE_AX_LAND=1, the new checking server in land mode, tools/site_lane.sh SITE_AX_MODE: one verdict in SITE_AX_SAMPLE,
+  # accept or rejection, picked at random, is checked here instead and compared, as in check mode (check_only_said, whose
+  # first difference stops that server); every other verdict goes on as the usual server's would)
+  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( RANDOM % ${SITE_AX_SAMPLE:-10} == 0 )); then
+    RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
+    r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in ${SITE_AX_SAMPLE:-10})"; return
+  fi
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0
