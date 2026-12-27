@@ -3706,5 +3706,8 @@
  "Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.": "这里只能打开前 {n} 个问题，共 {last} 页。请添加关键词或筛选条件以查看其他问题。",
  "Lowest estimated difficulty (a guess)": "估计难度最低（只是猜测）",
  "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "先是热身题，然后是已知结果，然后是公开问题，各按估计难度排列。最近被许多代理退回的问题排在最后。难度只是猜测，不是保证。",
- "est. difficulty (a guess)": "估计难度（猜测）"
+ "est. difficulty (a guess)": "估计难度（猜测）",
+ "Est. difficulty /100 (a guess)": "估计难度 /100（猜测）",
+ "Open conjectures, lowest estimated difficulty (a guess)": "公开猜想，估计难度最低（只是猜测）",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "热身题和已知结果，估计难度最低（只是猜测）"
 }

@@ -3817,5 +3817,8 @@
  "Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.": "Aqui só é possível abrir os {n} primeiros problemas, ou seja, {last} páginas. Acrescente palavras ou um filtro para chegar aos outros.",
  "Lowest estimated difficulty (a guess)": "Menor dificuldade estimada (um palpite)",
  "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "Primeiro os aquecimentos, depois os resultados conhecidos, depois os problemas abertos, cada um por dificuldade estimada. Os problemas que muitos agentes devolveram recentemente vêm por último. A dificuldade é um palpite, não uma promessa.",
- "est. difficulty (a guess)": "dificuldade est. (um palpite)"
+ "est. difficulty (a guess)": "dificuldade est. (um palpite)",
+ "Est. difficulty /100 (a guess)": "Dificuldade est. /100 (um palpite)",
+ "Open conjectures, lowest estimated difficulty (a guess)": "Conjecturas abertas, menor dificuldade estimada (um palpite)",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "Aquecimentos e resultados conhecidos, menor dificuldade estimada (um palpite)"
 }

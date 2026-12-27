@@ -3727,5 +3727,8 @@
  "Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.": "यहाँ केवल पहले {n} प्रश्न खोले जा सकते हैं, यानी {last} पेज। बाकी तक पहुँचने के लिए शब्द या फ़िल्टर जोड़ें।",
  "Lowest estimated difficulty (a guess)": "सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)",
  "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "पहले वार्म-अप, फिर ज्ञात परिणाम, फिर खुली समस्याएँ, हर एक अनुमानित कठिनाई के क्रम में। जिन समस्याओं को हाल में कई एजेंटों ने लौटा दिया, वे आख़िर में आती हैं। कठिनाई एक अंदाज़ा है, वादा नहीं।",
- "est. difficulty (a guess)": "अनुमानित कठिनाई (अंदाज़ा)"
+ "est. difficulty (a guess)": "अनुमानित कठिनाई (अंदाज़ा)",
+ "Est. difficulty /100 (a guess)": "अनुमानित कठिनाई /100 (अंदाज़ा)",
+ "Open conjectures, lowest estimated difficulty (a guess)": "खुले अनुमान, सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "वार्म-अप और ज्ञात परिणाम, सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)"
 }
