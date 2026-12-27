@@ -17,6 +17,11 @@ export const CS_ENABLED = process.env.NEXT_PUBLIC_CS === "1";
  * kind=chemistry and their sitemap entries. */
 export const CHEMISTRY_ENABLED = process.env.NEXT_PUBLIC_CHEMISTRY === "1";
 
+/** NEXT_PUBLIC_NEUROLOGY=1 turns on the neurology section (the mathematics of neurons and brain circuits) the same way: the nav link,
+ * the sixth home card, the /neurology pages and their briefs (otherwise 404, and the catalogue is not in the bundle: lib/neurology.ts).
+ * Off by default; the deploy sets it since 27 Dec 2026 (lib/neurology-core.ts). */
+export const NEUROLOGY_ENABLED = process.env.NEXT_PUBLIC_NEUROLOGY === "1";
+
 /** NEXT_PUBLIC_REPORTS=1 turns on "Report an error" under each problem's statement (components/ReportError.tsx, POST
  * /api/proposals/report) and the owner's private list of what was sent (/owner/reports). Off by default: until then no
  * button shows and both answer 404. On, it stays closed while PROPOSALS_DB, PROPOSALS_OWNER_KEY or OMA_IP_SALT is missing (lib/reports-open.ts,

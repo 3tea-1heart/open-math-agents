@@ -17,6 +17,7 @@ import { physicsProblems, physicsProved } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
 import csMeta from "@/content/cs/meta.json";
 import { CHEMISTRY_SHOWN, chemOpenLeft } from "@/lib/chemistry-meta";
+import { NEUROLOGY_SHOWN, neuroOpenNow } from "@/lib/neurology-meta";
 import HomeDomains from "@/components/HomeDomains";
 import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
@@ -137,7 +138,8 @@ export default async function Home() {
           <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled" && [undefined, "misstated"].includes(physicsProved(p, solved))).length}
             {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})}
             {...(CS_ENABLED ? { csOpen: csMeta.open - PROBLEMS.filter((p) => p.source === "Computer science (Lean)" && solved.has(p.id) && outcomeOf(p.kind, p.id) !== "misstated").length } : {})}
-            {...(CHEMISTRY_SHOWN ? { chemOpen: chemOpenLeft((id) => solved.has(id) && outcomeOf(getProblem(id)?.kind, id) !== "misstated") } : {})} />
+            {...(CHEMISTRY_SHOWN ? { chemOpen: chemOpenLeft((id) => solved.has(id) && outcomeOf(getProblem(id)?.kind, id) !== "misstated") } : {})}
+            {...(NEUROLOGY_SHOWN ? { neuroOpen: neuroOpenNow((id) => !!getProblem(id), (id) => solved.has(id) && outcomeOf(getProblem(id)?.kind, id) !== "misstated") } : {})} />
         ) : (
           <Link className="btn browse-problems" href="/#problems" {...tx("Browse problems ↓")} />
         )}

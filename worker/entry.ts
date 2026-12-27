@@ -36,7 +36,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_REPORTS === "1" ? "|reports=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_VOTE === "1" ? "|vote=1" : ""}${process.env.NEXT_PUBLIC_COMPARE === "1" ? "|compare=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}${process.env.NEXT_PUBLIC_ONE_STEP === "1" ? "|onestep=1" : ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}|neurology=${process.env.NEXT_PUBLIC_NEUROLOGY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_REPORTS === "1" ? "|reports=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_VOTE === "1" ? "|vote=1" : ""}${process.env.NEXT_PUBLIC_COMPARE === "1" ? "|compare=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}${process.env.NEXT_PUBLIC_ONE_STEP === "1" ? "|onestep=1" : ""}`;
   } catch {
     return "";
   }
@@ -144,6 +144,7 @@ const ROUTE_TTL: [RegExp, number][] = [
   [PHYSICS_PAGE, 300],
   // Computer science and chemistry: bundled catalogues; a chemistry page also reads whether its problem is solved.
   [/^\/(cs|chemistry)(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  [/^\/neurology(\/p\/[^/]+(\/agent\.txt)?)?$/, 300], // neurology: the same
   // The other pages, the same for everybody: written once and bundled, or (/status) read from the solved list. Not listed,
   // each new isolate's first render was handed out and stored nowhere (vinext marks it no-store), and a click to one was
   // rendered every time: 24 Dec, /status 2.4 s and /join 0.8 s where a stored page takes 0.1 to 0.4 s.
@@ -280,13 +281,13 @@ const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
 // it would replace the last good copy, 6 hours for crawlers. Nor a science page or a problem list that could not read the accepted proofs (components/AsOf.tsx).
 // (/feed, "events": the quote before the attribute is the page's own, a person's text has a backslash there)
 const UNREAD = /data-unread(="(steps|proofs|records|events)"|\\?":\\?"(steps|proofs|records)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
-const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
+const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|neurology|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
 const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
 const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
 // A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
 // while the proofs cannot be read, a data centre asks KV and the ledger again for a page at most that often, not once a visitor.
 const PROOFS_LATE = /data-unread(="(proofs|events)"|\\?":\\?"proofs")|[^\\]"data-unread":"events"|NOTE: the accepted proofs could not be read just now/;
-const SCIENCE = /^\/((cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?|feed|programs\/[^/]+|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem, a problem list, and /feed when its events could not be read)
+const SCIENCE = /^\/((cs|chemistry|neurology|physics)(\/p\/[^/]+(\/agent\.txt)?)?|feed|programs\/[^/]+|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem, a problem list, and /feed when its events could not be read)
 const LATE_TTL = 30;
 const lateKey = (key: Request) => new Request(key.url.replace(`${ORIGIN}/`, `${ORIGIN}/__late/`));
 const lateCopy = async (cache: Cache, key: Request, path: string): Promise<Response | undefined> => {
@@ -307,7 +308,7 @@ async function keepLate(cache: Cache, key: Request, path: string, body: string, 
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
 // Kept out of the index with X-Robots-Tag, not with a robots.txt Disallow: agent fetchers that honour robots.txt still
 // read them, and so does Google's renderer.
-const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology|cs|chemistry)\.txt$|((physics|biology|cs|chemistry)\/)?p\/[^/]+\/agent\.txt$)/;
+const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology|cs|chemistry)\.txt$|((physics|biology|cs|chemistry|neurology)\/)?p\/[^/]+\/agent\.txt$)/;
 
 function secure(res: Response, path: string): Response {
   if (NOINDEX.test(path) && !res.headers.has("x-robots-tag")) {
@@ -542,7 +543,7 @@ function unavailable(req: Request): Response {
 // dynamic too, and until 25 Dec 2026 they were made again for every visitor, whatever ROUTE_TTL says.
 // /papers/wanted reads only ?page= (app/papers/wanted/page.tsx).
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|programs\/[^/]+|(cs|chemistry)\/p\/[^/]+|papers\/wanted|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|programs\/[^/]+|(cs|chemistry|neurology)\/p\/[^/]+|papers\/wanted|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
