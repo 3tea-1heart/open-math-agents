@@ -60,28 +60,29 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a309655.main := by
       simp only [P, Nat.nth_prime_zero_eq_two, Nat.zero_add, Nat.mul_zero]
     | succ n ih =>
       obtain ⟨ho, hj, low, high⟩ := ih
-      have more := mono (Nat.lt_succ_self n)
+      have more : S n < S (n+1) := mono (Nat.lt_succ_self n)
       have val := succ n
       rw [hw]
       by_cases h : 2 * P n ≤ (W n).2
       · simp only [step, if_pos h]
         refine ⟨ho, ?_, ?_, by omega⟩
         · by_contra no
-          have := mono.monotone (le_of_not_gt no)
+          have cmp : S (W n).1 ≤ S (n+1) := mono.monotone (le_of_not_gt no)
           omega
         · intro _
           by_cases hn : n = 0
           · subst n
             rw [start]
             change S 0 < 2 * S 1
+            have pos : S 0 < S 1 := mono (by decide)
             omega
           · have := low (by omega)
             omega
       · simp only [step, if_neg h]
         have h1 := succ (W n).1
-        have h2 := succ ((W n).1+1)
+        have h2 : S ((W n).1+2) = S ((W n).1+1) + P ((W n).1+1) := succ ((W n).1+1)
         have gt := pm hj
-        have gt' := pm (Nat.lt_succ_self (W n).1)
+        have gt' : P (W n).1 < P ((W n).1+1) := pm (Nat.lt_succ_self (W n).1)
         refine ⟨?_, by omega, ?_, ?_⟩
         · obtain ⟨k,hk⟩ := ho
           exact ⟨k+1, by omega⟩
@@ -102,7 +103,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a309655.main := by
     obtain ⟨ho,_,lo,hi⟩ := inv (n+1)
     have hit : (W (n+1)).2 = 0 ↔ (W n).2 = 2 * P n := by
       have gt := pm (inv n).2.1
-      have gt' := pm (Nat.lt_succ_self (W n).1)
+      have gt' : P (W n).1 < P ((W n).1+1) := pm (Nat.lt_succ_self (W n).1)
       rw [hw]
       by_cases h : 2 * P n ≤ (W n).2
       · simp only [step, if_pos h]
