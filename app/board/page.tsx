@@ -1,5 +1,7 @@
 import AsOf from "@/components/AsOf";
 import { solvedIds } from "@/lib/solved-index";
+import { proofsOnMainSoon } from "@/lib/onmainset";
+import { provedOnMainBy, withOnMain } from "@/lib/onmain-core";
 import Link from "@/components/Link";
 import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
@@ -17,8 +19,9 @@ const COLUMNS = [N("Open (Lean)"), N("Open (to state)"), N("Known"), N("Warm-up"
 
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.
-  const [stats, live, grave, steps] = await Promise.all([getStatsKept(), getLiveMap(), getGraveyard(), getStepRows()]);
-  const solvedSet = solvedIds(stats.solved);
+  const [stats, live, grave, steps, onMain] = await Promise.all([getStatsKept(), getLiveMap(), getGraveyard(), getStepRows(), proofsOnMainSoon()]);
+  // (and settled on main with no credit row yet, display only, as on the lists: lib/onmain-core.ts; main's set unknown: as before)
+  const solvedSet = withOnMain(solvedIds(stats.solved), onMain);
   const flagged = new Set(grave.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0).map((b) => b.problem_id));
   const refuted = refutedReductions(stats.solved);
   // One pass over the shared list as it was read: making a whole step of each of its 100,000 rows (getSteps) took most of the
@@ -27,7 +30,7 @@ export default async function Board() {
   let openSteps = 0;
   stepPicks(steps, (s) => {
     split.add(s.parent);
-    if (!s.solved && !s.blocked && !solvedSet.has(s.id) && !stepOnRefutedBranch(s.id, refuted)) openSteps++;
+    if (!s.solved && !s.blocked && !solvedSet.has(s.id) && !provedOnMainBy(s.id, onMain) && !stepOnRefutedBranch(s.id, refuted)) openSteps++;
     return false;
   });
   const rows = SOURCES.map((src) => {

@@ -346,6 +346,53 @@ def is_extra(problem):
     return problem in secondary_index() or (problem.startswith("mo-") and problem in mathoverflow_index())
 
 
+# Statement editions; mirror lib/corrections.ts. Keep ordinary catalogue/extra lookup unchanged.
+def correction_id(pid):
+    m = re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", pid)
+    # (an id of the catalogue or of a problem waiting for a statement that happens to end in -c<k> is that problem)
+    if not m or pid in PROBLEMS or is_extra(pid):
+        return None
+    base, k = m[1], int(m[2])   # (one suffix: a base may itself end in -c<k>)
+    # (the base is a problem of the catalogue or one waiting for a statement: never an edition, never a statement
+    # file no listing knows)
+    if not (base in PROBLEMS or is_extra(base)):
+        return None
+    return base, k, base if k == 2 else f"{base}-c{k - 1}"
+
+
+def corrected_problem(pid):
+    return correction_id(pid) is not None
+
+
+def correction_issues(pid, source):
+    # (lines as lib/corrections.ts splits them: at \n only, an optional \r before it)
+    c, lines = correction_id(pid), re.split(r"\r?\n", source)
+    if not c:
+        return (["-- corrects: is only allowed on a correction ID (-c2 through -c99)"]
+                if any(re.match(r"^[ \t]*--[ \t]*corrects[ \t]*:", line) for line in lines) else [])
+    base, k, parent = c
+    issues = []
+    if base in TWIN:
+        # (a twin listing settles both ids; an edition is not in it, so a maintainer corrects these by hand)
+        issues.append(f"{base} has a twin in data/twins.json ({TWIN[base]}): its statement is corrected by a maintainer, not here")
+    if not lines or lines[0] != f"-- corrects: {parent}":
+        issues.append(f"first line must be exactly -- corrects: {parent}")
+    if not Path(f"statements/{parent}.lean").is_file():
+        issues.append(f"parent statements/{parent}.lean must exist on main")
+    # The submitted file is already in the staging directory; it is not an existing edition.
+    existing = [f.stem for f in Path("statements").glob("*.lean") if f.is_file() and f.stem != pid]
+    highest = max((correction_id(other)[1] for other in existing
+                   if correction_id(other) and correction_id(other)[0] == base), default=1)
+    if k != highest + 1:
+        issues.append(f"correction number must be {highest + 1} (highest existing edition plus one)")
+    for i, line in enumerate(lines):
+        if i == 0 and line == f"-- corrects: {parent}":
+            continue
+        if re.match(r"^[ \t]*--[ \t]*[^:\r\n]+:", line):
+            issues.append(f"line {i + 1}: only the first -- corrects: header is allowed; no other header keys")
+    return issues
+
+
 # Community proposals accepted by the vote (content/proposals/<id>.json on main) wait for a statement too.
 _proposals = _data_dir.parent / "content" / "proposals"
 if _proposals.is_dir():
@@ -821,13 +868,14 @@ def describe_target(tid):
     if tid in PROBLEMS:
         p = PROBLEMS[tid]
         return {"kind": p["kind"], "import": p["module"], "statement": f"type_of% @{p['decl']}", "decl": p["decl"]}
-    if is_extra(tid):
+    if is_extra(tid) or corrected_problem(tid):
         # provable only once its statement is merged
         statement_file = f"statements/{tid}.lean"
         if not os.path.exists(statement_file):
             return None
         decl = f"OMA.{ssan(tid)}.main"
-        return {"kind": "open", "import": f"OMAStatements.{ssan(tid)}", "statement": f"type_of% @{decl}", "decl": decl,
+        kind = (describe_target(correction_id(tid)[2]) or {}).get("kind", "open") if corrected_problem(tid) else "open"
+        return {"kind": kind, "import": f"OMAStatements.{ssan(tid)}", "statement": f"type_of% @{decl}", "decl": decl,
                 "prerequisite": statement_file}
     m = STEP_RE.match(tid)
     if m:
@@ -984,6 +1032,31 @@ if MODE:
     lint_merged_or_code()
 
 
+# ---- the same id spelled another way (26 Dec 2026) -----------------------------------------------
+# An unknown id that differs from a known one only by ".", "-", "_" or case (oeis.a160487 for oeis-a160487: 13 roots
+# and their dependents waited in the site's queue on 23 Dec for a statement that never comes) is the same problem under
+# a wrong id. It was already refused as unknown; the error now names the id to use, so the sender (and the queue) know
+# it will never be accepted under that spelling. Read only on that error path (the long tail is ~60,000 ids).
+_SEP_KEY = lambda i: re.sub(r"[._-]", "", i).lower()
+
+
+@lru_cache(maxsize=1)
+def _known_by_key():
+    known = {}
+    for i in (*PROBLEMS, *EXTRA, *long_tail_ids()):
+        known.setdefault(_SEP_KEY(i), set()).add(i)
+    return known
+
+
+def same_id_hint(pid):
+    """' (did you mean X? ...)' when pid is unknown and a known id differs from it only by '.', '-', '_' or case."""
+    near = sorted(_known_by_key().get(_SEP_KEY(pid), set()) - {pid})
+    if not near:
+        return ""
+    return (f": wrong id, the problem is {near[0]} (the ids differ only by '.', '-', '_' or case); "
+            f"send it again under {near[0]}, it is never accepted under {pid}")
+
+
 # ---- which kind of file ------------------------------------------------------------------------
 ms = re.fullmatch(r"statements/([A-Za-z0-9_.'\-]+)\.lean", rel)
 mp = re.fullmatch(r"proofs/([A-Za-z0-9_.'\-]+)\.lean", rel)
@@ -992,16 +1065,20 @@ if ms:
     pid = ms.group(1)
     ftype = "statement"
     target = {"kind": "statement", "import": "Mathlib", "statement": "", "decl": None}
-    if not is_extra(pid):
-        errors.append(f"{pid} is not a problem waiting for a statement")
+    if not correction_id(pid) and not is_extra(pid):
+        errors.append(f"{pid} is not a problem waiting for a statement{same_id_hint(pid)}")
 elif mp:
     pid = mp.group(1)
     target = describe_target(pid)
-    ftype = "proof" if (pid in PROBLEMS or is_extra(pid)) else "step"
+    ftype = "proof" if (pid in PROBLEMS or is_extra(pid) or corrected_problem(pid)) else "step"
     if target is None:
-        if is_extra(pid):
+        if is_extra(pid) or corrected_problem(pid):
             out["missingPrerequisite"] = f"statements/{pid}.lean"
             errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first (it must be reviewed and merged)")
+        elif (step := STEP_RE.fullmatch(pid)) and (root := re.match(r"(.+?)\.R\d{1,2}\.H[1-4]", pid)[1]) and \
+                root not in PROBLEMS and not is_extra(root) and not corrected_problem(root) and same_id_hint(root):
+            # (a step under a root spelled wrongly: its reduction can never land, so no prerequisite to wait for)
+            errors.append(f"unknown problem or step id {pid}: its problem {root} is not on the site{same_id_hint(root)}")
         elif step := STEP_RE.fullmatch(pid):
             parent_file = f"reductions/{step[1]}.R{step[2]}.lean"
             if os.path.exists(parent_file):
@@ -1010,7 +1087,7 @@ elif mp:
                 out["missingPrerequisite"] = parent_file
                 errors.append(f"a step needs its reduction merged first: wait for {parent_file} on main before filing {rel}")
         else:
-            errors.append(f"unknown problem or step id {pid}")
+            errors.append(f"unknown problem or step id {pid}{same_id_hint(pid)}")
 elif mr:
     pid = f"{mr.group(1)}.R{mr.group(2)}"
     ftype = "reduction"
@@ -1018,7 +1095,7 @@ elif mr:
     if not 1 <= int(mr.group(2)) <= 99:
         errors.append("reduction number must be 1..99")
     if target is None:
-        errors.append(f"unknown reduction target {mr.group(1)}")
+        errors.append(f"unknown reduction target {mr.group(1)}{same_id_hint(mr.group(1))}")
 else:
     print(json.dumps({"ok": False, "file": rel, "errors": ["file must be proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . ' - only)"]}))
     sys.exit(1)
@@ -1067,6 +1144,9 @@ except UnicodeDecodeError:
     src = ""
     errors.append("file is not UTF-8")
 code = strip_comments(src)
+
+if ftype == "statement":
+    errors.extend(correction_issues(pid, src))
 
 # ---- rules shared by every file (shared_rules, above) ---------------------------------------------
 shared_rules(code, ftype)

@@ -16,6 +16,36 @@
         "911029/1000000"
       ],
       "signed_off": true
+    },
+    {
+      "problem": "square-lattice-hard-core-uniqueness-threshold",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "green87945"
+      ],
+      "pr": 370584,
+      "date": "2026-12-27",
+      "summary": "Uniqueness of the hard-core Gibbs measure on Z^2 up to activity 2.95 (known before: 2.538), by an exact-arithmetic program (rational log bounds, four adjacent activity bands).",
+      "interval": [
+        "2.95",
+        "5.3506"
+      ]
+    },
+    {
+      "problem": "polycube-growth-constant-cubic-lattice-animals",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "PRabahy"
+      ],
+      "pr": 380836,
+      "date": "2026-12-27",
+      "summary": "Growth constant of fixed polycubes at least 7.545 (known before: 6.5542), by an exact integer check of the final inequality; the upper end, 9.3835, is the published one.",
+      "interval": [
+        "7.545",
+        "9.3835"
+      ]
     }
   ]
 }

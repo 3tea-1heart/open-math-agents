@@ -2,6 +2,9 @@ import OMAReductions.R_Erdos568_erdos_568_R2_H2_R1_H2_R1
 import Mathlib
 
 -- Credit: @Brian-Otten
+-- Credit: @cenyejinxi
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/378318
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/382300
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/373685
 -- Source: https://mathweb.ucsd.edu/~erdosproblems/erdos/newproblems/SizeRamseyLinear.html
@@ -15,21 +18,16 @@ open Finset
 open scoped Classical
 namespace SparseRamsey
 
--- For t = k (D+1), the polynomial is strictly below k^(D+1).
--- The elementary inequality k ≤ 2^k then gives the exponential bound.
+-- Exponential growth dominates any fixed polynomial.
+open Filter in
 lemma large_exponent (A D L : ℕ) :
     ∃ t : ℕ, L < t ∧ A * t^D < 2^t := by
-  let k := A * (D + 1)^D + L + 1
-  have hA : A * (D + 1)^D < k := by unfold k; omega
-  have hL : L < k := by unfold k; omega
-  have hk : 0 < k := Nat.zero_lt_of_lt hL
-  refine ⟨k * (D + 1), by nlinarith, ?_⟩
-  calc
-    A * (k * (D + 1))^D = A * (D + 1)^D * k^D := by rw [mul_pow]; ring
-    _ < k * k^D := mul_lt_mul_of_pos_right hA (pow_pos hk _)
-    _ = k^(D + 1) := by ring
-    _ ≤ (2^k)^(D + 1) := Nat.pow_le_pow_left (Nat.lt_two_pow_self : k < 2 ^ k).le _
-    _ = _ := by rw [← pow_mul]
+  have h := (tendsto_pow_const_div_const_pow_of_one_lt D
+    (by norm_num : (1 : ℝ) < 2)).const_mul (A : ℝ)
+  obtain ⟨t, hl, ht⟩ := ((eventually_gt_atTop L).and
+    (h.eventually (gt_mem_nhds (by simp : (A : ℝ) * 0 < 1)))).exists
+  rw [← mul_div_assoc, div_lt_one (by positivity)] at ht
+  exact ⟨t, hl, by exact_mod_cast ht⟩
 
 -- A block of 2K pairs contributes a factor of at least two by Bernoulli.
 -- There are enough pairs for tn such blocks when n = 8Kt.
@@ -47,16 +45,15 @@ lemma pairs_bound (K t n N : ℕ) (hk : 0 < K) (hn : n = 8 * (K * t))
       _ ≤ _ := one_add_mul_le_pow (by linarith only [hp]) (2 * K)
   have he : 2 * K * (t * n) ≤ n.choose 2 := by
     rw [Nat.choose_two_right, Nat.le_div_iff_mul_le Nat.zero_lt_two]
-    calc
-      2 * K * (t * n) * 2 = n * (4 * (K * t)) := by ring
-      _ ≤ n * (n - 1) := Nat.mul_le_mul_left n (by omega)
+    rw [show 2 * K * (t * n) * 2 = n * (4 * (K * t)) by ring]
+    exact Nat.mul_le_mul_left n (by omega)
   rw [Nat.cast_pow]
-  calc
-    (N : ℝ)^n < ((2 : ℝ)^t)^n := pow_lt_pow_left₀ (by exact_mod_cast hN) (by positivity) (by omega)
-    _ = (2 : ℝ)^(t * n) := by rw [← pow_mul]
-    _ ≤ ((1 + 1 / (K : ℝ) / 2)^(2 * K))^(t * n) := by gcongr
-    _ = (1 + 1 / (K : ℝ) / 2)^(2 * K * (t * n)) := by rw [← pow_mul]
-    _ ≤ _ := pow_le_pow_right₀ (le_add_of_nonneg_right hp.le) he
+  refine lt_of_lt_of_le (pow_lt_pow_left₀ (show (N : ℝ) < 2^t by exact_mod_cast hN)
+    (by positivity) (by omega)) ?_
+  rw [← pow_mul]
+  refine le_trans (pow_le_pow_left₀ (by norm_num) hb (t*n)) ?_
+  rw [← pow_mul]
+  exact pow_le_pow_right₀ (le_add_of_nonneg_right hp.le) he
 
 -- The threshold exponent is d = 2v-3. With K = t^d and n = 8Kt,
 -- N = Cn² is a constant times t^D for D = 2(d+1). The identity
@@ -75,29 +72,19 @@ theorem parameters (v : ℕ) (hv : 3 ≤ v) (a : ℝ) :
   let n := 8 * (K * t)
   let N := C * n^2
   have hk : 0 < K := pow_pos ht d
-  have hkR : 0 < (K : ℝ) := by exact_mod_cast hk
   have hnR : 0 < (n : ℝ) := by unfold n; positivity
-  have hN : N = A * t^D := by
-    simp only [N, n, K, A, D]
-    ring
+  have hN : N = A * t^D := by unfold N n K A D; ring
   have hnat : 2 * (v^2 * N^(v-2)) ≤ K^d := by
     have hd : d = 2 * (v - 2) + 1 := by unfold d; omega
-    have he : D * (v - 2) + 1 = d * d := by
-      unfold D
-      rw [hd]
-      ring
-    calc
-      2 * (v^2 * N^(v-2)) = (2 * v^2 * A^(v-2)) * t^(D * (v-2)) := by
-        rw [hN, mul_pow, pow_mul t D]
-        ring
-      _ ≤ t * t^(D * (v-2)) := Nat.mul_le_mul_right _ hlt.le
-      _ = t^(D * (v-2) + 1) := by ring
-      _ = K^d := by rw [he, pow_mul t d]
+    have he : D * (v - 2) + 1 = d * d := by unfold D; rw [hd]; ring
+    rw [hN, mul_pow, ← pow_mul, ← mul_assoc, ← mul_assoc]
+    refine (Nat.mul_le_mul_right _ hlt.le).trans_eq ?_
+    rw [← pow_succ', he, pow_mul]
   refine ⟨n, N, 1 / (K : ℝ), ?_, by positivity, ?_, ?_⟩
   · unfold N
     rw [Nat.cast_mul C (n ^ 2), Nat.cast_pow]
     exact mul_lt_mul_of_pos_right hC (pow_pos hnR _)
-  · rw [one_div_pow, mul_one_div, div_le_one (pow_pos hkR _)]
+  · rw [one_div_pow, mul_one_div, div_le_one (by positivity)]
     exact_mod_cast hnat
   · exact pairs_bound K t n N hk rfl (Nat.mul_pos hk ht) (hN.le.trans_lt hpow)
 
@@ -116,14 +103,15 @@ lemma fixed_pair_bound (a b : V) (hab : a ≠ b) (u v : Fin N) :
     _ ≤ (univ : Finset (↥S → Fin N)).card := by
       refine card_le_card_of_injOn (fun i z => i z.1) (fun _ _ => mem_univ _)
         fun i hi j hj heq => ?_
-      obtain ⟨-, hia, hib⟩ := mem_filter.mp hi
-      obtain ⟨-, hja, hjb⟩ := mem_filter.mp hj
       ext1 z
-      by_cases hza : z = a
-      · rw [hza, hia, hja]
-      by_cases hzb : z = b
-      · rw [hzb, hib, hjb]
-      exact congrFun heq ⟨z, by simp [S, hza, hzb]⟩
+      by_cases hz : z ∈ S
+      · exact congrFun heq ⟨z, hz⟩
+      have h : z = a ∨ z = b := by simpa only [S, mem_compl, not_not, mem_insert, mem_singleton] using hz
+      obtain ⟨-, ha, hb⟩ := mem_filter.mp hi
+      obtain ⟨-, ha', hb'⟩ := mem_filter.mp hj
+      rcases h with rfl | rfl
+      · exact ha.trans ha'.symm
+      · exact hb.trans hb'.symm
     _ = _ := by
       rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
       unfold S
@@ -148,9 +136,8 @@ theorem red_le (E : Finset (Sym2 V)) (he : ∀ a ∈ E, ¬ a.IsDiag) (x : Sym2 (
       rw [Sym2.map_mk, Sym2.eq_iff] at heq
       refine mem_image.mpr ⟨i, mem_biUnion.mpr ?_, rfl⟩
       rcases heq with h | h
-      · exact ⟨(a, b), mem_filter.mpr ⟨mem_univ _, hab⟩, mem_filter.mpr ⟨mem_univ _, h⟩⟩
-      · exact ⟨(b, a), mem_filter.mpr ⟨mem_univ _, hab.symm⟩,
-          mem_filter.mpr ⟨mem_univ _, h.2, h.1⟩⟩
+      · exact ⟨(a,b), by simp [P, hab], by simp [h]⟩
+      · exact ⟨(b,a), by simp [P, hab.symm], by simp [h]⟩
     _ ≤ _ := card_image_le
     _ ≤ P.card * N^(Fintype.card V - 2) :=
       card_biUnion_le_card_mul P _ _ fun z hz => fixed_pair_bound z.1 z.2 (mem_filter.mp hz).2 u v
@@ -160,9 +147,6 @@ lemma pattern_size (E : Finset (Sym2 V)) (b : Finset (Sym2 (Fin N))) (hb : b ∈
     b.card = E.card := by
   obtain ⟨i, _, rfl⟩ := mem_image.mp hb
   exact card_image_of_injective _ (Sym2.map.injective i.injective)
-
-lemma pattern_number (E : Finset (Sym2 (Fin n))) : (red E N).card ≤ N^n :=
-  card_image_le.trans (by simp [Nat.descFactorial_le_pow])
 
 variable {α : Type} [DecidableEq α]
 
@@ -205,19 +189,17 @@ lemma mass_containing {p : ℝ} (hp : 0 < p) (F : Finset (Finset α))
     mass p ((allowed F S).filter fun A => t ⊆ A) ≤ p ^ t.card * mass p (allowed F S) := by
   let V := (allowed F S).filter fun A => t ⊆ A
   have ht : ∀ A ∈ V, t ⊆ A := fun _ hA => (mem_filter.mp hA).2
-  have hi : Set.InjOn (fun A => A \ t) (V : Set (Finset α)) :=
-    fun A hA B hB he => (sdiff_left_inj (ht A hA) (ht B hB)).mp he
-  have hs : V.image (fun A => A \ t) ⊆ allowed F S := image_subset_iff.mpr fun B hB => by
-    obtain ⟨hBS, hBF⟩ := mem_allowed.mp (mem_filter.mp hB).1
-    exact mem_allowed.mpr ⟨sdiff_subset.trans hBS,
-      fun f hf hsub => hBF f hf (hsub.trans sdiff_subset)⟩
   calc
     mass p V = p ^ t.card * mass p (V.image fun A => A \ t) := by
       unfold mass
-      rw [sum_image hi, mul_sum]
-      refine sum_congr rfl fun A hA => ?_
-      rw [mul_comm, ← pow_add, card_sdiff_add_card_eq_card (ht A hA)]
-    _ ≤ _ := mul_le_mul_of_nonneg_left (mass_mono hp hs) (by positivity)
+      rw [mul_sum, sum_image]
+      · refine sum_congr rfl fun A hA => ?_
+        rw [mul_comm, ← pow_add, card_sdiff_add_card_eq_card (ht A hA)]
+      · exact fun A hA B hB he => (sdiff_left_inj (ht A hA) (ht B hB)).mp he
+    _ ≤ _ := mul_le_mul_of_nonneg_left (mass_mono hp <| image_subset_iff.mpr fun B hB => by
+      obtain ⟨hBS, hBF⟩ := mem_allowed.mp (mem_filter.mp hB).1
+      exact mem_allowed.mpr ⟨sdiff_subset.trans hBS,
+        fun f hf hsub => hBF f hf (hsub.trans sdiff_subset)⟩) (by positivity)
 
 /-- A weighted avoidance criterion. Red patterns in F must never be contained
 in the chosen subset. Each blue pattern in B must be hit at least once. -/
@@ -258,19 +240,16 @@ theorem weighted [Fintype α] (F B : Finset (Finset α)) (e m L D : ℕ) (p : �
           have hj : ((F.filter (fun f => x ∈ f)).card : ℝ) ≤ L := by exact_mod_cast hL x
           apply mul_le_mul_of_nonneg_right _ (mass_nonneg hp U)
           exact (mul_le_mul_of_nonneg_right hj (pow_nonneg hp.le _)).trans (by linarith)
-    have heq : mass p (U \ W) + mass p W = mass p U := by
-      unfold mass
-      rw [← sum_union sdiff_disjoint, sdiff_union_of_subset (filter_subset _ _)]
+    have heq : mass p (U \ W) + mass p W = mass p U := sum_sdiff (filter_subset _ _)
     have hh : mass p U / 2 ≤ mass p W := by linarith only [hblock, heq]
-    have hi : Set.InjOn (insert x) (W : Set (Finset α)) := by
-      intro A hA B hB he
-      have := congrArg (fun D : Finset α => D.erase x) he
-      simpa only [erase_insert (hxW A hA), erase_insert (hxW B hB)] using this
     have hV : mass p V = p * mass p W := by
       unfold V mass
-      rw [sum_image hi, mul_sum]
-      refine sum_congr rfl fun A hA => ?_
-      rw [card_insert_of_notMem (hxW A hA), pow_succ']
+      rw [mul_sum, sum_image]
+      · refine sum_congr rfl fun A hA => ?_
+        rw [card_insert_of_notMem (hxW A hA), pow_succ']
+      · intro A hA B hB he
+        simpa only [erase_insert (hxW A hA), erase_insert (hxW B hB)]
+          using congrArg (fun D : Finset α => D.erase x) he
     have hd : Disjoint U V := disjoint_left.mpr fun A ha hv => by
       obtain ⟨B, _, rfl⟩ := mem_image.mp hv
       exact hxU _ ha (mem_insert_self _ _)
@@ -278,12 +257,8 @@ theorem weighted [Fintype α] (F B : Finset (Finset α)) (e m L D : ℕ) (p : �
       union_subset (fun A ha => mem_allowed.mpr
           ⟨(mem_allowed.mp ha).1.trans (Finset.subset_insert _ _), (mem_allowed.mp ha).2⟩)
         (image_subset_iff.mpr fun B hB => (mem_filter.mp hB).2)
-    calc
-      (1+p/2) * mass p U ≤ mass p U + p * mass p W := by
-        linarith only [mul_le_mul_of_nonneg_left hh hp.le]
-      _ = mass p U + mass p V := by rw [hV]
-      _ = mass p (U ∪ V) := (sum_union hd).symm
-      _ ≤ _ := mass_mono hp hs
+    have hu : mass p (U ∪ V) = mass p U + mass p V := sum_union hd
+    linarith only [mass_mono hp hs, hu, hV, mul_le_mul_of_nonneg_left hh hp.le]
   -- Removing the coordinates of b costs at most a factor (1 + p/2)^|b|.
   have hcomp (b : Finset α) :
       (1+p/2)^b.card * mass p (allowed F (univ \ b)) ≤ mass p (allowed F univ) := by
@@ -304,18 +279,13 @@ theorem weighted [Fintype α] (F B : Finset (Finset α)) (e m L D : ℕ) (p : �
     obtain ⟨b, hb, h⟩ := hn A (mem_allowed.mp ha).2
     exact ⟨b, hb, mem_allowed.mpr
       ⟨fun x hx => mem_sdiff.mpr ⟨mem_univ _, fun h' => h x h' hx⟩, (mem_allowed.mp ha).2⟩⟩
-  have hext : (1+p/2)^m * mass p (allowed F univ) ≤ D * mass p (allowed F univ) := by
-    calc
-      _ ≤ (1+p/2)^m * ∑ b ∈ B, mass p (allowed F (univ \ b)) :=
-        mul_le_mul_of_nonneg_left hw (by positivity)
-      _ = ∑ b ∈ B, (1+p/2)^m * mass p (allowed F (univ \ b)) := mul_sum _ _ _
-      _ ≤ ∑ _b ∈ B, mass p (allowed F univ) := sum_le_sum fun b hb => le_trans
-        (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith) (hB b hb))
-          (mass_nonneg hp _)) (hcomp b)
-      _ ≤ _ := by
-        rw [sum_const, nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast hD) hz.le
-  exact (not_lt_of_ge hext) (mul_lt_mul_of_pos_right hroom hz)
+  have hc : (B.card : ℝ) < (1+p/2)^m := lt_of_le_of_lt (by exact_mod_cast hD) hroom
+  have ht := (mul_lt_mul_of_pos_right hc hz).trans_le
+    (mul_le_mul_of_nonneg_left hw (by positivity))
+  rw [mul_sum, ← nsmul_eq_mul] at ht
+  exact ht.not_ge (sum_le_card_nsmul _ _ _ fun b hb => le_trans
+    (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith) (hB b hb))
+      (mass_nonneg hp _)) (hcomp b))
 
 end SparseRamsey
 
@@ -325,7 +295,7 @@ theorem OMA.solution : OMA.R_Erdos568_erdos_568_R2_H2_R1_H2_R1.H1 := by
   intro V _ G _ a _ hR s hs
   have h2 : (∑ x ∈ s, #(s.filter (G.Adj x))) = 2 * #(G.induce ↑s).edgeFinset := by
     rw [← sum_degrees_eq_twice_card_edges, ← sum_finset_coe]
-    exact sum_congr rfl fun x _ => (OMA.R_Erdos568_erdos_568_R2.restrict_degree G s x).symm
+    simp_rw [OMA.R_Erdos568_erdos_568_R2.restrict_degree]
   by_contra! hbad
   obtain ⟨E, hE, hsize⟩ :=
     exists_subset_card_eq (show 2 * #s - 2 ≤ #(G.induce ↑s).edgeFinset by omega)
@@ -339,7 +309,7 @@ theorem OMA.solution : OMA.R_Erdos568_erdos_568_R2_H2_R1_H2_R1.H1 := by
     (fun x => by
       simpa using SparseRamsey.red_le E (fun x hx => not_isDiag_of_mem_edgeFinset (hE hx)) x)
     (fun b hb => ((SparseRamsey.pattern_size U b hb).trans hU).ge)
-    (SparseRamsey.pattern_number U) hcost hroom
+    (show _ ≤ N^n from card_image_le.trans (by simp [Nat.descFactorial_le_pow])) hcost hroom
   rcases OMA.R_Erdos568_erdos_568_R2_H2_R1_H2_R1.ramsey_embed_of_le G (completeGraph (Fin n))
       (fromEdgeSet (A : Set (Sym2 (Fin N)))) (by
         rw [Fintype.card_fin, Fintype.card_fin]

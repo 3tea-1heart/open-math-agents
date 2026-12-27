@@ -188,18 +188,18 @@ test("switched off: the route is 404, and nothing leads there", async () => {
   assert.equal(out.stdout.trim(), "404 404", out.stderr);
 });
 
-test("the home page: every field has the same chance, and three others come at the next visit", () => {
+test("the home page: the three fields with the most votes, the first on the left", () => {
   const n = VOTE_IDS.length, ids = (x) => x.map((f) => f.id), times = new Map();
+  assert.deepEqual(ids(home.mostVoted({ ice: 3, music: 9, chess: 5, law: 1 })), ["music", "chess", "ice"], "most votes first");
+  assert.deepEqual(ids(home.mostVoted({ ice: 3, music: 9, chess: 5, mathematics: 50, "<img>": 80 })), ["music", "chess", "ice"], "a name that is not in the list is never shown");
+  for (const votes of [{}, { music: 1 }, { music: 4, ice: 4 }, Object.fromEntries(VOTE_IDS.map((id, i) => [id, (i * 37) % 11]))]) {
+    const x = ids(home.mostVoted(votes));
+    assert.deepEqual(x, core.shares(VOTE_IDS, votes).slice(0, 3).map((r) => r.id), "the same order as the full list, ties too");
+    assert.equal(new Set(x).size, 3, "always three");
+  }
+  assert.deepEqual(Object.keys(home.mostVoted({ music: 1 })[0]).sort(), ["ask", "id", "name"]);
   for (let h = 0; h < n; h++) { const x = ids(home.threeOfHour(497_000 + h)); assert.equal(new Set(x).size, 3); for (const id of x) times.set(id, (times.get(id) ?? 0) + 1); }
   assert.deepEqual([times.size, new Set(times.values())], [n, new Set([3])], "without scripts: each field 3 hours out of as many as there are fields");
-  // every start with every step: what a browser can draw the first time
-  const first = new Map(); let step = 0;
-  for (; step < 40; step++) for (let at = 0; at < n; at++) { let k = 0; const x = ids(home.nextThree(null, () => (k++ ? step / 40 : (at + 0.5) / n)).three); assert.equal(new Set(x).size, 3); for (const id of x) first.set(id, (first.get(id) ?? 0) + 1); }
-  assert.deepEqual([first.size, new Set(first.values()).size], [n, 1], "drawn: the same chance for each");
-  let kept = null, seen = [];
-  for (let i = 0; i < Math.floor(n / 3); i++) { const x = home.nextThree(kept, () => 0.42); kept = x.keep; assert.equal(new Set(seen.concat(ids(x.three))).size, seen.length + 3, "never one seen before the whole list is"); seen = seen.concat(ids(x.three)); }
-  const factor = Array.from({ length: n }, (_, k) => k + 2).find((k) => n % k === 0); // (a step that would not meet every field)
-  for (const bad of ["", "x", `5.${factor}.${n}`, `5.7.${n - 1}`, `${5 * n}.7.${n}`, `-1.7.${n}`, `5.0.${n}`, "<img>"]) assert.equal(home.nextThree(bad, () => 0).keep, home.nextThree(null, () => 0).keep, `not a place: ${bad}`);
   assert.deepEqual(ids(home.theseThree(["music", "ice", "chess"])), ["music", "ice", "chess"]);
   for (const bad of [["music", "ice"], ["music", "music", "ice"], ["music", "ice", "mathematics"]]) assert.equal(home.theseThree(bad), null);
 });
@@ -266,7 +266,7 @@ test("the shared totals for the home page: no cookie, no names, a missing answer
 test("the home page's block: links without scripts, nothing about the reader, no list in the first load", () => {
   const cards = read("components/VoteHomeCards.tsx"), block = read("components/VoteHome.tsx");
   assert.ok(cards.includes('await import("@/lib/votehome")') && !/from "@\/lib\/votefields"/.test(cards) && /import type \{ Card \} from "@\/lib\/votehome"/.test(cards), "the 100 fields come when the block is near");
-  assert.ok(cards.includes('when("0px", () => void read(here))') && (cards.match(/fetch\(/g) ?? []).length === 1, "the votes are read on screen, not before");
+  assert.ok(cards.includes('when("600px 0px", () => void draw())') && cards.includes('when("0px", () => void read(here))') && (cards.match(/fetch\(/g) ?? []).length === 1 && cards.includes("asked.current ??= fetch("), "the totals are asked for once, when the block is near; the reader's own votes on screen, not before");
   assert.ok(!/cookies|headers\(|voteTotals|await /.test(block), "one page for everybody, without a call");
 });
 

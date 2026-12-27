@@ -200,10 +200,18 @@ export default defineConfig({
       // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
       // deploy (--force) replaces variables set in the dashboard.
       DESK_FAIL_OPEN: bindings.text("0"),
+      // A problem asked for by name whose proof is on main is handed out only with shorter=1 (27 Dec 2026); "1" brings
+      // back the old behaviour, where force=1 alone was enough. Declared for the same reason as DESK_FAIL_OPEN.
+      DESK_FORCE_SKIPS_ON_MAIN: bindings.text("0"),
       // The desk's choice puts last what a handle released in the last 7 days and what many handed back without progress
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
+      // The waiting-time line of a file sent through the site ("Received. About N files ahead of yours. Files like this usually get their
+      // final answer (accepted or refused) within A to B hours, if nothing holds it back."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
+      // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
+      // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
+      SITE_WAIT_LINE: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the

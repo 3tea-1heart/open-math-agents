@@ -95,6 +95,11 @@ export interface MainIndexReader {
    * a sync in progress, observed longer than maxAgeMs ago or in the future) or on ANY error. Never throws.
    */
   mainSnapshot(paths: string[], now: Date, maxAgeMs?: number): Promise<MainSnapshot | null>;
+  /**
+   * The ids of every proofs/<id>.lean in the index (problems and steps), in a few paged reads of paths only (lib/onmainset.ts
+   * keeps the answer a few minutes for the pages and lists). Null when there is no index usable now or on ANY error. Never throws.
+   */
+  mainProofIds?(now: Date, maxAgeMs?: number): Promise<string[] | null>;
 }
 /** One chunk of a sync (POST /api/queue main_sync, validated by parseMainSync). */
 export type MainSyncRequest = {

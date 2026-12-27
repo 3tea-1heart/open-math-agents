@@ -1,0 +1,93 @@
+name: Mirror catch-up from the published base
+# Manual only. When the published mirror is far behind main and a full base rebuild keeps
+# meeting GitHub refusals: seed from the base already in R2 (no GitHub), catch up to main in
+# small fetches by SHA (tools/mirror_catchup.sh), then publish the one cumulative link with the
+# usual producer (mirror_snapshot.sh --incremental). It never rebuilds or replaces the base.
+# hz1's timer may publish again afterwards from its own state; both only move the tip forward.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: First-parent commits of main per fetch
+        type: string
+        default: '1000'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: mirror-base
+  cancel-in-progress: false
+jobs:
+  catchup:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Pick a disk with 14 GiB free (seed peak ~8.5 GB, then the cumulative bundle)
+        run: |
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+          df -h / /mnt
+          for dir in /mnt/oma "$RUNNER_TEMP"; do
+            free=$(df -Pk "$dir" | awk 'NR == 2 {print $4}')
+            if [[ $free =~ ^[0-9]+$ ]] && (( free >= 14 * 1024 * 1024 )); then
+              echo "OMA_MIRROR_STATE=$dir/mirror-catchup-state" >> "$GITHUB_ENV"; echo "state on $dir"; exit 0
+            fi
+          done
+          echo 'mirror catch-up: no filesystem with 14 GiB free; stopping before any download' >&2; exit 1
+      - name: Seed from the published base and chain (R2 only, no GitHub)
+        timeout-minutes: 60
+        env:
+          OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
+          OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
+          OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
+          OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
+        run: bash tools/mirror_snapshot.sh --seed
+      - name: Catch up to main in small fetches by SHA
+        id: catchup
+        timeout-minutes: 125
+        env:
+          OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
+          OMA_MIRROR_CATCHUP_STEP: ${{ inputs.step || '1000' }}
+          OMA_MIRROR_CATCHUP_BUDGET: '7200'
+        run: |
+          rc=0; bash tools/mirror_catchup.sh || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          (( rc == 0 || rc == 3 ))
+      - name: Build and publish the cumulative link
+        if: ${{ steps.catchup.outputs.rc == '0' }}
+        env:
+          OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
+          OMA_MIRROR_INCREMENTAL_SLOT: '3600'
+          OMA_MIRROR_CATCHUP_PUBLISH: '1'
+          # The long backoff (up to 600 s): one refusal here must not discard the catch-up.
+          OMA_MIRROR_SHORT_FETCH_RETRY: '0'
+          OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
+          OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
+          OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
+          OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
+        run: |
+          df -h "$OMA_MIRROR_STATE"
+          bash tools/mirror_snapshot.sh --incremental
+      - name: Stopped partway - publish the link to the last good step (not fresh), so a rerun starts there
+        if: ${{ steps.catchup.outputs.rc == '3' }}
+        env:
+          OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
+          OMA_MIRROR_INCREMENTAL_SLOT: '3600'
+          OMA_MIRROR_CATCHUP_PUBLISH: '1'
+          OMA_MIRROR_CATCHUP_PARTIAL: '1'
+          OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
+          OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
+          OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
+          OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
+        run: |
+          bash tools/mirror_snapshot.sh --incremental
+          echo 'mirror catch-up: published a partial link only (fetched_at unchanged); run the job again' >&2
+          exit 1

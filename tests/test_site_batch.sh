@@ -1522,6 +1522,28 @@ n=$(grep -cE 'push [0-9]+ refused' "$fx/err")
 (( n >= 5 && n <= 15 )) && grep -qE 'push 5 refused \(1 files, transient\)' "$fx/err" || fail "B5: $(grep -c refused "$fx/err") refusals: $(grep refused "$fx/err" | tail -3)"
 jq -e 'select(.seq == 1 and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "B5: $(reported 1)"
 
+# B5b (SITE_RACE_RETRY=1, 27 Dec). A push refused once as a race is tried once more at once, on main as it is now,
+# and lands; one "race retry:" line says so. Off: the same refusal waits as before (no "race retry" line).
+setup
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 run || fail "B5b: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && grep -q 'race retry: main moved: trying once more at once' "$fx/err" && grep -q 'race retry: landed' "$fx/err" ||
+  fail "B5b: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+setup
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+run || fail "B5b off: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && ! grep -q 'race retry' "$fx/err" || fail "B5b off: $(reported 1): $(grep -E 'race retry' "$fx/err" | head -2)"
+# B5c. Racing for ever with the retry on: one retry only (no landing, no wait for a new opening in between), the run still
+# ends bounded after five races in a row.
+setup
+hook 'echo "remote: error: failed to push some refs: non-fast-forward" >&2; exit 1'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 run || fail "B5c: $(tail -5 "$fx/err")"
+(( $(grep -c 'race retry: main moved: trying once more' "$fx/err") == 1 && $(grep -c 'race retry: refused again' "$fx/err") == 1 )) &&
+  grep -qE 'refused \(1 files, transient\)' "$fx/err" || fail "B5c: $(grep -E 'refused|race retry' "$fx/err" | tail -6)"
+
 # B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
 # in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them
 # after fresher submissions (tests/submit.test.mjs).

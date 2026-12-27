@@ -1044,6 +1044,60 @@ assert (m['chain'][-1]['to'] if m['chain'] else m['base']['tip']) == sys.argv[2]
 PYTEST
 git -C "$T/origin.git" update-ref refs/heads/main "$LATEST"
 r2_snapshot || fail 'R2 recovery failed'
+# Catch-up publication (OMA_MIRROR_CATCHUP_PUBLISH=1, mirror-catchup.yml's final step only). hz1's default stays:
+# an incremental manifest conflict is not retried. The catch-up retries it, packs with every core, and never
+# writes a failure-only manifest over hz1's. (Its streamed multipart check is publish-dir's, tested there.)
+printf 'catchup\n' >> "$T/seed/tools/tool.sh"
+git -C "$T/seed" add -A; git -C "$T/seed" commit -qm catchup; git -C "$T/seed" push -q "$T/origin.git" main
+CATCH=$(git -C "$T/seed" rev-parse main)
+rm -f "$T/manifest-conflicts"; : > "$T/calls"
+MANIFEST_CONFLICTS=1 r2_snapshot && fail 'default incremental retried a manifest conflict'
+[[ $(grep -c '^conflict manifest.json$' "$T/calls") == 1 ]] || fail 'default incremental conflict count'
+rm -f "$T/manifest-conflicts"; : > "$T/calls"
+OMA_MIRROR_CATCHUP_PUBLISH=1 MANIFEST_CONFLICTS=2 MANIFEST_CONFLICT_STATUS=412 r2_snapshot || fail "catch-up CAS retry: $(tail -20 "$T/r2.log")"
+[[ $(grep -c '^conflict manifest.json$' "$T/calls") == 2 && $(grep -c '^upload manifest.json$' "$T/calls") == 1 ]] || fail 'catch-up did not retry the manifest'
+! grep -q '^upload inc/' "$T/calls" || grep -c '^upload inc/' "$T/calls" | grep -qx 1 || fail 'catch-up re-uploaded its bundle'
+grep -q 'bundle-create .*pack.threads=0 -c pack.windowMemory=256m' "$T/calls" || fail 'catch-up packing not widened'
+grep -q 'retrying --incremental publication (2/3)' "$T/r2.log" || fail 'catch-up retry not logged'
+python3 - "$T/store/manifest.json" "$CATCH" <<'PYTEST' || fail 'catch-up manifest'
+import json,sys
+m = json.load(open(sys.argv[1]))
+assert len(m['chain']) == 1 and m['chain'][0]['from'] == m['base']['tip'] and m['chain'][0]['to'] == sys.argv[2]
+assert m['failures'] == 0
+PYTEST
+printf 'catchup2\n' >> "$T/seed/tools/tool.sh"
+git -C "$T/seed" add -A; git -C "$T/seed" commit -qm catchup2; git -C "$T/seed" push -q "$T/origin.git" main
+cp "$T/store/manifest.json" "$T/before-catchup-fail"
+OMA_MIRROR_CATCHUP_PUBLISH=1 FAIL_BUNDLE_UPLOAD=1 r2_snapshot && fail 'catch-up failed upload accepted'
+cmp -s "$T/before-catchup-fail" "$T/store/manifest.json" || fail 'catch-up failure rewrote the manifest'
+rc=0; OMA_MIRROR_CATCHUP_PUBLISH=1 r2_snapshot --seed || rc=$?
+[[ $rc == 1 ]] && grep -q 'only for --incremental' "$T/r2.log" || fail 'catch-up flag accepted outside --incremental'
+r2_snapshot || fail "R2 recovery after catch-up: $(tail -20 "$T/r2.log")"
+# A partial catch-up publishes only up to the producer's own main, without fetching main, and keeps fetched_at.
+printf 'partial\n' >> "$T/seed/tools/tool.sh"
+git -C "$T/seed" add -A; git -C "$T/seed" commit -qm partial; PART=$(git -C "$T/seed" rev-parse main)
+git -C "$T/r2-state/incremental.git" fetch -q "$T/seed" main; git -C "$T/r2-state/incremental.git" update-ref refs/heads/main "$PART"
+printf 'beyond\n' >> "$T/seed/tools/tool.sh"
+git -C "$T/seed" add -A; git -C "$T/seed" commit -qm beyond; git -C "$T/seed" push -q "$T/origin.git" main
+python3 - "$T/store/manifest.json" <<'PYTEST'
+import json,pathlib,sys
+p=pathlib.Path(sys.argv[1]); m=json.loads(p.read_text()); m['fetched_at']='2026-01-02T03:04:05Z'; p.write_text(json.dumps(m))
+PYTEST
+rc=0; OMA_MIRROR_CATCHUP_PARTIAL=1 r2_snapshot || rc=$?
+[[ $rc == 1 ]] && grep -q 'requires OMA_MIRROR_CATCHUP_PUBLISH=1' "$T/r2.log" || fail 'partial accepted without the catch-up flag'
+OMA_MIRROR_CATCHUP_PUBLISH=1 OMA_MIRROR_CATCHUP_PARTIAL=1 r2_snapshot || fail "partial catch-up: $(tail -20 "$T/r2.log")"
+python3 - "$T/store/manifest.json" "$PART" <<'PYTEST' || fail 'partial catch-up manifest'
+import json,sys
+m = json.load(open(sys.argv[1]))
+assert m['chain'][-1]['to'] == sys.argv[2], 'partial link must end at the producer tip, not main'
+assert m['chain'][-1]['from'] == m['base']['tip'] and len(m['chain']) == 1
+assert m['fetched_at'] == '2026-01-02T03:04:05Z', 'partial publication refreshed fetched_at'
+PYTEST
+r2_snapshot || fail "R2 recovery after partial: $(tail -20 "$T/r2.log")"
+python3 - "$T/store/manifest.json" "$(git -C "$T/seed" rev-parse main)" <<'PYTEST' || fail 'recovery after partial'
+import json,sys
+m = json.load(open(sys.argv[1])); assert m['chain'][-1]['to'] == sys.argv[2] and m['fetched_at'] != '2026-01-02T03:04:05Z'
+PYTEST
 # The Actions base starts empty and its first full fetch uses the producer retry loop.
 python3 - "$ROOT" "$T" <<'PYTEST' || fail 'base workflow initialization'
 import os, pathlib, subprocess, sys

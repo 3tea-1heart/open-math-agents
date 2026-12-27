@@ -1,130 +1,107 @@
 import OMAStatements.S_mo_339185
+import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_mo_339185
 
-theorem q_map_trans {X : Type} [TopologicalSpace X] {a b c : X} (f : C(X, X))
-    (p : Path.Homotopic.Quotient a b) (q : Path.Homotopic.Quotient b c) :
-    (p.trans q).map f = (p.map f).trans (q.map f) := by
-  induction p using Path.Homotopic.Quotient.ind with | mk p =>
-  induction q using Path.Homotopic.Quotient.ind with | mk q =>
-  rw [← Path.Homotopic.Quotient.mk_trans, ← Path.Homotopic.Quotient.mk_map,
-    ← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_map,
-    ← Path.Homotopic.Quotient.mk_trans, Path.map_trans]
+variable {X : Type} [TopologicalSpace X] {H : Subgroup (X ≃ₜ X)} {x : X}
 
-theorem q_map_one {X : Type} [TopologicalSpace X] (H : Subgroup (X ≃ₜ X)) {a b : X}
-    (p : Path.Homotopic.Quotient a b) :
-    p.map ((((1 : H) : X ≃ₜ X)) : C(X, X)) = p := by
-  induction p using Path.Homotopic.Quotient.ind with | mk p =>
+theorem key {g g' : H} (e : g = g') (p : Path x ((g : X ≃ₜ X) x)) (q : Path x ((g' : X ≃ₜ X) x))
+    {y z : X} (p0 q0 : Path y z) (hp : ∀ t, p t = p0 t) (hq : ∀ t, q t = q0 t)
+    (h : p0.Homotopic q0) :
+    (⟨g, Path.Homotopic.Quotient.mk p⟩ : Loop H x) = ⟨g', Path.Homotopic.Quotient.mk q⟩ := by
+  subst e
+  have h1 : y = x := by simpa using (hp 0).symm
+  have h2 : z = (g : X ≃ₜ X) x := by simpa using (hp 1).symm
+  subst h1
+  subst h2
+  obtain rfl : p = p0 := Path.ext (funext hp)
+  obtain rfl : q = q0 := Path.ext (funext hq)
+  rw [Path.Homotopic.Quotient.eq.2 h]
+
+/-- Composition on representatives. -/
+theorem lmul_mk (g k : H) (p : Path x ((g : X ≃ₜ X) x)) (q : Path x ((k : X ≃ₜ X) x)) :
+    lmul (⟨g, Path.Homotopic.Quotient.mk p⟩ : Loop H x) ⟨k, Path.Homotopic.Quotient.mk q⟩ =
+      ⟨g * k, Path.Homotopic.Quotient.mk
+        (p.trans (q.map (g : X ≃ₜ X).continuous) : Path x ((g : X ≃ₜ X) ((k : X ≃ₜ X) x)))⟩ := rfl
+
+theorem rep (a : Loop H x) : ∃ (g : H) (p : Path x ((g : X ≃ₜ X) x)),
+    a = ⟨g, Path.Homotopic.Quotient.mk p⟩ := by
+  obtain ⟨g, γ⟩ := a
+  obtain ⟨p, rfl⟩ := Path.Homotopic.Quotient.mk_surjective γ
+  exact ⟨g, p, rfl⟩
+
+theorem assoc (a b c : Loop H x) : lmul (lmul a b) c = lmul a (lmul b c) := by
+  obtain ⟨g, p, rfl⟩ := rep a
+  obtain ⟨k, q, rfl⟩ := rep b
+  obtain ⟨l, r, rfl⟩ := rep c
+  simp only [lmul_mk]
+  refine key (mul_assoc g k l) _ _ _ _ (fun t => rfl) (fun t => ?_)
+    (Path.Homotopic.trans_assoc p (q.map (g : X ≃ₜ X).continuous)
+      ((r.map (k : X ≃ₜ X).continuous).map (g : X ≃ₜ X).continuous))
+  rw [← Path.map_trans]
   rfl
 
-theorem q_map_mul {X : Type} [TopologicalSpace X] {H : Subgroup (X ≃ₜ X)} {a b : X} (h k : H)
-    (p : Path.Homotopic.Quotient a b) :
-    p.map ((((h * k : H) : X ≃ₜ X)) : C(X, X)) =
-      (p.map (((k : H) : X ≃ₜ X) : C(X, X))).map (((h : H) : X ≃ₜ X) : C(X, X)) := by
-  induction p using Path.Homotopic.Quotient.ind with | mk p =>
-  rfl
+theorem one_l (a : Loop H x) : lmul (lone H x) a = a := by
+  obtain ⟨g, p, rfl⟩ := rep a
+  exact (lmul_mk 1 g (Path.refl x) p).trans
+    (key (one_mul g) _ _ _ _ (fun t => rfl) (fun t => rfl) (Path.Homotopic.refl_trans p))
 
-theorem loop_ext {X : Type} [TopologicalSpace X] {H : Subgroup (X ≃ₜ X)} {x : X} (g : H)
-    (a b : Path.Homotopic.Quotient x ((g : X ≃ₜ X) x)) (h : a = b) :
-    (⟨g, a⟩ : Loop H x) = ⟨g, b⟩ := by
-  rw [h]
+theorem one_r (a : Loop H x) : lmul a (lone H x) = a := by
+  obtain ⟨g, p, rfl⟩ := rep a
+  exact (lmul_mk g 1 p (Path.refl x)).trans
+    (key (mul_one g) _ _ _ _ (fun t => rfl) (fun t => rfl) (Path.Homotopic.trans_refl p))
 
-theorem q_map_refl {X : Type} [TopologicalSpace X] (a : X) (f : C(X, X)) :
-    (Path.Homotopic.Quotient.refl a).map f = Path.Homotopic.Quotient.refl (f a) := rfl
+theorem inv_ex (a : Loop H x) : ∃ b : Loop H x, lmul b a = lone H x ∧ lmul a b = lone H x := by
+  obtain ⟨g, p, rfl⟩ := rep a
+  have hx : x = ((g⁻¹ : H) : X ≃ₜ X) ((g : X ≃ₜ X) x) := ((g : X ≃ₜ X).symm_apply_apply x).symm
+  refine ⟨⟨g⁻¹, Path.Homotopic.Quotient.mk
+    ((p.symm.map ((g⁻¹ : H) : X ≃ₜ X).continuous).cast hx rfl)⟩, ?_, ?_⟩
+  · refine (lmul_mk _ _ _ _).trans (key (inv_mul_cancel g) _ (Path.refl x) _ _ (fun t => ?_)
+      (fun t => ?_) ((Path.Homotopic.symm_trans p).map
+        (((g⁻¹ : H) : X ≃ₜ X) : C(X, X))))
+    · erw [Path.map_trans]
+      exact (Path.trans_apply _ _ t).trans (Path.trans_apply _ _ t).symm
+    · exact hx
+  · refine (lmul_mk _ _ _ _).trans (key (mul_inv_cancel g) _ (Path.refl x) _ _ (fun t => ?_)
+      (fun t => rfl) (Path.Homotopic.trans_symm p))
+    refine (Path.trans_apply _ _ t).trans (Eq.trans ?_ (Path.trans_apply _ _ t).symm)
+    split_ifs
+    · rfl
+    · exact (g : X ≃ₜ X).apply_symm_apply _
 
-theorem q_cast_trans {X : Type} [TopologicalSpace X] {a a' b c : X} (hx : a' = a)
-    (p : Path.Homotopic.Quotient a b) (q : Path.Homotopic.Quotient b c) :
-    (p.cast hx rfl).trans q = (p.trans q).cast hx rfl := by
-  subst hx
-  simp
+theorem incl_mul (γ δ : Path.Homotopic.Quotient x x) :
+    lmul (incl H x γ) (incl H x δ) = incl H x (γ.trans δ) := by
+  obtain ⟨p, rfl⟩ := Path.Homotopic.Quotient.mk_surjective γ
+  obtain ⟨q, rfl⟩ := Path.Homotopic.Quotient.mk_surjective δ
+  exact (lmul_mk 1 1 p q).trans
+    (key (one_mul 1) _ (p.trans q) _ _ (fun t => rfl) (fun t => rfl) (Path.Homotopic.refl _))
 
-theorem q_heq_refl {X : Type} [TopologicalSpace X] {a b : X} (h : a = b) :
-    HEq (Path.Homotopic.Quotient.refl a) (Path.Homotopic.Quotient.refl b) := by
-  subst h; rfl
+theorem surj [PathConnectedSpace X] : Function.Surjective (fun a : Loop H x => a.1) :=
+  fun g => ⟨⟨g, Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath _ _)⟩, rfl⟩
 
-theorem trans_map_one {X : Type} [TopologicalSpace X] (H : Subgroup (X ≃ₜ X)) {a b c : X}
-    (γ : Path.Homotopic.Quotient a b) (δ : Path.Homotopic.Quotient b c) :
-    γ.trans (δ.map ((((1 : H) : X ≃ₜ X)) : C(X, X))) = γ.trans δ := by
-  induction δ using Path.Homotopic.Quotient.ind with | mk δ =>
-  rfl
+end OMA_Helpers
 
-theorem assoc_core {X : Type} [TopologicalSpace X] {H : Subgroup (X ≃ₜ X)} {x : X} (h k l : H)
-    (a : Path.Homotopic.Quotient x ((h : X ≃ₜ X) x))
-    (b : Path.Homotopic.Quotient x ((k : X ≃ₜ X) x))
-    (c : Path.Homotopic.Quotient x ((l : X ≃ₜ X) x)) :
-    (a.trans (b.map ((h : X ≃ₜ X) : C(X, X)))).trans
-        (c.map (((h * k : H) : X ≃ₜ X) : C(X, X))) =
-      a.trans ((b.trans (c.map ((k : X ≃ₜ X) : C(X, X)))).map ((h : X ≃ₜ X) : C(X, X))) := by
-  induction a using Path.Homotopic.Quotient.ind with | mk α =>
-  induction b using Path.Homotopic.Quotient.ind with | mk β =>
-  induction c using Path.Homotopic.Quotient.ind with | mk γ =>
-  show Path.Homotopic.Quotient.mk ((α.trans (β.map ((h : X ≃ₜ X) : C(X, X)).continuous)).trans
-      (γ.map (((h * k : H) : X ≃ₜ X) : C(X, X)).continuous)) =
-    Path.Homotopic.Quotient.mk (α.trans ((β.trans (γ.map ((k : X ≃ₜ X) : C(X, X)).continuous)).map
-      ((h : X ≃ₜ X) : C(X, X)).continuous))
-  rw [Path.map_trans]
-  exact Path.Homotopic.Quotient.eq.mpr (Path.Homotopic.trans_assoc _ _ _)
-
+open OMA_Helpers OMA.S_mo_339185 in
 theorem OMA.solution : type_of% @OMA.S_mo_339185.main := by
   intro X _ H x
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rintro ⟨h, a⟩ ⟨k, b⟩ ⟨l, c⟩
-    exact loop_ext (h * k * l) _ _ (assoc_core h k l a b c)
-  · rintro ⟨h, a⟩
-    constructor
-    · exact loop_ext h _ _ ((trans_map_one H _ a).trans (Path.Homotopic.Quotient.refl_trans a))
-    · exact loop_ext h _ _ (Path.Homotopic.Quotient.trans_refl a)
-  · rintro ⟨h, a⟩
-    induction a using Path.Homotopic.Quotient.ind with | mk α =>
-    have hx : x = ((h⁻¹ : H) : X ≃ₜ X) ((h : X ≃ₜ X) x) := by simp
-    let P : Path (((h⁻¹ : H) : X ≃ₜ X) x) (((h⁻¹ : H) : X ≃ₜ X) ((h : X ≃ₜ X) x)) :=
-      α.map (((h⁻¹ : H) : X ≃ₜ X) : C(X, X)).continuous
-    refine ⟨⟨h⁻¹, Path.Homotopic.Quotient.mk (P.symm.cast hx rfl)⟩, ?_, ?_⟩
-    · apply Sigma.ext (inv_mul_cancel h)
-      show HEq ((Path.Homotopic.Quotient.mk (P.symm.cast hx rfl)).trans
-        (Path.Homotopic.Quotient.mk P)) (Path.Homotopic.Quotient.refl x)
-      rw [Path.Homotopic.Quotient.mk_cast, q_cast_trans, Path.Homotopic.Quotient.mk_symm,
-        Path.Homotopic.Quotient.symm_trans]
-      exact (Path.Homotopic.Quotient.cast_heq _ _).trans (q_heq_refl hx.symm)
-    · apply Sigma.ext (mul_inv_cancel h)
-      show HEq (Path.Homotopic.Quotient.mk (α.trans ((P.symm.cast hx rfl).map
-        ((h : X ≃ₜ X) : C(X, X)).continuous))) (Path.Homotopic.Quotient.refl x)
-      have hpt : ∀ t, (α.trans ((P.symm.cast hx rfl).map
-          ((h : X ≃ₜ X) : C(X, X)).continuous)) t = (α.trans α.symm) t := by
-        intro t
-        rw [Path.trans_apply, Path.trans_apply]
-        split_ifs
-        · rfl
-        · simp [P, Path.symm_apply, Path.cast_coe]
-      refine (Path.Homotopic.hpath_hext hpt).trans (heq_of_eq ?_)
-      show Path.Homotopic.Quotient.mk (α.trans α.symm) = Path.Homotopic.Quotient.refl x
-      rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_symm,
-        Path.Homotopic.Quotient.trans_symm]
-  · intro a b; rfl
-  · intro γ δ
-    exact loop_ext 1 _ _ (trans_map_one H γ δ)
+  refine ⟨assoc, fun a => ⟨one_l a, one_r a⟩, inv_ex, fun _ _ => rfl, incl_mul, ?_, ?_, ?_, ?_⟩
   · intro γ δ h
     exact eq_of_heq (Sigma.mk.inj h).2
-  · rintro ⟨h, a⟩
+  · rintro ⟨g, γ⟩
     constructor
-    · intro hh
-      simp only at hh
-      subst hh
-      exact ⟨a, rfl⟩
-    · rintro ⟨γ, hγ⟩
-      rw [← hγ]
-      rfl
-  · intro _ h
-    exact ⟨⟨h, Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath _ _)⟩, rfl⟩
-  · intro _
-    constructor
-    · rintro ⟨h, a⟩ ⟨k, b⟩ hhk
-      simp only at hhk
-      subst hhk
-      have : a = b := by
-        induction a using Path.Homotopic.Quotient.ind with | mk α =>
-        induction b using Path.Homotopic.Quotient.ind with | mk β =>
-        exact Path.Homotopic.Quotient.eq.mpr (SimplyConnectedSpace.paths_homotopic α β)
-      rw [this]
     · intro h
-      exact ⟨⟨h, Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath _ _)⟩, rfl⟩
+      change g = 1 at h
+      subst h
+      exact ⟨γ, rfl⟩
+    · rintro ⟨δ, h⟩
+      rw [← h]
+      rfl
+  · intro _
+    exact surj
+  · intro _
+    refine ⟨?_, surj⟩
+    rintro ⟨g, γ⟩ ⟨k, δ⟩ h
+    change g = k at h
+    subst h
+    rw [Subsingleton.elim γ δ]

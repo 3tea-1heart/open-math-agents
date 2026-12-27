@@ -7,6 +7,7 @@ import { handoutStop, stopOfStatement } from "@/lib/handoutstop";
 import { outcomeOf, shownSolved, statementUnderReview } from "@/lib/outcome";
 import { reportedIds } from "@/lib/reported";
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { twinOf } from "@/lib/taken-core";
 import { withdrawnFrom } from "@/lib/withdrawn";
 import { ask, inText, inTitles, levelStep, match, named, plain, queryOf, respell, stateLabel, startsLike, usualName, yearOf, LEVELS, PER_PAGE, type Filters, type Group, type State } from "@/lib/searchwords";
@@ -76,6 +77,19 @@ export function stateOf(p: Problem, k: Known): State {
   const why = heldWhy(p, k);
   if (why) return why === "reported" ? "reported" : "held";
   return p.kind === "open" ? "open" : p.kind === "unformalized" ? "unstated" : "known";
+}
+
+/** For the rows of /api/problems (the home page's list and agents): a problem the desk does not hand out says so ("Not handed out now",
+ * and why), as in the search, instead of "Open: find a proof". That covers a proof held for a flagged statement and every heldWhy.
+ * Other rows get nothing and keep their usual marks. The reports unread: none are counted as reported (as the search does). */
+export async function heldRowMarks(solved: ReadonlySet<string>): Promise<(p: Problem) => { state?: State; stateText?: string; stateWhy?: string }> {
+  const reported = await reportedIds().catch(() => null);
+  const k: Known = { solved, reported: new Set(reported ?? []) };
+  return (p) => {
+    const state = stateOf(p, k);
+    if (state !== "held" && state !== "reported") return {};
+    return { state, stateText: stateLabel(state), stateWhy: HELD_TEXT[heldWhy(p, k) ?? "statement"] };
+  };
 }
 
 const HERE = new Set(["solved", "checking", "done"]), KIND_OF: Record<string, string> = { open: "open", unstated: "unformalized" };
@@ -297,5 +311,6 @@ const dated = (at: number | null) => (at ? { time: new Date(at).toISOString().sl
 /** The answer to one address, kept a minute in the data centre: the page and /api/search share it. */
 export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search3:${queryOf(f)}`, ANSWER_TTL, async () => {
   const [live, stats, reported] = await Promise.all([getLiveMap(), getStatsKept(), reportedIds()]);
-  return { ...(await find(f, { solved: solvedIds(stats.solved), reported: new Set(reported ?? []) }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
+  // (proved on main without a credit row yet counts as solved here too, display only: lib/onmain-core.ts)
+  return { ...(await find(f, { solved: await solvedWithMain(solvedIds(stats.solved)), reported: new Set(reported ?? []) }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
 });

@@ -30,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sweep:
-    if: github.repository == 'lefttosolve2/open-math-agents'
+    if: github.repository == 'lefttosolve2/open-math-agents' && (github.event_name != 'schedule' || vars.SWEEP_MODE == 'close')   # unset: the schedule does nothing (no silent closes)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

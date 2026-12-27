@@ -25,6 +25,7 @@ import { csLeanRows } from "./cs_lean_rows.mjs";
 import { chemistryRows } from "./chemistry_rows.mjs";
 import { neurologyRows } from "./neurology_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
+import { correctionId } from "../lib/corrections.ts";
 import { pauseOn, seenBefore, unreadDigits } from "./unread.mjs";
 import { readingEnabled } from "./reading-enabled.mjs";
 
@@ -258,6 +259,26 @@ const LISTED_OPEN = new Set(all.filter((p) => p.kind === "open" || p.kind === "u
 const rw = applyRewrites(new Set([...core, ...mo, ...all].filter((p) => LISTED_OPEN.has(p.id))), REWRITES);
 console.log(`rewritten statements: ${rw.applied} applied, ${rw.stale} stale (source changed, original kept), ${REWRITES.size} entries`);
 
+// Inherit the processed parent, including its difficulty and kind. Only the ID and Lean target change.
+// Numeric order matters once a chain reaches c10. With no correction files this changes no output.
+const correctionRows = Object.keys(statements).filter(id => statements[id].corrects && correctionId(id)).sort((a, b) => correctionId(a).k - correctionId(b).k);
+const inherited = new Map(all.map(p => [p.id, p]));
+const inheritedDetails = new Map(core.map(p => [p.id, p]));
+for (const id of correctionRows) {
+  const { parent } = correctionId(id), st = statements[id], p = inherited.get(parent);
+  if (st.corrects !== parent || !statements[parent] || !p) throw new Error(`${id}: missing correction parent ${parent}`);
+  // (the base is never an edition: a second -c on an edition is refused, as tools/lint.py refuses it)
+  if (correctionId(id).k === 2 && statements[parent].corrects) throw new Error(`${id}: corrects an edition (${parent}); use the next number of its chain`);
+  if (inherited.has(id)) throw new Error(`${id}: correction ID already has a catalogue entry`);
+  const target = { id, decl: st.decl, module: st.module, lean: st.lean, file: st.file, formalizedHere: true };
+  const row = { ...p, ...target }, detail = { ...inheritedDetails.get(parent), ...target };
+  core.push(detail);
+  all.push(row);
+  inherited.set(id, row);
+  inheritedDetails.set(id, detail);
+  if (WAS[parent]) WAS[id] = WAS[parent];
+}
+
 // Same TeX → Unicode as lib/texplain.ts, for the one-line excerpt kept in memory.
 const TEX = {
   mathbb: "", mathbf: "", mathrm: "", mathcal: "", operatorname: "", text: "", textrm: "", textit: "", textbf: "", mathfrak: "", mathsf: "", boldsymbol: "", displaystyle: "", textstyle: "",
@@ -365,6 +386,7 @@ function unreadHere() {
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
+  ...(correctionRows.length ? { corrections: correctionRows } : {}),
   // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
   ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
   // the Lean statements that still have to be read against their source, one digit per row (scripts/unread.mjs)

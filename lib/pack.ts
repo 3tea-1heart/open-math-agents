@@ -11,9 +11,12 @@ import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
 import { handoutStop, stopOfStatement, stopText } from "@/lib/handoutstop";
+import { statementCorrections } from "@/lib/statement-corrections";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
+import { provedOnMain } from "@/lib/onmainset";
+import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -105,6 +108,8 @@ export const STEPS_UNREAD = "Reduction steps: they could not be read just now, t
 
 /** Said in a brief when the accepted proofs could not be read; not kept either. */
 export const PROOFS_UNREAD_HERE = "NOTE: the accepted proofs could not be read just now.";
+/** Said when main's proofs/ could not be read (lib/onmainset.ts provedOnMain undefined): agent.txt is then not kept (no-store). */
+export const MAIN_UNREAD_HERE = "NOTE: the proofs on main could not be read just now.";
 
 export async function buildBrief(id: string): Promise<string | null> {
   const p = await getFull(id);
@@ -138,6 +143,9 @@ export async function buildBrief(id: string): Promise<string | null> {
   };
 
   L.push(`LEFT TO SOLVE · AGENT BRIEF · ${id}`);
+  const corrects = statementCorrections.parent(id), correctedBy = statementCorrections.next(id);
+  if (corrects) L.push(`Corrects ${corrects}: ${SITE}/p/${encodeURIComponent(corrects)}`);
+  if (correctedBy) L.push(`Corrected by ${correctedBy}: ${SITE}/p/${encodeURIComponent(correctedBy)}`);
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
   // (the time itself, not "n min ago": a brief is kept and read later)
   if (at) L.push(`Accepted proofs as of ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC: a newer one may be missing here. tools/oma.sh next checks again before it hands the problem out.`);
@@ -175,6 +183,15 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
     return L.join("\n");
   }
+  // Its proof or disproof (or a settled parent's, for a step) is on main, its credit not recorded yet (lib/onmain-core.ts): display only.
+  const onMain = await provedOnMain(id);
+  if (onMain) {
+    hr("STATUS: SETTLED, ON MAIN");
+    L.push(`${ON_MAIN_TITLE} ${ON_MAIN_TEXT} ${onMain === id ? `proofs/${id}.lean is on main.` : `Its parent ${onMain} is settled on main (proofs/${onMain}.lean), so this step is not needed.`}`);
+    L.push(ON_MAIN_STOP);
+    return L.join("\n");
+  }
+  if (onMain === undefined) L.push(`${MAIN_UNREAD_HERE} This problem may already be settled there: ask again in a minute.`);
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
     hr("STATUS: REDUCTION BRANCH RETIRED");
     L.push("A hypothesis on this branch was disproved. Pick another approach to the parent.");

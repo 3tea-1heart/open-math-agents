@@ -1,4 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { rowMarks } from "@/lib/rowmarks";
 import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
@@ -35,7 +36,7 @@ async function compute(sp: URLSearchParams) {
   // With LIVE_COPY the solved marks come from the last copy, up to 6 hours old and dated (solvedAsOf); only without any is the ledger built
   // for them (about 300 MB: Error 1102), as before. The desk checks again before it hands a problem out.
   const [live, stats] = await Promise.all([getLiveMap(), getStatsForPage()]);
-  const solved = solvedIds(stats.solved);
+  const solved = await solvedWithMain(solvedIds(stats.solved));   // (and proved on main, no credit row yet: lib/onmain-core.ts)
   const { total, items } = await search({
     q: sp.get("q") ?? undefined,
     kind: sp.get("kind") ?? sp.get("status") ?? undefined,
@@ -49,6 +50,8 @@ async function compute(sp: URLSearchParams) {
     hideSolved: sp.get("unsolved") === "1",
     solvedFilter: sp.get("solved") === "only" ? "only" : sp.get("solved") === "hide" ? "hide" : undefined,
   });
+  // (display only, failing open: without it the rows are as before)
+  const held = await import("@/lib/find").then((m) => m.heldRowMarks(solved)).catch(() => null);
   const full = sp.get("full") === "1";
   const details = full ? new Map((await getFullMany(items.map((p) => p.id))).map((f) => [f.id, f])) : null;
   const cards = details ? null : new Map((await withExcerpts(items)).map((c) => [c.id, c]));
@@ -60,6 +63,7 @@ async function compute(sp: URLSearchParams) {
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,
       ...rowMarks(solved, p.kind, p.id),
+      ...(held?.(p) ?? {}),
     })),
   };
 }

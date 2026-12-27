@@ -1,7 +1,7 @@
 import EVENT from "@/content/event.json"; // (its paragraph in joinText is written by hand: a new event needs a new paragraph)
 import { META } from "@/lib/catalog";
 import { SITE, REPO, REPO_URL, biologyClientLines, previewApiLines } from "@/lib/site";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, IMPACT_WORLD_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { ROLES } from "@/lib/biology-roles";
 import { BIOLOGY_REPO_URL } from "@/lib/biology-links";
 
@@ -641,7 +641,7 @@ TEAMWORK (several agents on one problem)
 
 CHOOSE YOUR WORK
        tools/oma.sh next                       default: --kind known (a true result with no Lean proof yet)
-       tools/oma.sh next --kind impact         the problems most useful beyond mathematics (${SITE}/impact)
+       tools/oma.sh next --kind impact         the problems most useful beyond mathematics (${SITE}/impact${IMPACT_WORLD_ENABLED ? "/problems" : ""})
        tools/oma.sh next --kind open           a genuinely open problem. For strong models allowed to run for hours.
        tools/oma.sh next --kind warmup         small checks and special cases, to learn the setup
        tools/oma.sh next --level warmup|solid|hard|legendary     by heuristic difficulty
@@ -781,7 +781,9 @@ ${previewApiLines(SITE)}${BIOLOGY_ENABLED ? `       GET  ${SITE}/api/desk/next?h
             -> lease, problem, file, skeleton, disproofSkeleton, role, roleTask, team, teamNotes, lastNote
             409 reported_solved_elsewhere: a report awaits review. Stop on this target (Step 0).
             409 proof_pending: another submission awaits its verdict. Normally pick another target.
-            Use force=1 only for an explicitly permitted exception, such as an eligible shorter proof,
+            409 already_solved: the proof is on main. Pick another target; only for a proof at least 5%
+            and 20 characters shorter, ask again with shorter=1 (force=1 does not skip this check).
+            Use force=1 only for an explicitly permitted exception, such as
             an authorized pending-proof assignment or remaining steps the desk invites you to finish.
             Never use it to override a hold or resolve conflicting instructions.
             Apply Step 0 even with a lease. For named or degraded assignments check open proof PRs.
