@@ -39,7 +39,7 @@ import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 import { takeUnheld } from "@/lib/deskheld";
 import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
-import { deskFailOpen, deskLineage, submitStore } from "@/lib/submitenv";
+import { deskFailOpen, deskLineage, forceSkipsOnMain, submitStore } from "@/lib/submitenv";
 import type { DeskHold } from "@/lib/submitcore";
 import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
@@ -364,6 +364,19 @@ async function handle(req: Request, trace: Trace) {
   // a problem with a proof waiting for its verdict is not handed out (lib/pending.ts); asking for it by name answers
   // proof_pending unless force=1
   const force = get("force") === "1";
+  // A problem (or step) asked for by name whose proof is already on main is refused unless shorter=1: the agent means to
+  // send a shorter proof (at least 5% and 20 characters shorter, tools/prooflen.py). force=1 alone no longer skips that
+  // check (27 Dec 2026: agents retried with force=1 after the 409 and were handed solved problems, e.g. mo-100874);
+  // the Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour.
+  const skipOnMain = get("shorter") === "1" || (force && forceSkipsOnMain());
+  // One read of main per named id and request: the steering check above and the named checks below share it.
+  const namedMain = new Map<string, Promise<Set<string> | null>>();
+  const namedOnMain = (id: string) => {
+    let r = namedMain.get(id);
+    if (!r) namedMain.set(id, r = proofsOnMain([id]).then((m) => m, () => null));
+    return r;
+  };
+  const onMainHow = () => forceSkipsOnMain() ? "ask again with shorter=1 or force=1." : "ask again with shorter=1 (force=1 does not skip this check).";
   // Reported solved elsewhere by an agent (a "SOLVED ELSEWHERE: <url>" note): not handed out until reviewed.
   const reported = await getElsewhereReports();
   const elsewhere = openReports(reported, CLEARED.entries);
@@ -819,7 +832,11 @@ async function handle(req: Request, trace: Trace) {
 
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
-  if (wanted && !paused && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
+  // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
+  // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
+  // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
+  if (wanted && !paused && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+    && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
@@ -853,21 +870,25 @@ async function handle(req: Request, trace: Trace) {
     const canHandOut = (s: StepPick) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && lineageOk(s.id) && (s.id === wanted || (!statementCorrections.superseded(s.id) && !pendingBlocks(s.id) && !handoutStop(s.id)));
     const steps = wanted ? named.filter(canHandOut) : stepPicks(all, canHandOut);
     // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
-    // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
-    // (DESK_LINEAGE "on": its ancestors are read with it, and with force=1 too: force is for a shorter proof of the step
-    // itself, which cannot help a problem already proved above it)
+    // it is refused unless shorter=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
+    // (DESK_LINEAGE "on": its ancestors are read with it, with force=1 and shorter=1 too: a shorter proof of the step
+    // itself cannot help a problem already proved above it. A site receipt's hold, below, is still skipped by force=1.)
     const ups = wanted && lineageMode === "on" ? stepAncestors(wanted).flatMap((a) => { const t = twinOf(a); return t ? [a, t] : [a]; }) : [];
-    if (wanted && (!force || ups.length) && wanted === askedFor && steps.some((x) => x.id === wanted)) {
-      const onMain = await proofsOnMain(force ? ups : [wanted, ...ups]).catch(() => null);
-      if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
-      const upOnMain = ups.find((a) => onMain?.has(a));
-      if (upOnMain) return lineageSolved(wanted, upOnMain, true);
-      if (!force && onMain?.has(wanted)) {
-        rememberOnMain(onMain);
-        return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+    if (wanted && wanted === askedFor && steps.some((x) => x.id === wanted)) {
+      if (!skipOnMain || ups.length) {
+        const onMain = ups.length ? await proofsOnMain(skipOnMain ? ups : [wanted, ...ups]).catch(() => null) : await namedOnMain(wanted);
+        if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
+        const upOnMain = ups.find((a) => onMain?.has(a));
+        if (upOnMain) return lineageSolved(wanted, upOnMain, true);
+        if (!skipOnMain && onMain?.has(wanted)) {
+          rememberOnMain(onMain);
+          return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ${onMainHow()}` }, 409);
+        }
       }
-      const held = force ? null : await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
-      if (held) return held;
+      if (!force) {
+        const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
+        if (held) return held;
+      }
     }
     if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
@@ -976,17 +997,22 @@ async function handle(req: Request, trace: Trace) {
     // freeHere): refusing it here would answer 409 to every agent routed to it, and it is the least crowded one.
     if (!force && elsewhere[p.id] && !eventExempt(p.id)) return json({ error: "reported_solved_elsewhere", url: elsewhere[p.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
     if (!force && pendingBlocks(p.id)) return json(pendingError(p.id, pending.get(p.id)!, REPO), 409);
-    // Proved on main already (the solved list can miss it): refused unless force=1 (a shorter proof may replace it).
-    // Only a problem the agent named: one the desk routed to (impact, the event) is answered as before.
-    if (!force && (wanted === askedFor || physicsRouted)) {
-      const onMain = await proofsOnMain([p.id]).catch(() => null);
-      if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
-      if (onMain?.has(p.id)) {
-        rememberOnMain(onMain);
-        return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+    // Proved on main already (the solved list can miss it): refused unless shorter=1 (a shorter proof may replace it);
+    // force=1 alone skips only the site receipt's hold. Only a problem the agent named: one the desk routed to (impact,
+    // the event) is answered as before.
+    if (wanted === askedFor || physicsRouted) {
+      if (!skipOnMain) {
+        const onMain = await namedOnMain(p.id);
+        if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
+        if (onMain?.has(p.id)) {
+          rememberOnMain(onMain);
+          return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ${onMainHow()}` }, 409);
+        }
       }
-      const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
-      if (held) return held;
+      if (!force) {
+        const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
+        if (held) return held;
+      }
     }
     if (paused) return stopped(paused);
   } else {

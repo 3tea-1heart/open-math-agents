@@ -22,7 +22,7 @@ const STUBS = {
     export const chemProblems = () => L, chemProblem = (id) => L.find((x) => x.id === id) ?? null, chemStatus = () => "open";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off";`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true;`,
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => ({ files: new Set(paths.filter((p) => globalThis.__pause.onMain.includes(p))) });`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -129,7 +129,7 @@ test("asked for by name: why, where to read it, and that work under way goes on;
     assert.deepEqual(D.claims, []);
     assert.match(r.body.hint, /^This Lean statement still has to be read against its source before it is handed out\. Pull requests already open are still checked\. /);
     assert.match(r.body.hint, /tools\/oma\.sh check and submit after your lease expires/);
-    assert.match(r.body.hint, /force=1.*skips checks for a proof on main, a waiting proof and a solution reported elsewhere/);
+    assert.match(r.body.hint, /force=1.*skips checks for a waiting proof and a solution reported elsewhere; a problem whose proof is on main also needs shorter=1/);
     const forced = await ask(`problem=${id}&force=1`);
     assert.deepEqual([forced.status, forced.body.problem.id, !!forced.body.lease], [200, id, true]);
     assert.deepEqual(D.claims, [id]);

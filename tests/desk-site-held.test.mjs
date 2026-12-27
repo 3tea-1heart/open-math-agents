@@ -46,7 +46,7 @@ const STUBS = {
         return { rows: [...q().flatMap(([, e]) => (Array.isArray(e) ? e : [e])), ...(S().longRows ?? [])]
         .filter((e) => !e.accepted && !e.checked && e.receivedAt >= since && e.receivedAt < before).map((e) => ({ handle: e.handle, seq: e.seq })), truncated: false }; }),
     }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true,
-    siteHoldLong = () => (["on", "count"].includes(S().longHold) ? S().longHold : "off"), deskLineage = () => "off";`,
+    siteHoldLong = () => (["on", "count"].includes(S().longHold) ? S().longHold : "off"), deskLineage = () => "off", forceSkipsOnMain = () => S().forceSkipsOnMain === true;`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();
     export const inBackground = (p, label) => { globalThis.__deskStub.background = (globalThis.__deskStub.background ?? 0) + 1; };`,
   "@/lib/acceptholds": `export const acceptHolds = () => (globalThis.__deskStub.accHang ? new Promise(() => {}) : Promise.resolve(globalThis.__deskStub.acc !== false));`,
@@ -382,8 +382,8 @@ test("request time: problems the handle already holds, drawn again and again (ta
   assert.equal(r.log[0].claims, r.claims.length);
 });
 
-test("request time: no claim starts after 20 s even when nothing but the claim is left (force=1 reads neither the index nor the queue)", async () => {
-  const r = await timed(`problem=${A}&force=1`, () => reset({}, { statsDelay: 20_500 }));
+test("request time: no claim starts after 20 s even when nothing but the claim is left (force=1 with shorter=1 reads neither the index nor the queue)", async () => {
+  const r = await timed(`problem=${A}&force=1&shorter=1`, () => reset({}, { statsDelay: 20_500 }));
   assert.equal(r.status, 503, `${r.status} at ${r.ms} ms`);
   assert.equal(r.body.error, "desk_out_of_time");
   assert.equal(r.claims.length, 0);

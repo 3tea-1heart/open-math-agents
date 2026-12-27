@@ -200,6 +200,9 @@ export default defineConfig({
       // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
       // deploy (--force) replaces variables set in the dashboard.
       DESK_FAIL_OPEN: bindings.text("0"),
+      // A problem asked for by name whose proof is on main is handed out only with shorter=1 (27 Dec 2026); "1" brings
+      // back the old behaviour, where force=1 alone was enough. Declared for the same reason as DESK_FAIL_OPEN.
+      DESK_FORCE_SKIPS_ON_MAIN: bindings.text("0"),
       // The desk's choice puts last what a handle released in the last 7 days and what many handed back without progress
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
