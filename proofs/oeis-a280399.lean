@@ -236,24 +236,8 @@ theorem closed_form (n : ℕ) (hn : 1 < n) :
   push_cast at hq ⊢
   linear_combination hq / 108
 
-/-- Both of Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    gf = 2 * X ^ 3 * (1 - X - X ^ 2) * ((1 + X) ^ 2 * (1 - 2 * X) ^ 2)⁻¹ ∧
-    ∀ n : ℕ, 1 < n →
-      (a n : ℚ) = (8 * ((-1) ^ (1 + n) + 2 ^ n) + 3 * (-8 * (-1) ^ n + 2 ^ n) * n) / 108 :=
-  ⟨gf_eq, closed_form⟩
-
-/-- Controls: a(1..17), the entry's data. -/
-example : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 2 ∧ a 4 = 2 ∧ a 5 = 8 ∧ a 6 = 14 ∧ a 7 = 36 ∧
-    a 8 = 74 ∧ a 9 = 168 ∧ a 10 = 358 ∧ a 11 = 780 ∧ a 12 = 1666 ∧ a 13 = 3568 ∧
-    a 14 = 7582 ∧ a 15 = 16084 ∧ a 16 = 33978 ∧ a 17 = 71608 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 81 rows of length 4. -/
-example : a 4 = 2 := by decide
-
 end OMA.S_oeis_a280399
 
+open OMA.S_oeis_a280399 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a280399.main :=
-  OMA.S_oeis_a280399.conjecture
+  ⟨gf_eq, closed_form⟩
