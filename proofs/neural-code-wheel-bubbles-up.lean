@@ -2,8 +2,49 @@ import OMAStatements.S_neural_code_wheel_bubbles_up
 import Mathlib
 
 namespace OMA_H_O
-open OMA.S_neural_code_wheel_bubbles_up
 open scoped RealInnerProductSpace
+
+/-- The exact membership patterns of the regions, including that of a point
+outside all regions when the empty word belongs to the code. -/
+def Realizes {n d : ℕ} (C : Set (Finset (Fin n)))
+    (U : Fin n → Set (EuclideanSpace ℝ (Fin d))) : Prop :=
+  ∀ σ : Finset (Fin n), σ ∈ C ↔
+    ∃ x : EuclideanSpace ℝ (Fin d), ∀ i, x ∈ U i ↔ i ∈ σ
+
+/-- The intersection of the regions indexed by a subset of neurons.
+The empty intersection is the whole space. -/
+def region {n d : ℕ} (U : Fin n → Set (EuclideanSpace ℝ (Fin d))) (σ : Finset (Fin n)) :
+    Set (EuclideanSpace ℝ (Fin d)) :=
+  {x | ∀ i ∈ σ, x ∈ U i}
+
+/-- Conditions W(i), W(ii) and W(iii) of Definition 3.1 of Ruys de Perez et al.
+The segment condition is conditional on convexity of four particular intersections. -/
+def IsWheelOf {n d : ℕ} (U : Fin n → Set (EuclideanSpace ℝ (Fin d)))
+    (a b c t : Finset (Fin n)) : Prop :=
+  let A := region U a
+  let B := region U b
+  let D := region U c
+  let T := region U t
+  let core := A ∩ B ∩ D
+  (A ∩ B = core ∧ A ∩ D = core ∧ B ∩ D = core ∧ core.Nonempty) ∧
+  core ∩ T = ∅ ∧
+  (Convex ℝ T → Convex ℝ (A ∩ T) → Convex ℝ (B ∩ T) → Convex ℝ (D ∩ T) →
+    ∃ x ∈ A ∩ T, ∃ y ∈ D ∩ T, (segment ℝ x y ∩ (B ∩ T)).Nonempty)
+
+/-- A wheel of the code must work for every realization by open sets.
+The realization itself need not be convex. -/
+def IsWheel {n : ℕ} (C : Set (Finset (Fin n))) (a b c t : Finset (Fin n)) : Prop :=
+  ∀ (d : ℕ) (U : Fin n → Set (EuclideanSpace ℝ (Fin d))),
+    (∀ i, IsOpen (U i)) → Realizes C U → IsWheelOf U a b c t
+
+/-- A facet of the neural complex is an inclusion-maximal word of the code. -/
+def IsFacet {n : ℕ} (C : Set (Finset (Fin n))) (F : Finset (Fin n)) : Prop :=
+  F ∈ C ∧ ∀ c ∈ C, F ⊆ c → c = F
+
+/-- Membership in the rim is equivalent to membership in every selected facet. -/
+def IsMaxIntersection {n : ℕ} (C : Set (Finset (Fin n))) (t : Finset (Fin n)) : Prop :=
+  ∃ S : Finset (Finset (Fin n)), 2 ≤ S.card ∧ (∀ F ∈ S, IsFacet C F) ∧
+    ∀ j, j ∈ t ↔ ∀ F ∈ S, j ∈ F
 
 abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
 
@@ -440,12 +481,28 @@ lemma facet_not_rim {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c
   rw [Set.eq_empty_iff_forall_notMem] at h2
   exact h2 x ⟨⟨⟨hx.1, fun i hi => hx.2 i (hb hi)⟩, fun i hi => hx.2 i (hd hi)⟩, hx.2⟩
 
-end OMA_H_O
+lemma region_eq {n d : ℕ} (U : Fin n → Set (E d)) (σ : Finset (Fin n)) :
+    OMA.S_neural_code_wheel_bubbles_up.region U σ = region U σ := by
+  ext x; simp [region, OMA.S_neural_code_wheel_bubbles_up.region]
 
-open OMA_H_O OMA.S_neural_code_wheel_bubbles_up in
-theorem OMA.solution : type_of% @OMA.S_neural_code_wheel_bubbles_up.main := by
+/-- The wheels of the statement are the wheels used here. -/
+lemma isWheel_iff {n : ℕ} (C : Finset (Finset (Fin n))) (a b c t : Finset (Fin n)) :
+    OMA.S_neural_code_wheel_bubbles_up.IsWheel C a b c t ↔
+      IsWheel (C : Set (Finset (Fin n))) a b c t := by
+  have key : ∀ (d : ℕ) (U : Fin n → Set (E d)),
+      OMA.S_neural_code_wheel_bubbles_up.IsWheelOf U a b c t ↔ IsWheelOf U a b c t := by
+    intro d U
+    simp only [OMA.S_neural_code_wheel_bubbles_up.IsWheelOf, IsWheelOf, region_eq, and_imp]
+  constructor
+  · exact fun h d U hU hR => (key d U).1 (h d U ⟨hU, fun σ => by simpa using hR σ⟩)
+  · exact fun h d U hR => (key d U).2 (h d U hR.1 fun σ => by simpa using hR.2 σ)
+
+/-- The conjecture for the definitions above. -/
+theorem bubbles {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C)
+    (h : ∃ a b c t : Finset (Fin n), IsWheel C a b c t) :
+    ∃ a b c t : Finset (Fin n), IsWheel C a b c t ∧ IsMaxIntersection C t := by
   classical
-  rintro n C h0 ⟨a, b, c, t, hw⟩
+  obtain ⟨a, b, c, t, hw⟩ := h
   obtain ⟨U, hU, hR, -⟩ := slabs C h0
   have h1 := hw 2 U hU hR
   have ht : t.Nonempty := by
@@ -496,3 +553,17 @@ theorem OMA.solution : type_of% @OMA.S_neural_code_wheel_bubbles_up.main := by
       ext j; simp [ht', hF]
     rw [this] at hw'
     exact facet_not_rim h0 hF1.1 (ht.mono hF1.2) hw'
+
+end OMA_H_O
+
+open OMA_H_O in
+theorem OMA.solution : type_of% @OMA.S_neural_code_wheel_bubbles_up.main := by
+  rintro n C h0 ⟨a, b, c, t, hw⟩
+  obtain ⟨a', b', c', t', hw', S, hS, hF, ht⟩ := bubbles (C : Set (Finset (Fin n)))
+    (by simpa using h0) ⟨a, b, c, t, (isWheel_iff C a b c t).1 hw⟩
+  refine ⟨a', b', c', t', (isWheel_iff C a' b' c' t').2 hw', S, hS, fun F hFS => ?_, ?_⟩
+  · obtain ⟨h1, h2⟩ := hF F hFS
+    exact ⟨by simpa using h1, fun e he hle => (h2 e (by simpa using he) hle).le⟩
+  · ext j
+    rw [ht j, Finset.mem_inf]
+    rfl
