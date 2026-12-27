@@ -130,32 +130,18 @@ private lemma adjSum_eq_finset_sum (l : List ℕ) :
     adjSum l =
       ∑ k ∈ Icc 1 (l.length - 1),
         (1 : ℚ) / ((l.getD (k - 1) 0 : ℚ) * (l.getD k 0 : ℚ)) := by
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  simp only [Nat.add_sub_cancel, Nat.add_comm 1]
   induction l with
   | nil => simp [empty]
   | cons a t ih =>
     cases t with
     | nil => simp [single]
-    | cons b t' =>
-      simp only [more, List.length_cons, Nat.add_sub_cancel] at ih ⊢
-      have hsplit : Icc 1 (t'.length + 1) = insert 1 (Icc 2 (t'.length + 1)) := by
-        ext k; simp only [mem_Icc, mem_insert]; omega
-      rw [hsplit, Finset.sum_insert (by simp)]
-      simp only [Nat.sub_self, List.getD_cons_zero, List.getD_cons_succ]
-      congr 1
-      rw [ih]
-      refine Finset.sum_nbij (fun k => k + 1) ?_ ?_ ?_ ?_
-      · intro k hk; simp only [mem_Icc] at hk ⊢; omega
-      · intro k₁ _ k₂ _ heq; dsimp only at heq; omega
-      · intro k hk
-        simp only [Finset.mem_coe, mem_Icc] at hk
-        exact ⟨k - 1, Finset.mem_coe.mpr (mem_Icc.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
-      · intro k hk
-        simp only [mem_Icc] at hk
-        have hk1 : k + 1 - 1 = k := by omega
-        rw [hk1]
-        rcases Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0) with ⟨j, rfl⟩
-        simp
-
+    | cons b t =>
+      simp only [List.length_cons, Nat.add_sub_cancel] at ih ⊢
+      rw [more, ih, sum_range_succ']
+      rw [add_comm]
+      simp only [List.getD_cons_zero, List.getD_cons_succ]
 
 private theorem base (n : ℕ) (lo : 5<n) : ∃ l, Valid l n := by
   by_cases h : 12≤n

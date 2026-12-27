@@ -570,66 +570,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a233083.main := by
     intro k
     exact_mod_cast hk k
   refine ⟨?_, ?_⟩
-  · obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, ∀ n, f n = if n = 0 then (0 : ℚ) else (a n : ℚ) :=
-      ⟨_, fun _ => rfl⟩
-    have hfun : (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = f :=
-      funext fun n => (hf n).symm
-    have f0 : f 0 = 0 := by rw [hf, if_pos (rfl : (0 : ℕ) = 0)]
-    have f1 : f 1 = 3 := by
-      rw [hf, if_neg (show ¬ ((1 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v1
-    have f2 : f 2 = 14 := by
-      rw [hf, if_neg (show ¬ ((2 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v2
-    have f3 : f 3 = 95 := by
-      rw [hf, if_neg (show ¬ ((3 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v3
-    have frec : ∀ k, f (k + 4) = 8 * f (k + 3) - 7 * f (k + 2) := by
-      intro k
-      rw [hf, hf, hf, if_neg (show ¬ (k + 4 = 0) by omega), if_neg (show ¬ (k + 3 = 0) by omega),
-        if_neg (show ¬ (k + 2 = 0) by omega)]
-      have q4 := hq (k + 2)
-      have q3 := hq (k + 1)
-      have q2 := hq k
-      rw [show k + 2 + 2 = k + 4 by omega] at q4
-      rw [show k + 1 + 2 = k + 3 by omega] at q3
-      linear_combination (1 / 2 : ℚ) * q4 - 4 * q3 + (7 / 2 : ℚ) * q2
-    rw [show PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = PowerSeries.mk f
-      from congrArg PowerSeries.mk hfun]
-    have e : PowerSeries.mk f * ((1 - PowerSeries.X) * (1 - 7 * PowerSeries.X)) =
-        PowerSeries.mk f
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 * (PowerSeries.mk f * PowerSeries.X ^ 1)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7 * (PowerSeries.mk f * PowerSeries.X ^ 2) := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7]
-      ring
-    have e2 : (PowerSeries.X * (3 - 10 * PowerSeries.X + 4 * PowerSeries.X ^ 2) :
-        PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3
-          - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10
-          + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    rw [e, e2]
-    ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C]
-    rcases Nat.lt_or_ge n 4 with hn | hn
-    · interval_cases n
-      · norm_num [f0]
-      · norm_num [f0, f1]
-      · norm_num [f0, f1, f2]
-      · norm_num [f1, f2, f3]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      rw [if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 3 ≤ k + 4 by omega),
-        if_neg (show ¬ (k + 4 - 1 = 0) by omega), if_neg (show ¬ (k + 4 - 2 = 0) by omega),
-        if_neg (show ¬ (k + 4 - 3 = 0) by omega),
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, frec k]
-      ring
+  · ring_nf
+    ext (_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, v1, v2, v3] <;> norm_num
+    linear_combination (hq (k + 2) - 8 * hq (k + 1) + 7 * hq k) / 2
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
     have h := hq k

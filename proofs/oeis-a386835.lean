@@ -47,11 +47,7 @@ lemma euler (a b : ℕ) (A B Z c R : PowerSeries ℤ)
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, hb, derivative_one] at h
     linear_combination Z * h - derivative ℤ Z * hz
   have dp (k : ℕ) : derivative ℤ (Z^k) = k * c * Z^(k+1) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, dz, ih, Nat.cast_succ]
-      ring
+    cases k <;> simp [Derivation.leibniz_pow, dz, smul_eq_mul] <;> ring
   let f := A^(a+1) * Z^b * R
   have h : coeff (b+1) (X * derivative ℤ f - C (↑(b+1 : ℕ) : ℤ) * f) = 0 := by
     rw [map_sub, coeff_succ_X_mul, coeff_derivative, coeff_C_mul]
@@ -72,12 +68,8 @@ lemma shift (d r n j : ℕ) (A B Z : PowerSeries ℤ) (hz : B * Z = 1)
     coeff n (A^(2*(n-r)+d) * Z^n * (X^j * A^(2*(r-j)) * B^j)) =
       coeff (n-j) (A^(2*(n-j)+d) * Z^(n-j)) := by
   have h : Z^n * B^j = Z^(n-j) := by
-    calc
-      _ = Z^(n-j) * (B * Z)^j := by
-        rw [mul_pow, show Z^n = Z^(n-j) * Z^j by
-          rw [← pow_add, Nat.sub_add_cancel (hj.trans hr)]]
-        ring
-      _ = _ := by simp [hz]
+    rw [show Z^n = Z^(n-j) * Z^j by rw [← pow_add, Nat.sub_add_cancel (hj.trans hr)],
+      mul_assoc, ← mul_pow, mul_comm Z, hz, one_pow, mul_one]
   rw [show A^(2*(n-r)+d) * Z^n * (X^j * A^(2*(r-j)) * B^j) =
     X^j * (A^(2*(n-r)+d + 2*(r-j)) * (Z^n * B^j)) by rw [pow_add]; ring,
     h, show 2*(n-r)+d+2*(r-j)=2*(n-j)+d by omega, coeff_X_pow_mul', if_pos (hj.trans hr)]
@@ -110,31 +102,21 @@ theorem three (n : ℕ) (hn : 2 ≤ n) :
     + C (-12*(n : ℤ)) * X
     + C (27*(n : ℤ)^2-27*(n : ℤ)+4) * X^2
   have hb : derivative ℤ B = - C (1 : ℤ) := by
-    dsimp only [B]
-    rw [map_sub, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
+    simp only [B, map_sub, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
     simp
   have he := euler (2*(n-2)+2) (n-1) A B Z (C 1) R (by simp [A]) hb hz
   have h1 : 1 ≤ n := by omega
   rw [Nat.sub_add_cancel h1] at he
-  have cert :
-      X * (((↑(2*(n-2)+2 : ℕ)+1 : PowerSeries ℤ) * B + C (1 : ℤ) * ((n-1 : ℕ) : PowerSeries ℤ) * A) * R
-        + A * B * derivative ℤ R) - (↑(n-1 : ℕ)+1 : PowerSeries ℤ) * A * B * R =
-        C (((n : ℤ)*((n : ℤ)-1)*(3*(n : ℤ)-4))) * T 0
-        + C ((-((n : ℤ)-1)*((n : ℤ)-2)*(21*(n : ℤ)-4))) * T 1
-        + C ((-4*(n : ℤ)*(3*(n : ℤ)-1)*(2*(n : ℤ)-1))) * T 2 := by
-    have dr : derivative ℤ R = C (-12*(n : ℤ)) + 2 * C (27*(n : ℤ)^2-27*(n : ℤ)+4) * X := by
-      dsimp only [R]
-      rw [map_add, map_add, derivative_C, Derivation.leibniz, Derivation.leibniz,
-        derivative_C, derivative_C, derivative_X, Derivation.leibniz_pow, derivative_X]
-      simp only [smul_eq_mul, nsmul_eq_mul]
-      norm_num
-      ring
-    rw [dr]
-    norm_num [A, B, R, T, Nat.cast_sub hn, Nat.cast_sub h1]
-    ring
-  rw [cert, mul_add P, mul_add P, map_add, map_add, term 0 (by decide),
-    term 1 (by decide), term 2 (by decide), Nat.sub_zero] at he
-  exact he
+  -- Direct coefficient comparison after collecting all three shifts.
+  -- Source: https://github.com/lefttosolve2/open-math-agents/blob/166cc28ec03fe711506a393a9827177612afcab0/proofs/oeis-a386863.lean#L120-L131
+  erw [← term 0 (by decide), ← term 1 (by decide), ← term 2 (by decide),
+    ← map_add, ← map_add, ← mul_add, ← mul_add]
+  refine Eq.trans ?_ he
+  congr 2
+  simp only [R, Derivation.map_add, Derivation.leibniz, Derivation.leibniz_pow,
+    derivative_C, derivative_X, smul_eq_mul, nsmul_eq_mul]
+  norm_num [A, B, T, Nat.cast_sub hn, Nat.cast_sub h1]
+  ring
 
 end OMA.GF386835
 

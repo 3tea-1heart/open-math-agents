@@ -487,48 +487,23 @@ lemma a8 : (a 8 : ℚ) = 12122 := by
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - X) ^ 3 * (1 - 2 * X)) =
       X * (125 - 319 * X + 89 * X ^ 2 + 323 * X ^ 3 - 307 * X ^ 4 + 76 * X ^ 5 - 3 * X ^ 6 + X ^ 7) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) ^ 3 * (1 - 2 * X)) = A - C (5 : ℚ) * (A * X ^ 1) + C (9 : ℚ) * (A * X ^ 2) - C (7 : ℚ) * (A * X ^ 3) + C (2 : ℚ) * (A * X ^ 4) := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (X * (125 - 319 * X + 89 * X ^ 2 + 323 * X ^ 3 - 307 * X ^ 4 + 76 * X ^ 5 - 3 * X ^ 6 + X ^ 7) : ℚ⟦X⟧) = C (125 : ℚ) * X ^ 1 - C (319 : ℚ) * X ^ 2 + C (89 : ℚ) * X ^ 3 + C (323 : ℚ) * X ^ 4 - C (307 : ℚ) * X ^ 5 + C (76 : ℚ) * X ^ 6 - C (3 : ℚ) * X ^ 7 + X ^ 8 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_C, hA,
-    coeff_mk]
-  rcases Nat.lt_or_ge n 9 with hn | hn
-  · interval_cases n <;> norm_num only [a1, a2, a3, a4, a5, a6, a7, a8, if_true, if_false]
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 9 := ⟨n - 9, by omega⟩
-    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub]
-    linear_combination a_rec k
-
-def closed_Q (n : ℕ) : ℚ := 46 + 1443 * 2 ^ n / 32 + (13 * n) / 2 + (15 * n ^ 2) / 2
-
-lemma closed_Q_rec (m : ℕ) : closed_Q (m + 4) - 5 * closed_Q (m + 3) + 9 * closed_Q (m + 2) - 7 * closed_Q (m + 1) + 2 * closed_Q (m + 0) = 0 := by
-  unfold closed_Q
-  push_cast
-  ring
-
-lemma closed_key (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = closed_Q n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 9 with h | h
-    · interval_cases n <;> norm_num [closed_Q, a5, a6, a7, a8]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-      have h := a_rec m
-      simp (disch := omega) only [ih] at h
-      linear_combination h - closed_Q_rec (m + 5)
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      a1, a2, a3, a4, a5, a6, a7, a8] <;> norm_num
+  linear_combination a_rec k
 
 theorem closed : ∀ n : ℕ, 4 < n → (a n : ℚ) = 46 + 1443 * 2 ^ (n - 5) + (13 * n) / 2 + (15 * n ^ 2) / 2 := by
   intro n hn
-  rw [closed_key n (by omega)]
-  unfold closed_Q
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-  rw [show m + 5 - 5 = m by omega]
-  push_cast
-  ring
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases Nat.lt_or_ge n 9 with h | h
+    · interval_cases n <;> norm_num [a5, a6, a7, a8]
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+      have r := a_rec m
+      simp (disch := omega) only [ih] at r
+      simp at r ⊢
+      linear_combination r
 
 end OMA.S_oeis_a253226
 

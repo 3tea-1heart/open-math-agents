@@ -252,27 +252,11 @@ theorem gf_from_recur (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 1) (h2 : f 2 
     mk f * ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) ^ 2 * (1 - 5 * X)) =
       X * (1 - 16 * X + 103 * X ^ 2 - 346 * X ^ 3 + 656 * X ^ 4 - 710 * X ^ 5 +
         425 * X ^ 6 - 124 * X ^ 7) := by
-  set F := mk f
-  have denominator : F * ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) ^ 2 * (1 - 5 * X)) =
-      F - C 17 * (X ^ 1 * F) + C 118 * (X ^ 2 * F) -
-        C 434 * (X ^ 3 * F) + C 913 * (X ^ 4 * F) -
-        C 1097 * (X ^ 5 * F) + C 696 * (X ^ 6 * F) - C 180 * (X ^ 7 * F) := by
-    simp only [map_ofNat]
-    ring
-  have numerator : (X * (1 - 16 * X + 103 * X ^ 2 - 346 * X ^ 3 + 656 * X ^ 4 -
-      710 * X ^ 5 + 425 * X ^ 6 - 124 * X ^ 7) : PowerSeries ℚ) =
-      X ^ 1 - C 16 * X ^ 2 + C 103 * X ^ 3 - C 346 * X ^ 4 +
-        C 656 * X ^ 5 - C 710 * X ^ 6 + C 425 * X ^ 7 - C 124 * X ^ 8 := by
-    simp only [map_ofNat]
-    ring
-  rw [denominator, numerator]
-  ext n
-  simp only [F, map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 9 with h | h
-  · interval_cases n <;> norm_num [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    simp (disch := omega) [Nat.add_sub_assoc]
-    linear_combination hr m
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|m) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      h0, h1, h2, h3, h4, h5, h6, h7, h8] <;> norm_num
+  linear_combination hr m
 
 end A245159Algebra
 
@@ -299,14 +283,10 @@ private lemma closed_gf : mk closed * den = num := by
   ring
 
 lemma closed_from_gf
-    (h : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-        ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) ^ 2 * (1 - 5 * X)) =
-      X * (1 - 16 * X + 103 * X ^ 2 - 346 * X ^ 3 + 656 * X ^ 4 - 710 * X ^ 5 +
-        425 * X ^ 6 - 124 * X ^ 7)) :
+    (h : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * den = num) :
     ∀ n : ℕ, 1 < n →
       (a n : ℚ) = (-3375 - 525 * 2 ^ (4 + n) - 1300 * 3 ^ n + 3 * 5 ^ n
         + 100 * (297 + 9 * 2 ^ (2 + n) + 2 * 3 ^ n) * n) / 43200 := by
-  change mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * den = num at h
   have hden : den ≠ 0 := by
     intro hd
     simpa [den] using congrArg (constantCoeff (R := ℚ)) hd

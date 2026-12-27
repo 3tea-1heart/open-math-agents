@@ -50,11 +50,7 @@ lemma euler (a b m : ℕ) (A B Z t c R : PowerSeries ℤ)
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, hb, derivative_one] at h
     linear_combination Z * h - derivative ℤ Z * hz
   have dp (k : ℕ) : derivative ℤ (Z^k) = k * c * Z^(k+1) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, dz, ih, Nat.cast_succ]
-      ring
+    cases k <;> simp [Derivation.leibniz_pow, dz, smul_eq_mul] <;> ring
   let f := A^(a+1) * Z^b * R
   have h : coeff (m+1) (X * derivative ℤ f - C (↑(m+1 : ℕ) : ℤ) * f) = 0 := by
     rw [map_sub, coeff_succ_X_mul, coeff_derivative, coeff_C_mul]
@@ -75,13 +71,9 @@ lemma shift (u v d w n j : ℕ) (A B Z : PowerSeries ℤ) (hz : B * Z = 1)
     coeff n (A^(u*(n-2)+d) * Z^(v*n+w) * (X^j * A^(u*(2-j)) * B^(v*j))) =
       coeff (n-j) (A^(u*(n-j)+d) * Z^(v*(n-j)+w)) := by
   have h : Z^(v*n+w) * B^(v*j) = Z^(v*(n-j)+w) := by
-    calc
-      _ = Z^(v*(n-j)+w) * (B * Z)^(v*j) := by
-        have e : v*(n-j)+w+v*j = v*n+w := by
-          rw [add_right_comm, ← Nat.mul_add, Nat.sub_add_cancel (hj.trans hn)]
-        rw [mul_pow, show Z^(v*n+w) = Z^(v*(n-j)+w) * Z^(v*j) by rw [← pow_add, e]]
-        ring
-      _ = _ := by simp [hz]
+    rw [show Z^(v*n+w) = Z^(v*(n-j)+w) * Z^(v*j) by
+      rw [← pow_add, add_right_comm, ← Nat.mul_add, Nat.sub_add_cancel (hj.trans hn)],
+      mul_assoc, ← mul_pow, mul_comm Z, hz, one_pow, mul_one]
   have e : u*(n-2)+d+u*(2-j) = u*(n-j)+d := by
     rw [add_right_comm, ← Nat.mul_add, show n-2+(2-j)=n-j by omega]
   rw [show A^(u*(n-2)+d) * Z^(v*n+w) * (X^j * A^(u*(2-j)) * B^(v*j)) =
@@ -113,12 +105,10 @@ theorem three (n : ℕ) (hn : 2 ≤ n) :
     have h := diagonal (n-j) 4 1 1 (by decide) 3 2 Z hz
     simpa [A, a, Nat.sub_sub] using congrArg (q * ·) h
   have ha : derivative ℤ A = C (3 : ℤ) := by
-    dsimp only [A]
-    rw [map_add, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
+    simp only [A, map_add, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
     simp
   have hb : derivative ℤ B = - C (2 : ℤ) := by
-    dsimp only [B]
-    rw [map_sub, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
+    simp only [B, map_sub, derivative_one, Derivation.leibniz, derivative_C, derivative_X]
     simp
   let y : ℤ := n
   let R : PowerSeries ℤ := C (-24*(y-1)*(3*y-2)*(3*y-1)*(731*y^2-1963*y+1320))
@@ -132,23 +122,20 @@ theorem three (n : ℕ) (hn : 2 ≤ n) :
   have h1 : 1 ≤ n := by omega
   have hv : 1 ≤ 3*n+1 := by omega
   rw [Nat.sub_add_cancel h1, Nat.sub_add_cancel hv] at he
-  have cert :
-      X * (((↑(4*(n-2)+1 : ℕ)+1 : PowerSeries ℤ) * C (3 : ℤ) * B
-        + C (2 : ℤ) * ((3*n+1-1 : ℕ) : PowerSeries ℤ) * A) * R + A * B * derivative ℤ R)
-        - (↑(n-1 : ℕ)+1 : PowerSeries ℤ) * A * B * R =
-        C ((y-1) * (24*y*(3*y-2)*(3*y-1)*(731*y^2-1963*y+1320))) * T 0
-        + C ((y-1) * (-5886743*y^5+25437502*y^4-40795693*y^3+30039782*y^2-10121040*y+1267200)) * T 1
-        + C ((y-1) * (-3240*(2*y-3)*(4*y-5)*(4*y-3)*(731*y^2-501*y+88))) * T 2 := by
-    simp only [R, Derivation.map_add, Derivation.leibniz, Derivation.leibniz_pow,
-      derivative_C, derivative_X, smul_eq_mul, nsmul_eq_mul]
-    norm_num [A, B, T, y, Nat.cast_sub hn, Nat.cast_sub h1, Nat.cast_sub hv]
-    ring
-  rw [cert, mul_add P, mul_add P, map_add, map_add, term 0 (by decide),
-    term 1 (by decide), term 2 (by decide), Nat.sub_zero] at he
-  dsimp only [y] at he
+  -- Direct coefficient comparison after collecting all three shifts.
+  -- Source: https://github.com/lefttosolve2/open-math-agents/blob/166cc28ec03fe711506a393a9827177612afcab0/proofs/oeis-a386863.lean#L120-L131
   apply mul_left_cancel₀ (show (n : ℤ)-1 ≠ 0 by omega)
-  rw [mul_zero]
-  linear_combination he
+  rw [mul_zero, mul_add, mul_add]
+  simp only [← mul_assoc]
+  erw [← term 0 (by decide), ← term 1 (by decide), ← term 2 (by decide),
+    ← map_add, ← map_add, ← mul_add, ← mul_add]
+  refine Eq.trans ?_ he
+  congr 2
+  simp only [R, Derivation.map_add, Derivation.leibniz, Derivation.leibniz_pow,
+    derivative_C, derivative_X, smul_eq_mul, nsmul_eq_mul]
+  rw [Nat.cast_sub hv]
+  norm_num [A, B, T, y, Nat.cast_sub hn, Nat.cast_sub h1]
+  ring
 
 end OMA.GF386831
 

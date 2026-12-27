@@ -388,30 +388,13 @@ theorem a_rec (n : ℕ) :
 theorem gf :
     (1 - 8 * X) * (1 - 40 * X + 128 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X * (3 - 64 * X + 192 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 8 * X) * (1 - 40 * X + 128 * X ^ 2) * s =
-      s - (s * C (48 : ℤ)) * X ^ 1 + (s * C (448 : ℤ)) * X ^ 2 - (s * C (1024 : ℤ)) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (3 - 64 * X + 192 * X ^ 2) : PowerSeries ℤ) =
-      C (3 : ℤ) * X ^ 1 - C (64 : ℤ) * X ^ 2 + C (192 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a1, a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a1, a2, a3, a4] <;> norm_num
+  have h := a_rec m
+  omega
 
 noncomputable def u (n : ℕ) : ℝ :=
   (20 - 4 * Real.sqrt 17) ^ n * (-3 + Real.sqrt 17) +
@@ -419,13 +402,9 @@ noncomputable def u (n : ℕ) : ℝ :=
 
 theorem u_rec (j : ℕ) : u (j + 2) = 40 * u (j + 1) - 128 * u j := by
   have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have ha : (20 - 4 * Real.sqrt 17) ^ 2 = 40 * (20 - 4 * Real.sqrt 17) - 128 := by
-    linear_combination 16 * hs
-  have hb : (4 * (5 + Real.sqrt 17)) ^ 2 = 40 * (4 * (5 + Real.sqrt 17)) - 128 := by
-    linear_combination 16 * hs
   unfold u
-  linear_combination (20 - 4 * Real.sqrt 17) ^ j * (-3 + Real.sqrt 17) * ha +
-    (3 + Real.sqrt 17) * (4 * (5 + Real.sqrt 17)) ^ j * hb
+  linear_combination 16 * ((20 - 4 * Real.sqrt 17) ^ j * (-3 + Real.sqrt 17) +
+    (3 + Real.sqrt 17) * (4 * (5 + Real.sqrt 17)) ^ j) * hs
 
 noncomputable def R (n : ℕ) : ℝ := (8 : ℝ) ^ n / 8 + u n / (32 * Real.sqrt 17)
 
@@ -436,11 +415,8 @@ theorem R_eq (n : ℕ) : (8 : ℝ) ^ (-1 + (n : ℤ)) +
   ring
 
 theorem R_rec (j : ℕ) : R (j + 3) = 48 * R (j + 2) - 448 * R (j + 1) + 1024 * R j := by
-  have h1 := u_rec (j + 1)
-  have h0 := u_rec j
   unfold R
-  rw [show j + 1 + 2 = j + 3 by ring, show j + 1 + 1 = j + 2 by ring] at h1
-  rw [h1, h0]
+  rw [u_rec (j + 1), u_rec j]
   ring
 
 theorem R_val (c : ℝ) (n : ℕ) (h : u n = c * Real.sqrt 17) : R n = (8 : ℝ) ^ n / 8 + c / 32 := by
@@ -471,11 +447,7 @@ theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) =
       · show (a (k + 5) : ℝ) = 48 * (a (k + 4) : ℝ) - 448 * (a (k + 3) : ℝ) +
           1024 * (a (k + 2) : ℝ)
         exact_mod_cast a_rec k
-    have hR := R_rec (m + 1)
-    simp only [show m + 1 + 3 = m + 4 from rfl, show m + 1 + 2 = m + 3 from rfl,
-      show m + 1 + 1 = m + 2 from rfl] at hR
-    show (a (m + 4) : ℝ) = R (m + 4)
-    rw [key, h1, h2, h3, hR]
+    rw [key, h1, h2, h3, R_rec (m + 1)]
 
 end A233124Proof
 

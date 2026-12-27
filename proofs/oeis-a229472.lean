@@ -392,43 +392,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a229472.main := by
     rw [a_eq, a_eq, a_eq, a_eq, a_eq]
     linear_combination this
   refine ⟨?_, ?_⟩
-  · set G : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hG
-    have hL : G * ((1 - PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X) ^ 2) = G - 8 * (G * PowerSeries.X ^ 1) +
-        22 * (G * PowerSeries.X ^ 2) - 24 * (G * PowerSeries.X ^ 3) + 9 * (G * PowerSeries.X ^ 4) := by ring
-    have hR : (PowerSeries.X ^ 2 * (1 - 6 * PowerSeries.X + 12 * PowerSeries.X ^ 2 - 8 * PowerSeries.X ^ 3 +
-        3 * PowerSeries.X ^ 4) : PowerSeries ℚ) = PowerSeries.X ^ 2 - 6 * PowerSeries.X ^ 3 +
-          12 * PowerSeries.X ^ 4 - 8 * PowerSeries.X ^ 5 + 3 * PowerSeries.X ^ 6 := by ring
-    rw [hL, hR]
-    ext d
-    simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mul_X_pow', hG, PowerSeries.coeff_mk,
-      PowerSeries.coeff_X_pow]
-    rcases (show d ≤ 6 ∨ 7 ≤ d by omega) with hd | hd
-    · interval_cases d <;> simp [v1, v2, v3, v4, v5, v6] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, d = k + 5 := ⟨d - 5, by omega⟩
-      have h' : (a (k + 5) : ℚ) = 8 * a (k + 4) - 22 * a (k + 3) + 24 * a (k + 2) - 9 * a (k + 1) := by
-        exact_mod_cast hrec k (by omega)
-      have e1 : k + 5 - 1 = k + 4 := by omega
-      have e2 : k + 5 - 2 = k + 3 := by omega
-      have e3 : k + 5 - 3 = k + 2 := by omega
-      have e4 : k + 5 - 4 = k + 1 := by omega
-      have c1 : 1 ≤ k + 5 := by omega
-      have c2 : 2 ≤ k + 5 := by omega
-      have c3 : 3 ≤ k + 5 := by omega
-      have c4 : 4 ≤ k + 5 := by omega
-      have n0 : k + 5 ≠ 0 := by omega
-      have n1 : k + 4 ≠ 0 := by omega
-      have n2 : k + 3 ≠ 0 := by omega
-      have n3 : k + 2 ≠ 0 := by omega
-      have n4 : k + 1 ≠ 0 := by omega
-      have m2 : k + 5 ≠ 2 := by omega
-      have m3 : k + 5 ≠ 3 := by omega
-      have m4 : k + 5 ≠ 4 := by omega
-      have m5 : k + 5 ≠ 5 := by omega
-      have m6 : k + 5 ≠ 6 := by omega
-      simp only [e1, e2, e3, e4, c1, c2, c3, c4, n0, n1, n2, n3, n4, m2,
-        ↓reduceIte, PowerSeries.coeff_C]
-      first | (split_ifs <;> first | omega | linear_combination h') | linear_combination h'
+  · ring_nf
+    ext (_|_|_|_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, v1, v2, v3, v4, v5, v6] <;> norm_num
+    have h := hrec (k + 2) (by omega)
+    qify at h
+    linarith
   · intro n hn
     induction n using Nat.strong_induction_on with
     | _ n ih =>

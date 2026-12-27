@@ -11,9 +11,8 @@ Proof of R. J. Mathar's recurrence for A026070 (integer walks from 0 to 3, first
    `xz (L+1) y = xz L (y-1) + xz L y + xz L (y+1)` (a step in {-1, 0, 1}).
 2. Hence, after the first 2 step(s) `±1`, the count is a binomially weighted sum of trinomial
    coefficients `T L d` (with `T (L+1) d = T L (d-1) + T L d + T L (d+1)`).
-3. The row relation `(L+d+1) T(L,d+1) + d T(L,d) - (L-d+1) T(L,d-1) = 0` expresses all values
-   through `T(m,0)` and `T(m,1)`; each recurrence, multiplied by a positive polynomial `D(m)`, is
-   an explicit linear combination of these relations (checked by `linear_combination`).
+3. Expanding only the last five steps, symmetry and the row relations
+   at displacements 1, 3, 5, 7 and 9 suffice. Their weights are constants.
 -/
 
 namespace OMA.A026070Proof
@@ -239,20 +238,6 @@ theorem T_rel (L : ℕ) : ∀ d : ℤ,
     push_cast
     linear_combination h1 + h0 + hm
 
-theorem T_rel' (L : ℕ) (d e f : ℤ) (he : e = d + 1) (hf : f = d - 1) :
-    ((L : ℤ) + d + 1) * T L e + d * T L d - ((L : ℤ) - d + 1) * T L f = 0 := by
-  subst he hf; exact T_rel L d
-
-theorem TU (l : ℕ) : T (l + 1) 0 = T l 0 + 2 * T l 1 := by
-  rw [T_succ' l 0 (-1) 1 (by norm_num) (by norm_num), T_symm' l 1 (-1) (by norm_num)]; ring
-
-theorem TV (l : ℕ) : T (l + 1) 1 = T l 0 + T l 1 + T l 2 :=
-  T_succ' l 1 0 2 (by norm_num) (by norm_num)
-
-theorem T_relZ (l : ℕ) (L : ℤ) (hL : L = l) (c d e : ℤ) (hd : d = c + 1) (he : e = c - 1) :
-    (L + c + 1) * T l d + c * T l c - (L - c + 1) * T l e = 0 := by
-  subst hL; exact T_rel' l c d e hd he
-
 theorem Zb1 (k : ℕ) (hk : 1 ≤ k) : ∀ (y a b : ℤ), a = y - 1 → b = y + 1 →
     (xz k 1 0 y : ℤ) = T 0 a + T 0 b := by
   intro y a b ha hb
@@ -300,87 +285,13 @@ open OMA.S_oeis_a026070 OMA.A026070Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a026070.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have h0 : a (m + 7) = T (m + 5) 1 + 2 * T (m + 5) 3 + T (m + 5) 5 := a_closed (m + 5)
-  have h1 : a (m + 7 - 1) = T (m + 4) 1 + 2 * T (m + 4) 3 + T (m + 4) 5 := by
-    rw [show m + 7 - 1 = m + 4 + 2 by omega]; exact a_closed (m + 4)
-  have h2 : a (m + 7 - 2) = T (m + 3) 1 + 2 * T (m + 3) 3 + T (m + 3) 5 := by
-    rw [show m + 7 - 2 = m + 3 + 2 by omega]; exact a_closed (m + 3)
-  have h3 : a (m + 7 - 3) = T (m + 2) 1 + 2 * T (m + 2) 3 + T (m + 2) 5 := by
-    rw [show m + 7 - 3 = m + 2 + 2 by omega]; exact a_closed (m + 2)
-  have h4 : a (m + 7 - 4) = T (m + 1) 1 + 2 * T (m + 1) 3 + T (m + 1) 5 := by
-    rw [show m + 7 - 4 = m + 1 + 2 by omega]; exact a_closed (m + 1)
-  have h5 : a (m + 7 - 5) = T m 1 + 2 * T m 3 + T m 5 := by
-    rw [show m + 7 - 5 = m + 2 by omega]; exact a_closed (m)
-  rw [h0, h1, h2, h3, h4, h5]
-  have r0_2 := T_relZ (m) (m : ℤ) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r0_3 := T_relZ (m) (m : ℤ) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r0_4 := T_relZ (m) (m : ℤ) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r0_5 := T_relZ (m) (m : ℤ) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  have u1 : T (m + 1) 0 = T m 0 + 2 * T m 1 := TU (m)
-  have v1 : T (m + 1) 1 = T m 0 + T m 1 + T m 2 := TV (m)
-  have r1_2 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r1_3 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r1_4 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r1_5 := T_relZ (m + 1) ((m : ℤ) + 1) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  have u2 : T (m + 2) 0 = T (m + 1) 0 + 2 * T (m + 1) 1 := TU (m + 1)
-  have v2 : T (m + 2) 1 = T (m + 1) 0 + T (m + 1) 1 + T (m + 1) 2 := TV (m + 1)
-  have r2_2 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r2_3 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r2_4 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r2_5 := T_relZ (m + 2) ((m : ℤ) + 2) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  have u3 : T (m + 3) 0 = T (m + 2) 0 + 2 * T (m + 2) 1 := TU (m + 2)
-  have v3 : T (m + 3) 1 = T (m + 2) 0 + T (m + 2) 1 + T (m + 2) 2 := TV (m + 2)
-  have r3_2 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r3_3 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r3_4 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r3_5 := T_relZ (m + 3) ((m : ℤ) + 3) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  have u4 : T (m + 4) 0 = T (m + 3) 0 + 2 * T (m + 3) 1 := TU (m + 3)
-  have v4 : T (m + 4) 1 = T (m + 3) 0 + T (m + 3) 1 + T (m + 3) 2 := TV (m + 3)
-  have r4_2 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r4_3 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r4_4 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r4_5 := T_relZ (m + 4) ((m : ℤ) + 4) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  have u5 : T (m + 5) 0 = T (m + 4) 0 + 2 * T (m + 4) 1 := TU (m + 4)
-  have v5 : T (m + 5) 1 = T (m + 4) 0 + T (m + 4) 1 + T (m + 4) 2 := TV (m + 4)
-  have r5_2 := T_relZ (m + 5) ((m : ℤ) + 5) (by omega) 1 2 0 (by norm_num) (by norm_num)
-  have r5_3 := T_relZ (m + 5) ((m : ℤ) + 5) (by omega) 2 3 1 (by norm_num) (by norm_num)
-  have r5_4 := T_relZ (m + 5) ((m : ℤ) + 5) (by omega) 3 4 2 (by norm_num) (by norm_num)
-  have r5_5 := T_relZ (m + 5) ((m : ℤ) + 5) (by omega) 4 5 3 (by norm_num) (by norm_num)
-  push_cast
-  have hD : (1 * ((m : ℤ) + 3) * ((m : ℤ) + 4) * ((m : ℤ) + 5) * ((m : ℤ) + 6) * ((m : ℤ) + 7) * ((m : ℤ) + 8) * ((m : ℤ) + 9) : ℤ) ≠ 0 := by positivity
-  refine (mul_eq_zero.mp ?_).resolve_left hD
-  linear_combination (217728 - 38448 * (m : ℤ) - 170544 * (m : ℤ) ^ 2 - 98852 * (m : ℤ) ^ 3 - 26748 * (m : ℤ) ^ 4 - 3812 * (m : ℤ) ^ 5 - 276 * (m : ℤ) ^ 6 - 8 * (m : ℤ) ^ 7) * r0_2
-      + (-725760 - 1466496 * (m : ℤ) - 1063668 * (m : ℤ) ^ 2 - 398022 * (m : ℤ) ^ 3 - 84780 * (m : ℤ) ^ 4 - 10344 * (m : ℤ) ^ 5 - 672 * (m : ℤ) ^ 6 - 18 * (m : ℤ) ^ 7) * r0_3
-      + (217728 + 409104 * (m : ℤ) + 255096 * (m : ℤ) ^ 2 + 73920 * (m : ℤ) ^ 3 + 10992 * (m : ℤ) ^ 4 + 816 * (m : ℤ) ^ 5 + 24 * (m : ℤ) ^ 6) * r0_4
-      + (-217728 - 463536 * (m : ℤ) - 357372 * (m : ℤ) ^ 2 - 137694 * (m : ℤ) ^ 3 - 29472 * (m : ℤ) ^ 4 - 3564 * (m : ℤ) ^ 5 - 228 * (m : ℤ) ^ 6 - 6 * (m : ℤ) ^ 7) * r0_5
-      + (580608 + 1973952 * (m : ℤ) + 2444232 * (m : ℤ) ^ 2 + 1442092 * (m : ℤ) ^ 3 + 472696 * (m : ℤ) ^ 4 + 91168 * (m : ℤ) ^ 5 + 10288 * (m : ℤ) ^ 6 + 628 * (m : ℤ) ^ 7 + 16 * (m : ℤ) ^ 8) * u1
-      + (-580608 - 2191680 * (m : ℤ) - 2405784 * (m : ℤ) ^ 2 - 1271548 * (m : ℤ) ^ 3 - 373844 * (m : ℤ) ^ 4 - 64420 * (m : ℤ) ^ 5 - 6476 * (m : ℤ) ^ 6 - 352 * (m : ℤ) ^ 7 - 8 * (m : ℤ) ^ 8) * v1
-      + (308448 + 981756 * (m : ℤ) + 769836 * (m : ℤ) ^ 2 + 280372 * (m : ℤ) ^ 3 + 55132 * (m : ℤ) ^ 4 + 6024 * (m : ℤ) ^ 5 + 344 * (m : ℤ) ^ 6 + 8 * (m : ℤ) ^ 7) * r1_2
-      + (562464 + 252468 * (m : ℤ) - 131694 * (m : ℤ) ^ 2 - 122188 * (m : ℤ) ^ 3 - 36764 * (m : ℤ) ^ 4 - 5468 * (m : ℤ) ^ 5 - 406 * (m : ℤ) ^ 6 - 12 * (m : ℤ) ^ 7) * r1_3
-      + (-145152 - 42912 * (m : ℤ) + 42024 * (m : ℤ) ^ 2 + 25160 * (m : ℤ) ^ 3 + 5192 * (m : ℤ) ^ 4 + 472 * (m : ℤ) ^ 5 + 16 * (m : ℤ) ^ 6) * r1_4
-      + (181440 + 89928 * (m : ℤ) - 41802 * (m : ℤ) ^ 2 - 41956 * (m : ℤ) ^ 3 - 12780 * (m : ℤ) ^ 4 - 1888 * (m : ℤ) ^ 5 - 138 * (m : ℤ) ^ 6 - 4 * (m : ℤ) ^ 7) * r1_5
-      + (-1632960 - 3177144 * (m : ℤ) - 2420172 * (m : ℤ) ^ 2 - 957828 * (m : ℤ) ^ 3 - 215080 * (m : ℤ) ^ 4 - 27536 * (m : ℤ) ^ 5 - 1868 * (m : ℤ) ^ 6 - 52 * (m : ℤ) ^ 7) * u2
-      + (1905120 + 3860892 * (m : ℤ) + 3112812 * (m : ℤ) ^ 2 + 1349712 * (m : ℤ) ^ 3 + 352272 * (m : ℤ) ^ 4 + 57548 * (m : ℤ) ^ 5 + 5788 * (m : ℤ) ^ 6 + 328 * (m : ℤ) ^ 7 + 8 * (m : ℤ) ^ 8) * v2
-      + (220320 + 536724 * (m : ℤ) + 452880 * (m : ℤ) ^ 2 + 190462 * (m : ℤ) ^ 3 + 44750 * (m : ℤ) ^ 4 + 5954 * (m : ℤ) ^ 5 + 418 * (m : ℤ) ^ 6 + 12 * (m : ℤ) ^ 7) * r2_2
-      + (5365440 + 7100136 * (m : ℤ) + 3949434 * (m : ℤ) ^ 2 + 1200723 * (m : ℤ) ^ 3 + 215914 * (m : ℤ) ^ 4 + 22980 * (m : ℤ) ^ 5 + 1340 * (m : ℤ) ^ 6 + 33 * (m : ℤ) ^ 7) * r2_3
-      + (-1192320 - 1405584 * (m : ℤ) - 669324 * (m : ℤ) ^ 2 - 164960 * (m : ℤ) ^ 3 - 22216 * (m : ℤ) ^ 4 - 1552 * (m : ℤ) ^ 5 - 44 * (m : ℤ) ^ 6) * r2_4
-      + (1788480 + 2406456 * (m : ℤ) + 1355382 * (m : ℤ) ^ 2 + 414771 * (m : ℤ) ^ 3 + 74564 * (m : ℤ) ^ 4 + 7882 * (m : ℤ) ^ 5 + 454 * (m : ℤ) ^ 6 + 11 * (m : ℤ) ^ 7) * r2_5
-      + (-13685760 - 22230720 * (m : ℤ) - 15515352 * (m : ℤ) ^ 2 - 6077130 * (m : ℤ) ^ 3 - 1461292 * (m : ℤ) ^ 4 - 220936 * (m : ℤ) ^ 5 - 20516 * (m : ℤ) ^ 6 - 1070 * (m : ℤ) ^ 7 - 24 * (m : ℤ) ^ 8) * u3
-      + (11612160 + 17759808 * (m : ℤ) + 11652696 * (m : ℤ) ^ 2 + 4285498 * (m : ℤ) ^ 3 + 966250 * (m : ℤ) ^ 4 + 136742 * (m : ℤ) ^ 5 + 11858 * (m : ℤ) ^ 6 + 576 * (m : ℤ) ^ 7 + 12 * (m : ℤ) ^ 8) * v3
-      + (-3108240 - 4131444 * (m : ℤ) - 2291740 * (m : ℤ) ^ 2 - 688190 * (m : ℤ) ^ 3 - 120866 * (m : ℤ) ^ 4 - 12414 * (m : ℤ) ^ 5 - 690 * (m : ℤ) ^ 6 - 16 * (m : ℤ) ^ 7) * r3_2
-      + (669600 + 999600 * (m : ℤ) + 626726 * (m : ℤ) ^ 2 + 214013 * (m : ℤ) ^ 3 + 43024 * (m : ℤ) ^ 4 + 5098 * (m : ℤ) ^ 5 + 330 * (m : ℤ) ^ 6 + 9 * (m : ℤ) ^ 7) * r3_3
-      + (-129600 - 176400 * (m : ℤ) - 97776 * (m : ℤ) ^ 2 - 28196 * (m : ℤ) ^ 3 - 4452 * (m : ℤ) ^ 4 - 364 * (m : ℤ) ^ 5 - 12 * (m : ℤ) ^ 6) * r3_4
-      + (226800 + 341100 * (m : ℤ) + 215208 * (m : ℤ) ^ 2 + 73787 * (m : ℤ) ^ 3 + 14840 * (m : ℤ) ^ 4 + 1750 * (m : ℤ) ^ 5 + 112 * (m : ℤ) ^ 6 + 3 * (m : ℤ) ^ 7) * r3_5
-      + (9711360 + 14732112 * (m : ℤ) + 9553828 * (m : ℤ) ^ 2 + 3457872 * (m : ℤ) ^ 3 + 763320 * (m : ℤ) ^ 4 + 105096 * (m : ℤ) ^ 5 + 8796 * (m : ℤ) ^ 6 + 408 * (m : ℤ) ^ 7 + 8 * (m : ℤ) ^ 8) * u4
-      + (-14072400 - 21460260 * (m : ℤ) - 14062516 * (m : ℤ) ^ 2 - 5178692 * (m : ℤ) ^ 3 - 1173824 * (m : ℤ) ^ 4 - 167924 * (m : ℤ) ^ 5 - 14828 * (m : ℤ) ^ 6 - 740 * (m : ℤ) ^ 7 - 16 * (m : ℤ) ^ 8) * v4
-      + (1630800 + 2067060 * (m : ℤ) + 1082320 * (m : ℤ) ^ 2 + 302878 * (m : ℤ) ^ 3 + 48730 * (m : ℤ) ^ 4 + 4474 * (m : ℤ) ^ 5 + 214 * (m : ℤ) ^ 6 + 4 * (m : ℤ) ^ 7) * r4_2
-      + (-2420640 - 3229488 * (m : ℤ) - 1805222 * (m : ℤ) ^ 2 - 549405 * (m : ℤ) ^ 3 - 98570 * (m : ℤ) ^ 4 - 10452 * (m : ℤ) ^ 5 - 608 * (m : ℤ) ^ 6 - 15 * (m : ℤ) ^ 7) * r4_3
-      + (413280 + 502056 * (m : ℤ) + 247780 * (m : ℤ) ^ 2 + 63680 * (m : ℤ) ^ 3 + 9000 * (m : ℤ) ^ 4 + 664 * (m : ℤ) ^ 5 + 20 * (m : ℤ) ^ 6) * r4_4
-      + (-826560 - 1107432 * (m : ℤ) - 621074 * (m : ℤ) ^ 2 - 189305 * (m : ℤ) ^ 3 - 33920 * (m : ℤ) ^ 4 - 3578 * (m : ℤ) ^ 5 - 206 * (m : ℤ) ^ 6 - 5 * (m : ℤ) ^ 7) * r4_5
-      + (-928800 - 1323720 * (m : ℤ) - 795432 * (m : ℤ) ^ 2 - 261598 * (m : ℤ) ^ 3 - 50916 * (m : ℤ) ^ 4 - 5872 * (m : ℤ) ^ 5 - 372 * (m : ℤ) ^ 6 - 10 * (m : ℤ) ^ 7) * u5
-      + (4116960 + 6156792 * (m : ℤ) + 3952920 * (m : ℤ) ^ 2 + 1425638 * (m : ℤ) ^ 3 + 316438 * (m : ℤ) ^ 4 + 44342 * (m : ℤ) ^ 5 + 3838 * (m : ℤ) ^ 6 + 188 * (m : ℤ) ^ 7 + 4 * (m : ℤ) ^ 8) * v5
-      + (-185760 - 227592 * (m : ℤ) - 113568 * (m : ℤ) ^ 2 - 29606 * (m : ℤ) ^ 3 - 4262 * (m : ℤ) ^ 4 - 322 * (m : ℤ) ^ 5 - 10 * (m : ℤ) ^ 6) * r5_2
-      + (529200 + 701820 * (m : ℤ) + 389256 * (m : ℤ) ^ 2 + 117287 * (m : ℤ) ^ 3 + 20780 * (m : ℤ) ^ 4 + 2170 * (m : ℤ) ^ 5 + 124 * (m : ℤ) ^ 6 + 3 * (m : ℤ) ^ 7) * r5_3
-      + (-80640 - 98208 * (m : ℤ) - 48616 * (m : ℤ) ^ 2 - 12540 * (m : ℤ) ^ 3 - 1780 * (m : ℤ) ^ 4 - 132 * (m : ℤ) ^ 5 - 4 * (m : ℤ) ^ 6) * r5_4
-      + (181440 + 241128 * (m : ℤ) + 133938 * (m : ℤ) ^ 2 + 40369 * (m : ℤ) ^ 3 + 7140 * (m : ℤ) ^ 4 + 742 * (m : ℤ) ^ 5 + 42 * (m : ℤ) ^ 6 + (m : ℤ) ^ 7) * r5_5
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 7 ≤ n by omega)
+  simp only [Nat.reduceSubDiff]
+  rw [a_closed (m+5), a_closed (m+4), a_closed (m+3), a_closed (m+2), a_closed (m+1), a_closed m]
+  have r1 := T_rel m 1
+  have r3 := T_rel m 3
+  have r5 := T_rel m 5
+  have r7 := T_rel m 7
+  have r9 := T_rel m 9
+  norm_num [T_succ, T_symm] at r1 r3 r5 r7 r9 ⊢
+  linear_combination 2*r1 + r3 - r5 + r7 + r9

@@ -27,10 +27,8 @@ lemma expanded_nonneg (F : PowerSeries ℚ) (k n i : ℕ) (hk : 2 ≤ k)
     (hn : 0 < n) (hi : i ≤ n) (hF : ∀ j < n, 0 ≤ coeff j F) :
     0 ≤ coeff i (expand k (by omega) F) := by
   rw [coeff_expand]
-  split_ifs
-  · apply hF
-    apply (Nat.div_lt_iff_lt_mul (by omega : 0 < k)).2
-    nlinarith
+  split
+  · exact hF _ ((Nat.div_lt_iff_lt_mul (by omega : 0 < k)).2 (by nlinarith))
   · exact le_rfl
 
 lemma product_nonneg (F G : PowerSeries ℚ) (n : ℕ)
@@ -53,13 +51,10 @@ lemma positive_of_equations (B D : PowerSeries ℚ)
     by_cases hn : n = 0
     · subst n
       simp [coeff_zero_eq_constantCoeff, hB0, hD0]
-    have hn' : 0 < n := by omega
-    have hB2 : ∀ i ≤ n, 0 ≤ coeff i (expand 2 (by decide) B) := by
-      intro i hi
-      exact expanded_nonneg B 2 n i (by omega) hn' hi (fun j hj => (ih j hj).1)
-    have hD3 : ∀ i ≤ n, 0 ≤ coeff i (expand 3 (by decide) D) := by
-      intro i hi
-      exact expanded_nonneg D 3 n i (by omega) hn' hi (fun j hj => (ih j hj).2)
+    have hB2 := fun i hi => expanded_nonneg B 2 n i le_rfl (by omega) hi
+      (fun j hj => (ih j hj).1)
+    have hD3 := fun i hi => expanded_nonneg D 3 n i (by decide) (by omega) hi
+      (fun j hj => (ih j hj).2)
     have hDn : 0 ≤ coeff n D := by
       rw [hD, map_add]
       apply add_nonneg
@@ -81,32 +76,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a382316.main := by
     intro A h0 h1 heq n
     obtain ⟨B, rfl⟩ := X_dvd_iff.mpr h0
     have hB0 : constantCoeff B = 1 := by
-      have hshift : coeff 1 (X * B) = constantCoeff B := by
-        simpa only [zero_add, pow_one, coeff_zero_eq_constantCoeff] using
-          (coeff_X_pow_mul B 1 0)
-      exact hshift.symm.trans h1
+      simpa only [coeff_succ_X_mul, coeff_zero_eq_constantCoeff] using h1
     let B2 := expand 2 (by decide) B
     let B3 := expand 3 (by decide) B
     let B6 := expand 6 (by decide) B
-    have hB2 : constantCoeff B2 = 1 := by
-      simpa [B2] using hB0
-    have hB6 : constantCoeff B6 = 1 := by
-      simpa [B6] using hB0
-    have hB2ne : B2 ≠ 0 := by
-      intro h
-      simp [h] at hB2
-    have hB6ne : B6 ≠ 0 := by
-      intro h
-      simp [h] at hB6
+    have hB2 : constantCoeff B2 = 1 := by simpa [B2] using hB0
+    have hB6 : constantCoeff B6 = 1 := by simpa [B6] using hB0
     simp only [← expand_apply 2 (by decide), ← expand_apply 3 (by decide),
       ← expand_apply 6 (by decide), map_mul, expand_X] at heq
     have hred : B * B6 = X * B2 * B6 + B2 ^ 2 * B3 := by
       apply X_pow_mul_cancel (k := 7)
-      calc
-        X ^ 7 * (B * B6) = (X * B) * (X ^ 6 * B6) := by ring
-        _ = (X ^ 2 * B2) * (X ^ 6 * B6) +
-            (X ^ 2 * B2) ^ 2 * (X ^ 3 * B3) := heq
-        _ = X ^ 7 * (X * B2 * B6 + B2 ^ 2 * B3) := by ring
+      change (X * B) * (X ^ 6 * B6) =
+        (X ^ 2 * B2) * (X ^ 6 * B6) + (X ^ 2 * B2) ^ 2 * (X ^ 3 * B3) at heq
+      linear_combination heq
     let D := B * B2⁻¹
     have hDB : D * B2 = B := by
       dsimp [D]
@@ -121,18 +103,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a382316.main := by
       have h := congrArg (expand 3 (by decide)) hDB
       simpa only [map_mul, hcomp] using h
     have hrec : D = X + B2 * expand 3 (by decide) D := by
-      apply mul_right_cancel₀ hB2ne
-      apply mul_right_cancel₀ hB6ne
-      calc
-        D * B2 * B6 = B * B6 := by rw [hDB]
-        _ = X * B2 * B6 + B2 ^ 2 * B3 := hred
-        _ = (X + B2 * expand 3 (by decide) D) * B2 * B6 := by
-          rw [← hD3]
-          ring
+      apply mul_right_cancel₀ (show B2 ≠ 0 by intro h; simp [h] at hB2)
+      apply mul_right_cancel₀ (show B6 ≠ 0 by intro h; simp [h] at hB6)
+      rw [hDB, hred, ← hD3]
+      ring
     have hpos := OMA.A382316Proof.positive_of_equations B D hB0 hD0 hDB.symm hrec
-    have hshift : coeff n (X * B) = if 1 ≤ n then coeff (n - 1) B else 0 := by
-      simpa using (coeff_X_pow_mul' B 1 n)
-    rw [hshift]
-    split_ifs
-    · exact (hpos (n - 1)).1
-    · exact le_rfl
+    cases n with
+    | zero => simp
+    | succ m => rw [coeff_succ_X_mul]; exact (hpos m).1

@@ -11,24 +11,16 @@ private def L0 (t i : ℤ) : Prop :=
     (if t % 2 = 0 then (i+t) % 4 ≠ 3
      else i = -t ∨ (i+t) % 4 = 1 ∨ (i+t) % 4 = 2)
 
-private lemma L1 (l c r : Bool) :
-    ruleOut 158 l c r = true ↔
-      ((¬l = true) ∧ (c = true ∨ r = true)) ∨
-      (l = true ∧ (c = true ↔ r = true)) := by
-  cases l <;> cases c <;> cases r <;> decide
-
-private lemma L2 (t i : ℤ) (ht : 0 ≤ t) :
-    ((¬ L0 t (i-1)) ∧ (L0 t i ∨ L0 t (i+1)) ∨
-      L0 t (i-1) ∧ (L0 t i ↔ L0 t (i+1))) ↔ L0 (t+1) i := by
-  unfold L0
-  split_ifs <;> omega
-
 private lemma L3 (t : ℕ) (i : ℤ) : cell 158 t i = true ↔ L0 t i := by
+  have step : ∀ l c r, ruleOut 158 l c r = true ↔
+      (l ≠ true ∧ (c = true ∨ r = true)) ∨
+      (l = true ∧ (c = true ↔ r = true)) := by decide
   induction t generalizing i with
   | zero => simp [cell, L0]; omega
   | succ t ih =>
-    simp only [cell, L1, ih, Nat.cast_succ]
-    exact L2 _ _ (by positivity)
+    rw [cell, step]
+    simp only [ne_eq, ih, Nat.cast_succ, L0]
+    split_ifs <;> omega
 
 private lemma L4 (t : ℕ) : cell 158 t 0 = true ↔ t % 4 ≠ 3 := by
   rw [L3]
@@ -51,9 +43,8 @@ private lemma L6 (n : ℕ) : a (n+1) = 10 * a n + L5 (n+1) := by
 
 private lemma L7 (n : ℕ) (hn : 4 < n) :
     a n = 10 * a (n - 1) + a (n - 4) - 10 * a (n - 5) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n-5, by omega⟩
-  simp only [show q+5-1 = q+4 by omega, show q+5-4 = q+1 by omega,
-    show q+5-5 = q by omega]
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  change a (q+5) = 10 * a (q+4) + a (q+1) - 10 * a q
   rw [L6 (q+4), L6 q]
   unfold L5
   split_ifs <;> omega
