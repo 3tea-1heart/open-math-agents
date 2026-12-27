@@ -15,108 +15,22 @@ triangular nodes `t_i = y_i*(y_i+1)/2`, set `Q_ℚ(X) = 8^n * R((X - 1)/8)`. Sin
 `Q_ℚ(b_i^2)^2 = b_i^2 * (b_i^2 - 1)^(2n)` at the `2n+1` distinct points `b_i^2 = (2*y_i + 1)^2`.
 Comparing the degree `2n+1` leading coefficients shows
 `Q_ℚ^2 - X * (X - 1)^(2n) = ∏_i (C (b_i^2) - X)` identically in `ℚ[X]`.
-Finally, clearing denominators and reducing modulo each prime dividing the denominator proves
-that any rational polynomial whose square lies in `ℤ[X]` already lies in `ℤ[X]`.
+Finally, integrality of the square implies integrality of the coefficients.
 -/
 
+-- Credit: @xterLeVrai (shortening)
 open Polynomial Finset
 
 private lemma int_poly_of_sq_mem_int (q : Polynomial ℚ) (F : Polynomial ℤ)
     (hsq : q ^ 2 = F.map (Int.castRingHom ℚ)) :
     ∃ Q : Polynomial ℤ, Q.map (Int.castRingHom ℚ) = q := by
-  have hex : ∃ (d : ℕ) (P : Polynomial ℤ), 0 < d ∧
-      P.map (Int.castRingHom ℚ) = C (d : ℚ) * q := by
-    let d : ℕ := ∏ k ∈ q.support, (q.coeff k).den
-    have hd_pos : 0 < d := Finset.prod_pos fun k _ => (q.coeff k).pos
-    have hdvd : ∀ k : ℕ, (q.coeff k).den ∣ d := by
-      intro k
-      by_cases hk : k ∈ q.support
-      · exact Finset.dvd_prod_of_mem _ hk
-      · have h0 : q.coeff k = 0 := Polynomial.notMem_support_iff.mp hk
-        rw [h0]
-        exact one_dvd d
-    let P : Polynomial ℤ :=
-      ∑ k ∈ q.support, Polynomial.monomial k ((q.coeff k).num * ((d / (q.coeff k).den : ℕ) : ℤ))
-    refine ⟨d, P, hd_pos, ?_⟩
-    ext k
-    rw [Polynomial.coeff_map, Polynomial.coeff_C_mul]
-    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
-    by_cases hk : k ∈ q.support
-    · rw [Finset.sum_eq_single k]
-      · simp only [↓reduceIte, Int.coe_castRingHom, Int.cast_mul, Int.cast_natCast]
-        have hmul : (d : ℚ) = ((d / (q.coeff k).den : ℕ) : ℚ) * ((q.coeff k).den : ℚ) := by
-          exact_mod_cast (Nat.div_mul_cancel (hdvd k)).symm
-        rw [hmul, mul_assoc, mul_comm ((q.coeff k).den : ℚ), Rat.mul_den_eq_num]
-        ring
-      · intro b _ hbk; simp [hbk]
-      · intro hnot; exact (hnot hk).elim
-    · have h0 : q.coeff k = 0 := Polynomial.notMem_support_iff.mp hk
-      rw [h0, mul_zero]
-      rw [Finset.sum_eq_zero]
-      · simp
-      · intro b hb
-        have hbk : b ≠ k := fun h => hk (h ▸ hb)
-        simp [hbk]
-  obtain ⟨d, P, hd_pos, hP⟩ := hex
-  induction d using Nat.strong_induction_on generalizing P with
-  | h d ih =>
-    by_cases hd1 : d = 1
-    · subst hd1
-      refine ⟨P, ?_⟩
-      simpa using hP
-    · have hd_gt1 : 1 < d := by omega
-      let p : ℕ := d.minFac
-      have hp : p.Prime := Nat.minFac_prime (by omega)
-      have hpd : p ∣ d := Nat.minFac_dvd d
-      have : Fact p.Prime := ⟨hp⟩
-      have hPsq_rat : (P ^ 2).map (Int.castRingHom ℚ) =
-          (C ((d : ℤ) ^ 2) * F).map (Int.castRingHom ℚ) := by
-        rw [Polynomial.map_pow, hP, mul_pow, ← map_pow, hsq, Polynomial.map_mul, Polynomial.map_C]
-        simp [Int.coe_castRingHom]
-      have hPsq : P ^ 2 = C ((d : ℤ) ^ 2) * F :=
-        Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective hPsq_rat
-      have hPmod_sq : (P.map (Int.castRingHom (ZMod p))) ^ 2 = 0 := by
-        rw [← Polynomial.map_pow, hPsq, Polynomial.map_mul, Polynomial.map_C]
-        have hd0 : ((d : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff d p).mpr hpd
-        simp [Int.coe_castRingHom, hd0]
-      have hPmod : P.map (Int.castRingHom (ZMod p)) = 0 := sq_eq_zero_iff.mp hPmod_sq
-      have hp_dvd_coeff : ∀ k : ℕ, (p : ℤ) ∣ P.coeff k := by
-        intro k
-        have hk := congrArg (fun f => f.coeff k) hPmod
-        rw [Polynomial.coeff_map, Polynomial.coeff_zero] at hk
-        exact (ZMod.intCast_zmod_eq_zero_iff_dvd (P.coeff k) p).mp hk
-      let P' : Polynomial ℤ := ∑ k ∈ P.support, Polynomial.monomial k (P.coeff k / (p : ℤ))
-      have hPP' : P = C (p : ℤ) * P' := by
-        ext k
-        rw [Polynomial.coeff_C_mul]
-        simp only [P', Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
-        by_cases hk : k ∈ P.support
-        · rw [Finset.sum_eq_single k]
-          · simp only [↓reduceIte]
-            exact (Int.mul_ediv_cancel' (hp_dvd_coeff k)).symm
-          · intro b _ hbk; simp [hbk]
-          · intro hnot; exact (hnot hk).elim
-        · have h0 : P.coeff k = 0 := Polynomial.notMem_support_iff.mp hk
-          rw [Finset.sum_eq_zero]
-          · simp [h0]
-          · intro b hb
-            have hbk : b ≠ k := fun h => hk (h ▸ hb)
-            simp [hbk]
-      have hdp_pos : 0 < d / p := Nat.div_pos (Nat.le_of_dvd hd_pos hpd) hp.pos
-      have hdp_lt : d / p < d := Nat.div_lt_self hd_pos hp.one_lt
-      have hP'_rat : P'.map (Int.castRingHom ℚ) = C ((d / p : ℕ) : ℚ) * q := by
-        have hp_ne : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-        have hmul : C (p : ℚ) * P'.map (Int.castRingHom ℚ) =
-            C (p : ℚ) * (C ((d / p : ℕ) : ℚ) * q) := by
-          have h1 : C (p : ℚ) * P'.map (Int.castRingHom ℚ) = P.map (Int.castRingHom ℚ) := by
-            rw [hPP', Polynomial.map_mul, Polynomial.map_C]
-            simp
-          rw [h1, hP, ← mul_assoc, ← map_mul]
-          congr 2
-          exact_mod_cast (Nat.mul_div_cancel' hpd).symm
-        have hC_ne : (C (p : ℚ) : Polynomial ℚ) ≠ 0 := Polynomial.C_ne_zero.mpr hp_ne
-        exact mul_left_cancel₀ hC_ne hmul
-      exact ih (d / p) hdp_lt P' hdp_pos hP'_rat
+  letI : Algebra ℤ[X] ℚ[X] := Polynomial.algebra ℤ ℚ
+  have h : IsIntegral ℤ[X] q := by
+    apply IsIntegral.of_pow (n := 2) (by decide)
+    rw [hsq]
+    exact isIntegral_algebraMap (R := ℤ[X]) (A := ℚ[X]) (x := F)
+  refine (lifts_iff_coeff_lifts q).mpr fun i ↦ ?_
+  exact IsIntegrallyClosed.isIntegral_iff.mp (h.coeff i)
 
 theorem OMA.solution : OMA.R_mo_503713_R1_H2_R1.H2 := by
   intro n y hy htinj ⟨R, hRdeg, hReval⟩
