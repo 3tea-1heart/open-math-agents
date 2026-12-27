@@ -20,7 +20,7 @@ const STUBS = {
     export const csProblems = () => L, csProblem = (id) => L.find((x) => x.id === id) ?? null, csStatus = () => "open", csExtras = () => ({}), csRecord = () => null, csResults = () => [];`,
   "@/lib/chemistry": `const L = [{ id: "chem-new", check: "lean", title: "c", field: "x" }];
     export const chemProblems = () => L, chemProblem = (id) => L.find((x) => x.id === id) ?? null, chemStatus = () => "open";`,
-  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off";`,
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => ({ files: new Set(paths.filter((p) => globalThis.__pause.onMain.includes(p))) });`,

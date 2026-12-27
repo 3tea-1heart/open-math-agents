@@ -15,7 +15,7 @@ globalThis.__deskFailOpen = true;
 const STUBS = {
   "@/lib/handoutstop": `export const handoutStop = () => null, STOP_FORCE = "", stopText = () => "", hasUnread = () => false, PAUSE_FORCE = "", readingReports = false, stopOfStatement = () => false;`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
-  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
   "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => "off";`,

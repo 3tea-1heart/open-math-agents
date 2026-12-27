@@ -415,7 +415,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
   if (section === "biology") {
     const bio = await import("@/lib/biology");
     await bio.refreshBiology();
-    statementOf = bio.biologyStatement;
+    statementOf = bio.biologyStatementNow;   // the accepted statement on the biology repository's main, without a deploy
     for (const p of bio.biologyProblems()) problems.push(p);
   } else {
     const [phy, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/physics"), import("@/lib/chemistry-proved")]);

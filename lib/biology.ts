@@ -95,5 +95,53 @@ export function refreshBiology(): Promise<void> {
   return inflight;
 }
 
+// ---- accepted statements at run time ----------------------------------------------------------------------------
+// A Lean-contract problem's accepted statement (Statements/<id>.lean on the biology repository's main) must show as soon
+// as it is merged, without a deploy: the build-time copy when there is one, else the raw file, read at most once per 5
+// minutes per id and instance (a missing file, 404, is remembered as missing for those 5 minutes; a failed read is not), never more than 2.5 s.
+const STATEMENT_IDS = /^[a-z0-9][a-z0-9-]{4,70}$/;
+const statementSeen = new Map<string, { at: number; text: string | null }>();
+
+/** The raw file: its text, null when it is not there (404, or over maxBytes), or undefined when that is not known now (a network
+ * failure, a timeout, any other status, an unreadable body). Only a known answer is kept in the data centre's cache. */
+async function rawText(name: string, maxBytes: number): Promise<string | null | undefined> {
+  const url = `${rawBase()}/${name}`;
+  const cache = edgeCache();
+  const key = new Request(`https://biology-raw.cache/${encodeURIComponent(url)}`);
+  const hit = cache ? await cache.match(key).catch(() => undefined) : undefined;
+  if (hit) {
+    const t = await hit.text().catch(() => undefined);
+    return t === "\u0000missing" ? null : t;
+  }
+  const res = await fetch(url, { signal: AbortSignal.timeout(2500) }).catch(() => null);
+  if (!res) return undefined;   // a network failure is not remembered: the next request tries again
+  if (res.status === 404) {
+    if (cache) await cache.put(key, new Response("\u0000missing", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": `public, max-age=${TTL_MS / 1000}` } })).catch(() => undefined);
+    return null;
+  }
+  if (!res.ok) return undefined;   // 429, 5xx: not known now, not remembered
+  const text = await res.text().catch(() => null);
+  if (text === null) return undefined;   // the body could not be read (or timed out): not remembered
+  const value = text.length <= maxBytes ? text : null;
+  if (cache) await cache.put(key, new Response(value ?? "\u0000missing", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": `public, max-age=${TTL_MS / 1000}` } })).catch(() => undefined);
+  return value;
+}
+
+/** The accepted formal statement of a Lean-contract problem now on the biology repository's main, or null while there is
+ * none (the build-time copy first; never throws). */
+export async function biologyStatementNow(id: string): Promise<string | null> {
+  const built = biologyStatement(id);
+  if (built) return built;
+  if (!STATEMENT_IDS.test(id)) return null;
+  const seen = statementSeen.get(id);
+  if (seen && Date.now() - seen.at < TTL_MS) return seen.text;
+  const text = await rawText(`Statements/${id}.lean`, 200_000).catch(() => undefined);
+  if (text === undefined) return null;   // not known now (network, timeout, 429/5xx): shown as none this once, never remembered
+  // a statement file holds the theorem Bio.<ident>.statement; anything else (an HTML error page) is not shown
+  const ok = text !== null && text.includes(`Bio.${id.replace(/-/g, "_")}.statement`) ? text : null;
+  statementSeen.set(id, { at: Date.now(), text: ok });
+  return ok;
+}
+
 /** Where the results shown come from: the biology repository read at run time, or the copy built into the site. */
 export const biologyResultsSource = () => liveFrom ?? "build";

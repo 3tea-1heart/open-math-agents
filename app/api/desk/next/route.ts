@@ -30,7 +30,7 @@ import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats,
 import { chemProblem, chemProblems, chemStatus } from "@/lib/chemistry";
 import { withdrawnFrom } from "@/lib/withdrawn";
 import { NO_CHECKER } from "@/lib/chemistry-core";
-import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
+import { biologyProblem, biologyProblems, biologyStatementNow } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads, biologyLabelTeam, biologyOwnRole } from "@/lib/biology-roles";
 import { biologyChallenge, biologyChallenges, challengeRefusal } from "@/lib/biology-challenges";
@@ -750,7 +750,7 @@ async function handle(req: Request, trace: Trace) {
       }
     }
     if (r.lease && !r.degraded) await touchProblem(bp.id);
-    const files = biologySkeletons(bp, SITE, handleName, biologyStatement(bp.id));
+    const files = biologySkeletons(bp, SITE, handleName, await biologyStatementNow(bp.id));
     const v = BIOLOGY_VERIFY[bp.verify];
     const title = `Biology result: ${bp.id}`;
     return json({
