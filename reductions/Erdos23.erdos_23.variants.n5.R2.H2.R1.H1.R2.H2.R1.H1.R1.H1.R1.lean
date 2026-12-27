@@ -15,7 +15,9 @@ ordinary edges when there are nine or more high vertices and some
 low vertex. With exactly eight high vertices the loss is at most
 fourteen. The remaining nonregular case has at most seven high
 vertices and they form an independent set. The regular case is
-explicitly separate. There are four open hypotheses.
+explicitly separate. In that case a nine-set with at most one
+internal edge gives a cut with loss at most sixteen. There are
+four open hypotheses.
 -/
 namespace OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1
 open Finset SimpleGraph
@@ -256,6 +258,33 @@ lemma narrow (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card = 2
       2 * (∑ i ∈ L, (H.filter (G.Adj i)).card) = ∑ i ∈ W, q i at eq
   omega
 
+set_option maxHeartbeats 4000000 in
+lemma regularNine (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (n : W.card = 22)
+    (reg : (W.filter fun i => (W.filter (G.Adj i)).card = 7).card = 22)
+    (hard : ¬ ∃ c : (Fin 25) → Bool,
+      (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34)
+    (S : Finset (Fin 25)) (sub : S ⊆ W) (sz : S.card = 9) :
+    4 ≤ ∑ i ∈ S, (S.filter (G.Adj i)).card := by
+  let H := W.filter fun i => (W.filter (G.Adj i)).card = 7
+  have eq : H = W := eq_of_subset_of_card_le (filter_subset _ _) (le_of_eq (n.trans reg.symm))
+  have full (i : (Fin 25)) (hi : i ∈ W) : (W.filter (G.Adj i)).card = 7 :=
+    (mem_filter.mp (show i ∈ H from by rw [eq]; exact hi)).2
+  have mass : (∑ i ∈ W, (W.filter (G.Adj i)).card) = 154 := by
+    rw [sum_congr (show W = W from rfl) full,sum_const,smul_eq_mul,n]
+  have target : (∑ i ∈ S, (W.filter (G.Adj i)).card) = 63 := by
+    rw [sum_congr (show S = S from rfl) (fun i hi => full i (sub hi)),sum_const,smul_eq_mul,sz]
+  have cross : (∑ i ∈ W \ S, (S.filter (G.Adj i)).card) + (∑ i ∈ S, (S.filter (G.Adj i)).card) = 63 := by
+    rw [sum_sdiff sub,← target]
+    simp only [card_filter]
+    rw [sum_comm]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by simp only [G.adj_comm j i]
+  let c (i : (Fin 25)) := decide (i ∈ S)
+  let z := ∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i = c j then (1:ℕ) else 0
+  have bad : 34 < z := Nat.lt_of_not_ge fun h => hard ⟨c,h⟩
+  have p : z + 2 * (∑ i ∈ W \ S, (S.filter (G.Adj i)).card) = 154 :=
+    (cut G W S sub).trans mass
+  omega
+
 def H1 : Prop :=
   let edges : Finset (Fin 9 × Fin 9) := {(2,1),(3,2),(4,1),(5,3),(5,4),(6,0),(6,2),(6,5),(7,0),(7,1),(7,3),(8,0),(8,2),(8,4)}
   ∀ (W : Finset (Fin 25)), W.card = 22 → ∀ K : SimpleGraph (Fin 25), K.CliqueFree 3 →
@@ -355,6 +384,7 @@ def H4 : Prop :=
                          2 * ∑ i ∈ N, min (R.filter (fun j => K.Adj i j ∧ j ∈ S)).card
                            (R.filter (fun j => K.Adj i j ∧ j ∉ S)).card) →
     ((W.filter fun i => (W.filter (K.Adj i)).card = 7).card = 22) →
+    (∀ S ⊆ W, S.card = 9 → 4 ≤ ∑ i ∈ S, (S.filter (K.Adj i)).card) →
     ∃ c : (Fin 25) → Bool, (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
 
 theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1.H1 := by
@@ -371,8 +401,12 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos23_erdos_23_variants_n5_R2
       · exact ⟨fun i => decide (i ∈ H),ok.trans (by decide)⟩
       exact sparse W n K tri inside maximal low excl high cap mass pivots hit thin
     have b : H.card ≤ W.card := card_le_card (filter_subset _ _)
-    exact regular W n K tri inside maximal low excl high cap mass pivots
-      (show H.card = 22 by omega)
+    have reg : H.card = 22 := by omega
+    by_cases easy : ∃ c : (Fin 25) → Bool,
+        (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
+    · exact easy
+    exact regular W n K tri inside maximal low excl high cap mass pivots reg
+      (regularNine K W n reg easy)
   · push Not at high
     exact six W n K tri inside maximal low excl mid (fun i hi => by have := high i hi; omega)
       mass pivots
