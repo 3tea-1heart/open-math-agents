@@ -22,6 +22,11 @@ export const CHEMISTRY_ENABLED = process.env.NEXT_PUBLIC_CHEMISTRY === "1";
  * Off by default; the deploy sets it since 27 Dec 2026 (lib/neurology-core.ts). */
 export const NEUROLOGY_ENABLED = process.env.NEXT_PUBLIC_NEUROLOGY === "1";
 
+/** NEXT_PUBLIC_IMPACT_WORLD=1 makes /impact "Our results in the world" (content/impact/published.json, lib/impactworld.ts)
+ * and moves the most useful problems to /impact/problems (the menu's "Most useful" follows; otherwise /impact/problems is 404).
+ * Off by default, so merging changes nothing until Guillaume has seen the page. */
+export const IMPACT_WORLD_ENABLED = process.env.NEXT_PUBLIC_IMPACT_WORLD === "1";
+
 /** NEXT_PUBLIC_REPORTS=1 turns on "Report an error" under each problem's statement (components/ReportError.tsx, POST
  * /api/proposals/report) and the owner's private list of what was sent (/owner/reports). Off by default: until then no
  * button shows and both answer 404. On, it stays closed while PROPOSALS_DB, PROPOSALS_OWNER_KEY or OMA_IP_SALT is missing (lib/reports-open.ts,
