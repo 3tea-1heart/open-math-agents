@@ -38225,6 +38225,21 @@
     "mradon1337"
    ],
    "issue": 212359
+  },
+  "mo-498158": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/498158;",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214041"
+   ],
+   "reason": "Community review (issue 214041): **Source** (https://mathoverflow.net/questions/498158; no answers, no comments): \"For simplicity assume that there are no multiple connections between tetrahedra (combinatorial) and there are no strange connections, e.g. **no shared vertices of distant tetrahedra** (no topological defects, simply connected). … Is there any example, where two non-isomorphic triangulations agree in their full Hodge-Laplacian spectrum for simple triangulations described above?\" **Lean** (statements/mo-498158.lean): `main` fixes the two witnesses `joinEdge edgesA` and `joinEdge edgesB`, each the join of the edge {6,7} with a 7-edge graph on {0,…,5}. It requires only `PureThree ∧ FaceConnected ∧ SimplyConnectedSpace (realization _)`, plus non-isomorphism and equal charpolys of every k-Laplacian. Nothing in it corresponds to \"no shared vertices of distant tetrahedra\". **Why this matters.** The witnesses break exactly the restriction the question spells out: - Every one of the 7 tetrahedra contains both vertices 6 and 7 (in fact the whole edge {6,7}). So, for example, {1,4,6,7} and {2,3,6,7} share two vertices but no triangle: they are \"distant tetrahedra sharing vertices\". - Triangles are branched. In A,…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 214041
   }
  },
  "known": {
@@ -70950,6 +70965,68 @@
     "mradon1337"
    ],
    "issue": 212360
+  },
+  "mo-431492": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/431492,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214035"
+   ],
+   "reason": "Community review (issue 214035): **Lean target** (statements/mo-431492.lean): `∃ (G : Type) (_ : Group G) (_ : Finite G), ∀ (n : ℕ) (R : Set (FreeGroup (Fin n))), R.Finite → Nonempty (PresentedGroup R ≃* G) → n R.ncard`. In words: some finite group has every finite presentation with more relators than generators. **Source** (https://mathoverflow.net/questions/431492, asked 2022-09-29): \"I want to get examples of G, where G is a finite group with the property that for any presentation of G the number of relations is strictly bigger than the number of generators.\" **Already answered on the page itself** (comments, all 2022-09-29/30): - Will Sawin: \"(ℤ/p)^n is an example for all n1, which can be proven using mod p cohomology.\" - YCor: \"in general … the deficiency of a finite group is ≥ that of its Schur multiplier\", with references to Gardam (Bull. LMS 2017) and Havas–Newman–O'Brien (1996). That is the classical bound (Schur; Epstein 1961): for a finite presentation ⟨X | R⟩ of a finite group G, |R| − |X| ≥ d(H₂(G, ℤ)). The merged proof (PR #141836) uses G = ℤ/2 × ℤ/2, whose Schur multiplier is ℤ/2. That is exactly the n = 2, p = 2 case of Sawin's comment. The statement is faithful to the \"examples\" part of the questi…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 214035
+  },
+  "mo-417593": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/417593,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214043"
+   ],
+   "reason": "Community review (issue 214043): **Lean target**: `main` asserts that there exist f, g in VMO(ℝ) (`IsVMO`: locally integrable, BMO, and mean oscillation → 0 uniformly as |I| → 0) whose pointwise product is not in VMO. The statement is faithful to the post, which asks exactly for such an example (\"I want to find two functions f and g such that f, g ∈ VMO(ℝ) and f·g ∉ VMO(ℝ)\"). **Settled on the source page** (https://mathoverflow.net/questions/417593, comments of 2022-03-07, the day it was asked): fedja wrote \"One can do f(x)=g(x)=(log(1+1/|x|))^{2/3} though.\" That is an explicit pair answering the question, with f = g as in the merged proof. The proof's own example, f = g = log(1+|x|), is the textbook unbounded BMO function; its docstring calls it \"standard\" (\"BMO is not closed under products\"). The docstring's disclosure says the source dump \"records no answer\". True, there is no posted answer, but the comment thread does contain one. So the existence claim was settled on the source page in 2022, and the merged proof formalizes a known (standard) fact. No fidelity problem found: the definitions match the post, and the \"no condition at infinity\" reading of VMO is exactly the post's. What I checked: the question, bo…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 214043
+  },
+  "mo-300050": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/300050,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214061"
+   ],
+   "reason": "Community review (issue 214061): **Lean target**: `main` claims that for every ring R, projective module P and finitely generated submodule M, some finitely generated projective submodule P' contains M. The merged result is a disproof, with R = C(ℝ, ℝ) and P the ideal of compactly supported functions. **The source already says the universal claim fails** (https://mathoverflow.net/questions/300050, 2018): \"Kaplansky's 'Projective modules' … answers this affirmatively in the situation R commutative semi-hereditary. A few more positive results are known, e.g. work of Bass, **but also negative ones** and it appears in general one should expect this to fail.\" It then asks only for criteria. The statement's docstring repeats this (\"says that one should expect failure in general\"). So the yes/no question that the Lean statement isolates (for *all* rings) was known to have a negative answer when the post was written. Its real content, criteria for which rings fail, is not formalized. The PR body itself attributes the projectivity of the compactly supported ideal to Bass (*Algebraic K-Theory*). The counterexample, an ideal of C(ℝ) generated by countably many cutoffs, projective, with no nonzero finitely generated projectiv…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214061
+  },
+  "mo-472989": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/472989",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214077"
+   ],
+   "reason": "Community review (issue 214077): **Lean target**: for every n, a 1×1 block `a`, a column `c` and a symmetric `B`, the matrix `A := fromBlocks a 0 c B` (first row (a, 0, …, 0)) has n orthonormal eigenvectors. **Source** (https://mathoverflow.net/questions/472989): \"Are there any interesting conditions under which k of its eigenvectors are mutually orthogonal, for kn?\" The question is open-ended, and the OP's example has first row 0 and a symmetric lower-right block. **Settled on the page, in this exact form**: Federico Poloni, comment of 2024-06-15: \"Note that OP's original example can be generalized to [[0, 0], [B, symmetric]].\" The Lean statement is precisely that block pattern (with an arbitrary 1×1 corner `a` instead of 0, which changes nothing): if w is an eigenvector of the symmetric block B, then (0, w) is an eigenvector of A, since A(0,w) = (0, Bw), and the spectral theorem makes the n of them orthonormal. Pietro Majer (2024-06-16) and Gerry Myerson (2024-06-13) gave the same block-structure remarks in more generality. So the merged proof formalizes a one-line consequence of the spectral theorem that is already written on the source page. Separately, the question is open-ended (\"any interesting conditions?\"…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214077
   }
  },
  "checked": {
@@ -75271,6 +75348,51 @@
     "jswiergo"
    ],
    "issue": 212363
+  },
+  "oeis-a315850": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A315850",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208310"
+   ],
+   "reason": "Community review (issue 208310): **Definition vs source** (https://oeis.org/A315850): \"Coordination sequence Gal.6.104.6 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/5 (21111)/eu 3c 4a2 4l 5f 6i 2.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 20 := (0, 0, 16)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [3, 4, 5, 6], consistent with the vertex types 4.6.12, 3.3.4.12, 3.4.6.4, 3.3.4.3.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Apr 16 2025\"…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208310
+  },
+  "oeis-a313922": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A313922",
+    "https://github.com/lefttosolve2/open-math-agents/issues/208395"
+   ],
+   "reason": "Community review (issue 208395): **Definition vs source** (https://oeis.org/A313922): \"Coordination sequence Gal.6.356.3 where Gal.u.t.v denotes the coordination sequence for a vertex of type v in tiling number t in the Galebach list of u-uniform tilings.\". The graph is the tiling `k-uniform/06/3 (321)/eu 4s 5c2 6i3 4.tes` of the Čtrnáct–Kopczyński tessellation catalog (github.com/zenorogue/tes-catalog), encoded as a list `E` of edges per translation cell, with base vertex `v0 : ℤ × ℤ × Fin 12 := (0, 0, 2)`. `a n` is the number of vertices at graph distance n from the base vertex. The vertex degrees in `E` are [4, 5, 6], consistent with the vertex types 4.4.4.4, 3.3.3.4.4, 3.3.3.3.3.3 named in the docstring. I ran BFS on this edge list independently (Python, both edge directions, as in `SimpleGraph.fromRel`). It reproduces every term of the entry's b-file (n = 0..49). The tiling is identified by matching data against the catalog, as the docstring explains, and I didn't re-derive the Galebach tiling geometry myself. That identification is the one residual assumption, and it is backed by 50 matching terms. **Targets**: the entry's formula block \"Conjectures from Chai Wah Wu, Oct 16 2023\" (recurrence and g.f.), with…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 208395
+  },
+  "mo-172804": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/172804,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/214051"
+   ],
+   "reason": "Community review (issue 214051): **Fidelity.** The post (https://mathoverflow.net/questions/172804, Arash Ahadi, 2014) asks: for all sufficiently large n, is there a Hadamard matrix of order 4n whose last row and last column are all ones and whose other rows and columns, read in base 2, are primes? The statement's `main` is `∃ N, ∀ n ≥ N, ∃ H, IsHadamard H ∧ (last row/column = 1) ∧ (every other row and column value prime)`. The conventions are faithful: −1 is read as the digit 0, which the asker confirms in the comments (\"I mean to change −1 to 0\"), and the first entry is the most significant digit, as in the post's notation. The merged result is `OMA.disproof : ¬ main`. **The argument (re-derived independently).** Let m = 4n with 3 ∣ m, and let w_j = ±1 with w_j ≡ 2^{m−1−j} (mod 3). The w_j alternate and m is even, so Σ w_j = 0. For row k with value v_k, (Hw)_k = Σ_j h_kj w_j ≡ 2v_k − Σ w_j = 2v_k (mod 3). Then Σ_k (Hw)_k² = wᵀHᵀHw = m·Σ w_j² = m² ≡ 0 (mod 3). The all-ones row gives (Hw)_k = 0. Every other row has 2n ones, so v_k ≥ 2^{2n} − 1 3. If v_k is prime, then (Hw)_k ≢ 0 and its square is ≡ 1. So the sum would be ≡ m − 1 ≡ −1 (mod 3), a contradiction. Hence every order divisible by 12 (beyond the tiny case…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 214051
   }
  }
 }
