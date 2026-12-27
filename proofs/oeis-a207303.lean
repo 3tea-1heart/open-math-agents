@@ -166,42 +166,28 @@ private theorem rec (n : ℕ) : ∀ p ∈ 0 :: L, ∀ q ∈ 0 :: L, (G (n + 7) p
     refine Finset.sum_eq_zero fun r hr => ?_
     linear_combination (if ok p q r then 1 else 0) * ih q hq r (List.mem_cons_of_mem _ (List.mem_toFinset.1 hr))
 
-private def v : List ℤ := [0, 19, 361, 1675, 4939, 11497, 23091]
-
-private theorem v_eq : ∀ n < 7, 0 < n → (G n 0 0 : ℤ) = v[n]! := by decide +kernel
-
-private theorem a_rec (m : ℕ) : a (m + 7) = 6 * a (m + 6) - 15 * a (m + 5) + 20 * a (m + 4) - 15 * a (m + 3) + 6 * a (m + 2) - a (m + 1) := by
-  have := rec m 0 (by simp) 0 (by simp)
-  simp only [a_eq, Nat.add_assoc, Nat.reduceAdd] at *
-  linear_combination this
-
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
-private theorem gf : mk (fun n => if n < 1 then 0 else (a n : ℚ)) * (X ^ 6 - 6 * X ^ 5 + 15 * X ^ 4 - 20 * X ^ 3 + 15 * X ^ 2 - 6 * X + 1) = -5 * X ^ 6 + 53 * X ^ 5 - 76 * X ^ 4 - 206 * X ^ 3 + 247 * X ^ 2 + 19 * X := by
-  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
-      coeff n ((OfNat.ofNat k : PowerSeries ℚ) * φ) = OfNat.ofNat k * coeff n φ := by
-    rw [← map_ofNat C, coeff_C_mul]
-  have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-    simpa using coeff_X_pow_mul' φ 1 n
-  ext n
-  simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, neg_mul, e, x, coeff_X_pow_mul', coeff_mk,
-    coeff_X_pow, coeff_X, coeff_one]
-  by_cases h : n < 7
-  · have w (k) (hk : k < 7) : (if k < 1 then 0 else (a k : ℚ)) = ((v[k]! : ℤ) : ℚ) := by
-      split_ifs with g
-      · rw [show k = 0 by omega]; rfl
-      · exact congrArg _ ((a_eq k).trans (v_eq k hk (by omega)))
-    simp only [w _ h, w _ ((Nat.sub_le n _).trans_lt h)]
-    clear w
-    norm_cast
-    revert n
-    decide +kernel
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
-    simp [a_rec m] <;> ring
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a207303.main := by
-  refine ⟨?_, ?_⟩
-  · linear_combination gf
+  constructor
+  · ring_nf
+    ext n
+    have x (φ : PowerSeries ℚ) : coeff n (φ * X) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
+      simpa using coeff_mul_X_pow' φ 1 n
+    simp [← map_ofNat C,x,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_eq]
+    by_cases h : n < 7
+    · norm_cast
+      clear x
+      revert n
+      decide +kernel
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
+      have e := rec m 0 (by simp) 0 (by simp)
+      qify at e
+      simp (disch := omega) only [if_pos,if_neg,Nat.reduceSubDiff]
+      linear_combination e
   · intro n h
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    exact_mod_cast a_rec m
+    have e := rec m 0 (by simp) 0 (by simp)
+    qify at e
+    simp only [a_eq, Nat.reduceSubDiff, Int.cast_natCast] at e ⊢
+    linear_combination e

@@ -1,296 +1,270 @@
 import OMAStatements.S_mo_314269
-import Mathlib
 
--- Disproof of mo-314269. C has one object A with End(A) = Q x Q (degree 0, d = 0), D has one object with
--- End = Q, and F is the first projection. F is surjective on objects and Hom-modules, and contractions lift
--- along F vacuously (no object of D is contractible). But the cone of (1,0) : A -> A becomes contractible in
--- pre-tr(D) without being contractible in pre-tr(C), and the module M = Q (with (a,b) acting by b) satisfies
--- F_* M = 0 while M is not contractible. So contractions lift along neither pre-tr(F) nor F_*.
-namespace OMA.P314269
 open OMA.S_mo_314269
 open scoped TensorProduct
 
-def gZ (V : Type) [AddCommGroup V] [Module ℚ V] : ℤ → Submodule ℚ V :=
-  fun n => if n = 0 then ⊤ else ⊥
+namespace Example314269
 
-theorem gZ_zero {V : Type} [AddCommGroup V] [Module ℚ V] (v : V) : v ∈ gZ V 0 := by
-  simp [gZ]
+def cgrade (V : Type) [AddCommGroup V] [Module ℚ V] (n : ℤ) : Submodule ℚ V :=
+  if n = 0 then ⊤ else ⊥
 
-theorem gZ_ne {V : Type} [AddCommGroup V] [Module ℚ V] {n : ℤ} (hn : n ≠ 0) {v : V}
-    (hv : v ∈ gZ V n) : v = 0 := by
-  simpa [gZ, hn] using hv
+lemma cgrade_zero (V : Type) [AddCommGroup V] [Module ℚ V] (v : V) :
+    v ∈ cgrade V 0 := by simp [cgrade]
 
-noncomputable def gZdec (V : Type) [AddCommGroup V] [Module ℚ V] :
-    DirectSum.Decomposition (gZ V) where
-  decompose' v := DirectSum.of (fun n => gZ V n) 0 ⟨v, gZ_zero v⟩
-  left_inv v := DirectSum.coeAddMonoidHom_of _ _ _
-  right_inv x := by
+lemma cgrade_eq_zero {V : Type} [AddCommGroup V] [Module ℚ V] {n : ℤ}
+    (hn : n ≠ 0) {v : V} (hv : v ∈ cgrade V n) : v = 0 := by
+  simpa [cgrade, hn] using hv
+
+abbrev cdecomp (V : Type) [AddCommGroup V] [Module ℚ V] :
+    DirectSum.Decomposition (cgrade V) := by
+  let L : V →ₗ[ℚ] cgrade V 0 :=
+    { toFun := fun v => ⟨v, cgrade_zero V v⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let f := (DirectSum.lof ℚ ℤ (fun n => ↥(cgrade V n)) 0).comp L
+  refine ⟨f, ?_, ?_⟩
+  · intro v
+    change DirectSum.coeAddMonoidHom (cgrade V) (DirectSum.lof ℚ ℤ (fun n => ↥(cgrade V n)) 0 (L v)) = v
+    rw [DirectSum.lof_eq_of, DirectSum.coeAddMonoidHom_of]
+    rfl
+  · intro x
     induction x using DirectSum.induction_on with
-    | zero =>
-      show DirectSum.of (fun n => gZ V n) 0 ⟨_, _⟩ = 0
-      simp only [map_zero]
-      exact (DirectSum.of (fun n => gZ V n) 0).map_zero
-    | of n y =>
-      show DirectSum.of (fun n => gZ V n) 0 ⟨_, _⟩ = _
-      simp only [DirectSum.coeAddMonoidHom_of]
+    | zero => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | of n v =>
+      rw [DirectSum.coeAddMonoidHom_of]
       by_cases hn : n = 0
-      · subst hn; rfl
-      · have hy : y = 0 := Subtype.ext (gZ_ne hn y.2)
-        subst hy
-        simp only [ZeroMemClass.coe_zero, map_zero]
-        exact (DirectSum.of (fun n => gZ V n) 0).map_zero
-    | add a b ha hb =>
-      show DirectSum.of (fun n => gZ V n) 0 ⟨DirectSum.coeAddMonoidHom (gZ V) (a + b), _⟩ = a + b
-      have ha' : DirectSum.of (fun n => gZ V n) 0
-          ⟨DirectSum.coeAddMonoidHom (gZ V) a, gZ_zero _⟩ = a := ha
-      have hb' : DirectSum.of (fun n => gZ V n) 0
-          ⟨DirectSum.coeAddMonoidHom (gZ V) b, gZ_zero _⟩ = b := hb
-      have e : (⟨DirectSum.coeAddMonoidHom (gZ V) (a + b), gZ_zero _⟩ : gZ V 0) =
-          ⟨DirectSum.coeAddMonoidHom (gZ V) a, gZ_zero _⟩ +
-            ⟨DirectSum.coeAddMonoidHom (gZ V) b, gZ_zero _⟩ :=
-        Subtype.ext (map_add _ _ _)
-      rw [e, map_add, ha', hb']
+      · subst n
+        change DirectSum.lof ℚ ℤ (fun n => ↥(cgrade V n)) 0 (L v.1) = _
+        rw [DirectSum.lof_eq_of]
+        rfl
+      · have hv : v = 0 := Subtype.ext (cgrade_eq_zero hn v.2)
+        simp [hv]
 
-noncomputable abbrev oneObj (R : Type) [CommRing R] [Algebra ℚ R] : DGCategory.{0} ℚ where
+abbrev ordinary (A : Type) [Ring A] [Algebra ℚ A] : DGCategory ℚ where
   Obj := Unit
-  Hom _ _ := R
+  Hom _ _ := A
   addCommGroup _ _ := inferInstance
   module _ _ := inferInstance
-  grade _ _ := gZ R
-  decomp _ _ := gZdec R
-  comp := LinearMap.mul ℚ R
+  grade _ _ := cgrade A
+  decomp _ _ := cdecomp A
+  comp := Algebra.lmul ℚ A
   id _ := 1
-  comp_assoc h g f := by simp [mul_assoc]
-  id_comp f := by simp
-  comp_id f := by simp
-  id_mem_grade _ := gZ_zero _
-  comp_mem_grade {X Y Z p q g f} hg hf := by
+  comp_assoc := mul_assoc
+  id_comp := one_mul
+  comp_id := mul_one
+  id_mem_grade _ := cgrade_zero A 1
+  comp_mem_grade := by
+    intro X Y Z p q g f hg hf
+    change g * f ∈ cgrade A (p + q)
     by_cases hp : p = 0
     · by_cases hq : q = 0
-      · subst hp hq; exact gZ_zero _
-      · rw [gZ_ne hq hf]; simp only [map_zero]; exact Submodule.zero_mem _
-    · rw [gZ_ne hp hg]; simp only [map_zero, LinearMap.zero_apply]; exact Submodule.zero_mem _
+      · subst p; subst q; exact cgrade_zero A _
+      · rw [cgrade_eq_zero hq hf, mul_zero]; exact Submodule.zero_mem _
+    · rw [cgrade_eq_zero hp hg, zero_mul]; exact Submodule.zero_mem _
   d := 0
-  d_sq _ := rfl
-  d_mem_grade _ := Submodule.zero_mem _
-  d_comp _ f := by simp
+  d_sq := by intros; rfl
+  d_mem_grade := by intros; exact Submodule.zero_mem _
+  d_comp := by
+    intros
+    change (0 : A) = 0 * _ + _ • (_ * 0)
+    simp
 
-noncomputable abbrev CC : DGCategory.{0} ℚ := oneObj (ℚ × ℚ)
-noncomputable abbrev DD : DGCategory.{0} ℚ := oneObj ℚ
+abbrev Cex := ordinary (ℚ × ℚ)
+abbrev Dex := ordinary ℚ
 
-noncomputable def FF : DGFunctor CC DD where
-  obj _ := ()
+def Fex : DGFunctor Cex Dex where
+  obj := id
   map _ _ := LinearMap.fst ℚ ℚ ℚ
   map_id _ := rfl
-  map_comp g f := rfl
-  map_mem_grade {X Y p f} hf := by
+  map_comp _ _ := rfl
+  map_mem_grade := by
+    intro X Y p f hf
+    change f ∈ cgrade (ℚ × ℚ) p at hf
+    change f.1 ∈ cgrade ℚ p
     by_cases hp : p = 0
-    · subst hp; exact gZ_zero _
-    · rw [gZ_ne hp hf]; exact Submodule.zero_mem _
-  map_d f := rfl
+    · subst p; exact cgrade_zero ℚ _
+    · have hf0 := cgrade_eq_zero hp hf
+      subst f
+      exact Submodule.zero_mem _
+  map_d _ := rfl
 
-theorem FF_lifts : LiftsContractions FF := by
+lemma lifts_Fex : LiftsContractions Fex := by
   intro X r hr
-  exfalso
-  have h0 : r = 0 := gZ_ne (by norm_num) hr.1
-  have h1 := hr.2
-  rw [h0] at h1
-  have : (0 : ℚ) = 1 := h1
-  norm_num at this
+  have h : (0 : ℚ) = 1 := hr.2
+  exact (zero_ne_one h).elim
 
-/-- The cone of `(1, 0) : A → A` in pre-tr(C). -/
-noncomputable abbrev XC : PreTrObj CC where
+def twoShift (i : Fin 2) : ℤ := if i = 0 then 0 else -1
+
+def twoTwist {A : Type} [Zero A] (a : A) (j i : Fin 2) : A :=
+  if j = 1 ∧ i = 0 then a else 0
+
+abbrev twoObj {A : Type} [Ring A] [Algebra ℚ A] (a : A) : PreTrObj (ordinary A) where
   m := 2
   obj _ := ()
-  shift := ![1, 0]
-  twist j i := if j = 1 ∧ i = 0 then (((1:ℚ), (0:ℚ)) : ℚ × ℚ) else 0
-  twist_strict j i h := by
-    rw [if_neg]
-    rintro ⟨rfl, rfl⟩
-    exact h (by decide)
-  twist_grade j i := by
-    by_cases h : j = 1 ∧ i = 0
-    · obtain ⟨rfl, rfl⟩ := h
-      have : (1 : ℤ) + ![(1:ℤ), 0] 1 - ![(1:ℤ), 0] 0 = 0 := by simp
-      show _ ∈ gZ (ℚ × ℚ) (1 + ![(1:ℤ), 0] 1 - ![(1:ℤ), 0] 0)
-      rw [this]; exact gZ_zero _
-    · rw [if_neg h]; exact Submodule.zero_mem _
-  maurer_cartan j i := by
-    show koszulSign ℚ _ • (0 : ℚ × ℚ) + ∑ l : Fin 2,
-      (if j = 1 ∧ l = 0 then (((1:ℚ), (0:ℚ)) : ℚ × ℚ) else 0) *
-      (if l = 1 ∧ i = 0 then (((1:ℚ), (0:ℚ)) : ℚ × ℚ) else 0) = 0
-    rw [smul_zero, zero_add, Fin.sum_univ_two]
-    fin_cases j <;> fin_cases i <;> simp
-
-theorem preTrD_apply {k : Type} [CommRing k] {C : DGCategory.{0} k} {X Y : PreTrObj C} {p : ℤ}
-    {f : PreTrHom X Y} (hf : f ∈ preTrGrade X Y p) (j : Fin Y.m) (i : Fin X.m) :
-    preTrD f j i = koszulSign k (Y.shift j) • C.d (f j i) +
-      ∑ l : Fin Y.m, C.comp (Y.twist j l) (f l i) -
-      koszulSign k p • ∑ l : Fin X.m, C.comp (f j l) (X.twist l i) := by
-  have hpar : parityMap (preTrGrade X Y) f = koszulSign k p • f := by
-    simp only [parityMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem (preTrGrade X Y) hf,
-      ← DirectSum.lof_eq_of k, DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.coe_subtype]
-  show (preTrD0 f + preTrComp Y.twist f - preTrComp (parityMap (preTrGrade X Y) f) X.twist) j i = _
-  rw [hpar, map_smul, LinearMap.smul_apply]
-  rfl
-
-theorem ks_neg_one : koszulSign ℚ (-1) = -1 := by
-  simp [koszulSign]
-
-theorem fin2 (j : Fin (preTrFunctorObj FF XC).m) : j = ⟨0, by decide⟩ ∨ j = ⟨1, by decide⟩ := by
-  rcases j with ⟨_ | _ | n, hn⟩
-  · left; rfl
-  · right; rfl
-  · exfalso; have : n + 2 < 2 := hn; omega
-
-theorem sumD {M : Type} [AddCommMonoid M] (f : Fin (preTrFunctorObj FF XC).m → M) :
-    ∑ l, f l = f ⟨0, by decide⟩ + f ⟨1, by decide⟩ := Fin.sum_univ_two f
-
-theorem sumC {M : Type} [AddCommMonoid M] (f : Fin XC.m → M) :
-    ∑ l, f l = f ⟨0, by decide⟩ + f ⟨1, by decide⟩ := Fin.sum_univ_two f
-
-theorem not_preTr : ¬ LiftsContractions (preTrFunctor FF) := by
-  intro H
-  let rD : PreTrHom (preTrFunctorObj FF XC) (preTrFunctorObj FF XC) :=
-    fun (j : Fin 2) (i : Fin 2) => (if j = 0 ∧ i = 1 then (1:ℚ) else 0 : ℚ)
-  have hg : rD ∈ preTrGrade (preTrFunctorObj FF XC) (preTrFunctorObj FF XC) (-1) := by
-    rintro (j : Fin 2) (i : Fin 2)
-    by_cases h : j = 0 ∧ i = 1
-    · obtain ⟨rfl, rfl⟩ := h
-      have : (-1 : ℤ) + ![(1:ℤ), 0] 0 - ![(1:ℤ), 0] 1 = 0 := by simp
-      show _ ∈ gZ ℚ (-1 + ![(1:ℤ), 0] 0 - ![(1:ℤ), 0] 1)
-      rw [this]; exact gZ_zero _
-    · show (if j = 0 ∧ i = 1 then (1:ℚ) else 0) ∈ gZ ℚ _
-      rw [if_neg h]; exact Submodule.zero_mem _
-  have key : ∀ j i : Fin (preTrFunctorObj FF XC).m,
-      preTrD rD j i = preTrId (preTrFunctorObj FF XC) j i := by
+  shift := twoShift
+  twist := twoTwist a
+  twist_strict := by
+    intro j i h
+    change twoTwist a j i = 0
+    by_cases hj : j = 1 ∧ i = 0
+    · obtain ⟨rfl, rfl⟩ := hj
+      exact (h (by decide)).elim
+    · exact if_neg hj
+  twist_grade := by
     intro j i
-    refine (preTrD_apply hg j i).trans ?_
-    rw [sumD, sumD, ks_neg_one]
-    rcases fin2 j with rfl | rfl <;> rcases fin2 i with rfl | rfl <;>
-      simp [rD, preTrId, preTrFunctorObj, FF]
-  have hd : (PreTr DD).d rD = (PreTr DD).id ((preTrFunctor FF).obj XC) := by
-    funext j i
-    exact key j i
-  obtain ⟨r', ⟨hr'g, hr'd⟩, _⟩ := H XC rD ⟨hg, hd⟩
-  have e0 := congrFun (congrFun hr'd (1 : Fin 2)) (1 : Fin 2)
-  have e := (preTrD_apply hr'g (1 : Fin 2) (1 : Fin 2)).symm.trans e0
-  rw [sumC, sumC, ks_neg_one] at e
-  simp [preTrId] at e
-  have e3 : (PreTr CC).id XC (1 : Fin 2) (1 : Fin 2) = ((1 : ℚ × ℚ) : CC.Hom () ()) := by
-    show preTrId XC (1 : Fin 2) (1 : Fin 2) = _
-    simp [preTrId]
-  rw [e3] at e
-  have e2 := congrArg Prod.snd e
-  simp at e2
+    change twoTwist a j i ∈ cgrade A (1 + twoShift j - twoShift i)
+    by_cases hj : j = 1 ∧ i = 0
+    · obtain ⟨rfl, rfl⟩ := hj
+      have hh : (1 : ℤ) + twoShift 1 - twoShift 0 = 0 := by decide
+      rw [hh]
+      exact cgrade_zero A _
+    · rw [twoTwist, if_neg hj]
+      exact Submodule.zero_mem _
+  maurer_cartan := by
+    intro j i
+    change (koszulSign ℚ (twoShift j) • (0 : A)) + ∑ l : Fin 2, twoTwist a j l * twoTwist a l i = 0
+    simp [Fin.sum_univ_two, twoTwist]
 
-noncomputable def actQ : ℚ →ₗ[ℚ] (ℚ × ℚ) →ₗ[ℚ] ℚ :=
-  LinearMap.mk₂ ℚ (fun (m : ℚ) (f : ℚ × ℚ) => m * f.2)
-    (fun _ _ _ => by simp [add_mul]) (fun _ _ _ => by simp [mul_assoc])
-    (fun _ _ _ => by simp [mul_add]) (fun _ _ _ => by simp; ring)
+lemma two_diff {A : Type} [Ring A] [Algebra ℚ A] (X : PreTrObj (ordinary A))
+    (r : PreTrHom X X) (hr : r ∈ preTrGrade X X (-1)) (j i : Fin X.m) :
+    preTrD r j i = (∑ l : Fin X.m, X.twist j l * r l i) +
+      (∑ l : Fin X.m, r j l * X.twist l i) := by
+  have hp : parityMap (preTrGrade X X) r = koszulSign ℚ (-1) • r := by
+    simp only [parityMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem (preTrGrade X X) hr,
+      ← DirectSum.lof_eq_of ℚ, DirectSum.toModule_lof, LinearMap.smul_apply, Submodule.coe_subtype]
+  have hs : koszulSign ℚ (-1) = -1 := by norm_num [koszulSign]
+  simp only [hs, neg_one_smul] at hp
+  change (koszulSign ℚ (X.shift j) • (0 : A)) + preTrComp X.twist r j i -
+    preTrComp (parityMap (preTrGrade X X) r) X.twist j i = _
+  simp only [hp, map_neg, LinearMap.neg_apply, Pi.neg_apply, smul_zero, zero_add, sub_neg_eq_add] <;> rfl
 
-theorem actQ_apply (m : ℚ) (f : ℚ × ℚ) : actQ m f = m * f.2 := rfl
+abbrev CX : PreTrObj Cex := twoObj (1, 0)
+abbrev DX := preTrFunctorObj Fex CX
 
-noncomputable abbrev MM : DGModObj CC where
+def rx : PreTrHom DX DX := fun (j i : Fin 2) => if j = 0 ∧ i = 1 then 1 else 0
+
+lemma rx_grade : rx ∈ preTrGrade DX DX (-1) := by
+  intro j i
+  change Fin 2 at j i
+  change rx j i ∈ cgrade ℚ (-1 + twoShift j - twoShift i)
+  by_cases hj : j = 0 ∧ i = 1
+  · obtain ⟨rfl, rfl⟩ := hj
+    have hh : (-1 : ℤ) + twoShift 0 - twoShift 1 = 0 := by decide
+    rw [hh]
+    exact cgrade_zero ℚ _
+  · rw [rx, if_neg hj]
+    exact Submodule.zero_mem _
+
+lemma rx_contract : IsContraction (PreTr Dex) DX rx := by
+  refine ⟨rx_grade, ?_⟩
+  change preTrD rx = preTrId DX
+  have hd (j i : Fin 2) :
+      (∑ l : Fin 2, DX.twist j l * rx l i) +
+        (∑ l : Fin 2, rx j l * DX.twist l i) = preTrId DX j i := by
+    rw [Fin.sum_univ_two, Fin.sum_univ_two]
+    fin_cases j <;> fin_cases i <;> decide +kernel
+  funext j i
+  exact (two_diff DX rx rx_grade j i).trans (hd j i)
+
+lemma no_pre : ¬ LiftsContractions (preTrFunctor Fex) := by
+  intro h
+  obtain ⟨r, hr, _⟩ := h CX rx rx_contract
+  have hg : r ∈ preTrGrade CX CX (-1) := hr.1
+  have hd : preTrD r = preTrId CX := hr.2
+  have hh := congrFun (congrFun hd 0) 0
+  rw [two_diff CX r hg] at hh
+  change (∑ l : Fin 2, twoTwist ((1 : ℚ), (0 : ℚ)) 0 l * r l 0) +
+    (∑ l : Fin 2, r 0 l * twoTwist ((1 : ℚ), (0 : ℚ)) l 0) = (1, 1) at hh
+  have he := congrArg Prod.snd hh
+  norm_num [Fin.sum_univ_two, twoTwist, Prod.snd_add, Prod.snd_mul] at he
+  change (r 0 1).2 * (0 : ℚ) = 1 at he
+  exact zero_ne_one ((mul_zero _).symm.trans he)
+
+abbrev Mex : DGModObj Cex where
   val _ := ℚ
   addCommGroup _ := inferInstance
   module _ := inferInstance
-  grade _ := gZ ℚ
-  decomp _ := gZdec ℚ
+  grade _ := cgrade ℚ
+  decomp _ := cdecomp ℚ
   d _ := 0
   d_sq _ _ := rfl
-  d_mem_grade _ := Submodule.zero_mem _
-  act := actQ
-  act_id m := by
-    show m * ((1 : ℚ × ℚ).2) = m
-    simp
-  act_comp m g f := by
-    show (m : ℚ) * (g : ℚ × ℚ).2 * (f : ℚ × ℚ).2 = m * ((g : ℚ × ℚ) * (f : ℚ × ℚ)).2
-    simp [mul_assoc]
-  act_mem_grade {X Y q p m f} hm hf := by
+  d_mem_grade := by intros; exact Submodule.zero_mem _
+  act := (LinearMap.compr₂ (Algebra.lmul ℚ ℚ) (LinearMap.id : ℚ →ₗ[ℚ] ℚ)).comp LinearMap.id
+    |>.flip |>.comp (LinearMap.snd ℚ ℚ ℚ) |>.flip
+  act_id := by intros; change _ * (1 : ℚ) = _; simp
+  act_comp := by intros; exact mul_assoc _ _ _
+  act_mem_grade := by
+    intro X Y q p m f hm hf
+    change m ∈ cgrade ℚ q at hm
+    change f ∈ cgrade (ℚ × ℚ) p at hf
+    change m * f.2 ∈ cgrade ℚ (q + p)
     by_cases hq : q = 0
     · by_cases hp : p = 0
-      · subst hq hp; exact gZ_zero _
-      · rw [gZ_ne hp hf]
-        show m * ((0 : ℚ × ℚ).2) ∈ gZ ℚ _
-        simp only [Prod.snd_zero, mul_zero]; exact Submodule.zero_mem _
-    · rw [gZ_ne hq hm]
-      show (0 : ℚ) * _ ∈ gZ ℚ _
-      rw [zero_mul]; exact Submodule.zero_mem _
-  d_act _ f := by
-    simp [actQ_apply]
+      · subst p; subst q; exact cgrade_zero ℚ _
+      · rw [cgrade_eq_zero hp hf]; simp
+    · rw [cgrade_eq_zero hq hm, zero_mul]; exact Submodule.zero_mem _
+  d_act := by
+    intros
+    change (0 : ℚ) = 0 * _ + _ • (_ * (0 : ℚ))
+    simp
 
-theorem bal_mem (Y : DD.Obj) (x : IndRaw FF MM Y) : x ∈ balSubmodule FF MM Y := by
-  let _ : DecidableEq CC.Obj := Classical.decEq CC.Obj
-  induction x using DirectSum.induction_on with
-  | zero => exact Submodule.zero_mem _
-  | of X t =>
-    induction t using TensorProduct.induction_on with
-    | zero => rw [map_zero]; exact Submodule.zero_mem _
+lemma induced_zero (Y : Dex.Obj) (w : IndVal Fex Mex Y) : w = 0 := by
+  let _ := Classical.decEq Cex.Obj
+  refine Submodule.Quotient.induction_on (balSubmodule Fex Mex Y) w (fun z => ?_)
+  change (balSubmodule Fex Mex Y).mkQ z = 0
+  induction z using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | add a b ha hb => rw [map_add, ha, hb, add_zero]
+  | of X u =>
+    rw [← DirectSum.lof_eq_of ℚ]
+    induction u using TensorProduct.induction_on with
+    | zero => rw [map_zero, map_zero]
+    | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
     | tmul m g =>
+      apply (Submodule.Quotient.mk_eq_zero (balSubmodule Fex Mex Y)).2
       apply Submodule.subset_span
-      refine ⟨X, X, 0, 0, 0, m, (((0:ℚ), (1:ℚ)) : ℚ × ℚ), g, gZ_zero _, gZ_zero _, gZ_zero _, ?_⟩
-      have h1 : MM.act m (((0:ℚ), (1:ℚ)) : ℚ × ℚ) = m := by
-        show (m : ℚ) * (1:ℚ) = m
-        ring
-      have h2 : DD.comp (FF.map X X (((0:ℚ), (1:ℚ)) : ℚ × ℚ)) g = 0 := by
-        show (0:ℚ) * (g : ℚ) = 0
-        ring
-      rw [h1, h2, TensorProduct.tmul_zero, map_zero, sub_zero, DirectSum.lof_eq_of]
-    | add a b ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
-  | add a b ha hb => exact Submodule.add_mem _ ha hb
+      have hm : m ∈ Mex.grade X 0 := cgrade_zero ℚ _
+      have hf : ((0, 1) : Cex.Hom X X) ∈ Cex.grade X X 0 := cgrade_zero (ℚ × ℚ) _
+      have hg : g ∈ Dex.grade Y (Fex.obj X) 0 := cgrade_zero ℚ _
+      refine ⟨X, X, 0, 0, 0, m, (0, 1), g, hm, hf, hg, ?_⟩
+      let L := DirectSum.lof ℚ Cex.Obj (fun W => Mex.val W ⊗[ℚ] Dex.Hom Y (Fex.obj W)) X
+      change L (m ⊗ₜ[ℚ] g) = L ((m * (1 : ℚ)) ⊗ₜ[ℚ] g) - L (m ⊗ₜ[ℚ] ((0 : ℚ) * g))
+      rw [mul_one, zero_mul, TensorProduct.tmul_zero, map_zero, sub_zero]
 
-theorem ind_sub (Y : DD.Obj) : Subsingleton (IndVal FF MM Y) := by
-  constructor
-  intro a b
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  rw [Submodule.Quotient.eq]
-  exact bal_mem Y _
+lemma no_mod : ¬ LiftsContractions (indDGMod Fex) := by
+  intro h
+  let N := indDGModObj Fex Mex
+  have hid : dgModIdDeg N = 0 := by
+    apply Subtype.ext
+    funext Y
+    apply LinearMap.ext
+    intro w
+    exact induced_zero Y w
+  have hzero : IsContraction (DGMod Dex) N (0 : DGModHom N N) := by
+    refine ⟨(show (0 : DGModHom N N) ∈ dgModGrade N N (-1) from Submodule.zero_mem _), ?_⟩
+    change dgModD (0 : DGModHom N N) = DirectSum.lof ℚ ℤ
+      (fun p => DGModHomDeg N N p) 0 (dgModIdDeg N)
+    rw [hid, map_zero, map_zero]
+  obtain ⟨r, hr, _⟩ := h Mex (0 : DGModHom N N) hzero
+  have hg : r ∈ dgModGrade Mex Mex (-1) := hr.1
+  have hd : dgModD r = DirectSum.lof ℚ ℤ (fun p => DGModHomDeg Mex Mex p) 0 (dgModIdDeg Mex) := hr.2
+  obtain ⟨φ, rfl⟩ := hg
+  simp only [dgModD, DirectSum.toModule_lof, LinearMap.comp_apply] at hd
+  have he : dgModDDeg φ = dgModIdDeg Mex := by
+    rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of] at hd
+    have hh := congrArg (fun z : DGModHom Mex Mex => z 0) hd
+    simpa using hh
+  have hh := congrArg (fun z : DGModHomDeg Mex Mex 0 => z.1 () 1) he
+  change (0 : ℚ) - koszulSign ℚ (-1) • φ.1 () 0 = 1 at hh
+  rw [map_zero, smul_zero, sub_zero] at hh
+  exact zero_ne_one hh
 
-theorem not_mod : ¬ LiftsContractions (indDGMod FF) := by
-  intro H
-  have hc : IsContraction (DGMod DD) ((indDGMod FF).obj MM) 0 := by
-    refine ⟨Submodule.zero_mem _, ?_⟩
-    rw [map_zero]
-    show (0 : DGModHom (indDGModObj FF MM) (indDGModObj FF MM)) =
-      DirectSum.lof ℚ ℤ (fun p => DGModHomDeg (indDGModObj FF MM) (indDGModObj FF MM) p) 0
-        (dgModIdDeg (indDGModObj FF MM))
-    have : dgModIdDeg (indDGModObj FF MM) = 0 := by
-      apply Subtype.ext; funext Y; apply LinearMap.ext; intro w
-      have hs : Subsingleton ((indDGModObj FF MM).val Y) := ind_sub Y
-      exact Subsingleton.elim _ _
-    rw [this, map_zero]
-  obtain ⟨r', ⟨_, hr'⟩, _⟩ := H MM 0 hc
-  have hD : ∀ x : DGModHom MM MM, dgModD x = 0 := by
-    intro x
-    induction x using DirectSum.induction_on with
-    | zero => exact map_zero _
-    | of p φ =>
-      rw [← DirectSum.lof_eq_of ℚ]
-      simp only [dgModD, DirectSum.toModule_lof, LinearMap.comp_apply]
-      have : dgModDDeg φ = 0 := by
-        apply Subtype.ext; funext X; apply LinearMap.ext; intro m
-        show (0 : ℚ →ₗ[ℚ] ℚ) (φ.1 X m) - koszulSign ℚ p • φ.1 X ((0 : ℚ →ₗ[ℚ] ℚ) m) = 0
-        simp
-      rw [this, map_zero]
-    | add a b ha hb => rw [map_add, ha, hb, add_zero]
-  have h1 : DirectSum.lof ℚ ℤ (fun p => DGModHomDeg MM MM p) 0 (dgModIdDeg MM) = 0 := by
-    have h := hr'
-    change dgModD r' = DirectSum.lof ℚ ℤ (fun p => DGModHomDeg MM MM p) 0 (dgModIdDeg MM) at h
-    exact h.symm.trans (hD r')
-  have h2 : dgModIdDeg MM = 0 := by
-    rw [DirectSum.lof_eq_of] at h1
-    exact DirectSum.of_injective 0 (h1.trans (map_zero _).symm)
-  have h3 := congrArg (fun φ : DGModHomDeg MM MM 0 => φ.1 () (1:ℚ)) h2
-  simp [dgModIdDeg] at h3
+end Example314269
 
-end OMA.P314269
-
-open OMA.S_mo_314269 OMA.P314269 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_314269.main) := by
   intro h
-  rcases h ℚ CC DD FF (fun _ => ⟨(), rfl⟩) (fun X Y r => ⟨((r : ℚ), (0:ℚ)), rfl⟩) FF_lifts with h1 | h2
-  · exact not_preTr h1
-  · exact not_mod h2
+  have hh := h ℚ Example314269.Cex Example314269.Dex Example314269.Fex
+    (fun x => ⟨x, rfl⟩) (fun _ _ x => ⟨(x, 0), rfl⟩) Example314269.lifts_Fex
+  exact hh.elim Example314269.no_pre Example314269.no_mod

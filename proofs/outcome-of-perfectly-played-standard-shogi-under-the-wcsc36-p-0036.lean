@@ -1,95 +1,77 @@
 import OMAStatements.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036
 
-namespace OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036
+namespace OMA.P_shogi0036
+open OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036
 
-private lemma senteWins_iff_not_goteAvoidsLoss (G : FiniteGame) :
-    ∀ (n : Nat) (s : G.State) (turn : Bool),
-      SenteWins G n s turn ↔ ¬ GoteAvoidsLoss G n s turn
-  | 0, s, _ => by
-      simp [SenteWins, GoteAvoidsLoss]
-  | n + 1, s, turn => by
-      simp only [SenteWins, GoteAvoidsLoss]
-      cases G.terminal s with
-      | some o => simp
-      | none =>
-          cases turn with
-          | true =>
-              simp only [↓reduceIte, not_forall, exists_prop]
-              exact exists_congr fun s' =>
-                and_congr_right fun _ => senteWins_iff_not_goteAvoidsLoss G n s' false
-          | false =>
-              simp only [Bool.false_eq_true, ↓reduceIte, not_exists, not_and]
-              exact forall_congr' fun s' =>
-                imp_congr_right fun _ => senteWins_iff_not_goteAvoidsLoss G n s' true
+theorem notSW (G : FiniteGame) : ∀ (n : Nat) (s : G.State) (t : Bool),
+    ¬ SenteWins G n s t ↔ GoteAvoidsLoss G n s t := by
+  intro n
+  induction n with
+  | zero => intro s t; simp [SenteWins, GoteAvoidsLoss]
+  | succ n ih =>
+    intro s t
+    cases h : G.terminal s with
+    | some o => simp [SenteWins, GoteAvoidsLoss, h]
+    | none =>
+      cases t <;> simp [SenteWins, GoteAvoidsLoss, h, ← ih]
 
-private lemma goteWins_iff_not_senteAvoidsLoss (G : FiniteGame) :
-    ∀ (n : Nat) (s : G.State) (turn : Bool),
-      GoteWins G n s turn ↔ ¬ SenteAvoidsLoss G n s turn
-  | 0, s, _ => by
-      simp [GoteWins, SenteAvoidsLoss]
-  | n + 1, s, turn => by
-      simp only [GoteWins, SenteAvoidsLoss]
-      cases G.terminal s with
-      | some o => simp
-      | none =>
-          cases turn with
-          | true =>
-              simp only [↓reduceIte, not_exists, not_and]
-              exact forall_congr' fun s' =>
-                imp_congr_right fun _ => goteWins_iff_not_senteAvoidsLoss G n s' false
-          | false =>
-              simp only [Bool.false_eq_true, ↓reduceIte, not_forall, exists_prop]
-              exact exists_congr fun s' =>
-                and_congr_right fun _ => goteWins_iff_not_senteAvoidsLoss G n s' true
+theorem notGW (G : FiniteGame) : ∀ (n : Nat) (s : G.State) (t : Bool),
+    ¬ GoteWins G n s t ↔ SenteAvoidsLoss G n s t := by
+  intro n
+  induction n with
+  | zero => intro s t; simp [GoteWins, SenteAvoidsLoss]
+  | succ n ih =>
+    intro s t
+    cases h : G.terminal s with
+    | some o => simp [GoteWins, SenteAvoidsLoss, h]
+    | none =>
+      cases t <;> simp [GoteWins, SenteAvoidsLoss, h, ← ih]
 
-private lemma senteWins_implies_senteAvoidsLoss (G : FiniteGame) :
-    ∀ (n : Nat) (s : G.State) (turn : Bool),
-      SenteWins G n s turn → SenteAvoidsLoss G n s turn
-  | 0, s, _, h => by
-      simp only [SenteWins, SenteAvoidsLoss] at h ⊢
-      rw [h]; decide
-  | n + 1, s, turn, h => by
-      simp only [SenteWins, SenteAvoidsLoss] at h ⊢
-      cases ht : G.terminal s with
-      | some o =>
-          rw [ht] at h; dsimp at h ⊢; subst h; decide
-      | none =>
-          rw [ht] at h
-          cases turn with
-          | true =>
-              simp only [↓reduceIte] at h ⊢
-              rcases h with ⟨s', hmem, hw⟩
-              exact ⟨s', hmem, senteWins_implies_senteAvoidsLoss G n s' false hw⟩
-          | false =>
-              simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
-              intro s' hmem
-              exact senteWins_implies_senteAvoidsLoss G n s' true (h s' hmem)
+theorem gw_gal (G : FiniteGame) : ∀ (n : Nat) (s : G.State) (t : Bool),
+    GoteWins G n s t → GoteAvoidsLoss G n s t := by
+  intro n
+  induction n with
+  | zero => intro s t h; simp only [GoteWins, GoteAvoidsLoss] at *; rw [h]; decide
+  | succ n ih =>
+    intro s t hw
+    cases h : G.terminal s with
+    | some o =>
+      simp only [GoteWins, GoteAvoidsLoss, h] at *
+      subst hw; decide
+    | none =>
+      cases t
+      · simp only [GoteWins, GoteAvoidsLoss, h] at *
+        obtain ⟨s', hs', hw'⟩ := hw
+        exact ⟨s', hs', ih _ _ hw'⟩
+      · simp only [GoteWins, GoteAvoidsLoss, h] at *
+        intro s' hs'
+        exact ih _ _ (hw s' hs')
 
-private lemma totalScore_eq (ps : List NonKingPiece) :
-    totalScore ps = 4 * majorCount ps + ps.length := by
+theorem score (ps : List NonKingPiece) : totalScore ps = 4 * majorCount ps + ps.length := by
   induction ps with
   | nil => simp [totalScore, majorCount]
-  | cons p rest ih =>
-      cases p <;> simp [totalScore, majorCount, pieceScore] at ih ⊢ <;> omega
+  | cons p ps ih =>
+    simp only [totalScore, majorCount] at *
+    cases p <;> simp [pieceScore, List.filter_cons, ih] <;> omega
 
-end OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036
+end OMA.P_shogi0036
 
+open OMA.P_shogi0036 in
 theorem OMA.solution : type_of% @OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036.main := by
-  open OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036 in
-  refine ⟨?_, totalScore_eq, ?_⟩
+  refine ⟨?_, score, ?_⟩
   · intro G s₀
-    have hsw := senteWins_iff_not_goteAvoidsLoss G 320 s₀ true
-    have hgw := goteWins_iff_not_senteAvoidsLoss G 320 s₀ true
-    have hinc := senteWins_implies_senteAvoidsLoss G 320 s₀ true
-    refine ⟨?_, ?_, hsw.mp, hgw.mp⟩
-    · by_cases hs : SenteWins G 320 s₀ true
-      · exact Or.inl hs
-      · by_cases hg : GoteWins G 320 s₀ true
-        · exact Or.inr (Or.inl hg)
-        · exact Or.inr (Or.inr ⟨by by_contra h; exact hg (hgw.mpr h),
-                                 by by_contra h; exact hs (hsw.mpr h)⟩)
-    · rintro ⟨hs, hg⟩
-      exact hgw.mp hg (hinc hs)
-  · intro ps hlen hmaj
-    have := totalScore_eq ps
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · by_cases h1 : OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036.SenteWins G 320 s₀ true
+      · exact Or.inl h1
+      · by_cases h2 : OMA.S_outcome_of_perfectly_played_standard_shogi_under_the_wcsc36_p_0036.GoteWins G 320 s₀ true
+        · exact Or.inr (Or.inl h2)
+        · exact Or.inr (Or.inr ⟨(notGW G _ _ _).1 h2, (notSW G _ _ _).1 h1⟩)
+    · rintro ⟨h1, h2⟩
+      exact (notSW G _ _ _).2 (gw_gal G _ _ _ h2) h1
+    · intro h1 h2
+      exact (notSW G _ _ _).2 h2 h1
+    · intro h1 h2
+      exact (notGW G _ _ _).2 h2 h1
+  · intro ps hl hm
+    rw [score, hl]
     omega
