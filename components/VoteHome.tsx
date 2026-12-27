@@ -9,7 +9,7 @@ import { threeOfHour } from "@/lib/votehome";
 /**
  * "Which field comes next?" on the home page, before `next` (the leaderboard). Switched off, it gives back `next` itself: the page is then
  * byte for byte what it was. Rendered for everybody alike, without any call: the three fields of the hour, as links to /vote, are what a
- * reader without scripts keeps. The rest is components/VoteHomeCards.tsx. The styles are here, not in a stylesheet every page would load.
+ * reader without scripts keeps. In a browser the three with the most votes take their place. The rest is components/VoteHomeCards.tsx. The styles are here, not in a stylesheet every page would load.
  */
 export const votesBefore = (next: ReactNode): ReactNode => (VOTE_ENABLED ? <><VoteHome />{next}</> : next);
 
