@@ -1,32 +1,31 @@
 import OMAStatements.S_mo_250894
 import Mathlib
+
 open MeasureTheory
 open scoped ContDiff ENat
-private lemma rescale (f : ℝ → ℝ) (a : ℝ) : (∫ x, f (a*x)) = |a⁻¹| * ∫ x, f x := by
-  simpa using Measure.integral_comp_mul_left f a
- theorem OMA.solution : type_of% @OMA.S_mo_250894.main := by
-  rintro ⟨C,hC,h⟩
-  let b : ContDiffBump (0 : ℝ) := ⟨1,2,by norm_num,by norm_num⟩
-  have hb : ContDiff ℝ ∞ b := b.contDiff
-  have hk : HasCompactSupport (b : ℝ → ℝ) := b.hasCompactSupport
-  have hp : 0 < ∫ x, b x ^ 2 := by
-    apply Continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
-    · fun_prop
-    · simpa only [pow_two, Pi.mul_def] using (hk.mul_right (f' := (b : ℝ → ℝ)))
-    · exact fun x => sq_nonneg _
-    · exact (show b 0 ^ 2 ≠ 0 by rw [b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)]; norm_num)
-  let D := ∫ x, deriv b x ^ 2
-  let A := ∫ x, b x ^ 2
-  obtain ⟨a, ha, hs⟩ : ∃ a : ℝ, 0 < a ∧ C * D * a^2 < A := by
-    have ht : Continuous (fun t : ℝ => C * D * t^2) := by fun_prop
-    have he := ht.continuousAt (x := 0) (Iio_mem_nhds (show C*D*(0:ℝ)^2 < A by simpa [A] using hp))
-    exact (frequently_gt_nhds (0:ℝ)).and_eventually he |>.exists
-  have H := h (fun x => b (a*x)) (hb.comp (contDiff_const.mul contDiff_id)) (hk.comp_homeomorph (Homeomorph.mulLeft₀ a ha.ne'))
-  have hd (x : ℝ) : deriv (fun y => b (a*y)) x = a * deriv b (a*x) := by
-    convert ((hb.differentiable (by simp)).differentiableAt.hasDerivAt.comp x ((hasDerivAt_id x).const_mul a)).deriv using 1 <;> simp [mul_comm, Function.comp_def]
-  simp_rw [hd, mul_pow] at H
-  rw [integral_const_mul, rescale (fun x => b x ^ 2), rescale (fun x => deriv b x ^ 2), abs_of_pos (inv_pos.mpr ha)] at H
-  change a⁻¹*A + a^2*(a⁻¹*D) ≤ C*(a^2*(a⁻¹*D)) at H
-  field_simp [ha.ne'] at H
-  have hD : 0 ≤ D := integral_nonneg (fun x => sq_nonneg _)
-  nlinarith [mul_nonneg (sq_nonneg a) hD]
+
+theorem OMA.solution : type_of% @OMA.S_mo_250894.main := by
+  rintro ⟨C, hC_pos, hC⟩
+  let φ : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
+  let A : ℝ := ∫ y : ℝ, φ y ^ 2
+  let B : ℝ := ∫ y : ℝ, deriv φ y ^ 2
+  have hA : 0 < A := (φ.continuous.pow 2).integral_pos_of_hasCompactSupport_nonneg_nonzero (x := 0)
+    (φ.hasCompactSupport.comp_left (g := fun t : ℝ => t ^ 2) (by norm_num)) (fun y => sq_nonneg _)
+    (pow_ne_zero 2 (φ.pos_of_mem_ball (Metric.mem_ball_self φ.rOut_pos)).ne')
+  have hB : 0 ≤ B := integral_nonneg fun y => sq_nonneg _
+  obtain ⟨a, ha, ha2⟩ : ∃ a : ℝ, 0 < a ∧ a ^ 2 * (2 * C * (B + 1)) = A :=
+    ⟨√(A / (2 * C * (B + 1))), Real.sqrt_pos.2 (by positivity),
+      by rw [Real.sq_sqrt (by positivity)]; exact div_mul_cancel₀ _ (by positivity)⟩
+  have hs : ∀ f : ℝ → ℝ, a * ∫ x, f (a * x) = ∫ y, f y := fun f => by
+    rw [Measure.integral_comp_mul_left, smul_eq_mul, abs_of_pos (inv_pos.2 ha),
+      mul_inv_cancel_left₀ ha.ne']
+  have hI : a * ∫ x : ℝ, φ (a * x) ^ 2 = A := hs fun y => φ y ^ 2
+  have hJ : a * ∫ x : ℝ, deriv φ (a * x) ^ 2 = B := hs fun y => deriv φ y ^ 2
+  have h2 : ∫ x : ℝ, deriv (fun x => φ (a * x)) x ^ 2 = a * B := by
+    simp only [deriv_comp_mul_left, smul_eq_mul, mul_pow, integral_const_mul]
+    linear_combination a * hJ
+  have hineq := hC (fun x => φ (a * x)) (φ.contDiff.comp (contDiff_const.mul contDiff_id))
+    (φ.hasCompactSupport.comp_homeomorph (Homeomorph.mulLeft₀ a ha.ne'))
+  rw [h2] at hineq
+  nlinarith [mul_le_mul_of_nonneg_left hineq ha.le,
+    mul_pos (pow_pos ha 2) (show 0 < C * B + 2 * C + B by positivity)]
