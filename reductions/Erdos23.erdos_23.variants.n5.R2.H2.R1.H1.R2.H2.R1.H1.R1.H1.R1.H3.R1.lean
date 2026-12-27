@@ -17,8 +17,15 @@ If every cut fails, the sum of the gains at one center is at most B
 where 2B ≤ 119-14h-D. It is also at most six times the number of
 low neighbors there. Combine these bounds using a nonnegative slack
 term. The finite point inequalities below rule out h = 5, 6, 7 and
-h = 4 with D ≥ 32. The two remaining hypotheses concern at most
-three high vertices, or four with total degree at least 123.
+h = 4 with D ≥ 32. With four high vertices, the low neighbors
+of a low center must collectively reach the high vertices the center
+misses. Each of the first two required incidences reduces the crude
+gain cap by two. If all low vertices meet the high set, each individual
+gain is at most four instead of six. If some vertex misses them all,
+every low vertex has a low neighbor. The sharpened inequalities and
+degree parity force 64 to 66 ordinary edges and a degree-four vertex
+adjacent to at least three high vertices. H1 keeps h ≤ 3. H2 keeps
+only this restricted four-vertex case.
 -/
 namespace OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1
 open Finset SimpleGraph
@@ -172,6 +179,176 @@ lemma move (G : SimpleGraph (Fin 25)) (W H X : Finset (Fin 25))
   clear symm gain
   omega
 
+set_option maxHeartbeats 9000000 in
+lemma fourBudget (L : Finset (Fin 25)) (q k r gain : (Fin 25) → ℕ) (D P B : ℕ)
+    (size : L.card = 18) (bounds : 18 ≤ D ∧ D ≤ 31) (price : 2*D ≤ P) (even : ∃ t, D = 2*t)
+    (budget : 62 ≤ 2*B + D ∧ 2*B + D ≤ 63)
+    (qlo : ∀ i ∈ L, 4 ≤ q i) (qhi : ∀ i ∈ L, q i ≤ 6)
+    (split : ∀ i, r i + k i = q i) (kh : ∀ i ∈ L, k i ≤ 4)
+    (total : (∑ i ∈ L, k i) = 28)
+    (deficit : (∑ i ∈ L, (7-q i)) = D)
+    (product : (∑ i ∈ L, k i * (7-q i)) = P)
+    (balance : (∑ i ∈ L, r i * (q i-2*k i)) = ∑ i ∈ L, gain i)
+    (lim : ∀ i ∈ L, gain i ≤ B)
+    (reach : ∀ i ∈ L, gain i + 2 * min 2 (4-k i) ≤ 6*r i)
+    (plain : (∀ i ∈ L, 1 ≤ k i) → ∀ i ∈ L, gain i ≤ 4*r i)
+    (isolated : (∃ i ∈ L, k i = 0) → ∀ i ∈ L, k i < q i) :
+    22 ≤ D ∧ D ≤ 27 ∧ ∃ i ∈ L, q i = 4 ∧ 3 ≤ k i := by
+  obtain ⟨t0,ht0⟩ := even
+  have rest : (∑ i ∈ L, (6-q i)) = D-18 := by
+    have z : (∑ i ∈ L, ((6-q i)+1)) = D := by
+      rw [← deficit]
+      exact sum_congr rfl fun i hi => by have := qhi i hi; omega
+    rw [sum_add_distrib,sum_const,smul_eq_mul,mul_one,size] at z
+    omega
+  have bot : 22 ≤ D := by
+    have z := sum_le_sum (s := L) fun i hi =>
+      show k i * (7-q i) ≤ k i + 4*(6-q i) by
+        rw [show 7-q i = 1+(6-q i) by have := qhi i hi; omega, Nat.mul_add, Nat.mul_one]
+        exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (kh i hi)) _
+    rw [sum_add_distrib,← mul_sum,product,total,rest] at z
+    omega
+  let Z := ∑ i ∈ L, if k i = 0 then 1 else (0:ℕ)
+  have use (m t a e b c w : ℕ) (ht : t ≤ 2*B)
+      (pre : ∀ i ∈ L, (m = 0 → 1 ≤ k i) ∧ (m = 1 → k i < q i) ∧
+        (m = 2 → q i = 4 → k i ≤ 2))
+      (ok : ∀ i j : Fin 7, let x := i.val; let y := j.val
+        4 ≤ x → y ≤ x → y ≤ 4 → (m = 0 → 1 ≤ y) → (m = 1 → y < x) →
+        (m = 2 → x = 4 → y ≤ 2) →
+        c + w * (if y = 0 then 1 else 0) + e*(y*(7-x)) ≤
+          2*((x-y)*(x-2*y)) + (t - (if m = 0 then 8*(x-y)
+            else 12*(x-y) - 4*min 2 (4-y))) + (a+e)*y + b*(6-x)) :
+      18*c + w*Z + e*P ≤ 18*(2*B) + (a+e)*28 + b*(D-18) := by
+    let u (i : (Fin 25)) := if m = 0 then 8*r i else 12*r i - 4*min 2 (4-k i)
+    have cap (i : (Fin 25)) (hi : i ∈ L) : 2*gain i ≤ u i := by
+      dsimp [u]
+      split
+      next h => have := plain (fun z hz => (pre z hz).1 h) i hi; omega
+      next => have := reach i hi; omega
+    have one (i : (Fin 25)) (hi : i ∈ L) :
+        c + w*(if k i = 0 then 1 else 0) + e*(k i * (7-q i)) ≤
+        2*(r i*(q i-2*k i)) + (t-u i) + (a+e)*k i + b*(6-q i) := by
+      have d := qhi i hi
+      have s := split i
+      have p := kh i hi
+      obtain ⟨f,g,h⟩ := pre i hi
+      have z := ok ⟨q i,by omega⟩ ⟨k i,by omega⟩ (qlo i hi) (show k i ≤ q i by omega) p f g h
+      simp only at z
+      rw [show q i - k i = r i by omega] at z
+      exact z
+    have maxed := sum_le_sum (s := L) fun i hi =>
+      show 2*gain i + (t-u i) ≤ 2*B by have := lim i hi; have := cap i hi; omega
+    rw [sum_add_distrib,← mul_sum,sum_const,smul_eq_mul,size] at maxed
+    have z := sum_le_sum one
+    simp only [sum_add_distrib,← mul_sum,sum_const,smul_eq_mul,product,total,balance,rest,size] at z
+    unfold Z
+    omega
+  have top : D ≤ 27 := by
+    by_contra! big
+    by_cases none : ∃ i ∈ L, k i = 0
+    · have pre (i : (Fin 25)) (hi : i ∈ L) : (1 = 0 → 1 ≤ k i) ∧ (1 = 1 → k i < q i) ∧
+          (1 = 2 → q i = 4 → k i ≤ 2) := by have := isolated none i hi; omega
+      have zp : 1 ≤ Z := by
+        obtain ⟨i,hi,zero⟩ := none
+        have := single_le_sum (f := fun j => if k j = 0 then 1 else (0:ℕ))
+          (fun j _ => Nat.zero_le _) hi
+        simpa only [zero,if_true] using this
+      by_cases lo : D ≤ 29
+      · have := use 1 34 24 21 46 64 8 (by omega) pre (by decide +kernel)
+        omega
+      have := use 1 32 32 22 42 72 0 (by omega) pre (by decide +kernel)
+      omega
+    · have pre (i : (Fin 25)) (hi : i ∈ L) : (0 = 0 → 1 ≤ k i) ∧ (0 = 1 → k i < q i) ∧
+          (0 = 2 → q i = 4 → k i ≤ 2) := by
+        have ne : k i ≠ 0 := fun eq => none ⟨i,hi,eq⟩
+        omega
+      by_cases lo : D ≤ 29
+      · have := use 0 34 26 17 32 66 0 (by omega) pre (by decide +kernel)
+        omega
+      have := use 0 32 28 18 34 68 0 (by omega) pre (by decide +kernel)
+      omega
+  refine ⟨bot,top,?_⟩
+  by_contra bad
+  have pre (i : (Fin 25)) (hi : i ∈ L) : (2 = 0 → 1 ≤ k i) ∧ (2 = 1 → k i < q i) ∧
+      (2 = 2 → q i = 4 → k i ≤ 2) := by
+    have : ¬(q i = 4 ∧ 3 ≤ k i) := fun p => bad ⟨i,hi,p⟩
+    omega
+  by_cases lo : D ≤ 23
+  · have := use 2 40 32 44 92 72 0 (by omega) pre (by decide +kernel)
+    omega
+  by_cases mid : D ≤ 25
+  · have := use 2 38 32 44 94 72 0 (by omega) pre (by decide +kernel)
+    omega
+  have := use 2 36 32 38 78 72 0 (by omega) pre (by decide +kernel)
+  omega
+
+set_option maxHeartbeats 9000000 in
+lemma twice (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) :
+    ∃ m : ℕ, (∑ i ∈ W, (W.filter (G.Adj i)).card) = 2*m := by
+  induction W using Finset.induction_on with
+  | empty => exact ⟨0,by simp⟩
+  | @insert a W hn ih =>
+    obtain ⟨m,hm⟩ := ih
+    refine ⟨m+(W.filter (G.Adj a)).card,?_⟩
+    have other (i : (Fin 25)) (_ : i ∈ W) : ((insert a W).filter (G.Adj i)).card =
+        (W.filter (G.Adj i)).card + if G.Adj a i then 1 else 0 := by
+      rw [card_filter,sum_insert hn,← card_filter,G.adj_comm i a,add_comm]
+    rw [sum_insert hn,sum_congr (show W = W from rfl) other,sum_add_distrib,hm,← card_filter]
+    have e : ((insert a W).filter (G.Adj a)).card = (W.filter (G.Adj a)).card := by
+      rw [card_filter,sum_insert hn,← card_filter,if_neg (G.loopless.irrefl a),zero_add]
+    rw [e]
+    change (W.filter (G.Adj a)).card + (2*m+(W.filter (G.Adj a)).card) = _
+    omega
+
+set_option maxHeartbeats 9000000 in
+lemma relief (G : SimpleGraph (Fin 25)) (W H : Finset (Fin 25)) (sub : H ⊆ W) (four : H.card = 4)
+    (free : ∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j)
+    (common : ∀ x ∈ W, ∀ y ∈ W, x ≠ y → ¬ G.Adj x y → ∃ z ∈ W, G.Adj x z ∧ G.Adj y z)
+    (low : ∀ i ∈ W \ H, (W.filter (G.Adj i)).card ≤ 6) (i : (Fin 25)) (hi : i ∈ W \ H) :
+    (∑ j ∈ (W \ H).filter (G.Adj i),
+      ((W.filter (G.Adj j)).card - 2*(H.filter (G.Adj j)).card)) +
+       2*min 2 (4-(H.filter (G.Adj i)).card) ≤ 6*((W \ H).filter (G.Adj i)).card := by
+  let X := (W \ H).filter (G.Adj i)
+  let Y := H \ H.filter (G.Adj i)
+  let k (j : (Fin 25)) := (H.filter (G.Adj j)).card
+  let q (j : (Fin 25)) := (W.filter (G.Adj j)).card
+  have count : Y.card = 4-k i := by unfold Y k; rw [card_sdiff_of_subset (filter_subset _ _),four]
+  have enough : 4-k i ≤ ∑ j ∈ X, k j := by
+    have b := sum_le_sum (s := Y) fun y hy =>
+      show 1 ≤ (X.filter (G.Adj y)).card by
+        obtain ⟨yh,non⟩ := mem_sdiff.mp hy
+        obtain ⟨iw,il⟩ := mem_sdiff.mp hi
+        obtain ⟨z,hz,iz,yz⟩ := common i iw y (sub yh) (fun e => il (e ▸ yh))
+          (fun e => non (mem_filter.mpr ⟨yh,e⟩))
+        have zl : z ∈ W \ H := mem_sdiff.mpr ⟨hz,fun zh => free y yh z zh yz⟩
+        exact card_pos.mpr ⟨z,mem_filter.mpr ⟨mem_filter.mpr ⟨zl,iz⟩,yz⟩⟩
+    rw [sum_const,smul_eq_mul,mul_one,count] at b
+    refine b.trans ?_
+    simp only [k,card_filter]
+    rw [sum_comm]
+    apply sum_le_sum
+    intro j hj
+    simp_rw [G.adj_comm _ j,← card_filter]
+    exact card_le_card (filter_subset_filter _ sdiff_subset)
+  have cover : min 2 (4-k i) ≤ ∑ j ∈ X, min 2 (k j) := by
+    by_cases big : ∃ j ∈ X, 2 ≤ k j
+    · obtain ⟨j,hj,large⟩ := big
+      have u := single_le_sum (f := fun z => min 2 (k z)) (fun z _ => Nat.zero_le _) hj
+      omega
+    · have z := sum_congr (show X = X from rfl) fun j hj =>
+        show min 2 (k j) = k j from min_eq_right (by
+          have : ¬2 ≤ k j := fun b => big ⟨j,hj,b⟩
+          omega)
+      rw [z]
+      exact (min_le_right _ _).trans enough
+  have u := sum_le_sum (s := X) fun j hj =>
+    show q j - 2*k j + 2*min 2 (k j) ≤ 6 by
+      have : q j ≤ 6 := low j (mem_filter.mp hj).1
+      omega
+  rw [sum_add_distrib,← mul_sum,sum_const,smul_eq_mul] at u
+  change (∑ j ∈ X, (q j - 2*k j)) + 2*min 2 (4-k i) ≤ 6*X.card
+  omega
+
 set_option maxHeartbeats 8500000 in
 lemma reduceHigh (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card = 22)
     (tri : G.CliqueFree 3)
@@ -185,7 +362,10 @@ lemma reduceHigh (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card
       (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34) :
     let H := W.filter fun i => (W.filter (G.Adj i)).card = 7
     H.card ≤ 7 → (∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j) →
-    H.card ≤ 3 ∨ H.card = 4 ∧ 123 ≤ ∑ j ∈ W, (W.filter (G.Adj j)).card := by
+    H.card ≤ 3 ∨ H.card = 4 ∧
+      128 ≤ (∑ j ∈ W, (W.filter (G.Adj j)).card) ∧
+      (∑ j ∈ W, (W.filter (G.Adj j)).card) ≤ 132 ∧
+      ∃ i ∈ W, (W.filter (G.Adj i)).card = 4 ∧ 3 ≤ (H.filter (G.Adj i)).card := by
   intro H small free
   let q (i : (Fin 25)) := (W.filter (G.Adj i)).card
   let L := W \ H
@@ -297,7 +477,49 @@ lemma reduceHigh (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card
     (fun j hj => minimum j (mem_sdiff.mp hj).1) low deg kh remote cross rfl rfl balance lim gc
   rcases arithmetic H.card L.card D P B sizes small floor lower hiB loB pay with a|⟨a,b⟩
   · exact Or.inl a
-  exact Or.inr ⟨a,show 123 ≤ ∑ j ∈ W, q j by omega⟩
+  have four := a
+  refine Or.inr ⟨a,?_⟩
+  have reach (i : (Fin 25)) (hi : i ∈ L) : gain i + 2*min 2 (4-k i) ≤ 6*r i :=
+    relief G W H sub four free common low i hi
+  have plain (pos : ∀ j ∈ L, 1 ≤ k j) (i : (Fin 25)) (_ : i ∈ L) : gain i ≤ 4*r i := by
+    have u := sum_le_sum (s := L.filter (G.Adj i)) fun j hj =>
+      show q j - 2*k j ≤ 4 by
+        have := pos j (mem_filter.mp hj).1
+        have := low j (mem_filter.mp hj).1
+        omega
+    rw [sum_const,smul_eq_mul,mul_comm] at u
+    exact u
+  have isolated (miss : ∃ i ∈ L, k i = 0) (j : (Fin 25)) (hj : j ∈ L) : k j < q j := by
+    by_contra! bad
+    have zero : r j = 0 := by have := deg j; omega
+    have pivot (x : (Fin 25)) (hx : x ∈ W) (e : G.Adj j x) : x ∈ H := by
+      by_contra no
+      have pos : 0 < r j :=
+        card_pos.mpr ⟨x,mem_filter.mpr ⟨mem_sdiff.mpr ⟨hx,no⟩,e⟩⟩
+      omega
+    obtain ⟨i,hi,no⟩ := miss
+    obtain ⟨iw,il⟩ := mem_sdiff.mp hi
+    have ne : j ≠ i := by
+      have : 4 ≤ q j := minimum j (mem_sdiff.mp hj).1
+      intro eq
+      rw [← eq] at no
+      omega
+    obtain ⟨z,hz,jz,iz⟩ := common j (mem_sdiff.mp hj).1 i iw ne (fun e => il (pivot i iw e))
+    have pos : 0 < k i := card_pos.mpr ⟨z,mem_filter.mpr ⟨pivot z hz jz,iz⟩⟩
+    omega
+  obtain ⟨m,hm⟩ := twice G W
+  change (∑ i ∈ W, q i) = 2*m at hm
+  have even : ∃ t, D = 2*t := ⟨77-m,by omega⟩
+  rw [four] at lower cross
+  obtain ⟨bot,top,j,hj,dj,kj⟩ := fourBudget L q k r gain D P B (by omega)
+    (by omega) (by omega) even (by omega)
+    (fun j hj => minimum j (mem_sdiff.mp hj).1) low deg
+    (fun j hj => (kh j hj).trans four.le) cross rfl rfl balance lim reach plain isolated
+  refine ⟨?_,?_,j,(mem_sdiff.mp hj).1,dj,kj⟩
+  · change 128 ≤ ∑ i ∈ W, q i
+    omega
+  · change (∑ i ∈ W, q i) ≤ 132
+    omega
 
 set_option maxHeartbeats 3500000 in
 lemma saturate (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (tri : G.CliqueFree 3)
@@ -392,7 +614,10 @@ def H2 : Prop :=
        56 + 2 * (∑ i ∈ W.filter (K.Adj v), (W.filter (K.Adj i)).card) ≤
          ∑ i ∈ W, (W.filter (K.Adj i)).card) →
     (let H := W.filter fun i => (W.filter (K.Adj i)).card = 7
-     H.card = 4 ∧ 123 ≤ (∑ j ∈ W, (W.filter (K.Adj j)).card) ∧ ∀ x ∈ H, ∀ y ∈ H, ¬ K.Adj x y) →
+     H.card = 4 ∧ 128 ≤ (∑ j ∈ W, (W.filter (K.Adj j)).card) ∧
+     (∑ j ∈ W, (W.filter (K.Adj j)).card) ≤ 132 ∧
+     (∃ i ∈ W, (W.filter (K.Adj i)).card = 4 ∧ 3 ≤ (H.filter (K.Adj i)).card) ∧
+     ∀ x ∈ H, ∀ y ∈ H, ¬ K.Adj x y) →
     ∃ c : (Fin 25) → Bool, (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
 
 set_option maxHeartbeats 4000000 in
@@ -402,7 +627,7 @@ theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H
       (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
   · exact good
   rcases reduceHigh K W n tri (saturate K W tri support maximal) low cap score good
-      prior.1 prior.2 with small|⟨eq,lb⟩
+      prior.1 prior.2 with small|⟨eq,lb,ub,z⟩
   · exact few W n K tri support maximal low avoid high cap mass pivots score ⟨small,prior.2⟩
-  exact four W n K tri support maximal low avoid high cap mass pivots score ⟨eq,lb,prior.2⟩
+  exact four W n K tri support maximal low avoid high cap mass pivots score ⟨eq,lb,ub,z,prior.2⟩
 end OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1
