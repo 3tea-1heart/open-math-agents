@@ -5,6 +5,8 @@ import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26889
+-- Source: https://oeis.org/A397345
 namespace OMA.P_oeis_a397345
 
 open PowerSeries OMA.S_oeis_a397345
@@ -90,38 +92,34 @@ theorem main_proof (n : ℕ) : Odd (series.coeff n) ↔ ∃ k : ℕ, n + 1 = 2 ^
   have hF : F = 1 + X * F ^ 2 := reduced_eq
   have hsq : F ^ 2 = expand 2 (by decide) F := by
     simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
-  have hsupp : ∀ n : ℕ, F.coeff n ≠ 0 ↔ ∃ k : ℕ, n + 1 = 2 ^ k := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-      · cases m with
-        | zero =>
-          have f0 : F.coeff 0 = 1 := by simpa [coeff_one] using congrArg (coeff 0) hF
-          simpa [f0] using (⟨0, rfl⟩ : ∃ k, 1 = 2 ^ k)
-        | succ j =>
-          have he := congrArg (coeff ((2 * j + 1) + 1)) hF
-          rw [map_add, coeff_one, if_neg (by omega), zero_add, coeff_succ_X_mul, hsq,
-            coeff_expand_of_not_dvd 2 (by decide) F (by omega)] at he
-          rw [show 2 * (j + 1) = (2 * j + 1) + 1 by omega, he]
-          refine ⟨fun h => (h rfl).elim, fun ⟨k, hk⟩ => ?_⟩
-          cases k with
-          | zero => simp at hk
-          | succ k => rw [pow_succ] at hk; omega
-      · have ho := congrArg (coeff (2 * m + 1)) hF
-        simp only [map_add, coeff_one, if_neg (show 2 * m + 1 ≠ 0 by omega), zero_add,
-          coeff_succ_X_mul, hsq, coeff_expand_mul] at ho
-        rw [ho, ih m (by omega)]
-        refine ⟨fun ⟨k, hk⟩ => ⟨k + 1, by rw [pow_succ]; omega⟩, fun ⟨k, hk⟩ => ?_⟩
-        cases k with
-        | zero => simp at hk
-        | succ k => rw [pow_succ] at hk; exact ⟨k, by omega⟩
-  have h := hsupp n
-  rw [coeff_map, ne_eq] at h
-  change ¬ ((series.coeff n : ℤ) : ZMod 2) = 0 ↔ _ at h
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h
-  change ¬ (2 : ℤ) ∣ series.coeff n ↔ _ at h
-  rwa [← even_iff_two_dvd, Int.not_even_iff_odd] at h
+  rw [← ZMod.intCast_eq_one_iff_odd]
+  change F.coeff n = 1 ↔ _
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    have h := congrArg (coeff n) hF
+    cases n with
+    | zero =>
+      exact iff_of_true (by simpa [coeff_one] using h) ⟨0,rfl⟩
+    | succ n =>
+      have e : F.coeff (n+1) = if 2 ∣ n then F.coeff (n/2) else 0 := by
+        rw [map_add, coeff_one, if_neg (by omega), zero_add, coeff_succ_X_mul,
+          hsq, coeff_expand] at h
+        exact h
+      rw [e]
+      split
+      · rw [ih (n/2) (by omega)]
+        constructor
+        · rintro ⟨k,hk⟩
+          exact ⟨k+1,by rw [pow_succ];omega⟩
+        · rintro ⟨_|k,hk⟩
+          · simp at hk
+          rw [pow_succ] at hk
+          exact ⟨k,by omega⟩
+      · refine iff_of_false (by decide) ?_
+        rintro ⟨_|k,hk⟩
+        · simp at hk
+        rw [pow_succ] at hk
+        omega
 
 end OMA.P_oeis_a397345
 
