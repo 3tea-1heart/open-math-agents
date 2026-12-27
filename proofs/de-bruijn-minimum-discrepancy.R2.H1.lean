@@ -1,6 +1,8 @@
 import OMAReductions.R_de_bruijn_minimum_discrepancy_R2
 
 -- Credit: @longvvy
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/374839
+-- Shorter proof: @winsid96
 
 /- A circular walk made of permutation rows. The incoming edge of each
 row is a loop. On the ordinary letters we translate a zigzag with one
@@ -203,43 +205,60 @@ theorem five : Goal 5 := by
     exact ⟨(h a b).1, _, _, (h a b).2.1, fun i hi =>
       ⟨(h a b).2.2 ⟨i, Nat.lt_succ_of_le hi⟩, (h b a).2.2 ⟨i, Nat.lt_succ_of_le hi⟩⟩⟩
 
-theorem coverFin {G : Bag} (h : ∀ a b : Fin k, (a.val,b.val) ∈ G) : Covers k G :=
-  fun a ha b hb => h ⟨a,ha⟩ ⟨b,hb⟩
+/-- Flattening a list of permutation rows preserves the prefix bound.
+The entry point of each row is the end of the preceding one. -/
+theorem rowsTrip (rs : List (List ℕ)) (h : ∀ l ∈ rs, bag l = Multiset.range k) :
+    Trip k x (stop x rs.flatten) rs.length (walk x rs.flatten) := by
+  induction rs generalizing x with
+  | nil => exact ⟨[], by simp, rfl, rfl, by simp, by simp [Fair]⟩
+  | cons l rs ih =>
+    rw [List.length_cons, Nat.add_comm, List.flatten_cons, lastJoin, join]
+    exact (row (h l (by simp)) rfl).chain (ih (fun m hm => h m (by simp [hm])))
 
+/-- For a square array of permutations, it suffices to check that the
+walk closes at the initial letter and contains all ordered pairs. -/
+theorem fromRows (k x : ℕ) (rs : List (List ℕ)) (hk : 0 < k) (n : rs.length = k)
+    (h : ∀ l ∈ rs, bag l = Multiset.range k) (last : stop x rs.flatten = x)
+    (edges : ∀ a b : Fin k, (a.val,b.val) ∈ walk x rs.flatten) : Goal k := by
+  have trip := rowsTrip (x := x) rs h
+  rw [n, last] at trip
+  exact close hk trip (fun a ha b hb => edges ⟨a,ha⟩ ⟨b,hb⟩)
 
-theorem small6 : Goal 6 := by
-  have h0 := row (k := 6) (x := 5) (y := 1) (l := [5,0,4,2,3,1]) (by decide) rfl
-  have h1 := row (k := 6) (x := 1) (y := 4) (l := [1,3,2,0,5,4]) (by decide) rfl
-  have h2 := row (k := 6) (x := 4) (y := 2) (l := [4,1,0,3,5,2]) (by decide) rfl
-  have h3 := row (k := 6) (x := 2) (y := 0) (l := [2,1,5,3,4,0]) (by decide) rfl
-  have h4 := row (k := 6) (x := 0) (y := 3) (l := [0,2,5,1,4,3]) (by decide) rfl
-  have h5 := row (k := 6) (x := 3) (y := 5) (l := [3,0,1,2,4,5]) (by decide) rfl
-  exact close (k := 6) (by decide) ((((((h0.chain h1).chain h2).chain h3).chain h4).chain h5)) (coverFin (by decide +kernel))
+theorem small6 : Goal 6 :=
+  fromRows 6 5
+    [[5,0,4,2,3,1],
+     [1,3,2,0,5,4],
+     [4,1,0,3,5,2],
+     [2,1,5,3,4,0],
+     [0,2,5,1,4,3],
+     [3,0,1,2,4,5]]
+    (by decide) rfl (by decide) rfl (by decide +kernel)
 
-theorem small8 : Goal 8 := by
-  have h0 := row (k := 8) (x := 7) (y := 0) (l := [7,1,4,3,5,2,6,0]) (by decide) rfl
-  have h1 := row (k := 8) (x := 0) (y := 5) (l := [0,4,2,1,3,6,7,5]) (by decide) rfl
-  have h2 := row (k := 8) (x := 5) (y := 1) (l := [5,6,2,3,4,7,0,1]) (by decide) rfl
-  have h3 := row (k := 8) (x := 1) (y := 6) (l := [1,5,3,2,4,0,7,6]) (by decide) rfl
-  have h4 := row (k := 8) (x := 6) (y := 4) (l := [6,3,1,0,2,5,7,4]) (by decide) rfl
-  have h5 := row (k := 8) (x := 4) (y := 2) (l := [4,1,6,5,0,3,7,2]) (by decide) rfl
-  have h6 := row (k := 8) (x := 2) (y := 3) (l := [2,0,5,4,6,1,7,3]) (by decide) rfl
-  have h7 := row (k := 8) (x := 3) (y := 7) (l := [3,0,6,4,5,1,2,7]) (by decide) rfl
-  exact close (k := 8) (by decide) ((((((((h0.chain h1).chain h2).chain h3).chain h4).chain h5).chain h6).chain h7)) (coverFin (by decide +kernel))
+theorem small8 : Goal 8 :=
+  fromRows 8 7
+    [[7,1,4,3,5,2,6,0],
+     [0,4,2,1,3,6,7,5],
+     [5,6,2,3,4,7,0,1],
+     [1,5,3,2,4,0,7,6],
+     [6,3,1,0,2,5,7,4],
+     [4,1,6,5,0,3,7,2],
+     [2,0,5,4,6,1,7,3],
+     [3,0,6,4,5,1,2,7]]
+    (by decide) rfl (by decide) rfl (by decide +kernel)
 
-theorem small10 : Goal 10 := by
-  have h0 := row (k := 10) (x := 9) (y := 1) (l := [9,0,5,3,4,8,2,7,6,1]) (by decide) rfl
-  have h1 := row (k := 10) (x := 1) (y := 8) (l := [1,7,3,5,4,2,6,0,9,8]) (by decide) rfl
-  have h2 := row (k := 10) (x := 8) (y := 6) (l := [8,5,1,3,2,0,4,7,9,6]) (by decide) rfl
-  have h3 := row (k := 10) (x := 6) (y := 4) (l := [6,3,8,1,0,7,2,5,9,4]) (by decide) rfl
-  have h4 := row (k := 10) (x := 4) (y := 2) (l := [4,1,6,8,7,5,0,3,9,2]) (by decide) rfl
-  have h5 := row (k := 10) (x := 2) (y := 0) (l := [2,8,4,5,6,7,1,9,3,0]) (by decide) rfl
-  have h6 := row (k := 10) (x := 0) (y := 7) (l := [0,6,2,4,3,1,5,8,9,7]) (by decide) rfl
-  have h7 := row (k := 10) (x := 7) (y := 5) (l := [7,4,0,2,1,8,3,6,9,5]) (by decide) rfl
-  have h8 := row (k := 10) (x := 5) (y := 3) (l := [5,7,0,8,6,4,9,1,2,3]) (by decide) rfl
-  have h9 := row (k := 10) (x := 3) (y := 9) (l := [3,7,8,0,1,4,6,5,2,9]) (by decide) rfl
-  exact close (k := 10) (by decide) ((((((((((h0.chain h1).chain h2).chain h3).chain h4).chain h5).chain h6).chain h7).chain h8).chain h9)) (coverFin (by decide +kernel))
-
+theorem small10 : Goal 10 :=
+  fromRows 10 9
+    [[9,0,5,3,4,8,2,7,6,1],
+     [1,7,3,5,4,2,6,0,9,8],
+     [8,5,1,3,2,0,4,7,9,6],
+     [6,3,8,1,0,7,2,5,9,4],
+     [4,1,6,8,7,5,0,3,9,2],
+     [2,8,4,5,6,7,1,9,3,0],
+     [0,6,2,4,3,1,5,8,9,7],
+     [7,4,0,2,1,8,3,6,9,5],
+     [5,7,0,8,6,4,9,1,2,3],
+     [3,7,8,0,1,4,6,5,2,9]]
+    (by decide) rfl (by decide) rfl (by decide +kernel)
 
 /- Ordinary letters are residues 0,...,n-1. Letter n is held fixed.
 A template lists the nonzero residues. Its consecutive differences
@@ -272,6 +291,15 @@ theorem segOne (g : ℕ → ℕ) {a b : ℕ} (h : b = a+1) : seg g a b = [g a] :
   rw [seg, show b-a = 1 by omega]
   rfl
 
+theorem cutL (g : ℕ → ℕ) {a b : ℕ} (h : a < b) :
+    seg g a b = g a :: seg g (a+1) b := by
+  rw [segAdd g (by omega : a ≤ a+1) (by omega : a+1 ≤ b), segOne g rfl]
+  rfl
+
+theorem cutR (g : ℕ → ℕ) {a b : ℕ} (h : a < b) :
+    seg g a b = seg g a (b-1) ++ [g (b-1)] := by
+  rw [segAdd g (by omega : a ≤ b-1) (by omega : b-1 ≤ b), segOne g (by omega : b = b-1+1)]
+
 theorem segGet (g : ℕ → ℕ) {a b j : ℕ} (u : a ≤ j) (v : j < b) :
     g j ∈ seg g a b := by
   apply List.mem_map.mpr
@@ -281,14 +309,12 @@ theorem segEdge (g : ℕ → ℕ) {a b j : ℕ} (u : a ≤ j) (v : j+1 < b)
     (x : ℕ) : (g j,g (j+1)) ∈ walk x (seg g a b) := by
   rw [segAdd g u (by omega : j ≤ b), join, Multiset.mem_add]
   right
-  rw [segAdd g (by omega : j ≤ j+1) (by omega : j+1 ≤ b), segOne g rfl,
-    segAdd g (by omega : j+1 ≤ j+2) (by omega : j+2 ≤ b), segOne g rfl]
+  rw [cutL g (by omega : j < b), cutL g v]
   simp [walk, arc]
 
 theorem segStop (g : ℕ → ℕ) {a b : ℕ} (u : a < b) (x : ℕ) :
     stop x (seg g a b) = g (b-1) := by
-  rw [segAdd g (by omega : a ≤ b-1) (by omega : b-1 ≤ b),
-    segOne g (by omega : b = b-1+1), lastJoin]
+  rw [cutR g u, lastJoin]
   simp [stop]
 
 def tr (n : ℕ) (f : ℕ → ℕ) (i j : ℕ) := plus n i (f j)
@@ -331,7 +357,7 @@ theorem succEdge (hn : 2 ≤ n) (a : ℕ) (ha : a < n) :
   · left
     by_cases h : a = 0
     · subst a
-      rw [segAdd id (by decide : 1 ≤ 2) hn, segOne id rfl]
+      rw [cutL id (by omega : 1 < n)]
       simp [walk, arc]
     · exact segEdge id (by omega : 1 ≤ a) (by omega : a+1 < n) 0
   · right
@@ -372,7 +398,7 @@ theorem total (p : Pattern n d f) (G : Bag) (hX : (n,n) ∈ G)
     rw [p.head] at u
     obtain ⟨hi, he⟩ := translate u ha'
     apply hs _ hi
-    rw [std, block, join, segAdd _ (by decide : 1 ≤ 2) hn, segOne _ rfl, he]
+    rw [std, block, join, cutL _ (by omega : 1 < n), he]
     simp [tr, p.head, he, walk, arc]
   by_cases h1 : delta n a b = 1
   · have e : plus n a 1 = b := by
@@ -472,15 +498,6 @@ theorem foldPat (hn : 11 ≤ n) (odd : n % 2 = 1) : Pattern n 2 (foldZ n) where
     · have t := (foldDif hn odd ((n-a)/2) (by omega) (by omega)).2
       rwa [show n-(2*((n-a)/2)+1) = a by omega] at t
 
-
-theorem cutL (g : ℕ → ℕ) {a b : ℕ} (h : a < b) :
-    seg g a b = g a :: seg g (a+1) b := by
-  rw [segAdd g (by omega : a ≤ a+1) (by omega : a+1 ≤ b), segOne g rfl]
-  rfl
-
-theorem cutR (g : ℕ → ℕ) {a b c : ℕ} (h : a ≤ c) (e : c+1 = b) :
-    seg g a b = seg g a c ++ [g c] := by
-  rw [segAdd g h (by omega : c ≤ b), segOne g e.symm]
 
 theorem segEnd (g : ℕ → ℕ) {a b : ℕ} (h : a+1 ≤ b) :
     stop (g a) (seg g (a+1) b) = g (b-1) := by
@@ -655,30 +672,20 @@ theorem zigPieces {m : ℕ} (hn : 6 ≤ n) (hm : n = 2*m) :
     (seg (tr n (zig n) 1) 2 (n-1))
     (seg (tr n (zig n) (m+1)) 2 (n-3))
     (seg id 3 m) (seg id (m+3) n)
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutR _ (by omega : 2 ≤ n-1) (by omega),
-      cutR _ (by omega : 2 ≤ n-2) (by omega),
-      cutR _ (by omega : 2 ≤ n-3) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals unfold tr plus zig; split_ifs <;> omega
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutR _ (by omega : 2 ≤ n-1) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals unfold tr plus zig; split_ifs <;> omega
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutR _ (by omega : 2 ≤ n-1) (by omega),
-      cutR _ (by omega : 2 ≤ n-2) (by omega),
-      cutR _ (by omega : 2 ≤ n-3) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals unfold tr plus zig; split_ifs <;> omega
-  · rw [segAdd id (by omega : 1 ≤ m) (by omega : m ≤ n),
+  case ha => exact segEnd id (by omega : 2+1 ≤ m)
+  case h3 =>
+    rw [segAdd id (by omega : 1 ≤ m) (by omega : m ≤ n),
       cutL _ (by omega : 1 < m), cutL _ (by omega : 2 < m),
       cutL _ (by omega : m < n), cutL _ (by omega : m+1 < n), cutL _ (by omega : m+2 < n)]
     simp only [List.append_assoc, List.cons_append, List.nil_append, id_eq]
-  · exact segEnd id (by omega : 2+1 ≤ m)
+  -- The first and third translates expose three final letters, the second just one.
+  all_goals rw [block, cutL, cutR] <;> try omega
+  case' h0 | h2 => rw [cutR, cutR] <;> try omega
+  all_goals
+    simp only [Nat.sub_sub, Nat.reduceAdd, List.append_assoc, List.cons_append,
+      List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
+    repeat' first | apply And.intro | exact True.intro
+  all_goals unfold tr plus zig; split_ifs <;> omega
 
 theorem foldZPieces (hn : 11 ≤ n) (odd : n % 2 = 1) :
     ∃ A B C D : Bag,
@@ -692,51 +699,20 @@ theorem foldZPieces (hn : 11 ≤ n) (odd : n % 2 = 1) :
     (seg (tr n (foldZ n) 1) 5 (n-2))
     (seg (tr n (foldZ n) 3) 4 (n-4))
     (seg id 8 (n-3))
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutL _ (by omega : 2 < n),
-      cutL _ (by omega : 3 < n),
-      cutL _ (by omega : 4 < n),
-      cutL _ (by omega : 5 < n),
-      cutR _ (by omega : 6 ≤ n-1) (by omega),
-      cutR _ (by omega : 6 ≤ n-2) (by omega),
-      cutR _ (by omega : 6 ≤ n-3) (by omega),
-      cutR _ (by omega : 6 ≤ n-4) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals norm_num [tr, plus, foldZ]; split_ifs <;> omega
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutL _ (by omega : 2 < n),
-      cutL _ (by omega : 3 < n),
-      cutL _ (by omega : 4 < n),
-      cutR _ (by omega : 5 ≤ n-1) (by omega),
-      cutR _ (by omega : 5 ≤ n-2) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals norm_num [tr, plus, foldZ]; split_ifs <;> omega
-  · rw [block, cutL _ (by omega : 1 < n),
-      cutL _ (by omega : 2 < n),
-      cutL _ (by omega : 3 < n),
-      cutR _ (by omega : 4 ≤ n-1) (by omega),
-      cutR _ (by omega : 4 ≤ n-2) (by omega),
-      cutR _ (by omega : 4 ≤ n-3) (by omega),
-      cutR _ (by omega : 4 ≤ n-4) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, List.cons.injEq, List.append_cancel_left_eq]
-    all_goals repeat' first | apply And.intro | exact True.intro
-    all_goals norm_num [tr, plus, foldZ]; split_ifs <;> omega
-  · rw [cutL _ (by omega : 1 < n),
-      cutL _ (by omega : 2 < n),
-      cutL _ (by omega : 3 < n),
-      cutL _ (by omega : 4 < n),
-      cutL _ (by omega : 5 < n),
-      cutL _ (by omega : 6 < n),
-      cutL _ (by omega : 7 < n),
-      cutR _ (by omega : 8 ≤ n-1) (by omega),
-      cutR _ (by omega : 8 ≤ n-2) (by omega),
-      cutR _ (by omega : 8 ≤ n-3) (by omega)]
-    simp only [List.append_assoc, List.cons_append, List.nil_append, id_eq]
-  · have e := segEnd id (by omega : 7+1 ≤ n-3)
+  case ha =>
+    have e := segEnd id (by omega : 7+1 ≤ n-3)
     rwa [show n-3-1 = n-4 by omega] at e
-
+  -- Peel off only the endpoints used by foldZTrade, keeping each middle segment intact.
+  case' h0 => rw [block, cutL, cutL, cutL, cutL, cutL, cutR, cutR, cutR, cutR]
+  case' h1 => rw [block, cutL, cutL, cutL, cutL, cutR, cutR]
+  case' h2 => rw [block, cutL, cutL, cutL, cutR, cutR, cutR, cutR]
+  case' h3 => rw [cutL, cutL, cutL, cutL, cutL, cutL, cutL, cutR, cutR, cutR]
+  all_goals try omega
+  all_goals
+    simp only [Nat.sub_sub, Nat.reduceAdd, List.append_assoc, List.cons_append,
+      List.nil_append, List.cons.injEq, List.append_cancel_left_eq, id_eq]
+    repeat' first | apply And.intro | exact True.intro
+  all_goals norm_num [tr, plus, foldZ]; split_ifs <;> omega
 
 theorem zigDone {m : ℕ} (hn : 6 ≤ n) (hm : n = 2*m) : Goal (n+1) := by
   have p := zigPat hn (by omega)

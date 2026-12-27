@@ -78,11 +78,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298689.main := by
       rw [← sum_subset (range_mono (by omega : 2 ≤ n + 1 + 1)) (by
         intro k _ hk
         have hk' : 2 ≤ k := Nat.le_of_not_gt (mt mem_range.mpr hk)
-        have even : 2 ∣ k * (k + 1) := by
-          rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
-          · exact dvd_mul_of_dvd_left ⟨j,rfl⟩ _
-          · exact dvd_mul_of_dvd_right ⟨j+1,by omega⟩ _
-        have dv := even.trans (OMA.Dilations.consecutive k hk')
+        have dv := (Nat.even_mul_succ_self k).two_dvd.trans (OMA.Dilations.consecutive k hk')
         rw [map_mul, map_natCast, (ZMod.natCast_eq_zero_iff _ 2).mpr dv, zero_mul])]
       rw [sum_range_succ, sum_range_one, map_add, coeff_succ_X_mul]
       simp [T, f]
@@ -96,6 +92,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298689.main := by
   rw [← ZMod.intCast_eq_one_iff_odd]
   change coeff m B = 1 ↔ _
   rw [val]
-  split_ifs with ha
-  · exact iff_of_true (by decide) (by simpa only [one_mul] using ha)
-  · exact iff_of_false zero_ne_one (by simpa only [one_mul] using ha)
+  simp [show (-1: ZMod 2) = 1 by decide]

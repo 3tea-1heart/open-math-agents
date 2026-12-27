@@ -1,131 +1,79 @@
 import OMAStatements.S_oeis_a248520
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic
-open Real
 
-open Filter Topology OMA.S_oeis_a248520
+open Real Filter Topology OMA.S_oeis_a248520
 
-namespace OMA.P_oeis_a248520
-
-private noncomputable def ang (n : ℕ) : ℝ := π / (2 * (n : ℝ))
-
-private lemma sin_ang_pos {n : ℕ} (hn : 0 < n) : 0 < sin (ang n) := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  exact sin_pos_of_pos_of_lt_pi (by unfold ang; positivity)
-    ((div_lt_iff₀ (by positivity)).2 (by nlinarith [pi_pos]))
-
-private lemma ang_lim : Tendsto ang atTop (𝓝 0) :=
-  (tendsto_const_div_atTop_nhds_zero_nat (π / 2)).congr fun n => by unfold ang; ring
-
-private lemma sinc_lim {f : ℕ → ℝ} (h : Tendsto f atTop (𝓝 0)) :
-    Tendsto (fun n => sinc (f n)) atTop (𝓝 1) := by
-  simpa only [sinc_zero, Function.comp_def] using (continuous_sinc.tendsto 0).comp h
-
-private lemma cot_ratio : Tendsto (fun n : ℕ => cot (ang n) / n) atTop (𝓝 (2 / π)) := by
-  have hc : Tendsto (fun n => cos (ang n)) atTop (𝓝 1) := by
-    simpa only [Function.comp_def, cos_zero] using (continuous_cos.tendsto 0).comp ang_lim
-  have h := (hc.div (sinc_lim ang_lim) one_ne_zero).const_mul (2 / π)
-  rw [div_one, mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  have ha : ang n ≠ 0 := by unfold ang; positivity
-  have hs := (sin_ang_pos hn).ne'
-  change 2 / π * (cos (ang n) / sinc (ang n)) = cot (ang n) / n
-  rw [sinc_of_ne_zero ha, cot_eq_cos_div_sin]
-  have hcan : ang n * (2 * (n : ℝ)) = π := by unfold ang; field_simp
-  field_simp [pi_ne_zero, ha, hs, hn']; linear_combination cos (ang n) * hcan
-
-private lemma cot_gap :
-    Tendsto (fun n : ℕ => cot (ang (n + 1)) - cot (ang n)) atTop (𝓝 (2 / π)) := by
-  have hnext : Tendsto (fun n : ℕ => ang (n + 1)) atTop (𝓝 0) := ang_lim.comp (tendsto_add_atTop_nat 1)
-  have hdiff : Tendsto (fun n => ang n - ang (n + 1)) atTop (𝓝 0) := by simpa using ang_lim.sub hnext
-  have h := ((sinc_lim hdiff).const_mul (2 / π)).div ((sinc_lim hnext).mul (sinc_lim ang_lim)) (by norm_num)
-  simp only [mul_one, div_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have ha : ang (n + 1) ≠ 0 := by unfold ang; positivity
-  have hb : ang n ≠ 0 := by unfold ang; positivity
-  have hsa := (sin_ang_pos (Nat.succ_pos n)).ne'
-  have hsb := (sin_ang_pos hn).ne'
-  have hsc : π * (ang n - ang (n + 1)) = 2 * ang (n + 1) * ang n := by
-    unfold ang; push_cast; field_simp [pi_ne_zero, hn'.ne', (by positivity : (n : ℝ) + 1 ≠ 0)]; ring
-  have hd : ang n - ang (n + 1) ≠ 0 := fun h0 => by
-    rw [h0, mul_zero] at hsc; exact absurd hsc.symm (by positivity)
-  change (2 / π) * sinc (ang n - ang (n + 1)) / (sinc (ang (n + 1)) * sinc (ang n)) = _
-  rw [sinc_of_ne_zero hd, sinc_of_ne_zero ha, sinc_of_ne_zero hb,
-    cot_eq_cos_div_sin, cot_eq_cos_div_sin]
-  have hsin : cot (ang (n + 1)) - cot (ang n) =
-      sin (ang n - ang (n + 1)) / (sin (ang (n + 1)) * sin (ang n)) := by
-    rw [sin_sub, cot_eq_cos_div_sin, cot_eq_cos_div_sin]; field_simp [hsa, hsb]
-  rw [← cot_eq_cos_div_sin, ← cot_eq_cos_div_sin, hsin]
-  field_simp [pi_ne_zero, hsa, hsb, ha, hb, hd]
-  linear_combination -sin (ang n - ang (n + 1)) * hsc
-
-theorem main_proof : type_of% @OMA.S_oeis_a248520.main := by
+-- A uniform bound on the error in the linear approximation controls
+-- both the individual floor increments and the density of selected indices.
+theorem OMA.solution : type_of% @OMA.S_oeis_a248520.main := by
   classical
-  have hlt1 : 2 / π < 1 := (div_lt_iff₀ pi_pos).2 (by linarith [pi_gt_three])
-  have hden : 0 < 1 - 2 / π := by linarith
-  have hHlim : Tendsto (fun n : ℕ => (((n : ℤ) - height n : ℤ) : ℝ) / n) atTop (𝓝 (1 - 2 / π)) := by
-    have hlow := cot_ratio.sub (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ))
-    rw [sub_zero] at hlow
-    have hfl : Tendsto (fun n : ℕ => (height n : ℝ) / n) atTop (𝓝 (2 / π)) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow cot_ratio ?_
-        (Eventually.of_forall fun n => div_le_div_of_nonneg_right (Int.floor_le _) (Nat.cast_nonneg n))
-      filter_upwards [eventually_gt_atTop 0] with n _
-      rw [← sub_div]; exact div_le_div_of_nonneg_right (by have := Int.lt_floor_add_one (cot (ang n)); change cot (ang n) - 1 ≤ (⌊cot (ang n)⌋ : ℤ); linarith) (Nat.cast_nonneg n)
-    refine ((tendsto_const_nhds (x := (1 : ℝ))).sub hfl).congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    change 1 - (height n : ℝ) / n = _; push_cast; field_simp
-  have hsteps : ∀ᶠ n : ℕ in atTop,
-      ((n + 1 : ℕ) : ℤ) - height (n + 1) = ((n : ℤ) - height n) + if selected n then 1 else 0 := by
-    filter_upwards [cot_gap.eventually_const_lt (by positivity : 0 < 2 / π),
-      cot_gap.eventually_lt_const hlt1, eventually_gt_atTop 0] with n lo hi hn
-    change 0 < cot (ang (n + 1)) - cot (ang n) at lo
-    change cot (ang (n + 1)) - cot (ang n) < 1 at hi
-    unfold ang at lo hi
-    have lb : height n ≤ height (n + 1) := Int.floor_mono (by linarith)
-    have ub : height (n + 1) < height n + 2 := Int.floor_lt.mpr (by
-      have := Int.lt_floor_add_one (cot (π / (2 * (n : ℝ))))
-      change cot (π / (2 * ((n + 1 : ℕ) : ℝ))) < ((⌊cot (π / (2 * (n : ℝ)))⌋ + 2 : ℤ) : ℝ); push_cast at hi ⊢; linarith)
-    rcases (by omega : height (n + 1) = height n ∨ height (n + 1) = height n + 1) with s | s
-    · simp [selected, hn, s]; omega
-    · simp [selected, hn, s]
-  obtain ⟨b, hb⟩ := eventually_atTop.1 hsteps
-  have hc_eq : ∀ n ≥ b, (Nat.count selected n : ℤ) = ((n : ℤ) - height n) + ((Nat.count selected b : ℤ) - ((b : ℤ) - height b)) := by
-    intro n hn; induction n, hn using Nat.le_induction with
-    | base => omega
+  let f (n : ℕ) := cot (π/(2*(n:ℝ)))
+  have b (n : ℕ) (hn : 8 ≤ n) : 2/π*n-1/4 ≤ f n ∧ f n ≤ 2/π*n := by
+    let x := π/(2*(n:ℝ))
+    have he : (8:ℝ) ≤ n := by exact_mod_cast hn
+    have hx : 0 < x := by unfold x; positivity
+    have hx2 : x ≤ 1/2 := by
+      unfold x
+      rw [div_le_iff₀ (by positivity)]
+      linarith [pi_lt_four]
+    have hp : x < π/2 := by linarith [pi_gt_three]
+    have hcos : 0 < cos x := cos_pos_of_mem_Ioo ⟨by linarith,hp⟩
+    change _ ≤ cot x ∧ cot x ≤ _
+    rw [show 2/π*n = x⁻¹ by unfold x;field_simp, cot_eq_cos_div_sin]
+    constructor
+    · refine le_trans (b:=cos x/x) ?_ (div_le_div_of_nonneg_left hcos.le
+        (sin_pos_of_pos_of_lt_pi hx (by linarith)) (sin_le hx.le))
+      rw [le_div_iff₀ hx,sub_mul,inv_mul_cancel₀ hx.ne']
+      nlinarith [one_sub_sq_div_two_le_cos (x:=x)]
+    · simpa [tan_eq_sin_div_cos] using one_div_le_one_div_of_le hx (le_tan hx.le hp)
+  have slope : 1/4 < 2/π ∧ 2/π < 3/4 := by
+    rw [lt_div_iff₀ pi_pos,div_lt_iff₀ pi_pos]
+    constructor <;> linarith [pi_gt_three,pi_lt_four]
+  let c : ℤ := Nat.count selected 8 - (8-height 8)
+  have count (n : ℕ) (hn : 8 ≤ n) : (Nat.count selected n : ℤ) = ((n:ℤ)-height n) + c := by
+    induction n, hn using Nat.le_induction with
+    | base => unfold c; omega
     | succ n hn ih =>
-      rw [Nat.count_succ, Nat.cast_add, hb n hn]
-      split_ifs <;> simp_all <;> omega
-  have hcnt : Tendsto (fun n : ℕ => (Nat.count selected n : ℝ) / n) atTop (𝓝 (1 - 2 / π)) := by
-    set c : ℤ := (Nat.count selected b : ℤ) - ((b : ℤ) - height b)
-    have h := hHlim.add (tendsto_const_div_atTop_nhds_zero_nat (c : ℝ))
-    rw [add_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop b] with n hn
-    change (((n : ℤ) - height n : ℤ) : ℝ) / n + (c : ℝ) / n = _
-    rw [← add_div]; congr 1; exact_mod_cast (hc_eq n hn).symm
-  have hinf : (Set.ofPred selected).Infinite := fun hfin => hden.ne' (tendsto_nhds_unique hcnt
+      have a := b n hn
+      have u := b (n+1) (by omega)
+      push_cast at u
+      have lb : height n ≤ height (n+1) := Int.floor_mono (show f n ≤ f (n+1) by linarith)
+      have ub : height (n+1) ≤ height n + 1 := by
+        change ⌊f (n+1)⌋ ≤ ⌊f n⌋ + 1
+        rw [← Int.floor_add_one]
+        exact Int.floor_mono (by linarith)
+      rw [Nat.count_succ,Nat.cast_add]
+      simp only [selected,show 0<n by omega,true_and]
+      split <;> push_cast <;> omega
+  have hc : Tendsto (fun n : ℕ => (Nat.count selected n : ℝ)/n) atTop (𝓝 (1-2/π)) := by
+    have eq (x : ℝ) : Tendsto (fun n : ℕ => 1-2/π + x/n) atTop (𝓝 (1-2/π)) := by
+      simpa using (tendsto_const_div_atTop_nhds_zero_nat x).const_add (1-2/π)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (eq (c-2)) (eq (c+2)) ?_ ?_
+    all_goals
+      filter_upwards [eventually_ge_atTop 8] with n hn
+      have h := congrArg (Int.cast : ℤ → ℝ) (count n hn)
+      have lo : f n < (height n : ℝ)+1 := Int.lt_floor_add_one _
+      have hi : (height n : ℝ) ≤ f n := Int.floor_le _
+      have b0 := b n hn
+      have hn' : (0:ℝ) < n := by exact_mod_cast (by omega : 0<n)
+      push_cast at h
+      first | rw [le_div_iff₀ hn',add_mul,div_mul_cancel₀ _ hn'.ne']
+            | rw [div_le_iff₀ hn',add_mul,div_mul_cancel₀ _ hn'.ne']
+      linarith
+  have hs : (0 : ℝ) < 1-2/π := by linarith
+  have hinf : (Set.ofPred selected).Infinite := fun hfin => hs.ne' (tendsto_nhds_unique hc
     (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (tendsto_const_div_atTop_nhds_zero_nat (hfin.toFinset.card : ℝ))
       (Eventually.of_forall fun _ => by positivity)
       (Eventually.of_forall fun n => div_le_div_of_nonneg_right (by exact_mod_cast Nat.count_le_card hfin n) (Nat.cast_nonneg n))))
-  have hrat : Tendsto (fun n : ℕ => (n : ℝ) / (Nat.nth selected n : ℝ)) atTop (𝓝 (1 - 2 / π)) := by
-    simpa only [Function.comp_def, Nat.count_nth_of_infinite hinf] using hcnt.comp (Nat.nth_strictMono hinf).tendsto_atTop
+  have hrat := hc.comp (Nat.nth_strictMono hinf).tendsto_atTop
+  simp only [Function.comp_def, Nat.count_nth_of_infinite hinf] at hrat
   rw [show π / (π - 2) = (1 - 2 / π)⁻¹ by
-    field_simp [pi_ne_zero, hden.ne', (by linarith [pi_gt_three] : π - 2 ≠ 0)]]
-  have hfin := (hrat.inv₀ hden.ne').mul (tendsto_natCast_div_add_atTop (1 : ℝ))
+    field_simp [pi_ne_zero, hs.ne', (by linarith [pi_gt_three] : π - 2 ≠ 0)]]
+  have hfin := (hrat.inv₀ hs.ne').mul (tendsto_natCast_div_add_atTop (1 : ℝ))
   rw [mul_one] at hfin
   refine hfin.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  change ((n : ℝ) / (Nat.nth selected n : ℝ))⁻¹ * ((n : ℝ) / ((n : ℝ) + 1)) = _
-  rw [inv_div, div_mul_div_cancel₀ hn']
-
-end OMA.P_oeis_a248520
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a248520.main := OMA.P_oeis_a248520.main_proof
+  simp only [inv_div,div_mul_div_cancel₀ hn']
