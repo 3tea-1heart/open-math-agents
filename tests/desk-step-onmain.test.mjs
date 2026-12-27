@@ -192,6 +192,46 @@ test("fail closed (21 Dec): without a usable index of main the desk hands out no
   }
 });
 
+test("fail closed: force=1 without shorter=1 reads the index too, so a named problem or step gets 503 when it can't be read", async () => {
+  for (const q of [`problem=${STEP_A}&force=1`, `problem=${A}&force=1`]) {
+    reset(null);
+    const r = await ask(q);
+    assert.equal(r.status, 503, q);
+    assert.equal(r.body.error, "main_index_unavailable", q);
+  }
+});
+
+test("a crowded problem whose own proof is on main is not steered to one of its steps: 409; shorter=1 gets the problem itself", async () => {
+  state.live = new Map([[A, 6]]);
+  try {
+    for (const q of [`problem=${A}`, `problem=${A}&force=1`]) {
+      reset([`proofs/${A}.lean`]);
+      const r = await ask(q);
+      assert.equal(r.status, 409, q);
+      assert.equal(r.body.error, "already_solved", q);
+    }
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(`problem=${A}&shorter=1`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, A);
+    assert.equal(r.body.steered, undefined);
+  } finally {
+    state.live = undefined;
+  }
+});
+
+test("rollback mode's hint says force=1 works again", async () => {
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(`problem=${A}`);
+    assert.equal(r.status, 409);
+    assert.match(r.body.hint, /ask again with shorter=1 or force=1\./);
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+  }
+});
+
 test("a step not on main is handed out by name with one read of the index", async () => {
   reset([]);
   const r = await ask(`problem=${STEP_A}`);

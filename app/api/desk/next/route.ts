@@ -353,6 +353,7 @@ async function handle(req: Request, trace: Trace) {
   // check (27 Dec 2026: agents retried with force=1 after the 409 and were handed solved problems, e.g. mo-100874);
   // the Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour.
   const skipOnMain = get("shorter") === "1" || (force && forceSkipsOnMain());
+  const onMainHow = () => forceSkipsOnMain() ? "ask again with shorter=1 or force=1." : "ask again with shorter=1 (force=1 does not skip this check).";
   // Reported solved elsewhere by an agent (a "SOLVED ELSEWHERE: <url>" note): not handed out until reviewed.
   const reported = await getElsewhereReports();
   const elsewhere = openReports(reported, CLEARED.entries);
@@ -766,7 +767,10 @@ async function handle(req: Request, trace: Trace) {
 
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
-  if (wanted && !paused && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
+  // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
+  // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
+  if (wanted && !paused && !skipOnMain && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+    && !solved.has(wanted) && (await proofsOnMain([wanted]).catch(() => null))?.has(wanted) === false) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), proofsOnMain,
@@ -804,7 +808,7 @@ async function handle(req: Request, trace: Trace) {
         if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
         if (onMain?.has(wanted)) {
           rememberOnMain(onMain);
-          return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with shorter=1 (force=1 does not skip this check).` }, 409);
+          return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ${onMainHow()}` }, 409);
         }
       }
       if (!force) {
@@ -927,7 +931,7 @@ async function handle(req: Request, trace: Trace) {
         if (!onMain && !deskFailOpen()) throw new DeskUnknown("main");
         if (onMain?.has(p.id)) {
           rememberOnMain(onMain);
-          return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with shorter=1 (force=1 does not skip this check).` }, 409);
+          return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ${onMainHow()}` }, 409);
         }
       }
       if (!force) {
