@@ -236,9 +236,18 @@ rm -f proofs/safe.lean
 # 1. A proof that passes waits in the batch: no push, no pull request; its lease is kept until the file goes out.
 echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 : > "$GH_LOG"; : > "$MOCK_LOG"
+# GraphQL and Git both unreadable: warned and queued (the send checks it against upstream main again), lease kept
+mv "$T/upstream.git" "$T/upstream.off"
 OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
-check "submit: unavailable upstream preflight keeps the lease and stays out of the batch" \
-  '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [ ! -s .oma/batch/queue.tsv ] && [ -f .oma/leases/p-a ]'
+mv "$T/upstream.off" "$T/upstream.git"
+check "submit: upstream main unreadable (GraphQL and Git): warned, queued, lease kept" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"WARNING could not read upstream main"*"queued anyway"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ] && [ -f .oma/leases/p-a ]'
+rm -rf .oma/batch
+# GraphQL unreadable, Git readable: main has no proofs/p-a.lean, so it is queued without a warning
+OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
+check "submit: GraphQL unreadable, upstream main by Git: queued, no warning" \
+  '[ $RC -eq 0 ] && [[ "$OUT" != *WARNING* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ]'
+rm -rf .oma/batch
 OUT="$(tools/oma.sh submit p-a 2>&1)"; RC=$?
 check "submit: queued proof suggests reuse within scope" '[[ "$OUT" == *"AFTER EACH RESULT"* ]]'
 check "submit: waiting locally needs a later command" '[[ "$OUT" == *"queued locally"*"submit or next"*"tools/oma.sh send"*"live site receipt"*"Shadow receipts still need a PR"* && "$OUT" != *"goes out as ONE"* ]]'

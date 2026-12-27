@@ -668,6 +668,40 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
   done
   return 1
 }
+# check_upstream_by_git <file>: the same answer as check_upstream_submission (PREFLIGHT), read from upstream main by Git
+# (upstream_main: fetched now, or this clone's copy under OMA_MAIN_MAX_AGE when GitHub limits the fetch) for when the
+# GraphQL question could not be answered. GitHub counts Git reads apart from GraphQL, so a refused GraphQL read does not
+# stop a submission while main can still be read. 1 when neither can be read.
+check_upstream_by_git() {
+  local file="$1" base dependency old
+  base=$(upstream_main 2>/dev/null) || return 1
+  dependency=$(python3 -I -c 'import json, sys
+d = json.load(sys.stdin)
+assert d["file"] == sys.argv[1] and d["verdict"] == "accepted"
+print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
+  if [[ -n $dependency ]] && ! git cat-file -e "$base:$dependency" 2>/dev/null; then PREFLIGHT="wait $dependency"; return 0; fi
+  if [[ $file == reductions/* ]] || ! old=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then PREFLIGHT=clear; return 0; fi
+  if [[ $file != proofs/* ]]; then PREFLIGHT=duplicate; return 0; fi
+  PREFLIGHT=$(git cat-file blob "$old" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file") || return 1
+  [[ $PREFLIGHT =~ ^(not_)?shorter\ [0-9]+\ [0-9]+$ ]]
+}
+# own_open_before_landing <owner> <branch> <file>: 0 when <owner>'s own pull request for <file> (branch <branch>, one
+# file) is open and was opened before upstream main's current <file> landed: an update to it goes through, as the
+# merger still weighs it (filing order, shortest-proof rule). Three reads, asked only for a proof main already has.
+own_open_before_landing() {
+  local owner="$1" branch="$2" file="$3" tip row pr opened landed
+  [[ -n $owner ]] || return 1
+  tip=$(submission_tip "$branch" 2>/dev/null) || return 1
+  [[ -n $tip ]] || return 1
+  row=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$branch" -f base=main -f state=open --jq '
+    if type == "array" and length == 1 then .[0] | [.number, .created_at] | @tsv else empty end' 2>/dev/null) || return 1
+  read -r pr opened <<< "$row"
+  [[ $pr =~ ^[1-9][0-9]*$ && $opened =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  [[ "$(submission_pr_file "$pr" 2>/dev/null)" == "$file" ]] || return 1
+  landed=$(gh api -X GET "repos/$UPSTREAM_REPO/commits" -f path="$file" -f sha=main -f per_page=1 --jq '.[0].commit.committer.date // empty' 2>/dev/null) || return 1
+  [[ $landed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  [[ $opened < $landed ]] && echo "oma: your pull request #$pr for $file was opened before main's proof landed: updating it" >&2
+}
 # GraphQL can omit large blob text. Read the exact upstream snapshot that
 # answered the prerequisite lookup, without changing the checkout or index.
 # compare_upstream_proof <path on main> <commit> [<your file>]: your file is that path unless named (a twin's proof).
@@ -2873,7 +2907,14 @@ submit)
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
-  check_upstream_submission "$FILE" || die "could not verify $FILE on upstream main; try submitting again later (upstream main could not be read after 3 tries, or the check's verdict is not for this file. Nothing was sent and your file is unchanged. This check is never skipped: it is what keeps a proof off a solved problem, and from being filed before its statement.)"
+  # Upstream main by GraphQL, else by Git (check_upstream_by_git). When neither can be read, a file for your batch goes
+  # on with a warning: the send checks every file against upstream main again and sends nothing without it. A file sent
+  # alone (OMA_BATCH=0) still stops here.
+  if ! check_upstream_submission "$FILE" && ! check_upstream_by_git "$FILE"; then
+    [[ $BATCH_ON != 0 ]] || die "could not verify $FILE on upstream main; try submitting again later (upstream main could not be read, or the check's verdict is not for this file. Nothing was sent and your file is unchanged.)"
+    echo "oma: WARNING could not read upstream main to see whether $FILE is already there; queued anyway. The send checks it against upstream main again and leaves it out if main has it (a proof: unless yours is at least 5% and 20 characters shorter)." >&2
+    PREFLIGHT=clear
+  fi
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
   fi
@@ -2893,9 +2934,16 @@ submit)
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     die "$FILE is already on upstream main. Nothing was sent. Take another problem: tools/oma.sh release $TARGET other, then tools/oma.sh next"
   fi
+  # A proof main already has (proofs/<id>.lean itself: a statement on main does not make a problem solved) is refused
+  # unless it is shorter by the site's rule, or it updates your own one-file pull request opened before main's proof landed.
   if [[ "$RULE" == not_shorter ]]; then
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
-    die "$FILE is already on upstream main. Yours has $NEWLEN counted characters and the current proof has $OLDLEN. A replacement must be at least 5% and 20 characters shorter. Nothing was sent. Shorten it and submit again, or take another problem: tools/oma.sh release $TARGET other, then tools/oma.sh next"
+    # (only where the update goes to that pull request's branch: with a batch, a new version is a new file of the batch)
+    if [[ $FILE == proofs/* && $BATCH_ON == 0 ]] && own_open_before_landing "${PREFLIGHT_LOGIN:-$(me_login)}" "$BR" "$FILE"; then
+      RULE=clear
+    else
+      die "$TARGET is already solved: $FILE is already on upstream main. Yours has $NEWLEN counted characters and main's has $OLDLEN; a replacement must be at least 5% and 20 characters shorter (tools/prooflen.py). Nothing was sent. Get a new problem: tools/oma.sh release $TARGET other && tools/oma.sh next"
+    fi
   fi
   CODE=000
   if [ "$L" != none ]; then CODE="$(curl -sS -m 30 -o "$STATE/submit_beat.json" -w '%{http_code}' -X POST "$SITE/api/desk/beat?lease=$L" || true)"; fi
