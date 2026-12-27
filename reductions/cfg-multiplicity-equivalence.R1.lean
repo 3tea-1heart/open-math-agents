@@ -40,7 +40,7 @@ def H1 : Prop :=
     ∀ G J : EncCFG, ValidCFG G → ValidCFG J → FiniteAmbiguity G → FiniteAmbiguity J →
       ∀ k : ℕ,
         let c := fun (A : EncCFG) (i : ℕ) =>
-          ((leftmostDerivs A ((Encodable.decode (List ℕ) i).getD [])).ncard : ℤ)
+          ((leftmostDerivs A ((Encodable.decode (α := List ℕ) i).getD [])).ncard : ℤ)
         test ((G,J),k) = true ↔
           (∑ i ∈ range k, (c G i ^ 2 + c J i ^ 2)) = 2 * (∑ i ∈ range k, c G i * c J i)
 
@@ -56,7 +56,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_cfg_multiplicity_equivalence.main :
   refine ⟨fun x => test (x, bound x), ht.comp (Computable.id.pair hb), ?_⟩
   intro G J hg hj fg fj
   let c := fun (A : EncCFG) (i : ℕ) =>
-    ((leftmostDerivs A ((Encodable.decode (List ℕ) i).getD [])).ncard : ℤ)
+    ((leftmostDerivs A ((Encodable.decode (α := List ℕ) i).getD [])).ncard : ℤ)
   have eqv := (spec G J hg hj fg fj (bound (G,J))).trans
     (collisions (bound (G,J)) (c G) (c J))
   apply eqv.trans
