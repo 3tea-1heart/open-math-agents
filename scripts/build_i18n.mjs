@@ -82,19 +82,24 @@ export function langFile(code, table) {
 /** The sentences of the votes for the next fields (docs/vote.md) that nothing else uses: the 100 fields, their questions and groups (about
  * 5 KB compressed of each file, which every reader of that language loads) and the words of the page. Left out while the votes are off. */
 const VOTE_FILES = ["app/vote/page.tsx", "lib/votefields.ts", "lib/votecore.ts", "components/VoteBoard.tsx", "components/VoteHome.tsx", "components/VoteHomeCards.tsx"];
-export const voteWords = () => onlyIn(VOTE_FILES);
+export const voteWords = (neurology = process.env.NEXT_PUBLIC_NEUROLOGY === "1") => onlyIn(VOTE_FILES, neurology ? [] : NEUROLOGY_SECTION);
 /** The same for /compare (lib/flags.ts COMPARE_ENABLED). */
 const COMPARE_FILES = ["app/compare/page.tsx", "components/CompareView.tsx", "lib/comparecore.ts"];
 export const compareWords = () => onlyIn(COMPARE_FILES);
-function onlyIn(files) {
+/** The same for the neurology section (lib/flags.ts NEUROLOGY_ENABLED): its own sentences are all in one file. Its name is a field
+ * of the vote list too (lib/votefields.ts): while the section is off, its files do not count as another use of that word, so the
+ * files of the languages are those of before the section. */
+const NEUROLOGY_FILES = ["lib/neurology-words.ts"], NEUROLOGY_SECTION = /^(?:lib\/neurology[-.]|app\/neurology\/)/;
+export const neurologyWords = () => onlyIn(NEUROLOGY_FILES);
+function onlyIn(files, off = []) {
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
   const text = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
-  const others = ["app", "components", "lib"].flatMap(walk).filter((f) => !files.includes(f)).map(text).join("\n");
+  const others = ["app", "components", "lib"].flatMap(walk).filter((f) => !files.includes(f) && !(off instanceof RegExp && off.test(f))).map(text).join("\n");
   return [...new Set(files.flatMap((f) => [...text(f).matchAll(/"(?:[^"\\\n]|\\.)*"/g)].map((m) => m[0])))].filter((s) => !others.includes(s)).map((s) => JSON.parse(s));
 }
 
-export function build(vote = process.env.NEXT_PUBLIC_VOTE === "1", compare = process.env.NEXT_PUBLIC_COMPARE === "1") {
-  const dir = path.join(ROOT, "data", "gen", "i18n"), skip = new Set([...(vote ? [] : voteWords()), ...(compare ? [] : compareWords())]);
+export function build(vote = process.env.NEXT_PUBLIC_VOTE === "1", compare = process.env.NEXT_PUBLIC_COMPARE === "1", neurology = process.env.NEXT_PUBLIC_NEUROLOGY === "1") {
+  const dir = path.join(ROOT, "data", "gen", "i18n"), skip = new Set([...(vote ? [] : voteWords(neurology)), ...(compare ? [] : compareWords()), ...(neurology ? [] : neurologyWords())]);
   fs.mkdirSync(dir, { recursive: true });
   for (const code of CODES) fs.writeFileSync(path.join(dir, `${code}.js`), langFile(code, Object.fromEntries(Object.entries(readLang(code)).filter(([s]) => !skip.has(s)))));
 }

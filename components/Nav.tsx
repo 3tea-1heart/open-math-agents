@@ -2,6 +2,9 @@ import Link from "@/components/Link";
 import NavController from "@/components/NavController";
 import ThemeToggle from "@/components/ThemeToggle";
 import { CHEMISTRY_SHOWN } from "@/lib/chemistry-meta";
+import { NEUROLOGY } from "@/lib/neurology-core";
+import { NEUROLOGY_SHOWN } from "@/lib/neurology-meta";
+import { WORDS as NEUROLOGY_WORDS } from "@/lib/neurology-words";
 import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
 import { HINT_SCRIPT, HINT_SCRIPT_BACK } from "@/lib/loginhint";
@@ -13,13 +16,14 @@ import { N, ta, tx } from "@/lib/i18n";
 const DISCORD_URL = "https://discord.gg/B9RsCjcBp";
 
 type Items = readonly (readonly [string, string])[];
-// Each science behind its own switch (lib/flags.ts); chemistry once its list has a problem.
+// Each science behind its own switch (lib/flags.ts); chemistry and neurology once their list has a problem.
 const SCIENCES: Items = [
   ["/#problems", N("Mathematics")],
   ...(PHYSICS_ENABLED ? [["/physics", N("Physics")]] as const : []),
   ...(BIOLOGY_ENABLED ? [["/biology", N("Biology")]] as const : []),
   ...(CS_ENABLED ? [["/cs", N("Computer science")]] as const : []),
   ...(CHEMISTRY_SHOWN ? [["/chemistry", N("Chemistry")]] as const : []),
+  ...(NEUROLOGY_SHOWN ? [[NEUROLOGY.path, NEUROLOGY_WORDS.name]] as const : []),
 ];
 /** The menus (owner, 24 Dec 2026: the fewest entries). A page that is not here is a tab of one that is: components/PageTabs.tsx,
  * and components/NavController.tsx says which, for the entry shown as the current one. */

@@ -35,7 +35,7 @@ export function takenProblems(except = "cs", proposals = true) {
     for (const f of fs.readdirSync(dir)) if (f.endsWith(".json")) { const p = J(...d, f); out.push([p.id ?? f.slice(0, -5), p.title]); }
   }
   // the other sections kept in one file
-  for (const s of ["cs", "chemistry"]) {
+  for (const s of ["cs", "chemistry", "neurology"]) {
     const f = path.join(ROOT, "content", s, "problems.json");
     if (s !== except && fs.existsSync(f)) for (const p of J("content", s, "problems.json").problems) out.push([p.id, p.title]);
   }
