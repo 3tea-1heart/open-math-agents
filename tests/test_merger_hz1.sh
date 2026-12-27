@@ -48,6 +48,10 @@
 #     landed since): sent once, then held 6 h for every such head (rejected_bytes), past MERGER_HZ1_HOLD_SECONDS, never in
 #     the way of the path's other bytes, no verdict recorded for the heads held; sent again when a statement the file
 #     imports changed on main (other changes: not), after 6 h, and by a new merger (no state): once
+#  16 large files (base/.github/merger-hz1-large.tsv): with hz1 idle (queued_all 0, a free slot) a pass sends only the
+#     oldest listed head, alone, last in hz1's order, up to MERGER_HZ1_LARGE_BYTES (a file over MERGER_HZ1_MAX_BYTES
+#     included), no top-up; hz1 with other work: the ordinary pass; another file waiting after the grace: the large
+#     file's batch cancelled; no list: as before
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -726,6 +730,35 @@ G -C "$W" checkout -q --detach "$MAIN"; printf 'theorem a : True := by exact tri
 merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(sent14) == '[["s500"],["s502"],["s501"]]' ]] || fail "15: the import changed: $(sent14) (rc $rc) $(cat "$fx/err")"
 ok "15 other rejected bytes at the same path do not keep a head held once its own import changed"
+
+# --- 16: large files, one at a time, only while hz1 is idle ------------------------------------------------------------
+big=$(python3 -c 'print("theorem big : True := trivial\n" + "-- " + "x" * 300000)')
+topup_case 16a 600 603 0 '{"free_slots": 3, "queued_all": 0}'
+pr 604 1 "proofs/big604.lean=$big" > /dev/null
+printf '602\t%s\n604\t%s\n' "$(G -C "$O" rev-parse refs/pull/602/head)" "$(G -C "$O" rev-parse refs/pull/604/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s602"]' && $(wc -l < "$fx/rows") == 1 ]] && grep -q 'a large file, hz1 idle' "$fx/err" &&
+  jq -se '.[0].files[0].order > 1000000000000' "$MOCK_LF/posts.log" > /dev/null || fail "16a: rc $rc, posts $(posts): $(ids 0) $(orders 0) $(cat "$fx/err")"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s604"]' && $(wc -l < "$fx/rows") == 1 ]] || fail "16a: the file over MERGER_HZ1_MAX_BYTES: rc $rc, $(ids 1) $(cat "$fx/err")"
+ok "16a large files: hz1 idle -> the oldest listed head alone, last in order, up to the lint's size, no top-up"
+# 16b hz1 with other work: the ordinary pass (the large file of 604 not sendable there)
+topup_case 16b 600 603 0 '{"free_slots": 0, "queued_all": 3}'
+printf '602\t%s\n' "$(G -C "$O" rev-parse refs/pull/602/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+MERGER_HZ1_TOPUP=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == "$(seqids 600 603)" ]] && grep -q 'hz1 has other work, the ordinary pass' "$fx/err" ||
+  fail "16b: rc $rc, $(ids 0) $(cat "$fx/err")"
+ok "16b large files: hz1 with other work -> the ordinary pass"
+# 16c another file waits after the grace: the large file's batch cancelled, no row
+topup_case 16c 610 610 1 '{"free_slots": 3, "queued_all": 0}'; echo 40 > "$MOCK_LF/delay"
+printf '610\t%s\n' "$(G -C "$O" rev-parse refs/pull/610/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
+( MERGER_HZ1_TOPUP_SECONDS=2 MERGER_HZ1_LARGE_GRACE=10 merger_hz1_py pass > "$fx/rows" 2> "$fx/err" ) & bg=$!
+for _ in $(seq 1 100); do [[ $(posts) == 1 ]] && break; sleep 0.2; done
+sleep 2; printf '%s' '{"free_slots": 0, "queued_all": 1}' > "$MOCK_LF/capover"
+wait "$bg"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && ! -s $fx/rows && -n $(deleted) ]] && grep -q 'another file waits on hz1 (queued_all 1): the large file cancelled' "$fx/err" ||
+  fail "16c: rc $rc, deleted '$(deleted)': $(cat "$fx/err")"
+ok "16c large files: another file waiting after the grace -> the large file cancelled"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"
