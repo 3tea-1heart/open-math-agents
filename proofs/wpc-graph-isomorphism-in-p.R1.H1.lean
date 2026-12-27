@@ -1,7759 +1,4323 @@
 import OMAReductions.R_wpc_graph_isomorphism_in_p_R1
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Combinatorics.SimpleGraph.Maps
-import Mathlib.Combinatorics.SimpleGraph.Sum
-import Mathlib.Computability.Encoding
-import Mathlib.Computability.TuringMachine.Computable
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.Fintype.Option
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Fintype.Sum
-import Mathlib.Data.List.OfFn
-import Mathlib.Data.List.ProdSigma
-import Mathlib.Data.Num.Lemmas
-import Mathlib.Logic.Equiv.Defs
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Logic.Equiv.Option
-import Mathlib.Tactic
-
-
-/- bundled LiftOverlap -/
-
-
-/-! Common-neighbor counts recover the two sheets of a complete-graph lift
-when the graph of sign-changing edges has sufficiently small maximum degree. -/
-
-namespace GraphIsoResearch.LiftOverlap
-
-variable {N : ℕ}
-
-/-- The signed complete-graph lift. A sign edge crosses sheets and every
-other distinct pair in the base stays within each sheet. -/
-def lift (G : SimpleGraph (Fin N)) : SimpleGraph (Fin N × Bool) where
-  Adj u v := u.1 ≠ v.1 ∧ (u.2 ≠ v.2 ↔ G.Adj u.1 v.1)
-  symm.symm := by
-    intro u v h
-    exact ⟨h.1.symm, (ne_comm.trans h.2).trans (G.adj_comm u.1 v.1)⟩
-  loopless.irrefl := fun _ h => h.1 rfl
-
-instance (G : SimpleGraph (Fin N)) [DecidableRel G.Adj] : DecidableRel (lift G).Adj :=
-  fun u v => inferInstanceAs (Decidable (u.1 ≠ v.1 ∧ (u.2 ≠ v.2 ↔ G.Adj u.1 v.1)))
-
-/-- The common neighbors of two vertices, as a finset. -/
-def overlap {V : Type*} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj] (u v : V) :
-    Finset V := Finset.univ.filter fun w => H.Adj u w ∧ H.Adj v w
-
-@[simp] theorem mem_overlap {V : Type*} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    {u v w : V} : w ∈ overlap H u v ↔ H.Adj u w ∧ H.Adj v w := by
-  simp [overlap]
-
-theorem overlap_card_congr {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (e : G ≃g H) (u v : V) :
-    (overlap H (e u) (e v)).card = (overlap G u v).card := by
-  have h : (overlap G u v).map e.toEquiv.toEmbedding = overlap H (e u) (e v) := by
-    ext w
-    constructor
-    · intro hw
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hw
-      change e x ∈ overlap H (e u) (e v)
-      simpa only [mem_overlap, e.map_rel_iff] using hx
-    · intro hw
-      refine Finset.mem_map.mpr ⟨e.symm w, ?_, e.apply_symm_apply w⟩
-      have hx : e.symm w ∈ overlap G u v ↔ e (e.symm w) ∈ overlap H (e u) (e v) := by
-        simp only [mem_overlap, e.map_rel_iff]
-      exact hx.mpr (by simpa using hw)
-  rw [← h, Finset.card_map]
-
-theorem opposite_sheet_bound (G : SimpleGraph (Fin N)) [DecidableRel G.Adj] {d : ℕ}
-    (bound : ∀ w, G.degree w ≤ d) (u v : Fin N) {a b : Bool} (distinct : a ≠ b) :
-    (overlap (lift G) (u, a) (v, b)).card ≤ 2 * d := by
-  let A := (G.neighborFinset v).image (fun j => (j, a))
-  let B := (G.neighborFinset u).image (fun j => (j, b))
-  have sub : overlap (lift G) (u, a) (v, b) ⊆ A ∪ B := by
-    rintro ⟨j, c⟩ hw
-    obtain ⟨hu, hv⟩ := (mem_overlap _).1 hw
-    change u ≠ j ∧ (a ≠ c ↔ G.Adj u j) at hu
-    change v ≠ j ∧ (b ≠ c ↔ G.Adj v j) at hv
-    by_cases h : c = a
-    · subst c
-      exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨j, by simpa using hv.2.mp distinct.symm, rfl⟩)
-    · have he : c = b := by
-        cases a <;> cases b <;> cases c <;> simp_all
-      subst c
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j, by simpa using hu.2.mp distinct, rfl⟩)
-  have ha : A.card ≤ d := Finset.card_image_le.trans (by simpa using bound v)
-  have hb : B.card ≤ d := Finset.card_image_le.trans (by simpa using bound u)
-  have hc := (Finset.card_le_card sub).trans (Finset.card_union_le A B)
-  omega
-
-theorem same_sheet_bound (G : SimpleGraph (Fin N)) [DecidableRel G.Adj] {d : ℕ}
-    (bound : ∀ w, G.degree w ≤ d) (u v : Fin N) (a : Bool) :
-    N ≤ (overlap (lift G) (u, a) (v, a)).card + 2 * d + 2 := by
-  let bad : Finset (Fin N) := ({u, v} ∪ G.neighborFinset u) ∪ G.neighborFinset v
-  let clean := Finset.univ \ bad
-  have endpoints : ({u, v} : Finset (Fin N)).card ≤ 2 := by
-    exact Finset.card_insert_le _ _ |>.trans (by simp)
-  have bad_bound : bad.card ≤ 2 * d + 2 := by
-    have first := Finset.card_union_le ({u, v} : Finset (Fin N)) (G.neighborFinset u)
-    have second := Finset.card_union_le ({u, v} ∪ G.neighborFinset u) (G.neighborFinset v)
-    have hu : (G.neighborFinset u).card ≤ d := by simpa using bound u
-    have hv : (G.neighborFinset v).card ≤ d := by simpa using bound v
-    change (({u, v} ∪ G.neighborFinset u) ∪ G.neighborFinset v).card ≤ 2 * d + 2
-    omega
-  have sub : clean.image (fun j => (j, a)) ⊆ overlap (lift G) (u, a) (v, a) := by
-    intro w hw
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hw
-    have h : j ≠ u ∧ j ≠ v ∧ ¬G.Adj u j ∧ ¬G.Adj v j := by
-      simpa [clean, bad, not_or, and_assoc] using hj
-    apply (mem_overlap _).2
-    change (u ≠ j ∧ (a ≠ a ↔ G.Adj u j)) ∧ (v ≠ j ∧ (a ≠ a ↔ G.Adj v j))
-    simp [h.1.symm, h.2.1.symm, h.2.2.1, h.2.2.2]
-  have image_card : (clean.image (fun j => (j, a))).card = clean.card :=
-    Finset.card_image_of_injective _ (fun x y h => congrArg Prod.fst h)
-  have hc := Finset.card_le_card sub
-  rw [image_card] at hc
-  have eq : clean.card + bad.card = N := by
-    simpa [clean] using Finset.card_sdiff_add_card_eq_card (Finset.subset_univ bad)
-  omega
-
-/-- Equality of the two sheet bits can be read from the uncolored lift. -/
-theorem same_sheet_iff (G : SimpleGraph (Fin N)) [DecidableRel G.Adj] {d : ℕ}
-    (bound : ∀ w, G.degree w ≤ d) (large : 4 * d + 2 < N) (u v : Fin N × Bool) :
-    u.2 = v.2 ↔ u = v ∨ 2 * d < (overlap (lift G) u v).card := by
-  obtain ⟨u, a⟩ := u
-  obtain ⟨v, b⟩ := v
-  change a = b ↔ (u, a) = (v, b) ∨ 2 * d < (overlap (lift G) (u, a) (v, b)).card
-  constructor
-  · rintro rfl
-    have h := same_sheet_bound G bound u v a
-    exact Or.inr (by omega)
-  · rintro (h | h)
-    · exact congrArg Prod.snd h
-    · by_contra ne
-      have h' := opposite_sheet_bound G bound u v ne
-      omega
-
-end GraphIsoResearch.LiftOverlap
-
-
-/- bundled LiftSheetConnectivity -/
-
-
-namespace GraphIsoResearch.LiftConnectivity
-
-open LiftOverlap
-
-/-- The induced graph on the vertices left after deleting a finite set. -/
-def deleteVertices {U : Type*} (G : SimpleGraph U) (D : Finset U) :
-    SimpleGraph {u : U // u ∉ D} :=
-  G.induce {u | u ∉ D}
-
-/-- Relabeling commutes with deletion, transporting the deleted vertices. -/
-def deletionIso {U U' : Type*} {G : SimpleGraph U} {H : SimpleGraph U'}
-    (e : G ≃g H) (D : Finset U) :
-    deleteVertices G D ≃g deleteVertices H (D.map e.toEquiv.toEmbedding) where
-  toEquiv := e.toEquiv.subtypeEquiv (fun x => by
-    change x ∉ D ↔ e x ∉ D.map e.toEquiv.toEmbedding
-    simp only [Finset.mem_map]
-    exact not_congr ⟨fun h => ⟨x,h,rfl⟩, fun ⟨y,h,eq⟩ =>
-      e.injective eq ▸ h⟩)
-  map_rel_iff' := by exact e.map_rel_iff
-
-section Sheet
-
-variable {U : Type*} [Fintype U] [DecidableEq U]
-variable (G : SimpleGraph (U × Bool)) [DecidableRel G.Adj]
-variable (D : Finset (U × Bool))
-
-/-- If common neighbors outnumber the deletions, vertices in the same sheet
-are joined by surviving walks of length two. -/
-theorem same_sheet_after_deletion
-    (enough : ∀ (a b : U) (s : Bool), D.card < (overlap G (a,s) (b,s)).card)
-    (u v : {x : U × Bool // x ∉ D}) (same : u.val.2 = v.val.2) :
-    ∃ q : (deleteVertices G D).Walk u v, q.length = 2 := by
-  have hg : D.card < (overlap G u.val v.val).card := by
-    obtain ⟨⟨a,s⟩,ha⟩ := u
-    obtain ⟨⟨b,t⟩,hb⟩ := v
-    change s = t at same
-    subst t
-    exact enough a b s
-  have hcard := Finset.le_card_sdiff D (overlap G u.val v.val)
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp
-    (show 0 < ((overlap G u.val v.val) \ D).card by omega)
-  obtain ⟨hw, hD⟩ := Finset.mem_sdiff.mp hw
-  obtain ⟨hu,hv⟩ := (mem_overlap G).mp hw
-  let q : {x : U × Bool // x ∉ D} := ⟨w,hD⟩
-  have h₁ : (deleteVertices G D).Adj u q := hu
-  have h₂ : (deleteVertices G D).Adj q v := hv.symm
-  exact ⟨.cons h₁ h₂.toWalk, rfl⟩
-
-/-- A surviving crossing extends same-sheet reachability to the whole graph. -/
-theorem connected_of_surviving_cross
-    (enough : ∀ (a b : U) (s : Bool), D.card < (overlap G (a,s) (b,s)).card)
-    {x y : U} (hx : (x,false) ∉ D) (hy : (y,true) ∉ D)
-    (cross : G.Adj (x,false) (y,true)) : (deleteVertices G D).Connected := by
-  rw [SimpleGraph.connected_iff_exists_forall_reachable]
-  let a : {z : U × Bool // z ∉ D} := ⟨(x,false),hx⟩
-  let b : {z : U × Bool // z ∉ D} := ⟨(y,true),hy⟩
-  have edge : (deleteVertices G D).Adj a b := cross
-  refine ⟨a, ?_⟩
-  rintro ⟨⟨z,s⟩,hz⟩
-  cases s with
-  | false =>
-    obtain ⟨p,_⟩ := same_sheet_after_deletion G D enough a ⟨(z,false),hz⟩ rfl
-    exact ⟨p⟩
-  | true =>
-    obtain ⟨p,_⟩ := same_sheet_after_deletion G D enough b ⟨(z,true),hz⟩ rfl
-    exact ⟨.cons edge p⟩
-
-/-- An indexed family of disjoint crossings survives fewer deletions than
-there are crossings. The endpoint injections may differ between the sheets. -/
-theorem connected_of_cross_matching {I : Type*} [Fintype I]
-    (enough : ∀ (a b : U) (s : Bool), D.card < (overlap G (a,s) (b,s)).card)
-    (a b : I ↪ U) (cross : ∀ i, G.Adj (a i,false) (b i,true))
-    (few : D.card < Fintype.card I) : (deleteVertices G D).Connected := by
-  classical
-  by_cases h : ∃ i, (a i,false) ∉ D ∧ (b i,true) ∉ D
-  · obtain ⟨i,hi,hj⟩ := h
-    exact connected_of_surviving_cross G D enough hi hj (cross i)
-  let pick (i : I) := if (a i,false) ∈ D then (a i,false) else (b i,true)
-  have hmem (i : I) : pick i ∈ D := by
-    by_cases ha : (a i,false) ∈ D
-    · simp [pick,ha]
-    · have hb : (b i,true) ∈ D := by
-        by_contra hb
-        exact h ⟨i,ha,hb⟩
-      simpa [pick,ha] using hb
-  have hinj : Function.Injective pick := by
-    intro i j hp
-    by_cases hi : (a i,false) ∈ D <;> by_cases hj : (a j,false) ∈ D <;>
-      simp_all [pick]
-  have hc := Finset.card_le_card_of_injOn pick (s := Finset.univ) (t := D)
-    (fun i _ => hmem i) hinj.injOn
-  rw [Finset.card_univ] at hc
-  omega
-
-end Sheet
-
-end GraphIsoResearch.LiftConnectivity
-
-
-/- bundled Encoding -/
 
 /-!
-# Properties of the graph-isomorphism statement's input encoding
+# Proof of H1 for wpc-graph-isomorphism-in-p.R1
 
-The framing recovers each component, and the adjacency bits recover the graph on its
-fixed vertex set. The exact input length includes both adjacency matrices and their framing.
+We construct a uniform graph transformation `f : FiniteGraph → FiniteGraph` with
+`(f g).n = 64 * g.n + 126` via a 5-block half-graph `H(g)` on `32 * g.n + 63` vertices
+and its antipodal double `Double(H(g))`. Every vertex has exact degree `32 * g.n + 62`,
+the graph has a clique of size `24 * g.n + 48 ≥ 3 * N / 8`, diameter at most `3`,
+and remains connected after deleting fewer than `N / 32` vertices.
+Isomorphism preservation is proved via true-twin classes and common-neighbor counts.
+Polytime computability under composition is proved by an explicit multi-stack `FinTM2`
+machine composed with any polytime decider.
 -/
 
-namespace OMA.S_wpc_graph_isomorphism_in_p
-
-theorem delimit_length (bits : List Bool) : (delimit bits).length = 2 * bits.length + 1 := by
-  induction bits with
-  | nil => rfl
-  | cons bit bits ih => simp only [delimit, List.length_cons, ih]; omega
-
-private theorem delimit_append_injective {first second rest suffix : List Bool}
-    (h : delimit first ++ rest = delimit second ++ suffix) :
-    first = second ∧ rest = suffix := by
-  induction first generalizing second with
-  | nil =>
-    cases second with
-    | nil => exact ⟨rfl, (List.cons.inj h).2⟩
-    | cons bit bits => simp [delimit] at h
-  | cons bit bits ih =>
-    cases second with
-    | nil => simp [delimit] at h
-    | cons bit' bits' =>
-      have h' : true :: bit :: (delimit bits ++ rest) =
-          true :: bit' :: (delimit bits' ++ suffix) := h
-      obtain ⟨rfl, ht⟩ := List.cons.inj (List.cons.inj h').2
-      obtain ⟨rfl, rfl⟩ := ih ht
-      exact ⟨rfl, rfl⟩
-
-private theorem length_flatMap_of_constant_length {α β : Type}
-    (rows : List α) (f : α → List β) (width : ℕ) (hf : ∀ x, (f x).length = width) :
-    (rows.flatMap f).length = rows.length * width := by
-  induction rows with
-  | nil => simp
-  | cons row rows ih =>
-    simp [List.flatMap_cons, hf, ih, Nat.succ_mul, Nat.add_comm]
-
-theorem adjBits_length (G : FiniteGraph) : (adjBits G).length = G.n ^ 2 := by
-  unfold adjBits
-  rw [length_flatMap_of_constant_length (width := G.n)]
-  · simp [pow_two]
-  · simp
-
-theorem encodeGraphPair_length (p : FiniteGraph × FiniteGraph) :
-    (encodeGraphPair p).length =
-      2 * p.1.n ^ 2 + p.2.n ^ 2 +
-        4 * (Computability.encodeNat p.1.n).length +
-        2 * (Computability.encodeNat p.2.n).length + 4 := by
-  simp only [encodeGraphPair, encodeGraph, List.length_append, delimit_length, adjBits_length]
-  omega
-
-private theorem flatMap_eq_rows {α β : Type} {f g : α → List β} {rows : List α}
-    (hl : ∀ x, (f x).length = (g x).length) (h : rows.flatMap f = rows.flatMap g) :
-    ∀ x ∈ rows, f x = g x := by
-  induction rows with
-  | nil => simp
-  | cons row rows ih =>
-    obtain ⟨hrow, hrows⟩ := List.append_inj
-      (by simpa only [List.flatMap_cons] using h) (hl row)
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact hrow
-    · exact ih hrows x hx
-
-theorem encodeGraph_injective : Function.Injective encodeGraph := by
-  classical
-  rintro ⟨n, G⟩ ⟨m, H⟩ h
-  obtain ⟨hc, ha⟩ := delimit_append_injective h
-  have hn : n = m := by
-    simpa only [Computability.decode_encodeNat] using congrArg Computability.decodeNat hc
-  subst m
-  change (List.finRange n).flatMap (fun u => (List.finRange n).map
-    (fun v => decide (G.Adj u v))) = (List.finRange n).flatMap
-    (fun u => (List.finRange n).map (fun v => decide (H.Adj u v))) at ha
-  have hg : G = H := by
-    ext u v
-    have hrow := flatMap_eq_rows (fun _ => by simp) ha u (List.mem_finRange u)
-    have hbit := List.map_inj_left.mp hrow v (List.mem_finRange v)
-    simpa using hbit
-  rw [hg]
-
-theorem encodeGraphPair_injective : Function.Injective encodeGraphPair := by
-  intro p q h
-  obtain ⟨h₁, h₂⟩ := delimit_append_injective h
-  exact Prod.ext (encodeGraph_injective h₁) (encodeGraph_injective h₂)
-
-end OMA.S_wpc_graph_isomorphism_in_p
-
-
-/- bundled LiftAlignment -/
-
-/-! Recover an isomorphism of the sign graphs from an uncolored isomorphism of
-their lifts. The isomorphism need not preserve the covering projection. -/
-
-namespace GraphIsoResearch.LiftOverlap
-
-variable {N : ℕ} {G H : SimpleGraph (Fin N)}
-
-def liftIso (f : G ≃g H) : lift G ≃g lift H where
-  toEquiv := f.toEquiv.prodCongr (Equiv.refl Bool)
-  map_rel_iff' := by
-    intro x y
-    change (f x.1 ≠ f y.1 ∧ (x.2 ≠ y.2 ↔ H.Adj (f x.1) (f y.1))) ↔ _
-    simp [lift, f.injective.eq_iff, f.map_rel_iff]
-
-variable [DecidableRel G.Adj] [DecidableRel H.Adj]
-
-theorem lift_iso_iff {d : ℕ} (gBound : ∀ u, G.degree u ≤ d)
-    (hBound : ∀ u, H.degree u ≤ d) (large : 4 * d + 2 < N) :
-    Nonempty (lift G ≃g lift H) ↔ Nonempty (G ≃g H) := by
-  refine ⟨?_, fun ⟨f⟩ => ⟨liftIso f⟩⟩
-  rintro ⟨f⟩
-  let p (i : Fin N) := (f (i, false)).1
-  have sheet (i j : Fin N) : (f (i, false)).2 = (f (j, false)).2 := by
-    apply (same_sheet_iff H hBound large _ _).2
-    rw [overlap_card_congr f, f.injective.eq_iff]
-    exact (same_sheet_iff G gBound large (i, false) (j, false)).1 rfl
-  have inj : Function.Injective p := by
-    intro i j h
-    exact congrArg Prod.fst (f.injective (Prod.ext h (sheet i j)))
-  let e := Equiv.ofBijective p (Finite.injective_iff_bijective.mp inj)
-  refine ⟨{ toEquiv := e, map_rel_iff' := ?_ }⟩
-  intro i j
-  change H.Adj (p i) (p j) ↔ G.Adj i j
-  by_cases hij : i = j
-  · subst j
-    simp
-  have hp : p i ≠ p j := fun h => hij (inj h)
-  have h := f.map_rel_iff (a := (i, false)) (b := (j, false))
-  change (p i ≠ p j ∧ ((f (i, false)).2 ≠ (f (j, false)).2 ↔ H.Adj (p i) (p j))) ↔
-    (i ≠ j ∧ (false ≠ false ↔ G.Adj i j)) at h
-  exact not_iff_not.mp (by simpa [hp, hij, sheet i j] using h)
-
-end GraphIsoResearch.LiftOverlap
-
-
-/- bundled Cone -/
-
-
-
-/-! Adding a universal vertex produces a connected graph. -/
-namespace GraphCone
-
-variable {α β : Type*}
-
-def cone (G : SimpleGraph α) : SimpleGraph (Option α) where
-  Adj a b := match a, b with
-    | none, none => False
-    | none, some _ => True
-    | some _, none => True
-    | some x, some y => G.Adj x y
-  symm.symm := by
-    intro a b
-    cases a <;> cases b <;> simp_all [SimpleGraph.adj_comm]
-  loopless.irrefl := by
-    intro a
-    cases a <;> simp
-
-@[simp] theorem cone_some (G : SimpleGraph α) (x y : α) :
-    (cone G).Adj (some x) (some y) ↔ G.Adj x y := Iff.rfl
-
-theorem cone_universal (G : SimpleGraph α) : (cone G).IsUniversal none := by
-  intro w h
-  cases w with
-  | none => exact (h rfl).elim
-  | some x => trivial
-
-theorem cone_connected (G : SimpleGraph α) : (cone G).Connected :=
-  SimpleGraph.Connected.of_isUniversal (cone_universal G)
-
-def coneIso {G : SimpleGraph α} {H : SimpleGraph β} (f : G ≃g H) : cone G ≃g cone H where
-  toEquiv := f.toEquiv.optionCongr
-  map_rel_iff' := by
-    intro a b
-    cases a <;> cases b <;> simp [cone, f.map_rel_iff]
-
-lemma universal_image {G : SimpleGraph α} {H : SimpleGraph β} (f : G ≃g H)
-    {x : α} (hx : G.IsUniversal x) : H.IsUniversal (f x) := by
-  intro y h
-  have hn : x ≠ f.symm y := by
-    intro he
-    apply h
-    simp [he]
-  simpa using (f.map_rel_iff).2 (hx hn)
-
-noncomputable def unconeIso {G : SimpleGraph α} {H : SimpleGraph β} (f : cone G ≃g cone H) : G ≃g H where
-  toEquiv := f.toEquiv.removeNone
-  map_rel_iff' := by
-    intro x y
-    by_cases heq : x = y
-    · subst y; simp
-    · have huv : (cone H).IsUniversal (f none) := universal_image f (cone_universal G)
-      have huinv : (cone G).IsUniversal (f.symm none) := universal_image f.symm (cone_universal H)
-      cases hx : f (some x) with
-      | none =>
-        have hxf : f.symm none = some x := by simpa using (congrArg f.symm hx).symm
-        have hxG : G.IsUniversal x := by
-          intro z hz
-          have := huinv (show f.symm none ≠ some z by simp [hxf, hz])
-          rw [hxf] at this
-          exact this
-        have hm : some (f.toEquiv.removeNone x) = f none := Equiv.removeNone_none _ hx
-        have hH : H.Adj (f.toEquiv.removeNone x) (f.toEquiv.removeNone y) := by
-          have hne : f none ≠ some (f.toEquiv.removeNone y) := by
-            rw [← hm]
-            intro h
-            exact heq (f.toEquiv.removeNone.injective (Option.some.inj h))
-          have hh := huv hne
-          rw [← hm] at hh
-          exact hh
-        exact iff_of_true hH (hxG heq)
-      | some a =>
-        cases hy : f (some y) with
-        | none =>
-          have hyf : f.symm none = some y := by simpa using (congrArg f.symm hy).symm
-          have hyG : G.IsUniversal y := by
-            intro z hz
-            have := huinv (show f.symm none ≠ some z by simp [hyf, hz])
-            rw [hyf] at this
-            exact this
-          have hm : some (f.toEquiv.removeNone y) = f none := Equiv.removeNone_none _ hy
-          have hH : H.Adj (f.toEquiv.removeNone x) (f.toEquiv.removeNone y) := by
-            have hne : f none ≠ some (f.toEquiv.removeNone x) := by
-              rw [← hm]
-              intro h
-              exact heq ((f.toEquiv.removeNone.injective (Option.some.inj h)).symm)
-            have hh := huv hne
-            rw [← hm] at hh
-            exact H.adj_symm hh
-          exact iff_of_true hH (G.adj_symm (hyG (Ne.symm heq)))
-        | some b =>
-          have hmx : some (f.toEquiv.removeNone x) = f (some x) := Equiv.removeNone_some _ ⟨a, hx⟩
-          have hmy : some (f.toEquiv.removeNone y) = f (some y) := Equiv.removeNone_some _ ⟨b, hy⟩
-          have h := f.map_rel_iff (a := some x) (b := some y)
-          rw [← hmx, ← hmy] at h
-          exact h
-
- theorem cone_iso_iff (G : SimpleGraph α) (H : SimpleGraph β) :
-    Nonempty (cone G ≃g cone H) ↔ Nonempty (G ≃g H) :=
-  ⟨fun ⟨f⟩ => ⟨unconeIso f⟩, fun ⟨f⟩ => ⟨coneIso f⟩⟩
-
-end GraphCone
-
-
-/- bundled LiftCancellation -/
-
-
-
-
-
-/-! Cancel isolated padding from a cone over a nonempty graph. -/
-namespace GraphIsoResearch.LiftCancellation
-
-variable {V W : Type*}
-
-def paddedCone (G : SimpleGraph V) (m : ℕ) : SimpleGraph (Option V ⊕ Fin m) :=
-  GraphCone.cone G ⊕g (⊥ : SimpleGraph (Fin m))
-
-lemma cone_has_neighbor [Nonempty V] (G : SimpleGraph V) (v : Option V) :
-    ∃ w, (GraphCone.cone G).Adj v w := by
-  cases v with
-  | none =>
-    obtain ⟨x⟩ := ‹Nonempty V›
-    exact ⟨some x, trivial⟩
-  | some x => exact ⟨none, trivial⟩
-
-private lemma image_cone [Nonempty V] {G : SimpleGraph V} {H : SimpleGraph W} {m k : ℕ}
-    (f : paddedCone G m ≃g paddedCone H k) (v : Option V) :
-    ∃ w : Option W, f (.inl v) = .inl w := by
-  obtain ⟨u, hu⟩ := cone_has_neighbor G v
-  have ha : (paddedCone H k).Adj (f (.inl v)) (f (.inl u)) := f.map_rel_iff.mpr hu
-  cases hv : f (.inl v) with
-  | inl w => exact ⟨w, rfl⟩
-  | inr w =>
-    rw [hv] at ha
-    cases hfu : f (.inl u) <;> rw [hfu] at ha <;> cases ha
-
-noncomputable def restrictCone [Nonempty V] [Nonempty W] {G : SimpleGraph V} {H : SimpleGraph W}
-    {m k : ℕ} (f : paddedCone G m ≃g paddedCone H k) : GraphCone.cone G ≃g GraphCone.cone H where
-  toEquiv := {
-    toFun := fun v => (image_cone f v).choose
-    invFun := fun w => (image_cone f.symm w).choose
-    left_inv := by
-      intro v
-      apply Sum.inl.inj (β := Fin m)
-      rw [← (image_cone f.symm _).choose_spec, ← (image_cone f v).choose_spec]
-      simp
-    right_inv := by
-      intro w
-      apply Sum.inl.inj (β := Fin k)
-      rw [← (image_cone f _).choose_spec, ← (image_cone f.symm w).choose_spec]
-      simp }
-  map_rel_iff' := by
-    intro x y
-    have hx := (image_cone f x).choose_spec
-    have hy := (image_cone f y).choose_spec
-    have h := f.map_rel_iff (a := .inl x) (b := .inl y)
-    rw [hx, hy] at h
-    exact h
-
-theorem cancel [Nonempty V] [Nonempty W] (G : SimpleGraph V) (H : SimpleGraph W) (m k : ℕ) :
-    Nonempty (paddedCone G m ≃g paddedCone H k) → Nonempty (G ≃g H) := by
-  rintro ⟨f⟩
-  exact ⟨GraphCone.unconeIso (restrictCone f)⟩
-
-theorem iso_iff [Nonempty V] [Nonempty W] (G : SimpleGraph V) (H : SimpleGraph W) (m : ℕ) :
-    Nonempty (paddedCone G m ≃g paddedCone H m) ↔ Nonempty (G ≃g H) := by
-  constructor
-  · exact cancel G H m m
-  · rintro ⟨f⟩
-    exact ⟨SimpleGraph.Iso.sumCongr (GraphCone.coneIso f) (show (⊥ : SimpleGraph (Fin m)) ≃g ⊥ from SimpleGraph.Iso.refl)⟩
-
-def indexEquiv (n : ℕ) : Option (Fin (n+1)) ⊕ Fin (3*(n+1)+2) ≃ Fin (4*(n+1)+3) :=
-  (((finSuccEquiv (n+1)).symm.sumCongr (Equiv.refl _)).trans finSumFinEquiv).trans
-    (Equiv.cast (congrArg Fin (by omega)))
-
-def signGraph {n : ℕ} (G : SimpleGraph (Fin (n+1))) : SimpleGraph (Fin (4*(n+1)+3)) :=
-  (paddedCone G (3*(n+1)+2)).comap (indexEquiv n).symm
-
-def signIso {n : ℕ} (G : SimpleGraph (Fin (n+1))) :
-    signGraph G ≃g paddedCone G (3*(n+1)+2) :=
-  SimpleGraph.Iso.comap (indexEquiv n).symm _
-
-theorem sign_iso_iff {n : ℕ} (G H : SimpleGraph (Fin (n+1))) :
-    Nonempty (signGraph G ≃g signGraph H) ↔ Nonempty (G ≃g H) := by
-  constructor
-  · rintro ⟨f⟩
-    apply cancel G H (3*(n+1)+2) (3*(n+1)+2)
-    exact ⟨(signIso G).symm.trans (f.trans (signIso H))⟩
-  · rintro ⟨f⟩
-    obtain ⟨g⟩ := (iso_iff G H (3*(n+1)+2)).mpr ⟨f⟩
-    exact ⟨(signIso G).trans (g.trans (signIso H).symm)⟩
-
-theorem sign_has_edge {n : ℕ} (G : SimpleGraph (Fin (n+1))) :
-    ∃ x y, (signGraph G).Adj x y := by
-  let e := signIso G
-  refine ⟨e.symm (.inl none), e.symm (.inl (some 0)), ?_⟩
-  apply e.symm.map_rel_iff.mpr
-  trivial
-
-open scoped Classical in
-lemma iso_degree {A B : Type*} [Fintype A] [Fintype B]
-    (G : SimpleGraph A) (H : SimpleGraph B) (f : G ≃g H) (x : A) :
-    G.degree x = H.degree (f x) := by
-  classical
-  rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-  apply Fintype.card_congr
-  exact f.toEquiv.subtypeEquiv (fun y => f.map_rel_iff.symm)
-
-open scoped Classical in
-lemma padded_degree_le {n : ℕ} (G : SimpleGraph (Fin (n+1))) (m : ℕ)
-    (v : Option (Fin (n+1)) ⊕ Fin m) : (paddedCone G m).degree v ≤ n+1 := by
-  classical
-  cases v with
-  | inr x =>
-    have hi : (paddedCone G m).IsIsolated (.inr x) := by
-      intro y
-      cases y <;> simp [paddedCone]
-    simp [hi]
-  | inl x =>
-    let j : (GraphCone.cone G).neighborSet x → (paddedCone G m).neighborSet (.inl x) :=
-      fun v => ⟨.inl v.1, v.2⟩
-    have hj : Function.Surjective j := by
-      rintro ⟨y, hy⟩
-      cases y with
-      | inl y => exact ⟨⟨y,hy⟩, rfl⟩
-      | inr y => cases hy
-    have hc := Fintype.card_le_of_surjective j hj
-    rw [SimpleGraph.card_neighborSet_eq_degree, SimpleGraph.card_neighborSet_eq_degree] at hc
-    have hlt := (GraphCone.cone G).degree_lt_card_verts x
-    simp only [Fintype.card_option, Fintype.card_fin] at hlt
-    omega
-
-open scoped Classical in
-theorem sign_degree_le {n : ℕ} (G : SimpleGraph (Fin (n+1)))
-    (v : Fin (4*(n+1)+3)) : (signGraph G).degree v ≤ n+1 := by
-  classical
-  rw [iso_degree (signGraph G) (paddedCone G _) (signIso G) v]
-  exact padded_degree_le G _ _
-
-instance coneAdjDecidable {A : Type*} (G : SimpleGraph A) [DecidableRel G.Adj] :
-    DecidableRel (GraphCone.cone G).Adj := by
-  intro x y
-  cases x <;> cases y <;> simp [GraphCone.cone] <;> infer_instance
-
-instance paddedConeAdjDecidable (G : SimpleGraph V) [DecidableRel G.Adj] (m : ℕ) :
-    DecidableRel (paddedCone G m).Adj := by
-  intro x y
-  cases x <;> cases y <;> simp [paddedCone] <;> infer_instance
-
-instance signGraphAdjDecidable {n : ℕ} (G : SimpleGraph (Fin (n+1))) [DecidableRel G.Adj] :
-    DecidableRel (signGraph G).Adj := by
-  intro x y
-  exact inferInstanceAs (Decidable ((paddedCone G (3*(n+1)+2)).Adj ((indexEquiv n).symm x) ((indexEquiv n).symm y)))
-
-end GraphIsoResearch.LiftCancellation
-
-
-/- bundled LiftGeometry -/
-
-
-/-! The signed complete-graph lift is regular and, under the overlap
-hypotheses and with a sign edge, connected. -/
-
-namespace GraphIsoResearch.LiftGeometry
-
-open LiftOverlap
-
-variable {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj]
-
-private theorem bool_eq_of_ne_iff {a b c : Bool} (h : (a ≠ b) ↔ (a ≠ c)) : b = c := by
-  cases a <;> cases b <;> cases c <;> simp_all
-
-/-- A lift vertex has exactly one neighbor over each different base vertex. -/
-theorem lift_degree (u : Fin N × Bool) : (lift G).degree u = N - 1 := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  calc
-    ((lift G).neighborFinset u).card =
-        ((Finset.univ : Finset (Fin N)).erase u.1).card := by
-      apply Finset.card_bij (fun w _ => w.1)
-      · intro w hw
-        have h := (SimpleGraph.mem_neighborFinset (lift G) u w).mp hw
-        change u.1 ≠ w.1 ∧ _ at h
-        simp [h.1.symm]
-      · intro a ha b hb he
-        have h₁ := (SimpleGraph.mem_neighborFinset (lift G) u a).mp ha
-        have h₂ := (SimpleGraph.mem_neighborFinset (lift G) u b).mp hb
-        change _ ∧ (u.2 ≠ a.2 ↔ G.Adj u.1 a.1) at h₁
-        change _ ∧ (u.2 ≠ b.2 ↔ G.Adj u.1 b.1) at h₂
-        rw [← he] at h₂
-        exact Prod.ext he (bool_eq_of_ne_iff (h₁.2.trans h₂.2.symm))
-      · intro w hw
-        have hne : w ≠ u.1 := (Finset.mem_erase.mp hw).1
-        refine ⟨(w, if G.Adj u.1 w then !u.2 else u.2), ?_, rfl⟩
-        apply (SimpleGraph.mem_neighborFinset (lift G) u _).mpr
-        change u.1 ≠ w ∧ (u.2 ≠ (if G.Adj u.1 w then !u.2 else u.2) ↔ G.Adj u.1 w)
-        refine ⟨hne.symm, ?_⟩
-        by_cases he : G.Adj u.1 w <;> cases u.2 <;> simp [he]
-    _ = N - 1 := by simp
-
-/-- Sufficient overlap gives a two-edge walk between each pair in one sheet. -/
-theorem same_sheet_walk_length_two {d : ℕ} (bound : ∀ u, G.degree u ≤ d)
-    (large : 2 * d + 2 < N) (u v : Fin N) (a : Bool) :
-    ∃ p : (lift G).Walk (u, a) (v, a), p.length = 2 := by
-  have h := same_sheet_bound G bound u v a
-  have hp : 0 < (overlap (lift G) (u, a) (v, a)).card := by omega
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp hp
-  obtain ⟨hu, hv⟩ := (mem_overlap _).mp hw
-  exact ⟨.cons hu hv.symm.toWalk, rfl⟩
-
-theorem same_sheet_reachable {d : ℕ} (bound : ∀ u, G.degree u ≤ d)
-    (large : 2 * d + 2 < N) (u v : Fin N) (a : Bool) :
-    (lift G).Reachable (u, a) (v, a) := by
-  obtain ⟨p, _⟩ := same_sheet_walk_length_two G bound large u v a
-  exact ⟨p⟩
-
-/-- Overlap within sheets and one sign edge give a walk of length at most three
-between every pair of lift vertices. -/
-theorem lift_walk_length_le_three {d : ℕ} (bound : ∀ u, G.degree u ≤ d)
-    (large : 2 * d + 2 < N) {x y : Fin N} (edge : G.Adj x y)
-    (u v : Fin N × Bool) : ∃ p : (lift G).Walk u v, p.length ≤ 3 := by
-  obtain ⟨u, a⟩ := u
-  obtain ⟨v, b⟩ := v
-  by_cases hab : a = b
-  · subst b
-    obtain ⟨p, hp⟩ := same_sheet_walk_length_two G bound large u v a
-    exact ⟨p, by omega⟩
-  by_cases hv : ∃ w, G.Adj v w
-  · obtain ⟨w, hw⟩ := hv
-    obtain ⟨p, hp⟩ := same_sheet_walk_length_two G bound large u w a
-    have hcross : (lift G).Adj (w, a) (v, b) := ⟨hw.ne', ⟨fun _ => hw.symm, fun _ => hab⟩⟩
-    exact ⟨p.concat hcross, by rw [SimpleGraph.Walk.length_concat, hp]⟩
-  by_cases hu : ∃ w, G.Adj u w
-  · obtain ⟨w, hw⟩ := hu
-    obtain ⟨p, hp⟩ := same_sheet_walk_length_two G bound large w v b
-    have hcross : (lift G).Adj (u, a) (w, b) := ⟨hw.ne, ⟨fun _ => hw, fun _ => hab⟩⟩
-    exact ⟨.cons hcross p, by rw [SimpleGraph.Walk.length_cons, hp]⟩
-  have hux : u ≠ x := by
-    intro h
-    subst u
-    exact hu ⟨y, edge⟩
-  have hyv : y ≠ v := by
-    intro h
-    subst v
-    exact hv ⟨x, edge.symm⟩
-  have hu' : (lift G).Adj (u, a) (x, a) :=
-    ⟨hux, ⟨fun h => (h rfl).elim, fun h => (hu ⟨x, h⟩).elim⟩⟩
-  have hv' : (lift G).Adj (y, b) (v, b) :=
-    ⟨hyv, ⟨fun h => (h rfl).elim, fun h => (hv ⟨y, h.symm⟩).elim⟩⟩
-  have hxy : (lift G).Adj (x, a) (y, b) :=
-    ⟨edge.ne, ⟨fun _ => edge, fun _ => hab⟩⟩
-  exact ⟨.cons hu' (.cons hxy hv'.toWalk), le_rfl⟩
-
-omit [DecidableRel G.Adj] in
-/-- Opposite copies of the same base vertex have no common neighbor. -/
-theorem mates_no_common_neighbor (u : Fin N) {a b : Bool} (hne : a ≠ b)
-    (w : Fin N × Bool) : ¬ ((lift G).Adj (u, a) w ∧ (lift G).Adj (u, b) w) := by
-  intro h
-  have he : (a ≠ w.2) ↔ (b ≠ w.2) := h.1.2.trans h.2.2.symm
-  exact hne (bool_eq_of_ne_iff (ne_comm.trans (he.trans ne_comm)))
-
-omit [DecidableRel G.Adj] in
-/-- Every walk between opposite copies of a base vertex has at least three edges. -/
-theorem mates_walk_length_ge_three (u : Fin N) {a b : Bool} (hne : a ≠ b)
-    (p : (lift G).Walk (u, a) (u, b)) : 3 ≤ p.length := by
-  by_contra h
-  have hshort : p.length = 0 ∨ p.length = 1 ∨ p.length = 2 := by omega
-  rcases hshort with hzero | hone | htwo
-  · exact hne (congrArg Prod.snd (p.eq_of_length_eq_zero hzero))
-  · exact (p.adj_of_length_eq_one hone).1 rfl
-  · have hfirst := p.adj_getVert_succ (i := 0) (by omega)
-    have hsecond := p.adj_getVert_succ (i := 1) (by omega)
-    change (lift G).Adj (p.getVert 1) (p.getVert 2) at hsecond
-    rw [← htwo, p.getVert_length] at hsecond
-    exact mates_no_common_neighbor G u hne (p.getVert 1)
-      ⟨by simpa only [SimpleGraph.Walk.getVert_zero] using hfirst, hsecond.symm⟩
-
-/-- A sign edge connects the two otherwise internally reachable sheets. -/
-theorem lift_connected {d : ℕ} (bound : ∀ u, G.degree u ≤ d)
-    (large : 2 * d + 2 < N) {x y : Fin N} (edge : G.Adj x y) :
-    (lift G).Connected := by
-  rw [SimpleGraph.connected_iff_exists_forall_reachable]
-  refine ⟨(x, false), ?_⟩
-  rintro ⟨w, b⟩
-  cases b with
-  | false => exact same_sheet_reachable G bound large x w false
-  | true =>
-    have hc : (lift G).Adj (x, false) (y, true) := ⟨edge.ne, by simp [edge]⟩
-    exact hc.reachable.trans (same_sheet_reachable G bound large y w true)
-
-end GraphIsoResearch.LiftGeometry
-
-
-/- bundled LiftParity -/
-
-
-/-! Once a proposed quotient alignment is fixed, checking all triangles through
-one root exactly determines whether its signs can be matched by flipping fibers. -/
-
-namespace GraphIsoResearch.LiftParity
-
-variable {V W : Type*}
-
-/-- The sign sum of a triangle through the root. For undirected signs the
-last edge is written in the same orientation as the first. -/
-def triangle (sign : V → V → Bool) (root u v : V) : Bool :=
-  (sign root u ^^ sign u v) ^^ sign root v
-
-/-- Difference of two edge signs after applying the proposed quotient alignment. -/
-def difference (s : V → V → Bool) (t : W → W → Bool) (p : V ≃ W) (u v : V) : Bool :=
-  s u v ^^ t (p u) (p v)
-
-private theorem triangle_cancel :
-    ∀ a b c a' b' c' : Bool, ((a ^^ b) ^^ c) = ((a' ^^ b') ^^ c') ↔
-      (b ^^ b') = ((a ^^ a') ^^ (c ^^ c')) := by decide
-
-private theorem flip_cancel :
-    ∀ r u v : Bool, ((r ^^ u) ^^ (r ^^ v)) = (u ^^ v) := by decide
-
-/-- Compare the two signatures on each triangle through the given root.
-Repeated vertices are harmless for graph signs, whose diagonal bits are zero.
-The forward implication constructs the flip at a vertex from the sign difference
-between the root and that vertex. -/
-theorem rooted_parity_iff_flip (s : V → V → Bool) (t : W → W → Bool)
-    (p : V ≃ W) (root : V) :
-    (∀ u v, triangle s root u v = triangle t (p root) (p u) (p v)) ↔
-      ∃ flip : V → Bool, ∀ u v, difference s t p u v = (flip u ^^ flip v) := by
-  have h (u v : V) :
-      triangle s root u v = triangle t (p root) (p u) (p v) ↔
-        difference s t p u v = (difference s t p root u ^^ difference s t p root v) :=
-    triangle_cancel _ _ _ _ _ _
-  constructor
-  · intro ht
-    exact ⟨difference s t p root, fun u v => (h u v).1 (ht u v)⟩
-  · rintro ⟨flip, hf⟩ u v
-    apply (h u v).2
-    rw [hf u v, hf root u, hf root v, flip_cancel]
-
-/-- The list of pairs tested by the rooted triangle check. -/
-def rootPairs (n : ℕ) : List (Fin n × Fin n) :=
-  (List.finRange n).product (List.finRange n)
-
-theorem rootPairs_length (n : ℕ) : (rootPairs n).length = n ^ 2 := by
-  calc
-    (rootPairs n).length = (List.finRange n).length * (List.finRange n).length :=
-      List.length_product _ _
-    _ = n ^ 2 := by simp [Nat.pow_succ]
-
-/-- The checker tests at most one triangle parity comparison for each listed pair. -/
-def check {n : ℕ} (s t : Fin n → Fin n → Bool) (p : Equiv.Perm (Fin n)) (root : Fin n) : Bool :=
-  (rootPairs n).all (fun pair =>
-    triangle s root pair.1 pair.2 == triangle t (p root) (p pair.1) (p pair.2))
-
-theorem check_eq_true_iff {n : ℕ} (s t : Fin n → Fin n → Bool)
-    (p : Equiv.Perm (Fin n)) (root : Fin n) :
-    check s t p root = true ↔ ∃ flip : Fin n → Bool,
-      ∀ u v, difference s t p u v = (flip u ^^ flip v) := by
-  rw [← rooted_parity_iff_flip s t p root, check, List.all_eq_true]
-  constructor
-  · intro h u v
-    simpa using h (u, v) (List.mem_product.mpr ⟨List.mem_finRange u, List.mem_finRange v⟩)
-  · rintro h ⟨u, v⟩ _
-    simpa using h u v
-
-end GraphIsoResearch.LiftParity
-
-
-/- bundled LiftParityIso -/
-
-
-/-! The rooted parity checker decides whether a specified base permutation lifts
-to a graph isomorphism. -/
-
-namespace GraphIsoResearch.LiftParity
-
-open GraphIsoResearch.LiftOverlap
-
-variable {n : ℕ}
-
-private theorem edge_iff_difference :
-    ∀ a b x y c d : Bool,
-      (((a ^^ x) ≠ (b ^^ y) ↔ d = true) ↔ (a ≠ b ↔ c = true)) ↔
-        (c ^^ d) = (x ^^ y) := by decide
-
-private def alignedEquiv (p : Equiv.Perm (Fin n)) (flip : Fin n → Bool) :
-    (Fin n × Bool) ≃ (Fin n × Bool) where
-  toFun v := (p v.1, v.2 ^^ flip v.1)
-  invFun v := (p.symm v.1, v.2 ^^ flip (p.symm v.1))
-  left_inv := by rintro ⟨v, b⟩; simp
-  right_inv := by rintro ⟨v, b⟩; simp
-
-theorem fiber_xor {G H : SimpleGraph (Fin n)} (p : Equiv.Perm (Fin n))
-    (f : lift G ≃g lift H) (covers : ∀ v, (f v).1 = p v.1) (v : Fin n) (b : Bool) :
-    (f (v, b)).2 = (b ^^ (f (v, false)).2) := by
-  have hne : (f (v, false)).2 ≠ (f (v, true)).2 := by
-    intro h
-    have eq : f (v, false) = f (v, true) :=
-      Prod.ext ((covers (v, false)).trans (covers (v, true)).symm) h
-    exact Bool.false_ne_true (congrArg Prod.snd (f.injective eq))
-  cases b with
-  | false => simp
-  | true => cases h₀ : (f (v, false)).2 <;> cases h₁ : (f (v, true)).2 <;> simp_all
-
-/-- Decide whether a proposed permutation of the complete quotient lifts.
-The isomorphism may swap the two vertices of each fiber independently. -/
-theorem check_eq_true_iff_lift_iso (G H : SimpleGraph (Fin n))
-    [DecidableRel G.Adj] [DecidableRel H.Adj] (p : Equiv.Perm (Fin n)) (root : Fin n) :
-    check (fun u v => decide (G.Adj u v)) (fun u v => decide (H.Adj u v)) p root = true ↔
-      ∃ f : lift G ≃g lift H, ∀ v, (f v).1 = p v.1 := by
-  rw [check_eq_true_iff]
-  constructor
-  · rintro ⟨flip, hf⟩
-    refine ⟨{ toEquiv := alignedEquiv p flip, map_rel_iff' := ?_ }, fun _ => rfl⟩
-    rintro ⟨u, a⟩ ⟨v, b⟩
-    change (p u ≠ p v ∧ ((a ^^ flip u) ≠ (b ^^ flip v) ↔ H.Adj (p u) (p v))) ↔
-      (u ≠ v ∧ (a ≠ b ↔ G.Adj u v))
-    have h := (edge_iff_difference a b (flip u) (flip v)
-      (decide (G.Adj u v)) (decide (H.Adj (p u) (p v)))).2 (hf u v)
-    exact and_congr p.injective.ne_iff (by simpa only [decide_eq_true_eq] using h)
-  · rintro ⟨f, covers⟩
-    let flip v := (f (v, false)).2
-    refine ⟨flip, fun u v => ?_⟩
-    by_cases huv : u = v
-    · subst v
-      simp [difference, SimpleGraph.irrefl]
-    · have hp : p u ≠ p v := p.injective.ne_iff.2 huv
-      have h := f.map_rel_iff (a := (u, false)) (b := (v, false))
-      change ((f (u, false)).1 ≠ (f (v, false)).1 ∧
-        ((f (u, false)).2 ≠ (f (v, false)).2 ↔ H.Adj (f (u, false)).1 (f (v, false)).1)) ↔
-        (u ≠ v ∧ (false ≠ false ↔ G.Adj u v)) at h
-      rw [covers (u, false), covers (v, false), fiber_xor p f covers u false,
-        fiber_xor p f covers v false] at h
-      have hh : (((false ^^ flip u) ≠ (false ^^ flip v) ↔ H.Adj (p u) (p v)) ↔
-          (false ≠ false ↔ G.Adj u v)) :=
-        ⟨fun adj => (h.mp ⟨hp, adj⟩).2, fun adj => (h.mpr ⟨huv, adj⟩).2⟩
-      apply (edge_iff_difference false false (flip u) (flip v)
-        (decide (G.Adj u v)) (decide (H.Adj (p u) (p v)))).1
-      simpa only [decide_eq_true_eq] using hh
-
-end GraphIsoResearch.LiftParity
-
-
-/- bundled CompleteLift -/
-
-
-
-
-
-/-! Arbitrary nonempty graphs embed into uncolored connected regular two-sheet
-lifts of complete graphs. The number of lift vertices is linear in the input order. -/
-
-namespace GraphIsoResearch.CompleteLift
-
-open LiftCancellation LiftOverlap LiftGeometry
-open scoped Classical
-
-def encode {n : ℕ} (G : SimpleGraph (Fin (n+1))) := lift (signGraph G)
-
-theorem encode_order (n : ℕ) :
-    Fintype.card (Fin (4*(n+1)+3) × Bool) = 8*(n+1)+6 := by
-  simp
-  omega
-
-private theorem signBound {n : ℕ} (G : SimpleGraph (Fin (n+1))) [DecidableRel (signGraph G).Adj]
-    (u : Fin (4*(n+1)+3)) : (signGraph G).degree u ≤ n+1 := by
-  convert! sign_degree_le G u using 1
-  congr 1
-  apply Subsingleton.elim
-
-theorem encode_iso_iff {n m : ℕ} (G : SimpleGraph (Fin (n+1))) (H : SimpleGraph (Fin (m+1))) :
-    Nonempty (encode G ≃g encode H) ↔ Nonempty (G ≃g H) := by
-  by_cases h : n = m
-  · subst m
-    classical
-    exact (lift_iso_iff (signBound G) (signBound H) (by omega)).trans
-      (sign_iso_iff G H)
-  · constructor
-    · rintro ⟨f⟩
-      have hc := Fintype.card_congr f.toEquiv
-      rw [encode_order, encode_order] at hc
-      omega
-    · rintro ⟨f⟩
-      have hc := Fintype.card_congr f.toEquiv
-      simp at hc
-      contradiction
-
-theorem encode_connected {n : ℕ} (G : SimpleGraph (Fin (n+1))) : (encode G).Connected := by
-  classical
-  obtain ⟨x, y, edge⟩ := sign_has_edge G
-  exact lift_connected _ (signBound G) (by omega) edge
-
-theorem encode_degree {n : ℕ} (G : SimpleGraph (Fin (n+1))) (u : Fin (4*(n+1)+3) × Bool) :
-    (encode G).degree u = 4*(n+1)+2 := by
-  classical
-  unfold encode
-  convert! lift_degree (signGraph G) u using 1
-  congr 1
-  apply Subsingleton.elim
-
-theorem encode_walk_length {n : ℕ} (G : SimpleGraph (Fin (n+1))) (u v : Fin (4*(n+1)+3) × Bool) :
-    ∃ p : (encode G).Walk u v, p.length ≤ 3 := by
-  classical
-  obtain ⟨x, y, edge⟩ := sign_has_edge G
-  exact lift_walk_length_le_three _ (signBound G) (by omega) edge u v
-
-/-- A polynomial number of parity checks verifies each proposed permutation.
-Finding a permutation that passes is equivalent to the original graph question. -/
-theorem iso_iff_passing_alignment {n : ℕ} (G H : SimpleGraph (Fin (n+1)))
-    [DecidableRel G.Adj] [DecidableRel H.Adj] (root : Fin (4*(n+1)+3)) :
-    Nonempty (G ≃g H) ↔ ∃ p, LiftParity.check
-      (fun i j => decide ((signGraph G).Adj i j))
-      (fun i j => decide ((signGraph H).Adj i j)) p root = true := by
-  constructor
-  · intro h
-    obtain ⟨e⟩ := (sign_iso_iff G H).2 h
-    refine ⟨e.toEquiv, (LiftParity.check_eq_true_iff_lift_iso _ _ _ _).2 ?_⟩
-    exact ⟨liftIso e, fun _ => rfl⟩
-  · rintro ⟨p, hp⟩
-    obtain ⟨f, _⟩ := (LiftParity.check_eq_true_iff_lift_iso _ _ _ _).1 hp
-    exact (encode_iso_iff G H).1 ⟨f⟩
-
-/-- One extra cone gives a uniform embedding including order zero. -/
-def inputCone {n : ℕ} (G : SimpleGraph (Fin n)) : SimpleGraph (Fin (n+1)) :=
-  (GraphCone.cone G).comap (finSuccEquiv n)
-
-def embed {n : ℕ} (G : SimpleGraph (Fin n)) := encode (inputCone G)
-
-theorem embed_iso_iff {n m : ℕ} (G : SimpleGraph (Fin n)) (H : SimpleGraph (Fin m)) :
-    Nonempty (embed G ≃g embed H) ↔ Nonempty (G ≃g H) := by
-  let g : inputCone G ≃g GraphCone.cone G := SimpleGraph.Iso.comap _ _
-  let h : inputCone H ≃g GraphCone.cone H := SimpleGraph.Iso.comap _ _
-  rw [embed, embed, encode_iso_iff, ← GraphCone.cone_iso_iff G H]
-  exact ⟨fun ⟨f⟩ => ⟨g.symm.trans (f.trans h)⟩, fun ⟨f⟩ => ⟨g.trans (f.trans h.symm)⟩⟩
+namespace OMA_wpc_gi_R1_H1
 
 open OMA.S_wpc_graph_isomorphism_in_p
 
-/-- Flatten the two sheets into the exact vertex type expected by the decision problem. -/
-def enumerate (n : ℕ) : Fin (4*(n+1)+3) × Bool ≃ Fin ((4*(n+1)+3)*2) :=
-  ((Equiv.refl _).prodCongr finTwoEquiv.symm).trans finProdFinEquiv
+/-! ## Section 1: Graph gadget `f` and its structural properties -/
 
-def query (G : FiniteGraph) : FiniteGraph :=
-  ⟨(4*(G.n+1)+3)*2, (embed G.graph).comap (enumerate G.n).symm⟩
+abbrev halfSize (n : ℕ) : ℕ := 32 * n + 63
+abbrev fullSize (n : ℕ) : ℕ := 64 * n + 126
 
-theorem query_correct (G H : FiniteGraph) :
-    isIsomorphic (query G, query H) = isIsomorphic (G, H) := by
-  let g : (query G).graph ≃g embed G.graph := SimpleGraph.Iso.comap _ _
-  let h : (query H).graph ≃g embed H.graph := SimpleGraph.Iso.comap _ _
-  have eqv : Nonempty ((query G).graph ≃g (query H).graph) ↔ Nonempty (G.graph ≃g H.graph) :=
-    (show Nonempty ((query G).graph ≃g (query H).graph) ↔ Nonempty (embed G.graph ≃g embed H.graph)
-      from ⟨fun ⟨f⟩ => ⟨g.symm.trans (f.trans h)⟩, fun ⟨f⟩ => ⟨g.trans (f.trans h.symm)⟩⟩).trans
-      (embed_iso_iff _ _)
-  simpa only [isIsomorphic] using decide_eq_decide.mpr eqv
-
-end GraphIsoResearch.CompleteLift
-
-
-/- bundled MachineStacks -/
-
-
-
-namespace Turing.MachineStacks
-
-variable (M N : FinTM2)
-
-/-- The first machine's output and second machine's input share the index `none`. -/
-abbrev Index := Option ({i : M.K // i ≠ M.k₁} ⊕ {j : N.K // j ≠ N.k₀})
-
-noncomputable instance : Fintype (Index M N) := by
-  letI := M.kFin
-  letI := N.kFin
-  infer_instance
-
-def Alphabet : Index M N → Type
-  | none => M.Γ M.k₁
-  | some (.inl i) => M.Γ i
-  | some (.inr j) => N.Γ j
-
-private def leftPlacement (i : M.K) : Σ k, M.Γ i ≃ Alphabet M N k :=
-  if h : i = M.k₁ then
-    ⟨none, Equiv.cast (congrArg M.Γ h)⟩
-  else
-    ⟨some (.inl ⟨i, h⟩), Equiv.refl _⟩
-
-private def rightPosition (j : N.K) : Index M N :=
-  if h : j = N.k₀ then none else some (.inr ⟨j, h⟩)
-
-def leftIndex : M.K ↪ Index M N where
-  toFun i := (leftPlacement M N i).1
-  inj' := by
-    intro i j h
-    by_cases hi : i = M.k₁ <;> by_cases hj : j = M.k₁ <;> simp_all [leftPlacement]
-
-def rightIndex : N.K ↪ Index M N where
-  toFun := rightPosition M N
-  inj' := by
-    intro i j h
-    by_cases hi : i = N.k₀ <;> by_cases hj : j = N.k₀ <;> simp_all [rightPosition]
-
-@[simp] theorem leftIndex_shared : leftIndex M N M.k₁ = none := by
-  simp [leftIndex, leftPlacement]
-
-@[simp] theorem rightIndex_shared : rightIndex M N N.k₀ = none := by
-  change rightPosition M N N.k₀ = none
-  simp [rightPosition]
-
-@[simp] theorem leftIndex_private {i : M.K} (h : i ≠ M.k₁) :
-    leftIndex M N i = some (.inl ⟨i, h⟩) := by simp [leftIndex, leftPlacement, h]
-
-@[simp] theorem rightIndex_private {j : N.K} (h : j ≠ N.k₀) :
-    rightIndex M N j = some (.inr ⟨j, h⟩) := by
-  change rightPosition M N j = _
-  simp [rightPosition, h]
-
-def leftAlphabet (i : M.K) : M.Γ i ≃ Alphabet M N (leftIndex M N i) :=
-  (leftPlacement M N i).2
-
-variable (bridge : M.Γ M.k₁ ≃ N.Γ N.k₀)
-
-private def rightPlacement (j : N.K) : (k : Index M N) × (N.Γ j ≃ Alphabet M N k) :=
-  if h : j = N.k₀ then
-    ⟨none, (Equiv.cast (congrArg N.Γ h)).trans bridge.symm⟩
-  else
-    ⟨some (.inr ⟨j, h⟩), Equiv.refl _⟩
-
-private theorem rightPlacement_index (j : N.K) :
-    (rightPlacement M N bridge j).1 = rightIndex M N j := by
-  change (rightPlacement M N bridge j).1 = rightPosition M N j
-  by_cases h : j = N.k₀ <;> simp [rightPlacement, rightPosition, h]
-
-def rightAlphabet (j : N.K) : N.Γ j ≃ Alphabet M N (rightIndex M N j) :=
-  rightPlacement_index M N bridge j ▸ (rightPlacement M N bridge j).2
-
-abbrev Stacks {K : Type} (A : K → Type) := ∀ k, List (A k)
-
-def leftStacks (s : Stacks M.Γ) : Stacks (Alphabet M N)
-  | none => s M.k₁
-  | some (.inl i) => s i
-  | some (.inr _) => []
-
-def rightStacks (s : Stacks N.Γ) : Stacks (Alphabet M N)
-  | none => (s N.k₀).map bridge.symm
-  | some (.inl _) => []
-  | some (.inr j) => s j
-
-@[simp] theorem leftStacks_get (s : Stacks M.Γ) (i : M.K) :
-    leftStacks M N s (leftIndex M N i) = (s i).map (leftAlphabet M N i) := by
-  change leftStacks M N s (leftPlacement M N i).1 = (s i).map (leftPlacement M N i).2
-  by_cases h : i = M.k₁
-  · subst i
-    rw [leftPlacement, dif_pos rfl]
-    exact (List.map_id _).symm
-  · rw [leftPlacement, dif_neg h]
-    exact (List.map_id _).symm
-
-private theorem rightStacks_get_placement (s : Stacks N.Γ) (j : N.K) :
-    rightStacks M N bridge s (rightPlacement M N bridge j).1 =
-      (s j).map (rightPlacement M N bridge j).2 := by
-  by_cases h : j = N.k₀
-  · subst j
-    rw [rightPlacement, dif_pos rfl]
-    rfl
-  · rw [rightPlacement, dif_neg h]
-    exact (List.map_id _).symm
-
-private theorem get_transport {J V : Type} {A : J → Type} (s : Stacks A) (xs : List V)
-    {j k : J} (h : j = k) (e : V ≃ A j) (hs : s j = xs.map e) :
-    s k = xs.map (h ▸ e : V ≃ A k) := by
-  cases h
-  exact hs
-
-@[simp] theorem rightStacks_get (s : Stacks N.Γ) (j : N.K) :
-    rightStacks M N bridge s (rightIndex M N j) = (s j).map (rightAlphabet M N bridge j) :=
-  get_transport (rightStacks M N bridge s) (s j) (rightPlacement_index M N bridge j)
-    (rightPlacement M N bridge j).2 (rightStacks_get_placement M N bridge s j)
-
-private theorem leftStacks_off (s : Stacks M.Γ) (k : Index M N)
-    (h : k ∉ Set.range (leftIndex M N)) : leftStacks M N s k = [] := by
-  cases k with
-  | none => exact (h ⟨M.k₁, leftIndex_shared M N⟩).elim
-  | some k =>
-    cases k with
-    | inl i => exact (h ⟨i, leftIndex_private M N i.2⟩).elim
-    | inr j => rfl
-
-private theorem rightStacks_off (s : Stacks N.Γ) (k : Index M N)
-    (h : k ∉ Set.range (rightIndex M N)) : rightStacks M N bridge s k = [] := by
-  cases k with
-  | none => exact (h ⟨N.k₀, rightIndex_shared M N⟩).elim
-  | some k =>
-    cases k with
-    | inl i => rfl
-    | inr j => exact (h ⟨j, rightIndex_private M N j.2⟩).elim
-
-private theorem embed_update {I J : Type} [DecidableEq I] [DecidableEq J]
-    {A : I → Type} {B : J → Type} (idx : I ↪ J)
-    (alphabet : ∀ i, A i ≃ B (idx i)) (embed : Stacks A → Stacks B)
-    (get : ∀ s i, embed s (idx i) = (s i).map (alphabet i))
-    (off : ∀ s j, j ∉ Set.range idx → embed s j = [])
-    (s : Stacks A) (i : I) (xs : List (A i)) :
-    embed (Function.update s i xs) =
-      Function.update (embed s) (idx i) (xs.map (alphabet i)) := by
-  funext j
-  classical
-  by_cases hj : j ∈ Set.range idx
-  · obtain ⟨k, rfl⟩ := hj
-    by_cases hki : k = i
-    · subst k
-      simp [get]
-    · rw [get, Function.update_of_ne hki, Function.update_of_ne (fun h => hki (idx.injective h)), get]
-  · rw [off _ _ hj, Function.update_of_ne (fun eq => hj ⟨i, eq.symm⟩), off _ _ hj]
-
-theorem leftStacks_update (s : Stacks M.Γ) (i : M.K) (xs : List (M.Γ i)) :
-    leftStacks M N (Function.update s i xs) =
-      Function.update (leftStacks M N s) (leftIndex M N i) (xs.map (leftAlphabet M N i)) :=
-  embed_update (leftIndex M N) (leftAlphabet M N) (leftStacks M N)
-    (leftStacks_get M N) (leftStacks_off M N) s i xs
-
-theorem rightStacks_update (s : Stacks N.Γ) (j : N.K) (xs : List (N.Γ j)) :
-    rightStacks M N bridge (Function.update s j xs) =
-      Function.update (rightStacks M N bridge s) (rightIndex M N j)
-        (xs.map (rightAlphabet M N bridge j)) :=
-  embed_update (rightIndex M N) (rightAlphabet M N bridge) (rightStacks M N bridge)
-    (rightStacks_get M N bridge) (rightStacks_off M N bridge) s j xs
-
-/-- Stacks with only one specified stack occupied. -/
-def only {K : Type} [DecidableEq K] {A : K → Type} (i : K) (xs : List (A i)) :
-    Stacks A := fun k => if h : k = i then h.symm ▸ xs else []
-
-@[simp] theorem only_self {K : Type} [DecidableEq K] {A : K → Type}
-    (i : K) (xs : List (A i)) : only i xs i = xs := by simp [only]
-
-@[simp] theorem only_other {K : Type} [DecidableEq K] {A : K → Type}
-    {i k : K} (h : k ≠ i) (xs : List (A i)) : only i xs k = [] := by simp [only, h]
-
-theorem initList_stacks (xs : List (M.Γ M.k₀)) : (initList M xs).stk = only M.k₀ xs := by
-  funext k
-  by_cases h : k = M.k₀
-  · subst k
-    simp [initList, only]
-  · simp [initList, only, h]
-
-theorem haltList_stacks (xs : List (M.Γ M.k₁)) : (haltList M xs).stk = only M.k₁ xs := by
-  funext k
-  by_cases h : k = M.k₁
-  · subst k
-    simp [haltList, only]
-  · simp [haltList, only, h]
-
-theorem only_eq_update {K : Type} [DecidableEq K] {A : K → Type} (i : K) (xs : List (A i)) :
-    only i xs = Function.update (fun k => ([] : List (A k))) i xs := by
-  funext k
-  by_cases h : k = i
-  · subst k; simp
-  · simp [h, Function.update_of_ne]
-
-theorem leftStacks_only (i : M.K) (xs : List (M.Γ i)) :
-    leftStacks M N (only i xs) = only (leftIndex M N i) (xs.map (leftAlphabet M N i)) := by
-  simp only [only_eq_update, leftStacks_update]
-  congr 1
-  funext k
-  rcases k with (_ | (i | j)) <;> rfl
-
-theorem rightStacks_only (j : N.K) (xs : List (N.Γ j)) :
-    rightStacks M N bridge (only j xs) =
-      only (rightIndex M N j) (xs.map (rightAlphabet M N bridge j)) := by
-  simp only [only_eq_update, rightStacks_update]
-  congr 1
-  funext k
-  rcases k with (_ | (i | j)) <;> rfl
-
-theorem leftStacks_init (xs : List (M.Γ M.k₀)) :
-    leftStacks M N (initList M xs).stk =
-      only (leftIndex M N M.k₀) (xs.map (leftAlphabet M N M.k₀)) := by
-  rw [initList_stacks, leftStacks_only]
-
-theorem rightStacks_halt (xs : List (N.Γ N.k₁)) :
-    rightStacks M N bridge (haltList N xs).stk =
-      only (rightIndex M N N.k₁) (xs.map (rightAlphabet M N bridge N.k₁)) := by
-  rw [haltList_stacks, rightStacks_only]
-
-theorem stacks_bridge (xs : List (M.Γ M.k₁)) :
-    leftStacks M N (haltList M xs).stk =
-      rightStacks M N bridge (initList N (xs.map bridge)).stk := by
-  rw [haltList_stacks, initList_stacks]
-  funext k
-  rcases k with (_ | (i | j))
-  · change only M.k₁ xs M.k₁ = (only N.k₀ (xs.map bridge) N.k₀).map bridge.symm
-    simp [List.map_map, Function.comp_def]
-  · change only M.k₁ xs i = []
-    exact only_other i.2 xs
-  · change [] = only N.k₀ (xs.map bridge) j
-    exact (only_other j.2 _).symm
-
-end Turing.MachineStacks
-
-
-/- bundled MachineSimulation -/
-
-/-! Embed the instructions and each live step of a TM2 machine in another TM2 machine. -/
-
-namespace GraphIsomorphismResearch.MachineSimulation
-
-open Turing.TM2
-
-variable {K K' Λ Λ' σ σ' : Type*} [DecidableEq K] [DecidableEq K']
-variable {Γ : K → Type*} {Γ' : K' → Type*}
-
-/-- A configuration embedding with coherent stack and register operations.
-The stack update law preserves every target stack except the updated one. -/
-structure Context (Γ : K → Type*) (Γ' : K' → Type*)
-    (Λ Λ' σ σ' : Type*) where
-  stack : K ↪ K'
-  symbol : ∀ k, Γ k ≃ Γ' (stack k)
-  label : Λ ↪ Λ'
-  reg : σ → σ'
-  read : σ' → σ
-  write : σ' → σ → σ'
-  read_reg : ∀ v, read (reg v) = v
-  write_reg : ∀ v w, write (reg v) w = reg w
-  embedStacks : (∀ k, List (Γ k)) → (∀ k', List (Γ' k'))
-  lookup : ∀ S k, embedStacks S (stack k) = (S k).map (symbol k)
-  update : ∀ S k L, embedStacks (Function.update S k L) =
-    Function.update (embedStacks S) (stack k) (L.map (symbol k))
-  finish : Option Λ'
-
-namespace Context
-
-variable (C : Context Γ Γ' Λ Λ' σ σ')
-
-/-- Run the original instructions on the embedded state and stacks. At halt
-the target can either halt or jump to the designated continuation. -/
-def compile : Stmt Γ Λ σ → Stmt Γ' Λ' σ'
-  | .push k f q => .push (C.stack k) (fun w => C.symbol k (f (C.read w))) (compile q)
-  | .peek k f q =>
-    .peek (C.stack k) (fun w a => C.write w (f (C.read w) (a.map (C.symbol k).symm))) (compile q)
-  | .pop k f q =>
-    .pop (C.stack k) (fun w a => C.write w (f (C.read w) (a.map (C.symbol k).symm))) (compile q)
-  | .load f q => .load (fun w => C.write w (f (C.read w))) (compile q)
-  | .branch f q r => .branch (fun w => f (C.read w)) (compile q) (compile r)
-  | .goto f => .goto (fun w => C.label (f (C.read w)))
-  | .halt =>
-    match C.finish with
-    | none => .halt
-    | some l => .goto (fun _ => l)
-
-/-- Transport a source configuration including its stopping point. -/
-def cfg (c : Cfg Γ Λ σ) : Cfg Γ' Λ' σ' where
-  l := match c.l with
-    | none => C.finish
-    | some l => some (C.label l)
-  var := C.reg c.var
-  stk := C.embedStacks c.stk
-
-private theorem mapped_head (k : K) (L : List (Γ k)) :
-    ((L.map (C.symbol k)).head?).map (C.symbol k).symm = L.head? := by
-  cases L <;> simp
-
-theorem simulateAux (q : Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) :
-    stepAux (C.compile q) (C.reg v) (C.embedStacks S) = C.cfg (stepAux q v S) := by
-  induction q generalizing v S with
-  | push k f q ih =>
-    simp only [compile, stepAux, C.read_reg]
-    rw [← ih, C.update, C.lookup, List.map_cons]
-  | peek k f q ih =>
-    simp only [compile, stepAux, C.read_reg, C.lookup, C.mapped_head, C.write_reg]
-    exact ih _ _
-  | pop k f q ih =>
-    simp only [compile, stepAux, C.read_reg, C.lookup, C.mapped_head, C.write_reg]
-    rw [← ih, C.update]
-    cases S k <;> rfl
-  | load f q ih =>
-    simp only [compile, stepAux, C.read_reg, C.write_reg]
-    exact ih _ _
-  | branch f q r ihq ihr =>
-    simp only [compile, stepAux, C.read_reg]
-    cases f v
-    · exact ihr _ _
-    · exact ihq _ _
-  | goto f => simp [compile, cfg, C.read_reg]
-  | halt =>
-    unfold compile
-    cases hf : C.finish <;> simp [cfg, hf]
-
-theorem simulate_step {M : Λ → Stmt Γ Λ σ} {M' : Λ' → Stmt Γ' Λ' σ'}
-    (hCode : ∀ l, M' (C.label l) = C.compile (M l)) {a b : Cfg Γ Λ σ}
-    (hStep : step M a = some b) : step M' (C.cfg a) = some (C.cfg b) := by
-  obtain ⟨l, v, S⟩ := a
-  cases l with
-  | none => simp at hStep
-  | some l =>
-    have hb : stepAux (M l) v S = b := Option.some.inj hStep
-    rw [← hb]
-    change some (stepAux (M' (C.label l)) (C.reg v) (C.embedStacks S)) = _
-    rw [hCode, C.simulateAux]
-
-end Context
-
-/-- Transport successful steps through an embedding; the original halt can
-become a live target continuation. -/
-theorem iterate_some {A B : Type*} {f : A → Option A} {g : B → Option B} (e : A → B)
-    (h : ∀ ⦃a b⦄, f a = some b → g (e a) = some (e b)) (n : ℕ) {a b : A}
-    (run : (flip bind f)^[n] (some a) = some b) :
-    (flip bind g)^[n] (some (e a)) = some (e b) := by
-  induction n generalizing b with
-  | zero =>
-    have hb : a = b := Option.some.inj run
-    exact congrArg (fun c => some (e c)) hb
-  | succ n ih =>
-    rw [Function.iterate_succ_apply'] at run ⊢
-    cases he : (flip bind f)^[n] (some a) with
-    | none =>
-      rw [he] at run
-      contradiction
-    | some c =>
-      rw [he] at run
-      rw [ih he]
-      exact h run
-
-namespace Context
-
-variable (C : Context Γ Γ' Λ Λ' σ σ')
-
-/-- The target takes exactly the source's number of steps to reach the
-embedded endpoint, even if that endpoint is a live continuation label. -/
-def simulate_eval {M : Λ → Stmt Γ Λ σ} {M' : Λ' → Stmt Γ' Λ' σ'}
-    (hCode : ∀ l, M' (C.label l) = C.compile (M l)) {a b : Cfg Γ Λ σ} {time : ℕ}
-    (run : StateTransition.EvalsToInTime (step M) a (some b) time) :
-    StateTransition.EvalsToInTime (step M') (C.cfg a) (some (C.cfg b)) time where
-  steps := run.steps
-  evals_in_steps := iterate_some C.cfg (fun {_ _} h => C.simulate_step hCode h) _ run.evals_in_steps
-  steps_le_m := run.steps_le_m
-
-end Context
-
-end GraphIsomorphismResearch.MachineSimulation
-
-
-/- bundled MachineGrowth -/
-
-
-/-! Output-size bounds for finite stack machines. -/
-namespace GraphIsoResearch.MachineGrowth
-open Turing Turing.TM2
-
-variable {K : Type} {Γ : K → Type} {Λ σ : Type} [DecidableEq K]
-
-/-- Upper bound on pushes in a single statement, including either branch. -/
-def pushes : Stmt Γ Λ σ → ℕ
-  | .push _ _ q => pushes q + 1
-  | .peek _ _ q => pushes q
-  | .pop _ _ q => pushes q
-  | .load _ q => pushes q
-  | .branch _ a b => max (pushes a) (pushes b)
-  | .goto _ => 0
-  | .halt => 0
-
-lemma stepAux_stack_length (q : Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) (j : K) :
-    ((stepAux q v S).stk j).length ≤ (S j).length + pushes q := by
-  induction q generalizing v S with
-  | push k f q ih =>
-    have h := ih v (Function.update S k (f v :: S k))
-    by_cases hj : j = k
-    · subst j
-      simp [Function.update, stepAux, pushes] at h ⊢
-      omega
-    · simp [Function.update, stepAux, pushes, hj] at h ⊢
-      omega
-  | peek k f q ih => simpa [pushes] using ih (f v (S k).head?) S
-  | pop k f q ih =>
-    have h := ih (f v (S k).head?) (Function.update S k (S k).tail)
-    by_cases hj : j = k
-    · subst j
-      simp [Function.update, stepAux, pushes] at h ⊢
-      have ht : (S k).tail.length ≤ (S k).length := by cases (S k) <;> simp
-      omega
-    · simp [Function.update, stepAux, pushes, hj] at h ⊢
-      exact h
-  | load f q ih => simpa [pushes] using ih (f v) S
-  | branch f q₁ q₂ ih₁ ih₂ =>
-    simp only [stepAux, pushes]
-    cases f v with
-    | false => simpa using (ih₂ v S).trans (Nat.add_le_add_left (le_max_right (pushes q₁) (pushes q₂)) _)
-    | true => simpa using (ih₁ v S).trans (Nat.add_le_add_left (le_max_left (pushes q₁) (pushes q₂)) _)
-  | goto f => simp [stepAux, pushes]
-  | halt => simp [stepAux, pushes]
-
-noncomputable def stepBound (tm : FinTM2) : ℕ := by
-  letI := tm.ΛFin
-  exact Finset.univ.sup (fun l => pushes (tm.m l))
-
-lemma step_stack_length (tm : FinTM2) (c d : tm.Cfg) (h : tm.step c = some d) (j : tm.K) :
-    (d.stk j).length ≤ (c.stk j).length + stepBound tm := by
-  let _ := tm.ΛFin
-  cases c with
-  | mk l v S =>
-    cases l with
-    | none => simp [FinTM2.step, step] at h
-    | some l =>
-      simp only [FinTM2.step, step] at h
-      have hd : stepAux (tm.m l) v S = d := Option.some.inj h
-      subst d
-      exact (stepAux_stack_length (tm.m l) v S j).trans
-        (Nat.add_le_add_left (Finset.le_sup (f := fun l => pushes (tm.m l)) (Finset.mem_univ l)) _)
-
-lemma iterate_stack_length (tm : FinTM2) (n : ℕ) (c d : tm.Cfg) (j : tm.K)
-    (h : (flip bind tm.step)^[n] (some c) = some d) :
-    (d.stk j).length ≤ (c.stk j).length + n * stepBound tm := by
-  induction n generalizing d with
-  | zero =>
-    simp only [Function.iterate_zero, id_eq, Option.some.injEq] at h
-    subst d
-    simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply'] at h
-    change (flip bind tm.step) ((flip bind tm.step)^[n] (some c)) = some d at h
-    cases he : (flip bind tm.step)^[n] (some c) with
-    | none => rw [he] at h; cases h
-    | some z =>
-      have hz := ih z he
-      rw [he] at h
-      have hs : tm.step z = some d := h
-      have hd := step_stack_length tm z d hs j
-      simp only [Nat.succ_mul]
-      omega
-
-theorem output_length_le (tm : FinTM2) (input : List (tm.Γ tm.k₀))
-    (output : List (tm.Γ tm.k₁)) (t : ℕ)
-    (h : TM2OutputsInTime tm input (some output) t) :
-    output.length ≤ input.length + t * stepBound tm := by
-  have hb := iterate_stack_length tm h.steps (initList tm input) (haltList tm output) tm.k₁ h.evals_in_steps
-  have hi : ((initList tm input).stk tm.k₁).length ≤ input.length := by
-    simp only [initList]
-    split
-    · rename_i hEq
-      have hl : ∀ {a b : Type} (e : a = b) (l : List a), (cast (congrArg List e) l).length = l.length := by
-        intro a b e l; cases e; rfl
-      simpa using (hl (congrArg tm.Γ hEq.symm) input).le
-    · simp
-  have ho : ((haltList tm output).stk tm.k₁).length = output.length := by
-    simp [haltList]
-  rw [ho] at hb
-  have ht := h.steps_le_m
-  exact hb.trans (Nat.add_le_add hi (Nat.mul_le_mul_right _ ht))
-
-theorem poly_output_length {α β αΓ βΓ : Type} {ea : α → List αΓ} {eb : β → List βΓ}
-    {f : α → β} (h : TM2ComputableInPolyTime ea eb f) (a : α) :
-    (eb (f a)).length ≤ (ea a).length + h.time.eval (ea a).length * stepBound h.tm := by
-  have hb := output_length_le h.tm _ _ _ (h.outputsFun a)
-  simpa using hb
-
-end GraphIsoResearch.MachineGrowth
-
-
-/- bundled MachineComposition -/
-
-
-
-
-/-! Polynomial-time composition by sharing the first output stack with the
-second input stack. The last instruction of the first phase transfers control
-to the second. No copies or uncounted transition steps are required. -/
-
-namespace GraphIsoResearch.MachineComposition
-
-open Turing Turing.MachineStacks GraphIsomorphismResearch.MachineSimulation
-open StateTransition Polynomial
-
-variable (M N : FinTM2) (bridge : M.Γ M.k₁ ≃ N.Γ N.k₀)
-
-private def left : Context M.Γ (Alphabet M N) M.Λ (M.Λ ⊕ N.Λ) M.σ (M.σ × N.σ) where
-  stack := leftIndex M N
-  symbol := leftAlphabet M N
-  label := Function.Embedding.inl
-  reg v := (v, N.initialState)
-  read := Prod.fst
-  write _ v := (v, N.initialState)
-  read_reg _ := rfl
-  write_reg _ _ := rfl
-  embedStacks := leftStacks M N
-  lookup := leftStacks_get M N
-  update := leftStacks_update M N
-  finish := some (.inr N.main)
-
-private def right : Context N.Γ (Alphabet M N) N.Λ (M.Λ ⊕ N.Λ) N.σ (M.σ × N.σ) where
-  stack := rightIndex M N
-  symbol := rightAlphabet M N bridge
-  label := Function.Embedding.inr
-  reg v := (M.initialState, v)
-  read := Prod.snd
-  write _ v := (M.initialState, v)
-  read_reg _ := rfl
-  write_reg _ _ := rfl
-  embedStacks := rightStacks M N bridge
-  lookup := rightStacks_get M N bridge
-  update := rightStacks_update M N bridge
-  finish := none
-
-/-- The two compilation contexts also support calls with live private stacks. -/
-abbrev leftContext := left M N
-abbrev rightContext := right M N bridge
-
-noncomputable def machine : FinTM2 where
-  K := Index M N
-  k₀ := leftIndex M N M.k₀
-  k₁ := rightIndex M N N.k₁
-  Γ := Alphabet M N
-  Λ := M.Λ ⊕ N.Λ
-  main := .inl M.main
-  ΛFin := by
-    letI := M.ΛFin
-    letI := N.ΛFin
-    infer_instance
-  σ := M.σ × N.σ
-  initialState := (M.initialState, N.initialState)
-  σFin := @instFintypeProd _ _ M.σFin N.σFin
-  Γk₀Fin := @Fintype.ofEquiv _ _ M.Γk₀Fin (leftAlphabet M N M.k₀)
-  m := Sum.elim (fun l => (left M N).compile (M.m l))
-    (fun l => (right M N bridge).compile (N.m l))
-
-private theorem cfg_ext {K Λ σ : Type} {Γ : K → Type} {a b : TM2.Cfg Γ Λ σ}
-    (hl : a.l = b.l) (hv : a.var = b.var) (hs : a.stk = b.stk) : a = b := by
-  cases a; cases b; congr
-
-private theorem start_cfg (xs : List (M.Γ M.k₀)) :
-    (left M N).cfg (initList M xs) =
-      initList (machine M N bridge) (xs.map (leftAlphabet M N M.k₀)) := by
-  apply cfg_ext
-  · rfl
-  · rfl
-  rw [initList_stacks (machine M N bridge)]
-  exact leftStacks_init M N xs
-
-private theorem bridge_cfg (xs : List (M.Γ M.k₁)) :
-    (left M N).cfg (haltList M xs) = (right M N bridge).cfg (initList N (xs.map bridge)) := by
-  exact cfg_ext rfl rfl (stacks_bridge M N bridge xs)
-
-private theorem stop_cfg (ys : List (N.Γ N.k₁)) :
-    (right M N bridge).cfg (haltList N ys) =
-      haltList (machine M N bridge) (ys.map (rightAlphabet M N bridge N.k₁)) := by
-  apply cfg_ext
-  · rfl
-  · rfl
-  rw [haltList_stacks (machine M N bridge)]
-  exact rightStacks_halt M N bridge ys
-
-/-- Compose successful runs with different stack alphabets. The time bound is the
-sum of the component bounds, including when either has coincident input/output stacks. -/
-noncomputable def outputs {xs : List (M.Γ M.k₀)} {ys : List (M.Γ M.k₁)} {zs : List (N.Γ N.k₁)}
-    {s t : ℕ} (hs : TM2OutputsInTime M xs (some ys) s)
-    (ht : TM2OutputsInTime N (ys.map bridge) (some zs) t) :
-    TM2OutputsInTime (machine M N bridge) (xs.map (leftAlphabet M N M.k₀))
-      (some (zs.map (rightAlphabet M N bridge N.k₁))) (t + s) := by
-  let T := machine M N bridge
-  have first := (left M N).simulate_eval (M' := T.m) (M := M.m) (fun _ => rfl)
-    (a := initList M xs) (b := haltList M ys) hs
-  have second := (right M N bridge).simulate_eval (M' := T.m) (M := N.m) (fun _ => rfl)
-    (a := initList N (ys.map bridge)) (b := haltList N zs) ht
-  rw [start_cfg M N bridge, bridge_cfg M N bridge] at first
-  rw [stop_cfg M N bridge] at second
-  exact EvalsToInTime.trans T.step s t _ _ _ first second
-
-private theorem eval_mono (p : Polynomial ℕ) {n m : ℕ} (h : n ≤ m) : p.eval n ≤ p.eval m := by
-  simp only [eval_eq_sum, sum]
-  exact Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h i)
-
-/-- Polynomial-time closure for encoded functions on the same intermediate alphabet.
-This proves the assertion recorded as a proof request in the pinned Mathlib. -/
-noncomputable def compose {α β γ A B C : Type}
-    {ea : α → List A} {eb : β → List B} {ec : γ → List C}
-    {f : α → β} {g : β → γ}
-    (h₁ : TM2ComputableInPolyTime ea eb f) (h₂ : TM2ComputableInPolyTime eb ec g) :
-    TM2ComputableInPolyTime ea ec (g ∘ f) := by
-  let M := h₁.tm
-  let N := h₂.tm
-  let bridge : M.Γ M.k₁ ≃ N.Γ N.k₀ := h₁.outputAlphabet.trans h₂.inputAlphabet.symm
-  let inEquiv := (leftAlphabet M N M.k₀).symm.trans h₁.inputAlphabet
-  let outEquiv := (rightAlphabet M N bridge N.k₁).symm.trans h₂.outputAlphabet
-  let size : Polynomial ℕ := X + h₁.time * Polynomial.C (MachineGrowth.stepBound M)
-  refine { tm := machine M N bridge, inputAlphabet := inEquiv, outputAlphabet := outEquiv,
-           time := h₂.time.comp size + h₁.time, outputsFun := ?_ }
-  intro a
-  let xs := (ea a).map h₁.inputAlphabet.invFun
-  let ys := (eb (f a)).map h₁.outputAlphabet.invFun
-  let zs := (ec (g (f a))).map h₂.outputAlphabet.invFun
-  have hx : (ea a).map inEquiv.invFun = xs.map (leftAlphabet M N M.k₀) := by
-    rw [List.map_map]
-    rfl
-  have hy : ys.map bridge = (eb (f a)).map h₂.inputAlphabet.invFun := by
-    simp [ys, bridge, List.map_map, Function.comp_def]
-  have hz : (ec (g (f a))).map outEquiv.invFun = zs.map (rightAlphabet M N bridge N.k₁) := by
-    rw [List.map_map]
-    rfl
-  have ht : TM2OutputsInTime N (ys.map bridge) (some zs) (h₂.time.eval (eb (f a)).length) := by
-    rw [hy]
-    exact h₂.outputsFun (f a)
-  have h := outputs M N bridge (xs := xs) (ys := ys) (zs := zs) (h₁.outputsFun a) ht
-  have hsize : (eb (f a)).length ≤ size.eval (ea a).length := by
-    simpa [size] using MachineGrowth.poly_output_length h₁ a
-  change TM2OutputsInTime (machine M N bridge) ((ea a).map inEquiv.invFun)
-    (some ((ec (g (f a))).map outEquiv.invFun)) _
-  erw [hx, hz]
-  refine ⟨h.toEvalsTo, h.steps_le_m.trans ?_⟩
-  rw [eval_add, eval_comp]
-  exact Nat.add_le_add_right (eval_mono _ hsize) _
-
-end GraphIsoResearch.MachineComposition
-
-
-/- bundled LiftPromise -/
-
-
-namespace GraphIsoResearch.CompleteLift
-
-open OMA.S_wpc_graph_isomorphism_in_p
-
-/-- The four geometric promises of R1.H1 hold after flattening the lift
-onto the exact vertex type used by the official encoding. -/
-theorem query_promise (g : FiniteGraph) :
-    (query g).n = 8 * g.n + 14 ∧ (query g).graph.Connected ∧
-    (∀ u, 2 * (Nat.card ((query g).graph.neighborSet u) + 1) = (query g).n) ∧
-    ∀ u v, ∃ p : (query g).graph.Walk u v, p.length ≤ 3 := by
-  classical
-  let e : (query g).graph ≃g encode (inputCone g.graph) := SimpleGraph.Iso.comap _ _
-  refine ⟨by dsimp [query]; omega, e.connected_iff.mpr (encode_connected _), ?_, ?_⟩
-  · intro u
-    rw [Nat.card_congr (e.mapNeighborSet u), Nat.card_eq_fintype_card,
-      SimpleGraph.card_neighborSet_eq_degree]
-    have hd := encode_degree (inputCone g.graph) (e u)
-    rw [hd]
-    dsimp [query]
-    omega
-  · intro u v
-    obtain ⟨p, hp⟩ := encode_walk_length (inputCone g.graph) (e u) (e v)
-    let mapped : (query g).graph.Walk (e.symm (e u)) (e.symm (e v)) := p.map e.symm.toHom
-    have bound : mapped.length ≤ 3 := by simpa only [mapped, SimpleGraph.Walk.length_map] using hp
-    have hu : e.symm (e u) = u := e.toEquiv.left_inv u
-    have hv : e.symm (e v) = v := e.toEquiv.left_inv v
-    let short := fun (a b : Fin (query g).n) => ∃ q : (query g).graph.Walk a b, q.length ≤ 3
-    exact (congrArg₂ short hu hv).mp ⟨mapped, bound⟩
-
-/-- The same preprocessing machine supplies the continuation clause for every
-Boolean algorithm, including algorithms specified only on the promise class. -/
-theorem query_continuation
-    (prep : Nonempty (Turing.TM2ComputableInPolyTime encodeGraphPair encodeGraphPair
-      (fun p => (query p.1, query p.2)))) (a : FiniteGraph × FiniteGraph → Bool)
-    (test : Nonempty (Turing.TM2ComputableInPolyTime encodeGraphPair encodeBool a)) :
-    Nonempty (Turing.TM2ComputableInPolyTime encodeGraphPair encodeBool
-      (fun p => a (query p.1, query p.2))) := by
-  obtain ⟨m⟩ := prep
-  obtain ⟨t⟩ := test
-  exact ⟨MachineComposition.compose m t⟩
-
-end GraphIsoResearch.CompleteLift
-
-
-/- bundled DoubleLiftConnectivity -/
-
-
-namespace GraphIsoResearch.DoubleLiftConnectivity
-
-open LiftConnectivity LiftOverlap LiftCancellation
-open OMA.S_wpc_graph_isomorphism_in_p
-open CompleteLift (query inputCone)
-
-abbrev queryTwice (g : FiniteGraph) : FiniteGraph := query (query g)
-
-theorem queryTwice_order (g : FiniteGraph) : (queryTwice g).n = 64*g.n+126 := by
-  change (query (query g)).n = _
-  rw [(CompleteLift.query_promise (query g)).1, (CompleteLift.query_promise g).1]
-  omega
-
-/-- The original graph is induced on the vertices below both cone apexes in
-its padded sign graph. -/
-def signCore (g : FiniteGraph) : g.graph ↪g signGraph (inputCone g.graph) where
-  toEmbedding := {
-    toFun := fun x => indexEquiv g.n (.inl (some ((finSuccEquiv g.n).symm (some x))))
-    inj' := fun _ _ e => Option.some.inj ((finSuccEquiv g.n).symm.injective
-      (Option.some.inj (Sum.inl.inj ((indexEquiv g.n).injective e)))) }
-  map_rel_iff' := by
-    intro a b
-    change (paddedCone (inputCone g.graph) _).Adj
-      ((indexEquiv g.n).symm (indexEquiv g.n (.inl (some ((finSuccEquiv g.n).symm (some a))))))
-      ((indexEquiv g.n).symm (indexEquiv g.n (.inl (some ((finSuccEquiv g.n).symm (some b)))))) ↔ _
-    simp only [Equiv.symm_apply_apply]
-    change (GraphCone.cone g.graph).Adj
-      (finSuccEquiv g.n ((finSuccEquiv g.n).symm (some a)))
-      (finSuccEquiv g.n ((finSuccEquiv g.n).symm (some b))) ↔ g.graph.Adj a b
-    rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    rfl
-
-
-private theorem signDegreeBound (g : FiniteGraph)
-    [DecidableRel (signGraph (inputCone g.graph)).Adj] (x : Fin (4*(g.n+1)+3)) :
-    (signGraph (inputCone g.graph)).degree x ≤ g.n+1 := by
-  convert! sign_degree_le (inputCone g.graph) x using 1
-  congr 1
-  exact Subsingleton.elim _ _
-
-private theorem edge_avoiding_bases (g : FiniteGraph)
-    (T : Finset (Fin (4*(g.n+1)+3))) {d : ℕ}
-    (hord : g.n = 2*(d+1))
-    (reg : ∀ x, Nat.card (g.graph.neighborSet x) = d) (small : T.card < d) :
-    ∃ x y, x ∉ T ∧ y ∉ T ∧ (signGraph (inputCone g.graph)).Adj x y := by
-  classical
-  let c := signCore g
-  have freeIn (A : Finset (Fin g.n)) (wide : T.card < A.card) :
-      ∃ x ∈ A, c x ∉ T := by
-    by_contra! no
-    have h := Finset.card_le_card_of_injOn c (s := A) (t := T) no c.injective.injOn
-    omega
-  obtain ⟨u,_,hu⟩ := freeIn Finset.univ (by rw [Finset.card_univ, Fintype.card_fin]; omega)
-  have nbrCount : (g.graph.neighborFinset u).card = d := by
-    rw [SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree,
-      ← Nat.card_eq_fintype_card]
-    exact reg u
-  obtain ⟨v,hv,clearV⟩ := freeIn (g.graph.neighborFinset u) (by rwa [nbrCount])
-  exact ⟨c u,c v,hu,clearV,c.map_rel_iff.mpr ((g.graph.mem_neighborFinset _ _).mp hv)⟩
-
-/-- A (d)-regular input of order (2(d+1)) has a query which remains
-connected after any deletion of fewer than (d) vertices. -/
-theorem regular_query_delete_lt (g : FiniteGraph)
-    {d : ℕ} (hord : g.n = 2*(d+1))
-    (reg : ∀ x, Nat.card (g.graph.neighborSet x) = d)
-    (D : Finset (Fin (query g).n)) (small : D.card < d) :
-    (deleteVertices (query g).graph D).Connected := by
-  classical
-  let S := signGraph (inputCone g.graph)
-  let e : (query g).graph ≃g CompleteLift.embed g.graph := SimpleGraph.Iso.comap _ _
-  let dead := D.map e.toEquiv.toEmbedding
-  let touched := dead.image Prod.fst
-  have deadCard : dead.card = D.card := Finset.card_map _
-  have touchedCard : touched.card ≤ D.card := Finset.card_image_le.trans_eq deadCard
-  obtain ⟨x,y,hx,hy,xy⟩ := edge_avoiding_bases g touched hord reg (by omega)
-  have survives {z : Fin (4*(g.n+1)+3)} (hz : z ∉ touched) (b : Bool) : (z,b) ∉ dead := by
-    intro hd
-    exact hz (Finset.mem_image.mpr ⟨(z,b),hd,rfl⟩)
-  have crossing : (lift S).Adj (x,false) (y,true) :=
-    ⟨xy.ne, iff_of_true (show false ≠ true by decide) xy⟩
-  apply (deletionIso e D).connected_iff.mpr
-  change (deleteVertices (lift S) dead).Connected
-  refine connected_of_surviving_cross (lift S) dead ?_ (survives hx false)
-    (survives hy true) crossing
-  intro a b phase
-  have ov := LiftOverlap.same_sheet_bound S (signDegreeBound g) a b phase
-  omega
-
-
-/-- The official half-regular promise yields an order-relative connectivity
-bound after one further query. -/
-theorem promised_query_delete_lt_order_div_32 (g : FiniteGraph) (connected : g.graph.Connected)
-    (half : ∀ u, 2*(Nat.card (g.graph.neighborSet u)+1) = g.n)
-    (D : Finset (Fin (query g).n)) (small : D.card < (query g).n / 32) :
-    (deleteVertices (query g).graph D).Connected := by
-  obtain ⟨u, _⟩ := (SimpleGraph.connected_iff_exists_forall_reachable g.graph).mp connected
-  let d := Nat.card (g.graph.neighborSet u)
-  have hu : 2*(d+1) = g.n := half u
-  have hg : (query g).n = 8*g.n+14 := (CompleteLift.query_promise g).1
-  refine regular_query_delete_lt g hu.symm ?_ D ?_
-  · intro v
-    have hv := half v
-    omega
-  · omega
-
-/-- The first query is regular, so iterating the same transformation yields
-a linear lower bound on the size of a vertex cut. -/
-theorem delete_lt_first_degree (g : FiniteGraph)
-    (D : Finset (Fin (queryTwice g).n)) (small : D.card < 4*g.n+6) :
-    (deleteVertices (queryTwice g).graph D).Connected := by
-  let F := query g
-  have hF : F.n = 8*g.n+14 := (CompleteLift.query_promise g).1
-  have reg (u : Fin F.n) : Nat.card (F.graph.neighborSet u) = 4*g.n+6 := by
-    have h := (CompleteLift.query_promise g).2.2.1 u
-    change 2*(Nat.card (F.graph.neighborSet u)+1) = F.n at h
-    omega
-  exact regular_query_delete_lt F (by omega) reg D small
-
-/-- A final-order formulation of the verified linear deletion bound. -/
-theorem delete_lt_order_div_32 (g : FiniteGraph)
-    (D : Finset (Fin (queryTwice g).n)) (small : D.card < (queryTwice g).n / 32) :
-    (deleteVertices (queryTwice g).graph D).Connected := by
-  apply delete_lt_first_degree g D
-  have h := queryTwice_order g
-  omega
-
-/-- The explicit double-query bound is in fact one below a sixteenth of
-its final order, rounded down. -/
-theorem delete_lt_order_div_16_sub_one (g : FiniteGraph)
-    (D : Finset (Fin (queryTwice g).n)) (small : D.card < (queryTwice g).n / 16 - 1) :
-    (deleteVertices (queryTwice g).graph D).Connected := by
-  apply delete_lt_first_degree g D
-  have h := queryTwice_order g
-  omega
-
-end GraphIsoResearch.DoubleLiftConnectivity
-
-
-/- bundled LiftTriangle -/
-
-namespace GraphIsoResearch.LiftTriangle
-
-open LiftCancellation LiftOverlap CompleteLift
-open OMA.S_wpc_graph_isomorphism_in_p
-
-/-- All padding vertices on one sheet form a clique. -/
-def paddingClique {n : ℕ} (G : SimpleGraph (Fin (n+1))) :
-    (⊤ : SimpleGraph (Fin (3*(n+1)+2))) ↪g encode G where
-  toEmbedding := {
-    toFun := fun i => (indexEquiv n (.inr i), false)
-    inj' := fun i j eq => Sum.inr.inj ((indexEquiv n).injective (congrArg Prod.fst eq))
-  }
-  map_rel_iff' := by
-    intro i j
-    change ((indexEquiv n (.inr i) ≠ indexEquiv n (.inr j)) ∧
-      ((false : Bool) ≠ false ↔ (signGraph G).Adj (indexEquiv n (.inr i)) (indexEquiv n (.inr j)))) ↔
-      i ≠ j
-    have h : ¬ (signGraph G).Adj (indexEquiv n (.inr i)) (indexEquiv n (.inr j)) := by
-      change ¬ (paddedCone G _).Adj
-        ((indexEquiv n).symm (indexEquiv n (.inr i)))
-        ((indexEquiv n).symm (indexEquiv n (.inr j)))
-      simp [paddedCone]
-    simp [h, (indexEquiv n).injective.eq_iff]
-
-/-- The official query contains the full clique on its padding vertices. -/
-def query_clique (G : FiniteGraph) :
-    (⊤ : SimpleGraph (Fin (3*G.n+5))) ↪g (query G).graph := by
-  let e : (query G).graph ≃g embed G.graph := SimpleGraph.Iso.comap _ _
-  let f := paddingClique (inputCone G.graph)
-  let c : Fin (3*G.n+5) ≃ Fin (3*(G.n+1)+2) := finCongr (by omega)
-  exact ⟨⟨fun i => e.symm (f (c i)),
-      fun i j h => c.injective (f.injective (e.symm.injective h))⟩,
-    fun {i j} => e.symm.map_rel_iff.trans (f.map_rel_iff.trans c.injective.ne_iff)⟩
-
-/-- The official H1 conversion always produces a triangle, even on empty input. -/
-theorem query_triangle (G : FiniteGraph) :
-    ∃ x y z, (query G).graph.Adj x y ∧ (query G).graph.Adj x z ∧ (query G).graph.Adj y z := by
-  let f := query_clique G
-  let i : Fin (3*G.n+5) := ⟨0, by omega⟩
-  let j : Fin (3*G.n+5) := ⟨1, by omega⟩
-  let k : Fin (3*G.n+5) := ⟨2, by omega⟩
-  have hij : i ≠ j := by intro h; have hv := congrArg Fin.val h; simp [i, j] at hv
-  have hik : i ≠ k := by intro h; have hv := congrArg Fin.val h; simp [i, k] at hv
-  have hjk : j ≠ k := by intro h; have hv := congrArg Fin.val h; simp [j, k] at hv
-  exact ⟨f i, f j, f k, f.map_rel_iff.mpr hij, f.map_rel_iff.mpr hik, f.map_rel_iff.mpr hjk⟩
-
-end GraphIsoResearch.LiftTriangle
-
-
-/- bundled MachinePorts -/
-
-namespace GraphIsoResearch.MachinePorts
-
-open GraphIsomorphismResearch.MachineSimulation
-open Turing.TM2
-
-variable {K J L P S T : Type} [DecidableEq K] [DecidableEq J] {A : K → Type} {B : J → Type}
-
-/-- A subroutine's stack indices name distinct physical stacks. Local and
-physical symbol alphabets agree through the supplied equivalences. -/
-structure Ports (A : K → Type) (B : J → Type) where
-  index : K ↪ J
-  symbol : ∀ k, A k ≃ B (index k)
-
-namespace Ports
-
-variable (p : Ports A B)
-
-/-- Install local stacks, retaining the caller's values everywhere else. -/
-noncomputable def install (localStacks : ∀ k, List (A k)) (saved : ∀ j, List (B j))
-    (j : J) : List (B j) := by
-  classical
-  exact if h : ∃ k, p.index k = j then
-    h.choose_spec ▸ (localStacks h.choose).map (p.symbol h.choose)
-  else saved j
-
-omit [DecidableEq K] [DecidableEq J] in
-theorem at_port (s : ∀ k, List (A k)) (saved : ∀ j, List (B j)) (k : K) :
-    p.install s saved (p.index k) = (s k).map (p.symbol k) := by
-  unfold install
-  have h : ∃ i, p.index i = p.index k := ⟨k,rfl⟩
-  rw [dif_pos h]
-  have transport (i : K) (e : p.index i = p.index k) :
-      (e ▸ (s i).map (p.symbol i)) = (s k).map (p.symbol k) := by
-    obtain rfl := p.index.injective e
-    rfl
-  exact transport _ _
-
-omit [DecidableEq K] [DecidableEq J] in
-theorem off_port (s : ∀ k, List (A k)) (saved : ∀ j, List (B j)) (j : J)
-    (h : ¬∃ k, p.index k = j) : p.install s saved j = saved j := by
-  simp [install, h]
-
-theorem install_update (s : ∀ k, List (A k)) (saved : ∀ j, List (B j)) (k : K) (xs : List (A k)) :
-    p.install (Function.update s k xs) saved = Function.update (p.install s saved)
-      (p.index k) (xs.map (p.symbol k)) := by
-  funext j
-  by_cases h : ∃ i, p.index i = j
-  · obtain ⟨i, rfl⟩ := h
-    by_cases hi : i = k
-    · subst i; simp [at_port]
-    · rw [at_port, Function.update_of_ne hi, Function.update_of_ne (fun he => hi (p.index.injective he)),
-        at_port]
-  · rw [off_port _ _ _ _ h, Function.update_of_ne (fun he => h ⟨k,he.symm⟩), off_port _ _ _ _ h]
-
-omit [DecidableEq K] [DecidableEq J] in
-theorem install_eq (s : ∀ k, List (A k)) (saved target : ∀ j, List (B j))
-    (onPort : ∀ k, (s k).map (p.symbol k) = target (p.index k))
-    (outside : ∀ j, (¬∃ k, p.index k = j) → saved j = target j) :
-    p.install s saved = target := by
-  funext j
-  by_cases h : ∃ k, p.index k = j
-  · obtain ⟨k,rfl⟩ := h
-    exact (p.at_port s saved k).trans (onPort k)
-  · exact (p.off_port s saved j h).trans (outside j h)
-
-/-- Reuse any machine's finite register and label embeddings while assigning
-its stacks to arbitrary distinct positions in the enclosing controller. -/
-noncomputable def context (saved : ∀ j, List (B j)) (labels : L ↪ P) (ret : Option P)
-    (reg : S → T) (read : T → S) (write : T → S → T)
-    (hr : ∀ x, read (reg x) = x) (hw : ∀ x y, write (reg x) y = reg y) :
-    Context A B L P S T where
-  stack := p.index
-  symbol := p.symbol
-  label := labels
-  reg := reg
-  read := read
-  write := write
-  read_reg := hr
-  write_reg := hw
-  embedStacks s := p.install s saved
-  lookup s := p.at_port s saved
-  update s := p.install_update s saved
-  finish := ret
-
-theorem compile_saved (left right : ∀ j, List (B j)) (labels : L ↪ P) (ret : Option P)
-    (reg : S → T) (read : T → S) (write : T → S → T)
-    (hr : ∀ x, read (reg x) = x) (hw : ∀ x y, write (reg x) y = reg y)
-    (q : Stmt A L S) :
-    (p.context left labels ret reg read write hr hw).compile q =
-    (p.context right labels ret reg read write hr hw).compile q := by
-  induction q <;> simp_all [Context.compile, context] <;> rfl
-
-end Ports
-end GraphIsoResearch.MachinePorts
-
-
-/- bundled MachineRetain -/
-
-
-namespace GraphIsoResearch.MachineRetain
-
-open Turing Turing.MachineStacks GraphIsomorphismResearch.MachineSimulation MachinePorts
-open MachineComposition
-
-variable (M N : FinTM2) (bridge : M.Γ M.k₁ ≃ N.Γ N.k₀)
-
-private def ports : Ports N.Γ (Alphabet M N) where
-  index := rightIndex M N
-  symbol := rightAlphabet M N bridge
-
-/-- The right program has sole use of its local stacks. All other stacks
-keep their left-program contents. -/
-noncomputable def after (s : Stacks M.Γ) :
-    Context N.Γ (Alphabet M N) N.Λ (M.Λ ⊕ N.Λ) N.σ (M.σ × N.σ) :=
-  (ports M N bridge).context (leftStacks M N s) Function.Embedding.inr none
-    (fun v => (M.initialState,v)) Prod.snd (fun _ v => (M.initialState,v))
-    (fun _ => rfl) (fun _ _ => rfl)
-
-private theorem same_code (s : Stacks M.Γ) (q : N.Stmt) :
-    (rightContext M N bridge).compile q = (after M N bridge s).compile q := by
-  induction q <;> simp only [Context.compile, *] <;> rfl
-
-def endState (s : Stacks M.Γ) : M.Cfg where
-  l := none
-  var := M.initialState
-  stk := s
-
-private theorem cfg_eq {a b : (machine M N bridge).Cfg} (h₁ : a.l = b.l) (h₂ : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by cases a; cases b; congr
-
-theorem switch (s : Stacks M.Γ) :
-    (leftContext M N).cfg (endState M s) = (after M N bridge s).cfg
-      (initList N ((s M.k₁).map bridge)) := by
-  apply cfg_eq M N bridge <;> try rfl
-  funext j
-  change leftStacks M N s j = (ports M N bridge).install _ (leftStacks M N s) j
-  by_cases h : ∃ k, (ports M N bridge).index k = j
-  · obtain ⟨k,rfl⟩ := h
-    rw [(ports M N bridge).at_port]
-    change leftStacks M N s (rightIndex M N k) =
-      ((initList N ((s M.k₁).map bridge)).stk k).map (rightAlphabet M N bridge k)
-    rw [initList_stacks]
-    have common := congrFun (stacks_bridge M N bridge (s M.k₁)) (rightIndex M N k)
-    rw [rightStacks_get, initList_stacks, haltList_stacks] at common
-    rw [← common]
-    by_cases hk : k = N.k₀
-    · subst k; rw [rightIndex_shared]; exact (only_self (A := M.Γ) M.k₁ (s M.k₁)).symm
-    · rw [rightIndex_private M N hk]
-      rfl
-  · exact ((ports M N bridge).off_port _ _ _ h).symm
-
-/-- Compose arbitrary partial machine traces through their shared stack.
-Private stacks may contain saved input and output at the transfer of control. -/
-theorem run {x : M.Cfg} {s : Stacks M.Γ} {y : N.Cfg} {a b : ℕ}
-    (first : (flip Option.bind M.step)^[a] (some x) = some (endState M s))
-    (second : (flip Option.bind N.step)^[b] (some (initList N ((s M.k₁).map bridge))) = some y) :
-    (flip Option.bind (machine M N bridge).step)^[b+a] (some ((leftContext M N).cfg x)) =
-      some ((after M N bridge s).cfg y) := by
-  let J := machine M N bridge
-  have ha := iterate_some (leftContext M N).cfg (g := J.step)
-    (fun {_ _} h => (leftContext M N).simulate_step (M' := J.m) (fun _ => rfl) h) _ first
-  have hb := iterate_some (after M N bridge s).cfg (g := J.step)
-    (fun {_ _} h => (after M N bridge s).simulate_step (M' := J.m)
-      (fun l => same_code M N bridge s (N.m l)) h) _ second
-  rw (config := {transparency := .default}) [Function.iterate_add_apply, ha, switch]
-  exact hb
-
-end GraphIsoResearch.MachineRetain
-
-
-/- bundled LiftHeader -/
-
-
-/-! A streaming bit-header transform for the size lift n ↦ 8n+14. -/
-namespace GraphIsoResearch.LiftHeader
-open Computability
-
-def increment : List Bool → List Bool
-  | [] => [true]
-  | false :: xs => true :: xs
-  | true :: xs => false :: increment xs
-
-lemma increment_pos (p : PosNum) :
-    increment (encodePosNum p) = encodePosNum p.succ := by
-  induction p with
-  | one => rfl
-  | bit0 p ih => rfl
-  | bit1 p ih => simp [encodePosNum, increment, PosNum.succ, ih]
-
-theorem increment_encode (n : ℕ) : increment (encodeNat n) = encodeNat (n+1) := by
-  unfold encodeNat
-  rw [Nat.cast_add_one, Num.add_one]
-  cases h : (n : Num) with
-  | zero => rfl
-  | pos p => exact increment_pos p
-
-theorem lifted_header (n : ℕ) :
-    encodeNat (8*n+14) = [false,true,true] ++ encodeNat (n+1) := by
-  have hn : ((n+1 : ℕ) : Num) ≠ 0 := by
-    intro h
-    have := congrArg (fun x : Num => (x : ℕ)) h
-    simp at this
-  cases hp : ((n+1 : ℕ) : Num) with
-  | zero => exact (hn hp).elim
-  | pos p =>
-    have hnval : (p : ℕ) = n+1 := by
-      have h := congrArg (fun x : Num => (x : ℕ)) hp
-      simpa using h.symm
-    have he : ((8*n+14 : ℕ) : Num) = Num.pos (PosNum.bit0 (PosNum.bit1 (PosNum.bit1 p))) := by
-      apply Num.to_nat_inj.mp
-      simp only [Num.to_of_nat, Num.cast_pos, PosNum.cast_bit0, PosNum.cast_bit1]
-      omega
-    unfold encodeNat
-    rw [he, hp]
-    rfl
-
-theorem stream_header (n : ℕ) :
-    [false,true,true] ++ increment (encodeNat n) = encodeNat (8*n+14) := by
-  rw [increment_encode, lifted_header]
-
-end GraphIsoResearch.LiftHeader
-
-
-/- bundled StreamTransferMachine -/
-
-
-/-! A streaming stack reversal. A step moves one symbol from input to output;
-the final step sees the empty input and halts with the initial control state. -/
-
-namespace GraphIsoResearch.StreamTransferMachine
-
-open Turing Turing.TM2 Polynomial
-
-variable (Γ : Type) [Fintype Γ] [Inhabited Γ]
-
-private def run : Stmt (fun _ : Bool => Γ) Unit (Option Γ) :=
-  .pop false (fun _ symbol => symbol)
-    (.branch Option.isNone
-      .halt
-      (.push true (fun symbol => symbol.getD default) (.goto (fun _ => ()))))
-
-/-- Two stacks, with one finite register holding the symbol just popped. -/
-def machine : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun _ => Γ
-  Λ := Unit
-  main := ()
-  σ := Option Γ
-  initialState := none
-  m := fun _ => run Γ
-
-/-- A running configuration, with the remaining input and the accumulated output. -/
-def scanning (input output : List Γ) : (machine Γ).Cfg where
-  l := some ()
-  var := none
-  stk
-    | false => input
-    | true => output
-
-private theorem cfg_eq {a b : (machine Γ).Cfg}
-    (hl : a.l = b.l) (hv : a.var = b.var) (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-@[simp] theorem scanning_init (xs : List Γ) :
-    scanning Γ xs [] = initList (machine Γ) xs := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-@[simp] theorem step_scanning_cons (x : Γ) (xs acc : List Γ) :
-    (machine Γ).step (scanning Γ (x :: xs) acc) =
-      some { scanning Γ xs (x :: acc) with var := some x } := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-/-- The register is overwritten by the next pop, so it has no effect on the transfer. -/
-private theorem step_from_register (xs acc : List Γ) (reg : Option Γ) :
-    (machine Γ).step { scanning Γ xs acc with var := reg } =
-      (machine Γ).step (scanning Γ xs acc) := by
-  rfl
-
-@[simp] theorem step_scanning_nil (acc : List Γ) :
-    (machine Γ).step (scanning Γ [] acc) = some (haltList (machine Γ) acc) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-/-- Transfer all of the remaining input to the top of an arbitrary output buffer.
-The machine takes one step per symbol followed by a single halt step. -/
-theorem run_scanning (xs acc : List Γ) (reg : Option Γ) :
-    (flip Option.bind (machine Γ).step)^[xs.length + 1]
-        (some { scanning Γ xs acc with var := reg }) =
-      some (haltList (machine Γ) (xs.reverse ++ acc)) := by
-  induction xs generalizing acc reg with
-  | nil =>
-    change (machine Γ).step { scanning Γ [] acc with var := reg } = _
-    rw [step_from_register, step_scanning_nil]
-    rfl
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind (machine Γ).step)^[xs.length + 1]
-      ((machine Γ).step { scanning Γ (x :: xs) acc with var := reg }) = _
-    rw [step_from_register, step_scanning_cons, ih, List.reverse_cons, List.append_assoc]
-    rfl
-
-/-- From the standard initial configuration, reverse the input in `length + 1` steps. -/
-def outputs (xs : List Γ) :
-    TM2OutputsInTime (machine Γ) xs (some xs.reverse) (xs.length + 1) where
-  steps := xs.length + 1
-  evals_in_steps := by
-    rw [← scanning_init]
-    change (flip Option.bind (machine Γ).step)^[xs.length + 1]
-      (some { scanning Γ xs [] with var := none }) = some (haltList (machine Γ) xs.reverse)
-    simpa only [List.append_nil] using run_scanning Γ xs [] none
-  steps_le_m := le_rfl
-
-/-- Word reversal with unchanged input and output alphabets is linear-time. -/
-noncomputable def compute :
-    TM2ComputableInPolyTime (id : List Γ → List Γ) id List.reverse where
-  tm := machine Γ
-  inputAlphabet := Equiv.refl Γ
-  outputAlphabet := Equiv.refl Γ
-  time := X + 1
-  outputsFun xs := by
-    change TM2OutputsInTime (machine Γ) (xs.map id)
-      (some (xs.reverse.map id)) ((X + 1 : Polynomial ℕ).eval xs.length)
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
-    exact outputs Γ xs
-
-end GraphIsoResearch.StreamTransferMachine
-
-
-/- bundled LiftHeaderMachine -/
-
-
-
-
-/-! A finite stack machine for little-endian binary increment. -/
-namespace GraphIsoResearch.LiftHeaderMachine
-open Turing Turing.TM2 Polynomial
-open GraphIsoResearch.LiftHeader
-
-private def carryStmt : Stmt (fun _ : Bool => Bool) Bool (Option Bool) :=
-  .pop false (fun _ x => x)
-    (.branch Option.isNone
-      (.push true (fun _ => true) .halt)
-      (.branch (fun r => r.getD false)
-        (.push true (fun _ => false) (.goto (fun _ => true)))
-        (.push true (fun _ => true) (.goto (fun _ => false)))))
-
-private def copyStmt : Stmt (fun _ : Bool => Bool) Bool (Option Bool) :=
-  .pop false (fun _ x => x)
-    (.branch Option.isNone .halt
-      (.push true (fun r => r.getD false) (.goto (fun _ => false))))
-
-def machine : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun _ => Bool
-  Λ := Bool
-  main := true
-  σ := Option Bool
-  initialState := none
-  m := fun l => if l then carryStmt else copyStmt
-
-def scanning (phase : Bool) (input output : List Bool) (reg : Option Bool) : machine.Cfg where
-  l := some phase
-  var := reg
-  stk | false => input | true => output
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a; cases b; congr
-
-private theorem scan_init (xs : List Bool) : scanning true xs [] none = initList machine xs := by
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_carry_nil (acc : List Bool) (reg : Option Bool) :
-    machine.step (scanning true [] acc reg) = some (haltList machine (true :: acc)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_carry_true (xs acc : List Bool) (reg : Option Bool) :
-    machine.step (scanning true (true :: xs) acc reg) = some (scanning true xs (false :: acc) (some true)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_carry_false (xs acc : List Bool) (reg : Option Bool) :
-    machine.step (scanning true (false :: xs) acc reg) = some (scanning false xs (true :: acc) (some false)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_copy_nil (acc : List Bool) (reg : Option Bool) :
-    machine.step (scanning false [] acc reg) = some (haltList machine acc) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_copy_cons (x : Bool) (xs acc : List Bool) (reg : Option Bool) :
-    machine.step (scanning false (x :: xs) acc reg) = some (scanning false xs (x :: acc) (some x)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-theorem run_copy (xs acc : List Bool) (reg : Option Bool) :
-    (flip Option.bind machine.step)^[xs.length + 1] (some (scanning false xs acc reg)) =
-      some (haltList machine (xs.reverse ++ acc)) := by
-  induction xs generalizing acc reg with
-  | nil =>
-    change machine.step (scanning false [] acc reg) = _
-    simpa using step_copy_nil acc reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind machine.step)^[xs.length + 1]
-      (machine.step (scanning false (x::xs) acc reg)) = _
-    rw [step_copy_cons, ih, List.reverse_cons, List.append_assoc]
-    rfl
-
-theorem run_carry (xs acc : List Bool) (reg : Option Bool) :
-    (flip Option.bind machine.step)^[xs.length + 1] (some (scanning true xs acc reg)) =
-      some (haltList machine ((increment xs).reverse ++ acc)) := by
-  induction xs generalizing acc reg with
-  | nil =>
-    change machine.step (scanning true [] acc reg) = some (haltList machine (true :: acc))
-    exact step_carry_nil acc reg
-  | cons x xs ih =>
-    cases x with
-    | false =>
-      rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-      change (flip Option.bind machine.step)^[xs.length + 1]
-        (machine.step (scanning true (false::xs) acc reg)) = _
-      rw [step_carry_false, run_copy]
-      simp [increment, List.reverse_cons, List.append_assoc]
-    | true =>
-      rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-      change (flip Option.bind machine.step)^[xs.length + 1]
-        (machine.step (scanning true (true::xs) acc reg)) = _
-      rw [step_carry_true, ih]
-      simp [increment, List.reverse_cons, List.append_assoc]
-
-def outputs (xs : List Bool) :
-    TM2OutputsInTime machine xs (some (increment xs).reverse) (xs.length + 1) where
-  steps := xs.length + 1
-  evals_in_steps := by
-    rw [← scan_init]
-    change (flip Option.bind machine.step)^[xs.length + 1] (some (scanning true xs [] none)) =
-      some (haltList machine (increment xs).reverse)
-    simpa only [List.append_nil] using run_carry xs [] none
-  steps_le_m := le_rfl
-
-noncomputable def carryCompute :
-    TM2ComputableInPolyTime (id : List Bool → List Bool) id (fun xs => (increment xs).reverse) where
-  tm := machine
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := X + 1
-  outputsFun xs := by
-    change TM2OutputsInTime machine (xs.map id) (some ((increment xs).reverse.map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
-    exact outputs xs
-
-noncomputable def compute :
-    TM2ComputableInPolyTime (id : List Bool → List Bool) id increment := by
-  have h := GraphIsoResearch.MachineComposition.compose carryCompute
-    (GraphIsoResearch.StreamTransferMachine.compute Bool)
-  simpa only [Function.comp_def, List.reverse_reverse] using h
-
-/-- The composed machine increments a canonical little-endian natural codeword,
-    including the empty representation of zero. -/
-noncomputable def computeNat :
-    TM2ComputableInPolyTime Computability.encodeNat Computability.encodeNat (fun n : ℕ => n+1) := by
-  refine { compute with outputsFun := ?_ }
-  intro n
-  simpa only [id_eq, increment_encode] using compute.outputsFun (Computability.encodeNat n)
-
-/-- Prepend the three low bits in one TM2 statement. -/
-def prefixMachine : FinTM2 where
-  K := Unit
-  k₀ := ()
-  k₁ := ()
-  Γ := fun _ => Bool
-  Λ := Unit
-  main := ()
-  σ := Unit
-  initialState := ()
-  m := fun _ => .push () (fun _ => true)
-    (.push () (fun _ => true) (.push () (fun _ => false) .halt))
-
-def prefixOutputs (xs : List Bool) :
-    TM2OutputsInTime prefixMachine xs (some ([false,true,true] ++ xs)) 1 where
-  steps := 1
-  evals_in_steps := by
-    change prefixMachine.step (initList prefixMachine xs) =
-      some (haltList prefixMachine ([false,true,true] ++ xs))
-    rfl
-  steps_le_m := le_rfl
-
-noncomputable def prefixCompute :
-    TM2ComputableInPolyTime (id : List Bool → List Bool) id (fun xs => [false,true,true] ++ xs) where
-  tm := prefixMachine
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := 1
-  outputsFun xs := by
-    change TM2OutputsInTime prefixMachine (xs.map id) (some (([false,true,true] ++ xs).map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_one]
-    exact prefixOutputs xs
-
-noncomputable def streamCompute :
-    TM2ComputableInPolyTime (id : List Bool → List Bool) id
-      (fun xs => [false,true,true] ++ increment xs) := by
-  have h := GraphIsoResearch.MachineComposition.compose compute prefixCompute
-  simpa only [Function.comp_def] using h
-
-/-- The complete machine transforms canonical natural codewords for n into
-    the canonical codeword for 8n+14, within a stated polynomial time. -/
-noncomputable def liftedNatCompute :
-    TM2ComputableInPolyTime Computability.encodeNat Computability.encodeNat (fun n : ℕ => 8*n+14) := by
-  refine { streamCompute with outputsFun := ?_ }
-  intro n
-  simpa only [id_eq, stream_header] using streamCompute.outputsFun (Computability.encodeNat n)
-
-end GraphIsoResearch.LiftHeaderMachine
-
-
-/- bundled LiftDelimiterMachine -/
-
-
-
-/-! A linear-time TM2 for the official self-delimiting word framing. -/
-
-namespace GraphIsoResearch.LiftDelimiterMachine
-
-open Turing Turing.TM2 Turing.MachineStacks Polynomial
-open OMA.S_wpc_graph_isomorphism_in_p (delimit delimit_length)
-
-private def run : Stmt (fun _ : Bool => Bool) Unit (Option Bool) :=
-  .pop false (fun _ bit => bit)
-    (.branch Option.isNone
-      (.push true (fun _ => false) .halt)
-      (.push true (fun _ => true)
-        (.push true (fun bit => bit.getD false) (.load (fun _ => none) (.goto (fun _ => ()))))))
-
-/-- Write the delimiter frame in reverse order on the second stack. -/
-def rawMachine : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun _ => Bool
-  Λ := Unit
-  main := ()
-  σ := Option Bool
-  initialState := none
-  m := fun _ => run
-
-private def scan (xs acc : List Bool) : rawMachine.Cfg where
-  l := some ()
-  var := none
-  stk
-    | false => xs
-    | true => acc
-
-private theorem cfg_eq {a b : rawMachine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-private theorem scan_init (xs : List Bool) : scan xs [] = initList rawMachine xs := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem scan_nil (acc : List Bool) :
-    rawMachine.step (scan [] acc) = some (haltList rawMachine (false :: acc)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem scan_cons (b : Bool) (xs acc : List Bool) :
-    rawMachine.step (scan (b :: xs) acc) = some (scan xs (b :: true :: acc)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem scan_run (xs acc : List Bool) :
-    (flip Option.bind rawMachine.step)^[xs.length + 1] (some (scan xs acc)) =
-      some (haltList rawMachine ((delimit xs).reverse ++ acc)) := by
-  induction xs generalizing acc with
-  | nil =>
-    change rawMachine.step (scan [] acc) = _
-    exact scan_nil acc
-  | cons b xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind rawMachine.step)^[xs.length + 1]
-      (rawMachine.step (scan (b :: xs) acc)) = _
-    rw [scan_cons, ih]
-    simp only [delimit, List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append]
-
-/-- The reversed frame costs one step per input bit and one terminator step. -/
-def rawOutputs (xs : List Bool) :
-    TM2OutputsInTime rawMachine xs (some (delimit xs).reverse) (xs.length + 1) where
-  steps := xs.length + 1
-  evals_in_steps := by
-    rw [← scan_init]
-    change (flip Option.bind rawMachine.step)^[xs.length + 1] (some (scan xs [])) =
-      some (haltList rawMachine (delimit xs).reverse)
-    simpa only [List.append_nil] using scan_run xs []
-  steps_le_m := le_rfl
-
-private abbrev reverseMachine := StreamTransferMachine.machine Bool
-
-private def bridge : rawMachine.Γ rawMachine.k₁ ≃ reverseMachine.Γ reverseMachine.k₀ :=
-  Equiv.refl Bool
-
-/-- Feed the reversed frame directly into the verified reversal machine. -/
-noncomputable def machine : FinTM2 :=
-  MachineComposition.machine rawMachine reverseMachine bridge
-
-noncomputable def inputAlphabet : machine.Γ machine.k₀ ≃ Bool :=
-  (leftAlphabet rawMachine reverseMachine rawMachine.k₀).symm
-
-noncomputable def outputAlphabet : machine.Γ machine.k₁ ≃ Bool :=
-  (rightAlphabet rawMachine reverseMachine bridge reverseMachine.k₁).symm
-
-/-- The two streaming passes, including the two terminating steps, take
-at most three times the input length plus three steps. -/
-noncomputable def outputs (xs : List Bool) :
-    TM2OutputsInTime machine (xs.map inputAlphabet.invFun)
-      (some ((delimit xs).map outputAlphabet.invFun)) (3 * xs.length + 3) := by
-  have reverseRun : TM2OutputsInTime reverseMachine ((delimit xs).reverse.map bridge)
-      (some (delimit xs)) ((delimit xs).length + 1) := by
-    change TM2OutputsInTime reverseMachine ((delimit xs).reverse.map id)
-      (some (delimit xs)) ((delimit xs).length + 1)
-    rw (config := { transparency := .default }) [List.map_id]
-    simpa only [List.reverse_reverse, List.length_reverse]
-      using StreamTransferMachine.outputs Bool (delimit xs).reverse
-  have combined := MachineComposition.outputs rawMachine reverseMachine bridge
-    (rawOutputs xs) reverseRun
-  have clock : (delimit xs).length + 1 + (xs.length + 1) = 3 * xs.length + 3 := by
-    rw [delimit_length]
-    omega
-  change TM2OutputsInTime (MachineComposition.machine rawMachine reverseMachine bridge)
-    (xs.map (leftAlphabet rawMachine reverseMachine rawMachine.k₀))
-    (some ((delimit xs).map (rightAlphabet rawMachine reverseMachine bridge reverseMachine.k₁)))
-    (3 * xs.length + 3)
-  simpa only [clock] using combined
-
-/-- The executable TM2 computes the official delimiter function in linear time. -/
-noncomputable def compute : TM2ComputableInPolyTime (id : List Bool → List Bool) id delimit where
-  tm := machine
-  inputAlphabet := inputAlphabet
-  outputAlphabet := outputAlphabet
-  time := C 3 * X + C 3
-  outputsFun xs := by
-    simpa only [id, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-      using outputs xs
-
-end GraphIsoResearch.LiftDelimiterMachine
-
-
-/- bundled LiftUnframeMachine -/
-
-
-
-/-! A streaming parser for the official self-delimiting Bool framing. -/
-
-namespace GraphIsoResearch.LiftUnframeMachine
-
-open Turing Turing.TM2 Turing.MachineStacks Polynomial
-open OMA.S_wpc_graph_isomorphism_in_p (delimit delimit_length)
-
-private def clearHalt : Stmt (fun _ : Bool => Bool) Unit (Option Bool) :=
-  .load (fun _ => none) .halt
-
-private def run : Stmt (fun _ : Bool => Bool) Unit (Option Bool) :=
-  .pop false (fun _ bit => bit)
-    (.branch (fun marker => marker.getD false)
-      (.pop false (fun _ bit => bit)
-        (.branch Option.isNone
-          clearHalt
-          (.push true (fun bit => bit.getD false) (.load (fun _ => none) (.goto (fun _ => ()))))))
-      clearHalt)
-
-/-- Parse a framed field onto the output stack in reverse order. -/
-def rawMachine : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun _ => Bool
-  Λ := Unit
-  main := ()
-  σ := Option Bool
-  initialState := none
-  m := fun _ => run
-
-/-- A running parser with a remaining input stream and an existing output buffer. -/
-def scanning (input output : List Bool) : rawMachine.Cfg where
-  l := some ()
-  var := none
-  stk
-    | false => input
-    | true => output
-
-/-- Stopped at a field boundary, with the remaining suffix still available. -/
-def stopped (input output : List Bool) : rawMachine.Cfg where
-  l := none
-  var := none
-  stk
-    | false => input
-    | true => output
-
-private theorem cfg_eq {a b : rawMachine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-private theorem scan_init (xs : List Bool) : scanning xs [] = initList rawMachine xs := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem stopped_halt (ys : List Bool) : stopped [] ys = haltList rawMachine ys := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem step_marker (b : Bool) (tail acc : List Bool) :
-    rawMachine.step (scanning (true :: b :: tail) acc) =
-      some (scanning tail (b :: acc)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-private theorem step_terminator (tail acc : List Bool) :
-    rawMachine.step (scanning (false :: tail) acc) = some (stopped tail acc) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    cases k <;> rfl
-
-/-- The parser consumes precisely one frame. It stops at the terminator,
-leaves the suffix untouched, and prepends the reversed field to the buffer. -/
-theorem run_scanning (field suffix acc : List Bool) :
-    (flip Option.bind rawMachine.step)^[field.length + 1]
-        (some (scanning (delimit field ++ suffix) acc)) =
-      some (stopped suffix (field.reverse ++ acc)) := by
-  induction field generalizing acc with
-  | nil =>
-    change rawMachine.step (scanning (false :: suffix) acc) = _
-    exact step_terminator suffix acc
-  | cons b field ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind rawMachine.step)^[field.length + 1]
-      (rawMachine.step (scanning (true :: b :: (delimit field ++ suffix)) acc)) = _
-    rw [step_marker, ih]
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-
-/-- When there is no suffix, the parser reaches a standard halt configuration. -/
-def rawOutputs (field : List Bool) :
-    TM2OutputsInTime rawMachine (delimit field) (some field.reverse) (field.length + 1) where
-  steps := field.length + 1
-  evals_in_steps := by
-    rw [← scan_init]
-    change (flip Option.bind rawMachine.step)^[field.length + 1]
-      (some (scanning (delimit field) [])) = some (haltList rawMachine field.reverse)
-    simpa only [List.append_nil, stopped_halt] using run_scanning field [] []
-  steps_le_m := le_rfl
-
-private abbrev reverseMachine := StreamTransferMachine.machine Bool
-
-private def bridge : rawMachine.Γ rawMachine.k₁ ≃ reverseMachine.Γ reverseMachine.k₀ :=
-  Equiv.refl Bool
-
-/-- Strip the frame and reverse the buffer to restore the original order. -/
-noncomputable def machine : FinTM2 :=
-  MachineComposition.machine rawMachine reverseMachine bridge
-
-noncomputable def inputAlphabet : machine.Γ machine.k₀ ≃ Bool :=
-  (leftAlphabet rawMachine reverseMachine rawMachine.k₀).symm
-
-noncomputable def outputAlphabet : machine.Γ machine.k₁ ≃ Bool :=
-  (rightAlphabet rawMachine reverseMachine bridge reverseMachine.k₁).symm
-
-/-- The two passes take at most two times the field length plus two steps. -/
-noncomputable def outputs (field : List Bool) :
-    TM2OutputsInTime machine ((delimit field).map inputAlphabet.invFun)
-      (some (field.map outputAlphabet.invFun)) (2 * field.length + 2) := by
-  have reverseRun : TM2OutputsInTime reverseMachine (field.reverse.map bridge)
-      (some field) (field.length + 1) := by
-    change TM2OutputsInTime reverseMachine (field.reverse.map id) (some field) (field.length + 1)
-    rw (config := { transparency := .default }) [List.map_id]
-    simpa only [List.reverse_reverse, List.length_reverse]
-      using StreamTransferMachine.outputs Bool field.reverse
-  have combined := MachineComposition.outputs rawMachine reverseMachine bridge
-    (rawOutputs field) reverseRun
-  have clock : field.length + 1 + (field.length + 1) = 2 * field.length + 2 := by omega
-  change TM2OutputsInTime (MachineComposition.machine rawMachine reverseMachine bridge)
-    ((delimit field).map (leftAlphabet rawMachine reverseMachine rawMachine.k₀))
-    (some (field.map (rightAlphabet rawMachine reverseMachine bridge reverseMachine.k₁)))
-    (2 * field.length + 2)
-  simpa only [clock] using combined
-
-/-- Decode a well-framed word in time linear in its encoded length. -/
-noncomputable def compute :
-    TM2ComputableInPolyTime delimit (id : List Bool → List Bool) id where
-  tm := machine
-  inputAlphabet := inputAlphabet
-  outputAlphabet := outputAlphabet
-  time := X + 1
-  outputsFun field := by
-    simp only [id, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one, delimit_length]
-    have clock : 2 * field.length + 1 + 1 = 2 * field.length + 2 := by omega
-    rw [clock]
-    exact outputs field
-
-end GraphIsoResearch.LiftUnframeMachine
-
-
-/- bundled LiftFramedHeader -/
-
-
-
-
-namespace GraphIsoResearch.LiftFramedHeader
-
-open GraphIsoResearch OMA.S_wpc_graph_isomorphism_in_p
-open Turing
-
-def sizeField (n : ℕ) := delimit (Computability.encodeNat n)
-
-/-- A composite machine on the actual self-delimited order field. -/
-noncomputable def compute :
-    TM2ComputableInPolyTime sizeField sizeField (fun n : ℕ => 8*n+14) := by
-  let unframe : TM2ComputableInPolyTime sizeField id Computability.encodeNat :=
-    { LiftUnframeMachine.compute with outputsFun := fun n =>
-        LiftUnframeMachine.compute.outputsFun (Computability.encodeNat n) }
-  let resize := MachineComposition.compose unframe LiftHeaderMachine.streamCompute
-  let reframe := MachineComposition.compose resize LiftDelimiterMachine.compute
-  refine { reframe with outputsFun := ?_ }
-  intro n
-  simpa only [Function.comp_def, LiftHeader.stream_header, sizeField, id_eq] using reframe.outputsFun n
-
-/-- Within an encoded graph the delimiter parser consumes just the size header,
-leaving the full adjacency matrix followed by any caller-supplied suffix. -/
-theorem scan_graph (g : FiniteGraph) (suffix acc : List Bool) :
-    (flip Option.bind LiftUnframeMachine.rawMachine.step)^[(Computability.encodeNat g.n).length+1]
-      (some (LiftUnframeMachine.scanning (encodeGraph g ++ suffix) acc)) =
-      some (LiftUnframeMachine.stopped (adjBits g ++ suffix)
-        ((Computability.encodeNat g.n).reverse ++ acc)) := by
-  simpa only [encodeGraph, List.append_assoc] using
-    LiftUnframeMachine.run_scanning (Computability.encodeNat g.n) (adjBits g ++ suffix) acc
-
-end GraphIsoResearch.LiftFramedHeader
-
-
-/- bundled LiftGraphStart -/
-
-
-namespace GraphIsoResearch.LiftGraphStart
-
-open Turing Turing.TM2 OMA.S_wpc_graph_isomorphism_in_p
-
-private abbrev Code := Stmt (fun _ : Fin 3 => Bool) (Fin 3) Bool
-private def pushBit (b : Bool) (next : Code) : Code :=
-  .push 2 (fun _ => true) (.push 2 (fun _ => b) next)
-
-private def finish : Code := .push 2 (fun _ => false) (.load (fun _ => false) .halt)
-private def resume (carry : Bool) : Code := .goto (fun _ => if carry then 1 else 2)
-
-private def scanCode (carry : Bool) : Code :=
-  .pop 0 (fun _ => (·.getD false))
-    (.branch id
-      (.pop 0 (fun _ => (·.getD false)) (.push 1 id
-        (if carry then .branch id (pushBit false (resume true)) (pushBit true (resume false))
-         else .push 2 (fun _ => true) (.push 2 id (resume false)))))
-      (if carry then pushBit true finish else finish))
-
-/-- The input, saved most-significant-first order, and reversed output use
-three stacks. Reading the order also writes the revised self-delimited header. -/
-def machine : FinTM2 where
-  K := Fin 3
-  k₀ := 0
-  k₁ := 2
-  Γ := fun _ => Bool
-  Λ := Fin 3
-  main := 0
-  σ := Bool
-  initialState := false
-  m label := match label.val with
-    | 0 => pushBit false (pushBit true (pushBit true (resume true)))
-    | 1 => scanCode true
-    | _ => scanCode false
-
-def cfg (label : Option (Fin 3)) (reg : Bool) (source digits output : List Bool) : machine.Cfg where
-  l := label
-  var := reg
-  stk i := match i.val with
-    | 0 => source
-    | 1 => digits
-    | _ => output
-
-private theorem cfg_ext {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : ∀ i, a.stk i = b.stk i) : a = b := by
-  cases a; cases b
-  congr
-  exact funext hs
-
-private def label (carry : Bool) : Fin 3 := if carry then 1 else 2
-private theorem step_cons (carry b reg : Bool) (xs tail digits out : List Bool) :
-    machine.step (cfg (some (label carry)) reg (delimit (b::xs) ++ tail) digits out) =
-      some (cfg (some (label (carry && b))) b (delimit xs ++ tail) (b::digits)
-        ((if carry then !b else b)::true::out)) := by
-  cases carry <;> cases b <;> apply congrArg some <;>
-    apply cfg_ext <;> try rfl
-  all_goals intro i; change Fin 3 at i; fin_cases i <;> rfl
-
-private theorem step_nil (carry reg : Bool) (tail digits out : List Bool) :
-    machine.step (cfg (some (label carry)) reg (delimit [] ++ tail) digits out) =
-      some (cfg none false tail digits (false::(if carry then true::true::out else out))) := by
-  cases carry <;> apply congrArg some <;>
-    apply cfg_ext <;> try rfl
-  all_goals intro i; change Fin 3 at i; fin_cases i <;> rfl
-
-private def addCarry (carry : Bool) (xs : List Bool) := if carry then LiftHeader.increment xs else xs
-
-theorem scan (xs : List Bool) (carry reg : Bool) (tail digits out : List Bool) :
-    (flip Option.bind machine.step)^[xs.length+1]
-      (some (cfg (some (label carry)) reg (delimit xs ++ tail) digits out)) =
-    some (cfg none false tail (xs.reverse ++ digits) ((delimit (addCarry carry xs)).reverse ++ out)) := by
-  induction xs generalizing carry reg digits out with
-  | nil =>
-    cases carry <;> exact step_nil _ _ _ _ _
-  | cons b xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    simp only [flip, Option.bind_some]
-    rw [step_cons, ih]
-    cases carry <;> cases b <;> simp [addCarry, LiftHeader.increment, delimit, List.append_assoc]
-
-/-- One traversal of an official graph header saves its reversed input order,
-builds the enlarged header on the output buffer, and exposes its matrix. -/
-theorem run_graph (g : FiniteGraph) (tail digits out : List Bool) :
-    (flip Option.bind machine.step)^[(Computability.encodeNat g.n).length+2]
-      (some (cfg (some 0) false (encodeGraph g ++ tail) digits out)) =
-    some (cfg none false (adjBits g ++ tail) ((Computability.encodeNat g.n).reverse ++ digits)
-      ((delimit (Computability.encodeNat (8*g.n+14))).reverse ++ out)) := by
-  let xs := Computability.encodeNat g.n
-  have start : machine.step (cfg (some 0) false (encodeGraph g ++ tail) digits out) =
-      some (cfg (some (label true)) false (delimit xs ++ (adjBits g ++ tail)) digits
-        ([true,true,true,true,false,true] ++ out)) := by
-    rw [encodeGraph, List.append_assoc]
-    apply congrArg some
-    apply cfg_ext <;> try rfl
-    intro i; change Fin 3 at i; fin_cases i <;> rfl
-  rw [show (Computability.encodeNat g.n).length+2 = (xs.length+1)+1 from rfl,
-    Function.iterate_succ_apply]
-  simp only [flip, Option.bind_some]
-  rw [start, scan, ← LiftHeader.stream_header]
-  simp [addCarry, xs, delimit, List.append_assoc]
-
-end GraphIsoResearch.LiftGraphStart
-
-
-/- bundled LiftCounterMachine -/
-
-
-
-/-! A binary-to-unary TM2 with a clock linear in the decoded integer.
-The clock is output-sensitive, rather than polynomial in the header length alone. -/
-
-namespace GraphIsoResearch.LiftCounterMachine
-
-open Turing Turing.TM2 Turing.MachineStacks
-open Computability
-
-def bit (b : Bool) : ℕ := if b then 1 else 0
-
-/-- Evaluate a most-significant-bit-first word starting with a unary counter. -/
-def value : List Bool → ℕ → ℕ
-  | [], a => a
-  | b :: bs, a => value bs (2 * a + bit b)
-
-private theorem value_append (xs ys : List Bool) (a : ℕ) :
-    value (xs ++ ys) a = value ys (value xs a) := by
-  induction xs generalizing a with
-  | nil => rfl
-  | cons b bs ih => exact ih (2 * a + bit b)
-
-private theorem value_pos (p : PosNum) : value (encodePosNum p).reverse 0 = (p : ℕ) := by
-  induction p with
-  | one => rfl
-  | bit0 p ih =>
-    rw [encodePosNum, List.reverse_cons, value_append, ih, PosNum.cast_bit0]
-    change 2 * (p : ℕ) + 0 = (p : ℕ) + p
-    omega
-  | bit1 p ih =>
-    rw [encodePosNum, List.reverse_cons, value_append, ih, PosNum.cast_bit1]
-    change 2 * (p : ℕ) + 1 = (p : ℕ) + p + 1
-    omega
-
-theorem value_encodeNat (n : ℕ) : value (encodeNat n).reverse 0 = n := by
-  rw [← Num.to_of_nat n]
-  unfold encodeNat
-  conv_lhs => rw [Num.of_to_nat]
-  cases (n : Num) with
-  | zero => rfl
-  | pos p => exact value_pos p
-
-private theorem length_pos (p : PosNum) : (encodePosNum p).length ≤ (p : ℕ) := by
-  induction p with
-  | one => decide
-  | bit0 p ih =>
-    rw [encodePosNum, List.length_cons, PosNum.cast_bit0]
-    have hp := PosNum.to_nat_pos p
-    omega
-  | bit1 p ih =>
-    rw [encodePosNum, List.length_cons, PosNum.cast_bit1]
-    omega
-
-theorem length_encodeNat_le (n : ℕ) : (encodeNat n).length ≤ n := by
-  rw [← Num.to_of_nat n]
-  unfold encodeNat
-  conv_lhs => rw [Num.of_to_nat]
-  cases (n : Num) with
-  | zero => decide
-  | pos p => exact length_pos p
-
-private def alphabet : Option Bool → Type
-  | none => Bool
-  | some _ => Unit
-
-private abbrev Stmt' := Stmt alphabet (Option Bool) (Bool × Bool)
-
-private def read : Stmt' :=
-  .pop none (fun _ b => (b.getD false, b.isNone))
-    (.branch Prod.snd (.load (fun _ => (false, false)) .halt) (.goto (fun _ => some false)))
-
-private def double : Stmt' :=
-  .pop (some false) (fun r x => (r.1, x.isNone))
-    (.branch Prod.snd
-      (.branch Prod.fst
-        (.push (some true) (fun _ => ()) (.load (fun _ => (false, false)) (.goto (fun _ => some true))))
-        (.load (fun _ => (false, false)) (.goto (fun _ => some true))))
-      (.push (some true) (fun _ => ())
-        (.push (some true) (fun _ => ()) (.goto (fun _ => some false)))))
-
-private def copy : Stmt' :=
-  .pop (some true) (fun _ x => (false, x.isNone))
-    (.branch Prod.snd (.load (fun _ => (false, false)) (.goto (fun _ => none)))
-      (.push (some false) (fun _ => ()) (.goto (fun _ => some true))))
-
-/-- One binary input stack and two unary work stacks. -/
-def msbMachine : FinTM2 where
-  K := Option Bool
-  k₀ := none
-  k₁ := some false
-  Γ := alphabet
-  Λ := Option Bool
-  main := none
-  σ := Bool × Bool
-  initialState := (false, false)
-  Γk₀Fin := inferInstanceAs (Fintype Bool)
-  m
-    | none => read
-    | some false => double
-    | some true => copy
-
-/-- A configuration with a saved input suffix and two unary counters. -/
-def phase (pc : Option Bool) (savedBit : Bool) (xs : List Bool) (count scratch : ℕ) :
-    msbMachine.Cfg where
-  l := some pc
-  var := (savedBit, false)
-  stk
-    | none => xs
-    | some false => List.replicate count ()
-    | some true => List.replicate scratch ()
-
-private theorem cfg_eq {a b : msbMachine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-private theorem read_cons (b : Bool) (rest : List Bool) (count : ℕ) :
-    msbMachine.step (phase none false (b :: rest) count 0) =
-      some (phase (some false) b rest count 0) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-private theorem read_nil (count : ℕ) :
-    msbMachine.step (phase none false [] count 0) =
-      some (haltList msbMachine (List.replicate count ())) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-private theorem double_cons (b : Bool) (rest : List Bool) (count scratch : ℕ) :
-    msbMachine.step (phase (some false) b rest (count + 1) scratch) =
-      some (phase (some false) b rest count (scratch + 2)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-private theorem double_nil (b : Bool) (rest : List Bool) (scratch : ℕ) :
-    msbMachine.step (phase (some false) b rest 0 scratch) =
-      some (phase (some true) false rest 0 (scratch + bit b)) := by
-  cases b <;> apply congrArg some <;> apply cfg_eq
-  all_goals first | rfl | (funext k; cases k <;> first | rfl | (rename_i k; cases k <;> rfl))
-
-private theorem copy_cons (rest : List Bool) (count scratch : ℕ) :
-    msbMachine.step (phase (some true) false rest count (scratch + 1)) =
-      some (phase (some true) false rest (count + 1) scratch) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-private theorem copy_nil (rest : List Bool) (count : ℕ) :
-    msbMachine.step (phase (some true) false rest count 0) =
-      some (phase none false rest count 0) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-private abbrev step := flip Option.bind msbMachine.step
-
-/-- The doubling phase preserves the saved input suffix and accumulates twice
-the original unary count, plus the saved bit, on the scratch stack. -/
-theorem doubling (b : Bool) (rest : List Bool) (count scratch : ℕ) :
-    step^[count + 1] (some (phase (some false) b rest count scratch)) =
-      some (phase (some true) false rest 0 (scratch + 2 * count + bit b)) := by
-  induction count generalizing scratch with
-  | zero =>
-    change msbMachine.step (phase (some false) b rest 0 scratch) = _
-    simpa only [Nat.mul_zero, Nat.add_zero] using double_nil b rest scratch
-  | succ count ih =>
-    rw [Nat.add_succ, Function.iterate_succ_apply]
-    change step^[count + 1] (msbMachine.step (phase (some false) b rest (count + 1) scratch)) = _
-    rw [double_cons, ih]
-    have h : (scratch + 2) + 2 * count + bit b = scratch + 2 * (count + 1) + bit b := by omega
-    rw [h]
-
-/-- Return the scratch markers to the counter, without touching the input. -/
-theorem copying (rest : List Bool) (count scratch : ℕ) :
-    step^[scratch + 1] (some (phase (some true) false rest count scratch)) =
-      some (phase none false rest (count + scratch) 0) := by
-  induction scratch generalizing count with
-  | zero =>
-    change msbMachine.step (phase (some true) false rest count 0) = _
-    exact copy_nil rest count
-  | succ scratch ih =>
-    rw [Nat.add_succ, Function.iterate_succ_apply]
-    change step^[scratch + 1] (msbMachine.step (phase (some true) false rest count (scratch + 1))) = _
-    rw [copy_cons, ih]
-    have h : count + 1 + scratch = count + (scratch + 1) := by omega
-    rw [h]
-
-/-- The exact clock for the most-significant-bit-first reader. -/
-def clock : List Bool → ℕ → ℕ
-  | [], _ => 1
-  | b :: bs, a => clock bs (2 * a + bit b) + ((2 * a + bit b + 1) + ((a + 1) + 1))
-
-theorem clock_bound (xs : List Bool) (a : ℕ) :
-    clock xs a + 3 * a ≤ 3 * value xs a + 3 * xs.length + 1 := by
-  induction xs generalizing a with
-  | nil => simp [clock, value, Nat.add_comm]
-  | cons b bs ih =>
-    have h := ih (2 * a + bit b)
-    simp only [clock, value, List.length_cons]
-    omega
-
-theorem msbRun (xs : List Bool) (a : ℕ) :
-    step^[clock xs a] (some (phase none false xs a 0)) =
-      some (haltList msbMachine (List.replicate (value xs a) ())) := by
-  induction xs generalizing a with
-  | nil => exact read_nil a
-  | cons b bs ih =>
-    rw [clock, value]
-    rw (config := { transparency := .default })
-      [Function.iterate_add_apply step (clock bs (2 * a + bit b)) _,
-       Function.iterate_add_apply step (2 * a + bit b + 1) ((a + 1) + 1),
-       Function.iterate_add_apply step (a + 1) 1]
-    change step^[clock bs (2 * a + bit b)] (step^[2 * a + bit b + 1]
-      (step^[a + 1] (msbMachine.step (phase none false (b :: bs) a 0)))) = _
-    rw [read_cons, doubling, Nat.zero_add, copying, Nat.zero_add, ih]
-
-private theorem phase_init (xs : List Bool) : phase none false xs 0 0 = initList msbMachine xs := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    rcases k with (_ | k)
-    · rfl
-    · cases k <;> rfl
-
-def msbOutputs (xs : List Bool) :
-    TM2OutputsInTime msbMachine xs (some (List.replicate (value xs 0) ())) (clock xs 0) where
-  steps := clock xs 0
-  evals_in_steps := by
-    rw [← phase_init]
-    exact msbRun xs 0
-  steps_le_m := le_rfl
-
-private abbrev reverseMachine := StreamTransferMachine.machine Bool
-
-private def bridge : reverseMachine.Γ reverseMachine.k₁ ≃ msbMachine.Γ msbMachine.k₀ :=
-  Equiv.refl Bool
-
-/-- First reverse the canonical little-endian header, then count it in unary. -/
-noncomputable def machine : FinTM2 := MachineComposition.machine reverseMachine msbMachine bridge
-
-noncomputable def inputAlphabet : machine.Γ machine.k₀ ≃ Bool :=
-  (leftAlphabet reverseMachine msbMachine reverseMachine.k₀).symm
-
-noncomputable def outputAlphabet : machine.Γ machine.k₁ ≃ Unit :=
-  (rightAlphabet reverseMachine msbMachine bridge msbMachine.k₁).symm
-
-/-- The complete binary-to-unary run has an output-sensitive bound of
-seven times the decoded value plus two. -/
-noncomputable def outputs (n : ℕ) :
-    TM2OutputsInTime machine ((encodeNat n).map inputAlphabet.invFun)
-      (some ((List.replicate n ()).map outputAlphabet.invFun)) (7 * n + 2) := by
-  have readRun : TM2OutputsInTime msbMachine ((encodeNat n).reverse.map bridge)
-      (some (List.replicate n ())) (clock (encodeNat n).reverse 0) := by
-    change TM2OutputsInTime msbMachine ((encodeNat n).reverse.map id)
-      (some (List.replicate n ())) (clock (encodeNat n).reverse 0)
-    rw (config := { transparency := .default }) [List.map_id]
-    simpa only [value_encodeNat] using msbOutputs (encodeNat n).reverse
-  have run := MachineComposition.outputs reverseMachine msbMachine bridge
-    (StreamTransferMachine.outputs Bool (encodeNat n)) readRun
-  have bound := clock_bound (encodeNat n).reverse 0
-  simp only [value_encodeNat, List.length_reverse, Nat.mul_zero, Nat.add_zero] at bound
-  have lengthBound := length_encodeNat_le n
-  refine ⟨run.toEvalsTo, run.steps_le_m.trans ?_⟩
-  omega
-
-end GraphIsoResearch.LiftCounterMachine
-
-
-/- bundled LiftGraphCount -/
-
-
-
-
-namespace GraphIsoResearch.LiftGraphCount
-
-open Turing Turing.TM2 MachinePorts GraphIsomorphismResearch.MachineSimulation
-open OMA.S_wpc_graph_isomorphism_in_p
-
-private abbrev Head := LiftGraphStart.machine
-private abbrev Count := LiftCounterMachine.msbMachine
-private abbrev Key := Fin 3 ⊕ Bool
-private abbrev Labels := Fin 3 ⊕ Option Bool
-private def alphabet : Key → Type
-  | .inl _ => Bool
-  | .inr _ => Unit
-
-private def headPort : Ports Head.Γ alphabet where
-  index := Function.Embedding.inl
-  symbol _ := Equiv.refl _
-
-private def countIndex : Option Bool → Key
-  | none => .inl 1
-  | some b => .inr b
-
-private def countPort : Ports Count.Γ alphabet where
-  index := ⟨countIndex, by intro a b h; cases a <;> cases b <;> simp_all [countIndex] <;> rfl⟩
-  symbol k := by cases k <;> exact Equiv.refl _
-
-private noncomputable def headContext (saved : ∀ i, List (alphabet i)) :
-    Context Head.Γ alphabet Head.Λ Labels Head.σ (Bool × Bool) :=
-  headPort.context saved Function.Embedding.inl (some (.inr none))
-    (fun b => (b,false)) Prod.fst (fun _ b => (b,false)) (fun _ => rfl) (fun _ _ => rfl)
-
-private noncomputable def countContext (saved : ∀ i, List (alphabet i)) :
-    Context Count.Γ alphabet Count.Λ Labels Count.σ (Bool × Bool) :=
-  countPort.context saved Function.Embedding.inr none id id (fun _ b => b)
-    (fun _ => rfl) (fun _ _ => rfl)
-
-noncomputable def machine : FinTM2 where
-  K := Key
-  k₀ := .inl 0
-  k₁ := .inr false
-  Γ := alphabet
-  Λ := Labels
-  main := .inl 0
-  σ := Bool × Bool
-  initialState := (false,false)
-  Γk₀Fin := inferInstanceAs (Fintype Bool)
-  m := Sum.elim (fun l => (headContext (fun _ => [])).compile (Head.m l))
-    (fun l => (countContext (fun _ => [])).compile (Count.m l))
-
-private def savedMatrix (matrix output : List Bool) : ∀ i, List (alphabet i)
-  | .inl i => match i.val with | 0 => matrix | 2 => output | _ => []
-  | .inr _ => []
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by cases a; cases b; congr
-
-private theorem splice (bits matrix output : List Bool) :
-    (headContext (fun _ => [])).cfg (LiftGraphStart.cfg none false matrix bits output) =
-      (countContext (savedMatrix matrix output)).cfg (LiftCounterMachine.phase none false bits 0 0) := by
-  refine cfg_eq (a := (headContext (fun _ => [])).cfg _) (b := (countContext _).cfg _) ?_ ?_ ?_
-  · rfl
-  · rfl
-  funext j
-  change headPort.install _ (fun _ => []) j = countPort.install _ (savedMatrix matrix output) j
-  have notCount (i : Fin 3) (h : i ≠ 1) : ¬∃ k, countPort.index k = Sum.inl i := by
-    rintro ⟨k,hk⟩
-    change countIndex k = Sum.inl i at hk
-    cases k <;> simp_all [countIndex]
-  cases j with
-  | inl i =>
-    rw (config := {transparency := .default}) [show Sum.inl i = headPort.index i from rfl, headPort.at_port]
-    by_cases eq : i = 1
-    · subst i
-      change _ = countPort.install _ _ (countPort.index none)
-      rw (config := {transparency := .default}) [countPort.at_port]
-      rfl
-    · rw (config := {transparency := .default}) [countPort.off_port _ _ _ (notCount i eq)]
-      fin_cases i
-      · exact List.map_id matrix
-      · exact (eq rfl).elim
-      · exact List.map_id output
-  | inr b =>
-    rw [headPort.off_port _ _ _ (by rintro ⟨k,h⟩; cases h)]
-    change _ = countPort.install _ _ (countPort.index (some b))
-    rw (config := {transparency := .default}) [countPort.at_port]
-    cases b <;> rfl
-
-/-- The graph header and binary counter execute on one finite machine. Its
-matrix tail and reversed resized header are live across the counter call. -/
-theorem run (g : FiniteGraph) (suffix prior : List Bool) :
-    let bits := Computability.encodeNat g.n
-    let matrix := adjBits g ++ suffix
-    let output := (delimit (Computability.encodeNat (8*g.n+14))).reverse ++ prior
-    (flip Option.bind machine.step)^[LiftCounterMachine.clock bits.reverse 0 + (bits.length+2)]
-      (some ((headContext (fun _ => [])).cfg
-        (LiftGraphStart.cfg (some 0) false (encodeGraph g ++ suffix) [] prior))) =
-      some ((countContext (savedMatrix matrix output)).cfg
-        (haltList Count (List.replicate g.n ()))) := by
-  dsimp only
-  rw [Function.iterate_add_apply]
-  have a := iterate_some (headContext (fun _ => [])).cfg
-    (g := machine.step) (fun {_ _} h => (headContext (fun _ => [])).simulate_step
-      (M' := machine.m) (fun _ => rfl) h) _ (LiftGraphStart.run_graph g suffix [] prior)
-  rw (config := { transparency := .default }) [a, List.append_nil, splice]
-  let ctx := countContext (savedMatrix (adjBits g ++ suffix)
-    ((delimit (Computability.encodeNat (8*g.n+14))).reverse ++ prior))
-  have code (l : Count.Λ) : machine.m (ctx.label l) = ctx.compile (Count.m l) :=
-    countPort.compile_saved _ _ _ _ _ _ _ _ _ _
-  have b := iterate_some ctx.cfg (g := machine.step)
-    (fun {_ _} h => ctx.simulate_step code h) _
-    (LiftCounterMachine.msbRun (Computability.encodeNat g.n).reverse 0)
-  rw (config := {transparency := .default}) [LiftCounterMachine.value_encodeNat] at b
-  exact b
-
-def headerOutput (g : FiniteGraph) :=
-  (delimit (Computability.encodeNat (8*g.n+14))).reverse
-
-noncomputable def bank (g : FiniteGraph) (suffix prior : List Bool) : MachineStacks.Stacks machine.Γ :=
-  (countContext (savedMatrix (adjBits g ++ suffix) (headerOutput g ++ prior))).embedStacks
-    (haltList Count (List.replicate g.n ())).stk
-
-theorem unary_bank (g : FiniteGraph) (suffix prior : List Bool) :
-    bank g suffix prior machine.k₁ = List.replicate g.n () := by
-  change countPort.install _ _ (countPort.index (some false)) = _
-  rw (config := {transparency := .default}) [countPort.at_port]
-  exact List.map_id (List.replicate g.n ())
-
-/-- Contents of all five physical stacks after converting the header. -/
-theorem bank_exact (g : FiniteGraph) (suffix prior : List Bool) :
-    bank g suffix prior = fun k => match k with
-      | .inl i => match i.val with
-        | 0 => adjBits g ++ suffix
-        | 1 => []
-        | _ => headerOutput g ++ prior
-      | .inr false => List.replicate g.n ()
-      | .inr true => [] := by
-  funext j
-  change countPort.install _ _ j = _
-  rcases j with i|b
-  · change Fin 3 at i
-    fin_cases i
-    · rw (config := {transparency := .default}) [countPort.off_port _ _ _ (by
-        rintro ⟨k,h⟩; change countIndex k = Sum.inl 0 at h; cases k <;> contradiction)]
-      rfl
-    · change countPort.install _ _ (countPort.index none) = _
-      rw (config := {transparency := .default}) [countPort.at_port]
-      rfl
-    · rw (config := {transparency := .default}) [countPort.off_port _ _ _ (by
-        rintro ⟨k,h⟩; change countIndex k = Sum.inl 2 at h; cases k <;> contradiction)]
-      rfl
-  · cases b
-    · exact unary_bank g suffix prior
-    · change countPort.install _ _ (countPort.index (some true)) = _
-      rw (config := {transparency := .default}) [countPort.at_port]
-      rfl
-
-private theorem start_clean (xs : List Bool) :
-    (headContext (fun _ => [])).cfg (LiftGraphStart.cfg (some 0) false xs [] []) =
-      initList machine xs := by
-  apply cfg_eq <;> try rfl
-  rw (config := {transparency := .default}) [MachineStacks.initList_stacks]
-  funext i
-  change headPort.install _ (fun _ => []) i = MachineStacks.only machine.k₀ xs i
-  cases i with
-  | inl i =>
-    change headPort.install _ _ (headPort.index i) = _
-    rw (config := {transparency := .default}) [headPort.at_port]
-    fin_cases i
-    · change xs.map id = MachineStacks.only (A := machine.Γ) machine.k₀ xs machine.k₀
-      rw (config := {transparency := .default}) [List.map_id, MachineStacks.only_self]
-    · rfl
-    · rfl
-  | inr b =>
-    rw [headPort.off_port _ _ _ (by rintro ⟨k,h⟩; cases h)]
-    rfl
-
-/-- From a standard machine input, expose the completed unary counter on the
-designated output and retain the matrix and resized header on private stacks. -/
-theorem run_clean (g : FiniteGraph) :
-    let bits := Computability.encodeNat g.n
-    (flip Option.bind machine.step)^[(LiftCounterMachine.clock bits.reverse 0)+(bits.length+2)]
-      (some (initList machine (encodeGraph g))) =
-      some (MachineRetain.endState machine (bank g [] [])) := by
-  have h := run g [] []
-  dsimp only at h ⊢
-  rw [List.append_nil, start_clean] at h
-  exact h
-
-end GraphIsoResearch.LiftGraphCount
-
-
-/- bundled LiftVertexMachine -/
-
-
-
-/-! Unary vertex layout control for the signed complete lift. -/
-namespace GraphIsoResearch.LiftVertexMachine
-open Turing Turing.TM2 Polynomial
-
-inductive VertexType
-  | cone | original | padding
-  deriving DecidableEq, Repr
-
-def typeEquiv : Fin 3 ≃ VertexType where
-  toFun i := if i = 0 then .cone else if i = 1 then .original else .padding
-  invFun v := match v with | .cone => 0 | .original => 1 | .padding => 2
-  left_inv := by intro i; fin_cases i <;> rfl
-  right_inv := by intro v; cases v <;> rfl
-
-instance : Fintype VertexType := Fintype.ofEquiv (Fin 3) typeEquiv
-
-def vertices (n : ℕ) : List VertexType :=
-  [ .cone, .cone ] ++ List.replicate n .original ++ List.replicate (3*n+5) .padding
-
-theorem vertices_length (n : ℕ) : (vertices n).length = 4*(n+1)+3 := by
-  simp [vertices]
-  omega
-
-theorem vertices_cone (n u : ℕ) (hu : u < 2) : (vertices n)[u]? = some .cone := by
-  interval_cases u <;> rfl
-
-theorem vertices_original (n u : ℕ) (hlo : 2 ≤ u) (hhi : u < n+2) :
-    (vertices n)[u]? = some .original := by
-  obtain ⟨k, rfl⟩ : ∃ k, u = k + 2 := ⟨u-2, by omega⟩
-  have hk : k < n := by omega
-  simp only [vertices, List.cons_append, List.getElem?_cons_succ]
-  rw [List.getElem?_append_left (by simpa using hk)]
-  simpa using (List.getElem?_replicate_of_lt (a := VertexType.original) hk)
-
-theorem vertices_padding (n u : ℕ) (hlo : n+2 ≤ u) (hhi : u < 4*(n+1)+3) :
-    (vertices n)[u]? = some .padding := by
-  obtain ⟨k, rfl⟩ : ∃ k, u = k + 2 := ⟨u-2, by omega⟩
-  have hk : n ≤ k := by omega
-  have hl : k - n < 3*n+5 := by omega
-  simp only [vertices, List.cons_append, List.getElem?_cons_succ]
-  rw [List.getElem?_append_right (by simpa using hk)]
-  simpa using (List.getElem?_replicate_of_lt (a := VertexType.padding) hl)
-
-/-- Index 0 is input, 1 is the unary work stack, 2 is the output. -/
-def Alphabet (k : Fin 3) : Type := if k = 2 then VertexType else Unit
-
-private def pad (q : Stmt Alphabet Bool Bool) : Stmt Alphabet Bool Bool :=
-  .push 2 (fun _ => .padding) q
-
-private def writePadding : Stmt Alphabet Bool Bool :=
-  .pop 0 (fun _ x => x.isSome)
-    (.branch id
-      (.push 1 (fun _ => ()) (pad (pad (pad (.goto (fun _ => false))))))
-      (pad (pad (pad (pad (pad (.goto (fun _ => true))))))))
-
-private def writeOriginal : Stmt Alphabet Bool Bool :=
-  .pop 1 (fun _ x => x.isSome)
-    (.branch id
-      (.push 2 (fun _ => .original) (.goto (fun _ => true)))
-      (.push 2 (fun _ => .cone) (.push 2 (fun _ => .cone) .halt)))
-
-def machine : FinTM2 where
-  K := Fin 3
-  k₀ := 0
-  k₁ := 2
-  Γ := Alphabet
-  Λ := Bool
-  main := false
-  σ := Bool
-  initialState := false
-  Γk₀Fin := by dsimp [Alphabet]; infer_instance
-  m := fun label => if label then writeOriginal else writePadding
-
-def scan (phase : Bool) (input work : List Unit) (out : List VertexType) (reg : Bool) : machine.Cfg where
-  l := some phase
-  var := reg
-  stk := Fin.cases input (Fin.cases work (Fin.cases out (fun i => Fin.elim0 i)))
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by cases a; cases b; congr
-
-private theorem scan_init (xs : List Unit) : scan false xs [] [] false = initList machine xs := by
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 3 at k; fin_cases k <;> rfl
-
-private theorem step_pad_cons (x : Unit) (xs work : List Unit) (out : List VertexType) (r : Bool) :
-    machine.step (scan false (x::xs) work out r) =
-      some (scan false xs (()::work) (.padding::.padding::.padding::out) true) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 3 at k; fin_cases k <;> rfl
-
-private theorem step_pad_nil (work : List Unit) (out : List VertexType) (r : Bool) :
-    machine.step (scan false [] work out r) =
-      some (scan true [] work (List.replicate 5 .padding ++ out) false) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 3 at k; fin_cases k <;> rfl
-
-private theorem step_orig_cons (x : Unit) (work : List Unit) (out : List VertexType) (r : Bool) :
-    machine.step (scan true [] (x::work) out r) =
-      some (scan true [] work (.original::out) true) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 3 at k; fin_cases k <;> rfl
-
-private theorem step_orig_nil (out : List VertexType) (r : Bool) :
-    machine.step (scan true [] [] out r) = some (haltList machine (.cone::.cone::out)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 3 at k; fin_cases k <;> rfl
-
-theorem run_original (work : List Unit) (out : List VertexType) (reg : Bool) :
-    (flip Option.bind machine.step)^[work.length+1] (some (scan true [] work out reg)) =
-      some (haltList machine ([.cone,.cone] ++ List.replicate work.length .original ++ out)) := by
-  induction work generalizing out reg with
-  | nil =>
-    change machine.step (scan true [] [] out reg) = some (haltList machine (.cone::.cone::out))
-    exact step_orig_nil out reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind machine.step)^[xs.length+1]
-      (machine.step (scan true [] (x::xs) out reg)) = _
-    rw [step_orig_cons, ih]
-    apply congrArg (fun l : List VertexType => some (haltList machine l))
-    change ([.cone,.cone] ++ List.replicate xs.length .original ++ .original :: out : List VertexType) =
-      ([.cone,.cone] ++ List.replicate (xs.length+1) .original ++ out : List VertexType)
-    rw [List.replicate_succ']
-    simp only [List.cons_append, List.nil_append]
-    rw [List.append_assoc]
-    rfl
-
-theorem run_padding (xs work : List Unit) (out : List VertexType) (reg : Bool) :
-    (flip Option.bind machine.step)^[2*xs.length+work.length+2]
-        (some (scan false xs work out reg)) =
-      some (haltList machine ([.cone,.cone] ++ List.replicate (xs.length+work.length) .original ++
-        List.replicate (3*xs.length+5) .padding ++ out)) := by
-  induction xs generalizing work out reg with
-  | nil =>
-    simp only [List.length_nil, Nat.zero_add, Nat.mul_zero] 
-    have he : work.length + 2 = work.length+1+1 := by omega
-    rw [he, Function.iterate_succ_apply]
-    change (flip Option.bind machine.step)^[work.length+1]
-      (machine.step (scan false [] work out reg)) = _
-    rw [step_pad_nil, run_original]
-    apply congrArg (fun l : List VertexType => some (haltList machine l))
-    change ([.cone,.cone] ++ List.replicate work.length .original ++ (List.replicate 5 .padding ++ out) : List VertexType) =
-      ([.cone,.cone] ++ List.replicate work.length .original ++ List.replicate 5 .padding ++ out : List VertexType)
-    simp only [List.cons_append, List.nil_append]
-    rw [List.append_assoc]
-  | cons x xs ih =>
-    have heq : 2*(x::xs).length+work.length+2 = 2*xs.length+(()::work).length+2+1 := by simp; omega
-    rw [heq, Function.iterate_succ_apply]
-    change (flip Option.bind machine.step)^[2*xs.length+(()::work).length+2]
-      (machine.step (scan false (x::xs) work out reg)) = _
-    rw [step_pad_cons, ih]
-    simp only [List.length_cons]
-    have heorig : xs.length + (work.length + 1) = (xs.length + work.length) + 1 := by omega
-    have heorig2 : xs.length + 1 + work.length = (xs.length + work.length) + 1 := by omega
-    have hepad : 3 * (xs.length + 1) + 5 = (3*xs.length+5)+3 := by omega
-    rw [heorig, heorig2, hepad, List.replicate_succ', List.replicate_add]
-    apply congrArg (fun l : List VertexType => some (haltList machine l))
-    change ([.cone,.cone] ++ (List.replicate xs.length .original ++ List.replicate work.length .original ++
-      [.original]) ++ List.replicate (3*xs.length+5) .padding ++ (.padding :: .padding :: .padding :: out) : List VertexType) =
-      ([.cone,.cone] ++ (List.replicate xs.length .original ++ List.replicate work.length .original ++
-      [.original]) ++ List.replicate (3*xs.length+5+3) .padding ++ out : List VertexType)
-    simp only [List.cons_append, List.nil_append]
-    simp [List.replicate_add, -List.replicate_append_replicate, List.append_assoc]
-
-def outputs (xs : List Unit) :
-    TM2OutputsInTime machine xs (some (vertices xs.length)) (2*xs.length+2) where
-  steps := 2*xs.length+2
-  evals_in_steps := by
-    rw [← scan_init]
-    change (flip Option.bind machine.step)^[2*xs.length+2] (some (scan false xs [] [] false)) = _
-    change (flip Option.bind machine.step)^[2*xs.length+2] (some (scan false xs [] [] false)) =
-      some (haltList machine (vertices xs.length))
-    have hr := run_padding xs [] [] false
-    simp only [List.length_nil, Nat.add_zero] at hr
-    change (flip Option.bind machine.step)^[2*xs.length+2] (some (scan false xs [] [] false)) =
-      some (haltList machine ([.cone,.cone] ++ List.replicate xs.length .original ++
-        List.replicate (3*xs.length+5) .padding))
-    change (flip Option.bind machine.step)^[2*xs.length+2] (some (scan false xs [] [] false)) =
-      some (haltList machine (([.cone,.cone] ++ List.replicate xs.length .original ++
-        List.replicate (3*xs.length+5) .padding ++ []) : List VertexType)) at hr
-    rw [List.append_nil] at hr
-    exact hr
-  steps_le_m := le_rfl
-
-noncomputable def compute :
-    TM2ComputableInPolyTime (id : List Unit → List Unit) id (fun xs => vertices xs.length) where
-  tm := machine
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := Polynomial.C 2 * X + 2
-  outputsFun xs := by
-    change TM2OutputsInTime machine (xs.map id) (some ((vertices xs.length).map id)) _
-    rw (config := {transparency := .default}) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-      Polynomial.eval_ofNat]
-    exact outputs xs
-
-end GraphIsoResearch.LiftVertexMachine
-
-
-/- bundled LiftRowMachine -/
-
-
-
-/-! A linear-time TM2 expands a stream of signs into one lifted-graph row. -/
-namespace GraphIsoResearch.LiftRowMachine
-open Turing Turing.TM2 Polynomial
-
-/-- `none` marks a diagonal cell; the Boolean phase is the source layer. -/
-def bits (phase : Bool) : Option Bool → List Bool
-  | none => [false, false]
-  | some s => if phase then [s, !s] else [!s, s]
-
-def expand (phase : Bool) (xs : List (Option Bool)) : List Bool :=
-  xs.flatMap (bits phase)
-
-def first (phase : Bool) (x : Option Bool) : Bool :=
-  match x with
-  | none => false
-  | some s => if phase then s else !s
-
-def second (phase : Bool) (x : Option Bool) : Bool :=
-  match x with
-  | none => false
-  | some s => if phase then !s else s
-
-lemma bits_eq (phase : Bool) (x : Option Bool) : bits phase x = [first phase x, second phase x] := by
-  cases phase <;> cases x <;> rfl
-
-private def stmt (phase : Bool) :
-    Stmt (fun k : Bool => if k then Bool else Option Bool) Unit (Option (Option Bool)) :=
-  .pop false (fun _ x => x)
-    (.branch Option.isNone .halt
-      (.push true (fun r => first phase (r.getD none))
-        (.push true (fun r => second phase (r.getD none)) (.goto (fun _ => ())))))
-
-def machine (phase : Bool) : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun k => if k then Bool else Option Bool
-  Λ := Unit
-  main := ()
-  σ := Option (Option Bool)
-  initialState := none
-  Γk₀Fin := by
-    dsimp
-    infer_instance
-  m := fun _ => stmt phase
-
-def scanning (phase : Bool) (input : List (Option Bool)) (output : List Bool)
-    (reg : Option (Option Bool)) : (machine phase).Cfg where
-  l := some ()
-  var := reg
-  stk | false => input | true => output
-
-private theorem cfg_eq {phase : Bool} {a b : (machine phase).Cfg}
-    (hl : a.l = b.l) (hv : a.var = b.var) (hs : a.stk = b.stk) : a = b := by
-  cases a; cases b; congr
-
-private theorem scanning_init (phase : Bool) (xs : List (Option Bool)) :
-    scanning phase xs [] none = initList (machine phase) xs := by
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_nil (phase : Bool) (acc : List Bool) (reg : Option (Option Bool)) :
-    (machine phase).step (scanning phase [] acc reg) = some (haltList (machine phase) acc) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_cons (phase : Bool) (x : Option Bool) (xs : List (Option Bool))
-    (acc : List Bool) (reg : Option (Option Bool)) :
-    (machine phase).step (scanning phase (x :: xs) acc reg) =
-      some (scanning phase xs (second phase x :: first phase x :: acc) (some x)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-theorem run (phase : Bool) (xs : List (Option Bool)) (acc : List Bool)
-    (reg : Option (Option Bool)) :
-    (flip Option.bind (machine phase).step)^[xs.length + 1] (some (scanning phase xs acc reg)) =
-      some (haltList (machine phase) ((expand phase xs).reverse ++ acc)) := by
-  induction xs generalizing acc reg with
-  | nil =>
-    change (machine phase).step (scanning phase [] acc reg) = _
-    simpa [expand] using step_nil phase acc reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind (machine phase).step)^[xs.length + 1]
-      ((machine phase).step (scanning phase (x::xs) acc reg)) = _
-    rw [step_cons, ih]
-    simp [expand, bits_eq, List.append_assoc]
-
-def outputs (phase : Bool) (xs : List (Option Bool)) :
-    TM2OutputsInTime (machine phase) xs (some (expand phase xs).reverse) (xs.length + 1) where
-  steps := xs.length + 1
-  evals_in_steps := by
-    rw [← scanning_init]
-    change (flip Option.bind (machine phase).step)^[xs.length + 1]
-      (some (scanning phase xs [] none)) = some (haltList (machine phase) (expand phase xs).reverse)
-    simpa only [List.append_nil] using run phase xs [] none
-  steps_le_m := le_rfl
-
-noncomputable def bufferCompute (phase : Bool) :
-    TM2ComputableInPolyTime (id : List (Option Bool) → List (Option Bool)) id
-      (fun xs => (expand phase xs).reverse) where
-  tm := machine phase
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := X + 1
-  outputsFun xs := by
-    change TM2OutputsInTime (machine phase) (xs.map id) (some ((expand phase xs).reverse.map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
-    exact outputs phase xs
-
-/-- A finite TM2 computes the forward row by composing the buffer machine and reversal. -/
-noncomputable def compute (phase : Bool) :
-    TM2ComputableInPolyTime (id : List (Option Bool) → List (Option Bool)) id (expand phase) := by
-  let h := GraphIsoResearch.MachineComposition.compose (bufferCompute phase)
-    (GraphIsoResearch.StreamTransferMachine.compute Bool)
-  refine { h with outputsFun := ?_ }
-  intro xs
-  simpa only [Function.comp_def, List.reverse_reverse] using h.outputsFun xs
-
-theorem expand_length (phase : Bool) (xs : List (Option Bool)) :
-    (expand phase xs).length = 2 * xs.length := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    simp only [expand, List.flatMap_cons, List.length_append, bits_eq, List.length_cons,
-      List.length_nil] at *
-    omega
-
-theorem compute_time_le (phase : Bool) (n : ℕ) :
-    (compute phase).time.eval n ≤ 4*n+4 := by
-  change (((X + 1).comp (X + (X + 1) * Polynomial.C
-    (GraphIsoResearch.MachineGrowth.stepBound (machine phase))) + (X + 1)) : Polynomial ℕ).eval n ≤ 4*n+4
-  have h : GraphIsoResearch.MachineGrowth.stepBound (machine phase) = 2 := by
-    simp [GraphIsoResearch.MachineGrowth.stepBound, machine, stmt,
-      GraphIsoResearch.MachineGrowth.pushes]
-    change (Finset.univ : Finset Unit).sup (fun _ => 2) = 2
-    decide
-  simp only [Polynomial.eval_add, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_X,
-    Polynomial.eval_C, Polynomial.eval_one, h]
-  omega
-
-end GraphIsoResearch.LiftRowMachine
-
-
-/- bundled LiftCellMachine -/
-
-/-! Evaluate a cell schedule in one scan of its instruction stack and the
-original adjacency suffix. Each cell writes both lifted row pairs. -/
-
-namespace GraphIsoResearch.LiftCellMachine
-
-open Turing Turing.TM2
-
-/-- A diagonal cell may discard an original bit. An off-diagonal cell either
-uses a constant sign or consumes its sign from the original matrix. -/
-inductive Instruction
-  | diagonal (consume : Bool)
-  | constant (sign : Bool)
-  | read
-  deriving DecidableEq, Fintype
-
-def Instruction.readsSource : Instruction → Bool
-  | .diagonal consume => consume
-  | .constant _ => false
-  | .read => true
-
-private def Instruction.sign : Instruction → Option Bool → Option Bool
-  | .diagonal _, _ => none
-  | .constant sign, _ => some sign
-  | .read, b => some (b.getD false)
-
-/-- The marked sign and unread source after one instruction. On source
-exhaustion a read uses `false`, and the empty source remains empty. -/
-def cell (i : Instruction) (source : List Bool) : Option Bool × List Bool :=
-  if i.readsSource then (i.sign source.head?, source.tail) else (i.sign none, source)
-
-/-- Evaluate a cell schedule from left to right, retaining the unread suffix. -/
-def evaluate : List Instruction → List Bool → List (Option Bool) × List Bool
-  | [], source => ([], source)
-  | i :: rest, source =>
-    let c := cell i source
-    let out := evaluate rest c.2
-    (c.1 :: out.1, out.2)
-
-@[simp] theorem cell_diagonal_skip (source : List Bool) :
-    cell (.diagonal false) source = (none, source) := rfl
-
-@[simp] theorem cell_diagonal_consume (source : List Bool) :
-    cell (.diagonal true) source = (none, source.tail) := rfl
-
-@[simp] theorem cell_constant (sign : Bool) (source : List Bool) :
-    cell (.constant sign) source = (some sign, source) := rfl
-
-@[simp] theorem cell_read_cons (b : Bool) (source : List Bool) :
-    cell .read (b :: source) = (some b, source) := rfl
-
-@[simp] theorem cell_read_nil : cell .read [] = (some false, []) := rfl
-
-private abbrev Stack := Bool × Bool
-private abbrev scheduleStack : Stack := (false, false)
-private abbrev sourceStack : Stack := (false, true)
-private abbrev lowStack : Stack := (true, false)
-private abbrev highStack : Stack := (true, true)
-
-private def alphabet : Stack → Type
-  | (false, false) => Instruction
-  | _ => Bool
-
-private abbrev Register := Option Instruction × Option Bool
-private abbrev Code := Stmt alphabet Unit Register
-
-private def emit : Code :=
-  .push lowStack (fun r => LiftRowMachine.first false r.2)
-    (.push lowStack (fun r => LiftRowMachine.second false r.2)
-      (.push highStack (fun r => LiftRowMachine.first true r.2)
-        (.push highStack (fun r => LiftRowMachine.second true r.2)
-          (.load (fun _ => (none, none)) (.goto (fun _ => ()))))))
-
-private def program : Code :=
-  .pop scheduleStack (fun _ i => (i, none))
-    (.branch (fun r => r.1.isNone) .halt
-      (.branch (fun r => (r.1.getD (.diagonal false)).readsSource)
-        (.pop sourceStack (fun r b => (r.1, (r.1.getD (.diagonal false)).sign b)) emit)
-        (.load (fun r => (r.1, (r.1.getD (.diagonal false)).sign none)) emit)))
-
-/-- One schedule stack, one source stack, and two reversed output buffers. -/
-def machine : FinTM2 where
-  K := Stack
-  k₀ := scheduleStack
-  k₁ := lowStack
-  Γ := alphabet
-  Λ := Unit
-  main := ()
-  σ := Register
-  initialState := (none, none)
-  Γk₀Fin := inferInstanceAs (Fintype Instruction)
-  m := fun _ => program
-
-private def configuration (label : Option Unit) (is : List Instruction)
-    (source low high : List Bool) : machine.Cfg where
-  l := label
-  var := (none, none)
-  stk
-    | (false, false) => is
-    | (false, true) => source
-    | (true, false) => low
-    | (true, true) => high
-
-/-- Start or resume processing an instruction schedule. -/
-def scanning (is : List Instruction) (source low high : List Bool) : machine.Cfg :=
-  configuration (some ()) is source low high
-
-/-- The schedule is exhausted; the source and both buffers are retained. -/
-def stopped (source low high : List Bool) : machine.Cfg :=
-  configuration none [] source low high
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-/-- One machine step consumes exactly one instruction and performs its two writes. -/
-theorem step_cell (i : Instruction) (is : List Instruction) (source low high : List Bool) :
-    machine.step (scanning (i :: is) source low high) =
-      some (scanning is (cell i source).2
-        (LiftRowMachine.second false (cell i source).1 ::
-          LiftRowMachine.first false (cell i source).1 :: low)
-        (LiftRowMachine.second true (cell i source).1 ::
-          LiftRowMachine.first true (cell i source).1 :: high)) := by
-  cases i
-  case' diagonal consume => cases consume
-  all_goals
-    cases source
-  all_goals
-    apply congrArg some
-    apply cfg_eq
-    · rfl
-    · rfl
-    · funext k
-      obtain ⟨a, b⟩ := k
-      cases a <;> cases b <;> rfl
-
-theorem step_done (source low high : List Bool) :
-    machine.step (scanning [] source low high) = some (stopped source low high) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a, b⟩ := k
-    cases a <;> cases b <;> rfl
-
-/-- Exactly one step per cell. The machine is still running with an empty
-schedule, with both buffers and the original unread suffix exposed. -/
-theorem run_cells (is : List Instruction) (source low high : List Bool) :
-    (flip Option.bind machine.step)^[is.length] (some (scanning is source low high)) =
-      some (scanning [] (evaluate is source).2
-        ((LiftRowMachine.expand false (evaluate is source).1).reverse ++ low)
-        ((LiftRowMachine.expand true (evaluate is source).1).reverse ++ high)) := by
-  induction is generalizing source low high with
-  | nil => rfl
-  | cons i is ih =>
-    rw [List.length_cons, Function.iterate_succ_apply]
-    change (flip Option.bind machine.step)^[is.length]
-      (machine.step (scanning (i :: is) source low high)) = _
-    rw [step_cell, ih]
-    simp only [evaluate, LiftRowMachine.expand, List.flatMap_cons, LiftRowMachine.bits_eq,
-      List.reverse_cons, List.append_assoc,
-      List.cons_append, List.nil_append]
-
-/-- Taking the final halt step preserves both buffers and the unread suffix. -/
-theorem run_scanning (is : List Instruction) (source low high : List Bool) :
-    (flip Option.bind machine.step)^[is.length + 1] (some (scanning is source low high)) =
-      some (stopped (evaluate is source).2
-        ((LiftRowMachine.expand false (evaluate is source).1).reverse ++ low)
-        ((LiftRowMachine.expand true (evaluate is source).1).reverse ++ high)) := by
-  rw [Function.iterate_succ_apply', run_cells]
-  exact step_done _ _ _
-
-end GraphIsoResearch.LiftCellMachine
-
-
-/- bundled LiftBitLayout -/
-
-
-/-! The bitstream formula for the two-cone signed complete lift. -/
-namespace GraphIsoResearch.LiftBitLayout
-
-open GraphIsoResearch.CompleteLift LiftCancellation LiftOverlap
-open OMA.S_wpc_graph_isomorphism_in_p
-open scoped Classical
-
-private theorem ofFn_row_major {n : ℕ} (f : Fin n → Fin n → Bool) :
-    List.ofFn (fun k : Fin (n*n) =>
-      f (finProdFinEquiv.symm k).1 (finProdFinEquiv.symm k).2) =
-      (List.finRange n).flatMap (fun i => (List.finRange n).map (f i)) := by
-  rw [List.ofFn_mul, List.flatMap_def]
-  simp only [List.finRange, List.map_ofFn]
-  congr 1
-  apply congrArg List.ofFn
-  funext i
-  apply congrArg List.ofFn
-  funext j
-  have h : (⟨(i : ℕ) * n + (j : ℕ), by
-      calc
-        (i : ℕ) * n + (j : ℕ) < ((i : ℕ) + 1) * n := by
-          rw [Nat.add_mul, Nat.one_mul]
-          exact Nat.add_lt_add_left j.isLt _
-        _ ≤ n * n := Nat.mul_le_mul_right _ (Nat.succ_le_of_lt i.isLt)⟩ : Fin (n*n)) =
-      finProdFinEquiv (i, j) := by
-    apply Fin.ext
-    change (i : ℕ) * n + (j : ℕ) = (j : ℕ) + n * (i : ℕ)
-    ac_rfl
-  simp only [h, Equiv.symm_apply_apply, Function.comp_apply]
-
-/-- Reading a valid row-major bit offset gives the corresponding adjacency. -/
-theorem source_bit (g : FiniteGraph) (i j : Fin g.n) :
-    (adjBits g)[(i : ℕ) * g.n + (j : ℕ)]? = some (decide (g.graph.Adj i j)) := by
-  classical
-  unfold adjBits
-  rw [← ofFn_row_major, List.getElem?_ofFn]
-  have h : (i : ℕ) * g.n + (j : ℕ) = (finProdFinEquiv (i, j) : Fin (g.n*g.n)).val := by
-    change _ = (j : ℕ) + g.n * (i : ℕ)
-    ac_rfl
-  rw [h, dif_pos (finProdFinEquiv (i, j) : Fin (g.n*g.n)).isLt]
-  simp only [Fin.eta, Equiv.symm_apply_apply]
-
-/-- Sign on the base index pair: first the two cone vertices, then the source
-vertices, followed by isolated padding. -/
-def signBit (n : ℕ) (bits : List Bool) (u v : ℕ) : Bool :=
-  if n + 2 ≤ u ∨ n + 2 ≤ v then false
-  else if u < 2 ∨ v < 2 then decide (u ≠ v)
-  else (bits[(u - 2) * n + (v - 2)]?).getD false
-
-/-- A bit of the output adjacency matrix in flattened numeric order. -/
-def liftBit (n : ℕ) (bits : List Bool) (r c : ℕ) : Bool :=
-  decide (r / 2 ≠ c / 2) &&
-    (decide (r % 2 ≠ c % 2) == signBit n bits (r / 2) (c / 2))
-
-private abbrev Base (n : ℕ) := Fin (4*(n+1)+3)
-private abbrev CorePadding (n : ℕ) := Option (Fin (n+1)) ⊕ Fin (3*(n+1)+2)
-
-private def outer (n : ℕ) : Base n := indexEquiv n (.inl none)
-private def inner (n : ℕ) : Base n := indexEquiv n (.inl (some ((finSuccEquiv n).symm none)))
-private def old {n : ℕ} (i : Fin n) : Base n :=
-  indexEquiv n (.inl (some ((finSuccEquiv n).symm (some i))))
-private def padding {n : ℕ} (j : Fin (3*(n+1)+2)) : Base n := indexEquiv n (.inr j)
-
-private theorem cast_fin_val {a b : ℕ} (h : a = b) (i : Fin a) :
-    (cast (congrArg Fin h) i).val = i.val := by
-  subst b
-  rfl
-
-private theorem left_val (n : ℕ) (v : Option (Fin (n+1))) :
-    (indexEquiv n (.inl v)).val = ((finSuccEquiv (n+1)).symm v).val := by
-  have h : n + 1 + 1 + (3*(n+1)+2) = 4*(n+1)+3 := by omega
-  simpa [indexEquiv] using
-    cast_fin_val h (Fin.castAdd (3*(n+1)+2) ((finSuccEquiv (n+1)).symm v))
-
-private theorem outer_val (n : ℕ) : (outer n).val = 0 := by
-  simp [outer, left_val]
-
-private theorem inner_val (n : ℕ) : (inner n).val = 1 := by
-  simp [inner, left_val]
-
-private theorem old_val {n : ℕ} (i : Fin n) : (old i).val = i.val + 2 := by
-  simp [old, left_val, Nat.add_assoc]
-
-private theorem padding_val {n : ℕ} (i : Fin (3*(n+1)+2)) :
-    (padding i).val = n + 2 + i.val := by
-  have h : n + 1 + 1 + (3*(n+1)+2) = 4*(n+1)+3 := by omega
-  simpa [padding, indexEquiv, Nat.add_assoc] using
-    cast_fin_val h (Fin.natAdd (n+1+1) i)
-
-private theorem all_base {n : ℕ} {P : Base n → Prop}
-    (h₀ : P (outer n)) (h₁ : P (inner n)) (hOld : ∀ i, P (old i))
-    (hPad : ∀ i, P (padding i)) (u : Base n) : P u := by
-  obtain ⟨v, rfl⟩ := (indexEquiv n).surjective u
-  rcases v with (a | j)
-  · cases a with
-    | none => exact h₀
-    | some i =>
-      obtain ⟨op, rfl⟩ := (finSuccEquiv n).symm.surjective i
-      rcases op with (_ | v)
-      · exact h₁
-      · exact hOld v
-  · exact hPad j
-
-private theorem sign_comap (g : FiniteGraph) (u v : CorePadding g.n) :
-    (signGraph (inputCone g.graph)).Adj (indexEquiv g.n u) (indexEquiv g.n v) ↔
-      (paddedCone (inputCone g.graph) (3*(g.n+1)+2)).Adj u v := by
-  simp [signGraph, SimpleGraph.comap_adj]
-
-theorem sign_bit (g : FiniteGraph) (u v : Base g.n) :
-    signBit g.n (adjBits g) u.val v.val =
-      decide ((signGraph (inputCone g.graph)).Adj u v) := by
-  classical
-  have old_lt : ∀ i : Fin g.n, ¬ g.n ≤ i.val := fun i => Nat.not_le.mpr i.isLt
-  induction u using all_base <;> induction v using all_base <;>
-    simp only [outer_val, inner_val, old_val, padding_val] <;>
-    simp only [outer, inner, old, padding, sign_comap] <;>
-    simp [signBit, source_bit, paddedCone, inputCone, GraphCone.cone, old_lt]
-
-private theorem enumerate_val (n : ℕ) (u : Base n) (b : Bool) :
-    ((enumerate n) (u, b)).val = 2 * u.val + b.toNat := by
-  cases b <;> simp [enumerate, finProdFinEquiv, finTwoEquiv, Nat.add_comm]
-
-private theorem enumerate_div (n : ℕ) (u : Base n) (b : Bool) :
-    ((enumerate n) (u, b)).val / 2 = u.val := by
-  rw [enumerate_val]
-  cases b with
-  | false =>
-    change (2 * u.val + 0) / 2 = u.val
-    omega
-  | true =>
-    change (2 * u.val + 1) / 2 = u.val
-    omega
-
-private theorem enumerate_mod (n : ℕ) (u : Base n) (b : Bool) :
-    ((enumerate n) (u, b)).val % 2 = b.toNat := by
-  rw [enumerate_val]
-  cases b <;> simp
-
-/-- The numeric formula computes the adjacency bit of the checked lift. -/
-theorem query_bit (g : FiniteGraph) (r c : Fin (query g).n) :
-    liftBit g.n (adjBits g) r.val c.val = decide ((query g).graph.Adj r c) := by
-  classical
-  obtain ⟨⟨u, b⟩, rfl⟩ := (enumerate g.n).surjective r
-  obtain ⟨⟨v, e⟩, rfl⟩ := (enumerate g.n).surjective c
-  unfold liftBit
-  rw [enumerate_div, enumerate_div, enumerate_mod, enumerate_mod, sign_bit]
-  have he : (query g).graph.Adj (enumerate g.n (u, b)) (enumerate g.n (v, e)) ↔
-      u ≠ v ∧ (b ≠ e ↔ (signGraph (inputCone g.graph)).Adj u v) := by
-    simp [query, embed, encode, lift, SimpleGraph.comap_adj]
-  have hb : decide ((query g).graph.Adj (enumerate g.n (u, b)) (enumerate g.n (v, e))) =
-      decide (u ≠ v ∧ (b ≠ e ↔ (signGraph (inputCone g.graph)).Adj u v)) :=
-    decide_eq_decide.mpr he
-  rw [hb, Bool.decide_and]
-  have hne : decide (u.val ≠ v.val) = decide (u ≠ v) :=
-    decide_eq_decide.mpr (not_congr Fin.val_inj)
-  rw [hne]
-  cases b <;> cases e <;> simp
-
-/-- At order zero the only sign edge joins the two cone vertices. -/
-theorem zero_signBit (bits : List Bool) (u v : ℕ) :
-    signBit 0 bits u v = decide (u < 2 ∧ v < 2 ∧ u ≠ v) := by
-  by_cases hu : u < 2 <;> by_cases hv : v < 2 <;>
-    simp [signBit, hu, hv, not_le.mpr, le_of_not_gt]
-
-theorem zero_query_order (g : FiniteGraph) (h : g.n = 0) : (query g).n = 14 := by
-  simp [query, h]
-
-end GraphIsoResearch.LiftBitLayout
-
-
-/- bundled LiftMarkedRow -/
-
-/-! Streaming preparation of one row of the signed base graph. -/
-namespace GraphIsoResearch.LiftMarkedRow
-
-open GraphIsoResearch.LiftBitLayout
-open OMA.S_wpc_graph_isomorphism_in_p
-open scoped Classical
-
-/-- Read a source row from the original matrix when the base row is original. -/
-def sourceRow (n : ℕ) (bits : List Bool) (u : ℕ) : List Bool :=
-  (bits.drop ((u - 2) * n)).take n
-
-private theorem sourceRow_end_le {n u : ℕ} (hu : u < n + 2) :
-    (u - 2) * n + n ≤ n * n := by
-  by_cases hz : n = 0
-  · simp [hz]
-  · have h : u - 2 + 1 ≤ n := by omega
-    simpa [Nat.add_mul] using Nat.mul_le_mul_right n h
-
-theorem sourceRow_length (n : ℕ) (bits : List Bool) (u : ℕ)
-    (hbits : bits.length = n*n) (hu : u < n + 2) :
-    (sourceRow n bits u).length = n := by
-  unfold sourceRow
-  apply List.length_take_of_le
-  rw [List.length_drop, hbits]
-  have := sourceRow_end_le hu
-  omega
-
-theorem original_sourceRow_get (g : FiniteGraph) (i j : Fin g.n) :
-    (sourceRow g.n (adjBits g) (i.val + 2))[j.val]? =
-      some (decide (g.graph.Adj i j)) := by
-  classical
-  rw [sourceRow, List.getElem?_take_of_lt j.isLt, List.getElem?_drop]
-  simpa using source_bit g i j
-
-private def rawRow (n u : ℕ) (row : List Bool) : List Bool :=
-  if u < 2 then
-    List.replicate (n + 2) true ++ List.replicate (3*n + 5) false
-  else if u < n + 2 then
-    (List.replicate 2 true ++ row) ++ List.replicate (3*n + 5) false
-  else
-    List.replicate (4*(n+1)+3) false
-
-/-- Emit an absent sign at exactly the diagonal position. -/
-def markAt : ℕ → List Bool → List (Option Bool)
-  | _, [] => []
-  | 0, _ :: xs => none :: xs.map some
-  | k+1, x :: xs => some x :: markAt k xs
-
-theorem markAt_length (u : ℕ) (xs : List Bool) :
-    (markAt u xs).length = xs.length := by
-  induction xs generalizing u with
-  | nil => simp [markAt]
-  | cons x xs ih => cases u <;> simp [markAt, ih]
-
-theorem markAt_get (u v : ℕ) (xs : List Bool) :
-    (markAt u xs)[v]? = (xs[v]?).map (fun s => if u = v then none else some s) := by
-  induction xs generalizing u v with
-  | nil => simp [markAt]
-  | cons x xs ih => cases u <;> cases v <;> simp [markAt, ih]
-
-/-- Make one marked row from a supplied original row.
-Cone and padding rows do not use the supplied bits. -/
-def markedRow (n u : ℕ) (row : List Bool) : List (Option Bool) :=
-  markAt u (rawRow n u row)
-
-theorem markedRow_cone (n u : ℕ) (row : List Bool) (hu : u < 2) :
-    markedRow n u row =
-      markAt u (List.replicate (n + 2) true ++ List.replicate (3*n + 5) false) := by
-  simp [markedRow, rawRow, hu]
-
-theorem markedRow_source (n u : ℕ) (row : List Bool) (hu : 2 ≤ u) (hcore : u < n + 2) :
-    markedRow n u row =
-      markAt u ((List.replicate 2 true ++ row) ++ List.replicate (3*n + 5) false) := by
-  simp [markedRow, rawRow, Nat.not_lt.mpr hu, hcore]
-
-theorem markedRow_padding (n u : ℕ) (row : List Bool) (hu : n + 2 ≤ u) :
-    markedRow n u row = markAt u (List.replicate (4*(n+1)+3) false) := by
-  have h : ¬ u < 2 := by omega
-  simp [markedRow, rawRow, h, Nat.not_lt.mpr hu]
-
-private theorem rawRow_length (n u : ℕ) (row : List Bool)
-    (hrow : 2 ≤ u → u < n + 2 → row.length = n) :
-    (rawRow n u row).length = 4*(n+1)+3 := by
-  unfold rawRow
-  split
-  · simp
-    omega
-  · rename_i hspecial
-    split
-    · rename_i hu
-      simp [hrow (by omega) hu]
-      omega
-    · simp
-
-/-- The emitted row has the full padded width. Only original rows need source bits. -/
-theorem markedRow_length (n u : ℕ) (row : List Bool)
-    (hrow : 2 ≤ u → u < n + 2 → row.length = n) :
-    (markedRow n u row).length = 4*(n+1)+3 := by
-  rw [markedRow, markAt_length, rawRow_length n u row hrow]
-
-private theorem appendPadding_get (n u v : ℕ) (bits core : List Bool)
-    (hlen : core.length = n + 2) (hv : v < 4*(n+1)+3)
-    (hcore : v < n + 2 → core[v]? = some (signBit n bits u v)) :
-    (core ++ List.replicate (3*n + 5) false)[v]? = some (signBit n bits u v) := by
-  by_cases hvcore : v < n + 2
-  · rw [List.getElem?_append_left (by rwa [hlen])]
-    exact hcore hvcore
-  · rw [List.getElem?_append_right (by rw [hlen]; omega), hlen]
-    rw [List.getElem?_replicate_of_lt (by omega)]
-    simp [signBit, show n + 2 ≤ v by omega]
-
-private theorem rawRow_get_ne (n u v : ℕ) (bits : List Bool)
-    (hbits : bits.length = n*n) (hv : v < 4*(n+1)+3) (hne : u ≠ v) :
-    (rawRow n u (sourceRow n bits u))[v]? = some (signBit n bits u v) := by
-  unfold rawRow
-  split
-  · rename_i hu
-    apply appendPadding_get n u v bits _ (by simp) hv
-    intro hvcore
-    rw [List.getElem?_replicate_of_lt hvcore]
-    simp [signBit, hu, hne, Nat.not_le.mpr hvcore, show ¬ n + 2 ≤ u by omega]
-  · rename_i hu
-    split
-    · rename_i hucore
-      have hrow := sourceRow_length n bits u hbits hucore
-      apply appendPadding_get n u v bits _ (by
-        simp only [List.length_append, List.length_replicate, hrow]
-        omega) hv
-      intro hvcore
-      by_cases hspecial : v < 2
-      · rw [List.getElem?_append_left (by simpa using hspecial),
-          List.getElem?_replicate_of_lt hspecial]
-        simp [signBit, Nat.not_le.mpr hucore, Nat.not_le.mpr hvcore, hspecial, hne]
-      · rw [List.getElem?_append_right (by simp; omega), List.length_replicate]
-        have hj : v - 2 < n := by omega
-        rw [sourceRow, List.getElem?_take_of_lt hj, List.getElem?_drop]
-        have hidx : (u - 2) * n + (v - 2) < bits.length := by
-          rw [hbits]
-          exact (Nat.add_lt_add_left hj _).trans_le (sourceRow_end_le hucore)
-        rw [List.getElem?_eq_getElem hidx]
-        simp [signBit, Nat.not_le.mpr hucore, Nat.not_le.mpr hvcore, hu, hspecial, hidx]
-    · rename_i hucore
-      rw [List.getElem?_replicate_of_lt hv]
-      simp [signBit, Nat.le_of_not_gt hucore]
-
-/-- The diagonal is absent. Every other entry is precisely the sign bit used
-by the checked numeric lift. -/
-theorem markedRow_get (n u v : ℕ) (bits : List Bool) (hbits : bits.length = n*n)
-    (hv : v < 4*(n+1)+3) :
-    (markedRow n u (sourceRow n bits u))[v]? =
-      some (if u = v then none else some (signBit n bits u v)) := by
-  rw [markedRow, markAt_get]
-  by_cases h : u = v
-  · rw [if_pos h, List.getElem?_eq_getElem (by
-      rw [rawRow_length n u _ (fun _ hu => sourceRow_length n bits u hbits hu)]
-      exact hv)]
-    simp [h]
-  · rw [rawRow_get_ne n u v bits hbits hv h]
-    rfl
-
-theorem markedRow_eq (n u : ℕ) (bits : List Bool) (hbits : bits.length = n*n) :
-    markedRow n u (sourceRow n bits u) =
-      (List.range (4*(n+1)+3)).map (fun v =>
-        if u = v then none else some (signBit n bits u v)) := by
-  apply List.ext_getElem?
-  intro v
-  rw [List.getElem?_map]
-  by_cases hv : v < 4*(n+1)+3
-  · rw [markedRow_get n u v bits hbits hv, List.getElem?_range hv]
-    rfl
-  · rw [List.getElem?_eq_none (by
-      rw [markedRow_length n u _ (fun _ hu => sourceRow_length n bits u hbits hu)]
-      exact Nat.le_of_not_gt hv)]
-    rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_gt hv)]
-    rfl
-
-theorem graph_markedRow_get (g : FiniteGraph) (u v : ℕ) (hv : v < 4*(g.n+1)+3) :
-    (markedRow g.n u (sourceRow g.n (adjBits g) u))[v]? =
-      some (if u = v then none else some (signBit g.n (adjBits g) u v)) :=
-  markedRow_get g.n u v (adjBits g) (by simpa [pow_two] using adjBits_length g) hv
-
-/-- At order zero no source row is read, even if arbitrary bits are supplied. -/
-theorem markedRow_zero_no_source (u : ℕ) (row : List Bool) :
-    markedRow 0 u row = markedRow 0 u [] := by
-  unfold markedRow rawRow
-  by_cases hu : u < 2 <;> simp [hu]
-
-end GraphIsoResearch.LiftMarkedRow
-
-
-/- bundled LiftCellSchedule -/
-
-
-namespace GraphIsoResearch.LiftCellSchedule
-
-open LiftCellMachine LiftMarkedRow
-
-/-- An absent entry reads the next source bit. A present entry supplies a fixed sign. -/
-def rowPlan (n u : ℕ) : List (Option Bool) :=
-  if u < 2 then
-    (List.replicate (n+2) (some true)) ++ List.replicate (3*n+5) (some false)
-  else if u < n+2 then
-    [some true, some true] ++ List.replicate n none ++ List.replicate (3*n+5) (some false)
-  else List.replicate (4*(n+1)+3) (some false)
-
-def ordinary : Option Bool → Instruction
-  | none => .read
-  | some b => .constant b
-
-/-- Marking a diagonal read preserves consumption of the original diagonal bit. -/
-def schedule : ℕ → List (Option Bool) → List Instruction
-  | _, [] => []
-  | 0, x::xs => .diagonal x.isNone :: xs.map ordinary
-  | k+1, x::xs => ordinary x :: schedule k xs
-
-private def fill : List (Option Bool) → List Bool → List Bool × List Bool
-  | [], rest => ([], rest)
-  | x::xs, rest =>
-    let bit := x.getD (rest.headD false)
-    let more := fill xs (if x.isNone then rest.tail else rest)
-    (bit::more.1, more.2)
-
-private theorem ordinary_run (plan : List (Option Bool)) (rest : List Bool) :
-    evaluate (plan.map ordinary) rest = ((fill plan rest).1.map some, (fill plan rest).2) := by
-  induction plan generalizing rest with
-  | nil => rfl
-  | cons x xs ih => cases x <;> cases rest <;> simp [evaluate, ordinary, fill, ih]
-
-private theorem schedule_run (k : ℕ) (plan : List (Option Bool)) (rest : List Bool) :
-    evaluate (schedule k plan) rest = (markAt k (fill plan rest).1, (fill plan rest).2) := by
-  induction plan generalizing k rest with
-  | nil => cases k <;> rfl
-  | cons x xs ih =>
-    cases k <;> cases x <;> cases rest <;>
-      simp [schedule, evaluate, ordinary, fill, markAt, ordinary_run, ih]
-
-private theorem fill_known (xs : List Bool) (tail : List (Option Bool)) (rest : List Bool) :
-    fill (xs.map some ++ tail) rest = (xs ++ (fill tail rest).1, (fill tail rest).2) := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih => simp [fill, ih]
-
-private theorem fill_read (xs : List Bool) (tail : List (Option Bool)) (rest : List Bool) :
-    fill (List.replicate xs.length none ++ tail) (xs ++ rest) =
-      (xs ++ (fill tail rest).1, (fill tail rest).2) := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih => simp [List.replicate_succ, fill, ih]
-
-private theorem fill_rep (k : ℕ) (b : Bool) (tail : List (Option Bool)) (rest : List Bool) :
-    fill (List.replicate k (some b) ++ tail) rest =
-      (List.replicate k b ++ (fill tail rest).1, (fill tail rest).2) := by
-  simpa using fill_known (List.replicate k b) tail rest
-
-/-- The row instructions run on the unmodified source bits and leave precisely
-the suffix after the row. Cone and padding rows consume no input. -/
-theorem row_run (n u : ℕ) (row rest : List Bool)
-    (width : 2 ≤ u → u < n+2 → row.length = n) :
-    evaluate (schedule u (rowPlan n u)) (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) =
-      (markedRow n u row, rest) := by
-  rw [schedule_run]
-  have rep (k : ℕ) (b : Bool) : fill (List.replicate k (some b)) rest =
-      (List.replicate k b, rest) := by simpa [fill] using fill_rep k b [] rest
-  by_cases cone : u < 2
-  · have out : ¬(2 ≤ u ∧ u < n+2) := by omega
-    simp [rowPlan, cone, out, fill_rep, rep, markedRow_cone n u row cone]
-  · have lo : 2 ≤ u := by omega
-    by_cases core : u < n+2
-    · have hr := fill_read row (List.replicate (3*n+5) (some false)) rest
-      rw [width lo core] at hr
-      simp [rowPlan, cone, lo, core, fill, hr, rep, markedRow_source n u row lo core]
-    · simp [rowPlan, cone, core, rep, markedRow_padding n u row (by omega)]
-
-theorem schedule_length (k : ℕ) (plan : List (Option Bool)) :
-    (schedule k plan).length = plan.length := by
-  induction plan generalizing k with
-  | nil => cases k <;> rfl
-  | cons x xs ih => cases k <;> simp [schedule, ih]
-
-theorem rowPlan_length (n u : ℕ) : (rowPlan n u).length = 4*(n+1)+3 := by
-  unfold rowPlan
-  split
-  · simp; omega
-  · split
-    · simp; omega
-    · simp
-
-/-- One entire base row runs in the cell machine with one transition per
-column and a final halt. Both layer outputs and the unread suffix are exact. -/
-theorem machine_row (n u : ℕ) (row rest low high : List Bool)
-    (width : 2 ≤ u → u < n+2 → row.length = n) :
-    (flip Option.bind machine.step)^[4*(n+1)+4]
-      (some (scanning (schedule u (rowPlan n u))
-        (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) low high)) =
-      some (stopped rest
-        ((LiftRowMachine.expand false (markedRow n u row)).reverse ++ low)
-        ((LiftRowMachine.expand true (markedRow n u row)).reverse ++ high)) := by
-  simpa only [row_run n u row rest width, schedule_length, rowPlan_length,
-    Nat.add_assoc, Nat.reduceAdd] using run_scanning (schedule u (rowPlan n u))
-      (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) low high
-
-/-- Total transition count of the cell evaluator over every row of both
-graphs. The bound concerns these scans, excluding scheduling and framing. -/
-theorem pair_scan_clock (g h : OMA.S_wpc_graph_isomorphism_in_p.FiniteGraph) :
-    (4*(g.n+1)+3)*(4*(g.n+1)+4) + (4*(h.n+1)+3)*(4*(h.n+1)+4) ≤
-      76 * (OMA.S_wpc_graph_isomorphism_in_p.encodeGraphPair (g,h)).length := by
-  have cost (n : ℕ) : (4*(n+1)+3)*(4*(n+1)+4) ≤ 76*n^2+56 := by
-    cases n with
-    | zero => decide
-    | succ n => ring_nf; omega
-  have := cost g.n
-  have := cost h.n
-  simp only [OMA.S_wpc_graph_isomorphism_in_p.encodeGraphPair_length]
-  omega
-
-end GraphIsoResearch.LiftCellSchedule
-
-
-/- bundled LiftPlanMachine -/
-
-
-
-
-
-/-! A finite letter map constructs a source-row plan from vertex kinds. -/
-namespace GraphIsoResearch.LiftPlanMachine
-open Turing Turing.TM2 Polynomial
-open LiftVertexMachine LiftCellSchedule
-
-def letter : VertexType → VertexType → Option Bool
-  | .padding, _ | _, .padding => some false
-  | .original, .original => none
-  | _, _ => some true
-
-def rowType (n u : ℕ) : VertexType :=
-  if u < 2 then .cone else if u < n+2 then .original else .padding
-
-theorem word_plan (n u : ℕ) :
-    (vertices n).map (letter (rowType n u)) = rowPlan n u := by
-  by_cases hc : u < 2
-  · have hn : n+2 = 2+n := by omega
-    simp [vertices, rowType, rowPlan, hc, letter, hn, List.replicate_add]
-  · by_cases ho : u < n+2
-    · simp [vertices, rowType, rowPlan, hc, ho, letter]
-    · have hn : 4*(n+1)+3 = 2+n+(3*n+5) := by omega
-      simp [vertices, rowType, rowPlan, hc, ho, letter, hn, List.replicate_add]
-
-theorem rowType_get (n u : ℕ) (hu : u < 4*(n+1)+3) :
-    (vertices n)[u]? = some (rowType n u) := by
-  unfold rowType
-  split
-  · exact vertices_cone n u (by omega)
-  · split
-    · exact vertices_original n u (by omega) (by omega)
-    · exact vertices_padding n u (by omega) hu
-
-private def stmt (row : VertexType) :
-    Stmt (fun k : Bool => if k then Option Bool else VertexType) Unit (Option VertexType) :=
-  .pop false (fun _ x => x)
-    (.branch Option.isNone .halt
-      (.push true (fun r => letter row (r.getD .cone)) (.goto (fun _ => ()))))
-
-def machine (row : VertexType) : FinTM2 where
-  K := Bool
-  k₀ := false
-  k₁ := true
-  Γ := fun k => if k then Option Bool else VertexType
-  Λ := Unit
-  main := ()
-  σ := Option VertexType
-  initialState := none
-  Γk₀Fin := by dsimp; infer_instance
-  m := fun _ => stmt row
-
-def scanning (row : VertexType) (xs : List VertexType) (out : List (Option Bool))
-    (reg : Option VertexType) : (machine row).Cfg where
-  l := some ()
-  var := reg
-  stk | false => xs | true => out
-
-private theorem cfg_eq {row : VertexType} {a b : (machine row).Cfg}
-    (hl : a.l = b.l) (hv : a.var = b.var) (hs : a.stk = b.stk) : a = b := by
-  cases a; cases b; congr
-
-private theorem scan_init (row : VertexType) (xs : List VertexType) :
-    scanning row xs [] none = initList (machine row) xs := by
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_nil (row : VertexType) (acc : List (Option Bool)) (reg : Option VertexType) :
-    (machine row).step (scanning row [] acc reg) = some (haltList (machine row) acc) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-private theorem step_cons (row x : VertexType) (xs : List VertexType)
-    (acc : List (Option Bool)) (reg : Option VertexType) :
-    (machine row).step (scanning row (x::xs) acc reg) =
-      some (scanning row xs (letter row x :: acc) (some x)) := by
-  apply congrArg some
-  apply cfg_eq <;> try rfl
-  funext k; cases k <;> rfl
-
-theorem run (row : VertexType) (xs : List VertexType) (acc : List (Option Bool))
-    (reg : Option VertexType) :
-    (flip Option.bind (machine row).step)^[xs.length+1] (some (scanning row xs acc reg)) =
-      some (haltList (machine row) ((xs.map (letter row)).reverse ++ acc)) := by
-  induction xs generalizing acc reg with
-  | nil =>
-    change (machine row).step (scanning row [] acc reg) = _
-    simpa using step_nil row acc reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind (machine row).step)^[xs.length+1]
-      ((machine row).step (scanning row (x::xs) acc reg)) = _
-    rw [step_cons, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-def outputs (row : VertexType) (xs : List VertexType) :
-    TM2OutputsInTime (machine row) xs (some (xs.map (letter row)).reverse) (xs.length+1) where
-  steps := xs.length+1
-  evals_in_steps := by
-    rw [← scan_init]
-    change (flip Option.bind (machine row).step)^[xs.length+1] (some (scanning row xs [] none)) =
-      some (haltList (machine row) (xs.map (letter row)).reverse)
-    simpa only [List.append_nil] using run row xs [] none
-  steps_le_m := le_rfl
-
-noncomputable def bufferCompute (row : VertexType) :
-    TM2ComputableInPolyTime (id : List VertexType → List VertexType) id
-      (fun xs => (xs.map (letter row)).reverse) where
-  tm := machine row
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := X+1
-  outputsFun xs := by
-    change TM2OutputsInTime (machine row) (xs.map id) (some (((xs.map (letter row)).reverse).map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
-    exact outputs row xs
-
-noncomputable def compute (row : VertexType) :
-    TM2ComputableInPolyTime (id : List VertexType → List VertexType) id
-      (fun xs => xs.map (letter row)) := by
-  let h := GraphIsoResearch.MachineComposition.compose (bufferCompute row)
-    (GraphIsoResearch.StreamTransferMachine.compute (Option Bool))
-  refine { h with outputsFun := ?_ }
-  intro xs
-  simpa only [Function.comp_def, List.reverse_reverse] using h.outputsFun xs
-
-theorem compute_time_le (row : VertexType) (n : ℕ) :
-    (compute row).time.eval n ≤ 3*n+3 := by
-  change (((X+1).comp (X+(X+1)*Polynomial.C
-    (GraphIsoResearch.MachineGrowth.stepBound (machine row)))+(X+1)) : Polynomial ℕ).eval n ≤ 3*n+3
-  have h : GraphIsoResearch.MachineGrowth.stepBound (machine row) = 1 := by
-    simp [GraphIsoResearch.MachineGrowth.stepBound, machine, stmt, GraphIsoResearch.MachineGrowth.pushes]
-    change (Finset.univ : Finset Unit).sup (fun _ => 1) = 1
-    decide
-  simp only [Polynomial.eval_add, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_X,
-    Polynomial.eval_C, Polynomial.eval_one, h]
-  omega
-
-end GraphIsoResearch.LiftPlanMachine
-
-
-/- bundled LiftMatrixDriver -/
-
-
-
-/-! Verified column-control bridge. The marker at the diagonal retains the
-row's source-consumption behavior, including original-graph diagonal bits. -/
-namespace GraphIsoResearch.LiftMatrixDriver
-open LiftVertexMachine LiftPlanMachine LiftCellSchedule LiftCellMachine
-
-/-- Replace exactly the selected vertex token with a diagonal marker. -/
-def markColumns : ℕ → List VertexType → List (Option VertexType)
-  | _, [] => []
-  | 0, _ :: xs => none :: xs.map some
-  | k+1, x :: xs => some x :: markColumns k xs
-
-/-- Convert the next column token into the already verified cell instruction.
-    Diagonal markers read the source exactly for an original row. -/
-def instruction (row : VertexType) : Option VertexType → Instruction
-  | none => .diagonal (decide (row = .original))
-  | some col => ordinary (letter row col)
-
-private lemma letter_self (row : VertexType) :
-    (letter row row).isNone = decide (row = .original) := by
-  cases row <;> rfl
-
-/-- A marked vertex layout generates exactly the diagonal-aware instruction
-    schedule, provided its marked position has the chosen row type. -/
-theorem mark_schedule (row : VertexType) (u : ℕ) (word : List VertexType)
-    (h : word[u]? = some row) :
-    (markColumns u word).map (instruction row) = schedule u (word.map (letter row)) := by
-  induction word generalizing u with
-  | nil => cases u <;> simp at h
-  | cons x xs ih =>
-    cases u with
-    | zero =>
-      simp only [List.getElem?_cons_zero, Option.some.injEq] at h
-      subst x
-      simp [markColumns, instruction, schedule, List.map_map, Function.comp_def, letter_self]
-    | succ u =>
-      simp only [List.getElem?_cons_succ] at h
-      simp [markColumns, instruction, schedule, ih u h]
-
-/-- A row's vertex word, with its current vertex marked, generates exactly the
-    row plan consumed by the concrete cell machine. -/
-theorem layout_schedule (n u : ℕ) (hu : u < 4*(n+1)+3) :
-    (markColumns u (vertices n)).map (instruction (rowType n u)) =
-      schedule u (rowPlan n u) := by
-  rw [mark_schedule (rowType n u) u (vertices n) (rowType_get n u hu), word_plan]
-
-/-- A concrete cell-machine row trace when its schedule is generated from the
-    marked vertex layout. The unread source and both reversed buffers are exact. -/
-theorem row_trace (n u : ℕ) (hu : u < 4*(n+1)+3)
-    (row rest low high : List Bool)
-    (width : 2 ≤ u → u < n+2 → row.length = n) :
-    (flip Option.bind LiftCellMachine.machine.step)^[4*(n+1)+4]
-      (some (LiftCellMachine.scanning ((markColumns u (vertices n)).map (instruction (rowType n u)))
-        (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) low high)) =
-      some (stopped rest
-        ((LiftRowMachine.expand false (LiftMarkedRow.markedRow n u row)).reverse ++ low)
-        ((LiftRowMachine.expand true (LiftMarkedRow.markedRow n u row)).reverse ++ high)) := by
-  rw [layout_schedule n u hu]
-  exact machine_row n u row rest low high width
-
-namespace InlineColumns
-
-private abbrev Stack := Bool × Bool
-private def alphabet : Stack → Type
-  | (false,false) => Option VertexType
-  | _ => Bool
-private abbrev Register := Option (Option VertexType) × Option Bool
-private abbrev Code := Turing.TM2.Stmt alphabet Unit Register
-private def ins (row : VertexType) (r : Register) : Instruction :=
-  instruction row (r.1.getD none)
-private def sign (row : VertexType) (r : Register) (b : Option Bool) : Option Bool :=
-  (cell (ins row r) b.toList).1
-private def emit : Code :=
-  .push (true,false) (fun r => LiftRowMachine.first false r.2)
-    (.push (true,false) (fun r => LiftRowMachine.second false r.2)
-      (.push (true,true) (fun r => LiftRowMachine.first true r.2)
-        (.push (true,true) (fun r => LiftRowMachine.second true r.2)
-          (.load (fun _ => (none,none)) (.goto (fun _ => ()))))))
-private def program (row : VertexType) : Code :=
-  .pop (false,false) (fun _ x => (x,none))
-    (.branch (fun r => r.1.isNone) .halt
-      (.branch (fun r => (ins row r).readsSource)
-        (.pop (false,true) (fun r b => (r.1, sign row r b)) emit)
-        (.load (fun r => (r.1, sign row r none)) emit)))
-
-def machine (row : VertexType) : Turing.FinTM2 where
-  K := Stack
-  k₀ := (false,false)
-  k₁ := (true,false)
-  Γ := alphabet
-  Λ := Unit
-  main := ()
-  σ := Register
-  initialState := (none,none)
-  Γk₀Fin := inferInstanceAs (Fintype (Option VertexType))
-  m := fun _ => program row
-
-def configuration (row : VertexType) (label : Option Unit) (columns : List (Option VertexType))
-    (source low high : List Bool) : (machine row).Cfg where
-  l := label
-  var := (none,none)
-  stk
-    | (false,false) => columns
-    | (false,true) => source
-    | (true,false) => low
-    | (true,true) => high
-
-def scanning (row : VertexType) (columns : List (Option VertexType)) (source low high : List Bool) :=
-  configuration row (some ()) columns source low high
-
-def stopped (row : VertexType) (source low high : List Bool) :=
-  configuration row none [] source low high
-
-private theorem cfg_eq {row : VertexType} {a b : (machine row).Cfg}
-    (hl : a.l = b.l) (hv : a.var = b.var) (hs : a.stk = b.stk) : a = b := by
-  cases a; cases b; congr
-
-theorem step_column (row : VertexType) (col : Option VertexType) (columns : List (Option VertexType))
-    (source low high : List Bool) :
-    (machine row).step (scanning row (col::columns) source low high) =
-      some (scanning row columns (cell (instruction row col) source).2
-        (LiftRowMachine.second false (cell (instruction row col) source).1 ::
-          LiftRowMachine.first false (cell (instruction row col) source).1 :: low)
-        (LiftRowMachine.second true (cell (instruction row col) source).1 ::
-          LiftRowMachine.first true (cell (instruction row col) source).1 :: high)) := by
-  cases col with
-  | none =>
-    cases row <;> cases source <;> apply congrArg some <;> apply cfg_eq <;> try rfl
-    all_goals
-      funext k
-      obtain ⟨a,b⟩ := k
-      cases a <;> cases b <;> rfl
-  | some c =>
-    cases c <;> cases row <;> cases source <;> apply congrArg some <;> apply cfg_eq <;> try rfl
-    all_goals
-      funext k
-      obtain ⟨a,b⟩ := k
-      cases a <;> cases b <;> rfl
-
-theorem step_done (row : VertexType) (source low high : List Bool) :
-    (machine row).step (scanning row [] source low high) = some (stopped row source low high) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a,b⟩ := k
-    cases a <;> cases b <;> rfl
-
-theorem run_columns (row : VertexType) (columns : List (Option VertexType))
-    (source low high : List Bool) :
-    (flip Option.bind (machine row).step)^[columns.length+1]
-      (some (scanning row columns source low high)) =
-      some (stopped row (evaluate (columns.map (instruction row)) source).2
-        ((LiftRowMachine.expand false (evaluate (columns.map (instruction row)) source).1).reverse ++ low)
-        ((LiftRowMachine.expand true (evaluate (columns.map (instruction row)) source).1).reverse ++ high)) := by
-  have h : (flip Option.bind (machine row).step)^[columns.length]
-      (some (scanning row columns source low high)) =
-      some (scanning row [] (evaluate (columns.map (instruction row)) source).2
-        ((LiftRowMachine.expand false (evaluate (columns.map (instruction row)) source).1).reverse ++ low)
-        ((LiftRowMachine.expand true (evaluate (columns.map (instruction row)) source).1).reverse ++ high)) := by
-    induction columns generalizing source low high with
-    | nil => rfl
-    | cons col cols ih =>
-      rw [List.length_cons, Function.iterate_succ_apply]
-      change (flip Option.bind (machine row).step)^[cols.length]
-        ((machine row).step (scanning row (col::cols) source low high)) = _
-      rw [step_column, ih]
-      simp only [List.map_cons, evaluate, LiftRowMachine.expand, List.flatMap_cons,
-        LiftRowMachine.bits_eq, List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append]
-  rw [Function.iterate_succ_apply', h]
-  exact step_done _ _ _ _
-
-end InlineColumns
-
-end GraphIsoResearch.LiftMatrixDriver
-
-
-/- bundled LiftRowFlush -/
-
-/-! Append the second lifted row to a reversed output accumulator. The cell
-schedule is already exhausted, so its stack can hold the intermediate reversal. -/
-namespace GraphIsoResearch.LiftRowFlush
-
-open Turing Turing.TM2
-open LiftCellMachine (Instruction)
-
-private abbrev Stack := Bool × Bool
-private abbrev scratchStack : Stack := (false, false)
-private abbrev lowStack : Stack := (true, false)
-private abbrev highStack : Stack := (true, true)
-private abbrev Alphabet := LiftCellMachine.machine.Γ
-private abbrev Register := Option Instruction × Option Bool
-private abbrev Code := Stmt Alphabet Bool Register
-
-private def jump (label : Bool) : Code :=
-  .load (fun _ => (none, none)) (.goto (fun _ => label))
-
-private def constantBit : Option Instruction → Bool
-  | some (.constant b) => b
-  | _ => false
-
-private def program : Bool → Code
-  | false =>
-    .pop highStack (fun _ b => (none, b)) (.branch (fun r => r.2.isSome)
-      (.push scratchStack (fun r => .constant (r.2.getD false)) (jump false))
-      (jump true))
-  | true =>
-    .pop scratchStack (fun _ i => (i, none)) (.branch (fun r => r.1.isSome)
-      (.push lowStack (fun r => constantBit r.1) (jump true))
-      .halt)
-
-/-- The stack indices and alphabets agree with the cell evaluator. -/
-def machine : FinTM2 where
-  K := Stack
-  k₀ := scratchStack
-  k₁ := lowStack
-  Γ := Alphabet
-  Λ := Bool
-  main := false
-  σ := Register
-  initialState := (none, none)
-  Γk₀Fin := inferInstanceAs (Fintype Instruction)
-  m := program
-
-private def cfg (phase : Option Bool) (scratch : List Instruction)
-    (source low high : List Bool) : machine.Cfg where
-  l := phase
-  var := (none, none)
-  stk
-    | (false, false) => scratch
-    | (false, true) => source
-    | (true, false) => low
-    | (true, true) => high
-
-def starting (source low high : List Bool) : machine.Cfg :=
-  cfg (some false) [] source low high
-
-def flushed (source low : List Bool) : machine.Cfg :=
-  cfg none [] source low []
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-private theorem step_move_high (source low high : List Bool) (scratch : List Instruction)
-    (b : Bool) :
-    machine.step (cfg (some false) scratch source low (b :: high)) =
-      some (cfg (some false) (.constant b :: scratch) source low high) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a, b⟩ := k
-    cases a <;> cases b <;> rfl
-
-private theorem step_high_done (source low : List Bool) (scratch : List Instruction) :
-    machine.step (cfg (some false) scratch source low []) =
-      some (cfg (some true) scratch source low []) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a, b⟩ := k
-    cases a <;> cases b <;> rfl
-
-private theorem step_move_scratch (source low : List Bool) (scratch : List Instruction)
-    (b : Bool) :
-    machine.step (cfg (some true) (.constant b :: scratch) source low []) =
-      some (cfg (some true) scratch source (b :: low) []) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a, b⟩ := k
-    cases a <;> cases b <;> rfl
-
-private theorem step_scratch_done (source low : List Bool) :
-    machine.step (cfg (some true) [] source low []) = some (flushed source low) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    obtain ⟨a, b⟩ := k
-    cases a <;> cases b <;> rfl
-
-private abbrev Step := flip Option.bind machine.step
-
-private theorem run_high (source low high : List Bool) (scratch : List Instruction) :
-    Step^[high.length + 1] (some (cfg (some false) scratch source low high)) =
-      some (cfg (some true) ((high.map Instruction.constant).reverse ++ scratch) source low []) := by
-  induction high generalizing scratch with
-  | nil => exact step_high_done source low scratch
-  | cons b bs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[bs.length + 1] (machine.step (cfg (some false) scratch source low (b :: bs))) = _
-    rw [step_move_high, ih]
-    simp only [List.map_cons, List.reverse_cons, List.append_assoc, List.singleton_append]
-
-private theorem run_scratch (source low xs : List Bool) :
-    Step^[xs.length + 1] (some (cfg (some true) (xs.map Instruction.constant) source low [])) =
-      some (flushed source (xs.reverse ++ low)) := by
-  induction xs generalizing low with
-  | nil => exact step_scratch_done source low
-  | cons b bs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[bs.length + 1]
-      (machine.step (cfg (some true) (.constant b :: bs.map Instruction.constant) source low [])) = _
-    rw [step_move_scratch, ih]
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-
-/-- Two transfers append the already-reversed high row to the reversed low
-accumulator, preserving the source and clearing both working buffers. -/
-theorem run_flush (source low high : List Bool) :
-    Step^[2 * high.length + 2] (some (starting source low high)) =
-      some (flushed source (high ++ low)) := by
-  rw [show 2 * high.length + 2 = (high.length + 1) + (high.length + 1) by omega,
-    Function.iterate_add_apply, starting, run_high]
-  simp only [List.append_nil, ← List.map_reverse]
-  simpa only [List.length_reverse, List.reverse_reverse] using run_scratch source low high.reverse
-
-end GraphIsoResearch.LiftRowFlush
-
-
-/- bundled LiftRowPass -/
-
-
-
-/-! Run the cell evaluator followed by the row flush on the same banks. -/
-namespace GraphIsoResearch.LiftRowPass
-
-open Turing
-open GraphIsomorphismResearch.MachineSimulation
-open LiftCellMachine (Instruction evaluate)
-open LiftCellSchedule (schedule rowPlan)
-open LiftMarkedRow (markedRow)
-open LiftRowMachine (expand)
-
-private abbrev Stack := Bool × Bool
-private abbrev Alphabet := LiftCellMachine.machine.Γ
-private abbrev Register := Option Instruction × Option Bool
-private abbrev Labels := Unit ⊕ Bool
-
-private def onSameBanks {L L' : Type} (label : L ↪ L') (finish : Option L') :
-    Context Alphabet Alphabet L L' Register Register where
-  stack := Function.Embedding.refl _
-  symbol k := Equiv.refl (Alphabet k)
-  label := label
-  reg := id
-  read := id
-  write _ v := v
-  read_reg _ := rfl
-  write_reg _ _ := rfl
-  embedStacks := id
-  lookup S k := (List.map_id (S k)).symm
-  update S k xs := congrArg (Function.update S k) (List.map_id xs).symm
-  finish := finish
-
-private def cellsContext : Context Alphabet Alphabet Unit Labels Register Register :=
-  onSameBanks Function.Embedding.inl (some (.inr false))
-
-private def flushContext : Context Alphabet Alphabet Bool Labels Register Register :=
-  onSameBanks Function.Embedding.inr none
-
-/-- The cell phase jumps straight to the flush phase after consuming the schedule. -/
-def machine : FinTM2 where
-  K := Stack
-  k₀ := (false, false)
-  k₁ := (true, false)
-  Γ := Alphabet
-  Λ := Labels
-  main := .inl ()
-  σ := Register
-  initialState := (none, none)
-  Γk₀Fin := inferInstanceAs (Fintype Instruction)
-  m := Sum.elim (fun l => cellsContext.compile (LiftCellMachine.machine.m l))
-    (fun l => flushContext.compile (LiftRowFlush.machine.m l))
-
-/-- Install the schedule, remaining source bits, and previous reversed output. -/
-def starting (is : List Instruction) (source acc : List Bool) : machine.Cfg :=
-  cellsContext.cfg (LiftCellMachine.scanning is source acc [])
-
-/-- The unread source and reversed output remain. Both working buffers are empty. -/
-def finished (source acc : List Bool) : machine.Cfg :=
-  flushContext.cfg (LiftRowFlush.flushed source acc)
-
-private theorem handoff (source low high : List Bool) :
-    cellsContext.cfg (LiftCellMachine.stopped source low high) =
-      flushContext.cfg (LiftRowFlush.starting source low high) := rfl
-
-/-- Exact joined trace on any instruction schedule. The former cell halt
-is itself the jump, so it adds no transition beyond the cell machine's clock. -/
-theorem run_schedule (is : List Instruction) (source acc : List Bool) :
-    (flip Option.bind machine.step)^[
-      (2 * (expand true (evaluate is source).1).length + 2) + (is.length + 1)]
-      (some (starting is source acc)) =
-      some (finished (evaluate is source).2
-        ((expand true (evaluate is source).1).reverse ++
-          ((expand false (evaluate is source).1).reverse ++ acc))) := by
-  have hCells := iterate_some cellsContext.cfg
-    (f := LiftCellMachine.machine.step) (g := machine.step)
-    (fun {_ _} h => cellsContext.simulate_step (M := LiftCellMachine.machine.m)
-      (M' := machine.m) (fun _ => rfl) h)
-    (is.length + 1) (LiftCellMachine.run_scanning is source acc [])
-  rw [List.append_nil, handoff] at hCells
-  have hFlush := iterate_some flushContext.cfg
-    (f := LiftRowFlush.machine.step) (g := machine.step)
-    (fun {_ _} h => flushContext.simulate_step (M := LiftRowFlush.machine.m)
-      (M' := machine.m) (fun _ => rfl) h)
-    _
-    (LiftRowFlush.run_flush (evaluate is source).2
-      ((expand false (evaluate is source).1).reverse ++ acc)
-      ((expand true (evaluate is source).1).reverse))
-  simp only [List.length_reverse] at hFlush
-  rw [Function.iterate_add_apply]
-  exact (congrArg ((flip Option.bind machine.step)^[
-    2 * (expand true (evaluate is source).1).length + 2]) hCells).trans hFlush
-
-/-- One base row emits its two lifted rows, in row-major order within the
-reversed accumulator, using a fixed linear clock in the padded width. -/
-theorem run_row (n u : ℕ) (row rest acc : List Bool)
-    (width : 2 ≤ u → u < n+2 → row.length = n) :
-    (flip Option.bind machine.step)^[5 * (4*(n+1)+3) + 3]
-      (some (starting (schedule u (rowPlan n u))
-        (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) acc)) =
-      some (finished rest
-        ((expand true (markedRow n u row)).reverse ++
-          ((expand false (markedRow n u row)).reverse ++ acc))) := by
-  have h := run_schedule (schedule u (rowPlan n u))
-    (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) acc
-  rw [LiftCellSchedule.row_run n u row rest width,
-    LiftRowMachine.expand_length, LiftMarkedRow.markedRow_length n u row width,
-    LiftCellSchedule.schedule_length, LiftCellSchedule.rowPlan_length] at h
-  have ht : 2 * (2 * (4*(n+1)+3)) + 2 + (4*(n+1)+3+1) = 5 * (4*(n+1)+3) + 3 := by
-    omega
-  rw [ht] at h
-  exact h
-
-end GraphIsoResearch.LiftRowPass
-
-
-/- bundled LiftRowLayout -/
-
-
-namespace GraphIsoResearch.LiftRowLayout
-
-open LiftBitLayout LiftRowMachine
-
-/-- Generating two consecutive indices per base position is ordinary row order. -/
-theorem pair_map {α : Type} (f : ℕ → α) (n : ℕ) :
-    (List.range n).flatMap (fun i => [f (2*i), f (2*i+1)]) =
-      (List.range (2*n)).map f := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Nat.mul_succ, @List.range_succ (2*n+1), @List.range_succ (2*n), @List.range_succ n]
-    simp [ih, List.flatMap_append, List.append_assoc]
-
-def marker (n : ℕ) (xs : List Bool) (u v : ℕ) : Option Bool :=
-  if u = v then none else some (signBit n xs u v)
-
-theorem marker_bits (n : ℕ) (xs : List Bool) (u v : ℕ) (phase : Bool) :
-    bits phase (marker n xs u v) =
-      [liftBit n xs (2*u+phase.toNat) (2*v), liftBit n xs (2*u+phase.toNat) (2*v+1)] := by
-  have h0 (a : ℕ) : 2*a/2 = a := by omega
-  have h1 (a : ℕ) : (2*a+1)/2 = a := by omega
-  have m0 (a : ℕ) : 2*a%2 = 0 := by omega
-  have m1 (a : ℕ) : (2*a+1)%2 = 1 := by omega
-  by_cases h : u = v <;> cases phase <;>
-    simp [marker, h, bits, liftBit, h0, h1, m0, m1]
-
-/-- A row of the numbered query is the output of the verified row machine
-when given the marked signs of its base vertex. -/
-theorem expand_markers (n : ℕ) (xs : List Bool) (u : ℕ) (phase : Bool) :
-    expand phase ((List.range (4*(n+1)+3)).map (marker n xs u)) =
-    (List.range (2*(4*(n+1)+3))).map (liftBit n xs (2*u+phase.toNat)) := by
-  simp only [expand, List.flatMap_map, marker_bits, pair_map]
-
-/-- Concatenating both expanded rows at each base vertex gives the entire
-numeric matrix in the order required by the encoder. -/
-theorem expand_all (n : ℕ) (xs : List Bool) :
-    (List.range (4*(n+1)+3)).flatMap (fun u =>
-      let row := (List.range (4*(n+1)+3)).map (marker n xs u)
-      expand false row ++ expand true row) =
-    (List.range (2*(4*(n+1)+3))).flatMap (fun r =>
-      (List.range (2*(4*(n+1)+3))).map (liftBit n xs r)) := by
-  let rows := fun r => (List.range (2*(4*(n+1)+3))).map (liftBit n xs r)
-  have eqn := congrArg List.flatten (pair_map rows (4*(n+1)+3))
-  simpa [List.flatMap_def, rows, expand_markers, List.flatten_flatten, Function.comp_def] using eqn
-
-private theorem fin_values (n : ℕ) :
-    (List.finRange n).map Fin.val = List.range n := by
-  apply List.ext_getElem
-  · simp
-  · intros
-    simp
-
-open OMA.S_wpc_graph_isomorphism_in_p CompleteLift
-
-theorem numeric_matrix (g : FiniteGraph) :
-    (List.range (2*(4*(g.n+1)+3))).flatMap (fun r =>
-      (List.range (2*(4*(g.n+1)+3))).map (liftBit g.n (adjBits g) r)) =
-      adjBits (query g) := by
-  classical
-  have h : 2*(4*(g.n+1)+3) = (query g).n := Nat.mul_comm .. 
-  rw [h, ← fin_values]
-  simp only [List.flatMap_map, List.map_map, Function.comp_def]
-  unfold adjBits
-  apply congrArg (fun f => (List.finRange (query g).n).flatMap f)
-  funext r
-  apply congrArg (fun f => (List.finRange (query g).n).map f)
-  funext c
-  exact query_bit g r c
-
-end GraphIsoResearch.LiftRowLayout
-
-
-/- bundled LiftStreaming -/
-
-
-
-/-! Sequential row generation with exact consumption of the source matrix. -/
-namespace GraphIsoResearch.LiftStreaming
-open LiftMarkedRow LiftRowLayout LiftRowMachine
-
-def isSourceRow (n u : ℕ) : Bool := decide (2 ≤ u ∧ u < n+2)
-
-def outputRow (n u : ℕ) (row : List Bool) : List Bool :=
-  let marked := markedRow n u row
-  expand false marked ++ expand true marked
-
-/-- Emit two rows per base vertex. Source rows consume n bits; cone and padding
-    rows leave the input untouched. The second result is the unconsumed suffix. -/
-def loop (n : ℕ) : ℕ → ℕ → List Bool → List Bool × List Bool
-  | 0, _, rest => ([], rest)
-  | count+1, u, rest =>
-    let active := isSourceRow n u
-    let row := if active then rest.take n else []
-    let next := if active then rest.drop n else rest
-    let tail := loop n count (u+1) next
-    (outputRow n u row ++ tail.1, tail.2)
-
-def expected (n : ℕ) (bits : List Bool) : ℕ → ℕ → List Bool
-  | 0, _ => []
-  | count+1, u =>
-    outputRow n u (sourceRow n bits u) ++ expected n bits count (u+1)
-
-private lemma active_remaining (n u : ℕ) (bits : List Bool) (hbits : bits.length = n*n)
-    (hlo : 2 ≤ u) (hhi : u < n+2) :
-    n ≤ (bits.drop ((u-2)*n)).length := by
-  rw [List.length_drop, hbits]
-  have h : u-2+1 ≤ n := by omega
-  have hm := Nat.mul_le_mul_right n h
-  rw [Nat.add_mul, Nat.one_mul] at hm
-  omega
-
-private lemma source_input (n u : ℕ) (bits suffix : List Bool) (hbits : bits.length = n*n)
-    (hlo : 2 ≤ u) (hhi : u < n+2) :
-    ((bits.drop ((u-2)*n)) ++ suffix).take n = sourceRow n bits u := by
-  rw [List.take_append_of_le_length (active_remaining n u bits hbits hlo hhi)]
-  rfl
-
-private lemma active_next (n u : ℕ) (bits suffix : List Bool) (hbits : bits.length = n*n)
-    (hlo : 2 ≤ u) (hhi : u < n+2) :
-    ((bits.drop ((u-2)*n)) ++ suffix).drop n =
-      bits.drop (((u+1)-2)*n) ++ suffix := by
-  rw [List.drop_append_of_le_length (active_remaining n u bits hbits hlo hhi), List.drop_drop]
-  congr 2
-  have he : (u+1)-2 = (u-2)+1 := by omega
-  rw [he, Nat.add_mul, Nat.one_mul]
-
-private lemma padding_drop (n u : ℕ) (bits : List Bool) (hbits : bits.length = n*n)
-    (hu : n+2 ≤ u) : bits.drop ((u-2)*n) = [] := by
-  apply List.drop_eq_nil_of_le
-  rw [hbits]
-  have h : n ≤ u-2 := by omega
-  simpa using Nat.mul_le_mul_right n h
-
-private lemma inactive_next (n u : ℕ) (bits : List Bool) (hbits : bits.length = n*n)
-    (h : ¬ (2 ≤ u ∧ u < n+2)) :
-    bits.drop ((u-2)*n) = bits.drop (((u+1)-2)*n) := by
-  by_cases hu : u < 2
-  · have h1 : u-2 = 0 := by omega
-    have h2 : (u+1)-2 = 0 := by omega
-    simp [h1,h2]
-  · have hp : n+2 ≤ u := by omega
-    rw [padding_drop n u bits hbits hp, padding_drop n (u+1) bits hbits (by omega)]
-
-private lemma inactive_row (n u : ℕ) (bits : List Bool)
-    (h : ¬ (2 ≤ u ∧ u < n+2)) :
-    outputRow n u [] = outputRow n u (sourceRow n bits u) := by
-  unfold outputRow
-  by_cases hu : u < 2
-  · rw [markedRow_cone n u [] hu, markedRow_cone n u _ hu]
-  · have hp : n+2 ≤ u := by omega
-    rw [markedRow_padding n u [] hp, markedRow_padding n u _ hp]
-
-theorem loop_correct (n count u : ℕ) (bits suffix : List Bool) (hbits : bits.length = n*n) :
-    loop n count u (bits.drop ((u-2)*n) ++ suffix) =
-      (expected n bits count u, bits.drop (((u+count)-2)*n) ++ suffix) := by
-  induction count generalizing u with
-  | zero => simp [loop, expected]
-  | succ count ih =>
-    by_cases h : 2 ≤ u ∧ u < n+2
-    · have hi := ih (u+1)
-      have hidx : u+1-2 = u-1 := by omega
-      rw [hidx] at hi
-      have hs := source_input n u bits suffix hbits h.1 h.2
-      have hn := active_next n u bits suffix hbits h.1 h.2
-      simp [loop, expected, isSourceRow, h, hs, hn, hi, Nat.add_comm, Nat.add_left_comm]
-    · have hi := ih (u+1)
-      have hidx : u+1-2 = u-1 := by omega
-      rw [hidx] at hi
-      have hn := inactive_next n u bits hbits h
-      have hr := inactive_row n u bits h
-      simp [loop, expected, isSourceRow, h, hr, hn, hi, Nat.add_comm, Nat.add_left_comm]
-
-/-- The recursive reference output enumerates the marked rows in base order. -/
-theorem expected_eq (n count u : ℕ) (bits : List Bool) (hbits : bits.length = n*n) :
-    expected n bits count u =
-      (List.range' u count).flatMap (fun v =>
-        let row := (List.range (4*(n+1)+3)).map (marker n bits v)
-        expand false row ++ expand true row) := by
-  induction count generalizing u with
-  | zero => simp [expected]
-  | succ count ih =>
-    simp only [expected, List.range'_succ, List.flatMap_cons, ih]
-    rw [outputRow, markedRow_eq n u bits hbits]
-    rfl
-
-/-- The full loop emits the exact numeric lift, consuming the matrix and
-    leaving any trailing input unchanged. -/
-theorem full_correct (n : ℕ) (bits suffix : List Bool) (hbits : bits.length = n*n) :
-    loop n (4*(n+1)+3) 0 (bits ++ suffix) =
-      ((List.range (2*(4*(n+1)+3))).flatMap (fun r =>
-        (List.range (2*(4*(n+1)+3))).map (LiftBitLayout.liftBit n bits r)), suffix) := by
-  have h := loop_correct n (4*(n+1)+3) 0 bits suffix hbits
-  have hd := padding_drop n (4*(n+1)+3) bits hbits (by omega)
-  simp only [Nat.zero_sub, Nat.zero_mul, List.drop_zero, Nat.zero_add, hd, List.nil_append] at h
-  rw [expected_eq n (4*(n+1)+3) 0 bits hbits] at h
-  simpa [List.range'_eq_map_range, expand_all] using h
-
-/-- Each base position contributes two Boolean rows of length twice the
-    padded base order. -/
-theorem expected_length (n count u : ℕ) (bits : List Bool) (hbits : bits.length = n*n) :
-    (expected n bits count u).length = count * (4 * (4*(n+1)+3)) := by
-  induction count generalizing u with
-  | zero => simp [expected]
-  | succ count ih =>
-    simp only [expected, List.length_append, outputRow, expand_length,
-      markedRow_length n u (sourceRow n bits u)
-        (fun _ hu => sourceRow_length n bits u hbits hu), ih, Nat.add_mul, Nat.one_mul]
-    omega
-
-end GraphIsoResearch.LiftStreaming
-
-
-/- bundled LiftTableEval -/
-
-
-
-/-! Load each reversed row schedule and run it on the shared source and
-output stacks. The independent schedule tape survives each call. -/
-namespace GraphIsoResearch.LiftTableEval
-
-open Turing
-open GraphIsomorphismResearch.MachineSimulation
-open LiftCellMachine (Instruction evaluate)
-open LiftRowMachine (expand expand_length)
-
-abbrev Token := Option Instruction
-
-/-- Rows are chronological, instructions within each row are reversed, and
-every row has a terminator. The loader pushes a row onto the workspace. -/
-def encodeSchedules (rows : List (List Instruction)) : List Token :=
-  rows.flatMap fun row => row.reverse.map some ++ [none]
-
-private abbrev Stack := Bool × Bool
-private abbrev Banks := Option Stack
-private abbrev RowLabel := Unit ⊕ Bool
-private abbrev Label := Option RowLabel
-private abbrev RowRegister := Option Instruction × Option Bool
-private abbrev Register := Option Token × RowRegister
-private abbrev scheduleStack : Stack := (false, false)
-
-private def alphabet : Banks → Type
-  | none => Token
-  | some k => LiftRowPass.machine.Γ k
-
-private def extend (tape : List Token) (S : ∀ k : Stack, List (LiftRowPass.machine.Γ k)) :
-    ∀ k : Banks, List (alphabet k)
-  | none => tape
-  | some k => S k
-
-private theorem extend_update (tape : List Token) (S : ∀ k : Stack, List (LiftRowPass.machine.Γ k))
-    (k : Stack) (xs : List (LiftRowPass.machine.Γ k)) :
-    extend tape (Function.update S k xs) = Function.update (extend tape S) (some k) xs := by
-  funext b
-  cases b with
-  | none =>
-    exact (Function.update_of_ne (show (none : Banks) ≠ some k from by simp)
-      xs (extend tape S)).symm
-  | some b =>
-    by_cases h : b = k
-    · subst b
-      exact (Function.update_self k xs S).trans
-        (Function.update_self (some k) xs (extend tape S)).symm
-    · exact (Function.update_of_ne h xs S).trans
-        (Function.update_of_ne (fun hb => h (Option.some.inj hb)) xs (extend tape S)).symm
-
-private def rowContext (tape : List Token) :
-    Context LiftRowPass.machine.Γ alphabet RowLabel Label RowRegister Register where
-  stack := ⟨some, fun {_ _} h => Option.some.inj h⟩
-  symbol k := Equiv.refl (LiftRowPass.machine.Γ k)
-  label := ⟨some, fun {_ _} h => Option.some.inj h⟩
-  reg r := (none, r)
-  read := Prod.snd
-  write r v := (r.1, v)
-  read_reg _ := rfl
-  write_reg _ _ := rfl
-  embedStacks := extend tape
-  lookup S k := (List.map_id (S k)).symm
-  update S k xs := (extend_update tape S k xs).trans
-    (congrArg (Function.update (extend tape S) (some k)) (List.map_id xs).symm)
-  finish := some none
-
-private abbrev Code := TM2.Stmt alphabet Label Register
-
-private def initial : Register := (none, none, none)
-
-private def jump (label : Label) : Code :=
-  .load (fun _ => initial) (.goto (fun _ => label))
-
-private def loadSchedule : Code :=
-  .pop none (fun r sym => (sym, r.2)) (.branch (fun r => r.1.isNone)
-    .halt
-    (.branch (fun r => (r.1.getD none).isNone)
-      (jump (some LiftRowPass.machine.main))
-      (.push (some scheduleStack) (fun r => (r.1.getD none).getD (.constant false))
-        (jump none))))
-
-/-- The extra bank holds the schedule tape. The row program sees only its
-original banks, and returns to the loader from its ordinary halt. -/
-def machine : FinTM2 where
-  K := Banks
-  k₀ := none
-  k₁ := some (true, false)
-  Γ := alphabet
-  Λ := Label
-  main := none
-  σ := Register
-  initialState := initial
-  Γk₀Fin := inferInstanceAs (Fintype Token)
-  m
-    | none => loadSchedule
-    | some l => (rowContext []).compile (LiftRowPass.machine.m l)
-
-private theorem compile_frame (tape : List Token) (q : LiftRowPass.machine.Stmt) :
-    (rowContext []).compile q = (rowContext tape).compile q := by
-  induction q <;> simp only [Context.compile, *] <;> rfl
-
-private def loading (tape : List Token) (schedule : List Instruction)
-    (source acc : List Bool) : machine.Cfg where
-  l := some none
-  var := initial
-  stk := extend tape (LiftRowPass.starting schedule source acc).stk
-
-/-- Begin with an empty row workspace, independent tape, and original source. -/
-def starting (tape : List Token) (source acc : List Bool) : machine.Cfg :=
-  loading tape [] source acc
-
-/-- Halt with an empty tape and row workspace, retaining the unread original suffix. -/
-def finished (source acc : List Bool) : machine.Cfg where
-  l := none
-  var := initial
-  stk := extend [] (LiftRowPass.finished source acc).stk
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-private theorem step_instruction (i : Instruction) (tape : List Token)
-    (schedule : List Instruction) (source acc : List Bool) :
-    machine.step (loading (some i :: tape) schedule source acc) =
-      some (loading tape (i :: schedule) source acc) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | ⟨a, b⟩)
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private theorem step_boundary (tape : List Token) (schedule : List Instruction)
-    (source acc : List Bool) :
-    machine.step (loading (none :: tape) schedule source acc) =
-      some ((rowContext tape).cfg (LiftRowPass.starting schedule source acc)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | ⟨a, b⟩)
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private theorem step_end (source acc : List Bool) :
-    machine.step (starting [] source acc) = some (finished source acc) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | ⟨a, b⟩)
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private abbrev Step := flip Option.bind machine.step
-
-private theorem run_load (tokens schedule : List Instruction) (tape : List Token)
-    (source acc : List Bool) :
-    Step^[tokens.length + 1] (some (loading (tokens.map some ++ none :: tape) schedule source acc)) =
-      some ((rowContext tape).cfg (LiftRowPass.starting (tokens.reverse ++ schedule) source acc)) := by
-  induction tokens generalizing schedule with
-  | nil => exact step_boundary tape schedule source acc
-  | cons i tokens ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[tokens.length + 1]
-      (machine.step (loading (some i :: (tokens.map some ++ none :: tape)) schedule source acc)) = _
-    rw [step_instruction, ih]
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-    rfl
-
-private theorem evaluate_length (is : List Instruction) (source : List Bool) :
-    (evaluate is source).1.length = is.length := by
-  induction is generalizing source with
-  | nil => rfl
-  | cons i is ih => simp [evaluate, ih]
-
-/-- One row of state evolution, with the low and high outputs in forward order
-before appending to the reversed accumulator. -/
-def applyRow (is : List Instruction) (source acc : List Bool) : List Bool × List Bool :=
-  let out := evaluate is source
-  (out.2, (expand true out.1).reverse ++ ((expand false out.1).reverse ++ acc))
-
-/-- Loading and evaluating a row returns to the loader with its independent
-tape suffix, and both work buffers are again empty. -/
-theorem run_one (is : List Instruction) (tape : List Token) (source acc : List Bool) :
-    Step^[6 * is.length + 4]
-      (some (starting (is.reverse.map some ++ none :: tape) source acc)) =
-      some (starting tape (applyRow is source acc).1 (applyRow is source acc).2) := by
-  have hLoad := run_load is.reverse [] tape source acc
-  simp only [List.length_reverse, List.reverse_reverse, List.append_nil] at hLoad
-  have hPass := iterate_some (rowContext tape).cfg
-    (f := LiftRowPass.machine.step) (g := machine.step)
-    (fun {_ _} h => (rowContext tape).simulate_step
-      (M := LiftRowPass.machine.m) (M' := machine.m)
-      (fun l => compile_frame tape (LiftRowPass.machine.m l)) h) _
-    (LiftRowPass.run_schedule is source acc)
-  have ht := expand_length true (evaluate is source).1
-  rw [evaluate_length] at ht
-  have htime : (2 * (expand true (evaluate is source).1).length + 2) + (is.length + 1) +
-      (is.length + 1) = 6 * is.length + 4 := by omega
-  rw [← htime, Function.iterate_add_apply]
-  exact (congrArg (Step^[(2 * (expand true (evaluate is source).1).length + 2) +
-    (is.length + 1)]) hLoad).trans hPass
-
-def evaluateSchedules : List (List Instruction) → List Bool → List Bool → List Bool × List Bool
-  | [], source, acc => (source, acc)
-  | row :: rows, source, acc =>
-    let next := applyRow row source acc
-    evaluateSchedules rows next.1 next.2
-
-/-- The exact clock includes loading, both row buffers, and the final halt. -/
-def clock : List (List Instruction) → ℕ
-  | [] => 1
-  | row :: rows => clock rows + (6 * row.length + 4)
-
-theorem clock_bound (rows : List (List Instruction)) :
-    clock rows ≤ 6 * (encodeSchedules rows).length + 1 := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-    simp only [clock, encodeSchedules, List.flatMap_cons, List.length_append, List.length_map,
-      List.length_reverse, List.length_cons, List.length_nil] at *
-    omega
-
-/-- Complete matrix-table execution in one finite machine. The bound concerns
-only this evaluator, with the table already on the independent schedule tape. -/
-theorem run_table (rows : List (List Instruction)) (source acc : List Bool) :
-    Step^[clock rows] (some (starting (encodeSchedules rows) source acc)) =
-      some (finished (evaluateSchedules rows source acc).1 (evaluateSchedules rows source acc).2) := by
-  induction rows generalizing source acc with
-  | nil => exact step_end source acc
-  | cons row rows ih =>
-    rw [clock, Function.iterate_add_apply]
-    have h := run_one row (encodeSchedules rows) source acc
-    have he : encodeSchedules (row :: rows) = row.reverse.map some ++ none :: encodeSchedules rows := by
-      simp [encodeSchedules, List.append_assoc]
-    rw [he, h]
-    exact ih _ _
-
-open LiftCellSchedule (schedule rowPlan)
-open LiftMarkedRow (sourceRow)
-
-/-- The chronological list of schedules for the numbered base vertices. -/
-def tableRows (n : ℕ) : List (List Instruction) :=
-  (List.range (4*(n+1)+3)).map fun u => schedule u (rowPlan n u)
-
-/-- Every canonical row has the padded width. -/
-theorem table_clock (n : ℕ) :
-    clock (tableRows n) = 1 + (4*(n+1)+3) * (6 * (4*(n+1)+3) + 4) := by
-  have hc (xs : List ℕ) :
-      clock (xs.map fun u => schedule u (rowPlan n u)) =
-        1 + xs.length * (6 * (4*(n+1)+3) + 4) := by
-    induction xs with
-    | nil => simp [clock]
-    | cons x xs ih =>
-      simp only [List.map_cons, clock, LiftCellSchedule.schedule_length,
-        LiftCellSchedule.rowPlan_length, ih, List.length_cons, Nat.succ_mul]
-      omega
-  simpa only [tableRows, List.length_range] using hc (List.range (4*(n+1)+3))
-
-private theorem exhausted (n u : ℕ) (bits : List Bool) (hbits : bits.length = n*n)
-    (hu : n+2 ≤ u) : bits.drop ((u-2)*n) = [] := by
-  apply List.drop_eq_nil_of_le
-  rw [hbits]
-  exact Nat.mul_le_mul_right n (by omega)
-
-private theorem table_step (n u : ℕ) (bits suffix acc : List Bool) (hbits : bits.length = n*n) :
-    applyRow (schedule u (rowPlan n u)) (bits.drop ((u-2)*n) ++ suffix) acc =
-      (bits.drop (((u+1)-2)*n) ++ suffix,
-        (LiftStreaming.outputRow n u (sourceRow n bits u)).reverse ++ acc) := by
-  by_cases h : 2 ≤ u ∧ u < n+2
-  · have hdrop : (bits.drop ((u-2)*n)).drop n = bits.drop (((u+1)-2)*n) := by
-      rw [List.drop_drop, show (u+1)-2 = u-2+1 by omega, Nat.add_mul, Nat.one_mul]
-    have hinput : sourceRow n bits u ++ (bits.drop (((u+1)-2)*n) ++ suffix) =
-        bits.drop ((u-2)*n) ++ suffix := by
-      rw [sourceRow, ← hdrop, ← List.append_assoc, List.take_append_drop]
-    have hr := LiftCellSchedule.row_run n u (sourceRow n bits u) (bits.drop (((u+1)-2)*n) ++ suffix)
-      (fun _ hhi => LiftMarkedRow.sourceRow_length n bits u hbits hhi)
-    rw [if_pos h, hinput] at hr
-    simp only [applyRow, hr, LiftStreaming.outputRow, List.reverse_append, List.append_assoc]
-  · have hnext : bits.drop ((u-2)*n) = bits.drop (((u+1)-2)*n) := by
-      by_cases he : u < 2
-      · simp [show u-2 = 0 by omega, show (u+1)-2 = 0 by omega]
-      · rw [exhausted n u bits hbits (by omega), exhausted n (u+1) bits hbits (by omega)]
-    have hr := LiftCellSchedule.row_run n u (sourceRow n bits u) (bits.drop ((u-2)*n) ++ suffix)
-      (fun _ hhi => LiftMarkedRow.sourceRow_length n bits u hbits hhi)
-    rw [if_neg h] at hr
-    simp only [applyRow, hr, LiftStreaming.outputRow, List.reverse_append, List.append_assoc]
-    rw [hnext]
-
-private theorem eval_range (n count u : ℕ) (bits suffix acc : List Bool)
-    (hbits : bits.length = n*n) :
-    evaluateSchedules ((List.range' u count).map fun v => schedule v (rowPlan n v))
-      (bits.drop ((u-2)*n) ++ suffix) acc =
-      (bits.drop (((u+count)-2)*n) ++ suffix,
-        (LiftStreaming.expected n bits count u).reverse ++ acc) := by
-  induction count generalizing u acc with
-  | zero => simp [evaluateSchedules, LiftStreaming.expected]
-  | succ count ih =>
-    simp only [List.range'_succ, List.map_cons, evaluateSchedules,
-      table_step n u bits suffix acc hbits]
-    rw [ih]
-    simp only [LiftStreaming.expected, List.reverse_append, List.append_assoc]
-    rw [show u + 1 + count = u + (count+1) by omega]
-
-open OMA.S_wpc_graph_isomorphism_in_p
-open CompleteLift (query)
-
-/-- The scheduled rows consume precisely the original matrix and append the
-numbered complete lift's adjacency matrix to the reversed output. -/
-theorem graph_table_eval (g : FiniteGraph) (suffix acc : List Bool) :
-    evaluateSchedules (tableRows g.n) (adjBits g ++ suffix) acc =
-      (suffix, (adjBits (query g)).reverse ++ acc) := by
-  have hbits : (adjBits g).length = g.n*g.n := by simp [adjBits_length, pow_two]
-  have hReference := LiftStreaming.full_correct g.n (adjBits g) suffix hbits
-  rw [LiftRowLayout.numeric_matrix g] at hReference
-  have hLoop := LiftStreaming.loop_correct g.n (4*(g.n+1)+3) 0 (adjBits g) suffix hbits
-  simp only [Nat.zero_sub, Nat.zero_mul, List.drop_zero, Nat.zero_add] at hLoop
-  have he := eval_range g.n (4*(g.n+1)+3) 0 (adjBits g) suffix acc hbits
-  simp only [Nat.zero_sub, Nat.zero_mul, List.drop_zero, Nat.zero_add,
-    List.range'_eq_map_range, List.map_map, Function.comp_def] at he
-  exact he.trans (congrArg (fun p : List Bool × List Bool => (p.2, p.1.reverse ++ acc))
-    (hLoop.symm.trans hReference))
-
-theorem run_graph_matrix (g : FiniteGraph) (suffix acc : List Bool) :
-    Step^[clock (tableRows g.n)]
-      (some (starting (encodeSchedules (tableRows g.n)) (adjBits g ++ suffix) acc)) =
-      some (finished suffix ((adjBits (query g)).reverse ++ acc)) := by
-  have h := run_table (tableRows g.n) (adjBits g ++ suffix) acc
-  simp only [graph_table_eval] at h
-  exact h
-
-end GraphIsoResearch.LiftTableEval
-
-
-/- bundled LiftTableGen -/
-
-
-
-/-! A descending-row finite stack controller for generating marked schedules. -/
-namespace GraphIsoResearch.LiftTableGen
-open Turing Turing.TM2
-open LiftVertexMachine LiftPlanMachine LiftCellMachine LiftCellSchedule
-
-abbrev Token := Option Instruction
-abbrev Stack := Fin 4
-abbrev Label := Fin 7
-abbrev Register := Option VertexType × Option VertexType
-
-def alphabet (k : Stack) : Type := if k = 3 then Token else VertexType
-private abbrev Code := Stmt alphabet Label Register
-private def value (r : Register) : VertexType := r.2.getD .padding
-private def owner (r : Register) : VertexType := r.1.getD .padding
-private def readSecond : Register → Option VertexType → Register := fun r x => (r.1,x)
-private def jump (l : Label) : Code := .goto (fun _ => l)
-private def ord (r : Register) : Token := some (ordinary (letter (owner r) (value r)))
-private def diag (r : Register) : Token := some (.diagonal (decide (owner r = .original)))
-
-/-- 0 initialize, 1 next row, 2 left-to-work, 3 work-to-left,
-    4 right-to-work, 5 work-to-right, 6 final drain. -/
-private def program (l : Label) : Code :=
-  if l = 0 then
-    .pop 0 readSecond (.branch (fun r => r.2.isNone) (jump 1)
-      (.push 1 value (jump 0)))
-  else if l = 1 then
-    .pop 1 (fun _ x => (x,none)) (.branch (fun r => r.1.isNone) (jump 6)
-      (.push 3 (fun _ => none) (jump 2)))
-  else if l = 2 then
-    .pop 1 readSecond (.branch (fun r => r.2.isNone) (jump 3)
-      (.push 2 value (jump 2)))
-  else if l = 3 then
-    .pop 2 readSecond (.branch (fun r => r.2.isNone) (.push 3 diag (jump 4))
-      (.push 1 value (.push 3 ord (jump 3))))
-  else if l = 4 then
-    .pop 0 readSecond (.branch (fun r => r.2.isNone) (jump 5)
-      (.push 2 value (.push 3 ord (jump 4))))
-  else if l = 5 then
-    .pop 2 readSecond (.branch (fun r => r.2.isNone) (.push 0 owner (jump 1))
-      (.push 0 value (jump 5)))
-  else
-    .pop 0 (fun _ x => (none,x)) (.branch (fun r => r.2.isNone) .halt (jump 6))
-
-def machine : FinTM2 where
-  K := Stack
-  k₀ := 0
-  k₁ := 3
-  Γ := alphabet
-  Λ := Label
-  main := 0
-  σ := Register
-  initialState := (none,none)
-  Γk₀Fin := by dsimp [alphabet]; infer_instance
-  m := program
-
-def cfg (l : Label) (right left temp : List VertexType) (out : List Token) (r : Register) : machine.Cfg where
-  l := some l
-  var := r
-  stk := Fin.cases right (Fin.cases left (Fin.cases temp (Fin.cases out (fun i => Fin.elim0 i))))
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by cases a; cases b; congr
-
-private theorem step0_cons (x : VertexType) (xs left temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 0 (x::xs) left temp out r) =
-      some (cfg 0 xs (x::left) temp out (r.1,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step0_nil (left temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 0 [] left temp out r) = some (cfg 1 [] left temp out (r.1,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step1_cons (x : VertexType) (left right temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 1 right (x::left) temp out r) =
-      some (cfg 2 right left temp (none::out) (some x,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step1_nil (right temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 1 right [] temp out r) = some (cfg 6 right [] temp out (none,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step2_cons (x : VertexType) (left right temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 2 right (x::left) temp out r) = some (cfg 2 right left (x::temp) out (r.1,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step2_nil (right temp : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 2 right [] temp out r) = some (cfg 3 right [] temp out (r.1,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step3_cons (x : VertexType) (left right temp : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 3 right left (x::temp) out (some r,v)) =
-      some (cfg 3 right (x::left) temp (some (ordinary (letter r x))::out) (some r,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step3_nil (left right : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 3 right left [] out (some r,v)) =
-      some (cfg 4 right left [] (some (.diagonal (decide (r=.original)))::out) (some r,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step4_cons (x : VertexType) (xs left temp : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 4 (x::xs) left temp out (some r,v)) =
-      some (cfg 4 xs left (x::temp) (some (ordinary (letter r x))::out) (some r,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step4_nil (left temp : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 4 [] left temp out (some r,v)) = some (cfg 5 [] left temp out (some r,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step5_cons (x : VertexType) (right left temp : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 5 right left (x::temp) out (some r,v)) =
-      some (cfg 5 (x::right) left temp out (some r,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step5_nil (right left : List VertexType) (out : List Token) (r : VertexType) (v : Option VertexType) :
-    machine.step (cfg 5 right left [] out (some r,v)) = some (cfg 1 (r::right) left [] out (some r,none)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step6_cons (x : VertexType) (xs : List VertexType) (out : List Token) (r : Register) :
-    machine.step (cfg 6 (x::xs) [] [] out r) = some (cfg 6 xs [] [] out (none,some x)) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-private theorem step6_nil (out : List Token) (r : Register) :
-    machine.step (cfg 6 [] [] [] out r) = some (haltList machine out) := by
-  apply congrArg some; apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-
-private abbrev Step := flip Option.bind machine.step
-
-def ordinaryTokens (r : VertexType) (xs : List VertexType) : List Token :=
-  xs.map (fun x => some (ordinary (letter r x)))
-
-theorem run0 (xs left temp : List VertexType) (out : List Token) (r : Register) :
-    Step^[xs.length+1] (some (cfg 0 xs left temp out r)) =
-      some (cfg 1 [] (xs.reverse ++ left) temp out (r.1,none)) := by
-  induction xs generalizing left r with
-  | nil =>
-    change machine.step (cfg 0 [] left temp out r) = _
-    exact step0_nil left temp out r
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 0 (x::xs) left temp out r)) = _
-    rw [step0_cons, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-theorem run2 (xs right temp : List VertexType) (out : List Token) (r : Register) :
-    Step^[xs.length+1] (some (cfg 2 right xs temp out r)) =
-      some (cfg 3 right [] (xs.reverse ++ temp) out (r.1,none)) := by
-  induction xs generalizing temp r with
-  | nil =>
-    change machine.step (cfg 2 right [] temp out r) = _
-    exact step2_nil right temp out r
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 2 right (x::xs) temp out r)) = _
-    rw [step2_cons, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-theorem run3 (xs right left : List VertexType) (out : List Token) (r : VertexType) (reg : Option VertexType) :
-    Step^[xs.length+1] (some (cfg 3 right left xs out (some r,reg))) =
-      some (cfg 4 right (xs.reverse ++ left) []
-        (some (.diagonal (decide (r=.original))) :: (ordinaryTokens r xs).reverse ++ out) (some r,none)) := by
-  induction xs generalizing left out reg with
-  | nil =>
-    change machine.step (cfg 3 right left [] out (some r,reg)) = _
-    exact step3_nil left right out r reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 3 right left (x::xs) out (some r,reg))) = _
-    rw [step3_cons, ih]
-    simp [ordinaryTokens, List.reverse_cons, List.append_assoc]
-
-theorem run4 (xs left temp : List VertexType) (out : List Token) (r : VertexType) (reg : Option VertexType) :
-    Step^[xs.length+1] (some (cfg 4 xs left temp out (some r,reg))) =
-      some (cfg 5 [] left (xs.reverse ++ temp) ((ordinaryTokens r xs).reverse ++ out) (some r,none)) := by
-  induction xs generalizing temp out reg with
-  | nil =>
-    change machine.step (cfg 4 [] left temp out (some r,reg)) = _
-    exact step4_nil left temp out r reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 4 (x::xs) left temp out (some r,reg))) = _
-    rw [step4_cons, ih]
-    simp [ordinaryTokens, List.reverse_cons, List.append_assoc]
-
-theorem run5 (xs right left : List VertexType) (out : List Token) (r : VertexType) (reg : Option VertexType) :
-    Step^[xs.length+1] (some (cfg 5 right left xs out (some r,reg))) =
-      some (cfg 1 (r :: xs.reverse ++ right) left [] out (some r,none)) := by
-  induction xs generalizing right reg with
-  | nil =>
-    change machine.step (cfg 5 right left [] out (some r,reg)) = _
-    exact step5_nil right left out r reg
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 5 right left (x::xs) out (some r,reg))) = _
-    rw [step5_cons, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-theorem run6 (xs : List VertexType) (out : List Token) (r : Register) :
-    Step^[xs.length+1] (some (cfg 6 xs [] [] out r)) = some (haltList machine out) := by
-  induction xs generalizing r with
-  | nil => exact step6_nil out r
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[xs.length+1] (machine.step (cfg 6 (x::xs) [] [] out r)) = _
-    rw [step6_cons, ih]
-
-/-- Encoded row, prepended in reverse-instruction order to an existing tape. -/
-def rowTape (r : VertexType) (left right : List VertexType) : List Token :=
-  (ordinaryTokens r right).reverse ++
-    (some (.diagonal (decide (r = .original))) :: ordinaryTokens r left ++ [none])
-
-theorem run_row (r : VertexType) (left right : List VertexType) (out : List Token) (reg : Register) :
-    Step^[2*left.length+2*right.length+5]
-      (some (cfg 1 right (r::left) [] out reg)) =
-    some (cfg 1 (r::right) left [] (rowTape r left right ++ out) (some r,none)) := by
-  have he : 2*left.length+2*right.length+5 =
-      (right.length+1)+(right.length+1)+(left.length+1)+(left.length+1)+1 := by omega
-  rw [he, Function.iterate_add_apply, Function.iterate_add_apply,
-    Function.iterate_add_apply, Function.iterate_add_apply]
-  change Step^[right.length+1] (Step^[right.length+1] (Step^[left.length+1]
-    (Step^[left.length+1] (machine.step (cfg 1 right (r::left) [] out reg))))) = _
-  rw [step1_cons, run2]
-  simp only [List.append_nil]
-  have h3 := run3 left.reverse right [] (none::out) r none
-  simp only [List.length_reverse, List.reverse_reverse, List.append_nil] at h3
-  rw [h3, run4]
-  simp only [List.append_nil]
-  have h5 := run5 right.reverse [] left
-    ((ordinaryTokens r right).reverse ++
-      (some (.diagonal (decide (r = .original))) :: (ordinaryTokens r left.reverse).reverse ++ none::out)) r none
-  simp only [List.length_reverse, List.reverse_reverse, List.append_nil] at h5
-  rw [h5]
-  simp [rowTape, ordinaryTokens, List.map_reverse, List.reverse_reverse, List.append_assoc]
-
-/-- Mathematical description of the descending-row generation. -/
-def generate : List VertexType → List VertexType → List Token → List Token
-  | [], _, out => out
-  | r::left, right, out => generate left (r::right) (rowTape r left right ++ out)
-
-def outerClock (left right : List VertexType) : ℕ :=
-  left.length * (2*(left.length+right.length)+3) + (left.length+right.length)+2
-
-/-- The outer loop traverses every row and drains the retained layout stack. -/
-theorem run_outer (left right : List VertexType) (out : List Token) (reg : Register) :
-    Step^[outerClock left right] (some (cfg 1 right left [] out reg)) =
-      some (haltList machine (generate left right out)) := by
-  induction left generalizing right out reg with
-  | nil =>
-    have he : outerClock [] right = (right.length+1)+1 := by simp [outerClock]
-    rw [he, Function.iterate_succ_apply]
-    change Step^[right.length+1] (machine.step (cfg 1 right [] [] out reg)) = _
-    rw [step1_nil, run6]
-    rfl
-  | cons r left ih =>
-    have he : outerClock (r::left) right =
-        outerClock left (r::right) + (2*left.length+2*right.length+5) := by
-      simp only [outerClock, List.length_cons]
-      ring_nf
-    rw [he, Function.iterate_add_apply, run_row, ih]
-    rfl
-
-private theorem self_none (r : VertexType) :
-    (letter r r).isNone = decide (r=.original) := by cases r <;> rfl
-
-private theorem schedule_split (r : VertexType) (pre suffix : List VertexType) :
-    schedule pre.length ((pre ++ r::suffix).map (letter r)) =
-      pre.map (fun v => ordinary (letter r v)) ++
-        .diagonal (decide (r=.original)) :: suffix.map (fun v => ordinary (letter r v)) := by
-  induction pre with
-  | nil => simp [schedule, self_none]
-  | cons x xs ih =>
-    simp only [List.length_cons, List.cons_append, List.map_cons, schedule, List.cons.injEq, true_and]
-    exact ih
-
-/-- One generated tape row agrees with the evaluator's reversed row encoding. -/
-theorem rowTape_eq_schedule (r : VertexType) (left right : List VertexType) :
-    rowTape r left right =
-      (schedule left.length ((left.reverse ++ r::right).map (letter r))).reverse.map some ++ [none] := by
-  have hs := schedule_split r left.reverse right
-  simp only [List.length_reverse] at hs
-  rw [hs]
-  simp [rowTape, ordinaryTokens, List.reverse_append, List.map_append, List.map_reverse,
-    List.append_assoc, Function.comp_def]
-
-/-- Chronological schedules represented by the descending-row loop. -/
-def generatedRows : List VertexType → List VertexType → List (List Instruction)
-  | [], _ => []
-  | r::left, right => generatedRows left (r::right) ++
-      [schedule left.length ((left.reverse ++ r::right).map (letter r))]
-
-theorem generate_eq_encoded (left right : List VertexType) (out : List Token) :
-    generate left right out = LiftTableEval.encodeSchedules (generatedRows left right) ++ out := by
-  induction left generalizing right out with
-  | nil => simp [generate, generatedRows, LiftTableEval.encodeSchedules]
-  | cons r left ih =>
-    rw [generate, ih, generatedRows, LiftTableEval.encodeSchedules]
-    simp [rowTape_eq_schedule, LiftTableEval.encodeSchedules, List.flatMap_append, List.append_assoc]
-
-/-- Each output schedule is indexed against the original layout word. -/
-theorem generatedRows_eq_range (left right : List VertexType) :
-    generatedRows left right = (List.range left.length).map (fun u =>
-      let word := left.reverse ++ right
-      schedule u (word.map (letter ((word[u]?).getD .padding)))) := by
-  induction left generalizing right with
-  | nil => simp [generatedRows]
-  | cons r left ih =>
-    rw [generatedRows, ih, List.length_cons, List.range_succ, List.map_append]
-    simp only [List.reverse_cons, List.append_assoc]
-    simp
-
-/-- Canonical chronological schedules for every base row. -/
-def schedules (word : List VertexType) : List (List Instruction) :=
-  (List.range word.length).map (fun u => schedule u
-    (word.map (letter ((word[u]?).getD .padding))))
-
-theorem generatedRows_full (word : List VertexType) :
-    generatedRows word.reverse [] = schedules word := by
-  rw [generatedRows_eq_range]
-  simp [schedules]
-
-theorem schedules_vertices (n : ℕ) :
-    schedules (vertices n) = (List.range (4*(n+1)+3)).map
-      (fun u => schedule u (rowPlan n u)) := by
-  unfold schedules
-  rw [vertices_length]
-  apply List.map_congr_left
-  intro u hu
-  have hu' : u < 4*(n+1)+3 := List.mem_range.mp hu
-  rw [rowType_get n u hu']
-  simp only [Option.getD_some]
-  rw [word_plan]
-
-private theorem initial_cfg (word : List VertexType) :
-    cfg 0 word [] [] [] (none,none) = initList machine word := by
-  apply cfg_eq <;> try rfl
-  funext k; change Fin 4 at k; fin_cases k <;> rfl
-
-/-- Complete actual-machine run, including initialization and cleanup. -/
-theorem run_full (word : List VertexType) :
-    Step^[2*word.length^2+5*word.length+3] (some (initList machine word)) =
-      some (haltList machine (LiftTableEval.encodeSchedules (schedules word))) := by
-  rw [← initial_cfg]
-  have he : 2*word.length^2+5*word.length+3 =
-      outerClock word.reverse [] + (word.length+1) := by
-    simp only [outerClock, List.length_reverse, List.length_nil, Nat.add_zero]
-    ring
-  rw [he, Function.iterate_add_apply, run0]
-  simp only [List.append_nil]
-  rw [run_outer, generate_eq_encoded, generatedRows_full]
-  simp only [List.append_nil]
-
-def outputs (word : List VertexType) :
-    TM2OutputsInTime machine word (some (LiftTableEval.encodeSchedules (schedules word)))
-      (2*word.length^2+5*word.length+3) where
-  steps := 2*word.length^2+5*word.length+3
-  evals_in_steps := by exact run_full word
-  steps_le_m := le_rfl
-
-/-- The table generator is a finite TM2 with an explicit quadratic clock. -/
-noncomputable def compute :
-    TM2ComputableInPolyTime (id : List VertexType → List VertexType) id
-      (fun word => LiftTableEval.encodeSchedules (schedules word)) where
-  tm := machine
-  inputAlphabet := Equiv.refl _
-  outputAlphabet := Equiv.refl _
-  time := Polynomial.C 2 * Polynomial.X^2 + Polynomial.C 5 * Polynomial.X + 3
-  outputsFun word := by
-    change TM2OutputsInTime machine (word.map id)
-      (some ((LiftTableEval.encodeSchedules (schedules word)).map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-      Polynomial.eval_pow, Polynomial.eval_ofNat]
-    exact outputs word
-
-end GraphIsoResearch.LiftTableGen
-
-
-/- bundled LiftSize -/
-
-
-namespace GraphIsoResearch.LiftSize
-
-open OMA.S_wpc_graph_isomorphism_in_p CompleteLift
-open Computability
-
-private theorem increment_length (xs : List Bool) :
-    (LiftHeader.increment xs).length ≤ xs.length + 1 := by
-  induction xs with
-  | nil => decide
-  | cons b xs ih =>
-    cases b <;> simp [LiftHeader.increment]
-    omega
-
-private theorem header_length (n : ℕ) :
-    (encodeNat (8*n+14)).length ≤ (encodeNat n).length + 4 := by
-  rw [← LiftHeader.stream_header]
-  have := increment_length (encodeNat n)
-  simp only [List.length_append, List.length_cons, List.length_nil]
-  omega
-
-private theorem square_bound (n : ℕ) : (8*n+14)^2 ≤ 484*n^2 + 196 := by
-  cases n with
-  | zero => decide
-  | succ n =>
-    ring_nf
-    omega
-
-/-- The nested framed reduction expands the input by a constant factor in
-encoded bits, uniformly even when one or both graphs have no vertices. -/
-theorem pair_length (g h : FiniteGraph) :
-    (encodeGraphPair (query g, query h)).length ≤
-      484 * (encodeGraphPair (g, h)).length := by
-  simp only [encodeGraphPair_length, (query_promise g).1, (query_promise h).1]
-  have hg := square_bound g.n
-  have hh := square_bound h.n
-  have kg := header_length g.n
-  have kh := header_length h.n
-  omega
-
-end GraphIsoResearch.LiftSize
-
-
-/- bundled LiftFinishMatrix -/
-
-
-/-! The table evaluator hands its reversed graph word directly to a reversal
-loop on the same machine, with one additional output bank. -/
-namespace GraphIsoResearch.LiftFinishMatrix
-
-open Turing
-open GraphIsomorphismResearch.MachineSimulation
-open LiftCellMachine (Instruction)
-open LiftTableEval (Token tableRows encodeSchedules)
-open OMA.S_wpc_graph_isomorphism_in_p
-open CompleteLift (query)
-
-private abbrev TableBank := Option (Bool × Bool)
-private abbrev Banks := Option TableBank
-private abbrev TableLabel := Option (Unit ⊕ Bool)
-private abbrev Label := Option TableLabel
-private abbrev TableRegister := Option Token × Option Instruction × Option Bool
-private abbrev Register := TableRegister × Option Bool
-
-private def alphabet : Banks → Type
-  | none => Bool
-  | some k => LiftTableEval.machine.Γ k
-
-private def extend (out : List Bool) (S : ∀ k : TableBank, List (LiftTableEval.machine.Γ k)) :
-    ∀ k : Banks, List (alphabet k)
-  | none => out
-  | some k => S k
-
-private theorem extend_update (out : List Bool) (S : ∀ k : TableBank, List (LiftTableEval.machine.Γ k))
-    (k : TableBank) (xs : List (LiftTableEval.machine.Γ k)) :
-    extend out (Function.update S k xs) = Function.update (extend out S) (some k) xs := by
-  funext b
-  cases b with
-  | none =>
-    exact (Function.update_of_ne (show (none : Banks) ≠ some k from by simp)
-      xs (extend out S)).symm
-  | some b =>
-    by_cases h : b = k
-    · subst b
-      exact (Function.update_self k xs S).trans
-        (Function.update_self (some k) xs (extend out S)).symm
-    · exact (Function.update_of_ne h xs S).trans
-        (Function.update_of_ne (fun hb => h (Option.some.inj hb)) xs (extend out S)).symm
-
-private def tableContext :
-    Context LiftTableEval.machine.Γ alphabet TableLabel Label TableRegister Register where
-  stack := ⟨some, fun {_ _} h => Option.some.inj h⟩
-  symbol k := Equiv.refl (LiftTableEval.machine.Γ k)
-  label := ⟨some, fun {_ _} h => Option.some.inj h⟩
-  reg v := (v, none)
-  read := Prod.fst
-  write w v := (v, w.2)
-  read_reg _ := rfl
-  write_reg _ _ := rfl
-  embedStacks := extend []
-  lookup S k := (List.map_id (S k)).symm
-  update S k xs := (extend_update [] S k xs).trans
-    (congrArg (Function.update (extend [] S) (some k)) (List.map_id xs).symm)
-  finish := some none
-
-private abbrev Code := TM2.Stmt alphabet Label Register
-
-private def initial : Register := (LiftTableEval.machine.initialState, none)
-
-private def reverseCode : Code :=
-  .pop (some (some (true, false))) (fun v sym => (v.1, sym))
-    (.branch (fun v => v.2.isNone)
-      .halt
-      (.push none (fun v => v.2.getD false) (.load (fun _ => initial) (.goto (fun _ => none)))))
-
-/-- The only extra stack is the forward output. The table halt enters reversal
-directly, so handing off the word takes no extra transition. -/
-def machine : FinTM2 where
-  K := Banks
-  k₀ := some none
-  k₁ := none
-  Γ := alphabet
-  Λ := Label
-  main := some LiftTableEval.machine.main
-  σ := Register
-  initialState := initial
-  Γk₀Fin := inferInstanceAs (Fintype Token)
-  m
-    | none => reverseCode
-    | some l => tableContext.compile (LiftTableEval.machine.m l)
-
-/-- Install the schedule tape, original adjacency, and reversed resized header. -/
-def starting (tape : List Token) (source headerRev : List Bool) : machine.Cfg :=
-  tableContext.cfg (LiftTableEval.starting tape source headerRev)
-
-private def reversing (suffix rawRev acc : List Bool) : machine.Cfg where
-  l := some none
-  var := initial
-  stk := extend acc (LiftTableEval.finished suffix rawRev).stk
-
-/-- All internal banks are cleared apart from an optionally preserved suffix. -/
-def finished (suffix out : List Bool) : machine.Cfg where
-  l := none
-  var := initial
-  stk := extend out (LiftTableEval.finished suffix []).stk
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
-
-theorem finished_clean (out : List Bool) : finished [] out = haltList machine out := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | (_ | ⟨a, b⟩))
-    · rfl
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private theorem handoff (suffix rawRev : List Bool) :
-    tableContext.cfg (LiftTableEval.finished suffix rawRev) = reversing suffix rawRev [] := rfl
-
-private theorem step_bit (suffix rawRev acc : List Bool) (b : Bool) :
-    machine.step (reversing suffix (b :: rawRev) acc) =
-      some (reversing suffix rawRev (b :: acc)) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | (_ | ⟨a, b⟩))
-    · rfl
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private theorem step_end (suffix acc : List Bool) :
-    machine.step (reversing suffix [] acc) = some (finished suffix acc) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · funext k
-    change Banks at k
-    rcases k with (_ | (_ | ⟨a, b⟩))
-    · rfl
-    · rfl
-    · cases a <;> cases b <;> rfl
-
-private abbrev Step := flip Option.bind machine.step
-
-private theorem run_reverse (suffix rawRev acc : List Bool) :
-    Step^[rawRev.length + 1] (some (reversing suffix rawRev acc)) =
-      some (finished suffix (rawRev.reverse ++ acc)) := by
-  induction rawRev generalizing acc with
-  | nil => exact step_end suffix acc
-  | cons b bs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change Step^[bs.length + 1] (machine.step (reversing suffix (b :: bs) acc)) = _
-    rw [step_bit, ih]
-    simp only [List.reverse_cons, List.singleton_append, List.append_assoc]
-
-/-- The resized header in forward order, ready to reverse into the accumulator. -/
-def resizedHeader (g : FiniteGraph) : List Bool :=
-  delimit (Computability.encodeNat (query g).n)
-
-/-- Exact number of steps from the prepared graph configuration. -/
-noncomputable def clock (g : FiniteGraph) : ℕ :=
-  ((encodeGraph (query g)).length+1) + LiftTableEval.clock (tableRows g.n)
-
-theorem clock_eq (g : FiniteGraph) :
-    clock g = (query g).n^2 + 2 * (Computability.encodeNat (query g).n).length + 3 +
-      (4*(g.n+1)+3) * (6*(4*(g.n+1)+3)+4) := by
-  simp only [clock, encodeGraph, List.length_append, delimit_length, adjBits_length,
-    LiftTableEval.table_clock]
-  omega
-
-private theorem table_clock_le (n : ℕ) :
-    LiftTableEval.clock (tableRows n) ≤ 6 * ((4*(n+1)+3)*(4*(n+1)+4)) + 1 := by
-  rw [LiftTableEval.table_clock]
-  calc
-    _ ≤ 1 + (4*(n+1)+3) * (6*(4*(n+1)+4)) :=
-      Nat.add_le_add_left (Nat.mul_le_mul_left _ (by omega)) _
-    _ = _ := by ring
-
-/-- The table and reversal phase for both graphs is linear in the original
-official input, excluding preparation of its header and schedule tapes. -/
-theorem pair_clock_bound (g h : FiniteGraph) :
-    clock g + clock h ≤ 941 * (encodeGraphPair (g,h)).length := by
-  have hg := table_clock_le g.n
-  have hh := table_clock_le h.n
-  have hScan := LiftCellSchedule.pair_scan_clock g h
-  have hSize := LiftSize.pair_length g h
-  have hWords : (encodeGraph (query g)).length + (encodeGraph (query h)).length ≤
-      (encodeGraphPair (query g, query h)).length := by
-    simp only [encodeGraphPair, List.length_append, delimit_length]
-    omega
-  have hMinimum : 4 ≤ (encodeGraphPair (g,h)).length := by
-    rw [encodeGraphPair_length]
-    omega
-  unfold clock
-  omega
-
-/-- Compute the complete encoded graph on the output stack, preserving any
-unread source suffix on its original stack. -/
-theorem run_graph (g : FiniteGraph) (suffix : List Bool) :
-    Step^[clock g]
-      (some (starting (encodeSchedules (tableRows g.n)) (adjBits g ++ suffix) (resizedHeader g).reverse)) =
-      some (finished suffix (encodeGraph (query g))) := by
-  have hTable := iterate_some tableContext.cfg
-    (f := LiftTableEval.machine.step) (g := machine.step)
-    (fun {_ _} h => tableContext.simulate_step
-      (M := LiftTableEval.machine.m) (M' := machine.m) (fun _ => rfl) h) _
-    (LiftTableEval.run_graph_matrix g suffix (resizedHeader g).reverse)
-  rw [handoff] at hTable
-  have hReverse := run_reverse suffix ((adjBits (query g)).reverse ++ (resizedHeader g).reverse) []
-  have hLen : ((adjBits (query g)).reverse ++ (resizedHeader g).reverse).length =
-      (encodeGraph (query g)).length := by
-    simp [encodeGraph, resizedHeader, Nat.add_comm]
-  rw [hLen] at hReverse
-  simp only [List.reverse_append, List.reverse_reverse, List.append_nil] at hReverse
-  rw [clock, Function.iterate_add_apply]
-  exact (congrArg (Step^[(encodeGraph (query g)).length + 1]) hTable).trans hReverse
-
-/-- A complete graph uses all the source bits and leaves a genuine clean halt. -/
-theorem clean_graph (g : FiniteGraph) :
-    Step^[clock g]
-      (some (starting (encodeSchedules (tableRows g.n)) (adjBits g) (resizedHeader g).reverse)) =
-      some (haltList machine (encodeGraph (query g))) := by
-  simpa only [List.append_nil, finished_clean] using run_graph g []
-
-end GraphIsoResearch.LiftFinishMatrix
-
-
-/- bundled LiftWholeGraph -/
-
-
-
-namespace GraphIsoResearch.LiftWholeGraph
-
-open Turing Turing.TM2 MachinePorts GraphIsomorphismResearch.MachineSimulation
-open OMA.S_wpc_graph_isomorphism_in_p
-open LiftVertexMachine (VertexType)
-open LiftCellMachine (Instruction)
-noncomputable section
-
-inductive Key
-  | source | digits | header | count | unaryTemp | layout | vLeft | vTemp | table | schedule | high | output
+inductive Block
+  | A | Ka | Kb | Za | Zb
   deriving DecidableEq
 
-instance : Fintype Key where
-  elems := {.source, .digits, .header, .count, .unaryTemp, .layout, .vLeft, .vTemp,
-    .table, .schedule, .high, .output}
-  complete := by intro k; cases k <;> simp
+instance : Fintype Block :=
+  ⟨{.A, .Ka, .Kb, .Za, .Zb}, by intro b; cases b <;> simp⟩
 
-def alph : Key → Type
-  | .count | .unaryTemp => Unit
-  | .layout | .vLeft | .vTemp => VertexType
-  | .table => Option Instruction
-  | .schedule => Instruction
-  | _ => Bool
+def blkOf (n : ℕ) (u : Fin (halfSize n)) : Block :=
+  if u.val < n then .A
+  else if u.val < 13 * n + 24 then .Ka
+  else if u.val < 25 * n + 48 then .Kb
+  else if u.val < 29 * n + 56 then .Za
+  else .Zb
 
-abbrev A := LiftGraphCount.machine
-abbrev B := LiftVertexMachine.machine
-abbrev C := LiftTableGen.machine
-abbrev D := LiftFinishMatrix.machine
+def blkAdj : Block → Block → Bool
+  | .A,  .Ka => true | .A,  .Kb => true | .A,  .Za => true
+  | .Ka, .A  => true | .Ka, .Ka => true | .Ka, .Kb => true | .Ka, .Za => true | .Ka, .Zb => true
+  | .Kb, .A  => true | .Kb, .Ka => true | .Kb, .Kb => true
+  | .Za, .A  => true | .Za, .Ka => true | .Za, .Za => true
+  | .Zb, .Ka => true | .Zb, .Zb => true
+  | _,   _   => false
 
-def portA : Ports A.Γ alph where
-  index := ⟨fun k => match k with
-    | .inl i => (![Key.source,.digits,.header] : Fin 3 → Key) i
-    | .inr false => .count
-    | .inr true => .unaryTemp, by change Function.Injective (α := (Fin 3 ⊕ Bool)) _; unfold Function.Injective; decide⟩
-  symbol k := by
-    change Fin 3 ⊕ Bool at k
-    rcases k with i|b
-    · exact Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (fun i => Fin.elim0 i))) i
-    · cases b <;> exact Equiv.refl _
+lemma blkAdj_symm (a b : Block) : blkAdj a b = blkAdj b a := by
+  cases a <;> cases b <;> rfl
 
-def portB : Ports B.Γ alph where
-  index := ⟨(![Key.count,.unaryTemp,.layout] : Fin 3 → Key), by change Function.Injective (α := (Fin 3)) _; unfold Function.Injective; decide⟩
-  symbol k := by exact Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (fun i => Fin.elim0 i))) k
+def halfAdj (g : FiniteGraph) (u v : Fin (halfSize g.n)) : Prop :=
+  if hu : u.val < g.n then
+    if hv : v.val < g.n then
+      g.graph.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩
+    else
+      blkAdj .A (blkOf g.n v) = true
+  else if v.val < g.n then
+    blkAdj (blkOf g.n u) .A = true
+  else
+    u ≠ v ∧ blkAdj (blkOf g.n u) (blkOf g.n v) = true
 
-def portC : Ports C.Γ alph where
-  index := ⟨(![Key.layout,.vLeft,.vTemp,.table] : Fin 4 → Key), by change Function.Injective (α := (Fin 4)) _; unfold Function.Injective; decide⟩
-  symbol k := by exact Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (Fin.cases (Equiv.refl _) (fun i => Fin.elim0 i)))) k
+def halfGraph (g : FiniteGraph) : SimpleGraph (Fin (halfSize g.n)) where
+  Adj := halfAdj g
+  symm := ⟨by
+    intro u v h
+    unfold halfAdj at h ⊢
+    by_cases hu : u.val < g.n <;> by_cases hv : v.val < g.n <;> simp only [hu, hv, ↓reduceDIte, ↓reduceIte] at h ⊢
+    · exact g.graph.symm.symm _ _ h
+    · rwa [blkAdj_symm]
+    · rwa [blkAdj_symm]
+    · exact ⟨h.1.symm, by rw [blkAdj_symm]; exact h.2⟩⟩
+  loopless := ⟨by
+    intro u h
+    unfold halfAdj at h
+    by_cases hu : u.val < g.n <;> simp only [hu, ↓reduceDIte, ↓reduceIte] at h
+    · exact g.graph.loopless.irrefl _ h
+    · exact h.1 rfl⟩
 
-def portD : Ports D.Γ alph where
-  index := ⟨fun k => match k with
-    | none => .output
-    | some none => .table
-    | some (some (false,false)) => .schedule
-    | some (some (false,true)) => .source
-    | some (some (true,false)) => .header
-    | some (some (true,true)) => .high, by change Function.Injective (α := (Option (Option (Bool × Bool)))) _; unfold Function.Injective; decide⟩
-  symbol k := by
-    change Option (Option (Bool × Bool)) at k
-    rcases k with _|(_|⟨a,b⟩)
-    · exact Equiv.refl _
-    · exact Equiv.refl _
-    · cases a <;> cases b <;> exact Equiv.refl _
+def side (n : ℕ) (x : Fin (fullSize n)) : Bool :=
+  decide (halfSize n ≤ x.val)
 
-abbrev Labels := A.Λ ⊕ B.Λ ⊕ C.Λ ⊕ D.Λ
-abbrev Reg := A.σ × B.σ × C.σ × D.σ
-abbrev Stores := ∀ k, List (alph k)
-def empty : Stores := fun _ => []
+def proj (n : ℕ) (x : Fin (fullSize n)) : Fin (halfSize n) :=
+  ⟨if x.val < halfSize n then x.val else x.val - halfSize n, by
+    have hx := x.isLt; unfold halfSize fullSize at *; split_ifs <;> omega⟩
 
-abbrev lA : A.Λ ↪ Labels := Function.Embedding.inl
-abbrev lB : B.Λ ↪ Labels := Function.Embedding.inl.trans Function.Embedding.inr
-abbrev lC : C.Λ ↪ Labels := (Function.Embedding.inl.trans Function.Embedding.inr).trans Function.Embedding.inr
-abbrev lD : D.Λ ↪ Labels := (Function.Embedding.inr.trans Function.Embedding.inr).trans Function.Embedding.inr
+def liftV (n : ℕ) (s : Bool) (u : Fin (halfSize n)) : Fin (fullSize n) :=
+  ⟨if s then u.val + halfSize n else u.val, by
+    have hu := u.isLt; unfold halfSize fullSize at *; split_ifs <;> omega⟩
 
-def rA (x : A.σ) : Reg := (x,B.initialState,C.initialState,D.initialState)
-def rB (x : B.σ) : Reg := (A.initialState,x,C.initialState,D.initialState)
-def rC (x : C.σ) : Reg := (A.initialState,B.initialState,x,D.initialState)
-def rD (x : D.σ) : Reg := (A.initialState,B.initialState,C.initialState,x)
+@[simp] lemma side_liftV (n : ℕ) (s : Bool) (u : Fin (halfSize n)) :
+    side n (liftV n s u) = s := by
+  unfold side liftV
+  cases s
+  · simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_false_iff_not, not_le]; exact u.isLt
+  · simp only [↓reduceIte, decide_eq_true_eq]; omega
 
-noncomputable def ca (s : Stores) := portA.context s lA (some (lB B.main)) rA
-  Prod.fst (fun _ => rA) (fun _ => rfl) (fun _ _ => rfl)
-noncomputable def cb (s : Stores) := portB.context s lB (some (lC C.main)) rB
-  (fun r => r.2.1) (fun _ => rB) (fun _ => rfl) (fun _ _ => rfl)
-noncomputable def cc (s : Stores) := portC.context s lC (some (lD D.main)) rC
-  (fun r => r.2.2.1) (fun _ => rC) (fun _ => rfl) (fun _ _ => rfl)
-noncomputable def cd (s : Stores) := portD.context s lD none rD
-  (fun r => r.2.2.2) (fun _ => rD) (fun _ => rfl) (fun _ _ => rfl)
+@[simp] lemma proj_liftV (n : ℕ) (s : Bool) (u : Fin (halfSize n)) :
+    proj n (liftV n s u) = u := by
+  ext; unfold proj liftV
+  cases s
+  · simp [u.isLt]
+  · have hu := u.isLt; simp only [↓reduceIte]; split_ifs <;> omega
 
-noncomputable def machine : FinTM2 where
-  K := Key
-  k₀ := .source
-  k₁ := .output
-  Γ := alph
-  Λ := Labels
-  main := lA A.main
-  σ := Reg
-  initialState := rA A.initialState
-  Γk₀Fin := inferInstanceAs (Fintype Bool)
-  ΛFin := by
-    letI := A.ΛFin; letI := B.ΛFin; letI := C.ΛFin; letI := D.ΛFin
-    infer_instance
-  σFin := by
-    letI := A.σFin; letI := B.σFin; letI := C.σFin; letI := D.σFin
-    infer_instance
-  m := Sum.elim (fun l => (ca empty).compile (A.m l)) (Sum.elim
-    (fun l => (cb empty).compile (B.m l)) (Sum.elim
-    (fun l => (cc empty).compile (C.m l)) (fun l => (cd empty).compile (D.m l))))
+@[simp] lemma liftV_side_proj (n : ℕ) (x : Fin (fullSize n)) :
+    liftV n (side n x) (proj n x) = x := by
+  ext; unfold liftV side proj
+  by_cases h : x.val < halfSize n
+  · have h1 : ¬ (halfSize n ≤ x.val) := by omega
+    simp [h, h1]
+  · have h1 : halfSize n ≤ x.val := by omega
+    simp [h, h1]
 
-noncomputable def baseSaved (g : FiniteGraph) : Stores
-  | .source => adjBits g
-  | .header => LiftGraphCount.headerOutput g
-  | _ => []
+def fullAdj (g : FiniteGraph) (x y : Fin (fullSize g.n)) : Prop :=
+  if side g.n x = side g.n y then
+    (halfGraph g).Adj (proj g.n x) (proj g.n y)
+  else
+    proj g.n x ≠ proj g.n y ∧ ¬ (halfGraph g).Adj (proj g.n x) (proj g.n y)
 
-noncomputable def layoutBank (g : FiniteGraph) (word : List VertexType) : Stores
-  | .layout => word
-  | k => baseSaved g k
+def fullGraph (g : FiniteGraph) : SimpleGraph (Fin (fullSize g.n)) where
+  Adj := fullAdj g
+  symm := ⟨by
+    intro x y h
+    unfold fullAdj at h ⊢
+    by_cases hs : side g.n x = side g.n y
+    · rw [if_pos hs] at h; rw [if_pos hs.symm]
+      exact (halfGraph g).symm.symm _ _ h
+    · have hs' : side g.n y ≠ side g.n x := Ne.symm hs
+      rw [if_neg hs] at h; rw [if_neg hs']
+      exact ⟨h.1.symm, fun hadj => h.2 ((halfGraph g).symm.symm _ _ hadj)⟩⟩
+  loopless := ⟨by
+    intro x h
+    unfold fullAdj at h
+    rw [if_pos rfl] at h
+    exact (halfGraph g).loopless.irrefl _ h⟩
 
-noncomputable def tableBank (g : FiniteGraph) (tape : List (Option Instruction)) : Stores
-  | .table => tape
-  | k => baseSaved g k
+def gadget (g : FiniteGraph) : FiniteGraph :=
+  ⟨fullSize g.n, fullGraph g⟩
 
-end
-end GraphIsoResearch.LiftWholeGraph
+lemma gadget_regular (g : FiniteGraph) (x : Fin (fullSize g.n)) :
+    2 * (Nat.card ((fullGraph g).neighborSet x) + 1) = fullSize g.n := by
+  classical
+  let e : ((fullGraph g).neighborSet x) ≃ {v : Fin (halfSize g.n) // v ≠ proj g.n x} :=
+    { toFun := fun y => ⟨proj g.n y.1, by
+        intro heq
+        have hy : fullAdj g x y.1 := y.2
+        unfold fullAdj at hy
+        split_ifs at hy
+        · rw [heq] at hy; exact (halfGraph g).loopless.irrefl _ hy
+        · exact hy.1 heq.symm⟩
+      invFun := fun v =>
+        ⟨liftV g.n (if (halfGraph g).Adj (proj g.n x) v.1 then side g.n x else !(side g.n x)) v.1, by
+          show fullAdj g x _
+          unfold fullAdj
+          simp only [side_liftV, proj_liftV]
+          by_cases h : (halfGraph g).Adj (proj g.n x) v.1
+          · simp [h]
+          · have hne : side g.n x ≠ !(side g.n x) := by cases side g.n x <;> decide
+            simp [h, hne, v.2.symm]⟩
+      left_inv := by
+        rintro ⟨y, hy⟩
+        ext1
+        have hy' : fullAdj g x y := hy
+        unfold fullAdj at hy'
+        by_cases hs : side g.n x = side g.n y
+        · simp only [hs, ↓reduceIte] at hy'
+          simp [hy', hs]
+        · simp only [hs, ↓reduceIte] at hy'
+          have hnot : (!side g.n x) = side g.n y := by
+            cases h1 : side g.n x <;> cases h2 : side g.n y <;> simp_all
+          simp [hy'.2, hnot]
+      right_inv := by
+        rintro ⟨v, hv⟩
+        ext1
+        simp }
+  have hcard : Nat.card ((fullGraph g).neighborSet x) = Nat.card {v : Fin (halfSize g.n) // v ≠ proj g.n x} :=
+    Nat.card_congr e
+  have hcard2 : Nat.card {v : Fin (halfSize g.n) // v ≠ proj g.n x} = halfSize g.n - 1 := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
+  rw [hcard, hcard2]
+  unfold halfSize fullSize
+  omega
 
+lemma gadget_clique (g : FiniteGraph) :
+    Nonempty ((⊤ : SimpleGraph (Fin (3 * fullSize g.n / 8))) ↪g fullGraph g) := by
+  have hlt (i : Fin (3 * fullSize g.n / 8)) : g.n + i.val < halfSize g.n := by
+    have hi := i.isLt; unfold fullSize halfSize at *; omega
+  have hlt2 (i : Fin (3 * fullSize g.n / 8)) : g.n + i.val < 25 * g.n + 48 := by
+    have hi := i.isLt; unfold fullSize at *; omega
+  let emb : Fin (3 * fullSize g.n / 8) ↪ Fin (fullSize g.n) :=
+    ⟨fun i => liftV g.n false ⟨g.n + i.val, hlt i⟩, by
+      intro i j hij
+      have := congrArg (fun x => (proj g.n x).val) hij
+      simp only [proj_liftV] at this
+      ext; omega⟩
+  refine ⟨⟨emb, ?_⟩⟩
+  intro i j
+  rw [SimpleGraph.top_adj]
+  change fullAdj g (liftV g.n false ⟨g.n + i.val, hlt i⟩) (liftV g.n false ⟨g.n + j.val, hlt j⟩) ↔ i ≠ j
+  unfold fullAdj
+  simp only [side_liftV, proj_liftV, ↓reduceIte]
+  show halfAdj g _ _ ↔ i ≠ j
+  unfold halfAdj
+  have hi : ¬ (g.n + i.val < g.n) := by omega
+  have hj : ¬ (g.n + j.val < g.n) := by omega
+  simp only [hi, hj, ↓reduceDIte, ↓reduceIte]
+  have hbi : blkOf g.n ⟨g.n + i.val, hlt i⟩ = .Ka ∨ blkOf g.n ⟨g.n + i.val, hlt i⟩ = .Kb := by
+    have := hlt2 i
+    unfold blkOf; dsimp only; split_ifs <;> first | exact Or.inl rfl | exact Or.inr rfl | omega
+  have hbj : blkOf g.n ⟨g.n + j.val, hlt j⟩ = .Ka ∨ blkOf g.n ⟨g.n + j.val, hlt j⟩ = .Kb := by
+    have := hlt2 j
+    unfold blkOf; dsimp only; split_ifs <;> first | exact Or.inl rfl | exact Or.inr rfl | omega
+  have hadj : blkAdj (blkOf g.n ⟨g.n + i.val, hlt i⟩) (blkOf g.n ⟨g.n + j.val, hlt j⟩) = true := by
+    rcases hbi with h1 | h1 <;> rcases hbj with h2 | h2 <;> simp [h1, h2, blkAdj]
+  simp only [hadj, and_true, ne_eq, Fin.mk.injEq, add_right_inj, Fin.ext_iff]
 
-/- bundled LiftWholeHead -/
+lemma blkOf_eq_A_iff (n : ℕ) (u : Fin (halfSize n)) : blkOf n u = .A ↔ u.val < n := by
+  unfold blkOf; split_ifs with h1 <;> simp [h1]
 
-namespace GraphIsoResearch.LiftWholeHead
+lemma halfAdj_of_not_both_A (g : FiniteGraph) {u v : Fin (halfSize g.n)}
+    (h : blkOf g.n u ≠ .A ∨ blkOf g.n v ≠ .A) :
+    (halfGraph g).Adj u v ↔ u ≠ v ∧ blkAdj (blkOf g.n u) (blkOf g.n v) = true := by
+  show halfAdj g u v ↔ _
+  unfold halfAdj
+  by_cases hu : u.val < g.n <;> by_cases hv : v.val < g.n
+  · exfalso
+    rcases h with h | h
+    · exact h ((blkOf_eq_A_iff g.n u).2 hu)
+    · exact h ((blkOf_eq_A_iff g.n v).2 hv)
+  · have hbu : blkOf g.n u = .A := (blkOf_eq_A_iff g.n u).2 hu
+    have hne : u ≠ v := fun heq => hv (heq ▸ hu)
+    simp [hu, hv, hbu, hne]
+  · have hbv : blkOf g.n v = .A := (blkOf_eq_A_iff g.n v).2 hv
+    have hne : u ≠ v := fun heq => hu (heq.symm ▸ hv)
+    simp [hu, hv, hbv, hne]
+  · simp [hu, hv]
 
-open Turing Turing.TM2 MachineStacks GraphIsomorphismResearch.MachineSimulation
-open LiftWholeGraph OMA.S_wpc_graph_isomorphism_in_p
-
-private theorem eq_cfg {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by cases a; cases b; congr
-
-private theorem begin (xs : List Bool) :
-    (ca empty).cfg (initList A xs) = initList machine xs := by
-  apply eq_cfg <;> try rfl
-  change portA.install (initList A xs).stk empty = _
-  rw (config := { transparency := .default }) [initList_stacks A, initList_stacks machine]
-  apply portA.install_eq
-  · intro k
-    change Fin 3 ⊕ Bool at k
-    rcases k with i|b
-    · fin_cases i
-      · change xs.map id = xs
-        exact List.map_id xs
+lemma fullAdj_of_not_both_A (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (h : blkOf g.n (proj g.n x) ≠ .A ∨ blkOf g.n (proj g.n y) ≠ .A) :
+    (fullGraph g).Adj x y ↔
+      proj g.n x ≠ proj g.n y ∧
+        (if side g.n x = side g.n y then
+          blkAdj (blkOf g.n (proj g.n x)) (blkOf g.n (proj g.n y)) = true
+        else
+          blkAdj (blkOf g.n (proj g.n x)) (blkOf g.n (proj g.n y)) = false) := by
+  show fullAdj g x y ↔ _
+  unfold fullAdj
+  by_cases hs : side g.n x = side g.n y
+  · simp only [hs, ↓reduceIte, halfAdj_of_not_both_A g h]
+  · simp only [hs, ↓reduceIte, halfAdj_of_not_both_A g h]
+    constructor
+    · rintro ⟨hne, hnot⟩
+      refine ⟨hne, ?_⟩
+      cases hb : blkAdj (blkOf g.n (proj g.n x)) (blkOf g.n (proj g.n y))
       · rfl
-      · rfl
-    · cases b <;> rfl
-  · intro j hj
-    cases j <;> first | rfl | exact (hj ⟨Sum.inl 0,rfl⟩).elim
+      · exfalso; exact hnot ⟨hne, hb⟩
+    · rintro ⟨hne, hfalse⟩
+      exact ⟨hne, fun ⟨_, ht⟩ => by rw [hfalse] at ht; cases ht⟩
 
-private noncomputable def unaryBank (g : FiniteGraph) : Stores
-  | .count => List.replicate g.n ()
-  | k => baseSaved g k
+def repPt (n : ℕ) (s : Bool) : Block → Fin (fullSize n)
+  | .A  => liftV n s ⟨0, by unfold halfSize; omega⟩
+  | .Ka => liftV n s ⟨n, by unfold halfSize; omega⟩
+  | .Kb => liftV n s ⟨13 * n + 24, by unfold halfSize; omega⟩
+  | .Za => liftV n s ⟨25 * n + 48, by unfold halfSize; omega⟩
+  | .Zb => liftV n s ⟨29 * n + 56, by unfold halfSize; omega⟩
 
-private theorem unary_A (g : FiniteGraph) :
-    portA.install (LiftGraphCount.bank g [] []) empty = unaryBank g := by
-  apply portA.install_eq
-  · intro k
-    rw [LiftGraphCount.bank_exact]
-    change Fin 3 ⊕ Bool at k
-    rcases k with i|b
-    · fin_cases i
-      · change ((adjBits g) ++ []).map id = adjBits g
-        simp
-      · rfl
-      · change ((LiftGraphCount.headerOutput g) ++ []).map id = LiftGraphCount.headerOutput g
-        simp
-    · cases b
-      · exact List.map_id _
-      · rfl
-  · intro j hj
-    cases j <;> first | rfl | exact (hj ⟨Sum.inl 0,rfl⟩).elim |
-      exact (hj ⟨Sum.inl 2,rfl⟩).elim | exact (hj ⟨Sum.inr false,rfl⟩).elim
+lemma side_repPt (n : ℕ) (s : Bool) (b : Block) : side n (repPt n s b) = s := by
+  cases b <;> simp [repPt]
 
-private theorem unary_B (g : FiniteGraph) :
-    portB.install (initList B (List.replicate g.n ())).stk (baseSaved g) = unaryBank g := by
-  apply portB.install_eq
-  · intro k
-    change Fin 3 at k
-    fin_cases k
-    · exact List.map_id _
-    · rfl
-    · rfl
-  · intro j hj
-    cases j <;> first | rfl | exact (hj ⟨(0 : Fin 3),rfl⟩).elim
-
-theorem handoff_AB (g : FiniteGraph) :
-    (ca empty).cfg (MachineRetain.endState A (LiftGraphCount.bank g [] [])) =
-      (cb (baseSaved g)).cfg (initList B (List.replicate g.n ())) := by
-  apply eq_cfg <;> try rfl
-  exact (unary_A g).trans (unary_B g).symm
-
-def clock (g : FiniteGraph) :=
-  (2*g.n+2) + (LiftCounterMachine.clock (Computability.encodeNat g.n).reverse 0 +
-    ((Computability.encodeNat g.n).length+2))
-
-theorem run (g : FiniteGraph) :
-    (flip Option.bind machine.step)^[clock g] (some (initList machine (encodeGraph g))) =
-      some ((cb (baseSaved g)).cfg (haltList B (LiftVertexMachine.vertices g.n))) := by
-  have ha := iterate_some (ca empty).cfg (g := machine.step)
-    (fun {_ _} h => (ca empty).simulate_step (M' := machine.m) (fun _ => rfl) h) _
-    (LiftGraphCount.run_clean g)
-  let vb := LiftVertexMachine.outputs (List.replicate g.n ())
-  have hb : (flip Option.bind B.step)^[2*g.n+2] (some (initList B (List.replicate g.n ()))) =
-      some (haltList B (LiftVertexMachine.vertices g.n)) := by
-    have tr := vb.evals_in_steps
-    change (flip Option.bind B.step)^[2*(List.replicate g.n ()).length+2] _ = _ at tr
-    rw (config := {transparency := .default}) [List.length_replicate] at tr
-    exact tr
-  have bc (l : B.Λ) : machine.m ((cb (baseSaved g)).label l) = (cb (baseSaved g)).compile (B.m l) :=
-    portB.compile_saved _ _ _ _ _ _ _ _ _ _
-  have hv := iterate_some (cb (baseSaved g)).cfg (g := machine.step)
-    (fun {_ _} h => (cb (baseSaved g)).simulate_step (M' := machine.m) bc h) _ hb
-  rw [begin, handoff_AB] at ha
-  rw (config := {transparency := .default}) [clock, Function.iterate_add_apply, ha]
-  exact hv
-
-end GraphIsoResearch.LiftWholeHead
-
-
-/- bundled LiftWholeTail -/
-
-/-! Stack handoffs and complete execution of the table and matrix stages of the
-global graph controller. -/
-namespace GraphIsoResearch.LiftWholeTail
-
-open Turing MachinePorts GraphIsomorphismResearch.MachineSimulation
-open LiftWholeGraph
-open LiftVertexMachine (vertices)
-open LiftTableEval (encodeSchedules tableRows)
-open OMA.S_wpc_graph_isomorphism_in_p
-open CompleteLift (query)
-
-private theorem cfg_eq {a b : machine.Cfg} (hl : a.l = b.l) (hv : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
+lemma blkOf_proj_repPt (n : ℕ) (s : Bool) (b : Block) (hb : b ≠ .A) :
+    blkOf n (proj n (repPt n s b)) = b := by
   cases b
-  congr
+  · contradiction
+  · simp only [repPt, proj_liftV, blkOf]; split_ifs <;> first | rfl | omega
+  · simp only [repPt, proj_liftV, blkOf]; split_ifs <;> first | rfl | omega
+  · simp only [repPt, proj_liftV, blkOf]; split_ifs <;> first | rfl | omega
+  · simp only [repPt, proj_liftV, blkOf]; split_ifs <;> first | rfl | omega
 
-private theorem b_halted_bank (g : FiniteGraph) :
-    portB.install (haltList B (vertices g.n)).stk (baseSaved g) = layoutBank g (vertices g.n) := by
-  apply portB.install_eq
-  · intro k
-    change Fin 3 at k
-    fin_cases k
-    · rfl
-    · rfl
-    · exact List.map_id _
-  · intro j hj
-    cases j <;> try rfl
-    exact (hj ⟨(2 : Fin 3), rfl⟩).elim
+lemma fullAdj_pure (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hx : blkOf g.n (proj g.n x) ≠ .A ∨ blkOf g.n (proj g.n y) ≠ .A)
+    (hblk : blkOf g.n (proj g.n x) ≠ blkOf g.n (proj g.n y))
+    (hadj : (if side g.n x = side g.n y then
+      blkAdj (blkOf g.n (proj g.n x)) (blkOf g.n (proj g.n y))
+      else !(blkAdj (blkOf g.n (proj g.n x)) (blkOf g.n (proj g.n y)))) = true) :
+    (fullGraph g).Adj x y := by
+  rw [fullAdj_of_not_both_A g hx]
+  refine ⟨fun hp => hblk (congrArg (blkOf g.n) hp), ?_⟩
+  by_cases hs : side g.n x = side g.n y
+  · simp only [hs, ↓reduceIte] at hadj ⊢; exact hadj
+  · simp only [hs, ↓reduceIte, Bool.not_eq_true'] at hadj ⊢; exact hadj
 
-private theorem c_entered_bank (g : FiniteGraph) :
-    portC.install (initList C (vertices g.n)).stk (baseSaved g) = layoutBank g (vertices g.n) := by
-  apply portC.install_eq
-  · intro k
-    change Fin 4 at k
-    fin_cases k
-    · exact List.map_id _
-    · rfl
-    · rfl
-    · rfl
-  · intro j hj
-    cases j <;> try rfl
-    exact (hj ⟨(0 : Fin 4), rfl⟩).elim
-
-/-- The layout phase's output is exactly the table phase's input. -/
-theorem handoff_bc (g : FiniteGraph) :
-    (cb (baseSaved g)).cfg (haltList B (vertices g.n)) =
-      (cc (baseSaved g)).cfg (initList C (vertices g.n)) := by
-  apply cfg_eq
+lemma fullAdj_same_pure (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hxy : x ≠ y) (hs : side g.n x = side g.n y)
+    (hbx : blkOf g.n (proj g.n x) ≠ .A)
+    (hb : blkOf g.n (proj g.n x) = blkOf g.n (proj g.n y)) :
+    (fullGraph g).Adj x y := by
+  rw [fullAdj_of_not_both_A g (Or.inl hbx)]
+  refine ⟨fun hp => hxy (by rw [← liftV_side_proj g.n x, ← liftV_side_proj g.n y, hs, hp]), ?_⟩
+  simp only [hs, ↓reduceIte, ← hb]
+  cases h : blkOf g.n (proj g.n x)
+  · exact absurd h hbx
   · rfl
   · rfl
-  · exact (b_halted_bank g).trans (c_entered_bank g).symm
-
-private theorem c_halted_bank (g : FiniteGraph) :
-    portC.install (haltList C (encodeSchedules (tableRows g.n))).stk (baseSaved g) =
-      tableBank g (encodeSchedules (tableRows g.n)) := by
-  apply portC.install_eq
-  · intro k
-    change Fin 4 at k
-    fin_cases k
-    · rfl
-    · rfl
-    · rfl
-    · exact List.map_id _
-  · intro j hj
-    cases j <;> try rfl
-    exact (hj ⟨(3 : Fin 4), rfl⟩).elim
-
-private theorem header_eq (g : FiniteGraph) :
-    (LiftFinishMatrix.resizedHeader g).reverse = LiftGraphCount.headerOutput g := by
-  simp [LiftFinishMatrix.resizedHeader, LiftGraphCount.headerOutput, (CompleteLift.query_promise g).1]
-
-private theorem d_entered_bank (g : FiniteGraph) :
-    portD.install (LiftFinishMatrix.starting (encodeSchedules (tableRows g.n))
-      (adjBits g) (LiftFinishMatrix.resizedHeader g).reverse).stk empty =
-      tableBank g (encodeSchedules (tableRows g.n)) := by
-  apply portD.install_eq
-  · intro k
-    change Option (Option (Bool × Bool)) at k
-    rcases k with (_ | (_ | ⟨a,b⟩))
-    · rfl
-    · exact List.map_id _
-    · cases a <;> cases b
-      · rfl
-      · exact List.map_id _
-      · exact (List.map_id _).trans (header_eq g)
-      · rfl
-  · intro j hj
-    cases j <;> try rfl
-    case source => exact (hj ⟨some (some (false,true)), rfl⟩).elim
-    case header => exact (hj ⟨some (some (true,false)), rfl⟩).elim
-    case table => exact (hj ⟨some none, rfl⟩).elim
-
-/-- The generated tape shares the preserved adjacency and resized header with
-the exact matrix machine. -/
-theorem handoff_cd (g : FiniteGraph) :
-    (cc (baseSaved g)).cfg (haltList C (encodeSchedules (tableRows g.n))) =
-      (cd empty).cfg (LiftFinishMatrix.starting (encodeSchedules (tableRows g.n))
-        (adjBits g) (LiftFinishMatrix.resizedHeader g).reverse) := by
-  apply cfg_eq
   · rfl
   · rfl
-  · exact (c_halted_bank g).trans (d_entered_bank g).symm
 
-/-- A clean matrix-machine halt is a clean global halt. -/
-theorem handoff_final (word : List Bool) :
-    (cd empty).cfg (haltList D word) = haltList machine word := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · change portD.install (haltList D word).stk empty = (haltList machine word).stk
-    apply portD.install_eq
-    · intro k
-      change Option (Option (Bool × Bool)) at k
-      rcases k with (_ | (_ | ⟨a,b⟩))
-      · exact List.map_id _
-      · rfl
-      · cases a <;> cases b <;> rfl
-    · intro j hj
-      cases j <;> try rfl
-      exact (hj ⟨none, rfl⟩).elim
+def pairAdj (p q : Bool × Block) : Bool :=
+  if p.1 = q.1 then blkAdj p.2 q.2 else !(blkAdj p.2 q.2)
 
-/-- Runtime of generating the padded table from the vertex layout. -/
-def generationClock (g : FiniteGraph) : ℕ :=
-  2 * (4*(g.n+1)+3)^2 + 5*(4*(g.n+1)+3) + 3
+def stepOK (p q : Bool × Block) : Bool :=
+  decide (p.2 ≠ q.2) && pairAdj p q
 
-theorem generationClock_le (g : FiniteGraph) : generationClock g ≤ 164*g.n^2+136 := by
-  have hn := Nat.le_self_pow (by decide : (2 : ℕ) ≠ 0) g.n
-  have h : generationClock g = 32*g.n^2 + 132*g.n + 136 := by
-    unfold generationClock
-    ring
-  rw [h]
-  omega
+def pureBlks : List (Bool × Block) :=
+  [(false, .Ka), (false, .Kb), (false, .Za), (false, .Zb),
+   (true, .Ka), (true, .Kb), (true, .Za), (true, .Zb)]
 
-theorem generationClock_pair (g h : FiniteGraph) :
-    generationClock g + generationClock h ≤ 164 * (encodeGraphPair (g,h)).length := by
-  have hg := generationClock_le g
-  have hh := generationClock_le h
-  have hl := encodeGraphPair_length (g,h)
-  change (encodeGraphPair (g,h)).length =
-    2*g.n^2 + h.n^2 + 4*(Computability.encodeNat g.n).length +
-      2*(Computability.encodeNat h.n).length + 4 at hl
-  omega
+def findMid (p q : Bool × Block) : List (Bool × Block) :=
+  if stepOK p q then []
+  else match pureBlks.find? (fun m => stepOK p m && stepOK m q) with
+    | some m => [m]
+    | none =>
+      match pureBlks.findSome? (fun m1 =>
+        if stepOK p m1 then
+          (pureBlks.find? (fun m2 => stepOK m1 m2 && stepOK m2 q)).map (fun m2 => [m1, m2])
+        else none) with
+      | some ms => ms
+      | none => []
 
-private theorem c_code (g : FiniteGraph) (l : C.Λ) :
-    machine.m ((cc (baseSaved g)).label l) = (cc (baseSaved g)).compile (C.m l) := by
-  change (cc empty).compile (C.m l) = (cc (baseSaved g)).compile (C.m l)
-  exact portC.compile_saved empty (baseSaved g) lC (some (lD D.main)) rC
-    (fun r => r.2.2.1) (fun _ => rC) (fun _ => rfl) (fun _ _ => rfl) (C.m l)
+def checkMid (p q : Bool × Block) : Bool :=
+  match findMid p q with
+  | [] => stepOK p q
+  | [m] => decide (m.2 ≠ .A) && stepOK p m && stepOK m q
+  | [m1, m2] => decide (m1.2 ≠ .A) && decide (m2.2 ≠ .A) && stepOK p m1 && stepOK m1 m2 && stepOK m2 q
+  | _ => false
 
-private theorem run_c (g : FiniteGraph) :
-    (flip Option.bind machine.step)^[generationClock g]
-      (some ((cc (baseSaved g)).cfg (initList C (vertices g.n)))) =
-      some ((cc (baseSaved g)).cfg (haltList C (encodeSchedules (tableRows g.n)))) := by
-  have h := LiftTableGen.run_full (vertices g.n)
-  simp only [LiftVertexMachine.vertices_length, LiftTableGen.schedules_vertices] at h
-  exact iterate_some (cc (baseSaved g)).cfg (f := C.step) (g := machine.step)
-    (fun {_ _} h => (cc (baseSaved g)).simulate_step (M := C.m) (M' := machine.m) (c_code g) h)
-    (generationClock g) h
+lemma checkMid_true (s1 s2 : Bool) (b1 b2 : Block) :
+    checkMid (s1, b1) (s2, b2) = true := by
+  cases s1 <;> cases s2 <;> cases b1 <;> cases b2 <;> rfl
 
-private theorem run_d (g : FiniteGraph) :
-    (flip Option.bind machine.step)^[LiftFinishMatrix.clock g]
-      (some ((cd empty).cfg (LiftFinishMatrix.starting (encodeSchedules (tableRows g.n))
-        (adjBits g) (LiftFinishMatrix.resizedHeader g).reverse))) =
-      some ((cd empty).cfg (haltList D (encodeGraph (query g)))) := by
-  exact iterate_some (cd empty).cfg (f := D.step) (g := machine.step)
-    (fun {_ _} h => (cd empty).simulate_step (M := D.m) (M' := machine.m) (fun _ => rfl) h)
-    (LiftFinishMatrix.clock g) (LiftFinishMatrix.clean_graph g)
+lemma findMid_spec (p q : Bool × Block) :
+    (∀ m ∈ findMid p q, m.2 ≠ .A) ∧
+    match findMid p q with
+    | [] => stepOK p q = true
+    | [m] => stepOK p m = true ∧ stepOK m q = true
+    | [m1, m2] => stepOK p m1 = true ∧ stepOK m1 m2 = true ∧ stepOK m2 q = true
+    | _ => False := by
+  have hc := checkMid_true p.1 q.1 p.2 q.2
+  unfold checkMid at hc
+  cases hm : findMid p q with
+  | nil => rw [hm] at hc; exact ⟨by simp, hc⟩
+  | cons m1 rest =>
+    cases rest with
+    | nil =>
+      rw [hm] at hc
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      exact ⟨by intro m hm'; simp at hm'; subst hm'; exact hc.1.1, hc.1.2, hc.2⟩
+    | cons m2 rest2 =>
+      cases rest2 with
+      | nil =>
+        rw [hm] at hc
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        refine ⟨?_, hc.1.1.2, hc.1.2, hc.2⟩
+        intro m hm'; simp at hm'
+        rcases hm' with rfl | rfl
+        · exact hc.1.1.1.1
+        · exact hc.1.1.1.2
+      | cons _ _ => rw [hm] at hc; cases hc
 
-/-- From a generated vertex layout, the global controller generates the
-schedule tape and outputs the clean, forward resized graph encoding. -/
-theorem tail_run (g : FiniteGraph) :
-    (flip Option.bind machine.step)^[LiftFinishMatrix.clock g + generationClock g]
-      (some ((cb (baseSaved g)).cfg (haltList B (vertices g.n)))) =
-      some (haltList machine (encodeGraph (query g))) := by
-  rw [Function.iterate_add_apply, handoff_bc]
-  have hc := run_c g
-  have hd := run_d g
-  rw [handoff_cd] at hc
-  rw [handoff_final] at hd
-  exact (congrArg ((flip Option.bind machine.step)^[LiftFinishMatrix.clock g]) hc).trans hd
+lemma adj_of_stepOK (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hx : blkOf g.n (proj g.n x) ≠ .A ∨ blkOf g.n (proj g.n y) ≠ .A)
+    (h : stepOK (side g.n x, blkOf g.n (proj g.n x)) (side g.n y, blkOf g.n (proj g.n y)) = true) :
+    (fullGraph g).Adj x y := by
+  simp only [stepOK, pairAdj, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact fullAdj_pure g hx h.1 h.2
 
-end GraphIsoResearch.LiftWholeTail
+lemma gadget_diam (g : FiniteGraph) (x y : Fin (fullSize g.n)) :
+    ∃ p : (fullGraph g).Walk x y, p.length ≤ 3 := by
+  by_cases hxy : x = y
+  · subst hxy; exact ⟨SimpleGraph.Walk.nil, by simp⟩
+  set px := (side g.n x, blkOf g.n (proj g.n x))
+  set py := (side g.n y, blkOf g.n (proj g.n y))
+  have hspec := findMid_spec px py
+  rcases hspec with ⟨hpure, hmatch⟩
+  cases hm : findMid px py with
+  | nil =>
+    rw [hm] at hmatch
+    have hne : px.2 ≠ py.2 := by
+      simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq] at hmatch; exact hmatch.1
+    have hnotA : px.2 ≠ .A ∨ py.2 ≠ .A := by
+      by_cases h : px.2 = .A
+      · exact Or.inr (fun h2 => hne (h.trans h2.symm))
+      · exact Or.inl h
+    exact ⟨SimpleGraph.Walk.cons (adj_of_stepOK g hnotA hmatch) SimpleGraph.Walk.nil, by simp⟩
+  | cons m1 rest =>
+    cases rest with
+    | nil =>
+      rw [hm] at hmatch hpure
+      have hm1A : m1.2 ≠ .A := hpure m1 (by simp)
+      let r1 := repPt g.n m1.1 m1.2
+      have hr1 : (side g.n r1, blkOf g.n (proj g.n r1)) = m1 :=
+        Prod.ext (side_repPt g.n m1.1 m1.2) (blkOf_proj_repPt g.n m1.1 m1.2 hm1A)
+      have h1 : (fullGraph g).Adj x r1 :=
+        adj_of_stepOK g (Or.inr (by rw [blkOf_proj_repPt g.n m1.1 m1.2 hm1A]; exact hm1A)) (by rw [hr1]; exact hmatch.1)
+      have h2 : (fullGraph g).Adj r1 y :=
+        adj_of_stepOK g (Or.inl (by rw [blkOf_proj_repPt g.n m1.1 m1.2 hm1A]; exact hm1A)) (by rw [hr1]; exact hmatch.2)
+      exact ⟨SimpleGraph.Walk.cons h1 (SimpleGraph.Walk.cons h2 SimpleGraph.Walk.nil), by simp⟩
+    | cons m2 rest2 =>
+      cases rest2 with
+      | nil =>
+        rw [hm] at hmatch hpure
+        have hm1A : m1.2 ≠ .A := hpure m1 (by simp)
+        have hm2A : m2.2 ≠ .A := hpure m2 (by simp)
+        let r1 := repPt g.n m1.1 m1.2
+        let r2 := repPt g.n m2.1 m2.2
+        have hr1 : (side g.n r1, blkOf g.n (proj g.n r1)) = m1 :=
+          Prod.ext (side_repPt g.n m1.1 m1.2) (blkOf_proj_repPt g.n m1.1 m1.2 hm1A)
+        have hr2 : (side g.n r2, blkOf g.n (proj g.n r2)) = m2 :=
+          Prod.ext (side_repPt g.n m2.1 m2.2) (blkOf_proj_repPt g.n m2.1 m2.2 hm2A)
+        have h1 : (fullGraph g).Adj x r1 :=
+          adj_of_stepOK g (Or.inr (by rw [blkOf_proj_repPt g.n m1.1 m1.2 hm1A]; exact hm1A)) (by rw [hr1]; exact hmatch.1)
+        have h2 : (fullGraph g).Adj r1 r2 :=
+          adj_of_stepOK g (Or.inl (by rw [blkOf_proj_repPt g.n m1.1 m1.2 hm1A]; exact hm1A)) (by rw [hr1, hr2]; exact hmatch.2.1)
+        have h3 : (fullGraph g).Adj r2 y :=
+          adj_of_stepOK g (Or.inl (by rw [blkOf_proj_repPt g.n m2.1 m2.2 hm2A]; exact hm2A)) (by rw [hr2]; exact hmatch.2.2)
+        exact ⟨SimpleGraph.Walk.cons h1 (SimpleGraph.Walk.cons h2 (SimpleGraph.Walk.cons h3 SimpleGraph.Walk.nil)), by simp⟩
+      | cons _ _ =>
+        rw [hm] at hmatch; exact False.elim hmatch
 
+def pureSet (n : ℕ) (s : Bool) (b : Block) : Finset (Fin (fullSize n)) :=
+  Finset.univ.filter fun x => side n x = s ∧ blkOf n (proj n x) = b
 
-/- bundled LiftWholeClock -/
+lemma card_pureSet_ge (n : ℕ) (s : Bool) (b : Block) (hb : b ≠ .A) :
+    3 * n + 7 ≤ (pureSet n s b).card := by
+  let start : ℕ := match b with
+    | .A => 0 | .Ka => n | .Kb => 13 * n + 24 | .Za => 25 * n + 48 | .Zb => 29 * n + 56
+  let f : Fin (3 * n + 7) → Fin (fullSize n) := fun i =>
+    liftV n s ⟨start + i.val, by cases b <;> dsimp only [start] <;> unfold halfSize <;> omega⟩
+  have hinj : Function.Injective f := by
+    intro i j hij
+    have := congrArg (fun x => (proj n x).val) hij
+    simp only [f, proj_liftV] at this
+    ext; omega
+  have hsub : Finset.univ.image f ⊆ pureSet n s b := by
+    intro x hx
+    rcases Finset.mem_image.1 hx with ⟨i, _, rfl⟩
+    simp only [pureSet, Finset.mem_filter, Finset.mem_univ, true_and, f, side_liftV, proj_liftV]
+    cases b
+    · exact absurd rfl hb
+    · unfold blkOf; dsimp only [start]; split_ifs <;> first | rfl | omega
+    · unfold blkOf; dsimp only [start]; split_ifs <;> first | rfl | omega
+    · unfold blkOf; dsimp only [start]; split_ifs <;> first | rfl | omega
+    · unfold blkOf; dsimp only [start]; split_ifs <;> first | rfl | omega
+  calc 3 * n + 7 = (Finset.univ : Finset (Fin (3 * n + 7))).card := by simp
+    _ = (Finset.univ.image f).card := (Finset.card_image_of_injective _ hinj).symm
+    _ ≤ (pureSet n s b).card := Finset.card_le_card hsub
 
+lemma exists_pure_not_mem (n : ℕ) (D : Finset (Fin (fullSize n))) (hD : D.card < 3 * n + 7)
+    (s : Bool) (b : Block) (hb : b ≠ .A) :
+    ∃ x : Fin (fullSize n), x ∉ D ∧ side n x = s ∧ blkOf n (proj n x) = b := by
+  have hlt : D.card < (pureSet n s b).card := lt_of_lt_of_le hD (card_pureSet_ge n s b hb)
+  obtain ⟨x, hx1, hx2⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  simp only [pureSet, Finset.mem_filter, Finset.mem_univ, true_and] at hx1
+  exact ⟨x, hx2, hx1.1, hx1.2⟩
 
-/-! The four stages of the single-graph lifting machine fit a linear clock in
-the official input word length. The quadratic loops are charged to the
-original adjacency matrix, whose row-major encoding already has `n²` bits. -/
-
-namespace GraphIsoResearch.LiftWholeClock
-
-open OMA.S_wpc_graph_isomorphism_in_p
-open CompleteLift Computability Polynomial
-
-/-- Read and transform the header, and initialize the unary order counter. -/
-def phaseA (n : ℕ) : ℕ :=
-  LiftCounterMachine.clock (encodeNat n).reverse 0 + ((encodeNat n).length + 2)
-
-/-- Build the vertex category list from the unary order. -/
-def phaseB (n : ℕ) : ℕ := 2 * n + 2
-
-/-- Number of vertices of the complete quotient, before duplicating sheets. -/
-def quotientSize (n : ℕ) : ℕ := 4 * (n + 1) + 3
-
-/-- Copy the vertex category list and generate one schedule for every row. -/
-def phaseC (n : ℕ) : ℕ :=
-  let N := quotientSize n
-  (N * (2 * N + 3) + N + 2) + (N + 1)
-
-/-- Exact composed clock with the stages in execution order. -/
-noncomputable def total (g : FiniteGraph) : ℕ :=
-  LiftFinishMatrix.clock g + (phaseC g.n + (phaseB g.n + phaseA g.n))
-
-theorem phaseA_bound (n : ℕ) : phaseA n ≤ 7 * n + 3 := by
-  have hc := LiftCounterMachine.clock_bound (encodeNat n).reverse 0
-  simp only [LiftCounterMachine.value_encodeNat, List.length_reverse, Nat.mul_zero,
-    Nat.add_zero] at hc
-  have hlen := LiftCounterMachine.length_encodeNat_le n
-  unfold phaseA
-  omega
-
-theorem phaseC_eq (n : ℕ) :
-    phaseC n = 2 * quotientSize n ^ 2 + 5 * quotientSize n + 3 := by
-  unfold phaseC
-  ring
-
-theorem phaseD_bound (g : FiniteGraph) :
-    LiftFinishMatrix.clock g ≤ 10 * quotientSize g.n ^ 2 + 8 * quotientSize g.n + 3 := by
-  rw [LiftFinishMatrix.clock_eq]
-  have hsize : (query g).n = 2 * quotientSize g.n := by
-    rw [(query_promise g).1]
-    unfold quotientSize
+lemma gadget_conn (g : FiniteGraph) (D : Finset (Fin (fullSize g.n)))
+    (hD : D.card < fullSize g.n / 32) :
+    ((fullGraph g).induce {v | v ∉ D}).Connected := by
+  have hD' : D.card < 3 * g.n + 7 := by
+    have : fullSize g.n / 32 ≤ 2 * g.n + 3 := by unfold fullSize; omega
     omega
-  change (query g).n ^ 2 + 2 * (encodeNat (query g).n).length + 3 +
-      quotientSize g.n * (6 * quotientSize g.n + 4) ≤ _
-  rw [hsize]
-  have hlen := LiftCounterMachine.length_encodeNat_le (2 * quotientSize g.n)
-  calc
-    _ ≤ (2 * quotientSize g.n) ^ 2 + 2 * (2 * quotientSize g.n) + 3 +
-        quotientSize g.n * (6 * quotientSize g.n + 4) := by omega
-    _ = _ := by ring
+  have hne : Nonempty {v : Fin (fullSize g.n) | v ∉ D} := by
+    obtain ⟨x, hx, _, _⟩ := exists_pure_not_mem g.n D hD' false .Ka (by decide)
+    exact ⟨⟨x, hx⟩⟩
+  refine @SimpleGraph.Connected.mk _ _ (fun ⟨x, hx⟩ ⟨y, hy⟩ => ?_) hne
+  by_cases hxy : x = y
+  · subst hxy; exact SimpleGraph.Reachable.refl _
+  set px := (side g.n x, blkOf g.n (proj g.n x))
+  set py := (side g.n y, blkOf g.n (proj g.n y))
+  have hspec := findMid_spec px py
+  rcases hspec with ⟨hpure, hmatch⟩
+  cases hm : findMid px py with
+  | nil =>
+    rw [hm] at hmatch
+    have hne' : px.2 ≠ py.2 := by
+      simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq] at hmatch; exact hmatch.1
+    have hnotA : px.2 ≠ .A ∨ py.2 ≠ .A := by
+      by_cases h : px.2 = .A
+      · exact Or.inr (fun h2 => hne' (h.trans h2.symm))
+      · exact Or.inl h
+    exact SimpleGraph.Adj.reachable (adj_of_stepOK g hnotA hmatch)
+  | cons m1 rest =>
+    cases rest with
+    | nil =>
+      rw [hm] at hmatch hpure
+      have hm1A : m1.2 ≠ .A := hpure m1 (by simp)
+      obtain ⟨r1, hr1D, hr1s, hr1b⟩ := exists_pure_not_mem g.n D hD' m1.1 m1.2 hm1A
+      have hr1 : (side g.n r1, blkOf g.n (proj g.n r1)) = m1 := Prod.ext hr1s hr1b
+      have h1 : (fullGraph g).Adj x r1 :=
+        adj_of_stepOK g (Or.inr (by rw [hr1b]; exact hm1A)) (by rw [hr1]; exact hmatch.1)
+      have h2 : (fullGraph g).Adj r1 y :=
+        adj_of_stepOK g (Or.inl (by rw [hr1b]; exact hm1A)) (by rw [hr1]; exact hmatch.2)
+      exact (SimpleGraph.Adj.reachable (G := (fullGraph g).induce {v | v ∉ D})
+        (u := ⟨x, hx⟩) (v := ⟨r1, hr1D⟩) h1).trans
+        (SimpleGraph.Adj.reachable (G := (fullGraph g).induce {v | v ∉ D})
+        (u := ⟨r1, hr1D⟩) (v := ⟨y, hy⟩) h2)
+    | cons m2 rest2 =>
+      cases rest2 with
+      | nil =>
+        rw [hm] at hmatch hpure
+        have hm1A : m1.2 ≠ .A := hpure m1 (by simp)
+        have hm2A : m2.2 ≠ .A := hpure m2 (by simp)
+        obtain ⟨r1, hr1D, hr1s, hr1b⟩ := exists_pure_not_mem g.n D hD' m1.1 m1.2 hm1A
+        obtain ⟨r2, hr2D, hr2s, hr2b⟩ := exists_pure_not_mem g.n D hD' m2.1 m2.2 hm2A
+        have hr1 : (side g.n r1, blkOf g.n (proj g.n r1)) = m1 := Prod.ext hr1s hr1b
+        have hr2 : (side g.n r2, blkOf g.n (proj g.n r2)) = m2 := Prod.ext hr2s hr2b
+        have h1 : (fullGraph g).Adj x r1 :=
+          adj_of_stepOK g (Or.inr (by rw [hr1b]; exact hm1A)) (by rw [hr1]; exact hmatch.1)
+        have h2 : (fullGraph g).Adj r1 r2 :=
+          adj_of_stepOK g (Or.inl (by rw [hr1b]; exact hm1A)) (by rw [hr1, hr2]; exact hmatch.2.1)
+        have h3 : (fullGraph g).Adj r2 y :=
+          adj_of_stepOK g (Or.inl (by rw [hr2b]; exact hm2A)) (by rw [hr2]; exact hmatch.2.2)
+        exact ((SimpleGraph.Adj.reachable (G := (fullGraph g).induce {v | v ∉ D})
+          (u := ⟨x, hx⟩) (v := ⟨r1, hr1D⟩) h1).trans
+          (SimpleGraph.Adj.reachable (G := (fullGraph g).induce {v | v ∉ D})
+          (u := ⟨r1, hr1D⟩) (v := ⟨r2, hr2D⟩) h2)).trans
+          (SimpleGraph.Adj.reachable (G := (fullGraph g).induce {v | v ∉ D})
+          (u := ⟨r2, hr2D⟩) (v := ⟨y, hy⟩) h3)
+      | cons _ _ =>
+        rw [hm] at hmatch; exact False.elim hmatch
 
-theorem total_bound (g : FiniteGraph) : total g ≤ 925 * (encodeGraph g).length := by
-  have ha := phaseA_bound g.n
-  have hd := phaseD_bound g
-  have hn : g.n ≤ g.n ^ 2 := by
-    rw [pow_two]
-    exact Nat.le_mul_self _
-  have hlen : g.n ^ 2 + 1 ≤ (encodeGraph g).length := by
-    simp only [encodeGraph, List.length_append, delimit_length, adjBits_length]
-    omega
-  calc
-    total g ≤ 12 * quotientSize g.n ^ 2 + 13 * quotientSize g.n + 9 * g.n + 11 := by
-      rw [total, phaseC_eq]
-      unfold phaseB
+/-! ## Section 2: Isomorphism preservation -/
+
+def liftIsoHalf {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H) :
+    halfGraph ⟨n, G⟩ ≃g halfGraph ⟨n, H⟩ where
+  toFun u :=
+    if hu : u.val < n then ⟨(e ⟨u.val, hu⟩).val, by have := (e ⟨u.val, hu⟩).isLt; dsimp only; unfold halfSize; omega⟩
+    else u
+  invFun u :=
+    if hu : u.val < n then ⟨(e.symm ⟨u.val, hu⟩).val, by have := (e.symm ⟨u.val, hu⟩).isLt; dsimp only; unfold halfSize; omega⟩
+    else u
+  left_inv u := by
+    by_cases hu : u.val < n
+    · have h1 : (e ⟨u.val, hu⟩).val < n := (e ⟨u.val, hu⟩).isLt
+      simp only [hu, ↓reduceDIte, h1]
+      ext; simp
+    · simp [hu]
+  right_inv u := by
+    by_cases hu : u.val < n
+    · have h1 : (e.symm ⟨u.val, hu⟩).val < n := (e.symm ⟨u.val, hu⟩).isLt
+      simp only [hu, ↓reduceDIte, h1]
+      ext; simp
+    · simp [hu]
+  map_rel_iff' := by
+    intro u v
+    show halfAdj ⟨n, H⟩ (if hu : u.val < n then ⟨(e ⟨u.val, hu⟩).val, _⟩ else u)
+      (if hv : v.val < n then ⟨(e ⟨v.val, hv⟩).val, _⟩ else v) ↔ halfAdj ⟨n, G⟩ u v
+    unfold halfAdj
+    dsimp only
+    by_cases hu : u.val < n <;> by_cases hv : v.val < n
+    · have h1 : (e ⟨u.val, hu⟩).val < n := (e ⟨u.val, hu⟩).isLt
+      have h2 : (e ⟨v.val, hv⟩).val < n := (e ⟨v.val, hv⟩).isLt
+      simp only [hu, hv, ↓reduceDIte, h1, h2, Fin.eta, RelIso.map_rel_iff]
+    · have h1 : (e ⟨u.val, hu⟩).val < n := (e ⟨u.val, hu⟩).isLt
+      simp only [hu, hv, ↓reduceDIte, h1]
+    · have h2 : (e ⟨v.val, hv⟩).val < n := (e ⟨v.val, hv⟩).isLt
+      simp only [hu, hv, ↓reduceDIte, h2, ↓reduceIte]
+    · simp only [hu, hv, ↓reduceDIte, ↓reduceIte]
+
+def liftIsoFull {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H) :
+    fullGraph ⟨n, G⟩ ≃g fullGraph ⟨n, H⟩ where
+  toFun x := liftV n (side n x) (liftIsoHalf e (proj n x))
+  invFun x := liftV n (side n x) ((liftIsoHalf e).symm (proj n x))
+  left_inv x := by simp
+  right_inv x := by simp
+  map_rel_iff' := by
+    intro x y
+    show fullAdj ⟨n, H⟩ (liftV n (side n x) (liftIsoHalf e (proj n x)))
+      (liftV n (side n y) (liftIsoHalf e (proj n y))) ↔ fullAdj ⟨n, G⟩ x y
+    unfold fullAdj
+    dsimp only
+    simp only [side_liftV, proj_liftV, RelIso.map_rel_iff, ne_eq, EmbeddingLike.apply_eq_iff_eq]
+
+def swapIso (g : FiniteGraph) : fullGraph g ≃g fullGraph g where
+  toFun x := liftV g.n (!(side g.n x)) (proj g.n x)
+  invFun x := liftV g.n (!(side g.n x)) (proj g.n x)
+  left_inv x := by simp
+  right_inv x := by simp
+  map_rel_iff' := by
+    intro x y
+    show fullAdj g (liftV g.n (!(side g.n x)) (proj g.n x))
+      (liftV g.n (!(side g.n y)) (proj g.n y)) ↔ fullAdj g x y
+    unfold fullAdj
+    simp only [side_liftV, proj_liftV, Bool.not_inj_iff]
+
+def TrueTwin {V : Type*} (G : SimpleGraph V) (x y : V) : Prop :=
+  x = y ∨ (G.Adj x y ∧ ∀ z, z ≠ x → z ≠ y → (G.Adj x z ↔ G.Adj y z))
+
+lemma trueTwin_iso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) (x y : V) :
+    TrueTwin H (e x) (e y) ↔ TrueTwin G x y := by
+  unfold TrueTwin
+  constructor
+  · rintro (heq | ⟨hadj, hall⟩)
+    · exact Or.inl (e.injective heq)
+    · refine Or.inr ⟨e.map_rel_iff.1 hadj, fun z hzx hzy => ?_⟩
+      have h1 := hall (e z) (fun h => hzx (e.injective h)) (fun h => hzy (e.injective h))
+      simpa only [RelIso.map_rel_iff] using h1
+  · rintro (rfl | ⟨hadj, hall⟩)
+    · exact Or.inl rfl
+    · refine Or.inr ⟨e.map_rel_iff.2 hadj, fun z hzx hzy => ?_⟩
+      have h1 := hall (e.symm z) (fun h => hzx (by simpa using congrArg e h))
+        (fun h => hzy (by simpa using congrArg e h))
+      rw [← e.map_rel_iff, ← e.map_rel_iff, e.apply_symm_apply] at h1
+      exact h1
+
+lemma trueTwin_of_same_pure (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hs : side g.n x = side g.n y) (hbx : blkOf g.n (proj g.n x) ≠ .A)
+    (hb : blkOf g.n (proj g.n x) = blkOf g.n (proj g.n y)) :
+    TrueTwin (fullGraph g) x y := by
+  by_cases hxy : x = y
+  · exact Or.inl hxy
+  · refine Or.inr ⟨fullAdj_same_pure g hxy hs hbx hb, fun z hzx hzy => ?_⟩
+    rw [fullAdj_of_not_both_A g (Or.inl hbx),
+      fullAdj_of_not_both_A g (Or.inl (hb ▸ hbx)), hs, hb]
+    by_cases hsz : side g.n y = side g.n z
+    · simp only [hsz, ↓reduceIte]
+      have h1 : proj g.n x ≠ proj g.n z := fun hp =>
+        hzx (by rw [← liftV_side_proj g.n x, ← liftV_side_proj g.n z, hs, hsz, hp])
+      have h2 : proj g.n y ≠ proj g.n z := fun hp =>
+        hzy (by rw [← liftV_side_proj g.n y, ← liftV_side_proj g.n z, hsz, hp])
+      simp [h1, h2]
+    · simp only [hsz, ↓reduceIte]
+      by_cases hbz : blkOf g.n (proj g.n y) = blkOf g.n (proj g.n z)
+      · have htrue : blkAdj (blkOf g.n (proj g.n y)) (blkOf g.n (proj g.n z)) = true := by
+          rw [← hbz]; cases h : blkOf g.n (proj g.n y) <;> first | exact absurd h (hb ▸ hbx) | rfl
+        simp [htrue]
+      · have h1 : proj g.n x ≠ proj g.n z := fun hp => hbz (by rw [← hb, hp])
+        have h2 : proj g.n y ≠ proj g.n z := fun hp => hbz (congrArg (blkOf g.n) hp)
+        simp [h1, h2]
+
+lemma card_trueTwin_pure_gt (g : FiniteGraph) {x : Fin (fullSize g.n)}
+    (hbx : blkOf g.n (proj g.n x) ≠ .A) :
+    g.n < Nat.card {y : Fin (fullSize g.n) // TrueTwin (fullGraph g) x y} := by
+  classical
+  have hsub : pureSet g.n (side g.n x) (blkOf g.n (proj g.n x)) ⊆
+      Finset.univ.filter (fun y => TrueTwin (fullGraph g) x y) := by
+    intro y hy
+    simp only [pureSet, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+    exact trueTwin_of_same_pure g hy.1.symm hbx hy.2.symm
+  have h1 := card_pureSet_ge g.n (side g.n x) (blkOf g.n (proj g.n x)) hbx
+  have h2 := Finset.card_le_card hsub
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  omega
+
+lemma not_trueTwin_A_outside (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hbx : blkOf g.n (proj g.n x) = .A)
+    (hout : side g.n y ≠ side g.n x ∨ blkOf g.n (proj g.n y) ≠ .A) :
+    ¬ TrueTwin (fullGraph g) x y := by
+  rintro (rfl | ⟨_, hall⟩)
+  · rcases hout with h | h
+    · exact h rfl
+    · exact h hbx
+  · have hsz_cases : ∀ (s1 s2 : Bool) (by_ : Block), (s2 ≠ s1 ∨ by_ ≠ .A) →
+        ∃ (sz : Bool) (bz : Block), bz ≠ .A ∧ bz ≠ by_ ∧
+          pairAdj (s1, .A) (sz, bz) ≠ pairAdj (s2, by_) (sz, bz) := by
+      intro s1 s2 by_ h
+      cases s1 <;> cases s2 <;> cases by_
+      · exfalso; rcases h with h | h <;> exact h rfl
+      · exact ⟨false, .Zb, by decide, by decide, by decide⟩
+      · exact ⟨false, .Za, by decide, by decide, by decide⟩
+      · exact ⟨false, .Kb, by decide, by decide, by decide⟩
+      · exact ⟨false, .Kb, by decide, by decide, by decide⟩
+      · exact ⟨false, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨false, .Kb, by decide, by decide, by decide⟩
+      · exact ⟨false, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨false, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨false, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨true, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨true, .Kb, by decide, by decide, by decide⟩
+      · exact ⟨true, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨true, .Ka, by decide, by decide, by decide⟩
+      · exact ⟨true, .Ka, by decide, by decide, by decide⟩
+      · exfalso; rcases h with h | h <;> exact h rfl
+      · exact ⟨true, .Zb, by decide, by decide, by decide⟩
+      · exact ⟨true, .Za, by decide, by decide, by decide⟩
+      · exact ⟨true, .Kb, by decide, by decide, by decide⟩
+      · exact ⟨true, .Kb, by decide, by decide, by decide⟩
+    obtain ⟨sz, bz, hbzA, hbzy, hdiff⟩ := hsz_cases (side g.n x) (side g.n y) (blkOf g.n (proj g.n y)) hout
+    let z := repPt g.n sz bz
+    have hsz : side g.n z = sz := side_repPt g.n sz bz
+    have hbz : blkOf g.n (proj g.n z) = bz := blkOf_proj_repPt g.n sz bz hbzA
+    have hzx : z ≠ x := fun h => hbzA (by rw [← hbz, h, hbx])
+    have hzy : z ≠ y := fun h => hbzy (by rw [← hbz, h])
+    have hpxz : proj g.n x ≠ proj g.n z := fun h => hbzA (by rw [← hbz, ← h, hbx])
+    have hpyz : proj g.n y ≠ proj g.n z := fun h => hbzy (by rw [← hbz, ← h])
+    have hxz : (fullGraph g).Adj x z ↔ pairAdj (side g.n x, .A) (sz, bz) = true := by
+      rw [fullAdj_of_not_both_A g (Or.inr (by rw [hbz]; exact hbzA)), hbx, hsz, hbz]
+      simp only [hpxz, ne_eq, not_false_eq_true, true_and, pairAdj]
+      by_cases hs : side g.n x = sz <;> simp [hs]
+    have hyz : (fullGraph g).Adj y z ↔ pairAdj (side g.n y, blkOf g.n (proj g.n y)) (sz, bz) = true := by
+      rw [fullAdj_of_not_both_A g (Or.inr (by rw [hbz]; exact hbzA)), hsz, hbz]
+      simp only [hpyz, ne_eq, not_false_eq_true, true_and, pairAdj]
+      by_cases hs : side g.n y = sz <;> simp [hs]
+    have heq := (hxz.symm.trans (hall z hzx hzy)).trans hyz
+    exact hdiff (Bool.eq_iff_iff.2 heq)
+
+lemma card_trueTwin_A_le (g : FiniteGraph) {x : Fin (fullSize g.n)}
+    (hbx : blkOf g.n (proj g.n x) = .A) :
+    Nat.card {y : Fin (fullSize g.n) // TrueTwin (fullGraph g) x y} ≤ g.n := by
+  classical
+  let f : Fin g.n → Fin (fullSize g.n) := fun i =>
+    liftV g.n (side g.n x) ⟨i.val, by have := i.isLt; unfold halfSize; omega⟩
+  have hsub : Finset.univ.filter (fun y => TrueTwin (fullGraph g) x y) ⊆ Finset.univ.image f := by
+    intro y hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    have hnot : ¬ (side g.n y ≠ side g.n x ∨ blkOf g.n (proj g.n y) ≠ .A) :=
+      fun h => not_trueTwin_A_outside g hbx h hy
+    push_neg at hnot
+    have hlt : (proj g.n y).val < g.n := (blkOf_eq_A_iff g.n (proj g.n y)).1 hnot.2
+    refine Finset.mem_image.2 ⟨⟨(proj g.n y).val, hlt⟩, Finset.mem_univ _, ?_⟩
+    simp only [f, ← hnot.1, Fin.eta, liftV_side_proj]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  calc (Finset.univ.filter (fun y => TrueTwin (fullGraph g) x y)).card
+      ≤ (Finset.univ.image f).card := Finset.card_le_card hsub
+    _ ≤ (Finset.univ : Finset (Fin g.n)).card := Finset.card_image_le
+    _ = g.n := by simp
+
+lemma card_common_same_side (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hbx : blkOf g.n (proj g.n x) = .A) (hby : blkOf g.n (proj g.n y) = .A)
+    (hs : side g.n x = side g.n y) :
+    2 * g.n < Nat.card {z : Fin (fullSize g.n) // (fullGraph g).Adj x z ∧ (fullGraph g).Adj y z} := by
+  classical
+  have hsub : pureSet g.n (side g.n x) .Ka ⊆
+      Finset.univ.filter (fun z => (fullGraph g).Adj x z ∧ (fullGraph g).Adj y z) := by
+    intro z hz
+    simp only [pureSet, Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
+    constructor
+    · exact fullAdj_pure g (Or.inr (by rw [hz.2]; decide)) (by rw [hbx, hz.2]; decide)
+        (by simp [hz.1, hbx, hz.2, blkAdj])
+    · exact fullAdj_pure g (Or.inr (by rw [hz.2]; decide)) (by rw [hby, hz.2]; decide)
+        (by simp [← hs, hz.1, hby, hz.2, blkAdj])
+  have h1 := card_pureSet_ge g.n (side g.n x) .Ka (by decide)
+  have h2 := Finset.card_le_card hsub
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  omega
+
+lemma card_common_diff_side (g : FiniteGraph) {x y : Fin (fullSize g.n)}
+    (hbx : blkOf g.n (proj g.n x) = .A) (hby : blkOf g.n (proj g.n y) = .A)
+    (hs : side g.n x ≠ side g.n y) :
+    Nat.card {z : Fin (fullSize g.n) // (fullGraph g).Adj x z ∧ (fullGraph g).Adj y z} ≤ 2 * g.n := by
+  classical
+  let f : Bool × Fin g.n → Fin (fullSize g.n) := fun p =>
+    liftV g.n p.1 ⟨p.2.val, by have := p.2.isLt; unfold halfSize; omega⟩
+  have hsub : Finset.univ.filter (fun z => (fullGraph g).Adj x z ∧ (fullGraph g).Adj y z) ⊆
+      Finset.univ.image f := by
+    intro z hz
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
+    have hbz : blkOf g.n (proj g.n z) = .A := by
+      by_contra hne
+      have h1 := (fullAdj_of_not_both_A g (Or.inr hne)).1 hz.1
+      have h2 := (fullAdj_of_not_both_A g (Or.inr hne)).1 hz.2
+      rw [hbx] at h1; rw [hby] at h2
+      by_cases hs1 : side g.n x = side g.n z
+      · have hs2 : side g.n y ≠ side g.n z := fun h => hs (hs1.trans h.symm)
+        simp only [hs1, hs2, ↓reduceIte] at h1 h2
+        rw [h1.2] at h2; cases h2.2
+      · have hs2 : side g.n y = side g.n z := by
+          cases h1' : side g.n x <;> cases h2' : side g.n y <;> cases h3' : side g.n z <;> simp_all
+        simp only [hs1, hs2, ↓reduceIte] at h1 h2
+        rw [h1.2] at h2; cases h2.2
+    have hlt : (proj g.n z).val < g.n := (blkOf_eq_A_iff g.n (proj g.n z)).1 hbz
+    refine Finset.mem_image.2 ⟨(side g.n z, ⟨(proj g.n z).val, hlt⟩), Finset.mem_univ _, ?_⟩
+    simp only [f, Fin.eta, liftV_side_proj]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  calc (Finset.univ.filter (fun z => (fullGraph g).Adj x z ∧ (fullGraph g).Adj y z)).card
+      ≤ (Finset.univ.image f).card := Finset.card_le_card hsub
+    _ ≤ (Finset.univ : Finset (Bool × Fin g.n)).card := Finset.card_image_le
+    _ = 2 * g.n := by simp
+
+def embedA (n : ℕ) (i : Fin n) : Fin (fullSize n) :=
+  liftV n false ⟨i.val, by have := i.isLt; unfold halfSize; omega⟩
+
+lemma gadget_iso_iff (g h : FiniteGraph) :
+    Nonempty ((fullGraph g) ≃g (fullGraph h)) ↔ Nonempty (g.graph ≃g h.graph) := by
+  constructor
+  · rintro ⟨φ⟩
+    rcases g with ⟨n, gG⟩
+    rcases h with ⟨m, hG⟩
+    have hcard : fullSize n = fullSize m := by
+      have := Fintype.card_congr φ.toEquiv
+      simpa only [Fintype.card_fin] using this
+    have hnm : n = m := by unfold fullSize at hcard; omega
+    subst hnm
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ⟨⟨Equiv.refl _, fun {a} => Fin.elim0 a⟩⟩
+    have hblk (x : Fin (fullSize n)) :
+        blkOf n (proj n (φ x)) = .A ↔ blkOf n (proj n x) = .A := by
+      have hcardEq : Nat.card {y : Fin (fullSize n) // TrueTwin (fullGraph ⟨n, gG⟩) x y} =
+          Nat.card {y : Fin (fullSize n) // TrueTwin (fullGraph ⟨n, hG⟩) (φ x) y} :=
+        Nat.card_congr
+          { toFun := fun y => ⟨φ y.1, (trueTwin_iso φ x y.1).2 y.2⟩
+            invFun := fun y => ⟨φ.symm y.1,
+              (trueTwin_iso φ x (φ.symm y.1)).1 (by simpa only [RelIso.apply_symm_apply] using y.2)⟩
+            left_inv := fun y => by ext1; simp
+            right_inv := fun y => by ext1; simp }
+      constructor
+      · intro hφ
+        by_contra hx
+        have hgt := card_trueTwin_pure_gt ⟨n, gG⟩ hx
+        have hle := card_trueTwin_A_le ⟨n, hG⟩ hφ
+        dsimp only at hgt hle
+        rw [hcardEq] at hgt
+        omega
+      · intro hx
+        by_contra hφ
+        have hgt := card_trueTwin_pure_gt ⟨n, hG⟩ hφ
+        have hle := card_trueTwin_A_le ⟨n, gG⟩ hx
+        dsimp only at hgt hle
+        rw [← hcardEq] at hgt
+        omega
+    let u0 : Fin (fullSize n) := embedA n ⟨0, hn⟩
+    let ψ : fullGraph ⟨n, gG⟩ ≃g fullGraph ⟨n, hG⟩ :=
+      if side n (φ u0) then φ.trans (swapIso ⟨n, hG⟩) else φ
+    have hψ_blk (x : Fin (fullSize n)) :
+        blkOf n (proj n (ψ x)) = .A ↔ blkOf n (proj n x) = .A := by
+      dsimp only [ψ]
+      split_ifs
+      · change blkOf n (proj n (liftV n (!(side n (φ x))) (proj n (φ x)))) = .A ↔ _
+        rw [proj_liftV]; exact hblk x
+      · exact hblk x
+    have hψ_u0 : side n (ψ u0) = false := by
+      dsimp only [ψ]
+      split_ifs with hs
+      · change side n (liftV n (!(side n (φ u0))) (proj n (φ u0))) = false
+        rw [side_liftV, hs]; rfl
+      · cases h1 : side n (φ u0)
+        · rfl
+        · exact absurd h1 hs
+    have hψ_side (i : Fin n) :
+        side n (ψ (embedA n i)) = false ∧ (proj n (ψ (embedA n i))).val < n := by
+      set x := embedA n i
+      have hxA : blkOf n (proj n x) = .A := (blkOf_eq_A_iff n _).2 (by simp [x, embedA, i.isLt])
+      have hu0A : blkOf n (proj n u0) = .A := (blkOf_eq_A_iff n _).2 (by simp [u0, embedA, hn])
+      have hψxA : blkOf n (proj n (ψ x)) = .A := (hψ_blk x).2 hxA
+      have hψu0A : blkOf n (proj n (ψ u0)) = .A := (hψ_blk u0).2 hu0A
+      have hlt : (proj n (ψ x)).val < n := (blkOf_eq_A_iff n _).1 hψxA
+      refine ⟨?_, hlt⟩
+      have hcmEq :
+          Nat.card {z : Fin (fullSize n) // (fullGraph ⟨n, gG⟩).Adj u0 z ∧ (fullGraph ⟨n, gG⟩).Adj x z} =
+          Nat.card {z : Fin (fullSize n) // (fullGraph ⟨n, hG⟩).Adj (ψ u0) z ∧ (fullGraph ⟨n, hG⟩).Adj (ψ x) z} :=
+        Nat.card_congr
+          { toFun := fun z => ⟨ψ z.1, ψ.map_rel_iff.2 z.2.1, ψ.map_rel_iff.2 z.2.2⟩
+            invFun := fun z => ⟨ψ.symm z.1,
+              by simpa using (ψ.map_rel_iff (a := u0) (b := ψ.symm z.1)).1 (by simpa using z.2.1),
+              by simpa using (ψ.map_rel_iff (a := x) (b := ψ.symm z.1)).1 (by simpa using z.2.2)⟩
+            left_inv := fun z => by ext1; simp
+            right_inv := fun z => by ext1; simp }
+      have hgt := card_common_same_side ⟨n, gG⟩ hu0A hxA (by simp [u0, x, embedA])
+      by_contra hne
+      have hne' : side n (ψ u0) ≠ side n (ψ x) := by rw [hψ_u0]; exact Ne.symm hne
+      have hle := card_common_diff_side ⟨n, hG⟩ hψu0A hψxA hne'
+      dsimp only at hgt hle
+      rw [hcmEq] at hgt
       omega
-    _ = 192 * g.n ^ 2 + 733 * g.n + 690 := by
-      unfold quotientSize
-      ring
-    _ ≤ 925 * (encodeGraph g).length := by omega
+    let fFun : Fin n → Fin n := fun i => ⟨(proj n (ψ (embedA n i))).val, (hψ_side i).2⟩
+    have hfInj : Function.Injective fFun := by
+      intro i j hij
+      have hval : proj n (ψ (embedA n i)) = proj n (ψ (embedA n j)) :=
+        Fin.ext (show (proj n (ψ (embedA n i))).val = (proj n (ψ (embedA n j))).val from
+          congrArg (Fin.val : Fin n → ℕ) hij)
+      have hfull : ψ (embedA n i) = ψ (embedA n j) := by
+        rw [← liftV_side_proj n (ψ (embedA n i)), ← liftV_side_proj n (ψ (embedA n j)),
+          (hψ_side i).1, (hψ_side j).1, hval]
+      have harg := ψ.injective hfull
+      have := congrArg (fun x => (proj n x).val) harg
+      simp only [embedA, proj_liftV] at this
+      exact Fin.ext this
+    let e : Fin n ≃ Fin n := Equiv.ofBijective fFun ((Finite.injective_iff_bijective).1 hfInj)
+    refine ⟨⟨e, ?_⟩⟩
+    intro i j
+    have h1 := ψ.map_rel_iff (a := embedA n i) (b := embedA n j)
+    have hLHS : (fullGraph ⟨n, gG⟩).Adj (embedA n i) (embedA n j) ↔ gG.Adj i j := by
+      show fullAdj ⟨n, gG⟩ (embedA n i) (embedA n j) ↔ gG.Adj i j
+      unfold fullAdj; dsimp only; simp only [embedA, side_liftV, proj_liftV, ↓reduceIte]
+      show halfAdj ⟨n, gG⟩ _ _ ↔ gG.Adj i j
+      unfold halfAdj; dsimp only; simp only [i.isLt, j.isLt, ↓reduceDIte, Fin.eta]
+    have hRHS : (fullGraph ⟨n, hG⟩).Adj (ψ (embedA n i)) (ψ (embedA n j)) ↔ hG.Adj (e i) (e j) := by
+      show fullAdj ⟨n, hG⟩ _ _ ↔ hG.Adj (e i) (e j)
+      unfold fullAdj; dsimp only
+      rw [(hψ_side i).1, (hψ_side j).1, if_pos rfl]
+      show halfAdj ⟨n, hG⟩ _ _ ↔ hG.Adj (e i) (e j)
+      unfold halfAdj; dsimp only
+      simp only [(hψ_side i).2, (hψ_side j).2, ↓reduceDIte]
+      rfl
+    exact hRHS.symm.trans (h1.trans hLHS)
+  · rintro ⟨e⟩
+    rcases g with ⟨n, gG⟩
+    rcases h with ⟨m, hG⟩
+    have hnm : n = m := by
+      have := Fintype.card_congr e.toEquiv
+      simpa only [Fintype.card_fin] using this
+    subst hnm
+    exact ⟨liftIsoFull e⟩
 
-/-- A single polynomial in the official adjacency-word length. -/
-noncomputable def time : Polynomial ℕ := C 925 * X
+lemma gadget_iso (g h : FiniteGraph) :
+    isIsomorphic (gadget g, gadget h) = isIsomorphic (g, h) := by
+  classical
+  unfold isIsomorphic
+  exact decide_eq_decide.2 (gadget_iso_iff g h)
 
-theorem total_le_eval (g : FiniteGraph) : total g ≤ time.eval (encodeGraph g).length := by
-  simpa only [time, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X] using total_bound g
+/-! ## Section 3a: Row-major matrix layout matching the TM segment interpreter -/
 
-end GraphIsoResearch.LiftWholeClock
+inductive Seg
+  | lin (a b : ℕ) (bit : Bool)
+  | diag
+  | matRaw
+  | matNeg
+  deriving DecidableEq
 
+abbrev blkCount (b : Fin 10) : ℕ × ℕ :=
+  match b.val with
+  | 0 => (1, 0)
+  | 1 => (12, 24)
+  | 2 => (12, 24)
+  | 3 => (4, 8)
+  | 4 => (3, 7)
+  | 5 => (1, 0)
+  | 6 => (12, 24)
+  | 7 => (12, 24)
+  | 8 => (4, 8)
+  | _ => (3, 7)
 
-/- bundled LiftCellWorkspace -/
+def blkSegs (b : Fin 10) : List Seg :=
+  match b.val with
+  | 0 => [.matRaw, .lin 28 56 true, .lin 3 7 false, .matNeg, .lin 28 56 false, .lin 3 7 true]
+  | 1 => [.lin 1 0 true, .diag, .lin 19 39 true, .lin 32 63 false]
+  | 2 => [.lin 13 24 true, .diag, .lin 32 63 false, .lin 7 15 true]
+  | 3 => [.lin 13 24 true, .lin 12 24 false, .diag, .lin 16 31 false, .lin 12 24 true, .lin 4 8 false, .lin 3 7 true]
+  | 4 => [.lin 1 0 false, .lin 12 24 true, .lin 16 32 false, .diag, .lin 1 0 true, .lin 12 24 false, .lin 16 32 true, .lin 3 7 false]
+  | 5 => [.matNeg, .lin 28 56 false, .lin 3 7 true, .matRaw, .lin 28 56 true, .lin 3 7 false]
+  | 6 => [.lin 32 63 false, .lin 1 0 true, .diag, .lin 19 39 true]
+  | 7 => [.lin 25 48 false, .lin 7 15 true, .lin 13 24 true, .diag, .lin 7 15 false]
+  | 8 => [.lin 13 24 false, .lin 12 24 true, .lin 4 8 false, .lin 3 7 true, .lin 13 24 true, .lin 12 24 false, .diag, .lin 3 7 false]
+  | _ => [.lin 1 0 true, .lin 12 24 false, .lin 16 32 true, .lin 3 7 false, .lin 1 0 false, .lin 12 24 true, .lin 16 32 false, .diag]
 
+def evalSeg (n : ℕ) (i aft : ℕ) (row : List Bool) : Seg → List Bool
+  | .lin a b bit => List.replicate (a * n + b) bit
+  | .diag => List.replicate i true ++ [false] ++ List.replicate aft true
+  | .matRaw => row
+  | .matNeg => (row.take i).map (!·) ++ [false] ++ (row.drop (i + 1)).map (!·)
 
-namespace GraphIsoResearch.LiftCellWorkspace
+def evalSegs (n i aft : ℕ) (row : List Bool) (segs : List Seg) : List Bool :=
+  segs.flatMap (evalSeg n i aft row)
 
-open GraphIsomorphismResearch.MachineSimulation
-open Turing.TM2 LiftCellMachine LiftCellSchedule
+def rowBits (n : ℕ) (A : Fin n → Fin n → Bool) (i : ℕ) : List Bool :=
+  if hi : i < n then (List.finRange n).map (A ⟨i, hi⟩) else []
 
-/-- Local stacks are included as the left summand. Right-summand stacks hold
-live row counters, input framing state, and the accumulated output. -/
-def Alphabet {K E : Type} (A : K → Type) (B : E → Type) : K ⊕ E → Type
-  | .inl k => A k
-  | .inr e => B e
+def blkMat (n : ℕ) (A : Fin n → Fin n → Bool) (b : Fin 10) : List Bool :=
+  let len := (blkCount b).1 * n + (blkCount b).2
+  (List.finRange len).flatMap fun i =>
+    let row := if b.val = 0 ∨ b.val = 5 then rowBits n A i.val else []
+    evalSegs n i.val (len - 1 - i.val) row (blkSegs b)
 
-def pack {K E : Type} {A : K → Type} {B : E → Type}
-    (localStacks : ∀ k, List (A k)) (saved : ∀ e, List (B e)) :
-    ∀ k, List (Alphabet A B k)
-  | .inl k => localStacks k
-  | .inr e => saved e
+def gadgetMat (n : ℕ) (A : Fin n → Fin n → Bool) : List Bool :=
+  (List.finRange 10).flatMap (blkMat n A)
 
-/-- Compile a subroutine with a live return label. Its instructions never
-touch the saved stacks. -/
-def frame {K E L R S : Type} [DecidableEq K] [DecidableEq E] {A : K → Type}
-    (B : E → Type) (saved : ∀ e, List (B e)) (ret : R) :
-    Context A (Alphabet A B) L (L ⊕ R) S S where
-  stack := Function.Embedding.inl
-  symbol := fun _ => Equiv.refl _
-  label := Function.Embedding.inl
-  reg := id
-  read := id
-  write := fun _ s => s
-  read_reg := fun _ => rfl
-  write_reg := fun _ _ => rfl
-  embedStacks := fun localStacks => pack localStacks saved
-  lookup := by
-    intro s k
-    change s k = (s k).map id
-    rw (config := {transparency := .default}) [List.map_id]
-  update := by
-    intro s k xs
-    change pack (Function.update s k xs) saved = Function.update (pack s saved) (Sum.inl k) (xs.map id)
-    rw (config := {transparency := .default}) [List.map_id]
-    funext j
-    cases j with
-    | inl k' =>
-      by_cases h : k' = k
-      · subst k'; simp [Function.update, pack]; rfl
-      · simp [Function.update, pack, h]; rfl
-    | inr e => simp [Function.update, pack]; rfl
-  finish := some (.inr ret)
+lemma flatMap_eq_flatten_map {α β : Type*} (f : α → List β) (l : List α) :
+    l.flatMap f = (l.map f).flatten := by
+  induction l with
+  | nil => rfl
+  | cons a t ih => simp [ih]
 
-/-- Caller data do not occur in the executable instructions. -/
-theorem compile_independent {K E L R S : Type} [DecidableEq K] [DecidableEq E]
-    {A : K → Type} {B : E → Type} (s t : ∀ e, List (B e)) (r : R) (q : Stmt A L S) :
-    (frame B s r).compile q = (frame B t r).compile q := by
-  induction q <;> simp_all [Context.compile, frame] <;> rfl
+lemma finRange_split_map {α : Type*} (a b : ℕ) (f : Fin (a + b) → α) :
+    (List.finRange (a + b)).map f =
+      (List.finRange a).map (fun i => f ⟨i.val, by omega⟩) ++
+      (List.finRange b).map (fun j => f ⟨a + j.val, by omega⟩) := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi1 hi2
+    simp only [List.getElem_map, List.getElem_finRange, List.getElem_append, List.length_map,
+      List.length_finRange]
+    split_ifs with h
+    · rfl
+    · congr 1; ext; simp only [Fin.val_cast]; omega
 
-/-- Execute the row evaluator inside a larger finite controller. The embedded
-halt jumps to the caller's return label with both layer buffers filled, and
-the saved stacks retain their original contents for the next phase. -/
-theorem call_row {E R : Type} [DecidableEq E] (B : E → Type)
-    (saved : ∀ e, List (B e)) (ret : R)
-    (caller : machine.Λ ⊕ R → Stmt (Alphabet machine.Γ B) (machine.Λ ⊕ R) machine.σ)
-    (code : ∀ l, caller (.inl l) = (frame B (fun _ => []) ret).compile (machine.m l))
-    (n u : ℕ) (row rest low high : List Bool)
-    (width : 2 ≤ u → u < n+2 → row.length = n) :
-    let c : Context machine.Γ (Alphabet machine.Γ B) machine.Λ (machine.Λ ⊕ R)
-        machine.σ machine.σ := frame B saved ret
-    (flip Option.bind (step caller))^[4*(n+1)+4]
-      (some (c.cfg (scanning (schedule u (rowPlan n u))
-        (if 2 ≤ u ∧ u < n+2 then row ++ rest else rest) low high))) =
-      some (c.cfg (stopped rest
-        ((LiftRowMachine.expand false (LiftMarkedRow.markedRow n u row)).reverse ++ low)
-        ((LiftRowMachine.expand true (LiftMarkedRow.markedRow n u row)).reverse ++ high))) := by
+lemma finRange_split_flatMap {α : Type*} (a b : ℕ) (f : Fin (a + b) → List α) :
+    (List.finRange (a + b)).flatMap f =
+      (List.finRange a).flatMap (fun i => f ⟨i.val, by omega⟩) ++
+      (List.finRange b).flatMap (fun j => f ⟨a + j.val, by omega⟩) := by
+  rw [flatMap_eq_flatten_map, finRange_split_map, List.flatten_append,
+    ← flatMap_eq_flatten_map, ← flatMap_eq_flatten_map]
+
+lemma finRange_map_ne (len : ℕ) (i : Fin len) :
+    (List.finRange len).map (fun j => decide (i ≠ j)) =
+      List.replicate i.val true ++ [false] ++ List.replicate (len - 1 - i.val) true := by
+  apply List.ext_getElem
+  · simp; omega
+  · intro j hj1 hj2
+    have hj : j < len := by simpa using hj1
+    simp only [List.getElem_map, List.getElem_finRange, List.append_assoc, List.getElem_append,
+      List.length_replicate, List.length_cons, List.length_nil, Fin.cast_eq_self]
+    by_cases h1 : j < i.val
+    · simp only [h1, ↓reduceDIte, List.getElem_replicate]
+      have : i ≠ ⟨j, hj⟩ := fun h => by have := congrArg Fin.val h; dsimp at this; omega
+      simp [this]
+    · simp only [h1, ↓reduceDIte]
+      by_cases h2 : j - i.val < 0 + 1
+      · simp only [h2, ↓reduceDIte]
+        have hji : j = i.val := by omega
+        have : i = ⟨j, hj⟩ := Fin.ext hji.symm
+        simp [this]
+      · simp only [h2, ↓reduceDIte, List.getElem_replicate]
+        have : i ≠ ⟨j, hj⟩ := fun h => by have := congrArg Fin.val h; dsimp at this; omega
+        simp [this]
+
+lemma finRange_map_negDiag (n : ℕ) (A : Fin n → Fin n → Bool) (i : Fin n) :
+    (List.finRange n).map (fun j => decide (i ≠ j) && !(A i j)) =
+      (((List.finRange n).map (A i)).take i.val).map (!·) ++ [false] ++
+      (((List.finRange n).map (A i)).drop (i.val + 1)).map (!·) := by
+  apply List.ext_getElem
+  · simp; omega
+  · intro j hj1 hj2
+    have hj : j < n := by simpa using hj1
+    simp only [List.getElem_map, List.getElem_finRange, List.append_assoc, List.getElem_append,
+      List.length_map, List.length_take, List.length_finRange, Nat.min_eq_left (Nat.le_of_lt i.isLt),
+      List.length_cons, List.length_nil, Fin.cast_eq_self]
+    by_cases h1 : j < i.val
+    · simp only [h1, ↓reduceDIte, List.getElem_map, List.getElem_take, List.getElem_finRange, Fin.cast_eq_self]
+      have : i ≠ ⟨j, hj⟩ := fun h => by have := congrArg Fin.val h; dsimp at this; omega
+      simp [this]
+    · simp only [h1, ↓reduceDIte]
+      by_cases h2 : j - i.val < 0 + 1
+      · simp only [h2, ↓reduceDIte]
+        have hji : j = i.val := by omega
+        have : i = ⟨j, hj⟩ := Fin.ext hji.symm
+        simp [this]
+      · simp only [h2, ↓reduceDIte, List.getElem_map, List.getElem_drop, List.getElem_finRange, Fin.cast_eq_self]
+        have hidx : i.val + 1 + (j - i.val - (0 + 1)) = j := by omega
+        have : i ≠ ⟨j, hj⟩ := fun h => by have := congrArg Fin.val h; dsimp at this; omega
+        simp [this, hidx]
+
+lemma finRange_full_map {α : Type*} (n : ℕ) (f : Fin (fullSize n) → α) :
+    (List.finRange (fullSize n)).map f =
+      (List.finRange (halfSize n)).map (fun u => f (liftV n false u)) ++
+      (List.finRange (halfSize n)).map (fun u => f (liftV n true u)) := by
+  have hsz : fullSize n = halfSize n + halfSize n := by unfold fullSize halfSize; omega
+  rw [show List.finRange (fullSize n) = (List.finRange (halfSize n + halfSize n)).map (Fin.cast hsz.symm) by
+    apply List.ext_getElem <;> simp [hsz]]
+  rw [List.map_map, finRange_split_map]
+  congr 1
+  · apply List.map_congr_left; intro u _; exact congrArg f (Fin.ext (by dsimp [liftV]; omega))
+
+lemma finRange_half_map {α : Type*} (n : ℕ) (f : Fin (halfSize n) → α) :
+    (List.finRange (halfSize n)).map f =
+      (List.finRange n).map (fun i => f ⟨i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (12 * n + 24)).map (fun i => f ⟨n + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (12 * n + 24)).map (fun i => f ⟨13 * n + 24 + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (4 * n + 8)).map (fun i => f ⟨25 * n + 48 + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (3 * n + 7)).map (fun i => f ⟨29 * n + 56 + i.val, by unfold halfSize; omega⟩) := by
+  apply List.ext_getElem
+  · simp [halfSize]; omega
+  · intro i hi1 hi2
+    have hi : i < halfSize n := by simpa using hi1
+    simp only [List.getElem_map, List.getElem_finRange, List.append_assoc, List.getElem_append,
+      List.length_map, List.length_finRange]
+    by_cases h1 : i < n
+    · simp only [h1, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp))
+    · by_cases h2 : i - n < 12 * n + 24
+      · simp only [h1, h2, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp; omega))
+      · by_cases h3 : i - n - (12 * n + 24) < 12 * n + 24
+        · simp only [h1, h2, h3, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp; omega))
+        · by_cases h4 : i - n - (12 * n + 24) - (12 * n + 24) < 4 * n + 8
+          · simp only [h1, h2, h3, h4, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp; omega))
+          · simp only [h1, h2, h3, h4, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp; omega))
+
+lemma finRange_full_flatMap {α : Type*} (n : ℕ) (f : Fin (fullSize n) → List α) :
+    (List.finRange (fullSize n)).flatMap f =
+      (List.finRange (halfSize n)).flatMap (fun u => f (liftV n false u)) ++
+      (List.finRange (halfSize n)).flatMap (fun u => f (liftV n true u)) := by
+  rw [flatMap_eq_flatten_map, finRange_full_map, List.flatten_append,
+    ← flatMap_eq_flatten_map, ← flatMap_eq_flatten_map]
+
+lemma finRange_half_flatMap {α : Type*} (n : ℕ) (f : Fin (halfSize n) → List α) :
+    (List.finRange (halfSize n)).flatMap f =
+      (List.finRange n).flatMap (fun i => f ⟨i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (12 * n + 24)).flatMap (fun i => f ⟨n + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (12 * n + 24)).flatMap (fun i => f ⟨13 * n + 24 + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (4 * n + 8)).flatMap (fun i => f ⟨25 * n + 48 + i.val, by unfold halfSize; omega⟩) ++
+      (List.finRange (3 * n + 7)).flatMap (fun i => f ⟨29 * n + 56 + i.val, by unfold halfSize; omega⟩) := by
+  simp only [flatMap_eq_flatten_map, finRange_half_map, List.flatten_append]
+
+lemma decide_fullAdj_same (g : FiniteGraph) (s : Bool) (u v : Fin (halfSize g.n)) :
+    @decide ((fullGraph g).Adj (liftV g.n s u) (liftV g.n s v)) (Classical.propDecidable _) =
+    @decide ((halfGraph g).Adj u v) (Classical.propDecidable _) := by
+  apply decide_eq_decide.2
+  show fullAdj g (liftV g.n s u) (liftV g.n s v) ↔ (halfGraph g).Adj u v
+  unfold fullAdj; simp
+
+lemma decide_fullAdj_opp (g : FiniteGraph) (s : Bool) (u v : Fin (halfSize g.n)) :
+    @decide ((fullGraph g).Adj (liftV g.n s u) (liftV g.n (!s) v)) (Classical.propDecidable _) =
+    (decide (u ≠ v) && !(@decide ((halfGraph g).Adj u v) (Classical.propDecidable _))) := by
+  have hne : s ≠ !s := by cases s <;> decide
+  have hiff : (fullGraph g).Adj (liftV g.n s u) (liftV g.n (!s) v) ↔
+      u ≠ v ∧ ¬ (halfGraph g).Adj u v := by
+    show fullAdj g (liftV g.n s u) (liftV g.n (!s) v) ↔ _
+    unfold fullAdj; simp [hne]
+  by_cases h1 : u ≠ v <;> by_cases h2 : (halfGraph g).Adj u v <;> simp [hiff, h1, h2]
+
+lemma map_halfAdj_A (g : FiniteGraph) (i : Fin g.n) :
+    (List.finRange (halfSize g.n)).map (fun v =>
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) =
+    (List.finRange g.n).map (fun j => @decide (g.graph.Adj i j) (Classical.propDecidable _)) ++
+    List.replicate (28 * g.n + 56) true ++ List.replicate (3 * g.n + 7) false := by
+  classical
+  rw [finRange_half_map]
+  have h0 : (List.finRange g.n).map (fun j =>
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _)) =
+      (List.finRange g.n).map (fun j => @decide (g.graph.Adj i j) (Classical.propDecidable _)) := by
+    apply List.map_congr_left; intro j _
+    apply decide_eq_decide.2
+    show halfAdj g _ _ ↔ g.graph.Adj i j
+    unfold halfAdj; simp [i.isLt, j.isLt]
+  have hKa : ∀ j : Fin (12 * g.n + 24),
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨g.n + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+    intro j; rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+    have hlt : ¬ (g.n + j.val < g.n) := by omega
+    simp only [i.isLt, hlt, ↓reduceDIte]
+    have : blkOf g.n ⟨g.n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+      unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+    rw [this]; rfl
+  have hKb : ∀ j : Fin (12 * g.n + 24),
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+    intro j; rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+    have hlt : ¬ (13 * g.n + 24 + j.val < g.n) := by omega
+    simp only [i.isLt, hlt, ↓reduceDIte]
+    have : blkOf g.n ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+      unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+    rw [this]; rfl
+  have hZa : ∀ j : Fin (4 * g.n + 8),
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+    intro j; rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+    have hlt : ¬ (25 * g.n + 48 + j.val < g.n) := by omega
+    simp only [i.isLt, hlt, ↓reduceDIte]
+    have : blkOf g.n ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+      unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+    rw [this]; rfl
+  have hZb : ∀ j : Fin (3 * g.n + 7),
+      @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = false := by
+    intro j; rw [decide_eq_false_iff_not]; show ¬ halfAdj g _ _; unfold halfAdj
+    have hlt : ¬ (29 * g.n + 56 + j.val < g.n) := by omega
+    simp only [i.isLt, hlt, ↓reduceDIte]
+    have : blkOf g.n ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+      unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+    rw [this]; decide
+  rw [h0, List.map_congr_left (fun j _ => hKa j), List.map_congr_left (fun j _ => hKb j),
+    List.map_congr_left (fun j _ => hZa j), List.map_congr_left (fun j _ => hZb j)]
+  simp only [List.map_const', List.length_finRange, List.append_assoc, List.replicate_append_replicate]
+  congr 2; congr 1; omega
+
+lemma map_halfAdj_opp_A (g : FiniteGraph) (i : Fin g.n) :
+    (List.finRange (halfSize g.n)).map (fun v =>
+      decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) =
+    (List.finRange g.n).map (fun j => decide (i ≠ j) && !(@decide (g.graph.Adj i j) (Classical.propDecidable _))) ++
+    List.replicate (28 * g.n + 56) false ++ List.replicate (3 * g.n + 7) true := by
+  classical
+  have h1 : ∀ l : List (Fin (halfSize g.n)),
+      l.map (fun v => decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) =
+      l.map (fun v => decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) := fun _ => rfl
+  rw [finRange_half_map]
+  have h0 : (List.finRange g.n).map (fun j =>
+      decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨j.val, by unfold halfSize; omega⟩) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _))) =
+      (List.finRange g.n).map (fun j => decide (i ≠ j) && !(@decide (g.graph.Adj i j) (Classical.propDecidable _))) := by
+    apply List.map_congr_left; intro j _
+    have hne : decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨j.val, by unfold halfSize; omega⟩) =
+        decide (i ≠ j) := by apply decide_eq_decide.2; simp [Fin.ext_iff]
+    have hadj : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = @decide (g.graph.Adj i j) (Classical.propDecidable _) := by
+      apply decide_eq_decide.2; show halfAdj g _ _ ↔ g.graph.Adj i j
+      unfold halfAdj; simp [i.isLt, j.isLt]
+    rw [hne, hadj]
+  have hPure (v : Fin (halfSize g.n)) (hv : ¬ v.val < g.n) :
+      decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) =
+      !(blkAdj .A (blkOf g.n v)) := by
+    have hne : (⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v := by
+      intro h; have := congrArg Fin.val h; dsimp at this; omega
+    have hadj : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _) =
+        blkAdj .A (blkOf g.n v) := by
+      apply Bool.eq_iff_iff.2; rw [decide_eq_true_iff]
+      show halfAdj g _ _ ↔ _; unfold halfAdj; simp [i.isLt, hv]
+    simp [hne, hadj]
+  have hKa : ∀ j : Fin (12 * g.n + 24),
+      (decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨g.n + j.val, by unfold halfSize; omega⟩) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨g.n + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _))) = false := fun j => by
+    have h1 : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨g.n + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+      rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+      have hlt : ¬ (g.n + j.val < g.n) := by omega
+      simp only [i.isLt, hlt, ↓reduceDIte]
+      have : blkOf g.n ⟨g.n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [this]; rfl
+    rw [h1]; simp only [Bool.not_true, Bool.and_false]
+  have hKb : ∀ j : Fin (12 * g.n + 24),
+      (decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _))) = false := fun j => by
+    have h1 : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+      rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+      have hlt : ¬ (13 * g.n + 24 + j.val < g.n) := by omega
+      simp only [i.isLt, hlt, ↓reduceDIte]
+      have : blkOf g.n ⟨13 * g.n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [this]; rfl
+    rw [h1]; simp only [Bool.not_true, Bool.and_false]
+  have hZa : ∀ j : Fin (4 * g.n + 8),
+      (decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _))) = false := fun j => by
+    have h1 : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = true := by
+      rw [decide_eq_true_iff]; show halfAdj g _ _; unfold halfAdj
+      have hlt : ¬ (25 * g.n + 48 + j.val < g.n) := by omega
+      simp only [i.isLt, hlt, ↓reduceDIte]
+      have : blkOf g.n ⟨25 * g.n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [this]; rfl
+    rw [h1]; simp only [Bool.not_true, Bool.and_false]
+  have hZb : ∀ j : Fin (3 * g.n + 7),
+      (decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩) &&
+      !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _))) = true := fun j => by
+    have hne : (⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩ := by
+      intro h; have := congrArg Fin.val h; dsimp at this; omega
+    have h1 : @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩)
+        (Classical.propDecidable _) = false := by
+      rw [decide_eq_false_iff_not]; show ¬ halfAdj g _ _; unfold halfAdj
+      have hlt : ¬ (29 * g.n + 56 + j.val < g.n) := by omega
+      simp only [i.isLt, hlt, ↓reduceDIte]
+      have : blkOf g.n ⟨29 * g.n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [this]; decide
+    simp [hne, h1]
+  rw [h0, List.map_congr_left (fun j _ => hKa j), List.map_congr_left (fun j _ => hKb j),
+    List.map_congr_left (fun j _ => hZa j), List.map_congr_left (fun j _ => hZb j)]
+  simp only [List.map_const', List.length_finRange, List.append_assoc, List.replicate_append_replicate]
+  congr 2; congr 1; omega
+
+lemma decide_halfAdj_pure (g : FiniteGraph) {u v : Fin (halfSize g.n)}
+    (hu : blkOf g.n u ≠ .A) :
+    @decide ((halfGraph g).Adj u v) (Classical.propDecidable _) =
+      (decide (u ≠ v) && blkAdj (blkOf g.n u) (blkOf g.n v)) := by
+  classical
+  apply Bool.eq_iff_iff.2
+  rw [decide_eq_true_iff, Bool.and_eq_true, decide_eq_true_eq]
+  exact halfAdj_of_not_both_A g (Or.inl hu)
+
+lemma decide_opp_pure (g : FiniteGraph) {u v : Fin (halfSize g.n)}
+    (hu : blkOf g.n u ≠ .A) :
+    (decide (u ≠ v) && !(@decide ((halfGraph g).Adj u v) (Classical.propDecidable _))) =
+      !(blkAdj (blkOf g.n u) (blkOf g.n v)) := by
+  classical
+  rw [decide_halfAdj_pure g hu]
+  by_cases huv : u = v
+  · subst huv
+    have htrue : blkAdj (blkOf g.n u) (blkOf g.n u) = true := by
+      cases h : blkOf g.n u <;> first | exact absurd h hu | rfl
+    simp [htrue]
+  · simp [huv]
+
+lemma map_half_blkOf_const (n : ℕ) (f : Block → Bool) :
+    (List.finRange (halfSize n)).map (fun v => f (blkOf n v)) =
+      List.replicate n (f .A) ++
+      List.replicate (12 * n + 24) (f .Ka) ++
+      List.replicate (12 * n + 24) (f .Kb) ++
+      List.replicate (4 * n + 8) (f .Za) ++
+      List.replicate (3 * n + 7) (f .Zb) := by
+  rw [finRange_half_map]
+  have h0 : ∀ j : Fin n, blkOf n ⟨j.val, by unfold halfSize; omega⟩ = .A := fun j => by
+    unfold blkOf; dsimp only; rw [if_pos j.isLt]
+  have h1 : ∀ j : Fin (12 * n + 24), blkOf n ⟨n + j.val, by unfold halfSize; omega⟩ = .Ka := fun j => by
+    unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+  have h2 : ∀ j : Fin (12 * n + 24), blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := fun j => by
+    unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+  have h3 : ∀ j : Fin (4 * n + 8), blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := fun j => by
+    unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+  have h4 : ∀ j : Fin (3 * n + 7), blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := fun j => by
+    unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+  simp_rw [h0, h1, h2, h3, h4]
+  simp only [List.map_const', List.length_finRange]
+
+lemma map_half_ne_blkOf (n : ℕ) (u : Fin (halfSize n)) (b : Block) (hb : blkOf n u = b)
+    (off len : ℕ) (idx : Fin len) (hu : u.val = off + idx.val)
+    (hoff : (b = .Ka ∧ off = n ∧ len = 12 * n + 24) ∨
+            (b = .Kb ∧ off = 13 * n + 24 ∧ len = 12 * n + 24) ∨
+            (b = .Za ∧ off = 25 * n + 48 ∧ len = 4 * n + 8) ∨
+            (b = .Zb ∧ off = 29 * n + 56 ∧ len = 3 * n + 7)) :
+    (List.finRange (halfSize n)).map (fun v => decide (u ≠ v) && blkAdj b (blkOf n v)) =
+      (if b = .Ka then List.replicate n true ++ List.replicate idx.val true ++ [false] ++
+          List.replicate (12 * n + 23 - idx.val) true ++ List.replicate (19 * n + 39) true
+       else if b = .Kb then List.replicate (13 * n + 24) true ++ List.replicate idx.val true ++ [false] ++
+          List.replicate (12 * n + 23 - idx.val) true ++ List.replicate (7 * n + 15) false
+       else if b = .Za then List.replicate (13 * n + 24) true ++ List.replicate (12 * n + 24) false ++
+          List.replicate idx.val true ++ [false] ++ List.replicate (4 * n + 7 - idx.val) true ++
+          List.replicate (3 * n + 7) false
+       else List.replicate n false ++ List.replicate (12 * n + 24) true ++
+          List.replicate (16 * n + 32) false ++ List.replicate idx.val true ++ [false] ++
+          List.replicate (3 * n + 6 - idx.val) true) := by
+  rw [finRange_half_map]
+  have hne_of_blk : ∀ v : Fin (halfSize n), blkOf n v ≠ b → decide (u ≠ v) = true := by
+    intro v hv; rw [decide_eq_true_iff]; intro heq; exact hv (heq ▸ hb)
+  rcases hoff with ⟨rfl, hoff, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+  · subst off
+    have h0 : ∀ j : Fin n, (decide (u ≠ ⟨j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Ka (blkOf n ⟨j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have h1 : blkOf n ⟨j.val, by unfold halfSize; omega⟩ = .A := by unfold blkOf; dsimp only; rw [if_pos j.isLt]
+      rw [hne_of_blk _ (by rw [h1]; decide), h1]; rfl
+    have h1 : (List.finRange (12 * n + 24)).map (fun j =>
+        decide (u ≠ ⟨n + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Ka (blkOf n ⟨n + j.val, by unfold halfSize; omega⟩)) =
+        (List.finRange (12 * n + 24)).map (fun j => decide (idx ≠ j)) := by
+      apply List.map_congr_left; intro j _
+      have hb' : blkOf n ⟨n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; simp only [blkAdj, Bool.and_true]
+      apply decide_eq_decide.2; simp only [ne_eq, Fin.ext_iff, hu]; omega
+    have h2 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Ka (blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h3 : ∀ j : Fin (4 * n + 8), (decide (u ≠ ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Ka (blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h4 : ∀ j : Fin (3 * n + 7), (decide (u ≠ ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Ka (blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    rw [List.map_congr_left (fun j _ => h0 j), h1, finRange_map_ne,
+      List.map_congr_left (fun j _ => h2 j), List.map_congr_left (fun j _ => h3 j),
+      List.map_congr_left (fun j _ => h4 j)]
+    simp only [↓reduceIte, List.map_const', List.length_finRange, ← List.append_assoc,
+      List.replicate_append_replicate]
+    have ha : 12 * n + 24 - 1 - idx.val + (12 * n + 24) + (4 * n + 8) + (3 * n + 7) =
+        12 * n + 23 - idx.val + (19 * n + 39) := by omega
+    simp only [List.append_assoc, List.replicate_append_replicate, ha]
+  · have h0 : ∀ j : Fin n, (decide (u ≠ ⟨j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Kb (blkOf n ⟨j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨j.val, by unfold halfSize; omega⟩ = .A := by unfold blkOf; dsimp only; rw [if_pos j.isLt]
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h1 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨n + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Kb (blkOf n ⟨n + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h2 : (List.finRange (12 * n + 24)).map (fun j =>
+        decide (u ≠ ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Kb (blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩)) =
+        (List.finRange (12 * n + 24)).map (fun j => decide (idx ≠ j)) := by
+      apply List.map_congr_left; intro j _
+      have hb' : blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; simp only [blkAdj, Bool.and_true]
+      apply decide_eq_decide.2; simp only [ne_eq, Fin.ext_iff, hu]; omega
+    have h3 : ∀ j : Fin (4 * n + 8), (decide (u ≠ ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Kb (blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    have h4 : ∀ j : Fin (3 * n + 7), (decide (u ≠ ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Kb (blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    rw [List.map_congr_left (fun j _ => h0 j), List.map_congr_left (fun j _ => h1 j),
+      h2, finRange_map_ne, List.map_congr_left (fun j _ => h3 j),
+      List.map_congr_left (fun j _ => h4 j)]
+    simp only [reduceCtorEq, ↓reduceIte, List.map_const', List.length_finRange,
+      List.append_assoc, List.replicate_append_replicate]
+    have hadd1 : n + (12 * n + 24) = 13 * n + 24 := by omega
+    have hadd2 : 12 * n + 24 - 1 - idx.val = 12 * n + 23 - idx.val := by omega
+    have hadd3 : 4 * n + 8 + (3 * n + 7) = 7 * n + 15 := by omega
+    simp only [← List.append_assoc, List.replicate_append_replicate, hadd1, hadd2, hadd3]
+  · have h0 : ∀ j : Fin n, (decide (u ≠ ⟨j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Za (blkOf n ⟨j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨j.val, by unfold halfSize; omega⟩ = .A := by unfold blkOf; dsimp only; rw [if_pos j.isLt]
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h1 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨n + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Za (blkOf n ⟨n + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h2 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Za (blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    have h3 : (List.finRange (4 * n + 8)).map (fun j =>
+        decide (u ≠ ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Za (blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩)) =
+        (List.finRange (4 * n + 8)).map (fun j => decide (idx ≠ j)) := by
+      apply List.map_congr_left; intro j _
+      have hb' : blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; simp only [blkAdj, Bool.and_true]
+      apply decide_eq_decide.2; simp only [ne_eq, Fin.ext_iff, hu]; omega
+    have h4 : ∀ j : Fin (3 * n + 7), (decide (u ≠ ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Za (blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    rw [List.map_congr_left (fun j _ => h0 j), List.map_congr_left (fun j _ => h1 j),
+      List.map_congr_left (fun j _ => h2 j), h3, finRange_map_ne,
+      List.map_congr_left (fun j _ => h4 j)]
+    simp only [reduceCtorEq, ↓reduceIte, List.map_const', List.length_finRange,
+      List.append_assoc, List.replicate_append_replicate]
+    have hadd1 : n + (12 * n + 24) = 13 * n + 24 := by omega
+    have hadd2 : 4 * n + 8 - 1 - idx.val = 4 * n + 7 - idx.val := by omega
+    simp only [← List.append_assoc, List.replicate_append_replicate, hadd1, hadd2]
+  · have h0 : ∀ j : Fin n, (decide (u ≠ ⟨j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Zb (blkOf n ⟨j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨j.val, by unfold halfSize; omega⟩ = .A := by unfold blkOf; dsimp only; rw [if_pos j.isLt]
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    have h1 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨n + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Zb (blkOf n ⟨n + j.val, by unfold halfSize; omega⟩)) = true := fun j => by
+      have hb' : blkOf n ⟨n + j.val, by unfold halfSize; omega⟩ = .Ka := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hne_of_blk _ (by rw [hb']; decide), hb']; rfl
+    have h2 : ∀ j : Fin (12 * n + 24), (decide (u ≠ ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Zb (blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨13 * n + 24 + j.val, by unfold halfSize; omega⟩ = .Kb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    have h3 : ∀ j : Fin (4 * n + 8), (decide (u ≠ ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Zb (blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩)) = false := fun j => by
+      have hb' : blkOf n ⟨25 * n + 48 + j.val, by unfold halfSize; omega⟩ = .Za := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; change (_ && false) = false; exact Bool.and_false _
+    have h4 : (List.finRange (3 * n + 7)).map (fun j =>
+        decide (u ≠ ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩) &&
+        blkAdj .Zb (blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩)) =
+        (List.finRange (3 * n + 7)).map (fun j => decide (idx ≠ j)) := by
+      apply List.map_congr_left; intro j _
+      have hb' : blkOf n ⟨29 * n + 56 + j.val, by unfold halfSize; omega⟩ = .Zb := by
+        unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega
+      rw [hb']; simp only [blkAdj, Bool.and_true]
+      apply decide_eq_decide.2; simp only [ne_eq, Fin.ext_iff, hu]; omega
+    rw [List.map_congr_left (fun j _ => h0 j), List.map_congr_left (fun j _ => h1 j),
+      List.map_congr_left (fun j _ => h2 j), List.map_congr_left (fun j _ => h3 j),
+      h4, finRange_map_ne]
+    simp only [reduceCtorEq, ↓reduceIte, List.map_const', List.length_finRange,
+      List.append_assoc, List.replicate_append_replicate]
+    have hadd1 : 12 * n + 24 + (4 * n + 8) = 16 * n + 32 := by omega
+    have hadd2 : 3 * n + 7 - 1 - idx.val = 3 * n + 6 - idx.val := by omega
+    simp only [← List.append_assoc, List.replicate_append_replicate, hadd1, hadd2]
+
+private lemma adjBits_pureRow (g : FiniteGraph) (b : Block) (off len : ℕ) (idx : Fin len)
+    (hoff : (b = .Ka ∧ off = g.n ∧ len = 12 * g.n + 24) ∨
+            (b = .Kb ∧ off = 13 * g.n + 24 ∧ len = 12 * g.n + 24) ∨
+            (b = .Za ∧ off = 25 * g.n + 48 ∧ len = 4 * g.n + 8) ∨
+            (b = .Zb ∧ off = 29 * g.n + 56 ∧ len = 3 * g.n + 7)) :
+    let u : Fin (halfSize g.n) := ⟨off + idx.val, by rcases hoff with ⟨_, rfl, rfl⟩ | ⟨_, rfl, rfl⟩ | ⟨_, rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> unfold halfSize <;> omega⟩
+    (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj u v) (Classical.propDecidable _)) =
+      (List.finRange (halfSize g.n)).map (fun v => decide (u ≠ v) && blkAdj b (blkOf g.n v)) ∧
+    (List.finRange (halfSize g.n)).map (fun v => decide (u ≠ v) && !(@decide ((halfGraph g).Adj u v) (Classical.propDecidable _))) =
+      (List.finRange (halfSize g.n)).map (fun v => !(blkAdj b (blkOf g.n v))) := by
+  intro u
+  have hbu : blkOf g.n u = b := by
+    rcases hoff with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      (unfold blkOf; dsimp only [u]; split_ifs <;> first | rfl | omega)
+  have hbne : blkOf g.n u ≠ .A := by
+    rw [hbu]; rcases hoff with ⟨rfl, _, _⟩ | ⟨rfl, _, _⟩ | ⟨rfl, _, _⟩ | ⟨rfl, _, _⟩ <;> decide
+  constructor
+  · apply List.map_congr_left; intro v _; rw [decide_halfAdj_pure g hbne, hbu]
+  · apply List.map_congr_left; intro v _; rw [decide_opp_pure g hbne, hbu]
+
+private lemma blkMat_eq (n : ℕ) (A : Fin n → Fin n → Bool) (b : Fin 10) :
+    blkMat n A b =
+      (List.finRange ((blkCount b).1 * n + (blkCount b).2)).flatMap fun i =>
+        evalSegs n i.val ((blkCount b).1 * n + (blkCount b).2 - 1 - i.val)
+          (if b.val = 0 ∨ b.val = 5 then rowBits n A i.val else []) (blkSegs b) := rfl
+
+lemma adjBits_gadget_eq (g : FiniteGraph) :
+    adjBits (gadget g) = gadgetMat g.n (fun i j => @decide (g.graph.Adj i j) (Classical.propDecidable _)) := by
+  classical
+  set A : Fin g.n → Fin g.n → Bool := fun i j => @decide (g.graph.Adj i j) (Classical.propDecidable _)
+  have hdecEq : ∀ (P : Prop) (d1 d2 : Decidable P), @decide P d1 = @decide P d2 := by
+    intro P d1 d2; by_cases h : P <;> simp [h]
+  unfold adjBits gadget gadgetMat
   dsimp only
-  let c : Context machine.Γ (Alphabet machine.Γ B) machine.Λ (machine.Λ ⊕ R)
-        machine.σ machine.σ := frame B saved ret
-  have hc (l) : caller (c.label l) = c.compile (machine.m l) :=
-    (code l).trans (compile_independent _ _ _ _)
-  exact iterate_some c.cfg (fun {_ _} h => c.simulate_step hc h) _
-    (machine_row n u row rest low high width)
-
-end GraphIsoResearch.LiftCellWorkspace
-
-
-/- bundled MachinePairMap -/
-
-
-/-! A pair driver uses two label copies of a given word transformer. Both
-copies operate on the same local stacks. The caller's saved input and output
-buffers remain live throughout each call. -/
-
-namespace GraphIsoResearch.MachinePairMap
-
-open Turing Turing.TM2 StateTransition
-open GraphIsomorphismResearch.MachineSimulation
-open GraphIsoResearch.LiftCellWorkspace (Alphabet pack)
-
-variable {E R : Type} [DecidableEq E]
-
-/-- Double the local labels so the two calls can return to different places. -/
-abbrev Label (M : FinTM2) (R : Type) := (Bool × M.Λ) ⊕ R
-
-/-- The second component is available to the caller between calls. -/
-abbrev Reg (M : FinTM2) := M.σ × Option Bool
-
-variable (M : FinTM2) (B : E → Type)
-
-private def label (pass : Bool) : M.Λ ↪ Label M R where
-  toFun l := .inl (pass, l)
-  inj' := fun _ _ h => congrArg Prod.snd (Sum.inl.inj h)
-
-/-- A call uses the left stack bank and leaves each right stack intact. -/
-def context (saved : ∀ e, List (B e)) (pass : Bool) (ret : R) :
-    Context M.Γ (Alphabet M.Γ B) M.Λ (Label M R) M.σ (Reg M) where
-  stack := Function.Embedding.inl
-  symbol := fun _ => Equiv.refl _
-  label := label M pass
-  reg := fun s => (s, none)
-  read := Prod.fst
-  write := fun _ s => (s, none)
-  read_reg := fun _ => rfl
-  write_reg := fun _ _ => rfl
-  embedStacks := fun s => pack s saved
-  lookup := (GraphIsoResearch.LiftCellWorkspace.frame (L := M.Λ) (S := M.σ) B saved ret).lookup
-  update := (GraphIsoResearch.LiftCellWorkspace.frame (L := M.Λ) (S := M.σ) B saved ret).update
-  finish := some (.inr ret)
-
-theorem compile_independent (s t : ∀ e, List (B e)) (pass : Bool) (ret : R) (q : M.Stmt) :
-    (context M B s pass ret).compile q = (context M B t pass ret).compile q := by
-  induction q <;> simp_all [Context.compile, context] <;> rfl
-
-/-- The caller supplies code only at its own control labels. Both executable
-copies of the callee are independent of the saved stacks. -/
-def program (ret : Bool → R) (caller : R → Stmt (Alphabet M.Γ B) (Label M R) (Reg M)) :
-    Label M R → Stmt (Alphabet M.Γ B) (Label M R) (Reg M)
-  | .inl (pass, l) => (context M B (fun _ => []) pass (ret pass)).compile (M.m l)
-  | .inr l => caller l
-
-/-- Enter a call with its input on the standard local input stack. -/
-def entering (saved : ∀ e, List (B e)) (pass : Bool) (ret : R) (xs : List (M.Γ M.k₀)) :
-    Cfg (Alphabet M.Γ B) (Label M R) (Reg M) :=
-  (context M B saved pass ret).cfg (initList M xs)
-
-/-- The callee halts, then control belongs to the caller at the return label. -/
-def returned (saved : ∀ e, List (B e)) (pass : Bool) (ret : R) (ys : List (M.Γ M.k₁)) :
-    Cfg (Alphabet M.Γ B) (Label M R) (Reg M) :=
-  (context M B saved pass ret).cfg (haltList M ys)
-
-@[simp] theorem entering_saved (saved : ∀ e, List (B e)) (pass : Bool) (ret : R)
-    (xs : List (M.Γ M.k₀)) (e : E) :
-    (entering M B saved pass ret xs).stk (.inr e) = saved e := rfl
-
-@[simp] theorem returned_saved (saved : ∀ e, List (B e)) (pass : Bool) (ret : R)
-    (ys : List (M.Γ M.k₁)) (e : E) :
-    (returned M B saved pass ret ys).stk (.inr e) = saved e := rfl
-
-/-- A callee run takes the same steps when embedded between live caller phases. -/
-def call (ret : Bool → R) (caller : R → Stmt (Alphabet M.Γ B) (Label M R) (Reg M))
-    (saved : ∀ e, List (B e)) (pass : Bool) {xs : List (M.Γ M.k₀)} {ys : List (M.Γ M.k₁)}
-    {t : ℕ} (run : TM2OutputsInTime M xs (some ys) t) :
-    EvalsToInTime (step (program M B ret caller)) (entering M B saved pass (ret pass) xs)
-      (some (returned M B saved pass (ret pass) ys)) t :=
-  let c := context M B saved pass (ret pass)
-  c.simulate_eval (fun l => compile_independent M B _ _ pass (ret pass) (M.m l)) run
-
-/-- Glue the two verified calls through a caller-side rearrangement. The caller
-may change its saved stacks between calls, but the calls themselves do not. -/
-def call_pair (ret : Bool → R) (caller : R → Stmt (Alphabet M.Γ B) (Label M R) (Reg M))
-    (saved₁ saved₂ : ∀ e, List (B e))
-    {xs₁ xs₂ : List (M.Γ M.k₀)} {ys₁ ys₂ : List (M.Γ M.k₁)} {t₁ tc t₂ : ℕ}
-    (first : TM2OutputsInTime M xs₁ (some ys₁) t₁)
-    (rearrange : EvalsToInTime (step (program M B ret caller))
-      (returned M B saved₁ false (ret false) ys₁)
-      (some (entering M B saved₂ true (ret true) xs₂)) tc)
-    (second : TM2OutputsInTime M xs₂ (some ys₂) t₂) :
-    EvalsToInTime (step (program M B ret caller)) (entering M B saved₁ false (ret false) xs₁)
-      (some (returned M B saved₂ true (ret true) ys₂)) (t₂ + (tc + t₁)) :=
-  EvalsToInTime.trans _ _ _ _ _ _
-    (EvalsToInTime.trans _ _ _ _ _ _ (call M B ret caller saved₁ false first) rearrange)
-    (call M B ret caller saved₂ true second)
-
-end GraphIsoResearch.MachinePairMap
-
-
-/- bundled MachinePairTransfer -/
-
-
-/-! Caller-side stack transfer for the framed-pair controller. -/
-
-namespace GraphIsoResearch.MachinePairTransfer
-
-open Turing.TM2 Function
-
-variable {K L S : Type} [DecidableEq K] {A : K → Type}
-
-/-- Update two selected bank, leaving the caller's remaining stacks intact. -/
-def place (src dst : K) (base : ∀ k, List (A k)) (xs : List (A src)) (ys : List (A dst)) :
-    ∀ k, List (A k) :=
-  update (update base src xs) dst ys
-
-private theorem placed_src {src dst : K} (hne : src ≠ dst) (base : ∀ k, List (A k))
-    (xs : List (A src)) (ys : List (A dst)) : place src dst base xs ys src = xs := by
-  rw [place, update_of_ne hne, update_self]
-
-private theorem placed_dst (src dst : K) (base : ∀ k, List (A k))
-    (xs : List (A src)) (ys : List (A dst)) : place src dst base xs ys dst = ys :=
-  update_self _ _ _
-
-private theorem place_src {src dst : K} (hne : src ≠ dst) (base : ∀ k, List (A k))
-    (xs xs' : List (A src)) (ys : List (A dst)) :
-    update (place src dst base xs ys) src xs' = place src dst base xs' ys := by
-  rw [place, place, ← update_comm hne, update_idem]
-
-private theorem place_dst (src dst : K) (base : ∀ k, List (A k))
-    (xs : List (A src)) (ys ys' : List (A dst)) :
-    update (place src dst base xs ys) dst ys' = place src dst base xs ys' :=
-  update_idem _ _ _
-
-/-- The caller register is preserved, and the scratch bit register is empty
-at every loop boundary. -/
-def atLabel (label : L) (caller : S) (bank : ∀ k, List (A k)) : Cfg A L (S × Option Bool) :=
-  ⟨some label, (caller, none), bank⟩
-
-/-- A transfer can prefix each converted bit with one extra symbol, for example
-to insert the `true` flag in a delimiter frame. -/
-def word {dst : K} (encode : Bool → A dst) (flag : Option (A dst)) (b : Bool) : List (A dst) :=
-  match flag with
-  | none => [encode b]
-  | some x => [x, encode b]
-
-private def returnTo (label : L) : Stmt A L (S × Option Bool) :=
-  .load (fun r => (r.1, none)) (.goto (fun _ => label))
-
-private def emit (dst : K) (encode : Bool → A dst) (flag : Option (A dst))
-    (loop : L) : Stmt A L (S × Option Bool) :=
-  .push dst (fun r => encode (r.2.getD false))
-    (match flag with
-    | none => returnTo loop
-    | some x => .push dst (fun _ => x) (returnTo loop))
-
-/-- Move one symbol per step until the selected source stack is empty. -/
-def code (src dst : K) (decode : A src → Bool) (encode : Bool → A dst) (flag : Option (A dst))
-    (loop next : L) : Stmt A L (S × Option Bool) :=
-  .pop src (fun r a => (r.1, a.map decode))
-    (.branch (fun r => r.2.isNone) (.goto (fun _ => next)) (emit dst encode flag loop))
-
-section Run
-
-variable {src dst : K} (hne : src ≠ dst) (decode : A src → Bool) (encode : Bool → A dst)
-variable (flag : Option (A dst)) (loop next : L) (program : L → Stmt A L (S × Option Bool))
-variable (instruction : program loop = code src dst decode encode flag loop next)
-include hne instruction
-
-private theorem step_cons (caller : S) (base : ∀ k, List (A k)) (x : A src)
-    (xs : List (A src)) (ys : List (A dst)) :
-    step program (atLabel loop caller (place src dst base (x :: xs) ys)) =
-      some (atLabel loop caller (place src dst base xs (word encode flag (decode x) ++ ys))) := by
-  change some (stepAux (program loop) (caller, none) (place src dst base (x :: xs) ys)) = _
-  rw [instruction]
-  cases flag <;> simp [code, emit, returnTo, atLabel, word, stepAux,
-    placed_src hne, placed_dst, place_src hne, place_dst]
-
-private theorem step_nil (caller : S) (base : ∀ k, List (A k)) (ys : List (A dst)) :
-    step program (atLabel loop caller (place src dst base [] ys)) =
-      some (atLabel next caller (place src dst base [] ys)) := by
-  change some (stepAux (program loop) (caller, none) (place src dst base [] ys)) = _
-  rw [instruction]
-  simp [code, atLabel, stepAux, placed_src hne, place_src hne]
-
-/-- The caller's transfer uses one step per source symbol and one return step.
-Every stack except source and destination, and the caller's register, is preserved. -/
-theorem run (caller : S) (base : ∀ k, List (A k)) (xs : List (A src)) (ys : List (A dst)) :
-    (flip Option.bind (step program))^[xs.length + 1]
-        (some (atLabel loop caller (place src dst base xs ys))) =
-      some (atLabel next caller (place src dst base []
-        (xs.reverse.flatMap (fun a => word encode flag (decode a)) ++ ys))) := by
-  induction xs generalizing ys with
-  | nil =>
-    change step program (atLabel loop caller (place src dst base [] ys)) = _
-    exact step_nil hne decode encode flag loop next program instruction caller base ys
-  | cons x xs ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind (step program))^[xs.length + 1]
-      (step program (atLabel loop caller (place src dst base (x :: xs) ys))) = _
-    rw [step_cons hne decode encode flag loop next program instruction, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-end Run
-
-open OMA.S_wpc_graph_isomorphism_in_p (delimit)
-
-/-- Decode one framed field into a caller-selected stack. A false marker
-returns immediately, preserving the unexamined source suffix. -/
-def unframeCode (src dst : K) (decode : A src ≃ Bool) (encode : Bool → A dst)
-    (loop next : L) : Stmt A L (S × Option Bool) :=
-  .pop src (fun r a => (r.1, a.map decode))
-    (.branch (fun r => r.2.getD false)
-      (.pop src (fun r a => (r.1, a.map decode)) (emit dst encode none loop))
-      (returnTo next))
-
-section Frame
-
-variable {src dst : K} (hne : src ≠ dst) (decode : A src ≃ Bool) (encode : Bool → A dst)
-variable (loop next : L) (program : L → Stmt A L (S × Option Bool))
-variable (instruction : program loop = unframeCode src dst decode encode loop next)
-
-include hne instruction
-
-private theorem unframe_cons (caller : S) (base : ∀ k, List (A k)) (b : Bool)
-    (xs : List (A src)) (ys : List (A dst)) :
-    step program (atLabel loop caller (place src dst base (decode.symm true :: decode.symm b :: xs) ys)) =
-      some (atLabel loop caller (place src dst base xs (encode b :: ys))) := by
-  change some (stepAux (program loop) (caller, none)
-    (place src dst base (decode.symm true :: decode.symm b :: xs) ys)) = _
-  rw [instruction]
-  simp [unframeCode, emit, returnTo, atLabel, stepAux, placed_src hne, placed_dst, place_src hne, place_dst]
-
-private theorem unframe_nil (caller : S) (base : ∀ k, List (A k))
-    (xs : List (A src)) (ys : List (A dst)) :
-    step program (atLabel loop caller (place src dst base (decode.symm false :: xs) ys)) =
-      some (atLabel next caller (place src dst base xs ys)) := by
-  change some (stepAux (program loop) (caller, none)
-    (place src dst base (decode.symm false :: xs) ys)) = _
-  rw [instruction]
-  simp [unframeCode, returnTo, atLabel, stepAux, placed_src hne, place_src hne]
-
-/-- A framed field costs one step per payload bit and one step for its
-terminator. No element of the saved source suffix is inspected. -/
-theorem run_unframe (caller : S) (base : ∀ k, List (A k))
-    (field : List Bool) (suffix : List (A src)) (ys : List (A dst)) :
-    (flip Option.bind (step program))^[field.length + 1]
-      (some (atLabel loop caller (place src dst base ((delimit field).map decode.symm ++ suffix) ys))) =
-      some (atLabel next caller (place src dst base suffix (field.reverse.map encode ++ ys))) := by
-  induction field generalizing ys with
-  | nil =>
-    change step program (atLabel loop caller (place src dst base (decode.symm false :: suffix) ys)) = _
-    exact unframe_nil hne decode encode loop next program instruction caller base suffix ys
-  | cons b field ih =>
-    rw [List.length_cons, Nat.add_succ, Function.iterate_succ_apply]
-    change (flip Option.bind (step program))^[field.length + 1]
-      (step program (atLabel loop caller (place src dst base
-        (decode.symm true :: decode.symm b :: ((delimit field).map decode.symm ++ suffix)) ys))) = _
-    rw [unframe_cons hne decode encode loop next program instruction, ih]
-    simp [List.reverse_cons, List.append_assoc]
-
-end Frame
-
-end GraphIsoResearch.MachinePairTransfer
-
-
-/- bundled MachinePairMapCalls -/
-
-/-! Concrete caller-side transitions between two calls of a framed-pair transformer. -/
-
-namespace GraphIsoResearch.MachinePairMapCalls
-
-open Turing Turing.TM2 Turing.MachineStacks StateTransition Function
-open GraphIsoResearch.MachinePairMap
-open GraphIsoResearch.MachinePairTransfer (atLabel place word)
-open GraphIsoResearch.LiftCellWorkspace (Alphabet pack)
-
-variable {E R : Type} [DecidableEq E]
-
-abbrev Extra (E : Type) := fun _ : E => Bool
-abbrev Bank (M : FinTM2) (E : Type) := Alphabet M.Γ (Extra E)
-abbrev Controller (M : FinTM2) (E R : Type) :=
-  R → Stmt (Bank M E) (Label M R) (Reg M)
-
-theorem left_update (M : FinTM2) (localBank : ∀ k, List (M.Γ k))
-    (extra : E → List Bool) (k : M.K) (xs : List (M.Γ k)) :
-    update (pack localBank extra) (.inl k) xs = pack (update localBank k xs) extra := by
-  funext j
-  cases j with
-  | inl i =>
-    by_cases h : i = k
-    · subst i
-      simp [Function.update, pack]
-      rfl
-    · simp [Function.update, pack, h]
-      rfl
-  | inr i =>
-    simp [Function.update, pack]
-    rfl
-
-theorem right_update (M : FinTM2) (localBank : ∀ k, List (M.Γ k))
-    (extra : E → List Bool) (k : E) (xs : List Bool) :
-    update (pack localBank extra) (.inr k) xs = pack localBank (update extra k xs) := by
-  funext j
-  cases j with
-  | inl i =>
-    simp [Function.update, pack]
-    rfl
-  | inr i =>
-    by_cases h : i = k
-    · subst i
-      simp [Function.update, pack]
-      rfl
-    · simp [Function.update, pack, h]
-      rfl
-
-private def clearLocal (M : FinTM2) (extra : E → List Bool) :
-    ∀ k, List (Bank M E k) :=
-  pack (fun _ => []) extra
-
-/-- Save the first result in reverse order, then load the saved second operand
-back into the shared local input stack. The first operand's machine may have
-coincident input and output stacks. -/
-def intercall (M : FinTM2) (input : M.Γ M.k₀ ≃ Bool) (output : M.Γ M.k₁ ≃ Bool)
-    (eFirst eSecond : E) (different : eFirst ≠ eSecond)
-    (ret : Bool → R) (load : R) (caller : Controller M E R)
-    (saveCode : caller (ret false) = MachinePairTransfer.code
-      (Sum.inl M.k₁) (Sum.inr eFirst) output id none (.inr (ret false)) (.inr load))
-    (loadCode : caller load = MachinePairTransfer.code
-      (Sum.inr eSecond) (Sum.inl M.k₀) id input.symm none (.inr load) (.inl (true, M.main)))
-    (saved : E → List Bool) (first : List (M.Γ M.k₁)) :
-    let newFirst := first.reverse.map output ++ saved eFirst
-    let saved' := update (update saved eFirst newFirst) eSecond []
-    EvalsToInTime (step (program M (Extra E) ret caller))
-      (returned M (Extra E) saved false (ret false) first)
-      (some (entering M (Extra E) saved' true (ret true)
-        ((saved eSecond).reverse.map input.symm)))
-      ((saved eSecond).length + 1 + (first.length + 1)) := by
-  dsimp only
-  let savedMid := update saved eFirst (first.reverse.map output ++ saved eFirst)
-  let Prog := program M (Extra E) ret caller
-  have code₁ : Prog (.inr (ret false)) = MachinePairTransfer.code
-      (Sum.inl M.k₁) (Sum.inr eFirst) output id none (.inr (ret false)) (.inr load) := saveCode
-  have code₂ : Prog (.inr load) = MachinePairTransfer.code
-      (Sum.inr eSecond) (Sum.inl M.k₀) id input.symm none (.inr load) (.inl (true, M.main)) := loadCode
-  have start :
-      returned M (Extra E) saved false (ret false) first =
-      atLabel (.inr (ret false)) M.initialState
-        (place (A := Bank M E) (.inl M.k₁) (.inr eFirst) (clearLocal M saved) first (saved eFirst)) := by
-    change atLabel (Sum.inr (ret false) : Label M R) M.initialState (pack (haltList M first).stk saved) = _
-    rw (config := { transparency := .default })
-      [haltList_stacks, place, clearLocal, left_update, right_update, update_eq_self, only_eq_update]
-  have middle₁ :
-      place (A := Bank M E) (.inl M.k₁) (.inr eFirst) (clearLocal M saved) []
-        (first.reverse.map output ++ saved eFirst) = clearLocal M savedMid := by
-    rw (config := { transparency := .default })
-      [place, clearLocal, left_update, right_update, update_eq_self]
-    rfl
-  have middle₂ : place (A := Bank M E) (.inr eSecond) (.inl M.k₀) (clearLocal M savedMid) (saved eSecond) [] =
-      clearLocal M savedMid := by
-    have h : savedMid eSecond = saved eSecond := update_of_ne different.symm _ _
-    rw (config := { transparency := .default })
-      [place, clearLocal, right_update, left_update, update_eq_self, ← h, update_eq_self]
-  have stop :
-      place (A := Bank M E) (.inr eSecond) (.inl M.k₀) (clearLocal M savedMid) []
-        ((saved eSecond).reverse.map input.symm) =
-      pack (initList M ((saved eSecond).reverse.map input.symm)).stk (update savedMid eSecond []) := by
-    rw (config := { transparency := .default })
-      [initList_stacks, place, clearLocal, right_update, left_update, only_eq_update]
-    rfl
-  have firstRun := MachinePairTransfer.run (src := Sum.inl M.k₁) (dst := Sum.inr eFirst)
-    Sum.inl_ne_inr output id none (.inr (ret false)) (.inr load) Prog code₁
-    M.initialState (clearLocal M saved) first (saved eFirst)
-  have secondRun := MachinePairTransfer.run (src := Sum.inr eSecond) (dst := Sum.inl M.k₀)
-    Sum.inr_ne_inl id input.symm none (.inr load) (.inl (true, M.main)) Prog code₂
-    M.initialState (clearLocal M savedMid) (saved eSecond) []
-  have map₁ :
-      (first.reverse.flatMap fun a => word (A := Bank M E) (dst := Sum.inr eFirst) id none (output a)) =
-        first.reverse.map output := by
-    change (first.reverse.flatMap fun a => [output a]) = _
-    exact List.flatMap_pure_eq_map output first.reverse
-  have map₂ :
-      ((saved eSecond).reverse.flatMap fun a => word (A := Bank M E) (dst := Sum.inl M.k₀) input.symm none (id a)) =
-        (saved eSecond).reverse.map input.symm := by
-    change ((saved eSecond).reverse.flatMap fun a => [input.symm a]) = _
-    exact List.flatMap_pure_eq_map input.symm (saved eSecond).reverse
-  rw (config := { transparency := .default }) [map₁, ← start, middle₁] at firstRun
-  rw (config := { transparency := .default }) [middle₂, map₂, List.append_nil, stop] at secondRun
-  refine ⟨⟨_, ?_⟩, le_rfl⟩
-  rw (config := { transparency := .default }) [Function.iterate_add_apply, firstRun, secondRun]
-  rfl
-
-/-- Run both actual calls on split operands. The second one begins as its
-reverse on the caller stack, and the first result ends on a separate stack. -/
-def run_pair (M : FinTM2) (input : M.Γ M.k₀ ≃ Bool) (output : M.Γ M.k₁ ≃ Bool)
-    (eFirst eSecond : E) (different : eFirst ≠ eSecond)
-    (ret : Bool → R) (load : R) (caller : Controller M E R)
-    (saveCode : caller (ret false) = MachinePairTransfer.code
-      (Sum.inl M.k₁) (Sum.inr eFirst) output id none (.inr (ret false)) (.inr load))
-    (loadCode : caller load = MachinePairTransfer.code
-      (Sum.inr eSecond) (Sum.inl M.k₀) id input.symm none (.inr load) (.inl (true, M.main)))
-    (saved : E → List Bool)
-    {xs : List (M.Γ M.k₀)} {ys₁ ys₂ : List (M.Γ M.k₁)} {t₁ t₂ : ℕ}
-    (first : TM2OutputsInTime M xs (some ys₁) t₁)
-    (second : TM2OutputsInTime M ((saved eSecond).reverse.map input.symm) (some ys₂) t₂) :
-    EvalsToInTime (step (program M (Extra E) ret caller))
-      (entering M (Extra E) saved false (ret false) xs)
-      (some (returned M (Extra E)
-        (update (update saved eFirst (ys₁.reverse.map output ++ saved eFirst)) eSecond [])
-        true (ret true) ys₂))
-      (t₂ + (((saved eSecond).length + 1 + (ys₁.length + 1)) + t₁)) :=
-  call_pair M (Extra E) ret caller saved _ first
-    (intercall M input output eFirst eSecond different ret load caller saveCode loadCode saved ys₁) second
-
-end GraphIsoResearch.MachinePairMapCalls
-
-
-/- bundled MachinePairDriver -/
-
-
-/-! Execute the framed-pair driver on two encoded words. -/
-
-namespace GraphIsoResearch.MachinePairDriver
-
-open Turing Turing.TM2 Turing.MachineStacks StateTransition Function
-open GraphIsoResearch.MachinePairMap
-open GraphIsoResearch.MachinePairMapCalls
-open GraphIsoResearch.MachinePairTransfer (atLabel place word)
-open GraphIsoResearch.LiftCellWorkspace (Alphabet pack)
-open OMA.S_wpc_graph_isomorphism_in_p (delimit delimit_length)
-open Polynomial
-
-abbrev Slot := Fin 4
-abbrev Phase := Fin 10
-
-variable (M : FinTM2) (eIn : M.Γ M.k₀ ≃ Bool) (eOut : M.Γ M.k₁ ≃ Bool)
-
-private def ret (pass : Bool) : Phase := if pass then 5 else 3
-
-private def caller : Controller M Slot Phase
-  | 0 => MachinePairTransfer.unframeCode (.inr 0) (.inr 1) (Equiv.refl Bool) id (.inr 0) (.inr 1)
-  | 1 => MachinePairTransfer.code (.inr 0) (.inr 2) id id none (.inr 1) (.inr 2)
-  | 2 => MachinePairTransfer.code (.inr 1) (.inl M.k₀) id eIn.symm none (.inr 2) (.inl (false, M.main))
-  | 3 => MachinePairTransfer.code (.inl M.k₁) (.inr 1) eOut id none (.inr 3) (.inr 4)
-  | 4 => MachinePairTransfer.code (.inr 2) (.inl M.k₀) id eIn.symm none (.inr 4) (.inl (true, M.main))
-  | 5 => MachinePairTransfer.code (.inl M.k₁) (.inr 2) eOut id none (.inr 5) (.inr 6)
-  | 6 => MachinePairTransfer.code (.inr 2) (.inr 3) id id none (.inr 6) (.inr 7)
-  | 7 => .push (.inr 3) (fun _ => false) (.goto (fun _ => .inr 8))
-  | 8 => MachinePairTransfer.code (.inr 1) (.inr 3) id id (some true) (.inr 8) (.inr 9)
-  | _ => .halt
-
-private abbrev code := program M (Extra Slot) ret (caller M eIn eOut)
+  have hconv : (List.finRange (fullSize g.n)).flatMap (fun u =>
+      (List.finRange (fullSize g.n)).map (fun v => decide ((fullGraph g).Adj u v))) =
+      (List.finRange (fullSize g.n)).flatMap (fun u =>
+      (List.finRange (fullSize g.n)).map (fun v =>
+        @decide ((fullGraph g).Adj u v) (Classical.propDecidable _))) := by
+    apply List.flatMap_congr; intro u _; apply List.map_congr_left; intro v _; exact hdecEq _ _ _
+  rw [hconv]
+  have hfin10 : (List.finRange 10).flatMap (blkMat g.n A) =
+      blkMat g.n A ⟨0, by omega⟩ ++ blkMat g.n A ⟨1, by omega⟩ ++ blkMat g.n A ⟨2, by omega⟩ ++
+      blkMat g.n A ⟨3, by omega⟩ ++ blkMat g.n A ⟨4, by omega⟩ ++ blkMat g.n A ⟨5, by omega⟩ ++
+      blkMat g.n A ⟨6, by omega⟩ ++ blkMat g.n A ⟨7, by omega⟩ ++ blkMat g.n A ⟨8, by omega⟩ ++
+      blkMat g.n A ⟨9, by omega⟩ := by
+    simp [List.finRange_succ, List.append_assoc]
+  rw [hfin10, finRange_full_flatMap, finRange_half_flatMap, finRange_half_flatMap]
+  simp only [List.append_assoc]
+  have hrow_same (s : Bool) (u : Fin (halfSize g.n)) :
+      (List.finRange (fullSize g.n)).map (fun v =>
+        @decide ((fullGraph g).Adj (liftV g.n s u) v) (Classical.propDecidable _)) =
+      if s then
+        (List.finRange (halfSize g.n)).map (fun v =>
+          decide (u ≠ v) && !(@decide ((halfGraph g).Adj u v) (Classical.propDecidable _))) ++
+        (List.finRange (halfSize g.n)).map (fun v =>
+          @decide ((halfGraph g).Adj u v) (Classical.propDecidable _))
+      else
+        (List.finRange (halfSize g.n)).map (fun v =>
+          @decide ((halfGraph g).Adj u v) (Classical.propDecidable _)) ++
+        (List.finRange (halfSize g.n)).map (fun v =>
+          decide (u ≠ v) && !(@decide ((halfGraph g).Adj u v) (Classical.propDecidable _))) := by
+    rw [finRange_full_map]
+    cases s
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      congr 1
+      · apply List.map_congr_left; intro v _; exact decide_fullAdj_same g false u v
+      · apply List.map_congr_left; intro v _; exact decide_fullAdj_opp g false u v
+    · simp only [↓reduceIte]
+      congr 1
+      · apply List.map_congr_left; intro v _; exact decide_fullAdj_opp g true u v
+      · apply List.map_congr_left; intro v _; exact decide_fullAdj_same g true u v
+  simp_rw [hrow_same]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  have hrep : ∀ (a b : ℕ) (x : Bool), a = b → List.replicate a x = List.replicate b x := by
+    intro a b x h; rw [h]
+  have hB0 : (List.finRange g.n).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v =>
+        @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) ++
+      (List.finRange (halfSize g.n)).map (fun v =>
+        decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)))) =
+      blkMat g.n A ⟨0, by omega⟩ := by
+    rw [blkMat_eq]
+    have hfin : ∀ (f : ℕ → List Bool), (List.finRange (1 * g.n + 0)).flatMap (fun i => f i.val) =
+        (List.finRange g.n).flatMap (fun i => f i.val) := by
+      intro f; have h : 1 * g.n + 0 = g.n := by omega
+      rw [show List.finRange (1 * g.n + 0) = (List.finRange g.n).map (Fin.cast h.symm) by
+        apply List.ext_getElem <;> simp [h]]
+      rw [List.flatMap_map]; rfl
+    change _ = (List.finRange (1 * g.n + 0)).flatMap (fun i =>
+      evalSegs g.n i.val (1 * g.n + 0 - 1 - i.val) (rowBits g.n A i.val) (blkSegs ⟨0, by omega⟩))
+    rw [hfin (fun k => evalSegs g.n k (1 * g.n + 0 - 1 - k) (rowBits g.n A k) (blkSegs ⟨0, by omega⟩))]
+    apply List.flatMap_congr; intro i _
+    rw [map_halfAdj_A g i, map_halfAdj_opp_A g i, finRange_map_negDiag g.n A i]
+    simp only [blkSegs, evalSegs, evalSeg, rowBits, i.isLt, ↓reduceDIte, List.flatMap_cons,
+      List.flatMap_nil, List.append_nil, List.append_assoc, A]
+  have hB5 : (List.finRange g.n).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v =>
+        decide ((⟨i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) ++
+      (List.finRange (halfSize g.n)).map (fun v =>
+        @decide ((halfGraph g).Adj ⟨i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) =
+      blkMat g.n A ⟨5, by omega⟩ := by
+    rw [blkMat_eq]
+    have hfin : ∀ (f : ℕ → List Bool), (List.finRange (1 * g.n + 0)).flatMap (fun i => f i.val) =
+        (List.finRange g.n).flatMap (fun i => f i.val) := by
+      intro f; have h : 1 * g.n + 0 = g.n := by omega
+      rw [show List.finRange (1 * g.n + 0) = (List.finRange g.n).map (Fin.cast h.symm) by
+        apply List.ext_getElem <;> simp [h]]
+      rw [List.flatMap_map]; rfl
+    change _ = (List.finRange (1 * g.n + 0)).flatMap (fun i =>
+      evalSegs g.n i.val (1 * g.n + 0 - 1 - i.val) (rowBits g.n A i.val) (blkSegs ⟨5, by omega⟩))
+    rw [hfin (fun k => evalSegs g.n k (1 * g.n + 0 - 1 - k) (rowBits g.n A k) (blkSegs ⟨5, by omega⟩))]
+    apply List.flatMap_congr; intro i _
+    rw [map_halfAdj_A g i, map_halfAdj_opp_A g i, finRange_map_negDiag g.n A i]
+    simp only [blkSegs, evalSegs, evalSeg, rowBits, i.isLt, ↓reduceDIte, List.flatMap_cons,
+      List.flatMap_nil, List.append_nil, List.append_assoc, A]
+  have hB1 : (List.finRange (12 * g.n + 24)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨g.n + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) ++
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨g.n + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨g.n + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)))) = blkMat g.n A ⟨1, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (12 * g.n + 24)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Ka g.n (12 * g.n + 24) i (Or.inl ⟨rfl, rfl, rfl⟩)
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Ka (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) g.n (12 * g.n + 24) i rfl (Or.inl ⟨rfl, rfl, rfl⟩),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Ka b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, ↓reduceIte, one_mul, add_zero,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (g.n + (12 * g.n + 24) + (12 * g.n + 24) + (4 * g.n + 8) + (3 * g.n + 7)) (32 * g.n + 63) false (by omega),
+      hrep (12 * g.n + 24 - 1 - i.val + (19 * g.n + 39)) (12 * g.n + 23 - i.val + (19 * g.n + 39)) true (by omega)]
+  have hB2 : (List.finRange (12 * g.n + 24)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) ++
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)))) = blkMat g.n A ⟨2, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (12 * g.n + 24)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Kb (13 * g.n + 24) (12 * g.n + 24) i (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Kb (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (13 * g.n + 24) (12 * g.n + 24) i rfl (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Kb b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (7 * g.n + 15 + (g.n + (12 * g.n + 24) + (12 * g.n + 24))) (32 * g.n + 63) false (by omega),
+      hrep (4 * g.n + 8 + (3 * g.n + 7)) (7 * g.n + 15) true (by omega),
+      hrep (12 * g.n + 24 - 1 - i.val) (12 * g.n + 23 - i.val) true (by omega)]
+  have hB3 : (List.finRange (4 * g.n + 8)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) ++
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)))) = blkMat g.n A ⟨3, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (4 * g.n + 8)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Za (25 * g.n + 48) (4 * g.n + 8) i (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Za (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (25 * g.n + 48) (4 * g.n + 8) i rfl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Za b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (3 * g.n + 7 + (g.n + (12 * g.n + 24))) (16 * g.n + 31) false (by omega),
+      hrep (4 * g.n + 8 - 1 - i.val) (4 * g.n + 7 - i.val) true (by omega)]
+  have hB4 : (List.finRange (3 * g.n + 7)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)) ++
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _)))) = blkMat g.n A ⟨4, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (3 * g.n + 7)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Zb (29 * g.n + 56) (3 * g.n + 7) i (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Zb (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (29 * g.n + 56) (3 * g.n + 7) i rfl (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Zb b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      one_mul, add_zero, List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (12 * g.n + 24 + (4 * g.n + 8)) (16 * g.n + 32) true (by omega),
+      hrep (3 * g.n + 7 - 1 - i.val + g.n) (3 * g.n + 6 - i.val + g.n) true (by omega)]
+  have hB6 : (List.finRange (12 * g.n + 24)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨g.n + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨g.n + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) ++
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨g.n + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) = blkMat g.n A ⟨6, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (12 * g.n + 24)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Ka g.n (12 * g.n + 24) i (Or.inl ⟨rfl, rfl, rfl⟩)
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Ka (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) g.n (12 * g.n + 24) i rfl (Or.inl ⟨rfl, rfl, rfl⟩),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Ka b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, ↓reduceIte, one_mul, add_zero,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (g.n + (12 * g.n + 24) + (12 * g.n + 24) + (4 * g.n + 8) + (3 * g.n + 7)) (32 * g.n + 63) false (by omega),
+      hrep (12 * g.n + 24 - 1 - i.val + (19 * g.n + 39)) (12 * g.n + 23 - i.val + (19 * g.n + 39)) true (by omega)]
+  have hB7 : (List.finRange (12 * g.n + 24)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) ++
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨13 * g.n + 24 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) = blkMat g.n A ⟨7, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (12 * g.n + 24)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Kb (13 * g.n + 24) (12 * g.n + 24) i (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Kb (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (13 * g.n + 24) (12 * g.n + 24) i rfl (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Kb b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (g.n + (12 * g.n + 24) + (12 * g.n + 24)) (25 * g.n + 48) false (by omega),
+      hrep (4 * g.n + 8 + (3 * g.n + 7) + (13 * g.n + 24 + i.val)) (7 * g.n + 15 + (13 * g.n + 24 + i.val)) true (by omega),
+      hrep (12 * g.n + 24 - 1 - i.val) (12 * g.n + 23 - i.val) true (by omega)]
+  have hB8 : (List.finRange (4 * g.n + 8)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) ++
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨25 * g.n + 48 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) = blkMat g.n A ⟨8, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (4 * g.n + 8)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Za (25 * g.n + 48) (4 * g.n + 8) i (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Za (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (25 * g.n + 48) (4 * g.n + 8) i rfl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Za b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (g.n + (12 * g.n + 24)) (13 * g.n + 24) false (by omega),
+      hrep (4 * g.n + 8 - 1 - i.val) (4 * g.n + 7 - i.val) true (by omega)]
+  have hB9 : (List.finRange (3 * g.n + 7)).flatMap (fun i =>
+      (List.finRange (halfSize g.n)).map (fun v => decide ((⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ : Fin (halfSize g.n)) ≠ v) &&
+        !(@decide ((halfGraph g).Adj ⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) ++
+      (List.finRange (halfSize g.n)).map (fun v => @decide ((halfGraph g).Adj ⟨29 * g.n + 56 + i.val, by unfold halfSize; omega⟩ v) (Classical.propDecidable _))) = blkMat g.n A ⟨9, by omega⟩ := by
+    rw [blkMat_eq]; change _ = (List.finRange (3 * g.n + 7)).flatMap _
+    apply List.flatMap_congr; intro i _
+    obtain ⟨h1, h2⟩ := adjBits_pureRow g .Zb (29 * g.n + 56) (3 * g.n + 7) i (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))
+    rw [h1, h2, map_half_ne_blkOf g.n _ .Zb (by unfold blkOf; dsimp only; split_ifs <;> first | rfl | omega) (29 * g.n + 56) (3 * g.n + 7) i rfl (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))),
+      map_half_blkOf_const g.n (fun b => !(blkAdj .Zb b))]
+    simp only [blkCount, blkSegs, evalSegs, evalSeg, blkAdj, Bool.not_true, Bool.not_false, reduceCtorEq, ↓reduceIte,
+      one_mul, add_zero, List.flatMap_cons, List.flatMap_nil, List.append_nil, ← List.append_assoc, List.replicate_append_replicate]
+    simp only [List.append_assoc, List.replicate_append_replicate]
+    rw [hrep (12 * g.n + 24 + (4 * g.n + 8)) (16 * g.n + 32) true (by omega),
+      hrep (3 * g.n + 7 - 1 - i.val) (3 * g.n + 6 - i.val) true (by omega)]
+  rw [hB0, hB1, hB2, hB3, hB4, hB5, hB6, hB7, hB8, hB9]
+
+/-! ## Section 3b: Multi-stack Turing machine for `(g₁, g₂) ↦ (gadget g₁, gadget g₂)` -/
+
+open Computability Turing Turing.TM2 Turing.TM2.Stmt StateTransition
+
+def evalsRefl {α : Type*} (f : α → Option α) (a : α) :
+    EvalsToInTime f a (some a) 0 :=
+  ⟨⟨0, rfl⟩, le_rfl⟩
+
+def evalsMono {α : Type*} {f : α → Option α} {a : α} {b : Option α} {m₁ m₂ : ℕ}
+    (h : EvalsToInTime f a b m₁) (hle : m₁ ≤ m₂) : EvalsToInTime f a b m₂ :=
+  ⟨h.toEvalsTo, le_trans h.steps_le_m hle⟩
+
+def evalsStep {α : Type*} (f : α → Option α) {a b : α} (h : f a = some b) :
+    EvalsToInTime f a (some b) 1 :=
+  ⟨⟨1, by simp [flip, h]⟩, le_rfl⟩
+
+def evalsTrans {α : Type*} {f : α → Option α} {a b : α} {c : Option α} {m₁ m₂ : ℕ}
+    (h₁ : EvalsToInTime f a (some b) m₁) (h₂ : EvalsToInTime f b c m₂) :
+    EvalsToInTime f a c (m₁ + m₂) :=
+  evalsMono (EvalsToInTime.trans f m₁ m₂ a b c h₁ h₂) (by omega)
+
+def evalsCast {α : Type*} {f : α → Option α} {a b c : α} {m : ℕ}
+    (h : EvalsToInTime f a (some b) m) (heq : b = c) : EvalsToInTime f a (some c) m :=
+  heq ▸ h
+
+lemma encodeNat_zero : Computability.encodeNat 0 = [] := rfl
+
+lemma encodeNat_pos {k : ℕ} (hk : 0 < k) :
+    Computability.encodeNat k =
+      decide (k % 2 = 1) :: Computability.encodeNat (k / 2) := by
+  unfold Computability.encodeNat
+  cases h : (k : Num) with
+  | zero =>
+    have : k = 0 := by simpa using congrArg (fun x : Num => (x : ℕ)) h
+    omega
+  | pos p =>
+    have hp : k = (p : ℕ) := by simpa using congrArg (fun x : Num => (x : ℕ)) h
+    subst hp
+    cases p with
+    | one => rfl
+    | bit0 q =>
+      simp only [Computability.encodeNum, Computability.encodePosNum, PosNum.cast_bit0]
+      have hmod : ((q : ℕ) + (q : ℕ)) % 2 = 0 := by omega
+      have hdiv : ((q : ℕ) + (q : ℕ)) / 2 = (q : ℕ) := by omega
+      simp [hmod, hdiv]
+    | bit1 q =>
+      simp only [Computability.encodeNum, Computability.encodePosNum, PosNum.cast_bit1]
+      have hmod : ((q : ℕ) + (q : ℕ) + 1) % 2 = 1 := by omega
+      have hdiv : ((q : ℕ) + (q : ℕ) + 1) / 2 = (q : ℕ) := by omega
+      simp [hmod, hdiv]
+
+def fromBitsRev (acc : ℕ) : List Bool → ℕ
+  | [] => acc
+  | b :: t => fromBitsRev (2 * acc + if b then 1 else 0) t
+
+lemma fromBitsRev_append (acc : ℕ) (l₁ l₂ : List Bool) :
+    fromBitsRev acc (l₁ ++ l₂) = fromBitsRev (fromBitsRev acc l₁) l₂ := by
+  induction l₁ generalizing acc with
+  | nil => rfl
+  | cons b t ih => exact ih (2 * acc + if b then 1 else 0)
+
+lemma fromBitsRev_encodeNat_reverse (n : ℕ) :
+    fromBitsRev 0 (Computability.encodeNat n).reverse = n := by
+  induction n using Nat.strong_induction_on with
+  | h k ih =>
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · rfl
+    · rw [encodeNat_pos hk, List.reverse_cons, fromBitsRev_append,
+        ih (k / 2) (Nat.div_lt_self hk (by omega))]
+      simp only [fromBitsRev]
+      by_cases hmod : k % 2 = 1 <;> simp [hmod] <;> omega
+
+lemma length_encodeNat_le (n : ℕ) : (Computability.encodeNat n).length ≤ n := by
+  induction n using Nat.strong_induction_on with
+  | h k ih =>
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp [encodeNat_zero]
+    · rw [encodeNat_pos hk, List.length_cons]
+      have := ih (k / 2) (Nat.div_lt_self hk (by omega))
+      omega
+
+lemma length_delimit (l : List Bool) : (delimit l).length = 2 * l.length + 1 := by
+  induction l with
+  | nil => rfl
+  | cons b t ih => simp only [delimit, List.length_cons, ih]; omega
+
+def emitBits (delim : Bool) (l : List Bool) : List Bool :=
+  if delim then l.flatMap (fun b => [true, b]) else l
+
+lemma emitBits_nil (delim : Bool) : emitBits delim [] = [] := by
+  cases delim <;> rfl
+
+lemma emitBits_append (delim : Bool) (l₁ l₂ : List Bool) :
+    emitBits delim (l₁ ++ l₂) = emitBits delim l₁ ++ emitBits delim l₂ := by
+  cases delim <;> simp [emitBits]
+
+lemma emitBits_cons (delim : Bool) (b : Bool) (l : List Bool) :
+    emitBits delim (b :: l) = (if delim then [true, b] else [b]) ++ emitBits delim l := by
+  cases delim <;> simp [emitBits]
+
+lemma emitBits_true_delimit (l : List Bool) :
+    emitBits true l ++ [false] = delimit l := by
+  induction l with
+  | nil => rfl
+  | cons b t ih => simp [emitBits, delimit, ← ih]
+
+lemma length_emitBits_le (delim : Bool) (l : List Bool) :
+    (emitBits delim l).length ≤ 2 * l.length := by
+  cases delim
+  · simp [emitBits]; omega
+  · induction l with
+    | nil => simp [emitBits]
+    | cons b t ih =>
+      simp only [emitBits, ↓reduceIte, List.flatMap_cons, List.length_append, List.length_cons, List.length_nil] at ih ⊢
+      omega
+
+inductive Tape
+  | src | pA | uN | iBef | iAft | rowTmp | rowFwd | matSave | tmp | tmp2 | outRev | out
+  deriving DecidableEq
+
+instance : Fintype Tape :=
+  ⟨{.src, .pA, .uN, .iBef, .iAft, .rowTmp, .rowFwd, .matSave, .tmp, .tmp2, .outRev, .out},
+    by intro k; cases k <;> simp⟩
+
+structure Mem where
+  src : List Bool := []
+  pA : List Bool := []
+  uN : List Bool := []
+  iBef : List Bool := []
+  iAft : List Bool := []
+  rowTmp : List Bool := []
+  rowFwd : List Bool := []
+  matSave : List Bool := []
+  tmp : List Bool := []
+  tmp2 : List Bool := []
+  outRev : List Bool := []
+  out : List Bool := []
+
+@[simp] def Mem.toStk (m : Mem) : Tape → List Bool
+  | .src => m.src
+  | .pA => m.pA
+  | .uN => m.uN
+  | .iBef => m.iBef
+  | .iAft => m.iAft
+  | .rowTmp => m.rowTmp
+  | .rowFwd => m.rowFwd
+  | .matSave => m.matSave
+  | .tmp => m.tmp
+  | .tmp2 => m.tmp2
+  | .outRev => m.outRev
+  | .out => m.out
+
+@[simp] lemma update_src (m : Mem) (l : List Bool) : Function.update m.toStk .src l = { m with src := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_pA (m : Mem) (l : List Bool) : Function.update m.toStk .pA l = { m with pA := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_uN (m : Mem) (l : List Bool) : Function.update m.toStk .uN l = { m with uN := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_iBef (m : Mem) (l : List Bool) : Function.update m.toStk .iBef l = { m with iBef := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_iAft (m : Mem) (l : List Bool) : Function.update m.toStk .iAft l = { m with iAft := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_rowTmp (m : Mem) (l : List Bool) : Function.update m.toStk .rowTmp l = { m with rowTmp := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_rowFwd (m : Mem) (l : List Bool) : Function.update m.toStk .rowFwd l = { m with rowFwd := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_matSave (m : Mem) (l : List Bool) : Function.update m.toStk .matSave l = { m with matSave := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_tmp (m : Mem) (l : List Bool) : Function.update m.toStk .tmp l = { m with tmp := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_tmp2 (m : Mem) (l : List Bool) : Function.update m.toStk .tmp2 l = { m with tmp2 := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_outRev (m : Mem) (l : List Bool) : Function.update m.toStk .outRev l = { m with outRev := l }.toStk := by funext k; cases k <;> rfl
+@[simp] lemma update_out (m : Mem) (l : List Bool) : Function.update m.toStk .out l = { m with out := l }.toStk := by funext k; cases k <;> rfl
+
+def matTape (gIdx : Bool) : Tape := if gIdx then .src else .pA
+
+inductive Phase
+  | unwrapG1 | revG1 | revOut
+  | parseDim (gIdx : Bool) | bin2uPop (gIdx : Bool) | bin2uDbl1 (gIdx addOne : Bool) | bin2uDbl2 (gIdx : Bool)
+  | mkN (gIdx : Bool) | mkNRest (gIdx : Bool)
+  | encNCheck (gIdx : Bool) | encNDiv (gIdx : Bool) | encNRest (gIdx : Bool)
+  | restoreMat (gIdx : Bool) | graphDone1 (gIdx : Bool) | graphDone2 (gIdx : Bool)
+  | blkInit (gIdx : Bool) (b : Fin 10) | blkInitRest (gIdx : Bool) (b : Fin 10)
+  | rowStart (gIdx : Bool) (b : Fin 10) | loadRow (gIdx : Bool) (b : Fin 10)
+  | loadRowRest (gIdx : Bool) (b : Fin 10) | revRow (gIdx : Bool) (b : Fin 10)
+  | rowEnd (gIdx : Bool) (b : Fin 10) | blkClearIBef (gIdx : Bool) (b : Fin 10)
+  | segStep (gIdx : Bool) (b : Fin 10) (k : Fin 8) (st : Fin 5)
+  deriving DecidableEq
+
+abbrev PhaseCode :=
+  Fin 3 ⊕ (Fin 11 × Bool) ⊕ (Bool × Bool) ⊕ (Fin 8 × Bool × Fin 10) ⊕ (Bool × Fin 10 × Fin 8 × Fin 5)
+
+def phaseEquiv : Phase ≃ PhaseCode where
+  toFun
+    | .unwrapG1 => .inl 0 | .revG1 => .inl 1 | .revOut => .inl 2
+    | .parseDim g => .inr (.inl (0, g)) | .bin2uPop g => .inr (.inl (1, g))
+    | .bin2uDbl2 g => .inr (.inl (2, g)) | .mkN g => .inr (.inl (3, g))
+    | .mkNRest g => .inr (.inl (4, g)) | .encNCheck g => .inr (.inl (5, g))
+    | .encNDiv g => .inr (.inl (6, g)) | .encNRest g => .inr (.inl (7, g))
+    | .restoreMat g => .inr (.inl (8, g)) | .graphDone1 g => .inr (.inl (9, g))
+    | .graphDone2 g => .inr (.inl (10, g))
+    | .bin2uDbl1 g a => .inr (.inr (.inl (g, a)))
+    | .blkInit g b => .inr (.inr (.inr (.inl (0, g, b))))
+    | .blkInitRest g b => .inr (.inr (.inr (.inl (1, g, b))))
+    | .rowStart g b => .inr (.inr (.inr (.inl (2, g, b))))
+    | .loadRow g b => .inr (.inr (.inr (.inl (3, g, b))))
+    | .loadRowRest g b => .inr (.inr (.inr (.inl (4, g, b))))
+    | .revRow g b => .inr (.inr (.inr (.inl (5, g, b))))
+    | .rowEnd g b => .inr (.inr (.inr (.inl (6, g, b))))
+    | .blkClearIBef g b => .inr (.inr (.inr (.inl (7, g, b))))
+    | .segStep g b k st => .inr (.inr (.inr (.inr (g, b, k, st))))
+  invFun
+    | .inl i => match i.val with | 0 => .unwrapG1 | 1 => .revG1 | _ => .revOut
+    | .inr (.inl (i, g)) => match i.val with
+      | 0 => .parseDim g | 1 => .bin2uPop g | 2 => .bin2uDbl2 g | 3 => .mkN g
+      | 4 => .mkNRest g | 5 => .encNCheck g | 6 => .encNDiv g | 7 => .encNRest g
+      | 8 => .restoreMat g | 9 => .graphDone1 g | _ => .graphDone2 g
+    | .inr (.inr (.inl (g, a))) => .bin2uDbl1 g a
+    | .inr (.inr (.inr (.inl (i, g, b)))) => match i.val with
+      | 0 => .blkInit g b | 1 => .blkInitRest g b | 2 => .rowStart g b | 3 => .loadRow g b
+      | 4 => .loadRowRest g b | 5 => .revRow g b | 6 => .rowEnd g b | _ => .blkClearIBef g b
+    | .inr (.inr (.inr (.inr (g, b, k, st)))) => .segStep g b k st
+  left_inv x := by cases x <;> rfl
+  right_inv x := by
+    rcases x with i | ⟨i, g⟩ | ⟨g, a⟩ | ⟨i, g, b⟩ | ⟨g, b, k, st⟩
+    · fin_cases i <;> rfl
+    · fin_cases i <;> rfl
+    · rfl
+    · fin_cases i <;> rfl
+    · rfl
+
+instance : Fintype Phase := Fintype.ofEquiv _ phaseEquiv.symm
+
+abbrev Code := Stmt (fun _ : Tape => Bool) Phase Bool
+abbrev Config := Cfg (fun _ : Tape => Bool) Phase Bool
+
+def jump (l : Phase) : Code := .load (fun _ => false) (.goto fun _ => l)
+
+def more (k : Tape) (yes no : Code) : Code :=
+  .peek k (fun _ b => b.isSome) (.branch id yes no)
+
+def moveLoop (self next : Phase) (kSrc kDst : Tape) : Code :=
+  more kSrc (.pop kSrc (fun _ b => b.getD false) (.push kDst id (jump self))) (jump next)
+
+def clearLoop (self next : Phase) (kSrc : Tape) : Code :=
+  more kSrc (.pop kSrc (fun _ _ => false) (jump self)) (jump next)
+
+def unwrapLoop (self next : Phase) (kSrc kDst : Tape) : Code :=
+  .pop kSrc (fun _ b => b.getD false)
+    (.branch id (.pop kSrc (fun _ b => b.getD false) (.push kDst id (jump self))) (jump next))
+
+def pushOut (delim : Bool) (f : Bool → Bool) (k : Code) : Code :=
+  if delim then .push .outRev (fun _ => true) (.push .outRev f k) else .push .outRev f k
+
+def pushRep (delim : Bool) (bit : Bool) : ℕ → Code → Code
+  | 0, k => k
+  | m + 1, k => pushOut delim (fun _ => bit) (pushRep delim bit m k)
+
+def pushTrues (t : Tape) : ℕ → Code → Code
+  | 0, k => k
+  | m + 1, k => .push t (fun _ => true) (pushTrues t m k)
+
+def nextSeg (gIdx : Bool) (b : Fin 10) (k : Fin 8) : Phase :=
+  if h : k.val + 1 < 8 then .segStep gIdx b ⟨k.val + 1, h⟩ ⟨0, by omega⟩
+  else .rowEnd gIdx b
+
+def segProgram (gIdx : Bool) (b : Fin 10) (k : Fin 8) (st : Fin 5) : Code :=
+  let delim := !gIdx
+  let self (j : Fin 5) := Phase.segStep gIdx b k j
+  let nxt := nextSeg gIdx b k
+  match (blkSegs b)[k.val]? with
+  | none => jump (.rowEnd gIdx b)
+  | some (.lin a c bit) =>
+    match st.val with
+    | 0 => more .uN
+        (.pop .uN (fun _ _ => false) (.push .tmp (fun _ => true) (pushRep delim bit a (jump (self ⟨0, by omega⟩)))))
+        (pushRep delim bit c (jump (self ⟨1, by omega⟩)))
+    | _ => moveLoop (self ⟨1, by omega⟩) nxt .tmp .uN
+  | some .diag =>
+    match st.val with
+    | 0 => more .iBef
+        (.pop .iBef (fun _ _ => false) (.push .tmp (fun _ => true) (pushOut delim (fun _ => true) (jump (self ⟨0, by omega⟩)))))
+        (pushOut delim (fun _ => false) (jump (self ⟨1, by omega⟩)))
+    | 1 => moveLoop (self ⟨1, by omega⟩) (self ⟨2, by omega⟩) .tmp .iBef
+    | 2 => more .iAft
+        (.pop .iAft (fun _ _ => false) (.push .tmp (fun _ => true) (pushOut delim (fun _ => true) (jump (self ⟨2, by omega⟩)))))
+        (jump (self ⟨3, by omega⟩))
+    | _ => moveLoop (self ⟨3, by omega⟩) nxt .tmp .iAft
+  | some .matRaw =>
+    match st.val with
+    | 0 => more .rowFwd
+        (.pop .rowFwd (fun _ v => v.getD false) (.push .rowTmp id (pushOut delim id (jump (self ⟨0, by omega⟩)))))
+        (jump (self ⟨1, by omega⟩))
+    | _ => moveLoop (self ⟨1, by omega⟩) nxt .rowTmp .rowFwd
+  | some .matNeg =>
+    match st.val with
+    | 0 => more .iBef
+        (.pop .iBef (fun _ _ => false) (.push .tmp (fun _ => true)
+          (.pop .rowFwd (fun _ v => v.getD false) (.push .rowTmp id (pushOut delim (fun v => !v) (jump (self ⟨0, by omega⟩)))))))
+        (jump (self ⟨1, by omega⟩))
+    | 1 => more .tmp
+        (.pop .tmp (fun _ v => v.getD false) (.push .iBef id (jump (self ⟨1, by omega⟩))))
+        (.pop .rowFwd (fun _ v => v.getD false) (.push .rowTmp id (pushOut delim (fun _ => false) (jump (self ⟨2, by omega⟩)))))
+    | 2 => more .iAft
+        (.pop .iAft (fun _ _ => false) (.push .tmp (fun _ => true)
+          (.pop .rowFwd (fun _ v => v.getD false) (.push .rowTmp id (pushOut delim (fun v => !v) (jump (self ⟨2, by omega⟩)))))))
+        (jump (self ⟨3, by omega⟩))
+    | 3 => moveLoop (self ⟨3, by omega⟩) (self ⟨4, by omega⟩) .tmp .iAft
+    | _ => moveLoop (self ⟨4, by omega⟩) nxt .rowTmp .rowFwd
+
+def program : Phase → Code
+  | .unwrapG1 => unwrapLoop .unwrapG1 .revG1 .src .tmp
+  | .revG1 => moveLoop .revG1 (.parseDim false) .tmp .pA
+  | .parseDim gIdx => unwrapLoop (.parseDim gIdx) (.bin2uPop gIdx) (matTape gIdx) .tmp
+  | .bin2uPop gIdx =>
+    more .tmp
+      (.pop .tmp (fun _ b => b.getD false) (.branch id (jump (.bin2uDbl1 gIdx true)) (jump (.bin2uDbl1 gIdx false))))
+      (jump (.mkN gIdx))
+  | .bin2uDbl1 gIdx addOne =>
+    more .uN
+      (.pop .uN (fun _ _ => false) (.push .tmp2 (fun _ => true) (.push .tmp2 (fun _ => true) (jump (.bin2uDbl1 gIdx addOne)))))
+      (if addOne then .push .tmp2 (fun _ => true) (jump (.bin2uDbl2 gIdx)) else jump (.bin2uDbl2 gIdx))
+  | .bin2uDbl2 gIdx => moveLoop (.bin2uDbl2 gIdx) (.bin2uPop gIdx) .tmp2 .uN
+  | .mkN gIdx =>
+    more .uN
+      (.pop .uN (fun _ _ => false) (.push .tmp2 (fun _ => true) (pushTrues .tmp 64 (jump (.mkN gIdx)))))
+      (pushTrues .tmp 126 (jump (.mkNRest gIdx)))
+  | .mkNRest gIdx => moveLoop (.mkNRest gIdx) (.encNCheck gIdx) .tmp2 .uN
+  | .encNCheck gIdx =>
+    more .tmp (jump (.encNDiv gIdx))
+      (pushOut (!gIdx) (fun _ => false) (jump (.blkInit gIdx ⟨0, by omega⟩)))
+  | .encNDiv gIdx =>
+    more .tmp
+      (.pop .tmp (fun _ _ => false)
+        (more .tmp
+          (.pop .tmp (fun _ _ => false) (.push .tmp2 (fun _ => true) (jump (.encNDiv gIdx))))
+          (pushOut (!gIdx) (fun _ => true) (pushOut (!gIdx) (fun _ => true) (jump (.encNRest gIdx))))))
+      (pushOut (!gIdx) (fun _ => true) (pushOut (!gIdx) (fun _ => false) (jump (.encNRest gIdx))))
+  | .encNRest gIdx => moveLoop (.encNRest gIdx) (.encNCheck gIdx) .tmp2 .tmp
+  | .blkInit gIdx b =>
+    more .uN
+      (.pop .uN (fun _ _ => false) (.push .tmp (fun _ => true) (pushTrues .iAft (blkCount b).1 (jump (.blkInit gIdx b)))))
+      (pushTrues .iAft (blkCount b).2 (jump (.blkInitRest gIdx b)))
+  | .blkInitRest gIdx b => moveLoop (.blkInitRest gIdx b) (.rowStart gIdx b) .tmp .uN
+  | .rowStart gIdx b =>
+    more .iAft
+      (.pop .iAft (fun _ _ => false)
+        (if b.val = 0 ∨ b.val = 5 then jump (.loadRow gIdx b) else jump (.segStep gIdx b ⟨0, by omega⟩ ⟨0, by omega⟩)))
+      (jump (.blkClearIBef gIdx b))
+  | .loadRow gIdx b =>
+    more .uN
+      (.pop .uN (fun _ _ => false) (.push .tmp (fun _ => true)
+        (.pop (matTape gIdx) (fun _ v => v.getD false)
+          (.push .rowTmp id (.push .matSave id (jump (.loadRow gIdx b)))))))
+      (jump (.loadRowRest gIdx b))
+  | .loadRowRest gIdx b => moveLoop (.loadRowRest gIdx b) (.revRow gIdx b) .tmp .uN
+  | .revRow gIdx b => moveLoop (.revRow gIdx b) (.segStep gIdx b ⟨0, by omega⟩ ⟨0, by omega⟩) .rowTmp .rowFwd
+  | .segStep gIdx b k st => segProgram gIdx b k st
+  | .rowEnd gIdx b =>
+    more .rowFwd
+      (.pop .rowFwd (fun _ _ => false) (jump (.rowEnd gIdx b)))
+      (.push .iBef (fun _ => true) (jump (.rowStart gIdx b)))
+  | .blkClearIBef gIdx b =>
+    more .iBef
+      (.pop .iBef (fun _ _ => false) (jump (.blkClearIBef gIdx b)))
+      (if b.val = 0 then jump (.restoreMat gIdx)
+       else if h : b.val + 1 < 10 then jump (.blkInit gIdx ⟨b.val + 1, h⟩)
+       else jump (.graphDone1 gIdx))
+  | .restoreMat gIdx => moveLoop (.restoreMat gIdx) (.blkInit gIdx ⟨1, by omega⟩) .matSave (matTape gIdx)
+  | .graphDone1 gIdx => clearLoop (.graphDone1 gIdx) (.graphDone2 gIdx) .uN
+  | .graphDone2 gIdx =>
+    more .matSave
+      (.pop .matSave (fun _ _ => false) (jump (.graphDone2 gIdx)))
+      (if gIdx then jump .revOut else .push .outRev (fun _ => false) (jump (.parseDim true)))
+  | .revOut =>
+    more .outRev
+      (.pop .outRev (fun _ v => v.getD false) (.push .out id (jump .revOut)))
+      .halt
 
 def machine : FinTM2 where
-  K := M.K ⊕ Slot
-  k₀ := .inr 0
-  k₁ := .inr 3
-  kFin := by
-    letI := M.kFin
-    infer_instance
-  Γ := Bank M Slot
-  Λ := Label M Phase
-  ΛFin := by
-    letI := M.ΛFin
-    infer_instance
-  main := .inr 0
-  σ := Reg M
-  σFin := by
-    letI := M.σFin
-    infer_instance
-  initialState := (M.initialState, none)
-  Γk₀Fin := inferInstanceAs (Fintype Bool)
-  m := code M eIn eOut
+  K := Tape
+  k₀ := .src
+  k₁ := .out
+  Γ := fun _ => Bool
+  Λ := Phase
+  main := .unwrapG1
+  σ := Bool
+  initialState := false
+  m := program
 
-private def saved (raw first second out : List Bool) : Slot → List Bool :=
-  ![raw, first, second, out]
+/-! ## Section 3c: Evaluation proofs for `machine` -/
 
-private theorem saved_0 (raw first second out xs : List Bool) :
-    update (saved raw first second out) 0 xs = saved xs first second out := by
-  funext k
-  fin_cases k <;> rfl
+abbrev cfg (l : Phase) (S : Tape → List Bool) : Config := ⟨some l, false, S⟩
 
-private theorem saved_1 (raw first second out xs : List Bool) :
-    update (saved raw first second out) 1 xs = saved raw xs second out := by
-  funext k
-  fin_cases k <;> rfl
+lemma step_cfg (l : Phase) (S : Tape → List Bool) :
+    machine.step (cfg l S) = some (TM2.stepAux (program l) false S) := rfl
 
-private theorem saved_2 (raw first second out xs : List Bool) :
-    update (saved raw first second out) 2 xs = saved raw first xs out := by
-  funext k
-  fin_cases k <;> rfl
+lemma stepAux_pushOut (delim : Bool) (f : Bool → Bool) (k : Code) (v : Bool) (S : Tape → List Bool) :
+    TM2.stepAux (pushOut delim f k) v S =
+      TM2.stepAux k v (Function.update S .outRev ((emitBits delim [f v]).reverse ++ S .outRev)) := by
+  cases delim <;> simp [pushOut, emitBits, TM2.stepAux]
 
-private theorem saved_3 (raw first second out xs : List Bool) :
-    update (saved raw first second out) 3 xs = saved raw first second xs := by
-  funext k
-  fin_cases k <;> rfl
+lemma stepAux_pushRep (delim : Bool) (bit : Bool) (m : ℕ) (k : Code) (v : Bool) (S : Tape → List Bool) :
+    TM2.stepAux (pushRep delim bit m k) v S =
+      TM2.stepAux k v (Function.update S .outRev ((emitBits delim (List.replicate m bit)).reverse ++ S .outRev)) := by
+  induction m generalizing S with
+  | zero => simp [pushRep, emitBits_nil]
+  | succ m ih =>
+    simp only [pushRep, stepAux_pushOut, ih, Function.update_idem, Function.update_self]
+    congr 1; funext tp; by_cases ht : tp = .outRev
+    · subst ht; simp only [Function.update_self]
+      have h1 : emitBits delim (bit :: List.replicate m bit) =
+          emitBits delim [bit] ++ emitBits delim (List.replicate m bit) := by
+        cases delim <;> simp [emitBits]
+      rw [List.replicate_succ, h1, List.reverse_append, List.append_assoc]
+    · simp [ht]
 
-private abbrev emptyLocal (M : FinTM2) : ∀ k, List (M.Γ k) := fun _ => []
+lemma stepAux_pushTrues (t : Tape) (m : ℕ) (k : Code) (v : Bool) (S : Tape → List Bool) :
+    TM2.stepAux (pushTrues t m k) v S =
+      TM2.stepAux k v (Function.update S t (List.replicate m true ++ S t)) := by
+  induction m generalizing S with
+  | zero => simp [pushTrues]
+  | succ m ih =>
+    simp only [pushTrues, TM2.stepAux, ih, Function.update_idem, Function.update_self]
+    congr 1; funext tp; by_cases ht : tp = t
+    · subst ht; simp only [Function.update_self, List.replicate_succ', List.append_assoc]; rfl
+    · simp [ht]
 
-private abbrev external (pc : Phase) (localBank : ∀ k, List (M.Γ k))
-    (raw first second out : List Bool) : (machine M eIn eOut).Cfg :=
-  atLabel (.inr pc) M.initialState (pack localBank (saved raw first second out))
-
-private theorem foldMap {A B : Type} (f : A → B) (xs : List A) :
-    (xs.flatMap fun a => [f a]) = xs.map f :=
-  List.flatMap_pure_eq_map f xs
-
-private theorem frame_append (xs ys : List Bool) :
-    (xs.flatMap fun b => [true, b]) ++ false :: ys = delimit xs ++ ys := by
+lemma evals_moveLoop {self next : Phase} {kSrc kDst : Tape} (hne : kSrc ≠ kDst)
+    (hprog : program self = moveLoop self next kSrc kDst) :
+    ∀ (xs : List Bool) (S : Tape → List Bool), S kSrc = xs →
+      Nonempty (EvalsToInTime machine.step (cfg self S)
+        (some (cfg next (Function.update (Function.update S kSrc []) kDst (xs.reverse ++ S kDst))))
+        (xs.length + 1)) := by
+  intro xs
   induction xs with
-  | nil => rfl
-  | cons b xs ih =>
-    simp only [List.flatMap_cons, List.cons_append, List.nil_append, delimit, ih]
+  | nil =>
+    intro S hS
+    have hstep : machine.step (cfg self S) = some (cfg next S) := by
+      rw [step_cfg, hprog]; simp [moveLoop, more, jump, TM2.stepAux, hS]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext t
+    by_cases h1 : t = kDst
+    · subst h1; simp [hne.symm]
+    · by_cases h2 : t = kSrc
+      · subst h2; simp [h1, hS]
+      · simp [h1, h2]
+  | cons x t ih =>
+    intro S hS
+    have hstep : machine.step (cfg self S) =
+        some (cfg self (Function.update (Function.update S kSrc t) kDst (x :: S kDst))) := by
+      rw [step_cfg, hprog]; simp [moveLoop, more, jump, TM2.stepAux, hS, Function.update_of_ne hne.symm]; rfl
+    obtain ⟨hrest⟩ := ih (Function.update (Function.update S kSrc t) kDst (x :: S kDst))
+      (by simp [hne])
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext k
+    by_cases h1 : k = kDst
+    · subst h1; simp [hne.symm, List.reverse_cons, List.append_assoc]
+    · by_cases h2 : k = kSrc
+      · subst h2; simp [h1]
+      · simp [h1, h2]
 
-private theorem cfg_eq {a b : (machine M eIn eOut).Cfg} (hl : a.l = b.l) (hr : a.var = b.var)
-    (hs : a.stk = b.stk) : a = b := by
-  cases a
-  cases b
-  congr
+lemma evals_clearLoop {self next : Phase} {kSrc : Tape}
+    (hprog : program self = clearLoop self next kSrc) :
+    ∀ (xs : List Bool) (S : Tape → List Bool), S kSrc = xs →
+      Nonempty (EvalsToInTime machine.step (cfg self S)
+        (some (cfg next (Function.update S kSrc []))) (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro S hS
+    have hstep : machine.step (cfg self S) = some (cfg next S) := by
+      rw [step_cfg, hprog]; simp [clearLoop, more, jump, TM2.stepAux, hS]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext t; by_cases h : t = kSrc <;> simp [h, hS]
+  | cons x t ih =>
+    intro S hS
+    have hstep : machine.step (cfg self S) = some (cfg self (Function.update S kSrc t)) := by
+      rw [step_cfg, hprog]; simp [clearLoop, more, jump, TM2.stepAux, hS]; rfl
+    obtain ⟨hrest⟩ := ih (Function.update S kSrc t) (by simp)
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext k; by_cases h : k = kSrc <;> simp [h]
 
-private theorem start_cfg (xs : List Bool) :
-    initList (machine M eIn eOut) xs = external M eIn eOut 0 (emptyLocal M) xs [] [] [] := by
-  apply cfg_eq
-  · rfl
-  · rfl
-  · rw (config := { transparency := .default }) [initList_stacks]
-    funext k
-    cases k with
-    | inl k =>
-      exact only_other (A := Bank M Slot) (i := .inr 0) (k := .inl k) Sum.inl_ne_inr xs
-    | inr k => fin_cases k <;> rfl
+lemma evals_unwrapLoop {self next : Phase} {kSrc kDst : Tape} (hne : kSrc ≠ kDst)
+    (hprog : program self = unwrapLoop self next kSrc kDst) :
+    ∀ (xs rest : List Bool) (S : Tape → List Bool), S kSrc = delimit xs ++ rest →
+      Nonempty (EvalsToInTime machine.step (cfg self S)
+        (some (cfg next (Function.update (Function.update S kSrc rest) kDst (xs.reverse ++ S kDst))))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro rest S hS
+    have hstep : machine.step (cfg self S) = some (cfg next (Function.update S kSrc rest)) := by
+      rw [step_cfg, hprog]; simp [unwrapLoop, jump, TM2.stepAux, delimit, hS]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext k
+    by_cases h1 : k = kDst
+    · subst h1; simp [hne.symm]
+    · by_cases h2 : k = kSrc
+      · subst h2; simp [h1]
+      · simp [h1, h2]
+  | cons x t ih =>
+    intro rest S hS
+    have hstep : machine.step (cfg self S) =
+        some (cfg self (Function.update (Function.update S kSrc (delimit t ++ rest)) kDst (x :: S kDst))) := by
+      rw [step_cfg, hprog]; simp [unwrapLoop, jump, TM2.stepAux, delimit, hS, Function.update_of_ne hne.symm]; rfl
+    obtain ⟨hrest⟩ := ih rest (Function.update (Function.update S kSrc (delimit t ++ rest)) kDst (x :: S kDst))
+      (by simp [hne])
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext k
+    by_cases h1 : k = kDst
+    · subst h1; simp [hne.symm, List.reverse_cons, List.append_assoc]
+    · by_cases h2 : k = kSrc
+      · subst h2; simp [h1]
+      · simp [h1, h2]
 
-private theorem stop_step (xs : List Bool) :
-    (machine M eIn eOut).step (external M eIn eOut 9 (emptyLocal M) [] [] [] xs) =
-      some (haltList (machine M eIn eOut) xs) := by
-  apply congrArg some
-  apply cfg_eq
-  · rfl
-  · rfl
-  · rw (config := { transparency := .default }) [haltList_stacks]
-    funext k
-    cases k with
-    | inl k =>
-      exact (only_other (A := Bank M Slot) (i := .inr 3) (k := .inl k) Sum.inl_ne_inr xs).symm
-    | inr k => fin_cases k <;> rfl
-
-private theorem terminator_step (first out : List Bool) :
-    (machine M eIn eOut).step (external M eIn eOut 7 (emptyLocal M) [] first [] out) =
-      some (external M eIn eOut 8 (emptyLocal M) [] first [] (false :: out)) := by
-  change some (stepAux (code M eIn eOut (.inr 7)) (M.initialState, none)
-    (pack (emptyLocal M) (saved [] first [] out))) = _
-  change some (atLabel (Sum.inr 8 : Label M Phase) M.initialState
-    (update (pack (emptyLocal M) (saved [] first [] out)) (.inr 3) (false :: out))) = _
-  rw (config := { transparency := .default }) [right_update, saved_3]
-  rfl
-
-private theorem slots_ne {a b : Slot} (h : a ≠ b) :
-    (Sum.inr a : M.K ⊕ Slot) ≠ Sum.inr b := fun e => h (Sum.inr.inj e)
-
-private theorem foldBool (slot : Slot) (xs : List Bool) :
-    (xs.flatMap fun a => word (A := Bank M Slot) (dst := Sum.inr slot) id none (id a)) = xs :=
-  List.flatMap_singleton' xs
-
-private abbrev stepper := (machine M eIn eOut).step
-
-private def timed {C : Type} (f : C → Option C) (n : ℕ) (a : C) (b : Option C)
-    (h : (flip Option.bind f)^[n] (some a) = b) : EvalsToInTime f a b n :=
-  ⟨⟨n, h⟩, le_rfl⟩
-
-private def prepare (xs ys : List Bool) :
-    EvalsToInTime (stepper M eIn eOut) (initList (machine M eIn eOut) (delimit xs ++ ys))
-      (some (entering M (Extra Slot) (saved [] [] ys.reverse []) false (ret false)
-        (xs.map eIn.symm))) (xs.length + 1 + (ys.length + 1 + (xs.length + 1))) := by
-  let f := stepper M eIn eOut
-  let base := pack (emptyLocal M) (saved [] [] [] [])
-  have initial := MachinePairTransfer.run_unframe (A := Bank M Slot)
-    (src := Sum.inr 0) (dst := Sum.inr 1) (slots_ne M (by decide)) (Equiv.refl Bool) id (.inr 0) (.inr 1)
-    (code M eIn eOut) rfl M.initialState base xs ys []
-  have h₀ : (flip Option.bind f)^[xs.length + 1]
-      (some (initList (machine M eIn eOut) (delimit xs ++ ys))) =
-      some (external M eIn eOut 1 (emptyLocal M) ys xs.reverse [] []) := by
-    rw (config := { transparency := .default }) [start_cfg]
-    have hm : (delimit xs).map (Equiv.refl Bool).symm = delimit xs := List.map_id _
-    simp only [base, place] at initial
-    repeat rw (config := { transparency := .default }) [right_update] at initial
-    rw (config := { transparency := .default })
-      [hm, List.map_id, List.append_nil, saved_0, saved_1, saved_0, saved_1] at initial
-    exact initial
-  have buffer := MachinePairTransfer.run (A := Bank M Slot)
-    (src := Sum.inr 0) (dst := Sum.inr 2) (slots_ne M (by decide)) id id none (.inr 1) (.inr 2)
-    (code M eIn eOut) rfl M.initialState (pack (emptyLocal M) (saved [] xs.reverse [] [])) ys []
-  have h₁ : (flip Option.bind f)^[ys.length + 1]
-      (some (external M eIn eOut 1 (emptyLocal M) ys xs.reverse [] [])) =
-      some (external M eIn eOut 2 (emptyLocal M) [] xs.reverse ys.reverse []) := by
-    simp only [place] at buffer
-    repeat rw (config := { transparency := .default }) [right_update] at buffer
-    rw (config := { transparency := .default })
-      [foldBool M 2, List.append_nil, saved_0, saved_2, saved_0, saved_2] at buffer
-    exact buffer
-  have load := MachinePairTransfer.run (A := Bank M Slot)
-    (src := Sum.inr 1) (dst := Sum.inl M.k₀) Sum.inr_ne_inl id eIn.symm none
-    (.inr 2) (.inl (false, M.main)) (code M eIn eOut) rfl M.initialState
-    (pack (emptyLocal M) (saved [] [] ys.reverse [])) xs.reverse []
-  have h₂ : (flip Option.bind f)^[xs.length + 1]
-      (some (external M eIn eOut 2 (emptyLocal M) [] xs.reverse ys.reverse [])) =
-      some (entering M (Extra Slot) (saved [] [] ys.reverse []) false (ret false)
-        (xs.map eIn.symm)) := by
-    have start :
-        place (A := Bank M Slot) (.inr 1) (.inl M.k₀)
-          (pack (emptyLocal M) (saved [] [] ys.reverse [])) xs.reverse [] =
-        pack (emptyLocal M) (saved [] xs.reverse ys.reverse []) := by
-      rw (config := { transparency := .default }) [place, right_update, left_update, saved_1, update_eq_self]
-    have stop :
-        place (A := Bank M Slot) (.inr 1) (.inl M.k₀)
-          (pack (emptyLocal M) (saved [] [] ys.reverse [])) [] (xs.map eIn.symm) =
-          pack (initList M (xs.map eIn.symm)).stk (saved [] [] ys.reverse []) := by
-      rw (config := { transparency := .default })
-        [place, right_update, left_update, saved_1, initList_stacks, only_eq_update]
+lemma evals_bin2uDbl1 (gIdx addOne : Bool) :
+    ∀ (k : ℕ) (m : Mem), m.uN = List.replicate k true →
+      Nonempty (EvalsToInTime machine.step (cfg (.bin2uDbl1 gIdx addOne) m.toStk)
+        (some (cfg (.bin2uDbl2 gIdx)
+          { m with uN := [], tmp2 := List.replicate (2 * k + if addOne then 1 else 0) true ++ m.tmp2 }.toStk))
+        (k + 1)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro m hm
+    have hstep : machine.step (cfg (.bin2uDbl1 gIdx addOne) m.toStk) =
+        some (cfg (.bin2uDbl2 gIdx)
+          { m with uN := [], tmp2 := List.replicate (2 * 0 + if addOne then 1 else 0) true ++ m.tmp2 }.toStk) := by
+      rw [step_cfg]
+      cases addOne
+      · simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+          List.head?_nil, Option.isSome_none, id_eq, cond_false, Bool.false_eq_true, ↓reduceIte,
+          Nat.mul_zero, Nat.zero_add, List.nil_append]
+        congr 1; congr 1; funext t; cases t <;> simp [hm]
+      · simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+          List.head?_nil, Option.isSome_none, id_eq, cond_false, ↓reduceIte,
+          update_tmp2, Nat.mul_zero, Nat.zero_add, List.replicate_one, List.singleton_append]
+        rfl
+    exact ⟨evalsStep machine.step hstep⟩
+  | succ k ih =>
+    intro m hm
+    let m' : Mem := { m with uN := List.replicate k true, tmp2 := true :: true :: m.tmp2 }
+    have hstep : machine.step (cfg (.bin2uDbl1 gIdx addOne) m.toStk) =
+        some (cfg (.bin2uDbl1 gIdx addOne) m'.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_succ,
+        List.head?_cons, Option.isSome_some, cond_true, List.tail_cons, update_uN, update_tmp2]
       rfl
-    have map : (xs.reverse.reverse.flatMap fun a =>
-        word (A := Bank M Slot) (dst := Sum.inl M.k₀) eIn.symm none (id a)) = xs.map eIn.symm :=
-      by rw [List.reverse_reverse]; exact foldMap eIn.symm xs
-    rw (config := { transparency := .default }) [start, map, List.append_nil, stop] at load
-    rw (config := { transparency := .default }) [List.length_reverse] at load
-    exact load
-  exact EvalsToInTime.trans _ _ _ _ _ _
-    (EvalsToInTime.trans _ _ _ _ _ _ (timed _ _ _ _ h₀) (timed _ _ _ _ h₁)) (timed _ _ _ _ h₂)
+    obtain ⟨hrest⟩ := ih m' rfl
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by omega)) ?_⟩
+    congr 1; funext t; cases t <;> try rfl
+    simp only [Mem.toStk, m']
+    have h1 : 2 * (k + 1) + (if addOne then 1 else 0) = (2 * k + if addOne then 1 else 0) + 2 := by
+      cases addOne <;> omega
+    rw [h1, List.replicate_add (2 * k + if addOne then 1 else 0) 2, List.append_assoc]; rfl
 
-private def finish (first : List Bool) (second : List (M.Γ M.k₁)) :
-    EvalsToInTime (stepper M eIn eOut)
-      (returned M (Extra Slot) (saved [] first.reverse [] []) true (ret true) second)
-      (some (haltList (machine M eIn eOut) (delimit first ++ second.map eOut)))
-      (1 + (first.length + 1 + (1 + (second.length + 1 + (second.length + 1))))) := by
-  let f := stepper M eIn eOut
-  let rawSecond := second.map eOut
-  have transfer := MachinePairTransfer.run (A := Bank M Slot)
-    (src := Sum.inl M.k₁) (dst := Sum.inr 2) Sum.inl_ne_inr eOut id none
-    (.inr 5) (.inr 6) (code M eIn eOut) rfl M.initialState
-    (pack (emptyLocal M) (saved [] first.reverse [] [])) second []
-  have h₅ : (flip Option.bind f)^[second.length + 1]
-      (some (returned M (Extra Slot) (saved [] first.reverse [] []) true (ret true) second)) =
-      some (external M eIn eOut 6 (emptyLocal M) [] first.reverse rawSecond.reverse []) := by
-    have start : returned M (Extra Slot) (saved [] first.reverse [] []) true (ret true) second =
-        atLabel (Sum.inr 5 : Label M Phase) M.initialState
-          (place (A := Bank M Slot) (.inl M.k₁) (.inr 2)
-            (pack (emptyLocal M) (saved [] first.reverse [] [])) second []) := by
-      change atLabel (Sum.inr 5 : Label M Phase) M.initialState
-        (pack (haltList M second).stk (saved [] first.reverse [] [])) = _
-      rw (config := { transparency := .default })
-        [haltList_stacks, only_eq_update, place, left_update, right_update, saved_2]
+lemma evals_bin2u (gIdx : Bool) :
+    ∀ (bits : List Bool) (acc : ℕ) (m : Mem),
+      m.tmp = bits → m.uN = List.replicate acc true → m.tmp2 = [] →
+      Nonempty (EvalsToInTime machine.step (cfg (.bin2uPop gIdx) m.toStk)
+        (some (cfg (.mkN gIdx) { m with tmp := [], uN := List.replicate (fromBitsRev acc bits) true }.toStk))
+        ((bits.length + 1) * (3 * fromBitsRev acc bits + 4))) := by
+  intro bits
+  induction bits with
+  | nil =>
+    intro acc m htmp huN htmp2
+    have hstep : machine.step (cfg (.bin2uPop gIdx) m.toStk) = some (cfg (.mkN gIdx) m.toStk) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, htmp]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by simp [fromBitsRev])) ?_⟩
+    congr 1; funext t; cases t <;> simp [fromBitsRev, htmp, huN]
+  | cons b t ih =>
+    intro acc m htmp huN htmp2
+    have hstep : machine.step (cfg (.bin2uPop gIdx) m.toStk) =
+        some (cfg (.bin2uDbl1 gIdx b) { m with tmp := t }.toStk) := by
+      rw [step_cfg]; cases b <;> (simp [program, more, jump, TM2.stepAux, htmp]; rfl)
+    obtain ⟨hd1⟩ := evals_bin2uDbl1 gIdx b acc { m with tmp := t } huN
+    set acc' := 2 * acc + if b then 1 else 0
+    have hd1' : EvalsToInTime machine.step (cfg (.bin2uDbl1 gIdx b) { m with tmp := t }.toStk)
+        (some (cfg (.bin2uDbl2 gIdx) { m with tmp := t, uN := [], tmp2 := List.replicate acc' true }.toStk))
+        (acc + 1) := by
+      refine evalsCast hd1 ?_; congr 1; funext k; cases k <;> simp [acc', htmp2]
+    obtain ⟨hd2⟩ := evals_moveLoop (self := .bin2uDbl2 gIdx) (next := .bin2uPop gIdx)
+      (kSrc := .tmp2) (kDst := .uN) (by decide) rfl (List.replicate acc' true)
+      { m with tmp := t, uN := [], tmp2 := List.replicate acc' true }.toStk rfl
+    have hd2' : EvalsToInTime machine.step
+        (cfg (.bin2uDbl2 gIdx) { m with tmp := t, uN := [], tmp2 := List.replicate acc' true }.toStk)
+        (some (cfg (.bin2uPop gIdx) { m with tmp := t, uN := List.replicate acc' true, tmp2 := [] }.toStk))
+        (acc' + 1) := by
+      refine evalsCast (evalsMono hd2 (by simp)) ?_
+      congr 1; funext k; cases k <;> simp
+    obtain ⟨hrest⟩ := ih acc' { m with tmp := t, uN := List.replicate acc' true, tmp2 := [] } rfl rfl rfl
+    have hacc_le : ∀ (cs : List Bool) (a : ℕ), a ≤ fromBitsRev a cs := by
+      intro cs
+      induction cs with
+      | nil => intro a; exact le_rfl
+      | cons c cs ihc =>
+        intro a
+        have h1 : a ≤ 2 * a + if c then 1 else 0 := by omega
+        exact le_trans h1 (ihc _)
+    have htot := evalsTrans (evalsStep machine.step hstep) (evalsTrans hd1' (evalsTrans hd2' hrest))
+    refine ⟨evalsCast (evalsMono htot ?_) ?_⟩
+    · simp only [fromBitsRev, List.length_cons]
+      have hmul : (t.length + 1 + 1) * (3 * fromBitsRev acc' t + 4) =
+          (t.length + 1) * (3 * fromBitsRev acc' t + 4) + (3 * fromBitsRev acc' t + 4) := by ring
+      have hacc1 : acc ≤ acc' := by dsimp [acc']; omega
+      have hacc2 : acc' ≤ fromBitsRev acc' t := hacc_le t acc'
+      change 1 + (acc + 1 + (acc' + 1 + (t.length + 1) * (3 * fromBitsRev acc' t + 4))) ≤
+        (t.length + 1 + 1) * (3 * fromBitsRev acc' t + 4)
+      omega
+    · congr 1; funext k; cases k <;> simp [fromBitsRev, acc', htmp2]
+
+lemma evals_mkN_loop (gIdx : Bool) :
+    ∀ (k : ℕ) (m : Mem), m.uN = List.replicate k true →
+      Nonempty (EvalsToInTime machine.step (cfg (.mkN gIdx) m.toStk)
+        (some (cfg (.mkNRest gIdx)
+          { m with uN := [], tmp2 := List.replicate k true ++ m.tmp2,
+                   tmp := List.replicate (64 * k + 126) true ++ m.tmp }.toStk))
+        (k + 1)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro m hm
+    have hstep : machine.step (cfg (.mkN gIdx) m.toStk) =
+        some (cfg (.mkNRest gIdx) { m with uN := [], tmp := List.replicate 126 true ++ m.tmp }.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+        List.head?_nil, Option.isSome_none, id_eq, cond_false, stepAux_pushTrues, update_tmp]
       rfl
-    have stop : place (A := Bank M Slot) (.inl M.k₁) (.inr 2)
-        (pack (emptyLocal M) (saved [] first.reverse [] [])) [] rawSecond.reverse =
-        pack (emptyLocal M) (saved [] first.reverse rawSecond.reverse []) := by
-      rw (config := { transparency := .default })
-        [place, left_update, right_update, saved_2, update_eq_self]
-    have map : (second.reverse.flatMap fun a =>
-        word (A := Bank M Slot) (dst := Sum.inr 2) id none (eOut a)) = rawSecond.reverse := by
-      change (second.reverse.flatMap fun a => [eOut a]) = (second.map eOut).reverse
-      rw [foldMap, List.map_reverse]
-    rw (config := { transparency := .default }) [← start, map, List.append_nil, stop] at transfer
-    exact transfer
-  have dump := MachinePairTransfer.run (A := Bank M Slot)
-    (src := Sum.inr 2) (dst := Sum.inr 3) (slots_ne M (by decide)) id id none (.inr 6) (.inr 7)
-    (code M eIn eOut) rfl M.initialState (pack (emptyLocal M) (saved [] first.reverse [] []))
-    rawSecond.reverse []
-  have h₆ : (flip Option.bind f)^[second.length + 1]
-      (some (external M eIn eOut 6 (emptyLocal M) [] first.reverse rawSecond.reverse [])) =
-      some (external M eIn eOut 7 (emptyLocal M) [] first.reverse [] rawSecond) := by
-    simp only [place] at dump
-    repeat rw (config := { transparency := .default }) [right_update] at dump
-    rw (config := { transparency := .default })
-      [foldBool M 3, List.append_nil, List.reverse_reverse, List.length_reverse,
-       saved_2, saved_3, saved_2, saved_3] at dump
-    rw (config := { transparency := .default }) [show rawSecond.length = second.length from List.length_map _] at dump
-    exact dump
-  have frame := MachinePairTransfer.run (A := Bank M Slot)
-    (src := Sum.inr 1) (dst := Sum.inr 3) (slots_ne M (by decide)) id id (some true) (.inr 8) (.inr 9)
-    (code M eIn eOut) rfl M.initialState (pack (emptyLocal M) (saved [] [] [] []))
-    first.reverse (false :: rawSecond)
-  have h₈ : (flip Option.bind f)^[first.length + 1]
-      (some (external M eIn eOut 8 (emptyLocal M) [] first.reverse [] (false :: rawSecond))) =
-      some (external M eIn eOut 9 (emptyLocal M) [] [] [] (delimit first ++ rawSecond)) := by
-    have map : (first.reverse.reverse.flatMap (fun a =>
-        word (A := Bank M Slot) (dst := Sum.inr 3) id (some true) (id a)) : List Bool) ++ false :: rawSecond =
-        delimit first ++ rawSecond := by
-      rw [List.reverse_reverse]
-      exact frame_append first rawSecond
-    simp only [place] at frame
-    repeat rw (config := { transparency := .default }) [right_update] at frame
-    rw (config := { transparency := .default })
-      [map, List.length_reverse, saved_1, saved_3, saved_1, saved_3] at frame
-    exact frame
-  have h₇ := terminator_step M eIn eOut first.reverse rawSecond
-  have h₉ := stop_step M eIn eOut (delimit first ++ rawSecond)
-  exact EvalsToInTime.trans _ _ _ _ _ _
-    (EvalsToInTime.trans _ _ _ _ _ _
-      (EvalsToInTime.trans _ _ _ _ _ _
-        (EvalsToInTime.trans _ _ _ _ _ _ (timed _ _ _ _ h₅) (timed _ _ _ _ h₆))
-        (timed _ 1 _ _ h₇))
-      (timed _ _ _ _ h₈))
-    (timed _ 1 _ _ h₉)
+    exact ⟨evalsStep machine.step hstep⟩
+  | succ k ih =>
+    intro m hm
+    let m' : Mem := { m with uN := List.replicate k true, tmp2 := true :: m.tmp2,
+                             tmp := List.replicate 64 true ++ m.tmp }
+    have hstep : machine.step (cfg (.mkN gIdx) m.toStk) = some (cfg (.mkN gIdx) m'.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_succ,
+        List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, update_uN, update_tmp2,
+        stepAux_pushTrues, update_tmp]
+      rfl
+    obtain ⟨hrest⟩ := ih m' rfl
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext t; cases t <;> try rfl
+    · simp only [Mem.toStk, m', ← List.append_assoc, List.replicate_append_replicate]
+      have h64 : 64 * k + 126 + 64 = 64 * (k + 1) + 126 := by omega
+      rw [h64]
+    · simp only [Mem.toStk, m', List.replicate_succ', List.append_assoc]; rfl
 
-private def callBoth (xs ys : List Bool) (us vs : List (M.Γ M.k₁))
-    (s t : ℕ) (first : TM2OutputsInTime M (xs.map eIn.symm) (some us) s)
-    (second : TM2OutputsInTime M (ys.map eIn.symm) (some vs) t) :
-    EvalsToInTime (stepper M eIn eOut)
-      (entering M (Extra Slot) (saved [] [] ys.reverse []) false (ret false) (xs.map eIn.symm))
-      (some (returned M (Extra Slot) (saved [] (us.map eOut).reverse [] []) true (ret true) vs))
-      (t + ((ys.length + 1 + (us.length + 1)) + s)) := by
-  have run := MachinePairMapCalls.run_pair M eIn eOut (E := Slot) 1 2 (by decide) ret
-    4 (caller M eIn eOut) rfl rfl (saved [] [] ys.reverse []) (ys₂ := vs) (t₂ := t) first
-  have call := run (by
-    change TM2OutputsInTime M (ys.reverse.reverse.map eIn.symm) (some vs) t
-    rw [List.reverse_reverse]
-    exact second)
-  have h₁ : (saved [] [] ys.reverse []) 1 = [] := rfl
-  have h₂ : (saved [] [] ys.reverse []) 2 = ys.reverse := rfl
-  rw (config := { transparency := .default })
-    [h₁, List.append_nil, List.map_reverse, saved_1, saved_2, h₂, List.length_reverse] at call
-  exact call
+lemma evals_mkN (gIdx : Bool) (n : ℕ) (m : Mem) (huN : m.uN = List.replicate n true)
+    (htmp : m.tmp = []) (htmp2 : m.tmp2 = []) :
+    Nonempty (EvalsToInTime machine.step (cfg (.mkN gIdx) m.toStk)
+      (some (cfg (.encNCheck gIdx)
+        { m with uN := List.replicate n true, tmp := List.replicate (fullSize n) true, tmp2 := [] }.toStk))
+      (2 * n + 2)) := by
+  obtain ⟨h1⟩ := evals_mkN_loop gIdx n m huN
+  obtain ⟨h2⟩ := evals_moveLoop (self := .mkNRest gIdx) (next := .encNCheck gIdx)
+    (kSrc := .tmp2) (kDst := .uN) (by decide) rfl (List.replicate n true)
+    { m with uN := [], tmp2 := List.replicate n true ++ m.tmp2,
+             tmp := List.replicate (64 * n + 126) true ++ m.tmp }.toStk (by simp [htmp2])
+  refine ⟨evalsCast (evalsMono (evalsTrans h1 h2) (by simp; omega)) ?_⟩
+  congr 1; funext t; cases t <;> simp [htmp, htmp2, fullSize]
 
-/-- From an encoded pair, run the transformer on both independent words,
-then produce both transformed words in exactly the official pair framing. -/
-noncomputable def outputs (xs ys : List Bool) (us vs : List (M.Γ M.k₁))
-    (s t : ℕ) (first : TM2OutputsInTime M (xs.map eIn.symm) (some us) s)
-    (second : TM2OutputsInTime M (ys.map eIn.symm) (some vs) t) :
-    TM2OutputsInTime (machine M eIn eOut) (delimit xs ++ ys)
-      (some (delimit (us.map eOut) ++ vs.map eOut))
-      (2*xs.length + 2*ys.length + 2*us.length + 2*vs.length + s + t + 10) := by
-  have run := EvalsToInTime.trans (stepper M eIn eOut) _ _ _ _ _
-    (EvalsToInTime.trans (stepper M eIn eOut) _ _ _ _ _
-      (prepare M eIn eOut xs ys) (callBoth M eIn eOut xs ys us vs s t first second))
-    (finish M eIn eOut (us.map eOut) vs)
-  refine ⟨run.toEvalsTo, run.steps_le_m.trans ?_⟩
-  simp only [List.length_map]
+lemma evals_encNDiv (gIdx : Bool) :
+    ∀ (k : ℕ) (m : Mem), m.tmp = List.replicate k true →
+      Nonempty (EvalsToInTime machine.step (cfg (.encNDiv gIdx) m.toStk)
+        (some (cfg (.encNRest gIdx)
+          { m with tmp := [], tmp2 := List.replicate (k / 2) true ++ m.tmp2,
+                   outRev := (emitBits (!gIdx) [true, decide (k % 2 = 1)]).reverse ++ m.outRev }.toStk))
+        (k / 2 + 1)) := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    rcases k with _ | _ | k
+    · intro m hm
+      have hstep : machine.step (cfg (.encNDiv gIdx) m.toStk) =
+          some (cfg (.encNRest gIdx)
+            { m with tmp := [],
+                     outRev := (emitBits (!gIdx) [false]).reverse ++ ((emitBits (!gIdx) [true]).reverse ++ m.outRev) }.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+          List.head?_nil, Option.isSome_none, cond_false,
+          stepAux_pushOut, update_outRev]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext t; cases t <;> try simp [hm]
+      simp only [Mem.toStk, ← List.append_assoc, ← List.reverse_append, ← emitBits_append]; rfl
+    · intro m hm
+      have hstep : machine.step (cfg (.encNDiv gIdx) m.toStk) =
+          some (cfg (.encNRest gIdx)
+            { m with tmp := [],
+                     outRev := (emitBits (!gIdx) [true]).reverse ++ ((emitBits (!gIdx) [true]).reverse ++ m.outRev) }.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_one,
+          List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, update_tmp,
+          List.head?_nil, Option.isSome_none, Bool.false_eq_true,
+          stepAux_pushOut, update_outRev]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext t; cases t <;> try simp [hm]
+      simp only [Mem.toStk, ← List.append_assoc, ← List.reverse_append, ← emitBits_append]; rfl
+    · intro m hm
+      let m' : Mem := { m with tmp := List.replicate k true, tmp2 := true :: m.tmp2 }
+      have hstep : machine.step (cfg (.encNDiv gIdx) m.toStk) =
+          some (cfg (.encNDiv gIdx) m'.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_succ,
+          List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, update_tmp, update_tmp2]
+        rfl
+      obtain ⟨hrest⟩ := ih k (by omega) m' rfl
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+      congr 1; funext t; cases t <;> try rfl
+      · simp only [Mem.toStk]
+        have h1 : (k + 2) / 2 = k / 2 + 1 := by omega
+        rw [h1, List.replicate_succ', List.append_assoc]; rfl
+      · simp only [Mem.toStk]
+        have h2 : (k + 2) % 2 = k % 2 := by omega
+        rw [h2]
+
+lemma evals_encN (gIdx : Bool) :
+    ∀ (k : ℕ) (m : Mem), m.tmp = List.replicate k true → m.tmp2 = [] →
+      Nonempty (EvalsToInTime machine.step (cfg (.encNCheck gIdx) m.toStk)
+        (some (cfg (.blkInit gIdx ⟨0, by omega⟩)
+          { m with tmp := [], tmp2 := [],
+                   outRev := (emitBits (!gIdx) (delimit (Computability.encodeNat k))).reverse ++ m.outRev }.toStk))
+        (6 * k + 1)) := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    intro m htmp htmp2
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · have hstep : machine.step (cfg (.encNCheck gIdx) m.toStk) =
+          some (cfg (.blkInit gIdx ⟨0, by omega⟩)
+            { m with outRev := (emitBits (!gIdx) [false]).reverse ++ m.outRev }.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, htmp, List.replicate_zero,
+          List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, stepAux_pushOut, update_outRev]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext t; cases t <;> simp [htmp, htmp2, encodeNat_zero, delimit]
+    · have h1 : machine.step (cfg (.encNCheck gIdx) m.toStk) = some (cfg (.encNDiv gIdx) m.toStk) := by
+        rw [step_cfg]
+        have hne : (List.replicate k true).head?.isSome = true := by
+          cases k with | zero => omega | succ k => simp
+        simp [program, more, jump, TM2.stepAux, htmp, hne]; rfl
+      obtain ⟨h2⟩ := evals_encNDiv gIdx k m htmp
+      let m2 : Mem := { m with tmp := [], tmp2 := List.replicate (k / 2) true ++ m.tmp2,
+                               outRev := (emitBits (!gIdx) [true, decide (k % 2 = 1)]).reverse ++ m.outRev }
+      obtain ⟨h3⟩ := evals_moveLoop (self := .encNRest gIdx) (next := .encNCheck gIdx)
+        (kSrc := .tmp2) (kDst := .tmp) (by decide) rfl (List.replicate (k / 2) true) m2.toStk
+        (by simp [m2, htmp2])
+      let m3 : Mem := { m with tmp := List.replicate (k / 2) true, tmp2 := [],
+                               outRev := (emitBits (!gIdx) [true, decide (k % 2 = 1)]).reverse ++ m.outRev }
+      have h3' : EvalsToInTime machine.step (cfg (.encNRest gIdx) m2.toStk)
+          (some (cfg (.encNCheck gIdx) m3.toStk)) (k / 2 + 1) := by
+        refine evalsCast (evalsMono h3 (by simp)) ?_
+        congr 1; funext t; cases t <;> simp [m2, m3, htmp2]
+      obtain ⟨h4⟩ := ih (k / 2) (Nat.div_lt_self hk (by omega)) m3 rfl rfl
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step h1) (evalsTrans h2 (evalsTrans h3' h4))) (by omega)) ?_⟩
+      congr 1; funext t; cases t <;> try rfl
+      simp only [Mem.toStk, m3, ← List.append_assoc, ← List.reverse_append, ← emitBits_append]
+      rw [encodeNat_pos hk, delimit]; rfl
+
+lemma evals_seg_lin_loop (gIdx : Bool) (b : Fin 10) (k : Fin 8) (a c : ℕ) (bit : Bool)
+    (hseg : (blkSegs b)[k.val]? = some (.lin a c bit)) :
+    ∀ (t : ℕ) (m : Mem), m.uN = List.replicate t true →
+      Nonempty (EvalsToInTime machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk)
+        (some (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+          { m with uN := [], tmp := List.replicate t true ++ m.tmp,
+                   outRev := (emitBits (!gIdx) (List.replicate (a * t + c) bit)).reverse ++ m.outRev }.toStk))
+        (t + 1)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro m hm
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+          { m with outRev := (emitBits (!gIdx) (List.replicate c bit)).reverse ++ m.outRev }.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+        List.replicate_zero, List.head?_nil, Option.isSome_none, Bool.false_eq_true,
+        ↓reduceIte, stepAux_pushRep, update_outRev]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [hm]
+  | succ t ih =>
+    intro m hm
+    let m' : Mem := { m with uN := List.replicate t true, tmp := true :: m.tmp,
+                             outRev := (emitBits (!gIdx) (List.replicate a bit)).reverse ++ m.outRev }
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨0, by omega⟩) m'.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+        List.replicate_succ, List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons,
+        update_uN, update_tmp, stepAux_pushRep, update_outRev]
+      rfl
+    obtain ⟨hrest⟩ := ih m' rfl
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> try rfl
+    · simp only [Mem.toStk, m', List.replicate_succ', List.append_assoc]; rfl
+    · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+        List.replicate_append_replicate]
+      have hmul : a + (a * t + c) = a * (t + 1) + c := by ring
+      rw [hmul]
+
+lemma evals_seg_diag_loop (gIdx : Bool) (b : Fin 10) (k : Fin 8) (isAft : Bool)
+    (hseg : (blkSegs b)[k.val]? = some .diag) :
+    ∀ (t : ℕ) (m : Mem), (if isAft then m.iAft else m.iBef) = List.replicate t true →
+      Nonempty (EvalsToInTime machine.step
+        (cfg (.segStep gIdx b k (if isAft then ⟨2, by omega⟩ else ⟨0, by omega⟩)) m.toStk)
+        (some (cfg (.segStep gIdx b k (if isAft then ⟨3, by omega⟩ else ⟨1, by omega⟩))
+          (if isAft then
+            { m with iAft := [], tmp := List.replicate t true ++ m.tmp,
+                     outRev := (emitBits (!gIdx) (List.replicate t true)).reverse ++ m.outRev }
+           else
+            { m with iBef := [], tmp := List.replicate t true ++ m.tmp,
+                     outRev := (emitBits (!gIdx) (List.replicate t true ++ [false])).reverse ++ m.outRev }).toStk))
+        (t + 1)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro m hm
+    cases isAft
+    · simp only [Bool.false_eq_true, ↓reduceIte] at hm ⊢
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+            { m with outRev := (emitBits (!gIdx) [false]).reverse ++ m.outRev }.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+          List.replicate_zero, List.head?_nil, Option.isSome_none, Bool.false_eq_true,
+          ↓reduceIte, stepAux_pushOut, update_outRev]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hm]
+    · simp only [↓reduceIte] at hm ⊢
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨2, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨3, by omega⟩) m.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+          List.replicate_zero, List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hm, emitBits_nil]
+  | succ t ih =>
+    intro m hm
+    cases isAft
+    · simp only [Bool.false_eq_true, ↓reduceIte] at hm ⊢
+      let m' : Mem := { m with iBef := List.replicate t true, tmp := true :: m.tmp,
+                               outRev := (emitBits (!gIdx) [true]).reverse ++ m.outRev }
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨0, by omega⟩) m'.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+          List.replicate_succ, List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons,
+          update_iBef, update_tmp, stepAux_pushOut, update_outRev]
+        rfl
+      obtain ⟨hrest⟩ := ih m' rfl
+      simp only [Bool.false_eq_true, ↓reduceIte] at hrest
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> try rfl
+      · simp only [Mem.toStk, m', List.replicate_succ', List.append_assoc]; rfl
+      · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+          List.replicate_succ, List.cons_append, List.nil_append]
+    · simp only [↓reduceIte] at hm ⊢
+      let m' : Mem := { m with iAft := List.replicate t true, tmp := true :: m.tmp,
+                               outRev := (emitBits (!gIdx) [true]).reverse ++ m.outRev }
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨2, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨2, by omega⟩) m'.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+          List.replicate_succ, List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons,
+          update_iAft, update_tmp, stepAux_pushOut, update_outRev]
+        rfl
+      obtain ⟨hrest⟩ := ih m' rfl
+      simp only [↓reduceIte] at hrest
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> try rfl
+      · simp only [Mem.toStk, m', List.replicate_succ', List.append_assoc]; rfl
+      · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+          List.replicate_succ, List.cons_append, List.nil_append]
+
+lemma evals_seg_matRaw_loop (gIdx : Bool) (b : Fin 10) (k : Fin 8)
+    (hseg : (blkSegs b)[k.val]? = some .matRaw) :
+    ∀ (xs : List Bool) (m : Mem), m.rowFwd = xs →
+      Nonempty (EvalsToInTime machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk)
+        (some (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+          { m with rowFwd := [], rowTmp := xs.reverse ++ m.rowTmp,
+                   outRev := (emitBits (!gIdx) xs).reverse ++ m.outRev }.toStk))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro m hm
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨1, by omega⟩) m.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+        List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [hm, emitBits_nil]
+  | cons x t ih =>
+    intro m hm
+    let m' : Mem := { m with rowFwd := t, rowTmp := x :: m.rowTmp,
+                             outRev := (emitBits (!gIdx) [x]).reverse ++ m.outRev }
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨0, by omega⟩) m'.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hm,
+        List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, Option.getD_some,
+        id_eq, update_rowFwd, update_rowTmp, stepAux_pushOut, update_outRev]
+      rfl
+    obtain ⟨hrest⟩ := ih m' rfl
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> try rfl
+    · simp only [Mem.toStk, m', List.reverse_cons, List.append_assoc]; rfl
+    · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+        List.cons_append, List.nil_append]
+
+lemma evals_seg_matNeg_loop (gIdx : Bool) (b : Fin 10) (k : Fin 8) (isAft : Bool)
+    (hseg : (blkSegs b)[k.val]? = some .matNeg) :
+    ∀ (xs rest : List Bool) (m : Mem),
+      (if isAft then m.iAft else m.iBef) = List.replicate xs.length true →
+      m.rowFwd = xs ++ rest →
+      Nonempty (EvalsToInTime machine.step
+        (cfg (.segStep gIdx b k (if isAft then ⟨2, by omega⟩ else ⟨0, by omega⟩)) m.toStk)
+        (some (cfg (.segStep gIdx b k (if isAft then ⟨3, by omega⟩ else ⟨1, by omega⟩))
+          (if isAft then
+            { m with iAft := [], tmp := List.replicate xs.length true ++ m.tmp,
+                     rowFwd := rest, rowTmp := xs.reverse ++ m.rowTmp,
+                     outRev := (emitBits (!gIdx) (xs.map (!·))).reverse ++ m.outRev }
+           else
+            { m with iBef := [], tmp := List.replicate xs.length true ++ m.tmp,
+                     rowFwd := rest, rowTmp := xs.reverse ++ m.rowTmp,
+                     outRev := (emitBits (!gIdx) (xs.map (!·))).reverse ++ m.outRev }).toStk))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro rest m hcnt hrow
+    cases isAft
+    · simp only [Bool.false_eq_true, ↓reduceIte, List.length_nil, List.replicate_zero,
+        List.nil_append, List.reverse_nil, List.map_nil, emitBits_nil] at hcnt hrow ⊢
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨1, by omega⟩) m.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hcnt,
+          List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hcnt, hrow]
+    · simp only [↓reduceIte, List.length_nil, List.replicate_zero,
+        List.nil_append, List.reverse_nil, List.map_nil, emitBits_nil] at hcnt hrow ⊢
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨2, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨3, by omega⟩) m.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hcnt,
+          List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+        rfl
+      refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hcnt, hrow]
+  | cons x t ih =>
+    intro rest m hcnt hrow
+    cases isAft
+    · simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons, List.replicate_succ,
+        List.cons_append] at hcnt hrow ⊢
+      let m' : Mem := { m with iBef := List.replicate t.length true, tmp := true :: m.tmp,
+                               rowFwd := t ++ rest, rowTmp := x :: m.rowTmp,
+                               outRev := (emitBits (!gIdx) [!x]).reverse ++ m.outRev }
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨0, by omega⟩) m'.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hcnt, hrow,
+          List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, Option.getD_some,
+          id_eq, update_iBef, update_tmp, update_rowFwd, update_rowTmp, stepAux_pushOut, update_outRev]
+        rfl
+      obtain ⟨hrest⟩ := ih rest m' rfl rfl
+      simp only [Bool.false_eq_true, ↓reduceIte] at hrest
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> try rfl
+      · simp only [Mem.toStk, m', List.reverse_cons, List.append_assoc]; rfl
+      · simp only [Mem.toStk, m']
+        rw [← List.singleton_append, ← List.append_assoc, ← List.replicate_succ', List.replicate_succ, List.cons_append]
+      · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+          List.map_cons, List.cons_append, List.nil_append]
+    · simp only [↓reduceIte, List.length_cons, List.replicate_succ, List.cons_append] at hcnt hrow ⊢
+      let m' : Mem := { m with iAft := List.replicate t.length true, tmp := true :: m.tmp,
+                               rowFwd := t ++ rest, rowTmp := x :: m.rowTmp,
+                               outRev := (emitBits (!gIdx) [!x]).reverse ++ m.outRev }
+      have hstep : machine.step (cfg (.segStep gIdx b k ⟨2, by omega⟩) m.toStk) =
+          some (cfg (.segStep gIdx b k ⟨2, by omega⟩) m'.toStk) := by
+        rw [step_cfg]
+        simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, hcnt, hrow,
+          List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, Option.getD_some,
+          id_eq, update_iAft, update_tmp, update_rowFwd, update_rowTmp, stepAux_pushOut, update_outRev]
+        rfl
+      obtain ⟨hrest⟩ := ih rest m' rfl rfl
+      simp only [↓reduceIte] at hrest
+      refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> try rfl
+      · simp only [Mem.toStk, m', List.reverse_cons, List.append_assoc]; rfl
+      · simp only [Mem.toStk, m']
+        rw [← List.singleton_append, ← List.append_assoc, ← List.replicate_succ', List.replicate_succ, List.cons_append]
+      · simp only [Mem.toStk, m', ← List.append_assoc, ← List.reverse_append, ← emitBits_append,
+          List.map_cons, List.cons_append, List.nil_append]
+
+lemma evals_seg_matNeg_mid (gIdx : Bool) (b : Fin 10) (k : Fin 8)
+    (hseg : (blkSegs b)[k.val]? = some .matNeg) :
+    ∀ (t : ℕ) (mid : Bool) (rest : List Bool) (m : Mem),
+      m.tmp = List.replicate t true → m.rowFwd = mid :: rest →
+      Nonempty (EvalsToInTime machine.step (cfg (.segStep gIdx b k ⟨1, by omega⟩) m.toStk)
+        (some (cfg (.segStep gIdx b k ⟨2, by omega⟩)
+          { m with tmp := [], iBef := List.replicate t true ++ m.iBef,
+                   rowFwd := rest, rowTmp := mid :: m.rowTmp,
+                   outRev := (emitBits (!gIdx) [false]).reverse ++ m.outRev }.toStk))
+        (t + 1)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro mid rest m htmp hrow
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨1, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨2, by omega⟩)
+          { m with rowFwd := rest, rowTmp := mid :: m.rowTmp,
+                   outRev := (emitBits (!gIdx) [false]).reverse ++ m.outRev }.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, htmp, hrow,
+        List.replicate_zero, List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+        List.head?_cons, List.tail_cons, Option.getD_some, id_eq, update_rowFwd, update_rowTmp,
+        stepAux_pushOut, update_outRev]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [htmp]
+  | succ t ih =>
+    intro mid rest m htmp hrow
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨1, by omega⟩) m.toStk) =
+        some (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+          { m with tmp := List.replicate t true, iBef := true :: m.iBef }.toStk) := by
+      rw [step_cfg]
+      simp only [program, segProgram, hseg, more, jump, TM2.stepAux, Mem.toStk, htmp,
+        List.replicate_succ, List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons,
+        Option.getD_some, id_eq, update_tmp, update_iBef]
+      rfl
+    obtain ⟨hrest⟩ := ih mid rest { m with tmp := List.replicate t true, iBef := true :: m.iBef } rfl hrow
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> try rfl
+    simp only [Mem.toStk, List.replicate_succ', List.append_assoc]; rfl
+
+lemma evals_seg (gIdx : Bool) (b : Fin 10) (k : Fin 8) (n i aft : ℕ) (row : List Bool) (m : Mem)
+    (huN : m.uN = List.replicate n true)
+    (hiBef : m.iBef = List.replicate i true)
+    (hiAft : m.iAft = List.replicate aft true)
+    (hrowFwd : m.rowFwd = row)
+    (hrowTmp : m.rowTmp = [])
+    (htmp : m.tmp = [])
+    (hrowLen : (blkSegs b)[k.val]? = some .matNeg → row.length = i + 1 + aft) :
+    Nonempty (EvalsToInTime machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk)
+      (some (cfg (match (blkSegs b)[k.val]? with | none => .rowEnd gIdx b | some _ => nextSeg gIdx b k)
+        { m with outRev := (match (blkSegs b)[k.val]? with
+          | none => m.outRev
+          | some s => (emitBits (!gIdx) (evalSeg n i aft row s)).reverse ++ m.outRev) }.toStk))
+      (2 * n + 2 * i + 2 * aft + 2 * row.length + 10)) := by
+  cases hseg : (blkSegs b)[k.val]? with
+  | none =>
+    have hstep : machine.step (cfg (.segStep gIdx b k ⟨0, by omega⟩) m.toStk) =
+        some (cfg (.rowEnd gIdx b) m.toStk) := by
+      rw [step_cfg]; simp [program, segProgram, hseg, jump, TM2.stepAux]; rfl
+    exact ⟨evalsMono (evalsStep machine.step hstep) (by omega)⟩
+  | some s =>
+    cases s with
+    | lin a c bit =>
+      obtain ⟨h1⟩ := evals_seg_lin_loop gIdx b k a c bit hseg n m huN
+      obtain ⟨h2⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨1, by omega⟩) (next := nextSeg gIdx b k)
+        (kSrc := .tmp) (kDst := .uN) (by decide) (by simp [program, segProgram, hseg])
+        (List.replicate n true)
+        { m with uN := [], tmp := List.replicate n true ++ m.tmp,
+                 outRev := (emitBits (!gIdx) (List.replicate (a * n + c) bit)).reverse ++ m.outRev }.toStk
+        (by simp [htmp])
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 h2) (by simp; omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [evalSeg, huN, htmp]
+    | diag =>
+      obtain ⟨h1⟩ := evals_seg_diag_loop gIdx b k false hseg i m hiBef
+      simp only [Bool.false_eq_true, ↓reduceIte] at h1
+      obtain ⟨h2⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨1, by omega⟩)
+        (next := .segStep gIdx b k ⟨2, by omega⟩) (kSrc := .tmp) (kDst := .iBef)
+        (by decide) (by simp [program, segProgram, hseg]) (List.replicate i true)
+        { m with iBef := [], tmp := List.replicate i true ++ m.tmp,
+                 outRev := (emitBits (!gIdx) (List.replicate i true ++ [false])).reverse ++ m.outRev }.toStk
+        (by simp [htmp])
+      have h2' : EvalsToInTime machine.step
+          (cfg (.segStep gIdx b k ⟨1, by omega⟩)
+            { m with iBef := [], tmp := List.replicate i true ++ m.tmp,
+                     outRev := (emitBits (!gIdx) (List.replicate i true ++ [false])).reverse ++ m.outRev }.toStk)
+          (some (cfg (.segStep gIdx b k ⟨2, by omega⟩)
+            { m with iBef := List.replicate i true, tmp := [],
+                     outRev := (emitBits (!gIdx) (List.replicate i true ++ [false])).reverse ++ m.outRev }.toStk))
+          (i + 1) := by
+        refine evalsCast (evalsMono h2 (by simp)) ?_
+        congr 1; funext tp; cases tp <;> simp [htmp]
+      obtain ⟨h3⟩ := evals_seg_diag_loop gIdx b k true hseg aft
+        { m with iBef := List.replicate i true, tmp := [],
+                 outRev := (emitBits (!gIdx) (List.replicate i true ++ [false])).reverse ++ m.outRev } hiAft
+      simp only [↓reduceIte] at h3
+      obtain ⟨h4⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨3, by omega⟩) (next := nextSeg gIdx b k)
+        (kSrc := .tmp) (kDst := .iAft) (by decide) (by simp [program, segProgram, hseg])
+        (List.replicate aft true)
+        { m with iBef := List.replicate i true, iAft := [], tmp := List.replicate aft true ++ [],
+                 outRev := (emitBits (!gIdx) (List.replicate aft true)).reverse ++
+                   ((emitBits (!gIdx) (List.replicate i true ++ [false])).reverse ++ m.outRev) }.toStk
+        (by simp)
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 (evalsTrans h2' (evalsTrans h3 h4))) (by simp; omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> try simp [hiBef, hiAft, htmp]
+      simp only [Mem.toStk, evalSeg, ← List.append_assoc, ← List.reverse_append, ← emitBits_append]
+    | matRaw =>
+      obtain ⟨h1⟩ := evals_seg_matRaw_loop gIdx b k hseg row m hrowFwd
+      obtain ⟨h2⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨1, by omega⟩) (next := nextSeg gIdx b k)
+        (kSrc := .rowTmp) (kDst := .rowFwd) (by decide) (by simp [program, segProgram, hseg])
+        row.reverse
+        { m with rowFwd := [], rowTmp := row.reverse ++ m.rowTmp,
+                 outRev := (emitBits (!gIdx) row).reverse ++ m.outRev }.toStk
+        (by simp [hrowTmp])
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 h2) (by simp; omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [evalSeg, hrowFwd, hrowTmp]
+    | matNeg =>
+      have hlen := hrowLen hseg
+      have hiLt : i < row.length := by omega
+      let mid : Bool := row[i]'hiLt
+      have hsplit : row = row.take i ++ (mid :: row.drop (i + 1)) := by
+        have h1 := List.take_append_drop i row
+        have h2 : row.drop i = mid :: row.drop (i + 1) := List.drop_eq_getElem_cons hiLt
+        rw [h2] at h1; exact h1.symm
+      have htakeLen : (row.take i).length = i := by simp; omega
+      have hdropLen : (row.drop (i + 1)).length = aft := by simp; omega
+      obtain ⟨h1⟩ := evals_seg_matNeg_loop gIdx b k false hseg (row.take i) (mid :: row.drop (i + 1)) m
+        (by simp [hiBef, htakeLen]) (by rw [hrowFwd, ← hsplit])
+      simp only [Bool.false_eq_true, ↓reduceIte, htakeLen] at h1
+      obtain ⟨h2⟩ := evals_seg_matNeg_mid gIdx b k hseg i mid (row.drop (i + 1))
+        { m with iBef := [], tmp := List.replicate i true ++ m.tmp,
+                 rowFwd := mid :: row.drop (i + 1), rowTmp := (row.take i).reverse ++ m.rowTmp,
+                 outRev := (emitBits (!gIdx) ((row.take i).map (!·))).reverse ++ m.outRev }
+        (by simp [htmp]) rfl
+      obtain ⟨h3⟩ := evals_seg_matNeg_loop gIdx b k true hseg (row.drop (i + 1)) []
+        { m with iBef := List.replicate i true ++ [], tmp := [],
+                 rowFwd := row.drop (i + 1), rowTmp := mid :: ((row.take i).reverse ++ m.rowTmp),
+                 outRev := (emitBits (!gIdx) [false]).reverse ++
+                   ((emitBits (!gIdx) ((row.take i).map (!·))).reverse ++ m.outRev) }
+        (by simp [hiAft, hdropLen]) (by simp)
+      simp only [↓reduceIte, hdropLen] at h3
+      obtain ⟨h4⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨3, by omega⟩)
+        (next := .segStep gIdx b k ⟨4, by omega⟩) (kSrc := .tmp) (kDst := .iAft)
+        (by decide) (by simp [program, segProgram, hseg]) (List.replicate aft true)
+        { m with iBef := List.replicate i true ++ [], iAft := [], tmp := List.replicate aft true ++ [],
+                 rowFwd := [], rowTmp := (row.drop (i + 1)).reverse ++ (mid :: ((row.take i).reverse ++ m.rowTmp)),
+                 outRev := (emitBits (!gIdx) ((row.drop (i + 1)).map (!·))).reverse ++
+                   ((emitBits (!gIdx) [false]).reverse ++
+                     ((emitBits (!gIdx) ((row.take i).map (!·))).reverse ++ m.outRev)) }.toStk
+        (by simp)
+      have hrowRev : (row.drop (i + 1)).reverse ++ (mid :: ((row.take i).reverse ++ m.rowTmp)) = row.reverse := by
+        rw [hrowTmp, List.append_nil]
+        conv_rhs => rw [hsplit]
+        simp [List.reverse_append, List.append_assoc]
+      have h4' : EvalsToInTime machine.step
+          (cfg (.segStep gIdx b k ⟨3, by omega⟩)
+            { m with iBef := List.replicate i true ++ [], iAft := [], tmp := List.replicate aft true ++ [],
+                     rowFwd := [], rowTmp := (row.drop (i + 1)).reverse ++ (mid :: ((row.take i).reverse ++ m.rowTmp)),
+                     outRev := (emitBits (!gIdx) ((row.drop (i + 1)).map (!·))).reverse ++
+                       ((emitBits (!gIdx) [false]).reverse ++
+                         ((emitBits (!gIdx) ((row.take i).map (!·))).reverse ++ m.outRev)) }.toStk)
+          (some (cfg (.segStep gIdx b k ⟨4, by omega⟩)
+            { m with iBef := List.replicate i true, iAft := List.replicate aft true, tmp := [],
+                     rowFwd := [], rowTmp := row.reverse,
+                     outRev := (emitBits (!gIdx) (evalSeg n i aft row .matNeg)).reverse ++ m.outRev }.toStk))
+          (aft + 1) := by
+        refine evalsCast (evalsMono h4 (by simp)) ?_
+        congr 1; funext tp; cases tp <;> try (simp [hrowRev]; done)
+        simp only [Mem.toStk, Function.update_apply, reduceCtorEq, ↓reduceIte, evalSeg]
+        simp only [← List.append_assoc, ← List.reverse_append, ← emitBits_append]
+      obtain ⟨h5⟩ := evals_moveLoop (self := .segStep gIdx b k ⟨4, by omega⟩) (next := nextSeg gIdx b k)
+        (kSrc := .rowTmp) (kDst := .rowFwd) (by decide) (by simp [program, segProgram, hseg])
+        row.reverse
+        { m with iBef := List.replicate i true, iAft := List.replicate aft true, tmp := [],
+                 rowFwd := [], rowTmp := row.reverse,
+                 outRev := (emitBits (!gIdx) (evalSeg n i aft row .matNeg)).reverse ++ m.outRev }.toStk rfl
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 (evalsTrans h2 (evalsTrans h3 (evalsTrans h4' h5))))
+        (by simp [htakeLen, hdropLen]; omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hiBef, hiAft, hrowFwd, hrowTmp, htmp]
+
+lemma evals_segs (gIdx : Bool) (b : Fin 10) (n i aft : ℕ) (row : List Bool) :
+    ∀ (k : ℕ) (hk : k < 8) (m : Mem),
+      m.uN = List.replicate n true →
+      m.iBef = List.replicate i true →
+      m.iAft = List.replicate aft true →
+      m.rowFwd = row →
+      m.rowTmp = [] →
+      m.tmp = [] →
+      (b.val = 0 ∨ b.val = 5 → row.length = i + 1 + aft) →
+      Nonempty (EvalsToInTime machine.step (cfg (.segStep gIdx b ⟨k, hk⟩ ⟨0, by omega⟩) m.toStk)
+        (some (cfg (.rowEnd gIdx b)
+          { m with outRev := (emitBits (!gIdx) (evalSegs n i aft row ((blkSegs b).drop k))).reverse ++ m.outRev }.toStk))
+        ((8 - k) * (2 * n + 2 * i + 2 * aft + 2 * row.length + 10))) := by
+  intro k hk
+  induction hrem : 8 - k generalizing k with
+  | zero => omega
+  | succ r ih =>
+    intro m huN hiBef hiAft hrowFwd hrowTmp htmp hrowLen
+    have hmatNeg : (blkSegs b)[k]? = some .matNeg → row.length = i + 1 + aft := by
+      intro hseg
+      have hb : b.val = 0 ∨ b.val = 5 := by
+        fin_cases b <;> simp [blkSegs] at hseg ⊢
+        all_goals (exfalso; rcases k with _ | _ | _ | _ | _ | _ | _ | _ | _ <;> simp at hseg)
+      exact hrowLen hb
+    obtain ⟨h1⟩ := evals_seg gIdx b ⟨k, hk⟩ n i aft row m huN hiBef hiAft hrowFwd hrowTmp htmp hmatNeg
+    cases hseg : (blkSegs b)[k]? with
+    | none =>
+      rw [hseg] at h1
+      have hge : (blkSegs b).length ≤ k := by
+        by_contra hlt; push_neg at hlt; simp [List.getElem?_eq_getElem hlt] at hseg
+      have hdrop : (blkSegs b).drop k = [] := List.drop_eq_nil_of_le hge
+      refine ⟨evalsCast (evalsMono h1 (by rw [Nat.succ_mul r]; omega)) ?_⟩
+      congr 1; funext tp; cases tp <;> simp [hdrop, evalSegs, emitBits_nil]
+    | some s =>
+      rw [hseg] at h1
+      have hlt : k < (blkSegs b).length := by
+        by_contra hge; push_neg at hge; simp [List.getElem?_eq_none hge] at hseg
+      have hdrop : (blkSegs b).drop k = s :: (blkSegs b).drop (k + 1) := by
+        rw [List.drop_eq_getElem_cons hlt]
+        have hget : (blkSegs b)[k]'hlt = s := by simpa [List.getElem?_eq_getElem hlt] using hseg
+        rw [hget]
+      by_cases hk1 : k + 1 < 8
+      · have hnxt : nextSeg gIdx b ⟨k, hk⟩ = .segStep gIdx b ⟨k + 1, hk1⟩ ⟨0, by omega⟩ := by
+          simp [nextSeg, hk1]
+        rw [hnxt] at h1
+        obtain ⟨h2⟩ := ih (k + 1) hk1 (by omega)
+          { m with outRev := (emitBits (!gIdx) (evalSeg n i aft row s)).reverse ++ m.outRev }
+          huN hiBef hiAft hrowFwd hrowTmp htmp hrowLen
+        refine ⟨evalsCast (evalsMono (evalsTrans h1 h2) (by rw [Nat.succ_mul r]; omega)) ?_⟩
+        congr 1; funext tp; cases tp <;> try rfl
+        simp only [Mem.toStk, hdrop, evalSegs, List.flatMap_cons, emitBits_append,
+          List.reverse_append, List.append_assoc]
+      · have hnxt : nextSeg gIdx b ⟨k, hk⟩ = .rowEnd gIdx b := by simp [nextSeg, hk1]
+        rw [hnxt] at h1
+        have hlen8 : (blkSegs b).length ≤ 8 := by fin_cases b <;> decide
+        have hdrop2 : (blkSegs b).drop (k + 1) = [] := List.drop_eq_nil_of_le (by omega)
+        refine ⟨evalsCast (evalsMono h1 (by rw [Nat.succ_mul r]; omega)) ?_⟩
+        congr 1; funext tp; cases tp <;> try rfl
+        simp only [Mem.toStk, hdrop, hdrop2, evalSegs, List.flatMap_cons, List.flatMap_nil,
+          List.append_nil]
+
+lemma evals_loadRow_loop (gIdx : Bool) (b : Fin 10) :
+    ∀ (xs rest : List Bool) (m : Mem),
+      m.uN = List.replicate xs.length true →
+      m.toStk (matTape gIdx) = xs ++ rest →
+      Nonempty (EvalsToInTime machine.step (cfg (.loadRow gIdx b) m.toStk)
+        (some (cfg (.loadRowRest gIdx b)
+          (Function.update
+            { m with uN := [], tmp := List.replicate xs.length true ++ m.tmp,
+                     rowTmp := xs.reverse ++ m.rowTmp, matSave := xs.reverse ++ m.matSave }.toStk
+            (matTape gIdx) rest)))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro rest m huN hmat
+    have hstep : machine.step (cfg (.loadRow gIdx b) m.toStk) = some (cfg (.loadRowRest gIdx b) m.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, huN, List.length_nil,
+        List.replicate_zero, List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp
+    by_cases ht : tp = matTape gIdx
+    · subst ht; simpa [Function.update_self] using hmat
+    · cases tp <;> simp [ht, huN]
+  | cons x t ih =>
+    intro rest m huN hmat
+    have hstep : machine.step (cfg (.loadRow gIdx b) m.toStk) =
+        some (cfg (.loadRow gIdx b)
+          (Function.update
+            { m with uN := List.replicate t.length true, tmp := true :: m.tmp,
+                     rowTmp := x :: m.rowTmp, matSave := x :: m.matSave }.toStk
+            (matTape gIdx) (t ++ rest))) := by
+      rw [step_cfg]
+      cases gIdx
+      · simp only [program, more, jump, TM2.stepAux, Mem.toStk, matTape, huN, List.length_cons,
+          List.replicate_succ, List.head?_cons, Option.isSome_some, id_eq, cond_true, List.tail_cons,
+          update_uN, update_tmp, update_rowTmp, update_matSave]
+        have hmt : m.pA = x :: (t ++ rest) := by simpa [matTape] using hmat
+        simp only [hmt, List.head?_cons, List.tail_cons, Option.getD_some, id_eq]
+        congr 1; congr 1; funext tp; cases tp <;> simp [Function.update_apply, matTape]
+      · simp only [program, more, jump, TM2.stepAux, Mem.toStk, matTape, huN, List.length_cons,
+          List.replicate_succ, List.head?_cons, Option.isSome_some, id_eq, cond_true, List.tail_cons,
+          update_uN, update_tmp, update_rowTmp, update_matSave]
+        have hmt : m.src = x :: (t ++ rest) := by simpa [matTape] using hmat
+        simp only [hmt, List.head?_cons, List.tail_cons, Option.getD_some, id_eq]
+        congr 1; congr 1; funext tp; cases tp <;> simp [Function.update_apply, matTape]
+    let m1 : Mem := if gIdx then
+      { m with src := t ++ rest, uN := List.replicate t.length true, tmp := true :: m.tmp,
+               rowTmp := x :: m.rowTmp, matSave := x :: m.matSave }
+      else
+      { m with pA := t ++ rest, uN := List.replicate t.length true, tmp := true :: m.tmp,
+               rowTmp := x :: m.rowTmp, matSave := x :: m.matSave }
+    have hm1_eq : m1.toStk = Function.update
+        { m with uN := List.replicate t.length true, tmp := true :: m.tmp,
+                 rowTmp := x :: m.rowTmp, matSave := x :: m.matSave }.toStk
+        (matTape gIdx) (t ++ rest) := by
+      funext tp; cases gIdx <;> cases tp <;> rfl
+    rw [← hm1_eq] at hstep
+    obtain ⟨hrest⟩ := ih rest m1 (by cases gIdx <;> rfl) (by cases gIdx <;> rfl)
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp
+    cases gIdx <;> cases tp <;> simp [m1, matTape, List.replicate_succ', List.reverse_cons, List.append_assoc]
+
+lemma evals_rowEnd (gIdx : Bool) (b : Fin 10) :
+    ∀ (xs : List Bool) (m : Mem), m.rowFwd = xs →
+      Nonempty (EvalsToInTime machine.step (cfg (.rowEnd gIdx b) m.toStk)
+        (some (cfg (.rowStart gIdx b) { m with rowFwd := [], iBef := true :: m.iBef }.toStk))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro m hm
+    have hstep : machine.step (cfg (.rowEnd gIdx b) m.toStk) =
+        some (cfg (.rowStart gIdx b) { m with iBef := true :: m.iBef }.toStk) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, hm]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [hm]
+  | cons x t ih =>
+    intro m hm
+    have hstep : machine.step (cfg (.rowEnd gIdx b) m.toStk) =
+        some (cfg (.rowEnd gIdx b) { m with rowFwd := t }.toStk) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, hm]; rfl
+    obtain ⟨hrest⟩ := ih { m with rowFwd := t } rfl
+    exact ⟨evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by simp; omega)⟩
+
+def nextBlkPhase (gIdx : Bool) (b : Fin 10) : Phase :=
+  if b.val = 0 then .restoreMat gIdx
+  else if h : b.val + 1 < 10 then .blkInit gIdx ⟨b.val + 1, h⟩
+  else .graphDone1 gIdx
+
+lemma evals_blkClearIBef (gIdx : Bool) (b : Fin 10) :
+    ∀ (t : ℕ) (m : Mem), m.iBef = List.replicate t true →
+      Nonempty (EvalsToInTime machine.step (cfg (.blkClearIBef gIdx b) m.toStk)
+        (some (cfg (nextBlkPhase gIdx b) { m with iBef := [] }.toStk)) (t + 1)) := by
+  intro t
+  induction t with
+  | zero =>
+    intro m hm
+    have hstep : machine.step (cfg (.blkClearIBef gIdx b) m.toStk) = some (cfg (nextBlkPhase gIdx b) m.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+        List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+      unfold nextBlkPhase; split_ifs <;> rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [hm]
+  | succ t ih =>
+    intro m hm
+    have hstep : machine.step (cfg (.blkClearIBef gIdx b) m.toStk) =
+        some (cfg (.blkClearIBef gIdx b) { m with iBef := List.replicate t true }.toStk) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, hm, List.replicate_succ]; rfl
+    obtain ⟨hrest⟩ := ih { m with iBef := List.replicate t true } rfl
+    exact ⟨evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by omega)⟩
+
+lemma evals_blkInit_loop (gIdx : Bool) (b : Fin 10) :
+    ∀ (k : ℕ) (m : Mem), m.uN = List.replicate k true →
+      Nonempty (EvalsToInTime machine.step (cfg (.blkInit gIdx b) m.toStk)
+        (some (cfg (.blkInitRest gIdx b)
+          { m with uN := [], tmp := List.replicate k true ++ m.tmp,
+                   iAft := List.replicate ((blkCount b).1 * k + (blkCount b).2) true ++ m.iAft }.toStk))
+        (k + 1)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro m hm
+    have hstep : machine.step (cfg (.blkInit gIdx b) m.toStk) =
+        some (cfg (.blkInitRest gIdx b) { m with iAft := List.replicate (blkCount b).2 true ++ m.iAft }.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_zero,
+        List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, stepAux_pushTrues, update_iAft]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> simp [hm]
+  | succ k ih =>
+    intro m hm
+    let m' : Mem := { m with uN := List.replicate k true, tmp := true :: m.tmp,
+                             iAft := List.replicate (blkCount b).1 true ++ m.iAft }
+    have hstep : machine.step (cfg (.blkInit gIdx b) m.toStk) = some (cfg (.blkInit gIdx b) m'.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hm, List.replicate_succ,
+        List.head?_cons, Option.isSome_some, ↓reduceIte, List.tail_cons, update_uN, update_tmp,
+        stepAux_pushTrues, update_iAft]
+      rfl
+    obtain ⟨hrest⟩ := ih m' rfl
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> try rfl
+    · simp only [Mem.toStk, m', ← List.append_assoc, List.replicate_append_replicate]
+      have hmul : (blkCount b).1 * k + (blkCount b).2 + (blkCount b).1 = (blkCount b).1 * (k + 1) + (blkCount b).2 := by ring
+      rw [hmul]
+    · simp only [Mem.toStk, m', List.replicate_succ', List.append_assoc]; rfl
+
+def matBits (n : ℕ) (A : Fin n → Fin n → Bool) : List Bool :=
+  (List.finRange n).flatMap (fun i => (List.finRange n).map (A i))
+
+lemma matBits_drop_cons (n : ℕ) (A : Fin n → Fin n → Bool) (i : ℕ) (hi : i < n) :
+    ((List.finRange n).drop i).flatMap (fun r => (List.finRange n).map (A r)) =
+      rowBits n A i ++ ((List.finRange n).drop (i + 1)).flatMap (fun r => (List.finRange n).map (A r)) := by
+  rw [List.drop_eq_getElem_cons (by simp [hi]), List.flatMap_cons]
+  simp [rowBits, hi]
+
+def rowStepCost (n len : ℕ) : ℕ := 40 * n + 20 * len + 120
+
+lemma evals_rowLoop (gIdx : Bool) (b : Fin 10) (n : ℕ) (A : Fin n → Fin n → Bool) :
+    let len := (blkCount b).1 * n + (blkCount b).2
+    ∀ (rem : ℕ) (hrem : rem ≤ len) (m : Mem),
+      m.uN = List.replicate n true →
+      m.iBef = List.replicate (len - rem) true →
+      m.iAft = List.replicate rem true →
+      m.rowTmp = [] →
+      m.rowFwd = [] →
+      m.tmp = [] →
+      (b.val = 0 ∨ b.val = 5 →
+        m.toStk (matTape gIdx) = ((List.finRange n).drop (len - rem)).flatMap (fun r => (List.finRange n).map (A r)) ∧
+        m.matSave = (((List.finRange n).take (len - rem)).flatMap (fun r => (List.finRange n).map (A r))).reverse) →
+      Nonempty (EvalsToInTime machine.step (cfg (.rowStart gIdx b) m.toStk)
+        (some (cfg (.blkClearIBef gIdx b)
+          (if b.val = 0 ∨ b.val = 5 then
+            Function.update
+              { m with iBef := List.replicate len true, iAft := [], matSave := (matBits n A).reverse,
+                       outRev := (emitBits (!gIdx) (((List.finRange len).drop (len - rem)).flatMap fun (i : Fin len) =>
+                         evalSegs n i.val (len - 1 - i.val) (rowBits n A i.val) (blkSegs b))).reverse ++ m.outRev }.toStk
+              (matTape gIdx) []
+           else
+            { m with iBef := List.replicate len true, iAft := [],
+                     outRev := (emitBits (!gIdx) (((List.finRange len).drop (len - rem)).flatMap fun (i : Fin len) =>
+                       evalSegs n i.val (len - 1 - i.val) [] (blkSegs b))).reverse ++ m.outRev }.toStk)))
+        (rem * rowStepCost n len + 1)) := by
+  intro len rem
+  induction rem with
+  | zero =>
+    intro hrem m huN hiBef hiAft hrowTmp hrowFwd htmp hmat
+    have hdrop : (List.finRange len).drop (len - 0) = [] := by simp
+    have hstep : machine.step (cfg (.rowStart gIdx b) m.toStk) = some (cfg (.blkClearIBef gIdx b) m.toStk) := by
+      rw [step_cfg]
+      simp only [program, more, jump, TM2.stepAux, Mem.toStk, hiAft, List.replicate_zero,
+        List.head?_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+      rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp
+    by_cases hA : b.val = 0 ∨ b.val = 5
+    · have hlen : len = n := by dsimp [len]; rcases hA with h0 | h0 <;> simp [blkCount, h0]
+      obtain ⟨hmt, hms⟩ := hmat hA
+      rw [hlen] at hmt hms; simp only [Nat.sub_zero, List.drop_eq_nil_of_le (by simp : (List.finRange n).length ≤ n),
+        List.take_of_length_le (by simp : (List.finRange n).length ≤ n)] at hmt hms
+      simp only [hA, ↓reduceIte, hdrop, List.flatMap_nil, emitBits_nil, List.reverse_nil, List.nil_append]
+      by_cases ht : tp = matTape gIdx
+      · subst ht; rw [Function.update_self]; simpa using hmt
+      · cases tp <;> simp [ht, hiBef, hiAft, hms, matBits]
+    · simp only [hA, ↓reduceIte, hdrop, List.flatMap_nil, emitBits_nil, List.reverse_nil, List.nil_append]
+      cases tp <;> simp [hiBef, hiAft]
+  | succ rem ih =>
+    intro hrem m huN hiBef hiAft hrowTmp hrowFwd htmp hmat
+    set idx := len - (rem + 1)
+    have hidxLt : idx < len := by omega
+    have hidxSucc : len - rem = idx + 1 := by omega
+    have haftEq : len - 1 - idx = rem := by omega
+    have hdropCons : (List.finRange len).drop idx = ⟨idx, hidxLt⟩ :: (List.finRange len).drop (idx + 1) := by
+      rw [List.drop_eq_getElem_cons (by simp [hidxLt])]; simp
+    by_cases hA : b.val = 0 ∨ b.val = 5
+    · have hlen : len = n := by dsimp [len]; rcases hA with h0 | h0 <;> simp [blkCount, h0]
+      have hidxN : idx < n := by omega
+      obtain ⟨hmt, hms⟩ := hmat hA
+      have hstep1 : machine.step (cfg (.rowStart gIdx b) m.toStk) =
+          some (cfg (.loadRow gIdx b) { m with iAft := List.replicate rem true }.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, hiAft, List.replicate_succ,
+          List.head?_cons, Option.isSome_some, cond_true, List.tail_cons, update_iAft, hA, ↓reduceIte]
+        rfl
+      let row := rowBits n A idx
+      have hrowLen : row.length = n := by simp [row, rowBits, hidxN]
+      have hmtSplit : ({ m with iAft := List.replicate rem true } : Mem).toStk (matTape gIdx) =
+          row ++ ((List.finRange n).drop (idx + 1)).flatMap (fun r => (List.finRange n).map (A r)) := by
+        have : ({ m with iAft := List.replicate rem true } : Mem).toStk (matTape gIdx) = m.toStk (matTape gIdx) := by
+          cases gIdx <;> rfl
+        rw [this, hmt, matBits_drop_cons n A idx hidxN]
+      obtain ⟨h2⟩ := evals_loadRow_loop gIdx b row
+        (((List.finRange n).drop (idx + 1)).flatMap (fun r => (List.finRange n).map (A r)))
+        { m with iAft := List.replicate rem true } (by simp [huN, hrowLen]) hmtSplit
+      let m2 : Mem := if gIdx then
+        { m with src := ((List.finRange n).drop (idx + 1)).flatMap (fun r => (List.finRange n).map (A r)),
+                 uN := [], iAft := List.replicate rem true, tmp := List.replicate n true,
+                 rowTmp := row.reverse, matSave := row.reverse ++ m.matSave }
+        else
+        { m with pA := ((List.finRange n).drop (idx + 1)).flatMap (fun r => (List.finRange n).map (A r)),
+                 uN := [], iAft := List.replicate rem true, tmp := List.replicate n true,
+                 rowTmp := row.reverse, matSave := row.reverse ++ m.matSave }
+      have h2' : EvalsToInTime machine.step (cfg (.loadRow gIdx b) { m with iAft := List.replicate rem true }.toStk)
+          (some (cfg (.loadRowRest gIdx b) m2.toStk)) (n + 1) := by
+        refine evalsCast (evalsMono h2 (by omega)) ?_
+        congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m2, matTape, htmp, hrowTmp, hrowLen]
+      obtain ⟨h3⟩ := evals_moveLoop (self := .loadRowRest gIdx b) (next := .revRow gIdx b)
+        (kSrc := .tmp) (kDst := .uN) (by decide) rfl (List.replicate n true) m2.toStk (by cases gIdx <;> rfl)
+      let m3 : Mem := { m2 with uN := List.replicate n true, tmp := [] }
+      have h3' : EvalsToInTime machine.step (cfg (.loadRowRest gIdx b) m2.toStk)
+          (some (cfg (.revRow gIdx b) m3.toStk)) (n + 1) := by
+        refine evalsCast (evalsMono h3 (by simp)) ?_
+        congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m2, m3]
+      obtain ⟨h4⟩ := evals_moveLoop (self := .revRow gIdx b) (next := .segStep gIdx b ⟨0, by omega⟩ ⟨0, by omega⟩)
+        (kSrc := .rowTmp) (kDst := .rowFwd) (by decide) rfl row.reverse m3.toStk (by cases gIdx <;> rfl)
+      let m4 : Mem := { m3 with rowTmp := [], rowFwd := row }
+      have h4' : EvalsToInTime machine.step (cfg (.revRow gIdx b) m3.toStk)
+          (some (cfg (.segStep gIdx b ⟨0, by omega⟩ ⟨0, by omega⟩) m4.toStk)) (n + 1) := by
+        refine evalsCast (evalsMono h4 (by simp [hrowLen])) ?_
+        congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m2, m3, m4, hrowFwd]
+      obtain ⟨h5⟩ := evals_segs gIdx b n idx rem row 0 (by omega) m4
+        rfl (by cases gIdx <;> exact hiBef) (by cases gIdx <;> rfl) rfl rfl rfl (fun _ => by omega)
+      simp only [Nat.sub_zero, List.drop_zero] at h5
+      let m5 : Mem := { m4 with outRev := (emitBits (!gIdx) (evalSegs n idx rem row (blkSegs b))).reverse ++ m4.outRev }
+      obtain ⟨h6⟩ := evals_rowEnd gIdx b row m5 rfl
+      let m6 : Mem := { m5 with rowFwd := [], iBef := List.replicate (idx + 1) true }
+      have h6' : EvalsToInTime machine.step (cfg (.rowEnd gIdx b) m5.toStk)
+          (some (cfg (.rowStart gIdx b) m6.toStk)) (n + 1) := by
+        refine evalsCast (evalsMono h6 (by omega)) ?_
+        congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m2, m3, m4, m5, m6, hiBef, List.replicate_succ]
+      have hmat6 : b.val = 0 ∨ b.val = 5 →
+          m6.toStk (matTape gIdx) = ((List.finRange n).drop (len - rem)).flatMap (fun r => (List.finRange n).map (A r)) ∧
+          m6.matSave = (((List.finRange n).take (len - rem)).flatMap (fun r => (List.finRange n).map (A r))).reverse := by
+        intro _
+        constructor
+        · rw [hidxSucc]; cases gIdx <;> rfl
+        · rw [hidxSucc]
+          have htake : (List.finRange n).take (idx + 1) = (List.finRange n).take idx ++ [⟨idx, hidxN⟩] := by
+            rw [List.take_add_one, List.getElem?_eq_getElem (by simp [hidxN])]; simp
+          rw [htake, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+            List.reverse_append]
+          cases gIdx <;> simp [m2, m3, m4, m5, m6, hms, row, rowBits, hidxN]
+      obtain ⟨hrest⟩ := ih (by omega) m6 rfl (by rw [hidxSucc]) (by cases gIdx <;> rfl) rfl rfl rfl hmat6
+      have htot := evalsTrans (evalsStep machine.step hstep1)
+        (evalsTrans h2' (evalsTrans h3' (evalsTrans h4' (evalsTrans h5 (evalsTrans h6' hrest)))))
+      refine ⟨evalsCast (evalsMono htot ?_) ?_⟩
+      · simp only [rowStepCost, Nat.succ_mul]; omega
+      · congr 1; funext tp
+        have houtEq : (emitBits (!gIdx) (((List.finRange len).drop (len - rem)).flatMap fun i =>
+              evalSegs n i.val (len - 1 - i.val) (rowBits n A i.val) (blkSegs b))).reverse ++
+            ((emitBits (!gIdx) (evalSegs n idx rem row (blkSegs b))).reverse ++ m.outRev) =
+            (emitBits (!gIdx) (((List.finRange len).drop idx).flatMap fun i =>
+              evalSegs n i.val (len - 1 - i.val) (rowBits n A i.val) (blkSegs b))).reverse ++ m.outRev := by
+          rw [hdropCons, List.flatMap_cons, emitBits_append, List.reverse_append, List.append_assoc, hidxSucc]
+          dsimp only; rw [haftEq]
+        simp only [hA, ↓reduceIte]
+        by_cases ht : tp = matTape gIdx
+        · subst ht; cases gIdx <;> simp [matTape]
+        · cases gIdx <;> cases tp <;> try (simp [ht, matTape, m2, m3, m4, m5, m6, row, huN, hrowTmp, hrowFwd, htmp]; done)
+          all_goals (dsimp only [Mem.toStk, m2, m3, m4, m5, m6]; rw [Function.update_of_ne ht]; exact houtEq)
+    · have hstep1 : machine.step (cfg (.rowStart gIdx b) m.toStk) =
+          some (cfg (.segStep gIdx b ⟨0, by omega⟩ ⟨0, by omega⟩) { m with iAft := List.replicate rem true }.toStk) := by
+        rw [step_cfg]
+        simp only [program, more, jump, TM2.stepAux, Mem.toStk, hiAft, List.replicate_succ,
+          List.head?_cons, Option.isSome_some, cond_true, List.tail_cons, update_iAft, hA, ↓reduceIte]
+        rfl
+      obtain ⟨h5⟩ := evals_segs gIdx b n idx rem [] 0 (by omega) { m with iAft := List.replicate rem true }
+        huN hiBef rfl hrowFwd hrowTmp htmp (fun h => absurd h hA)
+      simp only [Nat.sub_zero, List.drop_zero, List.length_nil] at h5
+      let m5 : Mem := { m with iAft := List.replicate rem true,
+                               outRev := (emitBits (!gIdx) (evalSegs n idx rem [] (blkSegs b))).reverse ++ m.outRev }
+      obtain ⟨h6⟩ := evals_rowEnd gIdx b [] m5 hrowFwd
+      let m6 : Mem := { m5 with rowFwd := [], iBef := List.replicate (idx + 1) true }
+      have h6' : EvalsToInTime machine.step (cfg (.rowEnd gIdx b) m5.toStk)
+          (some (cfg (.rowStart gIdx b) m6.toStk)) 1 := by
+        refine evalsCast h6 ?_
+        congr 1; funext tp; cases tp <;> simp [m5, m6, hiBef, List.replicate_succ]
+      obtain ⟨hrest⟩ := ih (by omega) m6 huN (by rw [hidxSucc]) rfl hrowTmp rfl htmp (fun h => absurd h hA)
+      have htot := evalsTrans (evalsStep machine.step hstep1) (evalsTrans h5 (evalsTrans h6' hrest))
+      refine ⟨evalsCast (evalsMono htot ?_) ?_⟩
+      · simp only [rowStepCost, Nat.succ_mul]; omega
+      · congr 1; funext tp
+        have houtEq : (emitBits (!gIdx) (((List.finRange len).drop (len - rem)).flatMap fun i =>
+              evalSegs n i.val (len - 1 - i.val) [] (blkSegs b))).reverse ++
+            ((emitBits (!gIdx) (evalSegs n idx rem [] (blkSegs b))).reverse ++ m.outRev) =
+            (emitBits (!gIdx) (((List.finRange len).drop idx).flatMap fun i =>
+              evalSegs n i.val (len - 1 - i.val) [] (blkSegs b))).reverse ++ m.outRev := by
+          rw [hdropCons, List.flatMap_cons, emitBits_append, List.reverse_append, List.append_assoc, hidxSucc]
+          dsimp only; rw [haftEq]
+        simp only [hA, ↓reduceIte]
+        cases tp <;> try (simp [m5, m6, hrowFwd]; done)
+        exact houtEq
+
+lemma length_matBits (n : ℕ) (A : Fin n → Fin n → Bool) : (matBits n A).length = n * n := by
+  unfold matBits
+  rw [List.length_flatMap]
+  have h : (List.finRange n).map (fun i => ((List.finRange n).map (A i)).length) = List.replicate n n := by
+    apply List.ext_getElem <;> simp
+  rw [h, List.sum_replicate, smul_eq_mul]
+
+def blkStepCost (n : ℕ) : ℕ := 5000 * n * n + 20000 * n + 30000
+
+lemma evals_blk (gIdx : Bool) (b : Fin 10) (n : ℕ) (A : Fin n → Fin n → Bool) (m : Mem)
+    (huN : m.uN = List.replicate n true)
+    (hiBef : m.iBef = []) (hiAft : m.iAft = [])
+    (hrowTmp : m.rowTmp = []) (hrowFwd : m.rowFwd = []) (htmp : m.tmp = [])
+    (hmat : b.val = 0 ∨ b.val = 5 → m.toStk (matTape gIdx) = matBits n A ∧ m.matSave = []) :
+    Nonempty (EvalsToInTime machine.step (cfg (.blkInit gIdx b) m.toStk)
+      (some (cfg (if h : b.val + 1 < 10 then .blkInit gIdx ⟨b.val + 1, h⟩ else .graphDone1 gIdx)
+        (if b.val = 5 then
+          Function.update
+            { m with matSave := (matBits n A).reverse,
+                     outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }.toStk
+            (matTape gIdx) []
+         else
+          { m with outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }.toStk)))
+      (blkStepCost n)) := by
+  set len := (blkCount b).1 * n + (blkCount b).2
+  have hlen_le : len ≤ 12 * n + 24 := by
+    fin_cases b <;> simp only [len, blkCount] <;> omega
+  obtain ⟨h1⟩ := evals_blkInit_loop gIdx b n m huN
+  let m1 : Mem := { m with uN := [], tmp := List.replicate n true ++ m.tmp,
+                           iAft := List.replicate len true ++ m.iAft }
+  obtain ⟨h2⟩ := evals_moveLoop (self := .blkInitRest gIdx b) (next := .rowStart gIdx b)
+    (kSrc := .tmp) (kDst := .uN) (by decide) rfl (List.replicate n true) m1.toStk (by simp [m1, htmp])
+  let m2 : Mem := { m with uN := List.replicate n true, iAft := List.replicate len true, tmp := [] }
+  have h2' : EvalsToInTime machine.step (cfg (.blkInitRest gIdx b) m1.toStk)
+      (some (cfg (.rowStart gIdx b) m2.toStk)) (n + 1) := by
+    refine evalsCast (evalsMono h2 (by simp)) ?_
+    congr 1; funext tp; cases tp <;> simp [m1, m2, htmp, hiAft]
+  obtain ⟨h3⟩ := evals_rowLoop gIdx b n A len le_rfl m2 rfl (by simp [m2, hiBef, len]) rfl hrowTmp hrowFwd rfl
+    (by
+      intro hA; obtain ⟨hmt, hms⟩ := hmat hA
+      have hmt2 : m2.toStk (matTape gIdx) = m.toStk (matTape gIdx) := by cases gIdx <;> rfl
+      rw [hmt2, hmt, hms]
+      simp [matBits, len, Nat.sub_self])
+  have hsub0 : (blkCount b).1 * n + (blkCount b).2 - len = 0 := Nat.sub_self _
+  rw [hsub0, List.drop_zero] at h3
+  have hblkEq : (if b.val = 0 ∨ b.val = 5 then
+      ((List.finRange len).flatMap fun i => evalSegs n i.val (len - 1 - i.val) (rowBits n A i.val) (blkSegs b))
+    else
+      ((List.finRange len).flatMap fun i => evalSegs n i.val (len - 1 - i.val) [] (blkSegs b))) =
+      blkMat n A b := by
+    unfold blkMat; split_ifs with hA <;> simp [hA, len]
+  by_cases h0 : b.val = 0
+  · have hA : b.val = 0 ∨ b.val = 5 := Or.inl h0
+    let m3 : Mem := if gIdx then
+      { m with src := [], iBef := List.replicate len true, iAft := [], matSave := (matBits n A).reverse,
+               outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }
+      else
+      { m with pA := [], iBef := List.replicate len true, iAft := [], matSave := (matBits n A).reverse,
+               outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }
+    have h3' : EvalsToInTime machine.step (cfg (.rowStart gIdx b) m2.toStk)
+        (some (cfg (.blkClearIBef gIdx b) m3.toStk)) (len * rowStepCost n len + 1) := by
+      refine evalsCast h3 ?_
+      congr 1; funext tp
+      simp only [hA, ↓reduceIte] at hblkEq ⊢
+      dsimp only [len] at hblkEq ⊢
+      rw [hblkEq]
+      cases gIdx <;> cases tp <;> simp [m2, m3, matTape, huN, htmp, len]
+    obtain ⟨h4⟩ := evals_blkClearIBef gIdx b len m3 (by cases gIdx <;> rfl)
+    have hnxt0 : nextBlkPhase gIdx b = .restoreMat gIdx := by simp [nextBlkPhase, h0]
+    rw [hnxt0] at h4
+    obtain ⟨h5⟩ := evals_moveLoop (self := .restoreMat gIdx) (next := .blkInit gIdx ⟨1, by omega⟩)
+      (kSrc := .matSave) (kDst := matTape gIdx) (by cases gIdx <;> decide) rfl
+      (matBits n A).reverse ({ m3 with iBef := [] } : Mem).toStk (by cases gIdx <;> rfl)
+    have hlt10 : b.val + 1 < 10 := by omega
+    have hb1 : (⟨b.val + 1, hlt10⟩ : Fin 10) = ⟨1, by omega⟩ := Fin.ext (by dsimp; omega)
+    have hne5 : b.val ≠ 5 := by omega
+    have hbound : (n + 1) + ((n + 1) + ((len * rowStepCost n len + 1) + ((len + 1) + ((matBits n A).reverse.length + 1)))) ≤ blkStepCost n := by
+      rw [List.length_reverse, length_matBits]
+      have hmul : len * rowStepCost n len ≤ (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) := by
+        unfold rowStepCost; exact Nat.mul_le_mul hlen_le (by omega)
+      have hexp : (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) = 3360 * (n * n) + 13920 * n + 14400 := by ring
+      have hblk : blkStepCost n = 5000 * (n * n) + 20000 * n + 30000 := by unfold blkStepCost; ring
+      omega
+    obtain ⟨hmt, hms⟩ := hmat hA
+    refine ⟨evalsCast (evalsMono (evalsTrans h1 (evalsTrans h2' (evalsTrans h3' (evalsTrans h4 h5)))) hbound) ?_⟩
+    simp only [hlt10, ↓reduceDIte, hb1, hne5, ↓reduceIte]
+    congr 1; funext tp
+    cases gIdx <;> (dsimp only [matTape, Mem.toStk] at hmt; cases tp <;> (simp [m3, matTape, hmt, hms, hiBef, hiAft, Function.update]; try exact hmt.symm))
+  · by_cases h5 : b.val = 5
+    · have hA : b.val = 0 ∨ b.val = 5 := Or.inr h5
+      let m3 : Mem := if gIdx then
+        { m with src := [], iBef := List.replicate len true, iAft := [], matSave := (matBits n A).reverse,
+                 outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }
+        else
+        { m with pA := [], iBef := List.replicate len true, iAft := [], matSave := (matBits n A).reverse,
+                 outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }
+      have h3' : EvalsToInTime machine.step (cfg (.rowStart gIdx b) m2.toStk)
+          (some (cfg (.blkClearIBef gIdx b) m3.toStk)) (len * rowStepCost n len + 1) := by
+        refine evalsCast h3 ?_
+        congr 1; funext tp
+        simp only [hA, ↓reduceIte] at hblkEq ⊢
+        dsimp only [len] at hblkEq ⊢
+        rw [hblkEq]
+        cases gIdx <;> cases tp <;> simp [m2, m3, matTape, huN, htmp, len]
+      obtain ⟨h4⟩ := evals_blkClearIBef gIdx b len m3 (by cases gIdx <;> rfl)
+      have hlt10 : b.val + 1 < 10 := by omega
+      have hnxt5 : nextBlkPhase gIdx b = .blkInit gIdx ⟨b.val + 1, hlt10⟩ := by simp [nextBlkPhase, h0, hlt10]
+      rw [hnxt5] at h4
+      have hbound : (n + 1) + ((n + 1) + ((len * rowStepCost n len + 1) + (len + 1))) ≤ blkStepCost n := by
+        have hmul : len * rowStepCost n len ≤ (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) := by
+          unfold rowStepCost; exact Nat.mul_le_mul hlen_le (by omega)
+        have hexp : (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) = 3360 * (n * n) + 13920 * n + 14400 := by ring
+        have hblk : blkStepCost n = 5000 * (n * n) + 20000 * n + 30000 := by unfold blkStepCost; ring
+        omega
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 (evalsTrans h2' (evalsTrans h3' h4))) hbound) ?_⟩
+      simp only [hlt10, ↓reduceDIte, h5, ↓reduceIte]
+      congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m3, matTape, hiBef, hiAft]
+    · have hA : ¬ (b.val = 0 ∨ b.val = 5) := by omega
+      let m3 : Mem := { m with iBef := List.replicate len true, iAft := [],
+                               outRev := (emitBits (!gIdx) (blkMat n A b)).reverse ++ m.outRev }
+      have h3' : EvalsToInTime machine.step (cfg (.rowStart gIdx b) m2.toStk)
+          (some (cfg (.blkClearIBef gIdx b) m3.toStk)) (len * rowStepCost n len + 1) := by
+        refine evalsCast h3 ?_
+        congr 1; funext tp
+        simp only [hA, ↓reduceIte] at hblkEq ⊢
+        dsimp only [len] at hblkEq ⊢
+        rw [hblkEq]
+        cases tp <;> simp [m2, m3, huN, htmp, len]
+      obtain ⟨h4⟩ := evals_blkClearIBef gIdx b len m3 rfl
+      have hnxt : nextBlkPhase gIdx b = if h : b.val + 1 < 10 then .blkInit gIdx ⟨b.val + 1, h⟩ else .graphDone1 gIdx := by
+        simp [nextBlkPhase, h0]
+      rw [hnxt] at h4
+      have hbound : (n + 1) + ((n + 1) + ((len * rowStepCost n len + 1) + (len + 1))) ≤ blkStepCost n := by
+        have hmul : len * rowStepCost n len ≤ (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) := by
+          unfold rowStepCost; exact Nat.mul_le_mul hlen_le (by omega)
+        have hexp : (12 * n + 24) * (40 * n + 20 * (12 * n + 24) + 120) = 3360 * (n * n) + 13920 * n + 14400 := by ring
+        have hblk : blkStepCost n = 5000 * (n * n) + 20000 * n + 30000 := by unfold blkStepCost; ring
+        omega
+      refine ⟨evalsCast (evalsMono (evalsTrans h1 (evalsTrans h2' (evalsTrans h3' h4))) hbound) ?_⟩
+      simp only [h5, ↓reduceIte]
+      congr 1; funext tp; cases tp <;> simp [m3, hiBef, hiAft]
+
+lemma evals_graphDone2 (gIdx : Bool) :
+    ∀ (xs : List Bool) (m : Mem), m.matSave = xs →
+      Nonempty (EvalsToInTime machine.step (cfg (.graphDone2 gIdx) m.toStk)
+        (some (cfg (if gIdx then .revOut else .parseDim true)
+          { m with matSave := [],
+                   outRev := if gIdx then m.outRev else false :: m.outRev }.toStk))
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro m hm
+    have hstep : machine.step (cfg (.graphDone2 gIdx) m.toStk) =
+        some (cfg (if gIdx then .revOut else .parseDim true)
+          { m with outRev := if gIdx then m.outRev else false :: m.outRev }.toStk) := by
+      rw [step_cfg]
+      cases gIdx
+      · simp [program, more, jump, TM2.stepAux, hm]; rfl
+      · simp [program, more, jump, TM2.stepAux, hm]; congr 1; congr 1; funext tp; cases tp <;> simp [hm]
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    cases gIdx <;> (congr 1; funext tp; cases tp <;> simp [hm])
+  | cons x t ih =>
+    intro m hm
+    have hstep : machine.step (cfg (.graphDone2 gIdx) m.toStk) =
+        some (cfg (.graphDone2 gIdx) { m with matSave := t }.toStk) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, hm]; rfl
+    obtain ⟨hrest⟩ := ih { m with matSave := t } rfl
+    exact ⟨evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by simp; omega)⟩
+
+lemma evals_revOut :
+    ∀ (xs : List Bool) (S : Tape → List Bool), S .outRev = xs →
+      Nonempty (EvalsToInTime machine.step (cfg .revOut S)
+        (some ⟨none, false, Function.update (Function.update S .outRev []) .out (xs.reverse ++ S .out)⟩)
+        (xs.length + 1)) := by
+  intro xs
+  induction xs with
+  | nil =>
+    intro S hS
+    have hstep : machine.step (cfg .revOut S) = some ⟨none, false, S⟩ := by
+      rw [step_cfg]; simp [program, more, TM2.stepAux, hS]; rfl
+    refine ⟨evalsCast (evalsMono (evalsStep machine.step hstep) (by omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> (simp [Function.update, hS]; try (split_ifs <;> rfl))
+  | cons x t ih =>
+    intro S hS
+    have hstep : machine.step (cfg .revOut S) =
+        some (cfg .revOut (Function.update (Function.update S .outRev t) .out (x :: S .out))) := by
+      rw [step_cfg]; simp [program, more, jump, TM2.stepAux, hS]; rfl
+    obtain ⟨hrest⟩ := ih (Function.update (Function.update S .outRev t) .out (x :: S .out)) (by simp [Function.update])
+    refine ⟨evalsCast (evalsMono (evalsTrans (evalsStep machine.step hstep) hrest) (by (try simp); omega)) ?_⟩
+    congr 1; funext tp; cases tp <;> (simp only [Function.update_apply, reduceCtorEq, ↓reduceIte, List.reverse_cons, List.append_assoc]; rfl)
+
+def graphStepCost (n : ℕ) : ℕ := 60000 * n * n + 250000 * n + 400000
+
+lemma evals_graph (gIdx : Bool) (g : FiniteGraph) (otherSrc : List Bool) (outAcc : List Bool) :
+    let m0 : Mem := if gIdx then { src := encodeGraph g, outRev := outAcc }
+                    else { src := otherSrc, pA := encodeGraph g, outRev := outAcc }
+    let m1 : Mem := if gIdx then { outRev := (encodeGraph (gadget g)).reverse ++ outAcc }
+                    else { src := otherSrc, outRev := (delimit (encodeGraph (gadget g))).reverse ++ outAcc }
+    Nonempty (EvalsToInTime machine.step (cfg (.parseDim gIdx) m0.toStk)
+      (some (cfg (if gIdx then .revOut else .parseDim true) m1.toStk))
+      (graphStepCost g.n)) := by
+  classical
+  intro m0 m1
+  set n := g.n
+  set A : Fin n → Fin n → Bool := fun i j => @decide (g.graph.Adj i j) (Classical.propDecidable _)
+  have hadjEq : adjBits g = matBits n A := by
+    unfold adjBits matBits; apply List.flatMap_congr; intro i _; apply List.map_congr_left; intro j _
+    by_cases h : g.graph.Adj i j <;> simp [A, h]
+  have hencG : encodeGraph g = delimit (Computability.encodeNat n) ++ matBits n A := by
+    unfold encodeGraph; rw [hadjEq]
+  -- 1. parseDim
+  obtain ⟨h1⟩ := evals_unwrapLoop (self := .parseDim gIdx) (next := .bin2uPop gIdx)
+    (kSrc := matTape gIdx) (kDst := .tmp) (by cases gIdx <;> decide) rfl
+    (Computability.encodeNat n) (matBits n A) m0.toStk (by cases gIdx <;> simp [m0, matTape, hencG])
+  let ma : Mem := if gIdx then { src := matBits n A, tmp := (Computability.encodeNat n).reverse, outRev := outAcc }
+                  else { src := otherSrc, pA := matBits n A, tmp := (Computability.encodeNat n).reverse, outRev := outAcc }
+  have h1' : EvalsToInTime machine.step (cfg (.parseDim gIdx) m0.toStk) (some (cfg (.bin2uPop gIdx) ma.toStk))
+      ((Computability.encodeNat n).length + 1) := by
+    refine evalsCast h1 ?_; congr 1; funext tp; cases gIdx <;> cases tp <;> simp [m0, ma, matTape]
+  -- 2. bin2u
+  obtain ⟨h2⟩ := evals_bin2u gIdx (Computability.encodeNat n).reverse 0 ma
+    (by cases gIdx <;> rfl) (by cases gIdx <;> rfl) (by cases gIdx <;> rfl)
+  rw [fromBitsRev_encodeNat_reverse, List.length_reverse] at h2
+  -- 3. mkN
+  obtain ⟨h3⟩ := evals_mkN gIdx n { ma with tmp := [], uN := List.replicate n true } rfl rfl (by cases gIdx <;> rfl)
+  -- 4. encN
+  obtain ⟨h4⟩ := evals_encN gIdx (fullSize n)
+    { ma with uN := List.replicate n true, tmp := List.replicate (fullSize n) true, tmp2 := [] } rfl rfl
+  -- 5. All 10 blocks!
+  let mB (k : ℕ) : Mem :=
+    let pref := ((List.finRange 10).take k).flatMap (blkMat n A)
+    let outR := (emitBits (!gIdx) pref).reverse ++
+      ((emitBits (!gIdx) (delimit (Computability.encodeNat (fullSize n)))).reverse ++ outAcc)
+    if k ≤ 5 then
+      if gIdx then { src := matBits n A, uN := List.replicate n true, outRev := outR }
+      else { src := otherSrc, pA := matBits n A, uN := List.replicate n true, outRev := outR }
+    else
+      if gIdx then { uN := List.replicate n true, matSave := (matBits n A).reverse, outRev := outR }
+      else { src := otherSrc, uN := List.replicate n true, matSave := (matBits n A).reverse, outRev := outR }
+  have hBstep (k : ℕ) (hk : k < 10) :
+      Nonempty (EvalsToInTime machine.step (cfg (.blkInit gIdx ⟨k, hk⟩) (mB k).toStk)
+        (some (cfg (if h : k + 1 < 10 then .blkInit gIdx ⟨k + 1, h⟩ else .graphDone1 gIdx) (mB (k + 1)).toStk))
+        (blkStepCost n)) := by
+    obtain ⟨hb⟩ := evals_blk gIdx ⟨k, hk⟩ n A (mB k)
+      (by dsimp [mB]; split_ifs <;> rfl) (by dsimp [mB]; split_ifs <;> rfl)
+      (by dsimp [mB]; split_ifs <;> rfl) (by dsimp [mB]; split_ifs <;> rfl)
+      (by dsimp [mB]; split_ifs <;> rfl) (by dsimp [mB]; split_ifs <;> rfl)
+      (by
+        intro hA; dsimp only at hA; dsimp [mB]
+        rcases hA with rfl | rfl <;> (cases gIdx <;> simp [matTape]))
+    refine ⟨evalsCast hb ?_⟩
+    congr 1; funext tp
+    have htake : (List.finRange 10).take (k + 1) = (List.finRange 10).take k ++ [⟨k, hk⟩] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem (by simp [hk])]; simp
+    have hout : (emitBits (!gIdx) (blkMat n A ⟨k, hk⟩)).reverse ++
+        ((emitBits (!gIdx) (((List.finRange 10).take k).flatMap (blkMat n A))).reverse ++
+          ((emitBits (!gIdx) (delimit (Computability.encodeNat (fullSize n)))).reverse ++ outAcc)) =
+        (emitBits (!gIdx) (((List.finRange 10).take (k + 1)).flatMap (blkMat n A))).reverse ++
+          ((emitBits (!gIdx) (delimit (Computability.encodeNat (fullSize n)))).reverse ++ outAcc) := by
+      rw [htake, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        emitBits_append, List.reverse_append, List.append_assoc]
+    by_cases hk5 : k = 5
+    · subst hk5; cases gIdx <;> cases tp <;> (dsimp only [mB]; try (simp [matTape, Function.update]; done))
+      all_goals (simp only [Mem.toStk, Function.update_of_ne (by decide : Tape.outRev ≠ Tape.pA),
+        Function.update_of_ne (by decide : Tape.outRev ≠ Tape.src), matTape, ↓reduceIte, le_refl,
+        Nat.not_le.2 (by omega : 5 < 6)]; exact hout)
+    · by_cases hkle : k ≤ 5
+      · have hkle1 : k + 1 ≤ 5 := by omega
+        cases gIdx <;> cases tp <;> (dsimp only [mB]; try (simp [hk5, hkle, hkle1]; done))
+        all_goals (simp only [Mem.toStk, hk5, hkle, hkle1, ↓reduceIte]; exact hout)
+      · have hkle1 : ¬ (k + 1 ≤ 5) := by omega
+        cases gIdx <;> cases tp <;> (dsimp only [mB]; try (simp [hk5, hkle, hkle1]; done))
+        all_goals (simp only [Mem.toStk, hk5, hkle, hkle1, ↓reduceIte]; exact hout)
+  obtain ⟨hb0⟩ := hBstep 0 (by omega)
+  obtain ⟨hb1⟩ := hBstep 1 (by omega)
+  obtain ⟨hb2⟩ := hBstep 2 (by omega)
+  obtain ⟨hb3⟩ := hBstep 3 (by omega)
+  obtain ⟨hb4⟩ := hBstep 4 (by omega)
+  obtain ⟨hb5⟩ := hBstep 5 (by omega)
+  obtain ⟨hb6⟩ := hBstep 6 (by omega)
+  obtain ⟨hb7⟩ := hBstep 7 (by omega)
+  obtain ⟨hb8⟩ := hBstep 8 (by omega)
+  obtain ⟨hb9⟩ := hBstep 9 (by omega)
+  rw [dif_pos (by omega : 0 + 1 < 10)] at hb0
+  rw [dif_pos (by omega : 1 + 1 < 10)] at hb1
+  rw [dif_pos (by omega : 2 + 1 < 10)] at hb2
+  rw [dif_pos (by omega : 3 + 1 < 10)] at hb3
+  rw [dif_pos (by omega : 4 + 1 < 10)] at hb4
+  rw [dif_pos (by omega : 5 + 1 < 10)] at hb5
+  rw [dif_pos (by omega : 6 + 1 < 10)] at hb6
+  rw [dif_pos (by omega : 7 + 1 < 10)] at hb7
+  rw [dif_pos (by omega : 8 + 1 < 10)] at hb8
+  rw [dif_neg (by omega : ¬ (9 + 1 < 10))] at hb9
+  let ma4 : Mem :=
+    { ma with uN := List.replicate n true, tmp := [], tmp2 := [],
+              outRev := (emitBits (!gIdx) (delimit (Computability.encodeNat (fullSize n)))).reverse ++ ma.outRev }
+  have h4_eq : ma4.toStk = (mB 0).toStk := by
+    funext tp; cases gIdx <;> cases tp <;> simp [ma, ma4, mB, emitBits_nil]
+  have h4' := evalsCast h4 (congrArg (cfg (.blkInit gIdx ⟨0, by omega⟩)) h4_eq)
+  -- 6. graphDone1 + graphDone2
+  obtain ⟨hd1⟩ := evals_clearLoop (self := .graphDone1 gIdx) (next := .graphDone2 gIdx)
+    (kSrc := .uN) rfl (List.replicate n true) (mB 10).toStk (by cases gIdx <;> rfl)
+  let mB10 : Mem := mB 10
+  let md1 : Mem := { mB10 with uN := [] }
+  have hd1' : EvalsToInTime machine.step (cfg (.graphDone1 gIdx) (mB 10).toStk)
+      (some (cfg (.graphDone2 gIdx) md1.toStk)) (n + 1) := by
+    refine evalsCast (evalsMono hd1 (by simp)) ?_
+    congr 1; funext tp; cases gIdx <;> cases tp <;> rfl
+  obtain ⟨hd2⟩ := evals_graphDone2 gIdx (matBits n A).reverse md1 (by cases gIdx <;> rfl)
+  have hblks := evalsTrans hb0 (evalsTrans hb1 (evalsTrans hb2 (evalsTrans hb3
+    (evalsTrans hb4 (evalsTrans hb5 (evalsTrans hb6 (evalsTrans hb7 (evalsTrans hb8 hb9))))))))
+  have hall := evalsTrans h1' (evalsTrans h2 (evalsTrans h3 (evalsTrans h4'
+    (evalsTrans hblks (evalsTrans hd1' hd2)))))
+  refine ⟨evalsCast (evalsMono hall ?_) ?_⟩
+  · have hlenN : (Computability.encodeNat n).length ≤ n := length_encodeNat_le n
+    have hmul : ((Computability.encodeNat n).length + 1) * (3 * n + 4) ≤ (n + 1) * (3 * n + 4) :=
+      Nat.mul_le_mul (by omega) le_rfl
+    have hexp1 : (n + 1) * (3 * n + 4) = 3 * (n * n) + 7 * n + 4 := by ring
+    have hmatL : (matBits n A).reverse.length = n * n := by rw [List.length_reverse, length_matBits]
+    have hblk10 : blkStepCost n = 5000 * (n * n) + 20000 * n + 30000 := by unfold blkStepCost; ring
+    have hgcost : graphStepCost n = 60000 * (n * n) + 250000 * n + 400000 := by unfold graphStepCost; ring
+    have hfs : fullSize n = 64 * n + 126 := rfl
+    omega
+  · congr 1; funext tp
+    have hencOut : encodeGraph (gadget g) =
+        delimit (Computability.encodeNat (fullSize n)) ++ gadgetMat n A := by
+      unfold encodeGraph; congr 1; exact adjBits_gadget_eq g
+    have htake10 : ((List.finRange 10).take 10).flatMap (blkMat n A) = gadgetMat n A := by
+      rw [List.take_of_length_le (by simp)]; rfl
+    cases gIdx <;> cases tp <;> try rfl
+    · simp only [Mem.toStk, md1, mB10, mB, m1, htake10, Nat.not_le.2 (by omega : 5 < 10), ↓reduceIte,
+        Bool.not_false, Bool.false_eq_true]
+      rw [hencOut, ← emitBits_true_delimit (delimit (Computability.encodeNat (fullSize n)) ++ gadgetMat n A),
+        emitBits_append, List.reverse_append, List.reverse_append]
+      simp only [List.reverse_singleton, List.cons_append, List.nil_append, List.append_assoc]
+    · simp only [Mem.toStk, md1, mB10, mB, m1, htake10, Nat.not_le.2 (by omega : 5 < 10), ↓reduceIte,
+        Bool.not_true]
+      rw [hencOut, List.reverse_append, List.append_assoc]; simp [emitBits]
+
+lemma length_adjBits (g : FiniteGraph) : (adjBits g).length = g.n * g.n := by
+  classical
+  unfold adjBits
+  rw [List.length_flatMap]
+  have h : (List.finRange g.n).map (fun u => ((List.finRange g.n).map (fun v => decide (g.graph.Adj u v))).length) =
+      List.replicate g.n g.n := by
+    apply List.ext_getElem <;> simp
+  rw [h, List.sum_replicate, smul_eq_mul]
+
+lemma length_encodeGraph_ge (g : FiniteGraph) : g.n * g.n + 1 ≤ (encodeGraph g).length := by
+  unfold encodeGraph
+  rw [List.length_append, length_delimit, length_adjBits]
   omega
 
-/-- Pair encoding used by the statement: frame the first word, then append the second. -/
-def pairEncoding {X : Type} (e : X → List Bool) (p : X × X) : List Bool :=
-  delimit (e p.1) ++ e p.2
+lemma length_encodeGraph_le (g : FiniteGraph) : (encodeGraph g).length ≤ g.n * g.n + 2 * g.n + 1 := by
+  unfold encodeGraph
+  rw [List.length_append, length_delimit, length_adjBits]
+  have := length_encodeNat_le g.n
+  omega
 
-private theorem recode {V : Type} (e : V ≃ Bool) (xs : List Bool) :
-    (xs.map e.symm).map e = xs := by
-  induction xs with
-  | nil => rfl
-  | cons b xs ih => simp [ih]
+noncomputable def pairMachine_poly :
+    TM2ComputableInPolyTime encodeGraphPair encodeGraphPair (fun p => (gadget p.1, gadget p.2)) where
+  tm := machine
+  inputAlphabet := Equiv.refl Bool
+  outputAlphabet := Equiv.refl Bool
+  time := Polynomial.C 150000 * Polynomial.X ^ 2 + Polynomial.C 600000 * Polynomial.X + Polynomial.C 1000000
+  outputsFun := fun ⟨g1, g2⟩ => by
+    let p1 := encodeGraph g1
+    let p2 := encodeGraph g2
+    let inp := encodeGraphPair (g1, g2)
+    let out := encodeGraphPair (gadget g1, gadget g2)
+    have hinp : inp = delimit p1 ++ p2 := rfl
+    have hout : out = delimit (encodeGraph (gadget g1)) ++ encodeGraph (gadget g2) := rfl
+    -- 1. unwrapG1
+    let h1 := Classical.choice (evals_unwrapLoop (self := .unwrapG1) (next := .revG1)
+      (kSrc := .src) (kDst := .tmp) (by decide) rfl p1 p2 ({ src := inp } : Mem).toStk hinp)
+    -- 2. revG1
+    let h2 := Classical.choice (evals_moveLoop (self := .revG1) (next := .parseDim false)
+      (kSrc := .tmp) (kDst := .pA) (by decide) rfl p1.reverse
+      ({ src := p2, tmp := p1.reverse } : Mem).toStk rfl)
+    have h1' : EvalsToInTime machine.step (cfg .unwrapG1 ({ src := inp } : Mem).toStk)
+        (some (cfg .revG1 ({ src := p2, tmp := p1.reverse } : Mem).toStk)) (p1.length + 1) := by
+      refine evalsCast h1 ?_; congr 1; funext tp; cases tp <;> simp
+    have h2' : EvalsToInTime machine.step (cfg .revG1 ({ src := p2, tmp := p1.reverse } : Mem).toStk)
+        (some (cfg (.parseDim false) ({ src := p2, pA := p1 } : Mem).toStk)) (p1.length + 1) := by
+      refine evalsCast (evalsMono h2 (by simp)) ?_; congr 1; funext tp; cases tp <;> simp
+    -- 3. graph 1 (delimited)
+    let h3 := Classical.choice (evals_graph false g1 p2 [])
+    simp only [Bool.false_eq_true, ↓reduceIte, List.append_nil] at h3
+    -- 4. graph 2 (raw)
+    let h4 := Classical.choice (evals_graph true g2 [] (delimit (encodeGraph (gadget g1))).reverse)
+    simp only [↓reduceIte] at h4
+    -- 5. revOut
+    have houtRev : (encodeGraph (gadget g2)).reverse ++ (delimit (encodeGraph (gadget g1))).reverse = out.reverse := by
+      rw [hout, List.reverse_append]
+    let h5 := Classical.choice (evals_revOut out.reverse ({ outRev := out.reverse } : Mem).toStk rfl)
+    have h4' : EvalsToInTime machine.step
+        (cfg (.parseDim true) ({ src := p2, outRev := (delimit (encodeGraph (gadget g1))).reverse } : Mem).toStk)
+        (some (cfg .revOut ({ outRev := out.reverse } : Mem).toStk)) (graphStepCost g2.n) := by
+      refine evalsCast h4 ?_; congr 1; funext tp; cases tp <;> first | exact houtRev | rfl
+    have hhalt : (⟨none, false, Function.update (Function.update ({ outRev := out.reverse } : Mem).toStk .outRev [])
+        .out (out.reverse.reverse ++ ({ outRev := out.reverse } : Mem).toStk .out)⟩ : Config) =
+        haltList machine out := by
+      unfold haltList machine; dsimp only; congr 1; funext tp; cases tp <;> simp
+    have h5' := evalsCast h5 hhalt
+    have hinit : initList machine (inp.map (Equiv.refl Bool).invFun) = cfg .unwrapG1 ({ src := inp } : Mem).toStk := by
+      unfold initList machine cfg; dsimp only; congr 1; funext tp; cases tp <;> simp
+    have hout_map : out.map (Equiv.refl Bool).invFun = out := by simp
+    have hhalt2 : haltList machine (out.map (Equiv.refl Bool).invFun) = haltList machine out :=
+      congrArg (haltList machine) (List.map_id out)
+    change EvalsToInTime machine.step (initList machine (inp.map (Equiv.refl Bool).invFun))
+      (some (haltList machine (out.map (Equiv.refl Bool).invFun))) _
+    rw [hinit, hhalt2]
+    have hall := evalsTrans h1' (evalsTrans h2' (evalsTrans h3 (evalsTrans h4' h5')))
+    refine evalsMono hall ?_
+    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
+      Polynomial.eval_X, sq, List.length_reverse]
+    change (p1.length + 1) + ((p1.length + 1) + (graphStepCost g1.n + (graphStepCost g2.n + (out.length + 1)))) ≤
+      150000 * (inp.length * inp.length) + 600000 * inp.length + 1000000
+    have hL1 : g1.n * g1.n + 1 ≤ p1.length := length_encodeGraph_ge g1
+    have hL2 : g2.n * g2.n + 1 ≤ p2.length := length_encodeGraph_ge g2
+    have hLinp : inp.length = 2 * p1.length + 1 + p2.length := by
+      rw [hinp, List.length_append, length_delimit]
+    have hn1_le : g1.n ≤ inp.length := by
+      have : g1.n ≤ g1.n * g1.n := Nat.le_mul_self g1.n
+      omega
+    have hn2_le : g2.n ≤ inp.length := by
+      have : g2.n ≤ g2.n * g2.n := Nat.le_mul_self g2.n
+      omega
+    have hn1_sq : g1.n * g1.n ≤ inp.length := by omega
+    have hn2_sq : g2.n * g2.n ≤ inp.length := by omega
+    have houtLen : out.length ≤ 2 * ((64 * g1.n + 126) * (64 * g1.n + 126) + 2 * (64 * g1.n + 126) + 1) + 1 +
+        ((64 * g2.n + 126) * (64 * g2.n + 126) + 2 * (64 * g2.n + 126) + 1) := by
+      rw [hout, List.length_append, length_delimit]
+      have ho1 := length_encodeGraph_le (gadget g1)
+      have ho2 := length_encodeGraph_le (gadget g2)
+      have hn1g : (gadget g1).n = 64 * g1.n + 126 := rfl
+      have hn2g : (gadget g2).n = 64 * g2.n + 126 := rfl
+      rw [hn1g] at ho1; rw [hn2g] at ho2
+      omega
+    have hsq1 : (64 * g1.n + 126) * (64 * g1.n + 126) = 4096 * (g1.n * g1.n) + 16128 * g1.n + 15876 := by ring
+    have hsq2 : (64 * g2.n + 126) * (64 * g2.n + 126) = 4096 * (g2.n * g2.n) + 16128 * g2.n + 15876 := by ring
+    have hg1c : graphStepCost g1.n = 60000 * (g1.n * g1.n) + 250000 * g1.n + 400000 := by unfold graphStepCost; ring
+    have hg2c : graphStepCost g2.n = 60000 * (g2.n * g2.n) + 250000 * g2.n + 400000 := by unfold graphStepCost; ring
+    have hLinp_le : inp.length ≤ inp.length * inp.length := Nat.le_mul_self inp.length
+    omega
 
-private theorem polynomial_mono (p : Polynomial ℕ) {n m : ℕ} (h : n ≤ m) :
-    p.eval n ≤ p.eval m := by
-  simp only [Polynomial.eval_eq_sum, Polynomial.sum]
+end OMA_wpc_gi_R1_H1
+
+namespace CompTM2
+
+open Turing
+
+inductive CompΛ (Λ₁ Λ₂ : Type) : Type
+  | run1 (l : Λ₁)
+  | copy1
+  | copy2
+  | run2 (l : Λ₂)
+  deriving DecidableEq
+
+instance {Λ₁ Λ₂ : Type} [Fintype Λ₁] [Fintype Λ₂] : Fintype (CompΛ Λ₁ Λ₂) :=
+  Fintype.ofEquiv (Λ₁ ⊕ Unit ⊕ Unit ⊕ Λ₂)
+    { toFun := fun
+        | Sum.inl l => CompΛ.run1 l
+        | Sum.inr (Sum.inl ()) => CompΛ.copy1
+        | Sum.inr (Sum.inr (Sum.inl ())) => CompΛ.copy2
+        | Sum.inr (Sum.inr (Sum.inr l)) => CompΛ.run2 l
+      invFun := fun
+        | CompΛ.run1 l => Sum.inl l
+        | CompΛ.copy1 => Sum.inr (Sum.inl ())
+        | CompΛ.copy2 => Sum.inr (Sum.inr (Sum.inl ()))
+        | CompΛ.run2 l => Sum.inr (Sum.inr (Sum.inr l))
+      left_inv := by rintro (l | ⟨⟩ | ⟨⟩ | l) <;> rfl
+      right_inv := by rintro (l | _ | _ | l) <;> rfl }
+
+section CompDef
+
+variable {α β γ : Type} {a : α → List Bool} {b : β → List Bool} {c : γ → List Bool}
+  {f : α → β} {g : β → γ}
+  (M₁ : TM2ComputableInPolyTime a b f) (M₂ : TM2ComputableInPolyTime b c g)
+
+abbrev CompK := M₁.tm.K ⊕ M₂.tm.K ⊕ Unit
+abbrev Compσ := M₁.tm.σ × M₂.tm.σ × Option Bool
+
+abbrev CompΓ : CompK M₁ M₂ → Type
+  | Sum.inl k => M₁.tm.Γ k
+  | Sum.inr (Sum.inl k) => M₂.tm.Γ k
+  | Sum.inr (Sum.inr ()) => Bool
+
+def liftStmt1 :
+    TM2.Stmt M₁.tm.Γ M₁.tm.Λ M₁.tm.σ →
+      TM2.Stmt (CompΓ M₁ M₂) (CompΛ M₁.tm.Λ M₂.tm.Λ) (Compσ M₁ M₂)
+  | .halt => .goto fun _ => CompΛ.copy1
+  | .goto l => .goto fun v => CompΛ.run1 (l v.1)
+  | .load fn q => .load (fun v => (fn v.1, v.2)) (liftStmt1 q)
+  | .peek i fn q => .peek (Sum.inl i) (fun v o => (fn v.1 o, v.2)) (liftStmt1 q)
+  | .push i fn q => .push (Sum.inl i) (fun v => fn v.1) (liftStmt1 q)
+  | .pop i fn q => .pop (Sum.inl i) (fun v o => (fn v.1 o, v.2)) (liftStmt1 q)
+  | .branch p q₁ q₂ => .branch (fun v => p v.1) (liftStmt1 q₁) (liftStmt1 q₂)
+
+def liftStmt2 :
+    TM2.Stmt M₂.tm.Γ M₂.tm.Λ M₂.tm.σ →
+      TM2.Stmt (CompΓ M₁ M₂) (CompΛ M₁.tm.Λ M₂.tm.Λ) (Compσ M₁ M₂)
+  | .halt => .halt
+  | .goto l => .goto fun v => CompΛ.run2 (l v.2.1)
+  | .load fn q => .load (fun v => (v.1, fn v.2.1, v.2.2)) (liftStmt2 q)
+  | .peek i fn q =>
+      .peek (Sum.inr (Sum.inl i)) (fun v o => (v.1, fn v.2.1 o, v.2.2)) (liftStmt2 q)
+  | .push i fn q => .push (Sum.inr (Sum.inl i)) (fun v => fn v.2.1) (liftStmt2 q)
+  | .pop i fn q =>
+      .pop (Sum.inr (Sum.inl i)) (fun v o => (v.1, fn v.2.1 o, v.2.2)) (liftStmt2 q)
+  | .branch p q₁ q₂ => .branch (fun v => p v.2.1) (liftStmt2 q₁) (liftStmt2 q₂)
+
+def compKDecEq : DecidableEq (CompK M₁ M₂) := by
+  letI := M₁.tm.kDecidableEq
+  letI := M₂.tm.kDecidableEq
+  infer_instance
+
+abbrev compTM : FinTM2 where
+  K := CompK M₁ M₂
+  kDecidableEq := compKDecEq M₁ M₂
+  kFin := by
+    letI := M₁.tm.kFin
+    letI := M₂.tm.kFin
+    infer_instance
+  k₀ := Sum.inl M₁.tm.k₀
+  k₁ := Sum.inr (Sum.inl M₂.tm.k₁)
+  Γ := CompΓ M₁ M₂
+  Λ := CompΛ M₁.tm.Λ M₂.tm.Λ
+  main := CompΛ.run1 M₁.tm.main
+  ΛFin := by
+    letI := M₁.tm.ΛFin
+    letI := M₂.tm.ΛFin
+    infer_instance
+  σ := Compσ M₁ M₂
+  initialState := (M₁.tm.initialState, M₂.tm.initialState, none)
+  σFin := by
+    letI := M₁.tm.σFin
+    letI := M₂.tm.σFin
+    infer_instance
+  Γk₀Fin := M₁.tm.Γk₀Fin
+  m
+    | CompΛ.run1 l => liftStmt1 M₁ M₂ (M₁.tm.m l)
+    | CompΛ.copy1 =>
+        .pop (Sum.inl M₁.tm.k₁) (fun v o => (v.1, v.2.1, o.map M₁.outputAlphabet)) <|
+          .branch (fun v => v.2.2.isSome)
+            (.push (Sum.inr (Sum.inr ())) (fun v => v.2.2.getD false) (.goto fun _ => CompΛ.copy1))
+            (.goto fun _ => CompΛ.copy2)
+    | CompΛ.copy2 =>
+        .pop (Sum.inr (Sum.inr ())) (fun v o => (v.1, v.2.1, o)) <|
+          .branch (fun v => v.2.2.isSome)
+            (.push (Sum.inr (Sum.inl M₂.tm.k₀))
+              (fun v => M₂.inputAlphabet.symm (v.2.2.getD false)) (.goto fun _ => CompΛ.copy2))
+            (.goto fun _ => CompΛ.run2 M₂.tm.main)
+    | CompΛ.run2 l => liftStmt2 M₁ M₂ (M₂.tm.m l)
+
+end CompDef
+
+section Sim
+
+variable {α β γ : Type} {a : α → List Bool} {b : β → List Bool} {c : γ → List Bool}
+  {f : α → β} {g : β → γ}
+  (M₁ : TM2ComputableInPolyTime a b f) (M₂ : TM2ComputableInPolyTime b c g)
+
+def embedStk1 (S : ∀ k, List (M₁.tm.Γ k)) : ∀ k, List (CompΓ M₁ M₂ k)
+  | Sum.inl k => S k
+  | Sum.inr (Sum.inl _) => []
+  | Sum.inr (Sum.inr ()) => []
+
+def embed1 (cfg : M₁.tm.Cfg) : (compTM M₁ M₂).Cfg where
+  l := match cfg.l with
+    | some l => some (CompΛ.run1 l)
+    | none => some CompΛ.copy1
+  var := (cfg.var, M₂.tm.initialState, none)
+  stk := embedStk1 M₁ M₂ cfg.stk
+
+lemma update_embedStk1 (S : ∀ k, List (M₁.tm.Γ k)) (i : M₁.tm.K) (v : List (M₁.tm.Γ i)) :
+    @Function.update (CompK M₁ M₂) (fun k => List (CompΓ M₁ M₂ k))
+      (compKDecEq M₁ M₂) (embedStk1 M₁ M₂ S) (Sum.inl i) v =
+      embedStk1 M₁ M₂ (@Function.update M₁.tm.K (fun k => List (M₁.tm.Γ k))
+        M₁.tm.kDecidableEq S i v) := by
+  let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+  let : DecidableEq M₁.tm.K := M₁.tm.kDecidableEq
+  funext k
+  cases k with
+  | inl j =>
+    by_cases h : j = i
+    · subst h
+      rw [Function.update_self, embedStk1, Function.update_self]
+    · rw [Function.update_of_ne (by simp [h]), embedStk1, embedStk1, Function.update_of_ne h]
+  | inr j =>
+    rw [Function.update_of_ne (by simp)]
+    cases j <;> rfl
+
+lemma stepAux_liftStmt1 (q : TM2.Stmt M₁.tm.Γ M₁.tm.Λ M₁.tm.σ)
+    (v : M₁.tm.σ) (S : ∀ k, List (M₁.tm.Γ k)) :
+    @TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) (CompΛ M₁.tm.Λ M₂.tm.Λ) (Compσ M₁ M₂)
+      (compKDecEq M₁ M₂) (liftStmt1 M₁ M₂ q)
+      (v, M₂.tm.initialState, none) (embedStk1 M₁ M₂ S) =
+      embed1 M₁ M₂ (@TM2.stepAux M₁.tm.K M₁.tm.Γ M₁.tm.Λ M₁.tm.σ
+        M₁.tm.kDecidableEq q v S) := by
+  induction q generalizing v S with
+  | halt => rfl
+  | goto l => rfl
+  | load fn q ih => exact ih (fn v) S
+  | peek i fn q ih => exact ih (fn v (S i).head?) S
+  | push i fn q ih =>
+    simp only [liftStmt1, TM2.stepAux]
+    rw [update_embedStk1]
+    exact ih v _
+  | pop i fn q ih =>
+    simp only [liftStmt1, TM2.stepAux]
+    rw [update_embedStk1]
+    exact ih (fn v (S i).head?) _
+  | branch p q₁ q₂ ih₁ ih₂ =>
+    simp only [liftStmt1, TM2.stepAux]
+    cases p v
+    · exact ih₂ v S
+    · exact ih₁ v S
+
+lemma run_sim1 (s : ℕ) (cfg d : M₁.tm.Cfg)
+    (h : (flip bind M₁.tm.step)^[s] (some cfg) = some d) :
+    (flip bind (compTM M₁ M₂).step)^[s] (some (embed1 M₁ M₂ cfg)) = some (embed1 M₁ M₂ d) := by
+  induction s generalizing cfg with
+  | zero =>
+    change some cfg = some d at h
+    cases Option.some.inj h
+    rfl
+  | succ s ih =>
+    rw [Function.iterate_succ_apply] at h ⊢
+    rcases cfg with ⟨_ | l, v, S⟩
+    · have hz : (flip bind M₁.tm.step)^[s] none = none :=
+        Function.iterate_fixed (f := flip bind M₁.tm.step) (x := none) rfl s
+      change (flip bind M₁.tm.step)^[s] none = some d at h
+      rw [hz] at h
+      contradiction
+    · change (flip bind M₁.tm.step)^[s] (some (TM2.stepAux (M₁.tm.m l) v S)) = some d at h
+      have hs : (compTM M₁ M₂).step (embed1 M₁ M₂ ⟨some l, v, S⟩) =
+          some (embed1 M₁ M₂ (TM2.stepAux (M₁.tm.m l) v S)) := by
+        show some (TM2.stepAux (liftStmt1 M₁ M₂ (M₁.tm.m l)) (v, M₂.tm.initialState, none) (embedStk1 M₁ M₂ S)) = _
+        exact congrArg some (stepAux_liftStmt1 M₁ M₂ (M₁.tm.m l) v S)
+      have hbind : flip bind (compTM M₁ M₂).step (some (embed1 M₁ M₂ ⟨some l, v, S⟩)) =
+          (compTM M₁ M₂).step (embed1 M₁ M₂ ⟨some l, v, S⟩) := rfl
+      rw [hbind, hs]
+      exact ih _ h
+
+def embedStk2 (S : ∀ k, List (M₂.tm.Γ k)) : ∀ k, List (CompΓ M₁ M₂ k)
+  | Sum.inl _ => []
+  | Sum.inr (Sum.inl k) => S k
+  | Sum.inr (Sum.inr ()) => []
+
+def embed2 (cfg : M₂.tm.Cfg) : (compTM M₁ M₂).Cfg where
+  l := cfg.l.map CompΛ.run2
+  var := (M₁.tm.initialState, cfg.var, none)
+  stk := embedStk2 M₁ M₂ cfg.stk
+
+lemma update_embedStk2 (S : ∀ k, List (M₂.tm.Γ k)) (i : M₂.tm.K) (v : List (M₂.tm.Γ i)) :
+    @Function.update (CompK M₁ M₂) (fun k => List (CompΓ M₁ M₂ k))
+      (compKDecEq M₁ M₂) (embedStk2 M₁ M₂ S) (Sum.inr (Sum.inl i)) v =
+      embedStk2 M₁ M₂ (@Function.update M₂.tm.K (fun k => List (M₂.tm.Γ k))
+        M₂.tm.kDecidableEq S i v) := by
+  let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+  let : DecidableEq M₂.tm.K := M₂.tm.kDecidableEq
+  funext k
+  cases k with
+  | inl j =>
+    rw [Function.update_of_ne (by simp)]
+    rfl
+  | inr j =>
+    cases j with
+    | inl j =>
+      by_cases h : j = i
+      · subst h
+        rw [Function.update_self, embedStk2, Function.update_self]
+      · rw [Function.update_of_ne (by simp [h]), embedStk2, embedStk2, Function.update_of_ne h]
+    | inr j =>
+      cases j
+      rw [Function.update_of_ne (by simp)]
+      rfl
+
+lemma stepAux_liftStmt2 (q : TM2.Stmt M₂.tm.Γ M₂.tm.Λ M₂.tm.σ)
+    (v : M₂.tm.σ) (S : ∀ k, List (M₂.tm.Γ k)) :
+    @TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) (CompΛ M₁.tm.Λ M₂.tm.Λ) (Compσ M₁ M₂)
+      (compKDecEq M₁ M₂) (liftStmt2 M₁ M₂ q)
+      (M₁.tm.initialState, v, none) (embedStk2 M₁ M₂ S) =
+      embed2 M₁ M₂ (@TM2.stepAux M₂.tm.K M₂.tm.Γ M₂.tm.Λ M₂.tm.σ
+        M₂.tm.kDecidableEq q v S) := by
+  induction q generalizing v S with
+  | halt => rfl
+  | goto l => rfl
+  | load fn q ih => exact ih (fn v) S
+  | peek i fn q ih => exact ih (fn v (S i).head?) S
+  | push i fn q ih =>
+    simp only [liftStmt2, TM2.stepAux]
+    rw [update_embedStk2]
+    exact ih v _
+  | pop i fn q ih =>
+    simp only [liftStmt2, TM2.stepAux]
+    rw [update_embedStk2]
+    exact ih (fn v (S i).head?) _
+  | branch p q₁ q₂ ih₁ ih₂ =>
+    simp only [liftStmt2, TM2.stepAux]
+    cases p v
+    · exact ih₂ v S
+    · exact ih₁ v S
+
+lemma run_sim2 (s : ℕ) (cfg d : M₂.tm.Cfg)
+    (h : (flip bind M₂.tm.step)^[s] (some cfg) = some d) :
+    (flip bind (compTM M₁ M₂).step)^[s] (some (embed2 M₁ M₂ cfg)) = some (embed2 M₁ M₂ d) := by
+  induction s generalizing cfg with
+  | zero =>
+    change some cfg = some d at h
+    cases Option.some.inj h
+    rfl
+  | succ s ih =>
+    rw [Function.iterate_succ_apply] at h ⊢
+    rcases cfg with ⟨_ | l, v, S⟩
+    · have hz : (flip bind M₂.tm.step)^[s] none = none :=
+        Function.iterate_fixed (f := flip bind M₂.tm.step) (x := none) rfl s
+      change (flip bind M₂.tm.step)^[s] none = some d at h
+      rw [hz] at h
+      contradiction
+    · change (flip bind M₂.tm.step)^[s] (some (TM2.stepAux (M₂.tm.m l) v S)) = some d at h
+      have hs : (compTM M₁ M₂).step (embed2 M₁ M₂ ⟨some l, v, S⟩) =
+          some (embed2 M₁ M₂ (TM2.stepAux (M₂.tm.m l) v S)) := by
+        show some (TM2.stepAux (liftStmt2 M₁ M₂ (M₂.tm.m l)) (M₁.tm.initialState, v, none) (embedStk2 M₁ M₂ S)) = _
+        exact congrArg some (stepAux_liftStmt2 M₁ M₂ (M₂.tm.m l) v S)
+      have hbind : flip bind (compTM M₁ M₂).step (some (embed2 M₁ M₂ ⟨some l, v, S⟩)) =
+          (compTM M₁ M₂).step (embed2 M₁ M₂ ⟨some l, v, S⟩) := rfl
+      rw [hbind, hs]
+      exact ih _ h
+
+end Sim
+
+section CopyAndMain
+
+variable {α β γ : Type} {a : α → List Bool} {b : β → List Bool} {c : γ → List Bool}
+  {f : α → β} {g : β → γ}
+  (M₁ : TM2ComputableInPolyTime a b f) (M₂ : TM2ComputableInPolyTime b c g)
+
+def stkCopy1 (xs acc : List Bool) : ∀ k, List (CompΓ M₁ M₂ k)
+  | Sum.inl k =>
+      @dite _ (k = M₁.tm.k₁) (M₁.tm.kDecidableEq k M₁.tm.k₁)
+        (fun h => h ▸ xs.map M₁.outputAlphabet.invFun) (fun _ => [])
+  | Sum.inr (Sum.inl _) => []
+  | Sum.inr (Sum.inr ()) => acc
+
+def stkCopy2 (tmp dst : List Bool) : ∀ k, List (CompΓ M₁ M₂ k)
+  | Sum.inl _ => []
+  | Sum.inr (Sum.inl k) =>
+      @dite _ (k = M₂.tm.k₀) (M₂.tm.kDecidableEq k M₂.tm.k₀)
+        (fun h => h ▸ dst.map M₂.inputAlphabet.invFun) (fun _ => [])
+  | Sum.inr (Sum.inr ()) => tmp
+
+lemma run_copy1 (xs acc : List Bool) (o : Option Bool) :
+    (flip bind (compTM M₁ M₂).step)^[xs.length + 1]
+      (some ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, o),
+        stkCopy1 M₁ M₂ xs acc⟩) =
+      some ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, none),
+        stkCopy2 M₁ M₂ (xs.reverse ++ acc) []⟩ := by
+  induction xs generalizing acc o with
+  | nil =>
+    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip, Option.bind_some,
+      List.reverse_nil, List.nil_append]
+    change some (@TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) _ _ (compKDecEq M₁ M₂) _ _ _) = _
+    simp only [TM2.stepAux, stkCopy1, dite_true, List.map_nil, List.head?_nil, Option.map_none,
+      Option.isSome_none, cond_false]
+    let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+    congr 1; congr 1
+    funext k
+    cases k with
+    | inl j =>
+      by_cases h : j = M₁.tm.k₁
+      · subst h; rw [Function.update_self]; simp [stkCopy2]
+      · rw [Function.update_of_ne (by simp [h])]; simp [stkCopy1, stkCopy2, h]
+    | inr j =>
+      rw [Function.update_of_ne (by simp)]
+      cases j with
+      | inl j =>
+        by_cases h : j = M₂.tm.k₀
+        · subst h; simp [stkCopy1, stkCopy2]
+        · simp [stkCopy1, stkCopy2, h]
+      | inr j => cases j; rfl
+  | cons x xs ih =>
+    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply]
+    have hstep : (compTM M₁ M₂).step
+        ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy1 M₁ M₂ (x :: xs) acc⟩ =
+        some ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, some x),
+          stkCopy1 M₁ M₂ xs (x :: acc)⟩ := by
+      change some (@TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) _ _ (compKDecEq M₁ M₂) _ _ _) = _
+      simp only [TM2.stepAux, stkCopy1, dite_true, List.map_cons, List.head?_cons, Option.map_some,
+        Equiv.invFun_as_coe, Equiv.apply_symm_apply, Option.isSome_some, cond_true,
+        Option.getD_some, List.tail_cons]
+      let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+      congr 1; congr 1
+      funext k
+      cases k with
+      | inl j =>
+        rw [Function.update_of_ne (by simp)]
+        by_cases h : j = M₁.tm.k₁
+        · subst h; rw [Function.update_self]; simp [stkCopy1]
+        · rw [Function.update_of_ne (by simp [h])]; simp [stkCopy1, h]
+      | inr j =>
+        cases j with
+        | inl j =>
+          rw [Function.update_of_ne (by simp), Function.update_of_ne (by simp)]; rfl
+        | inr j =>
+          cases j; rw [Function.update_self, Function.update_of_ne (by simp)]; rfl
+    have hbind : flip bind (compTM M₁ M₂).step
+        (some ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy1 M₁ M₂ (x :: xs) acc⟩) =
+        (compTM M₁ M₂).step ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy1 M₁ M₂ (x :: xs) acc⟩ := rfl
+    rw [hbind, hstep, ih (x :: acc) (some x)]
+    simp [List.reverse_cons, List.append_assoc]
+
+lemma run_copy2 (tmp dst : List Bool) (o : Option Bool) :
+    (flip bind (compTM M₁ M₂).step)^[tmp.length + 1]
+      (some ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, o),
+        stkCopy2 M₁ M₂ tmp dst⟩) =
+      some (embed2 M₁ M₂ (initList M₂.tm ((tmp.reverse ++ dst).map M₂.inputAlphabet.invFun))) := by
+  induction tmp generalizing dst o with
+  | nil =>
+    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip, Option.bind_some,
+      List.reverse_nil, List.nil_append]
+    change some (@TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) _ _ (compKDecEq M₁ M₂) _ _ _) = _
+    simp only [TM2.stepAux, stkCopy2, List.head?_nil, Option.isSome_none, cond_false, List.tail_nil]
+    let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+    congr 1; simp only [embed2, initList, Option.map_some]
+    congr 1
+    funext k
+    cases k with
+    | inl j => rw [Function.update_of_ne (by simp)]; rfl
+    | inr j =>
+      cases j with
+      | inl j =>
+        rw [Function.update_of_ne (by simp)]
+        by_cases h : j = M₂.tm.k₀
+        · subst h; simp [stkCopy2, embedStk2]
+        · simp [stkCopy2, embedStk2, h]
+      | inr j => cases j; rw [Function.update_self]; rfl
+  | cons x tmp ih =>
+    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply]
+    have hstep : (compTM M₁ M₂).step
+        ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy2 M₁ M₂ (x :: tmp) dst⟩ =
+        some ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, some x),
+          stkCopy2 M₁ M₂ tmp (x :: dst)⟩ := by
+      change some (@TM2.stepAux (CompK M₁ M₂) (CompΓ M₁ M₂) _ _ (compKDecEq M₁ M₂) _ _ _) = _
+      simp only [TM2.stepAux, stkCopy2, List.head?_cons, Option.isSome_some, cond_true,
+        Option.getD_some, List.tail_cons]
+      let : DecidableEq (CompK M₁ M₂) := compKDecEq M₁ M₂
+      congr 1; congr 1
+      funext k
+      cases k with
+      | inl j => rw [Function.update_of_ne (by simp), Function.update_of_ne (by simp)]; rfl
+      | inr j =>
+        cases j with
+        | inl j =>
+          by_cases h : j = M₂.tm.k₀
+          · subst h
+            rw [Function.update_self, Function.update_of_ne (by simp)]
+            simp [stkCopy2, Equiv.invFun_as_coe]
+          · rw [Function.update_of_ne (by simp [h]), Function.update_of_ne (by simp)]
+            simp [stkCopy2, h]
+        | inr j =>
+          cases j; rw [Function.update_of_ne (by simp), Function.update_self]; rfl
+    have hbind : flip bind (compTM M₁ M₂).step
+        (some ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy2 M₁ M₂ (x :: tmp) dst⟩) =
+        (compTM M₁ M₂).step ⟨some CompΛ.copy2, (M₁.tm.initialState, M₂.tm.initialState, o),
+          stkCopy2 M₁ M₂ (x :: tmp) dst⟩ := rfl
+    rw [hbind, hstep, ih (x :: dst) (some x)]
+    simp [List.reverse_cons, List.append_assoc]
+
+end CopyAndMain
+
+private lemma local_growth {K Λ σ : Type} [DecidableEq K] {Γ : K → Type}
+    (q : TM2.Stmt Γ Λ σ) (k : K) :
+    ∃ B : ℕ, ∀ v S, ((TM2.stepAux q v S).stk k).length ≤ (S k).length + B := by
+  induction q with
+  | halt => exact ⟨0, fun _ _ => le_rfl⟩
+  | goto _ => exact ⟨0, fun _ _ => le_rfl⟩
+  | load fn _ ih => obtain ⟨B, h⟩ := ih; exact ⟨B, fun v S => h (fn v) S⟩
+  | peek i fn _ ih => obtain ⟨B, h⟩ := ih; exact ⟨B, fun v S => h (fn v (S i).head?) S⟩
+  | branch p _ _ hl hr =>
+    obtain ⟨a, ha⟩ := hl
+    obtain ⟨b, hb⟩ := hr
+    refine ⟨max a b, fun v S => ?_⟩
+    simp only [TM2.stepAux]
+    cases p v
+    · exact (hb v S).trans (Nat.add_le_add_left (le_max_right _ _) _)
+    · exact (ha v S).trans (Nat.add_le_add_left (le_max_left _ _) _)
+  | push i fn _ ih =>
+    obtain ⟨B, h⟩ := ih
+    refine ⟨B + 1, fun v S => (h v (Function.update S i (fn v :: S i))).trans ?_⟩
+    by_cases e : k = i
+    · subst k; simp only [Function.update_self, List.length_cons]; omega
+    · rw [Function.update_of_ne e]; omega
+  | pop i fn _ ih =>
+    obtain ⟨B, h⟩ := ih
+    refine ⟨B, fun v S => (h (fn v (S i).head?) (Function.update S i (S i).tail)).trans ?_⟩
+    by_cases e : k = i
+    · subst k; simp
+    · rw [Function.update_of_ne e]
+
+private lemma output_len_bound {α β : Type} {ea : α → List Bool} {eb : β → List Bool} {f : α → β}
+    (M : TM2ComputableInPolyTime ea eb f) :
+    ∃ Q : Polynomial ℕ, ∀ x : α, (eb (f x)).length ≤ Q.eval (ea x).length := by
+  let m := M.tm
+  letI : DecidableEq m.K := m.kDecidableEq
+  letI : Fintype m.Λ := m.ΛFin
+  choose cost hcost using fun l : m.Λ => local_growth (m.m l) m.k₁
+  let B := Finset.univ.sup cost
+  have run_bound (s : ℕ) (cfg d : m.Cfg)
+      (he : (flip bind m.step)^[s] (some cfg) = some d) :
+      (d.stk m.k₁).length ≤ (cfg.stk m.k₁).length + s * B := by
+    induction s generalizing cfg with
+    | zero =>
+      change some cfg = some d at he
+      simp [Option.some.inj he]
+    | succ s ih =>
+      rw [Function.iterate_succ_apply] at he
+      rcases cfg with ⟨_ | l, v, S⟩
+      · have hz : (flip bind m.step)^[s] none = none :=
+          Function.iterate_fixed (f := flip bind m.step) (x := none) rfl s
+        change (flip bind m.step)^[s] none = some d at he
+        rw [hz] at he
+        contradiction
+      · have hr := ih (TM2.stepAux (m.m l) v S) he
+        have hc := hcost l v S
+        have hl : cost l ≤ B := Finset.le_sup (f := cost) (Finset.mem_univ l)
+        dsimp only
+        rw [Nat.succ_mul]
+        omega
+  refine ⟨Polynomial.X + M.time * Polynomial.C B, fun x => ?_⟩
+  let r := M.outputsFun x
+  have hh := run_bound r.steps (initList m ((ea x).map M.inputAlphabet.invFun))
+    (haltList m ((eb (f x)).map M.outputAlphabet.invFun)) r.evals_in_steps
+  have ho : (haltList m ((eb (f x)).map M.outputAlphabet.invFun)).stk m.k₁ =
+      (eb (f x)).map M.outputAlphabet.invFun := by simp [haltList]
+  have hi (k : m.K) (xs : List (m.Γ m.k₀)) : ((initList m xs).stk k).length ≤ xs.length := by
+    by_cases e : k = m.k₀
+    · subst k; simp [initList]
+    · simp [initList, e]
+  have h0 := hi m.k₁ ((ea x).map M.inputAlphabet.invFun)
+  rw [List.length_map] at h0
+  rw [ho, List.length_map] at hh
+  have ht : r.steps * B ≤ M.time.eval (ea x).length * B := Nat.mul_le_mul_right _ r.steps_le_m
+  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_mul, Polynomial.eval_C]
+  omega
+
+private lemma poly_mono (P : Polynomial ℕ) {m n : ℕ} (h : m ≤ n) : P.eval m ≤ P.eval n := by
+  rw [Polynomial.eval_eq_sum, Polynomial.eval_eq_sum]
   exact Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h i)
 
-/-- Apply a polynomial-time Bool-word transformer independently to both
-components of a framed pair. Only the transformer's guarantee on valid
-single-component encodings is used. -/
-noncomputable def computePairs {D Y : Type} {ea : D → List Bool} {eb : Y → List Bool}
-    {f : D → Y} (h : TM2ComputableInPolyTime ea eb f) :
-    TM2ComputableInPolyTime (pairEncoding ea) (pairEncoding eb) (fun p => (f p.1, f p.2)) where
-  tm := machine h.tm h.inputAlphabet h.outputAlphabet
-  inputAlphabet := Equiv.refl Bool
-  outputAlphabet := Equiv.refl Bool
-  time := C 4 * X + C (4 * GraphIsoResearch.MachineGrowth.stepBound h.tm + 2) * h.time + C 10
-  outputsFun p := by
-    let l := (pairEncoding ea p).length
-    let B := GraphIsoResearch.MachineGrowth.stepBound h.tm
-    let a := (ea p.1).length
-    let b := (ea p.2).length
-    let u := (eb (f p.1)).length
-    let v := (eb (f p.2)).length
-    let s := h.time.eval a
-    let t := h.time.eval b
-    let pTime := h.time.eval l
-    have run := outputs h.tm h.inputAlphabet h.outputAlphabet (ea p.1) (ea p.2)
-      ((eb (f p.1)).map h.outputAlphabet.symm) ((eb (f p.2)).map h.outputAlphabet.symm)
-      s t (h.outputsFun p.1) (h.outputsFun p.2)
-    change TM2OutputsInTime (machine h.tm h.inputAlphabet h.outputAlphabet)
-      ((delimit (ea p.1) ++ ea p.2).map id)
-      (some ((delimit (eb (f p.1)) ++ eb (f p.2)).map id))
-      ((C 4 * X + C (4 * B + 2) * h.time + C 10 : Polynomial ℕ).eval l)
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    rw (config := { transparency := .default }) [recode, recode] at run
-    simp only [List.length_map] at run
-    refine ⟨run.toEvalsTo, run.steps_le_m.trans ?_⟩
-    have hl : a + b ≤ l := by
-      change (ea p.1).length + (ea p.2).length ≤ (delimit (ea p.1) ++ ea p.2).length
-      rw [List.length_append, delimit_length]
-      omega
-    have hs : s ≤ pTime := polynomial_mono _ (by omega)
-    have ht : t ≤ pTime := polynomial_mono _ (by omega)
-    have hu : u ≤ a + s * B := GraphIsoResearch.MachineGrowth.poly_output_length h p.1
-    have hv : v ≤ b + t * B := GraphIsoResearch.MachineGrowth.poly_output_length h p.2
-    have hsB := Nat.mul_le_mul_right B hs
-    have htB := Nat.mul_le_mul_right B ht
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-    change 2*a + 2*b + 2*u + 2*v + s + t + 10 ≤ 4*l + (4*B+2)*pTime + 10
-    have rate : (4*B+2)*pTime = 4*(pTime*B) + 2*pTime := by ring
-    rw [rate]
-    omega
+theorem tm2_poly_comp {α β γ : Type} {a : α → List Bool} {b : β → List Bool} {c : γ → List Bool}
+    {f : α → β} {g : β → γ}
+    (M₁ : TM2ComputableInPolyTime a b f) (M₂ : TM2ComputableInPolyTime b c g) :
+    Nonempty (TM2ComputableInPolyTime a c (fun x => g (f x))) := by
+  obtain ⟨Q, hQ⟩ := output_len_bound M₁
+  let T : Polynomial ℕ :=
+    M₁.time + Polynomial.C 2 * Q + Polynomial.C 2 + M₂.time.comp Q
+  refine ⟨{
+    tm := compTM M₁ M₂
+    inputAlphabet := M₁.inputAlphabet
+    outputAlphabet := M₂.outputAlphabet
+    time := T
+    outputsFun := fun x => by
+      let r₁ := M₁.outputsFun x
+      let r₂ := M₂.outputsFun (f x)
+      let y := b (f x)
+      have hinit : initList (compTM M₁ M₂) ((a x).map M₁.inputAlphabet.invFun) =
+          embed1 M₁ M₂ (initList M₁.tm ((a x).map M₁.inputAlphabet.invFun)) := by
+        simp only [initList, embed1, compTM]
+        congr 1
+        funext (k : CompK M₁ M₂)
+        cases k with
+        | inl j =>
+          by_cases h : j = M₁.tm.k₀
+          · subst h; simp [embedStk1]
+          · simp [embedStk1, h]
+        | inr j =>
+          cases j <;> simp [embedStk1]
+      have hmid : embed1 M₁ M₂ (haltList M₁.tm (y.map M₁.outputAlphabet.invFun)) =
+          ⟨some CompΛ.copy1, (M₁.tm.initialState, M₂.tm.initialState, none),
+            stkCopy1 M₁ M₂ y []⟩ := by
+        simp only [embed1, haltList]
+        congr 1
+        funext (k : CompK M₁ M₂)
+        cases k with
+        | inl j =>
+          by_cases h : j = M₁.tm.k₁
+          · subst h; simp [embedStk1, stkCopy1]
+          · simp [embedStk1, stkCopy1, h]
+        | inr j => cases j <;> rfl
+      have hhalt : embed2 M₁ M₂ (haltList M₂.tm ((c (g (f x))).map M₂.outputAlphabet.invFun)) =
+          haltList (compTM M₁ M₂) ((c (g (f x))).map M₂.outputAlphabet.invFun) := by
+        simp only [embed2, haltList, Option.map_none, compTM]
+        congr 1
+        funext (k : CompK M₁ M₂)
+        cases k with
+        | inl j => simp [embedStk2]
+        | inr j =>
+          cases j with
+          | inl j =>
+            by_cases h : j = M₂.tm.k₁
+            · subst h; simp [embedStk2]
+            · simp [embedStk2, h]
+          | inr j => cases j; simp [embedStk2]
+      have h1 := run_sim1 M₁ M₂ r₁.steps _ _ r₁.evals_in_steps
+      have h2 := run_copy1 M₁ M₂ y [] none
+      have h3 := run_copy2 M₁ M₂ y.reverse [] none
+      have h4 := run_sim2 M₁ M₂ r₂.steps _ _ r₂.evals_in_steps
+      simp only [List.append_nil, List.reverse_reverse, List.length_reverse] at h2 h3
+      let s1 := y.length + 1
+      refine ⟨⟨r₂.steps + (s1 + (s1 + r₁.steps)), ?_⟩, ?_⟩
+      · show (flip bind (compTM M₁ M₂).step)^[r₂.steps + (s1 + (s1 + r₁.steps))]
+          (some (initList (compTM M₁ M₂) ((a x).map M₁.inputAlphabet.invFun))) =
+          some (haltList (compTM M₁ M₂) ((c (g (f x))).map M₂.outputAlphabet.invFun))
+        rw [hinit, Function.iterate_add_apply _ r₂.steps,
+          Function.iterate_add_apply _ s1,
+          Function.iterate_add_apply _ s1, h1, hmid, h2, h3, h4, hhalt]
+      · have hle1 : r₁.steps ≤ M₁.time.eval (a x).length := r₁.steps_le_m
+        have hley : y.length ≤ Q.eval (a x).length := hQ x
+        have hle2 : r₂.steps ≤ (M₂.time.comp Q).eval (a x).length := by
+          rw [Polynomial.eval_comp]
+          exact r₂.steps_le_m.trans (poly_mono M₂.time hley)
+        simp only [T, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
+        omega
+  }⟩
 
-/-- Pair closure for exactly the graph encodings of the open conjecture. -/
-noncomputable def computeGraphPairs
-    {f : OMA.S_wpc_graph_isomorphism_in_p.FiniteGraph →
-      OMA.S_wpc_graph_isomorphism_in_p.FiniteGraph}
-    (h : TM2ComputableInPolyTime OMA.S_wpc_graph_isomorphism_in_p.encodeGraph
-      OMA.S_wpc_graph_isomorphism_in_p.encodeGraph f) :
-    TM2ComputableInPolyTime OMA.S_wpc_graph_isomorphism_in_p.encodeGraphPair
-      OMA.S_wpc_graph_isomorphism_in_p.encodeGraphPair (fun p => (f p.1, f p.2)) :=
-  computePairs h
+end CompTM2
 
-end GraphIsoResearch.MachinePairDriver
-
-
-/- bundled LiftPreprocessingProof -/
-
-
-
-
-
-
-namespace GraphIsoResearch.LiftPreprocessingProof
-
-open Turing OMA.S_wpc_graph_isomorphism_in_p CompleteLift
-
-/-- Exact clean run on one graph, including order zero and the entire resized
-header. All four phases run on the same finite TM2. -/
-theorem run (g : FiniteGraph) :
-    (flip Option.bind LiftWholeGraph.machine.step)^[LiftWholeClock.total g]
-      (some (initList LiftWholeGraph.machine (encodeGraph g))) =
-      some (haltList LiftWholeGraph.machine (encodeGraph (query g))) := by
-  have hc : LiftWholeClock.total g =
-      (LiftFinishMatrix.clock g + LiftWholeTail.generationClock g) + LiftWholeHead.clock g := by
-    rw [LiftWholeClock.total, LiftWholeClock.phaseC_eq]
-    unfold LiftWholeTail.generationClock LiftWholeClock.quotientSize LiftWholeHead.clock
-      LiftWholeClock.phaseB LiftWholeClock.phaseA
-    omega
-  rw [hc, Function.iterate_add_apply]
-  rw (config := { transparency := .default }) [LiftWholeHead.run]
-  exact LiftWholeTail.tail_run g
-
-noncomputable def single : TM2ComputableInPolyTime encodeGraph encodeGraph query where
-  tm := LiftWholeGraph.machine
-  inputAlphabet := Equiv.refl Bool
-  outputAlphabet := Equiv.refl Bool
-  time := LiftWholeClock.time
-  outputsFun g := by
-    change TM2OutputsInTime LiftWholeGraph.machine ((encodeGraph g).map id)
-      (some ((encodeGraph (query g)).map id)) _
-    rw (config := { transparency := .default }) [List.map_id, List.map_id]
-    exact ⟨⟨LiftWholeClock.total g, run g⟩, LiftWholeClock.total_le_eval g⟩
-
-end GraphIsoResearch.LiftPreprocessingProof
-
-
-/- bundled DoubleLiftMachine -/
-
-
-
-
-namespace GraphIsoResearch.DoubleLiftMachine
-
-open CompleteLift DoubleLiftConnectivity OMA.S_wpc_graph_isomorphism_in_p
-
-/-- The same clean graph-pair transducer can be run twice before the final test. -/
-theorem first_child : OMA.R_wpc_graph_isomorphism_in_p_R1.H1 := by
-  let mapped := MachinePairDriver.computeGraphPairs LiftPreprocessingProof.single
-  refine ⟨queryTwice,?_,?_,?_⟩
+theorem OMA.solution : OMA.R_wpc_graph_isomorphism_in_p_R1.H1 := by
+  refine ⟨OMA_wpc_gi_R1_H1.gadget, ?_, OMA_wpc_gi_R1_H1.gadget_iso, ?_⟩
   · intro g
-    obtain ⟨size,_,reg,short⟩ := query_promise (query g)
-    refine ⟨queryTwice_order g,reg,short,?_,delete_lt_order_div_32 g⟩
-    have n : 3*(queryTwice g).n/8 = 3*(query g).n+5 := by
-      change 3*(query (query g)).n/8 = _
-      omega
-    rw [n]
-    exact ⟨LiftTriangle.query_clique (query g)⟩
-  · exact fun g h => (query_correct (query g) (query h)).trans (query_correct g h)
-  · intro a ha
-    exact query_continuation ⟨mapped⟩ _ (query_continuation ⟨mapped⟩ a ha)
-
-end GraphIsoResearch.DoubleLiftMachine
-
-
-theorem OMA.solution : OMA.R_wpc_graph_isomorphism_in_p_R1.H1 :=
-  GraphIsoResearch.DoubleLiftMachine.first_child
-
+    exact ⟨rfl,
+      OMA_wpc_gi_R1_H1.gadget_regular g,
+      OMA_wpc_gi_R1_H1.gadget_diam g,
+      OMA_wpc_gi_R1_H1.gadget_clique g,
+      OMA_wpc_gi_R1_H1.gadget_conn g⟩
+  · intro a ⟨M₂⟩
+    exact CompTM2.tm2_poly_comp OMA_wpc_gi_R1_H1.pairMachine_poly M₂

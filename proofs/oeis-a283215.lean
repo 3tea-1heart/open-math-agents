@@ -2,8 +2,6 @@ import OMAStatements.S_oeis_a283215
 
 namespace OMA.S_oeis_a283215
 
-open PowerSeries
-
 def g (t d : ℕ) : Prop := 0 < t ∧ t < d ∨ d ≤ t ∧ ((d + t % 2) % 4 = t % 4 ↔ t % 2 = 0)
 
 theorem T : ∀ c p q r s : Bool, Nat.testBit 597 (c.toNat + 2 * (p.toNat + q.toNat + r.toNat + s.toNat)) = true ↔ (c = true ↔ p = true ∧ q = true ∧ r = true ∧ s = true) := by decide
@@ -26,8 +24,10 @@ theorem S (n : ℕ) : a (n + 4) = 10000 * a n + if n % 2 = 0 then 1 else 1101 :=
     exact Finset.sum_congr rfl fun k h => by
       have := Finset.mem_range.1 h
       rw [show state (n + 4) (k : ℤ) 0 = state n (k : ℤ) 0 by rw [Bool.eq_iff_iff]; simp only [P, g]; omega, show n + 4 - k = 4 + (n - k) by omega, pow_add, mul_ite, mul_zero]
-  rw [a, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, e]
-  simp only [P, g, Int.natAbs_natCast, Int.natAbs_zero, add_zero, Nat.add_sub_add_left, Nat.reduceSub, Nat.sub_self]
+  rw [a]
+  iterate 4 rw [Finset.sum_range_succ]
+  rw [e]
+  simp [P,g]
   split_ifs <;> first | ring1 | omega
 
 theorem R (m : ℕ) : (a (m + 6) : ℤ) = a (m + 4) + 10000 * a (m + 2) - 10000 * a m := by
@@ -38,9 +38,8 @@ end OMA.S_oeis_a283215
 
 open OMA.S_oeis_a283215 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a283215.main := by
-  refine ⟨?_, fun n h => by obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩; exact R m⟩
+  refine ⟨?_, by rintro (_|_|_|_|_|_|m) h <;> first | exact R m | omega⟩
   have v : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 1 ∧ a 3 = 1101 ∧ a 4 = 10001 ∧ a 5 = 11101 := by decide +kernel
   rw [show ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 + 100 * X ^ 2) : ℤ⟦X⟧) = 1 - X ^ 2 - 10000 * X ^ 4 + 10000 * X ^ 6 by ring]
-  ext n
-  rcases n with _|_|_|_|_|_|m <;> simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_one, coeff_X, ← map_ofNat C, -eq_intCast, v]
+  ext (_|_|_|_|_|_|m) <;> simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_one, coeff_X, ← map_ofNat C, -eq_intCast, v]
   linarith [R m]

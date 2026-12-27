@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a276751
-import Mathlib.Tactic
 
 open OMA.S_oeis_a276751 Filter Topology Finset
 
@@ -51,25 +50,25 @@ private lemma weightUpper {n : ℕ} (c : Composition n) : weight c ≤ 4^area n 
     _ = _ := by rw [pow_mul]; rfl
 
 private lemma witness (n : ℕ) : ∃ c : Composition n, 4^area n ≤ 4^n*weight c := by
-  obtain ⟨k,hk | hk⟩ := Nat.even_or_odd' n
-  · subst n
-    let c : Composition (2*k) := ⟨List.replicate k 2,by simp,by simp [mul_comm]⟩
+  obtain ⟨k,rfl | rfl⟩ := n.even_or_odd'
+  · let c : Composition (2*k) := ⟨List.replicate k 2,by simp,by simp [mul_comm]⟩
     have E : area (2*k)=k*k := by unfold area; rw [show (2*k)^2=4*(k*k) by ring]; omega
     refine ⟨c,?_⟩
     have W : weight c=2^(k*(2*k-1)) := by simp [c,weight,Composition.length,←pow_mul]
     rw [E,W,show 4=2^2 by decide,←pow_mul,←pow_mul,←pow_add]
     apply Nat.pow_le_pow_right (by decide)
-    have H := Nat.mul_le_mul_left k (show 2*k≤(2*k-1)+1 by omega)
-    nlinarith only [H,Nat.zero_le k]
-  · subst n
-    let c : Composition (2*k+1) := ⟨1::List.replicate k 2,by simp,by simp [mul_comm,add_comm]⟩
+    rw [Nat.mul_sub_left_distrib,Nat.mul_one]
+    ring_nf
+    omega
+  · let c : Composition (2*k+1) := ⟨1::List.replicate k 2,by simp,by simp [mul_comm,add_comm]⟩
     have E : area (2*k+1)=k*(k+1) := by unfold area; rw [show (2*k+1)^2=4*(k*(k+1))+1 by ring]; omega
     refine ⟨c,?_⟩
     have W : weight c=2^(k*(2*(k+1)-1)) := by simp [c,weight,Composition.length,←pow_mul]
     rw [E,W,show 4=2^2 by decide,←pow_mul,←pow_mul,←pow_add]
     apply Nat.pow_le_pow_right (by decide)
-    have H := Nat.mul_le_mul_left k (show 2*(k+1)≤(2*(k+1)-1)+1 by omega)
-    nlinarith only [H,Nat.zero_le k]
+    rw [Nat.mul_sub_left_distrib,Nat.mul_one]
+    ring_nf
+    omega
 
 private lemma logNonneg (n : ℕ) : 0 ≤ logCoeff n := by
   unfold logCoeff
@@ -146,23 +145,18 @@ private lemma coefficientBounds (n : ℕ) (hn : 0<n) :
 
 private lemma asymptotic : Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop
     (𝓝 ((4:ℝ)^((1:ℝ)/4))) := by
-  have inv : Tendsto (fun n : ℕ => 1/(n:ℝ)) atTop (𝓝 0) := tendsto_one_div_atTop_nhds_zero_nat
-  have low : Tendsto (fun n : ℕ => (4:ℝ)^((1:ℝ)/4-(1/(n:ℝ))^2-2*(1/(n:ℝ)))) atTop
-      (𝓝 ((4:ℝ)^((1:ℝ)/4))) := by
-    have e := ((tendsto_const_nhds (x:=(1:ℝ)/4)).sub (inv.pow 2)).sub (inv.const_mul 2)
-    simpa [Function.comp_def] using
-      (Real.continuous_const_rpow (by norm_num : (4:ℝ)≠0)).continuousAt.tendsto.comp e
-  have high : Tendsto (fun n : ℕ => (4:ℝ)^(1/(n:ℝ))*4^((1:ℝ)/4)) atTop
-      (𝓝 ((4:ℝ)^((1:ℝ)/4))) := by
-    have e := (Real.continuous_const_rpow (by norm_num : (4:ℝ)≠0)).continuousAt.tendsto.comp inv
-    simpa using e.mul_const ((4:ℝ)^((1:ℝ)/4))
+  have inv := tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have p := Real.continuous_const_rpow (by norm_num : (4:ℝ)≠0)
+  have low := (p.tendsto _).comp
+    (((tendsto_const_nhds (x:=(1:ℝ)/4)).sub (inv.pow 2)).sub (inv.const_mul 2))
+  have high := ((p.tendsto _).comp inv).mul_const ((4:ℝ)^((1:ℝ)/4))
+  simp only [Function.comp_def, zero_pow (by decide : (2:ℕ)≠0), mul_zero, sub_zero,
+    Real.rpow_zero, one_mul] at low high
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' low high
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    obtain ⟨lo,_,_⟩ := coefficientBounds n hn
-    have hp : (0:ℝ)<n := by exact_mod_cast hn
     have baseLo : (4:ℝ)^((area n:ℝ)-((2*n:ℕ):ℝ)) ≤ term n := by
       rw [Real.rpow_sub (by norm_num),Real.rpow_natCast,Real.rpow_natCast,div_le_iff₀ (by positivity)]
-      simpa only [mul_comm] using lo
+      simpa only [mul_comm] using (coefficientBounds n hn).1
     have h := Real.rpow_le_rpow (by positivity) baseLo (by positivity : (0:ℝ)≤1/(n:ℝ)^2)
     rw [←Real.rpow_mul (by norm_num : (0:ℝ)≤4)] at h
     apply le_trans _ h
@@ -170,11 +164,10 @@ private lemma asymptotic : Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop
     have rem : n^2 < (area n+1)*4 := by unfold area; omega
     have remR : (n:ℝ)^2 < ((area n:ℝ)+1)*4 := by exact_mod_cast rem
     push_cast
-    field_simp [hp.ne']
+    field_simp
     nlinarith only [remR]
   · filter_upwards [eventually_gt_atTop 0] with n hn
     obtain ⟨_,hi,nonneg⟩ := coefficientBounds n hn
-    have hp : (0:ℝ)<n := by exact_mod_cast hn
     have h := Real.rpow_le_rpow nonneg hi (by positivity : (0:ℝ)≤1/(n:ℝ)^2)
     rw [Real.mul_rpow (by positivity) (by positivity),
         ←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤4),
@@ -182,9 +175,8 @@ private lemma asymptotic : Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop
     rw [show (n:ℝ)*(1/(n:ℝ)^2)=1/n by field_simp] at h
     apply h.trans (mul_le_mul_of_nonneg_left _ (by positivity))
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    have rem : area n*4 ≤ n^2 := by unfold area; omega
-    have remR : (area n:ℝ)*4 ≤ (n:ℝ)^2 := by exact_mod_cast rem
-    field_simp [hp.ne']
+    have remR : (area n:ℝ)*4 ≤ (n:ℝ)^2 := by exact_mod_cast Nat.div_mul_le_self (n^2) 4
+    field_simp
     linarith
 
 end ExponentialCoefficients
