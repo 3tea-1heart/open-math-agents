@@ -33,10 +33,10 @@ theorem main : H1 → H2 → H3 → H4 →
   have h5p : 1 ≤ n.factorization 5 := (Nat.Prime.dvd_iff_one_le_factorization (by decide) hn0).mp (Nat.dvd_of_mem_primeFactors h5m)
   by_cases hA : n.factorization 3 = 1
   · by_cases hB : n.factorization 5 = 1
-    · exact h1 n r s tail hA hB hn ho ha hprim hc hsort e he1 he25 hr hr7 hr72 hr71
+    · exact h1 n r s tail hA hB hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
     · by_cases hC : n.factorization 5 = 2
-      · exact h2 n r s tail hA hC hn ho ha hprim hc hsort e he1 he25 hr hr7 hr72 hr71
-      · exact h3 n r s tail hA (by omega) hn ho ha hprim hc hsort e he1 he25 hr hr7 hr72 hr71
-  · exact h4 n r s tail (by omega) hn ho ha hprim hc hsort e he1 he25 hr hr7 hr72 hr71
+      · exact h2 n r s tail hA hC hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
+      · exact h3 n r s tail hA (by omega) hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
+  · exact h4 n r s tail (by omega) hn ho ha hprim hc hsort he1 he25 hr hr7 hr72 hr71
 
 end OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R1_H1_R1
