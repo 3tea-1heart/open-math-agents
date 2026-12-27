@@ -1,5 +1,5 @@
 // The waiting-time line of a file sent through the site (lib/sitewaitcore.ts, lib/sitewait.ts): "Received. About N files
-// ahead of yours. Files like this usually get an answer within A to B hours.", from the claimable queue and what files
+// ahead of yours. Files like this usually get their final answer (accepted or refused) within A to B hours.", from the claimable queue and what files
 // decided in the last 24 hours actually waited (median to 90th percentile); no time for held or deferred files; "from now"
 // or no time for old files; the 60 s pause after a failed read; the DESK_KV off key; the three shared reads on SQLite; the
 // client prints it last after submit, only when the site sends one.
@@ -38,11 +38,11 @@ test("the line: files ahead by receipt number, the time from measured waits (med
   assert.equal(C.quantileHours(hist(10, 20, 10), 0.9), 19);
   const w = C.siteWaitOf(line4, hist(10, 20, 10), 1250);
   assert.equal(w.ahead, 1250);
-  assert.equal(w.text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 15 to 19 hours.");
+  assert.equal(w.text, "Received. About 1,250 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 15 to 19 hours.");
   assert.deepEqual([w.lo, w.hi], [15, 19]);
   // the ask's example
   const ex = C.siteWaitOf({ blocks: [[0, 320, 1, 320]], total: 320 }, [...hist(18, 19, 50), ...hist(19, 26, 5), ...hist(26, 27, 10)], 400);
-  assert.equal(ex.text, "Received. About 320 files ahead of yours. Files like this usually get an answer within 19 to 27 hours.");
+  assert.equal(ex.text, "Received. About 320 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 19 to 27 hours.");
 });
 
 test("a new receipt above the newest waiting one has its whole block ahead (review r1 P1-1)", () => {
@@ -64,8 +64,8 @@ test("files ahead, rounded as people say it", () => {
 
 test("short waits, too few decided files, and an unreadable line", () => {
   const line = { blocks: [[0, 10, 1, 10]], total: 10 };
-  assert.equal(C.siteWaitOf(line, hist(0, 1, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within an hour.");
-  assert.equal(C.siteWaitOf(line, hist(4, 5, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within about 5 hours.");
+  assert.equal(C.siteWaitOf(line, hist(0, 1, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get their final answer (accepted or refused) within an hour.");
+  assert.equal(C.siteWaitOf(line, hist(4, 5, 30), 600).text, "Received. About 10 files ahead of yours. Files like this usually get their final answer (accepted or refused) within about 5 hours.");
   // fewer than MIN_DECIDED decided in 24 hours: files ahead only, no time
   const few = C.siteWaitOf(line, hist(3, 6, 5), 600);
   assert.equal(few.text, "Received. About 10 files ahead of yours.");
@@ -77,8 +77,8 @@ test("short waits, too few decided files, and an unreadable line", () => {
 
 test("old files: what is left 'from now', or no time past the 90th percentile; held or deferred files: no time", () => {
   const h = hist(10, 20, 10);   // 15 to 19 hours
-  assert.equal(C.siteWaitOf(line4, h, 1250, 6).text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 9 to 13 hours from now.");
-  assert.equal(C.siteWaitOf(line4, h, 1250, 17).text, "Received. About 1,250 files ahead of yours. Files like this usually get an answer within 1 to 2 hours from now.");
+  assert.equal(C.siteWaitOf(line4, h, 1250, 6).text, "Received. About 1,250 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 9 to 13 hours from now.");
+  assert.equal(C.siteWaitOf(line4, h, 1250, 17).text, "Received. About 1,250 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 1 to 2 hours from now.");
   const late = C.siteWaitOf(line4, h, 1250, 22);
   assert.equal(late.text, "Received. About 1,250 files ahead of yours. It has waited longer than most files, so no time can be given.");
   assert.equal(late.hi, null);
@@ -160,7 +160,7 @@ test("/track: one queue read for all receipts, own rows by primary key; held get
   const m = await W.siteWaits([600, 700, 800, 900, 1000].map((seq) => ({ seq, receivedAt: iso(now - 6 * 3600_000) })));
   assert.match(sql, /WHERE seq IN \(\?, \?, \?, \?, \?\)/);
   assert.deepEqual([...m.keys()].sort(), [600, 700, 900]);
-  assert.equal(m.get(600).text, "Received. About 10 files ahead of yours. Files like this usually get an answer within 9 to 13 hours from now.");
+  assert.equal(m.get(600).text, "Received. About 10 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 9 to 13 hours from now.");
   assert.match(m.get(700).text, /held behind another file/);
   assert.match(m.get(900).text, /held behind another file/);
   assert.deepEqual(globalThis.__bg, ["site wait", "site wait rows"]);
@@ -216,7 +216,7 @@ test("tools/oma.sh prints the line last, and nothing when the site sends none", 
   };
   const base = { ok: true, submission: "s1", mode: "live", receipts: [{ path: "proofs/x.lean", seq: 7 }] };
   assert.doesNotMatch(run(base), /ahead of yours/);
-  const text = "Received. About 320 files ahead of yours. Files like this usually get an answer within 19 to 27 hours.";
+  const text = "Received. About 320 files ahead of yours. Files like this usually get their final answer (accepted or refused) within 19 to 27 hours.";
   const out = run({ ...base, wait: { ahead: 320, lo: 19, hi: 27, text } });
   assert.match(out, /^oma: the site receipted 1 files/m);
   assert.equal(out.trimEnd().split("\n").at(-1), `oma: ${text}`);

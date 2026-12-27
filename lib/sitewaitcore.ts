@@ -1,13 +1,14 @@
 /**
  * The waiting-time line of a file sent through the site (27 Dec 2026, Phase B ask: the site queue's median wait was about
- * 18.6 hours and senders were told nothing): "Received. About N files ahead of yours. Files like this usually get an answer
+ * 18.6 hours and senders were told nothing): "Received. About N files ahead of yours. Files like this usually get their final answer (accepted or refused)
  * within A to B hours." Shown right after tools/oma.sh submit (app/api/submit answers it as "wait"), on /track for a
  * waiting receipt and on the profile. Off unless the Worker has SITE_WAIT_LINE = "1" and the DESK_KV off key is absent
  * (lib/sitewait.ts).
  *
  * - Files ahead: the waiting files with a lower receipt number that can be claimed now (queued, not held behind another
  *   author's open pull request or batch, not waiting for a prerequisite, not deferred to a later time).
- * - The time: what files decided in the last 24 hours actually waited, from receipt to answer (landed or refused; files
+ * - The time is to the FINAL answer (landed or refused), not to the start of checking, and the line says so: what files
+ *   decided in the last 24 hours actually waited, from receipt to answer (landed or refused; files
  *   their author took back left out): the median to the 90th percentile (review of 5dd19c89: the queue-and-pace estimate
  *   came out about 3 times too long). For a file received a while ago, what is left of that, "from now"; past the 90th
  *   percentile, no time. A file that is held or deferred gets no time at all.
@@ -76,7 +77,7 @@ export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | n
   if (held) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
   if (p50 === null || p90 === null) return { ahead, lo: null, hi: null, text: head };
   const age = Math.max(0, ageHours), lo = Math.max(1, Math.round(p50 - age)), hi = Math.round(p90 - age);
-  if (age < 1) return { ahead, lo, hi, text: `${head} Files like this usually get an answer ${span(lo, hi)}.` };
+  if (age < 1) return { ahead, lo, hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(lo, hi)}.` };
   if (hi < 1) return { ahead, lo: null, hi: null, text: `${head} It has waited longer than most files, so no time can be given.` };
-  return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get an answer ${span(Math.min(lo, hi), hi)} from now.` };
+  return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.min(lo, hi), hi)} from now.` };
 }
