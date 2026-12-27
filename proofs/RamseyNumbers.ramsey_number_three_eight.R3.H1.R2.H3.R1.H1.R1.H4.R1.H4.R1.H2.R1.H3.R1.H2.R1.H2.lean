@@ -1224,9 +1224,63 @@ private theorem mask7_lt32 {s : Finset (Fin 7)} (h5 : (5 : Fin 7) ∉ s) (h6 : (
     mask7 s < 32 := by
   unfold mask7; simp only [h5, h6, ↓reduceIte]; split_ifs <;> omega
 
+private theorem bit_add_two_mul_zero {c x : Nat} (hc : c ≤ 1) :
+    (c + 2 * x).testBit 0 = (c == 1) := by
+  rw [Nat.testBit, Nat.shiftRight_zero, Nat.one_and_eq_mod_two]
+  have : (c + 2 * x) % 2 = c := by omega
+  rw [this]
+  cases c with
+  | zero => rfl
+  | succ c' => cases c' with | zero => rfl | succ _ => omega
+
+private theorem bit_add_two_mul_succ {c x k : Nat} (hc : c ≤ 1) :
+    (c + 2 * x).testBit (k + 1) = x.testBit k := by
+  rw [Nat.testBit_succ]
+  have : (c + 2 * x) / 2 = x := by omega
+  rw [this]
+
 private theorem mask7_testBit_iff (s : Finset (Fin 7)) (a : Fin 7) :
     (mask7 s).testBit a.val = true ↔ a ∈ s := by
-  fin_cases a <;> unfold mask7 <;> split_ifs <;> simp_all <;> decide
+  set c0 := if (0 : Fin 7) ∈ s then 1 else 0
+  set c1 := if (1 : Fin 7) ∈ s then 1 else 0
+  set c2 := if (2 : Fin 7) ∈ s then 1 else 0
+  set c3 := if (3 : Fin 7) ∈ s then 1 else 0
+  set c4 := if (4 : Fin 7) ∈ s then 1 else 0
+  set c5 := if (5 : Fin 7) ∈ s then 1 else 0
+  set c6 := if (6 : Fin 7) ∈ s then 1 else 0
+  have h0 : c0 ≤ 1 := by simp only [c0]; split_ifs <;> omega
+  have h1 : c1 ≤ 1 := by simp only [c1]; split_ifs <;> omega
+  have h2 : c2 ≤ 1 := by simp only [c2]; split_ifs <;> omega
+  have h3 : c3 ≤ 1 := by simp only [c3]; split_ifs <;> omega
+  have h4 : c4 ≤ 1 := by simp only [c4]; split_ifs <;> omega
+  have h5 : c5 ≤ 1 := by simp only [c5]; split_ifs <;> omega
+  have h6 : c6 ≤ 1 := by simp only [c6]; split_ifs <;> omega
+  have hm : mask7 s = c0 + 2 * (c1 + 2 * (c2 + 2 * (c3 + 2 * (c4 + 2 * (c5 + 2 * (c6 + 2 * 0)))))) := by
+    unfold mask7
+    have e0 : (if (0 : Fin 7) ∈ s then 1 else 0) = c0 := rfl
+    have e1 : (if (1 : Fin 7) ∈ s then 2 else 0) = 2 * c1 := by simp only [c1]; split_ifs <;> omega
+    have e2 : (if (2 : Fin 7) ∈ s then 4 else 0) = 4 * c2 := by simp only [c2]; split_ifs <;> omega
+    have e3 : (if (3 : Fin 7) ∈ s then 8 else 0) = 8 * c3 := by simp only [c3]; split_ifs <;> omega
+    have e4 : (if (4 : Fin 7) ∈ s then 16 else 0) = 16 * c4 := by simp only [c4]; split_ifs <;> omega
+    have e5 : (if (5 : Fin 7) ∈ s then 32 else 0) = 32 * c5 := by simp only [c5]; split_ifs <;> omega
+    have e6 : (if (6 : Fin 7) ∈ s then 64 else 0) = 64 * c6 := by simp only [c6]; split_ifs <;> omega
+    omega
+  rw [hm]
+  fin_cases a
+  · change Nat.testBit _ 0 = true ↔ (0 : Fin 7) ∈ s
+    rw [bit_add_two_mul_zero h0]; simp [c0]
+  · change Nat.testBit _ 1 = true ↔ (1 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_zero h1]; simp [c1]
+  · change Nat.testBit _ 2 = true ↔ (2 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_succ h1, bit_add_two_mul_zero h2]; simp [c2]
+  · change Nat.testBit _ 3 = true ↔ (3 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_succ h1, bit_add_two_mul_succ h2, bit_add_two_mul_zero h3]; simp [c3]
+  · change Nat.testBit _ 4 = true ↔ (4 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_succ h1, bit_add_two_mul_succ h2, bit_add_two_mul_succ h3, bit_add_two_mul_zero h4]; simp [c4]
+  · change Nat.testBit _ 5 = true ↔ (5 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_succ h1, bit_add_two_mul_succ h2, bit_add_two_mul_succ h3, bit_add_two_mul_succ h4, bit_add_two_mul_zero h5]; simp [c5]
+  · change Nat.testBit _ 6 = true ↔ (6 : Fin 7) ∈ s
+    rw [bit_add_two_mul_succ h0, bit_add_two_mul_succ h1, bit_add_two_mul_succ h2, bit_add_two_mul_succ h3, bit_add_two_mul_succ h4, bit_add_two_mul_succ h5, bit_add_two_mul_zero h6]; simp [c6]
 
 private theorem unmask7_mask7 (s : Finset (Fin 7)) : unmask7 (mask7 s) = s := by
   ext a; simp only [unmask7, mem_filter, mem_univ, true_and, mask7_testBit_iff]
