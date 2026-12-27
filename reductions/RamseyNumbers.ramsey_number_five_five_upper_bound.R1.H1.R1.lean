@@ -39,7 +39,9 @@ theorem main : H1 → H2 → H3 →
   have hall : ∀ v, Odd (G.degree v) := by
     intro v
     have hb := bounds v
-    have hn := excludeRoot G hk hi bounds v
+    have h8 : G.degree v ≠ 8 := fun h => excludeRoot G hk hi bounds v (.inl h)
+    have h10 : G.degree v ≠ 10 := fun h => excludeRoot G hk hi bounds v (.inr (.inl h))
+    have h12 : G.degree v ≠ 12 := fun h => excludeRoot G hk hi bounds v (.inr (.inr h))
     exact ⟨G.degree v / 2, by omega⟩
   have hp := G.even_card_odd_degree_vertices
   have hf : (univ.filter fun v => Odd (G.degree v)) = univ := by
