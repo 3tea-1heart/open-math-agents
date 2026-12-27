@@ -3,8 +3,8 @@ import Mathlib
 
 /-! Step OeisA245211.conjecture.R1.H2.R1.H3.R1.H1.R1.H1.R1.H2 (`n = m p q`, `m = r^a s^b` with two primes,
 `gcd(m, F m) > 1`, some prime of `m` at most `4K`, `K = 4 (a+1)(b+1) + 1`). Removes the unconditional infinite
-family: **a prime `s` of `m` above `4K² + 2` with exponent `b ≥ 2` (so `b ≥ 4`), `s > 4K³` when `b = 4`,
-`s ∤ F(r^a)` and `r ∥ F(s^b)`** (then `r ≤ 4K`). Write `F(s^b) = r B'`. As `F(t^e) ≡ 1 (mod t)`, `F(r^a) B'` is
+family: **a prime `s` of `m` above `4K² + 2` (above `4K³` when its exponent `b` is `4`) with `s ∤ F(r^a)` and
+`r ∥ F(s^b)`** (then `r ≤ 4K`; exponents are `≡ 0, 1 (mod 4)`, so `b = 1` or `b ≥ 4`, and `a ≥ 4` if `b = 1`). Write `F(s^b) = r B'`. As `F(t^e) ≡ 1 (mod t)`, `F(r^a) B'` is
 coprime to `m` and divides `K p q`; both exceed `K`, so `F(r^a) = P w₁`, `B' = Q w₂`, `{P, Q} = {p, q}`,
 `w₁ w₂ ∣ K`, and `X Y = K r^(a-1) s^b` with `X = 2 F(r^a) + w₁`, `Y = 2 B' + w₂`.
 `s ∣ Y` would give `s ∣ r Y ≡ 2 + w₂ r (mod s)`, but `2 + w₂ r ≤ 4K² + 2 < s`. `r ∣ X` forces `r ∣ w₁ + 2`, so
@@ -12,7 +12,10 @@ coprime to `m` and divides `K p q`; both exceed `K`, so `F(r^a) = P w₁`, `B' =
 composite) or `Y ≤ r`, too small. Otherwise `X = x s^b`, `Y = y r^(a-1)`, `x y = K`: the pair system
 `x V = 2 F(r^a) + w₁`, `y U = 2 F(s^b) + w₂ r` (`U = r^a`, `V = s^b`) is linear in `U`, `V` with determinant `-1`,
 and solving it gives `V δ = M_V` with an integer `δ ≥ 1`, so `s^b ≤ M_V ≤ 80 K⁵ s²`, false for `b ≥ 5` (as
-`s > 4K²`) and for `b = 4` (as `s > 4K³`).
+`s > 4K²`) and for `b = 4` (as `s > 4K³`). For `b = 1` (`K = 8a + 9`, `F(s) = 2s + 1`) the system gives
+`r^a ((r-1)(r-8a-1) + 8) = 8 + C (r-1)²` with `0 ≤ C = 4w₁ + 2x + x w₂ r ≤ 6K + K² r`: negative left side for
+`r ≤ 8a`, `8(r^a - 1) = C (r-1)²` too big for `r = 8a + 1` (`r = 33` is not prime), and `r^a ≤ C (r-1)` false
+for `r ≥ 8a + 2`.
 The rest is split by every prime of `m` at most `4K² + 2` (H1) and some prime above `4K² + 2` outside the family
 (H2).
 -/
@@ -313,10 +316,158 @@ theorem final_gcd (s K : ℤ) (b : ℕ) (hK : 5 < K) (hb : 4 ≤ b) (hs : 4 * K 
     have e : (4 * K ^ 2) ^ 3 = 64 * K * K ^ 5 := by ring
     nlinarith
 
+/-- `7r⁵ - 16r⁴ - 70r³ - 48r² - 8 > 0` for `r ≥ 41`. -/
+theorem polyP (r : ℤ) (hr : 41 ≤ r) : 0 < 7 * r ^ 5 - 16 * r ^ 4 - 70 * r ^ 3 - 48 * r ^ 2 - 8 := by
+  obtain ⟨t, rfl⟩ : ∃ t, r = 41 + t := ⟨r - 41, by ring⟩
+  have ht : 0 ≤ t := by linarith
+  have e : 7 * (41 + t) ^ 5 - 16 * (41 + t) ^ 4 - 70 * (41 + t) ^ 3 - 48 * (41 + t) ^ 2 - 8 =
+      760876065 + 94133745 * t + 4654436 * t ^ 2 + 114976 * t ^ 3 + 1419 * t ^ 4 + 7 * t ^ 5 := by ring
+  rw [e]; positivity
+
+/-- `r⁵ - r⁴ - 14r³ - 55r² - 42r > 0` for `r ≥ 42`. -/
+theorem polyQ (r : ℤ) (hr : 42 ≤ r) : 0 < r ^ 5 - r ^ 4 - 14 * r ^ 3 - 55 * r ^ 2 - 42 * r := by
+  obtain ⟨t, rfl⟩ : ∃ t, r = 42 + t := ⟨r - 42, by ring⟩
+  have ht : 0 ≤ t := by linarith
+  have e : (42 + t) ^ 5 - (42 + t) ^ 4 - 14 * (42 + t) ^ 3 - 55 * (42 + t) ^ 2 - 42 * (42 + t) =
+      126443520 + 15183378 * t + 728477 * t ^ 2 + 17458 * t ^ 3 + 209 * t ^ 4 + t ^ 5 := by ring
+  rw [e]; positivity
+
+/-- `2r⁴ - 1681r² - 246r > 0` for `r ≥ 35`. -/
+theorem polyQ4 (r : ℤ) (hr : 35 ≤ r) : 0 < 2 * r ^ 4 - 1681 * r ^ 2 - 246 * r := by
+  obtain ⟨t, rfl⟩ : ∃ t, r = 35 + t := ⟨r - 35, by ring⟩
+  have ht : 0 ≤ t := by linarith
+  have e : 2 * (35 + t) ^ 4 - 1681 * (35 + t) ^ 2 - 246 * (35 + t) =
+      933415 + 225084 * t + 13019 * t ^ 2 + 280 * t ^ 3 + 2 * t ^ 4 := by ring
+  rw [e]; positivity
+
+/-- Exponent `1` at `s` (`K = 8a + 9`), case A: `x s = 2 F(r^a) + w₁`, `y U = 2(2s + 1) + w₂ r`, `x y = K` give
+`U ((r-1)(r-8a-1) + 8) = 8 + (4w₁ + 2x + x w₂ r)(r-1)²`. -/
+theorem exp1_id (r s a U A B w1 w2 x y K : ℤ) (hK : K = 8 * a + 9) (hxy : x * y = K)
+    (eX : 2 * A + w1 = x * s) (eY : 2 * B + w2 * r = y * U) (hB : B = 2 * s + 1)
+    (hAc : (r - 1) ^ 2 * A = (a + 1) * r ^ 2 * U - (a + 2) * r * U + 1) :
+    U * ((r - 1) * (r - 8 * a - 1) + 8) = 8 + (4 * w1 + 2 * x + x * w2 * r) * (r - 1) ^ 2 := by
+  linear_combination 8 * hAc - (r - 1) ^ 2 * x * eY + 2 * (r - 1) ^ 2 * x * hB - 4 * (r - 1) ^ 2 * eX
+    - (r - 1) ^ 2 * U * hxy - (r - 1) ^ 2 * U * hK
+
+/-- The exponent-`1` identity has no solution with `a ≥ 4`, `U ≥ r^4` (`≥ r^5` if `a ≥ 5`), `r > K/2` odd,
+`r ≠ 33` when `a = 4`, `0 ≤ C ≤ 6K + K² r`. -/
+theorem exp1_A (r a U C K : ℤ) (ha : 4 ≤ a) (hK : K = 8 * a + 9) (hr : K < 2 * r) (hU4 : r ^ 4 ≤ U)
+    (hU5 : 5 ≤ a → r ^ 5 ≤ U) (hro : r % 2 = 1) (h33 : a = 4 → r ≠ 33) (hC0 : 0 ≤ C)
+    (hC : C ≤ 6 * K + K ^ 2 * r) (hid : U * ((r - 1) * (r - 8 * a - 1) + 8) = 8 + C * (r - 1) ^ 2) :
+    False := by
+  have hr20 : 20 < r := by linarith
+  have hU0 : 0 < U := lt_of_lt_of_le (by positivity) hU4
+  have hr1 : 0 < r - 1 := by linarith
+  have hRHS : 0 < 8 + C * (r - 1) ^ 2 := by positivity
+  have hK0 : 0 ≤ K := by linarith
+  rcases lt_trichotomy (r - 8 * a - 1) 0 with hd | hd | hd
+  · have h1 : (r - 1) * (r - 8 * a - 1) ≤ -(r - 1) := by nlinarith
+    have h2 : (r - 1) * (r - 8 * a - 1) + 8 < 0 := by linarith
+    have : U * ((r - 1) * (r - 8 * a - 1) + 8) < 0 := mul_neg_of_pos_of_neg hU0 h2
+    linarith
+  · have hra : r = 8 * a + 1 := by linarith
+    rw [hd, mul_zero, zero_add] at hid
+    rcases eq_or_lt_of_le ha with h4 | h5
+    · exact h33 h4.symm (by rw [hra, ← h4]; norm_num)
+    · have h5' : 5 ≤ a := by omega
+      have hU := hU5 h5'
+      have hr41 : 41 ≤ r := by linarith
+      have hKr : K = r + 8 := by linarith
+      have hsq : (r - 1) ^ 2 ≤ r ^ 2 := by nlinarith
+      have hC' : C ≤ 6 * (r + 8) + (r + 8) ^ 2 * r := by rw [← hKr]; exact hC
+      have hb1 : C * (r - 1) ^ 2 ≤ (6 * (r + 8) + (r + 8) ^ 2 * r) * r ^ 2 :=
+        mul_le_mul hC' hsq (sq_nonneg _) (by positivity)
+      have hP := polyP r hr41
+      have e : (6 * (r + 8) + (r + 8) ^ 2 * r) * r ^ 2 = r ^ 5 + 16 * r ^ 4 + 70 * r ^ 3 + 48 * r ^ 2 := by
+        ring
+      linarith
+  · have hUd : U * (r - 8 * a - 1) ≤ C * (r - 1) := by
+      have h1 : U * (r - 1) * (r - 8 * a - 1) ≤ C * (r - 1) ^ 2 := by
+        have e : U * ((r - 1) * (r - 8 * a - 1) + 8) = U * (r - 1) * (r - 8 * a - 1) + 8 * U := by ring
+        linarith
+      have h2 : (r - 1) * (U * (r - 8 * a - 1)) ≤ (r - 1) * (C * (r - 1)) := by
+        have e1 : (r - 1) * (U * (r - 8 * a - 1)) = U * (r - 1) * (r - 8 * a - 1) := by ring
+        have e2 : (r - 1) * (C * (r - 1)) = C * (r - 1) ^ 2 := by ring
+        rw [e1, e2]; exact h1
+      exact le_of_mul_le_mul_left h2 hr1
+    rcases eq_or_lt_of_le ha with h4 | h5
+    · have hd2 : 2 ≤ r - 8 * a - 1 := by omega
+      have hr35 : 35 ≤ r := by omega
+      have h1 : 2 * r ^ 4 ≤ U * (r - 8 * a - 1) := by
+        have : U * 2 ≤ U * (r - 8 * a - 1) := mul_le_mul_of_nonneg_left hd2 hU0.le
+        linarith
+      have hC' : C ≤ 246 + 1681 * r := by
+        have hK41 : K = 41 := by rw [hK, ← h4]; norm_num
+        rw [hK41] at hC; linarith
+      have h2 : C * (r - 1) ≤ (246 + 1681 * r) * r :=
+        mul_le_mul hC' (by linarith) (by linarith) (by positivity)
+      have hQ := polyQ4 r hr35
+      have e : (246 + 1681 * r) * r = 1681 * r ^ 2 + 246 * r := by ring
+      linarith
+    · have h5' : 5 ≤ a := by omega
+      have hU := hU5 h5'
+      have hr42 : 42 ≤ r := by linarith
+      have hKr : K ≤ r + 7 := by linarith
+      have hK2 : K ^ 2 ≤ (r + 7) ^ 2 := pow_le_pow_left₀ hK0 hKr 2
+      have hC' : C ≤ 6 * (r + 7) + (r + 7) ^ 2 * r := by
+        have : K ^ 2 * r ≤ (r + 7) ^ 2 * r := mul_le_mul_of_nonneg_right hK2 (by linarith)
+        linarith
+      have h1 : r ^ 5 ≤ U * (r - 8 * a - 1) := by
+        have : U * 1 ≤ U * (r - 8 * a - 1) := mul_le_mul_of_nonneg_left (by linarith) hU0.le
+        linarith
+      have h2 : C * (r - 1) ≤ (6 * (r + 7) + (r + 7) ^ 2 * r) * r :=
+        mul_le_mul hC' (by linarith) (by linarith) (by positivity)
+      have hQ := polyQ r hr42
+      have e : (6 * (r + 7) + (r + 7) ^ 2 * r) * r = r ^ 4 + 14 * r ^ 3 + 55 * r ^ 2 + 42 * r := by ring
+      linarith
+
+/-- Case A with exponent `1` at `s`: `F(s) = 2s + 1`, and the exponent-`1` identity has no solution. -/
+theorem caseA_b1 (r s a b A B w1 w2 x y K : ℕ) (hr : r.Prime) (hs : s.Prime) (hb1 : b = 1) (ha4 : 4 ≤ a)
+    (hKZ : (K : ℤ) = 4 * ((a : ℤ) + 1) * ((b : ℤ) + 1) + 1) (hrK : K < 2 * r) (hxy : x * y = K)
+    (hxK : x ≤ K) (hw1K : w1 ≤ K) (hw2K : w2 ≤ K) (hro : Odd r)
+    (eX : 2 * (A : ℤ) + w1 = x * (s : ℤ) ^ b) (eY : 2 * (B : ℤ) + w2 * r = y * (r : ℤ) ^ a)
+    (hAc : ((r : ℤ) - 1) ^ 2 * A = ((a : ℤ) + 1) * r ^ 2 * (r : ℤ) ^ a - ((a : ℤ) + 2) * r * (r : ℤ) ^ a + 1)
+    (hBc : ((s : ℤ) - 1) ^ 2 * B = ((b : ℤ) + 1) * s ^ 2 * (s : ℤ) ^ b - ((b : ℤ) + 2) * s * (s : ℤ) ^ b + 1) :
+    False := by
+  subst hb1
+  have hBZ : (B : ℤ) = 2 * s + 1 := by
+    have h1 := hBc
+    push_cast at h1
+    have h2 : ((s : ℤ) - 1) ^ 2 * ((B : ℤ) - (2 * s + 1)) = 0 := by linear_combination h1
+    have hs2 : (2 : ℤ) ≤ s := by exact_mod_cast hs.two_le
+    have hs1 : ((s : ℤ) - 1) ^ 2 ≠ 0 := (pow_pos (by linarith) 2).ne'
+    have := (mul_eq_zero.mp h2).resolve_left hs1
+    linarith
+  have eX1 : 2 * (A : ℤ) + w1 = x * (s : ℤ) := by rw [pow_one] at eX; exact eX
+  have hK8 : (K : ℤ) = 8 * (a : ℤ) + 9 := by rw [hKZ]; push_cast; ring
+  have hxyZ : (x : ℤ) * y = K := by exact_mod_cast hxy
+  have hid := exp1_id (r : ℤ) (s : ℤ) (a : ℤ) ((r : ℤ) ^ a) (A : ℤ) (B : ℤ) (w1 : ℤ) (w2 : ℤ) (x : ℤ)
+    (y : ℤ) (K : ℤ) hK8 hxyZ eX1 eY hBZ hAc
+  have hr1 : (1 : ℤ) ≤ r := by exact_mod_cast hr.one_lt.le
+  have hro' : (r : ℤ) % 2 = 1 := by have := Nat.odd_iff.mp hro; omega
+  have hK0 : (0 : ℤ) ≤ K := by positivity
+  have hr0 : (0 : ℤ) ≤ r := by positivity
+  have hxw : (x : ℤ) * w2 ≤ K * K :=
+    mul_le_mul (by exact_mod_cast hxK) (by exact_mod_cast hw2K) (by positivity) hK0
+  have hC1 : (x : ℤ) * w2 * r ≤ K * K * r := mul_le_mul_of_nonneg_right hxw hr0
+  have hw1Z : (w1 : ℤ) ≤ K := by exact_mod_cast hw1K
+  have hxZ : (x : ℤ) ≤ K := by exact_mod_cast hxK
+  have hC : 4 * (w1 : ℤ) + 2 * x + x * w2 * r ≤ 6 * K + K ^ 2 * r := by
+    have e : (K : ℤ) ^ 2 * r = K * K * r := by ring
+    linarith
+  exact exp1_A (r : ℤ) (a : ℤ) ((r : ℤ) ^ a) (4 * w1 + 2 * x + x * w2 * r) (K : ℤ)
+    (by exact_mod_cast ha4) hK8 (by exact_mod_cast hrK)
+    (pow_le_pow_right₀ hr1 (by exact_mod_cast ha4))
+    (fun h => pow_le_pow_right₀ hr1 (by exact_mod_cast h)) hro'
+    (fun _ h' => by
+      have h1 : r = 33 := by exact_mod_cast h'
+      rw [h1] at hr; norm_num at hr)
+    (by positivity) hC hid
+
 /-- The pair system in the family: `F(r^a) = P w₁`, `F(s^b) = r B'` with `B' = Q w₂`, `w₁ w₂ ∣ K`,
 `(2 F(r^a) + w₁)(2 B' + w₂) = K r^(a-1) s^b`, `r ≤ 4K`, `s > 4K² + 2` (and `s > 4K³` when `b = 4`): no solution. -/
 theorem pair_gcd (r s a b A B B' P Q w1 w2 K : ℕ) (hK : K = 4 * (a + 1) * (b + 1) + 1)
-    (hr : r.Prime) (hs : s.Prime) (ha : 1 ≤ a) (hb : 4 ≤ b)
+    (hr : r.Prime) (hs : s.Prime) (ha : 1 ≤ a) (hb : b = 1 ∨ 4 ≤ b) (ha4 : b = 1 → 4 ≤ a)
     (hw : w1 * w2 ∣ K) (hrK : K < 2 * r) (hr4 : r ≤ 4 * K) (hsbig : 4 * K ^ 2 + 2 < s)
     (hb4 : b = 4 → 4 * K ^ 3 < s)
     (hAm : ∃ M, A = r * M + 1) (hBm : ∃ M, B = s * M + 1)
@@ -325,7 +476,13 @@ theorem pair_gcd (r s a b A B B' P Q w1 w2 K : ℕ) (hK : K = 4 * (a + 1) * (b +
     (hBr : B = r * B') (hBK : K < B') (hQ : Q.Prime)
     (hA1 : A = P * w1) (hB1 : B' = Q * w2)
     (heq : (2 * A + w1) * (2 * B' + w2) = K * r ^ (a - 1) * s ^ b) : False := by
-  have hK41 : 41 ≤ K := by rw [hK]; nlinarith
+  have hab : 10 ≤ (a + 1) * (b + 1) := by
+    rcases hb with h | h
+    · have := ha4 h; rw [h]; omega
+    · nlinarith
+  have hK41 : 41 ≤ K := by
+    have e : 4 * (a + 1) * (b + 1) = 4 * ((a + 1) * (b + 1)) := by ring
+    omega
   have hK0 : 0 < K := by omega
   have hKo : K % 2 = 1 := Nat.odd_iff.mp ⟨2 * (a + 1) * (b + 1), by rw [hK]; ring⟩
   have hw2 : 0 < w2 := by
@@ -424,20 +581,23 @@ theorem pair_gcd (r s a b A B B' P Q w1 w2 K : ℕ) (hK : K = 4 * (a + 1) * (b +
       have : ((2 * A + w1 : ℕ) : ℤ) = ((s ^ b * x : ℕ) : ℤ) := by rw [hx]
       push_cast at this; linarith
     have eY : 2 * (B : ℤ) + w2 * r = y * (r : ℤ) ^ a := by exact_mod_cast eY'
+    rcases hb with hb1 | hb4'
+    · have hxK : x ≤ K := (Nat.le_mul_of_pos_right x hy0).trans hxy.le
+      exact caseA_b1 r s a b A B w1 w2 x y K hr hs hb1 (ha4 hb1) hKZ hrK hxy hxK hw1K hw2K hro eX eY hAc hBc
     have hbound := caseA_V (r : ℤ) (s : ℤ) (a : ℤ) (b : ℤ) ((r : ℤ) ^ a) ((s : ℤ) ^ b) (A : ℤ) (B : ℤ)
       (w1 : ℤ) (w2 : ℤ) (x : ℤ) (y : ℤ) (K : ℤ)
       (by exact_mod_cast hr.two_le) (by exact_mod_cast hs.two_le) (by exact_mod_cast ha)
       (pow_pos (by exact_mod_cast hs.pos) _) (by positivity) (by positivity) (by positivity)
       (by exact_mod_cast hw1K) (by exact_mod_cast hw2K) (by exact_mod_cast hyK) (by exact_mod_cast haK)
       (by exact_mod_cast hr4) (by exact_mod_cast (by omega : 3 ≤ K)) hKZ hxyZ eX eY hAc hBc
-    exact final_gcd (s : ℤ) (K : ℤ) b (by exact_mod_cast (by omega : 5 < K)) hb (by exact_mod_cast hsbig)
+    exact final_gcd (s : ℤ) (K : ℤ) b (by exact_mod_cast (by omega : 5 < K)) hb4' (by exact_mod_cast hsbig)
       (fun h => by exact_mod_cast hb4 h) hbound
 
 /-- The family in terms of `A = F(r^a)`, `B = F(s^b) = r B'`: no solution of
 `A B (2p+1)(2q+1) = K r^a s^b p q` when `s ∤ A`, `r ∤ B'`, `r ≤ 4K`, `s > 4K² + 2`, `b ≥ 4` (and `s > 4K³`
 when `b = 4`), all primes above `(K-1)/2`. -/
 theorem core_gcd (r s a b A B B' p q K : ℕ) (hK : K = 4 * (a + 1) * (b + 1) + 1)
-    (hr : r.Prime) (hs : s.Prime) (ha : 1 ≤ a) (hb : 4 ≤ b)
+    (hr : r.Prime) (hs : s.Prime) (ha : 1 ≤ a) (hb : b = 1 ∨ 4 ≤ b) (ha4 : b = 1 → 4 ≤ a)
     (hrK : K < 2 * r) (hr4 : r ≤ 4 * K) (hsbig : 4 * K ^ 2 + 2 < s) (hb4 : b = 4 → 4 * K ^ 3 < s)
     (hAm : ∃ M, A = r * M + 1) (hBm : ∃ M, B = s * M + 1)
     (hAc : ((r : ℤ) - 1) ^ 2 * A = ((a : ℤ) + 1) * r ^ 2 * (r : ℤ) ^ a - ((a : ℤ) + 2) * r * (r : ℤ) ^ a + 1)
@@ -445,7 +605,13 @@ theorem core_gcd (r s a b A B B' p q K : ℕ) (hK : K = 4 * (a + 1) * (b + 1) + 
     (hAge : 2 * r + 1 ≤ A) (hBge : 2 * s + 1 ≤ B) (hsA : ¬ s ∣ A) (hBr : B = r * B') (hrB : ¬ r ∣ B')
     (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) (hKp : K < 2 * p) (hKq : K < 2 * q)
     (hE : A * B * (2 * p + 1) * (2 * q + 1) = K * (r ^ a * s ^ b) * p * q) : False := by
-  have hK41 : 41 ≤ K := by rw [hK]; nlinarith
+  have hab : 10 ≤ (a + 1) * (b + 1) := by
+    rcases hb with h | h
+    · have := ha4 h; rw [h]; omega
+    · nlinarith
+  have hK41 : 41 ≤ K := by
+    have e : 4 * (a + 1) * (b + 1) = 4 * ((a + 1) * (b + 1)) := by ring
+    omega
   have hK0 : 0 < K := by omega
   have hKo : Odd K := ⟨2 * (a + 1) * (b + 1), by rw [hK]; ring⟩
   have hr0 := hr.pos
@@ -519,7 +685,7 @@ theorem core_gcd (r s a b A B B' p q K : ℕ) (hK : K = 4 * (a + 1) * (b + 1) + 
           rw [hA1, hB1]; ring
         rw [e, hE2]; ring
       exact Nat.eq_of_mul_eq_mul_left hPQ h1
-    exact pair_gcd r s a b A B B' P Q w1 w2 K hK hr hs ha hb hw hrK hr4 hsbig hb4 ⟨MA, hMA⟩ ⟨MB, hMB⟩
+    exact pair_gcd r s a b A B B' P Q w1 w2 K hK hr hs ha hb ha4 hw hrK hr4 hsbig hb4 ⟨MA, hMA⟩ ⟨MB, hMB⟩
       hAc hBc hBr hBK hQ hA1 hB1 heq'
   rcases lab A hAK dA with hpA | hqA <;> rcases lab B' hBK dB with hpB | hqB
   · exact two_same K p q A B' hp hq hpq hKo hKp hAK hBK hpA hpB hdvd
@@ -533,8 +699,8 @@ theorem core_gcd (r s a b A B B' p q K : ℕ) (hK : K = 4 * (a + 1) * (b + 1) + 
     rw [mul_comm q p]; exact hdvd
   · exact two_same K q p A B' hq hp hpq.symm hKo hKq hAK hBK hqA hqB (by rw [mul_comm q p]; exact hdvd)
 
-/-- The family at the level of `m`: two primes `r ≠ s` of `m`, `s > 4K² + 2` with exponent at least `2` (and
-`s > 4K³` when that exponent is `4`), `s ∤ F(r^a)`, `r ∥ F(s^b)`, some prime of `m` at most `4K`. -/
+/-- The family at the level of `m`: two primes `r ≠ s` of `m`, `s > 4K² + 2` (and `s > 4K³` when its exponent
+is `4`), `s ∤ F(r^a)`, `r ∥ F(s^b)`, some prime of `m` at most `4K`, `m` not squarefree. -/
 theorem no_family_gcd (m p q : ℕ)
     (hcard : m.primeFactors.card = 2)
     (hrm : ∀ r ∈ m.primeFactors, 2 * m.divisors.card < r)
@@ -543,7 +709,7 @@ theorem no_family_gcd (m p q : ℕ)
     (hmod : ∀ r ∈ m.primeFactors, m.factorization r % 4 = 0 ∨ m.factorization r % 4 = 1)
     (hsm : ¬ (∀ r ∈ m.primeFactors, 4 * (4 * m.divisors.card + 1) < r))
     (r s : ℕ) (hrmem : r ∈ m.primeFactors) (hsmem : s ∈ m.primeFactors) (hrs : r ≠ s)
-    (hsbig : 4 * (4 * m.divisors.card + 1) ^ 2 + 2 < s) (hb2 : 2 ≤ m.factorization s)
+    (hsq : ¬ Squarefree m) (hsbig : 4 * (4 * m.divisors.card + 1) ^ 2 + 2 < s)
     (hb4 : m.factorization s = 4 → 4 * (4 * m.divisors.card + 1) ^ 3 < s)
     (hk : ¬ s ∣ ∑ d ∈ (r ^ m.factorization r).divisors, d * d.divisors.card)
     (hl : r ∣ ∑ d ∈ (s ^ m.factorization s).divisors, d * d.divisors.card)
@@ -589,7 +755,17 @@ theorem no_family_gcd (m p q : ℕ)
   have hrm' := hrm r hrmem
   set a := m.factorization r with hadef
   set b := m.factorization s with hbdef
-  have hb4' : 4 ≤ b := by omega
+  have hbpos : 0 < b := hs.factorization_pos_of_dvd hm0.ne' (Nat.dvd_of_mem_primeFactors hsmem)
+  have hb4' : b = 1 ∨ 4 ≤ b := by omega
+  have hma : a % 4 = 0 ∨ a % 4 = 1 := hmod r hrmem
+  have ha4 : b = 1 → 4 ≤ a := by
+    intro hb1
+    by_contra hlt
+    have ha1 : a = 1 := by omega
+    apply hsq
+    rw [hmrs, ha1, hb1, pow_one, pow_one]
+    exact Nat.squarefree_mul_iff.mpr ⟨(Nat.coprime_primes hr hs).mpr hrs, hr.prime.squarefree,
+      hs.prime.squarefree⟩
   set A := ∑ d ∈ (r ^ a).divisors, d * d.divisors.card with hAdef
   set B := ∑ d ∈ (s ^ b).divisors, d * d.divisors.card with hBdef
   set K := 4 * (a + 1) * (b + 1) + 1 with hKdef
@@ -616,7 +792,7 @@ theorem no_family_gcd (m p q : ℕ)
   have hrB : ¬ r ∣ B' := by
     rintro ⟨c, rfl⟩
     exact hl2 ⟨c, by rw [hBr]; ring⟩
-  exact core_gcd r s a b A B B' p q K hKdef hr hs ha hb4' hrK hr4' hsbig hb4 hAr hBs hAc hBc hAge hBge hk
+  exact core_gcd r s a b A B B' p q K hKdef hr hs ha hb4' ha4 hrK hr4' hsbig hb4 hAr hBs hAc hBc hAge hBge hk
     hBr hrB hp hq hpq hKp hKq hE
 
 /-- Step OeisA245211.conjecture.R1.H2.R1.H3.R1.H1.R1.H1.R1.H2 with every prime of `m` at most `4K² + 2`. -/
@@ -652,8 +828,7 @@ def H1 : Prop := ∀ m p q : ℕ, let K := 4 * m.divisors.card + 1
     K * m * p * q
 
 /-- Step OeisA245211.conjecture.R1.H2.R1.H3.R1.H1.R1.H1.R1.H2 with a prime `s` of `m` above `4K² + 2`, outside
-the big-prime family (`b ≤ 1`, or `b = 4` with `s ≤ 4K³`, or `s ∣ F(r^a)`, or `r ∤ F(s^b)`, or
-`r² ∣ F(s^b)`). -/
+the big-prime family (`b = 4` with `s ≤ 4K³`, or `s ∣ F(r^a)`, or `r ∤ F(s^b)`, or `r² ∣ F(s^b)`). -/
 def H2 : Prop := ∀ m p q : ℕ, let K := 4 * m.divisors.card + 1
   let F : ℕ → ℕ := fun s => ∑ d ∈ s.divisors, d * d.divisors.card
   4 * F m < K * m →
@@ -682,7 +857,7 @@ def H2 : Prop := ∀ m p q : ℕ, let K := 4 * m.divisors.card + 1
       (2 * K * s * (K * s +
         4 * F s) + 4 * F s)) →
   (∃ s ∈ m.primeFactors, 4 * K ^ 2 + 2 < s) →
-  (∀ r ∈ m.primeFactors, ∀ s ∈ m.primeFactors, r ≠ s → 4 * K ^ 2 + 2 < s → 2 ≤ m.factorization s →
+  (∀ r ∈ m.primeFactors, ∀ s ∈ m.primeFactors, r ≠ s → 4 * K ^ 2 + 2 < s →
     (m.factorization s = 4 → 4 * K ^ 3 < s) → ¬ s ∣ F (r ^ m.factorization r) →
     r ∣ F (s ^ m.factorization s) → r ^ 2 ∣ F (s ^ m.factorization s)) →
   (F m) * (2 * p + 1) * (2 * q + 1) ≠
@@ -691,17 +866,17 @@ def H2 : Prop := ∀ m p q : ℕ, let K := 4 * m.divisors.card + 1
 theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R1_H2_R1_H3_R1_H1_R1_H1_R1.H2 := by
   intro h1 h2 m p q K F h4 h8 h7 hsp hsq hcard hrm hp hq hmp hmq hpq hτp hτq h3 h16 h17 hsm hft
   by_cases hfam : ∃ r ∈ m.primeFactors, ∃ s ∈ m.primeFactors, r ≠ s ∧ 4 * K ^ 2 + 2 < s ∧
-      2 ≤ m.factorization s ∧ (m.factorization s = 4 → 4 * K ^ 3 < s) ∧ ¬ s ∣ F (r ^ m.factorization r) ∧
+      (m.factorization s = 4 → 4 * K ^ 3 < s) ∧ ¬ s ∣ F (r ^ m.factorization r) ∧
       r ∣ F (s ^ m.factorization s) ∧ ¬ r ^ 2 ∣ F (s ^ m.factorization s)
-  · obtain ⟨r, hr, s, hs, hrs, hb, hb2, hb4, hk, hl, hl2⟩ := hfam
+  · obtain ⟨r, hr, s, hs, hrs, hb, hb4, hk, hl, hl2⟩ := hfam
     exact no_family_gcd m p q hcard (fun r hr => (hrm r hr).1) hp hq hpq hτp hτq (fun r hr => (hrm r hr).2)
-      hsm r s hr hs hrs hb hb2 hb4 hk hl hl2
+      hsm r s hr hs hrs hsq hb hb4 hk hl hl2
   by_cases hB : ∀ r ∈ m.primeFactors, r ≤ 4 * K ^ 2 + 2
   · exact h1 m p q h4 h8 h7 hsp hsq hcard hrm hp hq hmp hmq hpq hτp hτq h3 h16 h17 hsm hft hB
   push Not at hB
   refine h2 m p q h4 h8 h7 hsp hsq hcard hrm hp hq hmp hmq hpq hτp hτq h3 h16 h17 hsm hft hB ?_
-  intro r hr s hs hrs hb hb2 hb4 hk hl
+  intro r hr s hs hrs hb hb4 hk hl
   by_contra hl2
-  exact hfam ⟨r, hr, s, hs, hrs, hb, hb2, hb4, hk, hl, hl2⟩
+  exact hfam ⟨r, hr, s, hs, hrs, hb, hb4, hk, hl, hl2⟩
 
 end OMA.R_OeisA245211_conjecture_R1_H2_R1_H3_R1_H1_R1_H1_R1_H2_R1
