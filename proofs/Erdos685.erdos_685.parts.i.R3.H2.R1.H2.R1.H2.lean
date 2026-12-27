@@ -1,3 +1,4 @@
+-- Credit: @jmillertasirio
 -- Credit: @Eloitor (parent reduction)
 -- Source: https://www.erdosproblems.com/685
 import OMAReductions.R_Erdos685_erdos_685_parts_i_R3_H2_R1_H2_R1
