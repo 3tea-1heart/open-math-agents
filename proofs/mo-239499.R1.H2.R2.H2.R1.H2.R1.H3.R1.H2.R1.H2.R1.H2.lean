@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_239499_R1_H2_R2_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1
 import Mathlib
+open List (map_cons mem_cons not_mem_nil)
+open ZMod
 
 -- Credit: @bigdegenenergy
 
@@ -52,8 +54,8 @@ private theorem prime_mem_powList {q : ℕ} (hq : q.Prime) (L : List (ℕ × ℕ
   induction L with
   | nil => exact (hq.not_dvd_one hd).elim
   | cons x xs ih =>
-    simp only [powListProd, List.map_cons, List.prod_cons] at hd
-    rcases hq.dvd_mul.mp hd with h | h
+    simp only [powListProd, map_cons, List.prod_cons] at hd
+    rcases hq.dvd_mul.1 hd with h | h
     · have hqx : q ∣ x.1 := hq.dvd_of_dvd_pow h
       have hx : x.1.Prime := hL x (by simp)
       exact ⟨x, by simp, (Nat.prime_dvd_prime_iff_eq hq hx).mp hqx⟩
@@ -66,15 +68,15 @@ private theorem coprime_powList_of_forall {L : List (ℕ × ℕ)} {t : ℕ}
   induction L with
   | nil => simp [powListProd]
   | cons x xs ih =>
-    simp only [powListProd, List.map_cons, List.prod_cons]
+    simp only [powListProd, map_cons, List.prod_cons]
     have hx := h x (by simp)
     have hxs := ih (fun y hy => h y (by simp [hy]))
-    exact ((hx.1.coprime_iff_not_dvd.mpr hx.2).pow_left x.2).mul_left hxs
+    exact ((hx.1.coprime_iff_not_dvd.2 hx.2).pow_left x.2).mul_left hxs
 
 private theorem zmod_cast_mod_of_dvd {p N x : ℕ} (hpN : p ∣ N) :
     ((x % N : ℕ) : ZMod p) = (x : ZMod p) := by
   have hdiv : x = N * (x / N) + x % N := (Nat.div_add_mod x N).symm
-  have hN0 : (N : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff N p).mpr hpN
+  have hN0 : (N : ZMod p) = 0 := (natCast_eq_zero_iff N p).2 hpN
   conv_rhs => rw [hdiv]
   push_cast
   rw [hN0, zero_mul, zero_add]
@@ -107,7 +109,7 @@ private theorem pocklington_prime (fuel N a R : ℕ) (L : List (ℕ × ℕ))
     exact zero_ne_one haN
   let d := orderOf (a : ZMod p)
   have hdN : d ∣ N - 1 := orderOf_dvd_of_pow_eq_one haN
-  have hdp : d ∣ p - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha0)
+  have hdp : d ∣ p - 1 := orderOf_dvd_of_pow_eq_one (pow_card_sub_one_eq_one ha0)
   obtain ⟨t, ht⟩ := hdN
   have hnotdvd : ∀ x ∈ L, x.1.Prime ∧ ¬ x.1 ∣ t := by
     intro x hx
@@ -135,7 +137,7 @@ private theorem pocklington_prime (fuel N a R : ℕ) (L : List (ℕ × ℕ))
       rw [hvz] at h0
       simp at h0
     have hvp : p ∣ v - 1 := by
-      apply (ZMod.natCast_eq_zero_iff (v - 1) p).mp
+      apply (natCast_eq_zero_iff (v - 1) p).1
       rw [Nat.cast_sub hvpos, zmod_cast_mod_of_dvd hpN]
       push_cast
       rw [hpow1, sub_self]
@@ -153,37 +155,37 @@ private theorem pocklington_prime (fuel N a R : ℕ) (L : List (ℕ × ℕ))
   have hFsq : F ^ 2 < p ^ 2 := Nat.pow_lt_pow_left hFlt (by decide)
   omega
 
-private theorem prime_5 : Nat.Prime 5 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
-private theorem prime_19 : Nat.Prime 19 := by norm_num
+private def prime_5 := ckd1 5
 
-private theorem prime_97 : Nat.Prime 97 := by norm_num
+private def prime_19 := ckd1 19
 
-private theorem prime_181 : Nat.Prime 181 := by norm_num
+private def prime_97 := ckd1 97
 
-private theorem prime_373 : Nat.Prime 373 := by norm_num
+private def prime_181 := ckd1 181
 
-private theorem prime_653 : Nat.Prime 653 := by norm_num
+private def prime_373 := ckd1 373
 
-private theorem prime_1493 : Nat.Prime 1493 := by norm_num
+private def prime_653 := ckd1 653
 
-private theorem prime_2339 : Nat.Prime 2339 := by norm_num
+private def prime_1493 := ckd1 1493
 
-private theorem prime_4507 : Nat.Prime 4507 := by norm_num
+private def prime_2339 := ckd1 2339
 
-private theorem prime_6491 : Nat.Prime 6491 := by norm_num
+private def prime_4507 := ckd1 4507
 
-private theorem prime_9871 : Nat.Prime 9871 := by norm_num
+private def prime_6491 := ckd1 6491
+
+private def prime_9871 := ckd1 9871
 
 private theorem prime_13757 :
     Nat.Prime 13757 := by
   apply pocklington_prime 14 13757 2 76 [(181, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_181
   · decide +kernel
@@ -192,12 +194,9 @@ private theorem prime_13757 :
 private theorem prime_27043 :
     Nat.Prime 27043 := by
   apply pocklington_prime 15 27043 2 6 [(4507, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_4507
   · decide +kernel
@@ -206,12 +205,9 @@ private theorem prime_27043 :
 private theorem prime_1053421 :
     Nat.Prime 1053421 := by
   apply pocklington_prime 21 1053421 2 60 [(181, 1), (97, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_181
     · exact prime_97
@@ -221,12 +217,9 @@ private theorem prime_1053421 :
 private theorem prime_3494467 :
     Nat.Prime 3494467 := by
   apply pocklington_prime 22 3494467 2 1494 [(2339, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_2339
   · decide +kernel
@@ -235,12 +228,9 @@ private theorem prime_3494467 :
 private theorem prime_1265955751 :
     Nat.Prime 1265955751 := by
   apply pocklington_prime 31 1265955751 2 6750 [(9871, 1), (19, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_9871
     · exact prime_19
@@ -250,12 +240,9 @@ private theorem prime_1265955751 :
 private theorem prime_2976244409 :
     Nat.Prime 2976244409 := by
   apply pocklington_prime 32 2976244409 2 8 [(27043, 1), (13757, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_27043
     · exact prime_13757
@@ -265,12 +252,9 @@ private theorem prime_2976244409 :
 private theorem prime_10856405213 :
     Nat.Prime 10856405213 := by
   apply pocklington_prime 34 10856405213 3 4484 [(6491, 1), (373, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_6491
     · exact prime_373
@@ -280,12 +264,9 @@ private theorem prime_10856405213 :
 private theorem prime_349411383010507 :
     Nat.Prime 349411383010507 := by
   apply pocklington_prime 49 349411383010507 2 276006 [(1265955751, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_1265955751
   · decide +kernel
@@ -294,12 +275,9 @@ private theorem prime_349411383010507 :
 private theorem prime_6996402304983061 :
     Nat.Prime 6996402304983061 := by
   apply pocklington_prime 53 6996402304983061 3 3066060 [(3494467, 1), (653, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_3494467
     · exact prime_653
@@ -309,12 +287,9 @@ private theorem prime_6996402304983061 :
 private theorem prime_298092192941655663743 :
     Nat.Prime 298092192941655663743 := by
   apply pocklington_prime 69 298092192941655663743 2 95078 [(2976244409, 1), (1053421, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_2976244409
     · exact prime_1053421
@@ -324,12 +299,9 @@ private theorem prime_298092192941655663743 :
 private theorem prime_1103959148965448509169614606248578773 :
     Nat.Prime 1103959148965448509169614606248578773 := by
   apply pocklington_prime 120 1103959148965448509169614606248578773 2 3703415168546604 [(298092192941655663743, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_298092192941655663743
   · decide +kernel
@@ -338,12 +310,9 @@ private theorem prime_1103959148965448509169614606248578773 :
 private theorem prime_117504538593074400427737928388882587654502667373845200897650126031087933453 :
     Nat.Prime 117504538593074400427737928388882587654502667373845200897650126031087933453 := by
   apply pocklington_prime 247 117504538593074400427737928388882587654502667373845200897650126031087933453 2 304624331614411328717332 [(1103959148965448509169614606248578773, 1), (349411383010507, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact prime_1103959148965448509169614606248578773
     · exact prime_349411383010507
@@ -353,12 +322,9 @@ private theorem prime_1175045385930744004277379283888825876545026673738452008976
 private theorem prime_35993126664437718810407630916759088734323436637974385714486768965109218225994573424912131172711081 :
     Nat.Prime 35993126664437718810407630916759088734323436637974385714486768965109218225994573424912131172711081 := by
   apply pocklington_prime 325 35993126664437718810407630916759088734323436637974385714486768965109218225994573424912131172711081 2 306312650518838066156360 [(117504538593074400427737928388882587654502667373845200897650126031087933453, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_117504538593074400427737928388882587654502667373845200897650126031087933453
   · decide +kernel
@@ -367,12 +333,9 @@ private theorem prime_3599312666443771881040763091675908873432343663797438571448
 private theorem prime_1772157584450255523349230115817550492923148726307306855038470556766117468575068817148973690419602784117 :
     Nat.Prime 1772157584450255523349230115817550492923148726307306855038470556766117468575068817148973690419602784117 := by
   apply pocklington_prime 340 1772157584450255523349230115817550492923148726307306855038470556766117468575068817148973690419602784117 3 49236 [(35993126664437718810407630916759088734323436637974385714486768965109218225994573424912131172711081, 1)]
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  iterate 4 decide +kernel
   · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [mem_cons, not_mem_nil, or_false] at hx
     subst x
     exact prime_35993126664437718810407630916759088734323436637974385714486768965109218225994573424912131172711081
   · decide +kernel
@@ -383,7 +346,7 @@ private theorem dvd_residual {r B R : ℕ} (hr : r.Prime) (hr8 : r % 8 = 1)
     (hpr : ∀ x ∈ L, x.1.Prime) (hres : ∀ x ∈ L, x.1 % 8 = 5)
     (hd : r ∣ B) : r ∣ R := by
   rw [hB] at hd
-  rcases hr.dvd_mul.mp hd with hd | hd
+  rcases hr.dvd_mul.1 hd with hd | hd
   · obtain ⟨x, hx, rfl⟩ := prime_mem_powList hr L hpr hd
     have hh := hres x hx
     omega
@@ -395,25 +358,23 @@ private theorem window : OMA.R_mo_239499_R1_H2_R2_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1.
   · apply dvd_residual hr hr8 [(5, 1), (1493, 1), (6996402304983061, 1)]
     · decide +kernel
     · intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [mem_cons, not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl
-      · exact prime_5
-      · exact prime_1493
-      · exact prime_6996402304983061
+      exacts [prime_5, prime_1493, prime_6996402304983061]
     · intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [mem_cons, not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl <;> decide +kernel
   · intro hd
     apply hr.not_dvd_one
     apply dvd_residual hr hr8 [(10856405213, 1), (1772157584450255523349230115817550492923148726307306855038470556766117468575068817148973690419602784117, 1)] _ _ _ hd
     · decide +kernel
     · intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [mem_cons, not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl
       · exact prime_10856405213
       · exact prime_1772157584450255523349230115817550492923148726307306855038470556766117468575068817148973690419602784117
     · intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [mem_cons, not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl <;> decide +kernel
 
 end OMA.P_mo_239499_R1_H2_R2_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1_H2

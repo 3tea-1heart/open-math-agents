@@ -10,61 +10,7 @@ private def twins : List Nat := [5, 11, 17, 29, 41, 59, 71, 101, 107, 137, 149, 
 private theorem twins_prime : ∀ p ∈ twins, p.Prime ∧ (p + 2).Prime := by
   intro p hp
   simp only [twins, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
-  · exact ⟨by norm_num, by norm_num⟩
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by norm_num, by norm_num⟩
 
 private def checkRange (m : Nat) : List (Nat × Nat) → Bool
   | [] => true

@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a006881_R1_H2_R1
 import Mathlib
+open Bool (or_eq_true)
+open List (all_eq_true mem_map mem_range range)
+open Nat (beq beq_eq ble ble_eq lor mod_lt)
 
 -- Credit: @mjkang-estrella
 /-!
@@ -93,8 +96,8 @@ def offset (s p : ℕ) :=
   Nat.mod (Nat.add s (Nat.div (Nat.add p 3) 2)) p
 def stripe (s p : ℕ) := Nat.shiftRight (pat p) (offset s p)
 
-def eliminated (s : ℕ) := big.foldr (fun p m => Nat.lor (stripe s p) m) 0
-def available (s : ℕ) := Nat.lor (cond (Nat.beq s 0) initial 0)
+def eliminated (s : ℕ) := big.foldr (fun p m => lor (stripe s p) m) 0
+def available (s : ℕ) := lor (cond (beq s 0) initial 0)
   (Nat.xor (eliminated s) (full width))
 
 lemma full_eq (k : ℕ) : full k = 2 ^ k - 1 := by
@@ -146,7 +149,7 @@ lemma pat_bit {p i : ℕ} (hp : 0 < p) (hi : i < width+p) (hd : p ∣ i) :
   have h : i < p*n := by
     unfold n
     rw [mul_add]
-    have := Nat.mod_lt width hp
+    have := mod_lt width hp
     have := Nat.mod_add_div width p
     omega
   have hp' : 1 < (2:ℕ)^p := one_lt_pow₀ (by decide) hp.ne'
@@ -159,7 +162,7 @@ lemma stripe_bit {p s i : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hi : i < width)
     (hd : p ∣ 2*(s+i)+3) : (stripe s p).testBit i = true := by
   have hodd := hp.odd_of_ne_two hp2
   have h : p ∣ s + (p+3)/2 + i := by
-    apply (Nat.coprime_two_right.mpr hodd).dvd_of_dvd_mul_left
+    apply (Nat.coprime_two_right.2 hodd).dvd_of_dvd_mul_left
     have eq : 2*(s+(p+3)/2+i) = (2*(s+i)+3) + p := by
       obtain ⟨k,hk⟩ := hodd
       omega
@@ -167,23 +170,23 @@ lemma stripe_bit {p s i : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hi : i < width)
     exact dvd_add hd (dvd_refl _)
   change (pat p >>> ((s+(p+3)/2)%p)).testBit i = _
   rw [Nat.testBit_shiftRight]
-  apply pat_bit hp.pos (by have := Nat.mod_lt (s+(p+3)/2) hp.pos;omega)
+  apply pat_bit hp.pos (by have := mod_lt (s+(p+3)/2) hp.pos;omega)
   exact (((Nat.mod_modEq _ p).add_right i).dvd_iff (dvd_refl _)).mpr h
 
 lemma union_bits (f : ℕ → ℕ) (l : List ℕ) (i : ℕ) :
-    (l.foldr (fun p m => Nat.lor (f p) m) 0).testBit i = true ↔
+    (l.foldr (fun p m => lor (f p) m) 0).testBit i = true ↔
       ∃ p ∈ l, (f p).testBit i = true := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    change (f a ||| (l.foldr (fun p m => Nat.lor (f p) m) 0)).testBit i = true ↔ _
-    rw [Nat.testBit_or,Bool.or_eq_true,ih,List.exists_mem_cons_iff]
+    change (f a ||| (l.foldr (fun p m => lor (f p) m) 0)).testBit i = true ↔ _
+    rw [Nat.testBit_or,or_eq_true,ih,List.exists_mem_cons_iff]
 
 
 /- The lookup table for odd candidates 3 through 9999. -/
 def trial (n : ℕ) :=
-  (List.range 99).all fun j =>
-    Nat.ble n (j+2) || !(Nat.beq (Nat.mod n (j+2)) 0)
+  (range 99).all fun j =>
+    ble n (j+2) || !(beq (Nat.mod n (j+2)) 0)
 
 lemma trial_correct {n : ℕ} (hn : 3 ≤ n) (hu : n ≤ 10000) :
     trial n = true ↔ n.Prime := by
@@ -196,22 +199,22 @@ lemma trial_correct {n : ℕ} (hn : 3 ≤ n) (hu : n ≤ 10000) :
     have sq : p^2 ≤ n := Nat.minFac_sq_le_self (by omega) he
     have lb : p < n := by nlinarith
     have ub : p ≤ 100 := by nlinarith
-    have e : (Nat.ble n (p-2+2) || !(Nat.beq ((n)%(p-2+2)) 0)) = true :=
-      List.all_eq_true.mp h (p-2) (List.mem_range.mpr (by omega))
+    have e : (ble n (p-2+2) || !(beq ((n)%(p-2+2)) 0)) = true :=
+      all_eq_true.mp h (p-2) (mem_range.2 (by omega))
     rw [Nat.sub_add_cancel hp',Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n),
-      Bool.or_eq_true,Nat.ble_eq] at e
+      or_eq_true,ble_eq] at e
     simp [lb.not_ge] at e
   intro hp
-  refine List.all_eq_true.mpr ?_
+  refine all_eq_true.mpr ?_
   intro i _
-  rw [Bool.or_eq_true]
+  rw [or_eq_true]
   rcases le_or_gt n (i+2) with hi|hi
-  · exact Or.inl (Nat.ble_eq.mpr hi)
+  · exact Or.inl (ble_eq.mpr hi)
   right
-  change (!(Nat.beq (n%(i+2)) 0)) = true
+  change (!(beq (n%(i+2)) 0)) = true
   rw [Bool.not_eq_true']
-  exact Bool.eq_false_iff.mpr fun h =>
-    have z := (Nat.prime_def_lt.mp hp).2 (i+2) hi (Nat.dvd_of_mod_eq_zero (Nat.beq_eq.mp h))
+  exact Bool.eq_false_iff.2 fun h =>
+    have z := (Nat.prime_def_lt.1 hp).2 (i+2) hi (Nat.dvd_of_mod_eq_zero (beq_eq.mp h))
     by omega
 
 def Listed (lo hi : ℕ) : Prop :=
@@ -223,52 +226,46 @@ lemma bundle {a b c : ℕ} (u : Listed a b) (v : Listed b c) : Listed a c := by
   · exact u i h1 e
   exact v i e h2
 
-lemma table (a : ℕ) (h : ((List.range 125).all (fun j =>
-    initial.testBit (a+j) == trial (2*(a+j)+3))) = true) : Listed a (a+125) := by
+lemma table (a : ℕ) (h : ((range 125).all (fun j =>
+    initial.testBit (a+j) == trial (2*(a+j)+3))) = true := by decide +kernel) : Listed a (a+125) := by
   intro i lo hi
-  have e := eq_of_beq (List.all_eq_true.mp h (i-a) (List.mem_range.mpr (by omega)))
+  have e := eq_of_beq (all_eq_true.mp h (i-a) (mem_range.2 (by omega)))
   rwa [Nat.add_sub_of_le lo] at e
 
 set_option maxHeartbeats 8000000 in
+section
 lemma rows0 : Listed 0 625 :=
-  (bundle (bundle (table 0 (by decide +kernel)) (table 125 (by decide +kernel))) (bundle (table 250 (by decide +kernel)) (bundle (table 375 (by decide +kernel)) (table 500 (by decide +kernel)))))
+  (bundle (bundle (table 0) (table 125)) (bundle (table 250) (bundle (table 375) (table 500))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows5 : Listed 625 1250 :=
-  (bundle (bundle (table 625 (by decide +kernel)) (table 750 (by decide +kernel))) (bundle (table 875 (by decide +kernel)) (bundle (table 1000 (by decide +kernel)) (table 1125 (by decide +kernel)))))
+  (bundle (bundle (table 625) (table 750)) (bundle (table 875) (bundle (table 1000) (table 1125))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows10 : Listed 1250 1875 :=
-  (bundle (bundle (table 1250 (by decide +kernel)) (table 1375 (by decide +kernel))) (bundle (table 1500 (by decide +kernel)) (bundle (table 1625 (by decide +kernel)) (table 1750 (by decide +kernel)))))
+  (bundle (bundle (table 1250) (table 1375)) (bundle (table 1500) (bundle (table 1625) (table 1750))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows15 : Listed 1875 2500 :=
-  (bundle (bundle (table 1875 (by decide +kernel)) (table 2000 (by decide +kernel))) (bundle (table 2125 (by decide +kernel)) (bundle (table 2250 (by decide +kernel)) (table 2375 (by decide +kernel)))))
+  (bundle (bundle (table 1875) (table 2000)) (bundle (table 2125) (bundle (table 2250) (table 2375))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows20 : Listed 2500 3125 :=
-  (bundle (bundle (table 2500 (by decide +kernel)) (table 2625 (by decide +kernel))) (bundle (table 2750 (by decide +kernel)) (bundle (table 2875 (by decide +kernel)) (table 3000 (by decide +kernel)))))
+  (bundle (bundle (table 2500) (table 2625)) (bundle (table 2750) (bundle (table 2875) (table 3000))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows25 : Listed 3125 3750 :=
-  (bundle (bundle (table 3125 (by decide +kernel)) (table 3250 (by decide +kernel))) (bundle (table 3375 (by decide +kernel)) (bundle (table 3500 (by decide +kernel)) (table 3625 (by decide +kernel)))))
+  (bundle (bundle (table 3125) (table 3250)) (bundle (table 3375) (bundle (table 3500) (table 3625))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows30 : Listed 3750 4375 :=
-  (bundle (bundle (table 3750 (by decide +kernel)) (table 3875 (by decide +kernel))) (bundle (table 4000 (by decide +kernel)) (bundle (table 4125 (by decide +kernel)) (table 4250 (by decide +kernel)))))
+  (bundle (bundle (table 3750) (table 3875)) (bundle (table 4000) (bundle (table 4125) (table 4250))))
 
-set_option maxHeartbeats 8000000 in
 lemma rows35 : Listed 4375 5000 :=
-  (bundle (bundle (table 4375 (by decide +kernel)) (table 4500 (by decide +kernel))) (bundle (table 4625 (by decide +kernel)) (bundle (table 4750 (by decide +kernel)) (table 4875 (by decide +kernel)))))
+  (bundle (bundle (table 4375) (table 4500)) (bundle (table 4625) (bundle (table 4750) (table 4875))))
 
 lemma rows : Listed 0 5000 :=
   (bundle (bundle (bundle (bundle (bundle (bundle (bundle rows0 rows5) rows10) rows15) rows20) rows25) rows30) rows35)
 
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-lemma big_ok : big = ((List.range 4999).filter initial.testBit).map (fun i => 2*i+3) := by
+lemma big_ok : big = ((range 4999).filter initial.testBit).map (fun i => 2*i+3) := by
   apply eq_of_beq
   decide +kernel
+end
 
 
 lemma first_primes {i : ℕ} (h : initial.testBit i = true) : Nat.Prime (2*i+3) := by
@@ -278,7 +275,7 @@ lemma first_primes {i : ℕ} (h : initial.testBit i = true) : Nat.Prime (2*i+3) 
       lt_of_lt_of_le (show initial < 2^4999 by decide +kernel) (Nat.pow_le_pow_right (by decide) hn)
     simp [Nat.testBit_lt_two_pow he] at h
   rw [rows i (by omega) (by omega)] at h
-  exact (trial_correct (by omega) (by omega)).mp h
+  exact (trial_correct (by omega) (by omega)).1 h
 
 lemma big_list {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hu : p ≤ 10000) :
     p ∈ big := by
@@ -286,20 +283,20 @@ lemma big_list {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hu : p ≤ 10000) :
   obtain ⟨k,hk⟩ := hp.odd_of_ne_two hp2
   let i := k-1
   have he : 2*i+3=p := by unfold i;omega
-  rw [big_ok,List.mem_map]
-  refine ⟨i,List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),?_⟩,he⟩
+  rw [big_ok,mem_map]
+  refine ⟨i,List.mem_filter.2 ⟨mem_range.2 (by omega),?_⟩,he⟩
   rw [rows _ (by omega) (by omega),he]
-  exact (trial_correct (by omega) hu).mpr hp
+  exact (trial_correct (by omega) hu).2 hp
 
 lemma survives {s i : ℕ} (hi : i < width) (hu : 2*(s+i)+3 ≤ 100000000)
     (h : (available s).testBit i = true) : Nat.Prime (2*(s+i)+3) := by
-  change ((cond (Nat.beq s 0) initial 0) ||| ((eliminated s) ^^^ full width)).testBit i = true at h
-  rw [Nat.testBit_or,Bool.or_eq_true] at h
+  change ((cond (beq s 0) initial 0) ||| ((eliminated s) ^^^ full width)).testBit i = true at h
+  rw [Nat.testBit_or,or_eq_true] at h
   rcases h with h|h
   · by_cases hs : s=0
     · subst s
       simpa using (first_primes (i:=i) (by simpa using h))
-    have e : Nat.beq s 0 = false := Bool.eq_false_iff.mpr fun h => hs (Nat.beq_eq.mp h)
+    have e : beq s 0 = false := Bool.eq_false_iff.2 fun h => hs (beq_eq.mp h)
     simp [e] at h
   by_contra he
   let n := 2*(s+i)+3
@@ -315,7 +312,7 @@ lemma survives {s i : ℕ} (hi : i < width) (hu : 2*(s+i)+3 ≤ 100000000)
     rw [e] at hd
     omega
   have hb : (eliminated s).testBit i = true :=
-    (union_bits (stripe s) big i).mpr ⟨p,big_list hp odd bd,stripe_bit hp odd hi hd⟩
+    (union_bits (stripe s) big i).2 ⟨p,big_list hp odd bd,stripe_bit hp odd hi hd⟩
   rw [Nat.testBit_xor,hb,full_bit,decide_eq_true hi] at h
   contradiction
 
@@ -343,11 +340,11 @@ def records : List (ℕ × ℕ × ℕ) := [
 
 def shifts := records.map Prod.fst
 def spread (mask : ℕ) :=
-  shifts.foldr (fun p m => Nat.lor (Nat.shiftLeft mask p) m) 0
+  shifts.foldr (fun p m => lor (Nat.shiftLeft mask p) m) 0
 def check (a : ℕ) :=
   let s := Nat.sub a 546
   let u := Nat.shiftRight (spread (available s)) (Nat.sub a s)
-  Nat.beq (Nat.land u (full stride)) (full stride)
+  beq (Nat.land u (full stride)) (full stride)
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
@@ -356,19 +353,19 @@ lemma records_ok : records.all (fun v => decide (v.1 ≤ 546 ∧ 4*v.1+1=v.2.1*v
     trial v.2.1 && trial v.2.2) = true := by decide +kernel
 
 lemma shifts_ok {w : ℕ} (h : w ∈ shifts) : w ≤ 546 ∧ IsSqfreeSemiprime (4*w+1) := by
-  obtain ⟨⟨j,p,q⟩,hm,hj⟩ := List.mem_map.mp h
+  obtain ⟨⟨j,p,q⟩,hm,hj⟩ := mem_map.1 h
   change j = w at hj
   subst j
-  have h := List.all_eq_true.mp records_ok (w,p,q) hm
+  have h := all_eq_true.mp records_ok (w,p,q) hm
   simp only [Bool.and_eq_true,decide_eq_true_eq] at h
   obtain ⟨⟨⟨h,e,a,b,c,f,g⟩,hp⟩,hq⟩ := h
-  exact ⟨h,p,q,(trial_correct b c).mp hp,(trial_correct f g).mp hq,a,e⟩
+  exact ⟨h,p,q,(trial_correct b c).1 hp,(trial_correct f g).1 hq,a,e⟩
 
 def Pair (t : ℕ) := IsSumOfTwo (4*t+7)
 
 lemma spread_bit {s j : ℕ} (hj : j < width) (hu : 2*(s+j)+6 ≤ 100000000)
     (h : (spread (available s)).testBit j = true) (lo : 15000 ≤ s+j) : Pair (s+j) := by
-  obtain ⟨w,hm,he⟩ := (union_bits (fun w => available s <<< w) shifts j).mp h
+  obtain ⟨w,hm,he⟩ := (union_bits (fun w => available s <<< w) shifts j).1 h
   rw [Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at he
   obtain ⟨hw,hx⟩ := shifts_ok hm
   have hs := survives (s:=s) (i:=j-w) (by omega) (by omega) he.2
@@ -378,11 +375,11 @@ lemma spread_bit {s j : ℕ} (hj : j < width) (hu : 2*(s+j)+6 ≤ 100000000)
 
 def Good (a b : ℕ) := ∀ t, a ≤ t → t < b → 2*t+6 ≤ 100000000 → 15000 ≤ t → Pair t
 
-lemma certificate (a : ℕ) (h : check a = true) : Good a (a+stride) := by
+lemma certificate (a : ℕ) (h : check a = true := by decide +kernel) : Good a (a+stride) := by
   intro t ht hlt hu lo
   let s := a-546
   have bits : (spread (available s) >>> (a-s)) &&& full stride = full stride :=
-    Nat.beq_eq.mp h
+    beq_eq.mp h
   have hat : t-a < stride := by omega
   have he := congrArg (fun u => Nat.testBit u (t-a)) bits
   change (((spread (available s) >>> (a-s)) &&& full stride).testBit (t-a)) = (full stride).testBit (t-a) at he
@@ -402,164 +399,150 @@ lemma join {a b c : ℕ} (l : Good a b) (r : Good b c) : Good a c := by
   exact r t h hb ht ho
 
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 18000000 in
+section
 lemma span0 : Good 15000 2515000 :=
-  (join (join (join (join (certificate 15000 (by decide +kernel)) (certificate 140000 (by decide +kernel)))
-    (join (certificate 265000 (by decide +kernel))
-    (join (certificate 390000 (by decide +kernel)) (certificate 515000 (by decide +kernel)))))
-    (join (join (certificate 640000 (by decide +kernel)) (certificate 765000 (by decide +kernel)))
-    (join (certificate 890000 (by decide +kernel))
-    (join (certificate 1015000 (by decide +kernel)) (certificate 1140000 (by decide +kernel))))))
-    (join (join (join (certificate 1265000 (by decide +kernel)) (certificate 1390000 (by decide +kernel)))
-    (join (certificate 1515000 (by decide +kernel))
-    (join (certificate 1640000 (by decide +kernel)) (certificate 1765000 (by decide +kernel)))))
-    (join (join (certificate 1890000 (by decide +kernel)) (certificate 2015000 (by decide +kernel)))
-    (join (certificate 2140000 (by decide +kernel))
-    (join (certificate 2265000 (by decide +kernel)) (certificate 2390000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 15000) (certificate 140000))
+    (join (certificate 265000)
+    (join (certificate 390000) (certificate 515000))))
+    (join (join (certificate 640000) (certificate 765000))
+    (join (certificate 890000)
+    (join (certificate 1015000) (certificate 1140000)))))
+    (join (join (join (certificate 1265000) (certificate 1390000))
+    (join (certificate 1515000)
+    (join (certificate 1640000) (certificate 1765000))))
+    (join (join (certificate 1890000) (certificate 2015000))
+    (join (certificate 2140000)
+    (join (certificate 2265000) (certificate 2390000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span20 : Good 2515000 5015000 :=
-  (join (join (join (join (certificate 2515000 (by decide +kernel)) (certificate 2640000 (by decide +kernel)))
-    (join (certificate 2765000 (by decide +kernel))
-    (join (certificate 2890000 (by decide +kernel)) (certificate 3015000 (by decide +kernel)))))
-    (join (join (certificate 3140000 (by decide +kernel)) (certificate 3265000 (by decide +kernel)))
-    (join (certificate 3390000 (by decide +kernel))
-    (join (certificate 3515000 (by decide +kernel)) (certificate 3640000 (by decide +kernel))))))
-    (join (join (join (certificate 3765000 (by decide +kernel)) (certificate 3890000 (by decide +kernel)))
-    (join (certificate 4015000 (by decide +kernel))
-    (join (certificate 4140000 (by decide +kernel)) (certificate 4265000 (by decide +kernel)))))
-    (join (join (certificate 4390000 (by decide +kernel)) (certificate 4515000 (by decide +kernel)))
-    (join (certificate 4640000 (by decide +kernel))
-    (join (certificate 4765000 (by decide +kernel)) (certificate 4890000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 2515000) (certificate 2640000))
+    (join (certificate 2765000)
+    (join (certificate 2890000) (certificate 3015000))))
+    (join (join (certificate 3140000) (certificate 3265000))
+    (join (certificate 3390000)
+    (join (certificate 3515000) (certificate 3640000)))))
+    (join (join (join (certificate 3765000) (certificate 3890000))
+    (join (certificate 4015000)
+    (join (certificate 4140000) (certificate 4265000))))
+    (join (join (certificate 4390000) (certificate 4515000))
+    (join (certificate 4640000)
+    (join (certificate 4765000) (certificate 4890000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span40 : Good 5015000 7515000 :=
-  (join (join (join (join (certificate 5015000 (by decide +kernel)) (certificate 5140000 (by decide +kernel)))
-    (join (certificate 5265000 (by decide +kernel))
-    (join (certificate 5390000 (by decide +kernel)) (certificate 5515000 (by decide +kernel)))))
-    (join (join (certificate 5640000 (by decide +kernel)) (certificate 5765000 (by decide +kernel)))
-    (join (certificate 5890000 (by decide +kernel))
-    (join (certificate 6015000 (by decide +kernel)) (certificate 6140000 (by decide +kernel))))))
-    (join (join (join (certificate 6265000 (by decide +kernel)) (certificate 6390000 (by decide +kernel)))
-    (join (certificate 6515000 (by decide +kernel))
-    (join (certificate 6640000 (by decide +kernel)) (certificate 6765000 (by decide +kernel)))))
-    (join (join (certificate 6890000 (by decide +kernel)) (certificate 7015000 (by decide +kernel)))
-    (join (certificate 7140000 (by decide +kernel))
-    (join (certificate 7265000 (by decide +kernel)) (certificate 7390000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 5015000) (certificate 5140000))
+    (join (certificate 5265000)
+    (join (certificate 5390000) (certificate 5515000))))
+    (join (join (certificate 5640000) (certificate 5765000))
+    (join (certificate 5890000)
+    (join (certificate 6015000) (certificate 6140000)))))
+    (join (join (join (certificate 6265000) (certificate 6390000))
+    (join (certificate 6515000)
+    (join (certificate 6640000) (certificate 6765000))))
+    (join (join (certificate 6890000) (certificate 7015000))
+    (join (certificate 7140000)
+    (join (certificate 7265000) (certificate 7390000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span60 : Good 7515000 10015000 :=
-  (join (join (join (join (certificate 7515000 (by decide +kernel)) (certificate 7640000 (by decide +kernel)))
-    (join (certificate 7765000 (by decide +kernel))
-    (join (certificate 7890000 (by decide +kernel)) (certificate 8015000 (by decide +kernel)))))
-    (join (join (certificate 8140000 (by decide +kernel)) (certificate 8265000 (by decide +kernel)))
-    (join (certificate 8390000 (by decide +kernel))
-    (join (certificate 8515000 (by decide +kernel)) (certificate 8640000 (by decide +kernel))))))
-    (join (join (join (certificate 8765000 (by decide +kernel)) (certificate 8890000 (by decide +kernel)))
-    (join (certificate 9015000 (by decide +kernel))
-    (join (certificate 9140000 (by decide +kernel)) (certificate 9265000 (by decide +kernel)))))
-    (join (join (certificate 9390000 (by decide +kernel)) (certificate 9515000 (by decide +kernel)))
-    (join (certificate 9640000 (by decide +kernel))
-    (join (certificate 9765000 (by decide +kernel)) (certificate 9890000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 7515000) (certificate 7640000))
+    (join (certificate 7765000)
+    (join (certificate 7890000) (certificate 8015000))))
+    (join (join (certificate 8140000) (certificate 8265000))
+    (join (certificate 8390000)
+    (join (certificate 8515000) (certificate 8640000)))))
+    (join (join (join (certificate 8765000) (certificate 8890000))
+    (join (certificate 9015000)
+    (join (certificate 9140000) (certificate 9265000))))
+    (join (join (certificate 9390000) (certificate 9515000))
+    (join (certificate 9640000)
+    (join (certificate 9765000) (certificate 9890000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span80 : Good 10015000 12515000 :=
-  (join (join (join (join (certificate 10015000 (by decide +kernel)) (certificate 10140000 (by decide +kernel)))
-    (join (certificate 10265000 (by decide +kernel))
-    (join (certificate 10390000 (by decide +kernel)) (certificate 10515000 (by decide +kernel)))))
-    (join (join (certificate 10640000 (by decide +kernel)) (certificate 10765000 (by decide +kernel)))
-    (join (certificate 10890000 (by decide +kernel))
-    (join (certificate 11015000 (by decide +kernel)) (certificate 11140000 (by decide +kernel))))))
-    (join (join (join (certificate 11265000 (by decide +kernel)) (certificate 11390000 (by decide +kernel)))
-    (join (certificate 11515000 (by decide +kernel))
-    (join (certificate 11640000 (by decide +kernel)) (certificate 11765000 (by decide +kernel)))))
-    (join (join (certificate 11890000 (by decide +kernel)) (certificate 12015000 (by decide +kernel)))
-    (join (certificate 12140000 (by decide +kernel))
-    (join (certificate 12265000 (by decide +kernel)) (certificate 12390000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 10015000) (certificate 10140000))
+    (join (certificate 10265000)
+    (join (certificate 10390000) (certificate 10515000))))
+    (join (join (certificate 10640000) (certificate 10765000))
+    (join (certificate 10890000)
+    (join (certificate 11015000) (certificate 11140000)))))
+    (join (join (join (certificate 11265000) (certificate 11390000))
+    (join (certificate 11515000)
+    (join (certificate 11640000) (certificate 11765000))))
+    (join (join (certificate 11890000) (certificate 12015000))
+    (join (certificate 12140000)
+    (join (certificate 12265000) (certificate 12390000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span100 : Good 12515000 15015000 :=
-  (join (join (join (join (certificate 12515000 (by decide +kernel)) (certificate 12640000 (by decide +kernel)))
-    (join (certificate 12765000 (by decide +kernel))
-    (join (certificate 12890000 (by decide +kernel)) (certificate 13015000 (by decide +kernel)))))
-    (join (join (certificate 13140000 (by decide +kernel)) (certificate 13265000 (by decide +kernel)))
-    (join (certificate 13390000 (by decide +kernel))
-    (join (certificate 13515000 (by decide +kernel)) (certificate 13640000 (by decide +kernel))))))
-    (join (join (join (certificate 13765000 (by decide +kernel)) (certificate 13890000 (by decide +kernel)))
-    (join (certificate 14015000 (by decide +kernel))
-    (join (certificate 14140000 (by decide +kernel)) (certificate 14265000 (by decide +kernel)))))
-    (join (join (certificate 14390000 (by decide +kernel)) (certificate 14515000 (by decide +kernel)))
-    (join (certificate 14640000 (by decide +kernel))
-    (join (certificate 14765000 (by decide +kernel)) (certificate 14890000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 12515000) (certificate 12640000))
+    (join (certificate 12765000)
+    (join (certificate 12890000) (certificate 13015000))))
+    (join (join (certificate 13140000) (certificate 13265000))
+    (join (certificate 13390000)
+    (join (certificate 13515000) (certificate 13640000)))))
+    (join (join (join (certificate 13765000) (certificate 13890000))
+    (join (certificate 14015000)
+    (join (certificate 14140000) (certificate 14265000))))
+    (join (join (certificate 14390000) (certificate 14515000))
+    (join (certificate 14640000)
+    (join (certificate 14765000) (certificate 14890000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span120 : Good 15015000 17515000 :=
-  (join (join (join (join (certificate 15015000 (by decide +kernel)) (certificate 15140000 (by decide +kernel)))
-    (join (certificate 15265000 (by decide +kernel))
-    (join (certificate 15390000 (by decide +kernel)) (certificate 15515000 (by decide +kernel)))))
-    (join (join (certificate 15640000 (by decide +kernel)) (certificate 15765000 (by decide +kernel)))
-    (join (certificate 15890000 (by decide +kernel))
-    (join (certificate 16015000 (by decide +kernel)) (certificate 16140000 (by decide +kernel))))))
-    (join (join (join (certificate 16265000 (by decide +kernel)) (certificate 16390000 (by decide +kernel)))
-    (join (certificate 16515000 (by decide +kernel))
-    (join (certificate 16640000 (by decide +kernel)) (certificate 16765000 (by decide +kernel)))))
-    (join (join (certificate 16890000 (by decide +kernel)) (certificate 17015000 (by decide +kernel)))
-    (join (certificate 17140000 (by decide +kernel))
-    (join (certificate 17265000 (by decide +kernel)) (certificate 17390000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 15015000) (certificate 15140000))
+    (join (certificate 15265000)
+    (join (certificate 15390000) (certificate 15515000))))
+    (join (join (certificate 15640000) (certificate 15765000))
+    (join (certificate 15890000)
+    (join (certificate 16015000) (certificate 16140000)))))
+    (join (join (join (certificate 16265000) (certificate 16390000))
+    (join (certificate 16515000)
+    (join (certificate 16640000) (certificate 16765000))))
+    (join (join (certificate 16890000) (certificate 17015000))
+    (join (certificate 17140000)
+    (join (certificate 17265000) (certificate 17390000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span140 : Good 17515000 20015000 :=
-  (join (join (join (join (certificate 17515000 (by decide +kernel)) (certificate 17640000 (by decide +kernel)))
-    (join (certificate 17765000 (by decide +kernel))
-    (join (certificate 17890000 (by decide +kernel)) (certificate 18015000 (by decide +kernel)))))
-    (join (join (certificate 18140000 (by decide +kernel)) (certificate 18265000 (by decide +kernel)))
-    (join (certificate 18390000 (by decide +kernel))
-    (join (certificate 18515000 (by decide +kernel)) (certificate 18640000 (by decide +kernel))))))
-    (join (join (join (certificate 18765000 (by decide +kernel)) (certificate 18890000 (by decide +kernel)))
-    (join (certificate 19015000 (by decide +kernel))
-    (join (certificate 19140000 (by decide +kernel)) (certificate 19265000 (by decide +kernel)))))
-    (join (join (certificate 19390000 (by decide +kernel)) (certificate 19515000 (by decide +kernel)))
-    (join (certificate 19640000 (by decide +kernel))
-    (join (certificate 19765000 (by decide +kernel)) (certificate 19890000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 17515000) (certificate 17640000))
+    (join (certificate 17765000)
+    (join (certificate 17890000) (certificate 18015000))))
+    (join (join (certificate 18140000) (certificate 18265000))
+    (join (certificate 18390000)
+    (join (certificate 18515000) (certificate 18640000)))))
+    (join (join (join (certificate 18765000) (certificate 18890000))
+    (join (certificate 19015000)
+    (join (certificate 19140000) (certificate 19265000))))
+    (join (join (certificate 19390000) (certificate 19515000))
+    (join (certificate 19640000)
+    (join (certificate 19765000) (certificate 19890000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span160 : Good 20015000 22515000 :=
-  (join (join (join (join (certificate 20015000 (by decide +kernel)) (certificate 20140000 (by decide +kernel)))
-    (join (certificate 20265000 (by decide +kernel))
-    (join (certificate 20390000 (by decide +kernel)) (certificate 20515000 (by decide +kernel)))))
-    (join (join (certificate 20640000 (by decide +kernel)) (certificate 20765000 (by decide +kernel)))
-    (join (certificate 20890000 (by decide +kernel))
-    (join (certificate 21015000 (by decide +kernel)) (certificate 21140000 (by decide +kernel))))))
-    (join (join (join (certificate 21265000 (by decide +kernel)) (certificate 21390000 (by decide +kernel)))
-    (join (certificate 21515000 (by decide +kernel))
-    (join (certificate 21640000 (by decide +kernel)) (certificate 21765000 (by decide +kernel)))))
-    (join (join (certificate 21890000 (by decide +kernel)) (certificate 22015000 (by decide +kernel)))
-    (join (certificate 22140000 (by decide +kernel))
-    (join (certificate 22265000 (by decide +kernel)) (certificate 22390000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 20015000) (certificate 20140000))
+    (join (certificate 20265000)
+    (join (certificate 20390000) (certificate 20515000))))
+    (join (join (certificate 20640000) (certificate 20765000))
+    (join (certificate 20890000)
+    (join (certificate 21015000) (certificate 21140000)))))
+    (join (join (join (certificate 21265000) (certificate 21390000))
+    (join (certificate 21515000)
+    (join (certificate 21640000) (certificate 21765000))))
+    (join (join (certificate 21890000) (certificate 22015000))
+    (join (certificate 22140000)
+    (join (certificate 22265000) (certificate 22390000))))))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 18000000 in
 lemma span180 : Good 22515000 25015000 :=
-  (join (join (join (join (certificate 22515000 (by decide +kernel)) (certificate 22640000 (by decide +kernel)))
-    (join (certificate 22765000 (by decide +kernel))
-    (join (certificate 22890000 (by decide +kernel)) (certificate 23015000 (by decide +kernel)))))
-    (join (join (certificate 23140000 (by decide +kernel)) (certificate 23265000 (by decide +kernel)))
-    (join (certificate 23390000 (by decide +kernel))
-    (join (certificate 23515000 (by decide +kernel)) (certificate 23640000 (by decide +kernel))))))
-    (join (join (join (certificate 23765000 (by decide +kernel)) (certificate 23890000 (by decide +kernel)))
-    (join (certificate 24015000 (by decide +kernel))
-    (join (certificate 24140000 (by decide +kernel)) (certificate 24265000 (by decide +kernel)))))
-    (join (join (certificate 24390000 (by decide +kernel)) (certificate 24515000 (by decide +kernel)))
-    (join (certificate 24640000 (by decide +kernel))
-    (join (certificate 24765000 (by decide +kernel)) (certificate 24890000 (by decide +kernel)))))))
+  (join (join (join (join (certificate 22515000) (certificate 22640000))
+    (join (certificate 22765000)
+    (join (certificate 22890000) (certificate 23015000))))
+    (join (join (certificate 23140000) (certificate 23265000))
+    (join (certificate 23390000)
+    (join (certificate 23515000) (certificate 23640000)))))
+    (join (join (join (certificate 23765000) (certificate 23890000))
+    (join (certificate 24015000)
+    (join (certificate 24140000) (certificate 24265000))))
+    (join (join (certificate 24390000) (certificate 24515000))
+    (join (certificate 24640000)
+    (join (certificate 24765000) (certificate 24890000))))))
+end
+end
 
 theorem coverage : Good 15000 25015000 :=
   (join (join (join span0 span20) (join span40 (join span60 span80))) (join (join span100 span120) (join span140 (join span160 span180))))

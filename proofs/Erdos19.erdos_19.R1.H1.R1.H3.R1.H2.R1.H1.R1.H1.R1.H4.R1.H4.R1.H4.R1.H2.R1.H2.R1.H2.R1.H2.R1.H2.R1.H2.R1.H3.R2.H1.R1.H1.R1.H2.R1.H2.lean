@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1_H1_R1_H2_R1
+open List (mem_cons not_mem_nil)
 
 /-! Verify a bounded group of two-intersection outside-star colorings. -/
 
@@ -63,7 +64,9 @@ private def treecertify648_770 (α : Type) (reject color : Nat → α)
     reject 0]
 
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 10000000 in
+section
 private theorem certify648_770 : Classical.choose (branch_goal 3 [44, 208, 648, 770]) :=
   from_hybrid_tree 3 [44, 208, 648, 770] treecertify648_770 (by decide +kernel)
 
@@ -120,8 +123,6 @@ private def treecertify648_772 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_772 : Classical.choose (branch_goal 3 [44, 208, 648, 772]) :=
   from_hybrid_tree 3 [44, 208, 648, 772] treecertify648_772 (by decide +kernel)
 
@@ -178,8 +179,6 @@ private def treecertify648_784 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_784 : Classical.choose (branch_goal 3 [44, 208, 648, 784]) :=
   from_hybrid_tree 3 [44, 208, 648, 784] treecertify648_784 (by decide +kernel)
 
@@ -236,8 +235,6 @@ private def treecertify648_800 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_800 : Classical.choose (branch_goal 3 [44, 208, 648, 800]) :=
   from_hybrid_tree 3 [44, 208, 648, 800] treecertify648_800 (by decide +kernel)
 
@@ -294,8 +291,6 @@ private def treecertify648_832 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_832 : Classical.choose (branch_goal 3 [44, 208, 648, 832]) :=
   from_hybrid_tree 3 [44, 208, 648, 832] treecertify648_832 (by decide +kernel)
 
@@ -342,8 +337,6 @@ private def treecertify648_1184 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1184 : Classical.choose (branch_goal 3 [44, 208, 648, 1184]) :=
   from_hybrid_tree 3 [44, 208, 648, 1184] treecertify648_1184 (by decide +kernel)
 
@@ -389,8 +382,6 @@ private def treecertify648_1282 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1282 : Classical.choose (branch_goal 3 [44, 208, 648, 1282]) :=
   from_hybrid_tree 3 [44, 208, 648, 1282] treecertify648_1282 (by decide +kernel)
 
@@ -432,8 +423,6 @@ private def treecertify648_1284 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1284 : Classical.choose (branch_goal 3 [44, 208, 648, 1284]) :=
   from_hybrid_tree 3 [44, 208, 648, 1284] treecertify648_1284 (by decide +kernel)
 
@@ -479,8 +468,6 @@ private def treecertify648_1288 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1288 : Classical.choose (branch_goal 3 [44, 208, 648, 1288]) :=
   from_hybrid_tree 3 [44, 208, 648, 1288] treecertify648_1288 (by decide +kernel)
 
@@ -522,8 +509,6 @@ private def treecertify648_1296 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1296 : Classical.choose (branch_goal 3 [44, 208, 648, 1296]) :=
   from_hybrid_tree 3 [44, 208, 648, 1296] treecertify648_1296 (by decide +kernel)
 
@@ -565,8 +550,6 @@ private def treecertify648_1312 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1312 : Classical.choose (branch_goal 3 [44, 208, 648, 1312]) :=
   from_hybrid_tree 3 [44, 208, 648, 1312] treecertify648_1312 (by decide +kernel)
 
@@ -608,8 +591,6 @@ private def treecertify648_1344 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_1344 : Classical.choose (branch_goal 3 [44, 208, 648, 1344]) :=
   from_hybrid_tree 3 [44, 208, 648, 1344] treecertify648_1344 (by decide +kernel)
 
@@ -646,8 +627,6 @@ private def treecertify648_2068 (α : Type) (reject color : Nat → α)
     color 0x9278431893246465309376588a754976868945726511502021430,
     color 0x356246748469745a39072a089859586a08739a653811137051640]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2068 : Classical.choose (branch_goal 3 [44, 208, 648, 2068]) :=
   from_hybrid_tree 3 [44, 208, 648, 2068] treecertify648_2068 (by decide +kernel)
 
@@ -685,8 +664,6 @@ private def treecertify648_2096 (α : Type) (reject color : Nat → α)
     color 0x5a42805987491986346a796454698703573a86545a31122260310,
     color 0xa2543637362457509459a63a949017a834981a328718802621450]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2096 : Classical.choose (branch_goal 3 [44, 208, 648, 2096]) :=
   from_hybrid_tree 3 [44, 208, 648, 2096] treecertify648_2096 (by decide +kernel)
 
@@ -723,8 +700,6 @@ private def treecertify648_2116 (α : Type) (reject color : Nat → α)
     color 0x9145a8653a9286537a9748313984750861a465926221702014530,
     color 0x294366747938856709568241725258739a5924374811104052360]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2116 : Classical.choose (branch_goal 3 [44, 208, 648, 2116]) :=
   from_hybrid_tree 3 [44, 208, 648, 2116] treecertify648_2116 (by decide +kernel)
 
@@ -762,8 +737,6 @@ private def treecertify648_2180 (α : Type) (reject color : Nat → α)
     color 0x91667129153a83a4562a4739784468075294a671a432501092630,
     color 0x276328a658404769a394516048757a9389354a872811522071360]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2180 : Classical.choose (branch_goal 3 [44, 208, 648, 2180]) :=
   from_hybrid_tree 3 [44, 208, 648, 2180] treecertify648_2180 (by decide +kernel)
 
@@ -801,8 +774,6 @@ private def treecertify648_2208 (α : Type) (reject color : Nat → α)
     color 0x44a286756a29a3817325a99478971063459341789712305054120,
     color 0x89790a932a855618730a424a98a52704924386754614513320810]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2208 : Classical.choose (branch_goal 3 [44, 208, 648, 2208]) :=
   from_hybrid_tree 3 [44, 208, 648, 2208] treecertify648_2208 (by decide +kernel)
 
@@ -836,8 +807,6 @@ private def treecertify648_2308 (α : Type) (reject color : Nat → α)
     color 0x498587367a39a934073a16259a84608577a452697221102561430,
     color 0x334a27aa1970856193968270246648031763184a7812947062390]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2308 : Classical.choose (branch_goal 3 [44, 208, 648, 2308]) :=
   from_hybrid_tree 3 [44, 208, 648, 2308] treecertify648_2308 (by decide +kernel)
 
@@ -871,8 +840,6 @@ private def treecertify648_2320 (α : Type) (reject color : Nat → α)
     color 0x9a425331a27656309247684a972a9043582415733561501174260,
     color 0x3345275a596346720974a884281a9734668a47319812105061320]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2320 : Classical.choose (branch_goal 3 [44, 208, 648, 2320]) :=
   from_hybrid_tree 3 [44, 208, 648, 2320] treecertify648_2320 (by decide +kernel)
 
@@ -906,8 +873,6 @@ private def treecertify648_2336 (α : Type) (reject color : Nat → α)
     color 0x98750489283637962431956314350897646235876511502274810,
     color 0x375957941728948124615a873a62408975362a783812605046910]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2336 : Classical.choose (branch_goal 3 [44, 208, 648, 2336]) :=
   from_hybrid_tree 3 [44, 208, 648, 2336] treecertify648_2336 (by decide +kernel)
 
@@ -941,8 +906,6 @@ private def treecertify648_2368 (α : Type) (reject color : Nat → α)
     color 0x54358676788647933265703a42491063829385149811295042170,
     color 0x3967a8740a8743657468a09872a50438981396a26112411209570]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2368 : Classical.choose (branch_goal 3 [44, 208, 648, 2368]) :=
   from_hybrid_tree 3 [44, 208, 648, 2368] treecertify648_2368 (by decide +kernel)
 
@@ -974,8 +937,6 @@ private def treecertify648_2564 (α : Type) (reject color : Nat → α)
     color 0x638a4535796372580494a7233944279a874152962911206061530,
     color 0x9770687238a545a392314867327508a4954a36828a12106641570]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2564 : Classical.choose (branch_goal 3 [44, 208, 648, 2564]) :=
   from_hybrid_tree 3 [44, 208, 648, 2564] treecertify648_2564 (by decide +kernel)
 
@@ -1007,8 +968,6 @@ private def treecertify648_2576 (α : Type) (reject color : Nat → α)
     color 0x385976678491946a3542a754627830956972a3856a11201082340,
     color 0x379256982754685402986348a2a6954372a31674a411301079280]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2576 : Classical.choose (branch_goal 3 [44, 208, 648, 2576]) :=
   from_hybrid_tree 3 [44, 208, 648, 2576] treecertify648_2576 (by decide +kernel)
 
@@ -1040,8 +999,6 @@ private def treecertify648_2592 (α : Type) (reject color : Nat → α)
     color 0x625a39789471a765952a8454663980a57a6792837811302023140,
     color 0x45283858392573944903627419684720a673a4852711675a06810]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2592 : Classical.choose (branch_goal 3 [44, 208, 648, 2592]) :=
   from_hybrid_tree 3 [44, 208, 648, 2592] treecertify648_2592 (by decide +kernel)
 
@@ -1073,8 +1030,6 @@ private def treecertify648_2624 (α : Type) (reject color : Nat → α)
     color 0x44a27557296a374883a6128345768093453846973811201065920,
     color 0x35596287a63a28494763a158928740539962a8758611706035210]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2624 : Classical.choose (branch_goal 3 [44, 208, 648, 2624]) :=
   from_hybrid_tree 3 [44, 208, 648, 2624] treecertify648_2624 (by decide +kernel)
 
@@ -1106,8 +1061,6 @@ private def treecertify648_2816 (α : Type) (reject color : Nat → α)
     color 0x437965376898570442183634927a5634964271351981201052780,
     color 0x37a4726a90695170316a849518524697085463299a12853038210]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_2816 : Classical.choose (branch_goal 3 [44, 208, 648, 2816]) :=
   from_hybrid_tree 3 [44, 208, 648, 2816] treecertify648_2816 (by decide +kernel)
 
@@ -1134,8 +1087,6 @@ private def treecertify648_3076 (α : Type) (reject color : Nat → α)
     color 0x76143a7539424a6389924875a963508765263a716921102051340,
     color 0x513a27435907a68349945280a2689534a346a8574812817702310]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3076 : Classical.choose (branch_goal 3 [44, 208, 648, 3076]) :=
   from_hybrid_tree 3 [44, 208, 648, 3076] treecertify648_3076 (by decide +kernel)
 
@@ -1162,8 +1113,6 @@ private def treecertify648_3088 (α : Type) (reject color : Nat → α)
     color 0xa71268a8459748329536479566983072571a9368762140103a240,
     color 0x76346745138985690345718623492856a7358a26a812107024310]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3088 : Classical.choose (branch_goal 3 [44, 208, 648, 3088]) :=
   from_hybrid_tree 3 [44, 208, 648, 3088] treecertify648_3088 (by decide +kernel)
 
@@ -1190,8 +1139,6 @@ private def treecertify648_3104 (α : Type) (reject color : Nat → α)
     color 0x186a903524383758a48926a1989543a603279a459521512640310,
     color 0x2634873310a850799483a149745782a90a954287a812153504210]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3104 : Classical.choose (branch_goal 3 [44, 208, 648, 3104]) :=
   from_hybrid_tree 3 [44, 208, 648, 3104] treecertify648_3104 (by decide +kernel)
 
@@ -1218,8 +1165,6 @@ private def treecertify648_3136 (α : Type) (reject color : Nat → α)
     color 0x1a275348945982677865049a74307865976953a16531821410320,
     color 0x9a34486680568379a19260593893650a445839a77512152024810]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3136 : Classical.choose (branch_goal 3 [44, 208, 648, 3136]) :=
   from_hybrid_tree 3 [44, 208, 648, 3136] treecertify648_3136 (by decide +kernel)
 
@@ -1246,8 +1191,6 @@ private def treecertify648_3200 (α : Type) (reject color : Nat → α)
     reject 0,
     color 0x983775170284026a2684955483965814041586374712637309120]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3200 : Classical.choose (branch_goal 3 [44, 208, 648, 3200]) :=
   from_hybrid_tree 3 [44, 208, 648, 3200] treecertify648_3200 (by decide +kernel)
 
@@ -1274,52 +1217,17 @@ private def treecertify648_3328 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648_3328 : Classical.choose (branch_goal 3 [44, 208, 648, 3328]) :=
   from_hybrid_tree 3 [44, 208, 648, 3328] treecertify648_3328 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify648 : Classical.choose (branch_goal 4 [44, 208, 648]) := by
   apply from_cover_goal 3 [44, 208, 648] [770, 772, 784, 800, 832, 1184, 1282, 1284, 1288, 1296, 1312, 1344, 2068, 2096, 2116, 2180, 2208, 2308, 2320, 2336, 2368, 2564, 2576, 2592, 2624, 2816, 3076, 3088, 3104, 3136, 3200, 3328] [0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
   · decide +kernel
   · apply (Classical.choose_spec (cover_goal 3 [44, 208, 648] [770, 772, 784, 800, 832, 1184, 1282, 1284, 1288, 1296, 1312, 1344, 2068, 2096, 2116, 2180, 2208, 2308, 2320, 2336, 2368, 2564, 2576, 2592, 2624, 2816, 3076, 3088, 3104, 3136, 3200, 3328])).mpr
     intro m hm ht
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 770])).mp certify648_770 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 772])).mp certify648_772 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 784])).mp certify648_784 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 800])).mp certify648_800 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 832])).mp certify648_832 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1184])).mp certify648_1184 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1282])).mp certify648_1282 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1284])).mp certify648_1284 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1288])).mp certify648_1288 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1296])).mp certify648_1296 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1312])).mp certify648_1312 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1344])).mp certify648_1344 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2068])).mp certify648_2068 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2096])).mp certify648_2096 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2116])).mp certify648_2116 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2180])).mp certify648_2180 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2208])).mp certify648_2208 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2308])).mp certify648_2308 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2320])).mp certify648_2320 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2336])).mp certify648_2336 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2368])).mp certify648_2368 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2564])).mp certify648_2564 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2576])).mp certify648_2576 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2592])).mp certify648_2592 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2624])).mp certify648_2624 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2816])).mp certify648_2816 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3076])).mp certify648_3076 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3088])).mp certify648_3088 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3104])).mp certify648_3104 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3136])).mp certify648_3136 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3200])).mp certify648_3200 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3328])).mp certify648_3328 ht
+    exacts [(Classical.choose_spec (branch_goal 3 [44, 208, 648, 770])).mp certify648_770 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 772])).mp certify648_772 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 784])).mp certify648_784 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 800])).mp certify648_800 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 832])).mp certify648_832 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1184])).mp certify648_1184 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1282])).mp certify648_1282 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1284])).mp certify648_1284 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1288])).mp certify648_1288 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1296])).mp certify648_1296 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1312])).mp certify648_1312 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 1344])).mp certify648_1344 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2068])).mp certify648_2068 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2096])).mp certify648_2096 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2116])).mp certify648_2116 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2180])).mp certify648_2180 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2208])).mp certify648_2208 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2308])).mp certify648_2308 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2320])).mp certify648_2320 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2336])).mp certify648_2336 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2368])).mp certify648_2368 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2564])).mp certify648_2564 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2576])).mp certify648_2576 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2592])).mp certify648_2592 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2624])).mp certify648_2624 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 2816])).mp certify648_2816 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3076])).mp certify648_3076 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3088])).mp certify648_3088 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3104])).mp certify648_3104 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3136])).mp certify648_3136 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3200])).mp certify648_3200 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 648, 3328])).mp certify648_3328 ht]
 
 private def treecertify772_1288 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
@@ -1359,8 +1267,6 @@ private def treecertify772_1288 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_1288 : Classical.choose (branch_goal 3 [44, 208, 772, 1288]) :=
   from_hybrid_tree 3 [44, 208, 772, 1288] treecertify772_1288 (by decide +kernel)
 
@@ -1398,8 +1304,6 @@ private def treecertify772_1296 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_1296 : Classical.choose (branch_goal 3 [44, 208, 772, 1296]) :=
   from_hybrid_tree 3 [44, 208, 772, 1296] treecertify772_1296 (by decide +kernel)
 
@@ -1437,8 +1341,6 @@ private def treecertify772_1312 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_1312 : Classical.choose (branch_goal 3 [44, 208, 772, 1312]) :=
   from_hybrid_tree 3 [44, 208, 772, 1312] treecertify772_1312 (by decide +kernel)
 
@@ -1476,8 +1378,6 @@ private def treecertify772_1344 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_1344 : Classical.choose (branch_goal 3 [44, 208, 772, 1344]) :=
   from_hybrid_tree 3 [44, 208, 772, 1344] treecertify772_1344 (by decide +kernel)
 
@@ -1512,8 +1412,6 @@ private def treecertify772_2068 (α : Type) (reject color : Nat → α)
     color 0x5413a79a57a61269743609518524373596897453831402a260710,
     color 0x234826575a4924302586987a31a987843a5617938911006631520]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2068 : Classical.choose (branch_goal 3 [44, 208, 772, 2068]) :=
   from_hybrid_tree 3 [44, 208, 772, 2068] treecertify772_2068 (by decide +kernel)
 
@@ -1547,8 +1445,6 @@ private def treecertify772_2096 (α : Type) (reject color : Nat → α)
     color 0x368425547a65938907a726478a127983423798a58411a05032910,
     color 0x354a3261695849760849a5428a1a6847229653488511305092610]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2096 : Classical.choose (branch_goal 3 [44, 208, 772, 2096]) :=
   from_hybrid_tree 3 [44, 208, 772, 2096] treecertify772_2096 (by decide +kernel)
 
@@ -1583,8 +1479,6 @@ private def treecertify772_2116 (α : Type) (reject color : Nat → α)
     color 0x83549224659823406a5a68393679a708297a62818614105a51430,
     color 0x7486214363a25390483a6157a736870a885a97628914902271430]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2116 : Classical.choose (branch_goal 3 [44, 208, 772, 2116]) :=
   from_hybrid_tree 3 [44, 208, 772, 2116] treecertify772_2116 (by decide +kernel)
 
@@ -1619,8 +1513,6 @@ private def treecertify772_2180 (α : Type) (reject color : Nat → α)
     color 0x3619453458928704a9267513678a179a8483572aa812005276410,
     color 0x95866233472a430a292a5197a97587354473a9568511006641320]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2180 : Classical.choose (branch_goal 3 [44, 208, 772, 2180]) :=
   from_hybrid_tree 3 [44, 208, 772, 2180] treecertify772_2180 (by decide +kernel)
 
@@ -1653,8 +1545,6 @@ private def treecertify772_2208 (α : Type) (reject color : Nat → α)
     color 0x3a1654986942703854271a8294747683976a35489812005571320,
     color 0x3547387856396780295a6341327789641268a1979611205052830]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2208 : Classical.choose (branch_goal 3 [44, 208, 772, 2208]) :=
   from_hybrid_tree 3 [44, 208, 772, 2208] treecertify772_2208 (by decide +kernel)
 
@@ -1686,8 +1576,6 @@ private def treecertify772_2320 (α : Type) (reject color : Nat → α)
     color 0x22969574856736815970427826153682945329768711034340510,
     color 0x22416a0794355a6823859495876437986867519a6531a21140320]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2320 : Classical.choose (branch_goal 3 [44, 208, 772, 2320]) :=
   from_hybrid_tree 3 [44, 208, 772, 2320] treecertify772_2320 (by decide +kernel)
 
@@ -1719,8 +1607,6 @@ private def treecertify772_2336 (α : Type) (reject color : Nat → α)
     color 0x927656345a9856043128973549774086586752948a13102421630,
     color 0x365947221679758a8649518371a57983a2a35897a812406064210]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2336 : Classical.choose (branch_goal 3 [44, 208, 772, 2336]) :=
   from_hybrid_tree 3 [44, 208, 772, 2336] treecertify772_2336 (by decide +kernel)
 
@@ -1752,8 +1638,6 @@ private def treecertify772_2368 (α : Type) (reject color : Nat → α)
     color 0x534549a7862a609441a5739867a67023932a59768612105731240,
     color 0x8741305456a279368a92644a52837a8956379a516521071140320]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2368 : Classical.choose (branch_goal 3 [44, 208, 772, 2368]) :=
   from_hybrid_tree 3 [44, 208, 772, 2368] treecertify772_2368 (by decide +kernel)
 
@@ -1783,8 +1667,6 @@ private def treecertify772_2576 (α : Type) (reject color : Nat → α)
     color 0x253a57929817413a657012a69836543a9628a5938614067720510,
     color 0x8663a48436972704595236a54687491287295a848911003321760]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2576 : Classical.choose (branch_goal 3 [44, 208, 772, 2576]) :=
   from_hybrid_tree 3 [44, 208, 772, 2576] treecertify772_2576 (by decide +kernel)
 
@@ -1814,8 +1696,6 @@ private def treecertify772_2592 (α : Type) (reject color : Nat → α)
     color 0xa732992458a6520a21754856a82680539385479a8613107471320,
     color 0x7664285354795036216987584a67831a591532848a14002271360]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2592 : Classical.choose (branch_goal 3 [44, 208, 772, 2592]) :=
   from_hybrid_tree 3 [44, 208, 772, 2592] treecertify772_2592 (by decide +kernel)
 
@@ -1845,8 +1725,6 @@ private def treecertify772_2624 (α : Type) (reject color : Nat → α)
     color 0x8545926678360829246137a76897123593914a588913004471560,
     color 0x3792563690365840987a62497a5a7893024378915a11541087360]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2624 : Classical.choose (branch_goal 3 [44, 208, 772, 2624]) :=
   from_hybrid_tree 3 [44, 208, 772, 2624] treecertify772_2624 (by decide +kernel)
 
@@ -1876,8 +1754,6 @@ private def treecertify772_2688 (α : Type) (reject color : Nat → α)
     color 0x362859125775a4063a874268a548947657364a19a712103038120,
     color 0x268a9837403658427962304763227805a3128a755415911079860]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_2688 : Classical.choose (branch_goal 3 [44, 208, 772, 2688]) :=
   from_hybrid_tree 3 [44, 208, 772, 2688] treecertify772_2688 (by decide +kernel)
 
@@ -1902,8 +1778,6 @@ private def treecertify772_3076 (α : Type) (reject color : Nat → α)
     color 0x654133854a92a702869641739a678793883a27953812005751240,
     color 0x2a3386164795975804a18723439a879a434a21694912601072680]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3076 : Classical.choose (branch_goal 3 [44, 208, 772, 3076]) :=
   from_hybrid_tree 3 [44, 208, 772, 3076] treecertify772_3076 (by decide +kernel)
 
@@ -1928,8 +1802,6 @@ private def treecertify772_3088 (α : Type) (reject color : Nat → α)
     color 0x9251080375624378a685726487a768540a7638596524311140320,
     color 0x197a5746a5243265a056074a967768204376914a4321331019250]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3088 : Classical.choose (branch_goal 3 [44, 208, 772, 3088]) :=
   from_hybrid_tree 3 [44, 208, 772, 3088] treecertify772_3088 (by decide +kernel)
 
@@ -1954,8 +1826,6 @@ private def treecertify772_3104 (α : Type) (reject color : Nat → α)
     color 0x43786752158987306571044952754860936184523912231046870,
     color 0x28567408465336859603477469a49532831987427112711920560]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3104 : Classical.choose (branch_goal 3 [44, 208, 772, 3104]) :=
   from_hybrid_tree 3 [44, 208, 772, 3104] treecertify772_3104 (by decide +kernel)
 
@@ -1980,8 +1850,6 @@ private def treecertify772_3136 (α : Type) (reject color : Nat → α)
     color 0x9335785864793286a4082567a45478a365163a495621071410320,
     color 0x25857493754630786481255396873016978624938912402631750]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3136 : Classical.choose (branch_goal 3 [44, 208, 772, 3136]) :=
   from_hybrid_tree 3 [44, 208, 772, 3136] treecertify772_3136 (by decide +kernel)
 
@@ -2006,8 +1874,6 @@ private def treecertify772_3200 (α : Type) (reject color : Nat → α)
     reject 0,
     color 0x8546753640987a507953a44275827839031297684112611082650]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3200 : Classical.choose (branch_goal 3 [44, 208, 772, 3200]) :=
   from_hybrid_tree 3 [44, 208, 772, 3200] treecertify772_3200 (by decide +kernel)
 
@@ -2032,42 +1898,17 @@ private def treecertify772_3328 (α : Type) (reject color : Nat → α)
     reject 0,
     reject 0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772_3328 : Classical.choose (branch_goal 3 [44, 208, 772, 3328]) :=
   from_hybrid_tree 3 [44, 208, 772, 3328] treecertify772_3328 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify772 : Classical.choose (branch_goal 4 [44, 208, 772]) := by
   apply from_cover_goal 3 [44, 208, 772] [1288, 1296, 1312, 1344, 2068, 2096, 2116, 2180, 2208, 2320, 2336, 2368, 2576, 2592, 2624, 2688, 3076, 3088, 3104, 3136, 3200, 3328] [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
   · decide +kernel
   · apply (Classical.choose_spec (cover_goal 3 [44, 208, 772] [1288, 1296, 1312, 1344, 2068, 2096, 2116, 2180, 2208, 2320, 2336, 2368, 2576, 2592, 2624, 2688, 3076, 3088, 3104, 3136, 3200, 3328])).mpr
     intro m hm ht
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1288])).mp certify772_1288 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1296])).mp certify772_1296 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1312])).mp certify772_1312 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1344])).mp certify772_1344 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2068])).mp certify772_2068 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2096])).mp certify772_2096 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2116])).mp certify772_2116 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2180])).mp certify772_2180 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2208])).mp certify772_2208 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2320])).mp certify772_2320 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2336])).mp certify772_2336 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2368])).mp certify772_2368 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2576])).mp certify772_2576 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2592])).mp certify772_2592 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2624])).mp certify772_2624 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2688])).mp certify772_2688 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3076])).mp certify772_3076 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3088])).mp certify772_3088 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3104])).mp certify772_3104 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3136])).mp certify772_3136 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3200])).mp certify772_3200 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3328])).mp certify772_3328 ht
+    exacts [(Classical.choose_spec (branch_goal 3 [44, 208, 772, 1288])).mp certify772_1288 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1296])).mp certify772_1296 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1312])).mp certify772_1312 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 1344])).mp certify772_1344 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2068])).mp certify772_2068 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2096])).mp certify772_2096 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2116])).mp certify772_2116 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2180])).mp certify772_2180 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2208])).mp certify772_2208 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2320])).mp certify772_2320 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2336])).mp certify772_2336 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2368])).mp certify772_2368 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2576])).mp certify772_2576 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2592])).mp certify772_2592 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2624])).mp certify772_2624 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 2688])).mp certify772_2688 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3076])).mp certify772_3076 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3088])).mp certify772_3088 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3104])).mp certify772_3104 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3136])).mp certify772_3136 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3200])).mp certify772_3200 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 772, 3328])).mp certify772_3328 ht]
 
 private def treecertify2068_2208 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
@@ -2105,8 +1946,6 @@ private def treecertify2068_2208 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2208 : Classical.choose (branch_goal 3 [44, 208, 2068, 2208]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2208] treecertify2068_2208 (by decide +kernel)
 
@@ -2137,8 +1976,6 @@ private def treecertify2068_2336 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2336 : Classical.choose (branch_goal 3 [44, 208, 2068, 2336]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2336] treecertify2068_2336 (by decide +kernel)
 
@@ -2169,8 +2006,6 @@ private def treecertify2068_2368 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2368 : Classical.choose (branch_goal 3 [44, 208, 2068, 2368]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2368] treecertify2068_2368 (by decide +kernel)
 
@@ -2200,8 +2035,6 @@ private def treecertify2068_2592 (α : Type) (reject color : Nat → α)
     color 0x942481823a769745a528365a7386a709469a42878713102061430,
     color 0x7337293146a52786a642855947859806326a89378a14102051340]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2592 : Classical.choose (branch_goal 3 [44, 208, 2068, 2592]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2592] treecertify2068_2592 (by decide +kernel)
 
@@ -2231,8 +2064,6 @@ private def treecertify2068_2624 (α : Type) (reject color : Nat → α)
     color 0x5329857953a4807367961a6a729670438a2687958611245402310,
     color 0x7362423a7832860976978521789508a925941a328915104451370]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2624 : Classical.choose (branch_goal 3 [44, 208, 2068, 2624]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2624] treecertify2068_2624 (by decide +kernel)
 
@@ -2262,8 +2093,6 @@ private def treecertify2068_2688 (α : Type) (reject color : Nat → α)
     color 0x83a9264a3172794869584aa91528450766a548137412103035620,
     color 0x43a453295a745803679652a591660284321674a88618107721350]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2688 : Classical.choose (branch_goal 3 [44, 208, 2068, 2688]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2688] treecertify2068_2688 (by decide +kernel)
 
@@ -2293,8 +2122,6 @@ private def treecertify2068_2816 (α : Type) (reject color : Nat → α)
     color 0x4246648596a932785a8974785a471508353972a66731206021340,
     color 0xa3a89696850294165834702854165a8046941385451212303a620]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_2816 : Classical.choose (branch_goal 3 [44, 208, 2068, 2816]) :=
   from_hybrid_tree 3 [44, 208, 2068, 2816] treecertify2068_2816 (by decide +kernel)
 
@@ -2314,8 +2141,6 @@ private def treecertify2068_4144 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4144 : Classical.choose (branch_goal 3 [44, 208, 2068, 4144]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4144] treecertify2068_4144 (by decide +kernel)
 
@@ -2334,8 +2159,6 @@ private def treecertify2068_4164 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4164 : Classical.choose (branch_goal 3 [44, 208, 2068, 4164]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4164] treecertify2068_4164 (by decide +kernel)
 
@@ -2354,8 +2177,6 @@ private def treecertify2068_4228 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4228 : Classical.choose (branch_goal 3 [44, 208, 2068, 4228]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4228] treecertify2068_4228 (by decide +kernel)
 
@@ -2374,8 +2195,6 @@ private def treecertify2068_4256 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4256 : Classical.choose (branch_goal 3 [44, 208, 2068, 4256]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4256] treecertify2068_4256 (by decide +kernel)
 
@@ -2383,8 +2202,6 @@ private def treecertify2068_4356 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x86243083a294517979a146a457896a4850767a21356671203352140 [(4624, 5), (4736, 9), (5248, 8)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4356 : Classical.choose (branch_goal 3 [44, 208, 2068, 4356]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4356] treecertify2068_4356 (by decide +kernel)
 
@@ -2392,8 +2209,6 @@ private def treecertify2068_4368 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x342762368914518a896403567a542658a749798a354711201052360 [(4612, 10), (5124, 3), (5248, 9)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4368 : Classical.choose (branch_goal 3 [44, 208, 2068, 4368]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4368] treecertify2068_4368 (by decide +kernel)
 
@@ -2401,8 +2216,6 @@ private def treecertify2068_4384 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x7896a524301674834375a94081549a36087523781a5851122a60340 [(4612, 9), (4672, 9), (5136, 7)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4384 : Classical.choose (branch_goal 3 [44, 208, 2068, 4384]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4384] treecertify2068_4384 (by decide +kernel)
 
@@ -2410,8 +2223,6 @@ private def treecertify2068_4416 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x3421279531865348650262a89a75427863a494a78318a1501067320 [(4624, 10)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4416 : Classical.choose (branch_goal 3 [44, 208, 2068, 4416]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4416] treecertify2068_4416 (by decide +kernel)
 
@@ -2419,8 +2230,6 @@ private def treecertify2068_4612 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x3277563418589461681a49298a7749a55067a983256561302023140 [(5136, 9)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4612 : Classical.choose (branch_goal 3 [44, 208, 2068, 4612]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4612] treecertify2068_4612 (by decide +kernel)
 
@@ -2428,8 +2237,6 @@ private def treecertify2068_4624 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x359679123749640374632a8a0a78924085671645a97a15211205430 []
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4624 : Classical.choose (branch_goal 3 [44, 208, 2068, 4624]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4624] treecertify2068_4624 (by decide +kernel)
 
@@ -2442,8 +2249,6 @@ private def treecertify2068_4640 (α : Type) (reject color : Nat → α)
     color 0x573678464369598056234741978594a8235197487812103021560,
     color 0x564347653879aa80352467985166078a231794687912104a21350]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4640 : Classical.choose (branch_goal 3 [44, 208, 2068, 4640]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4640] treecertify2068_4640 (by decide +kernel)
 
@@ -2456,8 +2261,6 @@ private def treecertify2068_4672 (α : Type) (reject color : Nat → α)
     color 0x25a37874934346a95593688713645608741598727a12102021430,
     color 0x75a33864958468a0562743a971354897a31594787312102021560]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4672 : Classical.choose (branch_goal 3 [44, 208, 2068, 4672]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4672] treecertify2068_4672 (by decide +kernel)
 
@@ -2470,8 +2273,6 @@ private def treecertify2068_4736 (α : Type) (reject color : Nat → α)
     reject 7,
     color 0x48265743a593657a852974913a66840376a812937912102041850]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4736 : Classical.choose (branch_goal 3 [44, 208, 2068, 4736]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4736] treecertify2068_4736 (by decide +kernel)
 
@@ -2484,41 +2285,17 @@ private def treecertify2068_4864 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068_4864 : Classical.choose (branch_goal 3 [44, 208, 2068, 4864]) :=
   from_hybrid_tree 3 [44, 208, 2068, 4864] treecertify2068_4864 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2068 : Classical.choose (branch_goal 4 [44, 208, 2068]) := by
   apply from_cover_goal 3 [44, 208, 2068] [2208, 2336, 2368, 2592, 2624, 2688, 2816, 4144, 4164, 4228, 4256, 4356, 4368, 4384, 4416, 4612, 4624, 4640, 4672, 4736, 4864] [0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 8]
   · decide +kernel
   · apply (Classical.choose_spec (cover_goal 3 [44, 208, 2068] [2208, 2336, 2368, 2592, 2624, 2688, 2816, 4144, 4164, 4228, 4256, 4356, 4368, 4384, 4416, 4612, 4624, 4640, 4672, 4736, 4864])).mpr
     intro m hm ht
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2208])).mp certify2068_2208 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2336])).mp certify2068_2336 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2368])).mp certify2068_2368 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2592])).mp certify2068_2592 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2624])).mp certify2068_2624 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2688])).mp certify2068_2688 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2816])).mp certify2068_2816 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4144])).mp certify2068_4144 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4164])).mp certify2068_4164 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4228])).mp certify2068_4228 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4256])).mp certify2068_4256 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4356])).mp certify2068_4356 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4368])).mp certify2068_4368 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4384])).mp certify2068_4384 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4416])).mp certify2068_4416 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4612])).mp certify2068_4612 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4624])).mp certify2068_4624 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4640])).mp certify2068_4640 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4672])).mp certify2068_4672 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4736])).mp certify2068_4736 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4864])).mp certify2068_4864 ht
+    exacts [(Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2208])).mp certify2068_2208 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2336])).mp certify2068_2336 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2368])).mp certify2068_2368 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2592])).mp certify2068_2592 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2624])).mp certify2068_2624 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2688])).mp certify2068_2688 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 2816])).mp certify2068_2816 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4144])).mp certify2068_4144 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4164])).mp certify2068_4164 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4228])).mp certify2068_4228 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4256])).mp certify2068_4256 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4356])).mp certify2068_4356 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4368])).mp certify2068_4368 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4384])).mp certify2068_4384 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4416])).mp certify2068_4416 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4612])).mp certify2068_4612 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4624])).mp certify2068_4624 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4640])).mp certify2068_4640 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4672])).mp certify2068_4672 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4736])).mp certify2068_4736 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2068, 4864])).mp certify2068_4864 ht]
 
 private def treecertify2116_2208 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
@@ -2548,8 +2325,6 @@ private def treecertify2116_2208 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2208 : Classical.choose (branch_goal 3 [44, 208, 2116, 2208]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2208] treecertify2116_2208 (by decide +kernel)
 
@@ -2580,8 +2355,6 @@ private def treecertify2116_2320 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2320 : Classical.choose (branch_goal 3 [44, 208, 2116, 2320]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2320] treecertify2116_2320 (by decide +kernel)
 
@@ -2612,8 +2385,6 @@ private def treecertify2116_2336 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2336 : Classical.choose (branch_goal 3 [44, 208, 2116, 2336]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2336] treecertify2116_2336 (by decide +kernel)
 
@@ -2643,8 +2414,6 @@ private def treecertify2116_2576 (α : Type) (reject color : Nat → α)
     color 0x73285735569a4a96176432a49617320892a697858211405043710,
     color 0x32a736587a56489601542329871673928645987a8511405042610]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2576 : Classical.choose (branch_goal 3 [44, 208, 2116, 2576]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2576] treecertify2116_2576 (by decide +kernel)
 
@@ -2674,8 +2443,6 @@ private def treecertify2116_2592 (α : Type) (reject color : Nat → α)
     color 0x6328407a736568a24527197895450176852698738a14203931640,
     color 0x7386a90296a584256580a3a897445708925368745611216940210]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2592 : Classical.choose (branch_goal 3 [44, 208, 2116, 2592]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2592] treecertify2116_2592 (by decide +kernel)
 
@@ -2705,8 +2472,6 @@ private def treecertify2116_2688 (α : Type) (reject color : Nat → α)
     color 0x452591879a38a2456734898634546708558624719113201076230,
     color 0x947965726a3a8564216739735a853107842813758318402021460]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2688 : Classical.choose (branch_goal 3 [44, 208, 2116, 2688]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2688] treecertify2116_2688 (by decide +kernel)
 
@@ -2736,8 +2501,6 @@ private def treecertify2116_2816 (α : Type) (reject color : Nat → α)
     color 0x495768681345670378541a3a82589364226479833112701092650,
     color 0x93246184977a5869673a04845769768022748319a612153032150]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_2816 : Classical.choose (branch_goal 3 [44, 208, 2116, 2816]) :=
   from_hybrid_tree 3 [44, 208, 2116, 2816] treecertify2116_2816 (by decide +kernel)
 
@@ -2756,8 +2519,6 @@ private def treecertify2116_4228 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4228 : Classical.choose (branch_goal 3 [44, 208, 2116, 4228]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4228] treecertify2116_4228 (by decide +kernel)
 
@@ -2776,8 +2537,6 @@ private def treecertify2116_4256 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4256 : Classical.choose (branch_goal 3 [44, 208, 2116, 4256]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4256] treecertify2116_4256 (by decide +kernel)
 
@@ -2785,8 +2544,6 @@ private def treecertify2116_4356 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x65a972474a393868642a94a80957658a05679782516581213107240 [(4640, 2), (4736, 3), (5184, 3)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4356 : Classical.choose (branch_goal 3 [44, 208, 2116, 4356]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4356] treecertify2116_4356 (by decide +kernel)
 
@@ -2794,8 +2551,6 @@ private def treecertify2116_4368 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x678a82054a24896360498356747a63a354789351a24791201135260 [(4672, 9), (4736, 2)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4368 : Classical.choose (branch_goal 3 [44, 208, 2116, 4368]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4368] treecertify2116_4368 (by decide +kernel)
 
@@ -2803,8 +2558,6 @@ private def treecertify2116_4384 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x587350896a0846946574a193831a8769a7507421536a91122240580 [(4624, 7)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4384 : Classical.choose (branch_goal 3 [44, 208, 2116, 4384]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4384] treecertify2116_4384 (by decide +kernel)
 
@@ -2812,8 +2565,6 @@ private def treecertify2116_4416 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x6821450573a76a32879194326a46294058671794a58863201914530 []
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4416 : Classical.choose (branch_goal 3 [44, 208, 2116, 4416]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4416] treecertify2116_4416 (by decide +kernel)
 
@@ -2821,8 +2572,6 @@ private def treecertify2116_4612 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x72941955643268a3a146894a2378a79450763681795671302025140 [(5136, 10)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4612 : Classical.choose (branch_goal 3 [44, 208, 2116, 4612]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4612] treecertify2116_4612 (by decide +kernel)
 
@@ -2830,8 +2579,6 @@ private def treecertify2116_4624 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
   share 0x2a3697257184368864903465787a69754398951a723311201045260 [(5248, 2)]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4624 : Classical.choose (branch_goal 3 [44, 208, 2116, 4624]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4624] treecertify2116_4624 (by decide +kernel)
 
@@ -2844,8 +2591,6 @@ private def treecertify2116_4640 (α : Type) (reject color : Nat → α)
     color 0x696897747a63305925134848a594750868a265799a31102214730,
     color 0x5843493564a9a96136a158268a158406969a83427312203025410]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4640 : Classical.choose (branch_goal 3 [44, 208, 2116, 4640]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4640] treecertify2116_4640 (by decide +kernel)
 
@@ -2858,8 +2603,6 @@ private def treecertify2116_4672 (α : Type) (reject color : Nat → α)
     color 0x1a3578753a96532473846aa693846708592465816421201017230,
     color 0x65a347a985389a71592164574816740584683a577412302026310]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4672 : Classical.choose (branch_goal 3 [44, 208, 2116, 4672]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4672] treecertify2116_4672 (by decide +kernel)
 
@@ -2872,8 +2615,6 @@ private def treecertify2116_4736 (α : Type) (reject color : Nat → α)
     reject 7,
     color 0xa62318635748975a374962248695610987a938617312403041520]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4736 : Classical.choose (branch_goal 3 [44, 208, 2116, 4736]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4736] treecertify2116_4736 (by decide +kernel)
 
@@ -2886,39 +2627,17 @@ private def treecertify2116_4864 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116_4864 : Classical.choose (branch_goal 3 [44, 208, 2116, 4864]) :=
   from_hybrid_tree 3 [44, 208, 2116, 4864] treecertify2116_4864 (by decide +kernel)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2116 : Classical.choose (branch_goal 4 [44, 208, 2116]) := by
   apply from_cover_goal 3 [44, 208, 2116] [2208, 2320, 2336, 2576, 2592, 2688, 2816, 4228, 4256, 4356, 4368, 4384, 4416, 4612, 4624, 4640, 4672, 4736, 4864] [0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 8]
   · decide +kernel
   · apply (Classical.choose_spec (cover_goal 3 [44, 208, 2116] [2208, 2320, 2336, 2576, 2592, 2688, 2816, 4228, 4256, 4356, 4368, 4384, 4416, 4612, 4624, 4640, 4672, 4736, 4864])).mpr
     intro m hm ht
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [mem_cons, not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2208])).mp certify2116_2208 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2320])).mp certify2116_2320 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2336])).mp certify2116_2336 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2576])).mp certify2116_2576 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2592])).mp certify2116_2592 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2688])).mp certify2116_2688 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2816])).mp certify2116_2816 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4228])).mp certify2116_4228 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4256])).mp certify2116_4256 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4356])).mp certify2116_4356 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4368])).mp certify2116_4368 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4384])).mp certify2116_4384 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4416])).mp certify2116_4416 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4612])).mp certify2116_4612 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4624])).mp certify2116_4624 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4640])).mp certify2116_4640 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4672])).mp certify2116_4672 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4736])).mp certify2116_4736 ht
-    · exact (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4864])).mp certify2116_4864 ht
+    exacts [(Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2208])).mp certify2116_2208 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2320])).mp certify2116_2320 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2336])).mp certify2116_2336 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2576])).mp certify2116_2576 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2592])).mp certify2116_2592 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2688])).mp certify2116_2688 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 2816])).mp certify2116_2816 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4228])).mp certify2116_4228 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4256])).mp certify2116_4256 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4356])).mp certify2116_4356 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4368])).mp certify2116_4368 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4384])).mp certify2116_4384 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4416])).mp certify2116_4416 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4612])).mp certify2116_4612 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4624])).mp certify2116_4624 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4640])).mp certify2116_4640 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4672])).mp certify2116_4672 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4736])).mp certify2116_4736 ht, (Classical.choose_spec (branch_goal 3 [44, 208, 2116, 4864])).mp certify2116_4864 ht]
 
 private def tree2336 (α : Type) (reject color : Nat → α)
     (share : Nat → List (Nat × Nat) → α) (branch : List α → α) : α :=
@@ -3060,8 +2779,6 @@ private def tree2336 (α : Type) (reject color : Nat → α)
     reject 7,
     reject 7]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2336 : Classical.choose (branch_goal 4 [44, 208, 2336]) :=
   from_hybrid_tree 4 [44, 208, 2336] tree2336 (by decide +kernel)
 
@@ -3170,19 +2887,14 @@ private def tree2592 (α : Type) (reject color : Nat → α)
     branch [
     ]]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 10000000 in
 private theorem certify2592 : Classical.choose (branch_goal 4 [44, 208, 2592]) :=
   from_hybrid_tree 4 [44, 208, 2592] tree2592 (by decide +kernel)
+end
+end
 
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1_H1_R1_H2_R1.H2 := by
   apply (Classical.choose_spec (cover_goal 4 [44, 208] [648, 772, 2068, 2116, 2336, 2592])).mpr
   intro m hm ht
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  simp only [mem_cons, not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 648])).mp certify648 ht
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 772])).mp certify772 ht
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 2068])).mp certify2068 ht
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 2116])).mp certify2116 ht
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 2336])).mp certify2336 ht
-  · exact (Classical.choose_spec (branch_goal 4 [44, 208, 2592])).mp certify2592 ht
+  exacts [(Classical.choose_spec (branch_goal 4 [44, 208, 648])).mp certify648 ht, (Classical.choose_spec (branch_goal 4 [44, 208, 772])).mp certify772 ht, (Classical.choose_spec (branch_goal 4 [44, 208, 2068])).mp certify2068 ht, (Classical.choose_spec (branch_goal 4 [44, 208, 2116])).mp certify2116 ht, (Classical.choose_spec (branch_goal 4 [44, 208, 2336])).mp certify2336 ht, (Classical.choose_spec (branch_goal 4 [44, 208, 2592])).mp certify2592 ht]

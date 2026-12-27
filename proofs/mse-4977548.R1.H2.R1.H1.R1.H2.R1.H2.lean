@@ -1,5 +1,7 @@
 import OMAReductions.R_mse_4977548_R1_H2_R1_H1_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true)
+open Nat (beq beq_eq blt minFac)
 
 -- Credit: @bigdegenenergy
 
@@ -7,14 +9,14 @@ namespace OMA.P_mse_4977548_R1_H2_R1_H1_R1_H2_R1_H2
 
 def F : Nat := 3830195860836169235117497985604491875279556752309096960191300817480651475135399533485285838275429773913773383359294010103333339344249624060099745511339849626153802980398232848965472622820196848860832049579523313702327662760125732592551956622024712475139889122106940319324041688318583612166708334763727216738353107304842707002261430265483385206376839110078156900663427220806900528365808580136352143713956803295894115605151395493267411709188354023557693440000000000000000000000000000000000000000000000000000000000000000
 
-def isPr (x : Nat) : Bool := Nat.blt 260 x && Nat.blt x 68121 && Nat.beq (Nat.gcd x F) 1
+def isPr (x : Nat) : Bool := blt 260 x && blt x 68121 && beq (Nat.gcd x F) 1
 
 def plist : List Nat := [263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541]
 
 def rlist : List Nat := [3, 5, 7, 11, 13, 17, 19]
 
 def okR (k p r : Nat) : Bool :=
-  Nat.beq ((2 * k + p) % r) 0 && isPr ((2 * k + p) / r) && isPr p
+  beq ((2 * k + p) % r) 0 && isPr ((2 * k + p) / r) && isPr p
 
 def okK (k : Nat) : Bool := plist.any (fun p => rlist.any (okR k p))
 
@@ -23,26 +25,26 @@ def allOk (lo : Nat) : Nat → Bool := fun c => Nat.rec true (fun i acc => acc &
 theorem F_eq : F = Nat.factorial 260 := by decide +kernel
 
 theorem isPr_sound (x : Nat) (h : isPr x = true) : x.Prime ∧ 260 < x := by
-  simp only [isPr, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  simp only [isPr, and_eq_true, Nat.blt_eq, beq_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨?_, h1⟩
   by_contra hp
   have hx0 : 0 < x := by omega
   have hsq := Nat.minFac_sq_le_self hx0 hp
-  have hm : (Nat.minFac x).Prime := Nat.minFac_prime (by omega)
-  have hmpos : 0 < Nat.minFac x := hm.pos
-  have hmle : Nat.minFac x ≤ 260 := by
+  have hm : (minFac x).Prime := Nat.minFac_prime (by omega)
+  have hmpos : 0 < minFac x := hm.pos
+  have hmle : minFac x ≤ 260 := by
     by_contra hc
-    have hc' : 261 ≤ Nat.minFac x := by omega
-    have : 261 ^ 2 ≤ Nat.minFac x ^ 2 := Nat.pow_le_pow_left hc' 2
+    have hc' : 261 ≤ minFac x := by omega
+    have : 261 ^ 2 ≤ minFac x ^ 2 := Nat.pow_le_pow_left hc' 2
     omega
-  have hdF : Nat.minFac x ∣ F := by
+  have hdF : minFac x ∣ F := by
     rw [F_eq]
     exact Nat.dvd_factorial hmpos hmle
-  have hdx : Nat.minFac x ∣ x := Nat.minFac_dvd x
-  have hg : Nat.minFac x ∣ Nat.gcd x F := Nat.dvd_gcd hdx hdF
+  have hdx : minFac x ∣ x := Nat.minFac_dvd x
+  have hg : minFac x ∣ Nat.gcd x F := Nat.dvd_gcd hdx hdF
   rw [h3] at hg
-  exact hm.one_lt.ne' (Nat.dvd_one.mp hg)
+  exact hm.one_lt.ne' (Nat.dvd_one.1 hg)
 
 theorem odd_of_big (x : Nat) (h : isPr x = true) : x.Prime ∧ Odd x := by
   obtain ⟨hp, hb⟩ := isPr_sound x h
@@ -58,7 +60,7 @@ theorem okK_sound (k : Nat) (h : okK k = true) :
   unfold okK at h
   obtain ⟨p, -, hp⟩ := List.any_eq_true.mp h
   obtain ⟨r, hr, hk⟩ := List.any_eq_true.mp hp
-  simp only [okR, Bool.and_eq_true, Nat.beq_eq] at hk
+  simp only [okR, and_eq_true, beq_eq] at hk
   obtain ⟨⟨hm, hs⟩, hpp⟩ := hk
   obtain ⟨hrp, hro⟩ := rlist_sound r hr
   obtain ⟨hsp, hso⟩ := odd_of_big _ hs
@@ -73,190 +75,193 @@ theorem allOk_sound (lo : Nat) : ∀ c : Nat, allOk lo c = true → ∀ i, i < c
   | succ c ih =>
     intro h i hi
     have h' : (allOk lo c && okK (lo + c)) = true := h
-    rw [Bool.and_eq_true] at h'
+    rw [and_eq_true] at h'
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | hi
     · exact ih h'.1 i hi
     · rw [hi]; exact h'.2
 
-theorem shard0 : allOk 10001 1000 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : allOk ν0 1000 = true := by decide +kernel) :
+    allOk ν0 1000 = true := h
 
-theorem shard1 : allOk 11001 1000 = true := by decide +kernel
+def shard0 := ckd1 10001
 
-theorem shard2 : allOk 12001 1000 = true := by decide +kernel
+def shard1 := ckd1 11001
 
-theorem shard3 : allOk 13001 1000 = true := by decide +kernel
+def shard2 := ckd1 12001
 
-theorem shard4 : allOk 14001 1000 = true := by decide +kernel
+def shard3 := ckd1 13001
 
-theorem shard5 : allOk 15001 1000 = true := by decide +kernel
+def shard4 := ckd1 14001
 
-theorem shard6 : allOk 16001 1000 = true := by decide +kernel
+def shard5 := ckd1 15001
 
-theorem shard7 : allOk 17001 1000 = true := by decide +kernel
+def shard6 := ckd1 16001
 
-theorem shard8 : allOk 18001 1000 = true := by decide +kernel
+def shard7 := ckd1 17001
 
-theorem shard9 : allOk 19001 1000 = true := by decide +kernel
+def shard8 := ckd1 18001
 
-theorem shard10 : allOk 20001 1000 = true := by decide +kernel
+def shard9 := ckd1 19001
 
-theorem shard11 : allOk 21001 1000 = true := by decide +kernel
+def shard10 := ckd1 20001
 
-theorem shard12 : allOk 22001 1000 = true := by decide +kernel
+def shard11 := ckd1 21001
 
-theorem shard13 : allOk 23001 1000 = true := by decide +kernel
+def shard12 := ckd1 22001
 
-theorem shard14 : allOk 24001 1000 = true := by decide +kernel
+def shard13 := ckd1 23001
 
-theorem shard15 : allOk 25001 1000 = true := by decide +kernel
+def shard14 := ckd1 24001
 
-theorem shard16 : allOk 26001 1000 = true := by decide +kernel
+def shard15 := ckd1 25001
 
-theorem shard17 : allOk 27001 1000 = true := by decide +kernel
+def shard16 := ckd1 26001
 
-theorem shard18 : allOk 28001 1000 = true := by decide +kernel
+def shard17 := ckd1 27001
 
-theorem shard19 : allOk 29001 1000 = true := by decide +kernel
+def shard18 := ckd1 28001
 
-theorem shard20 : allOk 30001 1000 = true := by decide +kernel
+def shard19 := ckd1 29001
 
-theorem shard21 : allOk 31001 1000 = true := by decide +kernel
+def shard20 := ckd1 30001
 
-theorem shard22 : allOk 32001 1000 = true := by decide +kernel
+def shard21 := ckd1 31001
 
-theorem shard23 : allOk 33001 1000 = true := by decide +kernel
+def shard22 := ckd1 32001
 
-theorem shard24 : allOk 34001 1000 = true := by decide +kernel
+def shard23 := ckd1 33001
 
-theorem shard25 : allOk 35001 1000 = true := by decide +kernel
+def shard24 := ckd1 34001
 
-theorem shard26 : allOk 36001 1000 = true := by decide +kernel
+def shard25 := ckd1 35001
 
-theorem shard27 : allOk 37001 1000 = true := by decide +kernel
+def shard26 := ckd1 36001
 
-theorem shard28 : allOk 38001 1000 = true := by decide +kernel
+def shard27 := ckd1 37001
 
-theorem shard29 : allOk 39001 1000 = true := by decide +kernel
+def shard28 := ckd1 38001
 
-theorem shard30 : allOk 40001 1000 = true := by decide +kernel
+def shard29 := ckd1 39001
 
-theorem shard31 : allOk 41001 1000 = true := by decide +kernel
+def shard30 := ckd1 40001
 
-theorem shard32 : allOk 42001 1000 = true := by decide +kernel
+def shard31 := ckd1 41001
 
-theorem shard33 : allOk 43001 1000 = true := by decide +kernel
+def shard32 := ckd1 42001
 
-theorem shard34 : allOk 44001 1000 = true := by decide +kernel
+def shard33 := ckd1 43001
 
-theorem shard35 : allOk 45001 1000 = true := by decide +kernel
+def shard34 := ckd1 44001
 
-theorem shard36 : allOk 46001 1000 = true := by decide +kernel
+def shard35 := ckd1 45001
 
-theorem shard37 : allOk 47001 1000 = true := by decide +kernel
+def shard36 := ckd1 46001
 
-theorem shard38 : allOk 48001 1000 = true := by decide +kernel
+def shard37 := ckd1 47001
 
-theorem shard39 : allOk 49001 1000 = true := by decide +kernel
+def shard38 := ckd1 48001
 
-theorem shard40 : allOk 50001 1000 = true := by decide +kernel
+def shard39 := ckd1 49001
 
-theorem shard41 : allOk 51001 1000 = true := by decide +kernel
+def shard40 := ckd1 50001
 
-theorem shard42 : allOk 52001 1000 = true := by decide +kernel
+def shard41 := ckd1 51001
 
-theorem shard43 : allOk 53001 1000 = true := by decide +kernel
+def shard42 := ckd1 52001
 
-theorem shard44 : allOk 54001 1000 = true := by decide +kernel
+def shard43 := ckd1 53001
 
-theorem shard45 : allOk 55001 1000 = true := by decide +kernel
+def shard44 := ckd1 54001
 
-theorem shard46 : allOk 56001 1000 = true := by decide +kernel
+def shard45 := ckd1 55001
 
-theorem shard47 : allOk 57001 1000 = true := by decide +kernel
+def shard46 := ckd1 56001
 
-theorem shard48 : allOk 58001 1000 = true := by decide +kernel
+def shard47 := ckd1 57001
 
-theorem shard49 : allOk 59001 1000 = true := by decide +kernel
+def shard48 := ckd1 58001
 
-theorem shard50 : allOk 60001 1000 = true := by decide +kernel
+def shard49 := ckd1 59001
 
-theorem shard51 : allOk 61001 1000 = true := by decide +kernel
+def shard50 := ckd1 60001
 
-theorem shard52 : allOk 62001 1000 = true := by decide +kernel
+def shard51 := ckd1 61001
 
-theorem shard53 : allOk 63001 1000 = true := by decide +kernel
+def shard52 := ckd1 62001
 
-theorem shard54 : allOk 64001 1000 = true := by decide +kernel
+def shard53 := ckd1 63001
 
-theorem shard55 : allOk 65001 1000 = true := by decide +kernel
+def shard54 := ckd1 64001
 
-theorem shard56 : allOk 66001 1000 = true := by decide +kernel
+def shard55 := ckd1 65001
 
-theorem shard57 : allOk 67001 1000 = true := by decide +kernel
+def shard56 := ckd1 66001
 
-theorem shard58 : allOk 68001 1000 = true := by decide +kernel
+def shard57 := ckd1 67001
 
-theorem shard59 : allOk 69001 1000 = true := by decide +kernel
+def shard58 := ckd1 68001
 
-theorem shard60 : allOk 70001 1000 = true := by decide +kernel
+def shard59 := ckd1 69001
 
-theorem shard61 : allOk 71001 1000 = true := by decide +kernel
+def shard60 := ckd1 70001
 
-theorem shard62 : allOk 72001 1000 = true := by decide +kernel
+def shard61 := ckd1 71001
 
-theorem shard63 : allOk 73001 1000 = true := by decide +kernel
+def shard62 := ckd1 72001
 
-theorem shard64 : allOk 74001 1000 = true := by decide +kernel
+def shard63 := ckd1 73001
 
-theorem shard65 : allOk 75001 1000 = true := by decide +kernel
+def shard64 := ckd1 74001
 
-theorem shard66 : allOk 76001 1000 = true := by decide +kernel
+def shard65 := ckd1 75001
 
-theorem shard67 : allOk 77001 1000 = true := by decide +kernel
+def shard66 := ckd1 76001
 
-theorem shard68 : allOk 78001 1000 = true := by decide +kernel
+def shard67 := ckd1 77001
 
-theorem shard69 : allOk 79001 1000 = true := by decide +kernel
+def shard68 := ckd1 78001
 
-theorem shard70 : allOk 80001 1000 = true := by decide +kernel
+def shard69 := ckd1 79001
 
-theorem shard71 : allOk 81001 1000 = true := by decide +kernel
+def shard70 := ckd1 80001
 
-theorem shard72 : allOk 82001 1000 = true := by decide +kernel
+def shard71 := ckd1 81001
 
-theorem shard73 : allOk 83001 1000 = true := by decide +kernel
+def shard72 := ckd1 82001
 
-theorem shard74 : allOk 84001 1000 = true := by decide +kernel
+def shard73 := ckd1 83001
 
-theorem shard75 : allOk 85001 1000 = true := by decide +kernel
+def shard74 := ckd1 84001
 
-theorem shard76 : allOk 86001 1000 = true := by decide +kernel
+def shard75 := ckd1 85001
 
-theorem shard77 : allOk 87001 1000 = true := by decide +kernel
+def shard76 := ckd1 86001
 
-theorem shard78 : allOk 88001 1000 = true := by decide +kernel
+def shard77 := ckd1 87001
 
-theorem shard79 : allOk 89001 1000 = true := by decide +kernel
+def shard78 := ckd1 88001
 
-theorem shard80 : allOk 90001 1000 = true := by decide +kernel
+def shard79 := ckd1 89001
 
-theorem shard81 : allOk 91001 1000 = true := by decide +kernel
+def shard80 := ckd1 90001
 
-theorem shard82 : allOk 92001 1000 = true := by decide +kernel
+def shard81 := ckd1 91001
 
-theorem shard83 : allOk 93001 1000 = true := by decide +kernel
+def shard82 := ckd1 92001
 
-theorem shard84 : allOk 94001 1000 = true := by decide +kernel
+def shard83 := ckd1 93001
 
-theorem shard85 : allOk 95001 1000 = true := by decide +kernel
+def shard84 := ckd1 94001
 
-theorem shard86 : allOk 96001 1000 = true := by decide +kernel
+def shard85 := ckd1 95001
 
-theorem shard87 : allOk 97001 1000 = true := by decide +kernel
+def shard86 := ckd1 96001
 
-theorem shard88 : allOk 98001 1000 = true := by decide +kernel
+def shard87 := ckd1 97001
 
-theorem shard89 : allOk 99001 1000 = true := by decide +kernel
+def shard88 := ckd1 98001
+
+def shard89 := ckd1 99001
 
 theorem range_ok (k : Nat) (h1 : 10001 ≤ k) (h2 : k ≤ 100000) : okK k = true := by
   by_cases hc0 : k < 11001
