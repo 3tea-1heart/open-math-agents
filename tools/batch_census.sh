@@ -150,6 +150,8 @@ if newest bcensus "$T/prev"; then
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null || prev_ok=0
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null || prev_ok=0
   for F in tried.tsv round-at memory.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
+  # (empty merges a round read, .github/batch_round.py empty.tsv: losing it only means reading them again)
+  [[ ! -f "$T/prev/empty.tsv" ]] || cp "$T/prev/empty.tsv" "$OUT/empty.tsv" || true
   if [[ $STRICT == 1 ]]; then
     rm -f "$OUT/round-next"
     [[ ! -e "$T/prev/round-next" ]] || cp "$T/prev/round-next" "$OUT/round-next" || prev_ok=0
