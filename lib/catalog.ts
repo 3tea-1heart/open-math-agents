@@ -9,6 +9,8 @@ import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
 import { levels } from "@/lib/levelcore";
+import { easiestHonest, staleForEasiest } from "@/lib/easiest";
+import { honestEasiest, staleLast, staleLastKept } from "@/lib/easiestcore";
 
 /** open/known/warmup: has a Lean statement, provable now. unformalized: open, but nobody has stated it in Lean yet. */
 export type Kind = "open" | "known" | "warmup" | "unformalized";
@@ -419,7 +421,7 @@ function ordered(sort: string, query: Query) {
   const norm = (v?: string) => !v || v === "all" ? "" : v;
   const kind = norm(query.kind), source = norm(query.source), field = norm(query.field);
   const live = sort === "active" ? query.live : undefined;
-  const key = JSON.stringify([sort, kind, source, field]);
+  const key = JSON.stringify([sort === "easiest" && easiestHonest() ? "easiest-honest" : sort, kind, source, field]);
   const hit = orders.get(key);
   if (hit && sameLive(hit.live, live)) {
     orders.delete(key);
@@ -450,7 +452,8 @@ function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefi
   switch (sort) {
     case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
     case "hardest": return (a, b) => b.level - a.level || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
-    case "easiest": return (a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
+    // SEARCH_EASIEST_HONEST=1: warm-ups, then known results, then open problems, each by estimated difficulty (lib/easiestcore.ts).
+    case "easiest": return easiestHonest() ? honestEasiest : (a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
     case "prize": return (a, b) => prizeValue(b) - prizeValue(a) || b.difficulty - a.difficulty;
   }
 }
@@ -466,8 +469,10 @@ export async function search(query: Query) {
   const sort = query.sort ?? (q ? "relevance" : "famous");
   const offset = Math.max(0, query.offset ?? 0);
   const limit = Math.min(200, Math.max(1, query.limit ?? 30));
+  // SEARCH_EASIEST_HONEST=1: the problems many agents gave back lately come after all the others (lib/easiestcore.ts).
+  const stale = sort === "easiest" && easiestHonest() ? await staleForEasiest() : null;
   if (!q) {
-    const order = ordered(sort, query);
+    const order = staleLastKept(ordered(sort, query), stale);
     if (!query.offered && (!query.solved || (!query.hideSolved && !query.solvedFilter))) {
       return { total: order.length, items: order.slice(offset, offset + limit) };
     }
@@ -512,6 +517,7 @@ export async function search(query: Query) {
   }
   const compare = comparator(sort);
   if (compare) list.sort(compare);
+  if (stale) list = staleLast(list, stale) as Problem[];
   if (sort === "active" && query.live) {
     const live = query.live;
     list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);

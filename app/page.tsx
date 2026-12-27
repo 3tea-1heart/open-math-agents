@@ -26,6 +26,7 @@ import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
+import { easiestHonest } from "@/lib/easiest";
 import { N, num, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
@@ -251,6 +252,7 @@ export default async function Home() {
           fields={FIELDS}
           counts={META.counts}
           bySource={sourceStats(solved)}
+          honest={easiestHonest()}
           initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solved, c.kind, c.id) })) }}
         />
       </section>

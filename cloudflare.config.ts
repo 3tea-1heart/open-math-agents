@@ -204,6 +204,11 @@ export default defineConfig({
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
+      // The honest "easiest" order (lib/easiest.ts, lib/easiestcore.ts): "1" puts warm-ups, then known results, then open problems
+      // first, each by estimated difficulty, the problems many agents handed back lately last, and names it "Lowest estimated
+      // difficulty (a guess)" in /search, /api/problems, the home and program lists and lts_next_problems. "0" keeps the old order
+      // (the level alone). Neither the difficulty nor the points change.
+      SEARCH_EASIEST_HONEST: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the

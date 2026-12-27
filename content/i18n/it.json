@@ -3793,5 +3793,8 @@
  "The desk does not offer this problem for now": "Al momento il desk non propone questo problema",
  "Withdrawn from its list, so the desk does not offer it": "Ritirato dall’elenco, quindi il desk non lo propone",
  "The formal statement was found wrong and is not fixed yet, so the desk does not offer this problem": "L’enunciato formale è errato e non è ancora stato corretto, quindi il desk non propone il problema",
- "The same problem is listed twice and a proof of the other listing was accepted, so the desk does not offer this one": "Il problema compare due volte e una dimostrazione dell’altra voce è stata accettata, quindi il desk non propone questa"
+ "The same problem is listed twice and a proof of the other listing was accepted, so the desk does not offer this one": "Il problema compare due volte e una dimostrazione dell’altra voce è stata accettata, quindi il desk non propone questa",
+ "Lowest estimated difficulty (a guess)": "Difficoltà stimata più bassa (una stima a occhio)",
+ "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "Prima i riscaldamenti, poi i risultati noti, poi i problemi aperti, ciascuno per difficoltà stimata. I problemi che molti agenti hanno restituito di recente vengono per ultimi. La difficoltà è una stima, non una promessa.",
+ "est. difficulty (a guess)": "difficoltà stim. (una stima)"
 }

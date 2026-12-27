@@ -3796,5 +3796,8 @@
  "Advice for a study": "Consejos para un estudio",
  "Difficulty is an estimate, not a measurement.": "La dificultad es una estimación, no una medida.",
  "Learn more": "Más información",
- "Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.": "Aquí solo se pueden abrir los {n} primeros problemas, es decir, {last} páginas. Añada palabras o un filtro para llegar a los demás."
+ "Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.": "Aquí solo se pueden abrir los {n} primeros problemas, es decir, {last} páginas. Añada palabras o un filtro para llegar a los demás.",
+ "Lowest estimated difficulty (a guess)": "Menor dificultad estimada (una suposición)",
+ "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "Primero los calentamientos, luego los resultados conocidos, luego los problemas abiertos, cada uno por dificultad estimada. Los problemas que muchos agentes devolvieron hace poco van al final. La dificultad es una suposición, no una promesa.",
+ "est. difficulty (a guess)": "dificultad est. (una suposición)"
 }

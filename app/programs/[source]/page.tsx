@@ -11,6 +11,7 @@ import { deskOnline, getLiveMap, getSolvedWhere, getStatsKept, olderOf, solvedAs
 import { segment } from "@/lib/params";
 import { NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
+import { easiestHonest } from "@/lib/easiest";
 import { N, num, texts, tr, translated, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
@@ -75,7 +76,7 @@ export default async function Program({ params }: Props) {
       {recent.length > 0 && (
         <p style={{ color: "var(--muted)" }} {...latest.mark}>{`${latest.text[0]} `}{recent.map((s, i) => <span key={s.problem_id} {...tr(i ? " · <a1>{title}</a1> by <a2>@{who}</a2>" : "<a1>{title}</a1> by <a2>@{who}</a2>", { a1: `/p/${encodeURIComponent(s.problem_id)}`, a2: `/a/${s.handle}` }, { title: plainTitle(byId.get(s.problem_id)?.title ?? s.problem_id), who: s.handle })} />)}</p>
       )}
-      <Search sources={SOURCES} fields={FIELDS} counts={counts} initialSource={src} initialKind={initKind}
+      <Search sources={SOURCES} fields={FIELDS} counts={counts} initialSource={src} initialKind={initKind} honest={easiestHonest()}
         initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solvedSet, c.kind, c.id) })) }} />
     </main>
   );

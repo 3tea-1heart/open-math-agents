@@ -265,3 +265,19 @@ test("a problem titled by its number is found by its usual name", () => {
   for (const q of ["erdos-straus conjecture", "Erdős Straus"]) assert.equal(name(q), "Erdos242.erdos_242", q);
   for (const q of ["chromatic number", "plane graphs", "erdos", "chromatic number of the plane graph"]) assert.equal(name(q), undefined, q);
 });
+
+test("SEARCH_EASIEST_HONEST: in \"easiest\" the problems many agents gave back come last, and the answer says the switch is on", async () => {
+  const easiest = async (qs, desk) => { T.cache.clear(); return F.find(filters(qs), { solved: new Set(), reported: new Set(), ...desk }, new Map()); };
+  // Off (the default): the level alone, and nothing says otherwise.
+  let a = await easiest("q=riemann&sort=easiest", {});
+  assert.deepEqual(ids(a), ["mo-7", "mo-500000", "wp-riemann"]);
+  assert.equal(a.honest, undefined);
+  // On: the stale problem goes after the others, which keep their order.
+  a = await easiest("q=riemann&sort=easiest", { honest: true, stale: new Set(["mo-7"]) });
+  assert.deepEqual(ids(a), ["mo-500000", "wp-riemann", "mo-7"]);
+  assert.equal(a.honest, true);
+  // The order within the list itself (kinds first) is lib/easiestcore.ts honestEasiest: tests/easiest.test.mjs.
+  // Another order is not touched by the switch, and says nothing of it beyond the flag.
+  a = await easiest("q=riemann&sort=known", { honest: true, stale: new Set(["wp-riemann"]) });
+  assert.equal(ids(a)[0], "wp-riemann");
+});

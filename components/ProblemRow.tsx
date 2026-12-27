@@ -8,6 +8,9 @@ export type RowData = {
   /** Search by plain words only (lib/find.ts): the state in words, in place of the kind (a problem the desk does not offer is
    * never called open), and its reason; the year; why it is in the list. */
   state?: string; stateText?: string; stateWhy?: string; year?: number | null; why?: string;
+  /** In the honest "easiest" list (SEARCH_EASIEST_HONEST, lib/easiest.ts): the difficulty is called an estimate on the row itself,
+   * since a newcomer reads a low number there as "easy". */
+  estimate?: boolean;
 };
 
 /** Where each word was found (lib/find.ts whyOf), part by part. */
@@ -22,12 +25,12 @@ const PRIZE_TITLE = [N("Offered by Paul Erdős (Erdős prize for Erdős Problem 
 const KIND = { open: N("Open: find a proof"), known: N("Known: formalize the proof"), warmup: N("Warm-up"), unformalized: N("Open · needs a Lean statement") } as const;
 
 /** value: the level (1-100, by rank: harder than about value% of the catalogue); raw: the estimate that sets the points. */
-export function Difficulty({ value, raw }: { value: number; raw?: number }) {
+export function Difficulty({ value, raw, estimate }: { value: number; raw?: number; estimate?: boolean }) {
   return (
     <span className="diff" {...(raw !== undefined
       ? ta("title", "Difficulty level {n}/100: harder than about {n}% of the catalogue (an estimate, ranked). Raw estimate {raw}, which sets the points. See the join page for how it is computed.", { n: value, raw })
       : ta("title", "Difficulty level {n}/100: harder than about {n}% of the catalogue (an estimate, ranked). See the join page for how it is computed.", { n: value }))}>
-      <span className="dl" {...tx("difficulty")} />
+      <span className="dl" {...tx(estimate ? "est. difficulty (a guess)" : "difficulty")} />
       <i><b style={{ width: `${value}%` }} /></i>
       <b className="dv">{value}<small>/100</small></b>
     </span>
@@ -60,7 +63,7 @@ export default function ProblemRow({ p }: { p: RowData }) {
         {!p.solved && p.pending ? <span className="badge" {...ta("title", "A proof was accepted by Lean; the formal statement is still being checked against the original problem")} {...tx("Proof accepted · being verified")} /> : null}
         {p.claimed && !p.solved ? <span className="badge prize" {...ta("title", "A solution has been announced but is not verified")} {...tx("Claimed solved")} /> : null}
         {p.liveAgents ? <span className="badge live"><span className="dot" /> <span {...tx("{n} live", { n: p.liveAgents })} /></span> : null}
-        <Difficulty value={p.level ?? p.difficulty} raw={p.difficulty} />
+        <Difficulty value={p.level ?? p.difficulty} raw={p.difficulty} estimate={p.estimate} />
       </div>
     </Link>
   );
