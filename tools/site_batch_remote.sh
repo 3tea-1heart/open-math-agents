@@ -259,6 +259,9 @@ r_depwait() {
 r_checked_early() {
   local k pre j u=0
   (( r_early )) && return 0
+  # (SITE_AX_LAND=1, the new checking server's lane in land mode: never early, so a later round's sampled verdicts are
+  # still checked here and compared)
+  [[ ${SITE_AX_LAND:-0} != 1 ]] || return 0
   [[ ${SITE_LANE_CHECKED_EARLY:-1} != 0 && $r_acc == land && -z ${SPLIT:-} && -n ${SITE_CHECKED_FILE:-} ]] || return 0
   (( NOLOCAL )) || { [[ $r_fault != local ]] && (( r_npre == 0 )); } || return 0
   for (( k = 0; k < N; k++ )); do
@@ -1018,10 +1021,11 @@ r_verdict() {
   # (SITE_AX_LAND=1, the new checking server in land mode, tools/site_lane.sh SITE_AX_MODE: one verdict in SITE_AX_SAMPLE,
   # accept or rejection, picked at random, is checked here instead and compared, as in check mode (check_only_said, whose
   # first difference stops that server); every other verdict goes on as the usual server's would)
-  # (once that server is stopped in this claim, co_stop, every later verdict of it is checked here, none decided on its word)
-  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( ${co_stop:-0} || RANDOM % ${SITE_AX_SAMPLE:-10} == 0 )); then
+  # (its accepts not landed when it is stopped do not land: land_accepted in tools/site_batch.sh)
+  local axn=${SITE_AX_SAMPLE:-10}; [[ $axn =~ ^[1-9][0-9]?$ || $axn == 100 ]] || axn=10
+  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( RANDOM % axn == 0 )); then
     RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
-    r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in ${SITE_AX_SAMPLE:-10})"; return
+    r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in $axn)"; return
   fi
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
