@@ -1,21 +1,10 @@
 import OMAStatements.S_oeis_a250899
-import Mathlib
 
 open OMA.S_oeis_a250899 PowerSeries
 
 namespace P250899
 
 abbrev Col := Fin 2 → Fin 3
-
-abbrev q : Col := ![0, 0]
-abbrev r : Col := ![0, 1]
-abbrev s : Col := ![0, 2]
-abbrev t : Col := ![1, 0]
-abbrev u : Col := ![1, 1]
-abbrev v : Col := ![1, 2]
-abbrev w : Col := ![2, 0]
-abbrev x : Col := ![2, 1]
-abbrev y : Col := ![2, 2]
 
 def ok (c d : Col) : Prop := CellOK ((c 0 : ℕ) : ℤ) ((d 0 : ℕ) : ℤ) ((c 1 : ℕ) : ℤ) ((d 1 : ℕ) : ℤ)
 
@@ -50,95 +39,66 @@ theorem sum_cons {n : ℕ} (F : (Fin (n + 1) → Col) → ℕ) :
   rw [← (Fin.consEquiv (fun _ => Col)).sum_comp, Fintype.sum_prod_type]
   rfl
 
-def H (m : ℕ) (r : Col) : ℕ :=
-  ∑ y : Fin m → Col, if V m (Fin.cons r y : Fin (m + 1) → Col) then 1 else 0
+open Finset
 
-theorem H_succ (m : ℕ) (r : Col) :
-    H (m + 1) r = ∑ s, if ok r s then H m s else 0 := by
-  rw [H, sum_cons]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  by_cases hs : ok r s
-  · rw [if_pos hs, H]
-    refine Finset.sum_congr rfl fun z _ => ?_
-    simp only [V_cons, Fin.cons_zero, hs, true_and]
-  · rw [if_neg hs]
-    refine Finset.sum_eq_zero fun z _ => ?_
-    simp [V_cons, Fin.cons_zero, hs]
+def W : ℕ → Col → ℕ
+  | 0,_ => 1
+  | n+1,r => ∑ s, if ok r s then W n s else 0
 
-theorem H0 (r : Col) : H 0 r = 1 := by
-  rw [H, Fintype.sum_unique, if_pos]
-  intro i
-  exact i.elim0
+lemma value (n : ℕ) : a n = ∑ r, W n r := by
+  rw [card_eq,sum_cons]
+  refine sum_congr rfl fun r _ => ?_
+  induction n generalizing r with
+  | zero => simp [V,W]
+  | succ n ih =>
+    rw [sum_cons,W]
+    refine sum_congr rfl fun s _ => ?_
+    by_cases h : ok r s <;> simp [V_cons,h,← ih]
 
-theorem sumC (g : Col → ℕ) : ∑ s, g s = g q + g r + g s + g t + g u + g v + g w + g x + g y := by
-  have e : ∀ a b : Fin 3, (piFinTwoEquiv fun _ => Fin 3).symm (a, b) = ![a, b] := by
-    intro a b; funext i; fin_cases i <;> rfl
-  rw [← (piFinTwoEquiv fun _ => Fin 3).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [Fin.sum_univ_three, e]
-  ring
-
-theorem Hs (m : ℕ) :
-    H (m + 1) q = H m q + H m r + H m s + H m u + H m v + H m y ∧
-    H (m + 1) r = H m r + H m s + H m v ∧
-    H (m + 1) s = H m s ∧
-    H (m + 1) t = H m r + H m s + H m t + H m v + H m x ∧
-    H (m + 1) u = H m q + H m r + H m s + H m u + H m v + H m y ∧
-    H (m + 1) v = H m r + H m s + H m v ∧
-    H (m + 1) w = H m s + H m w ∧
-    H (m + 1) x = H m r + H m s + H m t + H m v + H m x ∧
-    H (m + 1) y = H m q + H m r + H m s + H m u + H m v + H m y := by
-  simp [H_succ, sumC, ok, CellOK]
-
-theorem Hf (m : ℕ) :
-    (H m q : ℚ) = (1 / 2 : ℚ) + (-4 : ℚ) * (2 : ℚ) ^ m + (9 / 2 : ℚ) * (3 : ℚ) ^ m ∧
-    (H m r : ℚ) = (-1 : ℚ) + (2 : ℚ) * (2 : ℚ) ^ m ∧
-    (H m s : ℚ) = (1 : ℚ) ∧
-    (H m t : ℚ) = (1 : ℚ) + (2 : ℚ) * (m : ℚ) ^ 1 * (2 : ℚ) ^ m ∧
-    (H m u : ℚ) = (1 / 2 : ℚ) + (-4 : ℚ) * (2 : ℚ) ^ m + (9 / 2 : ℚ) * (3 : ℚ) ^ m ∧
-    (H m v : ℚ) = (-1 : ℚ) + (2 : ℚ) * (2 : ℚ) ^ m ∧
-    (H m w : ℚ) = (1 : ℚ) + (1 : ℚ) * (m : ℚ) ^ 1 ∧
-    (H m x : ℚ) = (1 : ℚ) + (2 : ℚ) * (m : ℚ) ^ 1 * (2 : ℚ) ^ m ∧
-    (H m y : ℚ) = (1 / 2 : ℚ) + (-4 : ℚ) * (2 : ℚ) ^ m + (9 / 2 : ℚ) * (3 : ℚ) ^ m := by
-  induction m with
-  | zero => simp only [H0]; norm_num
-  | succ m ih =>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih
-    obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, g8⟩ := Hs m
-    rw [g0, g1, g2, g3, g4, g5, g6, g7, g8]
-    push_cast
-    rw [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> ring
-
-theorem aS (n : ℕ) : a n = H n q + H n r + H n s + H n t + H n u + H n v + H n w + H n x + H n y := by
-  rw [card_eq, sum_cons, sumC]
-  rfl
+-- All nine continuation counts satisfy the same recurrence.
+lemma step (n : ℕ) (r : Col) :
+    W (n+5) r + 31*W (n+3) r + 40*W (n+1) r =
+      9*W (n+4) r + 51*W (n+2) r + 12*W n r := by
+  induction n generalizing r with
+  | zero =>
+    exact (by decide +kernel : ∀ c, W 5 c + 31*W 3 c + 40*W 1 c =
+      9*W 4 c + 51*W 2 c + 12*W 0 c) r
+  | succ n ih =>
+    rw [W,W.eq_2 r (n+4),W.eq_2 r (n+3),W.eq_2 r (n+2),W.eq_2 r (n+1),W.eq_2 r n]
+    simp only [mul_sum,← sum_add_distrib]
+    refine sum_congr rfl fun s _ => ?_
+    split
+    · exact ih s
+    · simp
 
 theorem aval (n : ℕ) : (a n : ℚ) = (7 - 2 ^ (4 + n) + 3 ^ (3 + n) + (2 + 2 ^ (3 + n)) * (n : ℚ)) / 2 := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := Hf n
-  rw [aS]
-  push_cast
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-  ring
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases h : n<5
+    · interval_cases n <;> rw [value] <;> decide +kernel
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' (le_of_not_gt h)
+    have e : a (m+5)+31*a (m+3)+40*a (m+1) = 9*a (m+4)+51*a (m+2)+12*a m := by
+      simp only [value,mul_sum,← sum_add_distrib]
+      exact sum_congr rfl fun r _ => step m r
+    qify at e
+    rw [ih (m+4) (by omega),ih (m+3) (by omega),ih (m+2) (by omega),
+      ih (m+1) (by omega),ih m (by omega)] at e
+    push_cast at e ⊢
+    linear_combination e
 
 end P250899
 
 open P250899 in
 open PowerSeries in
+set_option maxHeartbeats 1200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a250899.main := by
-  refine ⟨fun n hn => ?_, ?_, fun n _ => aval n⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
+  refine ⟨?_, ?_, fun n _ => aval n⟩
+  · rintro (_|_|_|_|_|_|k) h <;> try omega
     qify
-    simp only [Nat.reduceSubDiff, aval]
-    push_cast
+    simp [aval]
     ring
-  · rw [G, eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) : ℚ⟦X⟧) = 1 - 9 * X ^ 1 + 31 * X ^ 2 - 51 * X ^ 3 + 40 * X ^ 4 - 12 * X ^ 5 by ring,
-      show (X * (37 - 206 * X + 407 * X ^ 2 - 348 * X ^ 3 + 108 * X ^ 4) : ℚ⟦X⟧) = 37 * X ^ 1 - 206 * X ^ 2 + 407 * X ^ 3 - 348 * X ^ 4 + 108 * X ^ 5 by ring]
-    ext n
-    simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
-      mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · interval_cases n <;> simp [aval] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, aval]
-      push_cast
-      ring
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ext (_|_|_|_|_|_|m) <;>
+      simp [pow_succ,mul_add,mul_sub,add_mul,sub_mul,← mul_assoc,coeff_succ_mul_X,
+        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),aval] <;> norm_num
+    ring

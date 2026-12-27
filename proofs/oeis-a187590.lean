@@ -147,7 +147,6 @@ def SA : Finset (Fin 6 → ℤ × ℤ) :=
 theorem a_formula' (n : ℕ) : a n = ∑ D ∈ SA, (n - wX D) * (n - wY D) := by
   rw [a_formula, SA, Finset.sum_filter]
 
-/-- A sum over the displacement sequences, one move at a time. -/
 lemma sum_pi_succ {β : Type*} [AddCommMonoid β] {m : ℕ} (S : Finset (ℤ × ℤ))
     (F : (Fin (m + 1) → ℤ × ℤ) → β) :
     ∑ D ∈ Fintype.piFinset (fun _ : Fin (m + 1) => S), F D =
@@ -156,52 +155,17 @@ lemma sum_pi_succ {β : Type*} [AddCommMonoid β] {m : ℕ} (S : Finset (ℤ × 
   refine sum_bij' (fun D _ => (D 0, Fin.tail D)) (fun p _ => Fin.cons p.1 p.2) ?_ ?_ ?_ ?_ ?_ <;>
     simp [Fin.forall_fin_succ, Fin.tail]
 
-/-! ## Enumerating the move sequences as lists (cheap for the kernel) -/
+lemma sum_pi_zero {β : Type*} [AddCommMonoid β] (S : Finset (ℤ × ℤ)) (F : (Fin 0 → ℤ × ℤ) → β) :
+    ∑ D ∈ Fintype.piFinset (fun _ : Fin 0 => S), F D = F Fin.elim0 := by
+  have e : Fintype.piFinset (fun _ : Fin 0 => S) = {Fin.elim0} := by
+    ext D
+    simp only [Fintype.mem_piFinset, Finset.mem_singleton]
+    constructor
+    · intro _; funext i; exact i.elim0
+    · intro _ i; exact i.elim0
+  rw [e, Finset.sum_singleton]
 
-/-- The squares visited from `p` along the moves `L`. -/
-def walkFrom (p : ℤ × ℤ) : List (ℤ × ℤ) → List (ℤ × ℤ)
-  | [] => [p]
-  | v :: L => p :: walkFrom (p + v) L
-
-/-- Width of a list of integers together with 0: largest minus smallest. -/
 def lw (l : List ℤ) : ℕ := (l.foldr max 0 - l.foldr min 0).toNat
-
-/-- All lists of `m` moves. -/
-def allL : ℕ → List (List (ℤ × ℤ))
-  | 0 => [[]]
-  | m + 1 => moves.flatMap (fun v => (allL m).map (v :: ·))
-
-/-- The summand of a statistic `φ (w, h)` for the move list `L` (0 unless self-avoiding). -/
-def term {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) (L : List (ℤ × ℤ)) : M :=
-  if (walkFrom 0 L).Nodup then
-    φ (lw ((walkFrom 0 L).map Prod.fst)) (lw ((walkFrom 0 L).map Prod.snd)) else 0
-
-lemma walkFrom_shift (p : ℤ × ℤ) (L : List (ℤ × ℤ)) :
-    walkFrom p L = (walkFrom 0 L).map (p + ·) := by
-  induction L generalizing p with
-  | nil => simp [walkFrom]
-  | cons v L ih =>
-    rw [walkFrom, walkFrom, ih (p + v), ih (0 + v)]
-    simp [Function.comp_def, add_assoc]
-
-lemma preN_cons {m : ℕ} (v : ℤ × ℤ) (D : Fin m → ℤ × ℤ) :
-    ∀ i ≤ m, preN (Fin.cons v D : Fin (m + 1) → ℤ × ℤ) (i + 1) = v + preN D i
-  | 0, _ => by simp [preN]
-  | i + 1, h => by
-    rw [preN, preN_cons v D i (by omega), preN, dif_pos (by omega), dif_pos (by omega), add_assoc]
-    rfl
-
-lemma ofFn_pre : ∀ {m : ℕ} (D : Fin m → ℤ × ℤ), List.ofFn (pre D) = walkFrom 0 (List.ofFn D)
-  | 0, D => by simp [pre, preN, walkFrom]
-  | m + 1, D => by
-    have key (i : Fin (m + 1)) : pre D i.succ = D 0 + pre (Fin.tail D) i :=
-      (congrArg (preN · (i + 1)) (Fin.cons_self_tail D)).symm.trans (preN_cons _ _ i i.is_le)
-    rw [List.ofFn_succ (f := pre D)]
-    simp only [key]
-    rw [show (List.ofFn fun i => D 0 + pre (Fin.tail D) i) = (List.ofFn (pre (Fin.tail D))).map (D 0 + ·)
-      from List.map_ofFn.symm, ofFn_pre (Fin.tail D), ← walkFrom_shift,
-      List.ofFn_succ (f := D), walkFrom, zero_add]
-    rfl
 
 lemma foldr_max_le {l : List ℤ} {b M : ℤ} : l.foldr max b ≤ M ↔ b ≤ M ∧ ∀ x ∈ l, x ≤ M := by
   induction l <;> simp_all [and_left_comm]
@@ -215,112 +179,76 @@ lemma width_eq {m : ℕ} (c : Fin (m + 1) → ℤ) (h0 : c 0 = 0) : width c = lw
     le_antisymm (le_foldr_min.2 ⟨h0 ▸ inf'_le c (mem_univ 0), List.forall_mem_ofFn_iff.2 fun i => inf'_le c (mem_univ i)⟩)
       ((le_inf'_iff _ _).2 fun i _ => (le_foldr_min.1 le_rfl).2 _ (List.mem_ofFn.2 ⟨i, rfl⟩))]
 
-lemma term_eq {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) {m : ℕ} (D : Fin m → ℤ × ℤ) :
-    term φ (List.ofFn D) = if Function.Injective (pre D) then φ (wX D) (wY D) else 0 := by
-  unfold term wX wY
-  rw [← ofFn_pre, List.map_ofFn, List.map_ofFn,
-    width_eq (fun i => (pre D i).1) (by simp [pre, preN]),
-    width_eq (fun i => (pre D i).2) (by simp [pre, preN])]
-  by_cases h : Function.Injective (pre D)
-  · rw [if_pos (List.nodup_ofFn.2 h), if_pos h]
-    rfl
-  · rw [if_neg (mt List.nodup_ofFn.1 h), if_neg h]
+abbrev Point := ℤ × ℤ
+variable {M : Type} [AddCommMonoid M]
 
-lemma moves_nodup : moves.Nodup := by decide
+def each (f : Point → M) := f (1,0)+f (0,1)+f (-1,-1)+f (1,-1)
+lemma each_eq (f : Point → M) : ∑ x ∈ moves.toFinset, f x = each f := by
+  simp [moves,each]
+  abel
 
-lemma sum_flatMap_map {M : Type*} [AddCommMonoid M] (l : List (ℤ × ℤ))
-    (g : ℤ × ℤ → List (List (ℤ × ℤ))) (F : List (ℤ × ℤ) → M) :
-    ((l.flatMap g).map F).sum = (l.map (fun v => ((g v).map F).sum)).sum := by
-  induction l <;> simp [*]
+def visit (φ : ℕ → ℕ → M) (v : List Point) :=
+  if v.Nodup then φ (lw (v.map Prod.fst)) (lw (v.map Prod.snd)) else 0
 
-lemma sum_allL {M : Type*} [AddCommMonoid M] : ∀ (m : ℕ) (F : List (ℤ × ℤ) → M),
-    ∑ D ∈ Fintype.piFinset (fun _ : Fin m => moves.toFinset), F (List.ofFn D) =
-      ((allL m).map F).sum
-  | 0, F => by simp [allL]
-  | m + 1, F => by
-    rw [sum_pi_succ, List.sum_toFinset _ moves_nodup, allL, sum_flatMap_map]
-    simp [← sum_allL m, Function.comp_def]
+-- Sum over extensions. A repeated square kills the entire branch.
+def raw (φ : ℕ → ℕ → M) : ℕ → List Point → M
+  | 0,v => visit φ v
+  | n+1,v => each fun d => raw φ n ((v.headD 0+d)::v)
 
-/-- A statistic summed over the self-avoiding sequences, as a list computation. -/
-lemma sa_sum_list {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) :
-    ∑ D ∈ SA, φ (wX D) (wY D) = ((allL 6).map (term φ)).sum := by
-  rw [SA, Finset.sum_filter, ← sum_allL]
-  exact Finset.sum_congr rfl (fun D _ => (term_eq φ D).symm)
+def dfs (φ : ℕ → ℕ → M) : ℕ → List Point → M
+  | 0,v => φ (lw (v.map Prod.fst)) (lw (v.map Prod.snd))
+  | n+1,v => (moves.map fun d =>
+      if v.headD 0+d ∈ v then 0 else dfs φ n ((v.headD 0+d)::v)).sum
 
-/-! ## Depth-first enumeration: only the self-avoiding walks are visited -/
-
-/-- The squares visited after following the moves `L` from the head of `vis`, most recent first. -/
-def ext : List (ℤ × ℤ) → List (ℤ × ℤ) → List (ℤ × ℤ)
-  | vis, [] => vis
-  | vis, v :: L => ext ((vis.headD 0 + v) :: vis) L
-
-/-- The summand of `φ` for the continuation `L` of the visited squares `vis`. -/
-def termV {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) (vis L : List (ℤ × ℤ)) : M :=
-  if (ext vis L).Nodup then
-    φ (lw ((ext vis L).map Prod.fst)) (lw ((ext vis L).map Prod.snd)) else 0
-
-/-- Depth-first sum of `φ (w, h)` over the self-avoiding continuations by `m` moves of the visited
-squares `vis` (most recent first); a branch stops at its first repeated square. -/
-def dfs {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) : ℕ → List (ℤ × ℤ) → M
-  | 0, vis => φ (lw (vis.map Prod.fst)) (lw (vis.map Prod.snd))
-  | m + 1, vis => (moves.map (fun v =>
-      if vis.headD 0 + v ∈ vis then 0 else dfs φ m ((vis.headD 0 + v) :: vis))).sum
-
-lemma ext_suffix : ∀ (vis L : List (ℤ × ℤ)), ∃ l, ext vis L = l ++ vis
-  | vis, [] => ⟨[], rfl⟩
-  | vis, v :: L => by
-    obtain ⟨l, hl⟩ := ext_suffix (_ :: vis) L
-    exact ⟨l ++ [_], by rw [ext, hl, List.append_assoc, List.singleton_append]⟩
-
-lemma dfs_eq {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) :
-    ∀ (m : ℕ) (vis : List (ℤ × ℤ)), vis.Nodup → dfs φ m vis = ((allL m).map (termV φ vis)).sum
-  | 0, vis, h => by simp [dfs, allL, termV, ext, h]
-  | m + 1, vis, h => by
-    rw [dfs, allL, sum_flatMap_map]
-    simp only [List.map_map, Function.comp_def]
-    congr 1
-    refine List.map_congr_left fun v _ => ?_
-    split_ifs with hm
-    · refine (List.sum_eq_zero fun x hx => ?_).symm
-      obtain ⟨L, _, rfl⟩ := List.mem_map.1 hx
-      obtain ⟨l, hl⟩ := ext_suffix (_ :: vis) L
-      refine if_neg fun hn => ?_
-      rw [ext, hl] at hn
-      exact (List.nodup_cons.1 (List.nodup_append.1 hn).2.1).1 hm
-    · exact dfs_eq φ m _ (List.nodup_cons.2 ⟨hm, h⟩)
-
-lemma ext_cons : ∀ (p : ℤ × ℤ) (vis L : List (ℤ × ℤ)),
-    ext (p :: vis) L = (walkFrom p L).reverse ++ vis
-  | p, vis, [] => by simp [ext, walkFrom]
-  | p, vis, v :: L => by
-    rw [ext, List.headD_cons, ext_cons (p + v) (p :: vis) L, walkFrom, List.reverse_cons,
-      List.append_assoc]
-    rfl
+lemma eq_raw (φ : ℕ → ℕ → M) (n : ℕ) (v : List Point) :
+    raw φ n v = if v.Nodup then dfs φ n v else 0 := by
+  induction n generalizing v with
+  | zero => simp [raw,visit,dfs]
+  | succ n ih =>
+    rw [raw,← each_eq,dfs]
+    have next (f : Point → M) : (moves.map f).sum = ∑ d ∈ moves.toFinset, f d := by
+      rw [each_eq]; simp [each,moves]; abel
+    rw [next]
+    by_cases h : v.Nodup
+    · simp only [h,↓reduceIte]
+      exact sum_congr rfl fun d _ => by rw [ih]; simp [h]
+    · simp [ih,h]
 
 lemma lw_map_reverse (f : ℤ × ℤ → ℤ) (l : List (ℤ × ℤ)) : lw (l.reverse.map f) = lw (l.map f) := by
   simp only [lw, List.map_reverse, (List.reverse_perm _).foldr_eq]
 
-lemma term_eq_termV {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) (L : List (ℤ × ℤ)) :
-    term φ L = termV φ [0] L := by
-  unfold term termV
-  rw [ext_cons, List.append_nil, lw_map_reverse, lw_map_reverse]
-  simp only [List.nodup_reverse]
+lemma flip_visit (φ : ℕ → ℕ → M) (v : List Point) :
+    visit φ v.reverse = visit φ v := by
+  simp only [visit,List.nodup_reverse,lw_map_reverse]
 
-lemma sum_term_dfs {M : Type*} [AddCommMonoid M] (φ : ℕ → ℕ → M) (m : ℕ) :
-    ((allL m).map (term φ)).sum = dfs φ m [0] := by
-  rw [dfs_eq φ m [0] (List.nodup_singleton _)]
-  congr 1
-  exact List.map_congr_left (fun L _ => term_eq_termV φ L)
-
-/-! The statistics needed, a few at a time in one pass over the walks each: the count,
-the sums of w + h and w h, the number of walks wider than the bound, and the small values. -/
+lemma eval (φ : ℕ → ℕ → M) :
+    ∑ D ∈ SA, φ (wX D) (wY D) = dfs φ 6 [0] := by
+  have v (D : Fin 6 → Point) :
+      (if Function.Injective (pre D) then φ (wX D) (wY D) else 0) =
+      visit φ (List.ofFn (pre D)) := by
+    unfold visit wX wY
+    rw [List.map_ofFn,List.map_ofFn, width_eq _ (by simp [pre,preN]),width_eq _ (by simp [pre,preN])]
+    simp only [List.nodup_ofFn]
+    rfl
+  rw [SA,sum_filter]
+  simp only [v,sum_pi_succ,sum_pi_zero,each_eq]
+  have a := eq_raw φ 6 [0]
+  rw [if_pos (List.nodup_singleton _)] at a
+  rw [← a]
+  simp only [raw,List.headD_cons]
+  iterate 6
+    apply congrArg each
+    funext
+  rw [← flip_visit]
+  simp [pre,preN,List.ofFn_succ]
+  rfl
 
 def stat0 (w h : ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ :=
   (1, w + h, w * h, if 6 < w ∨ 6 < h then 1 else 0, (1 - w) * (1 - h), 0)
 
 lemma stats0 : ∑ D ∈ SA, stat0 (wX D) (wY D) =
     (2516, 15980, 24408, 0, 0, 0) := by
-  rw [sa_sum_list, sum_term_dfs]
+  rw [eval]
   decide +kernel
 
 def stat1 (w h : ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ :=
@@ -328,12 +256,12 @@ def stat1 (w h : ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ :=
 
 lemma stats1 : ∑ D ∈ SA, stat1 (wX D) (wY D) =
     (0, 78, 1708, 7666, 0) := by
-  rw [sa_sum_list, sum_term_dfs]
+  rw [eval]
   decide +kernel
 
 lemma sa_card : SA.card = 2516 := by
   have h := congrArg (fun p => p.1) stats0
-  simp only [Prod.fst_sum, Prod.snd_sum, stat0] at h
+  simp only [Prod.fst_sum, stat0] at h
   rw [Finset.card_eq_sum_ones]
   exact h
 
@@ -374,117 +302,34 @@ theorem quadratic (n : ℕ) (hn : 6 ≤ n) : (a n : ℤ) = 2516 * n ^ 2 - 15980 
   rw [h1, h2]
   simp
 
-/-- The values below the quadratic range, computed in the kernel. -/
-lemma a_list (n : ℕ) : a n = ((allL 6).map (term (fun w h => (n - w) * (n - h)))).sum := by
-  rw [a_formula']
-  exact sa_sum_list (fun w h => (n - w) * (n - h))
+lemma vals : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 78 ∧ a 4 = 1708 ∧ a 5 = 7666 := by
+  simp only [a_formula']
+  refine ⟨by simp,?_,?_,?_,?_,?_⟩
+  · simpa only [stat0,Prod.fst_sum,Prod.snd_sum] using congrArg (fun p => p.2.2.2.2.1) stats0
+  · simpa only [stat1,Prod.fst_sum] using congrArg (fun p => p.1) stats1
+  · simpa only [stat1,Prod.fst_sum,Prod.snd_sum] using congrArg (fun p => p.2.1) stats1
+  · simpa only [stat1,Prod.fst_sum,Prod.snd_sum] using congrArg (fun p => p.2.2.1) stats1
+  · simpa only [stat1,Prod.fst_sum,Prod.snd_sum] using congrArg (fun p => p.2.2.2.1) stats1
 
-lemma small1 : a 1 = 0 := by
-  have h := congrArg (fun p => p.2.2.2.2.1) stats0
-  simp only [Prod.fst_sum, Prod.snd_sum, stat0] at h
-  rw [a_formula']
-  exact h
-
-lemma small2 : a 2 = 0 := by
-  have h := congrArg (fun p => p.1) stats1
-  simp only [Prod.fst_sum, Prod.snd_sum, stat1] at h
-  rw [a_formula']
-  exact h
-
-lemma small3 : a 3 = 78 := by
-  have h := congrArg (fun p => p.2.1) stats1
-  simp only [Prod.fst_sum, Prod.snd_sum, stat1] at h
-  rw [a_formula']
-  exact h
-
-lemma small4 : a 4 = 1708 := by
-  have h := congrArg (fun p => p.2.2.1) stats1
-  simp only [Prod.fst_sum, Prod.snd_sum, stat1] at h
-  rw [a_formula']
-  exact h
-
-lemma small5 : a 5 = 7666 := by
-  have h := congrArg (fun p => p.2.2.2.1) stats1
-  simp only [Prod.fst_sum, Prod.snd_sum, stat1] at h
-  rw [a_formula']
-  exact h
-
-theorem small : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 78 ∧ a 4 = 1708 ∧ a 5 = 7666 :=
-  ⟨small1, small2, small3, small4, small5⟩
-
-theorem a_zero : a 0 = 0 := by
-  rw [a_formula']
-  apply Finset.sum_eq_zero
-  intro D _
-  simp
-
-theorem vals : (a 0 : ℤ) = 0 ∧ (a 1 : ℤ) = 0 ∧ (a 2 : ℤ) = 0 ∧ (a 3 : ℤ) = 78 ∧ (a 4 : ℤ) = 1708 ∧ (a 5 : ℤ) = 7666 ∧ (a 6 : ℤ) = 19104 ∧ (a 7 : ℤ) = 35832 ∧ (a 8 : ℤ) = 57592 ∧ (a 9 : ℤ) = 84384 := by
-  obtain ⟨s1, s2, s3, s4, s5⟩ := small
-  exact ⟨by rw [a_zero]; norm_num,
-    by rw [s1]; norm_num,
-    by rw [s2]; norm_num,
-    by rw [s3]; norm_num,
-    by rw [s4]; norm_num,
-    by rw [s5]; norm_num,
-    by rw [quadratic 6 (by norm_num)]; norm_num,
-    by rw [quadratic 7 (by norm_num)]; norm_num,
-    by rw [quadratic 8 (by norm_num)]; norm_num,
-    by rw [quadratic 9 (by norm_num)]; norm_num⟩
-
-/-- Hardin's empirical quadratic, for n > 5. -/
-theorem quadratic' (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 2516 * n ^ 2 - 15980 * n + 24408 := by
-  exact quadratic n (by omega)
-
-/-- Barker's recurrence, for n > 8. -/
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  rcases Nat.lt_or_ge n 9 with h | h
-  · omega
-  rw [quadratic n (by omega), quadratic (n - 1) (by omega), quadratic (n - 2) (by omega),
-    quadratic (n - 3) (by omega)]
-  push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
-    Nat.cast_sub (show 3 ≤ n by omega)]
+  simp (disch := omega) [quadratic, Nat.cast_sub]
   ring
 
 open PowerSeries in
-/-- Barker's g.f., with a(0) = 0 for the empty board. -/
+set_option maxHeartbeats 1500000 in
 theorem gf : mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 = 2 * X ^ 3 * (39 + 737 * X + 1388 * X ^ 2 + 576 * X ^ 3 - 95 * X ^ 4 - 129 * X ^ 5) := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9⟩ := vals
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have h3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-  have hD : A * (1 - X) ^ 3 = A - C 3 * (A * X ^ 1) + C 3 * (A * X ^ 2) - A * X ^ 3 := by
-    rw [h3]; ring
-  have hN : (2 * X ^ 3 * (39 + 737 * X + 1388 * X ^ 2 + 576 * X ^ 3 - 95 * X ^ 4 - 129 * X ^ 5) : PowerSeries ℤ) =
-      C 78 * X ^ 3 + C 1474 * X ^ 4 + C 2776 * X ^ 5 + C 1152 * X ^ 6 - C 190 * X ^ 7 - C 258 * X ^ 8 := by
-    simp only [map_ofNat]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, map_neg, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 10 with h | h
-  · interval_cases n <;>
-      simp only [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, coeff_C, pow_zero, Nat.zero_le, Nat.sub_zero, Nat.sub_self, if_true, if_false] <;> norm_num
-  · have hq : (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-      rw [quadratic n (by omega), quadratic (n - 1) (by omega), quadratic (n - 2) (by omega),
-        quadratic (n - 3) (by omega)]
-      push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
-        Nat.cast_sub (show 3 ≤ n by omega)]
-      ring
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show n ≠ 3 by omega, show 3 ≤ n by omega, show n - 3 ≠ 0 by omega, show n ≠ 4 by omega, show 4 ≤ n by omega, show n - 4 ≠ 0 by omega, show n ≠ 5 by omega, show 5 ≤ n by omega, show n - 5 ≠ 0 by omega, show n ≠ 6 by omega, show 6 ≤ n by omega, show n - 6 ≠ 0 by omega, show n ≠ 7 by omega, show 7 ≤ n by omega, show n - 7 ≠ 0 by omega, show n ≠ 8 by omega, show 8 ≤ n by omega, show n - 8 ≠ 0 by omega, coeff_C, if_true, if_false]
-    linear_combination hq
-
-/-- Controls: the entry's terms a(1..9). -/
-theorem controls : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 78 ∧ a 4 = 1708 ∧ a 5 = 7666 ∧ a 6 = 19104 ∧ a 7 = 35832 ∧ a 8 = 57592 ∧ a 9 = 84384 := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9⟩ := vals
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
-
-/-- Hardin's quadratic and Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = 2516 * n ^ 2 - 15980 * n + 24408) ∧
-    PowerSeries.mk (fun n => (a n : ℤ)) * (1 - PowerSeries.X) ^ 3 = 2 * PowerSeries.X ^ 3 * (39 + 737 * PowerSeries.X + 1388 * PowerSeries.X ^ 2 + 576 * PowerSeries.X ^ 3 - 95 * PowerSeries.X ^ 4 - 129 * PowerSeries.X ^ 5) ∧
-    (∀ n : ℕ, 8 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3)) :=
-  ⟨quadratic', gf, recurrence⟩
+  have v := vals
+  have t := quadratic
+  generalize a = f at v t ⊢
+  obtain ⟨v0,v1,v2,v3,v4,v5⟩ := v
+  ext (_|_|_|_|_|_|_|_|_|n) <;>
+    simp (disch := omega) [v0,v1,v2,v3,v4,v5,t,pow_succ,mul_sub,sub_mul,add_mul,mul_add,← mul_assoc,
+        coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℤ →+* _),-eq_intCast]
+  ring
 
 end OMA.S_oeis_a187590
 
+open OMA.S_oeis_a187590 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187590.main :=
-  OMA.S_oeis_a187590.conjecture
+  ⟨quadratic, gf, recurrence⟩

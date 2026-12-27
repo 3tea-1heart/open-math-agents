@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_455844
 open Nat OMA.S_mo_455844
-theorem OMA.solution : type_of% @OMA.S_mo_455844.main := fun n hn => by
+theorem OMA.solution : type_of% @OMA.S_mo_455844.main := by
+  intro n hn
   have z : blue 0 = 0 := rfl
   have A b x : blue (bit b x) = blue x ^^^ bit b (blue x) := by
     unfold blue; rw [binaryRec_eq b x (.inl rfl)]; simp [bit_val, add_comm]
@@ -26,30 +27,27 @@ theorem OMA.solution : type_of% @OMA.S_mo_455844.main := fun n hn => by
     induction k with
     | zero => decide
     | succ k ih =>
-      conv_lhs => rw [E, A]
-      rw [show 2 ^ (k + 1) - 1 = bit true (2 ^ k - 1) by
+      rw [E,A,← E,show 2 ^ (k + 1) - 1 = bit true (2 ^ k - 1) by
         rw [pow_succ, bit_val]; have := Nat.two_pow_pos k; simp; omega, A, ih, xor_bit]; rfl
   have G k r (h : r < 2 ^ k) : 2 ^ k ^^^ r = 2 ^ k + r := by
-    induction k generalizing r with
-    | zero => simp [show r = 0 by omega]
-    | succ k ih =>
-      cases r using bitCasesOn with
-      | bit b r => rw [E, xor_bit, ih r (by rw [pow_succ, bit_val] at h; omega)]; simp [bit_val]; omega
+    simpa [xor_div_two_pow,xor_mod_two_pow,div_eq_of_lt h,mod_eq_of_lt h,Nat.div_self (Nat.two_pow_pos k)] using
+      (div_add_mod (2^k ^^^ r) (2^k)).symm
   let k := n.log2
   let f := 2 ^ k
-  have p := Nat.two_pow_pos k
   have a : f ≤ n := log2_self_le (by omega)
-  have b : n < f * 2 := pow_succ 2 k ▸ lt_log2_self
-  have c : f ≤ blue n := by by_contra! h; exact not_lt_of_ge a (by simpa [C] using D k _ h)
+  have b : n < 2^(k+1) := lt_log2_self
+  have h := D _ _ b
+  rw [pow_succ] at b h
+  have c : f ≤ blue n := by by_contra! l; have := D k _ l; rw [C] at this; omega
   have H x (u : f ≤ x) (v : x < f * 2) : f ^^^ x = x - f := by
-    conv_lhs => rw [show x = f + (x - f) by omega]
-    rw [← G k _ (by omega), xor_xor_cancel_left]
-  have t := H _ c (pow_succ 2 k ▸ D _ _ (pow_succ 2 k ▸ b))
+    conv_lhs => rw [show x = f + (x-f) by omega]
+    rw [← G k _ (by omega),xor_xor_cancel_left]
+  have t := H _ c h
   have gF x (u : leadingPower x = f) : g x = f + (blue f ^^^ x) := by
-    simp only [g, u]; rw [show f = 2 ^ k from rfl, F]
+    unfold g; rw [u]; unfold f; rw [F]
     cases x using bitCasesOn with
     | bit e m => rw [xor_bit, bit_div_two, mod_two_of_bodd, bodd_bit, bit_val]; cases e <;> simp [add_comm]
-  change blue n = blue (g n - f) + f ∧ blue n = g (blue (n - f) + f)
+  rw [show leadingPower n=f from rfl]
   refine ⟨by rw [gF n rfl, Nat.add_sub_cancel_left, B, C, t]; omega, ?_⟩
   let y := blue (n - f) + f
   have u : blue (n - f) < f := D k _ (by omega)
