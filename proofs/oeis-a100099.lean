@@ -1,31 +1,28 @@
 import OMAStatements.S_oeis_a100099
-import Mathlib
+
 open PowerSeries OMA.S_oeis_a100099
-
-noncomputable abbrev D := d⁄dX ℚ
-
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  rw [← map_ofNat C n, derivative_C]
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
-    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
-  rw [q]; simp; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a100099.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
-    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
-      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
-    ring
+    rw [S, ← subst_pow u, sq, ← binomialSeries_add,
+      show (1 / 2 + 1 / 2 : ℚ) = (1 : ℕ) by norm_num, binomialSeries_nat]
+    simp [← coe_substAlgHom u, substAlgHom_X]
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := (1 - 4 * X ^ 2 + (-1 + 4 * X) * S) * (4 - 10 * X - 16 * X ^ 2 + 40 * X ^ 3)⁻¹ with e
-  have q : C 8 * D A - C 52 * D A * X + C 48 * D A * X ^ 2 + C 208 * D A * X ^ 3 - C 320 * D A * X ^ 4 + C 12 * A - C 32 * A * X + C 160 * A * X ^ 2 - C 320 * A * X ^ 3 =
-      C 8 - C 8 * X := mul_left_cancel₀ (a := (-1 + 4 * X ^ 2 : ℚ⟦X⟧)) (fun z => by have := congrArg constantCoeff z; simp [map_ofNat] at this) (by
-    have h := o S (-1 + 4 * X) (A * (4 - 10 * X - 16 * X ^ 2 + 40 * X ^ 3) - (1 - 4 * X ^ 2)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
-    simp [s, R, d] at h
-    simp only [map_ofNat, map_one]
-    linear_combination h)
-  have c := congrArg (coeff (k + 3)) q
-  rcases k with _ | k <;> simp [coeff_mul_X_pow', coeff_derivative] at c ⊢ <;> linear_combination 1 / 4 * c
+  generalize e : (_ * _⁻¹ : ℚ⟦X⟧) = A
+  have g := (PowerSeries.eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 e.symm
+  have d := congrArg (d⁄dX ℚ) g
+  have t := congrArg (d⁄dX ℚ) s
+  simp [R, ← map_ofNat C] at d t
+  simp only [map_ofNat] at d t
+  unfold R at s
+  have h : d⁄dX ℚ A*(8-52*X+48*X^2+208*X^3-320*X^4) + A*(12-32*X+160*X^2-320*X^3) = 8-8*X := by
+    apply mul_left_cancel₀ (show (-1+4*X^2 : ℚ⟦X⟧) ≠ 0 from fun z => by simpa using congrArg constantCoeff z)
+    linear_combination 2*(1-4*X^2)*(-1+4*X)*d - (2*(1-4*X^2)*(4)+(-1+4*X)*(-8*X))*g +
+      (-1+4*X)^2*(S*t-2*d⁄dX ℚ S*s)
+  have h := congrArg (coeff (k+3)) h
+  rcases k with _|k <;>
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat C] at h ⊢ <;>
+  linarith

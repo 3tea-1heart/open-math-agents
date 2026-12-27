@@ -25,17 +25,14 @@ lemma Z_card (n : ℕ) : (Z n).card = 2 * n + 1 := by
 
 lemma key (n : ℕ) (hn : 1 < n) (a b c d : ℕ) :
     ((a : ℤ) * d - b * c = n * (a * d + b * c)) ↔ (a * d = 0 ∧ b * c = 0) := by
+  zify at hn ⊢
   constructor
   · intro h
-    have hX : (0 : ℤ) ≤ a * d := by positivity
-    have hY : (0 : ℤ) ≤ b * c := by positivity
-    have hn' : (2 : ℤ) ≤ n := by exact_mod_cast hn
-    have : (a : ℤ) * d = 0 ∧ (b : ℤ) * c = 0 := by
-      constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr hn') hX, mul_nonneg (sub_nonneg.mpr hn') hY]
-    exact_mod_cast this
-  · rintro ⟨h1, h2⟩
-    simp only [← Nat.cast_mul, h1, h2]
-    simp
+    have x : (0 : ℤ) ≤ a * d := by positivity
+    have y : (0 : ℤ) ≤ b * c := by positivity
+    constructor <;> nlinarith [mul_nonneg (show (0 : ℤ) ≤ n - 2 by omega) (add_nonneg x y)]
+  · rintro ⟨x, y⟩
+    simp [x, y]
 
 lemma a_eq (n : ℕ) (hn : 1 < n) : OMA.S_oeis_a280321.a n = (Z n ×ˢ Z n).card := by
   unfold OMA.S_oeis_a280321.a

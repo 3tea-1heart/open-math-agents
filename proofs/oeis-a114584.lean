@@ -1,31 +1,26 @@
 import OMAStatements.S_oeis_a114584
-import Mathlib
+
 open PowerSeries OMA.S_oeis_a114584
-
-noncomputable abbrev D := d⁄dX ℚ
-
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  rw [← map_ofNat C n, derivative_C]
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
-    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
-  rw [q]; simp; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a114584.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
-    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
-      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
-    ring
+    rw [S, ← subst_pow u, sq, ← binomialSeries_add,
+      show (1 / 2 + 1 / 2 : ℚ) = (1 : ℕ) by norm_num, binomialSeries_nat]
+    simp [← coe_substAlgHom u, substAlgHom_X]
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := (1 - X + X ^ 3 - S) * (2)⁻¹ with e
-  have q : -C 4 * D A - C 4 * D A * X + C 36 * D A * X ^ 2 + C 28 * D A * X ^ 3 - C 16 * D A * X ^ 4 + C 24 * D A * X ^ 5 - C 4 * D A * X ^ 6 - C 12 * D A * X ^ 7 - C 4 * A - C 24 * A * X - C 24 * A * X ^ 2 + C 20 * A * X ^ 3 - C 48 * A * X ^ 4 + C 12 * A * X ^ 5 + C 36 * A * X ^ 6 =
-      -C 8 * X - C 24 * X ^ 2 + C 16 * X ^ 4 + C 48 * X ^ 5 := by
-    have h := o S (-1) (A * (2) - (1 - X + X ^ 3)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
-    simp [s, R, d, map_ofNat] at h ⊢
-    linear_combination (1 + 3 * X) * h
-  have c := congrArg (coeff (k + 8)) q
-  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
-  linear_combination -1 / 4 * c
+  generalize e : (_ * _⁻¹ : ℚ⟦X⟧) = A
+  have g := (PowerSeries.eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 e.symm
+  have d := congrArg (d⁄dX ℚ) g
+  have t := congrArg (d⁄dX ℚ) s
+  simp [R, ← map_ofNat C] at d t
+  simp only [map_ofNat] at d t
+  unfold R at s
+  have h : d⁄dX ℚ A*(-4-4*X+36*X^2+28*X^3-16*X^4+24*X^5-4*X^6-12*X^7) + A*(-4-24*X-24*X^2+20*X^3-48*X^4+12*X^5+36*X^6) = -8*X-24*X^2+16*X^4+48*X^5 := by
+    linear_combination (1+3*X)*(-2*(1-2*X-3*X^2+2*X^3-2*X^4+X^6)*d + (-2-6*X+6*X^2-8*X^3+6*X^5)*g + (S*t-2*d⁄dX ℚ S*s))
+  have h := congrArg (coeff (k+8)) h
+  rcases k with _|k <;>
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat C] at h ⊢ <;>
+  linarith
