@@ -249,6 +249,7 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
         retry_first, retry_blocked = batch_candidates(out, Path(__file__).resolve().parents[1], now, open_heads)
         first = {**first, **retry_first}
     found, given_up, heavy, large, due, first_turn = [], [], [], [], [], []
+    why_given = dict.fromkeys(("fault", "no verdict", "other"), 0)
     waiting.clear()
     remembered = remembered_empty(out, now) if empty_on() else {}
     skipped_empty = 0
@@ -287,6 +288,8 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
                 continue
             if times >= TIMES and key not in retry_first and now - last < DAY:
                 given_up.append(key[0])
+                # (what the census knows of its last try: a fault of ours, no verdict at all, or an older verdict)
+                why_given["fault" if when >= last and mark == "fault" else "no verdict" if when < last else "other"] += 1
                 waiting[key] = "taken with no verdict", times, last + DAY
                 continue
         elif key in first:
@@ -302,6 +305,9 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
                   for numbers, why in ((given_up, f"taken {TIMES} times or more with no verdict, tried once a day only"),
                                        (heavy, "wait for a checker with more memory"),
                                        (large, "large, to check alone")) if numbers]
+    if given_up:
+        summary.append(f"of the {len(given_up)} tried once a day, last mark after their last try: {why_given['fault']} a fault "
+                       f"of ours, {why_given['no verdict']} no verdict at all, {why_given['other']} other")
     for line in summary:
         log(line[:400])
     stale = [key for key in first if key not in open_heads]
