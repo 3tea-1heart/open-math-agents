@@ -38,7 +38,7 @@ export const chemProvedOne = (id: string): Promise<Proved> => orNone(async () =>
 /** The same for its page, from the last copy whatever its age up to 6 h, with its date. */
 export async function chemProvedOneKept(id: string): Promise<Kept> {
   let at: number | null = null, unread = true;
-  const proved = await orNone(async () => { const rows = await getSolvedWhere((p) => p === id, true); at = solvedAsOf(rows); unread = !rows; if (rows?.length) return new Set([id]); const by = await provedOnMain(id); if (by === undefined) unread = true; return new Set(by === id ? [id] : []); });
+  const proved = await orNone(async () => { const rows = await getSolvedWhere((p) => p === id, true); at = solvedAsOf(rows); if (rows?.length) { unread = false; return new Set([id]); } const by = await provedOnMain(id); unread = !rows || by === undefined; return new Set(by === id ? [id] : []); });
   return { proved, at, unread };
 }
 /** What a JSON answer adds: the date of the copy when it is over 5 minutes old, as /api/solved, and that the proofs could not be read. */

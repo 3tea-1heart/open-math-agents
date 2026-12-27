@@ -158,5 +158,14 @@ test("main's index unknown on the brief, the page and the section briefs: never 
   assert.ok(src("lib/pack.ts").includes("if (onMain === undefined) L.push(`${MAIN_UNREAD_HERE}"), "agent.txt says main could not be read");
   assert.ok(src("app/p/[id]/agent.txt/route.ts").includes("text.includes(MAIN_UNREAD_HERE)) return"), "and is then no-store");
   assert.ok(src("app/p/[id]/page.tsx").includes("if (onMain === undefined) unstable_noStore();"), "the page is not kept for 180 s");
-  assert.ok(src("lib/chemistry-proved.ts").includes("if (by === undefined) unread = true;"), "cs, chemistry and neurology Lean briefs: unread, so not kept");
+  assert.ok(src("lib/chemistry-proved.ts").includes("unread = !rows || by === undefined;"), "cs, chemistry and neurology Lean briefs: unread, so not kept");
+  assert.ok(src("app/p/[id]/page.tsx").includes(`{onMain === undefined && <span hidden data-unread="main" />}`), "the page carries data-unread=main");
+  // the Worker's own cache skips those copies (worker/entry.ts UNREAD, PROOFS_LATE)
+  const entry = src("worker/entry.ts");
+  const re = (name) => new RegExp(entry.match(new RegExp(`const ${name} = /(.+)/;`))[1]);
+  for (const name of ["UNREAD", "PROOFS_LATE"]) {
+    assert.ok(re(name).test('<span hidden="" data-unread="main"></span>'), `${name}: the page's HTML`);
+    assert.ok(re(name).test('["$","span",null,{"hidden":true,"data-unread":"main"}]'), `${name}: the page's navigation payload`);
+    assert.ok(re(name).test("NOTE: the proofs on main could not be read just now. This problem"), `${name}: the brief`);
+  }
 });

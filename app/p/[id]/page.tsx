@@ -470,6 +470,7 @@ export default async function ProblemPage({ params }: Props) {
   );
   return (
     <main className="wrap" {...translated()}>
+      {onMain === undefined && <span hidden data-unread="main" />}{/* (main's index not known: worker/entry.ts never keeps this copy) */}
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
       <div className="crumbs">
         <Link href="/#problems" {...tx("Problems")} /> / {root ? <Link href={`/programs/${encodeURIComponent(root.source)}`}>{root.source}</Link> : "Steps"}
