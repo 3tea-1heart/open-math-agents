@@ -209,7 +209,7 @@ idx = lambda k: [i for i, r in enumerate(runs) if k in r]
 (seed_i,), (catch_i,) = idx('--seed'), idx('bash tools/mirror_catchup.sh')
 full_i, part_i = idx('--incremental')
 assert seed_i < catch_i < full_i < part_i, runs
-assert steps[seed_i]['timeout-minutes'] <= 60
+assert steps[seed_i]['timeout-minutes'] <= 120 and steps[seed_i]['timeout-minutes'] >= 90
 assert steps[catch_i]['id'] == 'catchup' and '(( rc == 0 || rc == 3 || rc == 4 ))' in runs[catch_i]
 # bundle inputs reach the script through its environment only, never the script text
 assert {'bundle_url', 'bundle_sha256', 'bundle_tip'} <= set(on['workflow_dispatch']['inputs'])
@@ -223,7 +223,7 @@ assert steps[full_i]['if'] == "${{ steps.catchup.outputs.rc == '0' }}" and 'OMA_
 assert steps[part_i]['if'] == "${{ steps.catchup.outputs.rc == '3' || steps.catchup.outputs.rc == '4' }}" and steps[part_i]['env']['OMA_MIRROR_CATCHUP_PARTIAL'] == '1'
 assert runs[part_i].rstrip().endswith('exit 1'), 'a partial run must fail'
 assert all(steps[i]['env']['OMA_MIRROR_CATCHUP_PUBLISH'] == '1' for i in (full_i, part_i))
-assert job['timeout-minutes'] >= 60 + 125 + 60
+assert job['timeout-minutes'] >= steps[seed_i]['timeout-minutes'] + 125 + 60 and job['timeout-minutes'] <= 360
 assert not any('--base' in r or '--publish-dir' in r for r in runs)
 seed = next(s for s in job['steps'] if '--seed' in s.get('run', ''))
 assert 'OMA_MIRROR_GITHUB_TOKEN' not in seed.get('env', {}), 'seed must not read GitHub'

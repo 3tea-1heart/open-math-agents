@@ -39,7 +39,7 @@ jobs:
   catchup:
     if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330   # seed 120 + catch-up 125 + publish (the 360 cap of hosted runners)
     env:
       GIT_TERMINAL_PROMPT: '0'
     steps:
@@ -88,7 +88,7 @@ jobs:
           (( most >= 36 * 1024 * 1024 )) || { echo "mirror catch-up: at most $(( most / 1048576 )) GiB free, under 36 GiB; stopping before any download" >&2; exit 1; }
           echo "OMA_MIRROR_STATE=$best/mirror-catchup-state" >> "$GITHUB_ENV"; echo "state on $best ($(( most / 1048576 )) GiB free)"
       - name: Seed from the published base and chain (R2 only, no GitHub)
-        timeout-minutes: 60
+        timeout-minutes: 120   # the 12 GB base: 3,467 s on 27 Dec, too close to 60
         env:
           OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
           OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
