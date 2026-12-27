@@ -1,4 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { outcomeOf } from "@/lib/outcome";
 import { rowMarks } from "@/lib/rowmarks";
 import Title from "@/components/Title";
@@ -62,7 +63,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, solvedIds(stats.solved));
+  const counted = tally(PROBLEMS, await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -100,7 +101,8 @@ export default async function Home() {
   // (the last copies the minute job made: said when they are over ten minutes old)
   const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
-  const solved = solvedIds(stats.solved);
+  // (and settled on main with no credit row yet, display only, as /board and /programs: lib/onmain-core.ts; main unknown: as before)
+  const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);

@@ -58,6 +58,13 @@ function d1(db) {   // as tests/mainindex.test.mjs
   return { prepare: (sql) => mk(sql, []), async batch(stmts) { db.exec("BEGIN"); try { const out = stmts.map((s) => s._run()); db.exec("COMMIT"); return out; } catch (e) { db.exec("ROLLBACK"); throw e; } } };
 }
 
+test("the home page: its lists, its counts and its title leave out what is settled on main without a credit row yet", () => {
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /const solved = await solvedWithMain\(solvedIds\(stats\.solved\)\);/);
+  assert.match(page, /tally\(PROBLEMS, await solvedWithMain\(solvedIds\(stats\.solved\)\)\)/);
+  assert.equal(page.split("solvedIds(stats.solved)").length - 1, 2, "no list from the credit rows alone");
+});
+
 test("mainProofIds (the lists) and mainSnapshot on an id's own paths (its page and brief): every proof id of the usable index (problems and steps, not statements); null when stale or unread", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
