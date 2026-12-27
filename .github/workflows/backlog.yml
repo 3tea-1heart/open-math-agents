@@ -91,6 +91,10 @@ jobs:
           # operator, 20 Dec: the site lanes' key stays for the lanes); empty -> the hz1 check is skipped (as off).
           # Gateway: variable LEANFAST_MERGER_URL, else LEANFAST_URL (docs/checking-boxes.md: LTS_MERGER_KEY must be that
           # box's own lts-merger-1).
+          # The early push turn (tools/git_merge.sh shared_turn_ready): a group of at least this many requests may push at the
+          # previous push's start + gap; smaller ones wait for its end + gap. 36 dates from 54 slots (12 Dec); with 33-34
+          # slots no group reaches it, so every turn is the late one (27 Dec). Unset: 36, as before.
+          MERGER_EARLY_MIN_GROUP: ${{ vars.MERGER_EARLY_MIN_GROUP || '36' }}
           MERGER_CHECK: ${{ vars.MERGER_CHECK }}
           LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
           MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
