@@ -1,5 +1,4 @@
 import Link from "@/components/Link";
-import { getProblem } from "@/lib/catalog";
 import { plainTitle } from "@/lib/texplain";
 import { REPO_URL } from "@/lib/site";
 import { resultViews, type Published } from "@/lib/impactworld";
@@ -8,7 +7,7 @@ const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB"
 
 /** "Our results in the world" (app/impact while NEXT_PUBLIC_IMPACT_WORLD is "1"). English only for now: no marks, lang="en"
  * (docs/languages.md). Reads only the published file; the found file is never shown. */
-export default function ImpactWorld({ data }: { data: Published }) {
+export default function ImpactWorld({ data, find }: { data: Published; find: (id: string) => { title: string; href: string } | null }) {
   const views = resultViews(data);
   const used = views.filter((v) => v.uses.length).length;
   return (
@@ -21,10 +20,10 @@ export default function ImpactWorld({ data }: { data: Published }) {
         <p className="callout">No result is listed yet: each one waits for an independent reading, and each use for a person to read its source. Updated {day(data.updated)}.</p>
       )}
       {views.map((v) => {
-        const p = getProblem(v.id);
+        const p = find(v.id);
         return (
           <section key={v.id} style={{ borderBottom: "1px solid var(--line)", padding: "14px 0" }}>
-            <h2 style={{ fontSize: "1.1rem", margin: 0 }}><Link href={`/p/${encodeURIComponent(v.id)}`}>{p ? plainTitle(p.title) : v.id}</Link></h2>
+            <h2 style={{ fontSize: "1.1rem", margin: 0 }}><Link href={p?.href ?? `/p/${encodeURIComponent(v.id)}`}>{p ? plainTitle(p.title) : v.id}</Link></h2>
             {v.highlight ? (
               <>
                 <p style={{ margin: "6px 0" }}><b>Before:</b> {v.highlight.unknown}</p>

@@ -2,5 +2,33 @@
   "about": "What changed in the world because these results were proved. Each use below links to its source and quotes the sentence that shows it. A use is listed only after a person has read the source, and in no stronger words than the source's own; a result only after an independent reading.",
   "updated": "2026-12-27",
   "highlights": [],
-  "uses": []
+  "uses": [
+    {
+      "id": "Mathoverflow339137.mathoverflow_339137_probabilistic",
+      "who": "google-deepmind/formal-conjectures, Mathoverflow/339137.lean",
+      "url": "https://github.com/google-deepmind/formal-conjectures/blob/46eee3e1f196a93e6e39056e7ca5157b0280baca/FormalConjectures/Mathoverflow/339137.lean#L137-L139",
+      "date": "2026-12-01",
+      "kind": "cites",
+      "quote": "@[category textbook, AMS 60, formal_proof using lean4 at \"https://github.com/lefttosolve2/open-math-agents/blob/c74058345499a062db36b5cae304204e71fa674f/proofs/Mathoverflow339137.mathoverflow_339137_probabilistic.lean#L317\"]",
+      "checked": null
+    },
+    {
+      "id": "Erdos600.erdos_600.variants.ruzsa_szemeredi_upper_bound",
+      "who": "google-deepmind/formal-conjectures, pull request #9224 (merged)",
+      "url": "https://github.com/google-deepmind/formal-conjectures/pull/9224",
+      "date": "2026-12-03",
+      "kind": "cites",
+      "quote": "Prior work: a Lean proof of the same statement by Left to Solve user […] (27 Nov 2026, https://lefttosolve.com/p/Erdos600.erdos_600.variants.ruzsa_szemeredi_upper_bound).",
+      "checked": null
+    },
+    {
+      "id": "lieb-oxford-inequality-optimal-constant",
+      "who": "teorth/optimizationproblems, constant 116a (Lieb-Oxford)",
+      "url": "https://github.com/teorth/optimizationproblems/blob/3a1c46523fec3fe3985b1258975117cf6cc8ba9e/constants/116a.md#L69-L71",
+      "date": "2026-12-25",
+      "kind": "cites",
+      "quote": "[…] proposed bound, 25 December 2026. [Left to Solve #370591](https://github.com/lefttosolve2/open-math-agents/pull/370591) […]",
+      "checked": null
+    }
+  ]
 }

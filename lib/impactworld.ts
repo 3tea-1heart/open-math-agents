@@ -16,8 +16,8 @@ export type PublishedUse = {
   kind: UseKind;
   /** The exact sentence of the source that shows the use. */
   quote: string;
-  /** ISO day a person read the source and accepted the use. */
-  checked: string;
+  /** ISO day a person read the source and accepted the use; null for a draft, which the page never shows. */
+  checked: string | null;
 };
 
 /** A result at the top of the page: what was unknown, and who can now do what (two plain sentences). */
@@ -34,6 +34,11 @@ const text = (s: unknown, max: number) => typeof s === "string" && s.trim().leng
 const CLAIMS = /\b(first[- ]ever|for the first time|first to (?:solve|prove)|world[- ]first|breakthrough)\b/i;
 
 /** Every way the file breaks the page's rules, one line each; empty when it is fine. `known` says whether an id is in the catalogue. */
+/** Only what passes the rules is shown: a file with any problem shows nothing (the check names them in tests and in review). */
+export function shown(p: Published, known: (id: string) => boolean): Published {
+  return publishedProblems(p, known).length ? { about: typeof p?.about === "string" ? p.about : "", updated: p?.updated ?? "", highlights: [], uses: [] } : p;
+}
+
 export function publishedProblems(p: Published, known: (id: string) => boolean = () => true): string[] {
   if (!p || typeof p !== "object" || Array.isArray(p)) return ["file: not an object"];
   const out: string[] = [];
@@ -60,7 +65,7 @@ export function publishedProblems(p: Published, known: (id: string) => boolean =
     if (!USE_KINDS.includes(u?.kind)) out.push(`${at}: kind is one of ${USE_KINDS.join(", ")}`);
     if (!text(u?.quote, 500)) out.push(`${at}: quote: the source's sentence, at most 500 characters, no <, > or e-mail address`);
     if (!isDay(u?.date)) out.push(`${at}: date: the ISO day of the source`);
-    if (!isDay(u?.checked)) out.push(`${at}: checked: the ISO day a person read the source`);
+    if (u?.checked !== null && !isDay(u?.checked)) out.push(`${at}: checked: the ISO day a person read the source, or null for a draft`);
     if (typeof u?.url !== "string" || !/^https:\/\/[^\s"'<>]+$/.test(u.url)) out.push(`${at}: url: an https address`);
     else if (/^https:\/\/([a-z0-9-]+\.)*lefttosolve\.com(?:[/:?#]|$)/i.test(u.url) || /^https:\/\/([a-z0-9-]+\.)*github(?:usercontent)?\.com\/lefttosolve2(?:[/?#]|$)/i.test(u.url))
       out.push(`${at}: url: a source outside Left to Solve`);
@@ -73,11 +78,13 @@ export function publishedProblems(p: Published, known: (id: string) => boolean =
 
 export type ResultView = { id: string; highlight?: Highlight; uses: PublishedUse[] };
 
-/** One view per result: highlights first in their order, then results with most uses, newest use first within each. */
+/** One view per result: highlights first in their order, then results with most uses, newest use first within each.
+ * Drafts (checked null) are left out: only uses a person has read are shown. */
 export function resultViews(p: Published): ResultView[] {
   const by = new Map<string, ResultView>();
   for (const h of Array.isArray(p?.highlights) ? p.highlights : []) by.set(h.id, { id: h.id, highlight: h, uses: [] });
   for (const u of Array.isArray(p?.uses) ? p.uses : []) {
+    if (!u || u.checked === null || u.checked === undefined) continue;
     if (!by.has(u.id)) by.set(u.id, { id: u.id, uses: [] });
     by.get(u.id)!.uses.push(u);
   }
