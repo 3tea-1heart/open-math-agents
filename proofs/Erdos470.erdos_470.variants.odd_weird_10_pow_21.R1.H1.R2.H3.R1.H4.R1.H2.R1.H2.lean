@@ -6038,26 +6038,87 @@ private theorem endExponents {fs : Coordinates} {q E P r : ℕ}
 
 private abbrev p473 : Coordinates := [(3,2)]
 
+private abbrev p347 : Coordinates := [(3,1),(7,5)]
+private abbrev p348 : Coordinates := [(3,1),(7,6)]
+private abbrev p349 : Coordinates := [(3,1),(7,7)]
+private abbrev p350 : Coordinates := [(3,1),(7,8)]
+private abbrev p351 : Coordinates := [(3,1),(7,9)]
+private abbrev p352 : Coordinates := [(3,1),(7,10)]
+private abbrev p353 : Coordinates := [(3,1),(7,11)]
+private abbrev p354 : Coordinates := [(3,1),(7,12)]
+private abbrev p355 : Coordinates := [(3,1),(7,13)]
+private abbrev p356 : Coordinates := [(3,1),(7,14)]
+private abbrev p357 : Coordinates := [(3,1)]
+private abbrev p448 : Coordinates := [(3,2),(7,1)]
+private abbrev p449 : Coordinates := [(3,2),(7,1),(11,1)]
+private abbrev p450 : Coordinates := [(3,2),(7,1),(11,2)]
+private abbrev p451 : Coordinates := [(3,2),(7,1),(11,3)]
+private abbrev p452 : Coordinates := [(3,2),(7,1),(11,4)]
+private abbrev p453 : Coordinates := [(3,2),(7,1),(11,5)]
+private abbrev p454 : Coordinates := [(3,2),(7,1),(11,6)]
+private abbrev p455 : Coordinates := [(3,2),(7,1),(11,7)]
+private abbrev p456 : Coordinates := [(3,2),(7,1),(11,8)]
+private abbrev p457 : Coordinates := [(3,2),(7,1),(11,9)]
+private abbrev p458 : Coordinates := [(3,2),(7,1),(11,10)]
+private abbrev p459 : Coordinates := [(3,2),(7,1),(11,11)]
+private abbrev p460 : Coordinates := [(3,2),(7,2)]
+private abbrev p461 : Coordinates := [(3,2),(7,3)]
+private abbrev p462 : Coordinates := [(3,2),(7,4)]
+private abbrev p463 : Coordinates := [(3,2),(7,5)]
+private abbrev p464 : Coordinates := [(3,2),(7,6)]
+private abbrev p465 : Coordinates := [(3,2),(7,7)]
+private abbrev p466 : Coordinates := [(3,2),(7,8)]
+private abbrev p467 : Coordinates := [(3,2),(7,9)]
+private abbrev p468 : Coordinates := [(3,2),(7,10)]
+private abbrev p469 : Coordinates := [(3,2),(7,11)]
+private abbrev p470 : Coordinates := [(3,2),(7,12)]
+private abbrev p471 : Coordinates := [(3,2),(7,13)]
+private abbrev p472 : Coordinates := [(3,2),(7,14)]
+
+private abbrev blocks100 : List Block :=
+  [(7,p347,9,CaseBound), (7,p348,9,CaseBound), (7,p349,9,CaseBound), (7,p350,9,CaseBound), (7,p351,9,CaseBound), (7,p352,9,CaseBound), (7,p353,9,CaseBound), (7,p354,9,CaseBound), (7,p355,9,CaseBound), (7,p356,9,CaseBound), (8,p357,9,13), (8,p357,13,17), (8,p357,17,CaseBound), (7,p448,9,11), (6,p449,13,19)]
+
 private theorem group100 : BlocksClosed CaseBound blocks100 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
+
+private abbrev blocks120 : List Block :=
+  [(6,p449,19,25), (6,p449,25,37), (6,p449,37,CaseBound), (6,p450,13,CaseBound), (6,p451,13,CaseBound)]
 
 private theorem group120 : BlocksClosed CaseBound blocks120 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
+private abbrev blocks121 : List Block :=
+  [(6,p452,13,CaseBound), (6,p453,13,CaseBound), (6,p454,13,CaseBound), (6,p455,13,CaseBound), (6,p456,13,CaseBound), (6,p457,13,CaseBound), (6,p458,13,CaseBound), (6,p459,13,CaseBound), (7,p448,13,15), (7,p448,15,17)]
+
 private theorem group121 : BlocksClosed CaseBound blocks121 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
+
+private abbrev blocks122 : List Block :=
+  [(7,p448,17,19)]
 
 private theorem group122 : BlocksClosed CaseBound blocks122 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
+private abbrev blocks123 : List Block :=
+  [(7,p448,19,21), (7,p448,21,33), (7,p448,33,CaseBound), (7,p460,9,CaseBound)]
+
 private theorem group123 : BlocksClosed CaseBound blocks123 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
+
+private abbrev blocks124 : List Block :=
+  [(7,p461,9,15)]
 
 private theorem group124 : BlocksClosed CaseBound blocks124 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
 
+private abbrev blocks125 : List Block :=
+  [(7,p461,15,21), (7,p461,21,33), (7,p461,33,CaseBound)]
+
 private theorem group125 : BlocksClosed CaseBound blocks125 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
+
+private abbrev blocks126 : List Block :=
+  [(7,p462,9,CaseBound), (7,p463,9,CaseBound), (7,p464,9,CaseBound), (7,p465,9,CaseBound), (7,p466,9,CaseBound), (7,p467,9,CaseBound), (7,p468,9,CaseBound), (7,p469,9,CaseBound), (7,p470,9,CaseBound), (7,p471,9,CaseBound), (7,p472,9,CaseBound)]
 
 private theorem group126 : BlocksClosed CaseBound blocks126 :=
   blocksF9_sound (K := 8192) (lg := 16) (by decide +kernel)
