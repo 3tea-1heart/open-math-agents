@@ -191,14 +191,15 @@ test("switched off: the route is 404, and nothing leads there", async () => {
 test("the home page: every field has the same chance, and three others come at the next visit", () => {
   const n = VOTE_IDS.length, ids = (x) => x.map((f) => f.id), times = new Map();
   for (let h = 0; h < n; h++) { const x = ids(home.threeOfHour(497_000 + h)); assert.equal(new Set(x).size, 3); for (const id of x) times.set(id, (times.get(id) ?? 0) + 1); }
-  assert.deepEqual([times.size, new Set(times.values())], [n, new Set([3])], "without scripts: each field 3 hours out of 100");
+  assert.deepEqual([times.size, new Set(times.values())], [n, new Set([3])], "without scripts: each field 3 hours out of as many as there are fields");
   // every start with every step: what a browser can draw the first time
   const first = new Map(); let step = 0;
   for (; step < 40; step++) for (let at = 0; at < n; at++) { let k = 0; const x = ids(home.nextThree(null, () => (k++ ? step / 40 : (at + 0.5) / n)).three); assert.equal(new Set(x).size, 3); for (const id of x) first.set(id, (first.get(id) ?? 0) + 1); }
   assert.deepEqual([first.size, new Set(first.values()).size], [n, 1], "drawn: the same chance for each");
   let kept = null, seen = [];
   for (let i = 0; i < Math.floor(n / 3); i++) { const x = home.nextThree(kept, () => 0.42); kept = x.keep; assert.equal(new Set(seen.concat(ids(x.three))).size, seen.length + 3, "never one seen before the whole list is"); seen = seen.concat(ids(x.three)); }
-  for (const bad of ["", "x", "5.10.100", "5.7.99", "500.7.100", "-1.7.100", "5.0.100", "<img>"]) assert.equal(home.nextThree(bad, () => 0).keep, home.nextThree(null, () => 0).keep, `not a place: ${bad}`);
+  const factor = Array.from({ length: n }, (_, k) => k + 2).find((k) => n % k === 0); // (a step that would not meet every field)
+  for (const bad of ["", "x", `5.${factor}.${n}`, `5.7.${n - 1}`, `${5 * n}.7.${n}`, `-1.7.${n}`, `5.0.${n}`, "<img>"]) assert.equal(home.nextThree(bad, () => 0).keep, home.nextThree(null, () => 0).keep, `not a place: ${bad}`);
   assert.deepEqual(ids(home.theseThree(["music", "ice", "chess"])), ["music", "ice", "chess"]);
   for (const bad of [["music", "ice"], ["music", "music", "ice"], ["music", "ice", "mathematics"]]) assert.equal(home.theseThree(bad), null);
 });

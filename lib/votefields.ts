@@ -24,7 +24,6 @@ export const VOTE_GROUPS = [
     ["minerals", N("Mineral exploration"), N("Can public maps show where an unknown ore deposit lies?"), HARD],
   ]),
   group("health", N("Medicine and health"), [
-    ["neurology", N("Neurology"), N("Can Alzheimer's disease be stopped before memory loss begins?"), HARD],
     ["antibiotics", N("Antibiotic resistance"), N("Which new medicines still work against resistant infections?"), HARD],
     ["cancer", N("Oncology"), N("Why do some cancers come back after many years?"), HARD],
     ["transplants", N("Organ transplants"), N("Which exchanges between donors allow the most transplants?")],

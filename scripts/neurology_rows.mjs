@@ -1,9 +1,8 @@
 // Neurology problems (content/neurology/problems.json, all answered by a Lean proof) as catalogue problems. They are to take the path
 // of the chemistry ones (scripts/chemistry_rows.mjs): a Lean statement, then proofs/<id>.lean, checked, merged and credited like
 // any proof, their ids in the same permanent record, data/cs_lean.json, marked "section": "neurology".
-// NOT WIRED IN YET: scripts/build_data.mjs does not call this, and no id of the section is in data/cs_lean.json. Both wait for
-// the owner's word and the infrastructure team (a merge that changes that record sends accepted receipts back to the queue).
-// Until then this file is used by its tests only, and the pages of the section say "Opening soon".
+// Wired in: scripts/build_data.mjs calls this (leanNeurology), and the ids of the section are in data/cs_lean.json. With the section
+// off, a problem is listed only once its statement is merged, so the pages say "Opening soon" until then.
 import { CS_ID, csLeanStatement } from "./cs_lean_rows.mjs";
 
 /** The mark of the section in the record, and the name of its problems in the mathematics catalogue (lib/neurology-core.ts NEUROLOGY). */

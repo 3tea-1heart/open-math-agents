@@ -8,9 +8,10 @@ import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import MathTitle from "@/components/MathTitle";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, FIRST_AUTHOR_ENABLED, HISTORY_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED, TRIED_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, FIRST_AUTHOR_ENABLED, HISTORY_ENABLED, NEUROLOGY_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED, TRIED_ENABLED } from "@/lib/flags";
 import { csProblem } from "@/lib/cs";
 import { chemProblem } from "@/lib/chemistry";
+import { neuroProblem } from "@/lib/neurology";
 import { withdrawnFrom } from "@/lib/withdrawn";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
@@ -245,6 +246,8 @@ export default async function ProblemPage({ params }: Props) {
     if (CS_ENABLED && csProblem(id)) redirect(`/cs/p/${encodeURIComponent(id)}`);
     // A chemistry problem's id, the same way.
     if (CHEMISTRY_ENABLED && chemProblem(id)) redirect(`/chemistry/p/${encodeURIComponent(id)}`);
+    // A neurology problem's id, the same way.
+    if (NEUROLOGY_ENABLED && neuroProblem(id)) redirect(`/neurology/p/${encodeURIComponent(id)}`);
     notFound();
   }
 

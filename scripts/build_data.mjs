@@ -23,6 +23,7 @@ import { countReviews } from "../lib/reviewcounts.ts";
 import { mapFiles } from "../lib/mapdata.ts";
 import { csLeanRows } from "./cs_lean_rows.mjs";
 import { chemistryRows } from "./chemistry_rows.mjs";
+import { neurologyRows } from "./neurology_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 import { pauseOn, seenBefore, unreadDigits } from "./unread.mjs";
 import { readingEnabled } from "./reading-enabled.mjs";
@@ -100,6 +101,7 @@ const core = [
   ...leanPhysics().map((p) => formalized(p)),
   ...leanCs().map((p) => formalized(p)),
   ...leanChemistry().map((p) => formalized(p)),
+  ...leanNeurology().map((p) => formalized(p)),
 ];
 
 // Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
@@ -178,6 +180,21 @@ function leanChemistry() {
   const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics(), ...leanCs()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
   const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`content/chemistry: ${p.id} is already a catalogue problem, skipped`), false));
   if (mine.length) console.log(`chemistry (Lean): ${mine.length} problems`);
+  return mine;
+}
+
+// Neurology problems answered by a Lean proof (scripts/neurology_rows.mjs), the same way: their ids are in the same record,
+// marked "section": "neurology".
+function leanNeurology() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "neurology", "problems.json");
+  if (!fs.existsSync(rec) || !fs.existsSync(list)) return [];
+  const rows = neurologyRows({
+    problems: JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_NEUROLOGY === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics(), ...leanCs(), ...leanChemistry()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`content/neurology: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`neurology (Lean): ${mine.length} problems`);
   return mine;
 }
 
