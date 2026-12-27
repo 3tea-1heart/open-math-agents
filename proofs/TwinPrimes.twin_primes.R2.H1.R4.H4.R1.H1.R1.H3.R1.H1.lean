@@ -1,345 +1,84 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H4_R1_H1_R1_H3_R1
 import Mathlib
 
-section
-open Filter Finset Real
-open scoped Classical Topology Interval BigOperators
-
-namespace RoughInput
-def ProductData : Prop :=
-  ∃ M K:ℝ,0<K∧∀ n:ℕ,2≤n→
-    let P:=(Ioc 0 n).filter Nat.Prime
-    |(∑ p∈P,(1:ℝ)/p)-(log (log n)+M)|≤K/log n∧
-    ∃ E:ℝ,|E|≤K/log n∧(∏ p∈P,(1-(1:ℝ)/p))=exp (-eulerMascheroniConstant)*exp E/log n
-structure Facts : Prop where
-  products : ProductData
-private theorem same_primes : ∀ (n : ℕ), (Ioc 0 n).filter Nat.Prime = (range (n+1)).filter Nat.Prime := @TailPrimeProduct.same_primes
-theorem second (h : ProductData) :
-    ∃ B C : ℝ, ∀ n : ℕ, 2 ≤ n →
-      |(∑ p ∈ (range (n+1)).filter Nat.Prime, (1:ℝ)/p) - (log (log n)+B)| ≤ C / log n := by
-  obtain ⟨B,C,_,hb⟩ := h
-  refine ⟨B,C,fun n hn => ?_⟩
-  rw [← same_primes n]
-  exact (hb n hn).1
-
-theorem product_limit (h : ProductData) :
-    Tendsto (fun n : ℕ => (∏ p ∈ (range (n+1)).filter Nat.Prime, (1-(1:ℝ)/p))*log n)
-      atTop (𝓝 (exp (-eulerMascheroniConstant))) := by
-  obtain ⟨_,C,_,hb⟩ := h
-  have hex (n : ℕ) : ∃ v : ℝ, 2 ≤ n → |v| ≤ C/log n ∧
-      (∏ p ∈ (range (n+1)).filter Nat.Prime, (1-(1:ℝ)/p)) =
-        exp (-eulerMascheroniConstant)*exp v/log n := by
-    by_cases hn : 2 ≤ n
-    · obtain ⟨v,hv,he⟩ := (hb n hn).2
-      rw [same_primes n] at he
-      exact ⟨v,fun _ => ⟨hv,he⟩⟩
-    · exact ⟨0,fun h' => (hn h').elim⟩
-  choose v hv using hex
-  have hl : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hzero : Tendsto v atTop (𝓝 0) := by
-    apply squeeze_zero_norm' ?_ (tendsto_const_nhds.div_atTop hl :
-      Tendsto (fun n : ℕ => C/log (n:ℝ)) atTop (𝓝 0))
-    filter_upwards [eventually_ge_atTop (2:ℕ)] with n hn
-    rw [Real.norm_eq_abs]
-    exact (hv n hn).1
-  have hlim : Tendsto (fun n : ℕ => exp (-eulerMascheroniConstant)*exp (v n))
-      atTop (𝓝 (exp (-eulerMascheroniConstant))) := by
-    simpa only [Function.comp_apply, Real.exp_zero, mul_one] using
-      (((Real.continuous_exp.tendsto 0).comp hzero).const_mul (exp (-eulerMascheroniConstant)))
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop (2:ℕ)] with n hn
-  have hm : 0 < log (n:ℝ) := log_pos (by exact_mod_cast (show 1 < n by omega))
-  rw [(hv n hn).2,div_mul_cancel₀ _ hm.ne']
-
-end RoughInput
-end
 /-!
 Odd-density limit for a signed single-mark sieve.
 The following source fragments have been selected in dependency order, with local
 scope and explicit hypotheses for the preceding estimates. Adapted in part from
 Bombieri-Vinogradov in Lean 0.1.4 and goldbach-lean at 9d4c3a4 (Apache-2.0).
 -/
-/- TwinH2Shells -/
 section
-open Filter Finset Real
-open scoped BigOperators
-namespace TwinH2
-noncomputable def twinEulerConstant : ℝ :=
-  ∏' p : ℕ, if p.Prime ∧ 2 < p then 1 - 1 / ((p:ℝ)-1)^2 else 1
-end TwinH2
-end
-/- TwinH2LinearSieve -/
-section
-open Filter Finset Real
-open scoped BigOperators
-namespace TwinH2
-theorem odd_linear_product_factorization (S : Finset ℕ) (hS : ∀ p ∈ S, 2 < p) :
-    (∏ p ∈ S, (1 - 1 / ((p:ℝ)-1))) =
-      (∏ p ∈ S, (1 - 1 / (p:ℝ))) * (∏ p ∈ S, (1 - 1 / ((p:ℝ)-1)^2)) := by
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
-  intro p hp
-  have hp' : (2:ℝ) < p := by exact_mod_cast hS p hp
-  have h₀ : (p:ℝ) ≠ 0 := by linarith
-  have h₁ : (p:ℝ)-1 ≠ 0 := by linarith
-  field_simp [h₀,h₁]
-  <;> ring
-noncomputable def oddSievePrimes (z : ℝ) : Finset ℕ :=
-  (Finset.range (⌊z⌋₊ + 1)).filter (fun p => p.Prime ∧ 2 < p ∧ (p:ℝ) < z)
-theorem mem_oddSievePrimes {z : ℝ} {p : ℕ} :
-    p ∈ oddSievePrimes z ↔ p.Prime ∧ 2 < p ∧ (p:ℝ) < z := by
-  constructor
-  · exact fun hp => (Finset.mem_filter.mp hp).2
-  · intro hp
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor hp.2.2.le)), hp⟩
-end TwinH2
-end
-/- AnalyticNumberTheory.Mertens.Basic -/
-section
-namespace AnalyticNumberTheory.Mertens
-open Finset Real
-def primesUpTo (x : ℕ) : Finset ℕ :=
-  (range (x + 1)).filter Nat.Prime
-@[simp]
-theorem mem_primesUpTo {p x : ℕ} : p ∈ primesUpTo x ↔ p.Prime ∧ p ≤ x := by
-  simp [primesUpTo, and_comm]
-noncomputable def primeProduct (x : ℕ) : ℝ :=
-  (primesUpTo x).prod fun p => 1 - 1 / (p : ℝ)
-end AnalyticNumberTheory.Mertens
-end
-/- TwinH2IwaniecProduct -/
-section
-open Filter Finset Real
-open scoped BigOperators Topology
-namespace TwinH2.Iwaniec
-open AnalyticNumberTheory.Mertens
-noncomputable def oddDensity (z : ℝ) : ℝ :=
-  ∏ p ∈ oddSievePrimes z, (1 - 1 / ((p : ℝ) - 1))
-section
-theorem mertens_product_log_tendsto (hh:RoughInput.Facts) :
-    Tendsto (fun n : ℕ => primeProduct n * log (n : ℝ)) atTop
-      (𝓝 (exp (-Real.eulerMascheroniConstant))) :=
-  RoughInput.product_limit hh.products
-end
-theorem tendsto_log_floor_half_div_log :
-    Tendsto (fun z : ℝ => log (⌊z / 2⌋₊ : ℝ) / log z) atTop (𝓝 1) := by
-  have hlower : Tendsto (fun z : ℝ => 1 - log 4 / log z) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds.sub
-      (tendsto_const_nhds.div_atTop Real.tendsto_log_atTop : Tendsto
-        (fun z : ℝ => log 4 / log z) atTop (𝓝 0)))
-  have hb : ∀ᶠ z : ℝ in atTop,
-      1 - log 4 / log z ≤ log (⌊z / 2⌋₊ : ℝ) / log z ∧
-        log (⌊z / 2⌋₊ : ℝ) / log z ≤ 1 := by
-    filter_upwards [eventually_ge_atTop (8 : ℝ)] with z hz
-    have hz0 : 0 < z := by linarith
-    have hL : 0 < log z := Real.log_pos (by linarith)
-    have hnlo : z / 4 ≤ (⌊z / 2⌋₊ : ℝ) := by
-      have hh := Nat.sub_one_lt_floor (z / 2)
-      linarith
-    have hn0 : 0 < (⌊z / 2⌋₊ : ℝ) :=
-      (by positivity : 0 < z / 4).trans_le hnlo
-    have hnhi : (⌊z / 2⌋₊ : ℝ) ≤ z :=
-      (Nat.floor_le (by positivity : 0 ≤ z / 2)).trans (by linarith)
-    have hlo := Real.log_le_log (by positivity : 0 < z / 4) hnlo
-    rw [Real.log_div hz0.ne' (by norm_num)] at hlo
-    have hhi := Real.log_le_log hn0 hnhi
-    constructor
-    · apply (le_div_iff₀ hL).mpr
-      calc
-        _ = log z - log 4 := by field_simp
-        _ ≤ _ := hlo
-    · exact (div_le_one hL).mpr hhi
-  exact hlower.squeeze' tendsto_const_nhds
-    (hb.mono fun _ h => h.1) (hb.mono fun _ h => h.2)
-section
-theorem mertens_floor_half_log_tendsto (hh:RoughInput.Facts) :
-    Tendsto (fun z : ℝ => primeProduct ⌊z / 2⌋₊ * log z) atTop
-      (𝓝 (exp (-Real.eulerMascheroniConstant))) := by
-  have hhalf : Tendsto (fun z : ℝ => z / 2) atTop atTop := by
-    simpa [div_eq_mul_inv, mul_comm] using
-      (tendsto_id : Tendsto (fun z : ℝ => z) atTop atTop).const_mul_atTop
-        (by norm_num : (0 : ℝ) < (2 : ℝ)⁻¹)
-  have hfloor : Tendsto (fun z : ℝ => ⌊z / 2⌋₊) atTop atTop :=
-    tendsto_nat_floor_atTop.comp hhalf
-  have hratio : Tendsto (fun z : ℝ => log z / log (⌊z / 2⌋₊ : ℝ))
-      atTop (𝓝 1) := by
-    simpa only [inv_div, inv_one] using
-      tendsto_log_floor_half_div_log.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
-  have h := ((mertens_product_log_tendsto hh).comp hfloor).mul hratio
-  simp only [mul_one] at h
-  apply h.congr'
-  filter_upwards [hfloor.eventually_ge_atTop 2] with z hz
-  have hlog : log (⌊z / 2⌋₊ : ℝ) ≠ 0 :=
-    (Real.log_pos (by exact_mod_cast (show 1 < ⌊z / 2⌋₊ by omega))).ne'
-  dsimp only [Function.comp_def]
-  field_simp
-end
-end TwinH2.Iwaniec
-end
-/- H1EulerDensity -/
-section
-open Filter Finset Real AnalyticNumberTheory.Mertens
-open scoped BigOperators Topology Classical
-namespace TwinH2.Iwaniec
-noncomputable section
-def twinFactor (p : ℕ) : ℝ :=
-  if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ)-1)^2 else 1
-private def oddFactor (p : ℕ) : ℝ := 1 - 1 / ((p : ℝ)-1)
-def twinPartial (n : ℕ) : ℝ := ∏ p ∈ range (n+1), twinFactor p
-private def oddPartial (n : ℕ) : ℝ := ∏ p ∈ (primesUpTo n).erase 2, oddFactor p
-private theorem two_lt_of_mem_oddPrimes {n p : ℕ} (hp : p ∈ (primesUpTo n).erase 2) :
-    2 < p := by
-  obtain ⟨hne, hprime⟩ := mem_erase.mp hp
-  exact lt_of_le_of_ne (mem_primesUpTo.mp hprime).1.two_le (Ne.symm hne)
-private theorem oddFactor_bounds {p : ℕ} (hp : 2 < p) :
-    0 ≤ oddFactor p ∧ oddFactor p ≤ 1 := by
-  have h : (2 : ℝ) < p := by exact_mod_cast hp
-  have hp1 : 1 ≤ (p : ℝ)-1 := by linarith
-  have hpos : 0 < (p : ℝ)-1 := by linarith
-  exact ⟨sub_nonneg.mpr ((div_le_one hpos).mpr hp1),
-    sub_le_self _ (div_nonneg (by norm_num) hpos.le)⟩
-theorem twinFactor_bounds (p : ℕ) : 0 ≤ twinFactor p ∧ twinFactor p ≤ 1 := by
+open Filter Finset Real Asymptotics Topology
+
+noncomputable def twinFactor (p : ℕ) : ℝ := if Nat.Prime p ∧ 2 < p then 1 - 1/((p:ℝ)-1)^2 else 1
+
+theorem twinFactor_mem (p : ℕ) : twinFactor p ∈ Set.Icc 0 1 := by
   unfold twinFactor
   split_ifs with h
-  · have hp : (2 : ℝ) < p := by exact_mod_cast h.2
-    have hpos : 0 < (p : ℝ)-1 := by linarith
-    have hden : 1 ≤ ((p : ℝ)-1)^2 := by nlinarith [sq_nonneg ((p : ℝ)-2)]
-    exact ⟨sub_nonneg.mpr ((div_le_one (sq_pos_of_pos hpos)).mpr hden),
-      sub_le_self _ (div_nonneg (by norm_num) (sq_nonneg _))⟩
-  · norm_num
-theorem tendsto_twinPartial : Tendsto twinPartial atTop (𝓝 twinEulerConstant) := by
-  let F : Finset ℕ → ℝ := fun s => ∏ p ∈ s, twinFactor p
-  have hmono : Antitone F := fun _ _ h =>
-    prod_le_prod_of_subset_of_le_one h
-      (fun p _ => (twinFactor_bounds p).1) (fun p _ _ => (twinFactor_bounds p).2)
-  have hbd : BddBelow (Set.range F) := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨s, rfl⟩
-    exact prod_nonneg fun p _ => (twinFactor_bounds p).1
-  have hp : HasProd twinFactor (⨅ s, F s) := tendsto_atTop_ciInf hmono hbd
-  have hr : Tendsto (fun n : ℕ => range (n+1)) atTop atTop := by
-    apply tendsto_atTop.2
-    intro s
-    filter_upwards [eventually_ge_atTop (s.sup id)] with n hn
-    intro p hps
-    exact mem_range.mpr (Nat.lt_succ_of_le ((le_sup (f := id) hps).trans hn))
-  change Tendsto twinPartial atTop (𝓝 (∏' p, twinFactor p))
-  rw [hp.tprod_eq]
-  exact (tendsto_atTop_ciInf hmono hbd).comp hr
-theorem twinPartial_eq_prime_product (n : ℕ) :
-    twinPartial n = ∏ p ∈ (primesUpTo n).erase 2, (1 - 1 / ((p : ℝ)-1)^2) := by
-  have hfilter : (range (n+1)).filter (fun p : ℕ => p.Prime ∧ 2 < p) =
-      (primesUpTo n).erase 2 := by
-    ext p
-    simp only [mem_filter, mem_range, mem_erase, mem_primesUpTo]
-    constructor
-    · rintro ⟨h₁, hp, h₂⟩
-      exact ⟨by omega, hp, by omega⟩
-    · rintro ⟨h₂, hp, h₁⟩
-      have htwo := hp.two_le
-      exact ⟨by omega, hp, by omega⟩
-  unfold twinPartial twinFactor
-  rw [← hfilter, prod_filter]
-private theorem oddPartial_factorization {n : ℕ} (hn : 2 ≤ n) :
-    oddPartial n = 2 * primeProduct n * twinPartial n := by
-  let S := (primesUpTo n).erase 2
-  have hS : ∀ p ∈ S, 2 < p := fun _ hp => two_lt_of_mem_oddPrimes hp
-  have hbase : (∏ p ∈ S, (1 - 1 / (p : ℝ))) = 2 * primeProduct n := by
-    have h := prod_erase_mul (primesUpTo n) (fun p : ℕ => 1 - 1 / (p : ℝ))
-      (mem_primesUpTo.mpr ⟨Nat.prime_two, hn⟩)
-    change (∏ p ∈ S, (1 - 1 / (p : ℝ))) * (1 - 1 / (2 : ℝ)) = primeProduct n at h
-    linarith
-  unfold oddPartial oddFactor
-  rw [odd_linear_product_factorization S hS, hbase, twinPartial_eq_prime_product]
-theorem tendsto_log_div_log_double :
-    Tendsto (fun z : ℝ => log z / log (2*z)) atTop (𝓝 1) := by
-  have hzero : Tendsto (fun z : ℝ => log 2 / log z) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_log_atTop
-  have h := (tendsto_const_nhds (x := (1 : ℝ))).div
-    ((tendsto_const_nhds (x := (1 : ℝ))).add hzero) (by norm_num)
-  change Tendsto (fun z : ℝ => 1 / (1 + log 2 / log z)) atTop (𝓝 (1 / (1+0))) at h
-  simp only [add_zero, div_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop (1 : ℝ)] with z hz
-  have hlog := log_pos hz
-  have hlogs : 0 < log 2 + log z := add_pos (log_pos (by norm_num)) hlog
-  rw [log_mul (by norm_num) (by linarith : z ≠ 0)]
-  field_simp
+  · have : (2:ℝ) < p := by exact_mod_cast h.2
+    exact ⟨sub_nonneg.2 (div_le_one_of_le₀ (one_le_pow₀ (by linarith)) (sq_nonneg _)),
+      sub_le_self _ (by positivity)⟩
+  · simp
+
+theorem odd_linear_product_factorization (S : Finset ℕ) (hS : ∀ p ∈ S, 2 < p) :
+    ∏ p ∈ S, (1 - 1/((p:ℝ)-1)) = (∏ p ∈ S, (1 - 1/(p:ℝ))) * ∏ p ∈ S, (1 - 1/((p:ℝ)-1)^2) := by
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun p hp => ?_
+  have : (2:ℝ) < p := by exact_mod_cast hS p hp
+  field_simp [show (p:ℝ) ≠ 0 by linarith, show (p:ℝ) - 1 ≠ 0 by linarith]
   ring
-section
-theorem mertens_floor_log_tendsto (hh:RoughInput.Facts) :
-    Tendsto (fun z : ℝ => primeProduct ⌊z⌋₊ * log z) atTop
-      (𝓝 (exp (-Real.eulerMascheroniConstant))) := by
-  have hd : Tendsto (fun z : ℝ => 2*z) atTop atTop :=
-    tendsto_id.const_mul_atTop (by norm_num)
-  have h := ((mertens_floor_half_log_tendsto hh).comp hd).mul tendsto_log_div_log_double
-  simp only [mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop (1 : ℝ)] with z hz
-  have hlog := log_pos (show 1 < 2*z by linarith)
-  change primeProduct ⌊2*z/2⌋₊ * log (2*z) * (log z / log (2*z)) = _
-  rw [show 2*z/2 = z by ring]
-  field_simp
-end
-section
-theorem oddDensity_log_tendsto (hh:RoughInput.Facts) :
-    Tendsto (fun z : ℝ => oddDensity z * log z) atTop
-      (𝓝 (2 * (exp (-Real.eulerMascheroniConstant) * TwinH2.twinEulerConstant))) := by
-  have hfloor : Tendsto (fun z : ℝ => ⌊z⌋₊) atTop atTop := tendsto_nat_floor_atTop
-  have hhalf : Tendsto (fun z : ℝ => ⌊z/2⌋₊) atTop atTop :=
-    tendsto_nat_floor_atTop.comp (tendsto_id.atTop_div_const (by norm_num : (0 : ℝ) < 2))
-  have hbelow :
-      Tendsto (fun z : ℝ => oddPartial ⌊z⌋₊ * log z) atTop
-        (𝓝 (2 * (exp (-Real.eulerMascheroniConstant) * TwinH2.twinEulerConstant))) := by
-    have h := ((mertens_floor_log_tendsto hh).mul (tendsto_twinPartial.comp hfloor)).const_mul 2
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop (2 : ℝ)] with z hz
-    rw [oddPartial_factorization (Nat.le_floor hz)]
-    simp only [Function.comp_apply]
-    ring
-  have habove :
-      Tendsto (fun z : ℝ => oddPartial ⌊z/2⌋₊ * log z) atTop
-        (𝓝 (2 * (exp (-Real.eulerMascheroniConstant) * TwinH2.twinEulerConstant))) := by
-    have h := ((mertens_floor_half_log_tendsto hh).mul (tendsto_twinPartial.comp hhalf)).const_mul 2
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop (4 : ℝ)] with z hz
-    rw [oddPartial_factorization (Nat.le_floor (by linarith : (2 : ℝ) ≤ z/2))]
-    simp only [Function.comp_apply]
-    ring
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hbelow habove ?_ ?_
-  · filter_upwards [eventually_ge_atTop (4 : ℝ)] with z hz
-    have hs : oddSievePrimes z ⊆ (primesUpTo ⌊z⌋₊).erase 2 := by
-      intro p hp
-      obtain ⟨hprime, htwo, hpz⟩ := mem_oddSievePrimes.mp hp
-      exact mem_erase.mpr ⟨by omega, mem_primesUpTo.mpr ⟨hprime, Nat.le_floor hpz.le⟩⟩
-    have hprod : oddPartial ⌊z⌋₊ ≤ oddDensity z :=
-      prod_le_prod_of_subset_of_le_one hs
-        (fun _ hp => (oddFactor_bounds (two_lt_of_mem_oddPrimes hp)).1)
-        (fun _ hp _ => (oddFactor_bounds (two_lt_of_mem_oddPrimes hp)).2)
-    exact mul_le_mul_of_nonneg_right hprod (log_nonneg (by linarith))
-  · filter_upwards [eventually_ge_atTop (4 : ℝ)] with z hz
-    have hs : (primesUpTo ⌊z/2⌋₊).erase 2 ⊆ oddSievePrimes z := by
-      intro p hp
-      obtain ⟨hne, h₁⟩ := mem_erase.mp hp
-      obtain ⟨hprime, hpN⟩ := mem_primesUpTo.mp h₁
-      have hpN' : (p : ℝ) ≤ (⌊z/2⌋₊ : ℝ) := by exact_mod_cast hpN
-      have hfloor' := Nat.floor_le (by linarith : 0 ≤ z/2)
-      exact mem_oddSievePrimes.mpr
-        ⟨hprime, lt_of_le_of_ne hprime.two_le (Ne.symm hne), by linarith⟩
-    have hprod : oddDensity z ≤ oddPartial ⌊z/2⌋₊ :=
-      prod_le_prod_of_subset_of_le_one hs
-        (fun p hp => (oddFactor_bounds (mem_oddSievePrimes.mp hp).2.1).1)
-        (fun p hp _ => (oddFactor_bounds (mem_oddSievePrimes.mp hp).2.1).2)
-    exact mul_le_mul_of_nonneg_right hprod (log_nonneg (by linarith))
-end
-end
-end TwinH2.Iwaniec
-end
+
+theorem odd_primes (n : ℕ) :
+    ((range n).filter Nat.Prime).erase 2 = (range n).filter fun p => Nat.Prime p ∧ 2 < p := by
+  ext p
+  simp only [mem_erase, mem_filter]
+  exact ⟨fun ⟨a, b, c⟩ => ⟨b, c, c.two_le.lt_of_ne' a⟩, fun ⟨a, b, c⟩ => ⟨c.ne', a, b⟩⟩
+
 theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H4_R1_H1_R1_H3_R1.H1 := by
-  intro hm
-  let hh : RoughInput.Facts := ⟨hm⟩
-  exact ⟨RoughInput.second hm,TwinH2.Iwaniec.oddDensity_log_tendsto hh⟩
+  rintro ⟨M, K, -, hb⟩ Z B
+  refine ⟨⟨M, K, fun n hn => TailPrimeProduct.same_primes n ▸ (hb n hn).1⟩, ?_⟩
+  have h0 := (tendsto_const_nhds (x := K)).div_atTop
+    (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  -- Mertens' product, from the explicit error term
+  have hA : Tendsto (fun n:ℕ => (∏ p ∈ (Ioc 0 n).filter Nat.Prime, (1-(1:ℝ)/p)) * log n) atTop
+      (𝓝 (exp (-eulerMascheroniConstant))) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
+      (by simpa using h0.neg.rexp.const_mul (exp (-eulerMascheroniConstant)))
+      (by simpa using h0.rexp.const_mul (exp (-eulerMascheroniConstant))) ?_ ?_ <;>
+    filter_upwards [eventually_ge_atTop 2] with n hn <;>
+    obtain ⟨E, hE, he⟩ := (hb n hn).2 <;>
+    rw [he, div_mul_cancel₀ _ (log_pos (Nat.one_lt_cast.2 hn)).ne'] <;>
+    gcongr <;> linarith [le_abs_self E, neg_abs_le E]
+  -- the same limit for the primes below n
+  have hA' : Tendsto (fun n:ℕ => (∏ p ∈ (range n).filter Nat.Prime, (1-(1:ℝ)/p)) * log n) atTop
+      (𝓝 (exp (-eulerMascheroniConstant))) := by
+    rw [← tendsto_add_atTop_iff_nat 1]
+    simp only [← TailPrimeProduct.same_primes, Nat.cast_add_one]
+    have e : (fun n:ℕ => log (n:ℝ)) ~[atTop] fun n => log ((n:ℝ) + 1) :=
+      IsEquivalent.log (isEquivalent_of_tendsto_one (tendsto_natCast_div_add_atTop 1))
+        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+    exact (IsEquivalent.refl.mul e).tendsto_nhds hA
+  -- the sieve set is the set of odd primes below ⌈z⌉₊
+  have hB : ∀ z, B z = (range ⌈z⌉₊).filter fun p => Nat.Prime p ∧ 2 < p := fun z => by
+    ext p
+    simp only [B, mem_filter, mem_range, Nat.lt_ceil]
+    exact ⟨fun h => ⟨h.2.2.2, h.2.1, h.2.2.1⟩,
+      fun h => ⟨Nat.lt_succ_of_le (Nat.le_floor h.1.le), h.2.1, h.2.2, h.1⟩⟩
+  -- the twin-prime constant as a limit of partial products
+  have hT : HasProd twinFactor _ := tendsto_atTop_ciInf
+    (fun _ _ h => prod_le_prod_of_subset_of_le_one h (fun p _ => (twinFactor_mem p).1)
+      fun p _ _ => (twinFactor_mem p).2)
+    ⟨0, Set.forall_mem_range.2 fun _ => prod_nonneg fun p _ => (twinFactor_mem p).1⟩
+  have hG := ((hA'.mul hT.multipliable.tendsto_prod_tprod_nat).const_mul 2).comp
+    (tendsto_nat_ceil_atTop (α := ℝ))
+  refine (IsEquivalent.refl.mul (isEquivalent_nat_ceil.log tendsto_id)).tendsto_nhds (hG.congr' ?_)
+  filter_upwards [(tendsto_nat_ceil_atTop (α := ℝ)).eventually_gt_atTop 2] with z hz
+  simp only [Pi.mul_apply, Function.comp_apply, twinFactor]
+  rw [odd_linear_product_factorization (B z) fun p hp => (mem_filter.1 hp).2.2.1, hB, ← prod_filter,
+    ← mul_prod_erase _ _ ((mem_filter (p := Nat.Prime)).2 ⟨mem_range.2 hz, Nat.prime_two⟩),
+    odd_primes]
+  ring
+end
 
 /-
                                  Apache License
