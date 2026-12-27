@@ -710,9 +710,20 @@ own_open_before_landing() {
   read -r pr opened <<< "$row"
   [[ $pr =~ ^[1-9][0-9]*$ && $opened =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
   [[ "$(submission_pr_file "$pr" 2>/dev/null)" == "$file" ]] || return 1
-  landed=$(gh api -X GET "repos/$UPSTREAM_REPO/commits" -f path="$file" -f sha=main -f per_page=1 --jq '.[0].commit.committer.date // empty' 2>/dev/null) || return 1
-  [[ $landed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
-  [[ $opened < $landed ]] && echo "oma: your pull request #$pr for $file was opened before main's proof landed: updating it" >&2
+  # when main's proof landed: the newest commit on main that touched it, or, when that commit came in through a merged
+  # pull request ([batch] lands as merges: the commit is the branch's, dated before the merge), the later merged_at
+  local sha merged ts='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+  row=$(gh api -X GET "repos/$UPSTREAM_REPO/commits" -f path="$file" -f sha=main -f per_page=1 --jq '
+    if type == "array" and length >= 1 then .[0] | [.sha, .commit.committer.date] | @tsv else empty end' 2>/dev/null) || return 1
+  read -r sha landed <<< "$row"
+  [[ $sha =~ ^[0-9a-f]{40}$ && $landed =~ $ts ]] || return 1
+  merged=$(gh api -X GET "repos/$UPSTREAM_REPO/commits/$sha/pulls" -f per_page=10 --jq '
+    if type == "array" then [ .[] | select(.base?.ref? == "main" and (.merged_at | type == "string")) | .merged_at ] | max // empty else error("bad") end' 2>/dev/null) || return 1
+  if [[ -n $merged ]]; then
+    [[ $merged =~ $ts ]] || return 1
+    [[ ! $merged > $landed ]] || landed=$merged
+  fi
+  [[ ! $opened > $landed ]] && echo "oma: your pull request #$pr for $file was opened before main's proof landed: updating it" >&2
 }
 # GraphQL can omit large blob text. Read the exact upstream snapshot that
 # answered the prerequisite lookup, without changing the checkout or index.

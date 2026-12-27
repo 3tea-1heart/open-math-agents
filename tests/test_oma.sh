@@ -65,7 +65,11 @@ fi
 if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/commits" ]]; then
   # the date main's proof landed (own_open_before_landing): MAIN_LANDED, else unreadable
   [[ -n ${MAIN_LANDED:-} && " $* " == *" path=proofs/"* && " $* " == *" per_page=1 "* ]] || exit 1
-  jq -n --arg at "$MAIN_LANDED" '[{commit:{committer:{date:$at}}}]' | jq -r "${!#}"; exit $?
+  jq -n --arg at "$MAIN_LANDED" '[{sha:"dddddddddddddddddddddddddddddddddddddddd",commit:{committer:{date:$at}}}]' | jq -r "${!#}"; exit $?
+fi
+if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/commits/dddddddddddddddddddddddddddddddddddddddd/pulls" ]]; then
+  # the pull request that brought main's proof in: MAIN_MERGED its merged_at ([batch] merges), else none
+  if [[ -n ${MAIN_MERGED:-} ]]; then jq -n --arg at "$MAIN_MERGED" '[{base:{ref:"main"},merged_at:$at}]'; else echo '[]'; fi | jq -r "${!#}"; exit $?
 fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ " $* " == *" owner=lefttosolve2 "* && " $* " == *" name=open-math-agents "* ]] || exit 1
@@ -763,6 +767,14 @@ cp "$UPSTREAM_PROOF" proofs/length-test.lean; echo '-- revised' >> proofs/length
 OUT="$(MAIN_LANDED=2026-11-29T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
 check "submit: own PR opened after main's proof landed: an update not shorter is refused" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"already solved"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test)" = "$EXISTING_PR_TIP" ]'
+OUT="$(MAIN_LANDED=2026-11-29T00:00:00Z MAIN_MERGED=2026-12-02T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened before main's proof was merged in a [batch] (its commit older): not refused" \
+  '[[ "$OUT" == *"opened before main"*"updating it"* && "$OUT" != *"already solved"* ]]'
+git --git-dir="$T/origin.git" update-ref refs/heads/oma/length-test "$EXISTING_PR_TIP"; git update-ref -d refs/heads/oma/length-test 2>/dev/null
+OUT="$(MAIN_LANDED=2026-11-30T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened the same second main's proof landed: not refused" \
+  '[[ "$OUT" == *"opened before main"*"updating it"* && "$OUT" != *"already solved"* ]]'
+git --git-dir="$T/origin.git" update-ref refs/heads/oma/length-test "$EXISTING_PR_TIP"; git update-ref -d refs/heads/oma/length-test 2>/dev/null
 OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
 check "submit: own PR, landing date unreadable: refused" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"already solved"* ]] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test)" = "$EXISTING_PR_TIP" ]'
