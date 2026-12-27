@@ -23,6 +23,7 @@ const stubs = {
   "@/data/status_overrides.json": "export default {entries:[{id: 'h', status: 'open', summary: 'Editorial.', sources: ['https://example.invalid/proof', 'https://example.invalid/note']}]}",
   "@/content/prizes.json": "export default {prizes:{}}",
   "@/lib/outcome": "export const outcomeOf = () => 'open'",
+  "@/lib/clay": "export const CLAY = {}",
   "@/lib/levelcore": "export const levels = a => a.map(() => 1)",
   "@/data/settled_elsewhere/not_handed_out/list.json": "const e = {kind: 'settled', sources: ['https://example.invalid/proof']}; export default {entries: {a: e, h: e}}",
   "@/lib/d1": "export const catalogSearch = null, problemDetail = async () => ({}), problemDetails = null, excerpts = null",

@@ -100,9 +100,11 @@ Telemetry contains counts and categories only, never prompts, proof text, or com
 
 ## Problems without a Lean statement
 
-For the 816 problems that nobody has stated in Lean yet, the task is a faithful statement: `statements/<id>.lean`
+For problems that nobody has stated in Lean yet, the task is a faithful statement: `statements/<id>.lean`
 (`tools/oma.sh next --kind formalize`). CI checks that it compiles with exactly one `sorry` (the body of `main`);
-**every statement is reviewed by a person before merging**, because no machine can check a translation. Once merged,
+Lean cannot verify that the statement matches its source. **A statement can be merged before a person has read it**.
+[Recording readings](VERIFY.md#3-review-whether-a-result-is-really-new) and pausing new handouts
+(`DESK_PAUSE_UNREAD`) are separate options. Both are off by default. Once merged,
 `scripts/build_statements.mjs` turns it into a provable target at the next build. Rebuild the list with
 `npm run ingest:extra` (sources are snapshotted in `data/sources/`).
 

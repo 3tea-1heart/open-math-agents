@@ -7,7 +7,8 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
-import { physicsProblem, physicsProblems, physicsProved, physicsStatement } from "@/lib/physics";
+import ReadingPause from "@/components/ReadingPause";
+import { physicsProblem, physicsProblems, physicsProved, physicsReading, physicsStatement } from "@/lib/physics";
 import { chemProvedOneKept } from "@/lib/chemistry-proved";
 import { CHECKING, PROVED } from "@/lib/cs-core";
 import { STATUS_LABEL, VERIFY, deliverables, physicsSkeletons, type PhysicsProblem, type Verify } from "@/lib/physics-core";
@@ -71,7 +72,8 @@ export default async function PhysicsProblemPage({ params }: Props) {
   const href = `/physics/p/${encodeURIComponent(id)}`;
   // Lean accepted a proof (kept and credited on /p/<id>): said with the words of that page, never "settled" before the review of its statement.
   const read = p.verify === "lean" ? await chemProvedOneKept(id) : null, done = read ? physicsProved(p, read.proved) : undefined;
-  const actionable = p.status === "open" && !done;
+  const reading = physicsReading(p, done);
+  const actionable = p.status === "open" && !done && !reading;
   const statement = p.verify === "lean" ? await physicsStatement(id) : null;
   const first = physicsSkeletons(p, SITE, "<your-login>", statement)[0];
   const settled = p.results.find((r) => r.signed_off && (r.outcome === "proved" || r.outcome === "disproved"));
@@ -112,7 +114,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
             ? <span className="badge known" {...tx(STATUS_LABEL.flagged)} />
             : done === "pending" || done === "settled"
               ? <span className="badge known" {...tx(done === "pending" ? CHECKING : "Solved")} />
-              : <span className="badge open" {...tx(OPEN_CHIP[p.verify])} />}
+              : <span className="badge open" {...tx(reading ? "Open" : OPEN_CHIP[p.verify])} />}
         <span className="badge" {...tx(v.label)} />
         {p.fields.map((f) => <span key={f} className="badge" {...tx(f)} />)}
       </div>
@@ -129,6 +131,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
       {p.status === "flagged" && (
         <p className="callout" {...tx("A community review found a problem with this entry (see below). The maintainers correct or remove it; until then, nothing submitted for it is recorded.")} />
       )}
+      {reading && <ReadingPause id={id} />}
       {done && <p className="callout" {...trs([[titled(PROVED[done])], ["<a>Its proof page</a>.", { a: `/p/${encodeURIComponent(id)}` }]])} />}
       {actionable && (
         <div className="task task-open" {...tr(TASK[p.verify])} />
@@ -163,7 +166,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4 {...tx("What must be proved, in Lean 4")} />
               <pre className="lean" {...own()}>{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor and reviewed by people after merging: <code>{file}</code>.", {}, { file: `statements/${id}.lean` })} />
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor: <code>{file}</code>. Lean checks the proof. It cannot check that the statement says what its source says: it counts as read only when it is marked so.", {}, { file: `statements/${id}.lean` })} />
             </div>
           )}
 
@@ -247,7 +250,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
         <aside>
           {/* (with an accepted proof: on its proof page, not "No verified solution yet") */}
           {!done && <ProblemTokens problem={"physics:" + id} credit={scienceCredit(settled)} />}
-          {!done && <div className="panel">
+          {!done && !reading && <div className="panel">
             {/* (.cta-side: not on phones, where .cta-top above has the same line, button and link to the brief) */}
             <div className={actionable ? "cta-side" : undefined}>
               <h4 {...tx("Put your agent on this problem")} />

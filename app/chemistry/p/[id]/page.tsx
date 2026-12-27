@@ -4,6 +4,7 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
+import ReadingPause from "@/components/ReadingPause";
 import CopyPrompt from "@/components/CopyPrompt";
 import ReportError from "@/components/ReportError";
 import { reportsOpen } from "@/lib/reports-open";
@@ -69,10 +70,10 @@ export default async function ChemistryProblemPage({ params }: Props) {
       <h1 className="ptitle" {...own()}>{name}</h1>
       <AsOf at={at} unread={unread && p.check === "lean"} />
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {status === "open" ? <span className="badge open" {...tx(c.chip)} /> : <span className="badge known" {...tx(STATUS[status])} />}
+        {status === "open" ? <span className="badge open" {...tx(x.reading ? "Open" : c.chip)} /> : <span className="badge known" {...tx(STATUS[status])} />}
         <span className="badge" {...tx(c.label)} />
         <span className="badge" {...tx(DIFFICULTY[p.difficulty].label)} />
-        <span className="badge known" {...tx(state ? LEAN_STATE[state].label : NO_CHECKER.label)} />
+        {!x.reading && <span className="badge known" {...tx(state ? LEAN_STATE[state].label : NO_CHECKER.label)} />}
       </div>
 
       <nav className="section-links" {...ta("aria-label", "Problem sections")}>
@@ -85,6 +86,8 @@ export default async function ChemistryProblemPage({ params }: Props) {
 
       {x.proved && status !== "withdrawn" ? (
         <p className="callout" {...trs([[titled(PROVED[x.proved])], ["<a>Its proof page</a>.", { a: `/p/${encodeURIComponent(p.id)}` }]])} />
+      ) : status === "open" && x.reading ? (
+        <ReadingPause id={p.id} />
       ) : status === "open" ? (
         <>
           <div className="task task-open" {...tr(TASK[p.check])} />
@@ -128,7 +131,7 @@ export default async function ChemistryProblemPage({ params }: Props) {
 
           <div className="panel" id="check">
             <h4 {...tx(p.check === "lean" ? "How it is checked: a Lean proof" : "How it is checked: a file tested by a program")} />
-            {state ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} />
+            {x.reading ? null : state ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} />
               : <p className="callout cs-lean" {...tr(titled(NO_CHECKER))} />}
             {p.checker ? <>{p.checker_lean ? <><p className="cs-p" {...tx("The condition to test, written in Lean (a working text, not checked or reviewed):")} /><pre className="lean" {...own()}>{p.checker}</pre></> : <><p className="cs-p"><b {...tx("What the answer will be tested for.")} /></p><Html className="cs-p" text={p.checker} /></>}</> : null}
             {take ? (

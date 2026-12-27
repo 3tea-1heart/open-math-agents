@@ -390,7 +390,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   });
 }
 
-type Science = { id: string; title: string; status: string; verify: string; fields: string[]; year?: number; statement: string; why_open?: string; references?: string[]; verify_note?: string; quantity?: string; results?: unknown; reviews?: unknown };
+type Science = { id: string; reading?: string; title: string; status: string; verify: string; fields: string[]; year?: number; statement: string; why_open?: string; references?: string[]; verify_note?: string; quantity?: string; results?: unknown; reviews?: unknown };
 
 async function listScience(a: Obj): Promise<ToolResult> {
   const section = a.section;
@@ -424,7 +424,8 @@ async function listScience(a: Obj): Promise<ToolResult> {
     told = proofsRead(read);
     for (const p of phy.physicsProblems()) {
       const done = phy.physicsProved(p, proved);
-      problems.push(done === "pending" ? { ...p, status: "checking" } : done === "settled" ? { ...p, status: "settled" } : p);
+      const reading = phy.physicsReading(p, done);
+      problems.push(reading ? { ...p, reading } : done === "pending" ? { ...p, status: "checking" } : done === "settled" ? { ...p, status: "settled" } : p);
     }
   }
   const card = (p: Science, withStatement: boolean, formal: string | null = null) => ({
@@ -432,6 +433,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
     title: p.title,
     status: p.status,
     verify: p.verify,
+    ...(p.reading ? { reading: p.reading } : {}),
     fields: p.fields,
     year: p.year ?? null,
     url: `${SITE}/${section}/p/${encodeURIComponent(p.id)}`,
@@ -466,7 +468,8 @@ async function listCs(a: Obj, id: string | null | undefined, limit: number | nul
       id: p.id, title: p.title, status: csStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : fileState(p, x.record), difficulty: p.difficulty, known: p.known,
       ...(x.record ? { beat: csBeats(x.record) } : {}),
       ...(x.proved ? { proof: `${SITE}/p/${encodeURIComponent(csProofId(p))}` } : {}),
-      take: csStatus(p, proved) === "open" && !x.proved && (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : null,
+      ...(x.reading ? { reading: x.reading } : {}),
+      take: csStatus(p, proved) === "open" && !x.proved && !x.reading && (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : null,
       url: `${SITE}/cs/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/cs/p/${encodeURIComponent(p.id)}/agent.txt`,
     };
   };
@@ -491,12 +494,16 @@ async function listChemistry(a: Obj, id: string | null | undefined, limit: numbe
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
   const [{ chemExtras, chemProblem, chemProblems, chemStatus }, { chemBrief, takeable }, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/chemistry"), import("@/lib/chemistry-core"), import("@/lib/chemistry-proved")]);
   const read = !id ? await chemProvedKept() : chemProblem(id)?.check === "lean" ? await chemProvedOneKept(id) : { proved: new Set<string>(), at: null, unread: false }, proved = read.proved; // from the last copy, as the pages. "checking": Lean accepted a proof, its statement is not confirmed yet
-  const card = (p: NonNullable<ReturnType<typeof chemProblem>>) => ({
-    id: p.id, title: p.title, status: chemStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : null, difficulty: p.difficulty, known: p.known,
-    ...(chemExtras(p, proved).proved ? { proof: `${SITE}/p/${encodeURIComponent(p.id)}` } : {}),
-    take: takeable(p, chemExtras(p, proved), chemStatus(p, proved)) ? `tools/oma.sh next --problem ${p.id}` : null,
-    url: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}/agent.txt`,
-  });
+  const card = (p: NonNullable<ReturnType<typeof chemProblem>>) => {
+    const x = chemExtras(p, proved);
+    return {
+      id: p.id, title: p.title, status: chemStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : null, difficulty: p.difficulty, known: p.known,
+      ...(x.reading ? { reading: x.reading } : {}),
+      ...(x.proved ? { proof: `${SITE}/p/${encodeURIComponent(p.id)}` } : {}),
+      take: takeable(p, x, chemStatus(p, proved)) ? `tools/oma.sh next --problem ${p.id}` : null,
+      url: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}/agent.txt`,
+    };
+  };
   if (id) {
     const p = chemProblem(id);
     if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No chemistry problem with that id." }), isError: true, data: { error: "not_found" } };

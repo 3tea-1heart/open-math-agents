@@ -2,6 +2,7 @@ import "server-only";
 import { buildCatalogue, type PhysicsProblem, type PhysicsProved, type PhysicsResult, type PhysicsReview } from "@/lib/physics-core";
 import { getFull, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
+import { readingPause } from "@/lib/science-reading";
 import resultsFile from "@/content/physics/results.json";
 import reviewsFile from "@/content/physics/reviews.json";
 
@@ -32,6 +33,9 @@ export function physicsProved(p: Pick<PhysicsProblem, "id" | "verify" | "status"
   const o = outcomeOf(getProblem(p.id)?.kind ?? "open", p.id);
   return o === "misstated" || o === "pending" ? o : "settled";
 }
+
+export const physicsReading = (p: PhysicsProblem, done?: PhysicsProved) =>
+  !done && p.verify === "lean" && p.status === "open" ? readingPause(p.id) : undefined;
 
 /** The accepted formal statement of a Lean-contract problem, or null while there is none on main. A Lean-contract
  * problem is a mathematics catalogue problem (scripts/build_data.mjs leanPhysics): its statement is statements/<id>.lean,

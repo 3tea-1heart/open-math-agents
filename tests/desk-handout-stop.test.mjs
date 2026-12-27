@@ -71,7 +71,7 @@ registerHooks({
   },
 });
 
-const { handoutStop, stopText, STOPPED } = await import("../lib/handoutstop.ts");
+const { handoutStop, stopOfStatement, stopText, STOPPED } = await import("../lib/handoutstop.ts");
 const { computeWorld, normalizeEntry } = await import("../lib/ledgercore.ts");
 const { GET } = await import("../app/api/desk/next/route.ts");
 const ask = async (q) => {
@@ -157,7 +157,9 @@ test("only the desk, the page text and the search read the list: no catalogue, p
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  // Only the three catalogue sections use this helper to suppress a take prompt.
+  assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good
   // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search and the page "One step left" (lib/onestep.ts, its list of problems to show) reads it
   assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/search/route.ts", "app/search/page.tsx", "lib/onestep.ts"]);
@@ -178,6 +180,7 @@ test("every line has a reason, a link and who checked it, and its last log entry
     announced: /^A Lean-checked proof was made public (on \d{4}-\d\d-\d\d|in \d{4}-\d\d); it is not refereed yet, see the source\. /,
     published: /^This statement is a theorem already published, see the source\. /,
     known: /^The answer to this question is already known, see the source\. /,
+    doubt: /^This Lean statement may not say what the problem asks\. It has to be read again\. /,
   };
   assert.equal(STOPPED.size, Object.keys(LIST.entries).length);
   for (const [id, e] of Object.entries(LIST.entries)) {
@@ -187,6 +190,12 @@ test("every line has a reason, a link and who checked it, and its last log entry
     assert.match(stopText(e), TEXT[e.kind], id);
     assert.match(stopText(e), / Pull requests already open are still checked\.$/, id);
     if (e.kind === "settled") assert.ok(e.date && e.settled_by, id);
+    // a doubt is about our statement: nothing says that an answer exists, or how the statement could be used
+    if (e.kind === "doubt") {
+      assert.doesNotMatch(JSON.stringify(e) + stopText(e), /settled|solved|proved|vacuous|loophole/i, id);
+      assert.ok([1, 2].includes(last.get(id).readings_needed), id);
+      assert.doesNotMatch(e.sources.join(" "), /\/(issues|pull|discussions)\//, `${id}: a link that shows who reported it`);
+    }
     // not refereed: nothing in the line or its sentence says that it is settled
     if (e.kind === "announced") { assert.ok(e.date && e.by, id); assert.doesNotMatch(JSON.stringify(e) + stopText(e), /settled|solved/i, id); }
     // the list is public: no reason tells how easy a proof would be
@@ -195,4 +204,24 @@ test("every line has a reason, a link and who checked it, and its last log entry
     assert.ok(last.get(id).approved_by && last.get(id).approved_by !== "PENDING", `${id}: approved_by`);
   }
   for (const [id, l] of last) if (l.do === "remove") assert.ok(!(id in LIST.entries), `${id} was removed`);
+});
+
+test("a doubted statement: not handed out, the desk says that it is read again, and no page says that it is answered elsewhere", async () => {
+  const doubt = { kind: "doubt", sources: ["https://example.invalid/source"] };
+  for (const id of [LISTED, OK]) assert.ok(!stopOfStatement(handoutStop(id)), id);
+  STOPPED.set(OK, doubt);
+  try {
+    assert.ok(stopOfStatement(handoutStop(OK)));
+    assert.ok(stopOfStatement(handoutStop(STEP_OK)));
+    assert.deepEqual(await draws("kind=open", 3), [undefined]);
+    for (const id of [OK, STEP_OK]) {
+      const r = await ask(`problem=${id}`);
+      assert.deepEqual([r.status, r.body.error, r.body.url], [409, "not_handed_out", doubt.sources[0]]);
+      assert.match(r.body.hint, /^This Lean statement may not say what the problem asks\. It has to be read again\. Pull requests already open are still checked\. /);
+      assert.equal((await ask(`problem=${id}&force=1`)).status, 200);
+    }
+  } finally { STOPPED.delete(OK); }
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  assert.match(src("app/p/[id]/page.tsx"), /stop && !stopOfStatement\(stop\) && [^\n]*A proof or an answer was reported elsewhere/);
+  assert.match(src("app/prizes/page.tsx"), /claimed: ps\.some\(\(p\) => p\.claim\) \|\| \(!!stop && !stopOfStatement\(stop\)\)/);
 });

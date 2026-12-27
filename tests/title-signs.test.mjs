@@ -61,9 +61,11 @@ test("pages write names and states as the lists do", () => {
   const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
   assert.match(src("components/ProfileView.tsx"), /const title = \(id: string\) => plainTitle\(/);
   assert.match(src("app/prizes/page.tsx"), /plainTitle\(g\.main\.title\)/);
-  // a problem reported solved elsewhere: the desk refuses it, so its page does not ask for a proof
+  // A solution report takes precedence over a reading pause. Neither one invites a proof.
   const page = src("app/p/[id]/page.tsx");
-  assert.match(page, /const reported = actionable && !stop && \(\(await soft\(reportedIds\(\), null, 3_000\)\) \?\? \[\]\)\.includes\(id\)/);
+  assert.match(page, /const reported = actionable && \(!stop \|\| stopOfStatement\(stop\)\) && \(\(await soft\(reportedIds\(\), null, 3_000\)\) \?\? \[\]\)\.includes\(id\)/);
+  assert.match(page, /invited = actionable && !stop && !reported;/);
+  assert.match(page, /\{stop && stopOfStatement\(stop\) && !reported && \(/);
   assert.match(page, /\{reported && <p className="callout"><b \{\.\.\.tx\("Reported solved elsewhere, being checked"\)\} \/> · <span \{\.\.\.tx\("Someone sent a link to a solution published elsewhere\. It is not confirmed yet/);
   // /vote#field: the row is on the page before it is scrolled to
   assert.match(src("components/VoteBoard.tsx"), /requestAnimationFrame\(\(\) => document\.getElementById\(rows\[at\]\.id\)\?\.scrollIntoView/);

@@ -171,6 +171,10 @@ export default defineConfig({
       // One last copy of /live, /board and /solved for the whole network, in DESK_KV: a data centre that has none serves it at once and
       // renders the page behind the answer (worker/entry.ts, tests/shared-pages.test.mjs). "1": on; "0": each data centre renders its own.
       SHARED_PAGES: bindings.text("1"),
+      // Lean statements nobody has read against their source yet are not handed out (lib/handoutstop.ts): "1" those added since
+      // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
+      // is recorded, never by itself. Leases, pull requests, checks, points and credit do not depend on it.
+      DESK_PAUSE_UNREAD: bindings.text("0"),
       // Why a file was refused, in plain words, on the pages that list refused files. "0" = the checker's message alone.
       REFUSAL_WHY: bindings.text("1"),
       // The page "My proof was refused. What now?" (app/refused/page.tsx, lib/refusal.ts): "1" = /refused answers, and each refused file shown on the site
