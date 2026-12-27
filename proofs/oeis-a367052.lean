@@ -26,7 +26,7 @@ lemma Q5 {n : ℕ} (v : Fin n) (R : Fin n → Fin n → Prop) (i j : Fin n) :
 lemma Q6 {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
     {R : Fin n → Fin n → Prop} (hR : isDAG R) :
     (Q2 v R).charpoly = Polynomial.X ^ n - Polynomial.X ^ (n - 1) := by
-  -- Define `depth u = |{x | TransGen R x u}|` and injective `b u = n * depth u + u.val`.
+  -- Sort by the number of ancestors, breaking ties by vertex index.
   let depth : Fin n → ℕ := fun u => (Finset.univ.filter (fun x => Relation.TransGen R x u)).card
   have v0 : ∀ {u w : Fin n}, R u w → depth u < depth w := by
     intro u w huw
@@ -39,25 +39,15 @@ lemma Q6 {n : ℕ} (hn : 1 ≤ n) (v : Fin n)
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Relation.TransGen.single huw⟩
       rw [← heq, Finset.mem_filter] at hmem
       exact hR u hmem.2
-  let b : Fin n → ℕ := fun u => n * depth u + u.val
-  have v1 : Function.Injective b := by
-    intro u w h
-    dsimp [b] at h
-    have hu := u.isLt; have hw := w.isLt
-    have hval : u.val = w.val := by
-      have hmod := congr_arg (· % n) h
-      simp only [Nat.mul_add_mod, Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt hw] at hmod
-      omega
-    omega
+  let b : Fin n → Lex (ℕ × Fin n) := fun u => toLex (depth u, u)
+  have v1 : Function.Injective b := fun u w h =>
+    congrArg (fun z : Lex (ℕ × Fin n) => (ofLex z).2) h
   have hbt : (Q2 v R).charmatrix.BlockTriangular b := by
     intro i j hji
     have hij : i ≠ j := fun h => by simp_all
     have hnR : ¬ R i j := by
       intro hRij
-      have hdl := v0 hRij
-      have hi := i.isLt
-      have hbi_lt : b i < b j := by dsimp [b]; nlinarith
-      omega
+      exact (not_lt_of_gt hji) (Prod.Lex.left _ _ (v0 hRij))
     have hA0 : Q2 v R i j = 0 := by
       dsimp [Q2]
       grind
@@ -106,61 +96,32 @@ lemma Q3 {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) ℚ}
     have hne : n - 1 ≠ n := by omega
     simp [hne] at h
     omega
-  rcases eq_or_lt_of_le hn with rfl | hn2
-  · aesop
-  · set P : Matrix (Fin n) (Fin n) ℚ := A ^ (n - 1)
-    set Q : Matrix (Fin n) (Fin n) ℚ := A - P
-    have hAP : A * P = P := by
-      dsimp [P]; rw [← pow_succ', Nat.sub_add_cancel hn]; exact hch
-    have hPA : P * A = P := by
-      dsimp [P]; rw [← pow_succ, Nat.sub_add_cancel hn]; exact hch
-    have v4 : ∀ m : ℕ, A ^ m * P = P := by
-      intro m; induction m with
-      | zero => simp
-      | succ m ih => rw [pow_succ, mul_assoc, hAP, ih]
-    have hPP : P * P = P := v4 (n - 1)
-    have hPQ : P * Q = 0 := by dsimp [Q]; rw [mul_sub, hPA, hPP, sub_self]
-    have hQP : Q * P = 0 := by dsimp [Q]; rw [sub_mul, hAP, hPP, sub_self]
-    have hQkp : ∀ k : ℕ, 1 ≤ k → Q ^ k * P = 0 := by
-      intro k hk
-      induction k with
-      | zero => omega
-      | succ k ih =>
-        rcases Nat.eq_zero_or_pos k with rfl | hkpos
-        · simpa using hQP
-        · rw [pow_succ, mul_assoc, hQP, mul_zero]
-    have hQk : ∀ k : ℕ, 1 ≤ k → A ^ k = P + Q ^ k := by
-      intro k hk
-      induction k with
-      | zero => omega
-      | succ k ih =>
-        rcases Nat.eq_zero_or_pos k with rfl | hkpos
-        · dsimp [Q]; simp
-        · rw [pow_succ, ih hkpos, pow_succ, show A = P + Q by dsimp [Q]; abel]
-          rw [add_mul, mul_add, mul_add, hPP, hPQ, hQkp k hkpos]
-          simp
-    have v6 : IsNilpotent Q := by
-      refine ⟨n - 1, ?_⟩
-      grind
-    have v3 : ∀ N : Matrix (Fin n) (Fin n) ℚ, IsNilpotent N → N.trace = 0 := by
-      intro N ⟨m, hm⟩
-      have hlin : IsNilpotent (Matrix.toLin' N) := by
-        refine ⟨m, ?_⟩
-        have hpow : ∀ r, (Matrix.toLin' N) ^ r = Matrix.toLin' (N ^ r) := by simp
-        grind
-      have v2 := LinearMap.isNilpotent_trace_of_isNilpotent hlin
-      have v7 : LinearMap.trace ℚ (Fin n → ℚ) (Matrix.toLin' N) = N.trace := by simp
-      rw [v7] at v2
-      exact v2.eq_zero
-    have htrQ : Q.trace = 0 := v3 Q v6
-    have htrP : P.trace = 1 := by
-      have h := hQk 1 le_rfl
-      rw [pow_one, pow_one] at h
-      have htr := congr_arg Matrix.trace h
-      rw [Matrix.trace_add, htrA, htrQ, add_zero] at htr
-      grind
-    intro k hk
-    rw [hQk k hk, Matrix.trace_add, htrP, v3 (Q ^ k) (v6.pow_of_pos (by omega)), add_zero]
+  have annihilates : ∀ t : ℕ, n ≤ t → A ^ t * (A - 1) = 0 := by
+    intro t ht
+    obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le (show n - 1 ≤ t by omega)
+    rw [hr, add_comm, pow_add, mul_assoc, mul_sub, ← pow_succ, Nat.sub_add_cancel hn,
+      hch, mul_one, sub_self, mul_zero]
+  -- Successive positive powers differ by a nilpotent matrix.
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base => simpa
+  | succ k hk ih =>
+    let D := A ^ k * (A - 1)
+    have nil : D ^ n = 0 := by
+      have hc : Commute (A ^ k) (A - 1) :=
+        ((Commute.refl A).sub_right (Commute.one_right A)).pow_left k
+      dsimp [D]
+      rw [hc.mul_pow, ← pow_mul]
+      have eq : (A - 1) ^ n = (A - 1) * (A - 1) ^ (n-1) := by
+        rw [← pow_succ', Nat.sub_add_cancel hn]
+      rw [eq, ← mul_assoc, annihilates _ (Nat.le_mul_of_pos_left n hk), zero_mul]
+    have hlin : IsNilpotent (Matrix.toLin' D) :=
+      ⟨n, by rw [← Matrix.toLin'_pow, nil, map_zero]⟩
+    have hz : D.trace = 0 := by
+      simpa using (LinearMap.isNilpotent_trace_of_isNilpotent hlin).eq_zero
+    dsimp [D] at hz
+    rw [mul_sub, mul_one, ← pow_succ, Matrix.trace_sub, ih] at hz
+    exact sub_eq_zero.mp hz
 
 lemma Q1 {n : ℕ} {A : Matrix (Fin n) (Fin n) ℚ}
     (hnn : ∀ i j, 0 ≤ A i j) : ∀ k i j, 0 ≤ (A ^ k) i j := by
@@ -267,15 +228,8 @@ lemma prove_a367052 (n : ℕ) (hn : 1 ≤ n) :
         ext i j
         have hv := (Q0 hn hA).choose_spec
         dsimp [Q2]
-        by_cases hij : i = j
-        · subst hij
-          by_cases hiv : i = (Q0 hn hA).choose
-          · subst hiv; simp [hv.1]
-          · have h0 : A i i = 0 := (hA.1 i i).resolve_right (fun h1 => hiv (hv.2 i h1))
-            simp [hiv, h0]
-        · rcases hA.1 i j with h0 | h1
-          · grind
-          · grind
+        have := hA.1 i j
+        grind
       right_inv := by
         rintro ⟨v, ⟨R, hR⟩⟩
         have hmat : isTargetMatrix (Q2 v R) := ⟨Q5 v R, Q6 hn v hR⟩
@@ -287,16 +241,7 @@ lemma prove_a367052 (n : ℕ) (hn : 1 ≤ n) :
         ext i j
         dsimp [Q2]
         have hnr : ∀ x, ¬ R x x := fun x h => hR x (Relation.TransGen.single h)
-        by_cases hij : i = j
-        · subst hij; simp [hnr i]
-        · by_cases hrij : R i j
-          · simp [hij, hrij]
-          · have hnot : ¬ ((i = v ∧ j = v) ∨ R i j) := by
-              rintro (⟨rfl, rfl⟩ | h)
-              · exact hij rfl
-              · exact hrij h
-            rw [if_neg hnot]
-            simp [hij, hrij] }
+        grind }
   rw [Nat.card_congr heq, Nat.card_prod, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 end OMA.P_oeis_a367052
