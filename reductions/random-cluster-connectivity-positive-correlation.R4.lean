@@ -42,7 +42,7 @@ def H2 : Prop :=
     (M t C * Z t T + Z t C * M t T - (M t A * Z t B + Z t A * M t B))
   ∀ t : ℝ, 0 < t → t < 1 → L t = 0 → 0 ≤ D t
 
-theorem main : H1 → H2 → type_of% @OMA.S_random_cluster_connectivity_positive_correlation.main := by
+theorem main.{u} : H1.{u} → H2.{u} → type_of% @OMA.S_random_cluster_connectivity_positive_correlation.main.{u} := by
   intro analytic stationary V inst G q z hq hq' hz a b c d hab hac had hbc hbd hcd
   let Z := fun (t : ℝ) (E : Finset (Sym2 V) → Prop) => partitionSum G t z E
   let A := connectivityEvent a b
