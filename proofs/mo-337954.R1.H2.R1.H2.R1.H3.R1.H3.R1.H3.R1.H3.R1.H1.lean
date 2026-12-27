@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_337954_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1
+-- Credit: @istamenkovic
 
 -- Credit: @xterLeVrai
 -- Original proof: @istamenkovic; normalization: @bigdegenenergy
