@@ -1,13 +1,12 @@
 import OMAReductions.R_every_real_k_below_random_R1_H3_R1_H2_R1_H2_R1
 
-theorem OMA.solution : OMA.R_every_real_k_below_random_R1_H3_R1_H2_R1_H2_R1.H1 := by
-  intro U _ x _ _ _ ⟨w, ⟨cw, hcw⟩, u, ⟨dx, hdx⟩, ⟨dw, hdw⟩⟩
-  refine ⟨u, ⟨cw + dw, ?_⟩, dx, hdx⟩
-  intro n
-  calc
-    (n : ℕ∞) ≤ OMA.S_every_real_k_below_random.K U (OMA.S_every_real_k_below_random.initSeg w n) + (cw : ℕ∞) := hcw n
-    _ ≤ (OMA.S_every_real_k_below_random.K U (OMA.S_every_real_k_below_random.initSeg u n) + (dw : ℕ∞)) + (cw : ℕ∞) :=
-      add_le_add (hdw n) le_rfl
-    _ = OMA.S_every_real_k_below_random.K U (OMA.S_every_real_k_below_random.initSeg u n) + ((cw + dw : ℕ) : ℕ∞) := by
-      push_cast
-      ac_rfl
+-- Step every-real-k-below-random.R1.H3.R1.H2.R1.H2.R1.H1:
+-- if x is compatible with a random real w, a common K-upper bound is random
+-- and K-bounds x (Wang, Proposition 3.2(b)).
+
+theorem OMA.solution :
+    OMA.R_every_real_k_below_random_R1_H3_R1_H2_R1_H2_R1.H1 := by
+  intro U hU x hxunb hxnon hJ hc
+  obtain ⟨w, hw, hcu⟩ := hc
+  exact OMA.R_every_real_k_below_random_R1_H3_R1_H2_R1.random_upper_bound_of_compatible_random
+    hw hcu
