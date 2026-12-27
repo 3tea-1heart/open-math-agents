@@ -70,39 +70,14 @@ set_option maxHeartbeats 4000000 in
 theorem OMA.a268600_crec (G : ℚ⟦X⟧)
     (ode : -12 * X ^ 2 - 3 * X ^ 2 * (Dv (Dv G)) - 16 * X ^ 2 * (Dv G) + 68 * X ^ 2 * G - 48 * X ^ 3 + 40 * X ^ 3 * (Dv (Dv G)) - 112 * X ^ 3 * (Dv G) + 160 * X ^ 3 * G - 640 * X ^ 4 * (Dv G) + 576 * X ^ 4 * G - 640 * X ^ 5 * (Dv (Dv G)) + 2304 * X ^ 5 * (Dv G) + 768 * X ^ 6 * (Dv (Dv G)) = 0) (k : ℕ) :
     (-3*(k : ℚ) ^ 2 - 21*(k : ℚ) - 36) * coeff (k + 4) G + (40*(k : ℚ) ^ 2 + 184*(k : ℚ) + 192) * coeff (k + 3) G + (-112*(k : ℚ) - 156) * coeff (k + 2) G + (-640*(k : ℚ) ^ 2 - 1280*(k : ℚ) - 480) * coeff (k + 1) G + (768*(k : ℚ) ^ 2 + 1536*(k : ℚ) + 576) * coeff (k) G = 0 := by
-  have k3 : (3 : ℚ⟦X⟧) = C (3 : ℚ) := (map_ofNat C 3).symm
-  have k12 : (12 : ℚ⟦X⟧) = C (12 : ℚ) := (map_ofNat C 12).symm
-  have k40 : (40 : ℚ⟦X⟧) = C (40 : ℚ) := (map_ofNat C 40).symm
-  have k48 : (48 : ℚ⟦X⟧) = C (48 : ℚ) := (map_ofNat C 48).symm
-  have k56 : (56 : ℚ⟦X⟧) = C (56 : ℚ) := (map_ofNat C 56).symm
-  have k68 : (68 : ℚ⟦X⟧) = C (68 : ℚ) := (map_ofNat C 68).symm
-  have k112 : (112 : ℚ⟦X⟧) = C (112 : ℚ) := (map_ofNat C 112).symm
-  have k160 : (160 : ℚ⟦X⟧) = C (160 : ℚ) := (map_ofNat C 160).symm
-  have k576 : (576 : ℚ⟦X⟧) = C (576 : ℚ) := (map_ofNat C 576).symm
-  have k640 : (640 : ℚ⟦X⟧) = C (640 : ℚ) := (map_ofNat C 640).symm
-  have k768 : (768 : ℚ⟦X⟧) = C (768 : ℚ) := (map_ofNat C 768).symm
-  have k1536 : (1536 : ℚ⟦X⟧) = C (1536 : ℚ) := (map_ofNat C 1536).symm
   have e : -((3 : ℚ⟦X⟧) * ((X * Dv (X * Dv G)) * X ^ 0)) + (3 : ℚ⟦X⟧) * ((X * Dv G) * X ^ 0) + (40 : ℚ⟦X⟧) * ((X * Dv (X * Dv G)) * X ^ 1) - (56 : ℚ⟦X⟧) * ((X * Dv G) * X ^ 1) - (112 : ℚ⟦X⟧) * ((X * Dv G) * X ^ 2) + (68 : ℚ⟦X⟧) * (G * X ^ 2) - (640 : ℚ⟦X⟧) * ((X * Dv (X * Dv G)) * X ^ 3) + (160 : ℚ⟦X⟧) * (G * X ^ 3) + (768 : ℚ⟦X⟧) * ((X * Dv (X * Dv G)) * X ^ 4) + (1536 : ℚ⟦X⟧) * ((X * Dv G) * X ^ 4) + (576 : ℚ⟦X⟧) * (G * X ^ 4) - (48 : ℚ⟦X⟧) * (1 * X ^ 3) - (12 : ℚ⟦X⟧) * (1 * X ^ 2) = 0 := by
     have h := ode
     try simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul, nsmul_eq_mul]
     linear_combination h
-  rw [k3, k12, k40, k48, k56, k68, k112, k160, k576, k640, k768, k1536] at e
   have hc := congrArg (coeff (k + 4)) e
-  simp only [map_add, map_sub, map_neg, map_zero, coeff_C_mul, coeff_mul_X_pow', OMA.a268600_xd,
-    coeff_one] at hc
-  have c1 : (1 : ℕ) ≤ k + 4 := by omega
-  have s1 : k + 4 - 1 = k + 3 := by omega
-  have c2 : (2 : ℕ) ≤ k + 4 := by omega
-  have s2 : k + 4 - 2 = k + 2 := by omega
-  have c3 : (3 : ℕ) ≤ k + 4 := by omega
-  have s3 : k + 4 - 3 = k + 1 := by omega
-  have c4 : (4 : ℕ) ≤ k + 4 := by omega
-  have s4 : k + 4 - 4 = k := by omega
-  have t0 : ¬ (k + 4 = 0) := by omega
-  have t1 : ¬ (k + 3 = 0) := by omega
-  have t2 : ¬ (k + 2 = 0) := by omega
-  have t3 : ¬ (k + 1 = 0) := by omega
-  simp only [c1, s1, c2, s2, c3, s3, c4, s4, t0, t1, t2, t3, zero_le, if_true, if_false, Nat.sub_zero] at hc
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, map_zero, coeff_C_mul,
+    coeff_mul_X_pow', OMA.a268600_xd, coeff_one] at hc
+  simp at hc
   push_cast at hc
   linear_combination hc
 

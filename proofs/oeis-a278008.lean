@@ -151,25 +151,11 @@ theorem recurrence (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = 5 * a (n - 1) + 8 * 
 
 /-- Barker's g.f., as A(x) (1 - 5x - 8x^2) = 6x^2 in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - 5 * X - 8 * X ^ 2) = 6 * X ^ 2 := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - 5 * X - 8 * X ^ 2) = A - C 5 * (A * X ^ 1) - C 8 * (A * X ^ 2) := by
-    simp only [map_ofNat]; ring
-  have e2 : (6 * X ^ 2 : ℤ⟦X⟧) = X ^ 2 * C 6 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 3 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 3 := ⟨n - 3, by omega⟩
-    have h := recurrence (q + 3) (by omega)
-    simp only [show q + 3 - 1 = q + 2 by omega, show q + 3 - 2 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega,
-      show 1 ≤ q + 3 by omega, show 2 ≤ q + 3 by omega, show ¬ q + 3 = 2 by omega, if_true, if_false]
-    rw [h]
-    ring
+  obtain ⟨v1, v2, v3⟩ := values
+  ring_nf
+  ext (_ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_succ_mul_X, v1, v2, v3, a_rec] <;> ring
 
 lemma zpow_eq (n : ℕ) : (2 : ℝ) ^ (-3 - (n : ℤ)) = 1 / 8 * (1 / 2) ^ n := by
   rw [show (-3 - (n : ℤ)) = -((n + 3 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast, pow_add,

@@ -18,14 +18,10 @@ lemma T_symm : ∀ m k, T m (-k) = T m k
 lemma R : ∀ m (k : ℤ), (k-1-m) * T m (k-1) + k * T m k + (k+1+m) * T m (k+1) = 0
   | 0, k => by simp [T]; split_ifs <;> omega
   | m+1, k => by
-    have h1 := R m (k-1)
-    have h2 := R m k
-    have h3 := R m (k+1)
     simp only [T]
-    rw [show k - 1 - 1 = k - 2 by ring, show k - 1 + 1 = k by ring,
-      show k + 1 - 1 = k by ring, show k + 1 + 1 = k + 2 by ring] at *
     push_cast
-    linear_combination h1 + h2 + h3
+    linear_combination (norm := (simp only [sub_add_cancel, add_sub_cancel_right]; ring))
+      R m (k-1) + R m k + R m (k+1)
 
 def W (n : ℕ) (P : ℤ → Prop) : Set (Fin (n+1) → ℤ) :=
   {s | s 0 = 0 ∧ P (s (Fin.last _)) ∧ ∀ i : Fin n,
@@ -148,13 +144,11 @@ lemma endpoint_recurrence (m : ℕ) :
     ((m : ℤ) + 11) * endpointCount (m + 5) - (5 * (m : ℤ) + 45) * endpointCount (m + 4) +
       (3 * (m : ℤ) + 9) * endpointCount (m + 3) + (11 * (m : ℤ) + 79) * endpointCount (m + 2) +
       (12 - 4 * (m : ℤ)) * endpointCount (m + 1) - (6 * (m : ℤ) + 6) * endpointCount m = 0 := by
-  have step (j : ℕ) (k : ℤ) :
-      T (m + j + 1) k = T (m + j) (k - 1) + T (m + j) k + T (m + j) (k + 1) := rfl
   have h₂ := R m 2
   have h₈ := R m 8
   have h₁₀ := R m 10
   norm_num at h₂ h₈ h₁₀
-  simp only [endpointCount, step 4, step 3, step 2, step 1, step 0, Nat.add_zero]
+  simp only [endpointCount, T]
   norm_num
   simp only [T_symm]
   linear_combination 3 * h₂ + 2 * h₈ + h₁₀
@@ -164,10 +158,7 @@ end OMA.S_oeis_a026086
 open OMA.S_oeis_a026086 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a026086.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-  have shift (j : ℕ) (hj : j ≤ 5) : a (m + 8 - j) = endpointCount (m + (5 - j)) := by
-    rw [show m + 8 - j = m + (5 - j) + 3 by omega, count_eq]
-  rw [show a (m + 8) = endpointCount (m + 5) from count_eq (m + 5)]
-  simp (disch := omega) only [shift, Nat.reduceSub, Nat.add_zero]
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' (show 8 ≤ n by omega)
+  simp only [Nat.reduceSubDiff, count_eq]
   push_cast
   linear_combination endpoint_recurrence m

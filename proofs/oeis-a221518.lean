@@ -391,13 +391,7 @@ theorem recurrence (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) +
       21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  simp only [show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-    show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-    show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega,
-    show q + 11 - 7 = q + 4 by omega]
-  rw [a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega), a_poly (q + 4) (by omega)]
+  simp (disch := omega) only [a_poly, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   push_cast
   ring
 
@@ -412,41 +406,19 @@ A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 7 =
     2 * X ^ 2 * (4 + 96 * X + 260 * X ^ 2 + 126 * X ^ 3 - 136 * X ^ 4 + 43 * X ^ 5 - 49 * X ^ 6 +
       19 * X ^ 7 - 3 * X ^ 8) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 7 = A - C 7 * (A * X ^ 1) + C 21 * (A * X ^ 2) - C 35 * (A * X ^ 3) +
-      C 35 * (A * X ^ 4) - C 21 * (A * X ^ 5) + C 7 * (A * X ^ 6) - A * X ^ 7 := by
-    simp only [map_ofNat]; ring
-  have e2 : (2 * X ^ 2 * (4 + 96 * X + 260 * X ^ 2 + 126 * X ^ 3 - 136 * X ^ 4 + 43 * X ^ 5 -
-      49 * X ^ 6 + 19 * X ^ 7 - 3 * X ^ 8) : ℤ⟦X⟧) =
-      X ^ 2 * C 8 + X ^ 3 * C 192 + X ^ 4 * C 520 + X ^ 5 * C 252 - X ^ 6 * C 272 +
-      X ^ 7 * C 86 - X ^ 8 * C 98 + X ^ 9 * C 38 - X ^ 10 * C 6 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
   obtain ⟨v1, v2, v3, v4, v5, v6⟩ := small
   have v7 : a 7 = 92934 := val 7 _ (by norm_num) (by norm_num)
   have v8 : a 8 = 219352 := val 8 _ (by norm_num) (by norm_num)
   have v9 : a 9 = 463208 := val 9 _ (by norm_num) (by norm_num)
   have v10 : a 10 = 898020 := val 10 _ (by norm_num) (by norm_num)
+  ring_nf
+  ext n
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow']
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+  · interval_cases n <;> simp [coeff_X, coeff_succ_mul_X, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
     have h := recurrence (q + 11) (by omega)
-    simp only [show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-      show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-      show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega,
-      show q + 11 - 7 = q + 4 by omega] at h ⊢
-    simp only [show ¬ q + 11 = 0 by omega, show ¬ q + 10 = 0 by omega, show ¬ q + 9 = 0 by omega,
-      show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega,
-      show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega,
-      show 1 ≤ q + 11 by omega, show 2 ≤ q + 11 by omega, show 3 ≤ q + 11 by omega,
-      show 4 ≤ q + 11 by omega, show 5 ≤ q + 11 by omega, show 6 ≤ q + 11 by omega,
-      show 7 ≤ q + 11 by omega, show ¬ q + 11 = 2 by omega, show ¬ q + 11 = 3 by omega,
-      show ¬ q + 11 = 4 by omega, show ¬ q + 11 = 5 by omega, show ¬ q + 11 = 6 by omega,
-      show ¬ q + 11 = 7 by omega, show ¬ q + 11 = 8 by omega, show ¬ q + 11 = 9 by omega,
-      show ¬ q + 11 = 10 by omega, if_true, if_false]
+    simp [coeff_X, coeff_succ_mul_X] at h ⊢
     rw [h]
     ring
 

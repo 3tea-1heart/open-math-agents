@@ -475,39 +475,15 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
 theorem recur : ∀ n : ℕ, 15 < n → (a n : ℤ) = -a (n - 1) - a (n - 2) + a (n - 4) + 2 * a (n - 5) +
     2 * a (n - 6) + a (n - 7) - a (n - 9) - a (n - 10) - a (n - 11) := by
   intro n hn
-  have h := congrArg (coeff n) gf
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) * (1 + X + X ^ 2) *
-      (1 + X + X ^ 2 + X ^ 3 + X ^ 4)) = A + A * X ^ 1 + A * X ^ 2 - A * X ^ 4 - A * X ^ 5 * C 2 -
-      A * X ^ 6 * C 2 - A * X ^ 7 + A * X ^ 9 + A * X ^ 10 + A * X ^ 11 := by
-    rw [show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2]
-    ring
-  have e2 : (X ^ 5 * (1 + 6 * X + 21 * X ^ 2 + 35 * X ^ 3 + 49 * X ^ 4 + 34 * X ^ 5 + 29 * X ^ 6) :
-      ℚ⟦X⟧) = X ^ 5 + X ^ 6 * C 6 + X ^ 7 * C 21 + X ^ 8 * C 35 + X ^ 9 * C 49 + X ^ 10 * C 34 +
-      X ^ 11 * C 29 := by
-    rw [show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6, show (C (21 : ℚ) : ℚ⟦X⟧) = 21 from map_ofNat C 21,
-      show (C (35 : ℚ) : ℚ⟦X⟧) = 35 from map_ofNat C 35, show (C (49 : ℚ) : ℚ⟦X⟧) = 49 from map_ofNat C 49,
-      show (C (34 : ℚ) : ℚ⟦X⟧) = 34 from map_ofNat C 34, show (C (29 : ℚ) : ℚ⟦X⟧) = 29 from map_ofNat C 29]
-    ring
-  rw [e1, e2] at h
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk] at h
+  have e := gf
+  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
+  ring_nf at e
+  have h := congrArg (coeff n) e
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 16 := ⟨n - 16, by omega⟩
-  simp only [show 1 ≤ m + 16 by omega, show 2 ≤ m + 16 by omega, show 4 ≤ m + 16 by omega,
-    show 5 ≤ m + 16 by omega, show 6 ≤ m + 16 by omega, show 7 ≤ m + 16 by omega,
-    show 9 ≤ m + 16 by omega, show 10 ≤ m + 16 by omega, show 11 ≤ m + 16 by omega,
-    show ¬ (m + 16 = 0) by omega, show ¬ (m + 16 - 1 = 0) by omega, show ¬ (m + 16 - 2 = 0) by omega,
-    show ¬ (m + 16 - 4 = 0) by omega, show ¬ (m + 16 - 5 = 0) by omega,
-    show ¬ (m + 16 - 6 = 0) by omega, show ¬ (m + 16 - 7 = 0) by omega,
-    show ¬ (m + 16 - 9 = 0) by omega, show ¬ (m + 16 - 10 = 0) by omega,
-    show ¬ (m + 16 - 11 = 0) by omega, show ¬ (m + 16 = 5) by omega, show ¬ (m + 16 = 6) by omega,
-    show ¬ (m + 16 = 7) by omega, show ¬ (m + 16 = 8) by omega, show ¬ (m + 16 = 9) by omega,
-    show ¬ (m + 16 = 10) by omega, show ¬ (m + 16 = 11) by omega, if_true, if_false] at h
-  have hq : (a (m + 16) : ℚ) = -a (m + 16 - 1) - a (m + 16 - 2) + a (m + 16 - 4) +
-      2 * a (m + 16 - 5) + 2 * a (m + 16 - 6) + a (m + 16 - 7) - a (m + 16 - 9) -
-      a (m + 16 - 10) - a (m + 16 - 11) := by
-    linear_combination h
-  exact_mod_cast hq
-
+  simp [← map_ofNat C, coeff_succ_mul_X, coeff_mul_X_pow', coeff_X_pow, A] at h
+  simp
+  qify
+  linear_combination h
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
