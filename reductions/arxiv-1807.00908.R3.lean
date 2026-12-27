@@ -100,6 +100,7 @@ private lemma countTwo (S T : Finset ℕ) (R : ℕ → ℕ → Prop)
     rwa [Finset.card_insert_of_notMem diff,Finset.card_singleton] at h
   have hd : (S : Set ℕ).PairwiseDisjoint F := by
     intro x hx z hz ne
+    change Disjoint (F x) (F z)
     rw [Finset.disjoint_left]
     intro y hy hy'
     exact ne (uniq x hx z hz y (Finset.mem_filter.mp hy).2 (Finset.mem_filter.mp hy').2)
@@ -108,7 +109,7 @@ private lemma countTwo (S T : Finset ℕ) (R : ℕ → ℕ → Prop)
     obtain ⟨x,_,hxy⟩ := Finset.mem_biUnion.mp hy
     exact (Finset.mem_filter.mp hxy).1
   calc
-    S.card * 2 = ∑ _x ∈ S, (2 : ℕ) := by simp [Nat.mul_comm]
+    S.card * 2 = ∑ _x ∈ S, (2 : ℕ) := by simp
     _ ≤ ∑ x ∈ S, (F x).card := Finset.sum_le_sum h2
     _ = (S.biUnion F).card := (Finset.card_biUnion hd).symm
     _ ≤ T.card := Finset.card_le_card sub
