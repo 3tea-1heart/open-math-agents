@@ -5955,7 +5955,8 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
               have h2 := (List.mem_cons.mp h1).resolve_left (fun h => by have := congrArg Prod.fst h; dsimp at this; omega)
               exact (List.mem_cons.mp h2).resolve_left (fun h => by have := congrArg Prod.fst h; dsimp at this; omega)
             rcases List.mem_cons.mp hmem3 with h | h
-            · have hsp : s = p := by simpa using congrArg Prod.fst h.symm; omega
+            · have hsp : s = p := by simpa using congrArg Prod.fst h.symm
+              omega
             · exact lt_trans ((List.pairwise_cons.mp hpair3).1 _ h) hp_hi
           have hlo_all : ∀ x ∈ (s, es) :: L''', 515 ≤ x.1 := by
             intro x hx
