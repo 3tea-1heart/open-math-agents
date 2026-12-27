@@ -3034,7 +3034,17 @@ for kind in statements reductions proofs; do
   done
   (( ${#todo[@]} )) || continue
   checked=1
-  checkout_tip || die "cannot check out $TIP in $WS"
+  if ! checkout_tip; then
+    # (SITE_AX_LAND=1, the new checking server's lane in land mode: a refused checkout here (GitHub 429) gives back only
+    # the files to be checked here, keeping their place, no try used; the claim's accepts from that server still land.
+    # Two claims in a row so: the lane's next claims are in check mode (tools/site_lane.sh ax_claim, $SITE_AX_STOP_FILE.cofail))
+    if [[ ${SITE_AX_LAND:-0} == 1 ]]; then
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_AX_MODE=land: the rest of the claim lands)" 300; done
+      AX_COFAIL=1; log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the new checking server's accepts land (SITE_AX_MODE=land)"
+      continue
+    fi
+    die "cannot check out $TIP in $WS"
+  fi
   log "$kind: ${#todo[@]} files on $TIP"
   for i in "${todo[@]}"; do   # the claim's one check alone, first; any other file owed one goes back for a later claim
     alone_due "$i" || continue
@@ -4449,6 +4459,9 @@ if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
 check_only_total
+if [[ ${SITE_AX_LAND:-0} == 1 && -n ${SITE_AX_STOP_FILE:-} ]]; then   # (SITE_AX_LAND: claims in a row with a refused checkout, above)
+  if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :; else rm -f "$SITE_AX_STOP_FILE.cofail"; fi
+fi
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)

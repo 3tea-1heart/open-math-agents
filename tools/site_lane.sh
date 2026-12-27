@@ -212,7 +212,11 @@ ax_claim() {
   if (( v == 0 )) && [[ ! -e $BC.ax-hold ]]; then bash "$ROOT/.github/site-ax-stop.sh" hold "$BC.ax-hold" "$SHARD"; v=$?; (( v != 1 )) || v=4; fi
   case $v in
     0) for v in "${ax_vars[@]}"; do export "$v=${ax_new[$v]}"; done
-       if [[ ${ax_new[SITE_AX_LAND]} == 1 ]]; then
+       if [[ ${ax_new[SITE_AX_LAND]} == 1 ]] && (( $(wc -l < "$BC.ax-stop.cofail" 2>/dev/null || echo 0) >= 2 )); then
+         # (SITE_AX_MODE=land, and the runner's checkout refused in two claims in a row: this claim in check mode)
+         export SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_ACCEPT=check SITE_REMOTE_FAULT=local SITE_AX_LAND=0
+         log "SITE_AX_LANE=$SHARD SITE_AX_MODE=land: the runner could not check out in two claims in a row: this claim in check mode, every verdict checked here"
+       elif [[ ${ax_new[SITE_AX_LAND]} == 1 ]]; then
          log "SITE_AX_LANE=$SHARD SITE_AX_MODE=land: this claim's files go to the new checking server and land on its word; one verdict in ${ax_new[SITE_AX_SAMPLE]}, picked at random, is checked here too"
        else log "SITE_AX_LANE=$SHARD: this claim's files go to the new checking server, and every verdict of it is checked here"; fi ;;
     1) ax=0; ax_not "it was stopped and nobody has cleared the stop (.github/site-ax-lane-stop on main says why; delete it to clear)" ;;
