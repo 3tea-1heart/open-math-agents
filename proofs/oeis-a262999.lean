@@ -397,7 +397,8 @@ theorem Good.append {f : ℕ → ℕ} {j j' : ℕ} {L1 L2 : List ℕ} (h1 : Good
     rwa [show j' + (i - L1.length) = j + i by omega] at h
 
 theorem Good.count_eq {f : ℕ → ℕ} {j : ℕ} {L : List ℕ} (h : Good f j L) {i c : ℕ}
-    (hi : i < L.length) (hc : L.getD i 0 = c) : Nat.count Nat.Prime (f (j + i)) = c :=
+    (hi : i < L.length := by decide +kernel) (hc : L.getD i 0 = c := by decide +kernel) :
+    Nat.count Nat.Prime (f (j + i)) = c :=
   (h i hi).trans hc
 
 /-- Checker for claimed prime counts along `f j, f (j + 1), ...`, starting from the count `c`
@@ -1607,942 +1608,424 @@ theorem base0 (f : ℕ → ℕ) (h : Nat.count Nat.Prime (f 0) = 0) : Good f 0 [
   obtain rfl : i = 0 := by simpa using hi
   simpa using h
 
+private theorem checkBoth (lo j a : ℕ) (A : List ℕ) (k b : ℕ) (B : List ℕ)
+    (ha : Nat.count Nat.Prime (fA j) = a)
+    (hb : Nat.count Nat.Prime (fB k) = b)
+    (hn : lo + 1081344 ≤ NMax := by norm_num [NMax])
+    (h : chk2 lo 1081344 j a A k b B = true := by decide +kernel) :
+    Good fA (j+1) A ∧ Good fB (k+1) B :=
+  chk2_sound hn h ha hb
+
+private theorem joinBoth {i j k l : ℕ} {A B C D : List ℕ}
+    (p : Good fA i A ∧ Good fB j B) (q : Good fA k C ∧ Good fB l D)
+    (h : i + A.length = k := by decide +kernel)
+    (g : j + B.length = l := by decide +kernel) :
+    Good fA i (A ++ C) ∧ Good fB j (B ++ D) :=
+  ⟨Good.append p.1 q.1 h, Good.append p.2 q.2 g⟩
+
 set_option maxHeartbeats 400000000 in
 /-- All window checks run inside one proof, so that the kernel checks run one after another on
 one thread and reuse its memory. -/
 theorem goodAB : Good fA 0 tabA ∧ Good fB 0 tabB := by
-  have ck_0 : chk2 0 1081344 0 0 LA_0 0 0 LB_0 = true := by decide +kernel
-  have g_0 : Good fA 1 LA_0 ∧ Good fB 1 LB_0 :=
-    chk2_sound (by norm_num [NMax]) ck_0
-      hc0A
-      hc0B
-  have ck_1 : chk2 1048576 1081344 1448 82061 LA_1 1024 82025 LB_1 = true := by decide +kernel
-  have g_1 : Good fA 1449 LA_1 ∧ Good fB 1025 LB_1 :=
-    chk2_sound (by norm_num [NMax]) ck_1
-      (g_0.1.count_eq (i := 1447) (by decide +kernel) (by decide +kernel))
-      (g_0.2.count_eq (i := 1023) (by decide +kernel) (by decide +kernel))
-  have ck_2 : chk2 2097152 1081344 2048 155681 LA_2 1449 155778 LB_2 = true := by decide +kernel
-  have g_2 : Good fA 2049 LA_2 ∧ Good fB 1450 LB_2 :=
-    chk2_sound (by norm_num [NMax]) ck_2
-      (g_1.1.count_eq (i := 599) (by decide +kernel) (by decide +kernel))
-      (g_1.2.count_eq (i := 424) (by decide +kernel) (by decide +kernel))
-  have ck_3 : chk2 3145728 1081344 2508 226586 LA_3 1774 226635 LB_3 = true := by decide +kernel
-  have g_3 : Good fA 2509 LA_3 ∧ Good fB 1775 LB_3 :=
-    chk2_sound (by norm_num [NMax]) ck_3
-      (g_2.1.count_eq (i := 459) (by decide +kernel) (by decide +kernel))
-      (g_2.2.count_eq (i := 324) (by decide +kernel) (by decide +kernel))
-  have ck_4 : chk2 4194304 1081344 2896 295984 LA_4 2048 295947 LB_4 = true := by decide +kernel
-  have g_4 : Good fA 2897 LA_4 ∧ Good fB 2049 LB_4 :=
-    chk2_sound (by norm_num [NMax]) ck_4
-      (g_3.1.count_eq (i := 387) (by decide +kernel) (by decide +kernel))
-      (g_3.2.count_eq (i := 273) (by decide +kernel) (by decide +kernel))
-  have ck_5 : chk2 5242880 1081344 3238 364278 LA_5 2290 364290 LB_5 = true := by decide +kernel
-  have g_5 : Good fA 3239 LA_5 ∧ Good fB 2291 LB_5 :=
-    chk2_sound (by norm_num [NMax]) ck_5
-      (g_4.1.count_eq (i := 341) (by decide +kernel) (by decide +kernel))
-      (g_4.2.count_eq (i := 241) (by decide +kernel) (by decide +kernel))
-  have ck_6 : chk2 6291456 1081344 3547 431563 LA_6 2509 431738 LB_6 = true := by decide +kernel
-  have g_6 : Good fA 3548 LA_6 ∧ Good fB 2510 LB_6 :=
-    chk2_sound (by norm_num [NMax]) ck_6
-      (g_5.1.count_eq (i := 308) (by decide +kernel) (by decide +kernel))
-      (g_5.2.count_eq (i := 218) (by decide +kernel) (by decide +kernel))
-  have ck_7 : chk2 7340032 1081344 3831 498188 LA_7 2710 498421 LB_7 = true := by decide +kernel
-  have g_7 : Good fA 3832 LA_7 ∧ Good fB 2711 LB_7 :=
-    chk2_sound (by norm_num [NMax]) ck_7
-      (g_6.1.count_eq (i := 283) (by decide +kernel) (by decide +kernel))
-      (g_6.2.count_eq (i := 200) (by decide +kernel) (by decide +kernel))
-  have ck_8 : chk2 8388608 1081344 4096 564294 LA_8 2897 564420 LB_8 = true := by decide +kernel
-  have g_8 : Good fA 4097 LA_8 ∧ Good fB 2898 LB_8 :=
-    chk2_sound (by norm_num [NMax]) ck_8
-      (g_7.1.count_eq (i := 264) (by decide +kernel) (by decide +kernel))
-      (g_7.2.count_eq (i := 186) (by decide +kernel) (by decide +kernel))
-  have ck_9 : chk2 9437184 1081344 4344 629694 LA_9 3072 629686 LB_9 = true := by decide +kernel
-  have g_9 : Good fA 4345 LA_9 ∧ Good fB 3073 LB_9 :=
-    chk2_sound (by norm_num [NMax]) ck_9
-      (g_8.1.count_eq (i := 247) (by decide +kernel) (by decide +kernel))
-      (g_8.2.count_eq (i := 174) (by decide +kernel) (by decide +kernel))
-  have ck_10 : chk2 10485760 1081344 4579 694725 LA_10 3239 695064 LB_10 = true := by decide +kernel
-  have g_10 : Good fA 4580 LA_10 ∧ Good fB 3240 LB_10 :=
-    chk2_sound (by norm_num [NMax]) ck_10
-      (g_9.1.count_eq (i := 234) (by decide +kernel) (by decide +kernel))
-      (g_9.2.count_eq (i := 166) (by decide +kernel) (by decide +kernel))
-  have ck_11 : chk2 11534336 1081344 4803 759550 LA_11 3397 759732 LB_11 = true := by decide +kernel
-  have g_11 : Good fA 4804 LA_11 ∧ Good fB 3398 LB_11 :=
-    chk2_sound (by norm_num [NMax]) ck_11
-      (g_10.1.count_eq (i := 223) (by decide +kernel) (by decide +kernel))
-      (g_10.2.count_eq (i := 157) (by decide +kernel) (by decide +kernel))
-  have ck_12 : chk2 12582912 1081344 5017 824042 LA_12 3548 824086 LB_12 = true := by decide +kernel
-  have g_12 : Good fA 5018 LA_12 ∧ Good fB 3549 LB_12 :=
-    chk2_sound (by norm_num [NMax]) ck_12
-      (g_11.1.count_eq (i := 213) (by decide +kernel) (by decide +kernel))
-      (g_11.2.count_eq (i := 150) (by decide +kernel) (by decide +kernel))
-  have ck_13 : chk2 13631488 1081344 5221 887676 LA_13 3693 888061 LB_13 = true := by decide +kernel
-  have g_13 : Good fA 5222 LA_13 ∧ Good fB 3694 LB_13 :=
-    chk2_sound (by norm_num [NMax]) ck_13
-      (g_12.1.count_eq (i := 203) (by decide +kernel) (by decide +kernel))
-      (g_12.2.count_eq (i := 144) (by decide +kernel) (by decide +kernel))
-  have ck_14 : chk2 14680064 1081344 5418 951352 LA_14 3832 951630 LB_14 = true := by decide +kernel
-  have g_14 : Good fA 5419 LA_14 ∧ Good fB 3833 LB_14 :=
-    chk2_sound (by norm_num [NMax]) ck_14
-      (g_13.1.count_eq (i := 196) (by decide +kernel) (by decide +kernel))
-      (g_13.2.count_eq (i := 138) (by decide +kernel) (by decide +kernel))
-  have ck_15 : chk2 15728640 1081344 5609 1015011 LA_15 3966 1014761 LB_15 = true := by decide +kernel
-  have g_15 : Good fA 5610 LA_15 ∧ Good fB 3967 LB_15 :=
-    chk2_sound (by norm_num [NMax]) ck_15
-      (g_14.1.count_eq (i := 190) (by decide +kernel) (by decide +kernel))
-      (g_14.2.count_eq (i := 133) (by decide +kernel) (by decide +kernel))
-  have ck_16 : chk2 16777216 1081344 5793 1078185 LA_16 4096 1077871 LB_16 = true := by decide +kernel
-  have g_16 : Good fA 5794 LA_16 ∧ Good fB 4097 LB_16 :=
-    chk2_sound (by norm_num [NMax]) ck_16
-      (g_15.1.count_eq (i := 183) (by decide +kernel) (by decide +kernel))
-      (g_15.2.count_eq (i := 129) (by decide +kernel) (by decide +kernel))
-  have ck_17 : chk2 17825792 1081344 5971 1141085 LA_17 4223 1141346 LB_17 = true := by decide +kernel
-  have g_17 : Good fA 5972 LA_17 ∧ Good fB 4224 LB_17 :=
-    chk2_sound (by norm_num [NMax]) ck_17
-      (g_16.1.count_eq (i := 177) (by decide +kernel) (by decide +kernel))
-      (g_16.2.count_eq (i := 126) (by decide +kernel) (by decide +kernel))
-  have ck_18 : chk2 18874368 1081344 6144 1203747 LA_18 4345 1203838 LB_18 = true := by decide +kernel
-  have g_18 : Good fA 6145 LA_18 ∧ Good fB 4346 LB_18 :=
-    chk2_sound (by norm_num [NMax]) ck_18
-      (g_17.1.count_eq (i := 172) (by decide +kernel) (by decide +kernel))
-      (g_17.2.count_eq (i := 121) (by decide +kernel) (by decide +kernel))
-  have ck_19 : chk2 19922944 1081344 6312 1266059 LA_19 4464 1266272 LB_19 = true := by decide +kernel
-  have g_19 : Good fA 6313 LA_19 ∧ Good fB 4465 LB_19 :=
-    chk2_sound (by norm_num [NMax]) ck_19
-      (g_18.1.count_eq (i := 167) (by decide +kernel) (by decide +kernel))
-      (g_18.2.count_eq (i := 118) (by decide +kernel) (by decide +kernel))
-  have ck_20 : chk2 20971520 1081344 6476 1328294 LA_20 4580 1328530 LB_20 = true := by decide +kernel
-  have g_20 : Good fA 6477 LA_20 ∧ Good fB 4581 LB_20 :=
-    chk2_sound (by norm_num [NMax]) ck_20
-      (g_19.1.count_eq (i := 163) (by decide +kernel) (by decide +kernel))
-      (g_19.2.count_eq (i := 115) (by decide +kernel) (by decide +kernel))
-  have ck_21 : chk2 22020096 1081344 6636 1390529 LA_21 4693 1390706 LB_21 = true := by decide +kernel
-  have g_21 : Good fA 6637 LA_21 ∧ Good fB 4694 LB_21 :=
-    chk2_sound (by norm_num [NMax]) ck_21
-      (g_20.1.count_eq (i := 159) (by decide +kernel) (by decide +kernel))
-      (g_20.2.count_eq (i := 112) (by decide +kernel) (by decide +kernel))
-  have ck_22 : chk2 23068672 1081344 6792 1452337 LA_22 4803 1452323 LB_22 = true := by decide +kernel
-  have g_22 : Good fA 6793 LA_22 ∧ Good fB 4804 LB_22 :=
-    chk2_sound (by norm_num [NMax]) ck_22
-      (g_21.1.count_eq (i := 155) (by decide +kernel) (by decide +kernel))
-      (g_21.2.count_eq (i := 109) (by decide +kernel) (by decide +kernel))
-  have ck_23 : chk2 24117248 1081344 6945 1514172 LA_23 4911 1514061 LB_23 = true := by decide +kernel
-  have g_23 : Good fA 6946 LA_23 ∧ Good fB 4912 LB_23 :=
-    chk2_sound (by norm_num [NMax]) ck_23
-      (g_22.1.count_eq (i := 152) (by decide +kernel) (by decide +kernel))
-      (g_22.2.count_eq (i := 107) (by decide +kernel) (by decide +kernel))
-  have ck_24 : chk2 25165824 1081344 7094 1575667 LA_24 5017 1575914 LB_24 = true := by decide +kernel
-  have g_24 : Good fA 7095 LA_24 ∧ Good fB 5018 LB_24 :=
-    chk2_sound (by norm_num [NMax]) ck_24
-      (g_23.1.count_eq (i := 148) (by decide +kernel) (by decide +kernel))
-      (g_23.2.count_eq (i := 105) (by decide +kernel) (by decide +kernel))
-  have ck_25 : chk2 26214400 1081344 7241 1637378 LA_25 5120 1637054 LB_25 = true := by decide +kernel
-  have g_25 : Good fA 7242 LA_25 ∧ Good fB 5121 LB_25 :=
-    chk2_sound (by norm_num [NMax]) ck_25
-      (g_24.1.count_eq (i := 146) (by decide +kernel) (by decide +kernel))
-      (g_24.2.count_eq (i := 102) (by decide +kernel) (by decide +kernel))
-  have ck_26 : chk2 27262976 1081344 7384 1698572 LA_26 5222 1698785 LB_26 = true := by decide +kernel
-  have g_26 : Good fA 7385 LA_26 ∧ Good fB 5223 LB_26 :=
-    chk2_sound (by norm_num [NMax]) ck_26
-      (g_25.1.count_eq (i := 142) (by decide +kernel) (by decide +kernel))
-      (g_25.2.count_eq (i := 101) (by decide +kernel) (by decide +kernel))
-  have ck_27 : chk2 28311552 1081344 7525 1759946 LA_27 5321 1759738 LB_27 = true := by decide +kernel
-  have g_27 : Good fA 7526 LA_27 ∧ Good fB 5322 LB_27 :=
-    chk2_sound (by norm_num [NMax]) ck_27
-      (g_26.1.count_eq (i := 140) (by decide +kernel) (by decide +kernel))
-      (g_26.2.count_eq (i := 98) (by decide +kernel) (by decide +kernel))
-  have ck_28 : chk2 29360128 1081344 7663 1820905 LA_28 5419 1820960 LB_28 = true := by decide +kernel
-  have g_28 : Good fA 7664 LA_28 ∧ Good fB 5420 LB_28 :=
-    chk2_sound (by norm_num [NMax]) ck_28
-      (g_27.1.count_eq (i := 137) (by decide +kernel) (by decide +kernel))
-      (g_27.2.count_eq (i := 97) (by decide +kernel) (by decide +kernel))
-  have ck_29 : chk2 30408704 1081344 7799 1882143 LA_29 5515 1882095 LB_29 = true := by decide +kernel
-  have g_29 : Good fA 7800 LA_29 ∧ Good fB 5516 LB_29 :=
-    chk2_sound (by norm_num [NMax]) ck_29
-      (g_28.1.count_eq (i := 135) (by decide +kernel) (by decide +kernel))
-      (g_28.2.count_eq (i := 95) (by decide +kernel) (by decide +kernel))
-  have ck_30 : chk2 31457280 1081344 7932 1942672 LA_30 5609 1942592 LB_30 = true := by decide +kernel
-  have g_30 : Good fA 7933 LA_30 ∧ Good fB 5610 LB_30 :=
-    chk2_sound (by norm_num [NMax]) ck_30
-      (g_29.1.count_eq (i := 132) (by decide +kernel) (by decide +kernel))
-      (g_29.2.count_eq (i := 93) (by decide +kernel) (by decide +kernel))
-  have ck_31 : chk2 32505856 1081344 8063 2003327 LA_31 5702 2003492 LB_31 = true := by decide +kernel
-  have g_31 : Good fA 8064 LA_31 ∧ Good fB 5703 LB_31 :=
-    chk2_sound (by norm_num [NMax]) ck_31
-      (g_30.1.count_eq (i := 130) (by decide +kernel) (by decide +kernel))
-      (g_30.2.count_eq (i := 92) (by decide +kernel) (by decide +kernel))
-  have ck_32 : chk2 33554432 1081344 8192 2063947 LA_32 5793 2063961 LB_32 = true := by decide +kernel
-  have g_32 : Good fA 8193 LA_32 ∧ Good fB 5794 LB_32 :=
-    chk2_sound (by norm_num [NMax]) ck_32
-      (g_31.1.count_eq (i := 128) (by decide +kernel) (by decide +kernel))
-      (g_31.2.count_eq (i := 90) (by decide +kernel) (by decide +kernel))
-  have ck_33 : chk2 34603008 1081344 8319 2124206 LA_33 5883 2124357 LB_33 = true := by decide +kernel
-  have g_33 : Good fA 8320 LA_33 ∧ Good fB 5884 LB_33 :=
-    chk2_sound (by norm_num [NMax]) ck_33
-      (g_32.1.count_eq (i := 126) (by decide +kernel) (by decide +kernel))
-      (g_32.2.count_eq (i := 89) (by decide +kernel) (by decide +kernel))
-  have ck_34 : chk2 35651584 1081344 8444 2184437 LA_34 5971 2184335 LB_34 = true := by decide +kernel
-  have g_34 : Good fA 8445 LA_34 ∧ Good fB 5972 LB_34 :=
-    chk2_sound (by norm_num [NMax]) ck_34
-      (g_33.1.count_eq (i := 124) (by decide +kernel) (by decide +kernel))
-      (g_33.2.count_eq (i := 87) (by decide +kernel) (by decide +kernel))
-  have ck_35 : chk2 36700160 1081344 8567 2244526 LA_35 6059 2245115 LB_35 = true := by decide +kernel
-  have g_35 : Good fA 8568 LA_35 ∧ Good fB 6060 LB_35 :=
-    chk2_sound (by norm_num [NMax]) ck_35
-      (g_34.1.count_eq (i := 122) (by decide +kernel) (by decide +kernel))
-      (g_34.2.count_eq (i := 87) (by decide +kernel) (by decide +kernel))
-  have ck_36 : chk2 37748736 1081344 8689 2304935 LA_36 6144 2304655 LB_36 = true := by decide +kernel
-  have g_36 : Good fA 8690 LA_36 ∧ Good fB 6145 LB_36 :=
-    chk2_sound (by norm_num [NMax]) ck_36
-      (g_35.1.count_eq (i := 121) (by decide +kernel) (by decide +kernel))
-      (g_35.2.count_eq (i := 84) (by decide +kernel) (by decide +kernel))
-  have ck_37 : chk2 38797312 1081344 8809 2365153 LA_37 6229 2364973 LB_37 = true := by decide +kernel
-  have g_37 : Good fA 8810 LA_37 ∧ Good fB 6230 LB_37 :=
-    chk2_sound (by norm_num [NMax]) ck_37
-      (g_36.1.count_eq (i := 119) (by decide +kernel) (by decide +kernel))
-      (g_36.2.count_eq (i := 84) (by decide +kernel) (by decide +kernel))
-  have ck_38 : chk2 39845888 1081344 8927 2425155 LA_38 6313 2425368 LB_38 = true := by decide +kernel
-  have g_38 : Good fA 8928 LA_38 ∧ Good fB 6314 LB_38 :=
-    chk2_sound (by norm_num [NMax]) ck_38
-      (g_37.1.count_eq (i := 117) (by decide +kernel) (by decide +kernel))
-      (g_37.2.count_eq (i := 83) (by decide +kernel) (by decide +kernel))
-  have ck_39 : chk2 40894464 1081344 9044 2485158 LA_39 6395 2484861 LB_39 = true := by decide +kernel
-  have g_39 : Good fA 9045 LA_39 ∧ Good fB 6396 LB_39 :=
-    chk2_sound (by norm_num [NMax]) ck_39
-      (g_38.1.count_eq (i := 116) (by decide +kernel) (by decide +kernel))
-      (g_38.2.count_eq (i := 81) (by decide +kernel) (by decide +kernel))
-  have ck_40 : chk2 41943040 1081344 9159 2544710 LA_40 6477 2544902 LB_40 = true := by decide +kernel
-  have g_40 : Good fA 9160 LA_40 ∧ Good fB 6478 LB_40 :=
-    chk2_sound (by norm_num [NMax]) ck_40
-      (g_39.1.count_eq (i := 114) (by decide +kernel) (by decide +kernel))
-      (g_39.2.count_eq (i := 81) (by decide +kernel) (by decide +kernel))
-  have ck_41 : chk2 42991616 1081344 9273 2604472 LA_41 6557 2604212 LB_41 = true := by decide +kernel
-  have g_41 : Good fA 9274 LA_41 ∧ Good fB 6558 LB_41 :=
-    chk2_sound (by norm_num [NMax]) ck_41
-      (g_40.1.count_eq (i := 113) (by decide +kernel) (by decide +kernel))
-      (g_40.2.count_eq (i := 79) (by decide +kernel) (by decide +kernel))
-  have ck_42 : chk2 44040192 1081344 9385 2663878 LA_42 6637 2664215 LB_42 = true := by decide +kernel
-  have g_42 : Good fA 9386 LA_42 ∧ Good fB 6638 LB_42 :=
-    chk2_sound (by norm_num [NMax]) ck_42
-      (g_41.1.count_eq (i := 111) (by decide +kernel) (by decide +kernel))
-      (g_41.2.count_eq (i := 79) (by decide +kernel) (by decide +kernel))
-  have ck_43 : chk2 45088768 1081344 9496 2723423 LA_43 6715 2723396 LB_43 = true := by decide +kernel
-  have g_43 : Good fA 9497 LA_43 ∧ Good fB 6716 LB_43 :=
-    chk2_sound (by norm_num [NMax]) ck_43
-      (g_42.1.count_eq (i := 110) (by decide +kernel) (by decide +kernel))
-      (g_42.2.count_eq (i := 77) (by decide +kernel) (by decide +kernel))
-  have ck_44 : chk2 46137344 1081344 9606 2783089 LA_44 6793 2783224 LB_44 = true := by decide +kernel
-  have g_44 : Good fA 9607 LA_44 ∧ Good fB 6794 LB_44 :=
-    chk2_sound (by norm_num [NMax]) ck_44
-      (g_43.1.count_eq (i := 109) (by decide +kernel) (by decide +kernel))
-      (g_43.2.count_eq (i := 77) (by decide +kernel) (by decide +kernel))
-  have ck_45 : chk2 47185920 1081344 9715 2842742 LA_45 6870 2842819 LB_45 = true := by decide +kernel
-  have g_45 : Good fA 9716 LA_45 ∧ Good fB 6871 LB_45 :=
-    chk2_sound (by norm_num [NMax]) ck_45
-      (g_44.1.count_eq (i := 108) (by decide +kernel) (by decide +kernel))
-      (g_44.2.count_eq (i := 76) (by decide +kernel) (by decide +kernel))
-  have ck_46 : chk2 48234496 1081344 9822 2901667 LA_46 6946 2902019 LB_46 = true := by decide +kernel
-  have g_46 : Good fA 9823 LA_46 ∧ Good fB 6947 LB_46 :=
-    chk2_sound (by norm_num [NMax]) ck_46
-      (g_45.1.count_eq (i := 106) (by decide +kernel) (by decide +kernel))
-      (g_45.2.count_eq (i := 75) (by decide +kernel) (by decide +kernel))
-  have ck_47 : chk2 49283072 1081344 9928 2960786 LA_47 7021 2961184 LB_47 = true := by decide +kernel
-  have g_47 : Good fA 9929 LA_47 ∧ Good fB 7022 LB_47 :=
-    chk2_sound (by norm_num [NMax]) ck_47
-      (g_46.1.count_eq (i := 105) (by decide +kernel) (by decide +kernel))
-      (g_46.2.count_eq (i := 74) (by decide +kernel) (by decide +kernel))
-  have ck_48 : chk2 50331648 1081344 10033 3020048 LA_48 7095 3020247 LB_48 = true := by decide +kernel
-  have g_48 : Good fA 10034 LA_48 ∧ Good fB 7096 LB_48 :=
-    chk2_sound (by norm_num [NMax]) ck_48
-      (g_47.1.count_eq (i := 104) (by decide +kernel) (by decide +kernel))
-      (g_47.2.count_eq (i := 73) (by decide +kernel) (by decide +kernel))
-  have ck_49 : chk2 51380224 1081344 10137 3079149 LA_49 7168 3078902 LB_49 = true := by decide +kernel
-  have g_49 : Good fA 10138 LA_49 ∧ Good fB 7169 LB_49 :=
-    chk2_sound (by norm_num [NMax]) ck_49
-      (g_48.1.count_eq (i := 103) (by decide +kernel) (by decide +kernel))
-      (g_48.2.count_eq (i := 72) (by decide +kernel) (by decide +kernel))
-  have ck_50 : chk2 52428800 1081344 10240 3138200 LA_50 7241 3138091 LB_50 = true := by decide +kernel
-  have g_50 : Good fA 10241 LA_50 ∧ Good fB 7242 LB_50 :=
-    chk2_sound (by norm_num [NMax]) ck_50
-      (g_49.1.count_eq (i := 102) (by decide +kernel) (by decide +kernel))
-      (g_49.2.count_eq (i := 72) (by decide +kernel) (by decide +kernel))
-  have ck_51 : chk2 53477376 1081344 10342 3197208 LA_51 7313 3197012 LB_51 = true := by decide +kernel
-  have g_51 : Good fA 10343 LA_51 ∧ Good fB 7314 LB_51 :=
-    chk2_sound (by norm_num [NMax]) ck_51
-      (g_50.1.count_eq (i := 101) (by decide +kernel) (by decide +kernel))
-      (g_50.2.count_eq (i := 71) (by decide +kernel) (by decide +kernel))
-  have ck_52 : chk2 54525952 1081344 10443 3256051 LA_52 7385 3256332 LB_52 = true := by decide +kernel
-  have g_52 : Good fA 10444 LA_52 ∧ Good fB 7386 LB_52 :=
-    chk2_sound (by norm_num [NMax]) ck_52
-      (g_51.1.count_eq (i := 100) (by decide +kernel) (by decide +kernel))
-      (g_51.2.count_eq (i := 71) (by decide +kernel) (by decide +kernel))
-  have ck_53 : chk2 55574528 1081344 10543 3314869 LA_53 7455 3314554 LB_53 = true := by decide +kernel
-  have g_53 : Good fA 10544 LA_53 ∧ Good fB 7456 LB_53 :=
-    chk2_sound (by norm_num [NMax]) ck_53
-      (g_52.1.count_eq (i := 99) (by decide +kernel) (by decide +kernel))
-      (g_52.2.count_eq (i := 69) (by decide +kernel) (by decide +kernel))
-  have ck_54 : chk2 56623104 1081344 10642 3373692 LA_54 7525 3373381 LB_54 = true := by decide +kernel
-  have g_54 : Good fA 10643 LA_54 ∧ Good fB 7526 LB_54 :=
-    chk2_sound (by norm_num [NMax]) ck_54
-      (g_53.1.count_eq (i := 98) (by decide +kernel) (by decide +kernel))
-      (g_53.2.count_eq (i := 69) (by decide +kernel) (by decide +kernel))
-  have ck_55 : chk2 57671680 1081344 10740 3432481 LA_55 7595 3432759 LB_55 = true := by decide +kernel
-  have g_55 : Good fA 10741 LA_55 ∧ Good fB 7596 LB_55 :=
-    chk2_sound (by norm_num [NMax]) ck_55
-      (g_54.1.count_eq (i := 97) (by decide +kernel) (by decide +kernel))
-      (g_54.2.count_eq (i := 69) (by decide +kernel) (by decide +kernel))
-  have ck_56 : chk2 58720256 1081344 10837 3490964 LA_56 7663 3490734 LB_56 = true := by decide +kernel
-  have g_56 : Good fA 10838 LA_56 ∧ Good fB 7664 LB_56 :=
-    chk2_sound (by norm_num [NMax]) ck_56
-      (g_55.1.count_eq (i := 96) (by decide +kernel) (by decide +kernel))
-      (g_55.2.count_eq (i := 67) (by decide +kernel) (by decide +kernel))
-  have ck_57 : chk2 59768832 1081344 10933 3549300 LA_57 7732 3550044 LB_57 = true := by decide +kernel
-  have g_57 : Good fA 10934 LA_57 ∧ Good fB 7733 LB_57 :=
-    chk2_sound (by norm_num [NMax]) ck_57
-      (g_56.1.count_eq (i := 95) (by decide +kernel) (by decide +kernel))
-      (g_56.2.count_eq (i := 68) (by decide +kernel) (by decide +kernel))
-  have ck_58 : chk2 60817408 1081344 11029 3608240 LA_58 7799 3608211 LB_58 = true := by decide +kernel
-  have g_58 : Good fA 11030 LA_58 ∧ Good fB 7800 LB_58 :=
-    chk2_sound (by norm_num [NMax]) ck_58
-      (g_57.1.count_eq (i := 95) (by decide +kernel) (by decide +kernel))
-      (g_57.2.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-  have ck_59 : chk2 61865984 1081344 11123 3666139 LA_59 7866 3666576 LB_59 = true := by decide +kernel
-  have g_59 : Good fA 11124 LA_59 ∧ Good fB 7867 LB_59 :=
-    chk2_sound (by norm_num [NMax]) ck_59
-      (g_58.1.count_eq (i := 93) (by decide +kernel) (by decide +kernel))
-      (g_58.2.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-  have ck_60 : chk2 62914560 1081344 11217 3724673 LA_60 7932 3724694 LB_60 = true := by decide +kernel
-  have g_60 : Good fA 11218 LA_60 ∧ Good fB 7933 LB_60 :=
-    chk2_sound (by norm_num [NMax]) ck_60
-      (g_59.1.count_eq (i := 93) (by decide +kernel) (by decide +kernel))
-      (g_59.2.count_eq (i := 65) (by decide +kernel) (by decide +kernel))
-  have ck_61 : chk2 63963136 1081344 11310 3783069 LA_61 7998 3783314 LB_61 = true := by decide +kernel
-  have g_61 : Good fA 11311 LA_61 ∧ Good fB 7999 LB_61 :=
-    chk2_sound (by norm_num [NMax]) ck_61
-      (g_60.1.count_eq (i := 92) (by decide +kernel) (by decide +kernel))
-      (g_60.2.count_eq (i := 65) (by decide +kernel) (by decide +kernel))
-  have ck_62 : chk2 65011712 1081344 11403 3841668 LA_62 8063 3841215 LB_62 = true := by decide +kernel
-  have g_62 : Good fA 11404 LA_62 ∧ Good fB 8064 LB_62 :=
-    chk2_sound (by norm_num [NMax]) ck_62
-      (g_61.1.count_eq (i := 92) (by decide +kernel) (by decide +kernel))
-      (g_61.2.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-  have ck_63 : chk2 66060288 1081344 11494 3899607 LA_63 8128 3899761 LB_63 = true := by decide +kernel
-  have g_63 : Good fA 11495 LA_63 ∧ Good fB 8129 LB_63 :=
-    chk2_sound (by norm_num [NMax]) ck_63
-      (g_62.1.count_eq (i := 90) (by decide +kernel) (by decide +kernel))
-      (g_62.2.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-  have ck_64 : chk2 67108864 1081344 11585 3957973 LA_64 8192 3957809 LB_64 = true := by decide +kernel
-  have g_64 : Good fA 11586 LA_64 ∧ Good fB 8193 LB_64 :=
-    chk2_sound (by norm_num [NMax]) ck_64
-      (g_63.1.count_eq (i := 90) (by decide +kernel) (by decide +kernel))
-      (g_63.2.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-  have ck_65 : chk2 68157440 1081344 11675 4016108 LA_65 8256 4016265 LB_65 = true := by decide +kernel
-  have g_65 : Good fA 11676 LA_65 ∧ Good fB 8257 LB_65 :=
-    chk2_sound (by norm_num [NMax]) ck_65
-      (g_64.1.count_eq (i := 89) (by decide +kernel) (by decide +kernel))
-      (g_64.2.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-  have ck_66 : chk2 69206016 1081344 11765 4074480 LA_66 8320 4074960 LB_66 = true := by decide +kernel
-  have g_66 : Good fA 11766 LA_66 ∧ Good fB 8321 LB_66 :=
-    chk2_sound (by norm_num [NMax]) ck_66
-      (g_65.1.count_eq (i := 89) (by decide +kernel) (by decide +kernel))
-      (g_65.2.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-  have ck_67 : chk2 70254592 1081344 11854 4132716 LA_67 8382 4132346 LB_67 = true := by decide +kernel
-  have g_67 : Good fA 11855 LA_67 ∧ Good fB 8383 LB_67 :=
-    chk2_sound (by norm_num [NMax]) ck_67
-      (g_66.1.count_eq (i := 88) (by decide +kernel) (by decide +kernel))
-      (g_66.2.count_eq (i := 61) (by decide +kernel) (by decide +kernel))
-  have ck_68 : chk2 71303168 1081344 11942 4190616 LA_68 8445 4190971 LB_68 = true := by decide +kernel
-  have g_68 : Good fA 11943 LA_68 ∧ Good fB 8446 LB_68 :=
-    chk2_sound (by norm_num [NMax]) ck_68
-      (g_67.1.count_eq (i := 87) (by decide +kernel) (by decide +kernel))
-      (g_67.2.count_eq (i := 62) (by decide +kernel) (by decide +kernel))
-  have ck_69 : chk2 72351744 1081344 12029 4248408 LA_69 8506 4248286 LB_69 = true := by decide +kernel
-  have g_69 : Good fA 12030 LA_69 ∧ Good fB 8507 LB_69 :=
-    chk2_sound (by norm_num [NMax]) ck_69
-      (g_68.1.count_eq (i := 86) (by decide +kernel) (by decide +kernel))
-      (g_68.2.count_eq (i := 60) (by decide +kernel) (by decide +kernel))
-  have ck_70 : chk2 73400320 1081344 12116 4306379 LA_70 8568 4306691 LB_70 = true := by decide +kernel
-  have g_70 : Good fA 12117 LA_70 ∧ Good fB 8569 LB_70 :=
-    chk2_sound (by norm_num [NMax]) ck_70
-      (g_69.1.count_eq (i := 86) (by decide +kernel) (by decide +kernel))
-      (g_69.2.count_eq (i := 61) (by decide +kernel) (by decide +kernel))
-  have ck_71 : chk2 74448896 1081344 12202 4364029 LA_71 8629 4364533 LB_71 = true := by decide +kernel
-  have g_71 : Good fA 12203 LA_71 ∧ Good fB 8630 LB_71 :=
-    chk2_sound (by norm_num [NMax]) ck_71
-      (g_70.1.count_eq (i := 85) (by decide +kernel) (by decide +kernel))
-      (g_70.2.count_eq (i := 60) (by decide +kernel) (by decide +kernel))
-  have ck_72 : chk2 75497472 1081344 12288 4422178 LA_72 8689 4421893 LB_72 = true := by decide +kernel
-  have g_72 : Good fA 12289 LA_72 ∧ Good fB 8690 LB_72 :=
-    chk2_sound (by norm_num [NMax]) ck_72
-      (g_71.1.count_eq (i := 85) (by decide +kernel) (by decide +kernel))
-      (g_71.2.count_eq (i := 59) (by decide +kernel) (by decide +kernel))
-  have ck_73 : chk2 76546048 1081344 12373 4479895 LA_73 8750 4480501 LB_73 = true := by decide +kernel
-  have g_73 : Good fA 12374 LA_73 ∧ Good fB 8751 LB_73 :=
-    chk2_sound (by norm_num [NMax]) ck_73
-      (g_72.1.count_eq (i := 84) (by decide +kernel) (by decide +kernel))
-      (g_72.2.count_eq (i := 60) (by decide +kernel) (by decide +kernel))
-  have ck_74 : chk2 77594624 1081344 12457 4537277 LA_74 8809 4537472 LB_74 = true := by decide +kernel
-  have g_74 : Good fA 12458 LA_74 ∧ Good fB 8810 LB_74 :=
-    chk2_sound (by norm_num [NMax]) ck_74
-      (g_73.1.count_eq (i := 83) (by decide +kernel) (by decide +kernel))
-      (g_73.2.count_eq (i := 58) (by decide +kernel) (by decide +kernel))
-  have ck_75 : chk2 78643200 1081344 12541 4594913 LA_75 8869 4595730 LB_75 = true := by decide +kernel
-  have g_75 : Good fA 12542 LA_75 ∧ Good fB 8870 LB_75 :=
-    chk2_sound (by norm_num [NMax]) ck_75
-      (g_74.1.count_eq (i := 83) (by decide +kernel) (by decide +kernel))
-      (g_74.2.count_eq (i := 59) (by decide +kernel) (by decide +kernel))
-  have ck_76 : chk2 79691776 1081344 12625 4653021 LA_76 8928 4653450 LB_76 = true := by decide +kernel
-  have g_76 : Good fA 12626 LA_76 ∧ Good fB 8929 LB_76 :=
-    chk2_sound (by norm_num [NMax]) ck_76
-      (g_75.1.count_eq (i := 83) (by decide +kernel) (by decide +kernel))
-      (g_75.2.count_eq (i := 58) (by decide +kernel) (by decide +kernel))
-  have ck_77 : chk2 80740352 1081344 12708 4710770 LA_77 8986 4710494 LB_77 = true := by decide +kernel
-  have g_77 : Good fA 12709 LA_77 ∧ Good fB 8987 LB_77 :=
-    chk2_sound (by norm_num [NMax]) ck_77
-      (g_76.1.count_eq (i := 82) (by decide +kernel) (by decide +kernel))
-      (g_76.2.count_eq (i := 57) (by decide +kernel) (by decide +kernel))
-  have ck_78 : chk2 81788928 1081344 12790 4768313 LA_78 9044 4768060 LB_78 = true := by decide +kernel
-  have g_78 : Good fA 12791 LA_78 ∧ Good fB 9045 LB_78 :=
-    chk2_sound (by norm_num [NMax]) ck_78
-      (g_77.1.count_eq (i := 81) (by decide +kernel) (by decide +kernel))
-      (g_77.2.count_eq (i := 57) (by decide +kernel) (by decide +kernel))
-  have ck_79 : chk2 82837504 1081344 12871 4825392 LA_79 9102 4825873 LB_79 = true := by decide +kernel
-  have g_79 : Good fA 12872 LA_79 ∧ Good fB 9103 LB_79 :=
-    chk2_sound (by norm_num [NMax]) ck_79
-      (g_78.1.count_eq (i := 80) (by decide +kernel) (by decide +kernel))
-      (g_78.2.count_eq (i := 57) (by decide +kernel) (by decide +kernel))
-  have ck_80 : chk2 83886080 1081344 12953 4883383 LA_80 9159 4882871 LB_80 = true := by decide +kernel
-  have g_80 : Good fA 12954 LA_80 ∧ Good fB 9160 LB_80 :=
-    chk2_sound (by norm_num [NMax]) ck_80
-      (g_79.1.count_eq (i := 81) (by decide +kernel) (by decide +kernel))
-      (g_79.2.count_eq (i := 56) (by decide +kernel) (by decide +kernel))
-  have ck_81 : chk2 84934656 1081344 13033 4940196 LA_81 9216 4940115 LB_81 = true := by decide +kernel
-  have g_81 : Good fA 13034 LA_81 ∧ Good fB 9217 LB_81 :=
-    chk2_sound (by norm_num [NMax]) ck_81
-      (g_80.1.count_eq (i := 79) (by decide +kernel) (by decide +kernel))
-      (g_80.2.count_eq (i := 56) (by decide +kernel) (by decide +kernel))
-  have ck_82 : chk2 85983232 1081344 13114 4998221 LA_82 9273 4997850 LB_82 = true := by decide +kernel
-  have g_82 : Good fA 13115 LA_82 ∧ Good fB 9274 LB_82 :=
-    chk2_sound (by norm_num [NMax]) ck_82
-      (g_81.1.count_eq (i := 80) (by decide +kernel) (by decide +kernel))
-      (g_81.2.count_eq (i := 56) (by decide +kernel) (by decide +kernel))
-  have ck_83 : chk2 87031808 1081344 13193 5055089 LA_83 9330 5055885 LB_83 = true := by decide +kernel
-  have g_83 : Good fA 13194 LA_83 ∧ Good fB 9331 LB_83 :=
-    chk2_sound (by norm_num [NMax]) ck_83
-      (g_82.1.count_eq (i := 78) (by decide +kernel) (by decide +kernel))
-      (g_82.2.count_eq (i := 56) (by decide +kernel) (by decide +kernel))
-  have ck_84 : chk2 88080384 1081344 13273 5112987 LA_84 9386 5113190 LB_84 = true := by decide +kernel
-  have g_84 : Good fA 13274 LA_84 ∧ Good fB 9387 LB_84 :=
-    chk2_sound (by norm_num [NMax]) ck_84
-      (g_83.1.count_eq (i := 79) (by decide +kernel) (by decide +kernel))
-      (g_83.2.count_eq (i := 55) (by decide +kernel) (by decide +kernel))
-  have ck_85 : chk2 89128960 1081344 13351 5169697 LA_85 9441 5169759 LB_85 = true := by decide +kernel
-  have g_85 : Good fA 13352 LA_85 ∧ Good fB 9442 LB_85 :=
-    chk2_sound (by norm_num [NMax]) ck_85
-      (g_84.1.count_eq (i := 77) (by decide +kernel) (by decide +kernel))
-      (g_84.2.count_eq (i := 54) (by decide +kernel) (by decide +kernel))
-  have ck_86 : chk2 90177536 1081344 13430 5227389 LA_86 9497 5227600 LB_86 = true := by decide +kernel
-  have g_86 : Good fA 13431 LA_86 ∧ Good fB 9498 LB_86 :=
-    chk2_sound (by norm_num [NMax]) ck_86
-      (g_85.1.count_eq (i := 78) (by decide +kernel) (by decide +kernel))
-      (g_85.2.count_eq (i := 55) (by decide +kernel) (by decide +kernel))
-  have ck_87 : chk2 91226112 1081344 13507 5284048 LA_87 9552 5284836 LB_87 = true := by decide +kernel
-  have g_87 : Good fA 13508 LA_87 ∧ Good fB 9553 LB_87 :=
-    chk2_sound (by norm_num [NMax]) ck_87
-      (g_86.1.count_eq (i := 76) (by decide +kernel) (by decide +kernel))
-      (g_86.2.count_eq (i := 54) (by decide +kernel) (by decide +kernel))
-  have ck_88 : chk2 92274688 1081344 13585 5341632 LA_88 9606 5341226 LB_88 = true := by decide +kernel
-  have g_88 : Good fA 13586 LA_88 ∧ Good fB 9607 LB_88 :=
-    chk2_sound (by norm_num [NMax]) ck_88
-      (g_87.1.count_eq (i := 77) (by decide +kernel) (by decide +kernel))
-      (g_87.2.count_eq (i := 53) (by decide +kernel) (by decide +kernel))
-  have ck_89 : chk2 93323264 1081344 13662 5398741 LA_89 9661 5398898 LB_89 = true := by decide +kernel
-  have g_89 : Good fA 13663 LA_89 ∧ Good fB 9662 LB_89 :=
-    chk2_sound (by norm_num [NMax]) ck_89
-      (g_88.1.count_eq (i := 76) (by decide +kernel) (by decide +kernel))
-      (g_88.2.count_eq (i := 54) (by decide +kernel) (by decide +kernel))
-  have ck_90 : chk2 94371840 1081344 13738 5455450 LA_90 9715 5455902 LB_90 = true := by decide +kernel
-  have g_90 : Good fA 13739 LA_90 ∧ Good fB 9716 LB_90 :=
-    chk2_sound (by norm_num [NMax]) ck_90
-      (g_89.1.count_eq (i := 75) (by decide +kernel) (by decide +kernel))
-      (g_89.2.count_eq (i := 53) (by decide +kernel) (by decide +kernel))
-  have ck_91 : chk2 95420416 1081344 13815 5513365 LA_91 9769 5513324 LB_91 = true := by decide +kernel
-  have g_91 : Good fA 13816 LA_91 ∧ Good fB 9770 LB_91 :=
-    chk2_sound (by norm_num [NMax]) ck_91
-      (g_90.1.count_eq (i := 76) (by decide +kernel) (by decide +kernel))
-      (g_90.2.count_eq (i := 53) (by decide +kernel) (by decide +kernel))
-  have ck_92 : chk2 96468992 1081344 13890 5569846 LA_92 9822 5569770 LB_92 = true := by decide +kernel
-  have g_92 : Good fA 13891 LA_92 ∧ Good fB 9823 LB_92 :=
-    chk2_sound (by norm_num [NMax]) ck_92
-      (g_91.1.count_eq (i := 74) (by decide +kernel) (by decide +kernel))
-      (g_91.2.count_eq (i := 52) (by decide +kernel) (by decide +kernel))
-  have ck_93 : chk2 97517568 1081344 13965 5626705 LA_93 9876 5627671 LB_93 = true := by decide +kernel
-  have g_93 : Good fA 13966 LA_93 ∧ Good fB 9877 LB_93 :=
-    chk2_sound (by norm_num [NMax]) ck_93
-      (g_92.1.count_eq (i := 74) (by decide +kernel) (by decide +kernel))
-      (g_92.2.count_eq (i := 53) (by decide +kernel) (by decide +kernel))
-  have ck_94 : chk2 98566144 1081344 14040 5683843 LA_94 9929 5684788 LB_94 = true := by decide +kernel
-  have g_94 : Good fA 14041 LA_94 ∧ Good fB 9930 LB_94 :=
-    chk2_sound (by norm_num [NMax]) ck_94
-      (g_93.1.count_eq (i := 74) (by decide +kernel) (by decide +kernel))
-      (g_93.2.count_eq (i := 52) (by decide +kernel) (by decide +kernel))
-  have ck_95 : chk2 99614720 1081344 14115 5741078 LA_95 9981 5740894 LB_95 = true := by decide +kernel
-  have g_95 : Good fA 14116 LA_95 ∧ Good fB 9982 LB_95 :=
-    chk2_sound (by norm_num [NMax]) ck_95
-      (g_94.1.count_eq (i := 74) (by decide +kernel) (by decide +kernel))
-      (g_94.2.count_eq (i := 51) (by decide +kernel) (by decide +kernel))
-  have ck_96 : chk2 100663296 1081344 14189 5797822 LA_96 10034 5798347 LB_96 = true := by decide +kernel
-  have g_96 : Good fA 14190 LA_96 ∧ Good fB 10035 LB_96 :=
-    chk2_sound (by norm_num [NMax]) ck_96
-      (g_95.1.count_eq (i := 73) (by decide +kernel) (by decide +kernel))
-      (g_95.2.count_eq (i := 52) (by decide +kernel) (by decide +kernel))
-  have ck_97 : chk2 101711872 1081344 14263 5854932 LA_97 10086 5855132 LB_97 = true := by decide +kernel
-  have g_97 : Good fA 14264 LA_97 ∧ Good fB 10087 LB_97 :=
-    chk2_sound (by norm_num [NMax]) ck_97
-      (g_96.1.count_eq (i := 73) (by decide +kernel) (by decide +kernel))
-      (g_96.2.count_eq (i := 51) (by decide +kernel) (by decide +kernel))
-  have ck_98 : chk2 102760448 1081344 14336 5911713 LA_98 10138 5912318 LB_98 = true := by decide +kernel
-  have g_98 : Good fA 14337 LA_98 ∧ Good fB 10139 LB_98 :=
-    chk2_sound (by norm_num [NMax]) ck_98
-      (g_97.1.count_eq (i := 72) (by decide +kernel) (by decide +kernel))
-      (g_97.2.count_eq (i := 51) (by decide +kernel) (by decide +kernel))
-  have ck_99 : chk2 103809024 1081344 14409 5968491 LA_99 10189 5968439 LB_99 = true := by decide +kernel
-  have g_99 : Good fA 14410 LA_99 ∧ Good fB 10190 LB_99 :=
-    chk2_sound (by norm_num [NMax]) ck_99
-      (g_98.1.count_eq (i := 72) (by decide +kernel) (by decide +kernel))
-      (g_98.2.count_eq (i := 50) (by decide +kernel) (by decide +kernel))
-  have ck_100 : chk2 104857600 1081344 14482 6025761 LA_100 10240 6025009 LB_100 = true := by decide +kernel
-  have g_100 : Good fA 14483 LA_100 ∧ Good fB 10241 LB_100 :=
-    chk2_sound (by norm_num [NMax]) ck_100
-      (g_99.1.count_eq (i := 72) (by decide +kernel) (by decide +kernel))
-      (g_99.2.count_eq (i := 50) (by decide +kernel) (by decide +kernel))
-  have ck_101 : chk2 105906176 1081344 14554 6082307 LA_101 10292 6082761 LB_101 = true := by decide +kernel
-  have g_101 : Good fA 14555 LA_101 ∧ Good fB 10293 LB_101 :=
-    chk2_sound (by norm_num [NMax]) ck_101
-      (g_100.1.count_eq (i := 71) (by decide +kernel) (by decide +kernel))
-      (g_100.2.count_eq (i := 51) (by decide +kernel) (by decide +kernel))
-  have ck_102 : chk2 106954752 1081344 14626 6139052 LA_102 10342 6138482 LB_102 = true := by decide +kernel
-  have g_102 : Good fA 14627 LA_102 ∧ Good fB 10343 LB_102 :=
-    chk2_sound (by norm_num [NMax]) ck_102
-      (g_101.1.count_eq (i := 71) (by decide +kernel) (by decide +kernel))
-      (g_101.2.count_eq (i := 49) (by decide +kernel) (by decide +kernel))
-  have ck_103 : chk2 108003328 1081344 14697 6195388 LA_103 10393 6195709 LB_103 = true := by decide +kernel
-  have g_103 : Good fA 14698 LA_103 ∧ Good fB 10394 LB_103 :=
-    chk2_sound (by norm_num [NMax]) ck_103
-      (g_102.1.count_eq (i := 70) (by decide +kernel) (by decide +kernel))
-      (g_102.2.count_eq (i := 50) (by decide +kernel) (by decide +kernel))
-  have ck_104 : chk2 109051904 1081344 14768 6252102 LA_104 10443 6252198 LB_104 = true := by decide +kernel
-  have g_104 : Good fA 14769 LA_104 ∧ Good fB 10444 LB_104 :=
-    chk2_sound (by norm_num [NMax]) ck_104
-      (g_103.1.count_eq (i := 70) (by decide +kernel) (by decide +kernel))
-      (g_103.2.count_eq (i := 49) (by decide +kernel) (by decide +kernel))
-  have ck_105 : chk2 110100480 1081344 14839 6309098 LA_105 10493 6308977 LB_105 = true := by decide +kernel
-  have g_105 : Good fA 14840 LA_105 ∧ Good fB 10494 LB_105 :=
-    chk2_sound (by norm_num [NMax]) ck_105
-      (g_104.1.count_eq (i := 70) (by decide +kernel) (by decide +kernel))
-      (g_104.2.count_eq (i := 49) (by decide +kernel) (by decide +kernel))
-  have ck_106 : chk2 111149056 1081344 14910 6365918 LA_106 10543 6365543 LB_106 = true := by decide +kernel
-  have g_106 : Good fA 14911 LA_106 ∧ Good fB 10544 LB_106 :=
-    chk2_sound (by norm_num [NMax]) ck_106
-      (g_105.1.count_eq (i := 70) (by decide +kernel) (by decide +kernel))
-      (g_105.2.count_eq (i := 49) (by decide +kernel) (by decide +kernel))
-  have ck_107 : chk2 112197632 1081344 14980 6422410 LA_107 10593 6422614 LB_107 = true := by decide +kernel
-  have g_107 : Good fA 14981 LA_107 ∧ Good fB 10594 LB_107 :=
-    chk2_sound (by norm_num [NMax]) ck_107
-      (g_106.1.count_eq (i := 69) (by decide +kernel) (by decide +kernel))
-      (g_106.2.count_eq (i := 49) (by decide +kernel) (by decide +kernel))
-  have ck_108 : chk2 113246208 1081344 15050 6479075 LA_108 10642 6478730 LB_108 = true := by decide +kernel
-  have g_108 : Good fA 15051 LA_108 ∧ Good fB 10643 LB_108 :=
-    chk2_sound (by norm_num [NMax]) ck_108
-      (g_107.1.count_eq (i := 69) (by decide +kernel) (by decide +kernel))
-      (g_107.2.count_eq (i := 48) (by decide +kernel) (by decide +kernel))
-  have ck_109 : chk2 114294784 1081344 15119 6535018 LA_109 10691 6534902 LB_109 = true := by decide +kernel
-  have g_109 : Good fA 15120 LA_109 ∧ Good fB 10692 LB_109 :=
-    chk2_sound (by norm_num [NMax]) ck_109
-      (g_108.1.count_eq (i := 68) (by decide +kernel) (by decide +kernel))
-      (g_108.2.count_eq (i := 48) (by decide +kernel) (by decide +kernel))
-  have ck_110 : chk2 115343360 1081344 15188 6591255 LA_110 10740 6591377 LB_110 = true := by decide +kernel
-  have g_110 : Good fA 15189 LA_110 ∧ Good fB 10741 LB_110 :=
-    chk2_sound (by norm_num [NMax]) ck_110
-      (g_109.1.count_eq (i := 68) (by decide +kernel) (by decide +kernel))
-      (g_109.2.count_eq (i := 48) (by decide +kernel) (by decide +kernel))
-  have ck_111 : chk2 116391936 1081344 15257 6647931 LA_111 10789 6648315 LB_111 = true := by decide +kernel
-  have g_111 : Good fA 15258 LA_111 ∧ Good fB 10790 LB_111 :=
-    chk2_sound (by norm_num [NMax]) ck_111
-      (g_110.1.count_eq (i := 68) (by decide +kernel) (by decide +kernel))
-      (g_110.2.count_eq (i := 48) (by decide +kernel) (by decide +kernel))
-  have ck_112 : chk2 117440512 1081344 15326 6704641 LA_112 10837 6704097 LB_112 = true := by decide +kernel
-  have g_112 : Good fA 15327 LA_112 ∧ Good fB 10838 LB_112 :=
-    chk2_sound (by norm_num [NMax]) ck_112
-      (g_111.1.count_eq (i := 68) (by decide +kernel) (by decide +kernel))
-      (g_111.2.count_eq (i := 47) (by decide +kernel) (by decide +kernel))
-  have ck_113 : chk2 118489088 1081344 15394 6760882 LA_113 10886 6761403 LB_113 = true := by decide +kernel
-  have g_113 : Good fA 15395 LA_113 ∧ Good fB 10887 LB_113 :=
-    chk2_sound (by norm_num [NMax]) ck_113
-      (g_112.1.count_eq (i := 67) (by decide +kernel) (by decide +kernel))
-      (g_112.2.count_eq (i := 48) (by decide +kernel) (by decide +kernel))
-  have ck_114 : chk2 119537664 1081344 15462 6817111 LA_114 10934 6817535 LB_114 = true := by decide +kernel
-  have g_114 : Good fA 15463 LA_114 ∧ Good fB 10935 LB_114 :=
-    chk2_sound (by norm_num [NMax]) ck_114
-      (g_113.1.count_eq (i := 67) (by decide +kernel) (by decide +kernel))
-      (g_113.2.count_eq (i := 47) (by decide +kernel) (by decide +kernel))
-  have ck_115 : chk2 120586240 1081344 15530 6873756 LA_115 10982 6874085 LB_115 = true := by decide +kernel
-  have g_115 : Good fA 15531 LA_115 ∧ Good fB 10983 LB_115 :=
-    chk2_sound (by norm_num [NMax]) ck_115
-      (g_114.1.count_eq (i := 67) (by decide +kernel) (by decide +kernel))
-      (g_114.2.count_eq (i := 47) (by decide +kernel) (by decide +kernel))
-  have ck_116 : chk2 121634816 1081344 15597 6929741 LA_116 11029 6929631 LB_116 = true := by decide +kernel
-  have g_116 : Good fA 15598 LA_116 ∧ Good fB 11030 LB_116 :=
-    chk2_sound (by norm_num [NMax]) ck_116
-      (g_115.1.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-      (g_115.2.count_eq (i := 46) (by decide +kernel) (by decide +kernel))
-  have ck_117 : chk2 122683392 1081344 15664 6985882 LA_117 11077 6986517 LB_117 = true := by decide +kernel
-  have g_117 : Good fA 15665 LA_117 ∧ Good fB 11078 LB_117 :=
-    chk2_sound (by norm_num [NMax]) ck_117
-      (g_116.1.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-      (g_116.2.count_eq (i := 47) (by decide +kernel) (by decide +kernel))
-  have ck_118 : chk2 123731968 1081344 15731 7042445 LA_118 11124 7042627 LB_118 = true := by decide +kernel
-  have g_118 : Good fA 15732 LA_118 ∧ Good fB 11125 LB_118 :=
-    chk2_sound (by norm_num [NMax]) ck_118
-      (g_117.1.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-      (g_117.2.count_eq (i := 46) (by decide +kernel) (by decide +kernel))
-  have ck_119 : chk2 124780544 1081344 15798 7099209 LA_119 11171 7098958 LB_119 = true := by decide +kernel
-  have g_119 : Good fA 15799 LA_119 ∧ Good fB 11172 LB_119 :=
-    chk2_sound (by norm_num [NMax]) ck_119
-      (g_118.1.count_eq (i := 66) (by decide +kernel) (by decide +kernel))
-      (g_118.2.count_eq (i := 46) (by decide +kernel) (by decide +kernel))
-  have ck_120 : chk2 125829120 1081344 15864 7155270 LA_120 11218 7155403 LB_120 = true := by decide +kernel
-  have g_120 : Good fA 15865 LA_120 ∧ Good fB 11219 LB_120 :=
-    chk2_sound (by norm_num [NMax]) ck_120
-      (g_119.1.count_eq (i := 65) (by decide +kernel) (by decide +kernel))
-      (g_119.2.count_eq (i := 46) (by decide +kernel) (by decide +kernel))
-  have ck_121 : chk2 126877696 1081344 15930 7211588 LA_121 11264 7210877 LB_121 = true := by decide +kernel
-  have g_121 : Good fA 15931 LA_121 ∧ Good fB 11265 LB_121 :=
-    chk2_sound (by norm_num [NMax]) ck_121
-      (g_120.1.count_eq (i := 65) (by decide +kernel) (by decide +kernel))
-      (g_120.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_122 : chk2 127926272 1081344 15995 7267108 LA_122 11311 7267668 LB_122 = true := by decide +kernel
-  have g_122 : Good fA 15996 LA_122 ∧ Good fB 11312 LB_122 :=
-    chk2_sound (by norm_num [NMax]) ck_122
-      (g_121.1.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-      (g_121.2.count_eq (i := 46) (by decide +kernel) (by decide +kernel))
-  have ck_123 : chk2 128974848 1081344 16061 7323958 LA_123 11357 7323711 LB_123 = true := by decide +kernel
-  have g_123 : Good fA 16062 LA_123 ∧ Good fB 11358 LB_123 :=
-    chk2_sound (by norm_num [NMax]) ck_123
-      (g_122.1.count_eq (i := 65) (by decide +kernel) (by decide +kernel))
-      (g_122.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_124 : chk2 130023424 1081344 16126 7379899 LA_124 11403 7379685 LB_124 = true := by decide +kernel
-  have g_124 : Good fA 16127 LA_124 ∧ Good fB 11404 LB_124 :=
-    chk2_sound (by norm_num [NMax]) ck_124
-      (g_123.1.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-      (g_123.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_125 : chk2 131072000 1081344 16191 7436133 LA_125 11449 7436001 LB_125 = true := by decide +kernel
-  have g_125 : Good fA 16192 LA_125 ∧ Good fB 11450 LB_125 :=
-    chk2_sound (by norm_num [NMax]) ck_125
-      (g_124.1.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-      (g_124.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_126 : chk2 132120576 1081344 16255 7491587 LA_126 11495 7492336 LB_126 = true := by decide +kernel
-  have g_126 : Good fA 16256 LA_126 ∧ Good fB 11496 LB_126 :=
-    chk2_sound (by norm_num [NMax]) ck_126
-      (g_125.1.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-      (g_125.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_127 : chk2 133169152 1081344 16320 7548248 LA_127 11540 7547840 LB_127 = true := by decide +kernel
-  have g_127 : Good fA 16321 LA_127 ∧ Good fB 11541 LB_127 :=
-    chk2_sound (by norm_num [NMax]) ck_127
-      (g_126.1.count_eq (i := 64) (by decide +kernel) (by decide +kernel))
-      (g_126.2.count_eq (i := 44) (by decide +kernel) (by decide +kernel))
-  have ck_128 : chk2 134217728 1081344 16384 7604005 LA_128 11586 7604542 LB_128 = true := by decide +kernel
-  have g_128 : Good fA 16385 LA_128 ∧ Good fB 11587 LB_128 :=
-    chk2_sound (by norm_num [NMax]) ck_128
-      (g_127.1.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-      (g_127.2.count_eq (i := 45) (by decide +kernel) (by decide +kernel))
-  have ck_129 : chk2 135266304 1081344 16448 7660238 LA_129 11631 7660438 LB_129 = true := by decide +kernel
-  have g_129 : Good fA 16449 LA_129 ∧ Good fB 11632 LB_129 :=
-    chk2_sound (by norm_num [NMax]) ck_129
-      (g_128.1.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-      (g_128.2.count_eq (i := 44) (by decide +kernel) (by decide +kernel))
-  have ck_130 : chk2 136314880 1081344 16512 7716369 LA_130 11676 7716234 LB_130 = true := by decide +kernel
-  have g_130 : Good fA 16513 LA_130 ∧ Good fB 11677 LB_130 :=
-    chk2_sound (by norm_num [NMax]) ck_130
-      (g_129.1.count_eq (i := 63) (by decide +kernel) (by decide +kernel))
-      (g_129.2.count_eq (i := 44) (by decide +kernel) (by decide +kernel))
-  have ck_131 : chk2 137363456 1081344 16575 7772113 LA_131 11721 7772551 LB_131 = true := by decide +kernel
-  have g_131 : Good fA 16576 LA_131 ∧ Good fB 11722 LB_131 :=
-    chk2_sound (by norm_num [NMax]) ck_131
-      (g_130.1.count_eq (i := 62) (by decide +kernel) (by decide +kernel))
-      (g_130.2.count_eq (i := 44) (by decide +kernel) (by decide +kernel))
-  have ck_132 : chk2 138412032 1081344 16638 7827837 LA_132 11765 7827577 LB_132 = true := by decide +kernel
-  have g_132 : Good fA 16639 LA_132 ∧ Good fB 11766 LB_132 :=
-    chk2_sound (by norm_num [NMax]) ck_132
-      (g_131.1.count_eq (i := 62) (by decide +kernel) (by decide +kernel))
-      (g_131.2.count_eq (i := 43) (by decide +kernel) (by decide +kernel))
-  have GA_132 : Good fA 16639 TA_132 := g_132.1
-  have GB_132 : Good fB 11766 TB_132 := g_132.2
-  have GA_131 : Good fA 16576 TA_131 := Good.append g_131.1 GA_132 (by decide +kernel)
-  have GB_131 : Good fB 11722 TB_131 := Good.append g_131.2 GB_132 (by decide +kernel)
-  have GA_130 : Good fA 16513 TA_130 := Good.append g_130.1 GA_131 (by decide +kernel)
-  have GB_130 : Good fB 11677 TB_130 := Good.append g_130.2 GB_131 (by decide +kernel)
-  have GA_129 : Good fA 16449 TA_129 := Good.append g_129.1 GA_130 (by decide +kernel)
-  have GB_129 : Good fB 11632 TB_129 := Good.append g_129.2 GB_130 (by decide +kernel)
-  have GA_128 : Good fA 16385 TA_128 := Good.append g_128.1 GA_129 (by decide +kernel)
-  have GB_128 : Good fB 11587 TB_128 := Good.append g_128.2 GB_129 (by decide +kernel)
-  have GA_127 : Good fA 16321 TA_127 := Good.append g_127.1 GA_128 (by decide +kernel)
-  have GB_127 : Good fB 11541 TB_127 := Good.append g_127.2 GB_128 (by decide +kernel)
-  have GA_126 : Good fA 16256 TA_126 := Good.append g_126.1 GA_127 (by decide +kernel)
-  have GB_126 : Good fB 11496 TB_126 := Good.append g_126.2 GB_127 (by decide +kernel)
-  have GA_125 : Good fA 16192 TA_125 := Good.append g_125.1 GA_126 (by decide +kernel)
-  have GB_125 : Good fB 11450 TB_125 := Good.append g_125.2 GB_126 (by decide +kernel)
-  have GA_124 : Good fA 16127 TA_124 := Good.append g_124.1 GA_125 (by decide +kernel)
-  have GB_124 : Good fB 11404 TB_124 := Good.append g_124.2 GB_125 (by decide +kernel)
-  have GA_123 : Good fA 16062 TA_123 := Good.append g_123.1 GA_124 (by decide +kernel)
-  have GB_123 : Good fB 11358 TB_123 := Good.append g_123.2 GB_124 (by decide +kernel)
-  have GA_122 : Good fA 15996 TA_122 := Good.append g_122.1 GA_123 (by decide +kernel)
-  have GB_122 : Good fB 11312 TB_122 := Good.append g_122.2 GB_123 (by decide +kernel)
-  have GA_121 : Good fA 15931 TA_121 := Good.append g_121.1 GA_122 (by decide +kernel)
-  have GB_121 : Good fB 11265 TB_121 := Good.append g_121.2 GB_122 (by decide +kernel)
-  have GA_120 : Good fA 15865 TA_120 := Good.append g_120.1 GA_121 (by decide +kernel)
-  have GB_120 : Good fB 11219 TB_120 := Good.append g_120.2 GB_121 (by decide +kernel)
-  have GA_119 : Good fA 15799 TA_119 := Good.append g_119.1 GA_120 (by decide +kernel)
-  have GB_119 : Good fB 11172 TB_119 := Good.append g_119.2 GB_120 (by decide +kernel)
-  have GA_118 : Good fA 15732 TA_118 := Good.append g_118.1 GA_119 (by decide +kernel)
-  have GB_118 : Good fB 11125 TB_118 := Good.append g_118.2 GB_119 (by decide +kernel)
-  have GA_117 : Good fA 15665 TA_117 := Good.append g_117.1 GA_118 (by decide +kernel)
-  have GB_117 : Good fB 11078 TB_117 := Good.append g_117.2 GB_118 (by decide +kernel)
-  have GA_116 : Good fA 15598 TA_116 := Good.append g_116.1 GA_117 (by decide +kernel)
-  have GB_116 : Good fB 11030 TB_116 := Good.append g_116.2 GB_117 (by decide +kernel)
-  have GA_115 : Good fA 15531 TA_115 := Good.append g_115.1 GA_116 (by decide +kernel)
-  have GB_115 : Good fB 10983 TB_115 := Good.append g_115.2 GB_116 (by decide +kernel)
-  have GA_114 : Good fA 15463 TA_114 := Good.append g_114.1 GA_115 (by decide +kernel)
-  have GB_114 : Good fB 10935 TB_114 := Good.append g_114.2 GB_115 (by decide +kernel)
-  have GA_113 : Good fA 15395 TA_113 := Good.append g_113.1 GA_114 (by decide +kernel)
-  have GB_113 : Good fB 10887 TB_113 := Good.append g_113.2 GB_114 (by decide +kernel)
-  have GA_112 : Good fA 15327 TA_112 := Good.append g_112.1 GA_113 (by decide +kernel)
-  have GB_112 : Good fB 10838 TB_112 := Good.append g_112.2 GB_113 (by decide +kernel)
-  have GA_111 : Good fA 15258 TA_111 := Good.append g_111.1 GA_112 (by decide +kernel)
-  have GB_111 : Good fB 10790 TB_111 := Good.append g_111.2 GB_112 (by decide +kernel)
-  have GA_110 : Good fA 15189 TA_110 := Good.append g_110.1 GA_111 (by decide +kernel)
-  have GB_110 : Good fB 10741 TB_110 := Good.append g_110.2 GB_111 (by decide +kernel)
-  have GA_109 : Good fA 15120 TA_109 := Good.append g_109.1 GA_110 (by decide +kernel)
-  have GB_109 : Good fB 10692 TB_109 := Good.append g_109.2 GB_110 (by decide +kernel)
-  have GA_108 : Good fA 15051 TA_108 := Good.append g_108.1 GA_109 (by decide +kernel)
-  have GB_108 : Good fB 10643 TB_108 := Good.append g_108.2 GB_109 (by decide +kernel)
-  have GA_107 : Good fA 14981 TA_107 := Good.append g_107.1 GA_108 (by decide +kernel)
-  have GB_107 : Good fB 10594 TB_107 := Good.append g_107.2 GB_108 (by decide +kernel)
-  have GA_106 : Good fA 14911 TA_106 := Good.append g_106.1 GA_107 (by decide +kernel)
-  have GB_106 : Good fB 10544 TB_106 := Good.append g_106.2 GB_107 (by decide +kernel)
-  have GA_105 : Good fA 14840 TA_105 := Good.append g_105.1 GA_106 (by decide +kernel)
-  have GB_105 : Good fB 10494 TB_105 := Good.append g_105.2 GB_106 (by decide +kernel)
-  have GA_104 : Good fA 14769 TA_104 := Good.append g_104.1 GA_105 (by decide +kernel)
-  have GB_104 : Good fB 10444 TB_104 := Good.append g_104.2 GB_105 (by decide +kernel)
-  have GA_103 : Good fA 14698 TA_103 := Good.append g_103.1 GA_104 (by decide +kernel)
-  have GB_103 : Good fB 10394 TB_103 := Good.append g_103.2 GB_104 (by decide +kernel)
-  have GA_102 : Good fA 14627 TA_102 := Good.append g_102.1 GA_103 (by decide +kernel)
-  have GB_102 : Good fB 10343 TB_102 := Good.append g_102.2 GB_103 (by decide +kernel)
-  have GA_101 : Good fA 14555 TA_101 := Good.append g_101.1 GA_102 (by decide +kernel)
-  have GB_101 : Good fB 10293 TB_101 := Good.append g_101.2 GB_102 (by decide +kernel)
-  have GA_100 : Good fA 14483 TA_100 := Good.append g_100.1 GA_101 (by decide +kernel)
-  have GB_100 : Good fB 10241 TB_100 := Good.append g_100.2 GB_101 (by decide +kernel)
-  have GA_99 : Good fA 14410 TA_99 := Good.append g_99.1 GA_100 (by decide +kernel)
-  have GB_99 : Good fB 10190 TB_99 := Good.append g_99.2 GB_100 (by decide +kernel)
-  have GA_98 : Good fA 14337 TA_98 := Good.append g_98.1 GA_99 (by decide +kernel)
-  have GB_98 : Good fB 10139 TB_98 := Good.append g_98.2 GB_99 (by decide +kernel)
-  have GA_97 : Good fA 14264 TA_97 := Good.append g_97.1 GA_98 (by decide +kernel)
-  have GB_97 : Good fB 10087 TB_97 := Good.append g_97.2 GB_98 (by decide +kernel)
-  have GA_96 : Good fA 14190 TA_96 := Good.append g_96.1 GA_97 (by decide +kernel)
-  have GB_96 : Good fB 10035 TB_96 := Good.append g_96.2 GB_97 (by decide +kernel)
-  have GA_95 : Good fA 14116 TA_95 := Good.append g_95.1 GA_96 (by decide +kernel)
-  have GB_95 : Good fB 9982 TB_95 := Good.append g_95.2 GB_96 (by decide +kernel)
-  have GA_94 : Good fA 14041 TA_94 := Good.append g_94.1 GA_95 (by decide +kernel)
-  have GB_94 : Good fB 9930 TB_94 := Good.append g_94.2 GB_95 (by decide +kernel)
-  have GA_93 : Good fA 13966 TA_93 := Good.append g_93.1 GA_94 (by decide +kernel)
-  have GB_93 : Good fB 9877 TB_93 := Good.append g_93.2 GB_94 (by decide +kernel)
-  have GA_92 : Good fA 13891 TA_92 := Good.append g_92.1 GA_93 (by decide +kernel)
-  have GB_92 : Good fB 9823 TB_92 := Good.append g_92.2 GB_93 (by decide +kernel)
-  have GA_91 : Good fA 13816 TA_91 := Good.append g_91.1 GA_92 (by decide +kernel)
-  have GB_91 : Good fB 9770 TB_91 := Good.append g_91.2 GB_92 (by decide +kernel)
-  have GA_90 : Good fA 13739 TA_90 := Good.append g_90.1 GA_91 (by decide +kernel)
-  have GB_90 : Good fB 9716 TB_90 := Good.append g_90.2 GB_91 (by decide +kernel)
-  have GA_89 : Good fA 13663 TA_89 := Good.append g_89.1 GA_90 (by decide +kernel)
-  have GB_89 : Good fB 9662 TB_89 := Good.append g_89.2 GB_90 (by decide +kernel)
-  have GA_88 : Good fA 13586 TA_88 := Good.append g_88.1 GA_89 (by decide +kernel)
-  have GB_88 : Good fB 9607 TB_88 := Good.append g_88.2 GB_89 (by decide +kernel)
-  have GA_87 : Good fA 13508 TA_87 := Good.append g_87.1 GA_88 (by decide +kernel)
-  have GB_87 : Good fB 9553 TB_87 := Good.append g_87.2 GB_88 (by decide +kernel)
-  have GA_86 : Good fA 13431 TA_86 := Good.append g_86.1 GA_87 (by decide +kernel)
-  have GB_86 : Good fB 9498 TB_86 := Good.append g_86.2 GB_87 (by decide +kernel)
-  have GA_85 : Good fA 13352 TA_85 := Good.append g_85.1 GA_86 (by decide +kernel)
-  have GB_85 : Good fB 9442 TB_85 := Good.append g_85.2 GB_86 (by decide +kernel)
-  have GA_84 : Good fA 13274 TA_84 := Good.append g_84.1 GA_85 (by decide +kernel)
-  have GB_84 : Good fB 9387 TB_84 := Good.append g_84.2 GB_85 (by decide +kernel)
-  have GA_83 : Good fA 13194 TA_83 := Good.append g_83.1 GA_84 (by decide +kernel)
-  have GB_83 : Good fB 9331 TB_83 := Good.append g_83.2 GB_84 (by decide +kernel)
-  have GA_82 : Good fA 13115 TA_82 := Good.append g_82.1 GA_83 (by decide +kernel)
-  have GB_82 : Good fB 9274 TB_82 := Good.append g_82.2 GB_83 (by decide +kernel)
-  have GA_81 : Good fA 13034 TA_81 := Good.append g_81.1 GA_82 (by decide +kernel)
-  have GB_81 : Good fB 9217 TB_81 := Good.append g_81.2 GB_82 (by decide +kernel)
-  have GA_80 : Good fA 12954 TA_80 := Good.append g_80.1 GA_81 (by decide +kernel)
-  have GB_80 : Good fB 9160 TB_80 := Good.append g_80.2 GB_81 (by decide +kernel)
-  have GA_79 : Good fA 12872 TA_79 := Good.append g_79.1 GA_80 (by decide +kernel)
-  have GB_79 : Good fB 9103 TB_79 := Good.append g_79.2 GB_80 (by decide +kernel)
-  have GA_78 : Good fA 12791 TA_78 := Good.append g_78.1 GA_79 (by decide +kernel)
-  have GB_78 : Good fB 9045 TB_78 := Good.append g_78.2 GB_79 (by decide +kernel)
-  have GA_77 : Good fA 12709 TA_77 := Good.append g_77.1 GA_78 (by decide +kernel)
-  have GB_77 : Good fB 8987 TB_77 := Good.append g_77.2 GB_78 (by decide +kernel)
-  have GA_76 : Good fA 12626 TA_76 := Good.append g_76.1 GA_77 (by decide +kernel)
-  have GB_76 : Good fB 8929 TB_76 := Good.append g_76.2 GB_77 (by decide +kernel)
-  have GA_75 : Good fA 12542 TA_75 := Good.append g_75.1 GA_76 (by decide +kernel)
-  have GB_75 : Good fB 8870 TB_75 := Good.append g_75.2 GB_76 (by decide +kernel)
-  have GA_74 : Good fA 12458 TA_74 := Good.append g_74.1 GA_75 (by decide +kernel)
-  have GB_74 : Good fB 8810 TB_74 := Good.append g_74.2 GB_75 (by decide +kernel)
-  have GA_73 : Good fA 12374 TA_73 := Good.append g_73.1 GA_74 (by decide +kernel)
-  have GB_73 : Good fB 8751 TB_73 := Good.append g_73.2 GB_74 (by decide +kernel)
-  have GA_72 : Good fA 12289 TA_72 := Good.append g_72.1 GA_73 (by decide +kernel)
-  have GB_72 : Good fB 8690 TB_72 := Good.append g_72.2 GB_73 (by decide +kernel)
-  have GA_71 : Good fA 12203 TA_71 := Good.append g_71.1 GA_72 (by decide +kernel)
-  have GB_71 : Good fB 8630 TB_71 := Good.append g_71.2 GB_72 (by decide +kernel)
-  have GA_70 : Good fA 12117 TA_70 := Good.append g_70.1 GA_71 (by decide +kernel)
-  have GB_70 : Good fB 8569 TB_70 := Good.append g_70.2 GB_71 (by decide +kernel)
-  have GA_69 : Good fA 12030 TA_69 := Good.append g_69.1 GA_70 (by decide +kernel)
-  have GB_69 : Good fB 8507 TB_69 := Good.append g_69.2 GB_70 (by decide +kernel)
-  have GA_68 : Good fA 11943 TA_68 := Good.append g_68.1 GA_69 (by decide +kernel)
-  have GB_68 : Good fB 8446 TB_68 := Good.append g_68.2 GB_69 (by decide +kernel)
-  have GA_67 : Good fA 11855 TA_67 := Good.append g_67.1 GA_68 (by decide +kernel)
-  have GB_67 : Good fB 8383 TB_67 := Good.append g_67.2 GB_68 (by decide +kernel)
-  have GA_66 : Good fA 11766 TA_66 := Good.append g_66.1 GA_67 (by decide +kernel)
-  have GB_66 : Good fB 8321 TB_66 := Good.append g_66.2 GB_67 (by decide +kernel)
-  have GA_65 : Good fA 11676 TA_65 := Good.append g_65.1 GA_66 (by decide +kernel)
-  have GB_65 : Good fB 8257 TB_65 := Good.append g_65.2 GB_66 (by decide +kernel)
-  have GA_64 : Good fA 11586 TA_64 := Good.append g_64.1 GA_65 (by decide +kernel)
-  have GB_64 : Good fB 8193 TB_64 := Good.append g_64.2 GB_65 (by decide +kernel)
-  have GA_63 : Good fA 11495 TA_63 := Good.append g_63.1 GA_64 (by decide +kernel)
-  have GB_63 : Good fB 8129 TB_63 := Good.append g_63.2 GB_64 (by decide +kernel)
-  have GA_62 : Good fA 11404 TA_62 := Good.append g_62.1 GA_63 (by decide +kernel)
-  have GB_62 : Good fB 8064 TB_62 := Good.append g_62.2 GB_63 (by decide +kernel)
-  have GA_61 : Good fA 11311 TA_61 := Good.append g_61.1 GA_62 (by decide +kernel)
-  have GB_61 : Good fB 7999 TB_61 := Good.append g_61.2 GB_62 (by decide +kernel)
-  have GA_60 : Good fA 11218 TA_60 := Good.append g_60.1 GA_61 (by decide +kernel)
-  have GB_60 : Good fB 7933 TB_60 := Good.append g_60.2 GB_61 (by decide +kernel)
-  have GA_59 : Good fA 11124 TA_59 := Good.append g_59.1 GA_60 (by decide +kernel)
-  have GB_59 : Good fB 7867 TB_59 := Good.append g_59.2 GB_60 (by decide +kernel)
-  have GA_58 : Good fA 11030 TA_58 := Good.append g_58.1 GA_59 (by decide +kernel)
-  have GB_58 : Good fB 7800 TB_58 := Good.append g_58.2 GB_59 (by decide +kernel)
-  have GA_57 : Good fA 10934 TA_57 := Good.append g_57.1 GA_58 (by decide +kernel)
-  have GB_57 : Good fB 7733 TB_57 := Good.append g_57.2 GB_58 (by decide +kernel)
-  have GA_56 : Good fA 10838 TA_56 := Good.append g_56.1 GA_57 (by decide +kernel)
-  have GB_56 : Good fB 7664 TB_56 := Good.append g_56.2 GB_57 (by decide +kernel)
-  have GA_55 : Good fA 10741 TA_55 := Good.append g_55.1 GA_56 (by decide +kernel)
-  have GB_55 : Good fB 7596 TB_55 := Good.append g_55.2 GB_56 (by decide +kernel)
-  have GA_54 : Good fA 10643 TA_54 := Good.append g_54.1 GA_55 (by decide +kernel)
-  have GB_54 : Good fB 7526 TB_54 := Good.append g_54.2 GB_55 (by decide +kernel)
-  have GA_53 : Good fA 10544 TA_53 := Good.append g_53.1 GA_54 (by decide +kernel)
-  have GB_53 : Good fB 7456 TB_53 := Good.append g_53.2 GB_54 (by decide +kernel)
-  have GA_52 : Good fA 10444 TA_52 := Good.append g_52.1 GA_53 (by decide +kernel)
-  have GB_52 : Good fB 7386 TB_52 := Good.append g_52.2 GB_53 (by decide +kernel)
-  have GA_51 : Good fA 10343 TA_51 := Good.append g_51.1 GA_52 (by decide +kernel)
-  have GB_51 : Good fB 7314 TB_51 := Good.append g_51.2 GB_52 (by decide +kernel)
-  have GA_50 : Good fA 10241 TA_50 := Good.append g_50.1 GA_51 (by decide +kernel)
-  have GB_50 : Good fB 7242 TB_50 := Good.append g_50.2 GB_51 (by decide +kernel)
-  have GA_49 : Good fA 10138 TA_49 := Good.append g_49.1 GA_50 (by decide +kernel)
-  have GB_49 : Good fB 7169 TB_49 := Good.append g_49.2 GB_50 (by decide +kernel)
-  have GA_48 : Good fA 10034 TA_48 := Good.append g_48.1 GA_49 (by decide +kernel)
-  have GB_48 : Good fB 7096 TB_48 := Good.append g_48.2 GB_49 (by decide +kernel)
-  have GA_47 : Good fA 9929 TA_47 := Good.append g_47.1 GA_48 (by decide +kernel)
-  have GB_47 : Good fB 7022 TB_47 := Good.append g_47.2 GB_48 (by decide +kernel)
-  have GA_46 : Good fA 9823 TA_46 := Good.append g_46.1 GA_47 (by decide +kernel)
-  have GB_46 : Good fB 6947 TB_46 := Good.append g_46.2 GB_47 (by decide +kernel)
-  have GA_45 : Good fA 9716 TA_45 := Good.append g_45.1 GA_46 (by decide +kernel)
-  have GB_45 : Good fB 6871 TB_45 := Good.append g_45.2 GB_46 (by decide +kernel)
-  have GA_44 : Good fA 9607 TA_44 := Good.append g_44.1 GA_45 (by decide +kernel)
-  have GB_44 : Good fB 6794 TB_44 := Good.append g_44.2 GB_45 (by decide +kernel)
-  have GA_43 : Good fA 9497 TA_43 := Good.append g_43.1 GA_44 (by decide +kernel)
-  have GB_43 : Good fB 6716 TB_43 := Good.append g_43.2 GB_44 (by decide +kernel)
-  have GA_42 : Good fA 9386 TA_42 := Good.append g_42.1 GA_43 (by decide +kernel)
-  have GB_42 : Good fB 6638 TB_42 := Good.append g_42.2 GB_43 (by decide +kernel)
-  have GA_41 : Good fA 9274 TA_41 := Good.append g_41.1 GA_42 (by decide +kernel)
-  have GB_41 : Good fB 6558 TB_41 := Good.append g_41.2 GB_42 (by decide +kernel)
-  have GA_40 : Good fA 9160 TA_40 := Good.append g_40.1 GA_41 (by decide +kernel)
-  have GB_40 : Good fB 6478 TB_40 := Good.append g_40.2 GB_41 (by decide +kernel)
-  have GA_39 : Good fA 9045 TA_39 := Good.append g_39.1 GA_40 (by decide +kernel)
-  have GB_39 : Good fB 6396 TB_39 := Good.append g_39.2 GB_40 (by decide +kernel)
-  have GA_38 : Good fA 8928 TA_38 := Good.append g_38.1 GA_39 (by decide +kernel)
-  have GB_38 : Good fB 6314 TB_38 := Good.append g_38.2 GB_39 (by decide +kernel)
-  have GA_37 : Good fA 8810 TA_37 := Good.append g_37.1 GA_38 (by decide +kernel)
-  have GB_37 : Good fB 6230 TB_37 := Good.append g_37.2 GB_38 (by decide +kernel)
-  have GA_36 : Good fA 8690 TA_36 := Good.append g_36.1 GA_37 (by decide +kernel)
-  have GB_36 : Good fB 6145 TB_36 := Good.append g_36.2 GB_37 (by decide +kernel)
-  have GA_35 : Good fA 8568 TA_35 := Good.append g_35.1 GA_36 (by decide +kernel)
-  have GB_35 : Good fB 6060 TB_35 := Good.append g_35.2 GB_36 (by decide +kernel)
-  have GA_34 : Good fA 8445 TA_34 := Good.append g_34.1 GA_35 (by decide +kernel)
-  have GB_34 : Good fB 5972 TB_34 := Good.append g_34.2 GB_35 (by decide +kernel)
-  have GA_33 : Good fA 8320 TA_33 := Good.append g_33.1 GA_34 (by decide +kernel)
-  have GB_33 : Good fB 5884 TB_33 := Good.append g_33.2 GB_34 (by decide +kernel)
-  have GA_32 : Good fA 8193 TA_32 := Good.append g_32.1 GA_33 (by decide +kernel)
-  have GB_32 : Good fB 5794 TB_32 := Good.append g_32.2 GB_33 (by decide +kernel)
-  have GA_31 : Good fA 8064 TA_31 := Good.append g_31.1 GA_32 (by decide +kernel)
-  have GB_31 : Good fB 5703 TB_31 := Good.append g_31.2 GB_32 (by decide +kernel)
-  have GA_30 : Good fA 7933 TA_30 := Good.append g_30.1 GA_31 (by decide +kernel)
-  have GB_30 : Good fB 5610 TB_30 := Good.append g_30.2 GB_31 (by decide +kernel)
-  have GA_29 : Good fA 7800 TA_29 := Good.append g_29.1 GA_30 (by decide +kernel)
-  have GB_29 : Good fB 5516 TB_29 := Good.append g_29.2 GB_30 (by decide +kernel)
-  have GA_28 : Good fA 7664 TA_28 := Good.append g_28.1 GA_29 (by decide +kernel)
-  have GB_28 : Good fB 5420 TB_28 := Good.append g_28.2 GB_29 (by decide +kernel)
-  have GA_27 : Good fA 7526 TA_27 := Good.append g_27.1 GA_28 (by decide +kernel)
-  have GB_27 : Good fB 5322 TB_27 := Good.append g_27.2 GB_28 (by decide +kernel)
-  have GA_26 : Good fA 7385 TA_26 := Good.append g_26.1 GA_27 (by decide +kernel)
-  have GB_26 : Good fB 5223 TB_26 := Good.append g_26.2 GB_27 (by decide +kernel)
-  have GA_25 : Good fA 7242 TA_25 := Good.append g_25.1 GA_26 (by decide +kernel)
-  have GB_25 : Good fB 5121 TB_25 := Good.append g_25.2 GB_26 (by decide +kernel)
-  have GA_24 : Good fA 7095 TA_24 := Good.append g_24.1 GA_25 (by decide +kernel)
-  have GB_24 : Good fB 5018 TB_24 := Good.append g_24.2 GB_25 (by decide +kernel)
-  have GA_23 : Good fA 6946 TA_23 := Good.append g_23.1 GA_24 (by decide +kernel)
-  have GB_23 : Good fB 4912 TB_23 := Good.append g_23.2 GB_24 (by decide +kernel)
-  have GA_22 : Good fA 6793 TA_22 := Good.append g_22.1 GA_23 (by decide +kernel)
-  have GB_22 : Good fB 4804 TB_22 := Good.append g_22.2 GB_23 (by decide +kernel)
-  have GA_21 : Good fA 6637 TA_21 := Good.append g_21.1 GA_22 (by decide +kernel)
-  have GB_21 : Good fB 4694 TB_21 := Good.append g_21.2 GB_22 (by decide +kernel)
-  have GA_20 : Good fA 6477 TA_20 := Good.append g_20.1 GA_21 (by decide +kernel)
-  have GB_20 : Good fB 4581 TB_20 := Good.append g_20.2 GB_21 (by decide +kernel)
-  have GA_19 : Good fA 6313 TA_19 := Good.append g_19.1 GA_20 (by decide +kernel)
-  have GB_19 : Good fB 4465 TB_19 := Good.append g_19.2 GB_20 (by decide +kernel)
-  have GA_18 : Good fA 6145 TA_18 := Good.append g_18.1 GA_19 (by decide +kernel)
-  have GB_18 : Good fB 4346 TB_18 := Good.append g_18.2 GB_19 (by decide +kernel)
-  have GA_17 : Good fA 5972 TA_17 := Good.append g_17.1 GA_18 (by decide +kernel)
-  have GB_17 : Good fB 4224 TB_17 := Good.append g_17.2 GB_18 (by decide +kernel)
-  have GA_16 : Good fA 5794 TA_16 := Good.append g_16.1 GA_17 (by decide +kernel)
-  have GB_16 : Good fB 4097 TB_16 := Good.append g_16.2 GB_17 (by decide +kernel)
-  have GA_15 : Good fA 5610 TA_15 := Good.append g_15.1 GA_16 (by decide +kernel)
-  have GB_15 : Good fB 3967 TB_15 := Good.append g_15.2 GB_16 (by decide +kernel)
-  have GA_14 : Good fA 5419 TA_14 := Good.append g_14.1 GA_15 (by decide +kernel)
-  have GB_14 : Good fB 3833 TB_14 := Good.append g_14.2 GB_15 (by decide +kernel)
-  have GA_13 : Good fA 5222 TA_13 := Good.append g_13.1 GA_14 (by decide +kernel)
-  have GB_13 : Good fB 3694 TB_13 := Good.append g_13.2 GB_14 (by decide +kernel)
-  have GA_12 : Good fA 5018 TA_12 := Good.append g_12.1 GA_13 (by decide +kernel)
-  have GB_12 : Good fB 3549 TB_12 := Good.append g_12.2 GB_13 (by decide +kernel)
-  have GA_11 : Good fA 4804 TA_11 := Good.append g_11.1 GA_12 (by decide +kernel)
-  have GB_11 : Good fB 3398 TB_11 := Good.append g_11.2 GB_12 (by decide +kernel)
-  have GA_10 : Good fA 4580 TA_10 := Good.append g_10.1 GA_11 (by decide +kernel)
-  have GB_10 : Good fB 3240 TB_10 := Good.append g_10.2 GB_11 (by decide +kernel)
-  have GA_9 : Good fA 4345 TA_9 := Good.append g_9.1 GA_10 (by decide +kernel)
-  have GB_9 : Good fB 3073 TB_9 := Good.append g_9.2 GB_10 (by decide +kernel)
-  have GA_8 : Good fA 4097 TA_8 := Good.append g_8.1 GA_9 (by decide +kernel)
-  have GB_8 : Good fB 2898 TB_8 := Good.append g_8.2 GB_9 (by decide +kernel)
-  have GA_7 : Good fA 3832 TA_7 := Good.append g_7.1 GA_8 (by decide +kernel)
-  have GB_7 : Good fB 2711 TB_7 := Good.append g_7.2 GB_8 (by decide +kernel)
-  have GA_6 : Good fA 3548 TA_6 := Good.append g_6.1 GA_7 (by decide +kernel)
-  have GB_6 : Good fB 2510 TB_6 := Good.append g_6.2 GB_7 (by decide +kernel)
-  have GA_5 : Good fA 3239 TA_5 := Good.append g_5.1 GA_6 (by decide +kernel)
-  have GB_5 : Good fB 2291 TB_5 := Good.append g_5.2 GB_6 (by decide +kernel)
-  have GA_4 : Good fA 2897 TA_4 := Good.append g_4.1 GA_5 (by decide +kernel)
-  have GB_4 : Good fB 2049 TB_4 := Good.append g_4.2 GB_5 (by decide +kernel)
-  have GA_3 : Good fA 2509 TA_3 := Good.append g_3.1 GA_4 (by decide +kernel)
-  have GB_3 : Good fB 1775 TB_3 := Good.append g_3.2 GB_4 (by decide +kernel)
-  have GA_2 : Good fA 2049 TA_2 := Good.append g_2.1 GA_3 (by decide +kernel)
-  have GB_2 : Good fB 1450 TB_2 := Good.append g_2.2 GB_3 (by decide +kernel)
-  have GA_1 : Good fA 1449 TA_1 := Good.append g_1.1 GA_2 (by decide +kernel)
-  have GB_1 : Good fB 1025 TB_1 := Good.append g_1.2 GB_2 (by decide +kernel)
-  have GA_0 : Good fA 1 TA_0 := Good.append g_0.1 GA_1 (by decide +kernel)
-  have GB_0 : Good fB 1 TB_0 := Good.append g_0.2 GB_1 (by decide +kernel)
-  exact ⟨Good.append (base0 fA hc0A) GA_0 rfl, Good.append (base0 fB hc0B) GB_0 rfl⟩
+  have g_0 := checkBoth 0 0 0 LA_0 0 0 LB_0
+    hc0A hc0B
+  have g_1 := checkBoth 1048576 1448 82061 LA_1 1024 82025 LB_1
+    (g_0.1.count_eq (i := 1447)) (g_0.2.count_eq (i := 1023))
+  have g_2 := checkBoth 2097152 2048 155681 LA_2 1449 155778 LB_2
+    (g_1.1.count_eq (i := 599)) (g_1.2.count_eq (i := 424))
+  have g_3 := checkBoth 3145728 2508 226586 LA_3 1774 226635 LB_3
+    (g_2.1.count_eq (i := 459)) (g_2.2.count_eq (i := 324))
+  have g_4 := checkBoth 4194304 2896 295984 LA_4 2048 295947 LB_4
+    (g_3.1.count_eq (i := 387)) (g_3.2.count_eq (i := 273))
+  have g_5 := checkBoth 5242880 3238 364278 LA_5 2290 364290 LB_5
+    (g_4.1.count_eq (i := 341)) (g_4.2.count_eq (i := 241))
+  have g_6 := checkBoth 6291456 3547 431563 LA_6 2509 431738 LB_6
+    (g_5.1.count_eq (i := 308)) (g_5.2.count_eq (i := 218))
+  have g_7 := checkBoth 7340032 3831 498188 LA_7 2710 498421 LB_7
+    (g_6.1.count_eq (i := 283)) (g_6.2.count_eq (i := 200))
+  have g_8 := checkBoth 8388608 4096 564294 LA_8 2897 564420 LB_8
+    (g_7.1.count_eq (i := 264)) (g_7.2.count_eq (i := 186))
+  have g_9 := checkBoth 9437184 4344 629694 LA_9 3072 629686 LB_9
+    (g_8.1.count_eq (i := 247)) (g_8.2.count_eq (i := 174))
+  have g_10 := checkBoth 10485760 4579 694725 LA_10 3239 695064 LB_10
+    (g_9.1.count_eq (i := 234)) (g_9.2.count_eq (i := 166))
+  have g_11 := checkBoth 11534336 4803 759550 LA_11 3397 759732 LB_11
+    (g_10.1.count_eq (i := 223)) (g_10.2.count_eq (i := 157))
+  have g_12 := checkBoth 12582912 5017 824042 LA_12 3548 824086 LB_12
+    (g_11.1.count_eq (i := 213)) (g_11.2.count_eq (i := 150))
+  have g_13 := checkBoth 13631488 5221 887676 LA_13 3693 888061 LB_13
+    (g_12.1.count_eq (i := 203)) (g_12.2.count_eq (i := 144))
+  have g_14 := checkBoth 14680064 5418 951352 LA_14 3832 951630 LB_14
+    (g_13.1.count_eq (i := 196)) (g_13.2.count_eq (i := 138))
+  have g_15 := checkBoth 15728640 5609 1015011 LA_15 3966 1014761 LB_15
+    (g_14.1.count_eq (i := 190)) (g_14.2.count_eq (i := 133))
+  have g_16 := checkBoth 16777216 5793 1078185 LA_16 4096 1077871 LB_16
+    (g_15.1.count_eq (i := 183)) (g_15.2.count_eq (i := 129))
+  have g_17 := checkBoth 17825792 5971 1141085 LA_17 4223 1141346 LB_17
+    (g_16.1.count_eq (i := 177)) (g_16.2.count_eq (i := 126))
+  have g_18 := checkBoth 18874368 6144 1203747 LA_18 4345 1203838 LB_18
+    (g_17.1.count_eq (i := 172)) (g_17.2.count_eq (i := 121))
+  have g_19 := checkBoth 19922944 6312 1266059 LA_19 4464 1266272 LB_19
+    (g_18.1.count_eq (i := 167)) (g_18.2.count_eq (i := 118))
+  have g_20 := checkBoth 20971520 6476 1328294 LA_20 4580 1328530 LB_20
+    (g_19.1.count_eq (i := 163)) (g_19.2.count_eq (i := 115))
+  have g_21 := checkBoth 22020096 6636 1390529 LA_21 4693 1390706 LB_21
+    (g_20.1.count_eq (i := 159)) (g_20.2.count_eq (i := 112))
+  have g_22 := checkBoth 23068672 6792 1452337 LA_22 4803 1452323 LB_22
+    (g_21.1.count_eq (i := 155)) (g_21.2.count_eq (i := 109))
+  have g_23 := checkBoth 24117248 6945 1514172 LA_23 4911 1514061 LB_23
+    (g_22.1.count_eq (i := 152)) (g_22.2.count_eq (i := 107))
+  have g_24 := checkBoth 25165824 7094 1575667 LA_24 5017 1575914 LB_24
+    (g_23.1.count_eq (i := 148)) (g_23.2.count_eq (i := 105))
+  have g_25 := checkBoth 26214400 7241 1637378 LA_25 5120 1637054 LB_25
+    (g_24.1.count_eq (i := 146)) (g_24.2.count_eq (i := 102))
+  have g_26 := checkBoth 27262976 7384 1698572 LA_26 5222 1698785 LB_26
+    (g_25.1.count_eq (i := 142)) (g_25.2.count_eq (i := 101))
+  have g_27 := checkBoth 28311552 7525 1759946 LA_27 5321 1759738 LB_27
+    (g_26.1.count_eq (i := 140)) (g_26.2.count_eq (i := 98))
+  have g_28 := checkBoth 29360128 7663 1820905 LA_28 5419 1820960 LB_28
+    (g_27.1.count_eq (i := 137)) (g_27.2.count_eq (i := 97))
+  have g_29 := checkBoth 30408704 7799 1882143 LA_29 5515 1882095 LB_29
+    (g_28.1.count_eq (i := 135)) (g_28.2.count_eq (i := 95))
+  have g_30 := checkBoth 31457280 7932 1942672 LA_30 5609 1942592 LB_30
+    (g_29.1.count_eq (i := 132)) (g_29.2.count_eq (i := 93))
+  have g_31 := checkBoth 32505856 8063 2003327 LA_31 5702 2003492 LB_31
+    (g_30.1.count_eq (i := 130)) (g_30.2.count_eq (i := 92))
+  have g_32 := checkBoth 33554432 8192 2063947 LA_32 5793 2063961 LB_32
+    (g_31.1.count_eq (i := 128)) (g_31.2.count_eq (i := 90))
+  have g_33 := checkBoth 34603008 8319 2124206 LA_33 5883 2124357 LB_33
+    (g_32.1.count_eq (i := 126)) (g_32.2.count_eq (i := 89))
+  have g_34 := checkBoth 35651584 8444 2184437 LA_34 5971 2184335 LB_34
+    (g_33.1.count_eq (i := 124)) (g_33.2.count_eq (i := 87))
+  have g_35 := checkBoth 36700160 8567 2244526 LA_35 6059 2245115 LB_35
+    (g_34.1.count_eq (i := 122)) (g_34.2.count_eq (i := 87))
+  have g_36 := checkBoth 37748736 8689 2304935 LA_36 6144 2304655 LB_36
+    (g_35.1.count_eq (i := 121)) (g_35.2.count_eq (i := 84))
+  have g_37 := checkBoth 38797312 8809 2365153 LA_37 6229 2364973 LB_37
+    (g_36.1.count_eq (i := 119)) (g_36.2.count_eq (i := 84))
+  have g_38 := checkBoth 39845888 8927 2425155 LA_38 6313 2425368 LB_38
+    (g_37.1.count_eq (i := 117)) (g_37.2.count_eq (i := 83))
+  have g_39 := checkBoth 40894464 9044 2485158 LA_39 6395 2484861 LB_39
+    (g_38.1.count_eq (i := 116)) (g_38.2.count_eq (i := 81))
+  have g_40 := checkBoth 41943040 9159 2544710 LA_40 6477 2544902 LB_40
+    (g_39.1.count_eq (i := 114)) (g_39.2.count_eq (i := 81))
+  have g_41 := checkBoth 42991616 9273 2604472 LA_41 6557 2604212 LB_41
+    (g_40.1.count_eq (i := 113)) (g_40.2.count_eq (i := 79))
+  have g_42 := checkBoth 44040192 9385 2663878 LA_42 6637 2664215 LB_42
+    (g_41.1.count_eq (i := 111)) (g_41.2.count_eq (i := 79))
+  have g_43 := checkBoth 45088768 9496 2723423 LA_43 6715 2723396 LB_43
+    (g_42.1.count_eq (i := 110)) (g_42.2.count_eq (i := 77))
+  have g_44 := checkBoth 46137344 9606 2783089 LA_44 6793 2783224 LB_44
+    (g_43.1.count_eq (i := 109)) (g_43.2.count_eq (i := 77))
+  have g_45 := checkBoth 47185920 9715 2842742 LA_45 6870 2842819 LB_45
+    (g_44.1.count_eq (i := 108)) (g_44.2.count_eq (i := 76))
+  have g_46 := checkBoth 48234496 9822 2901667 LA_46 6946 2902019 LB_46
+    (g_45.1.count_eq (i := 106)) (g_45.2.count_eq (i := 75))
+  have g_47 := checkBoth 49283072 9928 2960786 LA_47 7021 2961184 LB_47
+    (g_46.1.count_eq (i := 105)) (g_46.2.count_eq (i := 74))
+  have g_48 := checkBoth 50331648 10033 3020048 LA_48 7095 3020247 LB_48
+    (g_47.1.count_eq (i := 104)) (g_47.2.count_eq (i := 73))
+  have g_49 := checkBoth 51380224 10137 3079149 LA_49 7168 3078902 LB_49
+    (g_48.1.count_eq (i := 103)) (g_48.2.count_eq (i := 72))
+  have g_50 := checkBoth 52428800 10240 3138200 LA_50 7241 3138091 LB_50
+    (g_49.1.count_eq (i := 102)) (g_49.2.count_eq (i := 72))
+  have g_51 := checkBoth 53477376 10342 3197208 LA_51 7313 3197012 LB_51
+    (g_50.1.count_eq (i := 101)) (g_50.2.count_eq (i := 71))
+  have g_52 := checkBoth 54525952 10443 3256051 LA_52 7385 3256332 LB_52
+    (g_51.1.count_eq (i := 100)) (g_51.2.count_eq (i := 71))
+  have g_53 := checkBoth 55574528 10543 3314869 LA_53 7455 3314554 LB_53
+    (g_52.1.count_eq (i := 99)) (g_52.2.count_eq (i := 69))
+  have g_54 := checkBoth 56623104 10642 3373692 LA_54 7525 3373381 LB_54
+    (g_53.1.count_eq (i := 98)) (g_53.2.count_eq (i := 69))
+  have g_55 := checkBoth 57671680 10740 3432481 LA_55 7595 3432759 LB_55
+    (g_54.1.count_eq (i := 97)) (g_54.2.count_eq (i := 69))
+  have g_56 := checkBoth 58720256 10837 3490964 LA_56 7663 3490734 LB_56
+    (g_55.1.count_eq (i := 96)) (g_55.2.count_eq (i := 67))
+  have g_57 := checkBoth 59768832 10933 3549300 LA_57 7732 3550044 LB_57
+    (g_56.1.count_eq (i := 95)) (g_56.2.count_eq (i := 68))
+  have g_58 := checkBoth 60817408 11029 3608240 LA_58 7799 3608211 LB_58
+    (g_57.1.count_eq (i := 95)) (g_57.2.count_eq (i := 66))
+  have g_59 := checkBoth 61865984 11123 3666139 LA_59 7866 3666576 LB_59
+    (g_58.1.count_eq (i := 93)) (g_58.2.count_eq (i := 66))
+  have g_60 := checkBoth 62914560 11217 3724673 LA_60 7932 3724694 LB_60
+    (g_59.1.count_eq (i := 93)) (g_59.2.count_eq (i := 65))
+  have g_61 := checkBoth 63963136 11310 3783069 LA_61 7998 3783314 LB_61
+    (g_60.1.count_eq (i := 92)) (g_60.2.count_eq (i := 65))
+  have g_62 := checkBoth 65011712 11403 3841668 LA_62 8063 3841215 LB_62
+    (g_61.1.count_eq (i := 92)) (g_61.2.count_eq (i := 64))
+  have g_63 := checkBoth 66060288 11494 3899607 LA_63 8128 3899761 LB_63
+    (g_62.1.count_eq (i := 90)) (g_62.2.count_eq (i := 64))
+  have g_64 := checkBoth 67108864 11585 3957973 LA_64 8192 3957809 LB_64
+    (g_63.1.count_eq (i := 90)) (g_63.2.count_eq (i := 63))
+  have g_65 := checkBoth 68157440 11675 4016108 LA_65 8256 4016265 LB_65
+    (g_64.1.count_eq (i := 89)) (g_64.2.count_eq (i := 63))
+  have g_66 := checkBoth 69206016 11765 4074480 LA_66 8320 4074960 LB_66
+    (g_65.1.count_eq (i := 89)) (g_65.2.count_eq (i := 63))
+  have g_67 := checkBoth 70254592 11854 4132716 LA_67 8382 4132346 LB_67
+    (g_66.1.count_eq (i := 88)) (g_66.2.count_eq (i := 61))
+  have g_68 := checkBoth 71303168 11942 4190616 LA_68 8445 4190971 LB_68
+    (g_67.1.count_eq (i := 87)) (g_67.2.count_eq (i := 62))
+  have g_69 := checkBoth 72351744 12029 4248408 LA_69 8506 4248286 LB_69
+    (g_68.1.count_eq (i := 86)) (g_68.2.count_eq (i := 60))
+  have g_70 := checkBoth 73400320 12116 4306379 LA_70 8568 4306691 LB_70
+    (g_69.1.count_eq (i := 86)) (g_69.2.count_eq (i := 61))
+  have g_71 := checkBoth 74448896 12202 4364029 LA_71 8629 4364533 LB_71
+    (g_70.1.count_eq (i := 85)) (g_70.2.count_eq (i := 60))
+  have g_72 := checkBoth 75497472 12288 4422178 LA_72 8689 4421893 LB_72
+    (g_71.1.count_eq (i := 85)) (g_71.2.count_eq (i := 59))
+  have g_73 := checkBoth 76546048 12373 4479895 LA_73 8750 4480501 LB_73
+    (g_72.1.count_eq (i := 84)) (g_72.2.count_eq (i := 60))
+  have g_74 := checkBoth 77594624 12457 4537277 LA_74 8809 4537472 LB_74
+    (g_73.1.count_eq (i := 83)) (g_73.2.count_eq (i := 58))
+  have g_75 := checkBoth 78643200 12541 4594913 LA_75 8869 4595730 LB_75
+    (g_74.1.count_eq (i := 83)) (g_74.2.count_eq (i := 59))
+  have g_76 := checkBoth 79691776 12625 4653021 LA_76 8928 4653450 LB_76
+    (g_75.1.count_eq (i := 83)) (g_75.2.count_eq (i := 58))
+  have g_77 := checkBoth 80740352 12708 4710770 LA_77 8986 4710494 LB_77
+    (g_76.1.count_eq (i := 82)) (g_76.2.count_eq (i := 57))
+  have g_78 := checkBoth 81788928 12790 4768313 LA_78 9044 4768060 LB_78
+    (g_77.1.count_eq (i := 81)) (g_77.2.count_eq (i := 57))
+  have g_79 := checkBoth 82837504 12871 4825392 LA_79 9102 4825873 LB_79
+    (g_78.1.count_eq (i := 80)) (g_78.2.count_eq (i := 57))
+  have g_80 := checkBoth 83886080 12953 4883383 LA_80 9159 4882871 LB_80
+    (g_79.1.count_eq (i := 81)) (g_79.2.count_eq (i := 56))
+  have g_81 := checkBoth 84934656 13033 4940196 LA_81 9216 4940115 LB_81
+    (g_80.1.count_eq (i := 79)) (g_80.2.count_eq (i := 56))
+  have g_82 := checkBoth 85983232 13114 4998221 LA_82 9273 4997850 LB_82
+    (g_81.1.count_eq (i := 80)) (g_81.2.count_eq (i := 56))
+  have g_83 := checkBoth 87031808 13193 5055089 LA_83 9330 5055885 LB_83
+    (g_82.1.count_eq (i := 78)) (g_82.2.count_eq (i := 56))
+  have g_84 := checkBoth 88080384 13273 5112987 LA_84 9386 5113190 LB_84
+    (g_83.1.count_eq (i := 79)) (g_83.2.count_eq (i := 55))
+  have g_85 := checkBoth 89128960 13351 5169697 LA_85 9441 5169759 LB_85
+    (g_84.1.count_eq (i := 77)) (g_84.2.count_eq (i := 54))
+  have g_86 := checkBoth 90177536 13430 5227389 LA_86 9497 5227600 LB_86
+    (g_85.1.count_eq (i := 78)) (g_85.2.count_eq (i := 55))
+  have g_87 := checkBoth 91226112 13507 5284048 LA_87 9552 5284836 LB_87
+    (g_86.1.count_eq (i := 76)) (g_86.2.count_eq (i := 54))
+  have g_88 := checkBoth 92274688 13585 5341632 LA_88 9606 5341226 LB_88
+    (g_87.1.count_eq (i := 77)) (g_87.2.count_eq (i := 53))
+  have g_89 := checkBoth 93323264 13662 5398741 LA_89 9661 5398898 LB_89
+    (g_88.1.count_eq (i := 76)) (g_88.2.count_eq (i := 54))
+  have g_90 := checkBoth 94371840 13738 5455450 LA_90 9715 5455902 LB_90
+    (g_89.1.count_eq (i := 75)) (g_89.2.count_eq (i := 53))
+  have g_91 := checkBoth 95420416 13815 5513365 LA_91 9769 5513324 LB_91
+    (g_90.1.count_eq (i := 76)) (g_90.2.count_eq (i := 53))
+  have g_92 := checkBoth 96468992 13890 5569846 LA_92 9822 5569770 LB_92
+    (g_91.1.count_eq (i := 74)) (g_91.2.count_eq (i := 52))
+  have g_93 := checkBoth 97517568 13965 5626705 LA_93 9876 5627671 LB_93
+    (g_92.1.count_eq (i := 74)) (g_92.2.count_eq (i := 53))
+  have g_94 := checkBoth 98566144 14040 5683843 LA_94 9929 5684788 LB_94
+    (g_93.1.count_eq (i := 74)) (g_93.2.count_eq (i := 52))
+  have g_95 := checkBoth 99614720 14115 5741078 LA_95 9981 5740894 LB_95
+    (g_94.1.count_eq (i := 74)) (g_94.2.count_eq (i := 51))
+  have g_96 := checkBoth 100663296 14189 5797822 LA_96 10034 5798347 LB_96
+    (g_95.1.count_eq (i := 73)) (g_95.2.count_eq (i := 52))
+  have g_97 := checkBoth 101711872 14263 5854932 LA_97 10086 5855132 LB_97
+    (g_96.1.count_eq (i := 73)) (g_96.2.count_eq (i := 51))
+  have g_98 := checkBoth 102760448 14336 5911713 LA_98 10138 5912318 LB_98
+    (g_97.1.count_eq (i := 72)) (g_97.2.count_eq (i := 51))
+  have g_99 := checkBoth 103809024 14409 5968491 LA_99 10189 5968439 LB_99
+    (g_98.1.count_eq (i := 72)) (g_98.2.count_eq (i := 50))
+  have g_100 := checkBoth 104857600 14482 6025761 LA_100 10240 6025009 LB_100
+    (g_99.1.count_eq (i := 72)) (g_99.2.count_eq (i := 50))
+  have g_101 := checkBoth 105906176 14554 6082307 LA_101 10292 6082761 LB_101
+    (g_100.1.count_eq (i := 71)) (g_100.2.count_eq (i := 51))
+  have g_102 := checkBoth 106954752 14626 6139052 LA_102 10342 6138482 LB_102
+    (g_101.1.count_eq (i := 71)) (g_101.2.count_eq (i := 49))
+  have g_103 := checkBoth 108003328 14697 6195388 LA_103 10393 6195709 LB_103
+    (g_102.1.count_eq (i := 70)) (g_102.2.count_eq (i := 50))
+  have g_104 := checkBoth 109051904 14768 6252102 LA_104 10443 6252198 LB_104
+    (g_103.1.count_eq (i := 70)) (g_103.2.count_eq (i := 49))
+  have g_105 := checkBoth 110100480 14839 6309098 LA_105 10493 6308977 LB_105
+    (g_104.1.count_eq (i := 70)) (g_104.2.count_eq (i := 49))
+  have g_106 := checkBoth 111149056 14910 6365918 LA_106 10543 6365543 LB_106
+    (g_105.1.count_eq (i := 70)) (g_105.2.count_eq (i := 49))
+  have g_107 := checkBoth 112197632 14980 6422410 LA_107 10593 6422614 LB_107
+    (g_106.1.count_eq (i := 69)) (g_106.2.count_eq (i := 49))
+  have g_108 := checkBoth 113246208 15050 6479075 LA_108 10642 6478730 LB_108
+    (g_107.1.count_eq (i := 69)) (g_107.2.count_eq (i := 48))
+  have g_109 := checkBoth 114294784 15119 6535018 LA_109 10691 6534902 LB_109
+    (g_108.1.count_eq (i := 68)) (g_108.2.count_eq (i := 48))
+  have g_110 := checkBoth 115343360 15188 6591255 LA_110 10740 6591377 LB_110
+    (g_109.1.count_eq (i := 68)) (g_109.2.count_eq (i := 48))
+  have g_111 := checkBoth 116391936 15257 6647931 LA_111 10789 6648315 LB_111
+    (g_110.1.count_eq (i := 68)) (g_110.2.count_eq (i := 48))
+  have g_112 := checkBoth 117440512 15326 6704641 LA_112 10837 6704097 LB_112
+    (g_111.1.count_eq (i := 68)) (g_111.2.count_eq (i := 47))
+  have g_113 := checkBoth 118489088 15394 6760882 LA_113 10886 6761403 LB_113
+    (g_112.1.count_eq (i := 67)) (g_112.2.count_eq (i := 48))
+  have g_114 := checkBoth 119537664 15462 6817111 LA_114 10934 6817535 LB_114
+    (g_113.1.count_eq (i := 67)) (g_113.2.count_eq (i := 47))
+  have g_115 := checkBoth 120586240 15530 6873756 LA_115 10982 6874085 LB_115
+    (g_114.1.count_eq (i := 67)) (g_114.2.count_eq (i := 47))
+  have g_116 := checkBoth 121634816 15597 6929741 LA_116 11029 6929631 LB_116
+    (g_115.1.count_eq (i := 66)) (g_115.2.count_eq (i := 46))
+  have g_117 := checkBoth 122683392 15664 6985882 LA_117 11077 6986517 LB_117
+    (g_116.1.count_eq (i := 66)) (g_116.2.count_eq (i := 47))
+  have g_118 := checkBoth 123731968 15731 7042445 LA_118 11124 7042627 LB_118
+    (g_117.1.count_eq (i := 66)) (g_117.2.count_eq (i := 46))
+  have g_119 := checkBoth 124780544 15798 7099209 LA_119 11171 7098958 LB_119
+    (g_118.1.count_eq (i := 66)) (g_118.2.count_eq (i := 46))
+  have g_120 := checkBoth 125829120 15864 7155270 LA_120 11218 7155403 LB_120
+    (g_119.1.count_eq (i := 65)) (g_119.2.count_eq (i := 46))
+  have g_121 := checkBoth 126877696 15930 7211588 LA_121 11264 7210877 LB_121
+    (g_120.1.count_eq (i := 65)) (g_120.2.count_eq (i := 45))
+  have g_122 := checkBoth 127926272 15995 7267108 LA_122 11311 7267668 LB_122
+    (g_121.1.count_eq (i := 64)) (g_121.2.count_eq (i := 46))
+  have g_123 := checkBoth 128974848 16061 7323958 LA_123 11357 7323711 LB_123
+    (g_122.1.count_eq (i := 65)) (g_122.2.count_eq (i := 45))
+  have g_124 := checkBoth 130023424 16126 7379899 LA_124 11403 7379685 LB_124
+    (g_123.1.count_eq (i := 64)) (g_123.2.count_eq (i := 45))
+  have g_125 := checkBoth 131072000 16191 7436133 LA_125 11449 7436001 LB_125
+    (g_124.1.count_eq (i := 64)) (g_124.2.count_eq (i := 45))
+  have g_126 := checkBoth 132120576 16255 7491587 LA_126 11495 7492336 LB_126
+    (g_125.1.count_eq (i := 63)) (g_125.2.count_eq (i := 45))
+  have g_127 := checkBoth 133169152 16320 7548248 LA_127 11540 7547840 LB_127
+    (g_126.1.count_eq (i := 64)) (g_126.2.count_eq (i := 44))
+  have g_128 := checkBoth 134217728 16384 7604005 LA_128 11586 7604542 LB_128
+    (g_127.1.count_eq (i := 63)) (g_127.2.count_eq (i := 45))
+  have g_129 := checkBoth 135266304 16448 7660238 LA_129 11631 7660438 LB_129
+    (g_128.1.count_eq (i := 63)) (g_128.2.count_eq (i := 44))
+  have g_130 := checkBoth 136314880 16512 7716369 LA_130 11676 7716234 LB_130
+    (g_129.1.count_eq (i := 63)) (g_129.2.count_eq (i := 44))
+  have g_131 := checkBoth 137363456 16575 7772113 LA_131 11721 7772551 LB_131
+    (g_130.1.count_eq (i := 62)) (g_130.2.count_eq (i := 44))
+  have g_132 := checkBoth 138412032 16638 7827837 LA_132 11765 7827577 LB_132
+    (g_131.1.count_eq (i := 62)) (g_131.2.count_eq (i := 43))
+  have t : Good fA 16576 TA_131 ∧ Good fB 11722 TB_131 := joinBoth g_131 g_132
+  have t : Good fA 16513 TA_130 ∧ Good fB 11677 TB_130 := joinBoth g_130 t
+  have t : Good fA 16449 TA_129 ∧ Good fB 11632 TB_129 := joinBoth g_129 t
+  have t : Good fA 16385 TA_128 ∧ Good fB 11587 TB_128 := joinBoth g_128 t
+  have t : Good fA 16321 TA_127 ∧ Good fB 11541 TB_127 := joinBoth g_127 t
+  have t : Good fA 16256 TA_126 ∧ Good fB 11496 TB_126 := joinBoth g_126 t
+  have t : Good fA 16192 TA_125 ∧ Good fB 11450 TB_125 := joinBoth g_125 t
+  have t : Good fA 16127 TA_124 ∧ Good fB 11404 TB_124 := joinBoth g_124 t
+  have t : Good fA 16062 TA_123 ∧ Good fB 11358 TB_123 := joinBoth g_123 t
+  have t : Good fA 15996 TA_122 ∧ Good fB 11312 TB_122 := joinBoth g_122 t
+  have t : Good fA 15931 TA_121 ∧ Good fB 11265 TB_121 := joinBoth g_121 t
+  have t : Good fA 15865 TA_120 ∧ Good fB 11219 TB_120 := joinBoth g_120 t
+  have t : Good fA 15799 TA_119 ∧ Good fB 11172 TB_119 := joinBoth g_119 t
+  have t : Good fA 15732 TA_118 ∧ Good fB 11125 TB_118 := joinBoth g_118 t
+  have t : Good fA 15665 TA_117 ∧ Good fB 11078 TB_117 := joinBoth g_117 t
+  have t : Good fA 15598 TA_116 ∧ Good fB 11030 TB_116 := joinBoth g_116 t
+  have t : Good fA 15531 TA_115 ∧ Good fB 10983 TB_115 := joinBoth g_115 t
+  have t : Good fA 15463 TA_114 ∧ Good fB 10935 TB_114 := joinBoth g_114 t
+  have t : Good fA 15395 TA_113 ∧ Good fB 10887 TB_113 := joinBoth g_113 t
+  have t : Good fA 15327 TA_112 ∧ Good fB 10838 TB_112 := joinBoth g_112 t
+  have t : Good fA 15258 TA_111 ∧ Good fB 10790 TB_111 := joinBoth g_111 t
+  have t : Good fA 15189 TA_110 ∧ Good fB 10741 TB_110 := joinBoth g_110 t
+  have t : Good fA 15120 TA_109 ∧ Good fB 10692 TB_109 := joinBoth g_109 t
+  have t : Good fA 15051 TA_108 ∧ Good fB 10643 TB_108 := joinBoth g_108 t
+  have t : Good fA 14981 TA_107 ∧ Good fB 10594 TB_107 := joinBoth g_107 t
+  have t : Good fA 14911 TA_106 ∧ Good fB 10544 TB_106 := joinBoth g_106 t
+  have t : Good fA 14840 TA_105 ∧ Good fB 10494 TB_105 := joinBoth g_105 t
+  have t : Good fA 14769 TA_104 ∧ Good fB 10444 TB_104 := joinBoth g_104 t
+  have t : Good fA 14698 TA_103 ∧ Good fB 10394 TB_103 := joinBoth g_103 t
+  have t : Good fA 14627 TA_102 ∧ Good fB 10343 TB_102 := joinBoth g_102 t
+  have t : Good fA 14555 TA_101 ∧ Good fB 10293 TB_101 := joinBoth g_101 t
+  have t : Good fA 14483 TA_100 ∧ Good fB 10241 TB_100 := joinBoth g_100 t
+  have t : Good fA 14410 TA_99 ∧ Good fB 10190 TB_99 := joinBoth g_99 t
+  have t : Good fA 14337 TA_98 ∧ Good fB 10139 TB_98 := joinBoth g_98 t
+  have t : Good fA 14264 TA_97 ∧ Good fB 10087 TB_97 := joinBoth g_97 t
+  have t : Good fA 14190 TA_96 ∧ Good fB 10035 TB_96 := joinBoth g_96 t
+  have t : Good fA 14116 TA_95 ∧ Good fB 9982 TB_95 := joinBoth g_95 t
+  have t : Good fA 14041 TA_94 ∧ Good fB 9930 TB_94 := joinBoth g_94 t
+  have t : Good fA 13966 TA_93 ∧ Good fB 9877 TB_93 := joinBoth g_93 t
+  have t : Good fA 13891 TA_92 ∧ Good fB 9823 TB_92 := joinBoth g_92 t
+  have t : Good fA 13816 TA_91 ∧ Good fB 9770 TB_91 := joinBoth g_91 t
+  have t : Good fA 13739 TA_90 ∧ Good fB 9716 TB_90 := joinBoth g_90 t
+  have t : Good fA 13663 TA_89 ∧ Good fB 9662 TB_89 := joinBoth g_89 t
+  have t : Good fA 13586 TA_88 ∧ Good fB 9607 TB_88 := joinBoth g_88 t
+  have t : Good fA 13508 TA_87 ∧ Good fB 9553 TB_87 := joinBoth g_87 t
+  have t : Good fA 13431 TA_86 ∧ Good fB 9498 TB_86 := joinBoth g_86 t
+  have t : Good fA 13352 TA_85 ∧ Good fB 9442 TB_85 := joinBoth g_85 t
+  have t : Good fA 13274 TA_84 ∧ Good fB 9387 TB_84 := joinBoth g_84 t
+  have t : Good fA 13194 TA_83 ∧ Good fB 9331 TB_83 := joinBoth g_83 t
+  have t : Good fA 13115 TA_82 ∧ Good fB 9274 TB_82 := joinBoth g_82 t
+  have t : Good fA 13034 TA_81 ∧ Good fB 9217 TB_81 := joinBoth g_81 t
+  have t : Good fA 12954 TA_80 ∧ Good fB 9160 TB_80 := joinBoth g_80 t
+  have t : Good fA 12872 TA_79 ∧ Good fB 9103 TB_79 := joinBoth g_79 t
+  have t : Good fA 12791 TA_78 ∧ Good fB 9045 TB_78 := joinBoth g_78 t
+  have t : Good fA 12709 TA_77 ∧ Good fB 8987 TB_77 := joinBoth g_77 t
+  have t : Good fA 12626 TA_76 ∧ Good fB 8929 TB_76 := joinBoth g_76 t
+  have t : Good fA 12542 TA_75 ∧ Good fB 8870 TB_75 := joinBoth g_75 t
+  have t : Good fA 12458 TA_74 ∧ Good fB 8810 TB_74 := joinBoth g_74 t
+  have t : Good fA 12374 TA_73 ∧ Good fB 8751 TB_73 := joinBoth g_73 t
+  have t : Good fA 12289 TA_72 ∧ Good fB 8690 TB_72 := joinBoth g_72 t
+  have t : Good fA 12203 TA_71 ∧ Good fB 8630 TB_71 := joinBoth g_71 t
+  have t : Good fA 12117 TA_70 ∧ Good fB 8569 TB_70 := joinBoth g_70 t
+  have t : Good fA 12030 TA_69 ∧ Good fB 8507 TB_69 := joinBoth g_69 t
+  have t : Good fA 11943 TA_68 ∧ Good fB 8446 TB_68 := joinBoth g_68 t
+  have t : Good fA 11855 TA_67 ∧ Good fB 8383 TB_67 := joinBoth g_67 t
+  have t : Good fA 11766 TA_66 ∧ Good fB 8321 TB_66 := joinBoth g_66 t
+  have t : Good fA 11676 TA_65 ∧ Good fB 8257 TB_65 := joinBoth g_65 t
+  have t : Good fA 11586 TA_64 ∧ Good fB 8193 TB_64 := joinBoth g_64 t
+  have t : Good fA 11495 TA_63 ∧ Good fB 8129 TB_63 := joinBoth g_63 t
+  have t : Good fA 11404 TA_62 ∧ Good fB 8064 TB_62 := joinBoth g_62 t
+  have t : Good fA 11311 TA_61 ∧ Good fB 7999 TB_61 := joinBoth g_61 t
+  have t : Good fA 11218 TA_60 ∧ Good fB 7933 TB_60 := joinBoth g_60 t
+  have t : Good fA 11124 TA_59 ∧ Good fB 7867 TB_59 := joinBoth g_59 t
+  have t : Good fA 11030 TA_58 ∧ Good fB 7800 TB_58 := joinBoth g_58 t
+  have t : Good fA 10934 TA_57 ∧ Good fB 7733 TB_57 := joinBoth g_57 t
+  have t : Good fA 10838 TA_56 ∧ Good fB 7664 TB_56 := joinBoth g_56 t
+  have t : Good fA 10741 TA_55 ∧ Good fB 7596 TB_55 := joinBoth g_55 t
+  have t : Good fA 10643 TA_54 ∧ Good fB 7526 TB_54 := joinBoth g_54 t
+  have t : Good fA 10544 TA_53 ∧ Good fB 7456 TB_53 := joinBoth g_53 t
+  have t : Good fA 10444 TA_52 ∧ Good fB 7386 TB_52 := joinBoth g_52 t
+  have t : Good fA 10343 TA_51 ∧ Good fB 7314 TB_51 := joinBoth g_51 t
+  have t : Good fA 10241 TA_50 ∧ Good fB 7242 TB_50 := joinBoth g_50 t
+  have t : Good fA 10138 TA_49 ∧ Good fB 7169 TB_49 := joinBoth g_49 t
+  have t : Good fA 10034 TA_48 ∧ Good fB 7096 TB_48 := joinBoth g_48 t
+  have t : Good fA 9929 TA_47 ∧ Good fB 7022 TB_47 := joinBoth g_47 t
+  have t : Good fA 9823 TA_46 ∧ Good fB 6947 TB_46 := joinBoth g_46 t
+  have t : Good fA 9716 TA_45 ∧ Good fB 6871 TB_45 := joinBoth g_45 t
+  have t : Good fA 9607 TA_44 ∧ Good fB 6794 TB_44 := joinBoth g_44 t
+  have t : Good fA 9497 TA_43 ∧ Good fB 6716 TB_43 := joinBoth g_43 t
+  have t : Good fA 9386 TA_42 ∧ Good fB 6638 TB_42 := joinBoth g_42 t
+  have t : Good fA 9274 TA_41 ∧ Good fB 6558 TB_41 := joinBoth g_41 t
+  have t : Good fA 9160 TA_40 ∧ Good fB 6478 TB_40 := joinBoth g_40 t
+  have t : Good fA 9045 TA_39 ∧ Good fB 6396 TB_39 := joinBoth g_39 t
+  have t : Good fA 8928 TA_38 ∧ Good fB 6314 TB_38 := joinBoth g_38 t
+  have t : Good fA 8810 TA_37 ∧ Good fB 6230 TB_37 := joinBoth g_37 t
+  have t : Good fA 8690 TA_36 ∧ Good fB 6145 TB_36 := joinBoth g_36 t
+  have t : Good fA 8568 TA_35 ∧ Good fB 6060 TB_35 := joinBoth g_35 t
+  have t : Good fA 8445 TA_34 ∧ Good fB 5972 TB_34 := joinBoth g_34 t
+  have t : Good fA 8320 TA_33 ∧ Good fB 5884 TB_33 := joinBoth g_33 t
+  have t : Good fA 8193 TA_32 ∧ Good fB 5794 TB_32 := joinBoth g_32 t
+  have t : Good fA 8064 TA_31 ∧ Good fB 5703 TB_31 := joinBoth g_31 t
+  have t : Good fA 7933 TA_30 ∧ Good fB 5610 TB_30 := joinBoth g_30 t
+  have t : Good fA 7800 TA_29 ∧ Good fB 5516 TB_29 := joinBoth g_29 t
+  have t : Good fA 7664 TA_28 ∧ Good fB 5420 TB_28 := joinBoth g_28 t
+  have t : Good fA 7526 TA_27 ∧ Good fB 5322 TB_27 := joinBoth g_27 t
+  have t : Good fA 7385 TA_26 ∧ Good fB 5223 TB_26 := joinBoth g_26 t
+  have t : Good fA 7242 TA_25 ∧ Good fB 5121 TB_25 := joinBoth g_25 t
+  have t : Good fA 7095 TA_24 ∧ Good fB 5018 TB_24 := joinBoth g_24 t
+  have t : Good fA 6946 TA_23 ∧ Good fB 4912 TB_23 := joinBoth g_23 t
+  have t : Good fA 6793 TA_22 ∧ Good fB 4804 TB_22 := joinBoth g_22 t
+  have t : Good fA 6637 TA_21 ∧ Good fB 4694 TB_21 := joinBoth g_21 t
+  have t : Good fA 6477 TA_20 ∧ Good fB 4581 TB_20 := joinBoth g_20 t
+  have t : Good fA 6313 TA_19 ∧ Good fB 4465 TB_19 := joinBoth g_19 t
+  have t : Good fA 6145 TA_18 ∧ Good fB 4346 TB_18 := joinBoth g_18 t
+  have t : Good fA 5972 TA_17 ∧ Good fB 4224 TB_17 := joinBoth g_17 t
+  have t : Good fA 5794 TA_16 ∧ Good fB 4097 TB_16 := joinBoth g_16 t
+  have t : Good fA 5610 TA_15 ∧ Good fB 3967 TB_15 := joinBoth g_15 t
+  have t : Good fA 5419 TA_14 ∧ Good fB 3833 TB_14 := joinBoth g_14 t
+  have t : Good fA 5222 TA_13 ∧ Good fB 3694 TB_13 := joinBoth g_13 t
+  have t : Good fA 5018 TA_12 ∧ Good fB 3549 TB_12 := joinBoth g_12 t
+  have t : Good fA 4804 TA_11 ∧ Good fB 3398 TB_11 := joinBoth g_11 t
+  have t : Good fA 4580 TA_10 ∧ Good fB 3240 TB_10 := joinBoth g_10 t
+  have t : Good fA 4345 TA_9 ∧ Good fB 3073 TB_9 := joinBoth g_9 t
+  have t : Good fA 4097 TA_8 ∧ Good fB 2898 TB_8 := joinBoth g_8 t
+  have t : Good fA 3832 TA_7 ∧ Good fB 2711 TB_7 := joinBoth g_7 t
+  have t : Good fA 3548 TA_6 ∧ Good fB 2510 TB_6 := joinBoth g_6 t
+  have t : Good fA 3239 TA_5 ∧ Good fB 2291 TB_5 := joinBoth g_5 t
+  have t : Good fA 2897 TA_4 ∧ Good fB 2049 TB_4 := joinBoth g_4 t
+  have t : Good fA 2509 TA_3 ∧ Good fB 1775 TB_3 := joinBoth g_3 t
+  have t : Good fA 2049 TA_2 ∧ Good fB 1450 TB_2 := joinBoth g_2 t
+  have t : Good fA 1449 TA_1 ∧ Good fB 1025 TB_1 := joinBoth g_1 t
+  have t : Good fA 1 TA_0 ∧ Good fB 1 TB_0 := joinBoth g_0 t
+  exact ⟨Good.append (base0 fA hc0A) t.1 rfl, Good.append (base0 fB hc0B) t.2 rfl⟩
 
 
 theorem tabA_length : tabA.length = 16690 := by decide +kernel
