@@ -197,7 +197,17 @@ assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["cont
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 2 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
 assert ups[0]["if"] == "${{ steps.check.outcome == 'success' }}" and "continue-on-error" not in by["Fit to be given out?"] and "continue-on-error" not in ups[1]
-assert j["steps"][0]["with"]["persist-credentials"] is False and sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+boot = j["steps"][0]; assert "uses" not in boot and "git " not in boot["run"] and "contents/$f?ref=$main" in boot["run"] and "vnd.github.raw" in boot["run"]   # (no Git read: REST)
+assert not any("actions/checkout" in x.get("uses", "") for x in j["steps"])
+assert "Authorization: Bearer $GH_TOKEN" in boot["run"] and "-K -" in boot["run"] and "$GH_TOKEN\" " not in boot["run"].split("<<<")[0]   # (the token on stdin, never argv)
+import re
+for f in re.search(r"for f in ([^;]+);", boot["run"]).group(1).split():   # (each file it reads is one the job runs, and every one it runs is read)
+    assert f"boot/{f}" in text or f == "tools/batch_lib.sh", f
+assert sorted(set(re.findall(r"boot/([\w./-]+\.sh)", open(f"{here}/.github/workflows/main-clone.yml").read()))) == [".github/main_clone.sh", "tools/ws_cache_fetch.sh"]
+assert 'source "${BASH_SOURCE[0]%/*}/batch_lib.sh"' in open(f"{here}/tools/ws_cache_fetch.sh").read() and "source " not in open(f"{here}/tools/batch_lib.sh").read().replace("# source", "")
+assert "export WS_FETCH_TIP=$TIP" in by["Main's new commits"]["run"] and by["Or a whole clone"]["env"]["TIP"] == "${{ steps.goal.outputs.tip }}"
+assert sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+open(f"{T}/boot.sh", "w").write(boot["run"])
 for n, f in (("Main's new commits", "new"), ("Or a whole clone", "whole"), ("The next one", "next")):
     open(f"{T}/{f}.sh", "w").write(by[n]["run"])
 steps = yaml.safe_load(open(f"{here}/.github/workflows/batch-pr.yml"))["jobs"]["batch"]["steps"]; ids = [s.get("id") for s in steps]; s = dict(zip(ids, steps))
@@ -230,6 +240,33 @@ echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
 rm "$T/refuse"; job g none; block whole; run check TIP="$TIP"; (( RC == 0 )) || fail "5: a whole clone ($(cat "$T/out"))"
+# the boot step (REST): all three files or none, each an HTTP 200 bash can parse (a cut-off or redirected answer never left)
+mkdir -p "$T/bb/bin"; printf '#!/usr/bin/env bash\necho %s\n' "$TIP" > "$T/bb/bin/gh"
+cat > "$T/bb/bin/curl" <<STUB
+#!/usr/bin/env bash
+cat > /dev/null; o=""; u=""; while (( \$# )); do [[ \$1 == -o ]] && { o=\$2; shift; }; u=\$1; shift; done
+f=\${u#*/contents/}; f=\${f%%\\?*}; m=\$(sed -n "s|^\$f ||p" "$T/bb/mode")
+case \$m in
+  302) echo '<html>moved</html>' > "\$o"; printf 302 ;;
+  cut) echo 'if true; then echo x' > "\$o"; printf 200 ;;
+  fail) echo partial > "\$o"; printf 000; exit 28 ;;
+  *) cp "$here/\$f" "\$o"; printf 200 ;;
+esac
+STUB
+chmod +x "$T/bb/bin/"*
+bootrun() { rm -rf "$T/bb/w"; mkdir -p "$T/bb/w"; printf '%s\n' "$@" > "$T/bb/mode"; RC=0; (cd "$T/bb/w" && PATH="$T/bb/bin:$PATH" GH_TOKEN=secret-token GITHUB_API_URL=https://api.github.com GITHUB_REPOSITORY=o/r bash -e "$T/boot.sh") > "$T/out" 2>&1 || RC=$?; }
+bootrun ok; (( RC == 0 )) && cmp -s "$T/bb/w/boot/.github/main_clone.sh" "$S" && cmp -s "$T/bb/w/boot/tools/batch_lib.sh" "$here/tools/batch_lib.sh" && [[ ! -e $T/bb/w/boot.tmp ]] || fail "5: the boot step ($RC $(cat "$T/out"))"
+for m in "tools/ws_cache_fetch.sh 302" "tools/batch_lib.sh cut" ".github/main_clone.sh fail"; do
+  bootrun "$m"; (( RC != 0 )) && [[ ! -e $T/bb/w/boot && ! -e $T/bb/w/boot.tmp ]] || fail "5: boot step, $m: a file left for a later step ($RC $(ls -R "$T/bb/w"))"
+done
+! grep -q secret-token "$T/out" || fail "5: the token in the boot step's log"
+# by main's id, no listing of the refs (27 Dec: listings refused with a 429): a refresh and a whole clone get through
+echo main > "$T/refuse"; job g; block new TIP="$TIP"; [[ $(val ok) == 1 && $(val stale) == 0 && $(at) == "$TIP" ]] && grep -q "origin +$TIP:refs/remotes/origin/main" "$T/fetches" || fail "5: main's id fetched ($(cat "$T/out"))"
+job g none; block whole TIP="$TIP"; run check TIP="$TIP"; (( RC == 0 )) && [[ ! -s $T/clones && $(G -C "$T/g" symbolic-ref HEAD) == refs/heads/main && ! -e $T/g/.git/index && $(G -C "$T/g" rev-parse --is-shallow-repository) == false ]] || fail "5: a whole clone by main's id ($RC $(cat "$T/out"))"
+(cd "$here" && env_ RESTORED="oma-ws-v1-$TODAY" TODAY="$TODAY" WS_FETCH_TIP="$TIP" bash tools/ws_cache_fetch.sh) > "$T/out" 2>&1; grep -q 'ws-cache=fetch-ok' "$T/out" || fail "5: the clone by main's id is not one ws_cache_fetch.sh takes: $(cat "$T/out")"
+! grep -rqiE 'secret-token|extraheader' "$T/g/.git" || fail "5: a credential in the clone by main's id"
+echo all > "$T/refuse"; job g none; block whole TIP="$TIP"; (( RC != 0 )) && [[ $(grep -c "origin +$TIP:refs/remotes/origin/main" "$T/fetches") == 3 ]] || fail "5: a whole clone by main's id refused: three tries, then red ($RC)"
+rm "$T/refuse"
 touch "$T/clone-fails"; job g none; block whole; (( RC != 0 )) && [[ $(wc -l < "$T/clones") == 3 ]] || fail "5: a clone that fails"; rm "$T/clone-fails"
 echo $(( NOW - 600 )) > "$T/rt/began"; block next JOB=success; grep -qx "workflow run main-clone.yml -R o/r --ref main -f start=$(( NOW + 6600 ))" "$T/gh.calls" || fail "5: the next one: $(cat "$T/gh.calls")"
 block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"; rm "$T/rt/began"
