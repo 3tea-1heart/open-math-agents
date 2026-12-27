@@ -1171,6 +1171,27 @@ class BlobBatchTest(unittest.TestCase):
             ledger.merged_blobs_many('o/r', [(gh.prs[1]['merge_oid'], ['proofs/p1.lean'])], self.root,
                                      ledger.LedgerBudget(), odd)
 
+    def test_more_paths_than_one_request_holds(self):
+        gh = FakeGitHub()
+        for n in range(1, 11):   # 10 merged PRs, 3 ledger paths each: 30 paths, two requests of BLOB_BATCH
+            gh.add(n, T0 - timedelta(hours=2), [(f'proofs/q{n}_{i}.lean', 'ADDED') for i in range(3)])
+            gh.merge(n, T0 - timedelta(hours=1), f'{n:x}'.rjust(40, 'd'))
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        gh.calls.clear()
+        got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+        self.assertEqual(len(got), 30)
+        self.assertEqual(len(gh.calls), -(-30 // ledger.BLOB_BATCH))
+        self.assertTrue(all(len([k for k in c if k.startswith('e')]) <= ledger.BLOB_BATCH for c in gh.calls))
+        self.assertEqual(got[(gh.prs[4]['merge_oid'], 'proofs/q4_1.lean')], blob_of(4, 'proofs/q4_1.lean'))
+
+    def test_a_stop_of_the_run_is_not_swallowed(self):
+        gh = self.world()
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        for stop in (ledger.Deadline('x'), ingest.OverBudget('x'), ingest.Throttled('x')):
+            gh.fail = lambda v, stop=stop: stop if 'c0' in v else None
+            with self.assertRaises(type(stop)):
+                ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+
     def test_off_by_default(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop('OMA_PR_LEDGER_BLOB_BATCH', None)
