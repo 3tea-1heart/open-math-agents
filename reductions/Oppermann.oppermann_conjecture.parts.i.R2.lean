@@ -1,6 +1,6 @@
 import FormalConjectures.Wikipedia.Oppermann
 
-/-!
+/-
 # Record gaps and an extremal pair
 
 For a strict record gap D beginning at r, H1 asks that
@@ -55,7 +55,7 @@ theorem main : H1 → H2 → type_of% @Oppermann.oppermann_conjecture.parts.i :=
     exact le_trans (show 2 ≤ 3*2 by decide) (Nat.mul_le_mul hx3 (by omega))
   have width : a + x = x^2 := by
     dsimp [a]
-    rw [pow_two, ← Nat.mul_succ, Nat.sub_add_cancel (by omega : 1 ≤ x)]
+    rw [pow_two, ← Nat.mul_succ, show (x - 1).succ = x by omega]
   let S := (Finset.range (a+1)).filter Nat.Prime
   have hS : S.Nonempty := ⟨2, Finset.mem_filter.mpr
     ⟨Finset.mem_range.mpr (by omega), Nat.prime_two⟩⟩
