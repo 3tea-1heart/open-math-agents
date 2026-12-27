@@ -291,7 +291,8 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
                 continue
             if times >= TIMES and key not in retry_first and times >= first_tries.get(key, 0) and now - last < DAY:
                 given_up.append(key[0])
-                # (what the census knows of its last try: a fault of ours, no verdict at all, or an older verdict)
+                # (what the census knows of its last try: a fault of ours, no verdict at all (a job died, timed out or
+                # left it unprepared), or another verdict (a recheck, as the land hold's))
                 why_given["fault" if when >= last and mark == "fault" else "no verdict" if when < last else "other"] += 1
                 waiting[key] = "taken with no verdict", times, last + DAY
                 continue
@@ -830,6 +831,7 @@ def main():
     count = size(int(number[1]) if number else 0, int(last[0][0]) if last else 0, now)
     listed = heads(here / "batch-check-first.tsv")
     first = {key: place for place, key in enumerate(listed)}
+    first_tries.clear()
     first_tries.update({key: int(row[0]) for key, row in listed.items() if row and re.fullmatch(r"[1-9]\d{0,2}", row[0])})
     if (here / "merger-retry").is_file():
         from merger_retry import batch_candidates
