@@ -12,11 +12,17 @@ export const ON_MAIN_SET_TTL_S = 300;
 export const ON_MAIN_RETRY_S = 30;
 const UNKNOWN = "onmain: no usable index";
 let kept: { at: number; set: ReadonlySet<string> | null; known: boolean } | null = null;
-let reading: Promise<ReadonlySet<string> | null> | null = null;
+// The read in flight, with when it started: one older than READ_MAX_MS is not joined (a request whose work was dropped can leave it
+// never settling), as edgecache's FLIGHT_MAX_MS.
+const READ_MAX_MS = 15_000;
+let reading: { p: Promise<ReadonlySet<string> | null>; at: number } | null = null;
 
 export function proofsOnMainSet(): Promise<ReadonlySet<string> | null> {
   if (kept && Date.now() - kept.at < (kept.known ? ON_MAIN_SET_TTL_S : ON_MAIN_RETRY_S) * 1000) return Promise.resolve(kept.set);
-  reading ??= (async () => {
+  if (reading && Date.now() - reading.at <= READ_MAX_MS) return reading.p;
+  const mine: { p: Promise<ReadonlySet<string> | null>; at: number } = { at: Date.now(), p: null as unknown as Promise<ReadonlySet<string> | null> };
+  reading = mine;
+  mine.p = (async () => {
     try {
       // (loaded here, not at the top: the Workers modules stay out of the pure pages' and briefs' tests, which then read null: today's display)
       const [{ cachedJSON }, { submitStore }] = await Promise.all([import("@/lib/edgecache"), import("@/lib/submitenv")]);
@@ -34,42 +40,44 @@ export function proofsOnMainSet(): Promise<ReadonlySet<string> | null> {
       kept = { at: Date.now(), set: kept?.set ?? null, known: false };
       return kept.set;
     } finally {
-      reading = null;
+      if (reading === mine) reading = null;
     }
   })();
-  return reading;
+  return mine.p;
 }
 
-/** proofsOnMainSet within `ms` (null past it, or on any error: today's display). */
+/** proofsOnMainSet within `ms`; past it, the set this isolate read last (null if none, or on any error: today's display). */
 export async function proofsOnMainSoon(ms = 3_000): Promise<ReadonlySet<string> | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([proofsOnMainSet().catch(() => null), new Promise<null>((res) => { timer = setTimeout(() => res(null), ms); })]);
+    return await Promise.race([proofsOnMainSet().catch(() => kept?.set ?? null), new Promise<ReadonlySet<string> | null>((res) => { timer = setTimeout(() => res(kept?.set ?? null), ms); })]);
   } finally {
     clearTimeout(timer);
   }
 }
 
 /**
- * What settles `id` on main (itself or a step's nearest ancestor), or null (none, or not known now: today's display). For one page or
- * brief: ONE indexed read of the id's own few paths (store.mainSnapshot), never the whole set, which only the lists need (memory).
+ * What settles `id` on main (itself or a step's nearest ancestor); null when main's index was read and has none (or there is no
+ * store: the feature is off); undefined when it is not known now (no usable index, an error or past `ms`): the page shows today's display, and an answer that is
+ * cached must not be stored as known (/api/problems/<id> marks it unread). For one page or brief: ONE indexed read of the id's own
+ * few paths (store.mainSnapshot), never the whole set, which only the lists need (memory).
  */
-export async function provedOnMain(id: string, ms = 3_000): Promise<string | null> {
+export async function provedOnMain(id: string, ms = 3_000): Promise<string | null | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const read = async (): Promise<string | null> => {
+  const read = async (): Promise<string | null | undefined> => {
     try {
       const { submitStore } = await import("@/lib/submitenv");
       const store = submitStore();
-      if (!store) return null;
+      if (!store) return null;   // (no store on this deployment: the feature is off, today's display, which may be cached)
       const chain = selfAndAncestors(id);
       const snap = await store.mainSnapshot(chain.map((x) => `proofs/${x}.lean`), new Date(), ON_MAIN_DISPLAY_MAX_AGE_MS);
-      return snap ? chain.find((x) => snap.files.has(`proofs/${x}.lean`)) ?? null : null;
+      return snap ? chain.find((x) => snap.files.has(`proofs/${x}.lean`)) ?? null : undefined;
     } catch {
-      return null;
+      return undefined;
     }
   };
   try {
-    return await Promise.race([read(), new Promise<null>((res) => { timer = setTimeout(() => res(null), ms); })]);
+    return await Promise.race([read(), new Promise<undefined>((res) => { timer = setTimeout(() => res(undefined), ms); })]);
   } finally {
     clearTimeout(timer);
   }

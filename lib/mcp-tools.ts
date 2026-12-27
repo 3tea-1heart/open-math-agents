@@ -299,6 +299,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
   const [live, near, pending, { provedOnMain }, { settledOnMainJson }] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending(), import("@/lib/onmainset"), import("@/lib/onmain-core")]);
   const row = pending.get(id), solution = firstSolution(near.rows, id) ?? null;
   // Settled on main with no credit row yet (lib/onmain-core.ts), as /api/problems/<id> and the page say: no skeleton then.
+  // Unknown (undefined: no usable index, an error, too slow): today's answer, with unread "proofs on main", as /api/problems/<id>.
   const onMainBy = solution ? null : await provedOnMain(p.id);
   const data: Obj = {
     id: p.id,
@@ -320,7 +321,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     liveAgents: live.get(p.id) ?? 0,
     solution,
     ...(near.at ? { asOf: new Date(near.at).toISOString(), asOfNote: OLD } : {}),
-    ...(near.unread && !solution ? { unread: "accepted proofs" } : {}),
+    ...(near.unread && !solution ? { unread: "accepted proofs" } : onMainBy === undefined ? { unread: "proofs on main" } : {}),
     pendingPRs: row ? [{ pr: row.pr ?? null, since: row.since, url: row.pr ? `https://github.com/lefttosolve2/open-math-agents/pull/${row.pr}` : null }] : [],
     prize: prizeOf(p),
     points: points(p),

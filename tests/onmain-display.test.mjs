@@ -106,7 +106,7 @@ test("settled on main: /api/problems/<id> and lts_get_problem say settledOnMain 
   const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
   const api = src("app/api/problems/[id]/route.ts");
   assert.match(api, /const by = !solution && !blocked \? await provedOnMain\(id\) : null;/);
-  assert.equal(api.split("...(onMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),").length - 1, 2, "a problem and a step");
+  assert.equal(api.split("...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),").length - 1, 2, "a problem and a step");
   assert.match(api, /await settledBy\(withStatus\(step\)\.blocked\)/);
   const mcp = src("lib/mcp-tools.ts");
   assert.match(mcp, /const onMainBy = solution \? null : await provedOnMain\(p\.id\);/);
@@ -141,4 +141,14 @@ test("testers (27 Dec): the home search keeps 'Not solved yet', and a phone's Ma
   const { HOME_DOMAINS_PHONE_CSS: phone } = await import("../lib/home-phone-style.ts");
   const narrow = phone.split("@media (max-width:720px){")[1];
   assert.ok(narrow.indexOf(".domains .domain.math .go{display:block") > narrow.indexOf(".domains .domain p,.domains .domain .go{display:none}"), "after the rule that hides it");
+});
+
+test("a page's read with main's index unknown (no usable index, an error, too slow) is undefined, never null: an answer cached as known never says 'not on main' for an unread index", async () => {
+  const set = readFileSync(new URL("../lib/onmainset.ts", import.meta.url), "utf8");
+  for (const unknown of [": undefined;\n    } catch {\n      return undefined;", "setTimeout(() => res(undefined), ms)", "setTimeout(() => res(kept?.set ?? null), ms)"])
+    assert.ok(set.includes(unknown), `unknown, not "none": ${unknown}`);
+  const route = readFileSync(new URL("../app/api/problems/[id]/route.ts", import.meta.url), "utf8");
+  assert.ok(route.includes(`if (by === undefined) return read.unread ? null : { unread: "proofs on main" };`), "/api/problems/<id> marks it unread (ok false, no-store)");
+  assert.ok(readFileSync(new URL("../lib/mcp-tools.ts", import.meta.url), "utf8").includes(`onMainBy === undefined ? { unread: "proofs on main" }`), "lts_get_problem too");
+  assert.ok(set.includes("Date.now() - reading.at <= READ_MAX_MS") && set.includes("const READ_MAX_MS = 15_000;"), "a read in flight older than 15 s is not joined");
 });

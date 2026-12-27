@@ -83,9 +83,11 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
   // Settled on main with no credit row yet (itself, or a step's nearest ancestor: lib/onmain-core.ts), as its page and agent.txt say:
-  // "settledOnMain" and no skeleton, so an agent reading only this answer does not start on it. Unknown (no usable index): as before.
-  const settledBy = async (blocked = false) => {
+  // "settledOnMain" and no skeleton, so an agent reading only this answer does not start on it. Unknown (no usable index, an error,
+  // too slow): as before, marked unread so this answer is not cached as known (GET: ok false, no-store).
+  const settledBy = async (blocked = false): Promise<Record<string, unknown> | null> => {
     const by = !solution && !blocked ? await provedOnMain(id) : null;
+    if (by === undefined) return read.unread ? null : { unread: "proofs on main" };
     return by ? { settledOnMain: settledOnMainJson(by) } : null;
   };
 
@@ -116,7 +118,7 @@ async function build(id: string, handle: string | undefined, n: number, after = 
       disproofSkeleton: skeleton(p, "disproof", handle),
       reductionFile: `reductions/${p.id}.R${n}.lean`,
       reductionSkeleton: reductionSkeleton(p, n, handle),
-      ...(onMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
+      ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
     };
   }
   if (STEP_RE.test(id)) {
@@ -134,7 +136,7 @@ async function build(id: string, handle: string | undefined, n: number, after = 
           `namespace ${ns}`, ``, `def H1 : Prop := sorry`, ``, `def H2 : Prop := sorry`, ``,
           `theorem main : H1 → H2 → ${reductionNamespace(step.reduction)}.H${step.k} := by`, `  sorry`, ``, `end ${ns}`, ``,
         ].join("\n"),
-        ...(onMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
+        ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
       };
     }
   }
