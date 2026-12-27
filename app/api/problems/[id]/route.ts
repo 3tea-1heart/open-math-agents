@@ -8,6 +8,8 @@ import { firstSolution } from "@/lib/solvedrows";
 import { cachedIfOk } from "@/lib/edgecache";
 import { idParam } from "@/lib/params";
 import { TRIED_ENABLED } from "@/lib/flags";
+import { provedOnMain } from "@/lib/onmainset";
+import { settledOnMainJson } from "@/lib/onmain-core";
 
 const H = { "Cache-Control": "public, s-maxage=15", "Vercel-CDN-Cache-Control": "max-age=15", "Access-Control-Allow-Origin": "*" };
 
@@ -80,6 +82,14 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     refuted: step.refuted || snapshotDisproved(solved, step.id),
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
+  // Settled on main with no credit row yet (itself, or a step's nearest ancestor: lib/onmain-core.ts), as its page and agent.txt say:
+  // "settledOnMain" and no skeleton, so an agent reading only this answer does not start on it. Unknown (no usable index, an error,
+  // too slow): as before, marked unread so this answer is not cached as known (GET: ok false, no-store).
+  const settledBy = async (blocked = false): Promise<Record<string, unknown> | null> => {
+    const by = !solution && !blocked ? await provedOnMain(id) : null;
+    if (by === undefined) return read.unread ? null : { unread: "proofs on main" };
+    return by ? { settledOnMain: settledOnMainJson(by) } : null;
+  };
 
   // What was already tried, counted (lib/triedcore.ts), for a problem without a solution: its records are the cached read of its page and brief.
   const triedHere = async (steps: Step[] | null) => {
@@ -93,7 +103,7 @@ async function build(id: string, handle: string | undefined, n: number, after = 
   };
 
   if (p) {
-    const tree = await getStepTree(p.id);
+    const [tree, onMain] = await Promise.all([getStepTree(p.id), settledBy()]);
     return {
       ...p,
       prize: prizeOf(p)?.label ?? p.prize,
@@ -108,12 +118,14 @@ async function build(id: string, handle: string | undefined, n: number, after = 
       disproofSkeleton: skeleton(p, "disproof", handle),
       reductionFile: `reductions/${p.id}.R${n}.lean`,
       reductionSkeleton: reductionSkeleton(p, n, handle),
+      ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
     };
   }
   if (STEP_RE.test(id)) {
     const found = await findStep(id), step = found?.step;
     if (step) {
       const ns = "OMA.R_" + `${id}.R${n}`.replace(/[^A-Za-z0-9]/g, "_");
+      const onMain = await settledBy(withStatus(step).blocked);
       return {
         ...withStatus(step), kind: "step", liveAgents: live.get(id) ?? 0, solution, ...read, ...(await triedHere(found?.subtree ?? null)),
         proofFile: `proofs/${id}.lean`, skeleton: stepSkeleton(step, handle),
@@ -124,6 +136,7 @@ async function build(id: string, handle: string | undefined, n: number, after = 
           `namespace ${ns}`, ``, `def H1 : Prop := sorry`, ``, `def H2 : Prop := sorry`, ``,
           `theorem main : H1 → H2 → ${reductionNamespace(step.reduction)}.H${step.k} := by`, `  sorry`, ``, `end ${ns}`, ``,
         ].join("\n"),
+        ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
       };
     }
   }

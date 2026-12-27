@@ -20,6 +20,17 @@ const KINDS = [
 
 const PAGE = 30;
 
+/** The filters of the list that /search can take (lib/searchwords.ts filtersOf: source, field, state), for the home page's search form.
+ * "Not solved yet" is a state there only for one kind: open (Lean) -> open, open (to state) -> unstated, known -> known. */
+const UNSOLVED_STATE: Record<string, string> = { open: "open", unformalized: "unstated", known: "known" };
+export function searchCarry(f: { kind: string; source: string; field: string; status: string }): [string, string][] {
+  const out: [string, string][] = [];
+  if (f.source && f.source !== "all") out.push(["source", f.source]);
+  if (f.field && f.field !== "all") out.push(["field", f.field]);
+  if (f.status === "hide" && UNSOLVED_STATE[f.kind]) out.push(["state", UNSOLVED_STATE[f.kind]]);
+  return out;
+}
+
 /** One answer of /api/problems. An error is an error: its body has no items. */
 async function ask(params: string, signal?: AbortSignal): Promise<{ total: number; items: RowData[] }> {
   const r = await fetch(`/api/problems?${params}`, { signal });
@@ -109,6 +120,8 @@ export default function Search({ sources, fields, initial, counts, initialSource
           without JavaScript too. The lists and tabs below then only sort out the list of this page. */}
       {words && <form className="home-search" action="/search" method="get" role="search">
         <input className="input q" type="search" name="q" maxLength={120} enterKeyHint="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })} />
+        {/* The list's filters go along, where /search has them, so "Not solved yet" is not lost on searching (testers, 27 Dec 2026). */}
+        {searchCarry({ kind, source, field, status }).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <button type="submit" className="btn primary" {...tx("Search")} />
       </form>}
       {words && <p className="find-link"><a href="/search" {...tx("More filters →")} /></p>}
