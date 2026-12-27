@@ -48,32 +48,23 @@ private lemma egypt_rat_finite (n : ℕ) (q : ℚ) : (egyptSolutions n q).Finite
     refine ⟨by simpa using hcard, fun x hx => hpos x (mem_cons_of_mem hx), ?_⟩
     linarith
 
-private lemma egypt_finite (n k : ℕ) : (seqs n k).Finite :=
-  egypt_rat_finite n k
-
 private lemma egypt_ones {n m : ℕ} {s : Multiset ℕ}
     (hs : s ∈ seqs (2*n+m) (n+m)) : m ≤ s.count 1 := by
   obtain ⟨hcard, hpos, hsum⟩ := hs
-  have bound (t : Multiset ℕ) (ht : ∀ x ∈ t, 0 < x) :
-      2 * (t.map (fun x : ℕ => (1 : ℚ) / x)).sum ≤ t.card + (t.count 1 : ℚ) := by
-    induction t using Multiset.induction_on with
-    | empty => simp
-    | cons x t ih =>
-      have hx := ht x (mem_cons_self _ _)
-      have hi := ih (fun y hy => ht y (mem_cons_of_mem hy))
-      by_cases he : x = 1
-      · subst x
-        simp only [Multiset.map_cons, cast_one, div_one, Multiset.sum_cons,
-          Multiset.card_cons, count_cons_self, cast_add]
-        linarith
-      · have hxq : (2 : ℚ) ≤ x := by exact_mod_cast (show 2 ≤ x by omega)
-        have hrec : (1 : ℚ) / x ≤ 1 / 2 := by apply div_le_div_of_nonneg_left (by norm_num) (by norm_num) hxq
-        simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons,
-          count_cons_of_ne (Ne.symm he), cast_add, cast_one]
-        linarith
-  have h := bound s hpos
-  rw [hcard, hsum] at h
-  push_cast at h
+  let t := s.filter (fun x => x ≠ 1)
+  have split : replicate (s.count 1) 1 + t = s := by
+    simpa only [t, Multiset.filter_eq'] using s.filter_add_not (· = 1)
+  have bound := (t.map (fun x : ℕ => (1 : ℚ) / x)).sum_le_card_nsmul (1 / 2) (by
+    rintro y hy
+    obtain ⟨x, hx, rfl⟩ := mem_map.mp hy
+    obtain ⟨hxS, hx1⟩ := mem_filter.mp hx
+    apply one_div_le_one_div_of_le (by norm_num)
+    exact_mod_cast (show 2 ≤ x by have := hpos x hxS; omega))
+  rw [← split, card_add, card_replicate] at hcard
+  rw [← split, Multiset.map_add, sum_add, map_replicate, sum_replicate] at hsum
+  simp only [nsmul_eq_mul, cast_one, div_one, mul_one, Multiset.card_map] at bound hsum
+  have hcardQ := congrArg (fun k : ℕ => (k : ℚ)) hcard
+  push_cast at hcardQ hsum
   exact_mod_cast (show (m : ℚ) ≤ s.count 1 by linarith)
 
 private lemma egypt_add_iff (a b r : ℕ) (s : Multiset ℕ) :
@@ -81,21 +72,16 @@ private lemma egypt_add_iff (a b r : ℕ) (s : Multiset ℕ) :
   simp [seqs, mem_add, mem_replicate, or_imp, forall_and,
     map_add, map_replicate, sum_replicate, nsmul_eq_mul]
 
-private lemma egypt_add_ones {a b : ℕ} {s : Multiset ℕ} (hs : s ∈ seqs a b) (r : ℕ) :
-    s + replicate r 1 ∈ seqs (a+r) (b+r) :=
-  (egypt_add_iff a b r s).mpr hs
-
 private lemma egypt_positive
-    (ones : ∀ {n m : ℕ} {s : Multiset ℕ}, s ∈ seqs (2*n+m) (n+m) → m ≤ s.count 1)
     (n m : ℕ) : T (2*n+m) (n+m) = T (2*n) n := by
   let f (s : Multiset ℕ) := s + replicate m 1
   have image_eq : f '' seqs (2*n) n = seqs (2*n+m) (n+m) := by
     ext s
     constructor
     · rintro ⟨t, ht, rfl⟩
-      exact egypt_add_ones ht m
+      exact (egypt_add_iff _ _ _ _).mpr ht
     · intro hs
-      have le : replicate m 1 ≤ s := le_count_iff_replicate_le.mp (ones hs)
+      have le : replicate m 1 ≤ s := le_count_iff_replicate_le.mp (egypt_ones hs)
       let t := s - replicate m 1
       have he : f t = s := tsub_add_cancel_of_le le
       refine ⟨t, (egypt_add_iff (2*n) n m t).mp ?_, he⟩
@@ -105,7 +91,7 @@ private lemma egypt_positive
   rw [← image_eq]
   exact ncard_image_of_injective _ (fun _ _ h => add_right_cancel h)
 
-private lemma egypt_negative (fin : ∀ a b, (seqs a b).Finite) (n r : ℕ)
+private lemma egypt_negative (n r : ℕ)
     (hr : 1 ≤ r) (hrn : r < n) : T (2*n-r) (n-r) ≠ T (2*n) n := by
   let append (s : Multiset ℕ) := s + replicate r 1
   let twos := replicate (2*n) 2
@@ -120,18 +106,17 @@ private lemma egypt_negative (fin : ∀ a b, (seqs a b).Finite) (n r : ℕ)
     constructor
     · rintro _ ⟨s, hs, rfl⟩
       simpa [append, Nat.sub_add_cancel (show r ≤ 2*n by omega), Nat.sub_add_cancel hrn.le] using
-        egypt_add_ones hs r
+        (egypt_add_iff _ _ r s).mpr hs
     · intro cover
       obtain ⟨s, _, heq⟩ := cover member
       have hone : 1 ∈ append s := mem_add.mpr (Or.inr (mem_replicate.mpr ⟨by omega,rfl⟩))
       rw [heq] at hone
       have : (1 : ℕ) = 2 := eq_of_mem_replicate hone
       omega
-  have smaller := ncard_lt_ncard strict (fin _ _)
-  have injective : Injective append := fun _ _ h => add_right_cancel h
-  rw [ncard_image_of_injective _ injective] at smaller
+  have smaller := ncard_lt_ncard strict (egypt_rat_finite (2*n) n)
+  rw [ncard_image_of_injective _ (fun _ _ h => add_right_cancel h)] at smaller
   exact smaller.ne
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a156869.main := by
   intro n _
-  exact ⟨egypt_positive (fun hs => egypt_ones hs) n, egypt_negative egypt_finite n⟩
+  exact ⟨egypt_positive n, egypt_negative n⟩
