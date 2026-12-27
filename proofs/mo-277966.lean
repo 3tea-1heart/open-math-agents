@@ -57,21 +57,12 @@ noncomputable def C (s : ℕ) : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.sym
 theorem C_apply (s : ℕ) (i : Fin n) : C s i = s := rfl
 
 theorem xs_pow (s : ℕ) : xs k n ^ s = MvPowerSeries.monomial (C s) 1 := by
-  classical
-  have h : ∀ S : Finset (Fin n), (∏ i ∈ S, (MvPowerSeries.X i : PS k n) ^ s) =
-      MvPowerSeries.monomial (∑ i ∈ S, Finsupp.single i s) 1 := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty => simp
-    | insert i S hi ih =>
-      rw [Finset.prod_insert hi, Finset.sum_insert hi, ih, MvPowerSeries.X_pow_eq,
-        MvPowerSeries.monomial_mul_monomial, one_mul]
-  have hC : ∑ i : Fin n, Finsupp.single i s = C s := by
-    ext j
-    rw [Finsupp.finsetSum_apply, C_apply]
-    simp [Finsupp.single_apply]
-  unfold xs
-  rw [← Finset.prod_pow, h, hC]
+  rw [xs, ← Finset.prod_pow]
+  simp_rw [MvPowerSeries.X_pow_eq]
+  rw [MvPowerSeries.prod_monomial, Finset.prod_const_one]
+  congr
+  ext
+  simp [C_apply, Finsupp.single_apply]
 
 theorem coeff_xs_mul (s : ℕ) (β : Fin n →₀ ℕ) (r : PS k n) :
     MvPowerSeries.coeff β (xs k n ^ s * r) =
@@ -266,59 +257,27 @@ theorem exists_dual (Θ : TopCohomology k n M →ₗ[PS k n] TopCohomology k n (
     refine sep fun t => ?_
     rw [← hψ, L_def, L_def, map_smul, map_smul, RingHom.id_apply, map_smul, ← L_def, ← L_def, hψ]
 
-/-- Functoriality of the top cohomology. -/
-theorem exists_map (ψ : M →ₗ[PS k n] PS k n) :
-    ∃ Θ : TopCohomology k n M →ₗ[PS k n] TopCohomology k n (PS k n),
-      ∀ m t, Θ (cls k n m t) = cls k n (ψ m) t := by
-  let S := Submonoid.powers (xs k n)
-  let f := IsLocalizedModule.map S (LocalizedModule.mkLinearMap S M)
-    (LocalizedModule.mkLinearMap S (PS k n)) ψ
-  have hf : ∀ m t, f (frac k n m t) = frac k n (ψ m) t := by
-    intro m t
-    unfold frac
-    rw [IsLocalizedModule.mk_eq_mk', IsLocalizedModule.mk_eq_mk']
-    exact IsLocalizedModule.map_mk' S _ _ ψ m _
-  have hle : coboundaries k n M ≤ (coboundaries k n (PS k n)).comap f := by
-    conv_lhs => unfold coboundaries
-    rw [Submodule.span_le]
-    rintro _ ⟨i, m, t, rfl⟩
-    change f _ ∈ coboundaries k n (PS k n)
-    rw [hf, map_smul]
-    exact Submodule.subset_span ⟨i, ψ m, t, rfl⟩
-  refine ⟨Submodule.mapQ _ _ f hle, fun m t => ?_⟩
-  unfold cls
-  rw [Submodule.mapQ_apply, hf]
-
-theorem hom_ext {Θ Θ' : TopCohomology k n M →ₗ[PS k n] TopCohomology k n (PS k n)}
-    (h : ∀ m t, Θ (cls k n m t) = Θ' (cls k n m t)) : Θ = Θ' := by
-  refine LinearMap.ext fun z => ?_
-  obtain ⟨m, t, rfl⟩ := cls_surj z
-  exact h m t
-
-theorem exists_lin : ∃ F : (M →ₗ[PS k n] PS k n) →ₗ[PS k n]
-      (TopCohomology k n M →ₗ[PS k n] TopCohomology k n (PS k n)),
-    ∀ (ψ : M →ₗ[PS k n] PS k n) (m : M) (t : ℕ), F ψ (cls k n m t) = cls k n (ψ m) t := by
-  choose Φ hΦ using exists_map (k := k) (n := n) (M := M)
-  refine ⟨⟨⟨Φ, fun a b => hom_ext fun m t => ?_⟩, fun r a => hom_ext fun m t => ?_⟩, hΦ⟩
-  · rw [LinearMap.add_apply, hΦ, hΦ, hΦ, LinearMap.add_apply, L_def, map_add]; rfl
-  · change Φ (r • a) (cls k n m t) = r • Φ a (cls k n m t)
-    rw [hΦ, hΦ, LinearMap.smul_apply, L_def, map_smul]; rfl
-
 theorem duality : ∃ e : (M →ₗ[PS k n] PS k n) ≃ₗ[PS k n]
       (TopCohomology k n M →ₗ[PS k n] TopCohomology k n (PS k n)),
     ∀ (ψ : M →ₗ[PS k n] PS k n) (m : M) (t : ℕ), e ψ (cls k n m t) = cls k n (ψ m) t := by
-  obtain ⟨F, hF⟩ := exists_lin (k := k) (n := n) (M := M)
-  have hinj : Function.Injective F := by
-    intro a b hab
-    refine LinearMap.ext fun m => sep fun t => ?_
-    have h1 := LinearMap.congr_fun hab (cls k n m t)
-    rw [hF, hF] at h1
-    exact h1
-  have hsurj : Function.Surjective F := by
-    intro Θ
-    obtain ⟨ψ, hψ⟩ := exists_dual Θ
-    exact ⟨ψ, hom_ext fun m t => by rw [hF, hψ]⟩
-  exact ⟨LinearEquiv.ofBijective F ⟨hinj, hsurj⟩, fun ψ m t => hF ψ m t⟩
+  let S := Submonoid.powers (xs k n)
+  let f := IsLocalizedModule.map S (LocalizedModule.mkLinearMap S M)
+    (LocalizedModule.mkLinearMap S (PS k n))
+  have hf : ∀ ψ m t, f ψ (frac k n m t) = frac k n (ψ m) t := fun ψ m t =>
+    IsLocalizedModule.map_LocalizedModules _ ψ m _
+  have hc : ∀ ψ, f ψ ∈ Submodule.compatibleMaps (coboundaries k n M) (coboundaries k n (PS k n)) := by
+    refine fun ψ => Submodule.span_le.2 ?_
+    rintro _ ⟨i, m, t, rfl⟩
+    change f ψ _ ∈ coboundaries k n (PS k n)
+    rw [hf, map_smul]
+    exact Submodule.subset_span ⟨i, ψ m, t, rfl⟩
+  let F := Submodule.mapQLinear _ _ ∘ₗ f.codRestrict _ hc
+  have hF : ∀ ψ m t, F ψ (cls k n m t) = cls k n (ψ m) t := fun ψ m t =>
+    congrArg Submodule.Quotient.mk (hf ψ m t)
+  refine ⟨.ofBijective F ⟨fun a b h => LinearMap.ext fun m => sep fun t => by rw [← hF, ← hF, h],
+    fun Θ => ?_⟩, hF⟩
+  obtain ⟨ψ, hψ⟩ := exists_dual Θ
+  exact ⟨ψ, LinearMap.ext fun z => by obtain ⟨m, t, rfl⟩ := cls_surj z; rw [hF, hψ]⟩
 
 theorem essential (h : TopCohomology k n (PS k n)) (hne : h ≠ 0) :
     ∃ r : PS k n, r • h = cls k n (1 : PS k n) 1 := by
