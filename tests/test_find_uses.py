@@ -37,7 +37,7 @@ FC = ('/--\nAn equivalence.\n-/\n@[category textbook, formal_proof using lean4 a
 
 def code_search(url):
     q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["q"][0]
-    if "lefttosolve.com" in q:
+    if q == fu.GITHUB_QUERIES[0]:  # the site search; the other query names the repository
         return 200, {"items": [
             item("deep/conj", "Erdos/827.lean", "The bound is 13. Someone [announced the same bound](https://lefttosolve.com/api/desk/board?problem=Erdos827.erdos_827.variants.n_five_le&since=1) before the proof."),
             item("someone/notes", "a.md", "See https://lefttosolve.com/p/mo-68787. Mail me at a.person@example.org about https://lefttosolve.com/p/mo-68787."),
@@ -141,7 +141,7 @@ class GitHub(unittest.TestCase):
     def test_one_file_found_by_both_searches_keeps_both_fragments(self):
         def search(url):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["q"][0]
-            frag = "Home: https://lefttosolve.com" if "lefttosolve.com" in q else \
+            frag = "Home: https://lefttosolve.com" if q == fu.GITHUB_QUERIES[0] else \
                 "Proof: https://github.com/lefttosolve2/open-math-agents/blob/abc/proofs/mo-9.lean"
             return 200, {"items": [item("a/b", "R.md", frag)]}
         got, site, _ = fu.from_github(Stub([("https://api.github.com/search/code", search), ("https://api.github.com/repos/", repo_meta)]), pause=0)
