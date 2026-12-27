@@ -111,7 +111,11 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_uniqueness_conjecture_for_markov
   zify at ha hab hbc eq hu huv hvc eq'
   have h := noDrop a b c u v ha hab hbc eq hu huv hvc eq'
   have k := noDrop u v c a b hu huv hvc eq' ha hab hbc eq
-  have same : a = u := by omega
+  have same : a = u := by
+    by_contra hn
+    rcases lt_or_gt_of_ne hn with lt | gt
+    · exact k (by exact_mod_cast lt)
+    · exact h (by exact_mod_cast gt)
   subst u
   refine ⟨rfl, ?_⟩
   have factor : ((b : ℤ)-v)*((b : ℤ)+v-3*(a : ℤ)*c) = 0 := by linarith only [eq,eq']
