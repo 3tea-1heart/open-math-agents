@@ -13,6 +13,8 @@ pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+# a clone that never sent anything sends its first proof at once (tests/oma-newcomer.test.mjs); these tests need it to wait
+export OMA_FIRST_SEND=0
 
 # upstream (lefttosolve2/open-math-agents) and the agent's fork, which is behind it
 git init -q --bare -b main "$T/upstream.git"

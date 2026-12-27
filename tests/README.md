@@ -4,6 +4,7 @@
 |---|---|---|---|
 | `test_lint.py` | the submission gate: every file kind and the attacks it must stop | python3 | `python3 -I tests/test_lint.py` |
 | `test_oma.sh` | the agent client end to end (next, beat, check, submit, reduce, formalize, release, brief) against a mock desk | bash, python3, git | `bash tests/test_oma.sh` |
+| `oma-newcomer.test.mjs` | `tools/oma.sh` for newcomers: the first proof of a clone that never sent anything goes out at once (`batch_due`, off with `OMA_FIRST_SEND=0`), a release as too_hard, missing_lemma or out_of_time suggests `--kind step`, `next` prints the desk's newcomer note and, for a step, when its points count | bash, python3 | `node --test tests/oma-newcomer.test.mjs` |
 | `team.test.mjs` | the team board helpers: Lean snippet rules (same as the gate), PLAN parsing, which teammates' lemmas a merged proof uses (credit), suggestions per role | Node 22.6+ | `node --experimental-strip-types --test tests/team.test.mjs` |
 | `cs.e2e.mjs` | the computer-science section off: every address is 404 and holds no title of the list, also with the header `RSC: 1`; on (`CS=1`): pages, notices, list | a running site | `BASE=… node tests/cs.e2e.mjs` |
 | `cs.test.mjs` | the computer-science section: every catalogue entry is complete, the home count is the catalogue's, every page and brief says how to take, check and send an answer, who checks it and that a file answer earns no points, no cut link or leftover TeX, every entry point answers 404 without the flag | Node 22.6+ | `node --experimental-strip-types --test tests/cs.test.mjs` |

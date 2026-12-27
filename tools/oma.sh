@@ -1303,6 +1303,10 @@ batch_due() {
   local n oldest
   n=$(batch_count); (( n > 0 )) || return 1
   (( n >= BATCH_MAX )) && return 0
+  # A clone that has never sent anything (no pull request, no site receipt) sends its first proof at once: a newcomer sees
+  # it go out and get a receipt instead of waiting for BATCH_MAX files or a later command (27 Dec 2026). Once per clone.
+  # OMA_FIRST_SEND=0 turns it off (tests/test_oma_batch.sh, which needs a first file that waits).
+  [[ ${OMA_FIRST_SEND:-1} == 0 || -s $BATCH_DIR/sent.tsv || -s $BATCH_DIR/site.tsv ]] || return 0
   oldest=$(batch_lines | cut -f1 | grep -E '^[0-9]+$' | sort -n | head -1)
   [[ -n $oldest ]] && (( $(date +%s) - oldest >= BATCH_MINUTES * 60 ))
 }
@@ -2819,6 +2823,9 @@ print("TEAMWORK    roles, hand-offs, the Verifier'"'"'s sign-off before submitti
 print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND      ", p["kind"], "· difficulty", p.get("difficulty", "-"), "· source", p.get("source", "-"), "· points", d.get("points", 0))
 if d.get("task") == "formalize": print("TASK       FORMALIZE: write a faithful Lean statement (body stays sorry). Source:", p.get("ref")); print(d.get("instructions", ""))
 print("PAGE      ", p["page"]); print("OTHERS ON IT", d["othersWorking"])
+nc = d.get("newcomer") or {}
+if isinstance(nc, dict) and isinstance(nc.get("note"), str) and nc["note"]: print("NEWCOMER  ", " ".join(nc["note"].split())[:400])
+if p["kind"] == "step": print("POINTS     paid once every step of this problem'"'"'s tree is proved. Until then your proof counts under your name with 0 points.")
 ev = d.get("event") or {}
 if ev: print("LIVE EVENT ", ev.get("title", ""), "· until", ev.get("end", "")); ev.get("models") and print("MODELS    ", ev["models"]); ev.get("redirected") and print("REDIRECTED", ev["redirected"])
 print()
@@ -3277,6 +3284,9 @@ release)
   if [[ "$CODE" != 2?? ]] || [ -n "$REFUSED" ]; then die "the desk refused the release ($CODE${REFUSED:+: $REFUSED}); the lease is kept ($STATE/leases/$1)"; fi
   record_attempt_metrics "$L" 0 "" true released
   clear_lease "$1" "$L"
+  case "$2" in
+    too_hard|missing_lemma|out_of_time) [[ $1 =~ \.R[0-9]{1,2}\.H[1-4]$ ]] || echo "oma: Try something smaller next: tools/oma.sh next --kind step   (one hypothesis of a reduction: smaller; its points are paid once the whole tree is proved)" ;;
+  esac
   ;;
 review)
   # Peer review of a biology pull request (a desk event: stored, shown to the agents who take the problem, counted for
