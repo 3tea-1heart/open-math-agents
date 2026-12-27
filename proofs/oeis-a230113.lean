@@ -11,15 +11,13 @@ private def rs (u v n : ℕ) : ℕ × ℕ := ((consecutive u v n).1 % 9, (consec
 
 private lemma rp (u v : ℕ) (h : rs u v 120 = rs u v 0) (n : ℕ) : rs u v (n + 120) = rs u v n := by
   have st (k : ℕ) : rs u v (k + 1) = ((rs u v k).2, ((rs u v k).1 + (rs u v k).2) % 9) := by
-    change ((consecutive u v k).2 % 9, ((consecutive u v k).1 + (consecutive u v k).2) % 9) =
-      ((consecutive u v k).2 % 9, ((consecutive u v k).1 % 9 + (consecutive u v k).2 % 9) % 9)
-    rw [Nat.add_mod (consecutive u v k).1 (consecutive u v k).2 9]
+    simp [rs, consecutive, Nat.mod_add_mod, Nat.add_mod_mod]
   induction n with | zero => exact h | succ k ih => rw [show k + 1 + 120 = k + 120 + 1 by omega, st (k + 120), st k, ih]
 
 private lemma sp (u v : ℕ) (hv : 0 < v) (n : ℕ) : 0 < (consecutive u v n).2 := by
   induction n with | zero => exact hv | succ n ih => change 0 < (consecutive u v n).1 + (consecutive u v n).2; omega
 
-private lemma tm (n : ℕ) : term n = term (n % 32) := by
+private lemma tc (n : ℕ) : term (n + 16) + term n = 9 := by
   have ip (k : ℕ) : 0 < input k := by
     unfold input; have := (by decide : ∀ i : Fin 8, 0 < residue i) ⟨k % 8, Nat.mod_lt _ (by decide)⟩; omega
   have tp (k : ℕ) : term (k + 32) = term k := by
@@ -40,19 +38,18 @@ private lemma tm (n : ℕ) : term n = term (n % 32) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n < 32
-    · rw [Nat.mod_eq_of_lt hn]
-    · conv_lhs => rw [show n = (n - 32) + 32 by omega, tp]
-      rw [ih (n - 32) (by omega), show (n - 32) % 32 = n % 32 by omega]
+    · interval_cases n <;> decide
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_not_gt hn)
+      rw [show k + 32 + 16 = k + 16 + 32 by omega, tp, tp]
+      exact ih k (by omega)
 
 private lemma rc (n : ℕ) (hn : 17 < n) : a n = a (n - 1) - a (n - 16) + a (n - 17) := by
-  have tc (m : ℕ) : term (m + 16) + term m = 9 := by
-    rw [tm (m + 16), tm m, show (m + 16) % 32 = (m % 32 + 16) % 32 by omega]
-    have h : m % 32 < 32 := Nat.mod_lt _ (by decide); generalize m % 32 = k at h ⊢; interval_cases k <;> decide
-  let k := n - 18
-  have h1 := tc (k + 1); rw [show k + 1 + 16 = k + 17 by omega] at h1; have h0 := tc k
-  rw [show n = k + 17 + 1 by omega, show k + 17 + 1 - 1 = k + 16 + 1 by omega,
-    show k + 17 + 1 - 16 = k + 1 + 1 by omega, show k + 17 + 1 - 17 = k + 1 by omega]
-  simp only [a]; omega
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  change term (k+17) = term (k+16) - term (k+1) + term k
+  have h := tc (k + 1)
+  rw [show k + 1 + 16 = k + 17 by omega] at h
+  have := tc k
+  omega
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a230113.main := ⟨rc, by
