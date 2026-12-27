@@ -24,7 +24,7 @@ theorem shapes (x n : ℕ) (hx : 0 < x) (hc : (Nat.digits 10 x).count 0 = n) :
     · rw [Nat.digits_of_lt 10 x (by omega) hsmall] at hc
       have h0 : x ≠ 0 := by omega
       have hn : n = 0 := by simpa [List.count_cons, h0, Ne.symm h0] using hc.symm
-      subst n
+      rw [hn]
       have one : ∃ a : ℕ, nonzeroDigit a ∧ x = a * 10^0 :=
         ⟨x, by unfold nonzeroDigit; omega, by simp⟩
       exact ⟨by rw [pow_zero]; omega, fun _ => one, fun _ => Or.inl one⟩
@@ -34,7 +34,7 @@ theorem shapes (x n : ℕ) (hx : 0 < x) (hc : (Nat.digits 10 x).count 0 = n) :
     by_cases hzero : x % 10 = 0
     · let m := (Nat.digits 10 (x / 10)).count 0
       have hn : n = m + 1 := by simpa [m, List.count_cons, hzero] using hc.symm
-      subst n
+      rw [hn]
       obtain ⟨lb, short, long⟩ := cut m hpos rfl
       have hx' : x = x / 10 * 10 := by omega
       refine ⟨by rw [pow_succ]; omega, ?_, ?_⟩
@@ -46,7 +46,7 @@ theorem shapes (x n : ℕ) (hx : 0 < x) (hc : (Nat.digits 10 x).count 0 = n) :
         rw [pow_succ] at h
         rcases long (by omega) with ⟨a, ha, ea⟩ | ⟨a, b, j, ha, hb, hj, e⟩
         · exact Or.inl ⟨a, ha, by rw [hx', ea, pow_succ, mul_assoc]⟩
-        · refine Or.inr ⟨a,b,j+1,ha,hb,by omega,?_⟩
+        · refine Or.inr ⟨a,b,j+1,ha,hb,Nat.succ_le_succ hj,?_⟩
           rw [hx', e, pow_succ 10 (m+1), pow_succ 10 j]
           ring
     · have hc' : (Nat.digits 10 (x/10)).count 0 = n := by simpa [List.count_cons, hzero, Ne.symm hzero] using hc
@@ -57,10 +57,11 @@ theorem shapes (x n : ℕ) (hx : 0 < x) (hc : (Nat.digits 10 x).count 0 = n) :
         omega
       · intro h
         rw [pow_succ] at h
+        have hu : nonzeroDigit (x%10) := by unfold nonzeroDigit; omega
+        have ex : x = x/10*10 + x%10 := by omega
         obtain ⟨a, ha, ea⟩ := short (by omega)
-        refine Or.inr ⟨a,x%10,0,ha,by unfold nonzeroDigit; omega,by omega,?_⟩
-        rw [pow_succ, ← mul_assoc, ← ea, pow_zero, mul_one]
-        omega
+        refine Or.inr ⟨a,x%10,0,ha,hu,Nat.zero_le _,ex.trans ?_⟩
+        rw [ea, pow_succ, mul_assoc, pow_zero, mul_one]
 
 def H1 : Prop := ∀ n : ℕ, 0 < n →
   ∃ q : ℕ, q.Prime ∧ (Nat.digits 10 q).count 0 = n ∧ q < 10^(n+3)
