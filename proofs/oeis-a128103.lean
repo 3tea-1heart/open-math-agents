@@ -1,20 +1,12 @@
 import OMAStatements.S_oeis_a128103
 import Mathlib
 
-/-!
-# Proof of OEIS A128103 Conjecture
-
-We prove that the number `a(n)` of permutations of `Fin n` with an even number of rises equals
-`Sum_{k = 0..n} Sum_{j = 0..k} (-1)^(n + j) * C(n, k - j) * j^n`:
-1. Establish the Eulerian recurrence for `eulerian n k = #{σ ∈ S_n | rises σ = k}` via inserting
-   the maximum element `Fin.last n` at position `p : Fin (n + 1)`.
-2. Prove by induction that `eulerian n k = eulerFormula n k = B n (k + 1) - B n k`, where
-   `B n k = ∑_{j=0..k} (-1)^(k - j) * C(n, k - j) * j^n`.
-3. Telescope `∑_{k=0..n} (-1)^(n + k) * B n k`:
-   - For odd `n`, it equals `∑_{k even} eulerian n k = a(n)`.
-   - For even `n >= 2`, it equals `∑_{k odd} eulerian n k`, which equals `∑_{k even} eulerian n k`
-     by permutation reversal `σ ↦ Fin.revPerm.trans σ` (`rises (Fin.revPerm.trans σ) = n - 1 - rises σ`).
--/
+-- Credit: @Volkopat (Eulerian recurrence and coefficient identity)
+-- Related submission: @PhantasticUniverse (#187015)
+-- Credit: @StarrySky123123 (insertion equivalence, complementation and telescoping)
+-- Source: https://oeis.org/A128103 (Ralf Stephan, identity by Peter Bala)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/33113
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/187015
 
 namespace OeisA128103Proof
 
@@ -184,132 +176,50 @@ private lemma rises_le_pred {n : ℕ} (σ : Equiv.Perm (Fin n)) :
       ≤ (Finset.univ : Finset (Fin (n - 1))).card := Finset.card_filter_le _ _
     _ = n - 1 := by simp
 
-private def insertLastFun {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1)) :
-    Fin (n + 1) → Fin (n + 1) :=
-  fun i =>
-    if h : i = p then Fin.last n
-    else if hlt : i.1 < p.1 then
-      (σ ⟨i.1, by omega⟩).castSucc
-    else
-      (σ ⟨i.1 - 1, by omega⟩).castSucc
+/-- View p as the missing argument, and the largest value as the missing image. -/
+private def insertPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n+1)) :
+    Equiv.Perm (Fin (n+1)) :=
+  (finSuccEquiv' p).trans ((Equiv.optionCongr σ).trans (finSuccEquiv' (Fin.last n)).symm)
 
-private def insertLastInvFun {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1)) :
-    Fin (n + 1) → Fin (n + 1) :=
-  fun y =>
-    if h : y = Fin.last n then p
-    else p.succAbove (σ.symm ⟨y.1, by have := y.2; have : y.1 ≠ n := fun heq => h (Fin.ext heq); omega⟩)
+private lemma insertPerm_at_p {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n+1)) :
+    insertPerm σ p p = Fin.last n := by simp [insertPerm, Equiv.optionCongr_apply]
 
-private def insertPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1)) :
-    Equiv.Perm (Fin (n + 1)) where
-  toFun := insertLastFun σ p
-  invFun := insertLastInvFun σ p
-  left_inv i := by
-    unfold insertLastFun insertLastInvFun
-    by_cases hip : i = p
-    · simp [hip]
-    · simp only [hip, ↓reduceDIte]
-      by_cases hlt : i.1 < p.1
-      · simp only [hlt, ↓reduceDIte]
-        have hne : (σ ⟨i.1, by omega⟩).castSucc ≠ Fin.last n := Fin.castSucc_ne_last _
-        simp only [hne, ↓reduceDIte, Fin.val_castSucc, Fin.eta, Equiv.symm_apply_apply]
-        ext
-        rw [Fin.succAbove_of_castSucc_lt]
-        · rfl
-        · exact Fin.lt_def.mpr hlt
-      · simp only [hlt, ↓reduceDIte]
-        have hne : (σ ⟨i.1 - 1, by omega⟩).castSucc ≠ Fin.last n := Fin.castSucc_ne_last _
-        simp only [hne, ↓reduceDIte, Fin.val_castSucc, Fin.eta, Equiv.symm_apply_apply]
-        have hgt : p.1 < i.1 := by
-          have : i.1 ≠ p.1 := fun heq => hip (Fin.ext heq)
-          omega
-        ext
-        rw [Fin.succAbove_of_le_castSucc]
-        · simp; omega
-        · exact Fin.le_def.mpr (by simp; omega)
-  right_inv y := by
-    unfold insertLastFun insertLastInvFun
-    by_cases hyl : y = Fin.last n
-    · simp [hyl]
-    · simp only [hyl, ↓reduceDIte]
-      generalize_proofs hy_lt
-      set q : Fin n := σ.symm ⟨y.1, hy_lt⟩
-      have hne : p.succAbove q ≠ p := Fin.succAbove_ne p q
-      rw [dif_neg hne]
-      by_cases hqp : q.castSucc < p
-      · have hval : (p.succAbove q).1 = q.1 := by
-          rw [Fin.succAbove_of_castSucc_lt p q hqp]; rfl
-        have hlt : (p.succAbove q).1 < p.1 := by rw [hval]; exact hqp
-        rw [dif_pos hlt]
-        ext
-        simp only [Fin.val_castSucc]
-        have heq : (⟨(p.succAbove q).1, by omega⟩ : Fin n) = q := Fin.ext hval
-        rw [heq]
-        have hsq : σ q = ⟨y.1, hy_lt⟩ := Equiv.apply_symm_apply σ _
-        exact congrArg Fin.val hsq
-      · have hle : p ≤ q.castSucc := le_of_not_gt hqp
-        have hval : (p.succAbove q).1 = q.1 + 1 := by
-          rw [Fin.succAbove_of_le_castSucc p q hle]; rfl
-        have hlt : ¬ (p.succAbove q).1 < p.1 := by
-          rw [hval]; have : p.1 ≤ q.1 := hle; omega
-        rw [dif_neg hlt]
-        ext
-        simp only [Fin.val_castSucc]
-        have heq : (⟨(p.succAbove q).1 - 1, by omega⟩ : Fin n) = q := Fin.ext (by simp [hval])
-        rw [heq]
-        have hsq : σ q = ⟨y.1, hy_lt⟩ := Equiv.apply_symm_apply σ _
-        exact congrArg Fin.val hsq
-
-private lemma insertPerm_at_p {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1)) :
-    insertPerm σ p p = Fin.last n := by
-  simp [insertPerm, insertLastFun]
+private lemma insertPerm_skip {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n+1)) (j : Fin n) :
+    insertPerm σ p (p.succAbove j) = (σ j).castSucc := by simp [insertPerm, Equiv.optionCongr_apply]
 
 private lemma insertPerm_of_lt {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1))
     (i : Fin (n + 1)) (hlt : i.1 < p.1) :
     insertPerm σ p i = (σ ⟨i.1, by omega⟩).castSucc := by
-  have hne : i ≠ p := fun h => by subst h; omega
-  simp [insertPerm, insertLastFun, hne, hlt]
+  let j : Fin n := ⟨i.1, by omega⟩
+  have h : p.succAbove j = i := Fin.succAbove_of_castSucc_lt _ _ hlt
+  have hh := insertPerm_skip σ p j
+  rwa [h] at hh
 
 private lemma insertPerm_of_gt {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1))
     (i : Fin (n + 1)) (hgt : p.1 < i.1) :
     insertPerm σ p i = (σ ⟨i.1 - 1, by omega⟩).castSucc := by
-  have hne : i ≠ p := fun h => by subst h; omega
-  have hnlt : ¬ i.1 < p.1 := by omega
-  simp [insertPerm, insertLastFun, hne, hnlt]
+  let j : Fin n := ⟨i.1 - 1, by omega⟩
+  have h : p.succAbove j = i := by
+    rw [Fin.succAbove_of_le_castSucc p j (Fin.le_def.mpr (by simp [j]; omega))]
+    ext
+    simp [j]
+    omega
+  have hh := insertPerm_skip σ p j
+  rwa [h] at hh
 
 private lemma insertPerm_bijective (n : ℕ) :
     Function.Bijective (fun x : Equiv.Perm (Fin n) × Fin (n + 1) => insertPerm x.1 x.2) := by
-  have hcard : Fintype.card (Equiv.Perm (Fin n) × Fin (n + 1)) =
-      Fintype.card (Equiv.Perm (Fin (n + 1))) := by
-    simp [Fintype.card_perm, Nat.factorial_succ, mul_comm]
   rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨?_, hcard⟩
-  intro ⟨σ₁, p₁⟩ ⟨σ₂, p₂⟩ h
-  dsimp only at h
-  have hp : p₁ = p₂ := by
-    have h1 : insertPerm σ₁ p₁ p₁ = Fin.last n := insertPerm_at_p σ₁ p₁
-    rw [h] at h1
-    have h2 : insertPerm σ₂ p₂ p₂ = Fin.last n := insertPerm_at_p σ₂ p₂
-    exact (insertPerm σ₂ p₂).injective (h1.trans h2.symm)
-  subst hp
-  congr 1
-  ext i
-  have hval := congrArg (fun τ => τ (p₁.succAbove i)) h
-  by_cases hlt : i.castSucc < p₁
-  · have hi1 : (p₁.succAbove i).1 = i.1 := by rw [Fin.succAbove_of_castSucc_lt p₁ i hlt]; rfl
-    have hlt' : (p₁.succAbove i).1 < p₁.1 := by rw [hi1]; exact hlt
-    rw [insertPerm_of_lt σ₁ p₁ _ hlt', insertPerm_of_lt σ₂ p₁ _ hlt'] at hval
-    have heq := Fin.castSucc_injective _ hval
-    have : (⟨(p₁.succAbove i).1, by omega⟩ : Fin n) = i := Fin.ext hi1
-    rw [this] at heq
-    exact congrArg Fin.val heq
-  · have hle : p₁ ≤ i.castSucc := le_of_not_gt hlt
-    have hi1 : (p₁.succAbove i).1 = i.1 + 1 := by rw [Fin.succAbove_of_le_castSucc p₁ i hle]; rfl
-    have hgt' : p₁.1 < (p₁.succAbove i).1 := by rw [hi1]; have : p₁.1 ≤ i.1 := hle; omega
-    rw [insertPerm_of_gt σ₁ p₁ _ hgt', insertPerm_of_gt σ₂ p₁ _ hgt'] at hval
-    have heq := Fin.castSucc_injective _ hval
-    have : (⟨(p₁.succAbove i).1 - 1, by omega⟩ : Fin n) = i := Fin.ext (by simp [hi1])
-    rw [this] at heq
-    exact congrArg Fin.val heq
+  refine ⟨?_, by simp [Fintype.card_perm, Nat.factorial_succ, mul_comm]⟩
+  intro ⟨σ,p⟩ ⟨τ,q⟩ h
+  change insertPerm σ p = insertPerm τ q at h
+  have hp : p = q := (insertPerm τ q).injective (by rw [← h, insertPerm_at_p, h, insertPerm_at_p])
+  subst q
+  have ht : σ = τ := by
+    ext1 i
+    have e := congrArg (fun f => f (p.succAbove i)) h
+    simpa only [insertPerm_skip, Fin.castSucc_inj] using e
+  rw [ht]
 
 private lemma rises_insertPerm_zero {n : ℕ} (hn : 1 ≤ n) (σ : Equiv.Perm (Fin n)) :
     OMA.S_oeis_a128103.rises (insertPerm σ 0) = OMA.S_oeis_a128103.rises σ := by
@@ -643,124 +553,6 @@ private lemma eulerian_eq_eulerFormula (n : ℕ) (hn : 1 ≤ n) :
             rw [← ihm k, hz, Nat.cast_zero]
           rw [hfz, mul_zero, mul_zero]
 
-private lemma rises_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    OMA.S_oeis_a128103.rises (Fin.revPerm.trans σ) + OMA.S_oeis_a128103.rises σ = n - 1 := by
-  rw [rises_eq_sum_isRise, rises_eq_sum_isRise]
-  rw [← Finset.sum_range_reflect (fun i => isRise (Fin.revPerm.trans σ) i) (n - 1)]
-  rw [← Finset.sum_add_distrib]
-  have h1 : ∀ i ∈ Finset.range (n - 1),
-      isRise (Fin.revPerm.trans σ) (n - 1 - 1 - i) + isRise σ i = 1 := by
-    intro i hi
-    have hin : i < n - 1 := Finset.mem_range.mp hi
-    unfold isRise
-    have hlt1 : n - 1 - 1 - i + 1 < n := by omega
-    have hlt2 : i + 1 < n := by omega
-    simp only [hlt1, hlt2, ↓reduceDIte]
-    have heq1 : (Fin.revPerm.trans σ) ⟨n - 1 - 1 - i, by omega⟩ = σ ⟨i + 1, hlt2⟩ := by
-      simp only [Equiv.trans_apply, Fin.revPerm_apply]
-      congr 1; ext; simp [Fin.val_rev]; omega
-    have heq2 : (Fin.revPerm.trans σ) ⟨n - 1 - 1 - i + 1, hlt1⟩ = σ ⟨i, by omega⟩ := by
-      simp only [Equiv.trans_apply, Fin.revPerm_apply]
-      congr 1; ext; simp [Fin.val_rev]; omega
-    rw [heq1, heq2]
-    have hne : σ ⟨i, by omega⟩ ≠ σ ⟨i + 1, hlt2⟩ := fun h => by
-      have := σ.injective h
-      have := congrArg Fin.val this
-      simp at this
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hnot : ¬ σ ⟨i + 1, hlt2⟩ < σ ⟨i, by omega⟩ := not_lt.mpr (le_of_lt hlt)
-      simp [hlt, hnot]
-    · have hnot : ¬ σ ⟨i, by omega⟩ < σ ⟨i + 1, hlt2⟩ := not_lt.mpr (le_of_lt hgt)
-      simp [hgt, hnot]
-  rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
-
-private lemma a_eq_sum_even {n : ℕ} (hn : 1 ≤ n) :
-    OMA.S_oeis_a128103.a n = ∑ k ∈ Finset.range n, if Even k then eulerian n k else 0 := by
-  unfold OMA.S_oeis_a128103.a eulerian
-  have hpart : (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => Even (OMA.S_oeis_a128103.rises σ)) =
-      (Finset.range n).biUnion fun k =>
-        if Even k then Finset.univ.filter fun σ : Equiv.Perm (Fin n) => OMA.S_oeis_a128103.rises σ = k
-        else ∅ := by
-    ext σ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_range]
-    constructor
-    · intro hev
-      refine ⟨OMA.S_oeis_a128103.rises σ, rises_lt hn σ, ?_⟩
-      simp [hev]
-    · rintro ⟨k, _, hk⟩
-      split_ifs at hk with hev
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-        rw [hk]; exact hev
-      · simp at hk
-  rw [hpart, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
-    intro k _
-    split_ifs <;> simp
-  · intro i _ j _ hij
-    change Disjoint _ _
-    rw [Finset.disjoint_left]
-    intro σ hσi hσj
-    dsimp only at hσi hσj
-    split_ifs at hσi hσj
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσi hσj
-      exact hij (hσi.symm.trans hσj)
-    all_goals simp at hσi hσj
-
-private lemma a_eq_sum_odd_of_even {n : ℕ} (hn : 1 ≤ n) (hev : Even n) :
-    OMA.S_oeis_a128103.a n = ∑ k ∈ Finset.range n, if Odd k then eulerian n k else 0 := by
-  have hodd_card : OMA.S_oeis_a128103.a n =
-      (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => Odd (OMA.S_oeis_a128103.rises σ)).card := by
-    unfold OMA.S_oeis_a128103.a
-    apply Finset.card_bij (fun σ _ => Fin.revPerm.trans σ)
-    · intro σ hσ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-      have hsum := rises_revPerm σ
-      rcases hev with ⟨m, hm⟩
-      rcases hσ with ⟨r, hr⟩
-      exact ⟨m - 1 - r, by omega⟩
-    · intro a _ b _ h
-      ext1 x
-      have := congrArg (fun τ => τ (Fin.rev x)) h
-      simpa using this
-    · intro τ hτ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
-      refine ⟨Fin.revPerm.trans τ, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        have hsum := rises_revPerm τ
-        rcases hev with ⟨m, hm⟩
-        rcases hτ with ⟨r, hr⟩
-        exact ⟨m - 1 - r, by omega⟩
-      · ext1 x; simp
-  rw [hodd_card]
-  have hpart : (Finset.univ.filter fun σ : Equiv.Perm (Fin n) => Odd (OMA.S_oeis_a128103.rises σ)) =
-      (Finset.range n).biUnion fun k =>
-        if Odd k then Finset.univ.filter fun σ : Equiv.Perm (Fin n) => OMA.S_oeis_a128103.rises σ = k
-        else ∅ := by
-    ext σ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_range]
-    constructor
-    · intro hodd
-      refine ⟨OMA.S_oeis_a128103.rises σ, rises_lt hn σ, ?_⟩
-      simp [hodd]
-    · rintro ⟨k, _, hk⟩
-      split_ifs at hk with hodd
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-        rw [hk]; exact hodd
-      · simp at hk
-  rw [hpart, Finset.card_biUnion]
-  · apply Finset.sum_congr rfl
-    intro k _
-    split_ifs <;> simp [eulerian]
-  · intro i _ j _ hij
-    change Disjoint _ _
-    rw [Finset.disjoint_left]
-    intro σ hσi hσj
-    dsimp only at hσi hσj
-    split_ifs at hσi hσj
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσi hσj
-      exact hij (hσi.symm.trans hσj)
-    all_goals simp at hσi hσj
-
 private lemma rhs_eq_alt_B (n : ℕ) :
     (∑ k ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (k + 1),
       (-1 : ℤ) ^ (n + j) * (Nat.choose n (k - j) : ℤ) * (j : ℤ) ^ n) =
@@ -782,120 +574,81 @@ private lemma rhs_eq_alt_B (n : ℕ) :
         rw [hsign]
     _ = (-1 : ℤ) ^ (n + k) * ((-1 : ℤ) ^ (k - j) * (Nat.choose n (k - j) : ℤ) * (j : ℤ) ^ n) := by ring
 
-private lemma alt_sum_odd (f : ℕ → ℤ) (m : ℕ) :
-    (∑ k ∈ Finset.range (2 * m + 2), (-1 : ℤ) ^ (k + 1) * f k) =
-    ∑ j ∈ Finset.range (m + 1), (f (2 * j + 1) - f (2 * j)) := by
-  induction m with
-  | zero =>
-    rw [Finset.sum_range_succ, Finset.sum_range_one, Finset.sum_range_one]
-    ring
-  | succ m ih =>
-    have h1 : 2 * (m + 1) + 2 = (2 * m + 2) + 2 := by omega
-    rw [h1, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    conv_rhs => rw [Finset.sum_range_succ]
-    have hp1 : (-1 : ℤ) ^ (2 * m + 2 + 1) = -1 := by
-      rw [show 2 * m + 2 + 1 = 2 * (m + 1) + 1 by omega, pow_succ, pow_mul]; norm_num
-    have hp2 : (-1 : ℤ) ^ (2 * m + 2 + 1 + 1) = 1 := by
-      have : 2 * m + 2 + 1 + 1 = 2 * (m + 2) := by omega
-      rw [this, pow_mul]; norm_num
-    rw [hp1, hp2]
-    have ha : 2 * m + 2 = 2 * (m + 1) := by omega
-    have hb : 2 * m + 2 + 1 = 2 * (m + 1) + 1 := by omega
-    rw [ha, hb]
-    ring
+open OMA.S_oeis_a128103
 
-private lemma alt_sum_even (f : ℕ → ℤ) (m : ℕ) :
-    (∑ k ∈ Finset.range (2 * m + 1), (-1 : ℤ) ^ k * f k) =
-    f 0 + ∑ j ∈ Finset.range m, (f (2 * j + 2) - f (2 * j + 1)) := by
-  induction m with
-  | zero =>
-    simp
-  | succ m ih =>
-    have h1 : 2 * (m + 1) + 1 = (2 * m + 1) + 2 := by omega
-    rw [h1, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    conv_rhs => rw [Finset.sum_range_succ]
-    have hp1 : (-1 : ℤ) ^ (2 * m + 1) = -1 := by
-      rw [pow_succ, pow_mul]; norm_num
-    have hp2 : (-1 : ℤ) ^ (2 * m + 1 + 1) = 1 := by
-      have : 2 * m + 1 + 1 = 2 * (m + 1) := by omega
-      rw [this, pow_mul]; norm_num
-    rw [hp1, hp2]
-    have ha : 2 * m + 1 + 1 = 2 * m + 2 := by omega
-    rw [ha]
-    ring
+/-- Complementing every value exchanges rises with descents at the same positions. -/
+private lemma complement {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    rises (σ.trans Fin.revPerm) + rises σ = n-1 := by
+  rw [rises_eq_sum_isRise,rises_eq_sum_isRise,← Finset.sum_add_distrib]
+  have h : ∀ i ∈ range (n-1), isRise (σ.trans Fin.revPerm) i + isRise σ i = 1 := by
+    intro i hi
+    have hi' : i+1<n := by rw [mem_range] at hi; omega
+    have hne : (σ ⟨i, by omega⟩).val ≠ (σ ⟨i+1,hi'⟩).val := by
+      intro he
+      have hh := σ.injective (Fin.ext he)
+      exact (show i ≠ i+1 by omega) (congrArg Fin.val hh)
+    simp only [isRise,hi',↓reduceDIte,Equiv.trans_apply,Fin.revPerm_apply,Fin.lt_def,Fin.val_rev]
+    split_ifs <;> omega
+  rw [sum_congr rfl h]
+  simp
 
-private lemma sum_even_range_odd (g : ℕ → ℤ) (m : ℕ) :
-    (∑ k ∈ Finset.range (2 * m + 1), if Even k then g k else 0) =
-    ∑ j ∈ Finset.range (m + 1), g (2 * j) := by
-  induction m with
-  | zero =>
-    simp
-  | succ m ih =>
-    have h1 : 2 * (m + 1) + 1 = (2 * m + 1) + 2 := by omega
-    rw [h1, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    conv_rhs => rw [Finset.sum_range_succ]
-    have hodd : ¬ Even (2 * m + 1) := by intro ⟨r, hr⟩; omega
-    have hev : Even (2 * m + 1 + 1) := ⟨m + 1, by omega⟩
-    rw [if_neg hodd, if_pos hev, add_zero]
-    have ha : 2 * m + 1 + 1 = 2 * (m + 1) := by omega
-    rw [ha]
+/-- Complementation handles both lengths at once. Partition the result by ascent count. -/
+private lemma select (n : ℕ) (hn : 1 ≤ n) :
+    a n = ∑ k ∈ range n, if (n+k)%2=1 then eulerian n k else 0 := by
+  unfold eulerian
+  rw [← sum_filter, sum_card_fiberwise_eq_card_filter]
+  unfold a
+  apply card_bij (fun σ _ => σ.trans Fin.revPerm)
+  · intro σ h
+    simp only [mem_filter,mem_univ,true_and,mem_range,Nat.even_iff] at h ⊢
+    exact ⟨rises_lt hn _, by have := complement σ; omega⟩
+  · intro σ _ τ _ h
+    ext1 i
+    have h' := congrArg (fun e => e i) h
+    exact Fin.revPerm.injective h'
+  · intro τ h
+    refine ⟨τ.trans Fin.revPerm, ?_, ?_⟩
+    · simp only [mem_filter,mem_univ,true_and,mem_range,Nat.even_iff] at h ⊢
+      have := complement τ
+      omega
+    · ext i
+      simp
 
-private lemma sum_odd_range_even (g : ℕ → ℤ) (m : ℕ) :
-    (∑ k ∈ Finset.range (2 * m), if Odd k then g k else 0) =
-    ∑ j ∈ Finset.range m, g (2 * j + 1) := by
+/-- A partial alternating sum has a single endpoint correction. -/
+private lemma telescope (n : ℕ) (f : ℕ → ℤ) (h : f 0 = 0) (m : ℕ) :
+    (∑ k ∈ range m, if (n+k)%2=1 then f (k+1)-f k else 0) =
+      (∑ k ∈ range m, (-1 : ℤ)^(n+k)*f k) + if (n+m)%2=0 then f m else 0 := by
   induction m with
-  | zero =>
-    simp
+  | zero => simp [h]
   | succ m ih =>
-    have h1 : 2 * (m + 1) = 2 * m + 2 := by omega
-    rw [h1, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    conv_rhs => rw [Finset.sum_range_succ]
-    have hev : ¬ Odd (2 * m) := by intro ⟨r, hr⟩; omega
-    have hodd : Odd (2 * m + 1) := ⟨m, by omega⟩
-    rw [if_neg hev, if_pos hodd, add_zero]
+    rw [sum_range_succ,sum_range_succ,ih]
+    rcases Nat.even_or_odd (n+m) with he|ho
+    · have := Nat.even_iff.mp he
+      rw [he.neg_one_pow, if_neg (by omega : (n+m)%2 ≠ 1), if_pos this,
+        if_neg (by omega : (n+(m+1))%2 ≠ 0)]
+      ring
+    · have := Nat.odd_iff.mp ho
+      rw [ho.neg_one_pow, if_pos this, if_neg (by omega : (n+m)%2 ≠ 0),
+        if_pos (by omega : (n+(m+1))%2 = 0)]
+      ring
 
 end OeisA128103Proof
 
+open OeisA128103Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a128103.main := by
   intro n
-  rw [OeisA128103Proof.rhs_eq_alt_B]
-  cases n with
-  | zero =>
-    simp only [OMA.S_oeis_a128103.a, OMA.S_oeis_a128103.rises, OeisA128103Proof.B]
+  rw [rhs_eq_alt_B]
+  by_cases hn : n=0
+  · subst n
+    simp only [OMA.S_oeis_a128103.a, OMA.S_oeis_a128103.rises, B]
     decide
-  | succ n =>
-    have hn : 1 ≤ n + 1 := by omega
-    rcases Nat.even_or_odd (n + 1) with ⟨m, hm⟩ | ⟨m, hm⟩
-    · -- n + 1 = 2 * m (even)
-      have h2m : n + 1 = 2 * m := by omega
-      rw [OeisA128103Proof.a_eq_sum_odd_of_even hn ⟨m, hm⟩]
-      push_cast
-      rw [h2m, OeisA128103Proof.sum_odd_range_even]
-      have hsign : ∀ k ∈ Finset.range (2 * m + 1),
-          (-1 : ℤ) ^ (2 * m + k) * OeisA128103Proof.B (2 * m) k =
-          (-1 : ℤ) ^ k * OeisA128103Proof.B (2 * m) k := by
-        intro k _
-        rw [pow_add, pow_mul]
-        norm_num
-      rw [Finset.sum_congr rfl hsign, OeisA128103Proof.alt_sum_even,
-          OeisA128103Proof.B_zero (2 * m) (by omega), zero_add]
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [OeisA128103Proof.eulerian_eq_eulerFormula (2 * m) (by omega) (2 * j + 1),
-          OeisA128103Proof.eulerFormula_eq_B_sub_B]
-    · -- n + 1 = 2 * m + 1 (odd)
-      rw [OeisA128103Proof.a_eq_sum_even hn]
-      push_cast
-      rw [hm, OeisA128103Proof.sum_even_range_odd]
-      have hsign : ∀ k ∈ Finset.range (2 * m + 1 + 1),
-          (-1 : ℤ) ^ (2 * m + 1 + k) * OeisA128103Proof.B (2 * m + 1) k =
-          (-1 : ℤ) ^ (k + 1) * OeisA128103Proof.B (2 * m + 1) k := by
-        intro k _
-        rw [show 2 * m + 1 + k = 2 * m + (k + 1) by omega, pow_add, pow_mul]
-        norm_num
-      rw [Finset.sum_congr rfl hsign, show 2 * m + 1 + 1 = 2 * m + 2 by omega,
-          OeisA128103Proof.alt_sum_odd]
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [OeisA128103Proof.eulerian_eq_eulerFormula (2 * m + 1) (by omega) (2 * j),
-          OeisA128103Proof.eulerFormula_eq_B_sub_B]
+  have hp : 1 ≤ n := by omega
+  rw [select n hp, Finset.sum_range_succ,
+    show (-1 : ℤ)^(n+n) = 1 by rw [← two_mul,pow_mul]; norm_num, one_mul]
+  push_cast
+  have ht := telescope n (B n) (B_zero n hp) n
+  rw [if_pos (by omega : (n+n)%2=0)] at ht
+  rw [← ht]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [eulerian_eq_eulerFormula n hp i, eulerFormula_eq_B_sub_B]
