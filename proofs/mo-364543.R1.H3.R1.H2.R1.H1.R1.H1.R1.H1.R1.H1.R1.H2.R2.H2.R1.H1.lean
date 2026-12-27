@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_364543_R1_H3_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R2_H2_R1
+-- Credit: @remuonageru
 
 -- Credit: @xterLeVrai
 -- Original proof: @remuonageru
