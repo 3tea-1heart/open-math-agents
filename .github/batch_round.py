@@ -72,6 +72,7 @@ ALONE = 6           # pull requests that one check alone counts for when a round
 ASK = 6             # REST API calls at once
 SPARE = 6000        # calls that the REST API must have left this hour before the contents of files are asked of it
 OTHER_HEAD = "its merge commit is of another head"
+EMPTY_MERGE = "its merge changes nothing on main"
 STALE = "checker inputs differ between the census snapshot and current main"   # (the next round reads the new main)
 PATIENCE = 720      # seconds this script may spend in pauses and in reads that timed out, in all
 CATALOGUE = "data/catalog.json"
@@ -92,6 +93,8 @@ again = []          # those of them whose turn it is in this round, (number, hea
 places = {}         # {(number, head): its place in the order} of the others that a round may take
 alone = set()       # those of `again` that a job starts with, alone
 long = {}           # {(number, head): lines} of those this round found too long
+empty = {}          # {(number, head): merge commit} whose merge changes no proof, statement or reduction (empty.tsv)
+EMPTY_KEEP = 7 * 86400   # how long empty.tsv remembers one (a new merge commit of the same head is read again at once)
 
 
 class Failed(Exception):
@@ -191,6 +194,36 @@ def size(per_hour, last, now):
     return min(MOST, int(per_hour * min(3600, max(0, now - last)) / 3600))
 
 
+def empty_on():
+    """BATCH_EMPTY_MEMORY: "0" turns the memory of empty merges off (the round then reads them again every lap)."""
+    return os.environ.get("BATCH_EMPTY_MEMORY", "1") != "0"
+
+
+def remembered_empty(out, now):
+    """{(number, head): (merge, when)} from empty.tsv (number, head, merge, when), the last EMPTY_KEEP seconds; an
+    unreadable file is none (the merges are then read again)."""
+    kept = {}
+    try:
+        lines = table(out / "empty.tsv")
+    except (OSError, ValueError):
+        return {}
+    for r in lines:
+        if (len(r) == 4 and re.fullmatch(r"[1-9]\d*", r[0]) and re.fullmatch(r"[0-9a-f]{40}", r[1])
+                and re.fullmatch(r"[0-9a-f]{40}", r[2]) and re.fullmatch(r"\d{1,12}", r[3])
+                and 0 <= now - int(r[3]) < EMPTY_KEEP):
+            kept[r[0], r[1]] = r[2], int(r[3])
+    return kept
+
+
+def save_empty(out, now):
+    """empty.tsv: what it held (still within EMPTY_KEEP) and this round's empty merges, one row per head."""
+    kept = remembered_empty(out, now)
+    kept.update({key: (merge, now) for key, merge in empty.items()})
+    tmp = out / "empty.tsv.tmp"
+    tmp.write_text("".join(f"{k[0]}\t{k[1]}\t{m}\t{t}\n" for k, (m, t) in sorted(kept.items(), key=lambda i: int(i[0][0]))))
+    tmp.replace(out / "empty.tsv")
+
+
 def choose(out, open_heads, first, hints, hold, now, count=0):
     """Every pull request a round of `count` may take, in order: [(number, head)]. Those in `again` come first."""
     done, reviewed, queued, recheck, tried = (heads(out / name) for name in (
@@ -208,8 +241,14 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
         first = {**first, **retry_first}
     found, given_up, heavy, large, due, first_turn = [], [], [], [], [], []
     waiting.clear()
+    remembered = remembered_empty(out, now) if empty_on() else {}
+    skipped_empty = 0
     for key in open_heads:
         if key in retry_blocked or key in reviewed or key in queued or f"|{key[0]}@{key[1]}|" in hold:
+            continue
+        if (isinstance(open_heads, dict) and remembered.get(key, (None,))[0] == open_heads[key]
+                and key not in first and key not in recheck and key not in kept):
+            skipped_empty += 1      # (its merge, the same commit as when it was read, changes no proof file)
             continue
         if key in retry_first and key in kept and kept[key][0] > 0:
             continue  # no larger runner route: memory stays held indefinitely
@@ -259,7 +298,8 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
     stale = [key for key in first if key not in open_heads]
     log(f"{len(first)} listed first: {len(stale)} closed, in conflict or changed since, "
         f"{sum(key in reviewed for key in first)} answered by the merger, {sum(row[0] == 0 for row in found)} to check")
-    log(f"{len(open_heads)} open and mergeable, {len(found)} to check")
+    log(f"{len(open_heads)} open and mergeable, {len(found)} to check"
+        + (f", {skipped_empty} left out: their merge commit changes no proof, statement or reduction" if skipped_empty else ""))
     if count == 1 and max(tried, key=lambda key: int(tried[key][1]), default=None) in kept:
         due.clear()     # (a round of one place takes one of them every other time, else no other would have a turn)
     again[:] = [row[-1] for row in sorted(due)[:max(1, count // RETRIES)]]
@@ -445,6 +485,8 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
             if not any(name.startswith(("proofs/", "statements/", "reductions/")) for name in change[1::2]):
                 if key in again:    # (a try like any other, else it would stay the first in line for ever)
                     leave(key, "its merge changes no proof, statement or reduction")
+                else:               # (remembered by its merge commit: not read again until GitHub makes a new one)
+                    empty[key] = merge
                 continue
             if any(name.startswith("data/") or name in CHECK_TOOLS or name.rsplit("/", 1)[-1] in LEAN_CHECK_TOOLS
                    for name in changed):
@@ -546,7 +588,7 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
             return path, sorted(set().union(*used.values())), left, sum(sizes.values()), budget_full
 
 
-def screen(candidates, merges, enough):
+def screen(candidates, merges, enough, protected=frozenset()):
     """The first of `candidates` whose merge commit GitHub made for an earlier head: up to where `enough` others are found.
 
     A round read the trees of all of them to find that out, and half of its places went to them (24 Dec). The commits
@@ -559,25 +601,47 @@ def screen(candidates, merges, enough):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as alone_there:
             local("init", "-q", "--bare", alone_there)
             # (no maintenance: Git would still write there, in the background, while it is removed)
+            # (depth 2 with the memory of empty merges: the parents' commits too, 1 KB each, for their tree ids)
+            depth = "2" if empty_on() else "1"
             remote("-C", alone_there, "-c", "maintenance.auto=false", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
-                   "--depth", "1", "--filter=tree:0", "--stdin", local("remote", "get-url", "origin").strip(), tries=2, limit=90,
+                   f"--depth={depth}", "--filter=tree:0", "--stdin", local("remote", "get-url", "origin").strip(), tries=2, limit=90,
                    lines=[f"+{merges[key]}:refs/m/{key[0]}" for key in asked])
             (Path(alone_there) / "shallow").unlink(missing_ok=True)     # (it hides the parents)
             rows = local("-C", alone_there, "rev-list", "--no-walk=unsorted", "--parents", "--stdin",
                          input="".join(f"{merges[key]}\n" for key in asked)).splitlines()
+            parents = {commit: more for commit, *more in map(str.split, rows)}
+            trees = {}
+            if depth == "2":
+                wanted = {*(merges[key] for key in asked), *(more[0] for more in parents.values() if more)}
+                listing = local("-C", alone_there, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                                input="".join(f"{commit}\n" for commit in wanted)).splitlines()
+                present = [line.split()[0] for line in listing if line.endswith(" commit")]
+                if present:
+                    out = local("-C", alone_there, "rev-list", "--no-walk=unsorted", "--format=%T", "--stdin",
+                                input="".join(f"{commit}\n" for commit in present)).splitlines()
+                    trees = {out[i].split()[1]: out[i + 1] for i in range(0, len(out) - 1, 2)
+                             if out[i].startswith("commit ")}
     except (Failed, OSError, subprocess.SubprocessError) as error:
         log(f"merge commits not read first ({str(error)[-200:]})")
         return []
-    parents = {commit: more for commit, *more in map(str.split, rows)}
-    stale = []
+    stale, same = [], 0
     for key in asked:
         if not enough:
             break
-        if len(parents.get(merges[key], ())) == 2 and parents[merges[key]][1] != key[1]:
+        more = parents.get(merges[key], ())
+        if len(more) == 2 and more[1] != key[1]:
             stale.append(key)
+        elif (len(more) == 2 and key not in protected and trees.get(merges[key])
+              and trees.get(merges[key]) == trees.get(more[0])):
+            # (its merge's tree is its first parent's: the PR changes nothing on main, no file needs to be read)
+            empty[key] = merges[key]
+            stale.append(key)
+            same += 1
         else:
             enough -= 1
-    log(f"{len(stale)} of the next {len(asked)} have a merge commit of another head, left out of this round")
+    log(f"{len(stale) - same} of the next {len(asked)} have a merge commit of another head, left out of this round")
+    if same:
+        log(f"{same} of them change nothing on main (the merge's tree is its first parent's): remembered, left out")
     return stale
 
 
@@ -638,14 +702,16 @@ def read_round(out, count, first, hints, hold, now):
             priority, _ = batch_candidates(out, Path(__file__).resolve().parents[1], now)
             candidates = [k for k in candidates if k in priority] + [k for k in candidates if k not in priority]
         long.clear()
+        empty.clear()       # (this listing's own reads only)
         candidates = again + candidates     # (before the resume point, else their turn would come after 20,000 others)
         # Head refs can outlive a closed PR. Record their absence of a merge ref without claiming they are open,
         # issuing a verdict, or consuming retries. In particular an open head-only PR must never disappear silently.
         left = {(number, head): "no merge ref; deferred (open state not verified)"
                 for number, head in refs["head"].items() if number not in refs["merge"]}
-        old = dict.fromkeys(screen(candidates, merges, 3 * count), OTHER_HEAD)
+        protected = {*again, *first, *heads(out / "recheck.tsv")}    # (read alone, as before: never remembered here)
+        old = {key: (EMPTY_MERGE if key in empty else OTHER_HEAD) for key in screen(candidates, merges, 3 * count, protected)}
         candidates = [key for key in candidates if key not in old]
-        left.update(old)
+        left.update({key: why for key, why in old.items() if why == OTHER_HEAD})
         reviewed = heads(out / "reviewed.tsv")
         unreported = {}
         for key, value in heads(out / "done.tsv").items():
@@ -739,6 +805,12 @@ def main():
                 if key not in recheck and (key in first or key in done or key in tried):
                     print(*key, (done.get(key) or [0])[0], sep="\t", file=rechecked)
         result.update(commit=local("rev-parse", "HEAD").strip(), sha256=pack(Path(os.environ["SOURCE"]), used))
+    if empty_on() and (empty or (out / "empty.tsv").exists()):
+        save_empty(out, now)
+        if empty:
+            summary.append(f"{len(empty)} pull requests read whose merge commit changes no proof, statement or reduction: "
+                           "left out until GitHub makes a new merge commit for them")
+            log(summary[-1])
     if rows or left:
         for key in (*(row[:2] for row in rows), *(key for key in left if not left[key].startswith("no merge ref;")
                                                   and (left[key] != STALE or key not in again))):     # (not one more week for that)
