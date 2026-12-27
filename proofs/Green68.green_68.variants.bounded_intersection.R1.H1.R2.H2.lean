@@ -1,3 +1,4 @@
+-- Credit: @longvvy
 import OMAReductions.R_Green68_green_68_variants_bounded_intersection_R1_H1_R2
 
 /-
