@@ -13,6 +13,10 @@
  *   came out about 3 times too long). For a file received a while ago, what is left of that, "from now"; past the 90th
  *   percentile, no time. A file that is held or deferred gets no time at all.
  *
+ * Known limit (reviews of 86bb2900): files ahead and "held" are read from the stored reason and retry_at only. Holds the
+ * claim decides when it runs (an earlier receipt of the same path, a prerequisite not yet on main, a sibling's hold) are
+ * not seen, so such a file can be counted ahead or get a time; the line says "if nothing holds it back".
+ *
  * Pure (no Workers imports), so node --test runs it.
  */
 
@@ -91,9 +95,9 @@ export function siteWaitOf(line: WaitLine | null | undefined, hist: WaitHist | n
   if (hold) return { ahead, lo: null, hi: null, text: `${head} It is held behind another file for now, so no time can be given.` };
   if (p50 === null || p90 === null) return { ahead, lo: null, hi: null, text: head };
   const age = Math.max(0, ageHours);
-  if (age < 1) return { ahead, lo: Math.max(1, p50), hi: p90, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.max(1, p50), p90)}.` };
+  if (age < 1) return { ahead, lo: Math.max(1, p50), hi: p90, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.max(1, p50), p90)}, if nothing holds it back.` };
   // older: what is left for files that had already waited this long (too few of them: no time)
   const lo = hist ? quantileLeft(hist, 0.5, age) : null, hi = hist ? quantileLeft(hist, 0.9, age) : null;
   if (lo === null || hi === null) return { ahead, lo: null, hi: null, text: `${head} It has waited longer than most files, so no time can be given.` };
-  return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.min(lo, hi), hi)} from now.` };
+  return { ahead, lo: Math.min(lo, hi), hi, text: `${head} Files like this usually get their final answer (accepted or refused) ${span(Math.min(lo, hi), hi)} from now, if nothing holds it back.` };
 }

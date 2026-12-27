@@ -75,20 +75,10 @@ export const WAIT_HIST_SQL = `SELECT CAST(round((julianday(x.d) - julianday(r.re
   SELECT seq, landed_at AS d FROM sub_queue INDEXED BY sub_queue_landed_at WHERE state IN ('landed', 'accepted') AND landed_at >= ?1
   UNION ALL SELECT seq, updated_at FROM sub_queue INDEXED BY sub_queue_rejected_at WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE
 ) x CROSS JOIN sub_receipts r ON r.seq = x.seq GROUP BY 1`;
-/**
- * Holds the claim decides when it runs, with no reason or deferral stored on the row (lib/submitstore.ts; Codex review of
- * 6544b01e), for a row t (seq, path): an earlier receipt of the same path still waiting or being checked (index
- * sub_receipts_path), or a prerequisite recorded for it (sub_prereq, by primary key: a proof received before its statement
- * or reduction was on main; the hold lifts once that lands, so this may say held a little longer than the claim does).
- * Such a file gets no time. A submission held because of a sibling is not told apart.
- */
-const CLAIM_HELD = `(EXISTS (SELECT 1 FROM sub_receipts e CROSS JOIN sub_queue eq ON eq.seq = e.seq WHERE e.path = t.path AND e.seq < t.seq
-    AND eq.state IN ('queued', 'claimed')) OR EXISTS (SELECT 1 FROM sub_prereq p WHERE p.seq = t.seq))`;
-/** Each person's newest queued receipt, with its reason, deferral, receipt time and path (SQLite takes these from the row of
- * the MAX), and whether the claim holds it (CLAIM_HELD, for those rows only): one range of sub_queue_state, each receipt looked up by its number (as lib/waitingcore.ts WAITING_SENT_SQL). */
-export const WAIT_NEWEST_SQL = `SELECT t.h, t.seq AS s, t.reason, t.retry_at, t.at, ${CLAIM_HELD} AS held FROM (
-  SELECT lower(r.handle) AS h, MAX(q.seq) AS seq, q.reason AS reason, q.retry_at AS retry_at, r.received_at AS at, r.path AS path
-  FROM sub_queue q CROSS JOIN sub_receipts r ON r.seq = q.seq WHERE q.state = 'queued' GROUP BY 1) t`;
+/** Each person's newest queued receipt, with its reason, deferral and receipt time (SQLite takes these from the row of the
+ * MAX): one range of sub_queue_state, each receipt looked up by its number (as lib/waitingcore.ts WAITING_SENT_SQL). */
+export const WAIT_NEWEST_SQL = `SELECT lower(r.handle) AS h, MAX(q.seq) AS s, q.reason AS reason, q.retry_at AS retry_at, r.received_at AS at
+  FROM sub_queue q CROSS JOIN sub_receipts r ON r.seq = q.seq WHERE q.state = 'queued' GROUP BY 1`;
 
 /** A read of the database for the shared tables, foreground or a stale value's background refresh (cachedJSON swallows
  * the latter's errors): nothing while paused, and a failure starts the pause (Codex review of 6544b01e). */
@@ -110,11 +100,11 @@ const readHist = () => cachedJSON<WaitHist>("site-wait-hist:v1", 600, guarded(as
   const { results } = await (await db()).prepare(WAIT_HIST_SQL).bind(from).all<{ h: number | null; n: number }>();
   return results.filter((r) => r.h !== null && r.h >= 0).map((r): [number, number] => [Number(r.h), Number(r.n)]);
 }), { staleFor: 1800, global: true });
-type Newest = Record<string, [number, string | null, string | null, string | null, number?]>;
-const readNewest = () => cachedJSON<Newest>("site-wait-newest:v3", 600, guarded(async () => {
-  const { results } = await (await db()).prepare(WAIT_NEWEST_SQL).bind().all<{ h: string | null; s: number; reason: string | null; retry_at: string | null; at: string | null; held: number }>();
+type Newest = Record<string, [number, string | null, string | null, string | null]>;
+const readNewest = () => cachedJSON<Newest>("site-wait-newest:v4", 600, guarded(async () => {
+  const { results } = await (await db()).prepare(WAIT_NEWEST_SQL).bind().all<{ h: string | null; s: number; reason: string | null; retry_at: string | null; at: string | null }>();
   const out: Newest = Object.create(null);
-  for (const r of results) if (r.h && Number.isSafeInteger(r.s)) out[r.h] = [r.s, r.reason, r.retry_at, r.at, r.held ? 1 : 0];
+  for (const r of results) if (r.h && Number.isSafeInteger(r.s)) out[r.h] = [r.s, r.reason, r.retry_at, r.at];
   return out;
 }), { staleFor: 1800, global: true });
 
@@ -149,11 +139,10 @@ export async function siteWaits(items: readonly { seq: number; receivedAt?: stri
   const seqs = [...new Set(items.map((x) => x.seq).filter((s) => Number.isSafeInteger(s)))].slice(0, 200);
   const deadline = Date.now() + WAIT_MS;
   if (!seqs.length || !(await siteWaitLive(deadline))) return out;
-  type Row = { seq: number; state: string; reason: string | null; retry_at: string | null; held: number };
+  type Row = { seq: number; state: string; reason: string | null; retry_at: string | null };
   const chunks: number[][] = [];
   for (let i = 0; i < seqs.length; i += 100) chunks.push(seqs.slice(i, i + 100));
-  const rowsRead = db().then((d) => Promise.all(chunks.map((c) => d.prepare(`SELECT t.seq, t.state, t.reason, t.retry_at, ${CLAIM_HELD} AS held FROM (
-      SELECT q.seq, q.state, q.reason, q.retry_at, r.path FROM sub_queue q CROSS JOIN sub_receipts r ON r.seq = q.seq WHERE q.seq IN (${c.map(() => "?").join(", ")})) t`)
+  const rowsRead = db().then((d) => Promise.all(chunks.map((c) => d.prepare(`SELECT seq, state, reason, retry_at FROM sub_queue WHERE seq IN (${c.map(() => "?").join(", ")})`)
     .bind(...c).all<Row>()))).then((rs) => rs.flatMap((r) => r.results));
   const [q, rows] = await Promise.all([queueView(deadline), inTime(rowsRead, "site wait rows", deadline)]);
   if (!q || !rows) return out;
@@ -161,7 +150,7 @@ export async function siteWaits(items: readonly { seq: number; receivedAt?: stri
   for (const x of items) {
     const r = by.get(x.seq);
     if (!r || r.state !== "queued") continue;
-    const w = siteWaitOf(q[0], q[1], x.seq, ageOf(x.receivedAt, now), holdOf(r.reason, r.retry_at, now) ?? (r.held ? "held" : null));
+    const w = siteWaitOf(q[0], q[1], x.seq, ageOf(x.receivedAt, now), holdOf(r.reason, r.retry_at, now));
     if (w) out.set(x.seq, w);
   }
   return out;
@@ -175,5 +164,5 @@ export async function newestWait(handle: string): Promise<SiteWait | null> {
   const h = handle.toLowerCase(), row = t && Object.hasOwn(t, h) ? t[h] : null;
   if (!row || !q) return null;
   const now = Date.now();
-  return siteWaitOf(q[0], q[1], row[0], ageOf(row[3], now), holdOf(row[1], row[2], now) ?? (row[4] ? "held" : null));
+  return siteWaitOf(q[0], q[1], row[0], ageOf(row[3], now), holdOf(row[1], row[2], now));
 }

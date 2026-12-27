@@ -205,7 +205,7 @@ export default defineConfig({
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
       // The waiting-time line of a file sent through the site ("Received. About N files ahead of yours. Files like this usually get their
-      // final answer (accepted or refused) within A to B hours."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
+      // final answer (accepted or refused) within A to B hours, if nothing holds it back."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
       // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
       // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
       SITE_WAIT_LINE: bindings.text("0"),
