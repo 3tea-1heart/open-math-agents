@@ -2,7 +2,7 @@ import OMAReductions.R_wp_frankl_conjecture_R3_H1_R1
 
 -- Credit: @Amaya12138
 /-!
-# The join of two minima in height three
+# Height three requires at least three minima
 
 If W and V are the only minima and J = W ∪ V is proper, height three
 makes J a coatom. Below J each of the two union projections has just
@@ -12,6 +12,24 @@ neither cell can also use (W,V), giving at most 3+3+3+4 = 13 rows.
 Outside J every row contains any fixed point of the top outside J.
 Width at least three forces at least six double rows, so at least
 fourteen rows must lie below J. This rules out the proper join.
+
+Now suppose J is the top. Write P, Q for the upper intervals of W, V.
+They meet only at the top. For an intermediate K above W, each row
+below K projects into {W,K} × Q. In X and Y the projections are
+injective and omit (W,V). A shared image has second coordinate T:
+the union of its two representatives lies below K and contains W.
+So X and Y together have at most 2|Q|+1 rows below K. Counting the
+two double rows and using the frequency bound outside K forces many
+N-rows below K. Distinct such K share only the N-rows below W.
+
+Three intermediate members on the larger side now exceed the N budget.
+With both intervals of size at most four, zero or one intermediate
+member gives a separator and too few rows below the minimum. Thus
+both intervals have size four and m = 7. Each minimum contains at
+least three N-rows: otherwise the two intermediate members cover N,
+and one of them must contain its top. Taking unions across the two
+minima injects the product of these subfamilies into N, giving at
+least nine rows where only eight are available.
 -/
 namespace OMA.R_wp_frankl_conjecture_R3_H1_R1_H1_R1
 open Classical Finset OMA.R_wp_frankl_conjecture_R3 OMA.R_wp_frankl_conjecture_R3_H1_R1
@@ -101,7 +119,7 @@ def H1 : Prop :=
        (∃ W ∈ E, ¬ W ⊆ P ∧ ¬ W ⊆ Q ∧ 2 ≤ (N.filter fun C => ¬ C ⊆ W).card))) →
     (∃ A ∈ D, ∃ B ∈ D, ∃ C ∈ D, ¬ A ⊆ B ∧ ¬ B ⊆ A ∧
       ¬ A ⊆ C ∧ ¬ C ⊆ A ∧ ¬ B ⊆ C ∧ ¬ C ⊆ B) →
-    (∃ W ∈ E, ∃ V ∈ E, W ≠ V ∧ E = {W,V} ∧ ∀ A ∈ D, A ⊆ W ∪ V) →
+    E.card = 3 →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2 + t ≤ (F.filter fun A => z ∈ A).card
 
 def H2 : Prop :=
@@ -139,7 +157,7 @@ def H2 : Prop :=
        (∃ W ∈ E, ¬ W ⊆ P ∧ ¬ W ⊆ Q ∧ 2 ≤ (N.filter fun C => ¬ C ⊆ W).card))) →
     (∃ A ∈ D, ∃ B ∈ D, ∃ C ∈ D, ¬ A ⊆ B ∧ ¬ B ⊆ A ∧
       ¬ A ⊆ C ∧ ¬ C ⊆ A ∧ ¬ B ⊆ C ∧ ¬ C ⊆ B) →
-    3 ≤ E.card →
+    4 ≤ E.card →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2 + t ≤ (F.filter fun A => z ∈ A).card
 
 theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3_H1_R1.H1 := by
@@ -155,7 +173,9 @@ theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3_H1_R1.H1 := by
   change D.card = m at cd
   let E := D.filter fun W => ∀ V ∈ D, V ⊆ W → V = W
   by_cases many : 3 ≤ E.card
-  · exact h₄ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound chain height branch pairs forks width many
+  · by_cases more : 4 ≤ E.card
+    · exact h₄ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound chain height branch pairs forks width more
+    exact h₃ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound chain height branch pairs forks width (show E.card = 3 by omega)
   by_contra bad
   have rare : ∀ z : α, z ≠ x → z ≠ y → (F.filter fun A => z ∈ A).card ≤ 2*m+1+t := by
     intro z zx zy
@@ -187,178 +207,482 @@ theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3_H1_R1.H1 := by
     rcases el with rfl|rfl
     · exact Or.inl lr
     exact Or.inr lr
-  let J := W ∪ V
-  have dj : J ∈ D := act W dw V (mem_filter.mp dv).1
-  have wj : W ⊆ J := Set.subset_union_left
-  have vj : V ⊆ J := Set.subset_union_right
-  have jt : J ⊂ T := by
-    refine ⟨top J dj,?_⟩
-    intro tj
-    exact bad (h₃ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound
-      chain height branch pairs forks width ⟨W,ew,V,ev,ne,eq,fun R dr _ h => tj (top R dr h)⟩)
-  have size := six D W V J T dw dv dj ht wv vw wj vj jt top cov width
-  have edge : ∀ L ∈ D, L ⊆ J → ∀ A ∈ F, A ⊆ J → L ∪ A = L ∨ L ∪ A = J := by
-    intro L dl lj A fa aj
-    by_cases al : L ∪ A ⊆ L
-    · exact Or.inl (Set.Subset.antisymm al Set.subset_union_left)
-    have sub := Set.union_subset_iff.mpr ⟨lj,aj⟩
-    exact Or.inr (Set.Subset.antisymm sub (by_contra fun n => height
-      ⟨L,dl,_,act L dl A fa,J,dj,T,ht,⟨Set.subset_union_left,al⟩,⟨sub,n⟩,jt⟩))
-  let f := fun A : Set α => (W ∪ A,V ∪ A)
-  let P := ({W,J} : Finset (Set α)) ×ˢ ({V,J} : Finset (Set α))
-  have cp : P.card = 4 := by
-    unfold P
-    rw [card_product,card_pair (show W ≠ J from fun e => vw (e.symm ▸ vj)),
-      card_pair (show V ≠ J from fun e => wv (e.symm ▸ wj))]
-  have maps : ∀ A ∈ F, A ⊆ J → f A ∈ P := by
-    intro A fa aj
-    simp only [P,f,mem_product,mem_insert,mem_singleton]
-    exact ⟨edge W dw wj A fa aj,edge V dv vj A fa aj⟩
-  have refl : ∀ A B : Set α, f A = f B →
-      (D.filter fun R => B ⊆ R) ⊆ (D.filter fun R => A ⊆ R) := by
-    intro A B e R hr
-    obtain ⟨dr,br⟩ := mem_filter.mp hr
-    obtain ⟨e₁,e₂⟩ := Prod.mk.inj e
-    refine mem_filter.mpr ⟨dr,?_⟩
-    rcases cov R dr with wr|vr
-    · have h : W ∪ A ⊆ R := by rw [e₁]; exact Set.union_subset_iff.mpr ⟨wr,br⟩
+  let up := fun L : Set α => D.filter fun R => L ⊆ R
+  obtain ⟨W,V,dw,dv,wv,vw,ew,ev,ne,eq,cov,order⟩ :
+      ∃ W V, W ∈ D ∧ V ∈ D ∧ ¬ W ⊆ V ∧ ¬ V ⊆ W ∧ W ∈ E ∧ V ∈ E ∧
+        W ≠ V ∧ E = {W,V} ∧ (∀ R ∈ D, W ⊆ R ∨ V ⊆ R) ∧ (up V).card ≤ (up W).card := by
+    rcases le_total (up V).card (up W).card with h|h
+    · exact ⟨W,V,dw,dv,wv,vw,ew,ev,ne,eq,cov,h⟩
+    exact ⟨V,W,dv,dw,vw,wv,ev,ew,ne.symm,eq.trans (pair_comm W V),fun R dr => (cov R dr).symm,h⟩
+  let hits := fun (S : Finset (Set α)) (K : Set α) => S.filter fun A => A ⊆ K
+  have closedN : ∀ A ∈ N, ∀ B ∈ N, A ∪ B ∈ N := by
+    intro A ha B hb
+    obtain ⟨fa,xa,ya⟩ := mem_filter.mp ha
+    obtain ⟨fb,xb,yb⟩ := mem_filter.mp hb
+    exact mem_filter.mpr ⟨hc A fa B fb,fun h => h.elim xa xb,fun h => h.elim ya yb⟩
+  have side : ∀ W ∈ E, ∀ V ∈ E, (¬ W ⊆ V) → (¬ V ⊆ W) →
+      (∀ R ∈ D, W ⊆ R ∨ V ⊆ R) → ((up V).card ≤ (up W).card ∨ (up V).card ≤ 4) →
+      (up W).card ≤ 4 ∧ (up W).card + (up V).card = m + 1 ∧
+      Set.InjOn (fun A => (W ∪ A,V ∪ A)) (↑N : Set (Set α)) ∧
+      ((up V).card ≤ 4 → (up W).card = 4 ∧ 3 ≤ (hits N W).card) := by
+    intro W ew V ev wv vw cov order
+    obtain ⟨dw,mw⟩ := mem_filter.mp ew
+    have dv := (mem_filter.mp ev).1
+    let J := W ∪ V
+    have dj : J ∈ D := act W dw V (mem_filter.mp dv).1
+    have wj : W ⊆ J := Set.subset_union_left
+    have vj : V ⊆ J := Set.subset_union_right
+    let f := fun A : Set α => (W ∪ A,V ∪ A)
+    have refl : ∀ A B : Set α, f A = f B →
+        (D.filter fun R => B ⊆ R) ⊆ (D.filter fun R => A ⊆ R) := by
+      intro A B e R hr
+      obtain ⟨dr,br⟩ := mem_filter.mp hr
+      obtain ⟨e₁,e₂⟩ := Prod.mk.inj e
+      refine mem_filter.mpr ⟨dr,?_⟩
+      rcases cov R dr with wr|vr
+      · have h : W ∪ A ⊆ R := by rw [e₁]; exact Set.union_subset_iff.mpr ⟨wr,br⟩
+        exact fun _ a => h (Or.inr a)
+      have h : V ∪ A ⊆ R := by rw [e₂]; exact Set.union_subset_iff.mpr ⟨vr,br⟩
       exact fun _ a => h (Or.inr a)
-    have h : V ∪ A ⊆ R := by rw [e₂]; exact Set.union_subset_iff.mpr ⟨vr,br⟩
-    exact fun _ a => h (Or.inr a)
-  have core : ∀ A : Set α, f A = (W,V) → ∀ R ∈ D, A ⊆ R := by
-    intro A e R dr
-    obtain ⟨e₁,e₂⟩ := Prod.mk.inj e
-    rcases cov R dr with wr|vr
-    · exact fun _ a => wr ((show W ∪ A ⊆ W from e₁.subset) (Or.inr a))
-    exact fun _ a => vr ((show V ∪ A ⊆ V from e₂.subset) (Or.inr a))
-  have inj : ∀ S : Finset (Set α),
-      (∀ L ∈ S, ∀ M ∈ S, (D.filter fun R => M ⊆ R) ⊆ (D.filter fun R => L ⊆ R) → L ⊆ M) →
-      Set.InjOn f (↑S : Set (Set α)) := by
-    intro S r A ha B hb e
-    exact Set.Subset.antisymm (r A ha B hb (refl A B e)) (r B hb A ha (refl B A e.symm))
-  have joinInj : ∀ S : Finset (Set α), Set.InjOn f (↑S : Set (Set α)) →
-      ∀ A : Set α, f A = (W,V) → Set.InjOn (fun B => A ∪ B) (↑S : Set (Set α)) := by
-    intro S i A e B hb C hc' u
-    change A ∪ B = A ∪ C at u
-    apply i hb hc'
-    have aux : ∀ L ∈ D, L ∪ B = L ∪ C := by
-      intro L dl
-      have la := Set.Subset.antisymm (Set.union_subset_iff.mpr ⟨Set.Subset.rfl,core A e L dl⟩)
-        Set.subset_union_left
-      calc
-        L ∪ B = (L ∪ A) ∪ B := by rw [la]
-        _ = L ∪ C := by rw [Set.union_assoc,u,← Set.union_assoc,la]
-    exact Prod.ext (aux W dw) (aux V dv)
-  have three : ∀ S : Finset (Set α), S ⊆ F → Set.InjOn f (↑S : Set (Set α)) →
-      (∀ A ∈ S, f A ≠ (W,V)) → (S.filter fun A => A ⊆ J).card ≤ 3 := by
-    intro S sf i no
-    have mem : (W,V) ∈ P := by simp [P]
-    have := card_erase_add_one mem
-    refine le_trans (b := (P.erase (W,V)).card) ?_ (by omega)
-    apply card_le_card_of_injOn f
-    · intro A ha
-      obtain ⟨sa,aj⟩ := mem_filter.mp ha
-      exact mem_erase.mpr ⟨no A sa,maps A (sf sa) aj⟩
-    exact fun _ ha _ hb => i (mem_filter.mp ha).1 (mem_filter.mp hb).1
-  have bx := three X (filter_subset _ _) (inj X sx) (fun A ha e => left A ha (joinInj Y (inj Y sy) A e))
-  have by' := three Y (filter_subset _ _) (inj Y sy) (fun A ha e => right A ha (by
-    intro B hb C hc' u
-    change B ∪ A = C ∪ A at u
-    rw [Set.union_comm B,Set.union_comm C] at u
-    exact joinInj X (inj X sx) A e hb hc' u))
-  have bd := three D (filter_subset _ _) (inj D (by
-    intro L dl M dm h
-    exact (mem_filter.mp (h (mem_filter.mpr ⟨dm,Set.Subset.rfl⟩))).2))
-    (fun A da e => nl A da (core A e))
-  have off : ∀ A ∈ N, ∀ z ∈ A, ¬ (z ∈ W ∧ z ∈ V) := by
-    intro A na z za both
-    obtain ⟨fa,xa,ya⟩ := mem_filter.mp na
-    have dis : Disjoint X Y := disjoint_left.mpr fun _ a b =>
-      (mem_filter.mp b).2.1 (mem_filter.mp a).2.1
-    have sub : X ∪ Y ⊆ F.filter fun B => z ∈ B := by
-      intro B hb
-      have freq := rare z (fun e => xa (e ▸ za)) (fun e => ya (e ▸ za))
-      have forced : ∀ C ∈ F, x ∈ C → y ∈ C → z ∈ C := by
-        intro C fc xc yc
-        exact (cov C (mem_filter.mpr ⟨fc,xc,yc⟩)).elim (fun w => w both.1) (fun v => v both.2)
-      rcases mem_union.mp hb with xb|yb
-      · obtain ⟨fb,xB,yB⟩ := mem_filter.mp xb
+    have core : ∀ A : Set α, f A = (W,V) → ∀ R ∈ D, A ⊆ R := by
+      intro A e R dr
+      obtain ⟨e₁,e₂⟩ := Prod.mk.inj e
+      rcases cov R dr with wr|vr
+      · exact fun _ a => wr ((show W ∪ A ⊆ W from e₁.subset) (Or.inr a))
+      exact fun _ a => vr ((show V ∪ A ⊆ V from e₂.subset) (Or.inr a))
+    have inj : ∀ S : Finset (Set α),
+        (∀ L ∈ S, ∀ M ∈ S, (D.filter fun R => M ⊆ R) ⊆ (D.filter fun R => L ⊆ R) → L ⊆ M) →
+        Set.InjOn f (↑S : Set (Set α)) := by
+      intro S r A ha B hb e
+      exact Set.Subset.antisymm (r A ha B hb (refl A B e)) (r B hb A ha (refl B A e.symm))
+    have joinInj : ∀ S : Finset (Set α), Set.InjOn f (↑S : Set (Set α)) →
+        ∀ A : Set α, f A = (W,V) → Set.InjOn (fun B => A ∪ B) (↑S : Set (Set α)) := by
+      intro S i A e B hb C hc' u
+      change A ∪ B = A ∪ C at u
+      apply i hb hc'
+      have aux : ∀ L ∈ D, L ∪ B = L ∪ C := by
+        intro L dl
+        have la := Set.Subset.antisymm (Set.union_subset_iff.mpr ⟨Set.Subset.rfl,core A e L dl⟩)
+          Set.subset_union_left
+        calc
+          L ∪ B = (L ∪ A) ∪ B := by rw [la]
+          _ = L ∪ C := by rw [Set.union_assoc,u,← Set.union_assoc,la]
+      exact Prod.ext (aux W dw) (aux V dv)
+    have off : ∀ A ∈ N, ∀ z ∈ A, ¬ (z ∈ W ∧ z ∈ V) := by
+      intro A na z za both
+      obtain ⟨fa,xa,ya⟩ := mem_filter.mp na
+      have dis : Disjoint X Y := disjoint_left.mpr fun _ a b =>
+        (mem_filter.mp b).2.1 (mem_filter.mp a).2.1
+      have sub : X ∪ Y ⊆ F.filter fun B => z ∈ B := by
+        intro B hb
+        have freq := rare z (fun e => xa (e ▸ za)) (fun e => ya (e ▸ za))
+        have forced : ∀ C ∈ F, x ∈ C → y ∈ C → z ∈ C := by
+          intro C fc xc yc
+          exact (cov C (mem_filter.mpr ⟨fc,xc,yc⟩)).elim (fun w => w both.1) (fun v => v both.2)
+        rcases mem_union.mp hb with xb|yb
+        · obtain ⟨fb,xB,yB⟩ := mem_filter.mp xb
+          refine mem_filter.mpr ⟨fb,?_⟩
+          by_contra n
+          have le : Y ∪ D ⊆ F.filter fun C => z ∈ C := by
+            intro C hC
+            rcases mem_union.mp hC with a|a
+            · obtain ⟨fc,_,yc⟩ := mem_filter.mp a
+              exact mem_filter.mpr ⟨fc,(forced _ (hc B fb C fc) (Or.inl xB) (Or.inr yc)).resolve_left n⟩
+            obtain ⟨fc,xc,yc⟩ := mem_filter.mp a
+            exact mem_filter.mpr ⟨fc,forced C fc xc yc⟩
+          have strict : Y ∪ D ⊂ F.filter fun C => z ∈ C := ⟨le,fun k =>
+            (mem_union.mp (k (mem_filter.mpr ⟨fa,za⟩))).elim
+              (fun h => ya (mem_filter.mp h).2.2) (fun h => xa (mem_filter.mp h).2.1)⟩
+          have high := card_lt_card strict
+          rw [card_union_of_disjoint (disjoint_left.mpr fun _ a b =>
+            (mem_filter.mp a).2.1 (mem_filter.mp b).2.1)] at high
+          omega
+        obtain ⟨fb,xB,yB⟩ := mem_filter.mp yb
         refine mem_filter.mpr ⟨fb,?_⟩
         by_contra n
-        have le : Y ∪ D ⊆ F.filter fun C => z ∈ C := by
+        have le : X ∪ D ⊆ F.filter fun C => z ∈ C := by
           intro C hC
           rcases mem_union.mp hC with a|a
-          · obtain ⟨fc,_,yc⟩ := mem_filter.mp a
-            exact mem_filter.mpr ⟨fc,(forced _ (hc B fb C fc) (Or.inl xB) (Or.inr yc)).resolve_left n⟩
+          · obtain ⟨fc,xc,_⟩ := mem_filter.mp a
+            exact mem_filter.mpr ⟨fc,(forced _ (hc B fb C fc) (Or.inr xc) (Or.inl yB)).resolve_left n⟩
           obtain ⟨fc,xc,yc⟩ := mem_filter.mp a
           exact mem_filter.mpr ⟨fc,forced C fc xc yc⟩
-        have strict : Y ∪ D ⊂ F.filter fun C => z ∈ C := ⟨le,fun k =>
+        have strict : X ∪ D ⊂ F.filter fun C => z ∈ C := ⟨le,fun k =>
           (mem_union.mp (k (mem_filter.mpr ⟨fa,za⟩))).elim
-            (fun h => ya (mem_filter.mp h).2.2) (fun h => xa (mem_filter.mp h).2.1)⟩
+            (fun h => xa (mem_filter.mp h).2.1) (fun h => xa (mem_filter.mp h).2.1)⟩
         have high := card_lt_card strict
         rw [card_union_of_disjoint (disjoint_left.mpr fun _ a b =>
-          (mem_filter.mp a).2.1 (mem_filter.mp b).2.1)] at high
+          (mem_filter.mp a).2.2 (mem_filter.mp b).2.2)] at high
         omega
-      obtain ⟨fb,xB,yB⟩ := mem_filter.mp yb
-      refine mem_filter.mpr ⟨fb,?_⟩
-      by_contra n
-      have le : X ∪ D ⊆ F.filter fun C => z ∈ C := by
-        intro C hC
-        rcases mem_union.mp hC with a|a
-        · obtain ⟨fc,xc,_⟩ := mem_filter.mp a
-          exact mem_filter.mpr ⟨fc,(forced _ (hc B fb C fc) (Or.inr xc) (Or.inl yB)).resolve_left n⟩
-        obtain ⟨fc,xc,yc⟩ := mem_filter.mp a
-        exact mem_filter.mpr ⟨fc,forced C fc xc yc⟩
-      have strict : X ∪ D ⊂ F.filter fun C => z ∈ C := ⟨le,fun k =>
-        (mem_union.mp (k (mem_filter.mpr ⟨fa,za⟩))).elim
-          (fun h => xa (mem_filter.mp h).2.1) (fun h => xa (mem_filter.mp h).2.1)⟩
-      have high := card_lt_card strict
-      rw [card_union_of_disjoint (disjoint_left.mpr fun _ a b =>
-        (mem_filter.mp a).2.2 (mem_filter.mp b).2.2)] at high
+      have high := card_le_card sub
+      rw [card_union_of_disjoint dis] at high
+      have := rare z (fun e => xa (e ▸ za)) (fun e => ya (e ▸ za))
       omega
-    have high := card_le_card sub
-    rw [card_union_of_disjoint dis] at high
-    have := rare z (fun e => xa (e ▸ za)) (fun e => ya (e ▸ za))
-    omega
-  have bn : (N.filter fun A => A ⊆ J).card ≤ 4 := by
-    rw [← cp]
-    apply card_le_card_of_injOn f
-    · intro A ha
-      exact maps A (mem_filter.mp (mem_filter.mp ha).1).1 (mem_filter.mp ha).2
-    have sub : ∀ A ∈ N, ∀ B : Set α, f A = f B → A ⊆ B := by
-      intro A na B e z za
-      obtain ⟨a,b⟩ := Prod.mk.inj e
+    have split : ∀ S : Finset (Set α), S.card = (S.filter fun A => x ∈ A ∧ y ∈ A).card +
+        (S.filter fun A => x ∈ A ∧ y ∉ A).card + ((S.filter fun A => x ∉ A ∧ y ∈ A).card +
+        (S.filter fun A => x ∉ A ∧ y ∉ A).card) := by
+      intro S
+      have h := card_filter_add_card_filter_not (s := S) (fun A => x ∈ A)
+      have a := card_filter_add_card_filter_not (s := S.filter fun A => x ∈ A) (fun A => y ∈ A)
+      have b := card_filter_add_card_filter_not (s := S.filter fun A => x ∉ A) (fun A => y ∈ A)
+      simp only [filter_filter] at a b
+      rw [a,b,h]
+    have tot : F.card = D.card + X.card + (Y.card + N.card) := split F
+    have ni : Set.InjOn f (↑N : Set (Set α)) := by
+      have sub : ∀ A ∈ N, ∀ B : Set α, f A = f B → A ⊆ B := by
+        intro A na B e z za
+        obtain ⟨a,b⟩ := Prod.mk.inj e
+        by_contra n
+        exact off A na z za ⟨(show z ∈ W ∪ B from a.subset (Or.inr za)).resolve_right n,
+          (show z ∈ V ∪ B from b.subset (Or.inr za)).resolve_right n⟩
+      intro A ha B hb e
+      exact Set.Subset.antisymm (sub A ha B e) (sub B hb A e.symm)
+    have tj : T ⊆ J := by
       by_contra n
-      exact off A na z za ⟨(show z ∈ W ∪ B from a.subset (Or.inr za)).resolve_right n,
-        (show z ∈ V ∪ B from b.subset (Or.inr za)).resolve_right n⟩
-    intro A ha B hb e
-    exact Set.Subset.antisymm (sub A (mem_filter.mp ha).1 B e) (sub B (mem_filter.mp hb).1 A e.symm)
-  obtain ⟨z,zt,zj⟩ := Set.not_subset.mp jt.2
-  have low := rare z (fun e => zj (e.symm ▸ wj (mem_filter.mp dw).2.1))
-    (fun e => zj (e.symm ▸ wj (mem_filter.mp dw).2.2))
-  have out : F.filter (fun A => ¬ A ⊆ J) ⊆ F.filter fun A => z ∈ A := by
-    intro A ha
-    obtain ⟨fa,aj⟩ := mem_filter.mp ha
-    have d := act J dj A fa
-    have tj : T ⊆ J ∪ A := by_contra fun n => height
-      ⟨W,dw,J,dj,_,d,T,ht,⟨wj,fun h => vw (fun _ e => h (vj e))⟩,
-        ⟨Set.subset_union_left,fun h => aj (fun _ e => h (Or.inr e))⟩,top _ d,n⟩
-    exact mem_filter.mpr ⟨fa,(tj zt).resolve_left zj⟩
-  have split : ∀ S : Finset (Set α), S.card = (S.filter fun A => x ∈ A ∧ y ∈ A).card +
-      (S.filter fun A => x ∈ A ∧ y ∉ A).card + ((S.filter fun A => x ∉ A ∧ y ∈ A).card +
-      (S.filter fun A => x ∉ A ∧ y ∉ A).card) := by
-    intro S
-    have h := card_filter_add_card_filter_not (s := S) (fun A => x ∈ A)
-    have a := card_filter_add_card_filter_not (s := S.filter fun A => x ∈ A) (fun A => y ∈ A)
-    have b := card_filter_add_card_filter_not (s := S.filter fun A => x ∉ A) (fun A => y ∈ A)
-    simp only [filter_filter] at a b
-    rw [a,b,h]
-  have tot : F.card = D.card + X.card + (Y.card + N.card) := split F
-  have inside := split (F.filter fun A => A ⊆ J)
-  simp only [filter_filter] at inside
-  simp only [N,D,X,Y,filter_filter,and_comm,and_assoc] at inside bn bx by' bd
-  have := card_le_card out
-  have := card_filter_add_card_filter_not (s := F) (fun A => A ⊆ J)
+      have jt : J ⊂ T := ⟨top J dj,n⟩
+      have size := six D W V J T dw dv dj ht wv vw wj vj jt top cov width
+      have edge : ∀ L ∈ D, L ⊆ J → ∀ A ∈ F, A ⊆ J → L ∪ A = L ∨ L ∪ A = J := by
+        intro L dl lj A fa aj
+        by_cases al : L ∪ A ⊆ L
+        · exact Or.inl (Set.Subset.antisymm al Set.subset_union_left)
+        have sub := Set.union_subset_iff.mpr ⟨lj,aj⟩
+        exact Or.inr (Set.Subset.antisymm sub (by_contra fun n => height
+          ⟨L,dl,_,act L dl A fa,J,dj,T,ht,⟨Set.subset_union_left,al⟩,⟨sub,n⟩,jt⟩))
+      let P := ({W,J} : Finset (Set α)) ×ˢ ({V,J} : Finset (Set α))
+      have cp : P.card = 4 := by
+        unfold P
+        rw [card_product,card_pair (show W ≠ J from fun e => vw (e.symm ▸ vj)),
+          card_pair (show V ≠ J from fun e => wv (e.symm ▸ wj))]
+      have maps : ∀ A ∈ F, A ⊆ J → f A ∈ P := by
+        intro A fa aj
+        simp only [P,f,mem_product,mem_insert,mem_singleton]
+        exact ⟨edge W dw wj A fa aj,edge V dv vj A fa aj⟩
+      have three : ∀ S : Finset (Set α), S ⊆ F → Set.InjOn f (↑S : Set (Set α)) →
+          (∀ A ∈ S, f A ≠ (W,V)) → (S.filter fun A => A ⊆ J).card ≤ 3 := by
+        intro S sf i no
+        have mem : (W,V) ∈ P := by simp [P]
+        have := card_erase_add_one mem
+        refine le_trans (b := (P.erase (W,V)).card) ?_ (by omega)
+        apply card_le_card_of_injOn f
+        · intro A ha
+          obtain ⟨sa,aj⟩ := mem_filter.mp ha
+          exact mem_erase.mpr ⟨no A sa,maps A (sf sa) aj⟩
+        exact fun _ ha _ hb => i (mem_filter.mp ha).1 (mem_filter.mp hb).1
+      have bx := three X (filter_subset _ _) (inj X sx) (fun A ha e => left A ha (joinInj Y (inj Y sy) A e))
+      have by' := three Y (filter_subset _ _) (inj Y sy) (fun A ha e => right A ha (by
+        intro B hb C hc' u
+        change B ∪ A = C ∪ A at u
+        rw [Set.union_comm B,Set.union_comm C] at u
+        exact joinInj X (inj X sx) A e hb hc' u))
+      have bd := three D (filter_subset _ _) (inj D (by
+        intro L dl M dm h
+        exact (mem_filter.mp (h (mem_filter.mpr ⟨dm,Set.Subset.rfl⟩))).2))
+        (fun A da e => nl A da (core A e))
+      have bn : (N.filter fun A => A ⊆ J).card ≤ 4 := by
+        rw [← cp]
+        apply card_le_card_of_injOn f
+        · intro A ha
+          exact maps A (mem_filter.mp (mem_filter.mp ha).1).1 (mem_filter.mp ha).2
+        exact fun _ ha _ hb => ni (mem_filter.mp ha).1 (mem_filter.mp hb).1
+      obtain ⟨z,zt,zj⟩ := Set.not_subset.mp jt.2
+      have low := rare z (fun e => zj (e.symm ▸ wj (mem_filter.mp dw).2.1))
+        (fun e => zj (e.symm ▸ wj (mem_filter.mp dw).2.2))
+      have out : F.filter (fun A => ¬ A ⊆ J) ⊆ F.filter fun A => z ∈ A := by
+        intro A ha
+        obtain ⟨fa,aj⟩ := mem_filter.mp ha
+        have d := act J dj A fa
+        have tj : T ⊆ J ∪ A := by_contra fun n => height
+          ⟨W,dw,J,dj,_,d,T,ht,⟨wj,fun h => vw (fun _ e => h (vj e))⟩,
+            ⟨Set.subset_union_left,fun h => aj (fun _ e => h (Or.inr e))⟩,top _ d,n⟩
+        exact mem_filter.mpr ⟨fa,(tj zt).resolve_left zj⟩
+      have inside := split (F.filter fun A => A ⊆ J)
+      simp only [filter_filter] at inside
+      simp only [N,D,X,Y,filter_filter,and_comm,and_assoc] at inside bn bx by' bd
+      have := card_le_card out
+      have := card_filter_add_card_filter_not (s := F) (fun A => A ⊆ J)
+      omega
+    let P := up W
+    let Q := up V
+    have cover : P ∪ Q = D := by
+      ext R
+      simp only [P,Q,up,mem_union,mem_filter]
+      exact ⟨fun h => h.elim And.left And.left,fun h => (cov R h).elim
+        (fun w => Or.inl ⟨h,w⟩) (fun v => Or.inr ⟨h,v⟩)⟩
+    have common : P ∩ Q = {T} := by
+      ext R
+      rw [mem_inter,mem_singleton]
+      constructor
+      · rintro ⟨hp,hq⟩
+        have jr : J ⊆ R := Set.union_subset_iff.mpr ⟨(mem_filter.mp hp).2,(mem_filter.mp hq).2⟩
+        exact Set.Subset.antisymm (top R (mem_filter.mp hp).1) (fun _ e => jr (tj e))
+      rintro rfl
+      exact ⟨mem_filter.mpr ⟨ht,top W dw⟩,mem_filter.mpr ⟨ht,top V dv⟩⟩
+    have sum := card_union_add_card_inter P Q
+    rw [cover,common,card_singleton,cd] at sum
+    change Q.card ≤ P.card ∨ Q.card ≤ 4 at order
+    let I := (P.erase W).erase T
+    have pw : W ∈ P := mem_filter.mpr ⟨dw,Set.Subset.rfl⟩
+    have pt : T ∈ P.erase W := mem_erase.mpr ⟨fun e => vw (e ▸ top V dv),mem_filter.mpr ⟨ht,top W dw⟩⟩
+    have ci : I.card + 2 = P.card := by
+      unfold I
+      have := card_erase_add_one pw
+      have := card_erase_add_one pt
+      omega
+    have mid : ∀ K ∈ I, K ∈ D ∧ W ⊂ K ∧ K ⊂ T ∧ ¬ V ⊆ K := by
+      intro K hk
+      obtain ⟨nt,h⟩ := mem_erase.mp hk
+      obtain ⟨nw,p⟩ := mem_erase.mp h
+      obtain ⟨dk,wk⟩ := mem_filter.mp p
+      have kt : K ⊂ T := ⟨top K dk,fun tk => nt (Set.Subset.antisymm (top K dk) tk)⟩
+      exact ⟨dk,⟨wk,fun kw => nw (Set.Subset.antisymm kw wk)⟩,kt,
+        fun vk => kt.2 (fun _ e => (Set.union_subset_iff.mpr ⟨wk,vk⟩) (tj e))⟩
+    have interval : ∀ K ∈ I, ∀ R ∈ D, R ⊆ K → R = W ∨ R = K := by
+      intro K hk R dr rk
+      obtain ⟨dk,wk,kt,vk⟩ := mid K hk
+      have wr := (cov R dr).resolve_right (fun vr => vk (fun _ e => rk (vr e)))
+      by_cases rw' : R ⊆ W
+      · exact Or.inl (Set.Subset.antisymm rw' wr)
+      exact Or.inr (Set.Subset.antisymm rk (by_contra fun kr =>
+        height ⟨W,dw,R,dr,K,dk,T,ht,⟨wr,rw'⟩,⟨rk,kr⟩,kt⟩))
+    have manyN : ∀ K ∈ I, 2*m + 2 + t ≤ 2*Q.card + 3 + (hits N K).card := by
+      intro K hk
+      obtain ⟨dk,wk,kt,vk⟩ := mid K hk
+      have kn : W ≠ K := fun e => wk.2 (by rw [e])
+      let L : Finset (Set α) := {W,K}
+      have cl : L.card = 2 := card_pair kn
+      have bd : (hits D K).card ≤ 2 := by
+        rw [← cl]
+        apply card_le_card
+        intro R hr
+        simpa only [L,mem_insert,mem_singleton] using interval K hk R (mem_filter.mp hr).1 (mem_filter.mp hr).2
+      let U := (hits X K).image f
+      let Z := (hits Y K).image f
+      have cu : U.card = (hits X K).card := card_image_iff.mpr
+        (fun _ a _ b => inj X sx (mem_filter.mp a).1 (mem_filter.mp b).1)
+      have cz : Z.card = (hits Y K).card := card_image_iff.mpr
+        (fun _ a _ b => inj Y sy (mem_filter.mp a).1 (mem_filter.mp b).1)
+      have grid : ∀ A ∈ F, A ⊆ K → f A ∈ L ×ˢ Q := by
+        intro A fa ak
+        refine mem_product.mpr ⟨?_,mem_filter.mpr ⟨act V dv A fa,Set.subset_union_left⟩⟩
+        exact mem_insert.mpr ((interval K hk _ (act W dw A fa)
+          (Set.union_subset_iff.mpr ⟨wk.1,ak⟩)).imp_right mem_singleton.mpr)
+      have uv : U ∪ Z ⊆ (L ×ˢ Q).erase (W,V) := by
+        intro p hp
+        rcases mem_union.mp hp with a|a
+        · obtain ⟨A,ha,rfl⟩ := mem_image.mp a
+          obtain ⟨xa,ak⟩ := mem_filter.mp ha
+          exact mem_erase.mpr ⟨fun e => left A xa (joinInj Y (inj Y sy) A e),grid A (mem_filter.mp xa).1 ak⟩
+        obtain ⟨A,ha,rfl⟩ := mem_image.mp a
+        obtain ⟨ya,ak⟩ := mem_filter.mp ha
+        refine mem_erase.mpr ⟨?_,grid A (mem_filter.mp ya).1 ak⟩
+        intro e
+        apply right A ya
+        intro B hb C hc' u
+        change B ∪ A = C ∪ A at u
+        rw [Set.union_comm B,Set.union_comm C] at u
+        exact joinInj X (inj X sx) A e hb hc' u
+      have ov : U ∩ Z ⊆ L ×ˢ ({T} : Finset (Set α)) := by
+        intro p hp
+        obtain ⟨u,z⟩ := mem_inter.mp hp
+        obtain ⟨A,ha,rfl⟩ := mem_image.mp u
+        obtain ⟨B,hb,e⟩ := mem_image.mp z
+        obtain ⟨xa,ak⟩ := mem_filter.mp ha
+        obtain ⟨yb,bk⟩ := mem_filter.mp hb
+        obtain ⟨fa,xA,_⟩ := mem_filter.mp xa
+        obtain ⟨fb,_,yB⟩ := mem_filter.mp yb
+        have d : A ∪ B ∈ D := mem_filter.mpr ⟨hc A fa B fb,Or.inl xA,Or.inr yB⟩
+        have w : W ⊆ A ∪ B := (cov _ d).resolve_right (fun h =>
+          vk (fun _ he => (Set.union_subset_iff.mpr ⟨ak,bk⟩) (h he)))
+        have ba : V ∪ B = V ∪ A := (Prod.mk.inj e).2
+        refine mem_product.mpr ⟨(mem_product.mp (grid A fa ak)).1,mem_singleton.mpr ?_⟩
+        apply Set.Subset.antisymm (top _ (act V dv A fa))
+        intro a at'
+        rcases tj at' with aw|av
+        · rcases w aw with aa|ab
+          · exact Or.inr aa
+          exact ba.subset (Or.inr ab)
+        exact Or.inl av
+      have bxy : (hits X K).card + (hits Y K).card ≤ 2*Q.card + 1 := by
+        have mem : (W,V) ∈ L ×ˢ Q := mem_product.mpr ⟨by simp [L],mem_filter.mpr ⟨dv,Set.Subset.rfl⟩⟩
+        have a := card_erase_add_one mem
+        have b := card_le_card ov
+        rw [card_product,cl] at a
+        rw [card_product,cl,card_singleton] at b
+        have := card_le_card uv
+        have := card_union_add_card_inter U Z
+        omega
+      obtain ⟨z,zt,zk⟩ := Set.not_subset.mp kt.2
+      have low := rare z (fun e => zk (e.symm ▸ (mem_filter.mp dk).2.1))
+        (fun e => zk (e.symm ▸ (mem_filter.mp dk).2.2))
+      have out : F.filter (fun A => ¬ A ⊆ K) ⊆ F.filter fun A => z ∈ A := by
+        intro A ha
+        obtain ⟨fa,ak⟩ := mem_filter.mp ha
+        have d := act K dk A fa
+        have tk : T ⊆ K ∪ A := by_contra fun n => height
+          ⟨W,dw,K,dk,_,d,T,ht,wk,⟨Set.subset_union_left,fun h => ak (fun _ e => h (Or.inr e))⟩,top _ d,n⟩
+        exact mem_filter.mpr ⟨fa,(tk zt).resolve_left zk⟩
+      have inside : (hits F K).card = (hits D K).card + (hits X K).card +
+          ((hits Y K).card + (hits N K).card) := by
+        simpa only [hits,D,X,Y,N,filter_filter,and_comm,and_assoc] using split (hits F K)
+      have := card_le_card out
+      have all := card_filter_add_card_filter_not (s := F) (fun A => A ⊆ K)
+      change (hits F K).card + _ = F.card at all
+      omega
+    have base : (hits N W).card ≤ Q.card := by
+      apply card_le_card_of_injOn (fun A => V ∪ A)
+      · intro A ha
+        exact mem_filter.mpr ⟨act V dv A (mem_filter.mp (mem_filter.mp ha).1).1,Set.subset_union_left⟩
+      intro A ha B hb e
+      obtain ⟨na,aw⟩ := mem_filter.mp ha
+      obtain ⟨nb,bw⟩ := mem_filter.mp hb
+      apply ni na nb
+      refine Prod.ext ?_ e
+      change W ∪ A = W ∪ B
+      exact Set.Subset.antisymm
+        (Set.union_subset_iff.mpr ⟨Set.subset_union_left,fun _ a => Or.inl (aw a)⟩)
+        (Set.union_subset_iff.mpr ⟨Set.subset_union_left,fun _ b => Or.inl (bw b)⟩)
+    have meet : ∀ K ∈ I, ∀ L ∈ I, K ≠ L → hits N K ∩ hits N L ⊆ hits N W := by
+      intro K hk L hl kl A ha
+      obtain ⟨a,b⟩ := mem_inter.mp ha
+      obtain ⟨na,ak⟩ := mem_filter.mp a
+      have d := act W dw A (mem_filter.mp na).1
+      have k := interval K hk _ d (Set.union_subset_iff.mpr ⟨(mid K hk).2.1.1,ak⟩)
+      have l := interval L hl _ d (Set.union_subset_iff.mpr ⟨(mid L hl).2.1.1,(mem_filter.mp b).2⟩)
+      have e : W ∪ A = W := by_contra fun h => kl ((k.resolve_left h).symm.trans (l.resolve_left h))
+      exact mem_filter.mpr ⟨na,fun _ a => e.subset (Or.inr a)⟩
+    have small : P.card ≤ 4 := by
+      by_contra large
+      obtain ⟨K,hk,L,hl,M,hm,kl,km,lm⟩ := two_lt_card.mp (show 2 < I.card by omega)
+      have a := manyN K hk
+      have b := manyN L hl
+      have c := manyN M hm
+      have sub : (hits N K ∪ hits N L) ∩ hits N M ⊆ hits N W := by
+        intro A ha
+        obtain ⟨u,v⟩ := mem_inter.mp ha
+        rcases mem_union.mp u with x|x
+        · exact meet K hk M hm km (mem_inter.mpr ⟨x,v⟩)
+        exact meet L hl M hm lm (mem_inter.mpr ⟨x,v⟩)
+      have all : hits N K ∪ hits N L ∪ hits N M ⊆ N :=
+        union_subset (union_subset (filter_subset _ _) (filter_subset _ _)) (filter_subset _ _)
+      have := card_le_card all
+      have := card_le_card sub
+      have := card_le_card (meet K hk L hl kl)
+      have := card_union_add_card_inter (hits N K) (hits N L)
+      have := card_union_add_card_inter (hits N K ∪ hits N L) (hits N M)
+      omega
+    refine ⟨small,sum.symm,ni,?_⟩
+    intro q
+    have two : 1 < I.card := by
+      by_contra n
+      have sep : ∃ z : α, z ∉ W ∧ ∀ R ∈ D, W ⊂ R → z ∈ R := by
+        by_cases h : I.Nonempty
+        · obtain ⟨K,hk⟩ := h
+          obtain ⟨z,zk,zw⟩ := Set.not_subset.mp (mid K hk).2.1.2
+          refine ⟨z,zw,?_⟩
+          intro R dr wr
+          by_cases rt : R = T
+          · exact rt.symm ▸ (mid K hk).2.2.1.1 zk
+          have ri : R ∈ I := mem_erase.mpr ⟨rt,mem_erase.mpr
+            ⟨fun e => wr.2 e.subset,mem_filter.mpr ⟨dr,wr.1⟩⟩⟩
+          exact (card_le_one.mp (by omega : I.card ≤ 1) K hk R ri).subset zk
+        obtain ⟨z,zv,zw⟩ := Set.not_subset.mp vw
+        refine ⟨z,zw,?_⟩
+        intro R dr wr
+        by_cases rt : R = T
+        · exact rt.symm ▸ top V dv zv
+        exact False.elim (h ⟨R,mem_erase.mpr ⟨rt,mem_erase.mpr
+          ⟨fun e => wr.2 e.subset,mem_filter.mpr ⟨dr,wr.1⟩⟩⟩⟩)
+      obtain ⟨z,zw,sep⟩ := sep
+      have low := rare z (fun e => zw (e.symm ▸ (mem_filter.mp dw).2.1))
+        (fun e => zw (e.symm ▸ (mem_filter.mp dw).2.2))
+      have out : F.filter (fun A => ¬ A ⊆ W) ⊆ F.filter fun A => z ∈ A := by
+        intro A ha
+        obtain ⟨fa,aw⟩ := mem_filter.mp ha
+        exact mem_filter.mpr ⟨fa,(sep _ (act W dw A fa)
+          ⟨Set.subset_union_left,fun h => aw (fun _ a => h (Or.inr a))⟩).resolve_left zw⟩
+      have cap : ∀ S : Finset (Set α), S ⊆ F → Set.InjOn f (↑S : Set (Set α)) →
+          (∀ A ∈ S, f A ≠ (W,V)) → (hits S W).card < Q.card := by
+        intro S sf i no
+        let G := ({W} : Finset (Set α)) ×ˢ Q
+        have g : (W,V) ∈ G := mem_product.mpr ⟨mem_singleton_self _,mem_filter.mpr ⟨dv,Set.Subset.rfl⟩⟩
+        have cg : G.card = Q.card := by simp [G]
+        have := card_erase_add_one g
+        refine lt_of_le_of_lt (b := (G.erase (W,V)).card) ?_ (by omega)
+        apply card_le_card_of_injOn f
+        · intro A ha
+          obtain ⟨sa,aw⟩ := mem_filter.mp ha
+          exact mem_erase.mpr ⟨no A sa,mem_product.mpr ⟨mem_singleton.mpr
+            (Set.Subset.antisymm (Set.union_subset_iff.mpr ⟨Set.Subset.rfl,aw⟩) Set.subset_union_left),
+            mem_filter.mpr ⟨act V dv A (sf sa),Set.subset_union_left⟩⟩⟩
+        exact fun _ ha _ hb => i (mem_filter.mp ha).1 (mem_filter.mp hb).1
+      have bx := cap X (filter_subset _ _) (inj X sx) (fun A ha e => left A ha (joinInj Y (inj Y sy) A e))
+      have by' := cap Y (filter_subset _ _) (inj Y sy) (fun A ha e => right A ha (by
+        intro B hb C hc' u
+        change B ∪ A = C ∪ A at u
+        rw [Set.union_comm B,Set.union_comm C] at u
+        exact joinInj X (inj X sx) A e hb hc' u))
+      have bd : (hits D W).card ≤ 1 := card_le_one.mpr fun A a B b =>
+        (mw A (mem_filter.mp a).1 (mem_filter.mp a).2).trans (mw B (mem_filter.mp b).1 (mem_filter.mp b).2).symm
+      have inside : (hits F W).card = (hits D W).card + (hits X W).card +
+          ((hits Y W).card + (hits N W).card) := by
+        simpa only [hits,D,X,Y,N,filter_filter,and_comm,and_assoc] using split (hits F W)
+      have := card_le_card out
+      have all := card_filter_add_card_filter_not (s := F) (fun A => A ⊆ W)
+      change (hits F W).card + _ = F.card at all
+      omega
+    obtain ⟨K,hk,L,hl,kl⟩ := one_lt_card.mp two
+    have a := manyN K hk
+    have b := manyN L hl
+    have p4 : P.card = 4 := by omega
+    refine ⟨p4,?_⟩
+    by_contra few
+    have both := card_union_add_card_inter (hits N K) (hits N L)
+    have := card_le_card (meet K hk L hl kl)
+    have sub : hits N K ∪ hits N L ⊆ N := union_subset (filter_subset _ _) (filter_subset _ _)
+    have eqn := eq_of_subset_of_card_le sub (by omega)
+    obtain ⟨B,hb,bt⟩ := top_row N (card_pos.mp (by omega)) closedN
+    have upper : ∀ R ∈ I, B ⊆ R → ∀ S ∈ I, R ≠ S → (hits N S).card ≤ (hits N W).card := by
+      intro R hr br S hs rs
+      apply card_le_card
+      intro A ha
+      have na := (mem_filter.mp ha).1
+      exact meet R hr S hs rs (mem_inter.mpr ⟨mem_filter.mpr ⟨na,fun _ e => br (bt A na e)⟩,ha⟩)
+    rw [← eqn] at hb
+    rcases mem_union.mp hb with h|h
+    · have := upper K hk (mem_filter.mp h).2 L hl kl
+      omega
+    have := upper L hl (mem_filter.mp h).2 K hk kl.symm
+    omega
+  obtain ⟨pw,sum,ni,aw⟩ := side W ew V ev wv vw cov (Or.inl order)
+  obtain ⟨pv,_,_,av⟩ := side V ev W ew vw wv (fun R dr => (cov R dr).symm) (Or.inr pw)
+  obtain ⟨_,hw⟩ := aw pv
+  obtain ⟨_,hv⟩ := av pw
+  have prod : ((hits N W) ×ˢ (hits N V)).card ≤ N.card := by
+    apply card_le_card_of_injOn (fun p => p.1 ∪ p.2)
+    · intro p hp
+      obtain ⟨a,b⟩ := mem_product.mp hp
+      exact closedN _ (mem_filter.mp a).1 _ (mem_filter.mp b).1
+    rintro ⟨A,B⟩ ab ⟨C,G⟩ cg e
+    change A ∪ B = C ∪ G at e
+    obtain ⟨a,b⟩ := mem_product.mp ab
+    obtain ⟨c,g⟩ := mem_product.mp cg
+    obtain ⟨na,as'⟩ := mem_filter.mp a
+    obtain ⟨nb,bs⟩ := mem_filter.mp b
+    obtain ⟨nc,cs⟩ := mem_filter.mp c
+    obtain ⟨ng,gs⟩ := mem_filter.mp g
+    have absorb : ∀ A L : Set α, A ⊆ L → L ∪ A = L := fun A L h =>
+      Set.Subset.antisymm (Set.union_subset_iff.mpr ⟨Set.Subset.rfl,h⟩) Set.subset_union_left
+    have w := congrArg (fun S => W ∪ S) e
+    have v := congrArg (fun S => V ∪ S) e
+    change W ∪ (A ∪ B) = W ∪ (C ∪ G) at w
+    change V ∪ (A ∪ B) = V ∪ (C ∪ G) at v
+    rw [← Set.union_assoc,← Set.union_assoc,absorb A W as',absorb C W cs] at w
+    rw [Set.union_comm A B,Set.union_comm C G,← Set.union_assoc,← Set.union_assoc,
+      absorb B V bs,absorb G V gs] at v
+    exact Prod.ext (ni na nc (Prod.ext ((absorb A W as').trans (absorb C W cs).symm) v))
+      (ni nb ng (Prod.ext w ((absorb B V bs).trans (absorb G V gs).symm)))
+  rw [card_product] at prod
+  have := Nat.mul_le_mul hw hv
   omega
 
 end OMA.R_wp_frankl_conjecture_R3_H1_R1_H1_R1
