@@ -1,294 +1,197 @@
 import FormalConjectures.ErdosProblems.«338»
 
 /-!
-用普通表示函数的有限交错卷积判别两种阶是否相等。
+# A generating-polynomial criterion for equality of the two orders
 
-记 C(h,n) 为至多 h 项的普通无序表示数。用 C 的一阶差分作卷积核，
-将两个坐标都放大两倍，并删去常数项，得到算子 T。判据只用 C 的数值。
-其依据是把每个重数唯一写成两倍的商加上余数，从而得到 C = D + T D，
-其中 D 是不重复表示数。每作用一次 T 至少消耗两项，故逆变换是有限和。
+Use only the ordinary truncated generating polynomial P of A and its dilates
+P(X^i). Form the Newton transforms E_j by the signed recurrence below.
+For example E₂ = (P² − P(X²))/2 and
+E₃ = (P³ − 3 P P(X²) + 2 P(X³))/6.
+
+For each h, if the coefficient of X^m in 1 + P + ... + P^h is eventually
+positive, require the same of E₀ + ... + E_h. Here P is truncated through
+degree m. This criterion uses polynomial operations and coefficient
+comparisons alone. In particular it can be tested at a given h and m
+without listing representations or subsets. The identities are proved by
+specializing the Newton identities at the monomials of P.
 -/
 
-open Filter
-open scoped Classical
+open Finset Polynomial Filter
 
-noncomputable section
-namespace PairSieve
+namespace OMA.Newton338
 
-def box (A : Set ℕ) (h n : ℕ) : Finset (Multiset ℕ) :=
-  (h • (Finset.range (n + 1)).val).powerset.toFinset.filter fun s =>
-    (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum ≤ n
+noncomputable def transform (P : ℚ[X]) : ℕ → ℚ[X]
+  | 0 => 1
+  | k+1 => C (((k+1 : ℕ) : ℚ)⁻¹) * ((-1) ^ (k + 1 + 1) *
+      ∑ a ∈ (Finset.HasAntidiagonal.antidiagonal (k+1)).filter (fun a => a.1 < k+1),
+        (-1) ^ a.1 * (if _ : a.1 < k+1 then transform P a.1 else 0) * P.comp (X ^ a.2))
+termination_by k => k
+decreasing_by assumption
 
-def reps (A : Set ℕ) (h n : ℕ) : Finset (Multiset ℕ) :=
-  (box A h n).filter fun s => s.sum = n
+noncomputable def prefixPoly (A : Set ℕ) (m : ℕ) : ℚ[X] := by
+  classical
+  exact ∑ a ∈ (range (m+1)).filter (· ∈ A), X ^ a
 
-def ordinary (A : Set ℕ) (h n : ℕ) : ℤ := (reps A h n).card
+def test (A : Set ℕ) : Prop :=
+  ∀ h : ℕ, (∀ᶠ m : ℕ in atTop, 0 < (∑ j ∈ range (h+1), prefixPoly A m ^ j).coeff m) →
+    ∀ᶠ m : ℕ in atTop, 0 < (∑ j ∈ range (h+1), transform (prefixPoly A m) j).coeff m
 
-def indices (h n : ℕ) : Finset (ℕ × ℕ) :=
-  Finset.Icc 1 (h / 2) ×ˢ Finset.range (n / 2 + 1)
+noncomputable def poly (s : Finset ℕ) : ℚ[X] := ∑ a ∈ s, X ^ a
 
-def step (c f : ℕ → ℕ → ℤ) (h n : ℕ) : ℤ :=
-  ∑ p ∈ indices h n, (c p.1 p.2 - c (p.1 - 1) p.2) * f (h - 2 * p.1) (n - 2 * p.2)
+lemma psum_eq (s : Finset ℕ) (j : ℕ) :
+    MvPolynomial.aeval (fun a : s => (X : ℚ[X]) ^ a.val) (MvPolynomial.psum s ℚ j) =
+      (poly s).comp (X ^ j) := by
+  simp only [MvPolynomial.psum, map_sum, map_pow, MvPolynomial.aeval_X, poly, Polynomial.sum_comp,
+    pow_comp, X_comp, univ_eq_attach]
+  rw [← sum_attach s (fun a => ((X : ℚ[X]) ^ j) ^ a)]
+  exact sum_congr rfl fun a _ => by simp only [← pow_mul, mul_comm a.val j]
 
-def alternating (c : ℕ → ℕ → ℤ) (h n : ℕ) : ℤ :=
-  ∑ j ∈ Finset.range (h / 2 + 1), (-1 : ℤ) ^ j * (step c)^[j] c h n
+set_option maxHeartbeats 1000000 in
+lemma transform_eq (s : Finset ℕ) (j : ℕ) :
+    transform (poly s) j =
+      MvPolynomial.aeval (fun a : s => (X : ℚ[X]) ^ a.val) (MvPolynomial.esymm s ℚ j) := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    cases j with
+    | zero => simp [transform]
+    | succ k =>
+      let φ := MvPolynomial.aeval (R := ℚ) (fun a : s => (X : ℚ[X]) ^ a.val)
+      have hh := congrArg φ (MvPolynomial.mul_esymm_eq_sum s ℚ (k+1))
+      simp only [map_mul, map_natCast, map_sum, map_neg, map_one, map_pow] at hh
+      rw [transform]
+      apply mul_left_cancel₀ (show ((k+1 : ℕ) : ℚ[X]) ≠ 0 by exact_mod_cast Nat.succ_ne_zero k)
+      have hcancel : ((k+1 : ℕ) : ℚ[X]) * C (((k+1 : ℕ) : ℚ)⁻¹) = 1 := by
+        rw [← map_natCast C, ← map_mul, mul_inv_cancel₀ (by positivity), map_one]
+      rw [← mul_assoc, hcancel, one_mul]
+      dsimp [φ] at hh
+      rw [hh]
+      apply congrArg (fun p : ℚ[X] => (-1) ^ (k+1+1) * p)
+      refine sum_congr rfl fun a ha => ?_
+      have hlt : a.1 < k+1 := (mem_filter.mp ha).2
+      rw [dif_pos hlt, ih a.1 hlt, psum_eq]
 
-end PairSieve
+lemma transform_sum (s : Finset ℕ) (j : ℕ) :
+    transform (poly s) j = ∑ T ∈ s.powersetCard j, (X : ℚ[X]) ^ ∑ a ∈ T, a := by
+  rw [transform_eq, MvPolynomial.aeval_esymm_eq_multiset_esymm, univ_eq_attach, attach_val]
+  have hmap : (s.val.attach.map fun a => (X : ℚ[X]) ^ a.val) =
+      s.val.map fun a => (X : ℚ[X]) ^ a := by
+    simpa only [Multiset.map_map, Function.comp_def] using
+      congrArg (Multiset.map (fun a : ℕ => (X : ℚ[X]) ^ a)) (Multiset.attach_map_val s.val)
+  change (s.val.attach.map fun a => (X : ℚ[X]) ^ a.val).esymm j = _
+  rw [hmap, esymm_map_val]
+  exact sum_congr rfl fun t _ => prod_pow_eq_pow_sum t id X
 
-/-- 每当某一行普通表示数最终为正，该行的交错卷积也最终为正。 -/
-def OMA.answer : Set ℕ → Prop := fun A =>
-  ∀ h : ℕ, (∀ᶠ n in atTop, 0 < PairSieve.ordinary A h n) →
-    ∀ᶠ n in atTop, 0 < PairSieve.alternating (PairSieve.ordinary A) h n
+lemma mpow (T : Multiset ℕ) :
+    (T.map fun a => (X : ℚ[X]) ^ a).prod = X ^ T.sum := by
+  induction T using Multiset.induction_on with
+  | empty => simp
+  | cons x T ih => simp [pow_add, ih]
 
-namespace PairSieve
-
-variable {A : Set ℕ} {h n : ℕ} {s : Multiset ℕ}
-
-lemma mem_box : s ∈ box A h n ↔ (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum ≤ n := by
-  refine ⟨fun hs => (Finset.mem_filter.mp hs).2, fun hs => Finset.mem_filter.mpr ⟨?_, hs⟩⟩
-  rw [Multiset.mem_toFinset, Multiset.mem_powerset, Multiset.le_iff_count]
-  intro x
-  by_cases hx : x ∈ s
-  · have hx' : x ∈ (Finset.range (n + 1)).val :=
-      Finset.mem_range.mpr (Nat.lt_succ_of_le ((Multiset.le_sum_of_mem hx).trans hs.2.2))
-    rw [Multiset.count_nsmul]
-    exact (Multiset.count_le_card x s).trans (hs.2.1.trans
-      (Nat.le_mul_of_pos_right h (Multiset.count_pos.mpr hx')))
-  · simp [Multiset.count_eq_zero_of_notMem hx]
-
-lemma mem_reps : s ∈ reps A h n ↔ (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum = n := by
-  rw [reps, Finset.mem_filter, mem_box]
-  exact ⟨fun ⟨⟨ha, hc, _⟩, he⟩ => ⟨ha, hc, he⟩,
-    fun ⟨ha, hc, he⟩ => ⟨⟨ha, hc, he.le⟩, he⟩⟩
-
-def pairs (A : Set ℕ) (h n : ℕ) :=
-  (box A (h / 2) (n / 2)).filter fun q => 1 ≤ q.card
-
-def simple (A : Set ℕ) (h n : ℕ) := (reps A h n).filter Multiset.Nodup
-
-def distinctCount (A : Set ℕ) (h n : ℕ) : ℤ := (simple A h n).card
-
-lemma mem_pairs : s ∈ pairs A h n ↔
-    (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h / 2 ∧ s.sum ≤ n / 2 ∧ 1 ≤ s.card := by
-  simp only [pairs, Finset.mem_filter, mem_box, and_assoc]
-
-lemma mem_simple : s ∈ simple A h n ↔
-    (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum = n ∧ s.Nodup := by
-  simp only [simple, Finset.mem_filter, mem_reps, and_assoc]
-
-lemma decompose (s : Multiset ℕ) :
-    ∃ q r : Multiset ℕ, r.Nodup ∧ q + q + r = s := by
-  induction s using Multiset.induction_on with
-  | empty => exact ⟨0, 0, by simp, by simp⟩
-  | cons x s ih =>
-    obtain ⟨q, r, hr, rfl⟩ := ih
-    by_cases hx : x ∈ r
-    · obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem hx
-      exact ⟨x ::ₘ q, t, (Multiset.nodup_cons.mp hr).2,
-        by simp only [Multiset.cons_add, Multiset.add_cons]⟩
-    · exact ⟨q, x ::ₘ r, Multiset.nodup_cons.mpr ⟨hx, hr⟩, Multiset.add_cons _ _ _⟩
-
-lemma unique_pair {q r u v : Multiset ℕ} (hr : r.Nodup) (hv : v.Nodup)
-    (he : q + q + r = u + u + v) : q = u ∧ r = v := by
-  have hc (x : ℕ) : q.count x = u.count x ∧ r.count x = v.count x := by
-    have hx := Multiset.ext.mp he x
-    simp only [Multiset.count_add] at hx
-    have := Multiset.nodup_iff_count_le_one.mp hr x
-    have := Multiset.nodup_iff_count_le_one.mp hv x
-    omega
-  exact ⟨Multiset.ext.mpr fun x => (hc x).1, Multiset.ext.mpr fun x => (hc x).2⟩
-
-lemma repeated_iff (q r : Multiset ℕ) (hr : r.Nodup) :
-    ¬ (q + q + r).Nodup ↔ 1 ≤ q.card := by
+lemma coeff_ordinary (s : Finset ℕ) (j m : ℕ) :
+    0 < (poly s ^ j).coeff m ↔
+    ∃ T : Multiset ℕ, (∀ x ∈ T, x ∈ s) ∧ T.card = j ∧ T.sum = m := by
+  rw [poly, Finset.sum_pow, finsetSum_coeff]
+  simp only [mpow, coeff_natCast_mul, coeff_X_pow]
+  rw [sum_pos_iff_of_nonneg (fun i _ => by split <;> positivity)]
   constructor
-  · intro hn
-    by_contra! hq
-    have he : q = 0 := Multiset.card_eq_zero.mp (by omega)
-    subst q
-    exact hn (by simpa using hr)
-  · intro hq hn
-    obtain ⟨x, hx⟩ := Multiset.card_pos_iff_exists_mem.mp hq
-    have hc := Multiset.nodup_iff_count_le_one.mp hn x
-    simp only [Multiset.count_add] at hc
-    have := Multiset.count_pos.mpr hx
+  · rintro ⟨t, ht, hp⟩
+    exact ⟨t, mem_sym_iff.mp ht, Sym.card_coe, by split at hp <;> simp_all⟩
+  · rintro ⟨t, ht, hc, he⟩
+    refine ⟨Sym.mk t hc, mem_sym_iff.mpr ht, ?_⟩
+    simp only [he, if_true, mul_one, Nat.cast_pos]
+    exact Nat.multinomial_pos _ _
+
+lemma coeff_newton (s : Finset ℕ) (j m : ℕ) :
+    0 < (transform (poly s) j).coeff m ↔
+      ∃ T : Finset ℕ, T ⊆ s ∧ T.card = j ∧ ∑ x ∈ T, x = m := by
+  rw [transform_sum, finsetSum_coeff]
+  simp only [coeff_X_pow]
+  rw [sum_pos_iff_of_nonneg (fun _ _ => by split <;> norm_num)]
+  simp [mem_powersetCard, eq_comm, and_assoc, apply_ite (fun x : ℚ => 0 < x)]
+
+lemma ordinary_nn (s : Finset ℕ) (j m : ℕ) : 0 ≤ (poly s ^ j).coeff m := by
+  rw [poly, Finset.sum_pow, finsetSum_coeff]
+  simp only [mpow, coeff_natCast_mul, coeff_X_pow]
+  exact sum_nonneg fun i _ => by split <;> positivity
+
+lemma newton_nn (s : Finset ℕ) (j m : ℕ) : 0 ≤ (transform (poly s) j).coeff m := by
+  rw [transform_sum, finsetSum_coeff]
+  simp only [coeff_X_pow]
+  exact sum_nonneg fun _ _ => by split <;> norm_num
+
+lemma ordinary_criterion (A : Set ℕ) (h : ℕ) :
+    (∀ᶠ m : ℕ in atTop, 0 < (∑ j ∈ range (h+1), prefixPoly A m ^ j).coeff m) ↔
+    Erdos338.HasOrder A h := by
+  classical
+  unfold Erdos338.HasOrder
+  apply eventually_congr
+  filter_upwards with m
+  let s := (range (m+1)).filter (· ∈ A)
+  change 0 < (∑ j ∈ range (h+1), poly s ^ j).coeff m ↔ _
+  rw [finsetSum_coeff, sum_pos_iff_of_nonneg (fun i _ => ordinary_nn s i m)]
+  simp only [coeff_ordinary, mem_range, Nat.lt_succ_iff]
+  constructor
+  · rintro ⟨j, hj, T, ht, hc, he⟩
+    exact ⟨T, fun x hx => (mem_filter.mp (ht _ hx)).2, hc.trans_le hj, he⟩
+  · rintro ⟨T, ht, hc, he⟩
+    refine ⟨T.card, hc, T, fun x hx => mem_filter.mpr ⟨mem_range.mpr ?_, ht _ hx⟩, rfl, he⟩
+    have := Multiset.single_le_sum (s := T) (fun _ _ => Nat.zero_le _) x hx
     omega
 
-lemma join_iff (q r : Multiset ℕ) (hr : r.Nodup) :
-    q + q + r ∈ (reps A h n).filter (fun t => ¬ t.Nodup) ↔
-      q ∈ pairs A h n ∧ r ∈ simple A (h - 2 * q.card) (n - 2 * q.sum) := by
-  rw [Finset.mem_filter, mem_reps, repeated_iff q r hr, mem_pairs, mem_simple]
-  have ha : (∀ x ∈ q + q + r, x ∈ A) ↔ (∀ x ∈ q, x ∈ A) ∧ (∀ x ∈ r, x ∈ A) := by
-    simp only [Multiset.mem_add, or_self]
-    exact ⟨fun h => ⟨fun x hx => h x (.inl hx), fun x hx => h x (.inr hx)⟩,
-      fun ⟨a, b⟩ x hx => hx.elim (a x) (b x)⟩
-  rw [ha, Multiset.card_add, Multiset.card_add, Multiset.sum_add, Multiset.sum_add]
+lemma newton_criterion (A : Set ℕ) (h : ℕ) :
+    (∀ᶠ m : ℕ in atTop, 0 < (∑ j ∈ range (h+1), transform (prefixPoly A m) j).coeff m) ↔
+    Erdos338.HasRestrictedOrder A h := by
+  classical
+  unfold Erdos338.HasRestrictedOrder
+  apply eventually_congr
+  filter_upwards with m
+  let s := (range (m+1)).filter (· ∈ A)
+  change 0 < (∑ j ∈ range (h+1), transform (poly s) j).coeff m ↔ _
+  rw [finsetSum_coeff, sum_pos_iff_of_nonneg (fun i _ => newton_nn s i m)]
+  simp only [coeff_newton, mem_range, Nat.lt_succ_iff]
   constructor
-  · rintro ⟨⟨⟨a, b⟩, hc, he⟩, hp⟩
-    exact ⟨⟨a, by omega, by omega, hp⟩, b, by omega, by omega, hr⟩
-  · rintro ⟨⟨a, hc, hs, hp⟩, b, hc', he, _⟩
-    exact ⟨⟨⟨a, b⟩, by omega, by omega⟩, hp⟩
+  · rintro ⟨j, hj, T, ht, hc, he⟩
+    exact ⟨T, fun x hx => (mem_filter.mp (ht hx)).2, hc.trans_le hj, he⟩
+  · rintro ⟨T, ht, hc, he⟩
+    refine ⟨T.card, hc, T, fun x hx => mem_filter.mpr ⟨mem_range.mpr ?_, ht _ hx⟩, rfl, he⟩
+    have := single_le_sum (f := fun x => x) (fun _ _ => Nat.zero_le _) hx
+    omega
 
-lemma count_repeated (A : Set ℕ) (h n : ℕ) :
-    (∑ q ∈ pairs A h n, (simple A (h - 2 * q.card) (n - 2 * q.sum)).card) =
-      ((reps A h n).filter fun t => ¬ t.Nodup).card := by
-  rw [← Finset.card_sigma (σ := fun _ => Multiset ℕ)]
-  refine Finset.card_bij (fun p _ => p.1 + p.1 + p.2) ?_ ?_ ?_
-  · intro p hp
-    have hm := Finset.mem_sigma.mp hp
-    exact (join_iff _ _ (Finset.mem_filter.mp hm.2).2).mpr hm
-  · rintro ⟨q, r⟩ hp ⟨u, v⟩ hp' he
-    have hr := (Finset.mem_filter.mp (Finset.mem_sigma.mp hp).2).2
-    have hv := (Finset.mem_filter.mp (Finset.mem_sigma.mp hp').2).2
-    obtain ⟨rfl, rfl⟩ := unique_pair hr hv he
-    rfl
-  · intro s hs
-    obtain ⟨q, r, hr, rfl⟩ := decompose s
-    exact ⟨⟨q, r⟩, Finset.mem_sigma.mpr ((join_iff q r hr).mp hs), rfl⟩
-
-/-- 固定成对部分的项数与和。其表示数是普通表示数沿项数方向的一阶差分。 -/
-lemma fiber_count {k m : ℕ} (hp : (k, m) ∈ indices h n) :
-    (((pairs A h n).filter fun q => (q.card, q.sum) = (k, m)).card : ℤ) =
-      ordinary A k m - ordinary A (k - 1) m := by
-  simp only [indices, Finset.mem_product, Finset.mem_Icc, Finset.mem_range] at hp
-  have he : ((pairs A h n).filter fun q => (q.card, q.sum) = (k, m)) =
-      (reps A k m).filter fun q => q.card = k := by
-    ext q
-    simp only [Finset.mem_filter, mem_pairs, mem_reps, Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨a, _, _, _⟩, hc, hs⟩
-      exact ⟨⟨a, hc.le, hs⟩, hc⟩
-    · rintro ⟨⟨a, _, hs⟩, hc⟩
-      exact ⟨⟨a, by omega, by omega, by omega⟩, hc, hs⟩
-  have hl : ((reps A k m).filter fun q => ¬ q.card = k) = reps A (k - 1) m := by
-    ext q
-    simp only [Finset.mem_filter, mem_reps]
-    exact ⟨fun ⟨⟨a, hc, hs⟩, hn⟩ => ⟨a, by omega, hs⟩,
-      fun ⟨a, hc, hs⟩ => ⟨⟨a, by omega, hs⟩, by omega⟩⟩
-  have hc := Finset.card_filter_add_card_filter_not (s := reps A k m) (fun q => q.card = k)
-  rw [hl] at hc
-  rw [he, ordinary, ordinary]
+lemma restricted_of_le {A : Set ℕ} {h : ℕ} (hle : Erdos338.restrictedOrder A ≤ h) :
+    Erdos338.HasRestrictedOrder A h := by
+  by_contra hbad
+  have hg : ((h+1 : ℕ) : ℕ∞) ≤ Erdos338.restrictedOrder A := by
+    refine le_iInf fun k => le_iInf fun hk => Nat.cast_le.mpr (Nat.lt_of_not_ge fun hk' => hbad ?_)
+    filter_upwards [hk] with m hm
+    obtain ⟨T, ht, hc, he⟩ := hm
+    exact ⟨T, ht, hc.trans hk', he⟩
+  have := Nat.cast_le (α := ℕ∞) |>.mp (hg.trans hle)
   omega
 
-lemma step_eq_sum (A : Set ℕ) (f : ℕ → ℕ → ℤ) (h n : ℕ) :
-    step (ordinary A) f h n =
-      ∑ q ∈ pairs A h n, f (h - 2 * q.card) (n - 2 * q.sum) := by
-  have hm : ∀ q ∈ pairs A h n, (q.card, q.sum) ∈ indices h n := by
-    intro q hq
-    obtain ⟨_, hc, hs, hp⟩ := mem_pairs.mp hq
-    exact Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp, hc⟩,
-      Finset.mem_range.mpr (Nat.lt_succ_of_le hs)⟩
-  refine Eq.trans ?_ (Finset.sum_fiberwise_of_maps_to' (g := fun q : Multiset ℕ => (q.card, q.sum))
-    hm (fun p => f (h - 2 * p.1) (n - 2 * p.2)))
-  unfold step
-  refine Finset.sum_congr rfl ?_
-  rintro ⟨k, m⟩ hp
-  rw [Finset.sum_const, nsmul_eq_mul, fiber_count hp]
-
-lemma convolution (A : Set ℕ) :
-    ordinary A = distinctCount A + step (ordinary A) (distinctCount A) := by
-  funext h n
-  simp only [Pi.add_apply, step_eq_sum, distinctCount, ordinary]
-  rw [← Nat.cast_sum, count_repeated, ← Nat.cast_add]
-  exact congrArg (Nat.cast : ℕ → ℤ)
-    (Finset.card_filter_add_card_filter_not (s := reps A h n) Multiset.Nodup).symm
-
-lemma step_add (c f g : ℕ → ℕ → ℤ) :
-    step c (f + g) = step c f + step c g := by
-  funext h n
-  simp only [step, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-
-lemma layer (A : Set ℕ) (j : ℕ) :
-    (step (ordinary A))^[j] (ordinary A) =
-      (step (ordinary A))^[j] (distinctCount A) +
-        (step (ordinary A))^[j+1] (distinctCount A) := by
-  induction j with
-  | zero => exact convolution A
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', ih, step_add]
-    rw [← Function.iterate_succ_apply' (step (ordinary A)),
-      ← Function.iterate_succ_apply' (step (ordinary A))]
-
-lemma telescope (A : Set ℕ) (h n d : ℕ) :
-    (∑ j ∈ Finset.range (d + 1), (-1 : ℤ) ^ j * (step (ordinary A))^[j] (ordinary A) h n) =
-      distinctCount A h n +
-        (-1 : ℤ) ^ d * (step (ordinary A))^[d+1] (distinctCount A) h n := by
-  induction d with
-  | zero =>
-    rw [Finset.sum_range_one, pow_zero, one_mul, one_mul, layer, Pi.add_apply, Pi.add_apply,
-      Function.iterate_zero_apply]
-  | succ d ih =>
-    rw [Finset.sum_range_succ, ih, layer, Pi.add_apply, Pi.add_apply, pow_succ]
-    ring
-
-lemma vanishing (c f : ℕ → ℕ → ℤ) (j : ℕ) (hj : h < 2 * j) :
-    (step c)^[j] f h n = 0 := by
-  induction j generalizing h n with
-  | zero => omega
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', step]
-    refine Finset.sum_eq_zero fun p hp => ?_
-    have hk := (Finset.mem_Icc.mp (Finset.mem_product.mp hp).1)
-    rw [ih (h := h - 2 * p.1) (by omega), mul_zero]
-
-lemma inversion (A : Set ℕ) (h n : ℕ) :
-    alternating (ordinary A) h n = distinctCount A h n := by
-  rw [alternating, telescope, vanishing _ _ (h / 2 + 1) (by omega), mul_zero, add_zero]
-
-lemma ordinary_pos :
-    0 < ordinary A h n ↔ ∃ s : Multiset ℕ, (∀ x ∈ s, x ∈ A) ∧ s.card ≤ h ∧ s.sum = n := by
-  rw [ordinary, Nat.cast_pos, Finset.card_pos]
-  exact exists_congr fun _ => mem_reps
-
-lemma distinct_pos :
-    0 < distinctCount A h n ↔
-      ∃ S : Finset ℕ, (∀ x ∈ S, x ∈ A) ∧ S.card ≤ h ∧ ∑ x ∈ S, x = n := by
-  rw [distinctCount, Nat.cast_pos, Finset.card_pos]
+lemma characterization (A : Set ℕ) :
+    Erdos338.restrictedOrder A = Erdos338.basisOrder A ↔ test A := by
+  simp only [test, ordinary_criterion, newton_criterion]
   constructor
-  · rintro ⟨s, hs⟩
-    obtain ⟨ha, hc, he, hd⟩ := mem_simple.mp hs
-    let S : Finset ℕ := ⟨s, hd⟩
-    exact ⟨S, ha, hc, (Finset.sum_val S).symm.trans he⟩
-  · rintro ⟨S, ha, hc, he⟩
-    exact ⟨S.val, mem_simple.mpr ⟨ha, hc, (Finset.sum_val S).trans he, S.nodup⟩⟩
+  · intro he h hh
+    apply restricted_of_le
+    rw [he]
+    exact iInf_le_of_le h (iInf_le_of_le hh le_rfl)
+  · intro ht
+    apply le_antisymm
+    · exact le_iInf fun h => le_iInf fun hh =>
+        iInf_le_of_le h (iInf_le_of_le (ht h hh) le_rfl)
+    · refine le_iInf fun h => le_iInf fun hh => iInf_le_of_le h
+        (iInf_le_of_le (show Erdos338.HasOrder A h from ?_) le_rfl)
+      filter_upwards [hh] with m hm
+      obtain ⟨T, hT, hc, he⟩ := hm
+      exact ⟨T.val, hT, hc, (sum_val T).trans he⟩
 
-lemma criterion (A : Set ℕ) : OMA.answer A ↔
-    ∀ h : ℕ, Erdos338.HasOrder A h → Erdos338.HasRestrictedOrder A h := by
-  simp only [OMA.answer, inversion, ordinary_pos, distinct_pos,
-    Erdos338.HasOrder, Erdos338.HasRestrictedOrder]
+end OMA.Newton338
 
-lemma forget_restriction (hr : Erdos338.HasRestrictedOrder A h) : Erdos338.HasOrder A h := by
-  apply Filter.Eventually.mono hr
-  rintro n ⟨S, ha, hc, he⟩
-  exact ⟨S.val, ha, hc, (Finset.sum_val S).trans he⟩
-
-lemma restricted_of_bound (hr : Erdos338.restrictedOrder A ≤ (h : ℕ∞)) :
-    Erdos338.HasRestrictedOrder A h := by
-  have ht : Erdos338.restrictedOrder A < ((h + 1 : ℕ) : ℕ∞) :=
-    lt_of_le_of_lt hr (ENat.natCast_lt_natCast.mpr (Nat.lt_succ_self h))
-  simp only [Erdos338.restrictedOrder, iInf_lt_iff, ENat.natCast_lt_natCast] at ht
-  obtain ⟨k, hk, hkh⟩ := ht
-  apply Filter.Eventually.mono hk
-  rintro n ⟨S, ha, hc, he⟩
-  exact ⟨S, ha, hc.trans (Nat.le_of_lt_succ hkh), he⟩
-
-end PairSieve
+def OMA.answer : Set ℕ → Prop := OMA.Newton338.test
 
 theorem OMA.solution : Erdos338.erdos_338.variants.eq_order.answer = OMA.answer →
     type_of% @Erdos338.erdos_338.variants.eq_order := by
-  intro h
-  rw [h]
-  intro A _
-  rw [PairSieve.criterion]
-  constructor
-  · intro he k hk
-    apply PairSieve.restricted_of_bound
-    rw [he, Erdos338.basisOrder]
-    exact iInf_le_of_le k (iInf_le _ hk)
-  · intro hc
-    unfold Erdos338.restrictedOrder Erdos338.basisOrder
-    apply le_antisymm
-    · exact le_iInf fun k => le_iInf fun hk => iInf_le_of_le k (iInf_le _ (hc k hk))
-    · exact le_iInf fun k => le_iInf fun hk =>
-        iInf_le_of_le k (iInf_le _ (PairSieve.forget_restriction hk))
-
-end
+  intro ha
+  rw [ha]
+  exact fun A _ => OMA.Newton338.characterization A
