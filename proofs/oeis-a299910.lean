@@ -145,8 +145,6 @@ def okPred (R : Region m) (B : Base m) (kk jj : ℕ) (t : Tgt) : Bool :=
   decide (R'.lT * t.ka + R'.lU * t.ja = R.lT * kk) && decide (R'.lT * t.kb + R'.lU * t.jb = R.lU * jj) &&
   decide (B'.v + R'.lT * t.kc + R'.lU * t.jc + 1 = B.v + R.lT * kk + R.lU * jj)
 
-def tst (f : ℤ × ℤ × ℤ) (x y : ℤ) : Prop := f.2.2 ≤ f.1 * x + f.2.1 * y
-
 /-- Zone membership of a base, and invariance of the zone under the region's translations. -/
 def okZone (R : Region m) (B : Base m) : Bool :=
   R.tests.all (fun f => decide (f.2.2 ≤ f.1 * B.x + f.2.1 * B.y) &&
@@ -774,61 +772,6 @@ def A (C : Cfg m) (n : ℕ) : ℕ :=
 def Af (C : Cfg m) (n : ℕ) : ℕ :=
   (C.regs.map (fun R => (R.bases.map (fun B => pcB R B n)).sum)).sum
 
-/-- The size of the contribution of a base depends only on the shape, the two
-periods, the two residue bounds and the distance of the base. -/
-abbrev Shape := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
-
-def shape (R : Region m) (B : Base m) : Shape :=
-  (R.kind, R.lT, R.lU, R.al, R.be, B.v)
-
-def contribution (n : ℕ) (s : Shape) : ℕ :=
-  let (k, t, u, a, b, v) := s
-  if k = 0 then (if v = n then 1 else 0)
-  else if k = 1 then (if v ≤ n ∧ t ∣ (n - v) then 1 else 0)
-  else ((List.range a).map fun i => ((List.range b).map fun j =>
-    gcnt (a * t) (v + t * i + u * j) n).sum).sum
-
-def bump (s : Shape) : List (Shape × ℕ) → List (Shape × ℕ)
-  | [] => [(s, 1)]
-  | (t, w) :: l => if s = t then (t, w + 1) :: l else (t, w) :: bump s l
-
-def weighted (n : ℕ) (l : List (Shape × ℕ)) : ℕ :=
-  (l.map fun p => p.2 * contribution n p.1).sum
-
-lemma weighted_bump (n : ℕ) (s : Shape) (l : List (Shape × ℕ)) :
-    weighted n (bump s l) = contribution n s + weighted n l := by
-  unfold weighted
-  induction l with
-  | nil => simp [bump]
-  | cons p l ih =>
-    obtain ⟨t, w⟩ := p
-    by_cases h : s = t
-    · subst s
-      simp [bump, Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-    · simp [bump, h, ih, Nat.add_left_comm]
-
-def frequencies (C : Cfg m) : List (Shape × ℕ) :=
-  C.regs.foldr (fun R l => R.bases.foldr (fun B z => bump (shape R B) z) l) []
-
-omit [NeZero m] in
-lemma weighted_bases (R : Region m) (n : ℕ) (bs : List (Base m)) (l : List (Shape × ℕ)) :
-    weighted n (bs.foldr (fun B z => bump (shape R B) z) l) =
-      (bs.map fun B => pcB R B n).sum + weighted n l := by
-  induction bs with
-  | nil => simp
-  | cons B bs ih =>
-    have eq : contribution n (shape R B) = pcB R B n := rfl
-    rw [List.foldr_cons, weighted_bump, eq, ih, List.map_cons, List.sum_cons, Nat.add_assoc]
-
-omit [NeZero m] in
-lemma weighted_eq (C : Cfg m) (n : ℕ) : weighted n (frequencies C) = C.Af n := by
-  unfold frequencies Af
-  induction C.regs with
-  | nil => rfl
-  | cons R rs ih =>
-    rw [List.foldr_cons, weighted_bases, ih, List.map_cons, List.sum_cons]
-
-
 theorem map_range_getD {α β : Type} (l : List α) (d : α) (f : α → β) :
     (List.range l.length).map (fun i => f (l.getD i d)) = l.map f := by
   apply List.ext_getElem
@@ -1445,1354 +1388,236 @@ end GalCert
 namespace P299910
 open OMA.S_oeis_a299910
 
-/-- The same rule in both boundary cases or in all four cone cases. -/
-def pair (b : ℕ) (e : ℕ := 0) : List GalCert.Rule := [.s b e, .s b e]
-def quad (b : ℕ) (e : ℕ := 0) : List GalCert.Rule := [.s b e, .s b e, .s b e, .s b e]
+/- Vertices with the same displacement use the same rule after translating
+the target vertex index. These maps take the block offsets first and the index last. -/
+/-- The six affine coefficients of a transition, in 2-bit fields. -/
+def stepTo (r b coef : ℕ) : GalCert.Rule :=
+  .f ⟨r, b, coef % 4, (coef >>> 2) % 4, (coef >>> 4) % 4, (coef >>> 6) % 4, (coef >>> 8) % 4, (coef >>> 10) % 4, 0⟩
 
-/-- The destination region, base and edge, followed by the two affine coordinate maps.
-All omitted coefficients are zero. -/
-def hop (r b : ℕ) (e : ℕ := 0) (ka : ℕ := 0) (kb : ℕ := 0) (kc : ℕ := 0)
-    (ja : ℕ := 0) (jb : ℕ := 0) (jc : ℕ := 0) : GalCert.Rule :=
-  .f ⟨r, b, ka, kb, kc, ja, jb, jc, e⟩
+set_option maxHeartbeats 4000000 in
+/-- The low 5 bits select a transition pattern. The remaining 6-bit slots
+give region numbers and tile indices. Each tile contains 13 vertices. -/
+def moveAt (code i : ℕ) : List GalCert.Rule :=
+  let p0 := (code >>> 5) % 64
+  let v0 := p0 * 13 + i
+  let p1 := (code >>> 11) % 64
+  let v1 := p1 * 13 + i
+  let p2 := (code >>> 17) % 64
+  let v2 := p2 * 13 + i
+  let p3 := (code >>> 23) % 64
+  let v3 := p3 * 13 + i
+  match code % 32 with
+  | 0 => [stepTo p0 v1 0]
+  | 1 => [stepTo p0 v1 0, stepTo p0 v1 17]
+  | 2 => [.s v0 0, .s v0 0]
+  | 3 => [.s v0 0, .s v0 0, .s v0 0, .s v0 0]
+  | 4 => [.s v0 0]
+  | 5 => [stepTo p0 v1 0, stepTo p2 v1 1]
+  | 6 => [stepTo p0 v1 16, .s v1 0, stepTo p0 v1 36, .s v1 0]
+  | 7 => [stepTo p0 v1 16, stepTo p0 v1 33]
+  | 8 => [stepTo p0 v1 0, stepTo p0 v1 17, .s v1 0, .s v1 0]
+  | 9 => [stepTo p0 v1 0, stepTo p0 v1 1088]
+  | 10 => [stepTo p0 v1 0, stepTo p2 v1 64]
+  | 11 => [stepTo p0 v1 16, stepTo p0 v1 33, .s v1 0, .s v1 0]
+  | 12 => [stepTo p0 v1 0, .s v1 0, stepTo p0 v1 20, .s v1 0]
+  | 13 => [stepTo p0 v1 0, .s v1 0]
+  | 14 => [stepTo p0 v1 0, stepTo p2 v3 64]
+  | 15 => [stepTo p0 v1 16, stepTo p0 v1 33, .s v2 0, .s v2 0]
+  | 16 => [stepTo p0 v1 1024, stepTo p0 v1 2112]
+  | 17 => [stepTo p0 v1 0, stepTo p2 v3 1]
+  | 18 => [stepTo p0 v1 0, .s v2 0, stepTo p0 v1 20, .s v2 0]
+  | 19 => [stepTo p0 v1 0, stepTo p2 v1 1, .s v1 0, .s v1 0]
+  | 20 => [stepTo p0 v1 0, .s v2 0, stepTo p3 v1 4, .s v2 0]
+  | 21 => [stepTo p0 v1 0, .s v1 0, stepTo p2 v1 4, .s v1 0]
+  | 22 => [stepTo p0 v1 0, .s v2 0]
+  | 23 => [stepTo p0 v1 0, stepTo p0 v1 17, .s v2 0, .s v2 0]
+  | 24 => [stepTo p0 v1 16, .s v2 0, stepTo p0 v1 36, .s v2 0]
+  | _ => []
 
-/- For a row of same-region edges, only the destination bases vary. -/
-def ray (bs : List ℕ) : List (List GalCert.Rule) := bs.map fun b => pair b
-def cone (bs : List ℕ) : List (List GalCert.Rule) := bs.map fun b => quad b
-def tip (bs : List ℕ) : List (List GalCert.Rule) := bs.map fun b => [.s b 0]
+def changeEdge (e : ℕ) : GalCert.Rule → GalCert.Rule
+  | .s b _ => .s b e
+  | .f t => .f { t with e := e }
 
-/- Common affine targets for the nonzero coordinate cases. -/
-def keepK (r b : ℕ) (e : ℕ := 0) := hop r b e 1 0 1
-def unitK (r b : ℕ) (e : ℕ := 0) := hop r b e 0 0 1
-def jToK (r b : ℕ) (e : ℕ := 0) := hop r b e 0 1 1
-def kToJ (r b : ℕ) (e : ℕ := 0) := hop r b e 0 0 0 1 0 1
-def nextK (r b : ℕ) (e : ℕ := 0) := hop r b e 1 0 2
-def nextJToK (r b : ℕ) (e : ℕ := 0) := hop r b e 0 1 2
-def downKToJ (r b : ℕ) (e : ℕ := 0) := hop r b e 0 0 0 1
-def downK (r b : ℕ) (e : ℕ := 0) := hop r b e 1
-
-def across (r b : ℕ) (e : ℕ := 0) : List GalCert.Rule :=
-  [hop r b e, keepK r b e]
-
-/- Rule lists at boundaries between regions. -/
-def goTo (r b : ℕ) (e : ℕ := 0) : List GalCert.Rule :=
-  [hop r b e]
-def turnK (r b : ℕ) (e : ℕ := 0) : List GalCert.Rule :=
-  [hop r b e, kToJ r b e]
-def advanceK (r b : ℕ) (e : ℕ := 0) : List GalCert.Rule :=
-  [unitK r b e, nextK r b e]
-def joinK (r b c : ℕ) (e : ℕ := 0) (f : ℕ := 0) : List GalCert.Rule :=
-  [hop r b e, keepK r b e, .s c f, .s c f]
-def joinJ (r b c : ℕ) (e : ℕ := 0) (f : ℕ := 0) : List GalCert.Rule :=
-  [hop r b e, .s c f, jToK r b e, .s c f]
-def startK (r b c : ℕ) (e : ℕ := 0) (f : ℕ := 0) : List GalCert.Rule :=
-  [unitK r b e, nextK r b e, .s c f, .s c f]
-def startJ (r b c : ℕ) (e : ℕ := 0) (f : ℕ := 0) : List GalCert.Rule :=
-  [unitK r b e, .s c f, nextJToK r b e, .s c f]
-
-/- Outgoing edge lists grouped by vertex. Parameters are the entries that change across regions. -/
-def out0A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [[.s r0 0],[.s r1 0],[.s r2 0],goTo r3 r4,goTo r3 r5]
-def out2A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [goTo r0 r1,[.s r2 0],[.s r3 0],[.s r4 0],[.s r5 0]]
-def out4A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [goTo r0 r1,goTo r0 r2,[.s r3 0],[.s r4 0],[.s r5 0]]
-def out7A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [[.s r0 0],[.s r1 0],[.s r2 0],goTo r3 r4,goTo r3 r5]
-def out9A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [[.s r0 0],[.s r1 0],[.s r2 0],[.s r3 0],goTo r4 r5]
-def out11A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [goTo r0 r1,goTo r0 r2,[.s r3 0],[.s r4 0],[.s r5 0]]
-def out5A (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [goTo r0 r1,goTo r2 r3,goTo r4 r5,[.s 4 0],[.s 10 0]]
-def out2B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [across r0 r1,pair r2,pair r3,pair r4,pair r5]
-def out4B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [across r0 r1,across r0 r2,pair r3,pair r4,pair r5]
-def out0B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [pair r0,pair r1,pair r2,across r3 r4,across r3 r5]
-def out7B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [pair r0,pair r1,pair r2,across r3 r4,across r3 r5]
-def out9B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [pair r0,pair r1,pair r2,pair r3,across r4 r5]
-def out11B (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [across r0 r1,across r0 r2,pair r3,pair r4,pair r5]
-def out7C (r0 r1 r2 r3 r4 r5 : ℕ) : List (List GalCert.Rule) :=
-  [pair 6,pair 9,pair 12,[hop r0 r1,downK r2 r3],[hop r0 r4,downK r2 r5]]
-def out9C (r0 r1 r2 r3 : ℕ) : List (List GalCert.Rule) :=
-  [pair 3,pair 7,pair 11,pair 12,[hop r0 r1,downK r2 r3]]
+/-- Subtracting a common distance offset leaves just 27 distinct tile profiles.
+Each 9-bit entry gives a relative distance in 3 bits, the outgoing edge
+leading back in 3 bits and its reverse edge in 3 bits. Index 7 selects an explicit predecessor for a boundary case. -/
+def tileAt (x y : ℤ) (d0 d1 d2 d3 d4 d5 d6 : ℕ) (offset profile : ℕ)
+    (other : List (List GalCert.Rule) := []) : List (GalCert.Base 13) :=
+  let patterns : List ℕ := [41955692060047861720929808413103129, 44947358753456055680546376980109844, 42326479865676793807361813265068064, 70908207983230428986117106309274132, 70908267404352314686022248968325196, 41955692060047861720929807473579033, 42651692906119842881270449386631233, 89086999739505022241499418091159617, 89381729743778466268512828606722113, 94278662770327270583383829283963458, 44551216623150785217774520218949146, 42326479865676793807361813265039392, 89056576125099544736185104499572801, 94278672673318679820344696905500235, 70908843046508361318096339798596116, 44551216623150859004750815063447571, 42087527725115911684563990862938136, 96544598080123150605508405174568523, 41955692060274536325135922905792536, 89382364981103937693135682484383809, 94279296598045310124290130957402690, 94273602032232140675070576367863371, 44551939524523140173641469731280410, 42087527724889237512703439664584210, 89057211362425016160807958377234497, 94279306501036719361250998578939467, 44551939524523213960617764575778835]
+  let word := patterns.getD profile 0
+  (List.finRange 13).map fun i =>
+    let edges := (adj i).map fun a =>
+      let act :=
+        if a.1 = -1 ∧ a.2.1 = -1 then d0 else
+        if a.1 = -1 ∧ a.2.1 = 0 then d1 else
+        if a.1 = 0 ∧ a.2.1 = -1 then d2 else
+        if a.1 = 0 ∧ a.2.1 = 0 then d3 else
+        if a.1 = 0 ∧ a.2.1 = 1 then d4 else
+        if a.1 = 1 ∧ a.2.1 = 0 then d5 else
+        d6
+      moveAt act a.2.2.val
+    let bits := word >>> (9 * i.val)
+    let k := (bits >>> 3) % 8
+    let e := (bits >>> 6) % 8
+    let pred := if k = 7 then other.getD e [] else (edges.getD k []).map (changeEdge e)
+    ⟨x, y, i, offset + bits % 8, edges, pred⟩
 
 set_option maxRecDepth 100000 in
 def regsData : List (GalCert.Region 13) := [
-⟨0,0,0,0,0,[(1,0,0),(-1,0,0),(0,1,0),(0,-1,0)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨0,0,0,2,out0A 1 2 8 19 3 11,[.s 8 0]⟩,
-⟨0,0,1,3,[goTo 23 20,[.s 0 0],[.s 2 0],goTo 19 5,goTo 19 11],[.s 0 0]⟩,
-⟨0,0,2,2,out2A 23 20 0 1 4 8,[.s 8 1]⟩,
-⟨0,0,3,3,[goTo 7 13,goTo 7 19,[.s 9 0],goTo 11 4,goTo 11 5],[.s 9 0]⟩,
-⟨0,0,4,3,out4A 23 16 22 2 5 10,[.s 2 3]⟩,
-⟨0,0,5,3,out5A 3 19 23 16 7 14,[.s 10 1]⟩,
-⟨0,0,6,0,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 19 3,goTo 15 5],goTo 0 0⟩,
-⟨0,0,7,1,out7A 6 9 12 11 1 2,[.s 6 0]⟩,
-⟨0,0,8,1,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨0,0,9,2,out9A 3 7 11 12 11 4,[.s 7 1]⟩,
-⟨0,0,10,2,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨0,0,11,2,out11A 7 13 14 9 10 12,[.s 12 5]⟩,
-⟨0,0,12,1,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨0,0,0,0,0,[(1,-2,0),(-1,2,0),(-2,-1,1),(2,1,-5)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-2,-1,0,8,out0A 1 2 8 23 3 11,goTo 23 3⟩,
-⟨-2,-1,1,9,[goTo 57 7,[.s 0 0],[.s 2 0],goTo 23 5,goTo 23 11],[.s 0 0]⟩,
-⟨-2,-1,2,9,out2A 57 7 0 1 4 8,[.s 0 1]⟩,
-⟨-2,-1,3,8,[goTo 3 0,goTo 3 6,[.s 9 0],goTo 3 17,goTo 3 18],goTo 3 17⟩,
-⟨-2,-1,4,10,out4A 57 3 9 2 5 10,[.s 2 3]⟩,
-⟨-2,-1,5,10,out5A 25 6 57 3 3 1,[.s 10 1]⟩,
-⟨-2,-1,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 23 3,goTo 23 18],goTo 23 18⟩,
-⟨-2,-1,7,7,out7A 6 9 12 3 14 15,goTo 3 14⟩,
-⟨-2,-1,8,8,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-2,-1,9,8,out9A 3 7 11 12 3 17,[.s 7 1]⟩,
-⟨-2,-1,10,9,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨-2,-1,11,9,out11A 3 0 1 9 10 12,[.s 9 2]⟩,
-⟨-2,-1,12,8,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨1,-2,-1,0,0,[(1,-2,0),(-1,2,0),(-2,-1,10)],-2,-1,10,5,0,0,0,0,7,0,0,0,
-[⟨-4,-2,0,15,[pair 1,pair 2,pair 8,[hop 58 16,downKToJ 60 16],[hop 58 24,downKToJ 60 24]],[hop 58 16,downKToJ 60 16]⟩,
-⟨-4,-2,1,16,[across 59 7,pair 0,pair 2,[hop 58 18,downKToJ 60 18],[hop 58 24,downKToJ 60 24]],pair 0⟩,
-⟨-4,-2,2,16,out2B 59 7 0 1 4 8,pair 0 1⟩,
-⟨-4,-2,3,15,[[hop 27 13,downK 28 13],[hop 27 19,downK 28 19],pair 9,[hop 25 4,downK 26 4],[hop 25 5,downK 26 5]],[hop 25 4,downK 26 4]⟩,
-⟨-4,-2,4,17,out4B 59 3 9 2 5 10,pair 2 3⟩,
-⟨-4,-2,5,17,[across 26 6,across 59 3,[hop 27 14,downK 28 14],pair 4,pair 10],pair 10 1⟩,
-⟨-4,-2,6,14,[pair 7,pair 8,pair 12,[hop 58 16,downKToJ 60 16],[hop 57 5,downK 59 5]],[hop 57 5,downK 59 5]⟩,
-⟨-4,-2,7,14,out7C 25 1 26 1 2 2,[hop 25 1,downK 26 1]⟩,
-⟨-4,-2,8,15,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-4,-2,9,15,out9C 25 4 26 4,pair 7 1⟩,
-⟨-4,-2,10,16,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-4,-2,11,16,[[hop 27 13,downK 28 13],[hop 27 14,downK 28 14],pair 9,pair 10,pair 12],pair 9 2⟩,
-⟨-4,-2,12,15,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩]⟩,
-⟨0,0,0,0,0,[(1,-1,0),(-1,1,0),(-1,-1,1),(1,1,-4)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-2,-2,0,9,out0A 1 2 8 1 3 11,goTo 1 3⟩,
-⟨-2,-2,1,10,[goTo 25 7,[.s 0 0],[.s 2 0],goTo 1 5,goTo 1 11],[.s 0 0]⟩,
-⟨-2,-2,2,10,out2A 25 7 0 1 4 8,[.s 0 1]⟩,
-⟨-2,-2,3,10,[goTo 29 13,goTo 29 19,[.s 9 0],goTo 5 4,goTo 5 5],[.s 9 0]⟩,
-⟨-2,-2,4,11,out4A 25 3 9 2 5 10,[.s 2 3]⟩,
-⟨-2,-2,5,11,out5A 4 19 25 3 29 14,[.s 10 1]⟩,
-⟨-2,-2,6,8,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 1 3,[.s 18 0]],[.s 18 0]⟩,
-⟨-2,-2,7,8,out7A 6 9 12 5 1 2,goTo 5 1⟩,
-⟨-2,-2,8,9,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-2,-2,9,9,out9A 3 7 11 12 5 4,[.s 7 1]⟩,
-⟨-2,-2,10,10,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨-2,-2,11,10,out11A 29 13 14 9 10 12,[.s 9 2]⟩,
-⟨-2,-2,12,9,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩,
-⟨-1,-1,0,5,out0A 14 15 21 23 16 24,goTo 23 16⟩,
-⟨-1,-1,1,6,[goTo 1 7,[.s 13 0],[.s 15 0],goTo 23 18,goTo 23 24],[.s 13 0]⟩,
-⟨-1,-1,2,6,out2A 1 7 13 14 17 21,[.s 13 1]⟩,
-⟨-1,-1,3,6,[goTo 5 0,goTo 5 6,[.s 22 0],goTo 7 17,goTo 7 18],[.s 22 0]⟩,
-⟨-1,-1,4,7,out4A 1 3 9 15 18 23,[.s 15 3]⟩,
-⟨-1,-1,5,7,[[.s 6 0],goTo 1 3,goTo 5 1,[.s 17 0],[.s 23 0]],[.s 23 1]⟩,
-⟨-1,-1,6,4,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 23 16,goTo 0 5],goTo 0 5⟩,
-⟨-1,-1,7,4,out7A 19 22 25 7 14 15,goTo 7 14⟩,
-⟨-1,-1,8,5,tip [13, 15, 19, 23, 25],[.s 19 1]⟩,
-⟨-1,-1,9,5,out9A 16 20 24 25 7 17,[.s 20 1]⟩,
-⟨-1,-1,10,6,tip [17, 18, 21, 24, 25],[.s 21 3]⟩,
-⟨-1,-1,11,6,out11A 5 0 1 22 23 25,[.s 22 2]⟩,
-⟨-1,-1,12,5,tip [19, 20, 21, 22, 23, 24],[.s 19 2]⟩]⟩,
-⟨1,-2,-2,0,0,[(1,-1,0),(-1,1,0),(-1,-1,6)],-1,-1,6,4,0,0,0,0,8,0,0,0,
-[⟨-4,-4,0,17,out0B 1 2 8 27 16 24,across 27 16⟩,
-⟨-4,-4,1,18,[across 27 7,pair 0,pair 2,across 27 18,across 27 24],pair 0⟩,
-⟨-4,-4,2,18,out2B 27 7 0 1 4 8,pair 0 1⟩,
-⟨-4,-4,3,18,[advanceK 29 13,advanceK 29 19,pair 9,across 29 4,across 29 5],pair 9⟩,
-⟨-4,-4,4,19,out4B 27 3 9 2 5 10,pair 2 3⟩,
-⟨-4,-4,5,19,[pair 19,across 27 3,advanceK 29 14,pair 4,pair 10],pair 10 1⟩,
-⟨-4,-4,6,16,[pair 7,pair 8,pair 12,across 27 16,pair 18],pair 18⟩,
-⟨-4,-4,7,16,out7B 6 9 12 29 1 2,across 29 1⟩,
-⟨-4,-4,8,17,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-4,-4,9,17,out9B 3 7 11 12 29 4,pair 7 1⟩,
-⟨-4,-4,10,18,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-4,-4,11,18,[advanceK 29 13,advanceK 29 14,pair 9,pair 10,pair 12],pair 9 2⟩,
-⟨-4,-4,12,17,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩,
-⟨-3,-3,0,13,[pair 14,pair 15,pair 21,[hop 25 3,downK 27 3],[hop 25 11,downK 27 11]],[hop 25 3,downK 27 3]⟩,
-⟨-3,-3,1,14,[across 27 20,pair 13,pair 15,[hop 25 5,downK 27 5],[hop 25 11,downK 27 11]],pair 13⟩,
-⟨-3,-3,2,14,out2B 27 20 13 14 17 21,pair 13 1⟩,
-⟨-3,-3,3,14,[across 29 0,across 29 6,pair 22,across 29 17,across 29 18],pair 22⟩,
-⟨-3,-3,4,15,out4B 27 16 22 15 18 23,pair 15 3⟩,
-⟨-3,-3,5,15,[pair 6,across 27 16,across 29 1,pair 17,pair 23],pair 23 1⟩,
-⟨-3,-3,6,12,[pair 20,pair 21,pair 25,[hop 25 3,downK 27 3],[hop 3 5,.s 5 0]],[hop 3 5,.s 5 0]⟩,
-⟨-3,-3,7,12,out7B 19 22 25 29 14 15,across 29 14⟩,
-⟨-3,-3,8,13,ray [13, 15, 19, 23, 25],pair 19 1⟩,
-⟨-3,-3,9,13,out9B 16 20 24 25 29 17,pair 20 1⟩,
-⟨-3,-3,10,14,ray [17, 18, 21, 24, 25],pair 21 3⟩,
-⟨-3,-3,11,14,out11B 29 0 1 22 23 25,pair 22 2⟩,
-⟨-3,-3,12,13,ray [19, 20, 21, 22, 23, 24],pair 19 2⟩]⟩,
-⟨0,0,0,0,0,[(2,-1,0),(-2,1,0),(-1,-2,1),(1,2,-5)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-1,-2,0,7,out0A 1 2 8 3 16 24,goTo 3 16⟩,
-⟨-1,-2,1,7,[goTo 3 7,[.s 0 0],[.s 2 0],goTo 3 18,goTo 3 24],goTo 3 24 1⟩,
-⟨-1,-2,2,8,out2A 3 7 0 1 4 8,[.s 0 1]⟩,
-⟨-1,-2,3,10,[goTo 30 0,goTo 30 6,[.s 9 0],goTo 7 4,goTo 7 5],[.s 9 0]⟩,
-⟨-1,-2,4,9,out4A 3 3 9 2 5 10,[.s 2 3]⟩,
-⟨-1,-2,5,10,out5A 29 19 3 3 30 1,[.s 4 3]⟩,
-⟨-1,-2,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 3 16,goTo 7 18],goTo 3 16 1⟩,
-⟨-1,-2,7,8,out7A 6 9 12 7 1 2,[.s 6 0]⟩,
-⟨-1,-2,8,8,tip [0, 2, 6, 10, 12],[.s 0 2]⟩,
-⟨-1,-2,9,9,out9A 3 7 11 12 7 4,[.s 7 1]⟩,
-⟨-1,-2,10,9,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨-1,-2,11,9,out11A 30 0 1 9 10 12,[.s 12 5]⟩,
-⟨-1,-2,12,8,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨1,-1,-2,0,0,[(2,-1,0),(-2,1,0),(-1,-2,10)],-1,-2,10,5,0,0,0,0,7,0,0,0,
-[⟨-2,-4,0,14,[pair 1,pair 2,pair 8,turnK 29 16,turnK 29 24],turnK 29 16⟩,
-⟨-2,-4,1,14,[turnK 29 7,pair 0,pair 2,turnK 29 18,turnK 29 24],turnK 29 24 1⟩,
-⟨-2,-4,2,15,[turnK 29 7,pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-2,-4,3,17,[across 31 0,across 31 6,pair 9,[hop 32 17,downK 33 17],[hop 32 18,downK 33 18]],pair 9⟩,
-⟨-2,-4,4,16,[turnK 29 3,turnK 29 9,pair 2,pair 5,pair 10],pair 2 3⟩,
-⟨-2,-4,5,17,[[hop 29 19 0 0 0 0 0 0 1,hop 29 19 0 0 0 0 1 0 2],turnK 29 3,across 31 1,pair 4,pair 10],pair 4 3⟩,
-⟨-2,-4,6,14,[pair 7,pair 8,pair 12,turnK 29 16,[hop 30 5,downK 31 5]],turnK 29 16 1⟩,
-⟨-2,-4,7,15,out7C 32 14 33 14 15 15,pair 6⟩,
-⟨-2,-4,8,15,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨-2,-4,9,16,out9C 32 17 33 17,pair 7 1⟩,
-⟨-2,-4,10,16,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-2,-4,11,16,out11B 31 0 1 9 10 12,pair 12 5⟩,
-⟨-2,-4,12,15,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩]⟩,
-⟨0,0,0,0,0,[(1,0,0),(-1,0,0),(0,-1,1),(0,1,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨0,-2,0,7,tip [1, 2, 8, 16, 24],[.s 24 0]⟩,
-⟨0,-2,1,7,[goTo 5 7,[.s 0 0],[.s 2 0],[.s 18 0],[.s 24 0]],[.s 18 2]⟩,
-⟨0,-2,2,8,out2A 5 7 0 1 4 8,[.s 0 1]⟩,
-⟨0,-2,3,11,[goTo 8 13,goTo 8 19,[.s 9 0],goTo 34 17,goTo 34 18],[.s 9 0]⟩,
-⟨0,-2,4,9,out4A 5 3 9 2 5 10,[.s 2 3]⟩,
-⟨0,-2,5,10,out5A 30 6 5 3 8 14,[.s 4 3]⟩,
-⟨0,-2,6,8,[[.s 7 0],[.s 8 0],[.s 12 0],[.s 16 0],goTo 9 5],[.s 16 1]⟩,
-⟨0,-2,7,9,out7A 6 9 12 34 14 15,[.s 6 0]⟩,
-⟨0,-2,8,8,tip [0, 2, 6, 10, 12],[.s 0 2]⟩,
-⟨0,-2,9,10,out9A 3 7 11 12 34 17,[.s 7 1]⟩,
-⟨0,-2,10,9,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨0,-2,11,10,out11A 8 13 14 9 10 12,[.s 10 3]⟩,
-⟨0,-2,12,9,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩,
-⟨0,-1,0,3,out0A 14 15 21 0 3 11,goTo 0 11⟩,
-⟨0,-1,1,3,[goTo 3 20,[.s 13 0],[.s 15 0],goTo 0 5,goTo 0 11],goTo 0 11 1⟩,
-⟨0,-1,2,4,out2A 3 20 13 14 17 21,[.s 13 1]⟩,
-⟨0,-1,3,7,[[.s 0 0],[.s 6 0],[.s 22 0],goTo 9 4,goTo 9 5],[.s 22 0]⟩,
-⟨0,-1,4,5,out4A 3 16 22 15 18 23,[.s 15 3]⟩,
-⟨0,-1,5,6,[goTo 5 6,goTo 3 16,[.s 1 0],[.s 17 0],[.s 23 0]],[.s 17 3]⟩,
-⟨0,-1,6,4,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 0 3,goTo 11 5],goTo 0 3 1⟩,
-⟨0,-1,7,5,out7A 19 22 25 9 1 2,[.s 19 0]⟩,
-⟨0,-1,8,4,tip [13, 15, 19, 23, 25],[.s 13 2]⟩,
-⟨0,-1,9,6,out9A 16 20 24 25 9 4,[.s 20 1]⟩,
-⟨0,-1,10,5,tip [17, 18, 21, 24, 25],[.s 21 3]⟩,
-⟨0,-1,11,6,tip [0, 1, 22, 23, 25],[.s 23 3]⟩,
-⟨0,-1,12,5,tip [19, 20, 21, 22, 23, 24],[.s 19 2]⟩]⟩,
-⟨1,0,-2,0,0,[(1,0,0),(-1,0,0),(0,-1,3)],0,-1,3,2,0,0,0,0,8,0,0,0,
-[⟨0,-4,0,15,ray [1, 2, 8, 16, 24],pair 24⟩,
-⟨0,-4,1,15,[across 32 20,pair 0,pair 2,pair 18,pair 24],pair 18 2⟩,
-⟨0,-4,2,16,out2B 32 20 0 1 4 8,pair 0 1⟩,
-⟨0,-4,3,19,[pair 13,pair 19,pair 9,advanceK 34 17,advanceK 34 18],pair 9⟩,
-⟨0,-4,4,17,out4B 32 16 22 2 5 10,pair 2 3⟩,
-⟨0,-4,5,18,[across 32 6,across 32 16,pair 14,pair 4,pair 10],pair 4 3⟩,
-⟨0,-4,6,16,[pair 7,pair 8,pair 12,pair 16,across 34 5],pair 16 1⟩,
-⟨0,-4,7,17,[pair 6,pair 9,pair 12,advanceK 34 14,advanceK 34 15],pair 6⟩,
-⟨0,-4,8,16,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨0,-4,9,18,[pair 3,pair 7,pair 11,pair 12,advanceK 34 17],pair 7 1⟩,
-⟨0,-4,10,17,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨0,-4,11,18,ray [13, 14, 9, 10, 12],pair 10 3⟩,
-⟨0,-4,12,17,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩,
-⟨0,-3,0,11,[pair 14,pair 15,pair 21,[hop 7 3,.s 3 0],[hop 7 11,.s 11 0]],[hop 7 11,.s 11 0]⟩,
-⟨0,-3,1,11,[[hop 30 7,downK 32 7],pair 13,pair 15,[hop 7 5,.s 5 0],[hop 7 11,.s 11 0]],[hop 7 5 2,.s 5 2]⟩,
-⟨0,-3,2,12,[[hop 30 7,downK 32 7],pair 13,pair 14,pair 17,pair 21],pair 13 1⟩,
-⟨0,-3,3,15,[pair 0,pair 6,pair 22,across 34 4,across 34 5],pair 22⟩,
-⟨0,-3,4,13,[[hop 30 3,downK 32 3],[hop 30 9,downK 32 9],pair 15,pair 18,pair 23],pair 15 3⟩,
-⟨0,-3,5,14,[across 32 19,[hop 30 3,downK 32 3],pair 1,pair 17,pair 23],pair 17 3⟩,
-⟨0,-3,6,12,[pair 20,pair 21,pair 25,[hop 7 3,.s 3 0],across 34 18],[hop 7 3 1,.s 3 1]⟩,
-⟨0,-3,7,13,out7B 19 22 25 34 1 2,pair 19⟩,
-⟨0,-3,8,12,ray [13, 15, 19, 23, 25],pair 13 2⟩,
-⟨0,-3,9,14,out9B 16 20 24 25 34 4,pair 20 1⟩,
-⟨0,-3,10,13,ray [17, 18, 21, 24, 25],pair 21 3⟩,
-⟨0,-3,11,14,ray [0, 1, 22, 23, 25],pair 23 3⟩,
-⟨0,-3,12,13,ray [19, 20, 21, 22, 23, 24],pair 19 2⟩]⟩,
-⟨0,0,0,0,0,[(1,1,0),(-1,-1,0),(1,-1,1),(-1,1,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨1,-1,0,6,out0A 1 2 8 11 3 11,[.s 1 1]⟩,
-⟨1,-1,1,5,[goTo 7 20,[.s 0 0],[.s 2 0],goTo 11 5,goTo 11 11],goTo 11 5 2⟩,
-⟨1,-1,2,6,out2A 7 20 0 1 4 8,goTo 7 20 4⟩,
-⟨1,-1,3,10,[goTo 34 13,goTo 34 19,[.s 9 0],goTo 35 4,goTo 35 5],[.s 9 0]⟩,
-⟨1,-1,4,7,out4A 7 16 22 2 5 10,goTo 7 22 4⟩,
-⟨1,-1,5,8,out5A 7 6 7 16 34 14,goTo 7 16 4⟩,
-⟨1,-1,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 11 3,goTo 11 18],goTo 11 3 1⟩,
-⟨1,-1,7,8,out7A 6 9 12 35 1 2,[.s 6 0]⟩,
-⟨1,-1,8,7,tip [0, 2, 6, 10, 12],[.s 0 2]⟩,
-⟨1,-1,9,9,out9A 3 7 11 12 35 4,[.s 7 1]⟩,
-⟨1,-1,10,8,tip [4, 5, 8, 11, 12],[.s 4 4]⟩,
-⟨1,-1,11,9,out11A 34 13 14 9 10 12,[.s 10 3]⟩,
-⟨1,-1,12,8,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨1,1,-1,0,0,[(1,1,0),(-1,-1,0),(1,-1,4)],1,-1,4,2,0,0,0,0,7,0,0,0,
-[⟨2,-2,0,13,[pair 1,pair 2,pair 8,[hop 35 3,downK 36 3],[hop 35 11,downK 36 11]],pair 1 1⟩,
-⟨2,-2,1,12,[turnK 34 20,pair 0,pair 2,[hop 35 5,downK 36 5],[hop 35 11,downK 36 11]],[hop 35 5 2,downK 36 5 2]⟩,
-⟨2,-2,2,13,[turnK 34 20,pair 0,pair 1,pair 4,pair 8],turnK 34 20 4⟩,
-⟨2,-2,3,17,[[hop 34 13 0 0 0 0 0 0 1,hop 34 13 0 0 0 0 1 0 2],[hop 34 19 0 0 0 0 0 0 1,hop 34 19 0 0 0 0 1 0 2],pair 9,across 36 4,across 36 5],pair 9⟩,
-⟨2,-2,4,14,[turnK 34 16,turnK 34 22,pair 2,pair 5,pair 10],turnK 34 22 4⟩,
-⟨2,-2,5,15,[turnK 34 6,turnK 34 16,[hop 34 14 0 0 0 0 0 0 1,hop 34 14 0 0 0 0 1 0 2],pair 4,pair 10],turnK 34 16 4⟩,
-⟨2,-2,6,14,[pair 7,pair 8,pair 12,[hop 35 3,downK 36 3],[hop 37 5,downK 38 5]],[hop 35 3 1,downK 36 3 1]⟩,
-⟨2,-2,7,15,out7B 6 9 12 36 1 2,pair 6⟩,
-⟨2,-2,8,14,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨2,-2,9,16,out9B 3 7 11 12 36 4,pair 7 1⟩,
-⟨2,-2,10,15,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨2,-2,11,16,[[hop 34 13 0 0 0 0 0 0 1,hop 34 13 0 0 0 0 1 0 2],[hop 34 14 0 0 0 0 0 0 1,hop 34 14 0 0 0 0 1 0 2],pair 9,pair 10,pair 12],pair 10 3⟩,
-⟨2,-2,12,15,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩]⟩,
-⟨0,0,0,0,0,[(0,1,0),(0,-1,0),(1,0,1),(-1,0,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨1,0,0,3,out0A 1 2 8 15 3 11,[.s 1 1]⟩,
-⟨1,0,1,2,[goTo 0 7,[.s 0 0],[.s 2 0],goTo 15 5,goTo 15 11],goTo 0 7 3⟩,
-⟨1,0,2,2,out2A 0 7 0 1 4 8,goTo 0 7 4⟩,
-⟨1,0,3,6,[goTo 9 0,goTo 9 6,[.s 9 0],[.s 17 0],[.s 18 0]],[.s 9 0]⟩,
-⟨1,0,4,3,out4A 0 3 9 2 5 10,goTo 0 9 4⟩,
-⟨1,0,5,4,out5A 7 19 0 3 9 1,goTo 0 3 4⟩,
-⟨1,0,6,4,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 15 3,goTo 13 5],[.s 8 2]⟩,
-⟨1,0,7,5,tip [6, 9, 12, 14, 15],[.s 6 0]⟩,
-⟨1,0,8,3,tip [0, 2, 6, 10, 12],[.s 2 4]⟩,
-⟨1,0,9,5,tip [3, 7, 11, 12, 17],[.s 12 3]⟩,
-⟨1,0,10,4,tip [4, 5, 8, 11, 12],[.s 4 4]⟩,
-⟨1,0,11,5,out11A 9 0 1 9 10 12,[.s 10 3]⟩,
-⟨1,0,12,4,tip [6, 7, 8, 9, 10, 11],[.s 8 4]⟩,
-⟨2,0,0,7,out0A 14 15 21 13 3 11,[.s 14 1]⟩,
-⟨2,0,1,6,[[.s 7 0],[.s 13 0],[.s 15 0],goTo 13 5,goTo 13 11],[.s 7 3]⟩,
-⟨2,0,2,6,tip [7, 13, 14, 17, 21],[.s 7 4]⟩,
-⟨2,0,3,10,[goTo 35 0,goTo 35 6,[.s 22 0],goTo 12 4,goTo 12 5],goTo 35 0 3⟩,
-⟨2,0,4,6,tip [3, 9, 15, 18, 23],[.s 9 4]⟩,
-⟨2,0,5,7,[goTo 9 6,[.s 3 0],goTo 35 1,[.s 17 0],[.s 23 0]],[.s 3 4]⟩,
-⟨2,0,6,8,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 13 3,goTo 39 5],[.s 21 2]⟩,
-⟨2,0,7,9,out7A 19 22 25 12 1 2,[.s 19 0]⟩,
-⟨2,0,8,7,tip [13, 15, 19, 23, 25],[.s 15 4]⟩,
-⟨2,0,9,9,out9A 16 20 24 25 12 4,[.s 24 2]⟩,
-⟨2,0,10,7,tip [17, 18, 21, 24, 25],[.s 17 4]⟩,
-⟨2,0,11,8,out11A 35 0 1 22 23 25,[.s 23 3]⟩,
-⟨2,0,12,8,tip [19, 20, 21, 22, 23, 24],[.s 21 4]⟩]⟩,
-⟨1,2,0,0,0,[(0,1,0),(0,-1,0),(1,0,3)],1,0,3,2,0,0,0,0,8,0,0,0,
-[⟨3,0,0,11,out0B 1 2 8 39 3 11,pair 1 1⟩,
-⟨3,0,1,10,[[hop 11 20,.s 20 0],pair 0,pair 2,across 39 5,across 39 11],[hop 11 20 3,.s 20 3]⟩,
-⟨3,0,2,10,[[hop 11 20,.s 20 0],pair 0,pair 1,pair 4,pair 8],[hop 11 20 4,.s 20 4]⟩,
-⟨3,0,3,14,[across 37 0,across 37 6,pair 9,pair 17,pair 18],across 37 0 3⟩,
-⟨3,0,4,10,[[hop 11 16,.s 16 0],[hop 11 22,.s 22 0],pair 2,pair 5,pair 10],[hop 11 22 4,.s 22 4]⟩,
-⟨3,0,5,11,[[hop 35 6,downK 37 19],[hop 11 16,.s 16 0],across 37 1,pair 4,pair 10],[hop 11 16 4,.s 16 4]⟩,
-⟨3,0,6,12,[pair 7,pair 8,pair 12,across 39 3,across 39 18],pair 8 2⟩,
-⟨3,0,7,13,ray [6, 9, 12, 14, 15],pair 6⟩,
-⟨3,0,8,11,ray [0, 2, 6, 10, 12],pair 2 4⟩,
-⟨3,0,9,13,ray [3, 7, 11, 12, 17],pair 11 2⟩,
-⟨3,0,10,11,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨3,0,11,12,out11B 37 0 1 9 10 12,pair 10 3⟩,
-⟨3,0,12,12,ray [6, 7, 8, 9, 10, 11],pair 8 4⟩,
-⟨4,0,0,15,out0B 14 15 21 39 16 24,pair 14 1⟩,
-⟨4,0,1,14,[pair 7,pair 13,pair 15,across 39 18,across 39 24],pair 7 3⟩,
-⟨4,0,2,14,ray [7, 13, 14, 17, 21],pair 7 4⟩,
-⟨4,0,3,18,[across 37 13,across 37 19,pair 22,pair 4,pair 5],across 37 13 3⟩,
-⟨4,0,4,14,ray [3, 9, 15, 18, 23],pair 9 4⟩,
-⟨4,0,5,15,[across 37 6,pair 3,across 37 14,pair 17,pair 23],pair 3 4⟩,
-⟨4,0,6,16,[pair 20,pair 21,pair 25,across 39 16,advanceK 39 5],pair 21 2⟩,
-⟨4,0,7,17,ray [19, 22, 25, 1, 2],pair 19⟩,
-⟨4,0,8,15,ray [13, 15, 19, 23, 25],pair 15 4⟩,
-⟨4,0,9,17,ray [16, 20, 24, 25, 4],pair 24 2⟩,
-⟨4,0,10,15,ray [17, 18, 21, 24, 25],pair 17 4⟩,
-⟨4,0,11,16,out11B 37 13 14 22 23 25,pair 23 3⟩,
-⟨4,0,12,16,ray [19, 20, 21, 22, 23, 24],pair 21 4⟩]⟩,
-⟨0,0,0,0,0,[(-1,2,0),(1,-2,0),(2,1,1),(-2,-1,-5)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨2,1,0,6,out0A 1 2 8 15 16 24,[.s 1 1]⟩,
-⟨2,1,1,5,[goTo 15 7,[.s 0 0],[.s 2 0],goTo 15 18,goTo 15 24],goTo 15 7 3⟩,
-⟨2,1,2,5,out2A 15 7 0 1 4 8,goTo 15 7 4⟩,
-⟨2,1,3,8,[goTo 11 13,goTo 11 19,[.s 9 0],goTo 39 4,goTo 39 5],goTo 11 13 3⟩,
-⟨2,1,4,5,out4A 15 3 9 2 5 10,goTo 15 3 3⟩,
-⟨2,1,5,5,out5A 11 6 15 3 11 14,goTo 11 6 4⟩,
-⟨2,1,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 15 16,goTo 40 5],[.s 8 2]⟩,
-⟨2,1,7,8,out7A 6 9 12 39 1 2,[.s 6 0]⟩,
-⟨2,1,8,6,tip [0, 2, 6, 10, 12],[.s 2 4]⟩,
-⟨2,1,9,8,out9A 3 7 11 12 39 4,[.s 11 2]⟩,
-⟨2,1,10,6,tip [4, 5, 8, 11, 12],[.s 4 4]⟩,
-⟨2,1,11,7,out11A 11 13 14 9 10 12,goTo 11 14 4⟩,
-⟨2,1,12,7,tip [6, 7, 8, 9, 10, 11],[.s 8 4]⟩]⟩,
-⟨1,2,1,0,0,[(-1,2,0),(1,-2,0),(2,1,10)],2,1,10,5,0,0,0,0,7,0,0,0,
-[⟨4,2,0,13,[pair 1,pair 2,pair 8,[hop 42 3,downK 43 3],[hop 42 11,downK 43 11]],pair 1 1⟩,
-⟨4,2,1,12,[[hop 40 7,downK 41 7],pair 0,pair 2,[hop 42 5,downK 43 5],[hop 42 11,downK 43 11]],[hop 40 7 3,downK 41 7 3]⟩,
-⟨4,2,2,12,[[hop 40 7,downK 41 7],pair 0,pair 1,pair 4,pair 8],[hop 40 7 4,downK 41 7 4]⟩,
-⟨4,2,3,15,[turnK 39 13,turnK 39 19,pair 9,[hop 39 4 0 0 0 0 0 0 1,hop 39 4 0 0 0 0 1 0 2],[hop 39 5 0 0 0 0 0 0 1,hop 39 5 0 0 0 0 1 0 2]],turnK 39 13 3⟩,
-⟨4,2,4,12,[[hop 40 3,downK 41 3],[hop 40 9,downK 41 9],pair 2,pair 5,pair 10],[hop 40 3 3,downK 41 3 3]⟩,
-⟨4,2,5,12,[turnK 39 6,[hop 40 3,downK 41 3],turnK 39 14,pair 4,pair 10],turnK 39 6 4⟩,
-⟨4,2,6,14,[pair 7,pair 8,pair 12,[hop 42 3,downK 43 3],across 41 5],pair 8 2⟩,
-⟨4,2,7,15,[pair 6,pair 9,pair 12,[hop 39 1 0 0 0 0 0 0 1,hop 39 1 0 0 0 0 1 0 2],[hop 39 2 0 0 0 0 0 0 1,hop 39 2 0 0 0 0 1 0 2]],pair 6⟩,
-⟨4,2,8,13,ray [0, 2, 6, 10, 12],pair 2 4⟩,
-⟨4,2,9,15,[pair 3,pair 7,pair 11,pair 12,[hop 39 4 0 0 0 0 0 0 1,hop 39 4 0 0 0 0 1 0 2]],pair 11 2⟩,
-⟨4,2,10,13,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨4,2,11,14,[turnK 39 13,turnK 39 14,pair 9,pair 10,pair 12],turnK 39 14 4⟩,
-⟨4,2,12,14,ray [6, 7, 8, 9, 10, 11],pair 8 4⟩]⟩,
-⟨0,0,0,0,0,[(-1,1,0),(1,-1,0),(1,1,1),(-1,-1,-4)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨1,1,0,4,out0A 1 2 8 17 3 11,[.s 2 1]⟩,
-⟨1,1,1,4,[goTo 19 7,[.s 0 0],[.s 2 0],goTo 17 5,goTo 17 11],goTo 19 7 3⟩,
-⟨1,1,2,3,out2A 19 7 0 1 4 8,[.s 4 2]⟩,
-⟨1,1,3,4,[goTo 11 0,goTo 11 6,[.s 9 0],goTo 13 4,goTo 13 5],goTo 11 0 3⟩,
-⟨1,1,4,2,out4A 19 3 9 2 5 10,goTo 19 3 3⟩,
-⟨1,1,5,1,out5A 0 6 19 3 11 1,goTo 0 6 4⟩,
-⟨1,1,6,4,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 17 3,[.s 18 0]],[.s 8 2]⟩,
-⟨1,1,7,4,out7A 6 9 12 13 1 2,[.s 12 1]⟩,
-⟨1,1,8,3,tip [0, 2, 6, 10, 12],[.s 10 2]⟩,
-⟨1,1,9,4,out9A 3 7 11 12 13 4,[.s 11 2]⟩,
-⟨1,1,10,2,tip [4, 5, 8, 11, 12],[.s 5 4]⟩,
-⟨1,1,11,3,out11A 11 0 1 9 10 12,goTo 11 1 4⟩,
-⟨1,1,12,3,tip [6, 7, 8, 9, 10, 11],[.s 10 4]⟩,
-⟨2,2,0,8,out0A 14 15 21 44 3 11,[.s 15 1]⟩,
-⟨2,2,1,8,[goTo 17 7,[.s 13 0],[.s 15 0],goTo 44 5,goTo 44 11],goTo 17 7 3⟩,
-⟨2,2,2,7,out2A 17 7 13 14 17 21,[.s 17 2]⟩,
-⟨2,2,3,7,[goTo 13 0,goTo 13 6,[.s 22 0],goTo 40 4,goTo 40 5],goTo 13 0 3⟩,
-⟨2,2,4,6,out4A 17 3 9 15 18 23,goTo 17 3 3⟩,
-⟨2,2,5,5,[[.s 6 0],goTo 17 3,goTo 13 1,[.s 17 0],[.s 23 0]],[.s 6 4]⟩,
-⟨2,2,6,8,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 44 3,goTo 16 5],[.s 21 2]⟩,
-⟨2,2,7,8,out7A 19 22 25 40 1 2,[.s 22 1]⟩,
-⟨2,2,8,7,tip [13, 15, 19, 23, 25],[.s 23 2]⟩,
-⟨2,2,9,7,out9A 16 20 24 25 40 4,[.s 24 2]⟩,
-⟨2,2,10,6,tip [17, 18, 21, 24, 25],[.s 18 4]⟩,
-⟨2,2,11,6,out11A 13 0 1 22 23 25,goTo 13 1 4⟩,
-⟨2,2,12,7,tip [19, 20, 21, 22, 23, 24],[.s 23 4]⟩]⟩,
-⟨1,2,2,0,0,[(-1,1,0),(1,-1,0),(1,1,6)],1,1,6,4,0,0,0,0,8,0,0,0,
-[⟨3,3,0,12,out0B 1 2 8 44 16 24,pair 2 1⟩,
-⟨3,3,1,12,[across 44 7,pair 0,pair 2,across 44 18,across 44 24],across 44 7 3⟩,
-⟨3,3,2,11,out2B 44 7 0 1 4 8,pair 4 2⟩,
-⟨3,3,3,11,[[hop 40 0,downK 42 13],[hop 40 6,downK 42 19],pair 9,across 42 4,across 42 5],[hop 40 0 3,downK 42 13 3]⟩,
-⟨3,3,4,10,out4B 44 3 9 2 5 10,across 44 3 3⟩,
-⟨3,3,5,9,[[hop 15 19,.s 19 0],across 44 3,[hop 40 1,downK 42 14],pair 4,pair 10],[hop 15 19 4,.s 19 4]⟩,
-⟨3,3,6,12,[pair 7,pair 8,pair 12,across 44 16,pair 18],pair 8 2⟩,
-⟨3,3,7,12,out7B 6 9 12 42 1 2,pair 9 1⟩,
-⟨3,3,8,11,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨3,3,9,11,out9B 3 7 11 12 42 4,pair 11 2⟩,
-⟨3,3,10,10,ray [4, 5, 8, 11, 12],pair 5 4⟩,
-⟨3,3,11,10,[[hop 40 0,downK 42 13],[hop 40 1,downK 42 14],pair 9,pair 10,pair 12],[hop 40 1 4,downK 42 14 4]⟩,
-⟨3,3,12,11,ray [6, 7, 8, 9, 10, 11],pair 10 4⟩,
-⟨4,4,0,16,[pair 14,pair 15,pair 21,advanceK 44 3,advanceK 44 11],pair 15 1⟩,
-⟨4,4,1,16,[across 44 20,pair 13,pair 15,advanceK 44 5,advanceK 44 11],across 44 20 3⟩,
-⟨4,4,2,15,out2B 44 20 13 14 17 21,pair 17 2⟩,
-⟨4,4,3,15,[across 42 0,across 42 6,pair 22,across 42 17,across 42 18],across 42 0 3⟩,
-⟨4,4,4,14,out4B 44 16 22 15 18 23,across 44 16 3⟩,
-⟨4,4,5,13,[pair 6,across 44 16,across 42 1,pair 17,pair 23],pair 6 4⟩,
-⟨4,4,6,16,[pair 20,pair 21,pair 25,advanceK 44 3,pair 5],pair 21 2⟩,
-⟨4,4,7,16,out7B 19 22 25 42 14 15,pair 22 1⟩,
-⟨4,4,8,15,ray [13, 15, 19, 23, 25],pair 23 2⟩,
-⟨4,4,9,15,out9B 16 20 24 25 42 17,pair 24 2⟩,
-⟨4,4,10,14,ray [17, 18, 21, 24, 25],pair 18 4⟩,
-⟨4,4,11,14,out11B 42 0 1 22 23 25,across 42 1 4⟩,
-⟨4,4,12,15,ray [19, 20, 21, 22, 23, 24],pair 23 4⟩]⟩,
-⟨0,0,0,0,0,[(-2,1,0),(2,-1,0),(1,2,1),(-1,-2,-5)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨1,2,0,8,out0A 1 2 8 45 3 11,[.s 2 1]⟩,
-⟨1,2,1,8,[goTo 19 20,[.s 0 0],[.s 2 0],goTo 45 5,goTo 45 11],goTo 19 20 3⟩,
-⟨1,2,2,7,out2A 19 20 0 1 4 8,[.s 4 2]⟩,
-⟨1,2,3,5,[goTo 15 0,goTo 15 6,[.s 9 0],goTo 15 17,goTo 15 18],goTo 15 0 3⟩,
-⟨1,2,4,6,out4A 19 16 22 2 5 10,goTo 19 16 3⟩,
-⟨1,2,5,5,out5A 19 6 19 16 15 1,goTo 19 6 4⟩,
-⟨1,2,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 45 3,goTo 44 5],[.s 12 0]⟩,
-⟨1,2,7,7,out7A 6 9 12 15 14 15,[.s 9 1]⟩,
-⟨1,2,8,7,tip [0, 2, 6, 10, 12],[.s 10 2]⟩,
-⟨1,2,9,6,out9A 3 7 11 12 15 17,[.s 3 2]⟩,
-⟨1,2,10,6,tip [4, 5, 8, 11, 12],[.s 5 4]⟩,
-⟨1,2,11,5,out11A 15 0 1 9 10 12,goTo 15 0 4⟩,
-⟨1,2,12,6,tip [6, 7, 8, 9, 10, 11],[.s 11 4]⟩]⟩,
-⟨1,1,2,0,0,[(-2,1,0),(2,-1,0),(1,2,10)],1,2,10,5,0,0,0,0,7,0,0,0,
-[⟨2,4,0,15,out0B 1 2 8 46 3 11,pair 2 1⟩,
-⟨2,4,1,15,[[hop 47 7,downK 48 7],pair 0,pair 2,across 46 5,across 46 11],[hop 47 7 3,downK 48 7 3]⟩,
-⟨2,4,2,14,[[hop 47 7,downK 48 7],pair 0,pair 1,pair 4,pair 8],pair 4 2⟩,
-⟨2,4,3,12,[turnK 44 0,turnK 44 6,pair 9,turnK 44 17,turnK 44 18],turnK 44 0 3⟩,
-⟨2,4,4,13,[[hop 47 3,downK 48 3],[hop 47 9,downK 48 9],pair 2,pair 5,pair 10],[hop 47 3 3,downK 48 3 3]⟩,
-⟨2,4,5,12,[[hop 45 6,downK 46 6],[hop 47 3,downK 48 3],turnK 44 1,pair 4,pair 10],[hop 45 6 4,downK 46 6 4]⟩,
-⟨2,4,6,14,[pair 7,pair 8,pair 12,across 46 3,[hop 44 5 0 0 0 0 0 0 1,hop 44 5 0 0 0 0 1 0 2]],pair 12⟩,
-⟨2,4,7,14,[pair 6,pair 9,pair 12,turnK 44 14,turnK 44 15],pair 9 1⟩,
-⟨2,4,8,14,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨2,4,9,13,[pair 3,pair 7,pair 11,pair 12,turnK 44 17],pair 3 2⟩,
-⟨2,4,10,13,ray [4, 5, 8, 11, 12],pair 5 4⟩,
-⟨2,4,11,12,[turnK 44 0,turnK 44 1,pair 9,pair 10,pair 12],turnK 44 0 4⟩,
-⟨2,4,12,13,ray [6, 7, 8, 9, 10, 11],pair 11 4⟩]⟩,
-⟨0,0,0,0,0,[(-1,0,0),(1,0,0),(0,1,1),(0,-1,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨0,1,0,5,tip [1, 2, 8, 16, 24],[.s 8 0]⟩,
-⟨0,1,1,6,[goTo 21 7,[.s 0 0],[.s 2 0],[.s 18 0],[.s 24 0]],[.s 0 0]⟩,
-⟨0,1,2,5,out2A 21 7 0 1 4 8,[.s 8 1]⟩,
-⟨0,1,3,1,[goTo 0 0,goTo 0 6,[.s 9 0],goTo 15 4,goTo 15 5],goTo 0 6 3⟩,
-⟨0,1,4,5,out4A 21 3 9 2 5 10,[.s 5 3]⟩,
-⟨0,1,5,4,out5A 23 19 21 3 0 1,goTo 0 1 3⟩,
-⟨0,1,6,4,[[.s 7 0],[.s 8 0],[.s 12 0],[.s 16 0],goTo 17 5],[.s 7 0]⟩,
-⟨0,1,7,3,out7A 6 9 12 15 1 2,[.s 9 1]⟩,
-⟨0,1,8,4,tip [0, 2, 6, 10, 12],[.s 12 2]⟩,
-⟨0,1,9,2,out9A 3 7 11 12 15 4,[.s 3 2]⟩,
-⟨0,1,10,4,tip [4, 5, 8, 11, 12],[.s 11 3]⟩,
-⟨0,1,11,3,out11A 0 0 1 9 10 12,goTo 0 0 4⟩,
-⟨0,1,12,3,tip [6, 7, 8, 9, 10, 11],[.s 9 3]⟩,
-⟨0,2,0,9,out0A 14 15 21 20 3 11,[.s 21 0]⟩,
-⟨0,2,1,10,[goTo 49 7,[.s 13 0],[.s 15 0],goTo 20 5,goTo 20 11],[.s 13 0]⟩,
-⟨0,2,2,9,out2A 49 7 13 14 17 21,[.s 17 2]⟩,
-⟨0,2,3,5,[[.s 0 0],[.s 6 0],[.s 22 0],goTo 17 4,goTo 17 5],[.s 6 3]⟩,
-⟨0,2,4,8,out4A 49 3 9 15 18 23,[.s 18 3]⟩,
-⟨0,2,5,7,[goTo 21 6,goTo 49 3,[.s 1 0],[.s 17 0],[.s 23 0]],[.s 1 3]⟩,
-⟨0,2,6,8,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 20 3,goTo 45 5],[.s 20 0]⟩,
-⟨0,2,7,7,out7A 19 22 25 17 1 2,[.s 22 1]⟩,
-⟨0,2,8,8,tip [13, 15, 19, 23, 25],[.s 23 2]⟩,
-⟨0,2,9,6,out9A 16 20 24 25 17 4,[.s 16 2]⟩,
-⟨0,2,10,7,tip [17, 18, 21, 24, 25],[.s 24 3]⟩,
-⟨0,2,11,6,tip [0, 1, 22, 23, 25],[.s 0 4]⟩,
-⟨0,2,12,7,tip [19, 20, 21, 22, 23, 24],[.s 22 3]⟩]⟩,
-⟨1,0,2,0,0,[(-1,0,0),(1,0,0),(0,1,3)],0,1,3,2,0,0,0,0,8,0,0,0,
-[⟨0,3,0,13,ray [1, 2, 8, 16, 24],pair 8⟩,
-⟨0,3,1,14,[across 50 7,pair 0,pair 2,pair 18,pair 24],pair 0⟩,
-⟨0,3,2,13,out2B 50 7 0 1 4 8,pair 4 2⟩,
-⟨0,3,3,9,[[hop 19 13,.s 13 0],[hop 19 19,.s 19 0],pair 9,[hop 45 4,downK 47 17],[hop 45 5,downK 47 18]],[hop 19 19 3,.s 19 3]⟩,
-⟨0,3,4,12,out4B 50 3 9 2 5 10,pair 5 3⟩,
-⟨0,3,5,11,[[hop 49 6,downK 50 19],across 50 3,[hop 19 14,.s 14 0],pair 4,pair 10],[hop 19 14 3,.s 14 3]⟩,
-⟨0,3,6,12,[pair 7,pair 8,pair 12,pair 16,across 47 5],pair 7⟩,
-⟨0,3,7,11,out7C 45 1 47 14 2 15,pair 9 1⟩,
-⟨0,3,8,12,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨0,3,9,10,out9C 45 4 47 17,pair 3 2⟩,
-⟨0,3,10,11,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨0,3,11,10,[[hop 19 13,.s 13 0],[hop 19 14,.s 14 0],pair 9,pair 10,pair 12],[hop 19 13 4,.s 13 4]⟩,
-⟨0,3,12,11,ray [6, 7, 8, 9, 10, 11],pair 9 3⟩,
-⟨0,4,0,17,ray [14, 15, 21, 3, 11],pair 21⟩,
-⟨0,4,1,18,[across 50 20,pair 13,pair 15,pair 5,pair 11],pair 13⟩,
-⟨0,4,2,17,out2B 50 20 13 14 17 21,pair 17 2⟩,
-⟨0,4,3,13,[pair 0,pair 6,pair 22,across 47 4,across 47 5],pair 6 3⟩,
-⟨0,4,4,16,out4B 50 16 22 15 18 23,pair 18 3⟩,
-⟨0,4,5,15,[across 50 6,across 50 16,pair 1,pair 17,pair 23],pair 1 3⟩,
-⟨0,4,6,16,[pair 20,pair 21,pair 25,pair 3,across 47 18],pair 20⟩,
-⟨0,4,7,15,out7B 19 22 25 47 1 2,pair 22 1⟩,
-⟨0,4,8,16,ray [13, 15, 19, 23, 25],pair 23 2⟩,
-⟨0,4,9,14,out9B 16 20 24 25 47 4,pair 16 2⟩,
-⟨0,4,10,15,ray [17, 18, 21, 24, 25],pair 24 3⟩,
-⟨0,4,11,14,ray [0, 1, 22, 23, 25],pair 0 4⟩,
-⟨0,4,12,15,ray [19, 20, 21, 22, 23, 24],pair 22 3⟩]⟩,
-⟨0,0,0,0,0,[(-1,-1,0),(1,1,0),(-1,1,1),(1,-1,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-1,1,0,9,out0A 1 2 8 49 3 11,[.s 8 0]⟩,
-⟨-1,1,1,10,[goTo 53 7,[.s 0 0],[.s 2 0],goTo 49 5,goTo 49 11],[.s 0 0]⟩,
-⟨-1,1,2,9,out2A 53 7 0 1 4 8,[.s 8 1]⟩,
-⟨-1,1,3,5,[goTo 23 13,goTo 23 19,[.s 9 0],goTo 19 4,goTo 19 5],goTo 23 19 3⟩,
-⟨-1,1,4,9,out4A 53 3 9 2 5 10,[.s 5 3]⟩,
-⟨-1,1,5,8,out5A 23 6 53 3 23 14,goTo 23 14 3⟩,
-⟨-1,1,6,7,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 49 3,goTo 19 18],[.s 7 0]⟩,
-⟨-1,1,7,6,out7A 6 9 12 19 1 2,goTo 19 2⟩,
-⟨-1,1,8,8,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-1,1,9,6,out9A 3 7 11 12 19 4,[.s 3 2]⟩,
-⟨-1,1,10,8,tip [4, 5, 8, 11, 12],[.s 11 3]⟩,
-⟨-1,1,11,7,out11A 23 13 14 9 10 12,goTo 23 13 4⟩,
-⟨-1,1,12,7,tip [6, 7, 8, 9, 10, 11],[.s 7 2]⟩]⟩,
-⟨1,-1,1,0,0,[(-1,-1,0),(1,1,0),(-1,1,4)],-1,1,4,2,0,0,0,0,7,0,0,0,
-[⟨-2,2,0,16,out0B 1 2 8 51 3 11,pair 8⟩,
-⟨-2,2,1,17,[across 54 7,pair 0,pair 2,across 51 5,across 51 11],pair 0⟩,
-⟨-2,2,2,16,out2B 54 7 0 1 4 8,pair 8 1⟩,
-⟨-2,2,3,12,[[hop 53 0,downK 54 0],[hop 53 6,downK 54 6],pair 9,[hop 49 4,downK 51 4],[hop 49 5,downK 51 5]],[hop 53 6 3,downK 54 6 3]⟩,
-⟨-2,2,4,16,out4B 54 3 9 2 5 10,pair 5 3⟩,
-⟨-2,2,5,15,[[hop 55 19,downK 56 19],across 54 3,[hop 53 1,downK 54 1],pair 4,pair 10],[hop 53 1 3,downK 54 1 3]⟩,
-⟨-2,2,6,14,[pair 7,pair 8,pair 12,across 51 3,[hop 50 5,downKToJ 52 5]],pair 7⟩,
-⟨-2,2,7,13,out7C 49 1 51 1 2 2,[hop 49 2,downK 51 2]⟩,
-⟨-2,2,8,15,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-2,2,9,13,out9C 49 4 51 4,pair 3 2⟩,
-⟨-2,2,10,15,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-2,2,11,14,[[hop 53 0,downK 54 0],[hop 53 1,downK 54 1],pair 9,pair 10,pair 12],[hop 53 0 4,downK 54 0 4]⟩,
-⟨-2,2,12,14,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩]⟩,
-⟨0,0,0,0,0,[(0,-1,0),(0,1,0),(-1,0,1),(1,0,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-2,0,0,10,out0A 1 2 8 53 3 11,[.s 8 0]⟩,
-⟨-2,0,1,11,[goTo 24 20,[.s 0 0],[.s 2 0],goTo 53 5,goTo 53 11],[.s 0 0]⟩,
-⟨-2,0,2,10,out2A 24 20 0 1 4 8,[.s 8 1]⟩,
-⟨-2,0,3,7,[goTo 1 0,goTo 1 6,[.s 9 0],[.s 17 0],[.s 18 0]],[.s 17 0]⟩,
-⟨-2,0,4,10,out4A 24 16 22 2 5 10,[.s 10 0]⟩,
-⟨-2,0,5,10,out5A 57 6 24 16 1 1,goTo 1 1 3⟩,
-⟨-2,0,6,8,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 53 3,goTo 21 5],[.s 7 0]⟩,
-⟨-2,0,7,7,tip [6, 9, 12, 14, 15],[.s 15 0]⟩,
-⟨-2,0,8,9,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-2,0,9,7,tip [3, 7, 11, 12, 17],[.s 17 1]⟩,
-⟨-2,0,10,9,tip [4, 5, 8, 11, 12],[.s 11 3]⟩,
-⟨-2,0,11,8,out11A 1 0 1 9 10 12,[.s 9 2]⟩,
-⟨-2,0,12,8,tip [6, 7, 8, 9, 10, 11],[.s 7 2]⟩,
-⟨-1,0,0,6,out0A 14 15 21 21 3 11,[.s 21 0]⟩,
-⟨-1,0,1,7,[[.s 7 0],[.s 13 0],[.s 15 0],goTo 21 5,goTo 21 11],[.s 13 0]⟩,
-⟨-1,0,2,6,tip [7, 13, 14, 17, 21],[.s 21 1]⟩,
-⟨-1,0,3,4,[goTo 3 13,goTo 3 19,[.s 22 0],goTo 0 4,goTo 0 5],goTo 0 4⟩,
-⟨-1,0,4,6,tip [3, 9, 15, 18, 23],[.s 23 0]⟩,
-⟨-1,0,5,6,[goTo 1 6,[.s 3 0],goTo 3 14,[.s 17 0],[.s 23 0]],[.s 23 1]⟩,
-⟨-1,0,6,4,[[.s 20 0],[.s 21 0],[.s 25 0],goTo 21 3,goTo 19 5],[.s 20 0]⟩,
-⟨-1,0,7,3,out7A 19 22 25 0 1 2,goTo 0 2⟩,
-⟨-1,0,8,5,tip [13, 15, 19, 23, 25],[.s 19 1]⟩,
-⟨-1,0,9,4,out9A 16 20 24 25 0 4,[.s 20 1]⟩,
-⟨-1,0,10,5,tip [17, 18, 21, 24, 25],[.s 25 4]⟩,
-⟨-1,0,11,5,out11A 3 13 14 22 23 25,[.s 22 2]⟩,
-⟨-1,0,12,4,tip [19, 20, 21, 22, 23, 24],[.s 20 2]⟩]⟩,
-⟨1,-2,0,0,0,[(0,-1,0),(0,1,0),(-1,0,3)],-1,0,3,2,0,0,0,0,8,0,0,0,
-[⟨-4,0,0,18,out0B 1 2 8 55 3 11,pair 8⟩,
-⟨-4,0,1,19,[pair 20,pair 0,pair 2,across 55 5,across 55 11],pair 0⟩,
-⟨-4,0,2,18,ray [20, 0, 1, 4, 8],pair 8 1⟩,
-⟨-4,0,3,15,[across 58 13,across 58 19,pair 9,pair 17,pair 18],pair 17⟩,
-⟨-4,0,4,18,ray [16, 22, 2, 5, 10],pair 10⟩,
-⟨-4,0,5,18,[across 58 6,pair 16,across 58 14,pair 4,pair 10],across 58 14 3⟩,
-⟨-4,0,6,16,[pair 7,pair 8,pair 12,across 55 3,across 55 18],pair 7⟩,
-⟨-4,0,7,15,ray [6, 9, 12, 14, 15],pair 15⟩,
-⟨-4,0,8,17,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-4,0,9,15,ray [3, 7, 11, 12, 17],pair 17 1⟩,
-⟨-4,0,10,17,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-4,0,11,16,out11B 58 13 14 9 10 12,pair 9 2⟩,
-⟨-4,0,12,16,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩,
-⟨-3,0,0,14,out0B 14 15 21 55 16 24,pair 21⟩,
-⟨-3,0,1,15,[pair 7,pair 13,pair 15,across 55 18,across 55 24],pair 13⟩,
-⟨-3,0,2,14,ray [7, 13, 14, 17, 21],pair 21 1⟩,
-⟨-3,0,3,11,[[hop 57 0,downK 58 0],[hop 57 6,downK 58 6],pair 22,[hop 23 4,.s 4 0],[hop 23 5,.s 5 0]],[hop 23 4,.s 4 0]⟩,
-⟨-3,0,4,14,ray [3, 9, 15, 18, 23],pair 23⟩,
-⟨-3,0,5,14,[across 58 19,pair 3,[hop 57 1,downK 58 1],pair 17,pair 23],[hop 57 1 3,downK 58 1 3]⟩,
-⟨-3,0,6,12,[pair 20,pair 21,pair 25,across 55 16,[hop 53 5,downK 55 5]],pair 20⟩,
-⟨-3,0,7,11,[pair 19,pair 22,pair 25,[hop 23 1,.s 1 0],[hop 23 2,.s 2 0]],[hop 23 2,.s 2 0]⟩,
-⟨-3,0,8,13,ray [13, 15, 19, 23, 25],pair 19 1⟩,
-⟨-3,0,9,11,[pair 16,pair 20,pair 24,pair 25,[hop 23 4,.s 4 0]],[hop 23 4 1,.s 4 1]⟩,
-⟨-3,0,10,13,ray [17, 18, 21, 24, 25],pair 24 3⟩,
-⟨-3,0,11,12,[[hop 57 0,downK 58 0],[hop 57 1,downK 58 1],pair 22,pair 23,pair 25],pair 22 2⟩,
-⟨-3,0,12,12,ray [19, 20, 21, 22, 23, 24],pair 20 2⟩]⟩,
-⟨0,0,0,0,0,[(-2,2,1),(1,-2,1),(2,-2,-2),(-1,2,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-3,-2,0,12,out0A 1 2 8 57 3 11,goTo 57 3⟩,
-⟨-3,-2,1,13,[goTo 2 7,[.s 0 0],[.s 2 0],goTo 57 5,goTo 57 11],[.s 0 0]⟩,
-⟨-3,-2,2,13,out2A 2 7 0 1 4 8,[.s 0 1]⟩,
-⟨-3,-2,3,12,[goTo 4 13,goTo 4 19,[.s 9 0],goTo 3 4,goTo 3 5],goTo 3 4⟩,
-⟨-3,-2,4,14,out4A 2 3 9 2 5 10,[.s 2 3]⟩,
-⟨-3,-2,5,14,out5A 27 19 2 3 4 14,[.s 10 1]⟩,
-⟨-3,-2,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 57 3,goTo 1 5],goTo 1 5⟩,
-⟨-3,-2,7,11,out7A 6 9 12 3 1 2,goTo 3 1⟩,
-⟨-3,-2,8,12,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-3,-2,9,12,out9A 3 7 11 12 3 4,[.s 7 1]⟩,
-⟨-3,-2,10,13,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨-3,-2,11,13,out11A 4 13 14 9 10 12,[.s 9 2]⟩,
-⟨-3,-2,12,12,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨1,-2,-1,0,0,[(-2,2,3),(1,-2,1),(-1,2,-1)],-2,2,3,2,0,0,0,0,7,0,0,0,
-[⟨-5,-3,0,19,out0B 1 2 8 59 3 11,across 59 3⟩,
-⟨-5,-3,1,20,[advanceK 2 7,pair 0,pair 2,across 59 5,across 59 11],pair 0⟩,
-⟨-5,-3,2,20,[advanceK 2 7,pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-5,-3,3,19,[[hop 27 0,downK 28 0],[hop 27 6,downK 28 6],pair 9,[hop 27 17,downK 28 17],[hop 27 18,downK 28 18]],[hop 27 17,downK 28 17]⟩,
-⟨-5,-3,4,21,[advanceK 2 3,advanceK 2 9,pair 2,pair 5,pair 10],pair 2 3⟩,
-⟨-5,-3,5,21,[across 28 19,advanceK 2 3,[hop 27 1,downK 28 1],pair 4,pair 10],pair 10 1⟩,
-⟨-5,-3,6,18,[pair 7,pair 8,pair 12,across 59 3,across 2 5],across 2 5⟩,
-⟨-5,-3,7,18,out7C 27 14 28 14 15 15,[hop 27 14,downK 28 14]⟩,
-⟨-5,-3,8,19,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-5,-3,9,19,out9C 27 17 28 17,pair 7 1⟩,
-⟨-5,-3,10,20,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-5,-3,11,20,[[hop 27 0,downK 28 0],[hop 27 1,downK 28 1],pair 9,pair 10,pair 12],pair 9 2⟩,
-⟨-5,-3,12,19,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩]⟩,
-⟨1,-2,-2,0,0,[(1,-2,2),(-2,2,1),(2,-2,-2)],1,-2,2,2,0,0,0,0,8,0,0,0,
-[⟨-5,-4,0,20,[pair 1,pair 2,pair 8,[hop 26 3,downKToJ 28 3],[hop 26 11,downKToJ 28 11]],[hop 26 3,downKToJ 28 3]⟩,
-⟨-5,-4,1,21,[turnK 28 20,pair 0,pair 2,[hop 26 5,downKToJ 28 5],[hop 26 11,downKToJ 28 11]],pair 0⟩,
-⟨-5,-4,2,21,[turnK 28 20,pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-5,-4,3,20,[advanceK 4 13,advanceK 4 19,pair 9,across 4 4,across 4 5],across 4 4⟩,
-⟨-5,-4,4,22,[turnK 28 16,turnK 28 22,pair 2,pair 5,pair 10],pair 2 3⟩,
-⟨-5,-4,5,22,[pair 19,turnK 28 16,advanceK 4 14,pair 4,pair 10],pair 10 1⟩,
-⟨-5,-4,6,19,[pair 7,pair 8,pair 12,[hop 26 3,downKToJ 28 3],pair 18],pair 18⟩,
-⟨-5,-4,7,19,out7B 6 9 12 4 1 2,across 4 1⟩,
-⟨-5,-4,8,20,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-5,-4,9,20,out9B 3 7 11 12 4 4,pair 7 1⟩,
-⟨-5,-4,10,21,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-5,-4,11,21,[advanceK 4 13,advanceK 4 14,pair 9,pair 10,pair 12],pair 9 2⟩,
-⟨-5,-4,12,20,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩,
-⟨-4,-3,0,16,[pair 14,pair 15,pair 21,[hop 2 3,downKToJ 28 16],[hop 2 11,downKToJ 28 24]],[hop 2 3,downKToJ 28 16]⟩,
-⟨-4,-3,1,17,[[hop 26 7,downKToJ 28 7],pair 13,pair 15,[hop 2 5,downKToJ 28 18],[hop 2 11,downKToJ 28 24]],pair 13⟩,
-⟨-4,-3,2,17,[[hop 26 7,downKToJ 28 7],pair 13,pair 14,pair 17,pair 21],pair 13 1⟩,
-⟨-4,-3,3,16,[across 4 0,across 4 6,pair 22,across 4 17,across 4 18],across 4 17⟩,
-⟨-4,-3,4,18,[[hop 26 3,downKToJ 28 3],[hop 26 9,downKToJ 28 9],pair 15,pair 18,pair 23],pair 15 3⟩,
-⟨-4,-3,5,18,[pair 6,[hop 26 3,downKToJ 28 3],across 4 1,pair 17,pair 23],pair 23 1⟩,
-⟨-4,-3,6,15,[pair 20,pair 21,pair 25,[hop 2 3,downKToJ 28 16],[hop 25 5,.s 5 0]],[hop 25 5,.s 5 0]⟩,
-⟨-4,-3,7,15,out7B 19 22 25 4 14 15,across 4 14⟩,
-⟨-4,-3,8,16,ray [13, 15, 19, 23, 25],pair 19 1⟩,
-⟨-4,-3,9,16,out9B 16 20 24 25 4 17,pair 20 1⟩,
-⟨-4,-3,10,17,ray [17, 18, 21, 24, 25],pair 21 3⟩,
-⟨-4,-3,11,17,out11B 4 0 1 22 23 25,pair 22 2⟩,
-⟨-4,-3,12,16,ray [19, 20, 21, 22, 23, 24],pair 19 2⟩]⟩,
-⟨2,-2,-1,-2,-2,[(-2,2,3),(1,-2,2)],-2,2,3,2,1,-2,2,2,7,8,8,7,
-[⟨-7,-5,0,27,[quad 1,quad 2,quad 8,startK 26 3 3,startK 26 11 11],startK 26 3 3⟩,
-⟨-7,-5,1,28,[quad 20,quad 0,quad 2,startK 26 5 5,startK 26 11 11],quad 0⟩,
-⟨-7,-5,2,28,cone [20, 0, 1, 4, 8],quad 0 1⟩,
-⟨-7,-5,3,27,[startJ 27 0 0,startJ 27 6 6,quad 9,startJ 27 17 17,startJ 27 18 18],startJ 27 17 17⟩,
-⟨-7,-5,4,29,cone [16, 22, 2, 5, 10],quad 2 3⟩,
-⟨-7,-5,5,29,[quad 19,quad 16,startJ 27 1 1,quad 4,quad 10],quad 10 1⟩,
-⟨-7,-5,6,26,[quad 7,quad 8,quad 12,startK 26 3 3,quad 18],quad 18⟩,
-⟨-7,-5,7,26,[quad 6,quad 9,quad 12,startJ 27 14 14,startJ 27 15 15],startJ 27 14 14⟩,
-⟨-7,-5,8,27,cone [0, 2, 6, 10, 12],quad 6 1⟩,
-⟨-7,-5,9,27,[quad 3,quad 7,quad 11,quad 12,startJ 27 17 17],quad 7 1⟩,
-⟨-7,-5,10,28,cone [4, 5, 8, 11, 12],quad 8 3⟩,
-⟨-7,-5,11,28,[startJ 27 0 0,startJ 27 1 1,quad 9,quad 10,quad 12],quad 9 2⟩,
-⟨-7,-5,12,27,cone [6, 7, 8, 9, 10, 11],quad 6 2⟩,
-⟨-6,-4,0,23,[quad 14,quad 15,quad 21,startK 2 3 16,startK 2 11 24],startK 2 3 16⟩,
-⟨-6,-4,1,24,[startK 26 7 7,quad 13,quad 15,startK 2 5 18,startK 2 11 24],quad 13⟩,
-⟨-6,-4,2,24,[startK 26 7 7,quad 13,quad 14,quad 17,quad 21],quad 13 1⟩,
-⟨-6,-4,3,23,[startJ 27 13 13,startJ 27 19 19,quad 22,joinJ 27 4 4,joinJ 27 5 5],joinJ 27 4 4⟩,
-⟨-6,-4,4,25,[startK 26 3 3,startK 26 9 9,quad 15,quad 18,quad 23],quad 15 3⟩,
-⟨-6,-4,5,25,[quad 6,startK 26 3 3,startJ 27 14 14,quad 17,quad 23],quad 23 1⟩,
-⟨-6,-4,6,22,[quad 20,quad 21,quad 25,startK 2 3 16,joinK 26 5 5],joinK 26 5 5⟩,
-⟨-6,-4,7,22,[quad 19,quad 22,quad 25,joinJ 27 1 1,joinJ 27 2 2],joinJ 27 1 1⟩,
-⟨-6,-4,8,23,cone [13, 15, 19, 23, 25],quad 19 1⟩,
-⟨-6,-4,9,23,[quad 16,quad 20,quad 24,quad 25,joinJ 27 4 4],quad 20 1⟩,
-⟨-6,-4,10,24,cone [17, 18, 21, 24, 25],quad 21 3⟩,
-⟨-6,-4,11,24,[startJ 27 13 13,startJ 27 14 14,quad 22,quad 23,quad 25],quad 22 2⟩,
-⟨-6,-4,12,23,cone [19, 20, 21, 22, 23, 24],quad 19 2⟩]⟩,
-⟨2,-2,-2,-1,-2,[(-2,1,1),(2,-2,1)],-2,1,1,2,2,-2,1,2,8,7,7,8,
-[⟨-3,-4,0,15,[quad 1,quad 2,quad 8,joinK 4 16 16,joinK 4 24 24],joinK 4 16 16⟩,
-⟨-3,-4,1,15,[joinK 4 7 7,quad 0,quad 2,joinK 4 18 18,joinK 4 24 24],joinK 4 24 24 1 1⟩,
-⟨-3,-4,2,16,[joinK 4 7 7,quad 0,quad 1,quad 4,quad 8],quad 0 1⟩,
-⟨-3,-4,3,17,[quad 13,quad 19,quad 9,joinJ 6 4 4,joinJ 6 5 5],quad 9⟩,
-⟨-3,-4,4,17,[joinK 4 3 3,joinK 4 9 9,quad 2,quad 5,quad 10],quad 2 3⟩,
-⟨-3,-4,5,18,[quad 19,joinK 4 3 3,quad 14,quad 4,quad 10],quad 4 3⟩,
-⟨-3,-4,6,15,[quad 7,quad 8,quad 12,joinK 4 16 16,quad 18],joinK 4 16 16 1 1⟩,
-⟨-3,-4,7,15,[quad 6,quad 9,quad 12,joinJ 6 1 1,joinJ 6 2 2],joinJ 6 1 1⟩,
-⟨-3,-4,8,16,cone [0, 2, 6, 10, 12],quad 0 2⟩,
-⟨-3,-4,9,16,[quad 3,quad 7,quad 11,quad 12,joinJ 6 4 4],quad 7 1⟩,
-⟨-3,-4,10,17,cone [4, 5, 8, 11, 12],quad 8 3⟩,
-⟨-3,-4,11,17,cone [13, 14, 9, 10, 12],quad 9 2⟩,
-⟨-3,-4,12,16,cone [6, 7, 8, 9, 10, 11],quad 6 2⟩,
-⟨-2,-3,0,11,[quad 14,quad 15,quad 21,[hop 3 3,downK 4 3,.s 3 0,.s 3 0],[hop 3 11,downK 4 11,.s 11 0,.s 11 0]],[hop 3 3,downK 4 3,.s 3 0,.s 3 0]⟩,
-⟨-2,-3,1,11,[joinK 4 20 20,quad 13,quad 15,[hop 3 5,downK 4 5,.s 5 0,.s 5 0],[hop 3 11,downK 4 11,.s 11 0,.s 11 0]],[hop 3 11 1,downK 4 11 1,.s 11 1,.s 11 1]⟩,
-⟨-2,-3,2,12,[joinK 4 20 20,quad 13,quad 14,quad 17,quad 21],quad 13 1⟩,
-⟨-2,-3,3,13,[joinJ 6 0 0,joinJ 6 6 6,quad 22,[hop 30 4,.s 17 0,hop 31 4 0 0 1,.s 17 0],[hop 30 5,.s 18 0,hop 31 5 0 0 1,.s 18 0]],quad 22⟩,
-⟨-2,-3,4,13,[joinK 4 16 16,joinK 4 22 22,quad 15,quad 18,quad 23],quad 15 3⟩,
-⟨-2,-3,5,14,[quad 6,joinK 4 16 16,joinJ 6 1 1,quad 17,quad 23],quad 17 3⟩,
-⟨-2,-3,6,11,[quad 20,quad 21,quad 25,[hop 3 3,downK 4 3,.s 3 0,.s 3 0],[hop 5 5,.s 5 0,hop 6 5 0 0 1,.s 5 0]],[hop 3 3 1,downK 4 3 1,.s 3 1,.s 3 1]⟩,
-⟨-2,-3,7,11,[quad 19,quad 22,quad 25,[hop 30 1,.s 14 0,hop 31 1 0 0 1,.s 14 0],[hop 30 2,.s 15 0,hop 31 2 0 0 1,.s 15 0]],[hop 30 1,.s 14 0,hop 31 1 0 0 1,.s 14 0]⟩,
-⟨-2,-3,8,12,cone [13, 15, 19, 23, 25],quad 13 2⟩,
-⟨-2,-3,9,12,[quad 16,quad 20,quad 24,quad 25,[hop 30 4,.s 17 0,hop 31 4 0 0 1,.s 17 0]],quad 20 1⟩,
-⟨-2,-3,10,13,cone [17, 18, 21, 24, 25],quad 21 3⟩,
-⟨-2,-3,11,13,[joinJ 6 0 0,joinJ 6 1 1,quad 22,quad 23,quad 25],quad 22 2⟩,
-⟨-2,-3,12,12,cone [19, 20, 21, 22, 23, 24],quad 19 2⟩]⟩,
-⟨0,0,0,0,0,[(-2,0,1),(2,-1,1),(2,0,-2),(-2,1,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-1,-3,0,10,out0A 1 2 8 5 3 11,goTo 5 11⟩,
-⟨-1,-3,1,10,[goTo 29 20,[.s 0 0],[.s 2 0],goTo 5 5,goTo 5 11],goTo 5 11 1⟩,
-⟨-1,-3,2,11,out2A 29 20 0 1 4 8,[.s 0 1]⟩,
-⟨-1,-3,3,14,[goTo 32 13,goTo 32 19,[.s 9 0],goTo 8 17,goTo 8 18],[.s 9 0]⟩,
-⟨-1,-3,4,12,out4A 29 16 22 2 5 10,[.s 2 3]⟩,
-⟨-1,-3,5,13,out5A 6 6 29 16 32 14,[.s 4 3]⟩,
-⟨-1,-3,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 5 3,goTo 7 5],goTo 5 3 1⟩,
-⟨-1,-3,7,12,out7A 6 9 12 8 14 15,[.s 6 0]⟩,
-⟨-1,-3,8,11,tip [0, 2, 6, 10, 12],[.s 0 2]⟩,
-⟨-1,-3,9,13,out9A 3 7 11 12 8 17,[.s 7 1]⟩,
-⟨-1,-3,10,12,tip [4, 5, 8, 11, 12],[.s 8 3]⟩,
-⟨-1,-3,11,13,out11A 32 13 14 9 10 12,[.s 10 3]⟩,
-⟨-1,-3,12,12,tip [6, 7, 8, 9, 10, 11],[.s 6 2]⟩]⟩,
-⟨1,-1,-2,0,0,[(-2,0,3),(2,-1,1),(-2,1,-1)],-2,0,3,2,0,0,0,0,7,0,0,0,
-[⟨-2,-5,0,17,out0B 1 2 8 6 3 11,across 6 11⟩,
-⟨-2,-5,1,17,[[hop 29 20 0 0 0 0 0 0 1,hop 29 20 0 0 0 0 1 0 2],pair 0,pair 2,across 6 5,across 6 11],across 6 11 1⟩,
-⟨-2,-5,2,18,[[hop 29 20 0 0 0 0 0 0 1,hop 29 20 0 0 0 0 1 0 2],pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-2,-5,3,21,[across 33 13,across 33 19,pair 9,[hop 32 4,downK 33 4],[hop 32 5,downK 33 5]],pair 9⟩,
-⟨-2,-5,4,19,[[hop 29 16 0 0 0 0 0 0 1,hop 29 16 0 0 0 0 1 0 2],[hop 29 22 0 0 0 0 0 0 1,hop 29 22 0 0 0 0 1 0 2],pair 2,pair 5,pair 10],pair 2 3⟩,
-⟨-2,-5,5,20,[advanceK 6 6,[hop 29 16 0 0 0 0 0 0 1,hop 29 16 0 0 0 0 1 0 2],across 33 14,pair 4,pair 10],pair 4 3⟩,
-⟨-2,-5,6,18,[pair 7,pair 8,pair 12,across 6 3,[hop 32 18,downK 33 18]],across 6 3 1⟩,
-⟨-2,-5,7,19,out7C 32 1 33 1 2 2,pair 6⟩,
-⟨-2,-5,8,18,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨-2,-5,9,20,out9C 32 4 33 4,pair 7 1⟩,
-⟨-2,-5,10,19,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-2,-5,11,20,out11B 33 13 14 9 10 12,pair 10 3⟩,
-⟨-2,-5,12,19,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩]⟩,
-⟨1,0,-2,0,0,[(2,-1,2),(-2,0,1),(2,0,-2)],2,-1,2,2,0,0,0,0,8,0,0,0,
-[⟨-1,-5,0,18,ray [1, 2, 8, 16, 24],pair 24⟩,
-⟨-1,-5,1,18,[[hop 31 7,downKToJ 33 7],pair 0,pair 2,pair 18,pair 24],pair 18 2⟩,
-⟨-1,-5,2,19,[[hop 31 7,downKToJ 33 7],pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-1,-5,3,22,[pair 13,pair 19,pair 9,advanceK 8 17,advanceK 8 18],pair 9⟩,
-⟨-1,-5,4,20,[[hop 31 3,downKToJ 33 3],[hop 31 9,downKToJ 33 9],pair 2,pair 5,pair 10],pair 2 3⟩,
-⟨-1,-5,5,21,[turnK 33 19,[hop 31 3,downKToJ 33 3],pair 14,pair 4,pair 10],pair 4 3⟩,
-⟨-1,-5,6,19,[pair 7,pair 8,pair 12,pair 16,across 8 5],pair 16 1⟩,
-⟨-1,-5,7,20,[pair 6,pair 9,pair 12,advanceK 8 14,advanceK 8 15],pair 6⟩,
-⟨-1,-5,8,19,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨-1,-5,9,21,[pair 3,pair 7,pair 11,pair 12,advanceK 8 17],pair 7 1⟩,
-⟨-1,-5,10,20,ray [4, 5, 8, 11, 12],pair 8 3⟩,
-⟨-1,-5,11,21,ray [13, 14, 9, 10, 12],pair 10 3⟩,
-⟨-1,-5,12,20,ray [6, 7, 8, 9, 10, 11],pair 6 2⟩,
-⟨-1,-4,0,14,[pair 14,pair 15,pair 21,[hop 30 3,.s 3 0],[hop 30 11,.s 11 0]],[hop 30 11,.s 11 0]⟩,
-⟨-1,-4,1,14,[[hop 6 7,downKToJ 33 20],pair 13,pair 15,[hop 30 5,.s 5 0],[hop 30 11,.s 11 0]],[hop 30 5 2,.s 5 2]⟩,
-⟨-1,-4,2,15,[[hop 6 7,downKToJ 33 20],pair 13,pair 14,pair 17,pair 21],pair 13 1⟩,
-⟨-1,-4,3,18,[pair 0,pair 6,pair 22,across 8 4,across 8 5],pair 22⟩,
-⟨-1,-4,4,16,[[hop 6 3,downKToJ 33 16],[hop 6 9,downKToJ 33 22],pair 15,pair 18,pair 23],pair 15 3⟩,
-⟨-1,-4,5,17,[[hop 31 6,downKToJ 33 6],[hop 6 3,downKToJ 33 16],pair 1,pair 17,pair 23],pair 17 3⟩,
-⟨-1,-4,6,15,[pair 20,pair 21,pair 25,[hop 30 3,.s 3 0],across 8 18],[hop 30 3 1,.s 3 1]⟩,
-⟨-1,-4,7,16,out7B 19 22 25 8 1 2,pair 19⟩,
-⟨-1,-4,8,15,ray [13, 15, 19, 23, 25],pair 13 2⟩,
-⟨-1,-4,9,17,out9B 16 20 24 25 8 4,pair 20 1⟩,
-⟨-1,-4,10,16,ray [17, 18, 21, 24, 25],pair 21 3⟩,
-⟨-1,-4,11,17,ray [0, 1, 22, 23, 25],pair 23 3⟩,
-⟨-1,-4,12,16,ray [19, 20, 21, 22, 23, 24],pair 19 2⟩]⟩,
-⟨2,-1,-2,0,-2,[(-2,0,3),(2,-1,2)],-2,0,3,2,2,-1,2,2,7,8,8,7,
-[⟨-2,-7,0,25,cone [1, 2, 8, 16, 24],quad 24⟩,
-⟨-2,-7,1,25,[startK 31 7 7,quad 0,quad 2,quad 18,quad 24],quad 18 2⟩,
-⟨-2,-7,2,26,[startK 31 7 7,quad 0,quad 1,quad 4,quad 8],quad 0 1⟩,
-⟨-2,-7,3,29,[quad 13,quad 19,quad 9,startJ 32 4 4,startJ 32 5 5],quad 9⟩,
-⟨-2,-7,4,27,[startK 31 3 3,startK 31 9 9,quad 2,quad 5,quad 10],quad 2 3⟩,
-⟨-2,-7,5,28,[quad 19,startK 31 3 3,quad 14,quad 4,quad 10],quad 4 3⟩,
-⟨-2,-7,6,26,[quad 7,quad 8,quad 12,quad 16,startJ 32 18 18],quad 16 1⟩,
-⟨-2,-7,7,27,[quad 6,quad 9,quad 12,startJ 32 1 1,startJ 32 2 2],quad 6⟩,
-⟨-2,-7,8,26,cone [0, 2, 6, 10, 12],quad 0 2⟩,
-⟨-2,-7,9,28,[quad 3,quad 7,quad 11,quad 12,startJ 32 4 4],quad 7 1⟩,
-⟨-2,-7,10,27,cone [4, 5, 8, 11, 12],quad 8 3⟩,
-⟨-2,-7,11,28,cone [13, 14, 9, 10, 12],quad 10 3⟩,
-⟨-2,-7,12,27,cone [6, 7, 8, 9, 10, 11],quad 6 2⟩,
-⟨-2,-6,0,21,[quad 14,quad 15,quad 21,joinK 31 3 3,joinK 31 11 11],joinK 31 11 11⟩,
-⟨-2,-6,1,21,[startK 6 7 20,quad 13,quad 15,joinK 31 5 5,joinK 31 11 11],joinK 31 5 5 2 2⟩,
-⟨-2,-6,2,22,[startK 6 7 20,quad 13,quad 14,quad 17,quad 21],quad 13 1⟩,
-⟨-2,-6,3,25,[quad 0,quad 6,quad 22,startJ 32 17 17,startJ 32 18 18],quad 22⟩,
-⟨-2,-6,4,23,[startK 6 3 16,startK 6 9 22,quad 15,quad 18,quad 23],quad 15 3⟩,
-⟨-2,-6,5,24,[startK 31 6 6,startK 6 3 16,quad 1,quad 17,quad 23],quad 17 3⟩,
-⟨-2,-6,6,22,[quad 20,quad 21,quad 25,joinK 31 3 3,joinJ 32 5 5],joinK 31 3 3 1 1⟩,
-⟨-2,-6,7,23,[quad 19,quad 22,quad 25,startJ 32 14 14,startJ 32 15 15],quad 19⟩,
-⟨-2,-6,8,22,cone [13, 15, 19, 23, 25],quad 13 2⟩,
-⟨-2,-6,9,24,[quad 16,quad 20,quad 24,quad 25,startJ 32 17 17],quad 20 1⟩,
-⟨-2,-6,10,23,cone [17, 18, 21, 24, 25],quad 21 3⟩,
-⟨-2,-6,11,24,cone [0, 1, 22, 23, 25],quad 23 3⟩,
-⟨-2,-6,12,23,cone [19, 20, 21, 22, 23, 24],quad 19 2⟩]⟩,
-⟨2,0,-2,1,-1,[(-1,-1,1),(2,0,1)],-1,-1,1,2,2,0,1,2,8,7,7,8,
-[⟨1,-3,0,14,cone [1, 2, 8, 16, 24],quad 1 1⟩,
-⟨1,-3,1,13,[joinK 8 20 20,quad 0,quad 2,quad 18,quad 24],quad 18 2⟩,
-⟨1,-3,2,14,[joinK 8 20 20,quad 0,quad 1,quad 4,quad 8],joinK 8 20 20 4 4⟩,
-⟨1,-3,3,18,cone [13, 19, 9, 17, 18],quad 9⟩,
-⟨1,-3,4,15,[joinK 8 16 16,joinK 8 22 22,quad 2,quad 5,quad 10],joinK 8 22 22 4 4⟩,
-⟨1,-3,5,16,[joinK 8 6 6,joinK 8 16 16,quad 14,quad 4,quad 10],joinK 8 16 16 4 4⟩,
-⟨1,-3,6,15,[quad 7,quad 8,quad 12,quad 16,joinJ 10 5 5],quad 16 1⟩,
-⟨1,-3,7,16,cone [6, 9, 12, 14, 15],quad 6⟩,
-⟨1,-3,8,15,cone [0, 2, 6, 10, 12],quad 0 2⟩,
-⟨1,-3,9,17,cone [3, 7, 11, 12, 17],quad 7 1⟩,
-⟨1,-3,10,16,cone [4, 5, 8, 11, 12],quad 4 4⟩,
-⟨1,-3,11,17,cone [13, 14, 9, 10, 12],quad 10 3⟩,
-⟨1,-3,12,16,cone [6, 7, 8, 9, 10, 11],quad 6 2⟩,
-⟨1,-2,0,10,[quad 14,quad 15,quad 21,[hop 9 3,.s 3 0,hop 10 3 0 0 1,.s 3 0],[hop 9 11,.s 11 0,hop 10 11 0 0 1,.s 11 0]],quad 14 1⟩,
-⟨1,-2,1,9,[[hop 7 7,downK 8 7,.s 7 0,.s 7 0],quad 13,quad 15,[hop 9 5,.s 5 0,hop 10 5 0 0 1,.s 5 0],[hop 9 11,.s 11 0,hop 10 11 0 0 1,.s 11 0]],[hop 9 5 2,.s 5 2,hop 10 5 2 0 1,.s 5 2]⟩,
-⟨1,-2,2,10,[[hop 7 7,downK 8 7,.s 7 0,.s 7 0],quad 13,quad 14,quad 17,quad 21],[hop 7 7 4,downK 8 7 4,.s 7 4,.s 7 4]⟩,
-⟨1,-2,3,14,[quad 0,quad 6,quad 22,joinJ 10 4 4,joinJ 10 5 5],quad 22⟩,
-⟨1,-2,4,11,[[hop 7 3,downK 8 3,.s 3 0,.s 3 0],[hop 7 9,downK 8 9,.s 9 0,.s 9 0],quad 15,quad 18,quad 23],[hop 7 9 4,downK 8 9 4,.s 9 4,.s 9 4]⟩,
-⟨1,-2,5,12,[joinK 8 19 19,[hop 7 3,downK 8 3,.s 3 0,.s 3 0],quad 1,quad 17,quad 23],[hop 7 3 4,downK 8 3 4,.s 3 4,.s 3 4]⟩,
-⟨1,-2,6,11,[quad 20,quad 21,quad 25,[hop 9 3,.s 3 0,hop 10 3 0 0 1,.s 3 0],[hop 35 5,.s 18 0,hop 36 5 0 0 1,.s 18 0]],[hop 9 3 1,.s 3 1,hop 10 3 1 0 1,.s 3 1]⟩,
-⟨1,-2,7,12,[quad 19,quad 22,quad 25,joinJ 10 1 1,joinJ 10 2 2],quad 19⟩,
-⟨1,-2,8,11,cone [13, 15, 19, 23, 25],quad 13 2⟩,
-⟨1,-2,9,13,[quad 16,quad 20,quad 24,quad 25,joinJ 10 4 4],quad 20 1⟩,
-⟨1,-2,10,12,cone [17, 18, 21, 24, 25],quad 17 4⟩,
-⟨1,-2,11,13,cone [0, 1, 22, 23, 25],quad 23 3⟩,
-⟨1,-2,12,12,cone [19, 20, 21, 22, 23, 24],quad 19 2⟩]⟩,
-⟨0,0,0,0,0,[(0,-2,1),(1,1,1),(0,2,-2),(-1,-1,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨2,-1,0,9,out0A 1 2 8 11 16 24,[.s 1 1]⟩,
-⟨2,-1,1,8,[goTo 9 7,[.s 0 0],[.s 2 0],goTo 11 18,goTo 11 24],goTo 11 18 2⟩,
-⟨2,-1,2,9,out2A 9 7 0 1 4 8,goTo 9 7 4⟩,
-⟨2,-1,3,13,[goTo 10 0,goTo 10 6,[.s 9 0],goTo 37 4,goTo 37 5],[.s 9 0]⟩,
-⟨2,-1,4,10,out4A 9 3 9 2 5 10,goTo 9 9 4⟩,
-⟨2,-1,5,11,out5A 34 19 9 3 10 1,goTo 9 3 4⟩,
-⟨2,-1,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 11 16,goTo 12 5],[.s 8 2]⟩,
-⟨2,-1,7,12,out7A 6 9 12 37 1 2,[.s 6 0]⟩,
-⟨2,-1,8,10,tip [0, 2, 6, 10, 12],[.s 0 2]⟩,
-⟨2,-1,9,12,out9A 3 7 11 12 37 4,[.s 12 3]⟩,
-⟨2,-1,10,11,tip [4, 5, 8, 11, 12],[.s 4 4]⟩,
-⟨2,-1,11,12,out11A 10 0 1 9 10 12,[.s 10 3]⟩,
-⟨2,-1,12,11,tip [6, 7, 8, 9, 10, 11],[.s 8 4]⟩]⟩,
-⟨1,1,-1,0,0,[(0,-2,3),(1,1,1),(-1,-1,-1)],0,-2,3,2,0,0,0,0,7,0,0,0,
-[⟨3,-2,0,16,[pair 1,pair 2,pair 8,[hop 37 3,downK 38 3],[hop 37 11,downK 38 11]],pair 1 1⟩,
-⟨3,-2,1,15,[across 10 7,pair 0,pair 2,[hop 37 5,downK 38 5],[hop 37 11,downK 38 11]],[hop 37 5 2,downK 38 5 2]⟩,
-⟨3,-2,2,16,out2B 10 7 0 1 4 8,across 10 7 4⟩,
-⟨3,-2,3,20,[advanceK 10 0,advanceK 10 6,pair 9,across 38 4,across 38 5],pair 9⟩,
-⟨3,-2,4,17,out4B 10 3 9 2 5 10,across 10 9 4⟩,
-⟨3,-2,5,18,[[hop 34 19 0 0 0 0 0 0 1,hop 34 19 0 0 0 0 1 0 2],across 10 3,advanceK 10 1,pair 4,pair 10],across 10 3 4⟩,
-⟨3,-2,6,18,[pair 7,pair 8,pair 12,[hop 37 3,downK 38 3],[hop 37 18,downK 38 18]],pair 8 2⟩,
-⟨3,-2,7,19,out7B 6 9 12 38 1 2,pair 6⟩,
-⟨3,-2,8,17,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨3,-2,9,19,out9B 3 7 11 12 38 4,pair 12 3⟩,
-⟨3,-2,10,18,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨3,-2,11,19,[advanceK 10 0,advanceK 10 1,pair 9,pair 10,pair 12],pair 10 3⟩,
-⟨3,-2,12,18,ray [6, 7, 8, 9, 10, 11],pair 8 4⟩]⟩,
-⟨1,2,0,0,0,[(1,1,2),(0,-2,1),(0,2,-2)],1,1,2,2,0,0,0,0,8,0,0,0,
-[⟨3,-1,0,13,out0B 1 2 8 12 3 11,pair 1 1⟩,
-⟨3,-1,1,12,[[hop 35 7,.s 20 0],pair 0,pair 2,across 12 5,across 12 11],across 12 5 2⟩,
-⟨3,-1,2,13,[[hop 35 7,.s 20 0],pair 0,pair 1,pair 4,pair 8],[hop 35 7 4,.s 20 4]⟩,
-⟨3,-1,3,17,[[hop 36 0,downKToJ 38 13],[hop 36 6,downKToJ 38 19],pair 9,pair 17,pair 18],[hop 36 0 3,downKToJ 38 13 3]⟩,
-⟨3,-1,4,13,[[hop 35 3,.s 16 0],[hop 35 9,.s 22 0],pair 2,pair 5,pair 10],[hop 35 9 4,.s 22 4]⟩,
-⟨3,-1,5,14,[[hop 10 6,downKToJ 38 6],[hop 35 3,.s 16 0],[hop 36 1,downKToJ 38 14],pair 4,pair 10],[hop 35 3 4,.s 16 4]⟩,
-⟨3,-1,6,15,[pair 7,pair 8,pair 12,across 12 3,across 12 18],pair 8 2⟩,
-⟨3,-1,7,16,ray [6, 9, 12, 14, 15],pair 6⟩,
-⟨3,-1,8,14,ray [0, 2, 6, 10, 12],pair 0 2⟩,
-⟨3,-1,9,16,ray [3, 7, 11, 12, 17],pair 11 2⟩,
-⟨3,-1,10,14,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨3,-1,11,15,[[hop 36 0,downKToJ 38 13],[hop 36 1,downKToJ 38 14],pair 9,pair 10,pair 12],pair 10 3⟩,
-⟨3,-1,12,15,ray [6, 7, 8, 9, 10, 11],pair 8 4⟩,
-⟨4,-1,0,17,out0B 14 15 21 12 16 24,pair 14 1⟩,
-⟨4,-1,1,16,[pair 7,pair 13,pair 15,across 12 18,across 12 24],across 12 18 2⟩,
-⟨4,-1,2,17,ray [7, 13, 14, 17, 21],pair 7 4⟩,
-⟨4,-1,3,21,[turnK 38 0,turnK 38 6,pair 22,pair 4,pair 5],turnK 38 0 3⟩,
-⟨4,-1,4,17,ray [3, 9, 15, 18, 23],pair 9 4⟩,
-⟨4,-1,5,18,[[hop 36 6,downKToJ 38 19],pair 3,turnK 38 1,pair 17,pair 23],pair 3 4⟩,
-⟨4,-1,6,19,[pair 20,pair 21,pair 25,across 12 16,advanceK 12 5],pair 21 2⟩,
-⟨4,-1,7,20,ray [19, 22, 25, 1, 2],pair 19⟩,
-⟨4,-1,8,18,ray [13, 15, 19, 23, 25],pair 13 2⟩,
-⟨4,-1,9,20,ray [16, 20, 24, 25, 4],pair 24 2⟩,
-⟨4,-1,10,18,ray [17, 18, 21, 24, 25],pair 17 4⟩,
-⟨4,-1,11,19,[turnK 38 0,turnK 38 1,pair 22,pair 23,pair 25],pair 23 3⟩,
-⟨4,-1,12,19,ray [19, 20, 21, 22, 23, 24],pair 21 4⟩]⟩,
-⟨2,1,-1,2,0,[(0,-2,3),(1,1,2)],0,-2,3,2,1,1,2,2,7,8,8,7,
-[⟨4,-2,0,20,[quad 1,quad 2,quad 8,joinJ 37 16 16,joinJ 37 24 24],quad 1 1⟩,
-⟨4,-2,1,19,[joinK 36 7 20,quad 0,quad 2,joinJ 37 18 18,joinJ 37 24 24],joinJ 37 18 18 2 2⟩,
-⟨4,-2,2,20,[joinK 36 7 20,quad 0,quad 1,quad 4,quad 8],joinK 36 7 20 4 4⟩,
-⟨4,-2,3,24,[startK 36 0 13,startK 36 6 19,quad 9,quad 17,quad 18],startK 36 0 13 3 3⟩,
-⟨4,-2,4,20,[joinK 36 3 16,joinK 36 9 22,quad 2,quad 5,quad 10],joinK 36 9 22 4 4⟩,
-⟨4,-2,5,21,[startK 10 6 6,joinK 36 3 16,startK 36 1 14,quad 4,quad 10],joinK 36 3 16 4 4⟩,
-⟨4,-2,6,22,[quad 7,quad 8,quad 12,joinJ 37 16 16,startJ 37 5 5],quad 8 2⟩,
-⟨4,-2,7,23,cone [6, 9, 12, 14, 15],quad 6⟩,
-⟨4,-2,8,21,cone [0, 2, 6, 10, 12],quad 0 2⟩,
-⟨4,-2,9,23,cone [3, 7, 11, 12, 17],quad 11 2⟩,
-⟨4,-2,10,21,cone [4, 5, 8, 11, 12],quad 4 4⟩,
-⟨4,-2,11,22,[startK 36 0 13,startK 36 1 14,quad 9,quad 10,quad 12],quad 10 3⟩,
-⟨4,-2,12,22,cone [6, 7, 8, 9, 10, 11],quad 8 4⟩,
-⟨5,-2,0,24,[quad 14,quad 15,quad 21,startJ 37 3 3,startJ 37 11 11],quad 14 1⟩,
-⟨5,-2,1,23,[quad 7,quad 13,quad 15,startJ 37 5 5,startJ 37 11 11],startJ 37 5 5 2 2⟩,
-⟨5,-2,2,24,cone [7, 13, 14, 17, 21],quad 7 4⟩,
-⟨5,-2,3,28,cone [0, 6, 22, 4, 5],quad 0 3⟩,
-⟨5,-2,4,24,cone [3, 9, 15, 18, 23],quad 9 4⟩,
-⟨5,-2,5,25,[startK 36 6 19,quad 3,quad 1,quad 17,quad 23],quad 3 4⟩,
-⟨5,-2,6,26,[quad 20,quad 21,quad 25,startJ 37 3 3,startJ 37 18 18],quad 21 2⟩,
-⟨5,-2,7,27,cone [19, 22, 25, 1, 2],quad 19⟩,
-⟨5,-2,8,25,cone [13, 15, 19, 23, 25],quad 13 2⟩,
-⟨5,-2,9,27,cone [16, 20, 24, 25, 4],quad 24 2⟩,
-⟨5,-2,10,25,cone [17, 18, 21, 24, 25],quad 17 4⟩,
-⟨5,-2,11,26,cone [0, 1, 22, 23, 25],quad 23 3⟩,
-⟨5,-2,12,26,cone [19, 20, 21, 22, 23, 24],quad 21 4⟩]⟩,
-⟨2,2,0,2,1,[(1,-2,1),(0,2,1)],1,-2,1,2,0,2,1,2,8,7,7,8,
-[⟨3,1,0,10,[quad 1,quad 2,quad 8,[hop 40 3,.s 3 0,hop 41 3 0 0 1,.s 3 0],[hop 40 11,.s 11 0,hop 41 11 0 0 1,.s 11 0]],quad 1 1⟩,
-⟨3,1,1,9,[[hop 13 7,.s 20 0,hop 14 7 0 0 1,.s 20 0],quad 0,quad 2,[hop 40 5,.s 5 0,hop 41 5 0 0 1,.s 5 0],[hop 40 11,.s 11 0,hop 41 11 0 0 1,.s 11 0]],[hop 13 7 3,.s 20 3,hop 14 7 3 0 1,.s 20 3]⟩,
-⟨3,1,2,9,[[hop 13 7,.s 20 0,hop 14 7 0 0 1,.s 20 0],quad 0,quad 1,quad 4,quad 8],[hop 13 7 4,.s 20 4,hop 14 7 4 0 1,.s 20 4]⟩,
-⟨3,1,3,12,[joinK 12 0 0,joinK 12 6 6,quad 9,quad 17,quad 18],joinK 12 0 0 3 3⟩,
-⟨3,1,4,9,[[hop 13 3,.s 16 0,hop 14 3 0 0 1,.s 16 0],[hop 13 9,.s 22 0,hop 14 9 0 0 1,.s 22 0],quad 2,quad 5,quad 10],[hop 13 3 3,.s 16 3,hop 14 3 3 0 1,.s 16 3]⟩,
-⟨3,1,5,9,[[hop 11 19,downK 12 19,.s 19 0,.s 19 0],[hop 13 3,.s 16 0,hop 14 3 0 0 1,.s 16 0],joinK 12 1 1,quad 4,quad 10],[hop 11 19 4,downK 12 19 4,.s 19 4,.s 19 4]⟩,
-⟨3,1,6,11,[quad 7,quad 8,quad 12,[hop 40 3,.s 3 0,hop 41 3 0 0 1,.s 3 0],joinJ 14 5 18],quad 8 2⟩,
-⟨3,1,7,12,cone [6, 9, 12, 14, 15],quad 6⟩,
-⟨3,1,8,10,cone [0, 2, 6, 10, 12],quad 2 4⟩,
-⟨3,1,9,12,cone [3, 7, 11, 12, 17],quad 11 2⟩,
-⟨3,1,10,10,cone [4, 5, 8, 11, 12],quad 4 4⟩,
-⟨3,1,11,11,[joinK 12 0 0,joinK 12 1 1,quad 9,quad 10,quad 12],joinK 12 1 1 4 4⟩,
-⟨3,1,12,11,cone [6, 7, 8, 9, 10, 11],quad 8 4⟩,
-⟨4,1,0,14,[quad 14,quad 15,quad 21,joinJ 14 3 16,joinJ 14 11 24],quad 14 1⟩,
-⟨4,1,1,13,[quad 7,quad 13,quad 15,joinJ 14 5 18,joinJ 14 11 24],quad 7 3⟩,
-⟨4,1,2,13,cone [7, 13, 14, 17, 21],quad 7 4⟩,
-⟨4,1,3,16,[joinK 12 13 13,joinK 12 19 19,quad 22,quad 4,quad 5],joinK 12 13 13 3 3⟩,
-⟨4,1,4,13,cone [3, 9, 15, 18, 23],quad 3 3⟩,
-⟨4,1,5,13,[joinK 12 6 6,quad 3,joinK 12 14 14,quad 17,quad 23],joinK 12 6 6 4 4⟩,
-⟨4,1,6,15,[quad 20,quad 21,quad 25,joinJ 14 3 16,quad 5],quad 21 2⟩,
-⟨4,1,7,16,cone [19, 22, 25, 1, 2],quad 19⟩,
-⟨4,1,8,14,cone [13, 15, 19, 23, 25],quad 15 4⟩,
-⟨4,1,9,16,cone [16, 20, 24, 25, 4],quad 24 2⟩,
-⟨4,1,10,14,cone [17, 18, 21, 24, 25],quad 17 4⟩,
-⟨4,1,11,15,[joinK 12 13 13,joinK 12 14 14,quad 22,quad 23,quad 25],joinK 12 14 14 4 4⟩,
-⟨4,1,12,15,cone [19, 20, 21, 22, 23, 24],quad 21 4⟩]⟩,
-⟨0,0,0,0,0,[(2,-2,1),(-1,2,1),(-2,2,-2),(1,-2,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨3,2,0,10,out0A 1 2 8 16 3 11,[.s 1 1]⟩,
-⟨3,2,1,9,[goTo 15 20,[.s 0 0],[.s 2 0],goTo 16 5,goTo 16 11],goTo 15 20 3⟩,
-⟨3,2,2,9,out2A 15 20 0 1 4 8,goTo 15 20 4⟩,
-⟨3,2,3,11,[goTo 39 0,goTo 39 6,[.s 9 0],goTo 14 4,goTo 14 5],goTo 39 0 3⟩,
-⟨3,2,4,8,out4A 15 16 22 2 5 10,goTo 15 16 3⟩,
-⟨3,2,5,8,out5A 13 6 15 16 39 1,goTo 13 6 4⟩,
-⟨3,2,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 16 3,goTo 42 5],[.s 8 2]⟩,
-⟨3,2,7,11,out7A 6 9 12 14 1 2,[.s 12 1]⟩,
-⟨3,2,8,10,tip [0, 2, 6, 10, 12],[.s 2 4]⟩,
-⟨3,2,9,11,out9A 3 7 11 12 14 4,[.s 11 2]⟩,
-⟨3,2,10,9,tip [4, 5, 8, 11, 12],[.s 4 4]⟩,
-⟨3,2,11,10,out11A 39 0 1 9 10 12,goTo 39 1 4⟩,
-⟨3,2,12,10,tip [6, 7, 8, 9, 10, 11],[.s 10 4]⟩]⟩,
-⟨1,2,1,0,0,[(2,-2,3),(-1,2,1),(1,-2,-1)],2,-2,3,2,0,0,0,0,7,0,0,0,
-[⟨5,3,0,17,[pair 1,pair 2,pair 8,[hop 42 16,downK 43 16],[hop 42 24,downK 43 24]],pair 1 1⟩,
-⟨5,3,1,16,[[hop 42 7,downK 43 7],pair 0,pair 2,[hop 42 18,downK 43 18],[hop 42 24,downK 43 24]],[hop 42 7 3,downK 43 7 3]⟩,
-⟨5,3,2,16,[[hop 42 7,downK 43 7],pair 0,pair 1,pair 4,pair 8],[hop 42 7 4,downK 43 7 4]⟩,
-⟨5,3,3,18,[[hop 39 0 0 0 0 0 0 0 1,hop 39 0 0 0 0 0 1 0 2],[hop 39 6 0 0 0 0 0 0 1,hop 39 6 0 0 0 0 1 0 2],pair 9,advanceK 14 4,advanceK 14 5],[hop 39 0 3 0 0 0 0 0 1,hop 39 0 3 0 0 0 1 0 2]⟩,
-⟨5,3,4,15,[[hop 42 3,downK 43 3],[hop 42 9,downK 43 9],pair 2,pair 5,pair 10],[hop 42 3 3,downK 43 3 3]⟩,
-⟨5,3,5,15,[across 14 6,[hop 42 3,downK 43 3],[hop 39 1 0 0 0 0 0 0 1,hop 39 1 0 0 0 0 1 0 2],pair 4,pair 10],across 14 6 4⟩,
-⟨5,3,6,18,[pair 7,pair 8,pair 12,[hop 42 16,downK 43 16],across 43 5],pair 8 2⟩,
-⟨5,3,7,18,[pair 6,pair 9,pair 12,advanceK 14 1,advanceK 14 2],pair 12 1⟩,
-⟨5,3,8,17,ray [0, 2, 6, 10, 12],pair 2 4⟩,
-⟨5,3,9,18,[pair 3,pair 7,pair 11,pair 12,advanceK 14 4],pair 11 2⟩,
-⟨5,3,10,16,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨5,3,11,17,[[hop 39 0 0 0 0 0 0 0 1,hop 39 0 0 0 0 0 1 0 2],[hop 39 1 0 0 0 0 0 0 1,hop 39 1 0 0 0 0 1 0 2],pair 9,pair 10,pair 12],[hop 39 1 4 0 0 0 0 0 1,hop 39 1 4 0 0 0 1 0 2]⟩,
-⟨5,3,12,17,ray [6, 7, 8, 9, 10, 11],pair 10 4⟩]⟩,
-⟨1,2,2,0,0,[(-1,2,2),(2,-2,1),(-2,2,-2)],-1,2,2,2,0,0,0,0,8,0,0,0,
-[⟨4,3,0,14,out0B 1 2 8 16 16 24,pair 1 1⟩,
-⟨4,3,1,13,[across 16 7,pair 0,pair 2,across 16 18,across 16 24],across 16 7 3⟩,
-⟨4,3,2,13,out2B 16 7 0 1 4 8,across 16 7 4⟩,
-⟨4,3,3,14,[[hop 14 0,downKToJ 43 0],[hop 14 6,downKToJ 43 6],pair 9,[hop 41 4,downKToJ 43 17],[hop 41 5,downKToJ 43 18]],[hop 14 0 3,downKToJ 43 0 3]⟩,
-⟨4,3,4,12,out4B 16 3 9 2 5 10,across 16 3 3⟩,
-⟨4,3,5,12,[[hop 40 6,.s 19 0],across 16 3,[hop 14 1,downKToJ 43 1],pair 4,pair 10],[hop 40 6 4,.s 19 4]⟩,
-⟨4,3,6,15,[pair 7,pair 8,pair 12,across 16 16,pair 18],pair 8 2⟩,
-⟨4,3,7,15,[pair 6,pair 9,pair 12,[hop 41 1,downKToJ 43 14],[hop 41 2,downKToJ 43 15]],pair 9 1⟩,
-⟨4,3,8,14,ray [0, 2, 6, 10, 12],pair 2 4⟩,
-⟨4,3,9,14,[pair 3,pair 7,pair 11,pair 12,[hop 41 4,downKToJ 43 17]],pair 11 2⟩,
-⟨4,3,10,13,ray [4, 5, 8, 11, 12],pair 4 4⟩,
-⟨4,3,11,13,[[hop 14 0,downKToJ 43 0],[hop 14 1,downKToJ 43 1],pair 9,pair 10,pair 12],[hop 14 1 4,downKToJ 43 1 4]⟩,
-⟨4,3,12,14,ray [6, 7, 8, 9, 10, 11],pair 10 4⟩,
-⟨5,4,0,18,[pair 14,pair 15,pair 21,advanceK 16 3,advanceK 16 11],pair 14 1⟩,
-⟨5,4,1,17,[across 16 20,pair 13,pair 15,advanceK 16 5,advanceK 16 11],across 16 20 3⟩,
-⟨5,4,2,17,out2B 16 20 13 14 17 21,across 16 20 4⟩,
-⟨5,4,3,18,[[hop 41 0,downKToJ 43 13],[hop 41 6,downKToJ 43 19],pair 22,turnK 43 4,turnK 43 5],[hop 41 0 3,downKToJ 43 13 3]⟩,
-⟨5,4,4,16,out4B 16 16 22 15 18 23,across 16 16 3⟩,
-⟨5,4,5,16,[pair 6,across 16 16,[hop 41 1,downKToJ 43 14],pair 17,pair 23],pair 6 4⟩,
-⟨5,4,6,19,[pair 20,pair 21,pair 25,advanceK 16 3,pair 5],pair 21 2⟩,
-⟨5,4,7,19,[pair 19,pair 22,pair 25,turnK 43 1,turnK 43 2],pair 22 1⟩,
-⟨5,4,8,18,ray [13, 15, 19, 23, 25],pair 15 4⟩,
-⟨5,4,9,18,[pair 16,pair 20,pair 24,pair 25,turnK 43 4],pair 24 2⟩,
-⟨5,4,10,17,ray [17, 18, 21, 24, 25],pair 17 4⟩,
-⟨5,4,11,17,[[hop 41 0,downKToJ 43 13],[hop 41 1,downKToJ 43 14],pair 22,pair 23,pair 25],[hop 41 1 4,downKToJ 43 14 4]⟩,
-⟨5,4,12,18,ray [19, 20, 21, 22, 23, 24],pair 23 4⟩]⟩,
-⟨2,2,1,2,2,[(2,-2,3),(-1,2,2)],2,-2,3,2,-1,2,2,2,7,8,8,7,
-[⟨6,4,0,21,[quad 1,quad 2,quad 8,startJ 42 3 3,startJ 42 11 11],quad 1 1⟩,
-⟨6,4,1,20,[joinJ 42 20 20,quad 0,quad 2,startJ 42 5 5,startJ 42 11 11],joinJ 42 20 20 3 3⟩,
-⟨6,4,2,20,[joinJ 42 20 20,quad 0,quad 1,quad 4,quad 8],joinJ 42 20 20 4 4⟩,
-⟨6,4,3,21,[startK 14 0 0,startK 14 6 6,quad 9,startK 41 4 17,startK 41 5 18],startK 14 0 0 3 3⟩,
-⟨6,4,4,19,[joinJ 42 16 16,joinJ 42 22 22,quad 2,quad 5,quad 10],joinJ 42 16 16 3 3⟩,
-⟨6,4,5,19,[joinK 41 6 19,joinJ 42 16 16,startK 14 1 1,quad 4,quad 10],joinK 41 6 19 4 4⟩,
-⟨6,4,6,22,[quad 7,quad 8,quad 12,startJ 42 3 3,quad 18],quad 8 2⟩,
-⟨6,4,7,22,[quad 6,quad 9,quad 12,startK 41 1 14,startK 41 2 15],quad 9 1⟩,
-⟨6,4,8,21,cone [0, 2, 6, 10, 12],quad 2 4⟩,
-⟨6,4,9,21,[quad 3,quad 7,quad 11,quad 12,startK 41 4 17],quad 11 2⟩,
-⟨6,4,10,20,cone [4, 5, 8, 11, 12],quad 4 4⟩,
-⟨6,4,11,20,[startK 14 0 0,startK 14 1 1,quad 9,quad 10,quad 12],startK 14 1 1 4 4⟩,
-⟨6,4,12,21,cone [6, 7, 8, 9, 10, 11],quad 10 4⟩,
-⟨7,5,0,25,[quad 14,quad 15,quad 21,startJ 42 16 16,startJ 42 24 24],quad 14 1⟩,
-⟨7,5,1,24,[startJ 42 7 7,quad 13,quad 15,startJ 42 18 18,startJ 42 24 24],startJ 42 7 7 3 3⟩,
-⟨7,5,2,24,[startJ 42 7 7,quad 13,quad 14,quad 17,quad 21],startJ 42 7 7 4 4⟩,
-⟨7,5,3,25,[startK 41 0 13,startK 41 6 19,quad 22,quad 4,quad 5],startK 41 0 13 3 3⟩,
-⟨7,5,4,23,[startJ 42 3 3,startJ 42 9 9,quad 15,quad 18,quad 23],startJ 42 3 3 3 3⟩,
-⟨7,5,5,23,[quad 6,startJ 42 3 3,startK 41 1 14,quad 17,quad 23],quad 6 4⟩,
-⟨7,5,6,26,[quad 20,quad 21,quad 25,startJ 42 16 16,quad 5],quad 21 2⟩,
-⟨7,5,7,26,cone [19, 22, 25, 1, 2],quad 22 1⟩,
-⟨7,5,8,25,cone [13, 15, 19, 23, 25],quad 15 4⟩,
-⟨7,5,9,25,cone [16, 20, 24, 25, 4],quad 24 2⟩,
-⟨7,5,10,24,cone [17, 18, 21, 24, 25],quad 17 4⟩,
-⟨7,5,11,24,[startK 41 0 13,startK 41 1 14,quad 22,quad 23,quad 25],startK 41 1 14 4 4⟩,
-⟨7,5,12,25,cone [19, 20, 21, 22, 23, 24],quad 23 4⟩]⟩,
-⟨2,2,2,1,2,[(2,-1,1),(-2,2,1)],2,-1,1,2,-2,2,1,2,8,7,7,8,
-[⟨2,3,0,11,[quad 1,quad 2,quad 8,joinJ 18 3 16,joinJ 18 11 24],quad 2 1⟩,
-⟨2,3,1,11,[[hop 45 7,.s 7 0,hop 46 7 0 0 1,.s 7 0],quad 0,quad 2,joinJ 18 5 18,joinJ 18 11 24],[hop 45 7 3,.s 7 3,hop 46 7 3 0 1,.s 7 3]⟩,
-⟨2,3,2,10,[[hop 45 7,.s 7 0,hop 46 7 0 0 1,.s 7 0],quad 0,quad 1,quad 4,quad 8],quad 4 2⟩,
-⟨2,3,3,9,[[hop 15 13,downK 16 13,.s 13 0,.s 13 0],[hop 15 19,downK 16 19,.s 19 0,.s 19 0],quad 9,joinK 16 4 4,joinK 16 5 5],[hop 15 13 3,downK 16 13 3,.s 13 3,.s 13 3]⟩,
-⟨2,3,4,9,[[hop 45 3,.s 3 0,hop 46 3 0 0 1,.s 3 0],[hop 45 9,.s 9 0,hop 46 9 0 0 1,.s 9 0],quad 2,quad 5,quad 10],[hop 45 3 3,.s 3 3,hop 46 3 3 0 1,.s 3 3]⟩,
-⟨2,3,5,8,[[hop 17 6,.s 19 0,hop 18 6 0 0 1,.s 19 0],[hop 45 3,.s 3 0,hop 46 3 0 0 1,.s 3 0],[hop 15 14,downK 16 14,.s 14 0,.s 14 0],quad 4,quad 10],[hop 17 6 4,.s 19 4,hop 18 6 4 0 1,.s 19 4]⟩,
-⟨2,3,6,11,[quad 7,quad 8,quad 12,joinJ 18 3 16,quad 18],quad 8 2⟩,
-⟨2,3,7,11,[quad 6,quad 9,quad 12,joinK 16 1 1,joinK 16 2 2],quad 9 1⟩,
-⟨2,3,8,10,cone [0, 2, 6, 10, 12],quad 10 2⟩,
-⟨2,3,9,10,[quad 3,quad 7,quad 11,quad 12,joinK 16 4 4],quad 3 2⟩,
-⟨2,3,10,9,cone [4, 5, 8, 11, 12],quad 5 4⟩,
-⟨2,3,11,9,[[hop 15 13,downK 16 13,.s 13 0,.s 13 0],[hop 15 14,downK 16 14,.s 14 0,.s 14 0],quad 9,quad 10,quad 12],[hop 15 13 4,downK 16 13 4,.s 13 4,.s 13 4]⟩,
-⟨2,3,12,10,cone [6, 7, 8, 9, 10, 11],quad 10 4⟩,
-⟨3,4,0,15,cone [14, 15, 21, 3, 11],quad 15 1⟩,
-⟨3,4,1,15,[joinJ 18 7 20,quad 13,quad 15,quad 5,quad 11],joinJ 18 7 20 3 3⟩,
-⟨3,4,2,14,[joinJ 18 7 20,quad 13,quad 14,quad 17,quad 21],quad 17 2⟩,
-⟨3,4,3,13,[joinK 16 0 0,joinK 16 6 6,quad 22,joinK 16 17 17,joinK 16 18 18],joinK 16 0 0 3 3⟩,
-⟨3,4,4,13,[joinJ 18 3 16,joinJ 18 9 22,quad 15,quad 18,quad 23],joinJ 18 3 16 3 3⟩,
-⟨3,4,5,12,[quad 6,joinJ 18 3 16,joinK 16 1 1,quad 17,quad 23],quad 6 4⟩,
-⟨3,4,6,15,cone [20, 21, 25, 3, 5],quad 21 2⟩,
-⟨3,4,7,15,[quad 19,quad 22,quad 25,joinK 16 14 14,joinK 16 15 15],quad 22 1⟩,
-⟨3,4,8,14,cone [13, 15, 19, 23, 25],quad 23 2⟩,
-⟨3,4,9,14,[quad 16,quad 20,quad 24,quad 25,joinK 16 17 17],quad 16 2⟩,
-⟨3,4,10,13,cone [17, 18, 21, 24, 25],quad 18 4⟩,
-⟨3,4,11,13,[joinK 16 0 0,joinK 16 1 1,quad 22,quad 23,quad 25],joinK 16 0 0 4 4⟩,
-⟨3,4,12,14,cone [19, 20, 21, 22, 23, 24],quad 23 4⟩]⟩,
-⟨0,0,0,0,0,[(2,0,1),(-2,1,1),(-2,0,-2),(2,-1,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨1,3,0,12,out0A 1 2 8 47 3 11,[.s 2 1]⟩,
-⟨1,3,1,12,[goTo 20 7,[.s 0 0],[.s 2 0],goTo 47 5,goTo 47 11],goTo 20 7 3⟩,
-⟨1,3,2,11,out2A 20 7 0 1 4 8,[.s 4 2]⟩,
-⟨1,3,3,8,[goTo 17 0,goTo 17 6,[.s 9 0],goTo 44 4,goTo 44 5],goTo 17 6 3⟩,
-⟨1,3,4,10,out4A 20 3 9 2 5 10,goTo 20 3 3⟩,
-⟨1,3,5,9,out5A 19 19 20 3 17 1,goTo 19 19 4⟩,
-⟨1,3,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 47 3,goTo 18 5],[.s 7 0]⟩,
-⟨1,3,7,10,out7A 6 9 12 44 1 2,[.s 9 1]⟩,
-⟨1,3,8,11,tip [0, 2, 6, 10, 12],[.s 10 2]⟩,
-⟨1,3,9,9,out9A 3 7 11 12 44 4,[.s 3 2]⟩,
-⟨1,3,10,10,tip [4, 5, 8, 11, 12],[.s 5 4]⟩,
-⟨1,3,11,9,out11A 17 0 1 9 10 12,goTo 17 0 4⟩,
-⟨1,3,12,10,tip [6, 7, 8, 9, 10, 11],[.s 9 3]⟩]⟩,
-⟨1,1,2,0,0,[(2,0,3),(-2,1,1),(2,-1,-1)],2,0,3,2,0,0,0,0,7,0,0,0,
-[⟨2,5,0,19,out0B 1 2 8 48 3 11,pair 2 1⟩,
-⟨2,5,1,19,[[hop 47 20,downK 48 20],pair 0,pair 2,across 48 5,across 48 11],[hop 47 20 3,downK 48 20 3]⟩,
-⟨2,5,2,18,[[hop 47 20,downK 48 20],pair 0,pair 1,pair 4,pair 8],pair 4 2⟩,
-⟨2,5,3,15,[across 18 0,across 18 6,pair 9,[hop 44 4 0 0 0 0 0 0 1,hop 44 4 0 0 0 0 1 0 2],[hop 44 5 0 0 0 0 0 0 1,hop 44 5 0 0 0 0 1 0 2]],across 18 6 3⟩,
-⟨2,5,4,17,[[hop 47 16,downK 48 16],[hop 47 22,downK 48 22],pair 2,pair 5,pair 10],[hop 47 16 3,downK 48 16 3]⟩,
-⟨2,5,5,16,[[hop 47 6,downK 48 6],[hop 47 16,downK 48 16],across 18 1,pair 4,pair 10],[hop 47 6 4,downK 48 6 4]⟩,
-⟨2,5,6,18,[pair 7,pair 8,pair 12,across 48 3,advanceK 18 5],pair 7⟩,
-⟨2,5,7,17,[pair 6,pair 9,pair 12,[hop 44 1 0 0 0 0 0 0 1,hop 44 1 0 0 0 0 1 0 2],[hop 44 2 0 0 0 0 0 0 1,hop 44 2 0 0 0 0 1 0 2]],pair 9 1⟩,
-⟨2,5,8,18,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨2,5,9,16,[pair 3,pair 7,pair 11,pair 12,[hop 44 4 0 0 0 0 0 0 1,hop 44 4 0 0 0 0 1 0 2]],pair 3 2⟩,
-⟨2,5,10,17,ray [4, 5, 8, 11, 12],pair 5 4⟩,
-⟨2,5,11,16,out11B 18 0 1 9 10 12,across 18 0 4⟩,
-⟨2,5,12,17,ray [6, 7, 8, 9, 10, 11],pair 9 3⟩]⟩,
-⟨1,0,2,0,0,[(-2,1,2),(2,0,1),(-2,0,-2)],-2,1,2,2,0,0,0,0,8,0,0,0,
-[⟨1,4,0,16,ray [1, 2, 8, 16, 24],pair 2 1⟩,
-⟨1,4,1,16,[across 20 20,pair 0,pair 2,pair 18,pair 24],across 20 20 3⟩,
-⟨1,4,2,15,out2B 20 20 0 1 4 8,pair 4 2⟩,
-⟨1,4,3,12,[[hop 45 0,.s 13 0],[hop 45 6,.s 19 0],pair 9,[hop 18 4,downKToJ 48 4],[hop 18 5,downKToJ 48 5]],[hop 45 6 3,.s 19 3]⟩,
-⟨1,4,4,14,out4B 20 16 22 2 5 10,across 20 16 3⟩,
-⟨1,4,5,13,[across 20 6,across 20 16,[hop 45 1,.s 14 0],pair 4,pair 10],across 20 6 4⟩,
-⟨1,4,6,15,[pair 7,pair 8,pair 12,pair 16,[hop 46 5,downKToJ 48 18]],pair 7⟩,
-⟨1,4,7,14,[pair 6,pair 9,pair 12,[hop 18 1,downKToJ 48 1],[hop 18 2,downKToJ 48 2]],pair 9 1⟩,
-⟨1,4,8,15,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨1,4,9,13,[pair 3,pair 7,pair 11,pair 12,[hop 18 4,downKToJ 48 4]],pair 3 2⟩,
-⟨1,4,10,14,ray [4, 5, 8, 11, 12],pair 5 4⟩,
-⟨1,4,11,13,[[hop 45 0,.s 13 0],[hop 45 1,.s 14 0],pair 9,pair 10,pair 12],[hop 45 0 4,.s 13 4]⟩,
-⟨1,4,12,14,ray [6, 7, 8, 9, 10, 11],pair 9 3⟩,
-⟨1,5,0,20,ray [14, 15, 21, 3, 11],pair 15 1⟩,
-⟨1,5,1,20,[advanceK 20 7,pair 13,pair 15,pair 5,pair 11],advanceK 20 7 3⟩,
-⟨1,5,2,19,[advanceK 20 7,pair 13,pair 14,pair 17,pair 21],pair 17 2⟩,
-⟨1,5,3,16,[pair 0,pair 6,pair 22,[hop 46 4,downKToJ 48 17],[hop 46 5,downKToJ 48 18]],pair 6 3⟩,
-⟨1,5,4,18,[advanceK 20 3,advanceK 20 9,pair 15,pair 18,pair 23],advanceK 20 3 3⟩,
-⟨1,5,5,17,[across 20 19,advanceK 20 3,pair 1,pair 17,pair 23],across 20 19 4⟩,
-⟨1,5,6,19,[pair 20,pair 21,pair 25,pair 3,turnK 48 5],pair 20⟩,
-⟨1,5,7,18,[pair 19,pair 22,pair 25,[hop 46 1,downKToJ 48 14],[hop 46 2,downKToJ 48 15]],pair 22 1⟩,
-⟨1,5,8,19,ray [13, 15, 19, 23, 25],pair 23 2⟩,
-⟨1,5,9,17,[pair 16,pair 20,pair 24,pair 25,[hop 46 4,downKToJ 48 17]],pair 16 2⟩,
-⟨1,5,10,18,ray [17, 18, 21, 24, 25],pair 18 4⟩,
-⟨1,5,11,17,ray [0, 1, 22, 23, 25],pair 0 4⟩,
-⟨1,5,12,18,ray [19, 20, 21, 22, 23, 24],pair 22 3⟩]⟩,
-⟨2,1,2,0,2,[(2,0,3),(-2,1,2)],2,0,3,2,-2,1,2,2,7,8,8,7,
-[⟨2,6,0,23,cone [1, 2, 8, 16, 24],quad 2 1⟩,
-⟨2,6,1,23,[startJ 47 7 7,quad 0,quad 2,quad 18,quad 24],startJ 47 7 7 3 3⟩,
-⟨2,6,2,22,[startJ 47 7 7,quad 0,quad 1,quad 4,quad 8],quad 4 2⟩,
-⟨2,6,3,19,[joinK 46 0 13,joinK 46 6 19,quad 9,startK 18 4 4,startK 18 5 5],joinK 46 6 19 3 3⟩,
-⟨2,6,4,21,[startJ 47 3 3,startJ 47 9 9,quad 2,quad 5,quad 10],startJ 47 3 3 3 3⟩,
-⟨2,6,5,20,[joinJ 47 19 19,startJ 47 3 3,joinK 46 1 14,quad 4,quad 10],joinJ 47 19 19 4 4⟩,
-⟨2,6,6,22,[quad 7,quad 8,quad 12,quad 16,startK 46 5 18],quad 7⟩,
-⟨2,6,7,21,[quad 6,quad 9,quad 12,startK 18 1 1,startK 18 2 2],quad 9 1⟩,
-⟨2,6,8,22,cone [0, 2, 6, 10, 12],quad 10 2⟩,
-⟨2,6,9,20,[quad 3,quad 7,quad 11,quad 12,startK 18 4 4],quad 3 2⟩,
-⟨2,6,10,21,cone [4, 5, 8, 11, 12],quad 5 4⟩,
-⟨2,6,11,20,[joinK 46 0 13,joinK 46 1 14,quad 9,quad 10,quad 12],joinK 46 0 13 4 4⟩,
-⟨2,6,12,21,cone [6, 7, 8, 9, 10, 11],quad 9 3⟩,
-⟨2,7,0,27,cone [14, 15, 21, 3, 11],quad 15 1⟩,
-⟨2,7,1,27,[startJ 47 20 20,quad 13,quad 15,quad 5,quad 11],startJ 47 20 20 3 3⟩,
-⟨2,7,2,26,[startJ 47 20 20,quad 13,quad 14,quad 17,quad 21],quad 17 2⟩,
-⟨2,7,3,23,[quad 0,quad 6,quad 22,startK 46 4 17,startK 46 5 18],quad 6 3⟩,
-⟨2,7,4,25,[startJ 47 16 16,startJ 47 22 22,quad 15,quad 18,quad 23],startJ 47 16 16 3 3⟩,
-⟨2,7,5,24,[startJ 47 6 6,startJ 47 16 16,quad 1,quad 17,quad 23],startJ 47 6 6 4 4⟩,
-⟨2,7,6,26,cone [20, 21, 25, 3, 5],quad 20⟩,
-⟨2,7,7,25,[quad 19,quad 22,quad 25,startK 46 1 14,startK 46 2 15],quad 22 1⟩,
-⟨2,7,8,26,cone [13, 15, 19, 23, 25],quad 23 2⟩,
-⟨2,7,9,24,[quad 16,quad 20,quad 24,quad 25,startK 46 4 17],quad 16 2⟩,
-⟨2,7,10,25,cone [17, 18, 21, 24, 25],quad 18 4⟩,
-⟨2,7,11,24,cone [0, 1, 22, 23, 25],quad 0 4⟩,
-⟨2,7,12,25,cone [19, 20, 21, 22, 23, 24],quad 22 3⟩]⟩,
-⟨0,0,0,0,0,[(1,1,1),(-2,0,1),(-1,-1,-1),(2,0,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-1,2,0,12,out0A 1 2 8 50 3 11,[.s 8 0]⟩,
-⟨-1,2,1,13,[goTo 22 7,[.s 0 0],[.s 2 0],goTo 50 5,goTo 50 11],[.s 0 0]⟩,
-⟨-1,2,2,12,out2A 22 7 0 1 4 8,[.s 8 1]⟩,
-⟨-1,2,3,8,[goTo 21 0,goTo 21 6,[.s 9 0],goTo 19 17,goTo 19 18],goTo 21 6 3⟩,
-⟨-1,2,4,12,out4A 22 3 9 2 5 10,[.s 5 3]⟩,
-⟨-1,2,5,11,out5A 53 6 22 3 21 1,goTo 21 1 3⟩,
-⟨-1,2,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 50 3,goTo 20 5],[.s 7 0]⟩,
-⟨-1,2,7,10,out7A 6 9 12 19 14 15,[.s 9 1]⟩,
-⟨-1,2,8,11,tip [0, 2, 6, 10, 12],[.s 12 2]⟩,
-⟨-1,2,9,9,out9A 3 7 11 12 19 17,[.s 3 2]⟩,
-⟨-1,2,10,11,tip [4, 5, 8, 11, 12],[.s 11 3]⟩,
-⟨-1,2,11,10,out11A 21 0 1 9 10 12,goTo 21 0 4⟩,
-⟨-1,2,12,10,tip [6, 7, 8, 9, 10, 11],[.s 9 3]⟩]⟩,
-⟨1,0,2,0,0,[(1,1,2),(-2,0,1),(2,0,-2)],1,1,2,2,0,0,0,0,8,0,0,0,
-[⟨-1,3,0,16,ray [1, 2, 8, 16, 24],pair 8⟩,
-⟨-1,3,1,17,[[hop 51 7,downK 52 20],pair 0,pair 2,pair 18,pair 24],pair 0⟩,
-⟨-1,3,2,16,[[hop 51 7,downK 52 20],pair 0,pair 1,pair 4,pair 8],pair 4 2⟩,
-⟨-1,3,3,12,[[hop 49 0,.s 13 0],[hop 49 6,.s 19 0],pair 9,across 20 4,across 20 5],[hop 49 6 3,.s 19 3]⟩,
-⟨-1,3,4,15,[[hop 51 3,downK 52 16],[hop 51 9,downK 52 22],pair 2,pair 5,pair 10],pair 5 3⟩,
-⟨-1,3,5,14,[[hop 22 6,downK 52 6],[hop 51 3,downK 52 16],[hop 49 1,.s 14 0],pair 4,pair 10],[hop 49 1 3,.s 14 3]⟩,
-⟨-1,3,6,15,[pair 7,pair 8,pair 12,pair 16,across 20 18],pair 7⟩,
-⟨-1,3,7,14,out7B 6 9 12 20 1 2,pair 9 1⟩,
-⟨-1,3,8,15,ray [0, 2, 6, 10, 12],pair 10 2⟩,
-⟨-1,3,9,13,out9B 3 7 11 12 20 4,pair 3 2⟩,
-⟨-1,3,10,14,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-1,3,11,13,[[hop 49 0,.s 13 0],[hop 49 1,.s 14 0],pair 9,pair 10,pair 12],[hop 49 0 4,.s 13 4]⟩,
-⟨-1,3,12,14,ray [6, 7, 8, 9, 10, 11],pair 9 3⟩,
-⟨-1,4,0,20,ray [14, 15, 21, 3, 11],pair 21⟩,
-⟨-1,4,1,21,[across 52 7,pair 13,pair 15,pair 5,pair 11],pair 13⟩,
-⟨-1,4,2,20,out2B 52 7 13 14 17 21,pair 17 2⟩,
-⟨-1,4,3,16,[pair 0,pair 6,pair 22,across 20 17,across 20 18],pair 6 3⟩,
-⟨-1,4,4,19,out4B 52 3 9 15 18 23,pair 18 3⟩,
-⟨-1,4,5,18,[[hop 51 6,downK 52 19],across 52 3,pair 1,pair 17,pair 23],pair 1 3⟩,
-⟨-1,4,6,19,[pair 20,pair 21,pair 25,pair 3,advanceK 20 5],pair 20⟩,
-⟨-1,4,7,18,out7B 19 22 25 20 14 15,pair 22 1⟩,
-⟨-1,4,8,19,ray [13, 15, 19, 23, 25],pair 23 2⟩,
-⟨-1,4,9,17,out9B 16 20 24 25 20 17,pair 16 2⟩,
-⟨-1,4,10,18,ray [17, 18, 21, 24, 25],pair 24 3⟩,
-⟨-1,4,11,17,ray [0, 1, 22, 23, 25],pair 0 4⟩,
-⟨-1,4,12,18,ray [19, 20, 21, 22, 23, 24],pair 22 3⟩]⟩,
-⟨1,-1,1,0,0,[(-2,0,3),(1,1,1),(-1,-1,-1)],-2,0,3,2,0,0,0,0,7,0,0,0,
-[⟨-2,3,0,19,[pair 1,pair 2,pair 8,turnK 52 3,turnK 52 11],pair 8⟩,
-⟨-2,3,1,20,[advanceK 22 7,pair 0,pair 2,turnK 52 5,turnK 52 11],pair 0⟩,
-⟨-2,3,2,19,[advanceK 22 7,pair 0,pair 1,pair 4,pair 8],pair 8 1⟩,
-⟨-2,3,3,15,[across 22 0,across 22 6,pair 9,[hop 50 4,downKToJ 52 4],[hop 50 5,downKToJ 52 5]],across 22 6 3⟩,
-⟨-2,3,4,19,[advanceK 22 3,advanceK 22 9,pair 2,pair 5,pair 10],pair 5 3⟩,
-⟨-2,3,5,18,[across 54 6,advanceK 22 3,across 22 1,pair 4,pair 10],across 22 1 3⟩,
-⟨-2,3,6,18,[pair 7,pair 8,pair 12,turnK 52 3,[hop 50 18,downKToJ 52 18]],pair 7⟩,
-⟨-2,3,7,17,[pair 6,pair 9,pair 12,[hop 50 1,downKToJ 52 1],[hop 50 2,downKToJ 52 2]],pair 9 1⟩,
-⟨-2,3,8,18,ray [0, 2, 6, 10, 12],pair 12 2⟩,
-⟨-2,3,9,16,[pair 3,pair 7,pair 11,pair 12,[hop 50 4,downKToJ 52 4]],pair 3 2⟩,
-⟨-2,3,10,18,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-2,3,11,17,out11B 22 0 1 9 10 12,across 22 0 4⟩,
-⟨-2,3,12,17,ray [6, 7, 8, 9, 10, 11],pair 9 3⟩]⟩,
-⟨2,0,2,-1,1,[(1,1,2),(-2,0,3)],1,1,2,2,-2,0,3,2,8,7,7,8,
-[⟨-2,4,0,23,cone [1, 2, 8, 16, 24],quad 8⟩,
-⟨-2,4,1,24,[startJ 51 7 20,quad 0,quad 2,quad 18,quad 24],quad 0⟩,
-⟨-2,4,2,23,[startJ 51 7 20,quad 0,quad 1,quad 4,quad 8],quad 4 2⟩,
-⟨-2,4,3,19,[joinJ 51 0 13,joinJ 51 6 19,quad 9,joinK 50 17 17,joinK 50 18 18],joinJ 51 6 19 3 3⟩,
-⟨-2,4,4,22,[startJ 51 3 16,startJ 51 9 22,quad 2,quad 5,quad 10],quad 5 3⟩,
-⟨-2,4,5,21,[startJ 22 6 6,startJ 51 3 16,joinJ 51 1 14,quad 4,quad 10],joinJ 51 1 14 3 3⟩,
-⟨-2,4,6,22,[quad 7,quad 8,quad 12,quad 16,startK 50 5 5],quad 7⟩,
-⟨-2,4,7,21,[quad 6,quad 9,quad 12,joinK 50 14 14,joinK 50 15 15],quad 9 1⟩,
-⟨-2,4,8,22,cone [0, 2, 6, 10, 12],quad 10 2⟩,
-⟨-2,4,9,20,[quad 3,quad 7,quad 11,quad 12,joinK 50 17 17],quad 3 2⟩,
-⟨-2,4,10,21,cone [4, 5, 8, 11, 12],quad 11 3⟩,
-⟨-2,4,11,20,[joinJ 51 0 13,joinJ 51 1 14,quad 9,quad 10,quad 12],joinJ 51 0 13 4 4⟩,
-⟨-2,4,12,21,cone [6, 7, 8, 9, 10, 11],quad 9 3⟩,
-⟨-2,5,0,27,cone [14, 15, 21, 3, 11],quad 21⟩,
-⟨-2,5,1,28,cone [7, 13, 15, 5, 11],quad 13⟩,
-⟨-2,5,2,27,cone [7, 13, 14, 17, 21],quad 17 2⟩,
-⟨-2,5,3,23,[quad 0,quad 6,quad 22,startK 50 4 4,startK 50 5 5],quad 6 3⟩,
-⟨-2,5,4,26,cone [3, 9, 15, 18, 23],quad 18 3⟩,
-⟨-2,5,5,25,[startJ 51 6 19,quad 3,quad 1,quad 17,quad 23],quad 1 3⟩,
-⟨-2,5,6,26,[quad 20,quad 21,quad 25,quad 3,startK 50 18 18],quad 20⟩,
-⟨-2,5,7,25,[quad 19,quad 22,quad 25,startK 50 1 1,startK 50 2 2],quad 22 1⟩,
-⟨-2,5,8,26,cone [13, 15, 19, 23, 25],quad 23 2⟩,
-⟨-2,5,9,24,[quad 16,quad 20,quad 24,quad 25,startK 50 4 4],quad 16 2⟩,
-⟨-2,5,10,25,cone [17, 18, 21, 24, 25],quad 24 3⟩,
-⟨-2,5,11,24,cone [0, 1, 22, 23, 25],quad 0 4⟩,
-⟨-2,5,12,25,cone [19, 20, 21, 22, 23, 24],quad 22 3⟩]⟩,
-⟨0,0,0,0,0,[(0,2,1),(-1,-1,1),(0,-2,-2),(1,1,-1)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-2,1,0,13,out0A 1 2 8 22 3 11,[.s 8 0]⟩,
-⟨-2,1,1,14,[goTo 55 20,[.s 0 0],[.s 2 0],goTo 22 5,goTo 22 11],[.s 0 0]⟩,
-⟨-2,1,2,13,out2A 55 20 0 1 4 8,[.s 8 1]⟩,
-⟨-2,1,3,9,[goTo 23 0,goTo 23 6,[.s 9 0],goTo 21 4,goTo 21 5],goTo 23 6 3⟩,
-⟨-2,1,4,13,out4A 55 16 22 2 5 10,[.s 5 3]⟩,
-⟨-2,1,5,12,out5A 24 19 55 16 23 1,goTo 23 1 3⟩,
-⟨-2,1,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 22 3,goTo 49 5],[.s 7 0]⟩,
-⟨-2,1,7,10,out7A 6 9 12 21 1 2,goTo 21 2⟩,
-⟨-2,1,8,12,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-2,1,9,10,out9A 3 7 11 12 21 4,[.s 3 2]⟩,
-⟨-2,1,10,12,tip [4, 5, 8, 11, 12],[.s 11 3]⟩,
-⟨-2,1,11,11,out11A 23 0 1 9 10 12,goTo 23 0 4⟩,
-⟨-2,1,12,11,tip [6, 7, 8, 9, 10, 11],[.s 7 2]⟩]⟩,
-⟨1,-1,1,0,0,[(0,2,3),(-1,-1,1),(1,1,-1)],0,2,3,2,0,0,0,0,7,0,0,0,
-[⟨-3,2,0,20,[pair 1,pair 2,pair 8,advanceK 22 3,advanceK 22 11],pair 8⟩,
-⟨-3,2,1,21,[across 56 20,pair 0,pair 2,advanceK 22 5,advanceK 22 11],pair 0⟩,
-⟨-3,2,2,20,out2B 56 20 0 1 4 8,pair 8 1⟩,
-⟨-3,2,3,16,[[hop 55 13,downK 56 13],[hop 55 19,downK 56 19],pair 9,across 22 4,across 22 5],[hop 55 19 3,downK 56 19 3]⟩,
-⟨-3,2,4,20,out4B 56 16 22 2 5 10,pair 5 3⟩,
-⟨-3,2,5,19,[[hop 55 6,downK 56 6],across 56 16,[hop 55 14,downK 56 14],pair 4,pair 10],[hop 55 14 3,downK 56 14 3]⟩,
-⟨-3,2,6,18,[pair 7,pair 8,pair 12,advanceK 22 3,across 51 5],pair 7⟩,
-⟨-3,2,7,17,out7B 6 9 12 22 1 2,across 22 2⟩,
-⟨-3,2,8,19,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-3,2,9,17,out9B 3 7 11 12 22 4,pair 3 2⟩,
-⟨-3,2,10,19,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-3,2,11,18,[[hop 55 13,downK 56 13],[hop 55 14,downK 56 14],pair 9,pair 10,pair 12],[hop 55 13 4,downK 56 13 4]⟩,
-⟨-3,2,12,18,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩]⟩,
-⟨1,-2,0,0,0,[(-1,-1,2),(0,2,1),(0,-2,-2)],-1,-1,2,2,0,0,0,0,8,0,0,0,
-[⟨-4,1,0,21,[pair 1,pair 2,pair 8,turnK 56 16,turnK 56 24],pair 8⟩,
-⟨-4,1,1,22,[pair 20,pair 0,pair 2,turnK 56 18,turnK 56 24],pair 0⟩,
-⟨-4,1,2,21,ray [20, 0, 1, 4, 8],pair 8 1⟩,
-⟨-4,1,3,17,[across 24 0,across 24 6,pair 9,pair 17,pair 18],across 24 6 3⟩,
-⟨-4,1,4,21,ray [16, 22, 2, 5, 10],pair 5 3⟩,
-⟨-4,1,5,20,[advanceK 24 19,pair 16,across 24 1,pair 4,pair 10],across 24 1 3⟩,
-⟨-4,1,6,19,[pair 7,pair 8,pair 12,turnK 56 16,[hop 54 5,downKToJ 56 5]],pair 7⟩,
-⟨-4,1,7,18,ray [6, 9, 12, 14, 15],pair 15⟩,
-⟨-4,1,8,20,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-4,1,9,18,ray [3, 7, 11, 12, 17],pair 3 2⟩,
-⟨-4,1,10,20,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-4,1,11,19,out11B 24 0 1 9 10 12,across 24 0 4⟩,
-⟨-4,1,12,19,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩,
-⟨-3,1,0,17,[pair 14,pair 15,pair 21,[hop 54 3,downKToJ 56 3],[hop 54 11,downKToJ 56 11]],pair 21⟩,
-⟨-3,1,1,18,[pair 7,pair 13,pair 15,[hop 54 5,downKToJ 56 5],[hop 54 11,downKToJ 56 11]],pair 13⟩,
-⟨-3,1,2,17,ray [7, 13, 14, 17, 21],pair 21 1⟩,
-⟨-3,1,3,13,[across 24 13,across 24 19,pair 22,[hop 53 4,.s 4 0],[hop 53 5,.s 5 0]],across 24 19 3⟩,
-⟨-3,1,4,17,ray [3, 9, 15, 18, 23],pair 18 3⟩,
-⟨-3,1,5,16,[across 24 6,pair 3,across 24 14,pair 17,pair 23],across 24 14 3⟩,
-⟨-3,1,6,15,[pair 20,pair 21,pair 25,[hop 54 3,downKToJ 56 3],[hop 22 5,downKToJ 56 18]],pair 20⟩,
-⟨-3,1,7,14,[pair 19,pair 22,pair 25,[hop 53 1,.s 1 0],[hop 53 2,.s 2 0]],[hop 53 2,.s 2 0]⟩,
-⟨-3,1,8,16,ray [13, 15, 19, 23, 25],pair 19 1⟩,
-⟨-3,1,9,14,[pair 16,pair 20,pair 24,pair 25,[hop 53 4,.s 4 0]],pair 16 2⟩,
-⟨-3,1,10,16,ray [17, 18, 21, 24, 25],pair 24 3⟩,
-⟨-3,1,11,15,out11B 24 13 14 22 23 25,across 24 13 4⟩,
-⟨-3,1,12,15,ray [19, 20, 21, 22, 23, 24],pair 20 2⟩]⟩,
-⟨2,-1,1,-2,0,[(0,2,3),(-1,-1,2)],0,2,3,2,-1,-1,2,2,7,8,8,7,
-[⟨-5,2,0,28,cone [1, 2, 8, 16, 24],quad 8⟩,
-⟨-5,2,1,29,cone [20, 0, 2, 18, 24],quad 0⟩,
-⟨-5,2,2,28,cone [20, 0, 1, 4, 8],quad 8 1⟩,
-⟨-5,2,3,24,[startJ 55 13 13,startJ 55 19 19,quad 9,quad 17,quad 18],startJ 55 19 19 3 3⟩,
-⟨-5,2,4,28,cone [16, 22, 2, 5, 10],quad 5 3⟩,
-⟨-5,2,5,27,[startJ 55 6 6,quad 16,startJ 55 14 14,quad 4,quad 10],startJ 55 14 14 3 3⟩,
-⟨-5,2,6,26,[quad 7,quad 8,quad 12,quad 16,startK 54 5 5],quad 7⟩,
-⟨-5,2,7,25,cone [6, 9, 12, 14, 15],quad 15⟩,
-⟨-5,2,8,27,cone [0, 2, 6, 10, 12],quad 6 1⟩,
-⟨-5,2,9,25,cone [3, 7, 11, 12, 17],quad 3 2⟩,
-⟨-5,2,10,27,cone [4, 5, 8, 11, 12],quad 11 3⟩,
-⟨-5,2,11,26,[startJ 55 13 13,startJ 55 14 14,quad 9,quad 10,quad 12],startJ 55 13 13 4 4⟩,
-⟨-5,2,12,26,cone [6, 7, 8, 9, 10, 11],quad 7 2⟩,
-⟨-4,2,0,24,[quad 14,quad 15,quad 21,startK 54 3 3,startK 54 11 11],quad 21⟩,
-⟨-4,2,1,25,[quad 7,quad 13,quad 15,startK 54 5 5,startK 54 11 11],quad 13⟩,
-⟨-4,2,2,24,cone [7, 13, 14, 17, 21],quad 21 1⟩,
-⟨-4,2,3,20,[joinJ 55 0 0,joinJ 55 6 6,quad 22,joinK 54 4 4,joinK 54 5 5],joinJ 55 6 6 3 3⟩,
-⟨-4,2,4,24,cone [3, 9, 15, 18, 23],quad 18 3⟩,
-⟨-4,2,5,23,[startJ 55 19 19,quad 3,joinJ 55 1 1,quad 17,quad 23],joinJ 55 1 1 3 3⟩,
-⟨-4,2,6,22,[quad 20,quad 21,quad 25,startK 54 3 3,startK 22 5 18],quad 20⟩,
-⟨-4,2,7,21,[quad 19,quad 22,quad 25,joinK 54 1 1,joinK 54 2 2],joinK 54 2 2⟩,
-⟨-4,2,8,23,cone [13, 15, 19, 23, 25],quad 19 1⟩,
-⟨-4,2,9,21,[quad 16,quad 20,quad 24,quad 25,joinK 54 4 4],quad 16 2⟩,
-⟨-4,2,10,23,cone [17, 18, 21, 24, 25],quad 24 3⟩,
-⟨-4,2,11,22,[joinJ 55 0 0,joinJ 55 1 1,quad 22,quad 23,quad 25],joinJ 55 0 0 4 4⟩,
-⟨-4,2,12,22,cone [19, 20, 21, 22, 23, 24],quad 20 2⟩]⟩,
-⟨0,0,0,0,0,[(-1,2,1),(0,-2,1),(1,-2,-1),(0,2,-2)],0,0,0,0,0,0,0,0,0,0,0,0,
-[⟨-3,-1,0,12,out0A 1 2 8 24 16 24,goTo 24 16⟩,
-⟨-3,-1,1,13,[goTo 58 20,[.s 0 0],[.s 2 0],goTo 24 18,goTo 24 24],[.s 0 0]⟩,
-⟨-3,-1,2,13,out2A 58 20 0 1 4 8,[.s 0 1]⟩,
-⟨-3,-1,3,11,[goTo 25 0,goTo 25 6,[.s 9 0],goTo 1 4,goTo 1 5],goTo 1 4⟩,
-⟨-3,-1,4,13,out4A 58 16 22 2 5 10,[.s 10 0]⟩,
-⟨-3,-1,5,13,out5A 2 6 58 16 25 1,[.s 10 1]⟩,
-⟨-3,-1,6,11,[[.s 7 0],[.s 8 0],[.s 12 0],goTo 24 16,goTo 23 5],[.s 7 0]⟩,
-⟨-3,-1,7,10,out7A 6 9 12 1 1 2,goTo 1 1⟩,
-⟨-3,-1,8,12,tip [0, 2, 6, 10, 12],[.s 6 1]⟩,
-⟨-3,-1,9,11,out9A 3 7 11 12 1 4,[.s 7 1]⟩,
-⟨-3,-1,10,12,tip [4, 5, 8, 11, 12],[.s 12 4]⟩,
-⟨-3,-1,11,12,out11A 25 0 1 9 10 12,[.s 9 2]⟩,
-⟨-3,-1,12,11,tip [6, 7, 8, 9, 10, 11],[.s 7 2]⟩]⟩,
-⟨1,-2,0,0,0,[(-1,2,2),(0,-2,1),(0,2,-2)],-1,2,2,2,0,0,0,0,8,0,0,0,
-[⟨-5,-1,0,20,[pair 1,pair 2,pair 8,advanceK 24 16,advanceK 24 24],advanceK 24 16⟩,
-⟨-5,-1,1,21,[pair 20,pair 0,pair 2,advanceK 24 18,advanceK 24 24],pair 0⟩,
-⟨-5,-1,2,21,ray [20, 0, 1, 4, 8],pair 0 1⟩,
-⟨-5,-1,3,18,[[hop 59 0,downK 60 0],[hop 59 6,downK 60 6],pair 9,pair 17,pair 18],pair 17⟩,
-⟨-5,-1,4,21,ray [16, 22, 2, 5, 10],pair 10⟩,
-⟨-5,-1,5,21,[across 60 19,pair 16,[hop 59 1,downK 60 1],pair 4,pair 10],[hop 59 1 3,downK 60 1 3]⟩,
-⟨-5,-1,6,19,[pair 7,pair 8,pair 12,advanceK 24 16,across 24 5],pair 7⟩,
-⟨-5,-1,7,18,ray [6, 9, 12, 14, 15],pair 14⟩,
-⟨-5,-1,8,20,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-5,-1,9,18,ray [3, 7, 11, 12, 17],pair 17 1⟩,
-⟨-5,-1,10,20,ray [4, 5, 8, 11, 12],pair 11 3⟩,
-⟨-5,-1,11,19,[[hop 59 0,downK 60 0],[hop 59 1,downK 60 1],pair 9,pair 10,pair 12],pair 9 2⟩,
-⟨-5,-1,12,19,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩,
-⟨-4,-1,0,16,out0B 14 15 21 24 3 11,across 24 3⟩,
-⟨-4,-1,1,17,[pair 7,pair 13,pair 15,across 24 5,across 24 11],pair 13⟩,
-⟨-4,-1,2,17,ray [7, 13, 14, 17, 21],pair 13 1⟩,
-⟨-4,-1,3,14,[[hop 2 0,downK 60 13],[hop 2 6,downK 60 19],pair 22,[hop 57 4,.s 4 0],[hop 57 5,.s 5 0]],[hop 57 4,.s 4 0]⟩,
-⟨-4,-1,4,17,ray [3, 9, 15, 18, 23],pair 23⟩,
-⟨-4,-1,5,17,[[hop 59 6,downK 60 6],pair 3,[hop 2 1,downK 60 14],pair 17,pair 23],[hop 2 1 3,downK 60 14 3]⟩,
-⟨-4,-1,6,15,[pair 20,pair 21,pair 25,across 24 3,across 24 18],pair 20⟩,
-⟨-4,-1,7,14,[pair 19,pair 22,pair 25,[hop 57 1,.s 1 0],[hop 57 2,.s 2 0]],[hop 57 1,.s 1 0]⟩,
-⟨-4,-1,8,16,ray [13, 15, 19, 23, 25],pair 19 1⟩,
-⟨-4,-1,9,14,[pair 16,pair 20,pair 24,pair 25,[hop 57 4,.s 4 0]],[hop 57 4 1,.s 4 1]⟩,
-⟨-4,-1,10,16,ray [17, 18, 21, 24, 25],pair 24 3⟩,
-⟨-4,-1,11,15,[[hop 2 0,downK 60 13],[hop 2 1,downK 60 14],pair 22,pair 23,pair 25],pair 22 2⟩,
-⟨-4,-1,12,15,ray [19, 20, 21, 22, 23, 24],pair 20 2⟩]⟩,
-⟨1,-2,-1,0,0,[(0,-2,3),(-1,2,1),(1,-2,-1)],0,-2,3,2,0,0,0,0,7,0,0,0,
-[⟨-5,-2,0,19,[pair 1,pair 2,pair 8,[hop 58 3,downKToJ 60 3],[hop 58 11,downKToJ 60 11]],[hop 58 3,downKToJ 60 3]⟩,
-⟨-5,-2,1,20,[turnK 60 20,pair 0,pair 2,[hop 58 5,downKToJ 60 5],[hop 58 11,downKToJ 60 11]],pair 0⟩,
-⟨-5,-2,2,20,[turnK 60 20,pair 0,pair 1,pair 4,pair 8],pair 0 1⟩,
-⟨-5,-2,3,18,[across 26 0,across 26 6,pair 9,across 2 4,across 2 5],across 2 4⟩,
-⟨-5,-2,4,20,[turnK 60 16,turnK 60 22,pair 2,pair 5,pair 10],pair 10⟩,
-⟨-5,-2,5,20,[advanceK 2 6,turnK 60 16,across 26 1,pair 4,pair 10],pair 10 1⟩,
-⟨-5,-2,6,18,[pair 7,pair 8,pair 12,[hop 58 3,downKToJ 60 3],[hop 58 18,downKToJ 60 18]],pair 7⟩,
-⟨-5,-2,7,17,out7B 6 9 12 2 1 2,across 2 1⟩,
-⟨-5,-2,8,19,ray [0, 2, 6, 10, 12],pair 6 1⟩,
-⟨-5,-2,9,18,out9B 3 7 11 12 2 4,pair 7 1⟩,
-⟨-5,-2,10,19,ray [4, 5, 8, 11, 12],pair 12 4⟩,
-⟨-5,-2,11,19,out11B 26 0 1 9 10 12,pair 9 2⟩,
-⟨-5,-2,12,18,ray [6, 7, 8, 9, 10, 11],pair 7 2⟩]⟩,
-⟨2,-2,0,-2,-1,[(-1,2,2),(0,-2,3)],-1,2,2,2,0,-2,3,2,8,7,7,8,
-[⟨-7,-2,0,27,[quad 1,quad 2,quad 8,startK 58 3 3,startK 58 11 11],startK 58 3 3⟩,
-⟨-7,-2,1,28,[quad 20,quad 0,quad 2,startK 58 5 5,startK 58 11 11],quad 0⟩,
-⟨-7,-2,2,28,cone [20, 0, 1, 4, 8],quad 0 1⟩,
-⟨-7,-2,3,25,[startJ 59 0 0,startJ 59 6 6,quad 9,quad 17,quad 18],quad 17⟩,
-⟨-7,-2,4,28,cone [16, 22, 2, 5, 10],quad 10⟩,
-⟨-7,-2,5,28,[quad 19,quad 16,startJ 59 1 1,quad 4,quad 10],startJ 59 1 1 3 3⟩,
-⟨-7,-2,6,26,[quad 7,quad 8,quad 12,startK 58 3 3,startK 58 18 18],quad 7⟩,
-⟨-7,-2,7,25,cone [6, 9, 12, 14, 15],quad 14⟩,
-⟨-7,-2,8,27,cone [0, 2, 6, 10, 12],quad 6 1⟩,
-⟨-7,-2,9,25,cone [3, 7, 11, 12, 17],quad 17 1⟩,
-⟨-7,-2,10,27,cone [4, 5, 8, 11, 12],quad 11 3⟩,
-⟨-7,-2,11,26,[startJ 59 0 0,startJ 59 1 1,quad 9,quad 10,quad 12],quad 9 2⟩,
-⟨-7,-2,12,26,cone [6, 7, 8, 9, 10, 11],quad 7 2⟩,
-⟨-6,-2,0,23,[quad 14,quad 15,quad 21,startK 58 16 16,startK 58 24 24],startK 58 16 16⟩,
-⟨-6,-2,1,24,[quad 7,quad 13,quad 15,startK 58 18 18,startK 58 24 24],quad 13⟩,
-⟨-6,-2,2,24,cone [7, 13, 14, 17, 21],quad 13 1⟩,
-⟨-6,-2,3,21,[startJ 2 0 13,startJ 2 6 19,quad 22,joinJ 59 4 4,joinJ 59 5 5],joinJ 59 4 4⟩,
-⟨-6,-2,4,24,cone [3, 9, 15, 18, 23],quad 23⟩,
-⟨-6,-2,5,24,[startJ 59 6 6,quad 3,startJ 2 1 14,quad 17,quad 23],startJ 2 1 14 3 3⟩,
-⟨-6,-2,6,22,[quad 20,quad 21,quad 25,startK 58 16 16,joinK 58 5 5],quad 20⟩,
-⟨-6,-2,7,21,[quad 19,quad 22,quad 25,joinJ 59 1 1,joinJ 59 2 2],joinJ 59 1 1⟩,
-⟨-6,-2,8,23,cone [13, 15, 19, 23, 25],quad 19 1⟩,
-⟨-6,-2,9,21,[quad 16,quad 20,quad 24,quad 25,joinJ 59 4 4],joinJ 59 4 4 1 1⟩,
-⟨-6,-2,10,23,cone [17, 18, 21, 24, 25],quad 24 3⟩,
-⟨-6,-2,11,22,[startJ 2 0 13,startJ 2 1 14,quad 22,quad 23,quad 25],quad 22 2⟩,
-⟨-6,-2,12,22,cone [19, 20, 21, 22, 23, 24],quad 20 2⟩]⟩]
+  ⟨0, 0, 0, 0, 0, [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 0 0 2144 2784 2272 4 608 352 480 0 23 [[.f ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩]]⟩,
+  ⟨0, 0, 0, 0, 0, [(1, -2, 0), (-1, 2, 0), (-2, -1, 1), (2, 1, -5)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-2) (-1) 800 1824 96 4 736 2144 2784 7 0⟩,
+  ⟨1, -2, -1, 0, 0, [(1, -2, 0), (-1, 2, 0), (-2, -1, 10)], -2, -1, 10, 5, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-4) (-2) 833 1889 3672933 2 7868234 3408677 7735077 14 0⟩,
+  ⟨0, 0, 0, 0, 0, [(1, -1, 0), (-1, 1, 0), (-1, -1, 1), (1, 1, -4)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-2) (-2) 2176 800 2976 4 32 160 36 8 5 ++
+    tileAt (-1) (-1) 4 32 160 36 2784 2272 0 4 5⟩,
+  ⟨1, -2, -2, 0, 0, [(1, -1, 0), (-1, 1, 0), (-1, -1, 6)], -1, -1, 6, 4, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-4) (-4) 34 865 2983 2 2913 929 34 16 5 ++
+    tileAt (-3) (-3) 2 2913 929 34 3539749 2977 109 12 5⟩,
+  ⟨0, 0, 0, 0, 0, [(2, -1, 0), (-2, 1, 0), (-1, -2, 1), (1, 2, -5)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-1) (-2) 2976 96 960 4 2144 224 2272 7 16⟩,
+  ⟨1, -1, -2, 0, 0, [(2, -1, 0), (-2, 1, 0), (-1, -2, 10)], -1, -2, 10, 5, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-2) (-4) 2992 937 993 2 2985 4328453 4064197 14 16⟩,
+  ⟨0, 0, 0, 0, 0, [(1, 0, 0), (-1, 0, 0), (0, -1, 1), (0, 1, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 0 (-2) 960 160 2304 4 36 3136 288 7 2 ++
+    tileAt 0 (-1) 160 2144 4 36 0 288 352 3 11⟩,
+  ⟨1, 0, -2, 0, 0, [(1, 0, 0), (-1, 0, 0), (0, -1, 3)], 0, -1, 3, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 0 (-4) 1025 3073 34 2 34 3143 1089 15 2 ++
+    tileAt 0 (-3) 3073 4195269 2 34 237 1089 3137 11 2⟩,
+  ⟨0, 0, 0, 0, 0, [(1, 1, 0), (-1, -1, 0), (1, -1, 1), (-1, 1, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 1 (-1) 224 2272 3136 4 352 1120 2400 5 6⟩,
+  ⟨1, 1, -1, 0, 0, [(1, 1, 0), (-1, -1, 0), (1, -1, 4)], 1, -1, 4, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 2 (-2) 1097 3145 3152 2 4719717 1153 4981925 12 6⟩,
+  ⟨0, 0, 0, 0, 0, [(0, 1, 0), (0, -1, 0), (1, 0, 1), (-1, 0, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 1 0 2272 0 288 4 480 36 416 2 24 ++
+    tileAt 2 0 288 4 1120 36 416 384 1248 6 12⟩,
+  ⟨1, 2, 0, 0, 0, [(0, 1, 0), (0, -1, 0), (1, 0, 3)], 1, 0, 3, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 3 0 13239409 2413 1185 2 1249 34 3297 10 12 ++
+    tileAt 4 0 1185 2 3233 34 3297 2 1255 14 12⟩,
+  ⟨0, 0, 0, 0, 0, [(-1, 2, 0), (1, -2, 0), (2, 1, 1), (-2, -1, -5)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 2 1 352 480 2400 4 2528 1248 1280 5 7⟩,
+  ⟨1, 2, 1, 0, 0, [(-1, 2, 0), (1, -2, 0), (2, 1, 10)], 2, 1, 10, 5, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 4 2 1257 5375237 3305 2 5637445 1264 1313 12 7⟩,
+  ⟨0, 0, 0, 0, 0, [(-1, 1, 0), (1, -1, 0), (1, 1, 1), (-1, -1, -4)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 1 1 0 608 352 4 544 416 36 1 25 ++
+    tileAt 2 2 4 544 416 36 1408 1280 512 5 13⟩,
+  ⟨1, 2, 2, 0, 0, [(-1, 1, 0), (1, -1, 0), (1, 1, 6)], 1, 1, 6, 4, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 3 3 2541 1409 13894929 2 3457 1345 34 9 13 ++
+    tileAt 4 4 2 3457 1345 34 1415 3393 2 13 13⟩,
+  ⟨0, 0, 0, 0, 0, [(-2, 1, 0), (2, -1, 0), (1, 2, 1), (-1, -2, -5)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 1 2 608 2656 480 4 1440 2528 1408 5 17⟩,
+  ⟨1, 1, 2, 0, 0, [(-2, 1, 0), (2, -1, 0), (1, 2, 10)], 1, 2, 10, 5, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 2 4 6030757 6292965 1417 2 1473 3465 1424 12 17⟩,
+  ⟨0, 0, 0, 0, 0, [(-1, 0, 0), (1, 0, 0), (0, 1, 1), (0, -1, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 0 1 2784 672 0 4 36 480 544 1 14 ++
+    tileAt 0 2 672 1568 4 36 640 544 1440 5 3⟩,
+  ⟨1, 0, 2, 0, 0, [(-1, 0, 0), (1, 0, 0), (0, 1, 3)], 0, 1, 3, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 0 3 14943793 1601 2669 2 34 14550449 1505 9 3 ++
+    tileAt 0 4 1601 3649 2 34 2 1505 3553 13 3⟩,
+  ⟨0, 0, 0, 0, 0, [(-1, -1, 0), (1, 1, 0), (-1, 1, 1), (1, -1, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-1) 1 736 1696 2784 4 1568 608 2656 5 1⟩,
+  ⟨1, -1, 1, 0, 0, [(-1, -1, 0), (1, 1, 0), (-1, 1, 4)], -1, 1, 4, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-2) 2 7343845 1729 7079589 2 1633 6686245 6817354 12 1⟩,
+  ⟨0, 0, 0, 0, 0, [(0, -1, 0), (0, 1, 0), (-1, 0, 1), (1, 0, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-2) 0 1824 2816 32 4 1696 36 672 7 15 ++
+    tileAt (-1) 0 32 4 2144 36 672 0 608 3 26⟩,
+  ⟨1, -2, 0, 0, 0, [(0, -1, 0), (0, 1, 0), (-1, 0, 3)], -1, 0, 3, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-4) 0 1857 34 3905 2 1761 34 3809 15 15 ++
+    tileAt (-3) 0 3905 2 7604005 34 3809 749 7210661 11 15⟩,
+  ⟨0, 0, 0, 0, 0, [(-2, 2, 1), (1, -2, 1), (2, -2, -2), (-1, 2, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-3) (-2) 2912 64 2176 4 1824 96 32 11 0⟩,
+  ⟨1, -2, -1, 0, 0, [(-2, 2, 3), (1, -2, 1), (-1, 2, -1)], -2, 2, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-5) (-3) 2945 71 3670885 2 1889 3672933 65 18 0⟩,
+  ⟨1, -2, -2, 0, 0, [(1, -2, 2), (-2, 2, 1), (2, -2, -2)], 1, -2, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-5) (-4) 34 2953 2183 2 3670858 129 34 19 0 ++
+    tileAt (-4) (-3) 2 3670858 129 34 12058702 2177 813 15 0⟩,
+  ⟨2, -2, -1, -2, -2, [(-2, 2, 3), (1, -2, 2)], -2, 2, 3, 2, 1, -2, 2, 2, 7, 8, 8, 7,
+    tileAt (-7) (-5) 35 35 870 3 843 2918 35 26 0 ++
+    tileAt (-6) (-4) 3 843 2918 35 131151 876 840 22 0⟩,
+  ⟨2, -2, -2, -1, -2, [(-2, 1, 1), (2, -2, 1)], -2, 1, 1, 2, 2, -2, 1, 2, 8, 7, 7, 8,
+    tileAt (-3) (-4) 35 136 35 3 2184 204 35 15 18 ++
+    tileAt (-2) (-3) 3 2184 204 35 524403 260178900 786613 11 18⟩,
+  ⟨0, 0, 0, 0, 0, [(-2, 0, 1), (2, -1, 1), (2, 0, -2), (-2, 1, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-1) (-3) 192 2976 3072 4 160 2304 224 10 11⟩,
+  ⟨1, -1, -2, 0, 0, [(-2, 0, 3), (2, -1, 1), (-2, 1, -1)], -2, 0, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-2) (-5) 199 2992 3105 2 193 4326405 4328453 17 11⟩,
+  ⟨1, 0, -2, 0, 0, [(2, -1, 2), (-2, 0, 1), (2, 0, -2)], 2, -1, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-1) (-5) 3113 4326378 34 2 34 2311 257 18 2 ++
+    tileAt (-1) (-4) 4326378 12714190 2 34 973 257 2305 14 2⟩,
+  ⟨2, -1, -2, 0, -2, [(-2, 0, 3), (2, -1, 2)], -2, 0, 3, 2, 2, -1, 2, 2, 7, 8, 8, 7,
+    tileAt (-2) (-7) 35 1003 35 3 35 1030 3078 25 2 ++
+    tileAt (-2) (-6) 1003 131279 3 35 1000 3078 1036 21 2⟩,
+  ⟨2, 0, -2, 1, -1, [(-1, -1, 1), (2, 0, 1)], -1, -1, 1, 2, 2, 0, 1, 2, 8, 7, 7, 8,
+    tileAt 1 (-3) 264 2312 35 3 35 35 332 13 6 ++
+    tileAt 1 (-2) 2312 1048819 3 35 1311029 332 302122100 9 6⟩,
+  ⟨0, 0, 0, 0, 0, [(0, -2, 1), (1, 1, 1), (0, 2, -2), (-1, -1, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 2 (-1) 3136 288 320 4 2400 1184 384 8 19⟩,
+  ⟨1, 1, -1, 0, 0, [(0, -2, 3), (1, 1, 1), (-1, -1, -1)], 0, -2, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 3 (-2) 3152 321 327 2 4981925 1217 4983973 15 19⟩,
+  ⟨1, 2, 0, 0, 0, [(1, 1, 2), (0, -2, 1), (0, 2, -2)], 1, 1, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 3 (-1) 4981066 132214 13370510 2 385 34 2433 12 8 ++
+    tileAt 4 (-1) 13370510 2 1225 34 2433 2 391 16 8⟩,
+  ⟨2, 1, -1, 2, 0, [(0, -2, 3), (1, 1, 2)], 0, -2, 3, 2, 1, 1, 2, 2, 7, 8, 8, 7,
+    tileAt 4 (-2) 331 132247 132239 3 3244 35 1190 19 8 ++
+    tileAt 5 (-2) 132239 3 3 35 1190 3 3238 23 8⟩,
+  ⟨2, 2, 0, 2, 1, [(1, -2, 1), (0, 2, 1)], 1, -2, 1, 2, 0, 2, 1, 2, 8, 7, 7, 8,
+    tileAt 3 1 1575283 117572020 392 3 5375253 35 131538 9 7 ++
+    tileAt 4 1 392 3 2440 35 131538 3 3 13 7⟩,
+  ⟨0, 0, 0, 0, 0, [(2, -2, 1), (-1, 2, 1), (-2, 2, -2), (1, -2, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 3 2 416 2528 1248 4 512 448 1344 8 20⟩,
+  ⟨1, 2, 1, 0, 0, [(2, -2, 3), (-1, 2, 1), (1, -2, -1)], 2, -2, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 5 3 449 5637445 1264 2 5639493 455 1377 15 20⟩,
+  ⟨1, 2, 2, 0, 0, [(-1, 2, 2), (2, -2, 1), (-2, 2, -2)], -1, 2, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 4 3 132374 513 5636554 2 2561 14026030 34 12 9 ++
+    tileAt 5 4 2 2561 14026030 34 519 1385 2 16 9⟩,
+  ⟨2, 2, 1, 2, 2, [(2, -2, 3), (-1, 2, 2)], 2, -2, 3, 2, -1, 2, 2, 2, 7, 8, 8, 7,
+    tileAt 6 4 132407 3404 459 3 1350 132399 35 19 9 ++
+    tileAt 7 5 3 1350 132399 35 3398 3 3 23 9⟩,
+  ⟨2, 2, 2, 1, 2, [(2, -1, 1), (-2, 2, 1)], 2, -1, 1, 2, -2, 2, 1, 2, 8, 7, 7, 8,
+    tileAt 2 3 151126580 6030773 2099699 3 131666 520 35 8 21 ++
+    tileAt 3 4 3 131666 520 35 3 2568 3 12 21⟩,
+  ⟨0, 0, 0, 0, 0, [(2, 0, 1), (-2, 1, 1), (-2, 0, -2), (2, -1, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt 1 3 2656 640 544 4 1504 1408 576 8 4⟩,
+  ⟨1, 1, 2, 0, 0, [(2, 0, 3), (-2, 1, 1), (2, -1, -1)], 2, 0, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt 2 5 6292965 6295013 577 2 1537 1424 583 15 4⟩,
+  ⟨1, 0, 2, 0, 0, [(-2, 1, 2), (2, 0, 1), (-2, 0, -2)], -2, 1, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt 1 4 641 2689 132534 2 34 6292042 14681550 12 4 ++
+    tileAt 1 5 2689 647 2 34 2 14681550 1545 16 4⟩,
+  ⟨2, 1, 2, 0, 2, [(2, 0, 3), (-2, 1, 2)], 2, 0, 3, 2, -2, 1, 2, 2, 7, 8, 8, 7,
+    tileAt 2 6 3564 1510 132567 3 35 587 132559 19 4 ++
+    tileAt 2 7 1510 3558 3 35 3 132559 3 23 4⟩,
+  ⟨0, 0, 0, 0, 0, [(1, 1, 1), (-2, 0, 1), (-1, -1, -1), (2, 0, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-1) 2 1696 704 672 4 1600 2656 640 8 14⟩,
+  ⟨1, 0, 2, 0, 0, [(1, 1, 2), (-2, 0, 1), (2, 0, -2)], 1, 1, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-1) 3 6816453 15206001 132662 2 34 641 2689 12 3 ++
+    tileAt (-1) 4 15206001 1665 2 34 2 2689 647 16 3⟩,
+  ⟨1, -1, 1, 0, 0, [(-2, 0, 3), (1, 1, 1), (-1, -1, -1)], -2, 0, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-2) 3 1729 711 705 2 1673 6817354 6819402 15 14⟩,
+  ⟨2, 0, 2, -1, 1, [(1, 1, 2), (-2, 0, 3)], 1, 1, 2, 2, -2, 0, 3, 2, 8, 7, 7, 8,
+    tileAt (-2) 4 710 132728 132722 3 35 3656 1611 19 3 ++
+    tileAt (-2) 5 132728 3 3 35 3 1611 3659 23 3⟩,
+  ⟨0, 0, 0, 0, 0, [(0, 2, 1), (-1, -1, 1), (0, -2, -2), (1, 1, -1)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-2) 1 2816 3808 736 4 704 672 1568 9 1⟩,
+  ⟨1, -1, 1, 0, 0, [(0, 2, 3), (-1, -1, 1), (1, 1, -1)], 0, 2, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-3) 2 7341797 3841 7343845 2 711 705 1633 16 1⟩,
+  ⟨1, -2, 0, 0, 0, [(-1, -1, 2), (0, 2, 1), (0, -2, -2)], -1, -1, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-4) 1 2823 34 769 2 3849 34 7341770 17 1 ++
+    tileAt (-3) 1 769 2 2817 34 7341770 1709 15729358 13 1⟩,
+  ⟨2, -1, 1, -2, 0, [(0, 2, 3), (-1, -1, 2)], 0, 2, 3, 2, -1, -1, 2, 2, 7, 8, 8, 7,
+    tileAt (-5) 2 1766 35 3814 3 35 35 1739 24 1 ++
+    tileAt (-4) 2 3814 3 1772 35 1739 1736 131791 20 1⟩,
+  ⟨0, 0, 0, 0, 0, [(-1, 2, 1), (0, -2, 1), (1, -2, -1), (0, 2, -2)], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    tileAt (-3) (-1) 64 3904 800 4 2816 32 736 10 22⟩,
+  ⟨1, -2, 0, 0, 0, [(-1, 2, 2), (0, -2, 1), (0, 2, -2)], -1, 2, 2, 2, 0, 0, 0, 0, 8, 0, 0, 0,
+    tileAt (-5) (-1) 3969 34 7866213 2 2823 34 769 18 10 ++
+    tileAt (-4) (-1) 7866213 2 16253009 34 769 1837 2817 14 10⟩,
+  ⟨1, -2, -1, 0, 0, [(0, -2, 3), (-1, 2, 1), (1, -2, -1)], 0, -2, 3, 2, 0, 0, 0, 0, 7, 0, 0, 0,
+    tileAt (-5) (-2) 71 3977 833 2 7866186 65 7868234 17 22⟩,
+  ⟨2, -2, 0, -2, -1, [(-1, 2, 2), (0, -2, 3)], -1, 2, 2, 2, 0, -2, 3, 2, 8, 7, 7, 8,
+    tileAt (-7) (-2) 35 35 1894 3 1867 35 3915 25 10 ++
+    tileAt (-6) (-2) 1894 3 131160 35 3915 1900 1864 21 10⟩]
 
 /- A separating combination takes one or two inequalities from the first region
 and one from the second. The indices come first and missing weights are one. -/
@@ -2805,68 +1630,13 @@ def wedge (i j k : ℕ) (u : ℕ := 1) (v : ℕ := 1) (w : ℕ := 1) : List (Boo
 /- Row i contains only the certificates separating i from regions j < i.
    For the reverse ordering, swap the hypotheses in no_two_zones. -/
 set_option maxRecDepth 100000 in
-def certsData : List (List (List (Bool × ℕ × ℕ))) := [
-  [],
-  [wedge 0 2 2 2 1 5],
-  [wedge 0 2 2 2 1 5,gap 2 3],
-  [wedge 0 2 2 1 1 2,wedge 0 2 1 3 1 2,wedge 0 2 1 3 1 2],
-  [wedge 0 2 2 1 1 2,wedge 0 2 1 3 1 2,wedge 0 2 1 3 1 2,gap 2 3],
-  [wedge 0 2 2 1 2 5,wedge 0 2 1 4 3 5,wedge 0 2 1 4 3 5,wedge 0 2 1 3 1 5,wedge 0 2 1 3 1 5],
-  [wedge 0 2 2 1 2 5,wedge 0 2 1 4 3 5,wedge 0 2 1 4 3 5,wedge 0 2 1 3 1 5,wedge 0 2 1 3 1 5,gap 2 3],
-  [gap 2 2,wedge 0 2 1 1 2,wedge 0 2 1 1 2,wedge 0 2 1,wedge 0 2 1,wedge 0 2 1 2,wedge 0 2 1 2],
-  [gap 2 2,wedge 0 2 1 1 2,wedge 0 2 1 1 2,wedge 0 2 1,wedge 0 2 1,wedge 0 2 1 2,wedge 0 2 1 2,gap 2 3],
-  [wedge 0 2 1 1 1 2,wedge 0 2 2 3 1 2,wedge 0 2 2 3 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2],
-  [wedge 0 2 1 1 1 2,wedge 0 2 2 3 1 2,wedge 0 2 2 3 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2,gap 2 3],
-  [gap 2 1,wedge 0 2 2 1 2,wedge 0 2 2 1 2,wedge 0 2 2,wedge 0 2 2,wedge 0 2 2 2,wedge 0 2 2 2,gap 0 2,gap 0 2,wedge 0 2 1,wedge 0 2 1],
-  [gap 2 1,wedge 0 2 2 1 2,wedge 0 2 2 1 2,wedge 0 2 2,wedge 0 2 2,wedge 0 2 2 2,wedge 0 2 2 2,gap 0 2,gap 0 2,wedge 0 2 1,wedge 0 2 1,gap 2 3],
-  [wedge 0 2 3 2 1 5,gap 2 2,gap 2 2,wedge 0 2 2 1 3 5,wedge 0 2 2 1 3 5,wedge 0 2 2 3 4 5,wedge 0 2 2 3 4 5,wedge 0 2 2 2 1 5,wedge 0 2 2 2 1 5,wedge 0 2 1 1 3 5,wedge 0 2 1 1 3 5,wedge 0 2 1 2 1 5,wedge 0 2 1 2 1 5],
-  [wedge 0 2 3 2 1 5,gap 2 2,gap 2 2,wedge 0 2 2 1 3 5,wedge 0 2 2 1 3 5,wedge 0 2 2 3 4 5,wedge 0 2 2 3 4 5,wedge 0 2 2 2 1 5,wedge 0 2 2 2 1 5,wedge 0 2 1 1 3 5,wedge 0 2 1 1 3 5,wedge 0 2 1 2 1 5,wedge 0 2 1 2 1 5,gap 2 3],
-  [wedge 0 2 3 1 1 2,wedge 0 2 0 3 1 2,wedge 0 2 0 3 1 2,gap 2 2,gap 2 2,wedge 0 2 2 1 3 2,wedge 0 2 2 1 3 2,wedge 0 2 2 1 1 2,wedge 0 2 2 1 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2,wedge 0 2 1 3 1 2,wedge 0 2 1 3 1 2],
-  [wedge 0 2 3 1 1 2,wedge 0 2 0 3 1 2,wedge 0 2 0 3 1 2,gap 2 2,gap 2 2,wedge 0 2 2 1 3 2,wedge 0 2 2 1 3 2,wedge 0 2 2 1 1 2,wedge 0 2 2 1 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2,wedge 0 2 1 3 1 2,wedge 0 2 1 3 1 2,gap 2 3],
-  [wedge 0 2 3 1 2 5,wedge 0 2 0 4 3 5,wedge 0 2 0 4 3 5,wedge 0 2 0 3 1 5,wedge 0 2 0 3 1 5,gap 2 2,gap 2 2,wedge 0 2 2 1 2 5,wedge 0 2 2 1 2 5,wedge 0 2 2 3 1 5,wedge 0 2 2 3 1 5,wedge 0 2 1 1 2 5,wedge 0 2 1 1 2 5,wedge 0 2 1 4 3 5,wedge 0 2 1 4 3 5,wedge 0 2 1 3 1 5,wedge 0 2 1 3 1 5],
-  [wedge 0 2 3 1 2 5,wedge 0 2 0 4 3 5,wedge 0 2 0 4 3 5,wedge 0 2 0 3 1 5,wedge 0 2 0 3 1 5,gap 2 2,gap 2 2,wedge 0 2 2 1 2 5,wedge 0 2 2 1 2 5,wedge 0 2 2 3 1 5,wedge 0 2 2 3 1 5,wedge 0 2 1 1 2 5,wedge 0 2 1 1 2 5,wedge 0 2 1 4 3 5,wedge 0 2 1 4 3 5,wedge 0 2 1 3 1 5,wedge 0 2 1 3 1 5,gap 2 3],
-  [gap 2 3,wedge 0 2 0 1 2,wedge 0 2 0 1 2,wedge 0 2 0,wedge 0 2 0,wedge 0 2 0 2,wedge 0 2 0 2,gap 2 2,gap 2 2,wedge 0 2 2,wedge 0 2 2,gap 0 2,gap 0 2,wedge 0 2 1 1 2,wedge 0 2 1 1 2,wedge 0 2 1,wedge 0 2 1,wedge 0 2 1 2,wedge 0 2 1 2],
-  [gap 2 3,wedge 0 2 0 1 2,wedge 0 2 0 1 2,wedge 0 2 0,wedge 0 2 0,wedge 0 2 0 2,wedge 0 2 0 2,gap 2 2,gap 2 2,wedge 0 2 2,wedge 0 2 2,gap 0 2,gap 0 2,wedge 0 2 1 1 2,wedge 0 2 1 1 2,wedge 0 2 1,wedge 0 2 1,wedge 0 2 1 2,wedge 0 2 1 2,gap 2 3],
-  [wedge 0 2 0 1 1 2,wedge 1 2 0 1 3 2,wedge 1 2 0 1 3 2,gap 1 2,gap 1 2,wedge 0 2 0 1 3 2,wedge 0 2 0 1 3 2,wedge 0 2 0 1 1 2,wedge 0 2 0 1 1 2,gap 2 2,gap 2 2,wedge 0 2 2 1 1 2,wedge 0 2 2 1 1 2,wedge 0 2 2 3 1 2,wedge 0 2 2 3 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2],
-  [wedge 0 2 0 1 1 2,wedge 1 2 0 1 3 2,wedge 1 2 0 1 3 2,gap 1 2,gap 1 2,wedge 0 2 0 1 3 2,wedge 0 2 0 1 3 2,wedge 0 2 0 1 1 2,wedge 0 2 0 1 1 2,gap 2 2,gap 2 2,wedge 0 2 2 1 1 2,wedge 0 2 2 1 1 2,wedge 0 2 2 3 1 2,wedge 0 2 2 3 1 2,gap 0 2,gap 0 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 3 2,wedge 0 2 1 1 1 2,wedge 0 2 1 1 1 2,gap 2 3],
-  [gap 2 0,wedge 1 2 0 2,wedge 1 2 0 2,wedge 1 2 0,wedge 1 2 0,wedge 1 2 0 1 2,wedge 1 2 0 1 2,gap 1 2,gap 1 2,wedge 0 2 0,wedge 0 2 0,gap 2 2,gap 2 2,wedge 0 2 2 1 2,wedge 0 2 2 1 2,wedge 0 2 2,wedge 0 2 2,wedge 0 2 2 2,wedge 0 2 2 2,gap 0 2,gap 0 2,wedge 0 2 1,wedge 0 2 1],
-  [gap 2 0,wedge 0 2 3 1 2,wedge 1 2 0 2,wedge 1 2 0,wedge 1 2 0,wedge 1 2 0 1 2,wedge 1 2 0 1 2,gap 1 2,gap 1 2,wedge 0 2 0,wedge 0 2 0,gap 2 2,gap 2 2,wedge 0 2 2 1 2,wedge 0 2 2 1 2,wedge 0 2 2,wedge 0 2 2,wedge 0 2 2 2,wedge 0 2 2 2,gap 0 2,gap 0 2,wedge 0 2 1,wedge 0 2 1,gap 2 3],
-  [wedge 0 1 0,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,gap 2 2 1 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2],
-  [wedge 0 1 0,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 0 2],
-  [wedge 0 1 0,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 0,wedge 0 1 0,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 4 3 2,gap 2 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 0 3,gap 0 2],
-  [wedge 0 1 0,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 0 2,gap 1 2,gap 0 2],
-  [wedge 0 1 0 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1,wedge 0 1 1,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 0 0 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,gap 2 2 1 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0],
-  [gap 0 0 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2],
-  [gap 1 0 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 1,gap 2 2 1 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,gap 0 0,gap 0 3,gap 0 2],
-  [gap 0 0 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [gap 1 1 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 0 2,gap 0 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 0 2 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,gap 2 2 1 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,gap 3 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0],
-  [gap 0 2 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,gap 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2],
-  [gap 1 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 0 2,gap 0 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 1 2,gap 2 2 1 2,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 1 2 1 2,gap 1 2 1 2,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,gap 0 0,gap 0 3,gap 0 2],
-  [gap 0 2 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [gap 1 3 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [wedge 0 1 1,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,gap 2 2 1 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0],
-  [wedge 0 1 1,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2],
-  [wedge 0 1 1,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 4 3 2,gap 2 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 0,wedge 0 1 0,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 0 2 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,gap 0 0,gap 0 3,gap 0 2],
-  [wedge 0 1 1,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [wedge 0 1 1 2 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 1 2 3 2,gap 0 0,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 0 1 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,gap 2 2 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0],
-  [gap 0 1 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2],
-  [gap 1 1 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 1,gap 2 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 0 2 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,gap 0 0,gap 0 3,gap 0 2],
-  [gap 0 1 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [gap 1 0 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 0 2,gap 0 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1,gap 2 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,gap 3 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,wedge 0 1 1 2 3 2,gap 3 0,wedge 0 1 0 2 3 2,gap 3 0,gap 0 0,wedge 0 1 0 2,wedge 0 1 0 2,gap 2 0,gap 2 1,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 1 0 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 0 2,gap 0 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,gap 2 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,wedge 0 1 1 2 3 2,gap 2 0,wedge 0 1 0 2 3 2,gap 2 0,gap 0 0,gap 0 3,gap 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2],
-  [gap 0 0 1 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 1 2,gap 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 0 1 2,gap 0 0 1 2,gap 1 1,gap 1 1,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1,gap 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 0 1 1 2,gap 0 1 1 2,gap 1 0,gap 1 0,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 2 2,gap 0 2,wedge 0 1 1 3 2 2,gap 0 2,wedge 0 1 1 3 2 2,gap 0 1,wedge 0 1 0 1 2,wedge 0 1 0 1 2,gap 2 0,gap 2 1,wedge 0 1 0 3 4 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 2 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,gap 0 3,gap 0 2],
-  [gap 1 0 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 0 2,gap 0 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1,wedge 0 1 1,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,gap 1 2,wedge 0 1 1 2 3 2,gap 1 2,wedge 0 1 1 2 3 2,gap 0 0,gap 0 3,gap 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [gap 0 3 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,gap 3 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,gap 2 2 1 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1 2 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 0 3 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,gap 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1 2 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2],
-  [gap 1 3 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,gap 1 2 1 2,gap 1 2 1 2,gap 0 0,gap 0 0,gap 1 1 1 2,gap 1 1 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 0 2,gap 0 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 1 2,gap 2 2 1 2,gap 0 1,gap 0 1,gap 1 0 1 2,gap 1 0 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 0 2 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2,wedge 0 1 0 2,wedge 0 1 1 2,wedge 0 1 0 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,gap 0 3,gap 0 2],
-  [gap 0 3 1 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,gap 0 2 1 2,gap 0 2 1 2,gap 1 0,gap 1 0,gap 0 1 1 2,gap 0 1 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 1 2,gap 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,gap 1 1,gap 1 1,gap 0 0 1 2,gap 0 0 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 1 2 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 1 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,wedge 0 1 0 3 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 1 2,wedge 0 1 0 1 2,wedge 0 1 1 1 2,wedge 0 1 0 1 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2,gap 1 2,gap 0 2],
-  [gap 1 2 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,gap 3 2 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,wedge 0 1 1 2 3 2,gap 3 0,wedge 0 1 0 2 3 2,gap 3 0,gap 0 0,wedge 0 1 0 2,wedge 0 1 0 2,gap 2 0,gap 2 1,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0],
-  [gap 1 2 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,gap 2 2 1 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,wedge 0 1 1 2 3 2,gap 2 0,wedge 0 1 0 2 3 2,gap 2 0,gap 0 0,gap 0 3,gap 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2],
-  [gap 0 2 1 2,gap 1 0,gap 1 0,wedge 0 1 0 1 2 2,wedge 0 1 0 1 2 2,wedge 0 1 0 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,gap 0 0 1 2,gap 0 0 1 2,gap 1 1,gap 1 1,wedge 0 1 1 1 2 2,wedge 0 1 1 1 2 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,gap 0 2 1 2,gap 0 2 1 2,wedge 0 1 1 3 2 2,wedge 0 1 1 3 2 2,gap 0 1 1 2,gap 0 1 1 2,gap 1 1,gap 1 1,gap 1 0,gap 1 1,wedge 0 1 1 1 2,wedge 0 1 1 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 0 3 4 2,wedge 0 1 1 3 4 2,wedge 0 1 1 2 2,gap 0 2,wedge 0 1 1 3 2 2,gap 0 2,wedge 0 1 1 3 2 2,gap 0 1,wedge 0 1 0 1 2,wedge 0 1 0 1 2,gap 2 0,gap 2 1,wedge 0 1 0 3 4 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 3 2 2,wedge 0 1 0 3 2 2,wedge 0 1 1 3 2 2,wedge 0 1 0 3 2 2,gap 0 0,gap 0 0,gap 0 1,gap 0 0,gap 0 3,gap 0 2],
-  [gap 1 2 1 2,gap 0 0,gap 0 0,wedge 0 1 0 2 1 2,wedge 0 1 0 2 1 2,wedge 0 1 0 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 0,wedge 0 1 0,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,gap 1 0 1 2,gap 1 0 1 2,gap 0 1,gap 0 1,wedge 0 1 1 2 1 2,wedge 0 1 1 2 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,gap 1 2 1 2,gap 1 2 1 2,wedge 0 1 1 2 3 2,wedge 0 1 1 2 3 2,gap 1 1 1 2,gap 1 1 1 2,gap 0 1,gap 0 1,gap 0 0,gap 0 1,wedge 0 1 1 2,wedge 0 1 1 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 0 4 3 2,wedge 0 1 1 4 3 2,wedge 0 1 1 2 2,gap 1 2,wedge 0 1 1 2 3 2,gap 1 2,wedge 0 1 1 2 3 2,gap 0 0,gap 0 3,gap 0 2,wedge 0 1 1 2,wedge 0 1 0 2,wedge 0 1 0 4 3 2,wedge 0 1 0 2 2,wedge 0 1 0 2 2,wedge 0 1 1 2 2,wedge 0 1 0 2 2,wedge 0 1 0 2 3 2,wedge 0 1 0 2 3 2,wedge 0 1 1 2 3 2,wedge 0 1 0 2 3 2,gap 1 0,gap 1 0,gap 1 1,gap 1 0,gap 0 2,gap 1 2,gap 0 2]]
+def certsData : List (List (List (Bool × ℕ × ℕ))) :=
+  -- Each pair of regions selects one of these separating inequalities.
+  -- Row r holds r indices of 7 bits each, starting with column 0 at the low end.
+  let choices : List (List (Bool × ℕ × ℕ)) := [gap 1 0, gap 0 0, wedge 0 1 0 2 2, gap 0 2, gap 0 1, wedge 0 1 1 3 4 2, gap 1 1, wedge 0 1 0 3 2 2, wedge 0 1 0 2 3 2, wedge 0 1 1 3 2 2, wedge 0 1 1 4 3 2, wedge 0 1 0 3 4 2, wedge 0 1 1 2 3 2, wedge 0 1 0 1 2, wedge 0 1 0 4 3 2, wedge 0 1 0, gap 0 0 1 2, gap 0 2 1 2, wedge 0 1 1, gap 0 1 1 2, wedge 0 1 1 2 2, wedge 0 1 1 1 2 2, gap 1 0 1 2, gap 1 2 1 2, gap 1 2, gap 1 1 1 2, gap 2 2, wedge 0 1 0 2, wedge 0 1 0 1 2 2, wedge 0 1 0 2 1 2, wedge 0 1 1 2 1 2, wedge 0 1 1 1 2, wedge 0 2 1, wedge 0 1 1 2, gap 2 3, wedge 0 2 1 1 1 2, gap 2 2 1 2, wedge 0 2 2, gap 0 3, wedge 0 2 2 1 1 2, gap 2 0, wedge 0 2 1 3 1 2, wedge 0 2 1 4 3 5, wedge 0 2 1 3 1 5, wedge 0 2 1 1 2, wedge 0 2 1 2, wedge 0 2 2 3 1 2, wedge 0 2 1 1 3 2, wedge 0 2 2 1 2, wedge 0 2 2 2, wedge 0 2 0, wedge 0 2 2 2 1 5, wedge 0 2 2 1 2 5, gap 2 1, wedge 0 2 0 1 1 2, wedge 0 2 2 1 3 5, wedge 0 2 2 3 4 5, wedge 0 2 1 1 3 5, wedge 0 2 1 2 1 5, wedge 0 2 0 3 1 2, wedge 0 2 2 1 3 2, wedge 0 2 0 4 3 5, wedge 0 2 0 3 1 5, wedge 0 2 2 3 1 5, wedge 0 2 1 1 2 5, wedge 0 2 0 1 2, wedge 0 2 0 2, wedge 1 2 0 1 3 2, wedge 0 2 0 1 3 2, wedge 1 2 0, wedge 1 2 0 1 2, gap 3 0, wedge 1 2 0 2, gap 0 3 1 2, wedge 0 2 3 2 1 5, wedge 0 2 3 1 1 2, wedge 0 2 3 1 2 5, gap 3 2, gap 1 3 1 2, gap 3 2 1 2, wedge 0 2 3 1 2]
+  let rows : List ℕ := [0, 51, 4403, 677031, 71980199, 11633595700, 1179864700212, 199466938996250, 19339765355320858, 2541927363603306275, 316136576616665683747, 38074297846966405306421, 5176009031209140397807669, 1130715695953064901998972234, 85310638367358923595139419466, 13095612026642474999653281488331, 1392299465074956063828066368937419, 225026467708863736027153986623594188, 22821902396052433575391874011389451980, 3858251723392559921073523997915462262946, 374085466933373608169225096883679276327074, 49168025943119688839563866895855105170530742, 6114970719943449183337279237056209434797203894, 736464027694325959419466513977942738556284970024, 100118575366195724397270035138685188075159697893416, 7919238883044751292913316813601486624647968893010703, 151589987924366249607907345699102125639317115755397903, 20221097791745866492647923293057005181736639966572773903, 2501184312681054983090430255655003689791421564519394149135, 4707833089282986966533692513649739348493744345128710112797, 1330041256051511794421635726680932722220383865849652405420688, 4937843713212935038714508382751649867961271348612014705293214352, 694418516461713450843227180325099834598391334546721710933079655702, 85939767845255877280539825098257824422086359118196686798223050883728, 161759783063511045632161247090473725823623927916678599483335611942169, 45699869253590082382064848471168027017666512243635176438091280818521233, 169663018087978485722378624919791345546191313472517778945976367381550875793, 23860038543518890838140581562207139385049685361121903014731998866577771660823, 2952867938569650961786782496346461441603930743172041456902010454733706735273105, 5558023824526676940124260663708613768792622363940353217768494774859304569733710, 1570235551005162675211243695449011261530657512595805445307855635611057563637907474, 5829576912228192375433596964166005731188751174669014369200745048253983670939512995858, 819824681805704871264062397428139305895594905929839312254481646603388262170184514551954, 101459769804508703192073412218915617386224243513833603372223852031252791374227748121739282, 190972244453847361099128397543492098346764829685887624594175423165815912331432985945572382, 53952882708669708937537292507553750988238393971069142074882267902917416982958367474752603539, 200302737500293989933470822245903064494991787364907266324610033001235668538281960918925132875155, 28168961574472869186456305416457702681136397714557123000992807959110658015898945806328775288522521, 3486131145360425548458608895290954954096108772273422227819896513998863828142543659598393051013367187, 6561756354983934381462605593488692438315552616960797292779704771983534964182688128213385677346408214, 53760435568622284987756987833228989098493867423836094146543831673516961565780773087710212939513615058710, 7561522616754459585873723679257546257617421428742691023045495702479226185520465392625226785292504510154128, 935801195759517799022202682271084700737898041997410300441109291987034935276705449613290894950797800011695894, 1761408790887308990199474868084627573165309564611665017439597586040218450692236473997854179643489809103700937, 14431207037353318661143168261541771323769358890057328950643035326679911561806222890655769310519781793384710128585, 2029780771685630243764137491860678537201892982576259800114146421009139802632816337958264369911482954010998060745806, 251202220709052158296940023806677079778707107208107279837121013487393156204856523870656603144201856991935635195544521, 472824378511489854208000377927247293111000530799689811874291707531269538481870069011187335080010505400818723022979223, 3873847641508874374338086758276290440695209797488381824932854629099188866050507758500090650485963215831968753602546122903, 544865127026705417647989700305531244070208852516964059174578323128019525755480730626235891912196589528525911496725417164817, 67431582664246865967469699506100922352937969566782819872013199359799604569457247460156212540108714326003724084991586243461271]
+  rows.zipIdx.map fun p => (List.range p.2).map fun k =>
+    choices.getD ((p.1 >>> (7 * k)) % 128) []
 
 def cfg : GalCert.Cfg 13 := ⟨adj, (0, 0, 6), 56, regsData, certsData, 0, 6⟩
 
@@ -2874,254 +1644,75 @@ set_option maxRecDepth 100000 in
 theorem hh : cfg.head = true := by decide +kernel
 
 /- Each region satisfies the local conditions and is separated from every other region. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok0 : cfg.regOk 0 = true ∧ cfg.certRow 0 = true := by decide +kernel
+noncomputable def rowOK (r : ℕ) : Bool := cfg.regOk r && cfg.certRow r
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok1 : cfg.regOk 1 = true ∧ cfg.certRow 1 = true := by decide +kernel
+theorem part0 : (List.range' 0 8).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok2 : cfg.regOk 2 = true ∧ cfg.certRow 2 = true := by decide +kernel
+theorem part8 : (List.range' 8 7).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok3 : cfg.regOk 3 = true ∧ cfg.certRow 3 = true := by decide +kernel
+theorem part15 : (List.range' 15 7).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok4 : cfg.regOk 4 = true ∧ cfg.certRow 4 = true := by decide +kernel
+theorem part22 : (List.range' 22 6).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok5 : cfg.regOk 5 = true ∧ cfg.certRow 5 = true := by decide +kernel
+theorem part28 : (List.range' 28 2).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok6 : cfg.regOk 6 = true ∧ cfg.certRow 6 = true := by decide +kernel
+theorem part30 : (List.range' 30 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok7 : cfg.regOk 7 = true ∧ cfg.certRow 7 = true := by decide +kernel
+theorem part34 : (List.range' 34 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok8 : cfg.regOk 8 = true ∧ cfg.certRow 8 = true := by decide +kernel
+theorem part38 : (List.range' 38 2).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok9 : cfg.regOk 9 = true ∧ cfg.certRow 9 = true := by decide +kernel
+theorem part40 : (List.range' 40 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok10 : cfg.regOk 10 = true ∧ cfg.certRow 10 = true := by decide +kernel
+theorem part44 : (List.range' 44 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok11 : cfg.regOk 11 = true ∧ cfg.certRow 11 = true := by decide +kernel
+theorem part48 : (List.range' 48 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok12 : cfg.regOk 12 = true ∧ cfg.certRow 12 = true := by decide +kernel
+theorem part52 : (List.range' 52 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok13 : cfg.regOk 13 = true ∧ cfg.certRow 13 = true := by decide +kernel
+theorem part56 : (List.range' 56 4).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok14 : cfg.regOk 14 = true ∧ cfg.certRow 14 = true := by decide +kernel
+theorem part60 : (List.range' 60 1).all rowOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem ok15 : cfg.regOk 15 = true ∧ cfg.certRow 15 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok16 : cfg.regOk 16 = true ∧ cfg.certRow 16 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok17 : cfg.regOk 17 = true ∧ cfg.certRow 17 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok18 : cfg.regOk 18 = true ∧ cfg.certRow 18 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok19 : cfg.regOk 19 = true ∧ cfg.certRow 19 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok20 : cfg.regOk 20 = true ∧ cfg.certRow 20 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok21 : cfg.regOk 21 = true ∧ cfg.certRow 21 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok22 : cfg.regOk 22 = true ∧ cfg.certRow 22 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok23 : cfg.regOk 23 = true ∧ cfg.certRow 23 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok24 : cfg.regOk 24 = true ∧ cfg.certRow 24 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok25 : cfg.regOk 25 = true ∧ cfg.certRow 25 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok26 : cfg.regOk 26 = true ∧ cfg.certRow 26 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok27 : cfg.regOk 27 = true ∧ cfg.certRow 27 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok28 : cfg.regOk 28 = true ∧ cfg.certRow 28 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok29 : cfg.regOk 29 = true ∧ cfg.certRow 29 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok30 : cfg.regOk 30 = true ∧ cfg.certRow 30 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok31 : cfg.regOk 31 = true ∧ cfg.certRow 31 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok32 : cfg.regOk 32 = true ∧ cfg.certRow 32 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok33 : cfg.regOk 33 = true ∧ cfg.certRow 33 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok34 : cfg.regOk 34 = true ∧ cfg.certRow 34 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok35 : cfg.regOk 35 = true ∧ cfg.certRow 35 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok36 : cfg.regOk 36 = true ∧ cfg.certRow 36 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok37 : cfg.regOk 37 = true ∧ cfg.certRow 37 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok38 : cfg.regOk 38 = true ∧ cfg.certRow 38 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok39 : cfg.regOk 39 = true ∧ cfg.certRow 39 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok40 : cfg.regOk 40 = true ∧ cfg.certRow 40 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok41 : cfg.regOk 41 = true ∧ cfg.certRow 41 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok42 : cfg.regOk 42 = true ∧ cfg.certRow 42 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok43 : cfg.regOk 43 = true ∧ cfg.certRow 43 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok44 : cfg.regOk 44 = true ∧ cfg.certRow 44 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok45 : cfg.regOk 45 = true ∧ cfg.certRow 45 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok46 : cfg.regOk 46 = true ∧ cfg.certRow 46 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok47 : cfg.regOk 47 = true ∧ cfg.certRow 47 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok48 : cfg.regOk 48 = true ∧ cfg.certRow 48 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok49 : cfg.regOk 49 = true ∧ cfg.certRow 49 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok50 : cfg.regOk 50 = true ∧ cfg.certRow 50 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok51 : cfg.regOk 51 = true ∧ cfg.certRow 51 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok52 : cfg.regOk 52 = true ∧ cfg.certRow 52 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok53 : cfg.regOk 53 = true ∧ cfg.certRow 53 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok54 : cfg.regOk 54 = true ∧ cfg.certRow 54 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok55 : cfg.regOk 55 = true ∧ cfg.certRow 55 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok56 : cfg.regOk 56 = true ∧ cfg.certRow 56 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok57 : cfg.regOk 57 = true ∧ cfg.certRow 57 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok58 : cfg.regOk 58 = true ∧ cfg.certRow 58 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok59 : cfg.regOk 59 = true ∧ cfg.certRow 59 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem ok60 : cfg.regOk 60 = true ∧ cfg.certRow 60 = true := by decide +kernel
-
 theorem hc : cfg.check = true := by
-  have e : cfg.regs.length = 61 := by decide +kernel
-  refine GalCert.Cfg.check_of_parts cfg hh (fun r hr => ?_) (fun r hr => ?_) <;> rw [e] at hr <;> interval_cases r
-  exacts [ok0.1, ok1.1, ok2.1, ok3.1, ok4.1, ok5.1, ok6.1, ok7.1, ok8.1, ok9.1, ok10.1, ok11.1, ok12.1, ok13.1, ok14.1, ok15.1, ok16.1, ok17.1, ok18.1, ok19.1, ok20.1, ok21.1, ok22.1, ok23.1, ok24.1, ok25.1, ok26.1, ok27.1, ok28.1, ok29.1, ok30.1, ok31.1, ok32.1, ok33.1, ok34.1, ok35.1, ok36.1, ok37.1, ok38.1, ok39.1, ok40.1, ok41.1, ok42.1, ok43.1, ok44.1, ok45.1, ok46.1, ok47.1, ok48.1, ok49.1, ok50.1, ok51.1, ok52.1, ok53.1, ok54.1, ok55.1, ok56.1, ok57.1, ok58.1, ok59.1, ok60.1, ok0.2, ok1.2, ok2.2, ok3.2, ok4.2, ok5.2, ok6.2, ok7.2, ok8.2, ok9.2, ok10.2, ok11.2, ok12.2, ok13.2, ok14.2, ok15.2, ok16.2, ok17.2, ok18.2, ok19.2, ok20.2, ok21.2, ok22.2, ok23.2, ok24.2, ok25.2, ok26.2, ok27.2, ok28.2, ok29.2, ok30.2, ok31.2, ok32.2, ok33.2, ok34.2, ok35.2, ok36.2, ok37.2, ok38.2, ok39.2, ok40.2, ok41.2, ok42.2, ok43.2, ok44.2, ok45.2, ok46.2, ok47.2, ok48.2, ok49.2, ok50.2, ok51.2, ok52.2, ok53.2, ok54.2, ok55.2, ok56.2, ok57.2, ok58.2, ok59.2, ok60.2]
+  have hs : List.range cfg.regs.length =
+      (List.range' 0 8) ++ (List.range' 8 7) ++ (List.range' 15 7) ++ (List.range' 22 6) ++ (List.range' 28 2) ++ (List.range' 30 4) ++ (List.range' 34 4) ++ (List.range' 38 2) ++ (List.range' 40 4) ++ (List.range' 44 4) ++ (List.range' 48 4) ++ (List.range' 52 4) ++ (List.range' 56 4) ++ (List.range' 60 1) := by decide +kernel
+  have h : (List.range cfg.regs.length).all rowOK = true := by
+    rw [hs]
+    simp only [List.all_append, part0, part8, part15, part22, part28, part30, part34, part38, part40, part44, part48, part52, part56, part60, Bool.and_true]
+  have both (r : ℕ) (hr : r < cfg.regs.length) : cfg.regOk r = true ∧ cfg.certRow r = true :=
+    by simpa only [rowOK, Bool.and_eq_true] using List.all_eq_true.1 h r (List.mem_range.mpr hr)
+  exact GalCert.Cfg.check_of_parts cfg hh (fun r hr => (both r hr).1) (fun r hr => (both r hr).2)
 
 set_option maxHeartbeats 0 in
 theorem hV : cfg.vbound 126 = true := by decide +kernel
@@ -3140,179 +1731,261 @@ def Avals : List ℕ := [1,5,10,17,23,28,33,40,45,48,55,63,68,71,78,85,88,93,101
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def weights : List (GalCert.Cfg.Shape × ℕ) := [
-  ((2, 8, 7, 7, 8, 22), 6),
-  ((2, 8, 7, 7, 8, 23), 6),
-  ((2, 8, 7, 7, 8, 21), 7),
-  ((2, 8, 7, 7, 8, 24), 7),
-  ((2, 8, 7, 7, 8, 26), 6),
-  ((2, 8, 7, 7, 8, 27), 5),
-  ((2, 8, 7, 7, 8, 25), 7),
-  ((2, 8, 7, 7, 8, 28), 5),
-  ((1, 7, 0, 0, 0, 18), 27),
-  ((1, 7, 0, 0, 0, 19), 24),
-  ((1, 7, 0, 0, 0, 17), 24),
-  ((1, 7, 0, 0, 0, 20), 16),
-  ((1, 8, 0, 0, 0, 15), 44),
-  ((1, 8, 0, 0, 0, 16), 44),
-  ((1, 8, 0, 0, 0, 14), 45),
-  ((1, 8, 0, 0, 0, 17), 43),
-  ((1, 8, 0, 0, 0, 19), 26),
-  ((1, 8, 0, 0, 0, 20), 21),
-  ((1, 8, 0, 0, 0, 18), 41),
-  ((1, 8, 0, 0, 0, 21), 16),
-  ((0, 0, 0, 0, 0, 11), 31),
-  ((0, 0, 0, 0, 0, 12), 24),
-  ((0, 0, 0, 0, 0, 10), 38),
-  ((0, 0, 0, 0, 0, 13), 16),
-  ((2, 7, 8, 8, 7, 22), 16),
-  ((2, 7, 8, 8, 7, 23), 20),
-  ((2, 7, 8, 8, 7, 21), 16),
-  ((2, 7, 8, 8, 7, 24), 22),
-  ((2, 7, 8, 8, 7, 20), 11),
-  ((2, 7, 8, 8, 7, 25), 20),
-  ((2, 7, 8, 8, 7, 26), 16),
-  ((2, 7, 8, 8, 7, 27), 16),
-  ((2, 7, 8, 8, 7, 28), 11),
-  ((2, 7, 8, 8, 7, 29), 4),
-  ((1, 8, 0, 0, 0, 13), 29),
-  ((1, 8, 0, 0, 0, 22), 4),
-  ((1, 7, 0, 0, 0, 16), 23),
-  ((1, 7, 0, 0, 0, 21), 4),
-  ((0, 0, 0, 0, 0, 9), 37),
-  ((0, 0, 0, 0, 0, 14), 4),
-  ((2, 8, 7, 7, 8, 20), 2),
-  ((2, 8, 7, 7, 8, 19), 1),
-  ((1, 7, 0, 0, 0, 15), 26),
-  ((1, 8, 0, 0, 0, 12), 23),
-  ((0, 0, 0, 0, 0, 8), 44),
-  ((2, 7, 8, 8, 7, 19), 4),
-  ((2, 8, 7, 7, 8, 14), 11),
-  ((2, 8, 7, 7, 8, 13), 15),
-  ((2, 8, 7, 7, 8, 15), 14),
-  ((2, 8, 7, 7, 8, 12), 12),
-  ((2, 8, 7, 7, 8, 10), 9),
-  ((2, 8, 7, 7, 8, 9), 9),
-  ((2, 8, 7, 7, 8, 11), 14),
-  ((2, 8, 7, 7, 8, 8), 1),
-  ((2, 8, 7, 7, 8, 16), 11),
-  ((2, 8, 7, 7, 8, 17), 6),
-  ((2, 8, 7, 7, 8, 18), 2),
-  ((1, 8, 0, 0, 0, 11), 18),
-  ((0, 0, 0, 0, 0, 4), 23),
-  ((0, 0, 0, 0, 0, 5), 28),
-  ((0, 0, 0, 0, 0, 3), 17),
-  ((0, 0, 0, 0, 0, 6), 33),
-  ((0, 0, 0, 0, 0, 7), 40),
-  ((1, 7, 0, 0, 0, 14), 18),
-  ((1, 7, 0, 0, 0, 13), 11),
-  ((1, 7, 0, 0, 0, 12), 9),
-  ((1, 8, 0, 0, 0, 10), 8),
-  ((1, 8, 0, 0, 0, 9), 2),
-  ((0, 0, 0, 0, 0, 2), 10),
-  ((0, 0, 0, 0, 0, 1), 5),
-  ((0, 0, 0, 0, 0, 0), 1)]
+theorem hA0 : (List.range' 0 4).map cfg.Af = [1, 5, 10, 17] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-set_option synthInstance.maxSize 512 in
-theorem freq_eq : GalCert.Cfg.frequencies cfg = weights := by decide +kernel
-
-def measure (n : ℕ) : ℕ := GalCert.Cfg.weighted n weights
+theorem hA4 : (List.range' 4 4).map cfg.Af = [23, 28, 33, 40] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum0 : (List.range' 0 12).map measure = [1, 5, 10, 17, 23, 28, 33, 40, 45, 48, 55, 63] := by decide +kernel
+theorem hA8 : (List.range' 8 4).map cfg.Af = [45, 48, 55, 63] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum12 : (List.range' 12 12).map measure = [68, 71, 78, 85, 88, 93, 101, 108, 111, 116, 123, 128] := by decide +kernel
+theorem hA12 : (List.range' 12 4).map cfg.Af = [68, 71, 78, 85] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum24 : (List.range' 24 12).map measure = [133, 139, 146, 151, 156, 161, 166, 173, 179, 184, 189, 196] := by decide +kernel
+theorem hA16 : (List.range' 16 4).map cfg.Af = [88, 93, 101, 108] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum36 : (List.range' 36 12).map measure = [201, 204, 211, 219, 224, 227, 234, 241, 244, 249, 257, 264] := by decide +kernel
+theorem hA20 : (List.range' 20 4).map cfg.Af = [111, 116, 123, 128] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum48 : (List.range' 48 12).map measure = [267, 272, 279, 284, 289, 295, 302, 307, 312, 317, 322, 329] := by decide +kernel
+theorem hA24 : (List.range' 24 4).map cfg.Af = [133, 139, 146, 151] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum60 : (List.range' 60 12).map measure = [335, 340, 345, 352, 357, 360, 367, 375, 380, 383, 390, 397] := by decide +kernel
+theorem hA28 : (List.range' 28 4).map cfg.Af = [156, 161, 166, 173] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum72 : (List.range' 72 12).map measure = [400, 405, 413, 420, 423, 428, 435, 440, 445, 451, 458, 463] := by decide +kernel
+theorem hA32 : (List.range' 32 4).map cfg.Af = [179, 184, 189, 196] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum84 : (List.range' 84 12).map measure = [468, 473, 478, 485, 491, 496, 501, 508, 513, 516, 523, 531] := by decide +kernel
+theorem hA36 : (List.range' 36 4).map cfg.Af = [201, 204, 211, 219] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum96 : (List.range' 96 12).map measure = [536, 539, 546, 553, 556, 561, 569, 576, 579, 584, 591, 596] := by decide +kernel
+theorem hA40 : (List.range' 40 4).map cfg.Af = [224, 227, 234, 241] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum108 : (List.range' 108 12).map measure = [601, 607, 614, 619, 624, 629, 634, 641, 647, 652, 657, 664] := by decide +kernel
+theorem hA44 : (List.range' 44 4).map cfg.Af = [244, 249, 257, 264] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum120 : (List.range' 120 12).map measure = [669, 672, 679, 687, 692, 695, 702, 709, 712, 717, 725, 732] := by decide +kernel
+theorem hA48 : (List.range' 48 4).map cfg.Af = [267, 272, 279, 284] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum132 : (List.range' 132 12).map measure = [735, 740, 747, 752, 757, 763, 770, 775, 780, 785, 790, 797] := by decide +kernel
+theorem hA52 : (List.range' 52 4).map cfg.Af = [289, 295, 302, 307] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum144 : (List.range' 144 12).map measure = [803, 808, 813, 820, 825, 828, 835, 843, 848, 851, 858, 865] := by decide +kernel
+theorem hA56 : (List.range' 56 4).map cfg.Af = [312, 317, 322, 329] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum156 : (List.range' 156 12).map measure = [868, 873, 881, 888, 891, 896, 903, 908, 913, 919, 926, 931] := by decide +kernel
+theorem hA60 : (List.range' 60 4).map cfg.Af = [335, 340, 345, 352] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum168 : (List.range' 168 12).map measure = [936, 941, 946, 953, 959, 964, 969, 976, 981, 984, 991, 999] := by decide +kernel
+theorem hA64 : (List.range' 64 4).map cfg.Af = [357, 360, 367, 375] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum180 : (List.range' 180 12).map measure = [1004, 1007, 1014, 1021, 1024, 1029, 1037, 1044, 1047, 1052, 1059, 1064] := by decide +kernel
+theorem hA68 : (List.range' 68 4).map cfg.Af = [380, 383, 390, 397] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum192 : (List.range' 192 12).map measure = [1069, 1075, 1082, 1087, 1092, 1097, 1102, 1109, 1115, 1120, 1125, 1132] := by decide +kernel
+theorem hA72 : (List.range' 72 4).map cfg.Af = [400, 405, 413, 420] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum204 : (List.range' 204 12).map measure = [1137, 1140, 1147, 1155, 1160, 1163, 1170, 1177, 1180, 1185, 1193, 1200] := by decide +kernel
+theorem hA76 : (List.range' 76 4).map cfg.Af = [423, 428, 435, 440] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum216 : (List.range' 216 12).map measure = [1203, 1208, 1215, 1220, 1225, 1231, 1238, 1243, 1248, 1253, 1258, 1265] := by decide +kernel
+theorem hA80 : (List.range' 80 4).map cfg.Af = [445, 451, 458, 463] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum228 : (List.range' 228 12).map measure = [1271, 1276, 1281, 1288, 1293, 1296, 1303, 1311, 1316, 1319, 1326, 1333] := by decide +kernel
+theorem hA84 : (List.range' 84 4).map cfg.Af = [468, 473, 478, 485] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem sum240 : (List.range' 240 10).map measure = [1336, 1341, 1349, 1356, 1359, 1364, 1371, 1376, 1381, 1387] := by decide +kernel
+theorem hA88 : (List.range' 88 4).map cfg.Af = [491, 496, 501, 508] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA92 : (List.range' 92 4).map cfg.Af = [513, 516, 523, 531] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA96 : (List.range' 96 4).map cfg.Af = [536, 539, 546, 553] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA100 : (List.range' 100 4).map cfg.Af = [556, 561, 569, 576] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA104 : (List.range' 104 4).map cfg.Af = [579, 584, 591, 596] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA108 : (List.range' 108 4).map cfg.Af = [601, 607, 614, 619] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA112 : (List.range' 112 4).map cfg.Af = [624, 629, 634, 641] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA116 : (List.range' 116 4).map cfg.Af = [647, 652, 657, 664] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA120 : (List.range' 120 4).map cfg.Af = [669, 672, 679, 687] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA124 : (List.range' 124 4).map cfg.Af = [692, 695, 702, 709] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA128 : (List.range' 128 4).map cfg.Af = [712, 717, 725, 732] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA132 : (List.range' 132 4).map cfg.Af = [735, 740, 747, 752] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA136 : (List.range' 136 4).map cfg.Af = [757, 763, 770, 775] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA140 : (List.range' 140 4).map cfg.Af = [780, 785, 790, 797] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA144 : (List.range' 144 4).map cfg.Af = [803, 808, 813, 820] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA148 : (List.range' 148 4).map cfg.Af = [825, 828, 835, 843] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA152 : (List.range' 152 4).map cfg.Af = [848, 851, 858, 865] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA156 : (List.range' 156 4).map cfg.Af = [868, 873, 881, 888] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA160 : (List.range' 160 4).map cfg.Af = [891, 896, 903, 908] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA164 : (List.range' 164 4).map cfg.Af = [913, 919, 926, 931] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA168 : (List.range' 168 4).map cfg.Af = [936, 941, 946, 953] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA172 : (List.range' 172 4).map cfg.Af = [959, 964, 969, 976] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA176 : (List.range' 176 4).map cfg.Af = [981, 984, 991, 999] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA180 : (List.range' 180 4).map cfg.Af = [1004, 1007, 1014, 1021] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA184 : (List.range' 184 4).map cfg.Af = [1024, 1029, 1037, 1044] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA188 : (List.range' 188 4).map cfg.Af = [1047, 1052, 1059, 1064] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA192 : (List.range' 192 4).map cfg.Af = [1069, 1075, 1082, 1087] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA196 : (List.range' 196 4).map cfg.Af = [1092, 1097, 1102, 1109] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA200 : (List.range' 200 4).map cfg.Af = [1115, 1120, 1125, 1132] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA204 : (List.range' 204 4).map cfg.Af = [1137, 1140, 1147, 1155] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA208 : (List.range' 208 4).map cfg.Af = [1160, 1163, 1170, 1177] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA212 : (List.range' 212 4).map cfg.Af = [1180, 1185, 1193, 1200] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA216 : (List.range' 216 4).map cfg.Af = [1203, 1208, 1215, 1220] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA220 : (List.range' 220 4).map cfg.Af = [1225, 1231, 1238, 1243] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA224 : (List.range' 224 4).map cfg.Af = [1248, 1253, 1258, 1265] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA228 : (List.range' 228 4).map cfg.Af = [1271, 1276, 1281, 1288] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA232 : (List.range' 232 4).map cfg.Af = [1293, 1296, 1303, 1311] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA236 : (List.range' 236 4).map cfg.Af = [1316, 1319, 1326, 1333] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA240 : (List.range' 240 4).map cfg.Af = [1336, 1341, 1349, 1356] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA244 : (List.range' 244 4).map cfg.Af = [1359, 1364, 1371, 1376] := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem hA248 : (List.range' 248 2).map cfg.Af = [1381, 1387] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem hAv : (List.range 250).map cfg.Af = Avals := by
-  have h : cfg.Af = measure := by
-    funext n
-    rw [← GalCert.Cfg.weighted_eq, freq_eq]
-    rfl
-  rw [h, List.range_eq_range']
-  exact GalCert.Cfg.rmap_app measure 0 12 238 sum0 (GalCert.Cfg.rmap_app measure 12 12 226 sum12 (GalCert.Cfg.rmap_app measure 24 12 214 sum24 (GalCert.Cfg.rmap_app measure 36 12 202 sum36 (GalCert.Cfg.rmap_app measure 48 12 190 sum48 (GalCert.Cfg.rmap_app measure 60 12 178 sum60 (GalCert.Cfg.rmap_app measure 72 12 166 sum72 (GalCert.Cfg.rmap_app measure 84 12 154 sum84 (GalCert.Cfg.rmap_app measure 96 12 142 sum96 (GalCert.Cfg.rmap_app measure 108 12 130 sum108 (GalCert.Cfg.rmap_app measure 120 12 118 sum120 (GalCert.Cfg.rmap_app measure 132 12 106 sum132 (GalCert.Cfg.rmap_app measure 144 12 94 sum144 (GalCert.Cfg.rmap_app measure 156 12 82 sum156 (GalCert.Cfg.rmap_app measure 168 12 70 sum168 (GalCert.Cfg.rmap_app measure 180 12 58 sum180 (GalCert.Cfg.rmap_app measure 192 12 46 sum192 (GalCert.Cfg.rmap_app measure 204 12 34 sum204 (GalCert.Cfg.rmap_app measure 216 12 22 sum216 (GalCert.Cfg.rmap_app measure 228 12 10 sum228 (sum240))))))))))))))))))))
+  rw [List.range_eq_range']
+  exact GalCert.Cfg.rmap_app cfg.Af 0 4 246 hA0 (GalCert.Cfg.rmap_app cfg.Af 4 4 242 hA4 (GalCert.Cfg.rmap_app cfg.Af 8 4 238 hA8 (GalCert.Cfg.rmap_app cfg.Af 12 4 234 hA12 (GalCert.Cfg.rmap_app cfg.Af 16 4 230 hA16 (GalCert.Cfg.rmap_app cfg.Af 20 4 226 hA20 (GalCert.Cfg.rmap_app cfg.Af 24 4 222 hA24 (GalCert.Cfg.rmap_app cfg.Af 28 4 218 hA28 (GalCert.Cfg.rmap_app cfg.Af 32 4 214 hA32 (GalCert.Cfg.rmap_app cfg.Af 36 4 210 hA36 (GalCert.Cfg.rmap_app cfg.Af 40 4 206 hA40 (GalCert.Cfg.rmap_app cfg.Af 44 4 202 hA44 (GalCert.Cfg.rmap_app cfg.Af 48 4 198 hA48 (GalCert.Cfg.rmap_app cfg.Af 52 4 194 hA52 (GalCert.Cfg.rmap_app cfg.Af 56 4 190 hA56 (GalCert.Cfg.rmap_app cfg.Af 60 4 186 hA60 (GalCert.Cfg.rmap_app cfg.Af 64 4 182 hA64 (GalCert.Cfg.rmap_app cfg.Af 68 4 178 hA68 (GalCert.Cfg.rmap_app cfg.Af 72 4 174 hA72 (GalCert.Cfg.rmap_app cfg.Af 76 4 170 hA76 (GalCert.Cfg.rmap_app cfg.Af 80 4 166 hA80 (GalCert.Cfg.rmap_app cfg.Af 84 4 162 hA84 (GalCert.Cfg.rmap_app cfg.Af 88 4 158 hA88 (GalCert.Cfg.rmap_app cfg.Af 92 4 154 hA92 (GalCert.Cfg.rmap_app cfg.Af 96 4 150 hA96 (GalCert.Cfg.rmap_app cfg.Af 100 4 146 hA100 (GalCert.Cfg.rmap_app cfg.Af 104 4 142 hA104 (GalCert.Cfg.rmap_app cfg.Af 108 4 138 hA108 (GalCert.Cfg.rmap_app cfg.Af 112 4 134 hA112 (GalCert.Cfg.rmap_app cfg.Af 116 4 130 hA116 (GalCert.Cfg.rmap_app cfg.Af 120 4 126 hA120 (GalCert.Cfg.rmap_app cfg.Af 124 4 122 hA124 (GalCert.Cfg.rmap_app cfg.Af 128 4 118 hA128 (GalCert.Cfg.rmap_app cfg.Af 132 4 114 hA132 (GalCert.Cfg.rmap_app cfg.Af 136 4 110 hA136 (GalCert.Cfg.rmap_app cfg.Af 140 4 106 hA140 (GalCert.Cfg.rmap_app cfg.Af 144 4 102 hA144 (GalCert.Cfg.rmap_app cfg.Af 148 4 98 hA148 (GalCert.Cfg.rmap_app cfg.Af 152 4 94 hA152 (GalCert.Cfg.rmap_app cfg.Af 156 4 90 hA156 (GalCert.Cfg.rmap_app cfg.Af 160 4 86 hA160 (GalCert.Cfg.rmap_app cfg.Af 164 4 82 hA164 (GalCert.Cfg.rmap_app cfg.Af 168 4 78 hA168 (GalCert.Cfg.rmap_app cfg.Af 172 4 74 hA172 (GalCert.Cfg.rmap_app cfg.Af 176 4 70 hA176 (GalCert.Cfg.rmap_app cfg.Af 180 4 66 hA180 (GalCert.Cfg.rmap_app cfg.Af 184 4 62 hA184 (GalCert.Cfg.rmap_app cfg.Af 188 4 58 hA188 (GalCert.Cfg.rmap_app cfg.Af 192 4 54 hA192 (GalCert.Cfg.rmap_app cfg.Af 196 4 50 hA196 (GalCert.Cfg.rmap_app cfg.Af 200 4 46 hA200 (GalCert.Cfg.rmap_app cfg.Af 204 4 42 hA204 (GalCert.Cfg.rmap_app cfg.Af 208 4 38 hA208 (GalCert.Cfg.rmap_app cfg.Af 212 4 34 hA212 (GalCert.Cfg.rmap_app cfg.Af 216 4 30 hA216 (GalCert.Cfg.rmap_app cfg.Af 220 4 26 hA220 (GalCert.Cfg.rmap_app cfg.Af 224 4 22 hA224 (GalCert.Cfg.rmap_app cfg.Af 228 4 18 hA228 (GalCert.Cfg.rmap_app cfg.Af 232 4 14 hA232 (GalCert.Cfg.rmap_app cfg.Af 236 4 10 hA236 (GalCert.Cfg.rmap_app cfg.Af 240 4 6 hA240 (GalCert.Cfg.rmap_app cfg.Af 244 4 2 hA244 (hA248))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxHeartbeats 0 in
 theorem hrec : ∀ k, (([(1, 11), (-1, 10), (1, 9), (-1, 8), (-1, 4), (1, 3), (-1, 2), (1, 1)] : List (ℤ × ℕ)).map fun p => p.1 * (cfg.A (k + p.2) : ℤ)).sum = 0 :=
@@ -3346,21 +2019,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299910.main := by
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 11 := ⟨n - 11, by omega⟩
     have h := P299910.hrec k
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at h
-    rw [show k + 11 - 1 = k + 10 by omega,
-      show k + 11 - 2 = k + 9 by omega,
-      show k + 11 - 3 = k + 8 by omega,
-      show k + 11 - 7 = k + 4 by omega,
-      show k + 11 - 8 = k + 3 by omega,
-      show k + 11 - 9 = k + 2 by omega,
-      show k + 11 - 10 = k + 1 by omega,
-      P299910.ha (k + 11) (by omega),
-      P299910.ha (k + 10) (by omega),
-      P299910.ha (k + 9) (by omega),
-      P299910.ha (k + 8) (by omega),
-      P299910.ha (k + 4) (by omega),
-      P299910.ha (k + 3) (by omega),
-      P299910.ha (k + 2) (by omega),
-      P299910.ha (k + 1) (by omega)]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, P299910.ha]
     linarith
   · have hD : (X^10 - X^9 + X^8 - X^7 - X^3 + X^2 - X + 1 : PowerSeries ℤ) = GalCert.polyOf [1, -1, 1, -1, 0, 0, 0, -1, 1, -1, 1] := by
       simp only [GalCert.polyOf, map_neg, map_one, map_zero, map_ofNat, map_intCast]; ring
