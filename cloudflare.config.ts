@@ -209,6 +209,11 @@ export default defineConfig({
       // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
       // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
       SITE_WAIT_LINE: bindings.text("0"),
+      // Easier problems first for a handle with no accepted result yet or 3 too_hard releases in a row, when it asks for
+      // nothing specific (lib/newcomer.ts, 27 Dec 2026). OFF by default: "1" turns it on; so does the DESK_KV key
+      // desk:newcomer-on:v1 (any value, no deploy needed); the key desk:newcomer-off:v1 turns it off whatever the rest says.
+      // Needs supabase/migrations/065_desk_newcomer.sql; without it the desk draws as before.
+      DESK_NEWCOMER: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the

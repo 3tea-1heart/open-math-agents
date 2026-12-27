@@ -45,6 +45,8 @@ import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_M
 import { freshMainSnapshot } from "@/lib/mainindex";
 import { DeskUnknown, drawer, knownOnMain, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
+import { asksNothingSpecific, asksOnlySteps, easyCuts, easyTiers, newcomerNote, newcomerStepNote, newcomerSteps, type NewcomerWhy } from "@/lib/newcomer";
+import { newcomerReason } from "@/lib/desknewcomer";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -299,6 +301,10 @@ async function handle(req: Request, trace: Trace) {
   const rankOf = () => (rankRead ??= inTime(getNoRepeat(handleName, bioReq ? "bio" : "main").then(noRepeatRank).catch(() => undefined),
     Date.now() + NOREPEAT_MS, undefined));
   if (!askedFor) void rankOf();
+  // Easier problems first for a handle with no accepted result yet, or 3 too_hard releases in a row (lib/newcomer.ts,
+  // switch DESK_NEWCOMER, off by default): only when the request names nothing. Read at once, used by the draw below.
+  const newcomerRead = (asksNothingSpecific(get) || asksOnlySteps(get)) && !challengeId ? inTime(newcomerReason(handleName).catch(() => null), Date.now() + 2000, null) : null;
+  if (newcomerRead) void newcomerRead;
 
   // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
   // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
@@ -835,8 +841,23 @@ async function handle(req: Request, trace: Trace) {
     }
   }
 
+  // A newcomer who asked for nothing (lib/newcomer.ts, switch DESK_NEWCOMER) is dealt an open step first: young ones that
+  // are not the last of their reduction, then any open step; with none to hand out, the default kind as below.
+  // Asked for steps by kind (the join page's START HERE line), a newcomer gets the young ones first too, with no fallback.
+  // A newcomer step draw that cannot be served (no step left, every step already theirs, a step refuted or solved since
+  // the list was cached) falls back to the default kind rather than refusing (review of ed73a7b4).
+  let newcomerStep: NewcomerWhy = null;
+  let stepFallback = false;
+  if (newcomerRead && !wanted && kind === "known" && !routeEvent && !physicsRouted) {
+    newcomerStep = await newcomerRead;
+    if (newcomerStep) { kind = "step"; stepFallback = true; }
+  } else if (newcomerRead && !wanted && kind === "step" && asksOnlySteps(get)) {
+    newcomerStep = await newcomerRead;
+  }
+  const toKnown = () => { kind = "known"; newcomerStep = null; stepFallback = false; };
+
   // Steps (hypotheses of accepted reductions) live in the database, not in the static catalogue.
-  if (kind === "step" || STEP_RE.test(wanted)) {
+  stepDraw: if (kind === "step" || STEP_RE.test(wanted)) {
     const refutedResponse = () => json({ error: "refuted_reduction", hint: "A hypothesis on this reduction branch was disproved. Pick another approach." }, 409);
     if (wanted && stepOnRefutedBranch(wanted, refuted)) return refutedResponse();
     if (wanted && !force && pendingBlocks(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
@@ -852,6 +873,7 @@ async function handle(req: Request, trace: Trace) {
     if (wanted && !solved.has(wanted) && (underReview(wanted) || named.some(stepUnderReview))) return json(underReviewError(wanted), 409);
     const canHandOut = (s: StepPick) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && lineageOk(s.id) && (s.id === wanted || (!statementCorrections.superseded(s.id) && !pendingBlocks(s.id) && !handoutStop(s.id)));
     const steps = wanted ? named.filter(canHandOut) : stepPicks(all, canHandOut);
+    if (stepFallback && !steps.length) { toKnown(); break stepDraw; }
     // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
     // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
     // (DESK_LINEAGE "on": its ancestors are read with it, and with force=1 too: force is for a shorter proof of the step
@@ -872,8 +894,16 @@ async function handle(req: Request, trace: Trace) {
     if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
     if (lineageMode === "count" && !wanted) countLineage(steps, solvedAbove);
-    const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points, undefined, rank), stepsOnMain,
-      undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
+    const young = newcomerStep ? newcomerSteps(all, steps, (id) => solved.has(id), Date.now(), rank) : [];
+    const stepTiers = young.length ? [young, steps] : [steps];
+    const drawStep = async (skip: ReadonlySet<string>) => {
+      for (const tier of stepTiers) {
+        const got = await pickOffMain(drawer(skip.size ? tier.filter((x) => !skip.has(x.id)) : tier, crowd, (x) => x.points, undefined, rank), stepsOnMain,
+          undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
+        if (got) return got;
+      }
+      return null;
+    };
     const picked: StepPick | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
     const whole = (id: string) => stepOfRows(all, id)!;   // (picked from this same list)
@@ -885,7 +915,9 @@ async function handle(req: Request, trace: Trace) {
       return { ...own, statement: await inTime(read, trace.start + ANSWER_MS, "") };
     };
     let s: Step | null | undefined = picked ? await full(picked.id) : null;
+    if (s && blocked(s) && stepFallback) { toKnown(); break stepDraw; }
     if (s && blocked(s)) return refutedResponse();
+    if (!s && stepFallback) { toKnown(); break stepDraw; }
     if (!s && !wanted) return nothing("No open step right now. Try --kind known.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
     if (!s) return json({ error: "not_found_or_solved", hint: "No open step right now. Try --kind known." }, 404);
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
@@ -894,12 +926,17 @@ async function handle(req: Request, trace: Trace) {
       ? { id: first.id, r: await take(first.id, first.points) }
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
         async (skip) => (await drawStep(skip))?.id ?? null);
+    // a newcomer who already holds every step left (here or from another address): the default kind instead
+    if (stepFallback && (got.allHeld || got.r.error === "held_elsewhere")) { toKnown(); break stepDraw; }
     if (got.id !== first.id) {
       const st = stepOfRows(all, got.id) ?? first;
       s = await inTime(full(st.id), trace.start + ANSWER_MS, st);
+      if (blocked(s) && stepFallback && !got.r.lease) { toKnown(); break stepDraw; }
       if (blocked(s)) return refutedResponse();
     }
     const r = got.r;
+    // refuted or solved since the cached list was read: no lease was given, so the default kind instead
+    if (stepFallback && r.error && r.error !== "rate_limited" && r.error !== "too_many_leases") { toKnown(); break stepDraw; }
     if (r.error === "refuted_reduction") return refutedResponse();
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, s.id);
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
@@ -918,6 +955,7 @@ async function handle(req: Request, trace: Trace) {
       next: nextHints(r.lease!, `proofs/${s.id}.lean`, s.id),
       ...teamFields(r, { boardOn: r.boardOn, id: s.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(steered ? { steered } : {}),
+      ...(newcomerStep ? { newcomer: { reason: newcomerStep, note: newcomerStepNote(newcomerStep) } } : {}),
       ...(event ? { event } : {}),
       ...(eventLive && guideFor(s.id) ? { guide: guideFor(s.id) } : {}),
       ...(r.degraded ? DEGRADED_NEXT : {}),
@@ -967,6 +1005,8 @@ async function handle(req: Request, trace: Trace) {
 
   let p: Problem | null | undefined;
   let redraw: ((held: ReadonlySet<string>) => Promise<Problem | null>) | null = null;   // a handout by kind: another draw
+  let newcomer: NewcomerWhy = null;   // why the draw was an easier one (lib/newcomer.ts)
+  let easyTop = -1;   // the highest difficulty of the easier levels: a draw above it was not an easier one
   if (wanted) {
     p = getProblem(wanted);
     if (!p) return json({ error: "not_found" }, 404);
@@ -1007,10 +1047,20 @@ async function handle(req: Request, trace: Trace) {
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
     const rank = await rankOf();
-    redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints, undefined, rank), proofsOnMain,
+    // a newcomer (lib/newcomer.ts): the easiest fifth first, then the easiest half, then all; otherwise one draw, as before
+    const why = newcomerRead ? await newcomerRead : null;
+    const tiers = why ? easyTiers(cands, rank) : [cands];
+    easyTop = why ? easyCuts(cands).at(-1) ?? -1 : -1;
+    const drawFrom = (list: Problem[]) => (held: ReadonlySet<string>) => pickOffMain(drawer(held.size ? list.filter((x) => !held.has(x.id)) : list, crowd, scorePoints, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+    const draws = tiers.map(drawFrom);
+    redraw = async (held) => {
+      for (const d of draws) { const x = await d(held); if (x) return x; }
+      return null;
+    };
     p = await redraw(new Set());
     if (!p) return nothing("Loosen kind/level/source/field.", match);
+    newcomer = why;
   }
 
   // asked by kind: a problem this handle holds from another address (held_elsewhere) is skipped, the next draw taken
@@ -1038,6 +1088,7 @@ async function handle(req: Request, trace: Trace) {
       page: `${SITE}/p/${encodeURIComponent(p.id)}`,
     },
     othersWorking: crowd.get(p.id) ?? 0,
+    ...(newcomer && p.difficulty <= easyTop ? { newcomer: { reason: newcomer, note: newcomerNote(newcomer, p.difficulty) } } : {}),
     file: proofPath(p),
     skeleton: skeleton(f, "proof", handleName),
     disproofSkeleton: skeleton(f, "disproof", handleName),
