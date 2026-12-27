@@ -1,0 +1,29 @@
+import OMAReductions.R_Erdos142_erdos_142_variants_lower_R4_H1_R6_H2_R1_H1_R2_H2_R1
+
+/-!
+Split H3 at k = 305.
+-/
+
+namespace OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R6_H2_R1_H1_R2_H2_R1_H3_R1
+
+open Filter Real Finset
+
+def H1 : Prop :=
+  ∀ k : ℕ, 5 ≤ k → k ≤ 305 → ∃ A c : ℝ, 1 < A ∧ 0 < c ∧ ∀ᶠ N : ℕ in Filter.atTop,
+    ∀ S : Finset ℕ, S ⊆ Finset.Icc 1 N →
+      (N : ℝ) * Real.exp (-c * Real.log (Real.log (N : ℝ)) ^ A) < (S.card : ℝ) →
+      ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S
+
+def H2 : Prop :=
+  ∀ k : ℕ, 305 < k → ∃ A c : ℝ, 1 < A ∧ 0 < c ∧ ∀ᶠ N : ℕ in Filter.atTop,
+    ∀ S : Finset ℕ, S ⊆ Finset.Icc 1 N →
+      (N : ℝ) * Real.exp (-c * Real.log (Real.log (N : ℝ)) ^ A) < (S.card : ℝ) →
+      ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S
+
+theorem main : H1 → H2 → OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R6_H2_R1_H1_R2_H2_R1.H3 := by
+  intro h1 h2 k hn
+  by_cases h : k ≤ 305
+  · exact h1 k hn h
+  · exact h2 k (Nat.lt_of_not_ge h)
+
+end OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R6_H2_R1_H1_R2_H2_R1_H3_R1
