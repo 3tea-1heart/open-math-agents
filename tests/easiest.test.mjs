@@ -56,11 +56,12 @@ test("a stale-list read that never settles holds no request past 3 s, and is not
   const { registerHooks } = await import("node:module");
   const G = (globalThis.__easiest = { calls: 0, hang: true });
   registerHooks({
-    resolve: (s, c, next) => (s === "cloudflare:workers" || s === "@/lib/db" || s === "@/lib/easiestcore" ? { url: `stub:${s}`, shortCircuit: true, format: "module" } : next(s, c)),
+    resolve: (s, c, next) => (s === "cloudflare:workers" || s === "@/lib/db" || s === "@/lib/easiestcore" ? { url: `stub:${s}`, shortCircuit: true, format: "module" }
+      : s === "@/lib/edgecache" ? next(new URL("../lib/edgecache.ts", import.meta.url).href, c) : next(s, c)),
     load: (u, c, next) => (u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: {
-      "stub:cloudflare:workers": "export const env = { SEARCH_EASIEST_HONEST: '1' };",
+      "stub:cloudflare:workers": "export const env = { SEARCH_EASIEST_HONEST: '1' }; export const waitUntil = () => {};",
       "stub:@/lib/easiestcore": "export const honestOn = (v) => v === '1';",
-      "stub:@/lib/db": "export const getStaleIds = () => { const g = globalThis.__easiest; g.calls++; return g.hang ? new Promise(() => {}) : Promise.resolve(new Set(['x'])); };",
+      "stub:@/lib/db": "export const getStaleIds = () => { const g = globalThis.__easiest; g.calls++; if (g.dead) { g.dead = false; return Promise.reject(new Error('This promise was created by a request that has since ended, so it can never settle')); } return g.hang ? new Promise(() => {}) : Promise.resolve(new Set(['x'])); };",
     }[u] } : next(u, c)),
   });
   const real = Date.now;
@@ -78,5 +79,10 @@ test("a stale-list read that never settles holds no request past 3 s, and is not
     assert.equal(G.calls, 2);
     assert.deepEqual([...(await M.staleForEasiest())], ["x"]); // kept: no new read
     assert.equal(G.calls, 2);
+    // A read that dies with another request's end: the caller gets the last set, at once, and is not left with an error.
+    shift = 700_000; G.dead = true;
+    const t1 = real();
+    assert.deepEqual([...(await M.staleForEasiest())], ["x"]);
+    assert.ok(real() - t1 < 1000);
   } finally { Date.now = real; }
 });
