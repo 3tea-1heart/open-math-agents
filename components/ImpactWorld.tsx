@@ -36,7 +36,7 @@ export default function ImpactWorld({ data, find }: { data: Published; find: (id
                   <li key={u.url} style={{ margin: "6px 0" }}>
                     <a href={u.url} target="_blank" rel="noreferrer">{u.who}</a> {u.kind} it ({day(u.date)}):
                     <blockquote style={{ margin: "4px 0 0", color: "var(--muted)" }}>{u.quote}</blockquote>
-                    <span style={{ color: "var(--faint)", fontSize: ".8rem" }}>Read by a person on {day(u.checked)}.</span>
+                    {u.checked ? <span style={{ color: "var(--faint)", fontSize: ".8rem" }}>Read by a person on {day(u.checked)}.</span> : null}
                   </li>
                 ))}
               </ul>
