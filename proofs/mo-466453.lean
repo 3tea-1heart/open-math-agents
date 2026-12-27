@@ -30,24 +30,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_466453.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, hsX, hsY, tX, tY, tXY, ?_⟩
   · intro R _ M h
     rw [Matrix.det_fin_two] at h
-    constructor
-    · ext i j
+    constructor <;> (
+      ext i j
       fin_cases i <;> fin_cases j <;>
         simp [sl2Inv, Matrix.mul_apply, Fin.sum_univ_two] <;>
-        first | ring1 | linear_combination h
-    · ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [sl2Inv, Matrix.mul_apply, Fin.sum_univ_two] <;>
-        first | ring1 | linear_combination h
+        first | ring1 | linear_combination h)
   · intro R _ X Y hX hY
     exact OMA_Helpers.fricke X Y hX hY
   · intro R _ X Y hX hY
     rw [OMA_Helpers.fricke X Y hX hY, IsMarkoff]
-    constructor
-    · intro h
-      linear_combination h
-    · intro h
-      linear_combination h
+    constructor <;> (
+      intro h
+      linear_combination h)
   · intro R _ a b c h
     unfold IsMarkoff at *
     linear_combination h

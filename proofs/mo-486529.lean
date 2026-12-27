@@ -22,45 +22,6 @@ lemma hc_rank {θ : Cardinal.{0}} (hθ : θ.IsRegular) {x : V} (hx : HC θ x) :
     exact (ZFSet.rank_le_iff.mpr fun y hy => Ordinal.lt_iSup_add_one
       (fun i : x => i.val.rank) ⟨y, hy⟩).trans_lt hb
 
-lemma graph_card_le : Language.graph.card ≤ ℵ₀ := by
-  let e : Language.graph.Symbols ≃ Unit :=
-    { toFun := fun _ => ()
-      invFun := fun _ => Sum.inr ⟨2, Language.adj⟩
-      left_inv := by
-        rintro (⟨n, f⟩ | ⟨n, r⟩)
-        · exact f.elim
-        · change Language.graphRel n at r
-          cases r
-          rfl
-      right_inv := fun x => by cases x; rfl }
-  exact (Cardinal.mk_congr e).le.trans (by simp)
-
-lemma model_exists {κ θ : Cardinal.{0}} (hκ : ℵ₀ ≤ κ) (hκθ : κ < θ)
-    {H : V} (hH : ∀ x, x ∈ H ↔ HC θ x) : ∃ M, M ∈ models H κ := by
-  let t := κ.ord.toZFSet
-  have ht : t.card = κ := by simp [t, Ordinal.card_toZFSet]
-  have hsub : t ⊆ H := fun x hx =>
-    (hH x).mpr ⟨t, (ZFSet.isOrdinal_toZFSet _).isTransitive, ht ▸ hκθ, hx⟩
-  have hlarge : Cardinal.lift.{1} κ ≤ #H := by
-    rw [ZFSet.cardinalMk_coe_sort, Cardinal.lift_le, ← ht]
-    exact ZFSet.card_mono hsub
-  obtain ⟨S, _, hS⟩ :=
-    Language.exists_elementarySubstructure_card_eq Language.graph (∅ : Set H) κ hκ
-      (by simp) (by simpa using graph_card_le.trans hκ) (by simpa using hlarge)
-  let M := H.sep (fun x => ∃ hx : x ∈ H, (⟨x, hx⟩ : H) ∈ S)
-  have hM (x : V) : x ∈ M ↔ ∃ hx : x ∈ H, (⟨x, hx⟩ : H) ∈ S := by
-    rw [ZFSet.mem_sep]
-    exact ⟨And.right, fun h => ⟨h.choose, h⟩⟩
-  let e : M ≃ S :=
-    { toFun := fun x => ⟨⟨x.val, ((hM x.val).mp x.property).choose⟩,
-        ((hM x.val).mp x.property).choose_spec⟩
-      invFun := fun x => ⟨x.val.val, (hM x.val.val).mpr ⟨x.val.property, x.property⟩⟩
-      left_inv := fun _ => Subtype.ext rfl
-      right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
-  refine ⟨M, ⟨S, hM⟩, Cardinal.lift_inj.mp ?_⟩
-  rw [← ZFSet.cardinalMk_coe_sort, Cardinal.mk_congr e]
-  simpa using hS
-
 end OMA.P_mo_486529
 
 open OMA.P_mo_486529

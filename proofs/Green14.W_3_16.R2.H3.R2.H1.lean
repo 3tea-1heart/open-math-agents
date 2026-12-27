@@ -12,7 +12,7 @@ namespace OMA.P_Green14_W_3_16_R2_H3_R2_H1
 
 private theorem red_clause (c : Nat → Bool)
     (noRed : ∀ a d : Nat, 0 < d → a+2*d < 238 → ¬ ∀ t ≤ 2, c (a+t*d) = true)
-    (a d : Nat) (hd : 0 < d) (he : a+2*d < 238) :
+    (a d : Nat) (hd : 0 < d := by decide) (he : a+2*d < 238 := by decide) :
     c a ≠ true ∨ c (a+d) ≠ true ∨ c (a+2*d) ≠ true := by
   classical
   by_contra h
@@ -31,27 +31,28 @@ private theorem disagree_clauses {x y : Bool} (h : x ≠ y) :
   cases x <;> cases y <;> simp_all
 
 set_option maxHeartbeats 2000000 in
+section
 private theorem none_impossible (c : Nat → Bool)
     (noRed : ∀ a d : Nat, 0 < d → a+2*d < 238 → ¬ ∀ t ≤ 2, c (a+t*d) = true)
     (hne : ∀ j < 8, c (110+j) ≠ c (127-j)) : False := by
-  have h6 := red_clause c noRed 115 1 (by decide) (by decide)
-  have h10 := red_clause c noRed 119 1 (by decide) (by decide)
-  have h11 := red_clause c noRed 120 1 (by decide) (by decide)
-  have h16 := red_clause c noRed 125 1 (by decide) (by decide)
-  have h18 := red_clause c noRed 111 2 (by decide) (by decide)
-  have h20 := red_clause c noRed 113 2 (by decide) (by decide)
-  have h27 := red_clause c noRed 120 2 (by decide) (by decide)
-  have h29 := red_clause c noRed 122 2 (by decide) (by decide)
-  have h31 := red_clause c noRed 110 3 (by decide) (by decide)
-  have h42 := red_clause c noRed 121 3 (by decide) (by decide)
-  have h45 := red_clause c noRed 112 4 (by decide) (by decide)
-  have h46 := red_clause c noRed 113 4 (by decide) (by decide)
-  have h49 := red_clause c noRed 116 4 (by decide) (by decide)
-  have h53 := red_clause c noRed 110 5 (by decide) (by decide)
-  have h55 := red_clause c noRed 112 5 (by decide) (by decide)
-  have h60 := red_clause c noRed 117 5 (by decide) (by decide)
-  have h67 := red_clause c noRed 110 7 (by decide) (by decide)
-  have h70 := red_clause c noRed 113 7 (by decide) (by decide)
+  have h6 := red_clause c noRed 115 1
+  have h10 := red_clause c noRed 119 1
+  have h11 := red_clause c noRed 120 1
+  have h16 := red_clause c noRed 125 1
+  have h18 := red_clause c noRed 111 2
+  have h20 := red_clause c noRed 113 2
+  have h27 := red_clause c noRed 120 2
+  have h29 := red_clause c noRed 122 2
+  have h31 := red_clause c noRed 110 3
+  have h42 := red_clause c noRed 121 3
+  have h45 := red_clause c noRed 112 4
+  have h46 := red_clause c noRed 113 4
+  have h49 := red_clause c noRed 116 4
+  have h53 := red_clause c noRed 110 5
+  have h55 := red_clause c noRed 112 5
+  have h60 := red_clause c noRed 117 5
+  have h67 := red_clause c noRed 110 7
+  have h70 := red_clause c noRed 113 7
   have h73 := (disagree_clauses (hne 0 (by decide))).1
   have h75 := (disagree_clauses (hne 1 (by decide))).1
   have h77 := (disagree_clauses (hne 2 (by decide))).1
@@ -110,13 +111,12 @@ private theorem none_impossible (c : Nat → Bool)
   clear * - h102 h103 h83
   tauto
 
-set_option maxHeartbeats 2000000 in
 private theorem six_impossible (c : Nat → Bool)
     (noRed : ∀ a d : Nat, 0 < d → a+2*d < 238 → ¬ ∀ t ≤ 2, c (a+t*d) = true)
     (hne : ∀ j < 6, c (110+j) ≠ c (127-j))
     (hLeft : c 116 = true) (hRight : c 121 = true) : False := by
-  have h54 := red_clause c noRed 111 5 (by decide) (by decide)
-  have h59 := red_clause c noRed 116 5 (by decide) (by decide)
+  have h54 := red_clause c noRed 111 5
+  have h59 := red_clause c noRed 116 5
   have h75 := (disagree_clauses (hne 1 (by decide))).1
   have h85 := hLeft
   have h86 := hRight
@@ -129,13 +129,12 @@ private theorem six_impossible (c : Nat → Bool)
   clear * - h87 h88 h75
   tauto
 
-set_option maxHeartbeats 2000000 in
 private theorem seven_impossible (c : Nat → Bool)
     (noRed : ∀ a d : Nat, 0 < d → a+2*d < 238 → ¬ ∀ t ≤ 2, c (a+t*d) = true)
     (hne : ∀ j < 7, c (110+j) ≠ c (127-j))
     (hLeft : c 117 = true) (hRight : c 120 = true) : False := by
-  have h35 := red_clause c noRed 114 3 (by decide) (by decide)
-  have h38 := red_clause c noRed 117 3 (by decide) (by decide)
+  have h35 := red_clause c noRed 114 3
+  have h38 := red_clause c noRed 117 3
   have h81 := (disagree_clauses (hne 4 (by decide))).1
   have h87 := hLeft
   have h88 := hRight
@@ -147,6 +146,7 @@ private theorem seven_impossible (c : Nat → Bool)
     tauto
   clear * - h89 h90 h81
   tauto
+end
 
 theorem agreement : OMA.R_Green14_W_3_16_R2_H3_R2.H1 := by
   classical

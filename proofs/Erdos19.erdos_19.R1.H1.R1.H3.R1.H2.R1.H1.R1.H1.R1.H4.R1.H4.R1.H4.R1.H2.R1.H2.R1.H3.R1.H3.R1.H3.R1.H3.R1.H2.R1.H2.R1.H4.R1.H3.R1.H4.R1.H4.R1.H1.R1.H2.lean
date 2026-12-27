@@ -12,7 +12,9 @@ private def codes115_3_3 : List (Nat × Nat) := [
 ]
 
 set_option maxRecDepth 18000 in
+section
 set_option maxHeartbeats 18000000 in
+section
 private def checked115_3_3 := E19Case5Ordered.W115.verify 3 3 codes115_3_3 (by decide +kernel)
 
 private def codes115_3_9 : List (Nat × Nat) := [
@@ -23,8 +25,6 @@ private def codes115_3_9 : List (Nat × Nat) := [
   (12,0x91baa90baa90e46eabaa90fa650554)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_3_9 := E19Case5Ordered.W115.verify 3 9 codes115_3_9 (by decide +kernel)
 
 private def codes115_5_5 : List (Nat × Nat) := [
@@ -37,8 +37,6 @@ private def codes115_5_5 : List (Nat × Nat) := [
   (9,0x2268999ce1785e13836721c)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_5_5 := E19Case5Ordered.W115.verify 5 5 codes115_5_5 (by decide +kernel)
 
 private def codes115_5_18 : List (Nat × Nat) := [
@@ -46,24 +44,18 @@ private def codes115_5_18 : List (Nat × Nat) := [
   (19,0x1a6641a3cbf2ccbadc675a11bea01e4779aa2c8f22c675a1)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_5_18 := E19Case5Ordered.W115.verify 5 18 codes115_5_18 (by decide +kernel)
 
 private def codes115_6_20 : List (Nat × Nat) := [
   (53,0x3966b5c22bcafd0b426f4c330c9b26e72a067c709c9725ad6b5c26f5c96b5c2334af2bcca2bcc92bccc328c3308af2308c2ec8c230bb30c9b26c8c2308c2ecbb32ccb)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_6_20 := E19Case5Ordered.W115.verify 6 20 codes115_6_20 (by decide +kernel)
 
 private def codes115_6_24 : List (Nat × Nat) := [
   (24,0x6b4af280a0280a328e726b5c9721ad6b5ad708ae2bcae2b8a0280a0280a0)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_6_24 := E19Case5Ordered.W115.verify 6 24 codes115_6_24 (by decide +kernel)
 
 private def codes115_9_0 : List (Nat × Nat) := [
@@ -80,24 +72,18 @@ private def codes115_9_0 : List (Nat × Nat) := [
   (28,0x97e5893a28936288de288a1e59623379628937a98a2278de28ea22889e64e71e5795ea)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_9_0 := E19Case5Ordered.W115.verify 9 0 codes115_9_0 (by decide +kernel)
 
 private def codes115_17_0 : List (Nat × Nat) := [
   (60,0x1ecf03c06f0c46f1e55767ded7b5ed55d9455d94651ed65194651947b5617b5ed7b55755d9f67d52548d21b0d21bce53c0d21b0d23484d1c84d1c8da394f01b06c3484d1bc71134eb3ac6f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_17_0 := E19Case5Ordered.W115.verify 17 0 codes115_17_0 (by decide +kernel)
 
 private def codes115_24_0 : List (Nat × Nat) := [
   (2,0x348d2)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked115_24_0 := E19Case5Ordered.W115.verify 24 0 codes115_24_0 (by decide +kernel)
 
 private def codes125_3_9 : List (Nat × Nat) := [
@@ -106,8 +92,6 @@ private def codes125_3_9 : List (Nat × Nat) := [
   (26,0x39e25e8088361be78943c250f091ec18bd8a6f0f61281c441b0dbd84a1e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_3_9 := E19Case5Ordered.W125.verify 3 9 codes125_3_9 (by decide +kernel)
 
 private def codes125_3_10 : List (Nat × Nat) := [
@@ -116,16 +100,12 @@ private def codes125_3_10 : List (Nat × Nat) := [
   (16,0xe8f34942f158ac68fb170d06a3c170f05e2e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_3_10 := E19Case5Ordered.W125.verify 3 10 codes125_3_10 (by decide +kernel)
 
 private def codes125_3_20 : List (Nat × Nat) := [
   (9,0x188c3954ac552b958aa55)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_3_20 := E19Case5Ordered.W125.verify 3 20 codes125_3_20 (by decide +kernel)
 
 private def codes125_5_0 : List (Nat × Nat) := [
@@ -146,8 +126,6 @@ private def codes125_5_0 : List (Nat × Nat) := [
   (28,0x374361a5decf60c060ebe5bac6ec4e2cdd89eae2fa8663762cb39a3074cbb00)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_5_0 := E19Case5Ordered.W125.verify 5 0 codes125_5_0 (by decide +kernel)
 
 private def codes125_10_0 : List (Nat × Nat) := [
@@ -156,24 +134,18 @@ private def codes125_10_0 : List (Nat × Nat) := [
   (58,0x377bb69eeda6d3f6fb7dbecdd7afd7eaf4fa1c3bd736ff7dbdde6e376d1ddb4da7b8dc34774d1dcee370db72dcdb7736fb6ae172b95cae171b85bedb6db6dbadb6c)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked125_10_0 := E19Case5Ordered.W125.verify 10 0 codes125_10_0 (by decide +kernel)
 
 private def codes205_17_0 : List (Nat × Nat) := [
   (10,0x65746365741965312c2c)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked205_17_0 := E19Case5Ordered.W205.verify 17 0 codes205_17_0 (by decide +kernel)
 
 private def codes205_24_0 : List (Nat × Nat) := [
   (1,0x92)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked205_24_0 := E19Case5Ordered.W205.verify 24 0 codes205_24_0 (by decide +kernel)
 
 private def codes215_5_0 : List (Nat × Nat) := [
@@ -184,38 +156,19 @@ private def codes215_5_0 : List (Nat × Nat) := [
   (23,0x41382a372abb2ab4b821b9b821bab92123b8b722412a2a)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked215_5_0 := E19Case5Ordered.W215.verify 5 0 codes215_5_0 (by decide +kernel)
 
 private def codes215_9_0 : List (Nat × Nat) := [
   (30,0x706f706fcac9c7c8c79b999b9a9998979696706e6d6e6f6e6d6d6d6d6e6d)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked215_9_0 := E19Case5Ordered.W215.verify 9 0 codes215_9_0 (by decide +kernel)
+end
+end
 
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H1_R1.H2 := by
   intro key hk
   rw [OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H1_R1.group2_eq] at hk
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checked115_3_3
-  · exact checked115_3_9
-  · exact checked115_5_5
-  · exact checked115_5_18
-  · exact checked115_6_20
-  · exact checked115_6_24
-  · exact checked115_9_0
-  · exact checked115_17_0
-  · exact checked115_24_0
-  · exact checked125_3_9
-  · exact checked125_3_10
-  · exact checked125_3_20
-  · exact checked125_5_0
-  · exact checked125_10_0
-  · exact checked205_17_0
-  · exact checked205_24_0
-  · exact checked215_5_0
-  · exact checked215_9_0
+  exacts [checked115_3_3, checked115_3_9, checked115_5_5, checked115_5_18, checked115_6_20, checked115_6_24, checked115_9_0, checked115_17_0, checked115_24_0, checked125_3_9, checked125_3_10, checked125_3_20, checked125_5_0, checked125_10_0, checked205_17_0, checked205_24_0, checked215_5_0, checked215_9_0]
