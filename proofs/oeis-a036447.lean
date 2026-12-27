@@ -80,25 +80,23 @@ end
 open Real in
 theorem OMA.solution : type_of% @OMA.S_oeis_a036447.main := by
   let c := log 10 * (1/2)
-  let e (n : ℕ) := 3 * log 10 / n
-  have b : ∀ᶠ n : ℕ in atTop, 0 < (a n : ℝ) ∧ c - e n ≤ log (a n) * (1/n) ∧ log (a n) * (1/n) ≤ c + e n := by
-    filter_upwards [eventually_ge_atTop 6] with n hn
-    obtain ⟨k, ⟨h1, h2⟩, h3, h4⟩ := B n hn
-    have p : (0:ℝ) < 10^(k+1) := by positivity
-    have q : (10:ℝ)^(k+1) ≤ a n := by exact_mod_cast h1
-    have r : (a n : ℝ) ≤ 10^(k+2) := by exact_mod_cast h2.le
-    have := Nat.mono_cast (α := ℝ) h3
-    have := Nat.mono_cast (α := ℝ) h4
-    have : (0:ℝ) < n := by positivity
-    have := log_le_log p q
-    have := log_le_log (p.trans_le q) r
-    have := log_pos (by norm_num : (1:ℝ) < 10)
-    simp only [log_pow] at *
-    refine ⟨p.trans_le q, ?_, ?_⟩ <;> dsimp [c, e] <;> field_simp <;> push_cast at * <;> nlinarith
-  have t : Tendsto e atTop (nhds 0) := tendsto_const_div_atTop_nhds_zero_nat _
-  have l := tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using tendsto_const_nhds.sub t)
-    (by simpa using tendsto_const_nhds.add t) (b.mono fun _ h => h.2.1) (b.mono fun _ h => h.2.2)
   rw [sqrt_eq_rpow, rpow_def_of_pos (by norm_num)]
+  have l : Tendsto (fun n : ℕ => log (a n) * (1/n)) atTop (nhds c) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (Eventually.of_forall fun n => norm_nonneg _)
+      ?_ (tendsto_const_div_atTop_nhds_zero_nat (3 * log 10))
+    filter_upwards [eventually_ge_atTop 6] with n hn
+    obtain ⟨k, ⟨h1,h2⟩,h3,h4⟩ := B n hn
+    rify at h1 h2 h3 h4
+    have p := log_le_log (by positivity) h1
+    have q := log_le_log (lt_of_lt_of_le (by positivity) h1) h2.le
+    rw [log_pow] at p q
+    have := log_pos (by norm_num : (1:ℝ) < 10)
+    rw [Real.norm_eq_abs, abs_le]
+    dsimp [c]
+    constructor <;> field_simp <;> push_cast at * <;> nlinarith
   refine ((continuous_exp.tendsto c).comp l).congr' ?_
-  filter_upwards [b] with n h
-  simp [rpow_def_of_pos h.1]
+  filter_upwards [eventually_ge_atTop 6] with n hn
+  obtain ⟨k, ⟨h,_⟩,_⟩ := B n hn
+  rify at h
+  simp [rpow_def_of_pos (lt_of_lt_of_le (by positivity) h)]

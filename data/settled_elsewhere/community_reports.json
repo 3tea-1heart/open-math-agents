@@ -9107,6 +9107,39 @@
     "eltociear",
     "mradon1337"
    ]
+  },
+  "mo-256498": {
+   "reason": "Community review (issue 202061): MO 256498 (https://mathoverflow.net/questions/256498) asks for a conceptual explanation of `f_{2n}(-1) = A_n`. Live MO comments (Richard Stanley) and Answer 1 already explain that Stembridge's `q = -1` phenomenon (`G = S_3`) equates `f_{2n}(-1)` to `|TSSCPP_{2n}|` and `|TSSCPP_{2n}| = |ASM_n|` is classical. `theorem main` only asserts the product formula for `orbitEnumerator m`, Stembridge's `q = -1` evaluation `(orbitEnumerator m).eval (-1) = Nat.card (SelfComplementary m)`, and cardinality equivalence `Nonempty (SelfComplementary (2 * n) ≃ AlternatingSignMatrix n)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-256498.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-256498.lean",
+   "source": "https://mathoverflow.net/questions/256498",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202061",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ]
+  },
+  "mo-291045": {
+   "reason": "Community review (issue 202078): In https://mathoverflow.net/questions/291045 , Emil Jeřábek's comment explicitly cites J. P. Jones (1982), \"Universal Diophantine Equation\" (J. Symbolic Logic 47, Theorem 4), to which the OP replied: \"@EmilJeřábek, thanks; that answers the question as stated.\" Jones (1982) Theorem 4 exhibits universal positive-integer Diophantine equations with `9` unknowns and with `58` unknowns of degree `4`, which via quadratic pairing of `(n, c)` directly yield the `2 + 9`-variable and `(2 + 58)`-variable, degree `≤ 8` Diophantine representations of `c = ∑_{d | n} d` formalized in `statements/mo-291045.lean`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291045.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291045.lean",
+   "source": "https://mathoverflow.net/questions/291045",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202078",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ]
+  },
+  "mo-514593": {
+   "reason": "Community review (issue 202140): The MathOverflow question https://mathoverflow.net/questions/514593 asks for literature references on local/geometric conditions forcing polynomial growth on vertex-transitive graphs. `statements/mo-514593.lean` explicitly cites the already-published theorems from Tessera and Tointon that it formalizes: [code] All three conjuncts restate published results in https://arxiv.org/abs/1908.06044 and https://arxiv.org/abs/2001.01467 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514593.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514593.lean",
+   "source": "https://mathoverflow.net/questions/514593",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202140",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "cenyejinxi",
+    "mradon1337"
+   ]
   }
  }
 }

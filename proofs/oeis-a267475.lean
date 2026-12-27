@@ -145,7 +145,7 @@ theorem rank_decomp {L : ℕ} (P : (Fin L → ℕ) → Prop) [DecidablePred P]
         exact ⟨by rw [h]; exact Nat.lt_succ_iff.mp (mem_range.mp hj), h⟩
     rw [hset, card_powersetCard, card_univ, Fintype.card_fin]
   · intro x _
-    simp only [hT, coe_filter, mem_univ, true_and, Set.mem_setOf_eq]
+    simp only [hT, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq]
     calc (univ.image x).card ≤ (univ : Finset (Fin L)).card := card_image_le
       _ = L := by simp
 
@@ -545,93 +545,21 @@ lemma a_poly (n : ℕ) : (a n : ℚ) = 1 + 6 * (n : ℚ) + (893 / 60) * (n : ℚ
   push_cast
   ring
 
-/-- Barker's g.f. -/
-theorem gf :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
-      X * (71 + 544 * X + 1862 * X ^ 2 + 1901 * X ^ 3 + 651 * X ^ 4 + 4 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
-  have v1 : (a 1 : ℚ) = 71 := by rw [a_poly]; norm_num
-  have v2 : (a 2 : ℚ) = 1112 := by rw [a_poly]; norm_num
-  have v3 : (a 3 : ℚ) = 8770 := by rw [a_poly]; norm_num
-  have v4 : (a 4 : ℚ) = 44901 := by rw [a_poly]; norm_num
-  have v5 : (a 5 : ℚ) = 171601 := by rw [a_poly]; norm_num
-  have v6 : (a 6 : ℚ) = 532840 := by rw [a_poly]; norm_num
-  have v7 : (a 7 : ℚ) = 1418740 := by rw [a_poly]; norm_num
-  have v8 : (a 8 : ℚ) = 3357537 := by rw [a_poly]; norm_num
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 8 = A - C (8 : ℚ) * (A * X ^ 1) + C (28 : ℚ) * (A * X ^ 2) - C (56 : ℚ) * (A * X ^ 3) + C (70 : ℚ) * (A * X ^ 4) - C (56 : ℚ) * (A * X ^ 5) + C (28 : ℚ) * (A * X ^ 6) - C (8 : ℚ) * (A * X ^ 7) + A * X ^ 8 := by
-    simp only [map_ofNat]
+-- Barker's g.f.
+set_option maxHeartbeats 1200000 in
+theorem conjecture : type_of% @main := by
+  have h := a_poly
+  generalize a = f at h ⊢
+  constructor
+  ·
+    rw [show ((1-X)^8 : ℚ⟦X⟧) = 1 - 8*X + 28*X^2 - 56*X^3 + 70*X^4 - 56*X^5 + 28*X^6 - 8*X^7 + X^8 by ring]
+    ext (_|_|_|_|_|_|_|_|_|m) <;>
+      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat C] <;>
+        simp [h] <;> ring
+  · rintro (_|_|_|_|_|_|_|_|_|m) hn <;> try omega
+    qify
+    simp [Nat.add_assoc,h]
     ring
-  have e2 : (X * (71 + 544 * X + 1862 * X ^ 2 + 1901 * X ^ 3 + 651 * X ^ 4 + 4 * X ^ 5 + 8 * X ^ 6 - X ^ 7) : ℚ⟦X⟧) = X ^ 1 * C (71 : ℚ) + X ^ 2 * C (544 : ℚ) + X ^ 3 * C (1862 : ℚ) + X ^ 4 * C (1901 : ℚ) + X ^ 5 * C (651 : ℚ) + X ^ 6 * C (4 : ℚ) + X ^ 7 * C (8 : ℚ) - X ^ 8 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
-    coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | m
-  · simp
-  · simp [v1] <;> norm_num
-  · simp [v1, v2] <;> norm_num
-  · simp [v1, v2, v3] <;> norm_num
-  · simp [v1, v2, v3, v4] <;> norm_num
-  · simp [v1, v2, v3, v4, v5] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6, v7] <;> norm_num
-  · simp [v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
-  · simp only [show ¬ (m + 9 = 0) by omega,
-      show 1 ≤ m + 9 by omega,
-      show m + 9 - 1 = m + 8 by omega,
-      show ¬ (m + 8 = 0) by omega,
-      show 2 ≤ m + 9 by omega,
-      show m + 9 - 2 = m + 7 by omega,
-      show ¬ (m + 7 = 0) by omega,
-      show 3 ≤ m + 9 by omega,
-      show m + 9 - 3 = m + 6 by omega,
-      show ¬ (m + 6 = 0) by omega,
-      show 4 ≤ m + 9 by omega,
-      show m + 9 - 4 = m + 5 by omega,
-      show ¬ (m + 5 = 0) by omega,
-      show 5 ≤ m + 9 by omega,
-      show m + 9 - 5 = m + 4 by omega,
-      show ¬ (m + 4 = 0) by omega,
-      show 6 ≤ m + 9 by omega,
-      show m + 9 - 6 = m + 3 by omega,
-      show ¬ (m + 3 = 0) by omega,
-      show 7 ≤ m + 9 by omega,
-      show m + 9 - 7 = m + 2 by omega,
-      show ¬ (m + 2 = 0) by omega,
-      show 8 ≤ m + 9 by omega,
-      show m + 9 - 8 = m + 1 by omega,
-      show ¬ (m + 1 = 0) by omega,
-      show ¬ (m + 9 = 1) by omega,
-      show ¬ (m + 9 = 2) by omega,
-      show ¬ (m + 9 = 3) by omega,
-      show ¬ (m + 9 = 4) by omega,
-      show ¬ (m + 9 = 5) by omega,
-      show ¬ (m + 9 = 6) by omega,
-      show ¬ (m + 9 = 7) by omega,
-      show ¬ (m + 9 = 8) by omega, if_true, if_false]
-    rw [a_poly (m + 9), a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
-    ring
-
-/-- Barker's recurrence. -/
-theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  rw [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega, show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega, show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega]
-  have h : (a (m + 9) : ℚ) = 8 * a (m + 8) - 28 * a (m + 7) + 56 * a (m + 6) - 70 * a (m + 5) + 56 * a (m + 4) - 28 * a (m + 3) + 8 * a (m + 2) - a (m + 1) := by
-    rw [a_poly (m + 9), a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
-    ring
-  exact_mod_cast h
-
-/-- Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
-      X * (71 + 544 * X + 1862 * X ^ 2 + 1901 * X ^ 3 + 651 * X ^ 4 + 4 * X ^ 5 + 8 * X ^ 6 - X ^ 7) ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a267475
 
