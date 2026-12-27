@@ -1,3005 +1,3763 @@
 import OMAReductions.R_wp_hodge_conjecture_R3_H2_R1
-import Mathlib.Topology.UniformSpace.Compact
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Complex.Liouville
-import Mathlib.LinearAlgebra.Dimension.Finrank
 
-/-
-# Proof of `wp-hodge-conjecture.R3.H2.R1.H1`
+-- Step wp-hodge-conjecture.R3.H2.R1.H1
+-- Credit: @William7743
+/-!
+# Finite rank of the image of supported cycles in a chain quotient
 
-Proves finite dimensionality over `ℚ` of the image of smooth rational `2k`-cycles on a
-smooth projective variety `X ⊆ HSpace n` modulo small-support cycles and boundaries.
+For each degree choose a single finite net in X. After sufficiently many
+subdivisions, rounding all vertices into that net and retracting into X
+gives a representative drawn from one fixed list of simplex templates.
+Both the subdivision correction and the prism are supported in X.
+A quotient that kills the individual simplex boundaries kills these
+corrections by linearity. It suffices to span by the images of the templates,
+which need not themselves be cycles. This argument even works for arbitrary
+continuous cycles and arbitrary additional relations.
 
-## Proof outline
-1. **Barycentric subdivision** (`two_set_subdivision`, reused from merged
-   `proofs/wp-hodge-conjecture.R2.H3.R3.H2.lean` by `@scipher888`): Hatcher Prop. 2.21
-   for rational singular cycles on `Y ⊆ U ∪ V` with `U, V` open, plus `boundary_boundary`.
-2. **Mayer–Vietoris finite-dimensionality** (`finite_homology_iUnion_convex`):
-   - Straight-line cone homotopy gives `Module.Finite ℚ (Homology q U)` for every convex `U`.
-   - Two-set subdivision gives an exact surjection/kernel pair yielding
-     `Module.Finite ℚ (Homology q (U ∪ V))` from `U`, `V`, and `U ∩ V`.
-   - Induction on `m` proves `Module.Finite ℚ (Homology q (⋃ i : Fin m, U i))` for any finite
-     family of open convex sets `U i`.
-3. **Compactness and nearest-point tubular retraction** (`exists_open_retract_of_smoothProj`):
-   - `ProjAlg n X` yields `IsCompact X` as the continuous image of the unit-sphere zero locus.
-   - Via the Euclidean equivalence `HSpace n ≃L[ℝ] EuclideanSpace ℝ (Fin (n+1) × Fin (n+1) × Bool)`
-     and 1-variable Cauchy derivative bounds (`Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`),
-     each holomorphic chart `φ = euc ∘ projPt ∘ g` has locally Lipschitz derivative, giving a
-     local quadratic normal bound `dist(y₂ - y₁, T_{y₁} X') ≤ C_x ‖y₂ - y₁‖²`.
-   - Compactness upgrades this to a uniform `C > 0` across `X'`, making the nearest point
-     `r'(z) ∈ X'` unique and continuous on the open tube `W' = {z | dist(z, X') < 1 / (2 C)}`.
-4. **Conclusion**: Cover compact `X ⊆ W` by finitely many open convex preimages of Euclidean
-   balls inside `W`; their union `U` has finite-dimensional `Homology (2*k) U`, the retraction
-   `r : U → X` surjects `Homology (2*k) U` onto `Homology (2*k) X`, and `range (B.mkQ ∘ Z.subtype)`
-   is a submodule of a quotient of `Homology (2*k) X`, hence `Module.Finite ℚ`.
+Statement by @Hennyrick. R3 by @zxcipo753. The specific step is due to @Falcury.
+Projector lemmas adapted from @AnilAlapati and @matthewalbert-tech.
+The W863 retraction, subdivision, vertex rounding and prism lemmas are
+adapted from @tharunekam's merged R2.H2. This file includes the relevant
+proofs and uses no imports from another proof.
 -/
 
-namespace OMA.P_wp_hodge_conjecture_R3_H2_R1_H1
-
-open OMA.S_wp_hodge_conjecture OMA.R_wp_hodge_conjecture_R3 OMA.R_wp_hodge_conjecture_R3_H2_R1
-open scoped BigOperators RealInnerProductSpace
-
-noncomputable section
-
-private def pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) : Chain k A →ₗ[ℚ] Chain k B :=
-  Finsupp.linearCombination ℚ (fun s : Simplex k A => Finsupp.single (f.comp s) (1 : ℚ))
-
-private lemma pushChain_single {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) (s : Simplex k A) (q : ℚ) :
-    pushChain f (Finsupp.single s q) = Finsupp.single (f.comp s) q := by
-  simp [pushChain]
-
-private lemma pushChain_comp {k : ℕ} {A B C_ : Type*}
-    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C_]
-    (f : C(B, C_)) (g : C(A, B)) (c : Chain k A) :
-    pushChain f (pushChain g c) = pushChain (f.comp g) c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [pushChain_single, pushChain_single, pushChain_single]
-    rfl
-
-private lemma pushChain_id {k : ℕ} {A : Type*} [TopologicalSpace A] (c : Chain k A) :
-    pushChain (ContinuousMap.id A) c = c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [pushChain_single]
-    rfl
-
-private lemma boundary_single {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (s : Simplex (k + 1) E) (q : ℚ) :
-    boundary k (Finsupp.single s q) =
-      q • ∑ i : Fin (k + 2), Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val) := by
-  simp [boundary]
-
-private lemma boundary_pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) (c : Chain (k + 1) A) :
-    boundary k (pushChain f c) = pushChain f (boundary k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [pushChain_single, boundary_single, boundary_single, map_smul, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [pushChain_single]
-    rfl
-
-private lemma chainIn_zero {k : ℕ} {E : Type*} [TopologicalSpace E] (X : Set E) :
-    ChainIn X (0 : Chain k E) := by
-  intro s hs; exact absurd rfl hs
-
-private lemma chainIn_add {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c₁ c₂ : Chain k E} (h₁ : ChainIn X c₁) (h₂ : ChainIn X c₂) :
-    ChainIn X (c₁ + c₂) := by
-  intro s hs t
-  have : c₁ s ≠ 0 ∨ c₂ s ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hs (by simp [h.1, h.2])
-  rcases this with h | h
-  · exact h₁ s h t
-  · exact h₂ s h t
-
-private lemma chainIn_smul {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c : Chain k E} (q : ℚ) (hc : ChainIn X c) :
-    ChainIn X (q • c) := by
-  intro s hs t
-  have : c s ≠ 0 := by
-    intro h0; exact hs (by simp [h0])
-  exact hc s this t
-
-private lemma chainIn_sum {k : ℕ} {E ι : Type*} [TopologicalSpace E] {X : Set E}
-    (S : Finset ι) (f : ι → Chain k E) (hf : ∀ i ∈ S, ChainIn X (f i)) :
-    ChainIn X (∑ i ∈ S, f i) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simpa using chainIn_zero X
-  | @insert a s has ih =>
-    rw [Finset.sum_insert has]
-    exact chainIn_add (hf a (Finset.mem_insert_self a s))
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
-
-private lemma chainIn_single {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    (s : Simplex k E) (q : ℚ) (hs : ∀ t, s t ∈ X) :
-    ChainIn X (Finsupp.single s q) := by
-  intro σ hσ t
-  by_cases hEq : σ = s
-  · subst hEq; exact hs t
-  · exact absurd (Finsupp.single_eq_of_ne hEq) hσ
-
-private lemma chainIn_pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    {X : Set A} {Y : Set B} {f : C(A, B)} (hf : ∀ x ∈ X, f x ∈ Y)
-    {c : Chain k A} (hc : ChainIn X c) :
-    ChainIn Y (pushChain f c) := by
-  have hsum : pushChain f c = ∑ s ∈ c.support, Finsupp.single (f.comp s) (c s) := by
-    rw [pushChain, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    simp
-  rw [hsum]
-  refine chainIn_sum c.support _ fun s hs => ?_
-  have hs0 : c s ≠ 0 := Finsupp.mem_support_iff.mp hs
-  exact chainIn_single (f.comp s) (c s) fun t => hf (s t) (hc s hs0 t)
-
-private lemma chainIn_univ {k : ℕ} {A : Type*} [TopologicalSpace A] (c : Chain k A) :
-    ChainIn Set.univ c := fun _ _ _ => trivial
-
-/-! ### Part 2: Affine simplices and affine chains inside `BarySimplex m` -/
-
-private def stdVert (m : ℕ) (j : Fin (m + 1)) : BarySimplex m :=
-  ⟨fun r => if r = j then (1 : ℝ) else 0, by
-    refine ⟨fun r => by dsimp only; split_ifs <;> norm_num, ?_⟩
-    simp⟩
-
-private def affSimplex {k m : ℕ} (v : Fin (k + 1) → BarySimplex m) :
-    Simplex k (BarySimplex m) where
-  toFun t :=
-    ⟨fun r => ∑ i : Fin (k + 1), t.val i * (v i).val r, by
-      refine ⟨fun r => Finset.sum_nonneg fun i _ => mul_nonneg (t.property.1 i) ((v i).property.1 r), ?_⟩
-      calc (∑ r : Fin (m + 1), ∑ i : Fin (k + 1), t.val i * (v i).val r)
-          = ∑ i : Fin (k + 1), ∑ r : Fin (m + 1), t.val i * (v i).val r := Finset.sum_comm
-        _ = ∑ i : Fin (k + 1), t.val i * ∑ r : Fin (m + 1), (v i).val r :=
-            Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
-        _ = ∑ i : Fin (k + 1), t.val i := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [(v i).property.2, mul_one]
-        _ = 1 := t.property.2⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    refine continuous_pi fun r => ?_
-    refine continuous_finsetSum Finset.univ fun i _ => ?_
-    exact ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
-
-private lemma affSimplex_apply {k m : ℕ} (v : Fin (k + 1) → BarySimplex m)
-    (t : BarySimplex k) (r : Fin (m + 1)) :
-    (affSimplex v t).val r = ∑ i : Fin (k + 1), t.val i * (v i).val r := rfl
-
-private lemma affSimplex_stdVert_apply {k m : ℕ} (v : Fin (k + 1) → BarySimplex m)
-    (a : Fin (k + 1)) : affSimplex v (stdVert k a) = v a := by
-  ext r
-  change ∑ i : Fin (k + 1), (if i = a then (1 : ℝ) else 0) * (v i).val r = (v a).val r
-  simp
-
-private lemma affSimplex_stdVert (m : ℕ) :
-    affSimplex (stdVert m) = ContinuousMap.id (BarySimplex m) := by
-  ext t r
-  change ∑ i : Fin (m + 1), t.val i * (if r = i then (1 : ℝ) else 0) = t.val r
-  simp
-
-private lemma affSimplex_comp {k l m : ℕ}
-    (v : Fin (l + 1) → BarySimplex m) (w : Fin (k + 1) → BarySimplex l) :
-    (affSimplex v).comp (affSimplex w) = affSimplex (fun i => affSimplex v (w i)) := by
-  ext t r
-  change (∑ j : Fin (l + 1), (∑ i : Fin (k + 1), t.val i * (w i).val j) * (v j).val r) =
-    ∑ i : Fin (k + 1), t.val i * ∑ j : Fin (l + 1), (w i).val j * (v j).val r
-  calc (∑ j : Fin (l + 1), (∑ i : Fin (k + 1), t.val i * (w i).val j) * (v j).val r)
-      = ∑ j : Fin (l + 1), ∑ i : Fin (k + 1), t.val i * (w i).val j * (v j).val r :=
-        Finset.sum_congr rfl fun j _ => Finset.sum_mul _ _ _
-    _ = ∑ i : Fin (k + 1), ∑ j : Fin (l + 1), t.val i * ((w i).val j * (v j).val r) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_assoc _ _ _
-    _ = ∑ i : Fin (k + 1), t.val i * ∑ j : Fin (l + 1), (w i).val j * (v j).val r :=
-        Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
-
-private lemma stdSimplex_map_eq_affSimplex {k : ℕ} (i : Fin (k + 2)) :
-    (⟨_root_.stdSimplex.map i.succAbove, _root_.stdSimplex.continuous_map i.succAbove⟩ :
-      Simplex k (BarySimplex (k + 1))) =
-    affSimplex (stdVert (k + 1) ∘ i.succAbove) := by
-  ext t r
-  change (Finsupp.mapDomain i.succAbove (Finsupp.equivFunOnFinite.symm t.val)) r =
-    ∑ a : Fin (k + 1), t.val a * if r = i.succAbove a then (1 : ℝ) else 0
-  by_cases hr : ∃ a : Fin (k + 1), i.succAbove a = r
-  · rcases hr with ⟨a₀, rfl⟩
-    rw [Finsupp.mapDomain_apply (Fin.succAbove_right_injective)]
-    change t.val a₀ = ∑ a : Fin (k + 1), t.val a * if i.succAbove a₀ = i.succAbove a then (1 : ℝ) else 0
-    have hsum : (∑ a : Fin (k + 1), t.val a * if i.succAbove a₀ = i.succAbove a then (1 : ℝ) else 0) =
-        ∑ a : Fin (k + 1), if a = a₀ then t.val a else 0 := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      by_cases h : a = a₀
-      · subst h; simp
-      · have hne : i.succAbove a₀ ≠ i.succAbove a := fun heq =>
-          h (Fin.succAbove_right_injective heq).symm
-        simp [h, hne]
-    rw [hsum]; simp
-  · rw [Finsupp.mapDomain_of_notMem_range _ _ hr]
-    symm
-    refine Finset.sum_eq_zero fun a _ => ?_
-    have hne : r ≠ i.succAbove a := fun h => hr ⟨a, h.symm⟩
-    simp [hne]
-
-private lemma simplexFace_affSimplex {k m : ℕ}
-    (v : Fin (k + 2) → BarySimplex m) (i : Fin (k + 2)) :
-    simplexFace (affSimplex v) i = affSimplex (v ∘ i.succAbove) := by
-  unfold simplexFace
-  rw [stdSimplex_map_eq_affSimplex, affSimplex_comp]
-  congr 1
-  funext a
-  exact affSimplex_stdVert_apply v (i.succAbove a)
-
-private def bary {k m : ℕ} (v : Fin (k + 1) → BarySimplex m) : BarySimplex m :=
-  ⟨fun r => (1 / ((k : ℝ) + 1)) * ∑ i : Fin (k + 1), (v i).val r, by
-    refine ⟨fun r => mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ => (v i).property.1 r), ?_⟩
-    rw [← Finset.mul_sum, Finset.sum_comm]
-    have hsum : (∑ i : Fin (k + 1), ∑ r : Fin (m + 1), (v i).val r) = (k : ℝ) + 1 := by
-      calc (∑ i : Fin (k + 1), ∑ r : Fin (m + 1), (v i).val r)
-          = ∑ _i : Fin (k + 1), (1 : ℝ) := Finset.sum_congr rfl fun i _ => (v i).property.2
-        _ = (k : ℝ) + 1 := by simp
-    rw [hsum]
-    have hpos : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp⟩
-
-private lemma affSimplex_bary {k l m : ℕ}
-    (v : Fin (l + 1) → BarySimplex m) (w : Fin (k + 1) → BarySimplex l) :
-    affSimplex v (bary w) = bary (fun i => affSimplex v (w i)) := by
-  ext r
-  simp only [affSimplex_apply, bary]
-  calc (∑ j : Fin (l + 1), ((1 / ((k : ℝ) + 1)) * ∑ i : Fin (k + 1), (w i).val j) * (v j).val r)
-      = ∑ j : Fin (l + 1), (1 / ((k : ℝ) + 1)) * ∑ i : Fin (k + 1), (w i).val j * (v j).val r := by
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [mul_assoc, Finset.sum_mul]
-    _ = (1 / ((k : ℝ) + 1)) * ∑ j : Fin (l + 1), ∑ i : Fin (k + 1), (w i).val j * (v j).val r :=
-        (Finset.mul_sum _ _ _).symm
-    _ = (1 / ((k : ℝ) + 1)) * ∑ i : Fin (k + 1), ∑ j : Fin (l + 1), (w i).val j * (v j).val r := by
-        rw [Finset.sum_comm]
-
-/-! ### Part 3: Affine chains, cone operator, and `∂² = 0` -/
-
-private abbrev AffChain (k m : ℕ) := (Fin (k + 1) → BarySimplex m) →₀ ℚ
-
-private def evalAff {k m : ℕ} : AffChain k m →ₗ[ℚ] Chain k (BarySimplex m) :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (affSimplex v) (1 : ℚ))
-
-private lemma evalAff_single {k m : ℕ} (v : Fin (k + 1) → BarySimplex m) (q : ℚ) :
-    evalAff (Finsupp.single v q) = Finsupp.single (affSimplex v) q := by
-  simp [evalAff]
-
-private def affBoundary (k m : ℕ) : AffChain (k + 1) m →ₗ[ℚ] AffChain k m :=
-  Finsupp.linearCombination ℚ (fun v =>
-    ∑ i : Fin (k + 2), Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val))
-
-private lemma affBoundary_single {k m : ℕ} (v : Fin (k + 2) → BarySimplex m) (q : ℚ) :
-    affBoundary k m (Finsupp.single v q) =
-      q • ∑ i : Fin (k + 2), Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val) := by
-  simp [affBoundary]
-
-private lemma evalAff_affBoundary {k m : ℕ} (c : AffChain (k + 1) m) :
-    evalAff (affBoundary k m c) = boundary k (evalAff c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single v q =>
-    rw [affBoundary_single, evalAff_single, boundary_single, map_smul, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [evalAff_single, simplexFace_affSimplex]
-
-private def affCone {k m : ℕ} (p : BarySimplex m) : AffChain k m →ₗ[ℚ] AffChain (k + 1) m :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (Fin.cons p v) (1 : ℚ))
-
-private lemma affCone_single {k m : ℕ} (p : BarySimplex m)
-    (v : Fin (k + 1) → BarySimplex m) (q : ℚ) :
-    affCone p (Finsupp.single v q) = Finsupp.single (Fin.cons p v) q := by
-  simp [affCone]
-
-private def aug {m : ℕ} : AffChain 0 m →ₗ[ℚ] ℚ :=
-  Finsupp.linearCombination ℚ (fun _ => (1 : ℚ))
-
-private lemma aug_single {m : ℕ} (v : Fin 1 → BarySimplex m) (q : ℚ) :
-    aug (Finsupp.single v q) = q := by
-  simp [aug]
-
-private lemma affBoundary_affCone_zero {m : ℕ} (p : BarySimplex m) (c : AffChain 0 m) :
-    affBoundary 0 m (affCone p c) = c - aug c • Finsupp.single (fun _ => p) (1 : ℚ) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy, add_smul]
-    abel
-  | single v q =>
-    rw [affCone_single, affBoundary_single, aug_single, Fin.sum_univ_two]
-    have h0 : Fin.cons p v ∘ (0 : Fin 2).succAbove = v := by
-      funext a; fin_cases a; rfl
-    have h1 : Fin.cons p v ∘ (1 : Fin 2).succAbove = fun _ => p := by
-      funext a; fin_cases a; rfl
-    rw [h0, h1]
-    simp only [Fin.val_zero, pow_zero, Fin.val_one, pow_one, smul_add, Finsupp.smul_single,
-      sub_eq_add_neg]
-    simp
-
-private lemma affBoundary_affCone_succ {k m : ℕ} (p : BarySimplex m) (c : AffChain (k + 1) m) :
-    affBoundary (k + 1) m (affCone p c) = c - affCone p (affBoundary k m c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | single v q =>
-    rw [affCone_single, affBoundary_single, affBoundary_single, Fin.sum_univ_succ]
-    have h0 : Fin.cons p v ∘ (0 : Fin (k + 3)).succAbove = v := by
-      funext a; simp
-    have hsucc : ∀ i : Fin (k + 2),
-        Fin.cons p v ∘ i.succ.succAbove = Fin.cons p (v ∘ i.succAbove) := by
-      intro i
-      funext a
-      cases a using Fin.cases with
-      | zero => simp [Fin.succAbove]
-      | succ b =>
-        simp only [Function.comp_apply, Fin.cons_succ]
-        have hidx : i.succ.succAbove b.succ = (i.succAbove b).succ := by
-          ext
-          simp only [Fin.succAbove]
-          split_ifs with h1 h2 h2 <;> (simp_all [Fin.lt_def, Fin.castSucc]; try omega)
-        rw [hidx, Fin.cons_succ]
-    rw [h0, Fin.val_zero, pow_zero, smul_add, Finsupp.smul_single, smul_eq_mul, mul_one,
-      map_smul, map_sum, sub_eq_add_neg, ← smul_neg]
-    congr 1
-    rw [← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hsucc i, affCone_single, Fin.val_succ, pow_succ, mul_neg_one, ← Finsupp.single_neg]
-
-private lemma succAbove_comp_swap {k : ℕ} {i : Fin (k + 3)} {r : Fin (k + 2)}
-    (hir : i.val ≤ r.val) :
-    r.succ.succAbove ∘ (⟨i.val, by omega⟩ : Fin (k + 2)).succAbove =
-      i.succAbove ∘ r.succAbove := by
-  funext x
-  simp only [Function.comp_apply, Fin.succAbove]
-  ext
-  split_ifs with h1 h2 h3 h4 h5 h6 h7 <;> simp_all [Fin.lt_def, Fin.castSucc] <;> omega
-
-private lemma double_face_cancel {k : ℕ} {α : Type*} {M : Type*} [AddCommGroup M] [Module ℚ M]
-    (g : (Fin (k + 1) → α) → M) (v : Fin (k + 3) → α) :
-    (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) •
-      ∑ r : Fin (k + 2), ((-1 : ℚ) ^ r.val) • g (v ∘ i.succAbove ∘ r.succAbove)) = 0 := by
-  classical
-  have hprod : (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) •
-      ∑ r : Fin (k + 2), ((-1 : ℚ) ^ r.val) • g (v ∘ i.succAbove ∘ r.succAbove)) =
-      ∑ p : Fin (k + 3) × Fin (k + 2),
-        ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove) := by
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [smul_smul, ← pow_add]
-  rw [hprod]
-  let P := Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => p.1.val ≤ p.2.val)
-  let Q_ := Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => ¬ p.1.val ≤ p.2.val)
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p : Fin (k + 3) × Fin (k + 2) => p.1.val ≤ p.2.val)]
-  change (∑ p ∈ P, _) + (∑ p ∈ Q_, _) = 0
-  suffices hneg : (∑ p ∈ Q_, ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) =
-      -(∑ p ∈ P, ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) by
-    rw [hneg, add_neg_cancel]
-  rw [← Finset.sum_neg_distrib]
-  symm
-  refine Finset.sum_bij (fun p hp => (p.2.succ, (⟨p.1.val, by
-    have hle := (Finset.mem_filter.mp hp).2; omega⟩ : Fin (k + 2)))) ?_ ?_ ?_ ?_
-  · intro p hp
-    simp only [P, Q_, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    dsimp; omega
-  · intro p₁ hp₁ p₂ hp₂ heq
-    have h1 := congrArg Prod.fst heq
-    have h2 := congrArg (fun x => x.2.val) heq
-    dsimp at h1 h2
-    exact Prod.ext (Fin.ext h2) (Fin.succ_inj.mp h1)
-  · intro q hq
-    simp only [Q_, Finset.mem_filter, Finset.mem_univ, true_and] at hq
-    have hgt : q.2.val < q.1.val := not_le.mp hq
-    let p : Fin (k + 3) × Fin (k + 2) :=
-      (⟨q.2.val, by omega⟩, ⟨q.1.val - 1, by omega⟩)
-    refine ⟨p, ?_, ?_⟩
-    · simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, p]; omega
-    · apply Prod.ext
-      · apply Fin.ext; dsimp [p]; omega
-      · apply Fin.ext; dsimp [p]
-  · intro p hp
-    have hle : p.1.val ≤ p.2.val := (Finset.mem_filter.mp hp).2
-    have hcomp : p.2.succ.succAbove ∘ (⟨p.1.val, by omega⟩ : Fin (k + 2)).succAbove =
-        p.1.succAbove ∘ p.2.succAbove := succAbove_comp_swap hle
-    have hfun : v ∘ p.2.succ.succAbove ∘ (⟨p.1.val, by omega⟩ : Fin (k + 2)).succAbove =
-        v ∘ p.1.succAbove ∘ p.2.succAbove := by
-      funext x; exact congrArg v (congrFun hcomp x)
-    rw [hfun]
-    have hpow : (-1 : ℚ) ^ (p.2.succ.val + p.1.val) = -((-1 : ℚ) ^ (p.1.val + p.2.val)) := by
-      rw [Fin.val_succ, show p.2.val + 1 + p.1.val = (p.1.val + p.2.val) + 1 by omega,
-        pow_succ, mul_neg_one]
-    change -((-1 : ℚ) ^ (p.1.val + p.2.val) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) =
-      ((-1 : ℚ) ^ (p.2.succ.val + p.1.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)
-    rw [hpow, neg_smul]
-
-private def affMap {k m m' : ℕ} (f : BarySimplex m → BarySimplex m') :
-    AffChain k m →ₗ[ℚ] AffChain k m' :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (f ∘ v) (1 : ℚ))
-
-private lemma affMap_single {k m m' : ℕ} (f : BarySimplex m → BarySimplex m')
-    (v : Fin (k + 1) → BarySimplex m) (q : ℚ) :
-    affMap f (Finsupp.single v q) = Finsupp.single (f ∘ v) q := by
-  simp [affMap]
-
-private lemma evalAff_affMap {k l m : ℕ}
-    (v : Fin (l + 1) → BarySimplex m) (c : AffChain k l) :
-    evalAff (affMap (affSimplex v) c) = pushChain (affSimplex v) (evalAff c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w q =>
-    rw [affMap_single, evalAff_single, evalAff_single, pushChain_single, affSimplex_comp]
-    rfl
-
-private lemma affMap_affCone {k m m' : ℕ} (f : BarySimplex m → BarySimplex m')
-    (p : BarySimplex m) (c : AffChain k m) :
-    affMap f (affCone p c) = affCone (f p) (affMap f c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w q =>
-    rw [affCone_single, affMap_single, affMap_single, affCone_single]
-    congr 1
-    funext a
-    cases a using Fin.cases <;> simp
-
-/-! ### Part 4: Universal barycentric subdivision `subdiv` and chain homotopy `homotop` -/
-
-private def subdiv : (k : ℕ) → {m : ℕ} → (Fin (k + 1) → BarySimplex m) → AffChain k m
-  | 0, _, v => Finsupp.single v 1
-  | k + 1, _, v =>
-    affCone (bary v) (∑ i : Fin (k + 2), ((-1 : ℚ) ^ i.val) • subdiv k (v ∘ i.succAbove))
-
-private def homotop : (k : ℕ) → {m : ℕ} → (Fin (k + 1) → BarySimplex m) → AffChain (k + 1) m
-  | 0, _, _ => 0
-  | k + 1, _, v =>
-    affCone (bary v) (Finsupp.single v 1 - subdiv (k + 1) v -
-      ∑ i : Fin (k + 2), ((-1 : ℚ) ^ i.val) • homotop k (v ∘ i.succAbove))
-
-private lemma affMap_subdiv {l m : ℕ} (f : Fin (l + 1) → BarySimplex m) :
-    ∀ (k : ℕ) (w : Fin (k + 1) → BarySimplex l),
-      affMap (affSimplex f) (subdiv k w) = subdiv k (affSimplex f ∘ w)
-  | 0, w => by simp [subdiv, affMap_single]
-  | k + 1, w => by
-    rw [subdiv, subdiv, affMap_affCone, affSimplex_bary, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, affMap_subdiv f k (w ∘ i.succAbove)]
-    rfl
-
-private lemma affMap_homotop {l m : ℕ} (f : Fin (l + 1) → BarySimplex m) :
-    ∀ (k : ℕ) (w : Fin (k + 1) → BarySimplex l),
-      affMap (affSimplex f) (homotop k w) = homotop k (affSimplex f ∘ w)
-  | 0, w => by simp [homotop]
-  | k + 1, w => by
-    rw [homotop, homotop, affMap_affCone, affSimplex_bary]
-    congr 1
-    rw [map_sub, map_sub, affMap_single, affMap_subdiv, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, affMap_homotop f k (w ∘ i.succAbove)]
-    rfl
-
-private lemma affBoundary_subdiv :
-    ∀ (k m : ℕ) (v : Fin (k + 2) → BarySimplex m),
-      affBoundary k m (subdiv (k + 1) v) =
-        ∑ i : Fin (k + 2), ((-1 : ℚ) ^ i.val) • subdiv k (v ∘ i.succAbove)
-  | 0, m, v => by
-    rw [subdiv, affBoundary_affCone_zero]
-    have haug : aug (∑ i : Fin 2, ((-1 : ℚ) ^ i.val) • subdiv 0 (v ∘ i.succAbove)) = 0 := by
-      simp only [subdiv]
-      rw [Fin.sum_univ_two, map_add, map_smul, map_smul, aug_single, aug_single]
-      norm_num
-    rw [haug, zero_smul, sub_zero]
-  | k + 1, m, v => by
-    rw [subdiv, affBoundary_affCone_succ]
-    have hzero : affBoundary k m
-        (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) • subdiv (k + 1) (v ∘ i.succAbove)) = 0 := by
-      rw [map_sum]
-      have hterm : ∀ i : Fin (k + 3),
-          affBoundary k m (((-1 : ℚ) ^ i.val) • subdiv (k + 1) (v ∘ i.succAbove)) =
-          ((-1 : ℚ) ^ i.val) • ∑ r : Fin (k + 2),
-            ((-1 : ℚ) ^ r.val) • subdiv k (v ∘ i.succAbove ∘ r.succAbove) := by
-        intro i
-        rw [map_smul, affBoundary_subdiv k m (v ∘ i.succAbove)]
-        rfl
-      simp_rw [hterm]
-      exact double_face_cancel (fun w => subdiv k w) v
-    rw [hzero, map_zero, sub_zero]
-
-private lemma affBoundary_homotop_zero (m : ℕ) (v : Fin 1 → BarySimplex m) :
-    affBoundary 0 m (homotop 0 v) = Finsupp.single v 1 - subdiv 0 v := by
-  simp [homotop, subdiv]
-
-private lemma affBoundary_homotop_succ :
-    ∀ (k m : ℕ) (v : Fin (k + 2) → BarySimplex m),
-      affBoundary (k + 1) m (homotop (k + 1) v) =
-        Finsupp.single v 1 - subdiv (k + 1) v -
-          ∑ i : Fin (k + 2), ((-1 : ℚ) ^ i.val) • homotop k (v ∘ i.succAbove)
-  | 0, m, v => by
-    rw [homotop, affBoundary_affCone_succ]
-    have h0 : affBoundary 0 m (Finsupp.single v 1 - subdiv 1 v -
-        ∑ i : Fin 2, ((-1 : ℚ) ^ i.val) • homotop 0 (v ∘ i.succAbove)) = 0 := by
-      simp only [homotop, smul_zero, Finset.sum_const_zero, sub_zero, map_sub,
-        affBoundary_single, affBoundary_subdiv, one_smul]
-      have heq : (∑ i : Fin 2, Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val)) =
-          ∑ i : Fin 2, ((-1 : ℚ) ^ i.val) • subdiv 0 (v ∘ i.succAbove) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp [subdiv]
-      rw [heq, sub_self]
-    rw [h0, map_zero, sub_zero]
-  | k + 1, m, v => by
-    rw [homotop, affBoundary_affCone_succ]
-    have hzero : affBoundary (k + 1) m (Finsupp.single v 1 - subdiv (k + 2) v -
-        ∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) • homotop (k + 1) (v ∘ i.succAbove)) = 0 := by
-      rw [map_sub, map_sub, affBoundary_single, one_smul, affBoundary_subdiv, map_sum]
-      have hterm : ∀ i : Fin (k + 3),
-          affBoundary (k + 1) m (((-1 : ℚ) ^ i.val) • homotop (k + 1) (v ∘ i.succAbove)) =
-          ((-1 : ℚ) ^ i.val) • Finsupp.single (v ∘ i.succAbove) 1 -
-          ((-1 : ℚ) ^ i.val) • subdiv (k + 1) (v ∘ i.succAbove) -
-          ((-1 : ℚ) ^ i.val) • ∑ r : Fin (k + 2),
-            ((-1 : ℚ) ^ r.val) • homotop k (v ∘ i.succAbove ∘ r.succAbove) := by
-        intro i
-        rw [map_smul, affBoundary_homotop_succ k m (v ∘ i.succAbove), smul_sub, smul_sub]
-        rfl
-      simp_rw [hterm]
-      rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib,
-        double_face_cancel (fun w => homotop k w) v, sub_zero]
-      have h1 : (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) • Finsupp.single (v ∘ i.succAbove) (1 : ℚ)) =
-          ∑ i : Fin (k + 3), Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val) := by
-        refine Finset.sum_congr rfl fun i _ => by simp
-      rw [h1, sub_sub_sub_cancel_right, sub_self]
-    rw [hzero, map_zero, sub_zero]
-
-/-! ### Part 5: Subdivision and homotopy operators on singular chains `Chain k E` -/
-
-private def subdivChain (k : ℕ) {E : Type*} [TopologicalSpace E] :
-    Chain k E →ₗ[ℚ] Chain k E :=
-  Finsupp.linearCombination ℚ (fun s : Simplex k E =>
-    pushChain s (evalAff (subdiv k (stdVert k))))
-
-private def homotopChain (k : ℕ) {E : Type*} [TopologicalSpace E] :
-    Chain k E →ₗ[ℚ] Chain (k + 1) E :=
-  Finsupp.linearCombination ℚ (fun s : Simplex k E =>
-    pushChain s (evalAff (homotop k (stdVert k))))
-
-private lemma subdivChain_single {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (s : Simplex k E) (q : ℚ) :
-    subdivChain k (Finsupp.single s q) =
-      q • pushChain s (evalAff (subdiv k (stdVert k))) := by
-  simp [subdivChain]
-
-private lemma homotopChain_single {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (s : Simplex k E) (q : ℚ) :
-    homotopChain k (Finsupp.single s q) =
-      q • pushChain s (evalAff (homotop k (stdVert k))) := by
-  simp [homotopChain]
-
-private lemma boundary_subdivChain (k : ℕ) {E : Type*} [TopologicalSpace E]
-    (c : Chain (k + 1) E) :
-    boundary k (subdivChain (k + 1) c) = subdivChain k (boundary k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [subdivChain_single, boundary_single, map_smul, map_smul, map_sum,
-      boundary_pushChain, ← evalAff_affBoundary, affBoundary_subdiv, map_sum, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [subdivChain_single, map_smul, map_smul]
-    congr 1
-    unfold simplexFace
-    rw [stdSimplex_map_eq_affSimplex, ← pushChain_comp, ← evalAff_affMap, affMap_subdiv]
-    have hcomp : affSimplex (stdVert (k + 1) ∘ i.succAbove) ∘ stdVert k =
-        stdVert (k + 1) ∘ i.succAbove := by
-      funext a; exact affSimplex_stdVert_apply _ a
-    rw [hcomp]
-
-private lemma boundary_homotopChain_zero {E : Type*} [TopologicalSpace E] (c : Chain 0 E) :
-    boundary 0 (homotopChain 0 c) = c - subdivChain 0 c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | single s q =>
-    rw [homotopChain_single, subdivChain_single, map_smul, boundary_pushChain,
-      ← evalAff_affBoundary, affBoundary_homotop_zero, map_sub, map_sub,
-      evalAff_single, pushChain_single, affSimplex_stdVert, ContinuousMap.comp_id,
-      smul_sub, Finsupp.smul_single, smul_eq_mul, mul_one]
-
-private lemma boundary_homotopChain_succ (k : ℕ) {E : Type*} [TopologicalSpace E]
-    (c : Chain (k + 1) E) :
-    boundary (k + 1) (homotopChain (k + 1) c) + homotopChain k (boundary k c) =
-      c - subdivChain (k + 1) c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add]
-    have h := congrArg₂ (· + ·) hx hy
-    have hlhs : boundary (k + 1) (homotopChain (k + 1) x) +
-        boundary (k + 1) (homotopChain (k + 1) y) +
-        (homotopChain k (boundary k x) + homotopChain k (boundary k y)) =
-        (boundary (k + 1) (homotopChain (k + 1) x) + homotopChain k (boundary k x)) +
-        (boundary (k + 1) (homotopChain (k + 1) y) + homotopChain k (boundary k y)) := by abel
-    rw [hlhs, h]
-    abel
-  | single s q =>
-    rw [homotopChain_single, boundary_single, map_smul, map_smul, map_sum,
-      boundary_pushChain, ← evalAff_affBoundary, affBoundary_homotop_succ,
-      map_sub, map_sub, map_sub, map_sub, evalAff_single, pushChain_single,
-      affSimplex_stdVert, ContinuousMap.comp_id, map_sum, map_sum, subdivChain_single,
-      smul_sub, smul_sub, Finsupp.smul_single, smul_eq_mul, mul_one]
-    have hsum : (∑ i : Fin (k + 2), homotopChain k (Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val))) =
-        ∑ i : Fin (k + 2), pushChain s (evalAff (((-1 : ℚ) ^ i.val) • homotop k (stdVert (k + 1) ∘ i.succAbove))) := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [homotopChain_single, map_smul, map_smul]
-      congr 1
-      unfold simplexFace
-      rw [stdSimplex_map_eq_affSimplex, ← pushChain_comp, ← evalAff_affMap, affMap_homotop]
-      have hcomp : affSimplex (stdVert (k + 1) ∘ i.succAbove) ∘ stdVert k =
-          stdVert (k + 1) ∘ i.succAbove := by
-        funext a; exact affSimplex_stdVert_apply _ a
-      rw [hcomp]
-    rw [hsum]
-    abel
-
-private lemma chainIn_subdivChain {k : ℕ} {E : Type*} [TopologicalSpace E] {Y : Set E}
-    {c : Chain k E} (hc : ChainIn Y c) :
-    ChainIn Y (subdivChain k c) := by
-  have hsum : subdivChain k c = ∑ s ∈ c.support, c s • pushChain s (evalAff (subdiv k (stdVert k))) := by
-    rw [subdivChain, Finsupp.linearCombination_apply, Finsupp.sum]
-  rw [hsum]
-  refine chainIn_sum c.support _ fun s hs => ?_
-  have hs0 : c s ≠ 0 := Finsupp.mem_support_iff.mp hs
-  exact chainIn_smul (c s) (chainIn_pushChain (fun x _ => hc s hs0 x) (chainIn_univ _))
-
-private lemma chainIn_homotopChain {k : ℕ} {E : Type*} [TopologicalSpace E] {Y : Set E}
-    {c : Chain k E} (hc : ChainIn Y c) :
-    ChainIn Y (homotopChain k c) := by
-  have hsum : homotopChain k c = ∑ s ∈ c.support, c s • pushChain s (evalAff (homotop k (stdVert k))) := by
-    rw [homotopChain, Finsupp.linearCombination_apply, Finsupp.sum]
-  rw [hsum]
-  refine chainIn_sum c.support _ fun s hs => ?_
-  have hs0 : c s ≠ 0 := Finsupp.mem_support_iff.mp hs
-  exact chainIn_smul (c s) (chainIn_pushChain (fun x _ => hc s hs0 x) (chainIn_univ _))
-
-private lemma isCycle_subdivChain {k : ℕ} {E : Type*} [TopologicalSpace E]
-    {c : Chain k E} (hc : IsCycle c) :
-    IsCycle (subdivChain k c) := by
-  cases k with
-  | zero => trivial
-  | succ j =>
-    change boundary j (subdivChain (j + 1) c) = 0
-    rw [boundary_subdivChain, hc, map_zero]
-
-private lemma boundary_homotopChain_of_isCycle {k : ℕ} {E : Type*} [TopologicalSpace E]
-    {c : Chain k E} (hc : IsCycle c) :
-    boundary k (homotopChain k c) = c - subdivChain k c := by
-  cases k with
-  | zero => exact boundary_homotopChain_zero c
-  | succ j =>
-    have h := boundary_homotopChain_succ j c
-    have hc' : boundary j c = 0 := hc
-    rw [hc', map_zero, add_zero] at h
-    exact h
-
-/-! ### Part 6: Iterated subdivision and mesh-diameter contraction -/
-
-private lemma chainIn_subdivIter {k : ℕ} {E : Type*} [TopologicalSpace E] {Y : Set E}
-    (r : ℕ) {c : Chain k E} (hc : ChainIn Y c) :
-    ChainIn Y ((subdivChain k)^[r] c) := by
-  induction r with
-  | zero => exact hc
-  | succ r ih =>
-    rw [Function.iterate_succ_apply']
-    exact chainIn_subdivChain ih
-
-private lemma isCycle_subdivIter {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (r : ℕ) {c : Chain k E} (hc : IsCycle c) :
-    IsCycle ((subdivChain k)^[r] c) := by
-  induction r with
-  | zero => exact hc
-  | succ r ih =>
-    rw [Function.iterate_succ_apply']
-    exact isCycle_subdivChain ih
-
-private lemma exists_homotopy_subdivIter {k : ℕ} {E : Type*} [TopologicalSpace E] {Y : Set E}
-    (r : ℕ) {c : Chain k E} (hY : ChainIn Y c) (hc : IsCycle c) :
-    ∃ b : Chain (k + 1) E, ChainIn Y b ∧ boundary k b = c - (subdivChain k)^[r] c := by
-  refine ⟨∑ t ∈ Finset.range r, homotopChain k ((subdivChain k)^[t] c), ?_, ?_⟩
-  · refine chainIn_sum (Finset.range r) _ fun t _ => ?_
-    exact chainIn_homotopChain (chainIn_subdivIter t hY)
-  · rw [map_sum]
-    have hterm : ∀ t ∈ Finset.range r,
-        boundary k (homotopChain k ((subdivChain k)^[t] c)) =
-          (subdivChain k)^[t] c - (subdivChain k)^[t + 1] c := by
-      intro t _
-      rw [boundary_homotopChain_of_isCycle (isCycle_subdivIter t hc), Function.iterate_succ_apply']
-    rw [Finset.sum_congr rfl hterm]
-    clear hterm
-    induction r with
-    | zero => simp
-    | succ r ih =>
-      rw [Finset.sum_range_succ, ih]
-      abel
-
-/-- Affine-level iterated subdivision operator `AffChain k m →ₗ[ℚ] AffChain k m`. -/
-private def subdivAff (k m : ℕ) : AffChain k m →ₗ[ℚ] AffChain k m :=
-  Finsupp.linearCombination ℚ (fun v : Fin (k + 1) → BarySimplex m => subdiv k v)
-
-private lemma subdivAff_single {k m : ℕ} (v : Fin (k + 1) → BarySimplex m) (q : ℚ) :
-    subdivAff k m (Finsupp.single v q) = q • subdiv k v := by
-  simp [subdivAff]
-
-private lemma subdivChain_evalAff {k m : ℕ} (c : AffChain k m) :
-    subdivChain k (evalAff c) = evalAff (subdivAff k m c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single v q =>
-    rw [evalAff_single, subdivChain_single, subdivAff_single, map_smul,
-      ← evalAff_affMap, affMap_subdiv]
-    have hcomp : affSimplex v ∘ stdVert k = v := by
-      funext a; exact affSimplex_stdVert_apply v a
-    rw [hcomp]
-
-private lemma subdivChain_pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) (c : Chain k A) :
-    subdivChain k (pushChain f c) = pushChain f (subdivChain k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [pushChain_single, subdivChain_single, subdivChain_single, map_smul, pushChain_comp]
-
-private lemma subdivIter_single {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (r : ℕ) (s : Simplex k E) :
-    (subdivChain k)^[r] (Finsupp.single s (1 : ℚ)) =
-      pushChain s (evalAff ((subdivAff k k)^[r] (Finsupp.single (stdVert k) (1 : ℚ)))) := by
-  induction r with
-  | zero =>
-    simp [evalAff_single, pushChain_single, affSimplex_stdVert]
-  | succ r ih =>
-    rw [Function.iterate_succ_apply', ih, subdivChain_pushChain, subdivChain_evalAff,
-      Function.iterate_succ_apply']
-
-/-! ### Part 7: Metric diameter contraction in `BarySimplex m` -/
-
-private lemma dist_le_one_barySimplex {m : ℕ} (x y : BarySimplex m) :
-    dist x y ≤ 1 := by
-  rw [Subtype.dist_eq, dist_pi_le_iff zero_le_one]
-  intro r
-  rw [Real.dist_eq]
-  have hx0 : 0 ≤ x.val r := x.property.1 r
-  have hy0 : 0 ≤ y.val r := y.property.1 r
-  have hx1 : x.val r ≤ 1 := by
-    calc x.val r ≤ ∑ i : Fin (m + 1), x.val i :=
-          Finset.single_le_sum (fun i _ => x.property.1 i) (Finset.mem_univ r)
-      _ = 1 := x.property.2
-  have hy1 : y.val r ≤ 1 := by
-    calc y.val r ≤ ∑ i : Fin (m + 1), y.val i :=
-          Finset.single_le_sum (fun i _ => y.property.1 i) (Finset.mem_univ r)
-      _ = 1 := y.property.2
-  rw [abs_le]
-  constructor <;> linarith
-
-private lemma dist_affSimplex_le {k m : ℕ} {D : ℝ} (hD : 0 ≤ D)
-    (v : Fin (k + 1) → BarySimplex m) (hv : ∀ a b : Fin (k + 1), dist (v a) (v b) ≤ D)
-    (x y : BarySimplex k) :
-    dist (affSimplex v x) (affSimplex v y) ≤ D := by
-  rw [Subtype.dist_eq, dist_pi_le_iff hD]
-  intro r
-  rw [Real.dist_eq, affSimplex_apply, affSimplex_apply]
-  have hdiff : (∑ i : Fin (k + 1), x.val i * (v i).val r) -
-      (∑ j : Fin (k + 1), y.val j * (v j).val r) =
-      ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * ((v i).val r - (v j).val r) := by
-    have h1 : (∑ i : Fin (k + 1), x.val i * (v i).val r) =
-        ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * (v i).val r := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      calc x.val i * (v i).val r = x.val i * (∑ j : Fin (k + 1), y.val j) * (v i).val r := by
-            rw [y.property.2, mul_one]
-        _ = (∑ j : Fin (k + 1), x.val i * y.val j) * (v i).val r := by rw [Finset.mul_sum]
-        _ = ∑ j : Fin (k + 1), x.val i * y.val j * (v i).val r := Finset.sum_mul _ _ _
-    have h2 : (∑ j : Fin (k + 1), y.val j * (v j).val r) =
-        ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * (v j).val r := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      calc y.val j * (v j).val r = (∑ i : Fin (k + 1), x.val i) * y.val j * (v j).val r := by
-            rw [x.property.2, one_mul]
-        _ = (∑ i : Fin (k + 1), x.val i * y.val j) * (v j).val r := by rw [Finset.sum_mul]
-        _ = ∑ i : Fin (k + 1), x.val i * y.val j * (v j).val r := Finset.sum_mul _ _ _
-    rw [h1, h2, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun j _ => by ring
-  rw [hdiff]
-  calc |∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * ((v i).val r - (v j).val r)|
-      ≤ ∑ i : Fin (k + 1), |∑ j : Fin (k + 1), x.val i * y.val j * ((v i).val r - (v j).val r)| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), |x.val i * y.val j * ((v i).val r - (v j).val r)| :=
-        Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * D := by
-        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-        rw [abs_mul, abs_of_nonneg (mul_nonneg (x.property.1 i) (y.property.1 j))]
-        have hcoord : |(v i).val r - (v j).val r| ≤ D := by
-          have := dist_le_pi_dist (v i).val (v j).val r
-          rw [Real.dist_eq] at this
-          exact this.trans (hv i j)
-        exact mul_le_mul_of_nonneg_left hcoord (mul_nonneg (x.property.1 i) (y.property.1 j))
-    _ = D := by
-        have : (∑ i : Fin (k + 1), ∑ j : Fin (k + 1), x.val i * y.val j * D) =
-            (∑ i : Fin (k + 1), x.val i) * (∑ j : Fin (k + 1), y.val j) * D := by
-          rw [Finset.sum_mul, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Finset.mul_sum, Finset.sum_mul]
-        rw [this, x.property.2, y.property.2, one_mul, one_mul]
-
-private lemma dist_bary_vertex_le {k m : ℕ} {D : ℝ} (hD : 0 ≤ D)
-    (v : Fin (k + 1) → BarySimplex m) (hv : ∀ a b : Fin (k + 1), dist (v a) (v b) ≤ D)
-    (a : Fin (k + 1)) :
-    dist (bary v) (v a) ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D := by
-  have hRHS : 0 ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D := by positivity
-  rw [Subtype.dist_eq, dist_pi_le_iff hRHS]
-  intro r
-  rw [Real.dist_eq]
-  change |(1 / ((k : ℝ) + 1)) * (∑ i : Fin (k + 1), (v i).val r) - (v a).val r| ≤ _
-  have hdiff : (1 / ((k : ℝ) + 1)) * (∑ i : Fin (k + 1), (v i).val r) - (v a).val r =
-      (1 / ((k : ℝ) + 1)) * ∑ i ∈ Finset.univ.erase a, ((v i).val r - (v a).val r) := by
-    have hk1 : ((k : ℝ) + 1) ≠ 0 := by positivity
-    have hsum_va : (∑ i : Fin (k + 1), (v a).val r) = ((k : ℝ) + 1) * (v a).val r := by
-      simp
-    have herase : (∑ i : Fin (k + 1), ((v i).val r - (v a).val r)) =
-        ∑ i ∈ Finset.univ.erase a, ((v i).val r - (v a).val r) := by
-      rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a), sub_self, zero_add]
-    rw [← herase, Finset.sum_sub_distrib, hsum_va]
-    field_simp
-  rw [hdiff, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / ((k : ℝ) + 1))]
-  have hcard : (Finset.univ.erase a).card = k := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_fin]
-    omega
-  calc (1 / ((k : ℝ) + 1)) * |∑ i ∈ Finset.univ.erase a, ((v i).val r - (v a).val r)|
-      ≤ (1 / ((k : ℝ) + 1)) * ∑ i ∈ Finset.univ.erase a, |(v i).val r - (v a).val r| :=
-        mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)
-    _ ≤ (1 / ((k : ℝ) + 1)) * ∑ _i ∈ Finset.univ.erase a, D := by
-        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) (by positivity)
-        have := dist_le_pi_dist (v i).val (v a).val r
-        rw [Real.dist_eq] at this
-        exact this.trans (hv i a)
-    _ = ((k : ℝ) / ((k : ℝ) + 1)) * D := by
-        rw [Finset.sum_const, hcard, nsmul_eq_mul]
-        ring
-
-private lemma dist_bary_affSimplex_le {k m : ℕ} {D : ℝ} (hD : 0 ≤ D)
-    (v : Fin (k + 1) → BarySimplex m) (hv : ∀ a b : Fin (k + 1), dist (v a) (v b) ≤ D)
-    (t : BarySimplex k) :
-    dist (bary v) (affSimplex v t) ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D := by
-  have hRHS : 0 ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D := by positivity
-  rw [Subtype.dist_eq, dist_pi_le_iff hRHS]
-  intro r
-  rw [Real.dist_eq, affSimplex_apply]
-  have hdiff : (bary v).val r - ∑ i : Fin (k + 1), t.val i * (v i).val r =
-      ∑ i : Fin (k + 1), t.val i * ((bary v).val r - (v i).val r) := by
-    calc (bary v).val r - ∑ i : Fin (k + 1), t.val i * (v i).val r
-        = (∑ i : Fin (k + 1), t.val i) * (bary v).val r - ∑ i : Fin (k + 1), t.val i * (v i).val r := by
-          rw [t.property.2, one_mul]
-      _ = (∑ i : Fin (k + 1), t.val i * (bary v).val r) - ∑ i : Fin (k + 1), t.val i * (v i).val r := by
-          rw [Finset.sum_mul]
-      _ = ∑ i : Fin (k + 1), t.val i * ((bary v).val r - (v i).val r) := by
-          rw [← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun i _ => by ring
-  rw [hdiff]
-  calc |∑ i : Fin (k + 1), t.val i * ((bary v).val r - (v i).val r)|
-      ≤ ∑ i : Fin (k + 1), |t.val i * ((bary v).val r - (v i).val r)| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i : Fin (k + 1), t.val i * (((k : ℝ) / ((k : ℝ) + 1)) * D) := by
-        refine Finset.sum_le_sum fun i _ => ?_
-        rw [abs_mul, abs_of_nonneg (t.property.1 i)]
-        have hcoord : |(bary v).val r - (v i).val r| ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D := by
-          have := dist_le_pi_dist (bary v).val (v i).val r
-          rw [Real.dist_eq] at this
-          exact this.trans (dist_bary_vertex_le hD v hv i)
-        exact mul_le_mul_of_nonneg_left hcoord (t.property.1 i)
-    _ = ((k : ℝ) / ((k : ℝ) + 1)) * D := by
-        rw [← Finset.sum_mul, t.property.2, one_mul]
-
-private lemma support_affCone_mem {k m : ℕ} (p : BarySimplex m) (c : AffChain k m)
-    {w : Fin (k + 2) → BarySimplex m} (hw : affCone p c w ≠ 0) :
-    ∃ w' : Fin (k + 1) → BarySimplex m, c w' ≠ 0 ∧ w = Fin.cons p w' := by
-  have hsum : affCone p c = ∑ w' ∈ c.support, Finsupp.single (Fin.cons p w') (c w') := by
-    rw [affCone, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun w' _ => by simp
-  rw [hsum, Finsupp.finsetSum_apply] at hw
-  obtain ⟨w', hw'mem, hw'ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
-  refine ⟨w', Finsupp.mem_support_iff.mp hw'mem, ?_⟩
-  by_contra hne
-  exact hw'ne (Finsupp.single_eq_of_ne hne)
-
-private lemma subdiv_support_diam :
-    ∀ (k m : ℕ) {D : ℝ}, 0 ≤ D →
-      ∀ (v : Fin (k + 1) → BarySimplex m),
-        (∀ a b : Fin (k + 1), dist (v a) (v b) ≤ D) →
-        ∀ w : Fin (k + 1) → BarySimplex m, subdiv k v w ≠ 0 →
-          (∀ c : Fin (k + 1), ∃ t : BarySimplex k, w c = affSimplex v t) ∧
-          (∀ a b : Fin (k + 1), dist (w a) (w b) ≤ ((k : ℝ) / ((k : ℝ) + 1)) * D)
-  | 0, m, D, hD, v, _, w, hw => by
-    have heq : w = v := by
-      by_contra hne
-      exact hw (Finsupp.single_eq_of_ne hne)
-    subst heq
-    refine ⟨fun c => ⟨stdVert 0 c, (affSimplex_stdVert_apply w c).symm⟩, fun a b => ?_⟩
-    have : a = b := Fin.ext (by omega)
-    subst this; simp
-  | k + 1, m, D, hD, v, hv, w, hw => by
-    simp only [subdiv] at hw
-    obtain ⟨w', hw'ne, rfl⟩ := support_affCone_mem (bary v) _ hw
-    rw [Finsupp.finsetSum_apply] at hw'ne
-    obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw'ne
-    have hsub_ne : subdiv k (v ∘ i.succAbove) w' ≠ 0 := by
-      intro h0; exact hi (by simp [h0])
-    have hv_i : ∀ a b : Fin (k + 1), dist ((v ∘ i.succAbove) a) ((v ∘ i.succAbove) b) ≤ D :=
-      fun a b => hv (i.succAbove a) (i.succAbove b)
-    obtain ⟨hconv', hdiam'⟩ := subdiv_support_diam k m hD (v ∘ i.succAbove) hv_i w' hsub_ne
-    have hconv_v : ∀ c : Fin (k + 1), ∃ t : BarySimplex (k + 1), w' c = affSimplex v t := by
-      intro c
-      obtain ⟨t', ht'⟩ := hconv' c
-      refine ⟨affSimplex (stdVert (k + 1) ∘ i.succAbove) t', ?_⟩
-      rw [ht']
-      have hface := simplexFace_affSimplex v i
-      unfold simplexFace at hface
-      rw [stdSimplex_map_eq_affSimplex] at hface
-      exact (congrArg (fun (f : Simplex k (BarySimplex m)) => f t') hface).symm
-    have hratio : ((k : ℝ) / ((k : ℝ) + 1)) ≤ (((k + 1 : ℕ) : ℝ) / (((k + 1 : ℕ) : ℝ) + 1)) := by
-      push_cast
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith
-    refine ⟨fun c => ?_, fun a b => ?_⟩
-    · cases c using Fin.cases with
-      | zero =>
-        refine ⟨bary (stdVert (k + 1)), ?_⟩
-        rw [Fin.cons_zero, affSimplex_bary]
-        congr 1
-        funext j; exact (affSimplex_stdVert_apply v j).symm
-      | succ c' =>
-        rw [Fin.cons_succ]
-        exact hconv_v c'
-    · cases a using Fin.cases with
-      | zero =>
-        cases b using Fin.cases with
-        | zero => simp; positivity
-        | succ b' =>
-          rw [Fin.cons_zero, Fin.cons_succ]
-          obtain ⟨t, ht⟩ := hconv_v b'
-          rw [ht]
-          exact dist_bary_affSimplex_le hD v hv t
-      | succ a' =>
-        cases b using Fin.cases with
-        | zero =>
-          rw [Fin.cons_succ, Fin.cons_zero, dist_comm]
-          obtain ⟨t, ht⟩ := hconv_v a'
-          rw [ht]
-          exact dist_bary_affSimplex_le hD v hv t
-        | succ b' =>
-          rw [Fin.cons_succ, Fin.cons_succ]
-          exact (hdiam' a' b').trans (mul_le_mul_of_nonneg_right hratio hD)
-
-private lemma subdivAffIter_diam (k : ℕ) :
-    ∀ r : ℕ, ∀ w : Fin (k + 1) → BarySimplex k,
-      ((subdivAff k k)^[r] (Finsupp.single (stdVert k) (1 : ℚ))) w ≠ 0 →
-        ∀ a b : Fin (k + 1), dist (w a) (w b) ≤ ((k : ℝ) / ((k : ℝ) + 1)) ^ r := by
-  intro r
-  induction r with
-  | zero =>
-    intro w hw a b
-    have heq : w = stdVert k := by
-      by_contra hne
-      exact hw (Finsupp.single_eq_of_ne hne)
-    subst heq
-    simpa using dist_le_one_barySimplex (stdVert k a) (stdVert k b)
-  | succ r ih =>
-    intro w hw a b
-    rw [Function.iterate_succ_apply'] at hw
-    set c := (subdivAff k k)^[r] (Finsupp.single (stdVert k) (1 : ℚ))
-    have hsum : subdivAff k k c = ∑ v ∈ c.support, c v • subdiv k v := by
-      rw [subdivAff, Finsupp.linearCombination_apply, Finsupp.sum]
-    rw [hsum, Finsupp.finsetSum_apply] at hw
-    obtain ⟨v, hvmem, hvne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
-    have hsub_ne : subdiv k v w ≠ 0 := by
-      intro h0; exact hvne (by simp [h0])
-    have hv_diam := ih v (Finsupp.mem_support_iff.mp hvmem)
-    have hD0 : 0 ≤ ((k : ℝ) / ((k : ℝ) + 1)) ^ r := by positivity
-    have hstep := (subdiv_support_diam k k hD0 v hv_diam w hsub_ne).2 a b
-    simpa [pow_succ'] using hstep
-
-/-! ### Part 8: Compactness of `BarySimplex j` and Lebesgue number lemma -/
-
-private lemma isCompact_barySimplex (j : ℕ) :
-    IsCompact (Set.univ : Set (BarySimplex j)) := by
-  have hsub : _root_.stdSimplex ℝ (Fin (j + 1)) ⊆ Set.pi Set.univ (fun _ => Set.Icc (0 : ℝ) 1) := by
-    intro x hx i _
-    refine ⟨hx.1 i, ?_⟩
-    calc x i ≤ ∑ r : Fin (j + 1), x r := Finset.single_le_sum (fun r _ => hx.1 r) (Finset.mem_univ i)
-      _ = 1 := hx.2
-  have hclosed : IsClosed (_root_.stdSimplex ℝ (Fin (j + 1))) := by
-    have heq : _root_.stdSimplex ℝ (Fin (j + 1)) =
-        (⋂ i : Fin (j + 1), {x : Fin (j + 1) → ℝ | 0 ≤ x i}) ∩
-        {x : Fin (j + 1) → ℝ | ∑ i : Fin (j + 1), x i = 1} := by
-      ext x; simp [_root_.stdSimplex]
-    rw [heq]
-    refine IsClosed.inter ?_ ?_
-    · exact isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)
-    · exact isClosed_eq (continuous_finsetSum Finset.univ fun i _ => continuous_apply i) continuous_const
-  have hcomp_box : IsCompact (Set.pi Set.univ (fun _ : Fin (j + 1) => Set.Icc (0 : ℝ) 1)) :=
-    isCompact_univ_pi fun _ => isCompact_Icc
-  have : CompactSpace (BarySimplex j) :=
-    isCompact_iff_compactSpace.mp (hcomp_box.of_isClosed_subset hclosed hsub)
-  exact isCompact_univ
-
-private lemma exists_lebesgue_two_open {E : Type} [TopologicalSpace E]
-    {Y U V : Set E} (hU : IsOpen U) (hV : IsOpen V) (hYUV : Y ⊆ U ∪ V)
-    {j : ℕ} (s : Simplex j E) (hsY : ∀ x, s x ∈ Y) :
-    ∃ δ : ℝ, 0 < δ ∧
-      ∀ (w : Fin (j + 1) → BarySimplex j),
-        (∀ a b : Fin (j + 1), dist (w a) (w b) < δ) →
-        (∀ x : BarySimplex j, s (affSimplex w x) ∈ U) ∨
-        (∀ x : BarySimplex j, s (affSimplex w x) ∈ V) := by
-  let cov : Bool → Set (BarySimplex j) := fun b => if b then s ⁻¹' U else s ⁻¹' V
-  have hopen : ∀ b : Bool, IsOpen (cov b) := by
-    intro b; cases b <;> simp [cov]
-    · exact hV.preimage s.continuous
-    · exact hU.preimage s.continuous
-  have hcover : (Set.univ : Set (BarySimplex j)) ⊆ ⋃ b : Bool, cov b := by
-    intro x _
-    rcases hYUV (hsY x) with hxU | hxV
-    · exact Set.mem_iUnion.mpr ⟨true, hxU⟩
-    · exact Set.mem_iUnion.mpr ⟨false, hxV⟩
-  obtain ⟨δ, hδpos, hδ⟩ := Metric.uniformity_basis_dist.lebesgue_number_lemma
-    (isCompact_barySimplex j) hopen hcover
-  refine ⟨δ, hδpos, fun w hw => ?_⟩
-  let x₀ : BarySimplex j := affSimplex w (stdVert j 0)
-  obtain ⟨b, hb⟩ := hδ x₀ (Set.mem_univ x₀)
-  have hball : ∀ x : BarySimplex j, dist x₀ (affSimplex w x) < δ := by
-    intro x
-    let D := Finset.univ.sup' Finset.univ_nonempty
-      (fun p : Fin (j + 1) × Fin (j + 1) => dist (w p.1) (w p.2))
-    have hD_lt : D < δ := by
-      rw [Finset.sup'_lt_iff]
-      intro p _
-      exact hw p.1 p.2
-    have hD_nonneg : 0 ≤ D := le_trans dist_nonneg
-      (Finset.le_sup' (f := fun p : Fin (j + 1) × Fin (j + 1) => dist (w p.1) (w p.2))
-        (Finset.mem_univ ((0 : Fin (j + 1)), (0 : Fin (j + 1)))))
-    have hv : ∀ a c : Fin (j + 1), dist (w a) (w c) ≤ D := fun a c =>
-      Finset.le_sup' (f := fun p : Fin (j + 1) × Fin (j + 1) => dist (w p.1) (w p.2))
-        (Finset.mem_univ (a, c))
-    exact lt_of_le_of_lt (dist_affSimplex_le hD_nonneg w hv (stdVert j 0) x) hD_lt
-  cases b
-  · right
-    intro x
-    exact hb (hball x)
-  · left
-    intro x
-    exact hb (hball x)
-
-/-! ### Main theorem -/
-
-
-private lemma two_set_subdivision {E : Type} [TopologicalSpace E]
-    {Y U V : Set E} (hU : IsOpen U) (hV : IsOpen V) (hYUV : Y ⊆ U ∪ V)
-    {j : ℕ} (a : Chain j E) (haY : ChainIn Y a) (haCyc : IsCycle a) :
-    ∃ u : Chain j E, ChainIn Y u ∧ IsCycle u ∧
-      (∀ s, u s ≠ 0 → (∀ t, s t ∈ U) ∨ (∀ t, s t ∈ V)) ∧
-      ∃ b : Chain (j + 1) E, ChainIn Y b ∧ boundary j b = a - u := by
-  classical
-  -- Obtain a positive Lebesgue number δ for each simplex in `a.support`
-  have hex : ∀ s ∈ a.support,
-      ∃ δ : ℝ, 0 < δ ∧
-        ∀ (w : Fin (j + 1) → BarySimplex j),
-          (∀ p q : Fin (j + 1), dist (w p) (w q) < δ) →
-          (∀ x : BarySimplex j, s (affSimplex w x) ∈ U) ∨
-          (∀ x : BarySimplex j, s (affSimplex w x) ∈ V) := fun s hs =>
-    exists_lebesgue_two_open hU hV hYUV s (haY s (Finsupp.mem_support_iff.mp hs))
-  choose δf hδpos hδsmall using hex
-  -- Uniform positive lower bound δ across the finite support of `a`
-  let δ : ℝ :=
-    if hne : a.support.Nonempty then
-      a.support.attach.inf' (Finset.attach_nonempty_iff.mpr hne) (fun s => δf s.1 s.2)
-    else 1
-  have hδ_pos : 0 < δ := by
-    dsimp only [δ]
-    split_ifs with hne
-    · rw [Finset.lt_inf'_iff]
-      intro s _
-      exact hδpos s.1 s.2
-    · exact one_pos
-  have hδ_le : ∀ (s : Simplex j E) (hs : s ∈ a.support), δ ≤ δf s hs := by
-    intro s hs
-    have hne : a.support.Nonempty := ⟨s, hs⟩
-    dsimp only [δ]
-    rw [dif_pos hne]
-    exact Finset.inf'_le (f := fun x : {x // x ∈ a.support} => δf x.1 x.2) (Finset.mem_attach _ ⟨s, hs⟩)
-  -- Choose iteration count r with `(j / (j + 1))^r < δ`
-  have hq_nonneg : (0 : ℝ) ≤ (j : ℝ) / ((j : ℝ) + 1) := by positivity
-  have hq_lt_one : (j : ℝ) / ((j : ℝ) + 1) < 1 := by
-    rw [div_lt_one (by positivity)]; linarith
-  have htend : Filter.Tendsto (fun r : ℕ => ((j : ℝ) / ((j : ℝ) + 1)) ^ r) Filter.atTop (nhds 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one hq_nonneg hq_lt_one
-  obtain ⟨r, hr⟩ := (Metric.tendsto_atTop.mp htend δ hδ_pos)
-  have hpow_lt : ((j : ℝ) / ((j : ℝ) + 1)) ^ r < δ := by
-    have h := hr r le_rfl
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (pow_nonneg hq_nonneg r)] at h
-    exact h
-  -- Set u = subdivChain^[r] a and extract b from telescoping homotopy
-  refine ⟨(subdivChain j)^[r] a, chainIn_subdivIter r haY, isCycle_subdivIter r haCyc, ?_,
-    exists_homotopy_subdivIter r haY haCyc⟩
-  -- Verify every simplex in the support of `u` maps into U or into V
-  intro σ hσ
-  have ha_eq : a = ∑ s ∈ a.support, a s • Finsupp.single s (1 : ℚ) := by
-    conv_lhs => rw [← Finsupp.sum_single a]
-    rw [Finsupp.sum]
-    refine Finset.sum_congr rfl fun s _ => by simp
-  have hu_eq : (subdivChain j)^[r] a =
-      ∑ s ∈ a.support, a s • ((subdivChain j)^[r] (Finsupp.single s (1 : ℚ))) := by
-    have hlin : ∀ m : ℕ, ∀ (f : Simplex j E → Chain j E),
-        (subdivChain j)^[m] (∑ s ∈ a.support, a s • f s) =
-          ∑ s ∈ a.support, a s • (subdivChain j)^[m] (f s) := by
-      intro m f
-      induction m with
-      | zero => simp
-      | succ m ihm =>
-        rw [Function.iterate_succ_apply', ihm, map_sum]
-        refine Finset.sum_congr rfl fun s _ => by
-          rw [map_smul, Function.iterate_succ_apply']
-    conv_lhs => rw [ha_eq]
-    exact hlin r (fun s => Finsupp.single s (1 : ℚ))
-  rw [hu_eq, Finsupp.finsetSum_apply] at hσ
-  obtain ⟨s, hs, hsne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hσ
-  have hiter_ne : ((subdivChain j)^[r] (Finsupp.single s (1 : ℚ))) σ ≠ 0 := by
-    intro h0; exact hsne (by simp [h0])
-  rw [subdivIter_single] at hiter_ne
-  set c := (subdivAff j j)^[r] (Finsupp.single (stdVert j) (1 : ℚ))
-  have hpush_eq : pushChain s (evalAff c) =
-      ∑ w ∈ c.support, Finsupp.single (s.comp (affSimplex w)) (c w) := by
-    have heval : evalAff c = ∑ w ∈ c.support, Finsupp.single (affSimplex w) (c w) := by
-      rw [evalAff, Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Finset.sum_congr rfl fun w _ => by simp
-    rw [heval, map_sum]
-    refine Finset.sum_congr rfl fun w _ => pushChain_single s (affSimplex w) (c w)
-  rw [hpush_eq, Finsupp.finsetSum_apply] at hiter_ne
-  obtain ⟨w, hwmem, hwne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hiter_ne
-  have hσ_eq : σ = s.comp (affSimplex w) := by
-    by_contra hne
-    exact hwne (Finsupp.single_eq_of_ne hne)
-  subst hσ_eq
-  have hw_diam : ∀ p q : Fin (j + 1), dist (w p) (w q) < δf s hs := fun p q =>
-    lt_of_le_of_lt (subdivAffIter_diam j r w (Finsupp.mem_support_iff.mp hwmem) p q)
-      (lt_of_lt_of_le hpow_lt (hδ_le s hs))
-  exact hδsmall s hs w hw_diam
-
-
-/-! ### Part 6: `∂ ∘ ∂ = 0`, Singular Homology `Homology q A`, and Mayer–Vietoris Finiteness -/
-
-private lemma succAbove_comp_succAbove_comm {k : ℕ} {i : Fin (k + 3)} {j : Fin (k + 2)}
-    (hij : j.castSucc < i) :
-    i.succAbove ∘ j.succAbove =
-      j.castSucc.succAbove ∘ (i.pred (fun h => by subst h; exact Fin.not_lt_zero _ hij)).succAbove := by
-  funext a
-  ext
-  simp only [Function.comp_apply, Fin.succAbove, Fin.lt_def] at hij ⊢
-  split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_pred] at * <;> omega
-
-private lemma boundary_boundary {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (c : Chain (k + 2) E) : boundary k (boundary (k + 1) c) = 0 := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [boundary_single, map_smul, map_sum]
-    suffices h : (∑ i : Fin (k + 3), boundary k (Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val))) = 0 by
-      rw [h, smul_zero]
-    have hterm : ∀ i : Fin (k + 3),
-        boundary k (Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val)) =
-          ∑ j : Fin (k + 2),
-            Finsupp.single (simplexFace (simplexFace s i) j) ((-1 : ℚ) ^ (i.val + j.val)) := by
-      intro i
-      rw [boundary_single, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finsupp.smul_single, smul_eq_mul, pow_add]
-    simp_rw [hterm]
-    let term (i : Fin (k + 3)) (j : Fin (k + 2)) : Chain k E :=
-      Finsupp.single (simplexFace (simplexFace s i) j) ((-1 : ℚ) ^ (i.val + j.val))
-    have hsplit : (∑ i : Fin (k + 3), ∑ j : Fin (k + 2), term i j) =
-        (∑ p ∈ (Finset.univ : Finset (Fin (k + 3) × Fin (k + 2))).filter (fun p => p.2.castSucc < p.1),
-          term p.1 p.2) +
-        (∑ p ∈ (Finset.univ : Finset (Fin (k + 3) × Fin (k + 2))).filter (fun p => ¬ p.2.castSucc < p.1),
-          term p.1 p.2) := by
-      rw [Finset.sum_filter_add_sum_filter_not, Fintype.sum_prod_type]
-    rw [hsplit]
-    let S₁ := (Finset.univ : Finset (Fin (k + 3) × Fin (k + 2))).filter (fun p => p.2.castSucc < p.1)
-    let S₂ := (Finset.univ : Finset (Fin (k + 3) × Fin (k + 2))).filter (fun p => ¬ p.2.castSucc < p.1)
-    have hne0 : ∀ {i : Fin (k + 3)} {j : Fin (k + 2)}, j.castSucc < i → i ≠ 0 :=
-      fun h h0 => by subst h0; exact Fin.not_lt_zero _ h
-    have hneg : ∑ p ∈ S₁, term p.1 p.2 = -(∑ p ∈ S₂, term p.1 p.2) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_bij (fun p hp => (p.2.castSucc, p.1.pred (hne0 (Finset.mem_filter.mp hp).2)))
-        ?_ ?_ ?_ ?_
-      · intro p hp
-        have hlt : p.2.castSucc < p.1 := (Finset.mem_filter.mp hp).2
-        simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Fin.le_def,
-          Fin.val_castSucc, Fin.val_pred]
-        have : p.2.val < p.1.val := hlt
-        omega
-      · intro p₁ hp₁ p₂ hp₂ heq
-        have hlt₁ : p₁.2.castSucc < p₁.1 := (Finset.mem_filter.mp hp₁).2
-        have hlt₂ : p₂.2.castSucc < p₂.1 := (Finset.mem_filter.mp hp₂).2
-        have h1 : p₁.2.castSucc = p₂.2.castSucc := congrArg Prod.fst heq
-        have h2 : p₁.1.pred (hne0 hlt₁) = p₂.1.pred (hne0 hlt₂) := congrArg Prod.snd heq
-        apply Prod.ext
-        · ext; have := congrArg Fin.val h2; simp only [Fin.val_pred] at this
-          have : p₁.2.val < p₁.1.val := hlt₁
-          have : p₂.2.val < p₂.1.val := hlt₂
-          omega
-        · ext; simpa using congrArg Fin.val h1
-      · intro q hq
-        have hle : q.1 ≤ q.2.castSucc := not_lt.mp (Finset.mem_filter.mp hq).2
-        have hq1_lt : q.1.val < k + 2 := by
-          have h1 : q.1.val ≤ q.2.val := hle
-          have h2 : q.2.val < k + 2 := q.2.isLt
-          omega
-        refine ⟨(q.2.succ, ⟨q.1.val, hq1_lt⟩), ?_, ?_⟩
-        · simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def,
-            Fin.val_castSucc, Fin.val_succ]
-          have : q.1.val ≤ q.2.val := hle
-          omega
-        · apply Prod.ext
-          · ext; simp
-          · ext; simp
-      · intro p hp
-        have hlt : p.2.castSucc < p.1 := (Finset.mem_filter.mp hp).2
-        have hface : simplexFace (simplexFace s p.1) p.2 =
-            simplexFace (simplexFace s p.2.castSucc) (p.1.pred (hne0 hlt)) := by
-          have hcomp := succAbove_comp_succAbove_comm hlt
-          have h1 := stdSimplex_map_eq_affSimplex p.1
-          have h2 := stdSimplex_map_eq_affSimplex p.2
-          have h3 := stdSimplex_map_eq_affSimplex p.2.castSucc
-          have h4 := stdSimplex_map_eq_affSimplex (p.1.pred (hne0 hlt))
-          have hl : (⟨_root_.stdSimplex.map p.1.succAbove, _root_.stdSimplex.continuous_map p.1.succAbove⟩ :
-              Simplex (k + 1) (BarySimplex (k + 2))).comp
-              ⟨_root_.stdSimplex.map p.2.succAbove, _root_.stdSimplex.continuous_map p.2.succAbove⟩ =
-              affSimplex (stdVert (k + 2) ∘ (p.1.succAbove ∘ p.2.succAbove)) := by
-            rw [h1, h2, affSimplex_comp]
-            congr 1; funext a; exact affSimplex_stdVert_apply _ _
-          have hr : (⟨_root_.stdSimplex.map p.2.castSucc.succAbove,
-                _root_.stdSimplex.continuous_map p.2.castSucc.succAbove⟩ :
-              Simplex (k + 1) (BarySimplex (k + 2))).comp
-              ⟨_root_.stdSimplex.map (p.1.pred (hne0 hlt)).succAbove,
-                _root_.stdSimplex.continuous_map (p.1.pred (hne0 hlt)).succAbove⟩ =
-              affSimplex (stdVert (k + 2) ∘
-                (p.2.castSucc.succAbove ∘ (p.1.pred (hne0 hlt)).succAbove)) := by
-            rw [h3, h4, affSimplex_comp]
-            congr 1; funext a; exact affSimplex_stdVert_apply _ _
-          have hlr : (⟨_root_.stdSimplex.map p.1.succAbove, _root_.stdSimplex.continuous_map p.1.succAbove⟩ :
-              Simplex (k + 1) (BarySimplex (k + 2))).comp
-              ⟨_root_.stdSimplex.map p.2.succAbove, _root_.stdSimplex.continuous_map p.2.succAbove⟩ =
-              (⟨_root_.stdSimplex.map p.2.castSucc.succAbove,
-                _root_.stdSimplex.continuous_map p.2.castSucc.succAbove⟩ :
-              Simplex (k + 1) (BarySimplex (k + 2))).comp
-              ⟨_root_.stdSimplex.map (p.1.pred (hne0 hlt)).succAbove,
-                _root_.stdSimplex.continuous_map (p.1.pred (hne0 hlt)).succAbove⟩ := by
-            rw [hl, hr, hcomp]
-          ext t
-          exact congrArg s (congrArg (fun f : Simplex k (BarySimplex (k + 2)) => f t) hlr)
-        dsimp only [term]
-        rw [hface, ← Finsupp.single_neg]
-        congr 1
-        have hp1 : 1 ≤ p.1.val := by have : p.2.val < p.1.val := hlt; omega
-        have hexp : p.1.val + p.2.val = (p.2.castSucc.val + (p.1.pred (hne0 hlt)).val) + 1 := by
-          simp only [Fin.val_castSucc, Fin.val_pred]; omega
-        rw [hexp, pow_succ]
-        ring
-    rw [hneg, neg_add_cancel]
-
-private lemma chainIn_neg {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c : Chain k E} (hc : ChainIn X c) : ChainIn X (-c) := by
-  intro s hs t; exact hc s (by simpa using hs) t
-
-private lemma chainIn_sub {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c₁ c₂ : Chain k E} (h₁ : ChainIn X c₁) (h₂ : ChainIn X c₂) : ChainIn X (c₁ - c₂) := by
-  rw [sub_eq_add_neg]; exact chainIn_add h₁ (chainIn_neg h₂)
-
-private lemma chainIn_mono {k : ℕ} {E : Type*} [TopologicalSpace E] {X Y : Set E}
-    (hXY : X ⊆ Y) {c : Chain k E} (hc : ChainIn X c) : ChainIn Y c :=
-  fun s hs t => hXY (hc s hs t)
-
-private lemma chainIn_boundary {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {b : Chain (k + 1) E} (hb : ChainIn X b) : ChainIn X (boundary k b) := by
-  have hsum : boundary k b =
-      ∑ s ∈ b.support, b s • ∑ i : Fin (k + 2), Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val) := by
-    rw [boundary, Finsupp.linearCombination_apply, Finsupp.sum]
-  rw [hsum]
-  refine chainIn_sum b.support _ fun s hs => chainIn_smul _ (chainIn_sum Finset.univ _ fun i _ => ?_)
-  exact chainIn_single _ _ fun t => hb s (Finsupp.mem_support_iff.mp hs) _
-
-private lemma isCycle_zero {k : ℕ} {E : Type*} [TopologicalSpace E] : IsCycle (0 : Chain k E) := by
-  cases k with
-  | zero => trivial
-  | succ j => simp [IsCycle]
-
-private lemma isCycle_add {k : ℕ} {E : Type*} [TopologicalSpace E]
-    {c₁ c₂ : Chain k E} (h₁ : IsCycle c₁) (h₂ : IsCycle c₂) : IsCycle (c₁ + c₂) := by
-  cases k with
-  | zero => trivial
-  | succ j => simp only [IsCycle] at h₁ h₂ ⊢; rw [map_add, h₁, h₂, add_zero]
-
-private lemma isCycle_smul {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (q : ℚ) {c : Chain k E} (hc : IsCycle c) : IsCycle (q • c) := by
-  cases k with
-  | zero => trivial
-  | succ j => simp only [IsCycle] at hc ⊢; rw [map_smul, hc, smul_zero]
-
-private lemma isCycle_boundary {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (b : Chain (k + 1) E) : IsCycle (boundary k b) := by
-  cases k with
-  | zero => trivial
-  | succ j => exact boundary_boundary b
-
-private def cycleSubmodule (q : ℕ) {E : Type*} [TopologicalSpace E] (A : Set E) :
-    Submodule ℚ (Chain q E) where
-  carrier := {c | ChainIn A c ∧ IsCycle c}
-  zero_mem' := ⟨chainIn_zero A, isCycle_zero⟩
-  add_mem' := fun h₁ h₂ => ⟨chainIn_add h₁.1 h₂.1, isCycle_add h₁.2 h₂.2⟩
-  smul_mem' := fun r _ hc => ⟨chainIn_smul r hc.1, isCycle_smul r hc.2⟩
-
-private def boundarySubmodule (q : ℕ) {E : Type*} [TopologicalSpace E] (A : Set E) :
-    Submodule ℚ (Chain q E) where
-  carrier := {c | ∃ b : Chain (q + 1) E, ChainIn A b ∧ boundary q b = c}
-  zero_mem' := ⟨0, chainIn_zero A, map_zero _⟩
-  add_mem' := by
-    rintro _ _ ⟨b₁, hb₁, rfl⟩ ⟨b₂, hb₂, rfl⟩
-    exact ⟨b₁ + b₂, chainIn_add hb₁ hb₂, map_add _ _ _⟩
-  smul_mem' := by
-    rintro r _ ⟨b, hb, rfl⟩
-    exact ⟨r • b, chainIn_smul r hb, map_smul _ _ _⟩
-
-private abbrev Homology (q : ℕ) {E : Type*} [TopologicalSpace E] (A : Set E) :=
-  cycleSubmodule q A ⧸ (boundarySubmodule q A).comap (cycleSubmodule q A).subtype
-
-private def homologyMk {q : ℕ} {E : Type*} [TopologicalSpace E] {A : Set E} :
-    cycleSubmodule q A →ₗ[ℚ] Homology q A :=
-  ((boundarySubmodule q A).comap (cycleSubmodule q A).subtype).mkQ
-
-private lemma homologyMk_eq_zero_iff {q : ℕ} {E : Type*} [TopologicalSpace E] {A : Set E}
-    (x : cycleSubmodule q A) :
-    homologyMk x = 0 ↔ ∃ b : Chain (q + 1) E, ChainIn A b ∧ boundary q b = x.val := by
-  change ((boundarySubmodule q A).comap (cycleSubmodule q A).subtype).mkQ x = 0 ↔ _
-  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  rfl
-
-private lemma homologyMk_add {q : ℕ} {E : Type*} [TopologicalSpace E] {A : Set E}
-    (x y : cycleSubmodule q A) :
-    homologyMk x + homologyMk y = homologyMk (x + y) :=
-  (map_add homologyMk x y).symm
-
-private lemma homologyMk_smul {q : ℕ} {E : Type*} [TopologicalSpace E] {A : Set E}
-    (r : ℚ) (x : cycleSubmodule q A) :
-    r • homologyMk x = homologyMk (r • x) :=
-  (map_smul homologyMk r x).symm
-
-private def homologyMapInc {q : ℕ} {E : Type*} [TopologicalSpace E] {A B : Set E} (hAB : A ⊆ B) :
-    Homology q A →ₗ[ℚ] Homology q B :=
-  Submodule.liftQ _
-    (homologyMk.comp (Submodule.inclusion (fun _ hc => ⟨chainIn_mono hAB hc.1, hc.2⟩)))
-    (by
-      rintro ⟨c, hc⟩ hmem
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, homologyMk_eq_zero_iff]
-      obtain ⟨b, hb, hbc⟩ := hmem
-      exact ⟨b, chainIn_mono hAB hb, hbc⟩)
-
-/-! #### Straight-line cone homotopy for convex sets -/
-
-private lemma bary_coord_le_one {q : ℕ} (t : BarySimplex q) (i : Fin (q + 1)) :
-    t.val i ≤ 1 := by
-  have hle := Finset.single_le_sum (f := t.val) (fun j _ => t.property.1 j) (Finset.mem_univ i)
-  linarith [t.property.2]
-
-private lemma bary_tail_sum {q : ℕ} (t : BarySimplex (q + 1)) :
-    ∑ i : Fin (q + 1), t.val i.succ = 1 - t.val 0 := by
-  have h := t.property.2
-  rw [Fin.sum_univ_succ] at h
-  linarith
-
-private def coneRescale {q : ℕ} (t : BarySimplex (q + 1)) (ht : t.val 0 ≠ 1) : BarySimplex q :=
-  ⟨fun i => t.val i.succ / (1 - t.val 0), by
-    have hpos : 0 < 1 - t.val 0 := lt_of_le_of_ne (sub_nonneg.mpr (bary_coord_le_one t 0))
-      (sub_ne_zero.mpr (Ne.symm ht)).symm
-    refine ⟨fun i => div_nonneg (t.property.1 i.succ) hpos.le, ?_⟩
-    rw [← Finset.sum_div, bary_tail_sum, div_self hpos.ne']⟩
-
-private def coneMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) {q : ℕ} (s : Simplex q E) : Simplex (q + 1) E where
-  toFun t :=
-    if h : t.val 0 = 1 then x₀
-    else t.val 0 • x₀ + (1 - t.val 0) • s (coneRescale t h)
-  continuous_toFun := by
-    rw [continuous_iff_continuousAt]
-    intro t
-    by_cases h1 : t.val 0 = 1
-    · -- Continuity at apex `t.val 0 = 1` via boundedness of `s` on compact `BarySimplex q`
-      have hbdd : ∃ M : ℝ, 0 ≤ M ∧ ∀ u : BarySimplex q, ‖s u - x₀‖ ≤ M := by
-        have hcomp : IsCompact (Set.range (fun u : BarySimplex q => ‖s u - x₀‖)) :=
-          isCompact_range (s.continuous.sub continuous_const).norm
-        obtain ⟨M, hM⟩ := hcomp.bddAbove
-        exact ⟨max M 0, le_max_right _ _, fun u => le_trans (hM ⟨u, rfl⟩) (le_max_left _ _)⟩
-      obtain ⟨M, hMnn, hM⟩ := hbdd
-      rw [Metric.continuousAt_iff]
-      intro ε hε
-      have hM1 : 0 < M + 1 := by linarith
-      refine ⟨ε / (M + 1), div_pos hε hM1, fun t' ht' => ?_⟩
-      simp only [dif_pos h1]
-      by_cases h1' : t'.val 0 = 1
-      · simp only [dif_pos h1', dist_self]; exact hε
-      · simp only [dif_neg h1', dist_eq_norm]
-        have hdiff : t'.val 0 • x₀ + (1 - t'.val 0) • s (coneRescale t' h1') - x₀ =
-            (1 - t'.val 0) • (s (coneRescale t' h1') - x₀) := by
-          rw [smul_sub, sub_smul, one_smul, sub_smul, one_smul]; abel
-        rw [hdiff, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr (bary_coord_le_one t' 0))]
-        have hdist0 : 1 - t'.val 0 < ε / (M + 1) := by
-          have h0 : dist (t'.val 0) (t.val 0) ≤ dist t' t := dist_le_pi_dist t'.val t.val 0
-          rw [h1, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (bary_coord_le_one t' 0))] at h0
-          exact lt_of_le_of_lt h0 ht'
-        have hlt : (1 - t'.val 0) * M < ε := by
-          calc (1 - t'.val 0) * M ≤ (1 - t'.val 0) * (M + 1) :=
-                mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.mpr (bary_coord_le_one t' 0))
-            _ < (ε / (M + 1)) * (M + 1) := mul_lt_mul_of_pos_right hdist0 hM1
-            _ = ε := div_mul_cancel₀ ε hM1.ne'
-        exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (hM _) (sub_nonneg.mpr (bary_coord_le_one t' 0))) hlt
-    · -- Continuity away from `t.val 0 = 1`
-      let g : BarySimplex (q + 1) → E := fun u =>
-        if hu : u.val 0 = 1 then x₀
-        else u.val 0 • x₀ + (1 - u.val 0) • s (coneRescale u hu)
-      have hopen : IsOpen {u : BarySimplex (q + 1) | u.val 0 ≠ 1} :=
-        isOpen_ne.preimage ((continuous_apply 0).comp continuous_subtype_val)
-      have hcont_res : ContinuousOn (fun u : BarySimplex (q + 1) =>
-          (fun i : Fin (q + 1) => u.val i.succ / (1 - u.val 0)))
-          {u | u.val 0 ≠ 1} := by
-        refine continuousOn_pi.mpr fun i => ContinuousOn.div
-          (((continuous_apply i.succ).comp continuous_subtype_val).continuousOn)
-          (continuousOn_const.sub ((continuous_apply 0).comp continuous_subtype_val).continuousOn)
-          (fun u hu => sub_ne_zero.mpr (Ne.symm hu))
-      have hcont_sub : ContinuousOn (fun u : BarySimplex (q + 1) =>
-          if hu : u.val 0 = 1 then stdVert q 0 else coneRescale u hu)
-          {u | u.val 0 ≠ 1} := by
-        rw [continuousOn_iff_continuous_domRestrict]
-        refine Continuous.subtype_mk ?_ _
-        refine (continuousOn_iff_continuous_domRestrict.mp hcont_res).congr fun ⟨u, hu⟩ => ?_
-        have hu' : u.val 0 ≠ 1 := hu
-        change (fun i : Fin (q + 1) => u.val i.succ / (1 - u.val 0)) =
-          (if hu : u.val 0 = 1 then stdVert q 0 else coneRescale u hu).val
-        rw [dif_neg hu']; rfl
-      have hcont_f : ContinuousAt (fun u : BarySimplex (q + 1) =>
-          u.val 0 • x₀ + (1 - u.val 0) •
-            s (if hu : u.val 0 = 1 then stdVert q 0 else coneRescale u hu)) t := by
-        refine ContinuousAt.add
-          ((((continuous_apply 0).comp continuous_subtype_val).continuousAt).smul continuousAt_const)
-          ((continuousAt_const.sub ((continuous_apply 0).comp continuous_subtype_val).continuousAt).smul
-            (s.continuous.continuousAt.comp (hcont_sub.continuousAt (hopen.mem_nhds h1))))
-      refine hcont_f.congr ?_
-      filter_upwards [hopen.mem_nhds h1] with u hu
-      simp [hu]
-
-private lemma coneMap_mem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {A : Set E} (hconv : Convex ℝ A) {x₀ : E} (hx₀ : x₀ ∈ A)
-    {q : ℕ} {s : Simplex q E} (hs : ∀ u, s u ∈ A) (t : BarySimplex (q + 1)) :
-    coneMap x₀ s t ∈ A := by
-  dsimp only [coneMap, ContinuousMap.coe_mk]
-  split_ifs with h
-  · exact hx₀
-  · exact hconv hx₀ (hs _) (t.property.1 0) (sub_nonneg.mpr (bary_coord_le_one t 0)) (by ring)
-
-private lemma simplexFace_coneMap_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) {q : ℕ} (s : Simplex q E) :
-    simplexFace (coneMap x₀ s) 0 = s := by
-  ext u
-  have hmap : (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val 0 = 0 := by
-    have h : (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val 0 =
-        (affSimplex (stdVert (q + 1) ∘ (0 : Fin (q + 2)).succAbove) u).val 0 :=
-      congrArg (fun f : Simplex q (BarySimplex (q + 1)) => (f u).val 0)
-        (stdSimplex_map_eq_affSimplex (0 : Fin (q + 2)))
-    rw [h, affSimplex_apply]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    simp [stdVert, (Fin.succ_ne_zero i).symm]
-  have hmap_succ : ∀ i : Fin (q + 1),
-      (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val i.succ = u.val i := by
-    intro i
-    have h : (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val i.succ =
-        (affSimplex (stdVert (q + 1) ∘ (0 : Fin (q + 2)).succAbove) u).val i.succ :=
-      congrArg (fun f : Simplex q (BarySimplex (q + 1)) => (f u).val i.succ)
-        (stdSimplex_map_eq_affSimplex (0 : Fin (q + 2)))
-    rw [h, affSimplex_apply]
-    simp only [Function.comp_apply]
-    have hsum : (∑ a : Fin (q + 1), u.val a * (stdVert (q + 1) ((0 : Fin (q + 2)).succAbove a)).val i.succ) =
-        ∑ a : Fin (q + 1), if a = i then u.val a else 0 := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      simp only [stdVert, Fin.succAbove_zero]
-      by_cases ha : a = i
-      · subst ha; simp
-      · have hne : i.succ ≠ a.succ := fun heq => ha (Fin.succ_injective _ heq).symm
-        simp [ha, hne]
-    rw [hsum]; simp
-  change (coneMap x₀ s) (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u) = s u
-  dsimp only [coneMap, ContinuousMap.coe_mk]
-  have hne : (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val 0 ≠ 1 := by rw [hmap]; norm_num
-  rw [dif_neg hne, hmap, zero_smul, zero_add, sub_zero, one_smul]
-  congr 1
-  ext i
-  change (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val i.succ /
-      (1 - (_root_.stdSimplex.map (0 : Fin (q + 2)).succAbove u).val 0) = u.val i
-  rw [hmap, hmap_succ, sub_zero, div_one]
-
-private lemma simplexFace_coneMap_zero_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) (s : Simplex 0 E) :
-    simplexFace (coneMap x₀ s) 1 = ContinuousMap.const (BarySimplex 0) x₀ := by
-  ext u
-  have hmap : (_root_.stdSimplex.map (1 : Fin 2).succAbove u).val 0 = 1 := by
-    have h : (_root_.stdSimplex.map (1 : Fin 2).succAbove u).val 0 =
-        (affSimplex (stdVert 1 ∘ (1 : Fin 2).succAbove) u).val 0 :=
-      congrArg (fun f : Simplex 0 (BarySimplex 1) => (f u).val 0)
-        (stdSimplex_map_eq_affSimplex (1 : Fin 2))
-    rw [h, affSimplex_apply, Fin.sum_univ_one]
-    have hu0 : u.val 0 = 1 := by simpa using u.property.2
-    simp [stdVert, hu0]
-  change (coneMap x₀ s) (_root_.stdSimplex.map (1 : Fin 2).succAbove u) = x₀
-  dsimp only [coneMap, ContinuousMap.coe_mk]
-  rw [dif_pos hmap]
-
-private lemma simplexFace_coneMap_succ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) {q : ℕ} (s : Simplex (q + 1) E) (j : Fin (q + 2)) :
-    simplexFace (coneMap x₀ s) j.succ = coneMap x₀ (simplexFace s j) := by
-  have hidx_zero : j.succ.succAbove 0 = 0 := by
-    ext; simp only [Fin.succAbove, Fin.lt_def]; split_ifs <;> simp_all
-  have hidx_succ : ∀ i : Fin (q + 1), j.succ.succAbove i.succ = (j.succAbove i).succ := by
-    intro i
-    ext
-    simp only [Fin.succAbove, Fin.lt_def]
-    split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ] at * <;> omega
-  ext u
-  have hmap0 : (_root_.stdSimplex.map j.succ.succAbove u).val 0 = u.val 0 := by
-    have h : (_root_.stdSimplex.map j.succ.succAbove u).val 0 =
-        (affSimplex (stdVert (q + 2) ∘ j.succ.succAbove) u).val 0 :=
-      congrArg (fun f : Simplex (q + 1) (BarySimplex (q + 2)) => (f u).val 0)
-        (stdSimplex_map_eq_affSimplex j.succ)
-    rw [h, affSimplex_apply, Fin.sum_univ_succ]
-    simp only [Function.comp_apply, hidx_zero, hidx_succ]
-    have h0 : (stdVert (q + 2) 0).val 0 = 1 := by simp [stdVert]
-    have hrest : ∀ i : Fin (q + 1), (stdVert (q + 2) (j.succAbove i).succ).val 0 = 0 := fun i => by
-      simp [stdVert, (Fin.succ_ne_zero (j.succAbove i)).symm]
-    simp [h0, hrest]
-  change (coneMap x₀ s) (_root_.stdSimplex.map j.succ.succAbove u) =
-    (coneMap x₀ (simplexFace s j)) u
-  dsimp only [coneMap, ContinuousMap.coe_mk]
-  by_cases hu0 : u.val 0 = 1
-  · have hm1 : (_root_.stdSimplex.map j.succ.succAbove u).val 0 = 1 := hmap0.trans hu0
-    rw [dif_pos hm1, dif_pos hu0]
-  · have hm1 : (_root_.stdSimplex.map j.succ.succAbove u).val 0 ≠ 1 := by rw [hmap0]; exact hu0
-    rw [dif_neg hm1, dif_neg hu0, hmap0]
-    congr 2
-    change s (coneRescale (_root_.stdSimplex.map j.succ.succAbove u) hm1) =
-      s (_root_.stdSimplex.map j.succAbove (coneRescale u hu0))
-    congr 1
-    ext r
-    have hl : (_root_.stdSimplex.map j.succ.succAbove u).val r.succ =
-        ∑ i : Fin (q + 1), u.val i.succ * (stdVert (q + 1) (j.succAbove i)).val r := by
-      have h : (_root_.stdSimplex.map j.succ.succAbove u).val r.succ =
-          (affSimplex (stdVert (q + 2) ∘ j.succ.succAbove) u).val r.succ :=
-        congrArg (fun f : Simplex (q + 1) (BarySimplex (q + 2)) => (f u).val r.succ)
-          (stdSimplex_map_eq_affSimplex j.succ)
-      rw [h, affSimplex_apply, Fin.sum_univ_succ]
-      simp only [Function.comp_apply, hidx_zero, hidx_succ]
-      have h0 : (stdVert (q + 2) 0).val r.succ = 0 := by simp [stdVert, Fin.succ_ne_zero]
-      rw [h0, mul_zero, zero_add]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp [stdVert, Fin.succ_inj]
-    have hr : (_root_.stdSimplex.map j.succAbove (coneRescale u hu0)).val r =
-        ∑ i : Fin (q + 1), (u.val i.succ / (1 - u.val 0)) * (stdVert (q + 1) (j.succAbove i)).val r := by
-      have h : (_root_.stdSimplex.map j.succAbove (coneRescale u hu0)).val r =
-          (affSimplex (stdVert (q + 1) ∘ j.succAbove) (coneRescale u hu0)).val r :=
-        congrArg (fun f : Simplex q (BarySimplex (q + 1)) => (f (coneRescale u hu0)).val r)
-          (stdSimplex_map_eq_affSimplex j)
-      rw [h, affSimplex_apply]
-      rfl
-    change (_root_.stdSimplex.map j.succ.succAbove u).val r.succ /
-        (1 - (_root_.stdSimplex.map j.succ.succAbove u).val 0) =
-      (_root_.stdSimplex.map j.succAbove (coneRescale u hu0)).val r
-    rw [hmap0, hl, hr, Finset.sum_div]
-    refine Finset.sum_congr rfl fun i _ => by ring
-
-private def coneChain {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) (q : ℕ) : Chain q E →ₗ[ℚ] Chain (q + 1) E :=
-  Finsupp.linearCombination ℚ (fun s : Simplex q E => Finsupp.single (coneMap x₀ s) (1 : ℚ))
-
-private lemma coneChain_single {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) {q : ℕ} (s : Simplex q E) (r : ℚ) :
-    coneChain x₀ q (Finsupp.single s r) = Finsupp.single (coneMap x₀ s) r := by
-  simp [coneChain]
-
-private lemma chainIn_coneChain {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {A : Set E} (hconv : Convex ℝ A) {x₀ : E} (hx₀ : x₀ ∈ A)
-    {q : ℕ} {c : Chain q E} (hc : ChainIn A c) :
-    ChainIn A (coneChain x₀ q c) := by
-  have hsum : coneChain x₀ q c = ∑ s ∈ c.support, Finsupp.single (coneMap x₀ s) (c s) := by
-    rw [coneChain, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun s _ => by simp
-  rw [hsum]
-  exact chainIn_sum c.support _ fun s hs =>
-    chainIn_single _ _ (coneMap_mem hconv hx₀ (hc s (Finsupp.mem_support_iff.mp hs)))
-
-private lemma boundary_coneChain_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) (c : Chain 0 E) :
-    boundary 0 (coneChain x₀ 0 c) =
-      c - (c.sum fun _ r => r) • Finsupp.single (ContinuousMap.const (BarySimplex 0) x₀) (1 : ℚ) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), add_smul]
-    abel
-  | single s r =>
-    rw [coneChain_single, boundary_single, Fin.sum_univ_two, simplexFace_coneMap_zero,
-      simplexFace_coneMap_zero_const, Finsupp.sum_single_index rfl]
-    simp only [Fin.val_zero, pow_zero, Fin.val_one, pow_one, smul_add, Finsupp.smul_single,
-      smul_eq_mul, mul_one, sub_eq_add_neg, smul_neg, Finsupp.single_neg]
-
-private lemma boundary_coneChain_succ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x₀ : E) (j : ℕ) (c : Chain (j + 1) E) :
-    boundary (j + 1) (coneChain x₀ (j + 1) c) = c - coneChain x₀ j (boundary j c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | single s r =>
-    rw [coneChain_single, boundary_single, boundary_single, Fin.sum_univ_succ,
-      simplexFace_coneMap_zero, map_smul, map_sum, smul_add, Finsupp.smul_single,
-      Fin.val_zero, pow_zero, smul_eq_mul, mul_one, sub_eq_add_neg, ← smul_neg]
-    congr 1
-    rw [← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [simplexFace_coneMap_succ, coneChain_single, Fin.val_succ, pow_succ, ← Finsupp.single_neg]
-    congr 1; ring
-
-private lemma finite_homology_convex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (q : ℕ) {A : Set E} (hconv : Convex ℝ A) :
-    Module.Finite ℚ (Homology q A) := by
-  by_cases hne : A.Nonempty
-  · obtain ⟨x₀, hx₀⟩ := hne
-    cases q with
-    | zero =>
-      let c₀ : cycleSubmodule 0 A :=
-        ⟨Finsupp.single (ContinuousMap.const (BarySimplex 0) x₀) 1,
-          chainIn_single _ _ (fun _ => hx₀), trivial⟩
-      let f : ℚ →ₗ[ℚ] Homology 0 A := LinearMap.toSpanSingleton ℚ (Homology 0 A) (homologyMk c₀)
-      refine Module.Finite.of_surjective f ?_
-      intro x
-      obtain ⟨⟨c, hc⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      refine ⟨c.sum fun _ r => r, ?_⟩
-      change (c.sum fun _ r => r) • homologyMk c₀ = homologyMk ⟨c, hc⟩
-      rw [← sub_eq_zero, ← map_smul, ← map_sub, homologyMk_eq_zero_iff]
-      refine ⟨-(coneChain x₀ 0 c), chainIn_neg (chainIn_coneChain hconv hx₀ hc.1), ?_⟩
-      rw [map_neg, boundary_coneChain_zero]
-      change -(c - (c.sum fun _ r => r) • Finsupp.single (ContinuousMap.const (BarySimplex 0) x₀) 1) =
-        (c.sum fun _ r => r) • Finsupp.single (ContinuousMap.const (BarySimplex 0) x₀) 1 - c
-      abel
-    | succ j =>
-      have : Subsingleton (Homology (j + 1) A) := by
-        refine subsingleton_iff.mpr fun x y => ?_
-        obtain ⟨⟨cx, hcx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-        obtain ⟨⟨cy, hcy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-        have hzero : ∀ (c : cycleSubmodule (j + 1) A), homologyMk c = 0 := by
-          intro ⟨c, hc⟩
-          rw [homologyMk_eq_zero_iff]
-          refine ⟨coneChain x₀ (j + 1) c, chainIn_coneChain hconv hx₀ hc.1, ?_⟩
-          rw [boundary_coneChain_succ, hc.2, map_zero, sub_zero]
-        exact (hzero ⟨cx, hcx⟩).trans (hzero ⟨cy, hcy⟩).symm
-      exact inferInstance
-  · rw [Set.not_nonempty_iff_eq_empty] at hne
-    subst hne
-    have : Subsingleton (Homology q (∅ : Set E)) := by
-      refine subsingleton_iff.mpr fun x y => ?_
-      obtain ⟨⟨cx, hcx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      obtain ⟨⟨cy, hcy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      have h0 : ∀ c : Chain q E, ChainIn (∅ : Set E) c → c = 0 := by
-        intro c hc
-        ext s
-        by_contra hne
-        exact hc s hne (stdVert q 0)
-      have hx0 : cx = 0 := h0 cx hcx.1
-      have hy0 : cy = 0 := h0 cy hcy.1
-      congr 1; exact Subtype.ext (hx0.trans hy0.symm)
-    exact inferInstance
-
-/-! #### Mayer–Vietoris finiteness for open unions -/
-
-private lemma split_chain_two_sets {q : ℕ} {E : Type*} [TopologicalSpace E] {U V : Set E}
-    (u : Chain q E) (hu : ∀ s, u s ≠ 0 → (∀ t, s t ∈ U) ∨ (∀ t, s t ∈ V)) :
-    ∃ a b : Chain q E, ChainIn U a ∧ ChainIn V b ∧ u = a + b := by
-  classical
-  let a : Chain q E := u.filter (fun s => ∀ t, s t ∈ U)
-  let b : Chain q E := u.filter (fun s => ¬ ∀ t, s t ∈ U)
-  refine ⟨a, b, ?_, ?_, ?_⟩
-  · intro s hs t
-    rw [Finsupp.filter_apply] at hs
-    split_ifs at hs with hU
-    · exact hU t
-    · exact absurd rfl hs
-  · intro s hs t
-    rw [Finsupp.filter_apply] at hs
-    split_ifs at hs with hU
-    · exact absurd rfl hs
-    · exact (hu s hs).resolve_left hU t
-  · ext s
-    simp only [a, b, Finsupp.add_apply, Finsupp.filter_apply]
-    split_ifs <;> simp
-
-private lemma finite_homology_union {E : Type} [TopologicalSpace E]
-    {U V : Set E} (hU : IsOpen U) (hV : IsOpen V) :
-    ∀ q : ℕ, Module.Finite ℚ (Homology q U) → Module.Finite ℚ (Homology q V) →
-      (∀ j : ℕ, q = j + 1 → Module.Finite ℚ (Homology j (U ∩ V))) →
-      Module.Finite ℚ (Homology q (U ∪ V)) := by
-  intro q hfinU hfinV hfinUV
-  -- Sum map `Φ : H_q(U) × H_q(V) → H_q(U ∪ V)`
-  let Φ : Homology q U × Homology q V →ₗ[ℚ] Homology q (U ∪ V) :=
-    (homologyMapInc Set.subset_union_left).comp (LinearMap.fst ℚ _ _) +
-    (homologyMapInc Set.subset_union_right).comp (LinearMap.snd ℚ _ _)
-  have hfin_rangeΦ : Module.Finite ℚ (LinearMap.range Φ) :=
-    Module.Finite.of_surjective Φ.rangeRestrict (fun ⟨_, x, rfl⟩ => ⟨x, rfl⟩)
-  cases q with
-  | zero =>
-    have hsurj : Function.Surjective Φ := by
-      intro x
-      obtain ⟨⟨c, hc⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      have hsplit : ∀ s, c s ≠ 0 → (∀ t, s t ∈ U) ∨ (∀ t, s t ∈ V) := by
-        intro s hs
-        rcases hc.1 s hs (stdVert 0 0) with hmemU | hmemV
-        · left; intro t
-          have ht : t = stdVert 0 0 := by
-            ext i; fin_cases i
-            have ht0 : t.val 0 = 1 := by simpa using t.property.2
-            simp [stdVert]
-          rw [ht]; exact hmemU
-        · right; intro t
-          have ht : t = stdVert 0 0 := by
-            ext i; fin_cases i
-            have ht0 : t.val 0 = 1 := by simpa using t.property.2
-            simp [stdVert]
-          rw [ht]; exact hmemV
-      obtain ⟨a, b, haU, hbV, rfl⟩ := split_chain_two_sets c hsplit
-      refine ⟨(homologyMk ⟨a, haU, trivial⟩, homologyMk ⟨b, hbV, trivial⟩), ?_⟩
-      change homologyMk ⟨a, chainIn_mono Set.subset_union_left haU, trivial⟩ +
-          homologyMk ⟨b, chainIn_mono Set.subset_union_right hbV, trivial⟩ =
-        homologyMk ⟨a + b, hc⟩
-      rw [← map_add]; rfl
-    exact Module.Finite.of_surjective Φ hsurj
-  | succ j =>
-    have hfin_inter : Module.Finite ℚ (Homology j (U ∩ V)) := hfinUV j rfl
-    -- Submodule `P` of pairs `(a, b)` in `U × V` whose sum is a cycle
-    let P : Submodule ℚ (Chain (j + 1) E × Chain (j + 1) E) :=
-      { carrier := {p | ChainIn U p.1 ∧ ChainIn V p.2 ∧ boundary j (p.1 + p.2) = 0}
-        zero_mem' := ⟨chainIn_zero U, chainIn_zero V, by simp⟩
-        add_mem' := by
-          rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ ⟨ha₁, hb₁, h₁⟩ ⟨ha₂, hb₂, h₂⟩
-          refine ⟨chainIn_add ha₁ ha₂, chainIn_add hb₁ hb₂, ?_⟩
-          change boundary j ((a₁ + a₂) + (b₁ + b₂)) = 0
-          have : (a₁ + a₂) + (b₁ + b₂) = (a₁ + b₁) + (a₂ + b₂) := by abel
-          rw [this, map_add, h₁, h₂, add_zero]
-        smul_mem' := by
-          rintro r ⟨a, b⟩ ⟨ha, hb, h⟩
-          refine ⟨chainIn_smul r ha, chainIn_smul r hb, ?_⟩
-          change boundary j (r • a + r • b) = 0
-          rw [← smul_add, map_smul, h, smul_zero] }
-    let π : P →ₗ[ℚ] Homology (j + 1) (U ∪ V) :=
-      { toFun := fun p => homologyMk
-          ⟨p.val.1 + p.val.2,
-            chainIn_add (chainIn_mono Set.subset_union_left p.property.1)
-              (chainIn_mono Set.subset_union_right p.property.2.1),
-            p.property.2.2⟩
-        map_add' := fun p₁ p₂ =>
-          (congrArg homologyMk (Subtype.ext (by
-            change (p₁.val.1 + p₂.val.1) + (p₁.val.2 + p₂.val.2) =
-              (p₁.val.1 + p₁.val.2) + (p₂.val.1 + p₂.val.2)
-            abel))).trans (homologyMk_add _ _).symm
-        map_smul' := fun r p =>
-          (congrArg homologyMk (Subtype.ext (by
-            change r • p.val.1 + r • p.val.2 = r • (p.val.1 + p.val.2)
-            exact (smul_add r p.val.1 p.val.2).symm))).trans (homologyMk_smul r _).symm }
-    have hπ_surj : Function.Surjective π := by
-      intro x
-      obtain ⟨⟨c, hc⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      obtain ⟨u, _, huCyc, huSplit, b, hbY, hbu⟩ :=
-        two_set_subdivision hU hV Set.Subset.rfl c hc.1 hc.2
-      obtain ⟨a, a', haU, ha'V, rfl⟩ := split_chain_two_sets u huSplit
-      refine ⟨⟨(a, a'), haU, ha'V, huCyc⟩, ?_⟩
-      change homologyMk ⟨a + a',
-        chainIn_add (chainIn_mono Set.subset_union_left haU) (chainIn_mono Set.subset_union_right ha'V),
-        huCyc⟩ = homologyMk ⟨c, hc⟩
-      rw [← sub_eq_zero, ← map_sub, homologyMk_eq_zero_iff]
-      refine ⟨-b, chainIn_neg hbY, ?_⟩
-      rw [map_neg, hbu]; change -(c - (a + a')) = a + a' - c; abel
-    let δ : P →ₗ[ℚ] Homology j (U ∩ V) :=
-      { toFun := fun p => homologyMk
-          ⟨boundary j p.val.1,
-            ⟨fun s hs t => ⟨chainIn_boundary p.property.1 s hs t, by
-              have hneg : boundary j p.val.1 = -boundary j p.val.2 := by
-                have h0 := p.property.2.2
-                rw [map_add] at h0
-                exact eq_neg_of_add_eq_zero_left h0
-              rw [hneg] at hs
-              exact chainIn_neg (chainIn_boundary p.property.2.1) s hs t⟩,
-             isCycle_boundary p.val.1⟩⟩
-        map_add' := fun p₁ p₂ =>
-          ((homologyMk_add _ _).trans (congrArg homologyMk (Subtype.ext (by
-            change boundary j p₁.val.1 + boundary j p₂.val.1 = boundary j (p₁.val.1 + p₂.val.1)
-            exact (map_add _ _ _).symm)))).symm
-        map_smul' := fun r p =>
-          ((homologyMk_smul r _).trans (congrArg homologyMk (Subtype.ext (by
-            change r • boundary j p.val.1 = boundary j (r • p.val.1)
-            exact (map_smul _ _ _).symm)))).symm }
-    -- Kernel inclusion: `ker δ ≤ ker ((range Φ).mkQ ∘ π)`
-    let qMap : P →ₗ[ℚ] Homology (j + 1) (U ∪ V) ⧸ LinearMap.range Φ :=
-      (LinearMap.range Φ).mkQ.comp π
-    have hker : LinearMap.ker δ ≤ LinearMap.ker qMap := by
-      intro p hp
-      rw [LinearMap.mem_ker] at hp ⊢
-      change homologyMk ⟨boundary j p.val.1, _⟩ = 0 at hp
-      rw [homologyMk_eq_zero_iff] at hp
-      obtain ⟨d, hdUV, hdb⟩ := hp
-      have hdU : ChainIn U d := chainIn_mono Set.inter_subset_left hdUV
-      have hdV : ChainIn V d := chainIn_mono Set.inter_subset_right hdUV
-      have ha' : boundary j (p.val.1 - d) = 0 := by
-        rw [map_sub, hdb, sub_self]
-      have hb' : boundary j (p.val.2 + d) = 0 := by
-        rw [map_add, hdb, add_comm, ← map_add, p.property.2.2]
-      have hmemΦ : π p ∈ LinearMap.range Φ := by
-        refine ⟨(homologyMk ⟨p.val.1 - d, chainIn_sub p.property.1 hdU, ha'⟩,
-          homologyMk ⟨p.val.2 + d, chainIn_add p.property.2.1 hdV, hb'⟩), ?_⟩
-        change homologyMk ⟨p.val.1 - d,
-            chainIn_mono Set.subset_union_left (chainIn_sub p.property.1 hdU), ha'⟩ +
-          homologyMk ⟨p.val.2 + d,
-            chainIn_mono Set.subset_union_right (chainIn_add p.property.2.1 hdV), hb'⟩ = π p
-        refine (homologyMk_add _ _).trans (congrArg homologyMk (Subtype.ext ?_))
-        change (p.val.1 - d) + (p.val.2 + d) = p.val.1 + p.val.2
-        abel
-      exact (Submodule.Quotient.mk_eq_zero _).mpr hmemΦ
-    -- Factor `qMap` through `range δ`, which is finite-dimensional over `ℚ`
-    obtain ⟨s, hs⟩ := δ.rangeRestrict.exists_rightInverse_of_surjective δ.range_rangeRestrict
-    let T : LinearMap.range δ →ₗ[ℚ] Homology (j + 1) (U ∪ V) ⧸ LinearMap.range Φ :=
-      qMap.comp s
-    have hT_eq : ∀ p : P, T (δ.rangeRestrict p) = qMap p := fun p => by
-      have he : δ (s (δ.rangeRestrict p)) = δ p :=
-        congrArg Subtype.val (LinearMap.congr_fun hs (δ.rangeRestrict p))
-      have hz : s (δ.rangeRestrict p) - p ∈ LinearMap.ker δ := by
-        rw [LinearMap.mem_ker, map_sub, he, sub_self]
-      exact sub_eq_zero.mp (by simpa only [T, LinearMap.comp_apply, map_sub] using
-        (LinearMap.mem_ker.mp (hker hz)))
-    have hT_surj : Function.Surjective T := by
-      intro y
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      obtain ⟨p, rfl⟩ := hπ_surj x
-      exact ⟨δ.rangeRestrict p, hT_eq p⟩
-    have hfin_rangeδ : Module.Finite ℚ (LinearMap.range δ) :=
-      Module.Finite.of_injective (LinearMap.range δ).subtype Subtype.val_injective
-    have hfin_quot : Module.Finite ℚ (Homology (j + 1) (U ∪ V) ⧸ LinearMap.range Φ) :=
-      Module.Finite.of_surjective T hT_surj
-    exact Module.Finite.of_submodule_quotient (LinearMap.range Φ)
-
-private lemma finite_homology_iUnion_convex {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    ∀ (m : ℕ) (U : Fin m → Set E),
-      (∀ i, IsOpen (U i)) → (∀ i, Convex ℝ (U i)) →
-      ∀ q : ℕ, Module.Finite ℚ (Homology q (⋃ i : Fin m, U i)) := by
-  intro m
-  induction m with
-  | zero =>
-    intro U _ _ q
-    have hempty : (⋃ i : Fin 0, U i) = ∅ := by simp
-    rw [hempty]
-    exact finite_homology_convex q convex_empty
-  | succ m ih =>
-    intro U hopen hconv q
-    let U₁ : Set E := ⋃ i : Fin m, U i.castSucc
-    let U₂ : Set E := U (Fin.last m)
-    have hunion : (⋃ i : Fin (m + 1), U i) = U₁ ∪ U₂ := by
-      ext x
-      simp only [U₁, U₂, Set.mem_iUnion, Set.mem_union]
-      constructor
-      · rintro ⟨i, hi⟩
-        cases i using Fin.lastCases with
-        | last => exact Or.inr hi
-        | cast j => exact Or.inl ⟨j, hi⟩
-      · rintro (⟨j, hj⟩ | hl)
-        · exact ⟨j.castSucc, hj⟩
-        · exact ⟨Fin.last m, hl⟩
-    rw [hunion]
-    have hopen1 : IsOpen U₁ := isOpen_iUnion fun i => hopen i.castSucc
-    have hopen2 : IsOpen U₂ := hopen (Fin.last m)
-    have hfin1 : Module.Finite ℚ (Homology q U₁) :=
-      ih (fun i => U i.castSucc) (fun i => hopen i.castSucc) (fun i => hconv i.castSucc) q
-    have hfin2 : Module.Finite ℚ (Homology q U₂) :=
-      finite_homology_convex q (hconv (Fin.last m))
-    have hfin12 : ∀ j : ℕ, q = j + 1 → Module.Finite ℚ (Homology j (U₁ ∩ U₂)) := by
-      intro j _
-      have hinter : U₁ ∩ U₂ = ⋃ i : Fin m, (U i.castSucc ∩ U (Fin.last m)) := by
-        ext x; simp [U₁, U₂]
-      rw [hinter]
-      exact ih (fun i => U i.castSucc ∩ U (Fin.last m))
-        (fun i => (hopen i.castSucc).inter (hopen (Fin.last m)))
-        (fun i => (hconv i.castSucc).inter (hconv (Fin.last m))) j
-    exact @finite_homology_union E _ U₁ U₂ hopen1 hopen2 q hfin1 hfin2 hfin12
-
-/-! #### Retraction transfers finite-dimensionality of homology -/
-
-private lemma finite_homology_of_retract {E : Type} [TopologicalSpace E]
-    {X U : Set E} (hXU : X ⊆ U) (r : E → E) (hr_cont : ContinuousOn r U)
-    (hr_mem : ∀ z ∈ U, r z ∈ X) (hr_fix : ∀ x ∈ X, r x = x) (q : ℕ)
-    (hfinU : Module.Finite ℚ (Homology q U)) :
-    Module.Finite ℚ (Homology q X) := by
-  classical
-  let pushSimplex : ∀ {k : ℕ}, Simplex k E → Simplex k E := fun s =>
-    if h : ∀ t, s t ∈ U then
-      ⟨fun t => r (s t), hr_cont.comp_continuous s.continuous h⟩
-    else s
-  let pushR (k : ℕ) : Chain k E →ₗ[ℚ] Chain k E :=
-    Finsupp.linearCombination ℚ (fun s : Simplex k E => Finsupp.single (pushSimplex s) (1 : ℚ))
-  have hpushR_single : ∀ {k : ℕ} (s : Simplex k E) (c : ℚ),
-      pushR k (Finsupp.single s c) = Finsupp.single (pushSimplex s) c := fun s c => by
-    simp [pushR]
-  have hpushSimplex_mem : ∀ {k : ℕ} (s : Simplex k E), (∀ t, s t ∈ U) →
-      ∀ t, pushSimplex s t ∈ X := by
-    intro k s hs t
-    dsimp only [pushSimplex]
-    rw [dif_pos hs]
-    exact hr_mem _ (hs t)
-  have hpushSimplex_fix : ∀ {k : ℕ} (s : Simplex k E), (∀ t, s t ∈ X) →
-      pushSimplex s = s := by
-    intro k s hs
-    have hsU : ∀ t, s t ∈ U := fun t => hXU (hs t)
-    ext t
-    dsimp only [pushSimplex]
-    rw [dif_pos hsU]
-    exact hr_fix _ (hs t)
-  have hpushSimplex_face : ∀ {k : ℕ} (s : Simplex (k + 1) E), (∀ t, s t ∈ U) →
-      ∀ i : Fin (k + 2), simplexFace (pushSimplex s) i = pushSimplex (simplexFace s i) := by
-    intro k s hs i
-    have hsi : ∀ t, simplexFace s i t ∈ U := fun t => hs _
-    ext t
-    change (pushSimplex s) (_root_.stdSimplex.map i.succAbove t) = (pushSimplex (simplexFace s i)) t
-    dsimp only [pushSimplex]
-    rw [dif_pos hs, dif_pos hsi]
-    rfl
-  have hpushR_chainIn : ∀ {k : ℕ} {c : Chain k E}, ChainIn U c → ChainIn X (pushR k c) := by
-    intro k c hc
-    have hsum : pushR k c = ∑ s ∈ c.support, Finsupp.single (pushSimplex s) (c s) := by
-      dsimp only [pushR]; rw [Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Finset.sum_congr rfl fun s _ => by simp
-    rw [hsum]
-    exact chainIn_sum c.support _ fun s hs =>
-      chainIn_single _ _ (hpushSimplex_mem s (hc s (Finsupp.mem_support_iff.mp hs)))
-  have hpushR_fix : ∀ {k : ℕ} {c : Chain k E}, ChainIn X c → pushR k c = c := by
-    intro k c hc
-    have hsum : pushR k c = ∑ s ∈ c.support, Finsupp.single (pushSimplex s) (c s) := by
-      dsimp only [pushR]; rw [Finsupp.linearCombination_apply, Finsupp.sum]
-      refine Finset.sum_congr rfl fun s _ => by simp
-    rw [hsum]
-    conv_rhs => rw [← Finsupp.sum_single c, Finsupp.sum]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    rw [hpushSimplex_fix s (hc s (Finsupp.mem_support_iff.mp hs))]
-  have hpushR_bdry : ∀ {k : ℕ} {c : Chain (k + 1) E}, ChainIn U c →
-      boundary k (pushR (k + 1) c) = pushR k (boundary k c) := by
-    intro k c hc
-    have hsum : c = ∑ s ∈ c.support, Finsupp.single s (c s) := by
-      conv_lhs => rw [← Finsupp.sum_single c, Finsupp.sum]
-    conv_lhs => rw [hsum]
-    conv_rhs => rw [hsum]
-    simp only [map_sum]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    have hsU : ∀ t, s t ∈ U := hc s (Finsupp.mem_support_iff.mp hs)
-    rw [hpushR_single, boundary_single, boundary_single, map_smul, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hpushR_single, hpushSimplex_face s hsU i]
-  have hpushR_cyc : ∀ {k : ℕ} {c : Chain k E}, ChainIn U c → IsCycle c → IsCycle (pushR k c) := by
-    intro k c hc hcyc
-    cases k with
-    | zero => trivial
-    | succ j =>
-      simp only [IsCycle] at hcyc ⊢
-      rw [hpushR_bdry hc, hcyc, map_zero]
-  let rMap : cycleSubmodule q U →ₗ[ℚ] cycleSubmodule q X :=
-    { toFun := fun c => ⟨pushR q c.val, hpushR_chainIn c.property.1, hpushR_cyc c.property.1 c.property.2⟩
-      map_add' := fun x y => Subtype.ext (map_add (pushR q) x.val y.val)
-      map_smul' := fun a x => Subtype.ext (map_smul (pushR q) a x.val) }
-  let rHom : Homology q U →ₗ[ℚ] Homology q X :=
-    Submodule.liftQ _ (homologyMk.comp rMap) (by
-      rintro ⟨c, hc⟩ ⟨b, hbU, hbc⟩
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, homologyMk_eq_zero_iff]
-      exact ⟨pushR (q + 1) b, hpushR_chainIn hbU, (hpushR_bdry hbU).trans (congrArg (pushR q) hbc)⟩)
-  have hsurj : Function.Surjective rHom := by
-    intro y
-    obtain ⟨⟨c, hc⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    refine ⟨homologyMk ⟨c, chainIn_mono hXU hc.1, hc.2⟩, ?_⟩
-    change homologyMk ⟨pushR q c, hpushR_chainIn (chainIn_mono hXU hc.1),
-      hpushR_cyc (chainIn_mono hXU hc.1) hc.2⟩ = homologyMk ⟨c, hc⟩
-    congr 1; apply Subtype.ext
-    exact hpushR_fix hc.1
-  exact Module.Finite.of_surjective rHom hsurj
-
-/-! ### Part 7: Compactness and Nearest-Point Tubular Retraction for `SmoothProj n d X` -/
-
-private lemma sum_mul_star_eq_sum_norm_sq {n : ℕ} (z : Fin (n + 1) → ℂ) :
-    (∑ j : Fin (n + 1), z j * star (z j)) = ((∑ j : Fin (n + 1), ‖z j‖ ^ 2 : ℝ) : ℂ) := by
-  push_cast
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  push_cast; rfl
-
-private lemma sum_norm_sq_pos_of_ne_zero {n : ℕ} {z : Fin (n + 1) → ℂ} (hz : z ≠ 0) :
-    0 < ∑ j : Fin (n + 1), ‖z j‖ ^ 2 := by
-  have hex : ∃ j, z j ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hz (funext hall)
-  obtain ⟨j₀, hj₀⟩ := hex
-  have hpos : 0 < ‖z j₀‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hj₀)
-  exact lt_of_lt_of_le hpos
-    (Finset.single_le_sum (f := fun j => ‖z j‖ ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ j₀))
-
-private lemma sum_mul_star_ne_zero {n : ℕ} {z : Fin (n + 1) → ℂ} (hz : z ≠ 0) :
-    (∑ j : Fin (n + 1), z j * star (z j)) ≠ 0 := by
-  rw [sum_mul_star_eq_sum_norm_sq]
-  exact_mod_cast (sum_norm_sq_pos_of_ne_zero hz).ne'
-
-private lemma projPt_smul {n : ℕ} {c : ℂ} (hc : c ≠ 0) (z : Fin (n + 1) → ℂ) :
-    projPt (c • z) = projPt z := by
-  ext ij
+namespace FiniteCycleTemplates
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean (via LTS Wiki)
+namespace PairCompact
+open OMA.S_wp_hodge_conjecture Set
+open scoped BigOperators
+theorem normSum_ne_zero' {n : ℕ} {w : Fin (n + 1) → ℂ} (hw : w ≠ 0) :
+    (∑ j, w j * star (w j)) ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, w i ≠ 0 := by
+    by_contra! h
+    exact hw (funext h)
+  have hp : 0 < ∑ j, Complex.normSq (w j) := Finset.sum_pos'
+    (fun j _ => Complex.normSq_nonneg _) ⟨i, Finset.mem_univ _, Complex.normSq_pos.mpr hi⟩
+  intro h0
+  have hre : (∑ j, w j * star (w j)) = ((∑ j, Complex.normSq (w j) : ℝ) : ℂ) := by
+    push_cast
+    refine Finset.sum_congr rfl (fun j _ => ?_)
+    rw [Complex.star_def, Complex.mul_conj]
+  rw [hre, Complex.ofReal_eq_zero] at h0
+  exact hp.ne' h0
+
+theorem projPt_smul {n : ℕ} (w : Fin (n + 1) → ℂ) {α : ℂ} (hα : α ≠ 0) :
+    projPt (α • w) = projPt w := by
+  funext ij
   simp only [projPt, Pi.smul_apply, smul_eq_mul, star_mul']
-  have hcs : c * star c ≠ 0 := mul_ne_zero hc (star_ne_zero.mpr hc)
-  have hnum : c * z ij.1 * (star c * star (z ij.2)) = (c * star c) * (z ij.1 * star (z ij.2)) := by ring
-  have hden : (∑ j : Fin (n + 1), c * z j * (star c * star (z j))) =
-      (c * star c) * ∑ j : Fin (n + 1), z j * star (z j) := by
+  have hα' : α * star α ≠ 0 := mul_ne_zero hα (star_ne_zero.mpr hα)
+  have hden : ∑ j, α * w j * (star α * star (w j)) = (α * star α) * ∑ j, w j * star (w j) := by
     rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => by ring
-  rw [hnum, hden, mul_div_mul_left _ _ hcs]
+    exact Finset.sum_congr rfl (fun j _ => by ring)
+  rw [hden, show α * w ij.1 * (star α * star (w ij.2)) = (α * star α) * (w ij.1 * star (w ij.2))
+    by ring, mul_div_mul_left _ _ hα']
 
-private lemma continuousOn_projPt (n : ℕ) :
-    ContinuousOn (projPt (n := n)) {z : Fin (n + 1) → ℂ | z ≠ 0} := by
-  refine continuousOn_pi.mpr fun ij => ?_
-  refine ContinuousOn.div
-    (((continuous_apply ij.1).continuousOn).mul
-      (continuous_star.comp (continuous_apply ij.2)).continuousOn)
-    (continuousOn_finsetSum Finset.univ fun j _ =>
-      ((continuous_apply j).continuousOn).mul
-        (continuous_star.comp (continuous_apply j)).continuousOn)
-    (fun z hz => sum_mul_star_ne_zero hz)
+theorem eval_smul {ι : Type*} {p : MvPolynomial ι ℂ} {d : ℕ}
+    (hp : p.IsHomogeneous d) (c : ℂ) (z : ι → ℂ) :
+    MvPolynomial.eval (c • z) p = c ^ d * MvPolynomial.eval z p := by
+  classical
+  rw [MvPolynomial.eval_eq, MvPolynomial.eval_eq, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro e he
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
+    Finset.prod_pow_eq_pow_sum, ← hp.degree_eq_sum_deg_support he]
+  ring
 
-private lemma isCompact_of_projAlg {n : ℕ} {X : Set (HSpace n)} (hX : ProjAlg n X) :
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean#L4501-L4546 (via LTS Wiki)
+-- Adapted to local definitions with a direct continuity proof.
+open Metric in
+lemma projective_compact {n : ℕ} {X : Set (HSpace n)} (h : ProjAlg n X) :
     IsCompact X := by
-  obtain ⟨eqs, hhom, hmem⟩ := hX
-  let S : Set (Fin (n + 1) → ℂ) := {z | ∑ j : Fin (n + 1), ‖z j‖ ^ 2 = 1}
-  let SX : Set (Fin (n + 1) → ℂ) := S ∩ {z | ∀ f ∈ eqs, MvPolynomial.eval z f = 0}
-  have hS_closed : IsClosed S :=
-    isClosed_eq (continuous_finsetSum Finset.univ fun j _ =>
-      ((continuous_apply j).norm.pow 2)) continuous_const
-  have hS_bdd : Bornology.IsBounded S := by
-    rw [Metric.isBounded_iff_subset_closedBall (0 : Fin (n + 1) → ℂ)]
-    refine ⟨1, fun z hz => ?_⟩
-    rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-    intro j
-    have hle : ‖z j‖ ^ 2 ≤ 1 := by
-      have := Finset.single_le_sum (f := fun i => ‖z i‖ ^ 2)
-        (fun i _ => sq_nonneg _) (Finset.mem_univ j)
-      have h1 : ∑ i : Fin (n + 1), ‖z i‖ ^ 2 = 1 := hz
-      linarith
-    nlinarith [norm_nonneg (z j)]
-  have hS_comp : IsCompact S := Metric.isCompact_of_isClosed_isBounded hS_closed hS_bdd
-  have hSX_closed : IsClosed {z : Fin (n + 1) → ℂ | ∀ f ∈ eqs, MvPolynomial.eval z f = 0} := by
-    have heq : {z : Fin (n + 1) → ℂ | ∀ f ∈ eqs, MvPolynomial.eval z f = 0} =
-        ⋂ f ∈ eqs, {z | MvPolynomial.eval z f = 0} := by
-      ext z; simp
-    rw [heq]
-    refine isClosed_biInter fun f _ => isClosed_eq (MvPolynomial.continuous_eval f) continuous_const
-  have hSX_comp : IsCompact SX := hS_comp.inter_right hSX_closed
-  have hSX_ne0 : SX ⊆ {z : Fin (n + 1) → ℂ | z ≠ 0} := by
-    intro z hz h0
-    have h1 : ∑ j : Fin (n + 1), ‖z j‖ ^ 2 = 1 := hz.1
-    rw [h0] at h1
-    simp at h1
-  have himg : projPt '' SX = X := by
+  obtain ⟨S, hom, describes⟩ := h
+  let Z : Set (Fin (n+1) → ℂ) := {z | ∀ p ∈ S, MvPolynomial.eval z p = 0}
+  have closed : IsClosed Z := by
+    have e : Z = ⋂ p : S, {z | MvPolynomial.eval z p.val = 0} := by
+      ext z
+      simp [Z]
+    rw [e]
+    exact isClosed_iInter fun p => isClosed_eq p.val.continuous_eval continuous_const
+  have image : projPt '' (sphere 0 1 ∩ Z) = X := by
     ext x
     constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact (hmem _).mpr ⟨z, hSX_ne0 hz, rfl, hz.2⟩
+    · rintro ⟨z, ⟨hs, hz⟩, rfl⟩
+      have norm_one : ‖z‖ = 1 := by simpa only [mem_sphere, dist_zero_right] using hs
+      exact (describes _).mpr ⟨z, fun he => by simp [he] at norm_one, rfl, hz⟩
     · intro hx
-      obtain ⟨z, hz0, rfl, hzeq⟩ := (hmem x).mp hx
-      have hpos : 0 < ∑ j : Fin (n + 1), ‖z j‖ ^ 2 := sum_norm_sq_pos_of_ne_zero hz0
-      let r : ℝ := Real.sqrt (∑ j : Fin (n + 1), ‖z j‖ ^ 2)
-      have hrpos : 0 < r := Real.sqrt_pos.mpr hpos
-      let c : ℂ := ((r⁻¹ : ℝ) : ℂ)
-      have hc0 : c ≠ 0 := by dsimp only [c]; exact_mod_cast (inv_pos.mpr hrpos).ne'
-      refine ⟨c • z, ⟨?_, ?_⟩, projPt_smul hc0 z⟩
-      · change ∑ j : Fin (n + 1), ‖c * z j‖ ^ 2 = 1
-        have hsq : ∀ j, ‖c * z j‖ ^ 2 = r⁻¹ ^ 2 * ‖z j‖ ^ 2 := fun j => by
-          rw [norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (inv_pos.mpr hrpos).le]
-        simp_rw [hsq, ← Finset.mul_sum]
-        have hr2 : r ^ 2 = ∑ j : Fin (n + 1), ‖z j‖ ^ 2 := Real.sq_sqrt hpos.le
-        rw [← hr2, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hrpos.ne')]
-      · intro f hf
-        obtain ⟨e, he⟩ := hhom f hf
-        have hsc : MvPolynomial.eval (c • z) f = c ^ e * MvPolynomial.eval z f := by
-          rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
-          refine Finset.sum_congr rfl fun d hd => ?_
-          have hdeg : ∑ i : Fin (n + 1), d i = e := by
-            have := he (MvPolynomial.mem_support_iff.mp hd)
-            simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using this
-          have hprod : ∏ i : Fin (n + 1), (c • z) i ^ d i = c ^ e * ∏ i : Fin (n + 1), z i ^ d i := by
-            simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
-              Finset.prod_pow_eq_pow_sum, hdeg]
-          rw [hprod]; ring
-        rw [hsc, hzeq f hf, mul_zero]
-  rw [← himg]
-  exact hSX_comp.image_of_continuousOn ((continuousOn_projPt n).mono hSX_ne0)
-
-/-! #### Euclidean inner product space equivalence for `HSpace n` -/
-
-private abbrev Euc (n : ℕ) := EuclideanSpace ℝ (Fin (n + 1) × Fin (n + 1) × Bool)
-
-private def eucEquiv (n : ℕ) : HSpace n ≃L[ℝ] Euc n :=
-  LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun x => WithLp.toLp 2 (fun p => if p.2.2 then (x (p.1, p.2.1)).im else (x (p.1, p.2.1)).re)
-      invFun := fun y ij => Complex.mk (y (ij.1, ij.2, false)) (y (ij.1, ij.2, true))
-      map_add' := fun x₁ x₂ => by
-        ext ⟨i, j, b⟩; cases b <;> simp
-      map_smul' := fun r x => by
-        ext ⟨i, j, b⟩; cases b <;> simp
-      left_inv := fun x => by
-        ext ⟨i, j⟩ : 1
-        apply Complex.ext <;> simp
-      right_inv := fun y => by
-        ext ⟨i, j, b⟩; cases b <;> simp }
-
-/-! #### Local `C²` Lipschitz derivative bound via 1D Cauchy estimates -/
-
-private lemma holomorphic_fderiv_lipschitz {d n : ℕ} {U : Set (HChartSpace d)} (hU : IsOpen U)
-    {g : HChartSpace d → (Fin (n + 1) → ℂ)} (hg : DifferentiableOn ℂ g U)
-    {u₀ : HChartSpace d} (hu₀ : u₀ ∈ U) :
-    ∃ r : ℝ, 0 < r ∧ Metric.closedBall u₀ r ⊆ U ∧
-      ∃ K : ℝ, 0 ≤ K ∧
-        (∀ u ∈ Metric.closedBall u₀ r, ‖fderiv ℝ g u‖ ≤ K) ∧
-        (∀ u₁ ∈ Metric.closedBall u₀ r, ∀ u₂ ∈ Metric.closedBall u₀ r,
-          ‖fderiv ℝ g u₁ - fderiv ℝ g u₂‖ ≤ K * ‖u₁ - u₂‖) := by
-  obtain ⟨R, hRpos, hRsub⟩ := Metric.isOpen_iff.mp hU u₀ hu₀
-  let r₀ : ℝ := R / 2
-  have hr₀pos : 0 < r₀ := by positivity
-  have hr₀sub : Metric.closedBall u₀ r₀ ⊆ U :=
-    (Metric.closedBall_subset_ball (by dsimp only [r₀]; linarith : r₀ < R)).trans hRsub
-  have hcomp : IsCompact (Metric.closedBall u₀ r₀) := isCompact_closedBall u₀ r₀
-  have hcont : ContinuousOn g (Metric.closedBall u₀ r₀) :=
-    (hg.continuousOn).mono hr₀sub
-  obtain ⟨M₀, hM₀⟩ := (hcomp.image_of_continuousOn hcont.norm).bddAbove
-  let M : ℝ := max M₀ 0
-  have hMnn : 0 ≤ M := le_max_right _ _
-  have hM : ∀ w ∈ Metric.closedBall u₀ r₀, ‖g w‖ ≤ M := fun w hw =>
-    le_trans (hM₀ ⟨w, hw, rfl⟩) (le_max_left _ _)
-  -- Step 1: First-order bound on `closedBall u₀ (r₀ / 2)`
-  have hfd_bound : ∀ u ∈ Metric.closedBall u₀ (r₀ / 2), ‖fderiv ℂ g u‖ ≤ 2 * M / r₀ := by
-    intro u hu
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-    by_cases hv : v = 0
-    · simp [hv]
-    · have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      let v₁ : HChartSpace d := (‖v‖⁻¹ : ℝ) • v
-      have hv₁ : ‖v₁‖ = 1 := by
-        simp [v₁, norm_smul, inv_mul_cancel₀ hvpos.ne']
-      let γ : ℂ → (Fin (n + 1) → ℂ) := fun z => g (u + z • v₁)
-      have hmaps : ∀ z ∈ Metric.closedBall (0 : ℂ) (r₀ / 2), u + z • v₁ ∈ Metric.closedBall u₀ r₀ := by
-        intro z hz
-        rw [Metric.mem_closedBall, dist_zero_right] at hz
-        rw [Metric.mem_closedBall, dist_eq_norm] at hu ⊢
-        calc ‖u + z • v₁ - u₀‖ = ‖(u - u₀) + z • v₁‖ := by abel_nf
-          _ ≤ ‖u - u₀‖ + ‖z • v₁‖ := norm_add_le _ _
-          _ = ‖u - u₀‖ + ‖z‖ * 1 := by rw [norm_smul, hv₁]
-          _ ≤ r₀ / 2 + r₀ / 2 := by linarith
-          _ = r₀ := by ring
-      have hγ_on : DifferentiableOn ℂ γ (Metric.closedBall 0 (r₀ / 2)) :=
-        hg.comp ((differentiable_const u).add (differentiable_id.smul_const v₁)).differentiableOn
-          (fun z hz => hr₀sub (hmaps z hz))
-      have hγ_diff : DiffContOnCl ℂ γ (Metric.ball 0 (r₀ / 2)) := by
-        refine ⟨hγ_on.mono Metric.ball_subset_closedBall, ?_⟩
-        rw [closure_ball (0 : ℂ) (by positivity)]
-        exact hγ_on.continuousOn
-      have hderiv_γ : HasDerivAt γ ((fderiv ℂ g u) v₁) 0 := by
-        have hgu : HasFDerivAt g (fderiv ℂ g u) (u + (0 : ℂ) • v₁) := by
-          have h1 : HasFDerivAt g (fderiv ℂ g u) u :=
-            (hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall
-              (by linarith : r₀ / 2 ≤ r₀) hu)))).hasFDerivAt
-          have h0eq : u + (0 : ℂ) • v₁ = u := by simp
-          rwa [h0eq]
-        have hline : HasDerivAt (fun z : ℂ => u + z • v₁) v₁ 0 := by
-          simpa using ((hasDerivAt_id (0 : ℂ)).smul_const v₁).const_add u
-        exact hgu.comp_hasDerivAt 0 hline
-      have hca := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (c := 0) (R := r₀ / 2)
-        (C := M) (by positivity) hγ_diff (fun z hz => hM _ (hmaps z (Metric.sphere_subset_closedBall hz)))
-      rw [hderiv_γ.deriv] at hca
-      have hscale : (fderiv ℂ g u) v = (‖v‖ : ℂ) • (fderiv ℂ g u) v₁ := by
-        rw [← map_smul]; congr 1
-        rw [Complex.coe_smul]
-        simp [v₁, smul_smul, mul_inv_cancel₀ hvpos.ne']
-      rw [hscale, norm_smul, Complex.norm_real, Real.norm_of_nonneg hvpos.le]
-      have hle : M / (r₀ / 2) = 2 * M / r₀ := by ring
-      rw [hle] at hca
-      nlinarith
-  -- Step 2: Lipschitz bound for `g` on `closedBall u₀ (r₀ / 2)`
-  have hg_lip : ∀ u₁ ∈ Metric.closedBall u₀ (r₀ / 2), ∀ u₂ ∈ Metric.closedBall u₀ (r₀ / 2),
-      ‖g u₁ - g u₂‖ ≤ (2 * M / r₀) * ‖u₁ - u₂‖ := by
-    intro u₁ hu₁ u₂ hu₂
-    have hhf : ∀ w ∈ Metric.closedBall u₀ (r₀ / 2),
-        HasFDerivWithinAt g (fderiv ℂ g w) (Metric.closedBall u₀ (r₀ / 2)) w := fun w hw =>
-      ((hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hw)))).hasFDerivAt).hasFDerivWithinAt
-    exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le hhf hfd_bound
-      (convex_closedBall u₀ (r₀ / 2)) hu₂ hu₁
-  -- Step 3: Lipschitz bound for `fderiv ℂ g` on `closedBall u₀ (r₀ / 4)`
-  have hfd_lip : ∀ u₁ ∈ Metric.closedBall u₀ (r₀ / 4), ∀ u₂ ∈ Metric.closedBall u₀ (r₀ / 4),
-      ‖fderiv ℂ g u₁ - fderiv ℂ g u₂‖ ≤ (8 * M / r₀ ^ 2) * ‖u₁ - u₂‖ := by
-    intro u₁ hu₁ u₂ hu₂
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-    by_cases hv : v = 0
-    · simp [hv]
-    · have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      let v₁ : HChartSpace d := (‖v‖⁻¹ : ℝ) • v
-      have hv₁ : ‖v₁‖ = 1 := by
-        simp [v₁, norm_smul, inv_mul_cancel₀ hvpos.ne']
-      let δ : ℂ → (Fin (n + 1) → ℂ) := fun z => g (u₁ + z • v₁) - g (u₂ + z • v₁)
-      have hmaps : ∀ u ∈ Metric.closedBall u₀ (r₀ / 4), ∀ z ∈ Metric.closedBall (0 : ℂ) (r₀ / 4),
-          u + z • v₁ ∈ Metric.closedBall u₀ (r₀ / 2) := by
-        intro u hu z hz
-        rw [Metric.mem_closedBall, dist_zero_right] at hz
-        rw [Metric.mem_closedBall, dist_eq_norm] at hu ⊢
-        calc ‖u + z • v₁ - u₀‖ = ‖(u - u₀) + z • v₁‖ := by abel_nf
-          _ ≤ ‖u - u₀‖ + ‖z • v₁‖ := norm_add_le _ _
-          _ = ‖u - u₀‖ + ‖z‖ * 1 := by rw [norm_smul, hv₁]
-          _ ≤ r₀ / 4 + r₀ / 4 := by linarith
-          _ = r₀ / 2 := by ring
-      have hδ_diff : DiffContOnCl ℂ δ (Metric.ball 0 (r₀ / 4)) := by
-        have h1 : DifferentiableOn ℂ (fun z : ℂ => g (u₁ + z • v₁)) (Metric.closedBall 0 (r₀ / 4)) :=
-          hg.comp ((differentiable_const u₁).add (differentiable_id.smul_const v₁)).differentiableOn
-            (fun z hz => hr₀sub (Metric.closedBall_subset_closedBall (by linarith) (hmaps u₁ hu₁ z hz)))
-        have h2 : DifferentiableOn ℂ (fun z : ℂ => g (u₂ + z • v₁)) (Metric.closedBall 0 (r₀ / 4)) :=
-          hg.comp ((differentiable_const u₂).add (differentiable_id.smul_const v₁)).differentiableOn
-            (fun z hz => hr₀sub (Metric.closedBall_subset_closedBall (by linarith) (hmaps u₂ hu₂ z hz)))
-        refine ⟨(h1.sub h2).mono Metric.ball_subset_closedBall, ?_⟩
-        rw [closure_ball (0 : ℂ) (by positivity)]
-        exact (h1.sub h2).continuousOn
-      have hderiv_δ : HasDerivAt δ ((fderiv ℂ g u₁ - fderiv ℂ g u₂) v₁) 0 := by
-        have h1 : HasDerivAt (fun z : ℂ => g (u₁ + z • v₁)) ((fderiv ℂ g u₁) v₁) 0 := by
-          have hgu : HasFDerivAt g (fderiv ℂ g u₁) (u₁ + (0 : ℂ) • v₁) := by
-            have ht := (hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hu₁)))).hasFDerivAt
-            have h0eq : u₁ + (0 : ℂ) • v₁ = u₁ := by simp
-            rwa [h0eq]
-          have hline : HasDerivAt (fun z : ℂ => u₁ + z • v₁) v₁ 0 := by
-            simpa using ((hasDerivAt_id (0 : ℂ)).smul_const v₁).const_add u₁
-          exact hgu.comp_hasDerivAt 0 hline
-        have h2 : HasDerivAt (fun z : ℂ => g (u₂ + z • v₁)) ((fderiv ℂ g u₂) v₁) 0 := by
-          have hgu : HasFDerivAt g (fderiv ℂ g u₂) (u₂ + (0 : ℂ) • v₁) := by
-            have ht := (hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hu₂)))).hasFDerivAt
-            have h0eq : u₂ + (0 : ℂ) • v₁ = u₂ := by simp
-            rwa [h0eq]
-          have hline : HasDerivAt (fun z : ℂ => u₂ + z • v₁) v₁ 0 := by
-            simpa using ((hasDerivAt_id (0 : ℂ)).smul_const v₁).const_add u₂
-          exact hgu.comp_hasDerivAt 0 hline
-        exact h1.sub h2
-      have hbd_sph : ∀ z ∈ Metric.sphere (0 : ℂ) (r₀ / 4), ‖δ z‖ ≤ (2 * M / r₀) * ‖u₁ - u₂‖ := by
-        intro z hz
-        have h1 := hg_lip (u₁ + z • v₁) (hmaps u₁ hu₁ z (Metric.sphere_subset_closedBall hz))
-          (u₂ + z • v₁) (hmaps u₂ hu₂ z (Metric.sphere_subset_closedBall hz))
-        have hsub : (u₁ + z • v₁) - (u₂ + z • v₁) = u₁ - u₂ := by abel
-        simpa [δ, hsub] using h1
-      have hca := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (c := 0) (R := r₀ / 4)
-        (C := (2 * M / r₀) * ‖u₁ - u₂‖) (by positivity) hδ_diff hbd_sph
-      rw [hderiv_δ.deriv] at hca
-      have hscale : (fderiv ℂ g u₁ - fderiv ℂ g u₂) v = (‖v‖ : ℂ) • (fderiv ℂ g u₁ - fderiv ℂ g u₂) v₁ := by
-        rw [← map_smul]; congr 1
-        rw [Complex.coe_smul]; simp [v₁, smul_smul, mul_inv_cancel₀ hvpos.ne']
-      rw [hscale, norm_smul, Complex.norm_real, Real.norm_of_nonneg hvpos.le]
-      have hEq : (2 * M / r₀) * ‖u₁ - u₂‖ / (r₀ / 4) = (8 * M / r₀ ^ 2) * ‖u₁ - u₂‖ := by field_simp; ring
-      rw [hEq] at hca
-      nlinarith
-  -- Transfer bounds from `fderiv ℂ g` to `fderiv ℝ g = (fderiv ℂ g).restrictScalars ℝ`
-  refine ⟨r₀ / 4, by positivity,
-    (Metric.closedBall_subset_closedBall (by linarith : r₀ / 4 ≤ r₀)).trans hr₀sub,
-    max (2 * M / r₀) (8 * M / r₀ ^ 2), le_trans (by positivity) (le_max_left _ _), ?_, ?_⟩
-  · intro u hu
-    have hd : DifferentiableAt ℂ g u :=
-      hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hu)))
-    rw [(hd.hasFDerivAt.restrictScalars ℝ).fderiv]
-    have hnorm : ‖(fderiv ℂ g u).restrictScalars ℝ‖ ≤ ‖fderiv ℂ g u‖ :=
-      ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => (fderiv ℂ g u).le_opNorm v
-    exact hnorm.trans ((hfd_bound u (Metric.closedBall_subset_closedBall (by linarith) hu)).trans
-      (le_max_left _ _))
-  · intro u₁ hu₁ u₂ hu₂
-    have hd₁ : DifferentiableAt ℂ g u₁ :=
-      hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hu₁)))
-    have hd₂ : DifferentiableAt ℂ g u₂ :=
-      hg.differentiableAt (hU.mem_nhds (hr₀sub (Metric.closedBall_subset_closedBall (by linarith) hu₂)))
-    rw [(hd₁.hasFDerivAt.restrictScalars ℝ).fderiv, (hd₂.hasFDerivAt.restrictScalars ℝ).fderiv]
-    have hnorm : ‖(fderiv ℂ g u₁).restrictScalars ℝ - (fderiv ℂ g u₂).restrictScalars ℝ‖ ≤
-        ‖fderiv ℂ g u₁ - fderiv ℂ g u₂‖ :=
-      ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v =>
-        (fderiv ℂ g u₁ - fderiv ℂ g u₂).le_opNorm v
-    exact hnorm.trans ((hfd_lip u₁ hu₁ u₂ hu₂).trans
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)))
-
-private lemma contDiffAt_projPt {n : ℕ} {z : Fin (n + 1) → ℂ} (hz : z ≠ 0) :
-    ContDiffAt ℝ 2 (projPt (n := n)) z := by
-  rw [contDiffAt_pi]
+      obtain ⟨z, hz, hproj, hzero⟩ := (describes x).mp hx
+      let a : ℂ := (‖z‖ : ℂ)⁻¹
+      have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz
+      have ha : a ≠ 0 := inv_ne_zero (by exact_mod_cast hz')
+      have normalized : ‖a • z‖ = 1 := by
+        rw [norm_smul]
+        simp only [a, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg z),
+          inv_mul_cancel₀ hz']
+      refine ⟨a • z, ⟨?_, ?_⟩, ?_⟩
+      · simpa only [mem_sphere, dist_zero_right] using normalized
+      · intro p hp
+        obtain ⟨d, hd⟩ := hom p hp
+        rw [eval_smul hd, hzero p hp, mul_zero]
+      · exact (projPt_smul z ha).trans hproj
+  rw [← image]
+  apply ((isCompact_sphere (0 : Fin (n+1) → ℂ) 1).inter_right closed).image_of_continuousOn
+  intro z hz
+  have norm_one : ‖z‖ = 1 := by simpa only [mem_sphere, dist_zero_right] using hz.1
+  have nz : z ≠ 0 := fun he => by simp [he] at norm_one
+  apply ContinuousAt.continuousWithinAt
+  apply continuousAt_pi.mpr
   intro ij
-  have hproj : ∀ j : Fin (n + 1), ContDiffAt ℝ 2 (fun w : Fin (n + 1) → ℂ => w j) z := fun j =>
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) => ℂ) j).contDiff.contDiffAt
-  have hstar : ContDiffAt ℝ 2 (fun w : ℂ => star w) (z ij.2) :=
-    Complex.conjCLE.contDiff.contDiffAt
-  have hnum : ContDiffAt ℝ 2 (fun w : Fin (n + 1) → ℂ => w ij.1 * star (w ij.2)) z :=
-    (hproj ij.1).mul (hstar.comp z (hproj ij.2))
-  have hden : ContDiffAt ℝ 2 (fun w : Fin (n + 1) → ℂ => ∑ j : Fin (n + 1), w j * star (w j)) z :=
-    ContDiffAt.sum fun j _ =>
-      (hproj j).mul (Complex.conjCLE.contDiff.contDiffAt.comp z (hproj j))
-  have hinv_c : ContDiffAt ℝ 2 (fun w : ℂ => w⁻¹) (∑ j : Fin (n + 1), z j * star (z j)) :=
-    (contDiffAt_inv (𝕜 := ℂ) (sum_mul_star_ne_zero hz)).restrict_scalars ℝ
-  have hdiv_eq : (fun w : Fin (n + 1) → ℂ =>
-      w ij.1 * star (w ij.2) / ∑ j : Fin (n + 1), w j * star (w j)) =
-      fun w => (w ij.1 * star (w ij.2)) * (∑ j : Fin (n + 1), w j * star (w j))⁻¹ := by
-    funext w; exact div_eq_mul_inv _ _
-  change ContDiffAt ℝ 2 (fun w : Fin (n + 1) → ℂ =>
-      w ij.1 * star (w ij.2) / ∑ j : Fin (n + 1), w j * star (w j)) z
-  rw [hdiv_eq]
-  exact hnum.mul (hinv_c.comp z hden)
+  exact ((continuous_apply ij.1).mul (continuous_apply ij.2).star).continuousAt.div
+    (continuous_finsetSum _ (fun i _ =>
+      (continuous_apply i).mul (continuous_apply i).star)).continuousAt (normSum_ne_zero' nz)
 
-private lemma projPt_fderiv_lipschitz {n : ℕ} {z₀ : Fin (n + 1) → ℂ} (hz₀ : z₀ ≠ 0) :
-    ∃ ρ : ℝ, 0 < ρ ∧ (∀ z ∈ Metric.closedBall z₀ ρ, z ≠ 0) ∧
-      ∃ L : ℝ, 0 ≤ L ∧
-        (∀ z ∈ Metric.closedBall z₀ ρ, ‖fderiv ℝ (projPt (n := n)) z‖ ≤ L) ∧
-        (∀ z₁ ∈ Metric.closedBall z₀ ρ, ∀ z₂ ∈ Metric.closedBall z₀ ρ,
-          ‖fderiv ℝ (projPt (n := n)) z₁ - fderiv ℝ (projPt (n := n)) z₂‖ ≤ L * ‖z₁ - z₂‖) := by
-  have hc2 : ContDiffAt ℝ 2 (projPt (n := n)) z₀ := contDiffAt_projPt hz₀
-  have hc1_fd : ContDiffAt ℝ 1 (fderiv ℝ (projPt (n := n))) z₀ :=
-    hc2.fderiv_right (m := 1) (by norm_num)
-  obtain ⟨K_lip, s, hs_nhds, hs_lip⟩ := hc1_fd.exists_lipschitzOnWith
-  have hopen_nz : IsOpen {z : Fin (n + 1) → ℂ | z ≠ 0} := isOpen_ne
-  obtain ⟨ρ₁, hρ₁pos, hρ₁sub⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hs_nhds (hopen_nz.mem_nhds hz₀))
-  let ρ : ℝ := ρ₁ / 2
-  have hρpos : 0 < ρ := by positivity
-  have hρball : Metric.closedBall z₀ ρ ⊆ Metric.ball z₀ ρ₁ :=
-    Metric.closedBall_subset_ball (by dsimp only [ρ]; linarith)
-  have hρs : Metric.closedBall z₀ ρ ⊆ s := fun z hz => (hρ₁sub (hρball hz)).1
-  have hρnz : ∀ z ∈ Metric.closedBall z₀ ρ, z ≠ 0 := fun z hz => (hρ₁sub (hρball hz)).2
-  let L : ℝ := max (K_lip : ℝ) (‖fderiv ℝ (projPt (n := n)) z₀‖ + (K_lip : ℝ) * ρ)
-  have hLnn : 0 ≤ L := le_trans (NNReal.coe_nonneg K_lip) (le_max_left _ _)
-  refine ⟨ρ, hρpos, hρnz, L, hLnn, ?_, ?_⟩
-  · intro z hz
-    have h1 : ‖fderiv ℝ (projPt (n := n)) z - fderiv ℝ (projPt (n := n)) z₀‖ ≤ (K_lip : ℝ) * ‖z - z₀‖ := by
-      simpa only [dist_eq_norm] using hs_lip.dist_le_mul z (hρs hz) z₀ (hρs (Metric.mem_closedBall_self hρpos.le))
-    have h2 : ‖z - z₀‖ ≤ ρ := by simpa only [Metric.mem_closedBall, dist_eq_norm] using hz
-    have h3 := norm_sub_norm_le (fderiv ℝ (projPt (n := n)) z) (fderiv ℝ (projPt (n := n)) z₀)
-    have h4 : (K_lip : ℝ) * ‖z - z₀‖ ≤ (K_lip : ℝ) * ρ :=
-      mul_le_mul_of_nonneg_left h2 (NNReal.coe_nonneg K_lip)
-    exact le_trans (by linarith) (le_max_right _ _)
-  · intro z₁ hz₁ z₂ hz₂
-    have h1 : ‖fderiv ℝ (projPt (n := n)) z₁ - fderiv ℝ (projPt (n := n)) z₂‖ ≤ (K_lip : ℝ) * ‖z₁ - z₂‖ := by
-      simpa only [dist_eq_norm] using hs_lip.dist_le_mul z₁ (hρs hz₁) z₂ (hρs hz₂)
-    exact h1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+end PairCompact
 
-private lemma injective_clm_lower_bound {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : E →L[ℝ] F) (hinj : Function.Injective L) :
-    ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ v : E, c₀ * ‖v‖ ≤ ‖L v‖ := by
-  by_cases hsub : Subsingleton E
-  · refine ⟨1, one_pos, fun v => ?_⟩
-    have hv : v = 0 := Subsingleton.elim v 0
-    simp [hv]
-  · rw [not_subsingleton_iff_nontrivial] at hsub
-    obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
-    have hsph_ne : (Metric.sphere (0 : E) 1).Nonempty := by
-      refine ⟨‖v₀‖⁻¹ • v₀, ?_⟩
-      rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
-        inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀)]
-    have hcomp : IsCompact (Metric.sphere (0 : E) 1) := isCompact_sphere (0 : E) 1
-    obtain ⟨u₀, hu₀, hmin⟩ := hcomp.exists_isMinOn hsph_ne L.continuous.norm.continuousOn
-    have hu₀_ne : u₀ ≠ 0 := by
-      intro h0
-      rw [Metric.mem_sphere, dist_zero_right, h0, norm_zero] at hu₀
-      norm_num at hu₀
-    have hc₀ : 0 < ‖L u₀‖ := norm_pos_iff.mpr (fun h => hu₀_ne (hinj (h.trans (map_zero L).symm)))
-    refine ⟨‖L u₀‖, hc₀, fun v => ?_⟩
-    by_cases hv : v = 0
-    · simp [hv]
-    · have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      have hw : ‖v‖⁻¹ • v ∈ Metric.sphere (0 : E) 1 := by
-        rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hvpos).le,
-          inv_mul_cancel₀ hvpos.ne']
-      have hle : ‖L u₀‖ ≤ ‖L (‖v‖⁻¹ • v)‖ := hmin hw
-      rw [map_smul, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hvpos).le] at hle
-      have h1 := mul_le_mul_of_nonneg_right hle hvpos.le
-      rw [mul_right_comm, inv_mul_cancel₀ hvpos.ne', one_mul] at h1
-      exact h1
+-- W863CompactRetraction
+/- Globalizing local smooth retractions of a compact subset of a vector space. -/
+namespace W863CompactRetraction
 
-private lemma norm_sub_starProjection_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (T : Submodule ℝ E) [T.HasOrthogonalProjection] (x : E) {w : E} (hw : w ∈ T) :
-    ‖x - T.starProjection x‖ ≤ ‖x - w‖ := by
-  rw [Submodule.starProjection_minimal (U := T) x]
-  have hbdd : BddBelow (Set.range fun y : T => ‖x - (y : E)‖) := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    exact norm_nonneg _
-  exact ciInf_le hbdd ⟨w, hw⟩
+open Set Filter Metric
+open scoped Topology ContDiff
 
-/-- Local quadratic normal bound around any point `x ∈ X` of a smooth projective variety. -/
-private lemma local_quadratic_normal_bound {n d : ℕ} {X : Set (HSpace n)}
-    (hX : SmoothProj n d X) {x : HSpace n} (hx : x ∈ X) :
-    ∃ (ε C : ℝ), 0 < ε ∧ 0 < C ∧
-      ∀ y ∈ (eucEquiv n '' X) ∩ Metric.ball (eucEquiv n x) ε,
-        ∃ (T : Submodule ℝ (Euc n)),
-          (∀ z : Euc n, (∀ y' ∈ eucEquiv n '' X, ‖z - y‖ ≤ ‖z - y'‖) →
-            ∀ w ∈ T, ⟪z - y, w⟫ = 0) ∧
-          (∀ y' ∈ (eucEquiv n '' X) ∩ Metric.ball (eucEquiv n x) ε,
-            ‖(y' - y) - T.starProjection (y' - y)‖ ≤ C * ‖y' - y‖ ^ 2) := by
-  obtain ⟨U, V, g, h, ⟨hU, hg_diff, hg_mem⟩, hV, hxV, himg, hh_cont, hhg, hfd_inj⟩ := hX.2.2 x hx
-  have hxXV : x ∈ X ∩ V := ⟨hx, hxV⟩
-  rw [← himg] at hxXV
-  obtain ⟨u₀, hu₀U, hu₀eq⟩ := hxXV
-  -- Lipschitz derivative for `g` around `u₀`
-  obtain ⟨r_g, hr_g_pos, hr_g_sub, K_g, hKg_nn, hfdg_bd, hfdg_lip⟩ :=
-    holomorphic_fderiv_lipschitz hU hg_diff hu₀U
-  -- Lipschitz derivative for `projPt` around `g u₀`
-  obtain ⟨ρ_p, hρp_pos, hρp_nz, L_p, hLp_nn, hfdp_bd, hfdp_lip⟩ :=
-    projPt_fderiv_lipschitz (hg_mem u₀ hu₀U).1
-  -- Shrink radius so `g '' closedBall u₀ r₀ ⊆ closedBall (g u₀) ρ_p`
-  have hg_cont : ContinuousAt g u₀ := (hg_diff.differentiableAt (hU.mem_nhds hu₀U)).continuousAt
-  obtain ⟨r₁, hr₁_pos, hr₁_maps⟩ := Metric.continuousAt_iff.mp hg_cont (ρ_p / 2) (by positivity)
-  let r₀ : ℝ := min r_g (r₁ / 2)
-  have hr₀_pos : 0 < r₀ := lt_min hr_g_pos (by positivity)
-  have hr₀_sub_g : Metric.closedBall u₀ r₀ ⊆ Metric.closedBall u₀ r_g :=
-    Metric.closedBall_subset_closedBall (min_le_left _ _)
-  have hr₀_sub_U : Metric.closedBall u₀ r₀ ⊆ U := hr₀_sub_g.trans hr_g_sub
-  have hr₀_maps_p : ∀ u ∈ Metric.closedBall u₀ r₀, g u ∈ Metric.closedBall (g u₀) ρ_p := by
-    intro u hu
-    have hlt : dist u u₀ < r₁ := lt_of_le_of_lt (Metric.mem_closedBall.mp hu)
-      (lt_of_le_of_lt (min_le_right _ _) (by linarith))
-    exact Metric.mem_closedBall.mpr ((hr₁_maps hlt).le.trans (by linarith))
-  -- Define `φ := eucEquiv n ∘ projPt ∘ g`
-  let φ : HChartSpace d → Euc n := fun u => eucEquiv n (projPt (g u))
-  have hφ_hfd : ∀ u ∈ Metric.closedBall u₀ r₀,
-      HasFDerivAt φ ((eucEquiv n).toContinuousLinearMap.comp
-        ((fderiv ℝ (projPt (n := n)) (g u)).comp (fderiv ℝ g u))) u := by
-    intro u hu
-    have h1 : HasFDerivAt g (fderiv ℝ g u) u :=
-      ((hg_diff.differentiableAt (hU.mem_nhds (hr₀_sub_U hu))).restrictScalars ℝ).hasFDerivAt
-    have h2 : HasFDerivAt (projPt (n := n)) (fderiv ℝ (projPt (n := n)) (g u)) (g u) :=
-      ((contDiffAt_projPt (hρp_nz _ (hr₀_maps_p u hu))).differentiableAt (by norm_num)).hasFDerivAt
-    exact ((eucEquiv n).hasFDerivAt.comp u (h2.comp u h1))
-  have hφ_fderiv_eq : ∀ u ∈ Metric.closedBall u₀ r₀,
-      fderiv ℝ φ u = (eucEquiv n).toContinuousLinearMap.comp
-        ((fderiv ℝ (projPt (n := n)) (g u)).comp (fderiv ℝ g u)) :=
-    fun u hu => (hφ_hfd u hu).fderiv
-  -- Lipschitz bound for `g` on `closedBall u₀ r₀`
-  have hg_lip : ∀ u₁ ∈ Metric.closedBall u₀ r₀, ∀ u₂ ∈ Metric.closedBall u₀ r₀,
-      ‖g u₁ - g u₂‖ ≤ K_g * ‖u₁ - u₂‖ := by
-    intro u₁ hu₁ u₂ hu₂
-    have hhf : ∀ u ∈ Metric.closedBall u₀ r₀,
-        HasFDerivWithinAt g (fderiv ℝ g u) (Metric.closedBall u₀ r₀) u := fun u hu =>
-      (((hg_diff.differentiableAt (hU.mem_nhds (hr₀_sub_U hu))).restrictScalars ℝ).hasFDerivAt).hasFDerivWithinAt
-    exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le hhf
-      (fun u hu => hfdg_bd u (hr₀_sub_g hu)) (convex_closedBall u₀ r₀) hu₂ hu₁
-  -- Lipschitz bound for `fderiv ℝ φ` on `closedBall u₀ r₀`
-  let K : ℝ := ‖(eucEquiv n).toContinuousLinearMap‖ * (L_p * K_g ^ 2 + L_p * K_g)
-  have hKnn : 0 ≤ K := by positivity
-  have hφ_lip : ∀ u₁ ∈ Metric.closedBall u₀ r₀, ∀ u₂ ∈ Metric.closedBall u₀ r₀,
-      ‖fderiv ℝ φ u₁ - fderiv ℝ φ u₂‖ ≤ K * ‖u₁ - u₂‖ := by
-    intro u₁ hu₁ u₂ hu₂
-    rw [hφ_fderiv_eq u₁ hu₁, hφ_fderiv_eq u₂ hu₂]
-    have hrew : (eucEquiv n).toContinuousLinearMap.comp
-          ((fderiv ℝ (projPt (n := n)) (g u₁)).comp (fderiv ℝ g u₁)) -
-        (eucEquiv n).toContinuousLinearMap.comp
-          ((fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₂)) =
-        (eucEquiv n).toContinuousLinearMap.comp
-          (((fderiv ℝ (projPt (n := n)) (g u₁) - fderiv ℝ (projPt (n := n)) (g u₂)).comp
-              (fderiv ℝ g u₁)) +
-            ((fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₁ - fderiv ℝ g u₂))) := by
-      ext v; simp
-    rw [hrew]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    have htri := norm_add_le
-      ((fderiv ℝ (projPt (n := n)) (g u₁) - fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₁))
-      ((fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₁ - fderiv ℝ g u₂))
-    have ht1 : ‖(fderiv ℝ (projPt (n := n)) (g u₁) - fderiv ℝ (projPt (n := n)) (g u₂)).comp
-        (fderiv ℝ g u₁)‖ ≤ L_p * K_g ^ 2 * ‖u₁ - u₂‖ := by
-      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      have h1 := hfdp_lip (g u₁) (hr₀_maps_p u₁ hu₁) (g u₂) (hr₀_maps_p u₂ hu₂)
-      have h2 := hg_lip u₁ hu₁ u₂ hu₂
-      have h3 := hfdg_bd u₁ (hr₀_sub_g hu₁)
-      have h12 : ‖fderiv ℝ (projPt (n := n)) (g u₁) - fderiv ℝ (projPt (n := n)) (g u₂)‖ ≤
-          L_p * (K_g * ‖u₁ - u₂‖) := h1.trans (mul_le_mul_of_nonneg_left h2 hLp_nn)
-      calc _ ≤ (L_p * (K_g * ‖u₁ - u₂‖)) * K_g :=
-              mul_le_mul h12 h3 (norm_nonneg _) (by positivity)
-        _ = L_p * K_g ^ 2 * ‖u₁ - u₂‖ := by ring
-    have ht2 : ‖(fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₁ - fderiv ℝ g u₂)‖ ≤
-        L_p * K_g * ‖u₁ - u₂‖ := by
-      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      have h1 := hfdp_bd (g u₂) (hr₀_maps_p u₂ hu₂)
-      have h2 := hfdg_lip u₁ (hr₀_sub_g hu₁) u₂ (hr₀_sub_g hu₂)
-      calc _ ≤ L_p * (K_g * ‖u₁ - u₂‖) := mul_le_mul h1 h2 (norm_nonneg _) hLp_nn
-        _ = L_p * K_g * ‖u₁ - u₂‖ := by ring
-    have hsum : ‖(fderiv ℝ (projPt (n := n)) (g u₁) - fderiv ℝ (projPt (n := n)) (g u₂)).comp
-          (fderiv ℝ g u₁) +
-        (fderiv ℝ (projPt (n := n)) (g u₂)).comp (fderiv ℝ g u₁ - fderiv ℝ g u₂)‖ ≤
-        (L_p * K_g ^ 2 + L_p * K_g) * ‖u₁ - u₂‖ := by linarith
-    calc ‖(eucEquiv n).toContinuousLinearMap‖ * _
-        ≤ ‖(eucEquiv n).toContinuousLinearMap‖ * ((L_p * K_g ^ 2 + L_p * K_g) * ‖u₁ - u₂‖) :=
-          mul_le_mul_of_nonneg_left hsum (norm_nonneg _)
-      _ = K * ‖u₁ - u₂‖ := by dsimp only [K]; ring
-  -- Taylor quadratic error on `closedBall u₀ r₀`
-  have hφ_taylor : ∀ u ∈ Metric.closedBall u₀ r₀, ∀ v ∈ Metric.closedBall u₀ r₀,
-      ‖φ v - φ u - (fderiv ℝ φ u) (v - u)‖ ≤ K * ‖v - u‖ ^ 2 := by
-    intro u hu v hv
-    let ψ : HChartSpace d → Euc n := fun w => φ w - (fderiv ℝ φ u) w
-    have hψ_diff : ∀ w ∈ Metric.closedBall u ‖v - u‖ ∩ Metric.closedBall u₀ r₀,
-        HasFDerivWithinAt ψ (fderiv ℝ φ w - fderiv ℝ φ u)
-          (Metric.closedBall u ‖v - u‖ ∩ Metric.closedBall u₀ r₀) w := fun w hw => by
-      have h1 : HasFDerivAt ψ (fderiv ℝ φ w - fderiv ℝ φ u) w := by
-        have ht := (hφ_hfd w hw.2).sub (fderiv ℝ φ u).hasFDerivAt
-        rwa [← hφ_fderiv_eq w hw.2] at ht
-      exact h1.hasFDerivWithinAt
-    have hψ_bd : ∀ w ∈ Metric.closedBall u ‖v - u‖ ∩ Metric.closedBall u₀ r₀,
-        ‖fderiv ℝ φ w - fderiv ℝ φ u‖ ≤ K * ‖v - u‖ := fun w hw => by
-      have h1 := hφ_lip w hw.2 u hu
-      have h2 : ‖w - u‖ ≤ ‖v - u‖ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hw.1
-      exact h1.trans (mul_le_mul_of_nonneg_left h2 hKnn)
-    have hmvt := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le hψ_diff hψ_bd
-      ((convex_closedBall u ‖v - u‖).inter (convex_closedBall u₀ r₀))
-      ⟨Metric.mem_closedBall_self (norm_nonneg _), hu⟩
-      ⟨by rw [Metric.mem_closedBall, dist_eq_norm], hv⟩
-    have heq : ψ v - ψ u = φ v - φ u - (fderiv ℝ φ u) (v - u) := by
-      dsimp only [ψ]; rw [map_sub]; abel
-    rw [heq] at hmvt
-    calc _ ≤ K * ‖v - u‖ * ‖v - u‖ := hmvt
-      _ = K * ‖v - u‖ ^ 2 := by ring
-  -- Lower bound on `fderiv ℝ φ u₀` from injectivity of `fderiv ℝ (projPt ∘ g) u₀`
-  have hL0_inj : Function.Injective (fderiv ℝ φ u₀) := by
-    have hcomp : fderiv ℝ φ u₀ =
-        (eucEquiv n).toContinuousLinearMap.comp (fderiv ℝ (fun t => projPt (g t)) u₀) := by
-      have h1 : DifferentiableAt ℝ (fun t => projPt (g t)) u₀ :=
-        ((contDiffAt_projPt (hg_mem u₀ hu₀U).1).differentiableAt (by norm_num)).comp u₀
-          ((hg_diff.differentiableAt (hU.mem_nhds hu₀U)).restrictScalars ℝ)
-      exact ((eucEquiv n).hasFDerivAt.comp u₀ h1.hasFDerivAt).fderiv
-    rw [hcomp]
-    exact (eucEquiv n).injective.comp (hfd_inj u₀ hu₀U)
-  obtain ⟨c₀, hc₀_pos, hc₀⟩ := injective_clm_lower_bound (fderiv ℝ φ u₀) hL0_inj
-  -- Choose `r₂ ≤ r₀` small enough that `(3 * K) * r₂ ≤ c₀ / 2`
-  let r₂ : ℝ := min r₀ (c₀ / (6 * (K + 1)))
-  have hr₂_pos : 0 < r₂ := lt_min hr₀_pos (by positivity)
-  have hr₂_le : r₂ ≤ r₀ := min_le_left _ _
-  have hKr₂ : 3 * K * r₂ ≤ c₀ / 2 := by
-    have h1 : r₂ ≤ c₀ / (6 * (K + 1)) := min_le_right _ _
-    have h2 : 3 * K * r₂ ≤ 3 * (K + 1) * (c₀ / (6 * (K + 1))) := by
-      calc 3 * K * r₂ ≤ 3 * (K + 1) * r₂ := by nlinarith
-        _ ≤ 3 * (K + 1) * (c₀ / (6 * (K + 1))) := mul_le_mul_of_nonneg_left h1 (by positivity)
-    have h3 : 3 * (K + 1) * (c₀ / (6 * (K + 1))) = c₀ / 2 := by field_simp; ring
-    linarith
-  -- Bi-Lipschitz lower bound on `closedBall u₀ r₂`
-  have hφ_lower : ∀ u ∈ Metric.closedBall u₀ r₂, ∀ v ∈ Metric.closedBall u₀ r₂,
-      (c₀ / 2) * ‖v - u‖ ≤ ‖φ v - φ u‖ := by
-    intro u hu v hv
-    have hu0 : u ∈ Metric.closedBall u₀ r₀ := Metric.closedBall_subset_closedBall hr₂_le hu
-    have hv0 : v ∈ Metric.closedBall u₀ r₀ := Metric.closedBall_subset_closedBall hr₂_le hv
-    have hvu_le : ‖v - u‖ ≤ 2 * r₂ := by
-      have h1 : ‖u - u₀‖ ≤ r₂ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hu
-      have h2 : ‖v - u₀‖ ≤ r₂ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hv
-      calc ‖v - u‖ = ‖(v - u₀) - (u - u₀)‖ := by abel_nf
-        _ ≤ ‖v - u₀‖ + ‖u - u₀‖ := norm_sub_le _ _
-        _ ≤ 2 * r₂ := by linarith
-    have h1 : c₀ * ‖v - u‖ ≤ ‖(fderiv ℝ φ u₀) (v - u)‖ := hc₀ (v - u)
-    have h2 : ‖(fderiv ℝ φ u - fderiv ℝ φ u₀) (v - u)‖ ≤ K * r₂ * ‖v - u‖ := by
-      refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-      have hl := hφ_lip u hu0 u₀ (Metric.mem_closedBall_self hr₀_pos.le)
-      have hu_le : ‖u - u₀‖ ≤ r₂ := by simpa [Metric.mem_closedBall, dist_eq_norm] using hu
-      calc ‖fderiv ℝ φ u - fderiv ℝ φ u₀‖ * ‖v - u‖
-          ≤ (K * ‖u - u₀‖) * ‖v - u‖ := mul_le_mul_of_nonneg_right hl (norm_nonneg _)
-        _ ≤ (K * r₂) * ‖v - u‖ :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu_le hKnn) (norm_nonneg _)
-    have h3 : ‖φ v - φ u - (fderiv ℝ φ u) (v - u)‖ ≤ 2 * K * r₂ * ‖v - u‖ := by
-      calc ‖φ v - φ u - (fderiv ℝ φ u) (v - u)‖ ≤ K * ‖v - u‖ ^ 2 := hφ_taylor u hu0 v hv0
-        _ = K * ‖v - u‖ * ‖v - u‖ := by ring
-        _ ≤ (K * (2 * r₂)) * ‖v - u‖ :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hvu_le hKnn) (norm_nonneg _)
-        _ = 2 * K * r₂ * ‖v - u‖ := by ring
-    have htri1 : ‖(fderiv ℝ φ u₀) (v - u)‖ ≤
-        ‖φ v - φ u‖ + ‖φ v - φ u - (fderiv ℝ φ u) (v - u)‖ +
-          ‖(fderiv ℝ φ u - fderiv ℝ φ u₀) (v - u)‖ := by
-      have hid : (fderiv ℝ φ u₀) (v - u) =
-          (φ v - φ u) - (φ v - φ u - (fderiv ℝ φ u) (v - u)) -
-            (fderiv ℝ φ u - fderiv ℝ φ u₀) (v - u) := by
-        simp
-      calc ‖(fderiv ℝ φ u₀) (v - u)‖
-          ≤ ‖(φ v - φ u) - (φ v - φ u - (fderiv ℝ φ u) (v - u))‖ +
-            ‖(fderiv ℝ φ u - fderiv ℝ φ u₀) (v - u)‖ := by
-            conv_lhs => rw [hid]
-            exact norm_sub_le _ _
-        _ ≤ ‖φ v - φ u‖ + ‖φ v - φ u - (fderiv ℝ φ u) (v - u)‖ +
-            ‖(fderiv ℝ φ u - fderiv ℝ φ u₀) (v - u)‖ := by
-            linarith [norm_sub_le (φ v - φ u) (φ v - φ u - (fderiv ℝ φ u) (v - u))]
-    have hKr_mul : 3 * K * r₂ * ‖v - u‖ ≤ (c₀ / 2) * ‖v - u‖ :=
-      mul_le_mul_of_nonneg_right hKr₂ (norm_nonneg _)
-    linarith
-  -- Find `ε > 0` such that `(eucEquiv n '' X) ∩ ball (eucEquiv n x) ε ⊆ φ '' ball u₀ r₂`
-  have hx_eq : eucEquiv n x = φ u₀ := by simp [φ, hu₀eq]
-  have hh_at : ContinuousWithinAt h (X ∩ V) x := hh_cont x ⟨hx, hxV⟩
-  have hhu₀ : h x = u₀ := by rw [← hu₀eq]; exact hhg u₀ hu₀U
-  have hpre : h ⁻¹' Metric.ball u₀ r₂ ∈ nhdsWithin x (X ∩ V) := by
-    rw [← hhu₀] at *
-    exact hh_at (Metric.isOpen_ball.mem_nhds (by rw [hhu₀]; exact Metric.mem_ball_self hr₂_pos))
-  rw [Metric.mem_nhdsWithin_iff] at hpre
-  obtain ⟨ε₁, hε₁_pos, hε₁_sub⟩ := hpre
-  obtain ⟨ε₂, hε₂_pos, hε₂_sub⟩ := Metric.isOpen_iff.mp hV x hxV
-  let ε_X : ℝ := min ε₁ ε₂
-  have hεX_pos : 0 < ε_X := lt_min hε₁_pos hε₂_pos
-  -- Transfer ball from `HSpace n` to `Euc n` via `eucEquiv n`
-  have hsymm_cont : ContinuousAt (eucEquiv n).symm (eucEquiv n x) :=
-    (eucEquiv n).symm.continuous.continuousAt
-  obtain ⟨ε, hε_pos, hε_maps⟩ := Metric.continuousAt_iff.mp hsymm_cont ε_X hεX_pos
-  let C : ℝ := max (K * (2 / c₀) ^ 2) 1
-  refine ⟨ε, C, hε_pos, lt_of_lt_of_le one_pos (le_max_right _ _), ?_⟩
-  have hsub_ball : ∀ y ∈ (eucEquiv n '' X) ∩ Metric.ball (eucEquiv n x) ε,
-      ∃ u ∈ Metric.ball u₀ r₂, φ u = y := by
-    rintro _ ⟨⟨y₀, hy₀X, rfl⟩, hy_ball⟩
-    have hy₀_dist : dist y₀ x < ε_X := by
-      have := hε_maps hy_ball
-      simpa using this
-    have hy₀V : y₀ ∈ V := hε₂_sub (lt_of_lt_of_le hy₀_dist (min_le_right _ _))
-    have hy₀XV : y₀ ∈ X ∩ V := ⟨hy₀X, hy₀V⟩
-    have hy₀_img : y₀ ∈ (fun u => projPt (g u)) '' U := himg.symm ▸ hy₀XV
-    obtain ⟨u, huU, hu_eq⟩ := hy₀_img
-    have hu_h : h y₀ = u := by rw [← hu_eq]; exact hhg u huU
-    have hu_ball : u ∈ Metric.ball u₀ r₂ := by
-      rw [← hu_h]
-      exact hε₁_sub ⟨lt_of_lt_of_le hy₀_dist (min_le_left _ _), hy₀XV⟩
-    exact ⟨u, hu_ball, by simp [φ, hu_eq]⟩
-  intro y hy
-  obtain ⟨u, hu_ball, rfl⟩ := hsub_ball y hy
-  have hu_cl : u ∈ Metric.closedBall u₀ r₂ := Metric.ball_subset_closedBall hu_ball
-  have hu_cl0 : u ∈ Metric.closedBall u₀ r₀ := Metric.closedBall_subset_closedBall hr₂_le hu_cl
-  let T : Submodule ℝ (Euc n) := LinearMap.range (fderiv ℝ φ u).toLinearMap
-  refine ⟨T, ?_, ?_⟩
-  · -- Orthogonality of `z - φ u` to `T` when `φ u` is a nearest point in `eucEquiv n '' X`
-    intro z hmin w hw
-    obtain ⟨v, rfl⟩ := hw
-    -- Consider `γ(t) = ‖z - φ (u + t • v)‖^2`, which has a local minimum at `t = 0`
-    let f : ℝ → ℝ := fun t => ‖z - φ (u + t • v)‖ ^ 2
-    have hmin_f : IsLocalMin f 0 := by
-      have hopen_t : IsOpen {t : ℝ | u + t • v ∈ Metric.ball u₀ r₂} :=
-        Metric.isOpen_ball.preimage (continuous_const.add (continuous_id.smul continuous_const))
-      filter_upwards [hopen_t.mem_nhds (by simpa using hu_ball)] with t ht
-      have hmemX : φ (u + t • v) ∈ eucEquiv n '' X :=
-        ⟨projPt (g (u + t • v)), (hg_mem _ (hr₀_sub_U (Metric.closedBall_subset_closedBall hr₂_le
-          (Metric.ball_subset_closedBall ht)))).2, rfl⟩
-      have hle := hmin _ hmemX
-      dsimp only [f]
-      simpa using sq_le_sq' (by linarith [norm_nonneg (z - φ u), norm_nonneg (z - φ (u + t • v))]) hle
-    have hderiv_f : HasDerivAt f (-2 * ⟪z - φ u, (fderiv ℝ φ u) v⟫) 0 := by
-      have h1 : HasDerivAt (fun t : ℝ => u + t • v) v 0 := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add u
-      have hφ0 : HasFDerivAt φ (fderiv ℝ φ u) (u + (0 : ℝ) • v) := by
-        have htmp := hφ_hfd u hu_cl0
-        rw [← hφ_fderiv_eq u hu_cl0] at htmp
-        have h0eq : u + (0 : ℝ) • v = u := by simp
-        rwa [h0eq]
-      have h2 : HasDerivAt (fun t : ℝ => z - φ (u + t • v)) (-((fderiv ℝ φ u) v)) 0 := by
-        simpa only [Function.comp_def] using (hφ0.comp_hasDerivAt 0 h1).const_sub z
-      have h3 := h2.inner ℝ h2
-      have h4 : (fun t : ℝ => ⟪z - φ (u + t • v), z - φ (u + t • v)⟫) = f := by
-        funext t; exact real_inner_self_eq_norm_sq _
-      rw [h4] at h3
-      have h0eq : u + (0 : ℝ) • v = u := by simp
-      rw [h0eq, inner_neg_left, inner_neg_right] at h3
-      have hval : -⟪z - φ u, (fderiv ℝ φ u) v⟫ + -⟪(fderiv ℝ φ u) v, z - φ u⟫ =
-          -2 * ⟪z - φ u, (fderiv ℝ φ u) v⟫ := by
-        rw [real_inner_comm ((fderiv ℝ φ u) v)]; ring
-      rwa [hval] at h3
-    have h0 := hmin_f.hasDerivAt_eq_zero hderiv_f
-    change ⟪z - φ u, (fderiv ℝ φ u) v⟫ = 0
-    linarith
-  · -- Quadratic normal bound for `y' ∈ (eucEquiv n '' X) ∩ ball (eucEquiv n x) ε`
-    intro y' hy'
-    obtain ⟨v, hv_ball, rfl⟩ := hsub_ball y' hy'
-    have hv_cl : v ∈ Metric.closedBall u₀ r₂ := Metric.ball_subset_closedBall hv_ball
-    have hv_cl0 : v ∈ Metric.closedBall u₀ r₀ := Metric.closedBall_subset_closedBall hr₂_le hv_cl
-    have hmin_proj : ‖(φ v - φ u) - T.starProjection (φ v - φ u)‖ ≤
-        ‖(φ v - φ u) - (fderiv ℝ φ u) (v - u)‖ :=
-      norm_sub_starProjection_le T (φ v - φ u) ⟨v - u, rfl⟩
-    have hlow := hφ_lower u hu_cl v hv_cl
-    have hvu : ‖v - u‖ ≤ (2 / c₀) * ‖φ v - φ u‖ := by
-      have : (2 / c₀) * ((c₀ / 2) * ‖v - u‖) = ‖v - u‖ := by field_simp
-      rw [← this]
-      exact mul_le_mul_of_nonneg_left hlow (by positivity)
-    calc ‖(φ v - φ u) - T.starProjection (φ v - φ u)‖
-        ≤ ‖(φ v - φ u) - (fderiv ℝ φ u) (v - u)‖ := hmin_proj
-      _ ≤ K * ‖v - u‖ ^ 2 := hφ_taylor u hu_cl0 v hv_cl0
-      _ ≤ K * ((2 / c₀) * ‖φ v - φ u‖) ^ 2 :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hvu 2) hKnn
-      _ = (K * (2 / c₀) ^ 2) * ‖φ v - φ u‖ ^ 2 := by ring
-      _ ≤ C * ‖φ v - φ u‖ ^ 2 :=
-          mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Global uniform quadratic normal bound over compact `eucEquiv n '' X`. -/
-private lemma global_quadratic_normal_bound {n d : ℕ} {X : Set (HSpace n)}
-    (hX : SmoothProj n d X) :
-    ∃ C : ℝ, 0 < C ∧
-      ∀ y ∈ eucEquiv n '' X,
-        ∃ (T : Submodule ℝ (Euc n)),
-          (∀ z : Euc n, (∀ y' ∈ eucEquiv n '' X, ‖z - y‖ ≤ ‖z - y'‖) →
-            ∀ w ∈ T, ⟪z - y, w⟫ = 0) ∧
-          (∀ y' ∈ eucEquiv n '' X,
-            ‖(y' - y) - T.starProjection (y' - y)‖ ≤ C * ‖y' - y‖ ^ 2) := by
+/-- Extend a local retraction to a smooth ambient map. It fixes all of X and
+sends a neighborhood of the chosen center into X. -/
+theorem cutoff_patch [FiniteDimensional ℝ E] {X V : Set E} {p : E} (hV : IsOpen V)
+    (hp : p ∈ V) (r : E → E) (hr : ContDiffOn ℝ ∞ r V) (into : MapsTo r V X)
+    (fixes : ∀ y ∈ V, y ∈ X → r y = y) :
+    ∃ F : E → E, ContDiff ℝ ∞ F ∧ (∀ y ∈ X, F y = y) ∧
+      ∀ᶠ y in 𝓝 p, F y ∈ X := by
+  obtain ⟨a, ha, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (hV.mem_nhds hp)
+  let χ : ContDiffBump p := ⟨a / 2, a, half_pos ha, half_lt_self ha⟩
+  let F : E → E := fun y => y + χ y • (r y - y)
+  have off (y : E) (hy : y ∉ closedBall p a) : F y = y := by
+    have hz : χ y = 0 := χ.zero_of_le_dist (le_of_lt (lt_of_not_ge hy))
+    simp only [F, hz, zero_smul, add_zero]
+  refine ⟨F, contDiff_iff_contDiffAt.mpr ?_, ?_, ?_⟩
+  · intro y
+    by_cases hy : y ∈ V
+    · exact contDiffAt_id.add (χ.contDiff.contDiffAt.smul
+        ((hr.contDiffAt (hV.mem_nhds hy)).sub contDiffAt_id))
+    · have hclosed : y ∉ closedBall p a := fun h => hy (hball h)
+      apply contDiffAt_id.congr_of_eventuallyEq
+      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hclosed] with z hz
+      exact off z hz
+  · intro y hy
+    by_cases hv : y ∈ V
+    · simp only [F, fixes y hv hy, sub_self, smul_zero, add_zero]
+    · exact off y (fun h => hv (hball h))
+  · filter_upwards [χ.eventuallyEq_one, hV.mem_nhds hp] with y hχ hy
+    change χ y = 1 at hχ
+    have hv : F y = r y := by
+      simp only [F, hχ, one_smul]
+      abel
+    rw [hv]
+    exact into hy
+
+/-- For finitely many smooth maps fixing X, compose them in any order.
+Near x, a patch that reaches X still reaches it after all earlier and later maps. -/
+theorem finite_patches {I : Type*} (X : Set E) (F : I → E → E)
+    (smooth : ∀ i, ContDiff ℝ ∞ (F i)) (fixes : ∀ i, ∀ y ∈ X, F i y = y) (s : Finset I) :
+    ∃ R : E → E, ContDiff ℝ ∞ R ∧ (∀ y ∈ X, R y = y) ∧
+      ∀ i ∈ s, ∀ x ∈ X, (∀ᶠ y in 𝓝 x, F i y ∈ X) → ∀ᶠ y in 𝓝 x, R y ∈ X := by
   classical
-  let X' : Set (Euc n) := eucEquiv n '' X
-  have hX'_comp : IsCompact X' := (isCompact_of_projAlg hX.1).image (eucEquiv n).continuous
-  have hX'_ne : X'.Nonempty := hX.2.1.nonempty.image (eucEquiv n)
-  have hloc : ∀ y ∈ X', ∃ (ε C : ℝ), 0 < ε ∧ 0 < C ∧
-      ∀ p ∈ X' ∩ Metric.ball y ε,
-        ∃ (T : Submodule ℝ (Euc n)),
-          (∀ z : Euc n, (∀ y' ∈ X', ‖z - p‖ ≤ ‖z - y'‖) → ∀ w ∈ T, ⟪z - p, w⟫ = 0) ∧
-          (∀ y' ∈ X' ∩ Metric.ball y ε,
-            ‖(y' - p) - T.starProjection (y' - p)‖ ≤ C * ‖y' - p‖ ^ 2) := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact local_quadratic_normal_bound hX hx
-  choose εf Cf hεf_pos hCf_pos hloc_spec using fun (y : X') => hloc y.val y.property
-  -- Finite cover of compact `X'` by `ball y.val (εf y / 2)`
-  obtain ⟨S, hScov⟩ := hX'_comp.elim_finite_subcover
-    (fun y : X' => Metric.ball y.val (εf y / 2))
-    (fun _ => Metric.isOpen_ball)
-    (fun y hy => Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (by linarith [hεf_pos ⟨y, hy⟩])⟩)
-  have hSne : S.Nonempty := by
-    obtain ⟨y₀, hy₀⟩ := hX'_ne
-    have hmem := hScov hy₀
-    simp only [Set.mem_iUnion] at hmem
-    obtain ⟨i, hi, _⟩ := hmem
-    exact ⟨i, hi⟩
-  let ε₀ : ℝ := S.inf' hSne (fun i => εf i / 2)
-  have hε₀_pos : 0 < ε₀ := (Finset.lt_inf'_iff hSne).mpr fun i _ => by linarith [hεf_pos i]
-  let C₀ : ℝ := S.sup' hSne (fun i => Cf i)
-  let C : ℝ := max C₀ (1 / ε₀)
-  refine ⟨C, lt_of_lt_of_le (by positivity : 0 < 1 / ε₀) (le_max_right _ _), ?_⟩
-  intro y hy
-  have hmem := hScov hy
-  simp only [Set.mem_iUnion] at hmem
-  obtain ⟨i, hiS, hyi⟩ := hmem
-  have hy_in : y ∈ X' ∩ Metric.ball i.val (εf i) :=
-    ⟨hy, Metric.ball_subset_ball (by linarith [hεf_pos i]) hyi⟩
-  obtain ⟨T, hT_orth, hT_quad⟩ := hloc_spec i y hy_in
-  refine ⟨T, hT_orth, fun y' hy' => ?_⟩
-  by_cases hclose : ‖y' - y‖ < ε₀
-  · have hε₀_le : ε₀ ≤ εf i / 2 := Finset.inf'_le (fun j => εf j / 2) hiS
-    have hy'_ball : y' ∈ Metric.ball i.val (εf i) := by
-      rw [Metric.mem_ball, dist_eq_norm] at hyi ⊢
-      calc ‖y' - i.val‖ = ‖(y' - y) + (y - i.val)‖ := by abel_nf
-        _ ≤ ‖y' - y‖ + ‖y - i.val‖ := norm_add_le _ _
-        _ < ε₀ + εf i / 2 := add_lt_add hclose hyi
-        _ ≤ εf i := by linarith
-    have hCi : Cf i ≤ C := le_trans (Finset.le_sup' (fun j => Cf j) hiS) (le_max_left _ _)
-    exact (hT_quad y' ⟨hy', hy'_ball⟩).trans (mul_le_mul_of_nonneg_right hCi (sq_nonneg _))
-  · push Not at hclose
-    have hproj_le : ‖(y' - y) - T.starProjection (y' - y)‖ ≤ ‖y' - y‖ := by
-      simpa only [sub_zero] using norm_sub_starProjection_le T (y' - y) (Submodule.zero_mem T)
-    have h1 : ‖y' - y‖ ≤ (1 / ε₀) * ‖y' - y‖ ^ 2 := by
-      have : 1 ≤ (1 / ε₀) * ‖y' - y‖ := by
-        rw [one_div, inv_mul_eq_div, one_le_div hε₀_pos]; exact hclose
-      calc ‖y' - y‖ = 1 * ‖y' - y‖ := (one_mul _).symm
-        _ ≤ ((1 / ε₀) * ‖y' - y‖) * ‖y' - y‖ := mul_le_mul_of_nonneg_right this (norm_nonneg _)
-        _ = (1 / ε₀) * ‖y' - y‖ ^ 2 := by ring
-    exact hproj_le.trans (h1.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)))
+  induction s using Finset.induction_on with
+  | empty => exact ⟨id, contDiff_id, fun _ _ => rfl, by simp⟩
+  | @insert i s _hi ih =>
+    obtain ⟨R, hr, hfix, hits⟩ := ih
+    refine ⟨F i ∘ R, (smooth i).comp hr, ?_, ?_⟩
+    · intro y hy
+      exact (congrArg (F i) (hfix y hy)).trans (fixes i y hy)
+    · intro j hj x hx reach
+      rcases Finset.mem_insert.mp hj with hji | hj
+      · rw [hji] at reach
+        have hnear : ∀ᶠ y in 𝓝 (R x), F i y ∈ X := by rwa [hfix x hx]
+        exact hr.continuous.continuousAt hnear
+      · filter_upwards [hits j hj x hx reach] with y hy
+        change F i (R y) ∈ X
+        rwa [fixes i (R y) hy]
 
-/-- Existence of an open neighborhood `W ⊇ X` in `HSpace n` admitting a continuous retraction onto `X`. -/
-private lemma exists_open_retract_of_smoothProj {n d : ℕ} {X : Set (HSpace n)}
-    (hX : SmoothProj n d X) :
-    ∃ (W : Set (HSpace n)) (r : HSpace n → HSpace n),
-      IsOpen W ∧ X ⊆ W ∧ ContinuousOn r W ∧ (∀ z ∈ W, r z ∈ X) ∧ (∀ x ∈ X, r x = x) := by
+/-- Compactness globalizes pointwise local ambient retractions. The resulting
+map is smooth on the entire ambient space and retracts an open neighborhood. -/
+theorem of_local [FiniteDimensional ℝ E] {X : Set E} (compact : IsCompact X)
+    (loc : ∀ p : X, ∃ V : Set E, IsOpen V ∧ p.val ∈ V ∧ ∃ r : E → E,
+      ContDiffOn ℝ ∞ r V ∧ MapsTo r V X ∧ ∀ y ∈ V, y ∈ X → r y = y) :
+    ∃ R : E → E, ContDiff ℝ ∞ R ∧ (∀ y ∈ X, R y = y) ∧
+      ∃ U : Set E, IsOpen U ∧ X ⊆ U ∧ MapsTo R U X := by
   classical
-  let X' : Set (Euc n) := eucEquiv n '' X
-  have hX'_comp : IsCompact X' := (isCompact_of_projAlg hX.1).image (eucEquiv n).continuous
-  have hX'_ne : X'.Nonempty := hX.2.1.nonempty.image (eucEquiv n)
-  obtain ⟨C, hC_pos, hC⟩ := global_quadratic_normal_bound hX
-  let δ : ℝ := 1 / (2 * C)
-  have hδ_pos : 0 < δ := by positivity
-  let W' : Set (Euc n) := ⋃ y ∈ X', Metric.ball y δ
-  have hW'_open : IsOpen W' := isOpen_biUnion fun _ _ => Metric.isOpen_ball
-  have hX'_sub_W' : X' ⊆ W' := fun y hy => Set.mem_biUnion hy (Metric.mem_ball_self hδ_pos)
-  -- Existence and uniqueness of nearest point in `X'` for every `z ∈ W'`
-  have hnearest : ∀ z : Euc n, ∃ y ∈ X', ∀ y' ∈ X', ‖z - y‖ ≤ ‖z - y'‖ := fun z => by
-    obtain ⟨y, hy, hmin⟩ := hX'_comp.exists_isMinOn hX'_ne
-      (continuous_const.sub continuous_id).norm.continuousOn
-    exact ⟨y, hy, fun y' hy' => hmin hy'⟩
-  have hunique : ∀ z ∈ W', ∀ y₁ ∈ X', ∀ y₂ ∈ X',
-      (∀ y' ∈ X', ‖z - y₁‖ ≤ ‖z - y'‖) → (∀ y' ∈ X', ‖z - y₂‖ ≤ ‖z - y'‖) → y₁ = y₂ := by
-    intro z hz y₁ hy₁ y₂ hy₂ hmin₁ hmin₂
-    by_contra hne
-    have hpos_diff : 0 < ‖y₂ - y₁‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (Ne.symm hne))
-    have hlt_δ : ‖z - y₁‖ < δ := by
-      simp only [W', Set.mem_iUnion] at hz
-      obtain ⟨y₀, hy₀, hball⟩ := hz
-      rw [Metric.mem_ball, dist_eq_norm] at hball
-      exact lt_of_le_of_lt (hmin₁ y₀ hy₀) hball
-    obtain ⟨T, hT_orth, hT_quad⟩ := hC y₁ hy₁
-    have horth : ⟪z - y₁, T.starProjection (y₂ - y₁)⟫ = 0 :=
-      hT_orth z hmin₁ _ (Submodule.starProjection_apply_mem T _)
-    have hinner : ⟪z - y₁, y₂ - y₁⟫ ≤ ‖z - y₁‖ * (C * ‖y₂ - y₁‖ ^ 2) := by
-      have heq : ⟪z - y₁, y₂ - y₁⟫ = ⟪z - y₁, (y₂ - y₁) - T.starProjection (y₂ - y₁)⟫ := by
-        rw [inner_sub_right (z - y₁) (y₂ - y₁) (T.starProjection (y₂ - y₁)), horth, sub_zero]
-      rw [heq]
-      exact (real_inner_le_norm _ _).trans
-        (mul_le_mul_of_nonneg_left (hT_quad y₂ hy₂) (norm_nonneg _))
-    have hstrict : 2 * ⟪z - y₁, y₂ - y₁⟫ < ‖y₂ - y₁‖ ^ 2 := by
-      have h1 : 2 * (‖z - y₁‖ * (C * ‖y₂ - y₁‖ ^ 2)) < 2 * (δ * (C * ‖y₂ - y₁‖ ^ 2)) := by
-        have hpos : 0 < C * ‖y₂ - y₁‖ ^ 2 := mul_pos hC_pos (sq_pos_of_pos hpos_diff)
-        nlinarith
-      have h2 : 2 * (δ * (C * ‖y₂ - y₁‖ ^ 2)) = ‖y₂ - y₁‖ ^ 2 := by
-        dsimp only [δ]; field_simp
-      linarith
-    have hsq : ‖z - y₂‖ ^ 2 = ‖z - y₁‖ ^ 2 + ‖y₂ - y₁‖ ^ 2 - 2 * ⟪z - y₁, y₂ - y₁⟫ := by
-      have heq : z - y₂ = (z - y₁) - (y₂ - y₁) := by abel
-      rw [heq, norm_sub_sq_real]
-      ring
-    have hgt : ‖z - y₁‖ ^ 2 < ‖z - y₂‖ ^ 2 := by linarith
-    have hle : ‖z - y₂‖ ^ 2 ≤ ‖z - y₁‖ ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) (hmin₂ y₁ hy₁) 2
-    linarith
-  choose r' hr'_mem hr'_min using hnearest
-  have hr'_fix : ∀ y ∈ X', r' y = y := fun y hy =>
-    hunique y (hX'_sub_W' hy) (r' y) (hr'_mem y) y hy (hr'_min y)
-      (fun y' _ => by rw [sub_self, norm_zero]; exact norm_nonneg _)
-  -- Continuity of `r'` on `W'` via compactness of `X'` + uniqueness
-  have hr'_cont : ContinuousOn r' W' := by
-    rw [Metric.continuousOn_iff]
-    intro z hz ε hε
-    by_contra hnot
-    push Not at hnot
-    have hex : ∀ m : ℕ, ∃ z_m ∈ W', dist z_m z < (1 : ℝ) / ((m : ℝ) + 1) ∧ ε ≤ dist (r' z_m) (r' z) :=
-      fun m => hnot (1 / ((m : ℝ) + 1)) (by positivity)
-    choose zs hzs_W hzs_dist hzs_far using hex
-    have hzs_tend : Filter.Tendsto zs Filter.atTop (nhds z) := by
-      rw [Metric.tendsto_atTop]
-      intro η hη
-      obtain ⟨N, hN⟩ := exists_nat_gt (1 / η)
-      refine ⟨N, fun m hm => lt_trans (hzs_dist m) ?_⟩
-      have hm1 : (1 : ℝ) / η < (m : ℝ) + 1 := lt_of_lt_of_le hN (by exact_mod_cast (show N ≤ m + 1 by omega))
-      rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (m : ℝ) + 1)]
-      have := (div_lt_iff₀ hη).mp hm1
-      linarith
-    obtain ⟨y, hyX', φ, hφ_mono, hφ_tend⟩ := hX'_comp.tendsto_subseq (fun m => hr'_mem (zs m))
-    have hmin_y : ∀ y' ∈ X', ‖z - y‖ ≤ ‖z - y'‖ := by
-      intro y' hy'
-      have ht1 : Filter.Tendsto (fun k => ‖zs (φ k) - r' (zs (φ k))‖) Filter.atTop (nhds ‖z - y‖) :=
-        ((hzs_tend.comp hφ_mono.tendsto_atTop).sub hφ_tend).norm
-      have ht2 : Filter.Tendsto (fun k => ‖zs (φ k) - y'‖) Filter.atTop (nhds ‖z - y'‖) :=
-        ((hzs_tend.comp hφ_mono.tendsto_atTop).sub tendsto_const_nhds).norm
-      exact le_of_tendsto_of_tendsto ht1 ht2 (Filter.Eventually.of_forall fun k => hr'_min (zs (φ k)) y' hy')
-    have hy_eq : y = r' z := hunique z hz y hyX' (r' z) (hr'_mem z) hmin_y (hr'_min z)
-    rw [hy_eq] at hφ_tend
-    obtain ⟨K, hK⟩ := (Metric.tendsto_atTop.mp hφ_tend ε hε)
-    exact not_lt_of_ge (hzs_far (φ K)) (hK K le_rfl)
-  -- Pull `W'` and `r'` back to `HSpace n` via `eucEquiv n`
-  let W : Set (HSpace n) := (eucEquiv n) ⁻¹' W'
-  let r : HSpace n → HSpace n := fun z => (eucEquiv n).symm (r' (eucEquiv n z))
-  refine ⟨W, r, hW'_open.preimage (eucEquiv n).continuous,
-    fun x hx => hX'_sub_W' ⟨x, hx, rfl⟩,
-    (eucEquiv n).symm.continuous.comp_continuousOn
-      (hr'_cont.comp (eucEquiv n).continuous.continuousOn fun _ hz => hz),
-    ?_, ?_⟩
-  · intro z _
-    obtain ⟨x, hxX, hxeq⟩ := hr'_mem (eucEquiv n z)
-    dsimp only [r]
-    rw [← hxeq, (eucEquiv n).symm_apply_apply]
-    exact hxX
-  · intro x hx
-    dsimp only [r]
-    rw [hr'_fix (eucEquiv n x) ⟨x, hx, rfl⟩, (eucEquiv n).symm_apply_apply]
-
-/-! ### Part 8: Final Assembly for `OMA.R_wp_hodge_conjecture_R3_H2_R1.H1` -/
-
-private lemma main_proof : OMA.R_wp_hodge_conjecture_R3_H2_R1.H1 := by
-  intro n d X hX k _
-  classical
-  -- Step 1: Open neighborhood `W ⊇ X` with continuous retraction `r : W → X`
-  obtain ⟨W, r, hW_open, hXW, hr_cont, hr_mem, hr_fix⟩ := exists_open_retract_of_smoothProj hX
-  -- Step 2: Cover compact `X` by finitely many open convex sets `U_i ⊆ W`
-  have hX_comp : IsCompact X := isCompact_of_projAlg hX.1
-  have hball : ∀ x ∈ X, ∃ ρ : ℝ, 0 < ρ ∧ Metric.ball x ρ ⊆ W :=
-    fun x hx => Metric.isOpen_iff.mp hW_open x (hXW hx)
-  choose ρf hρf_pos hρf_sub using fun (x : X) => hball x.val x.property
-  obtain ⟨S, hScov⟩ := hX_comp.elim_finite_subcover
-    (fun x : X => Metric.ball x.val (ρf x))
-    (fun _ => Metric.isOpen_ball)
-    (fun x hx => Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hρf_pos ⟨x, hx⟩)⟩)
-  let e := S.equivFin
-  let Ufam : Fin S.card → Set (HSpace n) := fun i => Metric.ball (e.symm i).val.val (ρf (e.symm i).val)
-  let U : Set (HSpace n) := ⋃ i : Fin S.card, Ufam i
-  have hXU : X ⊆ U := by
+  have patches (p : X) : ∃ F : E → E, ContDiff ℝ ∞ F ∧
+      (∀ y ∈ X, F y = y) ∧ ∀ᶠ y in 𝓝 p.val, F y ∈ X := by
+    obtain ⟨V,ho,hp,r,hr,hm,hf⟩ := loc p
+    exact cutoff_patch ho hp r hr hm hf
+  choose F smooth fixes reaches using patches
+  let O (i : X) := interior (F i ⁻¹' X)
+  have cover : X ⊆ ⋃ i : X, O i := by
     intro x hx
-    have hmem := hScov hx
-    simp only [Set.mem_iUnion] at hmem
-    obtain ⟨y, hyS, hxy⟩ := hmem
-    refine Set.mem_iUnion.mpr ⟨e ⟨y, hyS⟩, ?_⟩
-    simpa [Ufam] using hxy
-  have hUW : U ⊆ W := by
+    exact mem_iUnion.mpr ⟨⟨x,hx⟩, mem_interior_iff_mem_nhds.mpr (reaches ⟨x,hx⟩)⟩
+  obtain ⟨s,hs⟩ := compact.elim_finite_subcover O (fun _ => isOpen_interior) cover
+  obtain ⟨R,hr,hfix,hits⟩ := finite_patches X F smooth fixes s
+  refine ⟨R,hr,hfix,interior (R ⁻¹' X),isOpen_interior,?_,fun _ hy => (interior_subset (s := R ⁻¹' X)) hy⟩
+  intro x hx
+  obtain ⟨i,hi⟩ := mem_iUnion.mp (hs hx)
+  obtain ⟨his,hi⟩ := mem_iUnion.mp hi
+  exact mem_interior_iff_mem_nhds.mpr (hits i his x hx (mem_interior_iff_mem_nhds.mp hi))
+
+end W863CompactRetraction
+
+-- W863SmoothChartLift
+/- Higher regularity of a continuous lift through an immersion. The projected
+chart is locally invertible by the ordinary inverse function theorem on the
+chart parameter space. The intrinsic coordinate map of a registered chart is
+only assumed continuous. -/
+
+namespace W863SmoothChartLift
+
+open OMA.S_wp_hodge_conjecture
+open Filter Set
+open scoped Topology ContDiff BigOperators
+
+section Lift
+
+variable {A P E : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
+  [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Positive-order local lift theorem. Only continuity at the base point is
+needed to enter the domain of the inverse. A complete chart parameter space
+suffices even when the ambient normed space is not complete. -/
+theorem contDiffAt_lift {r : ℕ∞ω} (hr : r ≠ 0)
+    {f : P → E} {g : A → E} {v : A → P} {x : A}
+    (hf : ContDiffAt ℝ r f (v x)) (hg : ContDiffAt ℝ r g x)
+    (hv : ContinuousAt v x) (he : f ∘ v =ᶠ[𝓝 x] g)
+    (L : E →L[ℝ] P) (left : Function.LeftInverse L (fderiv ℝ f (v x))) :
+    ContDiffAt ℝ r v x := by
+  let q : P → P := fun u => L (f u)
+  have hq : ContDiffAt ℝ r q (v x) := L.contDiff.contDiffAt.comp (v x) hf
+  have hid : L.comp (fderiv ℝ f (v x)) =
+      (ContinuousLinearEquiv.refl ℝ P : P →L[ℝ] P) := by
+    ext a
+    exact left a
+  have dq : HasFDerivAt q (ContinuousLinearEquiv.refl ℝ P : P →L[ℝ] P) (v x) := by
+    rw [← hid]
+    exact L.hasFDerivAt.comp (v x) (hf.differentiableAt hr).hasFDerivAt
+  let inv := hq.localInverse dq hr
+  have section_eq : ∀ᶠ y in 𝓝 (v x), inv (q y) = y :=
+    (hq.hasStrictFDerivAt' dq hr).eventually_left_inverse
+  have point : f (v x) = g x := he.self_of_nhds
+  have hi : ContDiffAt ℝ r inv (L (g x)) := by
+    rw [← point]
+    exact hq.to_localInverse dq hr
+  have local_eq : v =ᶠ[𝓝 x] fun y => inv (L (g y)) := by
+    filter_upwards [hv section_eq, he] with y hy hey
+    change f (v y) = g y at hey
+    rw [← hey]
+    exact hy.symm
+  exact (hi.comp x (L.contDiff.contDiffAt.comp x hg)).congr_of_eventuallyEq local_eq
+
+/-- All orders, including zero. In this formulation the local lift is
+continuous on a neighborhood, precisely the zero-order regularity predicate. -/
+theorem contDiffAt_lift_all {r : ℕ∞ω} {f : P → E} {g : A → E} {v : A → P} {x : A}
+    (hf : ContDiffAt ℝ r f (v x)) (hg : ContDiffAt ℝ r g x)
+    (hv : ContDiffAt ℝ 0 v x) (he : f ∘ v =ᶠ[𝓝 x] g)
+    (L : E →L[ℝ] P) (left : Function.LeftInverse L (fderiv ℝ f (v x))) :
+    ContDiffAt ℝ r v x := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · exact hv
+  · exact contDiffAt_lift hr hf hg hv.continuousAt he L left
+
+theorem contDiffAt_lift_of_injective [FiniteDimensional ℝ E] {r : ℕ∞ω} (hr : r ≠ 0)
+    {f : P → E} {g : A → E} {v : A → P} {x : A}
+    (hf : ContDiffAt ℝ r f (v x)) (hg : ContDiffAt ℝ r g x)
+    (hv : ContinuousAt v x) (he : f ∘ v =ᶠ[𝓝 x] g)
+    (inj : Function.Injective (fderiv ℝ f (v x))) : ContDiffAt ℝ r v x := by
+  obtain ⟨L, left⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional inj
+  exact contDiffAt_lift hr hf hg hv he L left
+
+end Lift
+
+/-- The registered homogeneous-coordinate projector is real smooth at every
+nonzero vector. This coordinate formula holds in all ambient dimensions. -/
+theorem contDiffAt_projPt {n : ℕ} {z : Fin (n+1) → ℂ} (hz : z ≠ 0) (r : ℕ∞ω) :
+    ContDiffAt ℝ r (projPt (n := n)) z := by
+  apply contDiffAt_pi.mpr
+  intro ij
+  change ContDiffAt ℝ r (fun w : Fin (n+1) → ℂ =>
+    w ij.1 * star (w ij.2) / (∑ i, w i * star (w i))) z
+  have coord (i : Fin (n+1)) : ContDiffAt ℝ r (fun w : Fin (n+1) → ℂ => w i) z := by
+    fun_prop
+  have conj (i : Fin (n+1)) : ContDiffAt ℝ r (fun w : Fin (n+1) → ℂ => star (w i)) z :=
+    Complex.conjCLE.contDiff.contDiffAt.comp z (coord i)
+  have den : ContDiffAt ℝ r (fun w : Fin (n+1) → ℂ => ∑ i, w i * star (w i)) z :=
+    ContDiffAt.sum fun i _ => (coord i).mul (conj i)
+  simpa only [div_eq_mul_inv] using
+    ((coord ij.1).mul (conj ij.2)).mul (den.fun_inv (PairCompact.normSum_ne_zero' hz))
+
+theorem projected_chart {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d)}
+    {z : HChartSpace d → Fin (n+1) → ℂ} (hl : HolLiftInto X U z)
+    {p : HChartSpace d} (hp : p ∈ U) {r : ℕ∞ω} (hz : ContDiffAt ℝ r z p) :
+    ContDiffAt ℝ r (fun t => projPt (z t)) p :=
+  (contDiffAt_projPt (hl.2.2 p hp).1 r).comp p hz
+
+/-- In chart dimension one the registered HolLiftInto hypothesis alone gives
+real smoothness. Complex differentiability on open subsets of the complex
+line upgrades to all orders by the pinned Cauchy integral theorem. -/
+theorem projected_curve {n : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace 1)}
+    {z : HChartSpace 1 → Fin (n+1) → ℂ} (hl : HolLiftInto X U z)
+    {p : HChartSpace 1} (hp : p ∈ U) (r : ℕ∞ω) :
+    ContDiffAt ℝ r (fun t => projPt (z t)) p := by
+  let e := ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ
+  let V := e.symm ⁻¹' U
+  have ho : IsOpen V := hl.1.preimage e.symm.continuous
+  have he : e p ∈ V := by
+    change e.symm (e p) ∈ U
+    rwa [e.symm_apply_apply]
+  have dz : DifferentiableOn ℂ (z ∘ e.symm) V :=
+    hl.2.1.comp e.symm.differentiable.differentiableOn (fun _ h => h)
+  have hs : ContDiffOn ℂ r (z ∘ e.symm) V := dz.contDiffOn ho
+  have hz : ContDiffAt ℂ r (z ∘ e.symm) (e p) := (hs _ he).contDiffAt (ho.mem_nhds he)
+  apply projected_chart hl hp
+  simpa [Function.comp_def] using (hz.comp p (e.contDiff.contDiffAt :
+    ContDiffAt ℂ r e p)).restrict_scalars ℝ
+
+end W863SmoothChartLift
+
+namespace W863ProjectiveCompact
+open OMA.S_wp_hodge_conjecture
+theorem smoothProj_compact {n d : ℕ} {X : Set (HSpace n)}
+    (h : SmoothProj n d X) : IsCompact X :=
+  PairCompact.projective_compact h.1
+end W863ProjectiveCompact
+
+-- W863CoordinateCauchy
+/- A single Cauchy circle computes all coordinate derivatives at all nearby
+centers. The integrals take values in a complete complex normed space. -/
+
+namespace W863CoordinateCauchy
+
+open Set Metric Complex
+open scoped Real
+
+variable {A F : Type*} [NormedAddCommGroup A] [NormedSpace ℂ A]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+private theorem line_derivative (y v : A) (t : ℂ) :
+    HasDerivAt (fun w : ℂ => y + w • v) v t := by
+  have linear : HasDerivAt (fun w : ℂ => w • v) v t := by
+    have asFun : (⇑(ContinuousLinearMap.toSpanSingleton ℂ v) : ℂ → A) =
+        (fun w : ℂ => w • v) := by
+      funext w
+      exact ContinuousLinearMap.toSpanSingleton_apply ℂ v w
+    have deriv : HasDerivAt (ContinuousLinearMap.toSpanSingleton ℂ v) v t := by
+      simpa only [ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
+        (ContinuousLinearMap.toSpanSingleton ℂ v).hasDerivAt (x := t)
+    rw [asFun] at deriv
+    exact deriv
+  exact linear.const_add y
+
+/-- One-variable Cauchy applied to a complex line in an open domain. -/
+theorem directional {U : Set A} (ho : IsOpen U) {f : A → F}
+    (hf : DifferentiableOn ℂ f U) (y v : A) {R : ℝ} (hR : 0 < R)
+    (inside : ∀ t ∈ closedBall (0 : ℂ) R, y + t • v ∈ U) :
+    (∮ t in C(0, R), (1 / t^2) • f (y + t • v)) =
+      (2 * π * I) • fderiv ℂ f y v := by
+  have hy : y ∈ U := by simpa using inside 0 (mem_closedBall_self hR.le)
+  have slice : DifferentiableOn ℂ (fun t : ℂ => f (y + t • v)) (closedBall 0 R) :=
+    hf.comp (fun t _ => (line_derivative y v t).differentiableAt.differentiableWithinAt) inside
+  have hfy : HasFDerivAt f (fderiv ℂ f y) (y + (0 : ℂ) • v) := by
+    simpa using (hf.differentiableAt (ho.mem_nhds hy)).hasFDerivAt
+  have derivative : HasDerivAt (fun t : ℂ => f (y + t • v)) (fderiv ℂ f y v) 0 :=
+    hfy.comp_hasDerivAt 0 (line_derivative y v 0)
+  simpa only [sub_zero, derivative.deriv] using
+    (DifferentiableOn.deriv_eq_smul_circleIntegral hR slice)
+
+/-- The same radius works uniformly over all nearby centers and all vectors
+in the closed unit ball, in any complex normed source. -/
+theorem uniform_ball {U : Set A} (ho : IsOpen U) {f : A → F}
+    (hf : DifferentiableOn ℂ f U) {x : A} (hx : x ∈ U) :
+    ∃ R : ℝ, 0 < R ∧ ∀ y ∈ ball x R, ∀ v : A, ‖v‖ ≤ 1 →
+      (∀ t ∈ closedBall (0 : ℂ) R, y + t • v ∈ U) ∧
+      (∮ t in C(0, R), (1 / t^2) • f (y + t • v)) =
+        (2 * π * I) • fderiv ℂ f y v := by
+  obtain ⟨b, hb, hball⟩ := Metric.isOpen_iff.mp ho x hx
+  refine ⟨b/2, half_pos hb, ?_⟩
+  intro y hy v hv
+  have inside (t : ℂ) (ht : t ∈ closedBall (0 : ℂ) (b/2)) : y + t • v ∈ U := by
+    have ht' : ‖t‖ ≤ b/2 := by simpa only [mem_closedBall, dist_zero_right] using ht
+    have hy' : ‖y-x‖ < b/2 := by simpa only [mem_ball, dist_eq_norm] using hy
+    have htv : ‖t • v‖ ≤ b/2 := calc
+      ‖t • v‖ ≤ ‖t‖ * ‖v‖ := norm_smul_le _ _
+      _ ≤ ‖t‖ * 1 := mul_le_mul_of_nonneg_left hv (norm_nonneg _)
+      _ ≤ b/2 := by rwa [mul_one]
+    apply hball
+    rw [mem_ball, dist_eq_norm, show y + t • v - x = (y-x) + t • v by abel]
+    exact (norm_add_le _ _).trans_lt (by linarith)
+  exact ⟨inside, directional ho hf y v (half_pos hb) inside⟩
+
+/-- In a finite product the coordinate vectors have norm one for the actual
+Pi supremum norm. Both the center and index may vary with a single radius. -/
+theorem coordinates {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) {x : Fin d → ℂ} (hx : x ∈ U) :
+    ∃ R : ℝ, 0 < R ∧ ∀ y ∈ ball x R, ∀ i : Fin d,
+      (∀ t ∈ closedBall (0 : ℂ) R, y + t • Pi.single i (1 : ℂ) ∈ U) ∧
+      (∮ t in C(0, R), (1 / t^2) • f (y + t • Pi.single i (1 : ℂ))) =
+        (2 * π * I) • fderiv ℂ f y (Pi.single i (1 : ℂ)) := by
+  obtain ⟨R, hR, h⟩ := uniform_ball ho hf hx
+  exact ⟨R, hR, fun y hy i => h y hy _ (by simp [Pi.norm_single])⟩
+
+/-- Normalization used when differentiating the circle expression in the
+center. The circle never passes through zero. -/
+theorem normalized {U : Set A} (ho : IsOpen U) {f : A → F}
+    (hf : DifferentiableOn ℂ f U) (y v : A) {R : ℝ} (hR : 0 < R)
+    (inside : ∀ t ∈ closedBall (0 : ℂ) R, y + t • v ∈ U) :
+    fderiv ℂ f y v = (2 * π * I)⁻¹ •
+      (∮ t in C(0, R), (1 / t^2) • f (y + t • v)) := by
+  rw [directional ho hf y v hR inside, smul_smul, inv_mul_cancel₀ two_pi_I_ne_zero, one_smul]
+
+end W863CoordinateCauchy
+
+-- W863HolomorphicC1
+/- Local continuity of the first complex derivatives without a prior C¹
+hypothesis. On a fixed circle the angular integrand is jointly continuous in
+the center and the angle. The fixed-interval parameter integral is continuous. -/
+
+namespace W863HolomorphicC1
+
+open Set Metric Complex MeasureTheory
+open scoped Real ContDiff Topology BigOperators
+
+variable {A F : Type*} [NormedAddCommGroup A] [NormedSpace ℂ A]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+omit [CompleteSpace F] in
+/-- Joint continuity under the angular integral for the actual Cauchy kernel. -/
+theorem continuous_circle {U B : Set A} {f : A → F} (hf : ContinuousOn f U)
+    (v : A) {R : ℝ} (hR : 0 < R)
+    (inside : ∀ y ∈ B, ∀ t ∈ closedBall (0 : ℂ) R, y + t • v ∈ U) :
+    ContinuousOn (fun y => ∮ t in C(0, R), (1 / t^2) • f (y + t • v)) B := by
+  let z : B × ℝ → ℂ := fun p => circleMap 0 R p.2
+  let S : B × ℝ → A := fun p => p.1.val + z p • v
+  have cz : Continuous z := (continuous_circleMap 0 R).comp continuous_snd
+  have cs : Continuous S := (continuous_subtype_val.comp continuous_fst).add
+    (cz.smul continuous_const)
+  have image (p : B × ℝ) : S p ∈ U := inside p.1 p.1.property _
+    (sphere_subset_closedBall (circleMap_mem_sphere 0 hR.le p.2))
+  have cf : Continuous (fun p : B × ℝ => f (S p)) := hf.comp_continuous cs image
+  have cn (p : B × ℝ) : z p ≠ 0 := circleMap_ne_center hR.ne'
+  have ck : Continuous (fun p : B × ℝ => (1 : ℂ) / (z p)^2) :=
+    continuous_const.div (cz.pow 2) (fun p => pow_ne_zero _ (cn p))
+  let I₀ := fun (y : B) (t : ℝ) =>
+    (z (y,t) * I) • (((1 : ℂ) / (z (y,t))^2) • f (S (y,t)))
+  have ci : Continuous I₀.uncurry :=
+    (cz.mul continuous_const).smul (ck.smul cf)
+  apply continuousOn_iff_continuous_domRestrict.mpr
+  change Continuous (fun y : B => ∫ t : ℝ in 0..2*π,
+    deriv (circleMap 0 R) t • ((1 / (circleMap 0 R t)^2) • f (y.val + circleMap 0 R t • v)))
+  simp only [deriv_circleMap]
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ci 0 (2*π)
+
+/-- Each fixed direction of norm at most one has a continuous directional
+derivative on the entire open domain. -/
+theorem continuousAt_direction {U : Set A} (ho : IsOpen U) {f : A → F}
+    (hf : DifferentiableOn ℂ f U) {x : A} (hx : x ∈ U) (v : A) (hv : ‖v‖ ≤ 1) :
+    ContinuousAt (fun y => fderiv ℂ f y v) x := by
+  obtain ⟨R, hR, h⟩ := W863CoordinateCauchy.uniform_ball ho hf hx
+  have disks (y : A) (hy : y ∈ ball x R) := (h y hy v hv).1
+  have circ := continuous_circle hf.continuousOn v hR disks
+  have hcont : ContinuousOn (fun y => fderiv ℂ f y v) (ball x R) :=
+    (continuousOn_const.smul circ).congr fun y hy =>
+      W863CoordinateCauchy.normalized ho hf y v hR (disks y hy)
+  exact hcont.continuousAt (ball_mem_nhds _ hR)
+
+omit [CompleteSpace F] in
+/-- Expand an arbitrary direction in the standard basis of the finite product. -/
+theorem expand {d : ℕ} (T : (Fin d → ℂ) →L[ℂ] F) (v : Fin d → ℂ) :
+    T v = ∑ i, v i • T (Pi.single i (1 : ℂ)) := by
+  have hv : v = ∑ i, v i • Pi.single i (1 : ℂ) := by
+    ext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  calc
+    T v = T (∑ i, v i • Pi.single i (1 : ℂ)) := congrArg T hv
+    _ = _ := by simp
+
+theorem continuousOn_direction {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) (v : Fin d → ℂ) :
+    ContinuousOn (fun y => fderiv ℂ f y v) U := by
+  apply continuousOn_of_forall_continuousAt
+  intro x hx
+  have hc (i : Fin d) : ContinuousAt (fun y => fderiv ℂ f y (Pi.single i (1 : ℂ))) x :=
+    continuousAt_direction ho hf hx _ (by simp [Pi.norm_single])
+  have sum : ContinuousAt (fun y => ∑ i : Fin d, v i • fderiv ℂ f y (Pi.single i (1 : ℂ))) x :=
+    tendsto_finsetSum _ fun i _ => continuousAt_const.smul (hc i)
+  exact sum.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => expand (fderiv ℂ f y) v)
+
+/-- Complex differentiability on the open domain implies C¹ in arbitrary finite
+complex dimension. No smoothness of the derivative was assumed. -/
+theorem contDiffOn_one {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) : ContDiffOn ℂ 1 f U := by
+  change ContDiffOn ℂ ((0 : ℕ∞ω) + 1) f U
+  apply contDiffOn_succ_of_fderiv_apply hf (by simp)
+  intro v
+  rw [contDiffOn_zero]
+  exact (continuousOn_direction ho hf v).congr fun x hx => by
+    rw [fderivWithin_of_isOpen ho hx]
+
+end W863HolomorphicC1
+
+-- W863HolomorphicDerivative
+/- Holomorphicity of the first coordinate derivative. Differentiate one fixed
+Cauchy circle with respect to its complex center. A compact product of a
+smaller closed center ball and the closed angular interval bounds all of
+the operator-valued derivatives by one integrable constant. -/
+
+namespace W863HolomorphicDerivative
+
+open Set Metric Complex MeasureTheory Filter
+open scoped Real Interval ContDiff Topology BigOperators
+
+variable {A F : Type*} [NormedAddCommGroup A] [NormedSpace ℂ A] [ProperSpace A]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+omit [CompleteSpace F] in
+theorem differentiableAt_circle {U : Set A} (ho : IsOpen U) {f : A → F}
+    (hf : DifferentiableOn ℂ f U) (hD : ContinuousOn (fderiv ℂ f) U)
+    (x v : A) {R : ℝ} (hR : 0 < R)
+    (inside : ∀ y ∈ ball x R, ∀ t ∈ closedBall (0 : ℂ) R, y + t • v ∈ U) :
+    DifferentiableAt ℂ (fun y => ∮ t in C(0, R), (1 / t^2) • f (y + t • v)) x := by
+  let z := circleMap 0 R
+  let k : ℝ → ℂ := fun t => (z t * I) * (1 / (z t)^2)
+  let F₀ : A → ℝ → F := fun y t => k t • f (y + z t • v)
+  let F₁ : A → ℝ → A →L[ℂ] F := fun y t => k t • fderiv ℂ f (y + z t • v)
+  have cz : Continuous z := continuous_circleMap 0 R
+  have nz (t : ℝ) : z t ≠ 0 := circleMap_ne_center hR.ne'
+  have ck : Continuous k := (cz.mul continuous_const).mul
+    (continuous_const.div (cz.pow 2) (fun t => pow_ne_zero _ (nz t)))
+  have inz (y : A) (hy : y ∈ ball x R) (t : ℝ) : y + z t • v ∈ U :=
+    inside y hy _ (sphere_subset_closedBall (circleMap_mem_sphere 0 hR.le t))
+  have c₀ (y : A) (hy : y ∈ ball x R) : Continuous (F₀ y) :=
+    ck.smul (hf.continuousOn.comp_continuous
+      (continuous_const.add (cz.smul continuous_const)) (inz y hy))
+  have c₁ (y : A) (hy : y ∈ ball x R) : Continuous (F₁ y) :=
+    ck.smul (hD.comp_continuous (continuous_const.add (cz.smul continuous_const)) (inz y hy))
+  let K : Set (A × ℝ) := closedBall x (R/2) ×ˢ uIcc 0 (2*π)
+  have compact : IsCompact K := (isCompact_closedBall x (R/2)).prod isCompact_uIcc
+  have image : MapsTo (fun p : A × ℝ => p.1 + z p.2 • v) K U := by
+    intro p hp
+    exact inz p.1 ((mem_closedBall.mp hp.1).trans_lt (half_lt_self hR)) p.2
+  have cprod : ContinuousOn (fun p : A × ℝ => F₁ p.1 p.2) K :=
+    (ck.comp continuous_snd).continuousOn.smul (hD.comp
+      (continuous_fst.add ((cz.comp continuous_snd).smul continuous_const)).continuousOn image)
+  obtain ⟨M, hM⟩ := compact.exists_bound_of_continuousOn cprod
+  have deriv_center (y : A) (hy : y ∈ ball x R) (t : ℝ) :
+      HasFDerivAt (fun w => F₀ w t) (F₁ y t) y := by
+    have trans : HasFDerivAt (fun w : A => w + z t • v) (ContinuousLinearMap.id ℂ A) y :=
+      (hasFDerivAt_id y).add_const _
+    have df := (hf.differentiableAt (ho.mem_nhds (inz y hy t))).hasFDerivAt
+    simpa [F₀, F₁, Function.comp_def, Pi.smul_def] using (df.comp y trans).const_smul (k t)
+  have smaller : ball x (R/2) ⊆ ball x R :=
+    ball_subset_ball (half_le_self hR.le)
+  have H : HasFDerivAt (fun y => ∫ t : ℝ in 0..2*π, F₀ y t)
+      (∫ t : ℝ in 0..2*π, F₁ x t) x := by
+    apply intervalIntegral.hasFDerivAt_integral_of_dominated_of_fderiv_le
+      (F := F₀) (F' := F₁) (μ := volume) (bound := fun _ => M) (ball_mem_nhds x (half_pos hR))
+    · filter_upwards [ball_mem_nhds x (half_pos hR)] with y hy
+      exact (c₀ y (smaller hy)).aestronglyMeasurable
+    · exact (c₀ x (mem_ball_self hR)).intervalIntegrable _ _
+    · exact (c₁ x (mem_ball_self hR)).aestronglyMeasurable
+    · exact Eventually.of_forall fun t ht y hy =>
+        hM (y,t) ⟨ball_subset_closedBall hy, uIoc_subset_uIcc ht⟩
+    · exact intervalIntegrable_const
+    · exact Eventually.of_forall fun t _ y hy => deriv_center y (smaller hy) t
+  change DifferentiableAt ℂ (fun y => ∫ t : ℝ in 0..2*π,
+    deriv (circleMap 0 R) t •
+      ((1 / (circleMap 0 R t)^2) • f (y + circleMap 0 R t • v))) x
+  simp only [deriv_circleMap, smul_smul]
+  exact H.differentiableAt
+
+/-- The class of holomorphic maps on any open finite complex product is closed
+under taking a first coordinate derivative. -/
+theorem coordinate {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) (i : Fin d) :
+    DifferentiableOn ℂ (fun y => fderiv ℂ f y (Pi.single i (1 : ℂ))) U := by
+  have hD := (W863HolomorphicC1.contDiffOn_one ho hf).continuousOn_fderiv_of_isOpen ho le_rfl
+  intro x hx
+  obtain ⟨R, hR, h⟩ := W863CoordinateCauchy.coordinates ho hf hx
+  let v : Fin d → ℂ := Pi.single i 1
+  have disks (y : Fin d → ℂ) (hy : y ∈ ball x R) := (h y hy i).1
+  have dc := differentiableAt_circle ho hf hD x v hR disks
+  have H := dc.const_smul ((2 * π * I)⁻¹)
+  apply DifferentiableAt.differentiableWithinAt
+  apply H.congr_of_eventuallyEq
+  filter_upwards [ball_mem_nhds x hR] with y hy
+  exact W863CoordinateCauchy.normalized ho hf y v hR (disks y hy)
+
+end W863HolomorphicDerivative
+
+-- W863HolomorphicCharts
+/- All finite regularities for holomorphic maps on finite products of complex
+lines. The only analytic induction step is closedness under a first coordinate
+derivative. In particular the actual registered chart parametrizations are
+smooth as real maps in every complex dimension. -/
+
+namespace W863HolomorphicCharts
+
+open OMA.S_wp_hodge_conjecture Set Filter
+open scoped ContDiff Topology BigOperators
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+theorem finite_order {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) (r : ℕ) :
+    ContDiffOn ℂ r f U := by
+  induction r generalizing f with
+  | zero => exact contDiffOn_zero.mpr hf.continuousOn
+  | succ r ih =>
+    rw [Nat.cast_succ]
+    apply contDiffOn_succ_of_fderiv_apply hf (by simp)
+    intro v
+    have each (i : Fin d) :
+        ContDiffOn ℂ r (fun x => fderiv ℂ f x (Pi.single i (1 : ℂ))) U :=
+      ih (f := fun x => fderiv ℂ f x (Pi.single i (1 : ℂ)))
+        (W863HolomorphicDerivative.coordinate ho hf i)
+    have total : ContDiffOn ℂ r
+        (fun x => ∑ i : Fin d, v i • fderiv ℂ f x (Pi.single i (1 : ℂ))) U :=
+      ContDiffOn.sum fun i _ => contDiffOn_const.smul (each i)
+    exact total.congr fun x hx => by
+      rw [fderivWithin_of_isOpen ho hx]
+      exact W863HolomorphicC1.expand (fderiv ℂ f x) v
+
+theorem complex_smooth {d : ℕ} {U : Set (Fin d → ℂ)} (ho : IsOpen U)
+    {f : (Fin d → ℂ) → F} (hf : DifferentiableOn ℂ f U) : ContDiffOn ℂ ∞ f U :=
+  contDiffOn_infty.mpr fun r => finite_order ho hf r
+
+/-- Every registered holomorphic chart, including its real-projector
+normalization, is smooth on its full open chart domain. -/
+theorem projected {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d)}
+    {z : HChartSpace d → Fin (n+1) → ℂ} (hl : HolLiftInto X U z) :
+    ContDiffOn ℝ ∞ (fun p => projPt (z p)) U := by
+  intro p hp
+  apply ContDiffAt.contDiffWithinAt
+  apply W863SmoothChartLift.projected_chart hl hp
+  exact (((complex_smooth hl.1 hl.2.1).restrict_scalars ℝ) p hp).contDiffAt (hl.1.mem_nhds hp)
+
+/-- A smooth ambient map with a continuous local lift to a registered
+immersed chart automatically has smooth chart coordinates. -/
+theorem lifted {A : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
+    {n d : ℕ} {X : Set (HSpace n)} {U : Set (HChartSpace d)}
+    {z : HChartSpace d → Fin (n+1) → ℂ} (hl : HolLiftInto X U z)
+    {G : A → HSpace n} {v : A → HChartSpace d} {x : A} (hp : v x ∈ U)
+    (hG : ContDiffAt ℝ ∞ G x) (hv : ContinuousAt v x)
+    (he : (fun p => projPt (z p)) ∘ v =ᶠ[𝓝 x] G)
+    (inj : Function.Injective (fderiv ℝ (fun p => projPt (z p)) (v x))) :
+    ContDiffAt ℝ ∞ v x :=
+  W863SmoothChartLift.contDiffAt_lift_of_injective (by simp)
+    ((projected hl _ hp).contDiffAt (hl.1.mem_nhds hp)) hG hv he inj
+
+end W863HolomorphicCharts
+
+-- W863ProjectiveAtlas
+/- The actual underlying real smooth atlas on a registered smooth projective
+set. It uses the subtype topology on X. The projectors and changes of chart
+are real smooth; the model space has real dimension twice the chart dimension. -/
+
+namespace W863ProjectiveAtlas
+
+open OMA.S_wp_hodge_conjecture Set Filter
+open scoped Topology Manifold ContDiff
+
+/-- Raw charts in the exact registered direction, together with a base point
+that only totalizes the inverse outside the open parameter domain. -/
+structure Data {n : ℕ} (d : ℕ) (X : Set (HSpace n)) where
+  base : X
+  U : Set (HChartSpace d)
+  V : Set (HSpace n)
+  z : HChartSpace d → Fin (n+1) → ℂ
+  coord : HSpace n → HChartSpace d
+  lift : HolLiftInto X U z
+  openV : IsOpen V
+  base_mem : base.val ∈ V
+  image : (fun t => projPt (z t)) '' U = X ∩ V
+  continuousCoord : ContinuousOn coord (X ∩ V)
+  left : ∀ p ∈ U, coord (projPt (z p)) = p
+  injective : ∀ p ∈ U, Function.Injective (fderiv ℝ (fun t => projPt (z t)) p)
+
+variable {n d : ℕ} {X : Set (HSpace n)}
+
+namespace Data
+
+noncomputable def geom (c : Data d X) : HChartSpace d → HSpace n := fun t => projPt (c.z t)
+
+theorem section_on (c : Data d X) {x : HSpace n} (hx : x ∈ X ∩ c.V) :
+    c.coord x ∈ c.U ∧ c.geom (c.coord x) = x := by
+  rw [← c.image] at hx
+  obtain ⟨p,hp,rfl⟩ := hx
+  rw [c.left p hp]
+  exact ⟨hp,rfl⟩
+
+theorem geom_mem (c : Data d X) {p : HChartSpace d} (hp : p ∈ c.U) :
+    c.geom p ∈ X ∩ c.V := by
+  rw [← c.image]
+  exact ⟨p,hp,rfl⟩
+
+noncomputable def param (c : Data d X) (p : HChartSpace d) : X := by
+  classical
+  exact if h : p ∈ c.U then ⟨c.geom p, (c.geom_mem h).1⟩ else c.base
+
+theorem param_val (c : Data d X) {p : HChartSpace d} (hp : p ∈ c.U) :
+    (c.param p).val = c.geom p := by
+  classical
+  simp [param, hp]
+
+theorem continuous_param (c : Data d X) : ContinuousOn c.param c.U := by
+  apply continuousOn_iff_continuous_domRestrict.mpr
+  have cf : Continuous (fun p : c.U => c.geom p.val) :=
+    (W863HolomorphicCharts.projected c.lift).continuousOn.domRestrict
+  have ce : c.U.domRestrict c.param = fun p : c.U => (⟨c.geom p.val, (c.geom_mem p.property).1⟩ : X) := by
+    funext p
+    exact Subtype.ext (c.param_val p.property)
+  rw [ce]
+  exact cf.subtype_mk _
+
+noncomputable def chart (c : Data d X) : OpenPartialHomeomorph X (HChartSpace d) where
+  toFun := fun x => c.coord x.val
+  invFun := c.param
+  source := Subtype.val ⁻¹' c.V
+  target := c.U
+  map_source' := fun {x} hx => (c.section_on ⟨x.property,hx⟩).1
+  map_target' := fun {p} hp => by
+    change (c.param p).val ∈ c.V
+    rw [c.param_val hp]
+    exact (c.geom_mem hp).2
+  left_inv' := fun {x} hx => by
+    obtain ⟨hp,he⟩ := c.section_on ⟨x.property,hx⟩
+    exact Subtype.ext ((c.param_val hp).trans he)
+  right_inv' := fun {p} hp => by
+    rw [c.param_val hp]
+    exact c.left p hp
+  open_source := c.openV.preimage continuous_subtype_val
+  open_target := c.lift.1
+  continuousOn_toFun := c.continuousCoord.comp continuous_subtype_val.continuousOn
+    (by intro x hx; exact ⟨x.property,hx⟩)
+  continuousOn_invFun := c.continuous_param
+
+/-- The registered continuous chart inverses have real smooth transition maps. -/
+theorem transition (c b : Data d X) :
+    ContDiffOn ℝ ∞ (c.chart.symm.trans b.chart) (c.chart.symm.trans b.chart).source := by
+  let e := c.chart.symm.trans b.chart
+  have local_eq (t : HChartSpace d) (ht : t ∈ e.source) : b.geom (e t) = c.geom t := by
+    have hdom : t ∈ c.U := ht.1
+    have hV : (c.param t).val ∈ b.V := ht.2
+    exact (b.section_on ⟨(c.param t).property,hV⟩).2.trans (c.param_val hdom)
+  intro p hp
+  have hc : p ∈ c.U := hp.1
+  have hb : e p ∈ b.U := b.chart.map_source hp.2
+  have hs := e.open_source.mem_nhds hp
+  have germ : b.geom ∘ e =ᶠ[𝓝 p] c.geom := by
+    filter_upwards [hs] with t ht
+    exact local_eq t ht
+  have hG := ((W863HolomorphicCharts.projected c.lift) p hc).contDiffAt (c.lift.1.mem_nhds hc)
+  exact (W863HolomorphicCharts.lifted b.lift hb hG (e.continuousOn.continuousAt hs)
+    germ (b.injective _ hb)).contDiffWithinAt
+
+end Data
+
+theorem exists_center (hX : SmoothProj n d X) (x : X) : ∃ c : Data d X, c.base = x := by
+  obtain ⟨U,V,z,h,hl,ho,hx,hi,hc,hleft,hinj⟩ := hX.2.2 x.val x.property
+  exact ⟨⟨x,U,V,z,h,hl,ho,hx,hi,hc,hleft,hinj⟩,rfl⟩
+
+noncomputable def chosen (hX : SmoothProj n d X) (x : X) : Data d X :=
+  Classical.choose (exists_center hX x)
+
+theorem chosen_center (hX : SmoothProj n d X) (x : X) : (chosen hX x).base = x :=
+  Classical.choose_spec (exists_center hX x)
+
+/-- A concrete charted space on the original topology of X. -/
+noncomputable abbrev charted (hX : SmoothProj n d X) : ChartedSpace (HChartSpace d) X where
+  atlas := range (Data.chart (d := d) (X := X))
+  chartAt x := (chosen hX x).chart
+  mem_chart_source x := by
+    change x.val ∈ (chosen hX x).V
+    simpa only [chosen_center] using (chosen hX x).base_mem
+  chart_mem_atlas x := ⟨chosen hX x,rfl⟩
+
+/-- The chosen atlas is a real C∞ manifold modeled on the standard real
+normed space underlying the d-fold product of complex lines. -/
+theorem manifold (hX : SmoothProj n d X) :
+    letI := charted hX
+    IsManifold 𝓘(ℝ, HChartSpace d) ∞ X := by
+  let := charted hX
+  apply isManifold_of_contDiffOn
+  intro e e' hc hb
+  change e ∈ range (Data.chart (d := d) (X := X)) at hc
+  change e' ∈ range (Data.chart (d := d) (X := X)) at hb
+  obtain ⟨c,rfl⟩ := hc
+  obtain ⟨b,rfl⟩ := hb
+  simpa only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.id_comp,
+    Function.comp_id, preimage_id_eq, Set.range_id, inter_univ, id_eq] using c.transition b
+
+theorem model_finrank (d : ℕ) : Module.finrank ℝ (HChartSpace d) = d * 2 := by
+  change Module.finrank ℝ (Fin d → ℂ) = _
+  rw [Module.finrank_pi_fintype]
+  simp [Complex.finrank_real_complex, smul_eq_mul]
+
+end W863ProjectiveAtlas
+
+-- W863SimplexInterior
+/- The affine coordinates used in simplexPeriod determine the original barycentric
+point. Two extensions agreeing with the simplex consequently have the same germ
+and the same derivative at each interior point of the affine simplex.
+
+AscentSB, findings/hodge/Audit.lean at commit 1e79be8f4a9373432247a69fae3748a59f9046b6,
+lines 176–219, previously proved barycentric existence and independence of the
+integral from a smooth extension. Here the inverse in both directions and
+the pointwise interior germ are exposed for use with the face maps. -/
+
+namespace W863SimplexInterior
+
+open OMA.S_wp_hodge_conjecture
+open Filter
+open scoped Topology BigOperators
+
+abbrev affine {j : ℕ} (t : BarySimplex j) : Param j := fun i => t.val i.succ
+
+theorem affine_mem {j : ℕ} (t : BarySimplex j) :
+    affine t ∈ OMA.S_wp_hodge_conjecture.stdSimplex j := by
+  refine ⟨fun i => t.property.1 i.succ, ?_⟩
+  have total := t.property.2
+  rw [Fin.sum_univ_succ] at total
+  change (∑ i : Fin j, t.val i.succ) ≤ 1
+  linarith [t.property.1 0]
+
+/-- Restore the omitted zeroth barycentric coordinate as one minus the other
+coordinates' sum. This also applies to the zero-dimensional simplex. -/
+noncomputable def bary {j : ℕ} (u : Param j)
+    (hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex j) : BarySimplex j :=
+  ⟨Fin.cons (1 - ∑ i, u i) u, fun i => Fin.cases (sub_nonneg.mpr hu.2)
+    (fun i => hu.1 i) i, by
+      simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+      exact sub_add_cancel _ _⟩
+
+theorem affine_bary {j : ℕ} (u : Param j) (hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex j) :
+    affine (bary u hu) = u := by
+  funext i
+  change Fin.cons (α := fun _ : Fin (j+1) => ℝ) (1 - ∑ b, u b) u i.succ = u i
+  exact Fin.cons_succ (α := fun _ : Fin (j+1) => ℝ) (1 - ∑ b, u b) u i
+
+theorem bary_affine {j : ℕ} (t : BarySimplex j) : bary (affine t) (affine_mem t) = t := by
+  apply Subtype.ext
+  funext i
+  refine Fin.cases ?_ (fun b => ?_) i
+  · change 1 - (∑ b : Fin j, t.val b.succ) = t.val 0
+    have total := t.property.2
+    rw [Fin.sum_univ_succ] at total
+    linarith
+  · exact congrFun (affine_bary (affine t) (affine_mem t)) b
+
+theorem extensions_eqOn {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex j E)
+    (g h : Param j → E) (hg : ∀ t, g (affine t) = s t) (hh : ∀ t, h (affine t) = s t) :
+    Set.EqOn g h (OMA.S_wp_hodge_conjecture.stdSimplex j) := by
+  intro u hu
+  simpa only [affine_bary] using (hg (bary u hu)).trans (hh (bary u hu)).symm
+
+theorem extensions_germ {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex j E)
+    (g h : Param j → E) (hg : ∀ t, g (affine t) = s t) (hh : ∀ t, h (affine t) = s t)
+    {u : Param j} (hu : u ∈ interior (OMA.S_wp_hodge_conjecture.stdSimplex j)) :
+    g =ᶠ[𝓝 u] h :=
+  Filter.mem_of_superset (isOpen_interior.mem_nhds hu)
+    (fun _ hv => extensions_eqOn s g h hg hh (interior_subset hv))
+
+theorem extension_derivative {j : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (s : Simplex j E) (hs : IsSmoothSimplex s) (g : Param j → E)
+    (hg : ∀ t, g (affine t) = s t) {u : Param j}
+    (hu : u ∈ interior (OMA.S_wp_hodge_conjecture.stdSimplex j)) :
+    simplexExtension s u = g u ∧ fderiv ℝ (simplexExtension s) u = fderiv ℝ g u := by
+  have pick (t : BarySimplex j) : simplexExtension s (affine t) = s t := by
+    rw [simplexExtension, dif_pos hs]
+    exact hs.choose_spec.2 t
+  exact ⟨extensions_eqOn s _ _ pick hg (interior_subset hu),
+    (extensions_germ s _ _ pick hg hu).fderiv_eq⟩
+
+end W863SimplexInterior
+
+-- W863SimplexSlice
+/- Slice the registered affine simplex along an arbitrary coordinate. This uses
+the volume-preserving finite product splitting and ordinary Bochner Fubini;
+the equality is in Lebesgue measure, with no factorial or Jacobian factor. -/
+
+namespace W863SimplexSlice
+
+open MeasureTheory Set
+open OMA.S_wp_hodge_conjecture (Param)
+open scoped BigOperators
+
+noncomputable def height {n : ℕ} (u : Param n) : ℝ := 1 - ∑ j, u j
+
+theorem closed_domain (n : ℕ) : IsClosed (OMA.S_wp_hodge_conjecture.stdSimplex n) := by
+  have h : OMA.S_wp_hodge_conjecture.stdSimplex n = (⋂ j : Fin n, {u : Param n | 0 ≤ u j}) ∩
+      {u : Param n | ∑ j, u j ≤ 1} := by
+    ext u
+    simp [OMA.S_wp_hodge_conjecture.stdSimplex]
+  rw [h]
+  exact (isClosed_iInter fun j => isClosed_le continuous_const (continuous_apply j)).inter
+    (isClosed_le (continuous_finsetSum Finset.univ fun j _ => continuous_apply j) continuous_const)
+
+theorem compact_domain (n : ℕ) : IsCompact (OMA.S_wp_hodge_conjecture.stdSimplex n) := by
+  apply (show IsCompact (Icc (0 : Param n) 1) from isCompact_Icc).of_isClosed_subset (closed_domain n)
+  intro u hu
+  refine ⟨hu.1, fun j => ?_⟩
+  exact (Finset.single_le_sum (fun i _ => hu.1 i) (Finset.mem_univ j)).trans hu.2
+
+theorem height_nonneg {n : ℕ} {u : Param n} (hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n) : 0 ≤ height u :=
+  sub_nonneg.mpr hu.2
+
+theorem insert_mem_iff {n : ℕ} (i : Fin (n + 1)) (t : ℝ) (u : Param n) :
+    i.insertNth t u ∈ OMA.S_wp_hodge_conjecture.stdSimplex (n + 1) ↔ u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n ∧ t ∈ Icc 0 (height u) := by
+  let w : Param (n+1) := Fin.insertNth (α := fun _ : Fin (n+1) => ℝ) i t u
+  change ((∀ r, 0 ≤ w r) ∧ (∑ r, w r) ≤ 1) ↔
+    ((∀ j, 0 ≤ u j) ∧ (∑ j, u j) ≤ 1) ∧ 0 ≤ t ∧ t ≤ 1 - ∑ j, u j
+  dsimp only [w]
+  rw [Fin.forall_iff_succAbove i, Fin.sum_univ_succAbove _ i]
+  simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
+  constructor
+  · rintro ⟨⟨ht, hu⟩, hs⟩
+    exact ⟨⟨hu, by linarith⟩, ht, by linarith⟩
+  · rintro ⟨⟨hu, _⟩, ht, htop⟩
+    exact ⟨⟨ht, hu⟩, by linarith⟩
+
+/-- Every integrable function on the simplex admits the indicated coordinate slice. -/
+theorem integral_slice {n : ℕ} (i : Fin (n + 1)) (f : Param (n + 1) → ℂ)
+    (hf : IntegrableOn f (OMA.S_wp_hodge_conjecture.stdSimplex (n + 1))) :
+    (∫ z in OMA.S_wp_hodge_conjecture.stdSimplex (n + 1), f z) =
+      ∫ u in OMA.S_wp_hodge_conjecture.stdSimplex n, ∫ t in Icc 0 (height u), f (i.insertNth t u) := by
+  classical
+  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) i
+  have hp : MeasurePreserving e.symm (volume : Measure (ℝ × Param n)) volume :=
+    MeasurePreserving.symm e (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) i)
+  let g := (OMA.S_wp_hodge_conjecture.stdSimplex (n + 1)).indicator f
+  have hg : Integrable g := (integrable_indicator_iff (closed_domain _).measurableSet).mpr hf
+  let inner := fun u : Param n => ∫ t in Icc 0 (height u), f (i.insertNth t u)
+  have point (u : Param n) (t : ℝ) :
+      g (i.insertNth t u) = if u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n then
+        (Icc 0 (height u)).indicator (fun r => f (i.insertNth r u)) t else 0 := by
+    by_cases hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n <;> by_cases ht : t ∈ Icc 0 (height u) <;>
+      simp [g, Set.indicator, insert_mem_iff, hu, ht]
+  calc
+    _ = ∫ z, g z := (integral_indicator (closed_domain _).measurableSet).symm
+    _ = ∫ p : ℝ × Param n, g (e.symm p) := (hp.integral_comp' g).symm
+    _ = ∫ u : Param n, ∫ t : ℝ, g (i.insertNth t u) :=
+      integral_prod_symm _ (hp.integrable_comp_of_integrable hg)
+    _ = ∫ u : Param n, (OMA.S_wp_hodge_conjecture.stdSimplex n).indicator inner u := by
+      apply integral_congr_ae
+      apply Filter.Eventually.of_forall
+      intro u
+      by_cases hu : u ∈ OMA.S_wp_hodge_conjecture.stdSimplex n
+      · rw [Set.indicator_of_mem hu]
+        calc
+          _ = ∫ t : ℝ, (Icc 0 (height u)).indicator (fun r => f (i.insertNth r u)) t :=
+            integral_congr_ae (Filter.Eventually.of_forall fun t => by
+              simpa only [if_pos hu] using point u t)
+          _ = inner u := integral_indicator measurableSet_Icc
+      · rw [Set.indicator_of_notMem hu]
+        calc
+          _ = ∫ _t : ℝ, (0 : ℂ) :=
+            integral_congr_ae (Filter.Eventually.of_forall fun t => by
+              simpa only [if_neg hu] using point u t)
+          _ = 0 := by simp
+    _ = _ := integral_indicator (closed_domain _).measurableSet
+
+end W863SimplexSlice
+
+-- W863LocalExtension
+/- Glue local ambient smooth extensions of a vector-valued simplex to the
+single globally smooth map required by the registration. Extendibility on
+each neighborhood is required at boundary points as well as interior points. -/
+
+namespace W863LocalExtension
+
+open Set Filter
+open scoped Topology Manifold ContDiff
+open OMA.S_wp_hodge_conjecture W863SimplexInterior
+
+variable {A E F : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Local ambient extensions of prescribed data on a closed subset of a real
+finite-dimensional vector space glue globally. The target need not be
+complete or finite dimensional. No independent continuity of the data is needed. -/
+theorem extend_closed {C : Set A} (closed : IsClosed C) (f : C → E)
+    (loc : ∀ x : C, ∃ U ∈ 𝓝 (x : A), ∃ g : A → E,
+      ContDiffOn ℝ ∞ g U ∧ ∀ y : C, (y : A) ∈ U → g y = f y) :
+    ∃ g : A → E, ContDiff ℝ ∞ g ∧ ∀ x : C, g x = f x := by
+  classical
+  let T (x : A) : Set E := if h : x ∈ C then {f ⟨x, h⟩} else univ
+  have convex (x : A) : Convex ℝ (T x) := by
+    by_cases hx : x ∈ C
+    · simpa only [T, dif_pos hx] using convex_singleton (f ⟨x, hx⟩)
+    · simpa only [T, dif_neg hx] using (convex_univ : Convex ℝ (univ : Set E))
+  obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local
+    𝓘(ℝ, A) (n := ⊤) convex (by
+      intro x
+      by_cases hx : x ∈ C
+      · obtain ⟨U, hU, h, hd, he⟩ := loc ⟨x, hx⟩
+        refine ⟨U, hU, h, hd.contMDiffOn, ?_⟩
+        intro y hy
+        by_cases hC : y ∈ C
+        · simpa only [T, dif_pos hC, mem_singleton_iff] using he ⟨y, hC⟩ hy
+        · simp only [T, dif_neg hC, mem_univ]
+      · refine ⟨Cᶜ, closed.isOpen_compl.mem_nhds hx, fun _ => (0 : E), contMDiffOn_const, ?_⟩
+        intro y hy
+        simp only [T, dif_neg (show y ∉ C from hy), mem_univ])
+  refine ⟨g, g.contMDiff.contDiff, fun x => ?_⟩
+  simpa only [T, dif_pos x.property, mem_singleton_iff] using hg x.val
+
+/-- Local criterion on the actual affine coordinates of the registered simplex,
+including dimension zero and all facets. -/
+theorem smoothSimplex_iff_local {j : ℕ} (s : Simplex j E) :
+    IsSmoothSimplex s ↔
+      ∀ x ∈ OMA.S_wp_hodge_conjecture.stdSimplex j, ∃ U ∈ 𝓝 x, ∃ g : Param j → E, ContDiffOn ℝ ∞ g U ∧
+        ∀ t : BarySimplex j, affine t ∈ U → g (affine t) = s t := by
+  constructor
+  · rintro ⟨g, hg, he⟩ _ _
+    exact ⟨univ, Filter.univ_mem, g, (contDiff_infty.mpr hg).contDiffOn, fun t _ => he t⟩
+  · intro h
+    let f : OMA.S_wp_hodge_conjecture.stdSimplex j → E := fun x => s (bary x.val x.property)
+    obtain ⟨g, hg, he⟩ := extend_closed (W863SimplexSlice.closed_domain j) f (by
+      intro x
+      obtain ⟨U, hU, g, hd, agree⟩ := h x.val x.property
+      refine ⟨U, hU, g, hd, ?_⟩
+      intro y hy
+      have ht : affine (bary y.val y.property) ∈ U := by
+        simpa only [affine_bary] using hy
+      simpa only [f, affine_bary] using agree (bary y.val y.property) ht)
+    refine ⟨g, contDiff_infty.mp hg, fun t => ?_⟩
+    simpa only [f, bary_affine] using he ⟨affine t, affine_mem t⟩
+
+/-- Postcomposition only needs to be smooth on an ambient open neighborhood of
+the simplex image. The target simplex is given explicitly, so no global
+continuity or smoothness of the postcomposing function is implicit. -/
+theorem smooth_of_comp_on_neighborhood {j : ℕ} (s : Simplex j E) (t : Simplex j F)
+    (hs : IsSmoothSimplex s) (h : E → F) {V : Set E}
+    (ho : IsOpen V) (hd : ContDiffOn ℝ ∞ h V) (inside : ∀ a, s a ∈ V)
+    (agree : ∀ a, t a = h (s a)) : IsSmoothSimplex t := by
+  obtain ⟨g, hg, he⟩ := hs
+  have hg' : ContDiff ℝ ∞ g := contDiff_infty.mpr hg
+  apply (smoothSimplex_iff_local t).mpr
+  intro x hx
+  have gx : g x ∈ V := by
+    have eqn := he (bary x hx)
+    change g (affine (bary x hx)) = _ at eqn
+    rw [affine_bary] at eqn
+    rw [eqn]
+    exact inside _
+  let U := g ⁻¹' V
+  refine ⟨U, (ho.preimage hg'.continuous).mem_nhds gx, h ∘ g, hd.comp hg'.contDiffOn
+    (fun _ hy => hy), ?_⟩
+  intro a _
+  exact (congrArg h (he a)).trans (agree a).symm
+
+end W863LocalExtension
+
+-- W863ChartInverse
+/- An inverse of an embedded smooth chart has a smooth ambient extension near
+each point of its image. In particular, changing to chart coordinates preserves
+the registration's global-extension notion of a smooth simplex, even on corners. -/
+
+namespace W863ChartInverse
+
+open Set Filter
+open scoped Topology ContDiff
+open OMA.S_wp_hodge_conjecture W863SimplexInterior
+
+variable {P E : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Local inverse to an immersion, defined and smooth on an actual ambient
+neighborhood. The C¹ inverse is C¹ throughout a neighborhood; there its
+differential gives a left inverse pointwise, upgrading it to C∞ at every
+point. Thus the smooth neighborhood does not shrink with the derivative order. -/
+theorem ambient_left_inverse {U : Set P} {f : P → E} (ho : IsOpen U)
+    (hf : ContDiffOn ℝ ∞ f U) {p : P} (hp : p ∈ U)
+    (inj : Function.Injective (fderiv ℝ f p)) :
+    ∃ H : E → P, ∃ O ∈ 𝓝 (f p), ContDiffOn ℝ ∞ H O ∧
+      ∀ᶠ a in 𝓝 p, H (f a) = a := by
+  obtain ⟨L, left⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional inj
+  let q : P → P := fun a => L (f a)
+  have hq : ContDiffOn ℝ ∞ q U := L.contDiff.comp_contDiffOn hf
+  have hf₁ := ((contDiffOn_infty.mp hf) 1).contDiffAt (ho.mem_nhds hp)
+  have hq₁ := ((contDiffOn_infty.mp hq) 1).contDiffAt (ho.mem_nhds hp)
+  have hid : L.comp (fderiv ℝ f p) = (ContinuousLinearEquiv.refl ℝ P : P →L[ℝ] P) := by
+    ext a
+    exact left a
+  have dq : HasFDerivAt q (ContinuousLinearEquiv.refl ℝ P : P →L[ℝ] P) p := by
+    rw [← hid]
+    exact L.hasFDerivAt.comp p (hf₁.differentiableAt one_ne_zero).hasFDerivAt
+  let e := hq₁.toOpenPartialHomeomorph q dq one_ne_zero
+  have ps : p ∈ e.source := hq₁.mem_toOpenPartialHomeomorph_source dq one_ne_zero
+  have pt : q p ∈ e.target := hq₁.image_mem_toOpenPartialHomeomorph_target dq one_ne_zero
+  have inv₁ : ContDiffAt ℝ 1 (e.symm : P → P) (q p) := hq₁.to_localInverse dq one_ne_zero
+  have intoU : ∀ᶠ y in 𝓝 (q p), e.symm y ∈ U := by
+    apply e.continuousAt_symm pt
+    have hbase : e.symm (q p) = p := e.left_inv ps
+    rw [hbase]
+    exact ho.mem_nhds hp
+  have smooth : ∀ᶠ y in 𝓝 (q p), ContDiffAt ℝ ∞ (e.symm : P → P) y := by
+    filter_upwards [e.open_target.mem_nhds pt, intoU, inv₁.eventually (by norm_num)] with y hy hU h₁
+    have back : q (e.symm y) = y := e.right_inv hy
+    have hqa := hq.contDiffAt (ho.mem_nhds hU)
+    have hqa₁ := ((contDiffOn_infty.mp hq) 1).contDiffAt (ho.mem_nhds hU)
+    have invD : HasFDerivAt (e.symm : P → P) (fderiv ℝ (e.symm : P → P) y) (q (e.symm y)) := by
+      rw [back]
+      exact (h₁.differentiableAt one_ne_zero).hasFDerivAt
+    have leftGerm : (e.symm : P → P) ∘ q =ᶠ[𝓝 (e.symm y)] id := e.eventually_left_inverse' hy
+    have compD := invD.comp (e.symm y) (hqa₁.differentiableAt one_ne_zero).hasFDerivAt
+    have eqD := (compD.congr_of_eventuallyEq leftGerm.symm).fderiv
+    rw [fderiv_id] at eqD
+    have invL : Function.LeftInverse (fderiv ℝ (e.symm : P → P) y) (fderiv ℝ q (e.symm y)) :=
+      fun a => congrArg (fun T : P →L[ℝ] P => T a) eqD.symm
+    exact W863SmoothChartLift.contDiffAt_lift_all hqa contDiffAt_id
+      (h₁.of_le (by norm_num)) (e.eventually_right_inverse hy) _ invL
+  let H : E → P := (e.symm : P → P) ∘ L
+  have pulled : ∀ᶠ x in 𝓝 (f p), ContDiffAt ℝ ∞ (e.symm : P → P) (L x) :=
+    L.continuous.continuousAt smooth
+  have good : ∀ᶠ x in 𝓝 (f p), ContDiffAt ℝ ∞ H x :=
+    pulled.mono fun x hx => hx.comp x L.contDiff.contDiffAt
+  exact ⟨H, {x | ContDiffAt ℝ ∞ H x}, good, fun x hx => (show ContDiffAt ℝ ∞ H x from hx).contDiffWithinAt,
+    e.eventually_left_inverse ps⟩
+
+/-- The ambient extension agrees with the given continuous chart inverse on a
+relative neighborhood in the chart image. -/
+theorem relative_inverse {U : Set P} {f : P → E} {h : E → P} (ho : IsOpen U)
+    (hf : ContDiffOn ℝ ∞ f U) {p : P} (hp : p ∈ U)
+    (inj : Function.Injective (fderiv ℝ f p)) (hh : ContinuousOn h (f '' U))
+    (left : ∀ a ∈ U, h (f a) = a) :
+    ∃ H : E → P, ∃ O ∈ 𝓝 (f p), ContDiffOn ℝ ∞ H O ∧ H =ᶠ[𝓝[f '' U] (f p)] h := by
+  obtain ⟨H, O, hO, hd, hloc⟩ := ambient_left_inverse ho hf hp inj
+  refine ⟨H, O, hO, hd, ?_⟩
+  have hm : f p ∈ f '' U := ⟨p, hp, rfl⟩
+  have atH : ∀ᶠ a in 𝓝 (h (f p)), H (f a) = a := by rwa [left p hp]
+  filter_upwards [(hh (f p) hm).tendsto atH, self_mem_nhdsWithin] with y hy hY
+  obtain ⟨a, ha, rfl⟩ := hY
+  change H (f (h (f a))) = h (f a) at hy
+  simpa only [left a ha] using hy
+
+/-- Passing a supported smooth simplex through chart coordinates preserves the
+registered smoothness predicate, including across the simplex boundary. -/
+theorem smooth_inverse_simplex {U : Set P} {f : P → E} {h : E → P}
+    (ho : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
+    (inj : ∀ p ∈ U, Function.Injective (fderiv ℝ f p))
+    (hh : ContinuousOn h (f '' U)) (left : ∀ p ∈ U, h (f p) = p)
+    {j : ℕ} (s : Simplex j E) (t : Simplex j P) (hs : IsSmoothSimplex s)
+    (inside : ∀ a, s a ∈ f '' U) (agree : ∀ a, t a = h (s a)) : IsSmoothSimplex t := by
+  obtain ⟨g, hg, he⟩ := hs
+  have hg' : ContDiff ℝ ∞ g := contDiff_infty.mpr hg
+  apply (W863LocalExtension.smoothSimplex_iff_local t).mpr
+  intro x hx
+  have gx : g x ∈ f '' U := by
+    have eqn := he (bary x hx)
+    change g (affine (bary x hx)) = _ at eqn
+    rw [affine_bary] at eqn
+    rw [eqn]
+    exact inside _
+  obtain ⟨p, hp, heq⟩ := gx
+  obtain ⟨H, O, hO, hd, hloc⟩ := relative_inverse ho hf hp (inj p hp) hh left
+  rw [heq] at hO hloc
+  let S := {y : E | y ∈ f '' U → H y = h y}
+  have hS : S ∈ 𝓝 (g x) := eventually_nhdsWithin_iff.mp hloc
+  let V := g ⁻¹' (O ∩ S)
+  have hV : V ∈ 𝓝 x := hg'.continuous.continuousAt (inter_mem hO hS)
+  refine ⟨V, hV, H ∘ g, hd.comp hg'.contDiffOn (fun _ hy => hy.1), ?_⟩
+  intro a ha
+  have hI : g (affine a) ∈ f '' U := by
+    rw [show g (affine a) = s a from he a]
+    exact inside a
+  exact (ha.2 hI).trans ((congrArg h (he a)).trans (agree a).symm)
+
+end W863ChartInverse
+
+-- W863ProjectiveRetraction
+/- A smooth ambient map retracting a whole neighborhood of each registered
+smooth projective set. The retraction is produced from the registered charts. -/
+namespace W863ProjectiveRetraction
+
+open Set Filter
+open scoped Topology ContDiff
+open OMA.S_wp_hodge_conjecture
+
+variable {n d : ℕ} {X : Set (HSpace n)}
+
+/-- Local chart coordinates extend off X near the chart center. After shrinking,
+postcomposing them with the chart gives a local ambient retraction. -/
+theorem chart_retraction (c : W863ProjectiveAtlas.Data d X) :
+    ∃ V : Set (HSpace n), IsOpen V ∧ c.base.val ∈ V ∧ ∃ r : HSpace n → HSpace n,
+      ContDiffOn ℝ ∞ r V ∧ MapsTo r V X ∧ ∀ y ∈ V, y ∈ X → r y = y := by
+  let x := c.base.val
+  have hx : x ∈ X ∩ c.V := ⟨c.base.property,c.base_mem⟩
+  obtain ⟨hp,hbase⟩ := c.section_on hx
+  have image : c.geom '' c.U = X ∩ c.V := c.image
+  have sm : ContDiffOn ℝ ∞ c.geom c.U := W863HolomorphicCharts.projected c.lift
+  have cc : ContinuousOn c.coord (c.geom '' c.U) := by
+    rw [image]
+    exact c.continuousCoord
+  obtain ⟨H,O,hO,hd,eqn⟩ := W863ChartInverse.relative_inverse
+    c.lift.1 sm hp (c.injective _ hp) cc c.left
+  rw [hbase] at hO eqn
+  have hximg : x ∈ c.geom '' c.U := by
+    rw [image]
+    exact hx
+  have agrees : ∀ᶠ y in 𝓝 x, y ∈ c.geom '' c.U → H y = c.coord y :=
+    eventually_nhdsWithin_iff.mp eqn
+  have hcenter : H x = c.coord x := agrees.self_of_nhds hximg
+  have intoU : ∀ᶠ y in 𝓝 x, H y ∈ c.U := by
+    apply (hd.contDiffAt hO).continuousAt
+    rw [hcenter]
+    exact c.lift.1.mem_nhds hp
+  let S := {y : HSpace n | y ∈ O ∧ H y ∈ c.U ∧ y ∈ c.V ∧
+    (y ∈ c.geom '' c.U → H y = c.coord y)}
+  have hs : S ∈ 𝓝 x := by
+    filter_upwards [hO, intoU, c.openV.mem_nhds hx.2, agrees] with y hy hU hV he
+    exact ⟨hy,hU,hV,he⟩
+  obtain ⟨V,sub,ho,hpV⟩ := mem_nhds_iff.mp hs
+  refine ⟨V,ho,hpV,c.geom ∘ H,sm.comp (hd.mono (fun y hy => (sub hy).1))
+    (fun y hy => (sub hy).2.1),fun y hy => (c.geom_mem (sub hy).2.1).1,?_⟩
+  intro y hy hX
+  have hXV : y ∈ X ∩ c.V := ⟨hX,(sub hy).2.2.1⟩
+  have hIm : y ∈ c.geom '' c.U := by
+    rw [image]
+    exact hXV
+  change c.geom (H y) = y
+  rw [(sub hy).2.2.2 hIm]
+  exact (c.section_on hXV).2
+
+/-- The requested ambient retraction with one smooth map on all coordinates.
+This works with the registered real finite-dimensional projector space. -/
+theorem exists_retraction (hX : SmoothProj n d X) :
+    ∃ R : HSpace n → HSpace n, ContDiff ℝ ∞ R ∧ (∀ y ∈ X, R y = y) ∧
+      ∃ U : Set (HSpace n), IsOpen U ∧ X ⊆ U ∧ MapsTo R U X := by
+  apply W863CompactRetraction.of_local (W863ProjectiveCompact.smoothProj_compact hX)
+  intro p
+  obtain ⟨c,hc⟩ := W863ProjectiveAtlas.exists_center hX p
+  simpa only [hc] using chart_retraction c
+
+end W863ProjectiveRetraction
+
+-- W863SingularSimplex
+/- Compare the registered rational singular chains with Mathlib's singular simplicial set.
+The face comparison uses the actual order-preserving injections in the simplex category.
+It identifies the two alternating boundaries on every finite chain. The final theorem also
+identifies these face generators with the differential in Mathlib's categorical chain complex. -/
+
+namespace W863SingularSimplex
+
+open CategoryTheory CategoryTheory.Limits Simplicial
+open scoped BigOperators
+open OMA.S_wp_hodge_conjecture
+
+universe u v w
+
+noncomputable abbrev singularSet (E : Type u) [TopologicalSpace E] : SSet.{u} :=
+  TopCat.toSSet.obj (TopCat.of E)
+
+abbrev SingularSimplex (n : ℕ) (E : Type u) [TopologicalSpace E] :=
+  (singularSet E).obj (Opposite.op ⦋n⦌)
+
+noncomputable def simplexEquiv (n : ℕ) (E : Type u) [TopologicalSpace E] :
+    SingularSimplex n E ≃ Simplex n E :=
+  TopCat.toSSetObjEquiv (TopCat.of E) (Opposite.op ⦋n⦌)
+
+variable {E : Type u} [TopologicalSpace E]
+
+/-- The identification respects precomposition by every simplex-category map. -/
+theorem simplexEquiv_map {m n : ℕ} (θ : ⦋m⦌ ⟶ ⦋n⦌) (s : SingularSimplex n E) :
+    simplexEquiv m E ((singularSet E).map θ.op s) =
+      (simplexEquiv n E s).comp ⟨_root_.stdSimplex.map θ, _root_.stdSimplex.continuous_map θ⟩ := by
+  apply ContinuousMap.ext
+  intro z
+  exact TopCat.toSSetObjEquiv_naturality_apply (X := TopCat.of E) θ s z
+
+theorem simplexEquiv_face {n : ℕ} (s : SingularSimplex (n + 1) E) (i : Fin (n + 2)) :
+    simplexEquiv n E ((singularSet E).δ i s) =
+      simplexFace (simplexEquiv (n + 1) E s) i := by
+  apply ContinuousMap.ext
+  intro z
+  exact TopCat.toSSetObjEquiv_δ_apply (X := TopCat.of E) s i z
+
+theorem face_simplexEquiv_symm {n : ℕ} (s : Simplex (n + 1) E) (i : Fin (n + 2)) :
+    (singularSet E).δ i ((simplexEquiv (n + 1) E).symm s) =
+      (simplexEquiv n E).symm (simplexFace s i) := by
+  apply (simplexEquiv n E).injective
+  simp only [simplexEquiv_face, Equiv.apply_symm_apply]
+
+/-- Degreewise linear identification on rational linear combinations of generators. -/
+noncomputable def chainEquiv (n : ℕ) (E : Type u) [TopologicalSpace E] :
+    (SingularSimplex n E →₀ ℚ) ≃ₗ[ℚ] Chain n E :=
+  Finsupp.domLCongr (simplexEquiv n E)
+
+theorem chainEquiv_single {n : ℕ} (s : SingularSimplex n E) (q : ℚ) :
+    chainEquiv n E (Finsupp.single s q) = Finsupp.single (simplexEquiv n E s) q :=
+  Finsupp.domLCongr_single (simplexEquiv n E) s q
+
+/-- Alternating rational face map in the finitely supported model on Mathlib's simplices. -/
+noncomputable def singularBoundary (n : ℕ) (E : Type u) [TopologicalSpace E] :
+    (SingularSimplex (n + 1) E →₀ ℚ) →ₗ[ℚ] (SingularSimplex n E →₀ ℚ) :=
+  Finsupp.linearCombination ℚ fun s =>
+    ∑ i : Fin (n + 2), Finsupp.single ((singularSet E).δ i s) ((-1 : ℚ) ^ i.val)
+
+/-- The coefficient and orientation conventions agree on every chain. -/
+theorem boundary_commutes (n : ℕ) :
+    (chainEquiv n E).toLinearMap.comp (singularBoundary n E) =
+      (boundary n).comp (chainEquiv (n + 1) E).toLinearMap := by
+  apply Finsupp.lhom_ext
+  intro s q
+  change chainEquiv n E (singularBoundary n E (Finsupp.single s q)) =
+    boundary n (chainEquiv (n + 1) E (Finsupp.single s q))
+  rw [chainEquiv_single, singularBoundary, Finsupp.linearCombination_single, boundary,
+    Finsupp.linearCombination_single, map_smul, map_sum]
+  simp only [chainEquiv_single, simplexEquiv_face]
+
+/-- Mathlib's actual categorical differential, written with the registered simplex faces. -/
+theorem generator_d {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C]
+    (R : C) {n : ℕ} (s : Simplex (n + 1) E) :
+    (singularSet E).ιChainComplex ((simplexEquiv (n + 1) E).symm s) ≫
+        ((singularSet E).chainComplex R).d (n + 1) n =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val •
+        (singularSet E).ιChainComplex ((simplexEquiv n E).symm (simplexFace s i)) := by
+  simpa only [face_simplexEquiv_symm] using
+    (singularSet E).ιChainComplex_d R ((simplexEquiv (n + 1) E).symm s)
+
+end W863SingularSimplex
+
+-- W863SingularChains
+/- A degreewise isomorphism from Mathlib's rational singular chain complex to the
+registered chain groups. Both coproducts are identified by their proven universal
+properties. On each generator the isomorphism is the simplex comparison, with no
+choice of representatives, and it intertwines the differentials on all chains.
+
+The ambient space is a small type, which includes every registered ambient `HSpace n`.
+This keeps the rational coefficient object in the same universe as its coproduct. -/
+
+namespace W863SingularChains
+
+open CategoryTheory CategoryTheory.Limits Simplicial
+open scoped BigOperators
+open OMA.S_wp_hodge_conjecture W863SingularSimplex
+
+abbrev coefficients : ModuleCat.{0} ℚ := ModuleCat.of ℚ ℚ
+
+/-- The chain complex of the actual singular simplicial set, with rational coefficients. -/
+noncomputable abbrev rationalComplex (E : Type) [TopologicalSpace E] :
+    ChainComplex (ModuleCat.{0} ℚ) ℕ :=
+  (singularSet E).chainComplex coefficients
+
+/-- This is Mathlib's singular chain functor evaluated at the space and at ℚ. -/
+theorem rationalComplex_eq_functor (E : Type) [TopologicalSpace E] :
+    rationalComplex E =
+      ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℚ)).obj coefficients).obj
+        (TopCat.of E) :=
+  rfl
+
+/-- Compare two independently constructed coproducts indexed by the same Mathlib simplices. -/
+noncomputable def coproductIso (n : ℕ) (E : Type) [TopologicalSpace E] :
+    (rationalComplex E).X n ≅ ModuleCat.of ℚ (SingularSimplex n E →₀ ℚ) :=
+  ((singularSet E).isColimitChainComplexXCofan coefficients n).coconePointUniqueUpToIso
+    (ModuleCat.finsuppCoconeIsColimit ℚ ℚ (SingularSimplex n E))
+
+variable {E : Type} [TopologicalSpace E]
+
+theorem ι_coproductIso {n : ℕ} (s : SingularSimplex n E) :
+    (singularSet E).ιChainComplex (R := coefficients) s ≫ (coproductIso n E).hom =
+      ModuleCat.ofHom (Finsupp.lsingle (R := ℚ) (M := ℚ) s) :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom
+    ((singularSet E).isColimitChainComplexXCofan coefficients n)
+    (ModuleCat.finsuppCoconeIsColimit ℚ ℚ (SingularSimplex n E)) (Discrete.mk s)
+
+/-- The categorical chain object is isomorphic to the registered rational chains. -/
+noncomputable def degreeIso (n : ℕ) (E : Type) [TopologicalSpace E] :
+    (rationalComplex E).X n ≅ ModuleCat.of ℚ (Chain n E) :=
+  coproductIso n E ≪≫ (chainEquiv n E).toModuleIso
+
+noncomputable def registeredι {n : ℕ} (s : Simplex n E) :
+    coefficients ⟶ ModuleCat.of ℚ (Chain n E) :=
+  ModuleCat.ofHom (Finsupp.lsingle (R := ℚ) (M := ℚ) s)
+
+theorem ι_degreeIso {n : ℕ} (s : SingularSimplex n E) :
+    (singularSet E).ιChainComplex (R := coefficients) s ≫ (degreeIso n E).hom =
+      registeredι (simplexEquiv n E s) := by
+  rw [degreeIso, Iso.trans_hom, ← Category.assoc, ι_coproductIso]
+  apply ModuleCat.hom_ext
+  exact LinearMap.ext fun q => chainEquiv_single s q
+
+/-- Evaluation on one rational unit reconciles the categorical ℤ-sign with the ℚ coefficient. -/
+theorem registeredι_boundary {n : ℕ} (s : Simplex (n + 1) E) :
+    registeredι s ≫ ModuleCat.ofHom (boundary n) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val • registeredι (simplexFace s i) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext_ring
+  simp [registeredι, boundary, LinearMap.sum_apply, Finsupp.smul_single, zsmul_eq_mul]
+
+/-- Every boundary square commutes. Equality on the entire categorical coproduct follows
+from its generator inclusions, not from an assumed isomorphism of chain complexes. -/
+theorem differential_commutes (n : ℕ) :
+    (rationalComplex E).d (n + 1) n ≫ (degreeIso n E).hom =
+      (degreeIso (n + 1) E).hom ≫ ModuleCat.ofHom (boundary n) := by
+  apply SSet.chainComplex_hom_ext (X := singularSet E) (R := coefficients)
+  intro s
+  rw [← Category.assoc, SSet.ιChainComplex_d, Preadditive.sum_comp]
+  simp only [Preadditive.zsmul_comp, ι_degreeIso, simplexEquiv_face]
+  rw [← Category.assoc, ι_degreeIso, registeredι_boundary]
+
+/-- Elementwise form of the differential square. -/
+theorem differential_apply (n : ℕ) (x : (rationalComplex E).X (n + 1)) :
+    (degreeIso n E).hom ((rationalComplex E).d (n + 1) n x) =
+      boundary n ((degreeIso (n + 1) E).hom x) :=
+  ConcreteCategory.congr_hom (differential_commutes (E := E) n) x
+
+end W863SingularChains
+
+-- W863SingularHomology
+/- The registered rational boundary defines a chain complex. The boundary squares
+to zero by transport from Mathlib's genuine singular complex. The degreewise
+coproduct comparisons then assemble into a chain isomorphism, so they induce
+isomorphisms on rational singular homology in every degree. -/
+
+namespace W863SingularHomology
+
+open CategoryTheory CategoryTheory.Limits
+open OMA.S_wp_hodge_conjecture W863SingularChains
+
+variable {E : Type} [TopologicalSpace E]
+
+noncomputable abbrev registeredD (n : ℕ) (E : Type) [TopologicalSpace E] :
+    ModuleCat.of ℚ (Chain (n + 1) E) ⟶ ModuleCat.of ℚ (Chain n E) :=
+  ModuleCat.ofHom (boundary n)
+
+/-- The square of the registered rational boundary is zero as a module morphism. -/
+theorem boundary_square (n : ℕ) :
+    registeredD (n + 1) E ≫ registeredD n E = 0 := by
+  apply (cancel_epi (degreeIso (n + 2) E).hom).mp
+  rw [comp_zero, ← Category.assoc, ← differential_commutes (E := E) (n + 1),
+    Category.assoc, ← differential_commutes (E := E) n, ← Category.assoc,
+    HomologicalComplex.d_comp_d, zero_comp]
+
+theorem boundary_boundary (n : ℕ) (c : Chain (n + 2) E) :
+    boundary n (boundary (n + 1) c) = 0 := by
+  have h := congrArg (fun f : ModuleCat.of ℚ (Chain (n + 2) E) ⟶
+      ModuleCat.of ℚ (Chain n E) => f.hom c) (boundary_square (E := E) n)
+  simpa only [ModuleCat.hom_comp, registeredD, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    ModuleCat.hom_zero, LinearMap.zero_apply] using h
+
+theorem isCycle_boundary (n : ℕ) (c : Chain (n + 1) E) : IsCycle (boundary n c) := by
+  cases n with
+  | zero => trivial
+  | succ n => exact boundary_boundary n c
+
+/-- The objects and consecutive differentials are the original definitions. -/
+noncomputable abbrev registeredComplex (E : Type) [TopologicalSpace E] :
+    ChainComplex (ModuleCat.{0} ℚ) ℕ :=
+  ChainComplex.of (fun n => ModuleCat.of ℚ (Chain n E)) (fun n => registeredD n E)
+    (fun n => boundary_square (E := E) n)
+
+theorem registeredComplex_d (n : ℕ) :
+    (registeredComplex E).d (n + 1) n = registeredD n E :=
+  ChainComplex.of_d (fun j => ModuleCat.of ℚ (Chain j E)) (fun j => registeredD j E) n
+
+/-- A genuine isomorphism of chain complexes, not only a family of object isomorphisms. -/
+noncomputable def chainIso (E : Type) [TopologicalSpace E] :
+    rationalComplex E ≅ registeredComplex E :=
+  HomologicalComplex.Hom.isoOfComponents (fun n => degreeIso n E) (by
+    intro i j h
+    change j + 1 = i at h
+    subst i
+    rw [registeredComplex_d]
+    exact (differential_commutes (E := E) j).symm)
+
+/-- The registered complex computes the usual ℚ-valued singular homology of the space. -/
+noncomputable def homologyIso (n : ℕ) (E : Type) [TopologicalSpace E] :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℚ) n).obj coefficients).obj
+        (TopCat.of E) ≅ (registeredComplex E).homology n :=
+  (HomologicalComplex.homologyFunctor (ModuleCat.{0} ℚ) (ComplexShape.down ℕ) n).mapIso (chainIso E)
+
+end W863SingularHomology
+
+-- W863PrismTransport
+/- Transfer the simplicial prism, with its signed generators, to the literal
+rational chain and boundary operators of the registered conjecture. -/
+namespace W863PrismTransport
+
+open CategoryTheory CategoryTheory.Limits Opposite Simplicial
+open OMA.S_wp_hodge_conjecture W863SingularSimplex W863SingularChains W863SingularHomology
+open scoped BigOperators
+
+variable {E : Type} [TopologicalSpace E]
+variable {f g : singularSet E ⟶ singularSet E}
+
+noncomputable def endpointMap (f : singularSet E ⟶ singularSet E) :
+    registeredComplex E ⟶ registeredComplex E :=
+  ((chainIso E).inv ≫ SSet.chainComplexMap f coefficients) ≫ (chainIso E).hom
+
+noncomputable def endpoint (f : singularSet E ⟶ singularSet E) (j : ℕ) :
+    Chain j E →ₗ[ℚ] Chain j E := ((endpointMap f).f j).hom
+
+noncomputable def transported (H : SSet.Homotopy f g) :
+    _root_.Homotopy (endpointMap f) (endpointMap g) :=
+  ((H.chainComplexMap coefficients).compLeft (chainIso E).inv).compRight (chainIso E).hom
+
+noncomputable def prism (H : SSet.Homotopy f g) (j : ℕ) :
+    Chain j E →ₗ[ℚ] Chain (j+1) E := ((transported H).hom j (j+1)).hom
+
+noncomputable def piece (H : SSet.Homotopy f g) {j : ℕ} (i : Fin (j+1))
+    (s : Simplex j E) : Simplex (j+1) E :=
+  simplexEquiv (j+1) E (H.toSimplicialObjectHomotopy.h i ((simplexEquiv j E).symm s))
+
+private theorem incl_inv {j : ℕ} (s : SingularSimplex j E) :
+    registeredι (simplexEquiv j E s) ≫ (degreeIso j E).inv =
+      (singularSet E).ιChainComplex (R := coefficients) s := by
+  rw [← ι_degreeIso, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+private theorem incl_index {p q : ℕ} (u : SingularSimplex p E ⟶ SingularSimplex q E)
+    (s : SingularSimplex p E) :
+    (singularSet E).ιChainComplex (R := coefficients) s ≫ (sigmaConst.obj coefficients).map u =
+      (singularSet E).ιChainComplex (R := coefficients) (u s) := by
+  change Sigma.ι (fun _ : SingularSimplex p E => coefficients) s ≫
+    Sigma.map' (f := fun _ : SingularSimplex p E => coefficients)
+      (g := fun _ : SingularSimplex q E => coefficients) u (fun _ => 𝟙 coefficients) =
+    Sigma.ι (fun _ : SingularSimplex q E => coefficients) (u s)
+  rw [Sigma.ι_comp_map', Category.id_comp]
+
+theorem endpoint_single (f : singularSet E ⟶ singularSet E) {j : ℕ} (s : Simplex j E) (a : ℚ) :
+    endpoint f j (Finsupp.single s a) =
+      Finsupp.single (simplexEquiv j E (f.app _ ((simplexEquiv j E).symm s))) a := by
+  obtain ⟨t,rfl⟩ := (simplexEquiv j E).surjective s
+  have h : registeredι (simplexEquiv j E t) ≫ (endpointMap f).f j =
+      registeredι (simplexEquiv j E (f.app _ t)) := by
+    change _ ≫ (((degreeIso j E).inv ≫ (SSet.chainComplexMap f coefficients).f j) ≫
+      (degreeIso j E).hom) = _
+    rw [← Category.assoc, ← Category.assoc, incl_inv, SSet.ι_chainComplexMap_f, ι_degreeIso]
+  rw [Equiv.symm_apply_apply]
+  have value := congrArg (fun u : coefficients ⟶ ModuleCat.of ℚ (Chain j E) => u.hom a) h
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, registeredι, ModuleCat.hom_ofHom,
+    Finsupp.lsingle_apply, endpoint] using value
+
+private theorem signed_comp {A B C D : ModuleCat.{0} ℚ} {I : Type} [Fintype I]
+    (l : A ⟶ B) (m : I → (B ⟶ C)) (r : C ⟶ D) (w : I → ℤ) :
+    (l ≫ (-∑ i, w i • m i)) ≫ r = -∑ i, w i • ((l ≫ m i) ≫ r) := by
+  rw [Preadditive.comp_neg, Preadditive.neg_comp, Preadditive.comp_sum, Preadditive.sum_comp]
+  simp only [Preadditive.comp_zsmul, Preadditive.zsmul_comp]
+
+private theorem signed_apply {A B : ModuleCat.{0} ℚ} {I : Type} [Fintype I]
+    (m : I → (A ⟶ B)) (w : I → ℤ) (a : A) :
+    (-∑ i, w i • m i).hom a = -∑ i, w i • (m i).hom a := by
+  simp only [ModuleCat.hom_neg, LinearMap.neg_apply, ModuleCat.hom_sum, LinearMap.sum_apply,
+    ModuleCat.hom_zsmul, LinearMap.smul_apply]
+
+theorem prism_single (H : SSet.Homotopy f g) {j : ℕ} (s : Simplex j E) (a : ℚ) :
+    prism H j (Finsupp.single s a) =
+      -∑ i : Fin (j+1), (-1 : ℤ)^i.val • Finsupp.single (piece H i s) a := by
+  obtain ⟨t,rfl⟩ := (simplexEquiv j E).surjective s
+  let h := H.toSimplicialObjectHomotopy
+  have signed : (H.chainComplexMap coefficients).hom j (j+1) =
+      -∑ i : Fin (j+1), (-1 : ℤ)^i.val • (sigmaConst.obj coefficients).map (h.h i) :=
+    SimplicialObject.Homotopy.ToChainHomotopy.hom_eq (h.whiskerRight (sigmaConst.obj coefficients)) j
+  have eqn : registeredι (simplexEquiv j E t) ≫ (transported H).hom j (j+1) =
+      -∑ i : Fin (j+1), (-1 : ℤ)^i.val • registeredι (simplexEquiv (j+1) E (h.h i t)) := by
+    change _ ≫ (((degreeIso j E).inv ≫ (H.chainComplexMap coefficients).hom j (j+1)) ≫
+      (degreeIso (j+1) E).hom) = _
+    rw [← Category.assoc, ← Category.assoc, incl_inv, signed]
+    have dist := signed_comp (A := coefficients)
+      (B := (sigmaConst.obj coefficients).obj (SingularSimplex j E))
+      (C := (sigmaConst.obj coefficients).obj (SingularSimplex (j+1) E))
+      ((singularSet E).ιChainComplex (R := coefficients) t)
+      (fun i : Fin (j+1) => (sigmaConst.obj coefficients).map (h.h i))
+      (degreeIso (j+1) E).hom (fun i => (-1 : ℤ)^i.val)
+    calc
+      _ = -∑ i : Fin (j+1), (-1 : ℤ)^i.val •
+          (((singularSet E).ιChainComplex (R := coefficients) t ≫
+            (sigmaConst.obj coefficients).map (h.h i)) ≫ (degreeIso (j+1) E).hom) := dist
+      _ = _ := by
+        exact congrArg (fun q : coefficients ⟶ ModuleCat.of ℚ (Chain (j+1) E) => -q)
+          (Finset.sum_congr rfl fun i _ =>
+            congrArg (fun q : coefficients ⟶ ModuleCat.of ℚ (Chain (j+1) E) =>
+              (-1 : ℤ)^i.val • q)
+              ((congrArg (fun q : coefficients ⟶
+                  (sigmaConst.obj coefficients).obj (SingularSimplex (j+1) E) =>
+                    q ≫ (degreeIso (j+1) E).hom)
+                (incl_index (h.h i) t)).trans (ι_degreeIso (h.h i t))))
+  change (registeredι (simplexEquiv j E t) ≫ (transported H).hom j (j+1)).hom a = _
+  rw [eqn, signed_apply]
+  simp only [piece, h, Equiv.symm_apply_apply, registeredι, ModuleCat.hom_ofHom,
+    Finsupp.lsingle_apply]
+
+theorem boundary_zero (H : SSet.Homotopy f g) (c : Chain 0 E) :
+    boundary 0 (prism H 0 c) = endpoint f 0 c - endpoint g 0 c := by
+  have comm := (transported H).comm 0
+  rw [Homotopy.dNext_zero_chainComplex, zero_add, Homotopy.prevD_chainComplex,
+    registeredComplex_d] at comm
+  have eqn : endpoint f 0 c = boundary 0 (prism H 0 c) + endpoint g 0 c := by
+    have val := congrArg (fun u : (registeredComplex E).X 0 ⟶ (registeredComplex E).X 0 =>
+        u.hom c) comm
+    simpa only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp,
+        LinearMap.comp_apply, registeredD, ModuleCat.hom_ofHom, endpoint, prism] using val
+  rw [eqn]
+  abel
+
+theorem boundary_succ (H : SSet.Homotopy f g) (j : ℕ) (c : Chain (j+1) E) :
+    boundary (j+1) (prism H (j+1) c) =
+      endpoint f (j+1) c - endpoint g (j+1) c - prism H j (boundary j c) := by
+  have comm := (transported H).comm (j+1)
+  rw [Homotopy.dNext_succ_chainComplex, Homotopy.prevD_chainComplex,
+    registeredComplex_d, registeredComplex_d] at comm
+  have eqn : endpoint f (j+1) c =
+      prism H j (boundary j c) + boundary (j+1) (prism H (j+1) c) + endpoint g (j+1) c := by
+    have val := congrArg (fun u : (registeredComplex E).X (j+1) ⟶
+          (registeredComplex E).X (j+1) => u.hom c) comm
+    simpa only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp,
+        LinearMap.comp_apply, registeredD, ModuleCat.hom_ofHom, endpoint, prism] using val
+  rw [eqn]
+  abel
+
+end W863PrismTransport
+
+-- W863SimplexFaces
+/- Affine coordinate formulae for the registered simplexFace. The affine-barycentric
+inverse used here builds on the earlier extension analysis by AscentSB in
+findings/hodge/Audit.lean, commit 1e79be8f4a9373432247a69fae3748a59f9046b6. -/
+
+namespace W863SimplexFaces
+
+open OMA.S_wp_hodge_conjecture W863SimplexInterior
+open scoped BigOperators
+
+theorem at_omitted {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) :
+    (_root_.stdSimplex.map i.succAbove t).val i = 0 := by
+  classical
+  change FunOnFinite.linearMap ℝ ℝ i.succAbove t.val i = 0
+  rw [FunOnFinite.linearMap_apply_apply]
+  have empty : Finset.univ.filter (fun a : Fin (j+1) => i.succAbove a = i) = ∅ := by
+    ext a
+    simp [Fin.succAbove_ne]
+  rw [empty, Finset.sum_empty]
+
+theorem at_retained {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) (a : Fin (j+1)) :
+    (_root_.stdSimplex.map i.succAbove t).val (i.succAbove a) = t.val a := by
+  classical
+  change FunOnFinite.linearMap ℝ ℝ i.succAbove t.val (i.succAbove a) = _
+  rw [FunOnFinite.linearMap_apply_apply]
+  have one : Finset.univ.filter (fun b : Fin (j+1) => i.succAbove b = i.succAbove a) = {a} := by
+    ext b
+    simp
+  rw [one, Finset.sum_singleton]
+
+/-- Face zero restores the skipped coordinate as the first affine coordinate.
+Face i+1 inserts zero at the affine coordinate i. -/
+noncomputable def faceAffine {j : ℕ} (i : Fin (j+2)) (u : Param j) : Param (j+1) :=
+  Fin.cases (Fin.cons (1 - ∑ a, u a) u) (fun b => b.insertNth 0 u) i
+
+theorem affine_face_zero {j : ℕ} (t : BarySimplex j) :
+    affine (_root_.stdSimplex.map (0 : Fin (j+2)).succAbove t) =
+      Fin.cons (1 - ∑ a, affine t a) (affine t) := by
+  calc
+    _ = t.val := funext fun a => at_retained (0 : Fin (j+2)) t a
+    _ = _ := (congrArg Subtype.val (bary_affine t)).symm
+
+theorem affine_face_succ {j : ℕ} (i : Fin (j+1)) (t : BarySimplex j) :
+    affine (_root_.stdSimplex.map i.succ.succAbove t) = i.insertNth 0 (affine t) := by
+  apply Fin.eq_insertNth_iff.mpr
+  refine ⟨at_omitted i.succ t, ?_⟩
+  funext a
+  change (_root_.stdSimplex.map i.succ.succAbove t).val (i.succAbove a).succ = t.val a.succ
+  rw [← Fin.succ_succAbove_succ]
+  exact at_retained i.succ t a.succ
+
+theorem affine_face {j : ℕ} (i : Fin (j+2)) (t : BarySimplex j) :
+    affine (_root_.stdSimplex.map i.succAbove t) = faceAffine i (affine t) :=
+  Fin.cases (affine_face_zero t) (fun b => affine_face_succ b t) i
+
+theorem extension_on_face {j : ℕ} {E : Type*} [TopologicalSpace E] (s : Simplex (j+1) E)
+    (g : Param (j+1) → E) (hg : ∀ t, g (affine t) = s t)
+    (i : Fin (j+2)) (t : BarySimplex j) :
+    g (faceAffine i (affine t)) = simplexFace s i t := by
+  rw [← affine_face]
+  exact hg (_root_.stdSimplex.map i.succAbove t)
+
+end W863SimplexFaces
+
+-- W863Bernstein
+/- Ordered-word Bernstein approximation on the registered barycentric simplex.
+Using words rather than multiplicities removes multinomial coefficients from the
+proof that faces commute at the very same approximation degree. -/
+
+namespace W863Bernstein
+
+open OMA.S_wp_hodge_conjecture W863SimplexInterior W863SimplexFaces
+open scoped BigOperators ContDiff
+
+noncomputable def weight {j m : ℕ} (x : BarySimplex j) (w : Fin m → Fin (j+1)) : ℝ :=
+  ∏ r, x.val (w r)
+
+theorem weight_nonneg {j m : ℕ} (x : BarySimplex j) (w : Fin m → Fin (j+1)) :
+    0 ≤ weight x w := Finset.prod_nonneg fun r _ => x.property.1 (w r)
+
+theorem sum_weight {j m : ℕ} (x : BarySimplex j) :
+    (∑ w : Fin m → Fin (j+1), weight x w) = 1 := by
+  change (∑ w : Fin m → Fin (j+1), ∏ r, x.val (w r)) = 1
+  rw [← Fintype.prod_sum (fun (_ : Fin m) (i : Fin (j+1)) => x.val i)]
+  simp only [x.property.2, Finset.prod_const_one]
+
+/-- Push the uniform measure on positions through the word. Degree zero has
+no canonical empirical frequency and is deliberately excluded. -/
+noncomputable def node {j m : ℕ} (hm : 0 < m) (w : Fin m → Fin (j+1)) : BarySimplex j := by
+  letI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  exact _root_.stdSimplex.map w (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m))
+
+theorem node_coord {j m : ℕ} (hm : 0 < m) (w : Fin m → Fin (j+1)) (i : Fin (j+1)) :
+    (node hm w).val i = (∑ r : Fin m, if w r = i then (1 : ℝ) else 0) / (m : ℝ) := by
+  classical
+  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  change FunOnFinite.linearMap ℝ ℝ w (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m)).val i = _
+  rw [FunOnFinite.linearMap_apply_apply, div_eq_mul_inv, Finset.sum_mul]
+  simp only [_root_.stdSimplex.barycenter_apply, Fintype.card_fin, Finset.sum_filter,
+    ite_mul, one_mul, zero_mul]
+
+theorem node_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1)) (w : Fin m → Fin (j+1)) :
+    _root_.stdSimplex.map u (node hm w) = node hm (u ∘ w) := by
+  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  exact _root_.stdSimplex.map_comp_apply w u (_root_.stdSimplex.barycenter : _root_.stdSimplex ℝ (Fin m))
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+noncomputable def value {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (x : BarySimplex j) : E :=
+  ∑ w : Fin m → Fin (j+1), weight x w • f (node hm w)
+
+/-- The affine barycentric coordinate functions on the entire parameter space. -/
+noncomputable def coord {j : ℕ} (i : Fin (j+1)) (u : Param j) : ℝ :=
+  Fin.cons (α := fun _ : Fin (j+1) => ℝ) (1 - ∑ a, u a) u i
+
+theorem coord_affine {j : ℕ} (i : Fin (j+1)) (x : BarySimplex j) :
+    coord i (affine x) = x.val i :=
+  congrFun (congrArg (fun y : BarySimplex j => y.val) (bary_affine x)) i
+
+theorem smooth_coord {j : ℕ} (i : Fin (j+1)) (r : ℕ) : ContDiff ℝ r (coord i) := by
+  refine Fin.cases ?_ (fun a => ?_) i
+  · change ContDiff ℝ r (fun u : Param j => 1 - ∑ a, u a)
+    exact contDiff_const.sub (ContDiff.sum fun a _ => by fun_prop)
+  · change ContDiff ℝ r (fun u : Param j => u a)
+    fun_prop
+
+/-- A finite vector-valued polynomial expression, globally defined on the
+registered affine parameter space, even when the input is only a function. -/
+noncomputable def extension {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (u : Param j) : E :=
+  ∑ w : Fin m → Fin (j+1), (∏ r, coord (w r) u) • f (node hm w)
+
+theorem extension_affine {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (x : BarySimplex j) :
+    extension hm f (affine x) = value hm f x := by
+  simp only [extension, value, weight, coord_affine]
+
+theorem smooth_extension {j m : ℕ} (hm : 0 < m) (f : BarySimplex j → E) (r : ℕ) :
+    ContDiff ℝ r (extension hm f) := by
+  apply ContDiff.sum
+  intro w _
+  exact (contDiff_prod (fun a _ => smooth_coord (w a) r)).smul contDiff_const
+
+noncomputable def approxSimplex {j m : ℕ} (hm : 0 < m) (s : Simplex j E) : Simplex j E :=
+  ⟨value hm s, by
+    have ha : Continuous (affine : BarySimplex j → Param j) :=
+      continuous_pi fun a : Fin j => (continuous_apply a.succ).comp continuous_subtype_val
+    have he : (fun x => extension hm (fun t => s t) (affine x)) = value hm s :=
+      funext (extension_affine hm s)
+    exact he ▸ (smooth_extension hm (fun t => s t) 1).continuous.comp ha⟩
+
+theorem approxSimplex_smooth {j m : ℕ} (hm : 0 < m) (s : Simplex j E) :
+    IsSmoothSimplex (approxSimplex hm s) :=
+  ⟨extension hm s, smooth_extension hm s, extension_affine hm s⟩
+
+/-- Exact naturality under the registered face, for arbitrary function values.
+Words using the deleted vertex have zero weight. Every other word has a
+unique lift through the increasing deletion injection. -/
+theorem value_face {j m : ℕ} (hm : 0 < m) (i : Fin (j+2))
+    (f : BarySimplex (j+1) → E) (x : BarySimplex j) :
+    value hm f (_root_.stdSimplex.map i.succAbove x) =
+      value hm (fun t => f (_root_.stdSimplex.map i.succAbove t)) x := by
+  classical
+  let lift : (Fin m → Fin (j+1)) → (Fin m → Fin (j+2)) := fun w => i.succAbove ∘ w
+  have inj : Function.Injective lift := fun a b h => funext fun r =>
+    Fin.succAbove_right_inj.mp (show i.succAbove (a r) = i.succAbove (b r) from congrFun h r)
+  unfold value
+  symm
+  apply Finset.sum_of_injOn lift inj.injOn (fun _ _ => Finset.mem_univ _)
+  · intro w _ hn
+    have hit : ∃ r, w r = i := by
+      by_contra! miss
+      have each (r : Fin m) : ∃ a, i.succAbove a = w r := Fin.exists_succAbove_eq (miss r)
+      choose a ha using each
+      exact hn ⟨a, Finset.mem_univ _, funext ha⟩
+    obtain ⟨r, hr⟩ := hit
+    have hz : weight (_root_.stdSimplex.map i.succAbove x) w = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ r) (by rw [hr, at_omitted])
+    rw [hz, zero_smul]
+  · intro w _
+    have weightEq : weight (_root_.stdSimplex.map i.succAbove x) (lift w) = weight x w :=
+      Finset.prod_congr rfl (fun r _ => at_retained i x (w r))
+    rw [weightEq]
+    exact congrArg (fun z => weight x w • f z) (node_map hm i.succAbove w)
+
+theorem approxSimplex_face {j m : ℕ} (hm : 0 < m) (i : Fin (j+2)) (s : Simplex (j+1) E) :
+    simplexFace (approxSimplex hm s) i = approxSimplex hm (simplexFace s i) := by
+  apply ContinuousMap.ext
+  exact fun x => value_face hm i s x
+
+end W863Bernstein
+
+-- W863PrismCoordinates
+/- Affine coordinates and support estimates for every simplex of a prism.
+Both vertex maps are arbitrary. In particular these formulas apply to the
+standard degree-raising simplices in the product with the simplicial interval. -/
+
+namespace W863PrismCoordinates
+
+open OMA.S_wp_hodge_conjecture W863SimplexInterior
+open Set Metric
+open scoped ContDiff
+
+/-- Extend the pushforward of barycentric weights to all affine parameters. -/
+noncomputable def fullPush {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (u : Param q) :
+    Fin (p+1) → ℝ :=
+  FunOnFinite.linearMap ℝ ℝ v (fun i => W863Bernstein.coord i u)
+
+theorem fullPush_affine {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (t : BarySimplex q) :
+    fullPush v (affine t) = (_root_.stdSimplex.map v t).val := by
+  change FunOnFinite.linearMap ℝ ℝ v (fun i => W863Bernstein.coord i (affine t)) =
+    FunOnFinite.linearMap ℝ ℝ v t.val
+  exact congrArg (FunOnFinite.linearMap ℝ ℝ v) (funext fun i => W863Bernstein.coord_affine i t)
+
+theorem smooth_fullPush {p q : ℕ} (v : Fin (q+1) → Fin (p+1)) (r : ℕ) :
+    ContDiff ℝ r (fullPush v) := by
+  let L : (Fin (q+1) → ℝ) →L[ℝ] (Fin (p+1) → ℝ) :=
+    ⟨FunOnFinite.linearMap ℝ ℝ v, FunOnFinite.continuous_linearMap ℝ ℝ v⟩
+  exact L.contDiff.comp (contDiff_pi.mpr fun i => W863Bernstein.smooth_coord i r)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The straight segment from x to y at t, followed elsewhere by retraction. -/
+def blend (t : ℝ) (x y : E) : E := x + t • (y - x)
+
+theorem blend_zero (x y : E) : blend 0 x y = x := by simp [blend]
+theorem blend_one (x y : E) : blend 1 x y = y := by simp [blend, add_comm x]
+
+theorem dist_blend {t : ℝ} (ht : t ∈ Icc 0 1) (x y : E) :
+    dist (blend t x y) x ≤ dist y x := by
+  rw [dist_eq_norm, dist_eq_norm]
+  have eqn : blend t x y - x = t • (y-x) := by
+    unfold blend
+    abel
+  rw [eqn, norm_smul, Real.norm_of_nonneg ht.1]
+  simpa only [one_mul] using mul_le_mul_of_nonneg_right ht.2 (norm_nonneg (y-x))
+
+/-- Evaluate the retracted linear homotopy on a barycentric simplex of the
+product. The second vertex map supplies the time at every barycentric point. -/
+noncomputable def simplex {p q : ℕ} (R : E → E) (hR : Continuous R) (s b : Simplex p E)
+    (v : Fin (q+1) → Fin (p+1)) (time : Fin (q+1) → Fin 2) : Simplex q E :=
+  ⟨fun t => R (blend ((_root_.stdSimplex.map time t).val 1)
+    (s (_root_.stdSimplex.map v t)) (b (_root_.stdSimplex.map v t))), by
+    have cv := _root_.stdSimplex.continuous_map (S := ℝ) v
+    have ct : Continuous (fun t : BarySimplex q => (_root_.stdSimplex.map time t).val 1) :=
+      (continuous_apply (1 : Fin 2)).comp
+        (continuous_subtype_val.comp (_root_.stdSimplex.continuous_map (S := ℝ) time))
+    exact hR.comp ((s.continuous.comp cv).add
+      (ct.smul ((b.continuous.comp cv).sub (s.continuous.comp cv))))⟩
+
+theorem smooth_simplex {p q : ℕ} (R : E → E) (hR : ContDiff ℝ ∞ R) (s b : Simplex p E)
+    (hs : IsSmoothSimplex s) (hb : IsSmoothSimplex b)
+    (v : Fin (q+1) → Fin (p+1)) (time : Fin (q+1) → Fin 2) :
+    IsSmoothSimplex (simplex R hR.continuous s b v time) := by
+  obtain ⟨g, hg, eg⟩ := hs
+  obtain ⟨h, hh, eh⟩ := hb
+  let pv := fun u : Param q => fun i : Fin p => fullPush v u i.succ
+  let τ := fun u : Param q => fullPush (p := 1) time u 1
+  have sv (r : ℕ) : ContDiff ℝ r pv := contDiff_pi.mpr fun i =>
+    (contDiff_apply ℝ ℝ i.succ).comp (smooth_fullPush v r)
+  have st (r : ℕ) : ContDiff ℝ r τ :=
+    (contDiff_apply ℝ ℝ (1 : Fin 2)).comp (smooth_fullPush time r)
+  have ev (t : BarySimplex q) : pv (affine t) = affine (_root_.stdSimplex.map v t) :=
+    funext fun i => congrFun (fullPush_affine v t) i.succ
+  have et (t : BarySimplex q) : τ (affine t) = (_root_.stdSimplex.map time t).val 1 :=
+    congrFun (fullPush_affine time t) 1
+  refine ⟨fun u => R (blend (τ u) (g (pv u)) (h (pv u))), ?_, ?_⟩
+  · intro r
+    exact ((contDiff_infty.mp hR) r).comp (((hg r).comp (sv r)).add
+      ((st r).smul (((hh r).comp (sv r)).sub ((hg r).comp (sv r)))))
+  · intro t
+    change R (blend (τ (affine t)) (g (pv (affine t))) (h (pv (affine t)))) =
+      R (blend ((_root_.stdSimplex.map time t).val 1)
+        (s (_root_.stdSimplex.map v t)) (b (_root_.stdSimplex.map v t)))
+    rw [ev, et, eg, eh]
+
+/-- A single radius protects every interpolating prism at every dimension. -/
+theorem uniform_tube {n d : ℕ} {X : Set (HSpace n)} (hX : SmoothProj n d X) :
+    ∃ R : HSpace n → HSpace n, ContDiff ℝ ∞ R ∧ (∀ x ∈ X, R x = x) ∧
+      ∃ δ > (0 : ℝ), ∀ x ∈ X, ∀ y : HSpace n, dist y x < δ →
+        ∀ t ∈ Icc (0:ℝ) 1, R (blend t x y) ∈ X := by
+  obtain ⟨R, hs, fix, U, ho, hx, into⟩ := W863ProjectiveRetraction.exists_retraction hX
+  obtain ⟨δ, hp, ht⟩ := (W863ProjectiveCompact.smoothProj_compact hX).exists_thickening_subset_open ho hx
+  exact ⟨R, hs, fix, δ, hp, fun x hx y hy t tmem => into (ht (Metric.mem_thickening_iff.mpr
+    ⟨x, hx, (dist_blend tmem x y).trans_lt hy⟩))⟩
+
+theorem stays_in {p q : ℕ} {X : Set E} {δ : ℝ} (R : E → E) (hR : Continuous R)
+    (tube : ∀ x ∈ X, ∀ y : E, dist y x < δ → ∀ t ∈ Icc (0:ℝ) 1, R (blend t x y) ∈ X)
+    (s b : Simplex p E) (inside : ∀ t, s t ∈ X) (close : ∀ t, dist (b t) (s t) < δ)
+    (v : Fin (q+1) → Fin (p+1)) (time : Fin (q+1) → Fin 2) :
+    ∀ t, simplex R hR s b v time t ∈ X := by
+  intro t
+  let z := _root_.stdSimplex.map v t
+  let a := _root_.stdSimplex.map time t
+  exact tube (s z) (inside z) (b z) (close z) (a.val 1) ⟨a.property.1 1, _root_.stdSimplex.le_one a 1⟩
+
+end W863PrismCoordinates
+
+-- W863BernsteinNatural
+/- Naturality of the ordered-word Bernstein operator for every map of
+vertices, including non-injective degeneracies. A coarse word has weight
+equal to the sum of the weights of all its lifts. -/
+
+namespace W863BernsteinNatural
+
+open W863Bernstein
+
+open OMA.S_wp_hodge_conjecture
+open scoped BigOperators
+
+theorem map_coord {j l : ℕ} (u : Fin (j+1) → Fin (l+1)) (x : BarySimplex j)
+    (y : Fin (l+1)) :
+    (_root_.stdSimplex.map u x).val y =
+      ∑ a : Fin (j+1), if u a = y then x.val a else 0 := by
+  classical
+  change FunOnFinite.linearMap ℝ ℝ u x.val y = _
+  rw [FunOnFinite.linearMap_apply_apply, Finset.sum_filter]
+
+/-- Independence of the m draws commutes with pushing each draw forward
+through an arbitrary vertex map. This also handles empty fibers of u. -/
+theorem weight_map {j l m : ℕ} (u : Fin (j+1) → Fin (l+1)) (x : BarySimplex j)
+    (v : Fin m → Fin (l+1)) :
+    weight (_root_.stdSimplex.map u x) v =
+      ∑ w : Fin m → Fin (j+1), if u ∘ w = v then weight x w else 0 := by
+  classical
+  change (∏ r, (_root_.stdSimplex.map u x).val (v r)) = _
+  simp only [map_coord]
+  rw [Fintype.prod_sum]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  by_cases ok : u ∘ w = v
+  · rw [if_pos ok]
+    exact Finset.prod_congr rfl fun r _ => if_pos (congrFun ok r)
+  · rw [if_neg ok]
+    have miss : ∃ r, u (w r) ≠ v r := by
+      by_contra! all
+      exact ok (funext all)
+    obtain ⟨r, hr⟩ := miss
+    exact Finset.prod_eq_zero (Finset.mem_univ r) (if_neg hr)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The same degree works on every vertex map, not just a coface injection. -/
+theorem value_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1))
+    (f : BarySimplex l → E) (x : BarySimplex j) :
+    value hm f (_root_.stdSimplex.map u x) =
+      value hm (fun t => f (_root_.stdSimplex.map u t)) x := by
+  classical
+  calc
+    _ = ∑ v : Fin m → Fin (l+1),
+        (∑ w : Fin m → Fin (j+1), if u ∘ w = v then weight x w else 0) • f (node hm v) :=
+      Finset.sum_congr rfl fun v _ =>
+        congrArg (fun a : ℝ => a • f (node hm v)) (weight_map u x v)
+    _ = ∑ v : Fin m → Fin (l+1), ∑ w : Fin m → Fin (j+1),
+        if u ∘ w = v then weight x w • f (node hm v) else 0 := by
+      refine Finset.sum_congr rfl fun v _ => ?_
+      rw [Finset.sum_smul]
+      refine Finset.sum_congr rfl fun w _ => ?_
+      by_cases h : u ∘ w = v
+      · simp only [if_pos h]
+      · simp only [if_neg h, zero_smul]
+    _ = ∑ w : Fin m → Fin (j+1), weight x w • f (node hm (u ∘ w)) := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun w _ => ?_
+      simp
+    _ = _ := Finset.sum_congr rfl fun w _ =>
+      congrArg (fun y => weight x w • f y) (node_map hm u w).symm
+
+/-- The actual bundled affine vertex map of the barycentric domains. -/
+noncomputable def vertexMap {j l : ℕ} (u : Fin (j+1) → Fin (l+1)) :
+    C(BarySimplex j, BarySimplex l) :=
+  ⟨_root_.stdSimplex.map u, _root_.stdSimplex.continuous_map u⟩
+
+theorem approxSimplex_map {j l m : ℕ} (hm : 0 < m) (u : Fin (j+1) → Fin (l+1))
+    (s : Simplex l E) :
+    (approxSimplex hm s).comp (vertexMap u) = approxSimplex hm (s.comp (vertexMap u)) :=
+  ContinuousMap.ext fun x => value_map hm u s x
+
+end W863BernsteinNatural
+
+-- W863NaturalCylinder
+/- A natural family of simplex replacements gives a retracted simplicial cylinder,
+also on degenerate singular simplices. Its standard prisms have explicit affine
+coordinates, so smoothness and support can be checked separately. -/
+namespace W863NaturalCylinder
+
+open CategoryTheory MonoidalCategory Simplicial Opposite
+open OMA.S_wp_hodge_conjecture W863SingularSimplex
+open W863BernsteinNatural W863PrismCoordinates
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A replacement commutes with affine pushforward along every map of vertices. -/
+structure Transform (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E] where
+  obj {p : ℕ} : Simplex p E → Simplex p E
+  map_obj {q p : ℕ} (v : Fin (q+1) → Fin (p+1)) (s : Simplex p E) :
+    (obj s).comp (vertexMap v) = obj (s.comp (vertexMap v))
+
+noncomputable def evaluate (A : Transform E) (R : E → E) (hR : Continuous R)
+    {p : ℕ} (s : Simplex p E) (time : Fin (p+1) → Fin 2) : Simplex p E :=
+  simplex R hR s (A.obj s) id time
+
+theorem evaluate_apply (A : Transform E) (R : E → E) (hR : Continuous R)
+    {p : ℕ} (s : Simplex p E) (time : Fin (p+1) → Fin 2) (y : BarySimplex p) :
+    evaluate A R hR s time y = R (blend ((_root_.stdSimplex.map time y).val 1)
+      (s y) (A.obj s y)) := by
+  change R (blend _ (s (_root_.stdSimplex.map id y)) _) = _
+  rw [_root_.stdSimplex.map_id_apply]
+
+theorem evaluate_pulled (A : Transform E) (R : E → E) (hR : Continuous R) {q p : ℕ}
+    (s : Simplex p E) (v : Fin (q+1) → Fin (p+1)) (time : Fin (q+1) → Fin 2) :
+    evaluate A R hR (s.comp (vertexMap v)) time =
+      simplex R hR s (A.obj s) v time := by
+  apply ContinuousMap.ext
+  intro y
+  calc
+    _ = R (blend ((_root_.stdSimplex.map time y).val 1) ((s.comp (vertexMap v)) y)
+        (A.obj (s.comp (vertexMap v)) y)) := evaluate_apply ..
+    _ = _ := congrArg (fun b : Simplex q E => R (blend ((_root_.stdSimplex.map time y).val 1)
+      ((s.comp (vertexMap v)) y) (b y))) (A.map_obj v s).symm
+
+theorem evaluate_map (A : Transform E) (R : E → E) (hR : Continuous R) {q p : ℕ}
+    (s : Simplex p E) (v : Fin (q+1) → Fin (p+1)) (time : Fin (p+1) → Fin 2) :
+    evaluate A R hR (s.comp (vertexMap v)) (time ∘ v) =
+      (evaluate A R hR s time).comp (vertexMap v) := by
+  apply ContinuousMap.ext
+  intro y
+  change evaluate A R hR (s.comp (vertexMap v)) (time ∘ v) y =
+    evaluate A R hR s time (_root_.stdSimplex.map v y)
+  rw [evaluate_apply, evaluate_apply, ← A.map_obj, _root_.stdSimplex.map_comp_apply]
+  rfl
+
+/-- The time coordinate of the cylinder comes from the second simplicial factor. -/
+noncomputable def cylinder (A : Transform E) (R : E → E) (hR : Continuous R) :
+    singularSet E ⊗ Δ[1] ⟶ singularSet E where
+  app q := ↾fun st => (simplexEquiv q.unop.len E).symm
+    (evaluate A R hR (simplexEquiv _ E st.1) (fun k => (SSet.stdSimplex.objEquiv st.2).toOrderHom k))
+  naturality U V θ := by
+    apply ConcreteCategory.hom_ext
+    intro st
+    apply (simplexEquiv V.unop.len E).injective
+    change simplexEquiv _ E ((simplexEquiv _ E).symm (evaluate A R hR
+      (simplexEquiv _ E ((singularSet E).map θ st.1)) (fun k => (SSet.stdSimplex.objEquiv st.2).toOrderHom (θ.unop.toOrderHom k)))) =
+      simplexEquiv _ E ((singularSet E).map θ ((simplexEquiv _ E).symm
+        (evaluate A R hR (simplexEquiv _ E st.1) (fun k => (SSet.stdSimplex.objEquiv st.2).toOrderHom k))))
+    rw [Equiv.apply_symm_apply]
+    have leftMap := simplexEquiv_map (E := E) θ.unop st.1
+    have rightMap := simplexEquiv_map (E := E) θ.unop
+      ((simplexEquiv U.unop.len E).symm
+        (evaluate A R hR (simplexEquiv U.unop.len E st.1)
+          (fun k => (SSet.stdSimplex.objEquiv st.2).toOrderHom k)))
+    let s : Simplex U.unop.len E := simplexEquiv U.unop.len E st.1
+    let v : Fin (V.unop.len+1) → Fin (U.unop.len+1) := θ.unop.toOrderHom
+    let τ : Fin (U.unop.len+1) → Fin 2 := (SSet.stdSimplex.objEquiv st.2).toOrderHom
+    have l : evaluate A R hR (simplexEquiv V.unop.len E ((singularSet E).map θ st.1))
+        (τ ∘ v) = evaluate A R hR (s.comp (vertexMap v)) (τ ∘ v) :=
+      congrArg (fun b : Simplex V.unop.len E => evaluate A R hR b (τ ∘ v)) leftMap
+    have r : simplexEquiv V.unop.len E ((singularSet E).map θ
+        ((simplexEquiv U.unop.len E).symm (evaluate A R hR s τ))) =
+        (evaluate A R hR s τ).comp (vertexMap v) :=
+      rightMap.trans (congrArg (fun b : Simplex U.unop.len E => b.comp (vertexMap v))
+        ((simplexEquiv U.unop.len E).apply_symm_apply (evaluate A R hR s τ)))
+    exact l.trans ((evaluate_map A R hR s v τ).trans r.symm)
+
+private theorem cylinder_apply (A : Transform E) (R : E → E) (hR : Continuous R)
+    {p : ℕ} (x : SingularSimplex p E) (τ : Δ[1] _⦋p⦌) :
+    simplexEquiv p E ((cylinder A R hR).app (op ⦋p⦌) (x, τ)) =
+      evaluate A R hR (simplexEquiv p E x) (fun k => τ k) :=
+  (simplexEquiv p E).apply_symm_apply _
+
+noncomputable def homotopy (A : Transform E) (R : E → E) (hR : Continuous R) :
+    SSet.Homotopy (SSet.ι₀ ≫ cylinder A R hR) (SSet.ι₁ ≫ cylinder A R hR) where
+  h := cylinder A R hR
+  h₀ := rfl
+  h₁ := rfl
+  rel := by
+    apply NatTrans.ext
+    funext q
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact False.elim x.1.2
+
+noncomputable def spatial {p : ℕ} (i : Fin (p+1)) : Fin (p+2) → Fin (p+1) :=
+  fun k => (SSet.prodStdSimplex.nonDegenerateEquiv₁.{0} i).val.1 k
+
+noncomputable def temporal {p : ℕ} (i : Fin (p+1)) : Fin (p+2) → Fin 2 :=
+  fun k => (SSet.prodStdSimplex.nonDegenerateEquiv₁.{0} i).val.2 k
+
+/-- The signed sum uses exactly these standard affine simplices. -/
+theorem piece_eq (A : Transform E) (R : E → E) (hR : Continuous R)
+    {p : ℕ} (i : Fin (p+1)) (s : Simplex p E) :
+    W863PrismTransport.piece (homotopy A R hR) i s =
+      simplex R hR s (A.obj s) (spatial i) (temporal i) := by
+  let α := (SSet.prodStdSimplex.nonDegenerateEquiv₁.{0} i).val.1
+  let τ := (SSet.prodStdSimplex.nonDegenerateEquiv₁.{0} i).val.2
+  change simplexEquiv (p+1) E ((cylinder A R hR).app _
+    ((SSet.yonedaEquiv.symm ((simplexEquiv p E).symm s)).app _ α, τ)) = _
+  rw [cylinder_apply, ← SSet.stdSimplex.map_objEquiv_op_apply, simplexEquiv_map,
+    Equiv.apply_symm_apply]
+  exact evaluate_pulled A R hR s (spatial i) (temporal i)
+
+private theorem constant_mass {q : ℕ} (a : Fin 2) (y : BarySimplex q) :
+    (_root_.stdSimplex.map (fun _ : Fin (q+1) => a) y).val 1 = if a = 1 then 1 else 0 := by
+  change (FunOnFinite.linearMap ℝ ℝ (fun _ : Fin (q+1) => a) y.val) 1 = _
+  rw [FunOnFinite.linearMap_apply_apply]
+  by_cases h : a = 1 <;> simp [h, y.property.2]
+
+theorem zero_simplex (A : Transform E) (R : C(E,E)) {p : ℕ} (s : Simplex p E) :
+    simplexEquiv _ E ((SSet.ι₀ ≫ cylinder A R R.continuous).app _
+      ((simplexEquiv p E).symm s)) = R.comp s := by
+  let x := (simplexEquiv p E).symm s
+  let st := (SSet.ι₀ (X := singularSet E)).app (op ⦋p⦌) x
+  change simplexEquiv p E ((cylinder A R R.continuous).app _ (st.1, st.2)) = _
+  have fst : st.1 = x := SSet.ι₀_app_fst x
+  have timeEq : (fun k : Fin (p+1) => st.2 k) = fun _ => (0 : Fin 2) :=
+    funext (SSet.ι₀_app_snd_apply x)
+  rw [cylinder_apply, fst, timeEq]
+  change evaluate A R R.continuous (simplexEquiv p E ((simplexEquiv p E).symm s))
+    (fun _ => (0 : Fin 2)) = _
+  rw [Equiv.apply_symm_apply]
+  apply ContinuousMap.ext
+  intro t
+  rw [evaluate_apply, constant_mass]
+  have hn : (0 : Fin 2) ≠ 1 := by decide
+  simp only [hn, if_false, blend_zero, ContinuousMap.comp_apply]
+
+theorem one_simplex (A : Transform E) (R : C(E,E)) {p : ℕ} (s : Simplex p E) :
+    simplexEquiv _ E ((SSet.ι₁ ≫ cylinder A R R.continuous).app _
+      ((simplexEquiv p E).symm s)) = R.comp (A.obj s) := by
+  let x := (simplexEquiv p E).symm s
+  let st := (SSet.ι₁ (X := singularSet E)).app (op ⦋p⦌) x
+  change simplexEquiv p E ((cylinder A R R.continuous).app _ (st.1, st.2)) = _
+  have fst : st.1 = x := SSet.ι₁_app_fst x
+  have timeEq : (fun k : Fin (p+1) => st.2 k) = fun _ => (1 : Fin 2) :=
+    funext (SSet.ι₁_app_snd_apply x)
+  rw [cylinder_apply, fst, timeEq]
+  change evaluate A R R.continuous (simplexEquiv p E ((simplexEquiv p E).symm s))
+    (fun _ => (1 : Fin 2)) = _
+  rw [Equiv.apply_symm_apply]
+  apply ContinuousMap.ext
+  intro t
+  rw [evaluate_apply, constant_mass]
+  change R (blend 1 (s t) (A.obj s t)) = R (A.obj s t)
+  exact congrArg R (blend_one (s t) (A.obj s t))
+
+end W863NaturalCylinder
+
+namespace W863RipsRealization
+
+open scoped BigOperators
+open Set OMA.S_wp_hodge_conjecture W863PrismCoordinates
+
+variable {ι : Type*} [Fintype ι]
+
+abbrev Point (ι : Type*) [Fintype ι] := ↥(_root_.stdSimplex ℝ ι)
+
+theorem positive_coordinate (t : Point ι) : ∃ i, 0 < t.val i := by
+  by_contra! nonpos
+  have zero : (∑ i, t.val i) = 0 :=
+    Finset.sum_eq_zero fun i _ => (nonpos i).antisymm (t.property.1 i)
+  rw [t.property.2] at zero
+  exact one_ne_zero zero
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+noncomputable def barycenter (c : ι → E) (t : Point ι) : E := ∑ i, t.val i • c i
+
+theorem continuous_barycenter (c : ι → E) : Continuous (barycenter c) := by
+  unfold barycenter
+  exact continuous_finsetSum (Finset.univ : Finset ι) fun i _ =>
+    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
+
+/-- Only positive coordinates constrain the centers. At least one coordinate
+is positive, which makes the distance estimate strict. -/
+theorem dist_barycenter_lt (c : ι → E) (t : Point ι) (x : E) {δ : ℝ}
+    (near : ∀ i, 0 < t.val i → dist (c i) x < δ) :
+    dist (barycenter c t) x < δ := by
+  have diff : (∑ i, t.val i • (c i - x)) = barycenter c t - x := by
+    simp only [barycenter, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul,
+      t.property.2, one_smul]
+  have leterm (i : ι) : t.val i * dist (c i) x ≤ t.val i * δ := by
+    by_cases hi : 0 < t.val i
+    · exact mul_le_mul_of_nonneg_left (near i hi).le hi.le
+    · rw [(le_of_not_gt hi).antisymm (t.property.1 i), zero_mul, zero_mul]
+  obtain ⟨j, hj⟩ := positive_coordinate t
+  calc
+    dist (barycenter c t) x = ‖∑ i, t.val i • (c i - x)‖ := by rw [dist_eq_norm, diff]
+    _ ≤ ∑ i, ‖t.val i • (c i - x)‖ := norm_sum_le _ _
+    _ = ∑ i, t.val i * dist (c i) x := Finset.sum_congr rfl fun i _ => by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (t.property.1 i), dist_eq_norm]
+    _ < ∑ i, t.val i * δ := Finset.sum_lt_sum (fun i _ => leterm i)
+      ⟨j, Finset.mem_univ j, mul_lt_mul_of_pos_left (near j hj) hj⟩
+    _ = δ := by rw [← Finset.sum_mul, t.property.2, one_mul]
+
+end W863RipsRealization
+
+-- W863VertexRounding
+/- Rounding the vertices of a sufficiently small simplex produces one of a
+finite list of affine simplices. The selection of a center at a vertex may be
+discontinuous; interpolation has continuous barycentric coefficients. -/
+
+namespace W863VertexRounding
+
+open OMA.S_wp_hodge_conjecture W863BernsteinNatural W863RipsRealization
+open scoped BigOperators
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {ι : Type}
+
+noncomputable def affineSimplex {j : ℕ} (a : Fin (j+1) → E) : Simplex j E :=
+  ⟨barycenter a, continuous_barycenter a⟩
+
+theorem affine_map {p q : ℕ} (a : Fin (p+1) → E) (v : Fin (q+1) → Fin (p+1)) :
+    (affineSimplex a).comp (vertexMap v) = affineSimplex (a ∘ v) := by
+  classical
+  apply ContinuousMap.ext
+  intro x
+  change (∑ i, ((_root_.stdSimplex.map v x).val i) • a i) = ∑ k, x.val k • a (v k)
+  simp only [map_coord, Finset.sum_smul, ite_smul, zero_smul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro k _
+  simp
+
+noncomputable def labels {j : ℕ} (Q : E → ι) (s : Simplex j E) (i : Fin (j+1)) : ι :=
+  Q (s (_root_.stdSimplex.vertex i))
+
+omit [NormedSpace ℝ E] in
+theorem labels_map {p q : ℕ} (Q : E → ι) (v : Fin (q+1) → Fin (p+1)) (s : Simplex p E) :
+    labels Q (s.comp (vertexMap v)) = labels Q s ∘ v := by
+  funext i
+  change Q (s (_root_.stdSimplex.map v (_root_.stdSimplex.vertex i))) = Q (s (_root_.stdSimplex.vertex (v i)))
+  rw [_root_.stdSimplex.map_vertex]
+
+noncomputable def transform (c : ι → E) (Q : E → ι) : W863NaturalCylinder.Transform E where
+  obj s := affineSimplex (c ∘ labels Q s)
+  map_obj v s := by
+    rw [affine_map, labels_map, Function.comp_assoc]
+
+theorem close {j : ℕ} (c : ι → E) (Q : E → ι) {X : Set E} {δ : ℝ}
+    (near : ∀ x ∈ X, dist (c (Q x)) x < δ / 2)
+    (s : Simplex j E) (inside : ∀ x, s x ∈ X)
+    (small : ∀ x y, dist (s x) (s y) < δ / 2) (x : BarySimplex j) :
+    dist ((transform c Q).obj s x) (s x) < δ := by
+  change dist (barycenter (c ∘ labels Q s) x) (s x) < δ
+  refine dist_barycenter_lt (c ∘ labels Q s) x (s x) ?_
+  intro i _
+  let v : BarySimplex j := _root_.stdSimplex.vertex i
+  calc
+    dist (c (Q (s v))) (s x) ≤ dist (c (Q (s v))) (s v) + dist (s v) (s x) := dist_triangle _ _ _
+    _ < δ / 2 + δ / 2 := add_lt_add (near _ (inside v)) (small v x)
+    _ = δ := add_halves _
+
+variable [Fintype ι]
+
+/-- The family is fixed in degree j and independent of the input chain. -/
+noncomputable def templates (j : ℕ) (c : ι → E) (R : C(E,E)) : Finset (Simplex j E) := by
+  classical
+  exact (Finset.univ : Finset (Fin (j+1) → ι)).image (fun v => R.comp (affineSimplex (c ∘ v)))
+
+theorem mem_templates {j : ℕ} (c : ι → E) (Q : E → ι) (R : C(E,E)) (s : Simplex j E) :
+    R.comp ((transform c Q).obj s) ∈ templates j c R := by
+  classical
+  exact Finset.mem_image.mpr ⟨labels Q s, Finset.mem_univ _, rfl⟩
+
+theorem card_templates (j : ℕ) (c : ι → E) (R : C(E,E)) :
+    (templates j c R).card ≤ (Fintype.card ι) ^ (j+1) := by
+  classical
+  simpa only [templates, Finset.card_univ, Fintype.card_fun, Fintype.card_fin] using
+    (Finset.card_image_le (s := (Finset.univ : Finset (Fin (j+1) → ι)))
+      (f := fun v => R.comp (affineSimplex (c ∘ v))))
+
+end W863VertexRounding
+
+-- W863SupportClasses
+/- Supported representatives for the chain model in the registered Hodge statement. -/
+
+namespace W863SupportClasses
+
+open OMA.S_wp_hodge_conjecture
+
+variable {E : Type*} [TopologicalSpace E]
+
+/-- Rational chains whose nonzero simplices have image in the specified set. -/
+noncomputable def supportedChains (j : ℕ) (X : Set E) : Submodule ℚ (Chain j E) :=
+  Finsupp.supported ℚ ℚ {s : Simplex j E | ∀ t, s t ∈ X}
+
+theorem mem_supportedChains {j : ℕ} (X : Set E) (c : Chain j E) :
+    c ∈ supportedChains j X ↔ ChainIn X c := by
+  change ((↑c.support : Set (Simplex j E)) ⊆ {s | ∀ t, s t ∈ X}) ↔ _
+  constructor
+  · intro h s hs
+    exact h (Finsupp.mem_support_iff.mpr hs)
+  · intro h s hs
+    exact h s (Finsupp.mem_support_iff.mp hs)
+
+/-- The cycle submodule in each degree, including degree zero. -/
+noncomputable def cycles (F : Type*) [TopologicalSpace F] :
+    (j : ℕ) → Submodule ℚ (Chain j F)
+  | 0 => ⊤
+  | j + 1 => (boundary j (E := F)).ker
+
+theorem mem_cycles {j : ℕ} (c : Chain j E) : c ∈ cycles E j ↔ IsCycle c := by
+  cases j with
+  | zero => exact ⟨fun _ => trivial, fun _ => Submodule.mem_top⟩
+  | succ j => exact LinearMap.mem_ker
+
+end W863SupportClasses
+
+-- W863OrdinaryPrismSupport
+/- Support and boundary of the simplicial prism on ordinary rational chains. -/
+
+namespace W863PrismSupport
+
+open OMA.S_wp_hodge_conjecture W863SingularSimplex W863PrismTransport
+open W863SupportClasses
+open CategoryTheory
+open scoped BigOperators
+
+section Linear
+variable {E V : Type*} [TopologicalSpace E] [AddCommGroup V] [Module ℚ V]
+
+theorem sum_on_support {j : ℕ} (L : Chain j E →ₗ[ℚ] V) (c : Chain j E) :
+    L c = ∑ s ∈ c.support, L (Finsupp.single s (c s)) := by
+  classical
+  rw [← map_sum]
+  exact congrArg L (Finsupp.sum_single c).symm
+
+theorem agree_on_support {j : ℕ} (L M : Chain j E →ₗ[ℚ] V) (c : Chain j E)
+    (agree : ∀ s ∈ c.support, L (Finsupp.single s (c s)) = M (Finsupp.single s (c s))) :
+    L c = M c := by
+  rw [sum_on_support L c, sum_on_support M c]
+  exact Finset.sum_congr rfl agree
+
+end Linear
+
+variable {E : Type} [TopologicalSpace E] {f g : singularSet E ⟶ singularSet E}
+
+theorem prism_mem (H : SSet.Homotopy f g) {j : ℕ} (V : Submodule ℚ (Chain (j+1) E))
+    (c : Chain j E)
+    (h : ∀ s ∈ c.support, ∀ i : Fin (j+1), Finsupp.single (piece H i s) (c s) ∈ V) :
+    prism H j c ∈ V := by
+  classical
+  rw [sum_on_support (prism H j) c]
+  apply V.sum_mem
+  intro s hs
+  rw [prism_single]
+  exact V.neg_mem (V.sum_mem fun i _ => V.toAddSubgroup.zsmul_mem (h s hs i) _)
+
+theorem inside_prism (H : SSet.Homotopy f g) {j : ℕ} (X : Set E) (c : Chain j E)
+    (inside : ∀ s ∈ c.support, ∀ i : Fin (j+1), ∀ t, piece H i s t ∈ X) :
+    ChainIn X (prism H j c) := by
+  apply (mem_supportedChains X _).mp
+  exact prism_mem H _ c (fun s hs i => Finsupp.single_mem_supported ℚ _ (inside s hs i))
+
+theorem boundary_on_cycle (H : SSet.Homotopy f g) {j : ℕ} (c : Chain j E) (hc : IsCycle c) :
+    boundary j (prism H j c) = endpoint f j c - endpoint g j c := by
+  cases j with
+  | zero => exact boundary_zero H c
+  | succ j =>
+    change boundary j c = 0 at hc
+    rw [boundary_succ, hc, map_zero, sub_zero]
+
+end W863PrismSupport
+
+-- W863OrdinaryRounding
+/- Vertex rounding and its explicit supported filling for ordinary rational chains. -/
+
+namespace W863SmallRepresentatives
+
+open CategoryTheory OMA.S_wp_hodge_conjecture
+open W863SingularHomology W863PrismTransport W863PrismSupport W863PrismCoordinates
+open W863NaturalCylinder W863VertexRounding
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {X : Set E} {j : ℕ}
+
+omit [NormedSpace ℝ E] in
+theorem cycle_of_boundary_sub {c a : Chain j E} (hz : IsCycle c) (P : Chain (j+1) E)
+    (hp : boundary j P = c - a) : IsCycle a := by
+  have origin := (W863SupportClasses.mem_cycles c).mpr hz
+  have boundary_mem := (W863SupportClasses.mem_cycles (boundary j P)).mpr (isCycle_boundary j P)
+  apply (W863SupportClasses.mem_cycles a).mp
+  have h := (W863SupportClasses.cycles E j).sub_mem origin boundary_mem
+  have back : c - (c - a) = a := by abel
+  rwa [hp, back] at h
+
+noncomputable def rounded {ι : Type} (c : ι → E) (Q : E → ι) (R : C(E,E)) (j : ℕ) :
+    Chain j E →ₗ[ℚ] Chain j E :=
+  Finsupp.lmapDomain ℚ ℚ (fun s : Simplex j E => R.comp ((transform c Q).obj s))
+
+theorem rounded_single {ι : Type} (c : ι → E) (Q : E → ι) (R : C(E,E))
+    (s : Simplex j E) (v : ℚ) : rounded c Q R j (Finsupp.single s v) =
+      Finsupp.single (R.comp ((transform c Q).obj s)) v := Finsupp.mapDomain_single
+
+theorem rounded_preimage {ι : Type} (c : ι → E) (Q : E → ι) (R : C(E,E))
+    (a : Chain j E) (s : Simplex j E) (hs : s ∈ (rounded c Q R j a).support) :
+    ∃ t ∈ a.support, R.comp ((transform c Q).obj t) = s := by
+  classical
+  exact Finset.mem_image.mp
+    (Finsupp.mapDomain_support (f := fun t : Simplex j E => R.comp ((transform c Q).obj t))
+      (s := a) hs)
+
+/-- The explicit vertex-rounded chain comes with a filling in X. Tracking
+the rounded chain identifies the actual words surviving cancellation. -/
+theorem rounded_filling {ι : Type} (c : ι → E) (Q : E → ι) (R : C(E,E))
+    (fixed : ∀ x ∈ X, R x = x) {δ : ℝ}
+    (near : ∀ x ∈ X, dist (c (Q x)) x < δ / 2)
+    (tube : ∀ x ∈ X, ∀ y : E, dist y x < δ → ∀ t ∈ Set.Icc (0:ℝ) 1, R (blend t x y) ∈ X)
+    (a : Chain j E) (hx : ChainIn X a) (hz : IsCycle a)
+    (small : ∀ s ∈ a.support, ∀ x y, dist (s x) (s y) < δ / 2) :
+    ChainIn X (rounded c Q R j a) ∧ IsCycle (rounded c Q R j a) ∧
+      ∃ b : Chain (j+1) E, ChainIn X b ∧ boundary j b = a - rounded c Q R j a := by
+  classical
+  let A := transform c Q
+  let H := homotopy A R R.continuous
+  let z := rounded c Q R j a
+  have approximates (s : Simplex j E) (hs : s ∈ a.support) :
+      ∀ x, dist (A.obj s x) (s x) < δ :=
+    close c Q near s (hx s (Finsupp.mem_support_iff.mp hs)) (small s hs)
+  have inside : ChainIn X z := by
+    intro t ht x
+    obtain ⟨s, hs, rfl⟩ := rounded_preimage c Q R a t (Finsupp.mem_support_iff.mpr ht)
+    simpa only [ContinuousMap.comp_apply, blend_one] using tube (s x)
+      (hx s (Finsupp.mem_support_iff.mp hs) x) (A.obj s x) (approximates s hs x) 1 ⟨zero_le_one, le_rfl⟩
+  have zero_end : endpoint (SSet.ι₀ ≫ cylinder A R R.continuous) j a = a := by
+    apply agree_on_support _ (LinearMap.id : Chain j E →ₗ[ℚ] Chain j E) a
+    intro s hs
+    have he : R.comp s = s := ContinuousMap.ext fun x => fixed _ (hx s (Finsupp.mem_support_iff.mp hs) x)
+    rw [endpoint_single, zero_simplex, he, LinearMap.id_apply]
+  have one_end : endpoint (SSet.ι₁ ≫ cylinder A R R.continuous) j a = z := by
+    apply agree_on_support _ (rounded c Q R j) a
+    intro s _
+    rw [endpoint_single, one_simplex, rounded_single]
+  have boundary_eq : boundary j (prism H j a) = a - z :=
+    (boundary_on_cycle H a hz).trans (congrArg₂ (fun u v : Chain j E => u-v) zero_end one_end)
+  have in_prism : ChainIn X (prism H j a) := by
+    apply inside_prism
+    intro s hs i
+    rw [show piece H i s = _ from piece_eq A R R.continuous i s]
+    exact stays_in R R.continuous tube s (A.obj s) (hx s (Finsupp.mem_support_iff.mp hs))
+      (approximates s hs) (spatial i) (temporal i)
+  have cy := cycle_of_boundary_sub hz _ boundary_eq
+  exact ⟨inside, cy, prism H j a, in_prism, boundary_eq⟩
+
+end W863SmallRepresentatives
+
+-- W863SubdivisionMesh
+/- Mesh loss for a simplex of barycenters of nested faces. All sets index
+vertex positions; the vertex map itself need not be injective. -/
+
+namespace W863SubdivisionMesh
+
+open Set Metric
+open scoped BigOperators
+
+variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+noncomputable def mean (v : ι → E) (S : Finset ι) : E :=
+  (S.card : ℝ)⁻¹ • ∑ i ∈ S, v i
+
+theorem mean_mem_convex (v : ι → E) (S : Finset ι) (hS : S.Nonempty)
+    {C : Set E} (hc : Convex ℝ C) (hv : ∀ i ∈ S, v i ∈ C) : mean v S ∈ C := by
+  have pos : (0 : ℝ) < S.card := by exact_mod_cast hS.card_pos
+  have total : 0 < ∑ _i ∈ S, (1 : ℝ) := by simpa using pos
+  have mem : S.centerMass (fun _ => (1 : ℝ)) v ∈ C :=
+    hc.centerMass_mem (fun _ _ => zero_le_one) total hv
+  simpa [mean, Finset.centerMass] using mem
+
+theorem card_smul_centered (v : ι → E) (S : Finset ι) (hS : S.Nonempty) (x : E) :
+    (S.card : ℝ) • (mean v S - x) = ∑ i ∈ S, (v i - x) := by
+  have pos : (0 : ℝ) < S.card := by exact_mod_cast hS.card_pos
+  rw [smul_sub, mean, smul_smul, mul_inv_cancel₀ pos.ne', one_smul,
+    Finset.sum_sub_distrib, Finset.sum_const, Nat.cast_smul_eq_nsmul]
+
+/-- Exact size-dependent diameter bound. The centered sum on S cancels
+identically, leaving at most one contribution of size D for each vertex of
+T outside S. -/
+theorem nested_ratio [DecidableEq ι] (v : ι → E) {S T : Finset ι}
+    (hS : S.Nonempty) (sub : S ⊆ T) {D : ℝ}
+    (diam : ∀ i ∈ T, ∀ j ∈ T, dist (v i) (v j) ≤ D) :
+    dist (mean v T) (mean v S) ≤ ((T \ S).card : ℝ) / T.card * D := by
+  have hT : T.Nonempty := hS.mono sub
+  have pos : (0 : ℝ) < T.card := by exact_mod_cast hT.card_pos
+  have centered : (∑ i ∈ S, (v i - mean v S)) = 0 := by
+    rw [← card_smul_centered v S hS, sub_self, smul_zero]
+  have keep : (∑ i ∈ T \ S, (v i - mean v S)) = ∑ i ∈ T, (v i - mean v S) := by
+    have h : (∑ i ∈ T \ S, (v i - mean v S)) + (∑ i ∈ S, (v i - mean v S)) =
+        ∑ i ∈ T, (v i - mean v S) := Finset.sum_sdiff sub
+    simpa only [centered, add_zero] using h
+  have near (i : ι) (hi : i ∈ T) : ‖v i - mean v S‖ ≤ D := by
+    have inside : mean v S ∈ closedBall (v i) D :=
+      mean_mem_convex v S hS (convex_closedBall _ _) fun j hj => diam j (sub hj) i hi
+    rw [mem_closedBall, dist_comm, dist_eq_norm] at inside
+    exact inside
+  have bound : (T.card : ℝ) * dist (mean v T) (mean v S) ≤ ((T \ S).card : ℝ) * D := calc
+    _ = ‖(T.card : ℝ) • (mean v T - mean v S)‖ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg pos.le, dist_eq_norm]
+    _ = ‖∑ i ∈ T \ S, (v i - mean v S)‖ := by rw [card_smul_centered v T hT, keep]
+    _ ≤ ∑ i ∈ T \ S, ‖v i - mean v S‖ := norm_sum_le _ _
+    _ ≤ ∑ _i ∈ T \ S, D := Finset.sum_le_sum fun i hi => near i (Finset.mem_sdiff.mp hi).1
+    _ = _ := by simp
+  calc
+    _ ≤ (((T \ S).card : ℝ) * D) / T.card :=
+      (le_div_iff₀ pos).mpr (by simpa only [mul_comm (dist (mean v T) (mean v S))] using bound)
+    _ = _ := by ring
+
+/-- The standard mesh contraction m/(m+1); it also covers m=0 and S=T. -/
+theorem nested [DecidableEq ι] (v : ι → E) {S T : Finset ι} (hS : S.Nonempty)
+    (sub : S ⊆ T) {m : ℕ} (size : T.card ≤ m+1) {D : ℝ} (hD : 0 ≤ D)
+    (diam : ∀ i ∈ T, ∀ j ∈ T, dist (v i) (v j) ≤ D) :
+    dist (mean v T) (mean v S) ≤ ((m : ℝ) / (m+1)) * D := by
+  have tp : (0 : ℝ) < T.card := by exact_mod_cast (hS.mono sub).card_pos
+  have sn : 1 ≤ S.card := hS.card_pos
+  have sp : (1 : ℝ) ≤ S.card := by exact_mod_cast sn
+  have cap : (T.card : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast size
+  have nonneg : (0 : ℝ) ≤ (m : ℝ) + 1 := by positivity
+  have below : (T.card : ℝ) ≤ (S.card : ℝ) * ((m : ℝ) + 1) :=
+    cap.trans (le_mul_of_one_le_left nonneg sp)
+  have count : ((T \ S).card : ℝ) + S.card = T.card := by
+    exact_mod_cast Finset.card_sdiff_add_card_eq_card sub
+  have frac : ((T \ S).card : ℝ) / T.card ≤ (m : ℝ) / (m+1) := by
+    apply (div_le_div_iff₀ tp (by positivity)).mpr
+    rw [show ((T \ S).card : ℝ) = (T.card : ℝ) - S.card by linarith only [count]]
+    nlinarith only [below]
+  exact (nested_ratio v hS sub diam).trans (mul_le_mul_of_nonneg_right frac hD)
+
+/-- Every pair of points in the convex hull inherits the vertex diameter bound. -/
+theorem hull_diameter (v : ι → E) (S : Finset ι) {D : ℝ}
+    (diam : ∀ i ∈ S, ∀ j ∈ S, dist (v i) (v j) ≤ D) {x y : E}
+    (hx : x ∈ convexHull ℝ (v '' (S : Set ι))) (hy : y ∈ convexHull ℝ (v '' (S : Set ι))) :
+    dist x y ≤ D := by
+  have first (i : ι) (hi : i ∈ S) : y ∈ closedBall (v i) D := by
+    apply convexHull_min _ (convex_closedBall _ _) hy
+    rintro _ ⟨j, hj, rfl⟩
+    exact diam j hj i hi
+  apply convexHull_min (t := closedBall y D) _ (convex_closedBall _ _) hx
+  rintro _ ⟨i, hi, rfl⟩
+  simpa only [mem_closedBall, dist_comm (v i) y] using first i hi
+
+end W863SubdivisionMesh
+
+-- W863AffineWords
+/- Affine words in the literal barycentric domains of registered singular
+simplices. Both source and target reindexing of a word commute with evaluation. -/
+namespace W863AffineWords
+
+open OMA.S_wp_hodge_conjecture
+open scoped BigOperators
+
+noncomputable def mix {j n : ℕ} (v : Fin (j+1) → BarySimplex n) (u : BarySimplex j) :
+    BarySimplex n := by
+  let y := ∑ a, u.val a • (v a).val
+  have at_i (i : Fin (n+1)) : y i = ∑ a, u.val a * (v a).val i := by
+    simp only [y, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  refine ⟨y, fun i => ?_, ?_⟩
+  · rw [at_i]
+    exact Finset.sum_nonneg fun a _ => mul_nonneg (u.property.1 a) ((v a).property.1 i)
+  · calc
+      _ = ∑ i, ∑ a, u.val a * (v a).val i := Finset.sum_congr rfl fun i _ => at_i i
+      _ = ∑ a, ∑ i, u.val a * (v a).val i := Finset.sum_comm
+      _ = ∑ a, u.val a := Finset.sum_congr rfl fun a _ => by
+        rw [← Finset.mul_sum, (v a).property.2, mul_one]
+      _ = 1 := u.property.2
+
+theorem mix_val_apply {j n : ℕ} (v : Fin (j+1) → BarySimplex n) (u : BarySimplex j)
+    (i : Fin (n+1)) : (mix v u).val i = ∑ a, u.val a * (v a).val i := by
+  change (∑ a, u.val a • (v a).val) i = _
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+
+theorem continuous_mix {j n : ℕ} (v : Fin (j+1) → BarySimplex n) : Continuous (mix v) := by
+  apply Continuous.subtype_mk
+  apply continuous_pi
+  intro i
+  change Continuous (fun u : BarySimplex j => (mix v u).val i)
+  simp only [mix_val_apply]
+  exact continuous_finsetSum (Finset.univ : Finset (Fin (j+1))) fun a _ =>
+    ((continuous_apply a).comp continuous_subtype_val).mul continuous_const
+
+/-- Reindexing the source replaces the vertex list by its precomposition. -/
+theorem mix_pre {j l n : ℕ} (v : Fin (l+1) → BarySimplex n)
+    (f : Fin (j+1) → Fin (l+1)) (u : BarySimplex j) :
+    mix v (_root_.stdSimplex.map f u) = mix (v ∘ f) u := by
+  classical
+  apply Subtype.ext
+  funext i
+  rw [mix_val_apply, mix_val_apply]
+  change (∑ b, FunOnFinite.linearMap ℝ ℝ f u.val b * (v b).val i) =
+    ∑ a, u.val a * (v (f a)).val i
+  simp only [FunOnFinite.linearMap_apply_apply, Finset.sum_mul]
+  calc
+    _ = ∑ b, ∑ a ∈ Finset.univ.filter (fun a => f a = b), u.val a * (v (f a)).val i := by
+      refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a ha => ?_
+      rw [(Finset.mem_filter.mp ha).2]
+    _ = _ := Finset.sum_fiberwise Finset.univ f _
+
+/-- Reindexing target coordinates is a linear operation on the ambient
+vectors; it therefore acts separately on every word vertex. -/
+theorem mix_post {j n p : ℕ} (f : Fin (n+1) → Fin (p+1)) (v : Fin (j+1) → BarySimplex n)
+    (u : BarySimplex j) :
+    _root_.stdSimplex.map f (mix v u) = mix (fun i => _root_.stdSimplex.map f (v i)) u := by
+  apply Subtype.ext
+  change FunOnFinite.linearMap ℝ ℝ f (∑ a, u.val a • (v a).val) =
+    ∑ a, u.val a • FunOnFinite.linearMap ℝ ℝ f (v a).val
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun a _ => map_smul _ _ _
+
+theorem mix_vertices {j : ℕ} (u : BarySimplex j) :
+    mix (fun i => _root_.stdSimplex.vertex (S := ℝ) i) u = u := by
+  classical
+  apply Subtype.ext
+  funext i
+  rw [mix_val_apply]
+  change (∑ a, u.val a * (Pi.single a 1 : Fin (j+1) → ℝ) i) = u.val i
+  simp [Pi.single_apply, mul_ite]
+
+noncomputable def mean {j n : ℕ} (v : Fin (j+1) → BarySimplex n) : BarySimplex n :=
+  mix v _root_.stdSimplex.barycenter
+
+theorem map_mean {j n p : ℕ} (f : Fin (n+1) → Fin (p+1)) (v : Fin (j+1) → BarySimplex n) :
+    _root_.stdSimplex.map f (mean v) = mean (fun i => _root_.stdSimplex.map f (v i)) :=
+  mix_post f v _
+
+variable {E : Type*} [TopologicalSpace E]
+
+noncomputable def evaluate {j n : ℕ} (s : Simplex n E) (v : Fin (j+1) → BarySimplex n) :
+    Simplex j E :=
+  s.comp ⟨mix v, continuous_mix v⟩
+
+theorem evaluate_face {j n : ℕ} (s : Simplex n E) (v : Fin (j+2) → BarySimplex n)
+    (i : Fin (j+2)) :
+    simplexFace (evaluate s v) i = evaluate s (v ∘ i.succAbove) :=
+  ContinuousMap.ext fun u => congrArg s (mix_pre v i.succAbove u)
+
+theorem evaluate_under_face {j n : ℕ} (s : Simplex (n+1) E) (v : Fin (j+1) → BarySimplex n)
+    (i : Fin (n+2)) :
+    evaluate (simplexFace s i) v = evaluate s (fun a => _root_.stdSimplex.map i.succAbove (v a)) :=
+  ContinuousMap.ext fun u => congrArg s (mix_post i.succAbove v u)
+
+noncomputable def realize {n : ℕ} (s : Simplex n E) (j : ℕ) :
+    ((Fin (j+1) → BarySimplex n) →₀ ℚ) →ₗ[ℚ] Chain j E :=
+  Finsupp.lmapDomain ℚ ℚ (evaluate s)
+
+theorem realize_single {j n : ℕ} (s : Simplex n E) (v : Fin (j+1) → BarySimplex n) (a : ℚ) :
+    realize s j (Finsupp.single v a) = Finsupp.single (evaluate s v) a :=
+  Finsupp.mapDomain_single
+
+theorem realize_inside {j n : ℕ} {X : Set E} (s : Simplex n E) (inside : ∀ u, s u ∈ X)
+    (c : (Fin (j+1) → BarySimplex n) →₀ ℚ) : ChainIn X (realize s j c) := by
+  classical
+  intro t ht u
+  obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp
+    (Finsupp.mapDomain_support (f := evaluate s) (s := c) (Finsupp.mem_support_iff.mpr ht))
+  exact inside (mix v u)
+
+end W863AffineWords
+
+-- W863SubdivisionCenters
+/- Barycenters of indexed faces of a word in the barycentric domain.
+Full-word centers are the literal affine-word averages used in realization. -/
+
+namespace W863SubdivisionCenters
+
+open OMA.S_wp_hodge_conjecture
+open scoped BigOperators
+
+noncomputable def faceCenter {j p : ℕ} (v : Fin (j+1) → BarySimplex p)
+    (S : Finset (Fin (j+1))) (hS : S.Nonempty) : BarySimplex p :=
+  ⟨W863SubdivisionMesh.mean (fun i => (v i).val) S,
+    W863SubdivisionMesh.mean_mem_convex _ S hS
+      (convex_stdSimplex ℝ (Fin (p+1))) fun i _ => (v i).property⟩
+
+/-- This spelling is definitionally the center used by the affine evaluation
+map, including when a word repeats some vertices. -/
+noncomputable def center {p : ℕ} (j : ℕ) (v : Fin (j+1) → BarySimplex p) : BarySimplex p :=
+  W863AffineWords.mean v
+
+theorem center_map {j p q : ℕ} (f : Fin (p+1) → Fin (q+1)) (v : Fin (j+1) → BarySimplex p) :
+    _root_.stdSimplex.map f (center j v) = center j (fun i => _root_.stdSimplex.map f (v i)) :=
+  W863AffineWords.map_mean f v
+
+theorem center_eq_full {j p : ℕ} (v : Fin (j+1) → BarySimplex p) :
+    center j v = faceCenter v Finset.univ Finset.univ_nonempty := by
+  apply Subtype.ext
+  funext k
+  change (W863AffineWords.mix v _root_.stdSimplex.barycenter).val k =
+    (W863SubdivisionMesh.mean (fun i => (v i).val) Finset.univ) k
+  rw [W863AffineWords.mix_val_apply]
+  simp only [_root_.stdSimplex.barycenter_apply, W863SubdivisionMesh.mean, Finset.card_univ,
+    Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.mul_sum]
+
+theorem faceCenter_singleton {j p : ℕ} (v : Fin (j+1) → BarySimplex p) (i : Fin (j+1)) :
+    faceCenter v {i} (Finset.singleton_nonempty i) = v i := by
+  apply Subtype.ext
+  change W863SubdivisionMesh.mean (fun a => (v a).val) {i} = (v i).val
+  simp [W863SubdivisionMesh.mean]
+
+theorem faceCenter_image {a b p : ℕ} (v : Fin (b+1) → BarySimplex p)
+    (f : Fin (a+1) ↪ Fin (b+1)) (S : Finset (Fin (a+1))) (hS : S.Nonempty) :
+    faceCenter (fun i => v (f i)) S hS = faceCenter v (S.image f) (hS.image f) := by
+  apply Subtype.ext
+  change W863SubdivisionMesh.mean (fun i => (v (f i)).val) S =
+    W863SubdivisionMesh.mean (fun i => (v i).val) (S.image f)
+  simp only [W863SubdivisionMesh.mean, Finset.card_image_of_injective _ f.injective,
+    Finset.sum_image (fun _ _ _ _ h => f.injective h)]
+
+theorem nested_distance {j p : ℕ} (v : Fin (j+1) → BarySimplex p)
+    {S T : Finset (Fin (j+1))} (hS : S.Nonempty) (sub : S ⊆ T) {D : ℝ} (hD : 0 ≤ D)
+    (diam : ∀ a ∈ T, ∀ b ∈ T, dist (v a) (v b) ≤ D) :
+    dist (faceCenter v T (hS.mono sub)) (faceCenter v S hS) ≤ (j : ℝ) / (j+1) * D := by
+  exact W863SubdivisionMesh.nested (fun i => (v i).val) hS sub
+    (by simpa using Finset.card_le_univ T) hD diam
+
+end W863SubdivisionCenters
+
+-- W863SubdivisionFlags
+/- An affine word in the barycentric subdivision consists of centers of a flag
+of nonempty faces of the original indexed word. The flag may be constructed
+one coning step at a time. -/
+
+namespace W863SubdivisionFlags
+
+open OMA.S_wp_hodge_conjecture W863SubdivisionCenters
+open Filter Set
+open scoped Topology
+
+/-- Comparability by inclusion suffices; no independent ordering convention for
+the prism or alternating boundary is imposed. -/
+def Flag {j p : ℕ} (v w : Fin (j+1) → BarySimplex p) : Prop :=
+  ∃ (F : Fin (j+1) → Finset (Fin (j+1))) (hn : ∀ i, (F i).Nonempty),
+    (∀ i k, F i ⊆ F k ∨ F k ⊆ F i) ∧ ∀ i, w i = faceCenter v (F i) (hn i)
+
+theorem zero {p : ℕ} (v : Fin 1 → BarySimplex p) : Flag v v := by
+  refine ⟨fun i => {i}, fun i => Finset.singleton_nonempty i, ?_, ?_⟩
+  · intro i k
+    obtain rfl : i = k := Fin.ext (by
+      have hi := i.isLt
+      have hk := k.isLt
+      omega)
+    exact Or.inl (fun _ h => h)
+  · intro i
+    exact (faceCenter_singleton v i).symm
+
+/-- Deleting position i embeds every face of the child as an indexed face of
+the parent. The last vertex added by coning is the center of all positions. -/
+theorem cons {j p : ℕ} (v : Fin (j+2) → BarySimplex p) (i : Fin (j+2))
+    (w : Fin (j+1) → BarySimplex p) (flag : Flag (fun k => v (i.succAbove k)) w) :
+    Flag v (Fin.cons (center (j+1) v) w) := by
+  obtain ⟨F, hn, cmp, eqn⟩ := flag
+  let e : Fin (j+1) ↪ Fin (j+2) := ⟨i.succAbove, fun _ _ h => Fin.succAbove_right_inj.mp h⟩
+  let G : Fin (j+2) → Finset (Fin (j+2)) := Fin.cons Finset.univ (fun a => (F a).image e)
+  have ng (k : Fin (j+2)) : (G k).Nonempty :=
+    Fin.cases Finset.univ_nonempty (fun a => (hn a).image e) k
+  refine ⟨G, ng, ?_, ?_⟩
+  · intro a b
+    refine Fin.cases ?_ (fun a' => ?_) a
+    · exact Or.inr (Finset.subset_univ _)
+    · refine Fin.cases ?_ (fun b' => ?_) b
+      · exact Or.inl (Finset.subset_univ _)
+      · change (F a').image e ⊆ (F b').image e ∨ (F b').image e ⊆ (F a').image e
+        exact (cmp a' b').imp (fun h => Finset.image_mono e h) (fun h => Finset.image_mono e h)
+  · intro a
+    refine Fin.cases ?_ (fun b => ?_) a
+    · exact center_eq_full v
+    · exact (eqn b).trans (faceCenter_image v e _ (hn b))
+
+theorem mesh {j p : ℕ} {v w : Fin (j+1) → BarySimplex p} (flag : Flag v w)
+    {D : ℝ} (hD : 0 ≤ D) (diam : ∀ a b, dist (v a) (v b) ≤ D) :
+    ∀ a b, dist (w a) (w b) ≤ ((j : ℝ) / (j+1)) * D := by
+  obtain ⟨F, hn, comparable, eqn⟩ := flag
+  intro a b
+  rw [eqn a, eqn b]
+  rcases comparable a b with ab | ba
+  · rw [dist_comm]
+    exact nested_distance v (hn a) ab hD (fun i _ k _ => diam i k)
+  · exact nested_distance v (hn b) ba hD (fun i _ k _ => diam i k)
+
+/-- The common quantitative bound goes to zero at every fixed dimension,
+including the zero-dimensional case. -/
+theorem eventually_small (j : ℕ) (D : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ((j : ℝ) / (j+1))^N * D < ε := by
+  have nonneg : (0 : ℝ) ≤ (j : ℝ) / (j+1) := by positivity
+  have below : (j : ℝ) / (j+1) < 1 := by
+    apply (div_lt_iff₀ (by positivity)).mpr
+    linarith
+  have tend : Tendsto (fun N : ℕ => ((j : ℝ) / (j+1))^N * D) atTop (𝓝 ((0 : ℝ)*D)) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one nonneg below).mul tendsto_const_nhds
+  rw [zero_mul] at tend
+  exact Filter.eventually_atTop.mp (tend.eventually (Iio_mem_nhds hε))
+
+end W863SubdivisionFlags
+
+-- W863WordSubdivision
+/- Rational chains on ordered lists of vertices, with deletion boundary and prefix cone. -/
+
+namespace W863WordSubdivision
+
+open CategoryTheory Simplicial
+open scoped BigOperators
+
+abbrev Word (j : ℕ) (V : Type*) := Fin (j + 1) → V
+abbrev Words (j : ℕ) (V : Type*) := Word j V →₀ ℚ
+
+def drop {j : ℕ} {V : Type*} (v : Word (j + 1) V) (i : Fin (j + 2)) : Word j V :=
+  v ∘ i.succAbove
+
+def prepend {j : ℕ} {V : Type*} (a : V) (v : Word j V) : Word (j + 1) V :=
+  Fin.cons a v
+
+theorem drop_zero {j : ℕ} {V : Type*} (a : V) (v : Word j V) :
+    drop (prepend a v) 0 = v := by
+  funext i
+  change Fin.cons (α := fun _ : Fin (j+2) => V) a v ((0 : Fin (j + 2)).succAbove i) = v i
+  rw [Fin.succAbove_zero, Fin.cons_succ]
+
+theorem drop_succ {j : ℕ} {V : Type*} (a : V) (v : Word (j + 1) V) (i : Fin (j + 2)) :
+    drop (prepend a v) i.succ = prepend a (drop v i) :=
+  Fin.cons_comp_succ_succAbove a v i
+
+noncomputable def mapVertices {V W : Type*} (f : V → W) (j : ℕ) :
+    Words j V →ₗ[ℚ] Words j W :=
+  Finsupp.lmapDomain ℚ ℚ (fun v => f ∘ v)
+
+theorem mapVertices_single {V W : Type*} (f : V → W) {j : ℕ} (v : Word j V) (a : ℚ) :
+    mapVertices f j (Finsupp.single v a) = Finsupp.single (f ∘ v) a :=
+  Finsupp.mapDomain_single
+
+noncomputable def cone {V : Type*} (a : V) (j : ℕ) : Words j V →ₗ[ℚ] Words (j + 1) V :=
+  Finsupp.lmapDomain ℚ ℚ (prepend a)
+
+theorem cone_single {V : Type*} (a : V) {j : ℕ} (v : Word j V) (q : ℚ) :
+    cone a j (Finsupp.single v q) = Finsupp.single (prepend a v) q :=
+  Finsupp.mapDomain_single
+
+theorem ext_single_one {j : ℕ} {V M : Type*} [AddCommMonoid M] [Module ℚ M]
+    (f g : Words j V →ₗ[ℚ] M) (h : ∀ v, f (Finsupp.single v 1) = g (Finsupp.single v 1)) :
+    f = g := by
+  apply Finsupp.lhom_ext
+  intro v a
+  have split : Finsupp.single v a = a • Finsupp.single v (1 : ℚ) := by
+    rw [Finsupp.smul_single, smul_eq_mul, mul_one]
+  rw [split, map_smul, map_smul, h]
+
+/-- Pulling a word back along a simplex-category arrow includes all faces and degeneracies. -/
+noncomputable def wordObject (V : Type*) : SimplicialObject (ModuleCat ℚ) where
+  obj q := ModuleCat.of ℚ (Words q.unop.len V)
+  map θ := ModuleCat.ofHom (Finsupp.lmapDomain ℚ ℚ (fun v => v ∘ θ.unop.toOrderHom))
+  map_id q := by
+    apply ModuleCat.hom_ext
+    apply Finsupp.lhom_ext
+    intro v a
+    exact Finsupp.mapDomain_single
+  map_comp θ φ := by
+    apply ModuleCat.hom_ext
+    apply Finsupp.lhom_ext
+    intro v a
+    change Finsupp.mapDomain _ (Finsupp.single v a) =
+      Finsupp.mapDomain _ (Finsupp.mapDomain _ (Finsupp.single v a))
+    simp only [Finsupp.mapDomain_single]
+    exact congrArg (fun w : Word _ V => Finsupp.single w a) (funext fun _ => rfl)
+
+noncomputable def boundary {V : Type*} (j : ℕ) : Words (j + 1) V →ₗ[ℚ] Words j V :=
+  (AlgebraicTopology.AlternatingFaceMapComplex.objD (wordObject V) j).hom
+
+theorem boundary_boundary {V : Type*} (j : ℕ) (c : Words (j + 2) V) :
+    boundary j (boundary (j + 1) c) = 0 :=
+  ConcreteCategory.congr_hom
+    (AlgebraicTopology.AlternatingFaceMapComplex.d_squared (wordObject V) j) c
+
+private theorem delta_single {V : Type*} {j : ℕ} (i : Fin (j + 2)) (v : Word (j + 1) V)
+    (a : ℚ) : ((wordObject V).δ i).hom (Finsupp.single v a) = Finsupp.single (drop v i) a :=
+  Finsupp.mapDomain_single
+
+theorem boundary_single {V : Type*} {j : ℕ} (v : Word (j + 1) V) (a : ℚ) :
+    boundary j (Finsupp.single v a) =
+      ∑ i : Fin (j + 2), (-1 : ℤ) ^ i.val • Finsupp.single (drop v i) a := by
+  let ev : ((wordObject V) _⦋j + 1⦌ ⟶ (wordObject V) _⦋j⦌) →+ Words j V :=
+    { toFun := fun g => g.hom (Finsupp.single v a)
+      map_zero' := rfl
+      map_add' := fun _ _ => rfl }
+  change ev (AlgebraicTopology.AlternatingFaceMapComplex.objD (wordObject V) j) = _
+  rw [AlgebraicTopology.AlternatingFaceMapComplex.objD, map_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [map_zsmul]
+  exact congrArg (fun c : Words j V => (-1 : ℤ) ^ i.val • c) (delta_single i v a)
+
+noncomputable def augmentation {V : Type*} : Words 0 V →ₗ[ℚ] ℚ :=
+  Finsupp.linearCombination ℚ (fun _ => (1 : ℚ))
+
+theorem augmentation_single {V : Type*} (v : Word 0 V) (a : ℚ) :
+    augmentation (Finsupp.single v a) = a := by
+  rw [augmentation, Finsupp.linearCombination_single, smul_eq_mul, mul_one]
+
+theorem augmentation_boundary {V : Type*} (c : Words 1 V) :
+    augmentation (boundary 0 c) = 0 := by
+  have h : augmentation.comp (boundary (V := V) 0) = 0 := by
+    apply ext_single_one
+    intro v
+    change augmentation (boundary 0 (Finsupp.single v 1)) = 0
+    rw [boundary_single, Fin.sum_univ_two, map_add, map_zsmul, map_zsmul,
+      augmentation_single, augmentation_single]
+    norm_num
+  exact DFunLike.congr_fun h c
+
+theorem boundary_cone_zero {V : Type*} (a : V) (c : Words 0 V) :
+    boundary 0 (cone a 0 c) = c - Finsupp.single (fun _ => a) (augmentation c) := by
+  have h : (boundary 0).comp (cone a 0) =
+      LinearMap.id - (Finsupp.lsingle (fun _ : Fin 1 => a)).comp augmentation := by
+    apply ext_single_one
+    intro v
+    have last : drop (prepend a v) (1 : Fin 2) = (fun _ => a) := by
+      funext i
+      have hi : i = 0 := Fin.ext (by have upper := i.isLt; omega)
+      subst i
+      rfl
+    change boundary 0 (cone a 0 (Finsupp.single v 1)) =
+      Finsupp.single v 1 - Finsupp.single (fun _ => a) (augmentation (Finsupp.single v 1))
+    rw [cone_single, boundary_single, Fin.sum_univ_two, drop_zero, last, augmentation_single]
+    simp [sub_eq_add_neg]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_cone {V : Type*} (a : V) (j : ℕ) (c : Words (j + 1) V) :
+    boundary (j + 1) (cone a (j + 1) c) = c - cone a j (boundary j c) := by
+  have h : (boundary (j + 1)).comp (cone a (j + 1)) =
+      LinearMap.id - (cone a j).comp (boundary j) := by
+    apply ext_single_one
+    intro v
+    change boundary (j + 1) (cone a (j + 1) (Finsupp.single v 1)) =
+      Finsupp.single v 1 - cone a j (boundary j (Finsupp.single v 1))
+    rw [cone_single, boundary_single, Fin.sum_univ_succ, drop_zero, Fin.val_zero, pow_zero,
+      one_smul, boundary_single, map_sum, sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [drop_succ, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, map_zsmul, cone_single]
+  exact DFunLike.congr_fun h c
+
+theorem map_cone {V W : Type*} (f : V → W) (a : V) (j : ℕ) (c : Words j V) :
+    mapVertices f (j + 1) (cone a j c) = cone (f a) j (mapVertices f j c) := by
+  have h : (mapVertices f (j + 1)).comp (cone a j) =
+      (cone (f a) j).comp (mapVertices f j) := by
+    apply ext_single_one
+    intro v
+    change mapVertices f _ (cone a _ (Finsupp.single v 1)) =
+      cone (f a) _ (mapVertices f _ (Finsupp.single v 1))
+    rw [cone_single, mapVertices_single, mapVertices_single, cone_single]
+    apply congrArg (fun t : Word (j+1) W => Finsupp.single t (1:ℚ))
+    funext i
+    exact Fin.cases rfl (fun _ => rfl) i
+  exact DFunLike.congr_fun h c
+
+theorem map_boundary {V W : Type*} (f : V → W) (j : ℕ) (c : Words (j + 1) V) :
+    mapVertices f j (boundary j c) = boundary j (mapVertices f (j + 1) c) := by
+  have h : (mapVertices f j).comp (boundary j) = (boundary j).comp (mapVertices f (j+1)) := by
+    apply ext_single_one
+    intro v
+    change mapVertices f _ (boundary j (Finsupp.single v 1)) =
+      boundary j (mapVertices f _ (Finsupp.single v 1))
+    rw [boundary_single, map_sum, mapVertices_single, boundary_single]
+    apply Finset.sum_congr rfl
+    intro i _
+    have faces : f ∘ drop v i = drop (f ∘ v) i := funext fun _ => rfl
+    rw [map_zsmul, mapVertices_single, faces]
+  exact DFunLike.congr_fun h c
+
+end W863WordSubdivision
+
+-- W863SubdivisionOperator
+/- Subdivide a positive-dimensional word by coning its subdivided oriented boundary
+at its center. Centers need no symmetry for the boundary identity. Vertex maps
+that carry the chosen centers to centers commute with the resulting operator. -/
+
+namespace W863WordSubdivision
+
+open scoped BigOperators
+
+abbrev Centers (V : Type*) := (j : ℕ) → Word j V → V
+
+noncomputable def subdivide {V : Type*} (center : Centers V) :
+    (j : ℕ) → Words j V →ₗ[ℚ] Words j V
+  | 0 => LinearMap.id
+  | j + 1 => Finsupp.linearCombination ℚ (fun v : Word (j + 1) V =>
+      cone (center (j + 1) v) j (subdivide center j (boundary j (Finsupp.single v 1))))
+
+theorem subdivide_zero {V : Type*} (center : Centers V) (c : Words 0 V) :
+    subdivide center 0 c = c := rfl
+
+theorem subdivide_single_succ {V : Type*} (center : Centers V) {j : ℕ}
+    (v : Word (j + 1) V) :
+    subdivide center (j + 1) (Finsupp.single v 1) =
+      cone (center (j + 1) v) j (subdivide center j (boundary j (Finsupp.single v 1))) := by
+  rw [subdivide, Finsupp.linearCombination_single, one_smul]
+
+theorem boundary_subdivide {V : Type*} (center : Centers V) (j : ℕ) (c : Words (j + 1) V) :
+    boundary j (subdivide center (j + 1) c) = subdivide center j (boundary j c) := by
+  induction j with
+  | zero =>
+    have h : (boundary 0).comp (subdivide center 1) = (subdivide center 0).comp (boundary 0) := by
+      apply ext_single_one
+      intro v
+      change boundary 0 (subdivide center 1 (Finsupp.single v 1)) =
+        subdivide center 0 (boundary 0 (Finsupp.single v 1))
+      rw [subdivide_single_succ]
+      simp only [subdivide_zero, boundary_cone_zero, augmentation_boundary, Finsupp.single_zero,
+        sub_zero]
+    exact DFunLike.congr_fun h c
+  | succ j ih =>
+    have h : (boundary (j+1)).comp (subdivide center (j+2)) =
+        (subdivide center (j+1)).comp (boundary (j+1)) := by
+      apply ext_single_one
+      intro v
+      change boundary (j+1) (subdivide center (j+2) (Finsupp.single v 1)) =
+        subdivide center (j+1) (boundary (j+1) (Finsupp.single v 1))
+      rw [subdivide_single_succ, boundary_cone, ih, boundary_boundary, map_zero, map_zero,
+        sub_zero]
+    exact DFunLike.congr_fun h c
+
+theorem map_subdivide {V W : Type*} (f : V → W) (centerV : Centers V) (centerW : Centers W)
+    (hcenter : ∀ j (v : Word j V), f (centerV j v) = centerW j (f ∘ v))
+    (j : ℕ) (c : Words j V) :
+    mapVertices f j (subdivide centerV j c) = subdivide centerW j (mapVertices f j c) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    have h : (mapVertices f (j+1)).comp (subdivide centerV (j+1)) =
+        (subdivide centerW (j+1)).comp (mapVertices f (j+1)) := by
+      apply ext_single_one
+      intro v
+      change mapVertices f (j+1) (subdivide centerV (j+1) (Finsupp.single v 1)) =
+        subdivide centerW (j+1) (mapVertices f (j+1) (Finsupp.single v 1))
+      rw [subdivide_single_succ, map_cone, ih, map_boundary]
+      simp only [mapVertices_single, subdivide_single_succ, hcenter]
+    exact DFunLike.congr_fun h c
+
+private theorem cone_support {V : Type*} (a : V) {j : ℕ} (c : Words j V) (t : Word (j+1) V)
+    (ht : t ∈ (cone a j c).support) : ∃ w ∈ c.support, t = prepend a w := by
+  classical
+  let f : Word j V ↪ Word (j+1) V := ⟨prepend a, fun v w eq => by
+    simpa only [drop_zero] using congrArg (fun s => drop s 0) eq⟩
+  change t ∈ (Finsupp.mapDomain f c).support at ht
+  rw [Finsupp.support_mapDomain_embedding] at ht
+  obtain ⟨w, hw, heq⟩ := Finset.mem_map.mp ht
+  exact ⟨w, hw, heq.symm⟩
+
+/-- Every surviving top word is the full-word center followed by a word from
+one of the subdivided facets. Cancellations can only remove possibilities. -/
+theorem mem_subdivide_single_succ {V : Type*} (center : Centers V) {j : ℕ}
+    (v : Word (j+1) V) (t : Word (j+1) V)
+    (ht : t ∈ (subdivide center (j+1) (Finsupp.single v 1)).support) :
+    ∃ i : Fin (j+2), ∃ w ∈ (subdivide center j (Finsupp.single (drop v i) 1)).support,
+      t = prepend (center (j+1) v) w := by
+  classical
+  rw [subdivide_single_succ] at ht
+  obtain ⟨w, hw, rfl⟩ := cone_support _ _ _ ht
+  rw [boundary_single, map_sum] at hw
+  obtain ⟨i, _, hi⟩ := Finsupp.mem_support_finsetSum w hw
+  refine ⟨i, w, ?_, rfl⟩
+  rw [map_zsmul, Finsupp.mem_support_iff] at hi
+  apply Finsupp.mem_support_iff.mpr
+  intro hz
+  exact hi (by rw [Finsupp.smul_apply, hz, smul_zero])
+
+end W863WordSubdivision
+
+-- W863WordMesh
+/- Certified mesh of the surviving words of the signed, iterated subdivision
+operator. Support is read after rational coefficients of identical words have
+been combined. -/
+
+namespace W863WordMesh
+
+open OMA.S_wp_hodge_conjecture W863SubdivisionCenters W863SubdivisionFlags
+open W863WordSubdivision
+open scoped Function BigOperators
+
+theorem surviving_flag {p j : ℕ} (v w : Word j (BarySimplex p))
+    (hw : w ∈ (subdivide center j (Finsupp.single v 1)).support) : Flag v w := by
+  classical
+  induction j with
+  | zero =>
+    have e : w = v := by simpa [subdivide_zero] using hw
+    subst w
+    exact W863SubdivisionFlags.zero v
+  | succ k ih =>
+    obtain ⟨i, u, hu, rfl⟩ := mem_subdivide_single_succ center v w hw
+    exact W863SubdivisionFlags.cons v i u (ih (drop v i) u hu)
+
+def Diameter {p j : ℕ} (D : ℝ) (w : Word j (BarySimplex p)) : Prop :=
+  ∀ a b, dist (w a) (w b) ≤ D
+
+noncomputable def bounded (j p : ℕ) (D : ℝ) : Submodule ℚ (Words j (BarySimplex p)) :=
+  Finsupp.supported ℚ ℚ {w | Diameter D w}
+
+theorem mem_bounded {j p : ℕ} (D : ℝ) (c : Words j (BarySimplex p)) :
+    c ∈ bounded j p D ↔ ∀ w ∈ c.support, Diameter D w := by
+  change ((↑c.support : Set (Word j (BarySimplex p))) ⊆ {w | Diameter D w}) ↔ _
+  exact ⟨fun h _ hw => h hw, fun h w hw => h w hw⟩
+
+theorem one_step {j p : ℕ} (D : ℝ) (hD : 0 ≤ D) :
+    bounded j p D ≤ (bounded j p (((j : ℝ) / (j+1)) * D)).comap (subdivide center j) := by
+  classical
+  rw [bounded, Finsupp.supported_eq_span_single ℚ _, Submodule.span_le]
+  rintro _ ⟨v, hv, rfl⟩
+  change subdivide center j (Finsupp.single v 1) ∈ bounded j p _
+  apply (mem_bounded _ _).mpr
+  intro w hw
+  exact W863SubdivisionFlags.mesh (surviving_flag v w hw) hD hv
+
+theorem iterated {j p : ℕ} (D : ℝ) (hD : 0 ≤ D) (c : Words j (BarySimplex p))
+    (hc : c ∈ bounded j p D) (N : ℕ) :
+    ((subdivide center j)^[N]) c ∈ bounded j p (((j : ℝ) / (j+1))^N * D) := by
+  induction N with
+  | zero => simpa using hc
+  | succ N ih =>
+    rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
+    exact one_step _ (mul_nonneg (pow_nonneg (by positivity) _) hD) ih
+
+theorem mix_mem_hull {p j : ℕ} (w : Word j (BarySimplex p)) (u : BarySimplex j) :
+    (W863AffineWords.mix w u).val ∈
+      convexHull ℝ ((fun i => (w i).val) '' ((Finset.univ : Finset (Fin (j+1))) : Set _)) := by
+  change (∑ i, u.val i • (w i).val) ∈ _
+  exact (convex_convexHull ℝ _).sum_mem (fun i _ => u.property.1 i) u.property.2
+    (fun i _ => subset_convexHull ℝ _ ⟨i, Finset.mem_univ _, rfl⟩)
+
+theorem mix_diameter {p j : ℕ} (w : Word j (BarySimplex p)) {D : ℝ} (hw : Diameter D w)
+    (u v : BarySimplex j) : dist (W863AffineWords.mix w u) (W863AffineWords.mix w v) ≤ D :=
+  W863SubdivisionMesh.hull_diameter (fun i => (w i).val) Finset.univ
+    (fun a _ b _ => hw a b) (mix_mem_hull w u) (mix_mem_hull w v)
+
+/-- The degree j is fixed and there is a single depth after which all outputs,
+including the entire affine image of each surviving word, are small. -/
+theorem eventually_small {j p : ℕ} (c : Words j (BarySimplex p)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ w ∈ (((subdivide center j)^[N]) c).support,
+      ∀ u v : BarySimplex j, dist (W863AffineWords.mix w u) (W863AffineWords.mix w v) < ε := by
+  let D := Metric.diam (Set.univ : Set (BarySimplex p))
+  have hD : 0 ≤ D := Metric.diam_nonneg
+  have hc : c ∈ bounded j p D := (mem_bounded D c).mpr fun w _ a b =>
+    Metric.dist_le_diam_of_mem isCompact_univ.isBounded (Set.mem_univ (w a)) (Set.mem_univ (w b))
+  obtain ⟨K, hK⟩ := W863SubdivisionFlags.eventually_small j D hε
+  refine ⟨K, fun N hN w hw u v => ?_⟩
+  exact (mix_diameter w ((mem_bounded _ _).mp (iterated D hD c hc N) w hw) u v).trans_lt (hK N hN)
+
+end W863WordMesh
+
+-- W863WordRealization
+/- Evaluation on a singular simplex transports both the alternating
+boundary and any operation natural under affine evaluation of vertex lists. -/
+namespace W863WordRealization
+
+open OMA.S_wp_hodge_conjecture W863AffineWords
+open W863WordSubdivision hiding boundary
+open scoped BigOperators
+
+theorem mix_assoc {a b p : ℕ} (v : Word b (BarySimplex p)) (w : Word a (BarySimplex b))
+    (u : BarySimplex a) : mix v (mix w u) = mix (mix v ∘ w) u := by
+  apply Subtype.ext
+  funext i
+  simp only [mix_val_apply, Function.comp_apply, Finset.sum_mul, Finset.mul_sum]
+  calc
+    _ = ∑ q, ∑ r, u.val r * (w r).val q * (v q).val i := rfl
+    _ = ∑ r, ∑ q, u.val r * (w r).val q * (v q).val i := Finset.sum_comm
+    _ = _ := by simp only [mul_assoc]
+
+theorem mix_vertex {j n : ℕ} (v : Word j (BarySimplex n)) (a : Fin (j+1)) :
+    mix v (_root_.stdSimplex.vertex (S := ℝ) a) = v a := by
+  classical
+  apply Subtype.ext
+  funext i
+  rw [mix_val_apply]
+  change (∑ b, (Pi.single a 1 : Fin (j+1) → ℝ) b * (v b).val i) = (v a).val i
+  simp [Pi.single_apply, ite_mul]
+
+noncomputable def original (j : ℕ) : Words j (BarySimplex j) :=
+  Finsupp.single (fun i => _root_.stdSimplex.vertex (S := ℝ) i) 1
+
+theorem map_original {j n : ℕ} (v : Word j (BarySimplex n)) :
+    mapVertices (mix v) j (original j) = Finsupp.single v 1 := by
+  unfold original
+  rw [mapVertices_single]
+  exact congrArg (fun w : Word j (BarySimplex n) => Finsupp.single w (1 : ℚ))
+    (funext (mix_vertex v))
+
+variable {E : Type*} [TopologicalSpace E]
+
+theorem realize_original {j : ℕ} (s : Simplex j E) :
+    realize s j (original j) = Finsupp.single s 1 := by
+  unfold original
+  rw [realize_single]
+  exact congrArg (fun t : Simplex j E => Finsupp.single t (1 : ℚ))
+    (ContinuousMap.ext fun u => congrArg s (mix_vertices u))
+
+theorem realize_under {j n p : ℕ} (s : Simplex p E) (v : Word n (BarySimplex p))
+    (c : Words j (BarySimplex n)) :
+    realize (evaluate s v) j c = realize s j (mapVertices (mix v) j c) := by
+  have h : realize (evaluate s v) j = (realize s j).comp (mapVertices (mix v) j) := by
+    apply ext_single_one
+    intro w
+    rw [LinearMap.comp_apply, mapVertices_single, realize_single, realize_single]
+    exact congrArg (fun t : Simplex j E => Finsupp.single t (1 : ℚ))
+      (ContinuousMap.ext fun u => congrArg s (mix_assoc v w u))
+  exact DFunLike.congr_fun h c
+
+private theorem boundary_unit {j : ℕ} (s : Simplex (j+1) E) :
+    boundary j (Finsupp.single s 1) =
+      ∑ i : Fin (j+2), (-1 : ℤ)^i.val • Finsupp.single (simplexFace s i) (1 : ℚ) := by
+  unfold boundary
+  rw [Finsupp.linearCombination_single, one_smul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finsupp.smul_single, zsmul_eq_mul]
+  simp
+
+theorem realize_boundary {n : ℕ} (s : Simplex n E) (j : ℕ) (c : Words (j+1) (BarySimplex n)) :
+    boundary j (realize s (j+1) c) = realize s j (W863WordSubdivision.boundary j c) := by
+  have h : (boundary j).comp (realize s (j+1)) =
+      (realize s j).comp (W863WordSubdivision.boundary j) := by
+    apply ext_single_one
+    intro v
+    change boundary j (realize s (j+1) (Finsupp.single v 1)) =
+      realize s j (W863WordSubdivision.boundary j (Finsupp.single v 1))
+    rw [realize_single, boundary_unit, boundary_single, map_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [map_zsmul, realize_single, evaluate_face, W863WordSubdivision.drop]
+  exact DFunLike.congr_fun h c
+
+/-- Use the same chain in the model simplex on every singular generator. -/
+noncomputable def lift (j l : ℕ) (T : Words l (BarySimplex j)) : Chain j E →ₗ[ℚ] Chain l E :=
+  Finsupp.linearCombination ℚ fun s => realize s l T
+
+theorem lift_single (j l : ℕ) (T : Words l (BarySimplex j)) (s : Simplex j E) (q : ℚ) :
+    lift j l T (Finsupp.single s q) = q • realize s l T := by
+  unfold lift
+  rw [Finsupp.linearCombination_single]
+
+theorem lift_realize {j l n : ℕ} (F : (p : ℕ) → Words j (BarySimplex p) →ₗ[ℚ] Words l (BarySimplex p))
+    (natural : ∀ (p : ℕ) (v : Word j (BarySimplex p)) (w : Words j (BarySimplex j)),
+      mapVertices (mix v) l (F j w) = F p (mapVertices (mix v) j w))
+    (s : Simplex n E) (c : Words j (BarySimplex n)) :
+    lift j l (F j (original j)) (realize s j c) = realize s l (F n c) := by
+  have h : (lift j l (F j (original j))).comp (realize s j) = (realize s l).comp (F n) := by
+    apply ext_single_one
+    intro v
+    simp only [LinearMap.comp_apply, realize_single, lift_single, one_smul]
+    rw [realize_under, natural, map_original]
+  exact DFunLike.congr_fun h c
+
+/-- Every nonzero output simplex maps into the image of a single nonzero input
+simplex. This remains true even when multiple words have the same realization. -/
+theorem lift_ranges (j l : ℕ) (T : Words l (BarySimplex j)) (c : Chain j E)
+    (t : Simplex l E) (ht : lift j l T c t ≠ 0) :
+    ∃ s ∈ c.support, Set.range t ⊆ Set.range s := by
+  classical
+  let S := {t : Simplex l E | ∃ s ∈ c.support, Set.range t ⊆ Set.range s}
+  let V := Finsupp.supported ℚ ℚ S
+  have good (s : Simplex j E) (hs : s ∈ c.support) : realize s l T ∈ V := by
+    change ↑(realize s l T).support ⊆ S
     intro z hz
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hz
-    exact hρf_sub (e.symm i).val hi
-  -- Step 3: `Homology (2 * k) U` is finite-dimensional, hence `Homology (2 * k) X` is too
-  have hfinU : Module.Finite ℚ (Homology (2 * k) U) :=
-    finite_homology_iUnion_convex S.card Ufam
-      (fun _ => Metric.isOpen_ball) (fun _ => convex_ball _ _) (2 * k)
-  have hfinX : Module.Finite ℚ (Homology (2 * k) X) :=
-    finite_homology_of_retract hXU r (hr_cont.mono hUW) (fun z hz => hr_mem z (hUW hz)) hr_fix (2 * k) hfinU
-  -- Step 4: `range (B.mkQ ∘ Z.subtype)` is a submodule of the image of `Homology (2 * k) X` in `Chain ⧸ B`
-  let Z : Submodule ℚ (Chain (2 * k) (HSpace n)) :=
-    Submodule.span ℚ {c : Chain (2 * k) (HSpace n) | ChainIn X c ∧ IsSmoothChain c ∧ IsCycle c}
-  let B : Submodule ℚ (Chain (2 * k) (HSpace n)) :=
-    Submodule.span ℚ {c : Chain (2 * k) (HSpace n) |
-      (∃ Y : Set (HSpace n), Y ⊆ X ∧ SmallSupport n k Y ∧ ChainIn Y c ∧ IsCycle c) ∨
-      (∃ s : Simplex (2 * k + 1) (HSpace n), (∀ t, s t ∈ X) ∧
-        c = boundary (2 * k) (Finsupp.single s 1))}
-  have hZ_le : Z ≤ cycleSubmodule (2 * k) X :=
-    Submodule.span_le.mpr fun _ hc => ⟨hc.1, hc.2.2⟩
-  have hB_le : boundarySubmodule (2 * k) X ≤ B := by
-    rintro _ ⟨b, hbX, rfl⟩
-    have hsum : boundary (2 * k) b =
-        ∑ s ∈ b.support, b s • boundary (2 * k) (Finsupp.single s 1) := by
-      conv_lhs => rw [← Finsupp.sum_single b, Finsupp.sum, map_sum]
-      refine Finset.sum_congr rfl fun s _ => ?_
-      rw [← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hsum]
-    refine Submodule.sum_mem B fun s hs => Submodule.smul_mem B (b s) ?_
-    exact Submodule.subset_span (Or.inr ⟨s, hbX s (Finsupp.mem_support_iff.mp hs), rfl⟩)
-  let ψ : Homology (2 * k) X →ₗ[ℚ] Chain (2 * k) (HSpace n) ⧸ B :=
-    Submodule.liftQ _ (B.mkQ.comp (cycleSubmodule (2 * k) X).subtype) (by
-      rintro ⟨c, hc⟩ hmem
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-        Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact hB_le hmem)
-  have hfin_rangeψ : Module.Finite ℚ (LinearMap.range ψ) :=
-    Module.Finite.of_surjective ψ.rangeRestrict (fun ⟨_, x, rfl⟩ => ⟨x, rfl⟩)
-  have hrange_le : LinearMap.range (B.mkQ.comp Z.subtype) ≤ LinearMap.range ψ := by
-    rintro _ ⟨⟨c, hcZ⟩, rfl⟩
-    refine ⟨homologyMk ⟨c, hZ_le hcZ⟩, rfl⟩
-  exact Module.Finite.of_injective (Submodule.inclusion hrange_le)
-    (Submodule.inclusion_injective hrange_le)
+    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp
+      (Finsupp.mapDomain_support (f := evaluate s) (s := T) hz)
+    exact ⟨s, hs, by rintro _ ⟨u, rfl⟩; exact ⟨mix v u, rfl⟩⟩
+  have total : lift j l T c ∈ V := by
+    change (∑ s ∈ c.support, c s • realize s l T) ∈ V
+    exact V.sum_mem fun s hs => V.smul_mem _ (good s hs)
+  have hsub : ↑(lift j l T c).support ⊆ S := total
+  exact hsub (Finsupp.mem_support_iff.mpr ht)
 
-end
+end W863WordRealization
 
-end OMA.P_wp_hodge_conjecture_R3_H2_R1_H1
+-- W863WordHomotopy
+/- A natural chain homotopy from subdivision to the identity on vertex
+words. Cone each generator's discrepancy to its first vertex after removing
+the correction already constructed on the boundary. -/
 
-theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R1.H1 :=
-  OMA.P_wp_hodge_conjecture_R3_H2_R1_H1.main_proof
+namespace W863WordHomotopy
+
+open W863WordSubdivision
+
+variable {V W : Type*}
+
+noncomputable def homotopy (center : (j : ℕ) → Word j V → V) :
+    (j : ℕ) → Words j V →ₗ[ℚ] Words (j+1) V
+  | 0 => 0
+  | j+1 => Finsupp.linearCombination ℚ fun v =>
+      cone (v 0) (j+1)
+        (Finsupp.single v 1 - subdivide center (j+1) (Finsupp.single v 1) -
+          homotopy center j (boundary j (Finsupp.single v 1)))
+
+private noncomputable def residual (center : (j : ℕ) → Word j V → V) (j : ℕ) :
+    Words (j+1) V →ₗ[ℚ] Words (j+1) V :=
+  (LinearMap.id - subdivide center (j+1)) - (homotopy center j).comp (boundary j)
+
+private theorem residual_apply (center : (j : ℕ) → Word j V → V) (j : ℕ) (c : Words (j+1) V) :
+    residual center j c = c - subdivide center (j+1) c - homotopy center j (boundary j c) := rfl
+
+private theorem homotopy_unit (center : (j : ℕ) → Word j V → V) (j : ℕ) (v : Word (j+1) V) :
+    homotopy center (j+1) (Finsupp.single v 1) =
+      cone (v 0) (j+1) (residual center j (Finsupp.single v 1)) := by
+  rw [residual_apply]
+  change Finsupp.linearCombination ℚ _ (Finsupp.single v 1) = _
+  rw [Finsupp.linearCombination_single, one_smul]
+
+private theorem step (center : (j : ℕ) → Word j V → V) (j : ℕ)
+    (closed : ∀ c, boundary j (residual center j c) = 0) :
+    (boundary (j+1)).comp (homotopy center (j+1)) = residual center j := by
+  apply ext_single_one
+  intro v
+  rw [LinearMap.comp_apply, homotopy_unit, boundary_cone, closed, map_zero, sub_zero]
+
+private theorem identityMaps (center : (j : ℕ) → Word j V → V) (j : ℕ) :
+    (boundary (j+1)).comp (homotopy center (j+1)) = residual center j := by
+  induction j with
+  | zero =>
+    apply step
+    intro c
+    rw [residual_apply, map_sub, map_sub, boundary_subdivide]
+    simp only [homotopy, subdivide_zero, LinearMap.zero_apply, map_zero, sub_self]
+  | succ j ih =>
+    apply step
+    intro c
+    have prev := DFunLike.congr_fun ih (boundary (j+1) c)
+    change boundary (j+1) (homotopy center (j+1) (boundary (j+1) c)) = _ at prev
+    rw [residual_apply, map_sub, map_sub, boundary_subdivide, prev, residual_apply,
+      boundary_boundary, map_zero, sub_zero, sub_self]
+
+theorem boundary_homotopy_zero (center : (j : ℕ) → Word j V → V) (c : Words 0 V) :
+    boundary 0 (homotopy center 0 c) = c - subdivide center 0 c := by
+  simp only [homotopy, subdivide_zero, LinearMap.zero_apply, map_zero, sub_self]
+
+theorem boundary_homotopy_succ (center : (j : ℕ) → Word j V → V) (j : ℕ) (c : Words (j+1) V) :
+    boundary (j+1) (homotopy center (j+1) c) =
+      c - subdivide center (j+1) c - homotopy center j (boundary j c) :=
+  DFunLike.congr_fun (identityMaps center j) c
+
+theorem map_homotopy (f : V → W) (vCenter : (j : ℕ) → Word j V → V)
+    (wCenter : (j : ℕ) → Word j W → W)
+    (centers : ∀ j v, f (vCenter j v) = wCenter j (f ∘ v)) (j : ℕ) (c : Words j V) :
+    mapVertices f (j+1) (homotopy vCenter j c) = homotopy wCenter j (mapVertices f j c) := by
+  have natural (j : ℕ) : (mapVertices f (j+1)).comp (homotopy vCenter j) =
+      (homotopy wCenter j).comp (mapVertices f j) := by
+    induction j with
+    | zero =>
+      apply LinearMap.ext
+      intro a
+      simp only [LinearMap.comp_apply, homotopy, LinearMap.zero_apply, map_zero]
+    | succ j ih =>
+      apply ext_single_one
+      intro v
+      simp only [LinearMap.comp_apply, mapVertices_single, homotopy_unit, map_cone,
+        residual_apply, map_sub, map_subdivide f vCenter wCenter centers]
+      have prev := DFunLike.congr_fun ih (boundary j (Finsupp.single v 1))
+      change mapVertices f (j+1) (homotopy vCenter j _) = homotopy wCenter j _ at prev
+      rw [prev, map_boundary, mapVertices_single]
+      simp only [Function.comp_apply]
+  exact DFunLike.congr_fun (natural j) c
+
+end W863WordHomotopy
+
+-- W863RegisteredSubdivision
+/- Signed barycentric subdivision and its support-preserving chain
+homotopy on the literal rational singular chains of the registered problem. -/
+namespace W863RegisteredSubdivision
+
+open OMA.S_wp_hodge_conjecture W863AffineWords W863WordRealization W863SubdivisionCenters
+open W863WordSubdivision hiding boundary
+open scoped BigOperators
+
+variable {E : Type*} [TopologicalSpace E]
+
+noncomputable def subdivision (j : ℕ) : Chain j E →ₗ[ℚ] Chain j E :=
+  lift j j (subdivide center j (original j))
+
+noncomputable def correction (j : ℕ) : Chain j E →ₗ[ℚ] Chain (j+1) E :=
+  lift j (j+1) (W863WordHomotopy.homotopy center j (original j))
+
+private theorem affine_center {a b p : ℕ} (v : Word b (BarySimplex p))
+    (w : Word a (BarySimplex b)) : mix v (center a w) = center a (mix v ∘ w) :=
+  mix_assoc v w _root_.stdSimplex.barycenter
+
+theorem subdivision_realize {n : ℕ} (s : Simplex n E) (j : ℕ) (c : Words j (BarySimplex n)) :
+    subdivision j (realize s j c) = realize s j (subdivide center j c) :=
+  lift_realize (fun p => subdivide (center (p := p)) j)
+    (fun _ v w => map_subdivide (mix v) _ _ (fun _ u => affine_center v u) j w) s c
+
+theorem correction_realize {n : ℕ} (s : Simplex n E) (j : ℕ) (c : Words j (BarySimplex n)) :
+    correction j (realize s j c) = realize s (j+1) (W863WordHomotopy.homotopy center j c) :=
+  lift_realize (fun p => W863WordHomotopy.homotopy (center (p := p)) j)
+    (fun _ v w => W863WordHomotopy.map_homotopy (mix v) _ _ (fun _ u => affine_center v u) j w) s c
+
+private theorem ext_chain {j : ℕ} {M : Type*} [AddCommMonoid M] [Module ℚ M]
+    (f g : Chain j E →ₗ[ℚ] M) (he : ∀ s, f (Finsupp.single s 1) = g (Finsupp.single s 1)) :
+    f = g := by
+  apply Finsupp.lhom_ext
+  intro s q
+  have split : Finsupp.single s q = q • Finsupp.single s (1 : ℚ) := by
+    rw [Finsupp.smul_single, smul_eq_mul, mul_one]
+  rw [split, map_smul, map_smul, he]
+
+theorem boundary_subdivision (j : ℕ) (c : Chain (j+1) E) :
+    boundary j (subdivision (j+1) c) = subdivision j (boundary j c) := by
+  have h : (boundary j).comp (subdivision (E := E) (j+1)) = (subdivision j).comp (boundary j) := by
+    apply ext_chain
+    intro s
+    change boundary j (subdivision (j+1) (Finsupp.single s 1)) =
+      subdivision j (boundary j (Finsupp.single s 1))
+    rw [← realize_original s]
+    simp only [subdivision_realize, realize_boundary, boundary_subdivide]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_correction_zero (c : Chain 0 E) :
+    boundary 0 (correction 0 c) = c - subdivision 0 c := by
+  have h : (boundary 0).comp (correction (E := E) 0) = LinearMap.id - subdivision 0 := by
+    apply ext_chain
+    intro s
+    change boundary 0 (correction 0 (Finsupp.single s 1)) =
+      Finsupp.single s 1 - subdivision 0 (Finsupp.single s 1)
+    rw [← realize_original s]
+    simp only [correction_realize, subdivision_realize, realize_boundary,
+      W863WordHomotopy.boundary_homotopy_zero, map_sub]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_correction_succ (j : ℕ) (c : Chain (j+1) E) :
+    boundary (j+1) (correction (j+1) c) =
+      c - subdivision (j+1) c - correction j (boundary j c) := by
+  have h : (boundary (j+1)).comp (correction (E := E) (j+1)) =
+      (LinearMap.id - subdivision (j+1)) - (correction j).comp (boundary j) := by
+    apply ext_chain
+    intro s
+    change boundary (j+1) (correction (j+1) (Finsupp.single s 1)) =
+      Finsupp.single s 1 - subdivision (j+1) (Finsupp.single s 1) -
+        correction j (boundary j (Finsupp.single s 1))
+    rw [← realize_original s]
+    simp only [correction_realize, subdivision_realize, realize_boundary,
+      W863WordHomotopy.boundary_homotopy_succ, map_sub]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_correction_cycle {j : ℕ} (c : Chain j E) (hc : IsCycle c) :
+    boundary j (correction j c) = c - subdivision j c := by
+  cases j with
+  | zero => exact boundary_correction_zero c
+  | succ j =>
+    change boundary j c = 0 at hc
+    rw [boundary_correction_succ, hc, map_zero, sub_zero]
+
+theorem subdivision_ranges {j : ℕ} (c : Chain j E) (t : Simplex j E) (ht : subdivision j c t ≠ 0) :
+    ∃ s ∈ c.support, Set.range t ⊆ Set.range s :=
+  lift_ranges j j _ c t ht
+
+theorem correction_ranges {j : ℕ} (c : Chain j E) (t : Simplex (j+1) E) (ht : correction j c t ≠ 0) :
+    ∃ s ∈ c.support, Set.range t ⊆ Set.range s :=
+  lift_ranges j (j+1) _ c t ht
+
+theorem iterate_realize {n : ℕ} (s : Simplex n E) (j N : ℕ) (c : Words j (BarySimplex n)) :
+    ((subdivision j)^[N]) (realize s j c) = realize s j (((subdivide center j)^[N]) c) := by
+  induction N with
+  | zero => rfl
+  | succ N ih =>
+    rw [Function.iterate_succ_apply', ih, subdivision_realize, Function.iterate_succ_apply']
+
+theorem iterate_single {j : ℕ} (s : Simplex j E) (N : ℕ) :
+    ((subdivision j)^[N]) (Finsupp.single s 1) =
+      realize s j (((subdivide center j)^[N]) (original j)) := by
+  rw [← realize_original s, iterate_realize]
+
+private theorem iterate_decomp {j : ℕ} (N : ℕ) (c : Chain j E) :
+    ((subdivision j)^[N]) c =
+      ∑ s ∈ c.support, c s • ((subdivision j)^[N]) (Finsupp.single s 1) := by
+  classical
+  induction N with
+  | zero =>
+    change c = ∑ s ∈ c.support, c s • Finsupp.single s 1
+    simpa only [Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.sum] using (Finsupp.sum_single c).symm
+  | succ N ih =>
+    rw [Function.iterate_succ_apply', ih, map_sum]
+    exact Finset.sum_congr rfl fun s _ => by rw [map_smul, Function.iterate_succ_apply']
+
+/-- The same iterate works on a finite chain and on each of its generators.
+Any output with nonzero coefficient survives on at least one original generator. -/
+theorem iterate_preimage {j : ℕ} (c : Chain j E) (N : ℕ) (t : Simplex j E)
+    (ht : ((subdivision j)^[N]) c t ≠ 0) :
+    ∃ s ∈ c.support, t ∈ (((subdivision j)^[N]) (Finsupp.single s 1)).support := by
+  classical
+  let A := {u : Simplex j E | ∃ s ∈ c.support,
+    u ∈ (((subdivision j)^[N]) (Finsupp.single s 1)).support}
+  let V := Finsupp.supported ℚ ℚ A
+  have total : ((subdivision j)^[N]) c ∈ V := by
+    rw [iterate_decomp N c]
+    exact V.sum_mem fun s hs => V.smul_mem _ (show ((subdivision j)^[N]) (Finsupp.single s 1) ∈ V from
+      fun _ hu => ⟨s, hs, hu⟩)
+  have contained : ↑(((subdivision j)^[N]) c).support ⊆ A := total
+  exact contained (Finsupp.mem_support_iff.mpr ht)
+
+end W863RegisteredSubdivision
+
+-- W863SmallChains
+/- Lebesgue subdivision in the literal registered rational singular chains.
+For an open family it is enough that its union covers the input chain's
+actual simplices. A single depth works for every term and every later depth. -/
+
+namespace W863SmallChains
+
+open OMA.S_wp_hodge_conjecture W863AffineWords W863WordRealization
+open W863SubdivisionCenters W863RegisteredSubdivision
+open scoped Function
+open Set
+
+variable {E I : Type*} [TopologicalSpace E]
+
+noncomputable def small (j : ℕ) (U : I → Set E) : Submodule ℚ (Chain j E) :=
+  Finsupp.supported ℚ ℚ {s : Simplex j E | ∃ i, ∀ x, s x ∈ U i}
+
+theorem mem_small {j : ℕ} (U : I → Set E) (c : Chain j E) :
+    c ∈ small j U ↔ ∀ s ∈ c.support, ∃ i, ∀ x, s x ∈ U i := by
+  change ((↑c.support : Set _) ⊆ {s : Simplex j E | ∃ i, ∀ x, s x ∈ U i}) ↔ _
+  exact ⟨fun h _ hs => h hs, fun h s hs => h s hs⟩
+
+theorem eventually_single {j : ℕ} (s : Simplex j E) (U : I → Set E)
+    (opened : ∀ i, IsOpen (U i)) (cover : ∀ x, ∃ i, s x ∈ U i) :
+    ∃ K : ℕ, ∀ N ≥ K, ((subdivision j)^[N]) (Finsupp.single s (1:ℚ)) ∈ small j U := by
+  classical
+  have covered : (Set.univ : Set (BarySimplex j)) ⊆ ⋃ i, s ⁻¹' U i := by
+    intro x _
+    obtain ⟨i, hi⟩ := cover x
+    exact Set.mem_iUnion.mpr ⟨i, hi⟩
+  obtain ⟨δ, hδ, ball⟩ := lebesgue_number_lemma_of_metric isCompact_univ
+    (fun i => (opened i).preimage s.continuous) covered
+  obtain ⟨K, mesh⟩ := W863WordMesh.eventually_small (original j) hδ
+  refine ⟨K, fun N hN => ?_⟩
+  rw [iterate_single]
+  apply (mem_small U _).mpr
+  intro t ht
+  obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support
+    (f := evaluate s) (s := ((W863WordSubdivision.subdivide center j)^[N]) (original j)) ht)
+  let z : BarySimplex j := _root_.stdSimplex.barycenter
+  obtain ⟨i, hi⟩ := ball (mix w z) (Set.mem_univ _)
+  exact ⟨i, fun x => hi (mesh N hN w hw x z)⟩
+
+/-- Finite support permits one depth, even with duplicate or cancelling
+simplices. No global Lebesgue number on the target space is necessary. -/
+theorem eventually_subordinate {j : ℕ} (c : Chain j E) (U : I → Set E)
+    (opened : ∀ i, IsOpen (U i)) (cover : ∀ s ∈ c.support, ∀ x, ∃ i, s x ∈ U i) :
+    ∃ K : ℕ, ∀ N ≥ K, ((subdivision j)^[N]) c ∈ small j U := by
+  classical
+  have good (s : ↥c.support) := eventually_single s.val U opened (cover s.val s.property)
+  let threshold (s : ↥c.support) := Classical.choose (good s)
+  refine ⟨Finset.univ.sup threshold, fun N hN => ?_⟩
+  apply (mem_small U _).mpr
+  intro w hw
+  obtain ⟨s, hs, sw⟩ := iterate_preimage c N w (Finsupp.mem_support_iff.mp hw)
+  let t : ↥c.support := ⟨s, hs⟩
+  have low : threshold t ≤ Finset.univ.sup threshold := Finset.le_sup (Finset.mem_univ t)
+  exact (mem_small U _).mp (Classical.choose_spec (good t) N (low.trans hN)) w sw
+
+/-- The diameter bound is strict and is uniform over all simplices that
+survive at every depth beyond the selected input-chain threshold. -/
+theorem eventually_diameter {A : Type*} [PseudoMetricSpace A] {j : ℕ} (c : Chain j A)
+    {r : ℝ} (hr : 0 < r) :
+    ∃ K : ℕ, ∀ N ≥ K, ∀ s ∈ (((subdivision j)^[N]) c).support,
+      ∀ x y, dist (s x) (s y) < r := by
+  let U : A → Set A := fun a => Metric.ball a (r/2)
+  have cov (s : Simplex j A) (_ : s ∈ c.support) (x : BarySimplex j) : ∃ a, s x ∈ U a :=
+    ⟨s x, Metric.mem_ball_self (half_pos hr)⟩
+  obtain ⟨K, hK⟩ := eventually_subordinate c U (fun _ => Metric.isOpen_ball) cov
+  refine ⟨K, fun N hN s hs x y => ?_⟩
+  obtain ⟨a, ha⟩ := (mem_small U _).mp (hK N hN) s hs
+  have hx : dist (s x) a < r/2 := ha x
+  have hy : dist (s y) a < r/2 := ha y
+  calc
+    _ ≤ dist (s x) a + dist a (s y) := dist_triangle _ _ _
+    _ < r/2 + r/2 := add_lt_add hx (by rwa [dist_comm])
+    _ = r := add_halves r
+
+end W863SmallChains
+
+-- W863SubdivisionInvariance
+/- Every finite subdivision iterate of a supported cycle is homologous to
+that cycle through a chain in the same subset. -/
+namespace W863RegisteredSubdivision
+
+open OMA.S_wp_hodge_conjecture W863SupportClasses
+
+variable {E : Type*} [TopologicalSpace E]
+
+private theorem inside_of_ranges {j l : ℕ} {X : Set E} {c : Chain j E} {a : Chain l E}
+    (inside : ChainIn X c)
+    (ranges : ∀ t, a t ≠ 0 → ∃ s ∈ c.support, Set.range t ⊆ Set.range s) : ChainIn X a := by
+  intro t ht u
+  obtain ⟨s, hs, sub⟩ := ranges t ht
+  obtain ⟨v, he⟩ := sub (Set.mem_range_self u)
+  rw [← he]
+  exact inside s (Finsupp.mem_support_iff.mp hs) v
+
+theorem iterate_inside {j : ℕ} {X : Set E} (N : ℕ) (c : Chain j E) (hx : ChainIn X c) :
+    ChainIn X (((subdivision j)^[N]) c) := by
+  induction N with
+  | zero => exact hx
+  | succ N ih =>
+    rw [Function.iterate_succ_apply']
+    exact inside_of_ranges ih (subdivision_ranges _)
+
+theorem correction_inside {j : ℕ} {X : Set E} (c : Chain j E) (hx : ChainIn X c) :
+    ChainIn X (correction j c) := inside_of_ranges hx (correction_ranges c)
+
+private theorem subdivision_cycle {j : ℕ} (c : Chain j E) (hc : IsCycle c) :
+    IsCycle (subdivision j c) := by
+  cases j with
+  | zero => trivial
+  | succ j =>
+    change boundary j c = 0 at hc
+    change boundary j (subdivision (j+1) c) = 0
+    rw [boundary_subdivision, hc, map_zero]
+
+theorem iterate_cycle {j : ℕ} (N : ℕ) (c : Chain j E) (hc : IsCycle c) :
+    IsCycle (((subdivision j)^[N]) c) := by
+  induction N with
+  | zero => exact hc
+  | succ N ih =>
+    rw [Function.iterate_succ_apply']
+    exact subdivision_cycle _ ih
+
+/-- Telescoping the individual supported corrections gives the original
+cycle minus its iterate, with the registered boundary sign. -/
+theorem iterate_filling {j : ℕ} {X : Set E} (N : ℕ) (c : Chain j E)
+    (hx : ChainIn X c) (hc : IsCycle c) :
+    ∃ b : Chain (j+1) E, ChainIn X b ∧ boundary j b = c - ((subdivision j)^[N]) c := by
+  induction N with
+  | zero =>
+    exact ⟨0, (mem_supportedChains X _).mp (Submodule.zero_mem _), by simp⟩
+  | succ N ih =>
+    obtain ⟨b, hb, hbc⟩ := ih
+    let d := ((subdivision j)^[N]) c
+    have hdx : ChainIn X d := iterate_inside N c hx
+    have hdc : IsCycle d := iterate_cycle N c hc
+    refine ⟨b + correction j d, (mem_supportedChains X _).mp
+      ((supportedChains (j+1) X).add_mem ((mem_supportedChains X _).mpr hb)
+        ((mem_supportedChains X _).mpr (correction_inside d hdx))), ?_⟩
+    rw [map_add, hbc, boundary_correction_cycle d hdc, Function.iterate_succ_apply']
+    change c - d + (d - subdivision j d) = c - subdivision j d
+    abel
+
+theorem iterate_representative {j : ℕ} {X : Set E} (N : ℕ) (c : Chain j E)
+    (hx : ChainIn X c) (hc : IsCycle c) :
+    ChainIn X (((subdivision j)^[N]) c) ∧ IsCycle (((subdivision j)^[N]) c) ∧
+      ∃ b : Chain (j+1) E, ChainIn X b ∧ boundary j b = c - ((subdivision j)^[N]) c :=
+  ⟨iterate_inside N c hx, iterate_cycle N c hc, iterate_filling N c hx hc⟩
+
+end W863RegisteredSubdivision
+
+open OMA.S_wp_hodge_conjecture Set
+open W863SupportClasses W863RegisteredSubdivision W863SmallChains
+open W863PrismCoordinates W863SmallRepresentatives W863VertexRounding
+
+theorem net {A : Type} [MetricSpace A] {Y : Set A} (hc : IsCompact Y)
+    (hn : Y.Nonempty) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (S : Set A), S.Finite ∧ ∃ Q : A → S, ∀ x ∈ Y, dist (Q x).val x < δ / 2 := by
+  classical
+  obtain ⟨S,_,fin,cov⟩ := hc.finite_cover_balls (half_pos hδ)
+  have near (x : A) (hx : x ∈ Y) : ∃ y : S, dist y.val x < δ / 2 := by
+    obtain ⟨y,hy,h⟩ := mem_iUnion₂.mp (cov hx)
+    exact ⟨⟨y,hy⟩,by rw [dist_comm]; exact h⟩
+  obtain ⟨x,hx⟩ := hn
+  refine ⟨S,fin,fun t => if h : t ∈ Y then (near t h).choose else (near x hx).choose,?_⟩
+  intro t ht
+  simp only [dif_pos ht]
+  exact (near t ht).choose_spec
+
+
+variable {n d j : ℕ} {X : Set (HSpace n)}
+
+/-- The finite family is chosen once, before the cycle. Only the number of
+subdivisions and the filling are allowed to depend on the particular input. -/
+theorem fixed_templates (hX : SmoothProj n d X) (j : ℕ) :
+    ∃ T : Finset (Simplex j (HSpace n)), ∀ a : Chain j (HSpace n), ChainIn X a →
+    IsCycle a → ∃ q : Chain j (HSpace n), q.support ⊆ T ∧ ChainIn X q ∧ IsCycle q ∧
+      ∃ b : Chain (j+1) (HSpace n), ChainIn X b ∧ boundary j b = a - q := by
+  classical
+  obtain ⟨r,hr,fixed,δ,hδ,tube⟩ := uniform_tube hX
+  let R : C(HSpace n,HSpace n) := ⟨r,hr.continuous⟩
+  obtain ⟨S,hs,Q,near⟩ := net (W863ProjectiveCompact.smoothProj_compact hX) hX.2.1.1 hδ
+  let := hs.fintype
+  let c : S → HSpace n := Subtype.val
+  refine ⟨templates j c R,?_⟩
+  intro a hx hz
+  obtain ⟨m,hm⟩ := eventually_diameter a (half_pos hδ)
+  let u := ((subdivision j)^[m]) a
+  obtain ⟨hu,hz',b,hb,eb⟩ := iterate_representative m a hx hz
+  obtain ⟨hq,hqz,p,hp,ep⟩ := rounded_filling c Q R fixed near tube u hu hz' (hm m le_rfl)
+  refine ⟨rounded c Q R j u,?_,hq,hqz,b+p,?_,?_⟩
+  · intro t ht
+    obtain ⟨s,_,rfl⟩ := rounded_preimage c Q R u t ht
+    exact mem_templates c Q R s
+  · exact (mem_supportedChains X _).mp ((supportedChains (j+1) X).add_mem
+      ((mem_supportedChains X _).mpr hb) ((mem_supportedChains X _).mpr hp))
+  · rw [map_add,eb,ep]
+    change a - u + (u - rounded c Q R j u) = a - rounded c Q R j u
+    abel
+
+/-- A linear map on chains only needs to be checked on the unit atoms
+in the support, even if the support is empty. -/
+theorem on_atoms {V : Type} [AddCommGroup V] [Module ℚ V]
+    (L : Chain j (HSpace n) →ₗ[ℚ] V) (D : Submodule ℚ V) (a : Chain j (HSpace n))
+    (ha : ∀ s ∈ a.support, L (Finsupp.single s 1) ∈ D) : L a ∈ D := by
+  classical
+  rw [W863PrismSupport.sum_on_support L a]
+  apply D.sum_mem
+  intro s hs
+  simpa only [← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] using
+    D.smul_mem (a s) (ha s hs)
+
+/-- This holds in any degree, without smoothness of the generators
+or any small-support assumption on the relations. -/
+theorem finite_image (hX : SmoothProj n d X)
+    (A : Set (Chain j (HSpace n))) (B : Submodule ℚ (Chain j (HSpace n)))
+    (cycles : ∀ a ∈ A, ChainIn X a ∧ IsCycle a)
+    (kill : ∀ s : Simplex (j+1) (HSpace n), (∀ t, s t ∈ X) →
+      boundary j (Finsupp.single s 1) ∈ B) :
+    Module.Finite ℚ (LinearMap.range (B.mkQ.comp (Submodule.span ℚ A).subtype)) := by
+  classical
+  obtain ⟨T,fixed⟩ := fixed_templates hX j
+  let atom := fun s : ↥T => B.mkQ (Finsupp.single s.val 1)
+  let D := Submodule.span ℚ (Set.range atom)
+  let : Module.Finite ℚ D := Module.Finite.span_of_finite ℚ (Set.finite_range atom)
+  have contained : Submodule.span ℚ A ≤ D.comap B.mkQ := by
+    apply Submodule.span_le.mpr
+    intro a ha
+    obtain ⟨hx,hz⟩ := cycles a ha
+    obtain ⟨q,hq,_,_,b,hb,eb⟩ := fixed a hx hz
+    have diff : a - q ∈ B := by
+      rw [← eb]
+      exact on_atoms (boundary j) B b fun s hs => kill s (hb s (Finsupp.mem_support_iff.mp hs))
+    have same : B.mkQ a = B.mkQ q := (Submodule.Quotient.eq B).mpr diff
+    change B.mkQ a ∈ D
+    rw [same]
+    exact on_atoms B.mkQ D q fun s hs =>
+      Submodule.subset_span (s := Set.range atom) ⟨⟨s,hq hs⟩,rfl⟩
+  have le : LinearMap.range (B.mkQ.comp (Submodule.span ℚ A).subtype) ≤ D := by
+    rintro _ ⟨x,rfl⟩
+    exact contained x.property
+  exact Module.Finite.of_injective (Submodule.inclusion le) (Submodule.inclusion_injective le)
+
+end FiniteCycleTemplates
+
+theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R1.H1 := by
+  intro n d X hX k _
+  refine FiniteCycleTemplates.finite_image hX _ _ ?_ ?_
+  · intro a ha
+    exact ⟨ha.1,ha.2.2⟩
+  · intro s hs
+    exact Submodule.subset_span (Or.inr ⟨s,hs,rfl⟩)

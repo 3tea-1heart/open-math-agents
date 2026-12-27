@@ -1,3314 +1,2179 @@
 import OMAReductions.R_wp_hodge_conjecture_R2_H3_R3
-import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Analysis.Convex.Topology
-import Mathlib.Analysis.Convex.Combination
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dimension.LinearMap
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.FinCases
-import Mathlib.Topology.Algebra.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Algebra.Polynomial.EraseLead
-import Mathlib.Tactic.Positivity
-import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Degree.Domain
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Analysis.Polynomial.Basic
+import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import Mathlib.Algebra.Polynomial.Bivariate
+import Mathlib.Analysis.Calculus.LagrangeMultipliers
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Topology.Order.LocalExtr
+import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Order.LeftRightNhds
-import Mathlib.Analysis.Real.Cardinality
-import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.RingTheory.Smooth.Field
+import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Data.Real.Basic
+import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.Algebra.CharP.IntermediateField
+import Mathlib.Order.Filter.FilterProduct
+import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Algebra.MvPolynomial.PDeriv
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Algebra.MvPolynomial.Rename
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.Cauchy
 import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Topology.MetricSpace.ProperSpace.Real
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
-import Mathlib.Topology.MetricSpace.ProperSpace
-import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.Star.BigOperators
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.LinearAlgebra.Finsupp.Supported
-import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.MeasureTheory.Function.Jacobian
-import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Tactic
--- Adapted from @jangsa #372469 and @William7743 #326724, Apache 2.0.
--- Omitted the tuple comparison. Use the R2 branch for chain and projector identities.
-/-
-The affine simplex and cone calculations adapt @scipher888's PR 366223
-(OMA file proofs/wp-hodge-conjecture.R3.H2.R1.H1.lean at
-0d90fb4afeb5904c05970d6fd7ed4fbe1d143c91, Apache 2.0).
-The parent reduction, @William7743's PR 326724, supplies projective
-compactness, equivariance and chain identities. The variation argument
-is inspired by K. Kurdyka, On gradients of functions definable in
-o-minimal structures, Ann. Inst. Fourier 48 (1998), Thm. 1,
-https://doi.org/10.5802/aif.1638.
--/
-
-/-! The affine simplex and cone calculation adapt @scipher888's
-subdivision source, PR 366223, Apache 2.0. -/
-namespace OMA.PairHodge
-open OMA.S_wp_hodge_conjecture
-noncomputable section
-
-def pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) : Chain k A →ₗ[ℚ] Chain k B :=
-  Finsupp.linearCombination ℚ (fun s : Simplex k A => Finsupp.single (f.comp s) (1 : ℚ))
-
-lemma pushChain_single {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) (s : Simplex k A) (q : ℚ) :
-    pushChain f (Finsupp.single s q) = Finsupp.single (f.comp s) q := by
-  simp [pushChain]
-
-lemma boundary_single {k : ℕ} {E : Type*} [TopologicalSpace E]
-    (s : Simplex (k + 1) E) (q : ℚ) :
-    boundary k (Finsupp.single s q) =
-      q • ∑ i : Fin (k + 2), Finsupp.single (simplexFace s i) ((-1 : ℚ) ^ i.val) := by
-  simp [boundary]
-
-lemma boundary_pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (f : C(A, B)) (c : Chain (k + 1) A) :
-    boundary k (pushChain f c) = pushChain f (boundary k c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single s q =>
-    rw [pushChain_single, boundary_single, boundary_single, map_smul, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [pushChain_single]
-    rfl
-
-lemma chainIn_zero {k : ℕ} {E : Type*} [TopologicalSpace E] (X : Set E) :
-    ChainIn X (0 : Chain k E) := by
-  intro s hs; exact absurd rfl hs
-
-lemma chainIn_add {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c₁ c₂ : Chain k E} (h₁ : ChainIn X c₁) (h₂ : ChainIn X c₂) :
-    ChainIn X (c₁ + c₂) := by
-  intro s hs t
-  have : c₁ s ≠ 0 ∨ c₂ s ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hs (by simp [h.1, h.2])
-  rcases this with h | h
-  · exact h₁ s h t
-  · exact h₂ s h t
-
-lemma chainIn_smul {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    {c : Chain k E} (q : ℚ) (hc : ChainIn X c) :
-    ChainIn X (q • c) := by
-  intro s hs t
-  have : c s ≠ 0 := by
-    intro h0; exact hs (by simp [h0])
-  exact hc s this t
-
-lemma chainIn_sum {k : ℕ} {E ι : Type*} [TopologicalSpace E] {X : Set E}
-    (S : Finset ι) (f : ι → Chain k E) (hf : ∀ i ∈ S, ChainIn X (f i)) :
-    ChainIn X (∑ i ∈ S, f i) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simpa using chainIn_zero X
-  | @insert a s has ih =>
-    rw [Finset.sum_insert has]
-    exact chainIn_add (hf a (Finset.mem_insert_self a s))
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
-
-lemma chainIn_single {k : ℕ} {E : Type*} [TopologicalSpace E] {X : Set E}
-    (s : Simplex k E) (q : ℚ) (hs : ∀ t, s t ∈ X) :
-    ChainIn X (Finsupp.single s q) := by
-  intro σ hσ t
-  by_cases hEq : σ = s
-  · subst hEq; exact hs t
-  · exact absurd (Finsupp.single_eq_of_ne hEq) hσ
-
-lemma chainIn_pushChain {k : ℕ} {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    {X : Set A} {Y : Set B} {f : C(A, B)} (hf : ∀ x ∈ X, f x ∈ Y)
-    {c : Chain k A} (hc : ChainIn X c) :
-    ChainIn Y (pushChain f c) := by
-  have hsum : pushChain f c = ∑ s ∈ c.support, Finsupp.single (f.comp s) (c s) := by
-    rw [pushChain, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    simp
-  rw [hsum]
-  refine chainIn_sum c.support _ fun s hs => ?_
-  have hs0 : c s ≠ 0 := Finsupp.mem_support_iff.mp hs
-  exact chainIn_single (f.comp s) (c s) fun t => hf (s t) (hc s hs0 t)
-
-lemma chainIn_univ {k : ℕ} {A : Type*} [TopologicalSpace A] (c : Chain k A) :
-    ChainIn Set.univ c := fun _ _ _ => trivial
-
-/-! ### Affine simplices and affine chains inside `BarySimplex m` -/
-
-def stdVert (m : ℕ) (j : Fin (m + 1)) : BarySimplex m :=
-  ⟨fun r => if r = j then (1 : ℝ) else 0, by
-    refine ⟨fun r => by dsimp only; split_ifs <;> norm_num, ?_⟩
-    simp⟩
-
-def affSimplex {k m : ℕ} (v : Fin (k + 1) → BarySimplex m) :
-    Simplex k (BarySimplex m) where
-  toFun t :=
-    ⟨fun r => ∑ i : Fin (k + 1), t.val i * (v i).val r, by
-      refine ⟨fun r => Finset.sum_nonneg fun i _ => mul_nonneg (t.property.1 i) ((v i).property.1 r), ?_⟩
-      calc (∑ r : Fin (m + 1), ∑ i : Fin (k + 1), t.val i * (v i).val r)
-          = ∑ i : Fin (k + 1), ∑ r : Fin (m + 1), t.val i * (v i).val r := Finset.sum_comm
-        _ = ∑ i : Fin (k + 1), t.val i * ∑ r : Fin (m + 1), (v i).val r :=
-            Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
-        _ = ∑ i : Fin (k + 1), t.val i := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [(v i).property.2, mul_one]
-        _ = 1 := t.property.2⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    refine continuous_pi fun r => ?_
-    refine continuous_finsetSum Finset.univ fun i _ => ?_
-    exact ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
-
-lemma affSimplex_apply {k m : ℕ} (v : Fin (k + 1) → BarySimplex m)
-    (t : BarySimplex k) (r : Fin (m + 1)) :
-    (affSimplex v t).val r = ∑ i : Fin (k + 1), t.val i * (v i).val r := rfl
-
-lemma affSimplex_stdVert_apply {k m : ℕ} (v : Fin (k + 1) → BarySimplex m)
-    (a : Fin (k + 1)) : affSimplex v (stdVert k a) = v a := by
-  ext r
-  change ∑ i : Fin (k + 1), (if i = a then (1 : ℝ) else 0) * (v i).val r = (v a).val r
-  simp
-
-lemma affSimplex_stdVert (m : ℕ) :
-    affSimplex (stdVert m) = ContinuousMap.id (BarySimplex m) := by
-  ext t r
-  change ∑ i : Fin (m + 1), t.val i * (if r = i then (1 : ℝ) else 0) = t.val r
-  simp
-
-lemma affSimplex_comp {k l m : ℕ}
-    (v : Fin (l + 1) → BarySimplex m) (w : Fin (k + 1) → BarySimplex l) :
-    (affSimplex v).comp (affSimplex w) = affSimplex (fun i => affSimplex v (w i)) := by
-  ext t r
-  change (∑ j : Fin (l + 1), (∑ i : Fin (k + 1), t.val i * (w i).val j) * (v j).val r) =
-    ∑ i : Fin (k + 1), t.val i * ∑ j : Fin (l + 1), (w i).val j * (v j).val r
-  calc (∑ j : Fin (l + 1), (∑ i : Fin (k + 1), t.val i * (w i).val j) * (v j).val r)
-      = ∑ j : Fin (l + 1), ∑ i : Fin (k + 1), t.val i * (w i).val j * (v j).val r :=
-        Finset.sum_congr rfl fun j _ => Finset.sum_mul _ _ _
-    _ = ∑ i : Fin (k + 1), ∑ j : Fin (l + 1), t.val i * ((w i).val j * (v j).val r) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_assoc _ _ _
-    _ = ∑ i : Fin (k + 1), t.val i * ∑ j : Fin (l + 1), (w i).val j * (v j).val r :=
-        Finset.sum_congr rfl fun i _ => (Finset.mul_sum _ _ _).symm
-
-lemma stdSimplex_map_eq_affSimplex {k : ℕ} (i : Fin (k + 2)) :
-    (⟨_root_.stdSimplex.map i.succAbove, _root_.stdSimplex.continuous_map i.succAbove⟩ :
-      Simplex k (BarySimplex (k + 1))) =
-    affSimplex (stdVert (k + 1) ∘ i.succAbove) := by
-  ext t r
-  change (Finsupp.mapDomain i.succAbove (Finsupp.equivFunOnFinite.symm t.val)) r =
-    ∑ a : Fin (k + 1), t.val a * if r = i.succAbove a then (1 : ℝ) else 0
-  by_cases hr : ∃ a : Fin (k + 1), i.succAbove a = r
-  · rcases hr with ⟨a₀, rfl⟩
-    rw [Finsupp.mapDomain_apply (Fin.succAbove_right_injective)]
-    change t.val a₀ = ∑ a : Fin (k + 1), t.val a * if i.succAbove a₀ = i.succAbove a then (1 : ℝ) else 0
-    have hsum : (∑ a : Fin (k + 1), t.val a * if i.succAbove a₀ = i.succAbove a then (1 : ℝ) else 0) =
-        ∑ a : Fin (k + 1), if a = a₀ then t.val a else 0 := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      by_cases h : a = a₀
-      · subst h; simp
-      · have hne : i.succAbove a₀ ≠ i.succAbove a := fun heq =>
-          h (Fin.succAbove_right_injective heq).symm
-        simp [h, hne]
-    rw [hsum]; simp
-  · rw [Finsupp.mapDomain_of_notMem_range _ _ hr]
-    symm
-    refine Finset.sum_eq_zero fun a _ => ?_
-    have hne : r ≠ i.succAbove a := fun h => hr ⟨a, h.symm⟩
-    simp [hne]
-
-lemma simplexFace_affSimplex {k m : ℕ}
-    (v : Fin (k + 2) → BarySimplex m) (i : Fin (k + 2)) :
-    simplexFace (affSimplex v) i = affSimplex (v ∘ i.succAbove) := by
-  unfold simplexFace
-  rw [stdSimplex_map_eq_affSimplex, affSimplex_comp]
-  congr 1
-  funext a
-  exact affSimplex_stdVert_apply v (i.succAbove a)
-
-lemma succAbove_comp_swap {k : ℕ} {i : Fin (k + 3)} {r : Fin (k + 2)}
-    (hir : i.val ≤ r.val) :
-    r.succ.succAbove ∘ (⟨i.val, by omega⟩ : Fin (k + 2)).succAbove =
-      i.succAbove ∘ r.succAbove := by
-  funext x
-  simp only [Function.comp_apply, Fin.succAbove]
-  ext
-  split_ifs with h1 h2 h3 h4 h5 h6 h7 <;> simp_all [Fin.lt_def, Fin.castSucc] <;> omega
-
-lemma double_face_cancel {k : ℕ} {α : Type*} {M : Type*} [AddCommGroup M] [Module ℚ M]
-    (g : (Fin (k + 1) → α) → M) (v : Fin (k + 3) → α) :
-    (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) •
-      ∑ r : Fin (k + 2), ((-1 : ℚ) ^ r.val) • g (v ∘ i.succAbove ∘ r.succAbove)) = 0 := by
-  classical
-  have hprod : (∑ i : Fin (k + 3), ((-1 : ℚ) ^ i.val) •
-      ∑ r : Fin (k + 2), ((-1 : ℚ) ^ r.val) • g (v ∘ i.succAbove ∘ r.succAbove)) =
-      ∑ p : Fin (k + 3) × Fin (k + 2),
-        ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove) := by
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [smul_smul, ← pow_add]
-  rw [hprod]
-  let P := Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => p.1.val ≤ p.2.val)
-  let Q_ := Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) => ¬ p.1.val ≤ p.2.val)
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p : Fin (k + 3) × Fin (k + 2) => p.1.val ≤ p.2.val)]
-  change (∑ p ∈ P, _) + (∑ p ∈ Q_, _) = 0
-  suffices hneg : (∑ p ∈ Q_, ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) =
-      -(∑ p ∈ P, ((-1 : ℚ) ^ (p.1.val + p.2.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) by
-    rw [hneg, add_neg_cancel]
-  rw [← Finset.sum_neg_distrib]
-  symm
-  refine Finset.sum_bij (fun p hp => (p.2.succ, (⟨p.1.val, by
-    have hle := (Finset.mem_filter.mp hp).2; omega⟩ : Fin (k + 2)))) ?_ ?_ ?_ ?_
-  · intro p hp
-    simp only [P, Q_, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    dsimp; omega
-  · intro p₁ hp₁ p₂ hp₂ heq
-    have h1 := congrArg Prod.fst heq
-    have h2 := congrArg (fun x => x.2.val) heq
-    dsimp at h1 h2
-    exact Prod.ext (Fin.ext h2) (Fin.succ_inj.mp h1)
-  · intro q hq
-    simp only [Q_, Finset.mem_filter, Finset.mem_univ, true_and] at hq
-    have hgt : q.2.val < q.1.val := not_le.mp hq
-    let p : Fin (k + 3) × Fin (k + 2) :=
-      (⟨q.2.val, by omega⟩, ⟨q.1.val - 1, by omega⟩)
-    refine ⟨p, ?_, ?_⟩
-    · simp only [P, Finset.mem_filter, Finset.mem_univ, true_and, p]; omega
-    · apply Prod.ext
-      · apply Fin.ext; dsimp [p]; omega
-      · apply Fin.ext; dsimp [p]
-  · intro p hp
-    have hle : p.1.val ≤ p.2.val := (Finset.mem_filter.mp hp).2
-    have hcomp : p.2.succ.succAbove ∘ (⟨p.1.val, by omega⟩ : Fin (k + 2)).succAbove =
-        p.1.succAbove ∘ p.2.succAbove := succAbove_comp_swap hle
-    have hfun : v ∘ p.2.succ.succAbove ∘ (⟨p.1.val, by omega⟩ : Fin (k + 2)).succAbove =
-        v ∘ p.1.succAbove ∘ p.2.succAbove := by
-      funext x; exact congrArg v (congrFun hcomp x)
-    rw [hfun]
-    have hpow : (-1 : ℚ) ^ (p.2.succ.val + p.1.val) = -((-1 : ℚ) ^ (p.1.val + p.2.val)) := by
-      rw [Fin.val_succ, show p.2.val + 1 + p.1.val = (p.1.val + p.2.val) + 1 by omega,
-        pow_succ, mul_neg_one]
-    change -((-1 : ℚ) ^ (p.1.val + p.2.val) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)) =
-      ((-1 : ℚ) ^ (p.2.succ.val + p.1.val)) • g (v ∘ p.1.succAbove ∘ p.2.succAbove)
-    rw [hpow, neg_smul]
-
-end
-end OMA.PairHodge
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
-# Prisms on ordered tuples
+# Vanishing on cycles in a neighbourhood of a projective support
 
-The cone and augmentation here generalize the cone calculation in
-@scipher888's subdivision proof (Apache 2.0, PR 366223). The two ends of
-a prism are distinguished by a Boolean label. The recursive filling of
-the two ends and the prisms on the faces uses formal tuples throughout.
+Step wp-hodge-conjecture.R2.H3.R3.H3. Credit: @William7743. Original statement by @Hennyrick.
+
+The two registered hypotheses wp-hodge-conjecture.R1.H3.R1.H1.R1.H3
+and wp-hodge-conjecture.R2.H3.R3.H3 are identical. The same proof is
+used independently on the two branches.
+
+The key point is to retract an open neighbourhood even when the
+projective support is singular. This proof first derives a real polynomial
+gradient inequality. It uses it to control a continuous iteration and then
+writes the projective locus in real polynomial coordinates. Finally the
+chain argument uses a local homotopy with its entire prism inside X.
+The same open neighbourhood in projective_near works in every degree
+and the ambient set can itself be singular.
+
+The compactness and cone calculations adapt the following proofs.
+https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean
+https://github.com/William7743/open-math-agents/blob/013063e58e9bf4e17e662a02f3453ebe5f044e76/proofs/wp-hodge-conjecture.R3.H2.R1.H2.lean
+The square-zero lift adapts
+https://github.com/William7743/open-math-agents/blob/76a27a3fd1b934b4a3dabf73f756a68946ffb3df/proofs/wp-hodge-conjecture.R2.H3.R1.H1.R1.H2.lean
 -/
-noncomputable section
-namespace HodgePair.Prism
-open OMA.S_wp_hodge_conjecture
-open scoped BigOperators
 
-variable {A B : Type*}
-
-abbrev TupleChain (k : ℕ) (A : Type*) := (Fin (k + 1) → A) →₀ ℚ
-
-def bd (k : ℕ) (A : Type*) : TupleChain (k + 1) A →ₗ[ℚ] TupleChain k A :=
-  Finsupp.linearCombination ℚ (fun v =>
-    ∑ i : Fin (k + 2), Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val))
-
-lemma bd_single {k : ℕ} (v : Fin (k + 2) → A) (q : ℚ) :
-    bd k A (Finsupp.single v q) =
-      q • ∑ i : Fin (k + 2), Finsupp.single (v ∘ i.succAbove) ((-1 : ℚ) ^ i.val) := by
-  simp [bd]
-
-def cone {k : ℕ} (p : A) : TupleChain k A →ₗ[ℚ] TupleChain (k + 1) A :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (Fin.cons p v) (1 : ℚ))
-
-lemma cone_single {k : ℕ} (p : A)
-    (v : Fin (k + 1) → A) (q : ℚ) :
-    cone p (Finsupp.single v q) = Finsupp.single (Fin.cons p v) q := by
-  simp [cone]
-
-def aug : TupleChain 0 A →ₗ[ℚ] ℚ :=
-  Finsupp.linearCombination ℚ (fun _ => (1 : ℚ))
-
-lemma aug_single (v : Fin 1 → A) (q : ℚ) :
-    aug (Finsupp.single v q) = q := by
-  simp [aug]
-
-lemma bd_cone_zero (p : A) (c : TupleChain 0 A) :
-    bd 0 A (cone p c) = c - aug c • Finsupp.single (fun _ => p) (1 : ℚ) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy, add_smul]
-    abel
-  | single v q =>
-    rw [cone_single, bd_single, aug_single, Fin.sum_univ_two]
-    have h0 : Fin.cons p v ∘ (0 : Fin 2).succAbove = v := by
-      funext a; fin_cases a; rfl
-    have h1 : Fin.cons p v ∘ (1 : Fin 2).succAbove = fun _ => p := by
-      funext a; fin_cases a; rfl
-    rw [h0, h1]
-    simp only [Fin.val_zero, pow_zero, Fin.val_one, pow_one, smul_add, Finsupp.smul_single,
-      sub_eq_add_neg]
-    simp
-
-lemma bd_cone_succ {k : ℕ} (p : A) (c : TupleChain (k + 1) A) :
-    bd (k + 1) A (cone p c) = c - cone p (bd k A c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | single v q =>
-    rw [cone_single, bd_single, bd_single, Fin.sum_univ_succ]
-    have h0 : Fin.cons p v ∘ (0 : Fin (k + 3)).succAbove = v := by
-      funext a; simp
-    have hsucc : ∀ i : Fin (k + 2),
-        Fin.cons p v ∘ i.succ.succAbove = Fin.cons p (v ∘ i.succAbove) := by
-      intro i
-      funext a
-      cases a using Fin.cases with
-      | zero => simp [Fin.succAbove]
-      | succ b =>
-        simp only [Function.comp_apply, Fin.cons_succ]
-        have hidx : i.succ.succAbove b.succ = (i.succAbove b).succ := by
-          ext
-          simp only [Fin.succAbove]
-          split_ifs with h1 h2 h2 <;> (simp_all [Fin.lt_def, Fin.castSucc]; try omega)
-        rw [hidx, Fin.cons_succ]
-    rw [h0, Fin.val_zero, pow_zero, smul_add, Finsupp.smul_single, smul_eq_mul, mul_one,
-      map_smul, map_sum, sub_eq_add_neg, ← smul_neg]
-    congr 1
-    rw [← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hsucc i, cone_single, Fin.val_succ, pow_succ, mul_neg_one, ← Finsupp.single_neg]
-
-def send {k : ℕ} (f : A → B) :
-    TupleChain k A →ₗ[ℚ] TupleChain k B :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (f ∘ v) (1 : ℚ))
-
-lemma send_single {k : ℕ} (f : A → B)
-    (v : Fin (k + 1) → A) (q : ℚ) :
-    send f (Finsupp.single v q) = Finsupp.single (f ∘ v) q := by
-  simp [send]
-
-lemma send_cone {k : ℕ} (f : A → B)
-    (p : A) (c : TupleChain k A) :
-    send f (cone p c) = cone (f p) (send f c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single w q =>
-    rw [cone_single, send_single, send_single, cone_single]
-    congr 1
-    funext a
-    cases a using Fin.cases <;> simp
-
-def cap {k : ℕ} (v : Fin (k+1) → A) (b : Bool) : TupleChain k (A × Bool) :=
-  Finsupp.single (fun i => (v i,b)) 1
-
-lemma bd_cap {k : ℕ} (v : Fin (k+2) → A) (b : Bool) :
-    bd k (A × Bool) (cap v b) =
-      ∑ i : Fin (k+2), ((-1 : ℚ)^i.val) • cap (v ∘ i.succAbove) b := by
-  simp [cap, bd_single, Function.comp_def]
-
-def prism : (k : ℕ) → (Fin (k+1) → A) → TupleChain (k+1) (A × Bool)
-  | 0, v => cone (v 0,false) (cap v false - cap v true)
-  | k+1, v => cone (v 0,false) (cap v false - cap v true -
-      ∑ i : Fin (k+2), ((-1 : ℚ)^i.val) • prism k (v ∘ i.succAbove))
-
-lemma send_cap {k : ℕ} (f : A → B) (v : Fin (k+1) → A) (b : Bool) :
-    send (Prod.map f id) (cap v b) = cap (f ∘ v) b := by
-  rw [cap,send_single]
-  rfl
-
-lemma send_prism (f : A → B) :
-    ∀ (k : ℕ) (v : Fin (k+1) → A),
-      send (Prod.map f id) (prism k v) = prism k (f ∘ v)
-  | 0, v => by
-    rw [prism,prism,send_cone,map_sub,send_cap,send_cap]
-    rfl
-  | k+1, v => by
-    rw [prism,prism,send_cone,map_sub,map_sub (send _),send_cap,send_cap,map_sum]
-    simp_rw [map_smul, send_prism f k]
-    rfl
-
-lemma bd_prism_zero (v : Fin 1 → A) :
-    bd 0 _ (prism 0 v) = cap v false - cap v true := by
-  rw [prism,bd_cone_zero]
-  simp [map_sub,cap,aug_single]
-
-lemma bd_prism :
-    ∀ (k : ℕ) (v : Fin (k+2) → A), bd (k+1) _ (prism (k+1) v) =
-      cap v false - cap v true -
-        ∑ i : Fin (k+2), ((-1 : ℚ)^i.val) • prism k (v ∘ i.succAbove)
-  | 0, v => by
-    rw [prism,bd_cone_succ,map_sub,map_sub (bd _ _),bd_cap,bd_cap,map_sum]
-    simp_rw [map_smul,bd_prism_zero,smul_sub]
-    rw [Finset.sum_sub_distrib,sub_self,map_zero,sub_zero]
-  | k+1,v => by
-    rw [prism,bd_cone_succ,map_sub,map_sub (bd _ _),bd_cap,bd_cap,map_sum]
-    simp_rw [map_smul,bd_prism k, smul_sub,Function.comp_assoc]
-    rw [Finset.sum_sub_distrib,Finset.sum_sub_distrib,
-      OMA.PairHodge.double_face_cancel (prism k) v,sub_zero,sub_self,map_zero,sub_zero]
-
-end HodgePair.Prism
-end
-
-/-! Affine interpolation and the geometric prism. An arbitrary assignment
-of new vertices is allowed. No continuity of that assignment is used. -/
-noncomputable section
-namespace HodgePair.Prism
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-open scoped BigOperators
-
-variable {p q n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-def blend (v : Fin (q+1) → E) : Simplex q E where
-  toFun t := ∑ i, t.val i • v i
-  continuous_toFun := by
-    exact continuous_finsetSum Finset.univ (fun i _ =>
-      ((continuous_apply i).comp continuous_subtype_val).smul continuous_const)
-
-lemma blend_vertex (v : Fin (q+1) → E) (j : Fin (q+1)) :
-    blend v (stdVert q j) = v j := by
-  change (∑ i : Fin (q+1), (if i = j then (1:ℝ) else 0) • v i) = v j
-  simp
-
-lemma blend_mem {U : Set E} (hU : Convex ℝ U) {v : Fin (q+1) → E}
-    (hv : ∀ i, v i ∈ U) (t : BarySimplex q) :
-    blend v t ∈ U :=
-  hU.sum_mem (fun i _ => t.property.1 i) t.property.2 (fun i _ => hv i)
-
-lemma blend_comp (v : Fin (q+1) → E) (w : Fin (p+1) → BarySimplex q) :
-    (blend v).comp (affSimplex w) = blend (fun i => blend v (w i)) := by
-  apply ContinuousMap.ext
-  intro t
-  change (∑ j, (∑ i, t.val i * (w i).val j) • v j) =
-    ∑ i, t.val i • ∑ j, (w i).val j • v j
-  simp_rw [Finset.sum_smul,Finset.smul_sum,mul_smul]
-  exact Finset.sum_comm
-
-lemma blend_face (v : Fin (q+2) → E) (i : Fin (q+2)) :
-    simplexFace (blend v) i = blend (v ∘ i.succAbove) := by
-  rw [simplexFace, stdSimplex_map_eq_affSimplex,blend_comp]
-  simp only [Function.comp_apply,blend_vertex,Function.comp_def]
-
-def vertices (s : Simplex q E) (j : Fin (q+1)) := s (stdVert q j)
-
-omit [NormedSpace ℝ E] in
-lemma vertices_face (s : Simplex (q+1) E) (i : Fin (q+2)) :
-    vertices (simplexFace s i) = vertices s ∘ i.succAbove := by
-  funext j
-  rw [vertices,simplexFace,stdSimplex_map_eq_affSimplex,ContinuousMap.comp_apply,
-    affSimplex_stdVert_apply]
-  rfl
-
-def straight (a : E → E) (s : Simplex q E) := blend (a ∘ vertices s)
-
-lemma straight_face (a : E → E) (s : Simplex (q+1) E) (i : Fin (q+2)) :
-    simplexFace (straight a s) i = straight a (simplexFace s i) := by
-  rw [straight,straight,blend_face,vertices_face]
-  rfl
-
-abbrev Color (q : ℕ) := Fin (q+1) × Bool
-
-def floorMap (v : Fin (p+1) → Color q) :=
-  affSimplex (fun i => stdVert q (v i).1)
-
-def height (v : Fin (p+1) → Color q) :=
-  blend (fun i => if (v i).2 then (1:ℝ) else 0)
-
-lemma height_bounds (v : Fin (p+1) → Color q) (x : BarySimplex p) :
-    height v x ∈ Set.Icc (0:ℝ) 1 := by
-  apply blend_mem (convex_Icc (0:ℝ) 1) _ x
-  intro i
-  split <;> simp
-
-def interpolate (s u : Simplex q E) (v : Fin (p+1) → Color q) :
-    Simplex p E where
-  toFun x := (1 - height v x) • s (floorMap v x) + height v x • u (floorMap v x)
-  continuous_toFun := by
-    exact ((continuous_const.sub (height v).continuous).smul
-      (s.continuous.comp (floorMap v).continuous)).add
-      ((height v).continuous.smul (u.continuous.comp (floorMap v).continuous))
-
-lemma interpolate_mem {U : Set E} (hU : Convex ℝ U) {s u : Simplex q E}
-    (hs : ∀ x, s x ∈ U) (hu : ∀ x, u x ∈ U) (v : Fin (p+1) → Color q)
-    (x : BarySimplex p) : interpolate s u v x ∈ U := by
-  have hh := height_bounds v x
-  exact hU (hs _) (hu _) (sub_nonneg.mpr hh.2) hh.1 (sub_add_cancel _ _)
-
-lemma interpolate_face (s u : Simplex q E) (v : Fin (p+2) → Color q)
-    (i : Fin (p+2)) :
-    simplexFace (interpolate s u v) i = interpolate s u (v ∘ i.succAbove) := by
-  have ht : simplexFace (height v) i = height (v ∘ i.succAbove) := blend_face _ _
-  have hb : simplexFace (floorMap v) i = floorMap (v ∘ i.succAbove) :=
-    simplexFace_affSimplex _ _
-  apply ContinuousMap.ext
-  intro x
-  change (1 - simplexFace (height v) i x) • s (simplexFace (floorMap v) i x) +
-      simplexFace (height v) i x • u (simplexFace (floorMap v) i x) = _
-  rw [ht,hb]
-  rfl
-
-lemma interpolate_send (s u : Simplex (q+1) E) (v : Fin (p+1) → Color q)
-    (i : Fin (q+2)) :
-    interpolate s u (Prod.map i.succAbove id ∘ v) =
-      interpolate (simplexFace s i) (simplexFace u i) v := by
-  have hb : (affSimplex (stdVert (q+1) ∘ i.succAbove)).comp (floorMap v) =
-      floorMap (Prod.map i.succAbove id ∘ v) := by
-    rw [floorMap,affSimplex_comp]
-    simp only [affSimplex_stdVert_apply]
-    rfl
-  apply ContinuousMap.ext
-  intro x
-  rw [simplexFace,simplexFace,stdSimplex_map_eq_affSimplex]
-  change (1 - height v x) • s (floorMap (Prod.map i.succAbove id ∘ v) x) +
-    height v x • u (floorMap (Prod.map i.succAbove id ∘ v) x) = _
-  rw [← hb]
-  rfl
-
-lemma interpolate_end (s u : Simplex q E) (b : Bool) :
-    interpolate s u (fun i => (i,b)) = if b then u else s := by
-  apply ContinuousMap.ext
-  intro x
-  have hf : floorMap (fun i : Fin (q+1) => (i,b)) x = x :=
-    DFunLike.congr_fun (affSimplex_stdVert q) x
-  have hh : height (fun i : Fin (q+1) => (i,b)) x = if b then (1:ℝ) else 0 := by
-    change (∑ i, x.val i • (if b then (1:ℝ) else 0)) = _
-    rw [← Finset.sum_smul,x.property.2,one_smul]
-  change (1 - height (fun i : Fin (q+1) => (i,b)) x) •
-    s (floorMap (fun i : Fin (q+1) => (i,b)) x) +
-    height (fun i : Fin (q+1) => (i,b)) x • u (floorMap (fun i : Fin (q+1) => (i,b)) x) = _
-  rw [hh,hf]
-  cases b <;> simp
-
-end HodgePair.Prism
-end
-
-/-! The geometric interpolation defines a chain homotopy from the identity
-to straightening with any assignment of new vertices. -/
-noncomputable section
-namespace HodgePair.Prism
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-open scoped BigOperators
-
-variable {p q n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-def lin (a : E → E) (q : ℕ) : Chain q E →ₗ[ℚ] Chain q E :=
-  Finsupp.linearCombination ℚ (fun s => Finsupp.single (straight a s) 1)
-
-lemma lin_single (a : E → E) (s : Simplex q E) (x : ℚ) :
-    lin a q (Finsupp.single s x) = Finsupp.single (straight a s) x := by
-  simp [lin]
-
-lemma boundary_lin (a : E → E) (c : Chain (q+1) E) :
-    boundary q (lin a (q+1) c) = lin a q (boundary q c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx,hy]
-  | single s r => simp only [lin_single,boundary_single,map_smul,map_sum,straight_face]
-
-def realize (s u : Simplex q E) (p : ℕ) :
-    TupleChain p (Color q) →ₗ[ℚ] Chain p E :=
-  Finsupp.linearCombination ℚ (fun v => Finsupp.single (interpolate s u v) 1)
-
-lemma realize_single (s u : Simplex q E) (v : Fin (p+1) → Color q) (x : ℚ) :
-    realize s u p (Finsupp.single v x) = Finsupp.single (interpolate s u v) x := by
-  simp [realize]
-
-lemma realize_boundary (s u : Simplex q E) (c : TupleChain (p+1) (Color q)) :
-    boundary p (realize s u (p+1) c) = realize s u p (bd p _ c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx,hy]
-  | single v r =>
-    simp only [realize_single,boundary_single,bd_single,map_smul,map_sum,interpolate_face]
-
-lemma realize_send (s u : Simplex (q+1) E) (c : TupleChain p (Color q)) (i : Fin (q+2)) :
-    realize s u p (send (Prod.map i.succAbove id) c) =
-      realize (simplexFace s i) (simplexFace u i) p c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx,hy]
-  | single v r =>
-    rw [send_single,realize_single,realize_single,interpolate_send]
-
-lemma realize_cap (s u : Simplex q E) (b : Bool) :
-    realize s u q (cap id b) = Finsupp.single (if b then u else s) 1 := by
-  rw [cap,realize_single]
-  exact congrArg (fun y => Finsupp.single y 1) (interpolate_end s u b)
-
-lemma realize_prism_face (s u : Simplex (q+1) E) (i : Fin (q+2)) :
-    realize s u (q+1) (prism q (id ∘ i.succAbove)) =
-      realize (simplexFace s i) (simplexFace u i) (q+1) (prism q id) := by
-  rw [← realize_send]
-  exact congrArg (realize s u (q+1)) (send_prism i.succAbove q id).symm
-
-def track (a : E → E) (q : ℕ) : Chain q E →ₗ[ℚ] Chain (q+1) E :=
-  Finsupp.linearCombination ℚ (fun s => realize s (straight a s) (q+1) (prism q id))
-
-lemma track_single (a : E → E) (s : Simplex q E) (x : ℚ) :
-    track a q (Finsupp.single s x) = x • realize s (straight a s) (q+1) (prism q id) :=
-  Finsupp.linearCombination_single _ _ _
-
-lemma boundary_track_zero (a : E → E) (c : Chain 0 E) :
-    boundary 0 (track a 0 c) = c - lin a 0 c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add,hx,hy]; abel
-  | single s r =>
-    rw [track_single, map_smul, realize_boundary, bd_prism_zero, map_sub,
-      realize_cap,realize_cap,lin_single]
-    simp [smul_sub]
-
-lemma boundary_track_succ (a : E → E) (c : Chain (q+1) E) :
-    boundary (q+1) (track a (q+1) c) = c - lin a (q+1) c - track a q (boundary q c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add,hx,hy]; abel
-  | single s r =>
-    rw [track_single,map_smul,realize_boundary,bd_prism,map_sub,map_sub,
-      realize_cap,realize_cap,map_sum,boundary_single,lin_single,map_smul,map_sum,
-      smul_sub,smul_sub]
-    simp only [Bool.false_eq_true,↓reduceIte,Finsupp.smul_single,smul_eq_mul,mul_one]
-    simp_rw [map_smul,realize_prism_face,straight_face,track_single]
-
-lemma boundary_track (a : E → E) {c : Chain q E} (hz : IsCycle c) :
-    boundary q (track a q c) = c - lin a q c := by
-  cases q with
-  | zero => exact boundary_track_zero a c
-  | succ j =>
-    change boundary j c = 0 at hz
-    rw [boundary_track_succ,hz,map_zero,sub_zero]
-
-lemma lin_cycle (a : E → E) {c : Chain q E} (hz : IsCycle c) :
-    IsCycle (lin a q c) := by
-  cases q with
-  | zero => trivial
-  | succ j =>
-    change boundary j c = 0 at hz
-    change boundary j _ = 0
-    rw [boundary_lin,hz,map_zero]
-
-end HodgePair.Prism
-end
-
-namespace HodgePair
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-noncomputable section
-
-theorem factor_on {A B : Type*} [AddCommGroup A] [Module ℚ A]
-    [AddCommGroup B] [Module ℚ B] (M : Submodule ℚ A)
-    (F : A →ₗ[ℚ] B) (L : A →ₗ[ℚ] ℚ)
-    (h : ∀ x ∈ M, F x = 0 → L x = 0) :
-    ∃ H : B →ₗ[ℚ] ℚ, ∀ x ∈ M, L x = H (F x) := by
-  let f := F.comp M.subtype
-  obtain ⟨g,hg⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
-  let t := (L.comp M.subtype).comp g
-  obtain ⟨H,hH⟩ := t.exists_extend
-  refine ⟨H,?_⟩
-  intro x hx
-  let u : M := ⟨x,hx⟩
-  let v := f.rangeRestrict u
-  have he : f.rangeRestrict (g v) = v := LinearMap.ext_iff.mp hg v
-  have hh : F (g v).val = F x := congrArg Subtype.val he
-  have ha := h (x - (g v).val) (M.sub_mem hx (g v).property) (by rw [map_sub,hh,sub_self])
-  rw [map_sub,sub_eq_zero] at ha
-  exact ha.trans (LinearMap.ext_iff.mp hH v).symm
-
-def bdAny {E : Type} [TopologicalSpace E] (j : ℕ) :
-    Chain j E →ₗ[ℚ] Chain (j-1) E :=
-  Nat.casesOn (motive := fun a => Chain a E →ₗ[ℚ] Chain (a-1) E) j 0 (fun t => boundary t)
-
-lemma cycle_iff_bd {E : Type} [TopologicalSpace E] {j : ℕ} (c : Chain j E) :
-    IsCycle c ↔ bdAny j c = 0 := by
-  cases j with
-  | zero => exact ⟨fun _ => rfl,fun _ => trivial⟩
-  | succ j => rfl
-
-lemma vertex_std {j : ℕ} (i : Fin (j+1)) :
-    stdVert j i = _root_.stdSimplex.vertex i := by
-  ext l
-  simp [stdVert,Pi.single_apply]
-  rfl
-
-end
-end HodgePair
-
-/-! Comparing singular cycles with their images in a neighborhood. -/
-noncomputable section
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-open OMA.R_wp_hodge_conjecture_R2_H3_R3 (on_eq atom_decomp)
-open HodgePair.Prism
-
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {q p : ℕ}
-
-def sweep (a : C(E,E)) (q : ℕ) : Chain q E →ₗ[ℚ] Chain (q+1) E :=
-  Finsupp.linearCombination ℚ (fun s => realize s (a.comp s) (q+1) (prism q id))
-
-lemma sweep_single (a : C(E,E)) (s : Simplex q E) (x : ℚ) :
-    sweep a q (Finsupp.single s x) = x • realize s (a.comp s) (q+1) (prism q id) :=
-  Finsupp.linearCombination_single _ _ _
-
-omit [NormedSpace ℝ E] in
-lemma post_face (a : C(E,E)) (s : Simplex (q+1) E) (i : Fin (q+2)) :
-    simplexFace (a.comp s) i = a.comp (simplexFace s i) := rfl
-
-lemma boundary_sweep_zero (a : C(E,E)) (c : Chain 0 E) :
-    boundary 0 (sweep a 0 c) = c - pushChain a c := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add,hx,hy]; abel
-  | single s r =>
-    rw [sweep_single,map_smul,realize_boundary,bd_prism_zero,map_sub,
-      realize_cap,realize_cap,pushChain_single]
-    simp [smul_sub]
-
-lemma boundary_sweep_succ (a : C(E,E)) (c : Chain (q+1) E) :
-    boundary (q+1) (sweep a (q+1) c) =
-      c - pushChain a c - sweep a q (boundary q c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add,hx,hy]; abel
-  | single s r =>
-    rw [sweep_single,map_smul,realize_boundary,bd_prism,map_sub,map_sub,
-      realize_cap,realize_cap,map_sum,boundary_single,pushChain_single,map_smul,map_sum,
-      smul_sub,smul_sub]
-    simp only [Bool.false_eq_true,↓reduceIte,Finsupp.smul_single,smul_eq_mul,mul_one]
-    simp_rw [map_smul,realize_prism_face,post_face,sweep_single]
-
-lemma boundary_sweep (a : C(E,E)) {c : Chain q E} (hz : IsCycle c) :
-    boundary q (sweep a q c) = c - pushChain a c := by
-  cases q with
-  | zero => exact boundary_sweep_zero a c
-  | succ j =>
-    change boundary j c = 0 at hz
-    rw [boundary_sweep_succ,hz,map_zero,sub_zero]
-
-variable {X Y U V : Set E} {r : ℝ} {a : C(E,E)}
-
-lemma realize_inside {s u : Simplex q E} (c : TupleChain p (Color q))
-    (h : ∀ x, ∀ t ∈ Set.Icc (0:ℝ) 1, (1-t) • s x + t • u x ∈ U) :
-    ChainIn U (realize s u p c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => rw [map_zero]; exact chainIn_zero _
-  | add x y hx hy => rw [map_add]; exact chainIn_add hx hy
-  | single v w =>
-    rw [realize_single]
-    exact chainIn_single _ _ fun t => h (floorMap v t) _ (height_bounds v t)
-
-omit [NormedSpace ℝ E] in
-lemma on_atoms {c : Chain q E} (F : Chain q E →ₗ[ℚ] Chain p E)
-    (h : ∀ s, c s ≠ 0 → ChainIn U (F (Finsupp.single s 1))) :
-    ChainIn U (F c) := by
-  rw [← atom_decomp c,map_sum]
-  apply chainIn_sum
-  intro s hs
-  rw [map_smul]
-  exact chainIn_smul _ (h _ (Finsupp.mem_support_iff.mp hs))
-
-lemma sweep_inside (h : ∀ x ∈ V, ∀ t ∈ Set.Icc (0:ℝ) 1,
-    (1-t) • x + t • a x ∈ U) {c : Chain q E} (hc : ChainIn V c) :
-    ChainIn U (sweep a q c) := by
-  apply on_atoms
-  intro s hs
-  rw [sweep_single,one_smul]
-  exact realize_inside _ fun x => h _ (hc s hs x)
-
-lemma track_inside (ht : Metric.thickening r X ⊆ U)
-    {c : Chain q E} (hc : ChainIn X c) (hf : ∀ s, c s ≠ 0 → ∀ x y, dist (s x) (s y) < r) :
-    ChainIn U (track id q c) := by
-  apply on_atoms
-  intro s hs
-  rw [track_single,one_smul]
-  let o := stdVert q 0
-  have hb := convex_ball (s o) r
-  have hm : ∀ x, s x ∈ Metric.ball (s o) r := fun x => hf s hs x o
-  have hw : ∀ x, straight id s x ∈ Metric.ball (s o) r :=
-    blend_mem hb (fun i => hm (stdVert q i))
-  apply realize_inside
-  intro x t h
-  exact ht (Metric.mem_thickening_iff.mpr ⟨s o,hc s hs o,
-    hb (hm x) (hw x) (sub_nonneg.mpr h.2) h.1 (sub_add_cancel _ _)⟩)
-
-omit [NormedSpace ℝ E] in
-lemma push_fixed (h : ∀ x ∈ X, a x = x) {c : Chain q E} (hc : ChainIn X c) :
-    pushChain a c = c := by
-  apply on_eq _ LinearMap.id c
-  intro s hs
-  rw [pushChain_single,show a.comp s = s from ContinuousMap.ext fun x => h _ (hc s hs x)]
-  rfl
-
-omit [NormedSpace ℝ E] in
-lemma push_cycle (a : C(E,E)) {c : Chain q E} (hz : IsCycle c) :
-    IsCycle (pushChain a c) := by
-  cases q with
-  | zero => trivial
-  | succ j =>
-    change boundary j c = 0 at hz
-    change boundary j _ = 0
-    rw [boundary_pushChain,hz,map_zero]
-
-end HodgePair.Rel
-end
-
-/-! Normalization of a cochain vanishing on cycles. -/
-noncomputable section
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-
-variable {E : Type} [TopologicalSpace E] {q : ℕ} {V : Set E}
-
-lemma bd_sq (c : Chain (q+2) E) : boundary q (boundary (q+1) c) = 0 := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx,hy]
-  | single s r =>
-    let f (u : Fin (q+1) → Fin (q+3)) : Simplex q E :=
-      s.comp ⟨_root_.stdSimplex.map u,_root_.stdSimplex.continuous_map u⟩
-    have hf (i : Fin (q+3)) (j : Fin (q+2)) :
-        simplexFace (simplexFace s i) j = f (i.succAbove ∘ j.succAbove) := by
-      apply ContinuousMap.ext
-      intro t
-      exact congrArg s (_root_.stdSimplex.map_comp_apply j.succAbove i.succAbove t)
-    have hz := double_face_cancel (fun u => Finsupp.single (f u) (1:ℚ)) id
-    rw [boundary_single,map_smul,map_sum]
-    apply smul_eq_zero_of_right
-    simp only [boundary_single,hf]
-    simpa only [Function.id_comp,Finsupp.smul_single,smul_eq_mul,mul_one] using hz
-
-lemma bd_cycle (b : Chain (q+1) E) : IsCycle (boundary q b) := by
-  cases q with
-  | zero => trivial
-  | succ j => exact bd_sq _
-
-def chainsOn (V : Set E) (q : ℕ) : Submodule ℚ (Chain q E) where
-  carrier := {c | ChainIn V c}
-  zero_mem' := chainIn_zero _
-  add_mem' := fun hx hy => chainIn_add hx hy
-  smul_mem' := fun a _ h => chainIn_smul a h
-
-lemma normalize (φ : Chain q E →ₗ[ℚ] ℚ)
-    (h : ∀ c, ChainIn V c → IsCycle c → φ c = 0) :
-    ∃ ψ : Chain q E →ₗ[ℚ] ℚ, (∀ c, ChainIn V c → ψ c = 0) ∧
-      ∀ c, IsCycle c → ψ c = φ c := by
-  obtain ⟨H,hH⟩ := factor_on (chainsOn V q) (bdAny q) φ
-    (fun c hc hz => h c hc ((cycle_iff_bd c).mpr hz))
-  refine ⟨φ - H.comp (bdAny q),?_,?_⟩
-  · exact fun c hc => sub_eq_zero.mpr (hH c hc)
-  · intro c hz
-    rw [LinearMap.sub_apply,LinearMap.comp_apply,(cycle_iff_bd c).mp hz,map_zero,sub_zero]
-
-end HodgePair.Rel
-end
-
-/-! Enlarging a pair without changing the cocycle on cycles. -/
-noncomputable section
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture OMA.PairHodge
-open Prism
-
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-variable {q : ℕ} {X Y U V : Set E}
-
-/-- A global *ambient* map that is a retraction on a neighborhood.
-Its values outside that neighborhood need not belong to the set. -/
-def HasRetraction {F : Type} [TopologicalSpace F] (X : Set F) : Prop :=
-  ∃ (U : Set F) (r : C(F,F)), IsOpen U ∧ X ⊆ U ∧
-    (∀ x ∈ X, r x = x) ∧ ∀ x ∈ U, r x ∈ X
-
-theorem thicken (hX : HasRetraction X) (hY : HasRetraction Y)
-    (hyx : Y ⊆ X) (hcx : IsCompact X) (hcy : IsCompact Y)
-    (φ : Chain q E →ₗ[ℚ] ℚ)
-    (hc : ∀ b, ChainIn X b → φ (boundary q b) = 0)
-    (hy : ∀ a, ChainIn Y a → IsCycle a → φ a = 0) :
-    ∃ r > (0:ℝ), ∃ ψ : Chain q E →ₗ[ℚ] ℚ,
-      (∀ b, ChainIn (Metric.thickening r X) b → ψ (boundary q b) = 0) ∧
-      (∀ a, ChainIn (Metric.thickening (2*r) Y) a → ψ a = 0) ∧
-      ∀ c, ChainIn X c → IsCycle c → ψ c = φ c := by
-  obtain ⟨U,f,ho,hsub,hfix,hf⟩ := hX
-  obtain ⟨W,g,hw,hyw,hgy,hg⟩ := hY
-  obtain ⟨ε,hε,hu⟩ := hcx.exists_thickening_subset_open ho hsub
-  let V := W ∩ {x | dist x (g x) < ε}
-  have hv : IsOpen V :=
-    hw.inter (isOpen_lt (continuous_id.dist g.continuous) continuous_const)
-  have hyV : Y ⊆ V := fun y h => ⟨hyw h,by simp [hgy y h,hε]⟩
-  have hs : ∀ x ∈ V, ∀ t ∈ Set.Icc (0:ℝ) 1, (1-t) • x + t • g x ∈ U := by
-    intro x hx t ht
-    have h1 : x ∈ Metric.ball (g x) ε := hx.2
-    have h2 : g x ∈ Metric.ball (g x) ε := Metric.mem_ball_self hε
-    exact hu (Metric.mem_thickening_iff.mpr ⟨g x,hyx (hg _ hx.1),
-      convex_ball _ _ h1 h2 (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel _ _)⟩)
-  let θ : Chain q E →ₗ[ℚ] ℚ := φ.comp (pushChain f)
-  have hc' : ∀ b, ChainIn U b → θ (boundary q b) = 0 := by
-    intro b hb
-    change φ (pushChain f (boundary q b)) = 0
-    rw [← boundary_pushChain]
-    exact hc _ (chainIn_pushChain hf hb)
-  have hy' : ∀ c, ChainIn V c → IsCycle c → θ c = 0 := by
-    intro c hi hz
-    have ha := hc' _ (sweep_inside hs hi)
-    rw [boundary_sweep g hz,map_sub,sub_eq_zero] at ha
-    have hb := chainIn_pushChain (fun x (hx : x ∈ V) => hg x hx.1) hi
-    rw [ha,show θ (pushChain g c) = φ (pushChain f (pushChain g c)) from rfl,
-      push_fixed hfix (show ChainIn X (pushChain g c) from fun s h t => hyx (hb s h t))]
-    exact hy _ hb (push_cycle g hz)
-  obtain ⟨ψ,hzero,hψ⟩ := normalize θ hy'
-  obtain ⟨δ,hδ,ht⟩ := hcy.exists_thickening_subset_open hv hyV
-  let r := min ε (δ/2)
-  have h1 : Metric.thickening r X ⊆ U := by
-    intro x hx
-    obtain ⟨y,hy,hxy⟩ := Metric.mem_thickening_iff.mp hx
-    exact hu (Metric.mem_thickening_iff.mpr ⟨y,hy,hxy.trans_le (min_le_left _ _)⟩)
-  have h2 : Metric.thickening (2*r) Y ⊆ V := by
-    intro x hx
-    obtain ⟨y,hy,hxy⟩ := Metric.mem_thickening_iff.mp hx
-    exact ht (Metric.mem_thickening_iff.mpr ⟨y,hy,hxy.trans_le
-      (by unfold r; linarith [min_le_right ε (δ/2)])⟩)
-  refine ⟨r,lt_min hε (half_pos hδ),ψ,?_,?_,?_⟩
-  · intro b hb
-    rw [hψ _ (bd_cycle b)]
-    exact hc' _ fun s h t => h1 (hb s h t)
-  · exact fun a ha => hzero a fun s h t => h2 (ha s h t)
-  · intro c hi hz
-    rw [hψ _ hz]
-    change φ (pushChain f c) = _
-    rw [push_fixed hfix hi]
-
-end HodgePair.Rel
-end
 /-!
-# Sign cells of real univariate polynomials
+# A real polynomial gradient inequality on compact sets
 
-We use bounded one-variable projection. In a derivative-closed family
-every sign cell is convex. At a regular point (no zeros except zero
-polynomials), even the open segment between two compatible weak
-signs has the original signs.
+By @William7743 for the Hodge neighbourhood and chain steps at LeftToSolve.
+
+The result is a version of the classical Łojasiewicz gradient inequality.
+Compare D'Acunto and Kurdyka, Effective Łojasiewicz gradient inequality
+for polynomials. No claim of an effective exponent is made here.
+
+The proof uses an algebraic perturbation at fixed parameter, a logarithmic
+derivation on the field of real germs, and an exponential barrier on
+plane curves. The square-zero lift is adapted from the same author's
+proof of wp-hodge-conjecture.R2.H3.R1.H1.R1.H2. No smoothness of the
+real zero locus is required.
 -/
-namespace HodgePair.RealAlg
-open Polynomial Set Filter
+
+/-!
+Polynomial neighbourhoods, part 1. Elimination above one transcendental
+parameter by cancelling leading terms. Avoid any algebraic exceptional
+condition which does not hold at the generic point of the chosen curve.
+-/
+namespace TameCurve
+open Polynomial Filter Set
 open scoped Topology
-
-def Same (a b : ℝ) : Prop := (0 < a ↔ 0 < b) ∧ (a < 0 ↔ b < 0)
-def Weak (a b : ℝ) : Prop := (0 < a → 0 ≤ b) ∧ (a < 0 → b ≤ 0)
-
-variable {a b c d : ℝ}
-
-lemma Same.refl (a : ℝ) : Same a a := ⟨Iff.rfl,Iff.rfl⟩
-lemma Same.symm (h : Same a b) : Same b a := ⟨h.1.symm,h.2.symm⟩
-lemma Same.trans (h : Same a b) (g : Same b c) : Same a c :=
-  ⟨h.1.trans g.1,h.2.trans g.2⟩
-
-lemma Same.eq_zero (h : Same a b) : a = 0 ↔ b = 0 := by
-  rw [le_antisymm_iff,le_antisymm_iff,← not_lt,← not_lt,← not_lt,← not_lt,
-    h.1,h.2]
-
-lemma Same.ne_zero (h : Same a b) : a ≠ 0 ↔ b ≠ 0 := h.eq_zero.not
-
-lemma Same.weak (h : Same a b) : Weak a b := ⟨fun ha => (h.1.mp ha).le,fun ha => (h.2.mp ha).le⟩
-lemma Weak.refl (a : ℝ) : Weak a a := (Same.refl a).weak
-lemma Weak.change (h : Weak a b) (ha : Same a c) (hb : Same b d) : Weak c d :=
-  ⟨fun h₁ => le_of_not_gt (fun hd => (h.1 (ha.1.mpr h₁)).not_gt (hb.2.mpr hd)),
-   fun h₁ => le_of_not_gt (fun hd => (h.2 (ha.2.mpr h₁)).not_gt (hb.1.mpr hd))⟩
-
-lemma same_pos (ha : 0 < a) (hb : 0 < b) : Same a b :=
-  ⟨iff_of_true ha hb,iff_of_false ha.not_gt hb.not_gt⟩
-lemma same_neg (ha : a < 0) (hb : b < 0) : Same a b :=
-  ⟨iff_of_false ha.not_gt hb.not_gt,iff_of_true ha hb⟩
-
-lemma same_mul_pos (ha : 0 < a) (hb : 0 < b) : Same (a*c) (b*d) ↔ Same c d := by
-  simp only [Same,mul_pos_iff_of_pos_left ha,mul_pos_iff_of_pos_left hb,
-    mul_neg_iff,ha,hb,ha.not_gt,hb.not_gt,true_and,false_and,or_false]
-
-lemma same_strict (ha : a ≠ 0) (hb : Weak a b) (hd : Weak a d)
-    (hbc : b < c) (hcd : c < d) : Same a c := by
-  rcases lt_or_gt_of_ne ha with hn|hp
-  · exact same_neg hn (hcd.trans_le (hd.2 hn))
-  · exact same_pos hp ((hb.1 hp).trans_lt hbc)
-
-variable {I : Type} {Q : I → ℝ[X]} {t : ℝ}
-
-def Stable (Q : I → ℝ[X]) : Prop :=
-  ∀ i, (Q i).derivative ≠ 0 → ∃ j, Q j = (Q i).derivative
-
-def Regular (Q : I → ℝ[X]) (t : ℝ) : Prop :=
-  ∀ i, (Q i).eval t = 0 → Q i = 0
-
-def Cell (Q : I → ℝ[X]) (t : ℝ) : Set ℝ :=
-  {x | ∀ i, Weak ((Q i).eval t) ((Q i).eval x)}
-
-lemma cell_self (Q : I → ℝ[X]) (t : ℝ) : t ∈ Cell Q t := fun _ => Weak.refl _
-
-lemma cell_closed (Q : I → ℝ[X]) (t : ℝ) : IsClosed (Cell Q t) := by
-  simp only [Cell,Weak,ofPred_forall,ofPred_and]
-  exact isClosed_iInter fun i => IsClosed.inter
-    (isClosed_iInter fun _ => isClosed_le continuous_const (Q i).continuous)
-    (isClosed_iInter fun _ => isClosed_le (Q i).continuous continuous_const)
-
-lemma cell_nhds [Finite I] {u : ℝ} (hu : u ∈ Cell Q t) (hr : Regular Q u) :
-    Cell Q t ∈ 𝓝 u := by
-  change ∀ᶠ x in 𝓝 u, ∀ i, Weak ((Q i).eval t) ((Q i).eval x)
-  rw [Filter.eventually_all]
-  intro i
-  rcases lt_trichotomy ((Q i).eval u) 0 with hn|hz|hp
-  · filter_upwards [((Q i).continuous.tendsto u).eventually (gt_mem_nhds hn)] with y hy
-    exact (hu i).change (Same.refl _) (same_neg hn hy)
-  · rw [hr i hz]
-    exact Eventually.of_forall (fun y => by simp [Weak])
-  · filter_upwards [((Q i).continuous.tendsto u).eventually (lt_mem_nhds hp)] with y hy
-    exact (hu i).change (Same.refl _) (same_pos hp hy)
-
-lemma sign_between (hd : Stable Q) (hr : Regular Q t) (ha : a ∈ Cell Q t)
-    (hb : b ∈ Cell Q t) (i : I) (x : ℝ) (hx : x ∈ Ioo a b) :
-    Same ((Q i).eval t) ((Q i).eval x) := by
-  generalize he : (Q i).natDegree = n
-  induction n using Nat.strong_induction_on generalizing i x with
-  | h n ih =>
-    by_cases hz : (Q i).derivative = 0
-    · rw [eq_C_of_derivative_eq_zero hz,eval_C,eval_C]
-      exact Same.refl _
-    obtain ⟨j,hj⟩ := hd i hz
-    have hdeg : (Q j).natDegree < n := by
-      rw [hj,← he]
-      exact natDegree_derivative_lt (derivative_ne_zero.mp hz)
-    have hn : (Q i).eval t ≠ 0 := fun h => hz (by rw [hr i h,map_zero])
-    have hn' : (Q j).eval t ≠ 0 := fun h => hz (hj.symm.trans (hr j h))
-    have he' (z : ℝ) (hz' : z ∈ interior (Icc a b)) :
-        Same ((Q j).eval t) (deriv (fun y => (Q i).eval y) z) := by
-      rw [Polynomial.deriv,← hj]
-      exact ih (Q j).natDegree hdeg j z (by rwa [interior_Icc] at hz') rfl
-    have hab := hx.1.trans hx.2
-    have ha' := left_mem_Icc.mpr hab.le
-    have hb' := right_mem_Icc.mpr hab.le
-    have hx' := Ioo_subset_Icc_self hx
-    rcases lt_or_gt_of_ne hn' with hneg|hpos
-    · have hm := strictAntiOn_of_deriv_neg (convex_Icc a b) (Q i).continuous.continuousOn
-        (fun y hy => (he' y hy).2.mp hneg)
-      exact same_strict hn (hb i) (ha i) (hm hx' hb' hx.2) (hm ha' hx' hx.1)
-    · have hm := strictMonoOn_of_deriv_pos (convex_Icc a b) (Q i).continuous.continuousOn
-        (fun y hy => (he' y hy).1.mp hpos)
-      exact same_strict hn (ha i) (hb i) (hm ha' hx' hx.1) (hm hx' hb' hx.2)
-
-end HodgePair.RealAlg
-
-/-!
-# Saving the signs of a polynomial from boundary data
-
-If one additional polynomial has a nonzero derivative in the lower
-family, its extrema on a closed cell are attained at interval endpoints
-or roots of active lower polynomials. Those are exactly the values that
-can be transferred by evaluation and remainders.
--/
-namespace HodgePair.RealAlg
-open Polynomial Set Filter
-open scoped Topology
-
-abbrev Box := Icc (-1:ℝ) 1
-variable {I : Type} {Q R : I → ℝ[X]} {p q : ℝ[X]} {t u a b v : ℝ}
-
-def Fits (Q R : I → ℝ[X]) (t u : ℝ) : Prop :=
-  ∀ i, Same ((Q i).eval t) ((R i).eval u)
-
-def Edge (Q : I → ℝ[X]) (t : ℝ) : Prop :=
-  t = -1 ∨ t = 1 ∨ ¬ Regular Q t
-
-lemma edge_ext [Finite I] (hd : ∃ i, Q i = p.derivative ∧ Q i ≠ 0)
-    (ha : a ∈ Box ∩ Cell Q t)
-    (he : IsExtrOn (fun x => p.eval x) (Box ∩ Cell Q t) a) : Edge Q a := by
-  by_contra h
-  obtain ⟨hl,hr,hreg⟩ : a ≠ -1 ∧ a ≠ 1 ∧ Regular Q a := by
-    simpa [Edge,not_or] using h
-  have hn : Box ∩ Cell Q t ∈ 𝓝 a := inter_mem
-    (Icc_mem_nhds (lt_of_le_of_ne ha.1.1 (Ne.symm hl)) (lt_of_le_of_ne ha.1.2 hr))
-    (cell_nhds ha.2 hreg)
-  have hz := (he.isLocalExtr hn).deriv_eq_zero
-  rw [Polynomial.deriv] at hz
-  obtain ⟨i,hi,hi'⟩ := hd
-  exact hi' (hreg i (by rw [hi,hz]))
-
-lemma fit_between (hd : Stable R) (hr : Regular R u)
-    (h : Fits Q R t u) (ha : a ∈ Box ∩ Cell R u) (hb : b ∈ Box ∩ Cell R u)
-    (h₁ : q.eval a < v) (h₂ : v < q.eval b) :
-    ∃ w ∈ Box, Fits Q R t w ∧ q.eval w = v := by
-  rcases le_total a b with hab|hab
-  · obtain ⟨w,hw,he⟩ := intermediate_value_Ioo hab q.continuous.continuousOn
-      (show v ∈ Ioo (q.eval a) (q.eval b) from ⟨h₁,h₂⟩)
-    exact ⟨w,⟨ha.1.1.trans hw.1.le,hw.2.le.trans hb.1.2⟩,
-      fun i => (h i).trans (sign_between hd hr ha.2 hb.2 i w hw),he⟩
-  · obtain ⟨w,hw,he⟩ := intermediate_value_Ioo' hab q.continuous.continuousOn
-      (show v ∈ Ioo (q.eval a) (q.eval b) from ⟨h₁,h₂⟩)
-    exact ⟨w,⟨hb.1.1.trans hw.1.le,hw.2.le.trans ha.1.2⟩,
-      fun i => (h i).trans (sign_between hd hr hb.2 ha.2 i w hw),he⟩
-
-theorem add_sign [Finite I] (hd : Stable R) (hp : ∃ i, Q i = p.derivative ∧ Q i ≠ 0)
-    (hb : ∀ x ∈ Box, Edge Q x →
-      ∃ y ∈ Box, Fits Q R x y ∧ Same (p.eval x) (q.eval y))
-    (ht : t ∈ Box) (hu : u ∈ Box) (hr : Regular R u) (h : Fits Q R t u) :
-    ∃ w ∈ Box, Fits Q R t w ∧ Same (p.eval t) (q.eval w) := by
-  by_cases he : Edge Q t
-  · exact hb _ ht he
-  let K := Box ∩ Cell Q t
-  have hk : IsCompact K := isCompact_Icc.inter_right (cell_closed Q t)
-  have hm : t ∈ K := ⟨ht,cell_self _ _⟩
-  have hn : u ∈ Box ∩ Cell R u := ⟨hu,cell_self _ _⟩
-  have hx : ¬ IsExtrOn (fun x => p.eval x) K t := fun ht' => he (edge_ext hp hm ht')
-  have send (x : ℝ) (hx : x ∈ K) (he : Edge Q x) :
-      ∃ y ∈ Box ∩ Cell R u, Same (p.eval x) (q.eval y) := by
-    obtain ⟨y,hy,hf,hv⟩ := hb _ hx.1 he
-    exact ⟨y,⟨hy,fun i => (hx.2 i).change (h i) (hf i)⟩,hv⟩
-  obtain ⟨x,hx',hmn⟩ := hk.exists_isMinOn ⟨t,hm⟩ p.continuous.continuousOn
-  obtain ⟨y,hy',hmx⟩ := hk.exists_isMaxOn ⟨t,hm⟩ p.continuous.continuousOn
-  have hmin : p.eval x < p.eval t := lt_of_not_ge
-    (fun hg => hx (Or.inl (fun _ hz => hg.trans (hmn hz))))
-  have hmax : p.eval t < p.eval y := lt_of_not_ge
-    (fun hg => hx (Or.inr (fun _ hz => (hmx hz).trans hg)))
-  obtain ⟨a,ha,sa⟩ := send x hx' (edge_ext hp hx' (Or.inl hmn))
-  obtain ⟨b,hb,sb⟩ := send y hy' (edge_ext hp hy' (Or.inr hmx))
-  rcases lt_trichotomy (p.eval t) 0 with hneg|hz|hpos
-  · by_cases hh : q.eval u < 0
-    · exact ⟨u,hu,h,same_neg hneg hh⟩
-    have hq := sa.2.mp (hmin.trans hneg)
-    obtain ⟨w,hw,hf,hw'⟩ := fit_between hd hr h ha hn
-      (show q.eval a < q.eval a / 2 from by linarith) (by linarith)
-    exact ⟨w,hw,hf,same_neg hneg (by linarith)⟩
-  · obtain ⟨w,hw,hf,hw'⟩ := fit_between hd hr h ha hb (sa.2.mp (hmin.trans_eq hz))
-      (sb.1.mp (hz.symm.trans_lt hmax))
-    exact ⟨w,hw,hf,by rw [hz,hw']; exact Same.refl _⟩
-  · by_cases hh : 0 < q.eval u
-    · exact ⟨u,hu,h,same_pos hpos hh⟩
-    have hq := sb.1.mp (hpos.trans hmax)
-    obtain ⟨w,hw,hf,hw'⟩ := fit_between hd hr h hn hb
-      (show q.eval u < q.eval b / 2 from by linarith) (by linarith)
-    exact ⟨w,hw,hf,same_pos hpos (by linarith)⟩
-
-end HodgePair.RealAlg
-
-/-! Polynomial pseudo-remainders control a sign at a root, without
-division in the ring of parameters. Each reduction multiplies the
-value by a square of a nonzero leading coefficient. -/
-namespace HodgePair.RealAlg
-open Polynomial
-
-variable {A : Type} [CommRing A]
-
-def Agree (C₀ : Finset A) (f g : A →+* ℝ) : Prop := ∀ c ∈ C₀, Same (f c) (g c)
-
-def Signs (S : Finset A[X]) (f g : A →+* ℝ) (t u : ℝ) : Prop :=
-  ∀ p ∈ S, Same ((p.map f).eval t) ((p.map g).eval u)
-
-variable {C₀ D : Finset A} {S T : Finset A[X]} {f g : A →+* ℝ} {t u : ℝ}
-
-lemma Agree.mono (h : Agree D f g) (hle : C₀ ⊆ D) : Agree C₀ f g :=
-  fun c hc => h c (hle hc)
-lemma Signs.mono (h : Signs T f g t u) (hle : S ⊆ T) : Signs S f g t u :=
-  fun p hp => h p (hle hp)
-
-lemma map_drop (p : A[X]) (h : f p.leadingCoeff = 0) : p.map f = p.eraseLead.map f := by
-  have e := congrArg (Polynomial.map f) p.eraseLead_add_C_mul_X_pow
-  simp only [Polynomial.map_add,Polynomial.map_mul,Polynomial.map_C,h,C_0,zero_mul,add_zero] at e
-  exact e.symm
-
-lemma map_active (p : A[X]) (h : f p.leadingCoeff ≠ 0) : p.map f ≠ 0 := by
-  intro he
-  apply h
-  rw [leadingCoeff,← coeff_map,he,coeff_zero]
-
-lemma eval_drop (p : A[X]) (f : A →+* ℝ) (x : ℝ) :
-    (p.eraseLead.map f).eval x = (p.map f).eval x - f p.leadingCoeff * x ^ p.natDegree := by
-  have e := congrArg (fun a : A[X] => (a.map f).eval x) p.eraseLead_add_C_mul_X_pow
-  apply eq_sub_of_add_eq
-  simpa only [Polynomial.map_add,Polynomial.map_mul,Polynomial.map_pow,Polynomial.map_X,
-    Polynomial.map_C,eval_add,eval_mul,eval_C,eval_pow,eval_X] using e
-
-lemma remainder (q : A[X]) (hq : 0 < q.natDegree) (p : A[X]) :
-    ∃ r : A[X], r.natDegree < q.natDegree ∧ ∀ f : A →+* ℝ, f q.leadingCoeff ≠ 0 →
-      ∀ x, (q.map f).eval x = 0 → Same ((p.map f).eval x) ((r.map f).eval x) := by
-  generalize he : p.natDegree = n
-  induction n using Nat.strong_induction_on generalizing p with
-  | h n ih =>
-    by_cases hl : p.natDegree < q.natDegree
-    · exact ⟨p,hl,fun _ _ _ _ => Same.refl _⟩
-    let j := p.natDegree - q.natDegree
-    let r := C q.leadingCoeff *
-      (C q.leadingCoeff * p.eraseLead - C p.leadingCoeff * (q.eraseLead * X^j))
-    have hdeg : r.natDegree < n := by
-      apply lt_of_le_of_lt (natDegree_C_mul_le _ _)
-      apply lt_of_le_of_lt (natDegree_sub_le _ _)
-      rw [max_lt_iff]
-      constructor
-      · exact (natDegree_C_mul_le _ _).trans_lt
-          (p.eraseLead_natDegree_le.trans_lt (by omega))
-      · apply lt_of_le_of_lt (natDegree_C_mul_le _ _)
-        apply lt_of_le_of_lt natDegree_mul_le
-        apply lt_of_le_of_lt (Nat.add_le_add q.eraseLead_natDegree_le (natDegree_X_pow_le _))
-        unfold j
-        omega
-    obtain ⟨s,hs,eh⟩ := ih r.natDegree hdeg r rfl
-    refine ⟨s,hs,?_⟩
-    intro f hf x hx
-    refine Same.trans ?_ (eh f hf x hx)
-    have e : (r.map f).eval x = f q.leadingCoeff ^ 2 * (p.map f).eval x := by
-      simp only [r,Polynomial.map_mul,Polynomial.map_sub,Polynomial.map_C,Polynomial.map_pow,
-        Polynomial.map_X,eval_mul,eval_sub,eval_C,eval_pow,eval_X,eval_drop,hx]
-      have hj : x^p.natDegree = x^q.natDegree * x^j := by
-        rw [← pow_add, Nat.add_sub_of_le (le_of_not_gt hl)]
-      rw [hj]
-      ring
-    rw [e]
-    simpa only [one_mul] using (same_mul_pos (c := (p.map f).eval x)
-      (d := (p.map f).eval x) zero_lt_one (sq_pos_of_ne_zero hf)).mpr (Same.refl _)
-
-/-- A finite control set covers every possible loss of degree on
-specializing q. All auxiliary polynomials have strictly smaller degree. -/
-theorem root_data (p q : A[X]) :
-    ∃ (D : Finset A) (T : Finset A[X]),
-      (∀ r ∈ T, r.natDegree < q.natDegree) ∧
-      ∀ f g : A →+* ℝ, Agree D f g →
-        (q.map f = 0 ↔ q.map g = 0) ∧
-        ∀ t u, q.map f ≠ 0 → (q.map f).eval t = 0 → (q.map g).eval u = 0 →
-          Signs T f g t u → Same ((p.map f).eval t) ((p.map g).eval u) := by
-  classical
-  generalize he : q.natDegree = n
-  induction n using Nat.strong_induction_on generalizing q with
-  | h n ih =>
-    by_cases h0 : q.natDegree = 0
-    · refine ⟨{q.coeff 0},∅,by simp,?_⟩
-      intro f g hf
-      have hv := (hf _ (Finset.mem_singleton_self _)).eq_zero
-      rw [eq_C_of_natDegree_eq_zero h0,Polynomial.map_C,Polynomial.map_C]
-      constructor
-      · simpa only [C_eq_zero] using hv
-      · intro t u hn hh
-        exact (hn (by simpa only [C_eq_zero,eval_C] using hh)).elim
-    have hd : q.eraseLead.natDegree < n := q.eraseLead_natDegree_le.trans_lt (by omega)
-    obtain ⟨D,T,hT,hw⟩ := ih q.eraseLead.natDegree hd q.eraseLead rfl
-    obtain ⟨r,hr,her⟩ := remainder q (Nat.pos_of_ne_zero h0) p
-    refine ⟨insert q.leadingCoeff D,insert r T,?_,?_⟩
-    · intro s hs
-      rcases Finset.mem_insert.mp hs with rfl | h
-      · exact hr.trans_eq he
-      exact (hT s h).trans hd
-    intro f g h
-    have hl := (h _ (Finset.mem_insert_self _ _)).eq_zero
-    by_cases hq : f q.leadingCoeff = 0
-    · rw [map_drop q hq,map_drop q (hl.mp hq)]
-      obtain ⟨ha,hb⟩ := hw f g (h.mono (Finset.subset_insert _ _))
-      exact ⟨ha,fun t u hn h₁ h₂ hs => hb t u hn h₁ h₂ (hs.mono (Finset.subset_insert _ _))⟩
-    have hq' := hl.not.mp hq
-    refine ⟨iff_of_false (map_active q hq) (map_active q hq'),?_⟩
-    intro t u _ h₁ h₂ hs
-    exact (her f hq t h₁).trans ((hs r (Finset.mem_insert_self _ _)).trans (her g hq' u h₂).symm)
-
-end HodgePair.RealAlg
-
-/-! Finite controls for closed interval endpoints and specialized roots. -/
-namespace HodgePair.RealAlg
-open Polynomial
-
-variable {A : Type} [CommRing A] {p : A[X]} {S T : Finset A[X]} {d : ℕ}
-
-/-- Close a finite family under differentiation. Only polynomials of
-strictly lower degree than the bound can be added. -/
-lemma derivatives (S : Finset A[X]) (hS : ∀ q ∈ S, q.natDegree ≤ d+1) :
-    ∃ D : Finset A[X], S ⊆ D ∧ (∀ q ∈ D, q ∈ S ∨ q.natDegree ≤ d) ∧
-      ∀ f : A →+* ℝ, Stable (fun i : ↥D => i.1.map f) := by
-  classical
-  let D := S.biUnion fun q => (Finset.range (d+2)).image fun j => derivative^[j] q
-  have hm {q : A[X]} {j : ℕ} (hq : q ∈ S) (hj : j < d+2) : derivative^[j] q ∈ D :=
-    Finset.mem_biUnion.mpr ⟨q,hq,Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr hj,rfl⟩⟩
-  have de (q : A[X]) (j : ℕ) : (derivative^[j] q).natDegree ≤ q.natDegree - j := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [Function.iterate_succ_apply']
-      exact (natDegree_derivative_le _).trans (by omega)
-  refine ⟨D,fun q hq => hm (j:=0) hq (by omega),?_,?_⟩
-  · intro r hr
-    obtain ⟨q,hq,h⟩ := Finset.mem_biUnion.mp hr
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
-    by_cases he : j = 0
-    · subst j; exact Or.inl hq
-    exact Or.inr ((de _ _).trans (by have := hS q hq; omega))
-  · intro f i h
-    obtain ⟨r,hr⟩ := i
-    obtain ⟨q,hq,hq'⟩ := Finset.mem_biUnion.mp hr
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hq'
-    simp only [derivative_map,← Function.iterate_succ_apply'] at h
-    have hlt : j+1 < d+2 := by
-      by_contra hl
-      have hz : q.natDegree < j+1 := by have := hS q hq; omega
-      exact h (by rw [iterate_derivative_eq_zero hz,Polynomial.map_zero])
-    exact ⟨⟨_,hm hq hlt⟩,by simp only [Function.iterate_succ_apply',derivative_map]⟩
-
-lemma endpoints (S : Finset A[X]) :
-    ∃ C₀ : Finset A, ∀ f g : A →+* ℝ, Agree C₀ f g →
-      Signs S f g (-1) (-1) ∧ Signs S f g 1 1 := by
-  classical
-  refine ⟨S.image (fun q => q.eval (-1)) ∪ S.image (fun q => q.eval 1),?_⟩
-  intro f g h
-  constructor
-  · intro q hq
-    have h' := h _ (Finset.mem_union_left _ (Finset.mem_image_of_mem
-      (fun a : A[X] => a.eval (-1)) hq))
-    simpa only [map_neg,map_one] using (show Same
-      ((q.map f).eval (f (-1))) ((q.map g).eval (g (-1))) by rw [eval_map_apply,eval_map_apply]; exact h')
-  · intro q hq
-    have h' := h _ (Finset.mem_union_right _ (Finset.mem_image_of_mem
-      (fun a : A[X] => a.eval 1) hq))
-    simpa only [map_one] using (show Same
-      ((q.map f).eval (f 1)) ((q.map g).eval (g 1)) by rw [eval_map_apply,eval_map_apply]; exact h')
-
-lemma roots (p : A[X]) (S : Finset A[X]) (hS : ∀ q ∈ S, q.natDegree ≤ d+1) :
-    ∃ (C₀ : Finset A) (T : Finset A[X]), S ⊆ T ∧
-      (∀ r ∈ T, r ∈ S ∨ r.natDegree ≤ d) ∧
-      ∀ f g : A →+* ℝ, Agree C₀ f g → ∀ t u, Signs T f g t u →
-        (Regular (fun i : ↥S => i.1.map f) t → Regular (fun i : ↥S => i.1.map g) u) ∧
-        (¬ Regular (fun i : ↥S => i.1.map f) t →
-          Same ((p.map f).eval t) ((p.map g).eval u)) := by
-  classical
-  choose C₀ T ht he using fun q => root_data p q
-  refine ⟨S.biUnion C₀,S ∪ S.biUnion T,Finset.subset_union_left,?_,?_⟩
-  · intro r hr
-    rcases Finset.mem_union.mp hr with h|h
-    · exact Or.inl h
-    obtain ⟨q,hq,h⟩ := Finset.mem_biUnion.mp h
-    exact Or.inr (Nat.lt_succ_iff.mp ((ht q r h).trans_le (hS _ hq)))
-  intro f g h t u hs
-  have hc (q : A[X]) (hq : q ∈ S) : Agree (C₀ q) f g :=
-    h.mono fun c hm => Finset.mem_biUnion.mpr ⟨q,hq,hm⟩
-  have hm (q : A[X]) (hq : q ∈ S) : Signs (T q) f g t u :=
-    hs.mono fun r hr => Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨q,hq,hr⟩)
-  have hq (i : ↥S) := (hs _ (Finset.mem_union_left _ i.property)).eq_zero
-  constructor
-  · intro hr i hi
-    exact (he i.1 f g (hc _ i.property)).1.mp (hr i ((hq i).mpr hi))
-  · intro hr
-    unfold Regular at hr
-    push Not at hr
-    obtain ⟨i,hi,hn⟩ := hr
-    exact (he _ f g (hc _ i.property)).2 t u hn hi ((hq i).mp hi) (hm _ i.property)
-
-end HodgePair.RealAlg
-
-/-!
-# One real variable of quantifier elimination
-
-A finite family of signs in a bounded variable projects to a test using
-only finitely many signs in the coefficient ring. The proof eliminates a
-polynomial of maximal degree by examining the extrema on sign cells of
-its derivative and the other polynomials. Pseudo-remainders recover the
-signs at the endpoints, even after specialization drops the degree.
--/
-namespace HodgePair.RealAlg
-open Polynomial
-open scoped Classical
-
-variable {A : Type} [CommRing A]
-
-def Controlled (S : Finset A[X]) : Prop :=
-  ∃ C₀ : Finset A, ∀ f g : A →+* ℝ, Agree C₀ f g →
-    ∀ t ∈ Box, ∃ u ∈ Box, Signs S f g t u
-
-variable {p : A[X]} {S : Finset A[X]} {d : ℕ}
-
-lemma eval_endpoints (S : Finset A[X]) :
-    ∃ C₀ : Finset A, ∀ f g : A →+* ℝ, Agree C₀ f g →
-      ∀ v : ℝ, (v = -1 ∨ v = 1) → Signs S f g v v := by
-  obtain ⟨D,hD⟩ := endpoints S
-  refine ⟨D,?_⟩
-  rintro f g h v (rfl|rfl)
-  · exact (hD f g h).1
-  · exact (hD f g h).2
-
-lemma include_top (hp : p.natDegree = d+1) (hs : ∀ q ∈ S, q.natDegree ≤ d+1)
-    (prev : ∀ T : Finset A[X], (∀ q ∈ T, q ∈ S ∨ q.natDegree ≤ d) → Controlled T) :
-    Controlled (insert p S) := by
-  classical
-  have hpd : p.derivative.natDegree ≤ d :=
-    (natDegree_derivative_le p).trans (by omega)
-  obtain ⟨D,hD,hde,hst⟩ := derivatives (d:=d) (insert p.derivative S) (by
-    intro q hq
-    rcases Finset.mem_insert.mp hq with rfl|h
-    · exact hpd.trans (Nat.le_succ _)
-    exact hs q h)
-  have hNew : ∀ q ∈ D, q ∈ S ∨ q.natDegree ≤ d := by
-    intro q hq
-    rcases hde _ hq with h|h
-    · rcases Finset.mem_insert.mp h with rfl|h
-      · exact Or.inr hpd
-      exact Or.inl h
-    exact Or.inr h
-  obtain ⟨Cr,T,hT,ht,hr⟩ := roots (d:=d) p D (by
-    intro q hq
-    exact (hNew q hq).elim (hs q) (fun h => h.trans (Nat.le_succ _)))
-  obtain ⟨Ct,hCt⟩ := prev T fun q hq => (ht q hq).elim (hNew q) Or.inr
-  obtain ⟨Cl,hCl⟩ := prev (insert p.eraseLead S) (by
-    intro q hq
-    rcases Finset.mem_insert.mp hq with rfl|h
-    · exact Or.inr (p.eraseLead_natDegree_le.trans (by omega))
-    exact Or.inl h)
-  obtain ⟨Ce,hCe⟩ := eval_endpoints (insert p D)
-  refine ⟨insert p.leadingCoeff ((Cr ∪ Ct) ∪ (Cl ∪ Ce)),?_⟩
-  intro f g h t hbox
-  have h0 := (h _ (Finset.mem_insert_self _ _)).eq_zero
-  have h' := h.mono (Finset.subset_insert _ _)
-  have hL := h'.mono Finset.subset_union_left
-  have hR := h'.mono Finset.subset_union_right
-  by_cases hf : f p.leadingCoeff = 0
-  · obtain ⟨u,hu,hS⟩ := hCl f g (hR.mono Finset.subset_union_left) t hbox
-    refine ⟨u,hu,?_⟩
-    intro q hq
-    rcases Finset.mem_insert.mp hq with rfl|hh
-    · rw [map_drop q hf,map_drop q (h0.mp hf)]
-      exact hS _ (Finset.mem_insert_self _ _)
-    exact hS q (Finset.mem_insert_of_mem hh)
-  let Q := fun i : ↥D => i.1.map f
-  let R := fun i : ↥D => i.1.map g
-  have hi : ∃ i, Q i = (p.map f).derivative ∧ Q i ≠ 0 := by
-    let i : ↥D := ⟨p.derivative,hD (Finset.mem_insert_self _ _)⟩
-    have he : Q i = (p.map f).derivative := (derivative_map p f).symm
-    exact ⟨i,he,he.symm ▸ (derivative_ne_zero.mpr
-      (by rw [natDegree_map_of_leadingCoeff_ne_zero f hf,hp]; omega))⟩
-  have hC := hCt f g (hL.mono Finset.subset_union_right)
-  have hroot := hr f g (hL.mono Finset.subset_union_left)
-  have hfit {x y} (hs : Signs T f g x y) : Fits Q R x y :=
-    fun i => hs _ (hT i.property)
-  have hb : ∀ x ∈ Box, Edge Q x → ∃ y ∈ Box,
-      Fits Q R x y ∧ Same ((p.map f).eval x) ((p.map g).eval y) := by
-    intro x hx he
-    rcases or_assoc.symm.mp he with hv | hn
-    · have hem := hCe f g (hR.mono Finset.subset_union_right) x hv
-      exact ⟨x,hx,fun i => hem _ (Finset.mem_insert_of_mem i.property),
-        hem _ (Finset.mem_insert_self _ _)⟩
-    obtain ⟨y,hy,hm⟩ := hC x hx
-    exact ⟨y,hy,hfit hm,(hroot x y hm).2 hn⟩
-  have ex : ∃ u ∈ Box, Fits Q R t u ∧ Same ((p.map f).eval t) ((p.map g).eval u) := by
-    by_cases he : Regular Q t
-    · obtain ⟨u,hu,hm⟩ := hC t hbox
-      exact add_sign (hst g) hi hb hbox hu ((hroot t u hm).1 he) (hfit hm)
-    exact hb t hbox (Or.inr (Or.inr he))
-  obtain ⟨u,hu,hm,hp'⟩ := ex
-  refine ⟨u,hu,?_⟩
-  intro q hq
-  rcases Finset.mem_insert.mp hq with rfl|hh
-  · exact hp'
-  exact hm ⟨q,hD (Finset.mem_insert_of_mem hh)⟩
-
-lemma projected_degree (d : ℕ) (S : Finset A[X]) (hs : ∀ p ∈ S, p.natDegree ≤ d) :
-    Controlled S := by
-  classical
-  induction d generalizing S with
-  | zero =>
-    refine ⟨S.image fun p => p.coeff 0,fun f g h t ht => ⟨t,ht,?_⟩⟩
-    intro p hp
-    have he := h _ (Finset.mem_image_of_mem (fun p : A[X] => p.coeff 0) hp)
-    rw [eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero (hs p hp)),
-      Polynomial.map_C,Polynomial.map_C,eval_C,eval_C]
-    exact he
-  | succ d ih =>
-    suffices block : ∀ H : Finset A[X], ∀ T : Finset A[X],
-        (∀ q ∈ T, q.natDegree ≤ d ∨ (q ∈ H ∧ q.natDegree = d+1)) → Controlled T by
-      apply block S S
-      exact fun p hp => or_iff_not_imp_left.mpr fun hn => ⟨hp,by have := hs p hp; omega⟩
-    intro H
-    induction H using Finset.induction_on with
-    | empty =>
-      intro T h
-      exact ih T (fun p hp => (h p hp).resolve_right (by simp))
-    | @insert p H _ hprev =>
-      intro T h
-      by_cases hb : p ∈ T ∧ p.natDegree = d+1
-      · rw [← Finset.insert_erase hb.1]
-        apply include_top hb.2
-        · intro q hq
-          rcases h q (Finset.mem_of_mem_erase hq) with hd|⟨_,hd⟩
-          · omega
-          exact hd.le
-        intro U hu
-        apply hprev
-        intro q hq
-        rcases hu q hq with hm|hd
-        · obtain ⟨hne,ht⟩ := Finset.mem_erase.mp hm
-          simpa only [Finset.mem_insert,hne,false_or] using h q ht
-        exact Or.inl hd
-      apply hprev
-      intro q hq
-      rcases h q hq with hd|⟨hm,hd⟩
-      · exact Or.inl hd
-      rcases Finset.mem_insert.mp hm with rfl|hh
-      · exact (hb ⟨hq,hd⟩).elim
-      exact Or.inr ⟨hh,hd⟩
-
-theorem projection (S : Finset A[X]) : Controlled S :=
-  projected_degree (S.sup Polynomial.natDegree) S (fun _ hq => Finset.le_sup hq)
-
-end HodgePair.RealAlg
-
-/-! Pass from a bounded coordinate to an arbitrary real coordinate. -/
-namespace HodgePair.RealAlg
-open Polynomial Set
-
-private lemma parametrize (t : ℝ) :
-    ∃ x ∈ Box, 0 < 1-x^2 ∧ x/(1-x^2) = t := by
-  let f := fun x : ℝ => x - t*(1-x^2)
-  have hf : Continuous f := by unfold f; fun_prop
-  have h1 : f (-1) < 0 := by norm_num [f]
-  have h2 : 0 < f 1 := by norm_num [f]
-  obtain ⟨x,hx,hz⟩ := intermediate_value_Ioo (by norm_num : (-1:ℝ) ≤ 1)
-    hf.continuousOn (show 0 ∈ Ioo (f (-1)) (f 1) from ⟨h1,h2⟩)
-  have hd : 0 < 1-x^2 := by nlinarith [hx.1,hx.2]
-  exact ⟨x,Ioo_subset_Icc_self hx,hd,(div_eq_iff hd.ne').mpr (sub_eq_zero.mp hz)⟩
-
-variable {A : Type} [CommRing A]
-
-lemma homogenize (p : A[X]) :
-    ∃ (n : ℕ) (q : A[X]), ∀ f : A →+* ℝ, ∀ x : ℝ, 0 < 1-x^2 →
-      (q.map f).eval x = (1-x^2)^n * (p.map f).eval (x/(1-x^2)) := by
-  induction p using Polynomial.induction_on with
-  | C a => exact ⟨0,C a,fun _ _ _ => by simp⟩
-  | add p q hp hq =>
-    obtain ⟨m,u,hu⟩ := hp
-    obtain ⟨n,v,hv⟩ := hq
-    refine ⟨m+n,(1-X^2)^n * u + (1-X^2)^m * v,?_⟩
-    intro f x hx
-    simp only [Polynomial.map_add,Polynomial.map_mul,Polynomial.map_sub,Polynomial.map_pow,
-      Polynomial.map_X,Polynomial.map_one,eval_add,eval_mul,eval_sub,eval_pow,eval_X,eval_one,
-      hu _ _ hx,hv _ _ hx,pow_add]
-    ring
-  | monomial k c h =>
-    obtain ⟨n,u,hu⟩ := h
-    refine ⟨n+1,u*X,?_⟩
-    intro f x hx
-    have e (p : A[X]) (y : ℝ) : ((p*X).map f).eval y = (p.map f).eval y * y := by
-      rw [Polynomial.map_mul,eval_mul,Polynomial.map_X,eval_X]
-    rw [pow_succ (X : A[X]) k,← mul_assoc (C c),e,e,hu f x hx,pow_succ (1-x^2) n]
-    field_simp
-
-/-- Eliminate one unrestricted real variable. The result is a finite list
-of signs in the coefficient ring. The list serves for all specializations. -/
-theorem project_all (S : Finset A[X]) :
-    ∃ C₀ : Finset A, ∀ f g : A →+* ℝ, Agree C₀ f g →
-      ∀ t : ℝ, ∃ u : ℝ, Signs S f g t u := by
-  classical
-  choose n q h using (homogenize (A:=A))
-  obtain ⟨C₀,hc⟩ := projection (insert (1-X^2) (S.image q))
-  refine ⟨C₀,?_⟩
-  intro f g ha t
-  obtain ⟨x,hx,hp,rfl⟩ := parametrize t
-  obtain ⟨y,_,hs⟩ := hc f g ha x hx
-  have ht : Same (1-x^2) (1-y^2) := by
-    simpa using hs _ (Finset.mem_insert_self _ _)
-  have hy := ht.1.mp hp
-  refine ⟨y/(1-y^2),?_⟩
-  intro p hp'
-  have he := hs _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem q hp'))
-  rw [h p f x hp,h p g y hy] at he
-  exact (same_mul_pos (pow_pos hp _) (pow_pos hy _)).mp he
-
-end HodgePair.RealAlg
-
-/-!
-# Semialgebraic formulas
-
-Parametrize by the real points of a commutative real algebra. A predicate
-is definable here if finitely many elements' signs determine its truth.
-Closure under quantifying over a real number follows by adjoining an
-indeterminate and projecting the signs, with no effective assumptions.
--/
-namespace HodgePair.RealAlg
-open Polynomial
-open scoped Classical
-
-abbrev Point (A : Type) [CommRing A] [Algebra ℝ A] := A →ₐ[ℝ] ℝ
-
-variable {A B : Type} [CommRing A] [Algebra ℝ A] [CommRing B] [Algebra ℝ B]
-
-def Def (P : Point A → Prop) : Prop :=
-  ∃ C₀ : Finset A, ∀ f g : Point A, Agree C₀ f.toRingHom g.toRingHom → (P f ↔ P g)
-
-namespace Def
-variable {P Q : Point A → Prop}
-
-lemma congr (h : Def P) (e : ∀ f, P f ↔ Q f) : Def Q := by
-  obtain ⟨C₀,h⟩ := h
-  exact ⟨C₀,fun f g hs => (e f).symm.trans ((h f g hs).trans (e g))⟩
-
-lemma base (b : Prop) : Def (fun _ : Point A => b) :=
-  ⟨∅,fun _ _ _ => Iff.rfl⟩
-
-lemma neg (h : Def P) : Def fun f => ¬ P f := by
-  obtain ⟨C₀,h⟩ := h
-  exact ⟨C₀,fun f g hs => (h f g hs).not⟩
-
-lemma both (h : Def P) (k : Def Q) : Def fun f => P f ∧ Q f := by
-  obtain ⟨C₀,h⟩ := h
-  obtain ⟨D,k⟩ := k
-  exact ⟨C₀ ∪ D,fun f g hs =>
-    and_congr (h f g (hs.mono Finset.subset_union_left)) (k f g (hs.mono Finset.subset_union_right))⟩
-
-lemma either (h : Def P) (k : Def Q) : Def fun f => P f ∨ Q f := by
-  obtain ⟨C₀,h⟩ := h
-  obtain ⟨D,k⟩ := k
-  exact ⟨C₀ ∪ D,fun f g hs =>
-    or_congr (h f g (hs.mono Finset.subset_union_left)) (k f g (hs.mono Finset.subset_union_right))⟩
-
-lemma implies (h : Def P) (k : Def Q) : Def fun f => P f → Q f :=
-  (h.neg.either k).congr fun _ => or_iff_not_imp_left.trans (by simp)
-
-lemma allFinite {I : Type} [Finite I] {R : Point A → I → Prop}
-    (h : ∀ i, Def (fun f => R f i)) : Def fun f => ∀ i, R f i := by
-  let _ := Fintype.ofFinite I
-  choose C₀ hc using h
-  refine ⟨Finset.univ.biUnion C₀,fun f g hs => forall_congr' fun i => hc i f g ?_⟩
-  exact hs.mono (fun c hm => Finset.mem_biUnion.mpr ⟨i,Finset.mem_univ _,hm⟩)
-
-lemma someFinite {I : Type} [Finite I] {R : Point A → I → Prop}
-    (h : ∀ i, Def (fun f => R f i)) : Def fun f => ∃ i, R f i :=
-  (allFinite (R := fun f i => ¬ R f i) (fun i => (h i).neg)).neg.congr fun _ => by simp
-
-lemma lt (a b : A) : Def fun f : Point A => f a < f b := by
-  refine ⟨{b-a},?_⟩
-  intro f g hs
-  have hh : Same (f (b-a)) (g (b-a)) := hs _ (Finset.mem_singleton_self _)
-  simpa only [map_sub,sub_pos] using hh.1
-
-lemma le (a b : A) : Def fun f : Point A => f a ≤ f b :=
-  (lt b a).neg.congr fun _ => not_lt
-
-lemma eq (a b : A) : Def fun f : Point A => f a = f b :=
-  ((le a b).both (le b a)).congr fun _ => le_antisymm_iff.symm
-
-lemma precomp (h : Def P) (i : A →ₐ[ℝ] B) :
-    Def fun f : Point B => P (f.comp i) := by
-  obtain ⟨C₀,h⟩ := h
-  refine ⟨C₀.image i,fun f g hs => h (f.comp i) (g.comp i) ?_⟩
-  exact fun c hc => hs _ (Finset.mem_image_of_mem i hc)
-
-noncomputable def extend (f : Point A) (x : ℝ) : Point A[X] :=
-  eval₂AlgHom f x (fun _ => Commute.all _ _)
-
-lemma extend_apply (f : Point A) (x : ℝ) (p : A[X]) :
-    extend f x p = (p.map f.toRingHom).eval x := by
-  rw [Polynomial.eval_map]
-  rfl
-
-@[simp] lemma extend_X (f : Point A) (x : ℝ) : extend f x X = x := by
-  rw [extend_apply,Polynomial.map_X,eval_X]
-
-@[simp] lemma extend_C (f : Point A) (x : ℝ) :
-    (extend f x).comp CAlgHom = f := by
-  apply AlgHom.ext
-  intro a
-  change extend f x (C a) = f a
-  rw [extend_apply,Polynomial.map_C,eval_C]
-  rfl
-
-lemma ex {R : Point A → ℝ → Prop}
-    (h : ∀ (B : Type) [CommRing B] [Algebra ℝ B] (i : A →ₐ[ℝ] B) (z : B),
-      Def fun f : Point B => R (f.comp i) (f z)) :
-    Def fun f => ∃ x, R f x := by
-  obtain ⟨S,hs⟩ := h A[X] CAlgHom X
-  obtain ⟨C₀,hc⟩ := project_all S
-  have hw : ∀ f g : Point A, Agree C₀ f.toRingHom g.toRingHom →
-      (∃ x, R f x) → ∃ y, R g y := by
-    rintro f g hfg ⟨x,hx⟩
-    obtain ⟨y,hy⟩ := hc _ _ hfg x
-    have he : Agree S (extend f x).toRingHom (extend g y).toRingHom := by
-      intro p hp
-      change Same (extend f x p) (extend g y p)
-      rw [extend_apply,extend_apply]
-      exact hy p hp
-    have hi := hs (extend f x) (extend g y) he
-    simp only [extend_C,extend_X] at hi
-    exact ⟨y,hi.mp hx⟩
-  exact ⟨C₀,fun f g hfg => ⟨hw f g hfg,hw g f (fun c hc => (hfg c hc).symm)⟩⟩
-
-lemma all {R : Point A → ℝ → Prop}
-    (h : ∀ (B : Type) [CommRing B] [Algebra ℝ B] (i : A →ₐ[ℝ] B) (z : B),
-      Def fun f : Point B => R (f.comp i) (f z)) :
-    Def fun f => ∀ x, R f x :=
-  (ex (R := fun f x => ¬ R f x) (fun _ _ _ i z => (h _ i z).neg)).neg.congr
-    fun _ => by simp
-
-end Def
-end HodgePair.RealAlg
-
-/-! Real vector quantification and substitution for parameter polynomials. -/
-namespace HodgePair.RealAlg
-open scoped Classical
-variable {A B I : Type} [CommRing A] [Algebra ℝ A] [CommRing B] [Algebra ℝ B]
-
-namespace Def
-
-private theorem exAux (s : Finset I) :
-    ∀ {A : Type} [CommRing A] [Algebra ℝ A] {R : Point A → (I → ℝ) → Prop},
-    (∀ (B : Type) [CommRing B] [Algebra ℝ B] (i : A →ₐ[ℝ] B) (v : I → B),
-      Def fun f : Point B => R (f.comp i) (fun j => f (v j))) →
-    Def fun f => ∃ x, (∀ j ∉ s, x j = 0) ∧ R f x := by
-  induction s using Finset.induction_on with
-  | empty =>
-    intro A _ _ R h
-    refine (h A (AlgHom.id ℝ A) (fun _ => 0)).congr ?_
-    intro f
-    simp only [map_zero,AlgHom.comp_id,Finset.notMem_empty,not_false_eq_true,forall_const]
-    exact ⟨fun hf => ⟨_,fun _ => rfl,hf⟩,fun ⟨x,hx,hf⟩ => (funext hx : x = fun _ => 0) ▸ hf⟩
-  | @insert j s hj ih =>
-    intro A _ _ R h
-    let P (f : Point A) (t : ℝ) := ∃ x : I → ℝ, (∀ i ∉ s, x i = 0) ∧
-      R f (Function.update x j t)
-    have hp : Def (fun f => ∃ t, P f t) := by
-      apply ex
-      intro B _ _ i z
-      apply ih (R := fun f x => R (f.comp i) (Function.update x j (f z)))
-      intro D _ _ l v
-      refine (h D (l.comp i) (Function.update v j (l z))).congr ?_
-      intro f
-      have he : (fun a => f (Function.update v j (l z) a)) =
-          Function.update (fun a => f (v a)) j (f (l z)) := by
-        funext a
-        by_cases ha : a = j
-        · subst a; simp
-        simp [ha]
-      rw [he]
-      rfl
-    refine hp.congr ?_
-    intro f
-    constructor
-    · rintro ⟨t,x,hx,hr⟩
-      refine ⟨_,?_,hr⟩
-      intro a ha
-      rw [Finset.mem_insert,not_or] at ha
-      rw [Function.update_of_ne ha.1,hx a ha.2]
-    · rintro ⟨x,hx,hr⟩
-      refine ⟨x j,Function.update x j 0,?_,by simpa using hr⟩
-      intro a ha
-      by_cases h : a = j
-      · subst a; simp
-      rw [Function.update_of_ne h,hx a (by simp [h,ha])]
-
-theorem exVec [Finite I] {R : Point A → (I → ℝ) → Prop}
-    (h : ∀ (B : Type) [CommRing B] [Algebra ℝ B] (i : A →ₐ[ℝ] B) (v : I → B),
-      Def fun f : Point B => R (f.comp i) (fun j => f (v j))) :
-    Def fun f => ∃ x, R f x := by
-  let _ := Fintype.ofFinite I
-  exact (exAux (.univ : Finset I) h).congr fun _ => by simp
-
-theorem allVec [Finite I] {R : Point A → (I → ℝ) → Prop}
-    (h : ∀ (B : Type) [CommRing B] [Algebra ℝ B] (i : A →ₐ[ℝ] B) (v : I → B),
-      Def fun f : Point B => R (f.comp i) (fun j => f (v j))) :
-    Def fun f => ∀ x, R f x :=
-  (exVec (R := fun f x => ¬ R f x) (fun _ _ _ i z => (h _ i z).neg)).neg.congr
-    fun _ => by simp
-
-end Def
-
-def AlgebraicFn (p : (I → ℝ) → ℝ) : Prop :=
-  ∀ (A : Type) [CommRing A] [Algebra ℝ A] (a : I → A), ∃ b : A, ∀ f : Point A,
-    p (fun i => f (a i)) = f b
-
-namespace AlgebraicFn
-variable {p q : (I → ℝ) → ℝ}
-
-lemma const (c : ℝ) : AlgebraicFn (I := I) fun _ => c :=
-  fun A _ _ _ => ⟨algebraMap ℝ A c,fun f => (f.commutes c).symm⟩
-
-lemma coord (i : I) : AlgebraicFn (I := I) fun x => x i :=
-  fun _ _ _ a => ⟨a i,fun _ => rfl⟩
-
-lemma add (hp : AlgebraicFn p) (hq : AlgebraicFn q) : AlgebraicFn fun x => p x + q x := by
-  intro A _ _ a
-  obtain ⟨u,hu⟩ := hp A a
-  obtain ⟨v,hv⟩ := hq A a
-  exact ⟨u+v,fun f => by simp only [hu,hv,map_add]⟩
-
-lemma mul (hp : AlgebraicFn p) (hq : AlgebraicFn q) : AlgebraicFn fun x => p x * q x := by
-  intro A _ _ a
-  obtain ⟨u,hu⟩ := hp A a
-  obtain ⟨v,hv⟩ := hq A a
-  exact ⟨u*v,fun f => by simp only [hu,hv,map_mul]⟩
-
-lemma sum {J : Type} [Fintype J] {r : J → (I → ℝ) → ℝ} (h : ∀ j, AlgebraicFn (r j)) :
-    AlgebraicFn fun x => ∑ j, r j x := by
-  intro A _ _ a
-  choose u hu using fun j => h j A a
-  exact ⟨∑ j, u j,fun f => by simp only [hu,map_sum]⟩
-
-end AlgebraicFn
-end HodgePair.RealAlg
-
-/-! One-dimensional finite sign tests stabilize immediately to either
-side of every real point. -/
-namespace HodgePair.RealAlg
-open Polynomial Set Filter
-open scoped Topology
-
-def Tame (P : ℝ → Prop) : Prop :=
-  ∀ (A : Type) [CommRing A] [Algebra ℝ A] (z : A), Def (fun f : Point A => P (f z))
-
-def Right (P : ℝ → Prop) (a : ℝ) : Prop :=
-  ∃ b, a < b ∧ ∀ x, a < x → x < b → P x
-
-def Left (P : ℝ → Prop) (a : ℝ) : Prop :=
-  ∃ b, b < a ∧ ∀ x, b < x → x < a → P x
-
-variable {P Q : ℝ → Prop} {a : ℝ}
-
-theorem Right.and (h : Right P a) (k : Right Q a) : Right (fun x => P x ∧ Q x) a := by
-  obtain ⟨u,hu,h⟩ := h
-  obtain ⟨v,hv,k⟩ := k
-  exact ⟨min u v,lt_min hu hv,fun x hx hy => ⟨h _ hx (lt_min_iff.mp hy).1,k _ hx (lt_min_iff.mp hy).2⟩⟩
-
-theorem Right.imp (h : Right P a) (k : ∀ x, P x → Q x) : Right Q a := by
-  obtain ⟨u,hu,h⟩ := h
-  exact ⟨u,hu,fun x hx hy => k _ (h _ hx hy)⟩
-
-lemma same_connected {s : Set ℝ} (hc : IsPreconnected s)
-    (p : ℝ[X]) (h : ∀ x ∈ s, p ≠ 0 → p.eval x ≠ 0)
-    {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) : Same (p.eval x) (p.eval y) := by
-  by_cases he : p = 0
-  · subst p; simp only [eval_zero]; exact Same.refl _
-  have hn (u v : ℝ) (hu : u ∈ s) (hv : v ∈ s) (h₁ : p.eval u < 0) (h₂ : 0 < p.eval v) :
-      False := by
-    obtain ⟨z,hz,hz'⟩ := hc.intermediate_value hu hv p.continuous.continuousOn
-      (show 0 ∈ Icc (p.eval u) (p.eval v) from ⟨h₁.le,h₂.le⟩)
-    exact h _ hz he hz'
-  rcases lt_or_gt_of_ne (h _ hx he) with h₁|h₁ <;>
-    rcases lt_or_gt_of_ne (h _ hy he) with h₂|h₂
-  · exact same_neg h₁ h₂
-  · exact (hn _ _ hx hy h₁ h₂).elim
-  · exact (hn _ _ hy hx h₂ h₁).elim
-  · exact same_pos h₁ h₂
-
-lemma finite_signs (h : Tame P) (a : ℝ) :
-    ∃ c d, c < a ∧ a < d ∧
-      (∀ x ∈ Ioo c a, ∀ y ∈ Ioo c a, P x ↔ P y) ∧
-      ∀ x ∈ Ioo a d, ∀ y ∈ Ioo a d, P x ↔ P y := by
-  obtain ⟨C₀,hc⟩ := h ℝ[X] X
-  let Good := {x : ℝ | ∀ p ∈ C₀, p ≠ 0 → p.eval x ≠ 0}
-  have hg : Good ∈ 𝓝[≠] a := by
-    apply nhdsNE_le_cofinite
-    change ∀ᶠ x in cofinite, ∀ p ∈ C₀, p ≠ 0 → p.eval x ≠ 0
-    rw [eventually_all_finset]
-    intro p _
-    by_cases h : p = 0
-    · exact Eventually.of_forall fun _ hn => (hn h).elim
-    have hp : ∀ᶠ x in (cofinite : Filter ℝ), ¬p.IsRoot x :=
-      (finite_setOfPred_isRoot h).compl_mem_cofinite
-    exact hp.mono fun _ hx _ => hx
-  have hconst : ∀ s ⊆ Good, IsPreconnected s → ∀ x ∈ s, ∀ y ∈ s, P x ↔ P y := by
-    intro s hs hpre x hx y hy
-    have he := hc (aeval x) (aeval y) (by
-      intro p hp
-      change Same (aeval x p) (aeval y p)
-      change Same (p.eval x) (p.eval y)
-      exact same_connected hpre p (fun z hz => hs hz p hp) hx hy)
-    simpa using he
-  have hl : Good ∈ 𝓝[<] a := nhdsWithin_mono a (show Iio a ⊆ {a}ᶜ from fun _ h => h.ne) hg
-  have hr : Good ∈ 𝓝[>] a := nhdsWithin_mono a (show Ioi a ⊆ {a}ᶜ from fun _ h => h.ne') hg
-  obtain ⟨c,hc,h₁⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp hl
-  obtain ⟨d,hd,h₂⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hr
-  exact ⟨c,d,hc,hd,hconst _ h₁ isPreconnected_Ioo,hconst _ h₂ isPreconnected_Ioo⟩
-
-lemma Tame.right (h : Tame P) (a : ℝ) : Right P a ∨ Right (fun t => ¬ P t) a := by
-  obtain ⟨_,d,_,hd,_,he⟩ := finite_signs h a
-  obtain ⟨t,h₁,h₂⟩ := exists_between hd
-  by_cases ht : P t
-  · exact Or.inl ⟨_,hd,fun x hx hy => (he t ⟨h₁,h₂⟩ x ⟨hx,hy⟩).mp ht⟩
-  exact Or.inr ⟨_,hd,fun x hx hy => (he t ⟨h₁,h₂⟩ x ⟨hx,hy⟩).not.mp ht⟩
-
-lemma Tame.left (h : Tame P) (a : ℝ) : Left P a ∨ Left (fun t => ¬ P t) a := by
-  obtain ⟨c,_,hc,_,he,_⟩ := finite_signs h a
-  obtain ⟨t,h₁,h₂⟩ := exists_between hc
-  by_cases ht : P t
-  · exact Or.inl ⟨_,hc,fun x hx hy => (he t ⟨h₁,h₂⟩ x ⟨hx,hy⟩).mp ht⟩
-  exact Or.inr ⟨_,hc,fun x hx hy => (he t ⟨h₁,h₂⟩ x ⟨hx,hy⟩).not.mp ht⟩
-
-end HodgePair.RealAlg
-
-/-! Definable functions of one variable and the two local order tests. -/
-namespace HodgePair.RealAlg
-open Set
-variable {g : ℝ → ℝ}
-
-lemma Left.imp {P Q : ℝ → Prop} (h : Left P a) (k : ∀ x, P x → Q x) : Left Q a := by
-  obtain ⟨u,hu,h⟩ := h
-  exact ⟨u,hu,fun x hx hy => k _ (h _ hx hy)⟩
-
-def RealGraph (g : ℝ → ℝ) : Prop :=
-  ∀ (A : Type) [CommRing A] [Algebra ℝ A] (x y : A),
-    Def (fun f : Point A => g (f x) = f y)
-
-lemma RealGraph.le (h : RealGraph g) {A : Type} [CommRing A] [Algebra ℝ A] (x y : A) :
-    Def (fun f : Point A => g (f x) ≤ g (f y)) := by
-  have h' : Def (fun f : Point A =>
-      ∃ u v : ℝ, g (f x) = u ∧ g (f y) = v ∧ u ≤ v) := by
-    apply Def.ex
-    intro B _ _ i u
-    apply Def.ex
-    intro D _ _ j v
-    exact (h D (j (i x)) (j u)).both ((h D (j (i y)) v).both (Def.le _ _))
-  exact h'.congr fun _ => by simp
-
-lemma RealGraph.right (h : RealGraph g) :
-    Tame (fun t => Right (fun u => g t ≤ g u) t) := by
-  intro A _ _ t
-  unfold Right
-  apply Def.ex
-  intro B _ _ i v
-  refine (Def.lt (i t) v).both ?_
-  apply Def.all
-  intro D _ _ j u
-  exact (Def.lt (j (i t)) u).implies ((Def.lt u (j v)).implies (h.le _ _))
-
-lemma RealGraph.left (h : RealGraph g) :
-    Tame (fun t => Left (fun u => g u ≤ g t) t) := by
-  intro A _ _ t
-  unfold Left
-  apply Def.ex
-  intro B _ _ i v
-  refine (Def.lt v (i t)).both ?_
-  apply Def.all
-  intro D _ _ j u
-  exact (Def.lt (j v) u).implies ((Def.lt u (j (i t))).implies (h.le _ _))
-
-lemma RealGraph.otherRight (h : RealGraph g) (t : ℝ)
-    (hn : ¬ Right (fun u => g t ≤ g u) t) : Right (fun u => g u < g t) t := by
-  have ht : Tame (fun u => g t ≤ g u) := by
-    intro A _ _ u
-    exact (h.le (algebraMap ℝ A t) u).congr fun f => by rw [f.commutes]; rfl
-  exact ((ht.right t).resolve_left hn).imp fun _ hu => lt_of_not_ge hu
-
-lemma RealGraph.otherLeft (h : RealGraph g) (t : ℝ)
-    (hn : ¬ Left (fun u => g u ≤ g t) t) : Left (fun u => g t < g u) t := by
-  have ht : Tame (fun u => g u ≤ g t) := by
-    intro A _ _ u
-    exact (h.le u (algebraMap ℝ A t)).congr fun f => by rw [f.commutes]; rfl
-  exact ((ht.left t).resolve_left hn).imp fun _ hu => lt_of_not_ge hu
-
-end HodgePair.RealAlg
-
-/-! Local comparisons in ordered real intervals, without continuity. -/
-namespace HodgePair.RealAlg
-open Set
-variable {a b : ℝ}
-
-lemma order_of_germs (g : ℝ → ℝ) (hab : a ≤ b)
-    (h : ∀ t ∈ Icc a b, Left (fun x => g x ≤ g t) t ∧ Right (fun x => g t ≤ g x) t) :
-    g a ≤ g b := by
-  let s := {x ∈ Icc a b | g a ≤ g x}
-  have ha : a ∈ s := ⟨⟨le_rfl,hab⟩,le_rfl⟩
-  have hb : b ∈ upperBounds s := fun _ hx => hx.1.2
-  let r := sSup s
-  have hr : r ∈ Icc a b := ⟨le_csSup ⟨_,hb⟩ ha,csSup_le ⟨_,ha⟩ hb⟩
-  obtain ⟨⟨l,hl,h₁⟩,⟨u,hu,h₂⟩⟩ := h r hr
-  obtain ⟨t,ht,hlt⟩ := exists_lt_of_lt_csSup (s := s) ⟨_,ha⟩ hl
-  have htr : t ≤ r := le_csSup ⟨_,hb⟩ ht
-  have hgr : g a ≤ g r := ht.2.trans (htr.eq_or_lt.elim (fun he => he ▸ le_rfl) (h₁ _ hlt))
-  rcases hr.2.eq_or_lt with he|hlt'
-  · exact he ▸ hgr
-  obtain ⟨x,hx,hx'⟩ := exists_between (lt_min hlt' hu)
-  have hxs : x ∈ s := ⟨⟨hr.1.trans hx.le,(lt_min_iff.mp hx').1.le⟩,
-    hgr.trans (h₂ x hx (lt_min_iff.mp hx').2)⟩
-  exact (hx.not_ge (le_csSup ⟨_,hb⟩ hxs)).elim
-
-/-- Two points of an open interval must fall in each other's assigned neighborhoods.
-Only countably many rational subintervals can be chosen. -/
-lemma overlap {L R : ℝ → ℝ → Prop} (hab : a < b)
-    (h : ∀ t ∈ Ioo a b, Left (L t) t ∧ Right (R t) t) :
-    ∃ x y, x < y ∧ L y x ∧ R x y := by
-  classical
-  have aux (t : Ioo a b) : ∃ q : ℚ × ℚ,
-      (q.1 : ℝ) < t.val ∧ t.val < (q.2 : ℝ) ∧
-      (∀ x, (q.1 : ℝ) < x → x < t.val → L t.val x) ∧
-      ∀ x, t.val < x → x < (q.2 : ℝ) → R t.val x := by
-    obtain ⟨⟨l,hl,h₁⟩,⟨u,hu,h₂⟩⟩ := h t t.prop
-    obtain ⟨p,hp,hp'⟩ := exists_rat_btwn hl
-    obtain ⟨q,hq,hq'⟩ := exists_rat_btwn hu
-    exact ⟨(p,q),hp',hq,fun x hx => h₁ x (hp.trans hx),fun x hx hy => h₂ x hx (hy.trans hq')⟩
-  choose f hf using aux
-  by_contra hn
-  have hh (x y : Ioo a b) (he : f x = f y) (hxy : x.val < y.val) : False := by
-    have hy := hf y
-    rw [← he] at hy
-    exact hn ⟨x,y,hxy,hy.2.2.1 _ (hf x).1 hxy,(hf x).2.2.2 _ hxy hy.2.1⟩
-  have hi : Function.Injective f := by
-    intro x y he
-    rcases lt_trichotomy x.val y.val with hxy|hxy|hxy
-    · exact (hh x y he hxy).elim
-    · exact Subtype.ext hxy
-    exact (hh y x he.symm hxy).elim
-  exact hab.not_ge (Cardinal.Real.Ioo_countable_iff.mp (Set.countable_coe_iff.mp (hi.countable)))
-
-end HodgePair.RealAlg
-
-namespace HodgePair.RealAlg
-open Set
-
-def Ordered (g : ℝ → ℝ) (s : Set ℝ) := MonotoneOn g s ∨ AntitoneOn g s
-
-theorem RealGraph.monotone {g : ℝ → ℝ} (h : RealGraph g) (a : ℝ) :
-    ∃ b, a < b ∧ Ordered g (Ioo a b) := by
-  rcases h.left.right a with hl|hl <;> rcases h.right.right a with hr|hr
-  · obtain ⟨b,hb,hg⟩ := hl.and hr
-    refine ⟨b,hb,.inl ?_⟩
-    intro x hx y hy hxy
-    exact order_of_germs g hxy fun t ht => hg _ (hx.1.trans_le ht.1) (ht.2.trans_lt hy.2)
-  · obtain ⟨b,hb,hg⟩ := hl.and hr
-    obtain ⟨x,y,_,hy,hx⟩ := overlap (L := fun t u => g u ≤ g t) (R := fun t u => g u < g t)
-      hb fun t ht => ⟨(hg t ht.1 ht.2).1,h.otherRight t (hg t ht.1 ht.2).2⟩
-    exact (hx.not_ge hy).elim
-  · obtain ⟨b,hb,hg⟩ := hl.and hr
-    obtain ⟨x,y,_,hy,hx⟩ := overlap (L := fun t u => g t < g u) (R := fun t u => g t ≤ g u)
-      hb fun t ht => ⟨h.otherLeft t (hg t ht.1 ht.2).1,(hg t ht.1 ht.2).2⟩
-    exact (hy.not_ge hx).elim
-  obtain ⟨b,hb,hg⟩ := hl.and hr
-  refine ⟨b,hb,.inr ?_⟩
-  intro x hx y hy hxy
-  refine neg_le_neg_iff.mp (order_of_germs (fun u => -g u) hxy ?_)
-  intro t ht
-  obtain ⟨h₁,h₂⟩ := hg t (hx.1.trans_le ht.1) (ht.2.trans_lt hy.2)
-  exact ⟨(h.otherLeft t h₁).imp fun _ hu => neg_le_neg hu.le,
-    (h.otherRight t h₂).imp fun _ hu => neg_le_neg hu.le⟩
-
-lemma Ordered.mono {g : ℝ → ℝ} {s t : Set ℝ} (h : Ordered g s) (hst : t ⊆ s) :
-    Ordered g t := h.imp (·.mono hst) (·.mono hst)
-
-lemma restrict_right {I : Type} [Finite I] {P : I → ℝ → Prop} {a b : ℝ} (hab : a < b)
-    (h : ∀ i, ∃ c, a < c ∧ P i c)
-    (d : ∀ i x y, x ≤ y → P i y → P i x) :
-    ∃ c, a < c ∧ c ≤ b ∧ ∀ i, P i c := by
-  classical
-  let _ := Fintype.ofFinite I
-  have aux (s : Finset I) : ∃ c, a < c ∧ c ≤ b ∧ ∀ i ∈ s, P i c := by
-    induction s using Finset.induction_on with
-    | empty => exact ⟨b,hab,le_rfl,by simp⟩
-    | @insert i s _ ih =>
-      obtain ⟨x,hx,hx',hp⟩ := ih
-      obtain ⟨y,hy,hi⟩ := h i
-      refine ⟨min x y,lt_min hx hy,(min_le_left _ _).trans hx',?_⟩
-      intro j hj
-      rcases Finset.mem_insert.mp hj with rfl|hj
-      · exact d _ _ _ (min_le_right _ _) hi
-      exact d _ _ _ (min_le_left _ _) (hp j hj)
-  obtain ⟨c,hc,h₁,h₂⟩ := aux .univ
-  exact ⟨c,hc,h₁,fun i => h₂ i (Finset.mem_univ _)⟩
-
-end HodgePair.RealAlg
-
-/-!
-# Simultaneous selection of extrema of compact fibers
-
-Subsequent minimizations are over the minimizing set of the preceding
-ones. After doing this for each scalar coordinate there is at most one
-point in each fiber. No uniqueness of a minimizer is assumed.
--/
-namespace HodgePair.RealAlg
-open Set
-open scoped Classical
-variable {I : Type} [Finite I]
-
-structure Family (S : ℝ → Set (I → ℝ)) : Prop where
-  compact : ∀ t, IsCompact (S t)
-  formula : ∀ (A : Type) [CommRing A] [Algebra ℝ A] (t : A) (x : I → A),
-    Def fun f : Point A => (fun i => f (x i)) ∈ S (f t)
-
-namespace Family
-
-variable {S : ℝ → Set (I → ℝ)} {p : (I → ℝ) → ℝ}
-
-def best (S : ℝ → Set (I → ℝ)) (p : (I → ℝ) → ℝ) (t : ℝ) :=
-  {x ∈ S t | ∀ y ∈ S t, p x ≤ p y}
-
-lemma improve (h : Family S) (hp : AlgebraicFn p) (hc : Continuous p) :
-    Family (best S p) := by
-  constructor
-  · intro t
-    have he : best S p t = S t ∩ ⋂ y ∈ S t, {x | p x ≤ p y} := by
-      ext x
-      simp [best]
-    rw [he]
-    exact (h.compact t).inter_right (isClosed_biInter fun y _ => isClosed_le hc continuous_const)
-  intro A _ _ t x
-  refine (h.formula A t x).both ?_
-  apply Def.allVec
-  intro B _ _ i y
-  refine (h.formula B (i t) y).implies ?_
-  obtain ⟨u,hu⟩ := hp B (i ∘ x)
-  obtain ⟨v,hv⟩ := hp B y
-  exact (Def.le u v).congr fun f => by rw [← hu,← hv]; rfl
-
-omit [Finite I] in
-lemma achieve (h : Family S) (hc : Continuous p) (t : ℝ) (ht : (S t).Nonempty) :
-    (best S p t).Nonempty := by
-  obtain ⟨x,hx,hi⟩ := (h.compact t).exists_isMinOn ht hc.continuousOn
-  exact ⟨x,hx,fun y hy => hi hy⟩
-
-lemma narrow (h : Family S) (s : Finset I) :
-    ∃ T : ℝ → Set (I → ℝ), Family T ∧ (∀ t, T t ⊆ S t) ∧
-      (∀ t, (S t).Nonempty → (T t).Nonempty) ∧
-      ∀ t, ∀ x ∈ T t, ∀ y ∈ T t, ∀ i ∈ s, x i = y i := by
-  induction s using Finset.induction_on with
-  | empty => exact ⟨S,h,fun _ => Subset.rfl,fun _ => id,by simp⟩
-  | @insert i s _ ih =>
-    obtain ⟨T,k,hsub,hn,he⟩ := ih
-    refine ⟨best T (fun x => x i),k.improve (.coord i) (continuous_apply i),
-      fun t _ hx => hsub t hx.1,fun t ht => k.achieve (continuous_apply i) t (hn t ht),?_⟩
-    intro t x hx y hy j hj
-    rcases Finset.mem_insert.mp hj with rfl|hj
-    · exact le_antisymm (hx.2 y hy.1) (hy.2 x hx.1)
-    exact he t x hx.1 y hy.1 _ hj
-
-lemma unique (h : Family S) :
-    ∃ T : ℝ → Set (I → ℝ), Family T ∧ (∀ t, T t ⊆ S t) ∧
-      (∀ t, (S t).Nonempty → (T t).Nonempty) ∧ ∀ t, (T t).Subsingleton := by
-  let _ := Fintype.ofFinite I
-  obtain ⟨T,k,hsub,hn,he⟩ := h.narrow .univ
-  exact ⟨T,k,hsub,hn,fun t x hx y hy => funext fun i => he t x hx y hy i (Finset.mem_univ _)⟩
-
-lemma select (h : Family S) :
-    ∃ z : ℝ → I → ℝ, (∀ t, (S t).Nonempty → z t ∈ S t) ∧
-      ∀ p, AlgebraicFn p → RealGraph (fun t => p (z t)) := by
-  obtain ⟨T,k,hsub,hn,he⟩ := h.unique
-  let z : ℝ → I → ℝ := fun t => if ht : (T t).Nonempty then ht.choose else 0
-  have hz (t) (ht : (T t).Nonempty) : z t ∈ T t := by
-    simp only [z,dif_pos ht]
-    exact ht.choose_spec
-  refine ⟨z,fun t ht => hsub t (hz t (hn t ht)),?_⟩
-  intro p hp A _ _ t u
-  have hf : Def (fun f : Point A => ∃ x ∈ T (f t), p x = f u) := by
-    apply Def.exVec
-    intro B _ _ i x
-    obtain ⟨v,hv⟩ := hp B x
-    exact (k.formula B (i t) x).both ((Def.eq v (i u)).congr fun f => by rw [hv]; rfl)
-  have hm : Def (fun f : Point A => (T (f t)).Nonempty) := by
-    unfold Set.Nonempty
-    apply Def.exVec
-    intro B _ _ i x
-    exact k.formula B (i t) x
-  have h0 : Def (fun f : Point A => p 0 = f u) :=
-    (Def.eq (algebraMap ℝ A (p 0)) u).congr fun f => by rw [f.commutes]; rfl
-  refine (hf.either (hm.neg.both h0)).congr ?_
-  intro f
-  constructor
-  · rintro (⟨x,hx,hy⟩|⟨hx,hy⟩)
-    · change p (z (f t)) = f u
-      rw [he _ (hz _ ⟨x,hx⟩) hx]
-      exact hy
-    simpa only [z,dif_neg hx] using hy
-  intro ht
-  by_cases hx : (T (f t)).Nonempty
-  · exact Or.inl ⟨_,hz _ hx,ht⟩
-  exact Or.inr ⟨hx,by simpa only [z,dif_neg hx] using ht⟩
-
-end Family
-end HodgePair.RealAlg
-
-/-! Select a point on each small positive level, minimizing a given cost.
-The coordinates and the value are simultaneously monotone. -/
-namespace HodgePair.RealAlg
-open Set
-variable {I : Type} [Fintype I]
-variable {F G : (I → ℝ) → ℝ}
-
-structure LevelPath (F G : (I → ℝ) → ℝ) (z : ℝ → I → ℝ) (d : ℝ) : Prop where
-  pos : 0 < d
-  small : d ≤ 1
-  level : ∀ t ∈ Ioo 0 d, F (z t) = t
-  least : ∀ t ∈ Ioo 0 d, ∀ x, F x = t → G (z t) ≤ G x
-  coords : ∀ i, Ordered (fun t => z t i) (Ioo 0 d)
-  cost : MonotoneOn (fun t => G (z t)) (Ioo 0 d)
-
-/-- When the cost is zero on the zero set, it gets uniformly small near level zero. -/
-lemma small_values {E : Type} [TopologicalSpace E] {f g : E → ℝ} (hf : Continuous f)
-    (hg : Continuous g) (hk : IsCompact {x | f x ≤ 1}) (hn : ∀ x, 0 ≤ f x)
-    (hz : ∀ x, f x = 0 → g x = 0) {r : ℝ} (hr : 0 < r) :
-    ∃ δ > (0 : ℝ), ∀ x, f x < δ → g x < r := by
-  let K := {x | f x ≤ 1} ∩ {x | r ≤ g x}
-  have hc : IsCompact K := hk.inter_right (isClosed_le continuous_const hg)
-  rcases K.eq_empty_or_nonempty with he|he
-  · refine ⟨1,one_pos,fun x hx => lt_of_not_ge fun h => ?_⟩
-    have hy : x ∈ K := ⟨hx.le,h⟩
-    exact Set.notMem_empty _ (he ▸ hy)
-  obtain ⟨x,hx,hi⟩ := hc.exists_isMinOn he hf.continuousOn
-  have hpos : 0 < f x := (hn x).lt_of_ne fun h =>
-    hr.not_ge ((show r ≤ g x from hx.2).trans_eq (hz x h.symm))
-  exact ⟨f x,hpos,fun y hy => lt_of_not_ge fun h => hy.not_ge (hi ⟨hy.le.trans hx.1,h⟩)⟩
-
-omit [Fintype I] in
-lemma levelFamily (hf : Continuous F) (af : AlgebraicFn F) (hk : IsCompact {x | F x ≤ 1}) :
-    Family (fun t => {x | F x = t ∧ t ≤ 1}) := by
-  constructor
-  · intro t
-    exact hk.of_isClosed_subset ((isClosed_eq hf continuous_const).inter isClosed_const)
-      (fun _ hx => le_trans hx.1.le hx.2)
-  intro A _ _ t x
-  obtain ⟨u,hu⟩ := af A x
-  exact ((Def.eq u t).both (Def.le t 1)).congr fun f => by
-    simp only [mem_ofPred_eq,hu,map_one]
-
-theorem level_path (hf : Continuous F) (af : AlgebraicFn F)
-    (hg : Continuous G) (ag : AlgebraicFn G)
-    (hk : IsCompact {x | F x ≤ 1}) (hn : ∀ x, 0 ≤ F x) (hn' : ∀ x, 0 ≤ G x)
-    (hz : ∀ x, F x = 0 → G x = 0)
-    {x₀ x₁} (h₀ : F x₀ = 0) (h₁ : 0 < F x₁) :
-    ∃ z d, LevelPath F G z d := by
-  have H := levelFamily hf af hk
-  obtain ⟨z,hz',hdef⟩ := (H.improve ag hg).select
-  obtain ⟨b,hb,ho⟩ := (hdef G ag).monotone 0
-  obtain ⟨d,hd,hd',hc⟩ := restrict_right
-    (P := fun i c => Ordered (fun t => z t i) (Ioo 0 c))
-    (lt_min (lt_min hb h₁) one_pos)
-    (fun i => (hdef _ (.coord i)).monotone 0)
-    (fun _ _ _ h hx => hx.mono (Ioo_subset_Ioo_right h))
-  obtain ⟨hd₁,hd₂⟩ := le_min_iff.mp hd'
-  obtain ⟨hd₃,hd₄⟩ := le_min_iff.mp hd₁
-  have hmin (t) (ht : t ∈ Ioo 0 d) :
-      F (z t) = t ∧ ∀ y, F y = t → G (z t) ≤ G y := by
-    obtain ⟨x,hx⟩ := intermediate_value_univ x₀ x₁ hf (show t ∈ Icc (F x₀) (F x₁) from
-      ⟨h₀.trans_le ht.1.le,ht.2.le.trans hd₄⟩)
-    have hm := hz' t (H.achieve hg t ⟨x,hx,ht.2.le.trans hd₂⟩)
-    exact ⟨hm.1.1,fun y hy => hm.2 y ⟨hy,ht.2.le.trans hd₂⟩⟩
-  refine ⟨z,d,hd,hd₂,fun t ht => (hmin t ht).1,fun t ht => (hmin t ht).2,hc,?_⟩
-  rcases ho.mono (Ioo_subset_Ioo_right hd₃) with hm|hm
-  · exact hm
-  intro x hx y _ _
-  refine le_trans (le_of_not_gt fun hp => ?_) (hn' (z y))
-  obtain ⟨δ,hδ,hs⟩ := small_values hf hg hk hn hz hp
-  obtain ⟨t,ht,hu⟩ := exists_between (lt_min hx.1 hδ)
-  obtain ⟨htx,htδ⟩ := lt_min_iff.mp hu
-  have htt : t ∈ Ioo 0 d := ⟨ht,htx.trans hx.2⟩
-  exact (hs (z t) ((hmin t htt).1.trans_lt htδ)).not_ge (hm htt hx htx.le)
-
-end HodgePair.RealAlg
-
-/-! An increasing bound for the variation, normalized to tend to zero. -/
-namespace HodgePair.RealAlg
-open Set
-variable {I : Type} [Fintype I] {z : ℝ → I → ℝ} {d : ℝ}
-
-structure Gauge (S : ℝ → ℝ) (d : ℝ) : Prop where
-  zero : S 0 = 0
-  mono : MonotoneOn S (Ico 0 d)
-  small : ∀ ε > (0:ℝ), ∃ δ > (0:ℝ), ∀ t ∈ Ico 0 δ, S t < ε
-
-lemma variation {K : Set (I → ℝ)} (hk : IsCompact K)
-    (hz : ∀ t ∈ Ioo 0 d, z t ∈ K)
-    (ho : ∀ i, Ordered (fun t => z t i) (Ioo 0 d)) :
-    ∃ R : ℝ → ℝ, BddBelow (R '' Ioo 0 d) ∧
-      ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, s ≤ t → ‖z t - z s‖ ≤ R t - R s := by
-  classical
-  have ha (i : I) : ∃ p : (I → ℝ) → ℝ, Continuous p ∧
-      ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, s ≤ t → p (z t) - p (z s) = ‖(z t - z s) i‖ := by
-    rcases ho i with h|h
-    · refine ⟨fun x => x i,continuous_apply i,fun s hs t ht hst => ?_⟩
-      rw [Pi.sub_apply,Real.norm_eq_abs,abs_of_nonneg (sub_nonneg.mpr (h hs ht hst))]
-    refine ⟨fun x => -x i,(continuous_apply i).neg,fun s hs t ht hst => ?_⟩
-    rw [Pi.sub_apply,Real.norm_eq_abs,abs_of_nonpos (sub_nonpos.mpr (h hs ht hst))]
-    ring
-  choose p hp he using ha
-  let f (x) := ∑ i, p i x
-  have hf : Continuous f := continuous_finsetSum _ fun i _ => hp i
-  refine ⟨fun t => f (z t),(hk.image hf).bddBelow.mono ?_,?_⟩
-  · rintro _ ⟨t,ht,rfl⟩
-    exact ⟨_,hz t ht,rfl⟩
-  intro s hs t ht hst
-  unfold f
-  rw [← Finset.sum_sub_distrib]
-  simp_rw [fun i => he i s hs t ht hst]
-  exact (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => norm_nonneg _)).mpr
-    fun i => Finset.single_le_sum (f := fun j => ‖(z t - z s) j‖)
-      (fun _ _ => norm_nonneg _) (Finset.mem_univ i)
-
-lemma normalize_variation (hd : 0 < d) {R : ℝ → ℝ} (hb : BddBelow (R '' Ioo 0 d))
-    (h : ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, s ≤ t → ‖z t - z s‖ ≤ R t - R s) :
-    ∃ S, Gauge S d ∧
-      ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, s ≤ t → ‖z t - z s‖ ≤ S t - S s := by
-  let L := sInf (R '' Ioo 0 d)
-  let S (t : ℝ) := if 0 < t then R t - L else 0
-  have hs (t) (ht : t ∈ Ioo 0 d) : S t = R t - L := if_pos ht.1
-  have hl (t) (ht : t ∈ Ioo 0 d) : L ≤ R t := csInf_le hb (mem_image_of_mem R ht)
-  have hh (s) (h₁ : s ∈ Ioo 0 d) (t) (h₂ : t ∈ Ioo 0 d) (hst : s ≤ t) :
-      ‖z t - z s‖ ≤ S t - S s := by
-    rw [hs _ h₁,hs _ h₂,sub_sub_sub_cancel_right]
-    exact h s h₁ t h₂ hst
-  have hm : MonotoneOn S (Ico 0 d) := by
-    intro s hs' t ht hst
-    rcases hs'.1.eq_or_lt with he|he
-    · subst s
-      simp only [S,lt_self_iff_false,↓reduceIte]
-      split
-      · exact sub_nonneg.mpr (hl _ ⟨by assumption,ht.2⟩)
-      exact le_rfl
-    exact sub_nonneg.mp ((norm_nonneg _).trans
-      (hh _ ⟨he,hs'.2⟩ _ ⟨he.trans_le hst,ht.2⟩ hst))
-  refine ⟨S,⟨by simp [S],hm,?_⟩,hh⟩
-  intro ε hε
-  obtain ⟨_,⟨v,hv,rfl⟩,hu⟩ := exists_lt_of_csInf_lt
-    ((nonempty_Ioo.mpr hd).image R) (show L < ε + L from lt_add_of_pos_left _ hε)
-  refine ⟨v,hv.1,fun t ht => ?_⟩
-  have hv' : S v < ε := by rw [hs v hv]; exact sub_lt_iff_lt_add.mpr hu
-  exact lt_of_le_of_lt (hm ⟨ht.1,ht.2.trans hv.2⟩ ⟨hv.1.le,hv.2⟩ ht.2.le) hv'
-
-end HodgePair.RealAlg
-
-/-!
-# Variation along a choice of points in level sets
-
-The selector z need not be continuous. For nearby levels s and t,
-either z(s) is near z(t) and the derivative estimate at z(t) applies,
-or the distance of the chosen points is large compared with |s - t|.
-This gives a local comparison that extends across the interval.
--/
-namespace HodgePair.RealAlg
-open Set Filter Asymptotics
-open scoped Topology
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-variable {F : E → ℝ} {z : ℝ → E} {S : ℝ → ℝ} {d u v K : ℝ}
-
-lemma point_bound {x : E} (hf : DifferentiableAt ℝ F x)
-    (hK : ‖fderiv ℝ F x‖ ≤ K) {ε : ℝ} (he : 0 < ε) :
-    ∃ ρ > (0 : ℝ), ∀ y, ‖y - x‖ < ρ → ‖F y - F x‖ ≤ (K + ε) * ‖y - x‖ := by
-  have hl := isLittleO_iff.mp (hasFDerivAt_iff_isLittleO.mp hf.hasFDerivAt) he
-  obtain ⟨ρ,hρ,hb⟩ := Metric.mem_nhds_iff.mp hl
-  refine ⟨ρ,hρ,fun y hy => ?_⟩
-  have hm : ‖F y - F x - (fderiv ℝ F x) (y-x)‖ ≤ ε * ‖y-x‖ :=
-    hb (show y ∈ Metric.ball x ρ by rwa [Metric.mem_ball,dist_eq_norm])
-  have ha := ((fderiv ℝ F x).le_opNorm (y-x)).trans
-    (mul_le_mul_of_nonneg_right hK (norm_nonneg _))
-  rw [add_mul,add_comm (K * _)]
-  exact (norm_le_norm_sub_add _ _).trans (add_le_add hm ha)
-
-lemma chosen_bound (hf : Differentiable ℝ F)
-    (hz : ∀ t ∈ Ioo 0 d, F (z t) = t)
-    {t : ℝ} (ht : t ∈ Ioo 0 d) (hK : ‖fderiv ℝ F (z t)‖ ≤ K)
-    {ε : ℝ} (he : 0 < ε) :
-    ∀ᶠ s in 𝓝 t, s ∈ Ioo 0 d ∧ |s - t| ≤ (K + ε) * ‖z s - z t‖ := by
-  obtain ⟨ρ,hρ,hb⟩ := point_bound (hf _) hK he
-  filter_upwards [Ioo_mem_nhds ht.1 ht.2, Metric.ball_mem_nhds t (mul_pos he hρ)] with s hs hs'
-  refine ⟨hs,?_⟩
-  rcases lt_or_ge ‖z s - z t‖ ρ with h|h
-  · simpa only [hz s hs,hz t ht,Real.norm_eq_abs] using hb (z s) h
-  rw [Metric.mem_ball,Real.dist_eq] at hs'
-  exact hs'.le.trans (mul_le_mul (le_add_of_nonneg_left ((norm_nonneg _).trans hK))
-    h hρ.le (add_nonneg ((norm_nonneg _).trans hK) he.le))
-
-lemma secant (hf : Differentiable ℝ F)
-    (hz : ∀ t ∈ Ioo 0 d, F (z t) = t)
-    (hs : ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, s ≤ t → ‖z t - z s‖ ≤ S t - S s)
-    (hu : u ∈ Ioo 0 d) (hv : v ∈ Ioo 0 d) (huv : u ≤ v)
-    (hK : ∀ t ∈ Icc u v, ‖fderiv ℝ F (z t)‖ ≤ K) :
-    v - u ≤ K * (S v - S u) := by
-  have hc : 0 ≤ K := (norm_nonneg _).trans (hK u ⟨le_rfl,huv⟩)
-  have haux (ε : ℝ) (he : 0 < ε) : v - u ≤ (K+ε) * (S v - S u) := by
-    let g (t : ℝ) := (K+ε)*S t - t
-    have hg : g u ≤ g v := by
-      apply order_of_germs _ huv
-      intro t ht
-      have ht' : t ∈ Ioo 0 d := ⟨hu.1.trans_le ht.1,ht.2.trans_lt hv.2⟩
-      have hb := chosen_bound hf hz ht' (hK t ht) he
-      obtain ⟨l,hl,h₁⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp
-        (show {s | s ∈ Ioo 0 d ∧ |s - t| ≤ (K+ε) * ‖z s - z t‖} ∈ 𝓝[<] t from
-          nhdsWithin_le_nhds hb)
-      obtain ⟨r,hr,h₂⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
-        (show {s | s ∈ Ioo 0 d ∧ |s - t| ≤ (K+ε) * ‖z s - z t‖} ∈ 𝓝[>] t from
-          nhdsWithin_le_nhds hb)
-      refine ⟨⟨l,hl,?_⟩,⟨r,hr,?_⟩⟩
-      · intro s hls hst
-        obtain ⟨h₀,h₃⟩ := h₁ (show s ∈ Ioo l t from ⟨hls,hst⟩)
-        rw [abs_of_neg (sub_neg.mpr hst),norm_sub_rev] at h₃
-        have := h₃.trans (mul_le_mul_of_nonneg_left (hs _ h₀ _ ht' hst.le) (add_nonneg hc he.le))
-        unfold g
-        linarith only [this]
-      intro s hts hsr
-      obtain ⟨h₀,h₃⟩ := h₂ (show s ∈ Ioo t r from ⟨hts,hsr⟩)
-      rw [abs_of_pos (sub_pos.mpr hts)] at h₃
-      have := h₃.trans (mul_le_mul_of_nonneg_left (hs _ ht' _ h₀ hts.le) (add_nonneg hc he.le))
-      unfold g
-      linarith only [this]
-    unfold g at hg
-    linarith only [hg]
-  have hh : Tendsto (fun ε => (K + ε) * (S v - S u)) (𝓝[>] (0 : ℝ)) (𝓝 (K * (S v - S u))) := by
-    simpa only [add_zero,id_eq] using (tendsto_const_nhds (x := K) |>.add
-      (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (fun ε : ℝ => ε) (𝓝[>] 0) (𝓝 0))).mul
-        (tendsto_const_nhds (x := S v - S u))
-  exact ge_of_tendsto hh (eventually_mem_nhdsWithin.mono fun ε hε => haux ε hε)
-
-end HodgePair.RealAlg
-
-/-!
-# Uniform slope control near a compact zero set
-
-Inspired by K. Kurdyka, On gradients of functions definable in o-minimal
-structures (1998), Theorem 1. This form for discrete descent only needs
-one-sided estimates on increments, with no differentiation of a selected
-path and no regularity of the zero set.
--/
-namespace HodgePair.RealAlg
-open Set
-
-variable {E : Type}
-variable {F G : E → ℝ} {d C : ℝ} {S : ℝ → ℝ}
-
-structure Slope (F G : E → ℝ) (C : ℝ) (S : ℝ → ℝ) (d : ℝ) : Prop where
-  pos : 0 < d
-  small : d ≤ 1
-  gauge : Gauge S d
-  bound : ∀ x, F x < d → ∀ u, 0 ≤ u → u ≤ F x →
-    F x - u ≤ C * Real.sqrt (G x) * (S (F x) - S u)
-
-lemma Slope.positive (h : Slope F G C S d) (x : E) (hx : F x ∈ Ioo 0 d) :
-    0 < G x := by
-  by_contra! hn
-  have h' := h.bound _ hx.2 0 le_rfl hx.1.le
-  rw [Real.sqrt_eq_zero_of_nonpos hn,mul_zero,zero_mul,sub_zero] at h'
-  exact hx.1.not_ge h'
-
-lemma secant_zero {K v u : ℝ} (hs : Gauge S d) (hv : v ∈ Ioo 0 d)
-    (hk : 0 ≤ K) (h : ∀ w, 0 < w → w ≤ v → v - w ≤ K * (S v - S w))
-    (hu : 0 ≤ u) (huv : u ≤ v) : v - u ≤ K * (S v - S u) := by
-  rcases hu.eq_or_lt with rfl|hu
-  · apply le_of_forall_pos_le_add
-    intro ε hε
-    let t := min ε v
-    have ht : 0 < t := lt_min hε hv.1
-    have htv : t ≤ v := min_le_right _ _
-    have hm := hs.mono (show (0:ℝ) ∈ Ico 0 d from ⟨le_rfl,hv.1.trans hv.2⟩)
-      (show t ∈ Ico 0 d from ⟨ht.le,htv.trans_lt hv.2⟩) ht.le
-    have ha := (h t ht htv).trans
-      (mul_le_mul_of_nonneg_left (sub_le_sub_left hm (S v)) hk)
-    linarith only [ha,show t ≤ ε from min_le_left _ _]
-  exact h _ hu huv
-
-variable {I : Type} [Fintype I]
-
-theorem slope_control {f g : (I → ℝ) → ℝ}
-    (hf : Differentiable ℝ f) (af : AlgebraicFn f)
-    (hg : Continuous g) (ag : AlgebraicFn g)
-    (hk : IsCompact {x | f x ≤ 1}) (hn : ∀ x, 0 ≤ f x) (hn' : ∀ x, 0 ≤ g x)
-    (hz : ∀ x, f x = 0 → g x = 0)
-    (hC : 0 ≤ C) (hbound : ∀ x, ‖fderiv ℝ f x‖ ≤ C * Real.sqrt (g x))
-    {x₀ x₁} (h₀ : f x₀ = 0) (h₁ : 0 < f x₁) :
-    ∃ S d, Slope f g C S d := by
-  obtain ⟨z,d,h⟩ := level_path hf.continuous af hg ag hk hn hn' hz h₀ h₁
-  have hK (t) (ht : t ∈ Ioo 0 d) : z t ∈ {x | f x ≤ 1} :=
-    (h.level t ht).trans_le (ht.2.le.trans h.small)
-  obtain ⟨R,hb,hR⟩ := variation hk hK h.coords
-  obtain ⟨S,hs,hS⟩ := normalize_variation h.pos hb hR
-  refine ⟨S,d,h.pos,h.small,hs,?_⟩
-  intro x hx u hu hu'
-  rcases (hn x).eq_or_lt with he|he
-  · have he' := le_antisymm (hu'.trans he.ge) hu
-    rw [he',← he,sub_self,sub_self,mul_zero]
-  have hv : f x ∈ Ioo 0 d := ⟨he,hx⟩
-  refine secant_zero hs hv (mul_nonneg hC (Real.sqrt_nonneg _)) ?_ hu hu'
-  intro w hw hw'
-  refine secant hf h.level hS ⟨hw,hw'.trans_lt hx⟩ hv hw' ?_
-  intro t ht
-  have ht' : t ∈ Ioo 0 d := ⟨hw.trans_le ht.1,ht.2.trans_lt hx⟩
-  exact (hbound _).trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
-    ((h.cost ht' hv ht.2).trans (h.least _ hv x rfl))) hC)
-
-end HodgePair.RealAlg
-
-/-! Real polynomial expressions together with the calculus facts we need. -/
-namespace HodgePair.RealAlg
-variable {I : Type} [Fintype I]
-
-structure PolyFn (p : (I → ℝ) → ℝ) : Prop where
-  alg : AlgebraicFn p
-  smooth : ContDiff ℝ (1+1) p
-  linear : ∀ v, AlgebraicFn fun x => fderiv ℝ p x v
-
-namespace PolyFn
-variable {p q : (I → ℝ) → ℝ}
-
-lemma diff (hp : PolyFn p) : Differentiable ℝ p :=
-  hp.smooth.differentiable (by decide)
-
-lemma deriv (hp : PolyFn p) : ContDiff ℝ 1 (fderiv ℝ p) :=
-  (contDiff_succ_iff_fderiv.mp hp.smooth).2.2
-
-lemma const (c : ℝ) : PolyFn (I := I) fun _ => c := by
-  refine ⟨.const c,contDiff_const,fun v => ?_⟩
-  simpa using (AlgebraicFn.const (I := I) 0)
-
-lemma coord (i : I) : PolyFn (I := I) fun x => x i := by
-  refine ⟨.coord i,contDiff_apply ℝ ℝ i,fun v => ?_⟩
-  simp_rw [(hasFDerivAt_apply (𝕜 := ℝ) i (F' := fun _ : I => ℝ) _).fderiv]
-  exact .const (v i)
-
-lemma add (hp : PolyFn p) (hq : PolyFn q) : PolyFn fun x => p x + q x := by
-  refine ⟨hp.alg.add hq.alg,hp.smooth.add hq.smooth,fun v => ?_⟩
-  simp_rw [fderiv_fun_add (hp.diff _) (hq.diff _),add_apply]
-  exact (hp.linear v).add (hq.linear v)
-
-lemma mul (hp : PolyFn p) (hq : PolyFn q) : PolyFn fun x => p x * q x := by
-  refine ⟨hp.alg.mul hq.alg,hp.smooth.mul hq.smooth,fun v => ?_⟩
-  simp_rw [fderiv_fun_mul (hp.diff _) (hq.diff _),add_apply,
-    smul_apply,smul_eq_mul]
-  exact (hp.alg.mul (hq.linear v)).add (hq.alg.mul (hp.linear v))
-
-lemma neg (hp : PolyFn p) : PolyFn fun x => -p x := by
-  simpa only [neg_one_mul] using (const (-1)).mul hp
-
-lemma sub (hp : PolyFn p) (hq : PolyFn q) : PolyFn fun x => p x - q x := by
-  simpa only [sub_eq_add_neg] using hp.add hq.neg
-
-lemma pow (hp : PolyFn p) (k : ℕ) : PolyFn fun x => p x ^ k := by
-  induction k with
-  | zero => simpa using (const (I := I) 1)
-  | succ k ih => simpa only [pow_succ] using ih.mul hp
-
-lemma sum {J : Type} {r : J → (I → ℝ) → ℝ} (s : Finset J) (h : ∀ j ∈ s, PolyFn (r j)) :
-    PolyFn fun x => ∑ j ∈ s, r j x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (const (I := I) 0)
-  | @insert j s hj ih =>
-    simp_rw [Finset.sum_insert hj]
-    exact (h _ (Finset.mem_insert_self _ _)).add
-      (ih fun k hk => h _ (Finset.mem_insert_of_mem hk))
-
-end PolyFn
-end HodgePair.RealAlg
-
-/-!
-# The coordinate gradient
-
-Use the sup norm on the product, and the Euclidean squared length as
-cost. The two estimates comparing them suffice for the iteration.
--/
 noncomputable section
-namespace HodgePair.RealAlg
-open Set
-open scoped Classical
-variable {I : Type} [Fintype I] {F : (I → ℝ) → ℝ}
 
-def grad (F : (I → ℝ) → ℝ) (x : I → ℝ) (i : I) :=
-  fderiv ℝ F x (Pi.single i 1)
+section Division
+variable {S : Type} [CommRing S] [IsDomain S]
 
-def cost (F : (I → ℝ) → ℝ) (x : I → ℝ) := ∑ i, (grad F x i)^2
+def Least (I : Ideal (Polynomial S)) (Q : Polynomial S) : Prop :=
+  Q ∈ I ∧ Q ≠ 0 ∧ ∀ P ∈ I, P ≠ 0 → Q.natDegree ≤ P.natDegree
 
-lemma cost_nonneg (F : (I → ℝ) → ℝ) (x) : 0 ≤ cost F x :=
-  Finset.sum_nonneg fun _ _ => sq_nonneg _
+omit [IsDomain S] in
+lemma choose_least (I : Ideal (Polynomial S)) (hI : ∃ P ∈ I, P ≠ 0) :
+    ∃ Q, Least I Q := by
+  classical
+  have h : ∃ n : ℕ, ∃ P ∈ I, P ≠ 0 ∧ P.natDegree = n := by
+    obtain ⟨P,hp,np⟩ := hI
+    exact ⟨_,P,hp,np,rfl⟩
+  obtain ⟨q,hq,nq,e⟩ := Nat.find_spec h
+  refine ⟨q,hq,nq,?_⟩
+  intro p hp np
+  rw [e]
+  exact Nat.find_min' h ⟨p,hp,np,rfl⟩
 
-lemma PolyFn.grad_continuous (h : PolyFn F) : Continuous (grad F) :=
-  continuous_pi fun _ => h.deriv.continuous.clm_apply continuous_const
+lemma clear_divides {I : Ideal (Polynomial S)} (Q : Polynomial S) (hQ : Least I Q)
+    (P : Polynomial S) (hP : P ∈ I) :
+    ∃ a : S, a ≠ 0 ∧ Q ∣ C a * P := by
+  classical
+  induction P using WellFounded.induction (measure (fun f : Polynomial S => f.natDegree)).wf with
+  | h P ih =>
+    by_cases np : P = 0
+    · exact ⟨1,one_ne_zero,by simp [np]⟩
+    obtain ⟨inQ,nq,mini⟩ := hQ
+    have le := mini P hP np
+    let z := C P.leadingCoeff * X^(P.natDegree-Q.natDegree)
+    let r := C Q.leadingCoeff * P - z * Q
+    have lcq := leadingCoeff_ne_zero.mpr nq
+    have lcp := leadingCoeff_ne_zero.mpr np
+    have nz : z ≠ 0 := mul_ne_zero (C_ne_zero.mpr lcp) (pow_ne_zero _ X_ne_zero)
+    have left : C Q.leadingCoeff * P ≠ 0 := mul_ne_zero (C_ne_zero.mpr lcq) np
+    have deg : (C Q.leadingCoeff * P).degree = (z * Q).degree := by
+      rw [degree_eq_natDegree left,degree_eq_natDegree (mul_ne_zero nz nq),
+        natDegree_C_mul lcq,natDegree_mul nz nq]
+      unfold z
+      rw [natDegree_C_mul lcp,natDegree_X_pow,Nat.sub_add_cancel le]
+    have top : (C Q.leadingCoeff * P).leadingCoeff = (z*Q).leadingCoeff := by
+      simp only [z,leadingCoeff_mul,leadingCoeff_C,leadingCoeff_X_pow,mul_one]
+      exact mul_comm _ _
+    have left_r : r ∈ I :=
+      I.sub_mem (I.mul_mem_left _ hP) (I.mul_mem_left _ inQ)
+    have dr : ∃ b : S, b ≠ 0 ∧ Q ∣ C b * r := by
+      by_cases nr : r = 0
+      · exact ⟨1,one_ne_zero,by simp [nr]⟩
+      have lt : r.natDegree < (C Q.leadingCoeff * P).natDegree :=
+        natDegree_lt_natDegree nr (degree_sub_lt_left deg left top)
+      rw [natDegree_C_mul lcq] at lt
+      exact ih r lt left_r
+    obtain ⟨b,nb,hb⟩ := dr
+    refine ⟨b*Q.leadingCoeff,mul_ne_zero nb lcq,?_⟩
+    rw [map_mul,mul_assoc,show C Q.leadingCoeff * P = r + z * Q from (sub_add_cancel _ _).symm,
+      mul_add]
+    exact dvd_add hb (dvd_mul_of_dvd_right (dvd_mul_left Q z) _)
 
-lemma PolyFn.cost_continuous (h : PolyFn F) : Continuous (cost F) :=
-  continuous_finsetSum _ fun i _ =>
-    ((continuous_apply i).comp h.grad_continuous).pow 2
+section
+variable {L : Type} [Field L] (u : Polynomial S →+* L)
 
-lemma PolyFn.cost_alg (h : PolyFn F) : AlgebraicFn (cost F) := by
-  unfold cost
-  apply AlgebraicFn.sum
-  intro i
-  simp only [sq,grad]
-  exact (h.linear _).mul (h.linear _)
-
-lemma min_grad (hn : ∀ x, 0 ≤ F x) (x) (hx : F x = 0) : grad F x = 0 := by
-  have hmin : IsLocalMin F x := Filter.Eventually.of_forall fun y => hx.trans_le (hn y)
-  funext i
-  simp [grad,hmin.fderiv_eq_zero]
-
-lemma min_cost (hn : ∀ x, 0 ≤ F x) (x) (hx : F x = 0) : cost F x = 0 := by
-  simp [cost,min_grad hn x hx]
-
-lemma coord_bound (F : (I → ℝ) → ℝ) (x) (i) :
-    ‖grad F x i‖ ≤ Real.sqrt (cost F x) := by
-  apply Real.le_sqrt_of_sq_le
-  rw [Real.norm_eq_abs,sq_abs]
-  exact Finset.single_le_sum (f := fun j => (grad F x j)^2)
-    (fun j _ => sq_nonneg _) (Finset.mem_univ i)
-
-lemma grad_bound (F : (I → ℝ) → ℝ) (x) : ‖grad F x‖ ≤ Real.sqrt (cost F x) :=
-  (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr (coord_bound F x)
-
-lemma coord_expansion (F : (I → ℝ) → ℝ) (x v) :
-    fderiv ℝ F x v = ∑ i, v i * grad F x i := by
-  have he : ∑ i, (v i) • (Pi.single i 1 : I → ℝ) = v := by
-    funext j
-    simp [Finset.sum_apply,Pi.single_apply]
-  calc
-    _ = fderiv ℝ F x (∑ i, v i • (Pi.single i 1 : I → ℝ)) := by rw [he]
-    _ = _ := by simp only [map_sum,map_smul,smul_eq_mul,grad]
-
-lemma grad_eval (F : (I → ℝ) → ℝ) (x) :
-    fderiv ℝ F x (grad F x) = cost F x := by
-  simp only [coord_expansion,cost,sq]
-
-lemma norm_bound (F : (I → ℝ) → ℝ) (x) :
-    ‖fderiv ℝ F x‖ ≤ (Fintype.card I : ℝ) * Real.sqrt (cost F x) := by
-  refine (fderiv ℝ F x).opNorm_le_bound (by positivity) fun v => ?_
-  rw [coord_expansion]
-  calc
-    _ ≤ ∑ i, ‖v i * grad F x i‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : I, ‖v‖ * Real.sqrt (cost F x) := by
-      refine Finset.sum_le_sum fun i _ => ?_
-      rw [norm_mul]
-      exact mul_le_mul (norm_le_pi_norm v i) (coord_bound F x i) (norm_nonneg _) (norm_nonneg _)
-    _ = _ := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul]; ring
-
-lemma PolyFn.slope (h : PolyFn F) (hk : IsCompact {x | F x ≤ 1}) (hn : ∀ x, 0 ≤ F x)
-    {x₀ x₁} (h₀ : F x₀ = 0) (h₁ : 0 < F x₁) :
-    ∃ S d, Slope F (cost F) (Fintype.card I : ℝ) S d :=
-  slope_control h.diff h.alg h.cost_continuous h.cost_alg hk hn (cost_nonneg F)
-    (min_cost hn) (by positivity) (norm_bound F) h₀ h₁
-
-end HodgePair.RealAlg
+/-- Multiplying by a coefficient does not change vanishing at the
+generic point. An auxiliary polynomial nonzero there separates all
+fibres away from finitely many parameter values. -/
+lemma exclude {P : Polynomial S} (hP : Least (RingHom.ker u) P)
+    (base : ∀ a : S, a ≠ 0 → u (C a) ≠ 0)
+    (B : Polynomial S) (hb : u B ≠ 0) :
+    ∃ c : S, c ≠ 0 ∧ C c ∈ Ideal.span ({P,B} : Set (Polynomial S)) := by
+  let I := Ideal.span ({P,B} : Set (Polynomial S))
+  have ip : P ∈ I := Ideal.subset_span (by simp)
+  have ib : B ∈ I := Ideal.subset_span (by simp)
+  obtain ⟨Q,hQ⟩ := choose_least I ⟨P,ip,hP.2.1⟩
+  obtain ⟨a,na,hb'⟩ := clear_divides Q hQ B ib
+  have nq : u Q ≠ 0 := by
+    intro bad
+    obtain ⟨w,hw⟩ := hb'
+    have h := congrArg u hw
+    rw [map_mul,map_mul,bad,zero_mul] at h
+    exact mul_ne_zero (base _ na) hb h
+  obtain ⟨b,nb,w,eq⟩ := clear_divides Q hQ P ip
+  have nw : w ≠ 0 := by
+    intro bad
+    rw [bad,mul_zero] at eq
+    exact mul_ne_zero (C_ne_zero.mpr nb) hP.2.1 eq
+  have uw : u w = 0 := by
+    have e := congrArg u eq
+    rw [map_mul,map_mul,show u P = 0 from hP.1,mul_zero] at e
+    exact (mul_eq_zero.mp e.symm).resolve_left nq
+  have low := hP.2.2 w uw nw
+  have hd := congrArg Polynomial.natDegree eq
+  rw [natDegree_C_mul nb,natDegree_mul hQ.2.1 nw] at hd
+  have zero : Q.natDegree = 0 := by omega
+  refine ⟨Q.coeff 0,?_,?_⟩
+  · intro h
+    exact hQ.2.1 (by rw [eq_C_of_natDegree_eq_zero zero,h,map_zero])
+  · rw [← eq_C_of_natDegree_eq_zero zero]
+    exact hQ.1
 end
+end Division
 
-/-! A uniform quadratic remainder estimate in a neighborhood of a compact set. -/
-namespace HodgePair.RealAlg
-open Set Metric
+abbrev Bi := Polynomial (Polynomial ℝ)
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+def atPair (s y : ℝ) : Bi →+* ℝ := Polynomial.eval₂RingHom (Polynomial.evalRingHom s) y
 
-lemma compact_taylor {F : E → ℝ} (hf : Differentiable ℝ F)
-    (h₂ : ContDiff ℝ 1 (fderiv ℝ F)) {K : Set E} (hk : IsCompact K) :
-    ∃ B > (0:ℝ), ∀ x ∈ K, ∀ y, ‖y-x‖ ≤ 1 →
-      F y - F x - fderiv ℝ F x (y-x) ≤ B * ‖y-x‖^2 := by
-  let D := fderiv ℝ F
-  have hc : Continuous (fderiv ℝ D) := h₂.continuous_fderiv one_ne_zero
-  obtain ⟨M,hm⟩ := (hk.cthickening (r := 1)).exists_bound_of_continuousOn
-    (f := fderiv ℝ D) hc.continuousOn
-  let B := max 1 M
-  have hb : 0 < B := lt_of_lt_of_le one_pos (le_max_left _ _)
-  refine ⟨B,hb,?_⟩
-  intro x hx y hy
-  have hbound (z) (hz : z ∈ closedBall x 1) : ‖fderiv ℝ D z‖ ≤ B :=
-    (hm z (closedBall_subset_cthickening hx 1 hz)).trans (le_max_right _ _)
-  have hd (z) (hz : z ∈ closedBall x ‖y-x‖) : ‖D z - D x‖ ≤ B * ‖y-x‖ := by
-    have hz' := closedBall_subset_closedBall hy hz
-    have hi := (convex_closedBall x 1).norm_image_sub_le_of_norm_fderiv_le
-      (𝕜 := ℝ) (fun z _ => h₂.differentiable_one z) hbound (mem_closedBall_self zero_le_one) hz'
-    rw [mem_closedBall,dist_eq_norm] at hz
-    exact hi.trans (mul_le_mul_of_nonneg_left hz hb.le)
-  have he := (convex_closedBall x ‖y-x‖).norm_image_sub_le_of_norm_fderiv_le'
-    (𝕜 := ℝ) (fun z _ => hf z) hd (mem_closedBall_self (norm_nonneg _))
-    (show y ∈ closedBall x ‖y-x‖ by rw [mem_closedBall,dist_eq_norm])
-  rw [Real.norm_eq_abs,mul_assoc,← sq] at he
-  exact (le_abs_self _).trans he
+lemma away_zero {q : Polynomial ℝ} (nq : q ≠ 0) :
+    ∀ᶠ s in 𝓝[>] (0:ℝ), q.eval s ≠ 0 := by
+  have le : 𝓝[>] (0:ℝ) ≤ Filter.cofinite :=
+    (nhdsWithin_mono 0 (show Ioi (0:ℝ) ⊆ {0}ᶜ from fun _ h => (ne_of_gt h))).trans
+      (nhdsNE_le_cofinite _)
+  exact (Polynomial.eventually_cofinite_not_isRoot nq).filter_mono le
 
-lemma step_size {A B : ℝ} (hb : 0 < B) :
-    ∃ τ > (0:ℝ), τ * A ≤ 1 ∧ B * τ ≤ 1/2 := by
-  let M := max 1 A
-  have hm : 0 < M := one_pos.trans_le (le_max_left _ _)
-  let τ := min (1/M) ((1/2)/B)
-  have ht : 0 < τ := lt_min (by positivity) (by positivity)
-  refine ⟨τ,ht,?_,?_⟩
-  · exact (mul_le_mul_of_nonneg_left (show A ≤ M from le_max_right _ _) ht.le).trans
-      ((le_div_iff₀ hm).mp (min_le_left _ _))
-  rw [mul_comm]
-  exact (le_div_iff₀ hb).mp (min_le_right _ _)
+lemma away {L : Type} [Field L] (u : Bi →+* L) {P : Bi} (hP : Least (RingHom.ker u) P)
+    (base : ∀ a : Polynomial ℝ, a ≠ 0 → u (C a) ≠ 0) (B : Bi) (hb : u B ≠ 0) :
+    ∀ᶠ s in 𝓝[>] (0:ℝ), ∀ y : ℝ, atPair s y P = 0 → atPair s y B ≠ 0 := by
+  obtain ⟨c,nc,hc⟩ := exclude u hP base B hb
+  filter_upwards [away_zero nc] with s hs
+  intro y hp hy
+  have sub : Ideal.span ({P,B} : Set Bi) ≤ RingHom.ker (atPair s y) := by
+    apply Ideal.span_le.mpr
+    rintro q (rfl | h)
+    · exact hp
+    · rw [Set.mem_singleton_iff] at h
+      exact h.symm ▸ hy
+  apply hs
+  have h : atPair s y (C c) = 0 := sub hc
+  simpa [atPair] using h
 
-end HodgePair.RealAlg
-
-/-! A fixed positive step decreases the polynomial by at least half
-the predicted first-order decrease, uniformly on the compact sublevel. -/
-noncomputable section
-namespace HodgePair.RealAlg
-open Set
-variable {I : Type} [Fintype I] {F : (I → ℝ) → ℝ}
-
-def step (F : (I → ℝ) → ℝ) (τ : ℝ) (x : I → ℝ) := x - τ • grad F x
-
-omit [Fintype I] in
-lemma step_sub (F : (I → ℝ) → ℝ) (τ : ℝ) (x) : step F τ x - x = -(τ • grad F x) := by
-  simp [step]
-
-lemma step_norm (F : (I → ℝ) → ℝ) {τ : ℝ} (ht : 0 < τ) (x) :
-    ‖step F τ x - x‖ = τ * ‖grad F x‖ := by
-  rw [step_sub,norm_neg,norm_smul,Real.norm_eq_abs,abs_of_pos ht]
-
-lemma step_dist (F : (I → ℝ) → ℝ) {τ : ℝ} (ht : 0 < τ) (x) :
-    dist x (step F τ x) ≤ τ * Real.sqrt (cost F x) := by
-  rw [dist_comm,dist_eq_norm,step_norm F ht]
-  exact mul_le_mul_of_nonneg_left (grad_bound F x) ht.le
-
-lemma PolyFn.decrease (h : PolyFn F) (hk : IsCompact {x | F x ≤ 1}) :
-    ∃ τ > (0:ℝ), ∀ x, F x ≤ 1 → τ/2 * cost F x ≤ F x - F (step F τ x) := by
-  obtain ⟨A,hA⟩ := hk.exists_bound_of_continuousOn (f := grad F) h.grad_continuous.continuousOn
-  obtain ⟨B,hB,hb⟩ := compact_taylor h.diff h.deriv hk
-  obtain ⟨τ,ht,h₁,h₂⟩ := step_size (A := A) hB
-  refine ⟨τ,ht,fun x hx => ?_⟩
-  have hd : ‖step F τ x - x‖ ≤ 1 := by
-    rw [step_norm F ht]
-    exact (mul_le_mul_of_nonneg_left (hA x hx) ht.le).trans h₁
-  have ha := hb x hx _ hd
-  have hlin : fderiv ℝ F x (step F τ x - x) = -(τ * cost F x) := by
-    rw [step_sub,map_neg,map_smul,grad_eval,smul_eq_mul]
-  rw [hlin,step_norm F ht] at ha
-  have hc := cost_nonneg F x
-  have hs : ‖grad F x‖^2 ≤ cost F x :=
-    (pow_le_pow_left₀ (norm_nonneg _) (grad_bound F x) 2).trans_eq (Real.sq_sqrt hc)
-  have hu : B * (τ * ‖grad F x‖)^2 ≤ τ/2 * cost F x := by
-    calc
-      _ = (B * τ) * τ * ‖grad F x‖^2 := by ring
-      _ ≤ (1/2) * τ * cost F x := mul_le_mul (mul_le_mul_of_nonneg_right h₂ ht.le)
-        hs (sq_nonneg _) (by positivity)
-      _ = _ := by ring
-  linarith only [ha,hu]
-
-end HodgePair.RealAlg
 end
+end TameCurve
 
-/-!
-# Convergence and continuity of a discrete retraction
-
-We allow a discontinuous length bound L. Continuity follows by
-performing a fixed finite number of steps and estimating both tails
-near a single starting point.
--/
-namespace HodgePair.RealAlg
-open Filter Set
+namespace TameCurve
+open Polynomial Filter Set
 open scoped Topology
-variable {E : Type} [MetricSpace E]
-
-structure Descent (F : E → ℝ) (T : E → E) (L : E → ℝ) (d : ℝ) : Prop where
-  pos : 0 < d
-  valid : Continuous F
-  step : Continuous T
-  nonneg : ∀ x, 0 ≤ F x
-  fix : ∀ x, F x = 0 → T x = x
-  dec : ∀ x, F x < d → F (T x) ≤ F x
-  strict : ∀ x, F x < d → T x = x → F x = 0
-  length : ∀ x, F x < d → 0 ≤ L x
-  drop : ∀ x, F x < d → dist x (T x) ≤ L x - L (T x)
-  tail : ∀ ε > (0:ℝ), ∃ δ > (0:ℝ), ∀ x, F x < δ → L x < ε
-
-namespace Descent
-variable {F L : E → ℝ} {T : E → E} {d : ℝ} {x : E}
-
-lemma energy (h : Descent F T L d) (hx : F x < d) (n : ℕ) : F (T^[n] x) ≤ F x := by
-  induction n with
-  | zero => exact le_rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact (h.dec _ (ih.trans_lt hx)).trans ih
-
-lemma length_bound (h : Descent F T L d) (hx : F x < d) (m n : ℕ) (hmn : m ≤ n) :
-    dist (T^[m] x) (T^[n] x) ≤ L (T^[m] x) - L (T^[n] x) := by
-  induction n,hmn using Nat.le_induction with
-  | base => simp
-  | succ n _ ih =>
-    rw [Function.iterate_succ_apply']
-    refine (dist_triangle _ (T^[n] x) _).trans ?_
-    have hh := h.drop _ ((h.energy hx n).trans_lt hx)
-    linarith only [ih,hh]
-
-lemma cauchy (h : Descent F T L d) (hx : F x < d) : CauchySeq (fun n => T^[n] x) := by
-  let a (n : ℕ) := L (T^[n] x)
-  have hanti : Antitone a := fun m n hmn =>
-    sub_nonneg.mp (dist_nonneg.trans (h.length_bound hx m n hmn))
-  have hb : BddBelow (range a) := by
-    refine ⟨0,?_⟩
-    rintro _ ⟨n,rfl⟩
-    exact h.length _ ((h.energy hx n).trans_lt hx)
-  refine cauchySeq_of_le_tendsto_0' (fun n => a n - ⨅ i, a i) ?_ ?_
-  · intro m n hmn
-    exact (h.length_bound hx m n hmn).trans (sub_le_sub_left (ciInf_le hb n) _)
-  simpa only [sub_self] using (tendsto_atTop_ciInf hanti hb).sub
-    (tendsto_const_nhds (x := ⨅ i, a i))
-
-variable {r : E → E}
-
-lemma target (h : Descent F T L d) (hx : F x < d) {u : E}
-    (hr : Tendsto (fun n => T^[n] x) atTop (𝓝 u)) : F u = 0 := by
-  have he : F u ≤ F x :=
-    le_of_tendsto (h.valid.continuousAt.tendsto.comp hr) (Eventually.of_forall (h.energy hx))
-  apply h.strict u (he.trans_lt hx)
-  refine tendsto_nhds_unique (h.step.continuousAt.tendsto.comp hr) ?_
-  have hs := hr.comp (tendsto_add_atTop_nat 1)
-  simpa only [Function.comp_def,Function.iterate_succ_apply'] using hs
-
-lemma remainder (h : Descent F T L d) (hx : F x < d) {u : E}
-    (hr : Tendsto (fun n => T^[n] x) atTop (𝓝 u)) (m : ℕ) :
-    dist (T^[m] x) u ≤ L (T^[m] x) := by
-  refine le_of_tendsto (tendsto_const_nhds.dist hr) ?_
-  filter_upwards [eventually_ge_atTop m] with n hn
-  exact (h.length_bound hx m n hn).trans
-    (sub_le_self _ (h.length _ ((h.energy hx n).trans_lt hx)))
-
-lemma continuous_limit (h : Descent F T L d)
-    (hr : ∀ y, F y < d → Tendsto (fun n => T^[n] y) atTop (𝓝 (r y))) (hx : F x < d) :
-    ContinuousAt r x := by
-  rw [Metric.continuousAt_iff']
-  intro ε hε
-  have he : 0 < ε/3 := by linarith
-  obtain ⟨δ,hδ,hl⟩ := h.tail (ε/3) he
-  have ht := h.valid.continuousAt.tendsto.comp (hr x hx)
-  rw [h.target hx (hr x hx)] at ht
-  obtain ⟨m,hm⟩ := (ht.eventually (gt_mem_nhds hδ)).exists
-  have hy := h.step.iterate m
-  filter_upwards [h.valid.continuousAt.eventually (gt_mem_nhds hx),
-    (h.valid.comp hy).continuousAt.eventually (gt_mem_nhds hm),
-    hy.continuousAt.eventually (Metric.ball_mem_nhds (T^[m] x) he)] with y fy fy' dy
-  have hy' := (h.remainder fy (hr y fy) m).trans_lt (hl _ fy')
-  have hx' := (h.remainder hx (hr x hx) m).trans_lt (hl _ hm)
-  rw [dist_comm] at hy'
-  exact lt_of_le_of_lt (dist_triangle4 (r y) (T^[m] y) (T^[m] x) (r x))
-    (by linarith only [hy',hx',dy])
-
-end Descent
-end HodgePair.RealAlg
-
-namespace HodgePair.RealAlg
-open Set
-variable {I : Type} [Fintype I] {F : (I → ℝ) → ℝ}
-
-lemma PolyFn.descent (h : PolyFn F) (hk : IsCompact {x | F x ≤ 1}) (hn : ∀ x, 0 ≤ F x)
-    {x₀ x₁} (h₀ : F x₀ = 0) (h₁ : 0 < F x₁) :
-    ∃ T L d, Descent F T L d := by
-  obtain ⟨τ,hτ,hstep⟩ := h.decrease hk
-  obtain ⟨S,d,hs⟩ := h.slope hk hn h₀ h₁
-  let C := (Fintype.card I : ℝ)
-  have hc : 0 ≤ C := Nat.cast_nonneg _
-  let T := step F τ
-  let L := fun x => 2*C*S (F x)
-  have hfix (x) (hx : F x = 0) : T x = x := by
-    simp [T,step,min_grad hn x hx]
-  have hdec (x) (hx : F x < d) : F (T x) ≤ F x := by
-    have hm := hstep x (hx.le.trans hs.small)
-    exact sub_nonneg.mp ((mul_nonneg (by positivity) (cost_nonneg F x)).trans hm)
-  have hl (x) (hx : F x < d) : 0 ≤ S (F x) :=
-    hs.gauge.zero.symm.trans_le (hs.gauge.mono ⟨le_rfl,hs.pos⟩ ⟨hn x,hx⟩ (hn x))
-  refine ⟨T,L,d,hs.pos,h.smooth.continuous,continuous_id.sub
-    ((show Continuous (fun _ : I → ℝ => τ) from continuous_const).smul h.grad_continuous),hn,hfix,hdec,?_,
-    fun x hx => mul_nonneg (by positivity) (hl x hx),?_,?_⟩
-  · intro x hx he
-    rcases (hn x).eq_or_lt with hz|hz
-    · exact hz.symm
-    have ha : τ/2 * cost F x ≤ F x - F (T x) := hstep _ (hx.le.trans hs.small)
-    rw [he,sub_self] at ha
-    exact ((mul_pos (show 0 < τ/2 by positivity) (hs.positive x ⟨hz,hx⟩)).not_ge ha).elim
-  · intro x hx
-    rcases (hn x).eq_or_lt with hz|hz
-    · simp [hfix x hz.symm]
-    have ha := hstep x (hx.le.trans hs.small)
-    have hb := hs.bound x hx (F (T x)) (hn _) (hdec x hx)
-    have hp : 0 < Real.sqrt (cost F x) := Real.sqrt_pos.mpr (hs.positive x ⟨hz,hx⟩)
-    refine (step_dist F hτ x).trans ?_
-    apply le_of_mul_le_mul_right _ hp
-    calc
-      _ = 2 * (τ/2 * cost F x) := by rw [mul_assoc,← sq,Real.sq_sqrt (cost_nonneg F x)]; ring
-      _ ≤ 2 * (C * Real.sqrt (cost F x) * (S (F x) - S (F (T x)))) :=
-        mul_le_mul_of_nonneg_left (ha.trans hb) (by norm_num)
-      _ = _ := by unfold L; ring
-  intro ε hε
-  have hcp : 0 < 2*C+1 := by positivity
-  obtain ⟨δ,hδ,hm⟩ := hs.gauge.small _ (div_pos hε hcp)
-  refine ⟨min d δ,lt_min hs.pos hδ,?_⟩
-  intro x hx
-  obtain ⟨hx,hx'⟩ := lt_min_iff.mp hx
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
-    (hl x hx)) ((lt_div_iff₀' hcp).mp (hm _ ⟨hn x,hx'⟩))
-
-end HodgePair.RealAlg
-
-/-! Extension to a globally continuous ambient map, including the cases
-of an empty zero set or an identically vanishing polynomial. -/
-namespace HodgePair.RealAlg
-open Filter Set
-open scoped Topology
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-variable {F L : E → ℝ} {T : E → E} {d : ℝ}
-
-def Retracts {A : Type} [TopologicalSpace A] (X : Set A) : Prop :=
-  ∃ (U : Set A) (r : A → A), Continuous r ∧ IsOpen U ∧ X ⊆ U ∧
-    (∀ x ∈ X, r x = x) ∧ ∀ x ∈ U, r x ∈ X
-
-lemma Descent.retracts (h : Descent F T L d) : Retracts {x | F x = 0} := by
-  classical
-  have hlim (x : E) : ∃ u, F x < d → Tendsto (fun n => T^[n] x) atTop (𝓝 u) := by
-    by_cases hx : F x < d
-    · obtain ⟨u,hu⟩ := cauchySeq_tendsto_of_complete (h.cauchy hx)
-      exact ⟨u,fun _ => hu⟩
-    exact ⟨0,fun hp => (hx hp).elim⟩
-  choose r hr using hlim
-  let w (x) := max 0 (min 1 (2 - 3 * F x / d))
-  have hw : Continuous w := continuous_const.max (continuous_const.min
-    (continuous_const.sub ((continuous_const.mul h.valid).div_const d)))
-  have h₁ (x) (hx : F x < d/3) : w x = 1 := by
-    have ht : 3 * F x / d ≤ 1 := (div_le_iff₀ h.pos).mpr (by linarith)
-    unfold w
-    rw [min_eq_left (by linarith : 1 ≤ 2 - 3 * F x / d),max_eq_right zero_le_one]
-  have hc : Continuous (fun x => w x • r x) := by
-    apply continuous_iff_continuousAt.mpr
-    intro x
-    by_cases hx : F x < d
-    · exact hw.continuousAt.smul (h.continuous_limit hr hx)
-    have hh : 2*d/3 < F x := by linarith [h.pos]
-    refine (continuousAt_const (y := (0:E))).congr ?_
-    filter_upwards [h.valid.continuousAt.eventually (lt_mem_nhds hh)] with y hy
-    have ht : 2 ≤ 3 * F y / d := (le_div_iff₀ h.pos).mpr (by linarith)
-    have hw₀ : w y = 0 := max_eq_left ((min_le_right _ _).trans (sub_nonpos.mpr ht))
-    rw [hw₀,zero_smul]
-  have hp := h.pos
-  refine ⟨{x | F x < d/3},fun x => w x • r x,hc,isOpen_lt h.valid continuous_const,
-    fun x hx => (show F x = 0 from hx).trans_lt (by positivity),?_,?_⟩
-  · intro x hx
-    change F x = 0 at hx
-    change w x • r x = x
-    rw [h₁ x (by linarith),one_smul]
-    have ha := hr x (hx.trans_lt hp)
-    simp only [Function.iterate_fixed (h.fix x hx)] at ha
-    exact tendsto_nhds_unique ha tendsto_const_nhds
-  intro x hx
-  change F x < d/3 at hx
-  change F (w x • r x) = 0
-  rw [h₁ x hx,one_smul]
-  exact h.target (by linarith : F x < d) (hr x (by linarith))
-
-variable {I : Type} [Fintype I]
-
-theorem PolyFn.retracts {f : (I → ℝ) → ℝ} (h : PolyFn f)
-    (hk : IsCompact {x | f x ≤ 1}) (hn : ∀ x, 0 ≤ f x) : Retracts {x | f x = 0} := by
-  by_cases hx : ∃ x, f x = 0
-  · obtain ⟨x,hx⟩ := hx
-    by_cases hy : ∃ y, 0 < f y
-    · obtain ⟨y,hy⟩ := hy
-      obtain ⟨T,L,d,hd⟩ := h.descent hk hn hx hy
-      exact hd.retracts
-    exact ⟨univ,id,continuous_id,isOpen_univ,subset_univ _,fun _ _ => rfl,
-      fun z _ => le_antisymm (le_of_not_gt (fun hz => hy ⟨z,hz⟩)) (hn z)⟩
-  exact ⟨∅,id,continuous_id,isOpen_empty,fun z hz => (hx ⟨z,hz⟩).elim,
-    fun _ _ => rfl,fun _ hy => hy.elim⟩
-
-end HodgePair.RealAlg
-
-/-! Real coordinates and complex polynomial expressions. -/
 noncomputable section
-namespace HodgePair.RealAlg
-open Set
-variable {I J : Type}
 
-def pack (v : I × Bool → ℝ) (i : I) : ℂ := ⟨v (i,true),v (i,false)⟩
-def unpack (x : I → ℂ) (a : I × Bool) := if a.2 then (x a.1).re else (x a.1).im
+abbrev Plane := ℝ × ℝ
 
-lemma continuous_pack : Continuous (pack (I := I)) := by
-  apply continuous_pi
-  intro i
-  have hc : Continuous (fun v : I × Bool → ℝ => (v (i,true),v (i,false))) :=
-    (continuous_apply _).prodMk (continuous_apply _)
-  exact Complex.equivRealProdCLM.symm.continuous.comp hc
+def dParam (P : Bi) : Bi :=
+  Bivariate.swap (derivative (Bivariate.swap P))
 
-lemma continuous_unpack : Continuous (unpack (I := I)) := by
-  apply continuous_pi
-  rintro ⟨i,b⟩
-  cases b
-  · exact Complex.continuous_im.comp (continuous_apply i)
-  exact Complex.continuous_re.comp (continuous_apply i)
+def D (P : Bi) : Bi := -(C X * dParam P)
 
-@[simp] lemma pack_unpack (x : I → ℂ) : pack (unpack x) = x := by
-  funext i
-  rfl
+def excess (P : Bi) (k : ℝ) : Bi :=
+  (C (C k) * D P - derivative P) * derivative P
 
-lemma Retracts.transfer {X : Set (I → ℂ)} (h : Retracts (pack ⁻¹' X)) : Retracts X := by
-  obtain ⟨U,r,hc,ho,hs,h₁,h₂⟩ := h
-  have ha (x) (hx : x ∈ X) : unpack x ∈ pack ⁻¹' X := by simpa
-  refine ⟨unpack ⁻¹' U,fun x => pack (r (unpack x)),
-    continuous_pack.comp (hc.comp continuous_unpack),ho.preimage continuous_unpack,
-    fun x hx => hs (ha x hx),fun x hx => ?_,fun x hx => h₂ _ hx⟩
-  simp only [h₁ _ (ha x hx),pack_unpack]
+def value (P : Bi) (p : Plane) := atPair p.1 p.2 P
 
-variable [Fintype I]
+@[simp] lemma atPair_C (x y : ℝ) (a : Polynomial ℝ) : atPair x y (C a) = a.eval x := by
+  simp [atPair]
 
-def CPoly (p : (I → ℝ) → ℂ) :=
-  (PolyFn fun x => (p x).re) ∧ PolyFn fun x => (p x).im
+@[simp] lemma atPair_X (x y : ℝ) : atPair x y X = y := by simp [atPair]
 
-namespace CPoly
+lemma atPair_swap (x y : ℝ) (P : Bi) :
+    atPair x y (Bivariate.swap P) = atPair y x P := by
+  change eval₂ (evalRingHom x) y _ = eval₂ (evalRingHom y) x _
+  rw [eval₂_evalRingHom,eval₂_evalRingHom,← coe_aevalAeval_eq_evalEval,
+    ← coe_aevalAeval_eq_evalEval,Bivariate.aevalAeval_swap]
 
-variable {p q : (I → ℝ) → ℂ}
+lemma dParam_C (a : Polynomial ℝ) : dParam (C a) = C (derivative a) := by
+  simp only [dParam,Bivariate.swap_C,derivative_map,Bivariate.swap_map_C]
 
-lemma const (c : ℂ) : CPoly (I := I) fun _ => c := ⟨.const _,.const _⟩
+lemma dParam_add (P Q : Bi) : dParam (P+Q) = dParam P + dParam Q := by
+  simp only [dParam,map_add]
 
-lemma packed (i : I) : CPoly (fun v : I × Bool → ℝ => pack v i) :=
-  ⟨.coord (i,true),.coord (i,false)⟩
+lemma dParam_mul_X (P : Bi) : dParam (P*X) = dParam P * X := by
+  simp only [dParam,map_mul,derivative_mul,Bivariate.swap_Y,derivative_C,mul_zero,
+    add_zero,Bivariate.swap_X]
 
-lemma conj (hp : CPoly p) : CPoly fun x => star (p x) := ⟨hp.1,hp.2.neg⟩
-
-lemma add (hp : CPoly p) (hq : CPoly q) : CPoly fun x => p x + q x :=
-  ⟨hp.1.add hq.1,hp.2.add hq.2⟩
-
-lemma sub (hp : CPoly p) (hq : CPoly q) : CPoly fun x => p x - q x :=
-  ⟨hp.1.sub hq.1,hp.2.sub hq.2⟩
-
-lemma mul (hp : CPoly p) (hq : CPoly q) : CPoly fun x => p x * q x :=
-  ⟨(hp.1.mul hq.1).sub (hp.2.mul hq.2),(hp.1.mul hq.2).add (hp.2.mul hq.1)⟩
-
-lemma sq (hp : CPoly p) : PolyFn fun x => Complex.normSq (p x) :=
-  (hp.1.mul hp.1).add (hp.2.mul hp.2)
-
-lemma sum {r : J → (I → ℝ) → ℂ} (s : Finset J) (h : ∀ j ∈ s, CPoly (r j)) :
-    CPoly fun x => ∑ j ∈ s, r j x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (const (I := I) 0)
-  | @insert j s hj ih =>
-    simp_rw [Finset.sum_insert hj]
-    exact (h _ (Finset.mem_insert_self _ _)).add
-      (ih fun k hk => h _ (Finset.mem_insert_of_mem hk))
-
-lemma eval {z : (I → ℝ) → J → ℂ} (h : ∀ j, CPoly (fun x => z x j))
-    (p : MvPolynomial J ℂ) : CPoly fun x => MvPolynomial.eval (z x) p := by
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    simp only [MvPolynomial.eval_C]
-    exact const _
+lemma smooth_value (P : Bi) : ContDiff ℝ 1 (value P) := by
+  unfold value
+  induction P using Polynomial.induction_on with
+  | C a =>
+    simp only [atPair_C]
+    exact (a.contDiff_aeval (𝕜 := ℝ) 1).comp contDiff_fst
   | add p q hp hq =>
     simp only [map_add]
     exact hp.add hq
-  | mul_X p j hp =>
-    simp only [map_mul,MvPolynomial.eval_X]
-    exact hp.mul (h j)
+  | monomial n a ih =>
+    rw [pow_succ,← mul_assoc]
+    simp only [map_mul,atPair_X]
+    simpa only [map_mul] using ih.mul (contDiff_snd (𝕜 := ℝ) (n := 1) (E := ℝ) (F := ℝ))
 
-end CPoly
-end HodgePair.RealAlg
+lemma deriv_y (P : Bi) (s y : ℝ) :
+    HasDerivAt (fun r => atPair s r P) (atPair s y (derivative P)) y := by
+  have h := (P.map (evalRingHom s)).hasDerivAt y
+  simpa only [atPair,coe_eval₂RingHom,eval₂_eq_eval_map,derivative_map] using h
+
+lemma deriv_x (P : Bi) (s y : ℝ) :
+    HasDerivAt (fun r => atPair r y P) (atPair s y (dParam P)) s := by
+  simpa only [dParam,atPair_swap] using deriv_y (Bivariate.swap P) y s
+
+lemma partial_x {f : Plane → ℝ} (hf : ContDiff ℝ 1 f) (p : Plane) (a : ℝ)
+    (h : HasDerivAt (fun s => f (s,p.2)) a p.1) : fderiv ℝ f p (1,0) = a := by
+  have path : HasDerivAt (fun s : ℝ => (s,p.2)) (1,0) p.1 :=
+    (hasDerivAt_id' _).prodMk (hasDerivAt_const _ _)
+  have df := (hf.differentiable one_ne_zero p).hasFDerivAt
+  exact (df.comp_hasDerivAt p.1 path).unique h
+
+lemma partial_y {f : Plane → ℝ} (hf : ContDiff ℝ 1 f) (p : Plane) (a : ℝ)
+    (h : HasDerivAt (fun y => f (p.1,y)) a p.2) : fderiv ℝ f p (0,1) = a := by
+  have path : HasDerivAt (fun y : ℝ => (p.1,y)) (0,1) p.2 :=
+    (hasDerivAt_const _ _).prodMk (hasDerivAt_id' _)
+  have df := (hf.differentiable one_ne_zero p).hasFDerivAt
+  exact (df.comp_hasDerivAt p.2 path).unique h
+
+lemma stationary {f g : Plane → ℝ} {p : Plane} (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g)
+    (maximum : IsLocalMaxOn g {x | f x = f p} p) (E : fderiv ℝ f p (0,1) ≠ 0) :
+    fderiv ℝ f p (0,1) * fderiv ℝ g p (1,0) =
+    fderiv ℝ f p (1,0) * fderiv ℝ g p (0,1) := by
+  have ext : IsLocalExtrOn g {x | f x = f p} p := .inr maximum
+  obtain ⟨a,b,ne,h⟩ := ext.exists_multipliers_of_hasStrictFDerivAt_1d
+    (hf.hasStrictFDerivAt one_ne_zero) (hg.hasStrictFDerivAt one_ne_zero)
+  have ev (v : Plane) : a * fderiv ℝ f p v + b * fderiv ℝ g p v = 0 := by
+    exact DFunLike.congr_fun h v
+  have bn : b ≠ 0 := by
+    intro z
+    have e := ev (0,1)
+    rw [z,zero_mul,add_zero] at e
+    exact ne (Prod.ext ((mul_eq_zero.mp e).resolve_right E) z)
+  apply mul_left_cancel₀ bn
+  linear_combination fderiv ℝ f p (0,1) * ev (1,0) - fderiv ℝ f p (1,0) * ev (0,1)
+
 end
+end TameCurve
 
-/-! Packaging a finite system of real or complex polynomial equations
-as the zero set of a single nonnegative real polynomial. -/
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
 noncomputable section
-namespace HodgePair.RealAlg
-open Set
-variable {I : Type} [Fintype I] {P Q : (I → ℝ) → Prop}
 
-def Penalty (P : (I → ℝ) → Prop) : Prop :=
-  ∃ f : (I → ℝ) → ℝ, PolyFn f ∧ (∀ x, 0 ≤ f x) ∧ ∀ x, f x = 0 ↔ P x
+def peak (b k : ℝ) (p : Plane) := p.1 * (b - p.1) * Real.exp (-k * p.2)
 
-lemma CPoly.penalty {p : (I → ℝ) → ℂ} (h : CPoly p) : Penalty (fun x => p x = 0) :=
-  ⟨_,h.sq,fun _ => Complex.normSq_nonneg _,fun _ => Complex.normSq_eq_zero⟩
+lemma smooth_peak (b k : ℝ) : ContDiff ℝ 1 (peak b k) := by
+  unfold peak
+  fun_prop
 
-lemma Penalty.both (h : Penalty P) (k : Penalty Q) : Penalty (fun x => P x ∧ Q x) := by
-  obtain ⟨f,hf,hn,he⟩ := h
-  obtain ⟨g,hg,hm,hh⟩ := k
-  exact ⟨_,hf.add hg,fun x => add_nonneg (hn x) (hm x),fun x =>
-    (add_eq_zero_iff_of_nonneg (hn x) (hm x)).trans (and_congr (he x) (hh x))⟩
+lemma peak_x (b k : ℝ) (p : Plane) :
+    fderiv ℝ (peak b k) p (1,0) = (b-2*p.1) * Real.exp (-k*p.2) := by
+  apply partial_x (smooth_peak _ _)
+  unfold peak
+  have hx := hasDerivAt_id' p.1
+  rw [show b - 2*p.1 = 1*(b-p.1) + p.1*(0-1) by ring]
+  exact (hx.mul ((hasDerivAt_const p.1 b).sub hx)).mul_const (Real.exp (-k*p.2))
 
-lemma Penalty.all {J : Type} [Fintype J] {R : (I → ℝ) → J → Prop}
-    (h : ∀ j, Penalty fun x => R x j) : Penalty (fun x => ∀ j, R x j) := by
-  choose f hf hn he using h
-  refine ⟨fun x => ∑ j, f j x,PolyFn.sum _ fun j _ => hf j,
-    fun x => Finset.sum_nonneg fun j _ => hn j x,fun x => ?_⟩
-  rw [Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hn j x)]
-  simp only [Finset.mem_univ,forall_const,he]
+lemma peak_y (b k : ℝ) (p : Plane) :
+    fderiv ℝ (peak b k) p (0,1) = p.1 * (b-p.1) * (Real.exp (-k*p.2) * -k) := by
+  apply partial_y (smooth_peak _ _)
+  unfold peak
+  simpa only [mul_one] using
+    (((hasDerivAt_id' p.2).const_mul (-k)).exp).const_mul (p.1 * (b - p.1))
 
-lemma Penalty.finite {J : Type} (s : Finset J) {R : (I → ℝ) → J → Prop}
-    (h : ∀ j ∈ s, Penalty fun x => R x j) : Penalty (fun x => ∀ j ∈ s, R x j) := by
-  classical
-  simpa only [Subtype.forall] using
-    (Penalty.all (R := fun x (j : s) => R x j.val) (fun j => h j j.prop))
+/-- The barrier vanishes at both ends. A positive local maximum along
+a regular branch forces the signed logarithmic slope to be below one. -/
+lemma peak_test {P : Bi} {b k : ℝ} {p : Plane} (pos : 0 < p.1) (lt : p.1 < b)
+    (ne : value (derivative P) p ≠ 0)
+    (maximum : IsLocalMaxOn (peak b k) {u | value P u = value P p} p) :
+    value (excess P k) p < 0 := by
+  have ex : fderiv ℝ (value P) p (1,0) = value (dParam P) p :=
+    partial_x (smooth_value P) p _ (deriv_x P _ _)
+  have ey : fderiv ℝ (value P) p (0,1) = value (derivative P) p :=
+    partial_y (smooth_value P) p _ (deriv_y P _ _)
+  have eq := stationary (smooth_value P) (smooth_peak b k) maximum (by rw [ey]; exact ne)
+  rw [ex,ey,peak_x,peak_y] at eq
+  have stat : value (derivative P) p * (b - 2*p.1) =
+      value (dParam P) p * (p.1 * (b-p.1) * -k) := by
+    apply mul_right_cancel₀ (Real.exp_pos (-k*p.2)).ne'
+    linear_combination eq
+  have E : value (excess P k) p =
+      (k * (-(p.1 * value (dParam P) p)) - value (derivative P) p) * value (derivative P) p := by
+    simp [excess,D,value]
+  have id : (b-p.1) * value (excess P k) p = -(p.1 * (value (derivative P) p)^2) := by
+    rw [E]
+    linear_combination -(value (derivative P) p) * stat
+  apply neg_of_mul_neg_right _ (sub_nonneg.mpr lt.le)
+  rw [id]
+  exact neg_neg_of_pos (mul_pos pos (sq_pos_of_ne_zero ne))
 
-lemma Penalty.sphere (h : Penalty P) :
-    Retracts {x : I → ℝ | (∑ i, x i ^ 2) = 1 ∧ P x} := by
-  obtain ⟨f,hf,hn,he⟩ := h
-  let r (x : I → ℝ) := (∑ i, x i ^ 2) - 1
-  have hr : PolyFn r := (PolyFn.sum (r := fun i (x : I → ℝ) => x i ^ 2)
-    Finset.univ (fun i _ => (PolyFn.coord i).pow 2)).sub (.const 1)
-  let F (x : I → ℝ) := r x ^ 2 + f x
-  have hh : PolyFn F := (hr.pow 2).add hf
-  have hc : IsCompact {x | F x ≤ 1} := by
-    refine (isCompact_closedBall (0 : I → ℝ) 2).of_isClosed_subset
-      (isClosed_le hh.smooth.continuous continuous_const) ?_
-    intro x hx
-    have h₂ : (∑ i, x i ^ 2) ≤ 2 := by
-      change ((∑ i, x i ^ 2) - 1)^2 + f x ≤ 1 at hx
-      nlinarith [hn x,sq_nonneg ((∑ i, x i ^ 2)-2)]
-    rw [Metric.mem_closedBall,dist_zero_right,pi_norm_le_iff_of_nonneg (by norm_num)]
-    intro i
-    have h₃ := Finset.single_le_sum (f := fun j => x j ^ 2)
-      (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
-    rw [Real.norm_eq_abs,abs_le]
-    constructor <;> nlinarith
-  have ht : {x : I → ℝ | (∑ i, x i ^ 2) = 1 ∧ P x} = {x | F x = 0} := by
-    ext x
-    simp only [mem_ofPred_eq,F,add_eq_zero_iff_of_nonneg (sq_nonneg _) (hn x),
-      sq_eq_zero_iff,r,sub_eq_zero,he]
-  rw [ht]
-  exact hh.retracts hc (fun x => add_nonneg (sq_nonneg _) (hn x))
+/-- A regular algebraic curve inside a bounded strip cannot have a
+logarithmic velocity bounded away from zero on a whole branch ending
+at the zero parameter. No global parametrisation is chosen. -/
+lemma strip {P : Bi} {b k M : ℝ}
+    (exclude : ∀ s ∈ Ioc 0 b, ∀ y : ℝ, atPair s y P = 0 →
+      atPair s y (derivative P) ≠ 0 ∧ atPair s y (excess P k) ≠ 0 ∧ y ≠ M ∧ y ≠ -M)
+    {s y : ℝ} (hs : 0 < s) (lt : s < b) (hy : |y| ≤ M)
+    (zero : atPair s y P = 0) : atPair s y (excess P k) < 0 := by
+  by_contra! bad
+  let A := (Icc 0 b ×ˢ Icc (-M) M) ∩
+    ({p | value P p = 0} ∩ {p | 0 ≤ value (excess P k) p})
+  have compact : IsCompact A := by
+    exact (isCompact_Icc.prod isCompact_Icc).inter_right
+      ((isClosed_eq (smooth_value _).continuous continuous_const).inter
+        (isClosed_le continuous_const (smooth_value _).continuous))
+  have init : (s,y) ∈ A := ⟨⟨⟨hs.le,lt.le⟩,abs_le.mp hy⟩,zero,bad⟩
+  obtain ⟨p,hp,best⟩ := compact.exists_isMaxOn ⟨_,init⟩ (smooth_peak b k).continuous.continuousOn
+  have pos : 0 < peak b k p :=
+    (mul_pos (mul_pos hs (sub_pos.mpr lt)) (Real.exp_pos (-k*y))).trans_le (best init)
+  obtain ⟨⟨⟨a0,a1⟩,⟨lo,hi⟩⟩,hP,he⟩ := hp
+  have ps : 0 < p.1 := a0.lt_of_ne fun e => by
+    simp [peak,← e] at pos
+  have pb : p.1 < b := a1.lt_of_ne fun e => by
+    simp [peak,e] at pos
+  obtain ⟨nz,nx,nu,nl⟩ := exclude p.1 ⟨ps,pb.le⟩ p.2 hP
+  have m : IsLocalMaxOn (peak b k) {u | value P u = value P p} p := by
+    have around : Ioo 0 b ×ˢ Ioo (-M) M ∈ 𝓝 p :=
+      (isOpen_Ioo.prod isOpen_Ioo).mem_nhds ⟨⟨ps,pb⟩,lo.lt_of_ne nl.symm,hi.lt_of_ne nu⟩
+    have npos : 0 < value (excess P k) p := lt_of_le_of_ne he (Ne.symm nx)
+    have nearby := ((smooth_value (excess P k)).continuous.continuousAt).eventually
+      (lt_mem_nhds npos)
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds around, mem_nhdsWithin_of_mem_nhds nearby] with q hq hbox g
+    apply best
+    exact ⟨⟨Ioo_subset_Icc_self hbox.1,Ioo_subset_Icc_self hbox.2⟩,
+      (show value P q = value P p from hq).trans hP, le_of_lt g⟩
+  exact (not_lt_of_ge he) (peak_test ps pb nz m)
 
-end HodgePair.RealAlg
 end
+end TameCurve
 
-/-!
-# Equations for a projective algebraic set in projector coordinates
-
-Each nonzero column must represent the matrix itself. Clear the column
-norm squared in this condition so it is automatic on zero columns.
-Impose the homogeneous equations even on zero columns and a single
-unit-sphere equation to exclude the zero matrix.
--/
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
 noncomputable section
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture
-open OMA.R_wp_hodge_conjecture_R2 (normSum_ne_zero')
-open OMA.R_wp_hodge_conjecture_R2_H3_R3 (eval_smul projPt_eq_iff)
-open Set
-variable {n : ℕ}
 
-abbrev Coord (n : ℕ) := Fin (n+1) × Fin (n+1)
-abbrev Forms (n : ℕ) := MvPolynomial (Fin (n+1)) ℂ
+variable {L : Type} [Field L] (u : Bi →+* L) {P : Bi}
 
-def col (x : HSpace n) (j : Fin (n+1)) := fun i => x (i,j)
+lemma regular (hP : Least (RingHom.ker u) P)
+    (base : ∀ a : Polynomial ℝ, a ≠ 0 → u (C a) ≠ 0) :
+    u (derivative P) ≠ 0 := by
+  have pos : P.natDegree ≠ 0 := by
+    intro h
+    have h0 := eq_C_of_natDegree_eq_zero h
+    have nz : P.coeff 0 ≠ 0 := by
+      intro z
+      rw [z,map_zero] at h0
+      exact hP.2.1 h0
+    apply base _ nz
+    rw [← h0]
+    exact hP.1
+  intro h
+  exact (natDegree_derivative_lt pos).not_ge
+    (hP.2.2 _ h (derivative_ne_zero.mpr pos))
 
-def energy {I : Type} [Fintype I] (v : I → ℂ) := ∑ i, v i * star (v i)
+lemma slope (hP : Least (RingHom.ker u) P)
+    (base : ∀ a : Polynomial ℝ, a ≠ 0 → u (C a) ≠ 0)
+    {k M : ℝ} (nz : u (excess P k) ≠ 0)
+    (na : u (X - C (C M)) ≠ 0) (nb : u (X - C (C (-M))) ≠ 0) :
+    ∀ᶠ s in 𝓝[>] (0:ℝ), ∀ y : ℝ, |y| ≤ M → atPair s y P = 0 →
+      atPair s y (excess P k) < 0 := by
+  have all : ∀ᶠ s in 𝓝[>] (0:ℝ), ∀ y : ℝ, atPair s y P = 0 →
+      atPair s y (derivative P) ≠ 0 ∧ atPair s y (excess P k) ≠ 0 ∧ y ≠ M ∧ y ≠ -M := by
+    filter_upwards [away u hP base _ (regular u hP base), away u hP base _ nz,
+      away u hP base _ na, away u hP base _ nb] with s hq hk ha hb
+    intro y h
+    exact ⟨hq _ h,hk _ h,by simpa only [map_sub,atPair_X,atPair_C,eval_C,Ne,sub_eq_zero] using ha _ h,
+      by simpa only [map_sub,atPair_X,atPair_C,eval_C,Ne,sub_eq_zero] using hb _ h⟩
+  obtain ⟨b,hb,avoid⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp all
+  filter_upwards [Ioo_mem_nhdsGT hb] with s hs
+  intro y hy h
+  exact strip (fun _ hh => avoid hh) hs.1 hs.2 hy h
 
-def residual (x : HSpace n) (j : Fin (n+1)) (a : Coord n) :=
-  x a * energy (col x j) - col x j a.1 * star (col x j a.2)
+end
+end TameCurve
 
-lemma finitely_many (S : Set (Forms n)) :
-    ∃ T : Finset (Forms n), ↑T ⊆ S ∧
-      ∀ z, (∀ p ∈ T, MvPolynomial.eval z p = 0) → ∀ p ∈ S, MvPolynomial.eval z p = 0 := by
-  have hfg : (Ideal.span S).FG := isNoetherian_def.mp inferInstance _
-  obtain ⟨T,ht,he⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (R := Forms n) S).mp hfg
-  refine ⟨T,ht,?_⟩
-  intro z hz
-  have hh : Ideal.span S ≤ RingHom.ker (MvPolynomial.eval z) := by
-    rw [show Ideal.span S = Ideal.span (↑T : Set (Forms n)) from he]
-    exact Ideal.span_le.mpr fun p hp => hz p hp
-  exact fun _ hp => hh (Ideal.subset_span hp)
+/-! A univariate real version of the lift in the proof of
+wp-hodge-conjecture.R2.H3.R1.H1.R1.H2 by @William7743. -/
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
 
-lemma energy_proj {z : Fin (n+1) → ℂ} (hz : z ≠ 0) : energy (projPt z) = 1 := by
-  let D := ∑ i, z i * star (z i)
-  have hd : D ≠ 0 := normSum_ne_zero' hz
-  have he (a : Coord n) : projPt z a * star (projPt z a) =
-      z a.1 * star (z a.1) * (z a.2 * star (z a.2)) / (D * star D) := by
-    change z a.1 * star (z a.2) / D * star (z a.1 * star (z a.2) / D) = _
-    rw [star_div₀,star_mul,star_star,div_mul_div_comm]
+open Algebra
+
+lemma smooth_fields (F K : Type) [Field F] [Field K] [Algebra F K] [CharZero F] :
+    FormallySmooth F K := by
+  obtain ⟨s,h⟩ := exists_isTranscendenceBasis F K
+  let : Algebra.IsAlgebraic (IntermediateField.adjoin F (Set.range ((↑) : s → K))) K :=
+    h.isAlgebraic_field
+  exact FormallySmooth.of_algebraicIndependent_of_isSeparable h.1
+
+lemma smooth_domain (R K : Type) [CommRing R] [IsDomain R] [CharZero R]
+    [Field K] [Algebra R K] [FaithfulSMul R K] :
+    FormallySmooth R K := by
+  let : Algebra (FractionRing R) K := FractionRing.liftAlgebra R K
+  let : IsScalarTower R (FractionRing R) K := FractionRing.isScalarTower_liftAlgebra R K
+  let : CharZero (FractionRing R) :=
+    charZero_of_injective_algebraMap (IsFractionRing.injective R (FractionRing R))
+  let : FormallySmooth R (FractionRing R) := .of_isLocalization (nonZeroDivisors R)
+  let : FormallySmooth (FractionRing R) K := smooth_fields _ _
+  exact FormallySmooth.comp R (FractionRing R) K
+
+open TrivSqZeroExt
+
+lemma square_zero (K : Type) [Field K] (a b : TrivSqZeroExt K K)
+    (ha : a.fst = 0) (hb : b.fst = 0) : a * b = 0 := by
+  apply TrivSqZeroExt.ext
+  · simp [ha]
+  · simp [ha,hb]
+
+theorem lift_log {K : Type} [Field K] [Algebra ℝ K] (x : K)
+    (hx : Function.Injective (Polynomial.aeval x : Polynomial ℝ →ₐ[ℝ] K)) :
+    ∃ d : K →ₐ[ℝ] TrivSqZeroExt K K, (∀ u, (d u).fst = u) ∧ (d x).snd = x := by
+  let f : (Polynomial ℝ) →ₐ[ℝ] K := Polynomial.aeval x
+  let t : TrivSqZeroExt K K := (x,x)
+  let g : Polynomial ℝ →ₐ[ℝ] TrivSqZeroExt K K := Polynomial.aeval t
+  let p : (TrivSqZeroExt K K) →ₐ[ℝ] K := TrivSqZeroExt.fstHom ℝ K K
+  have gx : g Polynomial.X = t := Polynomial.aeval_X (R := ℝ) t
+  have fx : f Polynomial.X = x := Polynomial.aeval_X (R := ℝ) x
+  have h : p.comp g = f := by
+    apply Polynomial.algHom_ext
+    rw [AlgHom.comp_apply]
+    rw [gx,fx]
+    rfl
+  let : Algebra (Polynomial ℝ) K := f.toAlgebra
+  let : Algebra (Polynomial ℝ) (TrivSqZeroExt K K) := g.toAlgebra
+  let : FaithfulSMul (Polynomial ℝ) K := (faithfulSMul_iff_algebraMap_injective (Polynomial ℝ) K).2 hx
+  let : Algebra.FormallySmooth (Polynomial ℝ) K := smooth_domain (Polynomial ℝ) K
+  let q : (TrivSqZeroExt K K) →ₐ[(Polynomial ℝ)] K :=
+    { p.toRingHom with
+      commutes' := fun r => DFunLike.congr_fun h r }
+  have sur : Function.Surjective q := fun y => ⟨TrivSqZeroExt.inl y,rfl⟩
+  have nil : IsNilpotent (RingHom.ker q.toRingHom) := by
+    refine ⟨2, ?_⟩
+    refine (_root_.pow_two (RingHom.ker q.toRingHom)).trans ?_
+    change _ = (⊥ : Ideal (TrivSqZeroExt K K))
+    apply le_bot_iff.mp
+    apply Ideal.mul_le.mpr
+    intro a ha b' hb
+    exact (Ideal.mem_bot).mpr (square_zero K a b' ha hb)
+  let e := Algebra.FormallySmooth.liftOfSurjective (AlgHom.id (Polynomial ℝ) K) q sur nil
+  have he (r : (Polynomial ℝ)) : e (f r) = g r := e.commutes r
+  let D : K →ₐ[ℝ] (TrivSqZeroExt K K) :=
+    { e.toRingHom with
+      commutes' := fun c => by
+        have eq := he (algebraMap ℝ (Polynomial ℝ) c)
+        rw [f.commutes, g.commutes] at eq
+        exact eq }
+  refine ⟨D,?_,?_⟩
+  · exact fun u => Algebra.FormallySmooth.liftOfSurjective_apply (AlgHom.id (Polynomial ℝ) K) q sur nil u
+  · have v := he Polynomial.X
+    rw [fx, gx] at v
+    exact congrArg TrivSqZeroExt.snd v
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+structure Arc {ι : Type} (l : Filter ι) (t : ι → ℝ)
+    (K : Type) [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K] where
+  g : (ι → ℝ) →ₐ[ℝ] K
+  onto : Function.Surjective g
+  ker : ∀ f h, g f = g h ↔ f =ᶠ[l] h
+  small : Tendsto t l (𝓝[>] 0)
+  base : ∀ p : Polynomial ℝ, algebraMap (Polynomial ℝ) K p = aeval (g t) p
+  d : K →ₐ[ℝ] TrivSqZeroExt K K
+  fst : ∀ x, (d x).fst = x
+  log : (d (g t)).snd = g t
+
+lemma const_alg {ι : Type} (u : Ultrafilter ι) :
+    ∃ F : Algebra ℝ (Germ (u : Filter ι) ℝ),
+      ∀ z : ℝ, @algebraMap ℝ _ _ _ F z = Germ.const z := by
+  let f : ℝ →+* Germ (u : Filter ι) ℝ :=
+    { toFun := fun z => Germ.const z
+      map_one' := rfl
+      map_zero' := rfl
+      map_mul' := fun _ _ => rfl
+      map_add' := fun _ _ => rfl }
+  exact ⟨f.toAlgebra,fun _ => rfl⟩
+
+lemma g_eval {ι K : Type} [Field K] [Algebra ℝ K]
+    (g : (ι → ℝ) →ₐ[ℝ] K) (t : ι → ℝ) (p : Polynomial ℝ) :
+    g (fun i => p.eval (t i)) = (aeval (g t) p : K) := by
+  have m_add (f h : ι → ℝ) : g (fun i => f i + h i) = g f + g h := map_add g f h
+  have m_mul (f h : ι → ℝ) : g (fun i => f i * h i) = g f * g h := map_mul g f h
+  induction p using Polynomial.induction_on with
+  | C a =>
+    simp only [eval_C,aeval_C]
+    exact g.commutes a
+  | add p q hp hq => simp only [eval_add,map_add,m_add,hp,hq]
+  | monomial n a ih =>
+    rw [pow_succ,← mul_assoc]
+    simp only [eval_mul,eval_X,map_mul,aeval_X,m_mul] at ih ⊢
+    rw [ih]
+
+lemma makeArc {ι : Type} (u : Ultrafilter ι) {t : ι → ℝ}
+    (ht : Tendsto t (u : Filter ι) (𝓝[>] 0)) :
+    ∃ (K : Type) (_ : Field K) (_ : Algebra ℝ K) (_ : Algebra (Polynomial ℝ) K)
+      (_ : FaithfulSMul (Polynomial ℝ) K), Nonempty (Arc (u : Filter ι) t K) := by
+  obtain ⟨alg,hc⟩ := const_alg u
+  let G := Germ (u : Filter ι) ℝ
+  let g : (ι → ℝ) →ₐ[ℝ] G :=
+    { toFun := fun f => Germ.ofFun f
+      map_zero' := rfl
+      map_one' := rfl
+      map_mul' := fun _ _ => rfl
+      map_add' := fun _ _ => rfl
+      commutes' := fun z => (hc z).symm }
+  have onto : Function.Surjective g := fun y =>
+    Germ.inductionOn y (fun f => ⟨f,rfl⟩)
+  have ker (f h) : g f = g h ↔ f =ᶠ[(u : Filter ι)] h := Germ.coe_eq
+  have inj : Function.Injective (aeval (g t) : Polynomial ℝ →ₐ[ℝ] G) := by
+    intro p q e
+    by_contra hn
+    have he : g (fun i => (p-q).eval (t i)) = g 0 := by
+      rw [g_eval,map_sub,e,sub_self,map_zero]
+    obtain ⟨i,eq,nz⟩ := (((ker _ _).mp he).and
+      (ht.eventually (away_zero (sub_ne_zero.mpr hn)))).exists
+    exact nz eq
+  obtain ⟨d,fst,log⟩ := lift_log _ inj
+  let : Algebra (Polynomial ℝ) G := (aeval (g t) : Polynomial ℝ →ₐ[ℝ] G).toAlgebra
+  let : FaithfulSMul (Polynomial ℝ) G :=
+    (faithfulSMul_iff_algebraMap_injective (Polynomial ℝ) G).2 inj
+  exact ⟨G,inferInstance,alg,inferInstance,inferInstance,⟨⟨g,onto,ker,ht,fun _ => rfl,d,fst,log⟩⟩⟩
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+lemma strip_powers {R : Type} [CommRing R] {p : Polynomial R} (hp : p ≠ 0) :
+    ∃ n : ℕ, ∃ q : Polynomial R, p = X^n * q ∧ q.coeff 0 ≠ 0 := by
+  obtain ⟨q,e,h⟩ := p.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hp 0
+  rw [map_zero,sub_zero] at e h
+  exact ⟨_,q,e,mt X_dvd_iff.mpr h⟩
+
+lemma power_gap {ι : Type} {l : Filter ι} {t w : ι → ℝ}
+    (ht : Tendsto t l (𝓝[>] 0)) (hw : Tendsto w l (𝓝 0)) {P : Bi} (np : P ≠ 0)
+    (rel : ∀ᶠ i in l, atPair (t i) (w i) P = 0) :
+    ∃ n : ℕ, 0 < n ∧ ∀ᶠ i in l, |w i|^n ≤ t i := by
+  have ns : Bivariate.swap P ≠ 0 := by
+    intro h
+    apply np
+    rw [← Bivariate.swap_swap_apply P,h,map_zero]
+  obtain ⟨m,Q,eq,nq⟩ := strip_powers ns
+  obtain ⟨a,r,er,nr⟩ := strip_powers nq
+  have rp : 0 < |r.eval 0| := abs_pos.mpr (by rwa [← coeff_zero_eq_eval_zero])
+  let R := Q.divX
+  have lim := (((smooth_value R).continuous.tendsto (0,0)).comp
+    (hw.prodMk_nhds (ht.mono_right nhdsWithin_le_nhds)))
+  have small : ∀ᶠ i in l, |w i * atPair (w i) (t i) R| < |r.eval (w i)| := by
+    exact (hw.mul lim).abs.eventually_lt ((r.continuous.tendsto _).comp hw).abs (by simpa using rp)
+  refine ⟨a+1,Nat.succ_pos _,?_⟩
+  filter_upwards [small,ht.eventually self_mem_nhdsWithin,rel] with i h pos hz
+  change 0 < t i at pos
+  rw [← atPair_swap,eq,map_mul,map_pow,atPair_X] at hz
+  have hq := (mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ pos.ne')
+  have he : t i * atPair (w i) (t i) R + (w i)^a * r.eval (w i) = 0 := by
+    have e : atPair (w i) (t i) (X * R + C (Q.coeff 0)) = 0 := by
+      rw [show X * R + C (Q.coeff 0) = Q from X_mul_divX_add Q,hq]
+    rwa [map_add,map_mul,atPair_X,atPair_C,er,eval_mul,eval_pow,eval_X] at e
+  have ha : (w i)^(a+1) * r.eval (w i) = -(t i * (w i * atPair (w i) (t i) R)) := by
+    rw [pow_succ]
+    linear_combination w i * he
+  apply le_of_mul_le_mul_right _ ((abs_nonneg _).trans_lt h)
+  rw [← abs_pow,← abs_mul,ha,abs_neg,abs_mul,abs_of_pos pos]
+  exact mul_le_mul_of_nonneg_left h.le pos.le
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+namespace Arc
+variable {ι K : Type} {l : Filter ι} {t : ι → ℝ}
+  [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K]
+variable (A : Arc l t K)
+
+def vel (x : K) : K := (A.d x).snd
+
+lemma vel_add (x y : K) : A.vel (x+y) = A.vel x + A.vel y := by
+  rw [vel,map_add]
+  rfl
+
+lemma vel_mul (x y : K) : A.vel (x*y) = x * A.vel y + A.vel x * y := by
+  have h (a b : TrivSqZeroExt K K) : (a*b).snd = a.fst*b.snd + a.snd*b.fst := rfl
+  rw [vel,map_mul,h,A.fst,A.fst]
+  rfl
+
+lemma vel_zero : A.vel 0 = 0 := by rw [vel,map_zero]; rfl
+
+lemma vel_const (c : ℝ) : A.vel (algebraMap ℝ K c) = 0 := by
+  rw [vel,A.d.commutes]
+  rfl
+
+lemma vel_t : A.vel (A.g t) = A.g t := A.log
+
+lemma vel_param (p : Polynomial ℝ) :
+    A.vel (aeval (A.g t) p) = A.g t * aeval (A.g t) (derivative p) := by
+  induction p using Polynomial.induction_on with
+  | C a => rw [aeval_C,vel_const,derivative_C,map_zero,mul_zero]
+  | add p q hp hq => rw [map_add,vel_add,hp,hq,map_add,map_add,mul_add]
+  | monomial n a ih =>
+    rw [pow_succ,← mul_assoc,map_mul,vel_mul,ih,derivative_mul (g := X),derivative_X]
+    simp only [map_add,map_mul,map_one,aeval_X,vel_t]
     ring
-  unfold energy
-  simp_rw [he]
-  rw [← Finset.sum_div,Fintype.sum_prod_type]
-  simp_rw [← Finset.mul_sum,← Finset.sum_mul]
-  have hstar : star D = D := by
-    unfold D
-    simp only [star_sum,star_mul,star_star]
-  change D * D / (D * star D) = _
-  rw [hstar,div_self (mul_ne_zero hd hd)]
 
-lemma col_proj (z : Fin (n+1) → ℂ) (j : Fin (n+1)) :
-    ∃ c : ℂ, col (projPt z) j = c • z := by
-  refine ⟨star (z j) / energy z,?_⟩
-  funext i
-  simp only [col,projPt,Pi.smul_apply,smul_eq_mul,energy]
+def pair (a : ι → ℝ) : Bi →+* K := (aeval (A.g a) : Bi →ₐ[Polynomial ℝ] K).toRingHom
+
+lemma pair_C (a : ι → ℝ) (p : Polynomial ℝ) :
+    A.pair a (C p) = aeval (A.g t) p :=
+  (aeval_C _ _).trans (A.base _)
+
+lemma pair_X (a : ι → ℝ) : A.pair a X = A.g a := aeval_X _
+
+lemma pair_eval (a : ι → ℝ) (P : Bi) :
+    A.g (fun i => atPair (t i) (a i) P) = A.pair a P := by
+  have m_add (f h : ι → ℝ) : A.g (fun i => f i + h i) = A.g f + A.g h := map_add A.g f h
+  have m_mul (f h : ι → ℝ) : A.g (fun i => f i * h i) = A.g f * A.g h := map_mul A.g f h
+  induction P using Polynomial.induction_on with
+  | C p =>
+    simp only [atPair_C,pair_C,g_eval]
+  | add p q hp hq => simp only [map_add,m_add,hp,hq]
+  | monomial n a ih =>
+    rw [pow_succ,← mul_assoc]
+    simp only [map_mul,atPair_X,m_mul,pair_X] at ih ⊢
+    rw [ih]
+
+lemma vel_pair (a : ι → ℝ) (P : Bi) :
+    A.vel (A.pair a P) = A.g t * A.pair a (dParam P) +
+        A.vel (A.g a) * A.pair a (derivative P) := by
+  induction P using Polynomial.induction_on with
+  | C p => rw [pair_C,vel_param,dParam_C,pair_C,derivative_C,map_zero,mul_zero,add_zero]
+  | add p q hp hq =>
+    rw [map_add,vel_add,hp,hq,dParam_add,map_add,map_add,map_add]
+    ring
+  | monomial n c ih =>
+    rw [pow_succ,← mul_assoc,map_mul,vel_mul,ih,dParam_mul_X,derivative_mul (g := X),derivative_X]
+    simp only [map_mul,map_add,map_one,pair_X]
+    ring
+
+lemma implicit (a : ι → ℝ) {P : Bi} (eq : A.pair a P = 0) :
+    A.vel (A.g a) * A.pair a (derivative P) = A.pair a (D P) := by
+  have h := A.vel_pair a P
+  rw [eq,vel_zero] at h
+  rw [D,map_neg,map_mul,pair_C,aeval_X]
+  exact eq_neg_of_add_eq_zero_left ((add_comm _ _).trans h.symm)
+
+
+end Arc
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+namespace Arc
+variable {ι K : Type} {l : Filter ι} {t : ι → ℝ}
+  [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K]
+variable (A : Arc l t K)
+
+lemma pair_zero {a : ι → ℝ} {P : Bi} (h : A.pair a P = 0) :
+    ∀ᶠ i in l, atPair (t i) (a i) P = 0 := by
+  exact (A.ker _ 0).mp ((A.pair_eval a P).trans (h.trans (map_zero A.g).symm))
+
+lemma pair_alg {a : ι → ℝ} (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) (P : Bi) :
+    IsAlgebraic (Polynomial ℝ) (A.pair a P) := by
+  induction P using Polynomial.induction_on with
+  | C p =>
+    rw [pair_C,← A.base]
+    exact isAlgebraic_algebraMap _
+  | add p q hp hq => rw [map_add]; exact hp.add hq
+  | monomial n c ih =>
+    rw [pow_succ,← mul_assoc,map_mul,pair_X]
+    exact ih.mul ha
+
+lemma get_least {a : ι → ℝ} (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) :
+    ∃ P, Least (RingHom.ker (A.pair a)) P := by
+  obtain ⟨P,np,hp⟩ := ha
+  exact choose_least _ ⟨P,hp,np⟩
+
+variable [FaithfulSMul (Polynomial ℝ) K]
+
+lemma on_param (a : ι → ℝ) (p : Polynomial ℝ) (np : p ≠ 0) :
+    A.pair a (C p) ≠ 0 := by
+  rw [pair_C,← A.base]
+  exact (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective ..)).2 np
+
+lemma vel_alg {a : ι → ℝ} (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) :
+    IsAlgebraic (Polynomial ℝ) (A.vel (A.g a)) := by
+  obtain ⟨P,hP⟩ := A.get_least ha
+  have reg := regular _ hP (A.on_param a)
+  rw [(eq_div_iff reg).mpr (A.implicit a (show A.pair a P = 0 from hP.1))]
+  rw [div_eq_mul_inv]
+  exact (A.pair_alg ha _).mul (A.pair_alg ha _).inv
+
+variable [l.NeBot]
+
+omit [FaithfulSMul (Polynomial ℝ) K] in
+lemma avoid_constant {a : ι → ℝ} {c : ℝ} (avoid : ∀ᶠ i in l, a i ≠ c) :
+    A.pair a (X - C (C c)) ≠ 0 := by
+  intro h
+  obtain ⟨i,bad,ne⟩ := ((A.pair_zero h).and avoid).exists
+  exact ne (by simpa only [map_sub,atPair_X,atPair_C,eval_C,sub_eq_zero] using bad)
+
+lemma scale_vel {a w : ι → ℝ} {M : ℝ} (bound : ∀ᶠ i in l, |a i| < M)
+    (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) (hw : A.g w = A.vel (A.g a)) (k : ℝ) :
+    ∀ᶠ i in l, k * w i ≤ 1 := by
+  obtain ⟨P,hP⟩ := A.get_least ha
+  have hz : A.pair a P = 0 := hP.1
+  have ha' := A.pair_zero hz
+  have reg := regular _ hP (A.on_param a)
+  have ne := A.small.eventually (away _ hP (A.on_param a) _ reg)
+  have bad : ∀ᶠ i in l, atPair (t i) (a i) (excess P k) ≤ 0 := by
+    by_cases e : A.pair a (excess P k) = 0
+    · exact (A.pair_zero e).mono fun _ h => h.le
+    have avoid₁ : ∀ᶠ i in l, a i ≠ M := bound.mono fun _ h => (abs_lt.mp h).2.ne
+    have avoid₂ : ∀ᶠ i in l, a i ≠ -M := bound.mono fun _ h => (abs_lt.mp h).1.ne'
+    have sl := A.small.eventually (slope _ hP (A.on_param a) e
+      (A.avoid_constant avoid₁) (A.avoid_constant avoid₂))
+    filter_upwards [sl,ha',bound] with i hs hi hb using (hs _ hb.le hi).le
+  have v : ∀ᶠ i in l, w i * atPair (t i) (a i) (derivative P) = atPair (t i) (a i) (D P) := by
+    let f := fun i => atPair (t i) (a i) (derivative P)
+    let h := fun i => atPair (t i) (a i) (D P)
+    apply (A.ker (w*f) h).mp
+    unfold h f
+    rw [map_mul,hw,A.pair_eval,A.pair_eval,A.implicit a hz]
+  filter_upwards [bad,ne,v,ha'] with i hb hn hv hi
+  have nz := sq_pos_of_ne_zero (hn _ hi)
+  rw [excess,map_mul,map_sub,map_mul,atPair_C,eval_C,← hv] at hb
+  apply le_of_mul_le_mul_right _ nz
+  linear_combination hb
+
+end Arc
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+namespace Arc
+variable {ι K : Type} {l : Filter ι} {t : ι → ℝ}
+  [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K]
+variable (A : Arc l t K)
+
+
+variable [FaithfulSMul (Polynomial ℝ) K] [l.NeBot]
+
+lemma vel_small {a w : ι → ℝ} {M : ℝ} (bound : ∀ᶠ i in l, |a i| < M)
+    (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) (hw : A.g w = A.vel (A.g a)) :
+    Tendsto w l (𝓝 0) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  filter_upwards [A.scale_vel bound ha hw (2/ε), A.scale_vel bound ha hw (-2/ε)]
+    with i pos neg
+  rw [div_mul_eq_mul_div,div_le_iff₀ hε] at pos neg
+  rw [Real.dist_eq,sub_zero,abs_lt]
+  constructor <;> linarith
+
+/-- Every bounded real algebraic coordinate gains a positive power of t
+under a logarithmic derivation. The coordinate may select different
+real roots at different points of the index set. -/
+lemma gain {a w : ι → ℝ} {M : ℝ} (bound : ∀ᶠ i in l, |a i| < M)
+    (ha : IsAlgebraic (Polynomial ℝ) (A.g a)) (hw : A.g w = A.vel (A.g a)) :
+    ∃ n : ℕ, 0 < n ∧ ∀ᶠ i in l, |w i|^n ≤ t i := by
+  have alg : IsAlgebraic (Polynomial ℝ) (A.g w) := hw.symm ▸ A.vel_alg ha
+  obtain ⟨P,hP⟩ := A.get_least alg
+  exact power_gap A.small (A.vel_small bound ha hw) hP.2.1 (A.pair_zero hP.1)
+
+end Arc
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+/-- One more polynomial than variables forces a relation. -/
+lemma dependent (x : Option σ → MvPolynomial σ ℝ) :
+    ∃ p : MvPolynomial (Option σ) ℝ, p ≠ 0 ∧ aeval x p = 0 := by
+  by_contra! bad
+  have h : AlgebraicIndependent ℝ x :=
+    algebraicIndependent_iff.mpr fun p e => Classical.byContradiction fun np => bad p np e
+  have c := h.cardinalMk_le_trdeg
+  rw [MvPolynomial.trdeg_of_isDomain,Cardinal.lift_id,Cardinal.mk_fintype,
+    Cardinal.mk_fintype,Fintype.card_option] at c
+  exact Nat.not_succ_le_self _ (Nat.cast_le.mp c)
+
+lemma common_point (P : σ → MvPolynomial (Option (Option σ)) ℝ) (nz : ∀ i, P i ≠ 0) :
+    ∃ w : Option (Option σ) → ℝ, w (some none) ≠ 0 ∧ ∀ i, eval w (P i) ≠ 0 := by
+  let Q := X (some none) * ∏ i, P i
+  have hQ : Q ≠ 0 := mul_ne_zero (X_ne_zero _) (Finset.prod_ne_zero_iff.mpr fun i _ => nz i)
+  by_contra no
+  apply hQ
+  apply MvPolynomial.funext
+  intro w
+  rw [map_zero]
+  by_contra nw
+  unfold Q at nw
+  rw [map_mul,eval_X,map_prod] at nw
+  obtain ⟨h₁,h₂⟩ := mul_ne_zero_iff.mp nw
+  exact no ⟨w,h₁,fun i => Finset.prod_ne_zero_iff.mp h₂ i (Finset.mem_univ i)⟩
+
+def append {R : Type} (t : R) (x : σ → R) : Option σ → R
+  | none => t
+  | some i => x i
+
+def specialize (v : σ → ℝ) : Option (Option σ) → Bi :=
+  append Polynomial.X (append (Polynomial.C Polynomial.X)
+    (fun i => (Polynomial.C Polynomial.X)^8 * Polynomial.C (Polynomial.C (v i))))
+
+def paired (s y : ℝ) : Bi →ₐ[ℝ] ℝ :=
+  { atPair s y with
+    commutes' := fun c => by
+      change atPair s y (Polynomial.C (Polynomial.C c)) = c
+      simp }
+
+omit [Fintype σ] in
+lemma specialized (v : σ → ℝ) (s y : ℝ) (P : MvPolynomial (Option (Option σ)) ℝ) :
+    atPair s y (aeval (specialize v) P) = eval (append y (append s (fun i => s^8*v i))) P := by
+  change paired s y (aeval (specialize v) P) = _
+  rw [comp_aeval_apply,aeval_eq_eval]
+  congr 2
+  funext j
+  change atPair s y (specialize v j) = _
+  rcases j with _ | (_ | i) <;> simp [specialize,append]
+
+/-- A single real coefficient vector works for every parameter.
+No isolatedness or continuity of the chosen solutions is assumed. -/
+lemma select_perturbation (U : σ → MvPolynomial (Option σ) ℝ) :
+    ∃ v : σ → ℝ, ∀ j : σ, ∃ P : Bi, P ≠ 0 ∧
+      ∀ (s : ℝ) (x : σ → ℝ), (∀ i, eval (append s x) (U i) = s^8*v i) →
+        atPair s (x j) P = 0 := by
+  classical
+  choose R nr hr using fun j : σ => dependent (append (X (some j))
+    (append (X none) U))
+  obtain ⟨w,nt,nw⟩ := common_point R nr
+  let v (i : σ) := w (some (some i)) / w (some none)^8
+  have e : append (w none) (append (w (some none)) (fun i => w (some none)^8 * v i)) = w := by
+    funext j
+    rcases j with _ | (_ | i)
+    · rfl
+    · rfl
+    · exact mul_div_cancel₀ _ (pow_ne_zero 8 nt)
+  refine ⟨v,fun j => ⟨aeval (specialize v) (R j),?_,?_⟩⟩
+  · intro z
+    have h := specialized v (w (some none)) (w none) (R j)
+    rw [z,map_zero,e] at h
+    exact nw j h.symm
+  · intro s x eq
+    have h := congrArg (aeval (append s x) : MvPolynomial (Option σ) ℝ →ₐ[ℝ] ℝ) (hr j)
+    rw [comp_aeval_apply,map_zero] at h
+    rw [specialized]
+    have a : (fun k => (aeval (append s x) : MvPolynomial (Option σ) ℝ →ₐ[ℝ] ℝ)
+        (append (X (some j)) (append (X none) U) k)) =
+        append (x j) (append s (fun i => s^8*v i)) := by
+      funext k
+      rcases k with _ | (_ | i)
+      · exact aeval_X _ _
+      · exact aeval_X _ _
+      · exact eq i
+    rw [a] at h
+    exact h
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+abbrev Pol (σ : Type) := MvPolynomial σ ℝ
+
+section Taylor
+variable {K : Type} [Field K] [Algebra ℝ K] (x v : σ → K)
+
+def tangent (f : Pol σ) : K := ∑ i, aeval x (pderiv i f) * v i
+
+lemma tan_const (a : ℝ) : tangent x v (C a) = 0 := by simp [tangent]
+
+lemma tan_add (f g : Pol σ) : tangent x v (f+g) = tangent x v f + tangent x v g := by
+  simp only [tangent,map_add,add_mul,Finset.sum_add_distrib]
+
+lemma tan_X (j : σ) : tangent x v (X j) = v j := by
+  unfold tangent
+  rw [Finset.sum_eq_single_of_mem j (Finset.mem_univ j)]
+  · rw [pderiv_X_self,map_one,one_mul]
+  · intro i _ ne
+    rw [pderiv_X_of_ne ne.symm,map_zero,zero_mul]
+
+lemma tan_mul (f g : Pol σ) :
+    tangent x v (f*g) = tangent x v f * aeval x g + aeval x f * tangent x v g := by
+  unfold tangent
+  rw [Finset.sum_mul,Finset.mul_sum,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [pderiv_mul,map_add,map_mul,map_mul]
   ring
 
-lemma residual_proj {z : Fin (n+1) → ℂ} (hz : z ≠ 0) (j : Fin (n+1)) (a : Coord n) :
-    residual (projPt z) j a = 0 := by
-  unfold residual
-  by_cases hc : col (projPt z) j = 0
-  · simp [hc,energy]
-  obtain ⟨c,he⟩ := col_proj z j
-  have hne : c ≠ 0 := fun h => hc (by rw [he,h,zero_smul])
-  have hp := (projPt_eq_iff hc hz).mpr ⟨c,hne,fun i => by rw [he]; rfl⟩
-  have hq := congrFun hp a
-  change col (projPt z) j a.1 * star (col (projPt z) j a.2) / energy (col (projPt z) j)
-    = projPt z a at hq
-  exact sub_eq_zero.mpr ((div_eq_iff (normSum_ne_zero' hc)).mp hq).symm
+end Taylor
 
-theorem column_test {X : Set (HSpace n)} (h : ProjAlg n X) :
-    ∃ T : Finset (Forms n), ∀ x, x ∈ X ↔ energy x = 1 ∧
-      (∀ j a, residual x j a = 0) ∧
-      ∀ j, ∀ p ∈ T, MvPolynomial.eval (col x j) p = 0 := by
-  obtain ⟨S,hom,mem⟩ := h
-  obtain ⟨T,ht,he⟩ := finitely_many S
-  refine ⟨T,fun x => ?_⟩
-  rw [mem]
-  constructor
-  · rintro ⟨z,hz,rfl,hp⟩
-    refine ⟨energy_proj hz,residual_proj hz,fun j p hpt => ?_⟩
-    obtain ⟨c,hc⟩ := col_proj z j
-    obtain ⟨d,hd⟩ := hom p (ht hpt)
-    rw [hc,eval_smul hd,hp p (ht hpt),mul_zero]
-  rintro ⟨hs,hr,hp⟩
-  have hn : ∃ j, col x j ≠ 0 := by
-    by_contra! h₀
-    have hx : x = 0 := funext fun a => congrFun (h₀ a.2) a.1
-    simp [hx,energy] at hs
-  obtain ⟨j,hj⟩ := hn
-  refine ⟨col x j,hj,?_,he _ (hp j)⟩
-  funext a
-  exact (div_eq_iff (normSum_ne_zero' hj)).mpr (sub_eq_zero.mp (hr j a)).symm
+lemma smooth_poly (f : Pol σ) : ContDiff ℝ 1 (fun x => eval x f) := by
+  induction f using MvPolynomial.induction_on with
+  | C a => simp only [eval_C]; exact contDiff_const
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp => simp only [map_mul,eval_X]; exact hp.mul (contDiff_apply ℝ ℝ i)
 
-end HodgePair.Rel
+lemma path_deriv (f : Pol σ) {p : ℝ → σ → ℝ} {s : ℝ} {v : σ → ℝ}
+    (hp : ∀ i, HasDerivAt (fun t => p t i) (v i) s) :
+    HasDerivAt (fun t => eval (p t) f) (tangent (p s) v f) s := by
+  induction f using MvPolynomial.induction_on with
+  | C a =>
+    simp only [eval_C,tan_const]
+    exact hasDerivAt_const _ _
+  | add f g hf hg => simp only [map_add,tan_add]; exact hf.add hg
+  | mul_X f i hf =>
+    simp only [map_mul,eval_X,tan_mul,tan_X,aeval_X]
+    exact hf.mul (hp i)
+
+lemma at_min (f : Pol σ) {x : σ → ℝ} (m : IsLocalMin (fun y => eval y f) x) (i : σ) :
+    eval x (pderiv i f) = 0 := by
+  classical
+  let v : σ → ℝ := Pi.single i 1
+  let p : ℝ → σ → ℝ := fun t => x + t • v
+  have ep : p 0 = x := by simp [p]
+  have dp (j) : HasDerivAt (fun t => p t j) (v j) 0 := by
+    simp only [p,Pi.add_apply,Pi.smul_apply,smul_eq_mul]
+    simpa only [one_mul] using (((hasDerivAt_id' (0:ℝ)).mul_const (v j)).const_add (x j))
+  have localmin : IsLocalMin (fun t => eval (p t) f) 0 := by
+    have c : Continuous p := by unfold p; fun_prop
+    have h := c.tendsto 0
+    rw [ep] at h
+    simpa only [IsLocalMin,IsMinFilter,ep] using (h.eventually m)
+  have h := localmin.hasDerivAt_eq_zero (path_deriv f dp)
+  rw [ep,tangent,Finset.sum_eq_single_of_mem i (Finset.mem_univ i)] at h
+  · simpa [v] using h
+  · intro j _ ne
+    simp [v,ne]
+
+def energy (f : Pol σ) : Pol σ := ∑ i, (pderiv i f)^2
+
+lemma energy_eval (f : Pol σ) (x : σ → ℝ) :
+    eval x (energy f) = ∑ i, (eval x (pderiv i f))^2 := by
+  rw [energy,map_sum]
+  simp only [map_pow]
+
+lemma energy_ge (f : Pol σ) (x : σ → ℝ) (i : σ) :
+    (eval x (pderiv i f))^2 ≤ eval x (energy f) := by
+  rw [energy_eval]
+  exact Finset.single_le_sum (f := fun j => (eval x (pderiv j f))^2)
+    (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+
+lemma energy_nonneg (f : Pol σ) (x : σ → ℝ) : 0 ≤ eval x (energy f) := by
+  rw [energy_eval]
+  exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+
 end
+end TameCurve
 
-/-! Application to all projective algebraic pairs. -/
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture
-open HodgePair.RealAlg
-open Set
-variable {n : ℕ}
-
-lemma unit_coordinate (v : Coord n × Bool → ℝ) :
-    energy (pack v) = 1 ↔ (∑ i, v i ^ 2) = 1 := by
-  have he : energy (pack v) = ((∑ i, v i ^ 2 : ℝ) : ℂ) := by
-    unfold energy
-    rw [Fintype.sum_prod_type (fun i : Coord n × Bool => v i ^ 2),Complex.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Fintype.sum_bool,Complex.star_def,Complex.mul_conj]
-    simp only [Complex.normSq_apply,pack,sq]
-  rw [he,Complex.ofReal_eq_one]
-
-lemma residual_poly (j : Fin (n+1)) (a : Coord n) :
-    CPoly (fun v : Coord n × Bool → ℝ => residual (pack v) j a) := by
-  have hc (i : Fin (n+1)) : CPoly (fun v : Coord n × Bool → ℝ => col (pack v) j i) :=
-    CPoly.packed (i,j)
-  have he : CPoly (fun v : Coord n × Bool → ℝ => energy (col (pack v) j)) :=
-    CPoly.sum _ fun i _ => (hc i).mul (hc i).conj
-  exact ((CPoly.packed a).mul he).sub ((hc a.1).mul (hc a.2).conj)
-
-theorem projector_retracts {X : Set (HSpace n)} (h : ProjAlg n X) :
-    HasRetraction X := by
-  obtain ⟨T,ht⟩ := column_test h
-  let P (v : Coord n × Bool → ℝ) :=
-    (∀ j a, residual (pack v) j a = 0) ∧
-      ∀ j, ∀ p ∈ T, MvPolynomial.eval (col (pack v) j) p = 0
-  have hp : Penalty P := by
-    apply Penalty.both
-    · exact Penalty.all (fun j => Penalty.all (fun a => (residual_poly j a).penalty))
-    refine Penalty.all (fun j => Penalty.finite T (fun p _ => ?_))
-    exact (CPoly.eval (z := fun v : Coord n × Bool → ℝ => col (pack v) j)
-      (fun i => CPoly.packed (i,j)) p).penalty
-  have he : pack ⁻¹' X = {v | (∑ i, v i ^ 2) = 1 ∧ P v} := by
-    ext v
-    rw [mem_preimage,ht,unit_coordinate]
-    rfl
-  have hx : Retracts (pack ⁻¹' X) := by rw [he]; exact hp.sphere
-  obtain ⟨U,r,hc,ho,hs,hf,hr⟩ := hx.transfer
-  exact ⟨U,⟨r,hc⟩,ho,hs,hf,hr⟩
-
-end HodgePair.Rel
-namespace HodgePair.Rel
-open OMA.S_wp_hodge_conjecture
-open OMA.R_wp_hodge_conjecture_R2 (normSum_ne_zero')
-open OMA.R_wp_hodge_conjecture_R2_H3_R3 (eval_smul projPt_eq_iff)
-open Set Filter
+namespace TameCurve
+open Polynomial Filter Set
 open scoped Topology
+noncomputable section
+
+lemma tendsto_zero_sq {ι : Type} {l : Filter ι} {x y : ι → ℝ}
+    (hy : Tendsto y l (𝓝 0)) (bound : ∀ᶠ i in l, (x i)^2 ≤ y i) :
+    Tendsto x l (𝓝 0) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  filter_upwards [hy.eventually (gt_mem_nhds (sq_pos_of_pos hε)),bound] with i hi hb
+  rw [Real.dist_eq,sub_zero]
+  by_contra! bad
+  have h := pow_le_pow_left₀ hε.le bad 2
+  rw [sq_abs] at h
+  exact (lt_irrefl _) ((h.trans hb).trans_lt hi)
+
+lemma scaled_sq {r n : ℕ} {p b w t : ℝ}
+    (hn : 0 < n) (hr : n ≤ r) (ht : 0 < t) (ts : t ≤ 1)
+    (hb : 0 ≤ b) (bad : b^r * t < 1)
+    (lower : |w|^n ≤ t) (upper : p^2 ≤ (b+1)*t^2) :
+    (p*w/t)^2 ≤ |w| + w^2 := by
+  have le : b^n * t ≤ 1 := by
+    by_cases big : 1 ≤ b
+    · exact (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ big hr) ht.le).trans bad.le
+    · exact mul_le_one₀ (pow_le_one₀ hb (le_of_not_ge big)) ht.le ts
+  have key : b * |w| ≤ 1 := by
+    apply le_of_pow_le_pow_left₀ hn.ne' zero_le_one
+    rw [one_pow,mul_pow]
+    exact (mul_le_mul_of_nonneg_left lower (pow_nonneg hb _)).trans le
+  have small := mul_le_mul_of_nonneg_right key (abs_nonneg w)
+  rw [mul_assoc,← sq,sq_abs,one_mul] at small
+  rw [div_pow,mul_pow,div_le_iff₀ (sq_pos_of_pos ht)]
+  calc
+    _ ≤ (b+1)*t^2*w^2 := mul_le_mul_of_nonneg_right upper (sq_nonneg _)
+    _ = (b*w^2 + w^2)*t^2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (add_le_add_left small _) (sq_nonneg _)
+
+lemma scaled_zero {ι : Type} {l : Filter ι} {t b w p : ι → ℝ} {r : ι → ℕ}
+    (ht : Tendsto t l (𝓝[>] 0)) (hr : Tendsto r l atTop)
+    (nonneg : ∀ᶠ i in l, 0 ≤ b i) (bad : ∀ᶠ i in l, b i ^ r i * t i < 1)
+    (hw : Tendsto w l (𝓝 0)) (gain : ∃ n : ℕ, 0 < n ∧ ∀ᶠ i in l, |w i|^n ≤ t i)
+    (upper : ∀ᶠ i in l, (p i)^2 ≤ (b i + 1)*(t i)^2) :
+    Tendsto (fun i => p i * w i / t i) l (𝓝 0) := by
+  obtain ⟨n,hn,hg⟩ := gain
+  have h : Tendsto (fun i => |w i| + (w i)^2) l (𝓝 0) := by
+    simpa using hw.abs.add (hw.pow 2)
+  apply tendsto_zero_sq h
+  filter_upwards [ht.eventually (Ioo_mem_nhdsGT zero_lt_one),
+    hr.eventually (eventually_ge_atTop n),nonneg,bad,hg,upper] with i hi hi' hb hbad lo up
+  exact scaled_sq hn hi' hi.1 hi.2.le hb hbad lo up
+
+end
+end TameCurve
+
+namespace TameCurve
+open Polynomial Filter Set
+open scoped Topology
+noncomputable section
+
+/-- Comparing a minimum with the original point controls both the
+cost of the residual and the perturbed gradient. Here b = g(x)/t². -/
+lemma comparison {r : ℕ} {t b u y g v w : ℝ}
+    (hr : 1 ≤ r) (ht : 0 < t) (ht' : t ≤ 1) (_hb : 0 ≤ b)
+    (bad : b^r*t < 1) (eq : b*t^2 = u) (ng : 0 ≤ g)
+    (error : t^2 * (v-w) ≤ 1)
+    (opt : (y-t)^2 + t^4*g + t^8*w ≤ t^4*u + t^8*v) :
+    (y/t-1)^2 ≤ 2*t^2 ∧ g ≤ (b+1)*t^2 := by
+  have e : (y-t)^2 + t^4*g ≤ t^4*((b+1)*t^2) := by
+    rw [← eq] at opt
+    linear_combination opt + t^6 * error
+  have bnd : b*t ≤ 1 := by
+    by_cases big : 1 ≤ b
+    · exact (mul_le_mul_of_nonneg_right (le_self_pow₀ big (Nat.one_le_iff_ne_zero.mp hr)) ht.le).trans bad.le
+    · exact mul_le_one₀ (le_of_not_ge big) ht.le ht'
+  have ub : (b+1)*t^2 ≤ 2 := by
+    have a := mul_le_mul_of_nonneg_right bnd ht.le
+    have c := pow_le_one₀ (n := 2) ht.le ht'
+    nlinarith
+  constructor
+  · rw [div_sub_one ht.ne',div_pow,div_le_iff₀ (sq_pos_of_pos ht)]
+    have q := (le_add_of_nonneg_right (mul_nonneg (pow_nonneg ht.le 4) ng)).trans e
+    apply (q.trans (mul_le_mul_of_nonneg_left ub (pow_nonneg ht.le 4))).trans
+    exact le_of_eq (by ring)
+  · apply le_of_mul_le_mul_left _ (pow_pos ht 4)
+    exact (le_add_of_nonneg_left (sq_nonneg _)).trans e
+
+lemma small_penalty {E ι : Type} [TopologicalSpace E] {s : Set E} (hs : IsCompact s)
+    {l : Filter ι} {t : ι → ℝ} (ht : Tendsto t l (𝓝 0)) (v : E → ℝ) (hv : Continuous v) :
+    ∀ᶠ i in l, ∀ x ∈ s, ∀ y ∈ s, (t i)^2 * (v x - v y) ≤ 1 := by
+  obtain ⟨M,hM⟩ := hs.exists_bound_of_continuousOn hv.continuousOn
+  have h : Tendsto (fun i => (t i)^2 * (M+M)) l (𝓝 0) := by
+    simpa using (ht.pow 2).mul_const (M+M)
+  filter_upwards [h.eventually (gt_mem_nhds zero_lt_one)] with i hi
+  intro x hx y hy
+  have hx' := (abs_le.mp (show |v x| ≤ M from hM _ hx)).2
+  have hy' := (abs_le.mp (show |v y| ≤ M from hM _ hy)).1
+  exact (mul_le_mul_of_nonneg_left (by linarith : v x-v y ≤ M+M) (sq_nonneg _)).trans hi.le
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+def linear (v : σ → ℝ) : Pol σ := ∑ i, C (v i) * X i
+
+lemma pderiv_linear (v : σ → ℝ) (i : σ) : pderiv i (linear v) = C (v i) := by
+  unfold linear
+  rw [map_sum,Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+  · rw [pderiv_C_mul,pderiv_X_self,mul_one]
+  · intro j _ ne
+    rw [pderiv_C_mul,pderiv_X_of_ne ne,mul_zero]
+
+def objective (f : Pol σ) (v : σ → ℝ) (s : ℝ) : Pol σ :=
+  (f - C s)^2 + C (s^4) * energy f + C (s^8) * linear v
+
+lemma objective_eval (f : Pol σ) (v x : σ → ℝ) (s : ℝ) :
+    eval x (objective f v s) =
+      (eval x f-s)^2 + s^4 * eval x (energy f) + s^8 * eval x (linear v) := by
+  simp only [objective,map_add,map_sub,map_mul,map_pow,eval_C]
+
+def critical (f : Pol σ) (i : σ) : Pol (Option σ) :=
+  -(2 * (rename some f - X none) * rename some (pderiv i f)) -
+    X none^4 * rename some (pderiv i (energy f))
+
+lemma critical_eq (f : Pol σ) (v x : σ → ℝ) (s : ℝ)
+    (m : IsLocalMin (fun y => eval y (objective f v s)) x) (i : σ) :
+    eval (append s x) (critical f i) = s^8*v i := by
+  have h := at_min _ m i
+  simp only [objective,map_add] at h
+  rw [pderiv_C_mul,pderiv_C_mul,pderiv_linear] at h
+  simp only [pderiv_pow,map_sub,pderiv_C,
+    sub_zero,map_pow,map_mul,eval_C,map_natCast] at h
+  simp only [critical,map_sub,map_neg,map_mul,map_pow,eval_X,eval_rename,
+    show append s x ∘ some = x from rfl,show append s x none = s from rfl,map_ofNat]
+  norm_num at h
+  linear_combination -h
+
+lemma force_relations (f : Pol σ) :
+    ∃ v : σ → ℝ, ∀ i : σ, ∃ P : Bi, P ≠ 0 ∧
+      ∀ (s : ℝ) (x : σ → ℝ), IsLocalMin (fun y => eval y (objective f v s)) x →
+        atPair s (x i) P = 0 := by
+  obtain ⟨v,hv⟩ := select_perturbation (critical f)
+  refine ⟨v,fun i => ?_⟩
+  obtain ⟨P,hP,sol⟩ := hv i
+  exact ⟨P,hP,fun s x m => sol s x (critical_eq f v x s m)⟩
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+namespace Arc
+variable {ι K : Type} {l : Filter ι} {t : ι → ℝ}
+  [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K]
+variable (A : Arc l t K)
+
+open scoped BigOperators
+
+def coords (x : ι → σ → ℝ) : σ → K := fun j => A.g (fun i => x i j)
+
+omit [Fintype σ] in
+lemma evaluate (x : ι → σ → ℝ) (p : Pol σ) :
+    A.g (fun i => eval (x i) p) = aeval (A.coords x) p := by
+  have m_add (f h : ι → ℝ) : A.g (fun i => f i + h i) = A.g f + A.g h := map_add A.g f h
+  have m_mul (f h : ι → ℝ) : A.g (fun i => f i * h i) = A.g f * A.g h := map_mul A.g f h
+  induction p using MvPolynomial.induction_on with
+  | C c =>
+    simp only [eval_C,aeval_C]
+    exact A.g.commutes c
+  | add p q hp hq => simp only [map_add,m_add,hp,hq]
+  | mul_X p j hp => simp only [map_mul,m_mul,eval_X,aeval_X,hp,coords]
+
+lemma vel_poly (x : σ → K) (f : Pol σ) :
+    A.vel (aeval x f) = tangent x (fun j => A.vel (x j)) f := by
+  induction f using MvPolynomial.induction_on with
+  | C c => rw [aeval_C,vel_const,tan_const]
+  | add p q hp hq => rw [map_add,vel_add,hp,hq,tan_add]
+  | mul_X p j hp => rw [map_mul,vel_mul,hp,tan_mul,tan_X,aeval_X,add_comm]
+
+omit [Fintype σ] in
+include A in
+lemma alg_poly (x : σ → K) (hx : ∀ j, IsAlgebraic (Polynomial ℝ) (x j)) (f : Pol σ) :
+    IsAlgebraic (Polynomial ℝ) (aeval x f) := by
+  induction f using MvPolynomial.induction_on with
+  | C c =>
+    rw [aeval_C,← Polynomial.aeval_C (A.g t) c,← A.base]
+    exact isAlgebraic_algebraMap _
+  | add p q hp hq => rw [map_add]; exact hp.add hq
+  | mul_X p j hp => rw [map_mul,aeval_X]; exact hp.mul (hx j)
+
+omit [Fintype σ] in
+lemma coords_alg {x : ι → σ → ℝ}
+    (hx : ∀ j, ∃ P : Bi, P ≠ 0 ∧ ∀ᶠ i in l, atPair (t i) (x i j) P = 0) :
+    ∀ j, IsAlgebraic (Polynomial ℝ) (A.coords x j) := by
+  intro j
+  obtain ⟨P,np,h⟩ := hx j
+  refine ⟨P,np,?_⟩
+  change A.pair (fun i => x i j) P = 0
+  rw [← A.pair_eval,← map_zero A.g]
+  exact (A.ker _ _).mpr h
+
+omit [Fintype σ] in
+lemma ratio_alg [FaithfulSMul (Polynomial ℝ) K] {x : ι → σ → ℝ} {F : ι → ℝ}
+    (hx : ∀ j, IsAlgebraic (Polynomial ℝ) (A.coords x j)) (f : Pol σ)
+    (e : ∀ᶠ i in l, t i * F i = eval (x i) f) :
+    IsAlgebraic (Polynomial ℝ) (A.g F) := by
+  have eq := (A.ker (t*F) _).mpr (show (t*F) =ᶠ[l] fun i => eval (x i) f from e)
+  rw [map_mul,A.evaluate,mul_comm] at eq
+  have hg : algebraMap (Polynomial ℝ) K Polynomial.X = A.g t := by
+    rw [A.base,Polynomial.aeval_X]
+  have nz : A.g t ≠ 0 := by
+    rw [← hg]
+    exact (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective ..)).2 Polynomial.X_ne_zero
+  rw [(eq_div_iff nz).mpr eq,div_eq_mul_inv,← hg]
+  exact (A.alg_poly _ hx _).mul (isAlgebraic_algebraMap _).inv
+
+lemma tangent_eq {x : ι → σ → ℝ} {F dF : ι → ℝ} {w : σ → ι → ℝ}
+    (f : Pol σ) (e : ∀ᶠ i in l, t i * F i = eval (x i) f)
+    (hd : A.g dF = A.vel (A.g F))
+    (hw : ∀ j, A.g (w j) = A.vel (A.coords x j)) :
+    ∀ᶠ i in l, F i + dF i = ∑ j, eval (x i) (pderiv j f) * w j i / t i := by
+  have eq := (A.ker (t*F) _).mpr (show (t*F) =ᶠ[l] fun i => eval (x i) f from e)
+  rw [map_mul,A.evaluate] at eq
+  have derivative := congrArg A.vel eq
+  rw [vel_mul,vel_t,← hd,vel_poly,tangent] at derivative
+  let h (j : σ) (i : ι) := eval (x i) (pderiv j f) * w j i
+  have left : A.g ((F+dF)*t) = A.g (∑ j, h j) := by
+    rw [map_mul,map_add,map_sum]
+    have q (j) : A.g (h j) = aeval (A.coords x) (pderiv j f) * A.vel (A.coords x j) := by
+      change A.g ((fun i => eval (x i) (pderiv j f)) * w j) = _
+      rw [map_mul,A.evaluate,hw]
+    simp_rw [q]
+    rw [← derivative]
+    ring
+  filter_upwards [(A.ker _ _).mp left,A.small.eventually self_mem_nhdsWithin] with i hi pos
+  simp_rw [div_eq_mul_inv]
+  rw [← Finset.sum_mul,← div_eq_mul_inv,eq_div_iff (ne_of_gt pos)]
+  rw [Finset.sum_apply] at hi
+  exact hi
+
+end Arc
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+namespace Arc
+variable {ι K : Type} {l : Filter ι} {t : ι → ℝ}
+  [Field K] [Algebra ℝ K] [Algebra (Polynomial ℝ) K]
+variable (A : Arc l t K)
+
+open scoped BigOperators
+
+variable [FaithfulSMul (Polynomial ℝ) K] [l.NeBot]
+
+include A in
+/-- The left hand side of the tangent equation tends to one.
+The right hand side tends to zero if the gradient estimate fails. -/
+lemma no_bad {r : ι → ℕ} (hr : Tendsto r l atTop) (f : Pol σ)
+    {b : ι → ℝ} (nonneg : ∀ᶠ i in l, 0 ≤ b i)
+    (bad : ∀ᶠ i in l, b i ^ r i * t i < 1)
+    {x : ι → σ → ℝ} {M : ℝ} (bound : ∀ i j, |x i j| < M)
+    (relations : ∀ j, ∃ P : Bi, P ≠ 0 ∧ ∀ᶠ i in l, atPair (t i) (x i j) P = 0)
+    (upper : ∀ᶠ i in l, eval (x i) (energy f) ≤ (b i + 1)*(t i)^2)
+    {F : ι → ℝ} (hF : Tendsto F l (𝓝 1))
+    (e : ∀ᶠ i in l, t i * F i = eval (x i) f) : False := by
+  have alg := A.coords_alg (x := x) relations
+  obtain ⟨dF,hd⟩ := A.onto (A.vel (A.g F))
+  have Fb : ∀ᶠ i in l, |F i| < 2 := hF.abs.eventually (gt_mem_nhds (by norm_num))
+  have limd := A.vel_small Fb (A.ratio_alg alg f e) hd
+  choose w hw using fun j => A.onto (A.vel (A.coords x j))
+  have eq := A.tangent_eq f e hd hw
+  have part (j : σ) : Tendsto (fun i => eval (x i) (pderiv j f) * w j i / t i) l (𝓝 0) := by
+    have hj : ∀ᶠ i in l, |x i j| < M := Eventually.of_forall fun i => bound i j
+    exact scaled_zero A.small hr nonneg bad
+      (A.vel_small hj (alg j) (hw j)) (A.gain hj (alg j) (hw j))
+      (upper.mono fun i hi => (energy_ge f (x i) j).trans hi)
+  have rhs : Tendsto (fun i => ∑ j, eval (x i) (pderiv j f) * w j i / t i) l (𝓝 0) := by
+    simpa using (tendsto_finsetSum Finset.univ fun j _ => part j)
+  have lhs : Tendsto (fun i => F i + dF i) l (𝓝 1) := by simpa using hF.add limd
+  exact one_ne_zero (tendsto_nhds_unique (lhs.congr' eq) rhs)
+
+end Arc
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+variable {ι : Type} {l : Filter ι} {t : ι → ℝ}
+
+lemma eventually_inside {S : Set (σ → ℝ)} (hs : IsCompact S)
+    (f : Pol σ) (inside : ∀ y ∈ S, eval y f = 0 → y ∈ interior S)
+    {x : ι → σ → ℝ} (hx : ∀ i, x i ∈ S) (lim : Tendsto (fun i => eval (x i) f) l (𝓝 0)) :
+    ∀ᶠ i in l, S ∈ 𝓝 (x i) := by
+  have cl := ((hs.diff (isOpen_interior (s := S))).image (smooth_poly f).continuous).isClosed
+  have ne : (0:ℝ) ∈ ((fun y => eval y f) '' (S \ interior S))ᶜ := by
+    rintro ⟨y,⟨hy,ho⟩,he⟩
+    exact ho (inside y hy he)
+  filter_upwards [lim.eventually (cl.isOpen_compl.mem_nhds ne)] with i hi
+  apply mem_interior_iff_mem_nhds.mp
+  by_contra hn
+  exact hi ⟨_,⟨hx i,hn⟩,rfl⟩
+
+lemma move_to_curve {S : Set (σ → ℝ)} (hs : IsCompact S)
+    (f : Pol σ) (inside : ∀ y ∈ S, eval y f = 0 → y ∈ interior S)
+    {z : ι → σ → ℝ} (hz : ∀ i, z i ∈ S) (hz' : ∀ i, t i = eval (z i) f)
+    {r : ι → ℕ} (hr : Tendsto r l atTop) (ht : Tendsto t l (𝓝[>] 0))
+    {b : ι → ℝ} (hb : ∀ᶠ i in l, 0 ≤ b i)
+    (beq : ∀ᶠ i in l, b i * (t i)^2 = eval (z i) (energy f))
+    (bad : ∀ᶠ i in l, b i ^ r i * t i < 1) :
+    ∃ (x : ι → σ → ℝ) (M : ℝ) (F : ι → ℝ),
+      (∀ i j, |x i j| < M) ∧
+      (∀ j, ∃ P : Bi, P ≠ 0 ∧ ∀ᶠ i in l, atPair (t i) (x i j) P = 0) ∧
+      (∀ᶠ i in l, eval (x i) (energy f) ≤ (b i + 1)*(t i)^2) ∧
+      Tendsto F l (𝓝 1) ∧ (∀ᶠ i in l, t i * F i = eval (x i) f) := by
+  obtain ⟨v,hv⟩ := force_relations f
+  choose x hx best using fun i => hs.exists_isMinOn (show S.Nonempty from ⟨_,hz i⟩)
+    (smooth_poly (objective f v (t i))).continuous.continuousOn
+  obtain ⟨B,hB⟩ := hs.exists_bound_of_continuousOn (continuousOn_id' (s := S))
+  let F (i : ι) := eval (x i) f / t i
+  have tt := ht.mono_right nhdsWithin_le_nhds
+  have small := small_penalty hs tt _ (smooth_poly (linear v)).continuous
+  have cmp : ∀ᶠ i in l, (F i - 1)^2 ≤ 2*(t i)^2 ∧
+      eval (x i) (energy f) ≤ (b i + 1)*(t i)^2 := by
+    filter_upwards [small,hb,beq,bad,hr.eventually (eventually_ge_atTop 1),
+      ht.eventually (Ioo_mem_nhdsGT zero_lt_one)] with i h hi e o ni ti
+    have hbest : eval (x i) (objective f v (t i)) ≤ eval (z i) (objective f v (t i)) :=
+      best i (hz i)
+    rw [objective_eval,objective_eval,← hz' i,sub_self,zero_pow (by decide : 2 ≠ 0),zero_add] at hbest
+    exact comparison ni ti.1 ti.2.le hi o e (energy_nonneg f _) (h _ (hz i) _ (hx i)) hbest
+  have hF : Tendsto F l (𝓝 1) := by
+    have lim : Tendsto (fun i => 2*(t i)^2) l (𝓝 0) := by simpa using (tt.pow 2).const_mul 2
+    have diff : Tendsto (fun i => F i-1) l (𝓝 0) := tendsto_zero_sq lim (cmp.mono fun _ h => h.1)
+    simpa using diff.add_const 1
+  have eq : ∀ᶠ i in l, t i * F i = eval (x i) f := by
+    filter_upwards [ht.eventually self_mem_nhdsWithin] with i hi
+    exact mul_div_cancel₀ _ (ne_of_gt hi)
+  have lim : Tendsto (fun i => eval (x i) f) l (𝓝 0) := by
+    have q : Tendsto (fun i => t i * F i) l (𝓝 0) := by simpa using tt.mul hF
+    exact q.congr' eq
+  have int := eventually_inside hs f inside hx lim
+  refine ⟨x,B+1,F,?_,?_,cmp.mono fun _ h => h.2,hF,eq⟩
+  · intro i j
+    have h := (norm_le_pi_norm (x i) j).trans (hB _ (hx i))
+    exact h.trans_lt (lt_add_one B)
+  · intro j
+    obtain ⟨P,hn,kill⟩ := hv j
+    exact ⟨P,hn,int.mono fun i hi => kill _ _ ((best i).isLocalMin hi)⟩
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+/-- A power form of the polynomial gradient inequality on a compact
+set with no boundary zeros. Equivalently, with g the squared length
+of the gradient, g^(n) ≥ f^(2n−1) for small positive f. -/
+theorem polynomial_gradient {S : Set (σ → ℝ)} (hs : IsCompact S)
+    (f : Pol σ) (inside : ∀ y ∈ S, eval y f = 0 → y ∈ interior S) :
+    ∃ n : ℕ, 0 < n ∧ ∃ ε : ℝ, 0 < ε ∧
+      ∀ x ∈ S, 0 < eval x f → eval x f < ε →
+        1 ≤ (eval x (energy f) / (eval x f)^2)^n * eval x f := by
+  by_contra! h
+  choose z hz pos lt bad using fun i : ℕ =>
+    h (i+1) (Nat.succ_pos _) (1/((i:ℝ)+1)) (by positivity)
+  let t (i : ℕ) := eval (z i) f
+  let b (i : ℕ) := eval (z i) (energy f) / (t i)^2
+  let r : ℕ → ℕ := fun i => i+1
+  let u := Ultrafilter.of (atTop : Filter ℕ)
+  let l := (u : Filter ℕ)
+  have le : l ≤ atTop := Ultrafilter.of_le _
+  have tt : Tendsto t atTop (𝓝 0) := by
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      tendsto_one_div_add_atTop_nhds_zero_nat (fun i => (pos i).le) (fun i => (lt i).le)
+  have ht : Tendsto t l (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨tt.mono_left le,Eventually.of_forall pos⟩
+  have hr : Tendsto r l atTop := (tendsto_add_atTop_nat 1).mono_left le
+  have hb : ∀ᶠ i in l, 0 ≤ b i :=
+    Eventually.of_forall fun _ => div_nonneg (energy_nonneg f _) (sq_nonneg _)
+  have eq : ∀ᶠ i in l, b i*(t i)^2 = eval (z i) (energy f) :=
+    Eventually.of_forall fun i => div_mul_cancel₀ _ (pow_ne_zero _ (pos i).ne')
+  have fail : ∀ᶠ i in l, b i ^ r i * t i < 1 := Eventually.of_forall bad
+  obtain ⟨x,M,F,bound,rels,upper,lim,prod⟩ :=
+    move_to_curve hs f inside hz (fun _ => rfl) hr ht hb eq fail
+  obtain ⟨K,k,al,ap,fa,⟨A⟩⟩ := makeArc u ht
+  exact A.no_bad hr f hb fail bound rels upper lim prod
+
+end
+end TameCurve
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+/-- A continuous descent scheme retracts onto its fixed points when
+a nonnegative potential controls path length and vanishes at every
+fixed point. No uniform rate of convergence is needed. -/
+lemma descent_limit {E : Type} [MetricSpace E] [CompleteSpace E]
+    (F : E → E) (V : E → ℝ) (hF : Continuous F) (hV : Continuous V)
+    (nonneg : ∀ x, 0 ≤ V x)
+    (decr : ∀ x, dist x (F x) ≤ V x - V (F x))
+    (zero : ∀ x, F x = x → V x = 0) :
+    ∃ R : E → E, Continuous R ∧ (∀ x, F (R x) = R x) ∧ ∀ x, F x = x → R x = x := by
+  let a (x : E) (n : ℕ) := F^[n] x
+  have step (x n) : a x (n+1) = F (a x n) := Function.iterate_succ_apply' _ _ _
+  have along (x : E) (n m : ℕ) (h : n ≤ m) :
+      dist (a x n) (a x m) ≤ V (a x n) - V (a x m) := by
+    induction m, h using Nat.le_induction with
+    | base => simp
+    | succ m _ ih =>
+      rw [step]
+      exact (dist_triangle _ (a x m) _).trans (by linarith [decr (a x m)])
+  have converges (x : E) : ∃ y, Tendsto (a x) atTop (𝓝 y) := by
+    let d (n : ℕ) := V (a x n)
+    have anti : Antitone d := fun n m h =>
+      sub_nonneg.mp (dist_nonneg.trans (along x n m h))
+    have lo : BddBelow (range d) := ⟨0,by rintro _ ⟨n,rfl⟩; exact nonneg _⟩
+    have lim := tendsto_atTop_ciInf anti lo
+    apply cauchySeq_tendsto_of_complete
+    apply cauchySeq_of_le_tendsto_0' (fun n => d n - ⨅ i, d i)
+    · intro n m h
+      exact (along x n m h).trans (sub_le_sub_left (ciInf_le lo m) _)
+    · simpa using lim.sub_const (⨅ i, d i)
+  choose R lim using converges
+  have fix (x : E) : F (R x) = R x := by
+    have h := (hF.tendsto _).comp (lim x)
+    have h' : Tendsto (fun n => F (a x n)) atTop (𝓝 (R x)) := by
+      simpa only [Function.comp_def,step] using (lim x).comp (tendsto_add_atTop_nat 1)
+    exact tendsto_nhds_unique h h'
+  have bound (x : E) (n : ℕ) : dist (a x n) (R x) ≤ V (a x n) := by
+    apply le_of_tendsto (tendsto_const_nhds.dist (lim x))
+    filter_upwards [eventually_ge_atTop n] with m h
+    exact (along x n _ h).trans (sub_le_self _ (nonneg _))
+  refine ⟨R,?_,fix,?_⟩
+  · refine continuous_iff_continuousAt.mpr fun x => ?_
+    apply Metric.tendsto_nhds.mpr
+    intro ε e
+    have q := (hV.tendsto _).comp (lim x)
+    rw [zero _ (fix x)] at q
+    obtain ⟨n,h⟩ := (q.eventually (gt_mem_nhds (by linarith : 0 < ε/3))).exists
+    change V (a x n) < ε/3 at h
+    have c : Continuous (fun z => a z n) := hF.iterate n
+    filter_upwards [((hV.comp c).tendsto x).eventually (gt_mem_nhds h),
+      (c.tendsto x).eventually (Metric.ball_mem_nhds _ (by linarith : 0 < ε/3))] with y hy hm
+    change V (a y n) < ε/3 at hy
+    change dist (a y n) (a x n) < ε/3 at hm
+    have yb := (bound y n).trans_lt hy
+    rw [dist_comm] at yb
+    exact (dist_triangle4 (R y) (a y n) (a x n) (R x)).trans_lt
+      (by linarith [(bound x n).trans_lt h])
+  · intro x hx
+    have h := bound x 0
+    change dist x (R x) ≤ V x at h
+    rw [zero x hx] at h
+    exact (dist_eq_zero.mp (le_antisymm h dist_nonneg)).symm
+
+end
+end TameCurve
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+def NeighbourhoodRetract {E : Type} [TopologicalSpace E] (Z : Set E) :=
+  ∃ (U : Set E) (R : E → E), IsOpen U ∧ Z ⊆ U ∧ ContinuousOn R U ∧ MapsTo R U Z ∧
+    ∀ x ∈ Z, R x = x
+
+lemma descent_on {E : Type} [MetricSpace E] {K Z : Set E} (compact : IsCompact K)
+    (start : Z ⊆ interior K) (F : E → E) (V : E → ℝ)
+    (hF : Continuous F) (hV : Continuous V) (step : MapsTo F K K)
+    (nonneg : ∀ x ∈ K, 0 ≤ V x) (decr : ∀ x ∈ K, dist x (F x) ≤ V x - V (F x))
+    (stop : ∀ x ∈ K, F x = x → x ∈ Z) (zero : ∀ x ∈ Z, V x = 0) :
+    NeighbourhoodRetract Z := by
+  classical
+  let : CompactSpace K := isCompact_iff_compactSpace.mp compact
+  let g : K → K := fun x => ⟨F x,step x.property⟩
+  have hg : Continuous g := (hF.comp continuous_subtype_val).subtype_mk _
+  have stop' (x : K) (e : g x = x) : x.val ∈ Z := stop _ x.property (congrArg Subtype.val e)
+  obtain ⟨r,hr,hrfix,hrid⟩ := descent_limit g (fun x => V x.val) hg
+    (hV.comp continuous_subtype_val) (fun x => nonneg _ x.property)
+    (fun x => decr _ x.property) (fun x h => zero _ (stop' x h))
+  let R : E → E := fun x => if h : x ∈ K then (r ⟨x,h⟩).val else x
+  have hit (x) (h : x ∈ K) : R x = (r ⟨x,h⟩).val := dif_pos h
+  have cr : ContinuousOn R K := by
+    apply continuousOn_iff_continuous_domRestrict.mpr
+    have eq : K.domRestrict R = fun x => (r x).val := funext fun x => hit _ x.property
+    rw [eq]
+    exact continuous_subtype_val.comp hr
+  refine ⟨interior K,R,isOpen_interior,start,cr.mono interior_subset,?_,?_⟩
+  · intro x h
+    rw [hit _ (interior_subset h)]
+    exact stop' _ (hrfix _)
+  · intro x hx
+    have hk := interior_subset (start hx)
+    have d := decr _ hk
+    rw [zero _ hx] at d
+    have a : F x = x := (dist_eq_zero.mp (le_antisymm
+      (d.trans (by linarith [nonneg _ (step hk)])) dist_nonneg)).symm
+    have fix : g ⟨x,hk⟩ = ⟨x,hk⟩ := Subtype.ext a
+    rw [hit x hk,hrid _ fix]
+
+end
+end TameCurve
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+/-- Find a compact region at distance one from the zero set on
+the outside, then shrink the sublevel to leave room for one step. -/
+lemma compact_core {E : Type} [NormedAddCommGroup E] [ProperSpace E]
+    {f : E → ℝ} (hf : Continuous f) (nn : ∀ x, 0 ≤ f x)
+    (compact : IsCompact {x | f x = 0}) :
+    ∃ S : Set E, IsCompact S ∧ {x | f x = 0} ⊆ interior S ∧
+      ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ δ < ε ∧
+        ∀ x ∈ S, f x ≤ δ → ∀ y, ‖y-x‖ ≤ 1 → y ∈ S := by
+  obtain ⟨B,bound⟩ := compact.exists_bound_of_continuousOn
+    (continuousOn_id' (s := {x | f x = 0}))
+  let S := Metric.closedBall (0:E) (B+2)
+  let V := Metric.ball (0:E) (B+1)
+  have hs : IsCompact S := isCompact_closedBall _ _
+  have hv : IsOpen V := Metric.isOpen_ball
+  have start : {x | f x = 0} ⊆ V := by
+    intro x hx
+    simp only [V,Metric.mem_ball,dist_zero_right]
+    exact (bound _ hx).trans_lt (lt_add_one _)
+  have sub : V ⊆ S := by
+    intro x hx
+    exact Metric.mem_closedBall.mpr ((Metric.mem_ball.mp hx).le.trans (by linarith))
+  refine ⟨S,hs,start.trans (interior_maximal sub hv),?_⟩
+  intro ε he
+  have cl := ((hs.diff hv).image hf).isClosed
+  have ne : (0:ℝ) ∈ (f '' (S \ V))ᶜ := by
+    rintro ⟨x,⟨_,ho⟩,eq⟩
+    exact ho (start eq)
+  obtain ⟨d,hd,out⟩ := Metric.mem_nhds_iff.mp (cl.isOpen_compl.mem_nhds ne)
+  refine ⟨min (d/2) (ε/2),by positivity,(min_le_right _ _).trans_lt (by linarith),?_⟩
+  intro x hx le y hy
+  have xin : x ∈ V := by
+    by_contra bad
+    have small : f x ∈ Metric.ball (0:ℝ) d := by
+      rw [Metric.mem_ball,Real.dist_eq,sub_zero,abs_of_nonneg (nn x)]
+      exact (le.trans (min_le_left _ _)).trans_lt (by linarith)
+    exact out small ⟨_,⟨hx,bad⟩,rfl⟩
+  simp only [V,Metric.mem_ball,dist_zero_right] at xin
+  simp only [S,Metric.mem_closedBall,dist_zero_right]
+  have a := norm_add_le (y-x) x
+  rw [sub_add_cancel] at a
+  linarith
+
+lemma sublevel_start {E : Type} [TopologicalSpace E] {f : E → ℝ} (hf : Continuous f)
+    {S : Set E} (hs : {x | f x = 0} ⊆ interior S) {δ : ℝ} (hd : 0 < δ) :
+    {x | f x = 0} ⊆ interior (S ∩ {x | f x ≤ δ}) := by
+  intro x hx
+  rw [interior_inter]
+  refine ⟨hs hx,mem_interior_iff_mem_nhds.mpr ?_⟩
+  exact (hf.tendsto x).eventually (ge_mem_nhds (lt_of_eq_of_lt (show f x = 0 from hx) hd))
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+/-- Elementary uniform Taylor estimate between any two points of
+a compact set. The proof simultaneously bounds first differences. -/
+lemma compact_taylor {S : Set (σ → ℝ)} (hs : IsCompact S) (f : Pol σ) :
+    ∃ L Q : ℝ, 0 ≤ L ∧ 0 ≤ Q ∧
+      ∀ x ∈ S, ∀ y ∈ S, |eval y f - eval x f| ≤ L * ‖y-x‖ ∧
+        |eval y f - eval x f - tangent x (y-x) f| ≤ Q * ‖y-x‖^2 := by
+  induction f using MvPolynomial.induction_on with
+  | C c =>
+    refine ⟨0,0,le_rfl,le_rfl,?_⟩
+    intro x _ y _
+    simp [tan_const]
+  | add p q hp hq =>
+    obtain ⟨L,Q,hl,hu,bp⟩ := hp
+    obtain ⟨M,R,hm,hr,bq⟩ := hq
+    refine ⟨L+M,Q+R,add_nonneg hl hm,add_nonneg hu hr,?_⟩
+    intro x hx y hy
+    obtain ⟨a,b⟩ := bp x hx y hy
+    obtain ⟨c,d⟩ := bq x hx y hy
+    rw [map_add,map_add,tan_add,add_sub_add_comm,add_sub_add_comm,add_mul,add_mul]
+    exact ⟨(abs_add_le _ _).trans (add_le_add a c),(abs_add_le _ _).trans (add_le_add b d)⟩
+  | mul_X p i hp =>
+    obtain ⟨L,Q,hl,hu,bp⟩ := hp
+    obtain ⟨M,hm⟩ := hs.exists_bound_of_continuousOn (smooth_poly p).continuous.continuousOn
+    obtain ⟨B,hb⟩ := hs.exists_bound_of_continuousOn (continuous_apply i).continuousOn
+    refine ⟨L*|B|+|M|,Q*|B|+L,by positivity,by positivity,?_⟩
+    intro x hx y hy
+    obtain ⟨a,b⟩ := bp x hx y hy
+    have c : |x i| ≤ |B| := (show |x i| ≤ B from hb x hx).trans (le_abs_self _)
+    have d : |eval y p| ≤ |M| := (show |eval y p| ≤ M from hm y hy).trans (le_abs_self _)
+    have e : |y i - x i| ≤ ‖y-x‖ := norm_le_pi_norm (y-x) i
+    have z : eval y (p * X i) - eval x (p * X i) =
+        (eval y p - eval x p) * x i + eval y p * (y i - x i) := by
+      rw [map_mul,map_mul,eval_X,eval_X]
+      ring
+    have r : eval y (p * X i) - eval x (p * X i) - tangent x (y-x) (p * X i) =
+        (eval y p - eval x p - tangent x (y-x) p)*x i +
+          (eval y p-eval x p)*(y i-x i) := by
+      rw [z,tan_mul,tan_X,aeval_X,Pi.sub_apply,aeval_eq_eval]
+      ring
+    constructor
+    · rw [z]
+      apply (abs_add_le _ _).trans
+      rw [abs_mul,abs_mul]
+      exact (add_le_add (mul_le_mul a c (abs_nonneg _) (by positivity))
+        (mul_le_mul d e (abs_nonneg _) (by positivity))).trans_eq (by ring)
+    · rw [r]
+      apply (abs_add_le _ _).trans
+      rw [abs_mul,abs_mul]
+      exact (add_le_add (mul_le_mul b c (abs_nonneg _) (by positivity))
+        (mul_le_mul a e (abs_nonneg _) (by positivity))).trans_eq (by ring)
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+def downhill (f : Pol σ) (x : σ → ℝ) (i : σ) := -eval x (pderiv i f)
+
+lemma downhill_cont (f : Pol σ) : Continuous (downhill f) := by
+  exact continuous_pi fun i => (smooth_poly (pderiv i f)).continuous.neg
+
+lemma downhill_norm (f : Pol σ) (x : σ → ℝ) :
+    ‖downhill f x‖^2 ≤ eval x (energy f) := by
+  have le : ‖downhill f x‖ ≤ Real.sqrt (eval x (energy f)) := by
+    apply (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr
+    intro j
+    apply Real.le_sqrt_of_sq_le
+    rw [downhill,norm_neg,Real.norm_eq_abs,sq_abs]
+    exact energy_ge f x j
+  exact (pow_le_pow_left₀ (norm_nonneg _) le 2).trans_eq (Real.sq_sqrt (energy_nonneg f x))
+
+def update (f : Pol σ) (s : ℝ) (x : σ → ℝ) := x + s • downhill f x
+
+lemma update_cont (f : Pol σ) (s : ℝ) : Continuous (update f s) :=
+  continuous_id.add ((downhill_cont f).const_smul s)
+
+lemma update_len (f : Pol σ) {s : ℝ} (hs : 0 < s) (x : σ → ℝ) :
+    ‖update f s x - x‖ = s * ‖downhill f x‖ := by
+  rw [update,add_sub_cancel_left,norm_smul,Real.norm_eq_abs,abs_of_pos hs]
+
+lemma update_cost (f : Pol σ) (s : ℝ) (x : σ → ℝ) :
+    tangent x (update f s x - x) f = -(s * eval x (energy f)) := by
+  rw [update,add_sub_cancel_left,tangent,energy_eval,Finset.mul_sum,← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Pi.smul_apply,downhill,aeval_eq_eval,smul_eq_mul]
+  ring
+
+/-- Take one common step small enough for all starting points in S.
+When the endpoint also belongs to S the Taylor bound applies. -/
+lemma step_size {S : Set (σ → ℝ)} (hs : IsCompact S) (f : Pol σ) :
+    ∃ s : ℝ, 0 < s ∧ ∀ x ∈ S, ‖update f s x - x‖ ≤ 1 ∧
+      (update f s x ∈ S → s * eval x (energy f) ≤ 2*(eval x f - eval (update f s x) f)) := by
+  obtain ⟨_,Q,_,hq,err⟩ := compact_taylor hs f
+  obtain ⟨B,bound⟩ := hs.exists_bound_of_continuousOn (downhill_cont f).continuousOn
+  let s := 1/(1+|B|+2*Q)
+  have h : 0 < s := by unfold s; positivity
+  have sml : 2*Q*s ≤ 1 := by
+    unfold s
+    rw [mul_one_div,div_le_iff₀ (by positivity)]
+    linarith [abs_nonneg B]
+  refine ⟨s,h,fun x hx => ⟨?_,?_⟩⟩
+  · rw [update_len f h]
+    apply (mul_le_mul_of_nonneg_left (bound x hx) h.le).trans
+    unfold s
+    rw [div_mul_eq_mul_div,div_le_iff₀ (by positivity)]
+    linarith [le_abs_self B]
+  · intro hy
+    have e := (abs_le.mp (err x hx _ hy).2).2
+    rw [update_cost,update_len f h,mul_pow] at e
+    have a := downhill_norm f x
+    have b := energy_nonneg f x
+    linear_combination 2 * e + 2 * Q * s^2 * a + s * eval x (energy f) * sml
+
+end
+end TameCurve
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+def radius (n : ℕ) (y : ℝ) := y ^ (((2*n : ℕ) : ℝ)⁻¹)
+
+def budget (n : ℕ) (y : ℝ) := 2 * ((2*n : ℕ) : ℝ) * radius n y
+
+lemma budget_cont (n : ℕ) : Continuous (budget n) := by
+  exact continuous_const.mul (Real.continuous_rpow_const (by positivity))
+
+lemma budget_nonneg (n : ℕ) {y : ℝ} (hy : 0 ≤ y) : 0 ≤ budget n y := by
+  unfold budget radius
+  positivity
+
+lemma budget_zero {n : ℕ} (hn : 0 < n) : budget n 0 = 0 := by
+  have h : 0 < (((2*n : ℕ) : ℝ)⁻¹) := by positivity
+  rw [budget,radius,Real.zero_rpow h.ne',mul_zero]
+
+lemma radius_pow {n : ℕ} (hn : 0 < n) {y : ℝ} (hy : 0 ≤ y) :
+    (radius n y)^(2*n) = y := Real.rpow_inv_natCast_pow hy (by positivity)
+
+lemma power_drop {A B : ℝ} (b : 0 ≤ B) (h : B ≤ A) (m : ℕ) :
+    (A^m-B^m)*A ≤ (m:ℝ)*(A-B)*A^m := by
+  have a := b.trans h
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have e := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ b h m)
+      (mul_nonneg (sub_nonneg.mpr h) a)
+    rw [pow_succ,pow_succ,Nat.cast_succ]
+    linear_combination A * ih + e
+
+lemma reach {n : ℕ} (hn : 0 < n) {y g w : ℝ}
+    (hy : 0 < y) (hg : 0 ≤ g) (hw : w^2 ≤ g)
+    (grad : 1 ≤ (g/y^2)^n * y) :
+    w*y ≤ radius n y * g := by
+  have sq : y^2 ≤ (radius n y)^2 * g := by
+    apply le_of_pow_le_pow_left₀ hn.ne' (mul_nonneg (sq_nonneg _) hg)
+    rw [mul_pow,← pow_mul (radius n y),radius_pow hn hy.le,mul_comm y]
+    rw [div_pow,div_mul_eq_mul_div,le_div_iff₀ (by positivity),one_mul] at grad
+    exact grad
+  apply le_of_pow_le_pow_left₀ (n := 2) (by decide)
+    (mul_nonneg (show 0 ≤ radius n y from Real.rpow_nonneg hy.le _) hg)
+  rw [mul_pow,mul_pow]
+  exact (mul_le_mul hw sq (sq_nonneg _) hg).trans_eq (by ring)
+
+/-- The same fixed step controls both descent and distance. -/
+lemma budget_drop {n : ℕ} (hn : 0 < n) {y z g w s : ℝ}
+    (hs : 0 < s) (hy : 0 ≤ y) (hz : 0 ≤ z) (hg : 0 ≤ g) (hw : w^2 ≤ g)
+    (grad : 0 < y → 1 ≤ (g/y^2)^n * y)
+    (drop : s*g ≤ 2*(y-z)) :
+    s*w ≤ budget n y - budget n z := by
+  have h : z ≤ y := by linarith [mul_nonneg hs.le hg]
+  rcases hy.eq_or_lt with e | pos
+  · have z0 := hz.antisymm (h.trans e.ge)
+    have g0 : g = 0 := by
+      apply le_antisymm _ hg
+      apply le_of_mul_le_mul_left _ hs
+      linarith
+    have w0 : w = 0 := by nlinarith
+    rw [← e,← z0,w0,mul_zero,sub_self]
+  have ab : radius n z ≤ radius n y := Real.rpow_le_rpow hz h (by positivity)
+  have d := power_drop (show 0 ≤ radius n z from Real.rpow_nonneg hz _) ab (2*n)
+  rw [radius_pow hn hz,radius_pow hn hy] at d
+  have a : 0 ≤ radius n y := Real.rpow_nonneg hy _
+  apply le_of_mul_le_mul_right _ pos
+  unfold budget
+  linear_combination s * reach hn pos hg hw (grad pos) + radius n y * drop + 2*d
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+/-- Neighbourhood retraction of any compact zero locus of a
+nonnegative real polynomial in finitely many real coordinates. -/
+theorem polynomial_retract (f : Pol σ) (nn : ∀ x, 0 ≤ eval x f)
+    (compact : IsCompact {x | eval x f = 0}) :
+    NeighbourhoodRetract {x | eval x f = 0} := by
+  have cf := (smooth_poly f).continuous
+  obtain ⟨S,hs,start,room⟩ := compact_core cf nn compact
+  obtain ⟨n,hn,ε,he,grad⟩ := polynomial_gradient hs f (fun _ _ h => start h)
+  obtain ⟨δ,hd,de,inner⟩ := room ε he
+  obtain ⟨s,h,step⟩ := step_size hs f
+  let K := S ∩ {x | eval x f ≤ δ}
+  have hk : IsCompact K := hs.inter_right (isClosed_le cf continuous_const)
+  have loss (x : σ → ℝ) (hx : x ∈ K) : update f s x ∈ K ∧
+      s * eval x (energy f) ≤ 2*(eval x f - eval (update f s x) f) := by
+    have hy := inner x hx.1 hx.2 (update f s x) (step x hx.1).1
+    have e := (step x hx.1).2 hy
+    have le : eval x f ≤ δ := hx.2
+    exact ⟨⟨hy,by show eval (update f s x) f ≤ δ; linarith [mul_nonneg h.le (energy_nonneg f x)]⟩,e⟩
+  have power (x) (hx : x ∈ K) (pos : 0 < eval x f) :
+      1 ≤ (eval x (energy f) / (eval x f)^2)^n * eval x f :=
+    grad x hx.1 pos (lt_of_le_of_lt hx.2 de)
+  refine descent_on hk (sublevel_start cf start hd) (update f s) (fun x => budget n (eval x f))
+    (update_cont f s) ((budget_cont n).comp cf) (fun x hx => (loss x hx).1)
+    (fun x _ => budget_nonneg _ (nn x)) ?_ ?_ ?_
+  · intro x hx
+    rw [dist_comm,dist_eq_norm,update_len f h]
+    exact budget_drop hn h (nn _) (nn _) (energy_nonneg _ _) (downhill_norm _ _)
+      (power x hx) (loss x hx).2
+  · intro x hx fixed
+    have d := (loss x hx).2
+    rw [fixed,sub_self,mul_zero] at d
+    have g0 : eval x (energy f) = 0 :=
+      le_antisymm (nonpos_of_mul_nonpos_right d h) (energy_nonneg _ _)
+    change eval x f = 0
+    by_contra ne
+    have p := power x hx (lt_of_le_of_ne (nn x) (Ne.symm ne))
+    rw [g0,zero_div,zero_pow hn.ne',zero_mul] at p
+    exact zero_lt_one.not_ge p
+  · intro x hx
+    change eval x f = 0 at hx
+    rw [hx,budget_zero hn]
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+/-- The real ideal of all polynomials vanishing on Z. -/
+def vanishes (Z : Set (σ → ℝ)) : Ideal (Pol σ) :=
+  ⨅ z : Z, RingHom.ker (eval z.val)
+
+omit [Fintype σ] in
+lemma mem_vanishes {Z : Set (σ → ℝ)} {p : Pol σ} :
+    p ∈ vanishes Z ↔ ∀ z ∈ Z, eval z p = 0 := by
+  simp only [vanishes,Ideal.mem_iInf,RingHom.mem_ker,Subtype.forall]
+
+/-- Real polynomial separation suffices. A finite set of generators
+is combined into one nonnegative polynomial. -/
+lemma algebraic_retract {Z : Set (σ → ℝ)} (compact : IsCompact Z)
+    (sep : ∀ x, (∀ p ∈ vanishes Z, eval x p = 0) → x ∈ Z) :
+    NeighbourhoodRetract Z := by
+  classical
+  obtain ⟨s,hs⟩ := (vanishes Z).fg_of_isNoetherianRing
+  let f := ∑ p ∈ s, p^2
+  have e (x) : eval x f = ∑ p ∈ s, (eval x p)^2 := by
+    simp only [f,map_sum,map_pow]
+  have he : Z = {x | eval x f = 0} := by
+    ext x
+    rw [mem_ofPred_eq,e]
+    constructor
+    · intro hx
+      refine Finset.sum_eq_zero fun p hp => ?_
+      have h : p ∈ vanishes Z := hs ▸ Ideal.subset_span (show p ∈ (s : Set (Pol σ)) from hp)
+      rw [mem_vanishes.mp h x hx,sq,zero_mul]
+    · intro h
+      have zero := (Finset.sum_eq_zero_iff_of_nonneg
+        (fun p _ => sq_nonneg (eval x p))).mp h
+      have sub : vanishes Z ≤ RingHom.ker (eval x) := by
+        rw [← hs]
+        apply Ideal.span_le.mpr
+        intro p hp
+        exact sq_eq_zero_iff.mp (zero p hp)
+      exact sep x (fun p hp => sub hp)
+  rw [he] at compact ⊢
+  exact polynomial_retract f (fun x => by
+    rw [e]
+    exact Finset.sum_nonneg fun _ _ => sq_nonneg _) compact
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} 
+
+def RealPoly (f : (σ → ℝ) → ℝ) : Prop := ∃ p : Pol σ, ∀ x, eval x p = f x
+
+def ComplexPoly (f : (σ → ℝ) → ℂ) : Prop :=
+  RealPoly (fun x => (f x).re) ∧ RealPoly (fun x => (f x).im)
+
+namespace RealPoly
+
+lemma const (c : ℝ) : RealPoly (σ := σ) (fun _ => c) := ⟨C c,fun _ => eval_C c⟩
+
+lemma coord (i : σ) : RealPoly (fun x => x i) := ⟨X i,fun _ => eval_X _⟩
+
+variable {f g : (σ → ℝ) → ℝ}
+
+lemma add (h : RealPoly f) (k : RealPoly g) : RealPoly (fun x => f x + g x) := by
+  obtain ⟨p,hp⟩ := h
+  obtain ⟨q,hq⟩ := k
+  exact ⟨p+q,fun x => by rw [map_add,hp,hq]⟩
+
+lemma sub (h : RealPoly f) (k : RealPoly g) : RealPoly (fun x => f x - g x) := by
+  obtain ⟨p,hp⟩ := h
+  obtain ⟨q,hq⟩ := k
+  exact ⟨p-q,fun x => by rw [map_sub,hp,hq]⟩
+
+lemma mul (h : RealPoly f) (k : RealPoly g) : RealPoly (fun x => f x * g x) := by
+  obtain ⟨p,hp⟩ := h
+  obtain ⟨q,hq⟩ := k
+  exact ⟨p*q,fun x => by rw [map_mul,hp,hq]⟩
+
+lemma neg (h : RealPoly f) : RealPoly (fun x => -f x) := by
+  obtain ⟨p,hp⟩ := h
+  exact ⟨-p,fun x => by rw [map_neg,hp]⟩
+
+end RealPoly
+
+namespace ComplexPoly
+variable {f g : (σ → ℝ) → ℂ}
+
+lemma const (c : ℂ) : ComplexPoly (σ := σ) (fun _ => c) :=
+  ⟨RealPoly.const c.re,RealPoly.const c.im⟩
+
+lemma add (h : ComplexPoly f) (k : ComplexPoly g) : ComplexPoly (fun x => f x + g x) :=
+  ⟨h.1.add k.1,h.2.add k.2⟩
+
+lemma sub (h : ComplexPoly f) (k : ComplexPoly g) : ComplexPoly (fun x => f x - g x) :=
+  ⟨h.1.sub k.1,h.2.sub k.2⟩
+
+lemma conj (h : ComplexPoly f) : ComplexPoly (fun x => star (f x)) :=
+  ⟨h.1,h.2.neg⟩
+
+lemma mul (h : ComplexPoly f) (k : ComplexPoly g) : ComplexPoly (fun x => f x * g x) :=
+  ⟨(h.1.mul k.1).sub (h.2.mul k.2),(h.1.mul k.2).add (h.2.mul k.1)⟩
+
+lemma sum {ι : Type} [Fintype ι] {f : ι → (σ → ℝ) → ℂ} (h : ∀ i, ComplexPoly (f i)) :
+    ComplexPoly (fun x => ∑ i, f i x) := by
+  classical
+  suffices ∀ s : Finset ι, ComplexPoly (fun x => ∑ i ∈ s, f i x) from this _
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact const _
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i).add ih
+
+lemma compose {ι : Type} {z : (σ → ℝ) → ι → ℂ}
+    (h : ∀ i, ComplexPoly (fun x => z x i)) (p : MvPolynomial ι ℂ) :
+    ComplexPoly (fun x => eval (z x) p) := by
+  induction p using MvPolynomial.induction_on with
+  | C c => simp only [eval_C]; exact const _
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp => simp only [map_mul,eval_X]; exact hp.mul (h i)
+end ComplexPoly
+
+/-- Real coordinates for all complex entries, independently. -/
+def flatten (z : σ → ℂ) : σ ⊕ σ → ℝ :=
+  Sum.elim (fun i => (z i).re) (fun i => (z i).im)
+
+def unpack (x : σ ⊕ σ → ℝ) (i : σ) : ℂ := ⟨x (.inl i),x (.inr i)⟩
+
+@[simp] lemma unpack_flatten (z : σ → ℂ) : unpack (flatten z) = z := rfl
+
+@[simp] lemma flatten_unpack (x : σ ⊕ σ → ℝ) : flatten (unpack x) = x := by
+  funext i
+  cases i <;> rfl
+
+lemma unpack_poly (i : σ) : ComplexPoly (fun x => unpack x i) :=
+  ⟨RealPoly.coord (σ := σ ⊕ σ) (.inl i),RealPoly.coord (σ := σ ⊕ σ) (.inr i)⟩
+
+lemma flatten_cont : Continuous (flatten (σ := σ)) := by
+  apply continuous_pi
+  rintro (i|i)
+  · exact Complex.continuous_re.comp (continuous_apply i)
+  · exact Complex.continuous_im.comp (continuous_apply i)
+
+lemma unpack_cont : Continuous (unpack (σ := σ)) := by
+  apply continuous_pi
+  intro i
+  have e : (fun x : σ ⊕ σ → ℝ => unpack x i) =
+      (fun x : σ ⊕ σ → ℝ => (x (.inl i) : ℂ) + (x (.inr i) : ℂ) * Complex.I) := by
+    funext x
+    exact (Complex.re_add_im (unpack x i)).symm
+  rw [e]
+  fun_prop
+
+end
+end TameCurve
+
+namespace TameCurve
+open MvPolynomial Filter Set
+open scoped Topology
+noncomputable section
+
+variable {σ : Type} [Fintype σ]
+
+lemma complex_retract {Z : Set (σ → ℂ)} (compact : IsCompact Z)
+    (sep : ∀ x : σ ⊕ σ → ℝ, (∀ F, ComplexPoly F →
+      (∀ z ∈ Z, F (flatten z) = 0) → F x = 0) → unpack x ∈ Z) :
+    NeighbourhoodRetract Z := by
+  have real : NeighbourhoodRetract (flatten '' Z) := by
+    apply algebraic_retract (compact.image flatten_cont)
+    intro x hx
+    refine ⟨unpack x,sep x ?_,flatten_unpack x⟩
+    rintro F ⟨⟨p,hp⟩,⟨q,hq⟩⟩ z
+    have vp : p ∈ vanishes (flatten '' Z) := by
+      apply mem_vanishes.mpr
+      rintro _ ⟨a,ha,rfl⟩
+      simp only [hp,z a ha,Complex.zero_re]
+    have vq : q ∈ vanishes (flatten '' Z) := by
+      apply mem_vanishes.mpr
+      rintro _ ⟨a,ha,rfl⟩
+      simp only [hq,z a ha,Complex.zero_im]
+    exact Complex.ext ((hp x).symm.trans (hx p vp)) ((hq x).symm.trans (hx q vq))
+  obtain ⟨U,r,op,start,cont,hit,fix⟩ := real
+  refine ⟨flatten ⁻¹' U,fun x => unpack (r (flatten x)),op.preimage flatten_cont,
+    fun x hx => start ⟨x,hx,rfl⟩,?_,?_,?_⟩
+  · exact unpack_cont.comp_continuousOn (cont.comp flatten_cont.continuousOn (fun _ h => h))
+  · intro x hx
+    obtain ⟨a,ha,e⟩ := hit (show flatten x ∈ U from hx)
+    simp only [← e,unpack_flatten]
+    exact ha
+  · intro x hx
+    simp only [fix _ ⟨x,hx,rfl⟩,unpack_flatten]
+
+end
+end TameCurve
+
+/-!
+The compactness argument below is from my proof of R3.H2.R1.H2,
+adapting @tharunekam, @AnilAlapati and @matthewalbert-tech.
+-/
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+namespace PairCompact
+open OMA.S_wp_hodge_conjecture Set
+open scoped BigOperators
+theorem normSum_ne_zero' {n : ℕ} {w : Fin (n + 1) → ℂ} (hw : w ≠ 0) :
+    (∑ j, w j * star (w j)) ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, w i ≠ 0 := by
+    by_contra! h
+    exact hw (funext h)
+  have hp : 0 < ∑ j, Complex.normSq (w j) := Finset.sum_pos'
+    (fun j _ => Complex.normSq_nonneg _) ⟨i, Finset.mem_univ _, Complex.normSq_pos.mpr hi⟩
+  intro h0
+  have hre : (∑ j, w j * star (w j)) = ((∑ j, Complex.normSq (w j) : ℝ) : ℂ) := by
+    push_cast
+    refine Finset.sum_congr rfl (fun j _ => ?_)
+    rw [Complex.star_def, Complex.mul_conj]
+  rw [hre, Complex.ofReal_eq_zero] at h0
+  exact hp.ne' h0
+
+theorem projPt_smul {n : ℕ} (w : Fin (n + 1) → ℂ) {α : ℂ} (hα : α ≠ 0) :
+    projPt (α • w) = projPt w := by
+  funext ij
+  simp only [projPt, Pi.smul_apply, smul_eq_mul, star_mul']
+  have hα' : α * star α ≠ 0 := mul_ne_zero hα (star_ne_zero.mpr hα)
+  have hden : ∑ j, α * w j * (star α * star (w j)) = (α * star α) * ∑ j, w j * star (w j) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl (fun j _ => by ring)
+  rw [hden, show α * w ij.1 * (star α * star (w ij.2)) = (α * star α) * (w ij.1 * star (w ij.2))
+    by ring, mul_div_mul_left _ _ hα']
+
+theorem eval_smul {ι : Type*} {p : MvPolynomial ι ℂ} {d : ℕ}
+    (hp : p.IsHomogeneous d) (c : ℂ) (z : ι → ℂ) :
+    MvPolynomial.eval (c • z) p = c ^ d * MvPolynomial.eval z p := by
+  classical
+  rw [MvPolynomial.eval_eq, MvPolynomial.eval_eq, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro e he
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
+    Finset.prod_pow_eq_pow_sum, ← hp.degree_eq_sum_deg_support he]
+  ring
+
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean#L4501-L4546 (via LTS Wiki)
 -- Adapted to local definitions with a direct continuity proof.
 open Metric in
@@ -3337,13 +2202,12 @@ lemma projective_compact {n : ℕ} {X : Set (HSpace n)} (h : ProjAlg n X) :
         rw [norm_smul]
         simp only [a, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg z),
           inv_mul_cancel₀ hz']
-      have hnz : a • z ≠ 0 := smul_ne_zero ha hz
       refine ⟨a • z, ⟨?_, ?_⟩, ?_⟩
       · simpa only [mem_sphere, dist_zero_right] using normalized
       · intro p hp
         obtain ⟨d, hd⟩ := hom p hp
         rw [eval_smul hd, hzero p hp, mul_zero]
-      · exact ((projPt_eq_iff hnz hz).mpr ⟨a, ha, fun _ => rfl⟩).trans hproj
+      · exact (projPt_smul z ha).trans hproj
   rw [← image]
   apply ((isCompact_sphere (0 : Fin (n+1) → ℂ) 1).inter_right closed).image_of_continuousOn
   intro z hz
@@ -3356,18 +2220,769 @@ lemma projective_compact {n : ℕ} {X : Set (HSpace n)} (h : ProjAlg n X) :
     (continuous_finsetSum _ (fun i _ =>
       (continuous_apply i).mul (continuous_apply i).star)).continuousAt (normSum_ne_zero' nz)
 
-end HodgePair.Rel
+end PairCompact
 
-open HodgePair.Rel
+open PairCompact OMA.S_wp_hodge_conjecture
+
+variable {n : ℕ}
+
+def column (x : HSpace n) (k i : Fin (n+1)) := x (i,k)
+
+lemma col_proj (z : Fin (n+1) → ℂ) (k : Fin (n+1)) :
+    column (projPt z) k = (star (z k) / (∑ i, z i * star (z i))) • z := by
+  funext i
+  simp only [column,projPt,Pi.smul_apply,smul_eq_mul]
+  ring
+
+lemma trace_proj {z : Fin (n+1) → ℂ} (hz : z ≠ 0) :
+    ∑ i, projPt z (i,i) = 1 := by
+  simp only [projPt,div_eq_mul_inv]
+  rw [← Finset.sum_mul,mul_inv_cancel₀ (normSum_ne_zero' hz)]
+
+lemma col_identity (z : Fin (n+1) → ℂ) (i j k : Fin (n+1)) :
+    projPt z (i,k) * star (projPt z (j,k)) = projPt z (i,j)*projPt z (k,k) := by
+  have e : star (∑ i, z i * star (z i)) = ∑ i, z i * star (z i) := by
+    rw [star_sum]
+    simp only [star_mul,star_star]
+  simp only [projPt,star_div₀,e,star_mul,star_star]
+  ring
+
+lemma recover_column {x : HSpace n} (tr : ∑ i, x (i,i) = 1)
+    (eq : ∀ i j k, x (i,k)*star (x (j,k)) = x (i,j)*x (k,k)) :
+    ∃ k, column x k ≠ 0 ∧ projPt (column x k) = x := by
+  obtain ⟨k,nk⟩ : ∃ k, x (k,k) ≠ 0 := by
+    by_contra! h
+    simp [h] at tr
+  have den : ∑ i, column x k i * star (column x k i) = x (k,k) := by
+    simp only [column,eq,← Finset.sum_mul,tr,one_mul]
+  refine ⟨k,fun h => nk (congrFun h k),?_⟩
+  funext ij
+  rw [projPt,den,column,column,eq,mul_div_cancel_right₀ _ nk]
+
+end
+end TameCurve
+
+namespace TameCurve
+open Filter Set
+open scoped Topology
+noncomputable section
+
+open OMA.S_wp_hodge_conjecture PairCompact MvPolynomial
+
+/-- All projective algebraic sets in the statement's projector model
+admit an ordinary open neighbourhood retraction, including singular,
+reducible and empty ones. -/
+theorem projective_retract {n : ℕ} {Z : Set (HSpace n)} (h : ProjAlg n Z) :
+    NeighbourhoodRetract Z := by
+  apply complex_retract (projective_compact h)
+  intro x pass
+  obtain ⟨S,hom,eq⟩ := h
+  have tr : ∑ i, unpack x (i,i) = 1 := by
+    apply sub_eq_zero.mp
+    apply pass (fun y => (∑ i, unpack y (i,i)) - (1:ℂ))
+    · exact (ComplexPoly.sum (f := fun i y => unpack y (i,i))
+        (fun i => unpack_poly _)).sub (ComplexPoly.const _)
+    · intro z hz
+      obtain ⟨w,hw,rfl,_⟩ := (eq z).mp hz
+      exact sub_eq_zero.mpr (trace_proj hw)
+  have quadratic (i j k) : unpack x (i,k) * star (unpack x (j,k)) =
+      unpack x (i,j) * unpack x (k,k) := by
+    apply sub_eq_zero.mp
+    apply pass (fun y => unpack y (i,k) * star (unpack y (j,k)) -
+      unpack y (i,j) * unpack y (k,k))
+    · exact ((unpack_poly _).mul (unpack_poly _).conj).sub ((unpack_poly _).mul (unpack_poly _))
+    · intro z hz
+      obtain ⟨w,_,rfl,_⟩ := (eq z).mp hz
+      exact sub_eq_zero.mpr (col_identity w i j k)
+  obtain ⟨k,nk,hk⟩ := recover_column tr quadratic
+  apply (eq _).mpr
+  refine ⟨_,nk,hk,?_⟩
+  intro p hp
+  apply pass (fun y => eval (column (unpack y) k) p)
+  · exact ComplexPoly.compose (z := fun y => column (unpack y) k)
+      (fun i => unpack_poly (i,k)) _
+  · intro z hz
+    obtain ⟨w,_,rfl,kill⟩ := (eq z).mp hz
+    obtain ⟨d,hd⟩ := hom p hp
+    rw [unpack_flatten,col_proj,eval_smul hd,kill p hp,mul_zero]
+
+end
+end TameCurve
+
+/-!
+The elementary word and cone identities are adapted from @tharunekam
+via the author's proof of R3.H2.R1.H2. Here boundary squared is
+derived by induction on cones. The prism below uses two copies of
+the vertices and applies to local homotopies.
+-/
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+abbrev Word (j : ℕ) (V : Type*) := Fin (j + 1) → V
+abbrev Words (j : ℕ) (V : Type*) := Word j V →₀ ℚ
+
+def drop {j : ℕ} {V : Type*} (v : Word (j + 1) V) (i : Fin (j + 2)) : Word j V :=
+  v ∘ i.succAbove
+
+def prepend {j : ℕ} {V : Type*} (a : V) (v : Word j V) : Word (j + 1) V :=
+  Fin.cons a v
+
+theorem drop_zero {j : ℕ} {V : Type*} (a : V) (v : Word j V) :
+    drop (prepend a v) 0 = v := by
+  funext i
+  change Fin.cons (α := fun _ : Fin (j+2) => V) a v ((0 : Fin (j + 2)).succAbove i) = v i
+  rw [Fin.succAbove_zero, Fin.cons_succ]
+
+theorem drop_succ {j : ℕ} {V : Type*} (a : V) (v : Word (j + 1) V) (i : Fin (j + 2)) :
+    drop (prepend a v) i.succ = prepend a (drop v i) :=
+  Fin.cons_comp_succ_succAbove a v i
+
+noncomputable def mapVertices {V W : Type*} (f : V → W) (j : ℕ) :
+    Words j V →ₗ[ℚ] Words j W :=
+  Finsupp.lmapDomain ℚ ℚ (fun v => f ∘ v)
+
+theorem mapVertices_single {V W : Type*} (f : V → W) {j : ℕ} (v : Word j V) (a : ℚ) :
+    mapVertices f j (Finsupp.single v a) = Finsupp.single (f ∘ v) a :=
+  Finsupp.mapDomain_single
+
+noncomputable def cone {V : Type*} (a : V) (j : ℕ) : Words j V →ₗ[ℚ] Words (j + 1) V :=
+  Finsupp.lmapDomain ℚ ℚ (prepend a)
+
+theorem cone_single {V : Type*} (a : V) {j : ℕ} (v : Word j V) (q : ℚ) :
+    cone a j (Finsupp.single v q) = Finsupp.single (prepend a v) q :=
+  Finsupp.mapDomain_single
+
+theorem ext_single_one {j : ℕ} {V M : Type*} [AddCommMonoid M] [Module ℚ M]
+    (f g : Words j V →ₗ[ℚ] M) (h : ∀ v, f (Finsupp.single v 1) = g (Finsupp.single v 1)) :
+    f = g := by
+  apply Finsupp.lhom_ext
+  intro v a
+  have split : Finsupp.single v a = a • Finsupp.single v (1 : ℚ) := by
+    rw [Finsupp.smul_single, smul_eq_mul, mul_one]
+  rw [split, map_smul, map_smul, h]
+
+noncomputable def boundary {V : Type*} (j : ℕ) : Words (j + 1) V →ₗ[ℚ] Words j V :=
+  ∑ i : Fin (j + 2), (-1 : ℤ)^i.val •
+    Finsupp.lmapDomain ℚ ℚ (fun v : Word (j+1) V => drop v i)
+
+theorem boundary_single {V : Type*} {j : ℕ} (v : Word (j + 1) V) (a : ℚ) :
+    boundary j (Finsupp.single v a) =
+      ∑ i : Fin (j + 2), (-1 : ℤ) ^ i.val • Finsupp.single (drop v i) a := by
+  rw [boundary,LinearMap.sum_apply]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [LinearMap.smul_apply]
+  exact congrArg (fun c : Words j V => (-1 : ℤ)^i.val • c) Finsupp.mapDomain_single
+
+noncomputable def augmentation {V : Type*} : Words 0 V →ₗ[ℚ] ℚ :=
+  Finsupp.linearCombination ℚ (fun _ => (1 : ℚ))
+
+theorem augmentation_single {V : Type*} (v : Word 0 V) (a : ℚ) :
+    augmentation (Finsupp.single v a) = a := by
+  rw [augmentation, Finsupp.linearCombination_single, smul_eq_mul, mul_one]
+
+theorem augmentation_boundary {V : Type*} (c : Words 1 V) :
+    augmentation (boundary 0 c) = 0 := by
+  have h : augmentation.comp (boundary (V := V) 0) = 0 := by
+    apply ext_single_one
+    intro v
+    change augmentation (boundary 0 (Finsupp.single v 1)) = 0
+    rw [boundary_single, Fin.sum_univ_two, map_add, map_zsmul, map_zsmul,
+      augmentation_single, augmentation_single]
+    norm_num
+  exact DFunLike.congr_fun h c
+
+theorem boundary_cone_zero {V : Type*} (a : V) (c : Words 0 V) :
+    boundary 0 (cone a 0 c) = c - Finsupp.single (fun _ => a) (augmentation c) := by
+  have h : (boundary 0).comp (cone a 0) =
+      LinearMap.id - (Finsupp.lsingle (fun _ : Fin 1 => a)).comp augmentation := by
+    apply ext_single_one
+    intro v
+    have last : drop (prepend a v) (1 : Fin 2) = (fun _ => a) := by
+      funext i
+      have hi : i = 0 := Fin.ext (by have upper := i.isLt; omega)
+      subst i
+      rfl
+    change boundary 0 (cone a 0 (Finsupp.single v 1)) =
+      Finsupp.single v 1 - Finsupp.single (fun _ => a) (augmentation (Finsupp.single v 1))
+    rw [cone_single, boundary_single, Fin.sum_univ_two, drop_zero, last, augmentation_single]
+    simp [sub_eq_add_neg]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_cone {V : Type*} (a : V) (j : ℕ) (c : Words (j + 1) V) :
+    boundary (j + 1) (cone a (j + 1) c) = c - cone a j (boundary j c) := by
+  have h : (boundary (j + 1)).comp (cone a (j + 1)) =
+      LinearMap.id - (cone a j).comp (boundary j) := by
+    apply ext_single_one
+    intro v
+    change boundary (j + 1) (cone a (j + 1) (Finsupp.single v 1)) =
+      Finsupp.single v 1 - cone a j (boundary j (Finsupp.single v 1))
+    rw [cone_single, boundary_single, Fin.sum_univ_succ, drop_zero, Fin.val_zero, pow_zero,
+      one_smul, boundary_single, map_sum, sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [drop_succ, Fin.val_succ, pow_succ, mul_neg_one, neg_smul, map_zsmul, cone_single]
+  exact DFunLike.congr_fun h c
+
+theorem map_cone {V W : Type*} (f : V → W) (a : V) (j : ℕ) (c : Words j V) :
+    mapVertices f (j + 1) (cone a j c) = cone (f a) j (mapVertices f j c) := by
+  have h : (mapVertices f (j + 1)).comp (cone a j) =
+      (cone (f a) j).comp (mapVertices f j) := by
+    apply ext_single_one
+    intro v
+    change mapVertices f _ (cone a _ (Finsupp.single v 1)) =
+      cone (f a) _ (mapVertices f _ (Finsupp.single v 1))
+    rw [cone_single, mapVertices_single, mapVertices_single, cone_single]
+    apply congrArg (fun t : Word (j+1) W => Finsupp.single t (1:ℚ))
+    funext i
+    exact Fin.cases rfl (fun _ => rfl) i
+  exact DFunLike.congr_fun h c
+
+theorem map_boundary {V W : Type*} (f : V → W) (j : ℕ) (c : Words (j + 1) V) :
+    mapVertices f j (boundary j c) = boundary j (mapVertices f (j + 1) c) := by
+  have h : (mapVertices f j).comp (boundary j) = (boundary j).comp (mapVertices f (j+1)) := by
+    apply ext_single_one
+    intro v
+    change mapVertices f _ (boundary j (Finsupp.single v 1)) =
+      boundary j (mapVertices f _ (Finsupp.single v 1))
+    rw [boundary_single, map_sum, mapVertices_single, boundary_single]
+    apply Finset.sum_congr rfl
+    intro i _
+    have faces : f ∘ drop v i = drop (f ∘ v) i := funext fun _ => rfl
+    rw [map_zsmul, mapVertices_single, faces]
+  exact DFunLike.congr_fun h c
+
+theorem boundary_boundary {V : Type*} (j : ℕ) (c : Words (j+2) V) :
+    boundary j (boundary (j+1) c) = 0 := by
+  induction j with
+  | zero =>
+    have e : (boundary 0).comp (boundary (V := V) 1) = 0 := by
+      apply ext_single_one
+      intro v
+      let u : Word 1 V := v ∘ Fin.succ
+      have h : v = prepend (v 0) u := by
+        funext i
+        exact Fin.cases rfl (fun _ => rfl) i
+      change boundary 0 (boundary 1 (Finsupp.single v 1)) = 0
+      rw [h,← cone_single,boundary_cone,map_sub,boundary_cone_zero,augmentation_boundary,
+        Finsupp.single_zero,sub_zero,sub_self]
+    exact DFunLike.congr_fun e c
+  | succ j ih =>
+    have e : (boundary (j+1)).comp (boundary (V := V) (j+2)) = 0 := by
+      apply ext_single_one
+      intro v
+      let u : Word (j+2) V := v ∘ Fin.succ
+      have h : v = prepend (v 0) u := by
+        funext i
+        exact Fin.cases rfl (fun _ => rfl) i
+      change boundary (j+1) (boundary (j+2) (Finsupp.single v 1)) = 0
+      rw [h,← cone_single,boundary_cone,map_sub,boundary_cone,ih,map_zero,sub_zero,sub_self]
+    exact DFunLike.congr_fun e c
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+variable {V W : Type*}
+
+def level (r : Fin 2) (v : V) := (v,r)
+def both (f : V → W) (v : V × Fin 2) := (f v.1,v.2)
+
+def ends (j : ℕ) : Words j V →ₗ[ℚ] Words j (V × Fin 2) :=
+  mapVertices (level 0) j - mapVertices (level 1) j
+
+theorem ends_single {j : ℕ} (v : Word j V) :
+    ends j (Finsupp.single v 1) = Finsupp.single (level 0 ∘ v) 1 -
+      Finsupp.single (level 1 ∘ v) 1 := by
+  rw [ends,LinearMap.sub_apply,mapVertices_single,mapVertices_single]
+
+theorem ends_boundary (j : ℕ) (c : Words (j+1) V) :
+    boundary j (ends (j+1) c) = ends j (boundary j c) := by
+  rw [ends,ends,LinearMap.sub_apply,LinearMap.sub_apply,map_sub,map_boundary,map_boundary]
+
+def bridge : (j : ℕ) → Words j V →ₗ[ℚ] Words (j+1) (V × Fin 2)
+  | 0 => Finsupp.linearCombination ℚ fun v => cone (level 0 (v 0)) 0 (ends 0 (Finsupp.single v 1))
+  | j+1 => Finsupp.linearCombination ℚ fun v =>
+      cone (level 0 (v 0)) (j+1) (ends (j+1) (Finsupp.single v 1) -
+        bridge j (boundary j (Finsupp.single v 1)))
+
+lemma base_unit (v : Word 0 V) : bridge 0 (Finsupp.single v 1) =
+    cone (level 0 (v 0)) 0 (ends 0 (Finsupp.single v 1)) := by
+  rw [bridge,Finsupp.linearCombination_single,one_smul]
+
+lemma step_unit {j : ℕ} (v : Word (j+1) V) : bridge (j+1) (Finsupp.single v 1) =
+    cone (level 0 (v 0)) (j+1) (ends (j+1) (Finsupp.single v 1) -
+      bridge j (boundary j (Finsupp.single v 1))) := by
+  rw [bridge,Finsupp.linearCombination_single,one_smul]
+
+theorem base_bridge (c : Words 0 V) : boundary 0 (bridge 0 c) = ends 0 c := by
+  have h : (boundary 0).comp (bridge (V := V) 0) = ends 0 := by
+    apply ext_single_one
+    intro v
+    rw [LinearMap.comp_apply,base_unit,boundary_cone_zero,ends_single,
+      map_sub,augmentation_single,augmentation_single,sub_self,Finsupp.single_zero,sub_zero]
+  exact DFunLike.congr_fun h c
+
+theorem step_bridge (j : ℕ) (c : Words (j+1) V) :
+    boundary (j+1) (bridge (j+1) c) = ends (j+1) c - bridge j (boundary j c) := by
+  suffices eq : (boundary (j+1)).comp (bridge (V := V) (j+1)) =
+      ends (j+1) - (bridge j).comp (boundary j) from DFunLike.congr_fun eq c
+  apply ext_single_one
+  intro v
+  have closed : boundary j (ends (j+1) (Finsupp.single v 1) -
+      bridge j (boundary j (Finsupp.single v 1))) = 0 := by
+    rw [map_sub,ends_boundary]
+    cases j with
+    | zero => rw [base_bridge,sub_self]
+    | succ j => rw [step_bridge j,boundary_boundary,map_zero,sub_zero,sub_self]
+  rw [LinearMap.comp_apply,step_unit,boundary_cone,closed,map_zero,sub_zero]
+  rfl
+
+theorem bridge_natural (f : V → W) (j : ℕ) (c : Words j V) :
+    mapVertices (both f) (j+1) (bridge j c) = bridge j (mapVertices f j c) := by
+  have e (j : ℕ) : (mapVertices (both f) (j+1)).comp (bridge j) =
+      (bridge j).comp (mapVertices f j) := by
+    induction j with
+    | zero =>
+      apply ext_single_one
+      intro v
+      simp only [LinearMap.comp_apply,base_unit,map_cone,mapVertices_single,ends_single,map_sub]
+      rfl
+    | succ j ih =>
+      apply ext_single_one
+      intro v
+      simp only [LinearMap.comp_apply,step_unit,map_cone,mapVertices_single,ends_single,map_sub]
+      have prev := DFunLike.congr_fun ih (boundary j (Finsupp.single v 1))
+      change mapVertices (both f) (j+1) (bridge j _) = bridge j _ at prev
+      rw [prev,map_boundary,mapVertices_single]
+      rfl
+  exact DFunLike.congr_fun (e j) c
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+open OMA.S_wp_hodge_conjecture hiding boundary
+
+variable {V W E : Type} [TopologicalSpace E]
+
+abbrev edge (j : ℕ) {E : Type} [TopologicalSpace E] :
+    Chain (j+1) E →ₗ[ℚ] Chain j E := OMA.S_wp_hodge_conjecture.boundary j
+
+lemma agree {A B : Type} [AddCommGroup B] [Module ℚ B]
+    (f g : (A →₀ ℚ) →ₗ[ℚ] B) (c : A →₀ ℚ)
+    (h : ∀ a, c a ≠ 0 → f (Finsupp.single a 1) = g (Finsupp.single a 1)) :
+    f c = g c := by
+  have e : c = ∑ a ∈ c.support, c a • Finsupp.single a (1:ℚ) := by
+    simp only [Finsupp.smul_single,smul_eq_mul,mul_one]
+    exact (Finsupp.sum_single c).symm
+  rw [e,map_sum,map_sum]
+  exact Finset.sum_congr rfl fun a ha => by rw [map_smul,map_smul,h a (Finsupp.mem_support_iff.mp ha)]
+
+lemma carry {A B : Type} (f : (A →₀ ℚ) →ₗ[ℚ] (B →₀ ℚ)) (c : A →₀ ℚ) (P : B → Prop)
+    (h : ∀ a, c a ≠ 0 → ∀ b, (f (Finsupp.single a 1)) b ≠ 0 → P b) :
+    ∀ b, f c b ≠ 0 → P b := by
+  let S := Finsupp.supported ℚ ℚ {b | P b}
+  have sub : f c ∈ S := by
+    have e : c = ∑ a ∈ c.support, c a • Finsupp.single a (1:ℚ) := by
+      simp only [Finsupp.smul_single,smul_eq_mul,mul_one]
+      exact (Finsupp.sum_single c).symm
+    rw [e,map_sum]
+    apply S.sum_mem
+    intro a ha
+    rw [map_smul]
+    apply S.smul_mem
+    apply (Finsupp.mem_supported ℚ _).mpr
+    exact fun b hb => h a (Finsupp.mem_support_iff.mp ha) b (Finsupp.mem_support_iff.mp hb)
+  exact fun b hb => (Finsupp.mem_supported ℚ _).mp sub (Finsupp.mem_support_iff.mpr hb)
+
+lemma on_single {B : Type} (P : B → Prop) (b : B) (h : P b) (q : ℚ) :
+    ∀ z, (Finsupp.single b q) z ≠ 0 → P z := by
+  intro z nz
+  by_cases e : b = z
+  · exact e ▸ h
+  · exact (nz (Finsupp.single_eq_of_ne (Ne.symm e))).elim
+
+theorem edge_unit {j : ℕ} (s : Simplex (j+1) E) :
+    edge j (Finsupp.single s 1) =
+      ∑ i : Fin (j+2), (-1 : ℤ)^i.val • Finsupp.single (simplexFace s i) (1 : ℚ) := by
+  unfold edge OMA.S_wp_hodge_conjecture.boundary
+  rw [Finsupp.linearCombination_single, one_smul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finsupp.smul_single, zsmul_eq_mul]
+  simp
+
+def readWords (f : (j : ℕ) → Word j V → Simplex j E) (j : ℕ) :
+    Words j V →ₗ[ℚ] Chain j E := Finsupp.lmapDomain ℚ ℚ (f j)
+
+lemma read_unit (f : (j : ℕ) → Word j V → Simplex j E) {j : ℕ} (v : Word j V) :
+    readWords f j (Finsupp.single v 1) = Finsupp.single (f j v) 1 :=
+  Finsupp.mapDomain_single
+
+lemma read_edge (f : (j : ℕ) → Word j V → Simplex j E)
+    (hf : ∀ j (v : Word (j+1) V) i, simplexFace (f (j+1) v) i = f j (drop v i))
+    (j : ℕ) (c : Words (j+1) V) :
+    edge j (readWords f (j+1) c) = readWords f j (boundary j c) := by
+  apply agree ((edge j).comp (readWords f (j+1))) ((readWords f j).comp (boundary j)) c
+  intro v _
+  rw [LinearMap.comp_apply,LinearMap.comp_apply,read_unit,edge_unit,boundary_single,map_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [map_zsmul,read_unit,hf]
+
+def precompose {n : ℕ} (s : Simplex n E) (j : ℕ)
+    (v : Word j (Fin (n+1))) : Simplex j E :=
+  s.comp ⟨_root_.stdSimplex.map v, _root_.stdSimplex.continuous_map v⟩
+
+lemma precompose_face {n : ℕ} (s : Simplex n E) (j : ℕ)
+    (v : Word (j+1) (Fin (n+1))) (i : Fin (j+2)) :
+    simplexFace (precompose s (j+1) v) i = precompose s j (drop v i) := by
+  apply ContinuousMap.ext
+  intro x
+  exact congrArg s (_root_.stdSimplex.map_comp_apply _ _ x)
+
+lemma read_id {n : ℕ} (s : Simplex n E) :
+    readWords (precompose s) n (Finsupp.single id 1) = Finsupp.single s 1 := by
+  rw [read_unit]
+  have e : precompose s n id = s := by
+    apply ContinuousMap.ext
+    intro x
+    exact congrArg s (_root_.stdSimplex.map_id_apply x)
+  rw [e]
+
+lemma edge_square (j : ℕ) (c : Chain (j+2) E) : edge j (edge (j+1) c) = 0 := by
+  apply agree ((edge j).comp (edge (j+1))) 0 c
+  intro s _
+  rw [LinearMap.comp_apply,← read_id s,read_edge _ (precompose_face s),
+    read_edge _ (precompose_face s),boundary_boundary,map_zero]
+  rfl
+
+lemma edge_cycle (j : ℕ) (c : Chain (j+1) E) : IsCycle (edge j c) := by
+  cases j with
+  | zero => trivial
+  | succ j => exact edge_square _ _
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+open OMA.S_wp_hodge_conjecture hiding boundary
+variable {E : Type} [TopologicalSpace E] {n j : ℕ}
+
+abbrev Block (n : ℕ) (E : Type) [TopologicalSpace E] :=
+  C(BarySimplex n × BarySimplex 1, E)
+
+def blockSimplex (H : Block n E) (j : ℕ) (v : Word j (Fin (n+1) × Fin 2)) : Simplex j E :=
+  H.comp ⟨fun u => (_root_.stdSimplex.map (Prod.fst ∘ v) u, _root_.stdSimplex.map (Prod.snd ∘ v) u),
+    (_root_.stdSimplex.continuous_map _).prodMk (_root_.stdSimplex.continuous_map _)⟩
+
+def slice (H : Block n E) (r : Fin 2) : Simplex n E :=
+  H.comp ⟨fun u => (u,_root_.stdSimplex.vertex r),continuous_id.prodMk continuous_const⟩
+
+lemma map_fixed (r : Fin 2) (x : BarySimplex j) :
+    _root_.stdSimplex.map (fun _ => r) x = _root_.stdSimplex.vertex r := by
+  apply Subtype.ext
+  funext i
+  change FunOnFinite.linearMap ℝ ℝ (fun _ : Fin (j+1) => r) x.val i =
+    (Pi.single r (1:ℝ) : Fin 2 → ℝ) i
+  rw [FunOnFinite.linearMap_apply_apply]
+  by_cases e : r = i
+  · subst i
+    simp [x.property.2]
+  · simp [e,Ne.symm e]
+
+lemma block_level (H : Block n E) (r : Fin 2) :
+    blockSimplex H n (level r ∘ id) = slice H r := by
+  apply ContinuousMap.ext
+  intro x
+  change H (_root_.stdSimplex.map id x,_root_.stdSimplex.map (fun _ => r) x) =
+    H (x,_root_.stdSimplex.vertex r)
+  rw [map_fixed,_root_.stdSimplex.map_id_apply]
+
+lemma block_edge (H : Block n E) (j : ℕ) (v : Word (j+1) (Fin (n+1) × Fin 2)) (i : Fin (j+2)) :
+    simplexFace (blockSimplex H (j+1) v) i = blockSimplex H j (drop v i) := by
+  apply ContinuousMap.ext
+  intro x
+  simp only [blockSimplex,simplexFace,ContinuousMap.comp_apply,ContinuousMap.coe_mk,
+    _root_.stdSimplex.map_comp_apply]
+  rfl
+
+def prism (H : Block n E) : Chain (n+1) E :=
+  readWords (blockSimplex H) (n+1) (bridge n (Finsupp.single id 1))
+
+lemma read_ends (H : Block n E) :
+    readWords (blockSimplex H) n (ends n (Finsupp.single id 1)) =
+      Finsupp.single (slice H 0) 1 - Finsupp.single (slice H 1) 1 := by
+  rw [ends_single,map_sub,read_unit,read_unit,block_level,block_level]
+
+lemma prism_inside {X : Set E} {H : Block n E} (h : ∀ x, H x ∈ X) : ChainIn X (prism H) := by
+  unfold prism
+  refine carry (readWords (blockSimplex H) (n+1)) _ (fun s : Simplex (n+1) E => ∀ x, s x ∈ X) ?_
+  intro v _
+  rw [read_unit]
+  exact on_single (fun s : Simplex (n+1) E => ∀ x, s x ∈ X) _ (fun _ => h _) _
+
+lemma prism_face (H : Block (n+1) E) (G : Block n E) (i : Fin (n+2))
+    (e : ∀ x r, H (_root_.stdSimplex.map i.succAbove x,r) = G (x,r)) :
+    readWords (blockSimplex H) (n+1)
+        (bridge n (Finsupp.single (drop id i) 1)) = prism G := by
+  have ed : Finsupp.single (drop id i) (1:ℚ) =
+      mapVertices i.succAbove n (Finsupp.single id 1) := by rw [mapVertices_single]; rfl
+  rw [ed,← bridge_natural,prism]
+  apply agree ((readWords (blockSimplex H) (n+1)).comp (mapVertices (both i.succAbove) (n+1)))
+    (readWords (blockSimplex G) (n+1))
+  intro v _
+  rw [LinearMap.comp_apply,mapVertices_single,read_unit,read_unit]
+  have eq : blockSimplex H (n+1) (both i.succAbove ∘ v) = blockSimplex G (n+1) v := by
+    apply ContinuousMap.ext
+    intro u
+    have he := e (_root_.stdSimplex.map (Prod.fst ∘ v) u) (_root_.stdSimplex.map (Prod.snd ∘ v) u)
+    rw [_root_.stdSimplex.map_comp_apply] at he
+    exact he
+  rw [eq]
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+open OMA.S_wp_hodge_conjecture hiding boundary
+variable {E : Type} [TopologicalSpace E]
+
+abbrev Motion (E : Type) [TopologicalSpace E] := (n : ℕ) → Simplex n E → Block n E
+
+def sweep (H : Motion E) (n : ℕ) : Chain n E →ₗ[ℚ] Chain (n+1) E :=
+  Finsupp.linearCombination ℚ (fun s => prism (H n s))
+
+def push (f : (n : ℕ) → Simplex n E → Simplex n E) (n : ℕ) :
+    Chain n E →ₗ[ℚ] Chain n E := Finsupp.lmapDomain ℚ ℚ (f n)
+
+lemma push_one (f : (n : ℕ) → Simplex n E → Simplex n E) {n : ℕ} (s : Simplex n E) :
+    push f n (Finsupp.single s 1) = Finsupp.single (f n s) 1 := Finsupp.mapDomain_single
+
+lemma sweep_one (H : Motion E) {n : ℕ} (s : Simplex n E) :
+    sweep H n (Finsupp.single s 1) = prism (H n s) := by
+  rw [sweep,Finsupp.linearCombination_single,one_smul]
+
+/-- The family only needs face compatibility on the chosen simplices.
+The endpoint at time zero is the input. -/
+lemma sweep_bound (G : (n : ℕ) → Simplex n E → Prop)
+    (H : Motion E) (f : (n : ℕ) → Simplex n E → Simplex n E)
+    (start : ∀ n s, G n s → slice (H n s) 0 = s)
+    (finish : ∀ n s, G n s → slice (H n s) 1 = f n s)
+    (nat : ∀ n s, G (n+1) s → ∀ i x r,
+      H (n+1) s (_root_.stdSimplex.map (Fin.succAbove i) x,r) =
+        H n (simplexFace s i) (x,r))
+    {j : ℕ} (c : Chain j E) (hc : IsCycle c) (good : ∀ s, c s ≠ 0 → G j s) :
+    edge j (sweep H j c) = c - push f j c := by
+  cases j with
+  | zero =>
+    refine agree ((edge 0).comp (sweep H 0)) (LinearMap.id - push f 0) c ?_
+    intro s hs
+    rw [LinearMap.comp_apply,LinearMap.sub_apply,LinearMap.id_apply,sweep_one,push_one,
+      prism,read_edge _ (block_edge _),base_bridge,read_ends,
+      start _ _ (good _ hs),finish _ _ (good _ hs)]
+  | succ j =>
+    have h : edge (j+1) (sweep H (j+1) c) =
+        (c - push f (j+1) c) - sweep H j (edge j c) := by
+      refine agree ((edge (j+1)).comp (sweep H (j+1)))
+        ((LinearMap.id - push f (j+1)) - (sweep H j).comp (edge j)) c ?_
+      intro s hs
+      rw [LinearMap.comp_apply,LinearMap.sub_apply,LinearMap.sub_apply,
+        LinearMap.id_apply,LinearMap.comp_apply,sweep_one,push_one,prism,
+        read_edge _ (block_edge _),step_bridge,map_sub,read_ends,start _ _ (good _ hs),
+        finish _ _ (good _ hs),boundary_single,map_sum,map_sum,edge_unit,map_sum]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [map_zsmul,map_zsmul,map_zsmul,sweep_one]
+      exact congrArg (fun z : Chain (j+1) E => (-1:ℤ)^i.val • z)
+        (prism_face _ _ i (nat j s (good s hs) i))
+    change edge j c = 0 at hc
+    rw [h,hc,map_zero,sub_zero]
+
+lemma sweep_inside {X : Set E} (H : Motion E) {j : ℕ} {c : Chain j E}
+    (inside : ∀ s, c s ≠ 0 → ∀ x, H j s x ∈ X) : ChainIn X (sweep H j c) := by
+  refine carry (sweep H j) c (fun s : Simplex (j+1) E => ∀ x, s x ∈ X) ?_
+  intro s hs
+  rw [sweep_one]
+  exact prism_inside (inside s hs)
+
+lemma moved_cycle {j : ℕ} {a c : Chain j E} {b : Chain (j+1) E}
+    (hc : IsCycle c) (h : edge j b = c - a) : IsCycle a := by
+  cases j with
+  | zero => trivial
+  | succ j =>
+    have e := edge_square j b
+    change edge j c = 0 at hc
+    change edge j a = 0
+    rw [h,map_sub,hc,zero_sub,neg_eq_zero] at e
+    exact e
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+open OMA.S_wp_hodge_conjecture hiding boundary
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+
+def segment {n : ℕ} (s : Simplex n E) (q : BarySimplex n → E)
+    (p : BarySimplex n × BarySimplex 1) := s p.1 + p.2.val 1 • (q p.1 - s p.1)
+
+lemma segment_cont {n : ℕ} (s : Simplex n E) {q : BarySimplex n → E} (hq : Continuous q) :
+    Continuous (segment s q) := by
+  have a : Continuous (fun p : BarySimplex n × BarySimplex 1 => p.2.val 1) :=
+    (continuous_apply _).comp (continuous_subtype_val.comp continuous_snd)
+  have b := s.continuous.comp (continuous_fst (Y := BarySimplex 1))
+  exact b.add (a.smul ((hq.comp continuous_fst).sub b))
+
+lemma segment_near {n : ℕ} (s : Simplex n E) (q : BarySimplex n → E)
+    (p : BarySimplex n × BarySimplex 1) :
+    dist (segment s q p) (s p.1) ≤ dist (q p.1) (s p.1) := by
+  rw [segment,dist_eq_norm,add_sub_cancel_left,norm_smul,Real.norm_eq_abs,
+    abs_of_nonneg (p.2.property.1 _),dist_eq_norm]
+  exact mul_le_of_le_one_left (norm_nonneg _) (_root_.stdSimplex.le_one _ _)
+
+lemma segment_zero {n : ℕ} (s : Simplex n E) (q : BarySimplex n → E) (x : BarySimplex n) :
+    segment s q (x,_root_.stdSimplex.vertex 0) = s x := by
+  simp [segment]
+
+lemma segment_one {n : ℕ} (s : Simplex n E) (q : BarySimplex n → E) (x : BarySimplex n) :
+    segment s q (x,_root_.stdSimplex.vertex 1) = q x := by
+  simp [segment]
+
+/-- A face-compatible change of the parameterized simplex that stays
+near its input can be followed by a local retraction. -/
+lemma close_push {X U : Set E} {R : E → E} (cont : ContinuousOn R U)
+    (hit : Set.MapsTo R U X) (fix : ∀ x ∈ X, R x = x)
+    {ρ : ℝ} (tube : Metric.thickening ρ X ⊆ U)
+    (G : (n : ℕ) → Simplex n E → Prop)
+    (q : (n : ℕ) → Simplex n E → BarySimplex n → E)
+    (f : (n : ℕ) → Simplex n E → Simplex n E)
+    (inside : ∀ n s, G n s → ∀ x, s x ∈ X)
+    (cq : ∀ n s, G n s → Continuous (q n s))
+    (near : ∀ n s, G n s → ∀ x, dist (q n s x) (s x) < ρ)
+    (faces : ∀ n s, G (n+1) s → ∀ i, G n (simplexFace s i) ∧
+      ∀ x, q (n+1) s (_root_.stdSimplex.map i.succAbove x) = q n (simplexFace s i) x)
+    (last : ∀ n s, G n s → ∀ x, R (q n s x) = f n s x)
+    {j : ℕ} (c : Chain j E) (hc : IsCycle c) (good : ∀ s, c s ≠ 0 → G j s) :
+    ∃ b, ChainIn X b ∧ edge j b = c - push f j c := by
+  classical
+  have ok (n s) (h : G n s) (p) : segment s (q n s) p ∈ U :=
+    tube (Metric.mem_thickening_iff.mpr ⟨_,inside n s h p.1,
+      (segment_near s (q n s) p).trans_lt (near n s h p.1)⟩)
+  let H : Motion E := fun n s =>
+    if h : G n s then ⟨R ∘ segment s (q n s),
+      cont.comp_continuous (segment_cont s (cq n s h)) (ok n s h)⟩
+    else ⟨fun p => s p.1,s.continuous.comp continuous_fst⟩
+  have run (n s) (h : G n s) (p) : H n s p = R (segment s (q n s) p) := by
+    simp only [H,dif_pos h,ContinuousMap.coe_mk,Function.comp_apply]
+  refine ⟨sweep H j c,sweep_inside H ?_,sweep_bound G H f ?_ ?_ ?_ c hc good⟩
+  · intro s hs p
+    rw [run _ _ (good s hs)]
+    exact hit (ok j s (good s hs) p)
+  · intro n s h
+    apply ContinuousMap.ext
+    intro x
+    change H n s (x,_root_.stdSimplex.vertex 0) = s x
+    rw [run _ _ h,segment_zero,fix _ (inside n s h x)]
+  · intro n s h
+    apply ContinuousMap.ext
+    intro x
+    change H n s (x,_root_.stdSimplex.vertex 1) = f n s x
+    rw [run _ _ h,segment_one,last n s h]
+  · intro n s h i x r
+    obtain ⟨hi,e⟩ := faces n s h i
+    rw [run _ _ h,run _ _ hi]
+    simp only [segment,e]
+    rfl
+
+end
+end WordPrism
+
+namespace WordPrism
+open scoped BigOperators
+noncomputable section
+open OMA.S_wp_hodge_conjecture hiding boundary
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+open TameCurve Set Filter
+open scoped Topology
+
+/-- The same ambient open set works for every degree. On it each
+cycle of X is homologous in X to a cycle carried by T. -/
+lemma near_move {X T : Set E} (hx : IsCompact X) (tx : T ⊆ X)
+    (rx : NeighbourhoodRetract X) (rt : NeighbourhoodRetract T) :
+    ∃ V, IsOpen V ∧ T ⊆ V ∧ ∀ (j : ℕ) (c : Chain j E), ChainIn (X ∩ V) c → IsCycle c →
+      ∃ a : Chain j E, ChainIn T a ∧ IsCycle a ∧
+        ∃ b, ChainIn X b ∧ edge j b = c - a := by
+  classical
+  obtain ⟨U,R,op,xU,rc,rh,rf⟩ := rx
+  obtain ⟨D,P,od,td,pc,ph,pf⟩ := rt
+  obtain ⟨ρ,pos,tube⟩ := hx.exists_thickening_subset_open op xU
+  let V := interior {x | x ∈ D ∧ dist (P x) x < ρ}
+  have start : T ⊆ V := by
+    intro x hx'
+    apply mem_interior_iff_mem_nhds.mpr
+    have csr := pc.continuousAt (od.mem_nhds (td hx'))
+    have f : ContinuousAt (fun y => dist (P y) y) x := csr.dist continuousAt_id
+    have d : dist (P x) x < ρ := by rw [pf x hx',dist_self]; exact pos
+    exact inter_mem (od.mem_nhds (td hx')) (f.eventually (gt_mem_nhds d))
+  let G := fun n (s : Simplex n E) => ∀ t, s t ∈ X ∩ V
+  have good (n s) (h : G n s) (t) : s t ∈ D ∧ dist (P (s t)) (s t) < ρ :=
+    show s t ∈ {x | x ∈ D ∧ dist (P x) x < ρ} from interior_subset (h t).2
+  have cP (n s) (h : G n s) : Continuous (P ∘ s) :=
+    pc.comp_continuous s.continuous (fun t => (good _ _ h t).1)
+  let f : (n : ℕ) → Simplex n E → Simplex n E := fun n s =>
+    if h : G n s then ⟨P ∘ s,cP n s h⟩ else s
+  have e (n s) (h : G n s) (t) : f n s t = P (s t) := by
+    simp only [f,dif_pos h,ContinuousMap.coe_mk,Function.comp_apply]
+  refine ⟨V,isOpen_interior,start,?_⟩
+  intro j c hc cyc
+  obtain ⟨b,hb,eq⟩ := close_push rc rh rf tube G
+    (fun _ s => P ∘ s) f
+    (fun _ _ h t => (h t).1) cP (fun n s h t => (good _ _ h t).2)
+    (fun n s h i => ⟨fun t => h (_root_.stdSimplex.map i.succAbove t),fun _ => rfl⟩)
+    (fun n s h t => (rf _ (tx (ph (good _ _ h t).1))).trans (e _ _ h t).symm)
+    c cyc hc
+  refine ⟨push f j c,?_,moved_cycle cyc eq,b,hb,eq⟩
+  refine carry (push f j) c (fun s : Simplex j E => ∀ t, s t ∈ T) ?_
+  intro s hs
+  rw [push_one]
+  apply on_single (fun s : Simplex j E => ∀ t, s t ∈ T)
+  intro t
+  rw [e _ _ (hc s hs)]
+  exact ph (good _ _ (hc s hs) t).1
+
+theorem projective_near {n : ℕ} {X T : Set (HSpace n)} (hx : ProjAlg n X)
+    (tx : T ⊆ X) (ht : ProjAlg n T) :
+    ∃ V, IsOpen V ∧ T ⊆ V ∧ ∀ (j : ℕ) (c : Chain j (HSpace n)),
+      ChainIn (X ∩ V) c → IsCycle c →
+      ∃ a : Chain j (HSpace n), ChainIn T a ∧ IsCycle a ∧
+        ∃ b, ChainIn X b ∧ edge j b = c - a :=
+  near_move (PairCompact.projective_compact hx) tx (projective_retract hx) (projective_retract ht)
+
+end
+end WordPrism
 
 theorem OMA.solution : OMA.R_wp_hodge_conjecture_R2_H3_R3.H3 := by
-  intro n d X hX T hTX hT j L hclosed hzero
-  obtain ⟨r, hr, ψ, _, hnear, hagree⟩ :=
-    thicken (projector_retracts hX.1) (projector_retracts hT) hTX
-      (projective_compact hX.1) (projective_compact hT) L hclosed
-      (fun a ha _ => hzero a ha)
-  refine ⟨Metric.thickening (2 * r) T, Metric.isOpen_thickening,
-    Metric.self_subset_thickening (δ := 2 * r) (by positivity) T, ?_⟩
-  intro u hu hz
-  exact (hagree u (fun s hs t => (hu s hs t).1) hz).symm.trans
-    (hnear u (fun s hs t => (hu s hs t).2))
+  intro n d X hx T tx ht j L closed kill
+  obtain ⟨V,op,start,move⟩ := WordPrism.projective_near hx.1 tx ht
+  refine ⟨V,op,start,?_⟩
+  intro c hc cyc
+  obtain ⟨a,ha,_,b,hb,eq⟩ := move j c hc cyc
+  have h : L (WordPrism.edge j b) = 0 := closed b hb
+  rwa [eq,map_sub,kill a ha,sub_zero] at h
