@@ -7,37 +7,20 @@ open Turing Turing.TM2 Function Polynomial
 
 noncomputable section
 
--- Only successful runs matter. A run of positive length must start with a successful step.
+-- Only successful runs matter. A run of positive length ends with a successful step.
 private def Runs {X : Type} (f : X → Option X) (n : ℕ) (x y : X) : Prop :=
   (flip bind f : Option X → Option X)^[n] (some x) = some y
-
-private theorem firstStep {X : Type} {f : X → Option X} {n : ℕ} {x y : X}
-    (h : Runs f (n + 1) x y) : ∃ z, f x = some z ∧ Runs f n z y := by
-  unfold Runs at h
-  rw [iterate_succ_apply] at h
-  change (flip bind f : Option X → Option X)^[n] (f x) = some y at h
-  cases e : f x with
-  | none =>
-    rw [e, iterate_fixed (f := (flip bind f : Option X → Option X))
-      (x := none) rfl] at h
-    contradiction
-  | some z => exact ⟨z, rfl, by rw [e] at h; exact h⟩
 
 private theorem mapRuns {X Y : Type} {f : X → Option X} {g : Y → Option Y} (u : X → Y)
     (hs : ∀ x y, f x = some y → g (u x) = some (u y))
     {n : ℕ} {x y : X} (h : Runs f n x y) : Runs g n (u x) (u y) := by
-  induction n generalizing x with
-  | zero =>
-    have e : x = y := Option.some.inj h
-    rw [e]
-    rfl
+  induction n generalizing y with
+  | zero => cases h; rfl
   | succ n ih =>
-    obtain ⟨z, hz, hr⟩ := firstStep h
-    unfold Runs
-    rw [iterate_succ_apply]
-    change (flip bind g : Option Y → Option Y)^[n] (g (u x)) = some (u y)
-    rw [hs x z hz]
-    exact ih hr
+    simp only [Runs, iterate_succ_apply'] at h ⊢
+    obtain ⟨z, hz, h⟩ := Option.bind_eq_some_iff.1 h
+    rw [ih hz]
+    exact hs z y h
 
 -- A single step can contain many pushes, but only a bounded number for a fixed program.
 private def pushes {I L V : Type} {D : I → Type} : Stmt D L V → ℕ
@@ -50,256 +33,144 @@ private theorem boundAux {I L V : Type} {D : I → Type} [DecidableEq I]
     (q : Stmt D L V) (v : V) (S : ∀ i, List (D i)) (k : I) :
     ((stepAux q v S).stk k).length ≤ (S k).length + pushes q := by
   induction q generalizing v S with
-  | push i f q ih =>
-    rw [stepAux, pushes]
-    apply (ih _ _).trans
-    by_cases h : k = i
-    · subst k
-      rw [update_self, List.length_cons]
-      omega
-    · rw [update_of_ne h]
-      omega
-  | peek _ _ _ ih | load _ _ ih => exact ih _ _
-  | pop i f q ih =>
-    rw [stepAux, pushes]
-    apply (ih _ _).trans
-    by_cases h : k = i
-    · subst k
-      rw [update_self, List.length_tail]
-      omega
-    · rw [update_of_ne h]
+  | push i f q ih | pop i f q ih =>
+    refine (ih _ _).trans ?_
+    rcases eq_or_ne k i with rfl | h <;> simp [*, pushes] <;> omega
   | branch f q r ih jh =>
+    have := ih v S
+    have := jh v S
     rw [stepAux, pushes]
-    cases f v
-    · exact (jh v S).trans (Nat.add_le_add_left (le_max_right _ _) _)
-    · exact (ih v S).trans (Nat.add_le_add_left (le_max_left _ _) _)
-  | goto _ | halt => exact le_rfl
+    cases f v <;> simp <;> omega
+  | _ => simp [stepAux, pushes, *]
 
-private def rate (A : FinTM2) : ℕ :=
-  letI := A.ΛFin
-  Finset.univ.sup (fun l => pushes (A.m l))
+private def rate (A : FinTM2) : ℕ := A.ΛFin.elems.sup fun l => pushes (A.m l)
 
-private abbrev Config (A : FinTM2) := Cfg A.Γ A.Λ A.σ
-
-private theorem boundRun (A : FinTM2) (k : A.K) {n : ℕ} {x y : Config A}
+private theorem boundRun (A : FinTM2) (k : A.K) {n : ℕ} {x y : A.Cfg}
     (h : Runs (step A.m) n x y) :
     (y.stk k).length ≤ (x.stk k).length + rate A * n := by
-  induction n generalizing x with
+  induction n generalizing y with
   | zero =>
-    have e : x = y := Option.some.inj h
-    simp [e]
+    cases h
+    exact le_rfl
   | succ n ih =>
-    obtain ⟨z, hz, hr⟩ := firstStep h
-    apply (ih hr).trans
-    have hs : (z.stk k).length ≤ (x.stk k).length + rate A := by
-      obtain ⟨_ | l, v, S⟩ := x
-      · contradiction
-      have e : stepAux (A.m l) v S = z := Option.some.inj hz
-      rw [← e]
-      let _ := A.ΛFin
-      exact (boundAux _ _ _ k).trans (Nat.add_le_add_left
-        (Finset.le_sup (f := fun j => pushes (A.m j)) (Finset.mem_univ l)) _)
-    rw [Nat.mul_succ]
-    omega
+    simp only [Runs, iterate_succ_apply'] at h
+    obtain ⟨⟨_ | l, v, S⟩, hz, ⟨⟩⟩ := Option.bind_eq_some_iff.1 h
+    have : pushes (A.m l) ≤ rate A :=
+      Finset.le_sup (f := fun j => pushes (A.m j)) (A.ΛFin.complete l)
+    exact (boundAux _ _ _ k).trans ((Nat.add_le_add (ih hz) this).trans (Nat.add_assoc _ _ _).le)
 
-private theorem evalMono (p : Polynomial ℕ) {x y : ℕ} (h : x ≤ y) :
-    p.eval x ≤ p.eval y := by
-  rw [eval_eq_sum, eval_eq_sum]
-  exact Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h i)
-
--- Put a machine's stacks into a larger family, translating each alphabet separately.
-private structure Layout (A : FinTM2) {I : Type} (D : I → Type) where
-  key : A.K → I
-  inj : Injective key
-  code : ∀ k, A.Γ k ≃ D (key k)
-
-private def single {I : Type} {D : I → Type} [DecidableEq I] (k : I) (s : List (D k)) :
-    ∀ i, List (D i) := update (fun _ => []) k s
-
-private theorem initEq (A : FinTM2) (s : List (A.Γ A.k₀)) :
-    initList A s = (⟨some A.main, A.initialState, single A.k₀ s⟩ : Config A) := by
-  unfold initList
-  congr 1
-  funext k
-  by_cases e : k = A.k₀
-  · subst k
-    simp [single]
-  · simp [single, e]
-
-private theorem haltEq (A : FinTM2) (s : List (A.Γ A.k₁)) :
-    haltList A s = (⟨none, A.initialState, single A.k₁ s⟩ : Config A) := by
-  unfold haltList
-  congr 1
-  funext k
-  by_cases e : k = A.k₁
-  · subst k
-    simp [single]
-  · simp [single, e]
-
-namespace Layout
-
-variable {A : FinTM2} {I : Type} {D : I → Type} (E : Layout A D)
-
-private def liftMem (S : ∀ k, List (A.Γ k)) (i : I) : List (D i) := by
-  classical
-  exact if h : ∃ k, E.key k = i then
-    h.choose_spec ▸ (S h.choose).map (E.code h.choose)
-  else []
-
-private theorem read (S : ∀ k, List (A.Γ k)) (k : A.K) :
-    E.liftMem S (E.key k) = (S k).map (E.code k) := by
-  have h : ∃ j, E.key j = E.key k := ⟨k, rfl⟩
-  rw [liftMem, dif_pos h]
-  have aux (j : A.K) (p : E.key j = E.key k) :
-      (p ▸ (S j).map (E.code j) : List (D (E.key k))) = (S k).map (E.code k) := by
-    obtain rfl := E.inj p
-    rfl
-  exact aux _ h.choose_spec
-
-private theorem empty :
-    E.liftMem (fun _ => []) = fun _ => [] := by
-  funext i
-  by_cases h : ∃ k, E.key k = i
-  · obtain ⟨k, rfl⟩ := h
-    rw [E.read]
-    rfl
-  · exact dif_neg h
-
-variable [DecidableEq I]
-
-private theorem write (S : ∀ k, List (A.Γ k)) (k : A.K) (s : List (A.Γ k)) :
-    E.liftMem (update S k s) = update (E.liftMem S) (E.key k) (s.map (E.code k)) := by
-  funext i
-  by_cases h : ∃ j, E.key j = i
-  · obtain ⟨j, rfl⟩ := h
-    rw [E.read]
-    by_cases e : j = k
-    · subst j
-      rw [update_self, update_self]
-    · rw [update_of_ne e, update_of_ne (E.inj.ne e), E.read]
-  · rw [update_of_ne (show i ≠ E.key k from fun e => h ⟨k, e.symm⟩)]
-    simp only [liftMem, dif_neg h]
-
-private theorem one (k : A.K) (s : List (A.Γ k)) :
-    E.liftMem (single k s) = single (E.key k) (s.map (E.code k)) := by
-  unfold single
-  rw [E.write, E.empty]
-
-end Layout
-
+-- A phase puts a machine's stacks into a larger family, translating each alphabet separately.
 -- Each phase has its own labels and a retract of the combined finite state.
 -- The first phase replaces halt by a jump to the second entry point.
 private structure Phase (A : FinTM2) {I : Type} (D : I → Type) (L V : Type) where
-  mem : Layout A D
+  key : A.K → I
+  inj : Injective key
+  code : ∀ k, A.Γ k ≃ D (key k)
   tag : A.Λ → L
   stop : Option L
   put : A.σ → V
   get : V → A.σ
   retract : LeftInverse get put
 
+-- The stacks of `initList` and `haltList`: everything is empty except stack `k`.
+private def single {I : Type} {D : I → Type} [DecidableEq I] (k : I) (s : List (D k)) (i : I) :
+    List (D i) := if h : i = k then by rw [h]; exact s else []
+
+private theorem singleLe {I : Type} {D : I → Type} [DecidableEq I] (k i : I) (s : List (D k)) :
+    (single k s i).length ≤ s.length := by
+  unfold single
+  split_ifs with h
+  · subst h; rfl
+  · exact Nat.zero_le _
+
 namespace Phase
 
 variable {A : FinTM2} {I L V : Type} {D : I → Type} (P : Phase A D L V)
 
+open Classical in
+private def liftMem (S : ∀ k, List (A.Γ k)) (i : I) : List (D i) :=
+  if h : ∃ k, P.key k = i then h.choose_spec ▸ (S h.choose).map (P.code h.choose) else []
+
+private theorem read (S : ∀ k, List (A.Γ k)) (k : A.K) :
+    P.liftMem S (P.key k) = (S k).map (P.code k) := by
+  have h : ∃ j, P.key j = P.key k := ⟨k, rfl⟩
+  rw [liftMem, dif_pos h]
+  generalize_proofs p
+  revert p
+  rw [P.inj h.choose_spec]
+  exact fun _ => rfl
+
 private def compile : Stmt A.Γ A.Λ A.σ → Stmt D L V
-  | .push k f q => .push (P.mem.key k) (fun v => P.mem.code k (f (P.get v))) (compile q)
+  | .push k f q => .push (P.key k) (P.code k ∘ f ∘ P.get) (compile q)
   | .peek k f q =>
-    .peek (P.mem.key k) (fun v a => P.put (f (P.get v) (a.map (P.mem.code k).symm))) (compile q)
+    .peek (P.key k) (fun v a => P.put (f (P.get v) (a.map (P.code k).symm))) (compile q)
   | .pop k f q =>
-    .pop (P.mem.key k) (fun v a => P.put (f (P.get v) (a.map (P.mem.code k).symm))) (compile q)
-  | .load f q => .load (fun v => P.put (f (P.get v))) (compile q)
-  | .branch f q r => .branch (fun v => f (P.get v)) (compile q) (compile r)
-  | .goto f => .goto (fun v => P.tag (f (P.get v)))
-  | .halt => match P.stop with
-    | none => .halt
-    | some l => .goto (fun _ => l)
+    .pop (P.key k) (fun v a => P.put (f (P.get v) (a.map (P.code k).symm))) (compile q)
+  | .load f q => .load (P.put ∘ f ∘ P.get) (compile q)
+  | .branch f q r => .branch (f ∘ P.get) (compile q) (compile r)
+  | .goto f => .goto (P.tag ∘ f ∘ P.get)
+  | .halt => P.stop.elim .halt fun l => .goto fun _ => l
 
-private def liftCfg (c : Config A) : Cfg D L V where
-  l := c.l.elim P.stop (fun l => some (P.tag l))
-  var := P.put c.var
-  stk := P.mem.liftMem c.stk
-
-private theorem head {X Y : Type} (e : X ≃ Y) (s : List X) :
-    (s.map e).head?.map e.symm = s.head? := by
-  cases s <;> simp
+private def liftCfg (c : A.Cfg) : Cfg D L V :=
+  ⟨c.l.elim P.stop (some ∘ P.tag), P.put c.var, P.liftMem c.stk⟩
 
 variable [DecidableEq I]
 
+private theorem write (S : ∀ k, List (A.Γ k)) (k : A.K) (s : List (A.Γ k)) :
+    P.liftMem (update S k s) = update (P.liftMem S) (P.key k) (s.map (P.code k)) := by
+  refine eq_update_iff.2 ⟨by rw [P.read, update_self], fun i hi => ?_⟩
+  by_cases h : ∃ j, P.key j = i
+  · obtain ⟨j, rfl⟩ := h
+    rw [P.read, P.read, update_of_ne (ne_of_apply_ne _ hi)]
+  · simp only [liftMem, dif_neg h]
+
+private theorem one (k : A.K) (s : List (A.Γ k)) :
+    P.liftMem (single k s) = single (P.key k) (s.map (P.code k)) := by
+  funext i
+  by_cases h : ∃ j, P.key j = i
+  · obtain ⟨j, rfl⟩ := h
+    rw [P.read]
+    rcases eq_or_ne j k with rfl | h
+    · simp [single]
+    · simp [single, h, P.inj.ne h]
+  · simp [liftMem, single, h, show i ≠ P.key k from fun e => h ⟨k, e.symm⟩]
+
 private theorem aux (q : Stmt A.Γ A.Λ A.σ) (v : A.σ) (S : ∀ k, List (A.Γ k)) :
-    stepAux (P.compile q) (P.put v) (P.mem.liftMem S) = P.liftCfg (stepAux q v S) := by
+    stepAux (P.compile q) (P.put v) (P.liftMem S) = P.liftCfg (stepAux q v S) := by
   induction q generalizing v S with
-  | push k f q ih =>
-    rw [compile, stepAux, stepAux, P.retract v, P.mem.read, ← ih, P.mem.write, List.map_cons]
-  | peek k f q ih =>
-    rw [compile, stepAux, stepAux, P.retract v, P.mem.read, head, ih]
-  | pop k f q ih =>
-    rw [compile, stepAux, stepAux, P.retract v, P.mem.read, head, ← ih, P.mem.write,
-      List.map_tail]
-  | load f q ih => rw [compile, stepAux, stepAux, P.retract v, ih]
   | branch f q r ih jh =>
-    rw [compile, stepAux, stepAux, P.retract v]
-    cases f v
-    · exact jh _ _
-    · exact ih _ _
-  | goto f =>
-    rw [compile, stepAux, P.retract v]
-    rfl
-  | halt =>
-    rw [compile, stepAux, liftCfg]
-    cases P.stop <;> rfl
+    simp only [compile, stepAux, comp_apply, P.retract v]
+    cases f v <;> simp [*]
+  | halt => cases h : P.stop <;> simp [compile, stepAux, liftCfg, h]
+  | _ => simp [compile, stepAux, liftCfg, P.retract v, P.read, ← P.write, ← List.map_cons,
+      ← List.map_tail, Function.comp_def, *]
 
 private theorem simulate (M : L → Stmt D L V)
-    (hM : ∀ l, M (P.tag l) = P.compile (A.m l)) {n : ℕ} {x y : Config A}
+    (hM : ∀ l, M (P.tag l) = P.compile (A.m l)) {n : ℕ} {x y : A.Cfg}
     (h : Runs (step A.m) n x y) :
     Runs (step M) n (P.liftCfg x) (P.liftCfg y) := by
   apply mapRuns P.liftCfg _ h
-  rintro ⟨_ | l, v, S⟩ z hz
-  · contradiction
-  have e : stepAux (A.m l) v S = z := Option.some.inj hz
-  change some (stepAux (M (P.tag l)) (P.put v) (P.mem.liftMem S)) = _
-  rw [hM, P.aux, e]
+  rintro ⟨_ | l, v, S⟩ z ⟨⟩
+  exact congrArg some (hM l ▸ P.aux _ _ _)
 
 end Phase
 
 -- The first output stack doubles as the second input stack. Packaging the stack
 -- index with its alphabet equivalence also covers machines whose input is their output.
-private abbrev Letters (A B : FinTM2) : A.K ⊕ B.K → Type := Sum.elim A.Γ B.Γ
+private abbrev Letters (A B : FinTM2) : A.K ⊕ B.K → Type := Sum.rec A.Γ B.Γ
 
-private def leftPhase (A B : FinTM2) :
-    Phase A (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ) where
-  mem := ⟨Sum.inl, Sum.inl_injective, fun _ => Equiv.refl _⟩
-  tag := Sum.inl
-  stop := some (.inr B.main)
-  put v := (v, B.initialState)
-  get := Prod.fst
-  retract _ := rfl
+private def leftPhase (A B : FinTM2) : Phase A (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ) :=
+  ⟨.inl, Sum.inl_injective, fun _ => .refl _, .inl, some (.inr B.main), (·, B.initialState),
+    Prod.fst, fun _ => rfl⟩
 
-section
 variable (A B : FinTM2) (e : A.Γ A.k₁ ≃ B.Γ B.k₀)
 
 private def slot (k : B.K) : Σ i, B.Γ k ≃ Letters A B i :=
-  if h : k = B.k₀ then ⟨.inl A.k₁, h.symm ▸ e.symm⟩
-  else ⟨.inr k, Equiv.refl _⟩
+  if h : k = B.k₀ then ⟨.inl A.k₁, h.symm ▸ e.symm⟩ else ⟨.inr k, .refl _⟩
 
-private theorem slotInj : Injective (fun k => (slot A B e k).1) := by
-  intro i j h
-  by_cases hi : i = B.k₀ <;> by_cases hj : j = B.k₀
-  · exact hi.trans hj.symm
-  · simp [slot, hi, hj] at h
-  · simp [slot, hi, hj] at h
-  · simpa [slot, hi, hj] using h
-
-private def rightPhase : Phase B (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ) where
-  mem := ⟨fun k => (slot A B e k).1, slotInj A B e, fun k => (slot A B e k).2⟩
-  tag := Sum.inr
-  stop := none
-  put v := (A.initialState, v)
-  get := Prod.snd
-  retract _ := rfl
-
-private def program : A.Λ ⊕ B.Λ → Stmt (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ)
-  | .inl l => (leftPhase A B).compile (A.m l)
-  | .inr l => (rightPhase A B e).compile (B.m l)
+private def rightPhase : Phase B (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ) :=
+  ⟨fun k => (slot A B e k).1, fun i j => by simp only [slot]; split_ifs <;> simp [*],
+    fun k => (slot A B e k).2, .inr, none, (A.initialState, ·), Prod.snd, fun _ => rfl⟩
 
 private def combined : FinTM2 :=
   letI := A.kFin
@@ -308,90 +179,30 @@ private def combined : FinTM2 :=
   letI := B.ΛFin
   letI := A.σFin
   letI := B.σFin
-  { K := A.K ⊕ B.K
-    k₀ := .inl A.k₀
-    k₁ := (rightPhase A B e).mem.key B.k₁
-    Γ := Letters A B
-    Λ := A.Λ ⊕ B.Λ
-    main := .inl A.main
-    σ := A.σ × B.σ
-    initialState := (A.initialState, B.initialState)
-    Γk₀Fin := A.Γk₀Fin
-    m := program A B e }
+  letI := A.Γk₀Fin
+  ⟨.inl A.k₀, (rightPhase A B e).key B.k₁, Letters A B, A.Λ ⊕ B.Λ, .inl A.main, A.σ × B.σ,
+    (A.initialState, B.initialState), Sum.elim (fun l => (leftPhase A B).compile (A.m l))
+      fun l => (rightPhase A B e).compile (B.m l)⟩
 
 private theorem startEq (s : List (A.Γ A.k₀)) :
-    (leftPhase A B).liftCfg (initList A s) = initList (combined A B e) s := by
-  erw [initEq, initEq]
-  simp only [Phase.liftCfg, Layout.one]
-  exact congrArg (fun t : List (A.Γ A.k₀) =>
-    (⟨some (.inl A.main), (A.initialState, B.initialState),
-      single (D := Letters A B) (.inl A.k₀) t⟩ :
-      Cfg (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ))) (List.map_id s)
+    (leftPhase A B).liftCfg (initList A s) = initList (combined A B e) s :=
+  congrArg (Cfg.mk _ _) (((leftPhase A B).one _ _).trans (congrArg (single _) (List.map_id s)))
 
 private theorem bridgeEq (s : List (A.Γ A.k₁)) :
     (leftPhase A B).liftCfg (haltList A s) =
       (rightPhase A B e).liftCfg (initList B (s.map e)) := by
-  rw [haltEq, initEq]
-  simp only [Phase.liftCfg, Layout.one]
-  change (⟨some (.inr B.main), (A.initialState, B.initialState),
-    single (D := Letters A B) (.inl A.k₁) (s.map id)⟩ :
-    Cfg (Letters A B) (A.Λ ⊕ B.Λ) (A.σ × B.σ)) =
-    ⟨some (.inr B.main), (A.initialState, B.initialState),
-      single (D := Letters A B) (slot A B e B.k₀).1 ((s.map e).map (slot A B e B.k₀).2)⟩
-  rw [slot, dif_pos rfl]
-  simp [Function.comp_def]
-  exact congrArg (fun t : List (A.Γ A.k₁) => single (D := Letters A B) (.inl A.k₁) t)
-    (show s = s.map (fun x => e.symm (e x)) by simp)
+  have h : slot A B e B.k₀ = ⟨.inl A.k₁, e.symm⟩ := dif_pos rfl
+  refine congrArg (Cfg.mk _ _) (((leftPhase A B).one _ _).trans
+    (.trans ?_ ((rightPhase A B e).one _ _).symm))
+  show single (D := Letters A B) _ _ =
+    single (slot A B e B.k₀).1 ((s.map e).map (slot A B e B.k₀).2)
+  rw [h]
+  exact congrArg _ ((List.map_id s).trans (by simp))
 
 private theorem finishEq (s : List (B.Γ B.k₁)) :
     (rightPhase A B e).liftCfg (haltList B s) =
-      haltList (combined A B e) (s.map ((rightPhase A B e).mem.code B.k₁)) := by
-  rw [haltEq, haltEq]
-  simp only [Phase.liftCfg, Layout.one]
-  rfl
-
-private theorem chain {m n : ℕ} {s : List (A.Γ A.k₀)} {t : List (A.Γ A.k₁)}
-    {u : List (B.Γ B.k₁)}
-    (h : Runs (step A.m) m (initList A s) (haltList A t))
-    (j : Runs (step B.m) n (initList B (t.map e)) (haltList B u)) :
-    Runs (step (program A B e)) (n + m) (initList (combined A B e) s)
-      (haltList (combined A B e) (u.map ((rightPhase A B e).mem.code B.k₁))) := by
-  have h₁ := (leftPhase A B).simulate (program A B e) (fun _ => rfl) h
-  have h₂ := (rightPhase A B e).simulate (program A B e) (fun _ => rfl) j
-  rw [startEq A B e, bridgeEq A B e] at h₁
-  rw [finishEq A B e] at h₂
-  unfold Runs at *
-  rw [iterate_add_apply, h₁, h₂]
-
-end
-
-private theorem lengthBound (A : FinTM2) {s : List (A.Γ A.k₀)} {t : List (A.Γ A.k₁)}
-    {n : ℕ} (h : Runs (step A.m) n (initList A s) (haltList A t)) :
-    t.length ≤ s.length + rate A * n := by
-  have b := boundRun A A.k₁ h
-  rw [haltEq, initEq] at b
-  change (single A.k₁ t A.k₁).length ≤ (single A.k₀ s A.k₁).length + rate A * n at b
-  unfold single at b
-  rw [update_self] at b
-  refine b.trans (Nat.add_le_add_right ?_ _)
-  generalize A.k₁ = k
-  by_cases he : k = A.k₀
-  · subst k
-    rw [update_self]
-  · rw [update_of_ne he]
-    exact Nat.zero_le _
-
-private theorem outputRun {A : FinTM2} {s : List (A.Γ A.k₀)} {t : List (A.Γ A.k₁)}
-    {m : ℕ} (h : TM2OutputsInTime A s (some t) m) :
-    Runs (step A.m) h.steps (initList A s) (haltList A t) :=
-  h.evals_in_steps
-
-private theorem exchange {X Y Z : Type} (a : X ≃ Z) (b : Y ≃ Z) (s : List Z) :
-    (s.map a.invFun).map (a.trans b.symm) = s.map b.invFun := by
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro x _
-  exact congrArg b.invFun (a.apply_symm_apply x)
+      haltList (combined A B e) (s.map ((rightPhase A B e).code B.k₁)) :=
+  congrArg (Cfg.mk _ _) ((rightPhase A B e).one _ _)
 
 -- The second time bound is evaluated at an upper bound for the length of the
 -- intermediate word. All coefficients are natural numbers.
@@ -400,30 +211,28 @@ private theorem compose {α β γ X₁ X₂ X₃ : Type} {ea : α → List X₁}
     (hf : TM2ComputableInPolyTime ea eb f) (hg : TM2ComputableInPolyTime eb ec g) :
     Nonempty (TM2ComputableInPolyTime ea ec (g ∘ f)) := by
   let e := hf.outputAlphabet.trans hg.inputAlphabet.symm
-  let out := (rightPhase hf.tm hg.tm e).mem.code hg.tm.k₁
-  refine ⟨{
-    tm := combined hf.tm hg.tm e
-    inputAlphabet := hf.inputAlphabet
-    outputAlphabet := out.symm.trans hg.outputAlphabet
-    time := hg.time.comp (X + C (rate hf.tm) * hf.time) + hf.time
-    outputsFun := ?_ }⟩
-  intro a
+  refine ⟨⟨⟨combined hf.tm hg.tm e, hf.inputAlphabet,
+    ((rightPhase hf.tm hg.tm e).code hg.tm.k₁).symm.trans hg.outputAlphabet⟩,
+    hg.time.comp (X + C (rate hf.tm) * hf.time) + hf.time, fun a => ?_⟩⟩
   let t₁ := hf.outputsFun a
   let t₂ := hg.outputsFun (f a)
   refine ⟨⟨t₂.steps + t₁.steps, ?_⟩, ?_⟩
-  · have h := outputRun t₁
-    have j := outputRun t₂
-    conv at j =>
-      arg 3
-      rw [← exchange hf.outputAlphabet hg.inputAlphabet]
-    have r := chain hf.tm hg.tm e h j
-    erw [List.map_map] at r
-    exact r
-  · rw [eval_add, eval_comp, eval_add, eval_X, eval_mul, eval_C]
-    refine Nat.add_le_add (t₂.steps_le_m.trans (evalMono hg.time ?_)) t₁.steps_le_m
-    have h := lengthBound hf.tm (outputRun t₁)
-    rw [List.length_map, List.length_map] at h
-    exact h.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ t₁.steps_le_m) _)
+  · have h := (leftPhase hf.tm hg.tm).simulate (combined hf.tm hg.tm e).m (fun _ => rfl)
+      t₁.evals_in_steps
+    have j := (rightPhase hf.tm hg.tm e).simulate (combined hf.tm hg.tm e).m (fun _ => rfl)
+      t₂.evals_in_steps
+    rw [startEq _ _ e, bridgeEq _ _ e] at h
+    erw [finishEq _ _ e, List.map_map] at j
+    simp [e, Function.comp_def] at h
+    exact (iterate_add_apply _ _ _ _).trans ((congrArg _ h).trans j)
+  · simp [eval_comp]
+    refine Nat.add_le_add (t₂.steps_le_m.trans ?_) t₁.steps_le_m
+    rw [eval_eq_sum_range, eval_eq_sum_range]
+    gcongr
+    have b := boundRun hf.tm hf.tm.k₁ t₁.evals_in_steps
+    simp [haltList] at b
+    exact b.trans (Nat.add_le_add ((singleLe _ _ _).trans (by simp))
+      (Nat.mul_le_mul_left _ t₁.steps_le_m))
 
 end
 
