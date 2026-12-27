@@ -288,7 +288,7 @@ def WN (a b c d : ℕ) : Bool := Nat.ble (med a b c) (med b c d)
 
 lemma hW (x : Fin 7 → ℕ) : good x ↔ wins4 WN (List.ofFn x) = true := by
   rw [show List.ofFn x = [x 0, x 1, x 2, x 3, x 4, x 5, x 6] from rfl]
-  simp [good, wins4, WN, Nat.ble_eq, and_assoc]
+  simp [good, wins4, WN, Nat.ble_eq]
 
 lemma av0 : a 0 = 1 := by
   unfold a
@@ -364,22 +364,16 @@ lemma values : a 1 = 68 ∧ a 2 = 900 ∧ a 3 = 5696 ∧ a 4 = 24125 ∧ a 5 = 7
   · rw [← Nat.cast_inj (R := ℚ), a_eq]
     norm_num
 
-/-- Barker's recurrence, for n > 8. -/
-theorem recurrence (n : ℕ) (hn : 8 < n) :
-    (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 = q +
-    6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 =
-    q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
-  have h : (a (q + 9) : ℚ) = 8 * a (q + 8) - 28 * a (q + 7) + 56 * a (q + 6) - 70 * a (q + 5) + 56 * a (q + 4) - 28 * a (q + 3) + 8 * a (q + 2) - a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+end OMA.S_oeis_a250144
 
-/-- Barker's g.f., as A(x) (1 - x)^8 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-    X * (68 + 356 * X + 400 * X ^ 2 - 51 * X ^ 3 + 48 * X ^ 4 - 28 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
+open PowerSeries OMA.S_oeis_a250144 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a250144.main := by
+  have recn (n : ℕ) (hn : 8 < n) :
+    (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
+    qify
+    simp (disch := omega) only [a_eq,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨recn, ?_⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 8 =
       A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) + C 70 * (A * X ^ 4) - C 56 *
@@ -396,31 +390,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   have v := values
   rcases Nat.lt_or_ge n 9 with hn | hn
   · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-    have h := recurrence (q + 9) (by omega)
-    simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 =
-      q + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9 -
-      6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show
-      ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0
-      by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 9 by omega, show
-      2 ≤ q + 9 by omega, show 3 ≤ q + 9 by omega, show 4 ≤ q + 9 by omega, show 5 ≤ q + 9 by omega,
-      show 6 ≤ q + 9 by omega, show 7 ≤ q + 9 by omega, show 8 ≤ q + 9 by omega, show ¬ q + 9 = 1 by
-      omega, show ¬ q + 9 = 2 by omega, show ¬ q + 9 = 3 by omega, show ¬ q + 9 = 4 by omega, show ¬
-      q + 9 = 5 by omega, show ¬ q + 9 = 6 by omega, show ¬ q + 9 = 7 by omega, show ¬ q + 9 = 8 by
-      omega, if_true, if_false]
-    rw [h]
+  · simp (disch := omega) only [if_pos, if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 8 < n →
-      (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-      X * (68 + 356 * X + 400 * X ^ 2 - 51 * X ^ 3 + 48 * X ^ 4 - 28 * X ^ 5 + 8 * X ^ 6 - X ^ 7) :=
-  ⟨recurrence, gf⟩
-
-end OMA.S_oeis_a250144
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a250144.main :=
-  OMA.S_oeis_a250144.conjecture
