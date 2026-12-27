@@ -57,8 +57,8 @@ theorem shapes (x n : ℕ) (hx : 0 < x) (hc : (Nat.digits 10 x).count 0 = n) :
         omega
       · intro h
         rw [pow_succ] at h
-        have hu : nonzeroDigit (x%10) := by unfold nonzeroDigit; omega
-        have ex : x = x/10*10 + x%10 := by omega
+        have hu : nonzeroDigit (x%10) := ⟨Nat.pos_of_ne_zero hzero, Nat.le_of_lt_succ (Nat.mod_lt x (by decide : 0 < 10))⟩
+        have ex : x = x/10*10 + x%10 := by rw [Nat.mul_comm, Nat.div_add_mod]
         obtain ⟨a, ha, ea⟩ := short (by omega)
         refine Or.inr ⟨a,x%10,0,ha,hu,Nat.zero_le _,ex.trans ?_⟩
         rw [ea, pow_succ, mul_assoc, pow_zero, mul_one]
