@@ -168,4 +168,6 @@ test("main's index unknown on the brief, the page and the section briefs: never 
     assert.ok(re(name).test('["$","span",null,{"hidden":true,"data-unread":"main"}]'), `${name}: the page's navigation payload`);
     assert.ok(re(name).test("NOTE: the proofs on main could not be read just now. This problem"), `${name}: the brief`);
   }
+  for (const path of ["/p/mo-1/agent.txt", "/chemistry/p/x/agent.txt", "/cs/p/x/agent.txt", "/neurology/p/x/agent.txt", "/physics/p/x/agent.txt"])
+    assert.ok(re("MAY_BE_UNREAD").test(path), `MAY_BE_UNREAD: ${path} (its unread copy is never stored)`);
 });

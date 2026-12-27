@@ -281,7 +281,7 @@ const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
 // it would replace the last good copy, 6 hours for crawlers. Nor a science page or a problem list that could not read the accepted proofs (components/AsOf.tsx).
 // (/feed, "events": the quote before the attribute is the page's own, a person's text has a backslash there)
 const UNREAD = /data-unread(="(steps|proofs|records|events|main)"|\\?":\\?"(steps|proofs|records|main)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now|NOTE: the proofs on main could not be read just now/;
-const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|neurology|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
+const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|neurology|physics)(\/p\/[^/]+(\/agent\.txt)?)?|programs\/[^/]+)$/;
 const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
 const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
 // A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
