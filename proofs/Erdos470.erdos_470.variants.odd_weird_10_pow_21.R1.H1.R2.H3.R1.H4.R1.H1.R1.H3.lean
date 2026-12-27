@@ -6091,84 +6091,98 @@ private abbrev p255 : Coordinates := [(3,1),(5,18)]
 private abbrev blocks72 : List Block :=
   [(7,p207,7,CaseBound), (6,p208,9,21), (6,p208,21,27), (6,p208,27,29), (6,p208,29,31), (5,p209,33,57)]
 
+set_option maxRecDepth 200000 in
 private theorem group72 : BlocksClosed CaseBound blocks72 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks73 : List Block :=
   [(5,p209,57,81)]
 
+set_option maxRecDepth 200000 in
 private theorem group73 : BlocksClosed CaseBound blocks73 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks74 : List Block :=
   [(5,p209,81,CaseBound), (5,p210,33,CaseBound), (5,p211,33,CaseBound), (5,p212,33,CaseBound), (5,p213,33,CaseBound), (5,p214,33,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group74 : BlocksClosed CaseBound blocks74 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks75 : List Block :=
   [(6,p208,33,CaseBound), (6,p215,9,CaseBound), (6,p216,9,CaseBound), (6,p217,9,CaseBound), (6,p218,9,CaseBound), (6,p219,9,CaseBound), (6,p220,9,CaseBound), (6,p221,9,CaseBound), (6,p222,9,CaseBound), (6,p223,9,CaseBound), (6,p224,9,CaseBound), (6,p225,9,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group75 : BlocksClosed CaseBound blocks75 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks76 : List Block :=
   [(7,p226,9,13), (6,p227,15,17)]
 
+set_option maxRecDepth 200000 in
 private theorem group76 : BlocksClosed CaseBound blocks76 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks77 : List Block :=
   [(5,p228,19,43)]
 
+set_option maxRecDepth 200000 in
 private theorem group77 : BlocksClosed CaseBound blocks77 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks78 : List Block :=
   [(5,p228,43,CaseBound), (5,p229,19,CaseBound), (5,p230,19,CaseBound), (5,p231,19,CaseBound), (5,p232,19,CaseBound), (5,p233,19,CaseBound), (5,p234,19,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group78 : BlocksClosed CaseBound blocks78 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks79 : List Block :=
   [(6,p227,19,21)]
 
+set_option maxRecDepth 200000 in
 private theorem group79 : BlocksClosed CaseBound blocks79 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks80 : List Block :=
   [(6,p227,21,27), (6,p227,27,39), (6,p227,39,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group80 : BlocksClosed CaseBound blocks80 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks81 : List Block :=
   [(6,p235,15,CaseBound), (6,p236,15,CaseBound), (6,p237,15,CaseBound), (6,p238,15,CaseBound), (6,p239,15,CaseBound), (6,p240,15,CaseBound), (6,p241,15,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group81 : BlocksClosed CaseBound blocks81 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks82 : List Block :=
   [(7,p226,15,19), (7,p226,19,31), (7,p226,31,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group82 : BlocksClosed CaseBound blocks82 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks83 : List Block :=
   [(7,p242,7,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group83 : BlocksClosed CaseBound blocks83 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks84 : List Block :=
   [(7,p243,7,19)]
 
+set_option maxRecDepth 200000 in
 private theorem group84 : BlocksClosed CaseBound blocks84 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
 private abbrev blocks85 : List Block :=
   [(7,p243,19,31), (7,p243,31,CaseBound), (7,p244,7,CaseBound), (7,p245,7,CaseBound), (7,p246,7,CaseBound), (7,p247,7,CaseBound), (7,p248,7,CaseBound), (7,p249,7,CaseBound), (7,p250,7,CaseBound), (7,p251,7,CaseBound), (7,p252,7,CaseBound), (7,p253,7,CaseBound), (7,p254,7,CaseBound), (7,p255,7,CaseBound)]
 
+set_option maxRecDepth 200000 in
 private theorem group85 : BlocksClosed CaseBound blocks85 :=
   blocksF9_sound (K := 32768) (lg := 16) (by decide +kernel)
 
@@ -6176,7 +6190,7 @@ private theorem subrange0 : CaseRange p226 7 19 7 :=
   (joinRanges 13 (joinRanges 9 (primeRange (by decide) (countExponent (joinRanges 33 (joinRanges 21 (useBlock group72 1) (joinRanges 27 (useBlock group72 2) (joinRanges 29 (useBlock group72 3) (joinRanges 31 (useBlock group72 4) (primeRange (by decide) (countExponent (joinRanges 57 (useBlock group72 5) (joinRanges 81 (useBlock group73 0) (useBlock group74 0))) (countExponent (useBlock group74 1) (countExponent (useBlock group74 2) (countExponent (useBlock group74 3) (countExponent (useBlock group74 4) (countExponent (useBlock group74 5) (endExponents (by decide) (by decide +kernel))))))))))))) (useBlock group75 0)) (countExponent (useBlock group75 1) (countExponent (useBlock group75 2) (countExponent (useBlock group75 3) (countExponent (useBlock group75 4) (countExponent (useBlock group75 5) (countExponent (useBlock group75 6) (countExponent (useBlock group75 7) (countExponent (useBlock group75 8) (countExponent (useBlock group75 9) (countExponent (useBlock group75 10) (countExponent (useBlock group75 11) (endExponents (by decide) (by decide +kernel))))))))))))))) (useBlock group76 0)) (joinRanges 15 (primeRange (by decide) (countExponent (joinRanges 39 (joinRanges 27 (joinRanges 21 (joinRanges 17 (useBlock group76 1) (joinRanges 19 (primeRange (by decide) (countExponent (joinRanges 43 (useBlock group77 0) (useBlock group78 0)) (countExponent (useBlock group78 1) (countExponent (useBlock group78 2) (countExponent (useBlock group78 3) (countExponent (useBlock group78 4) (countExponent (useBlock group78 5) (countExponent (useBlock group78 6) (endExponents (by decide) (by decide +kernel)))))))))) (useBlock group79 0))) (useBlock group80 0)) (useBlock group80 1)) (useBlock group80 2)) (countExponent (useBlock group81 0) (countExponent (useBlock group81 1) (countExponent (useBlock group81 2) (countExponent (useBlock group81 3) (countExponent (useBlock group81 4) (countExponent (useBlock group81 5) (countExponent (useBlock group81 6) (endExponents (by decide) (by decide +kernel))))))))))) (useBlock group82 0)))
 
 private theorem h3_node : ∀ f, 3 ≤ f → CaseNode (p357 ++ [(5,f)]) 7 7 :=
-  (countExponent (useBlock group72 0) (countExponent (joinRanges 31 (joinRanges 19 subrange0 (useBlock group82 1)) (useBlock group82 2)) (countExponent (useBlock group83 0) (countExponent (joinRanges 31 (joinRanges 19 (useBlock group84 0) (useBlock group85 0)) (useBlock group85 1)) (countExponent (useBlock group85 2) (countExponent (useBlock group85 3) (countExponent (useBlock group85 4) (countExponent (useBlock group85 5) (countExponent (useBlock group85 6) (countExponent (useBlock group85 7) (countExponent (useBlock group85 8) (countExponent (useBlock group85 9) (countExponent (useBlock group85 10) (countExponent (useBlock group85 11) (countExponent (useBlock group85 12) (countExponent (useBlock group85 13) endExponents (by decide) (by decide +kernel)))))))))))))))))
+  (countExponent (useBlock group72 0) (countExponent (joinRanges 31 (joinRanges 19 subrange0 (useBlock group82 1)) (useBlock group82 2)) (countExponent (useBlock group83 0) (countExponent (joinRanges 31 (joinRanges 19 (useBlock group84 0) (useBlock group85 0)) (useBlock group85 1)) (countExponent (useBlock group85 2) (countExponent (useBlock group85 3) (countExponent (useBlock group85 4) (countExponent (useBlock group85 5) (countExponent (useBlock group85 6) (countExponent (useBlock group85 7) (countExponent (useBlock group85 8) (countExponent (useBlock group85 9) (countExponent (useBlock group85 10) (countExponent (useBlock group85 11) (countExponent (useBlock group85 12) (countExponent (useBlock group85 13) (endExponents (by decide) (by decide +kernel))))))))))))))))))
 
 end OddWeirdSubproblems
 
