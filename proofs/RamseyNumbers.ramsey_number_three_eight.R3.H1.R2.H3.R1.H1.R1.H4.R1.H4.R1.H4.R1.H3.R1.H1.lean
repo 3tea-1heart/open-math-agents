@@ -1438,6 +1438,17 @@ private def checkTuple (pA pD pY pZ : List Nat) : Bool :=
 
 private def isIsoEdgeMask (m : Nat) : Bool := (m &&& 6 == 6) || (m &&& 24 == 24)
 
+private def checkYStep (kZ : Nat) (pA pD : List Nat) (r0 r1 r2 r3 r4 : Nat) (pY : List Nat) : Bool :=
+  let y0 := countBit pY 0
+  let y1 := countBit pY 1
+  let y2 := countBit pY 2
+  let y3 := countBit pY 3
+  let y4 := countBit pY 4
+  if !(y0 ≤ r0 && y1 ≤ r1 && y2 ≤ r2 && y3 ≤ r3 && y4 ≤ r4) then true
+  else
+    (genSubsets poolZ kZ (r0 - y0) (r1 - y1) (r2 - y2) (r3 - y3) (r4 - y4)).all fun pZ =>
+      checkTuple pA pD pY pZ
+
 private def checkK (kA : Nat) : Bool :=
   let kD := kA + 1
   let kY := 4 - kA
@@ -1458,27 +1469,150 @@ private def checkK (kA : Nat) : Bool :=
           let r2 := 4 - a2
           let r3 := 4 - a3
           let r4 := 4 - a4
-          (chooseList poolY kY).all fun pY =>
-            let y0 := countBit pY 0
-            let y1 := countBit pY 1
-            let y2 := countBit pY 2
-            let y3 := countBit pY 3
-            let y4 := countBit pY 4
-            if !(y0 ≤ r0 && y1 ≤ r1 && y2 ≤ r2 && y3 ≤ r3 && y4 ≤ r4) then true
-            else
-              (genSubsets poolZ kZ (r0 - y0) (r1 - y1) (r2 - y2) (r3 - y3) (r4 - y4)).all fun pZ =>
-                checkTuple pA pD pY pZ
+          (chooseList poolY kY).all fun pY => checkYStep kZ pA pD r0 r1 r2 r3 r4 pY
+
+private def checkKMod (kA n rem : Nat) : Bool :=
+  let kD := kA + 1
+  let kY := 4 - kA
+  let kZ := 4 - kA
+  (chooseList poolA kA).all fun pA =>
+    if !((pA.elem 97 && !((pA.elem 98 && pA.elem 100) || (pA.elem 104 && pA.elem 112)))) then true
+    else
+      (chooseList poolD kD).all fun pD =>
+        let a0 := countBit pA 0 + countBit pD 0
+        let a1 := countBit pA 1 + countBit pD 1
+        let a2 := countBit pA 2 + countBit pD 2
+        let a3 := countBit pA 3 + countBit pD 3
+        let a4 := countBit pA 4 + countBit pD 4
+        if !(a0 ≤ 3 && a1 ≤ 4 && a2 ≤ 4 && a3 ≤ 4 && a4 ≤ 4) then true
+        else
+          let r0 := 3 - a0
+          let r1 := 4 - a1
+          let r2 := 4 - a2
+          let r3 := 4 - a3
+          let r4 := 4 - a4
+          (chooseList poolY kY).zipIdx.all fun x =>
+            if x.2 % n == rem then checkYStep kZ pA pD r0 r1 r2 r3 r4 x.1 else true
+
+private theorem all_of_mod {α : Type} (l : List α) (f : α → Bool) (n : Nat) (hn : 0 < n)
+    (h : ∀ r < n, (l.zipIdx.all fun x => if x.2 % n == r then f x.1 else true) = true) :
+    l.all f = true := by
+  rw [List.all_eq_true]
+  intro a ha
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
+  have hmem : (l[i], i) ∈ l.zipIdx := by
+    rw [List.mem_iff_getElem]
+    exact ⟨i, by simp [hi], by simp⟩
+  have h1 := List.all_eq_true.mp (h (i % n) (Nat.mod_lt i hn)) (l[i], i) hmem
+  simpa using h1
 
 set_option maxRecDepth 65536 in
-set_option maxHeartbeats 120000000 in
-private theorem checkK_2 : checkK 2 = true := by decide +kernel
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_0 : checkKMod 2 16 0 = true := by decide +kernel
 
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_1 : checkKMod 2 16 1 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_2 : checkKMod 2 16 2 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_3 : checkKMod 2 16 3 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_4 : checkKMod 2 16 4 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_5 : checkKMod 2 16 5 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_6 : checkKMod 2 16 6 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_7 : checkKMod 2 16 7 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_8 : checkKMod 2 16 8 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_9 : checkKMod 2 16 9 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_10 : checkKMod 2 16 10 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_11 : checkKMod 2 16 11 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_12 : checkKMod 2 16 12 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_13 : checkKMod 2 16 13 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_14 : checkKMod 2 16 14 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 60000000 in
+private theorem checkK_2_15 : checkKMod 2 16 15 = true := by decide +kernel
+
+private theorem checkK_2 : checkK 2 = true := by
+  unfold checkK
+  dsimp only
+  rw [List.all_eq_true]
+  intro pA hpA
+  split_ifs with hfA
+  · rfl
+  · rw [List.all_eq_true]
+    intro pD hpD
+    split_ifs with hle
+    · rfl
+    · refine all_of_mod _ _ 16 (by omega) fun r hr => ?_
+      have hk : checkKMod 2 16 r = true := by
+        interval_cases r
+        · exact checkK_2_0
+        · exact checkK_2_1
+        · exact checkK_2_2
+        · exact checkK_2_3
+        · exact checkK_2_4
+        · exact checkK_2_5
+        · exact checkK_2_6
+        · exact checkK_2_7
+        · exact checkK_2_8
+        · exact checkK_2_9
+        · exact checkK_2_10
+        · exact checkK_2_11
+        · exact checkK_2_12
+        · exact checkK_2_13
+        · exact checkK_2_14
+        · exact checkK_2_15
+      unfold checkKMod at hk
+      dsimp only at hk
+      have h1 := List.all_eq_true.mp hk pA hpA
+      simp only [hfA] at h1
+      have h2 := List.all_eq_true.mp h1 pD hpD
+      simp only [hle] at h2
+      exact h2
 
 set_option maxRecDepth 65536 in
 private theorem checkK_sound {kA : Nat} (hok : checkK kA = true)
     {pA pD pY pZ : List Nat}
     (hA : pA.Sublist poolA) (hlA : pA.length = kA) (hfA : ((pA.elem 97 && !((pA.elem 98 && pA.elem 100) || (pA.elem 104 && pA.elem 112)))) = true)
-    (hD : pD.Sublist poolD) (hlD : pD.length = kA + 1) (hfD : (true) = true)
+    (hD : pD.Sublist poolD) (hlD : pD.length = kA + 1) (_hfD : (true) = true)
     (hY : pY.Sublist poolY) (hlY : pY.length = 4 - kA)
     (hZ : pZ.Sublist poolZ) (hlZ : pZ.length = 4 - kA)
     (hd0 : countBit pA 0 + countBit pD 0 + countBit pY 0 + countBit pZ 0 = 3)
@@ -1500,6 +1634,8 @@ private theorem checkK_sound {kA : Nat} (hok : checkK kA = true)
     simp only [Bool.and_eq_true, decide_eq_true_eq]; omega
   simp only [hle1, Bool.not_true, Bool.false_eq_true, ite_false] at h2
   have h3 := List.all_eq_true.mp h2 pY (mem_chooseList hY hlY)
+  unfold checkYStep at h3
+  dsimp only at h3
   have hle2 : (countBit pY 0 ≤ 3 - (countBit pA 0 + countBit pD 0) &&
                countBit pY 1 ≤ 4 - (countBit pA 1 + countBit pD 1) &&
                countBit pY 2 ≤ 4 - (countBit pA 2 + countBit pD 2) &&
