@@ -71,38 +71,17 @@ lemma quad : (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A ^ 2 + (X ^ 2 + 2 * X - 1) *
   linear_combination (1 + X * A) ^ 2 * hQM -
     (X ^ 2 * (Ms * (1 + X * A) + A * (1 + X)) + (X - 1) * (1 + X * A)) * hRel
 
-@[simp] lemma d_ofNat (n : ℕ) [n.AtLeastTwo] :
-    d⁄dX ℤ (no_index (OfNat.ofNat n : ℤ⟦X⟧)) = 0 :=
-  Derivation.map_natCast _ n
-
-/-- The derivative of the quadratic equation. -/
-lemma dquad : (4 * X ^ 3 + 9 * X ^ 2 + 4 * X - 1) * A ^ 2 +
-    (2 * (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A + (X ^ 2 + 2 * X - 1)) * d⁄dX ℤ A +
-    (2 * X + 2) * A = 0 := by
-  have e : (4 * X ^ 3 + 9 * X ^ 2 + 4 * X - 1) * A ^ 2 +
-      (2 * (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A + (X ^ 2 + 2 * X - 1)) * d⁄dX ℤ A +
-      (2 * X + 2) * A =
-      d⁄dX ℤ ((X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A ^ 2 + (X ^ 2 + 2 * X - 1) * A + 1) := by
-    simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow,
-      derivative_X, Derivation.map_one_eq_zero, d_ofNat, smul_eq_mul, nsmul_eq_mul]
-    push_cast
-    ring
-  rw [e, quad, map_zero]
-
 /-- Mathar's recurrence as a differential equation: x C A' + D A = B. -/
-lemma ode : X * (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * d⁄dX ℤ A +
+lemma ode : (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * (X * d⁄dX ℤ A) +
     (1 - 6 * X + 2 * X ^ 2 + 14 * X ^ 3 + 17 * X ^ 4 + 6 * X ^ 5) * A = 1 - 4 * X + X ^ 2 := by
-  have key : (2 * (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A + (X ^ 2 + 2 * X - 1)) *
-      ((1 - 4 * X + X ^ 2) - (1 - 6 * X + 2 * X ^ 2 + 14 * X ^ 3 + 17 * X ^ 4 + 6 * X ^ 5) * A -
-        X * (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * d⁄dX ℤ A) = 0 := by
-    linear_combination (-1 + 6 * X - 8 * X ^ 2 - 2 * X ^ 3 + X ^ 4) * quad -
-      X * (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * dquad
-  have hne : (2 * (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A + (X ^ 2 + 2 * X - 1) : ℤ⟦X⟧) ≠ 0 := by
-    intro h
-    have := congrArg constantCoeff h
-    simp at this
-  have h := (mul_eq_zero.mp key).resolve_left hne
-  linear_combination -h
+  have dquad := congrArg (d⁄dX ℤ) quad
+  simp [Derivation.leibniz, -eq_intCast, ← map_ofNat C] at dquad
+  simp only [map_ofNat] at dquad
+  apply mul_left_cancel₀ (show
+      (2 * (X ^ 4 + 3 * X ^ 3 + 2 * X ^ 2 - X) * A + (X ^ 2 + 2 * X - 1) : ℤ⟦X⟧) ≠ 0 from
+    fun h => by simpa using congrArg constantCoeff h)
+  linear_combination (1 - 6 * X + 8 * X ^ 2 + 2 * X ^ 3 - X ^ 4) * quad +
+    X * (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * dquad
 
 lemma coeff_T (n : ℕ) : coeff n (X * d⁄dX ℤ A) = (n : ℤ) * a n := by
   rcases n with _ | n
@@ -117,25 +96,10 @@ theorem recurrence : ∀ n : ℕ, 5 ≤ n →
       (11 * (n : ℤ) - 19) * a (n - 3) + (11 * (n : ℤ) - 27) * a (n - 4) +
       3 * ((n : ℤ) - 3) * a (n - 5) = 0 := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-  have e : X * (1 - 4 * X - 2 * X ^ 2 + 11 * X ^ 3 + 11 * X ^ 4 + 3 * X ^ 5) * d⁄dX ℤ A +
-      (1 - 6 * X + 2 * X ^ 2 + 14 * X ^ 3 + 17 * X ^ 4 + 6 * X ^ 5) * A =
-      X * d⁄dX ℤ A - C (4 : ℤ) * (X * d⁄dX ℤ A * X ^ 1) - C (2 : ℤ) * (X * d⁄dX ℤ A * X ^ 2) +
-        C (11 : ℤ) * (X * d⁄dX ℤ A * X ^ 3) + C (11 : ℤ) * (X * d⁄dX ℤ A * X ^ 4) +
-        C (3 : ℤ) * (X * d⁄dX ℤ A * X ^ 5) + (A - C (6 : ℤ) * (A * X ^ 1) +
-        C (2 : ℤ) * (A * X ^ 2) + C (14 : ℤ) * (A * X ^ 3) + C (17 : ℤ) * (A * X ^ 4) +
-        C (6 : ℤ) * (A * X ^ 5)) := by
-    simp only [map_ofNat]
-    ring
-  have eB : (1 - 4 * X + X ^ 2 : ℤ⟦X⟧) = 1 - C (4 : ℤ) * X ^ 1 + X ^ 2 := by
-    simp only [map_ofNat]
-    ring
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h := congrArg (coeff (m + 5)) ode
-  rw [e, eB] at h
-  simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_X_pow,
-    coeff_one, coeff_A, coeff_T, if_true, show m + 5 ≠ 1 by omega, show m + 5 ≠ 2 by omega, if_false, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff] at h
-  simp only [Nat.reduceSubDiff]
-  push_cast at h ⊢
+  simp [sub_mul, add_mul, mul_assoc, -eq_intCast, ← map_ofNat C, coeff_X_pow_mul',
+    coeff_A, coeff_T, coeff_derivative] at h ⊢
   linear_combination h
 
 /-- Controls: M(0..5) = 1, 1, 2, 4, 9, 21 and a(0..5) = 1, 1, 3, 7, 18, 47 as in the entry. -/

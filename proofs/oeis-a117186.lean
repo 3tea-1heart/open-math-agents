@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a117186
-import Mathlib
 open PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a117186.main := by
   intro S c G h1 _ h2 h3 n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
-  have hD : (4*X^3 - 8*X^4 - 16*X^5 + 32*X^6)*G = 2*X^2 + 2*X^3 - 8*X^4 - 8*X^5 + (-2*X^2 + 2*X^3 + 4*X^4)*S := by
-    linear_combination (2*X^3 - 8*X^5 + (2*X^3 - 4*X^4)*S)*h3 + (X + X^2 - 4*X^3 - 4*X^4 + (X - X^2 - 2*X^3)*S + (X^2 - 4*X^4)*S*G + (X^2 - 2*X^3)*S^2*G)*h2 + (-X + X^2 + 2*X^3 + (-4*X^3 + 8*X^4)*G + (-X^2 + 2*X^3)*S*G)*h1
+  have hD : (4*X^3 - 8*X^4 - 16*X^5 + 32*X^6)*G = 2*X^2 + 2*X^3 - 8*X^4 - 8*X^5 + (-2*X^2 + 2*X^3 + 4*X^4)*S := by grind
   have e1 := congrArg (d⁄dX ℚ) h1
   have e2 := congrArg (d⁄dX ℚ) hD
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2

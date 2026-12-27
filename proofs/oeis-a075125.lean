@@ -4,10 +4,7 @@ open PowerSeries OMA.S_oeis_a075125
 
 noncomputable abbrev D := d⁄dX ℚ
 
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  rw [← map_ofNat C n, derivative_C]
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
+private lemma radical_derivative (S V T : ℚ⟦X⟧) (q : T = V * S) :
     2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
   rw [q]; simp; ring
 
@@ -20,14 +17,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a075125.main := by
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := (X ^ 2 - X ^ 4 - 2 * X ^ 5 + X ^ 6 + (-X ^ 2 - X ^ 3 + X ^ 4) * S) * (2)⁻¹ with e
-  have q : -C 16 * D (D (D A)) * X ^ 3 + C 32 * D (D (D A)) * X ^ 4 + C 16 * D (D (D A)) * X ^ 5 + C 32 * D (D (D A)) * X ^ 6 - C 16 * D (D (D A)) * X ^ 7 + C 144 * D (D A) * X ^ 2 - C 240 * D (D A) * X ^ 3 - C 96 * D (D A) * X ^ 4 - C 144 * D (D A) * X ^ 5 + C 48 * D (D A) * X ^ 6 - C 540 * D A * X + C 816 * D A * X ^ 2 + C 372 * D A * X ^ 3 + C 240 * D A * X ^ 4 + C 84 * D A * X ^ 5 + C 792 * A - C 1152 * A * X - C 624 * A * X ^ 2 - C 168 * A * X ^ 3 - C 24 * A * X ^ 4 =
-      -C 24 * X ^ 4 := mul_left_cancel₀ (a := (C 1 * X + C 2 * X ^ 2 - C 1 * X ^ 3 - C 2 * X ^ 4 + C 1 * X ^ 5 : ℚ⟦X⟧)) (fun z => by have := congrArg (coeff 1) z; simp [coeff_C_mul, coeff_X_pow] at this) (by
-    have h := o S (-X ^ 2 - X ^ 3 + X ^ 4) (A * (2) - (X ^ 2 - X ^ 4 - 2 * X ^ 5 + X ^ 6)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
+  generalize e : (_ * _⁻¹ : ℚ⟦X⟧) = A
+  have ha := (PowerSeries.eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 e.symm
+  rw [add_comm _ (_ * S)] at ha
+  have h := radical_derivative S _ _ (sub_eq_of_eq_add ha)
+  have q : (-16*X^3 + 32*X^4 + 16*X^5 + 32*X^6 - 16*X^7)*D (D (D A)) +
+      (144*X^2 - 240*X^3 - 96*X^4 - 144*X^5 + 48*X^6)*D (D A) +
+      (-540*X + 816*X^2 + 372*X^3 + 240*X^4 + 84*X^5)*D A +
+      (792 - 1152*X - 624*X^2 - 168*X^3 - 24*X^4)*A = -24*X^4 := by
+    apply mul_left_cancel₀ (show (X + 2*X^2 - X^3 - 2*X^4 + X^5 : ℚ⟦X⟧) ≠ 0 from
+      fun hz => by simpa [← map_ofNat C] using congrArg (coeff 1) hz)
     have h2 := congrArg D h
     have h3 := congrArg D h2
-    simp [s, R, d] at h h2 h3
-    simp only [map_ofNat, map_one]
-    linear_combination (4 * X ^ 2 + 4 * X ^ 3 - 4 * X ^ 4) * h3 + (-44 * X - 48 * X ^ 2 + 52 * X ^ 3) * h2 + (143 + 165 * X - 195 * X ^ 2) * h)
+    simp [s, R, ← map_ofNat C] at h h2 h3
+    simp only [map_ofNat] at h h2 h3
+    linear_combination (4 * X ^ 2 + 4 * X ^ 3 - 4 * X ^ 4) * h3 + (-44 * X - 48 * X ^ 2 + 52 * X ^ 3) * h2 + (143 + 165 * X - 195 * X ^ 2) * h
   have c := congrArg (coeff (k + 5)) q
-  rcases k with _ | _ | k <;> simp [coeff_mul_X_pow', coeff_derivative] at c ⊢ <;> linear_combination 1 / 4 * c
+  rcases k with _ | _ | k <;> simp [add_mul, sub_mul, mul_assoc, ← map_ofNat C, coeff_X_pow_mul', coeff_derivative] at c ⊢ <;> linear_combination 1 / 4 * c

@@ -7,12 +7,8 @@ open OMA.S_oeis_a352425 Finset
 namespace P352425
 
 theorem rs (l m : ℕ) : runSum l (2 * m + 1) = (2 * m + 1) * (l + m) := by
-  induction m with
-  | zero => simp [runSum]
-  | succ m ih =>
-    rw [runSum, show 2 * (m + 1) + 1 = 2 * m + 1 + 1 + 1 by ring, sum_range_succ,
-      sum_range_succ, ← runSum, ih]
-    ring
+  rw [runSum, sum_add_distrib, sum_range_id, Nat.add_sub_cancel, Nat.mul_div_assoc _ (dvd_mul_right 2 m)]
+  simp [mul_add]
 
 theorem tr_iff (n d : ℕ) : d ≤ triangularRoot n ↔ d * (d + 1) ≤ 2 * n :=
   ⟨fun h => (Nat.mul_le_mul h (Nat.succ_le_succ h)).trans
@@ -34,10 +30,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a352425.main := by
     subst e
     simp only [runs,mem_filter] at h g
     obtain ⟨_,⟨m,rfl⟩,hl⟩ := h
-    have hu := g.2.2
-    rw [P352425.rs] at hl hu
-    have := Nat.eq_of_mul_eq_mul_left (by omega : 0 < 2*m+1) (hl.trans hu.symm)
-    simp [show l = u by omega]
+    congr 1
+    simpa [P352425.rs] using hl.trans g.2.2.symm
   · intro d h
     simp only [lengths,mem_filter,Nat.mem_divisors,P352425.tr_iff] at h
     obtain ⟨⟨⟨q,rfl⟩,_⟩,⟨m,rfl⟩,hle⟩ := h
