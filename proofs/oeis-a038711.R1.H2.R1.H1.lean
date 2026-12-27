@@ -1,21 +1,23 @@
 import OMAReductions.R_oeis_a038711_R1_H2_R1
 import Mathlib
+open Nat (nth)
+open Finset
 
 open OMA.S_oeis_a038711
 
-private lemma nth_eq_of_count {p k : ℕ} (hp : p.Prime) (hc : Nat.count Nat.Prime p = k) :
-    Nat.nth Nat.Prime k = p := by
+private lemma nth_eq_of_count {p k : ℕ} (hp : p.Prime := by decide) (hc : Nat.count Nat.Prime p = k := by decide) :
+    nth Nat.Prime k = p := by
   rw [← hc]
   exact Nat.nth_count hp
 
-private lemma p0 : Nat.nth Nat.Prime 0 = 2 := nth_eq_of_count (by decide) (by decide)
-private lemma p1 : Nat.nth Nat.Prime 1 = 3 := nth_eq_of_count (by decide) (by decide)
-private lemma p2 : Nat.nth Nat.Prime 2 = 5 := nth_eq_of_count (by decide) (by decide)
-private lemma p3 : Nat.nth Nat.Prime 3 = 7 := nth_eq_of_count (by decide) (by decide)
-private lemma p4 : Nat.nth Nat.Prime 4 = 11 := nth_eq_of_count (by decide) (by decide)
-private lemma p5 : Nat.nth Nat.Prime 5 = 13 := nth_eq_of_count (by decide) (by decide)
-private lemma p6 : Nat.nth Nat.Prime 6 = 17 := nth_eq_of_count (by decide) (by decide)
-private lemma p7 : Nat.nth Nat.Prime 7 = 19 := nth_eq_of_count (by decide) (by decide)
+private lemma p0 : nth Nat.Prime 0 = 2 := nth_eq_of_count
+private lemma p1 : nth Nat.Prime 1 = 3 := nth_eq_of_count
+private lemma p2 : nth Nat.Prime 2 = 5 := nth_eq_of_count
+private lemma p3 : nth Nat.Prime 3 = 7 := nth_eq_of_count
+private lemma p4 : nth Nat.Prime 4 = 11 := nth_eq_of_count
+private lemma p5 : nth Nat.Prime 5 = 13 := nth_eq_of_count
+private lemma p6 : nth Nat.Prime 6 = 17 := nth_eq_of_count
+private lemma p7 : nth Nat.Prime 7 = 19 := nth_eq_of_count
 
 private lemma offset_le_of_prime {n m w : ℕ} (hm : IsLeastPrimeOffset n m)
     (hw1 : 1 ≤ w) (hwp : Nat.Prime (OMA.S_oeis_a038711.primorial n + w)) : m ≤ w := by
@@ -27,17 +29,17 @@ theorem OMA.solution : OMA.R_oeis_a038711_R1_H2_R1.H1 := by
   have pr1 : OMA.S_oeis_a038711.primorial 1 = 2 := by
     simp [OMA.S_oeis_a038711.primorial, p0]
   have pr2 : OMA.S_oeis_a038711.primorial 2 = 6 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1]
   have pr3 : OMA.S_oeis_a038711.primorial 3 = 30 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1, p2]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1, p2]
   have pr4 : OMA.S_oeis_a038711.primorial 4 = 210 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1, p2, p3]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1, p2, p3]
   have pr5 : OMA.S_oeis_a038711.primorial 5 = 2310 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1, p2, p3, p4]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1, p2, p3, p4]
   have pr6 : OMA.S_oeis_a038711.primorial 6 = 30030 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1, p2, p3, p4, p5]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1, p2, p3, p4, p5]
   have pr7 : OMA.S_oeis_a038711.primorial 7 = 510510 := by
-    simp [OMA.S_oeis_a038711.primorial, Finset.prod_range_succ, p0, p1, p2, p3, p4, p5, p6]
+    simp [OMA.S_oeis_a038711.primorial, prod_range_succ, p0, p1, p2, p3, p4, p5, p6]
   interval_cases n
   · have hw := offset_le_of_prime hm (w := 3) (by decide) (by rw [pr1]; norm_num)
     rw [p1]; omega

@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a079629_R2_H2_R1
 import Mathlib
+open List
 
 -- Put the upper bound first so the kernel only tests divisors up to √p.
 private theorem prime_iff {p : ℕ} :
@@ -28,18 +29,6 @@ theorem OMA.solution : OMA.R_oeis_a079629_R2_H2_R1.H1 := by
   have h := starts i
   rw [heq] at h
   specialize h hp hp₂
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  simp only [mem_cons, not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨1062977, by norm_num⟩
-  · exact ⟨1190489, by norm_num⟩
-  · exact ⟨1324949, by norm_num⟩
-  · exact ⟨1739867, by norm_num⟩
-  · exact ⟨2036339, by norm_num⟩
-  · exact ⟨2105417, by norm_num⟩
-  · exact ⟨2211257, by norm_num⟩
-  · exact ⟨2582609, by norm_num⟩
-  · exact ⟨2621369, by norm_num⟩
-  · exact ⟨2778911, by norm_num⟩
-  · exact ⟨3193469, by norm_num⟩
-  · exact ⟨3500687, by norm_num⟩
-  · exact ⟨3728861, by norm_num⟩
+  exacts [⟨1062977, by norm_num⟩, ⟨1190489, by norm_num⟩, ⟨1324949, by norm_num⟩, ⟨1739867, by norm_num⟩, ⟨2036339, by norm_num⟩, ⟨2105417, by norm_num⟩, ⟨2211257, by norm_num⟩, ⟨2582609, by norm_num⟩, ⟨2621369, by norm_num⟩, ⟨2778911, by norm_num⟩, ⟨3193469, by norm_num⟩, ⟨3500687, by norm_num⟩, ⟨3728861, by norm_num⟩]

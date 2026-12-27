@@ -34,13 +34,10 @@ theorem m301_thm :
       N ≠ 0 → Nonempty (ℍ[K,a,1,b * N] ≃ₐ[K] ℍ[K,a,1,b]) := by
   intro K _ _ a b u v _ N hN
   have hw : (u ^ 2 + u * v - a * v ^ 2) * N⁻¹ = 1 := mul_inv_cancel₀ hN
-  refine ⟨AlgEquiv.ofAlgHom (fwdBasis a b u v).liftHom (bwdBasis a b u v N⁻¹ hw).liftHom ?_ ?_⟩
-  · ext <;> simp [QuaternionAlgebra.Basis.liftHom, QuaternionAlgebra.Basis.lift, fwdBasis,
+  refine ⟨AlgEquiv.ofAlgHom (fwdBasis a b u v).liftHom (bwdBasis a b u v N⁻¹ hw).liftHom ?_ ?_⟩ <;> (
+    ext <;> simp [QuaternionAlgebra.Basis.liftHom, QuaternionAlgebra.Basis.lift, fwdBasis,
       bwdBasis] <;>
-      first | ring1 | linear_combination hw
-  · ext <;> simp [QuaternionAlgebra.Basis.liftHom, QuaternionAlgebra.Basis.lift, fwdBasis,
-      bwdBasis] <;>
-      first | ring1 | linear_combination hw
+      first | ring1 | linear_combination hw)
 
 end OMA.S_mo_301548
 

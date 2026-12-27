@@ -1,16 +1,19 @@
 import OMAReductions.R_oeis_a057368_R1_H3_R1_H2_R1_H1_R1_H2_R1
 import Mathlib
 
-private theorem hp_26553413 : Nat.Prime 26553413 := by norm_num
-private theorem hp_27133781 : Nat.Prime 27133781 := by norm_num
-private theorem hp_27384353 : Nat.Prime 27384353 := by norm_num
-private theorem hp_27804629 : Nat.Prime 27804629 := by norm_num
-private theorem hp_27888997 : Nat.Prime 27888997 := by norm_num
-private theorem hp_28058213 : Nat.Prime 28058213 := by norm_num
-private theorem hp_29084513 : Nat.Prime 29084513 := by norm_num
-private theorem hp_29344673 : Nat.Prime 29344673 := by norm_num
-private theorem hp_29604517 : Nat.Prime 29604517 := by norm_num
-private theorem hp_29691617 : Nat.Prime 29691617 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+private def hp_26553413 := ckd1 26553413
+private def hp_27133781 := ckd1 27133781
+private def hp_27384353 := ckd1 27384353
+private def hp_27804629 := ckd1 27804629
+private def hp_27888997 := ckd1 27888997
+private def hp_28058213 := ckd1 28058213
+private def hp_29084513 := ckd1 29084513
+private def hp_29344673 := ckd1 29344673
+private def hp_29604517 := ckd1 29604517
+private def hp_29691617 := ckd1 29691617
 
 theorem OMA.solution : OMA.R_oeis_a057368_R1_H3_R1_H2_R1_H1_R1_H2_R1.H1 := by
   intro n hn1 hn2 hp hm
@@ -22,35 +25,17 @@ theorem OMA.solution : OMA.R_oeis_a057368_R1_H3_R1_H2_R1_H1_R1_H2_R1.H1 := by
   clear_value k
   interval_cases k
   · exact ⟨2, by omega, by omega, hp_26553413⟩
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 6 norm_num at hp
   · exact ⟨10, by omega, by omega, hp_27133781⟩
   · norm_num at hp
   · norm_num at hp
   · exact ⟨8, by omega, by omega, hp_27384353⟩
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 4 norm_num at hp
   · exact ⟨10, by omega, by omega, hp_27804629⟩
   · exact ⟨6, by omega, by omega, hp_27888997⟩
   · norm_num at hp
   · exact ⟨2, by omega, by omega, hp_28058213⟩
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 11 norm_num at hp
   · exact ⟨8, by omega, by omega, hp_29084513⟩
   · norm_num at hp
   · norm_num at hp
