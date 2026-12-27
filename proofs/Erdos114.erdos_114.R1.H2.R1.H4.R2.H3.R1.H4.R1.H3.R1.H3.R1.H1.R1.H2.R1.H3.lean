@@ -1698,125 +1698,453 @@ namespace EHP.Certificates.PairedFirstDerivative
 
 
 
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 1000000000 in
 set_option maxRecDepth 24000 in
-private theorem valid7_0_0 : ∀ y : Fin 42, valid7 0 y.val 0 := by
-  decide +kernel
+private theorem checks0 :
+    (∀ y : Fin 42, valid7 0 y.val 0) ∧
+    (∀ y : Fin 42, valid7 2 y.val 0) ∧
+    (∀ y : Fin 42, valid7 4 y.val 0) ∧
+    (∀ y : Fin 42, valid7 6 y.val 0) ∧
+    (∀ y : Fin 42, valid7 8 y.val 0) ∧
+    (∀ y : Fin 42, valid7 10 y.val 0) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (68+j.val)) :=
+  ⟨by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel⟩
 
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 1000000000 in
 set_option maxRecDepth 24000 in
-private theorem valid7_0_1 : ∀ y : Fin 42, valid7 0 y.val 1 := by
-  decide +kernel
+private theorem checks1 :
+    (∀ y : Fin 42, valid7 0 y.val 1) ∧
+    (∀ y : Fin 42, valid7 2 y.val 1) ∧
+    (∀ y : Fin 42, valid7 4 y.val 1) ∧
+    (∀ y : Fin 42, valid7 6 y.val 1) ∧
+    (∀ y : Fin 42, valid7 8 y.val 1) ∧
+    (∀ y : Fin 42, valid7 10 y.val 1) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (72+j.val)) :=
+  ⟨by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel⟩
 
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 1000000000 in
 set_option maxRecDepth 24000 in
-private theorem valid7_1_0 : ∀ y : Fin 42, valid7 1 y.val 0 := by
-  decide +kernel
+private theorem checks2 :
+    (∀ y : Fin 42, valid7 1 y.val 0) ∧
+    (∀ y : Fin 42, valid7 3 y.val 0) ∧
+    (∀ y : Fin 42, valid7 5 y.val 0) ∧
+    (∀ y : Fin 42, valid7 7 y.val 0) ∧
+    (∀ y : Fin 42, valid7 9 y.val 0) ∧
+    (∀ y : Fin 42, valid7 11 y.val 0) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (76+j.val)) :=
+  ⟨by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel⟩
 
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 1000000000 in
 set_option maxRecDepth 24000 in
-private theorem valid7_1_1 : ∀ y : Fin 42, valid7 1 y.val 1 := by
-  decide +kernel
+private theorem checks3 :
+    (∀ y : Fin 42, valid7 1 y.val 1) ∧
+    (∀ y : Fin 42, valid7 3 y.val 1) ∧
+    (∀ y : Fin 42, valid7 5 y.val 1) ∧
+    (∀ y : Fin 42, valid7 7 y.val 1) ∧
+    (∀ y : Fin 42, valid7 9 y.val 1) ∧
+    (∀ y : Fin 42, valid7 11 y.val 1) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 16 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 17 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 18 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 19 (80+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (12+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (28+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (44+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (60+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 20 (76+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (8+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (24+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (40+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (56+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 21 (72+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (4+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (20+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (36+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (52+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 22 (68+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (0+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (16+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (32+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (48+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (64+j.val)) ∧
+    (∀ j : Fin 4, 10128  ≤  area7 23 (80+j.val)) :=
+  ⟨by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel,
+   by decide +kernel⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_2_0 : ∀ y : Fin 42, valid7 2 y.val 0 := by
-  decide +kernel
+private theorem valid7_0_0 : ∀ y : Fin 42, valid7 0 y.val 0 := checks0.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_2_1 : ∀ y : Fin 42, valid7 2 y.val 1 := by
-  decide +kernel
+private theorem valid7_0_1 : ∀ y : Fin 42, valid7 0 y.val 1 := checks1.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_3_0 : ∀ y : Fin 42, valid7 3 y.val 0 := by
-  decide +kernel
+private theorem valid7_1_0 : ∀ y : Fin 42, valid7 1 y.val 0 := checks2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_3_1 : ∀ y : Fin 42, valid7 3 y.val 1 := by
-  decide +kernel
+private theorem valid7_1_1 : ∀ y : Fin 42, valid7 1 y.val 1 := checks3.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_4_0 : ∀ y : Fin 42, valid7 4 y.val 0 := by
-  decide +kernel
+private theorem valid7_2_0 : ∀ y : Fin 42, valid7 2 y.val 0 := checks0.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_4_1 : ∀ y : Fin 42, valid7 4 y.val 1 := by
-  decide +kernel
+private theorem valid7_2_1 : ∀ y : Fin 42, valid7 2 y.val 1 := checks1.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_5_0 : ∀ y : Fin 42, valid7 5 y.val 0 := by
-  decide +kernel
+private theorem valid7_3_0 : ∀ y : Fin 42, valid7 3 y.val 0 := checks2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_5_1 : ∀ y : Fin 42, valid7 5 y.val 1 := by
-  decide +kernel
+private theorem valid7_3_1 : ∀ y : Fin 42, valid7 3 y.val 1 := checks3.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_6_0 : ∀ y : Fin 42, valid7 6 y.val 0 := by
-  decide +kernel
+private theorem valid7_4_0 : ∀ y : Fin 42, valid7 4 y.val 0 := checks0.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_6_1 : ∀ y : Fin 42, valid7 6 y.val 1 := by
-  decide +kernel
+private theorem valid7_4_1 : ∀ y : Fin 42, valid7 4 y.val 1 := checks1.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_7_0 : ∀ y : Fin 42, valid7 7 y.val 0 := by
-  decide +kernel
+private theorem valid7_5_0 : ∀ y : Fin 42, valid7 5 y.val 0 := checks2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_7_1 : ∀ y : Fin 42, valid7 7 y.val 1 := by
-  decide +kernel
+private theorem valid7_5_1 : ∀ y : Fin 42, valid7 5 y.val 1 := checks3.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_8_0 : ∀ y : Fin 42, valid7 8 y.val 0 := by
-  decide +kernel
+private theorem valid7_6_0 : ∀ y : Fin 42, valid7 6 y.val 0 := checks0.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_8_1 : ∀ y : Fin 42, valid7 8 y.val 1 := by
-  decide +kernel
+private theorem valid7_6_1 : ∀ y : Fin 42, valid7 6 y.val 1 := checks1.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_9_0 : ∀ y : Fin 42, valid7 9 y.val 0 := by
-  decide +kernel
+private theorem valid7_7_0 : ∀ y : Fin 42, valid7 7 y.val 0 := checks2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_9_1 : ∀ y : Fin 42, valid7 9 y.val 1 := by
-  decide +kernel
+private theorem valid7_7_1 : ∀ y : Fin 42, valid7 7 y.val 1 := checks3.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_10_0 : ∀ y : Fin 42, valid7 10 y.val 0 := by
-  decide +kernel
+private theorem valid7_8_0 : ∀ y : Fin 42, valid7 8 y.val 0 := checks0.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_10_1 : ∀ y : Fin 42, valid7 10 y.val 1 := by
-  decide +kernel
+private theorem valid7_8_1 : ∀ y : Fin 42, valid7 8 y.val 1 := checks1.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_11_0 : ∀ y : Fin 42, valid7 11 y.val 0 := by
-  decide +kernel
+private theorem valid7_9_0 : ∀ y : Fin 42, valid7 9 y.val 0 := checks2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem valid7_11_1 : ∀ y : Fin 42, valid7 11 y.val 1 := by
-  decide +kernel
+private theorem valid7_9_1 : ∀ y : Fin 42, valid7 9 y.val 1 := checks3.2.2.2.2.1
+
+private theorem valid7_10_0 : ∀ y : Fin 42, valid7 10 y.val 0 := checks0.2.2.2.2.2.1
+
+private theorem valid7_10_1 : ∀ y : Fin 42, valid7 10 y.val 1 := checks1.2.2.2.2.2.1
+
+private theorem valid7_11_0 : ∀ y : Fin 42, valid7 11 y.val 0 := checks2.2.2.2.2.2.1
+
+private theorem valid7_11_1 : ∀ y : Fin 42, valid7 11 y.val 1 := checks3.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -1857,89 +2185,47 @@ namespace EHP.Certificates.PairedFirstDerivative
 
 
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from0 : ∀ j : Fin 4, 10128  ≤  area7 16 (0+j.val) := by decide +kernel
+private theorem area7_16_from0 : ∀ j : Fin 4, 10128  ≤  area7 16 (0+j.val) := checks0.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from4 : ∀ j : Fin 4, 10128  ≤  area7 16 (4+j.val) := by decide +kernel
+private theorem area7_16_from4 : ∀ j : Fin 4, 10128  ≤  area7 16 (4+j.val) := checks1.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from8 : ∀ j : Fin 4, 10128  ≤  area7 16 (8+j.val) := by decide +kernel
+private theorem area7_16_from8 : ∀ j : Fin 4, 10128  ≤  area7 16 (8+j.val) := checks2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from12 : ∀ j : Fin 4, 10128  ≤  area7 16 (12+j.val) := by decide +kernel
+private theorem area7_16_from12 : ∀ j : Fin 4, 10128  ≤  area7 16 (12+j.val) := checks3.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from16 : ∀ j : Fin 4, 10128  ≤  area7 16 (16+j.val) := by decide +kernel
+private theorem area7_16_from16 : ∀ j : Fin 4, 10128  ≤  area7 16 (16+j.val) := checks0.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from20 : ∀ j : Fin 4, 10128  ≤  area7 16 (20+j.val) := by decide +kernel
+private theorem area7_16_from20 : ∀ j : Fin 4, 10128  ≤  area7 16 (20+j.val) := checks1.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from24 : ∀ j : Fin 4, 10128  ≤  area7 16 (24+j.val) := by decide +kernel
+private theorem area7_16_from24 : ∀ j : Fin 4, 10128  ≤  area7 16 (24+j.val) := checks2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from28 : ∀ j : Fin 4, 10128  ≤  area7 16 (28+j.val) := by decide +kernel
+private theorem area7_16_from28 : ∀ j : Fin 4, 10128  ≤  area7 16 (28+j.val) := checks3.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from32 : ∀ j : Fin 4, 10128  ≤  area7 16 (32+j.val) := by decide +kernel
+private theorem area7_16_from32 : ∀ j : Fin 4, 10128  ≤  area7 16 (32+j.val) := checks0.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from36 : ∀ j : Fin 4, 10128  ≤  area7 16 (36+j.val) := by decide +kernel
+private theorem area7_16_from36 : ∀ j : Fin 4, 10128  ≤  area7 16 (36+j.val) := checks1.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from40 : ∀ j : Fin 4, 10128  ≤  area7 16 (40+j.val) := by decide +kernel
+private theorem area7_16_from40 : ∀ j : Fin 4, 10128  ≤  area7 16 (40+j.val) := checks2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from44 : ∀ j : Fin 4, 10128  ≤  area7 16 (44+j.val) := by decide +kernel
+private theorem area7_16_from44 : ∀ j : Fin 4, 10128  ≤  area7 16 (44+j.val) := checks3.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from48 : ∀ j : Fin 4, 10128  ≤  area7 16 (48+j.val) := by decide +kernel
+private theorem area7_16_from48 : ∀ j : Fin 4, 10128  ≤  area7 16 (48+j.val) := checks0.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from52 : ∀ j : Fin 4, 10128  ≤  area7 16 (52+j.val) := by decide +kernel
+private theorem area7_16_from52 : ∀ j : Fin 4, 10128  ≤  area7 16 (52+j.val) := checks1.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from56 : ∀ j : Fin 4, 10128  ≤  area7 16 (56+j.val) := by decide +kernel
+private theorem area7_16_from56 : ∀ j : Fin 4, 10128  ≤  area7 16 (56+j.val) := checks2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from60 : ∀ j : Fin 4, 10128  ≤  area7 16 (60+j.val) := by decide +kernel
+private theorem area7_16_from60 : ∀ j : Fin 4, 10128  ≤  area7 16 (60+j.val) := checks3.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from64 : ∀ j : Fin 4, 10128  ≤  area7 16 (64+j.val) := by decide +kernel
+private theorem area7_16_from64 : ∀ j : Fin 4, 10128  ≤  area7 16 (64+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from68 : ∀ j : Fin 4, 10128  ≤  area7 16 (68+j.val) := by decide +kernel
+private theorem area7_16_from68 : ∀ j : Fin 4, 10128  ≤  area7 16 (68+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from72 : ∀ j : Fin 4, 10128  ≤  area7 16 (72+j.val) := by decide +kernel
+private theorem area7_16_from72 : ∀ j : Fin 4, 10128  ≤  area7 16 (72+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from76 : ∀ j : Fin 4, 10128  ≤  area7 16 (76+j.val) := by decide +kernel
+private theorem area7_16_from76 : ∀ j : Fin 4, 10128  ≤  area7 16 (76+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_16_from80 : ∀ j : Fin 4, 10128  ≤  area7 16 (80+j.val) := by decide +kernel
+private theorem area7_16_from80 : ∀ j : Fin 4, 10128  ≤  area7 16 (80+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2031,89 +2317,47 @@ theorem phase7_16 : ∀ k : Fin 84, 10128  ≤  area7 16 k.val := by
   · exact area7_16_from80 ⟨2, by decide⟩
   · exact area7_16_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from0 : ∀ j : Fin 4, 10128  ≤  area7 17 (0+j.val) := by decide +kernel
+private theorem area7_17_from0 : ∀ j : Fin 4, 10128  ≤  area7 17 (0+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from4 : ∀ j : Fin 4, 10128  ≤  area7 17 (4+j.val) := by decide +kernel
+private theorem area7_17_from4 : ∀ j : Fin 4, 10128  ≤  area7 17 (4+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from8 : ∀ j : Fin 4, 10128  ≤  area7 17 (8+j.val) := by decide +kernel
+private theorem area7_17_from8 : ∀ j : Fin 4, 10128  ≤  area7 17 (8+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from12 : ∀ j : Fin 4, 10128  ≤  area7 17 (12+j.val) := by decide +kernel
+private theorem area7_17_from12 : ∀ j : Fin 4, 10128  ≤  area7 17 (12+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from16 : ∀ j : Fin 4, 10128  ≤  area7 17 (16+j.val) := by decide +kernel
+private theorem area7_17_from16 : ∀ j : Fin 4, 10128  ≤  area7 17 (16+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from20 : ∀ j : Fin 4, 10128  ≤  area7 17 (20+j.val) := by decide +kernel
+private theorem area7_17_from20 : ∀ j : Fin 4, 10128  ≤  area7 17 (20+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from24 : ∀ j : Fin 4, 10128  ≤  area7 17 (24+j.val) := by decide +kernel
+private theorem area7_17_from24 : ∀ j : Fin 4, 10128  ≤  area7 17 (24+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from28 : ∀ j : Fin 4, 10128  ≤  area7 17 (28+j.val) := by decide +kernel
+private theorem area7_17_from28 : ∀ j : Fin 4, 10128  ≤  area7 17 (28+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from32 : ∀ j : Fin 4, 10128  ≤  area7 17 (32+j.val) := by decide +kernel
+private theorem area7_17_from32 : ∀ j : Fin 4, 10128  ≤  area7 17 (32+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from36 : ∀ j : Fin 4, 10128  ≤  area7 17 (36+j.val) := by decide +kernel
+private theorem area7_17_from36 : ∀ j : Fin 4, 10128  ≤  area7 17 (36+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from40 : ∀ j : Fin 4, 10128  ≤  area7 17 (40+j.val) := by decide +kernel
+private theorem area7_17_from40 : ∀ j : Fin 4, 10128  ≤  area7 17 (40+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from44 : ∀ j : Fin 4, 10128  ≤  area7 17 (44+j.val) := by decide +kernel
+private theorem area7_17_from44 : ∀ j : Fin 4, 10128  ≤  area7 17 (44+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from48 : ∀ j : Fin 4, 10128  ≤  area7 17 (48+j.val) := by decide +kernel
+private theorem area7_17_from48 : ∀ j : Fin 4, 10128  ≤  area7 17 (48+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from52 : ∀ j : Fin 4, 10128  ≤  area7 17 (52+j.val) := by decide +kernel
+private theorem area7_17_from52 : ∀ j : Fin 4, 10128  ≤  area7 17 (52+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from56 : ∀ j : Fin 4, 10128  ≤  area7 17 (56+j.val) := by decide +kernel
+private theorem area7_17_from56 : ∀ j : Fin 4, 10128  ≤  area7 17 (56+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from60 : ∀ j : Fin 4, 10128  ≤  area7 17 (60+j.val) := by decide +kernel
+private theorem area7_17_from60 : ∀ j : Fin 4, 10128  ≤  area7 17 (60+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from64 : ∀ j : Fin 4, 10128  ≤  area7 17 (64+j.val) := by decide +kernel
+private theorem area7_17_from64 : ∀ j : Fin 4, 10128  ≤  area7 17 (64+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from68 : ∀ j : Fin 4, 10128  ≤  area7 17 (68+j.val) := by decide +kernel
+private theorem area7_17_from68 : ∀ j : Fin 4, 10128  ≤  area7 17 (68+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from72 : ∀ j : Fin 4, 10128  ≤  area7 17 (72+j.val) := by decide +kernel
+private theorem area7_17_from72 : ∀ j : Fin 4, 10128  ≤  area7 17 (72+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from76 : ∀ j : Fin 4, 10128  ≤  area7 17 (76+j.val) := by decide +kernel
+private theorem area7_17_from76 : ∀ j : Fin 4, 10128  ≤  area7 17 (76+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_17_from80 : ∀ j : Fin 4, 10128  ≤  area7 17 (80+j.val) := by decide +kernel
+private theorem area7_17_from80 : ∀ j : Fin 4, 10128  ≤  area7 17 (80+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2205,89 +2449,47 @@ theorem phase7_17 : ∀ k : Fin 84, 10128  ≤  area7 17 k.val := by
   · exact area7_17_from80 ⟨2, by decide⟩
   · exact area7_17_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from0 : ∀ j : Fin 4, 10128  ≤  area7 18 (0+j.val) := by decide +kernel
+private theorem area7_18_from0 : ∀ j : Fin 4, 10128  ≤  area7 18 (0+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from4 : ∀ j : Fin 4, 10128  ≤  area7 18 (4+j.val) := by decide +kernel
+private theorem area7_18_from4 : ∀ j : Fin 4, 10128  ≤  area7 18 (4+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from8 : ∀ j : Fin 4, 10128  ≤  area7 18 (8+j.val) := by decide +kernel
+private theorem area7_18_from8 : ∀ j : Fin 4, 10128  ≤  area7 18 (8+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from12 : ∀ j : Fin 4, 10128  ≤  area7 18 (12+j.val) := by decide +kernel
+private theorem area7_18_from12 : ∀ j : Fin 4, 10128  ≤  area7 18 (12+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from16 : ∀ j : Fin 4, 10128  ≤  area7 18 (16+j.val) := by decide +kernel
+private theorem area7_18_from16 : ∀ j : Fin 4, 10128  ≤  area7 18 (16+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from20 : ∀ j : Fin 4, 10128  ≤  area7 18 (20+j.val) := by decide +kernel
+private theorem area7_18_from20 : ∀ j : Fin 4, 10128  ≤  area7 18 (20+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from24 : ∀ j : Fin 4, 10128  ≤  area7 18 (24+j.val) := by decide +kernel
+private theorem area7_18_from24 : ∀ j : Fin 4, 10128  ≤  area7 18 (24+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from28 : ∀ j : Fin 4, 10128  ≤  area7 18 (28+j.val) := by decide +kernel
+private theorem area7_18_from28 : ∀ j : Fin 4, 10128  ≤  area7 18 (28+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from32 : ∀ j : Fin 4, 10128  ≤  area7 18 (32+j.val) := by decide +kernel
+private theorem area7_18_from32 : ∀ j : Fin 4, 10128  ≤  area7 18 (32+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from36 : ∀ j : Fin 4, 10128  ≤  area7 18 (36+j.val) := by decide +kernel
+private theorem area7_18_from36 : ∀ j : Fin 4, 10128  ≤  area7 18 (36+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from40 : ∀ j : Fin 4, 10128  ≤  area7 18 (40+j.val) := by decide +kernel
+private theorem area7_18_from40 : ∀ j : Fin 4, 10128  ≤  area7 18 (40+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from44 : ∀ j : Fin 4, 10128  ≤  area7 18 (44+j.val) := by decide +kernel
+private theorem area7_18_from44 : ∀ j : Fin 4, 10128  ≤  area7 18 (44+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from48 : ∀ j : Fin 4, 10128  ≤  area7 18 (48+j.val) := by decide +kernel
+private theorem area7_18_from48 : ∀ j : Fin 4, 10128  ≤  area7 18 (48+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from52 : ∀ j : Fin 4, 10128  ≤  area7 18 (52+j.val) := by decide +kernel
+private theorem area7_18_from52 : ∀ j : Fin 4, 10128  ≤  area7 18 (52+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from56 : ∀ j : Fin 4, 10128  ≤  area7 18 (56+j.val) := by decide +kernel
+private theorem area7_18_from56 : ∀ j : Fin 4, 10128  ≤  area7 18 (56+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from60 : ∀ j : Fin 4, 10128  ≤  area7 18 (60+j.val) := by decide +kernel
+private theorem area7_18_from60 : ∀ j : Fin 4, 10128  ≤  area7 18 (60+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from64 : ∀ j : Fin 4, 10128  ≤  area7 18 (64+j.val) := by decide +kernel
+private theorem area7_18_from64 : ∀ j : Fin 4, 10128  ≤  area7 18 (64+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from68 : ∀ j : Fin 4, 10128  ≤  area7 18 (68+j.val) := by decide +kernel
+private theorem area7_18_from68 : ∀ j : Fin 4, 10128  ≤  area7 18 (68+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from72 : ∀ j : Fin 4, 10128  ≤  area7 18 (72+j.val) := by decide +kernel
+private theorem area7_18_from72 : ∀ j : Fin 4, 10128  ≤  area7 18 (72+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from76 : ∀ j : Fin 4, 10128  ≤  area7 18 (76+j.val) := by decide +kernel
+private theorem area7_18_from76 : ∀ j : Fin 4, 10128  ≤  area7 18 (76+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_18_from80 : ∀ j : Fin 4, 10128  ≤  area7 18 (80+j.val) := by decide +kernel
+private theorem area7_18_from80 : ∀ j : Fin 4, 10128  ≤  area7 18 (80+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2379,89 +2581,47 @@ theorem phase7_18 : ∀ k : Fin 84, 10128  ≤  area7 18 k.val := by
   · exact area7_18_from80 ⟨2, by decide⟩
   · exact area7_18_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from0 : ∀ j : Fin 4, 10128  ≤  area7 19 (0+j.val) := by decide +kernel
+private theorem area7_19_from0 : ∀ j : Fin 4, 10128  ≤  area7 19 (0+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from4 : ∀ j : Fin 4, 10128  ≤  area7 19 (4+j.val) := by decide +kernel
+private theorem area7_19_from4 : ∀ j : Fin 4, 10128  ≤  area7 19 (4+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from8 : ∀ j : Fin 4, 10128  ≤  area7 19 (8+j.val) := by decide +kernel
+private theorem area7_19_from8 : ∀ j : Fin 4, 10128  ≤  area7 19 (8+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from12 : ∀ j : Fin 4, 10128  ≤  area7 19 (12+j.val) := by decide +kernel
+private theorem area7_19_from12 : ∀ j : Fin 4, 10128  ≤  area7 19 (12+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from16 : ∀ j : Fin 4, 10128  ≤  area7 19 (16+j.val) := by decide +kernel
+private theorem area7_19_from16 : ∀ j : Fin 4, 10128  ≤  area7 19 (16+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from20 : ∀ j : Fin 4, 10128  ≤  area7 19 (20+j.val) := by decide +kernel
+private theorem area7_19_from20 : ∀ j : Fin 4, 10128  ≤  area7 19 (20+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from24 : ∀ j : Fin 4, 10128  ≤  area7 19 (24+j.val) := by decide +kernel
+private theorem area7_19_from24 : ∀ j : Fin 4, 10128  ≤  area7 19 (24+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from28 : ∀ j : Fin 4, 10128  ≤  area7 19 (28+j.val) := by decide +kernel
+private theorem area7_19_from28 : ∀ j : Fin 4, 10128  ≤  area7 19 (28+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from32 : ∀ j : Fin 4, 10128  ≤  area7 19 (32+j.val) := by decide +kernel
+private theorem area7_19_from32 : ∀ j : Fin 4, 10128  ≤  area7 19 (32+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from36 : ∀ j : Fin 4, 10128  ≤  area7 19 (36+j.val) := by decide +kernel
+private theorem area7_19_from36 : ∀ j : Fin 4, 10128  ≤  area7 19 (36+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from40 : ∀ j : Fin 4, 10128  ≤  area7 19 (40+j.val) := by decide +kernel
+private theorem area7_19_from40 : ∀ j : Fin 4, 10128  ≤  area7 19 (40+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from44 : ∀ j : Fin 4, 10128  ≤  area7 19 (44+j.val) := by decide +kernel
+private theorem area7_19_from44 : ∀ j : Fin 4, 10128  ≤  area7 19 (44+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from48 : ∀ j : Fin 4, 10128  ≤  area7 19 (48+j.val) := by decide +kernel
+private theorem area7_19_from48 : ∀ j : Fin 4, 10128  ≤  area7 19 (48+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from52 : ∀ j : Fin 4, 10128  ≤  area7 19 (52+j.val) := by decide +kernel
+private theorem area7_19_from52 : ∀ j : Fin 4, 10128  ≤  area7 19 (52+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from56 : ∀ j : Fin 4, 10128  ≤  area7 19 (56+j.val) := by decide +kernel
+private theorem area7_19_from56 : ∀ j : Fin 4, 10128  ≤  area7 19 (56+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from60 : ∀ j : Fin 4, 10128  ≤  area7 19 (60+j.val) := by decide +kernel
+private theorem area7_19_from60 : ∀ j : Fin 4, 10128  ≤  area7 19 (60+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from64 : ∀ j : Fin 4, 10128  ≤  area7 19 (64+j.val) := by decide +kernel
+private theorem area7_19_from64 : ∀ j : Fin 4, 10128  ≤  area7 19 (64+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from68 : ∀ j : Fin 4, 10128  ≤  area7 19 (68+j.val) := by decide +kernel
+private theorem area7_19_from68 : ∀ j : Fin 4, 10128  ≤  area7 19 (68+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from72 : ∀ j : Fin 4, 10128  ≤  area7 19 (72+j.val) := by decide +kernel
+private theorem area7_19_from72 : ∀ j : Fin 4, 10128  ≤  area7 19 (72+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from76 : ∀ j : Fin 4, 10128  ≤  area7 19 (76+j.val) := by decide +kernel
+private theorem area7_19_from76 : ∀ j : Fin 4, 10128  ≤  area7 19 (76+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_19_from80 : ∀ j : Fin 4, 10128  ≤  area7 19 (80+j.val) := by decide +kernel
+private theorem area7_19_from80 : ∀ j : Fin 4, 10128  ≤  area7 19 (80+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2560,89 +2720,47 @@ namespace EHP.Certificates.PairedFirstDerivative
 
 
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from0 : ∀ j : Fin 4, 10128  ≤  area7 20 (0+j.val) := by decide +kernel
+private theorem area7_20_from0 : ∀ j : Fin 4, 10128  ≤  area7 20 (0+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from4 : ∀ j : Fin 4, 10128  ≤  area7 20 (4+j.val) := by decide +kernel
+private theorem area7_20_from4 : ∀ j : Fin 4, 10128  ≤  area7 20 (4+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from8 : ∀ j : Fin 4, 10128  ≤  area7 20 (8+j.val) := by decide +kernel
+private theorem area7_20_from8 : ∀ j : Fin 4, 10128  ≤  area7 20 (8+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from12 : ∀ j : Fin 4, 10128  ≤  area7 20 (12+j.val) := by decide +kernel
+private theorem area7_20_from12 : ∀ j : Fin 4, 10128  ≤  area7 20 (12+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from16 : ∀ j : Fin 4, 10128  ≤  area7 20 (16+j.val) := by decide +kernel
+private theorem area7_20_from16 : ∀ j : Fin 4, 10128  ≤  area7 20 (16+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from20 : ∀ j : Fin 4, 10128  ≤  area7 20 (20+j.val) := by decide +kernel
+private theorem area7_20_from20 : ∀ j : Fin 4, 10128  ≤  area7 20 (20+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from24 : ∀ j : Fin 4, 10128  ≤  area7 20 (24+j.val) := by decide +kernel
+private theorem area7_20_from24 : ∀ j : Fin 4, 10128  ≤  area7 20 (24+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from28 : ∀ j : Fin 4, 10128  ≤  area7 20 (28+j.val) := by decide +kernel
+private theorem area7_20_from28 : ∀ j : Fin 4, 10128  ≤  area7 20 (28+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from32 : ∀ j : Fin 4, 10128  ≤  area7 20 (32+j.val) := by decide +kernel
+private theorem area7_20_from32 : ∀ j : Fin 4, 10128  ≤  area7 20 (32+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from36 : ∀ j : Fin 4, 10128  ≤  area7 20 (36+j.val) := by decide +kernel
+private theorem area7_20_from36 : ∀ j : Fin 4, 10128  ≤  area7 20 (36+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from40 : ∀ j : Fin 4, 10128  ≤  area7 20 (40+j.val) := by decide +kernel
+private theorem area7_20_from40 : ∀ j : Fin 4, 10128  ≤  area7 20 (40+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from44 : ∀ j : Fin 4, 10128  ≤  area7 20 (44+j.val) := by decide +kernel
+private theorem area7_20_from44 : ∀ j : Fin 4, 10128  ≤  area7 20 (44+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from48 : ∀ j : Fin 4, 10128  ≤  area7 20 (48+j.val) := by decide +kernel
+private theorem area7_20_from48 : ∀ j : Fin 4, 10128  ≤  area7 20 (48+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from52 : ∀ j : Fin 4, 10128  ≤  area7 20 (52+j.val) := by decide +kernel
+private theorem area7_20_from52 : ∀ j : Fin 4, 10128  ≤  area7 20 (52+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from56 : ∀ j : Fin 4, 10128  ≤  area7 20 (56+j.val) := by decide +kernel
+private theorem area7_20_from56 : ∀ j : Fin 4, 10128  ≤  area7 20 (56+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from60 : ∀ j : Fin 4, 10128  ≤  area7 20 (60+j.val) := by decide +kernel
+private theorem area7_20_from60 : ∀ j : Fin 4, 10128  ≤  area7 20 (60+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from64 : ∀ j : Fin 4, 10128  ≤  area7 20 (64+j.val) := by decide +kernel
+private theorem area7_20_from64 : ∀ j : Fin 4, 10128  ≤  area7 20 (64+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from68 : ∀ j : Fin 4, 10128  ≤  area7 20 (68+j.val) := by decide +kernel
+private theorem area7_20_from68 : ∀ j : Fin 4, 10128  ≤  area7 20 (68+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from72 : ∀ j : Fin 4, 10128  ≤  area7 20 (72+j.val) := by decide +kernel
+private theorem area7_20_from72 : ∀ j : Fin 4, 10128  ≤  area7 20 (72+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from76 : ∀ j : Fin 4, 10128  ≤  area7 20 (76+j.val) := by decide +kernel
+private theorem area7_20_from76 : ∀ j : Fin 4, 10128  ≤  area7 20 (76+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_20_from80 : ∀ j : Fin 4, 10128  ≤  area7 20 (80+j.val) := by decide +kernel
+private theorem area7_20_from80 : ∀ j : Fin 4, 10128  ≤  area7 20 (80+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2734,89 +2852,47 @@ theorem phase7_20 : ∀ k : Fin 84, 10128  ≤  area7 20 k.val := by
   · exact area7_20_from80 ⟨2, by decide⟩
   · exact area7_20_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from0 : ∀ j : Fin 4, 10128  ≤  area7 21 (0+j.val) := by decide +kernel
+private theorem area7_21_from0 : ∀ j : Fin 4, 10128  ≤  area7 21 (0+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from4 : ∀ j : Fin 4, 10128  ≤  area7 21 (4+j.val) := by decide +kernel
+private theorem area7_21_from4 : ∀ j : Fin 4, 10128  ≤  area7 21 (4+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from8 : ∀ j : Fin 4, 10128  ≤  area7 21 (8+j.val) := by decide +kernel
+private theorem area7_21_from8 : ∀ j : Fin 4, 10128  ≤  area7 21 (8+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from12 : ∀ j : Fin 4, 10128  ≤  area7 21 (12+j.val) := by decide +kernel
+private theorem area7_21_from12 : ∀ j : Fin 4, 10128  ≤  area7 21 (12+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from16 : ∀ j : Fin 4, 10128  ≤  area7 21 (16+j.val) := by decide +kernel
+private theorem area7_21_from16 : ∀ j : Fin 4, 10128  ≤  area7 21 (16+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from20 : ∀ j : Fin 4, 10128  ≤  area7 21 (20+j.val) := by decide +kernel
+private theorem area7_21_from20 : ∀ j : Fin 4, 10128  ≤  area7 21 (20+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from24 : ∀ j : Fin 4, 10128  ≤  area7 21 (24+j.val) := by decide +kernel
+private theorem area7_21_from24 : ∀ j : Fin 4, 10128  ≤  area7 21 (24+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from28 : ∀ j : Fin 4, 10128  ≤  area7 21 (28+j.val) := by decide +kernel
+private theorem area7_21_from28 : ∀ j : Fin 4, 10128  ≤  area7 21 (28+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from32 : ∀ j : Fin 4, 10128  ≤  area7 21 (32+j.val) := by decide +kernel
+private theorem area7_21_from32 : ∀ j : Fin 4, 10128  ≤  area7 21 (32+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from36 : ∀ j : Fin 4, 10128  ≤  area7 21 (36+j.val) := by decide +kernel
+private theorem area7_21_from36 : ∀ j : Fin 4, 10128  ≤  area7 21 (36+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from40 : ∀ j : Fin 4, 10128  ≤  area7 21 (40+j.val) := by decide +kernel
+private theorem area7_21_from40 : ∀ j : Fin 4, 10128  ≤  area7 21 (40+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from44 : ∀ j : Fin 4, 10128  ≤  area7 21 (44+j.val) := by decide +kernel
+private theorem area7_21_from44 : ∀ j : Fin 4, 10128  ≤  area7 21 (44+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from48 : ∀ j : Fin 4, 10128  ≤  area7 21 (48+j.val) := by decide +kernel
+private theorem area7_21_from48 : ∀ j : Fin 4, 10128  ≤  area7 21 (48+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from52 : ∀ j : Fin 4, 10128  ≤  area7 21 (52+j.val) := by decide +kernel
+private theorem area7_21_from52 : ∀ j : Fin 4, 10128  ≤  area7 21 (52+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from56 : ∀ j : Fin 4, 10128  ≤  area7 21 (56+j.val) := by decide +kernel
+private theorem area7_21_from56 : ∀ j : Fin 4, 10128  ≤  area7 21 (56+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from60 : ∀ j : Fin 4, 10128  ≤  area7 21 (60+j.val) := by decide +kernel
+private theorem area7_21_from60 : ∀ j : Fin 4, 10128  ≤  area7 21 (60+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from64 : ∀ j : Fin 4, 10128  ≤  area7 21 (64+j.val) := by decide +kernel
+private theorem area7_21_from64 : ∀ j : Fin 4, 10128  ≤  area7 21 (64+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from68 : ∀ j : Fin 4, 10128  ≤  area7 21 (68+j.val) := by decide +kernel
+private theorem area7_21_from68 : ∀ j : Fin 4, 10128  ≤  area7 21 (68+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from72 : ∀ j : Fin 4, 10128  ≤  area7 21 (72+j.val) := by decide +kernel
+private theorem area7_21_from72 : ∀ j : Fin 4, 10128  ≤  area7 21 (72+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from76 : ∀ j : Fin 4, 10128  ≤  area7 21 (76+j.val) := by decide +kernel
+private theorem area7_21_from76 : ∀ j : Fin 4, 10128  ≤  area7 21 (76+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_21_from80 : ∀ j : Fin 4, 10128  ≤  area7 21 (80+j.val) := by decide +kernel
+private theorem area7_21_from80 : ∀ j : Fin 4, 10128  ≤  area7 21 (80+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -2908,89 +2984,47 @@ theorem phase7_21 : ∀ k : Fin 84, 10128  ≤  area7 21 k.val := by
   · exact area7_21_from80 ⟨2, by decide⟩
   · exact area7_21_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from0 : ∀ j : Fin 4, 10128  ≤  area7 22 (0+j.val) := by decide +kernel
+private theorem area7_22_from0 : ∀ j : Fin 4, 10128  ≤  area7 22 (0+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from4 : ∀ j : Fin 4, 10128  ≤  area7 22 (4+j.val) := by decide +kernel
+private theorem area7_22_from4 : ∀ j : Fin 4, 10128  ≤  area7 22 (4+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from8 : ∀ j : Fin 4, 10128  ≤  area7 22 (8+j.val) := by decide +kernel
+private theorem area7_22_from8 : ∀ j : Fin 4, 10128  ≤  area7 22 (8+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from12 : ∀ j : Fin 4, 10128  ≤  area7 22 (12+j.val) := by decide +kernel
+private theorem area7_22_from12 : ∀ j : Fin 4, 10128  ≤  area7 22 (12+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from16 : ∀ j : Fin 4, 10128  ≤  area7 22 (16+j.val) := by decide +kernel
+private theorem area7_22_from16 : ∀ j : Fin 4, 10128  ≤  area7 22 (16+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from20 : ∀ j : Fin 4, 10128  ≤  area7 22 (20+j.val) := by decide +kernel
+private theorem area7_22_from20 : ∀ j : Fin 4, 10128  ≤  area7 22 (20+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from24 : ∀ j : Fin 4, 10128  ≤  area7 22 (24+j.val) := by decide +kernel
+private theorem area7_22_from24 : ∀ j : Fin 4, 10128  ≤  area7 22 (24+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from28 : ∀ j : Fin 4, 10128  ≤  area7 22 (28+j.val) := by decide +kernel
+private theorem area7_22_from28 : ∀ j : Fin 4, 10128  ≤  area7 22 (28+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from32 : ∀ j : Fin 4, 10128  ≤  area7 22 (32+j.val) := by decide +kernel
+private theorem area7_22_from32 : ∀ j : Fin 4, 10128  ≤  area7 22 (32+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from36 : ∀ j : Fin 4, 10128  ≤  area7 22 (36+j.val) := by decide +kernel
+private theorem area7_22_from36 : ∀ j : Fin 4, 10128  ≤  area7 22 (36+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from40 : ∀ j : Fin 4, 10128  ≤  area7 22 (40+j.val) := by decide +kernel
+private theorem area7_22_from40 : ∀ j : Fin 4, 10128  ≤  area7 22 (40+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from44 : ∀ j : Fin 4, 10128  ≤  area7 22 (44+j.val) := by decide +kernel
+private theorem area7_22_from44 : ∀ j : Fin 4, 10128  ≤  area7 22 (44+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from48 : ∀ j : Fin 4, 10128  ≤  area7 22 (48+j.val) := by decide +kernel
+private theorem area7_22_from48 : ∀ j : Fin 4, 10128  ≤  area7 22 (48+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from52 : ∀ j : Fin 4, 10128  ≤  area7 22 (52+j.val) := by decide +kernel
+private theorem area7_22_from52 : ∀ j : Fin 4, 10128  ≤  area7 22 (52+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from56 : ∀ j : Fin 4, 10128  ≤  area7 22 (56+j.val) := by decide +kernel
+private theorem area7_22_from56 : ∀ j : Fin 4, 10128  ≤  area7 22 (56+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from60 : ∀ j : Fin 4, 10128  ≤  area7 22 (60+j.val) := by decide +kernel
+private theorem area7_22_from60 : ∀ j : Fin 4, 10128  ≤  area7 22 (60+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from64 : ∀ j : Fin 4, 10128  ≤  area7 22 (64+j.val) := by decide +kernel
+private theorem area7_22_from64 : ∀ j : Fin 4, 10128  ≤  area7 22 (64+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from68 : ∀ j : Fin 4, 10128  ≤  area7 22 (68+j.val) := by decide +kernel
+private theorem area7_22_from68 : ∀ j : Fin 4, 10128  ≤  area7 22 (68+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from72 : ∀ j : Fin 4, 10128  ≤  area7 22 (72+j.val) := by decide +kernel
+private theorem area7_22_from72 : ∀ j : Fin 4, 10128  ≤  area7 22 (72+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from76 : ∀ j : Fin 4, 10128  ≤  area7 22 (76+j.val) := by decide +kernel
+private theorem area7_22_from76 : ∀ j : Fin 4, 10128  ≤  area7 22 (76+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_22_from80 : ∀ j : Fin 4, 10128  ≤  area7 22 (80+j.val) := by decide +kernel
+private theorem area7_22_from80 : ∀ j : Fin 4, 10128  ≤  area7 22 (80+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
@@ -3082,89 +3116,47 @@ theorem phase7_22 : ∀ k : Fin 84, 10128  ≤  area7 22 k.val := by
   · exact area7_22_from80 ⟨2, by decide⟩
   · exact area7_22_from80 ⟨3, by decide⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from0 : ∀ j : Fin 4, 10128  ≤  area7 23 (0+j.val) := by decide +kernel
+private theorem area7_23_from0 : ∀ j : Fin 4, 10128  ≤  area7 23 (0+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from4 : ∀ j : Fin 4, 10128  ≤  area7 23 (4+j.val) := by decide +kernel
+private theorem area7_23_from4 : ∀ j : Fin 4, 10128  ≤  area7 23 (4+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from8 : ∀ j : Fin 4, 10128  ≤  area7 23 (8+j.val) := by decide +kernel
+private theorem area7_23_from8 : ∀ j : Fin 4, 10128  ≤  area7 23 (8+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from12 : ∀ j : Fin 4, 10128  ≤  area7 23 (12+j.val) := by decide +kernel
+private theorem area7_23_from12 : ∀ j : Fin 4, 10128  ≤  area7 23 (12+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from16 : ∀ j : Fin 4, 10128  ≤  area7 23 (16+j.val) := by decide +kernel
+private theorem area7_23_from16 : ∀ j : Fin 4, 10128  ≤  area7 23 (16+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from20 : ∀ j : Fin 4, 10128  ≤  area7 23 (20+j.val) := by decide +kernel
+private theorem area7_23_from20 : ∀ j : Fin 4, 10128  ≤  area7 23 (20+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from24 : ∀ j : Fin 4, 10128  ≤  area7 23 (24+j.val) := by decide +kernel
+private theorem area7_23_from24 : ∀ j : Fin 4, 10128  ≤  area7 23 (24+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from28 : ∀ j : Fin 4, 10128  ≤  area7 23 (28+j.val) := by decide +kernel
+private theorem area7_23_from28 : ∀ j : Fin 4, 10128  ≤  area7 23 (28+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from32 : ∀ j : Fin 4, 10128  ≤  area7 23 (32+j.val) := by decide +kernel
+private theorem area7_23_from32 : ∀ j : Fin 4, 10128  ≤  area7 23 (32+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from36 : ∀ j : Fin 4, 10128  ≤  area7 23 (36+j.val) := by decide +kernel
+private theorem area7_23_from36 : ∀ j : Fin 4, 10128  ≤  area7 23 (36+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from40 : ∀ j : Fin 4, 10128  ≤  area7 23 (40+j.val) := by decide +kernel
+private theorem area7_23_from40 : ∀ j : Fin 4, 10128  ≤  area7 23 (40+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from44 : ∀ j : Fin 4, 10128  ≤  area7 23 (44+j.val) := by decide +kernel
+private theorem area7_23_from44 : ∀ j : Fin 4, 10128  ≤  area7 23 (44+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from48 : ∀ j : Fin 4, 10128  ≤  area7 23 (48+j.val) := by decide +kernel
+private theorem area7_23_from48 : ∀ j : Fin 4, 10128  ≤  area7 23 (48+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from52 : ∀ j : Fin 4, 10128  ≤  area7 23 (52+j.val) := by decide +kernel
+private theorem area7_23_from52 : ∀ j : Fin 4, 10128  ≤  area7 23 (52+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from56 : ∀ j : Fin 4, 10128  ≤  area7 23 (56+j.val) := by decide +kernel
+private theorem area7_23_from56 : ∀ j : Fin 4, 10128  ≤  area7 23 (56+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from60 : ∀ j : Fin 4, 10128  ≤  area7 23 (60+j.val) := by decide +kernel
+private theorem area7_23_from60 : ∀ j : Fin 4, 10128  ≤  area7 23 (60+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from64 : ∀ j : Fin 4, 10128  ≤  area7 23 (64+j.val) := by decide +kernel
+private theorem area7_23_from64 : ∀ j : Fin 4, 10128  ≤  area7 23 (64+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from68 : ∀ j : Fin 4, 10128  ≤  area7 23 (68+j.val) := by decide +kernel
+private theorem area7_23_from68 : ∀ j : Fin 4, 10128  ≤  area7 23 (68+j.val) := checks0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from72 : ∀ j : Fin 4, 10128  ≤  area7 23 (72+j.val) := by decide +kernel
+private theorem area7_23_from72 : ∀ j : Fin 4, 10128  ≤  area7 23 (72+j.val) := checks1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from76 : ∀ j : Fin 4, 10128  ≤  area7 23 (76+j.val) := by decide +kernel
+private theorem area7_23_from76 : ∀ j : Fin 4, 10128  ≤  area7 23 (76+j.val) := checks2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
-private theorem area7_23_from80 : ∀ j : Fin 4, 10128  ≤  area7 23 (80+j.val) := by decide +kernel
+private theorem area7_23_from80 : ∀ j : Fin 4, 10128  ≤  area7 23 (80+j.val) := checks3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 24000 in
