@@ -93,13 +93,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267472.main := by
     have w6 := words_eq 6
     norm_num at w2 w3 w4 w5 w6
     interval_cases m <;> simp [shift, coeff, numerator] <;> omega
-  · obtain ⟨t, rfl⟩ : ∃ t, m = t + 6 := ⟨m - 6, by omega⟩
-    have s1 : shift coeff 1 (t + 6) = coeff (t + 5) := if_pos (by omega)
-    have s2 : shift coeff 2 (t + 6) = coeff (t + 4) := if_pos (by omega)
-    have s3 : shift coeff 3 (t + 6) = coeff (t + 3) := if_pos (by omega)
-    have s4 : shift coeff 4 (t + 6) = coeff (t + 2) := if_pos (by omega)
-    have s5 : shift coeff 5 (t + 6) = coeff (t + 1) := if_pos (by omega)
-    have hn : numerator (t + 6) = 0 := rfl
-    rw [s1, s2, s3, s4, s5, hn, rec5 t]
-    ring
-
+  · obtain ⟨t,rfl⟩ : ∃ t, m = t+6 := ⟨m-6,by omega⟩
+    simp [shift,numerator]
+    rw [rec5]; ring
