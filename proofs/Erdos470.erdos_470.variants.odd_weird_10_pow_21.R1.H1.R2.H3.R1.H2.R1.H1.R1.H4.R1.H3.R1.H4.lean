@@ -5863,7 +5863,7 @@ open OddWeirdSubproblems
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H2_R1_H1_R1_H4_R1_H3_R1.H4 := by
   intro n he4 he5 h13 hlo_s hn ho ha hprim hc _ h5 hno7 _ h11 _
   have hn0 : n ≠ 0 := ho.pos.ne'
-  have h3 : 3 ∣ n := (Nat.factorization_pos_iff.mp (by omega : 0 < n.factorization 3)).2.1
+  have h3 : 3 ∣ n := (Nat.Prime.dvd_iff_one_le_factorization (by decide) hn0).mpr (by omega)
   have hno11 : ¬ 11 ∣ n := fun h11d => (h11 h11d).1 h13
   obtain ⟨L, hsh, h5L⟩ := primeCoordinates_three ho h3
   have hpair := primeCoordinates_pairwise n
