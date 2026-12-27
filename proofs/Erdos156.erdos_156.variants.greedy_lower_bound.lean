@@ -1,83 +1,70 @@
 import FormalConjectures.ErdosProblems.«156»
 
-/-! Simplified greedy Sidon lower bound via a single inductive invariant and two-set cover. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/60665484bc192436a91dd85aa4a9d32f23a261c2/proofs/Erdos156.erdos_156.variants.greedy_lower_bound.lean (via LTS Wiki)
+-- Source: https://matematicas.uam.es/~franciscojavier.cilleruelo/Papers/Sidoninfinito.pdf#page=1
+
+/-!
+Use a single triple cover and obtain constant one. If x is missing from
+A + A - A, no greedy prefix can cross x: when all earlier entries are
+smaller than x, the other obstruction 2x = a+b is impossible.
+-/
 
 open Finset Filter
 
-private lemma sidonInv (k : ℕ) :
-    let P := (greedySidon.aux k).1.1
-    let g := (greedySidon.aux k).2
-    1 ∈ P ∧ g ∈ P ∧ (∀ y ∈ P, y ≤ g) ∧ k + 1 ≤ g ∧
-      (∀ x, 1 ≤ x → x ≤ g → x ∉ P → ¬ IsSidon (↑(P.filter (· ≤ x)) ∪ {x} : Set ℕ)) := by
-  induction k with
-  | zero =>
-    refine ⟨by simp [greedySidon.aux], by simp [greedySidon.aux], ?_, le_rfl, ?_⟩
-    · intro y hy; simp [greedySidon.aux] at hy ⊢; omega
-    · intro x hx1 hxg hxP; dsimp only [greedySidon.aux] at hxP hxg; simp at hxP; omega
-  | succ k ih =>
-    obtain ⟨h1, hg, hle, hk, hskip⟩ := ih
-    set A := (greedySidon.aux k).1
-    set g := (greedySidon.aux k).2
-    have hne : A.1.Nonempty := ⟨1, h1⟩
-    have hmax := le_antisymm (max'_le _ _ _ hle) (le_max' _ _ hg)
-    dsimp only [greedySidon.aux]
-    rw [dif_pos hne]
-    set s' := greedySidon.go A.1 A.2 (A.1.max' hne + 1)
-    refine ⟨mem_union_left _ h1, mem_union_right _ (mem_singleton_self _), ?_, by omega, ?_⟩
-    · intro y hy
-      rcases mem_union.mp hy with hy | hy
-      · exact (hle y hy).trans (by omega)
-      · rw [mem_singleton.mp hy]
-    · intro x hx1 hxs hxU hs
-      rw [mem_union, mem_singleton, not_or] at hxU
-      by_cases hxg : x ≤ g
-      · refine hskip x hx1 hxg hxU.1 (Set.IsSidon.subset hs (Set.union_subset_union ?_ Set.Subset.rfl))
-        exact coe_subset.2 (filter_subset_filter _ subset_union_left)
-      · have hlt := lt_of_le_of_ne hxs hxU.2
-        have hfind : ¬ IsSidon (↑(A.1 ∪ {x}) : Set ℕ) := by
-          dsimp only [s', greedySidon.go] at hlt ⊢
-          rw [dif_pos hne] at hlt
-          intro hsid
-          exact Nat.find_min _ hlt ⟨by omega, hxU.1, hsid⟩
-        refine hfind (Set.IsSidon.subset hs ?_)
-        rw [coe_union, coe_singleton]
-        refine Set.union_subset_union (fun y hy => ?_) Set.Subset.rfl
-        simp only [mem_coe, mem_filter] at hy ⊢
-        exact ⟨mem_union_left _ hy, (hle y hy).trans (by omega)⟩
-
 theorem OMA.solution : type_of% @Erdos156.erdos_156.variants.greedy_lower_bound := by
-  refine Asymptotics.isBigO_iff.mpr ⟨2, (eventually_ge_atTop 1).mono fun N hN => ?_⟩
-  obtain ⟨h1, _, _, hNle, hskip⟩ := sidonInv N
+  refine Asymptotics.isBigO_iff.mpr ⟨1, (eventually_ge_atTop 1).mono fun N hN => ?_⟩
   let A := greedySidonBelow N
-  have hcover : Icc 1 N ⊆
-      (A ×ˢ A).image (fun z => (z.1 + z.2) / 2) ∪
-      (A ×ˢ (A ×ˢ A)).image (fun z => z.2.1 + z.2.2 - z.1) := by
+  have cov : Icc 1 N ⊆ (A ×ˢ A ×ˢ A).image (fun z => z.2.1 + z.2.2 - z.1) := by
     intro x hx
     obtain ⟨hx1, hxN⟩ := mem_Icc.mp hx
-    by_cases hxA : x ∈ A
-    · exact mem_union_left _ (mem_image.2 ⟨(x, x), mem_product.2 ⟨hxA, hxA⟩, by dsimp; omega⟩)
-    · have hxP := fun h => hxA (mem_filter.2 ⟨h, hxN⟩)
-      by_contra hnot
-      simp only [mem_union, mem_image, mem_product, not_or, not_exists, not_and] at hnot
-      refine hskip x hx1 (by omega) hxP (Set.IsSidon.subset
-        ((Set.IsSidon.insert (Erdos156.greedySidonSet_isSidon N)).2 (Or.inr fun a ha b hb =>
-          ⟨fun hab => hnot.1 (a, b) ⟨ha, hb⟩ (by change x + x = a + b at hab; dsimp; rw [← hab]; omega),
-           fun c hc hab => hnot.2 (a, b, c) ⟨ha, hb, hc⟩ (by change x + a = b + c at hab; dsimp; rw [← hab]; omega)⟩))
-        fun y hy => ?_)
-      rcases hy with hy | rfl
-      · simp at hy
-        exact Or.inl (mem_filter.2 ⟨hy.1, hy.2.trans hxN⟩)
-      · exact Or.inr rfl
-  have hcard : N ≤ A.card * A.card + A.card * (A.card * A.card) := by
-    calc N = (Icc 1 N).card := by simp [Nat.card_Icc]
-      _ ≤ ((A ×ˢ A).image (fun z => (z.1 + z.2) / 2) ∪
-            (A ×ˢ (A ×ˢ A)).image (fun z => z.2.1 + z.2.2 - z.1)).card := card_le_card hcover
-      _ ≤ _ := (card_union_le _ _).trans (Nat.add_le_add
-            (card_image_le.trans_eq (card_product _ _))
-            (card_image_le.trans_eq (by rw [card_product, card_product])))
-  have hpow : (N : ℝ) ≤ (2 * (A.card : ℝ)) ^ 3 :=
-    mod_cast (show N ≤ (2 * A.card) ^ 3 by nlinarith)
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+    by_contra miss
+    simp only [mem_image, mem_product, not_exists, not_and] at miss
+    have ho : x ∉ A := fun h => miss (x,x,x) ⟨h,h,h⟩ (by dsimp; omega)
+    have inv (k : ℕ) :
+        let S := (greedySidon.aux k).1.1
+        (∃ t ∈ S, k+1 ≤ t) ∧ (S.filter (· ≤ N) ⊆ A → ∀ y ∈ S, y < x) := by
+      induction k with
+      | zero =>
+        simp only [greedySidon.aux, mem_singleton]
+        refine ⟨⟨1,rfl,le_rfl⟩, fun sub y hy => ?_⟩
+        subst y
+        exact lt_of_le_of_ne hx1 (fun e => ho (e ▸ sub (by simp [hN])))
+      | succ k ih =>
+        obtain ⟨⟨t, ht, ht'⟩, ih⟩ := ih
+        let B := (greedySidon.aux k).1
+        have hne : B.1.Nonempty := ⟨t, ht⟩
+        let s := greedySidon.go B.1 B.2 (B.1.max' hne + 1)
+        dsimp only [greedySidon.aux]
+        rw [dif_pos hne]
+        refine ⟨⟨s, mem_union_right _ (mem_singleton_self _),
+          (Nat.succ_le_succ (ht'.trans (le_max' _ _ ht))).trans s.2.1⟩, fun sub => ?_⟩
+        have lt := ih ((filter_subset_filter _ subset_union_left).trans sub)
+        have inA {z} (hz : z ∈ B.1) := sub (mem_filter.2 ⟨mem_union_left _ hz, (lt z hz).le.trans hxN⟩)
+        have hs : IsSidon (↑(B.1 ∪ {x}) : Set ℕ) := by
+          rw [coe_union, coe_singleton]
+          refine (Set.IsSidon.insert B.2).2 (Or.inr fun a ha b hb => ⟨?_, fun c hc => ?_⟩)
+          · change x+x ≠ a+b
+            have := lt a ha; have := lt b hb; omega
+          · intro eq
+            exact miss (a,b,c) ⟨inA ha, inA hb, inA hc⟩ (by change x+a=b+c at eq; dsimp; omega)
+        have sle : s.1 ≤ x := by
+          dsimp only [s, greedySidon.go]
+          rw [dif_pos hne]
+          exact Nat.find_min' _ ⟨lt _ (max'_mem _ _), fun h => ho (inA h), hs⟩
+        intro y hy
+        rcases mem_union.mp hy with hy | hy
+        · exact lt y hy
+        · have e : y = s.1 := mem_singleton.mp hy
+          exact lt_of_le_of_ne (e.trans_le sle) fun h => ho (sub (mem_filter.2
+            ⟨h ▸ mem_union_right _ hy, hxN⟩))
+    obtain ⟨⟨t, ht, ht'⟩, h⟩ := inv N
+    have := h (Subset.refl _) t ht
+    omega
+  have hc := (card_le_card cov).trans card_image_le
+  simp [Nat.card_Icc] at hc
+  have hpow : (N : ℝ) ≤ (A.card : ℝ)^3 :=
+    mod_cast (show N ≤ A.card^3 by simpa [pow_succ, mul_assoc] using hc)
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul]
   calc (N : ℝ) ^ (1 / 3 : ℝ)
-      ≤ ((2 * (A.card : ℝ)) ^ 3) ^ (1 / 3 : ℝ) := Real.rpow_le_rpow (by positivity) hpow (by norm_num)
-    _ = 2 * (A.card : ℝ) := by rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+      ≤ ((A.card : ℝ) ^ 3) ^ (1 / 3 : ℝ) := Real.rpow_le_rpow (by positivity) hpow (by norm_num)
+    _ = (A.card : ℝ) := by rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
