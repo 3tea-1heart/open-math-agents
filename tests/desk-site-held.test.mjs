@@ -46,7 +46,7 @@ const STUBS = {
         return { rows: [...q().flatMap(([, e]) => (Array.isArray(e) ? e : [e])), ...(S().longRows ?? [])]
         .filter((e) => !e.accepted && !e.checked && e.receivedAt >= since && e.receivedAt < before).map((e) => ({ handle: e.handle, seq: e.seq })), truncated: false }; }),
     }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true,
-    siteHoldLong = () => (["on", "count"].includes(S().longHold) ? S().longHold : "off"), deskLineage = () => "off", forceSkipsOnMain = () => S().forceSkipsOnMain === true;`,
+    siteHoldLong = () => (["on", "count"].includes(S().longHold) ? S().longHold : "off"), deskLineage = () => "off", forceSkipsOnMain = () => S().forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();
     export const inBackground = (p, label) => { globalThis.__deskStub.background = (globalThis.__deskStub.background ?? 0) + 1; };`,
   "@/lib/acceptholds": `export const acceptHolds = () => (globalThis.__deskStub.accHang ? new Promise(() => {}) : Promise.resolve(globalThis.__deskStub.acc !== false));`,
@@ -89,7 +89,7 @@ const STUBS = {
     export default { title: "event", start: "2000-01-01T00:00:00Z", get end() { return E() ? "2999-01-01T00:00:00Z" : "2000-01-02T00:00:00Z"; }, get problems() { return E()?.problems ?? []; } };`,
   "@/lib/event": `const E = () => globalThis.__deskStub.event;
     export const guideFor = () => null, isEventStep = (id) => !!E()?.step?.(id), inEvent = (id) => !!E() && (E().problems.includes(id) || isEventStep(id)), valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(globalThis.__deskStub.capped ?? []), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(globalThis.__deskStub.capped ?? []), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
