@@ -1912,7 +1912,7 @@ check_only_stop() {
   printf '%s\n' "No site lane uses the new checking server (docs/checking-boxes.md, \"A new box on one site lane\"): stopped at its $2." "" \
     "$m." "Lane ${SHARD:-?}, run ${GITHUB_RUN_ID:-?}, $(date -u +%FT%TZ)." "" \
     "To clear the stop, once the cause is known and fixed: delete this file from main." > "$f"   # (a full disk: left empty, a stop all the same)
-  ( bash "$ROOT/.github/site-ax-stop.sh" write "$f" < /dev/null > /dev/null 2>&1 & )
+  ( bash "$ROOT/.github/site-ax-stop.sh" write "$f" "${f%ax-stop}ax-hold" < /dev/null > /dev/null 2>&1 & )
   m="$m. Nothing more is sent there; the runner's verdicts stand. To clear the stop: delete .github/site-ax-lane-stop from main (docs/checking-boxes.md)"
   log "new checking server: STOPPED at its $2: $m"
   echo "::warning title=New checking server stopped::${m//%/%25}"
@@ -1950,13 +1950,32 @@ LAND_AUDIT_ON=0; ! land_audit_switch || LAND_AUDIT_ON=1
 # (SITE_AX_LAND=1): written by whichever lane or claim met the wrong verdict, it holds for the accepts of every other one
 # too. Read as the land audit's stop is, in the tree of the very main a landing is made on (plan(), plan_holds): that push
 # is refused when main is no longer that commit, so none of its accepts lands on a main that has the stop. No call to
-# GitHub. A tree that cannot be read counts as the stop: the files go back, checked again at a later claim. (A stop that
-# could not be written on main, the tag oma-site-ax/in-use, is not seen here: the lanes read it before a claim)
-AX_LANE_STOP_FILE=.github/site-ax-lane-stop
-ax_stop_at() {  # $1 a commit of main: 0 when the stop is on it, or its tree cannot be read; 1 when not
+# GitHub. A tree that cannot be read counts as the stop: the files go back, checked again at a later claim. A stop that
+# could not be written on main is the tag oma-site-ax/in-use, made at once by the lane that met it: ax_tag_ok reads it
+AX_LANE_STOP_FILE=.github/site-ax-lane-stop; AX_TAG=0
+ax_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or the tag was seen), or its tree cannot be read; 1 when not
   local o
+  (( ! ${AX_TAG:-0} )) || return 0
   o=$("${G[@]}" ls-tree "$1" -- "$AX_LANE_STOP_FILE" 2>/dev/null) && [[ -z $o ]] && return 1
   return 0
+}
+# ax_tag_ok: right before a push that lands an accept of that server: 0 when the tag that stops every lane is known not to
+# be there (one REST read, two tries). Else 1: those accepts keep their place, the rest of the landing is planned again.
+# Not known counts as there, for the files of this push only
+ax_tag_ok() {
+  local i c=0 any=0 w="the new checking server is stopped (the tag oma-site-ax/in-use)"
+  [[ ${SITE_AX_LAND:-0} == 1 ]] || return 0
+  for i in "${LANDED[@]}"; do [[ -z ${ENVC[$i]:-} ]] || any=1; done
+  (( any )) || return 0
+  timeout -k 5 50 bash "$ROOT/.github/site-ax-stop.sh" every < /dev/null || c=$?
+  (( c )) || return 0
+  if (( c == 5 )); then AX_TAG=1; else w="whether the new checking server is stopped could not be read (the tag oma-site-ax/in-use)"; fi
+  for i in "${LANDED[@]}"; do
+    [[ -n ${ENVC[$i]:-} ]] || continue
+    keep_place "$i" "$w: its accept is not taken, checked again at a later claim" 60
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): $w: its accept does not land"
+  done
+  return 1
 }
 land_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or, the auditor on, its tree cannot be read), 1 when not
   local o
@@ -3234,8 +3253,8 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
         lane_audit_back "$i"; continue
       fi
       if [[ ${SITE_AX_LAND:-0} == 1 && -n ${ENVC[$i]:-} ]] && ax_stop_at "$live"; then   # (ax_stop_at, above)
-        keep_place "$i" "the new checking server is stopped on main ($AX_LANE_STOP_FILE): its accept is not taken, checked again at a later claim" 60
-        log "$p (receipt ${SEQ[$i]}): the new checking server is stopped on main ($AX_LANE_STOP_FILE): its accept does not land"; continue
+        keep_place "$i" "the new checking server is stopped (on main, $AX_LANE_STOP_FILE, or by the tag for every lane): its accept is not taken, checked again at a later claim" 60
+        log "$p (receipt ${SEQ[$i]}): the new checking server is stopped (on main, $AX_LANE_STOP_FILE, or by the tag for every lane): its accept does not land"; continue
       fi
       # The server may have checked an intervening revision, even if a rollback left main
       # identical to START. Compare trees once per distinct environment in this plan.
@@ -4382,6 +4401,8 @@ if (( has_accepted )); then
       if land_wait_reaches 20; then stop=landwait; log "the landing's bound (${land_wait_max}s after the checks) leaves no time for the already-proved recheck: no more pushes"; break; fi
       stop=deadline; log "the run's deadline leaves no time for the already-proved recheck: no more pushes"; break
     fi
+    # (the new checking server's stop that could not be written on main: ax_tag_ok, above)
+    ax_tag_ok || { KEPT=0; continue; }
     # (the final reservation of every landed path, while .github/path-reserve is on on the main pushed onto
     # (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z): each path as its receipt's own landing (never held by that
     # receipt's own acceptance); a path the site reserved for ANOTHER receipt waiting for the mirror keeps its place,

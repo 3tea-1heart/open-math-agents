@@ -381,6 +381,9 @@ printf '%s\n' 'kill -KILL "$PPID"; exit 1' > "$fx/during"; axrun 8; [[ -s $fx/ax
 rm -f "$fx/during"; cp "$fx/bc.ax-hold" "$fx/kept.hold"; ax; on_new && fail "3g: used after a run that died with it"
 cp "$fx/kept.hold" "$fx/bc.ax-hold"; echo "a wrong verdict (killed)" > "$fx/bc.ax-stop"; rm -f "$fx/bc.ax-stop.saved"; : > "$fx/axputfail"
 free() { bash "$fx/repo/.github/site-ax-stop.sh" free "$fx/bc.ax-hold" "$fx/bc.ax-stop" site-5; }
+# (the claim that met the wrong verdict writes the stop at once; refused: the tag that stops every lane at once too)
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"; [[ $? == 1 && -s $fx/axall ]] || fail "3g: the stop refused: the tag for every lane not made before the run's end"
+bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 5 ]] || fail "3g: the tag that stops every lane not seen"
 free; [[ $? == 1 && -s $fx/axhold && -s $fx/axall ]] || fail "3g: the hold was taken away with the stop not on main"
 rm -f "$fx/axputfail"; free && [[ ! -e $fx/axhold && ! -e $fx/axall ]] && grep -q killed "$fx/axstop" || fail "3g: the last step did not write the stop, or left the hold or the tag for every lane"
 free || fail "3g: the last step after a clean end"; rm -f "$fx/axstop" "$fx"/bc.ax-*

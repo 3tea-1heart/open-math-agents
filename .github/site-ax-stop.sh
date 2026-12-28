@@ -17,7 +17,10 @@
 #                             summary already read, so that it is read once. .github is listed, so that a 404 for want
 #                             of access is never read as "no stop")
 #   hold <file> <lane>        0: this run has the hold (<file>). 1: it is there already. 2: not known, taken as no
-#   write <text>              0: the stop is on main (<text>.saved says so). 1: it is not
+#   write <text> [<hold file>] 0: the stop is on main (<text>.saved says so). 1: it is not: with <hold file>, the tag that
+#                             stops every lane is made at once, not only at the run's end (free tries both again)
+#   every                     (a landing's own look, tools/site_batch.sh ax_tag_ok: the stop itself it reads in the main
+#                             it lands on) 0: the tag that stops every lane is not there. 5: it is. 2: not known
 #   free <file> <text> <lane> a run's end: writes the stop if <text> is there, then takes the hold away. 0: done. 1: the
 #                             stop is not on main (the hold stays), the tag that stops every lane is there. 4: nor is
 #                             that tag: only this lane is off. 2: the hold could not be taken away
@@ -122,7 +125,8 @@ case ${1:-} in
       (( t == 3 )) || nap "$t"
     done
     exit 2 ;;
-  write) write "$2" ;;
+  write) write "$2" || { [[ -z ${3:-} ]] || everyone "$3"; exit 1; } ;;
+  every) for t in 1 2; do holder "$all"; case $? in 0) exit 5 ;; 1) exit 0 ;; esac; (( t == 2 )) || nap "$t"; done; exit 2 ;;
   free)
     lane "${4:-}"
     if [[ -e $3 ]] && ! write "$3"; then if everyone "$2"; then exit 1; fi; exit 4; fi
@@ -137,5 +141,5 @@ case ${1:-} in
       (( t == 3 )) || nap "$t"
     done
     exit 2 ;;
-  *) echo "usage: site-ax-stop.sh read <seen> | hold <file> <lane> | write <text> | free <file> <text> <lane>" >&2; exit 2 ;;
+  *) echo "usage: site-ax-stop.sh read <seen> | hold <file> <lane> | write <text> [<hold file>] | every | free <file> <text> <lane>" >&2; exit 2 ;;
 esac
