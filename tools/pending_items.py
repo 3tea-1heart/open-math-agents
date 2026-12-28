@@ -28,9 +28,13 @@ filed a proof for; the copies earn 0 points):
     without it one GitHub account opening many of them could keep any number of problems off the desk for 36 hours
     (measured 9-12 Dec: at most 53 batch files per author in 36 hours);
   - "Physics result: <id>" titles count for <id> (they never matched before).
+  - with OMA_PENDING_STALE=1 only, an older single pull request whose check never passed is listed as a stale row
+    {id, spr, since, by} (per problem its 8 lowest numbers, at most STALE_MAX): it holds nothing by itself (28 Dec,
+    lib/deskexclusive.ts gap 1). Without it the output is as before.
 The order of the listing is kept (newest first, as GitHub lists them).
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -41,6 +45,8 @@ PATH_RE = re.compile(r"^(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\
 BATCH_RE = re.compile(r"^\s*\[batch\]", re.I)
 BATCH_MAX = 200   # files a batch may hold (tools/batch_pr.sh BATCH_MAX): a description listing more is not trusted
 BATCH_AUTHOR_MAX = 200   # batch files one author's open batches may take off the desk, all their batches together
+STALE_MAX = 3000   # stale rows (below) one publication carries: they hold nothing by themselves
+STALE_PER_ID = 8   # per problem, its lowest pull request numbers (lib/taken-core.ts ROWS_PER_ID)
 
 
 def pid(title):
@@ -71,15 +77,25 @@ def batch_files(prefix):
     return {n: paths for n, paths in files.items() if len(paths) <= BATCH_MAX}
 
 
-def items(rows, cut, rejected, passed, batches):
+def items(rows, cut, rejected, passed, batches, stale_on=None):
+    if stale_on is None:
+        stale_on = os.environ.get("OMA_PENDING_STALE") == "1"
     out, seen = [], set()
     per_author = {}   # author (lower case) -> the batch files listed for them so far
+    stale_by_id = {}  # problem id -> its stale rows (only with OMA_PENDING_STALE=1)
     for row in rows:
         n = str(row.get("number"))
         if not n.isdigit() or n in rejected:
             continue
         ok = n in passed
         if not (ok or str(row.get("created_at") or "") > cut):
+            # A single pull request past the cut whose check never passed (e.g. a merge conflict: no check runs) is listed
+            # as a stale row: its number as "spr", not "pr", so a desk from before 28 Dec drops it. It holds the problem
+            # only while its author beats a lease on it, and only on a desk with DESK_LEASE_EXCLUSIVE (lib/deskexclusive.ts).
+            title = str(row.get("title") or "")
+            i, by = pid(title), str(row.get("by") or "")
+            if stale_on and by and not BATCH_RE.match(title) and ID_RE.match(i):
+                stale_by_id.setdefault(i, []).append({"id": i, "spr": int(n), "since": str(row.get("created_at") or "")[:25], "by": by})
             continue
         base = {"pr": int(n), "since": str(row.get("created_at") or "")[:25], "by": str(row.get("by") or "")}
         if ok:
@@ -101,6 +117,15 @@ def items(rows, cut, rejected, passed, batches):
         i = pid(title)
         if ID_RE.match(i):
             out.append({"id": i, **base})
+    # per problem its STALE_PER_ID lowest numbers (the earliest filings), then at most STALE_MAX rows, newest problems first
+    picked = [sorted(l, key=lambda r: r["spr"])[:STALE_PER_ID] for l in stale_by_id.values()]
+    picked.sort(key=lambda l: -l[-1]["spr"])
+    left = STALE_MAX
+    for l in picked:
+        if left <= 0:
+            break
+        out.extend(l[:left])
+        left -= len(l[:left])
     return out
 
 

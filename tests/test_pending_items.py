@@ -28,7 +28,7 @@ class Items(unittest.TestCase):
         rows = [
             pr(1, "erdos-1"),
             pr(2, "proof: erdos-2", by="bob"),
-            pr(3, "erdos-3", at=OLD),                       # older than the cut, not passed: out (as before)
+            pr(3, "erdos-3", at=OLD),                       # older than the cut, not passed: out (a stale row only with OMA_PENDING_STALE=1)
             pr(4, "erdos-4", at=OLD),                       # older but passed: in, ok
             pr(5, "erdos-5"),                               # rejected: out
             pr(6, "Physics result: heat-flow-x", by="carol"),
@@ -37,7 +37,7 @@ class Items(unittest.TestCase):
             pr(10, "[batch] old passed", at=OLD, by="erin"),  # an old batch, passed: out (a batch passes as a whole)
             pr(11, "[batch] new passed", by="erin"),          # a new batch, passed: in, without ok
             pr(9, "Add a page about things"),               # not a problem id
-            pr(12, "erdos-12", at=CUT),                     # exactly at the cut, not passed: out
+            pr(12, "erdos-12", at=CUT),                     # exactly at the cut, not passed: out (stale row when on)
         ]
         batches = {"7": ["proofs/p-a.lean", "statements/p-b.lean"], "8": ["proofs/p-c.lean"], "99": ["proofs/p-z.lean"],
                    "10": ["proofs/p-d.lean"], "11": ["proofs/p-e.lean", "proofs/p-e.lean"]}
@@ -51,6 +51,37 @@ class Items(unittest.TestCase):
             {"id": "p-b", "pr": 7, "since": NEW, "by": "dave", "f": "statements/p-b.lean"},
             {"id": "p-e", "pr": 11, "since": NEW, "by": "erin", "f": "proofs/p-e.lean"},
         ])
+        # with OMA_PENDING_STALE=1 the two old unchecked ones come as stale rows (spr), and nothing else changes
+        on = pending_items.items(rows, CUT, {"5": True}, {"4": True, "10": True, "11": True}, batches, stale_on=True)
+        self.assertEqual([r for r in on if "spr" not in r], out)
+        self.assertEqual([r for r in on if "spr" in r], [
+            {"id": "erdos-12", "spr": 12, "since": CUT, "by": "alice"},
+            {"id": "erdos-3", "spr": 3, "since": OLD, "by": "alice"},
+        ])
+
+    def test_stale_rows(self):
+        # only with the switch; never a batch, never one without an author or a problem id; a passed or rejected one is
+        # never stale; per problem its STALE_PER_ID lowest numbers (sorted before the cut), then at most STALE_MAX rows
+        rows = [pr(n, f"q-{n}", at=OLD) for n in range(1, 6)] + [
+            pr(20, "[batch] 2 files", at=OLD), pr(21, "q-21", at=OLD, by=""), pr(22, "Add a page", at=OLD)]
+        self.assertEqual(pending_items.items(rows, CUT, {"1": True}, {"2": True}, {}),
+                         [{"id": "q-2", "pr": 2, "since": OLD, "by": "alice", "ok": True}])
+        old = pending_items.STALE_MAX
+        try:
+            pending_items.STALE_MAX = 2
+            out = pending_items.items(rows, CUT, {"1": True}, {"2": True}, {}, stale_on=True)
+        finally:
+            pending_items.STALE_MAX = old
+        self.assertEqual(out, [
+            {"id": "q-2", "pr": 2, "since": OLD, "by": "alice", "ok": True},
+            {"id": "q-5", "spr": 5, "since": OLD, "by": "alice"},
+            {"id": "q-4", "spr": 4, "since": OLD, "by": "alice"},
+        ])
+        # nine filings of one problem, newest first: the 8 lowest numbers are kept (92 included), 100 is the one dropped
+        many = [pr(n, "p-x", at=OLD, by=f"u{n}") for n in range(100, 91, -1)] + [pr(50, "p-y", at=OLD)]
+        out = pending_items.items(many, CUT, {}, {}, {}, stale_on=True)
+        self.assertEqual([r["spr"] for r in out if r["id"] == "p-x"], list(range(92, 100)))
+        self.assertEqual([r["spr"] for r in out if r["id"] == "p-y"], [50])
 
     def test_batch_files_and_cli(self):
         with tempfile.TemporaryDirectory() as d:
