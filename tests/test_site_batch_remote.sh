@@ -31,6 +31,8 @@
 # Without SITE_REMOTE_WAVES nothing changes: tests/test_site_batch.sh. Run: bash tests/test_site_batch_remote.sh
 # (CI: TEST_PARALLEL=6, six shards at once, below; one case alone: TEST_CASES=41; unknown ids refused)
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 # (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
 # tested in tests/test_open_share.sh)
 export BATCH_LIST_SHARE=0
@@ -41,7 +43,7 @@ export BATCH_LIST_SHARE=0
 CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 6g:240 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
-66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
+66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 78b:25 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
 85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
@@ -1620,6 +1622,38 @@ SITE_REMOTE_ACCEPT=land run || fail "alone: $(tail -5 "$fx/err")"
   fail "alone: checked here $(cat "$fx/calls" 2>/dev/null), sent $(jq -sc '[.[].files[].id]' "$MOCK_LF/posts.log")"
 
 fi
+# 78b. SITE_LAND_FIRST=1 (28 Dec): the same claim, the server's accept (787) lands in one more wave BEFORE the file
+# owed a check alone (785) is checked here, and the measure line follows the checks; off: no such wave, 787 lands after
+# the check (case 78). (no wave during the server's wait, SITE_WAVE_MIN_SECONDS and BATCH_WAVE_SECONDS long: as when the
+# last verdicts come after the last wave, 28 Dec site-5 claim 4.) (b) The run's deadline too near (less SITE_CHECK_MAX
+# and 60 s): no such wave. (c) That wave stops the claim's landing (main refuses every push: stop=closed): no checks here,
+# 785 goes back keeping its place with its needsLocal mark, never "not landed this time" (Neon r1 P1).
+if want 78b; then
+lf_claim() { printf '%s\n' "785 statements/a1.lean alice slowpoke-a1" "787 statements/a3.lean carol fine-a3" | claim; slow 785 1; }
+lf_run() { SITE_DEADLINE=$(( $(date +%s) + $1 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_WAVE_MIN_SECONDS=600 BATCH_WAVE_SECONDS=600 SITE_REMOTE_ACCEPT=land run; }
+setup; lf_claim
+SITE_LAND_FIRST=1 lf_run 600 || fail "land first: $(tail -5 "$fx/err")"
+[[ $(reported 785) == landed* && $(reported 787) == landed* ]] || fail "land first: $(reported 785) / $(reported 787)"
+lf=$(grep -n 'land first: 1 files landed before the checks here' "$fx/err" | head -1 | cut -d: -f1)
+al=$(grep -n 'statements/a1.lean: checked alone (slow 1, attempt 1)' "$fx/err" | head -1 | cut -d: -f1)
+[[ -n $lf && -n $al ]] && (( lf < al )) && grep -qE 'land first: 1 files landed [0-9]+ min before the checks here ended' "$fx/err" ||
+  fail "land first: order (wave line $lf, check alone line $al): $(grep -E 'land first|checked alone|landed' "$fx/err" | head -6)"
+setup; lf_claim
+lf_run 600 || fail "land first off: $(tail -5 "$fx/err")"
+al=$(grep -n 'statements/a1.lean: checked alone' "$fx/err" | head -1 | cut -d: -f1); l7=$(grep -n 'landed 2 files\|landed 1 files' "$fx/err" | head -1 | cut -d: -f1)
+[[ $(reported 787) == landed* ]] && ! grep -q 'land first' "$fx/err" && [[ -n $al && -n $l7 ]] && (( l7 > al )) ||
+  fail "land first off (lands after the check, line $l7 vs $al): $(reported 787): $(grep 'land first' "$fx/err" | head -2)"
+setup; lf_claim
+SITE_LAND_FIRST=1 lf_run 100 || fail "land first, no time: $(tail -5 "$fx/err")"
+[[ $(reported 785) == landed* && $(reported 787) == landed* ]] && grep -q 'land first: no time before the checks here' "$fx/err" &&
+  ! grep -q 'land first: 1 files landed' "$fx/err" || fail "land first, no time: $(reported 785) / $(reported 787): $(grep 'land first' "$fx/err" | head -2)"
+setup
+printf '%s\n' '#!/usr/bin/env bash' 'echo "GH006: Protected branch update failed for refs/heads/main." >&2; exit 1' > "$fx/origin.git/hooks/pre-receive"
+chmod +x "$fx/origin.git/hooks/pre-receive"; lf_claim
+SITE_LAND_FIRST=1 lf_run 600 || fail "land first, stop: $(tail -5 "$fx/err")"
+[[ $(reported 785) == "defer the claim's landing stopped before it was checked: tried again" && $(nl 785) == 1 && $(local_checks) == 0 ]] ||
+  fail "land first, stop: $(reported 785) needsLocal $(nl 785), local $(local_checks)"
+fi
 # 79. (Codex 3) SITE_RUNNER_FAULTS=0: every file is at its cap before it is sent (runnerFaults 0 >= 0): checked here,
 # never sent, as main's cap of 0 (no runner failure deferred).
 if want 79; then
@@ -2357,6 +2391,14 @@ echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
 [[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
   fail "98 off: $(reported 983), $(posts) POSTs"
+# a file past its week of tries: rejected, saying so; with SITE_AX_LAND=1 checked here instead, and it lands
+for v in 0 1; do
+  setup
+  echo "98$(( 4 + v )) statements/w98$(( 4 + v )).lean alice syncbusyonce-w98$(( 4 + v ))" | claim; old "98$(( 4 + v ))"
+  SITE_AX_LAND=$v SITE_AX_SAMPLE=100 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 week $v: $(tail -5 "$fx/err")"
+  (( v )) || [[ $(reported 984) == "rejected the checking server did not run its check (server: main checkout is behind"*"(waited a week)" ]] || fail "98 week: $(reported 984)"
+done
+[[ $(reported 985) == landed* ]] && grep -q "receipt 985): its main is late and the file has waited a week: checked here" "$fx/err" || fail "98 week, SITE_AX_LAND=1: $(reported 985)"
 
 fi
 # 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim: hz1's git sync v2

@@ -517,6 +517,11 @@ it free. A merge after the coverage start is in the rows as `merged`, held until
 than the lookback that a rewind dropped from main is outside the ledger (section 8). A site that cannot compare blob
 ids must treat every `merged` row as a filing (safe; merged paths then stay held until retired).
 
+Who observes main for the site: shard 0 of the batch loop every 5 minutes (`BATCH_MAIN_OBSERVE_SECONDS`,
+`tools/batch_pr.sh`), every site claim before it claims, and, since 28 Dec 2026, the site lanes in turns when the last
+look is 10 minutes old or more (`SITE_LANE_OBSERVE_SECONDS`, 300; 0: off; `tools/site_lane.sh`). Between two loops shard 0
+is away for longer than the 30 minutes: on 28 Dec the main was last observed at 14:47:38Z and not usable from 15:17Z.
+
 ## 8. Operator actions
 
 **Release a closed PR.** r13 policy: a closed PR holds nothing, so a release changes nothing any more for the
@@ -756,6 +761,27 @@ The vanished PRs (`GONE_PER_CYCLE`, 200 a cycle) are read the same way since 28 
 (50): on 28 Dec each cycle read its full 200, one merged PR at a time, in up to 17 minutes, and a run that reached its
 end lost the ones it had read. The store stays unpublishable (`hidden`) until the last one is read, as before.
 
+### Waiting for the site's main (switch `OMA_PR_LEDGER_MAIN_WAIT`, minutes; the workflow sets 15)
+
+The first seed needs a site main that contains the run's own main (`main-behind` until then, section 9). A run looked
+at the site only after a whole catch-up: run 52290903997 (28 Dec 2026) looked once, 19 min after its start, found
+`main-behind`, began the next catch-up and reached its 45 min before it could look again. So the site had to refresh
+its main in about the first 19 min of a run.
+
+With the switch on, a run that finds `main-behind` posts its invalidate as before and then sends again every 60 s, for
+at most that many minutes in the whole run (0 to 30), until the answer is another one. Each time is an ordinary send:
+a fresh probe, the same main test, a fresh store snapshot, and a new invalidate while the main is still behind (about 2
+site exchanges a minute, reserved in the hourly cap). Nothing is sent at or after the run's end. No PR is read from
+GitHub meanwhile, so the seed's `through_at` can be that much older; it is still the claim the catch-up proved, and a
+receipt after it still reads unknown. `0` (or unset): no wait. The variable `OMA_PR_LEDGER_MAIN_WAIT` of the
+repository replaces the workflow's 15 from the next run on, without a merge.
+
+The same wait, out of the same minutes, follows the other answers that pass by themselves: `no-usable-main` (the site
+has not confirmed its main in the last 30 min), `main-unverified` (GitHub did not answer the comparison), `busy` and
+`conflict` (the site did not take the exchange). Run 52313808751 (28 Dec 2026) threw away three catch-ups, one each for
+`main-behind`, `no-usable-main` and `main-unverified`, and ended with a fourth cut by its 45 min. A run does not wait
+while an invalidate is owed: the next cycle posts that first, as before.
+
 ## 9. What the sender guarantees (r16; r18)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
@@ -841,8 +867,13 @@ end lost the ones it had read. The store stays unpublishable (`hidden`) until th
   a rate limit or the budget is the run's `throttled` / `budget` doubt, which stops the run even when its
   invalidate fails, r11/r12); M then becomes the verified main (r11: the first one only after the store's bootstrap
   catch-up committed; r12: and only if M contains the run's own main, else `main-behind`), and each unretired merged
-  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. A merged PR
-  over GitHub's 3,000-file cap keeps the ledger unknown until it is retired.
+  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. When GitHub has
+  no diff for a comparison (28 Dec 2026) it is asked up to 4 times; a merged PR still unanswered stays held and is asked
+  again in a later cycle, as are those after it, and the seed goes on. The run's own main and the last verified main
+  need their answer: without it `main-unverified`. A merged PR
+  over GitHub's 3,000-file cap keeps the ledger unknown until it is retired. An open one over the cap is read as its
+  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files); only when that list may be
+  incomplete or cannot be read does it keep the ledger unknown.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever
   the site's state shows a generation in flight or a `through` ahead of the store's claim. A seed carries the held

@@ -1,68 +1,56 @@
 import OMAStatements.S_mo_384550
+import Mathlib
 
-open OMA.S_mo_384550
-
-namespace OMA.P_mo_384550
-open MeasureTheory
-
-lemma tri {E : Type*} [MetricSpace E] [MeasurableSpace E] (μ ρ ν : Measure E) :
-    W1 μ ν ≤ W1 μ ρ + W1 ρ ν := by
-  unfold W1
+open MeasureTheory in
+open scoped ENNReal in
+theorem Y_half {E : Type*} [MetricSpace E] [MeasurableSpace E] (μ ν α β : Measure E)
+    (a b : ℝ≥0∞) (ha : OMA.S_mo_384550.W1 μ α ≤ a) (hb : OMA.S_mo_384550.W1 ν β ≤ b) :
+    OMA.S_mo_384550.W1 μ ν ≤ OMA.S_mo_384550.W1 α β + (a + b) := by
+  unfold OMA.S_mo_384550.W1 at ha hb ⊢
   refine iSup_le fun f => ?_
-  calc ENNReal.ofReal |(∫ x, f.val x ∂μ) - (∫ x, f.val x ∂ν)|
-      ≤ ENNReal.ofReal (|(∫ x, f.val x ∂μ) - (∫ x, f.val x ∂ρ)|
-          + |(∫ x, f.val x ∂ρ) - (∫ x, f.val x ∂ν)|) :=
-        ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
-    _ = ENNReal.ofReal |(∫ x, f.val x ∂μ) - (∫ x, f.val x ∂ρ)|
-          + ENNReal.ofReal |(∫ x, f.val x ∂ρ) - (∫ x, f.val x ∂ν)| :=
-        ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)
-    _ ≤ _ := add_le_add
-        (le_iSup (fun g : {f : E → ℝ // LipschitzWith 1 f} =>
-          ENNReal.ofReal |(∫ x, g.val x ∂μ) - (∫ x, g.val x ∂ρ)|) f)
-        (le_iSup (fun g : {f : E → ℝ // LipschitzWith 1 f} =>
-          ENNReal.ofReal |(∫ x, g.val x ∂ρ) - (∫ x, g.val x ∂ν)|) f)
+  have h1 := le_trans (le_iSup (fun f : {f : E → ℝ // LipschitzWith 1 f} =>
+    ENNReal.ofReal |(∫ x, f.val x ∂μ) - (∫ x, f.val x ∂α)|) f) ha
+  have h2 := le_trans (le_iSup (fun f : {f : E → ℝ // LipschitzWith 1 f} =>
+    ENNReal.ofReal |(∫ x, f.val x ∂ν) - (∫ x, f.val x ∂β)|) f) hb
+  have h3 := le_iSup (fun f : {f : E → ℝ // LipschitzWith 1 f} =>
+    ENNReal.ofReal |(∫ x, f.val x ∂α) - (∫ x, f.val x ∂β)|) f
+  set A := ∫ x, f.val x ∂μ
+  set B := ∫ x, f.val x ∂α
+  set C := ∫ x, f.val x ∂β
+  set D := ∫ x, f.val x ∂ν
+  have tri : |A - D| ≤ |A - B| + |B - C| + |D - C| := by
+    have e1 := abs_sub_le A B D
+    have e2 := abs_sub_le B C D
+    rw [abs_sub_comm D C]
+    linarith
+  calc ENNReal.ofReal |A - D| ≤ ENNReal.ofReal (|A - B| + |B - C| + |D - C|) :=
+        ENNReal.ofReal_le_ofReal tri
+    _ = ENNReal.ofReal |A - B| + ENNReal.ofReal |B - C| + ENNReal.ofReal |D - C| := by
+        rw [ENNReal.ofReal_add (by positivity) (abs_nonneg _),
+          ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+    _ ≤ a + (⨆ f : {f : E → ℝ // LipschitzWith 1 f},
+          ENNReal.ofReal |(∫ x, f.val x ∂α) - (∫ x, f.val x ∂β)|) + b := by
+        gcongr
+    _ = _ := by ring
 
-lemma symm {E : Type*} [MetricSpace E] [MeasurableSpace E] (μ ν : Measure E) :
-    W1 μ ν = W1 ν μ := by
-  unfold W1
-  congr 1
-  funext f
-  rw [abs_sub_comm]
-
-end OMA.P_mo_384550
-
+open MeasureTheory in
+open scoped ENNReal in
 theorem OMA.solution : type_of% @OMA.S_mo_384550.main := by
   intro E Ω _ _ _ _ _ _ P _ μ ν x₀ _ _ n m _ _ X Y _ _ a b
-  refine (MeasureTheory.measure_mono ?_).trans (MeasureTheory.measure_union_le _ _)
-  intro ω hω
-  simp only [Set.mem_setOf_eq, Set.mem_union] at hω ⊢
-  by_contra h
-  push_neg at h
-  obtain ⟨h1, h2⟩ := h
+  refine le_trans (measure_mono (fun ω hω => ?_)) (measure_union_le _ _)
+  by_contra hc
+  simp only [Set.mem_union, Set.mem_setOf_eq, not_or, not_lt] at hc
+  have k1 := Y_half _ _ _ _ a b hc.1 hc.2
+  have k2 := Y_half (OMA.S_mo_384550.empirical (X ω)) (OMA.S_mo_384550.empirical (Y ω))
+    μ.toMeasure ν.toMeasure a b
+  have s1 : ∀ (μ' ν' : Measure E), OMA.S_mo_384550.W1 μ' ν' = OMA.S_mo_384550.W1 ν' μ' := by
+    intro μ' ν'
+    unfold OMA.S_mo_384550.W1
+    congr 1
+    funext f
+    rw [abs_sub_comm]
+  rw [s1 (OMA.S_mo_384550.empirical (X ω)), s1 (OMA.S_mo_384550.empirical (Y ω))] at k2
+  have k2' := k2 hc.1 hc.2
   rcases hω with h | h
-  · have key : W1 μ.toMeasure ν.toMeasure ≤
-        W1 (empirical (X ω)) (empirical (Y ω)) + (a + b) :=
-      calc W1 μ.toMeasure ν.toMeasure
-          ≤ W1 μ.toMeasure (empirical (X ω)) + W1 (empirical (X ω)) ν.toMeasure :=
-            OMA.P_mo_384550.tri _ _ _
-        _ ≤ W1 μ.toMeasure (empirical (X ω)) + (W1 (empirical (X ω)) (empirical (Y ω))
-              + W1 (empirical (Y ω)) ν.toMeasure) :=
-            add_le_add le_rfl (OMA.P_mo_384550.tri _ _ _)
-        _ ≤ a + (W1 (empirical (X ω)) (empirical (Y ω)) + b) := by
-            rw [OMA.P_mo_384550.symm (empirical (Y ω))]
-            exact add_le_add h1 (add_le_add le_rfl h2)
-        _ = W1 (empirical (X ω)) (empirical (Y ω)) + (a + b) := by ring
-    exact absurd h (not_lt.mpr key)
-  · have key : W1 (empirical (X ω)) (empirical (Y ω)) ≤
-        W1 μ.toMeasure ν.toMeasure + (a + b) :=
-      calc W1 (empirical (X ω)) (empirical (Y ω))
-          ≤ W1 (empirical (X ω)) μ.toMeasure + W1 μ.toMeasure (empirical (Y ω)) :=
-            OMA.P_mo_384550.tri _ _ _
-        _ ≤ W1 (empirical (X ω)) μ.toMeasure + (W1 μ.toMeasure ν.toMeasure
-              + W1 ν.toMeasure (empirical (Y ω))) :=
-            add_le_add le_rfl (OMA.P_mo_384550.tri _ _ _)
-        _ ≤ a + (W1 μ.toMeasure ν.toMeasure + b) := by
-            rw [OMA.P_mo_384550.symm (empirical (X ω))]
-            exact add_le_add h1 (add_le_add le_rfl h2)
-        _ = W1 μ.toMeasure ν.toMeasure + (a + b) := by ring
-    exact absurd h (not_lt.mpr key)
+  · exact absurd h (not_lt.2 k1)
+  · exact absurd h (not_lt.2 k2')

@@ -44,6 +44,62 @@ theorem length_bitEncode_nat (n : ℕ) : (bitEncode n).length = n.size := by
     (bitEncode n).length = (n : Num).natSize := hnum (n : Num)
     _ = n.size := by rw [Num.natSize_to_nat, Num.to_of_nat]
 
+private theorem length_bitEncode_pos {n : ℕ} (hn : n ≠ 0) :
+    (bitEncode n).length = n.log2 + 1 := by
+  rw [length_bitEncode_nat]
+  have hlo : n.log2 < n.size := Nat.lt_size.mpr (Nat.log2_self_le hn)
+  have hhi : n.size ≤ n.log2 + 1 := Nat.size_le.mpr Nat.lt_log2_self
+  omega
+
+private theorem length_bitEncode_cons (p : ℕ) (ps : List ℕ) :
+    (bitEncode (p :: ps)).length = 2 * (bitEncode p).length + 1 + (bitEncode ps).length := by
+  change (delimit (bitEncode p) ++ bitEncode ps).length = _
+  rw [List.length_append, length_delimit]
+
+private theorem length_bitEncode_le_log2_prod (ps : List ℕ) (h : ∀ p ∈ ps, 2 ≤ p) :
+    (bitEncode ps).length ≤ 5 * ps.prod.log2 := by
+  induction ps with
+  | nil => decide
+  | cons p ps ih =>
+    have hp : 2 ≤ p := h p (by simp)
+    have ht : ∀ q ∈ ps, 2 ≤ q := fun q hq => h q (by simp [hq])
+    have hp0 : p ≠ 0 := by omega
+    have ht0 : ps.prod ≠ 0 := by
+      apply List.prod_ne_zero
+      intro hz
+      have := ht 0 hz
+      omega
+    have hbit : 1 ≤ p.log2 := (Nat.le_log2 hp0).mpr (by simpa using hp)
+    have hlog : p.log2 + ps.prod.log2 ≤ (p * ps.prod).log2 := by
+      apply (Nat.le_log2 (Nat.mul_ne_zero hp0 ht0)).mpr
+      rw [pow_add]
+      exact Nat.mul_le_mul (Nat.log2_self_le hp0) (Nat.log2_self_le ht0)
+    have htail := ih ht
+    rw [length_bitEncode_cons, length_bitEncode_pos hp0, List.prod_cons]
+    omega
+
+/-- A sharp upper bound on the length of the actual output in the conjecture. -/
+theorem primeFactorsList_length_bound (n : ℕ) :
+    (bitEncode n.primeFactorsList).length ≤ 5 * n.log2 := by
+  by_cases hn : n = 0
+  · subst n
+    rw [Nat.primeFactorsList_zero]
+    exact Nat.zero_le _
+  · have h := length_bitEncode_le_log2_prod n.primeFactorsList
+        (fun _ hp => (Nat.prime_of_mem_primeFactorsList hp).two_le)
+    simpa only [Nat.prod_primeFactorsList hn] using h
+
+/-- Each occurrence of the prime two contributes exactly five bits. -/
+theorem primeFactorsList_length_two_pow (k : ℕ) :
+    (bitEncode (2 ^ k).primeFactorsList).length = 5 * k := by
+  rw [Nat.prime_two.primeFactorsList_pow]
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [List.replicate_succ, length_bitEncode_cons, ih]
+    have htwo : (bitEncode (2 : ℕ)).length = 2 := by decide
+    omega
+
 end FactorEncoding
 
 /-
@@ -75,12 +131,130 @@ def run (query : ℕ × ℕ → Bool) (n : ℕ) : (k low : ℕ) → ℕ × List 
 def search (query : ℕ × ℕ → Bool) (n : ℕ) : ℕ × List (ℕ × ℕ) :=
   if n < 2 then (2 - n, []) else run query n (n.log2 + 1) 0
 
+private theorem run_value (query : ℕ × ℕ → Bool) (n k low : ℕ) :
+    (run query n k low).1 =
+      (Nat.rec (motive := fun _ => ℕ → ℕ) id
+        (fun i search low =>
+          if query (n, low + 2 ^ i - 1) then search low else search (low + 2 ^ i)) k) low := by
+  induction k generalizing low with
+  | zero => rfl
+  | succ k ih =>
+    simp only [run]
+    split <;> apply ih
+
+/-- Forgetting the trace gives the exact function in the third hypothesis. -/
+theorem search_value (query : ℕ × ℕ → Bool) (n : ℕ) :
+    (search query n).1 =
+      if n < 2 then 2 - n else
+        (Nat.rec (motive := fun _ => ℕ → ℕ) id
+          (fun i search low =>
+            if query (n, low + 2 ^ i - 1) then search low else search (low + 2 ^ i))
+          (n.log2 + 1)) 0 := by
+  by_cases hn : n < 2 <;> simp [search, hn, run_value]
+
+private theorem run_queries (query : ℕ × ℕ → Bool) (n L k low : ℕ)
+    (hi : low + 2 ^ k ≤ 2 ^ L) :
+    (run query n k low).2.length = k ∧
+    ∀ x ∈ (run query n k low).2, x.1 = n ∧ x.2 < 2 ^ L := by
+  induction k generalizing low with
+  | zero => simp [run]
+  | succ k ih =>
+    let next := if query (n, low + 2 ^ k - 1) then low else low + 2 ^ k
+    rw [Nat.pow_succ] at hi
+    have hp : 0 < 2 ^ k := Nat.pow_pos (by decide)
+    have hnext : next + 2 ^ k ≤ 2 ^ L := by
+      dsimp [next]
+      split <;> omega
+    obtain ⟨hc, hb⟩ := ih next hnext
+    change ((n, low + 2 ^ k - 1) :: (run query n k next).2).length = k + 1 ∧ _
+    constructor
+    · simpa only [List.length_cons] using congrArg Nat.succ hc
+    · intro x hx
+      change x ∈ (n, low + 2 ^ k - 1) :: (run query n k next).2 at hx
+      rcases List.mem_cons.mp hx with h | h
+      · subst x
+        exact ⟨rfl, by dsimp; omega⟩
+      · exact hb x h
+
 /-- The canonical binary pair format delimits its first component and appends
 the bare encoding of its second component. -/
 theorem pair_length (n b : ℕ) :
     (bitEncode (n, b)).length = 2 * n.size + 1 + b.size := by
   change (delimit (bitEncode n) ++ bitEncode b).length = _
   simp only [List.length_append, length_delimit, FactorEncoding.length_bitEncode_nat]
+
+private theorem bit_length_eq_log2_succ {n : ℕ} (hn : n ≠ 0) : n.size = n.log2 + 1 := by
+  have hlo := Nat.lt_size.mpr (Nat.log2_self_le hn)
+  have hhi : n.size ≤ n.log2 + 1 := Nat.size_le.mpr Nat.lt_log2_self
+  omega
+
+/-- The number of calls and the size of every queried pivot and encoded pair.
+Inputs zero and one issue no calls. -/
+theorem search_queries (query : ℕ × ℕ → Bool) (n : ℕ) :
+    (search query n).2.length = (if n < 2 then 0 else (bitEncode n).length) ∧
+      ∀ x ∈ (search query n).2,
+        (bitEncode x.2).length ≤ (bitEncode n).length ∧
+        (bitEncode x).length ≤ 3 * (bitEncode n).length + 1 := by
+  by_cases hn : n < 2
+  · simp [search, hn]
+  · have hL := bit_length_eq_log2_succ (by omega : n ≠ 0)
+    obtain ⟨hl, hq⟩ := run_queries query n (n.log2 + 1) (n.log2 + 1) 0 (by simp)
+    simp only [search, if_neg hn, FactorEncoding.length_bitEncode_nat]
+    refine ⟨hl.trans hL.symm, ?_⟩
+    rintro ⟨n', b⟩ hx
+    obtain ⟨heq, hb⟩ := hq _ hx
+    change n' = n at heq
+    subst n'
+    have hbits : b.size ≤ n.size := hL ▸ Nat.size_le.mpr hb
+    simpa only [pair_length, FactorEncoding.length_bitEncode_nat] using
+      And.intro hbits (by omega : 2 * n.size + 1 + b.size ≤ 3 * n.size + 1)
+
+private theorem eval_monotone (P : Polynomial ℕ) : Monotone P.eval := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    intro a b h
+    simpa only [Polynomial.eval_add] using Nat.add_le_add (hp h) (hq h)
+  | monomial k c =>
+    intro a b h
+    simpa only [Polynomial.eval_monomial] using
+      Nat.mul_le_mul_left c (Nat.pow_le_pow_left h k)
+
+private theorem sum_map_le (f : α → ℕ) (xs : List α) (C : ℕ)
+    (h : ∀ x ∈ xs, f x ≤ C) : (xs.map f).sum ≤ xs.length * C := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    have hx := h x List.mem_cons_self
+    have ht := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    simpa only [List.map_cons, List.sum_cons, List.length_cons, Nat.succ_mul, Nat.add_comm C]
+      using Nat.add_le_add hx ht
+
+/-- The aggregate time budget for the actual comparator calls, with the same
+bit encoding as the comparator's polynomial-time Turing machine. -/
+theorem search_clock (query : ℕ × ℕ → Bool) (P : Polynomial ℕ) (n : ℕ) :
+    (((search query n).2.map (fun x => P.eval (bitEncode x).length)).sum) ≤
+      (bitEncode n).length * P.eval (3 * (bitEncode n).length + 1) := by
+  obtain ⟨hl, hq⟩ := search_queries query n
+  apply (sum_map_le _ _ _ (fun x hx => eval_monotone P (hq x hx).2)).trans
+  apply Nat.mul_le_mul_right
+  rw [hl]
+  split <;> omega
+
+/-- As a polynomial in the input length, the bound is `X * P(3X+1)`. -/
+theorem search_clock_polynomial (query : ℕ × ℕ → Bool) (P : Polynomial ℕ) (n : ℕ) :
+    (((search query n).2.map (fun x => P.eval (bitEncode x).length)).sum) ≤
+      (Polynomial.X * P.comp (3 * Polynomial.X + 1)).eval (bitEncode n).length := by
+  simpa using search_clock query P n
+
+/-- Each transition count comes from the comparator machine's certified evaluation
+on the actual pair sent to it. The clock bound therefore applies to the sum of
+these transition counts. -/
+theorem comparator_steps {query : ℕ × ℕ → Bool}
+    (machine : Turing.TM2ComputableInPolyTime bitEncode bitEncode query) (n : ℕ) :
+    (((search query n).2.map (fun x => (machine.outputsFun x).steps)).sum) ≤
+      (Polynomial.X * machine.time.comp (3 * Polynomial.X + 1)).eval (bitEncode n).length := by
+  apply le_trans _ (search_clock_polynomial query machine.time n)
+  exact List.sum_le_sum fun x _ => (machine.outputsFun x).steps_le_m
 
 end FactorSearchClock
 
@@ -137,6 +311,90 @@ theorem digit_encode (b : Bool) (h : ℕ) :
   cases b <;> cases (h : Num) with
     | zero => rfl
     | pos p => cases p <;> rfl
+
+private theorem leading_ones (remaining : List Bool) (x : ℕ) :
+    remaining.map (fun _ => true) ++ encodeNat x =
+      encodeNat ((x + 1) * 2 ^ remaining.length - 1) := by
+  induction remaining with
+  | nil => simp
+  | cons bit rest ih =>
+    change true :: (rest.map (fun _ => true) ++ encodeNat x) = _
+    rw [ih]
+    rw [← show digit true (encodeNat ((x + 1) * 2 ^ rest.length - 1)) =
+        true :: encodeNat ((x + 1) * 2 ^ rest.length - 1) from rfl, digit_encode]
+    congr 1
+    have hp : 0 < (x + 1) * 2 ^ rest.length := Nat.mul_pos (by omega) (Nat.pow_pos (by decide))
+    simp only [Bool.toNat_true, List.length_cons, Nat.pow_succ, ← Nat.mul_assoc]
+    omega
+
+/-- For `k` bits after the queried position, the interval starts at
+`h * 2^(k+1)`, and the query asks about its lower half's upper endpoint. -/
+theorem pivot_encode (remaining : List Bool) (h : ℕ) :
+    pivot remaining (encodeNat h) =
+      encodeNat (h * 2 ^ (remaining.length + 1) + 2 ^ remaining.length - 1) := by
+  rw [pivot, digit_encode, leading_ones]
+  simp only [Bool.toNat_false, Nat.add_zero, Nat.pow_succ]
+  congr 2
+  ring
+
+/-- The concrete query word uses the exact paired-input encoding of H3. -/
+theorem queryWord_encode (n : ℕ) (remaining : List Bool) (h : ℕ) :
+    queryWord (encodeNat n) remaining (encodeNat h) =
+      bitEncode (n, h * 2 ^ (remaining.length + 1) + 2 ^ remaining.length - 1) := by
+  change delimit (encodeNat n) ++ pivot remaining (encodeNat h) = _
+  rw [pivot_encode]
+  rfl
+
+/-- Invariant of the word search. With `k` unprocessed bits, the numeric
+search interval starts at `h * 2^k`. -/
+theorem run_encode (compare : List Bool → Bool) (query : ℕ × ℕ → Bool)
+    (hq : ∀ x, compare (bitEncode x) = query x) (n : ℕ) (remaining : List Bool) (h : ℕ) :
+    run compare (encodeNat n) remaining (encodeNat h) =
+      encodeNat (FactorSearchClock.run query n remaining.length (h * 2 ^ remaining.length)).1 := by
+  induction remaining generalizing h with
+  | nil => simp [run, FactorSearchClock.run]
+  | cons bit rest ih =>
+    simp only [run, queryWord_encode, hq, List.length_cons, FactorSearchClock.run]
+    cases ha : query (n, h * 2 ^ (rest.length + 1) + 2 ^ rest.length - 1) <;>
+      simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true, if_false, if_true,
+        digit_encode, Bool.toNat_true, Bool.toNat_false, Nat.add_zero, ih]
+    · congr 3
+      rw [Nat.pow_succ]
+      ring
+    · congr 3
+      rw [Nat.pow_succ]
+      ring
+
+/-- The output of the word-level algorithm is the canonical encoding of exactly
+the guarded arithmetic recursion used in H3. -/
+theorem search_encode (compare : List Bool → Bool) (query : ℕ × ℕ → Bool)
+    (hq : ∀ x, compare (bitEncode x) = query x) (n : ℕ) :
+    search compare (encodeNat n) = encodeNat
+      (if n < 2 then 2 - n else
+        (Nat.rec (motive := fun _ => ℕ → ℕ) id
+          (fun i search low =>
+            if query (n, low + 2 ^ i - 1) then search low else search (low + 2 ^ i))
+          (n.log2 + 1)) 0) := by
+  rw [← FactorSearchClock.search_value]
+  by_cases hn : n < 2
+  · rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl <;>
+      simp only [FactorSearchClock.search, if_pos hn] <;> rfl
+  · have hlen : (encodeNat n).length = n.log2 + 1 := by
+      change (bitEncode n).length = _
+      rw [FactorEncoding.length_bitEncode_nat]
+      have hlo := Nat.lt_size.mpr (Nat.log2_self_le (by omega : n ≠ 0))
+      have hhi : n.size ≤ n.log2 + 1 := Nat.size_le.mpr Nat.lt_log2_self
+      omega
+    have hlength : 2 ≤ (encodeNat n).length := by
+      have := (Nat.le_log2 (by omega : n ≠ 0)).mpr (by omega : 2 ^ 1 ≤ n)
+      omega
+    have hstart : search compare (encodeNat n) = run compare (encodeNat n) (encodeNat n) [] := by
+      cases hword : encodeNat n with
+      | nil => simp [hword] at hlength
+      | cons b rest =>
+        cases rest <;> simp_all [search]
+    rw [hstart, ← show encodeNat 0 = [] from rfl, run_encode compare query hq, hlen]
+    simp [FactorSearchClock.search, hn]
 
 end FactorSearchBits
 
@@ -433,93 +691,18 @@ def tm : FinTM2 where
   initialState := C.initialState
   m := C.m
 
-/-- An atomic call can be used only with a validly encoded argument. -/
-inductive Run {A : Type} (encode : A → List Bool) (query : A → Bool) (cost : ℕ → ℕ) :
-    C.Cfg → C.Cfg → ℕ → Prop
-  | refl (c) : Run encode query cost c c 0
-  | normal {c d} (hc : c.l ≠ some C.call) (hs : TM2.step C.m c = some d) : Run encode query cost c d 1
-  | oracle (x : A) (v : C.σ) (s : C.K → List Bool) (h : s C.arg = encode x) :
-      Run encode query cost ⟨some C.call, v, s⟩
-        ⟨some C.resume, v, Function.update s C.arg [query x]⟩
-        (cost (encode x).length + 2 * (encode x).length + 4)
-  | trans {a b c t u} : Run encode query cost a b t → Run encode query cost b c u →
-      Run encode query cost a c (t + u)
-  | mono {a b t u} : Run encode query cost a b t → t ≤ u → Run encode query cost a b u
-
-inductive Phase | reverse | transfer | finish deriving DecidableEq
-instance : Fintype Phase := ⟨{.reverse, .transfer, .finish}, by intro p; cases p <;> simp⟩
 
 variable (Q : FinTM2) (ei : Q.Γ Q.k₀ ≃ Bool) (eo : Q.Γ Q.k₁ ≃ Bool)
 
 abbrev Index := C.K ⊕ (Q.K ⊕ Unit)
-abbrev Label := C.Λ ⊕ (Q.Λ ⊕ Phase)
 abbrev Register := C.σ × Q.σ × Option Bool
 abbrev Alphabet : C.Index Q → Type := Sum.elim (fun _ => Bool) (Sum.elim Q.Γ (fun _ => Bool))
-abbrev HostCfg := TM2.Cfg (C.Alphabet Q) (C.Label Q) (C.Register Q)
-
-def caller : Lift (fun _ : C.K => Bool) (C.Alphabet Q) C.Λ (C.Label Q) C.σ (C.Register Q) where
-  stack := ⟨Sum.inl, Sum.inl_injective⟩
-  symbol _ := Equiv.refl _
-  label := Sum.inl
-  exitLabel := none
-  read := Prod.fst
-  write w v := (v, w.2)
-  read_write _ _ := rfl
-  write_write _ _ _ := rfl
-
-def callee : Lift Q.Γ (C.Alphabet Q) Q.Λ (C.Label Q) Q.σ (C.Register Q) where
-  stack := ⟨fun k => .inr (.inl k), fun _ _ h => Sum.inl.inj (Sum.inr.inj h)⟩
-  symbol _ := Equiv.refl _
-  label l := .inr (.inl l)
-  exitLabel := some (.inr (.inr .finish))
-  read v := v.2.1
-  write w v := (w.1, v, w.2.2)
-  read_write _ _ := rfl
-  write_write _ _ _ := rfl
-
-def program : C.Label Q → TM2.Stmt (C.Alphabet Q) (C.Label Q) (C.Register Q)
-  | .inl l => if l = C.call then .goto (fun _ => .inr (.inr .reverse)) else (C.caller Q).stmt (C.m l)
-  | .inr (.inl l) => (C.callee Q).stmt (Q.m l)
-  | .inr (.inr .reverse) =>
-      .pop (.inl C.arg) (fun w o => (w.1, w.2.1, o))
-        (.branch (fun w => w.2.2.isSome)
-          (.push (.inr (.inr ())) (fun w => w.2.2.getD false) (.goto fun _ => .inr (.inr .reverse)))
-          (.goto fun _ => .inr (.inr .transfer)))
-  | .inr (.inr .transfer) =>
-      .pop (.inr (.inr ())) (fun w o => (w.1, w.2.1, o))
-        (.branch (fun w => w.2.2.isSome)
-          (.push (.inr (.inl Q.k₀)) (fun w => ei.symm (w.2.2.getD false)) (.goto fun _ => .inr (.inr .transfer)))
-          (.goto fun _ => .inr (.inl Q.main)))
-  | .inr (.inr .finish) =>
-      .pop (.inr (.inl Q.k₁)) (fun w o => (w.1, w.2.1, o.map eo))
-        (.push (.inl C.arg) (fun w => w.2.2.getD false)
-          (.load (fun w => (w.1, w.2.1, none)) (.goto fun _ => .inl C.resume)))
-
-def compiled : FinTM2 :=
-  letI := Q.kFin
-  letI := Q.ΛFin
-  letI := Q.σFin
-  { K := C.Index Q
-    Γ := C.Alphabet Q
-    Λ := C.Label Q
-    σ := C.Register Q
-    k₀ := .inl C.k₀
-    k₁ := .inl C.k₁
-    Γk₀Fin := inferInstanceAs (Fintype Bool)
-    main := .inl C.main
-    initialState := (C.initialState, Q.initialState, none)
-    m := C.program Q ei eo }
 
 def tapes (s : C.K → List Bool) (t : ∀ k, List (Q.Γ k)) (b : List Bool) :
     ∀ j, List (C.Alphabet Q j)
   | .inl k => s k
   | .inr (.inl k) => t k
   | .inr (.inr _) => b
-
-def embed (c : C.Cfg) : C.HostCfg Q :=
-  ⟨c.l.map Sum.inl, (c.var, Q.initialState, none), C.tapes Q c.stk (fun _ => []) []⟩
-
-private abbrev Stores := ∀ k, List (Q.Γ k)
 
 @[simp] private theorem tapes_c (s t b k) : C.tapes Q s t b (.inl k) = s k := rfl
 @[simp] private theorem tapes_q (s t b k) : C.tapes Q s t b (.inr (.inl k)) = t k := rfl
@@ -552,211 +735,6 @@ private abbrev Stores := ∀ k, List (Q.Γ k)
   · simp [Function.update, tapes]
   · simp [Function.update, tapes]
   · cases u; simp [Function.update, tapes]
-
-private def oneStack {K : Type} [DecidableEq K] (Γ : K → Type) (k : K) (xs : List (Γ k)) :
-    ∀ j, List (Γ j) := Function.update (fun j => ([] : List (Γ j))) k xs
-
-private def stage (l : C.Label Q) (v : C.σ) (o : Option Bool) (s : C.K → List Bool)
-    (t : Stores Q) (b : List Bool) : C.HostCfg Q :=
-  ⟨some l, (v, Q.initialState, o), C.tapes Q s t b⟩
-
-private def Exact (a b : C.HostCfg Q) (t : ℕ) : Prop :=
-  (flip bind (TM2.step (C.program Q ei eo)))^[t] (some a) = some b
-
-private theorem next {a b d t} (ab : TM2.step (C.program Q ei eo) a = some b)
-    (bd : C.Exact Q ei eo b d t) : C.Exact Q ei eo a d (t+1) := by
-  unfold Exact at *
-  rw [Function.iterate_succ_apply]
-  change (flip bind (TM2.step (C.program Q ei eo)))^[t] (TM2.step (C.program Q ei eo) a) = some d
-  rwa [ab]
-
-private theorem one {a b} (ab : TM2.step (C.program Q ei eo) a = some b) : C.Exact Q ei eo a b 1 := ab
-
-private theorem join {a b d t u} (ab : C.Exact Q ei eo a b t) (bd : C.Exact Q ei eo b d u) :
-    C.Exact Q ei eo a d (u+t) := by
-  unfold Exact at *
-  rw [Function.iterate_add_apply, ab, bd]
-
-private theorem reverse_run (v : C.σ) (s : C.K → List Bool) (xs bs : List Bool) (o : Option Bool) :
-    C.Exact Q ei eo
-      (C.stage Q (.inr (.inr .reverse)) v o (Function.update s C.arg xs) (fun _ => []) bs)
-      (C.stage Q (.inr (.inr .transfer)) v none (Function.update s C.arg []) (fun _ => []) (xs.reverse ++ bs))
-      (xs.length+1) := by
-  induction xs generalizing bs o with
-  | nil => apply C.one; simp [stage, program, TM2.stepAux]
-  | cons a xs ih =>
-    simpa only [List.length_cons, List.reverse_cons, List.append_assoc, List.singleton_append] using
-      (C.next Q ei eo (a := C.stage Q (.inr (.inr .reverse)) v o (Function.update s C.arg (a::xs)) (fun _ => []) bs)
-        (by simp [stage, program, TM2.stepAux]) (ih (a::bs) (some a)))
-
-private theorem transfer_run (v : C.σ) (s : C.K → List Bool) (bs : List Bool)
-    (xs : List (Q.Γ Q.k₀)) (o : Option Bool) :
-    C.Exact Q ei eo
-      (C.stage Q (.inr (.inr .transfer)) v o s (oneStack Q.Γ Q.k₀ xs) bs)
-      (C.stage Q (.inr (.inl Q.main)) v none s (oneStack Q.Γ Q.k₀ (bs.reverse.map ei.symm ++ xs)) [])
-      (bs.length+1) := by
-  induction bs generalizing xs o with
-  | nil => apply C.one; simp [stage, program, TM2.stepAux]
-  | cons a bs ih =>
-    simpa only [List.length_cons, List.reverse_cons, List.map_append, List.map_cons, List.map_nil,
-      List.append_assoc, List.singleton_append] using
-      (C.next Q ei eo (a := C.stage Q (.inr (.inr .transfer)) v o s (oneStack Q.Γ Q.k₀ xs) (a::bs))
-        (by simp [stage, program, TM2.stepAux, oneStack]) (ih (ei.symm a::xs) (some a)))
-
-private theorem caller_match (c : C.Cfg) : (C.caller Q).Matches
-    (C.initialState, Q.initialState, none) (fun _ => []) c (C.embed Q c) := by
-  refine ⟨?_, rfl, ⟨?_, ?_⟩⟩
-  · change c.l.map Sum.inl = (C.caller Q).mapLabel c.l
-    cases c.l <;> rfl
-  · intro k
-    change c.stk k = (c.stk k).map id
-    simp
-  · rintro (k | k | u) h
-    · exact False.elim (h k rfl)
-    · rfl
-    · cases u; rfl
-
-private theorem ordinary_run {c d : C.Cfg} (hc : c.l ≠ some C.call) (hs : TM2.step C.m c = some d) :
-    C.Exact Q ei eo (C.embed Q c) (C.embed Q d) 1 := by
-  rcases c with ⟨_ | l, v, s⟩
-  · contradiction
-  · have hl : l ≠ C.call := fun h => hc (congrArg some h)
-    have hd : TM2.stepAux (C.m l) v s = d := Option.some.inj hs
-    subst d
-    have hmatch := (C.caller Q).stepAux_stmt (C.m l) (C.initialState, Q.initialState, none)
-      (fun _ => []) v s (C.tapes Q s (fun _ => []) []) (C.caller_match Q ⟨some l, v, s⟩).stack_eq
-    apply C.one
-    change some (TM2.stepAux (C.program Q ei eo (.inl l)) _ _) = _
-    rw [show C.program Q ei eo (.inl l) = (C.caller Q).stmt (C.m l) by simp [program, hl]]
-    exact congrArg some (hmatch.unique _ (C.caller_match Q _))
-
-private def embedQuery (v : C.σ) (s : C.K → List Bool) (d : Q.Cfg) : C.HostCfg Q :=
-  ⟨(C.callee Q).mapLabel d.l, (v, d.var, none), C.tapes Q s d.stk []⟩
-
-private theorem callee_match (v : C.σ) (s : C.K → List Bool) (d : Q.Cfg) :
-    (C.callee Q).Matches (v, Q.initialState, none) (C.tapes Q s (fun _ => []) []) d (C.embedQuery Q v s d) := by
-  refine ⟨rfl, rfl, ⟨?_, ?_⟩⟩
-  · intro k
-    change d.stk k = (d.stk k).map id
-    simp
-  · rintro (k | k | u) h
-    · rfl
-    · exact False.elim (h k rfl)
-    · cases u; rfl
-
-private theorem init_tapes (T : FinTM2) (xs : List (T.Γ T.k₀)) :
-    (initList T xs).stk = oneStack T.Γ T.k₀ xs := by
-  funext j
-  by_cases h : j = T.k₀
-  · subst j; simp [initList, oneStack, Function.update]
-  · simp [initList, oneStack, Function.update, h]
-
-private theorem halt_tapes (T : FinTM2) (xs : List (T.Γ T.k₁)) :
-    (haltList T xs).stk = oneStack T.Γ T.k₁ xs := by
-  funext j
-  by_cases h : j = T.k₁
-  · subst j; simp [haltList, oneStack, Function.update]
-  · simp [haltList, oneStack, Function.update, h]
-
-private theorem nil_stack {K : Type} [DecidableEq K] (Γ : K → Type) (k : K) :
-    oneStack Γ k [] = (fun _ => []) := by
-  funext j
-  by_cases h : j = k
-  · subst j; simp [oneStack]
-  · simp [oneStack, h]
-
-private theorem start_call (v : C.σ) (s : C.K → List Bool) (w : List Bool) (harg : s C.arg = w) :
-    C.Exact Q ei eo (C.embed Q ⟨some C.call, v, s⟩)
-      (C.embedQuery Q v (Function.update s C.arg []) (initList Q (w.map ei.symm))) (2 * w.length + 3) := by
-  have hrev := C.reverse_run Q ei eo v s w [] none
-  have htrans := C.transfer_run Q ei eo v (Function.update s C.arg []) w.reverse [] none
-  have hstart : Function.update s C.arg w = s := by rw [← harg]; exact Function.update_eq_self _ _
-  rw [hstart, List.append_nil] at hrev
-  rw [List.reverse_reverse, List.append_nil, nil_stack, List.length_reverse] at htrans
-  have henter := C.one Q ei eo (a := C.embed Q ⟨some C.call, v, s⟩)
-    (b := C.stage Q (.inr (.inr .reverse)) v none s (fun _ => []) []) (by simp [embed, stage, program, TM2.stepAux])
-  have hs := C.join Q ei eo (C.join Q ei eo henter hrev) htrans
-  convert hs using 1
-  · unfold embedQuery stage
-    rw [init_tapes]
-    rfl
-  · omega
-
-private theorem finish_call (v : C.σ) (s : C.K → List Bool) (r : Bool) :
-    C.Exact Q ei eo
-      (C.embedQuery Q v (Function.update s C.arg []) (haltList Q [eo.symm r]))
-      (C.embed Q ⟨some C.resume, v, Function.update s C.arg [r]⟩) 1 := by
-  apply C.one
-  unfold embedQuery embed
-  rw [halt_tapes]
-  change some (TM2.stepAux (C.program Q ei eo (.inr (.inr .finish)))
-    (v, Q.initialState, none)
-    (C.tapes Q (Function.update s C.arg []) (oneStack Q.Γ Q.k₁ [eo.symm r]) [])) = _
-  simp [program, TM2.stepAux, oneStack]
-
-private theorem call_run (v : C.σ) (s : C.K → List Bool) (w : List Bool) (r : Bool) (t : ℕ)
-    (harg : s C.arg = w) (oracleRun : TM2OutputsInTime Q (w.map ei.symm) (some [eo.symm r]) t) :
-    ∃ k ≤ t + 2*w.length + 4, C.Exact Q ei eo (C.embed Q ⟨some C.call, v, s⟩)
-      (C.embed Q ⟨some C.resume, v, Function.update s C.arg [r]⟩) k := by
-  let cleared := Function.update s C.arg []
-  let middle := (C.callee Q).evalsToInTime (p := Q.m) (P := C.program Q ei eo) (fun _ => rfl)
-    (C.callee_match Q v cleared (initList Q (w.map ei.symm)))
-    (C.callee_match Q v cleared (haltList Q [eo.symm r])) oracleRun
-  have hmiddle : C.Exact Q ei eo (C.embedQuery Q v cleared (initList Q (w.map ei.symm)))
-      (C.embedQuery Q v cleared (haltList Q [eo.symm r])) middle.steps := middle.evals_in_steps
-  have h := C.join Q ei eo (C.join Q ei eo (C.start_call Q ei eo v s w harg) hmiddle) (C.finish_call Q ei eo v s r)
-  exact ⟨_, by have := middle.steps_le_m; omega, h⟩
-
-private theorem simulate {A : Type} {encode : A → List Bool} {query : A → Bool} {cost : ℕ → ℕ}
-    (oracleRun : ∀ x, TM2OutputsInTime Q ((encode x).map ei.symm) (some [eo.symm (query x)]) (cost (encode x).length))
-    {a b : C.Cfg} {t : ℕ} (run : C.Run encode query cost a b t) :
-    ∃ k ≤ t, C.Exact Q ei eo (C.embed Q a) (C.embed Q b) k := by
-  induction run with
-  | refl a => exact ⟨0, Nat.le_refl _, rfl⟩
-  | normal hc hs => exact ⟨1, Nat.le_refl _, C.ordinary_run Q ei eo hc hs⟩
-  | oracle x v s h => exact C.call_run Q ei eo v s _ _ _ h (oracleRun x)
-  | trans _ _ ih ih' =>
-    obtain ⟨k, hk, h⟩ := ih
-    obtain ⟨j, hj, h'⟩ := ih'
-    exact ⟨j+k, by omega, C.join Q ei eo h h'⟩
-  | mono _ hle ih =>
-    obtain ⟨k, hk, h⟩ := ih
-    exact ⟨k, hk.trans hle, h⟩
-
-private theorem singleCaller (k : C.K) (xs : List Bool) :
-    C.tapes Q (oneStack (fun _ : C.K => Bool) k xs) (fun _ => []) [] =
-      oneStack (C.Alphabet Q) (.inl k) xs := by
-  have empty : C.tapes Q (fun _ => []) (fun _ => []) [] = (fun _ => []) := by
-    funext j
-    rcases j with i | i | u <;> rfl
-  unfold oneStack
-  rw [← update_c, empty]
-
-private theorem embed_init (xs : List Bool) : C.embed Q (initList C.tm xs) =
-    initList (C.compiled Q ei eo) xs := by
-  apply congrArg (fun s => (⟨some (.inl C.main), (C.initialState, Q.initialState, none), s⟩ : C.HostCfg Q))
-  change C.tapes Q (initList C.tm xs).stk (fun _ => []) [] = (initList (C.compiled Q ei eo) xs).stk
-  exact (congrArg (fun s => C.tapes Q s (fun _ => []) []) (init_tapes C.tm xs)).trans
-    ((C.singleCaller Q C.k₀ xs).trans (init_tapes (C.compiled Q ei eo) xs).symm)
-
-private theorem embed_halt (xs : List Bool) : C.embed Q (haltList C.tm xs) =
-    haltList (C.compiled Q ei eo) xs := by
-  apply congrArg (fun s => (⟨none, (C.initialState, Q.initialState, none), s⟩ : C.HostCfg Q))
-  change C.tapes Q (haltList C.tm xs).stk (fun _ => []) [] = (haltList (C.compiled Q ei eo) xs).stk
-  exact (congrArg (fun s => C.tapes Q s (fun _ => []) []) (halt_tapes C.tm xs)).trans
-    ((C.singleCaller Q C.k₁ xs).trans (halt_tapes (C.compiled Q ei eo) xs).symm)
-
-/-- Any valid time-budgeted oracle program executes on a standard finite TM2 machine.
-The caller's workspace survives every call and all callee workspace is cleared before resuming. -/
-theorem compile_run {A : Type} {encode : A → List Bool} {query : A → Bool} {cost : ℕ → ℕ}
-    (oracleRun : ∀ x, TM2OutputsInTime Q ((encode x).map ei.symm) (some [eo.symm (query x)]) (cost (encode x).length))
-    {input output : List Bool} {t : ℕ}
-    (run : C.Run encode query cost (initList C.tm input) (haltList C.tm output) t) :
-    Nonempty (TM2OutputsInTime (C.compiled Q ei eo) input (some output) t) := by
-  obtain ⟨k, hk, h⟩ := C.simulate Q ei eo oracleRun run
-  unfold Exact at h
-  rw [embed_init C Q ei eo, embed_halt C Q ei eo] at h
-  exact ⟨⟨⟨k, h⟩, hk⟩⟩
 
 end OracleProgram
 end FactorOracleMachine

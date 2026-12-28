@@ -41794,6 +41794,126 @@
     "mradon1337"
    ],
    "issue": 226534
+  },
+  "oeis-a399934": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/226805"
+   ],
+   "reason": "Community review (issue 226805): **The problem.** A399934 is \"Six times the maximum area of the convex hull of a polyhex with n cells, where each hexagonal cell has area 1\". The conjecture in the header is Kurz's (2008): the maximum area is at most ⌊n² + 14n/3 + 1⌋/6, i.e. a(n) ≤ ⌊n² + 14n/3 + 1⌋. That is a geometric statement about all polyhexes. **What `main` actually states.** The file defines the sequence by its closed form, not by the geometry: [code] So `main` says x − [3 ∣ n] ≤ x for x = ⌊(3n²+14n+3)/3⌋, a triviality of natural-number subtraction. No polyhex, convex hull or area occurs anywhere in the statement. (The defined `a` does reproduce the DATA: my Python gives 6, 14, 23, 35, 49, 64, 82, 102, 123, 147, 173, 200 for n = 1..12. But that is the entry's FORMULA line \"a(n) = ceiling(n^2 + 14*n/3)\", which was itself only established by the geometric theorem below.) **Moreover, the geometric conjecture was already proved** before the PRs (the first is from 2026-11-30): P. Gaur, \"The maximum area of the convex hull of a polyhex\", arXiv:2609.30310 (dated 23 November 2026; I read the source). Its theorem `thm:main` states M(n) = (1/6)⌈n² + 14n/3⌉ = (1/6)(⌊n² + 14n/3 + 1⌋ − [3 ∣ n]), followed by \"In particular…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 226805
+  },
+  "oeis-a127069": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/226808"
+   ],
+   "reason": "Community review (issue 226808): **The sequence.** A127069: \"Number of lines in a Pauli graph of order n\". Colin Barker's conjectures (May 28 2019) give a g.f., a recurrence, and the closed form \"a(n) = (2 + 3*2^n + 4^n) / 2 for n1\". **What `main` actually states.** The header says so itself: \"The definition `a` below is this program [the entry's PARI line `a(n) = my(t=2^(n-1), alfa=2^t-1, s=2*alfa); (t+1)*(s*t+alfa)/alfa`], transcribed literally … So the statement is Barker's three conjectured formulas for the sequence as computed by the program of the entry; it does not formalise Pauli graphs.\" With the program as the definition, the conjectures are trivial algebra: (t+1)(s·t + α)/α = (t+1)(2t+1) with t = 2^{n−1}, i.e. (2^{n−1}+1)(2^n+1) = (4^n + 3·2^n + 2)/2. The g.f. and the recurrence follow from this sum of three geometric sequences (roots 1, 2, 4). My check (Python, n = 2..14) confirms that the program, the closed form and (2^{n−1}+1)(2^n+1) agree (`True`), and that the program reproduces the 12 DATA terms. So `main` proves a one-line rewriting of the entry's own program. The mathematical content, that these numbers count lines of the Pauli graph (the entry also notes \"Apparently a duplicate of A028401\"), i…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226808
+  },
+  "oeis-a350000": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228733"
+   ],
+   "reason": "Community review (issue 228733): In `statements/oeis-a350000.lean`, new mitosis chords lie on top of existing segments from generation 2 on. As a result `arrVertices (mitosisSegs n k)` contains whole segments, not just crossing points, so cells have no sides and `T n k` degenerates. The merged disproof `proofs/oeis-a350000.lean` (#215869) uses exactly this: `sides_T_open_empty : sides (mitosisSegs 5 (m + 2)) (T_open m) = ∅`, and then refutes Conjecture 2 for n = 5 because a cell with no sides is neither harmless nor central. This does not refute the OEIS conjecture (A350000, Conjecture 2); it refutes the defective encoding. The statement should be marked mis-stated, and the disproof should not count as settling the problem.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "CydeWeys",
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 228733
+  },
+  "oeis-a358339": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228734"
+   ],
+   "reason": "Community review (issue 228734): `MateIn` in `statements/oeis-a358339.lean` means mate in EXACTLY the given parity of plies; it lacks the 'within k' clause. So `HasDTM` and `A(n,k)` disagree with the OEIS table. A direct port of the definitions gives A(3,6) = 3, where OEIS A358339 has 4. The fix is `MateIn n (k+1) p := MateIn n k p ∨ ...`. With that change a Python port reproduces the OEIS table for n = 3..6, k = 0..11.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "CydeWeys",
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 228734
+  },
+  "mo-198280": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/198280/adding-a-row-to-a-young-tableau-via-novelli-pak-stoyanovskii",
+    "https://lefttosolve.com/p/mo-198280#lean",
+    "https://dmtcs.episciences.org/articles/239/download",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229297"
+   ],
+   "reason": "Community review (issue 229297): The first question in the [original MathOverflow post](https://mathoverflow.net/questions/198280/adding-a-row-to-a-young-tableau-via-novelli-pak-stoyanovskii) asks for a direct uniform sampling construction when adding or removing a top row. The first conjunct of [the formal statement](https://lefttosolve.com/p/mo-198280#lean) asserts the existence of an equivalence after multiplying the two finite sets by their gcd-adjusted cardinality factors. That equivalence follows from cardinalities for arbitrary nonempty finite sets and supplies no relation to a tableau's labels or the row operation. The second conjunct correctly records that the product with a common multiplicity on the original side cannot always exist. This report concerns the scope of Question 1. **Paper solution for the direct construction.** Write the enlarged shape as $\\nu=(\\mu,\\lambda)$ and let $N=\\mu+|\\lambda|$. Apply [Novelli–Pak–Stoyanovskii, Sections 4–6](https://dmtcs.episciences.org/articles/239/download) to the transpose, then transpose back. The stages start in the bottom row and run right to left in each row. A slide moves only right or down. Algorithm 1 updates the hook data only in the starting column befo…",
+   "reporter": "keddy24",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 229297
+  },
+  "mo-241958": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/241958",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-241958.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/mo-241958.R1.lean",
+    "https://doi.org/10.1145/321864.321877",
+    "https://doi.org/10.1016/0304-3975%2882%2990114-1",
+    "https://arxiv.org/abs/1712.07276",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229879"
+   ],
+   "reason": "Community review (issue 229879): The question at https://mathoverflow.net/questions/241958 (no answers or comments) asks: \"For which cycle types is this problem polynomial-time solvable? Is there a known dichotomy for efficiently solvable cases vs NP-complete cases?\" The docstring reads it \"uniformly over polynomial-time recognizable families of valid cycle types\", and `main` asserts that the dichotomy holds for every such family. As formalized, `main` is equivalent to P = NP, so it can be neither proved nor refuted without settling P vs NP. The same holds for step mo-241958.R1.H4. Lines used (https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-241958.lean): [code] Below, P and NP are the classes defined by `InP` and `InNP`. They are the usual classes: a Mathlib `FinTM2` has finitely many stacks, function labels and states, and its program can push only finitely many distinct symbols, so it and a multitape Turing machine simulate each other with polynomial overhead. Since `unary` is a prefix code, a word `encodeGraph n G lengths` determines n, G and `lengths`; in particular `encodeType` is injective. **1. If P = NP, `main` holds.** First, for every F with `InP (typeLanguage F)`, `factorLanguag…",
+   "reporter": "jonradoff",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 229879
+  },
+  "mo-61531": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://doi.org/10.4153/CJM-1965-035-8",
+    "https://doi.org/10.1007/BF02122694",
+    "https://doi.org/10.1145/321850.321852",
+    "https://mathoverflow.net/questions/61531",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229880"
+   ],
+   "reason": "Community review (issue 229880): `PairedFactors` asks for two disjoint nonempty vertex sets of the same size, each carrying a 2-regular subgraph of `G` on exactly that set. It does not require the two sets to cover the vertex set: [code] Here `Regular G d` is `∀ x, (G.neighborSet x).ncard = d`. The file's docstring says: \"A 2-factor in the question is a nonempty 2-regular subgraph on its own vertex set. The two vertex sets are disjoint and have the same size.\" `main` asks for NP-completeness of two languages: [code] with [code] [code] `PolyTime encode f` is `Nonempty (Turing.TM2ComputableInPolyTime id encode f)`, and `InNP` asks for a polynomial witness bound and a `PolyTime (fun b = [b])` verifier run on `pairCode x y`. Strings that encode no graph are in neither language. Below, \"in P\" means decided by some `accept : List Bool → Bool` with `PolyTime (fun b = [b]) accept`. **Every large cubic graph satisfies `PairedFactors`.** A 2-regular graph on `S` whose edges are edges of `G` is a union of vertex-disjoint cycles of `G`, and every such union gives one. So `PairedFactors G` says that `G` has two nonempty families of cycles, all pairwise vertex-disjoint, that cover the same number of vertices. Vertices outside `…",
+   "reporter": "jonradoff",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 229880
+  },
+  "mo-499109": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://nyjm.albany.edu/j/2020/26-37v.pdf#page=12",
+    "https://github.com/lefttosolve2/open-math-agents/issues/230901"
+   ],
+   "reason": "Community review (issue 230901): The accepted formal theorem establishes averaging identities on the first relative commutant, assuming a two-sided Pimsner–Popa basis. In the subfactor setting, these identities already follow from the proof of Proposition 3.1, p. 828, in: Keshab Chandra Bakshi and Ved Prakash Gupta, “On orthogonal systems, two-sided bases and regular subfactors,” New York J. Math. 26 (2020), 817–835. https://nyjm.albany.edu/j/2020/26-37v.pdf#page=12 That proof gives the averaging formula and shows that a two-sided basis implies extremality. Applying the same argument to the adjoint basis gives the second identity. The formalized consequence is relevant, but its subfactor specialization is already known. It does not establish a new consequence for the planar algebra or standard invariant, as sought in the original MathOverflow question. Could you review the entry’s novelty and clarify its status accordingly? Sébastien Palcoux",
+   "reporter": "sebastienpalcoux",
+   "confirmed_by": [
+    "CydeWeys",
+    "mickeyc17"
+   ],
+   "issue": 230901
   }
  },
  "known": {
@@ -78514,6 +78634,171 @@
     "drdedge"
    ],
    "issue": 226620
+  },
+  "mo-497120": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://arxiv.org/html/2610.04772v1",
+    "https://lefttosolve.com/p/mo-497120",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226688"
+   ],
+   "reason": "Community review (issue 226688): Kevin Calderon, Supercongruences for Domb numbers, arXiv:2610.04772v1 (October 3, 2026), Theorem 1.3, equations (1.24) through (1.26), states all three clauses of the corrected parent theorem. Compare https://arxiv.org/html/2610.04772v1 and https://lefttosolve.com/p/mo-497120 . Both quantify over primes p 3. Equations (1.1), (1.17) and (1.18) specify the same binomial Domb numbers, Lucas initial values and recurrence, and sum from 0 through p−1. Part (i) gives p² dividing the u-sum when either symbol is +1 and p³ when both are +1. Part (ii) gives p² dividing the v-sum when the Jacobi symbol (p/39) is −1. Section 4 gives the Lucas-weighted argument. This is a source and statement match for community review, with proof credit to Calderon. An independent Lean formalization of the cited theorem remains outstanding.",
+   "reporter": "ATLAS33137",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 226688
+  },
+  "oeis-a195204": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/226729"
+   ],
+   "reason": "Community review (issue 226729): **What `main` states.** Peter Bala's conjecture in A195204 (oeisdata %F, Dec 12 2024): \"o.g.f. as a continued fraction of Stieltjes type: 1/(1 - 2*x*z/(1 - z/(1 - 2*(x + 1)*z/(1 - 2*z/(1 - 2*(x + 2)*z/(1 - 3*z/…\". Here P_{n+1}(x) = x(P_n(x) + P_n(x+1)), P_0 = 1, and the coefficients are a_{2k+1} = 2(x+k), a_{2k} = k. **A specialisation of a published theorem.** A. D. Sokal and J. Zeng, arXiv:2003.08192 (v2, pdftotext): - (2.2) defines P_n(x,y,u,v) by the S-fraction with \"α_{2k−1} = x + (k − 1)u (2.3a), α_{2k} = y + (k − 1)v (2.3b)\". - (2.12) gives P_n(x,y,u,y) = Σ_k S(n,k) (y − u)^{n−k} ∏_{jk} (x + ju). At (x, y, u, v) = (2x, 1, 2, 1) the coefficients are α_{2k−1} = 2(x+k−1) and α_{2k} = k, exactly Bala's. Since v = y, (2.12) gives P_n = Σ_k (−1)^{n−k} S(n,k) 2^k x(x+1)⋯(x+k−1). This satisfies the A195204 recurrence. With R_k = 2^k x(x+1)⋯(x+k−1) and L f = x(f(x) + f(x+1)), we have x R_k(x+1) = (x+k)R_k(x), so L R_k = (2x+k)R_k = R_{k+1} − k R_k. The Stirling recurrence S(n+1,k) = S(n,k−1) + kS(n,k) then gives L P_n = P_{n+1}. **Independent check** (sympy, own script): - the S-fraction with these coefficients, expanded to 24 levels, gives coefficients equal to P_n from the recurren…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226729
+  },
+  "mo-512137": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/512137",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226752"
+   ],
+   "reason": "Community review (issue 226752): **The question.** https://mathoverflow.net/questions/512137 (2026-06-09), \"Lifting a lemma from residually solvable groups to free-by-solvable groups\". It asks how the proof of Linton's Lemma 4.2, which gives a homomorphism to a solvable group whose kernel is a free product of cyclic groups, yields that F/⟨⟨wⁿ⟩⟩ is free-by-solvable. **Answered on the page.** The only comment says: \"Your sketch doesn't mention n, but is I think close to something that should work. Note that the kernel of the map from the torsion group to the torsion-free group, which is a free product of cyclic groups, itself has a map to Z/n with free kernel. This does indeed follow from the Kurosh subgroup theorem.\" **And in the literature.** L. Koch-Hyde, S. O'Connor, É. Olive, \"More residually solvable one-relator groups\", arXiv:2606.13933 (June 2026; I read the source). Its lemma `thm:linton torsion` says: \"Let F be a free group. Let w ∈ F be a word which is not a proper power. If F/⟨⟨w⟩⟩ is residually ℚ-solvable then F/⟨⟨wⁿ⟩⟩ is free-by-solvable for all n.\" It is introduced as \"used implicitly in [Linton]\". Its proof is exactly the requested step: - \"By the proof of [Linton, Lemma 4.2], there exists a solvable…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226752
+  },
+  "mo-217744": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/217744",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226755"
+   ],
+   "reason": "Community review (issue 226755): **The question.** https://mathoverflow.net/questions/217744 (2015-09-08): \"Is the Blumenthal-Getoor index of p_ν [the Student t-density ∝ (1+x²)^{−(ν+1)/2}] known?\" **Answered on the page.** The only comment says: \"The characteristic function of the Student's t-distribution is proportional to K_{ν/2}(√ν|t|) |t|^{ν/2}. The logarithm of the above is the characteristic exponent −ψ(t). The behaviour of ψ(t) at infinity is therefore roughly comparable with t. Therefore, the BG index should be equal to 1. (This is consistent with the fact that that Student t-distribution reduces to the Cauchy distribution if ν = 1).\" This is a complete argument from two textbook facts: 1. the classical closed form of the characteristic function of the density ∝ (1+x²)^{−(ν+1)/2}, φ(t) = |t|^{ν/2} K_{ν/2}(|t|) / (2^{ν/2−1} Γ(ν/2)). The comment writes it for the standard t_ν scaling, with √ν|t| in place of |t|; 2. the standard asymptotics K_μ(z) ~ √(π/(2z)) e^{−z} as z → ∞. Together they give ψ(t) = −log φ(t) = |t| + O(log|t|) (or √ν|t| + O(log|t|) in the t_ν scaling). So ψ(t)/|t|^p → 0 iff p 1, and the index is 1 for every ν 0. **What `main` states.** Exactly this: for every ν 0 the Blumenthal–Getoor inde…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226755
+  },
+  "mo-368693": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/368693",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226758"
+   ],
+   "reason": "Community review (issue 226758): **The question.** https://mathoverflow.net/questions/368693 (2020-08-09): \"Can the modulus of entire function decay for all directions in the complex plane except the positive real axis?\" **Answered by reference on the page.** Alexandre Eremenko's comment: \"This question was answered here: mathoverflow.net/questions/190837/…\". After a reply about another answer there, he adds \"You are right: that answer with Taylor series makes no sense. The correct one is the first answer.\" **The referenced answer.** MO 190837 (\"Entire function bounded at every line\", 2014), accepted answer 190874 (score 26). It gives a Cauchy-integral construction: f(z) = ∫_{∂D′} e^{g(ζ)}/(ζ − z) dζ, for a narrow region D around the positive ray. This f \"will be bounded outside D and extend to an entire function\", with references to Gol'dberg–Eremenko (Math. USSR Sb. 37, 1980) and Rottenfusser–Rückert–Rempe–Schleicher (Ann. Math. 173, 2011). It continues: \"Taking D to be a half-strip and g(z) = e^z one obtains a Mittag-Leffler function … With the same method one can also construct functions which tend to zero on every line: just replace f by f(z)/(z − z₀)\". Answer 190875 (score 14) cites Armitage, \"Entire functio…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226758
+  },
+  "mo-324707": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/324707",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226764"
+   ],
+   "reason": "Community review (issue 226764): **The question.** https://mathoverflow.net/questions/324707 (2019-03-05), \"Duality in Hopf algebras and Milnor-Moore paper\". It asks about the proof of a published proposition: \"I am going through Milnor and Moore - On the structure of Hopf algebras … My question is about Proposition 4.9, more specifically about the proof. It is stated that it is in parts already proved, but I am struggling with seeing what is going on in the proof that a) implies b) … I will be very grateful for any help in seeing how the implication is proven.\" **What `main` states.** The header says: \"`main` states the implication (a) ⇒ (b) of Milnor and Moore, Proposition 4.9.\" That is: for connected Hopf algebras, if i is a left normal monomorphism with C = K ⊗_A B and split exact sequences, then π is a right normal epimorphism of coalgebras with A = B □_C K and split exact sequences. \"The request for a walkthrough … [is] expository\" and is not stated. So the formal problem is a proposition of J. Milnor and J. C. Moore, \"On the structure of Hopf algebras\" (the paper named in the question), which is stated and proved there. The question only asks for help understanding that published proof; a comment also point…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226764
+  },
+  "mo-255404": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228993"
+   ],
+   "reason": "Community review (issue 228993): Summary. The proof in #217643 is correct, and I want to say that first: it compiles cleanly against the pinned environment with only the standard axioms, and the argument is a tidy transfer-matrix proof. The points below are not about the proof. They clarify the context of the problem, so that the site records it accurately: the MathOverflow question was a reference request that was already answered, and the formal statement captures a classical special case rather than the general question. Re-check. I re-ran tools/check.sh proofs/mo-255404.lean at main fcd29b4 against formal-conjectures 9097e2f (Lean v4.33.1): verdict accepted, axioms [propext, Classical.choice, Quot.sound]. There is no sorry, native_decide or new axiom. The proof is correct for the statement as written. This report is about the statement, not the proof. The source is not an open problem. MO 255404 (Nov 2016) asks: \"Are there any nice uniqueness results for Gibbs-measures on lattice spin systems (graphs) that does not rely on Dobrushin's method?\" It has no answers. The only substantive reply is Yvan Velenik's comment (24 Nov 2016): \"There exist many other approaches to prove uniqueness (via suitable coupling meth…",
+   "reporter": "Quantum-Safe-Infrastructure-LTD",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "mickeyc17"
+   ],
+   "issue": 228993
+  },
+  "oeis-a274332": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A274332",
+    "https://dblp.org/rec/journals/jct/GreigHK06",
+    "https://oeis.org/A000952",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a274332.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a274332.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/230086"
+   ],
+   "reason": "Community review (issue 230086): For n = 2, HasBalancedTournament n in https://oeis.org/A274332 is equivalent to a near-resolvable 2-(2n+1, n, n-1) block design, NRB(2n+1, n). Greig, Haanpaa, and Kaski (2006, https://dblp.org/rec/journals/jct/GreigHK06) proved an NRB(2n+1, n) exists if and only if a conference matrix of order 2n+2 exists, and an order-10 conference matrix (giving NRB(9, 4) for n = 4, where 2n+1 = 9 is composite) has been known since Paley (1933, https://oeis.org/A000952). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a274332.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a274332.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 230086
+  },
+  "mo-123254": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/123254",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231170"
+   ],
+   "reason": "Community review (issue 231170): MathOverflow 123254 asks whether the universal framed deformation ring is always finite over that of a normal subgroup when no irreducibility condition is imposed. As already pointed out on the MathOverflow thread itself, dropping irreducibility allows immediate counterexamples with trivial subgroup G' = 1 where the subgroup deformation ring is the base ring while the full group's ring has positive dimension. https://mathoverflow.net/questions/123254 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123254.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123254.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231170
+  },
+  "mo-280806": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/280806",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231205"
+   ],
+   "reason": "Community review (issue 231205): The MathOverflow question https://mathoverflow.net/questions/280806 itself already presents the Warsaw circle height-function counterexample with first Betti number 0 for the space and 1 for its Reeb graph, asking where the textbook proof fails without tameness assumptions. The formalized disproof simply constructs the counterexample already stated in the post. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280806.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280806.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231205
+  },
+  "mo-301915": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/301915",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301915.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301915.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231212"
+   ],
+   "reason": "Community review (issue 231212): On MathOverflow 301915 (https://mathoverflow.net/questions/301915), a June 2018 comment by Gregory Arone already refuted the level-wise homology injection and surjection claims by viewing the interval boundary inclusion and interval-to-circle quotient as bisimplicial sets constant in one simplicial direction. The accepted disproof formalizes those exact constant-direction counterexamples. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301915.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301915.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231212
   }
  },
  "checked": {
