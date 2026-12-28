@@ -944,9 +944,13 @@ class DeadDoor(unittest.TestCase):
         for line in re.findall(r"run: (.+)", y) + re.findall(r"^ {10}(?!\w+:).+$", y, re.M):
             self.assertNotIn("${{", line)
         day = re.findall(r"41 4 \* \* \*", y)   # the day's pass: its schedule, its name, its 24 hours
-        self.assertEqual(len(day), 3)
+        self.assertEqual(len(day), 4)
         self.assertIn("run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}", y)
         self.assertIn("|| github.event.schedule == '41 4 * * *') && '24' || '2' }}", y)
+        count = y.split("\n  count:\n")[1]   # it writes nothing, and no pull request's run can replace it
+        self.assertNotIn(": write", count)
+        self.assertIn("DEAD_DOOR: count ", count)
+        self.assertIn("group: dead-door-count\n", count)
         door = y.split("\n  door:\n")[1].split("\n  pass:\n")[0]   # it looks only: every write is the other job's
         self.assertNotIn(": write", door)
 

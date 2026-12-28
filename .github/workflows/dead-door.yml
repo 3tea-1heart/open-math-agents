@@ -9,8 +9,9 @@
 # same pull request. It also takes an answer back when its pull request is dead no more (a shorter proof was pushed, or
 # main changed). A newer one replaces the one waiting ("cancelled" on that pull request, which means nothing: the
 # hourly pass answers them all).
-# The hourly pass reads the last 2 hours; once a day it reads the last 24, and that count is the one
-# /api/ledger-status shows (tools/status_snapshot.py finds the run by its name).
+# The hourly pass reads the last 2 hours; once a day it reads the last 24. That day's run also has a count job: it writes
+# nothing, so it waits for no other run and no newer one replaces it. Its count is the one /api/ledger-status shows
+# (tools/status_snapshot.py finds the run by its name).
 # A script that opens hundreds: past 3 in one hour an author's are answered by ONE summary comment.
 name: dead-door
 run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}
@@ -90,3 +91,21 @@ jobs:
           else
             python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass "$HOURS"
           fi
+  count:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.event.schedule == '41 4 * * *' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: dead-door-count
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - *tools
+      - name: Count the day's
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEAD_DOOR: count   # never a write
+        run: python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass 24

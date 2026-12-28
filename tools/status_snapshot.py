@@ -609,20 +609,20 @@ def read_last_run(get=None):
 
 
 DEAD_DOOR_LINE = re.compile(r"^dead door: mode=[a-z]+ hours=24 opened=(\d{1,6}) open=(\d{1,6}) undecided=(\d{1,6})$")
-DEAD_DOOR_DAY = "dead-door day"   # the run-name of the pass over 24 hours, once a day; the hourly ones read 2 hours
+DEAD_DOOR_DAY = "dead-door day"   # the run-name of the run with the count over 24 hours, once a day
 DEAD_DOOR_MAX_AGE_H = 27
 
 
 def read_dead_door(now, get=None):
     """Pull requests opened in the last 24 hours for a file that was on main already and not shorter, as the last daily
-    pass of dead-door.yml counted them (tools/dead_door.py): {at, opened, open, undecided}. None when not known (the last
+    count of dead-door.yml has them (tools/dead_door.py): {at, opened, open, undecided}. None when not known (the last
     pass failed or is too old, a read failed): never a false 0. It does not turn the sender red."""
     get = get or gh_get
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     try:
         runs = get(f"/repos/{repo}/actions/workflows/dead-door.yml/runs?branch=main&event=schedule&status=completed&per_page=40")
         run = next(r for r in runs["workflow_runs"] if r["display_title"] == DEAD_DOOR_DAY)
-        job = next(j for j in get(f"/repos/{repo}/actions/runs/{int(run['id'])}/jobs")["jobs"] if j["name"] == "pass")
+        job = next(j for j in get(f"/repos/{repo}/actions/runs/{int(run['id'])}/jobs")["jobs"] if j["name"] == "count")
         at = iso_or_none(job.get("completed_at"))
         if at is None or now - dt.datetime.fromisoformat(at.replace("Z", "+00:00")) > dt.timedelta(hours=DEAD_DOOR_MAX_AGE_H):
             return None

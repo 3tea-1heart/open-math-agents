@@ -575,8 +575,9 @@ def door_gh(log, done="2026-12-20T10:40:00Z", runs=1, day="dead-door day"):
             return {"workflow_runs": [{"id": 6, "display_title": "dead-door"}] * 3 + [{"id": 7, "display_title": day}] * runs}
         ok("/runs/6/" not in path, "dead_prs never reads an hourly pass", path)
         if raw:
+            ok("/jobs/71/" in path, "dead_prs reads the count job", path)
             return log
-        return {"jobs": [{"name": "door", "id": 70}, {"name": "pass", "id": 71, "completed_at": done}]}
+        return {"jobs": [{"name": "door", "id": 70}, {"name": "pass", "id": 72, "completed_at": None}, {"name": "count", "id": 71, "completed_at": done}]}
     return get
 T = "2026-12-20T10:39:59.1234567Z "
 DOOR_LOG = T + "##[group]Run python3\n" + T + "dead door: mode=x hours=24 opened=9 open=9 undecided=9\n" + T + "##[endgroup]\n" + T + "answered #5 (notice)\n" + T
