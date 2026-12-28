@@ -1,32 +1,31 @@
 import OMAStatements.S_mo_67506
-import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_67506
+namespace OMA.X201w4B
 
-theorem OMA.solution : type_of% @OMA.S_mo_67506.main := by
+lemma summ (y : ℝ) (hy : 0 < y) :
+    Summable (fun j : ℕ => (j : ℝ) ^ 2 * Real.exp (-Real.pi * (j : ℝ) ^ 2 / y ^ 2)) := by
+  have hr : 0 < Real.pi / y ^ 2 := by positivity
+  refine (Real.summable_pow_mul_exp_neg_nat_mul 2 hr).of_nonneg_of_le
+    (fun _ => by positivity) (fun j => ?_)
+  gcongr
+  have hj : (j : ℝ) ≤ (j : ℝ) ^ 2 := by
+    rcases Nat.eq_zero_or_pos j with h | h
+    · simp [h]
+    · have : (1 : ℝ) ≤ j := by exact_mod_cast h
+      nlinarith
+  have hp : 0 ≤ Real.pi / y ^ 2 := hr.le
+  have : -Real.pi * (j : ℝ) ^ 2 / y ^ 2 = -(Real.pi / y ^ 2) * (j : ℝ) ^ 2 := by ring
+  rw [this]
+  nlinarith
+
+theorem sol : type_of% @OMA.S_mo_67506.main := by
   intro y hy
-  let r : ℝ := Real.pi / y ^ 2
-  have hr : 0 < r := div_pos Real.pi_pos (pow_pos hy _)
-  let f (j : ℕ) : ℝ := (j : ℝ) ^ 2 * Real.exp (-Real.pi * (j : ℝ) ^ 2 / y ^ 2)
-  have hf (j : ℕ) : 0 ≤ f j := mul_nonneg (sq_nonneg _) (Real.exp_pos _).le
-  have hs : Summable f := by
-    refine Summable.of_nonneg_of_le hf ?_ (Real.summable_pow_mul_exp_neg_nat_mul 2 hr)
-    intro j
-    have hj : (j : ℝ) ≤ (j : ℝ) ^ 2 := by
-      cases j with
-      | zero => norm_num
-      | succ j =>
-        push_cast
-        nlinarith [sq_nonneg (j : ℝ), Nat.cast_nonneg (α := ℝ) j]
-    apply mul_le_mul_of_nonneg_left _ (sq_nonneg (j : ℝ))
-    apply Real.exp_monotone
-    calc
-      -Real.pi * (j : ℝ) ^ 2 / y ^ 2 = -r * (j : ℝ) ^ 2 := by
-        dsimp [r]
-        ring
-      _ ≤ -r * (j : ℝ) := mul_le_mul_of_nonpos_left hj (neg_nonpos.mpr hr.le)
-  have hone : 0 < f 1 := by
-    simp only [f, Nat.cast_one, one_pow, one_mul]
-    exact Real.exp_pos _
-  exact ⟨hs, mul_pos (div_pos (mul_pos (by norm_num) Real.pi_pos) (pow_pos hy _))
-    (hs.tsum_pos hf 1 hone)⟩
+  refine ⟨summ y hy, ?_⟩
+  apply mul_pos (by positivity)
+  exact (summ y hy).tsum_pos (fun _ => by positivity) 1 (by positivity)
+
+end OMA.X201w4B
+
+theorem OMA.solution : type_of% @OMA.S_mo_67506.main := OMA.X201w4B.sol

@@ -1,155 +1,190 @@
 import OMAStatements.S_oeis_a053599
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Tactic.NormNum
-
-namespace OpenMath.A053599
+import Mathlib.Data.Finset.Prod
 
 open Finset OMA.S_oeis_a053599
+open scoped Classical
 
-private theorem b_count (N : ℕ) :
-    b N = ∑ L ∈ Icc 2 N, ∑ m ∈ Ioo 0 L, 2 ^ (L - max m (L - m) - 1) := by
-  classical
-  have h := (card_nbij (s := (Icc 2 N).sigma fun L => (Ioo 0 L).sigma fun m =>
-      (Ioo (max m (L - m)) L).powerset) (t := bset N)
-      (fun ⟨L, m, U⟩ => insert m (insert L U)) ?_ ?_ ?_).symm
-  · simpa [b, card_powerset, Nat.card_Ioo] using h
-  · rintro ⟨L, m, U⟩ hz
-    simp only [mem_coe, mem_sigma, mem_Icc, mem_Ioo, mem_powerset] at hz
-    obtain ⟨⟨_, hLN⟩, ⟨hm0, hmL⟩, hU⟩ := hz
-    have hb : ∀ x ∈ insert m (insert L U), m ≤ x ∧ x ≤ L ∧ (m ≠ x → L < m + x) := by
-      intro x hx; simp only [mem_insert] at hx
-      rcases hx with rfl | rfl | hu
-      · omega
-      · omega
-      · have := mem_Ioo.mp (hU hu); omega
-    exact mem_filter.mpr ⟨mem_powerset.mpr fun x hx => mem_Icc.mpr (by have := hb x hx; omega),
-      m, by simp, L, by simp, hmL, hb⟩
-  · rintro ⟨L, m, U⟩ hz ⟨L', m', U'⟩ hz' he
-    dsimp only at he
-    simp only [mem_coe, mem_sigma, mem_Icc, mem_Ioo, mem_powerset] at hz hz'
-    have hmem : ∀ {L m} {U : Finset ℕ}, m < L → U ⊆ Ioo (max m (L - m)) L →
-        ∀ x ∈ insert m (insert L U), m ≤ x ∧ x ≤ L := by
-      intro L m U hml hU x hx; simp only [mem_insert] at hx
-      rcases hx with rfl | rfl | hu
-      · omega
-      · omega
-      · have := mem_Ioo.mp (hU hu); omega
-    have h1 := hmem hz.2.1.2 hz.2.2 m' (by rw [he]; simp)
-    have h2 := hmem hz'.2.1.2 hz'.2.2 m (by rw [← he]; simp)
-    have h3 := hmem hz.2.1.2 hz.2.2 L' (by rw [he]; simp)
-    have h4 := hmem hz'.2.1.2 hz'.2.2 L (by rw [← he]; simp)
-    obtain rfl : m = m' := by omega
-    obtain rfl : L = L' := by omega
-    congr 1; congr 1; ext x
-    have hx := fun (h : x ∈ U) => mem_Ioo.mp (hz.2.2 h)
-    have hx' := fun (h : x ∈ U') => mem_Ioo.mp (hz'.2.2 h)
-    have := Finset.ext_iff.mp he x
-    simp only [mem_insert] at this; grind
-  · intro S hs
-    obtain ⟨hsub, m, hm, L, hL, hmL, hcond⟩ := mem_filter.mp hs
-    have hsub := mem_powerset.mp hsub
-    refine ⟨⟨L, m, (S.erase m).erase L⟩, ?_, ?_⟩
-    · simp only [mem_coe, mem_sigma, mem_Icc, mem_Ioo, mem_powerset]
-      have h1 := mem_Icc.mp (hsub hm); have h2 := mem_Icc.mp (hsub hL)
-      refine ⟨⟨by omega, h2.2⟩, ⟨by omega, hmL⟩, fun x hx => mem_Ioo.mpr ?_⟩
-      simp only [mem_erase] at hx
-      have := hcond x hx.2.2; grind
-    · ext x; simp only [mem_insert, mem_erase]; grind
+-- Encode both sets by their maximum v (one less for the raised set),
+-- a choice m in [1,v], and the whole upper half U including v.
+abbrev Data := ℕ × ℕ × Finset ℕ
+def allowed (v m x : ℕ) := m ≤ x ∧ v < m+x ∧ x ≤ v
 
-private theorem a_count (N : ℕ) :
-    a N = ∑ v ∈ Icc 1 N, ∑ u ∈ Icc 1 v, 2 ^ ((v - u) / 2) := by
-  classical
-  have h := (card_nbij (s := (Icc 1 N).sigma fun v => (Icc 1 v).sigma fun u =>
-      (Ioc u ((u + v) / 2)).powerset) (t := aset N)
-      (fun ⟨v, u, U⟩ => insert u (insert v (U ∪ U.image (u + v - ·)))) ?_ ?_ ?_).symm
-  · rw [a, h, card_sigma]; refine sum_congr rfl fun v _ => ?_
-    rw [card_sigma]; refine sum_congr rfl fun u _ => ?_
-    rw [card_powerset, Nat.card_Ioc]; congr 1; omega
-  · rintro ⟨v, u, U⟩ hz
-    simp only [mem_coe, mem_sigma, mem_Icc, mem_powerset] at hz
-    obtain ⟨⟨_, hvN⟩, ⟨hu1, huv⟩, hU⟩ := hz
-    have hb : ∀ x ∈ insert u (insert v (U ∪ U.image (u + v - ·))),
-        u ≤ x ∧ x ≤ v ∧ u + v - x ∈ insert u (insert v (U ∪ U.image (u + v - ·))) := by
-      intro x hx; simp only [mem_insert, mem_union, mem_image] at hx ⊢
-      rcases hx with rfl | rfl | hx | ⟨y, hy, rfl⟩
-      · exact ⟨le_rfl, huv, Or.inr (Or.inl (by omega))⟩
-      · exact ⟨huv, le_rfl, Or.inl (by omega)⟩
-      · have := mem_Ioc.mp (hU hx); exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inr ⟨x, hx, rfl⟩))⟩
-      · have := mem_Ioc.mp (hU hy); exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inl (by rwa [show u + v - (u + v - y) = y by omega])))⟩
-    exact mem_filter.mpr ⟨mem_powerset.mpr fun x hx => mem_Icc.mpr (by have := hb x hx; omega),
-      u, by simp, v, by simp, hb⟩
-  · rintro ⟨v, u, U⟩ hz ⟨v', u', U'⟩ hz' he
-    dsimp only at he
-    simp only [mem_coe, mem_sigma, mem_Icc, mem_powerset] at hz hz'
-    have hmem : ∀ {v u} {U : Finset ℕ}, u ≤ v → U ⊆ Ioc u ((u + v) / 2) →
-        ∀ x ∈ insert u (insert v (U ∪ U.image (u + v - ·))), u ≤ x ∧ x ≤ v := by
-      intro v u U huv hU x hx; simp only [mem_insert, mem_union, mem_image] at hx
-      rcases hx with rfl | rfl | h | ⟨y, hy, rfl⟩
-      · omega
-      · omega
-      · have := mem_Ioc.mp (hU h); omega
-      · have := mem_Ioc.mp (hU hy); omega
-    have h1 := hmem hz.2.1.2 hz.2.2 u' (by rw [he]; simp)
-    have h2 := hmem hz'.2.1.2 hz'.2.2 u (by rw [← he]; simp)
-    have h3 := hmem hz.2.1.2 hz.2.2 v' (by rw [he]; simp)
-    have h4 := hmem hz'.2.1.2 hz'.2.2 v (by rw [← he]; simp)
-    obtain rfl : u = u' := by omega
-    obtain rfl : v = v' := by omega
-    congr 1; congr 1; ext x
-    have hind : ∀ {A B : Finset ℕ}, A ⊆ Ioc u ((u + v) / 2) → B ⊆ Ioc u ((u + v) / 2) →
-        (∀ z, z ∈ insert u (insert v (A ∪ A.image (u + v - ·))) ↔
-              z ∈ insert u (insert v (B ∪ B.image (u + v - ·)))) →
-        x ∈ A → x ∈ B := by
-      intro A B hA hB hiff hx
-      have hx' := mem_Ioc.mp (hA hx)
-      have hB' := (hiff x).mp (by simp [hx])
-      simp only [mem_insert, mem_union, mem_image] at hB'
-      rcases hB' with rfl | rfl | h | ⟨y, hy, hxy⟩
-      · omega
-      · omega
-      · exact h
-      · have := mem_Ioc.mp (hB hy); rwa [show x = y by omega]
-    exact ⟨hind hz.2.2 hz'.2.2 (Finset.ext_iff.mp he),
-           hind hz'.2.2 hz.2.2 fun z => (Finset.ext_iff.mp he z).symm⟩
-  · intro S hs
-    obtain ⟨hsub, u, hu, v, hv, hcond⟩ := mem_filter.mp hs
-    have hsub := mem_powerset.mp hsub
-    refine ⟨⟨v, u, S.filter fun x => u < x ∧ x ≤ (u + v) / 2⟩, ?_, ?_⟩
-    · simp only [mem_coe, mem_sigma, mem_Icc, mem_powerset]
-      exact ⟨mem_Icc.mp (hsub hv), ⟨(mem_Icc.mp (hsub hu)).1, (hcond v hv).1⟩,
-        fun x hx => mem_Ioc.mpr (mem_filter.mp hx).2⟩
-    · ext x; simp only [mem_insert, mem_union, mem_image, mem_filter]
-      constructor
-      · rintro (rfl | rfl | ⟨hx, _⟩ | ⟨y, ⟨hy, _⟩, rfl⟩)
-        · exact hu
-        · exact hv
-        · exact hx
-        · exact (hcond y hy).2.2
-      · intro hx; obtain ⟨_, _, hm⟩ := hcond x hx
-        by_cases h1 : x = u; · exact Or.inl h1
-        by_cases h2 : x = v; · exact Or.inr (Or.inl h2)
-        by_cases h3 : x ≤ (u + v) / 2
-        · exact Or.inr (Or.inr (Or.inl ⟨hx, by omega, h3⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨u + v - x, ⟨hm, by omega, by omega⟩, by omega⟩))
+def valid (N : ℕ) : Data → Prop
+  | (v,m,U) => v≤N ∧ 0<m ∧ v∈U ∧ ∀ x∈U, allowed v m x
 
-theorem main : b 0 = 0 ∧ b 1 = 0 ∧ ∀ n : ℕ, b (n + 2) = a (n + 1) := by
-  refine ⟨by rw [b_count]; norm_num, by rw [b_count]; norm_num, fun n => ?_⟩
-  rw [b_count, a_count]
-  refine sum_nbij' (· - 1) (· + 1) (fun L h => by simp only [mem_Icc] at h ⊢; omega)
-    (fun v h => by simp only [mem_Icc] at h ⊢; omega) (fun L h => by simp only [mem_Icc] at h; omega)
-    (fun v _ => by omega) fun L hL => ?_
-  have hL := (mem_Icc.mp hL).1
-  refine sum_nbij' (fun m => if 2 * m ≤ L then L + 1 - 2 * m else 2 * m - L)
-    (fun u => if (L - 1 - u) % 2 = 0 then (L - 1 - u) / 2 + 1 else L - 1 - (L - 1 - u) / 2)
-    (fun m hm => by simp only [mem_Ioo, mem_Icc] at hm ⊢; split_ifs <;> omega)
-    (fun u hu => by simp only [mem_Ioo, mem_Icc] at hu ⊢; split_ifs <;> omega)
-    (fun m hm => by simp only [mem_Ioo] at hm; split_ifs <;> omega)
-    (fun u hu => by simp only [mem_Icc] at hu; split_ifs <;> omega)
-    (fun m hm => by simp only [mem_Ioo] at hm; congr 1; split_ifs <;> omega)
+noncomputable def packets (N) := (((range (N+1)) ×ˢ (range (N+1)) ×ˢ (range (N+1)).powerset)).filter (valid N)
 
-end OpenMath.A053599
+theorem packet {N v m U} : (v,m,U) ∈ packets N ↔ valid N (v,m,U) := by
+  rw [packets,mem_filter,and_iff_right_iff_imp]
+  rintro ⟨l,p,t,h⟩
+  have := (h v t).1
+  simp only [mem_product,mem_range,mem_powerset]
+  exact ⟨by omega,by omega,fun x hx => mem_range.mpr (by have := (h x hx).2.2; omega)⟩
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a053599.main :=
-  OpenMath.A053599.main
+def B : Data → Finset ℕ
+  | (_,m,U) => insert m (U.image Nat.succ)
+
+theorem bCount (N) : (packets N).card = b (N+1) := by
+  apply card_bij (fun t _ => B t)
+  · rintro ⟨v,m,U⟩ g
+    obtain ⟨l,p,t,h⟩ := packet.mp g
+    have q := (h v t).1
+    have e (x) (u : x ∈ B (v,m,U)) : m≤x ∧ x≤v+1 ∧ (m≠x → v+1<m+x) := by
+      simp only [B,mem_insert,mem_image] at u
+      rcases u with rfl|⟨y,w,rfl⟩
+      · omega
+      obtain ⟨_,_,_⟩ := h y w
+      omega
+    exact mem_filter.mpr ⟨mem_powerset.mpr fun x u => mem_Icc.mpr (by have := e x u; omega),
+      m,mem_insert_self _ _,v+1,mem_insert_of_mem (mem_image_of_mem _ t),by omega,e⟩
+  · rintro ⟨v,m,U⟩ g ⟨w,k,V⟩ f e
+    obtain ⟨_,_,t,h⟩ := packet.mp g
+    obtain ⟨_,_,s,r⟩ := packet.mp f
+    have a : m=k := by
+      have u : m∈B (w,k,V) := e ▸ (show m∈B (v,m,U) from mem_insert_self _ _)
+      have z : k∈B (v,m,U) := e.symm ▸ (show k∈B (w,k,V) from mem_insert_self _ _)
+      simp only [B,mem_insert,mem_image] at u z
+      rcases u with u|⟨x,y,q⟩
+      · exact u
+      rcases z with z|⟨i,j,b⟩
+      · exact z.symm
+      have := (h i j).1
+      have := (r x y).1
+      omega
+    subst k
+    have z : U=V := by
+      ext x
+      have q := Finset.ext_iff.mp e (x+1)
+      simp [B] at q
+      by_cases b : x+1=m
+      · exact iff_of_false (fun g => by have := (h x g).1; omega) (fun f => by have := (r x f).1; omega)
+      simpa [b] using q
+    subst V
+    have := (h w s).2.2
+    have := (r v t).2.2
+    congr 1
+    omega
+  · intro S g
+    obtain ⟨r,m,p,L,t,l,h⟩ := mem_filter.mp g
+    have q := mem_Icc.mp (mem_powerset.mp r p)
+    have d := mem_Icc.mp (mem_powerset.mp r t)
+    obtain _|v := L
+    · omega
+    let U := (range (v+1)).filter fun i => i+1 ∈ S ∧ m<i+1
+    have u (i) : i∈U ↔ i≤v ∧ i+1∈S ∧ m<i+1 := by simp [U,Nat.lt_succ_iff]
+    refine ⟨(v,m,U),packet.mpr ⟨by omega,by omega,(u v).mpr ⟨le_rfl,t,l⟩,?_⟩,?_⟩
+    · intro i a
+      obtain ⟨_,b,c⟩ := (u i).mp a
+      have := (h _ b).2.2 c.ne
+      unfold allowed; omega
+    ext x
+    simp only [B,mem_insert,mem_image,u]
+    constructor
+    · rintro (rfl|⟨i,⟨_,b,_⟩,rfl⟩)
+      · exact p
+      exact b
+    intro y
+    obtain ⟨_,_,_⟩ := h x y
+    exact or_iff_not_imp_left.mpr fun z => ⟨x-1,⟨by omega,by rwa [Nat.sub_add_cancel (by omega)],by omega⟩,by omega⟩
+
+-- The parity of the endpoint sum records which side m is on.
+def axis (v m : ℕ) := if 2*m ≤ v+1 then 2*(v+1-m) else 2*m-1
+def index (v d : ℕ) := if d%2=0 then v+1-d/2 else (d+1)/2
+
+theorem axis_ok {v m : ℕ} (p : 0<m) (l : m≤v) :
+    v<axis v m ∧ axis v m≤2*v ∧ index v (axis v m)=m ∧
+      ∀ x, allowed v m x ↔ axis v m ≤ 2*x ∧ x≤v := by
+  unfold index axis allowed
+  split <;> split <;> refine ⟨by omega,by omega,by omega,fun x => by omega⟩
+
+def A : Data → Finset ℕ
+  | (v,m,U) => U ∪ U.image (axis v m - ·)
+
+theorem endpoints {v m U N} (h : valid N (v,m,U)) :
+    v ∈ A (v,m,U) ∧ axis v m - v ∈ A (v,m,U) ∧
+      ∀ x∈A (v,m,U), axis v m-v ≤ x ∧ x≤v ∧ axis v m-x ∈ A (v,m,U) ∧
+        (axis v m≤2*x → x∈U) := by
+  obtain ⟨_,p,t,r⟩ := h
+  obtain ⟨l,b,_,q⟩ := axis_ok p (r v t).1
+  refine ⟨mem_union_left _ t,mem_union_right _ (mem_image_of_mem _ t),fun x u => ?_⟩
+  rcases mem_union.mp u with u|u
+  · obtain ⟨_,_⟩ := (q x).mp (r x u)
+    exact ⟨by omega,by omega,mem_union_right _ (mem_image_of_mem _ u),fun _ => u⟩
+  obtain ⟨y,w,rfl⟩ := mem_image.mp u
+  obtain ⟨_,_⟩ := (q y).mp (r y w)
+  exact ⟨by omega,by omega,mem_union_left _ (by rwa [Nat.sub_sub_self (by omega)]),
+    fun t => by rwa [show axis v m-y=y by omega]⟩
+
+theorem aCount (N) : (packets N).card = a N := by
+  apply card_bij (fun t _ => A t)
+  · rintro ⟨v,m,U⟩ h
+    obtain ⟨z,f,r⟩ := endpoints (packet.mp h)
+    obtain ⟨l,p,t,q⟩ := packet.mp h
+    have := (axis_ok p (q v t).1).1
+    refine mem_filter.mpr ⟨mem_powerset.mpr ?_,axis v m-v,f,v,z,fun x u => ?_⟩
+    · intro x u
+      obtain ⟨_,_,_⟩ := r x u
+      exact mem_Icc.mpr ⟨by omega,by omega⟩
+    obtain ⟨i,j,s,_⟩ := r x u
+    exact ⟨i,j,by rwa [Nat.sub_add_cancel (by omega)]⟩
+  · rintro ⟨v,m,U⟩ h ⟨w,k,V⟩ g e
+    have b := endpoints (packet.mp h)
+    obtain ⟨l,p,t,q⟩ := packet.mp h
+    obtain ⟨z,f,r⟩ := endpoints (packet.mp g)
+    obtain ⟨_,j,x,y⟩ := packet.mp g
+    rw [e] at b
+    have lt := axis_ok p (q v t).1
+    have gt := axis_ok j (y w x).1
+    have v₁ := (b.2.2 _ z).2.1
+    have v₂ := (r _ b.1).2.1
+    have m₁ := (b.2.2 _ f).1
+    have m₂ := (r _ b.2.1).1
+    have d := lt.1
+    have a := gt.1
+    have vw : w=v := by omega
+    subst w
+    have c : axis v m=axis v k := by omega
+    have u : m=k := by rw [← lt.2.2.1,← gt.2.2.1,c]
+    subst k
+    suffices U=V by rw [this]
+    ext i
+    exact ⟨fun s => (r _ (e ▸ (show i∈A (v,m,U) from mem_union_left _ s))).2.2.2
+      ((lt.2.2.2 i).mp (q i s)).1,fun s => (b.2.2 _ (mem_union_left _ s)).2.2.2
+      ((gt.2.2.2 i).mp (y i s)).1⟩
+  · intro S h
+    obtain ⟨r,u,p,v,t,q⟩ := mem_filter.mp h
+    have l := (mem_Icc.mp (mem_powerset.mp r p)).1
+    have b := (mem_Icc.mp (mem_powerset.mp r t)).2
+    have a := (q v t).1
+    let m := index v (u+v)
+    have g : 0<m ∧ m≤v ∧ axis v m=u+v := by
+      unfold m axis index
+      split_ifs <;> omega
+    have d := (axis_ok g.1 g.2.1).2.2.2
+    rw [g.2.2] at d
+    let U := S.filter fun i => u+v≤2*i
+    refine ⟨(v,m,U),packet.mpr ⟨b,g.1,mem_filter.mpr ⟨t,by omega⟩,?_⟩,?_⟩
+    · intro i e
+      obtain ⟨y,w⟩ := mem_filter.mp e
+      exact (d i).mpr ⟨w,(q i y).2.1⟩
+    ext i
+    simp only [A,U,mem_union,mem_image,mem_filter,g.2.2]
+    constructor
+    · rintro (⟨s,_⟩|⟨y,⟨s,_⟩,rfl⟩)
+      · exact s
+      exact (q y s).2.2
+    intro s
+    obtain ⟨_,_,e⟩ := q i s
+    by_cases z : u+v≤2*i
+    · exact .inl ⟨s,z⟩
+    exact .inr ⟨_,⟨e,by omega⟩,by omega⟩
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a053599.main := by
+  have z (n) (l : n≤1) : b n = 0 := by
+    apply card_eq_zero.mpr
+    apply filter_eq_empty_iff.mpr
+    rintro S h ⟨x,p,y,t,q,_⟩
+    have := mem_Icc.mp (mem_powerset.mp h p)
+    have := mem_Icc.mp (mem_powerset.mp h t)
+    omega
+  exact ⟨z 0 (by decide),z 1 le_rfl,fun n => (bCount (n+1)).symm.trans (aCount _)⟩
