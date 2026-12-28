@@ -65,7 +65,8 @@ theorem main : H1 → H2 → type_of% @OMA.S_bb25_4ra2rb.main := by
         cases e : r with
         | nil =>
           obtain ⟨hw,hl⟩ := start e
-          simp [I,nilR,hw,hl]
+          change I B (w::l) s0 []
+          exact ⟨nilR, by simp, fun _ => .inr ⟨rfl,rfl,hw,hl⟩, by simp, by simp⟩
         | cons a t =>
           obtain ⟨ht,nz,et,pen⟩ := pop a t e
           have ne : t ≠ [] := by
@@ -116,7 +117,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_bb25_4ra2rb.main := by
           subst r
           have el : l.headD s0 = s1 ∧ l.tail.headD s0 ≠ s2 := by simpa using edge rfl
           have ht := push s2 [] nilR (by simp) (by simp) (by simp)
-          exact ⟨B,l.tail,l.headD s0,[s2],rfl,by simp [I,ht,el.1,el.2]⟩
+          refine ⟨B,l.tail,l.headD s0,[s2],rfl,?_⟩
+          rw [el.1]
+          exact ⟨ht,by simp,by simp,fun _ => ⟨rfl,.inr ⟨rfl,el.2⟩⟩,by simp⟩
         | s1 =>
           refine ⟨A,l.tail,l.headD s0,s3::r,rfl,leftA s3 (by simp) (by simp) ?_ ?_⟩
           · intro e
