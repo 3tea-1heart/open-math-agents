@@ -120,7 +120,7 @@ jobs:
         id: ws_reuse
         if: ${{ steps.pause.outputs.due == '1' && (steps.take.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '') }}
         continue-on-error: true
-        timeout-minutes: 90
+        timeout-minutes: 110
         env:
           GH_TOKEN: ${{ github.token }}
           TIP: ${{ steps.goal.outputs.tip }}

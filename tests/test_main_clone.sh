@@ -276,7 +276,7 @@ G -C "$T/g" fetch -q "file://$T/origin.git" "${C[5]}:refs/remotes/origin/main"; 
 echo diverged > "$T/compare"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") && $(at refs/heads/main) == "$B" ]] || fail "5: a commit not on main kept"; rm "$T/compare"
 run nearer FROM=; [[ -z $(cat "$T/out.gh") ]] || fail "5: kept, from nowhere"
 G -C "$T/g" config http.https://github.com/.extraheader "AUTHORIZATION: basic x"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") ]] || fail "5: a credential in it, and kept"
-job g near; run nearer FROM="$B"; [[ $(val tip) == "${C[5]}" && $(val ok) == 1 ]] || fail "5: hours nearer, not kept ($(cat "$T/out"))"
+job g near; run nearer FROM="$B"; [[ $(val tip) == "${C[5]}" && $(val ok) == 1 ]] && grep -qE 'main of [0-9TZ:-]+, [0-9]+ min old' "$T/out" || fail "5: hours nearer, not kept ($(cat "$T/out"))"
 ! grep -qi 'extraheader\|secret-token' "$T/g/.git/config" || fail "5: the token written into the clone"
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"

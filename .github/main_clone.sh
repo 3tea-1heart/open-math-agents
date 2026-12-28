@@ -150,7 +150,7 @@ goal() {
 }
 
 steps() {
-  local at cur sha step=21600 misses=0 end=$(( SECONDS + 1500 )) tips
+  local at cur sha step=21600 misses=0 end=$(( SECONDS + 2700 )) tips
   at=$(g log -1 --format=%ct "$REF") || return 0
   # (GitHub's list of the last day's pushes to main: every "after" is a commit main was at)
   tips=$(timeout 180 gh api --paginate "repos/$REPO/activity?ref=refs/heads/main&time_period=day&per_page=100" --jq \
@@ -174,7 +174,7 @@ nearer() {
   t0=$(g log -1 --format=%ct "$FROM") && t1=$(g log -1 --format=%ct "$r") && (( t1 - t0 >= 3600 )) || { say "not an hour nearer to main"; return 0; }
   g merge-base --is-ancestor "$FROM" "$r" 2> /dev/null && intact && on_main "$r" || { say "what the steps reached is not kept"; return 0; }
   g update-ref refs/heads/main "$r" || return 0
-  out "tip=$r"; out stale=0; out ok=1; say "$(( (t1 - t0) / 3600 )) h of main nearer, at $r: given out, the next run goes on from there"
+  out "tip=$r"; out stale=0; out ok=1; say "$(( (t1 - t0) / 3600 )) h of main nearer, at $r, main of $(date -u -d "@$t1" +%FT%TZ), $(( ($(date +%s) - t1) / 60 )) min old: given out, the next run goes on from there"
 }
 
 # the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
