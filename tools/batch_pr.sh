@@ -79,6 +79,23 @@ HOLD_HOURS="${HOLD_HOURS:-48}"; SWEEP="${SWEEP:-0}"
 NOLOCAL=0; [[ ${SITE_NO_LOCAL_LEAN:-0} == 0 ]] || NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
 nl_src=""; [[ ${OMA_NO_LOCAL_CHECKS:-0} == 0 ]] || { NOLOCAL=1; SITE_NO_LOCAL_LEAN=1; export SITE_NO_LOCAL_LEAN; nl_src=" (OMA_NO_LOCAL_CHECKS=1)"; }
 nolocal_msg="SITE_NO_LOCAL_LEAN=1$nl_src: [batch] pull requests are checked with Lean on the runner (tools/batch_check.sh), which this runner must never do: they need a hosted runner"
+# site_sweep_if_due <deadline epoch>: the site's credit sweep (tools/site_batch.sh --sweep) when its own clock
+# (BATCH_SITE_SWEEP_MINUTES, --loop below: SITE_SWEEP_EVERY seconds, exported in shard 0 only) says it is due, run here
+# and waited for: never in the background, so never at the same time as a claim, a landing or another sweep of this job
+# (they share the checkout's refs/batch/main and the recheck outbox). The last start in SITE_SWEEP_STAMP, shared with
+# the PR-batch sweep's child (--sweep), which calls this between its batches. Nothing without SITE_SWEEP_EVERY.
+site_sweep_if_due() {
+  local every=${SITE_SWEEP_EVERY:-0} last=0 t
+  [[ $every =~ ^[0-9]{1,6}$ ]] && (( 10#$every > 0 )) && [[ -n ${SITE_SWEEP_STAMP:-} && -f $ROOT/tools/site_batch.sh ]] || return 0
+  [[ ! -s $SITE_SWEEP_STAMP ]] || last=$(< "$SITE_SWEEP_STAMP")
+  [[ $last =~ ^[0-9]{1,12}$ ]] || last=0
+  t=$(date +%s)
+  (( t < ${1:-9999999999} && t - 10#$last >= 10#$every )) || return 0
+  echo "$t" > "$SITE_SWEEP_STAMP"
+  echo "$(date -u +%H:%M:%S) site credit sweep: started (its own clock, every $(( 10#$every / 60 )) min)" >&2
+  BC="$SITE_SWEEP_BC" bash "$ROOT/tools/site_batch.sh" --sweep < /dev/null || true
+  echo "$(date -u +%H:%M:%S) site credit sweep: ended after $(( $(date +%s) - t ))s" >&2
+}
 case "${1:-}" in
   --queue)  # every open [batch] pull request, oldest first (one search call), each in its own run of this script
     (( ! NOLOCAL )) || { echo "$nolocal_msg: nothing checked" >&2; exit 9; }
@@ -102,6 +119,17 @@ case "${1:-}" in
     export BATCH_PUSH_GAP="${BATCH_PUSH_GAP:-150}" BATCH_PUSH_STAMP="$BC.last-push" BATCH_MOVED_DIR="$BC.moved"
     # the sweep (credit still owed, see --sweep) at the start and then every BATCH_SWEEP_MINUTES, in shard 0
     last_sweep=0
+    # The site's credit sweep (tools/site_batch.sh --sweep, 200 owed receipts a call) on its own clock:
+    # BATCH_SITE_SWEEP_MINUTES (5 to 1440), in shard 0: site_sweep_if_due, in maybe_sweep before the PR-batch sweep and
+    # between that sweep's batches (it can take hours), waited for each time; maybe_sweep then leaves it out after.
+    # Empty or out of range: as before, after the PR-batch sweep, every BATCH_SWEEP_MINUTES. 27 Dec: the PR-batch sweep before it took 1-3 h of each pass (about 130 old batches
+    # credited again), so the site's ran once or twice a job, about 70 receipts an hour, whatever BATCH_SWEEP_MINUTES said.
+    site_sweep_every=${BATCH_SITE_SWEEP_MINUTES:-}
+    if [[ $site_sweep_every =~ ^[0-9]{1,4}$ ]] && (( 10#$site_sweep_every >= 5 && 10#$site_sweep_every <= 1440 )); then
+      site_sweep_every=$(( 10#$site_sweep_every * 60 ))
+    else
+      site_sweep_every=0
+    fi
     # the site's index of main, full loads included, and the queue's purge after it (tools/site_batch.sh --main-sync), at
     # the start and then every SITE_MAIN_SYNC_MINUTES (5 to 1440; default BATCH_SWEEP_MINUTES, as when it went with the
     # sweep), in shard 0, in the BACKGROUND: never waited for, so a full load (up to SITE_MAIN_SYNC_FULL_SECONDS), the
@@ -123,10 +151,15 @@ case "${1:-}" in
       # (first: the first load of a job, and the queue's purge after it, never wait for the credit sweeps below, which
       # can take an hour)
       maybe_main_sync
-      (( shard == 0 && $(date +%s) < end && $(date +%s) - last_sweep >= ${BATCH_SWEEP_MINUTES:-120} * 60 )) || return 0
+      (( shard != 0 )) || site_sweep_if_due "$end"   # (its own clock, BATCH_SITE_SWEEP_MINUTES: first, and between batches)
+      # (minutes, 5 to 1440; anything else, a 0 or a word from the repository variable included: 120, as before)
+      local sm=${BATCH_SWEEP_MINUTES:-120}
+      [[ $sm =~ ^[0-9]{1,4}$ ]] && (( 10#$sm >= 5 && 10#$sm <= 1440 )) || sm=120
+      (( shard == 0 && $(date +%s) < end && $(date +%s) - last_sweep >= 10#$sm * 60 )) || return 0
       last_sweep=$(date +%s)
       SWEEP_DEADLINE=$end bash "$0" --sweep || true
-      [[ ! -f $ROOT/tools/site_batch.sh ]] || BC="$BC.site-sweep" bash "$ROOT/tools/site_batch.sh" --sweep || true   # the site's receipts (nothing unless live)
+      # the site's receipts (nothing unless live); on its own clock instead when BATCH_SITE_SWEEP_MINUTES is set (above)
+      (( site_sweep_every > 0 )) || [[ ! -f $ROOT/tools/site_batch.sh ]] || BC="$BC.site-sweep" bash "$ROOT/tools/site_batch.sh" --sweep || true
     }
     declare -A tried=()
     # Checked batches land together: one push for up to BATCH_GROUP_MAX of them, at the latest BATCH_GROUP_WAIT seconds
@@ -134,7 +167,13 @@ case "${1:-}" in
     group=(); group_since=0
     land_group() {
       (( ${#group[@]} )) || return 0
-      bash "$0" --land-group "${group[@]}" || true
+      # (28 Dec) its waits for main refused end by the loop's end plus BATCH_DEADLINE_AFTER_LOOP (4200 s, as a batch's
+      # checks) less 3000 s (tools/batch_lib.sh land_pause, LAND_DEADLINE): about 50 minutes are left for what follows a
+      # read of main (a lane offer's wait up to 1200 s, the merger's turn up to 600 s, the push gap up to 480 s, the push
+      # and the members' reports) before batch-pr.yml's 280-minute step ends. A refusal past it gives up at once
+      local after=${BATCH_DEADLINE_AFTER_LOOP:-4200}; [[ $after =~ ^[0-9]{1,6}$ ]] || after=4200
+      local by=0; (( ${end:-0} > 0 )) && by=$(( end + 10#$after - 3000 ))
+      BATCH_LAND_DEADLINE=$by bash "$0" --land-group "${group[@]}" || true
       group=(); group_since=0
     }
     # the site's queue (submissions received by the site, tools/site_batch.sh): one claim per pass in every shard
@@ -228,6 +267,13 @@ case "${1:-}" in
     first_pass=1
     shards=${BATCH_SHARDS:-1} shard=${BATCH_SHARD:-0}
     [[ $shards =~ ^[1-9][0-9]*$ && $shard =~ ^[0-9]+$ ]] && (( shard < shards )) || { echo "bad BATCH_SHARD/BATCH_SHARDS" >&2; exit 2; }
+    # (the site's sweep on its own clock, BATCH_SITE_SWEEP_MINUTES above: shard 0 only; its children read these)
+    if (( shard == 0 && site_sweep_every > 0 )); then
+      export SITE_SWEEP_EVERY=$site_sweep_every SITE_SWEEP_STAMP="$BC.site-sweep-stamp" SITE_SWEEP_BC="$BC.site-sweep"
+      rm -f "$SITE_SWEEP_STAMP"
+    else
+      unset SITE_SWEEP_EVERY SITE_SWEEP_STAMP SITE_SWEEP_BC
+    fi
     # The site's main observed (tools/site_batch.sh --main-observe: one ls-remote of main, then a confirmation of the
     # site's commit, or a short delta when main moved; no clone) every BATCH_MAIN_OBSERVE_SECONDS (300; 0: never), in
     # shard 0, in the BACKGROUND for the whole loop, whatever its claims, sweeps and fetches are doing or waiting for.
@@ -462,6 +508,14 @@ case "${1:-}" in
   --land-group)  # batches the loop checked (their saved state in $BC.<n>) land in ONE push: each one's commit (the head
                  # as second parent, as alone) on top of the one before; then each is credited and reported as alone
     shift; (( $# )) || exit 0
+    # (28 Dec) BATCH_LAND_REFUSED_SECONDS (batch-pr.yml, the loop's landings only; site claims and lanes keep
+    # LAND_REFUSED_SECONDS): the refusals of main this landing waits through, in a row and in all, a read of main between
+    # them counting nothing back; BATCH_LAND_DEADLINE (the loop's): no wait past it, here or in its members' runs
+    if [[ -n ${BATCH_LAND_REFUSED_SECONDS:-} ]]; then
+      LAND_REFUSED_SECONDS=$(_sob_n "$BATCH_LAND_REFUSED_SECONDS" 600 0 3600); LAND_TOTAL_MAX=$LAND_REFUSED_SECONDS
+    fi
+    LAND_WAITED_ALL=0
+    export LAND_DEADLINE; LAND_DEADLINE=$(_land_epoch "${BATCH_LAND_DEADLINE:-}")
     members=(); merged=0; attempts=0; gap_waits=0; yield_waits=0; land_yield_t0=0; nothing=0; plan_base=""; tip=""; plans=0; lost=0; lanes=0
     held=" "   # (members whose path the site reserved for a receipt checked and waiting to land: not in this push, left open)
     tried=()   # (each push tried: its tip; its members and records kept in $BC.tried.<k>: a push whose answer was lost is
@@ -644,6 +698,7 @@ case "${1:-}" in
       done | sort -un -k1,1 |
       while read -r n ok; do
         (( $(date +%s) < ${SWEEP_DEADLINE:-9999999999} )) || break   # the loop's end
+        site_sweep_if_due "${SWEEP_DEADLINE:-9999999999}"   # (the site's, on its own clock, when due: a PR sweep takes hours)
         BC="$BC.$n" CREDIT_ONLY=1 SWEEP=1 SWEEP_SKIP_NONHELD=$ok bash "$0" "$n" || true
       done
     exit 0 ;;

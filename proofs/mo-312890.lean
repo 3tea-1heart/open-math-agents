@@ -5,321 +5,108 @@ import Mathlib
 -- Upstream: https://mathoverflow.net/questions/312890
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-
-
 namespace OMA.P312890
 open OMA.S_mo_312890
 
-theorem self_add (B : AbGroup) (a : B.G) (h : B.add a a = a) : a = B.zero := by
-  have h1 : B.add (B.neg a) (B.add a a) = B.add (B.neg a) a := by rw [h]
-  rw [← B.add_assoc, B.add_left_neg, B.zero_add] at h1
-  exact h1
+instance (A : AbGroup) : AddCommGroup A.G :=
+  { @AddGroup.ofLeftAxioms A.G ⟨A.add⟩ ⟨A.neg⟩ ⟨A.zero⟩ A.add_assoc A.zero_add A.add_left_neg with
+    add_comm := A.add_comm }
 
-theorem hom_zero {A B : AbGroup} (f : AbHom A B) : f.toFun A.zero = B.zero := by
-  apply self_add
-  rw [← f.map_add, A.zero_add]
-
-theorem hom_nsmul {A B : AbGroup} (f : AbHom A B) (n : Nat) (x : A.G) :
-    f.toFun (nsmul A n x) = nsmul B n (f.toFun x) := by
+theorem ns (A : AbGroup) (n : ℕ) (x : A.G) : nsmul A n x = n • x := by
   induction n with
-  | zero => exact hom_zero f
-  | succ n ih => simp only [nsmul]; rw [f.map_add, ih]
+  | zero => exact (zero_nsmul x).symm
+  | succ n ih => rw [succ_nsmul, ← ih]; rfl
 
-theorem zmod_nsmul (m n : Nat) (x : Fin (m + 1)) :
-    (show Fin (m + 1) from nsmul (zmodAbGroup m) n x) =
-      ⟨(n * x.val) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ := by
-  induction n with
-  | zero => apply Fin.ext; simp [nsmul, zmodAbGroup]
-  | succ n ih =>
-    have e : (show Fin (m + 1) from nsmul (zmodAbGroup m) (n + 1) x) =
-      zmodAdd m (show Fin (m + 1) from nsmul (zmodAbGroup m) n x) x := rfl
-    rw [e, ih]
-    apply Fin.ext
-    simp only [zmodAdd]
-    rw [Nat.mod_add_mod, Nat.succ_mul]
+instance (m : ℕ) : Fintype (zmodAbGroup m).G := inferInstanceAs (Fintype (Fin (m + 1)))
 
-theorem zmod_kill (m n : Nat) (x : (zmodAbGroup m).G) (h : (m + 1) ∣ n) :
-    nsmul (zmodAbGroup m) n x = (zmodAbGroup m).zero := by
-  refine (zmod_nsmul m n x).trans ?_
-  apply Fin.ext
-  exact Nat.mod_eq_zero_of_dvd (Dvd.dvd.mul_right h _)
+instance fin : ∀ ms, Finite (TorsTuple ms)
+  | [] => inferInstanceAs (Finite Unit)
+  | m :: rest =>
+    have := fin rest
+    inferInstanceAs (Finite (Fin (m + 1) × TorsTuple rest))
 
-def tn (ms : List Nat) : Nat → TorsTuple ms → TorsTuple ms
-  | 0, _ => torsZero ms
-  | n + 1, x => torsAdd ms (tn ms n x) x
+theorem kill (m n : ℕ) (x : (zmodAbGroup m).G) (h : (m + 1) ∣ n) : n • x = 0 :=
+  addOrderOf_dvd_iff_nsmul_eq_zero.1 (addOrderOf_dvd_card.trans ((Fintype.card_fin _).dvd.trans h))
 
-theorem tn_cons (m : Nat) (rest : List Nat) (n : Nat) (a : Fin (m + 1)) (x : TorsTuple rest) :
-    tn (m :: rest) n (a, x) = (nsmul (zmodAbGroup m) n a, tn rest n x) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [tn]; rw [ih]; rfl
+theorem sub : ∀ ms, (∀ s t : TorsTuple ms, s = t) ↔ ¬HasNontrivialTorsion ms
+  | [] => iff_of_true (fun _ _ => rfl) id
+  | m :: rest => by
+    refine Iff.trans ⟨fun h => ⟨fun h1 => ?_, (sub rest).1 fun s t => congrArg Prod.snd (h (0, s) (0, t))⟩,
+      fun ⟨h1, h2⟩ s t => Prod.ext (Fin.ext (by have := s.1.isLt; have := t.1.isLt; omega))
+        ((sub rest).2 h2 _ _)⟩ not_or.symm
+    exact Nat.one_ne_zero (congrArg (fun t : Fin (m + 1) × TorsTuple rest => t.1.val)
+      (h (⟨1, by omega⟩, torsZero rest) (0, torsZero rest)))
 
-def tord : List Nat → Nat
-  | [] => 1
-  | m :: rest => (m + 1) * tord rest
+def val (x : QFrac) : AddCircle (1 : ℚ) := (x.1 / (x.2 + 1) : ℚ)
 
-theorem tord_pos (ms : List Nat) : 1 ≤ tord ms := by
-  induction ms with
-  | nil => exact le_refl _
-  | cons m rest ih => exact Nat.mul_pos (Nat.succ_pos m) ih
+theorem rel (x y : QFrac) : qModZRel x y ↔ val x = val y := by
+  rw [val, val, ← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+  refine exists_congr fun q => ?_
+  rw [zsmul_one, div_sub_div _ _ (by positivity) (by positivity), eq_div_iff (by positivity),
+    mul_comm (x.2 + 1 : ℚ) y.1]
+  norm_cast
+  exact eq_comm
 
-theorem tn_kill (ms : List Nat) (n : Nat) (h : tord ms ∣ n) (x : TorsTuple ms) :
-    tn ms n x = torsZero ms := by
-  induction ms with
-  | nil => rfl
-  | cons m rest ih =>
-    rcases x with ⟨a, x⟩
-    rw [tn_cons]
-    exact Prod.ext (zmod_kill m n a (dvd_trans (Dvd.intro _ rfl) h))
-      (ih (dvd_trans (Dvd.intro_left _ rfl) h) x)
-
-theorem fg_nsmul (r : Nat) (ms : List Nat) (n : Nat) (x : (fgAbGroup r ms).G) :
-    nsmul (fgAbGroup r ms) n x = (fun i => (n : Int) * x.1 i, tn ms n x.2) := by
-  induction n with
-  | zero =>
-    apply Prod.ext
-    · funext i; simp [nsmul, fgAbGroup]
-    · rfl
-  | succ n ih =>
-    simp only [nsmul]
-    rw [ih]
-    apply Prod.ext
-    · funext i
-      change (n : Int) * x.1 i + x.1 i = ((n + 1 : Nat) : Int) * x.1 i
-      push_cast; ring
-    · rfl
-
-theorem fg_kill (r : Nat) (ms : List Nat) (n : Nat) (hn : tord ms ∣ n) (x : (fgAbGroup r ms).G)
-    (h : x.1 = fun _ => 0) :
-    nsmul (fgAbGroup r ms) n x = (fgAbGroup r ms).zero := by
-  rw [fg_nsmul, tn_kill ms _ hn, h]
-  apply Prod.ext
-  · funext i; exact mul_zero _
-  · rfl
-
-theorem fg_tors (r : Nat) (ms : List Nat) (x : (fgAbGroup r ms).G) :
-    (x.1 = fun _ => 0) ↔ IsTorsion (fgAbGroup r ms) x := by
-  constructor
-  · intro h
-    exact ⟨tord ms, tord_pos ms, fg_kill r ms _ (dvd_refl _) x h⟩
-  · rintro ⟨n, hn, h⟩
-    rw [fg_nsmul] at h
-    funext i
-    have h2 : (n : Int) * x.1 i = 0 := congrFun (congrArg Prod.fst h) i
-    rcases mul_eq_zero.mp h2 with h3 | h3
-    · omega
-    · exact h3
-
-theorem nontriv (ms : List Nat) (h : HasNontrivialTorsion ms) :
-    ∃ t : TorsTuple ms, t ≠ torsZero ms := by
-  induction ms with
-  | nil => exact h.elim
-  | cons m rest ih =>
-    rcases h with h | h
-    · refine ⟨(⟨1, by omega⟩, torsZero rest), fun e => ?_⟩
-      have := congrArg (fun t : Fin (m + 1) × TorsTuple rest => t.1.val) e
-      exact absurd this Nat.one_ne_zero
-    · obtain ⟨t, ht⟩ := ih h
-      exact ⟨(⟨0, Nat.succ_pos m⟩, t), fun e => ht (congrArg Prod.snd e)⟩
-
-theorem triv (ms : List Nat) (h : ¬ HasNontrivialTorsion ms) (s t : TorsTuple ms) : s = t := by
-  induction ms with
-  | nil => rfl
-  | cons m rest ih =>
-    have h1 : ¬ 1 ≤ m := fun h1 => h (Or.inl h1)
-    refine Prod.ext (Fin.ext ?_) (ih (fun h2 => h (Or.inr h2)) _ _)
-    have a := s.1.isLt
-    have b := t.1.isLt
-    omega
-
-theorem castden (a b : Nat) :
-    (((a + 1) * (b + 1) - 1 + 1 : Nat) : Int) = ((a : Int) + 1) * (b + 1) := by
-  rw [Nat.sub_add_cancel (Nat.mul_pos (Nat.succ_pos a) (Nat.succ_pos b))]
-  push_cast; ring
-
-theorem castden2 (a b : Nat) :
-    (((a + 1) * (b + 1) - 1 : Nat) : Int) + 1 = ((a : Int) + 1) * (b + 1) := by
-  have h := castden a b
-  rw [Nat.cast_add, Nat.cast_one] at h
-  exact h
-
-def qadd : QModZ → QModZ → QModZ :=
-  Quot.map₂ qFracAdd
-    (by
-      rintro ⟨x, a⟩ ⟨y, b⟩ ⟨z, c⟩ ⟨q, h⟩
-      refine ⟨q, ?_⟩
-      simp only [qFracAdd, castden] at h ⊢
-      push_cast at h ⊢
-      linear_combination ((a : Int) + 1) ^ 2 * h)
-    (by
-      rintro ⟨x, a⟩ ⟨y, b⟩ ⟨z, c⟩ ⟨q, h⟩
-      refine ⟨q, ?_⟩
-      simp only [qFracAdd, castden] at h ⊢
-      push_cast at h ⊢
-      linear_combination ((c : Int) + 1) ^ 2 * h)
-
-def qneg : QModZ → QModZ :=
-  Quot.map qFracNeg
-    (by
-      rintro ⟨x, a⟩ ⟨y, b⟩ ⟨q, h⟩
-      refine ⟨-q, ?_⟩
-      simp only [qFracNeg] at h ⊢
-      linear_combination -h)
-
-def Q : AbGroup where
-  G := QModZ
-  zero := qModZMk 0 0
-  add := qadd
-  neg := qneg
-  add_assoc := by
-    rintro ⟨x, a⟩ ⟨y, b⟩ ⟨z, c⟩
-    apply Quot.sound
-    refine ⟨0, ?_⟩
-    simp only [qFracAdd, castden, castden2]
-    push_cast
-    ring
-  zero_add := by
-    rintro ⟨x, a⟩
-    apply Quot.sound
-    refine ⟨0, ?_⟩
-    simp only [qFracAdd, castden]
-    push_cast
-    ring
-  add_left_neg := by
-    rintro ⟨x, a⟩
-    apply Quot.sound
-    refine ⟨0, ?_⟩
-    simp only [qFracAdd, qFracNeg, castden]
-    push_cast
-    ring
-  add_comm := by
-    rintro ⟨x, a⟩ ⟨y, b⟩
-    apply Quot.sound
-    refine ⟨0, ?_⟩
-    simp only [qFracAdd, castden]
-    push_cast
-    ring
-
-theorem Q_ok : IsQModZGroup Q := ⟨rfl, fun _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl⟩
-
-def qfr : QModZ → ℚ :=
-  Quot.lift (fun x => Int.fract ((x.1 : ℚ) / ((x.2 : ℚ) + 1)))
-    (by
-      rintro ⟨x, a⟩ ⟨y, b⟩ ⟨q, h⟩
-      apply Int.fract_eq_fract.mpr
-      refine ⟨q, ?_⟩
-      have h' : (x : ℚ) * (b + 1) - y * (a + 1) = q * ((a + 1) * (b + 1)) := by
-        exact_mod_cast h
-      have ha : (a : ℚ) + 1 ≠ 0 := by positivity
-      have hb : (b : ℚ) + 1 ≠ 0 := by positivity
-      change (x : ℚ) / (a + 1) - y / (b + 1) = q
-      rw [div_sub_div _ _ ha hb, div_eq_iff (mul_ne_zero ha hb)]
-      linear_combination h')
-
-theorem qfr_fin (m : Nat) (a : Fin (m + 1)) :
-    qfr (qModZMk (a.val : Int) m) = (a.val : ℚ) / ((m : ℚ) + 1) := by
-  change Int.fract ((((a.val : Int)) : ℚ) / ((m : ℚ) + 1)) = _
-  have h : (a.val : ℚ) < (m : ℚ) + 1 := by exact_mod_cast a.isLt
-  rw [Int.cast_natCast]
-  apply Int.fract_eq_self.mpr
-  exact ⟨by positivity, (div_lt_one (by positivity)).mpr h⟩
-
-theorem mk_inj (m : Nat) (a b : Fin (m + 1))
-    (h : qModZMk (a.val : Int) m = qModZMk (b.val : Int) m) : a = b := by
-  have h1 := congrArg qfr h
-  rw [qfr_fin, qfr_fin] at h1
-  have h2 : (m : ℚ) + 1 ≠ 0 := by positivity
-  have h3 := (div_left_inj' h2).mp h1
-  exact Fin.ext (by exact_mod_cast h3)
-
-theorem mk_add (m : Nat) (a b : Fin (m + 1)) :
-    qModZMk ((zmodAdd m a b).val : Int) m =
-      qadd (qModZMk (a.val : Int) m) (qModZMk (b.val : Int) m) := by
-  apply Quot.sound
-  refine ⟨-(((a.val + b.val) / (m + 1) : Nat) : Int), ?_⟩
-  have h : (((a.val + b.val) % (m + 1) : Nat) : Int) +
-      ((m : Int) + 1) * (((a.val + b.val) / (m + 1) : Nat) : Int) = a.val + b.val := by
-    exact_mod_cast Nat.mod_add_div (a.val + b.val) (m + 1)
-  simp only [zmodAdd, qFracAdd, castden]
-  generalize (a.val + b.val) % (m + 1) = r at h ⊢
-  generalize (a.val + b.val) / (m + 1) = s at h ⊢
-  push_cast
-  linear_combination ((m : Int) + 1) ^ 2 * h
-
-theorem detect (ms : List Nat) (x y : TorsTuple ms) (h : x ≠ y) :
-    ∃ f : TorsTuple ms → QModZ, (∀ a b, f (torsAdd ms a b) = qadd (f a) (f b)) ∧ f x ≠ f y := by
-  induction ms with
-  | nil => exact (h rfl).elim
-  | cons m rest ih =>
-    by_cases h1 : x.1 = y.1
-    · have h2 : x.2 ≠ y.2 := fun h2 => h (Prod.ext h1 h2)
-      obtain ⟨f, hf, hn⟩ := ih x.2 y.2 h2
-      exact ⟨fun t => f t.2, fun a b => hf a.2 b.2, hn⟩
-    · exact ⟨fun t => qModZMk (t.1.val : Int) m, fun a b => mk_add m a.1 b.1,
-        fun e => h1 (mk_inj m _ _ e)⟩
-
-theorem detectK (r : Nat) (ms : List Nat) (x y : (fgAbGroup r ms).G) (h : x.2 ≠ y.2) :
-    ∃ η : AbHom (fgAbGroup r ms) Q, η.toFun x ≠ η.toFun y := by
-  obtain ⟨f, hf, hn⟩ := detect ms x.2 y.2 h
-  exact ⟨⟨fun t => f t.2, fun a b => hf a.2 b.2⟩, hn⟩
-
-theorem detect0 (r : Nat) (ms : List Nat) (x : (fgAbGroup r ms).G)
-    (h1 : x.1 = fun _ => 0) (h : x ≠ (fgAbGroup r ms).zero) :
-    ∃ η : AbHom (fgAbGroup r ms) Q, η.toFun x ≠ Q.zero := by
-  obtain ⟨η, hη⟩ := detectK r ms x (fgAbGroup r ms).zero (fun h2 => h (Prod.ext h1 h2))
-  exact ⟨η, fun e => hη (e.trans (hom_zero η).symm)⟩
-
-theorem bock (m : Nat) : Nonempty (ExactModKSeq (zmodAbGroup m)
+theorem bock (m : ℕ) : Nonempty (ExactModKSeq (zmodAbGroup m)
     (prodAbGroup (zmodAbGroup m) (zmodAbGroup m)) (m + 1)) := by
-  refine ⟨⟨⟨fun x => (x, (zmodAbGroup m).zero), fun x y => ?_⟩, ⟨fun x => x.2, fun _ _ => rfl⟩,
-    fun x => ?_, fun c => ?_, fun x => ?_⟩⟩
-  · exact Prod.ext rfl ((zmodAbGroup m).zero_add _).symm
-  · constructor
-    · intro h
-      exact ⟨x, (zmod_kill m _ x (dvd_refl _)).trans (congrArg Prod.fst h).symm⟩
-    · rintro ⟨y, hy⟩
-      exact Prod.ext (hy.symm.trans (zmod_kill m _ y (dvd_refl _))) rfl
-  · constructor
-    · intro h
-      exact ⟨c.1, Prod.ext rfl h.symm⟩
-    · rintro ⟨x, hx⟩
-      exact (congrArg Prod.snd hx).symm
-  · exact ⟨fun _ => ⟨(x, x), rfl⟩, fun _ => zmod_kill m _ x (dvd_refl _)⟩
+  have hk (y : (zmodAbGroup m).G) : nsmul (zmodAbGroup m) (m + 1) y = 0 :=
+    (ns _ _ _).trans (kill m _ y dvd_rfl)
+  exact ⟨⟨⟨fun x => (x, 0), fun x y => Prod.ext rfl (zero_add _).symm⟩, ⟨Prod.snd, fun _ _ => rfl⟩,
+    fun x => ⟨fun h => ⟨x, (hk x).trans (congrArg Prod.fst h).symm⟩,
+      fun ⟨y, h⟩ => Prod.ext (h.symm.trans (hk y)) rfl⟩,
+    fun c => ⟨fun h => ⟨c.1, Prod.ext rfl h.symm⟩, fun ⟨_, h⟩ => (congrArg Prod.snd h).symm⟩,
+    fun x => iff_of_true (hk x) ⟨(x, x), rfl⟩⟩⟩
 
 end OMA.P312890
 
-open OMA.S_mo_312890 OMA.P312890
-
+open OMA.S_mo_312890 OMA.P312890 in
 theorem OMA.solution : type_of% @OMA.S_mo_312890.main := by
-  refine ⟨⟨?_, fun r ms x => fg_tors r ms x, ?_⟩, ⟨?_, bock⟩, ⟨Q, Q_ok, ?_, ?_, ?_⟩, ?_⟩
-  · rintro A B ch hB x ⟨n, hn, h⟩
-    apply hB n _ hn
-    rw [← hom_nsmul, h, hom_zero]
-  · intro r ms
-    constructor
-    · intro h hn
-      obtain ⟨t, ht⟩ := nontriv ms hn
-      exact ht (congrArg Prod.snd (h ((fun _ => 0), t) ((fun _ => 0), torsZero ms) rfl))
-    · intro h x y e
-      exact Prod.ext e (triv ms h _ _)
-  · intro G M k E
-    exact ⟨fun x => (E.im_beta_eq_kTors x).mp, fun x => (E.ker_rho_eq_kG x).mp⟩
-  · intro r ms x hx h0
-    exact detect0 r ms x ((fg_tors r ms x).mpr hx) h0
-  · intro r ms x y
-    constructor
-    · rintro rfl
-      exact ⟨rfl, fun _ => rfl⟩
-    · rintro ⟨h1, h2⟩
-      by_contra hne
-      obtain ⟨η, hη⟩ := detectK r ms x y (fun h3 => hne (Prod.ext h1 h3))
-      exact hη (h2 η)
-  · intro m K y
-    have hy : y ≠ K.zero := fun e => absurd
-      (congrArg (fun t : (Fin 1 → Int) × (Fin (m + 1 + 1) × Unit) => t.2.1.val) e) Nat.one_ne_zero
-    exact ⟨hy, fg_kill 1 [m + 1] (m + 2) (by simp [tord]) y rfl, rfl, detect0 1 [m + 1] y rfl hy⟩
-  · intro m k
-    refine ⟨fun x h hk => ?_, fun x h => zmod_kill m k x h⟩
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    change (zmodAbGroup m).add (nsmul (zmodAbGroup m) j x) x = x
-    rw [zmod_kill m j x h, (zmodAbGroup m).zero_add]
+  have fst (r ms) (n : ℕ) (x : (fgAbGroup r ms).G) : (n • x).1 = n • x.1 :=
+    map_nsmul (AddMonoidHom.mk' (M := (fgAbGroup r ms).G) (G := Fin r → ℤ) (fun x => x.1) fun _ _ => rfl) n x
+  refine ⟨⟨fun A B ch hB x ⟨n, hn, h⟩ => hB n _ hn ?_, fun r ms x => ?_, fun r ms =>
+      ⟨fun h => (sub ms).1 fun s t => congrArg Prod.snd (h (0, s) (0, t) rfl),
+        fun h x y c => Prod.ext c ((sub ms).2 h _ _)⟩⟩,
+    ⟨fun G M k E => ⟨fun x => (E.im_beta_eq_kTors x).1, fun x => (E.ker_rho_eq_kG x).1⟩, bock⟩, ?_,
+    fun m k => ⟨fun x h hk => (ns _ _ _).trans ?_, fun x h => (ns _ _ _).trans (kill m k x h)⟩⟩
+  · rw [ns] at h ⊢
+    let f := AddMonoidHom.mk' _ ch.map_add
+    exact (map_nsmul f n x).symm.trans ((congrArg f h).trans (map_zero f))
+  · simp only [IsTorsion, ns]
+    refine ⟨fun (h : x.1 = 0) => isOfFinAddOrder_iff_nsmul_eq_zero.1 (finite_multiples.1 ((Set.finite_range
+      fun t : TorsTuple ms => ((0, t) : (fgAbGroup r ms).G)).subset ?_)), fun ⟨n, hn, h⟩ =>
+      (smul_eq_zero.1 ((fst r ms n x).symm.trans (congrArg Prod.fst h))).resolve_left (by omega)⟩
+    rintro _ ⟨n, rfl⟩
+    exact ⟨(n • x).2, Prod.ext ((fst r ms n x).trans ((congrArg (n • ·) h).trans (smul_zero n))).symm rfl⟩
+  · let E : QModZ ≃ AddCircle (1 : ℚ) := Equiv.ofBijective (Quot.lift val fun a b => (rel a b).1)
+      ⟨by rintro ⟨a⟩ ⟨b⟩ h; exact Quot.sound ((rel a b).2 h), fun y => by
+        obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective y
+        refine ⟨qModZMk q.num (q.den - 1), congrArg QuotientAddGroup.mk ?_⟩
+        simp [Nat.cast_pred q.den_pos, Rat.num_div_den]⟩
+    let := E.addCommGroup
+    have det (A : AbGroup) (x : A.G) (hx : x ≠ 0) : ∃ φ : A.G →+ QModZ, φ x ≠ 0 := by
+      obtain ⟨c, hc⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero hx
+      exact ⟨E.addEquiv.symm.toAddMonoidHom.comp c, fun h =>
+        hc (E.addEquiv.symm.injective (h.trans (map_zero _).symm))⟩
+    refine ⟨⟨QModZ, 0, (· + ·), Neg.neg, add_assoc, zero_add, neg_add_cancel, add_comm⟩,
+      ⟨rfl, fun _ => E.symm_apply_eq.2 (show 0 = val (0, 0) by simp [val]),
+        fun _ x y => E.symm_apply_eq.2 ?_, fun _ x => E.symm_apply_eq.2 ?_⟩,
+      fun r ms x _ h0 => let ⟨φ, h⟩ := det _ x h0; ⟨⟨φ, map_add φ⟩, h⟩,
+      fun r ms x y => ⟨fun h => h ▸ ⟨rfl, fun _ => rfl⟩, fun ⟨_, h⟩ => by_contra fun ne =>
+        let ⟨φ, hφ⟩ := det _ (x - y) (sub_ne_zero.2 ne)
+        hφ ((map_sub φ x y).trans (sub_eq_zero.2 (h ⟨φ, map_add φ⟩)))⟩,
+      fun m => ?_⟩
+    · show val x + val y = val (qFracAdd x y)
+      rw [val, val, val, ← AddCircle.coe_add, div_add_div _ _ (by positivity) (by positivity), qFracAdd,
+        Nat.cast_sub (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _))]
+      push_cast
+      ring_nf
+    · show -val x = val (qFracNeg x)
+      simp [val, qFracNeg, neg_div]
+    · intro K y
+      have hy : y ≠ K.zero := fun h =>
+        Nat.one_ne_zero (congrArg (fun t : (Fin 1 → ℤ) × Fin (m + 2) × Unit => t.2.1.val) h)
+      refine ⟨hy, (ns _ _ _).trans (Prod.ext ((fst _ _ _ _).trans (smul_zero _)) (Prod.ext ?_ rfl)), rfl,
+        let ⟨φ, h⟩ := det _ y hy; ⟨⟨φ, map_add φ⟩, h⟩⟩
+      exact (map_nsmul (AddMonoidHom.mk' (M := K.G) (G := (zmodAbGroup (m + 1)).G) (fun x => x.2.1)
+        fun _ _ => rfl) _ _).trans (kill _ _ _ dvd_rfl)
+  · rw [← Nat.sub_add_cancel hk, succ_nsmul, kill m _ x h, zero_add]

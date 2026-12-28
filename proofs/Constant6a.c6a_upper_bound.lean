@@ -1,10 +1,15 @@
 import FormalConjectures.OptimizationConstants.«6a»
 
-/-! Shortens the existing argument using the family consisting of the empty set
-and a singleton. First proof credited to aspher1. -/
+/- Following @aspher1 and subsequent contributors, test the family {∅, {0}}.
+After removing the empty set, the filtered family has size at most one. -/
+
+open Finset
 
 theorem OMA.solution : type_of% @Constant6a.c6a_upper_bound := by
-  refine csSup_le ⟨0, by simp⟩ ?_
-  intro c hc
-  obtain ⟨i, h⟩ := hc {∅, {0}} (by decide) (by decide)
-  by_cases e : i = 0 <;> simp [Finset.filter_insert, Finset.filter_singleton, e] at h <;> linarith
+  apply csSup_le ⟨0, by simp⟩
+  intro c H
+  have ⟨i, h⟩ := H {∅, {0}} (by decide) (by decide)
+  simp [filter_insert] at h
+  grw [card_filter_le] at h
+  simp at h
+  grind

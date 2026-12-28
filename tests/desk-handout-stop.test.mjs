@@ -21,7 +21,7 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => globalThis.__deskLineage ?? "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => globalThis.__deskLineage ?? "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -51,7 +51,7 @@ const STUBS = {
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
@@ -157,7 +157,8 @@ test("only the desk, the page text and the search read the list: no catalogue, p
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  // desk/beat and lib/deskflag.ts read it only for the statement notice (DESK_STATEMENT_NOTICE): a notice, never a stop, points or credit
   // Only the three catalogue sections use this helper to suppress a take prompt.
   assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good

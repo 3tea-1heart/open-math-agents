@@ -11,16 +11,10 @@ namespace OMA.Aux_mo_132502
 open OMA.S_mo_132502
 noncomputable scoped instance fld (K : BaseField) : Field K.carrier := by
   classical
-  letI : Add K.carrier := ⟨K.add⟩
-  letI : Mul K.carrier := ⟨K.mul⟩
-  letI : Neg K.carrier := ⟨K.neg⟩
-  letI : Zero K.carrier := ⟨K.zero⟩
-  letI : One K.carrier := ⟨K.one⟩
-  letI : Inv K.carrier := ⟨fun x => if x = K.zero then K.zero else K.inv x⟩
-  exact Field.ofMinimalAxioms _ K.add_assoc K.zero_add K.add_left_neg K.mul_assoc
-    K.mul_comm K.one_mul (fun x h => by
-      change K.mul x (if x = K.zero then K.zero else K.inv x) = K.one
-      rw [if_neg (show x ≠ K.zero from h), K.mul_inv_cancel x h])
+  exact @Field.ofMinimalAxioms K.carrier ⟨K.add⟩ ⟨K.mul⟩ ⟨K.neg⟩
+    ⟨fun x => if x = K.zero then K.zero else K.inv x⟩ ⟨K.zero⟩ ⟨K.one⟩
+    K.add_assoc K.zero_add K.add_left_neg K.mul_assoc K.mul_comm K.one_mul
+    (fun x h => (congrArg (K.mul x) (if_neg h)).trans (K.mul_inv_cancel x h))
     (if_pos rfl) K.left_distrib ⟨_, _, K.zero_ne_one⟩
 
 variable {K : BaseField} {X : Type} {B C : X → K.carrier}
@@ -32,27 +26,21 @@ theorem normOps (K : BaseField) :
 theorem transfer {p q : HomPair K} (h : ProjEq K p q) {a b : K.carrier}
     (e : p.s0 * a = p.s1 * b) : q.s0 * a = q.s1 * b := by
   change p.s0 * q.s1 = p.s1 * q.s0 at h
-  rcases p.nonzero with hp|hp
-  · apply mul_left_cancel₀ (show p.s0 ≠ 0 from hp)
-    linear_combination q.s0 * e - b * h
-  · apply mul_left_cancel₀ (show p.s1 ≠ 0 from hp)
-    linear_combination q.s1 * e - a * h
+  rcases p.nonzero with hp|hp <;> apply mul_left_cancel₀ hp
+  · linear_combination q.s0 * e - b * h
+  · linear_combination q.s1 * e - a * h
 
 abbrev mk (p : HomPair K) : Proj1 K := Quot.mk _ p
 
 theorem rel {p : HomPair K} {a b : K.carrier} :
-    projRel K (mk p) a b ↔ p.s0 * a = p.s1 * b := by
-  let F : Proj1 K → Prop := Quot.lift (fun q : HomPair K => q.s0 * a = q.s1 * b)
-    (fun q r h => propext ⟨transfer h, transfer (p := r) (q := q) (by
-      change q.s0 * r.s1 = q.s1 * r.s0 at h
-      change r.s0 * q.s1 = r.s1 * q.s0
-      rw [mul_comm, ← h, mul_comm])⟩)
-  constructor
-  · rintro ⟨q,h,e⟩
-    change F (mk p)
-    rw [← h]
-    exact e
-  · exact fun h => ⟨p,rfl,h⟩
+    projRel K (mk p) a b ↔ p.s0 * a = p.s1 * b :=
+  ⟨fun ⟨_,h,e⟩ => (congrArg (Quot.lift (fun q : HomPair K => q.s0 * a = q.s1 * b)
+    fun q r h => propext ⟨transfer h, transfer (p := r) (q := q)
+      ((mul_comm ..).trans ((Eq.symm h).trans (mul_comm ..)))⟩) h).mp e,
+    fun h => ⟨p,rfl,h⟩⟩
+
+theorem ex {p q : HomPair K} (h : mk p = mk q) : p.s0 * q.s1 = p.s1 * q.s0 :=
+  rel.mp ⟨q,h.symm,mul_comm ..⟩
 
 theorem unique {r s : Proj1 K} {a b : K.carrier}
     (h : a ≠ 0 ∨ b ≠ 0) (u : projRel K r a b) (v : projRel K s a b) : r = s := by
@@ -64,10 +52,6 @@ theorem unique {r s : Proj1 K} {a b : K.carrier}
 theorem bij {A D : Type} (f : A → D) (h : ∀ d, ∃! a, f a = d) : IsBijection A D := by
   choose g hg using fun d => (h d).exists
   exact ⟨f,g,fun a => (h _).unique (hg _) rfl,hg⟩
-
-theorem rev {A D : Type} (f : D → A) (h : ∀ d, ∃! a, f a = d) : IsBijection A D := by
-  obtain ⟨g,i,l,r⟩ := bij f h
-  exact ⟨i,g,r,l⟩
 
 theorem te {q z : TotalPt K B C} (a : q.base = z.base) (b : q.t = z.t)
     (c : q.w = z.w) : q = z := by cases q; cases z; congr
@@ -92,33 +76,20 @@ theorem cov (q : TotalPt K B C) :
     (q.w + K.im*C q.base)*(q.w - K.im*C q.base) = q.t*B q.base :=
   (factor ..).mp q.eq_cover
 
-theorem nz (K : BaseField) : (1+1 : K.carrier)*K.im ≠ 0 := by
-  apply mul_ne_zero K.two_ne_zero
-  intro h
-  have e : K.im*K.im = -1 := K.im_sq
-  simp [h] at e
+theorem nz (K : BaseField) : (1+1 : K.carrier)*K.im ≠ 0 :=
+  mul_ne_zero K.two_ne_zero fun h => by simpa [h,normOps] using K.im_sq
 
-theorem both {w c : K.carrier} (a : w + K.im*c = 0) (b : w - K.im*c = 0) : c = 0 := by
-  apply (mul_eq_zero.mp (show (1+1)*K.im*c = 0 by linear_combination a - b)).resolve_left (nz K)
-
-noncomputable def mult (d : K.carrier) (hd : d ≠ 0) (p : HomPair K) : HomPair K :=
-  ⟨p.s0,p.s1*d,p.nonzero.imp_right (fun h => mul_ne_zero h hd)⟩
+theorem both {w c : K.carrier} (a : w + K.im*c = 0) (b : w - K.im*c = 0) : c = 0 :=
+  (mul_eq_zero.mp (show (1+1)*K.im*c = 0 by linear_combination a - b)).resolve_left (nz K)
 
 noncomputable def scale (d : K.carrier) (hd : d ≠ 0) : Proj1 K → Proj1 K :=
-  Quot.lift (fun p => mk (mult d hd p)) (by
-    intro p q h
-    apply Quot.sound
-    change p.s0*q.s1 = p.s1*q.s0 at h
-    change p.s0*(q.s1*d) = p.s1*d*q.s0
-    linear_combination d*h)
+  Quot.map (fun p => ⟨p.s0,p.s1*d,p.nonzero.imp_right fun h => mul_ne_zero h hd⟩)
+    fun p q (h : p.s0*q.s1 = p.s1*q.s0) => show p.s0*(q.s1*d) = p.s1*d*q.s0 by linear_combination d*h
 
 theorem scaleRel (d : K.carrier) (hd : d ≠ 0) (r : Proj1 K) (a b : K.carrier) :
     projRel K (scale d hd r) a b ↔ projRel K r a (d*b) := by
   induction r using Quot.ind with
-  | _ p =>
-    change projRel K (mk (mult d hd p)) a b ↔ projRel K (mk p) a _
-    rw [rel,rel]
-    exact (congrArg (p.s0*a = ·) (mul_assoc p.s1 d b)).to_iff
+  | _ p => exact rel.trans ((Eq.congr_right (mul_assoc ..)).trans (rel (p := p)).symm)
 
 theorem undo (d : K.carrier) (hd : d ≠ 0) (r : Proj1 K) :
     scale d⁻¹ (inv_ne_zero hd) (scale d hd r) = r := by
@@ -132,123 +103,6 @@ theorem onto (d : K.carrier) (hd : d ≠ 0) (r : Proj1 K) :
     scale d hd (scale d⁻¹ (inv_ne_zero hd) r) = r := by
   simpa using undo d⁻¹ (inv_ne_zero hd) r
 
-abbrev localPt (K : BaseField) := SmallResPt K (Prod.fst : K.carrier × K.carrier → _) Prod.snd
-
-abbrev chart0 (K : BaseField) := {r : localPt K //
-  ∃ p : HomPair K, mk p = r.proj ∧ p.s0 ≠ K.zero}
-
-noncomputable def param0 (a : K.carrier × K.carrier × K.carrier) : chart0 K := by
-  let z := a.1
-  let y := a.2.1
-  let t := a.2.2
-  let w := z*t - K.im*y
-  let p : HomPair K := ⟨1,z,Or.inl one_ne_zero⟩
-  refine ⟨⟨⟨(z*(w - K.im*y),y),t,w,?_⟩,mk p,?_,?_⟩,p,rfl,one_ne_zero⟩
-  · apply (factor ..).mpr
-    dsimp [w]
-    ring
-  · rw [rel]
-    simp only [normOps]
-    dsimp [p,w]
-    ring
-  · rw [rel]
-    simp only [normOps]
-    dsimp [p,w]
-    ring
-
-theorem chartBij0 (K : BaseField) :
-    IsBijection (chart0 K) (K.carrier × K.carrier × K.carrier) := by
-  apply rev param0
-  rintro ⟨r,p,h,hp⟩
-  let z := p.s1 / p.s0
-  let q : HomPair K := ⟨1,z,Or.inl one_ne_zero⟩
-  have eq : mk q = r.proj := by
-    refine Eq.trans (Quot.sound (r := ProjEq K) (a := q) (b := p) ?_) h
-    change 1*p.s1 = z*p.s0
-    rw [one_mul,show z*p.s0 = p.s1 from div_mul_cancel₀ _ hp]
-  have e := r.rel1
-  have f := r.rel2
-  rw [← eq,rel] at e f
-  simp only [normOps,q,one_mul] at e f
-  refine ⟨(z,r.pt.base.2,r.pt.t),?_,?_⟩
-  · apply Subtype.ext
-    apply se _ eq
-    have hw : z*r.pt.t - K.im*r.pt.base.2 = r.pt.w := by
-      linear_combination -e
-    apply te
-    · refine Prod.ext ?_ rfl
-      change z*(_ - K.im*r.pt.base.2) = r.pt.base.1
-      rw [hw,← f]
-    · rfl
-    · exact hw
-  · rintro ⟨a,b,c⟩ ha
-    have he := congrArg (fun s : chart0 K => s.val.proj) ha
-    have hz : projRel K (mk q) a 1 := by
-      rw [eq,← he]
-      exact ⟨⟨1,a,Or.inl one_ne_zero⟩,rfl,(one_mul a).trans (mul_one a).symm⟩
-    rw [rel] at hz
-    simp only [q,one_mul,mul_one] at hz
-    exact Prod.ext hz (Prod.ext
-      (congrArg (fun s : chart0 K => s.val.pt.base.2) ha)
-      (congrArg (fun s : chart0 K => s.val.pt.t) ha))
-
-abbrev chart1 (K : BaseField) := {r : localPt K //
-  ∃ p : HomPair K, mk p = r.proj ∧ p.s1 ≠ K.zero}
-
-noncomputable def param1 (a : K.carrier × K.carrier × K.carrier) : chart1 K := by
-  let z := a.1
-  let y := a.2.1
-  let x := a.2.2
-  let w := z*x + K.im*y
-  let p : HomPair K := ⟨z,1,Or.inr one_ne_zero⟩
-  refine ⟨⟨⟨(x,y),z*(w + K.im*y),w,?_⟩,mk p,?_,?_⟩,p,rfl,one_ne_zero⟩
-  · apply (factor ..).mpr
-    dsimp [w]
-    ring
-  · rw [rel]
-    simp only [normOps]
-    dsimp [p,w]
-    ring
-  · rw [rel]
-    simp only [normOps]
-    dsimp [p,w]
-    ring
-
-theorem chartBij1 (K : BaseField) :
-    IsBijection (chart1 K) (K.carrier × K.carrier × K.carrier) := by
-  apply rev param1
-  rintro ⟨r,p,h,hp⟩
-  let z := p.s0 / p.s1
-  let q : HomPair K := ⟨z,1,Or.inr one_ne_zero⟩
-  have eq : mk q = r.proj := by
-    refine Eq.trans (Quot.sound (r := ProjEq K) (a := q) (b := p) ?_) h
-    change z*p.s1 = 1*p.s0
-    rw [one_mul,show z*p.s1 = p.s0 from div_mul_cancel₀ _ hp]
-  have e := r.rel1
-  have f := r.rel2
-  rw [← eq,rel] at e f
-  simp only [normOps,q,one_mul] at e f
-  refine ⟨(z,r.pt.base.2,r.pt.base.1),?_,?_⟩
-  · apply Subtype.ext
-    apply se _ eq
-    have hw : z*r.pt.base.1 + K.im*r.pt.base.2 = r.pt.w := by
-      linear_combination f
-    apply te
-    · rfl
-    · change z*(_ + K.im*r.pt.base.2) = r.pt.t
-      rw [hw,← e]
-    · exact hw
-  · rintro ⟨a,b,c⟩ ha
-    have he := congrArg (fun s : chart1 K => s.val.proj) ha
-    have hz : projRel K (mk q) 1 a := by
-      rw [eq,← he]
-      exact ⟨⟨a,1,Or.inr one_ne_zero⟩,rfl,(mul_one a).trans (one_mul a).symm⟩
-    rw [rel] at hz
-    simp only [q,one_mul,mul_one] at hz
-    exact Prod.ext hz.symm (Prod.ext
-      (congrArg (fun s : chart1 K => s.val.pt.base.2) ha)
-      (congrArg (fun s : chart1 K => s.val.pt.base.1) ha))
-
 theorem liftPt (q : TotalPt K B C)
     (h : q.t ≠ 0 ∨ B q.base ≠ 0 ∨ C q.base ≠ 0) :
     ∃ r : SmallResPt K B C, r.pt = q ∧ ∀ s : SmallResPt K B C, s.pt = q → s = r := by
@@ -256,182 +110,144 @@ theorem liftPt (q : TotalPt K B C)
   · let p : HomPair K := ⟨q.t,q.w + K.im*C q.base,a.symm⟩
     have e : projRel K (mk p) (q.w + K.im*C q.base) q.t := rel.mpr (mul_comm ..)
     refine ⟨⟨q,mk p,e,rel.mpr (cov q).symm⟩,rfl,?_⟩
-    rintro ⟨s,r,u,_⟩ hs
-    change s = q at hs
-    subst s
+    rintro ⟨s,r,u,_⟩ rfl
     exact se rfl (unique a u e)
   · push Not at a
     have b : B q.base ≠ 0 ∨ q.w - K.im*C q.base ≠ 0 := by
       by_contra! hb
-      exact h.elim (· a.2) (fun d => d.elim (· hb.1) (· (both a.1 hb.2)))
+      simp [a.2,hb.1,both a.1 hb.2] at h
     let p : HomPair K := ⟨q.w - K.im*C q.base,B q.base,b.symm⟩
     have e : projRel K (mk p) (B q.base) (q.w - K.im*C q.base) := rel.mpr (mul_comm ..)
-    refine ⟨⟨q,mk p,rel.mpr ?_,e⟩,rfl,?_⟩
-    · simp [normOps,a.1,a.2]
-    · rintro ⟨s,r,_,u⟩ hs
-      change s = q at hs
-      subst s
-      exact se rfl (unique b u e)
+    refine ⟨⟨q,mk p,rel.mpr (by simp [normOps,a.1,a.2]),e⟩,rfl,?_⟩
+    rintro ⟨s,r,_,u⟩ rfl
+    exact se rfl (unique b u e)
 
-theorem trivialRel (r : Proj1 K) : projRel K r 0 0 := by
-  induction r using Quot.ind with
-  | _ p => exact ⟨p,rfl,(mul_zero _).trans (mul_zero _).symm⟩
+theorem trivialRel (r : Proj1 K) : projRel K r 0 0 :=
+  Quot.inductionOn r fun p => ⟨p,rfl,(mul_zero _).trans (mul_zero _).symm⟩
 
 noncomputable abbrev infP (K : BaseField) : HomPair K := ⟨0,1,Or.inr one_ne_zero⟩
 theorem infRel (K : BaseField) : projRel K (mk (infP K)) 1 0 :=
   rel.mpr (by simp)
 
+theorem atInf {r : Proj1 K} (h : projRel K r 1 0) : r = mk (infP K) :=
+  unique (Or.inl one_ne_zero) h (infRel K)
+
 theorem infZero {r : Proj1 K} {a b : K.carrier} (h : projRel K r 1 0)
     (e : projRel K r a b) : b = 0 := by
-  rw [unique (Or.inl one_ne_zero) h (infRel K),rel] at e
+  rw [atInf h,rel] at e
   simpa [infP] using e.symm
 
 theorem splitRel {r : Proj1 K} {a : K.carrier} (h : projRel K r a 0) :
     projRel K r 1 0 ∨ a = 0 := by
   obtain ⟨p,rfl,e⟩ := h
-  change p.s0*a = p.s1*0 at e
-  rw [mul_zero,mul_eq_zero] at e
-  exact e.imp_left fun hp => ⟨p,rfl,by simp [normOps,hp]⟩
+  exact (mul_eq_zero.mp (e.trans (mul_zero _))).imp_left fun hp => ⟨p,rfl,by simp [normOps,hp]⟩
 
 end OMA.Aux_mo_132502
+
+section
 open OMA.S_mo_132502 OMA.Aux_mo_132502
 
 theorem OMA.solution : type_of% @OMA.S_mo_132502.main := by
   intro K
-  refine ⟨?_,⟨?_,chartBij0 K,chartBij1 K⟩,?_⟩
+  refine ⟨?_,⟨?_,?_,?_⟩,?_⟩
   · intro x y t w
     simp only [normOps,neg_eq_zero,mul_eq_zero,show (1+1 : K.carrier) ≠ 0 from K.two_ne_zero]
     tauto
   · intro r
     obtain ⟨p,h⟩ := Quot.exists_rep r.proj
-    exact p.nonzero.imp (fun a => ⟨p,h,a⟩) (fun a => ⟨p,h,a⟩)
+    exact p.nonzero.imp (⟨p,h,·⟩) (⟨p,h,·⟩)
+  · refine bij (fun r => (r.2.choose.s1/r.2.choose.s0,r.1.pt.base.2,r.1.pt.t)) fun ⟨z,y,t⟩ => ?_
+    have h : ∃ p : HomPair K, mk p = mk ⟨1,z,Or.inl one_ne_zero⟩ ∧ p.s0 ≠ K.zero := ⟨_,rfl,one_ne_zero⟩
+    refine ⟨⟨⟨⟨(z*(z*t - K.im*y - K.im*y),y),t,z*t - K.im*y,(factor ..).mpr (by dsimp; ring)⟩,
+      mk ⟨1,z,Or.inl one_ne_zero⟩,rel.mpr (by simp [normOps]),rel.mpr (by simp [normOps])⟩,
+      h⟩,Prod.ext ?_ rfl,?_⟩
+    · exact (div_eq_iff h.choose_spec.2).mpr
+        (by simpa [mul_comm] using (ex h.choose_spec.1).symm : h.choose.s1 = z*h.choose.s0)
+    · rintro ⟨⟨⟨⟨x,_⟩,_,w,_⟩,j,e,f⟩,h⟩ hf
+      simp only [Prod.mk.injEq] at hf
+      obtain ⟨hz,rfl,rfl⟩ := hf
+      have E : mk ⟨1,z,Or.inl one_ne_zero⟩ = j := Eq.trans (Quot.sound (b := h.choose)
+        ((one_mul _).trans ((div_eq_iff h.choose_spec.2).mp hz))) h.choose_spec.1
+      rw [← E,rel] at e f
+      simp [normOps] at e f
+      obtain rfl := eq_sub_of_add_eq e
+      subst x
+      exact Subtype.ext (se rfl E.symm)
+  · refine bij (fun r => (r.2.choose.s0/r.2.choose.s1,r.1.pt.base.2,r.1.pt.base.1)) fun ⟨z,y,x⟩ => ?_
+    have h : ∃ p : HomPair K, mk p = mk ⟨z,1,Or.inr one_ne_zero⟩ ∧ p.s1 ≠ K.zero := ⟨_,rfl,one_ne_zero⟩
+    refine ⟨⟨⟨⟨(x,y),z*(z*x + K.im*y + K.im*y),z*x + K.im*y,(factor ..).mpr (by dsimp; ring)⟩,
+      mk ⟨z,1,Or.inr one_ne_zero⟩,rel.mpr (by simp [normOps]),rel.mpr (by simp [normOps])⟩,
+      h⟩,Prod.ext ?_ rfl,?_⟩
+    · exact (div_eq_iff h.choose_spec.2).mpr
+        (by simpa [mul_comm] using ex h.choose_spec.1 : h.choose.s0 = z*h.choose.s1)
+    · rintro ⟨⟨⟨_,_,w,_⟩,j,e,f⟩,h⟩ hf
+      simp only [Prod.mk.injEq] at hf
+      obtain ⟨hz,rfl,rfl⟩ := hf
+      have E : mk ⟨z,1,Or.inr one_ne_zero⟩ = j := Eq.trans (Quot.sound (b := h.choose)
+        (((div_eq_iff h.choose_spec.2).mp hz).symm.trans (one_mul _).symm)) h.choose_spec.1
+      rw [← E,rel] at e f
+      simp [normOps] at e f
+      obtain rfl := eq_add_of_sub_eq f.symm
+      subst e
+      exact Subtype.ext (se rfl E.symm)
   intro X B C
   simp only [normOps]
-  refine ⟨⟨?_,?_,?_,?_⟩,⟨liftPt,?_⟩,⟨?_,?_,?_,?_⟩,⟨?_,?_,?_,?_⟩⟩
-  · intro q h
-    exact mul_eq_zero.mp ((cov q).trans (by rw [h,zero_mul]))
-  · apply bij (fun q => q.val.base)
-    intro x
-    refine ⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,rfl,by simp⟩,rfl,?_⟩
+  refine ⟨⟨fun q h => ?_,?_,?_,?_⟩,⟨liftPt,fun q t b c => ?_⟩,
+    ⟨fun r t => splitRel (t ▸ r.rel1),?_,?_,?_⟩,⟨fun r t => splitRel (t ▸ r.rel1),?_,?_,?_⟩⟩
+  · exact mul_eq_zero.mp ((cov q).trans (by rw [h,zero_mul]))
+  · refine bij (fun q => q.1.base) fun x => ⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,rfl,by simp⟩,rfl,?_⟩
     rintro ⟨q,t,e⟩ rfl
     exact Subtype.ext (te rfl t (eq_neg_of_add_eq_zero_left e))
-  · apply bij (fun q => q.val.base)
-    intro x
-    refine ⟨⟨⟨x,0,(K.im*C x),(factor ..).mpr (by simp)⟩,rfl,by simp⟩,rfl,?_⟩
+  · refine bij (fun q => q.1.base) fun x => ⟨⟨⟨x,0,K.im*C x,(factor ..).mpr (by simp)⟩,rfl,by simp⟩,rfl,?_⟩
     rintro ⟨q,t,e⟩ rfl
     exact Subtype.ext (te rfl t (sub_eq_zero.mp e))
-  · apply bij (fun q => ⟨q.val.base,both q.property.2.1 q.property.2.2⟩)
-    rintro ⟨x,h⟩
-    refine ⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,rfl,?_,?_⟩,rfl,?_⟩
-    · simp only [h,mul_zero,add_zero]
-    · simp only [h,mul_zero,sub_zero]
-    · rintro ⟨q,t,e,_⟩ a
-      have g : q.base = x := congrArg Subtype.val a
-      exact Subtype.ext (te g t (by simpa [g,h] using e))
-  · intro q t b c
-    have w := cov q
+  · refine bij (fun q => ⟨q.1.base,both q.2.2.1 q.2.2.2⟩) fun ⟨x,h⟩ =>
+      ⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,rfl,by simp [h],by simp [h]⟩,rfl,?_⟩
+    rintro ⟨q,t,e,_⟩ ⟨⟩
+    exact Subtype.ext (te rfl t (by simpa [h] using e))
+  · have w := cov q
     simp [t,c] at w
-    apply bij (fun r => r.val.proj)
-    intro p
-    refine ⟨⟨⟨q,p,?_,?_⟩,rfl⟩,rfl,fun r h => Subtype.ext (se r.property h)⟩
-    · simpa [normOps,w,c,t] using trivialRel p
-    · simpa [normOps,w,c,b] using trivialRel p
-  · intro r t
-    have e := r.rel1
-    rw [t] at e
-    exact splitRel e
-  · apply bij (fun r => r.val.pt.base)
-    intro x
-    refine ⟨⟨⟨⟨x,0,(K.im*C x),(factor ..).mpr (by simp)⟩,mk (infP K),
-      rel.mpr ?_,rel.mpr ?_⟩,rfl,infRel K⟩,rfl,?_⟩
-    · simp [normOps]
-    · simp [normOps]
-    · rintro ⟨r,t,e⟩ rfl
-      have hw := infZero e r.rel2
-      simp only [normOps] at hw
-      exact Subtype.ext (se (te rfl t (sub_eq_zero.mp hw)) (unique (Or.inl one_ne_zero) e (infRel K)))
-  · let d := -((1+1)*K.im)
-    have hd : d ≠ 0 := neg_ne_zero.mpr (nz K)
-    have ar (c : K.carrier) : d*c = -(K.im*c) - K.im*c := by unfold d; ring
-    refine bij (fun r => ⟨r.val.pt.base,scale d hd r.val.proj,?_⟩) ?_
-    · apply (scaleRel ..).mpr
-      rw [ar,← eq_neg_of_add_eq_zero_left r.property.2]
-      exact r.val.rel2
-    · rintro ⟨x,p,h⟩
-      let q := scale d⁻¹ (inv_ne_zero hd) p
-      have hq : scale d hd q = p := onto d hd p
-      refine ⟨⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,q,?_,?_⟩,rfl,?_⟩,
-        be rfl hq,?_⟩
-      · simpa [normOps] using trivialRel q
-      · change projRel K q (B x) (-(K.im*C x) - K.im*C x)
-        rw [← ar,← scaleRel d hd,hq]
-        exact h
-      · simp
-      · rintro ⟨r,t,e⟩ a
-        have g : r.pt.base = x := congrArg (fun z : BlowUpPt K B C => z.base) a
-        have j : scale d hd r.proj = p := congrArg (fun z : BlowUpPt K B C => z.proj) a
-        apply Subtype.ext
-        apply se
-        · exact te g t (by simpa only [g] using eq_neg_of_add_eq_zero_left e)
-        · exact (undo d hd r.proj).symm.trans (congrArg (scale d⁻¹ (inv_ne_zero hd)) j)
-  · refine bij (fun r => ⟨r.val.pt.base,both r.property.2.2 (infZero r.property.2.1 r.val.rel2)⟩) ?_
-    rintro ⟨x,h⟩
-    refine ⟨⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,mk (infP K),
-      rel.mpr ?_,rel.mpr ?_⟩,rfl,infRel K,?_⟩,rfl,?_⟩
-    · simp [normOps]
-    · simp [normOps,h]
-    · simp [h]
-    · rintro ⟨r,t,e,u⟩ a
-      have g : r.pt.base = x := congrArg Subtype.val a
-      exact Subtype.ext (se (te g t (by simpa [g,h] using u))
-        (unique (Or.inl one_ne_zero) e (infRel K)))
-  · intro r t
-    have e := r.rel1
-    rw [t] at e
-    exact splitRel e
-  · apply bij (fun r => r.val.pt.base)
-    intro x
-    refine ⟨⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,mk (infP K),
-      rel.mpr ?_,rel.mpr ?_⟩,rfl,infRel K⟩,rfl,?_⟩
-    · simp [normOps]
-    · simp [normOps]
-    · rintro ⟨r,t,e⟩ rfl
-      have hw := infZero e r.rel2
-      simp only [normOps] at hw
-      exact Subtype.ext (fe (te rfl t (eq_neg_of_add_eq_zero_left hw)) (unique (Or.inl one_ne_zero) e (infRel K)))
-  · let d := ((1+1)*K.im)
-    have hd : d ≠ 0 := nz K
-    have ar (c : K.carrier) : d*c = (K.im*c) + K.im*c := by unfold d; ring
-    refine bij (fun r => ⟨r.val.pt.base,scale d hd r.val.proj,?_⟩) ?_
-    · apply (scaleRel ..).mpr
-      rw [ar]
-      nth_rw 1 [← sub_eq_zero.mp r.property.2]
-      exact r.val.rel2
-    · rintro ⟨x,p,h⟩
-      let q := scale d⁻¹ (inv_ne_zero hd) p
-      have hq : scale d hd q = p := onto d hd p
-      refine ⟨⟨⟨⟨x,0,(K.im*C x),(factor ..).mpr (by simp)⟩,q,?_,?_⟩,rfl,?_⟩,
-        be rfl hq,?_⟩
-      · simpa [normOps] using trivialRel q
-      · change projRel K q (B x) ((K.im*C x) + K.im*C x)
-        rw [← ar,← scaleRel d hd,hq]
-        exact h
-      · simp
-      · rintro ⟨r,t,e⟩ a
-        have g : r.pt.base = x := congrArg (fun z : BlowUpPt K B C => z.base) a
-        have j : scale d hd r.proj = p := congrArg (fun z : BlowUpPt K B C => z.proj) a
-        apply Subtype.ext
-        apply fe
-        · exact te g t (by simpa only [g] using sub_eq_zero.mp e)
-        · exact (undo d hd r.proj).symm.trans (congrArg (scale d⁻¹ (inv_ne_zero hd)) j)
-  · refine bij (fun r => ⟨r.val.pt.base,both (infZero r.property.2.1 r.val.rel2) r.property.2.2⟩) ?_
-    rintro ⟨x,h⟩
-    refine ⟨⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,mk (infP K),
-      rel.mpr ?_,rel.mpr ?_⟩,rfl,infRel K,?_⟩,rfl,?_⟩
-    · simp [normOps]
-    · simp [normOps,h]
-    · simp [h]
-    · rintro ⟨r,t,e,u⟩ a
-      have g : r.pt.base = x := congrArg Subtype.val a
-      exact Subtype.ext (fe (te g t (by simpa [g,h] using u))
-        (unique (Or.inl one_ne_zero) e (infRel K)))
+    refine bij (fun r => r.1.proj) fun p => ⟨⟨⟨q,p,?_,?_⟩,rfl⟩,rfl,fun r h => Subtype.ext (se r.2 h)⟩
+    all_goals simpa [normOps,w,c,t,b] using trivialRel p
+  · refine bij (fun r => r.1.pt.base) fun x => ⟨⟨⟨⟨x,0,K.im*C x,(factor ..).mpr (by simp)⟩,mk (infP K),
+      rel.mpr (by simp [normOps]),rel.mpr (by simp [normOps])⟩,rfl,infRel K⟩,rfl,?_⟩
+    rintro ⟨⟨q,j,_,f⟩,t,e⟩ rfl
+    exact Subtype.ext (se (te rfl t (sub_eq_zero.mp (infZero e f))) (atInf e))
+  · have hd : -((1+1)*K.im) ≠ 0 := neg_ne_zero.mpr (nz K)
+    have ar (c : K.carrier) : -((1+1)*K.im)*c = -(K.im*c) - K.im*c := by ring
+    refine bij (fun r => ⟨r.1.pt.base,scale _ hd r.1.proj,(scaleRel ..).mpr ?_⟩) fun ⟨x,p,h⟩ => ?_
+    · rw [ar,← eq_neg_of_add_eq_zero_left r.2.2]
+      exact r.1.rel2
+    have h' := h
+    rw [← onto _ hd p,scaleRel,ar] at h'
+    refine ⟨⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,_,by simpa [normOps] using trivialRel _,h'⟩,
+      rfl,by simp⟩,be rfl (onto _ hd p),?_⟩
+    rintro ⟨⟨q,j,_,_⟩,t,e⟩ ⟨⟩
+    exact Subtype.ext (se (te rfl t (eq_neg_of_add_eq_zero_left e)) (undo ..).symm)
+  · refine bij (fun r => ⟨r.1.pt.base,both r.2.2.2 (infZero r.2.2.1 r.1.rel2)⟩) fun ⟨x,h⟩ =>
+      ⟨⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,mk (infP K),rel.mpr (by simp [normOps]),
+        rel.mpr (by simp [normOps,h])⟩,rfl,infRel K,by simp [h]⟩,rfl,?_⟩
+    rintro ⟨⟨q,j,_,_⟩,t,e,u⟩ ⟨⟩
+    exact Subtype.ext (se (te rfl t (by simpa [h] using u)) (atInf e))
+  · refine bij (fun r => r.1.pt.base) fun x => ⟨⟨⟨⟨x,0,-(K.im*C x),(factor ..).mpr (by simp)⟩,mk (infP K),
+      rel.mpr (by simp [normOps]),rel.mpr (by simp [normOps])⟩,rfl,infRel K⟩,rfl,?_⟩
+    rintro ⟨⟨q,j,_,f⟩,t,e⟩ rfl
+    exact Subtype.ext (fe (te rfl t (eq_neg_of_add_eq_zero_left (infZero e f))) (atInf e))
+  · have hd := nz K
+    have ar (c : K.carrier) : (1+1)*K.im*c = K.im*c + K.im*c := by ring
+    refine bij (fun r => ⟨r.1.pt.base,scale _ hd r.1.proj,(scaleRel ..).mpr ?_⟩) fun ⟨x,p,h⟩ => ?_
+    · rw [ar]
+      nth_rw 1 [← sub_eq_zero.mp r.2.2]
+      exact r.1.rel2
+    have h' := h
+    rw [← onto _ hd p,scaleRel,ar] at h'
+    refine ⟨⟨⟨⟨x,0,K.im*C x,(factor ..).mpr (by simp)⟩,_,by simpa [normOps] using trivialRel _,h'⟩,
+      rfl,by simp⟩,be rfl (onto _ hd p),?_⟩
+    rintro ⟨⟨q,j,_,_⟩,t,e⟩ ⟨⟩
+    exact Subtype.ext (fe (te rfl t (sub_eq_zero.mp e)) (undo ..).symm)
+  · refine bij (fun r => ⟨r.1.pt.base,both (infZero r.2.2.1 r.1.rel2) r.2.2.2⟩) fun ⟨x,h⟩ =>
+      ⟨⟨⟨⟨x,0,0,(factor ..).mpr (by simp [h])⟩,mk (infP K),rel.mpr (by simp [normOps]),
+        rel.mpr (by simp [normOps,h])⟩,rfl,infRel K,by simp [h]⟩,rfl,?_⟩
+    rintro ⟨⟨q,j,_,_⟩,t,e,u⟩ ⟨⟩
+    exact Subtype.ext (fe (te rfl t (by simpa [h] using u)) (atInf e))
+end

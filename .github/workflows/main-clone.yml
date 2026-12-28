@@ -36,21 +36,53 @@ jobs:
       RUN_ID: ${{ github.run_id }}
       OUT: /mnt/oma/ws.tar.zst
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: boot
-          persist-credentials: false
-          sparse-checkout: |
-            tools
-            .github
-      - name: This run's time
-        id: pause
+      # This run's start first, before any read of main: a run that fails starts the next one 20 minutes on ("The next
+      # one"), and that wait must hold even when the read of main is what failed (27 Dec, 21:57-22:16Z: twelve runs in a
+      # row, one every 1-2 min, each with three refused reads, as the checkout came before the wait). main_clone.sh pause
+      # then finds its time already come. Ends early when another run waits behind this one, as pause does.
+      - name: Wait for this run's start
         timeout-minutes: 185
         env:
           GH_TOKEN: ${{ github.token }}
           START: ${{ inputs.start }}
-          EVENT: ${{ github.event_name }}
+        run: |
+          now=$(date +%s)
+          if [[ $START =~ ^[0-9]{10}$ ]] && (( START - now <= 10800 )); then
+            while now=$(date +%s); (( now < START )); do
+              others=$(timeout 60 gh api "repos/$REPO/actions/workflows/main-clone.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id != $RUN_ID and .event != \"schedule\" and (.status == \"pending\" or .status == \"queued\"))] | length") || others=0
+              if [[ $others =~ ^[1-9] ]]; then echo "main's clone: another run waits behind this one: no more waiting"; break; fi
+              sleep "$(( START - now < 180 ? START - now : 180 ))"
+            done
+          fi
+      # No Git read for its own code: on 27 Dec GitHub refused Git reads with a 429 at this checkout, three runs in ten
+      # minutes. The job runs three files of main, read one by one over the REST API at one commit of main (as
+      # mirror-catchup.yml and deploy-cloudflare.yml read theirs), into boot/ where the checkout put them.
+      - name: Main's three files for this job (REST, no Git read)
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3 4 5 6; do main=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) && [[ $main =~ ^[0-9a-f]{40}$ ]] && break; main=""; sleep $(( 20 * try )); done
+          [[ -n $main ]] || { echo "::error title=main-clone::main's commit could not be read"; exit 1; }
+          # (all three into boot.tmp, each an HTTP 200 that bash can parse, then moved into boot/ together: a cut-off or
+          # redirected answer never leaves a boot/ file that a later step, the alarm's included, would run)
+          rm -rf boot boot.tmp; mkdir -p boot.tmp/.github boot.tmp/tools
+          for f in .github/main_clone.sh tools/ws_cache_fetch.sh tools/batch_lib.sh; do
+            code=$(curl -sS --connect-timeout 15 --max-time 120 --retry 8 --retry-all-errors --retry-max-time 600 -K - \
+              -H "Accept: application/vnd.github.raw+json" -o "boot.tmp/$f" -w '%{http_code}' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/$f?ref=$main" <<< "header = \"Authorization: Bearer $GH_TOKEN\"") || code="curl exit $?"
+            if [[ $code != 200 || ! -s boot.tmp/$f ]] || ! bash -n "boot.tmp/$f"; then
+              rm -rf boot.tmp; echo "::error title=main-clone::$f of $main could not be read (HTTP $code)"; exit 1
+            fi
+          done
+          mv boot.tmp boot
+          echo "main $main: $(cd boot && sha256sum .github/main_clone.sh tools/ws_cache_fetch.sh tools/batch_lib.sh | tr '\n' ' ')"
+      - name: This run's time
+        id: pause
+        timeout-minutes: 10   # (the wait itself is the first step's; this one finds its time come, or the schedule's)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}   # (no START: the first step waited for it; pause only checks a scheduled run)
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           bash boot/.github/main_clone.sh pause; date +%s > "$RUNNER_TEMP/began"
@@ -96,6 +128,8 @@ jobs:
           # (every fetch a pack, never loose objects. The save's age does not matter to this job: it has the time)
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fetch.unpackLimit GIT_CONFIG_VALUE_0=1
           TODAY=$(date -u +%Y%m%d); export TODAY RESTORED=oma-ws-v1-$TODAY
+          # (main's tip fetched by its id, with no listing of the refs: GitHub refused those with a 429 on 27 Dec)
+          export WS_FETCH_TIP=$TIP
           GITHUB_OUTPUT=$RUNNER_TEMP/try1 WS_FETCH_BUDGET=1200 WS_FETCH_TIMEOUT=900 bash boot/tools/ws_cache_fetch.sh
           if grep -qx ok=1 "$RUNNER_TEMP/try1" && grep -qx stale=1 "$RUNNER_TEMP/try1"; then
             auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$auth"
@@ -114,12 +148,24 @@ jobs:
         timeout-minutes: 65
         env:
           GH_TOKEN: ${{ github.token }}
+          TIP: ${{ steps.goal.outputs.tip }}
         run: |
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$auth"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # (main's tip fetched by its id into a new repository set up as the clone below would be, with no listing of
+          # the refs: on 27 Dec GitHub refused those with a 429 while a fetch of one commit by its id got through)
+          bysha() {
+            git init -q -b main "$WS" && git -C "$WS" remote add origin "$URL" &&
+              git -C "$WS" config remote.origin.fetch +refs/heads/main:refs/remotes/origin/main &&
+              git -C "$WS" config branch.main.remote origin && git -C "$WS" config branch.main.merge refs/heads/main &&
+              timeout -k 30 1800 git -C "$WS" -c protocol.version=2 fetch -q --no-tags --no-write-fetch-head --filter=blob:none origin "+$TIP:refs/remotes/origin/main" &&
+              [[ $(git -C "$WS" config remote.origin.promisor) == true && $(git -C "$WS" config remote.origin.partialclonefilter) == blob:none ]] &&
+              git -C "$WS" update-ref refs/heads/main "$TIP"
+          }
           for pause in 60 180 0; do
             rm -rf "${WS:?}"
-            if timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "$URL" "$WS"; then exit 0; fi
+            if [[ $TIP =~ ^[0-9a-f]{40}$ ]]; then bysha && exit 0
+            elif timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "$URL" "$WS"; then exit 0; fi
             (( pause == 0 )) || sleep "$(( pause + RANDOM % 30 ))"
           done
           echo "::error title=main-clone::main could not be cloned"; exit 1

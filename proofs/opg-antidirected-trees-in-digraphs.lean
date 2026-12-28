@@ -58,28 +58,16 @@ private lemma q9 {V : Type*} {n : ℕ} [NeZero n] (π : ZMod n ≃ V) :
 
 private lemma q10 {n : ℕ} [NeZero n] (d x : ZMod n) :
     (d - x).val ≤ d.val ↔ x.val ≤ d.val := by
-  have hd : d.val < n := ZMod.val_lt d
-  have hx : x.val < n := ZMod.val_lt x
-  by_cases h : x.val ≤ d.val
-  · have hcast : ((d.val - x.val : ℕ) : ZMod n) = d - x := by
-      rw [Nat.cast_sub h, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
-    have hlt : d.val - x.val < n := by omega
-    have hval : (d - x).val = d.val - x.val := by
-      rw [← hcast, ZMod.val_natCast_of_lt hlt]
-    omega
-  · have hle : x.val ≤ n + d.val := by omega
-    have hcast : ((n + d.val - x.val : ℕ) : ZMod n) = d - x := by
-      rw [Nat.cast_sub hle, Nat.cast_add, ZMod.natCast_self, zero_add,
-        ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
-    have hlt : n + d.val - x.val < n := by omega
-    have hval : (d - x).val = n + d.val - x.val := by
-      rw [← hcast, ZMod.val_natCast_of_lt hlt]
-    omega
+  -- Subtraction from d is an involution, so only the no-wrap case is needed.
+  have step (y : ZMod n) (hy : y.val ≤ d.val) : (d - y).val ≤ d.val := by
+    rw [ZMod.val_sub hy]
+    exact Nat.sub_le _ _
+  exact ⟨fun h => by simpa using step (d - x) h, step x⟩
 
 private lemma q11 {V : Type*} {n : ℕ} [NeZero n]
     (π : ZMod n ≃ V) (u v w : V) :
     w ∈ q6 (q7 π) v u ↔ w ∈ q6 π u v := by
-  simp only [q6, Set.mem_setOf_eq, q8]
+  simp only [q6, Set.mem_ofPred_eq, q8]
   have h1 : -π.symm w - -π.symm v = (π.symm v - π.symm u) - (π.symm w - π.symm u) := by ring
   have h2 : -π.symm u - -π.symm v = π.symm v - π.symm u := by ring
   rw [h1, h2]
@@ -173,7 +161,7 @@ private def q18 {n : ℕ} [NeZero n] (a : ZMod n) (j : ℕ) (x : ZMod n) : ZMod 
   let k := (x - a).val
   if k ≤ j then x else a + ((n + j - k : ℕ) : ZMod n)
 
-private lemma q19 {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (hj : j < n)
+private lemma q19 {n : ℕ} [NeZero n] (a : ZMod n) {j : ℕ} (_hj : j < n)
     (x : ZMod n) : q18 a j (q18 a j x) = x := by
   unfold q18
   dsimp only
@@ -318,7 +306,7 @@ private lemma q30 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
   have hsym_v : (q27 hn D T₁ r r₁ u π).symm (π (π.symm u + (k : ZMod n))) =
       π.symm u + (k : ZMod n) := by
     rw [← q29 hn D T₁ r r₁ u π hkj, Equiv.symm_apply_apply]
-  simp only [q6, Set.mem_setOf_eq, q28, hsym_v, Equiv.symm_apply_apply,
+  simp only [q6, Set.mem_ofPred_eq, q28, hsym_v, Equiv.symm_apply_apply,
     add_sub_cancel_left, ZMod.val_natCast_of_lt hkn]
   change (q20 (π.symm u) (q24 hn D T₁ r r₁ u π) (π.symm w) - π.symm u).val ≤ k ↔ _
   exact q21 (π.symm u) (q24 hn D T₁ r r₁ u π) hkj (π.symm w)
@@ -412,7 +400,7 @@ private lemma q35 {V W₁ : Type*} {n : ℕ} [NeZero n] (hn : 2 ≤ n)
   set a := π.symm u
   set j := q22 D T₁ r r₁ u π
   have hj_lt : j < n := q24 hn D T₁ r r₁ u π
-  simp only [q6, Set.mem_setOf_eq, q34, Equiv.coe_fn_mk, q8,
+  simp only [q6, Set.mem_ofPred_eq, q34, Equiv.coe_fn_mk, q8,
     q28] at hw
   have hrho_vi : (q27 hn D T₁ r r₁ u π).symm (π (a + (i : ZMod n))) =
       a + ((n + j - i : ℕ) : ZMod n) := by
@@ -792,7 +780,7 @@ private lemma q37 {W : Type*} [Fintype W] (T : Digraph W) (hT : q0 T)
         by_contra hy_not
         by_cases hxy_supp : x ∈ (P y).support
         · have hPx := htake y x hxy_supp
-          have hsub := SimpleGraph.Walk.support_takeUntil_subset (P y) hxy_supp
+          have hsub := SimpleGraph.Walk.support_takeUntil_subset_support (P y) hxy_supp
           rw [← hPx] at hsub
           exact hy_not (hsub hx_mem)
         · let q : G.Walk r x := (P y).concat hxy.symm
@@ -868,7 +856,7 @@ private lemma q37 {W : Type*} [Fintype W] (T : Digraph W) (hT : q0 T)
           have hqx_path : qx.IsPath := by
             refine (hd_path.takeUntil hx_drop).cons ?_
             intro hr_in
-            exact hr_not_d (SimpleGraph.Walk.support_takeUntil_subset d hx_drop hr_in)
+            exact hr_not_d (SimpleGraph.Walk.support_takeUntil_subset_support d hx_drop hr_in)
           have hPx_eq : P x = qx := (hP_uniq qx hqx_path).symm
           rw [hPx_eq]
           simp [qx, SimpleGraph.Walk.start_mem_support]
@@ -902,7 +890,7 @@ private lemma q37 {W : Type*} [Fintype W] (T : Digraph W) (hT : q0 T)
               have hstep : GS.Adj ⟨u, ha⟩ ⟨v, hv⟩ := (hGS_adj _ _).2 huv
               exact SimpleGraph.Reachable.trans hstep.reachable (ih hq' hv hc)
           exact hlift (P w.1) (hS_closed w.1 w.2) hrS w.2
-        haveI : Nonempty S := ⟨⟨r, hrS⟩⟩
+        have : Nonempty S := ⟨⟨r, hrS⟩⟩
         exact SimpleGraph.Connected.mk fun u v => (hreach_r u).symm.trans (hreach_r v)
       · -- Acyclic: push cycles in `GS` forward to `G` via embedding `Subtype.val`.
         intro v c hc
@@ -932,18 +920,10 @@ private lemma q37 {W : Type*} [Fintype W] (T : Digraph W) (hT : q0 T)
       exact ⟨fun ⟨h1, h2⟩ => hinter w h1 h2, fun h => h ▸ ⟨hr1, hr2⟩⟩
     rw [hs1, hs2, ← Finset.card_union_add_card_inter, hunion, hinter_s,
       Finset.card_univ, Finset.card_singleton]
-  have hlt1 : Fintype.card W₁ < Fintype.card W := by
-    have hcard_lt : (Finset.univ.filter (fun w => w ∈ W₁)).card < (Finset.univ : Finset W).card :=
-      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨Finset.filter_subset _ _, fun h => by
-        have : r' ∈ Finset.univ.filter (fun w => w ∈ W₁) := h.symm ▸ Finset.mem_univ r'
-        exact hr'_not_W1 (Finset.mem_filter.1 this).2⟩)
-    simpa [Fintype.card_subtype] using hcard_lt
-  have hlt2 : Fintype.card W₂ < Fintype.card W := by
-    have hcard_lt : (Finset.univ.filter (fun w => w ∈ W₂)).card < (Finset.univ : Finset W).card :=
-      Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨Finset.filter_subset _ _, fun h => by
-        have : r₁ ∈ Finset.univ.filter (fun w => w ∈ W₂) := h.symm ▸ Finset.mem_univ r₁
-        exact hr₁_not_W2 (Finset.mem_filter.1 this).2⟩)
-    simpa [Fintype.card_subtype] using hcard_lt
+  have hlt1 : Fintype.card W₁ < Fintype.card W :=
+    Fintype.card_subtype_lt (p := fun w => w ∈ W₁) hr'_not_W1
+  have hlt2 : Fintype.card W₂ < Fintype.card W :=
+    Fintype.card_subtype_lt (p := fun w => w ∈ W₂) hr₁_not_W2
   exact ⟨hrr₁, W₁, W₂, inferInstance, inferInstance, hr1, hr2, hr1_mem, hr'_mem,
     hcover, hinter, hnocross, hinduce_tree W₁ hr1 hsupp_W1, hinduce_tree W₂ hr2 hsupp_W2,
     hlt1, hlt2, hcard12⟩
@@ -955,7 +935,7 @@ private lemma q38 {W : Type*} [Fintype W] {G : SimpleGraph W} (hTree : G.IsTree)
   classical
   have hz_ex : ∃ z : W, z ≠ r ∧ z ≠ r' := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     have hsub : (Finset.univ : Finset W) ⊆ {r, r'} := by
       intro z _
       simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -1098,91 +1078,44 @@ theorem OMA.solution :
     type_of% @OMA.S_opg_antidirected_trees_in_digraphs.main := by
   intro V _ _ D _ k hDloop hArcs T hT
   have hAnti : OMAProofAntidirected.q0 T := hT
-  -- From `IsTree`, `Fin k` is nonempty so `1 ≤ k`.
-  have hneK : Nonempty (Fin k) := hAnti.2.1.connected.nonempty
-  have hk1 : 1 ≤ k := Nat.pos_of_ne_zero (by rintro rfl; exact IsEmpty.false hneK.some)
-  by_cases hk_eq1 : k = 1
-  · subst hk_eq1
-    have hVpos : 0 < Fintype.card V := by
-      by_contra h0
-      have hcard0 : Fintype.card V = 0 := by omega
-      have hempty : IsEmpty V := Fintype.card_eq_zero_iff.1 hcard0
-      have hfilt : (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card = 0 := by
-        simp [Finset.eq_empty_of_isEmpty]
-      rw [hcard0, hfilt] at hArcs
-      simp at hArcs
-    have hneV : Nonempty V := Fintype.card_pos_iff.1 hVpos
-    refine ⟨fun _ => hneV.some, fun a b _ => Subsingleton.elim a b, fun a b hab => ?_⟩
-    have heq : a = b := Subsingleton.elim a b
-    subst heq
-    exact False.elim (hAnti.1 a a hab hab)
-  · -- Now `k ≥ 2`.
-    have hk2 : 2 ≤ k := by omega
-    set n := Fintype.card V
-    have hArcs_nat : (k - 2) * n < (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by
-      have hk_cast : ((k - 2 : ℕ) : ℤ) = (k : ℤ) - 2 := by omega
-      have h1 : (((k - 2) * n : ℕ) : ℤ) <
-          ((Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card : ℤ) := by
-        push_cast [hk_cast]
-        exact hArcs
-      exact Int.ofNat_lt.1 h1
-    have hArcs_pos : 0 < (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by omega
-    rcases Finset.card_pos.1 hArcs_pos with ⟨⟨u₀, v₀⟩, huv₀⟩
-    have huv₀_adj : D.Adj u₀ v₀ := (Finset.mem_filter.1 huv₀).2
-    have huv₀_ne : u₀ ≠ v₀ := fun h => hDloop u₀ (h ▸ huv₀_adj)
-    have hn2 : 2 ≤ n := Fintype.one_lt_card_iff.2 ⟨u₀, v₀, huv₀_ne⟩
-    haveI : NeZero n := ⟨by omega⟩
-    -- Pick any arc `r → r'` of `T` (exists because `T` is connected with `k ≥ 2`).
-    have hEdgeEx : ∃ r r' : Fin k, T.Adj r r' := by
-      have hwalk_edge : ∀ {a b : Fin k}, a ≠ b →
-          (SimpleGraph.fromRel T.Adj).Walk a b → ∃ r r' : Fin k, T.Adj r r' := by
-        intro a b hab q
-        cases q with
-        | nil => exact False.elim (hab rfl)
-        | @cons _ w _ hadj _ =>
-          rw [SimpleGraph.fromRel_adj] at hadj
-          rcases hadj.2 with h | h
-          · exact ⟨a, w, h⟩
-          · exact ⟨w, a, h⟩
-      let v0 : Fin k := ⟨0, by omega⟩
-      let v1 : Fin k := ⟨1, by omega⟩
-      have hne01 : v0 ≠ v1 := by simp [v0, v1]
-      rcases (hAnti.2.1.existsUnique_path v0 v1).exists with ⟨p, _⟩
-      exact hwalk_edge hne01 p
-    rcases hEdgeEx with ⟨r, r', hrr'⟩
-    have hbound := OMAProofAntidirected.q39 (V := V) (n := n) rfl hn2
-      k hk2 D hDloop (Fin k) T (Fintype.card_fin k) hAnti r r' hrr'
-    have hOrdPos : 0 < Fintype.card (ZMod n ≃ V) := by
-      have he : Nonempty (ZMod n ≃ V) := by
-        rw [← Fintype.card_eq]
-        simp [ZMod.card, n]
-      exact Fintype.card_pos_iff.2 he
-    have hlt_sum :
-        ∑ π : ZMod n ≃ V, OMAProofAntidirected.q15 D π T r r' <
-          ∑ _π : ZMod n ≃ V, (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by
-      rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
-      have hstrict : (k - 2) * n * Fintype.card (ZMod n ≃ V) <
-          (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card * Fintype.card (ZMod n ≃ V) :=
-        Nat.mul_lt_mul_of_pos_right hArcs_nat hOrdPos
-      exact lt_of_le_of_lt hbound hstrict
-    have hex_pi : ∃ π : ZMod n ≃ V,
-        OMAProofAntidirected.q15 D π T r r' <
-          (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card := by
-      by_contra hall
-      push_neg at hall
-      have hge := Finset.sum_le_sum fun π (_ : π ∈ Finset.univ) => hall π
-      omega
-    rcases hex_pi with ⟨π, hpi⟩
-    have hsp_ex : ∃ u v : V, OMAProofAntidirected.q12 D π T r r' u v := by
-      by_contra hnone
-      push Not at hnone
-      have hle : (Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)).card ≤
-          OMAProofAntidirected.q15 D π T r r' := by
-        rw [OMAProofAntidirected.q16]
-        refine Finset.card_le_card_of_injOn id ?_ (fun _ _ _ _ h => h)
-        intro p hp
-        simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, id_eq] at hp ⊢
-        exact ⟨hp, hnone p.1 p.2⟩
-      omega
-    rcases hsp_ex with ⟨u, v, _, f, hinj, hhom, _⟩
-    exact ⟨f, hinj, hhom⟩
+  classical
+  have hV : Nonempty V := by
+    by_contra! he
+    simp [Finset.eq_empty_of_isEmpty] at hArcs
+  by_cases hk : k ≤ 1
+  · have : Subsingleton (Fin k) := Fintype.card_le_one_iff_subsingleton.mp (by simpa using hk)
+    refine ⟨fun _ => hV.some, fun a b _ => Subsingleton.elim a b, fun a b hab => ?_⟩
+    obtain rfl := Subsingleton.elim a b
+    exact (hAnti.1 a a hab hab).elim
+  have hk2 : 2 ≤ k := by omega
+  set n := Fintype.card V
+  let A := Finset.univ.filter (fun p : V × V => D.Adj p.1 p.2)
+  have hArcs_nat : (k - 2) * n < A.card := by
+    have hc : ((k - 2 : ℕ) : ℤ) = (k : ℤ) - 2 := by omega
+    apply Int.ofNat_lt.mp
+    push_cast [hc]
+    exact hArcs
+  obtain ⟨⟨u,v⟩, huv⟩ := Finset.card_pos.mp (Nat.zero_le _ |>.trans_lt hArcs_nat)
+  have ha : D.Adj u v := (Finset.mem_filter.mp huv).2
+  have hn2 : 2 ≤ n := Fintype.one_lt_card_iff.mpr ⟨u, v, fun e => hDloop u (e ▸ ha)⟩
+  have : NeZero n := ⟨by omega⟩
+  have : Nontrivial (Fin k) := Fintype.one_lt_card_iff_nontrivial.mp (by rw [Fintype.card_fin]; omega)
+  obtain ⟨b, hb⟩ := hAnti.2.1.connected.preconnected.exists_adj_of_nontrivial ⟨0, by omega⟩
+  obtain ⟨r, s, hrs⟩ : ∃ r s, T.Adj r s := by
+    rw [SimpleGraph.fromRel_adj] at hb
+    exact hb.2.elim (fun e => ⟨_, _, e⟩) (fun e => ⟨_, _, e⟩)
+  have bound := OMAProofAntidirected.q39 (V := V) (n := n) rfl hn2
+    k hk2 D hDloop (Fin k) T (Fintype.card_fin k) hAnti r s hrs
+  -- Without an embedding, every arc is bad in every cyclic ordering.
+  by_contra noCopy
+  have bad (π : ZMod n ≃ V) (x y : V) : ¬ OMAProofAntidirected.q12 D π T r s x y := by
+    rintro ⟨_, f, hi, he, _⟩
+    exact noCopy ⟨f, hi, he⟩
+  have count (π : ZMod n ≃ V) : OMAProofAntidirected.q15 D π T r s = A.card := by
+    rw [OMAProofAntidirected.q16]
+    simp [bad, A]
+  have pos : 0 < Fintype.card (ZMod n ≃ V) :=
+    Fintype.card_pos_iff.mpr (Fintype.card_eq.mp (by simp [ZMod.card, n]))
+  simp_rw [count] at bound
+  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm] at bound
+  exact (Nat.mul_lt_mul_of_pos_right hArcs_nat pos).not_ge bound

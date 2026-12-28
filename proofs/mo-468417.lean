@@ -1,973 +1,521 @@
 import OMAStatements.S_mo_468417
+import Mathlib
 
-namespace OMA.P_mo_468417
+namespace OMA_Helpers
+open OMA.S_mo_468417 ZFSet
 
-open OMA.S_mo_468417 Set
+abbrev V := ZFSet.{0}
 
-abbrev Or : Type 1 := Ordinal.{0}
-
-/-! ### Definability over a transitive model -/
-
-section Def
-variable {M : Set ZFSet.{0}}
-
-/-- P is defined over M by a formula. -/
-def D (M : Set ZFSet.{0}) (P : (ℕ → ZFSet.{0}) → Prop) : Prop :=
-  ∃ p : Fm, ∀ v : ℕ → ZFSet.{0}, (∀ n, v n ∈ M) → (Sat M p v ↔ P v)
-
-lemma cons_mem {x : ZFSet.{0}} {v : ℕ → ZFSet.{0}} (hx : x ∈ M) (hv : ∀ n, v n ∈ M) : ∀ n, cons x v n ∈ M
+lemma cons_mem {M : Set V} {x : V} {v : ℕ → V} (hx : x ∈ M) (hv : ∀ n, v n ∈ M) :
+    ∀ n, cons x v n ∈ M
   | 0 => hx
   | n + 1 => hv n
 
-lemma D.congr {P Q : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (h' : ∀ v, (∀ n, v n ∈ M) → (P v ↔ Q v)) : D M Q := by
+/-- definable predicates of assignments -/
+def Df (M : Set V) (P : (ℕ → V) → Prop) : Prop :=
+  ∃ p : Fm, ∀ v, (∀ n, v n ∈ M) → (Sat M p v ↔ P v)
+
+variable {M : Set V} {P Q : (ℕ → V) → Prop}
+
+lemma Df.congr (h : Df M P) (e : ∀ v, (∀ n, v n ∈ M) → (P v ↔ Q v)) : Df M Q := by
   obtain ⟨p, hp⟩ := h
-  exact ⟨p, fun v hv => (hp v hv).trans (h' v hv)⟩
-
-lemma D.mem (i j : ℕ) : D M fun v => v i ∈ v j := ⟨.mem i j, fun _ _ => Iff.rfl⟩
-lemma D.eq (i j : ℕ) : D M fun v => v i = v j := ⟨.eq i j, fun _ _ => Iff.rfl⟩
-
-lemma D.neg {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) : D M fun v => ¬ P v := by
+  exact ⟨p, fun v hv => (hp v hv).trans (e v hv)⟩
+lemma Df.mem (i j : ℕ) : Df M fun v => v i ∈ v j := ⟨.mem i j, fun _ _ => Iff.rfl⟩
+lemma Df.eq (i j : ℕ) : Df M fun v => v i = v j := ⟨.eq i j, fun _ _ => Iff.rfl⟩
+lemma Df.not (h : Df M P) : Df M fun v => ¬ P v := by
   obtain ⟨p, hp⟩ := h
   exact ⟨.neg p, fun v hv => not_congr (hp v hv)⟩
-
-lemma D.and {P Q : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (h' : D M Q) : D M fun v => P v ∧ Q v := by
+lemma Df.and (h : Df M P) (h' : Df M Q) : Df M fun v => P v ∧ Q v := by
   obtain ⟨p, hp⟩ := h
   obtain ⟨q, hq⟩ := h'
   exact ⟨.and p q, fun v hv => and_congr (hp v hv) (hq v hv)⟩
-
-lemma D.all {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) : D M fun v => ∀ x ∈ M, P (cons x v) := by
+lemma Df.all (h : Df M P) : Df M fun v => ∀ x ∈ M, P (cons x v) := by
   obtain ⟨p, hp⟩ := h
   exact ⟨.all p, fun v hv => forall₂_congr fun x hx => hp _ (cons_mem hx hv)⟩
+lemma Df.or (h : Df M P) (h' : Df M Q) : Df M fun v => P v ∨ Q v :=
+  (h.not.and h'.not).not.congr fun v _ => by tauto
+lemma Df.imp (h : Df M P) (h' : Df M Q) : Df M fun v => P v → Q v :=
+  (h.and h'.not).not.congr fun v _ => by tauto
+lemma Df.ex (h : Df M P) : Df M fun v => ∃ x ∈ M, P (cons x v) :=
+  h.not.all.not.congr fun v _ => by push Not; rfl
 
-lemma D.imp {P Q : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (h' : D M Q) : D M fun v => P v → Q v :=
-  (h.and h'.neg).neg.congr fun v _ => by tauto
+lemma up_mem (h : InnerZF M) {x y : V} (hx : x ∈ M) (hy : y ∈ M) : ({x, y} : V) ∈ M :=
+  h.pair x hx y hy
+lemma sing_mem (h : InnerZF M) {x : V} (hx : x ∈ M) : ({x} : V) ∈ M := by
+  have := h.pair x hx x hx
+  rwa [ZFSet.pair_eq_singleton] at this
+lemma pr_mem (h : InnerZF M) {x y : V} (hx : x ∈ M) (hy : y ∈ M) : pair x y ∈ M :=
+  up_mem h (sing_mem h hx) (up_mem h hx hy)
+lemma pr_UU {x y f : V} (hf : pair x y ∈ f) :
+    x ∈ (⋃₀ (⋃₀ f : V) : V) ∧ y ∈ (⋃₀ (⋃₀ f : V) : V) := by
+  have h1 : ({x, y} : V) ∈ (⋃₀ f : V) := mem_sUnion.2 ⟨_, hf, by simp [ZFSet.pair]⟩
+  exact ⟨mem_sUnion.2 ⟨_, h1, by simp⟩, mem_sUnion.2 ⟨_, h1, by simp⟩⟩
+lemma UU_mem (h : InnerZF M) {f : V} (hf : f ∈ M) : (⋃₀ (⋃₀ f : V) : V) ∈ M :=
+  h.union _ (h.union _ hf)
+lemma of_pr (h : InnerZF M) {x y f : V} (hf : f ∈ M) (hp : pair x y ∈ f) : x ∈ M ∧ y ∈ M :=
+  ⟨h.trans _ (UU_mem h hf) _ (pr_UU hp).1, h.trans _ (UU_mem h hf) _ (pr_UU hp).2⟩
+lemma un_mem (h : InnerZF M) {x y : V} (hx : x ∈ M) (hy : y ∈ M) : x ∪ y ∈ M := by
+  have := h.union _ (up_mem h hx hy)
+  rwa [ZFSet.sUnion_pair] at this
 
-lemma D.or {P Q : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (h' : D M Q) : D M fun v => P v ∨ Q v :=
-  (h.neg.and h'.neg).neg.congr fun v _ => by tauto
-
-lemma D.iff {P Q : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (h' : D M Q) : D M fun v => (P v ↔ Q v) :=
-  ((h.imp h').and (h'.imp h)).congr fun v _ => by tauto
-
-lemma D.ex {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) : D M fun v => ∃ x ∈ M, P (cons x v) :=
-  h.neg.all.neg.congr fun v _ => by push Not; rfl
-
-/-- Renaming of variables. -/
-def lift (s : ℕ → ℕ) : ℕ → ℕ
-  | 0 => 0
-  | n + 1 => s n + 1
-
-def ren : Fm → (ℕ → ℕ) → Fm
-  | .mem i j, s => .mem (s i) (s j)
-  | .eq i j, s => .eq (s i) (s j)
-  | .neg p, s => .neg (ren p s)
-  | .and p q, s => .and (ren p s) (ren q s)
-  | .all p, s => .all (ren p (lift s))
-
-lemma sat_ren (p : Fm) : ∀ (s : ℕ → ℕ) (v : ℕ → ZFSet.{0}), Sat M (ren p s) v ↔ Sat M p fun n => v (s n) := by
-  induction p with
-  | mem i j => intro s v; rfl
-  | eq i j => intro s v; rfl
-  | neg p ih => intro s v; exact not_congr (ih s v)
-  | and p q h1 h2 => intro s v; exact and_congr (h1 s v) (h2 s v)
-  | all p ih =>
-    intro s v
-    refine forall₂_congr fun x _ => ?_
-    rw [ih]
-    have : (fun n => cons x v (lift s n)) = cons x fun n => v (s n) := by
-      funext n; cases n <;> rfl
-    rw [this]
-
-lemma D.ren {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) (s : ℕ → ℕ) : D M fun v => P fun n => v (s n) := by
-  obtain ⟨p, hp⟩ := h
-  exact ⟨OMA.P_mo_468417.ren p s, fun v hv => (sat_ren p s v).trans (hp _ fun n => hv _)⟩
-
-variable (hM : InnerZF M)
-include hM
-
-lemma sing_mem {x : ZFSet.{0}} (hx : x ∈ M) : ({x} : ZFSet.{0}) ∈ M := by
-  have := hM.pair x hx x hx
-  rwa [show ({x, x} : ZFSet.{0}) = {x} by ext z; simp] at this
-
-lemma pair_mem {x y : ZFSet.{0}} (hx : x ∈ M) (hy : y ∈ M) : ZFSet.pair x y ∈ M :=
-  hM.pair _ (sing_mem hM hx) _ (hM.pair _ hx _ hy)
-
-lemma of_pair_mem {x y : ZFSet.{0}} (h : ZFSet.pair x y ∈ M) : x ∈ M ∧ y ∈ M := by
-  have h1 : ({x, y} : ZFSet.{0}) ∈ M := hM.trans _ h _ (by simp [ZFSet.pair])
-  exact ⟨hM.trans _ h1 _ (by simp), hM.trans _ h1 _ (by simp)⟩
-
-lemma ext_mem {x y : ZFSet.{0}} (hx : x ∈ M) (hy : y ∈ M) : x = y ↔ ∀ z ∈ M, (z ∈ x ↔ z ∈ y) := by
+lemma Df.up (h : InnerZF M) (i j k : ℕ) : Df M fun v => v i = {v j, v k} := by
+  have : Df M fun v => ∀ w ∈ M, ((w ∈ v i → (w = v j ∨ w = v k)) ∧ ((w = v j ∨ w = v k) → w ∈ v i)) :=
+    Df.all (((Df.mem 0 (i+1)).imp ((Df.eq 0 (j+1)).or (Df.eq 0 (k+1)))).and
+      (((Df.eq 0 (j+1)).or (Df.eq 0 (k+1))).imp (Df.mem 0 (i+1))))
+  refine this.congr fun v hv => ⟨fun H => ?_, fun H w _ => by rw [H, mem_pair]; tauto⟩
+  ext w
+  rw [mem_pair]
   constructor
-  · rintro rfl z _; rfl
-  · intro h
-    ext z
-    exact ⟨fun hz => (h z (hM.trans _ hx _ hz)).1 hz, fun hz => (h z (hM.trans _ hy _ hz)).2 hz⟩
+  · intro hw
+    exact (H w (h.trans _ (hv i) _ hw)).1 hw
+  · intro hw
+    refine (H w ?_).2 hw
+    rcases hw with rfl | rfl <;> apply hv
 
-lemma D.pair (i j k : ℕ) : D M fun v => v k = ZFSet.pair (v i) (v j) := by
-  have h1 : D M fun v => ∃ s ∈ M, ∃ t ∈ M, (∀ z ∈ M, (z ∈ s ↔ z = v i)) ∧
-      (∀ z ∈ M, (z ∈ t ↔ (z = v i ∨ z = v j))) ∧ ∀ z ∈ M, (z ∈ v k ↔ (z = s ∨ z = t)) :=
-    (D.ex (D.ex (((D.mem 0 2).iff (D.eq 0 (i + 3))).all.and
-      (((D.mem 0 1).iff ((D.eq 0 (i + 3)).or (D.eq 0 (j + 3)))).all.and
-        ((D.mem 0 (k + 3)).iff ((D.eq 0 2).or (D.eq 0 1))).all))))
-  refine h1.congr fun v hv => ?_
-  constructor
-  · rintro ⟨s, hs, t, ht, h1, h2, h3⟩
-    have e1 : s = {v i} := (ext_mem hM hs (sing_mem hM (hv i))).2 fun z hz => by simpa using h1 z hz
-    have e2 : t = {v i, v j} := (ext_mem hM ht (hM.pair _ (hv i) _ (hv j))).2 fun z hz => by simpa using h2 z hz
-    refine (ext_mem hM (hv k) (pair_mem hM (hv i) (hv j))).2 fun z hz => ?_
-    rw [h3 z hz, e1, e2]; simp [ZFSet.pair]
-  · intro h
-    refine ⟨{v i}, sing_mem hM (hv i), {v i, v j}, hM.pair _ (hv i) _ (hv j), ?_, ?_, ?_⟩
-    · intro z _; simp
-    · intro z _; simp
-    · intro z _; rw [h]; simp [ZFSet.pair]
+lemma Df.pr (h : InnerZF M) (i j k : ℕ) : Df M fun v => v i = pair (v j) (v k) := by
+  have : Df M fun v => ∃ a ∈ M, ∃ b ∈ M, a = {v j, v j} ∧ b = {v j, v k} ∧ v i = {a, b} :=
+    Df.ex (Df.ex ((Df.up h 1 (j+2) (j+2)).and ((Df.up h 0 (j+2) (k+2)).and (Df.up h (i+2) 1 0))))
+  refine this.congr fun v hv => ⟨?_, fun H => ?_⟩
+  · rintro ⟨a, -, b, -, rfl, rfl, H⟩
+    rw [H, ZFSet.pair_eq_singleton]; rfl
+  · exact ⟨_, up_mem h (hv j) (hv j), _, up_mem h (hv j) (hv k), rfl, rfl, by
+      rw [H, ZFSet.pair_eq_singleton]; rfl⟩
 
-/-- The ordered pair of two variables belongs to a third one. -/
-lemma D.pm (i j k : ℕ) : D M fun v => ZFSet.pair (v i) (v j) ∈ v k := by
-  have h1 : D M fun v => ∃ p ∈ M, p = ZFSet.pair (v i) (v j) ∧ p ∈ v k :=
-    D.ex ((D.pair hM (i + 1) (j + 1) 0).and (D.mem 0 (k + 1)))
-  refine h1.congr fun v hv => ?_
-  constructor
-  · rintro ⟨p, _, rfl, h⟩; exact h
-  · intro h; exact ⟨_, pair_mem hM (hv i) (hv j), rfl, h⟩
+lemma Df.pm (h : InnerZF M) (i j k : ℕ) : Df M fun v => pair (v i) (v j) ∈ v k := by
+  have : Df M fun v => ∃ p ∈ M, p = pair (v i) (v j) ∧ p ∈ v k :=
+    Df.ex ((Df.pr h 0 (i+1) (j+1)).and (Df.mem 0 (k+1)))
+  refine this.congr fun v hv => ⟨?_, fun H => ⟨_, pr_mem h (hv i) (hv j), rfl, H⟩⟩
+  rintro ⟨p, -, rfl, H⟩
+  exact H
 
-lemma sepD {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) {v : ℕ → ZFSet.{0}} (hv : ∀ n, v n ∈ M) {a : ZFSet.{0}}
-    (ha : a ∈ M) : ∃ b ∈ M, ∀ x, x ∈ b ↔ x ∈ a ∧ P (cons x v) := by
-  obtain ⟨p, hp⟩ := h
-  obtain ⟨b, hb, h⟩ := hM.sep p v hv a ha
-  refine ⟨b, hb, fun x => (h x).trans (and_congr_right fun hx => hp _ (cons_mem (hM.trans _ ha _ hx) hv))⟩
+def par (a b c d : V) : ℕ → V := cons a (cons b (cons c fun _ => d))
 
-lemma collD {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) {v : ℕ → ZFSet.{0}} (hv : ∀ n, v n ∈ M) {a : ZFSet.{0}}
-    (ha : a ∈ M) (h' : ∀ x ∈ a, ∃ y ∈ M, P (cons y (cons x v))) :
-    ∃ b ∈ M, ∀ x ∈ a, ∃ y ∈ b, P (cons y (cons x v)) := by
-  obtain ⟨p, hp⟩ := h
-  have h1 : ∀ x ∈ a, ∀ y ∈ M, (Sat M p (cons y (cons x v)) ↔ P (cons y (cons x v))) := fun x hx y hy =>
-    hp _ (cons_mem hy (cons_mem (hM.trans _ ha _ hx) hv))
-  obtain ⟨b, hb, h2⟩ := hM.coll p v hv a ha fun x hx => by
-    obtain ⟨y, hy, h3⟩ := h' x hx
-    exact ⟨y, hy, (h1 x hx y hy).2 h3⟩
-  refine ⟨b, hb, fun x hx => ?_⟩
-  obtain ⟨y, hy, h3⟩ := h2 x hx
-  exact ⟨y, hy, (h1 x hx y (hM.trans _ hb _ hy)).1 h3⟩
+lemma par_mem {a b c d : V} (ha : a ∈ M) (hb : b ∈ M) (hc : c ∈ M) (hd : d ∈ M) :
+    ∀ n, par a b c d n ∈ M := cons_mem ha (cons_mem hb (cons_mem hc fun _ => hd))
 
-/-- The image of a set under a definable function. -/
-lemma image_mem {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) {v : ℕ → ZFSet.{0}} (hv : ∀ n, v n ∈ M) {a : ZFSet.{0}}
-    (ha : a ∈ M) (h' : ∀ x ∈ a, ∃ y ∈ M, ∀ z ∈ M, (P (cons z (cons x v)) ↔ z = y)) :
-    ∃ b ∈ M, ∀ z, z ∈ b ↔ z ∈ M ∧ ∃ x ∈ a, P (cons z (cons x v)) := by
-  obtain ⟨b, hb, h1⟩ := collD hM h hv ha fun x hx => by
-    obtain ⟨y, hy, h2⟩ := h' x hx
-    exact ⟨y, hy, (h2 y hy).2 rfl⟩
-  -- variables: z, a, v
-  have h2 : D M fun w => ∃ x ∈ M, x ∈ w 1 ∧ P (cons (w 0) (cons x fun n => w (n + 2))) := by
-    refine D.congr (D.ex ((D.mem 0 2).and (h.ren fun n => match n with | 0 => 1 | 1 => 0 | n + 2 => n + 3))) ?_
-    intro w _
-    refine exists_congr fun x => and_congr_right fun _ => and_congr Iff.rfl ?_
-    have : (fun n => cons x w (match n with | 0 => 1 | 1 => 0 | n + 2 => n + 3)) =
-        cons (w 0) (cons x fun n => w (n + 2)) := by
-      funext n; rcases n with _ | _ | n <;> rfl
-    rw [← this]
-  obtain ⟨c, hc, h3⟩ := sepD hM h2 (cons_mem ha hv) hb
-  refine ⟨c, hc, fun z => (h3 z).trans ?_⟩
-  constructor
-  · rintro ⟨hz, x, _, hx, h4⟩
-    exact ⟨hM.trans _ hb _ hz, x, hx, h4⟩
-  · rintro ⟨hz, x, hx, h4⟩
-    refine ⟨?_, x, hM.trans _ ha _ hx, hx, h4⟩
-    obtain ⟨y, hy, h5⟩ := h' x hx
-    obtain ⟨y', hy', h6⟩ := h1 x hx
-    rw [(h5 z hz).1 h4, ← (h5 y' (hM.trans _ hb _ hy')).1 h6]
-    exact hy'
+lemma sepD (h : InnerZF M) (hP : Df M P) {a b c d s : V} (ha : a ∈ M) (hb : b ∈ M) (hc : c ∈ M)
+    (hd : d ∈ M) (hs : s ∈ M) : ∃ r ∈ M, ∀ x, x ∈ r ↔ x ∈ s ∧ P (cons x (par a b c d)) := by
+  obtain ⟨p, hp⟩ := hP
+  obtain ⟨r, hr, H⟩ := h.sep p _ (par_mem ha hb hc hd) s hs
+  exact ⟨r, hr, fun x => (H x).trans (and_congr_right fun hx =>
+    hp _ (cons_mem (h.trans _ hs _ hx) (par_mem ha hb hc hd)))⟩
 
-/-- The graph of a definable function on a set. -/
-lemma graph_mem {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) {v : ℕ → ZFSet.{0}} (hv : ∀ n, v n ∈ M) {a : ZFSet.{0}}
-    (ha : a ∈ M) (h' : ∀ x ∈ a, ∃ y ∈ M, ∀ z ∈ M, (P (cons z (cons x v)) ↔ z = y)) :
-    ∃ b ∈ M, ∀ z, z ∈ b ↔ ∃ x ∈ a, ∃ y ∈ M, P (cons y (cons x v)) ∧ z = ZFSet.pair x y := by
-  have h2 : D M fun w => ∃ y ∈ M, P (cons y fun n => w (n + 1)) ∧ w 0 = ZFSet.pair (w 1) y := by
-    refine D.congr (D.ex ((h.ren fun n => match n with | 0 => 0 | n + 1 => n + 2).and (D.pair hM 2 0 1))) ?_
-    intro w _
-    refine exists_congr fun x => and_congr_right fun _ => and_congr ?_ Iff.rfl
-    have : (fun n => cons x w (match n with | 0 => 0 | n + 1 => n + 2)) = cons x fun n => w (n + 1) := by
-      funext n; rcases n with _ | n <;> rfl
-    rw [← this]
-  obtain ⟨b, hb, h3⟩ := image_mem hM h2 hv ha fun x hx => by
-    obtain ⟨y, hy, h4⟩ := h' x hx
-    refine ⟨ZFSet.pair x y, pair_mem hM (hM.trans _ ha _ hx) hy, fun z _ => ?_⟩
-    constructor
-    · rintro ⟨y', hy', h5, h6⟩
-      rw [← (h4 y' hy').1 h5]; exact h6
-    · rintro rfl
-      exact ⟨y, hy, (h4 y hy).2 rfl, rfl⟩
-  refine ⟨b, hb, fun z => (h3 z).trans ?_⟩
-  constructor
-  · rintro ⟨_, x, hx, y, hy, h5, h6⟩; exact ⟨x, hx, y, hy, h5, h6⟩
-  · rintro ⟨x, hx, y, hy, h5, rfl⟩
-    exact ⟨pair_mem hM (hM.trans _ ha _ hx) hy, x, hx, y, hy, h5, rfl⟩
+lemma collD (h : InnerZF M) (hP : Df M P) {a b c d s : V} (ha : a ∈ M) (hb : b ∈ M) (hc : c ∈ M)
+    (hd : d ∈ M) (hs : s ∈ M) (H : ∀ x ∈ s, ∃ y ∈ M, P (cons y (cons x (par a b c d)))) :
+    ∃ r ∈ M, ∀ x ∈ s, ∃ y ∈ r, P (cons y (cons x (par a b c d))) := by
+  obtain ⟨p, hp⟩ := hP
+  have e : ∀ x ∈ s, ∀ y ∈ M, (Sat M p (cons y (cons x (par a b c d))) ↔ _) := fun x hx y hy =>
+    hp _ (cons_mem hy (cons_mem (h.trans _ hs _ hx) (par_mem ha hb hc hd)))
+  obtain ⟨r, hr, H'⟩ := h.coll p _ (par_mem ha hb hc hd) s hs fun x hx => by
+    obtain ⟨y, hy, H⟩ := H x hx
+    exact ⟨y, hy, (e x hx y hy).2 H⟩
+  refine ⟨r, hr, fun x hx => ?_⟩
+  obtain ⟨y, hy, H⟩ := H' x hx
+  exact ⟨y, hy, (e x hx y (h.trans _ hr _ hy)).1 H⟩
 
-end Def
-
-/-! ### Ordinals and relations in M -/
-
-noncomputable abbrev o (x : Or) : ZFSet.{0} := x.toZFSet
-
-lemma mem_o {x : ZFSet.{0}} {b : Or} : x ∈ o b ↔ ∃ a < b, x = o a := by
-  rw [Ordinal.mem_toZFSet_iff]
-  exact exists_congr fun a => and_congr_right fun _ => eq_comm
-
-lemma o_mem {a b : Or} : o a ∈ o b ↔ a < b := Ordinal.toZFSet_mem_toZFSet_iff
-lemma o_inj {a b : Or} (h : o a = o b) : a = b := Ordinal.toZFSet_injective h
-
-lemma o_sub {a b : Or} (h : a ≤ b) : o a ⊆ o b := by
-  intro z hz
-  obtain ⟨c, hc, rfl⟩ := mem_o.1 hz
-  exact o_mem.2 (hc.trans_le h)
-
-
-lemma exists_least {S : Set Or} (h : S.Nonempty) : ∃ a ∈ S, ∀ b < a, b ∉ S := by
-  obtain ⟨a, ha, h1⟩ := WellFounded.has_min (wellFounded_lt (α := Or)) S h
-  exact ⟨a, ha, fun b hb hS => h1 b hS hb⟩
-
-section Tools
-variable {M : Set ZFSet.{0}} (hM : InnerZF M)
-include hM
-
-lemma union_mem {x y : ZFSet.{0}} (hx : x ∈ M) (hy : y ∈ M) : x ∪ y ∈ M := by
-  have := hM.union _ (hM.pair x hx y hy)
-  rwa [show ZFSet.sUnion {x, y} = x ∪ y by ext z; simp] at this
-
-lemma prod_mem {x y : ZFSet.{0}} (hx : x ∈ M) (hy : y ∈ M) :
-    ∃ c ∈ M, ∀ u ∈ x, ∀ w ∈ y, ZFSet.pair u w ∈ c := by
-  obtain ⟨p, hp, h1⟩ := hM.power _ (union_mem hM hx hy)
-  obtain ⟨q, hq, h2⟩ := hM.power _ hp
-  refine ⟨q, hq, fun u hu w hw => ?_⟩
-  have huM := hM.trans _ hx _ hu
-  have hwM := hM.trans _ hy _ hw
-  refine h2 _ (pair_mem hM huM hwM) ?_
-  intro z hz
-  simp only [ZFSet.pair, ZFSet.mem_insert_iff, ZFSet.mem_singleton] at hz
-  rcases hz with rfl | rfl
-  · refine h1 _ (sing_mem hM huM) ?_
-    intro t ht
-    rw [ZFSet.mem_singleton] at ht
-    rw [ht]; exact ZFSet.mem_union.2 (Or.inl hu)
-  · refine h1 _ (hM.pair _ huM _ hwM) ?_
-    intro t ht
-    simp only [ZFSet.mem_insert_iff, ZFSet.mem_singleton] at ht
-    rcases ht with rfl | rfl
-    · exact ZFSet.mem_union.2 (Or.inl hu)
-    · exact ZFSet.mem_union.2 (Or.inr hw)
-
-lemma D.sub (i j : ℕ) : D M fun v => v i ⊆ v j := by
-  refine D.congr (((D.mem 0 (i + 1)).imp (D.mem 0 (j + 1))).all) fun v hv => ?_
-  exact ⟨fun h z hz => h z (hM.trans _ (hv i) _ hz) hz, fun h z _ hz => h hz⟩
-
-/-- A definable relation between two sets in M is coded in M. -/
-lemma rel_mem {P : (ℕ → ZFSet.{0}) → Prop} (h : D M P) {v : ℕ → ZFSet.{0}} (hv : ∀ n, v n ∈ M) {a b : ZFSet.{0}}
-    (ha : a ∈ M) (hb : b ∈ M) :
-    ∃ f ∈ M, ∀ x y, ZFSet.pair x y ∈ f ↔ x ∈ a ∧ y ∈ b ∧ P (cons y (cons x v)) := by
-  obtain ⟨c, hc, h1⟩ := prod_mem hM ha hb
-  have h2 : D M fun w => ∃ x ∈ M, ∃ y ∈ M, w 0 = ZFSet.pair x y ∧ x ∈ w 1 ∧ y ∈ w 2 ∧
-      P (cons y (cons x fun n => w (n + 3))) := by
-    refine D.congr (D.ex (D.ex ((D.pair hM 1 0 2).and ((D.mem 1 3).and ((D.mem 0 4).and
-      (h.ren fun n => match n with | 0 => 0 | 1 => 1 | n + 2 => n + 5)))))) ?_
-    intro w _
-    refine exists_congr fun x => and_congr_right fun _ => exists_congr fun y => and_congr_right fun _ => ?_
-    have : (fun n => cons y (cons x w) (match n with | 0 => 0 | 1 => 1 | n + 2 => n + 5)) =
-        cons y (cons x fun n => w (n + 3)) := by
-      funext n; rcases n with _ | _ | n <;> rfl
-    rw [← this]
-    exact Iff.rfl
-  obtain ⟨f, hf, h3⟩ := sepD hM h2 (cons_mem ha (cons_mem hb hv)) hc
-  refine ⟨f, hf, fun x y => (h3 _).trans ?_⟩
-  constructor
-  · rintro ⟨_, x', _, y', _, h4, h5, h6, h7⟩
-    obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h4
-    exact ⟨h5, h6, h7⟩
-  · rintro ⟨h5, h6, h7⟩
-    exact ⟨h1 x h5 y h6, x, hM.trans _ ha _ h5, y, hM.trans _ hb _ h6, rfl, h5, h6, h7⟩
-
-lemma o_lt {a b : Or} (h : a < b) (hb : o b ∈ M) : o a ∈ M := hM.trans _ hb _ (o_mem.2 h)
-
-lemma o_le {a b : Or} (h : a ≤ b) (hb : o b ∈ M) : o a ∈ M := by
-  rcases h.eq_or_lt with rfl | h
-  · exact hb
-  · exact o_lt hM h hb
-
-lemma o_succ {a : Or} (h : o a ∈ M) : o (a + 1) ∈ M := by
-  have h1 := union_mem hM h (sing_mem hM h)
-  have h2 : o (a + 1) = o a ∪ {o a} := by
-    ext z
-    rw [ZFSet.mem_union, ZFSet.mem_singleton, mem_o, mem_o]
-    constructor
-    · rintro ⟨b, hb, rfl⟩
-      rcases (Order.lt_add_one_iff.1 hb).eq_or_lt with rfl | hb
-      · exact Or.inr rfl
-      · exact Or.inl ⟨b, hb, rfl⟩
-    · rintro (⟨b, hb, rfl⟩ | rfl)
-      · exact ⟨b, hb.trans (lt_add_one a), rfl⟩
-      · exact ⟨a, lt_add_one a, rfl⟩
-  rw [h2]; exact h1
-
-lemma D.isOrd (i : ℕ) : D M fun v => IsOrd (v i) := by
-  have h : D M fun v => (∀ y ∈ M, y ∈ v i → ∀ z ∈ M, z ∈ y → z ∈ v i) ∧
-      ∀ y ∈ M, y ∈ v i → ∀ z ∈ M, z ∈ y → ∀ u ∈ M, u ∈ z → u ∈ y :=
-    ((D.mem 0 (i + 1)).imp ((D.mem 0 1).imp (D.mem 0 (i + 2))).all).all.and
-      ((D.mem 0 (i + 1)).imp ((D.mem 0 1).imp ((D.mem 0 1).imp (D.mem 0 2)).all).all).all
-  refine h.congr fun v hv => ?_
-  constructor
-  · intro h
-    have h1 : (v i).IsOrdinal := by
-      refine ⟨fun y hy z hz => ?_, fun {u z y} hu hz hy => ?_⟩
-      · have hyM := hM.trans _ (hv i) _ hy
-        exact h.1 y hyM hy z (hM.trans _ hyM _ hz) hz
-      · have hyM := hM.trans _ (hv i) _ hy
-        have hzM := hM.trans _ hyM _ hz
-        exact h.2 y hyM hy z hzM hz u (hM.trans _ hzM _ hu) hu
-    exact ⟨(v i).rank, h1.toZFSet_rank_eq.symm⟩
-  · rintro ⟨b, hb⟩
-    rw [hb]
-    constructor
-    · intro y _ hy z _ hz
-      obtain ⟨c, hc, rfl⟩ := mem_o.1 hy
-      exact o_sub hc.le hz
-    · intro y _ hy z _ hz u _ hu
-      obtain ⟨c, hc, rfl⟩ := mem_o.1 hy
-      obtain ⟨d, hd, rfl⟩ := mem_o.1 hz
-      exact o_sub hd.le hu
-
-/-- The ordinals in a set are bounded in M. -/
-lemma sup_mem {b : ZFSet.{0}} (hb : b ∈ M) : ∃ l : Or, o l ∈ M ∧ ∀ a : Or, o a ∈ b → a ≤ l := by
-  obtain ⟨c, hc, h⟩ := sepD hM (D.isOrd hM 0) (v := fun _ => b) (fun _ => hb) hb
-  have hu := hM.union _ hc
-  have h1 : (ZFSet.sUnion c).IsOrdinal := by
-    refine ⟨fun y hy z hz => ?_, fun {u z y} hu hz hy => ?_⟩
-    · obtain ⟨w, hw, hy⟩ := ZFSet.mem_sUnion.1 hy
-      obtain ⟨_, d, hd⟩ := (h w).1 hw
-      replace hd : w = o d := hd
-      subst hd
-      obtain ⟨e, he, rfl⟩ := mem_o.1 hy
-      exact ZFSet.mem_sUnion.2 ⟨_, hw, o_sub he.le hz⟩
-    · obtain ⟨w, hw, hy⟩ := ZFSet.mem_sUnion.1 hy
-      obtain ⟨_, d, hd⟩ := (h w).1 hw
-      replace hd : w = o d := hd
-      subst hd
-      obtain ⟨e, he, rfl⟩ := mem_o.1 hy
-      obtain ⟨g, hg, rfl⟩ := mem_o.1 hz
-      exact o_sub hg.le hu
-  have h2 : ZFSet.sUnion c = o (ZFSet.sUnion c).rank := h1.toZFSet_rank_eq.symm
-  refine ⟨(ZFSet.sUnion c).rank, by rw [← h2]; exact hu, fun a ha => ?_⟩
-  by_contra h3
-  have h4 : o (ZFSet.sUnion c).rank ∈ ZFSet.sUnion c :=
-    ZFSet.mem_sUnion.2 ⟨o a, (h _).2 ⟨ha, a, rfl⟩, o_mem.2 (not_le.1 h3)⟩
-  rw [← h2] at h4
-  exact ZFSet.mem_irrefl _ h4
-
-/-! ### The cumulative hierarchy in M -/
-
-omit hM in
-/-- w consists of the members of M of rank below r. -/
-def VS (M : Set ZFSet.{0}) (w : ZFSet.{0}) (r : Or) : Prop := ∀ z, z ∈ w ↔ z ∈ M ∧ z.rank < r
-
-omit hM in
-def Below (M : Set ZFSet.{0}) (h g z : ZFSet.{0}) : Prop :=
-  ∃ d ∈ M, d ∈ g ∧ ∃ u ∈ M, ZFSet.pair d u ∈ h ∧ z ⊆ u
-
-omit hM in
-def Hist (M : Set ZFSet.{0}) (h b : ZFSet.{0}) : Prop :=
-  ∀ g ∈ M, (g ∈ b ∨ g = b) → ∀ w ∈ M, (ZFSet.pair g w ∈ h ↔ ∀ z ∈ M, (z ∈ w ↔ Below M h g z))
-
-omit hM in
-def Vr (M : Set ZFSet.{0}) (w g : ZFSet.{0}) : Prop := ∃ h ∈ M, Hist M h g ∧ ZFSet.pair g w ∈ h
-
-lemma D.hist (h b : ℕ) : D M fun v => Hist M (v h) (v b) :=
-  (((D.mem 0 (b + 1)).or (D.eq 0 (b + 1))).imp ((D.pm hM 1 0 (h + 2)).iff
-    ((D.mem 0 1).iff (D.ex ((D.mem 0 3).and (D.ex ((D.pm hM 1 0 (h + 5)).and (D.sub hM 2 0)))))).all).all).all
-
-lemma D.vr (w g : ℕ) : D M fun v => Vr M (v w) (v g) :=
-  D.ex ((D.hist hM 0 (g + 1)).and (D.pm hM (g + 1) (w + 1) 0))
-
-omit hM in
-lemma vs_uniq {w w' : ZFSet.{0}} {r : Or} (h : VS M w r) (h' : VS M w' r) : w = w' := by
-  ext z; rw [h, h']
-
-lemma below_iff {h : ZFSet.{0}} {g : Or} (hg : o g ∈ M) (hA : ∀ d < g, ∃ w ∈ M, VS M w d)
-    (h1 : ∀ d < g, ∀ u ∈ M, (ZFSet.pair (o d) u ∈ h ↔ VS M u d)) {z : ZFSet.{0}} (hz : z ∈ M) :
-    Below M h (o g) z ↔ z.rank < g := by
-  constructor
-  · rintro ⟨d', _, hd, u, hu, h2, h3⟩
-    obtain ⟨d, hhd, rfl⟩ := mem_o.1 hd; clear hd; have hd := hhd
-    refine lt_of_le_of_lt (ZFSet.rank_le_iff.2 fun {y} hy => ?_) hd
-    exact (((h1 d hd u hu).1 h2 y).1 (h3 hy)).2
-  · intro h2
-    obtain ⟨u, hu, h3⟩ := hA _ h2
-    exact ⟨_, o_lt hM h2 hg, o_mem.2 h2, u, hu, (h1 _ h2 u hu).2 h3, fun y hy =>
-      (h3 y).2 ⟨hM.trans _ hz _ hy, ZFSet.rank_lt_of_mem hy⟩⟩
-
-lemma hist_iff {h : ZFSet.{0}} {b : Or} (hb : o b ∈ M) (hA : ∀ d < b, ∃ w ∈ M, VS M w d) :
-    Hist M h (o b) ↔ ∀ g ≤ b, ∀ w ∈ M, (ZFSet.pair (o g) w ∈ h ↔ VS M w g) := by
-  have key : ∀ g ≤ b, (∀ d < g, ∀ u ∈ M, (ZFSet.pair (o d) u ∈ h ↔ VS M u d)) → ∀ w ∈ M,
-      ((∀ z ∈ M, (z ∈ w ↔ Below M h (o g) z)) ↔ VS M w g) := by
-    intro g hg h1 w hw
-    have h2 := fun z hz => below_iff hM (o_le hM hg hb) (fun d hd => hA d (hd.trans_le hg)) h1 (z := z) hz
-    constructor
-    · intro h3 z
-      constructor
-      · intro hz
-        have hzM := hM.trans _ hw _ hz
-        exact ⟨hzM, (h2 z hzM).1 ((h3 z hzM).1 hz)⟩
-      · rintro ⟨hzM, hz⟩; exact (h3 z hzM).2 ((h2 z hzM).2 hz)
-    · intro h3 z hz
-      rw [h3 z, h2 z hz]; exact ⟨fun h => h.2, fun h => ⟨hz, h⟩⟩
-  constructor
-  · intro h1 g
-    induction g using WellFoundedLT.induction with
-    | ind g ih =>
-      intro hg w hw
-      rw [← key g hg (fun d hd => ih d hd (hd.le.trans hg)) w hw]
-      refine h1 _ (o_le hM hg hb) ?_ w hw
-      rcases hg.eq_or_lt with rfl | hg
-      · exact Or.inr rfl
-      · exact Or.inl (o_mem.2 hg)
-  · intro h1 g' _ hg w hw
-    have : ∃ g ≤ b, g' = o g := by
-      rcases hg with hg | rfl
-      · obtain ⟨g, hhg, rfl⟩ := mem_o.1 hg; clear hg; have hg := hhg; exact ⟨g, hg.le, rfl⟩
-      · exact ⟨b, le_rfl, rfl⟩
-    obtain ⟨g, hgb, rfl⟩ := this
-    rw [key g hgb (fun d hd => h1 d (hd.le.trans hgb)) w hw]
-    exact h1 g hgb w hw
-
-lemma q_of {b : Or} (hb : o b ∈ M) (hA : ∀ d < b, ∃ w ∈ M, VS M w d)
-    (hB : ∃ h ∈ M, ∀ g ≤ b, ∀ w ∈ M, (ZFSet.pair (o g) w ∈ h ↔ VS M w g)) {w : ZFSet.{0}} (hw : w ∈ M) :
-    Vr M w (o b) ↔ VS M w b := by
-  constructor
-  · rintro ⟨h, _, h1, h2⟩
-    exact ((hist_iff hM hb hA).1 h1 b le_rfl w hw).1 h2
-  · intro h1
-    obtain ⟨h, hh, h2⟩ := hB
-    exact ⟨h, hh, (hist_iff hM hb hA).2 h2, (h2 b le_rfl w hw).2 h1⟩
-
-lemma hier (b : Or) : o b ∈ M → (∃ w ∈ M, VS M w b) ∧
-    ∃ h ∈ M, ∀ g ≤ b, ∀ w ∈ M, (ZFSet.pair (o g) w ∈ h ↔ VS M w g) := by
-  induction b using WellFoundedLT.induction with
-  | ind b ih =>
-    intro hb
-    have hA : ∀ d < b, ∃ w ∈ M, VS M w d := fun d hd => (ih d hd (o_lt hM hd hb)).1
-    have hq : ∀ d < b, ∀ w ∈ M, (Vr M w (o d) ↔ VS M w d) := fun d hd w hw =>
-      q_of hM (o_lt hM hd hb) (fun e he => hA e (he.trans hd)) (ih d hd (o_lt hM hd hb)).2 hw
-    -- the set of rank b
-    have h1 : ∃ w ∈ M, VS M w b := by
-      have hD : D M fun v => ∃ u ∈ M, Vr M u (v 1) ∧ ∀ z ∈ M, z ⊆ u → z ∈ v 0 :=
-        D.ex ((D.vr hM 0 2).and ((D.sub hM 0 1).imp (D.mem 0 2)).all)
-      obtain ⟨c, hc, h2⟩ := collD hM hD (v := fun _ => o b) (fun _ => hb) hb fun x hx => by
-        obtain ⟨d, hd, rfl⟩ := mem_o.1 hx
-        obtain ⟨u, hu, h3⟩ := hA d hd
-        obtain ⟨y, hy, h4⟩ := hM.power u hu
-        exact ⟨y, hy, u, hu, (hq d hd u hu).2 h3, h4⟩
-      have hD2 : D M fun v => ∃ d ∈ M, d ∈ v 1 ∧ ∃ u ∈ M, Vr M u d ∧ v 0 ⊆ u :=
-        D.ex ((D.mem 0 2).and (D.ex ((D.vr hM 0 1).and (D.sub hM 2 0))))
-      obtain ⟨w, hw, h3⟩ := sepD hM hD2 (v := fun _ => o b) (fun _ => hb) (hM.union _ hc)
-      refine ⟨w, hw, fun z => ?_⟩
-      constructor
-      · intro hz
-        refine ⟨hM.trans _ hw _ hz, ?_⟩
-        obtain ⟨_, d', _, hd, u, hu, h4, h5⟩ := (h3 z).1 hz
-        obtain ⟨d, hhd, rfl⟩ := mem_o.1 hd; clear hd; have hd := hhd
-        refine lt_of_le_of_lt (ZFSet.rank_le_iff.2 fun {y} hy => ?_) hd
-        exact (((hq d hd u hu).1 h4 y).1 (h5 hy)).2
-      · rintro ⟨hz, h4⟩
-        obtain ⟨u, hu, h5⟩ := hA _ h4
-        have h6 : z ⊆ u := fun y hy => (h5 y).2 ⟨hM.trans _ hz _ hy, ZFSet.rank_lt_of_mem hy⟩
-        refine (h3 z).2 ⟨?_, o z.rank, o_lt hM h4 hb, o_mem.2 h4, u, hu, (hq _ h4 u hu).2 h5, h6⟩
-        obtain ⟨y, hy, u', hu', h7, h8⟩ := h2 _ (o_mem.2 h4)
-        have h9 : u' = u := vs_uniq ((hq _ h4 u' hu').1 h7) h5
-        subst h9
-        exact ZFSet.mem_sUnion.2 ⟨y, hy, h8 z hz h6⟩
-    refine ⟨h1, ?_⟩
-    obtain ⟨wb, hwb, h2⟩ := h1
-    obtain ⟨h0, hh0, h3⟩ := graph_mem hM (D.vr hM 0 1) (v := fun _ => o b) (fun _ => hb) hb fun x hx => by
-      obtain ⟨d, hd, rfl⟩ := mem_o.1 hx
-      obtain ⟨u, hu, h3⟩ := hA d hd
-      refine ⟨u, hu, fun z hz => ?_⟩
-      refine (hq d hd z hz).trans ⟨fun h => vs_uniq h h3, ?_⟩
-      rintro rfl; exact h3
-    refine ⟨h0 ∪ {ZFSet.pair (o b) wb}, union_mem hM hh0 (sing_mem hM (pair_mem hM hb hwb)), fun g hg w hw => ?_⟩
-    rw [ZFSet.mem_union, ZFSet.mem_singleton, h3]
-    constructor
-    · rintro (⟨x, hx, y, hy, h4, h5⟩ | h4)
-      · obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h5
-        have hg' := o_mem.1 hx
-        exact (hq g hg' w hw).1 h4
-      · obtain ⟨h5, rfl⟩ := ZFSet.pair_injective h4
-        rw [o_inj h5]; exact h2
-    · intro h4
-      rcases hg.eq_or_lt with rfl | hg
-      · right; rw [vs_uniq h4 h2]
-      · left; exact ⟨o g, o_mem.2 hg, w, hw, (hq g hg w hw).2 h4, rfl⟩
-
-lemma q_iff {b : Or} (hb : o b ∈ M) {w : ZFSet.{0}} (hw : w ∈ M) : Vr M w (o b) ↔ VS M w b :=
-  q_of hM hb (fun d hd => (hier hM d (o_lt hM hd hb)).1) (hier hM b hb).2 hw
-
-lemma rank_mem (x : ZFSet.{0}) : x ∈ M → o x.rank ∈ M := by
+/-- transitive closure -/
+lemma tc (h : InnerZF M) (x : V) : x ∈ M → ∃ t ∈ M, x ∈ t ∧ ∀ y ∈ t, ∀ z ∈ y, z ∈ t := by
   induction x using ZFSet.inductionOn with
   | _ x ih =>
-    intro hx
-    have hD : D M fun v => IsOrd (v 0) ∧ ∃ w ∈ M, Vr M w (v 0) ∧ v 1 ∈ w :=
-      (D.isOrd hM 0).and (D.ex ((D.vr hM 0 1).and (D.mem 2 0)))
-    obtain ⟨b, hb, h⟩ := collD hM hD (v := fun _ => x) (fun _ => hx) hx fun y hy => by
-      have hyM := hM.trans _ hx _ hy
-      have h1 := o_succ hM (ih y hy hyM)
-      obtain ⟨w, hw, h2⟩ := (hier hM _ h1).1
-      exact ⟨_, h1, ⟨_, rfl⟩, w, hw, (q_iff hM h1 hw).2 h2, (h2 y).2 ⟨hyM, lt_add_one _⟩⟩
-    obtain ⟨l, hl, h1⟩ := sup_mem hM hb
-    refine o_le hM (ZFSet.rank_le_iff.2 fun {y} hy => ?_) hl
-    obtain ⟨g, hg, ⟨d, hd⟩, w, hw, h2, h3⟩ := h y hy
-    replace hd : g = o d := hd
-    subst hd
-    exact (((q_iff hM (hM.trans _ hb _ hg) hw).1 h2 y).1 h3).2.trans_le (h1 d hg)
+  intro hx
+  have d1 : Df M fun v => ∀ y ∈ M, y ∈ v 0 → ∀ z ∈ M, z ∈ y → z ∈ v 0 :=
+    Df.all ((Df.mem 0 1).imp (Df.all ((Df.mem 0 1).imp (Df.mem 0 2))))
+  have d2 : Df M fun v => v 1 ∈ v 0 ∧ ∀ y ∈ M, y ∈ v 0 → ∀ z ∈ M, z ∈ y → z ∈ v 0 :=
+    (Df.mem 1 0).and d1
+  obtain ⟨B, hB, H⟩ := collD h d2 hx hx hx hx hx fun y hy => by
+    obtain ⟨t, ht, h1, h2⟩ := ih y hy (h.trans _ hx _ hy)
+    exact ⟨t, ht, h1, fun y _ hy z _ hz => h2 y hy z hz⟩
+  obtain ⟨C, hC, HC⟩ := sepD h d1 hx hx hx hx hB
+  refine ⟨(⋃₀ C : V) ∪ {x}, un_mem h (h.union _ hC) (sing_mem h hx), by simp, ?_⟩
+  intro y hy z hz
+  rw [mem_union] at hy ⊢
+  left
+  rw [mem_sUnion] at hy ⊢
+  rcases hy with ⟨t, ht, hyt⟩ | hy
+  · have ht' := (HC t).1 ht
+    have hyM := h.trans _ (h.trans _ hC _ ht) _ hyt
+    exact ⟨t, ht, ht'.2 y hyM hyt z (h.trans _ hyM _ hz) hz⟩
+  · rw [mem_singleton] at hy
+    subst hy
+    obtain ⟨t, ht, h1, h2⟩ := H z hz
+    exact ⟨t, (HC t).2 ⟨ht, h2⟩, h1⟩
 
-lemma D.rle (i j : ℕ) : D M fun v => (v i).rank ≤ (v j).rank := by
-  have h : D M fun v => ∀ g ∈ M, IsOrd g → ∀ w ∈ M, Vr M w g → v j ∈ w → v i ∈ w :=
-    ((D.isOrd hM 0).imp ((D.vr hM 0 1).imp ((D.mem (j + 2) 0).imp (D.mem (i + 2) 0))).all).all
-  refine h.congr fun v hv => ?_
+def Bis (K : Set V) (D R f : V) : Prop :=
+  ∀ d ∈ K, ∀ y ∈ K, pair d y ∈ f → d ∈ D ∧
+    (∀ e ∈ K, pair e d ∈ R → ∃ z ∈ K, z ∈ y ∧ pair e z ∈ f) ∧
+    (∀ z ∈ K, z ∈ y → ∃ e ∈ K, pair e d ∈ R ∧ pair e z ∈ f)
+
+lemma Df.bis (h : InnerZF M) (i j k : ℕ) : Df M fun v => Bis M (v j) (v k) (v i) :=
+  Df.all (Df.all ((Df.pm h 1 0 (i+2)).imp ((Df.mem 1 (j+2)).and
+    ((Df.all ((Df.pm h 0 2 (k+3)).imp (Df.ex ((Df.mem 0 2).and (Df.pm h 1 0 (i+4)))))).and
+     (Df.all ((Df.mem 0 1).imp (Df.ex ((Df.pm h 0 3 (k+4)).and (Df.pm h 0 1 (i+4))))))))))
+
+section
+variable {K : Set V} {D R : V} {π : V → V}
+
+lemma bis_uniq (h : InnerZF K) (hD : D ∈ K) (hR : ∀ e d, pair e d ∈ R → e ∈ D)
+    (hπ : ∀ d ∈ D, ∀ z, z ∈ π d ↔ ∃ e, pair e d ∈ R ∧ z = π e)
+    {f : V} (hf : f ∈ K) (hb : Bis K D R f) (y : V) : ∀ d, pair d y ∈ f → y = π d := by
+  induction y using ZFSet.inductionOn with
+  | _ y ih =>
+  intro d hd
+  obtain ⟨hdK, hyK⟩ := of_pr h hf hd
+  obtain ⟨h1, h2, h3⟩ := hb d hdK y hyK hd
+  ext z
+  rw [hπ d h1]
   constructor
-  · intro h1
-    have h2 := o_succ hM (rank_mem hM _ (hv j))
-    obtain ⟨w, hw, h3⟩ := (hier hM _ h2).1
-    have h4 := h1 _ h2 ⟨_, rfl⟩ w hw ((q_iff hM h2 hw).2 h3) ((h3 _).2 ⟨hv j, lt_add_one _⟩)
-    exact Order.lt_add_one_iff.1 ((h3 _).1 h4).2
-  · rintro h1 g hg ⟨d, rfl⟩ w hw h2 h3
-    have h4 := (q_iff hM hg hw).1 h2
-    exact (h4 _).2 ⟨hv i, h1.trans_lt ((h4 _).1 h3).2⟩
+  · intro hz
+    obtain ⟨e, _, he, hez⟩ := h3 z (h.trans _ hyK _ hz) hz
+    exact ⟨e, he, ih z hz e hez⟩
+  · rintro ⟨e, he, rfl⟩
+    obtain ⟨z, _, hz, hez⟩ := h2 e (h.trans _ hD _ (hR _ _ he)) he
+    rwa [← ih z hz e hez]
 
+lemma glue (h : InnerZF K) (hD : D ∈ K) (hRK : R ∈ K) (hR : ∀ e d, pair e d ∈ R → e ∈ D)
+    (hπ : ∀ d ∈ D, ∀ z, z ∈ π d ↔ ∃ e, pair e d ∈ R ∧ z = π e) {a : V} (ha : a ∈ K)
+    (H : ∀ e ∈ a, ∃ f ∈ K, Bis K D R f ∧ ∃ y ∈ K, pair e y ∈ f) :
+    ∃ F ∈ K, Bis K D R F ∧ ∀ e ∈ a, pair e (π e) ∈ F := by
+  have d1 : Df K fun v => Bis K (v 1) (v 2) (v 0) := Df.bis h 0 1 2
+  have d2 : Df K fun v => Bis K (v 2) (v 3) (v 0) ∧ ∃ y ∈ K, pair (v 1) y ∈ v 0 :=
+    (Df.bis h 0 2 3).and (Df.ex (Df.pm h 2 0 1))
+  obtain ⟨B, hB, H⟩ := collD h d2 hD hRK hD hD ha H
+  obtain ⟨C, hC, HC⟩ := sepD h d1 hD hRK hD hD hB
+  refine ⟨⋃₀ C, h.union _ hC, ?_, ?_⟩
+  · intro d hd y hy hdy
+    obtain ⟨f, hf, hdf⟩ := mem_sUnion.1 hdy
+    obtain ⟨h1, h2, h3⟩ := ((HC f).1 hf).2 d hd y hy hdf
+    refine ⟨h1, fun e he hed => ?_, fun z hz hzy => ?_⟩
+    · obtain ⟨z, hz, hzy, hh⟩ := h2 e he hed
+      exact ⟨z, hz, hzy, mem_sUnion.2 ⟨f, hf, hh⟩⟩
+    · obtain ⟨e, he, hed, hh⟩ := h3 z hz hzy
+      exact ⟨e, he, hed, mem_sUnion.2 ⟨f, hf, hh⟩⟩
+  · intro e he
+    obtain ⟨f, hf, hb, y, hy, hey⟩ := H e he
+    have hb' : Bis K D R f := hb
+    have hey' : pair e y ∈ f := hey
+    rw [← bis_uniq h hD hR hπ (h.trans _ hB _ hf) hb' y e hey']
+    exact mem_sUnion.2 ⟨f, (HC f).2 ⟨hf, hb'⟩, hey'⟩
 
-/-! ### Mostowski collapse inside a model -/
+lemma collapse (h : InnerZF K) (hD : D ∈ K) (hRK : R ∈ K) (hR : ∀ e d, pair e d ∈ R → e ∈ D)
+    (hπ : ∀ d ∈ D, ∀ z, z ∈ π d ↔ ∃ e, pair e d ∈ R ∧ z = π e) :
+    ∃ F ∈ K, ∀ d y, pair d y ∈ F ↔ d ∈ D ∧ y = π d := by
+  have key : ∀ x : V, ∀ d ∈ D, π d = x → ∃ f ∈ K, Bis K D R f ∧ ∃ y ∈ K, pair d y ∈ f := by
+    intro x
+    induction x using ZFSet.inductionOn with
+    | _ x ih =>
+    rintro d hd rfl
+    have hdK := h.trans _ hD _ hd
+    obtain ⟨a, ha, Ha⟩ := sepD h (P := fun v => pair (v 0) (v 1) ∈ v 2) (Df.pm h 0 1 2)
+      hdK hRK hD hD hD
+    have Ha' : ∀ e, e ∈ a ↔ pair e d ∈ R := fun e =>
+      (Ha e).trans ⟨fun H => H.2, fun H => ⟨hR _ _ H, H⟩⟩
+    obtain ⟨F, hF, hb, HF⟩ := glue h hD hRK hR hπ ha fun e he =>
+      ih (π e) ((hπ d hd _).2 ⟨e, (Ha' e).1 he, rfl⟩) e ((Ha e).1 he).1 rfl
+    obtain ⟨y, hy, Hy⟩ := sepD h (P := fun v => ∃ e ∈ K, e ∈ v 1 ∧ pair e (v 0) ∈ v 2)
+      (Df.ex ((Df.mem 0 2).and (Df.pm h 0 1 3))) ha hF hD hD (UU_mem h hF)
+    have Hy' : ∀ z, z ∈ y ↔ ∃ e ∈ K, pair e d ∈ R ∧ pair e z ∈ F := by
+      intro z
+      refine (Hy z).trans ⟨?_, ?_⟩
+      · rintro ⟨_, e, he, hea, h2⟩
+        exact ⟨e, he, (Ha' e).1 hea, h2⟩
+      · rintro ⟨e, he, hea, h2⟩
+        exact ⟨(pr_UU h2).2, e, he, (Ha' e).2 hea, h2⟩
+    refine ⟨F ∪ {pair d y}, un_mem h hF (sing_mem h (pr_mem h hdK hy)), ?_, y, hy, by simp⟩
+    intro d' hd' y' hy' hp
+    rw [mem_union, mem_singleton] at hp
+    rcases hp with hp | hp
+    · obtain ⟨h1, h2, h3⟩ := hb d' hd' y' hy' hp
+      refine ⟨h1, fun e he hed => ?_, fun z hz hzy => ?_⟩
+      · obtain ⟨z, hz, hzy, hh⟩ := h2 e he hed
+        exact ⟨z, hz, hzy, mem_union.2 (Or.inl hh)⟩
+      · obtain ⟨e, he, hed, hh⟩ := h3 z hz hzy
+        exact ⟨e, he, hed, mem_union.2 (Or.inl hh)⟩
+    · obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 hp
+      refine ⟨hd, fun e he hed => ?_, fun z hz hzy => ?_⟩
+      · have h1 := HF e ((Ha' e).2 hed)
+        exact ⟨π e, (of_pr h hF h1).2, (Hy' _).2 ⟨e, he, hed, h1⟩, mem_union.2 (Or.inl h1)⟩
+      · obtain ⟨e, he, hed, hh⟩ := (Hy' z).1 hzy
+        exact ⟨e, he, hed, mem_union.2 (Or.inl hh)⟩
+  obtain ⟨F, hF, hb, HF⟩ := glue h hD hRK hR hπ hD fun d hd => key _ d hd rfl
+  refine ⟨F, hF, fun d y => ⟨fun H => ?_, ?_⟩⟩
+  · obtain ⟨hd, hy⟩ := of_pr h hF H
+    exact ⟨(hb d hd y hy H).1, bis_uniq h hD hR hπ hF hb y d H⟩
+  · rintro ⟨hd, rfl⟩
+    exact HF d hd
 
-omit hM in
-/-- g is a partial collapse of the relation R. -/
-def Att (M : Set ZFSet.{0}) (g R : ZFSet.{0}) : Prop :=
-  ∀ x ∈ M, ∀ y ∈ M, ZFSet.pair x y ∈ g →
-    (∀ z ∈ M, (z ∈ y ↔ ∃ w ∈ M, ZFSet.pair w x ∈ R ∧ ZFSet.pair w z ∈ g)) ∧
-    ∀ w ∈ M, ZFSet.pair w x ∈ R → ∃ z ∈ M, ZFSet.pair w z ∈ g
+lemma prod_mem (h : InnerZF K) {a b : V} (ha : a ∈ K) (hb : b ∈ K) :
+    ∃ r ∈ K, ∀ z, z ∈ r ↔ ∃ x ∈ a, ∃ y ∈ b, z = pair x y := by
+  obtain ⟨P, hP, H1⟩ := h.power _ (un_mem h ha hb)
+  obtain ⟨Q, hQ, H2⟩ := h.power _ hP
+  obtain ⟨r, hr, H⟩ := sepD h
+    (P := fun v => ∃ x ∈ K, ∃ y ∈ K, x ∈ v 1 ∧ y ∈ v 2 ∧ v 0 = pair x y)
+    (Df.ex (Df.ex ((Df.mem 1 3).and ((Df.mem 0 4).and (Df.pr h 2 1 0))))) ha hb ha ha hQ
+  refine ⟨r, hr, fun z => (H z).trans ⟨?_, ?_⟩⟩
+  · rintro ⟨_, x, _, y, _, hx, hy, hz⟩
+    exact ⟨x, hx, y, hy, hz⟩
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    have hxK := h.trans _ ha _ hx
+    have hyK := h.trans _ hb _ hy
+    refine ⟨H2 _ (pr_mem h hxK hyK) ?_, x, hxK, y, hyK, hx, hy, rfl⟩
+    intro w hw
+    have hw' : w = {x} ∨ w = {x, y} := by simpa [ZFSet.pair] using hw
+    rcases hw' with rfl | rfl
+    · refine H1 _ (sing_mem h hxK) fun u hu => ?_
+      rw [mem_singleton] at hu
+      subst hu
+      exact mem_union.2 (Or.inl hx)
+    · refine H1 _ (up_mem h hxK hyK) fun u hu => ?_
+      rw [mem_pair] at hu
+      rcases hu with rfl | rfl
+      · exact mem_union.2 (Or.inl hx)
+      · exact mem_union.2 (Or.inr hy)
 
-omit hM in
-def Val (M : Set ZFSet.{0}) (R x y : ZFSet.{0}) : Prop := ∃ g ∈ M, Att M g R ∧ ZFSet.pair x y ∈ g
+end
 
-lemma D.att (g R : ℕ) : D M fun v => Att M (v g) (v R) :=
-  ((D.pm hM 1 0 (g + 2)).imp
-    (((D.mem 0 1).iff (D.ex ((D.pm hM 0 3 (R + 4)).and (D.pm hM 0 1 (g + 4))))).all.and
-      ((D.pm hM 0 2 (R + 3)).imp (D.ex (D.pm hM 1 0 (g + 4)))).all)).all.all
+/-- a code of the pairing function on an ordinal -/
+lemma godel {K : Set V} (h : InnerZF K) (κ : Ordinal.{0}) (hk : κ.toZFSet ∈ K) :
+    ∃ G ∈ K, ∀ p y, pair p y ∈ G ↔ ∃ a < κ, ∃ b < κ, p = pair a.toZFSet b.toZFSet ∧
+      y = (κ * a + b).toZFSet := by
+  obtain ⟨D, hD, HD⟩ := prod_mem h hk hk
+  obtain ⟨D2, hD2, HD2⟩ := prod_mem h hD hD
+  have HD' : ∀ z, z ∈ D ↔ ∃ a < κ, ∃ b < κ, z = pair a.toZFSet b.toZFSet := by
+    intro z
+    rw [HD]
+    constructor
+    · rintro ⟨x, hx, y, hy, rfl⟩
+      obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hx
+      obtain ⟨b, hb, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
+      exact ⟨a, ha, b, hb, rfl⟩
+    · rintro ⟨a, ha, b, hb, rfl⟩
+      exact ⟨_, Ordinal.toZFSet_mem_toZFSet_iff.2 ha, _, Ordinal.toZFSet_mem_toZFSet_iff.2 hb, rfl⟩
+  obtain ⟨R, hR, HR⟩ := sepD h
+    (P := fun v => ∃ p ∈ K, ∃ q ∈ K, ∃ a ∈ K, ∃ b ∈ K, ∃ c ∈ K, ∃ d ∈ K,
+      v 0 = pair p q ∧ p = pair a b ∧ q = pair c d ∧ (a ∈ c ∨ (a = c ∧ b ∈ d)))
+    (Df.ex (Df.ex (Df.ex (Df.ex (Df.ex (Df.ex ((Df.pr h 6 5 4).and ((Df.pr h 5 3 2).and
+      ((Df.pr h 4 1 0).and ((Df.mem 3 1).or ((Df.eq 3 1).and (Df.mem 2 0)))))))))))) hD hD hD hD hD2
+  have HR' : ∀ a b c d : Ordinal.{0}, pair (pair a.toZFSet b.toZFSet) (pair c.toZFSet d.toZFSet) ∈ R ↔
+      (a < κ ∧ b < κ ∧ c < κ ∧ d < κ) ∧ (a < c ∨ (a = c ∧ b < d)) := by
+    intro a b c d
+    refine (HR _).trans ⟨?_, ?_⟩
+    · rintro ⟨h1, p, _, q, _, a', _, b', _, c', _, d', _, e1, rfl, rfl, e2⟩
+      obtain ⟨p, hp, q, hq, e⟩ := (HD2 _).1 h1
+      have e1' : pair (pair a.toZFSet b.toZFSet) (pair c.toZFSet d.toZFSet)
+        = pair (pair a' b') (pair c' d') := e1
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+      obtain ⟨e3, e4⟩ := ZFSet.pair_inj.1 e1'
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e3
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e4
+      obtain ⟨x, hx, y, hy, e⟩ := (HD _).1 hp
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+      obtain ⟨x, hx', y, hy', e⟩ := (HD _).1 hq
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+      simp only [Ordinal.toZFSet_mem_toZFSet_iff, Ordinal.toZFSet_injective.eq_iff] at *
+      exact ⟨⟨hx, hy, hx', hy'⟩, e2⟩
+    · rintro ⟨⟨ha, hb, hc, hd⟩, H⟩
+      have hp := (HD' _).2 ⟨a, ha, b, hb, rfl⟩
+      have hq := (HD' _).2 ⟨c, hc, d, hd, rfl⟩
+      have t : ∀ {x : Ordinal.{0}}, x < κ → x.toZFSet ∈ K := fun hx =>
+        h.trans _ hk _ (Ordinal.toZFSet_mem_toZFSet_iff.2 hx)
+      refine ⟨(HD2 _).2 ⟨_, hp, _, hq, rfl⟩, _, h.trans _ hD _ hp, _, h.trans _ hD _ hq,
+        _, t ha, _, t hb, _, t hc, _, t hd, rfl, rfl, rfl, ?_⟩
+      simpa only [Ordinal.toZFSet_mem_toZFSet_iff, Ordinal.toZFSet_injective.eq_iff] using H
+  have ex : ∀ p : V, ∃ o : V, ∀ a b : Ordinal.{0}, p = pair a.toZFSet b.toZFSet →
+      o = (κ * a + b).toZFSet := by
+    intro p
+    by_cases hp : ∃ a b : Ordinal.{0}, p = pair a.toZFSet b.toZFSet
+    · obtain ⟨a, b, rfl⟩ := hp
+      refine ⟨(κ * a + b).toZFSet, fun a' b' e => ?_⟩
+      obtain ⟨e1, e2⟩ := ZFSet.pair_inj.1 e
+      rw [Ordinal.toZFSet_injective e1, Ordinal.toZFSet_injective e2]
+    · exact ⟨∅, fun a b e => (hp ⟨a, b, e⟩).elim⟩
+  choose π hπ using ex
+  have hRD : ∀ e d, pair e d ∈ R → e ∈ D ∧ d ∈ D := by
+    intro e d hed
+    obtain ⟨p, hp, q, hq, e⟩ := (HD2 _).1 ((HR _).1 hed).1
+    obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+    exact ⟨hp, hq⟩
+  obtain ⟨G, hG, HG⟩ := collapse h hD hR (π := π) (fun e d hed => (hRD e d hed).1) (by
+    intro d hd z
+    obtain ⟨c, hc, d, hd', rfl⟩ := (HD' _).1 hd
+    rw [hπ _ c d rfl, Ordinal.mem_toZFSet_iff]
+    have k0 : κ ≠ 0 := (pos_of_gt hc).ne'
+    constructor
+    · rintro ⟨β, hβ, rfl⟩
+      have hm := Ordinal.mod_lt β k0
+      have hdm := Ordinal.div_add_mod β κ
+      have hle : β / κ < c + 1 := by
+        rw [Ordinal.div_lt k0, mul_add, mul_one]
+        exact hβ.trans (by gcongr)
+      have hle' : β / κ ≤ c := Order.lt_add_one_iff.1 hle
+      refine ⟨pair (β / κ).toZFSet (β % κ).toZFSet, (HR' _ _ _ _).2
+        ⟨⟨hle'.trans_lt hc, hm, hc, hd'⟩, ?_⟩, ?_⟩
+      · rcases hle'.lt_or_eq with h1 | h1
+        · exact Or.inl h1
+        · refine Or.inr ⟨h1, ?_⟩
+          rw [← hdm, h1] at hβ
+          exact lt_of_add_lt_add_left hβ
+      · rw [hπ _ _ _ rfl, hdm]
+    · rintro ⟨e, he, rfl⟩
+      obtain ⟨a, ha, b, hb, rfl⟩ := (HD' _).1 (hRD _ _ he).1
+      refine ⟨κ * a + b, ?_, (hπ _ a b rfl).symm⟩
+      rcases ((HR' _ _ _ _).1 he).2 with h1 | ⟨rfl, h1⟩
+      · calc κ * a + b < κ * a + κ := by gcongr
+          _ = κ * (a + 1) := by rw [mul_add, mul_one]
+          _ ≤ κ * c := by gcongr; exact Order.add_one_le_of_lt h1
+          _ ≤ κ * c + d := le_self_add
+      · gcongr)
+  refine ⟨G, hG, fun p y => (HG p y).trans ?_⟩
+  rw [HD']
+  constructor
+  · rintro ⟨⟨a, ha, b, hb, rfl⟩, rfl⟩
+    exact ⟨a, ha, b, hb, rfl, hπ _ a b rfl⟩
+  · rintro ⟨a, ha, b, hb, rfl, rfl⟩
+    exact ⟨⟨a, ha, b, hb, rfl⟩, (hπ _ a b rfl).symm⟩
 
-lemma D.val (R x y : ℕ) : D M fun v => Val M (v R) (v x) (v y) :=
-  D.ex ((D.att hM 0 (R + 1)).and (D.pm hM (x + 1) (y + 1) 0))
+lemma pairing_inj {κ a b c d : Ordinal.{0}} (hb : b < κ) (hd : d < κ)
+    (e : κ * a + b = κ * c + d) : a = c ∧ b = d := by
+  have k0 : κ ≠ 0 := (pos_of_gt hb).ne'
+  have h1 : a = c := by
+    have := congrArg (· / κ) e
+    simpa [Ordinal.mul_add_div _ k0, Ordinal.div_eq_zero_of_lt hb, Ordinal.div_eq_zero_of_lt hd]
+      using this
+  subst h1
+  exact ⟨rfl, add_left_cancel e⟩
 
-lemma att_sub {R : ZFSet.{0}} (hR : R ∈ M) (wf : WellFounded fun x y => ZFSet.pair x y ∈ R) (x : ZFSet.{0}) :
-    ∀ g ∈ M, ∀ g' ∈ M, ∀ y y', Att M g R → Att M g' R → ZFSet.pair x y ∈ g → ZFSet.pair x y' ∈ g' → y = y' := by
-  induction x using wf.induction with
-  | _ x ih =>
-    have key : ∀ g ∈ M, ∀ g' ∈ M, ∀ y y', Att M g R → Att M g' R → ZFSet.pair x y ∈ g → ZFSet.pair x y' ∈ g' →
-        ∀ z, z ∈ y → z ∈ y' := by
-      intro g hg g' hg' y y' ha ha' h h' z hz
-      have e := of_pair_mem hM (hM.trans _ hg _ h)
-      have e' := of_pair_mem hM (hM.trans _ hg' _ h')
-      have hzM := hM.trans _ e.2 _ hz
-      obtain ⟨w, hw, h1, h2⟩ := ((ha x e.1 y e.2 h).1 z hzM).1 hz
-      obtain ⟨z', hz', h3⟩ := (ha' x e'.1 y' e'.2 h').2 w hw h1
-      rw [ih w h1 g hg g' hg' z z' ha ha' h2 h3]
-      exact ((ha' x e'.1 y' e'.2 h').1 z' hz').2 ⟨w, hw, h1, h3⟩
-    intro g hg g' hg' y y' ha ha' h h'
-    ext z
-    exact ⟨key g hg g' hg' y y' ha ha' h h' z, key g' hg' g hg y' y ha' ha h' h z⟩
-
-lemma val_exists {R A : ZFSet.{0}} (hR : R ∈ M) (hA : A ∈ M) (wf : WellFounded fun x y => ZFSet.pair x y ∈ R)
-    (hRA : ∀ x y, ZFSet.pair x y ∈ R → x ∈ A) (x : ZFSet.{0}) : x ∈ M → ∃ y ∈ M, Val M R x y := by
-  induction x using wf.induction with
-  | _ x ih =>
-    intro hx
-    have hu := fun x => att_sub hM hR wf x
-    -- the predecessors of x
-    obtain ⟨P, hP, h1⟩ := sepD hM (P := fun v => ZFSet.pair (v 0) (v 1) ∈ v 2) (D.pm hM 0 1 2) (v := cons x fun _ => R)
-      (cons_mem hx fun _ => hR) hA
-    replace h1 : ∀ w, w ∈ P ↔ w ∈ A ∧ ZFSet.pair w x ∈ R := h1
-    -- a set of partial collapses
-    obtain ⟨b, hb, h2⟩ := collD hM (P := fun v => Att M (v 0) (v 2) ∧ ∃ z ∈ M, ZFSet.pair (v 1) z ∈ v 0)
-      ((D.att hM 0 2).and (D.ex (D.pm hM 2 0 1))) (v := fun _ => R) (fun _ => hR) hP fun w hw => by
-        have hw' := (h1 w).1 hw
-        obtain ⟨z, hz, g, hg, h3, h4⟩ := ih w hw'.2 (hM.trans _ hA _ hw'.1)
-        exact ⟨g, hg, h3, z, hz, h4⟩
-    replace h2 : ∀ w ∈ P, ∃ g ∈ b, Att M g R ∧ ∃ z ∈ M, ZFSet.pair w z ∈ g := h2
-    obtain ⟨G, hG, h3⟩ := sepD hM (P := fun v => ∃ g ∈ M, g ∈ v 1 ∧ Att M g (v 2) ∧ v 0 ∈ g)
-      (D.ex ((D.mem 0 2).and ((D.att hM 0 3).and (D.mem 1 0)))) (v := cons b fun _ => R)
-      (cons_mem hb fun _ => hR) (hM.union _ hb)
-    replace h3 : ∀ p, p ∈ G ↔ p ∈ ZFSet.sUnion b ∧ ∃ g ∈ M, g ∈ b ∧ Att M g R ∧ p ∈ g := h3
-    have hGi : ∀ p g, g ∈ b → Att M g R → p ∈ g → p ∈ G := fun p g hg ha hp =>
-      (h3 p).2 ⟨ZFSet.mem_sUnion.2 ⟨g, hg, hp⟩, g, hM.trans _ hb _ hg, hg, ha, hp⟩
-    have hGa : Att M G R := by
-      intro u hu' y hy h4
-      obtain ⟨_, g, hg, hgb, ha, h5⟩ := (h3 _).1 h4
-      obtain ⟨h6, h7⟩ := ha u hu' y hy h5
-      refine ⟨fun z hz => ?_, fun w hw h8 => ?_⟩
-      · rw [h6 z hz]
-        constructor
-        · rintro ⟨w, hw, h8, h9⟩; exact ⟨w, hw, h8, hGi _ g hgb ha h9⟩
-        · rintro ⟨w, hw, h8, h9⟩
-          obtain ⟨_, g', hg', _, ha', h10⟩ := (h3 _).1 h9
-          obtain ⟨z', _, h11⟩ := h7 w hw h8
-          rw [hu w g' hg' g hg z z' ha' ha h10 h11]
-          exact ⟨w, hw, h8, h11⟩
-      · obtain ⟨z, hz, h9⟩ := h7 w hw h8
-        exact ⟨z, hz, hGi _ g hgb ha h9⟩
-    have hGP : ∀ w, ZFSet.pair w x ∈ R → ∃ z ∈ M, ZFSet.pair w z ∈ G := by
-      intro w hw
-      obtain ⟨g, hg, ha, z, hz, h4⟩ := h2 w ((h1 w).2 ⟨hRA _ _ hw, hw⟩)
-      exact ⟨z, hz, hGi _ g hg ha h4⟩
-    by_cases hdom : ∃ y ∈ M, ZFSet.pair x y ∈ G
-    · obtain ⟨y, hy, h4⟩ := hdom
-      exact ⟨y, hy, G, hG, hGa, h4⟩
-    push Not at hdom
-    obtain ⟨y, hy, h4⟩ := image_mem hM (D.val hM 2 1 0) (v := fun _ => R) (fun _ => hR) hP fun w hw => by
-      have hw' := (h1 w).1 hw
-      obtain ⟨z, hz, h5⟩ := ih w hw'.2 (hM.trans _ hA _ hw'.1)
-      refine ⟨z, hz, fun z' _ => ⟨?_, ?_⟩⟩
-      · rintro ⟨g', hg', ha', h6⟩
-        obtain ⟨g, hg, ha, h7⟩ := h5
-        exact hu w g' hg' g hg _ _ ha' ha h6 h7
-      · rintro rfl; exact h5
-    replace h4 : ∀ z, z ∈ y ↔ z ∈ M ∧ ∃ w ∈ P, Val M R w z := h4
-    have hirr : ∀ u, ¬ ZFSet.pair u u ∈ R := fun u h => (wf.irrefl.irrefl u) h
-    refine ⟨y, hy, G ∪ {ZFSet.pair x y}, union_mem hM hG (sing_mem hM (pair_mem hM hx hy)), ?_,
-      ZFSet.mem_union.2 (Or.inr (ZFSet.mem_singleton.2 rfl))⟩
-    have hUi : ∀ w z, ZFSet.pair w z ∈ G ∪ {ZFSet.pair x y} ↔ ZFSet.pair w z ∈ G ∨ (w = x ∧ z = y) := by
-      intro w z
-      rw [ZFSet.mem_union, ZFSet.mem_singleton]
-      refine or_congr_right ⟨fun h => ZFSet.pair_injective h, ?_⟩
-      rintro ⟨rfl, rfl⟩; rfl
-    intro u hu' y' hy' h5
-    rcases (hUi _ _).1 h5 with h5 | ⟨rfl, rfl⟩
-    · obtain ⟨h6, h7⟩ := hGa u hu' y' hy' h5
-      refine ⟨fun z hz => ?_, fun w hw h8 => ?_⟩
-      · rw [h6 z hz]
-        refine exists_congr fun w => and_congr_right fun hw => and_congr_right fun h8 => ?_
-        rw [hUi]
-        constructor
-        · exact Or.inl
-        · rintro (h | ⟨rfl, _⟩)
-          · exact h
-          · obtain ⟨z', hz', h9⟩ := h7 w hw h8
-            exact absurd h9 (hdom z' hz')
-      · obtain ⟨z, hz, h9⟩ := h7 w hw h8
-        exact ⟨z, hz, (hUi _ _).2 (Or.inl h9)⟩
-    · refine ⟨fun z hz => ?_, fun w hw h8 => ?_⟩
-      · rw [h4]
-        constructor
-        · rintro ⟨_, w, hw, g, hg, ha, h8⟩
-          have hw' := (h1 w).1 hw
-          obtain ⟨z', hz', h9⟩ := hGP w hw'.2
-          rw [hu w g hg G hG z z' ha hGa h8 h9]
-          exact ⟨w, hM.trans _ hA _ hw'.1, hw'.2, (hUi _ _).2 (Or.inl h9)⟩
-        · rintro ⟨w, hw, h8, h9⟩
-          rcases (hUi _ _).1 h9 with h9 | ⟨rfl, _⟩
-          · exact ⟨hz, w, (h1 w).2 ⟨hRA _ _ h8, h8⟩, G, hG, hGa, h9⟩
-          · exact absurd h8 (hirr _)
-      · obtain ⟨z, hz, h9⟩ := hGP w h8
-        exact ⟨z, hz, (hUi _ _).2 (Or.inl h9)⟩
-
-/-- The collapse of a well-founded relation in M, with its graph. -/
-lemma collapse {R A : ZFSet.{0}} (hR : R ∈ M) (hA : A ∈ M) (wf : WellFounded fun x y => ZFSet.pair x y ∈ R)
-    (hRA : ∀ x y, ZFSet.pair x y ∈ R → x ∈ A) :
-    ∃ c : ZFSet.{0} → ZFSet.{0}, ∃ g ∈ M, (∀ x ∈ A, c x ∈ M) ∧
-      (∀ x ∈ A, ∀ z, z ∈ c x ↔ ∃ w, ZFSet.pair w x ∈ R ∧ z = c w) ∧
-      ∀ p, p ∈ g ↔ ∃ x ∈ A, p = ZFSet.pair x (c x) := by
-  have hu := fun x => att_sub hM hR wf x
-  choose! c hc1 hc2 using val_exists hM hR hA wf hRA
-  have hc3 : ∀ x ∈ M, ∀ y, Val M R x y → y = c x := by
-    rintro x hx y ⟨g, hg, ha, h⟩
-    obtain ⟨g', hg', ha', h'⟩ := hc2 x hx
-    exact hu x g hg g' hg' _ _ ha ha' h h'
-  obtain ⟨g, hg, h1⟩ := graph_mem hM (D.val hM 2 1 0) (v := fun _ => R) (fun _ => hR) hA fun x hx => by
-    have hxM := hM.trans _ hA _ hx
-    refine ⟨c x, hc1 x hxM, fun z _ => ⟨fun h => hc3 x hxM z h, ?_⟩⟩
-    rintro rfl; exact hc2 x hxM
-  replace h1 : ∀ p, p ∈ g ↔ ∃ x ∈ A, ∃ y ∈ M, Val M R x y ∧ p = ZFSet.pair x y := h1
-  refine ⟨c, g, hg, fun x hx => hc1 x (hM.trans _ hA _ hx), ?_, ?_⟩
-  · intro x hx z
-    have hxM := hM.trans _ hA _ hx
-    obtain ⟨g', hg', ha, h2⟩ := hc2 x hxM
-    obtain ⟨h3, h4⟩ := ha x hxM _ (hc1 x hxM) h2
+lemma eq_of_choice {M K : Set V} (hM : InnerZF M) (hK : InnerZF K) (hKM : K ⊆ M)
+    (hO : ∀ x ∈ M, (∀ y ∈ x, IsOrd y) → x ∈ K) (hC : Choice M) : K = M := by
+  refine Set.Subset.antisymm hKM fun x hx => ?_
+  obtain ⟨t, ht, hxt, tt⟩ := tc hM x hx
+  obtain ⟨k, hk, ⟨κ, rfl⟩, f, hf, f1, f2, f3⟩ := hC t ht
+  have hkK : κ.toZFSet ∈ K := hO _ hk fun y hy => by
+    obtain ⟨a, _, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
+    exact ⟨a, rfl⟩
+  obtain ⟨G, hG, HG⟩ := godel hK κ hkK
+  choose! π hπ using f2
+  have hπu : ∀ ξ ∈ κ.toZFSet, ∀ y, pair y ξ ∈ f → y = π ξ := fun ξ hξ y hy =>
+    (f3 _ _ _ _ hy (hπ ξ hξ).2).2 rfl
+  obtain ⟨S, hS, HS⟩ := sepD hM
+    (P := fun v => ∃ p ∈ M, ∃ a ∈ M, ∃ b ∈ M, ∃ y ∈ M, ∃ z ∈ M,
+      pair p (v 0) ∈ v 1 ∧ p = pair a b ∧ pair y a ∈ v 2 ∧ pair z b ∈ v 2 ∧ y ∈ z)
+    (Df.ex (Df.ex (Df.ex (Df.ex (Df.ex ((Df.pm hM 4 5 6).and ((Df.pr hM 4 3 2).and
+      ((Df.pm hM 1 3 7).and ((Df.pm hM 0 2 7).and (Df.mem 1 0))))))))))
+    (hKM hG) hf hf hf (UU_mem hM (hKM hG))
+  have HS1 : ∀ s ∈ S, ∃ a < κ, ∃ b < κ, s = (κ * a + b).toZFSet ∧
+      π a.toZFSet ∈ π b.toZFSet := by
+    intro s hs
+    obtain ⟨_, p, _, a', _, b', _, y, _, z, _, h1, rfl, h2, h3, h4⟩ := (HS s).1 hs
+    obtain ⟨a, ha, b, hb, e, e'⟩ := (HG _ _).1 h1
+    obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+    refine ⟨a, ha, b, hb, e', ?_⟩
+    rw [← hπu _ (Ordinal.toZFSet_mem_toZFSet_iff.2 ha) _ h2,
+      ← hπu _ (Ordinal.toZFSet_mem_toZFSet_iff.2 hb) _ h3]
+    exact h4
+  have HS2 : ∀ a < κ, ∀ b < κ, π a.toZFSet ∈ π b.toZFSet → (κ * a + b).toZFSet ∈ S := by
+    intro a ha b hb hab
+    have h1 := (HG _ _).2 ⟨a, ha, b, hb, rfl, rfl⟩
+    have h2 := (hπ _ (Ordinal.toZFSet_mem_toZFSet_iff.2 ha)).2
+    have h3 := (hπ _ (Ordinal.toZFSet_mem_toZFSet_iff.2 hb)).2
+    exact (HS _).2 ⟨(pr_UU h1).2, _, (of_pr hM (hKM hG) h1).1, _, (of_pr hM hf h2).2,
+      _, (of_pr hM hf h3).2, _, (of_pr hM hf h2).1, _, (of_pr hM hf h3).1, h1, rfl, h2, h3, hab⟩
+  have hSK : S ∈ K := hO S hS fun s hs => by
+    obtain ⟨a, _, b, _, e, _⟩ := HS1 s hs
+    exact ⟨_, e⟩
+  obtain ⟨E, hE, HE⟩ := sepD hK (P := fun v => ∃ s ∈ K, s ∈ v 1 ∧ pair (v 0) s ∈ v 2)
+    (Df.ex ((Df.mem 0 2).and (Df.pm hK 1 0 3))) hSK hG hG hG (UU_mem hK hG)
+  have HE' : ∀ ξ η, pair ξ η ∈ E ↔ ξ ∈ κ.toZFSet ∧ η ∈ κ.toZFSet ∧ π ξ ∈ π η := by
+    intro ξ η
+    constructor
+    · intro H
+      obtain ⟨_, s, _, hs, h1⟩ := (HE _).1 H
+      obtain ⟨a, ha, b, hb, e, rfl⟩ := (HG _ _).1 h1
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e
+      obtain ⟨c, hc, d, hd, e, h2⟩ := HS1 _ hs
+      obtain ⟨rfl, rfl⟩ := pairing_inj hb hd (Ordinal.toZFSet_injective e)
+      exact ⟨Ordinal.toZFSet_mem_toZFSet_iff.2 ha, Ordinal.toZFSet_mem_toZFSet_iff.2 hb, h2⟩
+    · rintro ⟨h1, h2, h3⟩
+      obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 h1
+      obtain ⟨b, hb, rfl⟩ := Ordinal.mem_toZFSet_iff.1 h2
+      have h4 := (HG _ _).2 ⟨a, ha, b, hb, rfl, rfl⟩
+      exact (HE _).2 ⟨(pr_UU h4).1, _, (of_pr hK hG h4).2, HS2 a ha b hb h3, h4⟩
+  have sur : ∀ z ∈ t, ∃ ξ ∈ κ.toZFSet, z = π ξ := fun z hz => by
+    obtain ⟨ξ, hξ, h1⟩ := f1 z hz
+    exact ⟨ξ, hξ, hπu ξ hξ z h1⟩
+  obtain ⟨F, hF, HF⟩ := collapse hK hkK hE (π := π) (fun e d H => ((HE' e d).1 H).1) (by
+    intro d hd z
     constructor
     · intro hz
-      obtain ⟨w, hw, h5, h6⟩ := (h3 z (hM.trans _ (hc1 x hxM) _ hz)).1 hz
-      exact ⟨w, h5, hc3 w hw z ⟨g', hg', ha, h6⟩⟩
-    · rintro ⟨w, h5, rfl⟩
-      have hw := hM.trans _ hA _ (hRA _ _ h5)
-      obtain ⟨z, hz, h6⟩ := h4 w hw h5
-      rw [← hc3 w hw z ⟨g', hg', ha, h6⟩]
-      exact (h3 z hz).2 ⟨w, hw, h5, h6⟩
-  · intro p
-    rw [h1]
-    refine exists_congr fun x => and_congr_right fun hx => ?_
-    have hxM := hM.trans _ hA _ hx
+      obtain ⟨ξ, hξ, rfl⟩ := sur z (tt _ (hπ d hd).1 _ hz)
+      exact ⟨ξ, (HE' _ _).2 ⟨hξ, hd, hz⟩, rfl⟩
+    · rintro ⟨e, he, rfl⟩
+      exact ((HE' _ _).1 he).2.2)
+  obtain ⟨ξ, hξ, rfl⟩ := sur x hxt
+  exact (of_pr hK hF ((HF ξ _).2 ⟨hξ, rfl⟩)).2
+
+def lift (ρ : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => ρ n + 1
+
+def ren : (ℕ → ℕ) → Fm → Fm
+  | ρ, .mem i j => .mem (ρ i) (ρ j)
+  | ρ, .eq i j => .eq (ρ i) (ρ j)
+  | ρ, .neg p => .neg (ren ρ p)
+  | ρ, .and p q => .and (ren ρ p) (ren ρ q)
+  | ρ, .all p => .all (ren (lift ρ) p)
+
+lemma sat_ren (M : Set V) (p : Fm) : ∀ (ρ : ℕ → ℕ) (v : ℕ → V),
+    Sat M (ren ρ p) v ↔ Sat M p (fun n => v (ρ n)) := by
+  induction p with
+  | mem i j => intro ρ v; rfl
+  | eq i j => intro ρ v; rfl
+  | neg p ih => intro ρ v; exact not_congr (ih ρ v)
+  | and p q ih ih' => intro ρ v; exact and_congr (ih ρ v) (ih' ρ v)
+  | all p ih =>
+    intro ρ v
+    refine forall₂_congr fun x _ => (ih _ _).trans ?_
+    have : (fun n => cons x v (lift ρ n)) = cons x (fun n => v (ρ n)) := by
+      funext n
+      cases n <;> rfl
+    rw [this]
+
+def rr : ℕ → ℕ
+  | 0 => 1
+  | 1 => 2
+  | _ + 2 => 0
+
+lemma tarski {M : Set V} (hM : InnerZF M) : ¬ SatDef M M := by
+  rintro ⟨c, hc, q, a, ha, H⟩
+  have d0 : Df M fun v => Sat M q (cons (v 1) (cons (v 2) fun _ => v 0)) := by
+    refine ⟨ren rr q, fun v _ => (sat_ren M q rr v).trans ?_⟩
+    have : (fun n => v (rr n)) = cons (v 1) (cons (v 2) fun _ => v 0) := by
+      funext n
+      rcases n with _ | _ | n <;> rfl
+    rw [this]
+  have d : Df M fun v => ∃ e ∈ M, ∃ a ∈ M, v 0 = pair e a ∧
+      ¬ Sat M q (cons e (cons (v 0) fun _ => a)) :=
+    Df.ex (Df.ex ((Df.pr hM 2 1 0).and d0.not))
+  obtain ⟨p, hp⟩ := d
+  have hx := pr_mem hM (hc p) ha
+  have h1 := H p _ hx
+  have h2 := hp (fun _ => pair (c p) a) fun _ => hx
+  have h3 : (∃ e ∈ M, ∃ a' ∈ M, pair (c p) a = pair e a' ∧
+      ¬ Sat M q (cons e (cons (pair (c p) a) fun _ => a'))) ↔
+      ¬ Sat M q (cons (c p) (cons (pair (c p) a) fun _ => a)) := by
     constructor
-    · rintro ⟨y, _, h2, rfl⟩; rw [hc3 x hxM y h2]
-    · rintro rfl; exact ⟨_, hc1 x hxM, hc2 x hxM, rfl⟩
+    · rintro ⟨e, _, a', _, e1, h⟩
+      obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 e1
+      exact h
+    · intro h
+      exact ⟨_, hc p, _, ha, rfl, h⟩
+  have h4 := h2.trans h3
+  tauto
 
-omit hM in
-lemma ord_of {x : ZFSet.{0}} (h : ∀ y ∈ x, IsOrd y ∧ y ⊆ x) : IsOrd x := by
-  have h1 : x.IsOrdinal := by
-    refine ⟨fun y hy => (h y hy).2, fun {u z y} hu hz hy => ?_⟩
-    obtain ⟨⟨b, hb⟩, _⟩ := h y hy
-    replace hb : y = o b := hb
-    subst hb
-    obtain ⟨c, hc, rfl⟩ := mem_o.1 hz
-    exact o_sub hc.le hu
-  exact ⟨x.rank, h1.toZFSet_rank_eq.symm⟩
+end OMA_Helpers
 
-/-- A one-to-one function in M from the pairs of members of an ordinal k to ordinals. -/
-lemma pairing {k : Or} (hk : o k ∈ M) : ∃ c : ZFSet.{0} → ZFSet.{0}, ∃ g ∈ M,
-    (∀ b ∈ o k, ∀ d ∈ o k, IsOrd (c (ZFSet.pair b d))) ∧
-    (∀ b ∈ o k, ∀ d ∈ o k, ∀ b' ∈ o k, ∀ d' ∈ o k, c (ZFSet.pair b d) = c (ZFSet.pair b' d') → b = b' ∧ d = d') ∧
-    ∀ p, p ∈ g ↔ ∃ b ∈ o k, ∃ d ∈ o k, p = ZFSet.pair (ZFSet.pair b d) (c (ZFSet.pair b d)) := by
-  obtain ⟨A', hA', h1⟩ := prod_mem hM hk hk
-  obtain ⟨A, hA, h2⟩ := sepD hM (P := fun v => ∃ b ∈ M, ∃ d ∈ M, b ∈ v 1 ∧ d ∈ v 1 ∧ v 0 = ZFSet.pair b d)
-    (D.ex (D.ex ((D.mem 1 3).and ((D.mem 0 3).and (D.pair hM 1 0 2))))) (v := fun _ => o k) (fun _ => hk) hA'
-  replace h2 : ∀ p, p ∈ A ↔ p ∈ A' ∧ ∃ b ∈ M, ∃ d ∈ M, b ∈ o k ∧ d ∈ o k ∧ p = ZFSet.pair b d := h2
-  have hAi : ∀ p, p ∈ A ↔ ∃ b ∈ o k, ∃ d ∈ o k, p = ZFSet.pair b d := by
-    intro p
-    rw [h2]
-    constructor
-    · rintro ⟨_, b, _, d, _, hb, hd, h⟩; exact ⟨b, hb, d, hd, h⟩
-    · rintro ⟨b, hb, d, hd, rfl⟩
-      exact ⟨h1 b hb d hd, b, hM.trans _ hk _ hb, d, hM.trans _ hk _ hd, hb, hd, rfl⟩
-  -- the lexicographic order; variables: q, p
-  obtain ⟨R, hR, h3⟩ := rel_mem hM (P := fun v => ∃ b ∈ M, ∃ d ∈ M, ∃ b' ∈ M, ∃ d' ∈ M, v 1 = ZFSet.pair b d ∧
-      v 0 = ZFSet.pair b' d' ∧ (b ∈ b' ∨ (b = b' ∧ d ∈ d')))
-    (D.ex (D.ex (D.ex (D.ex ((D.pair hM 3 2 5).and ((D.pair hM 1 0 4).and
-      ((D.mem 3 1).or ((D.eq 3 1).and (D.mem 2 0))))))))) (v := fun _ => o k) (fun _ => hk) hA hA
-  replace h3 : ∀ p q, ZFSet.pair p q ∈ R ↔ p ∈ A ∧ q ∈ A ∧ ∃ b ∈ M, ∃ d ∈ M, ∃ b' ∈ M, ∃ d' ∈ M, p = ZFSet.pair b d ∧
-      q = ZFSet.pair b' d' ∧ (b ∈ b' ∨ (b = b' ∧ d ∈ d')) := h3
-  have hRi : ∀ b d b' d', ZFSet.pair (ZFSet.pair b d) (ZFSet.pair b' d') ∈ R ↔ ZFSet.pair b d ∈ A ∧ ZFSet.pair b' d' ∈ A ∧
-      (b ∈ b' ∨ (b = b' ∧ d ∈ d')) := by
-    intro b d b' d'
-    rw [h3]
-    refine and_congr_right fun h4 => and_congr_right fun h5 => ?_
-    constructor
-    · rintro ⟨b1, _, d1, _, b2, _, d2, _, h6, h7, h8⟩
-      obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h6
-      obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h7
-      exact h8
-    · intro h8
-      have e1 := of_pair_mem hM (hM.trans _ hA _ h4)
-      have e2 := of_pair_mem hM (hM.trans _ hA _ h5)
-      exact ⟨b, e1.1, d, e1.2, b', e2.1, d', e2.2, rfl, rfl, h8⟩
-  have wf : WellFounded fun x y => ZFSet.pair x y ∈ R := by
-    let m : ZFSet.{0} → ZFSet.{0} × ZFSet.{0} := fun p => Classical.epsilon fun x => p = ZFSet.pair x.1 x.2
-    have hm : ∀ b d, m (ZFSet.pair b d) = (b, d) := by
-      intro b d
-      have h4 : ZFSet.pair b d = ZFSet.pair (m (ZFSet.pair b d)).1 (m (ZFSet.pair b d)).2 :=
-        Classical.epsilon_spec (p := fun x : ZFSet.{0} × ZFSet.{0} => ZFSet.pair b d = ZFSet.pair x.1 x.2) ⟨(b, d), rfl⟩
-      obtain ⟨h5, h6⟩ := ZFSet.pair_injective h4
-      exact Prod.ext h5.symm h6.symm
-    have hw : WellFounded (Prod.Lex (fun x y : ZFSet.{0} => x ∈ y) (fun x y : ZFSet.{0} => x ∈ y)) :=
-      ZFSet.mem_wf.prod_lex ZFSet.mem_wf
-    refine Subrelation.wf (r := InvImage (Prod.Lex (fun x y : ZFSet.{0} => x ∈ y) (fun x y : ZFSet.{0} => x ∈ y)) m) ?_
-      (InvImage.wf m hw)
-    intro p q h4
-    obtain ⟨_, _, b, _, d, _, b', _, d', _, rfl, rfl, h5⟩ := (h3 _ _).1 h4
-    show Prod.Lex _ _ (m _) (m _)
-    rw [hm, hm]
-    rcases h5 with h5 | ⟨rfl, h5⟩
-    · exact Prod.Lex.left _ _ h5
-    · exact Prod.Lex.right _ h5
-  obtain ⟨c, g, hg, _, hc, hgi⟩ := collapse hM hR hA wf fun x y h => ((h3 _ _).1 h).1
-  have htr : ∀ {p q r}, ZFSet.pair p q ∈ R → ZFSet.pair q r ∈ R → ZFSet.pair p r ∈ R := by
-    intro p q r h4 h5
-    obtain ⟨hp, hq, b, _, d, _, b', _, d', _, rfl, rfl, h6⟩ := (h3 _ _).1 h4
-    obtain ⟨_, hr, _, _, _, _, b2, _, d2, _, _, rfl, _⟩ := (h3 _ _).1 h5
-    have h7 := ((hRi _ _ _ _).1 h5).2.2
-    refine (hRi _ _ _ _).2 ⟨hp, hr, ?_⟩
-    obtain ⟨x2, hx2, y2, hy2, h8⟩ := (hAi _).1 hr
-    obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h8
-    obtain ⟨e, _, rfl⟩ := mem_o.1 hx2
-    obtain ⟨f, _, rfl⟩ := mem_o.1 hy2
-    rcases h6 with h6 | ⟨rfl, h6⟩ <;> rcases h7 with h7 | ⟨rfl, h7⟩
-    · obtain ⟨e', he', rfl⟩ := mem_o.1 h7
-      exact Or.inl (o_sub he'.le h6)
-    · exact Or.inl h6
-    · exact Or.inl h7
-    · obtain ⟨f', hf', rfl⟩ := mem_o.1 h7
-      exact Or.inr ⟨rfl, o_sub hf'.le h6⟩
-  have hord : ∀ p, p ∈ A → IsOrd (c p) := by
-    intro p
-    induction p using wf.induction with
-    | _ p ih =>
-      intro hp
-      refine ord_of fun z hz => ?_
-      obtain ⟨w, hw, rfl⟩ := (hc p hp z).1 hz
-      have hwA := ((h3 _ _).1 hw).1
-      refine ⟨ih w hw hwA, fun u hu => ?_⟩
-      obtain ⟨w', hw', rfl⟩ := (hc w hwA u).1 hu
-      exact (hc p hp _).2 ⟨w', htr hw' hw, rfl⟩
-  refine ⟨c, g, hg, fun b hb d hd => hord _ ((hAi _).2 ⟨b, hb, d, hd, rfl⟩), ?_, fun p => ?_⟩
-  · intro b hb d hd b' hb' d' hd' h4
-    have h5 := (hAi _).2 ⟨b, hb, d, hd, rfl⟩
-    have h6 := (hAi _).2 ⟨b', hb', d', hd', rfl⟩
-    have hlt : ∀ p q, q ∈ A → ZFSet.pair p q ∈ R → c p ≠ c q := by
-      intro p q hq h7 h8
-      have h9 := (hc q hq (c p)).2 ⟨p, h7, rfl⟩
-      rw [h8] at h9; exact ZFSet.mem_irrefl _ h9
-    obtain ⟨x, _, rfl⟩ := mem_o.1 hb
-    obtain ⟨y, _, rfl⟩ := mem_o.1 hd
-    obtain ⟨x', _, rfl⟩ := mem_o.1 hb'
-    obtain ⟨y', _, rfl⟩ := mem_o.1 hd'
-    rcases lt_trichotomy x x' with h7 | rfl | h7
-    · exact absurd h4 (hlt _ _ h6 ((hRi _ _ _ _).2 ⟨h5, h6, Or.inl (o_mem.2 h7)⟩))
-    · rcases lt_trichotomy y y' with h8 | rfl | h8
-      · exact absurd h4 (hlt _ _ h6 ((hRi _ _ _ _).2 ⟨h5, h6, Or.inr ⟨rfl, o_mem.2 h8⟩⟩))
-      · exact ⟨rfl, rfl⟩
-      · exact absurd h4.symm (hlt _ _ h5 ((hRi _ _ _ _).2 ⟨h6, h5, Or.inr ⟨rfl, o_mem.2 h8⟩⟩))
-    · exact absurd h4.symm (hlt _ _ h5 ((hRi _ _ _ _).2 ⟨h6, h5, Or.inl (o_mem.2 h7)⟩))
-  · rw [hgi]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      obtain ⟨b, hb, d, hd, rfl⟩ := (hAi _).1 hx
-      exact ⟨b, hb, d, hd, rfl⟩
-    · rintro ⟨b, hb, d, hd, rfl⟩
-      exact ⟨_, (hAi _).2 ⟨b, hb, d, hd, rfl⟩, rfl⟩
-
-/-- Under choice each set is determined by a set of ordinals. -/
-theorem all_mem {K : Set ZFSet.{0}} (hK : InnerZF K) (hKM : K ⊆ M) (hC : Choice M)
-    (hO : ∀ x ∈ M, (∀ y ∈ x, IsOrd y) → x ∈ K) {x : ZFSet.{0}} (hx : x ∈ M) : x ∈ K := by
-  obtain ⟨w, hw, h1⟩ := (hier hM _ (o_succ hM (rank_mem hM x hx))).1
-  have hxw : x ∈ w := (h1 x).2 ⟨hx, lt_add_one _⟩
-  have hwt : ∀ y ∈ w, ∀ z ∈ y, z ∈ w := fun y hy z hz =>
-    (h1 z).2 ⟨hM.trans _ (hM.trans _ hw _ hy) _ hz, (ZFSet.rank_lt_of_mem hz).trans ((h1 y).1 hy).2⟩
-  obtain ⟨k', hk', ⟨k, hkk⟩, h, hh, h2, h3, h4⟩ := hC w hw
-  replace hkk : k' = o k := hkk
-  subst hkk
-  have hkK : o k ∈ K := hO _ hk' fun y hy => by
-    obtain ⟨a, _, rfl⟩ := mem_o.1 hy; exact ⟨a, rfl⟩
-  obtain ⟨c, g, hg, hc1, hc2, hc3⟩ := pairing hK hkK
-  have hgM := hKM hg
-  -- the set of ordinals that codes the membership relation of w; variables: s, g, h, w, k
-  have hD : D M fun v => ∃ p ∈ M, ∃ b ∈ M, ∃ d ∈ M, ∃ u ∈ M, ∃ y ∈ M, ZFSet.pair p (v 0) ∈ v 1 ∧ p = ZFSet.pair b d ∧
-      ZFSet.pair u b ∈ v 2 ∧ ZFSet.pair y d ∈ v 2 ∧ u ∈ y ∧ u ∈ v 3 ∧ y ∈ v 3 :=
-    D.ex (D.ex (D.ex (D.ex (D.ex ((D.pm hM 4 5 6).and ((D.pair hM 3 2 4).and ((D.pm hM 1 3 7).and
-      ((D.pm hM 0 2 7).and ((D.mem 1 0).and ((D.mem 1 8).and (D.mem 0 8)))))))))))
-  obtain ⟨S, hS, h5⟩ := sepD hM hD (v := cons g (cons h fun _ => w)) (cons_mem hgM (cons_mem hh fun _ => hw))
-    (hM.union _ (hM.union _ hgM))
-  replace h5 : ∀ s, s ∈ S ↔ s ∈ ZFSet.sUnion (ZFSet.sUnion g) ∧ ∃ p ∈ M, ∃ b ∈ M, ∃ d ∈ M, ∃ u ∈ M, ∃ y ∈ M,
-      ZFSet.pair p s ∈ g ∧ p = ZFSet.pair b d ∧ ZFSet.pair u b ∈ h ∧ ZFSet.pair y d ∈ h ∧ u ∈ y ∧ u ∈ w ∧ y ∈ w := h5
-  have hgi : ∀ p s, ZFSet.pair p s ∈ g ↔ ∃ b ∈ o k, ∃ d ∈ o k, p = ZFSet.pair b d ∧ s = c (ZFSet.pair b d) := by
-    intro p s
-    rw [hc3]
-    refine exists_congr fun b => and_congr_right fun _ => exists_congr fun d => and_congr_right fun _ => ?_
-    constructor
-    · intro h; exact ZFSet.pair_injective h
-    · rintro ⟨rfl, rfl⟩; rfl
-  have hSK : S ∈ K := hO S hS fun s hs => by
-    obtain ⟨_, p, _, _, _, _, _, _, _, _, _, h6, _⟩ := (h5 s).1 hs
-    obtain ⟨b, hb, d, hd, _, rfl⟩ := (hgi _ _).1 h6
-    exact hc1 b hb d hd
-  -- the relation on k is recovered in K; variables: d, b, S, g
-  obtain ⟨R, hR, h6⟩ := rel_mem hK (P := fun v => ∃ p ∈ K, ∃ s ∈ K, p = ZFSet.pair (v 1) (v 0) ∧ s ∈ v 2 ∧ ZFSet.pair p s ∈ v 3)
-    (D.ex (D.ex ((D.pair hK 3 2 1).and ((D.mem 0 4).and (D.pm hK 1 0 5))))) (v := cons S fun _ => g)
-    (cons_mem hSK fun _ => hg) hkK hkK
-  replace h6 : ∀ b d, ZFSet.pair b d ∈ R ↔ b ∈ o k ∧ d ∈ o k ∧ ∃ p ∈ K, ∃ s ∈ K, p = ZFSet.pair b d ∧ s ∈ S ∧
-      ZFSet.pair p s ∈ g := h6
-  have h7 : ∀ b d, ZFSet.pair b d ∈ R ↔ b ∈ o k ∧ d ∈ o k ∧ ∃ u y, ZFSet.pair u b ∈ h ∧ ZFSet.pair y d ∈ h ∧ u ∈ y ∧
-      u ∈ w ∧ y ∈ w := by
-    intro b d
-    rw [h6]
-    refine and_congr_right fun hb => and_congr_right fun hd => ?_
-    constructor
-    · rintro ⟨p, _, s, _, rfl, h8, h9⟩
-      obtain ⟨_, p', _, b', _, d', _, u, _, y, _, h10, rfl, h11, h12, h13, h14, h15⟩ := (h5 s).1 h8
-      obtain ⟨b1, hb1, d1, hd1, h16, h17⟩ := (hgi _ _).1 h10
-      obtain ⟨b2, hb2, d2, hd2, h18, h19⟩ := (hgi _ _).1 h9
-      obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h16
-      obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h18
-      obtain ⟨rfl, rfl⟩ := hc2 _ hb1 _ hd1 _ hb2 _ hd2 (h17.symm.trans h19)
-      exact ⟨u, y, h11, h12, h13, h14, h15⟩
-    · rintro ⟨u, y, h8, h9, h10, h11, h12⟩
-      have h13 : ZFSet.pair (ZFSet.pair b d) (c (ZFSet.pair b d)) ∈ g := (hgi _ _).2 ⟨b, hb, d, hd, rfl, rfl⟩
-      have e1 := of_pair_mem hK (hK.trans _ hg _ h13)
-      have e2 := of_pair_mem hM (hM.trans _ hh _ h8)
-      have e3 := of_pair_mem hM (hM.trans _ hh _ h9)
-      refine ⟨_, e1.1, _, e1.2, rfl, (h5 _).2 ⟨?_, _, hKM e1.1, b, e2.2, d, e3.2, u, e2.1, y, e3.1, h13, rfl, h8, h9, h10, h11,
-        h12⟩, h13⟩
-      refine ZFSet.mem_sUnion.2 ⟨{ZFSet.pair b d, c (ZFSet.pair b d)}, ZFSet.mem_sUnion.2 ⟨_, h13, ?_⟩, ?_⟩
-      · rw [ZFSet.pair]; simp
-      · simp
-  have wf : WellFounded fun x y => ZFSet.pair x y ∈ R := by
-    let m : ZFSet.{0} → ZFSet.{0} := fun b => Classical.epsilon fun u => ZFSet.pair u b ∈ h
-    have hm : ∀ u b, ZFSet.pair u b ∈ h → m b = u := by
-      intro u b h8
-      have h9 : ZFSet.pair (m b) b ∈ h := Classical.epsilon_spec (p := fun u => ZFSet.pair u b ∈ h) ⟨u, h8⟩
-      exact (h4 _ _ _ _ h9 h8).2 rfl
-    refine Subrelation.wf (r := InvImage (fun x y : ZFSet.{0} => x ∈ y) m) ?_ (InvImage.wf m ZFSet.mem_wf)
-    intro b d h8
-    obtain ⟨_, _, u, y, h9, h10, h11, _⟩ := (h7 _ _).1 h8
-    show m b ∈ m d
-    rw [hm u b h9, hm y d h10]; exact h11
-  obtain ⟨e, _, _, he1, he2, _⟩ := collapse hK hR hkK wf fun b d h8 => ((h7 _ _).1 h8).1
-  have key : ∀ y, y ∈ w → ∀ d ∈ o k, ZFSet.pair y d ∈ h → e d = y := by
-    intro y
-    induction y using ZFSet.inductionOn with
-    | _ y ih =>
-      intro hy d hd h8
-      ext z
-      rw [he2 d hd]
-      constructor
-      · rintro ⟨b, h9, rfl⟩
-        obtain ⟨hb, _, u, y', h10, h11, h12, h13, _⟩ := (h7 _ _).1 h9
-        obtain rfl : y' = y := (h4 _ _ _ _ h11 h8).2 rfl
-        rw [ih u h12 h13 b hb h10]; exact h12
-      · intro hz
-        have hzw := hwt y hy z hz
-        obtain ⟨b, hb, h9⟩ := h2 z hzw
-        exact ⟨b, (h7 _ _).2 ⟨hb, hd, z, y, h9, h8, hz, hzw, hy⟩, (ih z hz hzw b hb h9).symm⟩
-  obtain ⟨d, hd, h8⟩ := h2 x hxw
-  rw [← key x hxw d hd h8]
-  exact he1 d hd
-
-/-- Undefinability of truth. -/
-theorem tarski : ¬ SatDef M M := by
-  rintro ⟨c, hc, q, a, ha, h⟩
-  -- the formula which says that x is a pair (n, a) such that the formula coded by n does not hold at x
-  have hq : D M fun v => Sat M q v := ⟨q, fun _ _ => Iff.rfl⟩
-  obtain ⟨d, hd⟩ : D M fun v => ∃ n ∈ M, ∃ b ∈ M, v 0 = ZFSet.pair n b ∧ ¬ Sat M q (cons n (cons (v 0) fun _ => b)) := by
-    have hS : D M fun v => Sat M q (cons (v 1) (cons (v 2) fun _ => v 0)) := by
-      refine (hq.ren fun n => match n with | 0 => 1 | 1 => 2 | n + 2 => 0).congr fun w _ => ?_
-      have : (fun n => w (match n with | 0 => 1 | 1 => 2 | n + 2 => 0)) = cons (w 1) (cons (w 2) fun _ => w 0) := by
-        funext n; rcases n with _ | _ | n <;> rfl
-      rw [this]
-    exact D.ex (D.ex ((D.pair hM 1 0 2).and hS.neg))
-  have hx := pair_mem hM (hc d) ha
-  have h1 := h d _ hx
-  rw [hd _ fun _ => hx] at h1
-  have h2 : (∃ n ∈ M, ∃ b ∈ M, ZFSet.pair (c d) a = ZFSet.pair n b ∧
-      ¬ Sat M q (cons n (cons (ZFSet.pair (c d) a) fun _ => b))) ↔
-      ¬ Sat M q (cons (c d) (cons (ZFSet.pair (c d) a) fun _ => a)) := by
-    constructor
-    · rintro ⟨n, _, b, _, h2, h3⟩
-      obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective h2
-      exact h3
-    · intro h3; exact ⟨_, hc d, a, ha, rfl, h3⟩
-  exact iff_not_self (h1.trans h2)
-
-end Tools
-
-theorem main :
-    ∀ M K : Set ZFSet.{0}, InnerZF M → InnerZF K → K ⊆ M →
-      (SatDef M K → K ≠ M) ∧
-      ((∀ x ∈ M, (∀ y ∈ x, IsOrd y) → x ∈ K) →
-        (Choice M → K = M) ∧ (SatDef M K → ¬ Choice M)) := by
-  intro M K hM hK hKM
-  have h1 : SatDef M K → K ≠ M := by
-    rintro h rfl; exact tarski hM h
-  refine ⟨h1, fun hO => ?_⟩
-  have h2 : Choice M → K = M := fun hC => subset_antisymm hKM fun x hx => all_mem hM hK hKM hC hO hx
-  exact ⟨h2, fun h hC => h1 h (h2 hC)⟩
-
-end OMA.P_mo_468417
-
+open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_468417.main := by
-  exact OMA.P_mo_468417.main
+  intro M K hM hK hKM
+  have h1 : OMA.S_mo_468417.SatDef M K → K ≠ M := by
+    rintro h rfl
+    exact tarski hM h
+  exact ⟨h1, fun hO => ⟨eq_of_choice hM hK hKM hO, fun h hC =>
+    h1 h (eq_of_choice hM hK hKM hO hC)⟩⟩

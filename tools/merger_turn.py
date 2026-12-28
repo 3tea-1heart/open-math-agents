@@ -522,10 +522,50 @@ def failures(directory, name):
         return 0, 0
 
 
+# REST no-verdict back-off (switch .github/merger-rest-backoff, first line "on <cap minutes 30-720>"; no file or anything
+# else: off, and the wait is MERGER_REST_WAIT (600 s) after every REST no-verdict, as before). 27 Dec: a row holding a
+# writer turn came back every 10 minutes for hours (backoff_ready returns at the turn, below, so the .fails doubling is
+# never reached for it). While on, the n-th REST no-verdict in a row waits MERGER_REST_WAIT * 2^(n-1), at most the cap.
+# n is counted here, not by the merger: note_review_failure (merger_loop.sh) rewrites the empty mark
+# .restwait/<row> at each REST no-verdict, and the sidecar .restwait/.<row>.count holds "<n> <mark mtime ns>"; a mark
+# whose mtime differs from the one counted is one more. The wait is never shorter than MERGER_REST_WAIT. (A row waits out its mark before it is queued again, and this runs before it
+# is, so no rewrite is missed.) The mark and its count go when the row settles (prune_failures); other failures (.fails)
+# leave them. Nothing is decided here and no turn changes: only how long the row waits before it is queued again.
+def rest_backoff_cap(root):
+    try:
+        lines = (root / "base/.github/merger-rest-backoff").read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return None
+    fields = lines[0].split() if lines else []
+    if len(fields) == 2 and fields[0] == "on" and re.fullmatch(r"[1-9][0-9]{1,2}", fields[1]) and 30 <= int(fields[1]) <= 720:
+        return int(fields[1]) * 60
+    return None
+
+
+def rest_count(directory, name, mark_ns):
+    side = directory / ".restwait" / ("." + name + ".count")
+    try:
+        count, seen = (int(value) for value in side.read_text(encoding="utf-8").split())
+    except (OSError, ValueError):
+        count, seen = 0, None
+    if seen != mark_ns:
+        count = max(count, 0) + 1
+        try:
+            replace_text(side, f"{count} {mark_ns}\n")
+        except OSError:
+            pass
+    return max(count, 1)
+
+
 def backoff_ready(root, directory, name, row, now):
     # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
     try:
-        if now - (directory / ".restwait" / name).stat().st_mtime < _env_int("MERGER_REST_WAIT", 600, 60, 86400):
+        mark = (directory / ".restwait" / name).stat()
+        wait = _env_int("MERGER_REST_WAIT", 600, 60, 86400)
+        cap = rest_backoff_cap(root)
+        if cap is not None:   # (the switch above)
+            wait = max(wait, min(wait * 2 ** (min(rest_count(directory, name, mark.st_mtime_ns), 17) - 1), cap))
+        if now - mark.st_mtime < wait:
             return False
     except FileNotFoundError:
         pass
@@ -550,6 +590,11 @@ def prune_failures(directory):
             for item in wait.iterdir():
                 if not item.name.startswith(".") and not (directory / item.name).exists():
                     item.unlink(missing_ok=True)
+    restwait = directory / ".restwait"
+    if restwait.is_dir():   # the REST back-off's counts, once their mark is gone (after the marks above, in the same sweep)
+        for item in restwait.glob(".*.count"):
+            if not (restwait / item.name[1:-6]).exists():
+                item.unlink(missing_ok=True)
     folder = directory / ".fails"
     if not folder.is_dir():
         return

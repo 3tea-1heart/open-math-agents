@@ -1,5 +1,7 @@
 import OMAReductions.R_opg_acyclic_edge_coloring_R2_H2_R1
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/388108 by @rterzini
+
 namespace OMA_opg_acyclic_edge_coloring_R2_H2_R1_H1
 
 open SimpleGraph Finset
@@ -15,13 +17,7 @@ private lemma exists_perm_image_union_card_le {α : Type*} [Fintype α] [Decidab
     have h1 : Fintype.card {x : α // x ∈ X} = Fintype.card {y : α // y ∈ Y'} := by
       rw [Fintype.card_coe, Fintype.card_coe, hY'card]
     have h2 : Fintype.card {x : α // x ∉ X} = Fintype.card {y : α // y ∉ Y'} := by
-      have hc1 : Fintype.card {x : α // x ∉ X} = Fintype.card (Xᶜ : Finset α) := by
-        refine Fintype.card_congr ?_
-        exact Equiv.subtypeEquivRight (fun x => by simp)
-      have hc2 : Fintype.card {y : α // y ∉ Y'} = Fintype.card (Y'ᶜ : Finset α) := by
-        refine Fintype.card_congr ?_
-        exact Equiv.subtypeEquivRight (fun y => by simp)
-      rw [hc1, hc2, Fintype.card_coe, Fintype.card_coe, card_compl, card_compl, hY'card]
+      simp only [Fintype.card_subtype_compl, Fintype.card_coe, hY'card]
     let e1 : {x : α // x ∈ X} ≃ {y : α // y ∈ Y'} := Fintype.equivOfCardEq h1
     let e2 : {x : α // x ∉ X} ≃ {y : α // y ∉ Y'} := Fintype.equivOfCardEq h2
     let eX : {x : α // x ∈ X} ⊕ {x : α // x ∉ X} ≃ α := Equiv.sumCompl (fun x => x ∈ X)
@@ -113,31 +109,12 @@ theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H2_R1.H1 := by
     let Nb := (G.neighborFinset b).filter (fun w => s(b, w) ∈ S.erase s(a, b))
     let Au := Na.image (fun w => c s(a, w))
     let Av := Nb.image (fun w => c s(b, w))
-    have hAu_card : Au.card ≤ G.maxDegree := by
-      have hsub : Na ⊆ (G.neighborFinset a).erase b := by
-        intro w hw
-        obtain ⟨hwN, hwS⟩ := mem_filter.mp hw
-        refine mem_erase.mpr ⟨?_, hwN⟩
-        rintro rfl
-        exact (mem_erase.mp hwS).1 rfl
-      calc Au.card ≤ Na.card := card_image_le
-        _ ≤ ((G.neighborFinset a).erase b).card := card_le_card hsub
-        _ ≤ (G.neighborFinset a).card := card_erase_le
-        _ = G.degree a := G.card_neighborFinset_eq_degree a
-        _ ≤ G.maxDegree := G.degree_le_maxDegree a
-    have hAv_card : Av.card ≤ G.maxDegree := by
-      have hsub : Nb ⊆ (G.neighborFinset b).erase a := by
-        intro w hw
-        obtain ⟨hwN, hwS⟩ := mem_filter.mp hw
-        refine mem_erase.mpr ⟨?_, hwN⟩
-        rintro rfl
-        rw [Sym2.eq_swap] at hwS
-        exact (mem_erase.mp hwS).1 rfl
-      calc Av.card ≤ Nb.card := card_image_le
-        _ ≤ ((G.neighborFinset b).erase a).card := card_le_card hsub
-        _ ≤ (G.neighborFinset b).card := card_erase_le
-        _ = G.degree b := G.card_neighborFinset_eq_degree b
-        _ ≤ G.maxDegree := G.degree_le_maxDegree b
+    have bound (x : V) (N : Finset V) (hN : N ⊆ G.neighborFinset x) :
+        (N.image (fun w => c s(x, w))).card ≤ G.maxDegree := by
+      exact ((card_image_le).trans (card_le_card hN)).trans
+        ((G.card_neighborFinset_eq_degree x).le.trans (G.degree_le_maxDegree x))
+    have hAu_card : Au.card ≤ G.maxDegree := bound a Na (filter_subset _ _)
+    have hAv_card : Av.card ≤ G.maxDegree := bound b Nb (filter_subset _ _)
     obtain ⟨σ, hσ_card⟩ := exists_perm_image_union_card_le Au Av
     let c' : Sym2 V → Fin (G.maxDegree + 2) :=
       fun t => if ∃ x ∈ t, H.Reachable a x then σ (c t) else c t

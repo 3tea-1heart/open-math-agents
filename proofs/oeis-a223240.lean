@@ -1,88 +1,41 @@
 import OMAStatements.S_oeis_a223240
-import Mathlib
-
--- Idea: an n X 1 array is a walk of length n-1 in the 3-loop graph (only vertical neighbours exist).
--- Walk counts depend only on whether the start is node 0 (degree 6) or not (degree 2, adjacent to 0 and
--- to its partner): α' = 6β, β' = α + β, a(n+1) = α(n) + 6β(n). The characteristic polynomial
--- t^2 - t - 6 = (t - 3)(t + 2) gives the recurrence, the g.f. and the closed form.
 
 namespace OMAA223240Helpers
-
-open OMA.S_oeis_a223240
-
-instance : DecidableRel edge := fun u v => by unfold edge; infer_instance
-
+open OMA.S_oeis_a223240 Finset
 abbrev R := Fin 1 → Fin 7
 
-/-- Rows are unconstrained. -/
-abbrev ok (_r : R) : Prop := True
+instance : DecidableRel edge := fun u v => by unfold edge; infer_instance
+abbrev Edge (u v : R) := edge (u 0) (v 0)
+abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
-/-- Consecutive rows (vertical neighbours) are joined by an edge. -/
-abbrev compat (r s : R) : Prop := edge (r 0) (s 0)
+-- Count walks with a weight at the first column.
+def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
-  (∀ i, ok (x i)) ∧ ∀ i : Fin n, compat (x i.castSucc) (x i.succ)
+def push (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
-    Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
-  simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    Fin.succ_zero_eq_one, ← Fin.succ_castSucc]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    refine ⟨h1, ?_, h2, h4⟩
-    simpa using h3
-  · rintro ⟨h1, h3, h2, h4⟩
-    refine ⟨⟨h1, h2⟩, ?_, h4⟩
-    simpa using h3
-
-def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = s then 1 else 0
-
-theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
-  unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
-    intro r
-    simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
-    by_cases hr : r = s
-    · subst hr; simp
-    · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
-  simp
-
-theorem F_succ (n : ℕ) (s : R) :
-    F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  unfold F
-  rw [← (Fin.consEquiv fun _ : Fin (n + 2) => R).sum_comp, Fintype.sum_prod_type]
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, walk_cons, Fin.cons_zero]
-  rw [Finset.sum_eq_single s, ← Finset.sum_fiberwise Finset.univ fun y : Fin (n + 1) → R => y 0]
-  · refine Finset.sum_congr rfl fun t _ => ?_
-    rw [Finset.sum_filter]
-    split_ifs with h
-    · refine Finset.sum_congr rfl fun y _ => ?_
-      by_cases hy : y 0 = t
-      · rw [if_pos hy, hy]
-        exact if_congr ⟨fun h' => ⟨h'.1.2.2, rfl⟩, fun h' => ⟨⟨h.1, h.2, h'.1⟩, rfl⟩⟩ rfl rfl
-      · simp [hy]
-    · refine Finset.sum_eq_zero fun y _ => ?_
-      by_cases hy : y 0 = t
-      · rw [if_pos hy]
-        exact if_neg fun h' => h ⟨h'.1.1, hy ▸ h'.1.2.1⟩
-      · simp [hy]
-  · intro r _ hr
-    exact Finset.sum_eq_zero fun y _ => if_neg fun h => hr h.2
-  · simp
+lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) := by
+  unfold count
+  rw [← (Fin.consEquiv (fun _ : Fin (n+2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+  refine sum_congr rfl (fun x _ => ?_)
+  unfold push
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e, iff_true_intro h, and_true, if_true]
+  · simp only [e, h, and_false, if_false, sum_const_zero]
 
 theorem edge_symm : ∀ u v : Fin 7, edge u v → edge v u := by decide
 
 theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x := by
   constructor
-  · intro h
-    refine ⟨fun _ => trivial, fun i => ?_⟩
+  · intro h i
     have := h (i.castSucc, 0) (i.succ, 0)
       (Or.inr ⟨rfl, Or.inr (by simp only [Fin.val_castSucc, Fin.val_succ])⟩)
     exact this
-  · rintro ⟨-, hc⟩ p q hpq
+  · rintro hc p q hpq
     have hp2 : p.2 = 0 := Subsingleton.elim _ _
     have hq2 : q.2 = 0 := Subsingleton.elim _ _
     rcases hpq with ⟨-, h | h⟩ | ⟨-, h | h⟩
@@ -92,111 +45,54 @@ theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x := by
       have e1 : (⟨q.1, hlt⟩ : Fin n).castSucc = q.1 := Fin.ext rfl
       have e2 : (⟨q.1, hlt⟩ : Fin n).succ = p.1 := Fin.ext (by simp; omega)
       have := hc ⟨q.1, hlt⟩
-      simp only [compat, e1, e2] at this
+      simp only [Edge, e1, e2] at this
       rw [hp2, hq2]
       exact edge_symm _ _ this
     · have hlt : (p.1 : ℕ) < n := by have := q.1.isLt; omega
       have e1 : (⟨p.1, hlt⟩ : Fin n).castSucc = p.1 := Fin.ext rfl
       have e2 : (⟨p.1, hlt⟩ : Fin n).succ = q.1 := Fin.ext (by simp; omega)
       have := hc ⟨p.1, hlt⟩
-      simp only [compat, e1, e2] at this
+      simp only [Edge, e1, e2] at this
       rw [hp2, hq2]
       exact this
 
-/-- Walk counts from node 0 (α) and from any other node (β). -/
-def α : ℕ → ℕ
-  | 0 => 1
-  | n + 1 => 6 * β n
-where
-  β : ℕ → ℕ
-  | 0 => 1
-  | n + 1 => α n + β n
+lemma start (n : ℕ) : a (n+1) = count n (fun _ => 1) := by
+  have e : {x : Fin (n+1) → R // Good x} ≃ {x : Fin (n+1) → R // Walk x} :=
+    (Equiv.refl _).subtypeEquiv (good_iff n)
+  unfold a count
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp
 
-abbrev Z (t : R) : Prop := t 0 = 0
+-- Weights after successively prepending columns.
+def tab : ℕ → R → ℕ
+  | 0 => fun _ => 1
+  | i+1 => push (tab i)
 
-def V (n : ℕ) (s : R) : ℕ := if Z s then α n else α.β n
+lemma tally (i n : ℕ) : a (n+1+i) = count n (tab i) := by
+  induction i generalizing n with
+  | zero => exact start n
+  | succ i ih =>
+    rw [show n+1+i.succ = n+1+1+i by omega, ih, count_succ, tab]
 
-theorem cA : ∀ s : R, (Finset.univ.filter (fun t : R => (ok s ∧ compat s t) ∧ Z t)).card =
-    if Z s then 0 else 1 := by decide
+lemma small (i : ℕ) : a (1+i) = ∑ r, tab i r := by
+  have h := tally i 0
 
-theorem cB : ∀ s : R, (Finset.univ.filter (fun t : R => (ok s ∧ compat s t) ∧ ¬ Z t)).card =
-    if Z s then 6 else 1 := by decide
+  rw [h, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply]
+  rfl
 
-theorem tA : (Finset.univ.filter (fun t : R => True ∧ Z t)).card = 1 := by decide
-theorem tB : (Finset.univ.filter (fun t : R => True ∧ ¬ Z t)).card = 6 := by decide
+lemma rel : ∀ r : R, tab 2 r = tab 1 r + 6 * tab 0 r := by decide +kernel
 
-theorem split_V (n : ℕ) (P : Prop) [Decidable P] (t : R) :
-    (if P then V n t else 0) = (if P ∧ Z t then α n else 0) + (if P ∧ ¬ Z t then α.β n else 0) := by
-  unfold V
-  by_cases h1 : P
-  · rw [if_pos h1]
-    by_cases h2 : Z t
-    · rw [if_pos h2, if_pos (show P ∧ Z t from ⟨h1, h2⟩),
-        if_neg (show ¬(P ∧ ¬ Z t) from fun h => h.2 h2)]
-      ring
-    · rw [if_neg h2, if_neg (show ¬(P ∧ Z t) from fun h => h2 h.2),
-        if_pos (show P ∧ ¬ Z t from ⟨h1, h2⟩)]
-      ring
-  · rw [if_neg h1, if_neg (show ¬(P ∧ Z t) from fun h => h1 h.1),
-      if_neg (show ¬(P ∧ ¬ Z t) from fun h => h1 h.1)]
+lemma a_rec (n : ℕ) : a (n+3) = a (n+2) + 6 * a (n+1) := by
+  rw [tally 2 n, tally 1 n, tally 0 n]
+  simp only [count, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl (fun x _ => ?_)
+  split_ifs
+  · exact rel _
+  · simp
 
-theorem sum_V (n : ℕ) (P : R → Prop) [DecidablePred P] :
-    (∑ t : R, if P t then V n t else 0) =
-      (Finset.univ.filter (fun t => P t ∧ Z t)).card * α n +
-      (Finset.univ.filter (fun t => P t ∧ ¬ Z t)).card * α.β n := by
-  rw [Finset.sum_congr rfl (fun t _ => split_V n (P t) t), Finset.sum_add_distrib,
-    Finset.sum_ite, Finset.sum_ite]
-  simp only [Finset.sum_const, Finset.sum_const_zero, smul_eq_mul, add_zero, mul_zero]
-
-theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
-  induction n with
-  | zero =>
-    intro s
-    rw [F_zero]
-    unfold V
-    simp only [ok, if_true]
-    split_ifs <;> rfl
-  | succ n ih =>
-    intro s
-    rw [F_succ]
-    simp only [ih]
-    rw [sum_V n (fun t => ok s ∧ compat s t), cA s, cB s]
-    unfold V
-    split_ifs <;> simp [α, α.β]
-
-theorem a_succ (n : ℕ) : a (n + 1) = α n + 6 * α.β n := by
-  unfold a
-  rw [Nat.card_congr (Equiv.subtypeEquivRight (good_iff n)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter]
-  have h1 : (∑ x : Fin (n + 1) → R, if Walk x then 1 else 0) = ∑ s : R, if True then F n s else 0 := by
-    unfold F
-    simp only [if_true]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    have hh : ∀ s : R, (if Walk y ∧ y 0 = s then 1 else 0) = if y 0 = s then (if Walk y then 1 else 0) else 0 := by
-      intro s
-      by_cases h : y 0 = s
-      · rw [if_pos h]; exact if_congr ⟨fun hh => hh.1, fun hh => ⟨hh, h⟩⟩ rfl rfl
-      · rw [if_neg h, if_neg (show ¬(Walk y ∧ y 0 = s) from fun hh => h hh.2)]
-    rw [Finset.sum_congr rfl (fun s _ => hh s), Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
-  rw [h1]
-  simp only [F_eq]
-  rw [sum_V n (fun _ => True), tA, tB]
-  ring
-
-theorem α_rec (n : ℕ) : α (n + 2) = α (n + 1) + 6 * α n := by
-  simp only [α, α.β]; ring
-
-theorem β_rec (n : ℕ) : α.β (n + 2) = α.β (n + 1) + 6 * α.β n := by
-  simp only [α, α.β]; ring
-
-theorem a_rec (n : ℕ) : a (n + 3) = a (n + 2) + 6 * a (n + 1) := by
-  rw [a_succ, a_succ, a_succ, α_rec, β_rec]
-  ring
-
-theorem a_one : a 1 = 7 := by rw [a_succ]; simp [α, α.β]
-theorem a_two : a 2 = 18 := by rw [a_succ]; simp [α, α.β]
+lemma a_one : a 1 = 7 := (small 0).trans (by decide +kernel)
+lemma a_two : a 2 = 18 := (small 1).trans (by decide +kernel)
 
 theorem closed (k : ℕ) : (a (k + 1) : ℚ) = (64 * 3 ^ (k + 1) - 9 * (-2) ^ (k + 1)) / 30 ∧
     (a (k + 2) : ℚ) = (64 * 3 ^ (k + 2) - 9 * (-2) ^ (k + 2)) / 30 := by
@@ -213,32 +109,17 @@ end OMAA223240Helpers
 
 open OMA.S_oeis_a223240 OMAA223240Helpers
 
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223240.main := by
   refine ⟨fun n hn => ?_, ?_, fun n hn => ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-    rw [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
+  · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact a_rec k
-  · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-    set F' := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-    have e1 : F' * ((1 + 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X)) =
-        F' - PowerSeries.X ^ 1 * F' - PowerSeries.C (6 : ℚ) * (PowerSeries.X ^ 2 * F') := by
-      simp only [map_ofNat]
-      ring
-    have e2 : (PowerSeries.X * (7 + 11 * PowerSeries.X) : PowerSeries ℚ) =
-        PowerSeries.C (7 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (11 : ℚ) * PowerSeries.X ^ 2 := by
-      simp only [map_ofNat]
-      ring
-    rw [e1, e2]
-    ext n
-    simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-      PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
-    by_cases hn : n ≤ 2
-    · interval_cases n <;> norm_num [a_one, a_two]
-    · obtain ⟨j, rfl⟩ : ∃ j, n = j + 3 := ⟨n - 3, by omega⟩
-      have h := a_rec j
-      have q : ((a (j + 3) : ℕ) : ℚ) = ((a (j + 2) + 6 * a (j + 1) : ℕ) : ℚ) := by rw [h]
-      push_cast at q
-      simp
-      linear_combination q
+  · rw [G, eq_mul_inv_iff_mul_eq (by simp)]
+    ext (_|_|_|n) <;>
+      simp [a_one,a_two,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,
+        coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+    have h := a_rec n
+    qify at h
+    linear_combination h
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
     exact (closed k).1

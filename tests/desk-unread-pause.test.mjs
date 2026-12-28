@@ -22,7 +22,7 @@ const STUBS = {
     export const chemProblems = () => L, chemProblem = (id) => L.find((x) => x.id === id) ?? null, chemStatus = () => "open";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => ({ files: new Set(paths.filter((p) => globalThis.__pause.onMain.includes(p))) });`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -50,7 +50,7 @@ const STUBS = {
   "@/content/event.json": `export default { title: "event", get start() { return globalThis.__pause.live ? "2000-01-01T00:00:00Z" : "2999-01-01T00:00:00Z"; }, end: "2999-01-02T00:00:00Z", problems: ["New.one"] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = (id) => id.startsWith("New.one"), isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
   "@/content/impact.json": `export default { groups: [{ items: [{ id: "New.one" }] }] };`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(globalThis.__pause.pending), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(globalThis.__pause.pending), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   "@/lib/submissions": `export const getPrList = async () => ({ at: new Date().toISOString(), prs: [], queue: {} });`,
 };

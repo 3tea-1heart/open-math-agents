@@ -176,6 +176,8 @@ jobs:
           # prefetch_blobs; docs/pr-ledger-put.md "Blob batch"; OMA_PR_LEDGER_BLOB_GROUP PRs a request, default 5): about
           # 3 requests per 10 PRs instead of ~11
           OMA_PR_LEDGER_BLOB_BATCH: '1'
+          # PRs GitHub no longer has (NOT_FOUND + 404): skipped, then recorded gone after 600 s (tools/pr_ledger.py)
+          OMA_PR_LEDGER_GONE: '1'
         run: |
           set -euo pipefail
           command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }
