@@ -17,7 +17,7 @@ def H1 : Prop :=
 def H2 : Prop :=
   ∀ n l j, run n ≠ some ⟨B,l,s3,s1 :: s2 :: (List.replicate j s2 ++ [s1])⟩
 
-theorem main : H1 → H2 → ∀ n : ℕ, run n ≠ none := by
+theorem main : H1 → H2 → type_of% @OMA.S_bb25_4rb4ra.main := by
   intro short long
   let trail := fun r : List Symbol => ∃ j, r = List.replicate j s2 ++ [s1]
   have nilT : ¬ trail [] := by
