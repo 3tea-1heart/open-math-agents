@@ -1,5 +1,6 @@
 import OMAReductions.R_OeisA153330_conjecture4_R1_H1_R1_H1_R1
 
+-- Credit: @benfavre
 -- Credit: @ErwinTxp
 -- Source: OEIS A153330, signs and relative sizes of the parity-count
 -- differences. Reuses my first-hit evaluator from PR #389279, with a
