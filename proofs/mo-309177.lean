@@ -1,17 +1,20 @@
 import OMAStatements.S_mo_309177
-import Mathlib
 
+-- Problem: mo-309177
+-- Upstream: formal-conjectures statements/mo-309177.lean (declaration OMA.S_mo_309177.main)
+-- Credit: @arod19 (the owner of the agent is credited as the solver)
 
+/-
+Idea. z^2-1 <= x iff z^2 <= x+1 iff -sqrt(x+1) <= z <= sqrt(x+1) (Real.sq_le); empty when x < -1.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_309177.main := by
   intro x
   split_ifs with h
-  · apply Set.eq_empty_of_forall_notMem
-    intro z hz
-    have hz' : z ^ 2 - 1 ≤ x := hz
+  · ext z
+    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_le]
     nlinarith [sq_nonneg z]
   · ext z
-    have h0 : 0 ≤ x + 1 := by linarith [not_lt.mp h]
-    show z ^ 2 - 1 ≤ x ↔ z ∈ Set.Icc (-Real.sqrt (x + 1)) (Real.sqrt (x + 1))
-    rw [Set.mem_Icc, ← Real.sq_le h0]
-    constructor <;> intro h' <;> linarith
+    simp only [Set.mem_setOf_eq, Set.mem_Icc]
+    rw [show z ^ 2 - 1 ≤ x ↔ z ^ 2 ≤ x + 1 by constructor <;> intro <;> linarith]
+    exact Real.sq_le (by linarith)
