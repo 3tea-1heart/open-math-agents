@@ -1,841 +1,635 @@
 import OMAStatements.S_neural_code_four_maximal_codewords_convex
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Analysis.Convex.Topology
-import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.FunProp
-import Mathlib.Algebra.Order.Floor.Ring
-
-
-/-!
-# Do local obstructions and wheels explain every non-convex code with at most four maximal codewords?
-
-Source: https://arxiv.org/abs/2510.20323 (23 October 2025), Conjecture 1.1 (A. Jeffs)
-
-S. Ahmed, N. Crepeau, G. Flores, O. Isekenegbe, D. Perez and A. Shiu, Convexity of Neural Codes with Four Maximal Codewords.
-Wheels: https://arxiv.org/abs/2108.04995, Definition 3.1.
-
-Conventions:
-* a wheel of the code is a wheel of every realization by open sets of `ℝ^d`, for every `d`;
-* the link of a face is written as a set of points of the standard simplex; it is empty, so not contractible, for a maximal
-  codeword;
-* the source knows that a convex code has neither a local obstruction nor a wheel, so only the other implication is asked.
--/
-
-
-
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
--- H. C. Jung, Open convexity of the six-neuron L24 extensions and
--- counterexamples to Jeffs' conjecture, DOI 10.5281/zenodo.24733706 (CC BY 4.0).
--- Numbering 1..6 in source is translated to Fin 6 (0..5).
-def words : Finset (Finset (Fin 6)) :=
-  {∅, {0,1,2}, {0,1,3,5}, {0,3,4}, {2,4,5}, {0,1}, {0,3}, {2}, {4}, {5}, {2,4}}
-
-def code : Set (Finset (Fin 6)) := {w | w ∈ words}
-
-def facets : Finset (Finset (Fin 6)) :=
-  {{0,1,2}, {0,1,3,5}, {0,3,4}, {2,4,5}}
-
-theorem facet_test : ∀ F : Finset (Fin 6),
-    (F ∈ words ∧ ∀ c ∈ words, F ⊆ c → c = F) ↔ F ∈ facets := by
-  decide +kernel
-
-theorem facet_count : {F | IsFacet code F}.ncard = 4 := by
-  have h : {F | IsFacet code F} = (facets : Set (Finset (Fin 6))) := by
-    ext F
-    exact facet_test F
-  rw [h]
-  simp only [Set.ncard_coe_finset]
-  decide
-
-theorem faces : ∀ σ : Finset (Fin 6), σ ∈ words ∨ σ = {0} ∨
-    (∀ c ∈ words, ¬ σ ⊆ c) ∨
-    ∃ v, v ∉ σ ∧ ∀ c ∈ words, σ ⊆ c → ∃ c' ∈ words, c ⊆ c' ∧ v ∈ c' := by
-  decide +kernel
-
-theorem recover_pattern {d : ℕ} {U : Fin 6 → Set (EuclideanSpace ℝ (Fin d))}
-    (hU : Realizes code U) (x : EuclideanSpace ℝ (Fin d)) :
-    ∃ w ∈ words, ∀ i, x ∈ U i ↔ i ∈ w := by
-  classical
-  exact ⟨Finset.univ.filter (fun i => x ∈ U i), (hU.2 _).mpr ⟨x, fun i => by simp⟩, fun i => by simp⟩
-
-def trunk (a : Finset (Fin 6)) : Finset (Finset (Fin 6)) := words.filter (fun w => a ⊆ w)
-
-def repV : Fin 13 → Finset (Fin 6) :=
-  ![∅, {0}, {1}, {2}, {0,2}, {3}, {1,3}, {2,3}, {4}, {0,4}, {2,4}, {5}, {2,5}]
-
-theorem trunk_recovery : ∀ a : Finset (Fin 6), ∃ b : Fin 13, trunk a = trunk (repV b) := by
-  decide +kernel
-
-def repTrunk (i : Fin 13) := trunk (repV i)
-
-end AffineMapper.NeuralFour
-
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
--- Cone contraction adapted from @pankajarm, PR 388530; six-neuron code is
--- Jung's L24 counterexample (DOI 10.5281/zenodo.24733706).
-lemma cone_contractible {σ : Finset (Fin 6)} {v : Fin 6} (hv : v ∉ σ)
-    (hne : ∃ c ∈ words, σ ⊆ c)
-    (hcone : ∀ c ∈ words, σ ⊆ c → ∃ c' ∈ words, c ⊆ c' ∧ v ∈ c') :
-    ContractibleSpace (Link code σ) := by
-  have hstar : StarConvex ℝ (Pi.single v (1 : ℝ) : Fin 6 → ℝ) (Link code σ) := by
-    rintro x ⟨h0, h1, c, hc, hσ, hsupp⟩ a b ha hb hab
-    obtain ⟨c', hc', hcc', hvc'⟩ := hcone c hc hσ
-    refine ⟨fun i => ?_, ?_, c', hc', hσ.trans hcc', fun i hi => ?_⟩
-    · have : 0 ≤ (Pi.single v (1 : ℝ) : Fin 6 → ℝ) i := by
-        by_cases h : i = v
-        · subst h; simp
-        · simp [h]
-      simpa using add_nonneg (mul_nonneg ha this) (mul_nonneg hb (h0 i))
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum, h1]
-      simp [hab]
-    · by_cases h : i = v
-      · subst h; exact ⟨hvc', hv⟩
-      · have hxi : x i ≠ 0 := by
-          intro h'
-          apply hi
-          simp [h, h']
-        exact ⟨hcc' (hsupp i hxi).1, (hsupp i hxi).2⟩
-  refine hstar.contractibleSpace ?_
-  obtain ⟨c, hc, hσ⟩ := hne
-  obtain ⟨c', hc', hcc', hvc'⟩ := hcone c hc hσ
-  refine ⟨Pi.single v 1, fun i => ?_, by simp, c', hc', hσ.trans hcc', fun i hi => ?_⟩
-  · by_cases h : i = v
-    · subst h; simp
-    · simp [h]
-  · have : i = v := by
-      by_contra h
-      exact hi (by simp [h])
-    subst this
-    exact ⟨hvc', hv⟩
-
-/-- Collapse outer vertices of the unique non-cone link onto its central edge. -/
-def linkFold (x : Fin 6 → ℝ) : Fin 6 → ℝ :=
-  ![x 0, x 1 + x 2 + x 5, 0, x 3 + x 4, 0, 0]
-
-lemma continuous_linkFold : Continuous linkFold := by
-  unfold linkFold
-  refine continuous_pi fun i => ?_
-  fin_cases i <;> simp <;> fun_prop
-
-lemma fold_nonneg {x : Fin 6 → ℝ} (h0 : ∀ i, 0 ≤ x i) (i : Fin 6) :
-    0 ≤ linkFold x i := by
-  fin_cases i <;> simp [linkFold] <;> linarith [h0 0,h0 1,h0 2,h0 3,h0 4,h0 5]
-
-lemma fold_sum (x : Fin 6 → ℝ) : ∑ i, linkFold x i = ∑ i, x i := by
-  simp [Fin.sum_univ_succ,linkFold]
-  ring
-
-lemma fold_segment {x : Fin 6 → ℝ} (hx : x ∈ Link code {0})
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a+b=1) :
-    a • x + b • linkFold x ∈ Link code {0} := by
-  obtain ⟨h0,h1,c,hc,hσ,hs⟩ := hx
-  refine ⟨?_,?_,c,hc,hσ,fun i hi => ?_⟩
-  · intro i
-    simpa using add_nonneg (mul_nonneg ha (h0 i)) (mul_nonneg hb (fold_nonneg h0 i))
-  · simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,Finset.sum_add_distrib,←Finset.mul_sum,fold_sum,h1]
-    linarith
-  · have key : ∀ c ∈ words, 0 ∈ c → (2 ∈ c → 1 ∈ c) ∧
-      (5 ∈ c → 1 ∈ c) ∧ (4 ∈ c → 3 ∈ c) := by decide
-    obtain ⟨k2,k5,k4⟩ := key c hc (hσ (by simp))
-    have nz (j : Fin 6) (hj : j ∉ c) : x j=0 := by
-      by_contra h; exact hj (hs j h).1
-    have z0 : x 0=0 := by by_contra h; exact (hs 0 h).2 (by simp)
-    by_contra hcon
-    apply hi
-    by_cases hi0 : i=0
-    · subst hi0; simp [linkFold,z0]
-    have hic : i ∉ c := fun h => hcon ⟨h,by simpa using hi0⟩
-    have hxi := nz i hic
-    fin_cases i
-    · exact absurd rfl hi0
-    · have z2 := nz 2 (fun h => hic (k2 h))
-      have z5 := nz 5 (fun h => hic (k5 h))
-      simp [linkFold] at hxi ⊢
-      simp [hxi,z2,z5]
-    · simp [linkFold] at hxi ⊢
-      simp [hxi]
-    · have z4 := nz 4 (fun h => hic (k4 h))
-      simp [linkFold] at hxi ⊢
-      simp [hxi,z4]
-    · simp [linkFold] at hxi ⊢
-      simp [hxi]
-    · simp [linkFold] at hxi ⊢
-      simp [hxi]
-
-lemma fold_cone {x : Fin 6 → ℝ} (hx : x ∈ Link code {0})
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a+b=1) :
-    a • linkFold x + b • (Pi.single 1 1 : Fin 6 → ℝ) ∈ Link code {0} := by
-  obtain ⟨h0,h1,c,hc,hσ,hs⟩ := hx
-  have z0 : x 0=0 := by by_contra h; exact (hs 0 h).2 (by simp)
-  refine ⟨fun i => ?_,?_,{0,1,3,5},by show _ ∈ words; decide,by decide,fun i hi => ?_⟩
-  · have : 0 ≤ (Pi.single 1 (1 : ℝ) : Fin 6 → ℝ) i := by
-      by_cases h : i=1
-      · subst h; simp
-      · simp [h]
-    simpa using add_nonneg (mul_nonneg ha (fold_nonneg h0 i)) (mul_nonneg hb this)
-  · simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,Finset.sum_add_distrib,←Finset.mul_sum,fold_sum,h1]
-    simp [hab]
-  · fin_cases i
-    · exact absurd (by simp [linkFold,z0]) hi
-    · decide
-    · exact absurd (by simp [linkFold]) hi
-    · decide
-    · exact absurd (by simp [linkFold]) hi
-    · decide
-
-lemma exceptional_link_contractible : ContractibleSpace (Link code {0}) := by
-  have e1 : (Pi.single 1 1 : Fin 6 → ℝ) ∈ Link code {0} := by
-    refine ⟨fun i => ?_,by simp,{0,1,3,5},by show _ ∈ words; decide,by decide,fun i hi => ?_⟩
-    · by_cases h : i=1
-      · subst h; simp
-      · simp [h]
-    · have : i=1 := by by_contra h; exact hi (by simp [h])
-      subst this; decide
-  let f : C(Link code {0}, Link code {0}) :=
-    ⟨fun x => ⟨linkFold x,by simpa using fold_segment x.2 le_rfl zero_le_one (by norm_num)⟩,
-      (continuous_linkFold.comp continuous_subtype_val).subtype_mk fun x => by
-        simpa using fold_segment x.2 le_rfl zero_le_one (by norm_num)⟩
-  have H1 : ContinuousMap.Homotopic (ContinuousMap.id (Link code {0})) f := ⟨{
-    toFun := fun p => ⟨(1-(p.1:ℝ)) • (p.2 : Fin 6 → ℝ) + (p.1:ℝ) • linkFold p.2,
-      fold_segment p.2.2 (by linarith [p.1.2.2]) p.1.2.1 (by ring)⟩
-    continuous_toFun := by
-      have := continuous_linkFold
-      exact Continuous.subtype_mk (by fun_prop) _
-    map_zero_left := fun x => Subtype.ext (by simp)
-    map_one_left := fun x => Subtype.ext (by simp [f]) }⟩
-  have H2 : ContinuousMap.Homotopic f (ContinuousMap.const _ ⟨Pi.single 1 1,e1⟩) := ⟨{
-    toFun := fun p => ⟨(1-(p.1:ℝ)) • linkFold p.2 + (p.1:ℝ) • (Pi.single 1 1 : Fin 6 → ℝ),
-      fold_cone p.2.2 (by linarith [p.1.2.2]) p.1.2.1 (by ring)⟩
-    continuous_toFun := by
-      have := continuous_linkFold
-      exact Continuous.subtype_mk (by fun_prop) _
-    map_zero_left := fun x => Subtype.ext (by simp [f])
-    map_one_left := fun x => Subtype.ext (by simp) }⟩
-  exact (contractible_iff_id_nullhomotopic _).mpr ⟨_,H1.trans H2⟩
-
-theorem no_local_obstruction : NoLocalObstruction code := by
-  intro σ hσ hface hnc
-  rcases faces σ with h|rfl|h|⟨v,hv,h⟩
-  · exact h
-  · exact absurd exceptional_link_contractible hnc
-  · obtain ⟨c,hc,hσc⟩ := hface
-    exact absurd hσc (h c hc)
-  · exact absurd (cone_contractible hv hface h) hnc
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-theorem code_rules : ∀ w ∈ words,
-    (0 ∈ w → 1 ∈ w ∨ 3 ∈ w ∨ 5 ∈ w) ∧
-    (0 ∈ w → 1 ∈ w → 3 ∈ w → 5 ∈ w) ∧
-    (5 ∈ w → (2 ∈ w ↔ 4 ∈ w)) ∧
-    (5 ∈ w → 0 ∈ w → 2 ∉ w) := by decide +kernel
-
-theorem contraction_segment {d : ℕ} (z x y r : EuclideanSpace ℝ (Fin d))
-    (e : ℝ) (hr : r ∈ segment ℝ x y) :
-    (1-e) • z + e • r ∈ segment ℝ ((1-e) • z + e • x) ((1-e) • z + e • y) := by
-  obtain ⟨a,b,ha,hb,hab,rfl⟩ := hr
-  refine ⟨a,b,ha,hb,hab,?_⟩
-  have hb' : b = 1-a := by linarith
-  rw [hb']
-  module
-
-theorem not_convex : ¬ IsConvexCode code := by
-  rintro ⟨d,U,hU,hC⟩
-  have rules (x : EuclideanSpace ℝ (Fin d)) :
-      (x ∈ U 0 → x ∈ U 1 ∨ x ∈ U 3 ∨ x ∈ U 5) ∧
-      (x ∈ U 0 → x ∈ U 1 → x ∈ U 3 → x ∈ U 5) ∧
-      (x ∈ U 5 → (x ∈ U 2 ↔ x ∈ U 4)) ∧
-      (x ∈ U 5 → x ∈ U 0 → x ∉ U 2) := by
-    obtain ⟨w,hw,hx⟩ := recover_pattern hU x
-    simpa only [hx] using code_rules w hw
-  have hpw : ({0,1,2} : Finset (Fin 6)) ∈ code := by change _ ∈ words; decide +kernel
-  have hqw : ({0,3,4} : Finset (Fin 6)) ∈ code := by change _ ∈ words; decide +kernel
-  have hsw : ({2,4,5} : Finset (Fin 6)) ∈ code := by change _ ∈ words; decide +kernel
-  obtain ⟨p,hp⟩ := (hU.2 _).mp hpw
-  obtain ⟨q,hq⟩ := (hU.2 _).mp hqw
-  obtain ⟨s,hs⟩ := (hU.2 _).mp hsw
-  have p0 : p ∈ U 0 := (hp 0).mpr (by decide)
-  have p1 : p ∈ U 1 := (hp 1).mpr (by decide)
-  have p2 : p ∈ U 2 := (hp 2).mpr (by decide)
-  have q0 : q ∈ U 0 := (hq 0).mpr (by decide)
-  have q3 : q ∈ U 3 := (hq 3).mpr (by decide)
-  have q4 : q ∈ U 4 := (hq 4).mpr (by decide)
-  have s2 : s ∈ U 2 := (hs 2).mpr (by decide)
-  have s5 : s ∈ U 5 := (hs 5).mpr (by decide)
-  have pq0 := (hC 0).segment_subset p0 q0
-  have hcross : (segment ℝ p q ∩ U 5).Nonempty := by
-    by_contra! h
-    have hnot (x : EuclideanSpace ℝ (Fin d)) (hx : x ∈ segment ℝ p q) : x ∉ U 5 := by
-      intro h5
-      have hx' : x ∈ segment ℝ p q ∩ U 5 := ⟨hx,h5⟩
-      simpa [h] using hx'
-    have hcover : segment ℝ p q ⊆ U 1 ∪ U 3 := by
-      intro x hx
-      rcases (rules x).1 (pq0 hx) with h1 | h3 | h5
-      · exact Or.inl h1
-      · exact Or.inr h3
-      · exact (hnot x hx h5).elim
-    obtain ⟨x,hx,h1,h3⟩ :=
-      ((convex_segment p q : Convex ℝ (segment ℝ p q))).isPreconnected (U 1) (U 3) (hU.1 1) (hU.1 3)
-        hcover ⟨p,left_mem_segment ℝ p q,p1⟩ ⟨q,right_mem_segment ℝ p q,q3⟩
-    exact hnot x hx ((rules x).2.1 (pq0 hx) h1 h3)
-  obtain ⟨r,hr,hr5⟩ := hcross
-  have hr2 : r ∉ U 2 := (rules r).2.2.2 hr5 (pq0 hr)
-  have sr5 := (hC 5).segment_subset s5 hr5
-  have same : U 2 ∩ U 5 = U 4 ∩ U 5 := by
-    ext x
-    constructor
-    · rintro ⟨h2,h5⟩
-      exact ⟨((rules x).2.2.1 h5).mp h2,h5⟩
-    · rintro ⟨h4,h5⟩
-      exact ⟨((rules x).2.2.1 h5).mpr h4,h5⟩
-  have hboundary : ∃ z ∈ segment ℝ s r, z ∈ closure (U 2 ∩ U 5) ∧ z ∉ U 2 := by
-    by_contra! h
-    have hsub : closure (U 2 ∩ U 5) ∩ segment ℝ s r ⊆ U 2 ∩ U 5 := by
-      rintro x ⟨hx,hseg⟩
-      exact ⟨h x hseg hx,sr5 hseg⟩
-    have hall := ((convex_segment s r : Convex ℝ (segment ℝ s r))).isPreconnected.subset_of_closure_inter_subset
-      ((hU.1 2).inter (hU.1 5)) ⟨s,left_mem_segment ℝ s r,s2,s5⟩ hsub
-    exact hr2 (hall (right_mem_segment ℝ s r)).1
-  obtain ⟨z,hz,hzc,hz2⟩ := hboundary
-  have hz5 := sr5 hz
-  have hzC2 : z ∈ closure (U 2) := closure_mono (fun _ hx => hx.1) hzc
-  have hzC4 : z ∈ closure (U 4) := by
-    rw [same] at hzc
-    exact closure_mono (fun _ hx => hx.1) hzc
-  let move (e : ℝ) (x : EuclideanSpace ℝ (Fin d)) := (1-e) • z + e • x
-  let W : Set ℝ := {e | move e p ∈ U 5 ∧ move e q ∈ U 5 ∧ move e s ∈ U 5}
-  have hopen : IsOpen W := by
-    have hc (x : EuclideanSpace ℝ (Fin d)) : Continuous (fun e : ℝ => move e x) := by
-      dsimp [move]; fun_prop
-    exact ((hU.1 5).preimage (hc p)).inter (((hU.1 5).preimage (hc q)).inter ((hU.1 5).preimage (hc s)))
-  have hzero : (0 : ℝ) ∈ W := by simp [W,move,hz5]
-  obtain ⟨δ,hδ,hball⟩ := Metric.isOpen_iff.mp hopen 0 hzero
-  let e := min (δ/2) (1/2 : ℝ)
-  have he : 0 < e := lt_min (by linarith) (by norm_num)
-  have he1 : e < 1 := lt_of_le_of_lt (min_le_right _ _) (by norm_num)
-  have heδ : e < δ := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-  have heW : e ∈ W := hball (by simpa [Metric.mem_ball,Real.dist_eq,abs_of_pos he] using heδ)
-  have hinto (i : Fin 6) (hzi : z ∈ closure (U i)) (x : EuclideanSpace ℝ (Fin d)) (hxi : x ∈ U i) :
-      move e x ∈ U i := by
-    have hxi' : x ∈ interior (U i) := by rwa [(hU.1 i).interior_eq]
-    exact interior_subset ((hC i).combo_closure_interior_mem_interior hzi hxi' (by linarith) he (by ring))
-  have mp2 := hinto 2 hzC2 p p2
-  have mq4 := hinto 4 hzC4 q q4
-  have ms2 := hinto 2 hzC2 s s2
-  have mq2 := ((rules (move e q)).2.2.1 heW.2.1).mpr mq4
-  have mr2 : move e r ∈ U 2 := (hC 2).segment_subset mp2 mq2 (contraction_segment z p q r e hr)
-  have mz2 : move e z ∈ U 2 := (hC 2).segment_subset ms2 mr2 (contraction_segment z s r z e hz)
-  have hzfix : move e z = z := by
-    dsimp [move]
-    rw [← add_smul]
-    have ha : 1 - e + e = 1 := by ring
-    rw [ha,one_smul]
-  exact hz2 (hzfix ▸ mz2)
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-def wordAt : Fin 11 → Finset (Fin 6) :=
-  ![{0,1,2}, {0,1,3,5}, {0,3,4}, {2,4,5}, {0,1}, {0,3}, {2}, {4}, {5}, ∅, {2,4}]
-
-def ixTrunk : Fin 13 → Finset (Fin 11) :=
-  ![{0,1,2,3,4,5,6,7,8,9,10}, {0,1,2,4,5}, {0,1,4}, {0,3,6,10}, {0}, {1,2,5}, {1}, ∅, {2,3,7,10}, {2}, {3,10}, {1,3,8}, {3}]
-
-theorem wordAt_injective : Function.Injective wordAt := by decide +kernel
-
-theorem ix_eq : ∀ i : Fin 13, repTrunk i = (ixTrunk i).image wordAt := by decide +kernel
-
-def bad (a b c t : Fin 13) : Bool :=
-  decide (ixTrunk a ∩ ixTrunk b = ixTrunk a ∩ ixTrunk b ∩ ixTrunk c) &&
-  decide (ixTrunk a ∩ ixTrunk c = ixTrunk a ∩ ixTrunk b ∩ ixTrunk c) &&
-  decide (ixTrunk b ∩ ixTrunk c = ixTrunk a ∩ ixTrunk b ∩ ixTrunk c) &&
-  decide (ixTrunk a ∩ ixTrunk b ∩ ixTrunk c ≠ ∅) &&
-  decide (ixTrunk a ∩ ixTrunk b ∩ ixTrunk c ∩ ixTrunk t = ∅) &&
-  decide (ixTrunk a ∩ ixTrunk t ≠ ∅) &&
-  decide (ixTrunk b ∩ ixTrunk t ≠ ∅) &&
-  decide (ixTrunk c ∩ ixTrunk t ≠ ∅)
-
-def indices : List (Fin 13) := List.ofFn id
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem check_row (a : Fin 13) :
-  indices.all (fun b => indices.all (fun c => indices.all (fun t => !bad a b c t))) = true := by
-  fin_cases a <;> decide +kernel
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-theorem mem_indices (i : Fin 13) : i ∈ indices :=
-  List.mem_ofFn.mpr ⟨i,rfl⟩
-
-theorem bad_false (a b c t : Fin 13) : bad a b c t = false := by
-  have hb := List.all_eq_true.mp (check_row a) b (mem_indices b)
-  have hc := List.all_eq_true.mp hb c (mem_indices c)
-  have ht := List.all_eq_true.mp hc t (mem_indices t)
-  simpa using ht
-
-theorem common_trunk_gate (a b c t : Fin 13)
-    (h1 : repTrunk a ∩ repTrunk b = repTrunk a ∩ repTrunk b ∩ repTrunk c)
-    (h2 : repTrunk a ∩ repTrunk c = repTrunk a ∩ repTrunk b ∩ repTrunk c)
-    (h3 : repTrunk b ∩ repTrunk c = repTrunk a ∩ repTrunk b ∩ repTrunk c)
-    (h4 : repTrunk a ∩ repTrunk b ∩ repTrunk c ≠ ∅)
-    (h5 : repTrunk a ∩ repTrunk b ∩ repTrunk c ∩ repTrunk t = ∅) :
-    repTrunk a ∩ repTrunk t = ∅ ∨ repTrunk b ∩ repTrunk t = ∅ ∨ repTrunk c ∩ repTrunk t = ∅ := by
-  simp only [ix_eq, ← Finset.image_inter _ _ wordAt_injective,
-    (Finset.image_injective wordAt_injective).eq_iff, Finset.image_eq_empty] at *
-  by_contra! h
-  have h4' : ixTrunk a ∩ ixTrunk b ∩ ixTrunk c ≠ ∅ := fun he => h4 (by simp [he])
-  have hn1 := Finset.nonempty_iff_ne_empty.mp h.1
-  have hn2 := Finset.nonempty_iff_ne_empty.mp h.2.1
-  have hn3 := Finset.nonempty_iff_ne_empty.mp h.2.2
-  have hbad := bad_false a b c t
-  simp only [bad, decide_eq_true h1, decide_eq_true h2, decide_eq_true h3, decide_eq_true h4', decide_eq_true h5, decide_eq_true hn1, decide_eq_true hn2, decide_eq_true hn3, Bool.and_self, Bool.true_eq_false] at hbad
-
-theorem wheel_trunks {a b c t : Finset (Fin 6)}
-    (h1 : trunk a ∩ trunk b = trunk a ∩ trunk b ∩ trunk c)
-    (h2 : trunk a ∩ trunk c = trunk a ∩ trunk b ∩ trunk c)
-    (h3 : trunk b ∩ trunk c = trunk a ∩ trunk b ∩ trunk c)
-    (h4 : (trunk a ∩ trunk b ∩ trunk c).Nonempty)
-    (h5 : trunk a ∩ trunk b ∩ trunk c ∩ trunk t = ∅) :
-    trunk a ∩ trunk t = ∅ ∨ trunk b ∩ trunk t = ∅ ∨ trunk c ∩ trunk t = ∅ := by
-  obtain ⟨a',ha⟩ := trunk_recovery a
-  obtain ⟨b',hb⟩ := trunk_recovery b
-  obtain ⟨c',hc⟩ := trunk_recovery c
-  obtain ⟨t',ht⟩ := trunk_recovery t
-  rw [ha,hb,hc] at h1 h2 h3 h4
-  rw [ha,hb,hc,ht] at h5
-  rw [ha,hb,hc,ht]
-  exact common_trunk_gate a' b' c' t' h1 h2 h3 (Finset.nonempty_iff_ne_empty.mp h4) h5
-
-theorem trunk_union (a b : Finset (Fin 6)) : trunk (a ∪ b) = trunk a ∩ trunk b := by
-  ext w
-  simp [trunk, Finset.union_subset_iff]
-  tauto
-
-theorem region_union {d : ℕ} (U : Fin 6 → Set (EuclideanSpace ℝ (Fin d))) (a b : Finset (Fin 6)) :
-    region U (a ∪ b) = region U a ∩ region U b := by
-  ext x
-  simp [region, Finset.mem_union]
-  exact ⟨fun h => ⟨fun i hi => h i (Or.inl hi), fun i hi => h i (Or.inr hi)⟩, fun h i hi => hi.elim (h.1 i) (h.2 i)⟩
-
-theorem region_trunk_iff {d : ℕ} {U : Fin 6 → Set (EuclideanSpace ℝ (Fin d))}
-    (hU : Realizes code U) {a b : Finset (Fin 6)} :
-    region U a = region U b ↔ trunk a = trunk b := by
-  constructor
-  · intro h
-    ext w
-    by_cases hw : w ∈ words
-    · obtain ⟨x,hx⟩ := (hU.2 w).mp hw
-      have hxa : x ∈ region U a ↔ a ⊆ w := by simp [region,Finset.subset_iff,hx]
-      have hxb : x ∈ region U b ↔ b ⊆ w := by simp [region,Finset.subset_iff,hx]
-      rw [h] at hxa
-      simp [trunk,hw,← hxa,← hxb]
-    · simp [trunk,hw]
-  · intro h
-    ext x
-    obtain ⟨w,hw,hx⟩ := recover_pattern hU x
-    have hxa : x ∈ region U a ↔ w ∈ trunk a := by simp [region,trunk,hw,Finset.subset_iff,hx]
-    have hxb : x ∈ region U b ↔ w ∈ trunk b := by simp [region,trunk,hw,Finset.subset_iff,hx]
-    rw [hxa,hxb,h]
-
-theorem region_empty_iff {d : ℕ} {U : Fin 6 → Set (EuclideanSpace ℝ (Fin d))}
-    (hU : Realizes code U) {a : Finset (Fin 6)} :
-    region U a = ∅ ↔ trunk a = ∅ := by
-  constructor
-  · intro h
-    apply Finset.eq_empty_iff_forall_notMem.mpr
-    intro w hw
-    have hwt := Finset.mem_filter.mp hw
-    obtain ⟨x,hx⟩ := (hU.2 w).mp hwt.1
-    have : x ∈ region U a := fun i hi => (hx i).mpr (hwt.2 hi)
-    simpa [h] using this
-  · intro h
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro x hx
-    obtain ⟨w,hw,hpat⟩ := recover_pattern hU x
-    have : w ∈ trunk a := Finset.mem_filter.mpr ⟨hw,fun i hi => (hpat i).mp (hx i hi)⟩
-    simpa [h] using this
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-def lo : Fin 13 → Fin 6 → ℕ :=
-  ![![0,0,0,0,0,0],
-    ![0,0,0,2,4,2],
-    ![0,0,0,2,0,2],
-    ![0,0,0,0,2,3],
-    ![0,0,0,0,0,0],
-    ![0,2,0,0,0,2],
-    ![0,0,0,0,0,0],
-    ![0,0,0,0,0,0],
-    ![0,0,2,0,0,3],
-    ![0,0,0,0,0,0],
-    ![0,0,0,0,0,2],
-    ![0,0,2,0,2,0],
-    ![0,0,0,0,0,0]]
-def hi : Fin 13 → Fin 6 → ℕ :=
-  ![![0,0,0,0,0,0],
-    ![5,3,1,5,5,3],
-    ![3,3,1,3,0,3],
-    ![1,1,5,0,5,5],
-    ![1,1,1,0,0,0],
-    ![3,3,0,3,1,3],
-    ![1,1,0,1,0,1],
-    ![0,0,0,0,0,0],
-    ![1,0,5,1,5,5],
-    ![1,0,0,1,1,0],
-    ![0,0,3,0,3,3],
-    ![1,1,3,1,3,3],
-    ![0,0,1,0,1,1]]
-
-def sampleWord (r : Fin 13) (k : Fin 11) : Finset (Fin 6) :=
-  Finset.univ.filter fun i => 2 * lo r i < k.val ∧ k.val < 2 * hi r i
-
-theorem samples_valid : ∀ (r : Fin 13) (k : Fin 11), sampleWord r k ∈ words := by decide +kernel
-theorem samples_cover : ∀ (r : Fin 13), r ≠ 0 → ∀ w ∈ ixTrunk r, ∃ k : Fin 11, sampleWord r k = wordAt w := by decide +kernel
-theorem endpoint_bound : ∀ (r : Fin 13) (i : Fin 6), lo r i ≤ 5 ∧ hi r i ≤ 5 := by decide +kernel
-
-def rimLen : Fin 13 → ℕ := ![0,5,3,5,1,3,1,0,5,1,3,3,1]
-theorem rim_intervals : ∀ r : Fin 13, ∀ i ∈ repV r, lo r i = 0 ∧ hi r i = rimLen r := by decide +kernel
-theorem rep_nonempty : ∀ r : Fin 13, r ≠ 0 → (repV r).Nonempty := by decide +kernel
-theorem rep_zero : repV 0 = ∅ := by decide
-
-theorem real_sample (x : ℝ) : ∃ k : Fin 11, ∀ a b : ℕ, a ≤ 5 → b ≤ 5 →
-    (((a : ℝ) < x ∧ x < b) ↔ (2*a < k.val ∧ k.val < 2*b)) := by
-  by_cases hx0 : x ≤ 0
-  · refine ⟨0, fun a b ha hb => ?_⟩
-    have ha0 : (0:ℝ) ≤ (a:ℝ) := by positivity
-    simp only [Fin.val_zero]
-    constructor
-    · intro h; linarith [h.1]
-    · intro h; omega
-  by_cases hx5 : 5 ≤ x
-  · refine ⟨0, fun a b ha hb => ?_⟩
-    have hb5 : (b:ℝ) ≤ 5 := by exact_mod_cast hb
-    simp only [Fin.val_zero]
-    constructor
-    · intro h; linarith [h.2]
-    · intro h; omega
-  let n := ⌊x⌋
-  have hnlo : (n : ℝ) ≤ x := Int.floor_le x
-  have hnhi : x < (n : ℝ) + 1 := Int.lt_floor_add_one x
-  have hn0 : 0 ≤ n := by
-    by_contra! h
-    have : n ≤ -1 := by omega
-    have h' : (n:ℝ) ≤ -1 := by exact_mod_cast this
-    linarith
-  have hn5 : n < 5 := by
-    by_contra! h
-    have h' : (5:ℝ) ≤ n := by exact_mod_cast h
-    linarith
-  let j := n.toNat
-  have hjn : (j : ℤ) = n := Int.toNat_of_nonneg hn0
-  have hj5 : j < 5 := by omega
-  have hjr : (j : ℝ) = (n : ℝ) := by exact_mod_cast hjn
-  by_cases heq : x = (n:ℝ)
-  · refine ⟨⟨2*j,by omega⟩,?_⟩
-    intro a b ha hb
-    change ((a:ℝ) < x ∧ x < b) ↔ (2*a < 2*j ∧ 2*j < 2*b)
-    rw [heq,← hjr]
-    norm_cast
-    omega
-  · have hxj : (j : ℝ) < x := by rw [hjr]; exact lt_of_le_of_ne hnlo (Ne.symm heq)
-    have hxj' : x < (j : ℝ) + 1 := by rwa [hjr]
-    refine ⟨⟨2*j+1,by omega⟩,?_⟩
-    intro a b ha hb
-    change ((a:ℝ) < x ∧ x < b) ↔ (2*a < 2*j+1 ∧ 2*j+1 < 2*b)
-    constructor
-    · rintro ⟨ha',hb'⟩
-      have aj : a ≤ j := by
-        by_contra! h
-        have h' : j+1 ≤ a := by omega
-        have h'' : (j:ℝ)+1 ≤ a := by exact_mod_cast h'
-        linarith
-      have jb : j < b := by
-        by_contra! h
-        have h' : (b:ℝ) ≤ j := by exact_mod_cast h
-        linarith
-      omega
-    · rintro ⟨ha',hb'⟩
-      have aj : a ≤ j := by omega
-      have jb : j+1 ≤ b := by omega
-      have haj : (a:ℝ) ≤ j := by exact_mod_cast aj
-      have hjb : (j:ℝ)+1 ≤ b := by exact_mod_cast jb
-      exact ⟨by linarith,by linarith⟩
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-def base (r : Fin 13) (i : Fin 6) : Set ℝ := Ioo (lo r i : ℝ) (hi r i : ℝ)
-def detached (w : Fin 11) : Set ℝ := Ioo (10 + 2*(w.val:ℝ)) (11+2*(w.val:ℝ))
-def V (r : Fin 13) (i : Fin 6) : Set ℝ :=
-  base r i ∪ ⋃ w : Fin 11, if w ∉ ixTrunk r ∧ i ∈ wordAt w then detached w else ∅
-
-theorem wordAt_mem : ∀ j : Fin 11, wordAt j ∈ words := by decide +kernel
-theorem wordAt_cover : ∀ w ∈ words, ∃ j : Fin 11, wordAt j = w := by decide +kernel
-theorem ix_subset (r : Fin 13) (j : Fin 11) : j ∈ ixTrunk r ↔ repV r ⊆ wordAt j := by
-  have h : wordAt j ∈ repTrunk r ↔ j ∈ ixTrunk r := by
-    rw [ix_eq]
-    simp [Finset.mem_image,wordAt_injective.eq_iff]
-  simpa [repTrunk,trunk,wordAt_mem] using h.symm
-
-theorem base_bound {r : Fin 13} {i : Fin 6} {x : ℝ} (hx : x ∈ base r i) : x < 5 := by
-  have h : (hi r i : ℝ) ≤ 5 := by exact_mod_cast (endpoint_bound r i).2
-  exact lt_of_lt_of_le hx.2 h
-
-theorem detached_large {j : Fin 11} {x : ℝ} (hx : x ∈ detached j) : 5 < x := by
-  have hz : (0:ℝ) ≤ j.val := by positivity
-  change 10 + 2*(j.val:ℝ) < x ∧ _ at hx
-  linarith [hx.1]
-
-theorem detached_unique {j k : Fin 11} {x : ℝ} (hj : x ∈ detached j) (hk : x ∈ detached k) : j = k := by
-  apply Fin.ext
-  by_contra! h
-  rcases lt_or_gt_of_ne h with hlt | hgt
-  · have h1 : j.val+1 ≤ k.val := by omega
-    have h2 : (j.val:ℝ)+1 ≤ k.val := by exact_mod_cast h1
-    change 10 + 2*(j.val:ℝ) < x ∧ x < 11+2*(j.val:ℝ) at hj
-    change 10 + 2*(k.val:ℝ) < x ∧ x < 11+2*(k.val:ℝ) at hk
-    linarith [hj.2,hk.1]
-  · have h1 : k.val+1 ≤ j.val := by omega
-    have h2 : (k.val:ℝ)+1 ≤ j.val := by exact_mod_cast h1
-    change 10 + 2*(j.val:ℝ) < x ∧ x < 11+2*(j.val:ℝ) at hj
-    change 10 + 2*(k.val:ℝ) < x ∧ x < 11+2*(k.val:ℝ) at hk
-    linarith [hj.1,hk.2]
-
-theorem mem_V {r : Fin 13} {i : Fin 6} {x : ℝ} :
-    x ∈ V r i ↔ x ∈ base r i ∨ ∃ j : Fin 11, j ∉ ixTrunk r ∧ i ∈ wordAt j ∧ x ∈ detached j := by
-  classical
-  simp only [V,Set.mem_union,Set.mem_iUnion]
-  apply or_congr_right
-  constructor
-  · rintro ⟨j,hj⟩
-    split_ifs at hj with h
-    · exact ⟨j,h.1,h.2,hj⟩
-    · simp at hj
-  · rintro ⟨j,hj,hi,hx⟩
-    exact ⟨j,by simpa [hj,hi] using hx⟩
-
-theorem open_V (r : Fin 13) (i : Fin 6) : IsOpen (V r i) := by
-  apply isOpen_Ioo.union
-  apply isOpen_iUnion
-  intro j
-  split_ifs
-  · exact isOpen_Ioo
-  · exact isOpen_empty
-
-theorem V_small {r : Fin 13} {i : Fin 6} {x : ℝ} (hx : x ≤ 5) : x ∈ V r i ↔ x ∈ base r i := by
-  rw [mem_V]
-  exact ⟨fun h => h.elim id (fun ⟨j,_,_,h⟩ => (not_lt_of_ge hx (detached_large h)).elim), Or.inl⟩
-
-theorem V_detached {r : Fin 13} {j : Fin 11} {x : ℝ} (hj : j ∉ ixTrunk r) (hx : x ∈ detached j) (i : Fin 6) :
-    x ∈ V r i ↔ i ∈ wordAt j := by
-  rw [mem_V]
-  constructor
-  · rintro (h | ⟨k,hk,hi,hxk⟩)
-    · exact (not_lt_of_gt (detached_large hx) (base_bound h)).elim
-    · rwa [detached_unique hxk hx] at hi
-  · intro hi; exact Or.inr ⟨j,hj,hi,hx⟩
-
-theorem V_pattern (r : Fin 13) (x : ℝ) : ∃ w ∈ words, ∀ i, x ∈ V r i ↔ i ∈ w := by
-  by_cases h : ∃ j : Fin 11, j ∉ ixTrunk r ∧ x ∈ detached j
-  · obtain ⟨j,hj,hx⟩ := h
-    exact ⟨wordAt j,wordAt_mem j,V_detached hj hx⟩
-  · obtain ⟨k,hk⟩ := real_sample x
-    refine ⟨sampleWord r k,samples_valid r k,fun i => ?_⟩
-    rw [mem_V]
-    have hh : ¬ ∃ j : Fin 11, j ∉ ixTrunk r ∧ i ∈ wordAt j ∧ x ∈ detached j := fun ⟨j,hj,_,hx⟩ => h ⟨j,hj,hx⟩
-    simp only [hh,or_false, sampleWord,Finset.mem_filter,Finset.mem_univ,true_and]
-    exact hk _ _ (endpoint_bound r i).1 (endpoint_bound r i).2
-
-theorem V_witness (r : Fin 13) (hr : r ≠ 0) (w : Finset (Fin 6)) (hw : w ∈ words) :
-    ∃ x : ℝ, ∀ i, x ∈ V r i ↔ i ∈ w := by
-  obtain ⟨j,rfl⟩ := wordAt_cover w hw
-  by_cases hj : j ∈ ixTrunk r
-  · obtain ⟨k,hk⟩ := samples_cover r hr j hj
-    refine ⟨(k.val:ℝ)/2,fun i => ?_⟩
-    have hsmall : (k.val:ℝ)/2 ≤ 5 := by
-      have hh : k.val ≤ 10 := by omega
-      have hh' : (k.val:ℝ) ≤ 10 := by exact_mod_cast hh
-      linarith
-    rw [V_small hsmall,← hk]
-    simp only [base,Set.mem_Ioo,sampleWord,Finset.mem_filter,Finset.mem_univ,true_and]
-    constructor
-    · rintro ⟨h1,h2⟩
-      have h1' : (2:ℝ) * (lo r i : ℝ) < k.val := by linarith
-      have h2' : (k.val:ℝ) < 2 * (hi r i : ℝ) := by linarith
-      exact ⟨by exact_mod_cast h1',by exact_mod_cast h2'⟩
-    · rintro ⟨h1,h2⟩
-      have h1' : (2:ℝ)*(lo r i:ℝ) < k.val := by exact_mod_cast h1
-      have h2' : (k.val:ℝ) < 2*(hi r i:ℝ) := by exact_mod_cast h2
-      exact ⟨by linarith,by linarith⟩
-  · refine ⟨10+2*(j.val:ℝ)+1/2,?_⟩
-    have hx : 10+2*(j.val:ℝ)+1/2 ∈ detached j := by constructor <;> linarith
-    exact V_detached hj hx
-
-theorem V_rim (r : Fin 13) (hr : r ≠ 0) (x : ℝ) :
-    (∀ i ∈ repV r, x ∈ V r i) ↔ x ∈ Ioo (0:ℝ) (rimLen r : ℝ) := by
-  constructor
-  · intro h
-    obtain ⟨i,hi⟩ := rep_nonempty r hr
-    rcases mem_V.mp (h i hi) with hb | ⟨j,hj,_,hxj⟩
-    · simpa [base,(rim_intervals r i hi).1,(rim_intervals r i hi).2] using hb
-    · have hs : repV r ⊆ wordAt j := fun k hk => (V_detached hj hxj k).mp (h k hk)
-      exact (hj ((ix_subset r j).mpr hs)).elim
-  · intro hx i hi
-    apply mem_V.mpr
-    exact Or.inl (by simpa [base,(rim_intervals r i hi).1,(rim_intervals r i hi).2] using hx)
-
-end AffineMapper.NeuralFour
-
-namespace AffineMapper.NeuralFour
-open OMA.S_neural_code_four_maximal_codewords_convex
-open Set Finset
-
-def coord : EuclideanSpace ℝ (Fin 1) →ₗ[ℝ] ℝ where
-  toFun x := x 0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-theorem coord_surj : Function.Surjective coord := by
-  intro x
-  exact ⟨WithLp.toLp 2 (fun _ : Fin 1 => x), rfl⟩
-
-theorem coord_cont : Continuous coord := by
-  change Continuous (fun x : EuclideanSpace ℝ (Fin 1) => x 0)
-  fun_prop
-
-def U (r : Fin 13) (i : Fin 6) : Set (EuclideanSpace ℝ (Fin 1)) :=
-  coord ⁻¹' V r i
-
-theorem realizes_U (r : Fin 13) (hr : r ≠ 0) : Realizes code (U r) := by
-  refine ⟨fun i => (open_V r i).preimage coord_cont,fun w => ?_⟩
-  constructor
-  · intro hw
-    obtain ⟨x,hx⟩ := V_witness r hr w hw
-    obtain ⟨y,hy⟩ := coord_surj x
-    exact ⟨y,fun i => by simpa [U,hy] using hx i⟩
-  · rintro ⟨y,hy⟩
-    obtain ⟨w',hw',hpat⟩ := V_pattern r (coord y)
-    have he : w = w' := by
-      ext i
-      exact (hy i).symm.trans (hpat i)
-    rwa [he]
-
-theorem rim_region (r : Fin 13) (hr : r ≠ 0) :
-    region (U r) (repV r) = coord ⁻¹' Ioo (0:ℝ) (rimLen r : ℝ) := by
-  ext x
-  exact V_rim r hr (coord x)
-
-theorem rim_convex (r : Fin 13) (hr : r ≠ 0) :
-    Convex ℝ (region (U r) (repV r)) := by
-  rw [rim_region r hr]
-  exact (convex_Ioo _ _).linear_preimage coord
-
-theorem spoke_rim_convex (r : Fin 13) (hr : r ≠ 0) (a : Finset (Fin 6)) :
-    Convex ℝ (region (U r) a ∩ region (U r) (repV r)) := by
-  have hlen : (rimLen r : ℝ) ≤ 5 := by
-    have h : ∀ k : Fin 13, rimLen k ≤ 5 := by decide +kernel
-    exact_mod_cast h r
-  have he : region (U r) a ∩ region (U r) (repV r) =
-      (⋂ i ∈ a, coord ⁻¹' base r i) ∩ coord ⁻¹' Ioo (0:ℝ) (rimLen r : ℝ) := by
-    rw [rim_region r hr]
-    ext x
-    simp only [Set.mem_inter_iff, Set.mem_iInter,Set.mem_preimage, region]
-    constructor
-    · rintro ⟨ha,hx⟩
-      exact ⟨fun i hi => (V_small (le_trans hx.2.le hlen)).mp (ha i hi),hx⟩
-    · rintro ⟨ha,hx⟩
-      exact ⟨fun i hi => (V_small (le_trans hx.2.le hlen)).mpr (ha i hi),hx⟩
-  rw [he]
-  exact (convex_iInter fun i => convex_iInter fun _ => (convex_Ioo _ _).linear_preimage coord).inter
-    ((convex_Ioo _ _).linear_preimage coord)
-
-theorem wheel_empty_spoke {d : ℕ} {W : Fin 6 → Set (EuclideanSpace ℝ (Fin d))}
-    (hW : Realizes code W) {a b c t : Finset (Fin 6)} (hw : IsWheelOf W a b c t) :
-    region W a ∩ region W t = ∅ ∨ region W b ∩ region W t = ∅ ∨ region W c ∩ region W t = ∅ := by
-  obtain ⟨⟨h1,h2,h3,h4⟩,h5,_⟩ := hw
-  simp only [← region_union, region_trunk_iff hW, trunk_union] at h1 h2 h3
-  simp only [← region_union, region_empty_iff hW, trunk_union] at h5
-  have h4' : (trunk a ∩ trunk b ∩ trunk c).Nonempty := by
-    apply Finset.nonempty_iff_ne_empty.mpr
-    intro hempty
-    have h : region W ((a ∪ b) ∪ c) = ∅ := (region_empty_iff hW).mpr (by simpa only [trunk_union] using hempty)
-    rw [region_union,region_union] at h
-    simpa [h] using h4
-  rcases wheel_trunks h1 h2 h3 h4' h5 with ha | hb | hc
-  · exact Or.inl (by rw [← region_union,region_empty_iff hW,trunk_union]; exact ha)
-  · exact Or.inr (Or.inl (by rw [← region_union,region_empty_iff hW,trunk_union]; exact hb))
-  · exact Or.inr (Or.inr (by rw [← region_union,region_empty_iff hW,trunk_union]; exact hc))
-
-theorem no_wheel (a b c t : Finset (Fin 6)) : ¬ IsWheel code a b c t := by
-  intro h
-  obtain ⟨r,hr⟩ := trunk_recovery t
-  by_cases hz : r = 0
-  · subst r
-    have hU := realizes_U 7 (by decide)
-    have ht : region (U 7) t = region (U 7) ∅ := (region_trunk_iff hU).mpr (by simpa [rep_zero] using hr)
-    have ht' : region (U 7) t = Set.univ := by
-      rw [ht]; ext x; simp [region]
-    have hw := h 1 (U 7) hU
-    have hempty := hw.2.1
-    rw [ht',Set.inter_univ] at hempty
-    simpa [hempty] using hw.1.2.2.2
-  · have hU := realizes_U r hz
-    have ht : region (U r) t = region (U r) (repV r) := (region_trunk_iff hU).mpr hr
-    have hw := h 1 (U r) hU
-    have hgap := wheel_empty_spoke hU hw
-    have hbad := hw.2.2 (ht.symm ▸ rim_convex r hz)
-      (by rw [ht]; exact spoke_rim_convex r hz a)
-      (by rw [ht]; exact spoke_rim_convex r hz b)
-      (by rw [ht]; exact spoke_rim_convex r hz c)
-    obtain ⟨x,hx,y,hy,hxy⟩ := hbad
-    rcases hgap with ha | hb | hc
-    · simpa [ha] using hx
-    · simpa [hb] using hxy
-    · simpa [hc] using hy
-
-end AffineMapper.NeuralFour
-
+import Mathlib
 
 -- Credit: @signal-y-observatory. Counterexample due to Henry Chan Jung (DOI 10.5281/zenodo.24733706, CC BY 4.0).
--- Generic link-contraction pattern adapted from @pankajarm PR #388530. All proofs rechecked.
+-- Source: https://arxiv.org/abs/2510.20323 (23 October 2025), Conjecture 1.1 (A. Jeffs)
+open OMA.S_neural_code_four_maximal_codewords_convex
+namespace Candidate
+noncomputable section
+abbrev W := Finset (Fin 7)
+abbrev E := EuclideanSpace ℝ (Fin 4)
+def codeFinset : Finset W := {∅,{0,1},{0,2},{0,1,3},{0,1,4},{0,2,5},{0,2,6},
+  {0,1,2},{0,1,3,4},{0,2,5,6},{0,1,2,3,5},{0,1,2,4,6}}
+def code : Set W := ↑codeFinset
+theorem empty_mem : ∅ ∈ code := by change ∅ ∈ codeFinset; decide
+theorem apex : ∀ w ∈ code, w ≠ ∅ → (0 : Fin 7) ∈ w := by
+  change ∀ w ∈ codeFinset, w ≠ ∅ → 0 ∈ w
+  decide +kernel
+theorem facets : {w | IsFacet code w}.ncard ≤ 4 := by
+  let F : Finset W := {{0,1,3,4},{0,2,5,6},{0,1,2,3,5},{0,1,2,4,6}}
+  have h : ∀ w ∈ codeFinset, (∀ c ∈ codeFinset, w ⊆ c → c = w) → w ∈ F := by
+    unfold F
+    decide +kernel
+  exact (Set.ncard_le_ncard (t := (↑F : Set W)) (fun w hw => h w hw.1 hw.2)
+    F.finite_toSet).trans (by rw [Set.ncard_coe_finset]; unfold F; decide)
+
+def S (x : E) := x 0 + x 1 + x 2 + x 3
+def D : Set E := {x | 0 < S x}
+def H (j : Fin 4) : Set E := {x | x j < 0}
+def U : Fin 7 → Set E := ![D ∩ (H 1 ∪ H 0), D ∩ H 1, D ∩ H 0,
+  D ∩ H 1 ∩ H 3, D ∩ H 1 ∩ H 2, D ∩ H 0 ∩ H 3, D ∩ H 0 ∩ H 2]
+theorem opened : ∀ j, IsOpen (U j) := by
+  have d : IsOpen D := isOpen_lt continuous_const (by unfold S; fun_prop)
+  have h (j) : IsOpen (H j) := isOpen_lt (by fun_prop) continuous_const
+  intro j
+  fin_cases j <;> simp [U] <;> repeat' first | apply IsOpen.inter | apply IsOpen.union | exact d | exact h _
+theorem cv : ∀ j, j ≠ 0 → Convex ℝ (U j) := by
+  have d : Convex ℝ D := by
+    intro x hx y hy a b ha hb hab
+    change 0 < S x at hx
+    change 0 < S y at hy
+    change 0 < S (a • x + b • y)
+    simp [S] at *
+    rcases ha.eq_or_lt with e|e
+    · have eb : b = 1 := by linarith
+      rw [← e, eb]
+      simpa using hy
+    linarith [mul_pos e hx, mul_nonneg hb hy.le]
+  have h (j) : Convex ℝ (H j) := by
+    intro x hx y hy a b ha hb hab
+    change x j < 0 at hx
+    change y j < 0 at hy
+    change (a • x + b • y) j < 0
+    simp
+    rcases ha.eq_or_lt with e|e
+    · have eb : b = 1 := by linarith
+      rw [← e, eb]
+      simpa using hy
+    nlinarith [mul_neg_of_pos_of_neg e hx, mul_nonpos_of_nonneg_of_nonpos hb hy.le]
+  intro j hj
+  fin_cases j <;> simp [U] at * <;> repeat' first | apply Convex.inter | exact d | exact h _
+
+def pat (p q r s : Bool) : W :=
+  Finset.univ.filter fun j => (![q || p,q,p,q && s,q && r,p && s,p && r] j) = true
+theorem patterns : ∀ p q r s : Bool, (p && q && r && s) = false → pat p q r s ∈ codeFinset := by
+  decide
+theorem word (x : E) : ∃ w ∈ code, ∀ j, x ∈ U j ↔ j ∈ w := by
+  by_cases hd : 0 < S x
+  · have h : (decide (x 0 < 0) && decide (x 1 < 0) && decide (x 2 < 0) && decide (x 3 < 0)) = false := by
+      simp
+      unfold S at hd
+      intros
+      linarith
+    refine ⟨_, patterns _ _ _ _ h, ?_⟩
+    intro j
+    fin_cases j <;> simp [U,D,H,hd,pat]
+  exact ⟨∅, empty_mem, by intro j; fin_cases j <;> simp [U,D,H,hd]⟩
+
+theorem v2 (a b c d : ℝ) : ![a,b,c,d] 2 = c := rfl
+theorem v3 (a b c d : ℝ) : ![a,b,c,d] 3 = d := rfl
+theorem realizes : Realizes code U := by
+  refine ⟨opened, fun w => ⟨?_, ?_⟩⟩
+  · change w ∈ codeFinset → _
+    simp only [codeFinset, Finset.mem_insert, Finset.mem_singleton]
+    rintro (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl)
+    · refine ⟨WithLp.toLp 2 ![4,4,4,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![4,-1,4,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,4,4,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![4,-1,4,-1], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![4,-1,-1,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,4,4,-1], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,4,-1,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,-1,4,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![4,-1,-1,-1], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,4,-1,-1], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,-1,4,-1], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+    · refine ⟨WithLp.toLp 2 ![-1,-1,-1,4], ?_⟩
+      intro j
+      fin_cases j <;> norm_num [U,D,H,S,v2,v3,Fin.ext_iff]
+  · rintro ⟨x,hx⟩
+    obtain ⟨v,hv,h⟩ := word x
+    rwa [show w = v from Finset.ext fun j => (hx j).symm.trans (h j)]
+
+abbrev T := Finset W
+def tr (a : W) := codeFinset.filter fun w => a ⊆ w
+
+def masks : Finset ℕ := {4095,3482,3812,1288,2320,1568,2624,3200,256,512,1024,2048,4094}
+theorem count : masks.card = 13 := by decide
+def neuron : Fin 7 → ℕ := ![4094,3482,3812,1288,2320,1568,2624]
+def atWord : Fin 12 → W := ![∅,{0,1},{0,2},{0,1,3},{0,1,4},{0,2,5},{0,2,6},
+  {0,1,2},{0,1,3,4},{0,2,5,6},{0,1,2,3,5},{0,1,2,4,6}]
+def Rep (A : T) (n : ℕ) : Prop :=
+  ∀ i : ℕ, n.testBit i = true ↔ ∃ h : i < 12, atWord ⟨i,h⟩ ∈ A
+theorem repSmall {A : T} {n : ℕ} (hn : n < 4096)
+    (h : ∀ i : Fin 12, n.testBit i.val = true ↔ atWord i ∈ A) : Rep A n := by
+  intro i
+  by_cases hi : i < 12
+  · simp [hi, h ⟨i,hi⟩]
+  have lt : n < 2^i := lt_of_lt_of_le (show n < 2^12 from hn)
+    (Nat.pow_le_pow_right (by decide) (le_of_not_gt hi))
+  simp [Nat.testBit_lt_two_pow lt, hi]
+theorem Rep.inter {A B : T} {a b : ℕ} (ha : Rep A a) (hb : Rep B b) :
+    Rep (A ∩ B) (a &&& b) := by
+  intro i
+  by_cases hi : i < 12 <;> simp [ha i,hb i,hi]
+theorem Rep.unique {A : T} {a b : ℕ} (ha : Rep A a) (hb : Rep A b) : a = b := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  exact Bool.eq_iff_iff.mpr ((ha i).trans (hb i).symm)
+theorem zeroRep : Rep ∅ 0 := by intro i; simp
+theorem listed (a : W) (ha : tr a ≠ ∅) : ∃ n ∈ masks, Rep (tr a) n := by
+  have cover : ∀ w ∈ codeFinset, ∃ i : Fin 12, atWord i = w := by decide +kernel
+  induction a using Finset.induction_on with
+  | empty =>
+    exact ⟨4095,by decide,repSmall (by decide) (by decide)⟩
+  | @insert j a _ ih =>
+    have e : tr (insert j a) = tr a ∩ tr {j} := by
+      ext w
+      simp only [tr, Finset.mem_filter, Finset.mem_inter, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+      exact ⟨fun h => ⟨⟨h.1,h.2.2⟩,h.1,h.2.1⟩, fun h => ⟨h.1.1,h.2.2,h.1.2⟩⟩
+    obtain ⟨n,hn,r⟩ := ih fun h => ha (by simp [e,h])
+    have single : ∀ k, Rep (tr {k}) (neuron k) := by
+      have h : ∀ k, ∀ i : Fin 12, (neuron k).testBit i.val = true ↔ atWord i ∈ tr {k} := by decide +kernel
+      exact fun k => repSmall ((show ∀ l, neuron l < 4096 by decide) k) (h k)
+    have rr : Rep (tr (insert j a)) (n &&& neuron j) := e.symm ▸ r.inter (single j)
+    refine ⟨_,?_,rr⟩
+    have cl : ∀ m ∈ masks, ∀ k, m &&& neuron k ≠ 0 → m &&& neuron k ∈ masks := by decide +kernel
+    apply cl n hn j
+    obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr ha
+    obtain ⟨i,rfl⟩ := cover w (Finset.mem_filter.mp hw).1
+    have bit := (rr i.val).mpr ⟨i.isLt,hw⟩
+    intro eq
+    simp [eq] at bit
+
+abbrev rampOK (a b c : ℕ) := ∀ r ∈ masks, a &&& b &&& r = 0 →
+    a &&& r ≠ 0 → b &&& r ≠ 0 → c &&& r ≠ 0 → False
+instance (a b c : ℕ) : Decidable (rampOK a b c) := by unfold rampOK; infer_instance
+abbrev thirdOK (a b : ℕ) := ∀ c ∈ masks, a &&& b = a &&& c → a &&& b = b &&& c → rampOK a b c
+instance (a b : ℕ) : Decidable (thirdOK a b) := by unfold thirdOK; infer_instance
+theorem maskCheck : ∀ a ∈ masks, ∀ b ∈ masks, a &&& b ≠ 0 → thirdOK a b := by decide +kernel
+
+theorem pairNZ {s t : W} {a b : ℕ} (ha : Rep (tr s) a) (hb : Rep (tr t) b)
+    (hne : tr s ∩ tr t ≠ ∅) : a &&& b ≠ 0 := by
+  have cover : ∀ w ∈ codeFinset, ∃ i : Fin 12, atWord i = w := by decide +kernel
+  obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨i,rfl⟩ := cover w (Finset.mem_filter.mp (Finset.mem_inter.mp hw).1).1
+  have bit := (ha.inter hb i.val).mpr ⟨i.isLt,hw⟩
+  intro eq
+  simp [eq] at bit
+
+theorem checkTable (s : W) (hs : ∃ n ∈ masks, Rep (tr s) n)
+    (t : W) (ht : ∃ n ∈ masks, Rep (tr t) n) (nz : tr s ∩ tr t ≠ ∅)
+    (u : W) (hu : ∃ n ∈ masks, Rep (tr u) n)
+    (h1 : tr s ∩ tr t ⊆ tr u) (h2 : tr s ∩ tr u ⊆ tr t) (h3 : tr t ∩ tr u ⊆ tr s)
+    (v : W) (hv : ∃ n ∈ masks, Rep (tr v) n)
+    (dis : (tr s ∩ tr t) ∩ tr v = ∅)
+    (x : tr s ∩ tr v ≠ ∅) (y : tr t ∩ tr v ≠ ∅) (z : tr u ∩ tr v ≠ ∅) : False := by
+  obtain ⟨a,ma,ra⟩ := hs
+  obtain ⟨b,mb,rb⟩ := ht
+  obtain ⟨c,mc,rc⟩ := hu
+  obtain ⟨r,mr,rr⟩ := hv
+  have e1 : tr s ∩ tr t = tr s ∩ tr u := by
+    apply Finset.Subset.antisymm
+    · exact fun _ h => Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp h).1,h1 h⟩
+    · exact fun _ h => Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp h).1,h2 h⟩
+  have e2 : tr s ∩ tr t = tr t ∩ tr u := by
+    apply Finset.Subset.antisymm
+    · exact fun _ h => Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp h).2,h1 h⟩
+    · exact fun _ h => Finset.mem_inter.mpr ⟨h3 h,(Finset.mem_inter.mp h).1⟩
+  refine maskCheck a ma b mb (pairNZ ra rb nz) c mc ?_ ?_ r mr ?_
+    (pairNZ ra rr x) (pairNZ rb rr y) (pairNZ rc rr z)
+  · apply (ra.inter rb).unique; rw [e1]; exact ra.inter rc
+  · apply (ra.inter rb).unique; rw [e2]; exact rb.inter rc
+  · apply ((ra.inter rb).inter rr).unique; rw [dis]; exact zeroRep
+
+theorem convexRegion (a : W) (ha : a ≠ {0}) : Convex ℝ (region U a) := by
+  intro x hx y hy p q hp hq hpq j hj
+  have aux (k) (hk : k ∈ a) (hn : k ≠ 0) :=
+    cv k hn (hx k hk) (hy k hk) hp hq hpq
+  by_cases e : j = 0
+  · subst j
+    obtain ⟨w,hw,h⟩ := word (p • x + q • y)
+    apply (h 0).mpr
+    apply apex w hw
+    intro ew
+    apply ha
+    refine Finset.Subset.antisymm ?_ (Finset.singleton_subset_iff.mpr hj)
+    intro k hk
+    by_cases ek : k = 0
+    · simp [ek]
+    have := (h k).mp (aux k hk ek)
+    simp [ew] at this
+  exact aux j hj e
+
+theorem reg (a : W) {w : W} (hw : w ∈ code) {x : E}
+    (h : ∀ j, x ∈ U j ↔ j ∈ w) : w ∈ tr a ↔ x ∈ region U a := by
+  rw [tr, Finset.mem_filter]
+  exact ⟨fun g j hj => (h j).mpr (g.2 hj), fun g => ⟨hw,fun j hj => (h j).mp (g j hj)⟩⟩
+
+theorem hit {a b : W} {x : E} (hx : x ∈ region U a ∩ region U b) :
+    tr a ∩ tr b ≠ ∅ := by
+  obtain ⟨w,hw,h⟩ := word x
+  exact Finset.Nonempty.ne_empty ⟨w,Finset.mem_inter.mpr
+    ⟨(reg a hw h).mpr hx.1,(reg b hw h).mpr hx.2⟩⟩
+
+theorem transfer {a b c : W} (hs : region U a ∩ region U b ⊆ region U c) :
+    tr a ∩ tr b ⊆ tr c := by
+  intro w hw
+  obtain ⟨ha,hb⟩ := Finset.mem_inter.mp hw
+  have hm : w ∈ code := (Finset.mem_filter.mp ha).1
+  obtain ⟨x,h⟩ := (realizes.2 w).mp hm
+  exact (reg c hm h).mpr (hs ⟨(reg a hm h).mp ha,(reg b hm h).mp hb⟩)
+
+theorem noWheel : ∀ a b c t, ¬ IsWheel code a b c t := by
+  intro a b c t wheel
+  obtain ⟨⟨ab,ac,bc,z,hz⟩,dis,ramp⟩ := wheel 4 U realizes
+  have avoid (x : E) (hx : x ∈ region U a ∩ region U b ∩ region U c)
+      (ht : x ∈ region U t) : False := by
+    have h : x ∈ region U a ∩ region U b ∩ region U c ∩ region U t := ⟨hx,ht⟩
+    rw [dis] at h
+    exact h
+  have nt : ¬ t ⊆ {0} := by
+    intro ht
+    obtain ⟨w,hw,h⟩ := word z
+    by_cases ew : w = ∅
+    · obtain ⟨x,hx⟩ := (realizes.2 {0,1}).mp (by change _ ∈ codeFinset; decide)
+      have lift (s : W) (hs : z ∈ region U s) : x ∈ region U s := by
+        intro j hj
+        have := (h j).mp (hs j hj)
+        simp [ew] at this
+      exact avoid x ⟨⟨lift a hz.1.1,lift b hz.1.2⟩,lift c hz.2⟩
+        (fun j hj => (hx j).mpr (by rw [Finset.mem_singleton.mp (ht hj)]; simp))
+    exact avoid z hz (fun j hj => (h j).mpr (by
+      rw [Finset.mem_singleton.mp (ht hj)]; exact apex w hw ew))
+  have ct := convexRegion t (fun e => nt e.subset)
+  have both (s : W) : Convex ℝ (region U s ∩ region U t) := by
+    rw [show region U s ∩ region U t = region U (s ∪ t) by
+      ext x; simp [region, or_imp, forall_and]]
+    exact convexRegion _ fun e => nt ((Finset.subset_union_right).trans e.subset)
+  obtain ⟨x,hx,y,hy,m,_,hm⟩ := ramp ct (both a) (both b) (both c)
+  have firstMem {s r : W} {p : E} (h : p ∈ region U s ∩ region U r) : ∃ n ∈ masks, Rep (tr s) n :=
+    listed s fun e => hit h (by simp [e])
+  refine checkTable _ (firstMem hx) _ (firstMem hm) (hit hz.1) _ (firstMem hy)
+    (transfer (by rw [ab]; exact fun _ h => h.2))
+    (transfer (by rw [ac]; exact fun _ h => h.1.2))
+    (transfer (by rw [bc]; exact fun _ h => h.1.1))
+    _ (firstMem (s := t) (r := a) (p := x) ⟨hx.2,hx.1⟩) ?_ (hit hx) (hit hm) (hit hy)
+  apply Finset.eq_empty_of_forall_notMem
+  intro w hw
+  obtain ⟨hab,ht⟩ := Finset.mem_inter.mp hw
+  obtain ⟨ha,hb⟩ := Finset.mem_inter.mp hab
+  have hc : w ∈ code := (Finset.mem_filter.mp ha).1
+  obtain ⟨p,h⟩ := (realizes.2 w).mp hc
+  apply avoid p _ ((reg t hc h).mp ht)
+  rw [← ab]
+  exact ⟨(reg a hc h).mp ha,(reg b hc h).mp hb⟩
+
+def dropApex (w : W) : Finset (Fin 6) := Finset.univ.filter fun j => j.succ ∈ w
+def B := dropApex '' code
+def V (j : Fin 6) := U j.succ
+theorem convexV (j : Fin 6) : Convex ℝ (V j) := cv _ (Fin.succ_ne_zero j)
+theorem realizesV : Realizes B V := by
+  refine ⟨fun j => opened j.succ, fun s => ⟨?_,?_⟩⟩
+  · rintro ⟨w,hw,rfl⟩
+    obtain ⟨x,h⟩ := (realizes.2 w).mp hw
+    exact ⟨x,fun j => by simp [V,dropApex,h]⟩
+  · rintro ⟨x,hx⟩
+    obtain ⟨w,hw,h⟩ := word x
+    exact ⟨w,hw,Finset.ext fun j => by simp only [dropApex,Finset.mem_filter,Finset.mem_univ,true_and]; exact (h j.succ).symm.trans (hx j)⟩
+abbrev P := Fin 7 → ℝ
+def cell (s c : W) : Set P := {x | (∀ j, 0 ≤ x j) ∧ ∑ j, x j = 1 ∧
+    ∀ j, x j ≠ 0 → j ∈ c ∧ j ∉ s}
+theorem cellConvex (s c : W) : Convex ℝ (cell s c) := by
+  intro x hx y hy a b ha hb hab
+  refine ⟨fun j => add_nonneg (mul_nonneg ha (hx.1 j)) (mul_nonneg hb (hy.1 j)), ?_, ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+      ← Finset.mul_sum, hx.2.1, hy.2.1, mul_one, hab]
+  · intro j hj
+    by_cases e : x j = 0
+    · exact hy.2.2 j (fun h => hj (by simp [e,h]))
+    exact hx.2.2 j e
+
+theorem inLink {s c : W} {x : P} (hc : c ∈ code) (hs : s ⊆ c)
+    (hx : x ∈ cell s c) : x ∈ Link code s :=
+  ⟨hx.1,hx.2.1,c,hc,hs,hx.2.2⟩
+def vertex (w : Fin 7) : P := fun j => if j = w then 1 else 0
+theorem vertexCell {s c : W} {w : Fin 7} (hw : w ∈ c) (hn : w ∉ s) :
+    vertex w ∈ cell s c := by
+  refine ⟨fun j => by simp [vertex]; split <;> norm_num, by simp [vertex], ?_⟩
+  intro j hj
+  have e : j = w := by by_contra h; simp [vertex,h] at hj
+  exact e.symm ▸ And.intro hw hn
+
+theorem commonContract {s : W} (face : ∃ c ∈ code, s ⊆ c)
+    (w : Fin 7) (hn : w ∉ s) (hw : ∀ c ∈ code, s ⊆ c → w ∈ c) :
+    ContractibleSpace (Link code s) := by
+  have star : StarConvex ℝ (vertex w) (Link code s) := by
+    rintro x ⟨hx,h1,c,hc,hs,hj⟩ a b ha hb hab
+    exact inLink hc hs (cellConvex s c (vertexCell (hw c hc hs) hn)
+      (show x ∈ cell s c from ⟨hx,h1,hj⟩) ha hb hab)
+  obtain ⟨c,hc,hs⟩ := face
+  exact star.contractibleSpace ⟨_,inLink hc hs (vertexCell (hw c hc hs) hn)⟩
+
+theorem commonVertex (s : W) (face : ∃ c ∈ code, s ⊆ c) (miss : s ∉ code)
+    (ne : s ≠ {0}) : ∃ w : Fin 7, w ∉ s ∧ ∀ c ∈ codeFinset, s ⊆ c → w ∈ c := by
+  have table : ∀ d ∈ codeFinset, ∀ t ∈ d.powerset, t ∉ codeFinset → t ≠ {0} →
+      ∃ w : Fin 7, w ∉ t ∧ ∀ c ∈ codeFinset, t ⊆ c → w ∈ c := by decide +kernel
+  obtain ⟨d,hd,hs⟩ := face
+  exact table d hd s (Finset.mem_powerset.mpr hs) miss ne
+
+abbrev A := Link code {0}
+def slide (x : P) : P := fun j =>
+  if j = 1 then x 1 + x 3 + x 4 else if j = 2 then x 2 + x 5 + x 6 else 0
+
+theorem slideCell (x : A) {c : W} (hc : c ∈ code)
+    (supp : ∀ j, x.val j ≠ 0 → j ∈ c ∧ j ∉ ({0} : W)) :
+    slide x.val ∈ cell {0} c := by
+  have rule : ∀ d ∈ codeFinset,
+      ((1 ∈ d ∨ 3 ∈ d ∨ 4 ∈ d) → 1 ∈ d) ∧
+      ((2 ∈ d ∨ 5 ∈ d ∨ 6 ∈ d) → 2 ∈ d) := by decide +kernel
+  have zero (j) (h : j ∉ c) : x.val j = 0 := by
+    by_contra e
+    exact h (supp j e).1
+  have h0 : x.val 0 = 0 := by
+    by_contra e
+    obtain ⟨_,_,_,h⟩ := x.property.2.2
+    exact (h 0 e).2 (by simp)
+  have nn := x.property.1
+  refine ⟨?_,?_,?_⟩
+  · intro j
+    unfold slide
+    split_ifs <;> repeat' first | apply add_nonneg | exact nn _ | exact le_rfl
+  · have eq := x.property.2.1
+    have expand (y : P) : ∑ j, y j = y 0 + (y 1 + (y 2 + (y 3 + (y 4 + (y 5 + y 6))))) := by
+      simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
+      rfl
+    rw [expand] at eq ⊢
+    change (0 : ℝ) + ((x.val 1 + x.val 3 + x.val 4) +
+      ((x.val 2 + x.val 5 + x.val 6) + (0 + (0 + (0 + 0))))) = 1
+    linarith only [eq,h0]
+  · intro j hj
+    unfold slide at hj
+    split_ifs at hj with e f
+    · subst j
+      refine ⟨(rule c hc).1 ?_, by decide⟩
+      by_contra! h
+      simp [zero 1 h.1, zero 3 h.2.1, zero 4 h.2.2] at hj
+    · subst j
+      refine ⟨(rule c hc).2 ?_, by decide⟩
+      by_contra! h
+      simp [zero 2 h.1, zero 5 h.2.1, zero 6 h.2.2] at hj
+    exact (hj rfl).elim
+
+theorem sharedCell (x : A) : ∃ c ∈ code, ({0} : W) ⊆ c ∧
+    x.val ∈ cell {0} c ∧ slide x.val ∈ cell {0} c := by
+  obtain ⟨c,hc,hs,hj⟩ := x.property.2.2
+  exact ⟨c,hc,hs,⟨x.property.1,x.property.2.1,hj⟩,slideCell x hc hj⟩
+
+def R : ContinuousMap A A where
+  toFun x := ⟨slide x.val, by
+    obtain ⟨c,hc,hs,_,h⟩ := sharedCell x
+    exact inLink hc hs h⟩
+  continuous_toFun := by
+    apply Continuous.subtype_mk
+    apply continuous_pi
+    intro j
+    simp only [slide]
+    have ev (i : Fin 7) : Continuous (fun x : A => x.val i) :=
+      (continuous_apply i).comp continuous_subtype_val
+    split_ifs
+    · exact ((ev 1).add (ev 3)).add (ev 4)
+    · exact ((ev 2).add (ev 5)).add (ev 6)
+    · exact continuous_const
+
+theorem straight (f g : ContinuousMap A A)
+    (h : ∀ x, ∃ c ∈ code, ({0} : W) ⊆ c ∧ (f x).val ∈ cell {0} c ∧
+      (g x).val ∈ cell {0} c) : f.Homotopic g := by
+  refine ⟨⟨⟨fun p => ⟨p.1.1 • (g p.2).val + (1 - p.1.1) • (f p.2).val, ?_⟩,
+    ?_⟩, fun x => by simp, fun x => by simp⟩⟩
+  · obtain ⟨c,hc,hs,hf,hg⟩ := h p.2
+    exact inLink hc hs (cellConvex _ _ hg hf p.1.2.1 (sub_nonneg.mpr p.1.2.2)
+      (add_sub_cancel _ _))
+  · fun_prop
+
+theorem apexContract : ContractibleSpace A := by
+  have hc : ({0,1,2} : W) ∈ code := by change _ ∈ codeFinset; decide
+  have hs : ({0} : W) ⊆ {0,1,2} := by decide
+  have hv : vertex 1 ∈ cell {0} {0,1,2} := vertexCell (by decide) (by decide)
+  let u : A := ⟨vertex 1,inLink hc hs hv⟩
+  apply (contractible_iff_id_nullhomotopic A).mpr
+  refine ⟨u,(straight (ContinuousMap.id A) R sharedCell).trans ?_⟩
+  apply straight
+  intro x
+  obtain ⟨_,_,_,_,hr⟩ := sharedCell x
+  refine ⟨{0,1,2},hc,hs,⟨hr.1,hr.2.1,?_⟩,hv⟩
+  intro j hj
+  change slide x.val j ≠ 0 at hj
+  unfold slide at hj
+  split_ifs at hj with e f
+  · subst j; decide
+  · subst j; decide
+  exact (hj rfl).elim
+
+theorem «local» : NoLocalObstruction code := by
+  intro s _ face hn
+  by_contra miss
+  apply hn
+  by_cases e : s = {0}
+  · subst s; exact apexContract
+  obtain ⟨w,hw,h⟩ := commonVertex s face miss e
+  exact commonContract face w hw h
+
+open Filter Topology
+
+theorem absorption_segment
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U V M : Set F}
+    (hUo : IsOpen U) (hVo : IsOpen V) (hMo : IsOpen M)
+    (hUc : Convex ℝ U) (hVc : Convex ℝ V) (hMc : Convex ℝ M)
+    (agree : U ∩ M = V ∩ M)
+    (hG : (U ∩ V ∩ M).Nonempty)
+    {a b z : F} (ha : a ∈ U) (hb : b ∈ V)
+    (hzM : z ∈ M) (hzseg : z ∈ segment ℝ a b) :
+    z ∈ U ∩ V := by
+  have back {x : F} (hv : x ∈ V) (hm : x ∈ M) : x ∈ U :=
+    (show x ∈ U ∩ M from agree.symm ▸ (show x ∈ V ∩ M from ⟨hv,hm⟩)).1
+  by_cases hz : z ∈ V
+  · exact ⟨back hz hzM,hz⟩
+  obtain ⟨s,⟨hsu,hsv⟩,hsm⟩ := hG
+  -- A connected segment leaving V meets its boundary.
+  have boundary : ∃ g ∈ segment ℝ s z, g ∈ closure V ∧ g ∉ V := by
+    by_contra! hn
+    have cover : segment ℝ s z ⊆ V ∪ (closure V)ᶜ := by
+      intro x hx
+      by_cases h : x ∈ closure V
+      · exact Or.inl (hn x hx h)
+      exact Or.inr h
+    obtain ⟨x,_,hv,hout⟩ := (convex_segment (𝕜 := ℝ) s z).isPreconnected
+      V (closure V)ᶜ hVo isClosed_closure.isOpen_compl cover
+      ⟨s,left_mem_segment ℝ s z,hsv⟩
+      ⟨z,right_mem_segment ℝ s z,fun h => hz (hn z (right_mem_segment ℝ s z) h)⟩
+    exact hout (subset_closure hv)
+  obtain ⟨g,hg,hcl,hout⟩ := boundary
+  have gm := hMc.segment_subset hsm hzM hg
+  have gu : g ∉ U := by
+    intro h
+    have h' : g ∈ U ∩ M := ⟨h,gm⟩
+    rw [agree] at h'
+    exact hout h'.1
+  obtain ⟨f,hf⟩ := geometric_hahn_banach_point_open hUc hUo gu
+  -- A short step from g towards b stays in M and enters V.
+  have cont : Continuous (fun t : ℝ => g + t • (b - g)) := by fun_prop
+  have near : ∀ᶠ t in 𝓝[>] (0 : ℝ), g + t • (b - g) ∈ M :=
+    (show Tendsto (fun t : ℝ => g + t • (b - g)) (𝓝[>] 0) (𝓝 g) by
+      simpa using (cont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))).eventually
+      (hMo.eventually_mem gm)
+  obtain ⟨t,htM,ht⟩ := (near.and (show ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Set.Ioc 0 1
+    from Ioc_mem_nhdsGT zero_lt_one)).exists
+  have hv := hVc.add_smul_sub_mem_interior' hcl (show b ∈ interior V by
+    rwa [hVo.interior_eq]) ht
+  rw [hVo.interior_eq] at hv
+  have step := hf _ (back hv htM)
+  rw [map_add, map_smul, map_sub, smul_eq_mul] at step
+  have fb : f g < f b := by
+    by_contra! h
+    linarith [mul_nonpos_of_nonneg_of_nonpos ht.1.le (sub_nonpos.mpr h)]
+  have half : Convex ℝ {x : F | f g < f x} :=
+    convex_halfSpace_gt f.toLinearMap.isLinear (f g)
+  have fz := half.segment_subset (show a ∈ {x : F | f g < f x} from hf a ha)
+    (show b ∈ {x : F | f g < f x} from fb) hzseg
+  exact (lt_irrefl (f g) (half.segment_subset (show s ∈ {x : F | f g < f x}
+    from hf s hsu) fz hg)).elim
+
+section Transfer
+variable {d : ℕ} {V : Fin 7 → Set (EuclideanSpace ℝ (Fin d))}
+
+theorem region_union (V : Fin 7 → Set (EuclideanSpace ℝ (Fin d))) (s t : W) :
+    region V (s ∪ t) = region V s ∩ region V t := by
+  ext x
+  simp [region, or_imp, forall_and]
+
+theorem atom (hR : Realizes code V) (x : EuclideanSpace ℝ (Fin d)) :
+    ∃ w ∈ codeFinset, ∀ j, x ∈ V j ↔ j ∈ w := by
+  classical
+  let w : W := Finset.univ.filter fun j => x ∈ V j
+  have h : ∀ j, x ∈ V j ↔ j ∈ w := by simp [w]
+  exact ⟨w,(hR.2 w).mpr ⟨x,h⟩,h⟩
+
+theorem region_iff {x : EuclideanSpace ℝ (Fin d)} {w : W}
+    (h : ∀ j, x ∈ V j ↔ j ∈ w) (s : W) : x ∈ region V s ↔ s ⊆ w :=
+  ⟨fun g j hj => (h j).mp (g j hj),fun g j hj => (h j).mpr (g hj)⟩
+
+theorem region_subset_of_forall (hR : Realizes code V) {s t : W}
+    (h : ∀ w ∈ codeFinset, s ⊆ w → t ⊆ w) : region V s ⊆ region V t := by
+  intro x hx
+  obtain ⟨w,hw,e⟩ := atom hR x
+  exact (region_iff e t).mpr (h w hw ((region_iff e s).mp hx))
+
+theorem region_subset_union_of_forall (hR : Realizes code V) {s t u : W}
+    (h : ∀ w ∈ codeFinset, s ⊆ w → t ⊆ w ∨ u ⊆ w) :
+    region V s ⊆ region V t ∪ region V u := by
+  intro x hx
+  obtain ⟨w,hw,e⟩ := atom hR x
+  exact (h w hw ((region_iff e s).mp hx)).imp (region_iff e t).mpr (region_iff e u).mpr
+
+theorem region_nonempty_of_trunk (hR : Realizes code V) {s : W}
+    (h : ∃ w ∈ codeFinset, s ⊆ w) : (region V s).Nonempty := by
+  obtain ⟨w,hw,hs⟩ := h
+  obtain ⟨x,e⟩ := (hR.2 w).mp hw
+  exact ⟨x,(region_iff e s).mpr hs⟩
+
+theorem region_empty_of_no_trunk (hR : Realizes code V) {s : W}
+    (h : ∀ w ∈ codeFinset, ¬ s ⊆ w) : region V s = ∅ := by
+  apply Set.eq_empty_of_forall_notMem
+  intro x hx
+  obtain ⟨w,hw,e⟩ := atom hR x
+  exact h w hw ((region_iff e s).mp hx)
+
+theorem pair_region (V : Fin 7 → Set (EuclideanSpace ℝ (Fin d))) (i j : Fin 7) :
+    region V {i,j} = V i ∩ V j := by
+  ext x
+  simp [region]
+
+theorem not_convex : ¬ IsConvexCode code := by
+  rintro ⟨n,F,hR,hC⟩
+  have pair (i j : Fin 7) (h : ∃ w ∈ codeFinset, ({i,j} : W) ⊆ w) :
+      (F i ∩ F j).Nonempty := pair_region F i j ▸ region_nonempty_of_trunk hR h
+  have cert : ∀ w ∈ codeFinset,
+      (3 ∈ w → 1 ∈ w) ∧ (4 ∈ w → 1 ∈ w) ∧
+      (5 ∈ w → 2 ∈ w) ∧ (6 ∈ w → 2 ∈ w) ∧
+      (3 ∈ w ∧ 2 ∈ w ↔ 3 ∈ w ∧ 5 ∈ w) ∧
+      (5 ∈ w ∧ 1 ∈ w ↔ 3 ∈ w ∧ 5 ∈ w) ∧
+      (4 ∈ w ∧ 2 ∈ w ↔ 4 ∈ w ∧ 6 ∈ w) ∧
+      (6 ∈ w ∧ 1 ∈ w ↔ 4 ∈ w ∧ 6 ∈ w) ∧
+      (3 ∈ w → 0 ∈ w) ∧ (5 ∈ w → 0 ∈ w) := by decide +kernel
+  have sets (x : EuclideanSpace ℝ (Fin n)) :
+      (x ∈ F 3 → x ∈ F 1) ∧ (x ∈ F 4 → x ∈ F 1) ∧
+      (x ∈ F 5 → x ∈ F 2) ∧ (x ∈ F 6 → x ∈ F 2) ∧
+      (x ∈ F 3 ∧ x ∈ F 2 ↔ x ∈ F 3 ∧ x ∈ F 5) ∧
+      (x ∈ F 5 ∧ x ∈ F 1 ↔ x ∈ F 3 ∧ x ∈ F 5) ∧
+      (x ∈ F 4 ∧ x ∈ F 2 ↔ x ∈ F 4 ∧ x ∈ F 6) ∧
+      (x ∈ F 6 ∧ x ∈ F 1 ↔ x ∈ F 4 ∧ x ∈ F 6) ∧
+      (x ∈ F 3 → x ∈ F 0) ∧ (x ∈ F 5 → x ∈ F 0) := by
+    obtain ⟨w,hw,e⟩ := atom hR x
+    simp only [e]
+    exact cert w hw
+  have cover : F 0 ⊆ F 2 ∪ F 1 := by
+    have h := region_subset_union_of_forall hR (s := {0}) (t := {2}) (u := {1})
+      (by decide +kernel)
+    simpa [region] using h
+  have dis : F 3 ∩ F 6 = ∅ := by
+    rw [← pair_region]
+    exact region_empty_of_no_trunk hR (by decide +kernel)
+  obtain ⟨p,hp,hp'⟩ := pair 3 4 (by decide +kernel)
+  obtain ⟨q,hq,hq'⟩ := pair 5 6 (by decide +kernel)
+  obtain ⟨pu,_,_,_,_,_,_,_,pi0,_⟩ := sets p
+  obtain ⟨_,_,qv,_,_,_,_,_,_,qi0⟩ := sets q
+  obtain ⟨z,hz,hM⟩ := (convex_segment (𝕜 := ℝ) p q).isPreconnected
+    (F 2) (F 1) (hR.1 2) (hR.1 1)
+    (((hC 0).segment_subset (pi0 hp) (qi0 hq)).trans cover)
+    ⟨q,right_mem_segment ℝ p q,qv hq⟩ ⟨p,left_mem_segment ℝ p q,pu hp⟩
+  let M := F 2 ∩ F 1
+  have eq : F 3 ∩ M = F 5 ∩ M := by
+    ext x
+    obtain ⟨_,_,_,_,l,r,_⟩ := sets x
+    exact ⟨fun h => ⟨(l.mp ⟨h.1,h.2.1⟩).2,h.2⟩,
+      fun h => ⟨(r.mp ⟨h.1,h.2.2⟩).1,h.2⟩⟩
+  have eq' : F 4 ∩ M = F 6 ∩ M := by
+    ext x
+    obtain ⟨_,_,_,_,_,_,l,r,_⟩ := sets x
+    exact ⟨fun h => ⟨(l.mp ⟨h.1,h.2.1⟩).2,h.2⟩,
+      fun h => ⟨(r.mp ⟨h.1,h.2.2⟩).1,h.2⟩⟩
+  have g : (F 3 ∩ F 5 ∩ M).Nonempty := by
+    obtain ⟨x,h,k⟩ := pair 3 5 (by decide +kernel)
+    exact ⟨x,⟨h,k⟩,(sets x).2.2.1 k,(sets x).1 h⟩
+  have g' : (F 4 ∩ F 6 ∩ M).Nonempty := by
+    obtain ⟨x,h,k⟩ := pair 4 6 (by decide +kernel)
+    exact ⟨x,⟨h,k⟩,(sets x).2.2.2.1 k,(sets x).2.1 h⟩
+  have mo : IsOpen M := (hR.1 2).inter (hR.1 1)
+  have mc : Convex ℝ M := (hC 2).inter (hC 1)
+  have h := absorption_segment (hR.1 3) (hR.1 5) mo (hC 3) (hC 5) mc eq g hp hq hM hz
+  have k := absorption_segment (hR.1 4) (hR.1 6) mo (hC 4) (hC 6) mc eq' g' hp' hq' hM hz
+  have impossible : z ∈ F 3 ∩ F 6 := ⟨h.1,k.2⟩
+  rw [dis] at impossible
+  exact impossible
+end Transfer
+end
+end Candidate
+
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_neural_code_four_maximal_codewords_convex.main) := by
   intro h
-  have he : (∅ : Finset (Fin 6)) ∈ AffineMapper.NeuralFour.code := by
-    change _ ∈ AffineMapper.NeuralFour.words
-    decide +kernel
-  have hf := AffineMapper.NeuralFour.facet_count
-  have h4 : {F | OMA.S_neural_code_four_maximal_codewords_convex.IsFacet AffineMapper.NeuralFour.code F}.ncard ≤ 4 := by rw [hf]
-  exact AffineMapper.NeuralFour.not_convex (h 6 AffineMapper.NeuralFour.code he h4
-    AffineMapper.NeuralFour.no_local_obstruction AffineMapper.NeuralFour.no_wheel)
+  exact Candidate.not_convex (h 7 Candidate.code Candidate.empty_mem Candidate.facets
+    Candidate.«local» Candidate.noWheel)
