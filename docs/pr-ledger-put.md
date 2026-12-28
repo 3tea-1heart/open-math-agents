@@ -841,7 +841,10 @@ end lost the ones it had read. The store stays unpublishable (`hidden`) until th
   a rate limit or the budget is the run's `throttled` / `budget` doubt, which stops the run even when its
   invalidate fails, r11/r12); M then becomes the verified main (r11: the first one only after the store's bootstrap
   catch-up committed; r12: and only if M contains the run's own main, else `main-behind`), and each unretired merged
-  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. A merged PR
+  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. When GitHub has
+  no diff for a comparison (28 Dec 2026) it is asked up to 4 times; a merged PR still unanswered stays held and is asked
+  again in a later cycle, as are those after it, and the seed goes on. The run's own main and the last verified main
+  need their answer: without it `main-unverified`. A merged PR
   over GitHub's 3,000-file cap keeps the ledger unknown until it is retired.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever

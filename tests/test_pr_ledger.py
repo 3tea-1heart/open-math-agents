@@ -803,6 +803,31 @@ class ListingModeTest(unittest.TestCase):
             self.assertTrue(ledger.contains(ledger.github, 'o/r', None, None, 'a' * 40, 'b' * 40))
         self.assertEqual(paths, [f"repos/o/r/compare/{'a' * 40}...{'b' * 40}?per_page=1&page=2"])
 
+    def test_an_ancestry_read_without_a_diff_is_asked_again(self):
+        def answers(*list_):
+            left = list(list_)
+
+            def read(repo, query, variables, root, budget):
+                asked.append(variables)
+                got = left.pop(0)
+                if isinstance(got, Exception):
+                    raise got
+                return {'status': got}
+            return read
+        no, a, b = ledger.DiffUnavailable('x'), 'a' * 40, 'b' * 40
+        for list_, want in (((no, 'ahead'), True), ((no, no, no, 'behind'), False)):
+            asked = []
+            self.assertIs(ledger.contains(answers(*list_), 'o/r', None, None, a, b), want)
+            self.assertEqual(asked, [dict(base=a, head=b)] * len(list_))
+        asked = []
+        with self.assertRaises(ledger.DiffUnavailable):
+            ledger.contains(answers(*[no] * 9), 'o/r', None, None, a, b)
+        self.assertEqual(len(asked), ledger.COMPARE_TRIES)
+        asked = []
+        with self.assertRaises(RuntimeError):   # any other failure: not asked again
+            ledger.contains(answers(RuntimeError('502'), 'ahead'), 'o/r', None, None, a, b)
+        self.assertEqual(len(asked), 1)
+
     def test_only_githubs_own_diff_error_counts_as_no_diff(self):
         real = ('{"message":"Server Error: Sorry, this diff is taking too long to generate.","errors":[{"resource":'
                 '"PullRequest","field":"diff","code":"not_available"}],"status":"422"}')
@@ -4202,6 +4227,41 @@ class R17ReviewTest(SweepSpeedBase):
             why, read = self.race(self.sender(contains=unreadable), self.sender(contains=lambda a, d: True))
         self.assertEqual(why, 'main-unverified')
         self.assertIsNone(read)                 # r17: A stayed quiet, B's seed read known
+
+    def test_a_merge_github_does_not_compare_stays_held_and_fails_no_seed(self):
+        merged = [dict(pr=n, oid=str(n) * 40) for n in (1, 2, 3)]
+        main, bound, asked = self.site.main_sha, [], []
+
+        def state(verified):
+            return patch.object(ledger, 'main_state', return_value=dict(verified=verified, merged=merged, history=True))
+
+        def no_diff_for(*commits):
+            def contains(a, d):
+                asked.append(a)
+                if a in commits:
+                    raise ledger.DiffUnavailable('x')
+                return True
+            return contains
+        with patch.object(ledger, 'bind_store', lambda db, verified, main, checked, retired, owner=None:
+                          bound.append((main, checked, retired))):
+            with state('a' * 40):
+                sender = self.sender(contains=no_diff_for('2' * 40))
+                self.assertIsNone(sender.bind_main(None, main))
+            self.assertEqual(asked, ['a' * 40, '1' * 40, '2' * 40])   # (3: the next cycle)
+            self.assertEqual(bound, [(main, [1, 2], [1])])            # 2: looked at, not retired
+            self.assertEqual(sender.dirty, {1})
+            with state(main):                                         # nothing new but the unanswered one: it rotates
+                merged[:] = merged[1:]
+                self.assertIsNone(sender.bind_main(None, main))
+            self.assertEqual(bound[1:], [(main, [2], [])])
+            # the last verified main, or the run's own at the first seed, unanswered: no seed
+            with state('a' * 40):
+                self.assertEqual(self.sender(contains=no_diff_for('a' * 40)).bind_main(None, main), 'main-unverified')
+            with state(None):
+                sender = self.sender(contains=no_diff_for('f' * 40))
+                sender.anchor = 'f' * 40
+                self.assertEqual(sender.bind_main(None, main), 'main-unverified')
+            self.assertEqual(len(bound), 2)
 
     def test_p1_2_no_usable_main_is_never_quiet(self):
         main = self.site.main_sha
