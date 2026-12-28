@@ -112,6 +112,8 @@ jobs:
       # They end when half of the token's hourly allowance is spent.
       BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
       BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
+      # seconds of their own for a site claim's REST reads (5..600; 0: off: what Git left of SITE_HEADS_READ_SECONDS), within the claim's own deadline
+      BATCH_MAP_REST_OWN_SECONDS: ${{ vars.BATCH_MAP_REST_OWN_SECONDS || '120' }}
       BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
       BATCH_MAP_WHOLE_MAX: ${{ vars.BATCH_MAP_WHOLE_MAX || '0' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
@@ -2004,6 +2006,8 @@ jobs:
       # batch job's (BATCH_MAP_REST_HOUR, BATCH_MAP_REST_CALLS; unset: 600 an hour, 300 calls a map)
       BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
       BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
+      # seconds of their own for a site claim's REST reads (5..600; 0: off: what Git left of SITE_HEADS_READ_SECONDS), within the claim's own deadline
+      BATCH_MAP_REST_OWN_SECONDS: ${{ vars.BATCH_MAP_REST_OWN_SECONDS || '120' }}
     steps:
       # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
