@@ -752,6 +752,10 @@ read, two blob reads) instead of about 11. A PR whose list needs a further page 
 and so are the PRs of a group whose request fails (the other groups keep their answers). The records are the same
 either way (tested byte for byte).
 
+The vanished PRs (`GONE_PER_CYCLE`, 200 a cycle) are read the same way since 28 Dec, and written every `GONE_CHUNK`
+(50): on 28 Dec each cycle read its full 200, one merged PR at a time, in up to 17 minutes, and a run that reached its
+end lost the ones it had read. The store stays unpublishable (`hidden`) until the last one is read, as before.
+
 ### Waiting for the site's main (switch `OMA_PR_LEDGER_MAIN_WAIT`, minutes; the workflow sets 15)
 
 The first seed needs a site main that contains the run's own main (`main-behind` until then, section 9). A run looked

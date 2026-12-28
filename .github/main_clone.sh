@@ -10,6 +10,8 @@
 #   pause  the wait for this run's time (two hours after the last)
 #   goal   main's tip as GitHub's REST API gives it, asked before the fetch (output tip)
 #   steps  main brought nearer when a whole fetch is refused: a few hours of main at a time, each kept
+#   nearer what the steps reached, when that is not main's tip but at least an hour nearer than FROM (main as taken): fit
+#          to be given out, and the next run goes on from there. Outputs tip=<that commit>, stale=0, ok=1
 #   check  the clone, before it is given to anyone: main holds TIP, whole, no credential, few packs
 #   tar    $WS/.git into $OUT
 #   drop   this workflow's artifacts beyond this run's and the last usable one, once this run's is listed
@@ -148,7 +150,7 @@ goal() {
 }
 
 steps() {
-  local at cur sha step=21600 misses=0 end=$(( SECONDS + 1500 )) tips
+  local at cur sha step=21600 misses=0 end=$(( SECONDS + 2700 )) tips
   at=$(g log -1 --format=%ct "$REF") || return 0
   # (GitHub's list of the last day's pushes to main: every "after" is a commit main was at)
   tips=$(timeout 180 gh api --paginate "repos/$REPO/activity?ref=refs/heads/main&time_period=day&per_page=100" --jq \
@@ -163,14 +165,28 @@ steps() {
       misses=$(( misses + 1 )); step=$(( step > 3600 ? step / 2 : 3600 )); say "a step refused ($misses): the next one is $(( step / 60 )) min of main"; sleep $(( 45 + RANDOM % 30 ))
     fi
   done
+  # (each step adds a pack: 20 and 11 steps' were 31 on 28 Dec, ws_cache_fetch.sh refused them, and 11 h of main were lost)
+  (( $(npacks) <= ${FOLD_OVER:-12} )) || fold || { find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null; say "the packs could not be folded"; }
+}
+
+nearer() {
+  local r t0 t1; r=$(g rev-parse -q --verify "$REF^{commit}") && [[ ${FROM:-} =~ ^[0-9a-f]{40}$ ]] || return 0
+  t0=$(g log -1 --format=%ct "$FROM") && t1=$(g log -1 --format=%ct "$r") && (( t1 - t0 >= 3600 )) || { say "not an hour nearer to main"; return 0; }
+  g merge-base --is-ancestor "$FROM" "$r" 2> /dev/null && intact && on_main "$r" || { say "what the steps reached is not kept"; return 0; }
+  g update-ref refs/heads/main "$r" || return 0
+  out "tip=$r"; out stale=0; out ok=1; say "$(( (t1 - t0) / 3600 )) h of main nearer, at $r, main of $(date -u -d "@$t1" +%FT%TZ), $(( ($(date +%s) - t1) / 60 )) min old: given out, the next run goes on from there"
 }
 
 # the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
-# biggest stay as they are: folding every pack but one outgrew its 900 s, and 8 runs of 27 Dec gave nothing out ("21 packs")
+# biggest stay, and are named to Git with a "^": it leaves their objects out of the new pack, and reads no tree of their
+# commits. Without that --stdin-packs reads every tree of main's whole history, however few packs it folds: over 900 s at
+# 214,000 commits, so no run gave a clone out from 27 Dec 18:51Z. A clone whose fold failed is still given out up to 26
+# packs: a lane adds its own and refuses over 30. One small pack alone is not folded: there would be as many packs after it
 fold() {
-  local small n f
-  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed "1,${FOLD_KEEP:-8}d" | cut -d' ' -f2)
-  n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
+  local small n f all
+  all=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | cut -d' ' -f2)
+  small=$(sed "1,${FOLD_KEEP:-14}d" <<< "$all"); (( $(grep -c . <<< "$small") > 1 )) || { say "nothing to fold"; return 0; }
+  n=$({ echo "$small"; sed "${FOLD_KEEP:-14}q" <<< "$all" | sed 's/^/^/'; } | GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
   : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
   while read -r f; do
     f=${f%.pack}; [[ $f =~ ^pack-[0-9a-f]{40}$ && $f != "pack-$n" ]] || continue
@@ -183,12 +199,12 @@ check() {
   local n r; WHY=""
   [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=main-clone::no tip to check against"; return 1; }
   find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null   # (what a fetch cut off leaves: up to a whole pack)
-  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || say "the packs could not be folded"
+  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || { find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null; say "the packs could not be folded"; }
   intact || { echo "::error title=main-clone::not given out: $WHY"; return 1; }
   for r in refs/heads/main "$REF"; do
     GT=120 g merge-base --is-ancestor "$TIP" "$r" 2> /dev/null || { echo "::error title=main-clone::not given out: $r does not hold $TIP, where main was before the fetch"; return 1; }
   done
-  n=$(npacks); (( n <= 20 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
+  n=$(npacks); (( n <= 26 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
   say "whole, main at $(g rev-parse refs/heads/main), $n packs, $(du -sb "$WS/.git" | cut -f1) bytes"; out ok=1
 }
 
@@ -287,4 +303,4 @@ alarm() {
   alarm_post "$msg"
   return 0
 }
-case ${1:-} in take|pause|goal|steps|check|drop|day|alarm) "$1" ;; clean) left; rm -rf -- "${WS:?}" ;; tar) tar_ ;; *) echo "usage: main_clone.sh take|clean|pause|goal|steps|check|tar|drop|day|alarm" >&2; exit 2 ;; esac
+case ${1:-} in take|pause|goal|steps|nearer|check|drop|day|alarm) "$1" ;; clean) left; rm -rf -- "${WS:?}" ;; tar) tar_ ;; *) echo "usage: main_clone.sh take|clean|pause|goal|steps|nearer|check|tar|drop|day|alarm" >&2; exit 2 ;; esac

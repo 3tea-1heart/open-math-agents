@@ -346,6 +346,8 @@ class FakeStore:
             return '{}'
         if 'LIMIT' in query and 'pr_ingest_gone' in query:   # VANISHED_SQL
             return '[]'
+        if query == ledger.VANISHED_LEFT_SQL:
+            return '0'
         if 'extract(epoch' in query:
             return '10'
         raise AssertionError(query[:80])
@@ -789,6 +791,17 @@ class ListingModeTest(unittest.TestCase):
         for stop in (ledger.Deadline('x'), ledger.ingest.Throttled('x'), ledger.ingest.OverBudget('x')):
             with self.assertRaises(type(stop)):   # the run stops: nothing is recorded
                 read([stop])
+
+    def test_ancestry_is_read_without_the_diff(self):
+        """GitHub sends a comparison's diff on page 1 only: ancestry reads page 2, which needs none."""
+        paths = []
+
+        def rest(root, budget, path, jq=None):
+            paths.append(path)
+            return {'status': 'ahead'}
+        with patch.object(ledger, 'rest', rest):
+            self.assertTrue(ledger.contains(ledger.github, 'o/r', None, None, 'a' * 40, 'b' * 40))
+        self.assertEqual(paths, [f"repos/o/r/compare/{'a' * 40}...{'b' * 40}?per_page=1&page=2"])
 
     def test_only_githubs_own_diff_error_counts_as_no_diff(self):
         real = ('{"message":"Server Error: Sorry, this diff is taking too long to generate.","errors":[{"resource":'
@@ -1239,6 +1252,79 @@ class BlobBatchTest(unittest.TestCase):
         for v, want in (('1', True), ('on', True), ('ON ', True), ('0', False), ('yes', False)):
             with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': v}):
                 self.assertEqual(ledger.blob_batch_on(), want, v)
+
+
+class VanishedReadsTest(unittest.TestCase):
+    """read_vanished: the catch-up's blob batch, and a write every GONE_CHUNK PRs."""
+    setUp = ListingModeTest.setUp
+
+    def world(self, count=120):
+        gh = FakeGitHub()
+        for n in range(1, count + 1):   # two merged of three, the third closed
+            gh.add(n, T0 - timedelta(hours=5), [(f'proofs/v{n}.lean', 'ADDED')])
+            if n % 3:
+                gh.merge(n, T0 - timedelta(hours=2), f'{n:x}'.rjust(40, 'e'))
+            else:
+                gh.prs[n].update(open=False)
+        return gh
+
+    left = '37\n'   # the count's answer (an exception: raised)
+
+    def vanished(self, gh, on, count=120):
+        store = FakeStore()
+        store.state.update(complete_sweep=1, through_at=z(T0))
+
+        def db(query, **kwargs):
+            if query == ledger.VANISHED_LEFT_SQL:
+                if isinstance(self.left, Exception):
+                    raise self.left
+                return self.left
+            return json.dumps(list(range(1, count + 1))) if query == ledger.VANISHED_SQL else store(query, **kwargs)
+        self.writes = store.catchups
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), \
+                redirect_stdout(io.StringIO()) as out:
+            try:
+                return ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), gh, db, 'a' * 40,
+                                            clock=lambda: T0, sleep=no_sleep)
+            finally:
+                self.out = out.getvalue()
+
+    def recorded(self):
+        return [p for w in self.writes for p in w['prs']]
+
+    def test_the_same_records_with_far_fewer_requests(self):
+        plain, batched = self.world(), self.world()
+        self.assertEqual(self.vanished(plain, False), list(range(1, 121)))
+        rows = self.recorded()
+        self.assertEqual(self.vanished(batched, True), list(range(1, 121)))
+        self.assertEqual(json.dumps(self.recorded(), sort_keys=True), json.dumps(rows, sort_keys=True))
+        self.assertEqual(len(plain.calls), 12 + 80)         # 12 node reads and one read per merged PR
+        self.assertLessEqual(len(batched.calls), 12 + 24)
+        self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40}), 37 left", self.out)
+
+    def test_written_in_chunks_that_claim_nothing(self):
+        self.vanished(self.world(), True)
+        self.assertEqual([len(w['prs']) for w in self.writes], [ledger.GONE_CHUNK, ledger.GONE_CHUNK, 20])
+        self.assertTrue(all(w['through_at'] is None and w['sweep'] is None for w in self.writes))
+
+    def test_a_run_that_stops_keeps_the_chunks_before(self):
+        for stop in (ledger.Deadline('x'), ingest.Throttled('x'), ingest.OverBudget('x')):
+            gh = self.world()
+            gh.fail = lambda v, stop=stop: stop if 75 in v.values() else None
+            with self.assertRaises(type(stop)):
+                self.vanished(gh, True)
+            self.assertEqual([p['pr'] for p in self.recorded()], list(range(1, ledger.GONE_CHUNK + 1)))
+
+    def test_a_failed_count_of_those_left_fails_nothing(self):
+        for self.left in (RuntimeError('durable acknowledgement could not be confirmed'), OSError('x'),
+                          subprocess.TimeoutExpired('psql', 8), ''):
+            self.assertEqual(self.vanished(self.world(3), True, count=3), [1, 2, 3])
+            self.assertEqual(len(self.recorded()), 3)
+            self.assertIn("({'MERGED': 2, 'CLOSED': 1}), ? left", self.out)
+
+    def test_nothing_vanished_writes_nothing(self):
+        self.assertEqual(self.vanished(self.world(3), True, count=0), [])
+        self.assertEqual(self.writes, [])
 
 
 class ThrottleTest(unittest.TestCase):
