@@ -41914,6 +41914,102 @@
     "mickeyc17"
    ],
    "issue": 230901
+  },
+  "mo-173207": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/173207",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-173207.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-173207.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231231"
+   ],
+   "reason": "Community review (issue 231231): Uniqueness of simple arcs in a disk up to ambient isotopy relative to the boundary on https://mathoverflow.net/questions/173207 (via Epstein 1966 and Farb-Margalit) applies only to properly embedded arcs whose open interior lies in the disk interior. By allowing curves to run along the boundary itself, the formalized statement is trivially refuted by placing one curve entirely on the fixed boundary edge. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-173207.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-173207.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231231
+  },
+  "mo-377955": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/377955",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231255"
+   ],
+   "reason": "Community review (issue 231255): In https://mathoverflow.net/questions/377955 , the author updated the post noting that experiments already showed the linear product B = P A_G fails to give a complete graph invariant and shifted the active question and Sage code to the quadratic variant B = P A_G P^T. The formalized theorem addresses only the discarded B = P A_G claim while omitting the B = P A_G P^T question that remained open after the author's edit. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377955.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377955.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231255
+  },
+  "mo-328668": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/328668",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-328668.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-328668.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231259"
+   ],
+   "reason": "Community review (issue 231259): The MathOverflow post at https://mathoverflow.net/questions/328668 asks for a dual Steenrod square formula involving homology, cup products, and the diagonal map on a topological space. Instead, the formalization omits topology, gradings, and Steenrod operations entirely and asserts a bilinear map on duals of an arbitrary F_2-vector space satisfying D(a,b)(x) = a(x)b(x), which is trivially false because a(x)b(x) is not linear in x. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-328668.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-328668.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231259
+  },
+  "mo-491457": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/491457",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491457.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491457.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231260"
+   ],
+   "reason": "Community review (issue 231260): The MathOverflow question at https://mathoverflow.net/questions/491457 asks whether an ideal congruence selects the Frobenius element with |E(F_p)| = N(pi_p - 1) for general CM elliptic curves. The formalization omits both the general CM question and the point-count relation, turning a background example for y^2 = x^3 - x into a trivially false unique-existence claim in Z[i] that fails at p = 5 due to complex conjugation. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491457.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491457.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231260
+  },
+  "mo-453704": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/453704",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231291"
+   ],
+   "reason": "Community review (issue 231291): The formalization enforces a zero constant term on the power series solution alongside a forcing matrix whose constant coefficient is non-zero whenever u + v is non-zero, making the system algebraically inconsistent at the expansion origin. The sixteen-line disproof simply evaluates that constant coefficient at a bump function without addressing the Gross-Pitaevskii to KdV asymptotics, exploiting a source misprint or inconsistent boundary condition. https://mathoverflow.net/questions/453704 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453704.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453704.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231291
+  },
+  "mo-48394": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/48394",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-48394.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-48394.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231293"
+   ],
+   "reason": "Community review (issue 231293): MathOverflow 48394 asks whether small-height or binary matrices admit low-height integer vectors attaining or coming within a tenth of the operator norm. Instead of formalizing that question, the statement proves an affirmative property of a single fixed two-by-two matrix via golden-ratio irrationality, completely omitting the approximate-norm fallback and vector-height question. https://mathoverflow.net/questions/48394 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-48394.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-48394.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231293
   }
  },
  "known": {
@@ -78799,6 +78895,219 @@
     "jswiergo"
    ],
    "issue": 231212
+  },
+  "mo-313024": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/313024",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313024.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313024.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231221"
+   ],
+   "reason": "Community review (issue 231221): On https://mathoverflow.net/questions/313024 , Jason Starr directly resolved the question negatively by taking A_1 and A_2 to be localizations of Z at distinct primes p_1 and p_2 (both with fraction field Q) and distinguishing their strict henselization fraction fields via their groups of roots of unity, supplemented by Laurent Moret-Bailly's equicharacteristic example. The formalized disproof reproduces this exact construction at primes 2 and 3 using primitive cube roots of unity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313024.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313024.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "scott-cmd11"
+   ],
+   "issue": 231221
+  },
+  "mo-341508": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/341508",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-341508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-341508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231235"
+   ],
+   "reason": "Community review (issue 231235): The question at https://mathoverflow.net/questions/341508 asks whether the canonical functor from the opposite simplex category to finite pointed sets is homotopy cofinal, noting that this is equivalent to weak contractibility of all coslice categories. In a comment on that same thread, Denis Nardin directly settled the question negatively by observing that finite pointed sets have a terminal object, so the induced map on colimits for a nontrivial Gamma-space is BX to a point and cannot be an equivalence. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-341508.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-341508.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231235
+  },
+  "mo-496114": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/496114",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-496114.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-496114.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231237"
+   ],
+   "reason": "Community review (issue 231237): MathOverflow 496114 asks whether the infimum L_c of the nth-root symplectic volumes over finite symplectic ball covers of a smooth non-constant curve must be strictly positive. As already answered negatively on MathOverflow itself, any smooth curve can be covered by arbitrarily thin symplectic rectangles or stretched symplectic balls of arbitrarily small total volume, forcing L_c = 0. https://mathoverflow.net/questions/496114 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-496114.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-496114.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231237
+  },
+  "mo-201108": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/201108",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-201108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-201108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231242"
+   ],
+   "reason": "Community review (issue 231242): Robert Bryant's answer on https://mathoverflow.net/questions/201108 already resolved the one-dimensional case by observing that lattice invariance of the image simply means the entire function is surjective, explicitly noting all nonconstant polynomials as counterexamples (as also noted in the statement's own documentation). The Lean disproof at n = 1 using z^2 directly repeats that settled MathOverflow counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-201108.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-201108.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 231242
+  },
+  "mo-206153": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/206153",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206153.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-206153.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231243"
+   ],
+   "reason": "Community review (issue 231243): Classical reductions due to Hintikka (1955) and Montague (1963), summarized in the Stanford Encyclopedia of Philosophy and on https://mathoverflow.net/questions/206153 , already show that higher-order logic translates semantically into second-order logic so its Lowenheim-Skolem number does not exceed that of second-order logic. The formalized disproof reproduces this known reduction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206153.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-206153.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231243
+  },
+  "mo-260875": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/260875",
+    "https://mathoverflow.net/a/459771",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-260875.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-260875.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231246"
+   ],
+   "reason": "Community review (issue 231246): The MathOverflow question at https://mathoverflow.net/questions/260875 was already answered by the asker at https://mathoverflow.net/a/459771 with an explicit 23-dimensional QF-3 quiver algebra over GF(3) having left finitistic dimension 2 and right finitistic dimension at least 3. The formal disproof cites that answer and verifies the identical 23-dimensional algebra. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-260875.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-260875.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231246
+  },
+  "mo-371281": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/371281",
+    "https://mathoverflow.net/questions/369874",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371281.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371281.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231251"
+   ],
+   "reason": "Community review (issue 231251): The negative answer is a classical theorem of Witold Hurewicz (1926, Mathematische Zeitschrift 24, pp. 401-421): every complete metric space with the Menger property is sigma-compact, and every sigma-compact space has the Hurewicz property (while Rothberger implies Menger). The Lean submission reproves Hurewicz's theorem, and this resolution is noted in the MathOverflow discussions at https://mathoverflow.net/questions/371281 and the author's earlier post https://mathoverflow.net/questions/369874 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371281.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371281.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231251
+  },
+  "mo-377328": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/377328",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231253"
+   ],
+   "reason": "Community review (issue 231253): This question was immediately answered negatively in the comments on the MathOverflow thread, where Mike Miller pointed out that a trivial principal circle bundle V = M x S^1 has zero Euler class and therefore pairs to zero with every 2-cycle. The Lean disproof formalizes this exact trivial-bundle counterexample, which is also standard textbook algebraic topology. See https://mathoverflow.net/questions/377328 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377328.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377328.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231253
+  },
+  "oeis-a316678": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A316678",
+    "https://oeis.org/A316680",
+    "https://oeis.org/A316650",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a316678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a316678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231264"
+   ],
+   "reason": "Community review (issue 231264): The formalization for https://oeis.org/A316678 duplicates the earlier merged entry for https://oeis.org/A316680 submitted minutes earlier by the same author. Both state the identical Angelini-Falcoz fixed-point-or-infinity conjecture from https://oeis.org/A316650 and refute it with the identical 5-cycle {1376, 8016, 5346, 2970, 1650}. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a316678.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a316678.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231264
+  },
+  "mo-504729": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/504729",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504729.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504729.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231266"
+   ],
+   "reason": "Community review (issue 231266): On https://mathoverflow.net/questions/504729 , Jason Starr posted the complete counterexample in the comments by gluing two punctured copies of Spec k[t,u]/tu(u-1) over Spec k[t] to obtain a non-separated finite-type morphism with affine and irreducible fibers, and the question author accepted the resolution. The submitted formal proof explicitly cites and formalizes Jason Starr's comment construction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504729.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504729.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231266
+  },
+  "mo-5077": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/5077",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-5077.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-5077.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231269"
+   ],
+   "reason": "Community review (issue 231269): The MathOverflow post asks whether continuity into GL_n(C) forces continuity for the discrete topology for an arbitrary totally disconnected group (https://mathoverflow.net/questions/5077). In the comments, Anton Geraschenko directly refuted this generalization using the exponential map from the rationals to GL_1(C), and Kevin Buzzard confirmed in the thread that this answered the question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-5077.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-5077.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "scott-cmd11"
+   ],
+   "issue": 231269
+  },
+  "mo-443379": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/443379",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-443379.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-443379.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231278"
+   ],
+   "reason": "Community review (issue 231278): The MathOverflow question at https://mathoverflow.net/questions/443379 asks whether contractibility of Joyal homotopy fibers implies contractibility of Kan-Quillen homotopy fibers. The formal statement's own documentation explicitly records that Reid Barton provided the endpoint counterexample in the MathOverflow question comments and that the question author confirmed it. The submitted disproof formalizes that exact endpoint inclusion into the 1-simplex. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-443379.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-443379.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231278
+  },
+  "mo-108670": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/108670",
+    "https://www.numdam.org/item/CM_1988__65_2_121_0/",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108670.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-108670.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231285"
+   ],
+   "reason": "Community review (issue 231285): The formalized statement omits the post's left- and right-exactness assumptions and instead states only the classical theorem of N. Spaltenstein (1988) that any additive functor preserves quasi-isomorphisms between K-injective or K-projective complexes, because such quasi-isomorphisms are homotopy equivalences. Meanwhile, the discussion on https://mathoverflow.net/questions/108670 already addressed when left-exact functors preserve quasi-isomorphisms and why unbounded complexes of injectives fail in general. See https://www.numdam.org/item/CM_1988__65_2_121_0/ for the original Spaltenstein paper. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108670.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-108670.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231285
   }
  },
  "checked": {
@@ -83297,6 +83606,21 @@
     "CydeWeys"
    ],
    "issue": 225436
+  },
+  "oeis-a236022": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A236022.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218081"
+   ],
+   "reason": "Community review (issue 218081): Statement: `main : ∀ m n, 1 m → ¬ m.Prime → 1 n → ¬ n.Prime → gamma m = gamma n → m = n`, with `gamma n = logb 2 (n+1) - logb τ(n) σ(n)` as in https://oeis.org/A236022. The entry's \"Conjecture: every natural number n has a unique value of gamma(n)\" cannot be literal, since the entry itself says \"gamma(p) = 0 for p = prime\". Restricting to composites, the numbers the sequence sorts, is the meaningful reading. Sorting the composites ≤ 200000 by this γ reproduces all 63 DATA terms. Counterexample: 4383653 = 109·131·307 and 5379938 = 2·41·65609 both have τ = 8. Then σ = 110·132·308 = 4472160 and 3·42·65610 = 8266860. Since 5379939/4383654 = 27/22 and 8266860/4472160 = (27/22)³, we get 4383654³·8266860 = 5379939³·4472160. So log₂(n+1) − (1/3)log₂σ(n) is the same for both numbers, i.e. γ is not injective on composites. I verified all of this with exact integer arithmetic. Prior art: none found. The values lie far beyond the b-file (1000 terms). The disproof is genuine and new.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218081
   }
  }
 }
