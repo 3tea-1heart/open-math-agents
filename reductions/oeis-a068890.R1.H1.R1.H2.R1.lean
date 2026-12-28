@@ -27,7 +27,7 @@ private theorem block25 (m : ℕ) (hm : 2 ≤ m) (he : Even m)
   have dig : DigitsAlternateParity (x/10) := by
     intro l r a b eq
     apply ha (x%10 :: l) r a b
-    rw [Nat.digits_def' (by norm_num) (by omega : x ≠ 0),eq]
+    rw [Nat.digits_def' (by norm_num) (by omega : 0 < x),eq]
     rfl
   have adj := (OMA.R_oeis_a068890_R1_H1_R1.last_three_digits_alt (x := x/10)
     (by omega) dig).2
@@ -107,7 +107,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a068890_R1_H1_R1.H2 := by
   have sub : n.primeFactors ⊆ S := by
     intro p hp
     obtain ⟨pp,dv,_⟩ := Nat.mem_primeFactors.mp hp
-    simp only [S,Set.Finite.mem_toFinset,Set.mem_union,Set.mem_Iio,Set.mem_setOf_eq]
+    simp only [S,Set.Finite.mem_toFinset,Set.mem_union,Set.mem_Iio,Set.mem_ofPred_eq]
     exact or_iff_not_imp_left.mpr fun h => ⟨pp,down hn (le_of_not_gt h) dv⟩
   change n ≤ upper
   calc
