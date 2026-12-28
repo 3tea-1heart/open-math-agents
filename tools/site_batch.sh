@@ -752,6 +752,53 @@ ms_gitdir() {
 # main back; unset: refs/batch/main, as before
 [[ -z ${BATCH_MAIN_REF:-} || $BATCH_MAIN_REF =~ ^refs/batch/main-s[0-9]$ ]] || die "BATCH_MAIN_REF=$BATCH_MAIN_REF: not refs/batch/main-s<digit>"
 MAIN_REF=${BATCH_MAIN_REF:-refs/batch/main}; fetch_t=(); GD=$WS
+# SITE_MAIN_FETCH_REUSE_SECONDS=<seconds, 1 to 3600> (empty, the default, 0 or no whole number: off, nothing below runs):
+# a claim whose first read of main fails (GitHub refuses it, HTTP 429, or it hangs: 28 Dec, each such claim given up after
+# 5 to 16 minutes) begins on the newest main this checkout has READ less than that long ago, by an earlier claim's start or
+# landing. Only a plain claim run (no split, sweep, main sync or purge). It is then a claim that began at that moment:
+#   - each read is dated by its start, in the checkout's git dir (oma-main-seen.<ref>: "<commit> <epoch>"), never by a
+#     ref's own date (a read that finds main unmoved writes no ref); MAIN_OBSERVED is that date, and a reuse writes none,
+#     so main is never older than the setting. Not refs/batch/main-full: --main-sync's, in a git dir of its own;
+#   - a file received since (or in the minute before) is not judged on it, as its statement may have landed after: it
+#     keeps its place, and so does one whose submission's other file, its prerequisite, is not on it. The site is sent no main (MAIN_AT: it would refuse as filed early on it) nor any sync of its
+#     index, and no file is refused for its week of waiting (block);
+#   - nothing lands on it: a landing reads main itself before every push, and pushes only on what it read (lu_fetch).
+# At most one reuse a minute in a checkout: past that a refused read waits as before, so GitHub is not asked more often
+MAIN_REUSE_S=0; MAIN_REUSED=0; seen_dir=""
+if [[ -z ${1:-} && -z $SPLIT && ${SITE_MAIN_FETCH_REUSE_SECONDS:-} =~ ^[1-9][0-9]{0,4}$ ]]; then
+  MAIN_REUSE_S=$SITE_MAIN_FETCH_REUSE_SECONDS; (( MAIN_REUSE_S <= 3600 )) || MAIN_REUSE_S=3600
+  seen_dir=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) && [[ -d $seen_dir ]] || MAIN_REUSE_S=0
+fi
+main_seen() {  # $1 when the read of main that just ended well began: MAIN_REF's commit recorded with it. Never fails
+  local c f="$seen_dir/oma-main-seen.${MAIN_REF##*/}"
+  c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$MAIN_REF^{commit}" 2>/dev/null) &&
+    printf '%s %s\n' "$c" "$1" 2>/dev/null > "$f.new" && mv -f "$f.new" "$f" 2>/dev/null
+  return 0
+}
+main_young() {  # "<commit> <epoch>": the newest main read less than MAIN_REUSE_S ago whose commit and tree are here; 1: none
+  local f c t now best=0 bc=""
+  (( MAIN_REUSE_S )) || return 1
+  now=$(date +%s)
+  for f in "$seen_dir/oma-main-seen.main" "$seen_dir"/oma-main-seen.main-s[0-9]; do
+    [[ -r $f ]] && read -r c t < "$f" && [[ $c =~ ^[0-9a-f]{40}$ && $t =~ ^[1-9][0-9]{8,10}$ ]] || continue
+    (( t <= now && now - t < MAIN_REUSE_S && t > best )) || continue
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{tree}" 2>/dev/null || continue
+    best=$t; bc=$c
+  done
+  [[ -n $bc ]] && printf '%s %s\n' "$bc" "$best"
+}
+main_reuse() {  # after a failed read: MAIN_REF put on main_young's commit; 1: none, or one reused under a minute ago
+  local y c t now last=0
+  y=$(main_young) || return 1
+  read -r c t <<< "$y"; now=$(date +%s)
+  [[ ! -r $seen_dir/oma-main-reused ]] || read -r last < "$seen_dir/oma-main-reused"
+  [[ $last =~ ^[1-9][0-9]{8,10}$ ]] || last=0
+  (( now - last >= 60 || last > now )) || return 1
+  "${G[@]}" update-ref "$MAIN_REF" "$c" 2>/dev/null || return 1
+  echo "$now" 2>/dev/null > "$seen_dir/oma-main-reused"
+  MAIN_OBSERVED=$t; MAIN_REUSED=1
+  log "main not read (try $1): this claim begins on main ${c:0:12}, read $(( now - t ))s ago (SITE_MAIN_FETCH_REUSE_SECONDS=$MAIN_REUSE_S); its landing reads main again"
+}
 if [[ ${1:-} == --main-sync ]]; then
   [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
   MAIN_REF=refs/batch/main-full
@@ -794,7 +841,10 @@ else
   for (( t = 1; ; t++ )); do
     # (each try is cut after SITE_MAIN_FETCH_SECONDS (300): a refused read can hold for 20 minutes)
     w=${SITE_MAIN_FETCH_SECONDS:-300}; [[ $w =~ ^[1-9][0-9]{0,3}$ ]] || w=300
-    git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:$MAIN_REF" && break
+    # (SITE_MAIN_FETCH_REUSE_SECONDS: 120 s when an older main could serve)
+    if (( MAIN_REUSE_S )); then seen_at=$(date +%s); (( w <= 120 )) || ! main_young > /dev/null || w=120; fi
+    git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:$MAIN_REF" && { (( ! MAIN_REUSE_S )) || main_seen "$seen_at"; break; }
+    (( ! MAIN_REUSE_S )) || ! main_reuse "$t" || break
     w=${SITE_MAIN_RETRY_SECONDS:-10}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=10
     (( t < 3 )) && w=$(git_wait "$t" "$BC.main.err" "$(( 10#$w ))" 0) || die "cannot fetch main"
     sleep "$w"
@@ -1775,7 +1825,7 @@ elif [[ $SPLIT == work ]]; then
   work_min=${SITE_SPLIT_WORK_MIN:-2400}; [[ $work_min =~ ^[0-9]{1,6}$ ]] || work_min=2400
   time_left "$(( 10#$work_min ))" || { SPLIT_NOTIME=1; log "work: the claim's deadline is too near (SITE_SPLIT_WORK_MIN, ${work_min}s): nothing sent"; }
 else time_left "$check_max" || { log "the run's deadline is too near for a claim's checks: nothing claimed"; exit 0; }; fi
-if [[ ${SITE_MAIN_SYNC:-1} != 0 && $SPLIT != work && $SPLIT != land ]]; then   # the site's index of main (above): a delta, before the claim, in its budget
+if [[ ${SITE_MAIN_SYNC:-1} != 0 && $SPLIT != work && $SPLIT != land ]] && (( ! MAIN_REUSED )); then   # the site's index of main (above): a delta, before the claim, in its budget
   b=${SITE_MAIN_SYNC_SECONDS:-60}; [[ $b =~ ^[0-9]+$ ]] || b=60; b=$(( 10#$b ))
   if (( b > 0 )) && time_left $(( check_max + b )); then ms_bounded delta "$b" || true
   else log "main index: no time for a sync before this claim's checks"; fi
@@ -2087,6 +2137,7 @@ fi
 # (SITE_SPLIT=work and land: the claim job's claim, as the site answered it, from claim.json)
 if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
 MAIN_AT=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || MAIN_AT=""
+(( ! MAIN_REUSED )) || MAIN_AT=""   # (an older main: the site refuses nothing on it)
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
 # (the checking server down or full, on a runner with Lean: needsLocalOnly, only the submissions with such a file)
 # (SITE_SPLIT=claim: the claim id written before the request, its receipts as soon as the answer comes (SITE_SPLIT_ACQUIRED):
@@ -2175,7 +2226,7 @@ first_try() {  # $1 index -> epoch seconds the week counts from
   else (( first < AT[$1] )) && first=${AT[$1]}; (( first > now )) && first=$now; echo "$first"; fi
 }
 block() {  # $1 index, $2 reason, $3 seconds until it is tried again
-  if (( $(date +%s) - $(first_try "$1") > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
+  if (( ! ${MAIN_REUSED:-0} && $(date +%s) - $(first_try "$1") > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
   else VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + $3 )); fi
 }
 # order_block <index> <reason> <seconds>: block, for a file behind an earlier pull request. The merger gives that one no
@@ -2518,6 +2569,16 @@ for (( i = 0; i < N; i++ )); do
   p=${PATHS[$i]}
   if [[ ! $p =~ $SUB_RE ]]; then VERDICT[$i]=rejected; REASON[$i]="not a submission path"; continue; fi
   KIND[$i]=${p%%/*}
+  if (( MAIN_REUSED )); then   # (SITE_MAIN_FETCH_REUSE_SECONDS: what may have landed since is not taken as missing)
+    if (( AT[i] > MAIN_OBSERVED - 60 )); then
+      keep_place "$i" "received after the main this claim began on was read: tried again on a newer one" 60; continue
+    elif [[ ${GROUP[$i]} =~ [0-9]\ +[0-9] ]] && pre=$(prerequisite_of "$p"); then   # (its submission's other file, landed alone)
+      same=0; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} != "$pre" ]] || same=1; done
+      if (( ! same )) && ! on_tree "$START" "$pre"; then
+        keep_place "$i" "its prerequisite $pre is not on the main this claim began on, read a while ago: tried again on a newer one" 60; continue
+      fi
+    fi
+  fi
   for (( j = 0; j < i; j++ )); do
     if [[ ${PATHS[$j]} == "$p" ]]; then VERDICT[$i]=rejected; REASON[$i]="an earlier receipt (${SEQ[$j]}) has this file"; continue 2; fi
   done
@@ -3502,7 +3563,7 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
   else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
     git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
-    LAND_REFUSED=0 LAND_WAITED=0   # (main read: the next refusal is a first one, land_pause)
+    { LAND_REFUSED=0; LAND_WAITED=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
 # No working-tree switch, whitespace trimming, executable file or lazy fetch.
