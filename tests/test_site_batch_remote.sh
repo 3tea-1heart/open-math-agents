@@ -2458,6 +2458,10 @@ rm -f "$fx/ghcalls"; { echo "300 ahead"; for k in $(seq 1 300); do printf 'x/%s.
 SITE_ENV_COMPARE=1 fo_case 9955 9
 [[ $(reported 9955) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99i: $(reported 9955)"
 grep -q "GitHub's file list from .* not usable (300 ahead)" "$fx/err" || fail "99i: $(grep env_commit "$fx/err" | tail -3)"
+rm -f "$fx/ghcalls"; echo "0 ahead" > "$fx/ghcmpfiles"   # (a list left out: never "nothing changed")
+SITE_ENV_COMPARE=1 fo_case 9958 9
+[[ $(reported 9958) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99i/no files: $(reported 9958)"
+grep -q "GitHub's file list from .* not usable (0 ahead)" "$fx/err" || fail "99i/no files: $(grep env_commit "$fx/err" | tail -3)"
 rm -f "$fx/ghcalls"; : > "$fx/ghcmpfiles"
 SITE_ENV_COMPARE=1 fo_case 9956 9
 [[ $(reported 9956) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99i/none: $(reported 9956)"
