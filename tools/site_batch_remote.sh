@@ -765,7 +765,7 @@ r_fetch_oid() {
   (( R_WORK_UNTIL > 0 && end > R_WORK_UNTIL )) && end=$R_WORK_UNTIL
   for (( t = 1; ; t++ )); do
     left=$(( end - $(date +%s) ))
-    (( left >= 1 )) && r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+    (( left >= 1 )) && git_read r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
       --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
     r_work_over && { unset 'RENVO[$1]'; return 1; }
     if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
@@ -784,7 +784,7 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && git_read r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   r_work_over && unset 'RENVF[$1]'
   return 0
 }

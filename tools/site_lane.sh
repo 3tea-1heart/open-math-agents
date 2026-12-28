@@ -257,7 +257,7 @@ pre_claim() {
   ax_back   # (the new checking server's stop, above: nothing without one)
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
-    if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
+    if ! git_read timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
       log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; return 1
     fi
     gm=$("${G[@]}" rev-parse -q --verify refs/batch/main) || gm=""
