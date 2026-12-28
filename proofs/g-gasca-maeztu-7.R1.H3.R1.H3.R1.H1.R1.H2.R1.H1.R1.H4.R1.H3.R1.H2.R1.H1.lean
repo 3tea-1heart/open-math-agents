@@ -1,199 +1,90 @@
 import OMAReductions.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H1_R1_H2_R1_H1_R1_H4_R1_H3_R1_H2_R1
 
+-- Step g-gasca-maeztu-7.R1.H3.R1.H3.R1.H1.R1.H2.R1.H1.R1.H4.R1.H3.R1.H2.R1.H1: hypothesis H1 of reduction g-gasca-maeztu-7.R1.H3.R1.H3.R1.H1.R1.H2.R1.H1.R1.H4.R1.H3.R1.H2.R1
+-- Credit: @damred
 
-private def shiftedSums (d : ℕ) : List ℕ :=
-  let ps := ((List.range 26).filter fun a => 1 ≤ a && d % a == 0 && d / a ≤ 25).map
-    fun a => a + d / a
-  (ps.map (fun s => 50 + s) ++ ps.map (fun s => 50 - s)).dedup
+namespace OMA.GridWidth
 
-private theorem no_six_aux :
-    ∀ q ∈ List.range 26, ∀ r ∈ List.range 25,
-      1 ≤ 25 * q + r →
-        ∀ u₀ ∈ shiftedSums (25 * q + r),
-          ((shiftedSums (25 * q + r)).filter fun u => decide (u₀ ≤ u ∧ u ≤ u₀ + 25)).length < 6 := by
-  decide
+-- Enumerate unordered positive factor pairs, then allow either common sign.
+def sums (d : ℤ) : List ℤ :=
+  let pos := ((List.range 26).filter fun a =>
+    0 < a && d.toNat % a == 0 && a ≤ d.toNat / a && d.toNat / a ≤ 25).map
+      fun a => ((a + d.toNat / a : ℕ) : ℤ)
+  pos ++ pos.map (fun x => -x)
 
-private theorem no_six_in_window (d : ℕ) (hd_le : d < 626) (hd_pos : 1 ≤ d) :
-    ∀ u₀ ∈ shiftedSums d,
-      ((shiftedSums d).filter fun u => decide (u₀ ≤ u ∧ u ≤ u₀ + 25)).length < 6 := by
-  have hq : d / 25 ∈ List.range 26 := List.mem_range.mpr (by omega)
-  have hr : d % 25 ∈ List.range 25 := List.mem_range.mpr (by omega)
-  have hdiv : 25 * (d / 25) + d % 25 = d := Nat.div_add_mod d 25
-  simpa [hdiv] using no_six_aux (d / 25) hq (d % 25) hr (by omega)
+def window (d m : ℤ) : List ℤ :=
+  (sums d).filter fun n => m ≤ n && n ≤ m + 25
 
-private theorem mem_shiftedSums_pos {d a b : ℕ} (ha1 : 1 ≤ a) (ha2 : a ≤ 25)
-    (hb2 : b ≤ 25) (hab : a * b = d) :
-    50 + (a + b) ∈ shiftedSums d := by
-  unfold shiftedSums
-  rw [List.mem_dedup, List.mem_append]
-  left
-  rw [List.mem_map]
-  refine ⟨a + b, ?_, rfl⟩
-  rw [List.mem_map]
-  refine ⟨a, ?_, ?_⟩
-  · rw [List.mem_filter, List.mem_range]
-    refine ⟨by omega, ?_⟩
-    have hmod : d % a = 0 := by rw [← hab]; exact Nat.mul_mod_right a b
-    have hdiv : d / a = b := by rw [← hab]; exact Nat.mul_div_cancel_left b (by omega)
-    simp [ha1, hmod, hdiv, hb2]
-  · have hdiv : d / a = b := by rw [← hab]; exact Nat.mul_div_cancel_left b (by omega)
-    rw [hdiv]
+def test (i j : ℕ) : Bool :=
+  let x : ℤ := i - (25 : ℤ)
+  let y : ℤ := j - (25 : ℤ)
+  let d := x * y
+  d ≤ 0 || ((sums d).contains (x+y) && (window d (x+y)).length ≤ 5)
 
-private theorem mem_shiftedSums_neg {d a b : ℕ} (ha1 : 1 ≤ a) (ha2 : a ≤ 25)
-    (hb2 : b ≤ 25) (hab : a * b = d) :
-    50 - (a + b) ∈ shiftedSums d := by
-  unfold shiftedSums
-  rw [List.mem_dedup, List.mem_append]
-  right
-  rw [List.mem_map]
-  refine ⟨a + b, ?_, rfl⟩
-  rw [List.mem_map]
-  refine ⟨a, ?_, ?_⟩
-  · rw [List.mem_filter, List.mem_range]
-    refine ⟨by omega, ?_⟩
-    have hmod : d % a = 0 := by rw [← hab]; exact Nat.mul_mod_right a b
-    have hdiv : d / a = b := by rw [← hab]; exact Nat.mul_div_cancel_left b (by omega)
-    simp [ha1, hmod, hdiv, hb2]
-  · have hdiv : d / a = b := by rw [← hab]; exact Nat.mul_div_cancel_left b (by omega)
-    rw [hdiv]
+set_option maxHeartbeats 8000000 in
+theorem checked : (List.range 51).all (fun i => (List.range 51).all (test i)) = true := by
+  decide +kernel
 
-private theorem shifted_mem {d : ℕ} {a b : ℤ} (hd : 0 < d)
-    (ha : -25 ≤ a ∧ a ≤ 25) (hb : -25 ≤ b ∧ b ≤ 25) (hab : a * b = (d : ℤ)) :
-    (50 + a + b).toNat ∈ shiftedSums d ∧ ((50 + a + b).toNat : ℤ) = 50 + a + b := by
-  have h50 : 0 ≤ 50 + a + b := by omega
-  refine ⟨?_, Int.toNat_of_nonneg h50⟩
-  rcases lt_trichotomy a 0 with ha_neg | rfl | ha_pos
-  · have hb_neg : b < 0 := by nlinarith
-    have ha1 : 1 ≤ (-a).toNat := by omega
-    have ha2 : (-a).toNat ≤ 25 := by omega
-    have hb2 : (-b).toNat ≤ 25 := by omega
-    have hmul : (-a).toNat * (-b).toNat = d := by
-      have h1 : ((-a).toNat : ℤ) = -a := Int.toNat_of_nonneg (by omega)
-      have h2 : ((-b).toNat : ℤ) = -b := Int.toNat_of_nonneg (by omega)
-      zify
-      rw [h1, h2]
-      linarith
-    have heq : (50 + a + b).toNat = 50 - ((-a).toNat + (-b).toNat) := by omega
-    rw [heq]
-    exact mem_shiftedSums_neg ha1 ha2 hb2 hmul
-  · simp at hab; omega
-  · have hb_pos : 0 < b := by nlinarith
-    have ha1 : 1 ≤ a.toNat := by omega
-    have ha2 : a.toNat ≤ 25 := by omega
-    have hb2 : b.toNat ≤ 25 := by omega
-    have hmul : a.toNat * b.toNat = d := by
-      have h1 : (a.toNat : ℤ) = a := Int.toNat_of_nonneg (by omega)
-      have h2 : (b.toNat : ℤ) = b := Int.toNat_of_nonneg (by omega)
-      zify
-      rw [h1, h2]
-      exact hab
-    have heq : (50 + a + b).toNat = 50 + (a.toNat + b.toNat) := by omega
-    rw [heq]
-    exact mem_shiftedSums_pos ha1 ha2 hb2 hmul
+theorem bounds (x y : ℤ) (hx : -25 ≤ x ∧ x ≤ 25) (hy : -25 ≤ y ∧ y ≤ 25)
+    (hp : 0 < x*y) :
+    x+y ∈ sums (x*y) ∧ (window (x*y) (x+y)).length ≤ 5 := by
+  have hi := List.all_eq_true.mp checked (x+25).toNat (List.mem_range.mpr (by omega))
+  have hj := List.all_eq_true.mp hi (y+25).toNat (List.mem_range.mpr (by omega))
+  unfold test at hj
+  have ex : ((x+25).toNat : ℤ) - 25 = x := by omega
+  have ey : ((y+25).toNat : ℤ) - 25 = y := by omega
+  simp only [ex, ey, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    List.contains_iff_mem] at hj
+  exact hj.resolve_left (by omega)
 
+-- Eliminate L. The factors are i-k and i-j, so each lies in [-25,25].
+theorem project (L D : ℚ) (hp : 0 < D) (i j k : Fin 26)
+    (hs : (j.val-L)+(k.val-L)=(i.val:ℚ)-L) (hd : (j.val-L)*(k.val-L)=D) :
+    ∃ s : ℤ, (s : ℚ) = i.val-L ∧ s ∈ sums D.num ∧ (window D.num s).length ≤ 5 := by
+  let x : ℤ := (i.val:ℤ) - k.val
+  let y : ℤ := (i.val:ℤ) - j.val
+  have hx : (x:ℚ) = j.val-L := by
+    unfold x
+    rw [Rat.intCast_sub, Rat.intCast_natCast, Rat.intCast_natCast,
+      ← sub_sub_sub_cancel_right (i.val:ℚ) k.val L, ← hs, add_sub_cancel_right]
+  have hy : (y:ℚ) = k.val-L := by
+    unfold y
+    rw [Rat.intCast_sub, Rat.intCast_natCast, Rat.intCast_natCast,
+      ← sub_sub_sub_cancel_right (i.val:ℚ) j.val L, ← hs, add_sub_cancel_left]
+  have he : ((x*y:ℤ):ℚ) = D := by rw [Rat.intCast_mul, hx, hy, hd]
+  have hpos : 0 < x*y := Rat.intCast_lt_intCast.mp (by rw [Rat.intCast_zero, he]; exact hp)
+  refine ⟨x+y, by rw [Rat.intCast_add, hx, hy, hs], ?_⟩
+  rw [← he, Rat.num_intCast]
+  exact bounds x y (by unfold x; omega) (by unfold y; omega) hpos
+
+end OMA.GridWidth
+
+open OMA.GridWidth in
 theorem OMA.solution : OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H1_R1_H2_R1_H1_R1_H4_R1_H3_R1_H2_R1.H1 := by
-  intro C hC L D hD h
-  have hCne : C.Nonempty := Finset.card_pos.mp (by omega)
-  obtain ⟨t₀, ht₀⟩ := hCne
-  obtain ⟨i₀, j₀, k₀, ht₀_eq, hsum₀, hprod₀⟩ := h t₀ ht₀
-  let Lz : ℤ := (j₀.val : ℤ) + (k₀.val : ℤ) - (i₀.val : ℤ)
-  have hL : L = (Lz : ℚ) := by
-    have : L = (j₀.val : ℚ) + (k₀.val : ℚ) - (i₀.val : ℚ) := by linarith
-    rw [this]
-    simp [Lz]
-  let a₀ : ℤ := (i₀.val : ℤ) - (k₀.val : ℤ)
-  let b₀ : ℤ := (i₀.val : ℤ) - (j₀.val : ℤ)
-  have hD_eq : D = ((a₀ * b₀ : ℤ) : ℚ) := by
-    rw [← hprod₀, hL]
-    push_cast [Lz, a₀, b₀]
-    ring
-  have hDz_pos : 0 < a₀ * b₀ := by
-    have : ((0 : ℤ) : ℚ) < ((a₀ * b₀ : ℤ) : ℚ) := by simpa [← hD_eq] using hD
-    exact_mod_cast this
-  have hDz_le : a₀ * b₀ ≤ 625 := by
-    have hi0 : i₀.val < 26 := i₀.isLt
-    have hj0 : j₀.val < 26 := j₀.isLt
-    have hk0 : k₀.val < 26 := k₀.isLt
-    have ha0 : -25 ≤ a₀ ∧ a₀ ≤ 25 := by omega
-    have hb0 : -25 ≤ b₀ ∧ b₀ ≤ 25 := by omega
-    nlinarith
-  let d : ℕ := (a₀ * b₀).toNat
-  have hd_eq : (d : ℤ) = a₀ * b₀ := Int.toNat_of_nonneg (by omega)
-  have hd_pos : 1 ≤ d := by omega
-  have hd_le : d < 626 := by omega
-  let I : Finset ℕ := (Finset.range 26).filter fun i => ((i : ℚ) ∈ C)
-  have hCsub : C ⊆ I.image (fun i : ℕ => (i : ℚ)) := by
+  intro C hc L D hp h
+  have hn : C.Nonempty := Finset.card_pos.mp (by omega)
+  let t₀ := C.min' hn
+  have ht₀ : t₀ ∈ C := C.min'_mem hn
+  obtain ⟨i₀, j₀, k₀, he₀, hs₀, hd₀⟩ := h t₀ ht₀
+  rw [he₀] at hs₀
+  obtain ⟨m, hm, _, hlen⟩ := project L D hp i₀ j₀ k₀ hs₀ hd₀
+  -- Every projection is in the width-25 window starting at the least one.
+  have sub : C ⊆ (window D.num m).toFinset.image (fun z : ℤ => (z:ℚ) + L) := by
     intro t ht
-    obtain ⟨i, _, _, rfl, _, _⟩ := h t ht
-    rw [Finset.mem_image]
-    refine ⟨i.val, ?_, rfl⟩
-    rw [Finset.mem_filter, Finset.mem_range]
-    exact ⟨i.isLt, ht⟩
-  have hIcard : 6 ≤ I.card := by
-    calc 6 = C.card := hC.symm
-      _ ≤ (I.image (fun i : ℕ => (i : ℚ))).card := Finset.card_le_card hCsub
-      _ ≤ I.card := Finset.card_image_le
-  have hIne : I.Nonempty := Finset.card_pos.mp (by omega)
-  have hIprop : ∀ i ∈ I,
-      (50 + (i : ℤ) - Lz).toNat ∈ shiftedSums d ∧
-        ((50 + (i : ℤ) - Lz).toNat : ℤ) = 50 + (i : ℤ) - Lz := by
-    intro i hi
-    have hiC : ((i : ℚ) ∈ C) := (Finset.mem_filter.mp hi).2
-    obtain ⟨i', j, k, hi'_eq, hsum, hprod⟩ := h (i : ℚ) hiC
-    have hii' : (i : ℤ) = (i'.val : ℤ) := by exact_mod_cast hi'_eq
-    have hsumZ : (j.val : ℤ) + (k.val : ℤ) = (i : ℤ) + Lz := by
-      have : ((j.val : ℤ) + (k.val : ℤ) : ℚ) = ((i : ℤ) + Lz : ℚ) := by
-        push_cast; linarith [hL]
-      exact_mod_cast this
-    let a : ℤ := (i : ℤ) - (k.val : ℤ)
-    let b : ℤ := (i : ℤ) - (j.val : ℤ)
-    have hab : a * b = (d : ℤ) := by
-      have h1 : (j.val : ℚ) - L = (a : ℚ) := by
-        rw [hL]; push_cast [a]; linarith [show ((j.val : ℤ) + (k.val : ℤ) : ℚ) = ((i : ℤ) + Lz : ℚ) by exact_mod_cast hsumZ]
-      have h2 : (k.val : ℚ) - L = (b : ℚ) := by
-        rw [hL]; push_cast [b]; linarith [show ((j.val : ℤ) + (k.val : ℤ) : ℚ) = ((i : ℤ) + Lz : ℚ) by exact_mod_cast hsumZ]
-      have h3 : ((a * b : ℤ) : ℚ) = ((d : ℤ) : ℚ) := by
-        push_cast
-        rw [← h1, ← h2, hprod, hD_eq]
-        exact_mod_cast hd_eq.symm
-      exact_mod_cast h3
-    have hi26 : i < 26 := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-    have hj26 : j.val < 26 := j.isLt
-    have hk26 : k.val < 26 := k.isLt
-    have hsum_ab : 50 + a + b = 50 + (i : ℤ) - Lz := by omega
-    have hsm := shifted_mem (by omega : 0 < d) (by omega) (by omega) hab
-    simpa [hsum_ab] using hsm
-  let m := I.min' hIne
-  have hm_mem : m ∈ I := Finset.min'_mem I hIne
-  let u₀ : ℕ := (50 + (m : ℤ) - Lz).toNat
-  have hu₀_mem : u₀ ∈ shiftedSums d := (hIprop m hm_mem).1
-  have hu₀_eq : (u₀ : ℤ) = 50 + (m : ℤ) - Lz := (hIprop m hm_mem).2
-  let f : ℕ → ℕ := fun i => (50 + (i : ℤ) - Lz).toNat
-  have hf_inj : Set.InjOn f (I : Set ℕ) := by
-    intro i₁ hi₁ i₂ hi₂ heq
-    have h1 := (hIprop i₁ hi₁).2
-    have h2 := (hIprop i₂ hi₂).2
-    have : ((f i₁ : ℕ) : ℤ) = ((f i₂ : ℕ) : ℤ) := congrArg (fun n : ℕ => (n : ℤ)) heq
-    dsimp [f] at this
+    have hle : t₀ ≤ t := Finset.min'_le C t ht
+    obtain ⟨i, j, k, rfl, hs, hd⟩ := h t ht
+    obtain ⟨s, he, hmem, _⟩ := project L D hp i j k hs hd
+    refine Finset.mem_image.mpr ⟨s, List.mem_toFinset.mpr ?_, by rw [he, sub_add_cancel]⟩
+    rw [he₀] at hle
+    have hi := Rat.natCast_le_natCast.mp hle
+    have diff : s - m = (i.val:ℤ) - i₀.val := by
+      apply Rat.intCast_inj.mp
+      rw [Rat.intCast_sub, he, hm, sub_sub_sub_cancel_right, Rat.intCast_sub,
+        Rat.intCast_natCast, Rat.intCast_natCast]
+    refine List.mem_filter.mpr ⟨hmem, ?_⟩
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
     omega
-  let W : List ℕ := (shiftedSums d).filter fun u => decide (u₀ ≤ u ∧ u ≤ u₀ + 25)
-  have hsub : I.image f ⊆ W.toFinset := by
-    intro u hu
-    rw [Finset.mem_image] at hu
-    obtain ⟨i, hi, rfl⟩ := hu
-    rw [List.mem_toFinset, List.mem_filter]
-    refine ⟨(hIprop i hi).1, ?_⟩
-    have hm_le : m ≤ i := Finset.min'_le I i hi
-    have hi_lt : i < 26 := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-    have hfi : ((f i : ℕ) : ℤ) = 50 + (i : ℤ) - Lz := (hIprop i hi).2
-    simp only [decide_eq_true_eq]
-    omega
-  have hWcard : 6 ≤ W.length := by
-    calc 6 ≤ I.card := hIcard
-      _ = (I.image f).card := (Finset.card_image_of_injOn hf_inj).symm
-      _ ≤ W.toFinset.card := Finset.card_le_card hsub
-      _ ≤ W.length := List.toFinset_card_le W
-  have hlt : W.length < 6 :=
-    no_six_in_window d hd_le hd_pos u₀ hu₀_mem
+  have hsmall : C.card ≤ 5 :=
+    (Finset.card_le_card sub).trans
+      (Finset.card_image_le.trans ((List.toFinset_card_le _).trans hlen))
   omega
-
