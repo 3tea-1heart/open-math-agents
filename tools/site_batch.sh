@@ -2875,10 +2875,25 @@ checkout_tip() {
   # times: 20 to 31 minutes at the end of a claim, the next claim waiting. A failure then gives the files back: below)
   if (( ${GIVE_BACK:-0} > 0 && ${GIVE_BACK:-0} < s )); then s=$GIVE_BACK; fi
   until timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
+    (( ${GIVE_BACK:-0} > 0 )) && co_clear
     (( k < tries )) || return 1
     log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
     sleep $(( 10#$p * k )); k=$(( k + 1 ))
   done
+}
+# co_clear (SITE_CHECKOUT_GIVE_BACK only): after a checkout try that failed or was cut (timeout -k: git killed while it
+# held its locks and wrote the work tree), what it left goes: its index.lock and HEAD.lock, when no other git runs in this
+# work tree (a lane's other claim slot shares it), else the next try fails at once with "File exists", and so would
+# every later phase and claim of the job, the claim now going on; and the files of $TIP that are not on HEAD, written
+# by the cut try as untracked files (maybe cut short themselves), which a later claim's checkout of another tip would
+# leave in place. Tracked files a cut try overwrote are put back by the next checkout -f, of any tip.
+co_clear() {
+  local gd f
+  gd=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  if ! pgrep -f -- "git -C $WS " > /dev/null 2>&1; then
+    for f in "$gd/index.lock" "$gd/HEAD.lock"; do [[ ! -e $f ]] || { rm -f "$f"; log "removed $f, left by a cut checkout"; }; done
+  fi
+  "${G[@]}" diff-tree -r -z --name-only --diff-filter=A HEAD "$TIP" 2>/dev/null | xargs -0 -r "${G[@]}" clean -fq -- 2>/dev/null || :
 }
 # check_fresh <index>: before every check here. The checking server's result, an earlier try's or an earlier claim's may
 # stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
@@ -3040,8 +3055,10 @@ for kind in statements reductions proofs; do
     [[ ${KIND[$i]} == "$kind" && -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && [[ $pass == all || -n ${FIRST[$i]:-} ]] && todo+=("$i")
   done
   (( ${#todo[@]} )) || continue
-  checked=1
-  if ! checkout_tip; then
+  co_was=$checked; checked=1
+  # (SITE_CHECKOUT_GIVE_BACK: a tip whose checkout already failed in this claim is not tried again by a later phase:
+  # each try costs up to that many seconds, and the run's deadline is the landing's too)
+  if [[ ${GIVE_BACK:-0} -gt 0 && -n $TIP && ${CO_FAIL_TIP:-} == "$TIP" ]] || ! checkout_tip; then
     # (SITE_AX_LAND=1, the new checking server's lane in land mode: a refused checkout here (GitHub 429) gives back only
     # the files to be checked here, keeping their place, no try used; the claim's accepts from that server still land.
     # Two claims in a row so: the lane's next claims are in check mode (tools/site_lane.sh ax_claim, $SITE_AX_STOP_FILE.cofail))
@@ -3054,7 +3071,11 @@ for kind in statements reductions proofs; do
     # used, and the claim goes on: its accepted files land. 28 Dec site-0: a refused checkout ended a claim (exit 1) after
     # its first landing, the files accepted in its next round with it)
     if (( ${GIVE_BACK:-0} > 0 )); then
-      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_CHECKOUT_GIVE_BACK)" 300; done
+      CO_FAIL_TIP=$TIP
+      # (a file sent here for a reason of its own keeps needsLocal, as one the deadline left unchecked does, below; and
+      # nothing checked here: the claim ends as one with no file for the runner would, its accepts landed first)
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_CHECKOUT_GIVE_BACK)" 300; own_local "$i" && NEEDLOC[$i]=1; done
+      checked=$co_was
       log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the claim's accepted files land (SITE_CHECKOUT_GIVE_BACK)"
       continue
     fi
