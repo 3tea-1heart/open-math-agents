@@ -42010,6 +42010,136 @@
     "jswiergo"
    ],
    "issue": 231293
+  },
+  "mo-466014": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/466014",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231316"
+   ],
+   "reason": "Community review (issue 231316): MathOverflow 466014 (https://mathoverflow.net/questions/466014) asks an expository clarification question about constructing and interpreting smoothness of a boundary defining function after Milnor's corner rounding, noting a priori that the inverse-radius expression fails to be smooth at the origin. The formalization patches a typo in the post's formula and recasts that conceptual inquiry as a false universal smoothness theorem, which the disproof refutes along the diagonal—a non-smoothness already explained in the March 2024 MathOverflow comments. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466014.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466014.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231316
+  },
+  "mo-84850": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/84850",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84850.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84850.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231354"
+   ],
+   "reason": "Community review (issue 231354): The full post at https://mathoverflow.net/questions/84850 asks whether this non-discrete Lie-group cochain construction appears in the literature and whether it generalizes to higher degrees on simplicial complexes or spaces. The formalization replaces those questions with an unasked characterization of when the setup's 1-cochain action formula satisfies the group-action axioms (namely iff the coefficient group is abelian). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84850.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84850.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231354
+  },
+  "mse-3506375": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://math.stackexchange.com/questions/3506375",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-3506375.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-3506375.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231356"
+   ],
+   "reason": "Community review (issue 231356): The post at https://math.stackexchange.com/questions/3506375 asks for a Collatz-like map where the drift condition prod (a_k / m) 1 enforces that the logs of large numbers decrease on average, and explicitly notes that violating a_k / m 1 for all k would clearly preclude unbounded trajectories—both presupposing non-negative slopes. The formalization exploits the omission of a_k = 0 (or absolute values) by taking a_0 = -3 and a_1 = 3 so (-3/2)*(3/2) = -9/4 1 holds by sign while |a_k / 2| = 3/2 1 strictly grows magnitudes on every step. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-3506375.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-3506375.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231356
+  },
+  "mo-352230": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/352230",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352230.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352230.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231388"
+   ],
+   "reason": "Community review (issue 231388): The post at https://mathoverflow.net/questions/352230 asks for the eigenvalue density of a random block tridiagonal matrix and its asymptotic limit as block sizes grow linearly. Instead of formalizing the eigenvalue distribution or its large-size scaling limit, the formal statement asserts that any two finite uniform ensembles of matrices with zero mean and matching entry variances must have identical exact eigenvalue multiplicities, creating an unasked claim refuted by trivial two-by-two counterexamples. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352230.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352230.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231388
+  },
+  "mo-354905": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/354905",
+    "https://arxiv.org/abs/2004.02844",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231394"
+   ],
+   "reason": "Community review (issue 231394): The MathOverflow post asks three distinct numbered questions about Kolmogorov complexity majorants, but the formal statement conjoins all three into a single conjunction. Because of this, the disproof only refutes part (1) (uniform pointwise majorization across all inputs) while leaving part (2) (eventual majorization) and part (3) unresolved, even though part (2) is actually true at complexity d + O(1). In addition, all parts of the question were already settled by Alexander Shen on https://mathoverflow.net/questions/354905 and in https://arxiv.org/abs/2004.02844 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354905.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354905.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231394
+  },
+  "mo-100975": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/100975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231403"
+   ],
+   "reason": "Community review (issue 231403): The MathOverflow question https://mathoverflow.net/questions/100975 is a conceptual and literature inquiry asking whether measure spaces have an axiomatic generalization analogous to topological spaces for metric spaces. Instead of formalizing any question asked in the post, the Lean statement invents a specific theorem asserting that the union-measure balls form a basis for their generated topology precisely for finite measures, together with a characterization of the specialization order and empty-set containment. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100975.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100975.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231403
+  },
+  "mo-12775": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/12775",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-12775.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-12775.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231430"
+   ],
+   "reason": "Community review (issue 231430): The MathOverflow source https://mathoverflow.net/questions/12775 explains how an order-3 Boolean tensor contraction detects 4-cliques in a 3-uniform hypergraph and then asks only whether there is a standard name for that operation in the literature. The formalized theorem proves only the equivalence between that hypergraph tensor condition and having a 4-clique, which is already asserted verbatim as background in the question rather than answering the terminology question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-12775.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-12775.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 231430
+  },
+  "mo-218345": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/218345",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231445"
+   ],
+   "reason": "Community review (issue 231445): The question at https://mathoverflow.net/questions/218345 asks for a condition on a non-single-valued map h ensuring every trajectory x of x'(t) in h(x(t)) solves x'(t) = F(x(t)) for a continuous function F with F(x) in h(x) (answered positively on MathOverflow using maximal monotone operators). Rather than formalizing or identifying such a condition, main merely asserts the existence of h(y) = Set.Icc (-1) 1 and a trajectory x (proved by Real.sin) for which no function F satisfies F (x t) = deriv x t. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218345.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218345.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231445
   }
  },
  "known": {
@@ -79108,6 +79238,249 @@
     "jswiergo"
    ],
    "issue": 231285
+  },
+  "mo-484179": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/484179",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231294"
+   ],
+   "reason": "Community review (issue 231294): MathOverflow 484179 asks for a topological analogue of Hausdorff distance on subsets of a topological space, and the thread itself notes the classical Vietoris topology. The formal statement explicitly encodes the 1922 Vietoris topology, its functoriality, and its compact-set agreement with the Hausdorff uniformity, all already known and proved directly from standard library results. https://mathoverflow.net/questions/484179 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484179.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484179.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231294
+  },
+  "mo-141010": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/141010",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231300"
+   ],
+   "reason": "Community review (issue 231300): The formalized theorem addresses only the first question of https://mathoverflow.net/questions/141010 (recovering a directed multigraph without sources or sinks from its line digraph, skipping the categorical equivalence question). As the question author noted in the comments, that exact theorem was already proved by F. Harary and R. Z. Norman in 'Some properties of line digraphs' (Rendiconti del Circolo Matematico di Palermo, Series 2, Vol. 9, 1960, pp. 161-168, Theorem 3). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141010.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141010.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231300
+  },
+  "mo-290580": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/290580",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290580.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290580.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231309"
+   ],
+   "reason": "Community review (issue 231309): MathOverflow 290580 asks whether the component group of a smooth separated locally finite type commutative group scheme over a global field (with abelian-variety identity component and countable stratification) must be finitely generated. As already answered negatively on the MathOverflow thread itself, the constant group scheme associated with a non-finitely-generated abelian group such as Q provides an immediate counterexample. https://mathoverflow.net/questions/290580 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290580.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290580.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231309
+  },
+  "mo-464331": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/464331",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464331.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464331.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231312"
+   ],
+   "reason": "Community review (issue 231312): In February 17, 2024 comments on MathOverflow 464331 (https://mathoverflow.net/questions/464331), Pietro Majer already gave the counterexample of a flat planar domain in {z = 0} bounded by a continuous non-differentiable curve (acknowledged as a counterexample by the asker), whose constant unit normal extends continuously to a C^0 surface-with-boundary closure that fails to be C^1. The accepted disproof formalizes this flat planar wedge counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464331.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464331.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231312
+  },
+  "mo-396680": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/396680",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396680.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396680.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231321"
+   ],
+   "reason": "Community review (issue 231321): This question was already resolved in the MathOverflow discussion at https://mathoverflow.net/questions/396680 on the day it was posted. Joshua Mundinger noted that the Poincare-Birkhoff-Witt theorem holds over arbitrary commutative rings for Lie algebras projective as base-ring modules, and the author Oliver Nash confirmed via Bourbaki that the canonical map from the free Lie algebra to the free associative algebra is always injective. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396680.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396680.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231321
+  },
+  "mo-400742": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/400742",
+    "https://www.sciencedirect.com/science/article/pii/0040938378900149",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-400742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-400742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231325"
+   ],
+   "reason": "Community review (issue 231325): This question was answered in the comments on https://mathoverflow.net/questions/400742 and confirmed in the author's post edit. User skupers cited Theorem 2 of Allan J. Sieradski's 1978 paper on non-cancellation for lens spaces (https://www.sciencedirect.com/science/article/pii/0040938378900149), which provides closed connected orientable lens spaces M and N such that M x S^3 is diffeomorphic to N x S^3 while M and N are not homotopy equivalent. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-400742.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-400742.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231325
+  },
+  "mo-323087": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/323087",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323087.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323087.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231333"
+   ],
+   "reason": "Community review (issue 231333): MathOverflow https://mathoverflow.net/questions/323087 asks whether the natural comparison map from regular functions to holomorphic functions on the analytification of an affine smooth complex variety is injective, a classical consequence of closed-point evaluation and Serre's GAGA. The formalization reduces the claim purely to Hilbert's Nullstellensatz (1893), proved in five lines directly from Mathlib. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323087.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323087.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231333
+  },
+  "mo-352286": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/352286",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231340"
+   ],
+   "reason": "Community review (issue 231340): The MathOverflow post asks whether having integral Chern classes suffices for a virtual vector bundle to represent an actual vector bundle. Existing MathOverflow answers already settle this negatively by noting that every virtual bundle automatically has integral Chern classes by multiplicativity while negative virtual rank or splitting obstructions prevent realizing it as an actual bundle, which the formal disproof tests over a single point. See https://mathoverflow.net/questions/352286 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352286.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352286.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231340
+  },
+  "mo-370465": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/370465",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-370465.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-370465.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231343"
+   ],
+   "reason": "Community review (issue 231343): The MathOverflow post asks whether a finite surjective etale morphism from a scheme to an algebraic space implies the target is a scheme and whether it is the quotient by the fiber product relation. The formal statement omits the scheme question completely and proves only the second part in 22 lines from standard fppf sheaf epimorphism properties defining algebraic spaces. See https://mathoverflow.net/questions/370465 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-370465.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-370465.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231343
+  },
+  "mo-107100": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/107100",
+    "https://arxiv.org/abs/1901.07262",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231373"
+   ],
+   "reason": "Community review (issue 231373): Flandrin's conjecture on convex subsets of phase space was already disproved by Berangere Delourme, Thomas Duyckaerts, and Nicolas Lerner in Journal of Fourier Analysis and Applications (2020), using Wigner distribution integrals on a positive quadrant/square and Gaussian test functions. Because the conjecture was settled negatively prior to this formalization, the result is already known. https://mathoverflow.net/questions/107100 https://arxiv.org/abs/1901.07262 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107100.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107100.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231373
+  },
+  "mo-474508": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/474508",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-474508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-474508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231378"
+   ],
+   "reason": "Community review (issue 231378): On https://mathoverflow.net/questions/474508 , comments by Dave Benson and Leo Alonso explicitly note that the Verdier quotient D^b(A-mod)/D^perf(A-mod) is the singularity category, which by Buchweitz's 1986 theorem corresponds to maximal Cohen-Macaulay modules over Gorenstein rings rather than all modules. In particular, it vanishes for finite-global-dimension polynomial algebras while their stable module category remains nontrivial. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-474508.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-474508.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231378
+  },
+  "mo-407652": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/407652",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231381"
+   ],
+   "reason": "Community review (issue 231381): On the MathOverflow thread, Peter Scholze directly answered this question by explaining that a slice in a site is the overcategory C/X, whose pullback functor tautologically admits the standard left adjoint analogous to extension by zero in SGA 4, while the substantive Fargues-Scholze construction applies solidification afterward. The submitted proof only establishes the standard slice left-adjoint by composing existing left Kan extension and sheafification adjunctions in Mathlib. See https://mathoverflow.net/questions/407652 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407652.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407652.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231381
+  },
+  "mo-423121": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/423121",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423121.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423121.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231383"
+   ],
+   "reason": "Community review (issue 231383): The MathOverflow post asks for examples of algebras whose module of derivations is finitely generated and projective, noting that finitely generated regular domains in characteristic zero are already known. The submission only shows this for multivariate polynomial rings over a field, which is a standard textbook fact in commutative algebra and follows immediately from the existing polynomial basis for Kahler differentials in Mathlib. See https://mathoverflow.net/questions/423121 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423121.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423121.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231383
+  },
+  "mo-432845": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/432845",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432845.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432845.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231387"
+   ],
+   "reason": "Community review (issue 231387): As verified on https://mathoverflow.net/questions/432845 and explicitly recorded in the problem documentation, David Roberts and Zhen Lin already refuted equivalence with the singleton Grothendieck topology directly in the thread comments using finite-set coverings. The submitted disproof adds nothing beyond a trivial empty-covering witness in the category of sets. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432845.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432845.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 231387
+  },
+  "mo-35343": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/35343",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-35343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-35343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231392"
+   ],
+   "reason": "Community review (issue 231392): This MathOverflow question was already settled negatively in its three published answers. Respondents point out that simple W*-algebras such as II_1-factors have no proper nontrivial closed ideals, causing the strict topology to collapse to the norm topology rather than the sigma-strong-* topology, and also analyze commutative cases like l^infinity. See the thread at https://mathoverflow.net/questions/35343 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-35343.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-35343.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 231392
   }
  },
  "checked": {
@@ -83621,6 +83994,20 @@
     "jwiedeman"
    ],
    "issue": 218081
+  },
+  "oeis-a272719": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225263"
+   ],
+   "reason": "Community review (issue 225263): **Fidelity.** - `Nontouching` requires the path to be injective. Consecutive segments may meet only at their shared endpoint, and non-consecutive segments must be disjoint. This matches A226595's \"not allowed to touch itself, not even on single points\". - `Function.Injective` on squared lengths is the same as distinct lengths, and `StrictMono` is the increasing variant. - Indexing matches: n×n grid with n ≥ 2, the same offset as A272719. **Witness.** I checked it independently in Python with exact integer orientation tests: [code] It has 28 steps and 28 distinct squared lengths. No two segments touch except consecutive ones at their shared vertex. **Bound.** A226595(8) = 17 from the OEIS data; the proof only needs ≤ 18. So ⌈1.5·17⌉ = 26 28. The upper half of McEachen's (Jan 2026) conjecture fails at n = 8. As a by-product, a(8) ≥ 28 is a new lower bound: the OEIS lists terms only up to a(6) and bounds only for a(7) and a(10)–a(18). **Prior art:** none found. There is no loophole: n = 8 is in range and there are no degenerate cases. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source t…",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 225263
   }
  }
 }
