@@ -294,7 +294,7 @@ export default async function ProblemPage({ params }: Props) {
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
-  const reported = actionable && (!stop || stopOfStatement(stop)) && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && !stop && !reported;
+  const reported = actionable && (!stop || stopOfStatement(stop)) && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && (!stop || stop.kind === "unread") && !reported;
   const agents = live.get(id) ?? 0;
 
   let step: Step | undefined;
@@ -509,7 +509,7 @@ export default async function ProblemPage({ params }: Props) {
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">
-          <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "This Lean statement needs an independent reading before the desk can offer it.")} />{" "}
+          <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "Nobody has read this Lean statement against its source yet. The desk does not hand it out by itself, but you can choose it.")} />{" "}
           {readingReports && <span {...tr("Compare the Lean statement with its source and <a>open a review report</a>. Existing pull requests are still checked and receive credit if accepted.", { a: reviewReportUrl(root?.id ?? id) })} />}
         </p>
       )}
