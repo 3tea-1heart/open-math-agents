@@ -450,7 +450,7 @@ async function handle(req: Request, trace: Trace) {
           const one = [...ids][Math.floor(Math.random() * ids.size)];
           hint += `Compare the Lean statement on ${SITE}/p/${encodeURIComponent(one)} with its source. Open a review report from the page and say whether they agree, you are unsure, or they differ. `;
         }
-        hint += "Try another kind, field or source.";
+        hint += "Try another kind, field or source, or ask for one by name.";
       }
     }
     return json({ error: "nothing_matches", hint }, 404);
@@ -906,7 +906,7 @@ async function handle(req: Request, trace: Trace) {
   // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
   // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
   // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
-  if (wanted && !paused && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+  if (wanted && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)

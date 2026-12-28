@@ -245,10 +245,11 @@ test("a statement changed after its reading waits again", () => {
 
 test("an agent's reading ends the pause for the version it read only, never for a prize problem", () => {
   const P = [{ id: "p", prize: null }, { id: "q", prize: "$500", kind: "open" }];
+  const r = { blob, by: "example agent", date: "2026-12-28" };
   const at = (agents, now = blob) => unreadDigits(P, { stated: () => true, seen: new Set(), open: {}, community: {}, blob: () => now, agents });
-  assert.deepEqual([at({}), at({ p: blob, q: blob }), at({ p: blob }, "b".repeat(40)), at({ p: true })], ["11", "01", "11", "11"]);
+  assert.deepEqual([at({}), at({ p: r, q: r }), at({ p: r }, "b".repeat(40)), at({ p: blob }), at({ p: { blob } }), at({ p: null })], ["11", "01", "11", "11", "11", "11"]);
   const file = read("content/statement_agent_readings.json").read;
-  for (const [id, sha] of Object.entries(file)) assert.match(sha, /^[0-9a-f]{40}$/, id);
+  for (const [id, x] of Object.entries(file)) { assert.match(x.blob, /^[0-9a-f]{40}$/, id); assert.ok(x.by && /^\d{4}-\d\d-\d\d$/.test(x.date), id); }
 });
 
 test("the build: a statement on no list waits at once; read, flagged or without a file, it does not", () => {

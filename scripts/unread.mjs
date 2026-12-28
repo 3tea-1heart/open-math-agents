@@ -29,7 +29,7 @@ export function unreadDigits(problems, { stated, seen, open, community, prizes =
     const prize = p.kind !== "known" && p.kind !== "warmup" && (!!p.prize || Object.hasOwn(prizes, p.id));
     // content/statement_agent_readings.json: an independent agent found this very version faithful. It ends the pause and nothing
     // else: no page counts it as a person's reading, a prize problem still needs people, an edit cancels it.
-    if (byAgent && version && !prize && agents[p.id] === version) return true;
+    if (byAgent && version && !prize && agents[p.id]?.blob === version && agents[p.id].by) return true;
     return !!r && !!version && enough(r, prize, version);
   };
   // flagged: held already, with its own reason (lib/outcome.ts)
