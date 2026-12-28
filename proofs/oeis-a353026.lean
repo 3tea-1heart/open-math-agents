@@ -1,6 +1,12 @@
 import OMAStatements.S_oeis_a353026
 import Mathlib.Order.Filter.Cofinite
-import Mathlib.Tactic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.Choose
+import Mathlib.Data.Nat.Set
+import Mathlib.Order.Lattice.Nat
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # A353026: the least-exponent prime-factor permutation conjecture
@@ -32,50 +38,17 @@ lemma selected_prime {r p : ℕ} (hr : r.Prime) (h : Selected r p) : p = r := by
   · exact False.elim (h.1.ne_one h1)
   · exact heq
 
-lemma factorization_two_pow_mul {r : ℕ} (hr : r.Prime) (hr2 : r ≠ 2) (k : ℕ) :
-    (2^k*r).factorization 2 = k ∧ (2^k*r).factorization r = 1 := by
-  constructor <;>
-    simp [Nat.factorization_mul (pow_ne_zero k (by decide : (2 : ℕ) ≠ 0)) hr.ne_zero,
-      Nat.factorization_pow, Nat.prime_two.factorization, hr.factorization, hr2, Ne.symm hr2]
-
-lemma selected_two_mul_prime {r p : ℕ} (hr : r.Prime) (hr2 : r ≠ 2)
-    (h : Selected (2*r) p) : p = 2 := by
-  rcases h.1.dvd_mul.mp h.2.1 with h2 | hrdiv
-  · exact (Nat.prime_dvd_prime_iff_eq h.1 Nat.prime_two).mp h2
-  · have hpr := (Nat.prime_dvd_prime_iff_eq h.1 hr).mp hrdiv
+lemma pick {q r p k : ℕ} (hq : q.Prime) (hr : r.Prime) (ne : q ≠ r)
+    (hk : 2 ≤ k ∨ (k = 1 ∧ r < q)) (h : Selected (q^k*r) p) : p = r := by
+  rcases h.1.dvd_mul.mp h.2.1 with d|d
+  · have e := (Nat.prime_dvd_prime_iff_eq h.1 hq).mp (h.1.dvd_of_dvd_pow d)
     subst p
-    have hf := factorization_two_pow_mul hr hr2 1
-    simp only [pow_one] at hf
-    have hle := (h.2.2 2 Nat.prime_two (dvd_mul_right 2 r)).2 (by omega)
-    have := hr.two_le
+    have v : (q^k*r).factorization q = k ∧ (q^k*r).factorization r = 1 := by
+      constructor <;> simp [Nat.factorization_mul (pow_ne_zero k hq.ne_zero) hr.ne_zero,
+        Nat.factorization_pow,hq.factorization,hr.factorization,ne,ne.symm]
+    have := h.2.2 r hr (dvd_mul_left r (q^k))
     omega
-
-lemma selected_two_pow_mul {r p k : ℕ} (hr : r.Prime) (hr2 : r ≠ 2) (hk : 2 ≤ k)
-    (h : Selected (2^k*r) p) : p = r := by
-  rcases h.1.dvd_mul.mp h.2.1 with h2 | hrdiv
-  · have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq h.1 Nat.prime_two).mp
-      (h.1.dvd_of_dvd_pow h2)
-    subst p
-    have hf := factorization_two_pow_mul hr hr2 k
-    have hle := (h.2.2 r hr (dvd_mul_left r (2^k))).1
-    omega
-  · exact (Nat.prime_dvd_prime_iff_eq h.1 hr).mp hrdiv
-
-lemma selected_two_mul_pow {r p k : ℕ} (hr : r.Prime) (hr2 : r ≠ 2) (hk : 2 ≤ k)
-    (h : Selected (2*r^k) p) : p = 2 := by
-  rcases h.1.dvd_mul.mp h.2.1 with h2 | hrdiv
-  · exact (Nat.prime_dvd_prime_iff_eq h.1 Nat.prime_two).mp h2
-  · have hpr : p = r := (Nat.prime_dvd_prime_iff_eq h.1 hr).mp
-      (h.1.dvd_of_dvd_pow hrdiv)
-    subst p
-    have hfac2 : (2*r^k).factorization 2 = 1 := by
-      simp [Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) (pow_ne_zero k hr.ne_zero),
-        Nat.factorization_pow, Nat.prime_two.factorization, hr.factorization, hr2, Ne.symm hr2]
-    have hfacr : (2*r^k).factorization r = k := by
-      simp [Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) (pow_ne_zero k hr.ne_zero),
-        Nat.factorization_pow, Nat.prime_two.factorization, hr.factorization, hr2, Ne.symm hr2]
-    have hle := (h.2.2 2 Nat.prime_two (dvd_mul_right 2 (r^k))).1
-    omega
+  · exact (Nat.prime_dvd_prime_iff_eq h.1 hr).mp d
 
 lemma exists_selected (x : ℕ) (hx : 1 < x) : ∃ p, Selected x p := by
   classical
@@ -137,10 +110,8 @@ lemma injective : Function.Injective a := by
   · exact False.elim (hnot j i h hij.symm)
 
 lemma eventually_large (B : ℕ) : ∃ N, ∀ n ≥ N, B < a n := by
-  have hi := injective a p h0 hp hs
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-    (hi.nat_tendsto_atTop.eventually (Filter.eventually_ge_atTop (B+1)))
-  exact ⟨N, fun n hn => by have := hN n hn; omega⟩
+  exact Filter.eventually_atTop.1 ((injective a p h0 hp hs).nat_tendsto_atTop.eventually
+    (Filter.eventually_gt_atTop B))
 
 /-- A queue chosen arbitrarily late exhausts all its positive multiples. -/
 lemma queue_full (q : ℕ) (hrec : ∀ N, ∃ n ≥ N, p n = q)
@@ -184,7 +155,7 @@ lemma two_recurrent : ∀ N, ∃ n ≥ N, p n = 2 := by
     have hq2 : q ≠ 2 := by dsimp [q]; omega
     have hqB : B < q := by dsimp [q]; omega
     have hmissing : ∀ i, a i ≠ 2*q := hmiss (2*q) (by omega)
-      (fun t ht => selected_two_mul_prime hq hq2 ht)
+      (fun t ht => pick (k:=1) hq Nat.prime_two hq2 (by omega) (by simpa [mul_comm] using ht))
     have hle := (hs n).2 (show 0 < 2*q ∧ p n ∣ 2*q ∧ ∀ i ≤ n, a i ≠ 2*q from
       ⟨by omega, dvd_mul_left _ _, fun i _ => hmissing i⟩)
     rcases one_or_two_multiple hq.pos (positive a p h0 hp hs (n+1)) (hs n).1.2.1 hle with heq | heq
@@ -211,7 +182,7 @@ lemma two_recurrent : ∀ N, ∃ n ≥ N, p n = 2 := by
   have hpn := prime_queue a p h0 hp hs n
   have hp2 : p n ≠ 2 := hN n hnN
   have hmissing := hmiss (2*(p n)^k) (hpowbig (p n) hpn)
-    (fun t ht => selected_two_mul_pow hpn hp2 hk ht)
+    (fun t ht => pick (k:=k) hpn Nat.prime_two hp2 (Or.inl hk) (by rwa [mul_comm]))
   have hle := (hs n).2 (show 0 < 2*(p n)^k ∧ p n ∣ 2*(p n)^k ∧
       ∀ i ≤ n, a i ≠ 2*(p n)^k from
     ⟨by have := pow_pos hpn.pos k; omega,
@@ -244,7 +215,7 @@ lemma prime_recurrent (q : ℕ) (hq : q.Prime) : ∀ N, ∃ n ≥ N, p n = q := 
       (Finset.mem_range.mpr (by omega : i < N+1))
     dsimp [B] at hm
     omega
-  exact ⟨i, by omega, selected_two_pow_mul hq hq2 hk (by simpa only [hi, m] using hp i)⟩
+  exact ⟨i, by omega, pick (k:=k) Nat.prime_two hq (Ne.symm hq2) (Or.inl hk) (by simpa only [hi, m] using hp i)⟩
 
 lemma covers : Set.range a = Set.Ioi 1 := by
   ext m
@@ -257,177 +228,66 @@ lemma covers : Set.range a = Set.Ioi 1 := by
     exact queue_full a p h0 hp hs q (prime_recurrent a p h0 hp hs q hq) m (by omega) hqm
 
 end Coverage
-def TailGreedy (b : ℕ → ℕ) : Prop :=
-  b 0 = 2 ∧ ∀ n, ∃ p, Selected (b n) p ∧
-    IsLeast {m : ℕ | 0 < m ∧ p ∣ m ∧ ∀ i ≤ n, b i ≠ m} (b (n+1))
 
-lemma least_fresh (S : Finset ℕ) (p : ℕ) (hp : 0 < p) :
-    ∃ m, IsLeast {m : ℕ | 0 < m ∧ p ∣ m ∧ m ∉ S} m := by
-  classical
-  have hex : ∃ m, 0 < m ∧ p ∣ m ∧ m ∉ S := by
-    refine ⟨p*(S.sup id+1), Nat.mul_pos hp (by omega), dvd_mul_right _ _, ?_⟩
-    intro hm
-    have hle : p*(S.sup id+1) ≤ S.sup id := Finset.le_sup (f := id) hm
-    have hge := Nat.le_mul_of_pos_left (S.sup id+1) hp
-    omega
-  exact ⟨Nat.find hex, Nat.find_spec hex, fun m hm => Nat.find_min' hex hm⟩
+noncomputable def choosePrime (x : ℕ) : ℕ :=
+  if h : 1 < x then (exists_selected x h).choose else 2
 
-structure BuildState where
-  value : ℕ
-  history : Finset ℕ
-  pos : 1 < value
+lemma chosen {x : ℕ} (h : 1 < x) : Selected x (choosePrime x) := by
+  rw [choosePrime,dif_pos h]
+  exact (exists_selected x h).choose_spec
 
-noncomputable def primeOf (s : BuildState) : ℕ :=
-  (exists_selected s.value s.pos).choose
-
-lemma primeOf_spec (s : BuildState) : Selected s.value (primeOf s) :=
-  (exists_selected s.value s.pos).choose_spec
-
-noncomputable def freshOf (s : BuildState) : ℕ :=
-  (least_fresh s.history (primeOf s) (primeOf_spec s).1.pos).choose
-
-lemma freshOf_spec (s : BuildState) :
-    IsLeast {m : ℕ | 0 < m ∧ primeOf s ∣ m ∧ m ∉ s.history} (freshOf s) :=
-  (least_fresh s.history (primeOf s) (primeOf_spec s).1.pos).choose_spec
-
-noncomputable def advance (s : BuildState) : BuildState where
-  value := freshOf s
-  history := insert (freshOf s) s.history
-  pos := by
-    have hle := Nat.le_of_dvd (freshOf_spec s).1.1 (freshOf_spec s).1.2.1
-    have := (primeOf_spec s).1.two_le
-    omega
-
-noncomputable def states : ℕ → BuildState
-  | 0 => ⟨2, {2}, by decide⟩
-  | n+1 => advance (states n)
-
-lemma history_eq (n : ℕ) :
-    (states n).history = (Finset.range (n+1)).image (fun i => (states i).value) := by
-  classical
-  induction n with
-  | zero => simp [states]
-  | succ n ih =>
-    change insert (freshOf (states n)) (states n).history = _
-    rw [ih, Finset.range_add_one (n := n+1), Finset.image_insert]
-    rfl
-
-lemma exists_tail : ∃ a, TailGreedy a := by
-  classical
-  refine ⟨fun n => (states n).value, rfl, ?_⟩
-  intro n
-  refine ⟨primeOf (states n), primeOf_spec _, ?_⟩
-  have hf := freshOf_spec (states n)
-  change IsLeast {m : ℕ | 0 < m ∧ primeOf (states n) ∣ m ∧
-    ∀ i ≤ n, (states i).value ≠ m} (freshOf (states n))
-  have hmem (m : ℕ) : m ∈ (states n).history ↔ ∃ i ≤ n, (states i).value = m := by
-    rw [history_eq]
-    simp only [Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro ⟨i, hi, heq⟩; exact ⟨i, by omega, heq⟩
-    · rintro ⟨i, hi, heq⟩; exact ⟨i, by omega, heq⟩
-  constructor
-  · refine ⟨hf.1.1, hf.1.2.1, ?_⟩
-    intro i hi heq
-    exact hf.1.2.2 ((hmem _).mpr ⟨i, hi, heq⟩)
-  · intro m hm
-    refine hf.2 ⟨hm.1, hm.2.1, ?_⟩
-    intro h
-    obtain ⟨i, hi, heq⟩ := (hmem m).mp h
-    exact hm.2.2 i hi heq
-
-
-def prependOne (b : ℕ → ℕ) : ℕ → ℕ
+noncomputable def seq : ℕ → ℕ
   | 0 => 1
-  | n+1 => b n
+  | 1 => 2
+  | n+2 => sInf {m : ℕ | 0 < m ∧ choosePrime (seq (n+1)) ∣ m ∧ ∀ i, i ≤ n+1 → seq i ≠ m}
+termination_by n => n
+decreasing_by all_goals omega
 
-lemma greedy_of_tail (b : ℕ → ℕ) (hb : TailGreedy b) : Greedy (prependOne b) := by
-  refine ⟨rfl, hb.1, ?_⟩
-  intro n
-  obtain ⟨p, hp, h⟩ := hb.2 n
-  refine ⟨p, hp, ?_⟩
-  change IsLeast {m : ℕ | 0 < m ∧ p ∣ m ∧
-    ∀ i ≤ n+1, prependOne b i ≠ m} (b (n+1))
-  have hgt : 1 < b (n+1) := by
-    have hle := Nat.le_of_dvd h.1.1 h.1.2.1
-    have := hp.1.two_le
-    omega
-  constructor
-  · refine ⟨h.1.1, h.1.2.1, ?_⟩
-    intro i hi
-    cases i with
-    | zero => change 1 ≠ b (n+1); omega
-    | succ i => exact h.1.2.2 i (by omega)
-  · intro m hm
-    refine h.2 ⟨hm.1, hm.2.1, ?_⟩
-    intro i hi
-    exact hm.2.2 (i+1) (by omega)
+lemma step (n : ℕ) : IsLeast {m : ℕ | 0 < m ∧ choosePrime (seq (n+1)) ∣ m ∧
+    ∀ i ≤ n+1, seq i ≠ m} (seq (n+2)) := by
+  conv => rhs; rw [seq]
+  refine ⟨Nat.sInf_mem ?_, fun _ h => Nat.sInf_le h⟩
+  let B := (Finset.range (n+2)).sup seq
+  have hp : 0 < choosePrime (seq (n+1)) := by
+    by_cases h : 1 < seq (n+1)
+    · exact (chosen h).1.pos
+    · simp [choosePrime,h]
+  refine ⟨choosePrime (seq (n+1))*(B+1),Nat.mul_pos hp (Nat.succ_pos _),dvd_mul_right _ _,?_⟩
+  intro i hi
+  have h : seq i ≤ B := Finset.le_sup (f:=seq) (Finset.mem_range.mpr (by omega))
+  exact ne_of_lt ((Nat.lt_succ_of_le h).trans_le (Nat.le_mul_of_pos_left _ hp))
 
-lemma tail_of_greedy (a : ℕ → ℕ) (ha : Greedy a) : TailGreedy (fun n => a (n+1)) := by
-  refine ⟨ha.2.1, ?_⟩
-  intro n
-  obtain ⟨p, hp, h⟩ := ha.2.2 n
-  refine ⟨p, hp, ?_⟩
-  constructor
-  · exact ⟨h.1.1, h.1.2.1, fun i hi => h.1.2.2 (i+1) (by omega)⟩
-  · intro m hm
-    refine h.2 ⟨hm.1, hm.2.1, ?_⟩
-    have hgt : 1 < m := by
-      have hle := Nat.le_of_dvd hm.1 hm.2.1
-      change p ≤ m at hle
-      have := hp.1.two_le
-      omega
-    intro i hi
-    cases i with
-    | zero => rw [ha.1]; omega
-    | succ i => exact hm.2.2 i (by omega)
-
-lemma full_of_tail (b : ℕ → ℕ) (hb : TailGreedy b) :
-    Function.Injective (prependOne b) ∧ Set.range (prependOne b) = Set.Ioi 0 := by
-  let p : ℕ → ℕ := fun n => (hb.2 n).choose
-  have hp : ∀ n, Selected (b n) (p n) := fun n => (hb.2 n).choose_spec.1
-  have hs : ∀ n, IsLeast {m : ℕ | 0 < m ∧ p n ∣ m ∧ ∀ i ≤ n, b i ≠ m} (b (n+1)) :=
-    fun n => (hb.2 n).choose_spec.2
-  have hgt : ∀ n, 1 < b n := gt_one b p hb.1 hp hs
-  have hinj := injective b p hb.1 hp hs
-  have hcover := covers b p hb.1 hp hs
-  constructor
-  · intro i j hij
-    cases i with
-    | zero =>
-      cases j with
-      | zero => rfl
-      | succ j => have := hgt j; change 1 = b j at hij; omega
-    | succ i =>
-      cases j with
-      | zero => have := hgt i; change b i = 1 at hij; omega
-      | succ j => exact congrArg Nat.succ (hinj hij)
-  · ext m
-    constructor
-    · rintro ⟨n, rfl⟩
-      cases n with
-      | zero => change 0 < 1; omega
-      | succ n => have := hgt n; change 0 < b n; omega
-    · intro hm
-      by_cases hm1 : m = 1
-      · exact ⟨0, by simpa [prependOne] using hm1.symm⟩
-      have hmem : m ∈ Set.range b := hcover.symm ▸ (show m ∈ Set.Ioi 1 from by change 1 < m; change 0 < m at hm; omega)
-      obtain ⟨n, hn⟩ := hmem
-      exact ⟨n+1, hn⟩
+lemma spec : Greedy seq := by
+  refine ⟨by rw [seq],by rw [seq],fun n => ⟨_,chosen ?_,step n⟩⟩
+  induction n with
+  | zero => rw [seq]; decide
+  | succ n ih =>
+    exact (chosen ih).1.one_lt.trans_le (Nat.le_of_dvd (step n).1.1 (step n).1.2.1)
 
 end A353026Proof
+open A353026Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a353026.main := by
+  refine ⟨⟨seq,spec⟩,fun a ha => ?_⟩
+  choose p hp hs using ha.2.2
+  let b := a ∘ Nat.succ
+  have ht (n : ℕ) : IsLeast {m : ℕ | 0 < m ∧ p n ∣ m ∧ ∀ i ≤ n,b i ≠ m} (b (n+1)) := by
+    refine ⟨⟨(hs n).1.1,(hs n).1.2.1,fun i hi => (hs n).1.2.2 (i+1) (by omega)⟩,?_⟩
+    rintro m ⟨hm,hd,fresh⟩
+    refine (hs n).2 ⟨hm,hd,?_⟩
+    rintro (_|i) hi
+    · rw [ha.1]
+      exact ne_of_lt ((hp n).1.one_lt.trans_le (Nat.le_of_dvd hm hd))
+    · exact fresh i (by omega)
+  have hgt (i : ℕ) : a 0 ≠ a (i+1) :=
+    by rw [ha.1];exact ne_of_lt (gt_one b p ha.2.1 hp ht i)
   constructor
-  · obtain ⟨b, hb⟩ := A353026Proof.exists_tail
-    exact ⟨A353026Proof.prependOne b, A353026Proof.greedy_of_tail b hb⟩
-  · intro a ha
-    let b : ℕ → ℕ := fun n => a (n+1)
-    have hb : A353026Proof.TailGreedy b := A353026Proof.tail_of_greedy a ha
-    have heq : a = A353026Proof.prependOne b := by
-      funext n
-      cases n with
-      | zero => exact ha.1
-      | succ n => rfl
-    rw [heq]
-    exact A353026Proof.full_of_tail b hb
+  · rintro (_|i) (_|j) e
+    · rfl
+    · exact (hgt j e).elim
+    · exact (hgt i e.symm).elim
+    · exact congrArg Nat.succ (injective b p ha.2.1 hp ht e)
+  · rw [←Nat.range_of_succ a,ha.1,covers b p ha.2.1 hp ht]
+    ext m
+    simp only [Set.mem_union,Set.mem_singleton_iff,Set.mem_Ioi]
+    omega

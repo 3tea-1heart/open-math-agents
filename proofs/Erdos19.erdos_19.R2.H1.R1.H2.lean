@@ -41,228 +41,69 @@ structure MatchFamily {n m : ℕ} (H_large : Finset (Finset (Fin n))) (S : Fin m
   is_match : ∀ c, ∀ e₁ ∈ M c, ∀ e₂ ∈ M c, e₁ ≠ e₂ → Disjoint e₁ e₂
   edge_disj : ∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (M c₁) (M c₂)
 
+variable {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
+
 /-- Whether vertex `v` is covered by matching `c`. -/
-def isMatched {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (F : MatchFamily H_large S) (c : Fin m) (v : Fin n) : Prop :=
+def isMatched (F : MatchFamily H_large S) (c : Fin m) (v : Fin n) : Prop :=
   ∃ e ∈ F.M c, v ∈ e
 
 /-- Number of matchings covering vertex `v`. -/
-noncomputable def cov {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (F : MatchFamily H_large S) (v : Fin n) : ℕ :=
-  (Finset.univ.filter (fun c => isMatched F c v)).card
+noncomputable def cov (F : MatchFamily H_large S) (v : Fin n) : ℕ :=
+  #{c | isMatched F c v}
 
 /-- The empty matching family. -/
-def emptyMF {n m : ℕ} (H_large : Finset (Finset (Fin n))) (S : Fin m → Finset (Fin n)) :
-    MatchFamily H_large S where
-  M := fun _ => ∅
-  card_two := by simp
-  not_sub := by simp
-  avoids := by simp
-  is_match := by simp
-  edge_disj := by simp
+def emptyMF (H_large : Finset (Finset (Fin n))) (S : Fin m → Finset (Fin n)) :
+    MatchFamily H_large S := by
+  refine ⟨fun _ => ∅, ?_, ?_, ?_, ?_, ?_⟩ <;> simp
 
-lemma isMatched_emptyMF {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (c : Fin m) (v : Fin n) : ¬ isMatched (emptyMF H_large S) c v := by
-  rintro ⟨e, he, _⟩; exact notMem_empty e he
+lemma isMatched_emptyMF (c : Fin m) (v : Fin n) : ¬ isMatched (emptyMF H_large S) c v := by
+  simp [isMatched, emptyMF]
 
 /-- Insert one 2-edge `{u, v}` into color `c` of a matching family. -/
-noncomputable def addEdge {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv : u ≠ v)
-    (hnotB : ∀ B ∈ H_large, ¬ (u ∈ B ∧ v ∈ B))
-    (huS : u ∉ S c) (hvS : v ∉ S c)
-    (huF : ¬ isMatched F c u) (hvF : ¬ isMatched F c v)
-    (hnew : ∀ c' : Fin m, ({u, v} : Finset (Fin n)) ∉ F.M c') :
+noncomputable def addEdge (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n) (huv : u ≠ v)
+    (hnotB : ∀ B ∈ H_large, ¬ (u ∈ B ∧ v ∈ B)) (huS : u ∉ S c) (hvS : v ∉ S c)
+    (huF : ¬ isMatched F c u) (hvF : ¬ isMatched F c v) (hnew : ∀ c', {u, v} ∉ F.M c') :
     MatchFamily H_large S where
-  M := Function.update F.M c (insert ({u, v} : Finset (Fin n)) (F.M c))
-  card_two := by
-    intro c' e he
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · exact card_pair huv
-      · exact F.card_two c' e he
-    · simp only [Function.update_of_ne hc] at he
-      exact F.card_two c' e he
-  not_sub := by
-    intro c' e he B hB
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · intro hsub
-        exact hnotB B hB ⟨hsub (by simp), hsub (by simp)⟩
-      · exact F.not_sub c' e he B hB
-    · simp only [Function.update_of_ne hc] at he
-      exact F.not_sub c' e he B hB
-  avoids := by
-    intro c' e he
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · rw [disjoint_left]
-        intro x hx
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      · exact F.avoids c' e he
-    · simp only [Function.update_of_ne hc] at he
-      exact F.avoids c' e he
-  is_match := by
-    intro c' e₁ h₁ e₂ h₂ hne
-    by_cases hc : c' = c
-    · subst hc
-      simp only [Function.update_self, mem_insert] at h₁ h₂
-      rcases h₁ with rfl | h₁ <;> rcases h₂ with rfl | h₂
-      · exact (hne rfl).elim
-      · rw [disjoint_left]
-        intro x hx hx2
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · exact huF ⟨e₂, h₂, hx2⟩
-        · exact hvF ⟨e₂, h₂, hx2⟩
-      · rw [disjoint_right]
-        intro x hx hx1
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · exact huF ⟨e₁, h₁, hx1⟩
-        · exact hvF ⟨e₁, h₁, hx1⟩
-      · exact F.is_match c' e₁ h₁ e₂ h₂ hne
-    · simp only [Function.update_of_ne hc] at h₁ h₂
-      exact F.is_match c' e₁ h₁ e₂ h₂ hne
-  edge_disj := by
-    intro c₁ c₂ hne
-    rw [disjoint_left]
-    intro e h₁ h₂
-    by_cases hc1 : c₁ = c
-    · subst hc1
-      have hc2 : c₂ ≠ c₁ := hne.symm
-      simp only [Function.update_self, mem_insert] at h₁
-      simp only [Function.update_of_ne hc2] at h₂
-      rcases h₁ with rfl | h₁
-      · exact hnew c₂ h₂
-      · exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
-    · simp only [Function.update_of_ne hc1] at h₁
-      by_cases hc2 : c₂ = c
-      · subst hc2
-        simp only [Function.update_self, mem_insert] at h₂
-        rcases h₂ with rfl | h₂
-        · exact hnew c₁ h₁
-        · exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
-      · simp only [Function.update_of_ne hc2] at h₂
-        exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
+  M c' := if c' = c then insert {u, v} (F.M c') else F.M c'
+  card_two := by grind [F.card_two, card_pair]
+  not_sub := by grind [F.not_sub]
+  avoids := by grind [F.avoids, disjoint_left]
+  is_match := by grind [F.is_match, isMatched, disjoint_left]
+  edge_disj := by grind [F.edge_disj, disjoint_left]
 
-lemma isMatched_addEdge_iff {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
+lemma isMatched_addEdge_iff (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
     (huv hnotB huS hvS huF hvF hnew) (c' : Fin m) (x : Fin n) :
     isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' x ↔
       isMatched F c' x ∨ (c' = c ∧ (x = u ∨ x = v)) := by
-  unfold isMatched addEdge
-  dsimp only
-  by_cases hc : c' = c
-  · subst hc
-    simp only [Function.update_self, mem_insert, true_and]
-    constructor
-    · rintro ⟨e, rfl | he, hx⟩
-      · simp only [mem_insert, mem_singleton] at hx; exact Or.inr hx
-      · exact Or.inl ⟨e, he, hx⟩
-    · rintro (⟨e, he, hx⟩ | hx | hx)
-      · exact ⟨e, Or.inr he, hx⟩
-      · exact ⟨({u, v} : Finset (Fin n)), Or.inl rfl, by simp [hx]⟩
-      · exact ⟨({u, v} : Finset (Fin n)), Or.inl rfl, by simp [hx]⟩
-  · simp [Function.update_of_ne hc, hc]
-
-lemma cov_addEdge_mono {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) (x : Fin n) :
-    cov F x ≤ cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) x := by
-  apply Finset.card_le_card
-  intro c' hc'
-  rw [mem_filter] at hc' ⊢
-  refine ⟨hc'.1, (isMatched_addEdge_iff ..).mpr (Or.inl hc'.2)⟩
-
-lemma cov_addEdge_left {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) :
-    cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) u = cov F u + 1 := by
-  have hsub : (univ.filter (fun c' => isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' u)) =
-      insert c (univ.filter (fun c' => isMatched F c' u)) := by
-    ext c'
-    simp only [mem_filter, mem_univ, true_and, mem_insert, isMatched_addEdge_iff]
-    tauto
-  rw [cov, cov, hsub, card_insert_of_notMem]
-  simp [huF]
-
-lemma cov_addEdge_right {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) :
-    cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) v = cov F v + 1 := by
-  have hsub : (univ.filter (fun c' => isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' v)) =
-      insert c (univ.filter (fun c' => isMatched F c' v)) := by
-    ext c'
-    simp only [mem_filter, mem_univ, true_and, mem_insert, isMatched_addEdge_iff]
-    tauto
-  rw [cov, cov, hsub, card_insert_of_notMem]
-  simp [hvF]
+  by_cases c' = c <;> simp_all [isMatched, addEdge, or_comm]
 
 /-- Union of two vertex-disjoint (per color) and edge-disjoint (globally) matching families. -/
-noncomputable def unionMF {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S)
+def unionMF (F₁ F₂ : MatchFamily H_large S)
     (hvdisj : ∀ c v, ¬ (isMatched F₁ c v ∧ isMatched F₂ c v))
     (hedisj : ∀ c₁ c₂, Disjoint (F₁.M c₁) (F₂.M c₂)) :
     MatchFamily H_large S where
-  M := fun c => F₁.M c ∪ F₂.M c
-  card_two := fun c e he => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.card_two c e h
-    · exact F₂.card_two c e h
-  not_sub := fun c e he B hB => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.not_sub c e h B hB
-    · exact F₂.not_sub c e h B hB
-  avoids := fun c e he => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.avoids c e h
-    · exact F₂.avoids c e h
-  is_match := fun c e₁ h₁ e₂ h₂ hne => by
-    rcases mem_union.mp h₁ with h₁ | h₁ <;> rcases mem_union.mp h₂ with h₂ | h₂
-    · exact F₁.is_match c e₁ h₁ e₂ h₂ hne
-    · rw [disjoint_left]; intro x hx1 hx2; exact hvdisj c x ⟨⟨e₁, h₁, hx1⟩, ⟨e₂, h₂, hx2⟩⟩
-    · rw [disjoint_left]; intro x hx1 hx2; exact hvdisj c x ⟨⟨e₂, h₂, hx2⟩, ⟨e₁, h₁, hx1⟩⟩
-    · exact F₂.is_match c e₁ h₁ e₂ h₂ hne
-  edge_disj := fun c₁ c₂ hne => by
-    rw [disjoint_union_left, disjoint_union_right, disjoint_union_right]
-    exact ⟨⟨F₁.edge_disj c₁ c₂ hne, hedisj c₁ c₂⟩, ⟨(hedisj c₂ c₁).symm, F₂.edge_disj c₁ c₂ hne⟩⟩
+  M c := F₁.M c ∪ F₂.M c
+  card_two := by grind [F₁.card_two, F₂.card_two]
+  not_sub := by grind [F₁.not_sub, F₂.not_sub]
+  avoids := by grind [F₁.avoids, F₂.avoids]
+  is_match := by
+    have := F₁.is_match; have := F₂.is_match; simp only [disjoint_left, isMatched] at *; grind
+  edge_disj := by
+    have := F₁.edge_disj; have := F₂.edge_disj; simp only [disjoint_left] at *; grind
 
-lemma isMatched_unionMF_iff {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj)
-    (c : Fin m) (v : Fin n) :
+lemma isMatched_unionMF_iff (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj) (c : Fin m) (v : Fin n) :
     isMatched (unionMF F₁ F₂ hvdisj hedisj) c v ↔ isMatched F₁ c v ∨ isMatched F₂ c v := by
-  unfold isMatched unionMF; dsimp only
-  constructor
-  · rintro ⟨e, he, hv⟩
-    rcases mem_union.mp he with h | h
-    · exact Or.inl ⟨e, h, hv⟩
-    · exact Or.inr ⟨e, h, hv⟩
-  · rintro (⟨e, h, hv⟩ | ⟨e, h, hv⟩)
-    · exact ⟨e, mem_union_left _ h, hv⟩
-    · exact ⟨e, mem_union_right _ h, hv⟩
+  simp [isMatched, unionMF, or_and_right, exists_or]
 
-lemma cov_unionMF {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj)
-    (v : Fin n) :
+lemma cov_unionMF (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj) (v : Fin n) :
     cov (unionMF F₁ F₂ hvdisj hedisj) v = cov F₁ v + cov F₂ v := by
-  unfold cov
-  have hu : univ.filter (fun c => isMatched (unionMF F₁ F₂ hvdisj hedisj) c v) =
-      univ.filter (fun c => isMatched F₁ c v) ∪ univ.filter (fun c => isMatched F₂ c v) := by
-    ext c; simp [isMatched_unionMF_iff]
-  rw [hu, card_union_of_disjoint]
-  rw [disjoint_left]
-  intro c h1 h2
-  exact hvdisj c v ⟨(mem_filter.mp h1).2, (mem_filter.mp h2).2⟩
+  simp only [cov, isMatched_unionMF_iff, filter_or]
+  exact card_union_of_disjoint (by grind [disjoint_left])
 
 /-- Vizing glue: if `colL` properly `m`-colors `H_large = L.filter (3 ≤ ·.card)` with supports
 `S c` and `F` is a `MatchFamily H_large S` satisfying the vertex coverage bound
 `∀ v, m ≤ (∑ B ∈ H_large.filter (v ∈ ·), (B.card - 1)) + cov F v`, then `L` is `n`-colorable. -/
-theorem color_of_matchFamily {n m : ℕ} (hm : m ≤ n)
+theorem color_of_matchFamily (hm : m ≤ n)
     (L : Finset (Finset (Fin n)))
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hlin : ∀ a ∈ L, ∀ c ∈ L, a ≠ c → (a ∩ c).card ≤ 1)
@@ -275,523 +116,136 @@ theorem color_of_matchFamily {n m : ℕ} (hm : m ≤ n)
     (hcov_deg : ∀ v : Fin n,
       m ≤ (∑ B ∈ (L.filter (fun a => 3 ≤ a.card)).filter (fun B => v ∈ B), (B.card - 1)) + cov F v) :
     ∃ c : L → Fin n, ∀ A B : L, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B := by
-  let H_large := L.filter (fun a => 3 ≤ a.card)
-  let G_rem := (L.filter (fun e => e.card = 2)).filter (fun e => ∀ c : Fin m, e ∉ F.M c)
-  have hG2 : ∀ e ∈ G_rem, e.card = 2 := fun e he => (mem_filter.mp (mem_filter.mp he).1).2
-  have hdeg : ∀ v : Fin n, (G_rem.filter (fun e => v ∈ e)).card + 1 ≤ n - m := by
-    intro v
-    let pairOther (e : Finset (Fin n)) : Fin n :=
-      if h : (e.erase v).Nonempty then h.choose else v
-    have hpairOther_spec : ∀ e : Finset (Fin n), e.card = 2 → v ∈ e →
-        pairOther e ∈ e.erase v ∧ e = {v, pairOther e} := by
-      intro e he2 hve
-      have her : (e.erase v).card = 1 := by rw [card_erase_of_mem hve, he2]
-      have hne : (e.erase v).Nonempty := card_pos.mp (by omega)
-      have hmem : pairOther e ∈ e.erase v := by
-        dsimp only [pairOther]; rw [dif_pos hne]; exact hne.choose_spec
-      refine ⟨hmem, ?_⟩
-      obtain ⟨w, hw⟩ := card_eq_one.mp her
-      have heq_w : pairOther e = w := mem_singleton.mp (hw ▸ hmem)
-      rw [heq_w]
-      ext z
-      simp only [mem_insert, mem_singleton]
-      constructor
-      · intro hz
-        by_cases hzv : z = v
-        · exact Or.inl hzv
-        · have : z ∈ e.erase v := mem_erase.mpr ⟨hzv, hz⟩
-          rw [hw] at this; exact Or.inr (mem_singleton.mp this)
-      · rintro (rfl | rfl)
-        · exact hve
-        · exact (mem_erase.mp (hw ▸ mem_singleton_self z)).2
-    let N_rem := (G_rem.filter (fun e => v ∈ e)).image pairOther
-    let Mcov := (univ : Finset (Fin m)).filter (fun c => isMatched F c v)
-    let pickM (c : Fin m) : Fin n :=
-      if h : isMatched F c v then pairOther h.choose else v
-    let N_M := Mcov.image pickM
-    let Iv := H_large.filter (fun B => v ∈ B)
-    let N_L := Iv.biUnion (fun B => B.erase v)
-    have hN_rem_card : N_rem.card = (G_rem.filter (fun e => v ∈ e)).card := by
-      apply card_image_of_injOn
-      intro e₁ h₁ e₂ h₂ heq
-      have h1G := (mem_filter.mp h₁).1
-      have h1v := (mem_filter.mp h₁).2
-      have h2G := (mem_filter.mp h₂).1
-      have h2v := (mem_filter.mp h₂).2
-      have s1 := (hpairOther_spec e₁ (hG2 e₁ h1G) h1v).2
-      have s2 := (hpairOther_spec e₂ (hG2 e₂ h2G) h2v).2
-      rw [s1, s2, heq]
-    have hN_M_card : N_M.card = cov F v := by
-      change (Mcov.image pickM).card = Mcov.card
-      apply card_image_of_injOn
-      intro c₁ h₁ c₂ h₂ heq
-      have hm1 : isMatched F c₁ v := (mem_filter.mp h₁).2
-      have hm2 : isMatched F c₂ v := (mem_filter.mp h₂).2
-      dsimp only [pickM] at heq
-      rw [dif_pos hm1, dif_pos hm2] at heq
-      have s1 := (hpairOther_spec hm1.choose (F.card_two c₁ _ hm1.choose_spec.1) hm1.choose_spec.2).2
-      have s2 := (hpairOther_spec hm2.choose (F.card_two c₂ _ hm2.choose_spec.1) hm2.choose_spec.2).2
-      have he_eq : hm1.choose = hm2.choose := by rw [s1, s2, heq]
-      by_contra hne
-      exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) hm1.choose_spec.1 (he_eq ▸ hm2.choose_spec.1)
-    have hN_L_card : N_L.card = ∑ B ∈ Iv, (B.card - 1) := by
-      rw [card_biUnion]
-      · refine sum_congr rfl fun B hB => card_erase_of_mem (mem_filter.mp hB).2
-      · intro B₁ h₁ B₂ h₂ hne
-        rw [Function.onFun, disjoint_left]
-        intro w hw1 hw2
-        have hB1 := (mem_filter.mp h₁).1
-        have hB2 := (mem_filter.mp h₂).1
-        have hv1 := (mem_filter.mp h₁).2
-        have hv2 := (mem_filter.mp h₂).2
-        have hwv := (mem_erase.mp hw1).1
-        have h1L := (mem_filter.mp hB1).1
-        have h2L := (mem_filter.mp hB2).1
-        have hsub : ({v, w} : Finset (Fin n)) ⊆ B₁ ∩ B₂ := by
-          intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact mem_inter.mpr ⟨hv1, hv2⟩
-          · exact mem_inter.mpr ⟨(mem_erase.mp hw1).2, (mem_erase.mp hw2).2⟩
-        have h2c : 2 ≤ (B₁ ∩ B₂).card := by
-          calc 2 = ({v, w} : Finset (Fin n)).card := (card_pair hwv.symm).symm
-            _ ≤ (B₁ ∩ B₂).card := card_le_card hsub
-        have h1c := hlin B₁ h1L B₂ h2L hne
-        omega
-    have hdisj_rem_M : Disjoint N_rem N_M := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨e, he, rfl⟩ := mem_image.mp hw1
-      obtain ⟨c, hc, hce⟩ := mem_image.mp hw2
-      have hmc : isMatched F c v := (mem_filter.mp hc).2
-      dsimp only [pickM] at hce
-      rw [dif_pos hmc] at hce
-      have heG := (mem_filter.mp he).1
-      have hev := (mem_filter.mp he).2
-      have s1 := (hpairOther_spec e (hG2 e heG) hev).2
-      have s2 := (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).2
-      have heeq : e = hmc.choose := by rw [s1, s2, ← hce]
-      exact (mem_filter.mp heG).2 c (heeq ▸ hmc.choose_spec.1)
-    have hdisj_rem_L : Disjoint N_rem N_L := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨e, he, rfl⟩ := mem_image.mp hw1
-      obtain ⟨B, hB, hwB⟩ := mem_biUnion.mp hw2
-      have heG := (mem_filter.mp he).1
-      have hev := (mem_filter.mp he).2
-      have heL := (mem_filter.mp (mem_filter.mp heG).1).1
-      have he2 := hG2 e heG
-      have s1 := (hpairOther_spec e he2 hev).2
-      have hBL := (mem_filter.mp (mem_filter.mp hB).1).1
-      have hB3 := (mem_filter.mp (mem_filter.mp hB).1).2
-      have hvB := (mem_filter.mp hB).2
-      have hne : e ≠ B := fun h => by rw [h] at he2; omega
-      have hsub : e ⊆ e ∩ B := by
-        rw [s1]; intro z hz
-        simp only [mem_insert, mem_singleton] at hz
-        rcases hz with rfl | rfl
-        · exact mem_inter.mpr ⟨by simp, hvB⟩
-        · exact mem_inter.mpr ⟨by simp, (mem_erase.mp hwB).2⟩
-      have h2c : 2 ≤ (e ∩ B).card := he2 ▸ card_le_card hsub
-      have h1c := hlin e heL B hBL hne
+  let G := {e ∈ L | #e = 2 ∧ ∀ c, e ∉ F.M c}
+  obtain ⟨g, hg, hG⟩ := OptMCVC.VizingCore.vizing_theorem (G := G) (k := n - m) (by grind) fun v => by
+    choose! E hE using fun c (h : isMatched F c v) => h
+    let U := {e ∈ G | v ∈ e} ∪ (({c | isMatched F c v} : Finset _).image E ∪
+        {e ∈ L.filter (3 ≤ #·) | v ∈ e})
+    have hU : ∀ e ∈ U, v ∈ e ∧ (#e = 2 ∧ (e ∈ L ∨ ∃ c, e ∈ F.M c) ∨ e ∈ L ∧ 3 ≤ #e) := by
+      have := F.card_two
+      intro e h
+      simp only [mem_union, mem_image, mem_filter, mem_univ, true_and, G, U] at h ⊢
+      grind
+    have key : ∑ e ∈ U, (#e - 1) ≤ #(univ.erase v) := by
+      rw [← sum_congr rfl fun e h => card_erase_of_mem (hU e h).1, ← card_biUnion]
+      · exact card_le_card fun x => by simp; tauto
+      intro a ha b hb h
+      obtain ⟨va, ha⟩ := hU a ha
+      obtain ⟨vb, hb⟩ := hU b hb
+      refine disjoint_left.2 fun w x y => ?_
+      rw [mem_erase] at x y
+      have q : #{v, w} = 2 := card_pair x.1.symm
+      have hp : {v, w} ⊆ a := insert_subset va (singleton_subset_iff.2 x.2)
+      have hr : {v, w} ⊆ b := insert_subset vb (singleton_subset_iff.2 y.2)
+      have hq (e : Finset (Fin n)) (i : {v, w} ⊆ e) (j : #e = 2) := eq_of_subset_of_card_le i (by omega)
+      have hl := card_le_card (subset_inter hp hr)
+      rcases ha with ⟨u, i | ⟨c, i⟩⟩ | i <;> rcases hb with ⟨t, j | ⟨d, j⟩⟩ | j <;> first
+        | exact h ((hq a hp u).symm.trans (hq b hr t))
+        | exact F.not_sub c a i b (mem_filter.2 j) (hq a hp u ▸ hr)
+        | exact F.not_sub d b j a (mem_filter.2 i) (hq b hr t ▸ hp)
+        | have := hlin a (by tauto) b (by tauto) h; omega
+    rw [sum_union, sum_union, sum_image, sum_const_nat (m := 1), sum_const_nat (m := 1)] at key
+    · have := hcov_deg v
+      simp [cov] at *
+      have := v.pos
+      show #{e ∈ G | v ∈ e} + 1 ≤ _
       omega
-    have hdisj_M_L : Disjoint N_M N_L := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨c, hc, rfl⟩ := mem_image.mp hw1
-      obtain ⟨B, hB, hwB⟩ := mem_biUnion.mp hw2
-      have hmc : isMatched F c v := (mem_filter.mp hc).2
-      dsimp only [pickM] at hwB
-      rw [dif_pos hmc] at hwB
-      have s2 := (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).2
-      have hsub : hmc.choose ⊆ B := by
-        rw [s2]; intro z hz
-        simp only [mem_insert, mem_singleton] at hz
-        rcases hz with rfl | rfl
-        · exact (mem_filter.mp hB).2
-        · exact (mem_erase.mp hwB).2
-      exact F.not_sub c _ hmc.choose_spec.1 B (mem_filter.mp hB).1 hsub
-    have hsub_erase : N_rem ∪ N_M ∪ N_L ⊆ univ.erase v := by
-      intro w hw
-      simp only [mem_union] at hw
-      refine mem_erase.mpr ⟨?_, mem_univ _⟩
-      rcases hw with (hw | hw) | hw
-      · obtain ⟨e, he, rfl⟩ := mem_image.mp hw
-        exact (mem_erase.mp (hpairOther_spec e (hG2 e (mem_filter.mp he).1) (mem_filter.mp he).2).1).1
-      · obtain ⟨c, hc, rfl⟩ := mem_image.mp hw
-        have hmc : isMatched F c v := (mem_filter.mp hc).2
-        dsimp only [pickM]; rw [dif_pos hmc]
-        exact (mem_erase.mp (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).1).1
-      · obtain ⟨B, _, hwB⟩ := mem_biUnion.mp hw
-        exact (mem_erase.mp hwB).1
-    have hcard_union : (N_rem ∪ N_M ∪ N_L).card = N_rem.card + N_M.card + N_L.card := by
-      rw [card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_rem_L, hdisj_M_L⟩),
-        card_union_of_disjoint hdisj_rem_M]
-    have hle_n : N_rem.card + N_M.card + N_L.card ≤ n - 1 := by
-      calc N_rem.card + N_M.card + N_L.card = (N_rem ∪ N_M ∪ N_L).card := hcard_union.symm
-        _ ≤ (univ.erase v).card := card_le_card hsub_erase
-        _ = n - 1 := by rw [card_erase_of_mem (mem_univ v), card_univ, Fintype.card_fin]
-    have hcov_v := hcov_deg v
-    have hnpos : 1 ≤ n := by have := v.2; omega
-    rw [hN_rem_card, hN_M_card, hN_L_card] at hle_n
-    dsimp only [Iv, H_large] at hle_n
-    omega
-  obtain ⟨colR, hcolR_prop, hcolR_full⟩ := OptMCVC.VizingCore.vizing_theorem (k := n - m) hG2
-    (fun v => by convert hdeg v using 3; apply Finset.filter_congr_decidable)
-  have hcolR_some : ∀ e ∈ G_rem, (colR e).isSome := fun e he => by
-    have hmem : e ∈ G_rem.filter (fun e => (colR e).isSome) := by
-      have h1 := hcolR_full ▸ he
-      convert h1 using 1
-      apply Finset.filter_congr_decidable
-    exact (mem_filter.mp hmem).2
-  let col : L → Fin n := fun e =>
-    if h3 : 3 ≤ e.1.card then
-      ⟨(colL e.1).1, by have := (colL e.1).2; omega⟩
-    else if hM : ∃ c : Fin m, e.1 ∈ F.M c then
-      ⟨(Classical.choose hM).1, by have := (Classical.choose hM).2; omega⟩
-    else
-      have heG : e.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨e.2, by
-        have := hsize e.1 e.2; omega⟩, fun c hc => hM ⟨c, hc⟩⟩
-      ⟨m + ((colR e.1).get (hcolR_some e.1 heG)).1, by
-        have := ((colR e.1).get (hcolR_some e.1 heG)).2; omega⟩
-  refine ⟨col, ?_⟩
-  intro A B hne ⟨v, hvAB⟩ heq
-  have hvA : v ∈ A.1 := (mem_inter.mp hvAB).1
-  have hvB : v ∈ B.1 := (mem_inter.mp hvAB).2
-  have hne_val : A.1 ≠ B.1 := fun h => hne (Subtype.ext h)
-  have hval := congrArg Fin.val heq
-  dsimp only [col] at hval
-  by_cases hA3 : 3 ≤ A.1.card
-  · rw [dif_pos hA3] at hval
-    by_cases hB3 : 3 ≤ B.1.card
-    · rw [dif_pos hB3] at hval
-      exact hcolL A.1 (mem_filter.mpr ⟨A.2, hA3⟩) B.1 (mem_filter.mpr ⟨B.2, hB3⟩) hne_val ⟨v, hvAB⟩ (Fin.ext hval)
-    · rw [dif_neg hB3] at hval
-      by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-      · rw [dif_pos hBM] at hval
-        have hc : colL A.1 = Classical.choose hBM := Fin.ext hval
-        have hvS : v ∈ S (Classical.choose hBM) := hc ▸ hS A.1 (mem_filter.mpr ⟨A.2, hA3⟩) hvA
-        exact Finset.disjoint_left.mp (F.avoids _ _ (Classical.choose_spec hBM)) hvB hvS
-      · rw [dif_neg hBM] at hval
-        have := (colL A.1).2
-        dsimp at hval; omega
-  · rw [dif_neg hA3] at hval
-    by_cases hAM : ∃ c : Fin m, A.1 ∈ F.M c
-    · rw [dif_pos hAM] at hval
-      by_cases hB3 : 3 ≤ B.1.card
-      · rw [dif_pos hB3] at hval
-        have hc : Classical.choose hAM = colL B.1 := Fin.ext hval
-        have hvS : v ∈ S (Classical.choose hAM) := hc.symm ▸ hS B.1 (mem_filter.mpr ⟨B.2, hB3⟩) hvB
-        exact Finset.disjoint_left.mp (F.avoids _ _ (Classical.choose_spec hAM)) hvA hvS
-      · rw [dif_neg hB3] at hval
-        by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-        · rw [dif_pos hBM] at hval
-          have hc : Classical.choose hAM = Classical.choose hBM := Fin.ext hval
-          have hBmem : B.1 ∈ F.M (Classical.choose hAM) := hc ▸ Classical.choose_spec hBM
-          exact Finset.disjoint_left.mp (F.is_match _ _ (Classical.choose_spec hAM) _ hBmem hne_val) hvA hvB
-        · rw [dif_neg hBM] at hval
-          have := (Classical.choose hAM).2
-          dsimp at hval; omega
-    · rw [dif_neg hAM] at hval
-      by_cases hB3 : 3 ≤ B.1.card
-      · rw [dif_pos hB3] at hval
-        have := (colL B.1).2
-        dsimp at hval; omega
-      · rw [dif_neg hB3] at hval
-        by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-        · rw [dif_pos hBM] at hval
-          have := (Classical.choose hBM).2
-          dsimp at hval; omega
-        · rw [dif_neg hBM] at hval
-          have hAG : A.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨A.2, by have := hsize A.1 A.2; omega⟩,
-            fun c hc => hAM ⟨c, hc⟩⟩
-          have hBG : B.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨B.2, by have := hsize B.1 B.2; omega⟩,
-            fun c hc => hBM ⟨c, hc⟩⟩
-          have hAsome : (colR A.1).isSome := hcolR_some A.1 hAG
-          have hBsome : (colR B.1).isSome := hcolR_some B.1 hBG
-          dsimp at hval
-          have hceq : (colR A.1).get hAsome = (colR B.1).get hBsome := Fin.ext (by omega)
-          have hdisj := hcolR_prop.2 A.1 B.1 ((colR A.1).get hAsome)
-            (Option.some_get hAsome).symm (hceq ▸ (Option.some_get hBsome).symm) hne_val
-          exact Finset.disjoint_left.mp hdisj hvA hvB
+    any_goals simp only [mem_filter, G]; grind
+    · grind [F.card_two]
+    · exact fun c h d i e => by_contra fun j => disjoint_left.1 (F.edge_disj c d j)
+        (hE c (by simpa using h)).1 (e ▸ (hE d (by simpa using i)).1)
+    · refine disjoint_left.2 fun e i j => ?_
+      simp at i j
+      obtain ⟨c, h, rfl⟩ := i
+      have := F.card_two c _ (hE c h).1
+      omega
+    · refine disjoint_left.2 fun e i j => ?_
+      simp [G] at i j
+      obtain ⟨c, h, rfl⟩ | j := j
+      · exact i.1.2.2 c (hE c h).1
+      omega
+  have : ∀ e : L, ∃ k : Fin n, (3 ≤ #e.1 ∧ k.1 = colL e) ∨ (∃ c, e.1 ∈ F.M c ∧ k.1 = c) ∨
+      ∃ c, g e = some c ∧ k.1 = m + c := by
+    intro ⟨e, h⟩
+    have := hsize e h
+    by_cases i : 3 ≤ #e
+    · exact ⟨⟨colL e, by omega⟩, by simp [i]⟩
+    by_cases j : ∃ c, e ∈ F.M c
+    · obtain ⟨c, j⟩ := j
+      exact ⟨⟨c, by omega⟩, .inr (.inl ⟨c, j, rfl⟩)⟩
+    have : e ∈ G := mem_filter.2 ⟨h, by omega, by tauto⟩
+    rw [← hG] at this
+    obtain ⟨c, k⟩ := Option.isSome_iff_exists.1 (mem_filter.1 this).2
+    exact ⟨⟨m + c, by omega⟩, .inr (.inr ⟨c, k, rfl⟩)⟩
+  choose f hf using this
+  refine ⟨f, fun A B h ⟨v, i⟩ e => ?_⟩
+  have h : A.1 ≠ B := by grind
+  have ⟨i, j⟩ := mem_inter.1 i
+  replace e := congrArg Fin.val e
+  rcases hf A with ⟨p, q⟩ | ⟨c, p, q⟩ | ⟨c, p, q⟩ <;>
+    rcases hf B with ⟨r, s⟩ | ⟨d, r, s⟩ | ⟨d, r, s⟩ <;> try omega
+  · exact hcolL A (by simp [*]) B (by simp [*]) h ⟨v, by simp [*]⟩ (Fin.ext (by omega))
+  · exact disjoint_left.1 (F.avoids d B r) j ((Fin.ext (by omega) : colL A = d) ▸ hS A (by simp [*]) i)
+  · exact disjoint_left.1 (F.avoids c A p) i ((Fin.ext (by omega) : colL B = c) ▸ hS B (by simp [*]) j)
+  · exact disjoint_left.1 (F.is_match c A p B ((Fin.ext (by omega) : d = c) ▸ r) h) i j
+  · exact disjoint_left.1 (hg.2 A B c p ((Fin.ext (by omega) : d = c) ▸ r) h) i j
 
 end MatchFramework
 
 section CircleFactorization
 
-/-- Helper: `x ∈ insert a s` when `x = a`. -/
-lemma mem_insert_self_of_eq {α : Type*} [DecidableEq α] {x a : α} {s : Finset α} (h : x = a) :
-    x ∈ insert a s := h ▸ mem_insert_self a s
+variable {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
 
-/-- Circle-method near-perfect matchings on `Fin z` for odd `z ≥ m`:
-matching `c` pairs `(c + 1 + j) % z` with `(c + z - 1 - j) % z` for `j < (z - 1) / 2`,
-leaving only vertex `c` uncovered. -/
-noncomputable def circleOddMatch {z m : ℕ} (hodd : z % 2 = 1) (hmz : m ≤ z) (c : Fin m) :
-    Finset (Finset (Fin z)) :=
-  (Finset.range ((z - 1) / 2)).image (fun j =>
-    ({⟨(c.1 + 1 + j) % z, Nat.mod_lt _ (by omega)⟩,
-      ⟨(c.1 + z - 1 - j) % z, Nat.mod_lt _ (by omega)⟩} : Finset (Fin z)))
-
-lemma circleOddMatch_props {z m : ℕ} (hodd : z % 2 = 1) (hmz : m ≤ z) :
-    (∀ c, ∀ e ∈ circleOddMatch hodd hmz c, e.card = 2) ∧
-    (∀ c, ∀ e₁ ∈ circleOddMatch hodd hmz c, ∀ e₂ ∈ circleOddMatch hodd hmz c,
-      e₁ ≠ e₂ → Disjoint e₁ e₂) ∧
-    (∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (circleOddMatch hodd hmz c₁) (circleOddMatch hodd hmz c₂)) ∧
-    (∀ c (x : Fin z), (∃ e ∈ circleOddMatch hodd hmz c, x ∈ e) ↔ x.1 ≠ c.1) := by
-  have hzpos : 0 < z := by omega
-  have hsum_mod : ∀ (c : Fin m) (j : ℕ), j < (z - 1) / 2 →
-      ((c.1 + 1 + j) % z + (c.1 + z - 1 - j) % z) % z = (2 * c.1) % z := by
-    intro c j hj
-    rw [← Nat.add_mod]
-    have h1 : c.1 + 1 + j + (c.1 + z - 1 - j) = 2 * c.1 + z := by omega
-    rw [h1, Nat.add_mod_right]
-  have hne_end : ∀ (c : Fin m) (j : ℕ), j < (z - 1) / 2 →
-      (c.1 + 1 + j) % z ≠ (c.1 + z - 1 - j) % z := by
-    intro c j hj heq
-    have h2 : (2 * ((c.1 + 1 + j) % z)) % z = (2 * c.1) % z := by
-      have := hsum_mod c j hj
-      rw [← heq, ← two_mul] at this
-      exact this
-    have h3 : (2 * (c.1 + 1 + j)) % z = (2 * c.1) % z := by
-      rw [Nat.mul_mod, Nat.mod_mod] at h2
-      rw [Nat.mul_mod]
-      exact h2
-    have h4 : (2 * c.1 + (2 * j + 2)) % z = (2 * c.1 + 0) % z := by
-      simpa [show 2 * (c.1 + 1 + j) = 2 * c.1 + (2 * j + 2) by omega] using h3
-    have h5 : (2 * j + 2) % z = 0 := by
-      have hsub := Nat.modEq_iff_dvd.mp h4
-      have h6 : (z : ℤ) ∣ -((2 * j + 2 : ℕ) : ℤ) := by
-        simpa [Nat.cast_add] using hsub
-      have h7 : z ∣ 2 * j + 2 := Int.natCast_dvd_natCast.mp (dvd_neg.mp h6)
-      exact Nat.mod_eq_zero_of_dvd h7
-    have hlt : 2 * j + 2 < z := by omega
-    rw [Nat.mod_eq_of_lt hlt] at h5
-    omega
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c e he
-    obtain ⟨j, hj, rfl⟩ := mem_image.mp he
-    exact card_pair (fun h => hne_end c j (mem_range.mp hj) (congrArg Fin.val h))
-  · intro c e₁ h₁ e₂ h₂ hne
-    obtain ⟨j₁, hj₁, rfl⟩ := mem_image.mp h₁
-    obtain ⟨j₂, hj₂, rfl⟩ := mem_image.mp h₂
-    have hj1lt := mem_range.mp hj₁
-    have hj2lt := mem_range.mp hj₂
-    have hne_j : j₁ ≠ j₂ := fun h => hne (by subst h; rfl)
-    rw [disjoint_left]
-    intro x hx₁ hx₂
-    simp only [mem_insert, mem_singleton] at hx₁ hx₂
-    have hv1 : x.1 = (c.1 + 1 + j₁) % z ∨ x.1 = (c.1 + z - 1 - j₁) % z := by
-      rcases hx₁ with rfl | rfl <;> simp
-    have hv2 : x.1 = (c.1 + 1 + j₂) % z ∨ x.1 = (c.1 + z - 1 - j₂) % z := by
-      rcases hx₂ with rfl | rfl <;> simp
-    have hmod_eq : ∀ a b : ℕ, a < z → b < z → (c.1 + a) % z = (c.1 + b) % z → a = b := by
-      intro a b ha hb h
-      have hd := Nat.modEq_iff_dvd.mp h
-      have hsub : (z : ℤ) ∣ (b : ℤ) - (a : ℤ) := by
-        have : ((c.1 + b : ℕ) : ℤ) - ((c.1 + a : ℕ) : ℤ) = (b : ℤ) - (a : ℤ) := by push_cast; ring
-        rwa [this] at hd
-      obtain ⟨k, hk⟩ := hsub
-      have : k = 0 := by nlinarith
-      subst this; omega
-    have hrewrite : ∀ j < (z - 1) / 2, (c.1 + z - 1 - j) % z = (c.1 + (z - 1 - j)) % z := by
-      intro j hj; congr 1; omega
-    rcases hv1 with h1 | h1 <;> rcases hv2 with h2 | h2
-    · have := hmod_eq (1 + j₁) (1 + j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₁) = c.1 + 1 + j₁ by omega,
-            show c.1 + (1 + j₂) = c.1 + 1 + j₂ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₂ hj2lt] at h2
-      have := hmod_eq (1 + j₁) (z - 1 - j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₁) = c.1 + 1 + j₁ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₁ hj1lt] at h1
-      have := hmod_eq (z - 1 - j₁) (1 + j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₂) = c.1 + 1 + j₂ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₁ hj1lt] at h1; rw [hrewrite j₂ hj2lt] at h2
-      have := hmod_eq (z - 1 - j₁) (z - 1 - j₂) (by omega) (by omega) (by rw [← h1, ← h2])
-      omega
-  · intro c₁ c₂ hne
-    rw [disjoint_left]
-    intro e h₁ h₂
-    obtain ⟨j₁, hj₁, rfl⟩ := mem_image.mp h₁
-    obtain ⟨j₂, hj₂, heq⟩ := mem_image.mp h₂
-    have hj1lt := mem_range.mp hj₁
-    have hj2lt := mem_range.mp hj₂
-    have hpair_sum : ∀ a b : Fin z, a ≠ b → ({a, b} : Finset (Fin z)).sum Fin.val = a.1 + b.1 :=
-      fun a b hab => Finset.sum_pair hab
-    have hs1 := hpair_sum ⟨(c₁.1 + 1 + j₁) % z, Nat.mod_lt _ hzpos⟩
-      ⟨(c₁.1 + z - 1 - j₁) % z, Nat.mod_lt _ hzpos⟩ (fun h => hne_end c₁ j₁ hj1lt (congrArg Fin.val h))
-    have hs2 := hpair_sum ⟨(c₂.1 + 1 + j₂) % z, Nat.mod_lt _ hzpos⟩
-      ⟨(c₂.1 + z - 1 - j₂) % z, Nat.mod_lt _ hzpos⟩ (fun h => hne_end c₂ j₂ hj2lt (congrArg Fin.val h))
-    have hsum_eq : (c₁.1 + 1 + j₁) % z + (c₁.1 + z - 1 - j₁) % z =
-        (c₂.1 + 1 + j₂) % z + (c₂.1 + z - 1 - j₂) % z := by
-      have := congrArg (fun s : Finset (Fin z) => s.sum Fin.val) heq
-      rw [hs1, hs2] at this; exact this.symm
-    have hmod : (2 * c₁.1) % z = (2 * c₂.1) % z := by
-      rw [← hsum_mod c₁ j₁ hj1lt, ← hsum_mod c₂ j₂ hj2lt, hsum_eq]
-    have hd := Nat.modEq_iff_dvd.mp hmod
-    have hsub : (z : ℤ) ∣ 2 * ((c₂.1 : ℤ) - (c₁.1 : ℤ)) := by
-      have : ((2 * c₂.1 : ℕ) : ℤ) - ((2 * c₁.1 : ℕ) : ℤ) = 2 * ((c₂.1 : ℤ) - (c₁.1 : ℤ)) := by push_cast; ring
-      rwa [this] at hd
-    have hcop : IsCoprime (z : ℤ) 2 := by
-      have : Nat.Coprime z 2 := by rw [Nat.coprime_two_right]; exact Nat.odd_iff.mpr hodd
-      exact Nat.isCoprime_iff_coprime.mpr this
-    have hd2 : (z : ℤ) ∣ (c₂.1 : ℤ) - (c₁.1 : ℤ) := hcop.dvd_of_dvd_mul_left hsub
-    obtain ⟨k, hk⟩ := hd2
-    have hk0 : k = 0 := by nlinarith [c₁.2, c₂.2]
-    subst hk0
-    exact hne (Fin.ext (by omega))
-  · intro c x
-    constructor
-    · rintro ⟨e, he, hx⟩
-      obtain ⟨j, hj, rfl⟩ := mem_image.mp he
-      have hjlt := mem_range.mp hj
-      simp only [mem_insert, mem_singleton] at hx
-      intro hxc
-      have hmod_eq : ∀ a : ℕ, 0 < a → a < z → (c.1 + a) % z ≠ c.1 % z := by
-        intro a ha1 ha2 h
-        have hd := Nat.modEq_iff_dvd.mp h
-        have hsub : (z : ℤ) ∣ -(a : ℤ) := by
-          have : (c.1 : ℤ) - ((c.1 + a : ℕ) : ℤ) = -(a : ℤ) := by push_cast; ring
-          rwa [this] at hd
-        have : z ∣ a := Int.natCast_dvd_natCast.mp (dvd_neg.mp hsub)
-        have := Nat.le_of_dvd ha1 this
-        omega
-      rcases hx with rfl | rfl
-      · dsimp only at hxc
-        exact hmod_eq (1 + j) (by omega) (by omega) (by
-          rw [show c.1 + (1 + j) = c.1 + 1 + j by omega, hxc, Nat.mod_eq_of_lt (by omega)])
-      · dsimp only at hxc
-        exact hmod_eq (z - 1 - j) (by omega) (by omega) (by
-          rw [show c.1 + (z - 1 - j) = c.1 + z - 1 - j by omega, hxc, Nat.mod_eq_of_lt (by omega)])
-    · intro hne
-      let d := (x.1 + z - c.1) % z
-      have hdpos : 0 < d := by
-        dsimp only [d]
-        by_contra h0
-        have h0' : (x.1 + z - c.1) % z = 0 := by omega
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero h0'
-        have hxlt := x.2
-        have hclt : c.1 < z := by omega
-        have hsub : x.1 + z - c.1 + c.1 = x.1 + z := by omega
-        have : q = 1 := by nlinarith
-        subst this; omega
-      have hdlt : d < z := Nat.mod_lt _ hzpos
-      have hxd : (c.1 + d) % z = x.1 := by
-        dsimp only [d]
-        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-        have h1 : c.1 + (x.1 + z - c.1) = x.1 + z := by omega
-        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt x.2]
-      by_cases hle : d ≤ (z - 1) / 2
-      · refine ⟨{⟨(c.1 + 1 + (d - 1)) % z, Nat.mod_lt _ hzpos⟩,
-            ⟨(c.1 + z - 1 - (d - 1)) % z, Nat.mod_lt _ hzpos⟩},
-          mem_image.mpr ⟨d - 1, mem_range.mpr (by omega), rfl⟩, ?_⟩
-        apply mem_insert_self_of_eq
-        apply Fin.ext
-        dsimp only
-        rw [show c.1 + 1 + (d - 1) = c.1 + d by omega, hxd]
-      · refine ⟨{⟨(c.1 + 1 + (z - 1 - d)) % z, Nat.mod_lt _ hzpos⟩,
-            ⟨(c.1 + z - 1 - (z - 1 - d)) % z, Nat.mod_lt _ hzpos⟩},
-          mem_image.mpr ⟨z - 1 - d, mem_range.mpr (by omega), rfl⟩, ?_⟩
-        apply mem_insert_of_mem
-        rw [mem_singleton]
-        apply Fin.ext
-        dsimp only
-        rw [show c.1 + z - 1 - (z - 1 - d) = c.1 + d by omega, hxd]
-
-/-- Circle-method perfect matchings on `Fin z` for even `z ≥ m + 1`. -/
-noncomputable def circleEvenMatch {z m : ℕ} (heven : z % 2 = 0) (hmz : m + 1 ≤ z) (c : Fin m) :
-    Finset (Finset (Fin z)) :=
-  have hodd : (z - 1) % 2 = 1 := by omega
-  have hmz' : m ≤ z - 1 := by omega
-  let emb : Fin (z - 1) ↪ Fin z := ⟨fun i => ⟨i.1, by omega⟩, fun a b h => Fin.ext (by simpa [Fin.ext_iff] using h)⟩
-  insert ({⟨c.1, by omega⟩, ⟨z - 1, by omega⟩} : Finset (Fin z))
-    ((circleOddMatch hodd hmz' c).image (Finset.map emb))
-
-lemma circleEvenMatch_props {z m : ℕ} (heven : z % 2 = 0) (hmz : m + 1 ≤ z) :
-    (∀ c, ∀ e ∈ circleEvenMatch heven hmz c, e.card = 2) ∧
-    (∀ c, ∀ e₁ ∈ circleEvenMatch heven hmz c, ∀ e₂ ∈ circleEvenMatch heven hmz c,
-      e₁ ≠ e₂ → Disjoint e₁ e₂) ∧
-    (∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (circleEvenMatch heven hmz c₁) (circleEvenMatch heven hmz c₂)) ∧
-    (∀ c (x : Fin z), ∃ e ∈ circleEvenMatch heven hmz c, x ∈ e) := by
-  have hodd : (z - 1) % 2 = 1 := by omega
-  have hmz' : m ≤ z - 1 := by omega
-  let emb : Fin (z - 1) ↪ Fin z := ⟨fun i => ⟨i.1, by omega⟩, fun a b h => Fin.ext (by simpa [Fin.ext_iff] using h)⟩
-  obtain ⟨h2, hm, hd, hcov⟩ := circleOddMatch_props hodd hmz'
-  have hnot_last : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz' c).image (Finset.map emb),
-      (⟨z - 1, by omega⟩ : Fin z) ∉ e := by
-    intro c e he hmem
-    obtain ⟨e', _, rfl⟩ := mem_image.mp he
-    obtain ⟨y, _, hy⟩ := mem_map.mp hmem
-    have hy2 := y.2
-    have := congrArg Fin.val hy
-    change y.1 = z - 1 at this; omega
-  have hnot_c : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz' c).image (Finset.map emb),
-      (⟨c.1, by omega⟩ : Fin z) ∉ e := by
-    intro c e he hmem
-    obtain ⟨e', he', rfl⟩ := mem_image.mp he
-    obtain ⟨y, hy, hyeq⟩ := mem_map.mp hmem
-    have hval : y.1 = c.1 := congrArg Fin.val hyeq
-    exact ((hcov c y).mp ⟨e', he', hy⟩) hval
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c e he
-    rcases mem_insert.mp he with rfl | he
-    · exact card_pair (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
-    · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      rw [card_map]; exact h2 c e' he'
-  · intro c e₁ h₁ e₂ h₂ hne
-    rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with rfl | h₂
-    · exact (hne rfl).elim
-    · rw [disjoint_left]; intro x hx1 hx2
-      simp only [mem_insert, mem_singleton] at hx1
-      rcases hx1 with rfl | rfl
-      · exact hnot_c c e₂ h₂ hx2
-      · exact hnot_last c e₂ h₂ hx2
-    · rw [disjoint_right]; intro x hx2 hx1
-      simp only [mem_insert, mem_singleton] at hx2
-      rcases hx2 with rfl | rfl
-      · exact hnot_c c e₁ h₁ hx1
-      · exact hnot_last c e₁ h₁ hx1
-    · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-      obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-      have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-      rw [disjoint_left]; intro x hx1 hx2
-      obtain ⟨y₁, hy1, rfl⟩ := mem_map.mp hx1
-      obtain ⟨y₂, hy2, heqy⟩ := mem_map.mp hx2
-      have := emb.injective heqy; subst this
-      exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hy1 hy2
-  · intro c₁ c₂ hne
-    rw [disjoint_left]; intro e h₁ h₂
-    rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with h₂ | h₂
-    · have hc1 : (⟨c₁.1, by omega⟩ : Fin z) ∈ ({⟨c₂.1, by omega⟩, ⟨z - 1, by omega⟩} : Finset (Fin z)) := by
-        rw [← h₂]; exact mem_insert_self _ _
-      simp only [mem_insert, mem_singleton, Fin.ext_iff] at hc1
-      rcases hc1 with h | h
-      · exact hne (Fin.ext h)
-      · omega
-    · exact hnot_last c₂ _ h₂ (by simp)
-    · subst h₂; exact hnot_last c₁ _ h₁ (by simp)
-    · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-      obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-      have : e₁' = e₂' := Finset.map_injective emb heq.symm
-      subst this
-      exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-  · intro c x
-    by_cases hx : x.1 = z - 1
-    · refine ⟨{⟨c.1, by omega⟩, ⟨z - 1, by omega⟩}, mem_insert_self _ _, ?_⟩
-      apply mem_insert_of_mem; rw [mem_singleton]; exact Fin.ext hx
-    · by_cases hxc : x.1 = c.1
-      · refine ⟨{⟨c.1, by omega⟩, ⟨z - 1, by omega⟩}, mem_insert_self _ _, ?_⟩
-        exact mem_insert_self_of_eq (Fin.ext hxc)
-      · let y : Fin (z - 1) := ⟨x.1, by omega⟩
-        obtain ⟨e', he', hy⟩ := (hcov c y).mpr hxc
-        refine ⟨e'.map emb, mem_insert_of_mem (mem_image_of_mem _ he'), ?_⟩
-        exact mem_map.mpr ⟨y, hy, Fin.ext rfl⟩
+/-- Circle method: for odd `#Y ≥ m`, color `c` pairs `i` with `2c - i` in `Y ≃ ZMod #Y`
+and the remaining vertex with the outside vertex `P c`. -/
+lemma circleOdd (Y : Finset (Fin n)) (P : Fin m → Fin n) (hB : ∀ B ∈ H_large, Disjoint Y B)
+    (hS : ∀ c, Disjoint Y (S c)) (hP : ∀ c, P c ∉ Y) (hQ : ∀ c, P c ∉ S c) (ho : #Y % 2 = 1)
+    (hm : m ≤ #Y) : ∃ F : MatchFamily H_large S, (∀ c v, isMatched F c v ↔ v ∈ Y ∨ v = P c) ∧
+      ∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Y := by
+  have : NeZero #Y := ⟨by omega⟩
+  obtain ⟨a, hY, hi, hs⟩ : ∃ a : ZMod #Y → Fin n, (∀ i, a i ∈ Y) ∧ (∀ i j, a i = a j → i = j) ∧
+      ∀ v ∈ Y, ∃ i, a i = v := by
+    let e : ZMod #Y ≃ Y := Fintype.equivOfCardEq (by simp)
+    exact ⟨fun i => e i, by simp, by simp [← Subtype.ext_iff], fun v h => ⟨e.symm ⟨v, h⟩, by simp⟩⟩
+  have hu (i j : ZMod #Y) : i = j ∨ 2 * i ≠ 2 * j := or_iff_not_imp_right.2 fun h =>
+    ((ZMod.isUnit_iff_coprime 2 _).2 (by simpa [Nat.odd_iff])).mul_left_cancel (not_not.1 h)
+  have hc : ∀ c d : Fin m, (c.1 : ZMod #Y) = d.1 → c = d := fun c d h => by
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
+    exact Fin.ext h
+  let g (c : Fin m) (i : ZMod #Y) := if i = c.1 then P c else a (2 * c.1 - i)
+  simp only [disjoint_left] at hB hS
+  refine ⟨⟨fun c => univ.image fun i => {a i, g c i}, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · simp only [mem_image]
+    rintro c _ ⟨i, -, rfl⟩
+    exact card_pair (by grind [hu i c.1])
+  · simp only [mem_image]
+    rintro c _ ⟨i, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c _ ⟨i, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c d h _ ⟨i, -, rfl⟩ ⟨j, -, k⟩
+    have : a j ∈ ({a i, g c i} : Finset _) := k ▸ by simp
+    have : g d j ∈ ({a i, g c i} : Finset _) := k ▸ by simp
+    have : g c i ∈ ({a j, g d j} : Finset _) := k ▸ by simp
+    clear k
+    grind [hu c.1 d.1, hu i c.1, hu j d.1]
+  · simp only [isMatched, mem_image]
+    refine fun c v => ⟨by grind, ?_⟩
+    rintro (h | h)
+    · obtain ⟨i, rfl⟩ := hs v h
+      exact ⟨_, ⟨i, mem_univ _, rfl⟩, by simp⟩
+    · exact ⟨_, ⟨c.1, mem_univ _, rfl⟩, by simp [g, h]⟩
+  · simp only [mem_image]
+    grind
 
 /-- Extend a matching family on `V \ Z` to cover all of `Z` when `z ≥ m` is odd or `z ≥ m + 1` is even.
 For odd `z ≥ m`, each color `c` pairs its unique uncovered `Z`-vertex with a supplied free vertex `w c ∈ V \ (Z ∪ S c)`. -/
-noncomputable def circleZFamily {n m : ℕ} (H_large : Finset (Finset (Fin n)))
+lemma circleZFamily (H_large : Finset (Finset (Fin n)))
     (S : Fin m → Finset (Fin n)) (Z : Finset (Fin n))
     (hZ_disj_B : ∀ B ∈ H_large, Disjoint Z B)
     (hZ_disj_S : ∀ c, Disjoint Z (S c))
@@ -799,166 +253,20 @@ noncomputable def circleZFamily {n m : ℕ} (H_large : Finset (Finset (Fin n)))
     (hw_notZ : ∀ c, w c ∉ Z)
     (hw_notS : ∀ c, w c ∉ S c)
     (hbig : (Z.card % 2 = 1 ∧ m ≤ Z.card) ∨ (Z.card % 2 = 0 ∧ m + 1 ≤ Z.card)) :
-    { F : MatchFamily H_large S //
+    ∃ F : MatchFamily H_large S,
       (∀ v ∈ Z, ∀ c, isMatched F c v) ∧
       (∀ c v, v ∉ Z → isMatched F c v → Z.card % 2 = 1 ∧ v = w c) ∧
-      (∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Z) } := by
-  let z := Z.card
-  let ez : Fin z ↪ Fin n := Z.equivFin.symm.toEmbedding.trans (Function.Embedding.subtype _)
-  have hez_mem : ∀ i : Fin z, ez i ∈ Z := fun i => (Z.equivFin.symm i).2
-  have hez_surj : ∀ v ∈ Z, ∃ i : Fin z, ez i = v := fun v hv =>
-    ⟨Z.equivFin ⟨v, hv⟩, congrArg Subtype.val (Z.equivFin.symm_apply_apply ⟨v, hv⟩)⟩
-  by_cases hodd : Z.card % 2 = 1
-  · have hmz : m ≤ z := by rcases hbig with ⟨_, h⟩ | ⟨he, _⟩; exact h; omega
-    obtain ⟨h2, hm, hd, hcov⟩ := circleOddMatch_props hodd hmz
-    let M : Fin m → Finset (Finset (Fin n)) := fun c =>
-      insert ({ez ⟨c.1, by omega⟩, w c} : Finset (Fin n))
-        ((circleOddMatch hodd hmz c).image (Finset.map ez))
-    have hnot_nonZ_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez), ∀ x ∈ e, x ∈ Z := by
-      intro c e he x hx
-      obtain ⟨e', _, rfl⟩ := mem_image.mp he
-      obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-      exact hez_mem i
-    have hnot_w_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez), w c ∉ e :=
-      fun c e he hw => hw_notZ c (hnot_nonZ_img c e he (w c) hw)
-    have hnot_c_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez),
-        ez ⟨c.1, by omega⟩ ∉ e := by
-      intro c e he hmem
-      obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      obtain ⟨i, hi, heqi⟩ := mem_map.mp hmem
-      have : i = ⟨c.1, by omega⟩ := ez.injective heqi
-      rw [this] at hi
-      exact (hcov c ⟨c.1, by omega⟩).mp ⟨e', he', hi⟩ rfl
-    let F : MatchFamily H_large S := {
-      M := M
-      card_two := fun c e he => by
-        rcases mem_insert.mp he with rfl | he
-        · exact card_pair (fun h => hw_notZ c (h ▸ hez_mem _))
-        · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-          rw [card_map]; exact h2 c e' he'
-      not_sub := fun c e he B hB hsub => by
-        rcases mem_insert.mp he with rfl | he
-        · exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem ⟨c.1, by omega⟩) (hsub (by simp))
-        · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-          obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-          exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem i) (hsub (mem_map_of_mem ez hi))
-      avoids := fun c e he => by
-        rcases mem_insert.mp he with rfl | he
-        · rw [disjoint_left]; intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem _)
-          · exact hw_notS c
-        · obtain ⟨e', _, rfl⟩ := mem_image.mp he
-          rw [disjoint_left]; intro x hx
-          obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-          exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem i)
-      is_match := fun c e₁ h₁ e₂ h₂ hne => by
-        rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with rfl | h₂
-        · exact (hne rfl).elim
-        · rw [disjoint_left]; intro x hx1 hx2
-          simp only [mem_insert, mem_singleton] at hx1
-          rcases hx1 with rfl | rfl
-          · exact hnot_c_img c e₂ h₂ hx2
-          · exact hnot_w_img c e₂ h₂ hx2
-        · rw [disjoint_right]; intro x hx2 hx1
-          simp only [mem_insert, mem_singleton] at hx2
-          rcases hx2 with rfl | rfl
-          · exact hnot_c_img c e₁ h₁ hx1
-          · exact hnot_w_img c e₁ h₁ hx1
-        · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-          obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-          have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-          rw [disjoint_left]; intro x hx1 hx2
-          obtain ⟨i₁, hi1, rfl⟩ := mem_map.mp hx1
-          obtain ⟨i₂, hi2, heqi⟩ := mem_map.mp hx2
-          have := ez.injective heqi; subst this
-          exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hi1 hi2
-      edge_disj := fun c₁ c₂ hne => by
-        rw [disjoint_left]; intro e h₁ h₂
-        rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with h₂ | h₂
-        · have hmem : ez ⟨c₁.1, by omega⟩ ∈ ({ez ⟨c₂.1, by omega⟩, w c₂} : Finset (Fin n)) := by
-            rw [← h₂]; exact mem_insert_self _ _
-          simp only [mem_insert, mem_singleton] at hmem
-          rcases hmem with h | h
-          · exact hne (Fin.ext (by simpa [Fin.ext_iff] using ez.injective h))
-          · exact hw_notZ c₂ (h ▸ hez_mem ⟨c₁.1, by omega⟩)
-        · exact hw_notZ c₁ (hnot_nonZ_img c₂ _ h₂ (w c₁) (by simp))
-        · subst h₂; exact hw_notZ c₂ (hnot_nonZ_img c₁ _ h₁ (w c₂) (by simp))
-        · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-          obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-          have := Finset.map_injective ez heq.symm; subst this
-          exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-    }
-    refine ⟨F, ?_, ?_, ?_⟩
-    · intro v hv c
-      obtain ⟨i, rfl⟩ := hez_surj v hv
-      by_cases hic : i.1 = c.1
-      · refine ⟨{ez ⟨c.1, by omega⟩, w c}, mem_insert_self _ _, ?_⟩
-        exact mem_insert_self_of_eq (congrArg ez (Fin.ext hic))
-      · obtain ⟨e', he', hi⟩ := (hcov c i).mpr hic
-        exact ⟨e'.map ez, mem_insert_of_mem (mem_image_of_mem _ he'), mem_map_of_mem ez hi⟩
-    · intro c v hvZ ⟨e, he, hve⟩
-      rcases mem_insert.mp he with rfl | he
-      · simp only [mem_insert, mem_singleton] at hve
-        rcases hve with rfl | rfl
-        · exact (hvZ (hez_mem _)).elim
-        · exact ⟨hodd, rfl⟩
-      · obtain ⟨e', _, rfl⟩ := mem_image.mp he
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hve
-        exact (hvZ (hez_mem i)).elim
-    · intro c e he
-      rcases mem_insert.mp he with rfl | he
-      · exact ⟨ez ⟨c.1, by omega⟩, by simp, hez_mem _⟩
-      · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-        exact ⟨ez i, mem_map_of_mem ez hi, hez_mem i⟩
-  · have heven : Z.card % 2 = 0 := by omega
-    have hmz : m + 1 ≤ z := by rcases hbig with ⟨ho, _⟩ | ⟨_, h⟩; omega; exact h
-    obtain ⟨h2, hm, hd, hcov⟩ := circleEvenMatch_props heven hmz
-    let F : MatchFamily H_large S := {
-      M := fun c => (circleEvenMatch heven hmz c).image (Finset.map ez)
-      card_two := fun c e he => by
-        obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        rw [card_map]; exact h2 c e' he'
-      not_sub := fun c e he B hB hsub => by
-        obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-        exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem i) (hsub (mem_map_of_mem ez hi))
-      avoids := fun c e he => by
-        obtain ⟨e', _, rfl⟩ := mem_image.mp he
-        rw [disjoint_left]; intro x hx
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-        exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem i)
-      is_match := fun c e₁ h₁ e₂ h₂ hne => by
-        obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-        obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-        have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-        rw [disjoint_left]; intro x hx1 hx2
-        obtain ⟨i₁, hi1, rfl⟩ := mem_map.mp hx1
-        obtain ⟨i₂, hi2, heqi⟩ := mem_map.mp hx2
-        have := ez.injective heqi; subst this
-        exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hi1 hi2
-      edge_disj := fun c₁ c₂ hne => by
-        rw [disjoint_left]; intro e h₁ h₂
-        obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-        obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-        have := Finset.map_injective ez heq.symm; subst this
-        exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-    }
-    refine ⟨F, ?_, ?_, ?_⟩
-    · intro v hv c
-      obtain ⟨i, rfl⟩ := hez_surj v hv
-      obtain ⟨e', he', hi⟩ := hcov c i
-      exact ⟨e'.map ez, mem_image_of_mem _ he', mem_map_of_mem ez hi⟩
-    · intro c v hvZ ⟨e, he, hve⟩
-      obtain ⟨e', _, rfl⟩ := mem_image.mp he
-      obtain ⟨i, _, rfl⟩ := mem_map.mp hve
-      exact (hvZ (hez_mem i)).elim
-    · intro c e he
-      obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-      exact ⟨ez i, mem_map_of_mem ez hi, hez_mem i⟩
+      (∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Z) := by
+  obtain h | h := hbig
+  · have ⟨F, a, b⟩ := circleOdd Z w hZ_disj_B hZ_disj_S hw_notZ hw_notS h.1 h.2
+    exact ⟨F, by grind, by grind, b⟩
+  obtain ⟨p, q⟩ := card_pos.1 (by omega : 0 < #Z)
+  have := card_erase_of_mem q
+  have ⟨F, a, b⟩ := circleOdd (H_large := H_large) (S := S) (Z.erase p) (fun _ => p)
+    (fun B h => (hZ_disj_B B h).mono_left (erase_subset ..))
+    (fun c => (hZ_disj_S c).mono_left (erase_subset ..)) (by simp)
+    (fun c => disjoint_left.1 (hZ_disj_S c) q) (by omega) (by omega)
+  exact ⟨F, by grind, by grind, by grind⟩
 
 end CircleFactorization
 
@@ -999,7 +307,7 @@ noncomputable def mfOfPairs {n m : ℕ} (H_large : Finset (Finset (Fin n)))
     obtain ⟨q, hq, heq⟩ := mem_image.mp h₂
     exact hedisj c₁ c₂ hne_c p (List.mem_toFinset.mp hp) q (List.mem_toFinset.mp hq) heq.symm
 
-lemma isMatched_mfOfPairs {n m : ℕ} {H_large : Finset (Finset (Fin n))}
+lemma matched_pairs {n m : ℕ} {H_large : Finset (Finset (Fin n))}
     {S : Fin m → Finset (Fin n)} {L : Fin m → List (Fin n × Fin n)}
     (hne hnotB hav hmatch hedisj) (c : Fin m) (v : Fin n) :
     isMatched (mfOfPairs H_large S L hne hnotB hav hmatch hedisj) c v ↔
@@ -1017,7 +325,7 @@ lemma isMatched_mfOfPairs {n m : ℕ} {H_large : Finset (Finset (Fin n))}
 lemma cov_ge_of_isMatched_one {n m : ℕ} {H_large : Finset (Finset (Fin n))}
     {S : Fin m → Finset (Fin n)} {F : MatchFamily H_large S} {v : Fin n}
     (c : Fin m) (hc : isMatched F c v) : 1 ≤ cov F v :=
-  Finset.card_pos.mpr ⟨c, mem_filter.mpr ⟨mem_univ _, hc⟩⟩
+  card_pos.mpr ⟨c, mem_filter.mpr ⟨mem_univ _, hc⟩⟩
 
 lemma cov_ge_of_isMatched_two {n m : ℕ} {H_large : Finset (Finset (Fin n))}
     {S : Fin m → Finset (Fin n)} {F : MatchFamily H_large S} {v : Fin n}
@@ -1088,7 +396,7 @@ lemma ne_of_notMem_mem {α : Type*} (s : Finset α) {a b : α} (ha : a ∉ s) (h
 
 lemma card_sdiff_pair_ge {n : ℕ} {A B : Finset (Fin n)} (hA : 3 ≤ A.card)
     (hAB : (A ∩ B).card ≤ 1) : 2 ≤ (A \ B).card := by
-  have h := Finset.card_sdiff_add_card_inter A B
+  have h := card_sdiff_add_card_inter A B
   omega
 
 lemma pair_Z_nonZ_ne_Z_Z {α : Type*} [DecidableEq α] {Z : Finset α}
@@ -1199,7 +507,7 @@ lemma isMatched_mfOfIdx_iff {n m K : ℕ} {H_large : Finset (Finset (Fin n))}
     {neRel hneRel goodEdge hgoodEdge avoidsRel havoidsRel T hcheck} (c : Fin m) (x : Fin n) :
     isMatched (mfOfIdx H_large S v neRel hneRel goodEdge hgoodEdge avoidsRel havoidsRel T hcheck) c x ↔
       ∃ p ∈ T c, x = v p.1 ∨ x = v p.2 := by
-  dsimp only [mfOfIdx]; rw [isMatched_mfOfPairs]
+  dsimp only [mfOfIdx]; rw [matched_pairs]
   constructor
   · rintro ⟨r, hr, hx⟩
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
@@ -1241,7 +549,7 @@ the sum `∑ X ∈ H_large.filter (v ∈ ·), (X.card - 1)` equals `∑ i : Fin 
 lemma sum_deg_four {n : ℕ} (B : Fin 4 → Finset (Fin n)) (hBinj : Function.Injective B) (v : Fin n) :
     ∑ X ∈ ((univ : Finset (Fin 4)).image B).filter (fun X => v ∈ X), (X.card - 1) =
       ∑ i : Fin 4, if v ∈ B i then (B i).card - 1 else 0 := by
-  rw [Finset.sum_filter, Finset.sum_image (fun i _ j _ h => hBinj h)]
+  rw [sum_filter, sum_image (fun i _ j _ h => hBinj h)]
 
 end ExplicitLists
 
@@ -1329,7 +637,7 @@ private lemma type3_build_idx {n : ℕ} (B : Fin 4 → Finset (Fin n))
     (Z : Finset (Fin n)) (p : Fin 6 → Fin n) (t2 : Fin n)
     (mkCore : Bool → MatchFamily ((univ : Finset (Fin 4)).image B) B)
     (xOpt : Fin 4 → Option (Fin n))
-    (hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
+    (hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
     (hp_inj : Function.Injective p)
     (hp_notZ : ∀ a : Fin 6, p a ∉ Z)
     (hp_av : ∀ (c : Fin 4) (a : Fin 6),
@@ -1419,8 +727,8 @@ private lemma type3_build_idx {n : ℕ} (B : Fin 4 → Finset (Fin n))
     simp only [type3_good, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hg
     obtain ⟨i, _, rfl⟩ := mem_image.mp hX
     rcases hg.2 with ha7 | hb7
-    · exact fun ⟨h1, _⟩ => hZ_notB _ (hmkV_Z a ha7 hg.1.1) i h1
-    · exact fun ⟨_, h2⟩ => hZ_notB _ (hmkV_Z b hb7 hg.1.2) i h2
+    · exact fun ⟨h1, _⟩ => hZB _ (hmkV_Z a ha7 hg.1.1) i h1
+    · exact fun ⟨_, h2⟩ => hZB _ (hmkV_Z b hb7 hg.1.2) i h2
   have hmkAv : ∀ c : Fin 4, ∀ a : Fin 11, type3_avoids k c a = true → mkV a ∉ B c := by
     intro c a hav
     simp only [type3_avoids, Bool.and_eq_true, decide_eq_true_eq] at hav
@@ -1440,7 +748,7 @@ private lemma type3_build_idx {n : ℕ} (B : Fin 4 → Finset (Fin n))
       · have hae : a = 6 := Fin.ext ha7; subst hae
         have hc3 : c = 3 := by simpa using hav.2
         subst hc3; rw [hmkV_6]; exact ht2_n3
-      · exact hZ_notB _ (hmkV_Z a (by omega) hav.1) c
+      · exact hZB _ (hmkV_Z a (by omega) hav.1) c
   let FZ := mfOfIdx H_large B mkV (type3_ne k) hmkNe (type3_good k) hmkGood (type3_avoids k) hmkAv T hchk
   have hhit : ∀ c, ∀ e ∈ FZ.M c, ∃ x ∈ e, x ∈ Z :=
     mfOfIdx_hit_subset Z (fun a => 7 ≤ a.1 && a.1 < 7 + k)
@@ -1534,9 +842,9 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
     (hp03_n1 : p03 ∉ B 1) (hp03_n2 : p03 ∉ B 2)
     (hp12_n0 : p12 ∉ B 0) (hp12_n3 : p12 ∉ B 3)
     (hp23_n0 : p23 ∉ B 0) (hp23_n1 : p23 ∉ B 1)
-    (hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
-    (hxOpt_spec : ∀ i x, xOpt i = some x → x ∈ A i ∧ (B i).card = 4)
-    (hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
+    (hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
+    (hxs : ∀ i x, xOpt i = some x → x ∈ A i ∧ (B i).card = 4)
+    (hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
     (hnot_in_H_of_A : ∀ i : Fin 4, ∀ u ∈ A i, ∀ w : Fin n, w ∉ B i →
       ∀ X ∈ (univ : Finset (Fin 4)).image B, ¬ (u ∈ X ∧ w ∈ X)) :
     ∃ mkCore : Bool → MatchFamily ((univ : Finset (Fin 4)).image B) B,
@@ -1554,7 +862,7 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
     | 2 => match xOpt 1 with | some x => [(x, p03)] | none => []
     | _ => if omitX2 then [] else match xOpt 2 with | some x => [(x, p01)] | none => []
   have hnotC : ∀ i x, xOpt i = some x → x ∉ C := fun i x h => by
-    have h1 := (hxOpt_spec i x h).1; rw [hA_eq] at h1; exact (mem_sdiff.mp h1).2
+    have h1 := (hxs i x h).1; rw [hA_eq] at h1; exact (mem_sdiff.mp h1).2
   let mkCore (omitX2 : Bool) : MatchFamily H_large B :=
     mfOfPairs H_large B (mkCoreL omitX2)
       (by
@@ -1579,35 +887,35 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
         fin_cases c <;> dsimp only [mkCoreL] at hp
         · cases h : xOpt 3 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 3 x (hxOpt_spec 3 x h).1 p12 hp12_n3 X hX
+          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 3 x (hxs 3 x h).1 p12 hp12_n3 X hX
         · cases h : xOpt 0 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 0 x (hxOpt_spec 0 x h).1 p23 hp23_n0 X hX
+          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 0 x (hxs 0 x h).1 p23 hp23_n0 X hX
         · cases h : xOpt 1 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 1 x (hxOpt_spec 1 x h).1 p03 hp03_n1 X hX
+          | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 1 x (hxs 1 x h).1 p03 hp03_n1 X hX
         · split_ifs at hp
           · simp at hp
           · cases h : xOpt 2 with
             | none => simp [h] at hp
-            | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 2 x (hxOpt_spec 2 x h).1 p01 hp01_n2 X hX)
+            | some x => simp [h] at hp; subst hp; exact hnot_in_H_of_A 2 x (hxs 2 x h).1 p01 hp01_n2 X hX)
       (by
         intro c p hp
         fin_cases c <;> dsimp only [mkCoreL] at hp
         · cases h : xOpt 3 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact ⟨(hAi_only 3 x (hxOpt_spec 3 x h).1).2 0 (by decide), hp12_n0⟩
+          | some x => simp [h] at hp; subst hp; exact ⟨(hiB 3 x (hxs 3 x h).1).2 0 (by decide), hp12_n0⟩
         · cases h : xOpt 0 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact ⟨(hAi_only 0 x (hxOpt_spec 0 x h).1).2 1 (by decide), hp23_n1⟩
+          | some x => simp [h] at hp; subst hp; exact ⟨(hiB 0 x (hxs 0 x h).1).2 1 (by decide), hp23_n1⟩
         · cases h : xOpt 1 with
           | none => simp [h] at hp
-          | some x => simp [h] at hp; subst hp; exact ⟨(hAi_only 1 x (hxOpt_spec 1 x h).1).2 2 (by decide), hp03_n2⟩
+          | some x => simp [h] at hp; subst hp; exact ⟨(hiB 1 x (hxs 1 x h).1).2 2 (by decide), hp03_n2⟩
         · split_ifs at hp
           · simp at hp
           · cases h : xOpt 2 with
             | none => simp [h] at hp
-            | some x => simp [h] at hp; subst hp; exact ⟨(hAi_only 2 x (hxOpt_spec 2 x h).1).2 3 (by decide), hp01_n3⟩)
+            | some x => simp [h] at hp; subst hp; exact ⟨(hiB 2 x (hxs 2 x h).1).2 3 (by decide), hp01_n3⟩)
       (by
         intro c p hp q hq hne
         fin_cases c <;> dsimp only [mkCoreL] at hp hq
@@ -1624,17 +932,17 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hL_info : ∀ c r, r ∈ mkCoreL omitX2 c → r.1 ∈ A (prev c) ∧ r.2 ∈ C := by
           intro c r hr
           fin_cases c <;> dsimp only [mkCoreL] at hr
-          · cases h : xOpt 3 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxOpt_spec 3 x h).1, by simp [hC_eq]⟩
-          · cases h : xOpt 0 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxOpt_spec 0 x h).1, by simp [hC_eq]⟩
-          · cases h : xOpt 1 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxOpt_spec 1 x h).1, by simp [hC_eq]⟩
+          · cases h : xOpt 3 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxs 3 x h).1, by simp [hC_eq]⟩
+          · cases h : xOpt 0 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxs 0 x h).1, by simp [hC_eq]⟩
+          · cases h : xOpt 1 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxs 1 x h).1, by simp [hC_eq]⟩
           · split_ifs at hr
             · simp at hr
-            · cases h : xOpt 2 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxOpt_spec 2 x h).1, by simp [hC_eq]⟩
+            · cases h : xOpt 2 with | none => simp [h] at hr | some x => simp [h] at hr; subst hr; exact ⟨(hxs 2 x h).1, by simp [hC_eq]⟩
         obtain ⟨hp1, hp2⟩ := hL_info c₁ p hp
         obtain ⟨hq1, hq2⟩ := hL_info c₂ q hq
         rw [pair_ne_iff] at heq
         rcases heq with ⟨h1, _⟩ | ⟨h1, _⟩
-        · exact (hAi_only (prev c₁) p.1 hp1).2 (prev c₂) (fun h => hne (hprev_inj h.symm)) (h1 ▸ (hAi_only (prev c₂) q.1 hq1).1)
+        · exact (hiB (prev c₁) p.1 hp1).2 (prev c₂) (fun h => hne (hprev_inj h.symm)) (h1 ▸ (hiB (prev c₂) q.1 hq1).1)
         · rw [hA_eq] at hp1; exact (mem_sdiff.mp hp1).2 (h1 ▸ hq2))
   refine ⟨mkCore, ?_, ?_, ?_, ?_⟩
   · intro omitX2 c e he v hv hvZ
@@ -1648,22 +956,22 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
       | some x =>
         simp [h] at hp'; subst hp'
         rcases hv with hv | hv
-        · exact hZ_notB v hvZ 3 (hv ▸ (hAi_only 3 x (hxOpt_spec 3 x h).1).1)
-        · exact hZ_notB v hvZ 1 (hv ▸ hmem12.1)
+        · exact hZB v hvZ 3 (hv ▸ (hiB 3 x (hxs 3 x h).1).1)
+        · exact hZB v hvZ 1 (hv ▸ hmem12.1)
     · cases h : xOpt 0 with
       | none => simp [h] at hp'
       | some x =>
         simp [h] at hp'; subst hp'
         rcases hv with hv | hv
-        · exact hZ_notB v hvZ 0 (hv ▸ (hAi_only 0 x (hxOpt_spec 0 x h).1).1)
-        · exact hZ_notB v hvZ 2 (hv ▸ hmem23.1)
+        · exact hZB v hvZ 0 (hv ▸ (hiB 0 x (hxs 0 x h).1).1)
+        · exact hZB v hvZ 2 (hv ▸ hmem23.1)
     · cases h : xOpt 1 with
       | none => simp [h] at hp'
       | some x =>
         simp [h] at hp'; subst hp'
         rcases hv with hv | hv
-        · exact hZ_notB v hvZ 1 (hv ▸ (hAi_only 1 x (hxOpt_spec 1 x h).1).1)
-        · exact hZ_notB v hvZ 0 (hv ▸ hmem03.1)
+        · exact hZB v hvZ 1 (hv ▸ (hiB 1 x (hxs 1 x h).1).1)
+        · exact hZB v hvZ 0 (hv ▸ hmem03.1)
     · split_ifs at hp'
       · simp at hp'
       · cases h : xOpt 2 with
@@ -1671,29 +979,29 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
         | some x =>
           simp [h] at hp'; subst hp'
           rcases hv with hv | hv
-          · exact hZ_notB v hvZ 2 (hv ▸ (hAi_only 2 x (hxOpt_spec 2 x h).1).1)
-          · exact hZ_notB v hvZ 0 (hv ▸ hmem01.1)
+          · exact hZB v hvZ 2 (hv ▸ (hiB 2 x (hxs 2 x h).1).1)
+          · exact hZB v hvZ 0 (hv ▸ hmem01.1)
   · intro omitX2 i x hx hok
     fin_cases i
     · change xOpt 0 = some x at hx
       apply cov_ge_of_isMatched_one 1
-      dsimp only [mkCore]; rw [isMatched_mfOfPairs]
+      dsimp only [mkCore]; rw [matched_pairs]
       exact ⟨(x, p23), by dsimp only [mkCoreL, Fin.val_one]; simp [hx], Or.inl rfl⟩
     · change xOpt 1 = some x at hx
       apply cov_ge_of_isMatched_one 2
-      dsimp only [mkCore]; rw [isMatched_mfOfPairs]
+      dsimp only [mkCore]; rw [matched_pairs]
       exact ⟨(x, p03), by dsimp only [mkCoreL, Fin.val_two]; simp [hx], Or.inl rfl⟩
     · change xOpt 2 = some x at hx
       have hfalse : omitX2 = false := hok.resolve_right (fun h => h rfl)
       apply cov_ge_of_isMatched_one 3
-      dsimp only [mkCore]; rw [isMatched_mfOfPairs]
+      dsimp only [mkCore]; rw [matched_pairs]
       exact ⟨(x, p01), by dsimp only [mkCoreL]; rw [if_neg (by simp [hfalse])]; simp [hx], Or.inl rfl⟩
     · change xOpt 3 = some x at hx
       apply cov_ge_of_isMatched_one 0
-      dsimp only [mkCore]; rw [isMatched_mfOfPairs]
+      dsimp only [mkCore]; rw [matched_pairs]
       exact ⟨(x, p12), by dsimp only [mkCoreL, Fin.val_zero]; simp [hx], Or.inl rfl⟩
   · intro omitX2 c v hvC h0 h1 h2 h3 hm
-    dsimp only [mkCore] at hm; rw [isMatched_mfOfPairs] at hm
+    dsimp only [mkCore] at hm; rw [matched_pairs] at hm
     obtain ⟨p, hp, hv⟩ := hm
     fin_cases c <;> dsimp only [mkCoreL] at hp
     · cases h : xOpt 3 with
@@ -1726,8 +1034,9 @@ private lemma type3_mkCore_exists {n : ℕ} (B : Fin 4 → Finset (Fin n))
           rcases hv with hv | hv
           · dsimp only at hv; exact hnotC 2 x h (hv ▸ hvC)
           · exact h3 rfl hv
-  · intro v hm; dsimp only [mkCore] at hm; rw [isMatched_mfOfPairs] at hm; dsimp only [mkCoreL] at hm; simp at hm
+  · intro v hm; dsimp only [mkCore] at hm; rw [matched_pairs] at hm; dsimp only [mkCoreL] at hm; simp at hm
 
+set_option maxHeartbeats 600000 in
 /-- **Type III (`K_4` with 6 distinct pairwise intersections, `m = 4`)**:
 `B 0 ∩ B 1 = {p01}`, ..., `B 2 ∩ B 3 = {p23}`, all 6 distinct. -/
 lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
@@ -1742,12 +1051,12 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       ∀ v : Fin n, 4 ≤ (∑ X ∈ (((univ : Finset (Fin 4)).image B).filter (fun X => v ∈ X)), (X.card - 1)) + cov F v := by
   let H_large := (univ : Finset (Fin 4)).image B
   -- All 6 intersection points are pairwise distinct and do not belong to the other 2 blocks!
-  have hmem01 : p01 ∈ B 0 ∧ p01 ∈ B 1 := mem_inter.mp hp01
-  have hmem02 : p02 ∈ B 0 ∧ p02 ∈ B 2 := mem_inter.mp hp02
-  have hmem03 : p03 ∈ B 0 ∧ p03 ∈ B 3 := mem_inter.mp hp03
-  have hmem12 : p12 ∈ B 1 ∧ p12 ∈ B 2 := mem_inter.mp hp12
-  have hmem13 : p13 ∈ B 1 ∧ p13 ∈ B 3 := mem_inter.mp hp13
-  have hmem23 : p23 ∈ B 2 ∧ p23 ∈ B 3 := mem_inter.mp hp23
+  have hmem01 := mem_inter.mp hp01
+  have hmem02 := mem_inter.mp hp02
+  have hmem03 := mem_inter.mp hp03
+  have hmem12 := mem_inter.mp hp12
+  have hmem13 := mem_inter.mp hp13
+  have hmem23 := mem_inter.mp hp23
   have hnot : ∀ (i j k : Fin 4) (v : Fin n), i ≠ j → i ≠ k → j ≠ k → v ∈ B i → v ∈ B j → v ∉ B k :=
     fun i j k v hij hik hjk hvi hvj hvk => hno3 v ⟨i, j, k, hij, hik, hjk, hvi, hvj, hvk⟩
   have hp01_n2 : p01 ∉ B 2 := hnot 0 1 2 p01 (by decide) (by decide) (by decide) hmem01.1 hmem01.2
@@ -1781,7 +1090,7 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   -- Define C and A i = B i \ C
   let C : Finset (Fin n) := {p01, p02, p03, p12, p13, p23}
   let A : Fin 4 → Finset (Fin n) := fun i => B i \ C
-  have hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
+  have hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
     intro i x hx
     obtain ⟨hxBi, hxC⟩ := mem_sdiff.mp hx
     refine ⟨hxBi, fun j hji hxBj => hxC ?_⟩
@@ -1812,54 +1121,7 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         | 2 => {p02, p12, p23}
         | 3 => {p03, p13, p23} := by
       fin_cases i <;> ext x <;> simp only [mem_inter, C, mem_insert, mem_singleton]
-      · constructor
-        · rintro ⟨hx0, rfl | rfl | rfl | rfl | rfl | rfl⟩
-          · exact Or.inl rfl
-          · exact Or.inr (Or.inl rfl)
-          · exact Or.inr (Or.inr rfl)
-          · exact (hp12_n0 hx0).elim
-          · exact (hp13_n0 hx0).elim
-          · exact (hp23_n0 hx0).elim
-        · rintro (rfl | rfl | rfl)
-          · exact ⟨hmem01.1, Or.inl rfl⟩
-          · exact ⟨hmem02.1, Or.inr (Or.inl rfl)⟩
-          · exact ⟨hmem03.1, Or.inr (Or.inr (Or.inl rfl))⟩
-      · constructor
-        · rintro ⟨hx1, rfl | rfl | rfl | rfl | rfl | rfl⟩
-          · exact Or.inl rfl
-          · exact (hp02_n1 hx1).elim
-          · exact (hp03_n1 hx1).elim
-          · exact Or.inr (Or.inl rfl)
-          · exact Or.inr (Or.inr rfl)
-          · exact (hp23_n1 hx1).elim
-        · rintro (rfl | rfl | rfl)
-          · exact ⟨hmem01.2, Or.inl rfl⟩
-          · exact ⟨hmem12.1, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩
-          · exact ⟨hmem13.1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))⟩
-      · constructor
-        · rintro ⟨hx2, rfl | rfl | rfl | rfl | rfl | rfl⟩
-          · exact (hp01_n2 hx2).elim
-          · exact Or.inl rfl
-          · exact (hp03_n2 hx2).elim
-          · exact Or.inr (Or.inl rfl)
-          · exact (hp13_n2 hx2).elim
-          · exact Or.inr (Or.inr rfl)
-        · rintro (rfl | rfl | rfl)
-          · exact ⟨hmem02.2, Or.inr (Or.inl rfl)⟩
-          · exact ⟨hmem12.2, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩
-          · exact ⟨hmem23.1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))⟩
-      · constructor
-        · rintro ⟨hx3, rfl | rfl | rfl | rfl | rfl | rfl⟩
-          · exact (hp01_n3 hx3).elim
-          · exact (hp02_n3 hx3).elim
-          · exact Or.inl rfl
-          · exact (hp12_n3 hx3).elim
-          · exact Or.inr (Or.inl rfl)
-          · exact Or.inr (Or.inr rfl)
-        · rintro (rfl | rfl | rfl)
-          · exact ⟨hmem03.2, Or.inr (Or.inr (Or.inl rfl))⟩
-          · exact ⟨hmem13.2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))⟩
-          · exact ⟨hmem23.2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))⟩
+      all_goals grind
     have hcard_inter : (B i ∩ C).card = 3 := by
       rw [hsub]
       fin_cases i
@@ -1867,13 +1129,13 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       · rw [card_insert_of_notMem (by simp [d01_12, d01_13]), card_pair d12_13]
       · rw [card_insert_of_notMem (by simp [d02_12, d02_23]), card_pair d12_23]
       · rw [card_insert_of_notMem (by simp [d03_13, d03_23]), card_pair d13_23]
-    have h := Finset.card_sdiff_add_card_inter (B i) C
+    have h := card_sdiff_add_card_inter (B i) C
     dsimp only [A]; omega
   -- Optional unique element `x i` when `(B i).card = 4` (i.e. `(A i).card = 1`)
   let hasX (i : Fin 4) : Prop := (B i).card = 4
   let xOpt (i : Fin 4) : Option (Fin n) :=
     if h : hasX i then some (card_pos.mp (by have := hAi_card i; dsimp only [hasX] at h; omega : 0 < (A i).card)).choose else none
-  have hxOpt_spec : ∀ i x, xOpt i = some x → x ∈ A i ∧ (B i).card = 4 := by
+  have hxs : ∀ i x, xOpt i = some x → x ∈ A i ∧ (B i).card = 4 := by
     intro i x hx
     dsimp only [xOpt] at hx
     split_ifs at hx with h
@@ -1887,7 +1149,7 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     exact card_le_one.mp (by omega) _ (card_pos.mp (by omega)).choose_spec _ hx
   -- Helper: any v ∈ A i with xOpt i = some v is not in C, not in any B j (j ≠ i), and distinct from A j (j ≠ i)
   let Z : Finset (Fin n) := univ \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
+  have hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
     intro v hv i
     have h := (mem_sdiff.mp hv).2
     simp only [mem_union, not_or] at h
@@ -1899,13 +1161,13 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   have hnot_in_H_of_Z : ∀ z ∈ Z, ∀ w : Fin n, ∀ X ∈ H_large, ¬ (z ∈ X ∧ w ∈ X) := by
     intro z hz w X hX ⟨hzX, _⟩
     obtain ⟨i, _, rfl⟩ := mem_image.mp hX
-    exact hZ_notB z hz i hzX
+    exact hZB z hz i hzX
   have hnot_in_H_of_A : ∀ i : Fin 4, ∀ u ∈ A i, ∀ w : Fin n, w ∉ B i → ∀ X ∈ H_large, ¬ (u ∈ X ∧ w ∈ X) := by
     intro i u hu w hwBi X hX ⟨huX, hwX⟩
     obtain ⟨j, _, rfl⟩ := mem_image.mp hX
     by_cases hji : j = i
     · subst hji; exact hwBi hwX
-    · exact (hAi_only i u hu).2 j hji huX
+    · exact (hiB i u hu).2 j hji huX
   -- Coverage sufficiency lemma for Type III: only need Z covered 4 times, and each xOpt i = some x covered 1 time!
   have hcov_suff : ∀ F : MatchFamily H_large B,
       (∀ v ∈ Z, ∀ c : Fin 4, isMatched F c v) →
@@ -1930,8 +1192,8 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           · exact ⟨2, 3, by decide, hmem23.1, hmem23.2⟩
         obtain ⟨i, j, hij, hvi, hvj⟩ := h2
         have hsub : ({i, j} : Finset (Fin 4)) ⊆ univ := subset_univ _
-        have hsum := Finset.sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0) hsub
-        rw [Finset.sum_pair hij, if_pos hvi, if_pos hvj] at hsum
+        have hsum := sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0) hsub
+        rw [sum_pair hij, if_pos hvi, if_pos hvj] at hsum
         have hi3 := hB3 i; have hj3 := hB3 j
         omega
       · -- v ∈ A i for some i!
@@ -1943,9 +1205,9 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           · exact ⟨2, mem_sdiff.mpr ⟨h, hvC⟩⟩
           · exact ⟨3, mem_sdiff.mpr ⟨h, hvC⟩⟩
         obtain ⟨i, hvi⟩ := hex
-        have hvBi : v ∈ B i := (hAi_only i v hvi).1
+        have hvBi : v ∈ B i := (hiB i v hvi).1
         have hsingle : (B i).card - 1 ≤ ∑ k : Fin 4, if v ∈ B k then (B k).card - 1 else 0 := by
-          have := Finset.single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+          have := single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
             (fun _ _ => Nat.zero_le _) (mem_univ i)
           rwa [if_pos hvBi] at this
         have hAi_pos : 1 ≤ (A i).card := card_pos.mpr ⟨v, hvi⟩
@@ -1958,7 +1220,7 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   obtain ⟨mkCore, hcore_notZ, hcore_cov, hcore_free, hcore_m3_empty⟩ :=
     type3_mkCore_exists B p01 p02 p03 p12 p13 p23 C A Z xOpt rfl (fun _ => rfl)
       hmem01 hmem03 hmem12 hmem23 hp01_n2 hp01_n3 hp03_n1 hp03_n2 hp12_n0 hp12_n3 hp23_n0 hp23_n1
-      hAi_only hxOpt_spec hZ_notB hnot_in_H_of_A
+      hiB hxs hZB hnot_in_H_of_A
   -- Now split by Z.card: 0, 1, 2, 3, 4, or ≥ 5!
   by_cases hz0 : Z.card = 0
   · refine ⟨mkCore false, hcov_suff _ ?_ (fun i x hx => hcore_cov false i x hx (Or.inl rfl))⟩
@@ -1971,10 +1233,10 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     refine ⟨(xOpt 2).getD p01, ?_, ?_, ?_, fun x hx => by simp [hx]⟩
     · cases h : xOpt 2 with
       | none => exact hp01_n3
-      | some x => exact (hAi_only 2 x (hxOpt_spec 2 x h).1).2 3 (by decide)
+      | some x => exact (hiB 2 x (hxs 2 x h).1).2 3 (by decide)
     · cases h : xOpt 2 with
-      | none => exact fun hZ => hZ_notB p01 hZ 0 hmem01.1
-      | some x => exact fun hZ => hZ_notB x hZ 2 (hAi_only 2 x (hxOpt_spec 2 x h).1).1
+      | none => exact fun hZ => hZB p01 hZ 0 hmem01.1
+      | some x => exact fun hZ => hZB x hZ 2 (hiB 2 x (hxs 2 x h).1).1
     · intro q hq
       cases h : xOpt 2 with
       | none =>
@@ -1990,37 +1252,18 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hqC : x ∈ C := by
           simp only [mem_insert, mem_singleton] at hq
           rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp [C]
-        exact (mem_sdiff.mp (hxOpt_spec 2 x h).1).2 hqC
+        exact (mem_sdiff.mp (hxs 2 x h).1).2 hqC
   let pVec (a : Fin 6) : Fin n :=
     match a.1 with | 0 => p01 | 1 => p02 | 2 => p03 | 3 => p12 | 4 => p13 | _ => p23
   have hp_inj : Function.Injective pVec := by
-    intro a b hab
-    rcases a with ⟨av, hav⟩; rcases b with ⟨bv, hbv⟩
-    dsimp only [pVec] at hab
-    match av, bv with
-    | 0, 0 | 1, 1 | 2, 2 | 3, 3 | 4, 4 | 5, 5 => rfl
-    | 0, 1 => exact (d01_02 hab).elim | 1, 0 => exact (d01_02 hab.symm).elim
-    | 0, 2 => exact (d01_03 hab).elim | 2, 0 => exact (d01_03 hab.symm).elim
-    | 0, 3 => exact (d01_12 hab).elim | 3, 0 => exact (d01_12 hab.symm).elim
-    | 0, 4 => exact (d01_13 hab).elim | 4, 0 => exact (d01_13 hab.symm).elim
-    | 0, 5 => exact (d01_23 hab).elim | 5, 0 => exact (d01_23 hab.symm).elim
-    | 1, 2 => exact (d02_03 hab).elim | 2, 1 => exact (d02_03 hab.symm).elim
-    | 1, 3 => exact (d02_12 hab).elim | 3, 1 => exact (d02_12 hab.symm).elim
-    | 1, 4 => exact (d02_13 hab).elim | 4, 1 => exact (d02_13 hab.symm).elim
-    | 1, 5 => exact (d02_23 hab).elim | 5, 1 => exact (d02_23 hab.symm).elim
-    | 2, 3 => exact (d03_12 hab).elim | 3, 2 => exact (d03_12 hab.symm).elim
-    | 2, 4 => exact (d03_13 hab).elim | 4, 2 => exact (d03_13 hab.symm).elim
-    | 2, 5 => exact (d03_23 hab).elim | 5, 2 => exact (d03_23 hab.symm).elim
-    | 3, 4 => exact (d12_13 hab).elim | 4, 3 => exact (d12_13 hab.symm).elim
-    | 3, 5 => exact (d12_23 hab).elim | 5, 3 => exact (d12_23 hab.symm).elim
-    | 4, 5 => exact (d13_23 hab).elim | 5, 4 => exact (d13_23 hab.symm).elim
-    | _ + 6, _ | _, _ + 6 => omega
+    intro i j h
+    fin_cases i <;> fin_cases j <;> first | rfl | (simp [pVec] at h; grind)
   have hp_notZ : ∀ a : Fin 6, pVec a ∉ Z := by
     rintro ⟨av, hav⟩ hZ; dsimp only [pVec] at hZ
     match av with
-    | 0 => exact hZ_notB _ hZ 0 hmem01.1 | 1 => exact hZ_notB _ hZ 0 hmem02.1
-    | 2 => exact hZ_notB _ hZ 0 hmem03.1 | 3 => exact hZ_notB _ hZ 1 hmem12.1
-    | 4 => exact hZ_notB _ hZ 1 hmem13.1 | 5 => exact hZ_notB _ hZ 2 hmem23.1
+    | 0 => exact hZB _ hZ 0 hmem01.1 | 1 => exact hZB _ hZ 0 hmem02.1
+    | 2 => exact hZB _ hZ 0 hmem03.1 | 3 => exact hZB _ hZ 1 hmem12.1
+    | 4 => exact hZB _ hZ 1 hmem13.1 | 5 => exact hZB _ hZ 2 hmem23.1
     | _ + 6 => omega
   have hp_av : ∀ (c : Fin 4) (a : Fin 6),
       (match a.1 with | 0 => c == 2 || c == 3 | 1 => c == 1 || c == 3 | 2 => c == 1 || c == 2
@@ -2056,7 +1299,7 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · intro hc; subst hc; exact hne 5 (by simpa using hok)
     · intro hc; subst hc; exact hne 2 (by simpa using hok)
     · intro hc; subst hc; exact hne 0 (by simpa using hok)
-  have hbuild_idx := type3_build_idx B Z pVec t2 mkCore xOpt hZ_notB hp_inj hp_notZ hp_av
+  have hbuild_idx := type3_build_idx B Z pVec t2 mkCore xOpt hZB hp_inj hp_notZ hp_av
     ht2_n3 ht2_notZ ht2_ne_p ht2_eq hcore_notZ hcore_cov hcore_free_p hcore_m3_empty hcov_suff
   by_cases hz1 : Z.card = 1
   · obtain ⟨z0, hZeq⟩ := card_eq_one.mp hz1
@@ -2104,14 +1347,14 @@ lemma solve_K4_type3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     obtain ⟨FZ, hFZ_cov, hFZ_out, hFZ_hitZ⟩ := circleZFamily H_large B Z
       (fun X hX => by
         obtain ⟨i, _, rfl⟩ := mem_image.mp hX
-        exact disjoint_left.mpr fun v hv => hZ_notB v hv i)
-      (fun c => disjoint_left.mpr fun v hv => hZ_notB v hv c)
+        exact disjoint_left.mpr fun v hv => hZB v hv i)
+      (fun c => disjoint_left.mpr fun v hv => hZB v hv c)
       wZ
       (fun c hmem => by fin_cases c <;> dsimp only [wZ] at hmem
-                        · exact hZ_notB p13 hmem 1 hmem13.1
-                        · exact hZ_notB p02 hmem 0 hmem02.1
-                        · exact hZ_notB p01 hmem 0 hmem01.1
-                        · exact hZ_notB p02 hmem 0 hmem02.1)
+                        · exact hZB p13 hmem 1 hmem13.1
+                        · exact hZB p02 hmem 0 hmem02.1
+                        · exact hZB p01 hmem 0 hmem01.1
+                        · exact hZB p02 hmem 0 hmem02.1)
       (fun c => by fin_cases c <;> dsimp only [wZ] <;> assumption)
       hbig
     have hvdisj : ∀ c v, ¬ (isMatched (mkCore false) c v ∧ isMatched FZ c v) := by
@@ -2208,12 +1451,12 @@ private lemma type2_build_FZ {n : ℕ} (B : Fin 4 → Finset (Fin n))
     (C : Finset (Fin n)) (A : Fin 4 → Finset (Fin n)) (Z : Finset (Fin n))
     (v0 p0 p1 p2 u0 u1 : Fin n)
     (hC_eq : C = {v0, p0, p1, p2})
-    (hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
+    (hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i)
     (hC_notZ : ∀ v ∈ C, v ∉ Z)
-    (hA_notZ : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ Z)
+    (hAZ : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ Z)
     (hA_notC : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ C)
     (hu0 : u0 ∈ A 0) (hu1 : u1 ∈ A 1)
-    (hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
+    (hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
     (hv0_n3 : v0 ∉ B 3) (hp0_n1 : p0 ∉ B 1) (hp0_n2 : p0 ∉ B 2)
     (hp1_n0 : p1 ∉ B 0) (hp1_n2 : p1 ∉ B 2) (hp2_n0 : p2 ∉ B 0) (hp2_n1 : p2 ∉ B 1)
     (dv0_p0 : v0 ≠ p0) (dv0_p1 : v0 ≠ p1) (dv0_p2 : v0 ≠ p2)
@@ -2246,12 +1489,12 @@ private lemma type2_build_FZ {n : ℕ} (B : Fin 4 → Finset (Fin n))
     match av with
     | 0 => exact hC_notZ v0 (by simp [hC_eq]) | 1 => exact hC_notZ p0 (by simp [hC_eq])
     | 2 => exact hC_notZ p1 (by simp [hC_eq]) | 3 => exact hC_notZ p2 (by simp [hC_eq])
-    | 4 => exact hA_notZ 0 u0 hu0 | 5 => exact hA_notZ 1 u1 hu1
+    | 4 => exact hAZ 0 u0 hu0 | 5 => exact hAZ 1 u1 hu1
     | _ + 6 => omega
   have hbase6_inj : Function.Injective base6 := by
     have du0C : ∀ q ∈ C, q ≠ u0 := fun q hq h => hA_notC 0 u0 hu0 (h ▸ hq)
     have du1C : ∀ q ∈ C, q ≠ u1 := fun q hq h => hA_notC 1 u1 hu1 (h ▸ hq)
-    have du01 : u0 ≠ u1 := fun h => (hAi_only 0 u0 hu0).2 1 (by decide) (h ▸ (hAi_only 1 u1 hu1).1)
+    have du01 : u0 ≠ u1 := fun h => (hiB 0 u0 hu0).2 1 (by decide) (h ▸ (hiB 1 u1 hu1).1)
     intro a b hab
     fin_cases a <;> fin_cases b <;> dsimp only [base6] at hab <;>
       first
@@ -2288,8 +1531,8 @@ private lemma type2_build_FZ {n : ℕ} (B : Fin 4 → Finset (Fin n))
     simp only [type2Z_good, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hg
     obtain ⟨i, _, rfl⟩ := mem_image.mp hX
     rcases hg.2 with ha6 | hb6
-    · exact fun ⟨h1, _⟩ => hZ_notB _ (hmkV_Z a ha6 hg.1.1) i h1
-    · exact fun ⟨_, h2⟩ => hZ_notB _ (hmkV_Z b hb6 hg.1.2) i h2
+    · exact fun ⟨h1, _⟩ => hZB _ (hmkV_Z a ha6 hg.1.1) i h1
+    · exact fun ⟨_, h2⟩ => hZB _ (hmkV_Z b hb6 hg.1.2) i h2
   have hmkAv : ∀ c : Fin 4, ∀ a : Fin 10, type2Z_avoids k c a = true → mkV a ∉ B c := by
     intro c a hav
     simp only [type2Z_avoids, Bool.and_eq_true, decide_eq_true_eq] at hav
@@ -2305,10 +1548,10 @@ private lemma type2_build_FZ {n : ℕ} (B : Fin 4 → Finset (Fin n))
           | exact absurd hcond (by decide)
           | exact hv0_n3 | exact hp0_n1 | exact hp0_n2 | exact hp1_n0 | exact hp1_n2
           | exact hp2_n0 | exact hp2_n1
-          | exact (hAi_only 0 u0 hu0).2 3 (by decide)
-          | exact (hAi_only 1 u1 hu1).2 3 (by decide)
+          | exact (hiB 0 u0 hu0).2 3 (by decide)
+          | exact (hiB 1 u1 hu1).2 3 (by decide)
       exact hsub ⟨a.1, ha6⟩ rfl
-    · exact hZ_notB _ (hmkV_Z a (by omega) hav.1) c
+    · exact hZB _ (hmkV_Z a (by omega) hav.1) c
   let FZ := mfOfIdx H_large B mkV (type2Z_ne k) hmkNe (type2Z_good k) hmkGood (type2Z_avoids k) hmkAv T hchk
   refine ⟨FZ, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro v hv c
@@ -2353,7 +1596,7 @@ private lemma type2_build_FZ {n : ℕ} (B : Fin 4 → Finset (Fin n))
           rcases a with ⟨av, _⟩; dsimp only [base6] at ha4 ⊢
           match av with | 0 | 1 | 2 | 3 => simp [hC_eq] | _ + 4 => omega
         exact hA_notC i u hu (heq ▸ hCmem)
-      · exact hA_notZ i u hu (heq ▸ hmkV_Z a (by omega) halt)
+      · exact hAZ i u hu (heq ▸ hmkV_Z a (by omega) halt)
     rcases hu' with rfl | rfl
     · exact hnotA q.1 hlt_q.1 hqok.1.1 hqok.1.2 rfl
     · exact hnotA q.2 hlt_q.2 hqok.2.1 hqok.2.2 rfl
@@ -2453,7 +1696,7 @@ private lemma chk_t2c_111_ot : checkIdxTable (type2C_ne true ![false, false, fal
     idxHit10 type2C_T111_ot 0 9 = true := by decide
 
 private lemma type2_mkFc {n : ℕ} (B : Fin 4 → Finset (Fin n)) (A : Fin 4 → Finset (Fin n))
-    (hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
+    (hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j)
     (hasX3 : Bool) (hasW : Fin 3 → Bool) (v : Fin 10 → Fin n)
     (hvA : ∀ a : Fin 10, (hasX3 = true ∨ a.1 < 9) → v a ∈ A (type2C_blk a))
     (hWne : ∀ i : Fin 3, hasW i = true → v ⟨3 * i.1, by omega⟩ ≠ v ⟨3 * i.1 + 2, by omega⟩)
@@ -2464,8 +1707,8 @@ private lemma type2_mkFc {n : ℕ} (B : Fin 4 → Finset (Fin n)) (A : Fin 4 →
       (∀ c a, idxHit10 T c a = true → isMatched Fc c (v a)) ∧
       (∀ c x, isMatched Fc c x → ∃ q ∈ T c, x = v q.1 ∨ x = v q.2) := by
   let H_large := (univ : Finset (Fin 4)).image B
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → ∀ x ∈ A i, ∀ y ∈ A j, x ≠ y := by
-    intro i j hij x hx y hy h; subst h; exact (hAi_only i x hx).2 j hij.symm (hAi_only j x hy).1
+  have hdA : ∀ i j : Fin 4, i ≠ j → ∀ x ∈ A i, ∀ y ∈ A j, x ≠ y := by
+    intro i j hij x hx y hy h; subst h; exact (hiB i x hx).2 j hij.symm (hiB j x hy).1
   have hne : ∀ a b : Fin 10, type2C_ne hasX3 hasW a b = true → v a ≠ v b := by
     intro a b h
     simp only [type2C_ne, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
@@ -2473,7 +1716,7 @@ private lemma type2_mkFc {n : ℕ} (B : Fin 4 → Finset (Fin n)) (A : Fin 4 →
     have ha_ok : hasX3 = true ∨ a.1 < 9 := hguard.imp id (fun h => h.1)
     have hb_ok : hasX3 = true ∨ b.1 < 9 := hguard.imp id (fun h => h.2)
     by_cases hblk : type2C_blk a ≠ type2C_blk b
-    · exact hA_disj _ _ hblk _ (hvA a ha_ok) _ (hvA b hb_ok)
+    · exact hdA _ _ hblk _ (hvA a ha_ok) _ (hvA b hb_ok)
     · push_neg at hblk
       have hbf : (type2C_blk a != type2C_blk b) = false := bne_eq_false_iff_eq.mpr hblk
       rw [if_neg (by simp [hbf])] at hrest
@@ -2491,12 +1734,12 @@ private lemma type2_mkFc {n : ℕ} (B : Fin 4 → Finset (Fin n)) (A : Fin 4 →
     have haA := hvA a (hg.1.imp id (fun h => h.1))
     have hbA := hvA b (hg.1.imp id (fun h => h.2))
     by_cases hka : k = type2C_blk a
-    · subst hka; exact (hAi_only _ _ hbA).2 _ hg.2 hbX
-    · exact (hAi_only _ _ haA).2 _ hka haX
+    · subst hka; exact (hiB _ _ hbA).2 _ hg.2 hbX
+    · exact (hiB _ _ haA).2 _ hka haX
   have hav : ∀ c : Fin 4, ∀ a : Fin 10, type2C_avoids hasX3 c a = true → v a ∉ B c := by
     intro c a ha
     simp only [type2C_avoids, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne] at ha
-    exact (hAi_only _ _ (hvA a ha.1)).2 c (fun h => ha.2 (congrArg Fin.val h).symm)
+    exact (hiB _ _ (hvA a ha.1)).2 c (fun h => ha.2 (congrArg Fin.val h).symm)
   let Fc := mfOfIdx H_large B v (type2C_ne hasX3 hasW) hne (type2C_good hasX3) hgood (type2C_avoids hasX3) hav T hchk
   refine ⟨Fc, ?_, fun c a ha => isMatched_mfOfIdx_of_any c a ha, fun c x hm => (isMatched_mfOfIdx_iff c x).mp hm⟩
   intro c e he x hx
@@ -2542,7 +1785,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   have dp12 : p1 ≠ p2 := fun h => hp1_n2 (h ▸ hm2.1)
   let C : Finset (Fin n) := {v0, p0, p1, p2}
   let A : Fin 4 → Finset (Fin n) := fun i => B i \ C
-  have hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
+  have hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
     intro i x hx
     obtain ⟨hxBi, hxC⟩ := mem_sdiff.mp hx
     refine ⟨hxBi, fun j hji hxBj => hxC ?_⟩
@@ -2571,7 +1814,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       constructor
       · rintro ⟨hx, rfl | rfl | rfl | rfl⟩ <;> simp_all
       · rintro (rfl | rfl) <;> simp_all
-    have hc := Finset.card_sdiff_add_card_inter (B 0) C
+    have hc := card_sdiff_add_card_inter (B 0) C
     rw [h, card_pair dv0_p0] at hc; exact hc
   have hA1_card : (A 1).card + 2 = (B 1).card := by
     have h : B 1 ∩ C = {v0, p1} := by
@@ -2579,7 +1822,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       constructor
       · rintro ⟨hx, rfl | rfl | rfl | rfl⟩ <;> simp_all
       · rintro (rfl | rfl) <;> simp_all
-    have hc := Finset.card_sdiff_add_card_inter (B 1) C
+    have hc := card_sdiff_add_card_inter (B 1) C
     rw [h, card_pair dv0_p1] at hc; exact hc
   have hA2_card : (A 2).card + 2 = (B 2).card := by
     have h : B 2 ∩ C = {v0, p2} := by
@@ -2587,7 +1830,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       constructor
       · rintro ⟨hx, rfl | rfl | rfl | rfl⟩ <;> simp_all
       · rintro (rfl | rfl) <;> simp_all
-    have hc := Finset.card_sdiff_add_card_inter (B 2) C
+    have hc := card_sdiff_add_card_inter (B 2) C
     rw [h, card_pair dv0_p2] at hc; exact hc
   have hA3_card : (A 3).card + 3 = (B 3).card := by
     have h : B 3 ∩ C = {p0, p1, p2} := by
@@ -2595,7 +1838,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       constructor
       · rintro ⟨hx, rfl | rfl | rfl | rfl⟩ <;> simp_all
       · rintro (rfl | rfl | rfl) <;> simp_all
-    have hc := Finset.card_sdiff_add_card_inter (B 3) C
+    have hc := card_sdiff_add_card_inter (B 3) C
     rw [h, card_insert_of_notMem (by simp [dp01, dp02]), card_pair dp12] at hc; exact hc
   -- Pick u0 ∈ A 0, u1 ∈ A 1, u2 ∈ A 2 (always exist since |B i| ≥ 3 -> |A i| ≥ 1!)
   obtain ⟨u0, hu0⟩ := card_pos.mp (by have := hB3 0; omega : 0 < (A 0).card)
@@ -2659,28 +1902,28 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     exact card_le_one.mp (by omega) _ (card_pos.mp (by omega)).choose_spec _ hx
   -- Helpers for disjointness of A 0, A 1, A 2, A 3, C, Z
   let Z : Finset (Fin n) := univ \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
+  have hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
     intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
     fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
-  have hnot_in_H_Z : ∀ z ∈ Z, ∀ w : Fin n, ∀ X ∈ H_large, ¬ (z ∈ X ∧ w ∈ X) := by
-    intro z hz w X hX ⟨hzX, _⟩; obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact hZ_notB z hz i hzX
+  have hfreeZ : ∀ z ∈ Z, ∀ w : Fin n, ∀ X ∈ H_large, ¬ (z ∈ X ∧ w ∈ X) := by
+    intro z hz w X hX ⟨hzX, _⟩; obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact hZB z hz i hzX
   have hnot_in_H_A : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, ∀ X ∈ H_large, ¬ (u ∈ X ∧ w ∈ X) := by
     intro i j hij u hu w hw X hX ⟨huX, hwX⟩
     obtain ⟨k, _, rfl⟩ := mem_image.mp hX
     by_cases hki : k = i
-    · subst hki; exact (hAi_only j w hw).2 k hij hwX
-    · exact (hAi_only i u hu).2 k hki huX
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, u ≠ w := by
+    · subst hki; exact (hiB j w hw).2 k hij hwX
+    · exact (hiB i u hu).2 k hki huX
+  have hdA : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, u ≠ w := by
     intro i j hij u hu w hw heq; subst heq
-    exact (hAi_only i u hu).2 j hij.symm (hAi_only j u hw).1
-  have hA_notZ : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ Z := fun i u hu hZ => hZ_notB u hZ i (hAi_only i u hu).1
+    exact (hiB i u hu).2 j hij.symm (hiB j u hw).1
+  have hAZ : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ Z := fun i u hu hZ => hZB u hZ i (hiB i u hu).1
   have hC_notZ : ∀ v ∈ C, v ∉ Z := by
     intro v hv hZ; simp only [C, mem_insert, mem_singleton] at hv
     rcases hv with rfl | rfl | rfl | rfl
-    · exact hZ_notB v hZ 0 hv0_0
-    · exact hZ_notB v hZ 0 hm0.1
-    · exact hZ_notB v hZ 1 hm1.1
-    · exact hZ_notB v hZ 2 hm2.1
+    · exact hZB v hZ 0 hv0_0
+    · exact hZB v hZ 0 hm0.1
+    · exact hZB v hZ 1 hm1.1
+    · exact hZB v hZ 2 hm2.1
   have hA_notC : ∀ i : Fin 4, ∀ u ∈ A i, u ∉ C := fun i u hu => (mem_sdiff.mp hu).2
   -- Step A: Build F_Z covering all of Z!
   -- Uses ONLY {p1,p2} in M0, {p0,p2} in M1, {p0,p1} in M2, and:
@@ -2696,8 +1939,8 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         u = v0 ∨ (Z.card = 4 ∧ u = u0) ∨ (Z.card = 3 ∧ (u = u0 ∨ u = u1))) ∧
       (Z.card = 3 → isMatched FZ 3 u0 ∧ isMatched FZ 3 u1) ∧
       (Z.card = 4 → isMatched FZ 3 u0) := by
-    have hbuildZ := type2_build_FZ B C A Z v0 p0 p1 p2 u0 u1 rfl hZ_notB hC_notZ hA_notZ hA_notC
-      hu0 hu1 hAi_only hv0_n3 hp0_n1 hp0_n2 hp1_n0 hp1_n2 hp2_n0 hp2_n1 dv0_p0 dv0_p1 dv0_p2 dp01 dp02 dp12
+    have hbuildZ := type2_build_FZ B C A Z v0 p0 p1 p2 u0 u1 rfl hZB hC_notZ hAZ hA_notC
+      hu0 hu1 hiB hv0_n3 hp0_n1 hp0_n2 hp1_n0 hp1_n2 hp2_n0 hp2_n1 dv0_p0 dv0_p1 dv0_p2 dp01 dp02 dp12
     by_cases hz0 : Z.card = 0
     · refine ⟨emptyMF H_large B, ?_, by simp [emptyMF], fun _ _ _ _ _ => isMatched_emptyMF _ _,
         fun _ _ h => (isMatched_emptyMF _ _ h).elim, by omega, by omega⟩
@@ -2745,15 +1988,15 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · have hbig : (Z.card % 2 = 1 ∧ 4 ≤ Z.card) ∨ (Z.card % 2 = 0 ∧ 5 ≤ Z.card) := by omega
       let wZ (c : Fin 4) : Fin n := match c.1 with | 0 => p1 | 1 => p2 | 2 => p0 | _ => v0
       obtain ⟨FZ, hFZ_cov, hFZ_out, hFZ_hitZ⟩ := circleZFamily H_large B Z
-        (fun X hX => by obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact disjoint_left.mpr fun v hv => hZ_notB v hv i)
-        (fun c => disjoint_left.mpr fun v hv => hZ_notB v hv c)
+        (fun X hX => by obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact disjoint_left.mpr fun v hv => hZB v hv i)
+        (fun c => disjoint_left.mpr fun v hv => hZB v hv c)
         wZ
         (fun c => by fin_cases c <;> dsimp only [wZ] <;> exact hC_notZ _ (by simp [C]))
         (fun c => by fin_cases c <;> dsimp only [wZ] <;> assumption)
         hbig
       refine ⟨FZ, hFZ_cov, hFZ_hitZ, ?_, ?_, by omega, by omega⟩
       · intro i u hu c hc hm
-        obtain ⟨_, rfl⟩ := hFZ_out c u (hA_notZ i u hu) hm
+        obtain ⟨_, rfl⟩ := hFZ_out c u (hAZ i u hu) hm
         fin_cases c <;> dsimp only [wZ] at hu ⊢ <;> first | exact (hc rfl).elim | exact hA_notC i _ hu (by simp [C])
       · intro u huZ hm
         obtain ⟨_, rfl⟩ := hFZ_out 3 u huZ hm
@@ -2792,13 +2035,13 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           · exact ⟨1, 3, by decide, hm1.1, hm1.2⟩
           · exact ⟨2, 3, by decide, hm2.1, hm2.2⟩
         obtain ⟨i, j, hij, hvi, hvj⟩ := h2
-        have hsum := Finset.sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+        have hsum := sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
           (subset_univ ({i, j} : Finset (Fin 4)))
-        rw [Finset.sum_pair hij, if_pos hvi, if_pos hvj] at hsum
+        rw [sum_pair hij, if_pos hvi, if_pos hvj] at hsum
         have := hB3 i; have := hB3 j; omega
       · have hsingle : ∀ i : Fin 4, v ∈ B i → (B i).card - 1 ≤ ∑ k : Fin 4, if v ∈ B k then (B k).card - 1 else 0 := by
           intro i hvi
-          have := Finset.single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+          have := single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
             (fun _ _ => Nat.zero_le _) (mem_univ i)
           rwa [if_pos hvi] at this
         simp only [mem_union] at hvU
@@ -2863,7 +2106,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       intro c₁ c₂; rw [disjoint_left]; intro e h1 h2
       obtain ⟨x, hx, hxZ⟩ := hFZ_hitZ c₂ e h2
       obtain ⟨i, hi⟩ := hcoreA c₁ e h1 x hx
-      exact hA_notZ i x hi hxZ
+      exact hAZ i x hi hxZ
     refine ⟨unionMF Fcore FZ hvdisj hedisj, hcov_suff _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
     · intro v hv c; rw [isMatched_unionMF_iff]; exact Or.inr (hFZ_cov v hv c)
     · intro h; rw [cov_unionMF]; exact h01 h
@@ -2881,11 +2124,11 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     intro i₁ j₁ i₂ j₂ a b c d ha hb hc hd hne h
     rw [pair_ne_iff] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · have hi : i₁ = i₂ := by by_contra h'; exact hA_disj i₁ i₂ h' a ha a hc rfl
-      have hj : j₁ = j₂ := by by_contra h'; exact hA_disj j₁ j₂ h' b hb b hd rfl
+    · have hi : i₁ = i₂ := by by_contra h'; exact hdA i₁ i₂ h' a ha a hc rfl
+      have hj : j₁ = j₂ := by by_contra h'; exact hdA j₁ j₂ h' b hb b hd rfl
       exact hne (by subst hi; subst hj; rfl)
-    · have hi : i₁ = j₂ := by by_contra h'; exact hA_disj i₁ j₂ h' a ha a hd rfl
-      have hj : j₁ = i₂ := by by_contra h'; exact hA_disj j₁ i₂ h' b hb b hc rfl
+    · have hi : i₁ = j₂ := by by_contra h'; exact hdA i₁ j₂ h' a ha a hd rfl
+      have hj : j₁ = i₂ := by by_contra h'; exact hdA j₁ i₂ h' b hb b hc rfl
       exact hne (by subst hi; subst hj; exact pair_comm _ _)
   -- Helper to verify `pa0, pa1, pa2` hit `w_i` when `(A i).card = 2`
   have hpa0_eq : ∀ w, (A 0).card = 2 → w0Opt = some w → pa0 = w := fun w h2 hw => by simp [pa0, h2, hw]
@@ -2921,7 +2164,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       ∃ F : MatchFamily H_large B,
         ∀ v : Fin n, 4 ≤ (∑ X ∈ H_large.filter (fun X => v ∈ X), (X.card - 1)) + cov F v := by
     intro hasX3 hasW w0 w1 w2 x3 hw0 hw1 hw2 hx3' hWne T hchk hT3 hbase hx3_ok
-    obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hAi_only hasX3 hasW (mkVC w0 w1 w2 x3)
+    obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hiB hasX3 hasW (mkVC w0 w1 w2 x3)
       (hmkVC_A w0 w1 w2 x3 hasX3 hw0 hw1 hw2 hx3') hWne T hchk
     simp only [type2C_baseHits, Bool.and_eq_true] at hbase
     have hm20 : isMatched Fc 2 u0 := hFchit 2 0 hbase.1.1.1.1.1
@@ -2981,7 +2224,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           mkVC u0 u1 u2 x3 ⟨3 * i.1, by omega⟩ ≠ mkVC u0 u1 u2 x3 ⟨3 * i.1 + 2, by omega⟩ :=
         fun i hi => by fin_cases i <;> simp at hi
       by_cases hz3 : Z.card = 3
-      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hAi_only true ![false, false, false] (mkVC u0 u1 u2 x3)
+      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hiB true ![false, false, false] (mkVC u0 u1 u2 x3)
           (hmkVC_A u0 u1 u2 x3 true hu0 hu1 hu2 (fun _ => hx3A)) hW0 type2C_T111_z3 chk_t2c_111_z3.1
         refine hfinish Fc hFcA ?_ ?_ ?_ ?_ (by omega) (by omega) (by omega) ?_
         · intro v ⟨h1, _⟩; obtain ⟨q, hq, _⟩ := hFcinv 3 v h1; cases hq
@@ -2994,7 +2237,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         · intro x hx; rw [hx3] at hx; injection hx with h; subst h
           exact cov_ge_of_isMatched_one 0 (hFchit 0 9 chk_t2c_111_z3.2.2.2.2.2.2)
       by_cases hz4 : Z.card = 4
-      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hAi_only true ![false, false, false] (mkVC u0 u1 u2 x3)
+      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hiB true ![false, false, false] (mkVC u0 u1 u2 x3)
           (hmkVC_A u0 u1 u2 x3 true hu0 hu1 hu2 (fun _ => hx3A)) hW0 type2C_T111_z4 chk_t2c_111_z4.1
         refine hfinish Fc hFcA ?_ ?_ ?_ ?_ (by omega) (by omega) (by omega) ?_
         · intro v ⟨h1, _⟩; obtain ⟨q, hq, _⟩ := hFcinv 3 v h1; cases hq
@@ -3006,7 +2249,7 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             (hFchit 0 6 chk_t2c_111_z4.2.2.2.2.1) (hFchit 1 6 chk_t2c_111_z4.2.2.2.2.2.1); omega
         · intro x hx; rw [hx3] at hx; injection hx with h; subst h
           exact cov_ge_of_isMatched_one 1 (hFchit 1 9 chk_t2c_111_z4.2.2.2.2.2.2)
-      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hAi_only true ![false, false, false] (mkVC u0 u1 u2 x3)
+      · obtain ⟨Fc, hFcA, hFchit, hFcinv⟩ := type2_mkFc B A hiB true ![false, false, false] (mkVC u0 u1 u2 x3)
           (hmkVC_A u0 u1 u2 x3 true hu0 hu1 hu2 (fun _ => hx3A)) hW0 type2C_T111_ot chk_t2c_111_ot.1
         refine hfinish Fc hFcA ?_ ?_ ?_ ?_ (by omega) (by omega) (by omega) ?_
         · intro v ⟨h1, h2⟩
@@ -3017,12 +2260,12 @@ lemma solve_K4_type2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           subst hqeq; dsimp only [mkVC] at hv'
           rcases hv' with hv' | hv'
           · rw [hv'] at h2
-            rcases hFZ_M3 u1 (hA_notZ 1 u1 hu1) h2 with h | ⟨h, _⟩ | ⟨h, _⟩
+            rcases hFZ_M3 u1 (hAZ 1 u1 hu1) h2 with h | ⟨h, _⟩ | ⟨h, _⟩
             · exact hA_notC 1 u1 hu1 (by simp [C, h])
             · exact hz4 h
             · exact hz3 h
           · rw [hv'] at h2
-            rcases hFZ_M3 u2 (hA_notZ 2 u2 hu2) h2 with h | ⟨h, _⟩ | ⟨h, _⟩
+            rcases hFZ_M3 u2 (hAZ 2 u2 hu2) h2 with h | ⟨h, _⟩ | ⟨h, _⟩
             · exact hA_notC 2 u2 hu2 (by simp [C, h])
             · exact hz4 h
             · exact hz3 h
@@ -3124,20 +2367,20 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   let A : Fin 4 → Finset (Fin n) := fun i => (B i).erase v0
   have hAi_card : ∀ i, (A i).card + 1 = (B i).card := fun i => card_erase_add_one (hv0 i)
   have hAi_ge2 : ∀ i, 2 ≤ (A i).card := fun i => by have := hB3 i; have := hAi_card i; omega
-  have hAi_only : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
+  have hiB : ∀ i : Fin 4, ∀ x ∈ A i, x ∈ B i ∧ ∀ j : Fin 4, j ≠ i → x ∉ B j := by
     intro i x hx
     obtain ⟨hxv0, hxBi⟩ := mem_erase.mp hx
     refine ⟨hxBi, fun j hji hxBj => hxv0 ?_⟩
     exact card_le_one.mp (hBlin i j hji.symm) x (mem_inter.mpr ⟨hxBi, hxBj⟩) v0 (mem_inter.mpr ⟨hv0 i, hv0 j⟩)
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, u ≠ w := by
+  have hdA : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, u ≠ w := by
     intro i j hij u hu w hw heq; subst heq
-    exact (hAi_only i u hu).2 j hij.symm (hAi_only j u hw).1
+    exact (hiB i u hu).2 j hij.symm (hiB j u hw).1
   have hnot_in_H_A : ∀ i j : Fin 4, i ≠ j → ∀ u ∈ A i, ∀ w ∈ A j, ∀ X ∈ H_large, ¬ (u ∈ X ∧ w ∈ X) := by
     intro i j hij u hu w hw X hX ⟨huX, hwX⟩
     obtain ⟨k, _, rfl⟩ := mem_image.mp hX
     by_cases hki : k = i
-    · subst hki; exact (hAi_only j w hw).2 k hij hwX
-    · exact (hAi_only i u hu).2 k hki huX
+    · subst hki; exact (hiB j w hw).2 k hij hwX
+    · exact (hiB i u hu).2 k hki huX
   -- Pick u i, w i ∈ A i with u i ≠ w i, and optional 3rd element tOpt i when |A i| = 3
   have hex2 : ∀ i : Fin 4, ∃ a b : Fin n, a ∈ A i ∧ b ∈ A i ∧ a ≠ b :=
     fun i => exists_two_of_card_ge_two (hAi_ge2 i)
@@ -3150,7 +2393,7 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     if h : (A i).card = 3 then
       some (card_pos.mp (by
         have h1 : (A i \ {u i, w i}).card + ({u i, w i} : Finset (Fin n)).card = (A i).card :=
-          Finset.card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
+          card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
         rw [card_pair (huw i)] at h1; omega : 0 < (A i \ {u i, w i}).card)).choose
     else none
   have htOpt_spec : ∀ i t, tOpt i = some t → t ∈ A i ∧ t ≠ u i ∧ t ≠ w i ∧ (A i).card = 3 := by
@@ -3159,7 +2402,7 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     injection ht with heq; subst heq
     have hmem := (card_pos.mp (by
       have h1 : (A i \ {u i, w i}).card + ({u i, w i} : Finset (Fin n)).card = (A i).card :=
-        Finset.card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
+        card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
       rw [card_pair (huw i)] at h1; omega : 0 < (A i \ {u i, w i}).card)).choose_spec
     obtain ⟨htA, htnot⟩ := mem_sdiff.mp hmem
     simp only [mem_insert, mem_singleton, not_or] at htnot
@@ -3167,7 +2410,7 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   have htOpt_uniq : ∀ i x, (A i).card = 3 → x ∈ A i → x ≠ u i → x ≠ w i → tOpt i = some x := by
     intro i x h3 hx hxu hxw; dsimp only [tOpt]; rw [dif_pos h3]; congr 1
     have h1 : (A i \ {u i, w i}).card + ({u i, w i} : Finset (Fin n)).card = (A i).card :=
-      Finset.card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
+      card_sdiff_add_card_eq_card (insert_subset (huA i) (singleton_subset_iff.mpr (hwA i)))
     rw [card_pair (huw i)] at h1
     exact card_le_one.mp (by omega) _ (card_pos.mp (by omega)).choose_spec _ (mem_sdiff.mpr ⟨hx, by simp [hxu, hxw]⟩)
   let p : Fin 4 → Fin n := fun i => (tOpt i).getD (u i)
@@ -3183,12 +2426,12 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     dsimp only [p, tOpt]; rw [dif_neg (by omega)]; rfl
   have hp_eq_t : ∀ i t, tOpt i = some t → p i = t := fun i t ht => by simp [p, ht]
   let Z : Finset (Fin n) := univ \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
+  have hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
     intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
     fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
-  have hnot_in_H_Z : ∀ z ∈ Z, ∀ x : Fin n, ∀ X ∈ H_large, ¬ (z ∈ X ∧ x ∈ X) := by
-    intro z hz x X hX ⟨hzX, _⟩; obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact hZ_notB z hz i hzX
-  have hA_notZ : ∀ i : Fin 4, ∀ x ∈ A i, x ∉ Z := fun i x hx hZ => hZ_notB x hZ i (hAi_only i x hx).1
+  have hfreeZ : ∀ z ∈ Z, ∀ x : Fin n, ∀ X ∈ H_large, ¬ (z ∈ X ∧ x ∈ X) := by
+    intro z hz x X hX ⟨hzX, _⟩; obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact hZB z hz i hzX
+  have hAZ : ∀ i : Fin 4, ∀ x ∈ A i, x ∉ Z := fun i x hx hZ => hZB x hZ i (hiB i x hx).1
   -- Coverage sufficiency for Type I!
   have hcov_suff : ∀ F : MatchFamily H_large B,
       (∀ v ∈ Z, ∀ c : Fin 4, isMatched F c v) →
@@ -3201,9 +2444,9 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · have := cov_eq_m_of_forall (hZ' v hvZ); omega
     · by_cases hvv0 : v = v0
       · subst hvv0
-        have hsum := Finset.sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+        have hsum := sum_le_sum_of_subset (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
           (subset_univ ({0, 1} : Finset (Fin 4)))
-        rw [Finset.sum_pair (by decide), if_pos (hv0 0), if_pos (hv0 1)] at hsum
+        rw [sum_pair (by decide), if_pos (hv0 0), if_pos (hv0 1)] at hsum
         have := hB3 0; have := hB3 1; omega
       · have hvU : v ∈ B 0 ∪ B 1 ∪ B 2 ∪ B 3 := by by_contra h; exact hvZ (mem_sdiff.mpr ⟨mem_univ _, h⟩)
         have hex : ∃ i : Fin 4, v ∈ A i := by
@@ -3215,9 +2458,9 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           · exact ⟨3, mem_erase.mpr ⟨hvv0, h⟩⟩
         obtain ⟨i, hvA⟩ := hex
         have hs : (B i).card - 1 ≤ ∑ k : Fin 4, if v ∈ B k then (B k).card - 1 else 0 := by
-          have := Finset.single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+          have := single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
             (fun _ _ => Nat.zero_le _) (mem_univ i)
-          rwa [if_pos (hAi_only i v hvA).1] at this
+          rwa [if_pos (hiB i v hvA).1] at this
         have hBi := hAi_card i
         have hge2 := hAi_ge2 i
         by_cases h2 : (A i).card = 2
@@ -3259,9 +2502,9 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       · have h1 := hmkV_A zs a ha; have h2 := hmkV_A zs b hb
         have hbi : (⟨a.1 % 4, by omega⟩ : Fin 4) ≠ ⟨b.1 % 4, by omega⟩ := fun h =>
           hne_blk (by dsimp only [type1_blk]; rw [dif_pos ha, dif_pos hb]; exact Fin.ext (by simpa [Fin.ext_iff] using h))
-        exact hA_disj _ _ hbi _ h1 _ h2
-      · exact ne_of_notMem_mem Z (hA_notZ _ _ (hmkV_A zs a ha)) (hmkV_Z zs k hzZ b (by omega) hab.2)
-      · exact ne_of_mem_notMem Z (hmkV_Z zs k hzZ a (by omega) hab.1) (hA_notZ _ _ (hmkV_A zs b hb))
+        exact hdA _ _ hbi _ h1 _ h2
+      · exact ne_of_notMem_mem Z (hAZ _ _ (hmkV_A zs a ha)) (hmkV_Z zs k hzZ b (by omega) hab.2)
+      · exact ne_of_mem_notMem Z (hmkV_Z zs k hzZ a (by omega) hab.1) (hAZ _ _ (hmkV_A zs b hb))
       · exfalso; apply hne_blk; dsimp only [type1_blk]; rw [dif_neg ha, dif_neg hb]
     · have ha12 : 12 ≤ a.1 := by
         by_contra hlt; push_neg at hlt; dsimp only [type1_blk] at h4; rw [dif_pos hlt] at h4
@@ -3321,8 +2564,8 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hbi : (⟨a.1 % 4, by omega⟩ : Fin 4) ≠ ⟨b.1 % 4, by omega⟩ := fun h =>
           hne_blk (by dsimp only [type1_blk]; rw [dif_pos ha, dif_pos hb]; exact Fin.ext (by simpa [Fin.ext_iff] using h))
         exact hnot_in_H_A _ _ hbi _ (hmkV_A zs a ha) _ (hmkV_A zs b hb) X hX
-      · intro ⟨h1, h2⟩; exact hnot_in_H_Z _ (hmkV_Z zs k hzZ b (by omega) hg.1.2) _ X hX ⟨h2, h1⟩
-    · exact hnot_in_H_Z _ (hmkV_Z zs k hzZ a (by omega) hg.1.1) _ X hX
+      · intro ⟨h1, h2⟩; exact hfreeZ _ (hmkV_Z zs k hzZ b (by omega) hg.1.2) _ X hX ⟨h2, h1⟩
+    · exact hfreeZ _ (hmkV_Z zs k hzZ a (by omega) hg.1.1) _ X hX
   have hmkAv : ∀ zs k (hzZ : ∀ r : Fin 4, r.1 < k → zs r ∈ Z),
       ∀ c : Fin 4, ∀ a : Fin 16, type1_avoids k c a = true → mkV zs a ∉ B c := by
     intro zs k hzZ c a hav
@@ -3331,8 +2574,8 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · have hne : c ≠ ⟨a.1 % 4, by omega⟩ := by
         dsimp only [type1_blk] at hav; rw [dif_pos ha] at hav
         intro h; exact hav.2 (congrArg Fin.val h).symm
-      exact (hAi_only _ _ (hmkV_A zs a ha)).2 c hne
-    · exact hZ_notB _ (hmkV_Z zs k hzZ a (by omega) hav.1) c
+      exact (hiB _ _ (hmkV_A zs a ha)).2 c hne
+    · exact hZB _ (hmkV_Z zs k hzZ a (by omega) hav.1) c
   -- Special case z = 3 (direct 16-edge mfOfIdx!)
   by_cases hz3 : Z.card = 3
   · obtain ⟨z0, z1, z2, hz01, hz02, hz12, hZeq⟩ := exists_three_of_card_eq_three hz3
@@ -3397,8 +2640,8 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     have h1 := List.all_eq_true.mp (List.all_eq_true.mp chk_t1_Tcore_hits.1 c (List.mem_finRange c)) q hq
     simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h1
     rcases hv' with rfl | rfl
-    · exact hA_notZ _ _ (hmkV_A zs0 q.1 h1.1.1.1)
-    · exact hA_notZ _ _ (hmkV_A zs0 q.2 h1.1.1.2)
+    · exact hAZ _ _ (hmkV_A zs0 q.1 h1.1.1.1)
+    · exact hAZ _ _ (hmkV_A zs0 q.2 h1.1.1.2)
   have hcore_free : ∀ c : Fin 4, ∀ v ∈ A (prev4 c), ¬ isMatched Fcore c v := by
     intro c v hv hm
     rw [isMatched_mfOfIdx_iff] at hm
@@ -3406,8 +2649,8 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     have h1 := List.all_eq_true.mp (List.all_eq_true.mp chk_t1_Tcore_hits.1 c (List.mem_finRange c)) q hq
     simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h1
     rcases hv' with rfl | rfl
-    · exact hA_disj _ _ (fun h => h1.1.2 (congrArg Fin.val h).symm) _ hv _ (hmkV_A zs0 q.1 h1.1.1.1) rfl
-    · exact hA_disj _ _ (fun h => h1.2 (congrArg Fin.val h).symm) _ hv _ (hmkV_A zs0 q.2 h1.1.1.2) rfl
+    · exact hdA _ _ (fun h => h1.1.2 (congrArg Fin.val h).symm) _ hv _ (hmkV_A zs0 q.1 h1.1.1.1) rfl
+    · exact hdA _ _ (fun h => h1.2 (congrArg Fin.val h).symm) _ hv _ (hmkV_A zs0 q.2 h1.1.1.2) rfl
   have hcore_c2 : ∀ i : Fin 4, (A i).card = 2 → 2 ≤ cov Fcore (u i) ∧ 2 ≤ cov Fcore (w i) := by
     intro i hi2; fin_cases i
     · exact ⟨cov_ge_of_isMatched_two 2 3 (by decide) (hp_eq_u 0 hi2 ▸ hTc_m 2 8 hTc_a.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1) (hTc_m 3 0 hTc_a.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2),
@@ -3541,11 +2784,11 @@ lemma solve_K4_type1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   · have hbig : (Z.card % 2 = 1 ∧ 4 ≤ Z.card) ∨ (Z.card % 2 = 0 ∧ 5 ≤ Z.card) := by omega
     let wZ : Fin 4 → Fin n := ![u 3, u 0, u 1, u 2]
     obtain ⟨FZ, hFZ_cov, hFZ_out, hFZ_hitZ⟩ := circleZFamily H_large B Z
-      (fun X hX => by obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact disjoint_left.mpr fun v hv => hZ_notB v hv i)
-      (fun c => disjoint_left.mpr fun v hv => hZ_notB v hv c)
+      (fun X hX => by obtain ⟨i, _, rfl⟩ := mem_image.mp hX; exact disjoint_left.mpr fun v hv => hZB v hv i)
+      (fun c => disjoint_left.mpr fun v hv => hZB v hv c)
       wZ
-      (fun c => by fin_cases c <;> dsimp [wZ] <;> exact hA_notZ _ _ (huA _))
-      (fun c => by fin_cases c <;> dsimp [wZ] <;> exact (hAi_only _ _ (huA _)).2 _ (by decide))
+      (fun c => by fin_cases c <;> dsimp [wZ] <;> exact hAZ _ _ (huA _))
+      (fun c => by fin_cases c <;> dsimp [wZ] <;> exact (hiB _ _ (huA _)).2 _ (by decide))
       hbig
     refine hcombine FZ hFZ_cov hFZ_hitZ ?_
     intro c v hvZ hm
@@ -3623,7 +2866,7 @@ lemma solve_K4 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       }
       have hcov_eq : ∀ v, cov F v = cov F' v := fun v => by
         unfold cov
-        refine Finset.card_bij (fun c _ => e.symm c) ?_ ?_ ?_
+        refine card_bij (fun c _ => e.symm c) ?_ ?_ ?_
         · intro c hc; rw [mem_filter] at hc ⊢; exact ⟨mem_univ _, hc.2⟩
         · intro c₁ _ c₂ _ h; exact e.symm.injective h
         · intro c' hc'; rw [mem_filter] at hc'; exact ⟨e c', mem_filter.mpr ⟨mem_univ _, by simpa [F, isMatched] using hc'.2⟩, by simp⟩
@@ -3678,88 +2921,25 @@ lemma matchInto {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → F
     refine ⟨F, fun _ _ h => h, by simp, fun _ _ _ => Iff.rfl, fun _ h => Or.inl h,
       fun _ _ h => Or.inl h, by simp⟩
   | @insert a U ha ih =>
-    have haU : a ∈ insert a U := mem_insert_self a U
-    have hPpos : 0 < (P.filter (fun v => ¬ isMatched F c v)).card := by
-      rw [card_insert_of_notMem ha] at hcard; omega
-    obtain ⟨b, hb⟩ := card_pos.mp hPpos
-    have hbP : b ∈ P := (mem_filter.mp hb).1
-    have hbF : ¬ isMatched F c b := (mem_filter.mp hb).2
-    have hab : a ≠ b := fun h => Finset.disjoint_left.mp hUP haU (h ▸ hbP)
-    let F1 := addEdge F c a b hab (hnotB a haU b hbP) (hUS a haU) (hPS b hbP) (hUF a haU) hbF (hnew a haU b hbP)
+    have haU := mem_insert_self a U
+    rw [card_insert_of_notMem ha] at hcard ⊢
+    obtain ⟨b, hb⟩ := card_pos.mp (by omega : 0 < (P.filter (fun v => ¬ isMatched F c v)).card)
+    have ⟨hbP, hbF⟩ := mem_filter.mp hb
+    rw [disjoint_left] at hUP
+    let F1 := addEdge F c a b (by grind) (hnotB a haU b hbP) (hUS a haU) (hPS b hbP) (hUF a haU) hbF (hnew a haU b hbP)
+    have hI c' x : isMatched F1 c' x ↔ _ := isMatched_addEdge_iff ..
+    have hM c' e : e ∈ F1.M c' ↔ e ∈ F.M c' ∨ c' = c ∧ e = {a, b} := by grind [addEdge]
     have hPfilt : P.filter (fun v => ¬ isMatched F1 c v) = (P.filter (fun v => ¬ isMatched F c v)).erase b := by
-      ext v
-      simp only [F1, mem_filter, mem_erase, isMatched_addEdge_iff, true_and]
-      constructor
-      · rintro ⟨hvP, hnot⟩
-        refine ⟨fun hvb => hnot (Or.inr (Or.inr hvb)), hvP, fun hm => hnot (Or.inl hm)⟩
-      · rintro ⟨hvb, hvP, hnot⟩
-        refine ⟨hvP, ?_⟩
-        rintro (hm | rfl | rfl)
-        · exact hnot hm
-        · exact Finset.disjoint_left.mp hUP haU hvP
-        · exact hvb rfl
-    have hcard1 : U.card ≤ (P.filter (fun v => ¬ isMatched F1 c v)).card := by
-      rw [hPfilt, card_erase_of_mem hb]
-      rw [card_insert_of_notMem ha] at hcard; omega
-    obtain ⟨F', hmono, hUcov, hother, honly, hedges, hrem⟩ := ih F1
-      (disjoint_of_subset_left (subset_insert a U) hUP)
-      (fun u hu v hv => hnotB u (mem_insert_of_mem hu) v hv)
-      (fun u hu => hUS u (mem_insert_of_mem hu))
-      (fun u hu hm => by
-        rw [isMatched_addEdge_iff] at hm
-        rcases hm with hm | ⟨_, rfl | rfl⟩
-        · exact hUF u (mem_insert_of_mem hu) hm
-        · exact ha hu
-        · exact Finset.disjoint_left.mp hUP (mem_insert_of_mem hu) hbP)
-      (fun u hu v hv c' hmem => by
-        by_cases hc' : c' = c
-        · subst hc'
-          change ({u, v} : Finset (Fin n)) ∈ Function.update F.M c' (insert ({a, b} : Finset (Fin n)) (F.M c')) c' at hmem
-          simp only [Function.update_self, mem_insert] at hmem
-          rcases hmem with heq | hmem
-          · rw [pair_ne_iff] at heq
-            rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
-            · exact ha hu
-            · exact Finset.disjoint_left.mp hUP (mem_insert_of_mem hu) hbP
-          · exact hnew u (mem_insert_of_mem hu) v hv c' hmem
-        · change ({u, v} : Finset (Fin n)) ∈ Function.update F.M c (insert ({a, b} : Finset (Fin n)) (F.M c)) c' at hmem
-          simp only [Function.update_of_ne hc'] at hmem
-          exact hnew u (mem_insert_of_mem hu) v hv c' hmem)
-      hcard1
-    refine ⟨F', ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro c' v hm; exact hmono c' v ((isMatched_addEdge_iff ..).mpr (Or.inl hm))
-    · intro u hu
-      rcases mem_insert.mp hu with hu | hu
-      · subst hu; exact hmono c u ((isMatched_addEdge_iff ..).mpr (Or.inr ⟨rfl, Or.inl rfl⟩))
-      · exact hUcov u hu
-    · intro c' v hc'
-      rw [hother c' v hc', isMatched_addEdge_iff]
-      simp [hc']
-    · intro v hv
-      rcases honly v hv with h1 | hU | hP
-      · rw [isMatched_addEdge_iff] at h1
-        rcases h1 with hF | ⟨_, rfl | rfl⟩
-        · exact Or.inl hF
-        · exact Or.inr (Or.inl haU)
-        · exact Or.inr (Or.inr hbP)
-      · exact Or.inr (Or.inl (mem_insert_of_mem hU))
-      · exact Or.inr (Or.inr hP)
-    · intro c' e he
-      rcases hedges c' e he with h1 | ⟨rfl, u, hu, v, hv, rfl⟩
-      · by_cases hc' : c' = c
-        · subst hc'
-          dsimp only [F1, addEdge] at h1
-          simp only [Function.update_self, mem_insert] at h1
-          rcases h1 with rfl | hF
-          · exact Or.inr ⟨rfl, a, haU, b, hbP, rfl⟩
-          · exact Or.inl hF
-        · dsimp only [F1, addEdge] at h1
-          simp only [Function.update_of_ne hc'] at h1
-          exact Or.inl h1
-      · exact Or.inr ⟨rfl, u, mem_insert_of_mem hu, v, hv, rfl⟩
-    · rw [card_insert_of_notMem ha]
-      rw [hPfilt, card_erase_of_mem hb] at hrem
-      omega
+      grind
+    have hr := card_erase_of_mem hb
+    rw [← hPfilt] at hr
+    obtain ⟨F', h1, h2, h3, h4, h5, h6⟩ := ih F1 (disjoint_left.2 (by grind)) (by grind) (by grind) (by grind)
+      (fun u hu v hv c' h => by
+        have : u ∈ ({u, v} : Finset _) := by simp
+        grind) (by omega)
+    refine ⟨F', by grind, by grind, by grind, by grind, fun c' e he => ?_, by omega⟩
+    have := h5 c' e he
+    grind
 
 /-- Match `U` into `P₁` first, then `P₂` in color `c`. If any vertex of `P₁` remains unmatched
 in color `c`, then `P₂` was completely untouched! -/
@@ -3802,8 +2982,8 @@ lemma matchIntoTwo {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m �
     · intro hm
       rcases h1only v hm with h | hU1 | hP1
       · exact h
-      · exact (Finset.disjoint_left.mp hUP2 (hU₁sub hU1) hv).elim
-      · exact (Finset.disjoint_left.mp hP12 hP1 hv).elim
+      · exact (disjoint_left.mp hUP2 (hU₁sub hU1) hv).elim
+      · exact (disjoint_left.mp hP12 hP1 hv).elim
     · exact h1mono c v
   have hP2_filt : P₂.filter (fun v => ¬ isMatched F₁ c v) = P₂.filter (fun v => ¬ isMatched F c v) := by
     ext v; simp only [mem_filter]
@@ -3819,15 +2999,15 @@ lemma matchIntoTwo {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m �
     (fun u hu hm => by
       rcases h1only u hm with hF | hU1 | hP1
       · exact hUF u (hU₂sub hu) hF
-      · exact Finset.disjoint_left.mp hU₁₂disj hU1 hu
-      · exact Finset.disjoint_left.mp hUP1 (hU₂sub hu) hP1)
+      · exact disjoint_left.mp hU₁₂disj hU1 hu
+      · exact disjoint_left.mp hUP1 (hU₂sub hu) hP1)
     (fun u hu v hv c' hmem => by
       rcases h1edges c' _ hmem with hF | ⟨_, u', hu', v', hv', heq⟩
       · exact hnew2 u (hU₂sub hu) v hv c' hF
       · rw [pair_ne_iff] at heq
         rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact Finset.disjoint_left.mp hU₁₂disj hu' hu
-        · exact Finset.disjoint_left.mp hUP1 (hU₂sub hu) hv')
+        · exact disjoint_left.mp hU₁₂disj hu' hu
+        · exact disjoint_left.mp hUP1 (hU₂sub hu) hv')
     hU2_card
   have hP1_same : ∀ v ∈ P₁, isMatched F₂ c v ↔ isMatched F₁ c v := by
     intro v hv
@@ -3835,8 +3015,8 @@ lemma matchIntoTwo {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m �
     · intro hm
       rcases h2only v hm with h | hU2 | hP2
       · exact h
-      · exact (Finset.disjoint_left.mp hUP1 (hU₂sub hU2) hv).elim
-      · exact (Finset.disjoint_left.mp hP12 hv hP2).elim
+      · exact (disjoint_left.mp hUP1 (hU₂sub hU2) hv).elim
+      · exact (disjoint_left.mp hP12 hv hP2).elim
     · exact h2mono c v
   refine ⟨F₂, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c' v hm; exact h2mono c' v (h1mono c' v hm)
@@ -3893,7 +3073,7 @@ lemma matchIntoTwo {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m �
 /-- Helper: cardinality of `A \ (B ∪ C)` is at least `|A| - |A ∩ B| - |A ∩ C|`. -/
 lemma card_sdiff_union_ge {α : Type*} [DecidableEq α] (A B C : Finset α) :
     A.card ≤ (A \ (B ∪ C)).card + (A ∩ B).card + (A ∩ C).card := by
-  have h1 := Finset.card_sdiff_add_card_inter A (B ∪ C)
+  have h1 := card_sdiff_add_card_inter A (B ∪ C)
   have h2 : A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) := inter_union_distrib_left A B C
   have h3 := card_union_le (A ∩ B) (A ∩ C)
   rw [h2] at h1; omega
@@ -3901,13 +3081,131 @@ lemma card_sdiff_union_ge {α : Type*} [DecidableEq α] (A B C : Finset α) :
 /-- Helper: cardinality of `A \ (B ∪ C ∪ D)` is at least `|A| - |A ∩ B| - |A ∩ C| - |A ∩ D|`. -/
 lemma card_sdiff_union3_ge {α : Type*} [DecidableEq α] (A B C D : Finset α) :
     A.card ≤ (A \ (B ∪ C ∪ D)).card + (A ∩ B).card + (A ∩ C).card + (A ∩ D).card := by
-  have h1 := Finset.card_sdiff_add_card_inter A (B ∪ C ∪ D)
+  have h1 := card_sdiff_add_card_inter A (B ∪ C ∪ D)
   have h2 : A ∩ (B ∪ C ∪ D) = (A ∩ B) ∪ (A ∩ C) ∪ (A ∩ D) := by
     rw [inter_union_distrib_left, inter_union_distrib_left]
   have h3 := card_union_le ((A ∩ B) ∪ (A ∩ C)) (A ∩ D)
   have h4 := card_union_le (A ∩ B) (A ∩ C)
   rw [h2] at h1; omega
 
+-- All three disjoint-pair cases use the same sets and cardinality bounds.
+private lemma regions {n : ℕ} (B : Fin 4 → Finset (Fin n))
+    (hB3 : ∀ i, 3 ≤ (B i).card)
+    (hBlin : ∀ i j, i ≠ j → (B i ∩ B j).card ≤ 1)
+    (h01 : Disjoint (B 0) (B 1)) :
+  let H_large : Finset (Finset (Fin n)) := (univ : Finset (Fin 4)).image B
+  let S : Fin 3 → Finset (Fin n) := ![B 0 ∪ B 1, B 2, B 3]
+  let Z : Finset (Fin n) := univ \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)
+  let A : Fin 4 → Finset (Fin n) :=
+    ![B 0 \ (B 2 ∪ B 3), B 1 \ (B 2 ∪ B 3), B 2 \ (B 0 ∪ B 1 ∪ B 3), B 3 \ (B 0 ∪ B 1 ∪ B 2)]
+  let X : Fin 4 → Finset (Fin n) := fun i => if (B i).card = 3 then A i else ∅
+  (∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i) ∧
+  (∀ v ∈ Z, ∀ c : Fin 3, v ∉ S c) ∧
+  (∀ z ∈ Z, ∀ y : Fin n, ∀ E ∈ H_large, ¬ (z ∈ E ∧ y ∈ E)) ∧
+  (∀ i : Fin 4, ∀ v ∈ A i, v ∈ B i ∧ ∀ j : Fin 4, j ≠ i → v ∉ B j) ∧
+  (∀ i : Fin 4, X i ⊆ A i) ∧
+  (∀ i : Fin 4, ∀ v ∈ A i, v ∉ Z) ∧
+  (∀ i j : Fin 4, i ≠ j → Disjoint (A i) (A j)) ∧
+  (∀ i : Fin 4, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E)) ∧
+  (2 ≤ (B 0 \ B 2).card) ∧
+  (2 ≤ (B 1 \ B 2).card) ∧
+  (2 ≤ (B 0 \ B 3).card) ∧
+  (2 ≤ (B 1 \ B 3).card) ∧
+  (2 ≤ (B 2 \ B 3).card) ∧
+  (2 ≤ (B 3 \ B 2).card) ∧
+  (1 ≤ (B 2 \ (B 0 ∪ B 1)).card) ∧
+  (1 ≤ (B 3 \ (B 1 ∪ B 2)).card) ∧
+  (1 ≤ (B 2 \ (B 0 ∪ B 3)).card) ∧
+  (1 ≤ (A 0).card) ∧
+  (1 ≤ (A 1).card) := by
+  intro H_large S Z A X
+  have hZB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
+    intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
+    fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
+  have hZS : ∀ v ∈ Z, ∀ c : Fin 3, v ∉ S c := by
+    intro v hv c; fin_cases c
+    · simp only [S, Matrix.cons_val_zero, Fin.zero_eta, mem_union, not_or]
+      exact ⟨hZB v hv 0, hZB v hv 1⟩
+    · simpa [S] using hZB v hv 2
+    · simpa [S] using hZB v hv 3
+  have hfreeZ : ∀ z ∈ Z, ∀ y : Fin n, ∀ E ∈ H_large, ¬ (z ∈ E ∧ y ∈ E) := by
+    intro z hz y E hE ⟨hzE, _⟩
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hE
+    exact hZB z hz i hzE
+  have hAiB : ∀ i : Fin 4, ∀ v ∈ A i, v ∈ B i ∧ ∀ j : Fin 4, j ≠ i → v ∉ B j := by
+    intro i v hv
+    fin_cases i
+    · obtain ⟨h0, h23⟩ := mem_sdiff.mp hv
+      simp only [mem_union, not_or] at h23
+      refine ⟨h0, fun j hj => ?_⟩
+      fin_cases j
+      · exact (hj rfl).elim
+      · exact disjoint_left.mp h01 h0
+      · exact h23.1
+      · exact h23.2
+    · obtain ⟨h1, h23⟩ := mem_sdiff.mp hv
+      simp only [mem_union, not_or] at h23
+      refine ⟨h1, fun j hj => ?_⟩
+      fin_cases j
+      · exact disjoint_right.mp h01 h1
+      · exact (hj rfl).elim
+      · exact h23.1
+      · exact h23.2
+    · obtain ⟨h2, h013⟩ := mem_sdiff.mp hv
+      simp only [mem_union, not_or] at h013
+      refine ⟨h2, fun j hj => ?_⟩
+      fin_cases j
+      · exact h013.1.1
+      · exact h013.1.2
+      · exact (hj rfl).elim
+      · exact h013.2
+    · obtain ⟨h3, h012⟩ := mem_sdiff.mp hv
+      simp only [mem_union, not_or] at h012
+      refine ⟨h3, fun j hj => ?_⟩
+      fin_cases j
+      · exact h012.1.1
+      · exact h012.1.2
+      · exact h012.2
+      · exact (hj rfl).elim
+  have hXA : ∀ i : Fin 4, X i ⊆ A i := fun i => by
+    dsimp only [ X]; split_ifs; exact Subset.rfl; exact empty_subset _
+  have hAZ : ∀ i : Fin 4, ∀ v ∈ A i, v ∉ Z := fun i v hv hZ => hZB v hZ i (hAiB i v hv).1
+  have hdA : ∀ i j : Fin 4, i ≠ j → Disjoint (A i) (A j) := by
+    intro i j hij; rw [disjoint_left]; intro v hvi hvj
+    exact (hAiB i v hvi).2 j hij.symm (hAiB j v hvj).1
+  have hfreeA : ∀ i : Fin 4, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E) := by
+    intro i u hu v hv E hE ⟨huE, hvE⟩
+    obtain ⟨k, _, rfl⟩ := mem_image.mp hE
+    by_cases hki : k = i
+    · subst hki; exact hv hvE
+    · exact (hAiB i u hu).2 k hki huE
+  -- Key cardinality lower bounds
+  have hB0_m2 : 2 ≤ (B 0 \ B 2).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 2 (by decide))
+  have hB1_m2 : 2 ≤ (B 1 \ B 2).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 2 (by decide))
+  have hB0_m3 : 2 ≤ (B 0 \ B 3).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 3 (by decide))
+  have hB1_m3 : 2 ≤ (B 1 \ B 3).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 3 (by decide))
+  have hB2_m3 : 2 ≤ (B 2 \ B 3).card := card_sdiff_pair_ge (hB3 2) (hBlin 2 3 (by decide))
+  have hB3_m2 : 2 ≤ (B 3 \ B 2).card := card_sdiff_pair_ge (hB3 3) (hBlin 3 2 (by decide))
+  have hB2_m01 : 1 ≤ (B 2 \ (B 0 ∪ B 1)).card := by
+    have h := card_sdiff_union_ge (B 2) (B 0) (B 1)
+    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 1 (by decide); omega
+  have hB3_m12 : 1 ≤ (B 3 \ (B 1 ∪ B 2)).card := by
+    have h := card_sdiff_union_ge (B 3) (B 1) (B 2)
+    have := hB3 3; have := hBlin 3 1 (by decide); have := hBlin 3 2 (by decide); omega
+  have hB2_m03 : 1 ≤ (B 2 \ (B 0 ∪ B 3)).card := by
+    have h := card_sdiff_union_ge (B 2) (B 0) (B 3)
+    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 3 (by decide); omega
+  have hA0_pos : 1 ≤ (A 0).card := by
+    have h := card_sdiff_union_ge (B 0) (B 2) (B 3)
+    have := hB3 0; have := hBlin 0 2 (by decide); have := hBlin 0 3 (by decide)
+    dsimp only [A]; simp only [Matrix.cons_val_zero]; omega
+  have hA1_pos : 1 ≤ (A 1).card := by
+    have h := card_sdiff_union_ge (B 1) (B 2) (B 3)
+    have := hB3 1; have := hBlin 1 2 (by decide); have := hBlin 1 3 (by decide)
+    dsimp only [A]; simp only [Matrix.cons_val_one, Matrix.cons_val_zero]; omega
+  exact ⟨hZB, hZS, hfreeZ, hAiB, hXA, hAZ, hdA, hfreeA, hB0_m2, hB1_m2, hB0_m3, hB1_m3, hB2_m3, hB3_m2, hB2_m01, hB3_m12, hB2_m03, hA0_pos, hA1_pos⟩
+
+set_option maxHeartbeats 400000 in
 /-- **Disjoint-Pair Theorem (`m = 3`)**: When `B 0` and `B 1` are disjoint, assigning color `0`
 to both `B 0` and `B 1` (`S = ![B 0 ∪ B 1, B 2, B 3]`) admits a `MatchFamily` covering all vertex
 demands `∀ v, 3 ≤ ∑_{B ∋ v} (|B| - 1) + cov F v`. -/
@@ -3935,90 +3233,7 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   let A : Fin 4 → Finset (Fin n) :=
     ![B 0 \ (B 2 ∪ B 3), B 1 \ (B 2 ∪ B 3), B 2 \ (B 0 ∪ B 1 ∪ B 3), B 3 \ (B 0 ∪ B 1 ∪ B 2)]
   let X : Fin 4 → Finset (Fin n) := fun i => if (B i).card = 3 then A i else ∅
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
-    intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
-    fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
-  have hZ_notS : ∀ v ∈ Z, ∀ c : Fin 3, v ∉ S c := by
-    intro v hv c; fin_cases c
-    · simp only [S, Matrix.cons_val_zero, Fin.zero_eta, mem_union, not_or]
-      exact ⟨hZ_notB v hv 0, hZ_notB v hv 1⟩
-    · simpa [S] using hZ_notB v hv 2
-    · simpa [S] using hZ_notB v hv 3
-  have hnot_in_H_Z : ∀ z ∈ Z, ∀ y : Fin n, ∀ E ∈ H_large, ¬ (z ∈ E ∧ y ∈ E) := by
-    intro z hz y E hE ⟨hzE, _⟩
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hE
-    exact hZ_notB z hz i hzE
-  have hA_only : ∀ i : Fin 4, ∀ v ∈ A i, v ∈ B i ∧ ∀ j : Fin 4, j ≠ i → v ∉ B j := by
-    intro i v hv
-    fin_cases i
-    · obtain ⟨h0, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h0, fun j hj => ?_⟩
-      fin_cases j
-      · exact (hj rfl).elim
-      · exact Finset.disjoint_left.mp h01 h0
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h1, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h1, fun j hj => ?_⟩
-      fin_cases j
-      · exact Finset.disjoint_right.mp h01 h1
-      · exact (hj rfl).elim
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h2, h013⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h013
-      refine ⟨h2, fun j hj => ?_⟩
-      fin_cases j
-      · exact h013.1.1
-      · exact h013.1.2
-      · exact (hj rfl).elim
-      · exact h013.2
-    · obtain ⟨h3, h012⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h012
-      refine ⟨h3, fun j hj => ?_⟩
-      fin_cases j
-      · exact h012.1.1
-      · exact h012.1.2
-      · exact h012.2
-      · exact (hj rfl).elim
-  have hX_sub_A : ∀ i : Fin 4, X i ⊆ A i := fun i => by
-    dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
-  have hA_notZ : ∀ i : Fin 4, ∀ v ∈ A i, v ∉ Z := fun i v hv hZ => hZ_notB v hZ i (hA_only i v hv).1
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → Disjoint (A i) (A j) := by
-    intro i j hij; rw [disjoint_left]; intro v hvi hvj
-    exact (hA_only i v hvi).2 j hij.symm (hA_only j v hvj).1
-  have hnot_in_H_A_nonBi : ∀ i : Fin 4, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E) := by
-    intro i u hu v hv E hE ⟨huE, hvE⟩
-    obtain ⟨k, _, rfl⟩ := mem_image.mp hE
-    by_cases hki : k = i
-    · subst hki; exact hv hvE
-    · exact (hA_only i u hu).2 k hki huE
-  -- Key cardinality lower bounds
-  have hB0_m2 : 2 ≤ (B 0 \ B 2).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 2 (by decide))
-  have hB1_m2 : 2 ≤ (B 1 \ B 2).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 2 (by decide))
-  have hB0_m3 : 2 ≤ (B 0 \ B 3).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 3 (by decide))
-  have hB1_m3 : 2 ≤ (B 1 \ B 3).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 3 (by decide))
-  have hB2_m3 : 2 ≤ (B 2 \ B 3).card := card_sdiff_pair_ge (hB3 2) (hBlin 2 3 (by decide))
-  have hB3_m2 : 2 ≤ (B 3 \ B 2).card := card_sdiff_pair_ge (hB3 3) (hBlin 3 2 (by decide))
-  have hB2_m01 : 1 ≤ (B 2 \ (B 0 ∪ B 1)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 1)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 1 (by decide); omega
-  have hB3_m12 : 1 ≤ (B 3 \ (B 1 ∪ B 2)).card := by
-    have h := card_sdiff_union_ge (B 3) (B 1) (B 2)
-    have := hB3 3; have := hBlin 3 1 (by decide); have := hBlin 3 2 (by decide); omega
-  have hB2_m03 : 1 ≤ (B 2 \ (B 0 ∪ B 3)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 3)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 3 (by decide); omega
-  have hA0_pos : 1 ≤ (A 0).card := by
-    have h := card_sdiff_union_ge (B 0) (B 2) (B 3)
-    have := hB3 0; have := hBlin 0 2 (by decide); have := hBlin 0 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_zero]; omega
-  have hA1_pos : 1 ≤ (A 1).card := by
-    have h := card_sdiff_union_ge (B 1) (B 2) (B 3)
-    have := hB3 1; have := hBlin 1 2 (by decide); have := hBlin 1 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_one, Matrix.cons_val_zero]; omega
+  obtain ⟨hZB, hZS, hfreeZ, hAiB, hXA, hAZ, hdA, hfreeA, hB0_m2, hB1_m2, hB0_m3, hB1_m3, hB2_m3, hB3_m2, hB2_m01, hB3_m12, hB2_m03, hA0_pos, hA1_pos⟩ := regions B hB3 hBlin h01
 
   obtain ⟨z0, z1, hz01, hZeq⟩ := card_eq_two.mp hz2
   have hz0Z : z0 ∈ Z := by dsimp only [Z]; rw [hZeq]; simp
@@ -4041,7 +3256,7 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       · obtain ⟨a1, ha1eq⟩ := card_eq_one.mp hc1
         have ha1 : a1 ∈ X 3 := ha1eq ▸ by simp
         obtain ⟨b1, hb1⟩ := card_pos.mp (by omega : 0 < (B 0 \ B 2).card)
-        have hab : a1 ≠ b1 := fun h => (hA_only 3 a1 (hX_sub_A 3 ha1)).2 0 (by decide) (h ▸ (mem_sdiff.mp hb1).1)
+        have hab : a1 ≠ b1 := fun h => (hAiB 3 a1 (hXA 3 ha1)).2 0 (by decide) (h ▸ (mem_sdiff.mp hb1).1)
         refine ⟨a1, b1, hab, mem_union_left _ ha1, mem_union_right _ hb1, ?_, fun h => by omega⟩
         intro _ x hx; rw [ha1eq, mem_singleton] at hx; exact Or.inl hx
       · have hc0 : X 3 = ∅ := card_eq_zero.mp (by omega)
@@ -4067,7 +3282,7 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       · obtain ⟨a2, ha2eq⟩ := card_eq_one.mp hc1
         have ha2 : a2 ∈ X 2 := ha2eq ▸ by simp
         obtain ⟨b2, hb2⟩ := card_pos.mp (by omega : 0 < (B 1 \ B 3).card)
-        have hab : a2 ≠ b2 := fun h => (hA_only 2 a2 (hX_sub_A 2 ha2)).2 1 (by decide) (h ▸ (mem_sdiff.mp hb2).1)
+        have hab : a2 ≠ b2 := fun h => (hAiB 2 a2 (hXA 2 ha2)).2 1 (by decide) (h ▸ (mem_sdiff.mp hb2).1)
         refine ⟨a2, b2, hab, mem_union_left _ ha2, mem_union_right _ hb2, ?_, fun h => by omega⟩
         intro _ x hx; rw [ha2eq, mem_singleton] at hx; exact Or.inl hx
       · have hc0 : X 2 = ∅ := card_eq_zero.mp (by omega)
@@ -4078,21 +3293,21 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   have hpool1_props : ∀ v ∈ X 3 ∪ (B 0 \ B 2), v ∉ Z ∧ v ∉ B 2 ∧ v ∉ B 1 := by
     intro v hv
     rcases mem_union.mp hv with hv | hv
-    · exact ⟨hA_notZ 3 v (hX_sub_A 3 hv), (hA_only 3 v (hX_sub_A 3 hv)).2 2 (by decide),
-        (hA_only 3 v (hX_sub_A 3 hv)).2 1 (by decide)⟩
+    · exact ⟨hAZ 3 v (hXA 3 hv), (hAiB 3 v (hXA 3 hv)).2 2 (by decide),
+        (hAiB 3 v (hXA 3 hv)).2 1 (by decide)⟩
     · obtain ⟨hv0, hv2⟩ := mem_sdiff.mp hv
-      exact ⟨fun hZ => hZ_notB v hZ 0 hv0, hv2, Finset.disjoint_left.mp h01 hv0⟩
+      exact ⟨fun hZ => hZB v hZ 0 hv0, hv2, disjoint_left.mp h01 hv0⟩
   have hpool2_props : ∀ v ∈ X 2 ∪ (B 1 \ B 3), v ∉ Z ∧ v ∉ B 3 ∧ v ∉ B 0 := by
     intro v hv
     rcases mem_union.mp hv with hv | hv
-    · exact ⟨hA_notZ 2 v (hX_sub_A 2 hv), (hA_only 2 v (hX_sub_A 2 hv)).2 3 (by decide),
-        (hA_only 2 v (hX_sub_A 2 hv)).2 0 (by decide)⟩
+    · exact ⟨hAZ 2 v (hXA 2 hv), (hAiB 2 v (hXA 2 hv)).2 3 (by decide),
+        (hAiB 2 v (hXA 2 hv)).2 0 (by decide)⟩
     · obtain ⟨hv1, hv3⟩ := mem_sdiff.mp hv
-      exact ⟨fun hZ => hZ_notB v hZ 1 hv1, hv3, Finset.disjoint_right.mp h01 hv1⟩
+      exact ⟨fun hZ => hZB v hZ 1 hv1, hv3, disjoint_right.mp h01 hv1⟩
   have hpool12_disj : ∀ u ∈ X 3 ∪ (B 0 \ B 2), ∀ v ∈ X 2 ∪ (B 1 \ B 3), u ≠ v := by
     intro u hu v hv heq; subst heq
     rcases mem_union.mp hv with hv | hv
-    · exact (hpool1_props u hu).2.1 (hA_only 2 u (hX_sub_A 2 hv)).1
+    · exact (hpool1_props u hu).2.1 (hAiB 2 u (hXA 2 hv)).1
     · exact (hpool1_props u hu).2.2 (mem_sdiff.mp hv).1
   let L : Fin 3 → List (Fin n × Fin n) := ![ [(z0, z1)], [(z0, a1), (z1, b1)], [(z0, a2), (z1, b2)] ]
   let F1 := mfOfPairs H_large S L
@@ -4103,13 +3318,13 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         · exact ne_of_mem_notMem Z hz0Z (hpool2_props a2 ha2_mem).1
         · exact ne_of_mem_notMem Z hz1Z (hpool2_props b2 hb2_mem).1)
     (by intro c p hp E hE; fin_cases c <;> simp [L] at hp <;> rcases hp with rfl | rfl <;>
-        first | exact hnot_in_H_Z z0 hz0Z _ E hE | exact hnot_in_H_Z z1 hz1Z _ E hE)
+        first | exact hfreeZ z0 hz0Z _ E hE | exact hfreeZ z1 hz1Z _ E hE)
     (by intro c p hp; fin_cases c <;> simp [L] at hp <;> rcases hp with rfl | rfl
-        · exact ⟨hZ_notS z0 hz0Z 0, hZ_notS z1 hz1Z 0⟩
-        · exact ⟨hZ_notS z0 hz0Z 1, (hpool1_props a1 ha1_mem).2.1⟩
-        · exact ⟨hZ_notS z1 hz1Z 1, (hpool1_props b1 hb1_mem).2.1⟩
-        · exact ⟨hZ_notS z0 hz0Z 2, (hpool2_props a2 ha2_mem).2.1⟩
-        · exact ⟨hZ_notS z1 hz1Z 2, (hpool2_props b2 hb2_mem).2.1⟩)
+        · exact ⟨hZS z0 hz0Z 0, hZS z1 hz1Z 0⟩
+        · exact ⟨hZS z0 hz0Z 1, (hpool1_props a1 ha1_mem).2.1⟩
+        · exact ⟨hZS z1 hz1Z 1, (hpool1_props b1 hb1_mem).2.1⟩
+        · exact ⟨hZS z0 hz0Z 2, (hpool2_props a2 ha2_mem).2.1⟩
+        · exact ⟨hZS z1 hz1Z 2, (hpool2_props b2 hb2_mem).2.1⟩)
     (by intro c p hp q hq hne; fin_cases c <;> simp [L] at hp hq <;>
         rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact (hne rfl).elim | (
           apply pair_disj_of_ne <;> first
@@ -4132,58 +3347,58 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
                exact hpool12_disj _ (by assumption) _ (by assumption) heq.2.symm)))
   refine ⟨F1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro v hv c; rw [hZeq] at hv; simp only [mem_insert, mem_singleton] at hv
-    rw [isMatched_mfOfPairs]; rcases hv with rfl | rfl <;> fin_cases c <;>
+    rw [matched_pairs]; rcases hv with rfl | rfl <;> fin_cases c <;>
       simp [L]
   · intro c e he; dsimp only [F1, mfOfPairs] at he; obtain ⟨p, hp, rfl⟩ := mem_image.mp he
     have hp' := List.mem_toFinset.mp hp
     fin_cases c <;> simp [L] at hp' <;> rcases hp' with rfl | rfl <;>
       first | exact ⟨z0, mem_insert_self _ _, hz0Z⟩ | exact ⟨z1, mem_insert_self _ _, hz1Z⟩
-  · intro v hv hm; rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+  · intro v hv hm; rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
     simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
-    · exact hZ_notB v hz0Z 1 hv
+    · exact hZB v hz0Z 1 hv
     · exact (hpool1_props v ha1_mem).2.2 hv
-    · exact hZ_notB v hz1Z 1 hv
+    · exact hZB v hz1Z 1 hv
     · exact (hpool1_props v hb1_mem).2.2 hv
-  · intro v hv hm; rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+  · intro v hv hm; rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
     simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
-    · exact hZ_notB v hz0Z 0 hv
+    · exact hZB v hz0Z 0 hv
     · exact (hpool2_props v ha2_mem).2.2 hv
-    · exact hZ_notB v hz1Z 0 hv
+    · exact hZB v hz1Z 0 hv
     · exact (hpool2_props v hb2_mem).2.2 hv
   · rintro ⟨x, hx, hcov0⟩ v hv0 hm
     have h3le : 3 ≤ (X 3).card := by
       by_contra hlt
       have hor := h1_cov (by omega) x hx
       have h1 : isMatched F1 1 x := by
-        rw [isMatched_mfOfPairs]
+        rw [matched_pairs]
         rcases hor with rfl | rfl <;> simp [L]
       have := cov_ge_of_isMatched_one 1 h1; omega
     obtain ⟨ha1X, hb1X⟩ := h1_big h3le
-    rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+    rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
     simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
-    · exact hZ_notB v hz0Z 0 hv0
-    · exact (hA_only 3 v (hX_sub_A 3 ha1X)).2 0 (by decide) hv0
-    · exact hZ_notB v hz1Z 0 hv0
-    · exact (hA_only 3 v (hX_sub_A 3 hb1X)).2 0 (by decide) hv0
+    · exact hZB v hz0Z 0 hv0
+    · exact (hAiB 3 v (hXA 3 ha1X)).2 0 (by decide) hv0
+    · exact hZB v hz1Z 0 hv0
+    · exact (hAiB 3 v (hXA 3 hb1X)).2 0 (by decide) hv0
   · rintro ⟨x, hx, hcov0⟩ v hv1 hm
     have h3le : 3 ≤ (X 2).card := by
       by_contra hlt
       have hor := h2_cov (by omega) x hx
       have h2 : isMatched F1 2 x := by
-        rw [isMatched_mfOfPairs]
+        rw [matched_pairs]
         rcases hor with rfl | rfl <;> simp [L]
       have := cov_ge_of_isMatched_one 2 h2; omega
     obtain ⟨ha2X, hb2X⟩ := h2_big h3le
-    rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+    rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
     simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
-    · exact hZ_notB v hz0Z 1 hv1
-    · exact (hA_only 2 v (hX_sub_A 2 ha2X)).2 1 (by decide) hv1
-    · exact hZ_notB v hz1Z 1 hv1
-    · exact (hA_only 2 v (hX_sub_A 2 hb2X)).2 1 (by decide) hv1
+    · exact hZB v hz0Z 1 hv1
+    · exact (hAiB 2 v (hXA 2 ha2X)).2 1 (by decide) hv1
+    · exact hZB v hz1Z 1 hv1
+    · exact (hAiB 2 v (hXA 2 hb2X)).2 1 (by decide) hv1
   · have hsub : (univ \ Z).filter (fun v => isMatched F1 1 v) ⊆ {a1, b1} := by
       intro v hv; obtain ⟨hvZ, hm⟩ := mem_filter.mp hv
       have hvnotZ : v ∉ Z := (mem_sdiff.mp hvZ).2
-      rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+      rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
       simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
       · exact (hvnotZ hz0Z).elim
       · exact mem_insert_self _ _
@@ -4194,7 +3409,7 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   · have hsub : (univ \ Z).filter (fun v => isMatched F1 2 v) ⊆ {a2, b2} := by
       intro v hv; obtain ⟨hvZ, hm⟩ := mem_filter.mp hv
       have hvnotZ : v ∉ Z := (mem_sdiff.mp hvZ).2
-      rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+      rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
       simp [L] at hp; rcases hp with rfl | rfl <;> rcases hv' with rfl | rfl
       · exact (hvnotZ hz0Z).elim
       · exact mem_insert_self _ _
@@ -4206,27 +3421,27 @@ private lemma disjoint_m3_step1_z2 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     have hB2eq : (B 2).card = 3 := by split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
     have hX2le : (X 2).card ≤ 2 := by
       obtain ⟨q, hq⟩ := h12
-      have hsub : X 2 ⊆ B 2 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hA_only 2 v (hX_sub_A 2 hv)).1,
-        fun h => (hA_only 2 v (hX_sub_A 2 hv)).2 1 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
+      have hsub : X 2 ⊆ B 2 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hAiB 2 v (hXA 2 hv)).1,
+        fun h => (hAiB 2 v (hXA 2 hv)).2 1 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
       have hc : (B 2 \ {q}).card = 2 := by rw [card_sdiff_of_subset (singleton_subset_iff.mpr (mem_inter.mp hq).2), card_singleton, hB2eq]
       calc (X 2).card ≤ (B 2 \ {q}).card := card_le_card hsub
         _ = 2 := hc
     have hor := h2_cov hX2le x hx
     apply cov_ge_of_isMatched_one 2
-    rw [isMatched_mfOfPairs]
+    rw [matched_pairs]
     rcases hor with rfl | rfl <;> simp [L]
   · intro _ h03 x hx
     have hB3eq : (B 3).card = 3 := by split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
     have hX3le : (X 3).card ≤ 2 := by
       obtain ⟨q, hq⟩ := h03
-      have hsub : X 3 ⊆ B 3 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hA_only 3 v (hX_sub_A 3 hv)).1,
-        fun h => (hA_only 3 v (hX_sub_A 3 hv)).2 0 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
+      have hsub : X 3 ⊆ B 3 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hAiB 3 v (hXA 3 hv)).1,
+        fun h => (hAiB 3 v (hXA 3 hv)).2 0 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
       have hc : (B 3 \ {q}).card = 2 := by rw [card_sdiff_of_subset (singleton_subset_iff.mpr (mem_inter.mp hq).2), card_singleton, hB3eq]
       calc (X 3).card ≤ (B 3 \ {q}).card := card_le_card hsub
         _ = 2 := hc
     have hor := h1_cov hX3le x hx
     apply cov_ge_of_isMatched_one 1
-    rw [isMatched_mfOfPairs]
+    rw [matched_pairs]
     rcases hor with rfl | rfl <;> simp [L]
 
 private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
@@ -4252,90 +3467,7 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   let A : Fin 4 → Finset (Fin n) :=
     ![B 0 \ (B 2 ∪ B 3), B 1 \ (B 2 ∪ B 3), B 2 \ (B 0 ∪ B 1 ∪ B 3), B 3 \ (B 0 ∪ B 1 ∪ B 2)]
   let X : Fin 4 → Finset (Fin n) := fun i => if (B i).card = 3 then A i else ∅
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
-    intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
-    fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
-  have hZ_notS : ∀ v ∈ Z, ∀ c : Fin 3, v ∉ S c := by
-    intro v hv c; fin_cases c
-    · simp only [S, Matrix.cons_val_zero, Fin.zero_eta, mem_union, not_or]
-      exact ⟨hZ_notB v hv 0, hZ_notB v hv 1⟩
-    · simpa [S] using hZ_notB v hv 2
-    · simpa [S] using hZ_notB v hv 3
-  have hnot_in_H_Z : ∀ z ∈ Z, ∀ y : Fin n, ∀ E ∈ H_large, ¬ (z ∈ E ∧ y ∈ E) := by
-    intro z hz y E hE ⟨hzE, _⟩
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hE
-    exact hZ_notB z hz i hzE
-  have hA_only : ∀ i : Fin 4, ∀ v ∈ A i, v ∈ B i ∧ ∀ j : Fin 4, j ≠ i → v ∉ B j := by
-    intro i v hv
-    fin_cases i
-    · obtain ⟨h0, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h0, fun j hj => ?_⟩
-      fin_cases j
-      · exact (hj rfl).elim
-      · exact Finset.disjoint_left.mp h01 h0
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h1, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h1, fun j hj => ?_⟩
-      fin_cases j
-      · exact Finset.disjoint_right.mp h01 h1
-      · exact (hj rfl).elim
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h2, h013⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h013
-      refine ⟨h2, fun j hj => ?_⟩
-      fin_cases j
-      · exact h013.1.1
-      · exact h013.1.2
-      · exact (hj rfl).elim
-      · exact h013.2
-    · obtain ⟨h3, h012⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h012
-      refine ⟨h3, fun j hj => ?_⟩
-      fin_cases j
-      · exact h012.1.1
-      · exact h012.1.2
-      · exact h012.2
-      · exact (hj rfl).elim
-  have hX_sub_A : ∀ i : Fin 4, X i ⊆ A i := fun i => by
-    dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
-  have hA_notZ : ∀ i : Fin 4, ∀ v ∈ A i, v ∉ Z := fun i v hv hZ => hZ_notB v hZ i (hA_only i v hv).1
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → Disjoint (A i) (A j) := by
-    intro i j hij; rw [disjoint_left]; intro v hvi hvj
-    exact (hA_only i v hvi).2 j hij.symm (hA_only j v hvj).1
-  have hnot_in_H_A_nonBi : ∀ i : Fin 4, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E) := by
-    intro i u hu v hv E hE ⟨huE, hvE⟩
-    obtain ⟨k, _, rfl⟩ := mem_image.mp hE
-    by_cases hki : k = i
-    · subst hki; exact hv hvE
-    · exact (hA_only i u hu).2 k hki huE
-  -- Key cardinality lower bounds
-  have hB0_m2 : 2 ≤ (B 0 \ B 2).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 2 (by decide))
-  have hB1_m2 : 2 ≤ (B 1 \ B 2).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 2 (by decide))
-  have hB0_m3 : 2 ≤ (B 0 \ B 3).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 3 (by decide))
-  have hB1_m3 : 2 ≤ (B 1 \ B 3).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 3 (by decide))
-  have hB2_m3 : 2 ≤ (B 2 \ B 3).card := card_sdiff_pair_ge (hB3 2) (hBlin 2 3 (by decide))
-  have hB3_m2 : 2 ≤ (B 3 \ B 2).card := card_sdiff_pair_ge (hB3 3) (hBlin 3 2 (by decide))
-  have hB2_m01 : 1 ≤ (B 2 \ (B 0 ∪ B 1)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 1)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 1 (by decide); omega
-  have hB3_m12 : 1 ≤ (B 3 \ (B 1 ∪ B 2)).card := by
-    have h := card_sdiff_union_ge (B 3) (B 1) (B 2)
-    have := hB3 3; have := hBlin 3 1 (by decide); have := hBlin 3 2 (by decide); omega
-  have hB2_m03 : 1 ≤ (B 2 \ (B 0 ∪ B 3)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 3)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 3 (by decide); omega
-  have hA0_pos : 1 ≤ (A 0).card := by
-    have h := card_sdiff_union_ge (B 0) (B 2) (B 3)
-    have := hB3 0; have := hBlin 0 2 (by decide); have := hBlin 0 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_zero]; omega
-  have hA1_pos : 1 ≤ (A 1).card := by
-    have h := card_sdiff_union_ge (B 1) (B 2) (B 3)
-    have := hB3 1; have := hBlin 1 2 (by decide); have := hBlin 1 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_one, Matrix.cons_val_zero]; omega
+  obtain ⟨hZB, hZS, hfreeZ, hAiB, hXA, hAZ, hdA, hfreeA, hB0_m2, hB1_m2, hB0_m3, hB1_m3, hB2_m3, hB3_m2, hB2_m01, hB3_m12, hB2_m03, hA0_pos, hA1_pos⟩ := regions B hB3 hBlin h01
 
   by_cases hz0 : Z.card = 0
   · refine ⟨emptyMF H_large S, ?_, by simp [emptyMF],
@@ -4356,17 +3488,17 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     by_cases h : (X 2 ∪ X 3).Nonempty
     · refine ⟨h.choose, ?_, fun _ => h.choose_spec⟩
       rcases mem_union.mp h.choose_spec with h2 | h3
-      · exact mem_sdiff.mpr ⟨mem_union_left _ (hA_only 2 _ (hX_sub_A 2 h2)).1,
-          by simp [(hA_only 2 _ (hX_sub_A 2 h2)).2 0 (by decide), (hA_only 2 _ (hX_sub_A 2 h2)).2 1 (by decide)]⟩
-      · exact mem_sdiff.mpr ⟨mem_union_right _ (hA_only 3 _ (hX_sub_A 3 h3)).1,
-          by simp [(hA_only 3 _ (hX_sub_A 3 h3)).2 0 (by decide), (hA_only 3 _ (hX_sub_A 3 h3)).2 1 (by decide)]⟩
+      · exact mem_sdiff.mpr ⟨mem_union_left _ (hAiB 2 _ (hXA 2 h2)).1,
+          by simp [(hAiB 2 _ (hXA 2 h2)).2 0 (by decide), (hAiB 2 _ (hXA 2 h2)).2 1 (by decide)]⟩
+      · exact mem_sdiff.mpr ⟨mem_union_right _ (hAiB 3 _ (hXA 3 h3)).1,
+          by simp [(hAiB 3 _ (hXA 3 h3)).2 0 (by decide), (hAiB 3 _ (hXA 3 h3)).2 1 (by decide)]⟩
     · obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < (B 2 \ (B 0 ∪ B 1)).card)
       exact ⟨v, mem_sdiff.mpr ⟨mem_union_left _ (mem_sdiff.mp hv).1, (mem_sdiff.mp hv).2⟩, fun hne => (h hne).elim⟩
   obtain ⟨w0, hw0_W0, hw0_X23⟩ := hex_w0
   have hw0_notZ : w0 ∉ Z := fun hZ => by
     rcases mem_union.mp (mem_sdiff.mp hw0_W0).1 with h2 | h3
-    · exact hZ_notB w0 hZ 2 h2
-    · exact hZ_notB w0 hZ 3 h3
+    · exact hZB w0 hZ 2 h2
+    · exact hZB w0 hZ 3 h3
   have hw0_notS0 : w0 ∉ S 0 := (mem_sdiff.mp hw0_W0).2
   have hex_w1 : ∃ w1 : Fin n, w1 ∉ Z ∧ w1 ∉ S 1 ∧ w1 ≠ w0 ∧ w1 ∉ B 1 ∧
       ((X 3 |>.erase w0).Nonempty → w1 ∈ (X 3).erase w0) := by
@@ -4374,13 +3506,13 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · have hm := h.choose_spec
       have hne := (mem_erase.mp hm).1
       have hX3 := (mem_erase.mp hm).2
-      exact ⟨h.choose, hA_notZ 3 _ (hX_sub_A 3 hX3), (hA_only 3 _ (hX_sub_A 3 hX3)).2 2 (by decide), hne,
-        (hA_only 3 _ (hX_sub_A 3 hX3)).2 1 (by decide), fun _ => hm⟩
+      exact ⟨h.choose, hAZ 3 _ (hXA 3 hX3), (hAiB 3 _ (hXA 3 hX3)).2 2 (by decide), hne,
+        (hAiB 3 _ (hXA 3 hX3)).2 1 (by decide), fun _ => hm⟩
     · obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < (B 0 \ B 2).card)
       obtain ⟨h0, h2⟩ := mem_sdiff.mp hv
-      exact ⟨v, fun hZ => hZ_notB _ hZ 0 h0, h2,
+      exact ⟨v, fun hZ => hZB _ hZ 0 h0, h2,
         fun heq => hw0_notS0 (heq ▸ mem_union_left _ h0),
-        Finset.disjoint_left.mp h01 h0, fun hne => (h hne).elim⟩
+        disjoint_left.mp h01 h0, fun hne => (h hne).elim⟩
   obtain ⟨w1, hw1_props⟩ := hex_w1
   have hex_w2 : ∃ w2 : Fin n, w2 ∉ Z ∧ w2 ∉ S 2 ∧ w2 ≠ w0 ∧ w2 ≠ w1 ∧ w2 ∉ B 0 ∧
       ((X 2 |>.erase w0).Nonempty → w2 ∈ (X 2).erase w0) := by
@@ -4388,15 +3520,15 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · have hm := h.choose_spec
       have hne := (mem_erase.mp hm).1
       have hX2 := (mem_erase.mp hm).2
-      refine ⟨h.choose, hA_notZ 2 _ (hX_sub_A 2 hX2), (hA_only 2 _ (hX_sub_A 2 hX2)).2 3 (by decide), hne,
-        fun heq => hw1_props.2.1 (heq ▸ (hA_only 2 _ (hX_sub_A 2 hX2)).1),
-        (hA_only 2 _ (hX_sub_A 2 hX2)).2 0 (by decide), fun _ => hm⟩
+      refine ⟨h.choose, hAZ 2 _ (hXA 2 hX2), (hAiB 2 _ (hXA 2 hX2)).2 3 (by decide), hne,
+        fun heq => hw1_props.2.1 (heq ▸ (hAiB 2 _ (hXA 2 hX2)).1),
+        (hAiB 2 _ (hXA 2 hX2)).2 0 (by decide), fun _ => hm⟩
     · obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < (B 1 \ B 3).card)
       obtain ⟨h1, h3⟩ := mem_sdiff.mp hv
-      exact ⟨v, fun hZ => hZ_notB _ hZ 1 h1, h3,
+      exact ⟨v, fun hZ => hZB _ hZ 1 h1, h3,
         fun heq => hw0_notS0 (heq ▸ mem_union_right _ h1),
         fun heq => hw1_props.2.2.2.1 (heq ▸ h1),
-        Finset.disjoint_right.mp h01 h1, fun hne => (h hne).elim⟩
+        disjoint_right.mp h01 h1, fun hne => (h hne).elim⟩
   obtain ⟨w2, hw2_props⟩ := hex_w2
   -- Helper lemma for odd-z Step-1 properties given F1 where non-Z matched in c is subset of {w c}
   let w : Fin 3 → Fin n := ![w0, w1, w2]
@@ -4419,25 +3551,25 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     intro F1 hZ' hhit hwm hout
     refine ⟨F1, hZ', hhit, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro v hv1 hm
-      have := hout 1 v (fun hZ => hZ_notB v hZ 1 hv1) hm
+      have := hout 1 v (fun hZ => hZB v hZ 1 hv1) hm
       rw [this] at hv1; exact hw1_props.2.2.2.1 hv1
     · intro v hv0 hm
-      have := hout 2 v (fun hZ => hZ_notB v hZ 0 hv0) hm
+      have := hout 2 v (fun hZ => hZB v hZ 0 hv0) hm
       rw [this] at hv0; exact hw2_props.2.2.2.2.1 hv0
     · rintro ⟨x, hx, hcov0⟩ v hv0 hm
       have hxne : x ≠ w0 := fun h => by
         have h0 := hwm 0; dsimp only [w, Matrix.cons_val_zero] at h0
         have := cov_ge_of_isMatched_one 0 (h.symm ▸ h0); omega
       have hw1X3 := hw1_props.2.2.2.2 ⟨x, mem_erase.mpr ⟨hxne, hx⟩⟩
-      have hv1 := hout 1 v (fun hZ => hZ_notB v hZ 0 hv0) hm
-      rw [hv1] at hv0; exact (hA_only 3 w1 (hX_sub_A 3 (mem_erase.mp hw1X3).2)).2 0 (by decide) hv0
+      have hv1 := hout 1 v (fun hZ => hZB v hZ 0 hv0) hm
+      rw [hv1] at hv0; exact (hAiB 3 w1 (hXA 3 (mem_erase.mp hw1X3).2)).2 0 (by decide) hv0
     · rintro ⟨x, hx, hcov0⟩ v hv1 hm
       have hxne : x ≠ w0 := fun h => by
         have h0 := hwm 0; dsimp only [w, Matrix.cons_val_zero] at h0
         have := cov_ge_of_isMatched_one 0 (h.symm ▸ h0); omega
       have hw2X2 := hw2_props.2.2.2.2.2 ⟨x, mem_erase.mpr ⟨hxne, hx⟩⟩
-      have hv2 := hout 2 v (fun hZ => hZ_notB v hZ 1 hv1) hm
-      rw [hv2] at hv1; exact (hA_only 2 w2 (hX_sub_A 2 (mem_erase.mp hw2X2).2)).2 1 (by decide) hv1
+      have hv2 := hout 2 v (fun hZ => hZB v hZ 1 hv1) hm
+      rw [hv2] at hv1; exact (hAiB 2 w2 (hXA 2 (mem_erase.mp hw2X2).2)).2 1 (by decide) hv1
     · have hsub : (univ \ Z).filter (fun v => isMatched F1 1 v) ⊆ {w1} := fun v hv =>
         mem_singleton.mpr (hout 1 v (mem_sdiff.mp (mem_filter.mp hv).1).2 (mem_filter.mp hv).2)
       calc ((univ \ Z).filter (fun v => isMatched F1 1 v)).card ≤ ({w1} : Finset (Fin n)).card := card_le_card hsub
@@ -4449,8 +3581,8 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · intro hall h12 x hx
       have hw0_notX3 : w0 ∉ X 3 := by
         intro h3
-        have hmem : w0 ∈ B 3 \ (B 1 ∪ B 2) := mem_sdiff.mpr ⟨(hA_only 3 w0 (hX_sub_A 3 h3)).1,
-          by simp [(hA_only 3 w0 (hX_sub_A 3 h3)).2 1 (by decide), (hA_only 3 w0 (hX_sub_A 3 h3)).2 2 (by decide)]⟩
+        have hmem : w0 ∈ B 3 \ (B 1 ∪ B 2) := mem_sdiff.mpr ⟨(hAiB 3 w0 (hXA 3 h3)).1,
+          by simp [(hAiB 3 w0 (hXA 3 h3)).2 1 (by decide), (hAiB 3 w0 (hXA 3 h3)).2 2 (by decide)]⟩
         exact hw1_props.2.2.1 (hout 1 w0 hw0_notZ (hall w0 hmem)).symm
       have hw0X2 : w0 ∈ X 2 := by
         rcases mem_union.mp (hw0_X23 ⟨x, mem_union_left _ hx⟩) with h2 | h3
@@ -4458,11 +3590,11 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         · exact (hw0_notX3 h3).elim
       by_cases hxw0 : x = w0
       · exact cov_ge_of_isMatched_one 0 (hxw0 ▸ hwm 0)
-      · have hB2eq : (B 2).card = 3 := by dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
+      · have hB2eq : (B 2).card = 3 := by dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
         obtain ⟨q, hq⟩ := h12
         have hX2le : (X 2).card ≤ 2 := by
-          have hsub : X 2 ⊆ B 2 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hA_only 2 v (hX_sub_A 2 hv)).1,
-            fun h => (hA_only 2 v (hX_sub_A 2 hv)).2 1 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
+          have hsub : X 2 ⊆ B 2 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hAiB 2 v (hXA 2 hv)).1,
+            fun h => (hAiB 2 v (hXA 2 hv)).2 1 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
           have hc : (B 2 \ {q}).card = 2 := by rw [card_sdiff_of_subset (singleton_subset_iff.mpr (mem_inter.mp hq).2), card_singleton, hB2eq]
           calc (X 2).card ≤ (B 2 \ {q}).card := card_le_card hsub
             _ = 2 := hc
@@ -4474,8 +3606,8 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · intro hall h03 x hx
       have hw0_notX2 : w0 ∉ X 2 := by
         intro h2
-        have hmem : w0 ∈ B 2 \ (B 0 ∪ B 3) := mem_sdiff.mpr ⟨(hA_only 2 w0 (hX_sub_A 2 h2)).1,
-          by simp [(hA_only 2 w0 (hX_sub_A 2 h2)).2 0 (by decide), (hA_only 2 w0 (hX_sub_A 2 h2)).2 3 (by decide)]⟩
+        have hmem : w0 ∈ B 2 \ (B 0 ∪ B 3) := mem_sdiff.mpr ⟨(hAiB 2 w0 (hXA 2 h2)).1,
+          by simp [(hAiB 2 w0 (hXA 2 h2)).2 0 (by decide), (hAiB 2 w0 (hXA 2 h2)).2 3 (by decide)]⟩
         exact hw2_props.2.2.1 (hout 2 w0 hw0_notZ (hall w0 hmem)).symm
       have hw0X3 : w0 ∈ X 3 := by
         rcases mem_union.mp (hw0_X23 ⟨x, mem_union_right _ hx⟩) with h2 | h3
@@ -4483,11 +3615,11 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         · exact h3
       by_cases hxw0 : x = w0
       · exact cov_ge_of_isMatched_one 0 (hxw0 ▸ hwm 0)
-      · have hB3eq : (B 3).card = 3 := by dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
+      · have hB3eq : (B 3).card = 3 := by dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
         obtain ⟨q, hq⟩ := h03
         have hX3le : (X 3).card ≤ 2 := by
-          have hsub : X 3 ⊆ B 3 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hA_only 3 v (hX_sub_A 3 hv)).1,
-            fun h => (hA_only 3 v (hX_sub_A 3 hv)).2 0 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
+          have hsub : X 3 ⊆ B 3 \ {q} := fun v hv => mem_sdiff.mpr ⟨(hAiB 3 v (hXA 3 hv)).1,
+            fun h => (hAiB 3 v (hXA 3 hv)).2 0 (by decide) (mem_singleton.mp h ▸ (mem_inter.mp hq).1)⟩
           have hc : (B 3 \ {q}).card = 2 := by rw [card_sdiff_of_subset (singleton_subset_iff.mpr (mem_inter.mp hq).2), card_singleton, hB3eq]
           calc (X 3).card ≤ (B 3 \ {q}).card := card_le_card hsub
             _ = 2 := hc
@@ -4505,11 +3637,11 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           · exact ne_of_mem_notMem Z hz0Z hw0_notZ
           · exact ne_of_mem_notMem Z hz0Z hw1_props.1
           · exact ne_of_mem_notMem Z hz0Z hw2_props.1)
-      (by intro c p hp E hE; fin_cases c <;> simp [L] at hp <;> subst hp <;> exact hnot_in_H_Z z0 hz0Z _ E hE)
+      (by intro c p hp E hE; fin_cases c <;> simp [L] at hp <;> subst hp <;> exact hfreeZ z0 hz0Z _ E hE)
       (by intro c p hp; fin_cases c <;> simp [L] at hp <;> subst hp
-          · exact ⟨hZ_notS z0 hz0Z 0, hw0_notS0⟩
-          · exact ⟨hZ_notS z0 hz0Z 1, hw1_props.2.1⟩
-          · exact ⟨hZ_notS z0 hz0Z 2, hw2_props.2.1⟩)
+          · exact ⟨hZS z0 hz0Z 0, hw0_notS0⟩
+          · exact ⟨hZS z0 hz0Z 1, hw1_props.2.1⟩
+          · exact ⟨hZS z0 hz0Z 2, hw2_props.2.1⟩)
       (by intro c p hp q hq hne; fin_cases c <;> simp [L] at hp hq <;> subst hp <;> subst hq <;> exact (hne rfl).elim)
       (by intro c₁ c₂ hne p hp q hq heq; fin_cases c₁ <;> fin_cases c₂ <;> first | exact (hne rfl).elim | (
             simp [L] at hp hq; subst hp; subst hq
@@ -4522,26 +3654,26 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             | (rw [pair_Z_nonZ_eq_iff hz0Z hz0Z hw2_props.1 hw1_props.1] at heq; exact hw2_props.2.2.2.1 heq.2)))
     refine hodd_finish F1 ?_ ?_ ?_ ?_
     · intro v hv c; rw [hZeq, mem_singleton] at hv; subst hv
-      rw [isMatched_mfOfPairs]
+      rw [matched_pairs]
       fin_cases c
       · exact ⟨(v, w0), by simp [L], Or.inl rfl⟩
       · exact ⟨(v, w1), by simp [L], Or.inl rfl⟩
       · exact ⟨(v, w2), by simp [L], Or.inl rfl⟩
     · intro c e he; dsimp only [F1, mfOfPairs] at he; obtain ⟨p, hp, rfl⟩ := mem_image.mp he
       have hp' := List.mem_toFinset.mp hp; fin_cases c <;> simp [L] at hp' <;> subst hp' <;> exact ⟨z0, mem_insert_self _ _, hz0Z⟩
-    · intro c; rw [isMatched_mfOfPairs]
+    · intro c; rw [matched_pairs]
       fin_cases c
       · exact ⟨(z0, w0), by simp [L], Or.inr rfl⟩
       · exact ⟨(z0, w1), by simp [L], Or.inr rfl⟩
       · exact ⟨(z0, w2), by simp [L], Or.inr rfl⟩
-    · intro c v hvZ hm; rw [isMatched_mfOfPairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
+    · intro c v hvZ hm; rw [matched_pairs] at hm; obtain ⟨p, hp, hv'⟩ := hm
       fin_cases c <;> simp [L] at hp <;> subst hp <;> rcases hv' with rfl | rfl <;>
         first | exact (hvZ hz0Z).elim | rfl
   · -- z ≥ 3: circleZFamily!
     have hbig : (Z.card % 2 = 1 ∧ 3 ≤ Z.card) ∨ (Z.card % 2 = 0 ∧ 4 ≤ Z.card) := by omega
     obtain ⟨F1, hF1_cov, hF1_out, hF1_hitZ⟩ := circleZFamily H_large S Z
-      (fun E hE => by obtain ⟨i, _, rfl⟩ := mem_image.mp hE; exact disjoint_left.mpr fun v hv => hZ_notB v hv i)
-      (fun c => disjoint_left.mpr fun v hv => hZ_notS v hv c)
+      (fun E hE => by obtain ⟨i, _, rfl⟩ := mem_image.mp hE; exact disjoint_left.mpr fun v hv => hZB v hv i)
+      (fun c => disjoint_left.mpr fun v hv => hZS v hv c)
       w
       (fun c => by fin_cases c; exact hw0_notZ; exact hw1_props.1; exact hw2_props.1)
       (fun c => by fin_cases c; exact hw0_notS0; exact hw1_props.2.1; exact hw2_props.2.1)
@@ -4568,24 +3700,24 @@ private lemma disjoint_m3_step1 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           rw [← hbiU]
           exact card_biUnion (fun e₁ h₁ e₂ h₂ hne => F1.is_match c e₁ h₁ e₂ h₂ hne)
         have heven : Z.card = 2 * (F1.M c).card := by
-          rw [hcardZ, Finset.sum_congr rfl (fun e he => F1.card_two c e he), sum_const, smul_eq_mul, mul_comm]
+          rw [hcardZ, sum_congr rfl (fun e he => F1.card_two c e he), sum_const, smul_eq_mul, mul_comm]
         omega
       exact hodd_finish F1 hF1_cov hF1_hitZ hwm (fun c v hvZ hm => (hF1_out c v hvZ hm).2)
     · -- Even z ≥ 4: F1 matches 0 vertices outside Z!
       have hno_out : ∀ c : Fin 3, ∀ v, v ∉ Z → ¬ isMatched F1 c v := fun c v hvZ hm =>
         hodd (hF1_out c v hvZ hm).1
       refine ⟨F1, hF1_cov, hF1_hitZ,
-        fun v hv1 => hno_out 1 v (fun hZ => hZ_notB v hZ 1 hv1),
-        fun v hv0 => hno_out 2 v (fun hZ => hZ_notB v hZ 0 hv0),
-        fun _ v hv0 => hno_out 1 v (fun hZ => hZ_notB v hZ 0 hv0),
-        fun _ v hv1 => hno_out 2 v (fun hZ => hZ_notB v hZ 1 hv1),
+        fun v hv1 => hno_out 1 v (fun hZ => hZB v hZ 1 hv1),
+        fun v hv0 => hno_out 2 v (fun hZ => hZB v hZ 0 hv0),
+        fun _ v hv0 => hno_out 1 v (fun hZ => hZB v hZ 0 hv0),
+        fun _ v hv1 => hno_out 2 v (fun hZ => hZB v hZ 1 hv1),
         by rw [filter_eq_empty_iff.mpr fun v hv => hno_out 1 v (mem_sdiff.mp hv).2]; simp,
         by rw [filter_eq_empty_iff.mpr fun v hv => hno_out 2 v (mem_sdiff.mp hv).2]; simp,
         ?_, ?_⟩
       · intro hall; obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < (B 3 \ (B 1 ∪ B 2)).card)
-        exact (hno_out 1 v (fun hZ => hZ_notB v hZ 3 (mem_sdiff.mp hv).1) (hall v hv)).elim
+        exact (hno_out 1 v (fun hZ => hZB v hZ 3 (mem_sdiff.mp hv).1) (hall v hv)).elim
       · intro hall; obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < (B 2 \ (B 0 ∪ B 3)).card)
-        exact (hno_out 2 v (fun hZ => hZ_notB v hZ 2 (mem_sdiff.mp hv).1) (hall v hv)).elim
+        exact (hno_out 2 v (fun hZ => hZB v hZ 2 (mem_sdiff.mp hv).1) (hall v hv)).elim
 
 lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     (hBinj : Function.Injective B)
@@ -4600,101 +3732,18 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
   let A : Fin 4 → Finset (Fin n) :=
     ![B 0 \ (B 2 ∪ B 3), B 1 \ (B 2 ∪ B 3), B 2 \ (B 0 ∪ B 1 ∪ B 3), B 3 \ (B 0 ∪ B 1 ∪ B 2)]
   let X : Fin 4 → Finset (Fin n) := fun i => if (B i).card = 3 then A i else ∅
-  have hZ_notB : ∀ v ∈ Z, ∀ i : Fin 4, v ∉ B i := by
-    intro v hv i; have h := (mem_sdiff.mp hv).2; simp only [mem_union, not_or] at h
-    fin_cases i; exact h.1.1.1; exact h.1.1.2; exact h.1.2; exact h.2
-  have hZ_notS : ∀ v ∈ Z, ∀ c : Fin 3, v ∉ S c := by
-    intro v hv c; fin_cases c
-    · simp only [S, Matrix.cons_val_zero, Fin.zero_eta, mem_union, not_or]
-      exact ⟨hZ_notB v hv 0, hZ_notB v hv 1⟩
-    · simpa [S] using hZ_notB v hv 2
-    · simpa [S] using hZ_notB v hv 3
-  have hnot_in_H_Z : ∀ z ∈ Z, ∀ y : Fin n, ∀ E ∈ H_large, ¬ (z ∈ E ∧ y ∈ E) := by
-    intro z hz y E hE ⟨hzE, _⟩
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hE
-    exact hZ_notB z hz i hzE
-  have hA_only : ∀ i : Fin 4, ∀ v ∈ A i, v ∈ B i ∧ ∀ j : Fin 4, j ≠ i → v ∉ B j := by
-    intro i v hv
-    fin_cases i
-    · obtain ⟨h0, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h0, fun j hj => ?_⟩
-      fin_cases j
-      · exact (hj rfl).elim
-      · exact Finset.disjoint_left.mp h01 h0
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h1, h23⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h23
-      refine ⟨h1, fun j hj => ?_⟩
-      fin_cases j
-      · exact Finset.disjoint_right.mp h01 h1
-      · exact (hj rfl).elim
-      · exact h23.1
-      · exact h23.2
-    · obtain ⟨h2, h013⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h013
-      refine ⟨h2, fun j hj => ?_⟩
-      fin_cases j
-      · exact h013.1.1
-      · exact h013.1.2
-      · exact (hj rfl).elim
-      · exact h013.2
-    · obtain ⟨h3, h012⟩ := mem_sdiff.mp hv
-      simp only [mem_union, not_or] at h012
-      refine ⟨h3, fun j hj => ?_⟩
-      fin_cases j
-      · exact h012.1.1
-      · exact h012.1.2
-      · exact h012.2
-      · exact (hj rfl).elim
-  have hX_sub_A : ∀ i : Fin 4, X i ⊆ A i := fun i => by
-    dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
-  have hA_notZ : ∀ i : Fin 4, ∀ v ∈ A i, v ∉ Z := fun i v hv hZ => hZ_notB v hZ i (hA_only i v hv).1
-  have hA_disj : ∀ i j : Fin 4, i ≠ j → Disjoint (A i) (A j) := by
-    intro i j hij; rw [disjoint_left]; intro v hvi hvj
-    exact (hA_only i v hvi).2 j hij.symm (hA_only j v hvj).1
-  have hnot_in_H_A_nonBi : ∀ i : Fin 4, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E) := by
-    intro i u hu v hv E hE ⟨huE, hvE⟩
-    obtain ⟨k, _, rfl⟩ := mem_image.mp hE
-    by_cases hki : k = i
-    · subst hki; exact hv hvE
-    · exact (hA_only i u hu).2 k hki huE
-  -- Key cardinality lower bounds
-  have hB0_m2 : 2 ≤ (B 0 \ B 2).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 2 (by decide))
-  have hB1_m2 : 2 ≤ (B 1 \ B 2).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 2 (by decide))
-  have hB0_m3 : 2 ≤ (B 0 \ B 3).card := card_sdiff_pair_ge (hB3 0) (hBlin 0 3 (by decide))
-  have hB1_m3 : 2 ≤ (B 1 \ B 3).card := card_sdiff_pair_ge (hB3 1) (hBlin 1 3 (by decide))
-  have hB2_m3 : 2 ≤ (B 2 \ B 3).card := card_sdiff_pair_ge (hB3 2) (hBlin 2 3 (by decide))
-  have hB3_m2 : 2 ≤ (B 3 \ B 2).card := card_sdiff_pair_ge (hB3 3) (hBlin 3 2 (by decide))
-  have hB2_m01 : 1 ≤ (B 2 \ (B 0 ∪ B 1)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 1)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 1 (by decide); omega
-  have hB3_m12 : 1 ≤ (B 3 \ (B 1 ∪ B 2)).card := by
-    have h := card_sdiff_union_ge (B 3) (B 1) (B 2)
-    have := hB3 3; have := hBlin 3 1 (by decide); have := hBlin 3 2 (by decide); omega
-  have hB2_m03 : 1 ≤ (B 2 \ (B 0 ∪ B 3)).card := by
-    have h := card_sdiff_union_ge (B 2) (B 0) (B 3)
-    have := hB3 2; have := hBlin 2 0 (by decide); have := hBlin 2 3 (by decide); omega
-  have hA0_pos : 1 ≤ (A 0).card := by
-    have h := card_sdiff_union_ge (B 0) (B 2) (B 3)
-    have := hB3 0; have := hBlin 0 2 (by decide); have := hBlin 0 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_zero]; omega
-  have hA1_pos : 1 ≤ (A 1).card := by
-    have h := card_sdiff_union_ge (B 1) (B 2) (B 3)
-    have := hB3 1; have := hBlin 1 2 (by decide); have := hBlin 1 3 (by decide)
-    dsimp only [A]; simp only [Matrix.cons_val_one, Matrix.cons_val_zero]; omega
+  obtain ⟨hZB, hZS, hfreeZ, hAiB, hXA, hAZ, hdA, hfreeA, hB0_m2, hB1_m2, hB0_m3, hB1_m3, hB2_m3, hB3_m2, hB2_m01, hB3_m12, hB2_m03, hA0_pos, hA1_pos⟩ := regions B hB3 hBlin h01
   -- Key counting inequalities: |X 3| ≤ |A 0| + |A 1| and |X 2| ≤ |A 0| + |A 1|
   have hX3_le_A01 : (X 3).card ≤ (A 0).card + (A 1).card := by
-    dsimp only [X]
+    dsimp only [ X]
     split_ifs with h3
     · have h0 := card_sdiff_union_ge (B 0) (B 2) (B 3)
       have h1 := card_sdiff_union_ge (B 1) (B 2) (B 3)
       have hsub : (B 0 ∩ B 3) ∪ (B 1 ∩ B 3) ⊆ B 3 \ A 3 := by
         intro v hv
         rcases mem_union.mp hv with hv | hv
-        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hA_only 3 v hA).2 0 (by decide) (mem_inter.mp hv).1⟩
-        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hA_only 3 v hA).2 1 (by decide) (mem_inter.mp hv).1⟩
+        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hAiB 3 v hA).2 0 (by decide) (mem_inter.mp hv).1⟩
+        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hAiB 3 v hA).2 1 (by decide) (mem_inter.mp hv).1⟩
       have hdisj : Disjoint (B 0 ∩ B 3) (B 1 ∩ B 3) :=
         h01.mono inter_subset_left inter_subset_left
       have hA3sub : A 3 ⊆ B 3 := sdiff_subset
@@ -4708,15 +3757,15 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       omega
     · simp
   have hX2_le_A01 : (X 2).card ≤ (A 0).card + (A 1).card := by
-    dsimp only [X]
+    dsimp only [ X]
     split_ifs with h2
     · have h0 := card_sdiff_union_ge (B 0) (B 2) (B 3)
       have h1 := card_sdiff_union_ge (B 1) (B 2) (B 3)
       have hsub : (B 0 ∩ B 2) ∪ (B 1 ∩ B 2) ⊆ B 2 \ A 2 := by
         intro v hv
         rcases mem_union.mp hv with hv | hv
-        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hA_only 2 v hA).2 0 (by decide) (mem_inter.mp hv).1⟩
-        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hA_only 2 v hA).2 1 (by decide) (mem_inter.mp hv).1⟩
+        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hAiB 2 v hA).2 0 (by decide) (mem_inter.mp hv).1⟩
+        · exact mem_sdiff.mpr ⟨(mem_inter.mp hv).2, fun hA => (hAiB 2 v hA).2 1 (by decide) (mem_inter.mp hv).1⟩
       have hdisj : Disjoint (B 0 ∩ B 2) (B 1 ∩ B 2) :=
         h01.mono inter_subset_left inter_subset_left
       have hA2sub : A 2 ⊆ B 2 := sdiff_subset
@@ -4750,14 +3799,14 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       obtain ⟨i, hvi⟩ := hex
       by_cases hex2 : ∃ j : Fin 4, j ≠ i ∧ v ∈ B j
       · obtain ⟨j, hji, hvj⟩ := hex2
-        have hsum := Finset.sum_le_sum_of_subset
+        have hsum := sum_le_sum_of_subset
           (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
           (subset_univ ({i, j} : Finset (Fin 4)))
-        rw [Finset.sum_pair hji.symm, if_pos hvi, if_pos hvj] at hsum
+        rw [sum_pair hji.symm, if_pos hvi, if_pos hvj] at hsum
         have := hB3 i; have := hB3 j; omega
       · push_neg at hex2
         have hs : (B i).card - 1 ≤ ∑ k : Fin 4, if v ∈ B k then (B k).card - 1 else 0 := by
-          have := Finset.single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
+          have := single_le_sum (f := fun k : Fin 4 => if v ∈ B k then (B k).card - 1 else 0)
             (fun _ _ => Nat.zero_le _) (mem_univ i)
           rwa [if_pos hvi] at this
         by_cases h3 : (B i).card = 3
@@ -4767,7 +3816,7 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             · exact mem_sdiff.mpr ⟨hvi, by simp [hex2 2 (by decide), hex2 3 (by decide)]⟩
             · exact mem_sdiff.mpr ⟨hvi, by simp [hex2 0 (by decide), hex2 1 (by decide), hex2 3 (by decide)]⟩
             · exact mem_sdiff.mpr ⟨hvi, by simp [hex2 0 (by decide), hex2 1 (by decide), hex2 2 (by decide)]⟩
-          have hvX : v ∈ X i := by dsimp only [X]; rw [if_pos h3]; exact hvA
+          have hvX : v ∈ X i := by dsimp only [ X]; rw [if_pos h3]; exact hvA
           have := hXcov i v hvX; omega
         · have := hB3 i; omega
   -- =========================================================================
@@ -4787,22 +3836,22 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     by_cases hne : X3_rem.Nonempty
     · obtain ⟨x0, hx0⟩ := hne
       have hA0_all : (A 0).filter (fun v => ¬ isMatched F1 1 v) = A 0 :=
-        filter_true_of_mem fun v hv => hF1_M1_X3 ⟨x0, by simpa [X, A] using (mem_filter.mp hx0).1, (mem_filter.mp hx0).2⟩ v (hA_only 0 v hv).1
+        filter_true_of_mem fun v hv => hF1_M1_X3 ⟨x0, by simpa [X, A] using (mem_filter.mp hx0).1, (mem_filter.mp hx0).2⟩ v (hAiB 0 v hv).1
       have hA1_all : (A 1).filter (fun v => ¬ isMatched F1 1 v) = A 1 :=
-        filter_true_of_mem fun v hv => hF1_M1_noB1 v (hA_only 1 v hv).1
+        filter_true_of_mem fun v hv => hF1_M1_noB1 v (hAiB 1 v hv).1
       rw [hA0_all, hA1_all]
       exact le_trans (card_filter_le _ _) hX3_le_A01
     · rw [not_nonempty_iff_eq_empty.mp hne, card_empty]; exact Nat.zero_le _
   obtain ⟨F2a, h2a_mono, h2a_cov, h2a_other, h2a_only, h2a_edges, h2a_noA1, h2a_allA0⟩ :=
     matchIntoTwo F1 1 X3_rem (A 0) (A 1)
-      (disjoint_of_subset_left ((filter_subset _ _).trans (hX_sub_A 3)) (hA_disj 3 0 (by decide)))
-      (disjoint_of_subset_left ((filter_subset _ _).trans (hX_sub_A 3)) (hA_disj 3 1 (by decide)))
-      (hA_disj 0 1 (by decide))
-      (fun u hu v hv => hnot_in_H_A_nonBi 3 u (hX_sub_A 3 (mem_filter.mp hu).1) v ((hA_only 0 v hv).2 3 (by decide)))
-      (fun u hu v hv => hnot_in_H_A_nonBi 3 u (hX_sub_A 3 (mem_filter.mp hu).1) v ((hA_only 1 v hv).2 3 (by decide)))
-      (fun u hu => (hA_only 3 u (hX_sub_A 3 (mem_filter.mp hu).1)).2 2 (by decide))
-      (fun v hv => (hA_only 0 v hv).2 2 (by decide))
-      (fun v hv => (hA_only 1 v hv).2 2 (by decide))
+      (disjoint_of_subset_left ((filter_subset _ _).trans (hXA 3)) (hdA 3 0 (by decide)))
+      (disjoint_of_subset_left ((filter_subset _ _).trans (hXA 3)) (hdA 3 1 (by decide)))
+      (hdA 0 1 (by decide))
+      (fun u hu v hv => hfreeA 3 u (hXA 3 (mem_filter.mp hu).1) v ((hAiB 0 v hv).2 3 (by decide)))
+      (fun u hu v hv => hfreeA 3 u (hXA 3 (mem_filter.mp hu).1) v ((hAiB 1 v hv).2 3 (by decide)))
+      (fun u hu => (hAiB 3 u (hXA 3 (mem_filter.mp hu).1)).2 2 (by decide))
+      (fun v hv => (hAiB 0 v hv).2 2 (by decide))
+      (fun v hv => (hAiB 1 v hv).2 2 (by decide))
       (fun u hu => hX3_rem_notM u hu 1)
       (fun u hu _ _ c' he => hX3_rem_notM u hu c' ⟨_, he, by simp⟩)
       (fun u hu _ _ c' he => hX3_rem_notM u hu c' ⟨_, he, by simp⟩)
@@ -4819,9 +3868,9 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · subst hc
       rcases h2a_only u hm with h1 | hX3 | hA0 | hA1
       · exact hX2_rem_notM u hu 1 h1
-      · exact Finset.disjoint_left.mp (hA_disj 2 3 (by decide)) (hX_sub_A 2 (mem_filter.mp hu).1) (hX_sub_A 3 (mem_filter.mp hX3).1)
-      · exact Finset.disjoint_left.mp (hA_disj 2 0 (by decide)) (hX_sub_A 2 (mem_filter.mp hu).1) hA0
-      · exact Finset.disjoint_left.mp (hA_disj 2 1 (by decide)) (hX_sub_A 2 (mem_filter.mp hu).1) hA1
+      · exact disjoint_left.mp (hdA 2 3 (by decide)) (hXA 2 (mem_filter.mp hu).1) (hXA 3 (mem_filter.mp hX3).1)
+      · exact disjoint_left.mp (hdA 2 0 (by decide)) (hXA 2 (mem_filter.mp hu).1) hA0
+      · exact disjoint_left.mp (hdA 2 1 (by decide)) (hXA 2 (mem_filter.mp hu).1) hA1
     · exact hX2_rem_notM u hu c ((h2a_other c u hc).mp hm)
   have h2b_card : X2_rem.card ≤ ((A 1).filter (fun v => ¬ isMatched F2a 2 v)).card +
                                 ((A 0).filter (fun v => ¬ isMatched F2a 2 v)).card := by
@@ -4829,23 +3878,23 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     · obtain ⟨x0, hx0⟩ := hne
       have hA1_all : (A 1).filter (fun v => ¬ isMatched F2a 2 v) = A 1 :=
         filter_true_of_mem fun v hv hm =>
-          hF1_M2_X2 ⟨x0, by simpa [X, A] using (mem_filter.mp hx0).1, (mem_filter.mp hx0).2⟩ v (hA_only 1 v hv).1 ((h2a_other 2 v (by decide)).mp hm)
+          hF1_M2_X2 ⟨x0, by simpa [X, A] using (mem_filter.mp hx0).1, (mem_filter.mp hx0).2⟩ v (hAiB 1 v hv).1 ((h2a_other 2 v (by decide)).mp hm)
       have hA0_all : (A 0).filter (fun v => ¬ isMatched F2a 2 v) = A 0 :=
         filter_true_of_mem fun v hv hm =>
-          hF1_M2_noB0 v (hA_only 0 v hv).1 ((h2a_other 2 v (by decide)).mp hm)
+          hF1_M2_noB0 v (hAiB 0 v hv).1 ((h2a_other 2 v (by decide)).mp hm)
       rw [hA1_all, hA0_all, add_comm]
       exact le_trans (card_filter_le _ _) hX2_le_A01
     · rw [not_nonempty_iff_eq_empty.mp hne, card_empty]; exact Nat.zero_le _
   obtain ⟨F2, h2b_mono, h2b_cov, h2b_other, h2b_only, h2b_edges, h2b_noA0, h2b_allA1⟩ :=
     matchIntoTwo F2a 2 X2_rem (A 1) (A 0)
-      (disjoint_of_subset_left ((filter_subset _ _).trans (hX_sub_A 2)) (hA_disj 2 1 (by decide)))
-      (disjoint_of_subset_left ((filter_subset _ _).trans (hX_sub_A 2)) (hA_disj 2 0 (by decide)))
-      (hA_disj 1 0 (by decide))
-      (fun u hu v hv => hnot_in_H_A_nonBi 2 u (hX_sub_A 2 (mem_filter.mp hu).1) v ((hA_only 1 v hv).2 2 (by decide)))
-      (fun u hu v hv => hnot_in_H_A_nonBi 2 u (hX_sub_A 2 (mem_filter.mp hu).1) v ((hA_only 0 v hv).2 2 (by decide)))
-      (fun u hu => (hA_only 2 u (hX_sub_A 2 (mem_filter.mp hu).1)).2 3 (by decide))
-      (fun v hv => (hA_only 1 v hv).2 3 (by decide))
-      (fun v hv => (hA_only 0 v hv).2 3 (by decide))
+      (disjoint_of_subset_left ((filter_subset _ _).trans (hXA 2)) (hdA 2 1 (by decide)))
+      (disjoint_of_subset_left ((filter_subset _ _).trans (hXA 2)) (hdA 2 0 (by decide)))
+      (hdA 1 0 (by decide))
+      (fun u hu v hv => hfreeA 2 u (hXA 2 (mem_filter.mp hu).1) v ((hAiB 1 v hv).2 2 (by decide)))
+      (fun u hu v hv => hfreeA 2 u (hXA 2 (mem_filter.mp hu).1) v ((hAiB 0 v hv).2 2 (by decide)))
+      (fun u hu => (hAiB 2 u (hXA 2 (mem_filter.mp hu).1)).2 3 (by decide))
+      (fun v hv => (hAiB 1 v hv).2 3 (by decide))
+      (fun v hv => (hAiB 0 v hv).2 3 (by decide))
       (fun u hu => hX2_rem_notM2a u hu 2)
       (fun u hu _ _ c' he => hX2_rem_notM2a u hu c' ⟨_, he, by simp⟩)
       (fun u hu _ _ c' he => hX2_rem_notM2a u hu c' ⟨_, he, by simp⟩)
@@ -4880,12 +3929,12 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     filter_true_of_mem fun v hv => hU1_notM v hv 1
   obtain ⟨F3, h3_mono, h3_covU0p, h3_other, h3_only, h3_edges, h3_remU1⟩ :=
     matchInto F2 1 U0p U1
-      ((hA_disj 0 1 (by decide)).mono (hU0p_sub.trans ((filter_subset _ _).trans (hX_sub_A 0)))
-        ((filter_subset _ _).trans (hX_sub_A 1)))
-      (fun u hu v hv => hnot_in_H_A_nonBi 0 u (hX_sub_A 0 (mem_filter.mp (hU0p_sub hu)).1) v
-        ((hA_only 1 v (hX_sub_A 1 (mem_filter.mp hv).1)).2 0 (by decide)))
-      (fun u hu => (hA_only 0 u (hX_sub_A 0 (mem_filter.mp (hU0p_sub hu)).1)).2 2 (by decide))
-      (fun v hv => (hA_only 1 v (hX_sub_A 1 (mem_filter.mp hv).1)).2 2 (by decide))
+      ((hdA 0 1 (by decide)).mono (hU0p_sub.trans ((filter_subset _ _).trans (hXA 0)))
+        ((filter_subset _ _).trans (hXA 1)))
+      (fun u hu v hv => hfreeA 0 u (hXA 0 (mem_filter.mp (hU0p_sub hu)).1) v
+        ((hAiB 1 v (hXA 1 (mem_filter.mp hv).1)).2 0 (by decide)))
+      (fun u hu => (hAiB 0 u (hXA 0 (mem_filter.mp (hU0p_sub hu)).1)).2 2 (by decide))
+      (fun v hv => (hAiB 1 v (hXA 1 (mem_filter.mp hv).1)).2 2 (by decide))
       (fun u hu => hU0_notM u (hU0p_sub hu) 1)
       (fun u hu _ _ c' he => hU0_notM u (hU0p_sub hu) c' ⟨_, he, by simp⟩)
       (by rw [hU1_filt, hU0p_card]; exact Nat.min_le_right _ _)
@@ -4902,8 +3951,8 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       rcases h3_only u hm with h2 | hU0p | hU1
       · exact hU0_notM u (mem_sdiff.mp hu).1 1 h2
       · exact (mem_sdiff.mp hu).2 hU0p
-      · exact Finset.disjoint_left.mp (hA_disj 0 1 (by decide))
-          (hX_sub_A 0 (mem_filter.mp (mem_sdiff.mp hu).1).1) (hX_sub_A 1 (mem_filter.mp hU1).1)
+      · exact disjoint_left.mp (hdA 0 1 (by decide))
+          (hXA 0 (mem_filter.mp (mem_sdiff.mp hu).1).1) (hXA 1 (mem_filter.mp hU1).1)
     · exact hU0_notM u (mem_sdiff.mp hu).1 c ((h3_other c u hc).mp hm)
   have hR1_notM : ∀ v ∈ R1, ∀ c : Fin 3, ¬ isMatched F3 c v := by
     intro v hv c hm
@@ -4951,11 +4000,11 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       have hm2a : isMatched F2a 1 v := (h2b_other 1 v (by decide)).mp hm
       rcases h2a_only v hm2a with h1 | hX3 | hA0 | hA1
       · exact hF1_M1_noB1 v hv1 h1
-      · exact (hA_only 3 v (hX_sub_A 3 (mem_filter.mp hX3).1)).2 1 (by decide) hv1
-      · exact (hA_only 0 v hA0).2 1 (by decide) hv1
+      · exact (hAiB 3 v (hXA 3 (mem_filter.mp hX3).1)).2 1 (by decide) hv1
+      · exact (hAiB 0 v hA0).2 1 (by decide) hv1
       · obtain ⟨u0, hu0⟩ := hU0ne
         have hu0_free2a : ¬ isMatched F2a 1 u0 := fun h => hU0_notM u0 hu0 1 (h2b_mono 1 u0 h)
-        exact hF1_M1_noB1 v hv1 ((h2a_noA1 ⟨u0, hX_sub_A 0 (mem_filter.mp hu0).1, hu0_free2a⟩ v hA1).mp hm2a)
+        exact hF1_M1_noB1 v hv1 ((h2a_noA1 ⟨u0, hXA 0 (mem_filter.mp hu0).1, hu0_free2a⟩ v hA1).mp hm2a)
     -- Every matched vertex of B 1 \ B 2 in F3 color 1 is in U1!
     have hB1m2_free_card : (B 1 \ B 2).card - U1.card ≤ (P1.filter (fun v => ¬ isMatched F3 1 v)).card := by
       have hsub1 : (B 1 \ B 2) \ U1 ⊆ P1.filter (fun v => ¬ isMatched F3 1 v) := by
@@ -4963,14 +4012,14 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         obtain ⟨hv12, hvU1⟩ := mem_sdiff.mp hv
         obtain ⟨hv1, hv2⟩ := mem_sdiff.mp hv12
         refine mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_union_left _ hv1,
-          by simp [Finset.disjoint_right.mp h01 hv1, hv2]⟩, fun hm => ?_⟩
+          by simp [disjoint_right.mp h01 hv1, hv2]⟩, fun hm => ?_⟩
         rcases h3_only v hm with h2 | hU0p | hU1
         · exact hB1_free_F2 v hv1 h2
-        · exact (hA_only 0 v (hX_sub_A 0 (mem_filter.mp (hU0p_sub hU0p)).1)).2 1 (by decide) hv1
+        · exact (hAiB 0 v (hXA 0 (mem_filter.mp (hU0p_sub hU0p)).1)).2 1 (by decide) hv1
         · exact hvU1 hU1
       have hU1_sub : U1 ⊆ B 1 \ B 2 := fun v hv =>
-        mem_sdiff.mpr ⟨(hA_only 1 v (hX_sub_A 1 (mem_filter.mp hv).1)).1,
-          (hA_only 1 v (hX_sub_A 1 (mem_filter.mp hv).1)).2 2 (by decide)⟩
+        mem_sdiff.mpr ⟨(hAiB 1 v (hXA 1 (mem_filter.mp hv).1)).1,
+          (hAiB 1 v (hXA 1 (mem_filter.mp hv).1)).2 2 (by decide)⟩
       calc (B 1 \ B 2).card - U1.card = ((B 1 \ B 2) \ U1).card := (card_sdiff_of_subset hU1_sub).symm
         _ ≤ (P1.filter (fun v => ¬ isMatched F3 1 v)).card := card_le_card hsub1
     -- Match R0a (of size min |R0| |free(P1)|) into P1 in color 1
@@ -4978,10 +4027,10 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
     obtain ⟨R0a, hR0a_sub, hR0a_card⟩ := exists_subset_card_eq (Nat.min_le_left R0.card (P1.filter (fun v => ¬ isMatched F3 1 v)).card)
     obtain ⟨F4, h4_mono, h4_cov, h4_other, h4_only, _, h4_rem⟩ :=
       matchInto F3 1 R0a P1
-        (disjoint_left.mpr fun u hu hP1 => (mem_sdiff.mp hP1).2 (mem_union_left _ (hA_only 0 u (hX_sub_A 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1)).1))
-        (fun u hu v hv => hnot_in_H_A_nonBi 0 u (hX_sub_A 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1) v
+        (disjoint_left.mpr fun u hu hP1 => (mem_sdiff.mp hP1).2 (mem_union_left _ (hAiB 0 u (hXA 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1)).1))
+        (fun u hu v hv => hfreeA 0 u (hXA 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1) v
           (fun h0 => (mem_sdiff.mp hv).2 (mem_union_left _ h0)))
-        (fun u hu => (hA_only 0 u (hX_sub_A 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1)).2 2 (by decide))
+        (fun u hu => (hAiB 0 u (hXA 0 (mem_filter.mp (mem_sdiff.mp (hR0a_sub hu)).1).1)).2 2 (by decide))
         (fun v hv h2 => (mem_sdiff.mp hv).2 (mem_union_right _ h2))
         (fun u hu => hR0_notM u (hR0a_sub hu) 1)
         (fun u hu _ _ c' he => hR0_notM u (hR0a_sub hu) c' ⟨_, he, by simp⟩)
@@ -4999,8 +4048,8 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       have hU0_le3 : U0.card ≤ 3 := by
         obtain ⟨u0, hu0⟩ := hU0ne
         have hB0_3 : (B 0).card = 3 := by
-          have hx := (mem_filter.mp hu0).1; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u0 hx).elim
-        calc U0.card ≤ (B 0).card := card_le_card fun v hv => (hA_only 0 v (hX_sub_A 0 (mem_filter.mp hv).1)).1
+          have hx := (mem_filter.mp hu0).1; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u0 hx).elim
+        calc U0.card ≤ (B 0).card := card_le_card fun v hv => (hAiB 0 v (hXA 0 (mem_filter.mp hv).1)).1
           _ = 3 := hB0_3
       have hU0_eq3 : U0.card = 3 := by dsimp only [k, t] at hR0_card hR1_card hR0a_card; omega
       have hB1m2_eq2 : (B 1 \ B 2).card = 2 := by dsimp only [k, t] at hR0_card hR1_card hR0a_card; omega
@@ -5012,14 +4061,14 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       have hul_notR0a : u_last ∉ R0a := (mem_sdiff.mp (hR0b_eq ▸ mem_singleton_self u_last)).2
       have hB0_3 : (B 0).card = 3 := by
         obtain ⟨u0, hu0⟩ := hU0ne
-        have hx := (mem_filter.mp hu0).1; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u0 hx).elim
-      have hU0_eq_A0 : U0 = A 0 := eq_of_subset_of_card_le ((filter_subset _ _).trans (hX_sub_A 0)) (by
+        have hx := (mem_filter.mp hu0).1; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u0 hx).elim
+      have hU0_eq_A0 : U0 = A 0 := eq_of_subset_of_card_le ((filter_subset _ _).trans (hXA 0)) (by
         have : (A 0).card ≤ (B 0).card := card_le_card sdiff_subset; omega)
       have hA0_eq_B0 : A 0 = B 0 := eq_of_subset_of_card_le sdiff_subset (by rw [← hU0_eq_A0]; omega)
       have h02_disj : Disjoint (B 0) (B 2) := disjoint_left.mpr fun v hv0 =>
-        (hA_only 0 v (hA0_eq_B0.symm ▸ hv0)).2 2 (by decide)
+        (hAiB 0 v (show v ∈ A 0 from hA0_eq_B0.symm ▸ hv0)).2 2 (by decide)
       have h03_disj : Disjoint (B 0) (B 3) := disjoint_left.mpr fun v hv0 =>
-        (hA_only 0 v (hA0_eq_B0.symm ▸ hv0)).2 3 (by decide)
+        (hAiB 0 v (show v ∈ A 0 from hA0_eq_B0.symm ▸ hv0)).2 3 (by decide)
       -- Since ALL of A 0 = U0 is free in F2a color 1, Step 2a had X3_rem = ∅!
       have hX3_rem_emp : X3_rem = ∅ :=
         h2a_allA0 (fun v hv h => hU0_notM v (hU0_eq_A0.symm ▸ hv) 1 (h2b_mono 1 v h)) (card_pos.mp hA0_pos)
@@ -5029,7 +4078,7 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         by_contra hnot
         have hvP1 : v ∈ P1 := mem_sdiff.mpr ⟨mem_union_right _ (mem_sdiff.mp hv).1, by
           simp only [mem_union, not_or]
-          exact ⟨Finset.disjoint_right.mp h03_disj (mem_sdiff.mp hv).1, (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).2⟩⟩
+          exact ⟨disjoint_right.mp h03_disj (mem_sdiff.mp hv).1, (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).2⟩⟩
         have hvnotB1 : v ∉ B 1 := (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).1
         have hvfree3 : ¬ isMatched F3 1 v := by
           intro hm3
@@ -5039,23 +4088,23 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             rcases h2a_edges 1 e he with h1 | ⟨_, u, hu, _, _, _⟩
             · exact hnot ⟨e, h1, hve⟩
             · rw [hX3_rem_emp] at hu; exact notMem_empty u hu
-          · exact Finset.disjoint_left.mp h03_disj (hA_only 0 v (hX_sub_A 0 (mem_filter.mp (hU0p_sub hU0p)).1)).1 (mem_sdiff.mp hv).1
-          · exact hvnotB1 (hA_only 1 v (hX_sub_A 1 (mem_filter.mp hU1).1)).1
+          · exact disjoint_left.mp h03_disj (hAiB 0 v (hXA 0 (mem_filter.mp (hU0p_sub hU0p)).1)).1 (mem_sdiff.mp hv).1
+          · exact hvnotB1 (hAiB 1 v (hXA 1 (mem_filter.mp hU1).1)).1
         have hsub : insert v ((B 1 \ B 2) \ U1) ⊆ P1.filter (fun x => ¬ isMatched F3 1 x) := by
           refine insert_subset (mem_filter.mpr ⟨hvP1, hvfree3⟩) ?_
           intro x hx
           obtain ⟨hx12, hxU1⟩ := mem_sdiff.mp hx
           obtain ⟨hx1, hx2⟩ := mem_sdiff.mp hx12
           refine mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_union_left _ hx1,
-            by simp [Finset.disjoint_right.mp h01 hx1, hx2]⟩, fun hm => ?_⟩
+            by simp [disjoint_right.mp h01 hx1, hx2]⟩, fun hm => ?_⟩
           rcases h3_only x hm with h2 | hU0p | hU1
           · exact hB1_free_F2 x hx1 h2
-          · exact (hA_only 0 x (hX_sub_A 0 (mem_filter.mp (hU0p_sub hU0p)).1)).2 1 (by decide) hx1
+          · exact (hAiB 0 x (hXA 0 (mem_filter.mp (hU0p_sub hU0p)).1)).2 1 (by decide) hx1
           · exact hxU1 hU1
         have hvnot : v ∉ (B 1 \ B 2) \ U1 := fun h => hvnotB1 (mem_sdiff.mp (mem_sdiff.mp h).1).1
         have hU1_sub : U1 ⊆ B 1 \ B 2 := fun x hx =>
-          mem_sdiff.mpr ⟨(hA_only 1 x (hX_sub_A 1 (mem_filter.mp hx).1)).1,
-            (hA_only 1 x (hX_sub_A 1 (mem_filter.mp hx).1)).2 2 (by decide)⟩
+          mem_sdiff.mpr ⟨(hAiB 1 x (hXA 1 (mem_filter.mp hx).1)).1,
+            (hAiB 1 x (hXA 1 (mem_filter.mp hx).1)).2 2 (by decide)⟩
         have hc := card_le_card hsub
         rw [card_insert_of_notMem hvnot, card_sdiff_of_subset hU1_sub] at hc
         omega
@@ -5087,10 +4136,10 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         rw [heq]; omega
       have hC2_sub_nonZ : C2 ⊆ univ \ Z := fun v hv => mem_sdiff.mpr ⟨mem_univ _, fun hZ => by
         rcases mem_union.mp (mem_sdiff.mp hv).1 with h1 | h2
-        · exact hZ_notB v hZ 1 h1
-        · exact hZ_notB v hZ 2 h2⟩
+        · exact hZB v hZ 1 h1
+        · exact hZB v hZ 2 h2⟩
       have hfree_pos : 0 < (C2.filter (fun v => ¬ isMatched F1 2 v)).card := by
-        have h1 := Finset.card_filter_add_card_filter_not (s := C2) (p := fun v => isMatched F1 2 v)
+        have h1 := card_filter_add_card_filter_not (s := C2) (p := fun v => isMatched F1 2 v)
         have h2 : (C2.filter (fun v => isMatched F1 2 v)).card ≤ ((univ \ Z).filter (fun v => isMatched F1 2 v)).card :=
           card_le_card (filter_subset_filter _ hC2_sub_nonZ)
         dsimp only [Z] at h2; omega
@@ -5099,9 +4148,9 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
       have hw_free4 : ¬ isMatched F4 2 w := fun hm => (mem_filter.mp hw).2 ((hM2_same w).mp hm)
       have hw_notB0 : w ∉ B 0 := fun h0 => by
         rcases mem_union.mp (mem_sdiff.mp hwC2).1 with h1 | h2
-        · exact Finset.disjoint_left.mp h01 h0 h1
-        · exact Finset.disjoint_left.mp h02_disj h0 h2
-      have hul_A0 : u_last ∈ A 0 := hX_sub_A 0 (mem_filter.mp (mem_sdiff.mp hul_R0).1).1
+        · exact disjoint_left.mp h01 h0 h1
+        · exact disjoint_left.mp h02_disj h0 h2
+      have hul_A0 : u_last ∈ A 0 := hXA 0 (mem_filter.mp (mem_sdiff.mp hul_R0).1).1
       have hul_free4 : ∀ c : Fin 3, ¬ isMatched F4 c u_last := by
         intro c hm
         by_cases hc : c = 1
@@ -5109,12 +4158,12 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           rcases h4_only u_last hm with h3 | hR0a | hP1
           · exact hR0_notM u_last hul_R0 1 h3
           · exact hul_notR0a hR0a
-          · exact (mem_sdiff.mp hP1).2 (mem_union_left _ (hA_only 0 u_last hul_A0).1)
+          · exact (mem_sdiff.mp hP1).2 (mem_union_left _ (hAiB 0 u_last hul_A0).1)
         · exact hR0_notM u_last hul_R0 c ((h4_other c u_last hc).mp hm)
       let F5 := addEdge F4 2 u_last w
-        (fun h => hw_notB0 (h ▸ (hA_only 0 u_last hul_A0).1))
-        (hnot_in_H_A_nonBi 0 u_last hul_A0 w hw_notB0)
-        ((hA_only 0 u_last hul_A0).2 3 (by decide))
+        (fun h => hw_notB0 (h ▸ (hAiB 0 u_last hul_A0).1))
+        (hfreeA 0 u_last hul_A0 w hw_notB0)
+        ((hAiB 0 u_last hul_A0).2 3 (by decide))
         (mem_sdiff.mp hwC2).2
         (hul_free4 2) hw_free4
         (fun c' he => hul_free4 c' ⟨_, he, by simp⟩)
@@ -5136,10 +4185,10 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         intro v hv0 hm
         rcases h2b_only v hm with h2a | hX2 | hA1 | hA0
         · exact hF1_M2_noB0 v hv0 ((h2a_other 2 v (by decide)).mp h2a)
-        · exact (hA_only 2 v (hX_sub_A 2 (mem_filter.mp hX2).1)).2 0 (by decide) hv0
-        · exact (hA_only 1 v hA1).2 0 (by decide) hv0
+        · exact (hAiB 2 v (hXA 2 (mem_filter.mp hX2).1)).2 0 (by decide) hv0
+        · exact (hAiB 1 v hA1).2 0 (by decide) hv0
         · obtain ⟨u1, hu1⟩ := hU1ne
-          have h2a := (h2b_noA0 ⟨u1, hX_sub_A 1 (mem_filter.mp hu1).1, hU1_notM u1 hu1 2⟩ v hA0).mp hm
+          have h2a := (h2b_noA0 ⟨u1, hXA 1 (mem_filter.mp hu1).1, hU1_notM u1 hu1 2⟩ v hA0).mp hm
           exact hF1_M2_noB0 v hv0 ((h2a_other 2 v (by decide)).mp h2a)
       have hB0_free_F3 : ∀ v ∈ B 0, ¬ isMatched F3 2 v := fun v hv0 hm =>
         hB0_free_F2 v hv0 ((h3_other 2 v (by decide)).mp hm)
@@ -5148,16 +4197,16 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         intro v hv
         obtain ⟨hv0, hv3⟩ := mem_sdiff.mp hv
         exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_union_left _ hv0,
-          by simp [Finset.disjoint_left.mp h01 hv0, hv3]⟩, hB0_free_F3 v hv0⟩
+          by simp [disjoint_left.mp h01 hv0, hv3]⟩, hB0_free_F3 v hv0⟩
       -- Match R1a (of size min |R1| |free(P2)|) into P2 in color 2
       let t := min R1.card (P2.filter (fun v => ¬ isMatched F3 2 v)).card
       obtain ⟨R1a, hR1a_sub, hR1a_card⟩ := exists_subset_card_eq (Nat.min_le_left R1.card (P2.filter (fun v => ¬ isMatched F3 2 v)).card)
       obtain ⟨F4, h4_mono, h4_cov, h4_other, h4_only, _, _⟩ :=
         matchInto F3 2 R1a P2
-          (disjoint_left.mpr fun u hu hP2 => (mem_sdiff.mp hP2).2 (mem_union_left _ (hA_only 1 u (hX_sub_A 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1)).1))
-          (fun u hu v hv => hnot_in_H_A_nonBi 1 u (hX_sub_A 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1) v
+          (disjoint_left.mpr fun u hu hP2 => (mem_sdiff.mp hP2).2 (mem_union_left _ (hAiB 1 u (hXA 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1)).1))
+          (fun u hu v hv => hfreeA 1 u (hXA 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1) v
             (fun h1 => (mem_sdiff.mp hv).2 (mem_union_left _ h1)))
-          (fun u hu => (hA_only 1 u (hX_sub_A 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1)).2 3 (by decide))
+          (fun u hu => (hAiB 1 u (hXA 1 (mem_filter.mp (mem_filter.mp (hR1a_sub hu)).1).1)).2 3 (by decide))
           (fun v hv h3 => (mem_sdiff.mp hv).2 (mem_union_right _ h3))
           (fun u hu => hR1_notM u (hR1a_sub hu) 2)
           (fun u hu _ _ c' he => hR1_notM u (hR1a_sub hu) c' ⟨_, he, by simp⟩)
@@ -5174,8 +4223,8 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hU1_le3 : U1.card ≤ 3 := by
           obtain ⟨u1, hu1⟩ := hU1ne
           have hB1_3 : (B 1).card = 3 := by
-            have hx := (mem_filter.mp hu1).1; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u1 hx).elim
-          calc U1.card ≤ (B 1).card := card_le_card fun v hv => (hA_only 1 v (hX_sub_A 1 (mem_filter.mp hv).1)).1
+            have hx := (mem_filter.mp hu1).1; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u1 hx).elim
+          calc U1.card ≤ (B 1).card := card_le_card fun v hv => (hAiB 1 v (hXA 1 (mem_filter.mp hv).1)).1
             _ = 3 := hB1_3
         have hU1_eq3 : U1.card = 3 := by dsimp only [k, t] at hR0_card hR1_card hR1a_card; omega
         have hU0_eq0 : U0.card = 0 := by dsimp only [k, t] at hR0_card hR1_card hR1a_card; omega
@@ -5189,14 +4238,14 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hvl_notR1a : v_last ∉ R1a := (mem_sdiff.mp (hR1b_eq ▸ mem_singleton_self v_last)).2
         have hB1_3 : (B 1).card = 3 := by
           obtain ⟨u1, hu1⟩ := hU1ne
-          have hx := (mem_filter.mp hu1).1; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u1 hx).elim
-        have hU1_eq_A1 : U1 = A 1 := eq_of_subset_of_card_le ((filter_subset _ _).trans (hX_sub_A 1)) (by
+          have hx := (mem_filter.mp hu1).1; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty u1 hx).elim
+        have hU1_eq_A1 : U1 = A 1 := eq_of_subset_of_card_le ((filter_subset _ _).trans (hXA 1)) (by
           have : (A 1).card ≤ (B 1).card := card_le_card sdiff_subset; omega)
         have hA1_eq_B1 : A 1 = B 1 := eq_of_subset_of_card_le sdiff_subset (by rw [← hU1_eq_A1]; omega)
         have h12_disj : Disjoint (B 1) (B 2) := disjoint_left.mpr fun v hv1 =>
-          (hA_only 1 v (hA1_eq_B1.symm ▸ hv1)).2 2 (by decide)
+          (hAiB 1 v (show v ∈ A 1 from hA1_eq_B1.symm ▸ hv1)).2 2 (by decide)
         have h13_disj : Disjoint (B 1) (B 3) := disjoint_left.mpr fun v hv1 =>
-          (hA_only 1 v (hA1_eq_B1.symm ▸ hv1)).2 3 (by decide)
+          (hAiB 1 v (show v ∈ A 1 from hA1_eq_B1.symm ▸ hv1)).2 3 (by decide)
         -- Since ALL of A 1 = U1 is free in F2 color 2, Step 2b had X2_rem = ∅!
         have hX2_rem_emp : X2_rem = ∅ :=
           h2b_allA1 (fun v hv => hU1_notM v (hU1_eq_A1.symm ▸ hv) 2) (card_pos.mp hA1_pos)
@@ -5206,7 +4255,7 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           by_contra hnot
           have hvP2 : v ∈ P2 := mem_sdiff.mpr ⟨mem_union_right _ (mem_sdiff.mp hv).1, by
             simp only [mem_union, not_or]
-            exact ⟨Finset.disjoint_right.mp h12_disj (mem_sdiff.mp hv).1, (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).2⟩⟩
+            exact ⟨disjoint_right.mp h12_disj (mem_sdiff.mp hv).1, (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).2⟩⟩
           have hvnotB0 : v ∉ B 0 := (not_or.mp (by simpa [mem_union] using (mem_sdiff.mp hv).2)).1
           have hvfree3 : ¬ isMatched F3 2 v := by
             intro hm3
@@ -5220,7 +4269,7 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             intro x hx
             obtain ⟨hx0, hx3⟩ := mem_sdiff.mp hx
             exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_union_left _ hx0,
-              by simp [Finset.disjoint_left.mp h01 hx0, hx3]⟩, hB0_free_F3 x hx0⟩
+              by simp [disjoint_left.mp h01 hx0, hx3]⟩, hB0_free_F3 x hx0⟩
           have hvnot : v ∉ B 0 \ B 3 := fun h => hvnotB0 (mem_sdiff.mp h).1
           have hc := card_le_card hsub
           rw [card_insert_of_notMem hvnot] at hc
@@ -5257,10 +4306,10 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
           rw [heq]; omega
         have hC1_sub_nonZ : C1 ⊆ univ \ Z := fun v hv => mem_sdiff.mpr ⟨mem_univ _, fun hZ => by
           rcases mem_union.mp (mem_sdiff.mp hv).1 with h0 | h3
-          · exact hZ_notB v hZ 0 h0
-          · exact hZ_notB v hZ 3 h3⟩
+          · exact hZB v hZ 0 h0
+          · exact hZB v hZ 3 h3⟩
         have hfree_pos : 0 < (C1.filter (fun v => ¬ isMatched F1 1 v)).card := by
-          have h1 := Finset.card_filter_add_card_filter_not (s := C1) (p := fun v => isMatched F1 1 v)
+          have h1 := card_filter_add_card_filter_not (s := C1) (p := fun v => isMatched F1 1 v)
           have h2 : (C1.filter (fun v => isMatched F1 1 v)).card ≤ ((univ \ Z).filter (fun v => isMatched F1 1 v)).card :=
             card_le_card (filter_subset_filter _ hC1_sub_nonZ)
           dsimp only [Z] at h2; omega
@@ -5269,9 +4318,9 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
         have hw_free4 : ¬ isMatched F4 1 w := fun hm => (mem_filter.mp hw).2 ((hM1_same w).mp hm)
         have hw_notB1 : w ∉ B 1 := fun h1 => by
           rcases mem_union.mp (mem_sdiff.mp hwC1).1 with h0 | h3
-          · exact Finset.disjoint_left.mp h01 h0 h1
-          · exact Finset.disjoint_left.mp h13_disj h1 h3
-        have hvl_A1 : v_last ∈ A 1 := hX_sub_A 1 (mem_filter.mp (mem_filter.mp hvl_R1).1).1
+          · exact disjoint_left.mp h01 h0 h1
+          · exact disjoint_left.mp h13_disj h1 h3
+        have hvl_A1 : v_last ∈ A 1 := hXA 1 (mem_filter.mp (mem_filter.mp hvl_R1).1).1
         have hvl_free4 : ∀ c : Fin 3, ¬ isMatched F4 c v_last := by
           intro c hm
           by_cases hc : c = 2
@@ -5279,12 +4328,12 @@ lemma solve_disjoint_m3 {n : ℕ} (B : Fin 4 → Finset (Fin n))
             rcases h4_only v_last hm with h3 | hR1a | hP2
             · exact hR1_notM v_last hvl_R1 2 h3
             · exact hvl_notR1a hR1a
-            · exact (mem_sdiff.mp hP2).2 (mem_union_left _ (hA_only 1 v_last hvl_A1).1)
+            · exact (mem_sdiff.mp hP2).2 (mem_union_left _ (hAiB 1 v_last hvl_A1).1)
           · exact hR1_notM v_last hvl_R1 c ((h4_other c v_last hc).mp hm)
         let F5 := addEdge F4 1 v_last w
-          (fun h => hw_notB1 (h ▸ (hA_only 1 v_last hvl_A1).1))
-          (hnot_in_H_A_nonBi 1 v_last hvl_A1 w hw_notB1)
-          ((hA_only 1 v_last hvl_A1).2 2 (by decide))
+          (fun h => hw_notB1 (h ▸ (hAiB 1 v_last hvl_A1).1))
+          (hfreeA 1 v_last hvl_A1 w hw_notB1)
+          ((hAiB 1 v_last hvl_A1).2 2 (by decide))
           (mem_sdiff.mp hwC1).2
           (hvl_free4 1) hw_free4
           (fun c' he => hvl_free4 c' ⟨_, he, by simp⟩)
@@ -5319,9 +4368,9 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
       | exact (h12 hij).elim | exact (h12 hij.symm).elim
       | exact (h13 hij).elim | exact (h13 hij.symm).elim
       | exact (h23 hij).elim | exact (h23 hij.symm).elim
-  have hHimg : (Finset.univ : Finset (Fin 4)).image B = H_large := by
+  have hHimg : (univ : Finset (Fin 4)).image B = H_large := by
     dsimp only [H_large]; rw [hHeq]; ext X
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
+    simp only [mem_image, mem_univ, true_and, mem_insert, mem_singleton]
     constructor
     · rintro ⟨i, rfl⟩; fin_cases i <;> simp [B]
     · rintro (rfl | rfl | rfl | rfl)
@@ -5329,30 +4378,30 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
       · exact ⟨1, rfl⟩
       · exact ⟨2, rfl⟩
       · exact ⟨3, rfl⟩
-  have hBmem : ∀ i : Fin 4, B i ∈ H_large := fun i => hHimg ▸ Finset.mem_image_of_mem B (Finset.mem_univ i)
-  have hBL : ∀ i : Fin 4, B i ∈ L := fun i => (Finset.mem_filter.mp (hBmem i)).1
-  have hB3 : ∀ i : Fin 4, 3 ≤ (B i).card := fun i => (Finset.mem_filter.mp (hBmem i)).2
+  have hBmem : ∀ i : Fin 4, B i ∈ H_large := fun i => hHimg ▸ mem_image_of_mem B (mem_univ i)
+  have hBL : ∀ i : Fin 4, B i ∈ L := fun i => (mem_filter.mp (hBmem i)).1
+  have hB3 : ∀ i : Fin 4, 3 ≤ (B i).card := fun i => (mem_filter.mp (hBmem i)).2
   have hBlin : ∀ i j : Fin 4, i ≠ j → (B i ∩ B j).card ≤ 1 := fun i j hij =>
     hlin (B i) (hBL i) (B j) (hBL j) (fun h => hij (hBinj h))
   have hn5 : 5 ≤ n := by
     have h1 := E19H2Proof.card_sdiff_pair_ge (hB3 1) (hBlin 1 0 (by decide))
     have h2 : (B 0 ∪ B 1).card = (B 0).card + (B 1 \ B 0).card := by
-      rw [← Finset.union_sdiff_self_eq_union, Finset.card_union_of_disjoint Finset.disjoint_sdiff]
+      rw [← union_sdiff_self_eq_union, card_union_of_disjoint disjoint_sdiff]
     have h3 : (B 0 ∪ B 1).card ≤ n := by
-      calc (B 0 ∪ B 1).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_le_card (Finset.subset_univ _)
-        _ = n := by rw [Finset.card_univ, Fintype.card_fin]
+      calc (B 0 ∪ B 1).card ≤ (univ : Finset (Fin n)).card := card_le_card (subset_univ _)
+        _ = n := by rw [card_univ, Fintype.card_fin]
     have := hB3 0; omega
   -- Split on whether any two large blocks are disjoint
   by_cases hdisj : ∃ i j : Fin 4, i ≠ j ∧ Disjoint (B i) (B j)
   · obtain ⟨i, j, hij, hBij⟩ := hdisj
     -- Find the two remaining indices k, l
     have hkl : ∃ k l : Fin 4, k ≠ l ∧ k ≠ i ∧ k ≠ j ∧ l ≠ i ∧ l ≠ j := by
-      have hcard : ((Finset.univ : Finset (Fin 4)) \ {i, j}).card = 2 := by
-        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin, Finset.card_pair hij]
-      obtain ⟨k, l, hkl, heq⟩ := Finset.card_eq_two.mp hcard
-      have hk := Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_self k {l})
-      have hl := Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self l))
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk hl
+      have hcard : ((univ : Finset (Fin 4)) \ {i, j}).card = 2 := by
+        rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin, card_pair hij]
+      obtain ⟨k, l, hkl, heq⟩ := card_eq_two.mp hcard
+      have hk := mem_sdiff.mp (heq ▸ mem_insert_self k {l})
+      have hl := mem_sdiff.mp (heq ▸ mem_insert_of_mem (mem_singleton_self l))
+      simp only [mem_insert, mem_singleton, not_or] at hk hl
       exact ⟨k, l, hkl, hk.2.1, hk.2.2, hl.2.1, hl.2.2⟩
     obtain ⟨k, l, hkl, hki, hkj, hli, hlj⟩ := hkl
     let f : Fin 4 → Fin 4 := ![i, j, k, l]
@@ -5368,8 +4417,8 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
     let e : Fin 4 ≃ Fin 4 := Equiv.ofBijective f ⟨hfinj, Finite.injective_iff_surjective.mp hfinj⟩
     let B' : Fin 4 → Finset (Fin n) := B ∘ e
     have hB'inj : Function.Injective B' := hBinj.comp e.injective
-    have hB'img : (Finset.univ : Finset (Fin 4)).image B' = H_large := by
-      rw [← hHimg]; ext X; simp only [Finset.mem_image, Finset.mem_univ, true_and, B', Function.comp_apply]
+    have hB'img : (univ : Finset (Fin 4)).image B' = H_large := by
+      rw [← hHimg]; ext X; simp only [mem_image, mem_univ, true_and, B', Function.comp_apply]
       exact ⟨fun ⟨a, ha⟩ => ⟨e a, ha⟩, fun ⟨a, ha⟩ => ⟨e.symm a, by simpa using ha⟩⟩
     have he_app : ∀ a, e a = f a := fun a => Equiv.ofBijective_apply _ _ a
     have hB'01 : Disjoint (B' 0) (B' 1) := by
@@ -5379,10 +4428,10 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
       hB'01
     let S : Fin 3 → Finset (Fin n) := ![B' 0 ∪ B' 1, B' 2, B' 3]
     let idxOf (A : Finset (Fin n)) : Fin 4 :=
-      if h : A ∈ H_large then (Finset.mem_image.mp (hB'img.symm ▸ h)).choose else 0
+      if h : A ∈ H_large then (mem_image.mp (hB'img.symm ▸ h)).choose else 0
     have hidx_spec : ∀ A ∈ H_large, B' (idxOf A) = A := fun A hA => by
       dsimp only [idxOf]; rw [dif_pos hA]
-      exact (Finset.mem_image.mp (hB'img.symm ▸ hA)).choose_spec.2
+      exact (mem_image.mp (hB'img.symm ▸ hA)).choose_spec.2
     let col3 : Fin 4 → Fin 3 := ![0, 0, 1, 2]
     let colL : Finset (Fin n) → Fin 3 := fun A => col3 (idxOf A)
     have hcolL : ∀ A ∈ H_large, ∀ C ∈ H_large, A ≠ C → (A ∩ C).Nonempty → colL A ≠ colL C := by
@@ -5395,16 +4444,16 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
       fin_cases ia <;> fin_cases jc <;> simp [col3] at hceq <;> try exact (hidx_ne rfl).elim
       · obtain ⟨v, hv⟩ := hne_inter
         rw [← hA, ← hC] at hv
-        exact Finset.disjoint_left.mp hB'01 (Finset.mem_inter.mp hv).1 (Finset.mem_inter.mp hv).2
+        exact disjoint_left.mp hB'01 (mem_inter.mp hv).1 (mem_inter.mp hv).2
       · obtain ⟨v, hv⟩ := hne_inter
         rw [← hA, ← hC] at hv
-        exact Finset.disjoint_right.mp hB'01 (Finset.mem_inter.mp hv).1 (Finset.mem_inter.mp hv).2
+        exact disjoint_right.mp hB'01 (mem_inter.mp hv).1 (mem_inter.mp hv).2
     have hS : ∀ A ∈ H_large, A ⊆ S (colL A) := by
       intro A hA; dsimp only [colL]
       have hAeq := hidx_spec A hA
       generalize idxOf A = ia at hAeq ⊢
       rw [← hAeq]
-      fin_cases ia <;> simp [col3, S, Finset.subset_union_left, Finset.subset_union_right]
+      fin_cases ia <;> simp [col3, S, subset_union_left, subset_union_right]
     let F' : E19H2Proof.MatchFamily H_large S := {
       M := F.M
       card_two := F.card_two
@@ -5416,19 +4465,19 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
     exact E19H2Proof.color_of_matchFamily (by omega : 3 ≤ n) L hsize hlin colL hcolL S hS F'
       (fun v => by
         have h := hFcov v
-        have hsum : (∑ X ∈ ((Finset.univ : Finset (Fin 4)).image B').filter (fun X => v ∈ X), (X.card - 1)) =
+        have hsum : (∑ X ∈ ((univ : Finset (Fin 4)).image B').filter (fun X => v ∈ X), (X.card - 1)) =
             ∑ X ∈ H_large.filter (fun X => v ∈ X), (X.card - 1) := by rw [hB'img]
         rw [hsum] at h; exact h)
   · -- All 4 large blocks pairwise intersect: K_4!
     push_neg at hdisj
     have hK4 : ∀ i j : Fin 4, i ≠ j → (B i ∩ B j).Nonempty := fun i j hij =>
-      Finset.not_disjoint_iff_nonempty_inter.mp (hdisj i j hij)
+      not_disjoint_iff_nonempty_inter.mp (hdisj i j hij)
     obtain ⟨F, hFcov⟩ := E19H2Proof.solve_K4 B hBinj hB3 hBlin hK4
     let idxOf (A : Finset (Fin n)) : Fin 4 :=
-      if h : A ∈ H_large then (Finset.mem_image.mp (hHimg.symm ▸ h)).choose else 0
+      if h : A ∈ H_large then (mem_image.mp (hHimg.symm ▸ h)).choose else 0
     have hidx_spec : ∀ A ∈ H_large, B (idxOf A) = A := fun A hA => by
       dsimp only [idxOf]; rw [dif_pos hA]
-      exact (Finset.mem_image.mp (hHimg.symm ▸ hA)).choose_spec.2
+      exact (mem_image.mp (hHimg.symm ▸ hA)).choose_spec.2
     have hcolL : ∀ A ∈ H_large, ∀ C ∈ H_large, A ≠ C → (A ∩ C).Nonempty → idxOf A ≠ idxOf C := by
       intro A hAmem C hCmem hne _ heq
       exact hne (by rw [← hidx_spec A hAmem, ← hidx_spec C hCmem, heq])
@@ -5444,6 +4493,6 @@ theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H1_R1.H2 := by
     exact E19H2Proof.color_of_matchFamily (by omega : 4 ≤ n) L hsize hlin idxOf hcolL B hS F'
       (fun v => by
         have h := hFcov v
-        have hsum : (∑ X ∈ ((Finset.univ : Finset (Fin 4)).image B).filter (fun X => v ∈ X), (X.card - 1)) =
+        have hsum : (∑ X ∈ ((univ : Finset (Fin 4)).image B).filter (fun X => v ∈ X), (X.card - 1)) =
             ∑ X ∈ H_large.filter (fun X => v ∈ X), (X.card - 1) := by rw [hHimg]
         rw [hsum] at h; exact h)
