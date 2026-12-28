@@ -105,6 +105,8 @@ test("display reads main's index up to 24 h old (the desk's refusals keep 1 h); 
   assert.match(set, /if \(!Array\.isArray\(got\) \|\| !got\.length\) throw new Error\(UNKNOWN\);/, "thrown, so the data centre stores nothing");
   assert.match(set, /kept\.known \? ON_MAIN_SET_TTL_S : ON_MAIN_RETRY_S/);
   assert.match(set, /export const ON_MAIN_RETRY_S = 30;/);
+  assert.match(set, /\}, \{ staleFor: ON_MAIN_SET_STALE_S, global: true \}\);/, "a failed or slow read serves the last set, never the counts without main");
+  assert.match(set, /export const ON_MAIN_SET_STALE_S = 6 \* 3600;/);
   const desk = readFileSync(new URL("../lib/deskonmain.ts", import.meta.url), "utf8");
   assert.match(desk, /export const ON_MAIN_MAX_AGE_MS = 3600_000;/, "the desk's limit is unchanged");
 });

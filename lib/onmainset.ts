@@ -10,6 +10,9 @@ import { ON_MAIN_DISPLAY_MAX_AGE_MS, selfAndAncestors, withOnMain } from "@/lib/
  */
 export const ON_MAIN_SET_TTL_S = 300;
 export const ON_MAIN_RETRY_S = 30;
+/** Past ON_MAIN_SET_TTL_S the last set read is still served up to this long while a new one is read behind it. Without it a failed
+ * or slow read shows the counts without main: thousands more "open" problems (28 Dec: reported as 18,000, then 24,000). */
+export const ON_MAIN_SET_STALE_S = 6 * 3600;
 const UNKNOWN = "onmain: no usable index";
 let kept: { at: number; set: ReadonlySet<string> | null; known: boolean } | null = null;
 // The read in flight, with when it started: one older than READ_MAX_MS is not joined (a request whose work was dropped can leave it
@@ -32,7 +35,7 @@ export function proofsOnMainSet(): Promise<ReadonlySet<string> | null> {
         const got = store && typeof store.mainProofIds === "function" ? await store.mainProofIds(new Date(), ON_MAIN_DISPLAY_MAX_AGE_MS) : null;
         if (!Array.isArray(got) || !got.length) throw new Error(UNKNOWN);   // (thrown, not returned: never stored)
         return got;
-      });
+      }, { staleFor: ON_MAIN_SET_STALE_S, global: true });   // (global: a data centre with no copy takes the network's, not "no set")
       if (!Array.isArray(ids) || !ids.length) throw new Error(UNKNOWN);
       kept = { at: Date.now(), set: new Set(ids), known: true };
       return kept.set;
