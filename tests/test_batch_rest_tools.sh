@@ -13,7 +13,7 @@ mkdir -p "$T/home" "$T/bin"
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$T" <<'PY' || { echo "FAIL: the workflow"; exit 1; }
 import sys, yaml
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["batch"]["steps"]; ids = [s.get("id") for s in steps]; s = dict(zip(ids, steps))
-r = s["co_rest"]; assert ids.index("co_rest") == ids.index("co1") - 1 and r["continue-on-error"] is True and r["if"] == "${{ vars.BATCH_REST_TOOLS != '0' && env.OMA_MIRROR_URL == '' }}"
+r = s["co_rest"]; assert ids.index("co_rest") == ids.index("co1") - 1 and r["continue-on-error"] is True and r["if"] == "${{ (vars.BATCH_REST_TOOLS || '1') != '0' && env.OMA_MIRROR_URL == '' }}"
 assert s["co1"]["if"] == "${{ steps.co_rest.outcome != 'success' }}" and s["co2"]["if"] == "${{ steps.co1.outcome == 'failure' }}"
 assert "git " not in r["run"].replace("git blob", "").replace("git/blobs", "") and r["env"] == {"GH_TOKEN": "${{ github.token }}"}
 open(sys.argv[2] + "/step.sh", "w").write(r["run"])
