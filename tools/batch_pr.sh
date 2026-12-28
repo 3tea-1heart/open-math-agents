@@ -1397,7 +1397,9 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
   done
   # A push whose answer was lost, on main after all: what it landed is what is credited and reported, whatever was planned
   # or seen since (its files as landed "from another pull request", the head moved).
-  if [[ -z $MERGED ]] && (( ${#TRIED[@]} )) && late_look "$TRIED_ON" "${out:-}" batch_took_late; then
+  # (looked for first on the main read last: found there, no further answer of GitHub's is needed)
+  if [[ -z $MERGED ]] && (( ${#TRIED[@]} )) &&
+     { batch_took_late "$("${G[@]}" rev-parse -q --verify refs/batch/main 2>/dev/null)" || late_look "$TRIED_ON" "${out:-}" batch_took_late; }; then
     source "$BC/tried.$LATE" || die "#$PR: its push ${TRIED[$LATE]:0:12} is on main, but its record is lost: the credit sweep pays it"
     MERGED=${TRIED[$LATE]}; HEAD_MOVED=0; NOTHING_LEFT=0; RESERVE_HELD=0
     log "#$PR: a push tried before (${MERGED:0:12}) is on main: its answer was lost"

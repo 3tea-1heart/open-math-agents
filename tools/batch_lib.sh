@@ -3291,14 +3291,17 @@ group_took_late() {
 # read, and "<command> <main>" says whether a tried push is on it (0, or 2; 1: no). While main is still the one that the last
 # push was made on, that push can yet land: read again twice, BATCH_LATE_SLEEP (20) s apart, unless a rule refused it.
 late_look() {
-  local n m rc
+  local n m rc by; by=$(_land_epoch "${LAND_DEADLINE:-}"); [[ $by =~ ^[1-9][0-9]{0,11}$ ]] || by=0
   for n in 1 2 3; do
-    if git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
+    main_tips
+    if git_read timeout -k 5 "${BATCH_LATE_FETCH:-90}" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main"; then
       m=$(git -C "$WS" rev-parse refs/batch/main); rc=0; "$3" "$m" || rc=$?
       (( rc == 1 )) || return "$rc"
       [[ $m == "$1" && ! $2 =~ (hook\ declined|rule\ violations|protected\ branch) ]] || return 1
     fi
-    (( n == 3 )) || sleep "${BATCH_LATE_SLEEP:-20}"
+    (( n < 3 )) || break
+    (( by == 0 || $(date +%s) + 120 < by )) || break   # (no wait past the loop's own end)
+    sleep "${BATCH_LATE_SLEEP:-20}"
   done
   return 1
 }
