@@ -8845,7 +8845,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
    intro x y
    let v0:Fin 2→ ℝ:=E₂inv.mulVec ![x,y]
    let v1:Fin 2→ ℝ:=(G₂inv.map (Int.cast:ℤ→ ℝ)).mulVec v0
-   have hv0_eq:E₂.mulVec v0 = ![x,y]:=by simp [v0,Matrix.mulVec_mulVec,hE2_inv]
+   have hv0_eq:E₂.mulVec v0 = ![x,y]:=by simp only [v0,Matrix.mulVec_mulVec,hE2_inv,Matrix.one_mulVec]
    have hv1_eq:(G₂.map (Int.cast:ℤ→ ℝ)).mulVec v1=v0:=by
      simp only [v1,Matrix.mulVec_mulVec]
      have h1:(G₂.map (Int.cast:ℤ→ ℝ))*(G₂inv.map (Int.cast:ℤ→ ℝ))=1:=by
@@ -9175,7 +9175,7 @@ theorem repeated_pencil_classification
      have hv0:U_A.mulVec ![0,0,1]≠0:=hUA_nz ![0,0,1] (by intro h;have:=congrFun h 2;simp at this)
      obtain ⟨w0,_,hM0,hM1⟩:=hAB (U_A.mulVec ![0,0,1]) hv0
      let u:=V_B.mulVec w0
-     have hwu:U_B.mulVec u=w0:=by simp [u,Matrix.mulVec_mulVec,hUBVB]
+     have hwu:U_B.mulVec u=w0:=by simp only [u,Matrix.mulVec_mulVec,hUBVB,Matrix.one_mulVec]
      have hH:form3Q H_B (U_B.mulVec u)=form3Q H_A (U_A.mulVec ![0,0,1]):=by
        rw [hwu,hHB_Q_sub,hHA_Q_sub,hM0,hM1]
      rw [hHB_UQ,hHA_UQ] at hH;simp at hH
@@ -9188,7 +9188,7 @@ theorem repeated_pencil_classification
      have hw0:U_B.mulVec ![0,0,1]≠0:=hUB_nz ![0,0,1] (by intro h;have:=congrFun h 2;simp at this)
      obtain ⟨v0,_,hN0,hN1⟩:=hBA (U_B.mulVec ![0,0,1]) hw0
      let u:=V_A.mulVec v0
-     have hvu:U_A.mulVec u=v0:=by simp [u,Matrix.mulVec_mulVec,hUAVA]
+     have hvu:U_A.mulVec u=v0:=by simp only [u,Matrix.mulVec_mulVec,hUAVA,Matrix.one_mulVec]
      have hH:form3Q H_A (U_A.mulVec u)=form3Q H_B (U_B.mulVec ![0,0,1]):=by
        rw [hvu,hHA_Q_sub,hHB_Q_sub,hN0,hN1]
      rw [hHA_UQ,hHB_UQ] at hH;simp at hH
@@ -9210,7 +9210,7 @@ theorem repeated_pencil_classification
        refine ⟨0,0,?_⟩;subst hk0 hx0 hy0;simp [form3,Fin.sum_univ_three]
      · obtain ⟨w,_,hM0,hM1⟩:=hAB (U_A.mulVec ![x,y,k]) (hUA_nz _ hzero)
        let u:=V_B.mulVec w
-       have hwu:U_B.mulVec u=w:=by simp [u,Matrix.mulVec_mulVec,hUBVB]
+       have hwu:U_B.mulVec u=w:=by simp only [u,Matrix.mulVec_mulVec,hUBVB,Matrix.one_mulVec]
        have hH:form3Q H_B (U_B.mulVec u)=form3Q H_A (U_A.mulVec ![x,y,k]):=by
          rw [hwu,hHB_Q_sub,hHA_Q_sub,hM0,hM1]
        rw [hHB_UQ,hHA_UQ,hα_eq] at hH
@@ -9246,7 +9246,7 @@ theorem repeated_pencil_classification
        refine ⟨0,0,?_⟩;subst hk0 hx0 hy0;simp [form3,Fin.sum_univ_three]
      · obtain ⟨v,_,hN0,hN1⟩:=hBA (U_B.mulVec ![x,y,k]) (hUB_nz _ hzero)
        let u:=V_A.mulVec v
-       have hvu:U_A.mulVec u=v:=by simp [u,Matrix.mulVec_mulVec,hUAVA]
+       have hvu:U_A.mulVec u=v:=by simp only [u,Matrix.mulVec_mulVec,hUAVA,Matrix.one_mulVec]
        have hH:form3Q H_A (U_A.mulVec u)=form3Q H_B (U_B.mulVec ![x,y,k]):=by
          rw [hvu,hHA_Q_sub,hHB_Q_sub,hN0,hN1]
        rw [hHA_UQ,hHB_UQ,hα_eq] at hH
