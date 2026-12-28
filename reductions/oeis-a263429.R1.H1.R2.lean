@@ -23,6 +23,7 @@ private theorem rowIdentity (p : ℕ) (hp : Nat.Prime p) (lo : 5 ≤ p) :
     rw [show 2 * p - 1 - p = p - 1 by omega] at h
     exact h
   have pascal := Nat.choose_succ_succ (2 * p - 1) (p - 1)
+  simp only [Nat.succ_eq_add_one] at pascal
   rw [show 2 * p - 1 + 1 = 2 * p by omega, show p - 1 + 1 = p by omega] at pascal
   rw [middle]
   omega
