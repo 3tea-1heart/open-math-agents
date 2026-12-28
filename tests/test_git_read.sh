@@ -188,7 +188,9 @@ for f in site_batch batch_pr batch_lib lane_rest site_lane site_batch_remote; do
 done
 Y=$here/.github/workflows/batch-pr.yml
 grep -q "^  GIT_READ_TOKEN: \${{ vars.GIT_READ_TOKEN || '1' }}\$" "$Y" || fail "6: no switch in batch-pr.yml"
-for s in "Main's clone from the cache" "Main with history, for the checks and the batch commit" "Main tip only (depth 1), blob-less, no checkout" "Main with history, for the rules" "Main with history, for the landing" "Main's work tree, for the checks and the batch commit" "Check and land the batch"; do
+# (not "Main with history, for the landing": the split's land job sources no file, tests/test_site_lane_split.sh 12, so that
+# clone stays without the token)
+for s in "Main's clone from the cache" "Main with history, for the checks and the batch commit" "Main tip only (depth 1), blob-less, no checkout" "Main with history, for the rules" "Main's work tree, for the checks and the batch commit" "Check and land the batch"; do
   step=$(awk -v s="      - name: $s" '$0 == s { on = 1; next } /^      - / { on = 0 } on' "$Y"); grep -q '^          GH_TOKEN: ' <<< "$step" || fail "6: no GH_TOKEN in the step: $s"
 done
 (( FAILS == 0 )) || { echo "$FAILS failed" >&2; exit 1; }

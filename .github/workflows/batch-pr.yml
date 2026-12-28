@@ -2352,14 +2352,11 @@ jobs:
           if (( d > 0 )); then echo "the lane $LANE waits ${d}s for its clone slot"; sleep "$d"; fi
       - name: Main with history, for the landing
         if: ${{ needs.site_claim.outputs.work == '1' }}
-        env:
-          GH_TOKEN: ${{ github.token }}   # (Git's reads of GitHub, GIT_READ_TOKEN above; no contributor's code in this step)
         run: |
           mkdir -p "$RUNNER_TEMP/split"
-          source tools/batch_lib.sh   # (git_read)
-          git_read git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
-          git_read git -C "$RUNNER_TEMP/split/ws" checkout -q main
+          git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
       # from the claim job's outputs)
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
