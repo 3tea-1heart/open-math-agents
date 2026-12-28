@@ -1,44 +1,48 @@
 import OMAReductions.R_oeis_a245203_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
 
+-- Step oeis-a245203.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a245203.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1
 -- Credit: @jmillertasirio
-/-! Exhibit a symmetric prime pair about every midpoint in this interval,
-without any primality assumptions on the midpoint or on nearby integers. -/
+-- H1 := ∀ n : ℕ, 1695 < n → n ≤ 1995 → ∃ k : ℕ, k ≤ n ∧ (4 * (n - k) + 3).Prime ∧ (4 * (n + k) + 3).Prime
+namespace OMA.Oa245203t8
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (n : ℕ) : Bool :=
+  (List.range 136).any fun d =>
+    Nat.ble ((d)) (n) && pb (4 * (n - (d)) + 3) && pb (4 * (n + (d)) + 3)
 
-private def smallCheck (p : ℕ) : Bool :=
-  decide (2 ≤ p ∧ p < 93^2) && (List.range' 2 91).all (fun i => p == i || p % i != 0)
-
-private theorem smallCheck_sound {p : ℕ} (h : smallCheck p) : p.Prime := by
-  unfold smallCheck at h
-  simp only [Bool.and_eq_true] at h
-  obtain ⟨h1, h2⟩ := h
-  obtain ⟨hp, hb⟩ := of_decide_eq_true h1
-  refine Nat.prime_def_le_sqrt.mpr ⟨hp, ?_⟩
-  intro i hi hs hd
-  have hlt : Nat.sqrt p < 93 := Nat.sqrt_lt.mpr hb
-  have hm : i ∈ List.range' 2 91 := by rw [List.mem_range'_1]; omega
-  have hn := List.all_eq_true.mp h2 i hm
-  have hne : p ≠ i := (hs.trans_lt (Nat.sqrt_lt_self (by omega))).ne'
-  simp [hne, Nat.mod_eq_zero_of_dvd hd] at hn
-
-
-private def distances : ℕ := 0x380f0d81609018034210e41012c030101b0f0010c0090d42d0180500c2a014270b402030240b03f060070f0150503f084190600f05c1b0781306c1202018054160302d0a00f078110a8870102d084070b4090a00300c040780f004210b40a0e41501c06018110300c0280f0300d0486001012018070541800803084010181e0100309c0a15c0c0340f1440d00c12014060a80200c180040c0900802406014060780e0b40c0043c0f02806c06014180b41105430064180c01003c7804c120840a054240342406c1009c1e0741e0542200c18064061500d00c4b02c330480803c3c0140c06008024360700c00c04108300043c12c0400c270dc0f018070482d028150c001084420100306c0701815028030f0140180f038030780b06c1502015060050482a0380f0a80200c510040f018070240901c060a801024030080303c0100c1202809108070180f0140603008030150041200c0201845058120a8010242a01c0c0180503c120280903c2000c6c0100606c0800c15
-
-private def gap (n : ℕ) : ℕ := (distances >>> (10 * (n - 1696))) % 1024
-
-private def verify (n : ℕ) : Bool :=
-  let d := gap n
-  decide (0 < d ∧ d ≤ n) &&
-    (smallCheck (4 * (n-d) + 3) && smallCheck (4 * (n+d) + 3))
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 2000000 in
-private theorem checked : (List.range' 1696 300).all verify = true := by
+lemma T0 : ((List.range 300).all fun k => r (1696 + k)) = true := by
   decide +kernel
+lemma T (n : ℕ) (h1 : 1696 ≤ n) (h2 : n < 1996) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
+end OMA.Oa245203t8
+
+open OMA.Oa245203t8 in
 theorem OMA.solution : OMA.R_oeis_a245203_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n lo hi
-  have m : n ∈ List.range' 1696 300 := by rw [List.mem_range'_1]; omega
-  have h := List.all_eq_true.mp checked n m
-  simp only [verify, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨gap n, h.1.2, smallCheck_sound h.2.1, smallCheck_sound h.2.2⟩
+  intro n h1 h2
+  have hr := T n (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq] at hr
+  obtain ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩ := hr
+  exact ⟨d, c0, L c1, L c2⟩
