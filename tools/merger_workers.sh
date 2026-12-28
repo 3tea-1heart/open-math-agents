@@ -505,14 +505,16 @@ start_slot_copy() {  # $1 an idle slot: true once its copy is started
 # not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
 # reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min. The last three run in the
 # proof check and the PR ledger's own jobs; 22 Dec 15:48Z, a proof_checkout.py push: 9 min to refill 36 slots, 100 s
-# the time before.) .github/merger-full-tools-refresh (any content) turns
+# the time before.) 28 Dec: a merger_turn.py push re-copied all slots (it stays off this list: slots run it); merger_hz1
+# files run only from base/ (merger_loop.sh sources base's merger_hz1.sh, which runs base's merger_hz1.py; no slot script
+# names them). .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
   batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
-  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_hz1.py merger_hz1.sh
   mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
