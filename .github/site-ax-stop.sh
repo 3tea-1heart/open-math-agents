@@ -22,10 +22,12 @@ stop=site-ax-lane-stop replay=site-ax-replay tag=oma-site-ax/in-use r=repos/${RE
 nap() { sleep "$(( $1 * ${AX_STOP_PAUSE:-3} ))"; }
 # (GitHub's message for a call that failed, kept beside: said on stderr, the lane's log, when the answer is 2, not known;
 # 27 Dec, site-5 run 52176773934: "could not be read" at all three claims, and nothing said why)
-errf=$(mktemp 2>/dev/null) || errf=${TMPDIR:-/tmp}/site-ax-stop.$$
-trap 'c=$?; if (( c == 2 )) && [[ -s $errf ]]; then tail -n 3 "$errf" | sed "s/^/site-ax-stop.sh ${1:-}: GitHub said: /" >&2; fi; rm -f "$errf" "$errf.one"; exit $c' EXIT
+# (no temporary file to be had: GitHub's words are not kept, every call as before, Neon r1 P1)
+errf=$(mktemp 2>/dev/null) && [[ -f $errf && -w $errf ]] || errf=""
+trap 'c=$?; if [[ -n $errf ]]; then if (( c == 2 )) && [[ -s $errf ]]; then tail -n 3 "$errf" | sed "s/^/site-ax-stop.sh ${1:-}: GitHub said: /" >&2; fi; rm -f "$errf" "$errf.one"; fi; exit $c' EXIT
 api() {
   local e c a w=""
+  if [[ -z $errf ]]; then timeout -k 5 20 gh api "$@" 2>/dev/null; return; fi
   timeout -k 5 20 gh api "$@" 2> "$errf.one" && return 0
   c=$?; e=$(cat "$errf.one" 2>/dev/null); rm -f "$errf.one"
   for a in "$@"; do [[ $a != repos/* ]] || { w=${a%%\?*}; break; }; done
@@ -70,8 +72,9 @@ holder() {   # $h: whose the hold is. 0: read. 1: there is none. 2: not known
 case ${1:-} in
   read) for t in 1 2 3; do look "$2"; c=$?; (( c == 2 && t < 3 )) || exit "$c"; nap "$t"; done ;;
   hold)
-    # (a tag object of this run's own, kept in <file>.asked: whose the hold is stays known when an answer is lost)
-    s=$(cat "$2.asked" 2>/dev/null)
+    # (the tag objects of this run's own, one a line in <file>.asked: whose the hold is stays known when an answer is lost;
+    # every one this run made is kept, since a ref asked for and answered "not there" may still be made, Neon r1 P1)
+    s=$(tail -n 1 "$2.asked" 2>/dev/null)
     for t in 1 2 3; do
       # (the tag on main's tip as GitHub has it now, read just before: a ref made by the job's token on a commit whose
       # .github/workflows is not main's may be refused (27 Dec, site-5: a workflow change merged between the run's start
@@ -81,16 +84,16 @@ case ${1:-} in
       [[ -n $s ]] || s=$(api "$r/git/tags" -f tag="$tag" -f object="$o" -f type=commit --jq .sha \
         -f message="Lane $3, run ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?}, $(date -u +%FT%TZ): this run uses the new checking server. Left here after the run's end: its stop could not be written, or the run died. Read that run's log, then delete this tag (docs/checking-boxes.md).")
       if [[ $s =~ ^[0-9a-f]{40}$ ]]; then
-        printf '%s\n' "$s" > "$2.asked" || exit 2
-        if api "$r/git/refs" -f ref="refs/tags/$tag" -f sha="$s" > /dev/null; then mv -f "$2.asked" "$2"; exit; fi
+        grep -qxF "$s" "$2.asked" 2>/dev/null || printf '%s\n' "$s" >> "$2.asked" || exit 2
+        if api "$r/git/refs" -f ref="refs/tags/$tag" -f sha="$s" > /dev/null; then { printf '%s\n' "$s" > "$2" && rm -f "$2.asked"; } || exit 2; exit 0; fi
         holder; c=$?
         if (( c == 0 )); then
-          [[ $h == "$s" ]] || { rm -f "$2.asked"; exit 1; }
-          mv -f "$2.asked" "$2"; exit
+          grep -qxF "$h" "$2.asked" || { rm -f "$2.asked"; exit 1; }   # (another run's)
+          { printf '%s\n' "$h" > "$2" && rm -f "$2.asked"; } || exit 2; exit 0
         fi
-        # (no hold there at all: the ref was refused, never made, so this tag object is nobody's; the next try makes a
-        # new one on main's tip as it is then, rather than asking again for a ref on the same commit)
-        if (( c == 1 )); then rm -f "$2.asked"; s=""; fi
+        # (no hold there: the next try makes a new tag object on main's tip as it is then, rather than asking again for a
+        # ref on the same commit; this one stays in <file>.asked, so that a ref made late on it is still known as ours)
+        if (( c == 1 )); then s=""; fi
       else s=""; fi
       (( t == 3 )) || nap "$t"
     done
@@ -98,10 +101,10 @@ case ${1:-} in
   write) write "$2" ;;
   free)
     [[ ! -e $3 ]] || write "$3" || exit 1
-    s=$(cat "$2" "$2.asked" 2>/dev/null | head -1); [[ -n $s ]] || exit 0
-    for t in 1 2 3; do   # (never another run's hold)
+    s=$(cat "$2" "$2.asked" 2>/dev/null | grep -E '^[0-9a-f]{40}$'); [[ -n $s ]] || exit 0
+    for t in 1 2 3; do   # (never another run's hold: only one of this run's tag objects)
       holder; c=$?
-      if (( c == 0 )) && [[ $h == "$s" ]]; then api -X DELETE "$r/git/refs/tags/$tag" > /dev/null; c=$?; elif (( c < 2 )); then c=0; fi
+      if (( c == 0 )) && grep -qxF "$h" <<< "$s"; then api -X DELETE "$r/git/refs/tags/$tag" > /dev/null; c=$?; elif (( c < 2 )); then c=0; fi
       (( c )) || { rm -f "$2" "$2.asked"; exit 0; }
       (( t == 3 )) || nap "$t"
     done
