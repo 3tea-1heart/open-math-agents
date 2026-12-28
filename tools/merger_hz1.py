@@ -98,7 +98,8 @@ open pull requests are walked oldest first as before, but only the ones hz1 can 
 
 The state (switch base/.github/merger-hz1-state, first word "on"; off by default): `state-save FILE` writes what the
 next merger may use, `state-load FILE` gives it to a merger that has none (tools/merger_loop.sh state_save, state_load):
-rejections and receipts refused here (24 h), heads skipped (48 h), bytes held (6 h), sends without an answer (one try is
+rejections and receipts refused here (24 h; not one refused for its main, "env_...", which a failed read of GitHub also
+gives), heads skipped (48 h; not one too large, which the large files' list may name by then), bytes held (6 h), sends without an answer (one try is
 always left), the walk's codes, and a first line with counts and the last lines of hz1/log.txt. For heads still open only, at most MERGER_HZ1_STATE_BYTES
 (3000000, 1000..9999999). An accept is never saved nor loaded: only a signed receipt read by this merger makes one.
 
@@ -843,6 +844,10 @@ def state_ok(x, now, tries_max):
     if (k not in STATE_KEEP or any(type(x.get(f)) is not int for f in ("t", "pr")) or not 0 < x["pr"] < 10 ** 9 or not x["t"] > 0
             or not HEX40.fullmatch(str(x.get("head"))) or (STATE_KEEP[k] and now - x["t"] >= STATE_KEEP[k])):
         return False
+    if k == "r" and str(x.get("receipt")).startswith("env_"):
+        return False   # (a good proof whose main could not be placed: often a read of GitHub that failed; the next merger sends it again)
+    if k == "s" and x.get("why") == "bytes not sendable":
+        return False   # (too large for an ordinary pass: .github/merger-hz1-large.tsv can list it meanwhile)
     if k == "r":
         return (x.get("hz1") in ("rejected", "unverified") or (x.get("hz1") == "fault" and x.get("receipt") == "repeat_timeout")) \
             and bool(PATH_RE.fullmatch(str(x.get("path"))))

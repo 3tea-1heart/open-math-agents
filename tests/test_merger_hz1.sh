@@ -976,6 +976,23 @@ MERGER_HZ1_STATE_BYTES=5000 merger_hz1_state save "$fx/out19"; [[ $(stat -c %s "
 merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: written again at once"
 touch -d '1 hour ago' "$R/hz1/state.jsonl"; OMA_RETRY_DEADLINE=1 merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: the retry tick did not take the last one"
 cp "$R/hz1/tries.tsv" "$fx/tr"; merger_hz1_state load "$fx/st19"; cmp -s "$fx/tr" "$R/hz1/tries.tsv" && [[ ! -e $R/hz1/results.jsonl ]] || fail "19: loaded over a merger's own state"
+# an accept whose main could not be placed (GitHub not read), and a file too large for an ordinary pass: the next merger
+# sends the first again, and the second once base/.github/merger-hz1-large.tsv lists it; neither is taken from an older file
+next_merger 19e on; printf 'e%.0s' $(seq 40) > "$MOCK_LF/env"; rm -f "$R/hz1/refs.txt"
+HD[817]=$(pr 817 1 "proofs/mo-817.lean=theorem r817 : True := by trivial -- $(printf 'x%.0s' $(seq 1200))"); meta 817 0 - mo-817
+MERGER_HZ1_MAX_BYTES=1024 merger_hz1_py pass > /dev/null 2> "$fx/err"; rm -f "$MOCK_LF/env"
+[[ $(jq -r 'select(.receipt == "env_unknown") | .pr' "$R/hz1/results.jsonl" | sort -u | tr '\n' ' ') == "811 812 813 " && $(cut -f1,3 "$R/hz1/skip.tsv") == *$'817\tbytes not sendable'* ]] ||
+  fail "19: the setup of the two kinds: $(cat "$fx/err" "$R/hz1/results.jsonl" "$R/hz1/skip.tsv")"
+( state_save ) > "$fx/ss" 2>&1 || fail "19: state_save failed: $(cat "$fx/ss")"
+saved_state > "$fx/st19e"
+jq -se 'length > 1 and all(.[]; ((.receipt // "") | startswith("env_") | not) and .why != "bytes not sendable")
+  and (map(select((.k == "r" or .k == "t") and .pr >= 811 and .pr <= 813)) | length) == 0' "$fx/st19e" > /dev/null || fail "19: kept: $(cat "$fx/st19e")"
+{ cat "$fx/st19e"; jq -c '. + {k: "r"}' "$R/hz1/results.jsonl"; jq -nc --arg h "${HD[817]}" --argjson t "$(date -u +%s)" '{k:"s",t:$t,pr:817,head:$h,why:"bytes not sendable"}'; } > "$fx/older"
+n1=$(posts); next_merger 19f on; printf '817\t%s\n' "${HD[817]}" > "$R/base/.github/merger-hz1-large.tsv"
+merger_hz1_state load "$fx/older" || fail "19: an older file not loaded"
+merger_hz1_py pass > /dev/null 2> "$fx/err"; merger_hz1_py pass > /dev/null 2>> "$fx/err"
+[[ $(posts) == $((n1 + 2)) && $(jq -sc --argjson n "$n1" '[.[$n:][].files[].id] | sort' "$MOCK_LF/posts.log") == *'"s811","s812","s813"'*'"s817"'* ]] ||
+  fail "19: not sent again: $(ids "$n1") $(ids $((n1 + 1))): $(cat "$fx/err")"
 ok "19 the state: rejections, skips and titles kept for the next merger, never an accept; bounded; off: as before"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
