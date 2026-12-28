@@ -46,7 +46,7 @@ private theorem manyRows (N : ℕ) (hN : 3 ≤ N) (H : Finset ℕ)
     have hh := mul_le_mul_of_nonneg_right hc (show 0 ≤ t * (N : ℝ) by positivity)
     nlinarith only [mass, hm, hh]
   exact ⟨S, fun _ ha => (Finset.mem_filter.mp ha).1,
-    (mul_le_mul_right₀ hNpos).mp hlim, fun _ ha => (Finset.mem_filter.mp ha).2⟩
+    le_of_not_gt (fun hlt => (not_lt_of_ge hlim) (mul_lt_mul_of_pos_right hlt hNpos)), fun _ ha => (Finset.mem_filter.mp ha).2⟩
 
 -- Averaged linearization in the abelian and higher-step regimes.
 def H1 : Prop := ∀ s : ℕ, s = 1 → ∃ C : ℝ, 0 < C ∧ ∃ D : ℕ,
