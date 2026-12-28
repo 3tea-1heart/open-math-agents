@@ -355,27 +355,15 @@ private lemma single_step_general
     let d : T := (-algebraMap K T (b 8)⁻¹) *
       (algebraMap K T (b 9) + ∑ i : Fin 8, algebraMap K T (b i.castSucc.castSucc) *
         (algebraMap R T (MvPolynomial.X i)) ^ 2)
-    have hd_eq : d = - algebraMap K T (b 8)⁻¹ *
-      (algebraMap K T (b 9) + ∑ i : Fin 8, algebraMap K T (b i.castSucc.castSucc) *
-        (algebraMap R T (MvPolynomial.X i)) ^ 2) := neg_mul _ _
-    have _ : Countable R := countable_mvPolynomial_fin 8 K
-    have _ : Countable T := countable_fractionRing R
+    haveI : Countable R := countable_mvPolynomial_fin 8 K
+    haveI : Countable T := countable_fractionRing R
     have hCQ : Countable (QuadraticAlgebra T d 0) := countable_quadraticAlgebra T d 0
-    have hnsq : Fact (∀ x : T, x ^ 2 ≠ d + 0 * x) :=
-      ⟨by rw [hd_eq]; exact quadric_radicand_not_sq b hb_nz⟩
+    have hnsq : Fact (∀ x : T, x ^ 2 ≠ d + 0 * x) := ⟨quadric_radicand_not_sq b hb_nz⟩
     let hFQ : Field (QuadraticAlgebra T d 0) := inferInstance
     let f : K →+* QuadraticAlgebra T d 0 := algebraMap K (QuadraticAlgebra T d 0)
     have hiso : ∃ y : Fin 10 → QuadraticAlgebra T d 0,
-        y ≠ 0 ∧ (∑ j : Fin 10, f (b j) * y j ^ 2) = 0 := by
-      have hgen : ∀ (δ' : T), δ' = - algebraMap K T (b 8)⁻¹ *
-            (algebraMap K T (b 9) + ∑ i : Fin 8, algebraMap K T (b i.castSucc.castSucc) *
-              (algebraMap R T (MvPolynomial.X i)) ^ 2) →
-          ∃ y : Fin 10 → QuadraticAlgebra T δ' 0,
-            y ≠ 0 ∧ (∑ j : Fin 10, algebraMap K (QuadraticAlgebra T δ' 0) (b j) * y j ^ 2) = 0 := by
-        intro δ' hδ'
-        subst hδ'
-        exact quadric_isotropic_point b hb_nz
-      exact hgen d hd_eq
+        y ≠ 0 ∧ (∑ j : Fin 10, f (b j) * y j ^ 2) = 0 :=
+      quadric_isotropic_point b hb_nz
     refine ⟨QuadraticAlgebra T d 0, hFQ, hCQ, f, hiso, @hstep K _ _ a hPa b hb_an hnsq⟩
   · push Not at hb_an
     obtain ⟨y, hy_eq, hy_ne⟩ := hb_an
@@ -411,13 +399,13 @@ private lemma solve_H1 :
           (∀ r m j, r ≠ n + 1 → st'.2.2.2.2 r m j = f (st.2.2.2.2 r m j)) := by
     intro n st
     rcases st with ⟨K, hF, a, ⟨⟨hCZ, hC, hPK⟩⟩, S⟩
-    let _ : Field K := hF
-    have : CharZero K := hCZ
-    have : Countable K := hC
+    letI : Field K := hF
+    haveI : CharZero K := hCZ
+    haveI : Countable K := hC
     let b : Fin 10 → K := S (Nat.unpair n).1 (Nat.unpair n).2
     obtain ⟨K', hF', hC', f, ⟨y, hy0, hy_eq⟩, hPK'⟩ := single_step_general P hstep K a hPK b
-    let _ : Field K' := hF'
-    have : Countable K' := hC'
+    letI : Field K' := hF'
+    haveI : Countable K' := hC'
     have hCZ' : CharZero K' := charZero_of_injective_ringHom f.injective
     obtain ⟨e', he'⟩ := hex_enum K'
     let S' : ℕ → ℕ → (Fin 10 → K') := fun r m =>
@@ -433,21 +421,33 @@ private lemma solve_H1 :
     · intro r m j hr
       change S' r m j = f (S r m j)
       simp [S', hr]
-  let tower : ℕ → Stage := Nat.rec base fun n st => Classical.choose (hadv n st)
-  have hsurj0 : Function.Surjective ((tower 0).2.2.2.2 0) := henum₀
-  have hstep_ex : ∀ n : ℕ,
-      let _ : Field (tower n).1 := (tower n).2.1
-      let _ : Field (tower (n + 1)).1 := (tower (n + 1)).2.1
-      ∃ f : (tower n).1 →+* (tower (n + 1)).1,
-        (∀ i : Fin 9, (tower (n + 1)).2.2.1 i = f ((tower n).2.2.1 i)) ∧
-        (∃ y : Fin 10 → (tower (n + 1)).1, y ≠ 0 ∧
-          (∑ j : Fin 10, f ((tower n).2.2.2.2 (Nat.unpair n).1 (Nat.unpair n).2 j) * y j ^ 2) = 0) ∧
-        (Function.Surjective ((tower (n + 1)).2.2.2.2 (n + 1))) ∧
-        (∀ r m j, r ≠ n + 1 → (tower (n + 1)).2.2.2.2 r m j = f ((tower n).2.2.2.2 r m j)) :=
-    fun n => Classical.choose_spec (hadv n (tower n))
+  have htower_ex : ∃ (tower : ℕ → Stage),
+      tower 0 = base ∧
+      Function.Surjective ((tower 0).2.2.2.2 0) ∧
+      ∀ n : ℕ,
+        let _ : Field (tower n).1 := (tower n).2.1
+        let _ : Field (tower (n + 1)).1 := (tower (n + 1)).2.1
+        ∃ f : (tower n).1 →+* (tower (n + 1)).1,
+          (∀ i : Fin 9, (tower (n + 1)).2.2.1 i = f ((tower n).2.2.1 i)) ∧
+          (∃ y : Fin 10 → (tower (n + 1)).1, y ≠ 0 ∧
+            (∑ j : Fin 10, f ((tower n).2.2.2.2 (Nat.unpair n).1 (Nat.unpair n).2 j) * y j ^ 2) = 0) ∧
+          (Function.Surjective ((tower (n + 1)).2.2.2.2 (n + 1))) ∧
+          (∀ r m j, r ≠ n + 1 → (tower (n + 1)).2.2.2.2 r m j = f ((tower n).2.2.2.2 r m j)) :=
+    ⟨Nat.rec base fun n st => Classical.choose (hadv n st), rfl, henum₀,
+      fun n => Classical.choose_spec (hadv n _)⟩
+  obtain ⟨tower, hbase0, hsurj0, hstep_ex⟩ := htower_ex
   let K : ℕ → Type := fun n => (tower n).1
-  let _ : ∀ n, Field (K n) := fun n => (tower n).2.1
-  let _ : ∀ n, Countable (K n) := fun n => (tower n).2.2.2.1.down.2.1
+  letI : ∀ n, Field (K n) := fun n => (tower n).2.1
+  letI : ∀ n, Countable (K n) := fun n => (tower n).2.2.2.1.down.2.1
+  have he0 : ∃ (f₀ : G →+* K 0), ∀ i : Fin 9, (tower 0).2.2.1 i = f₀ (a₀ i) := by
+    have hgen : ∀ (st : Stage), st = base →
+        letI : Field st.1 := st.2.1
+        ∃ (f₀ : G →+* st.1), ∀ i : Fin 9, st.2.2.1 i = f₀ (a₀ i) := by
+      intro st hst
+      subst hst
+      exact ⟨RingHom.id G, fun _ => rfl⟩
+    exact hgen (tower 0) hbase0
+  obtain ⟨f₀, hf₀⟩ := he0
   let step : ∀ n, K n →+* K (n + 1) := fun n => Classical.choose (hstep_ex n)
   have hstep_a : ∀ n (i : Fin 9), (tower (n + 1)).2.2.1 i = step n ((tower n).2.2.1 i) :=
     fun n => (Classical.choose_spec (hstep_ex n)).1
@@ -463,9 +463,9 @@ private lemma solve_H1 :
       (tower (n + 1)).2.2.2.2 r m j = step n ((tower n).2.2.2.2 r m j) :=
     fun n => (Classical.choose_spec (hstep_ex n)).2.2.2
   obtain ⟨F, hFieldF, hCountF, emb, hemb_step, hlift⟩ := exists_direct_limit_field K step
-  let _ : Field F := hFieldF
+  letI : Field F := hFieldF
   have hCZF : CharZero F := by
-    have _ : CharZero (K 0) := (tower 0).2.2.2.1.down.1
+    haveI : CharZero (K 0) := (tower 0).2.2.2.1.down.1
     exact charZero_of_injective_ringHom (emb 0).injective
   have hemb_a : ∀ n (i : Fin 9), emb n ((tower n).2.2.1 i) = emb 0 ((tower 0).2.2.1 i) := by
     intro n
@@ -490,7 +490,7 @@ private lemma solve_H1 :
       · have hr : r = n + 1 := by omega
         subst hr
         rfl
-  refine ⟨F, hFieldF, hCZF, hCountF, emb 0, ?_, ?_⟩
+  refine ⟨F, hFieldF, hCZF, hCountF, (emb 0).comp f₀, ?_, ?_⟩
   · intro b
     obtain ⟨r, b₀, hb₀⟩ := hlift 10 b
     obtain ⟨m, hm⟩ := hstep_surj r b₀
@@ -522,7 +522,8 @@ private lemma solve_H1 :
     refine ⟨K N, (tower N).2.1, (tower N).2.2.2.1.down.1, (tower N).2.2.1, emb N, w,
       (tower N).2.2.2.1.down.2.2, ?_, ?_⟩
     · funext i
-      exact (hemb_a N i).symm
+      change emb 0 (f₀ (a₀ i)) = emb N ((tower N).2.2.1 i)
+      rw [← hf₀ i, hemb_a N i]
     · funext i
       exact hw i
 
