@@ -178,6 +178,9 @@ jobs:
           OMA_PR_LEDGER_BLOB_BATCH: '1'
           # PRs GitHub no longer has (NOT_FOUND + 404): skipped, then recorded gone after 600 s (tools/pr_ledger.py)
           OMA_PR_LEDGER_GONE: '1'
+          # minutes a run may wait for the site's main to contain its own (main-behind), looking once a minute, instead
+          # of starting another whole catch-up; the repository variable changes it, 0 turns it off (docs/pr-ledger-put.md)
+          OMA_PR_LEDGER_MAIN_WAIT: ${{ vars.OMA_PR_LEDGER_MAIN_WAIT || '15' }}
         run: |
           set -euo pipefail
           command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }

@@ -229,6 +229,7 @@ POINTS_RESERVE = 300    # stop listing when the token's remaining GraphQL points
 MARGIN = 120            # seconds: GitHub listing lag + clock skew (+ whole-second updatedAt); 040's sweep tail too
 CATCHUP_EVERY = 300     # seconds between catch-ups
 CATCHUP_RETRY = 60      # seconds before a catch-up that did not settle is tried again (the ledger reads unknown)
+MAIN_WAIT_EVERY = 60    # seconds between two looks at the site while a run waits for its main (main_wait)
 CATCHUP_PASSES = 6      # passes before a catch-up gives up (nothing proven, nothing written)
 PASS_PAUSE = 60         # seconds between passes when a pass took several requests (a burst of updates moves on)
 CATCHUP_REQUESTS = 400  # listing and node requests one catch-up may spend
@@ -2578,6 +2579,32 @@ def unacked(sender):
     return []
 
 
+def main_wait():
+    """OMA_PR_LEDGER_MAIN_WAIT: the minutes one run may wait, in all, for a site main that contains its own main
+    ('main-behind'). 0, unset or not a number from 0 to 30: no wait."""
+    text = os.environ.get('OMA_PR_LEDGER_MAIN_WAIT', '').strip()
+    return int(text) if re.fullmatch(r'[0-9]{1,2}', text) and int(text) <= 30 else 0
+
+
+def wait_for_main(sender, db, full, answers, monotonic, sleep, end, left):
+    """After a 'main-behind': send() again every MAIN_WAIT_EVERY, for at most `left` seconds, until it answers
+    anything else. Without it the next look at the site comes only after another whole catch-up, which a 45 min run
+    does not finish (28 Dec 2026, run 52290903997). Each look is an ordinary send(): a fresh probe, the same main
+    test, a fresh store snapshot, and the invalidate while the main is still behind; both exchanges are reserved in
+    the hourly site cap. No look starts at or after the run's end. Returns the seconds left for this run."""
+    started = monotonic()
+    stop = min(end, started + left)
+    while answers[-1] == 'main-behind' and not sender.stopped and monotonic() + MAIN_WAIT_EVERY < stop:
+        sleep(MAIN_WAIT_EVERY)
+        if monotonic() >= end:   # the sleep overran: nothing is published past the run's end
+            break
+        with persistent(idle=SESSION_IDLE):
+            answers.append(sender.send(db, full))
+    waited = monotonic() - started
+    print(f'PR ledger: waited {waited:.0f} s for a site main that contains this run\'s: {answers[-1]}', flush=True)
+    return max(0.0, left - waited)
+
+
 def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budget, pager, light, answers, end):
     """run()'s cycles, under its lock: the invalidate a store that cannot be published owes (first), catch-up and
     vanished reads, one sweep page, the put."""
@@ -2641,11 +2668,13 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
         return why, 'held'
 
     next_catch, next_page, failures, listing = 0.0, 0.0, 0, True
+    wait_left = main_wait() * 60.0   # the whole run's, not each time's
     first = True   # r18f: the first cycle always runs (its gate first): no run ends before the gate decided, even when
     try:           # the startup reads used up the time (its GitHub reads then raise Deadline: invalidate)
         while first or monotonic() < end:
             first = False
             full, doubt, wait, held, gated, changed, stepped = False, None, False, False, None, False, False
+            sent = None
             # one psql session a cycle (writer_admission.persistent, for the default store): a cycle made ~5 psql
             # connections (TLS and authentication each); the session is closed before any wait (paused_sleep) and
             # not reused after SESSION_IDLE unused
@@ -2746,10 +2775,15 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                 # cycle whose gate() just posted the invalidate (acknowledged or not) and changed nothing the store
                 # can publish (no complete sweep, no catch-up proven, no failed step) sends nothing more
                 if sender and (doubt or not (held or gated and not changed)):
-                    answers.append(sender.send(db, full, doubt))
+                    sent = sender.send(db, full, doubt)
+                    answers.append(sent)
                     if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                         break   # r11 (P2): GitHub limited the main binding: stop; r15: a rewound site main stops the
                         # run (exit 6); r18: so does a rewind hold another run set (read in the put's snapshot)
+            if sent == 'main-behind' and wait_left > 0:   # outside the cycle's psql session: the waits hold none
+                wait_left = wait_for_main(sender, db, full, answers, monotonic, sleep, end, wait_left)
+                if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
+                    break   # as after the cycle's own send()
             if sender and sender.stopped == 'site-cap':   # the hour's site exchanges are spent: stop (exit 4/7)
                 answers.append('budget')
                 break

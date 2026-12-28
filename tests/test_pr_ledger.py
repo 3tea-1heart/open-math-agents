@@ -5127,6 +5127,113 @@ class R18fTest(SweepSpeedBase):
             self.assertIn(text, doc)
 
 
+class MainWaitTest(SweepSpeedBase):
+    """OMA_PR_LEDGER_MAIN_WAIT: after 'main-behind' the run looks at the site again every minute."""
+    RUN, OLD, NEW = 'f' * 40, 'd' * 40, 'c' * 40
+
+    def go(self, wait, contains_at=None, minutes=45, cost=600, seed_at=None):
+        """A bootstrapped store and a site main (OLD) without the run's own. contains_at: the second the site moves to
+        NEW, which contains it. cost: the seconds one catch-up takes."""
+        time_ = self.time = FakeTime()
+        self.gh.ancestors = {self.NEW: {self.RUN, self.OLD}}
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, history=True, through_at=z(T0), sweep_of=1,
+                                sweep_listed_at=z(T0))
+        self.store.db_clock = self.site.clock = time_.clock
+        self.looks, self.catchups = [], []
+
+        def post(body):
+            self.site.main_sha = self.NEW if contains_at is not None and time_.t >= contains_at else self.OLD
+            self.looks.append((time_.t, 'probe' if 'probe' in body else 'invalidate' if 'invalidate' in body
+                               else 'chunk'))
+            return self.site(body)
+
+        def catch_up(*args, **kwargs):
+            self.catchups.append(time_.t)
+            time_.t += cost
+            if time_.t >= minutes * 60:   # as Spacing: no GitHub request at or after the run's end
+                raise ledger.Deadline('the run\'s deadline has passed: no new GitHub request')
+            return 0, set()
+        self.sender_ = ledger.Sender(post, clock=time_.clock)
+        env = {} if wait is None else {'OMA_PR_LEDGER_MAIN_WAIT': wait}
+        with patch.dict(os.environ, env), redirect_stdout(io.StringIO()) as out, \
+                patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'main_state', side_effect=lambda db: dict(
+                    verified=self.store.state.get('verified_main'), merged=[], history=True)), \
+                patch.object(ledger, 'catch_up', side_effect=catch_up), \
+                patch.object(ledger, 'read_vanished', return_value=set()), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
+                    row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            if wait is None:
+                os.environ.pop('OMA_PR_LEDGER_MAIN_WAIT', None)
+            answers = ledger.run(self.root, 'o/r', minutes, self.RUN, read=self.gh, db=self.store,
+                                 sender=self.sender_, clock=time_.clock, monotonic=time_.monotonic,
+                                 sleep=time_.sleep)
+        self.out = out.getvalue()
+        return answers
+
+    def first_seed(self):
+        return next((t for t, what in self.looks if what == 'chunk'), None)
+
+    def test_the_site_catches_up_during_the_wait(self):
+        answers = self.go('15', contains_at=900)          # the first look is at about 600 s
+        self.assertIn('main-behind', answers)
+        self.assertIn('put', answers)
+        self.assertGreater(self.site.done_gen, 0)         # seeded (the run's deadline invalidates again, as today)
+        self.assertEqual(len([t for t in self.catchups if t < self.first_seed()]), 1)   # no second catch-up first
+        self.assertLess(self.first_seed(), 900 + 2 * ledger.MAIN_WAIT_EVERY)
+        self.assertEqual(self.store.state['verified_main'], self.NEW)   # bound by the same test as ever
+
+    def test_the_site_never_catches_up(self):
+        answers = self.go('15')
+        self.assertNotIn('put', answers)
+        self.assertFalse(self.site.seeded)
+        self.assertEqual([1 for _, what in self.looks if what == 'chunk'], [])
+        self.assertIsNone(self.store.state.get('verified_main'))
+        self.assertIsNone(self.sender_.owed)              # every invalidate was acknowledged, as today
+        self.assertEqual(ledger.exit_code(answers), 0)
+        self.assertGreater(len(self.catchups), 1)         # and the run goes on after the wait
+        # the wait is the whole run's: 15 min in all, a probe (and its invalidate) a minute
+        self.assertEqual(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 14)
+        between = [t for t, what in self.looks if what == 'probe']
+        self.assertTrue(all(b - a >= 15 for a, b in zip(between[1:], between[2:])), between)
+        # ... and each exchange was reserved in the hourly cap
+        self.assertEqual(self.store.pace['site'], len(self.looks))
+
+    def test_zero_or_unset_is_no_wait(self):
+        for wait in ('0', None, '', 'x', '-5', '31'):
+            self.setUp()
+            answers = self.go(wait, contains_at=900)
+            self.assertNotIn(ledger.MAIN_WAIT_EVERY, self.time.slept, wait)
+            self.assertNotIn('waited', self.out)
+            if 'put' in answers:                          # only after a second whole catch-up
+                self.assertGreaterEqual(len([t for t in self.catchups if t < self.first_seed()]), 2)
+
+    def test_nothing_is_sent_past_the_end_of_the_run(self):
+        # the run's 12 min end during the wait: the site's main comes too late, so no seed
+        answers = self.go('15', contains_at=12 * 60, minutes=12)
+        self.assertNotIn('put', answers)
+        self.assertFalse(self.site.seeded)
+        # after the end only the deadline's own invalidate, as today
+        self.assertEqual([what for t, what in self.looks if t >= 12 * 60], ['invalidate'], self.looks)
+        # a sleep that overruns the end: no look after it
+        answers, late = ['main-behind'], []
+        clock = iter([0, 0, 1000])
+        left = ledger.wait_for_main(self.sender_, None, False, answers, lambda: next(clock, 1000), late.append,
+                                    100, 900)
+        self.assertEqual((answers, late, left), (['main-behind'], [ledger.MAIN_WAIT_EVERY], 0.0))
+
+    def test_a_stop_during_the_wait_ends_the_run(self):
+        sent = iter(['main-behind', 'main-behind', 'throttled'])
+        with patch.object(ledger.Sender, 'send', side_effect=lambda *a, **k: next(sent)):
+            answers = self.go('15')
+        self.assertEqual(answers[-1], 'throttled')
+        self.assertEqual(len(self.catchups), 1)
+
+    def test_the_workflow_sets_it(self):
+        text = (ROOT / '.github/workflows/pr-ingest.yml').read_text()
+        self.assertIn("OMA_PR_LEDGER_MAIN_WAIT: ${{ vars.OMA_PR_LEDGER_MAIN_WAIT || '15' }}", text)
+
+
 class SwitchTest(unittest.TestCase):
     def test_only_shadow_runs(self):
         site, real = FakeSite(lambda: T0), ledger.Sender   # (r11: a mode but shadow shuts the sender down first)
