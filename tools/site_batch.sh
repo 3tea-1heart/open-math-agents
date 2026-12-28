@@ -1977,6 +1977,9 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
 fi
 REMOTE=0; r_backoff=0; LF=(python3 -I "$ROOT/tools/leanfast.py")
 NOLOCAL=0; [[ ${SITE_NO_LOCAL_LEAN:-0} == 0 ]] || NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
+# SITE_CHECKOUT_GIVE_BACK=<seconds> (30 to 600; 0, unset or anything else: off): a check here whose tip cannot be checked
+# out gives its files back and the claim goes on (checkout_tip, run_phases), each checkout try cut at that many seconds
+GIVE_BACK=0; [[ ${SITE_CHECKOUT_GIVE_BACK:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 10#$SITE_CHECKOUT_GIVE_BACK >= 30 && 10#$SITE_CHECKOUT_GIVE_BACK <= 600 )) && GIVE_BACK=$(( 10#$SITE_CHECKOUT_GIVE_BACK ))
 nolocal_retry=${SITE_NO_LOCAL_RETRY:-3600}; [[ $nolocal_retry =~ ^[0-9]{1,6}$ ]] || nolocal_retry=3600; nolocal_retry=$(( 10#$nolocal_retry ))
 [[ ${SITE_REMOTE_WAVES:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] && REMOTE=1
 if (( REMOTE )) && [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then   # (second_try_ok, below, can never hold: so the server is not asked)
@@ -2867,6 +2870,10 @@ checkout_tip() {
   tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
   p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
   s=${SITE_CHECKOUT_SECONDS:-600}; [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=600
+  # (SITE_CHECKOUT_GIVE_BACK=<seconds>, 30 to 600, off by default: each try cut there instead, when that is less. 28 Dec,
+  # site-0 and site-1: the checkouts that worked took under a minute, the ones that failed hung until the 600 s cut, three
+  # times: 20 to 31 minutes at the end of a claim, the next claim waiting. A failure then gives the files back: below)
+  if (( ${GIVE_BACK:-0} > 0 && ${GIVE_BACK:-0} < s )); then s=$GIVE_BACK; fi
   until timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
     (( k < tries )) || return 1
     log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
@@ -3041,6 +3048,14 @@ for kind in statements reductions proofs; do
     if [[ ${SITE_AX_LAND:-0} == 1 ]]; then
       for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_AX_MODE=land: the rest of the claim lands)" 300; done
       AX_COFAIL=1; log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the new checking server's accepts land (SITE_AX_MODE=land)"
+      continue
+    fi
+    # (SITE_CHECKOUT_GIVE_BACK: the same on any lane: the files to be checked here go back, keeping their place, no try
+    # used, and the claim goes on: its accepted files land. 28 Dec site-0: a refused checkout ended a claim (exit 1) after
+    # its first landing, the files accepted in its next round with it)
+    if (( ${GIVE_BACK:-0} > 0 )); then
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_CHECKOUT_GIVE_BACK)" 300; done
+      log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the claim's accepted files land (SITE_CHECKOUT_GIVE_BACK)"
       continue
     fi
     die "cannot check out $TIP in $WS"

@@ -229,6 +229,30 @@ grep -q "could not be checked out: try 2 of 3 in 10 s" "$T/ct.log" || fail "5a: 
 rm -f "$T/slept"; echo -1 > "$T/wtfail"
 if SITE_TREE_RETRY_SECONDS=0 checkout_tip 2>/dev/null; then fail "5a: 0 when every checkout is refused"; fi
 [[ $(tr '\n' ' ' < "$T/slept") == "0 0 " ]] || fail "5a: every try refused: pauses $(tr '\n' ' ' < "$T/slept")"
+# 5c. SITE_CHECKOUT_GIVE_BACK (tools/site_batch.sh): read as 30 to 600 seconds, anything else off; each checkout try cut
+# there when that is less than SITE_CHECKOUT_SECONDS (600); a checkout refused every try: the files to be checked here
+# go back (keep_place, 300 s), the claim goes on (no die); off: the claim dies as before
+gb_line=$(grep -m1 '^GIVE_BACK=0;' "$here/tools/site_batch.sh") || fail "5c: no GIVE_BACK line"
+for v in "30:30" "120:120" "600:600" "0:0" "29:0" "601:0" "abc:0" "-5:0" "0120:0" ":0"; do
+  ( SITE_CHECKOUT_GIVE_BACK=${v%%:*}; eval "$gb_line"; [[ $GIVE_BACK == "${v#*:}" ]] ) || fail "5c: SITE_CHECKOUT_GIVE_BACK=${v%%:*} read wrong (want ${v#*:})"
+done
+printf '#!/usr/bin/env bash\necho "$3" >> "%s"\nshift 3; exec "$@"\n' "$T/cut" > "$T/bin/timeout"; chmod +x "$T/bin/timeout"; hash -r
+echo 0 > "$T/wtfail"
+rm -f "$T/cut"; GIVE_BACK=120 checkout_tip 2>/dev/null || fail "5c: checkout failed"
+[[ $(cat "$T/cut") == 120 ]] || fail "5c: GIVE_BACK 120: cut at $(cat "$T/cut")"
+rm -f "$T/cut"; GIVE_BACK=0 checkout_tip 2>/dev/null; [[ $(cat "$T/cut") == 600 ]] || fail "5c: off: cut at $(cat "$T/cut")"
+rm -f "$T/cut"; GIVE_BACK=300 SITE_CHECKOUT_SECONDS=200 checkout_tip 2>/dev/null; [[ $(cat "$T/cut") == 200 ]] || fail "5c: SITE_CHECKOUT_SECONDS 200 less: cut at $(cat "$T/cut")"
+rm -f "$T/bin/timeout"; hash -r
+blk=$(sed -n '/^  if ! checkout_tip; then$/,/^    die "cannot check out \$TIP in \$WS"$/p' "$here/tools/site_batch.sh")
+[[ -n $blk ]] || fail "5c: the checkout failure block not found"
+gb_run() {  # <GIVE_BACK>: one phase whose checkout fails; prints what went back and whether the claim went on
+  ( checkout_tip() { return 1; }; die() { echo "died: $*"; exit 3; }; keep_place() { echo "back $1 $3"; }
+    SITE_AX_LAND=0; GIVE_BACK=$1; todo=(4 7); kind=proofs; TIP=t; WS=w
+    for k in 1; do eval "$blk
+  fi"; echo "checks ran"; done; echo "went on" )
+}
+out=$(gb_run 120 2>&1); [[ $out == *"back 4 300"*"back 7 300"*"went on"* && $out != *died* && $out != *"checks ran"* ]] || fail "5c: give back: $out"
+out=$(gb_run 0 2>&1); [[ $out == *"died: cannot check out"* && $out != *back* ]] || fail "5c: off: $out"
 mv "$T/git.5" "$T/bin/git"; G=("${G5[@]}")
 
 # 5b. A blob-less clone whose main has files it never fetched: the same tree, nothing fetched from origin, always in
