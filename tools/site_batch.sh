@@ -762,9 +762,11 @@ MAIN_REF=${BATCH_MAIN_REF:-refs/batch/main}; fetch_t=(); GD=$WS
 #   - a file received since (or in the minute before) is not judged on it, as its statement may have landed after: it
 #     keeps its place, and so does one whose submission's other file, its prerequisite, is not on it. The site is sent no main (MAIN_AT: it would refuse as filed early on it) nor any sync of its
 #     index, and no file is refused for its week of waiting (block);
+#   - no refusal made on it is reported before main has been read again and holds the same as far as that file is
+#     concerned (reuse_refused): else the file keeps its place and is checked again;
 #   - nothing lands on it: a landing reads main itself before every push, and pushes only on what it read (lu_fetch).
 # At most one reuse a minute in a checkout: past that a refused read waits as before, so GitHub is not asked more often
-MAIN_REUSE_S=0; MAIN_REUSED=0; seen_dir=""
+MAIN_REUSE_S=0; MAIN_REUSED=0; MAIN_AGAIN=0; seen_dir=""   # (MAIN_AGAIN: main read by this claim, main_seen)
 if [[ -z ${1:-} && -z $SPLIT && ${SITE_MAIN_FETCH_REUSE_SECONDS:-} =~ ^[1-9][0-9]{0,4}$ ]]; then
   MAIN_REUSE_S=$SITE_MAIN_FETCH_REUSE_SECONDS; (( MAIN_REUSE_S <= 3600 )) || MAIN_REUSE_S=3600
   seen_dir=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) && [[ -d $seen_dir ]] || MAIN_REUSE_S=0
@@ -772,7 +774,7 @@ fi
 main_seen() {  # $1 when the read of main that just ended well began: MAIN_REF's commit recorded with it. Never fails
   local c f="$seen_dir/oma-main-seen.${MAIN_REF##*/}"
   c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$MAIN_REF^{commit}" 2>/dev/null) &&
-    printf '%s %s\n' "$c" "$1" 2>/dev/null > "$f.new" && mv -f "$f.new" "$f" 2>/dev/null
+    MAIN_AGAIN=1 && printf '%s %s\n' "$c" "$1" 2>/dev/null > "$f.new" && mv -f "$f.new" "$f" 2>/dev/null
   return 0
 }
 main_young() {  # "<commit> <epoch>": the newest main read less than MAIN_REUSE_S ago whose commit and tree are here; 1: none
@@ -788,13 +790,20 @@ main_young() {  # "<commit> <epoch>": the newest main read less than MAIN_REUSE_
   [[ -n $bc ]] && printf '%s %s\n' "$bc" "$best"
 }
 main_reuse() {  # after a failed read: MAIN_REF put on main_young's commit; 1: none, or one reused under a minute ago
-  local y c t now last=0
+  # (MAIN_REF never goes back: on a commit that holds main_young's, read since by a job that records nothing
+  # (tools/batch_pr.sh, tools/site_lane.sh), it stays there, under the older date; on one apart from it: 1)
+  local y c t now last=0 cur
   y=$(main_young) || return 1
   read -r c t <<< "$y"; now=$(date +%s)
   [[ ! -r $seen_dir/oma-main-reused ]] || read -r last < "$seen_dir/oma-main-reused"
   [[ $last =~ ^[1-9][0-9]{8,10}$ ]] || last=0
   (( now - last >= 60 || last > now )) || return 1
-  "${G[@]}" update-ref "$MAIN_REF" "$c" 2>/dev/null || return 1
+  cur=$("${G[@]}" rev-parse -q --verify "$MAIN_REF^{commit}" 2>/dev/null) || cur=""
+  if [[ -n $cur ]] && "${G[@]}" merge-base --is-ancestor "$c" "$cur" 2>/dev/null; then c=$cur
+  else
+    [[ -z $cur ]] || "${G[@]}" merge-base --is-ancestor "$cur" "$c" 2>/dev/null || return 1
+    "${G[@]}" update-ref "$MAIN_REF" "$c" "$cur" 2>/dev/null || return 1   # (only if no other job has moved it meanwhile)
+  fi
   echo "$now" 2>/dev/null > "$seen_dir/oma-main-reused"
   MAIN_OBSERVED=$t; MAIN_REUSED=1
   log "main not read (try $1): this claim begins on main ${c:0:12}, read $(( now - t ))s ago (SITE_MAIN_FETCH_REUSE_SECONDS=$MAIN_REUSE_S); its landing reads main again"
@@ -2375,8 +2384,47 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
   done
   jq -sc '.' <<< "$out"
 }
+# reuse_refused (before each report): a claim begun on an older main (SITE_MAIN_FETCH_REUSE_SECONDS) refuses a file for
+# good only if main, read again since, would refuse it too, as plan() does for the accepted ones. Read here (once, 60 s at
+# most) when no landing has read it. Between the two mains, a change to what a check reads sends the file back, its
+# place kept: any submission or catalogue file of the same problem (its corrections -c<k> too: a statement or reduction
+# landed, changed or withdrawn), tools/ or data/ (the lint, its lists), any submission file deleted (a twin's proof);
+# what this claim landed itself is no change. Main not read, or not comparable: back as well. Not asked of a refusal that
+# rests on no main, or on main at the push
+reuse_refused() {
+  (( ${MAIN_REUSED:-0} )) || return 0
+  local i now="" dn="" keys="" root; local -a todo=()
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == rejected && -z ${LANDED_AT[$i]:-} && -z ${REPORTED[$i]:-} ]] || continue
+    case ${REASON[$i]} in "the content does not match its receipt"|"not a submission path"|"an earlier receipt ("*|"already proved at the push: "*) continue ;; esac
+    todo+=("$i")
+  done
+  (( ${#todo[@]} )) || return 0
+  # (lu_fetch: not there yet for the report of a claim whose open batches could not be read: all its files go back)
+  (( MAIN_AGAIN )) || ! declare -F lu_fetch > /dev/null || LU_FETCH_MAX=60 lu_fetch || :
+  if (( MAIN_AGAIN )) && now=$("${G[@]}" rev-parse -q --verify "$MAIN_REF^{commit}" 2>/dev/null) &&
+     dn=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" diff --no-renames --name-status "$START" "$now" 2>/dev/null); then
+    for (( i = 0; i < N; i++ )); do
+      [[ -n ${LANDED_AT[$i]:-} && $("${G[@]}" rev-parse -q --verify "$now:${PATHS[$i]}" 2>/dev/null) == "${BLOB[$i]}" ]] || continue
+      dn=$(awk -F'\t' -v p="${PATHS[$i]}" '$2 != p' <<< "$dn")
+    done
+    # (one line per change: the problem's id, or "*" for one that may concern any file)
+    keys=$(sed -nE -e 's#^[A-Z]\t(tools|data)/.*#*#p;t' -e 's#^D\t(statements|reductions|proofs)/.*#*#p;t' \
+      -e 's#^[A-Z]\t(statements|reductions|proofs|content/proposals|content/physics/problems)/##;T;s/\.[a-z]+$//;s/(\.R[0-9]+(\.H[0-9]+)?)+$//;s/-c[0-9]+$//;p' <<< "$dn")
+  else now=""; fi
+  for i in "${todo[@]}"; do
+    root=$(root_of "$(basename "${PATHS[$i]}" .lean)"); [[ ! $root =~ ^(.+)-c[0-9]+$ ]] || root=${BASH_REMATCH[1]}
+    if [[ -z $now ]]; then
+      keep_place "$i" "refused on the main this claim began on, read a while ago, and main could not be read again: tried again ($(cut -c1-120 <<< "${REASON[$i]}"))"
+    elif grep -qxF -e '*' -e "$root" <<< "$keys"; then
+      keep_place "$i" "refused on the main this claim began on, read a while ago; main has changed for this problem or its checks since: checked again ($(cut -c1-120 <<< "${REASON[$i]}"))" 60
+    else continue; fi
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): ${REASON[$i]}"
+  done
+}
 report() {
   local ans r s k
+  reuse_refused
   r=$(results); [[ $r != "[]" ]] || return 0   # (remote: every file reported in a wave already)
   # (held through an outage while the lease holds (hold_until), except after the landing's bound (stop=landwait): that
   # bound ends the run's wait, so its report gets the 3 tries only)
@@ -2395,6 +2443,7 @@ report_wave() {  # (remote waves) the files landed or rejected so far, reported 
   # (ok: true) is marked reported; any other (ok: false, missing from its answer, the report failed) is sent again by the
   # next wave or the last report
   local r ans s k
+  reuse_refused
   r=$(results wave); [[ $r != "[]" ]] || return 0
   if ! ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')"); then
     log "wave: the report failed (the next report has these files)"; return 0
@@ -2572,7 +2621,8 @@ for (( i = 0; i < N; i++ )); do
   if (( MAIN_REUSED )); then   # (SITE_MAIN_FETCH_REUSE_SECONDS: what may have landed since is not taken as missing)
     if (( AT[i] > MAIN_OBSERVED - 60 )); then
       keep_place "$i" "received after the main this claim began on was read: tried again on a newer one" 60; continue
-    elif [[ ${GROUP[$i]} =~ [0-9]\ +[0-9] ]] && pre=$(prerequisite_of "$p"); then   # (its submission's other file, landed alone)
+    elif [[ ${GROUP[$i]} =~ [0-9]\ +[0-9] ]] && pre=$(prerequisite_of "$p"); then   # (its submission's other file, landed alone.
+      # Not asked of any other file: a catalogue problem has no statement file and is checked without; reuse_refused)
       same=0; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} != "$pre" ]] || same=1; done
       if (( ! same )) && ! on_tree "$START" "$pre"; then
         keep_place "$i" "its prerequisite $pre is not on the main this claim began on, read a while ago: tried again on a newer one" 60; continue
@@ -3720,6 +3770,7 @@ retip() {
   else timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
+  (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$t0"
   [[ $new != "$LIVE" ]] || return 0
   MAIN_READ=$t0
   plan_holds "$LIVE" "$new" || return 2
