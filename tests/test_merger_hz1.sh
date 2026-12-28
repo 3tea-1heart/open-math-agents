@@ -55,6 +55,15 @@
 #  17 MERGER_CHECK=large: only the listed heads, alone, on an idle hz1, accepts as rows (spooled as hz1's); hz1 busy
 #     or no list: nothing sent (exit 4 / 3), never an ordinary pass; check-proof's verdicts not noted; another value
 #     (bogus): off
+#  18 the walk (.github/merger-hz1-walk "on"; GraphQL answered by a stand-in for gh): titles, drafts and labels read once;
+#     drafts, holds (merger_hold.txt, flaghold/, needs-human-review) never sent; "[batch]" titles and titles whose file is
+#     on main only when nothing else is left, then judged in Git; the oldest real candidates first in one pass behind any
+#     number of dead ones; with "on short" a shorter proof of a file on main sent after them (compared here with
+#     tools/prooflen.py), the oldest of several for one file first, a longer one never; no file, "off", or no answer from GitHub: as before; a pass that settles nothing: exit 3
+#  19 the state (.github/merger-hz1-state "on") through merger_loop.sh's own state_save and state_load: a new merger sends
+#     no head rejected or skipped before, reads no title again; an accept is neither saved nor loaded (its head is sent
+#     again), a forged one in the file is ignored; one try always left; rows of closed or changed heads and old ones
+#     dropped; the size bound; off: no file, the checkpoint as before
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -143,9 +152,9 @@ load bogus "$MERGER_SECRET"
 [[ ! -e $MOCK_LF/calls.log ]] || fail "1: a request was made off"
 # merger_loop.sh: every hook through a declare -F guard (the functions above are no-ops off)
 L="$here/tools/merger_loop.sh"
-[[ $(grep -c 'merger_hz1' "$L") == 7 ]] || fail "1: merger_loop.sh's hz1 lines changed ($(grep -c merger_hz1 "$L"))"
+[[ $(grep -c 'merger_hz1' "$L") == 11 ]] || fail "1: merger_loop.sh's hz1 lines changed ($(grep -c merger_hz1 "$L"))"
 while IFS= read -r line; do
-  [[ $line =~ declare\ -F\ merger_hz1_|merger_hz1\.sh|merger_hz1_setup\;\ fi ]] || fail "1: an unguarded hook: $line"
+  [[ $line =~ declare\ -F\ merger_hz1_|\&\&\ merger_hz1_state\ load|merger_hz1\.sh|merger_hz1_setup\;\ fi ]] || fail "1: an unguarded hook: $line"
 done < <(grep 'merger_hz1_[a-z_]* ' "$L" | grep -v '^ *#')
 ok "1 off: nothing runs, nothing is noted or sent"
 
@@ -794,6 +803,179 @@ merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 load bogus "$MERGER_SECRET"
 [[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] || fail "17b: MERGER_CHECK=bogus not off ($MERGER_CHECK_MODE)"
 ok "17b MERGER_CHECK=large: hz1 busy -> nothing sent (never an ordinary pass); another value -> off"
+
+# --- 18: the walk --------------------------------------------------------------------------------------------------------
+# gh's stand-in: `gh api graphql -f query=...` answered from $GHM/<n> ("<draft> <labels,> <title>"); down: exit 1
+export GHM="$fx/ghm" GH_BIN="$fx/ghbin"; mkdir -p "$GHM"
+cat > "$GH_BIN" <<'PY'
+#!/usr/bin/env python3
+import json, os, re, subprocess, sys
+d, q = os.environ["GHM"], sys.argv[-1]
+open(d + "/calls", "a").write(" ".join(re.findall(r"number: ([0-9]+)", q)) + "\n")
+if os.path.exists(d + "/down"):
+    sys.exit(1)
+repo = {}
+for n in re.findall(r"number: ([0-9]+)", q):
+    draft, labels, title = (open(f"{d}/{n}").read().rstrip("\n").split(" ", 2) if os.path.exists(f"{d}/{n}") else ("0", "-", f"t{n}"))
+    h = subprocess.run(["git", "-C", os.environ["GHO"], "rev-parse", f"refs/pull/{n}/head"], capture_output=True, text=True).stdout.strip()
+    repo["p" + n] = {"state": "OPEN", "isDraft": draft == "1", "headRefOid": h, "title": title,
+                     "labels": {"nodes": [{"name": x} for x in labels.split(",") if x != "-"]}}
+print(json.dumps({"data": {"rateLimit": {"remaining": int(os.environ.get("GHLEFT", "5000"))}, "repository": repo}}))
+PY
+chmod +x "$GH_BIN"; export GHO="$O"
+meta() { printf '%s %s %s\n' "$2" "$3" "$4" > "$GHM/$1"; }   # <n> <draft> <labels or -> <title>
+reads() { if [[ -e $GHM/calls ]]; then wc -l < "$GHM/calls"; else echo 0; fi; }
+unsent() { [[ ! -s $MOCK_LF/posts.log ]]; }
+walk_case() {  # 800-805 dead (a path on main), 806 batch, 807 draft, 808 labelled, 809 held, 810 flag-held, 811-813 real
+  local n; fresh "$1"; rm -f "$GHM"/*
+  mkdir -p "$W/proofs"; G -C "$W" checkout -q --detach "$MAIN"
+  for n in 800 801 802 803 804 805; do printf 'theorem m : True := trivial\n' > "$W/proofs/mo-$n.lean"; done
+  G -C "$W" add -A; G -C "$W" commit -qm "proofs land"; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only
+  NEWMAIN=$(G -C "$W" rev-parse HEAD)
+  for n in 800 801 802 803 804 805; do pr "$n" 1 "proofs/mo-$n.lean=theorem d$n : True := trivial" > /dev/null; meta "$n" 0 - "mo-$n"; done
+  for n in 806 807 808 809 810 811 812 813; do HD[$n]=$(pr "$n" 1 "proofs/mo-$n.lean=theorem r$n : True := trivial"); meta "$n" 0 - "Prove mo-$n"; done
+  meta 806 0 - "[batch] 1 file: mo-806"; meta 807 1 - mo-807; meta 808 0 needs-human-review mo-808
+  printf '809  # held for a person\n' > "$R/base/tools/merger_hold.txt"
+  mkdir -p "$R/flaghold" "$R/base/.github"; echo mo-810 > "$R/flaghold/810.${HD[810]}"
+  load hz1 "$MERGER_SECRET"
+}
+walk_case 18; rm -f "$GHM/calls"
+MERGER_HZ1_SCAN=3 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+unsent && [[ $rc == 3 && ! -e $GHM/calls && ! -e $R/hz1/walk.tsv ]] || fail "18: off: rc $rc, reads $(reads)"
+echo off > "$R/base/.github/merger-hz1-walk"
+MERGER_HZ1_SCAN=3 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+unsent && [[ ! -e $GHM/calls ]] || fail "18: \"off\" is on"
+walk_case 18; echo on > "$R/base/.github/merger-hz1-walk"
+MERGER_HZ1_SCAN=3 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s811","s812","s813"]' && $(wc -l < "$fx/rows") == 3 && $(reads) == 1 ]] ||
+  fail "18: rc $rc, posts $(posts) $(ids 0), reads $(reads): $(cat "$fx/err")"
+[[ $(cut -f2,4 "$R/hz1/walk.tsv" | tr '\t\n' ': ') == "800:main 801:main 802:main 803:main 804:main 805:main 806:later 807:wait 808:wait 811:go 812:go 813:go " ]] ||
+  fail "18: codes $(cut -f2,4 "$R/hz1/walk.tsv" | tr '\t\n' ': ')"
+! grep -qE 'theorem|trivial|Prove' "$fx/err" "$R/hz1/walk.tsv" || fail "18: a text or a title kept"
+for _ in 1 2 3; do MERGER_HZ1_SCAN=3 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?; done   # (nothing better: 800-802, 803-805, 806)
+[[ $(posts) == 2 && $(ids 1) == '["s806"]' && $(grep -c 'path on main$' "$R/hz1/skip.tsv") == 6 && $(reads) == 1 ]] ||
+  fail "18: the later ones: posts $(posts) $(ids 1), reads $(reads): $(cat "$R/hz1/skip.tsv" "$fx/err")"
+MERGER_HZ1_SCAN=3 merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 2 && $(reads) == 1 ]] || fail "18: nothing left: rc $rc, posts $(posts), reads $(reads)"
+# a title that names a file on main while the head adds another: later, not lost
+walk_case 18b; echo on > "$R/base/.github/merger-hz1-walk"; meta 811 0 - mo-800
+MERGER_HZ1_SCAN=60 merger_hz1_py pass > /dev/null 2>&1; MERGER_HZ1_SCAN=60 merger_hz1_py pass > /dev/null 2>&1
+[[ $(ids 0) == '["s812","s813"]' && $(ids 1) == '["s806","s811"]' ]] || fail "18b: $(ids 0) $(ids 1)"
+# GitHub does not answer, or the budget is low: the heads as they come, as before (the holds still left out)
+for how in down budget; do
+  walk_case 18c; echo on > "$R/base/.github/merger-hz1-walk"
+  if [[ $how == down ]]; then touch "$GHM/down"; else touch "$R/budget_low"; fi
+  MERGER_HZ1_SCAN=60 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+  [[ $rc == 0 && $(ids 0) == '["s806","s807","s808","s811","s812","s813"]' && ! -e $R/hz1/walk.tsv ]] || fail "18c: $how: rc $rc $(ids 0) $(cat "$fx/err")"
+done
+# few points left: one read, its answer used, no other
+walk_case 18d; echo on > "$R/base/.github/merger-hz1-walk"
+GHLEFT=100 MERGER_HZ1_SCAN=60 merger_hz1_py pass > /dev/null 2>&1; [[ $(reads) == 1 && $(ids 0) == '["s811","s812","s813"]' ]] || fail "18d: reads $(reads) $(ids 0)"
+# a head moved since the listing: not judged, nothing settled, exit 3 (never round and round)
+walk_case 18e; echo on > "$R/base/.github/merger-hz1-walk"
+for n in $(seq 800 813); do G -C "$O" update-ref "refs/pull/$n/head" "$NEWMAIN"; done
+for n in $(seq 800 813); do printf '%s\trefs/pull/%s/head\n%s\trefs/pull/%s/merge\n' "$(printf 'b%.0s' $(seq 40))" "$n" "$MAIN" "$n"; done > "$R/hz1/refs.txt"
+MERGER_HZ1_REFS_MAX_AGE=900 merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+unsent && [[ $rc == 3 && $(reads) == 1 && ! -e $R/hz1/walk.tsv ]] || fail "18e: rc $rc, reads $(reads) $(cat "$fx/err")"
+# the holds: a duplicate and a prerequisite take at most a quarter of a scan once their hold is over
+walk_case 18f; echo on > "$R/base/.github/merger-hz1-walk"
+for n in 720 721 722 723 724 725; do pr "$n" 1 "proofs/mo-$n.lean=import OMAStatements.S_missing$n" > /dev/null; meta "$n" 0 - "mo-$n"; done
+MERGER_HZ1_SCAN=6 merger_hz1_py pass > /dev/null 2>&1; rc=$?
+unsent && [[ $rc == 0 && $(wc -l < "$R/hz1/held.tsv") == 6 ]] || fail "18f: first pass rc $rc, held $(cat "$R/hz1/held.tsv")"
+awk -F'\t' -v OFS='\t' '{ $1 -= 1000 } 1' "$R/hz1/held.tsv" > "$fx/h18"; mv "$fx/h18" "$R/hz1/held.tsv"
+MERGER_HZ1_SCAN=4 merger_hz1_py pass > /dev/null 2>&1
+[[ $(ids 0) == '["s811","s812","s813"]' && $(wc -l < "$R/hz1/held.tsv") == 7 ]] || fail "18f: $(ids 0), held $(wc -l < "$R/hz1/held.tsv")"
+# "on short": a title whose proof is on main comes after the others, and is sent when it is shorter (tools/prooflen.py)
+cp "$here/tools/prooflen.py" "$fx/"
+long=$'theorem OMA.solution : True := by\n  have h1 : True := trivial\n  have h2 : True := h1\n  have h3 : True := h2\n  have h4 : True := h3\n  exact h4'
+mid=$'theorem OMA.solution : True := by\n  have h1 : True := trivial\n  exact h1'
+tiny=$'theorem OMA.solution : True :=\n  trivial'
+short_case() {  # main holds mo-830 to mo-832 (long); #830, #833 and #834 shorten mo-830; #831 is longer; #832 adds a file too
+  walk_case "$1"; local n; cp "$fx/prooflen.py" "$R/base/tools/"; echo "$2" > "$R/base/.github/merger-hz1-walk"
+  G -C "$W" checkout -q --detach "$NEWMAIN"
+  for n in 830 831 832; do printf '%s\n-- %s\n' "$long" "$n" > "$W/proofs/mo-$n.lean"; done
+  G -C "$W" add -A; G -C "$W" commit -qm long; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only
+  pr 830 1 "proofs/mo-830.lean=$mid" > /dev/null; meta 830 0 - mo-830
+  pr 831 1 "proofs/mo-831.lean=$long"$'\n\ntheorem OMA.more : True := trivial\ntheorem OMA.solution2 : True := OMA.more' > /dev/null; meta 831 0 - "Prove mo-831"
+  pr 832 1 "proofs/mo-832.lean=$tiny" "proofs/mo-832b.lean=$mid" > /dev/null; meta 832 0 - mo-832
+  pr 833 1 "proofs/mo-830.lean=$tiny" > /dev/null; meta 833 0 - "mo-830 (shorter proof)"
+}
+short_case 18g on
+for _ in 1 2 3; do merger_hz1_py pass > /dev/null 2> "$fx/err"; done
+! jq -s 'map(.files[].id)' "$MOCK_LF/posts.log" | grep -q '"s83[013]"' || fail "18g: a replacement sent without \"short\""
+short_case 18h "on short"
+MERGER_HZ1_SCAN=3 merger_hz1_py pass > /dev/null 2> "$fx/err"; [[ $(ids 0) == '["s811","s812","s813"]' ]] || fail "18h: not after the others: $(ids 0)"
+for _ in 1 2 3 4; do MERGER_HZ1_SCAN=5 merger_hz1_py pass > "$fx/rows$_" 2>> "$fx/err"; done
+[[ $(jq -sc 'map(.files[].id)' "$MOCK_LF/posts.log") == '["s811","s812","s813","s830","s806"]' ]] || fail "18h: $(jq -sc 'map(.files|map(.id))' "$MOCK_LF/posts.log") $(cat "$fx/err")"
+grep -qP '^831\t.*\tnot shorter$' "$R/hz1/skip.tsv" && [[ $(awk -F'\t' '$2 == 833 { print $4 }' "$R/hz1/held.tsv" | sort -u) == duplicate ]] &&
+  jq -se 'any(.[]; .pr == 830 and .hz1 == "accepted" and .receipt == "ok")' "$R/hz1/results.jsonl" > /dev/null || fail "18h: $(cat "$R/hz1/skip.tsv" "$R/hz1/held.tsv" "$fx/err")"
+# the oldest one landed: the next is compared with the proof main holds now
+G -C "$W" checkout -q --detach "$(G -C "$O" rev-parse refs/heads/main)"; printf '%s\n' "$mid" > "$W/proofs/mo-830.lean"
+G -C "$W" commit -qam "a shorter proof lands"; G -C "$W" push -q "$O" HEAD:refs/heads/main; G -C "$R/base" pull -q --ff-only
+G -C "$O" update-ref -d refs/pull/830/merge; rm -f "$R/hz1/refs.txt"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > /dev/null 2> "$fx/err"
+jq -se '.[-1].files | map(.id) | index("s833") != null' "$MOCK_LF/posts.log" > /dev/null || fail "18h: the next one: $(jq -sc 'map(.files|map(.id))' "$MOCK_LF/posts.log") $(cat "$fx/err")"
+# main's tool missing: not known, held, never sent nor dropped
+short_case 18i "on short"; rm "$R/base/tools/prooflen.py"
+for _ in 1 2 3; do merger_hz1_py pass > /dev/null 2>&1; done
+grep -qP '^\d+\t830\t[0-9a-f]+\tnot_compared\t' "$R/hz1/held.tsv" && ! grep -qs '^830' "$R/hz1/skip.tsv" && ! jq -s 'map(.files[].id)' "$MOCK_LF/posts.log" | grep -q '"s830"' || fail "18i: $(cat "$R/hz1/held.tsv")"
+ok "18 the walk: the scan spent on the heads hz1 can help, oldest first; the others later or never; off or no answer: as before"
+
+# --- 19: the state across a hand-over, through merger_loop.sh's state_save and state_load --------------------------------
+source <(sed -n '/^state_save() {/,/^LAST_STATE=0/p' "$here/tools/merger_loop.sh")
+iso() { date -u -d "@$1" +%FT%TZ; }
+restart_log() { echo "$*"; }
+cp "$here/tools/merger_turn.py" "$here/tools/credit_retries.py" "$fx/"
+state_dirs() { export ORDER_ROWS="$R/review-rows" CREDIT_RETRY_FILE="$R/credit_retry.txt"; mkdir -p "$R/remerge" "$R/done" "$ORDER_ROWS"
+  cp "$fx/merger_turn.py" "$fx/credit_retries.py" "$R/base/tools/"; touch "$R/queue.tsv" "$R/vlog.txt" "$R/merger_out.txt" "$CREDIT_RETRY_FILE"; }
+next_merger() {  # the same origin, a new directory: base/ = main, nothing else
+  R="$fx/root.$1"; rm -rf "$R"; mkdir -p "$R/done"; G clone -q "$O" "$R/base"; mkdir -p "$R/base/tools" "$R/base/.github"
+  cp "$here/tools/merger_hz1.py" "$here/tools/merger_hz1.sh" "$here/tools/accept_lane.py" "$here/tools/leanfast.py" "$R/base/tools/"
+  printf '809  # held for a person\n' > "$R/base/tools/merger_hold.txt"; mkdir -p "$R/flaghold"; echo mo-810 > "$R/flaghold/810.${HD[810]}"
+  echo on > "$R/base/.github/merger-hz1-walk"; [[ $2 != on ]] || echo on > "$R/base/.github/merger-hz1-state"
+  load hz1 "$MERGER_SECRET"; state_dirs; }
+saved_state() { G -C "$O" show "refs/heads/merger-state:hz1-state.jsonl" 2>/dev/null; }
+walk_case 19a; echo on > "$R/base/.github/merger-hz1-walk"; state_dirs
+HD[814]=$(pr 814 1 'proofs/mo-814.lean=theorem r814 : True := by rejectme'); meta 814 0 - mo-814
+HD[815]=$(pr 815 1 'proofs/mo-815.lean=theorem r815 : True := by forgereceipt'); meta 815 0 - mo-815
+pr 816 1 'proofs/mo-816.lean=theorem r816 : True := trivial' 'proofs/mo-816b.lean=theorem b : True := trivial' > /dev/null; meta 816 0 - mo-816
+rm -f "$GHM/calls"; merger_hz1_py pass > /dev/null 2>&1
+( state_save ) > /dev/null 2>&1; [[ -n $(G -C "$O" rev-parse -q --verify refs/heads/merger-state) && -z $(saved_state) ]] || fail "19: a state file with the switch off"
+echo on > "$R/base/.github/merger-hz1-state"
+for i in 1 2 3; do printf '900\t%s\n' "$(printf 'c%.0s' $(seq 40))" >> "$R/hz1/tries.tsv"; done   # (not open: dropped)
+( state_save ) > "$fx/ss" 2>&1 || fail "19: state_save failed: $(cat "$fx/ss")"
+saved_state > "$fx/st19"
+jq -se '(map(select(.k == "r")) | map([.pr, .hz1]) | sort) == [[814,"rejected"],[815,"unverified"]] and (map(select(.k == "s")) | map(.pr)) == [816]
+  and (map(select(.pr == 900)) | length) == 0 and .[0].k == "c" and .[0].answers.accepted == 3 and all(.[]; .hz1 != "accepted")' "$fx/st19" > /dev/null ||
+  fail "19: saved: $(cat "$fx/st19")"
+! grep -qE 'theorem|trivial|Prove' "$fx/st19" || fail "19: a text in the state"
+printf 'Traceback: a line of its own\n07:00:00 merger hz1: batch b_1: accepted 2; 2 rows\n' >> "$R/hz1/log.txt"
+merger_hz1_py state-save "$fx/log19" && [[ $(head -n 1 "$fx/log19" | jq -r '.log[-1]') == "07:00:00 merger hz1: batch b_1: accepted 2; 2 rows" ]] && ! grep -q Traceback "$fx/log19" || fail "19: the log's last lines"
+n1=$(posts); r1=$(reads)
+next_merger 19b on; state_load > "$fx/sl" 2>&1 || fail "19: state_load failed: $(cat "$fx/sl")"
+merger_hz1_py pass > /dev/null 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == $((n1 + 1)) && $(ids "$n1") == '["s811","s812","s813"]' && $(reads) == "$r1" ]] ||
+  fail "19: the next merger: rc $rc, $(ids "$n1"), reads $(reads) after $r1: $(cat "$fx/sl" "$fx/err")"
+# the switch off for the next merger: the file on the branch is not used
+next_merger 19c off; state_load > /dev/null 2>&1; [[ ! -e $R/hz1/results.jsonl && ! -e $R/hz1/walk.tsv ]] || fail "19: loaded with the switch off"
+# a file with a forged accept, an old row, a bad one, sends at the limit
+next_merger 19d on; now=$(date -u +%s)
+{ jq -nc --arg h "${HD[811]}" --argjson t "$now" '{k:"r",t:$t,pr:811,head:$h,path:"proofs/mo-811.lean",hz1:"accepted",receipt:"ok",sha256:"x"}'
+  jq -nc --arg h "${HD[812]}" --argjson t "$((now - 90000))" '{k:"r",t:$t,pr:812,head:$h,path:"proofs/mo-812.lean",hz1:"rejected",receipt:"none"}'
+  jq -nc --arg h "${HD[813]}" --argjson t "$now" '{k:"s",t:$t,pr:813,head:$h,why:"x\ty"}'
+  jq -nc --arg h "${HD[813]}" --argjson t "$now" '{k:"t",t:$t,pr:813,head:$h,n:3}'; echo '{"k":"r"'; echo '[1]'
+  jq -nc --arg h "${HD[814]}" --argjson t "$now" '{k:"t",t:$t,pr:814,head:$h,n:2}'; } > "$fx/forged"
+merger_hz1_state load "$fx/forged" || fail "19: a forged file stopped the load"
+[[ ! -e $R/hz1/results.jsonl && ! -e $R/hz1/skip.tsv && $(cut -f1 "$R/hz1/tries.tsv" | tr '\n' ' ') == "814 814 " ]] || fail "19: forged rows taken: $(cat "$R"/hz1/*.tsv "$R/hz1/results.jsonl" 2>/dev/null)"
+printf '814\t%s\n' "${HD[814]}" >> "$R/hz1/tries.tsv"; merger_hz1_state save "$fx/out19" && jq -se 'map(select(.k == "t") | .n) == [2]' "$fx/out19" > /dev/null || fail "19: the last try is not left"
+# the bound; saved again only after 4 minutes; the retry tick never writes, it takes the last one; a merger's own state is kept
+for i in $(seq 1 400); do printf '%s\t%s\t%s\tgo\n' "$now" 811 "${HD[811]}"; printf '%s\t%s\tnot one new file\n' "$i" "$(printf 'd%.0s' $(seq 40))"; done | awk -F'\t' -v a="$R/hz1/walk.tsv" -v b="$R/hz1/skip.tsv" '{ print > (NF == 4 ? a : b) }'
+rm -f "$R/hz1/state.jsonl" "$R/hz1/refs.txt"
+MERGER_HZ1_STATE_BYTES=5000 merger_hz1_state save "$fx/out19"; [[ $(stat -c %s "$fx/out19") -le 5000 && $(wc -l < "$fx/out19") -gt 5 ]] || fail "19: the bound: $(stat -c %s "$fx/out19") bytes"
+merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: written again at once"
+touch -d '1 hour ago' "$R/hz1/state.jsonl"; OMA_RETRY_DEADLINE=1 merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: the retry tick did not take the last one"
+cp "$R/hz1/tries.tsv" "$fx/tr"; merger_hz1_state load "$fx/st19"; cmp -s "$fx/tr" "$R/hz1/tries.tsv" && [[ ! -e $R/hz1/results.jsonl ]] || fail "19: loaded over a merger's own state"
+ok "19 the state: rejections, skips and titles kept for the next merger, never an accept; bounded; off: as before"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

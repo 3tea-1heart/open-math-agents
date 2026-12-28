@@ -754,12 +754,15 @@ for line in sys.stdin.buffer:
      cp "$ROOT/open-batches-seen.json" "$D/batch-seen.json" 2>/dev/null; then
     BH_STATE+=(batch-seen.json)
   fi
+  # What hz1 decided (tools/merger_hz1.sh; switch .github/merger-hz1-state, off by default): the file only when it is on
+  local HZ1_STATE=()
+  if declare -F merger_hz1_state >/dev/null && merger_hz1_state save "$D/hz1-state.jsonl"; then HZ1_STATE=(hz1-state.jsonl); fi
   local RETRY_STATE=()
   if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
     OMA_RETRY_ROOT="$ROOT" python3 -I "$ROOT/base/tools/merger_retry.py" snapshot "$D" || return 1
     RETRY_STATE=(merger-retry.jsonl merger-retry-quarantine.jsonl)
   fi
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${VOTE_STATE[@]}" "${FINAL_CURSOR[@]}" "${RETRY_STATE[@]}" "${BH_STATE[@]}"; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${VOTE_STATE[@]}" "${FINAL_CURSOR[@]}" "${RETRY_STATE[@]}" "${BH_STATE[@]}" "${HZ1_STATE[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -861,6 +864,9 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   if grep -Fqx intake-off.tsv <<< "$files" && declare -F intake_off_load >/dev/null; then
     $G show "$ref:intake-off.tsv" > "$D/intake-off.tsv" && intake_off_load "$D/intake-off.tsv" ||
       echo "merger: intake markers not restored" >&2
+  fi
+  if declare -F merger_hz1_state >/dev/null && grep -Fqx hz1-state.jsonl <<< "$files"; then   # (state_save)
+    $G show "$ref:hz1-state.jsonl" > "$D/hz1-state.jsonl" && merger_hz1_state load "$D/hz1-state.jsonl" || echo "merger: hz1's state not restored" >&2
   fi
   for F in review_vote_state.json proposal_vote_state.json; do
     grep -Fqx "$F" <<< "$files" || continue
