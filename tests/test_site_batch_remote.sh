@@ -174,6 +174,11 @@ if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
 # (107: the new checking server's stop, .github/site-ax-stop.sh)
 if [[ " \$* " == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" >> "$fx/axstop"; done; exit 0; fi
+# (109: the tag that stops every lane: \$fx/axtag there, \$fx/axtagunread not known; else not there)
+if [[ " \$* " == *" repos/o/r/git/ref/tags/oma-site-ax/in-use "* ]]; then echo tag >> "$fx/axtagreads"; [[ ! -e "$fx/axtagunread" ]] || { echo "gh: test refusal (HTTP 429)" >&2; exit 1; }
+  [[ -s "$fx/axtag" ]] && { cat "$fx/axtag"; exit 0; }; echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
+# (main's own ref, read after a 404 of that tag: \$fx/axnoaccess: a 404 too, for want of access)
+if [[ " \$* " == *" repos/o/r/git/ref/heads/main "* ]]; then [[ -e "$fx/axnoaccess" ]] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; printf '%040d\n' 8; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 export PATH="$fx/bin:$PATH"
@@ -3367,10 +3372,35 @@ axl() {  # axl <receipt> <SITE_AX_LAND>: a proof accepted, the stop on main duri
   done
 }
 axl 1220 1
-[[ $(reported 1220) == "defer the new checking server is stopped on main (.github/site-ax-lane-stop)"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] &&
+[[ $(reported 1220) == "defer the new checking server is stopped (on main, .github/site-ax-lane-stop"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] &&
   grep -q "has the new checking server's stop (.github/site-ax-lane-stop): planned again" "$fx/err" || fail "109a: $(reported 1220): $(kshow)"
 axl 1221 0
 [[ $(reported 1221) == landed* && ! -e $fx/k.gap ]] && ! grep -q "site-ax-lane-stop" "$fx/err" || fail "109b: $(reported 1221): $(kshow)"
+# (the stop could not be written on main: the tag that stops every lane, read right before the push; not known: the same.
+# Neither there: landed, after one read. A lane on its usual server never reads it)
+axt() {  # axt <receipt> <SITE_AX_LAND> [<another line of the claim>]
+  local t
+  for t in 1 2 3 4; do
+    ksetup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+    rm -f "$fx/axtagreads"; printf '%s\n' "$1 proofs/s2.lean alice p-s2" "${@:3}" | claim
+    AX_STOP_PAUSE=0 SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 KGAP=1 krun || fail "109: $1: $(tail -5 "$fx/err")"
+    grep -q "one in 100" "$fx/err" || return 0
+  done
+}
+printf '%040d\n' 7 > "$fx/axtag"; axt 1222 1
+[[ $(reported 1222) == "defer the new checking server is stopped (the tag oma-site-ax/in-use)"* && $(site_commits) == 1 ]] || fail "109d: $(reported 1222): $(kshow)"
+axt 1223 0
+[[ $(reported 1223) == landed* && ! -e $fx/axtagreads ]] || fail "109e: $(reported 1223): $(kshow)"
+rm -f "$fx/axtag"; : > "$fx/axtagunread"; axt 1224 1; rm -f "$fx/axtagunread"
+[[ $(reported 1224) == "defer whether the new checking server is stopped could not be read"* && $(site_commits) == 1 && $(grep -c . "$fx/axtagreads") == 2 ]] || fail "109f: $(reported 1224): $(kshow)"
+axt 1225 1
+[[ $(reported 1225) == landed* && $(grep -c . "$fx/axtagreads") == 1 ]] || fail "109g: $(reported 1225), $(cat "$fx/axtagreads" 2>/dev/null | wc -l) reads: $(kshow)"
+# (a 404 for want of access is not "no tag")
+: > "$fx/axnoaccess"; axt 1226 1; rm -f "$fx/axnoaccess"
+[[ $(reported 1226) == "defer whether the new checking server is stopped could not be read"* && $(site_commits) == 1 ]] || fail "109h: $(reported 1226): $(kshow)"
+# (one push with an accept of that server and a file checked on the runner, its lint fault: the tag holds the first only)
+printf '%040d\n' 7 > "$fx/axtag"; axt 1227 1 "1228 statements/n9.lean bob lintbad-n9"; rm -f "$fx/axtag"
+[[ $(reported 1227) == "defer the new checking server is stopped (the tag oma-site-ax/in-use)"* && $(reported 1228) == landed* ]] || fail "109i: $(reported 1227), $(reported 1228): $(kshow)"
 # (a main that cannot be read counts as stopped)
 eval "$(sed -n "/^ax_stop_at() {/,/^}/p" "$here/tools/site_batch.sh")"
 G=(git -C "$fx/ws"); AX_LANE_STOP_FILE=.github/site-ax-lane-stop
