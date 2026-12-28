@@ -1241,6 +1241,66 @@ class BlobBatchTest(unittest.TestCase):
                 self.assertEqual(ledger.blob_batch_on(), want, v)
 
 
+class VanishedReadsTest(unittest.TestCase):
+    """read_vanished: the catch-up's blob batch, and a write every GONE_CHUNK PRs."""
+    setUp = ListingModeTest.setUp
+
+    def world(self, count=120):
+        gh = FakeGitHub()
+        for n in range(1, count + 1):   # two merged of three, the third closed
+            gh.add(n, T0 - timedelta(hours=5), [(f'proofs/v{n}.lean', 'ADDED')])
+            if n % 3:
+                gh.merge(n, T0 - timedelta(hours=2), f'{n:x}'.rjust(40, 'e'))
+            else:
+                gh.prs[n].update(open=False)
+        return gh
+
+    def vanished(self, gh, on, count=120):
+        store = FakeStore()
+        store.state.update(complete_sweep=1, through_at=z(T0))
+
+        def db(query, **kwargs):
+            return json.dumps(list(range(1, count + 1))) if query == ledger.VANISHED_SQL else store(query, **kwargs)
+        self.writes = store.catchups
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), \
+                redirect_stdout(io.StringIO()) as out:
+            try:
+                return ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), gh, db, 'a' * 40,
+                                            clock=lambda: T0, sleep=no_sleep)
+            finally:
+                self.out = out.getvalue()
+
+    def recorded(self):
+        return [p for w in self.writes for p in w['prs']]
+
+    def test_the_same_records_with_far_fewer_requests(self):
+        plain, batched = self.world(), self.world()
+        self.assertEqual(self.vanished(plain, False), list(range(1, 121)))
+        rows = self.recorded()
+        self.assertEqual(self.vanished(batched, True), list(range(1, 121)))
+        self.assertEqual(json.dumps(self.recorded(), sort_keys=True), json.dumps(rows, sort_keys=True))
+        self.assertEqual(len(plain.calls), 12 + 80)         # 12 node reads and one read per merged PR
+        self.assertLessEqual(len(batched.calls), 12 + 24)
+        self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40})", self.out)
+
+    def test_written_in_chunks_that_claim_nothing(self):
+        self.vanished(self.world(), True)
+        self.assertEqual([len(w['prs']) for w in self.writes], [ledger.GONE_CHUNK, ledger.GONE_CHUNK, 20])
+        self.assertTrue(all(w['through_at'] is None and w['sweep'] is None for w in self.writes))
+
+    def test_a_run_that_stops_keeps_the_chunks_before(self):
+        for stop in (ledger.Deadline('x'), ingest.Throttled('x'), ingest.OverBudget('x')):
+            gh = self.world()
+            gh.fail = lambda v, stop=stop: stop if 75 in v.values() else None
+            with self.assertRaises(type(stop)):
+                self.vanished(gh, True)
+            self.assertEqual([p['pr'] for p in self.recorded()], list(range(1, ledger.GONE_CHUNK + 1)))
+
+    def test_nothing_vanished_writes_nothing(self):
+        self.assertEqual(self.vanished(self.world(3), True, count=0), [])
+        self.assertEqual(self.writes, [])
+
+
 class ThrottleTest(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
