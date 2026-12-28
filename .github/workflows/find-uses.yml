@@ -1,0 +1,33 @@
+# Leads for "Our results in the world" (/impact): tools/find_uses.py looks for outside uses of our results (papers on
+# OpenAlex, Crossref and Semantic Scholar; GitHub code; Mathlib and formal-conjectures pull requests; Wikipedia; OEIS) and
+# uploads the found file. Read only: it changes nothing in the repository. A person reads each lead, and copies what holds
+# into content/impact/published.json, the only file the page reads. Run by hand (Actions > Run workflow).
+# GitHub's code search needs a user token: set the secret FIND_USES_TOKEN (a fine-grained token with public read access
+# only); without it the run falls back to this workflow's token, and the report says if the search was refused.
+name: find-uses
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: find-uses
+  cancel-in-progress: false
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/find_uses.py
+          sparse-checkout-cone-mode: false
+      - name: Find leads
+        env:
+          FIND_USES_TOKEN: ${{ secrets.FIND_USES_TOKEN || github.token }}
+        run: python3 -I tools/find_uses.py --out found.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: impact-found
+          path: found.json
+          retention-days: 30

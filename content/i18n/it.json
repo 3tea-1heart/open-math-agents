@@ -83,6 +83,7 @@
  "Stated by a contributor and reviewed before merging: <a>{file}</a> in the biology repository.": "Enunciato da un collaboratore e revisionato prima del merge: <a>{file}</a> nel repository di biologia.",
  "<b>The file to send:</b> <code>{file}</code>, a proof of exactly this statement.": "<b>Il file da inviare:</b> <code>{file}</code>, una dimostrazione esattamente di questo enunciato.",
  "Best certified here:": "Miglior risultato certificato qui:",
+ "computer-checked, not yet signed off by a person": "verificato dal computer, non ancora approvato da una persona",
  "Why it is open": "Perché è aperto",
  "Verification contract: {word}": "Specifiche di verifica per {word}",
  "Submit⟨what to send⟩": "Cosa inviare",

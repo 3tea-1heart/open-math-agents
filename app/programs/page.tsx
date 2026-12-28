@@ -1,5 +1,6 @@
 import AsOf from "@/components/AsOf";
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import Link from "@/components/Link";
 import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
@@ -33,7 +34,7 @@ const BLURB: Record<string, string> = {
 
 export default async function Programs() {
   const [live, stats] = await Promise.all([getLiveMap(), getStatsKept()]);
-  const s = solvedIds(stats.solved);
+  const s = await solvedWithMain(solvedIds(stats.solved));   // (and settled on main with no credit row yet, display only: lib/onmain-core.ts)
   const rows = SOURCES.map((src) => {
     const ps = sourceProblems(src);
     // "open" is what is left: an open problem proved here moves to "solved here" (lib/catalog.ts tally), as on /board

@@ -1961,11 +1961,11 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
   [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
-  co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
-  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
+  land_co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && land_co_stop=1   # (no main read: the stop in this checkout; not co_stop, the new checking server's stop)
+  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! land_co_stop )); then :   # (the auditor off, no main, no stop: as on main)
   elif [[ -z $am ]] || land_stop_at "$am"; then
     LAND_STOP=1; SITE_REMOTE_ACCEPT=check
-    if (( co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
+    if (( land_co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
     elif [[ -z $am ]]; then log "land audit: main could not be read: taken as stopped (SITE_REMOTE_ACCEPT=check)"
     else log "land audit stop ($LAND_STOP_FILE on main ${am:0:12}): SITE_REMOTE_ACCEPT=check, the checking server's accepts are checked with the stock check before they land"; fi
     if [[ $SPLIT != land ]] && [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
@@ -3034,7 +3034,18 @@ for kind in statements reductions proofs; do
   done
   (( ${#todo[@]} )) || continue
   checked=1
-  checkout_tip || die "cannot check out $TIP in $WS"
+  if ! checkout_tip; then
+    # (SITE_AX_LAND=1, the new checking server's lane in land mode: a refused checkout here (GitHub 429) gives back only
+    # the files to be checked here, keeping their place, no try used; the claim's accepts from that server still land.
+    # Two claims in a row so: the lane's next claims are in check mode (tools/site_lane.sh ax_claim, $SITE_AX_STOP_FILE.cofail))
+    if [[ ${SITE_AX_LAND:-0} == 1 ]]; then
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_AX_MODE=land: the rest of the claim lands)" 300; done
+      AX_COFAIL=1; log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the new checking server's accepts land (SITE_AX_MODE=land)"
+      continue
+    fi
+    die "cannot check out $TIP in $WS"
+  fi
+  AX_COOK=1   # (a checkout that worked: only such a claim clears the count of claims in a row with a refused one, below)
   log "$kind: ${#todo[@]} files on $TIP"
   for i in "${todo[@]}"; do   # the claim's one check alone, first; any other file owed one goes back for a later claim
     alone_due "$i" || continue
@@ -4083,6 +4094,16 @@ accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking 
 # OMA_ACCEPT_CREDIT the files it accepted for mirroring, taken out of this landing; never fails, never waits past its cut; none
 # from a runner that saw a mismatch)
 recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
+# (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
+# none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
+# and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
+if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
+    keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server was stopped in this claim: its accept does not land"
+  done
+fi
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 # (the lane's overlap: the previous claim still landing, above)
 if (( has_accepted )) && prev_landing; then
@@ -4439,6 +4460,10 @@ if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
 check_only_total
+if [[ ${SITE_AX_LAND:-0} == 1 && -n ${SITE_AX_STOP_FILE:-} ]]; then   # (SITE_AX_LAND: claims in a row with a refused checkout, above)
+  if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :
+  elif (( ${AX_COOK:-0} )); then rm -f "$SITE_AX_STOP_FILE.cofail"; fi   # (a claim that tried no checkout changes nothing)
+fi
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)
