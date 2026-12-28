@@ -9,26 +9,26 @@ The same local subdivision gives a finite recurrence for enclosed squares.
 
 namespace OMA.S_oeis_a227036
 
-private abbrev Pt := ℤ × ℤ
-private abbrev Dart := Pt × Pt
+abbrev Pt := ℤ × ℤ
+abbrev Dart := Pt × Pt
 
-private def ccw (d : Pt) : Pt := (-d.2, d.1)
-private def turn (b : Bool) (d : Pt) : Pt := if b then ccw d else (d.2, -d.1)
-private def diagonal (p : Pt) : Pt := (p.1 - p.2, p.1 + p.2)
-private def black (p : Pt) : Bool := decide ((p.1 + p.2) % 2 = 0)
-private def cardDir (d : Pt) : Prop :=
+def ccw (d : Pt) : Pt := (-d.2, d.1)
+def turn (b : Bool) (d : Pt) : Pt := if b then ccw d else (d.2, -d.1)
+def diagonal (p : Pt) : Pt := (p.1 - p.2, p.1 + p.2)
+def black (p : Pt) : Bool := decide ((p.1 + p.2) % 2 = 0)
+def cardDir (d : Pt) : Prop :=
   d = (1, 0) ∨ d = (-1, 0) ∨ d = (0, 1) ∨ d = (0, -1)
 
-private def near (b : Bool) (d : Pt) : Pt := if b then d else ccw d
-private def far (b : Bool) (d : Pt) : Pt := if b then ccw d else d
+def near (b : Bool) (d : Pt) : Pt := if b then d else ccw d
+def far (b : Bool) (d : Pt) : Pt := if b then ccw d else d
 
-private def walk (p d : Pt) : List Bool → List Dart
+def walk (p d : Pt) : List Bool → List Dart
   | [] => [(p, d)]
   | t :: ts => (p, d) :: walk (p + d) (turn t d) ts
 
-private def parents (l : List Dart) : List GridEdge := l.map fun x => stepEdge x.1 x.2
+def parents (l : List Dart) : List GridEdge := l.map fun x => stepEdge x.1 x.2
 
-private theorem walk_edges (p d : Pt) (ts : List Bool) :
+lemma walk_edges (p d : Pt) (ts : List Bool) :
     parents (walk p d ts) = traceEdges p d ts := by
   induction ts generalizing p d with
   | nil => rfl
@@ -37,19 +37,19 @@ private theorem walk_edges (p d : Pt) (ts : List Bool) :
       stepEdge p d :: traceEdges (p + d) (turn t d) ts
     rw [ih]
 
-private theorem turn_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (turn t d) := by
+lemma turn_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (turn t d) := by
   rcases h with rfl | rfl | rfl | rfl <;> cases t <;> unfold cardDir <;> decide
 
-private theorem far_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (far t d) := by
+lemma far_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (far t d) := by
   rcases h with rfl | rfl | rfl | rfl <;> cases t <;> unfold cardDir <;> decide
 
-private theorem near_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (near t d) := by
+lemma near_unit {d : Pt} (h : cardDir d) (t : Bool) : cardDir (near t d) := by
   rcases h with rfl | rfl | rfl | rfl <;> cases t <;> unfold cardDir <;> decide
 
-private theorem neg_unit {d : Pt} (h : cardDir d) : cardDir (-d) := by
+lemma neg_unit {d : Pt} (h : cardDir d) : cardDir (-d) := by
   rcases h with rfl | rfl | rfl | rfl <;> unfold cardDir <;> decide
 
-private theorem walk_unit {p d : Pt} (h : cardDir d) (ts : List Bool) :
+lemma walk_unit {p d : Pt} (h : cardDir d) (ts : List Bool) :
     ∀ x ∈ walk p d ts, cardDir x.2 := by
   induction ts generalizing p d with
   | nil => simpa [walk] using h
@@ -59,30 +59,30 @@ private theorem walk_unit {p d : Pt} (h : cardDir d) (ts : List Bool) :
     · exact h
     · exact ih (turn_unit h t) x hx
 
-private theorem diagonal_black (p : Pt) : black (diagonal p) = true := by
+lemma diagonal_black (p : Pt) : black (diagonal p) = true := by
   unfold black
   apply decide_eq_true
   show ((p.1 - p.2) + (p.1 + p.2)) % 2 = 0
   omega
 
-private theorem diagonal_inj : Function.Injective diagonal := by
+lemma diagonal_inj : Function.Injective diagonal := by
   rintro ⟨x, y⟩ ⟨z, w⟩ h
   change (x-y,x+y) = (z-w,z+w) at h
   obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
   exact Prod.ext (by omega) (by omega)
 
-private theorem diagonal_step (p d : Pt) (b : Bool) :
+lemma diagonal_step (p d : Pt) (b : Bool) :
     diagonal p + near b d + far b d = diagonal (p + d) := by
   cases b <;> apply Prod.ext <;> simp [near, far, diagonal, ccw] <;> ring
 
-private theorem black_step (p : Pt) {d : Pt} (h : cardDir d) :
+lemma black_step (p : Pt) {d : Pt} (h : cardDir d) :
     black (p + d) = !black p := by
   by_cases h₀ : (p.1 + p.2) % 2 = 0
   all_goals
     rcases h with rfl | rfl | rfl | rfl <;>
       simp [black, h₀] <;> omega
 
-private theorem near_inj (b : Bool) : Function.Injective (near b) := by
+lemma near_inj (b : Bool) : Function.Injective (near b) := by
   cases b
   · rintro ⟨x,y⟩ ⟨z,w⟩ h
     change (-y,x) = (-w,z) at h
@@ -90,25 +90,25 @@ private theorem near_inj (b : Bool) : Function.Injective (near b) := by
     exact Prod.ext h₂ (by omega)
   · exact fun _ _ h => h
 
-private theorem reverse_near (b : Bool) (d : Pt) : near (!b) (-d) = -far b d := by
+lemma reverse_near (b : Bool) (d : Pt) : near (!b) (-d) = -far b d := by
   cases b <;> apply Prod.ext <;> simp [near, far, ccw]
 
-private theorem middle_dir (b : Bool) (d : Pt) : turn b (near b d) = far b d := by
+lemma middle_dir (b : Bool) (d : Pt) : turn b (near b d) = far b d := by
   cases b <;> apply Prod.ext <;> simp [turn, near, far, ccw]
 
-private theorem connecting_dir (b t : Bool) (d : Pt) :
+lemma connecting_dir (b t : Bool) (d : Pt) :
     turn t (far b d) = near (!b) (turn t d) := by
   cases b <;> cases t <;> apply Prod.ext <;> simp [turn, near, far, ccw]
 
-private def refineEdge (x : Dart) : List GridEdge :=
+def refineEdge (x : Dart) : List GridEdge :=
   [stepEdge (diagonal x.1) (near (black x.1) x.2),
    stepEdge (diagonal x.1 + near (black x.1) x.2) (far (black x.1) x.2)]
 
-private def expand (b : Bool) : List Bool → List Bool
+def expand (b : Bool) : List Bool → List Bool
   | [] => [b]
   | t :: ts => b :: t :: expand (!b) ts
 
-private theorem trace_expand (p d : Pt) (ts : List Bool) (h : cardDir d) :
+lemma trace_expand (p d : Pt) (ts : List Bool) (h : cardDir d) :
     (walk p d ts).flatMap refineEdge =
       traceEdges (diagonal p) (near (black p) d) (expand (black p) ts) := by
   induction ts generalizing p d with
@@ -132,10 +132,10 @@ private theorem trace_expand (p d : Pt) (ts : List Bool) (h : cardDir d) :
     rw [diagonal_step, connecting_dir, black_step p h]
     rfl
 
-private def endFlag (b : Bool) (l : List Bool) : Bool :=
+def endFlag (b : Bool) (l : List Bool) : Bool :=
   if l.length % 2 = 0 then b else !b
 
-private theorem endFlag_cons (b u : Bool) (l : List Bool) :
+lemma endFlag_cons (b u : Bool) (l : List Bool) :
     endFlag b (u :: l) = endFlag (!b) l := by
   unfold endFlag
   simp only [List.length_cons]
@@ -144,16 +144,16 @@ private theorem endFlag_cons (b u : Bool) (l : List Bool) :
   · rw [if_neg h, if_pos (by omega)]
     simp
 
-private theorem expand_append_single (b t : Bool) (l : List Bool) :
+lemma expand_append_single (b t : Bool) (l : List Bool) :
     expand b (l ++ [t]) = expand b l ++ [t, !endFlag b l] := by
   induction l generalizing b with
   | nil => simp [expand, endFlag]
   | cons u l ih =>
     simp only [List.cons_append, expand, endFlag_cons, ih]
 
-private def mirror (l : List Bool) : List Bool := l.reverse.map (! ·)
+def mirror (l : List Bool) : List Bool := l.reverse.map (! ·)
 
-private theorem expand_mirror (b t : Bool) (l : List Bool) :
+lemma expand_mirror (b t : Bool) (l : List Bool) :
     expand b (l ++ t :: mirror l) = expand b l ++ t :: mirror (expand b l) := by
   induction l generalizing b with
   | nil => simp [expand, mirror]
@@ -174,11 +174,11 @@ private theorem expand_mirror (b t : Bool) (l : List Bool) :
     rw [hsplit, expand_append_single, ih, hef]
     simp
 
-private theorem dragon_unfold (n : ℕ) : dragonTurns (n + 1) =
+lemma dragon_unfold (n : ℕ) : dragonTurns (n + 1) =
     dragonTurns n ++ true :: mirror (dragonTurns n) := by
   simp [dragonTurns, mirror]
 
-private theorem dragon_expand (n : ℕ) : expand true (dragonTurns n) = dragonTurns (n + 1) := by
+lemma dragon_expand (n : ℕ) : expand true (dragonTurns n) = dragonTurns (n + 1) := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -188,21 +188,21 @@ private theorem dragon_expand (n : ℕ) : expand true (dragonTurns n) = dragonTu
       _ = expand true (dragonTurns n) ++ true :: mirror (expand true (dragonTurns n)) := expand_mirror _ _ _
       _ = dragonTurns (n + 1 + 1) := by rw [ih, dragon_unfold (n+1)]
 
-private def ends : GridEdge → Pt × Pt
+def ends : GridEdge → Pt × Pt
   | .horiz x y => ((x, y), (x+1, y))
   | .vert x y => ((x, y), (x, y+1))
 
-private def rootRay (e : GridEdge) : Pt × Pt :=
+def rootRay (e : GridEdge) : Pt × Pt :=
   if black (ends e).1 then ((ends e).1, (ends e).2 - (ends e).1)
   else ((ends e).2, (ends e).1 - (ends e).2)
 
-private theorem reverse_edge (p : Pt) {d : Pt} (h : cardDir d) :
+lemma reverse_edge (p : Pt) {d : Pt} (h : cardDir d) :
     stepEdge p d = stepEdge (p+d) (-d) := by
   rcases p with ⟨x, y⟩
   rcases h with rfl | rfl | rfl | rfl <;>
     simp [stepEdge, sub_eq_add_neg]
 
-private theorem ray_of_step {p d : Pt} (hp : black p = true) (hd : cardDir d) :
+lemma ray_of_step {p d : Pt} (hp : black p = true) (hd : cardDir d) :
     rootRay (stepEdge p d) = (p,d) := by
   have hp0 : black (p+d) = false := by rw [black_step p hd, hp]; rfl
   rcases p with ⟨x,y⟩
@@ -214,13 +214,13 @@ private theorem ray_of_step {p d : Pt} (hp : black p = true) (hd : cardDir d) :
   · have hb : black (x,y-1) = false := by simpa [sub_eq_add_neg] using hp0
     simp [rootRay, stepEdge, ends, hb]
 
-private theorem second_child (p : Pt) {d : Pt} (h : cardDir d) :
+lemma second_child (p : Pt) {d : Pt} (h : cardDir d) :
     stepEdge (diagonal p + near (black p) d) (far (black p) d) =
       stepEdge (diagonal (p+d)) (near (black (p+d)) (-d)) := by
   rw [reverse_edge (diagonal p + near (black p) d) (far_unit h _), diagonal_step,
     black_step p h, reverse_near]
 
-private theorem parent_of_child {p d : Pt} {e : GridEdge} (hd : cardDir d)
+lemma parent_of_child {p d : Pt} {e : GridEdge} (hd : cardDir d)
     (he : e ∈ refineEdge (p,d)) :
     ∃ q r : Pt, stepEdge p d = stepEdge q r ∧ rootRay e = (diagonal q, near (black q) r) := by
   simp only [refineEdge, List.mem_cons, List.not_mem_nil, or_false] at he
@@ -230,7 +230,7 @@ private theorem parent_of_child {p d : Pt} {e : GridEdge} (hd : cardDir d)
     rw [second_child p hd]
     exact ray_of_step (diagonal_black _) (near_unit (neg_unit hd) _)
 
-private theorem refineEdge_nodup (p : Pt) {d : Pt} (hd : cardDir d) :
+lemma refineEdge_nodup (p : Pt) {d : Pt} (hd : cardDir d) :
     (refineEdge (p,d)).Nodup := by
   rw [refineEdge]
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, not_false_eq_true, or_false,
@@ -244,7 +244,7 @@ private theorem refineEdge_nodup (p : Pt) {d : Pt} (hd : cardDir d) :
   rcases hd with rfl | rfl | rfl | rfl
   all_goals simp at hp
 
-private theorem refine_nodup {l : List Dart} (hu : ∀ x ∈ l, cardDir x.2)
+lemma refine_nodup {l : List Dart} (hu : ∀ x ∈ l, cardDir x.2)
     (hn : (parents l).Nodup) : (l.flatMap refineEdge).Nodup := by
   refine List.nodup_flatMap.mpr ⟨fun x hx => refineEdge_nodup x.1 (hu x hx), ?_⟩
   change List.Pairwise (· ≠ ·) (l.map (fun x => stepEdge x.1 x.2)) at hn
@@ -272,7 +272,7 @@ theorem edge_nodup (n : ℕ) : (traceEdges (0, 0) (1, 0) (dragonTurns n)).Nodup 
     change (traceEdges (0,0) (1,0) (expand true (dragonTurns n))).Nodup at hr
     rwa [dragon_expand] at hr
 
-private theorem step_eq_cases {p q d r : Pt} (hd : cardDir d) (hr : cardDir r)
+lemma step_eq_cases {p q d r : Pt} (hd : cardDir d) (hr : cardDir r)
     (he : stepEdge p d = stepEdge q r) :
     (q = p ∧ r = d) ∨ (q = p+d ∧ r = -d) := by
   rcases p with ⟨x,y⟩
@@ -280,7 +280,7 @@ private theorem step_eq_cases {p q d r : Pt} (hd : cardDir d) (hr : cardDir r)
   rcases hd with rfl | rfl | rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl <;>
     simp [stepEdge, sub_eq_add_neg] at he ⊢ <;> omega
 
-private theorem children_of_dragon (n : ℕ) (e : GridEdge) :
+lemma children_of_dragon (n : ℕ) (e : GridEdge) :
     e ∈ dragonEdges (n+1) ↔
       ∃ x ∈ walk (0,0) (1,0) (dragonTurns n), e ∈ refineEdge x := by
   rw [← List.mem_flatMap]
@@ -291,7 +291,7 @@ private theorem children_of_dragon (n : ℕ) (e : GridEdge) :
   exact List.mem_toFinset
 
 /-- The ray leaving the image of an old vertex is present exactly when its old edge is present. -/
-private theorem refine_mem (n : ℕ) (p : Pt) {d : Pt} (hd : cardDir d) :
+lemma refine_mem (n : ℕ) (p : Pt) {d : Pt} (hd : cardDir d) :
     stepEdge (diagonal p) (near (black p) d) ∈ dragonEdges (n+1) ↔
       stepEdge p d ∈ dragonEdges n := by
   have htrace : ∀ e : GridEdge, e ∈ dragonEdges n ↔
@@ -318,23 +318,23 @@ private theorem refine_mem (n : ℕ) (p : Pt) {d : Pt} (hd : cardDir d) :
       rw [← second_child q hr]
       simp [refineEdge]
 
-private def sqEdge (p : Pt) (i : Fin 4) : GridEdge :=
+def sqEdge (p : Pt) (i : Fin 4) : GridEdge :=
   ![.horiz p.1 p.2, .horiz p.1 (p.2+1), .vert p.1 p.2, .vert (p.1+1) p.2] i
 
-private def around (p : Pt) (i : Fin 4) : Pt :=
+def around (p : Pt) (i : Fin 4) : Pt :=
   let z := diagonal p
   ![z, (z.1-1,z.2+1), (z.1-1,z.2), (z.1,z.2+1)] i
 
-private def tileIndex (b t : Bool) : Fin 4 :=
+def tileIndex (b t : Bool) : Fin 4 :=
   if b then (if t then 1 else 0) else (if t then 3 else 2)
 
-private def tile (p : Pt) (t : Bool) : Pt := around p (tileIndex (black p) t)
+def tile (p : Pt) (t : Bool) : Pt := around p (tileIndex (black p) t)
 
-private theorem black_around (p : Pt) (i : Fin 4) :
+lemma black_around (p : Pt) (i : Fin 4) :
     black (around p i) = decide (i = 0 ∨ i = 1) := by
   fin_cases i <;> unfold around black <;> simp [diagonal] <;> omega
 
-private def untile (q : Pt) : Pt × Bool :=
+def untile (q : Pt) : Pt × Bool :=
   if black q then
     let p := ((q.1 + q.2) / 2, (q.2 - q.1) / 2)
     if black p then (p, false) else (p - (0,1), true)
@@ -342,7 +342,7 @@ private def untile (q : Pt) : Pt × Bool :=
     let p := ((q.1 + 1 + q.2) / 2, (q.2 - q.1 - 1) / 2)
     if black p then (p - (1,0), true) else (p, false)
 
-private theorem tile_right (q : Pt) : tile (untile q).1 (untile q).2 = q := by
+lemma tile_right (q : Pt) : tile (untile q).1 (untile q).2 = q := by
   rcases q with ⟨x,y⟩
   have phase (p : Pt) : (black p = true ↔ (p.1 + p.2) % 2 = 0) := by simp [black]
   have flipX (p : Pt) : black (p-(1,0)) = !black p := by
@@ -375,165 +375,96 @@ private theorem tile_right (q : Pt) : tile (untile q).1 (untile q).2 = q := by
       have hf : black ((x + 1 + y) / 2, (y - x - 1) / 2) = false := Bool.eq_false_of_not_eq_true hp
       rw [tile, hf]
       apply Prod.ext <;> simp [tileIndex, around, diagonal] <;> omega
-private theorem black_shift (p q : Pt) : black (p+q) = (black p == black q) := by
+lemma black_shift (p q : Pt) : black (p+q) = (black p == black q) := by
   cases hp : black p <;> cases hq : black q <;>
     simp [black, Prod.fst_add, Prod.snd_add] at hp hq ⊢ <;> omega
 
-private def sourceSide (b t : Bool) : Fin 4 → Fin 4 :=
+def sourceSide (b t : Bool) : Fin 4 → Fin 4 :=
   if b then (if t then ![2,1,1,3] else ![0,3,2,0])
   else (if t then ![0,3,1,3] else ![2,1,2,0])
 
-private theorem tile_edges (n : ℕ) (p : Pt) (t : Bool) (i : Fin 4) :
+lemma tile_edges (n : ℕ) (p : Pt) (t : Bool) (i : Fin 4) :
     sqEdge (tile p t) i ∈ dragonEdges (n+1) ↔ sqEdge p (sourceSide (black p) t i) ∈ dragonEdges n := by
+  have go {P : Prop}
+      (h : P := by
+        have hr := refine_mem n (p + q) (d := d) (by dsimp [d]; unfold cardDir; decide)
+        have hc : black (p + q) = color := by dsimp [q, color]; rw [black_shift, hb]; rfl
+        simpa [q, d, color, sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hc,
+          stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr) : P := h
   cases hb : black p <;> cases t <;> fin_cases i
-  · have hr := refine_mem n (p + (0, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (0, 0)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (0, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 0)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 0)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (1, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (1, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 0)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (1, 0)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (0, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 0)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (0, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (1, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [sourceSide, sqEdge, tile, tileIndex, around, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
+  · let q : Pt := (0, 0); let d : Pt := (0, 1); let color : Bool := false; exact go
+  · let q : Pt := (0, 1); let d : Pt := (1, 0); let color : Bool := true; exact go
+  · let q : Pt := (0, 1); let d : Pt := (0, -1); let color : Bool := true; exact go
+  · let q : Pt := (0, 0); let d : Pt := (1, 0); let color : Bool := false; exact go
+  · let q : Pt := (1, 0); let d : Pt := (-1, 0); let color : Bool := true; exact go
+  · let q : Pt := (1, 1); let d : Pt := (0, -1); let color : Bool := false; exact go
+  · let q : Pt := (1, 1); let d : Pt := (-1, 0); let color : Bool := false; exact go
+  · let q : Pt := (1, 0); let d : Pt := (0, 1); let color : Bool := true; exact go
+  · let q : Pt := (0, 0); let d : Pt := (1, 0); let color : Bool := true; exact go
+  · let q : Pt := (1, 0); let d : Pt := (0, 1); let color : Bool := false; exact go
+  · let q : Pt := (0, 0); let d : Pt := (0, 1); let color : Bool := true; exact go
+  · let q : Pt := (1, 0); let d : Pt := (-1, 0); let color : Bool := false; exact go
+  · let q : Pt := (0, 1); let d : Pt := (0, -1); let color : Bool := false; exact go
+  · let q : Pt := (1, 1); let d : Pt := (-1, 0); let color : Bool := true; exact go
+  · let q : Pt := (0, 1); let d : Pt := (1, 0); let color : Bool := false; exact go
+  · let q : Pt := (1, 1); let d : Pt := (0, -1); let color : Bool := true; exact go
 
-private def port (p : Pt) (i : Fin 4) : GridEdge :=
+def port (p : Pt) (i : Fin 4) : GridEdge :=
   let z := diagonal p
   ![.vert z.1 z.2, .horiz z.1 (z.2+1), .horiz (z.1-1) (z.2+1), .vert z.1 (z.2+1)] i
 
-private def portSide (b : Bool) : Fin 4 → Fin 4 := if b then ![2,3,2,3] else ![0,0,1,1]
+def portSide (b : Bool) : Fin 4 → Fin 4 := if b then ![2,3,2,3] else ![0,0,1,1]
 
-private theorem port_edges (n : ℕ) (p : Pt) (i : Fin 4) :
+lemma port_edges (n : ℕ) (p : Pt) (i : Fin 4) :
     port p i ∈ dragonEdges (n+1) ↔ sqEdge p (portSide (black p) i) ∈ dragonEdges n := by
+  have lift (u d : Pt) (h : cardDir d := by unfold cardDir; decide) :=
+    refine_mem n (p+u) h
   cases hb : black p <;> fin_cases i
-  · have hr := refine_mem n (p + (0, 0)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 0)) = false := by
-      rw [black_shift, hb]; rfl
+  have hr := lift (0, 0) (1, 0)
+  have hq : black (p + (0, 0)) = false := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (1, 0) (-1, 0)
+  have hq : black (p + (1, 0)) = true := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (0, 1) (1, 0)
+  have hq : black (p + (0, 1)) = true := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (1, 1) (-1, 0)
+  have hq : black (p + (1, 1)) = false := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (0, 0) (0, 1)
+  have hq : black (p + (0, 0)) = true := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (1, 0) (0, 1)
+  have hq : black (p + (1, 0)) = false := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (0, 1) (0, -1)
+  have hq : black (p + (0, 1)) = false := by rw [black_shift,hb]; rfl
+  rotate_left
+  have hr := lift (1, 1) (0, -1)
+  have hq : black (p + (1, 1)) = true := by rw [black_shift,hb]; rfl
+  all_goals
     simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
       stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (1, 0)) (by unfold cardDir; decide : cardDir (1, 0))
-    have hq : black (p + (0, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (-1, 0)) (by unfold cardDir; decide : cardDir (-1, 0))
-    have hq : black (p + (1, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (0, 0)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 0)) (d := (0, 1)) (by unfold cardDir; decide : cardDir (0, 1))
-    have hq : black (p + (1, 0)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (0, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (0, 1)) = false := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-  · have hr := refine_mem n (p + (1, 1)) (d := (0, -1)) (by unfold cardDir; decide : cardDir (0, -1))
-    have hq : black (p + (1, 1)) = true := by
-      rw [black_shift, hb]; rfl
-    simpa [port, portSide, sqEdge, hb, diagonal, near, ccw, hq,
-      stepEdge, sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hr
-private def flags (n : ℕ) (p : Pt) (i : Fin 4) : Bool := decide (sqEdge p i ∈ dragonEdges n)
 
-private theorem flag_absent (n : ℕ) (p : Pt) (i : Fin 4) :
+def flags (n : ℕ) (p : Pt) (i : Fin 4) : Bool := decide (sqEdge p i ∈ dragonEdges n)
+
+lemma flag_absent (n : ℕ) (p : Pt) (i : Fin 4) :
     flags n p i = false ↔ sqEdge p i ∉ dragonEdges n := by simp [flags]
 
-private theorem tile_flags (n : ℕ) (p : Pt) (t : Bool) (i : Fin 4) :
+lemma tile_flags (n : ℕ) (p : Pt) (t : Bool) (i : Fin 4) :
     flags (n+1) (tile p t) i = flags n p (sourceSide (black p) t i) := by
   simp [flags, tile_edges]
 
-private abbrev noOppositeOnly (f : Fin 4 → Bool) : Prop :=
+abbrev noOppositeOnly (f : Fin 4 → Bool) : Prop :=
   ¬ (f 0 = true ∧ f 1 = true ∧ f 2 = false ∧ f 3 = false) ∧
   ¬ (f 0 = false ∧ f 1 = false ∧ f 2 = true ∧ f 3 = true)
 
-private theorem noOpposite_table :
+lemma noOpposite_table :
     ∀ (b t : Bool) (f : Fin 4 → Bool), noOppositeOnly (f ∘ sourceSide b t) := by
   decide +kernel
 
-private theorem noOpposite (n : ℕ) (p : Pt) : noOppositeOnly (flags n p) := by
+lemma noOpposite (n : ℕ) (p : Pt) : noOppositeOnly (flags n p) := by
   cases n with
   | zero =>
     rcases p with ⟨x,y⟩
@@ -548,14 +479,14 @@ private theorem noOpposite (n : ℕ) (p : Pt) : noOppositeOnly (flags n p) := by
     rw [hf]
     exact noOpposite_table _ _ _
 
-private def linkA : Fin 4 → Fin 4 := ![0,0,1,1]
-private def linkB : Fin 4 → Fin 4 := ![2,3,2,3]
+def linkA : Fin 4 → Fin 4 := ![0,0,1,1]
+def linkB : Fin 4 → Fin 4 := ![2,3,2,3]
 
-private abbrev portMove (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) : Prop :=
+abbrev portMove (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) : Prop :=
   ∃ k : Fin 4, f (portSide b k) = false ∧
     ((i = linkA k ∧ j = linkB k) ∨ (i = linkB k ∧ j = linkA k))
 
-private abbrev shortPath (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) : Prop :=
+abbrev shortPath (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) : Prop :=
   i = j ∨ portMove b f i j ∨
     (∃ k : Fin 4, portMove b f i k ∧ portMove b f k j) ∨
     (∃ k l : Fin 4, portMove b f i k ∧ portMove b f k l ∧ portMove b f l j)
@@ -566,26 +497,26 @@ private instance portMoveDec (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) :
 private instance shortPathDec (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4) :
     Decidable (shortPath b f i j) := inferInstance
 
-private theorem join_table : ∀ (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4),
+lemma join_table : ∀ (b : Bool) (f : Fin 4 → Bool) (i j : Fin 4),
     noOppositeOnly f → f i = false → f j = false → shortPath b f i j := by
   decide +kernel
 
-private theorem start_table : ∀ (b t : Bool) (f : Fin 4 → Bool) (i : Fin 4),
+lemma start_table : ∀ (b t : Bool) (f : Fin 4 → Bool) (i : Fin 4),
     f (sourceSide b t i) = false →
     ∃ j : Fin 4, f j = false ∧ shortPath b f (tileIndex b t) j := by
   decide +kernel
 
-private theorem port_adj (n : ℕ) (p : Pt) (k : Fin 4) (h : port p k ∉ dragonEdges (n+1)) :
+lemma port_adj (n : ℕ) (p : Pt) (k : Fin 4) (h : port p k ∉ dragonEdges (n+1)) :
     DualAdj (n+1) (around p (linkA k)) (around p (linkB k)) := by
   refine ⟨port p k, h, ?_⟩
   fin_cases k <;> simp [linkA,linkB,port,around,side1,side2,Prod.ext_iff]
 
-private theorem dual_symm {n : ℕ} {p q : Pt} : DualAdj n p q → DualAdj n q p := by
+lemma dual_symm {n : ℕ} {p q : Pt} : DualAdj n p q → DualAdj n q p := by
   rintro ⟨e, he, h | h⟩
   · exact ⟨e,he,Or.inr h⟩
   · exact ⟨e,he,Or.inl h⟩
 
-private theorem port_move_dual {n : ℕ} {p : Pt} {i j : Fin 4}
+lemma port_move_dual {n : ℕ} {p : Pt} {i j : Fin 4}
     (h : portMove (black p) (flags n p) i j) : DualAdj (n+1) (around p i) (around p j) := by
   obtain ⟨k, hk, hir | hir⟩ := h
   all_goals
@@ -595,7 +526,7 @@ private theorem port_move_dual {n : ℕ} {p : Pt} {i j : Fin 4}
   · exact port_adj n p k hh
   · exact dual_symm (port_adj n p k hh)
 
-private theorem short_dual {n : ℕ} {p : Pt} {i j : Fin 4}
+lemma short_dual {n : ℕ} {p : Pt} {i j : Fin 4}
     (h : shortPath (black p) (flags n p) i j) :
     Relation.ReflTransGen (DualAdj (n+1)) (around p i) (around p j) := by
   rcases h with rfl | h | ⟨k,h₁,h₂⟩ | ⟨k,l,h₁,h₂,h₃⟩
@@ -604,7 +535,7 @@ private theorem short_dual {n : ℕ} {p : Pt} {i j : Fin 4}
   · exact (Relation.ReflTransGen.single (port_move_dual h₁)).tail (port_move_dual h₂)
   · exact ((Relation.ReflTransGen.single (port_move_dual h₁)).tail (port_move_dual h₂)).tail (port_move_dual h₃)
 
-private theorem around_shared (e : GridEdge) : ∃ i j : Fin 4,
+lemma around_shared (e : GridEdge) : ∃ i j : Fin 4,
     sqEdge (side1 e) i = e ∧ sqEdge (side2 e) j = e ∧
     around (side1 e) i = around (side2 e) j := by
   cases e with
@@ -613,7 +544,7 @@ private theorem around_shared (e : GridEdge) : ∃ i j : Fin 4,
   | vert x y =>
     refine ⟨2,3,?_,?_,?_⟩ <;> first | rfl | (simp [sqEdge, side1, side2, around, diagonal]; try (ring_nf <;> simp))
 
-private theorem dual_across {n : ℕ} {p q : Pt} (h : DualAdj n p q) : ∃ i j : Fin 4,
+lemma dual_across {n : ℕ} {p q : Pt} (h : DualAdj n p q) : ∃ i j : Fin 4,
     sqEdge p i ∉ dragonEdges n ∧ sqEdge q j ∉ dragonEdges n ∧ around p i = around q j := by
   obtain ⟨e,he,hs | hs⟩ := h
   · obtain ⟨i,j,hi,hj,hh⟩ := around_shared e
@@ -623,7 +554,7 @@ private theorem dual_across {n : ℕ} {p q : Pt} (h : DualAdj n p q) : ∃ i j :
     rcases hs with ⟨rfl,rfl⟩
     exact ⟨j,i,by simpa only [hj] using he,by simpa only [hi] using he,hh.symm⟩
 
-private theorem lift_path {n : ℕ} {p q : Pt} {i : Fin 4}
+lemma lift_path {n : ℕ} {p q : Pt} {i : Fin 4}
     (hi : sqEdge p i ∉ dragonEdges n) (h : Relation.ReflTransGen (DualAdj n) p q) :
     ∃ j : Fin 4, sqEdge q j ∉ dragonEdges n ∧
       Relation.ReflTransGen (DualAdj (n+1)) (around p i) (around q j) := by
@@ -636,12 +567,12 @@ private theorem lift_path {n : ℕ} {p q : Pt} {i : Fin 4}
       ((flag_absent n q j).mpr hj) ((flag_absent n q s).mpr hs))
     exact ⟨t,ht,he ▸ h.trans hop⟩
 
-private theorem radius_around (p : Pt) (i : Fin 4) :
+lemma radius_around (p : Pt) (i : Fin 4) :
     p.1.natAbs + p.2.natAbs ≤ (around p i).1.natAbs + (around p i).2.natAbs + 2 := by
   rcases p with ⟨x,y⟩
   fin_cases i <;> simp [around, diagonal] <;> omega
 
-private theorem move_right_zero (p : Pt) (k : ℕ) :
+lemma move_right_zero (p : Pt) (k : ℕ) :
     Relation.ReflTransGen (DualAdj 0) p (p + ((k : ℤ),0)) := by
   induction k with
   | zero =>
@@ -653,7 +584,7 @@ private theorem move_right_zero (p : Pt) (k : ℕ) :
     · apply Prod.ext <;> simp [side1, Nat.cast_succ]
     · apply Prod.ext <;> simp [side2] <;> omega
 
-private theorem exterior_zero (p : Pt) : IsExterior 0 p := by
+lemma exterior_zero (p : Pt) : IsExterior 0 p := by
   intro R
   let k := R+p.1.natAbs
   refine ⟨p + ((k : ℤ),0), ?_, move_right_zero p k⟩
@@ -671,7 +602,7 @@ private theorem exterior_zero (p : Pt) : IsExterior 0 p := by
   omega
 
 /-- Every nonclosed square reaches arbitrarily far through missing sides. -/
-private theorem edge_exterior (n : ℕ) (p : Pt) (i : Fin 4)
+lemma edge_exterior (n : ℕ) (p : Pt) (i : Fin 4)
     (hi : sqEdge p i ∉ dragonEdges n) : IsExterior n p := by
   induction n generalizing p i with
   | zero => exact exterior_zero p
@@ -692,15 +623,15 @@ private theorem edge_exterior (n : ℕ) (p : Pt) (i : Fin 4)
     change Relation.ReflTransGen (DualAdj (n+1)) (tile q t) (around q j) at hfirst
     exact ⟨around r s, by omega, hp ▸ hfirst.trans hend⟩
 
-private theorem bounded_complete (n : ℕ) (p : Pt) (hp : ¬ IsExterior n p) :
+lemma bounded_complete (n : ℕ) (p : Pt) (hp : ¬ IsExterior n p) :
     ∀ i : Fin 4, sqEdge p i ∈ dragonEdges n := by
   intro i
   by_contra h
   exact hp (edge_exterior n p i h)
-private theorem tile_black (p : Pt) (t : Bool) : black (tile p t) = black p := by
+lemma tile_black (p : Pt) (t : Bool) : black (tile p t) = black p := by
   cases hp : black p <;> cases t <;> simp [tile, tileIndex, hp, black_around]
 
-private theorem tile_inj : Function.Injective (fun q : Pt × Bool => tile q.1 q.2) := by
+lemma tile_inj : Function.Injective (fun q : Pt × Bool => tile q.1 q.2) := by
   rintro ⟨⟨x,y⟩,s⟩ ⟨⟨u,v⟩,t⟩ he
   change tile (x,y) s = tile (u,v) t at he
   have hb := congrArg black he
@@ -714,10 +645,10 @@ private theorem tile_inj : Function.Injective (fun q : Pt × Bool => tile q.1 q.
     simp [black] at hp hq
     simp <;> omega
 
-private def squareSupport (n : ℕ) : Finset Pt :=
+def squareSupport (n : ℕ) : Finset Pt :=
   (dragonEdges n).image side1 ∪ (dragonEdges n).image side2
 
-private theorem squareSupport_iff (n : ℕ) (p : Pt) :
+lemma squareSupport_iff (n : ℕ) (p : Pt) :
     p ∈ squareSupport n ↔ ∃ i : Fin 4, sqEdge p i ∈ dragonEdges n := by
   constructor
   · intro hp
@@ -740,17 +671,17 @@ private theorem squareSupport_iff (n : ℕ) (p : Pt) :
     · exact Or.inl (Finset.mem_image.mpr ⟨_, hi, rfl⟩)
     · exact Or.inr (Finset.mem_image.mpr ⟨_, hi, by simp [sqEdge,side2]⟩)
 
-private abbrev Weight := Bool → (Fin 4 → Bool) → ℤ
+abbrev Weight := Bool → (Fin 4 → Bool) → ℤ
 
-private def completeWeight : Weight := fun _ f => if ∀ i, f i = true then 1 else 0
+def completeWeight : Weight := fun _ f => if ∀ i, f i = true then 1 else 0
 
-private def shiftWeight (w : Weight) : Weight := fun b f =>
+def shiftWeight (w : Weight) : Weight := fun b f =>
   w b (f ∘ sourceSide b false) + w b (f ∘ sourceSide b true)
 
-private def moment (n : ℕ) (w : Weight) : ℤ :=
+def moment (n : ℕ) (w : Weight) : ℤ :=
   ∑ p ∈ squareSupport n, w (black p) (flags n p)
 
-private theorem moment_shift (n : ℕ) (w : Weight) (hzero : ∀ b, w b (fun _ => false) = 0) :
+lemma moment_shift (n : ℕ) (w : Weight) (hzero : ∀ b, w b (fun _ => false) = 0) :
     moment (n+1) w = moment n (shiftWeight w) := by
   let source := squareSupport n ×ˢ (Finset.univ : Finset Bool)
   let target := source.image (fun q : Pt × Bool => tile q.1 q.2)
@@ -779,28 +710,28 @@ private theorem moment_shift (n : ℕ) (w : Weight) (hzero : ∀ b, w b (fun _ =
   rw [tile_black, tile_black, hf, hf]
   exact add_comm _ _
 
-private def iterWeight : ℕ → Weight
+def iterWeight : ℕ → Weight
   | 0 => completeWeight
   | k + 1 => shiftWeight (iterWeight k)
 
-private theorem weight_zero (k : ℕ) (b : Bool) : iterWeight k b (fun _ => false) = 0 := by
+lemma weight_zero (k : ℕ) (b : Bool) : iterWeight k b (fun _ => false) = 0 := by
   induction k with
   | zero => simp [iterWeight, completeWeight]
   | succ k ih => simp [iterWeight, shiftWeight, Function.comp_def, ih]
 
-private theorem moment_iter (n k : ℕ) : moment (n+k) completeWeight = moment n (iterWeight k) := by
+lemma moment_iter (n k : ℕ) : moment (n+k) completeWeight = moment n (iterWeight k) := by
   induction k generalizing n with
   | zero => rfl
   | succ k ih =>
     rw [show n+(k+1) = (n+1)+k by omega, ih, moment_shift _ _ (weight_zero k)]
     rfl
 
-private def completeSquares (n : ℕ) : Finset Pt :=
+def completeSquares (n : ℕ) : Finset Pt :=
   ((dragonEdges n).image side1).filter fun s => ∀ i : Fin 4, sqEdge s i ∈ dragonEdges n
 
-private def squareCount (n : ℕ) : ℤ := (completeSquares n).card
+def squareCount (n : ℕ) : ℤ := (completeSquares n).card
 
-private theorem square_moment (n : ℕ) : squareCount n = moment n completeWeight := by
+lemma square_moment (n : ℕ) : squareCount n = moment n completeWeight := by
   have hSquares : completeSquares n =
       (squareSupport n).filter (fun s => ∀ i : Fin 4, sqEdge s i ∈ dragonEdges n) := by
     ext p
@@ -817,12 +748,12 @@ private theorem square_moment (n : ℕ) : squareCount n = moment n completeWeigh
   simp
 
 /-- The six-step weight identity is a finite check over the four edge flags and two parities. -/
-private theorem weight_cert : ∀ (b : Bool) (f : Fin 4 → Bool),
+lemma weight_cert : ∀ (b : Bool) (f : Fin 4 → Bool),
     iterWeight 6 b f = 4 * iterWeight 5 b f - 5 * iterWeight 4 b f + 4 * iterWeight 3 b f
       - 6 * iterWeight 2 b f + 4 * iterWeight 1 b f := by
   decide +kernel
 
-private theorem square_six (n : ℕ) :
+lemma square_six (n : ℕ) :
     squareCount (n+6) = 4*squareCount (n+5)-5*squareCount (n+4)+4*squareCount (n+3)
       -6*squareCount (n+2)+4*squareCount (n+1) := by
   simp only [square_moment]
@@ -831,10 +762,10 @@ private theorem square_six (n : ℕ) :
   simp only [moment, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun p _ => weight_cert _ _
 
-private def residual (n : ℕ) : ℤ :=
+def residual (n : ℕ) : ℤ :=
   squareCount (n+3) - squareCount (n+2) - 2*squareCount n
 
-private theorem residual_step (n : ℕ) :
+lemma residual_step (n : ℕ) :
     residual (n+3) = 3*residual (n+2)-2*residual (n+1) := by
   dsimp only [residual]
   change squareCount (n+6) - squareCount (n+5) - 2*squareCount (n+3) =
@@ -842,7 +773,7 @@ private theorem residual_step (n : ℕ) :
       -2*(squareCount (n+4)-squareCount (n+3)-2*squareCount (n+1))
   linear_combination square_six n
 
-private theorem residual_eq (n : ℕ) : residual n = 2^n-1 := by
+lemma residual_eq (n : ℕ) : residual n = 2^n-1 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hs : n < 3
@@ -852,39 +783,39 @@ private theorem residual_eq (n : ℕ) : residual n = 2^n-1 := by
       simp only [pow_succ]
       ring
 
-private theorem square_recurrence (n : ℕ) :
+lemma square_recurrence (n : ℕ) :
     squareCount (n+3) = squareCount (n+2)+2*squareCount n+2^n-1 := by
   have h := residual_eq n
   dsimp only [residual] at h
   linarith
 open Finset
 
-private def incidentSquare : GridEdge × Bool → (ℤ × ℤ) × Fin 4
+def incidentSquare : GridEdge × Bool → (ℤ × ℤ) × Fin 4
   | (.horiz x y, false) => ((x, y), 0)
   | (.horiz x y, true) => ((x, y - 1), 1)
   | (.vert x y, false) => ((x, y), 2)
   | (.vert x y, true) => ((x - 1, y), 3)
 
-private def orientedEdge (q : (ℤ × ℤ) × Fin 4) : GridEdge × Bool :=
+def orientedEdge (q : (ℤ × ℤ) × Fin 4) : GridEdge × Bool :=
   (sqEdge q.1 q.2, q.2 == 1 || q.2 == 3)
 
-private theorem oriented_incident (e : GridEdge × Bool) :
+lemma oriented_incident (e : GridEdge × Bool) :
     orientedEdge (incidentSquare e) = e := by
   rcases e with ⟨e, b⟩
   cases e <;> cases b <;> simp [orientedEdge, incidentSquare, sqEdge]
 
-private theorem incident_oriented (q : (ℤ × ℤ) × Fin 4) :
+lemma incident_oriented (q : (ℤ × ℤ) × Fin 4) :
     incidentSquare (orientedEdge q) = q := by
   rcases q with ⟨s, i⟩
   obtain ⟨x, y⟩ := s
   fin_cases i <;> simp [orientedEdge, incidentSquare, sqEdge]
 
-private theorem incident_square (e : GridEdge × Bool) :
+lemma incident_square (e : GridEdge × Bool) :
     (incidentSquare e).1 = if e.2 then side2 e.1 else side1 e.1 := by
   rcases e with ⟨e, b⟩
   cases e <;> cases b <;> rfl
 
-private theorem complete_square_bounded (n : ℕ) (s : ℤ × ℤ)
+lemma complete_square_bounded (n : ℕ) (s : ℤ × ℤ)
     (h : ∀ i : Fin 4, sqEdge s i ∈ dragonEdges n) : ¬ IsExterior n s := by
   have noStep (t : ℤ × ℤ) : ¬ DualAdj n s t := by
     rintro ⟨e, he, sides⟩
@@ -908,7 +839,7 @@ private theorem complete_square_bounded (n : ℕ) (s : ℤ × ℤ)
   rw [onlySelf path] at ht
   omega
 
-private theorem sides_count (n : ℕ) (h : ∀ s, ¬ IsExterior n s →
+lemma sides_count (n : ℕ) (h : ∀ s, ¬ IsExterior n s →
     ∀ i : Fin 4, sqEdge s i ∈ dragonEdges n) :
     dragonPerimeter n + 4 * (completeSquares n).card = 2 * (dragonEdges n).card := by
   classical
@@ -946,13 +877,13 @@ private theorem sides_count (n : ℕ) (h : ∀ s, ¬ IsExterior n s →
   rw [ht] at hf
   omega
 
-private theorem trace_length (p d : ℤ × ℤ) (ts : List Bool) :
+lemma trace_length (p d : ℤ × ℤ) (ts : List Bool) :
     (traceEdges p d ts).length = ts.length + 1 := by
   induction ts generalizing p d with
   | nil => rfl
   | cons t ts ih => simp [traceEdges, ih, Nat.add_comm]
 
-private theorem turn_length (n : ℕ) : (dragonTurns n).length + 1 = 2 ^ n := by
+lemma turn_length (n : ℕ) : (dragonTurns n).length + 1 = 2 ^ n := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -960,9 +891,9 @@ private theorem turn_length (n : ℕ) : (dragonTurns n).length + 1 = 2 ^ n := by
       List.length_map, List.length_reverse, pow_succ]
     omega
 
-private def candidate (n : ℕ) : ℤ := 2 * 2 ^ n - 4 * (completeSquares n).card
+def candidate (n : ℕ) : ℤ := 2 * 2 ^ n - 4 * (completeSquares n).card
 
-private theorem candidate_eq (h : ∀ n : ℕ, ((completeSquares (n + 3)).card : ℤ) =
+lemma candidate_eq (h : ∀ n : ℕ, ((completeSquares (n + 3)).card : ℤ) =
     (completeSquares (n + 2)).card + 2 * (completeSquares n).card + 2 ^ n - 1)
     (n : ℕ) : candidate n = a227036 n := by
   induction n using Nat.strong_induction_on with
@@ -979,7 +910,7 @@ private theorem candidate_eq (h : ∀ n : ℕ, ((completeSquares (n + 3)).card :
       simp only [pow_succ] at hc hc' ⊢
       linarith
 
-private theorem perimeter_exact (n : ℕ) : (dragonPerimeter n : ℤ) = a227036 n := by
+lemma perimeter_exact (n : ℕ) : (dragonPerimeter n : ℤ) = a227036 n := by
   have he : (dragonEdges n).card = 2 ^ n := by
     unfold dragonEdges
     rw [List.toFinset_card_of_nodup (edge_nodup n), trace_length, turn_length]
