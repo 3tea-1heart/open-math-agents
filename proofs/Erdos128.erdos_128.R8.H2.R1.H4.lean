@@ -73,19 +73,38 @@ private lemma countWitness {k : ℕ} (A : Matrix V V ℝ) (h : A.IsHermitian)
     rw [← hz]; exact neg_pos.mpr (hn z nz)
   rw [← dim]; exact le_sigNeg_of_negDef A.toQuadraticForm' ok
 
+omit [DecidableEq V] in
 private lemma hdot_sub (a b y : V → ℝ) : (a - b) ⬝ᵥ y = a ⬝ᵥ y - b ⬝ᵥ y := by
   simp only [dotProduct, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
 
+omit [DecidableEq V] in
 private lemma hdot_add (a b y : V → ℝ) : (a + b) ⬝ᵥ y = a ⬝ᵥ y + b ⬝ᵥ y := by
   simp only [dotProduct, Pi.add_apply, add_mul, Finset.sum_add_distrib]
 
+omit [DecidableEq V] in
 private lemma hdot_smul (r : ℝ) (a y : V → ℝ) : (r • a) ⬝ᵥ y = r * (a ⬝ᵥ y) := by
   simp only [dotProduct, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
 
+omit [DecidableEq V] in
 private lemma hdot_sum {ι : Type*} (s : Finset ι) (f : ι → V → ℝ) (y : V → ℝ) :
     (∑ i ∈ s, f i) ⬝ᵥ y = ∑ i ∈ s, f i ⬝ᵥ y := by
   simp only [dotProduct, Finset.sum_apply, Finset.sum_mul]
   exact Finset.sum_comm
+
+omit [DecidableEq V] in
+private lemma hdot_add_r (a b c : V → ℝ) : a ⬝ᵥ (b + c) = a ⬝ᵥ b + a ⬝ᵥ c := by
+  rw [dotProduct_comm, hdot_add, dotProduct_comm b a, dotProduct_comm c a]
+
+omit [DecidableEq V] in
+private lemma hdot_smul_r (r : ℝ) (a b : V → ℝ) : a ⬝ᵥ (r • b) = r * (a ⬝ᵥ b) := by
+  rw [dotProduct_comm, hdot_smul, dotProduct_comm b a]
+
+omit [DecidableEq V] in
+private lemma hdot_sum_r {ι : Type*} (s : Finset ι) (f : ι → V → ℝ) (a : V → ℝ) :
+    a ⬝ᵥ (∑ i ∈ s, f i) = ∑ i ∈ s, a ⬝ᵥ f i := by
+  rw [dotProduct_comm, hdot_sum]
+  apply Finset.sum_congr rfl; intro i _
+  exact dotProduct_comm _ _
 
 private lemma hdot_single (a : V) (y : V → ℝ) : Pi.single a (1 : ℝ) ⬝ᵥ y = y a := by
   simp only [dotProduct]
@@ -93,6 +112,30 @@ private lemma hdot_single (a : V) (y : V → ℝ) : Pi.single a (1 : ℝ) ⬝ᵥ
   · simp
   · intro j _ hja; simp [Pi.single_eq_of_ne hja]
   · intro h; exact absurd (Finset.mem_univ a) h
+
+omit [DecidableEq V] in
+private lemma hmulVec_add (A : Matrix V V ℝ) (x y : V → ℝ) :
+    A *ᵥ (x + y) = A *ᵥ x + A *ᵥ y := by
+  ext v; simp only [Matrix.mulVec, Pi.add_apply, dotProduct, mul_add, Finset.sum_add_distrib]
+
+omit [DecidableEq V] in
+private lemma hmulVec_sub (A : Matrix V V ℝ) (x y : V → ℝ) :
+    A *ᵥ (x - y) = A *ᵥ x - A *ᵥ y := by
+  ext v; simp only [Matrix.mulVec, Pi.sub_apply, dotProduct, mul_sub, Finset.sum_sub_distrib]
+
+omit [DecidableEq V] in
+private lemma hmulVec_smul (A : Matrix V V ℝ) (r : ℝ) (x : V → ℝ) :
+    A *ᵥ (r • x) = r • (A *ᵥ x) := by
+  ext v
+  simp only [Matrix.mulVec, Pi.smul_apply, smul_eq_mul, dotProduct, Finset.mul_sum]
+  apply Finset.sum_congr rfl; intro j _; ring
+
+omit [DecidableEq V] in
+private lemma hmulVec_sum {ι : Type*} (A : Matrix V V ℝ) (s : Finset ι) (f : ι → V → ℝ) :
+    A *ᵥ (∑ i ∈ s, f i) = ∑ i ∈ s, A *ᵥ f i := by
+  ext v
+  simp only [Matrix.mulVec, dotProduct, Finset.sum_apply, Finset.mul_sum]
+  exact Finset.sum_comm
 
 private lemma hmulVec_single (A : Matrix V V ℝ) (b v : V) :
     (A *ᵥ Pi.single b (1 : ℝ)) v = A v b := by
@@ -102,6 +145,7 @@ private lemma hmulVec_single (A : Matrix V V ℝ) (b v : V) :
   · intro j _ hjb; simp [Pi.single_eq_of_ne hjb]
   · intro h; exact absurd (Finset.mem_univ b) h
 
+omit [DecidableEq V] in
 private lemma hB_symm (A : Matrix V V ℝ) (h : A.IsHermitian) (x y : V → ℝ) :
     x ⬝ᵥ (A *ᵥ y) = y ⬝ᵥ (A *ᵥ x) := by
   have hsym : Aᵀ = A := by rw [← Matrix.conjTranspose_eq_transpose_of_trivial, h.eq]
@@ -143,16 +187,11 @@ private lemma solve_H4 : OMA.R_Erdos128_erdos_128_R8_H2_R1.H4 := by
   have hAw : ∀ x y : V,
       (A *ᵥ w x) y = A y x - ∑ i : Fin q ⊕ Fin q, A x (e (sw i)) * A y (e i) := by
     intro x y
-    change A.mulVecLin (w x) y = _
     dsimp only [w]
-    rw [map_sub, map_sum, Pi.sub_apply, Finset.sum_apply]
-    change (A *ᵥ Pi.single x (1 : ℝ)) y -
-      ∑ i : Fin q ⊕ Fin q, (A.mulVecLin (A x (e (sw i)) • Pi.single (e i) (1 : ℝ))) y = _
-    rw [hmulVec_single]
+    rw [hmulVec_sub, hmulVec_sum, Pi.sub_apply, Finset.sum_apply, hmulVec_single]
     congr 1
     apply Finset.sum_congr rfl; intro i _
-    rw [map_smul, Pi.smul_apply, smul_eq_mul]
-    exact congrArg (A x (e (sw i)) * ·) (hmulVec_single A (e i) y)
+    rw [hmulVec_smul, Pi.smul_apply, smul_eq_mul, hmulVec_single]
   have hAw_e : ∀ (x : V) (j : Fin q ⊕ Fin q), (A *ᵥ w x) (e j) = 0 := by
     intro x j
     rw [hAw x (e j)]
@@ -195,29 +234,18 @@ private lemma solve_H4 : OMA.R_Erdos128_erdos_128_R8_H2_R1.H4 := by
     let d : ℝ := w x ⬝ᵥ (A *ᵥ w y)
     let z : V → ℝ := (-d) • w x + w y
     have hAz : A *ᵥ z = (-d) • (A *ᵥ w x) + (A *ᵥ w y) := by
-      change A.mulVecLin ((-d) • w x + w y) = _
-      rw [map_add, map_smul]
-      rfl
+      dsimp only [z]
+      rw [hmulVec_add, hmulVec_smul]
     have hAz_e : ∀ j : Fin q ⊕ Fin q, (A *ᵥ z) (e j) = 0 := by
       intro j
       rw [hAz, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hAw_e x j, hAw_e y j]
       ring
     have hz_quad : z ⬝ᵥ (A *ᵥ z) = -2 * d ^ 2 := by
       have h1 : w x ⬝ᵥ (A *ᵥ z) = d := by
-        rw [hAz]
-        have hdot_add_r : ∀ a b c : V → ℝ, a ⬝ᵥ (b + c) = a ⬝ᵥ b + a ⬝ᵥ c := fun a b c => by
-          rw [dotProduct_comm, hdot_add, dotProduct_comm b a, dotProduct_comm c a]
-        have hdot_smul_r : ∀ (r : ℝ) (a b : V → ℝ), a ⬝ᵥ (r • b) = r * (a ⬝ᵥ b) := fun r a b => by
-          rw [dotProduct_comm, hdot_smul, dotProduct_comm b a]
-        rw [hdot_add_r, hdot_smul_r, hw_diag x]
+        rw [hAz, hdot_add_r, hdot_smul_r, hw_diag x]
         dsimp only [d]; ring
       have h2 : w y ⬝ᵥ (A *ᵥ z) = -d ^ 2 := by
-        rw [hAz]
-        have hdot_add_r : ∀ a b c : V → ℝ, a ⬝ᵥ (b + c) = a ⬝ᵥ b + a ⬝ᵥ c := fun a b c => by
-          rw [dotProduct_comm, hdot_add, dotProduct_comm b a, dotProduct_comm c a]
-        have hdot_smul_r : ∀ (r : ℝ) (a b : V → ℝ), a ⬝ᵥ (r • b) = r * (a ⬝ᵥ b) := fun r a b => by
-          rw [dotProduct_comm, hdot_smul, dotProduct_comm b a]
-        rw [hdot_add_r, hdot_smul_r, hw_diag y, hB_symm A hH (w y) (w x)]
+        rw [hAz, hdot_add_r, hdot_smul_r, hw_diag y, hB_symm A hH (w y) (w x)]
         dsimp only [d]; ring
       change ((-d) • w x + w y) ⬝ᵥ (A *ᵥ z) = -2 * d ^ 2
       rw [hdot_add, hdot_smul, h1, h2]
@@ -232,9 +260,8 @@ private lemma solve_H4 : OMA.R_Erdos128_erdos_128_R8_H2_R1.H4 := by
       intro k l
       have hAml : ∀ t : V, (A *ᵥ m l) t = A t (e (.inl l)) - A t (e (.inr l)) := by
         intro t
-        change A.mulVecLin (Pi.single (e (.inl l)) (1 : ℝ) - Pi.single (e (.inr l)) (1 : ℝ)) t = _
-        rw [map_sub, Pi.sub_apply]
-        exact congrArg₂ (· - ·) (hmulVec_single A (e (.inl l)) t) (hmulVec_single A (e (.inr l)) t)
+        dsimp only [m]
+        rw [hmulVec_sub, Pi.sub_apply, hmulVec_single, hmulVec_single]
       change (Pi.single (e (.inl k)) (1 : ℝ) - Pi.single (e (.inr k)) (1 : ℝ)) ⬝ᵥ (A *ᵥ m l) = _
       rw [hdot_sub, hdot_single, hdot_single, hAml, hAml,
         hA_e_e (.inl k) (.inl l), hA_e_e (.inl k) (.inr l),
@@ -261,26 +288,13 @@ private lemma solve_H4 : OMA.R_Erdos128_erdos_128_R8_H2_R1.H4 := by
       let p : V → ℝ := ∑ k : Fin q, c k.castSucc • m k
       let s : V → ℝ := c (Fin.last q) • z
       have hL_eq : L c = p + s := rfl
-      have hAL : A *ᵥ (p + s) = (A *ᵥ p) + (A *ᵥ s) := by
-        change A.mulVecLin (p + s) = _
-        rw [map_add]; rfl
+      have hAL : A *ᵥ (p + s) = (A *ᵥ p) + (A *ᵥ s) := hmulVec_add A p s
       have hAp : A *ᵥ p = ∑ k : Fin q, c k.castSucc • (A *ᵥ m k) := by
-        change A.mulVecLin (∑ k : Fin q, c k.castSucc • m k) = _
-        rw [map_sum]
+        dsimp only [p]
+        rw [hmulVec_sum]
         apply Finset.sum_congr rfl; intro k _
-        rw [map_smul]; rfl
-      have hAs : A *ᵥ s = c (Fin.last q) • (A *ᵥ z) := by
-        change A.mulVecLin (c (Fin.last q) • z) = _
-        rw [map_smul]; rfl
-      have hdot_add_r : ∀ a b g : V → ℝ, a ⬝ᵥ (b + g) = a ⬝ᵥ b + a ⬝ᵥ g := fun a b g => by
-        rw [dotProduct_comm, hdot_add, dotProduct_comm b a, dotProduct_comm g a]
-      have hdot_smul_r : ∀ (r : ℝ) (a b : V → ℝ), a ⬝ᵥ (r • b) = r * (a ⬝ᵥ b) := fun r a b => by
-        rw [dotProduct_comm, hdot_smul, dotProduct_comm b a]
-      have hdot_sum_r : ∀ (f : Fin q → V → ℝ) (a : V → ℝ),
-          a ⬝ᵥ (∑ k : Fin q, f k) = ∑ k : Fin q, a ⬝ᵥ f k := fun f a => by
-        rw [dotProduct_comm, hdot_sum]
-        apply Finset.sum_congr rfl; intro k _
-        exact dotProduct_comm _ _
+        exact hmulVec_smul A (c k.castSucc) (m k)
+      have hAs : A *ᵥ s = c (Fin.last q) • (A *ᵥ z) := hmulVec_smul A (c (Fin.last q)) z
       have hps : p ⬝ᵥ (A *ᵥ s) = 0 := by
         rw [hAs, hdot_smul_r]
         have hpz : p ⬝ᵥ (A *ᵥ z) = 0 := by
