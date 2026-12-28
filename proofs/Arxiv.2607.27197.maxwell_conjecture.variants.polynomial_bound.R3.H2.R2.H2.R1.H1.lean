@@ -4,15 +4,17 @@ import Mathlib
 /-!
 # Signed Jacobian balance for the field of point charges
 
-Let `F` be the gradient of the potential. On `B_R ∩ F⁻¹(B_r)` the integral of
-`det DF` is at most `(n+1) vol B_r`; adding twice the negative part gives the claim.
+Let `F` be the gradient of the potential. For arbitrarily large, suitably chosen `R`
+and all sufficiently small `r > 0` depending on `R`, the integral of `det DF` over
+`B_R ∩ F⁻¹(B_r)` is at most `(n+1) vol B_r`; adding twice the negative part gives the claim.
 The signed bound is an integral form of the degree count. A radial density `g` on
 the target is the divergence of `y M(|y|³)/(3|y|³)`, so `g(F) det DF` is a divergence
 (null Lagrangians). Integrating against a cutoff that vanishes at the charges and far
 away leaves `n+1` shell integrals. After rescaling, each one tends to the shell
 integral of a single charge, which is computed in polar coordinates.
 
-Credit: the reduction defining this step is by kumagi. The norm, Coulomb-kernel and
+Credit: the reduction defining this step is the merged parent file, whose credit line
+names its author. The norm, Coulomb-kernel and
 gradient derivative lemmas are adapted from the merged proof of the sibling step
 `...R3.H2.R2.H1`, which credits PR #193414.
 -/
