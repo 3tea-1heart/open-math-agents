@@ -1,96 +1,69 @@
 import OMAStatements.S_oeis_a249833
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.Exp
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Data.Nat.Choose.Cast
 
-/-!
-# OEIS A249833 / A370382
+open OMA.S_oeis_a249833 PowerSeries
+open scoped PowerSeries
+noncomputable section
 
-With `L = log B`, the hypothesis gives `L' = 1 + L * exp L` and `exp L = B`.  Writing
-`h = 1 + y * exp y` and `T n = sum_q R n q * y^q / q!`, the recursion for `R` says
-`T (n+1) = d/dy (h * T n)`, and the chain rule gives `B^(n+1) = (h * T n)(L)`.
-Taking constant coefficients gives the claim.
--/
+-- As in the earlier solution, use the exponential generating function
+-- of a row and differentiate after the change of variable y = log B.
+def T (n : ℕ) : ℚ⟦X⟧ := mk fun k => (R n k:ℚ)/k.factorial
+def H := 1+X*exp ℚ
 
-open PowerSeries
-
-namespace OMA.A249833
-
-noncomputable def h : PowerSeries ℚ := 1 + X * exp ℚ
-
-noncomputable def T (n : ℕ) : PowerSeries ℚ :=
-  mk fun q => (OMA.S_oeis_a249833.R n q : ℚ) / (q.factorial : ℚ)
-
-theorem T_zero : T 0 = exp ℚ := by
+lemma step (n) : T (n+1) = derivative ℚ (H*T n) := by
   ext q
-  simp [T, coeff_exp, OMA.S_oeis_a249833.R]
-
-theorem T_succ (n : ℕ) : T (n + 1) = derivative (R := ℚ) (h * T n) := by
-  ext q
-  rw [coeff_derivative, h, add_mul, one_mul, map_add, mul_assoc, coeff_succ_X_mul,
-    mul_comm (exp ℚ) (T n), coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  simp only [T, coeff_mk, coeff_exp, OMA.S_oeis_a249833.R]
-  have key : ∀ k ∈ Finset.range (q + 1),
-      ((q.choose k : ℚ) * (OMA.S_oeis_a249833.R n k : ℚ)) / (q.factorial : ℚ)
-        = (OMA.S_oeis_a249833.R n k : ℚ) / (k.factorial : ℚ) *
-          (algebraMap ℚ ℚ) (1 / ((q - k).factorial : ℚ)) := by
-    intro k hk
-    rw [Nat.cast_choose ℚ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
-    simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  have p : coeff q (T n*exp ℚ) =
+      (∑ k ∈ Finset.range (q+1), (q.choose k:ℚ)*R n k)/q.factorial := by
+    rw [coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,div_eq_mul_inv,Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [T,coeff_mk,coeff_exp,Nat.cast_choose ℚ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
+    simp only [Algebra.algebraMap_self,RingHom.id_apply]
     field_simp
-  rw [← Finset.sum_congr rfl key, ← Finset.sum_div, Nat.factorial_succ]
-  have h3 : (q.factorial : ℚ) ≠ 0 := by positivity
+  rw [coeff_derivative,H,add_mul,one_mul,map_add,mul_assoc,coeff_succ_X_mul,
+    mul_comm (exp ℚ),p,T,T,coeff_mk,coeff_mk,R,Nat.factorial_succ]
   push_cast
   field_simp
 
-theorem constCoeff_subst_of (L f : PowerSeries ℚ) (hL : constantCoeff L = 0) :
-    constantCoeff (f.subst L) = constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_subst' (.of_constantCoeff_zero' hL), finsum_eq_single _ 0] <;> simp_all
-
-theorem log_mul : derivative (R := ℚ) (log ℚ) * (1 + X) = 1 := by
-  rw [deriv_log, mul_add, mul_one]
-  ext n
-  cases n <;> simp [coeff_succ_mul_X, pow_succ]
-
-theorem main_aux (B : PowerSeries ℚ) (hB : constantCoeff B = 1)
-    (hD : derivative (R := ℚ) B = B + B ^ 2 * logOf B) (n : ℕ) :
-    (derivative (R := ℚ))^[n + 1] B = (h * T n).subst (logOf B) := by
-  have hL0 : constantCoeff (logOf B) = 0 := constantCoeff_logOf hB
-  have hs : HasSubst (logOf B) := HasSubst.of_constantCoeff_zero' hL0
-  have hs1 : HasSubst (B - 1) := HasSubst.of_constantCoeff_zero' (by simp [hB])
-  have hLd : derivative (R := ℚ) (logOf B) * B = derivative (R := ℚ) B := by
-    have h := congrArg (substAlgHom hs1) log_mul
-    rw [map_mul, map_add, map_one, substAlgHom_X, coe_substAlgHom hs1,
-      show 1 + (B - 1) = B by ring] at h
-    rw [logOf_eq, derivative_subst hs1]
-    simp only [map_sub, derivative_one, sub_zero]
-    linear_combination (derivative (R := ℚ) B) * h
-  have hBi : B * B⁻¹ = 1 := PowerSeries.mul_inv_cancel B (by simp [hB])
-  have hL' : derivative (R := ℚ) (logOf B) = 1 + logOf B * B := by
-    apply mul_right_cancel₀ (left_ne_zero_of_mul_eq_one hBi)
-    rw [hLd, hD]
-    ring
-  have hE : (subst (logOf B) (exp ℚ) : PowerSeries ℚ) = B := by
-    apply mul_right_cancel₀ (right_ne_zero_of_mul_eq_one hBi)
-    rw [hBi]
-    apply derivative.ext
-    · rw [Derivation.leibniz, derivative_inv', derivative_subst hs, derivative_exp, ← hLd, derivative_one]
-      simp only [smul_eq_mul]
-      linear_combination (-subst (logOf B) (exp ℚ) * derivative (R := ℚ) (logOf B) * B⁻¹) * hBi
-    · rw [map_mul, constCoeff_subst_of _ _ hL0, constantCoeff_inv, hB]
-      simp
-  have hh : (subst (logOf B) h : PowerSeries ℚ) = 1 + logOf B * B := by
-    rw [h, subst_add hs, subst_mul hs, subst_X hs, hE, ← map_one C, subst_C]; rfl
-  induction n with
-  | zero =>
-    rw [Function.iterate_one, T_zero, subst_mul hs, hh, hE, hD]
-    ring
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, derivative_subst hs, ← T_succ, hL', ← hh,
-      subst_mul hs, mul_comm]
-
-end OMA.A249833
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a249833.main := by
-  intro B hB hD n
-  have := congrArg constantCoeff (OMA.A249833.main_aux B hB hD n)
-  simp [constantCoeff_iterate_derivative, OMA.A249833.constCoeff_subst_of _ _ (constantCoeff_logOf hB), OMA.A249833.h, OMA.A249833.T, coeff_derivative, Nat.factorial_succ] at this ⊢
-  linarith
+  intro B z e n
+  let L := logOf B
+  have l : constantCoeff L=0 := constantCoeff_logOf z
+  have s := HasSubst.of_constantCoeff_zero' l
+  have cc (f : ℚ⟦X⟧) : constantCoeff (subst L f : ℚ⟦X⟧)=constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply,coeff_subst' s,finsum_eq_single _ 0] <;> simp_all
+  have c := PowerSeries.mul_inv_cancel B (by simp [z])
+  have d : derivative ℚ L*B=derivative ℚ B := by
+    have t : HasSubst (B-1) := HasSubst.of_constantCoeff_zero' (by simp [z])
+    have r : derivative ℚ (log ℚ)*(1+X)=1 := by
+      rw [deriv_log,mul_add,mul_one]; ext i; cases i <;> simp [coeff_succ_mul_X,pow_succ]
+    have m := congrArg (substAlgHom t) r
+    rw [map_mul,map_add,map_one,substAlgHom_X,coe_substAlgHom t,show 1+(B-1)=B by ring] at m
+    rw [show L = _ from logOf_eq B,derivative_subst t,map_sub,derivative_one,sub_zero]
+    linear_combination derivative ℚ B*m
+  have b : subst L (exp ℚ) = B := by
+    apply mul_right_cancel₀ (right_ne_zero_of_mul_eq_one c)
+    rw [c]
+    apply derivative.ext
+    · rw [Derivation.leibniz,derivative_inv',derivative_subst s,derivative_exp,← d,
+        derivative_one,smul_eq_mul,smul_eq_mul]
+      linear_combination (-subst L (exp ℚ)*B⁻¹*derivative ℚ L)*c
+    · simp [cc,constantCoeff_inv,z]
+  have h : subst L H = derivative ℚ L := by
+    apply mul_right_cancel₀ (left_ne_zero_of_mul_eq_one c)
+    rw [d,e,H,← coe_substAlgHom s,map_add,map_mul,map_one,substAlgHom_X,coe_substAlgHom,b]
+    unfold L; ring
+  have key (i) : (derivative ℚ)^[i+1] B = subst L (H*T i) := by
+    induction i with
+    | zero =>
+      rw [Function.iterate_one,subst_mul s,h,show T 0=exp ℚ by ext; simp [T,R,coeff_exp],b,d]
+    | succ i ih =>
+      rw [Function.iterate_succ_apply',ih,derivative_subst s,← step,subst_mul s,h,mul_comm]
+  have y := congrArg constantCoeff (key n)
+  rw [constantCoeff_iterate_derivative,cc,map_mul,H,map_add,map_mul,constantCoeff_X,
+    zero_mul,add_zero,map_one,one_mul,← coeff_zero_eq_constantCoeff_apply,T,coeff_mk] at y
+  simpa [mul_comm] using y.symm
