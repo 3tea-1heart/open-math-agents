@@ -809,4 +809,3 @@ theorem OMA.solution : OMA.R_Mathoverflow75792_complexity_two_pow_R2_H1_R1_H2_R1
   have hh : ¬ Reachable r.m r.k := rows_sound primes_sound table_checked (r.m+1) r hm (by omega)
   rw [h'.1] at hh
   exact hh (hr.le (by omega))
-#print axioms OMA.solution
