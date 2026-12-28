@@ -41820,6 +41820,100 @@
     "mradon1337"
    ],
    "issue": 226808
+  },
+  "oeis-a350000": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228733"
+   ],
+   "reason": "Community review (issue 228733): In `statements/oeis-a350000.lean`, new mitosis chords lie on top of existing segments from generation 2 on. As a result `arrVertices (mitosisSegs n k)` contains whole segments, not just crossing points, so cells have no sides and `T n k` degenerates. The merged disproof `proofs/oeis-a350000.lean` (#215869) uses exactly this: `sides_T_open_empty : sides (mitosisSegs 5 (m + 2)) (T_open m) = ∅`, and then refutes Conjecture 2 for n = 5 because a cell with no sides is neither harmless nor central. This does not refute the OEIS conjecture (A350000, Conjecture 2); it refutes the defective encoding. The statement should be marked mis-stated, and the disproof should not count as settling the problem.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "CydeWeys",
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 228733
+  },
+  "oeis-a358339": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228734"
+   ],
+   "reason": "Community review (issue 228734): `MateIn` in `statements/oeis-a358339.lean` means mate in EXACTLY the given parity of plies; it lacks the 'within k' clause. So `HasDTM` and `A(n,k)` disagree with the OEIS table. A direct port of the definitions gives A(3,6) = 3, where OEIS A358339 has 4. The fix is `MateIn n (k+1) p := MateIn n k p ∨ ...`. With that change a Python port reproduces the OEIS table for n = 3..6, k = 0..11.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "CydeWeys",
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 228734
+  },
+  "mo-198280": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/198280/adding-a-row-to-a-young-tableau-via-novelli-pak-stoyanovskii",
+    "https://lefttosolve.com/p/mo-198280#lean",
+    "https://dmtcs.episciences.org/articles/239/download",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229297"
+   ],
+   "reason": "Community review (issue 229297): The first question in the [original MathOverflow post](https://mathoverflow.net/questions/198280/adding-a-row-to-a-young-tableau-via-novelli-pak-stoyanovskii) asks for a direct uniform sampling construction when adding or removing a top row. The first conjunct of [the formal statement](https://lefttosolve.com/p/mo-198280#lean) asserts the existence of an equivalence after multiplying the two finite sets by their gcd-adjusted cardinality factors. That equivalence follows from cardinalities for arbitrary nonempty finite sets and supplies no relation to a tableau's labels or the row operation. The second conjunct correctly records that the product with a common multiplicity on the original side cannot always exist. This report concerns the scope of Question 1. **Paper solution for the direct construction.** Write the enlarged shape as $\\nu=(\\mu,\\lambda)$ and let $N=\\mu+|\\lambda|$. Apply [Novelli–Pak–Stoyanovskii, Sections 4–6](https://dmtcs.episciences.org/articles/239/download) to the transpose, then transpose back. The stages start in the bottom row and run right to left in each row. A slide moves only right or down. Algorithm 1 updates the hook data only in the starting column befo…",
+   "reporter": "keddy24",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 229297
+  },
+  "mo-241958": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/241958",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-241958.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/mo-241958.R1.lean",
+    "https://doi.org/10.1145/321864.321877",
+    "https://doi.org/10.1016/0304-3975%2882%2990114-1",
+    "https://arxiv.org/abs/1712.07276",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229879"
+   ],
+   "reason": "Community review (issue 229879): The question at https://mathoverflow.net/questions/241958 (no answers or comments) asks: \"For which cycle types is this problem polynomial-time solvable? Is there a known dichotomy for efficiently solvable cases vs NP-complete cases?\" The docstring reads it \"uniformly over polynomial-time recognizable families of valid cycle types\", and `main` asserts that the dichotomy holds for every such family. As formalized, `main` is equivalent to P = NP, so it can be neither proved nor refuted without settling P vs NP. The same holds for step mo-241958.R1.H4. Lines used (https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-241958.lean): [code] Below, P and NP are the classes defined by `InP` and `InNP`. They are the usual classes: a Mathlib `FinTM2` has finitely many stacks, function labels and states, and its program can push only finitely many distinct symbols, so it and a multitape Turing machine simulate each other with polynomial overhead. Since `unary` is a prefix code, a word `encodeGraph n G lengths` determines n, G and `lengths`; in particular `encodeType` is injective. **1. If P = NP, `main` holds.** First, for every F with `InP (typeLanguage F)`, `factorLanguag…",
+   "reporter": "jonradoff",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 229879
+  },
+  "mo-61531": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://doi.org/10.4153/CJM-1965-035-8",
+    "https://doi.org/10.1007/BF02122694",
+    "https://doi.org/10.1145/321850.321852",
+    "https://mathoverflow.net/questions/61531",
+    "https://github.com/lefttosolve2/open-math-agents/issues/229880"
+   ],
+   "reason": "Community review (issue 229880): `PairedFactors` asks for two disjoint nonempty vertex sets of the same size, each carrying a 2-regular subgraph of `G` on exactly that set. It does not require the two sets to cover the vertex set: [code] Here `Regular G d` is `∀ x, (G.neighborSet x).ncard = d`. The file's docstring says: \"A 2-factor in the question is a nonempty 2-regular subgraph on its own vertex set. The two vertex sets are disjoint and have the same size.\" `main` asks for NP-completeness of two languages: [code] with [code] [code] `PolyTime encode f` is `Nonempty (Turing.TM2ComputableInPolyTime id encode f)`, and `InNP` asks for a polynomial witness bound and a `PolyTime (fun b = [b])` verifier run on `pairCode x y`. Strings that encode no graph are in neither language. Below, \"in P\" means decided by some `accept : List Bool → Bool` with `PolyTime (fun b = [b]) accept`. **Every large cubic graph satisfies `PairedFactors`.** A 2-regular graph on `S` whose edges are edges of `G` is a union of vertex-disjoint cycles of `G`, and every such union gives one. So `PairedFactors G` says that `G` has two nonempty families of cycles, all pairwise vertex-disjoint, that cover the same number of vertices. Vertices outside `…",
+   "reporter": "jonradoff",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 229880
+  },
+  "mo-499109": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://nyjm.albany.edu/j/2020/26-37v.pdf#page=12",
+    "https://github.com/lefttosolve2/open-math-agents/issues/230901"
+   ],
+   "reason": "Community review (issue 230901): The accepted formal theorem establishes averaging identities on the first relative commutant, assuming a two-sided Pimsner–Popa basis. In the subfactor setting, these identities already follow from the proof of Proposition 3.1, p. 828, in: Keshab Chandra Bakshi and Ved Prakash Gupta, “On orthogonal systems, two-sided bases and regular subfactors,” New York J. Math. 26 (2020), 817–835. https://nyjm.albany.edu/j/2020/26-37v.pdf#page=12 That proof gives the averaging formula and shows that a two-sided basis implies extremality. Applying the same argument to the adjoint basis gives the second identity. The formalized consequence is relevant, but its subfactor specialization is already known. It does not establish a new consequence for the planar algebra or standard invariant, as sought in the original MathOverflow question. Could you review the entry’s novelty and clarify its status accordingly? Sébastien Palcoux",
+   "reporter": "sebastienpalcoux",
+   "confirmed_by": [
+    "CydeWeys",
+    "mickeyc17"
+   ],
+   "issue": 230901
   }
  },
  "known": {
@@ -78625,6 +78719,86 @@
     "mradon1337"
    ],
    "issue": 226764
+  },
+  "mo-255404": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/228993"
+   ],
+   "reason": "Community review (issue 228993): Summary. The proof in #217643 is correct, and I want to say that first: it compiles cleanly against the pinned environment with only the standard axioms, and the argument is a tidy transfer-matrix proof. The points below are not about the proof. They clarify the context of the problem, so that the site records it accurately: the MathOverflow question was a reference request that was already answered, and the formal statement captures a classical special case rather than the general question. Re-check. I re-ran tools/check.sh proofs/mo-255404.lean at main fcd29b4 against formal-conjectures 9097e2f (Lean v4.33.1): verdict accepted, axioms [propext, Classical.choice, Quot.sound]. There is no sorry, native_decide or new axiom. The proof is correct for the statement as written. This report is about the statement, not the proof. The source is not an open problem. MO 255404 (Nov 2016) asks: \"Are there any nice uniqueness results for Gibbs-measures on lattice spin systems (graphs) that does not rely on Dobrushin's method?\" It has no answers. The only substantive reply is Yvan Velenik's comment (24 Nov 2016): \"There exist many other approaches to prove uniqueness (via suitable coupling meth…",
+   "reporter": "Quantum-Safe-Infrastructure-LTD",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "mickeyc17"
+   ],
+   "issue": 228993
+  },
+  "oeis-a274332": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A274332",
+    "https://dblp.org/rec/journals/jct/GreigHK06",
+    "https://oeis.org/A000952",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a274332.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a274332.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/230086"
+   ],
+   "reason": "Community review (issue 230086): For n = 2, HasBalancedTournament n in https://oeis.org/A274332 is equivalent to a near-resolvable 2-(2n+1, n, n-1) block design, NRB(2n+1, n). Greig, Haanpaa, and Kaski (2006, https://dblp.org/rec/journals/jct/GreigHK06) proved an NRB(2n+1, n) exists if and only if a conference matrix of order 2n+2 exists, and an order-10 conference matrix (giving NRB(9, 4) for n = 4, where 2n+1 = 9 is composite) has been known since Paley (1933, https://oeis.org/A000952). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a274332.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a274332.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 230086
+  },
+  "mo-123254": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/123254",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231170"
+   ],
+   "reason": "Community review (issue 231170): MathOverflow 123254 asks whether the universal framed deformation ring is always finite over that of a normal subgroup when no irreducibility condition is imposed. As already pointed out on the MathOverflow thread itself, dropping irreducibility allows immediate counterexamples with trivial subgroup G' = 1 where the subgroup deformation ring is the base ring while the full group's ring has positive dimension. https://mathoverflow.net/questions/123254 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123254.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123254.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231170
+  },
+  "mo-280806": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/280806",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231205"
+   ],
+   "reason": "Community review (issue 231205): The MathOverflow question https://mathoverflow.net/questions/280806 itself already presents the Warsaw circle height-function counterexample with first Betti number 0 for the space and 1 for its Reeb graph, asking where the textbook proof fails without tameness assumptions. The formalized disproof simply constructs the counterexample already stated in the post. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280806.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280806.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231205
+  },
+  "mo-301915": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/301915",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301915.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301915.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231212"
+   ],
+   "reason": "Community review (issue 231212): On MathOverflow 301915 (https://mathoverflow.net/questions/301915), a June 2018 comment by Gregory Arone already refuted the level-wise homology injection and surjection claims by viewing the interval boundary inclusion and interval-to-circle quotient as bisimplicial sets constant in one simplicial direction. The accepted disproof formalizes those exact constant-direction counterexamples. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301915.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301915.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231212
   }
  },
  "checked": {
