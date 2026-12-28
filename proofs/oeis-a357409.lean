@@ -55,10 +55,14 @@ lemma gsum_le : ∀ k : ℕ, k < 221 →
   decide
 
 lemma pair_le_mid (s : ℤ) (h1 : -110 ≤ s) (h2 : s ≤ 110) : pairCount s 57 ≤ 146 := by
-  have hsub : {p : ℕ × ℕ | p.1 < p.2 ∧ p.2 < 57 ∧
-      ∃ m : ℕ, (s + 2 * (p.1 : ℤ)) + (s + 2 * (p.2 : ℤ)) = 2 ^ m} ⊆
-      (((range 8).biUnion (fun e => Ffin (2 ^ e - s)) : Finset (ℕ × ℕ)) :
-        Set (ℕ × ℕ)) := by
+  have hg := gsum_le (s+110).toNat (by omega)
+  rw [show ((s+110).toNat : ℤ) - 110 = s by omega] at hg
+  refine le_trans ?_ ((sum_le_sum (s := range 8) (fun e _ => Ffin_card_le (2^e - s))).trans hg)
+  let U := (range 8).biUnion fun e => Ffin (2^e - s)
+  refine le_trans (b := U.card) ?_ card_biUnion_le
+  rw [← Set.ncard_coe_finset]
+  apply Set.ncard_le_ncard _ (finite_toSet U)
+  · unfold U
     intro p
     simp only [mem_coe, mem_biUnion, Ffin, mem_filter, mem_product,
       mem_range, Set.mem_ofPred_eq]
@@ -75,17 +79,6 @@ lemma pair_le_mid (s : ℤ) (h1 : -110 ≤ s) (h2 : s ≤ 110) : pairCount s 57 
         norm_num at h8
         omega
       exact ⟨k, hk, ⟨by omega, hj⟩, hij, by omega⟩
-  have hk : (s + 110).toNat < 221 := by omega
-  have hs : (((s + 110).toNat : ℕ) : ℤ) - 110 = s := by omega
-  have hg := gsum_le _ hk
-  rw [hs] at hg
-  calc pairCount s 57
-      ≤ Set.ncard (((range 8).biUnion (fun e => Ffin (2 ^ e - s)) : Finset (ℕ × ℕ)) :
-          Set (ℕ × ℕ)) := Set.ncard_le_ncard hsub (finite_toSet _)
-    _ = ((range 8).biUnion (fun e => Ffin (2 ^ e - s))).card := Set.ncard_coe_finset _
-    _ ≤ ∑ e ∈ range 8, (Ffin (2 ^ e - s)).card := card_biUnion_le
-    _ ≤ ∑ e ∈ range 8, g (2 ^ e - s) := sum_le_sum (fun e _ => Ffin_card_le _)
-    _ ≤ 146 := hg
 
 lemma pair_le_high (s : ℤ) (h : 110 < s) : pairCount s 57 ≤ 146 := by
   have key : ∀ (i j i' j' m m' : ℕ), i < j → j < 57 → i' < j' → j' < 57 →
@@ -113,16 +106,14 @@ lemma pair_le_high (s : ℤ) (h : 110 < s) : pairCount s 57 ≤ 146 := by
   omega
 
 lemma pair_le_low (s : ℤ) (h : s < -110) : pairCount s 57 ≤ 146 := by
-  have he : {p : ℕ × ℕ | p.1 < p.2 ∧ p.2 < 57 ∧
-      ∃ m : ℕ, (s + 2 * (p.1 : ℤ)) + (s + 2 * (p.2 : ℤ)) = 2 ^ m} = ∅ := by
-    ext ⟨i, j⟩
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+  suffices pairCount s 57 = 0 by omega
+  unfold pairCount
+  rw [← Set.ncard_empty (α := ℕ × ℕ)]
+  apply congrArg Set.ncard
+  exact Set.eq_empty_of_forall_notMem fun ⟨i,j⟩ => by
     rintro ⟨hij, hj, m, hm⟩
     have hp : (0 : ℤ) < 2 ^ m := by positivity
     omega
-  unfold pairCount
-  rw [he, Set.ncard_empty]
-  omega
 
 lemma pair_le (s : ℤ) : pairCount s 57 ≤ 146 := by
   rcases lt_or_ge s (-110) with h | h
@@ -141,8 +132,9 @@ lemma T_card : T.card = 146 := by
   decide
 
 lemma pair_47 : 146 ≤ pairCount (-47) 57 := by
-  have hsub : (T : Set (ℕ × ℕ)) ⊆ {p : ℕ × ℕ | p.1 < p.2 ∧ p.2 < 57 ∧
-      ∃ m : ℕ, ((-47 : ℤ) + 2 * (p.1 : ℤ)) + (-47 + 2 * (p.2 : ℤ)) = 2 ^ m} := by
+  rw [← T_card, ← Set.ncard_coe_finset]
+  apply Set.ncard_le_ncard
+  ·
     intro p
     simp only [T, coe_filter, mem_product, mem_range,
       Set.mem_ofPred_eq]
@@ -151,24 +143,18 @@ lemma pair_47 : 146 ≤ pairCount (-47) 57 := by
     simp only at h1 h2 h3 h4 ⊢
     refine ⟨h3, h2, ?_⟩
     rcases h4 with h | h | h | h | h | h | h
-    · exact ⟨1, by norm_num; omega⟩
-    · exact ⟨2, by norm_num; omega⟩
-    · exact ⟨3, by norm_num; omega⟩
-    · exact ⟨4, by norm_num; omega⟩
-    · exact ⟨5, by norm_num; omega⟩
-    · exact ⟨6, by norm_num; omega⟩
-    · exact ⟨7, by norm_num; omega⟩
-  have hfin : {p : ℕ × ℕ | p.1 < p.2 ∧ p.2 < 57 ∧
-      ∃ m : ℕ, ((-47 : ℤ) + 2 * (p.1 : ℤ)) + (-47 + 2 * (p.2 : ℤ)) = 2 ^ m}.Finite := by
-    apply Set.Finite.subset (finite_toSet (range 57 ×ˢ range 57))
+    · use 1; omega
+    · use 2; omega
+    · use 3; omega
+    · use 4; omega
+    · use 5; omega
+    · use 6; omega
+    · use 7; omega
+  · apply Set.Finite.subset (finite_toSet (range 57 ×ˢ range 57))
     intro p
-    simp only [coe_product, coe_range, Set.mem_prod, Set.mem_Iio,
-      Set.mem_ofPred_eq]
-    rintro ⟨hij, hj, -⟩
-    omega
-  have := Set.ncard_le_ncard hsub hfin
-  rw [Set.ncard_coe_finset, T_card] at this
-  exact this
+    simp only [coe_product, coe_range, Set.mem_prod, Set.mem_Iio, Set.mem_ofPred_eq]
+    rintro ⟨hi,hj,-⟩
+    exact ⟨hi.trans hj, hj⟩
 
 lemma pos_le (s : ℤ) (n : ℕ) : posCount s n ≤ n := by
   have h : {i : ℕ | i < n ∧ 0 < s + 2 * (i : ℤ)} ⊆ ((range n : Finset ℕ) : Set ℕ) := by

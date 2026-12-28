@@ -25,19 +25,17 @@ private lemma floor_derangements (n : ℕ) :
     push_cast [Nat.factorial_dvd_factorial h]
     field
   rw [hP, iteratedDeriv_eq_iterate, Real.iter_deriv_exp, sub_zero] at h
-  have hq : (n.factorial : ℝ) / (n+1).factorial ≤ 1 := (div_le_one (by positivity)).2
-      (by exact_mod_cast Nat.factorial_le n.le_succ)
-  have hq0 : 0 < (n.factorial : ℝ) / (n+1).factorial := by positivity
+  rw [Nat.factorial_succ] at h
+  push_cast at h
+  field_simp at h
   have hl := Real.exp_lt_one_iff.2 ht.2
-  have he0 := Real.exp_pos t
-  have hs : Real.exp (-1) * n.factorial - numDerangements n =
-      (-1 : ℝ) ^ (n+1) * (Real.exp t * ((n.factorial : ℝ) / (n+1).factorial)) := by
-    rw [← div_mul_cancel₀ (numDerangements n : ℝ) (by positivity : (n.factorial:ℝ) ≠ 0), ← sub_mul, h]
-    ring
+  have he := Real.exp_pos t
   rw [div_eq_mul_inv, ← Real.exp_neg, Int.floor_eq_iff]
   rcases Nat.even_or_odd n with he | he <;>
-    simp [he, he.neg_one_pow, pow_succ, Nat.not_even_iff_odd.2] at hs ⊢ <;>
-    constructor <;> nlinarith
+    simp [he, he.neg_one_pow, pow_succ, Nat.not_even_iff_odd.2] at h ⊢ <;>
+    constructor <;> first
+      | apply (mul_le_mul_iff_right₀ (by positivity : 0 < (n : ℝ)+1)).mp; nlinarith
+      | apply (mul_lt_mul_iff_right₀ (by positivity : 0 < (n : ℝ)+1)).mp; nlinarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000274.main := by
   intro n hn

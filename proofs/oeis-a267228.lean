@@ -63,7 +63,7 @@ end P1A267228
 open OMA.S_oeis_a267228 P1A267228 in
 set_option maxHeartbeats 3000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267228.main := by
-  have a1 : a (0+1) = 5 := by rw [aV]; simp [V,ok]
+  have a1 : a 1 = 5 := by rw [aV]; simp [V,ok]
   have hrec : ∀ m, a (m + 1 + 1) = 4 * a (m + 1) + (0 ^ m + 1 + 2 ^ m + 3 ^ m + 4 ^ m) := by
     intro m
     rw [total]
@@ -82,12 +82,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267228.main := by
 
       ring
   refine ⟨?_, ?_⟩
-  · have hd : (((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) ^ 2) : ℚ⟦X⟧) =
-        1 - 14*X^1 + 75*X^2 - 190*X^3 + 224*X^4 - 96*X^5 := by ring
-    rw [hd]
+  · rw [mul_comm X]
+    ring_nf
     ext (_|_|_|_|_|_|_|j) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_succ_X_mul,
-        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),a1,hq] <;> ring
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_comm 1, a1, hq] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 := ⟨n - 2, by omega⟩
     rw [hq m]

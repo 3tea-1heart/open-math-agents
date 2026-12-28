@@ -4,13 +4,6 @@ namespace OMA.P098520
 
 open PowerSeries OMA.S_oeis_a098520
 
-lemma xder (f : ℚ⟦X⟧) (n : ℕ) : coeff n (X * d⁄dX ℚ f) = n * coeff n f := by
-  rcases n with _ | m
-  · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]
-    push_cast
-    ring
-
 lemma b_even (k : ℕ) : b (2 * k) = 0 := by
   simp [b, Nat.odd_iff]
 
@@ -21,20 +14,19 @@ lemma b_odd (k : ℕ) :
 
 lemma odeB : X * d⁄dX ℚ (X * d⁄dX ℚ (mk b))
     = C (16 : ℚ) * (X * (X * mk b)) + mk b := by
-  ext n
-  rw [xder, xder, map_add, coeff_C_mul, coeff_mk]
-  rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩ <;> rcases k with _ | j
+  ext (_|_|n)
   · simp [b]
-  · rw [b_even, show 2 * (j + 1) = 2 * j + 1 + 1 by ring, coeff_succ_X_mul, coeff_succ_X_mul,
-      coeff_mk, b_even]
-    simp
-  · simp
-  · rw [show 2 * (j + 1) + 1 = 2 * j + 1 + 1 + 1 by ring, coeff_succ_X_mul, coeff_succ_X_mul,
-      coeff_mk, show 2 * j + 1 + 1 + 1 = 2 * (j + 1) + 1 by ring, b_odd, b_odd]
-    simp only [Nat.factorial_succ, pow_succ]
-    push_cast
-    field_simp
-    ring
+  · simp only [coeff_succ_X_mul, coeff_derivative, map_add, coeff_C_mul, coeff_mk, coeff_zero_X_mul]
+    norm_num
+  · simp only [coeff_succ_X_mul, coeff_derivative, map_add, coeff_C_mul, coeff_mk]
+    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
+    · rw [show 2*k+1+1 = 2*(k+1) by ring, b_even, b_even]
+      simp
+    · rw [show 2*k+1+1+1 = 2*(k+1)+1 by ring, b_odd, b_odd]
+      simp only [Nat.factorial_succ, pow_succ]
+      push_cast
+      field_simp
+      ring
 
 lemma odeA : X * d⁄dX ℚ (X * d⁄dX ℚ (exp ℚ * mk b))
     = C (2 : ℚ) * (X * (X * d⁄dX ℚ (exp ℚ * mk b)))
