@@ -4,14 +4,12 @@ import OMAReductions.R_oeis_a214498_R1
 
 theorem OMA.solution : OMA.R_oeis_a214498_R1.H1 := by
   intro n hle hpos
-  interval_cases n
-  · exact ⟨0, by norm_num, by norm_num⟩
-  · exact ⟨6, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
-  · exact ⟨12, by norm_num, by norm_num⟩
-  · exact ⟨78, by norm_num, by norm_num⟩
-  · exact ⟨18, by norm_num, by norm_num⟩
-  · exact ⟨18, by norm_num, by norm_num⟩
-  · exact ⟨141, by norm_num, by norm_num⟩
-  · exact ⟨18, by norm_num, by norm_num⟩
-  · exact ⟨54, by norm_num, by norm_num⟩
+  interval_cases n <;> first
+    | refine ⟨18, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨0, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨6, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨3, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨12, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨78, ?_, ?_⟩ <;> norm_num <;> done
+    | refine ⟨141, ?_, ?_⟩ <;> norm_num <;> done
+    | exact ⟨54, by norm_num, by norm_num⟩
