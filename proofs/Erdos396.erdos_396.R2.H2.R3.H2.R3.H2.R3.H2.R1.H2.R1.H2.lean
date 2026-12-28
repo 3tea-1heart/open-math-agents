@@ -1,9 +1,9 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R3_H2_R1_H2_R1
 
+/- The primes have density zero: `A · #{p < X prime} ≤ X` for all large `X`. -/
+
 open Filter Real in
-/-- The primes have density zero: `A · #{p < X prime} ≤ X` for all large `X`. -/
-theorem primes_density_zero : ∀ A : ℕ, 1 ≤ A → ∃ X₀ : ℕ, ∀ X ≥ X₀,
-    A * ((Finset.range X).filter Nat.Prime).card ≤ X := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R3_H2_R1_H2_R1.H2 := by
   intro A hA
   have h1 := Chebyshev.eventually_primeCounting_le (ε := 1) one_pos
   have h2 : ∀ᶠ x : ℝ in atTop, (A : ℝ) * (Real.log 4 + 1) ≤ Real.log x :=
@@ -29,5 +29,3 @@ theorem primes_density_zero : ∀ A : ℕ, 1 ≤ A → ∃ X₀ : ℕ, ∀ X ≥
   have : (A * ((Finset.range X).filter Nat.Prime).card : ℝ) ≤ X :=
     le_trans (by exact_mod_cast Nat.mul_le_mul_left A hcard) key
   exact_mod_cast this
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R3_H2_R1_H2_R1.H2 := primes_density_zero

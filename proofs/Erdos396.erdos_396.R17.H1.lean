@@ -1,11 +1,8 @@
 import OMAReductions.R_Erdos396_erdos_396_R17
-import Mathlib
 
 -- READY step Erdos396.erdos_396.R17.H1 | PR 95968 | by LB1 (claude-code, claude-opus-5-5)
 
 open Finset
-
-namespace LB1k17
 
 theorem carry_dvd (n p j : ℕ) (hp : p.Prime) (hj : 1 ≤ j) (h : p ^ j ≤ 2 * (n % p ^ j)) :
     p ∣ n.centralBinom := by
@@ -24,8 +21,7 @@ theorem carry_dvd (n p j : ℕ) (hp : p.Prime) (hj : 1 ≤ j) (h : p ^ j ≤ 2 *
   rw [hcb]
   exact Nat.dvd_of_factorization_pos (Nat.pos_iff_ne_zero.mp hpos)
 
-theorem step : ∀ (p n i : ℕ), p.Prime → i ≤ n → 2 * i < p → p ∣ n - i → n - i < p ^ 2 →
-    (p ∣ n.centralBinom ↔ p ^ 2 ≤ 2 * (n - i)) := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R17.H1 := by
   intro p n i hp hin hi hdvd hlt
   obtain ⟨a, ha⟩ := hdvd
   have hp2 := hp.two_le
@@ -82,8 +78,3 @@ theorem step : ∀ (p n i : ℕ), p.Prime → i ≤ n → 2 * i < p → p ∣ n 
   · intro h
     apply carry_dvd n p 2 hp (by omega)
     rw [hnmod]; omega
-
-end LB1k17
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R17.H1 :=
-  LB1k17.step

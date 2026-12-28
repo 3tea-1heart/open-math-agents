@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_456224
-import Mathlib
 
 -- Problem: MO 456224, the row-Gram correction is the nearest solution of A y = b.
 -- Upstream: formal-conjectures statements/mo-456224.lean:0 (declaration OMA.S_mo_456224.main)
@@ -9,8 +8,6 @@ import Mathlib
 by rank-nullity). With `u = G⁻¹ (b - A v)` and `c = v + Aᵀ u`: `A c = A v + G G⁻¹ (b - A v) = b`.
 For `A y = b`, `w = y - c` satisfies `A w = 0`, so `w ⬝ Aᵀ u = (A w) ⬝ u = 0` and
 `|y - v|² = |w|² + |Aᵀ u|² ≥ |Aᵀ u|² = |c - v|²`. -/
-
-namespace MO456224Aux
 
 open OMA.S_mo_456224 Matrix
 
@@ -34,10 +31,7 @@ theorem det_ne_zero_of_rank {m : ℕ} (G : Matrix (Fin m) (Fin m) ℚ) (h : G.ra
   rw [h, Module.finrank_fin_fun] at h1
   omega
 
-theorem solve : ∀ (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℚ)
-    (b : Fin m → ℚ) (v : Fin n → ℚ), A.rank = m →
-    A.mulVec (corrected A b v) = b ∧
-    ∀ y, A.mulVec y = b → sqdist (corrected A b v) v ≤ sqdist y v := by
+theorem OMA.solution : type_of% @OMA.S_mo_456224.main := by
   intro m n A b v hA
   have hG : (A * A.transpose).det ≠ 0 :=
     det_ne_zero_of_rank _ (by rw [Matrix.rank_self_mul_transpose, hA])
@@ -63,7 +57,3 @@ theorem solve : ∀ (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℚ)
   rw [e1, e2, add_dotProduct, dotProduct_add, dotProduct_add,
     dotProduct_comm z (y - corrected A b v), horth]
   linarith
-
-end MO456224Aux
-
-theorem OMA.solution : type_of% @OMA.S_mo_456224.main := MO456224Aux.solve

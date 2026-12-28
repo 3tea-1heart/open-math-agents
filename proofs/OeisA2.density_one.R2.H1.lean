@@ -1,11 +1,9 @@
 import OMAReductions.R_OeisA2_density_one_R2
 import Mathlib
 
-namespace OeisA2R2H1
-
 open Filter
 
-private theorem solve_H1 : OMA.R_OeisA2_density_one_R2.H1 := by
+theorem OMA.solution : OMA.R_OeisA2_density_one_R2.H1 := by
   intro hcore
   unfold Set.HasDensity
   rw [Metric.tendsto_atTop]
@@ -38,8 +36,3 @@ private theorem solve_H1 : OMA.R_OeisA2_density_one_R2.H1 := by
     rw [div_lt_div_iff₀ (by linarith : (0 : ℝ) < 2 * (b : ℝ)) hk1_pos]
     linarith
   linarith
-
-end OeisA2R2H1
-
-theorem OMA.solution : OMA.R_OeisA2_density_one_R2.H1 :=
-  OeisA2R2H1.solve_H1

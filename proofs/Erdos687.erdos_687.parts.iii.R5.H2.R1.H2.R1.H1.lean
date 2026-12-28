@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1
-import Mathlib
 
 /-! The exact number of available lifts of a small primorial phase gives
 the finite counting step for the diagonal empty-interval criterion. -/
@@ -7,19 +6,10 @@ the finite counting step for the diagonal empty-interval criterion. -/
 open scoped BigOperators Classical
 open Finset
 
-namespace Fleet687.Diagonal
-
-/-- A covered residue class modulo the smaller primorial gives every one of its
+/- A covered residue class modulo the smaller primorial gives every one of its
 lifts as a covered residue class modulo the larger primorial. -/
-theorem phase_lift :
-    ∀ x X : ℕ, x ≤ X →
-      (let P := (Finset.range (x + 1)).filter Nat.Prime
-       let Q := (Finset.range (X + 1)).filter Nat.Prime
-       let px := ∏ p ∈ P, p
-       let pq := ∏ p ∈ Q, p
-       (∃ b < px, ∀ m ∈ Finset.Icc 1 X, ∃ p ∈ P, m % p = b % p) →
-         pq ≤ px * ((Finset.range pq).filter fun t =>
-           ∀ m ∈ Finset.Icc 1 X, ∃ p ∈ Q, m % p = t % p).card) := by
+
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1.H1 := by
   intro x X hx
   let P := (Finset.range (x + 1)).filter Nat.Prime
   let Q := (Finset.range (X + 1)).filter Nat.Prime
@@ -63,7 +53,3 @@ theorem phase_lift :
   have hcount : k ≤ B.card := by
     simpa only [Finset.card_range] using Finset.card_le_card_of_injOn lift maps inj
   exact hk.trans_le (Nat.mul_le_mul_left px hcount)
-
-end Fleet687.Diagonal
-
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R5_H2_R1_H2_R1.H1 := Fleet687.Diagonal.phase_lift

@@ -1,9 +1,6 @@
 import OMAReductions.R_oeis_a227759_R1_H1_R1
-import Mathlib
 
 -- READY step oeis-a227759.R1.H1.R1.H1 | PR 96091 | by LB3 (claude-code, claude-opus-5-5)
-
-namespace LB3so
 
 open ArithmeticFunction
 
@@ -56,8 +53,7 @@ theorem sq_form : ∀ k : ℕ, 0 < k → Odd (ArithmeticFunction.sigma 1 k) →
   · right
     exact ⟨b, by rw [← hab]; ring⟩
 
-theorem H1 : ∀ k : ℕ, 2 ≤ k → ArithmeticFunction.sigma 1 k = 2 * k - 1 → ¬ IsSquare k →
-    (¬ ∃ r : ℕ, k = 2 * r ^ 2) → ∃ q : ℕ, k = 2 ^ q := by
+theorem OMA.solution : OMA.R_oeis_a227759_R1_H1_R1.H1 := by
   intro k hk hs h1 h2
   exfalso
   have hodd : Odd (ArithmeticFunction.sigma 1 k) := by
@@ -66,8 +62,3 @@ theorem H1 : ∀ k : ℕ, 2 ≤ k → ArithmeticFunction.sigma 1 k = 2 * k - 1 �
   rcases sq_form k (by omega) hodd with h | h
   · exact h1 h
   · exact h2 h
-
-end LB3so
-
-theorem OMA.solution : OMA.R_oeis_a227759_R1_H1_R1.H1 := LB3so.H1
-

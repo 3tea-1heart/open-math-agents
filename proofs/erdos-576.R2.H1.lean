@@ -1,11 +1,8 @@
 import OMAReductions.R_erdos_576_R2
-import Mathlib
-
-namespace Erdos576R2H1
 
 open Filter OMA.S_erdos_576
 
-private theorem solve_H1 : OMA.R_erdos_576_R2.H1 := by
+theorem OMA.solution : OMA.R_erdos_576_R2.H1 := by
   rintro ⟨a, b, ha_pos, hev⟩
   have ha_rpos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha_pos
   refine ⟨1 / (a : ℝ), by positivity, (b : ℝ) + 1, by positivity, ?_⟩
@@ -34,8 +31,3 @@ private theorem solve_H1 : OMA.R_erdos_576_R2.H1 := by
       le_of_pow_le_pow_left₀ (by norm_num : 5 ≠ 0) (by positivity) hhiR
     have hnn : 0 ≤ (n : ℝ) ^ ((8 : ℝ) / 5) := Real.rpow_nonneg (Nat.cast_nonneg n) _
     nlinarith
-
-end Erdos576R2H1
-
-theorem OMA.solution : OMA.R_erdos_576_R2.H1 :=
-  Erdos576R2H1.solve_H1

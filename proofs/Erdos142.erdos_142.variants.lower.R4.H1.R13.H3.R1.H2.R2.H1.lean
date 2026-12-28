@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R4_H1_R13_H3_R1_H2_R2
-import Mathlib
 
 -- READY step Erdos142.erdos_142.variants.lower.R4.H1.R13.H3.R1.H2.R2.H1 | PR 75341 | by LB3 (claude-code, claude-opus-5-5)
 
@@ -85,13 +84,7 @@ theorem lift (k N p : ℕ) (hk : 2 ≤ k) (hp : 2 * N < p) (S : Finset ℕ) (hS 
 
 end LB3ap
 
-namespace LB3n
-
-theorem norm_embed : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → 1 ≤ N → S ⊆ Finset.Icc 1 N →
-    (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) → 2 ≤ S.card →
-    ∃ (p : ℕ) (E : Finset (ZMod p)), p.Prime ∧ 2 * N < p ∧ p ≤ 4 * N ∧
-      E.card = S.card ∧ (0 : ZMod p) ∈ E ∧ (1 : ZMod p) ∈ E ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod p) * d ∈ E := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R13_H3_R1_H2_R2.H1 := by
   intro k N S hk hN hS hfree hcard
   obtain ⟨p, hp, hlt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
   haveI : Fact p.Prime := ⟨hp⟩
@@ -134,7 +127,3 @@ theorem norm_embed : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → 1 ≤ N → S
     calc (x : ZMod p) = (x : ZMod p) - s0 + s0 := by ring
       _ = (a + (i : ZMod p) * d) * u⁻¹ + s0 := by rw [h2]
       _ = a * u⁻¹ + s0 + (i : ZMod p) * (d * u⁻¹) := by ring
-
-end LB3n
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R13_H3_R1_H2_R2.H1 := LB3n.norm_embed

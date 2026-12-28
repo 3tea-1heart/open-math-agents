@@ -6,13 +6,11 @@ shifts in {0, ..., f n}; the shifts 0 and f n are distinct, so there are at leas
 argument follows the lemma pattern of the merged reduction
 Erdos393.erdos_393.variants.bui_pratt_zaharescu.R1 by @marcusbuffett. -/
 
-namespace OMA.R_Erdos393_erdos_393_R1_H3
-
 open Finset Erdos393
 open scoped Nat
 
-theorem shifts (n : ℕ) (hn : 2 ≤ n) :
-    ∃ T ⊆ Finset.range (f n + 1), 2 ≤ T.card ∧ ∃ a : ℕ, ∏ i ∈ T, (a + i) = n ! := by
+theorem OMA.solution : OMA.R_Erdos393_erdos_393_R1.H3 := by
+  intro n hn
   have hne : {m : ℕ | 1 ≤ m ∧ ∃ a : ℕ, ∃ s ⊆ Finset.Icc a (a + m), a ∈ s ∧ a + m ∈ s ∧
       ∏ i ∈ s, i = n !}.Nonempty := by
     refine ⟨n - 1, by omega, 1, Finset.Ico 1 (n + 1), ?_, ?_, ?_, Finset.prod_Ico_id_eq_factorial n⟩
@@ -33,8 +31,3 @@ theorem shifts (n : ℕ) (hn : 2 ≤ n) :
   · rw [Finset.card_image_of_injOn inj]
     exact Finset.one_lt_card.mpr ⟨a, ha, a + f n, hb, by omega⟩
   · aesop
-
-end OMA.R_Erdos393_erdos_393_R1_H3
-
-theorem OMA.solution : OMA.R_Erdos393_erdos_393_R1.H3 :=
-  OMA.R_Erdos393_erdos_393_R1_H3.shifts

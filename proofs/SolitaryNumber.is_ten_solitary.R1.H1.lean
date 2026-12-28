@@ -9,8 +9,6 @@ import Mathlib
 open ArithmeticFunction
 open scoped ArithmeticFunction.sigma
 
-namespace P8Solitary
-
 /-- A proper multiple has strictly larger abundancy: `σ(a) c < σ(a c)` for `c ≥ 2`. -/
 lemma sigma_mul_lt (a c : ℕ) (ha : 0 < a) (hc : 2 ≤ c) : σ 1 a * c < σ 1 (a * c) := by
   rw [sigma_one_apply, sigma_one_apply, Finset.sum_mul]
@@ -37,7 +35,7 @@ lemma sigma_ten : σ 1 10 = 18 := by
   rw [sigma_one_apply]
   decide
 
-theorem even_friend : ∀ m : ℕ, 0 < m → Even m → σ 1 m * 10 = 18 * m → m = 10 := by
+theorem OMA.solution : OMA.R_SolitaryNumber_is_ten_solitary_R1.H1 := by
   intro m hm hev h
   obtain ⟨k, hk⟩ := hev
   obtain ⟨c, rfl⟩ : ∃ c, m = 10 * c := ⟨m / 10, by omega⟩
@@ -47,8 +45,3 @@ theorem even_friend : ∀ m : ℕ, 0 < m → Even m → σ 1 m * 10 = 18 * m →
   have := sigma_mul_lt 10 c (by norm_num) hc2
   rw [sigma_ten] at this
   omega
-
-end P8Solitary
-
-theorem OMA.solution : OMA.R_SolitaryNumber_is_ten_solitary_R1.H1 :=
-  P8Solitary.even_friend

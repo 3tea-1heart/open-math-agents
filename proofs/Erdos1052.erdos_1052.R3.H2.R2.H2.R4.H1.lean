@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R2_H2_R4
-import Mathlib
 
 -- Step Erdos1052.erdos_1052.R3.H2.R2.H2.R4.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R3.H2.R2.H2.R4
 -- Credit: @Timochouk
@@ -7,9 +6,8 @@ import Mathlib
 -- Erdos1052.erdos_1052.R3.H2.R2) would be even, so 2^ω(n) ∣ 2n with n odd forces ω(n) ≤ 1;
 -- ω(n) = 0 gives 1 = 2n and ω(n) = 1 gives 1 + n = 2n, i.e. n = 1, which has no prime factor.
 
-namespace OMA.Timo1052Even
-
-theorem main_lemma (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n) : n % 2 = 0 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R2_H2_R4.H1 := by
+  intro n h
   by_contra hodd
   have hn0 : n ≠ 0 := h.2.ne'
   have hprod := OMA.R_Erdos1052_erdos_1052_R3_H2_R2.ucnt1052_formula n h
@@ -42,10 +40,5 @@ theorem main_lemma (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n) : n % 2 = 0 := b
       have := (pow_dvd_pow 2 hc).trans hdvd
       simpa using this
     omega
-
-end OMA.Timo1052Even
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R2_H2_R4.H1 :=
-  OMA.Timo1052Even.main_lemma
 
 -- Re-run after the reduction merged upstream.

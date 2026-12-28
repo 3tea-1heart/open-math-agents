@@ -1,10 +1,9 @@
 import OMAStatements.S_mo_330777
-import Mathlib
 
 local instance {K V : Type} [Field K] [AddCommGroup V] [Module K V] :
     LieRing (Module.End K V) := LieRing.ofAssociativeRing
 
-private theorem main : type_of% @OMA.S_mo_330777.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_330777.main := by
   intro h
   let N : Module.End ℂ (ℂ × ℂ) :=
     (LinearMap.inl ℂ ℂ ℂ).comp (LinearMap.snd ℂ ℂ ℂ)
@@ -31,5 +30,3 @@ private theorem main : type_of% @OMA.S_mo_330777.main := by
   have ha₀ : a = 0 := by simpa [J, N] using congrArg Prod.fst he
   have ha₁ : a = 1 := by simpa [J, N] using congrArg Prod.snd he
   exact zero_ne_one (ha₀.symm.trans ha₁)
-
-theorem OMA.solution : type_of% @OMA.S_mo_330777.main := main

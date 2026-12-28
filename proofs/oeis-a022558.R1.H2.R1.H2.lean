@@ -3,8 +3,6 @@ import OMAReductions.R_oeis_a022558_R1_H2_R1
 -- Step oeis-a022558.R1.H2.R1.H2: hypothesis H2 of reduction oeis-a022558.R1.H2.R1
 -- Credit: @shtorin
 
-namespace A022558H2
-
 open Equiv
 
 /-- Insert value `b` at position `a`, keeping the relative order of the other entries. -/
@@ -291,20 +289,7 @@ lemma U_zero (m w : ℕ) :
   rw [C_ins_zero, inc_ins_zero]
   exact ⟨fun h => ⟨h.1.1, h.1.2, by omega, h.2.2⟩, fun h => ⟨⟨h.1, h.2.1⟩, by omega, h.2.2.2⟩⟩
 
-theorem solution :
-  ∀ (h : ℕ → ℕ → ℤ) (u : ℕ → ℕ → ℕ → ℤ),
-    (∀ n w : ℕ, h n w = (Nat.card {p : Equiv.Perm (Fin n) //
-        OMA.S_oeis_a022558.AvoidsPattern p ![2, 1, 4, 3] ∧
-          OMA.S_oeis_a022558.AvoidsPattern p ![4, 1, 5, 2, 6, 3] ∧
-          w ≤ n ∧ ∀ i j : Fin (n), i < j → j.val < w → p i < p j} : ℤ)) →
-    (∀ l m w : ℕ, u l m w = (Nat.card {p : Equiv.Perm (Fin (l + 1 + m)) //
-        OMA.S_oeis_a022558.AvoidsPattern p ![2, 1, 4, 3] ∧
-          OMA.S_oeis_a022558.AvoidsPattern p ![4, 1, 5, 2, 6, 3] ∧
-          (∀ i : Fin (l + 1 + m), i.val = l + m → (p i).val = l) ∧
-          (∀ i j : Fin (l + 1 + m), i < j → (p i).val < l → (p j).val < l → p i < p j) ∧
-          (0 < l → ∀ i : Fin (l + 1 + m), i.val = 0 → (p i).val ≠ 0) ∧
-          w ≤ l + 1 + m ∧ ∀ i j : Fin (l + 1 + m), i < j → j.val < w → p i < p j} : ℤ)) →
-    (∀ m w : ℕ, 1 ≤ m → u 0 m w = h m w ∧ u 1 m w = h (m + 1) w - h m (w - 1)) := by
+theorem OMA.solution : OMA.R_oeis_a022558_R1_H2_R1.H2 := by
   intro h u hh hu m w hm
   constructor
   · rw [hu, hh]
@@ -320,7 +305,3 @@ theorem solution :
     rw [he, hs]
     push_cast
     ring
-
-end A022558H2
-
-theorem OMA.solution : OMA.R_oeis_a022558_R1_H2_R1.H2 := A022558H2.solution

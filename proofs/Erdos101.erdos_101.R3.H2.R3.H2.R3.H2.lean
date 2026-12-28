@@ -1,13 +1,10 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R3_H2_R3
-import Mathlib
 
 /-!
 # Apex Extraction, Four-Anchor Distinctness, and Cauchy-Schwarz Bounds for `Erdos101.R3.H2.R3.H2`
 -/
 
 -- Credit: @DPS0340
-
-namespace Scratch101R3H2R3H2
 
 open EuclideanGeometry Finset
 open scoped BigOperators Classical
@@ -29,10 +26,7 @@ private lemma sum_deg_eq_three_mul_card {U : Finset ℝ²} {Δ : Finset (Finset 
     rw [heq, hsU.2]
   rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
 
-theorem h2_triangle_cs :
-    ∀ (U : Finset ℝ²) (Δ : Finset (Finset ℝ²)),
-      Δ ⊆ U.powersetCard 3 →
-      9 * Δ.card ^ 2 ≤ U.card * ∑ v ∈ U, (Δ.filter (fun s => v ∈ s)).card ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R3.H2 := by
   intro U Δ hsub
   have hsum_nat := sum_deg_eq_three_mul_card hsub
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq U (fun _ => (1 : ℝ))
@@ -45,7 +39,3 @@ theorem h2_triangle_cs :
       (U.card : ℝ) * ∑ v ∈ U, ((Δ.filter (fun s => v ∈ s)).card : ℝ) ^ 2 := by
     linarith
   exact_mod_cast hreal
-
-end Scratch101R3H2R3H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R3.H2 := Scratch101R3H2R3H2.h2_triangle_cs

@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_257807
-import Mathlib
-
-namespace OMA.MO257807
 
 open OMA.S_mo_257807
 
@@ -151,15 +148,5 @@ private lemma sufficiency {d : ℕ} {N : (Fin d → ℝ) → ℝ} (hN : IsRealNo
         exact norm_add_le (u i) (v i)
     exact le_trans h1 (hN.triangle (fun i => ‖u i‖) (fun i => ‖v i‖))
 
-private lemma main_proof :
-    ∀ (d : ℕ) (N : (Fin d → ℝ) → ℝ),
-      IsRealNorm N →
-      ∀ (V : Fin d → Type) [∀ i, NormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)]
-        [∀ i, Nontrivial (V i)],
-        IsRealNorm (inducedNorm N V) ↔ CoordinateIncreasing N :=
-  fun _ _ hN _ _ _ _ => ⟨necessity hN, sufficiency hN⟩
-
-end OMA.MO257807
-
 theorem OMA.solution : type_of% @OMA.S_mo_257807.main :=
-  OMA.MO257807.main_proof
+  fun _ _ hN _ _ _ _ => ⟨necessity hN, sufficiency hN⟩

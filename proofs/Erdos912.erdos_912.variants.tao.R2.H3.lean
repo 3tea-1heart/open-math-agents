@@ -3,9 +3,7 @@ import Mathlib
 
 open Filter Asymptotics
 
-namespace OMA.P_Erdos912TaoR2H3
-
-theorem h3 : OMA.R_Erdos912_erdos_912_variants_tao_R2.H3 := by
+theorem OMA.solution : OMA.R_Erdos912_erdos_912_variants_tao_R2.H3 := by
   intro hup hlow
   rw [Asymptotics.IsEquivalent, Asymptotics.isLittleO_iff]
   intro c hc
@@ -18,8 +16,3 @@ theorem h3 : OMA.R_Erdos912_erdos_912_variants_tao_R2.H3 := by
   rw [Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs,
     abs_of_nonneg (mul_nonneg hk.le hs), abs_le]
   constructor <;> nlinarith
-
-end OMA.P_Erdos912TaoR2H3
-
-theorem OMA.solution : OMA.R_Erdos912_erdos_912_variants_tao_R2.H3 :=
-  OMA.P_Erdos912TaoR2H3.h3

@@ -5,15 +5,13 @@ Laplace transform of a translated positive part. On (a, infinity) the integrand 
 of -exp(-u) (u - a + 1), which tends to 0 at infinity and equals -exp(-a) at a. On (0, a] the integrand vanishes.
 -/
 
-namespace OMA.Green3Hinge
-
 open MeasureTheory Set Filter Real
 open scoped Topology
 
-/-- `∫_0^∞ e^{-u} (u - a)_+ du = e^{-a}` for `a ≥ 0`. -/
-theorem hinge (a : ℝ) (ha : 0 ≤ a) :
-    IntegrableOn (fun u : ℝ => exp (-u) * max (u - a) 0) (Set.Ioi 0) ∧
-      (∫ u in Set.Ioi (0 : ℝ), exp (-u) * max (u - a) 0) = exp (-a) := by
+/- `∫_0^∞ e^{-u} (u - a)_+ du = e^{-a}` for `a ≥ 0`. -/
+
+theorem OMA.solution : OMA.R_Green3_green_3_R1_H2_R1_H2_R2.H2 := by
+  intro a ha
   -- antiderivative on `[a, ∞)`
   have hderiv : ∀ x ∈ Ici a, HasDerivAt (fun u : ℝ => -(exp (-u) * (u - a + 1)))
       (exp (-x) * (x - a)) x := by
@@ -62,7 +60,3 @@ theorem hinge (a : ℝ) (ha : 0 ≤ a) :
     setIntegral_congr_fun measurableSet_Ioc hIoc, setIntegral_congr_fun measurableSet_Ioi hIoi,
     hval]
   simp
-
-end OMA.Green3Hinge
-
-theorem OMA.solution : OMA.R_Green3_green_3_R1_H2_R1_H2_R2.H2 := OMA.Green3Hinge.hinge

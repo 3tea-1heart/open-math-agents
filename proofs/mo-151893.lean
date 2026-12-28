@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_151893
-import Mathlib
-
-namespace OMA.P_mo_151893
 
 open Matrix OMA.S_mo_151893
 open scoped Matrix
@@ -128,18 +125,8 @@ private theorem bound_strict : 16 - 8 * Real.sqrt 3 < (2 - Real.sqrt 2) * 4 := b
     norm_num
   linarith
 
-theorem lower_barrier :
-    ∃ (n : ℕ) (U : ℝ → RealMatrix n) (b : ℝ),
-      0 < n ∧ ContinuousOn U (Set.Icc 0 1) ∧
-      NormalizedHadamard (U 0) ∧ NormalizedHadamard (U 1) ∧ U 0 ≠ U 1 ∧
-      b < (2 - Real.sqrt 2) * (n : ℝ) ∧
-      ∀ t ∈ Set.Icc 0 1, U t * (U t)ᵀ = 1 ∧ energy (U t) ≤ b := by
+theorem OMA.solution : type_of% @OMA.S_mo_151893.main := by
   refine ⟨4, curve, 16 - 8 * Real.sqrt 3, by norm_num, curve_continuous.continuousOn,
     endpoint_zero, endpoint_one, endpoint_distinct, ?_, ?_⟩
   · simpa only [Nat.cast_ofNat] using bound_strict
   · exact fun _ ht => ⟨curve_orthogonal ht, curve_energy_le ht⟩
-
-end OMA.P_mo_151893
-
-theorem OMA.solution : type_of% @OMA.S_mo_151893.main := by
-  exact OMA.P_mo_151893.lower_barrier

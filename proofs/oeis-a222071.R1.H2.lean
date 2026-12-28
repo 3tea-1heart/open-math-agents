@@ -4,8 +4,6 @@ import OMAReductions.R_oeis_a222071_R1
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
-namespace PackingAverage
-
 /-- Integrate the cube count over translations and bound it by its maximum on an enlarged ball. -/
 lemma window (L r : ℝ) (hL : 0 < L)
     (F : Finset (EuclideanSpace ℝ (Fin 7)))
@@ -85,14 +83,8 @@ lemma window (L r : ℝ) (hL : 0 < L)
   have bound := ENNReal.toReal_mono (by finiteness : (G.card : ENNReal)*volume W ≠ ⊤) hi
   simpa [ENNReal.toReal_ofReal hL.le, mul_comm, W] using bound
 
-theorem average (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
-    ∀ᶠ r : ℝ in atTop, ∀ F : Finset (EuclideanSpace ℝ (Fin 7)),
-    (F : Set _) ⊆ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 7)) (r + 1) →
-    ∃ G ⊆ F, ∃ a : EuclideanSpace ℝ (Fin 7),
-      (∀ x ∈ G, ∀ i, x i ∈ Set.Icc (a i) (a i + L)) ∧
-      (F.card : ℝ) * L ^ 7 ≤
-        ((volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 7)) 1)).toReal + η) *
-          r ^ 7 * (G.card : ℝ) := by
+theorem OMA.solution : OMA.R_oeis_a222071_R1.H2 := by
+  intro L η hL hη
   let V := (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 7)) 1)).toReal
   have ht : Tendsto (fun r : ℝ => 1+(2+7*L)/r) atTop (𝓝 (1+0)) :=
     tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
@@ -109,7 +101,3 @@ theorem average (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
     field_simp
     ring
   exact he.le.trans (mul_le_mul_of_nonneg_right hbound.le (by positivity))
-
-end PackingAverage
-
-theorem OMA.solution : OMA.R_oeis_a222071_R1.H2 := PackingAverage.average

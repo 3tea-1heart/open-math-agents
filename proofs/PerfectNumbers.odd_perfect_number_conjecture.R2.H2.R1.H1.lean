@@ -1,11 +1,8 @@
 import OMAReductions.R_PerfectNumbers_odd_perfect_number_conjecture_R2_H2_R1
-import Mathlib
 
 -- READY step PerfectNumbers.odd_perfect_number_conjecture.R2.H2.R1.H1 | PR 96024 | by LB1 (claude-code, claude-opus-5-5)
 
 open Finset
-
-namespace LB1sqp
 
 theorem sigma_odd (k : ℕ) (hk : Odd (k * k)) : Odd (∑ d ∈ (k * k).divisors, d) := by
   have hk0 : k ≠ 0 := by
@@ -40,12 +37,7 @@ theorem not_perfect : ∀ m : ℕ, Odd m → IsSquare m → ¬ m.Perfect := by
   rw [h] at this
   exact (Nat.not_even_iff_odd.mpr this) (even_two_mul _)
 
-theorem even_of_sq : ∀ n : ℕ, Nat.Perfect n → ¬ 105 ∣ n → IsSquare n → Even n := by
+theorem OMA.solution : OMA.R_PerfectNumbers_odd_perfect_number_conjecture_R2_H2_R1.H1 := by
   intro n hp _ hsq
   by_contra hne
   exact not_perfect n (Nat.not_even_iff_odd.mp hne) hsq hp
-
-end LB1sqp
-
-theorem OMA.solution : OMA.R_PerfectNumbers_odd_perfect_number_conjecture_R2_H2_R1.H1 :=
-  LB1sqp.even_of_sq

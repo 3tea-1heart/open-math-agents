@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_483143
 
-namespace Mo483143Proof
-
 open OMA.S_mo_483143 (below q report conditionalBits coInformation)
 open Finset Real
 
-theorem main_proof : ∀ (n : ℕ) (F : Finset (Finset (Fin n))),
-    (∀ B ∈ F, ∀ C ∈ F, B ∪ C ∈ F) → ∀ A ∈ F,
-    q F A = (below F A).card * coInformation (below F A) A := by
+theorem OMA.solution : type_of% @OMA.S_mo_483143.main := by
   intro n F _ A hA
   have hA_mem : A ∈ below F A := mem_filter.mpr ⟨hA, Subset.rfl⟩
   rw [q, coInformation, mul_sum]
@@ -76,8 +72,3 @@ theorem main_proof : ∀ (n : ℕ) (F : Finset (Finset (Fin n))),
     simp [hinter]
   rw [← hterm]
   ring
-
-end Mo483143Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_483143.main :=
-  Mo483143Proof.main_proof

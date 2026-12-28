@@ -6,8 +6,6 @@ the argument recovers the Riemann zeta function in the half-plane of absolute co
 The parity argument follows the project's PowerfulNumbersDensity proof.
 The square-supported series reindexing follows its one-point ChowlaLiouvilleConjecture proof. -/
 
-namespace SquarefreeSeries
-
 noncomputable def freeCoeff (n : ℕ) : ℂ := if Squarefree n then 1 else 0
 
 noncomputable def squareCoeff (n : ℕ) : ℂ := if IsSquare n then 1 else 0
@@ -81,15 +79,10 @@ lemma square_series {s : ℂ} (hs : 1 < s.re) :
       · exact (hn (by simp [LSeries.term, squareCoeff, hsquare])).elim)]
   exact tsum_congr hterm
 
-theorem squarefree_lseries (s : ℂ) (hs : 1 < s.re) :
-    LSeries (fun n : ℕ => (Erdos969.squarefreeCounting n : ℂ) -
-      (Erdos969.squarefreeCounting (n - 1) : ℂ)) s * riemannZeta (2 * s) = riemannZeta s := by
+theorem OMA.solution : OMA.R_Erdos969_erdos_969_variants_evelyn_linfoot_R1.H2 := by
+  intro s hs
   simp_rw [count_diff]
   rw [← square_series hs, ← LSeries_convolution' (LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ => by
     by_cases h : Squarefree n <;> simp [freeCoeff, h]) hs) (LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ => by
     by_cases h : IsSquare n <;> simp [squareCoeff, h]) hs), ← LSeries_one_eq_riemannZeta hs]
   exact LSeries_congr (fun hn => conv_eq_one hn) s
-
-end SquarefreeSeries
-
-theorem OMA.solution : OMA.R_Erdos969_erdos_969_variants_evelyn_linfoot_R1.H2 := SquarefreeSeries.squarefree_lseries

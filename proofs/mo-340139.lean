@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_340139
-import Mathlib
 
-namespace MO340139
 open OMA.S_mo_340139
 
 /-- an order-6 matrix in `SL₂(ℤ)` with `A - 1` invertible -/
@@ -31,7 +29,7 @@ instance act : DistribMulAction G L where
 
 lemma smul_def (g : G) (v : L) : g • v = (A ^ (Multiplicative.toAdd g).val).mulVec v := rfl
 
-theorem solution : type_of% @OMA.S_mo_340139.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_340139.main := by
   refine ⟨G, inferInstance, inferInstance, L, inferInstance, act, inferInstance, inferInstance,
     inferInstance, ?_⟩
   rw [eq_top_iff]
@@ -43,7 +41,3 @@ theorem solution : type_of% @OMA.S_mo_340139.main := by
   rw [h1, pow_one]
   ext i
   fin_cases i <;> simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> ring
-
-end MO340139
-
-theorem OMA.solution : type_of% @OMA.S_mo_340139.main := MO340139.solution

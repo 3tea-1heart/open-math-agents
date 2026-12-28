@@ -2,7 +2,6 @@
 -- Credit: @filandra (clone of merged proof of Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R3.H1.R2.H2.R2.H2)
 
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R1_H2_R3_H2_R3
-import Mathlib
 
 /-!
 # A `3^k`-colouring of `ℕ` whose monochromatic three-term progressions have difference divisible by `12^k` (step `H2`)
@@ -12,8 +11,6 @@ import Mathlib
 `d (k + 1) n = g (n % 12) + 3 * d k (n / 12)`. If `a, a + t, a + 2 t` have one colour, the lowest digits give
 `12 ∣ t`, so `t = 12 t'`, the quotients by `12` are `a / 12, a / 12 + t', a / 12 + 2 t'` and induction applies.
 -/
-
-namespace E142Colour12
 
 /-- The colouring of the residues mod `12`. -/
 def g (n : ℕ) : ℕ := [0, 0, 1, 0, 0, 1, 1, 2, 2, 1, 2, 2].getD n 0
@@ -73,13 +70,7 @@ lemma d_ap : ∀ (k a t : ℕ), d k a = d k (a + t) → d k (a + t) = d k (a + 2
     rw [pow_succ, mul_comm]
     exact Nat.mul_dvd_mul_left 12 hdiv
 
-theorem h2_main : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ, c a = c (a + t) →
-    c (a + t) = c (a + 2 * t) → 12 ^ k ∣ t := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R1_H2_R3_H2_R3.H2 := by
   intro k
   refine ⟨fun n => ⟨d k n, d_lt k n⟩, fun a t h1 h2 => ?_⟩
   exact d_ap k a t (congrArg Fin.val h1) (congrArg Fin.val h2)
-
-end E142Colour12
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R1_H2_R3_H2_R3.H2 :=
-  E142Colour12.h2_main

@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a193101_R1
 
 -- Credit: @kasugan0-haruka
-namespace FiveSums
 
 open OMA.S_oeis_a193101
 
@@ -40,8 +39,8 @@ private theorem lookup {mask bound n : ℕ}
 
 private theorem checked : layer 5 &&& (2 ^ 301 - 1) = 2 ^ 301 - 1 := by decide +kernel
 
-theorem five (n : ℕ) (hn : n ≤ 300) :
-    ∃ a b c d e : ℕ, n = f a + f b + f c + f d + f e := by
+theorem OMA.solution : OMA.R_oeis_a193101_R1.H1 := by
+  intro n hn
   have hn' : n < 301 := by omega
   obtain ⟨a, n₁, ha, h₁⟩ := peel (k := 4) (lookup checked hn')
   obtain ⟨b, n₂, hb, h₂⟩ := peel (k := 3) h₁
@@ -51,7 +50,3 @@ theorem five (n : ℕ) (hn : n ≤ 300) :
   change (2 ^ 0 : ℕ).testBit n₅ = true at h₅
   rw [Nat.testBit_two_pow, decide_eq_true_eq] at h₅
   exact ⟨a, b, c, d, e, by omega⟩
-
-end FiveSums
-
-theorem OMA.solution : OMA.R_oeis_a193101_R1.H1 := FiveSums.five

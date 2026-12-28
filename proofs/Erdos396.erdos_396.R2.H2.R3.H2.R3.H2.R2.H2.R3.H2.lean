@@ -16,9 +16,9 @@ lemma one_le_padicValNat_centralBinom_of_carry (n p j : ℕ) (hp : p.Prime) (hj 
     rw [show 2 * n - n = n by omega]; omega
   rw [hv]; exact Finset.card_pos.2 ⟨j, hmem⟩
 
-/-- A carry in `n + n` makes the base-`p` digit sum of `2n` smaller than twice that of `n`. -/
-lemma digit_sum_lt_of_carry : ∀ p n : ℕ, p.Prime → (∃ j : ℕ, 1 ≤ j ∧ p ^ j ≤ 2 * (n % p ^ j)) →
-    (Nat.digits p (2 * n)).sum < 2 * (Nat.digits p n).sum := by
+/- A carry in `n + n` makes the base-`p` digit sum of `2n` smaller than twice that of `n`. -/
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R3.H2 := by
   intro p n hp hc
   obtain ⟨j, hj, h⟩ := hc
   have := Fact.mk hp
@@ -29,5 +29,3 @@ lemma digit_sum_lt_of_carry : ∀ p n : ℕ, p.Prime → (∃ j : ℕ, 1 ≤ j �
   have h2 : 1 ≤ (p - 1) * padicValNat p n.centralBinom := Nat.one_le_iff_ne_zero.2
     (Nat.mul_ne_zero (by omega) (by omega))
   omega
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R3.H2 := digit_sum_lt_of_carry

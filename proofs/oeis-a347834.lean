@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a347834
-import Mathlib
 
-namespace OMA.P347834
 open OMA.S_oeis_a347834
 
 lemma pow4 (n : ℕ) : 3 * ((4 ^ n - 1) / 3) + 1 = 4 ^ n := by
@@ -56,7 +54,7 @@ lemma exist (N : ℕ) : N % 2 = 1 → ∃ k n, 1 ≤ k ∧ A k n = N := by
       exact ⟨k, n + 1, hk, by rw [Asucc, hA]; omega⟩
     · exact ⟨(N + 1) / 2 - (N + 1) / 2 / 4, 0, by omega, by rw [A0]; omega⟩
 
-theorem sol : type_of% @OMA.S_oeis_a347834.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a347834.main := by
   intro N hN
   obtain ⟨k, n, hk, hA⟩ := exist N (Nat.odd_iff.1 hN)
   refine ⟨(k, n), ⟨hk, hA⟩, ?_⟩
@@ -64,7 +62,3 @@ theorem sol : type_of% @OMA.S_oeis_a347834.main := by
   obtain ⟨h1, h2⟩ := uniq n' k' k n hk' hk (hA'.trans hA.symm)
 
   rw [h1, h2]
-
-end OMA.P347834
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a347834.main := OMA.P347834.sol

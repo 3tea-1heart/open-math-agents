@@ -9,8 +9,6 @@ such that `K * a ≤ mf a`; the hypothesis says `s K` exists for every `K`. Take
 then either `j ≥ K`, or `s j = s K`; in both cases `mf a / a ≥ K`, which gives the limit.
 -/
 
-namespace OMA.E51R1H1
-
 open Filter
 open scoped Nat Classical
 
@@ -54,12 +52,8 @@ theorem s_gt (h : ∀ K : ℕ, ∃ a, Good K a) (N : ℕ) :
   have : K ≤ K * s h K := Nat.le_mul_of_pos_right K h0
   omega
 
-theorem bridge
-    (h : ∀ K : ℕ, ∃ a m : ℕ, 0 < a ∧ φ m = a ∧ K * a ≤ m ∧ ∀ k : ℕ, φ k = a → m ≤ k) :
-    ∃ A : Set ℕ, ∃ n : A → ℕ,
-      A.Infinite ∧
-      (∀ a : A, IsLeast (φ ⁻¹' {(a : ℕ)}) (n a)) ∧
-      Tendsto (fun a : A => (n a : ℝ) / (a : ℝ)) atTop atTop := by
+theorem OMA.solution : OMA.R_Erdos51_erdos_51_R1.H1 := by
+  intro h
   have hg := good_exists h
   refine ⟨Set.range (s hg), fun a => mf a, ?_, ?_, ?_⟩
   · refine Set.infinite_of_forall_exists_gt (fun N => ?_)
@@ -83,7 +77,3 @@ theorem bridge
     show B ≤ (mf (s hg j) : ℝ) / (s hg j : ℝ)
     rw [le_div_iff₀ h0]
     nlinarith [Nat.le_ceil B]
-
-end OMA.E51R1H1
-
-theorem OMA.solution : OMA.R_Erdos51_erdos_51_R1.H1 := OMA.E51R1H1.bridge

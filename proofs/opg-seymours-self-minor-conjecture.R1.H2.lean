@@ -1,7 +1,4 @@
 import OMAReductions.R_opg_seymours_self_minor_conjecture_R1
-import Mathlib
-
-namespace A9SeyH2
 
 open OMA.S_opg_seymours_self_minor_conjecture
 
@@ -43,9 +40,7 @@ theorem singleton_connected {V : Type} (G : SimpleGraph V) (a : V) :
   subst this
   exact SimpleGraph.Reachable.refl _
 
-theorem solution : ∀ (V : Type) [Countable V] [Infinite V] (G : SimpleGraph V),
-    (∃ F : Finset V, ∀ u v : V, G.Adj u v → u ∈ F ∨ v ∈ F) →
-    ∃ B : V → Set V, IsSelfMinorModel G B ∧ IsProperModel G B := by
+theorem OMA.solution : OMA.R_opg_seymours_self_minor_conjecture_R1.H2 := by
   classical
   intro V _ _ G ⟨F, hF⟩
   obtain ⟨t, ht, htF, htw⟩ := twins V G F hF
@@ -106,7 +101,3 @@ theorem solution : ∀ (V : Type) [Countable V] [Infinite V] (G : SimpleGraph V)
       omega
     · rw [hσo v hvr] at h0
       exact hvr ⟨0, h0⟩
-
-end A9SeyH2
-
-theorem OMA.solution : OMA.R_opg_seymours_self_minor_conjecture_R1.H2 := A9SeyH2.solution

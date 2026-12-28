@@ -1,8 +1,4 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R1_H3_R2_H1_R1_H2_R3
-import Mathlib
-
-namespace OMAA6deTopPrime
-
 
 theorem aux (p n : ℕ) (hp : 0 < p) :
     ∀ j : ℕ, (∀ r < j, 2 * ((n / p ^ r) % p) < p) → 2 * (n % p ^ j) < p ^ j := by
@@ -33,7 +29,6 @@ theorem carry_to_digit : ∀ p n : ℕ, p.Prime → (∃ j : ℕ, 1 ≤ j ∧ p 
     · exact hr r hr1
   have := aux p n hp.pos j hall
   omega
-
 
 theorem digit_to_carry (p m s : ℕ) (hr : p ≤ 2 * (m / p ^ s % p)) : p ^ (s + 1) ≤ 2 * (m % p ^ (s + 1)) := by
   rw [Nat.mod_pow_succ, pow_succ]
@@ -69,9 +64,7 @@ theorem kummer : ∀ p n : ℕ, p.Prime → (p ∣ n.centralBinom ↔ ∃ r : �
     refine ⟨⟨by omega, by omega⟩, ?_⟩
     rw [← two_mul]; exact hc
 
-
-theorem main : ∀ k n i p : ℕ, k + 2 ≤ n → i < k + 2 → p.Prime → k + 2 < p → p ∣ n - i →
-    2 * n < p ^ 2 → p ≤ 2 * i → (n - i).factorization p ≤ n.centralBinom.factorization p := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R2_H1_R1_H2_R3.H1 := by
   intro k n i p hkn hik hp hkp hd h2n hpi
   have hni : n - i ≠ 0 := by omega
   have hle1 : (n - i).factorization p ≤ 1 := by
@@ -86,7 +79,3 @@ theorem main : ∀ k n i p : ℕ, k + 2 ≤ n → i < k + 2 → p.Prime → k + 
   have hdiv : p ∣ n.centralBinom := (kummer p n hp).mpr ⟨0, by simpa [hmod] using hpi⟩
   have hpos := hp.factorization_pos_of_dvd (Nat.centralBinom_ne_zero n) hdiv
   omega
-
-end OMAA6deTopPrime
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R2_H1_R1_H2_R3.H1 := OMAA6deTopPrime.main

@@ -10,8 +10,6 @@ import OMAStatements.S_oeis_a351858
 -- each term with 2k > n has no coefficient of x^n. For 2k <= n the coefficient of x^n is
 -- C(3n,k) C(n-k, n-2k) = C(3n,k) C(n-k,k).
 
-namespace OMA.A351858
-
 open PowerSeries Finset
 
 lemma coeff_one_add_X_pow (d k : ℕ) :
@@ -26,9 +24,8 @@ lemma unit_cancel (m : ℕ) :
   apply PowerSeries.mul_inv_cancel
   simp
 
-theorem formula (n : ℕ) :
-    OMA.S_oeis_a351858.a n
-      = ∑ k ∈ range (n / 2 + 1), ((3 * n).choose k : ℚ) * ((n - k).choose k : ℚ) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a351858.main := by
+  intro n
   unfold OMA.S_oeis_a351858.a
   rw [show ((1 : ℚ⟦X⟧) + X + X ^ 2) = X ^ 2 + (1 + X) by ring, add_pow, sum_mul, map_sum]
   have hterm : ∀ k ∈ range (3 * n + 1),
@@ -59,8 +56,3 @@ theorem formula (n : ℕ) :
   ext k
   simp only [mem_inter, mem_range]
   omega
-
-end OMA.A351858
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a351858.main :=
-  OMA.A351858.formula

@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_206959
-import Mathlib
 
-namespace OMA.W223d
 open OMA.S_mo_206959 Polynomial
 
 theorem grid_inj {n : ℕ} (hn : 0 < n) : Function.Injective (grid (n := n)) := by
@@ -36,9 +34,7 @@ theorem perm_id {n : ℕ} (σ : Equiv.Perm (Fin n)) (h : StrictMono σ) : ∀ i,
     simpa using this
   · exact h.id_le i
 
-theorem aux : ∀ n : ℕ, 0 < n →
-    Function.Injective (fun z : {p // Admissible n p} × Equiv.Perm (Fin n) =>
-      observed z.1.val z.2) := by
+theorem OMA.solution : type_of% @OMA.S_mo_206959.main := by
   intro n hn
   rintro ⟨⟨p, hp⟩, π⟩ ⟨⟨q, hq⟩, τ⟩ h
   simp only at h
@@ -81,7 +77,3 @@ theorem aux : ∀ n : ℕ, 0 < n →
     simpa [coeff_map] using this
   subst hpq
   rfl
-
-end OMA.W223d
-
-theorem OMA.solution : type_of% @OMA.S_mo_206959.main := OMA.W223d.aux

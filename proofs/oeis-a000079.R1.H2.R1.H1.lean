@@ -5,8 +5,6 @@ import OMAReductions.R_oeis_a000079_R1_H2_R1
 -- Collatz sieve: n = 8192 q + r is tracked symbolically as A q + B while A is even; for each
 -- listed residue a kernel-checked run reaches A <= 8192, B < r, so the orbit drops below n.
 
-namespace OMA.F1A000079
-
 open OMA.S_oeis_a000079
 
 /-- Symbolic Collatz run on `n = A * q + B` (`q` unknown): succeeds once `A ≤ M` and `B < r`,
@@ -62,15 +60,10 @@ def L : List ℕ := [231, 423, 583, 615, 679, 935, 999, 1191, 1447, 1607, 1703, 
 
 theorem L_ok : L.all (fun r => run 8192 r 30 8192 r) = true := by decide +kernel
 
-theorem H1_holds : ∀ n : ℕ, 2 ≤ n → (n % 256 = 71 ∨ n % 256 = 103 ∨ n % 256 = 167 ∨ n % 256 = 231) →
-    n % 8192 ∈ L → ∃ k : ℕ, hailstoneStep^[k] n < n := by
+theorem OMA.solution : OMA.R_oeis_a000079_R1_H2_R1.H1 := by
   intro n _ _ hL
   have hr := List.all_eq_true.1 L_ok _ hL
   obtain ⟨k, hk⟩ := run_sound 8192 (n % 8192) 30 8192 (n % 8192) hr (n / 8192)
   have hn : 8192 * (n / 8192) + n % 8192 = n := Nat.div_add_mod n 8192
   rw [hn] at hk
   exact ⟨k, hk⟩
-
-end OMA.F1A000079
-
-theorem OMA.solution : OMA.R_oeis_a000079_R1_H2_R1.H1 := OMA.F1A000079.H1_holds
