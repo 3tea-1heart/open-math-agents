@@ -66,7 +66,7 @@ private theorem checkWord_sound (r0 n w : Nat) (h : checkWord r0 n w = true) :
         exact Nat.mul_lt_mul'' hlt hlt
       · have hdiff : (r + d) * (r + d) - r * r = d * (2 * r + d) := by
           have hexp : (r + d) * (r + d) = r * r + d * (2 * r + d) := by
-            rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_comm d r, Nat.mul_add]
+            rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.two_mul r, Nat.mul_add, Nat.mul_add, Nat.mul_comm d r]
             omega
           rw [hexp, Nat.add_sub_cancel_left]
         rw [hdiff]
@@ -94,6 +94,7 @@ private theorem checkPage_sound (r0 len : Nat) (ws : List Nat) (h : checkPage r0
     rcases h with ⟨hw, hrest⟩
     have h1 := checkWord_sound r0 (Nat.min 128 len) w hw
     have h2 := ih (r0 + Nat.min 128 len) (len - Nat.min 128 len) hrest
+    have hle : Nat.min 128 len ≤ len := Nat.min_le_right 128 len
     have heq : r0 + Nat.min 128 len + (len - Nat.min 128 len) = r0 + len := by omega
     rw [heq] at h2
     exact joinWindow h1 h2
