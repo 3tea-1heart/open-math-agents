@@ -56,6 +56,7 @@ if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use-site-5 "* ]]; then jq 
 if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use "* ]]; then echo all >> "$fx/axcalls"; [[ ! -e "$fx/axallunread" ]] || { echo "gh: test refusal (HTTP 429)" >&2; exit 1; }
   jq -R '{object: {sha: .}}' "$fx/axall" 2> /dev/null | jq -er "\$jqf" || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; exit 0; fi
 if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then [[ ! -e "$fx/axallfail" ]] || exit 1
+  [[ ! -e "$fx/axlate" ]] || : > "$fx/bc.ax-stop.saved"   # (axlate: the run's end writes the stop on main just now)
   ( set -C; echo "\${p##*-f sha=}" | tr -d ' ' > "$fx/axall" ) 2> /dev/null || { echo '{"message":"Reference already exists"}'; exit 1; }; exit 0; fi
 if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use "* ]]; then rm "$fx/axall"; exit; fi
 echo "unexpected gh \$*" >&2; exit 1
@@ -386,6 +387,16 @@ free() { bash "$fx/repo/.github/site-ax-stop.sh" free "$fx/bc.ax-hold" "$fx/bc.a
 # (the claim that met the wrong verdict writes the stop at once; refused: the tag that stops every lane at once too)
 bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"; [[ $? == 1 && -s $fx/axall ]] || fail "3g: the stop refused: the tag for every lane not made before the run's end"
 bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 5 ]] || fail "3g: the tag that stops every lane not seen"
+# (the run's end writes the stop while that tag is being made: the tag does not stay)
+rm -f "$fx/axall"; : > "$fx/axlate"
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"; [[ $? == 0 && ! -e $fx/axall ]] || fail "3g: the stop on main meanwhile: the tag that stops every lane stayed"
+rm -f "$fx/axlate" "$fx/bc.ax-stop.saved"
+# (no tag: known only when main's own ref can be read)
+had=""; [[ ! -e $fx/axmain ]] || { had=1; mv "$fx/axmain" "$fx/axmain.keep"; }
+AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 2 ]] || fail "3g: a 404 for want of access read as no tag"
+printf '%040d\n' 8 > "$fx/axmain"; bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 0 ]] || fail "3g: no tag, and that not said"
+rm -f "$fx/axmain"; [[ -z $had ]] || mv "$fx/axmain.keep" "$fx/axmain"
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"
 free; [[ $? == 1 && -s $fx/axhold && -s $fx/axall ]] || fail "3g: the hold was taken away with the stop not on main"
 rm -f "$fx/axputfail"; free && [[ ! -e $fx/axhold && ! -e $fx/axall ]] && grep -q killed "$fx/axstop" || fail "3g: the last step did not write the stop, or left the hold or the tag for every lane"
 free || fail "3g: the last step after a clean end"; rm -f "$fx/axstop" "$fx"/bc.ax-*

@@ -125,8 +125,23 @@ case ${1:-} in
       (( t == 3 )) || nap "$t"
     done
     exit 2 ;;
-  write) write "$2" || { [[ -z ${3:-} ]] || everyone "$3"; exit 1; } ;;
-  every) for t in 1 2; do holder "$all"; case $? in 0) exit 5 ;; 1) exit 0 ;; esac; (( t == 2 )) || nap "$t"; done; exit 2 ;;
+  write)
+    write "$2" && exit 0; [[ -n ${3:-} ]] || exit 1
+    # (this runs beside the lane: the run's end may write the stop meanwhile and look for the tag before it is made. So
+    # <text>.saved is looked at before the tag is made and again after: the stop on main, no tag of this run stays)
+    [[ ! -e $2.saved ]] || exit 0
+    s=$(cat "$3" "$3.asked" 2>/dev/null | grep -E '^[0-9a-f]{40}$'); everyone "$3"
+    [[ -e $2.saved ]] || exit 1
+    if [[ -n $s ]] && holder "$all" && grep -qxF "$h" <<< "$s"; then api -X DELETE "$r/git/refs/tags/$all" > /dev/null; fi
+    exit 0 ;;
+  every)
+    # (a 404 for want of access is never read as "no tag": main's own ref must be readable with it)
+    for t in 1 2; do
+      holder "$all"
+      case $? in 0) exit 5 ;; 1) [[ ! $(api "$r/git/ref/heads/main" --jq .object.sha) =~ ^[0-9a-f]{40}$ ]] || exit 0 ;; esac
+      (( t == 2 )) || nap "$t"
+    done
+    exit 2 ;;
   free)
     lane "${4:-}"
     if [[ -e $3 ]] && ! write "$3"; then if everyone "$2"; then exit 1; fi; exit 4; fi

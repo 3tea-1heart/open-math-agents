@@ -1998,7 +1998,7 @@ ax_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or the tag was 
   return 0
 }
 # ax_tag_ok: right before a push that lands an accept of that server: 0 when the tag that stops every lane is known not to
-# be there (one REST read, two tries). Else 1: those accepts keep their place, the rest of the landing is planned again.
+# be there (two REST reads: the tag, and main's ref, so that no access is not read as no tag; two tries). Else 1: those accepts keep their place, the rest of the landing is planned again.
 # Not known counts as there, for the files of this push only
 ax_tag_ok() {
   local i c=0 any=0 w="the new checking server is stopped (the tag oma-site-ax/in-use)"
