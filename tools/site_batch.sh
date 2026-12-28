@@ -1736,6 +1736,44 @@ ovl_gitwarn() {
   [[ $OVL_GE != /dev/null && -s $OVL_GE ]] || return 0
   grep -E '\.lock|commit-graph' "$OVL_GE" | head -5 | while IFS= read -r l; do log "git (the lane's watch): $l"; done; : > "$OVL_GE"
 }
+# SITE_LAND_FIRST=1 (28 Dec; unset or anything else: off, as before): in land mode, the checking server's accepts not
+# landed yet when its wait ends land in one more wave BEFORE the files checked here (a check alone owed, a sampled
+# re-check, the server's own "checked here"), instead of after them. 28 Dec site-5 claim 4: the last server verdicts at
+# 04:19, then one file owed a check alone ran out of memory after 898 s on the runner, and 4 accepted files landed at
+# 05:07. A file checked here and its dependents wait for that check as before (r_settle, defer_dependents, plan()); the
+# wave is cut where the time kept for those checks begins (the run's deadline less SITE_CHECK_MAX and 60 s, as the
+# server's wait is: remote_checks resv), and what it did not land lands after them, as before. The waves during the
+# server's wait already land accepts before any check here: this is one more of them.
+LAND_FIRST=0; [[ ${SITE_LAND_FIRST:-0} == 1 ]] && LAND_FIRST=1
+LF_N=0; LF_AT=0
+land_first() {
+  local k todo=0 before=0 after=0 lu=0
+  (( LAND_FIRST )) && [[ ${r_acc:-} == land ]] || return 0
+  (( ! NOLOCAL && ! ${r_early:-0} )) || return 0   # (nothing is checked here then: run_phases gives those files back)
+  (( deadline > 0 )) || return 0   # (no deadline: no cut for the wave; the accepts land after the checks, as before)
+  for (( k = 0; k < N; k++ )); do [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] && todo=$(( todo + 1 )); done
+  (( todo > 0 && $(r_unlanded) > 0 )) || return 0
+  lu=$(( deadline - check_max - 60 ))
+  if (( lu <= $(date +%s) + 30 )); then log "land first: no time before the checks here (the run's deadline less SITE_CHECK_MAX): the accepted files land after them"; return 0; fi
+  for (( k = 0; k < N; k++ )); do [[ -n ${LANDED_AT[$k]:-} ]] && before=$(( before + 1 )); done
+  log "land first: $(r_unlanded) accepted files land before the $todo files checked here (SITE_LAND_FIRST)"
+  land_until=$lu; r_wave; land_until=0
+  for (( k = 0; k < N; k++ )); do [[ -n ${LANDED_AT[$k]:-} ]] && after=$(( after + 1 )); done
+  LF_N=$(( after - before )); (( LF_N > 0 )) && LF_AT=$(date +%s)
+  log "land first: $LF_N files landed before the checks here, $(r_unlanded) accepted left for after them"
+  # The wave stopped the claim's landing (a lapse, a closed claim, an outage, the publisher): no checks here then; the
+  # files that were to be checked here go back keeping their place (never "not landed this time", which spends an
+  # attempt), as r_settle gives back what the landing's stop left unsent, and their dependents with them
+  if (( lapsed )) || [[ -n $stop ]]; then
+    for (( k = 0; k < N; k++ )); do
+      [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] || continue
+      keep_place "$k" "the claim's landing stopped before it was checked: tried again"; own_local "$k" && NEEDLOC[$k]=1
+    done
+    defer_dependents
+  fi
+}
+# (the measure asked for: how long before the checks here ended those files landed)
+land_first_said() { (( LF_AT > 0 )) || return 0; log "land first: $LF_N files landed $(( ($(date +%s) - LF_AT) / 60 )) min before the checks here ended"; }
 LAND_FINAL=0; WAVE_SKIPPED=0   # (WAVE_SKIPPED: the last wave landed nothing for that, tools/site_batch_remote.sh)
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
@@ -4538,8 +4576,10 @@ if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; 
 if [[ $SPLIT == land ]]; then split_out "work=${SPLIT_WORK:-none}"; split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
+# (SITE_LAND_FIRST=1: the checking server's accepts land before the checks here, land_first)
+if (( REMOTE )) && (( ! lapsed )) && [[ -z $stop ]]; then land_first; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
-if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
+if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; land_first_said; fi
 check_only_total
 if [[ ${SITE_AX_LAND:-0} == 1 && -n ${SITE_AX_STOP_FILE:-} ]]; then   # (SITE_AX_LAND: claims in a row with a refused checkout, above)
   if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :
