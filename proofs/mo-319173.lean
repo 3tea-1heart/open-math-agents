@@ -1,5 +1,11 @@
 import OMAStatements.S_mo_319173
 
+-- Disproof with K_3 and k = 1: the three blocks are 0, the star at vertex 0 and the edge {1, 2},
+-- with top eigenpairs (0, (1,0,0)), (sqrt 2, (sqrt 2/2, 1/2, 1/2)) and (1, (0, sqrt 2/2, sqrt 2/2)).
+-- Their combination is (1, sqrt 2, sqrt 2), which is not parallel to e = (1,1,1)/sqrt 3.
+-- Credit: @t1c1
+-- Author: Thomas Ciszek
+
 open OMA.S_mo_319173 Matrix
 
 namespace OMA.P_mo_319173
