@@ -166,13 +166,15 @@ steps() {
 }
 
 # the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
-# biggest stay as they are: folding every pack but one outgrew its 900 s, and 8 runs of 27 Dec gave nothing out ("21 packs").
-# From 27 Dec 18:51Z no run gave one out: folding 13 of 21 outgrew the 900 s too, and 21 was over the limit of 20. Hence 14
-# kept, and a clone whose fold failed is still given out up to 26 packs: a lane adds its own and refuses over 30
+# biggest stay, and are named to Git with a "^": it leaves their objects out of the new pack, and reads no tree of their
+# commits. Without that --stdin-packs reads every tree of main's whole history, however few packs it folds: over 900 s at
+# 214,000 commits, so no run gave a clone out from 27 Dec 18:51Z. A clone whose fold failed is still given out up to 26
+# packs: a lane adds its own and refuses over 30. One small pack alone is not folded: there would be as many packs after it
 fold() {
-  local small n f
-  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed "1,${FOLD_KEEP:-14}d" | cut -d' ' -f2)
-  n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
+  local small n f all
+  all=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | cut -d' ' -f2)
+  small=$(sed "1,${FOLD_KEEP:-14}d" <<< "$all"); (( $(grep -c . <<< "$small") > 1 )) || { say "nothing to fold"; return 0; }
+  n=$({ echo "$small"; sed "${FOLD_KEEP:-14}q" <<< "$all" | sed 's/^/^/'; } | GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
   : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
   while read -r f; do
     f=${f%.pack}; [[ $f =~ ^pack-[0-9a-f]{40}$ && $f != "pack-$n" ]] || continue
