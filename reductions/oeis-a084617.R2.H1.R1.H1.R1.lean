@@ -5,66 +5,21 @@ import Mathlib
 -- The discretized square-packing target is due to the authors of #384380.
 namespace OMA.R_oeis_a084617_R2_H1_R1_H1_R1
 
-abbrev GridPoint := Fin 161 × Fin 160
-
-def column (p : GridPoint) : ℕ := p.1.val / 33
-def row (p : GridPoint) : ℕ := p.2.val / 32
-
-def width (a b : ℕ) : ℕ := a - b + (b - a) + 1
-
-def Crowded (s : Finset GridPoint) : Prop :=
-  ∀ p ∈ s, ∀ q ∈ s, p ≠ q →
-    1600 < (width p.1.val q.1.val)^2 + (width p.2.val q.2.val)^2
-
--- Only a pair spanning opposite parts of a box can coexist in it.
-def Diagonal (s : Finset GridPoint) : Prop :=
-  ∀ p ∈ s, ∀ q ∈ s, p ≠ q → column p = column q → row p = row q →
-    25 ≤ width p.1.val q.1.val ∧ 23 ≤ width p.2.val q.2.val
-
-def HitsAll (s : Finset GridPoint) : Prop :=
-  ∀ a b : Fin 5, ∃ p ∈ s, column p = a.val ∧ row p = b.val
-
-def Wide (s : Finset GridPoint) : Prop :=
-  (∃ p ∈ s, 120 ≤ p.1.val) ∧
-  (∀ t : ℕ, ¬ ∀ p ∈ s, t ≤ p.2.val ∧ p.2.val < t + 110)
-
-def Candidate (s : Finset GridPoint) : Prop :=
-  s.card = 26 ∧ (∃ p ∈ s, p.1.val = 0) ∧ Wide s ∧ Diagonal s
-
-/-- A full set of twenty-five occupied boxes, with twenty-six positions. -/
-def H1 : Prop := ∀ s : Finset GridPoint, Candidate s → HitsAll s → ¬ Crowded s
-
-/-- A vacant box forces the twenty-six positions into at most twenty-four boxes. -/
-def H2 : Prop := ∀ s : Finset GridPoint, Candidate s → ¬ HitsAll s → ¬ Crowded s
-
-private theorem box_bound {a b w : ℕ} (hw : 0 < w) (h : a / w = b / w) :
-    width a b ≤ w := by
-  have ha := Nat.mod_add_div a w
-  have hb := Nat.mod_add_div b w
-  have ha' := Nat.mod_lt a hw
-  have hb' := Nat.mod_lt b hw
-  rw [h] at ha
-  unfold width
-  omega
-
-private theorem mustDiagonal {s : Finset GridPoint} (hs : Crowded s) : Diagonal s := by
-  intro p hp q hq hne hcol hrow
-  have hx : width p.1.val q.1.val ≤ 33 := box_bound (by decide) hcol
-  have hy : width p.2.val q.2.val ≤ 32 := box_bound (by decide) hrow
-  have h := hs p hp q hq hne
+private theorem diagonal_bounds (a b c d : ℕ)
+    (hx : a / 33 = b / 33) (hy : c / 32 = d / 32)
+    (hs : 1600 < (a - b + (b - a) + 1)^2 + (c - d + (d - c) + 1)^2) :
+    25 ≤ a - b + (b - a) + 1 ∧ 23 ≤ c - d + (d - c) + 1 := by
+  have ax : a - b + (b - a) + 1 ≤ 33 := by omega
+  have ay : c - d + (d - c) + 1 ≤ 32 := by omega
   constructor
   · by_contra! ht
-    have hu := Nat.pow_le_pow_left (show width p.1.val q.1.val ≤ 24 by omega) 2
-    have hv := Nat.pow_le_pow_left hy 2
+    have hu := Nat.pow_le_pow_left (show a - b + (b - a) + 1 ≤ 24 by omega) 2
+    have hv := Nat.pow_le_pow_left ay 2
     omega
   · by_contra! ht
-    have hu := Nat.pow_le_pow_left hx 2
-    have hv := Nat.pow_le_pow_left (show width p.2.val q.2.val ≤ 22 by omega) 2
+    have hu := Nat.pow_le_pow_left ax 2
+    have hv := Nat.pow_le_pow_left (show c - d + (d - c) + 1 ≤ 22 by omega) 2
     omega
-
-private theorem width_comm (a b : ℕ) : width a b = width b a := by
-  unfold width
-  omega
 
 private theorem thinCollision (f : Fin 26 → Fin 5 × Fin 5) :
     ∃ i j : Fin 26, i < j ∧ f i = f j := by
@@ -120,13 +75,60 @@ private theorem thinNarrowY (x : Fin 26 → Fin 161) (y : Fin 26 → Fin 160)
     _ ≤ 33^2 + 22^2 := Nat.add_le_add (Nat.pow_le_pow_left hd₁ 2) (Nat.pow_le_pow_left hd₂ 2)
     _ ≤ 40^2 := by decide
 
+def H1 : Prop :=
+  let width (a b : ℕ) := a - b + (b-a) + 1
+  let crowded (s : Finset (Fin 161 × Fin 160)) := ∀ p ∈ s, ∀ q ∈ s, p ≠ q →
+    1600 < (width p.1.val q.1.val)^2 + (width p.2.val q.2.val)^2
+  let wide (s : Finset (Fin 161 × Fin 160)) :=
+    (∃ p ∈ s, 120 ≤ p.1.val) ∧ (∀ t : ℕ, ¬ ∀ p ∈ s, t ≤ p.2.val ∧ p.2.val < t + 110)
+  let diagonal (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ p ∈ s, ∀ q ∈ s, p ≠ q → p.1.val / 33 = q.1.val / 33 → p.2.val / 32 = q.2.val / 32 →
+      25 ≤ width p.1.val q.1.val ∧ 23 ≤ width p.2.val q.2.val
+  let hitsAll (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ a b : Fin 5, ∃ p ∈ s, p.1.val / 33 = a.val ∧ p.2.val / 32 = b.val
+  let candidate (s : Finset (Fin 161 × Fin 160)) :=
+    s.card = 26 ∧ (∃ p ∈ s, p.1.val = 0) ∧ wide s ∧ diagonal s
+  ∀ s, candidate s → hitsAll s → ¬ crowded s
+
+def H2 : Prop :=
+  let width (a b : ℕ) := a - b + (b-a) + 1
+  let crowded (s : Finset (Fin 161 × Fin 160)) := ∀ p ∈ s, ∀ q ∈ s, p ≠ q →
+    1600 < (width p.1.val q.1.val)^2 + (width p.2.val q.2.val)^2
+  let wide (s : Finset (Fin 161 × Fin 160)) :=
+    (∃ p ∈ s, 120 ≤ p.1.val) ∧ (∀ t : ℕ, ¬ ∀ p ∈ s, t ≤ p.2.val ∧ p.2.val < t + 110)
+  let diagonal (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ p ∈ s, ∀ q ∈ s, p ≠ q → p.1.val / 33 = q.1.val / 33 → p.2.val / 32 = q.2.val / 32 →
+      25 ≤ width p.1.val q.1.val ∧ 23 ≤ width p.2.val q.2.val
+  let hitsAll (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ a b : Fin 5, ∃ p ∈ s, p.1.val / 33 = a.val ∧ p.2.val / 32 = b.val
+  let candidate (s : Finset (Fin 161 × Fin 160)) :=
+    s.card = 26 ∧ (∃ p ∈ s, p.1.val = 0) ∧ wide s ∧ diagonal s
+  ∀ s, candidate s → ¬ hitsAll s → ¬ crowded s
+
 theorem main : H1 → H2 → OMA.R_oeis_a084617_R2_H1_R1.H1 := by
   classical
   intro full vacant
+  let width (a b : ℕ) := a - b + (b-a) + 1
+  let crowded (s : Finset (Fin 161 × Fin 160)) := ∀ p ∈ s, ∀ q ∈ s, p ≠ q →
+    1600 < (width p.1.val q.1.val)^2 + (width p.2.val q.2.val)^2
+  let wide (s : Finset (Fin 161 × Fin 160)) :=
+    (∃ p ∈ s, 120 ≤ p.1.val) ∧ (∀ t : ℕ, ¬ ∀ p ∈ s, t ≤ p.2.val ∧ p.2.val < t + 110)
+  let diagonal (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ p ∈ s, ∀ q ∈ s, p ≠ q → p.1.val / 33 = q.1.val / 33 → p.2.val / 32 = q.2.val / 32 →
+      25 ≤ width p.1.val q.1.val ∧ 23 ≤ width p.2.val q.2.val
+  let hitsAll (s : Finset (Fin 161 × Fin 160)) :=
+    ∀ a b : Fin 5, ∃ p ∈ s, p.1.val / 33 = a.val ∧ p.2.val / 32 = b.val
+  let candidate (s : Finset (Fin 161 × Fin 160)) :=
+    s.card = 26 ∧ (∃ p ∈ s, p.1.val = 0) ∧ wide s ∧ diagonal s
+  change ∀ s, candidate s → hitsAll s → ¬ crowded s at full
+  change ∀ s, candidate s → ¬ hitsAll s → ¬ crowded s at vacant
+  have width_comm (a b : ℕ) : width a b = width b a := by
+    dsimp [width]
+    omega
   refine ⟨40, by decide, ?_⟩
   intro x hx _ y
   by_contra bad
-  let f : Fin 26 → GridPoint := fun i => (x i,y i)
+  let f : Fin 26 → Fin 161 × Fin 160 := fun i => (x i,y i)
   let s := Finset.univ.image f
   have away (i j : Fin 26) (hij : i < j) :
       1600 < (width (x i).val (x j).val)^2 + (width (y i).val (y j).val)^2 := by
@@ -152,25 +154,27 @@ theorem main : H1 → H2 → OMA.R_oeis_a084617_R2_H1_R1.H1 := by
     have h := apart i j ne
     simp [ax, ay, width] at h
   have mem (i : Fin 26) : f i ∈ s := Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
-  have crowded : Crowded s := by
+  have crowded_s : crowded s := by
     intro p hp q hq pq
     obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hp
     obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hq
     exact apart i j (fun h => pq (congrArg f h))
-  have wide : Wide s := by
+  have wide_s : wide s := by
     constructor
     · by_contra! short
       exact bad (thinNarrowX x y (fun i => short (f i) (mem i)))
     · intro t short
       exact bad (thinNarrowY x y t (fun i => short (f i) (mem i)))
-  have cand : Candidate s := by
-    refine ⟨?_, ?_, wide, mustDiagonal crowded⟩
+  have cand : candidate s := by
+    refine ⟨?_, ?_, wide_s, ?_⟩
     · change (Finset.univ.image f).card = 26
       rw [Finset.card_image_of_injective _ inj] <;> simp
     · obtain ⟨i,hi⟩ := hx
       exact ⟨f i, mem i,hi⟩
-  by_cases allHit : HitsAll s
-  · exact full s cand allHit crowded
-  · exact vacant s cand allHit crowded
+    · intro p hp q hq hne hx hy
+      exact diagonal_bounds _ _ _ _ hx hy (crowded_s p hp q hq hne)
+  by_cases allHit : hitsAll s
+  · exact full s cand allHit crowded_s
+  · exact vacant s cand allHit crowded_s
 
 end OMA.R_oeis_a084617_R2_H1_R1_H1_R1
