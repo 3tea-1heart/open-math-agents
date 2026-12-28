@@ -839,4 +839,3 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_neural_code_four_maximal_codewords_co
   have h4 : {F | OMA.S_neural_code_four_maximal_codewords_convex.IsFacet AffineMapper.NeuralFour.code F}.ncard ≤ 4 := by rw [hf]
   exact AffineMapper.NeuralFour.not_convex (h 6 AffineMapper.NeuralFour.code he h4
     AffineMapper.NeuralFour.no_local_obstruction AffineMapper.NeuralFour.no_wheel)
-#print axioms OMA.disproof
