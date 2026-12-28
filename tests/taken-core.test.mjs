@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildTaken, overCap, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
+import { buildTaken, overCap, staleOpen, staleRows, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
@@ -244,3 +244,28 @@ test("SITE_HOLD_LONG: takenView passes the long hold to siteHolds", () => {
   assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set())["erdos-9"], undefined);
   assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set(), false, { cut: new Map() })["erdos-9"]?.why, "site");
 });
+
+test("stale rows (28 Dec, gap 1): kept as spr in storage, so takenRows (the same as before 28 Dec) never reads them as a hold", () => {
+  const raw = [
+    { id: "p-1", spr: 5, since: iso(40 * 3600_000), by: "alice" },
+    { id: "p-1", spr: 3, since: iso(50 * 3600_000), by: "bob" },
+    { id: "p-2", spr: 6, since: iso(40 * 3600_000) },               // no author: dropped (it could never be matched to a lease)
+    { id: "p-3", spr: 7, since: iso(40 * 3600_000), by: "alice", f: "proofs/p-3.lean" },   // never a batch file
+    { id: "p-5", spr: 9, pr: 9, since: iso(40 * 3600_000), by: "alice" },                  // spr with pr: not stale
+    { id: "p-4", pr: 8, since: iso(MIN), by: "carol" },
+  ];
+  assert.deepEqual(staleRows(raw).map((r) => [r.id, r.spr]), [["p-1", 5], ["p-1", 3]]);
+  // what /api/pending stores: the holding rows, then the stale rows as they came; read back by takenRows, only p-4 (and
+  // p-5's pr) hold anything, and buildTaken never sees a stale row
+  const stored = JSON.parse(JSON.stringify([...takenRows(raw), ...staleRows(raw)]));
+  assert.deepEqual(takenRows(stored).map((r) => [r.id, r.pr]), [["p-5", 9], ["p-4", 8]]);
+  assert.deepEqual([...buildTaken(takenRows(stored), NOW, NOW, [], NOW).keys()].sort(), ["p-4", "p-5"]);
+  assert.deepEqual(staleOpen(staleRows(stored)).get("p-1").map((r) => r.spr), [3, 5]);
+  // a row of the unmerged first draft (src "stale" with pr) is never a hold either
+  assert.deepEqual(takenRows([{ id: "p-9", pr: 77, src: "stale", by: "writer", since: iso(40 * 3600_000) }]), []);
+  // nine stale rows of one problem, newest first: sorted before the cut of 8, so the lowest (92) stays and 100 goes
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: "q", spr: 100 - i, since: iso(40 * 3600_000), by: `u${i}` }));
+  assert.deepEqual(staleOpen(staleRows(nine)).get("q").map((r) => r.spr), [92, 93, 94, 95, 96, 97, 98, 99]);
+});
+
+

@@ -31,6 +31,9 @@ import TWINS_FILE from "../data/twins.json" with { type: "json" };
 /** One taken row. src: pr (a single pull request), batch (a file of an open batch), submit (a desk lease released as
  * submitted, not yet on the merger's lists). ok: the check passed on the pull request's current revision. */
 export type TakenRow = { id: string; pr?: number; since: string; by?: string; f?: string; ok?: true; src: "pr" | "batch" | "submit" };
+/** Gap 1 (lib/deskexclusive.ts): an open single pull request past the merger's cut whose check never passed. Kept as
+ * spr, never pr, in what /api/pending stores too, so a reader from before it (takenRows) drops it: it holds nothing. */
+export type StaleRow = { id: string; spr: number; since: string; by: string };
 /** The desk's map value (lib/pendingprs.ts Pending): the first row's pull request and time, and every row. */
 export type Taken = { pr?: number; since: string; by?: string; ok?: true; rows: TakenRow[] };
 
@@ -59,6 +62,8 @@ export function takenRows(raw: unknown[]): TakenRow[] {
   for (const r of raw) {
     const x = r as { id?: unknown; pr?: unknown; since?: unknown; by?: unknown; f?: unknown; ok?: unknown } | null;
     if (!x || typeof x.id !== "string" || !ID_RE.test(x.id) || !Number.isInteger(x.pr) || (x.pr as number) <= 0) continue;
+    // a row stored as src "stale" with pr (an unmerged draft of 28 Dec, never deployed) is never a hold
+    if ((r as { src?: unknown }).src === "stale") continue;
     const f = typeof x.f === "string" ? PATH_RE.exec(x.f) : null;
     if (typeof x.f === "string" && (!f || f[2] !== x.id)) continue;   // a batch row's file must be its problem's
     out.push({
@@ -137,6 +142,31 @@ export function buildTaken(
       ...(first.by ? { by: first.by } : {}), ...(first.ok ? { ok: true as const } : {}), rows: top,
     });
   }
+  return out;
+}
+
+/** The stale rows of the merger's publication (tools/pending_items.py, only with OMA_PENDING_STALE=1), validated: rows
+ * with spr and no pr, an author, no file. Stored as they came (spr), so takenRows, old or new, never reads them. */
+export function staleRows(raw: unknown[]): StaleRow[] {
+  const out: StaleRow[] = [];
+  for (const r of raw) {
+    const x = r as { id?: unknown; pr?: unknown; spr?: unknown; since?: unknown; by?: unknown; f?: unknown } | null;
+    if (!x || x.pr !== undefined || x.f !== undefined || typeof x.id !== "string" || !ID_RE.test(x.id)) continue;
+    if (!Number.isInteger(x.spr) || (x.spr as number) <= 0 || typeof x.by !== "string" || !HANDLE_RE.test(x.by)) continue;
+    out.push({ id: x.id, spr: x.spr as number, since: typeof x.since === "string" ? x.since.slice(0, 25) : "", by: x.by });
+  }
+  return out;
+}
+
+/** Gap 1: problem id -> its stale rows, lowest pull request first (sorted before the ROWS_PER_ID cut). They hold nothing
+ * in the desk's map (buildTaken never sees them). */
+export function staleOpen(rows: readonly StaleRow[] | null): Map<string, StaleRow[]> {
+  const out = new Map<string, StaleRow[]>();
+  for (const r of rows ?? []) {
+    const l = out.get(r.id);
+    if (l) l.push(r); else out.set(r.id, [r]);
+  }
+  for (const [id, l] of out) out.set(id, l.sort((a, b) => a.spr - b.spr).slice(0, ROWS_PER_ID));
   return out;
 }
 
