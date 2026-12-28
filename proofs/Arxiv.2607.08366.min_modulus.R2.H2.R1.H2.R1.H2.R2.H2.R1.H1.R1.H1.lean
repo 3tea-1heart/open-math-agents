@@ -183,10 +183,68 @@ private def checkV2Loop (d : Nat) : List Nat → Bool
         checkV3Loop d v2 p3
     ok && checkV2Loop d vs
 
+private def checkV2Prefix (d : Nat) : Nat → List Nat → Bool
+  | 0, _ => true
+  | _, [] => true
+  | n + 1, v2 :: vs =>
+    let ok :=
+      if v2 == (2 * d) % 65 || (v2 + d) % 65 == 0 || (2 * v2) % 65 == d then true
+      else
+        let f1 := buildBad1S3 d v2
+        let p3 := vs.filter (fun x => !f1.get x)
+        checkV3Loop d v2 p3
+    ok && checkV2Prefix d n vs
+
+private lemma checkV2Loop_of_split (d n : Nat) (L : List Nat)
+    (h1 : checkV2Prefix d n L = true) (h2 : checkV2Loop d (L.drop n) = true) :
+    checkV2Loop d L = true := by
+  induction n generalizing L with
+  | zero => simpa using h2
+  | succ k ih =>
+    cases L with
+    | nil => rfl
+    | cons v2 vs =>
+      simp only [checkV2Prefix, Bool.and_eq_true] at h1
+      simp only [checkV2Loop, Bool.and_eq_true]
+      exact ⟨h1.1, ih vs h1.2 (by simpa using h2)⟩
+
 private def pool1 : List Nat := (List.range 63).map (· + 2)
 private def pool5 : List Nat := [10, 13, 15, 20, 25, 26, 30, 35, 39, 40, 45, 50, 52, 55, 60]
 
-private theorem z65_d1_ok : checkV2Loop 1 pool1 = true := by decide +kernel
+private theorem z65_d1_c0 : checkV2Prefix 1 4 (pool1.drop 0) = true := by decide +kernel
+private theorem z65_d1_c1 : checkV2Prefix 1 4 (pool1.drop 4) = true := by decide +kernel
+private theorem z65_d1_c2 : checkV2Prefix 1 4 (pool1.drop 8) = true := by decide +kernel
+private theorem z65_d1_c3 : checkV2Prefix 1 4 (pool1.drop 12) = true := by decide +kernel
+private theorem z65_d1_c4 : checkV2Prefix 1 4 (pool1.drop 16) = true := by decide +kernel
+private theorem z65_d1_c5 : checkV2Prefix 1 4 (pool1.drop 20) = true := by decide +kernel
+private theorem z65_d1_c6 : checkV2Prefix 1 4 (pool1.drop 24) = true := by decide +kernel
+private theorem z65_d1_c7 : checkV2Prefix 1 4 (pool1.drop 28) = true := by decide +kernel
+private theorem z65_d1_c8 : checkV2Prefix 1 4 (pool1.drop 32) = true := by decide +kernel
+private theorem z65_d1_c9 : checkV2Prefix 1 4 (pool1.drop 36) = true := by decide +kernel
+private theorem z65_d1_c10 : checkV2Prefix 1 4 (pool1.drop 40) = true := by decide +kernel
+private theorem z65_d1_c11 : checkV2Prefix 1 4 (pool1.drop 44) = true := by decide +kernel
+private theorem z65_d1_c12 : checkV2Prefix 1 4 (pool1.drop 48) = true := by decide +kernel
+private theorem z65_d1_c13 : checkV2Prefix 1 4 (pool1.drop 52) = true := by decide +kernel
+private theorem z65_d1_c14 : checkV2Prefix 1 4 (pool1.drop 56) = true := by decide +kernel
+private theorem z65_d1_c15 : checkV2Loop 1 (pool1.drop 60) = true := by decide +kernel
+
+private theorem z65_d1_ok : checkV2Loop 1 pool1 = true := by
+  have h14 := checkV2Loop_of_split 1 4 (pool1.drop 56) z65_d1_c14 (by simpa [List.drop_drop] using z65_d1_c15)
+  have h13 := checkV2Loop_of_split 1 4 (pool1.drop 52) z65_d1_c13 (by simpa [List.drop_drop] using h14)
+  have h12 := checkV2Loop_of_split 1 4 (pool1.drop 48) z65_d1_c12 (by simpa [List.drop_drop] using h13)
+  have h11 := checkV2Loop_of_split 1 4 (pool1.drop 44) z65_d1_c11 (by simpa [List.drop_drop] using h12)
+  have h10 := checkV2Loop_of_split 1 4 (pool1.drop 40) z65_d1_c10 (by simpa [List.drop_drop] using h11)
+  have h9 := checkV2Loop_of_split 1 4 (pool1.drop 36) z65_d1_c9 (by simpa [List.drop_drop] using h10)
+  have h8 := checkV2Loop_of_split 1 4 (pool1.drop 32) z65_d1_c8 (by simpa [List.drop_drop] using h9)
+  have h7 := checkV2Loop_of_split 1 4 (pool1.drop 28) z65_d1_c7 (by simpa [List.drop_drop] using h8)
+  have h6 := checkV2Loop_of_split 1 4 (pool1.drop 24) z65_d1_c6 (by simpa [List.drop_drop] using h7)
+  have h5 := checkV2Loop_of_split 1 4 (pool1.drop 20) z65_d1_c5 (by simpa [List.drop_drop] using h6)
+  have h4 := checkV2Loop_of_split 1 4 (pool1.drop 16) z65_d1_c4 (by simpa [List.drop_drop] using h5)
+  have h3 := checkV2Loop_of_split 1 4 (pool1.drop 12) z65_d1_c3 (by simpa [List.drop_drop] using h4)
+  have h2 := checkV2Loop_of_split 1 4 (pool1.drop 8) z65_d1_c2 (by simpa [List.drop_drop] using h3)
+  have h1 := checkV2Loop_of_split 1 4 (pool1.drop 4) z65_d1_c1 (by simpa [List.drop_drop] using h2)
+  exact checkV2Loop_of_split 1 4 pool1 z65_d1_c0 h1
+
 private theorem z65_d5_ok : checkV2Loop 5 pool5 = true := by decide +kernel
 
 /- Soundness proofs in ZMod 65 -/
