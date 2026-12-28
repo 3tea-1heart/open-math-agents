@@ -1395,6 +1395,11 @@ jobs:
           # which site claims and lanes keep), and no refusal wait past the loop's end plus 20 minutes: these groups are the oldest pull
           # requests, and a group given up is checked again from scratch. A shard starts no new check while it waits
           BATCH_LAND_REFUSED_SECONDS: ${{ vars.BATCH_LAND_REFUSED_SECONDS || '1800' }}
+          # (28 Dec) a group whose landing never read main (every fetch refused) is kept, checked, for up to BATCH_LAND_KEEP more
+          # tries within BATCH_LAND_KEEP_MINUTES and before the loop's end, instead of being checked again from scratch ('0':
+          # off, as before)
+          BATCH_LAND_KEEP: ${{ vars.BATCH_LAND_KEEP || '0' }}
+          BATCH_LAND_KEEP_MINUTES: ${{ vars.BATCH_LAND_KEEP_MINUTES || '120' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_SKIP_DEAD: ${{ vars.BATCH_SKIP_DEAD || '0' }}   # (1: the batches the pass's map found dead are passed over, tools/batch_pr.sh)
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)

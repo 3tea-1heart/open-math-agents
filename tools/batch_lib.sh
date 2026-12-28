@@ -1342,6 +1342,18 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
   (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
   echo "$w"
 }
+land_keep_ok() {  # $1 kept tries so far, $2 epoch of the first refusal (0: none): 0 while BATCH_LAND_KEEP allows one more
+  local most=${BATCH_LAND_KEEP:-0} mins=${BATCH_LAND_KEEP_MINUTES:-120}
+  [[ $most =~ ^[0-9]{1,2}$ ]] && most=$(( 10#$most )) || most=0
+  [[ $mins =~ ^[0-9]{1,4}$ ]] && mins=$(( 10#$mins )) || mins=120
+  (( most > 0 && ${1:-0} < most )) || return 1
+  (( ${2:-0} == 0 || $(date +%s) - $2 < mins * 60 ))
+}
+in_group() {  # $1 a batch, then the group's members: 0 when it is one of them
+  local n=$1 m; shift
+  for m in "$@"; do [[ $m == "$n" ]] && return 0; done
+  return 1
+}
 _land_epoch() { [[ ${1:-} =~ ^[0-9]{1,12}$ ]] && echo $(( 10#$1 )) || echo 0; }   # $1 epoch seconds, else 0 (none)
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
   # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
