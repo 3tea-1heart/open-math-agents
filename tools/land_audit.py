@@ -495,15 +495,18 @@ def plan(args):
             # writer, tools/writer_publish.py, both as the bot; the merge API's squash, tools/verdict_one.sh, has GitHub
             # as its committer: its line is believed for the file, never for the main it names, which a squash message
             # written by someone else could forge (the census's, a trusted batch-check run's, is taken instead). The
-            # census below still covers the landings whose line is missing)
-            if email == BOT_EMAIL or (email == WEBFLOW_EMAIL and len(parents) == 1):
+            # census below still covers the landings whose line is missing. The merger's REST merge, tools/rest_merge.py, has
+            # GitHub as its committer and two parents: its line counts the same way, its second parent is the head)
+            if email in (BOT_EMAIL, WEBFLOW_EMAIL):
                 for line in rest.splitlines():
                     mk = MARK.fullmatch(line.strip())
                     if mk and SUB_RE.fullmatch(mk.group(1)):
                         env = mk.group(2) or ''
                         item = dict(source='batch-remote', commit=sha, path=None, named=mk.group(1), pr=row['pr'],
                                     head=row['head'], landed=when)
-                        if email != BOT_EMAIL:
+                        if email != BOT_EMAIL and row['head']:
+                            enqueue(with_mains(item, mains(row['pr'], [row['head']])))
+                        elif email != BOT_EMAIL:
                             # (the merge API's squash: one parent, no head)
                             enqueue(from_heads(item))
                         else:
