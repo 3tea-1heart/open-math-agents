@@ -16,7 +16,7 @@ private theorem meet (A U V : Finset ℝ²) (hu : U ⊆ A) (hv : V ⊆ A)
 private theorem loss (A : Finset ℝ²) (x z : ℝ²) :
     let S := fun (A : Finset ℝ²) (x : ℝ²) =>
         ((A.erase x).image fun y ↦ dist y x).filter
-          fun r ↦ #((A.erase x).filter fun y ↦ dist y x = r) = 2
+          fun r ↦ #((A.erase x).filter fun y ↦ dist y x = r) = 2;
     #(S A x) ≤ #(S (A.erase z) x) + (if dist z x ∈ S A x then 1 else 0) := by
   intro S
   have hsub : (S A x).erase (dist z x) ⊆ S (A.erase z) x := by
@@ -87,7 +87,7 @@ theorem main : H1 → H2 → OMA.R_Erdos654_erdos_654_variants_general_position_
       intro A ha _
       have h0 := Finset.card_eq_zero.mp ha
       subst A
-      simp [F, sq_nonneg]
+      simp [F]
     | succ m ih =>
       intro A ha gp
       by_cases hk : K ≤ m+1
