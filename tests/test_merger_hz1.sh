@@ -946,7 +946,7 @@ echo on > "$R/base/.github/merger-hz1-state"
 for i in 1 2 3; do printf '900\t%s\n' "$(printf 'c%.0s' $(seq 40))" >> "$R/hz1/tries.tsv"; done   # (not open: dropped)
 ( state_save ) > "$fx/ss" 2>&1 || fail "19: state_save failed: $(cat "$fx/ss")"
 saved_state > "$fx/st19"
-jq -se '(map(select(.k == "r")) | map([.pr, .hz1]) | sort) == [[814,"rejected"],[815,"unverified"]] and (map(select(.k == "s")) | map(.pr)) == [816]
+jq -se '(map(select(.k == "r")) | map([.pr, .hz1]) | sort) == [[814,"rejected"],[815,"unverified"]] and (map(select(.k == "s")) | map(.pr)) == []
   and (map(select(.pr == 900)) | length) == 0 and .[0].k == "c" and .[0].answers.accepted == 3 and all(.[]; .hz1 != "accepted")' "$fx/st19" > /dev/null ||
   fail "19: saved: $(cat "$fx/st19")"
 ! grep -qE 'theorem|trivial|Prove' "$fx/st19" || fail "19: a text in the state"
@@ -970,7 +970,7 @@ merger_hz1_state load "$fx/forged" || fail "19: a forged file stopped the load"
 [[ ! -e $R/hz1/results.jsonl && ! -e $R/hz1/skip.tsv && $(cut -f1 "$R/hz1/tries.tsv" | tr '\n' ' ') == "814 814 " ]] || fail "19: forged rows taken: $(cat "$R"/hz1/*.tsv "$R/hz1/results.jsonl" 2>/dev/null)"
 printf '814\t%s\n' "${HD[814]}" >> "$R/hz1/tries.tsv"; merger_hz1_state save "$fx/out19" && jq -se 'map(select(.k == "t") | .n) == [2]' "$fx/out19" > /dev/null || fail "19: the last try is not left"
 # the bound; saved again only after 4 minutes; the retry tick never writes, it takes the last one; a merger's own state is kept
-for i in $(seq 1 400); do printf '%s\t%s\t%s\tgo\n' "$now" 811 "${HD[811]}"; printf '%s\t%s\tnot one new file\n' "$i" "$(printf 'd%.0s' $(seq 40))"; done | awk -F'\t' -v a="$R/hz1/walk.tsv" -v b="$R/hz1/skip.tsv" '{ print > (NF == 4 ? a : b) }'
+for i in $(seq 1 400); do printf '%s\t%s\t%s\tgo\n' "$now" 811 "${HD[811]}"; printf '%s\t%s\tpath on main\n' "$i" "$(printf 'd%.0s' $(seq 40))"; done | awk -F'\t' -v a="$R/hz1/walk.tsv" -v b="$R/hz1/skip.tsv" '{ print > (NF == 4 ? a : b) }'
 rm -f "$R/hz1/state.jsonl" "$R/hz1/refs.txt"
 MERGER_HZ1_STATE_BYTES=5000 merger_hz1_state save "$fx/out19"; [[ $(stat -c %s "$fx/out19") -le 5000 && $(wc -l < "$fx/out19") -gt 5 ]] || fail "19: the bound: $(stat -c %s "$fx/out19") bytes"
 merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: written again at once"

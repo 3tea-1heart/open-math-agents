@@ -846,8 +846,9 @@ def state_ok(x, now, tries_max):
         return False
     if k == "r" and str(x.get("receipt")).startswith("env_"):
         return False   # (a good proof whose main could not be placed: often a read of GitHub that failed; the next merger sends it again)
-    if k == "s" and x.get("why") == "bytes not sendable":
-        return False   # (too large for an ordinary pass: .github/merger-hz1-large.tsv can list it meanwhile)
+    if k == "s" and x.get("why") in ("bytes not sendable", "not one new file"):
+        return False   # (the first: .github/merger-hz1-large.tsv can list it meanwhile. The second changes with main: once one of
+        #                its two files has landed elsewhere, an old request adds one file only, and must go before a newer one)
     if k == "r":
         return (x.get("hz1") in ("rejected", "unverified") or (x.get("hz1") == "fault" and x.get("receipt") == "repeat_timeout")) \
             and bool(PATH_RE.fullmatch(str(x.get("path"))))
