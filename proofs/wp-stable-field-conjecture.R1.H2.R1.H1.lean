@@ -1,385 +1,351 @@
 import OMAReductions.R_wp_stable_field_conjecture_R1_H2_R1
 
-section WpStableFieldR1H2R1H1
+-- Credit: @ordinarybob
+
+/-!
+# Stability transfers to finite-dimensional field extensions
+
+We prove `OMA.R_wp_stable_field_conjecture_R1_H2_R1.H1`: if `K` is a stable field (every ring
+formula over `K` has uniformly bounded order ladders) and `L / K` is a finite-dimensional field
+extension, then `L` is also a stable field.
+
+## Proof overview
+
+Choose a `K`-basis `b : Module.Basis (Fin d) K L` with `d = Module.finrank K L > 0`, and let
+`e : L ≃ₗ[K] (Fin d → K)` be the coordinate equivalence `b.equivFun`. The ring operations on `L`
+become polynomial expressions over `K` in the `d` coordinates, using fixed parameters
+`u r = e 1 r` and `c (p, q, r) = e (b p * b q) r`:
+- addition and negation act coordinatewise;
+- zero is coordinatewise zero, one is given by `u`;
+- multiplication is given by `(e (x * y)) r = ∑ p, ∑ q, c (p, q, r) * (e x p * e y q)`.
+
+By structural recursion on terms and bounded formulas in `FirstOrder.Language.ring`, every
+bounded formula `φ` over `L` with `l` bound variables translates to a bounded formula
+`transFormula d φ` over `K` with `d * l` bound variables and extra parameter free variables
+for `(u, c)`, preserving satisfaction under coordinate encoding. Relabeling the free variables
+of `transFormula d φ` into `Fin (n * d) ⊕ Fin (m * d + (d + d * (d * d)))` shows that any order
+ladder of length `N` for `φ` in `L` induces an order ladder of length `N` in `K`, contradicting
+stability of `K`.
+-/
+
+namespace OMA.P_wp_stable_field_conjecture_R1_H2_R1_H1
 
 open FirstOrder FirstOrder.Language FirstOrder.Ring
 open OMA.S_wp_stable_field_conjecture
 
-private abbrev FreeVar (n m d : ℕ) : Type :=
-  (Fin n × Fin d) ⊕ ((Fin m × Fin d) ⊕ (Fin d ⊕ (Fin d × Fin d × Fin d)))
+/-- Fixed parameter indices for the unit `1` and multiplication table of a `d`-dimensional algebra. -/
+private abbrev Param (d : ℕ) : Type :=
+  Fin d ⊕ (Fin d × Fin d × Fin d)
 
-private def boundIdx {l d : ℕ} (i : Fin l) (r : Fin d) : Fin (d * l) :=
-  ⟨d * i.val + r.val, by
-    have h1 : d * (i.val + 1) ≤ d * l := Nat.mul_le_mul_left d i.isLt
-    have h2 : d * i.val + r.val < d * (i.val + 1) := by
-      rw [Nat.mul_add, mul_one]
-      omega
-    exact lt_of_lt_of_le h2 h1⟩
+/-- Finite sum of `Language.ring` terms indexed by `Fin k`. -/
+private def sumFin {β : Type} : ∀ (k : ℕ), (Fin k → Language.ring.Term β) → Language.ring.Term β
+  | 0, _ => 0
+  | k + 1, f => sumFin k (fun i => f i.castSucc) + f (Fin.last k)
 
-private def termSum {γ : Type*} : List (Language.ring.Term γ) → Language.ring.Term γ
-  | [] => 0
-  | t :: ts => t + termSum ts
+private lemma realize_sumFin {K : Type} [Field K] [CompatibleRing K] {β : Type}
+    (v : β → K) : ∀ (k : ℕ) (f : Fin k → Language.ring.Term β),
+      (sumFin k f).realize v = ∑ i : Fin k, (f i).realize v
+  | 0, _ => by simp [sumFin]
+  | k + 1, f => by
+    simp only [sumFin, realize_add, realize_sumFin v k, Fin.sum_univ_castSucc]
 
-private lemma realize_termSum {γ R : Type*} [Ring R] [CompatibleRing R]
-    (v : γ → R) (ts : List (Language.ring.Term γ)) :
-    (termSum ts).realize v = (ts.map (Term.realize v)).sum := by
-  induction ts with
-  | nil => simp [termSum]
-  | cons t ts ih => simp [termSum, ih]
+/-- Finite conjunction of bounded formulas indexed by `Fin k`. -/
+private def bigAnd {β : Type} {l : ℕ} :
+    ∀ (k : ℕ), (Fin k → Language.ring.BoundedFormula β l) → Language.ring.BoundedFormula β l
+  | 0, _ => ⊤
+  | k + 1, f => bigAnd k (fun i => f i.castSucc) ⊓ f (Fin.last k)
 
-private def trTerm {n m d l : ℕ} :
-    Language.ring.Term ((Fin n ⊕ Fin m) ⊕ Fin l) → Fin d →
-      Language.ring.Term (FreeVar n m d ⊕ Fin (d * l))
-  | Term.var (Sum.inl (Sum.inl i)), r => Term.var (Sum.inl (Sum.inl (i, r)))
-  | Term.var (Sum.inl (Sum.inr j)), r => Term.var (Sum.inl (Sum.inr (Sum.inl (j, r))))
-  | Term.var (Sum.inr k), r => Term.var (Sum.inr (boundIdx k r))
-  | Term.func ringFunc.zero _, _ => 0
-  | Term.func ringFunc.one _, r => Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inl r))))
-  | Term.func ringFunc.neg ts, r => -(trTerm (ts 0) r)
-  | Term.func ringFunc.add ts, r => trTerm (ts 0) r + trTerm (ts 1) r
-  | Term.func ringFunc.mul ts, r =>
-      termSum ((List.finRange d).map fun i =>
-        termSum ((List.finRange d).map fun j =>
-          Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-            trTerm (ts 0) i * trTerm (ts 1) j))
+private lemma realize_bigAnd {K : Type} [Field K] [CompatibleRing K] {β : Type} {l : ℕ}
+    (v : β → K) (xs : Fin l → K) :
+    ∀ (k : ℕ) (f : Fin k → Language.ring.BoundedFormula β l),
+      (bigAnd k f).Realize v xs ↔ ∀ i : Fin k, (f i).Realize v xs
+  | 0, _ => by
+    simp only [bigAnd, BoundedFormula.realize_top, true_iff]
+    intro i; exact Fin.elim0 i
+  | k + 1, f => by
+    simp only [bigAnd, BoundedFormula.realize_inf, realize_bigAnd v xs k]
+    constructor
+    · rintro ⟨h1, h2⟩ i
+      exact Fin.lastCases h2 h1 i
+    · intro h
+      exact ⟨fun i => h i.castSucc, h (Fin.last k)⟩
 
-private def conjList {L : Language} {α : Type*} {k : ℕ} :
-    List (L.BoundedFormula α k) → L.BoundedFormula α k
-  | [] => ⊤
-  | φ :: φs => φ ⊓ conjList φs
+/-- Prepend `k` universal quantifiers to a bounded formula. -/
+private def allN {β : Type} : ∀ (k : ℕ) {l : ℕ},
+    Language.ring.BoundedFormula β (l + k) → Language.ring.BoundedFormula β l
+  | 0, _, ψ => ψ
+  | k + 1, _, ψ => allN k ψ.all
 
-private lemma realize_conjList {L : Language} {α M : Type*} [L.Structure M] {k : ℕ}
-    (v : α → M) (xs : Fin k → M) (φs : List (L.BoundedFormula α k)) :
-    (conjList φs).Realize v xs ↔ ∀ φ ∈ φs, φ.Realize v xs := by
-  induction φs with
-  | nil => simp [conjList]
-  | cons φ φs ih => simp [conjList, ih]
-
-private def allN {L : Language} {α : Type*} :
-    ∀ (k : ℕ) {l : ℕ}, L.BoundedFormula α (l + k) → L.BoundedFormula α l
-  | 0, _, φ => φ
-  | k + 1, _, φ => allN k φ.all
-
-private lemma fin_append_snoc {M : Type*} {l k : ℕ} (xs : Fin l → M) (ys : Fin k → M) (z : M) :
-    Fin.snoc (Fin.append xs ys) z = Fin.append xs (Fin.snoc ys z) := by
-  funext i
+private lemma snoc_append_eq {α : Type} {l k : ℕ}
+    (xs : Fin l → α) (w : Fin k → α) (x : α) :
+    Fin.snoc (Fin.append xs w) x = Fin.append xs (Fin.snoc w x) := by
+  ext i
   refine Fin.lastCases ?_ ?_ i
   · rw [Fin.snoc_last]
-    have hEq : (Fin.last (l + k) : Fin (l + (k + 1))) = Fin.natAdd l (Fin.last k) := by
-      ext; simp [Fin.last, Fin.natAdd]
-    change z = Fin.append xs (Fin.snoc ys z) (Fin.last (l + k))
-    rw [hEq, Fin.append_right, Fin.snoc_last]
+    have h1 : Fin.append xs (Fin.snoc w x) (Fin.natAdd l (Fin.last k)) = x := by
+      rw [Fin.append_right, Fin.snoc_last]
+    have h2 : Fin.natAdd l (Fin.last k) = Fin.last (l.add k) := Fin.ext (by simp [Nat.add_eq])
+    rw [← h2, h1]
   · intro j
     rw [Fin.snoc_castSucc]
     refine Fin.addCases ?_ ?_ j
     · intro a
-      rw [Fin.append_left]
-      have hEq : (Fin.castAdd k a).castSucc = Fin.castAdd (k + 1) a := by
-        ext; rfl
-      rw [hEq, Fin.append_left]
+      have hcast : (Fin.castAdd k a).castSucc = Fin.castAdd (k + 1) a := by ext; rfl
+      rw [hcast, Fin.append_left, Fin.append_left]
     · intro b
-      rw [Fin.append_right]
-      have hEq : (Fin.natAdd l b).castSucc = Fin.natAdd l b.castSucc := by
-        ext; rfl
-      rw [hEq, Fin.append_right, Fin.snoc_castSucc]
+      have hnat : (Fin.natAdd l b).castSucc = Fin.natAdd l b.castSucc := by ext; simp
+      rw [hnat, Fin.append_right, Fin.append_right, Fin.snoc_castSucc]
 
-private lemma realize_allN {L : Language} {α M : Type*} [L.Structure M] :
-    ∀ (k : ℕ) {l : ℕ} (φ : L.BoundedFormula α (l + k)) (v : α → M) (xs : Fin l → M),
-      (allN k φ).Realize v xs ↔ ∀ ys : Fin k → M, φ.Realize v (Fin.append xs ys)
-  | 0, l, φ, v, xs => by
-      simp only [allN]
-      constructor
-      · intro h ys
-        have heq : Fin.append xs ys = xs := by
-          funext i
-          have hEq : i = Fin.castAdd 0 i := Fin.ext rfl
-          conv_lhs => rw [hEq, Fin.append_left xs ys i]
-        rwa [heq]
-      · intro h
-        have h0 := h Fin.elim0
-        have heq : Fin.append xs Fin.elim0 = xs := by
-          funext i
-          have hEq : i = Fin.castAdd 0 i := Fin.ext rfl
-          conv_lhs => rw [hEq, Fin.append_left xs Fin.elim0 i]
-        rwa [heq] at h0
-  | k + 1, l, φ, v, xs => by
-      simp only [allN]
-      rw [realize_allN k φ.all v xs]
-      simp only [BoundedFormula.realize_all]
-      constructor
-      · intro h ys
-        have h' := h (Fin.init ys) (ys (Fin.last k))
-        rwa [fin_append_snoc, Fin.snoc_init_self] at h'
-      · intro h ys z
-        rw [fin_append_snoc]
-        exact h (Fin.snoc ys z)
+private lemma realize_allN {K : Type} [Field K] [CompatibleRing K] {β : Type} :
+    ∀ (k : ℕ) {l : ℕ} (ψ : Language.ring.BoundedFormula β (l + k))
+      (v : β → K) (xs : Fin l → K),
+      (allN k ψ).Realize v xs ↔ ∀ w : Fin k → K, ψ.Realize v (Fin.append xs w)
+  | 0, _, ψ, v, xs => by
+    simp only [allN]
+    constructor
+    · intro h w
+      have heq : Fin.append xs w = xs := by ext i; exact Fin.append_left xs w i
+      rwa [heq]
+    · intro h
+      have heq : Fin.append xs Fin.elim0 = xs := by ext i; exact Fin.append_left xs Fin.elim0 i
+      simpa [heq] using h Fin.elim0
+  | k + 1, l, ψ, v, xs => by
+    simp only [allN, realize_allN k ψ.all v xs, BoundedFormula.realize_all]
+    constructor
+    · intro h w
+      have hw : Fin.snoc (Fin.init w) (w (Fin.last k)) = w := Fin.snoc_init_self w
+      have happ := snoc_append_eq xs (Fin.init w) (w (Fin.last k))
+      rw [hw] at happ
+      rw [← happ]
+      exact h (Fin.init w) (w (Fin.last k))
+    · intro h w x
+      rw [snoc_append_eq]
+      exact h (Fin.snoc w x)
 
-private def trFormula {n m d : ℕ} :
-    ∀ {l : ℕ}, Language.ring.BoundedFormula (Fin n ⊕ Fin m) l →
-      Language.ring.BoundedFormula (FreeVar n m d) (d * l)
-  | _, BoundedFormula.falsum => BoundedFormula.falsum
-  | _, BoundedFormula.equal t₁ t₂ =>
-      conjList ((List.finRange d).map fun r => (trTerm t₁ r).bdEqual (trTerm t₂ r))
-  | _, BoundedFormula.rel R _ => Empty.elim R
-  | _, BoundedFormula.imp φ₁ φ₂ => (trFormula φ₁).imp (trFormula φ₂)
-  | l, BoundedFormula.all φ => allN d (l := d * l) (trFormula φ)
+/-- Coordinatewise translation of a `Language.ring` term over a `d`-dimensional `K`-algebra. -/
+private def transTerm (d : ℕ) {α : Type} {l : ℕ} :
+    Language.ring.Term (α ⊕ Fin l) → Fin d →
+      Language.ring.Term (((α × Fin d) ⊕ Param d) ⊕ Fin (d * l))
+  | .var (Sum.inl a), r => .var (Sum.inl (Sum.inl (a, r)))
+  | .var (Sum.inr k), r =>
+    .var (Sum.inr ⟨d * k.1 + r.1, by
+      calc d * k.1 + r.1 < d * k.1 + d := Nat.add_lt_add_left r.isLt (d * k.1)
+        _ = d * (k.1 + 1) := by ring
+        _ ≤ d * l := Nat.mul_le_mul_left d k.isLt⟩)
+  | .func .zero _, _ => 0
+  | .func .one _, r => .var (Sum.inl (Sum.inr (Sum.inl r)))
+  | .func .neg ts, r => -(transTerm d (ts 0) r)
+  | .func .add ts, r => transTerm d (ts 0) r + transTerm d (ts 1) r
+  | .func .mul ts, r =>
+    sumFin d fun p => sumFin d fun q =>
+      .var (Sum.inl (Sum.inr (Sum.inr (p, q, r)))) *
+        (transTerm d (ts 0) p * transTerm d (ts 1) q)
 
-private noncomputable def packBound {K L : Type} [Field K] [Field L] [Algebra K L] {d : ℕ}
-    (B : Module.Basis (Fin d) K L) :
-    ∀ {l : ℕ}, (Fin l → L) → (Fin (d * l) → K)
-  | 0, _ => Fin.elim0
-  | l + 1, xs => Fin.append (packBound B (Fin.init xs)) (fun r => B.repr (xs (Fin.last l)) r)
+/-- Coordinatewise translation of a `Language.ring` bounded formula. -/
+private def transFormula (d : ℕ) {α : Type} :
+    ∀ {l : ℕ}, Language.ring.BoundedFormula α l →
+      Language.ring.BoundedFormula ((α × Fin d) ⊕ Param d) (d * l)
+  | _, .falsum => .falsum
+  | _, .equal t₁ t₂ => bigAnd d fun r => .equal (transTerm d t₁ r) (transTerm d t₂ r)
+  | _, .rel R _ => Empty.elim R
+  | _, .imp f₁ f₂ => (transFormula d f₁).imp (transFormula d f₂)
+  | _, .all f => allN d (transFormula d f)
 
-private lemma packBound_snoc {K L : Type} [Field K] [Field L] [Algebra K L] {d l : ℕ}
-    (B : Module.Basis (Fin d) K L) (xs : Fin l → L) (a : L) :
-    packBound B (Fin.snoc xs a) = Fin.append (packBound B xs) (fun r => B.repr a r) := by
-  simp [packBound]
+section Interpret
 
-private lemma packBound_boundIdx {K L : Type} [Field K] [Field L] [Algebra K L] {d : ℕ}
-    (B : Module.Basis (Fin d) K L) :
-    ∀ {l : ℕ} (xs : Fin l → L) (i : Fin l) (r : Fin d),
-      packBound B xs (boundIdx i r) = B.repr (xs i) r
-  | 0, _, i, _ => i.elim0
-  | l + 1, xs, i, r => by
-      simp only [packBound]
-      by_cases hlast : i.val = l
-      · have hi : i = Fin.last l := Fin.ext hlast
-        subst hi
-        have hEq : boundIdx (Fin.last l) r = Fin.natAdd (d * l) r := by
-          ext; simp [boundIdx]
-        rw [hEq]
-        exact Fin.append_right _ _ r
-      · have hlt : i.val < l := by omega
-        let j : Fin l := ⟨i.val, hlt⟩
-        have hEq : boundIdx i r = Fin.castAdd d (boundIdx j r) := by
-          ext; simp [boundIdx, j]
-        rw [hEq, Fin.append_left, packBound_boundIdx B (Fin.init xs) j r]
-        have hinit : Fin.init xs j = xs i := by
-          simp [Fin.init, j]
-        rw [hinit]
+variable {K L : Type} [Field K] [Field L] [Algebra K L]
+  [CompatibleRing K] [CompatibleRing L]
+  {d : ℕ} (hd : 0 < d) (b : Module.Basis (Fin d) K L)
 
-private noncomputable def packFree {K L : Type} [Field K] [Field L] [Algebra K L] {n m d : ℕ}
-    (B : Module.Basis (Fin d) K L) (a : Fin n → L) (b : Fin m → L) : FreeVar n m d → K :=
-  Sum.elim (fun p => B.repr (a p.1) p.2)
-    (Sum.elim (fun p => B.repr (b p.1) p.2)
-      (Sum.elim (fun r => B.repr 1 r)
-        (fun t => B.repr (B t.1 * B t.2.1) t.2.2)))
+private noncomputable def encodeParams : Param d → K
+  | Sum.inl r => b.equivFun 1 r
+  | Sum.inr (p, q, r) => b.equivFun (b p * b q) r
 
-private lemma list_sum_finRange {K : Type*} [AddCommMonoid K] {d : ℕ} (f : Fin d → K) :
-    ((List.finRange d).map f).sum = ∑ i : Fin d, f i := by
-  rw [← List.sum_toFinset _ (List.nodup_finRange d)]
-  have h : (List.finRange d).toFinset = Finset.univ := by
-    ext i; simp
-  rw [h]
+private noncomputable def encodeFree {α : Type} (v : α → L) : ((α × Fin d) ⊕ Param d) → K
+  | Sum.inl (a, r) => b.equivFun (v a) r
+  | Sum.inr prm => encodeParams b prm
 
-private lemma basis_repr_mul {K L : Type} [Field K] [Field L] [Algebra K L] {d : ℕ}
-    (B : Module.Basis (Fin d) K L) (x y : L) (r : Fin d) :
-    B.repr (x * y) r =
-      ∑ i : Fin d, ∑ j : Fin d, B.repr (B i * B j) r * B.repr x i * B.repr y j := by
-  have hx : x = ∑ i : Fin d, B.repr x i • B i := (B.sum_repr x).symm
-  have hy : y = ∑ j : Fin d, B.repr y j • B j := (B.sum_repr y).symm
-  conv_lhs => rw [hx, hy]
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul]
-  rw [map_sum, Finsupp.finset_sum_apply]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [map_sum, Finsupp.finset_sum_apply]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
-  ring
+private lemma div_lt_of_lt_mul' {a d l : ℕ} (hd : 0 < d) (h : a < d * l) : a / d < l :=
+  (Nat.div_lt_iff_lt_mul hd).mpr (by rw [mul_comm]; exact h)
 
-private lemma realize_trTerm {K L : Type} [Field K] [Field L] [Algebra K L] {n m d l : ℕ}
-    (B : Module.Basis (Fin d) K L) (a : Fin n → L) (b : Fin m → L) (xs : Fin l → L) :
-    letI := compatibleRingOfRing K
-    letI := compatibleRingOfRing L
-    ∀ (t : Language.ring.Term ((Fin n ⊕ Fin m) ⊕ Fin l)) (r : Fin d),
-      (trTerm (d := d) t r).realize (Sum.elim (packFree B a b) (packBound B xs)) =
-        B.repr (t.realize (Sum.elim (Sum.elim a b) xs)) r := by
-  letI := compatibleRingOfRing K
-  letI := compatibleRingOfRing L
-  intro t
-  induction t with
-  | var x =>
-    intro r
-    rcases x with (i | j) | k
-    · simp [trTerm, packFree]
-    · simp [trTerm, packFree]
-    · simp [trTerm, packBound_boundIdx]
-  | func f ts ih =>
-    intro r
-    cases f with
-    | zero =>
-      simp only [trTerm, Term.realize, realize_zero]
-      change (0 : K) = B.repr (Structure.funMap (zeroFunc : Language.ring.Constants) _) r
-      rw [CompatibleRing.funMap_zero, map_zero, Finsupp.zero_apply]
-    | one =>
-      simp only [trTerm, Term.realize]
-      change packFree B a b (Sum.inr (Sum.inr (Sum.inl r))) =
-        B.repr (Structure.funMap (oneFunc : Language.ring.Constants) _) r
-      rw [CompatibleRing.funMap_one]
-      simp [packFree]
-    | neg =>
-      simp only [trTerm, realize_neg, ih 0 r]
-      change -B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) r =
-        B.repr (Structure.funMap negFunc (fun i => (ts i).realize (Sum.elim (Sum.elim a b) xs))) r
-      rw [CompatibleRing.funMap_neg, map_neg, Finsupp.neg_apply]
-    | add =>
-      simp only [trTerm, realize_add, ih 0 r, ih 1 r]
-      change B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) r +
-          B.repr ((ts 1).realize (Sum.elim (Sum.elim a b) xs)) r =
-        B.repr (Structure.funMap addFunc (fun i => (ts i).realize (Sum.elim (Sum.elim a b) xs))) r
-      rw [CompatibleRing.funMap_add, map_add, Finsupp.add_apply]
-    | mul =>
-      change (termSum ((List.finRange d).map fun i =>
-        termSum ((List.finRange d).map fun j =>
-          Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-            trTerm (ts 0) i * trTerm (ts 1) j))).realize _ =
-        B.repr (Structure.funMap mulFunc (fun i => (ts i).realize (Sum.elim (Sum.elim a b) xs))) r
-      rw [CompatibleRing.funMap_mul, realize_termSum, List.map_map]
-      have hinner : ∀ i : Fin d,
-          ((termSum ((List.finRange d).map fun j =>
-            Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-              trTerm (ts 0) i * trTerm (ts 1) j)).realize
-            (Sum.elim (packFree B a b) (packBound B xs))) =
-          ∑ j : Fin d, B.repr (B i * B j) r *
-            B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) i *
-            B.repr ((ts 1).realize (Sum.elim (Sum.elim a b) xs)) j := by
-        intro i
-        rw [realize_termSum, List.map_map]
-        dsimp only [Function.comp_def]
-        have hmap : ((List.finRange d).map (fun j =>
-            Term.realize (Sum.elim (packFree B a b) (packBound B xs))
-              (Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-                trTerm (ts 0) i * trTerm (ts 1) j))) =
-            (List.finRange d).map (fun j =>
-              B.repr (B i * B j) r *
-                B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) i *
-                B.repr ((ts 1).realize (Sum.elim (Sum.elim a b) xs)) j) := by
-          apply List.map_congr_left
-          intro j _
-          rw [realize_mul, realize_mul, Term.realize_var, ih 0 i, ih 1 j]
-          rfl
-        rw [hmap, list_sum_finRange]
-      dsimp only [Function.comp_def]
-      have houter : ((List.finRange d).map (fun i =>
-          Term.realize (Sum.elim (packFree B a b) (packBound B xs))
-            (termSum ((List.finRange d).map fun j =>
-              Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-                trTerm (ts 0) i * trTerm (ts 1) j)))).sum =
-          ∑ i : Fin d, ∑ j : Fin d, B.repr (B i * B j) r *
-            B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) i *
-            B.repr ((ts 1).realize (Sum.elim (Sum.elim a b) xs)) j := by
-        have hmap : ((List.finRange d).map (fun i =>
-            Term.realize (Sum.elim (packFree B a b) (packBound B xs))
-              (termSum ((List.finRange d).map fun j =>
-                Term.var (Sum.inl (Sum.inr (Sum.inr (Sum.inr (i, j, r))))) *
-                  trTerm (ts 0) i * trTerm (ts 1) j)))) =
-            (List.finRange d).map (fun i =>
-              ∑ j : Fin d, B.repr (B i * B j) r *
-                B.repr ((ts 0).realize (Sum.elim (Sum.elim a b) xs)) i *
-                B.repr ((ts 1).realize (Sum.elim (Sum.elim a b) xs)) j) :=
-          List.map_congr_left fun i _ => hinner i
-        rw [hmap, list_sum_finRange]
-      rw [houter, basis_repr_mul]
+private noncomputable def encodeTuple {l : ℕ} (xs : Fin l → L) : Fin (d * l) → K :=
+  fun idx =>
+    b.equivFun
+      (xs ⟨idx.1 / d, div_lt_of_lt_mul' hd idx.isLt⟩)
+      ⟨idx.1 % d, Nat.mod_lt idx.1 hd⟩
 
-private lemma realize_trFormula {K L : Type} [Field K] [Field L] [Algebra K L] {n m d : ℕ}
-    (B : Module.Basis (Fin d) K L) (a : Fin n → L) (b : Fin m → L) :
-    letI := compatibleRingOfRing K
-    letI := compatibleRingOfRing L
-    ∀ {l : ℕ} (φ : Language.ring.BoundedFormula (Fin n ⊕ Fin m) l) (xs : Fin l → L),
-      (trFormula (d := d) φ).Realize (packFree B a b) (packBound B xs) ↔
-        φ.Realize (Sum.elim a b) xs := by
-  letI := compatibleRingOfRing K
-  letI := compatibleRingOfRing L
-  intro l φ
-  induction φ with
-  | falsum =>
-    intro xs
-    simp [trFormula, BoundedFormula.Realize]
-  | equal t₁ t₂ =>
-    intro xs
-    simp only [trFormula, realize_conjList, List.mem_map, List.mem_finRange, true_and,
-      forall_exists_index, forall_apply_eq_imp_iff, BoundedFormula.realize_bdEqual]
-    simp_rw [realize_trTerm B a b xs]
+omit [CompatibleRing K] [CompatibleRing L] in
+private lemma basis_mul_coord (x y : L) (r : Fin d) :
+    b.equivFun (x * y) r =
+      ∑ p : Fin d, ∑ q : Fin d, b.equivFun (b p * b q) r * (b.equivFun x p * b.equivFun y q) := by
+  have hx : x = ∑ p : Fin d, b.equivFun x p • b p := (b.sum_equivFun x).symm
+  have hy : y = ∑ q : Fin d, b.equivFun y q • b q := (b.sum_equivFun y).symm
+  have hxy : x * y = ∑ p : Fin d, ∑ q : Fin d, (b.equivFun x p * b.equivFun y q) • (b p * b q) := by
+    conv_lhs => rw [hx, hy]
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [smul_mul_smul_comm]
+  rw [hxy, map_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [map_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+
+omit [CompatibleRing K] [CompatibleRing L] in
+private lemma encodeTuple_snoc {l : ℕ} (xs : Fin l → L) (x : L) :
+    Fin.append (encodeTuple hd b xs) (b.equivFun x) = encodeTuple hd b (Fin.snoc xs x) := by
+  ext idx
+  refine Fin.addCases ?_ ?_ idx
+  · intro i
+    rw [Fin.append_left]
+    simp only [encodeTuple, Fin.val_castAdd]
+    have hlt : i.1 / d < l := div_lt_of_lt_mul' hd i.isLt
+    have hcast : (⟨i.1 / d, Nat.lt_succ_of_lt hlt⟩ : Fin (l + 1)) = (⟨i.1 / d, hlt⟩ : Fin l).castSucc := rfl
+    rw [hcast, Fin.snoc_castSucc]
+  · intro r
+    rw [Fin.append_right]
+    simp only [encodeTuple, Fin.val_natAdd]
+    have hdiv : (d * l + r.1) / d = l := by
+      rw [Nat.mul_add_div hd, Nat.div_eq_of_lt r.isLt, add_zero]
+    have hmod : (d * l + r.1) % d = r.1 := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+    have hlast : (⟨(d * l + r.1) / d, div_lt_of_lt_mul' hd (Fin.natAdd (d * l) r).isLt⟩ : Fin (l + 1)) =
+        Fin.last l := Fin.ext hdiv
+    have hr : (⟨(d * l + r.1) % d, Nat.mod_lt _ hd⟩ : Fin d) = r := Fin.ext hmod
+    rw [hlast, Fin.snoc_last, hr]
+
+private lemma realize_transTerm {α : Type} {l : ℕ} (v : α → L) (xs : Fin l → L) :
+    ∀ (t : Language.ring.Term (α ⊕ Fin l)) (r : Fin d),
+      (transTerm d t r).realize (Sum.elim (encodeFree b v) (encodeTuple hd b xs)) =
+        b.equivFun (t.realize (Sum.elim v xs)) r
+  | .var (Sum.inl a), r => rfl
+  | .var (Sum.inr k), r => by
+    simp only [transTerm, Term.realize_var, Sum.elim_inr, encodeTuple]
+    have hdiv : (d * k.1 + r.1) / d = k.1 := by
+      rw [Nat.mul_add_div hd, Nat.div_eq_of_lt r.isLt, add_zero]
+    have hmod : (d * k.1 + r.1) % d = r.1 := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+    have hlt : d * k.1 + r.1 < d * l := by
+      calc d * k.1 + r.1 < d * k.1 + d := Nat.add_lt_add_left r.isLt (d * k.1)
+        _ = d * (k.1 + 1) := by ring
+        _ ≤ d * l := Nat.mul_le_mul_left d k.isLt
+    have hk : (⟨(d * k.1 + r.1) / d, div_lt_of_lt_mul' hd hlt⟩ : Fin l) = k := Fin.ext hdiv
+    have hr : (⟨(d * k.1 + r.1) % d, Nat.mod_lt _ hd⟩ : Fin d) = r := Fin.ext hmod
+    rw [hk, hr]
+  | .func .zero _, r => by
+    change (0 : Language.ring.Term _).realize _ = b.equivFun (Structure.funMap zeroFunc _) r
+    rw [realize_zero, CompatibleRing.funMap_zero, map_zero]
+    rfl
+  | .func .one _, r => by
+    change encodeParams b (Sum.inl r) = b.equivFun (Structure.funMap oneFunc _) r
+    rw [CompatibleRing.funMap_one]
+    rfl
+  | .func .neg ts, r => by
+    have ih := realize_transTerm v xs (ts 0) r
+    change (-(transTerm d (ts 0) r)).realize _ = b.equivFun (Structure.funMap negFunc _) r
+    rw [realize_neg, CompatibleRing.funMap_neg, map_neg, Pi.neg_apply, ih]
+  | .func .add ts, r => by
+    have ih0 := realize_transTerm v xs (ts 0) r
+    have ih1 := realize_transTerm v xs (ts 1) r
+    change (transTerm d (ts 0) r + transTerm d (ts 1) r).realize _ =
+      b.equivFun (Structure.funMap addFunc _) r
+    rw [realize_add, CompatibleRing.funMap_add, map_add, Pi.add_apply, ih0, ih1]
+  | .func .mul ts, r => by
+    change (sumFin d fun p => sumFin d fun q =>
+      .var (Sum.inl (Sum.inr (Sum.inr (p, q, r)))) *
+        (transTerm d (ts 0) p * transTerm d (ts 1) q)).realize _ =
+      b.equivFun (Structure.funMap mulFunc _) r
+    rw [CompatibleRing.funMap_mul, basis_mul_coord b, realize_sumFin]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [realize_sumFin]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [realize_mul, realize_mul, Term.realize_var,
+      realize_transTerm v xs (ts 0) p, realize_transTerm v xs (ts 1) q]
+    rfl
+
+private lemma realize_transFormula {α : Type} (v : α → L) :
+    ∀ {l : ℕ} (φ : Language.ring.BoundedFormula α l) (xs : Fin l → L),
+      (transFormula d φ).Realize (encodeFree b v) (encodeTuple hd b xs) ↔ φ.Realize v xs
+  | _, .falsum, _ => Iff.rfl
+  | _, .equal t₁ t₂, xs => by
+    simp only [transFormula, realize_bigAnd, BoundedFormula.Realize, realize_transTerm hd b v xs]
     constructor
     · intro h
-      apply B.repr.injective
-      ext r
-      exact h r
+      exact b.equivFun.injective (funext h)
     · intro h r
       rw [h]
-  | rel R _ =>
-    exact Empty.elim R
-  | imp φ₁ φ₂ ih₁ ih₂ =>
-    intro xs
-    simp [trFormula, ih₁ xs, ih₂ xs]
-  | all φ ih =>
-    intro xs
-    simp only [trFormula, realize_allN, BoundedFormula.realize_all]
+  | _, .rel R _, _ => Empty.elim R
+  | _, .imp f₁ f₂, xs => by
+    simp only [transFormula, BoundedFormula.realize_imp,
+      realize_transFormula v f₁ xs, realize_transFormula v f₂ xs]
+  | _, .all f, xs => by
+    simp only [transFormula, realize_allN, BoundedFormula.realize_all]
     constructor
     · intro h x
-      have hx := h (fun r => B.repr x r)
-      rw [← packBound_snoc] at hx
-      exact (ih (Fin.snoc xs x)).mp hx
-    · intro h ys
-      let x : L := B.repr.symm (Finsupp.equivFunOnFinite.symm ys)
-      have hys : (fun r => B.repr x r) = ys := by
-        funext r
-        simp [x]
-      rw [← hys, ← packBound_snoc]
-      exact (ih (Fin.snoc xs x)).mpr (h x)
+      rw [← realize_transFormula v f (Fin.snoc xs x), ← encodeTuple_snoc hd b xs x]
+      exact h (b.equivFun x)
+    · intro h w
+      let x : L := b.equivFun.symm w
+      have hwx : b.equivFun x = w := b.equivFun.apply_symm_apply w
+      rw [← hwx, encodeTuple_snoc hd b xs x, realize_transFormula v f (Fin.snoc xs x)]
+      exact h x
+
+end Interpret
+
+/-- Stability transfers along any finite-dimensional field extension `L / K`. -/
+private lemma isStableField_of_finiteDimensional (K L : Type) [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] (hK : IsStableField K) : IsStableField L := by
+  let : CompatibleRing K := compatibleRingOfRing K
+  let : CompatibleRing L := compatibleRingOfRing L
+  let d : ℕ := Module.finrank K L
+  have hd : 0 < d := Module.finrank_pos
+  let b : Module.Basis (Fin d) K L := Module.finBasis K L
+  unfold IsStableField at hK ⊢
+  intro n m φ
+  let eParam : Param d ≃ Fin (d + d * (d * d)) :=
+    (Equiv.sumCongr (Equiv.refl (Fin d))
+      ((Equiv.prodCongr (Equiv.refl (Fin d)) finProdFinEquiv).trans finProdFinEquiv)).trans
+      finSumFinEquiv
+  let eA : Fin n × Fin d ≃ Fin (n * d) := finProdFinEquiv
+  let eB : (Fin m × Fin d) ⊕ Param d ≃ Fin (m * d + (d + d * (d * d))) :=
+    (Equiv.sumCongr finProdFinEquiv eParam).trans finSumFinEquiv
+  let eFree : (((Fin n ⊕ Fin m) × Fin d) ⊕ Param d) ≃
+      (Fin (n * d) ⊕ Fin (m * d + (d + d * (d * d)))) :=
+    ((Equiv.sumCongr (Equiv.sumProdDistrib (Fin n) (Fin m) (Fin d)) (Equiv.refl (Param d))).trans
+      (Equiv.sumAssoc (Fin n × Fin d) (Fin m × Fin d) (Param d))).trans
+      (Equiv.sumCongr eA eB)
+  let φK : Language.ring.Formula (Fin (n * d) ⊕ Fin (m * d + (d + d * (d * d)))) :=
+    Formula.relabel eFree (transFormula d φ)
+  obtain ⟨N, hN⟩ := hK (n * d) (m * d + (d + d * (d * d))) φK
+  refine ⟨N, ?_⟩
+  rintro ⟨a, bs, hab⟩
+  apply hN
+  let aK : Fin N → Fin (n * d) → K := fun i u =>
+    b.equivFun (a i (eA.symm u).1) (eA.symm u).2
+  let bK : Fin N → Fin (m * d + (d + d * (d * d))) → K := fun j u =>
+    match eB.symm u with
+    | Sum.inl (k, r) => b.equivFun (bs j k) r
+    | Sum.inr prm => encodeParams b prm
+  refine ⟨aK, bK, fun i j => ?_⟩
+  have hrel : φK.Realize (Sum.elim (aK i) (bK j)) ↔
+      Formula.Realize (transFormula d φ) (Sum.elim (aK i) (bK j) ∘ eFree) :=
+    Formula.realize_relabel
+  have hcomp : (Sum.elim (aK i) (bK j) ∘ eFree) = encodeFree b (Sum.elim (a i) (bs j)) := by
+    ext x
+    rcases x with ⟨k | k, r⟩ | prm
+    · simp [eFree, aK, encodeFree]
+    · simp [eFree, bK, encodeFree]
+    · simp [eFree, bK, encodeFree]
+  rw [hrel, hcomp]
+  have htr := realize_transFormula hd b (Sum.elim (a i) (bs j)) φ Fin.elim0
+  have h0 : encodeTuple hd b (Fin.elim0 : Fin 0 → L) = Fin.elim0 := funext fun z => Fin.elim0 z
+  rw [h0] at htr
+  exact htr.trans (hab i j)
+
+end OMA.P_wp_stable_field_conjecture_R1_H2_R1_H1
 
 theorem OMA.solution : OMA.R_wp_stable_field_conjecture_R1_H2_R1.H1 := by
-  intro p K _ _ _ _ hK L _ _ _ _
-  letI := compatibleRingOfRing K
-  letI := compatibleRingOfRing L
-  let d := Module.finrank K L
-  let B : Module.Basis (Fin d) K L := Module.finBasis K L
-  intro n m φ
-  let m' : ℕ := m * d + (d + d * (d * d))
-  let eL : (Fin n × Fin d) ≃ Fin (n * d) := finProdFinEquiv
-  let eP : (Fin d ⊕ (Fin d × Fin d × Fin d)) ≃ Fin (d + d * (d * d)) :=
-    Equiv.sumCongr (Equiv.refl (Fin d))
-      ((Equiv.prodCongr (Equiv.refl (Fin d)) finProdFinEquiv).trans finProdFinEquiv) |>.trans
-      finSumFinEquiv
-  let eR : ((Fin m × Fin d) ⊕ (Fin d ⊕ (Fin d × Fin d × Fin d))) ≃ Fin m' :=
-    (Equiv.sumCongr finProdFinEquiv eP).trans finSumFinEquiv
-  let eAll : FreeVar n m d ≃ (Fin (n * d) ⊕ Fin m') := Equiv.sumCongr eL eR
-  let ψ : Language.ring.Formula (Fin (n * d) ⊕ Fin m') :=
-    Formula.relabel (fun x => eAll x) (trFormula (d := d) φ)
-  obtain ⟨N, hN⟩ := hK (n * d) m' ψ
-  refine ⟨N, ?_⟩
-  rintro ⟨a, b, hab⟩
-  apply hN
-  let a' : Fin N → Fin (n * d) → K := fun i u => B.repr (a i (eL.symm u).1) (eL.symm u).2
-  let b' : Fin N → Fin m' → K := fun j w =>
-    match eR.symm w with
-    | Sum.inl q => B.repr (b j q.1) q.2
-    | Sum.inr (Sum.inl r) => B.repr 1 r
-    | Sum.inr (Sum.inr t) => B.repr (B t.1 * B t.2.1) t.2.2
-  refine ⟨a', b', fun i j => ?_⟩
-  have hcomp : Sum.elim (a' i) (b' j) ∘ eAll = packFree B (a i) (b j) := by
-    funext x
-    rcases x with q | (q | (r | t))
-    · simp [eAll, a', packFree]
-    · simp [eAll, b', packFree]
-    · simp [eAll, b', packFree]
-    · simp [eAll, b', packFree]
-  have hreal : ψ.Realize (Sum.elim (a' i) (b' j)) ↔ φ.Realize (Sum.elim (a i) (b j)) := by
-    change (Formula.relabel (fun x => eAll x) (trFormula (d := d) φ)).Realize (Sum.elim (a' i) (b' j)) ↔ _
-    rw [Formula.realize_relabel, hcomp]
-    have h0 := realize_trFormula B (a i) (b j) φ Fin.elim0
-    have hpb : (packBound B (Fin.elim0 : Fin 0 → L) : Fin 0 → K) = (default : Fin 0 → K) :=
-      funext fun x => x.elim0
-    have hf0 : (Fin.elim0 : Fin 0 → L) = (default : Fin 0 → L) :=
-      funext fun x => x.elim0
-    change BoundedFormula.Realize (trFormula (d := d) φ) (packFree B (a i) (b j)) (default : Fin 0 → K) ↔
-      BoundedFormula.Realize φ (Sum.elim (a i) (b j)) (default : Fin 0 → L)
-    rw [← hpb, ← hf0]
-    exact h0
-  rw [hreal]
-  exact hab i j
-
-end WpStableFieldR1H2R1H1
+  intro _ K _ _ _ _ hK L _ _ _ _
+  exact OMA.P_wp_stable_field_conjecture_R1_H2_R1_H1.isStableField_of_finiteDimensional K L hK
