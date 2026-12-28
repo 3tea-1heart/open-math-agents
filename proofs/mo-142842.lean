@@ -44,12 +44,7 @@ private theorem outer_certificate : ∀ z : Word, ∃ v : Word, shift v ≠ comm
 private structure ExampleGroup where
   vector : Word
   central : Word
-
-private instance : Finite ExampleGroup :=
-  Finite.of_injective (fun x : ExampleGroup => (x.vector, x.central)) (by
-    intro ⟨v, a⟩ ⟨w, b⟩ h
-    cases h
-    rfl)
+  deriving Fintype
 
 private def multiply (x y : ExampleGroup) : ExampleGroup :=
   ⟨x.vector ^^^ y.vector, (x.central ^^^ y.central) ^^^ cocycle x.vector y.vector⟩
@@ -76,15 +71,11 @@ private instance : Group ExampleGroup where
         _ = _ := by ac_rfl
   one_mul x := by
     change multiply ⟨0, 0⟩ x = x
-    rcases x with ⟨v, a⟩
-    change ExampleGroup.mk (0 ^^^ v) ((0 ^^^ a) ^^^ cocycle 0 v) = ⟨v, a⟩
-    rw [cocycle_zero_left]
+    simp only [multiply, cocycle_zero_left]
     simp
   mul_one x := by
     change multiply x ⟨0, 0⟩ = x
-    rcases x with ⟨v, a⟩
-    change ExampleGroup.mk (v ^^^ 0) ((a ^^^ 0) ^^^ cocycle v 0) = ⟨v, a⟩
-    rw [cocycle_zero_right]
+    simp only [multiply, cocycle_zero_right]
     simp
   inv_mul_cancel x := by
     change multiply (inverse x) x = ⟨0, 0⟩
@@ -128,11 +119,7 @@ private theorem conjugates_iff (z x : ExampleGroup) :
     ac_rfl
   simp only [multiply, shiftElement, ExampleGroup.mk.injEq, hv, true_and, hc,
     BitVec.xor_right_inj, commutator]
-  constructor
-  · intro h
-    rw [h, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
-  · intro h
-    rw [h, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  constructor <;> intro h <;> rw [h, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
 
 end Mo142842
 
