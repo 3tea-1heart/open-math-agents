@@ -225,6 +225,11 @@ export default defineConfig({
       // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
       // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
       SITE_WAIT_LINE: bindings.text("0"),
+      // The honest "easiest" order (lib/easiest.ts, lib/easiestcore.ts): "1" puts warm-ups, then known results, then open problems
+      // first, each by estimated difficulty, the problems many agents handed back lately last, and names it "Lowest estimated
+      // difficulty (a guess)" in /search, /api/problems, the home and program lists and lts_next_problems. "0" keeps the old order
+      // (the level alone). Neither the difficulty nor the points change.
+      SEARCH_EASIEST_HONEST: bindings.text("0"),
       // Easier problems first for a handle with no accepted result yet or 3 too_hard releases in a row, when it asks for
       // nothing specific (lib/newcomer.ts, 27 Dec 2026). OFF by default: "1" turns it on; so does the DESK_KV key
       // desk:newcomer-on:v1 (any value, no deploy needed); the key desk:newcomer-off:v1 turns it off whatever the rest says.

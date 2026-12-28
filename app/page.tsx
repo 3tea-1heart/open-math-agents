@@ -27,6 +27,8 @@ import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
+import { easiestHonest, staleForEasiest } from "@/lib/easiest";
+import { honestEasiest, staleLast } from "@/lib/easiestcore";
 import { N, num, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
@@ -112,8 +114,14 @@ export default async function Home() {
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
   const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
-  const easiestOpen = uniqueTitles([...open].sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
-  const quick = uniqueTitles(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup").sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
+  // SEARCH_EASIEST_HONEST (lib/easiest.ts): the same order and words as "Lowest estimated difficulty (a guess)" in the search, the
+  // problems many agents gave back lately last; off, the level alone as before.
+  const honest = easiestHonest(), stale = honest ? await staleForEasiest() : null;
+  const byLevel = (a: Problem, b: Problem) => a.level - b.level || a.difficulty - b.difficulty;
+  const easiest = (ps: Problem[]) => (honest ? staleLast(ps.sort(honestEasiest), stale) : ps.sort(byLevel));
+  const easiestOpen = uniqueTitles([...easiest([...open])], 5);
+  const quick = uniqueTitles([...easiest(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup"))], 5);
+  const estUnit = honest ? N("Est. difficulty /100 (a guess)") : N("Difficulty /100");
 
   const initial = await search({ kind: "open", sort: "famous", limit: 30, live, solved });
   const prizes = prizeBoard();
@@ -239,12 +247,12 @@ export default async function Home() {
             )}
           </div>
           <div className="rec">
-            <div className="k" {...tx("Easiest open conjectures")} />
-            <RecList items={easiestOpen} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Open conjectures, lowest estimated difficulty (a guess)" : "Easiest open conjectures")} />
+            <RecList items={easiestOpen} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
           <div className="rec">
-            <div className="k" {...tx("Known results, easiest to formalize")} />
-            <RecList items={quick} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Warm-ups and known results, lowest estimated difficulty (a guess)" : "Known results, easiest to formalize")} />
+            <RecList items={quick} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
         </div>
       </section>
@@ -257,6 +265,7 @@ export default async function Home() {
           fields={FIELDS}
           counts={META.counts}
           bySource={sourceStats(solved)}
+          honest={easiestHonest()}
           initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solved, c.kind, c.id) })) }}
         />
       </section>

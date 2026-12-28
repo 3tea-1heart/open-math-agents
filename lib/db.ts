@@ -568,6 +568,11 @@ export async function getNoRepeat(handle: string, scope: DeskScope = "main"): Pr
   return { released: released ?? new Set(), stale: stale ?? new Set() };
 }
 
+/** The stale problems of the main desk (lib/norepeat.ts STALE), for the honest "easiest" order (lib/easiest.ts). Null when the desk is
+ * off or cannot be read (the read pauses 5 minutes after an error, as for the desk itself). */
+export const getStaleIds = (): Promise<Set<string> | null> => deskOnlineFor("main")
+  ? noRepeatRead("stale_ids", { days: NOREPEAT_DAYS, returns: STALE.returns, handles: STALE.handles }, 1800, "main") : Promise.resolve(null);
+
 /** Biology problems with a pull request reported open lately (lib/deskd1.ts pending_map): handed out last, and named in
  * the brief. Only the biology desk's own database answers it; anything else (no binding, an error) is an empty map, so
  * the handout never fails for it. */
