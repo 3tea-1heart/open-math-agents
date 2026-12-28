@@ -1592,7 +1592,10 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
             save()
     if rows:
         save()
-    left = int(db(VANISHED_LEFT_SQL))   # for the log only: how far the backlog is from zero
+    try:   # for the log only (how far the backlog is from zero): every write is made, a failed count fails nothing
+        left = int(db(VANISHED_LEFT_SQL))
+    except READ_ERRORS:
+        left = '?'
     print(f'PR ledger: vanished PRs read: {len(done)} ({states}), {left} left', flush=True)
     return done
 
