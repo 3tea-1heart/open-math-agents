@@ -643,7 +643,9 @@ def github(repo, query, variables, root, budget):
         base, head = variables.get('base'), variables.get('head')
         if not (isinstance(base, str) and OID.fullmatch(base) and isinstance(head, str) and OID.fullmatch(head)):
             raise ValueError('compare: not commit ids')
-        return rest(root, budget, f'repos/{repo}/compare/{base}...{head}?per_page=1', jq='{status: .status}')
+        # page=2: GitHub sends the diff on page 1 only, and page 1 fails (422, diff not_available) when it cannot
+        # work that diff out. The status is the same on every page, and page 2 needs no diff.
+        return rest(root, budget, f'repos/{repo}/compare/{base}...{head}?per_page=1&page=2', jq='{status: .status}')
     if query == REST_MAIN:
         return rest(root, budget, f'repos/{repo}/git/ref/heads/main', jq='{sha: .object.sha}')
     return ingest.graphql(repo, query, variables, root, budget)
