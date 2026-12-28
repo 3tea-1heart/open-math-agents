@@ -55,6 +55,8 @@ THIN=0
 if [[ -r base/tools/thin_heads.sh ]] && source base/tools/thin_heads.sh && thin_heads_on; then THIN=1; fi
 ! declare -F rest_settle >/dev/null || rest_settle
 if [[ -r base/tools/landed_tip.sh ]]; then source base/tools/landed_tip.sh; fi
+# The group's REST merges while GitHub refuses Git pushes (switch .github/merger-rest-push; off without it).
+if [[ -r base/tools/rest_merge.sh ]]; then source base/tools/rest_merge.sh; fi
 [[ "$PR" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "bad arguments"
 [[ "$MODE" = new || "$MODE" = replace ]] || fail "bad mode"
 printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || fail "bad path"
@@ -2029,9 +2031,12 @@ lead() {
   [[ $leader_slot =~ ^[1-9][0-9]*$ ]] || leader_slot=unknown
   BUILDER=unprepared
   local -a push_context=() push_env=()
+  local room="" chain_max=$MAXCHAIN MAXCHAIN=$MAXCHAIN
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   find "$Q/req" -maxdepth 1 -name '.*' -type f -mmin +30 -delete 2>/dev/null
   for (( TRY=1; TRY<=10; TRY++ )); do
+    MAXCHAIN=$chain_max
+    if declare -F rest_merge_room >/dev/null && room=$(rest_merge_room) && (( room < MAXCHAIN )); then MAXCHAIN=$room; fi
     read_group prune
     [ "${#REQS[@]}" -gt 0 ] || return 0
     # The group leader is inert while the sole publisher owns main: every waiting request goes back (DEFER, exit 3).
@@ -2229,6 +2234,8 @@ lead() {
           retry_shared_group known-commits; return 0
         fi
         [[ -z ${OMA_REST_HEADS:-} ]] || printf '%s\n' "$TIP" > "$MYREPO/oma-rest-tip"   # (tools/thin_heads.sh rest_settle)
+        # GitHub refused the last pushes: this group's pull requests are merged one by one (tools/rest_merge.sh).
+        if declare -F rest_merge_first >/dev/null && rest_merge_first && rest_merge_group; then return 0; fi
         if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
@@ -2258,6 +2265,7 @@ lead() {
               # in the lead's log, so the dispatcher's back-off counts one push once
               if [[ $OUT =~ (HTTP|error:)\ ?429|gitmon ]]; then
                 echo "group push throttled by GitHub (HTTP 429)" >&2
+                if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
                 # 22 Dec: a refusal before GitHub took anything. The window is given back and the group rebuilt on the
                 # live main after a pause, as after a lost race, instead of sending every review of it back to the queue.
                 if (( throttle_retries < ${MERGER_THROTTLE_RETRIES:-3} && TRY < 10 )) && writer_clock_restore; then
@@ -2273,17 +2281,21 @@ lead() {
                 transfer_note=" shared-refs-confirmed"
               elif [[ $last_observed_main == "$MAIN" ]]; then
                 log_push_failure "$shared_rc" unmoved
+                if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
                 retry_shared_group transport-base-confirmed
                 return 0
               elif (( main_passed )); then
                 # Another writer's push took main's turn: this chain is not there and cannot land any more. The window goes
                 # back, and the requests that still have the time (each kept once) are built again on the live main.
                 log_push_failure "$shared_rc" moved
+                # (GitHub's ref update failed, whoever moved main meanwhile: the next group goes through REST first)
+                [[ $OUT != *"$REFS_FAIL"* ]] || ! declare -F rest_merge_after >/dev/null || rest_merge_after || :
                 writer_clock_restore || :
                 retry_shared_group transport-main-moved
                 return 0
               else
                 log_push_failure "$shared_rc" unknown
+                [[ $OUT != *"$REFS_FAIL"* ]] || ! declare -F rest_merge_after >/dev/null || rest_merge_after || :
                 finish_group DEFER
                 return 0
               fi ;;

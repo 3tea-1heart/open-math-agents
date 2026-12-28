@@ -363,9 +363,11 @@ recover_late_credit() {
     (.files | type == "array" and all(.[]; (.sha | oid) and (.filename | type == "string") and
       (.status | type == "string"))) and
     (.commit.message | type == "string")' late-merge.json >/dev/null || return 1
-  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push.
+  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push, or the
+  # merger's own REST merge (tools/rest_merge.py: the same commit, made and signed by GitHub for the job's token).
   jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
-    .sha == $merge and .committer.login == "github-actions[bot]" and
+    .sha == $merge and (.committer.login == "github-actions[bot]" or (.committer.login == "web-flow" and
+      .author.login == "github-actions[bot]" and .commit.verification.verified == true)) and
     (.parents | length == 2) and .parents[1].sha == $head and
     (.commit.message | split("\n")[0] | endswith($suffix) and (test("^\\[batch\\]"; "i") | not)) and (.files | length == 1) and
     (.files[0] | .filename == $path and .sha == $blob and
