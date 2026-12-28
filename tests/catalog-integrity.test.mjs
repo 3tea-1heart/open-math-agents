@@ -190,6 +190,10 @@ test("an active pause needs complete inputs and counts only separate readings of
   write("content/statement_readings.json", { read: [] });
   assert.throws(run, /statement_readings.json/);
   write("content/statement_readings.json", { read: {} });
+  assert.throws(run, /statement_agent_readings.json/);
+  write("content/statement_agent_readings.json", { read: [] });
+  assert.throws(run, /statement_agent_readings.json/);
+  write("content/statement_agent_readings.json", { read: {} });
   assert.throws(run, /history.json/);
   write("data/history.json", { upTo: "2026-12-18", lean: { "2026-12-18": Array.from({ length: 50000 }, (_, i) => `old-${i}`).join(" ") } });
   assert.equal(run(), "1", "no legacy reading in community_review releases a statement");

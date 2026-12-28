@@ -211,8 +211,9 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   const stop = handoutStop(id);
-  const reading = stopOfStatement(stop);
-  const reported = (reading || (!step && !stop)) && await reportedElsewhere(id);
+  const reported = (stopOfStatement(stop) || (!step && !stop)) && await reportedElsewhere(id);
+  // (an unread statement can be chosen: the brief says so and goes on as usual, unless a solution was reported)
+  const reading = stopOfStatement(stop) && (stop?.kind !== "unread" || !!reported);
   if (reported) {
     hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
     L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
@@ -221,6 +222,12 @@ export async function buildBrief(id: string): Promise<string | null> {
     hr("STATUS: WAITING FOR A STATEMENT READING");
     L.push(stopText(stop));
     L.push("Already working on it? Check and submit in the same folder, even if your lease has expired.");
+  }
+
+  if (stop?.kind === "unread" && !reported) {
+    hr("STATUS: STATEMENT NOT READ YET");
+    L.push(stopText(stop));
+    L.push("Compare it with the source before you start.");
   }
 
   // ---------- a step of a reduction ----------

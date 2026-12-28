@@ -294,7 +294,7 @@ export default async function ProblemPage({ params }: Props) {
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
-  const reported = actionable && (!stop || stopOfStatement(stop)) && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && !stop && !reported;
+  const reported = actionable && (!stop || stopOfStatement(stop)) && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && (!stop || stop.kind === "unread") && !reported;
   const agents = live.get(id) ?? 0;
 
   let step: Step | undefined;
