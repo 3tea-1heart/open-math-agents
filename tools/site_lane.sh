@@ -201,6 +201,9 @@ ax_lane() {
     sample=$(num "$sample" 10); (( sample >= 1 && sample <= 100 )) || sample=10
     ax_new[SITE_REMOTE_CHECK_ONLY]=0; ax_new[SITE_REMOTE_ACCEPT]=land; ax_new[SITE_REMOTE_FAULT]=defer
     ax_new[SITE_AX_LAND]=1; ax_new[SITE_AX_SAMPLE]=$sample
+    # (its files wait as long as on the usual server, tools/site_batch_remote.sh's 5400 s: on 28 Dec the last verdict of a
+    # claim came 70 s before the 1800 s ended. Check mode keeps 1800: every file is compiled here too)
+    ax_new[SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-5400}
   fi
   rm -f "$BC".ax-*; ax=1
 }
