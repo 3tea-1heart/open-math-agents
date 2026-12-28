@@ -106,12 +106,13 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
-      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (30) and an
-      # hour in one job (30 here, plus at most 60 for REST main); empty: these defaults.
+      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (300) and an
+      # hour in one job (600 here, plus at most 60 for REST main). Until 28 Dec 30 and 30: with Git refused (429), one or two
+      # claims used them up, and the heads left unread held most of a claim's files (100 of 129, 68 of 99, 138 of 183).
       # They end when half of the token's hourly allowance is spent.
       BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
-      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
-      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '30' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
       BATCH_MAP_WHOLE_MAX: ${{ vars.BATCH_MAP_WHOLE_MAX || '0' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
       # in a save of its own, and this job's name in it
@@ -1218,7 +1219,7 @@ jobs:
           # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
           # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
           # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
-          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '600' }}
           # a proof behind an earlier receipt of its path waits on its own; its submission's other files are claimed (tools/site_batch.sh)
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}
           # (tools/site_batch.sh: a push refused as a race tried once more at once on main as it is now; 0: off)
@@ -1917,10 +1918,10 @@ jobs:
       SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
-      # Head REST (30) + REST main/blockers (at most 60): at most 90 calls/hour in this job. The same variables as the
-      # batch job's (BATCH_MAP_REST_HOUR, BATCH_MAP_REST_CALLS; unset: 30 an hour, and the default 30 calls a map)
-      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '30' }}
-      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
+      # Head REST (600) + REST main/blockers (at most 60): at most 660 calls/hour in this job. The same variables as the
+      # batch job's (BATCH_MAP_REST_HOUR, BATCH_MAP_REST_CALLS; unset: 600 an hour, 300 calls a map)
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
     steps:
       # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
