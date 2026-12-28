@@ -129,7 +129,7 @@ private theorem centers {k : ℕ} {V : Type} [Fintype V] (D : Digraph V)
   obtain ⟨f,hf⟩ := color_of_small_out R _ a ha smallA
   obtain ⟨g,hg⟩ := color_of_small_out (fun x y => R y x) _ b hb smallB
   let P := Option (Fin (2*a-1) ⊕ Fin (2*b-1))
-  let c : V → P := fun x =>
+  let c : V → Option (Fin (2*a-1) ⊕ Fin (2*b-1)) := fun x =>
     if A x then some (.inl (f x))
     else if B x then some (.inr (g x))
     else none
@@ -140,9 +140,9 @@ private theorem centers {k : ℕ} {V : Type} [Fintype V] (D : Digraph V)
       · have d := hf x (mem_filter.mpr ⟨mem_univ _,ax⟩) y (mem_filter.mpr ⟨mem_univ _,ay⟩)
           ((fromRel_adj _ _ _).mpr ⟨h.ne,rel⟩)
         simpa [c,ax,ay] using d
-      by_cases by' : B y <;> simp [c,ax,ay,by']
+      by_cases by' : B y <;> simp [c,ax,ay,by'] <;> (intro eq; cases eq)
     by_cases ay : A y
-    · by_cases bx : B x <;> simp [c,ax,ay,bx]
+    · by_cases bx : B x <;> simp [c,ax,ay,bx] <;> (intro eq; cases eq)
     by_cases bx : B x
     · by_cases by' : B y
       · have d := hg x (mem_filter.mpr ⟨mem_univ _,bx⟩) y (mem_filter.mpr ⟨mem_univ _,by'⟩)
