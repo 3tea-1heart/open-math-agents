@@ -43,7 +43,7 @@ theorem main : H1 → H2 → OMA.R_wp_singular_cardinals_hypothesis_R2_H1_R1.H1 
     refine minG h ⟨hF, ?_⟩ before
     have both : {n | f n ≤ g n} ∩ {n | g n ≤ h n} ∈ U :=
       Filter.inter_mem (f := U.toFilter) hg.2 ge
-    exact U.mem_of_superset both (fun _ hn => le_trans hn.1 hn.2)
+    exact U.mem_of_superset both (fun n hn => le_trans (show f n ≤ g n from hn.1) (show g n ≤ h n from hn.2))
   have cardG : #G = k := le_antisymm
     ((Cardinal.mk_le_mk_of_subset sub).trans_eq cardF)
     (least.2 ⟨G, rfl, cofinal⟩)
@@ -55,7 +55,7 @@ theorem main : H1 → H2 → OMA.R_wp_singular_cardinals_hypothesis_R2_H1_R1.H1 
     have before := (total h (sub (hS hh)) g (sub (hS hg)) diff).resolve_left (head h hh)
     have no := (hS hh).2 g (sub (hS hg)) before
     exact U.mem_of_superset (Ultrafilter.compl_mem_iff_notMem.mpr no)
-      (fun _ hn => lt_of_not_ge hn)
+      (fun n hn => lt_of_not_ge (show ¬ h n ≤ g n from hn))
   · intro g hg
     refine lt_of_le_of_lt (Cardinal.mk_le_mk_of_subset ?_) ((small g (sub hg)).trans_eq cardF)
     intro h hh
@@ -63,11 +63,11 @@ theorem main : H1 → H2 → OMA.R_wp_singular_cardinals_hypothesis_R2_H1_R1.H1 
     have diff : h ≠ g := by
       intro e
       subst h
-      have empty : (∅ : Set ℕ) ∈ U := U.mem_of_superset ltU (fun _ hn => (lt_irrefl _ hn).elim)
+      have empty : (∅ : Set ℕ) ∈ U := U.mem_of_superset ltU (fun n hn => (lt_irrefl (g n) hn).elim)
       have he : (∅ : Set ℕ) ∈ U.toFilter := empty
       exact Filter.empty_notMem he
     refine ⟨sub hh.1, (total h (sub hh.1) g (sub hg) diff).resolve_right ?_⟩
     intro back
-    exact hh.1.2 g (sub hg) back (U.mem_of_superset ltU (fun _ hn => le_of_lt hn))
+    exact hh.1.2 g (sub hg) back (U.mem_of_superset ltU (fun n hn => le_of_lt (show h n < g n from hn)))
 
 end OMA.R_wp_singular_cardinals_hypothesis_R2_H1_R1_H1_R1
