@@ -241,6 +241,7 @@ MAIN_USABLE = 1800      # seconds: the site's main is usable only if confirmed e
 MERGE_LOOKBACK = 3600   # seconds: the catch-up's first pass also lists merges this long before its bound (bootstrap:
                         # covers every merge a usable site main may lack, MAIN_USABLE + 2 MARGIN; asserted below)
 GONE_PER_CYCLE = 200    # vanished PRs read (by number, with their files) per cycle
+GONE_CHUNK = 50         # vanished PRs per write: a run that stops keeps the ones before
 ROWS_MAX = 2000         # lib/acceptshadow.ts PR_LEDGER_MAX_ROWS
 BODY_MAX = 400_000      # bytes of rows per put (the queue reads at most 512,000 bytes, token included)
 MAX_LAG = 3600          # seconds: the site reads the ledger as unknown past this (PR_LEDGER_MAX_LAG_MS)
@@ -1556,27 +1557,41 @@ def pr_state(value, number):
 def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None, owner=None):
     """Read the PRs the last complete sweep did not list (GONE_PER_CYCLE a cycle) by number, with their files, and
     record them with their state. Returns their numbers. Any read that fails raises (the step fails: the site is
-    invalidated); until every vanished PR is read the store is not publishable (store_view: vanished-unread)."""
+    invalidated); until every vanished PR is read the store is not publishable (store_view: vanished-unread).
+    28 Dec: read NODE_BATCH at a time with the catch-up's blob batch (blob_batch_on), and written every GONE_CHUNK:
+    before, 200 of them took up to 17 min, and a run that reached its end lost those it had read. A write proves
+    nothing by itself (no claim): the store stays hidden until the last one is read."""
     sleep = sleep or time.sleep
     if not ledger_state(db).get('complete_sweep'):
         return []
     numbers = json.loads(db(VANISHED_SQL))
     if not numbers:
         return []
-    listed_at = certified_now(db, clock)
-    missing = set() if gone_on() else None
-    nodes = read_nodes(repo, numbers, root, budget, read, sleep, missing=missing)
-    if missing:
-        gone_check(db, repo, missing, root, budget, read, owner)
-        numbers = [n for n in numbers if n not in missing]
-    rows = [record_of(repo, n, nodes.get(n), root, budget, read, listed_at, sleep) for n in numbers]
-    record(db, main, rows, owner=owner)
-    states = {}
-    for r in rows:
-        key = r.get('gone', {}).get('state', 'OPEN into main')
-        states[key] = states.get(key, 0) + 1
-    print(f'PR ledger: vanished PRs read: {len(rows)} ({states})', flush=True)
-    return [r['pr'] for r in rows]
+    rows, done, states = [], [], {}
+
+    def save():
+        record(db, main, rows, owner=owner)
+        for r in rows:
+            key = r.get('gone', {}).get('state', 'OPEN into main')
+            states[key] = states.get(key, 0) + 1
+        done.extend(r['pr'] for r in rows)
+        rows.clear()
+    for i in range(0, len(numbers), NODE_BATCH):
+        part = numbers[i:i + NODE_BATCH]
+        listed_at = certified_now(db, clock)   # before this batch's reads
+        missing = set() if gone_on() else None
+        nodes = read_nodes(repo, part, root, budget, read, sleep, missing=missing)
+        if missing:
+            gone_check(db, repo, missing, root, budget, read, owner)
+            part = [n for n in part if n not in missing]
+        pre = prefetch_blobs(repo, part, nodes, root, budget, read) if blob_batch_on() else None
+        rows += [record_of(repo, n, nodes.get(n), root, budget, read, listed_at, sleep, pre) for n in part]
+        if len(rows) >= GONE_CHUNK:
+            save()
+    if rows:
+        save()
+    print(f'PR ledger: vanished PRs read: {len(done)} ({states})', flush=True)
+    return done
 
 
 # --- what the store proves ----------------------------------------------------------------------------------------
