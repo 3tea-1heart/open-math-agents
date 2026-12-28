@@ -280,3 +280,20 @@ export function snapshotDisproved(rows: readonly Verdict[], id: string) {
   }
   return ids.has(id);
 }
+
+// A step with an accepted proof in the same rows, the latest polarity for its id (snapshotDisproved's rule). The rows count a
+// proof merged on main whether or not the steps' own table has a row for it yet.
+const proved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotProved(rows: readonly Verdict[], id: string) {
+  let ids = proved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.delete(s.problem_id);
+      else set.add(s.problem_id);
+    }
+    proved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
+}
