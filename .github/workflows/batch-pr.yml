@@ -695,7 +695,9 @@ jobs:
       - name: Main's tools, data and .github (no git)
         id: co_rest
         # (not with the mirror: its recovery and bootstrap build on a checkout's .git, which this read has none of)
-        if: ${{ vars.BATCH_REST_TOOLS != '0' && env.OMA_MIRROR_URL == '' }}
+        # (|| '1': a variable that is not set is null, and null != '0' is false for GitHub (both read as the number 0), so the
+        # step never ran without the variable: 28 Dec, site-5 and site-6, checkouts refused with a 429)
+        if: ${{ (vars.BATCH_REST_TOOLS || '1') != '0' && env.OMA_MIRROR_URL == '' }}
         continue-on-error: true
         timeout-minutes: 8
         env:
