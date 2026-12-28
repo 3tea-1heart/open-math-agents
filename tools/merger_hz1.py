@@ -69,8 +69,9 @@ Large files (hz1 or large mode; off unless base/.github/merger-hz1-large.tsv lis
 the heads that the batch checker sets aside as too large for a runner's memory (batch-check-large.tsv, memory.tsv) can
 be checked here, on the hz1 operator's terms (27 Dec): ONE file at a time, only while hz1 has no other work (GET
 /v1/capacity: queued_all 0 and a free slot), sent last in hz1's order (as if received now), up to the lint's own size
-limit (MERGER_HZ1_LARGE_BYTES, 524288), and cancelled as soon as another file waits behind it (queued_all 1 or more
-after its first MERGER_HZ1_LARGE_GRACE seconds, 60: room for its own start). A pass with such a head and an idle hz1
+limit (MERGER_HZ1_LARGE_BYTES, 524288, at most 4194304), with its own try time (MERGER_HZ1_LARGE_TRY_TIMEOUT, as
+MERGER_HZ1_TRY_TIMEOUT by default, at most 3600), and cancelled as soon as another file waits behind it (queued_all 1
+or more after its first MERGER_HZ1_LARGE_GRACE seconds, 60, at most 3600: room for its own start). A pass with such a head and an idle hz1
 sends only that file (no top-up; hz1 asked again just before it is sent); the pass after a large one is always an
 ordinary one, so the large files never starve the others; a listed head is never in an ordinary pass; when every
 listed head is held or skipped, the pass is the ordinary one. A cancel that fails keeps the batch named in
@@ -161,8 +162,12 @@ class Cfg:
         self.hold = num("MERGER_HZ1_HOLD_SECONDS", 900, 0, 86400)
         self.topup = os.environ.get("MERGER_HZ1_TOPUP", "1").strip() != "0"
         self.topup_every = num("MERGER_HZ1_TOPUP_SECONDS", 20, 2, 600)
-        self.large_bytes = num("MERGER_HZ1_LARGE_BYTES", 524288, 1024, 524288)
-        self.large_grace = num("MERGER_HZ1_LARGE_GRACE", 60, 10, 600)
+        # (27 Dec, the lint's larger limits: up to 4 MiB a large file, tools/large_proofs.txt; its own try time, as long
+        # as hz1 allows, 3600; and a grace before a cancel up to 3600 s, so a long large check is not cancelled for a
+        # file that queues behind it. Unset: 524288, MERGER_HZ1_TRY_TIMEOUT and 60, as before)
+        self.large_bytes = num("MERGER_HZ1_LARGE_BYTES", 524288, 1024, 4194304)
+        self.large_try_timeout = num("MERGER_HZ1_LARGE_TRY_TIMEOUT", self.try_timeout, 60, 3600)
+        self.large_grace = num("MERGER_HZ1_LARGE_GRACE", 60, 10, 3600)
         self.no_large = False   # (this pass: the ordinary one, the large files' turn given up)
         self.open_heads = {}   # (hz1 mode: {pr: head} of the open pull requests, read_refs)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
@@ -1148,7 +1153,8 @@ def do_pass(cfg) -> int:
         (None, the HTTP status) when hz1 took none. Taken: named in hz1/inflight, its tries counted, followed."""
         n0, ms = len(rows), (base_ms if part == 1 else int(time.time() * 1000))
         payload = {"files": [dict(f, order=(n0 + k) if first else ms * 1000 + n0 + k) for k, (f, _) in enumerate(batch)],
-                   "oma_commit": oma, "client_batch_id": f"{claim}-p{part}", "try_timeout_s": cfg.try_timeout,
+                   "oma_commit": oma, "client_batch_id": f"{claim}-p{part}",
+                   "try_timeout_s": cfg.large_try_timeout if large else cfg.try_timeout,
                    "lease_s": cfg.lease}
         ans_post = {"status": 0}
         for t in range(3):   # (the same client_batch_id: a POST retried never queues twice)
