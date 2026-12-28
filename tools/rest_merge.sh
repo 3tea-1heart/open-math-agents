@@ -34,8 +34,8 @@ rest_merge_first() {  # a push was refused in the last 15 minutes: REST before t
   rest_merge_on && [[ -n $(find "$GITHUB_WORKSPACE/git-push-refused-at" -mmin -15 2>/dev/null) ]]
 }
 rest_merge_after() { rest_merge_on && : > "$GITHUB_WORKSPACE/git-push-refused-at"; }  # GitHub has just refused this group's push
-rest_merge_room() {  # no more requests in a group than one series can merge (240 s)
-  rest_merge_first && printf '%s\n' "$(( REST_MERGE_RATE * 4 ))"
+rest_merge_room() {  # what one series can merge (240 s), and four more: some of the oldest may have to wait for Git
+  rest_merge_first && printf '%s\n' "$(( REST_MERGE_RATE * 4 + 4 ))"
 }
 rest_merge_log() {
   echo "rest merge: $1" >&2
@@ -44,7 +44,7 @@ rest_merge_log() {
 }
 # 0: a series was made and every request of the group is answered or keeps its turn. 1: nothing was asked of GitHub.
 rest_merge_group() {
-  local R S X P H F M rest word="" merged=0 back=0 age now t=$SECONDS left
+  local R S X P H F M rest word="" merged=0 back=0 age born now t=$SECONDS left
   local -a keep=()
   local -A gone=()
   (( ! ${handoff_request:-0} && ! ${#alt_prs[@]} )) && [[ -n ${verified_main:-} && $verified_main == "$MAIN" ]] || return 1
@@ -57,7 +57,7 @@ rest_merge_group() {
     [[ $S == OK && $R =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
     IFS=$'\t' read -r P H F M rest 2>/dev/null < "$Q/req/$R" || continue
     [[ $M == new && ${confirmed[$R]:-} == "$H" ]] || continue
-    [[ ! -e $GITHUB_WORKSPACE/rest-merge-refused/$P.$H ]] || continue
+    [[ -z $(find "$GITHUB_WORKSPACE/rest-merge-refused/$P.$H" -mmin -30 2>/dev/null) ]] || continue
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$X" "$P" "$H" "$F" "$R" "$Q/req/$R" >> gm_rest_rows
   done < gm_results
   [[ -s gm_rest_rows ]] || return 1
@@ -88,7 +88,9 @@ rest_merge_group() {
   now=$(date +%s)
   for R in "${REQS[@]}"; do
     [[ -z ${gone[$R]:-} && -f $Q/req/$R ]] || continue
-    age=$(( now - ${R:0:10} + 90 ))
+    born=${R#.}; born=${born:0:10}   # (a pinned or pooled request's name starts with a dot)
+    [[ $born =~ ^[1-9][0-9]{9}$ ]] || { finish_group DEFER "$R"; back=$(( back + 1 )); continue; }
+    age=$(( now - born + 90 ))
     if (( age < 780 )); then keep+=("$R"); else finish_group DEFER "$R"; back=$(( back + 1 )); fi
   done
   rest_merge_log "end=${word:-none} merged=$merged back=$back kept=${#keep[@]} requests=${#REQS[@]} s=$(( SECONDS - t ))"

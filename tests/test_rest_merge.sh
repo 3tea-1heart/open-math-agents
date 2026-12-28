@@ -83,6 +83,10 @@ class H(http.server.BaseHTTPRequestHandler):
             if body["sha"] != head: return self.say(409, {"message": "Head branch was modified. Review and try the merge again."})
             if n in merged: return self.say(405, {"message": "Pull Request is not mergeable"})
             if fault("lostbefore"): return self.say(502, {})
+            if fault("other"):   # another writer lands the same head as its own commit, and our answer is lost
+                c = git("commit-tree", git("merge-tree", "--write-tree", main, head).split("\n")[0], "-p", main, "-p", head, "-m", "[batch] x (#99)")
+                git("update-ref", "refs/heads/main", c, main); merged[n] = c
+                return self.say(502, {})
             env = {"GIT_COMMITTER_NAME": "GitHub", "GIT_COMMITTER_EMAIL": "noreply@github.com", "GIT_AUTHOR_NAME": "github-actions[bot]"}
             tree = git("merge-tree", "--write-tree", main, head).split("\n")[0]
             c = git("commit-tree", tree, "-p", main, "-p", head, "-m", body["commit_title"] + "\n\n" + body["commit_message"], env=env)
@@ -193,11 +197,12 @@ run() {  # the pull requests, a worker each, together; results in rc.<n> and out
     [[ -n ${PACE:-} ]] || sed -i 's#^    space = 60 / .*#    space = 0#' "$T/ws/work_$n/base/tools/rest_merge.py"
     ( cd "$T/ws/work_$n" && exec 5>&- && rc=0 && env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL PATH="$T/bin:$PATH" GITHUB_WORKSPACE="$T/ws" OMA_WRITER_SPACING=1 MERGER_EARLY_MIN_GROUP=1 \
         MERGER_THROTTLE_PAUSE=0 MERGER_THROTTLE_RETRIES=1 OMA_REST_MERGE_PAUSE=0 OMA_WRITER_CLOCK="$T/clock" OMA_VERDICT_T0="$(date +%s)" \
+        OMA_CATALOGUE_PIN="$([[ ${PIN:-} != "$n" ]] || echo "content/physics/problems/x.json=$(printf 'a%.0s' {1..40})")" \
         GH_TOKEN=app GH_TOKEN_BASE=job GH_BIN="$T/bin/gh" OMA_CREDIT_INTENT="$T/ws/intent.$n" OMA_LOCAL_NEGOTIATE=0 \
         REPO=o/r PR="$n" HEAD_SHA="$(git -C "$T/seed" rev-parse "pr$n")" FPATH="proofs/p$n.lean" MODE=new TITLE="Proof é $n" \
         timeout "${LIMIT:-100}" bash "$T/own/tools/git_merge.sh" > "$T/out.$n" 2> "$T/gm.$n.log" || rc=$?; echo "$rc" > "$T/rc.$n" ) & pids+=($!)
   done
-  for _ in {1..100}; do [[ $(find "$T/oma-merge-spool/req" -type f -name '[0-9]*' 2>/dev/null | wc -l) == "$#" ]] && break; sleep 0.1; done
+  for _ in {1..100}; do [[ $(find "$T/oma-merge-spool/req" -type f \( -name '[0-9]*' -o -name '.[0-9]*.pin' \) 2>/dev/null | wc -l) == "$#" ]] && break; sleep 0.1; done
   flock -u 5; exec 5>&-
   wait "${pids[@]}"
 }
@@ -276,6 +281,14 @@ what="the same file landed first"; setup 429 "on $far 8" same11; run 11 12; land
   credit_intent=$T/ws/intent.11 CREDIT_RETRY_FILE=$T/credit_retry; rm -f credit_retry; gh api repos/o/r/pulls/11 > pr.json; recover_late_credit )
 [[ ! -e credit_retry ]] || fail "$what: credited by the next review"
 echo "ok 8b an empty merge (the same file landed first) gives no credit, now or later"
+
+what="the same head as another writer's commit"; setup 429 "on $far 8" other; run 11 12; landed 12
+[[ $(cat rc.11) != 0 && ! -s out.11 ]] && grep -q 'end=moved merged=0 back=1 kept=1' ws/merger_out.txt || fail "$what: #11's worker said $(cat rc.11) $(cat out.11)"
+echo "ok 8d a head that another writer landed as its own commit is not credited as this pull request's merge"
+
+what="a pinned request in the group"; setup 429 "on $far 8"; PIN=13 LIMIT=25 run 11 12 13; landed 11 12
+! grep -q 'syntax error' gm.*.log && [[ $(puts) == 2 && $(cat rc.13) != 0 ]] || fail "$what"
+echo "ok 8e a pinned request waits for Git, the others are merged and their leader ends as it should"
 
 what="with merger-api-merge on"; setup 429 "on $far 8"; echo "use 60 $far" > ws/base/.github/merger-api-merge; run 11; nothing; [[ $(puts) == 0 ]] || fail "$what"
 echo "ok 8c never beside the switch merger-api-merge"

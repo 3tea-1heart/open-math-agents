@@ -89,16 +89,28 @@ def built(directory, commit, head, path):
     return "".join(c for c in subject if c.isprintable()).strip(), message.strip("\n"), meta[3]
 
 
-def merged_as(api, sha, head, path, blob):
+def merged_as(api, sha, head, path, blob, pull):
     """The main under GitHub's merge commit when it is exactly the reviewed merge, None when it is another change, "" when
     it changes nothing (the same file landed from elsewhere in the last moment: no credit). Raises: not read."""
     said = api.get(f"commits/{sha}")
     parents, files = [p["sha"] for p in said["parents"]], said["files"]
     if said["sha"] == sha and len(parents) == 2 and parents[1] == head and files == []:
         return ""
+    subject = said["commit"]["message"].split("\n")[0]
+    # (another writer can land the same head as its own commit: only the one that names this pull request is ours)
+    if not subject.endswith(f" (#{pull})") or re.match(r"\[(batch|site)\]", subject, re.I):
+        return False
     if said["sha"] != sha or len(parents) != 2 or parents[1] != head or len(files) != 1:
         return None
     return parents[0] if (files[0]["filename"], files[0]["status"], files[0]["sha"]) == (path, "added", blob) else None
+
+
+def fresh(note):
+    """GitHub refused this head in the last half hour ("not mergeable" can pass)."""
+    try:
+        return time.time() - os.stat(note).st_mtime < 1800
+    except OSError:
+        return False
 
 
 def series(api, directory, main, control, rows):
@@ -111,7 +123,7 @@ def series(api, directory, main, control, rows):
         if not (OID.fullmatch(commit) and OID.fullmatch(head) and re.fullmatch("[1-9][0-9]{0,8}", pull) and PATH.fullmatch(path)):
             raise NoAnswer("rows")
         note = f"{refused_notes}/{pull}.{head}"
-        work = None if os.path.exists(note) else built(directory, commit, head, path)
+        work = None if fresh(note) else built(directory, commit, head, path)
         # (our own title for main, as a push would have it: never one that the site and batch lanes' readers take for theirs)
         if work is None or not work[0].endswith(f" (#{pull})") or work[0].lower().startswith(("[site]", "[batch]")):
             continue
@@ -179,12 +191,15 @@ def series(api, directory, main, control, rows):
                     return "wait"
                 break
             try:
-                under = merged_as(api, sha, head, path, work[2])
+                under = merged_as(api, sha, head, path, work[2], pull)
             except BAD:
                 say("DEFER", request)   # (merged, not proven: the next review reads the closed pull request and credits it)
                 return "wait"
             if not under:
                 say("DEFER", request)
+                if under is False:
+                    print(f"rest merge: #{pull}'s head landed as another writer's commit: not credited here", file=sys.stderr)
+                    return "moved"
                 if under == "":
                     print(f"rest merge: #{pull} added nothing: the same file was on main first", file=sys.stderr)
                     return "moved"
@@ -192,7 +207,8 @@ def series(api, directory, main, control, rows):
                 return "stop"
             say("OK", request, sha)
             refused = lost = 0
-            if under != main:
+            if under != main:   # (kept and credited, but merged on a main that this group was not checked on)
+                print(f"rest merge: #{pull} was merged on {under[:12]}, checked on {main[:12]}", file=sys.stderr)
                 return "moved"
             main = sha
             break
