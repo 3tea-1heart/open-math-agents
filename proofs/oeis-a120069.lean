@@ -1,10 +1,12 @@
 import OMAStatements.S_oeis_a120069
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 open OMA.S_oeis_a120069
 
-namespace CatalanDenominators
 
 lemma ratio (n : ℕ) :
     (n + 2) * catalan (n + 1) = 2 * (2 * n + 1) * catalan n := by
@@ -14,11 +16,7 @@ lemma ratio (n : ℕ) :
   nlinarith only [h]
 
 lemma catalan_ne (n : ℕ) : catalan n ≠ 0 := by
-  have h := succ_mul_catalan_eq_centralBinom n
-  have hp := Nat.centralBinom_pos n
-  intro hz
-  simp [hz] at h
-  omega
+  exact right_ne_zero_of_mul (a := n+1) (by rw [succ_mul_catalan_eq_centralBinom]; exact (Nat.centralBinom_pos n).ne')
 
 lemma valuation (n : ℕ) :
     padicValNat 2 (catalan n) + padicValNat 2 (n + 1).factorial = n := by
@@ -32,8 +30,7 @@ lemma valuation (n : ℕ) :
       padicValNat.mul (by decide) (by omega),
       padicValNat.eq_zero_of_not_dvd hodd, padicValNat.self (by decide)] at hr
     rw [Nat.factorial_succ (n + 1), padicValNat.mul (by omega) (Nat.factorial_ne_zero _)]
-    change padicValNat 2 (catalan (n + 1)) +
-      (padicValNat 2 (n + 2) + padicValNat 2 (n + 1).factorial) = n + 1
+    rw [show n+1+1 = n+2 from rfl]
     omega
 
 lemma step (n : ℕ) (hn : 1 ≤ n) :
@@ -56,50 +53,38 @@ lemma telescope (n : ℕ) (hn : 1 ≤ n) :
     push_cast
     linear_combination step n hn
 
-lemma denominator (m e : ℕ) (hm : Odd m) :
+lemma den (m e : ℕ) (hm : Odd m) :
     ((m : ℚ) / 2 ^ e).den = 2 ^ e := by
-  have hcop : m.Coprime (2 ^ e) := hm.coprime_two_right.pow_right e
-  have h := Rat.den_div_eq_of_coprime (a := (m : ℤ)) (b := ((2 ^ e : ℕ) : ℤ))
-    (by positivity) (by simpa using hcop)
   apply Int.ofNat_inj.mp
-  simpa only [Int.cast_natCast, Nat.cast_pow, Nat.cast_ofNat, Int.cast_pow,
-    Int.cast_ofNat] using h
-
-end CatalanDenominators
-
-open CatalanDenominators
+  simpa using Rat.den_div_eq_of_coprime (a := (m : ℤ)) (b := ((2 ^ e : ℕ) : ℤ))
+    (by positivity) (by simpa using hm.coprime_two_right.pow_right e)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a120069.main := by
   intro n hn
-  obtain ⟨k, m, hm, hc⟩ := Nat.exists_eq_two_pow_mul_odd (catalan_ne n)
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  -- Remove the exact power of two, keeping a common odd numerator.
+  let k := padicValNat 2 (catalan n)
+  obtain ⟨m,hc⟩ := (show 2^k ∣ catalan n from pow_padicValNat_dvd)
+  have hm : Odd m := by
+    have : ¬ 2 ∣ m := by
+      intro hd
+      apply pow_succ_padicValNat_not_dvd (p := 2) (catalan_ne n)
+      rw [pow_succ]
+      exact (Nat.mul_dvd_mul_left (2^k) hd).trans (dvd_of_eq hc.symm)
+    exact ⟨m/2, by omega⟩
   have hv := valuation n
-  rw [hc, padicValNat.mul (by positivity) hm0, padicValNat.pow,
-    padicValNat.self (by decide), padicValNat.eq_zero_of_not_dvd
-      (show ¬ 2 ∣ m by obtain ⟨t, h⟩ := hm; omega)] at hv
-  simp only [mul_one, add_zero] at hv
-  let e := 2 * (n - 1) - k
-  have hbound : k ≤ 2 * (n - 1) := by
-    by_cases h : n = 1
-    · subst n
-      norm_num [Nat.factorial, padicValNat.self] at hv
-      omega
-    · omega
-  have hexp : 2 * (n - 1) = k + e := by dsimp [e]; omega
+  have hp : 1 ≤ padicValNat 2 (n+1).factorial :=
+    (padicValNat_dvd_iff_le (Nat.factorial_ne_zero _)).mp
+      (by rw [pow_one]; exact Nat.dvd_factorial (by decide) (by omega))
+  let e := 2 * (n-1) - k
+  have hexp : 2 * (n-1) = k+e := by omega
   have hterm : term n = (m : ℚ) / 2 ^ e := by
     unfold term
     rw [hc]
     push_cast
     rw [show (4 : ℚ) = 2 ^ 2 by norm_num, ← pow_mul, hexp, pow_add]
     field_simp
-  have hpartial : (partialSum n).den = 2 ^ e := by
-    rw [telescope n hn, hterm]
-    rw [show (4 : ℚ) = ((4 : ℕ) : ℚ) from rfl, Rat.natCast_sub_den]
-    rw [show (2 * (n : ℚ) + 1) * ((m : ℚ) / 2 ^ e) =
-        ((((2 * n + 1) * m : ℕ) : ℚ) / 2 ^ e) by push_cast; ring]
-    exact denominator _ _ ((show Odd (2 * n + 1) from ⟨n, rfl⟩).mul hm)
-  have hindex : a283208 n = n + padicValNat 2 (n + 1).factorial := by
-    unfold a283208
-    rw [padicValNat_factorial (b := Nat.log 2 (n + 1) + 1) (by omega)]
-  exact ⟨by rw [hpartial, hterm, denominator m e hm],
-    by rw [hpartial, hindex]; congr 1; dsimp [e]; omega⟩
+  rw [telescope n hn, hterm, show (4 : ℚ) = ((4 : ℕ) : ℚ) from rfl, Rat.natCast_sub_den,
+    ← mul_div_assoc, show (2*(n:ℚ)+1)*m = (((2*n+1)*m : ℕ) : ℚ) by push_cast <;> rfl,
+    den _ _ ((show Odd (2*n+1) from ⟨n,rfl⟩).mul hm), den m e hm, a283208,
+    ← padicValNat_factorial (p := 2) (n := n+1) (b := Nat.log 2 (n+1)+1) (by omega)]
+  exact ⟨rfl, by congr 1; omega⟩
