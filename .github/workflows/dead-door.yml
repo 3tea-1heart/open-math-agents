@@ -25,8 +25,8 @@ env:
 jobs:
   door:
     if: >-
-      github.repository == 'lefttosolve2/open-math-agents' && github.event_name == 'pull_request_target'
-      && github.event.pull_request.base.ref == 'main' && (vars.DEAD_DOOR == 'notice' || vars.DEAD_DOOR == 'close')
+      github.repository == 'lefttosolve2/open-math-agents' && (github.event_name == 'pull_request_target'
+      && github.event.pull_request.base.ref == 'main' && (vars.DEAD_DOOR == 'notice' || vars.DEAD_DOOR == 'close'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
@@ -58,9 +58,9 @@ jobs:
   pass:
     needs: door
     if: >-
-      !cancelled() && github.repository == 'lefttosolve2/open-math-agents'
+      github.repository == 'lefttosolve2/open-math-agents' && (!cancelled()
       && ((github.event_name == 'pull_request_target' && needs.door.outputs.more == '1')
-      || (github.event_name != 'pull_request_target' && github.ref == 'refs/heads/main' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR)))
+      || (github.event_name != 'pull_request_target' && github.ref == 'refs/heads/main' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
