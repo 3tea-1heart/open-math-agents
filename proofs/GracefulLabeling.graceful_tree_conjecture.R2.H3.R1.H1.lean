@@ -3,8 +3,9 @@ import Mathlib.Tactic
 
 -- Step GracefulLabeling.graceful_tree_conjecture.R2.H3.R1.H1: hypothesis H1 of reduction GracefulLabeling.graceful_tree_conjecture.R2.H3.R1
 -- Credit: @AscentSB
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/250096
 
-/-!
+/-
 # Graceful labelling of trees of radius at most 2 (step `R2.H3.R1.H1`)
 
 Every finite tree in which some vertex `c` is within distance 2 of all vertices is graceful; the
@@ -180,73 +181,30 @@ theorem core_odd {α : Type} [DecidableEq α] (N : Finset α) (l : α → ℕ) (
   classical
   obtain ⟨k, hk⟩ : ∃ k, N.card = 2 * k + 1 := ⟨N.card / 2, by omega⟩
   obtain ⟨u0, hu0⟩ : N.Nonempty := Finset.card_pos.1 (by omega)
-  set A := N.filter (fun u => l u % 2 = 1) with hA
-  set B := N.filter (fun u => l u % 2 = 0 ∧ l u ≠ 0) with hB
-  set C := N.filter (fun u => l u = 0) with hC
-  set cs := A.toList ++ B.toList ++ C.toList with hcs
-  have hmem : ∀ u, u ∈ cs ↔ u ∈ N := by
-    intro u
-    simp only [hcs, List.mem_append, Finset.mem_toList, hA, hB, hC, Finset.mem_filter]
-    constructor
-    · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
-    · intro h; by_cases h1 : l u % 2 = 1
-      · exact Or.inl (Or.inl ⟨h, h1⟩)
-      · by_cases h2 : l u = 0
-        · exact Or.inr ⟨h, h2⟩
-        · exact Or.inl (Or.inr ⟨h, by omega, h2⟩)
-  have hnd : cs.Nodup := by
-    simp only [hcs, List.nodup_append, Finset.nodup_toList, true_and, Finset.mem_toList,
-      List.mem_append, hA, hB, hC, Finset.mem_filter]
-    refine ⟨?_, ?_⟩
-    · rintro a ⟨_, ha⟩ b ⟨_, hb⟩ rfl; omega
-    · rintro a (⟨_, ha⟩ | ⟨_, ha⟩) b ⟨_, hb⟩ rfl <;> omega
-  have hlen : cs.length = 2 * k + 1 := by
-    rw [← List.toFinset_card_of_nodup hnd, ← hk]
-    congr 1; ext u; simp [hmem]
+  -- Sort only by the leaf-count class. Any order within a class works.
+  let cmp (u v : α) : Bool := decide (cls (l u) ≤ cls (l v))
+  let cs := N.toList.mergeSort cmp
+  have perm : cs.Perm N.toList := List.mergeSort_perm _ _
+  have hmem : ∀ u, u ∈ cs ↔ u ∈ N := fun _ => perm.mem_iff.trans Finset.mem_toList
+  have hnd : cs.Nodup := perm.symm.nodup N.nodup_toList
+  have hlen : cs.length = 2 * k + 1 := perm.length_eq.trans (N.length_toList.trans hk)
+  have ord : cs.Pairwise (fun u v => cmp u v = true) := by
+    apply List.pairwise_mergeSort (le := cmp)
+    · intro u v w huv hvw
+      simp only [cmp, decide_eq_true_eq] at huv hvw ⊢
+      exact huv.trans hvw
+    · intro u v
+      simpa [cmp] using le_total (cls (l u)) (cls (l v))
   set L : ℕ → ℕ := fun j => l (cs.getD j u0) with hL
-  -- class of position j
-  have hcls : ∀ j, (hj : j < cs.length) →
-      cls (L j) = if j < A.card then 0 else if j < A.card + B.card then 1 else 2 := by
-    intro j hj
-    simp only [hL]
-    rw [List.getD_eq_getElem _ _ hj]
-    simp only [hcs]
-    have hAl : A.toList.length = A.card := Finset.length_toList A
-    have hBl : B.toList.length = B.card := Finset.length_toList B
-    by_cases h1 : j < A.card
-    · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by omega)]
-      have := List.getElem_mem (l := A.toList) (n := j) (by omega)
-      replace this := Finset.mem_filter.1 (Finset.mem_toList.1 this)
-      simp [cls, this.2, h1]
-    · by_cases h2 : j < A.card + B.card
-      · rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by omega)]
-        have := List.getElem_mem (l := B.toList) (n := j - A.toList.length) (by omega)
-        replace this := Finset.mem_filter.1 (Finset.mem_toList.1 this)
-        clear this
-        have hx := (Finset.mem_filter.1 (Finset.mem_toList.1
-          (List.getElem_mem (l := B.toList) (n := j - A.toList.length) (by omega)))).2
-        simp only [h1, h2, if_false, if_true]
-        unfold cls; split_ifs <;> omega
-      · rw [List.getElem_append_right (by simp; omega)]
-        have := List.getElem_mem (l := C.toList) (n := j - (A.toList ++ B.toList).length)
-          (by have := Finset.length_toList C
-              have hl : cs.length = A.toList.length + B.toList.length + C.toList.length := by
-                simp [hcs]; omega
-              simp only [List.length_append]; omega)
-        replace this := Finset.mem_filter.1 (Finset.mem_toList.1 this)
-        clear this
-        have hx := (Finset.mem_filter.1 (Finset.mem_toList.1
-          (List.getElem_mem (l := C.toList) (n := j - (A.toList ++ B.toList).length) (by
-            have := Finset.length_toList C
-            have hl : cs.length = A.toList.length + B.toList.length + C.toList.length := by
-              simp [hcs]; omega
-            simp only [List.length_append]; omega)))).2
-        simp only [h1, h2, if_false]
-        unfold cls; split_ifs <;> omega
   have hsort : ∀ i j, i ≤ j → j < 2 * k + 1 → cls (L i) ≤ cls (L j) := by
     intro i j hij hj
-    rw [hcls i (by omega), hcls j (by omega)]
-    split_ifs <;> omega
+    rcases hij.eq_or_lt with rfl | h
+    · exact le_rfl
+    have hi : i < cs.length := by omega
+    have hj' : j < cs.length := by omega
+    simp only [hL]
+    rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj']
+    simpa only [cmp, decide_eq_true_eq] using List.pairwise_iff_getElem.mp ord i j hi hj' h
   obtain ⟨Q, hQ0, hmono, hend, hcard, hsym⟩ := chain k L hsort
   -- index maps
   have hidx : ∀ u ∈ N, cs.idxOf u < 2 * k + 1 := fun u hu =>
