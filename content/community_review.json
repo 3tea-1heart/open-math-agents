@@ -39347,6 +39347,214 @@
     "jswiergo"
    ],
    "issue": 223235
+  },
+  "mo-330890": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/330890",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330890.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330890.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223261"
+   ],
+   "reason": "Community review (issue 223261): The formal statement replaces a question about downstream implications of hypergraph Ramsey bounds with two generic finite double-counting inequalities. The post at https://mathoverflow.net/questions/330890 notes that 3-uniform hypergraph Ramsey numbers lie between $2^{n^2}$ and $2^{2^n}$ and asks: \"Are there any consequences of these Ramsey-number being close to either the above upper or the lower bound? Here I don't mean the obvious consequence that we get about the Ramsey-numbers that come from the stepping-up lemma, but some possible solutions to conjectures/complexity results etc.\" Instead, https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330890.lean proves only `N.choose R ≤ (monoSets k n c).card * (N - n).choose (R - n)` and a pullback blowup bound `(monoSets k n c).card ≤ (h * m.choose 2) * (h * m - 2).choose (n - 2)`. Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330890.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223261
+  },
+  "mo-270707": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/270707",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270707.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270707.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223265"
+   ],
+   "reason": "Community review (issue 223265): MathOverflow 270707 at https://mathoverflow.net/questions/270707 asks about `t`-wise independent anti-concentration for `S = ∑ X_i` where each `X_i` is uniform on `{0, ..., D-1}`, writing the center with a typo as `nD/2` instead of the true mean `n(D-1)/2`. Both `statements/mo-270707.lean` and `proofs/mo-270707.lean` exploit that `n/2` offset rather than addressing anti-concentration at the mean. Indeed, the statement docstring notes \"The true mean for a uniform variable on {0,...,D-1} is (D-1)/2, so the target is n/2 above the mean\", and `proofs/mo-270707.lean` proves `P(|∑ Y - n*D/2| ≤ ε) ≤ 16*(ε + D^2)/n` from `S ω = (∑ i, Y i ω) - n*D/2 + n/2` using only pairwise independence and Chebyshev's inequality. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270707.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270707.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223265
+  },
+  "mo-27083": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/27083",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-27083.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-27083.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223270"
+   ],
+   "reason": "Community review (issue 223270): MathOverflow 27083 at https://mathoverflow.net/questions/27083 asks how a \"threaded\" truncated icosahedron of drilled pearls (\"two threads\" per pearl, \"three threads at each vertex\") can be constructed from string and pipes. However, `statements/mo-27083.lean` omits both the polyhedral/vertex-threading structure and any non-backtracking constraint, asking only for a closed walk traversing each edge of an arbitrary connected graph twice. Specifically, `main` states `G.Connected → ∃ w : G.Walk v v, ∀ e : Sym2 V, e ∈ G.edgeSet → w.edges.count e = 2`, which `proofs/mo-27083.lean` satisfies on any connected graph by inserting immediate edge U-turns `SimpleGraph.Walk.cons hab (SimpleGraph.Walk.cons hab.symm q)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-27083.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-27083.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223270
+  },
+  "mo-406523": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/406523",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-406523.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-406523.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223285"
+   ],
+   "reason": "Community review (issue 223285): In https://mathoverflow.net/questions/406523 , the wave-equation decay conjecture benchmarks against finite-energy results in arXiv:1801.08944 and uses spatial Fourier analysis (`\"I tried using Fourier analysis to turn the PDE into a family of ODEs\"`). However, `statements/mo-406523.lean` requires only `ContDiffOn ℝ ⊤ f {z | 0 z.1}` on `ℝ^3` with no spatial decay or finite-energy hypothesis, and `proofs/mo-406523.lean` refutes `main` solely via the unbounded quadratic polynomial `27 / 5 * z.1 ^ (2 / 3 : ℝ) + (z.2 0) ^ 2 + (z.2 1) ^ 2 + (z.2 2) ^ 2` (`lap f = 6` everywhere), which carries infinite energy. Verbatim disproof witness (`proofs/mo-406523.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-406523.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-406523.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223285
+  },
+  "mo-360481": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/360481",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-360481.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-360481.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223306"
+   ],
+   "reason": "Community review (issue 223306): The formal statement drops the asymptotic height bounds on f and reduces the problem to a tautological convergence equivalence together with the trivial diagonal case x = y = p/q. At https://mathoverflow.net/questions/360481 the question asks for rationals 0 p, q b approximable by AGM(x, y) with x, y of height below f(b) = O(log b), whereas theorem main removes all growth bounds on f, restates |p/q - agm| ε via a finite bracket step, and states only (p : ℝ) f b → (q : ℝ) f b → |(p : ℝ)/q - agm ((p : ℝ)/q) ((p : ℝ)/q)| ε. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-360481.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-360481.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223306
+  },
+  "mo-306797": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/306797",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-306797.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-306797.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223311"
+   ],
+   "reason": "Community review (issue 223311): proofs/mo-306797.lean disproves `main` only by instantiating weight `k = 0` with the constant modular form `1`, whose positive-index Fourier coefficients are identically zero. In https://mathoverflow.net/questions/306797 , the question concerns non-trivial positive-weight holomorphic modular forms and is not meant to be refuted by constant functions of weight `0`. - Source ( https://mathoverflow.net/questions/306797 ): asks \"Does there exist a modular form $f=\\sum_{n\\geq 0} a_n q^n\\in M_k(\\Gamma_1(N))$ such that $p|a_p$ for all sufficiently large primes $p$? I suspect the answer is no.\" and adds \"Edit: One observation in weight $2$\". - Lean (`statements/mo-306797.lean`): `theorem main : ∀ (N : ℕ) (k : ℤ), 0 N → ¬ ∃ (f : ModularForm (Gamma1 N) k) ...` omits `0 k`. - Lean (`proofs/mo-306797.lean`): header admits `The registered question allows weight zero. The proof below uses that case. ... The Lean proof uses only the constant form.`, instantiating `apply claimed 1 0 (by decide)` and `refine ⟨1, fun n = if n = 0 then 1 else 0, ...⟩`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-306797.lean Proof: https://github.com/lefttosolve2/open-math-agent…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223311
+  },
+  "mo-320543": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/320543",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-320543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-320543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223315"
+   ],
+   "reason": "Community review (issue 223315): MathOverflow 320543 at https://mathoverflow.net/questions/320543 asks about a \"connected finite dimensional basic algebra\" `A` and an indecomposable `A`-bimodule `W` realizing the finitistic dimensions of `A` and `A^{op}`. However, `statements/mo-320543.lean` defines `IsConnectedRing A` without requiring `Nontrivial A` (`1 ≠ 0`), allowing the zero ring `PUnit` to satisfy every hypothesis vacuously. Because `IsBasicModule` permits `n = 0` summands for the zero ring, `proofs/mo-320543.lean` refutes `main` solely by instantiating `A = PUnit.{u_1 + 1}` (`obtain ⟨W, hW, -⟩ := h (ULift.{u_1} ℚ) PUnit.{u_1 + 1}`), where every bimodule `W` is the zero module (`IsZero W`) and violates `IsIndecomposable W`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-320543.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-320543.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223315
+  },
+  "mo-352366": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/352366",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223322"
+   ],
+   "reason": "Community review (issue 223322): The formal statement omits the discrete curl operator and the three-term U_1 + U_2 + U_3 decomposition asked about in the source, proving only a two-term orthogonal projection onto gradients. At https://mathoverflow.net/questions/352366 the asker requests a concrete example of Gustafson and Harary's decomposition G = U_1 + U_2 + U_3 (divergence-free, curl-free, and harmonic), whereas theorem main defines CurlFree src tgt w := ∃ φ : V → ℝ, w = grad src tgt φ with no curl operator and proves only ∃ u v : E → ℝ, DivFree src tgt u ∧ CurlFree src tgt v ∧ w = u + v. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352366.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352366.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223322
+  },
+  "mo-356892": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/356892",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-356892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-356892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223324"
+   ],
+   "reason": "Community review (issue 223324): The formal statement replaces the search for transfinite algorithms with an elementary scalar geometric-shrinkage exercise containing no ordinals or algorithm. At https://mathoverflow.net/questions/356892 the question discusses transfinite algorithms with ordinal run-times such as Ford-Fulkerson and metric chip-firing and asks for other examples, whereas theorem main defines run choose r (n + 1) := factor (choose n) * run choose r n with factor (1/2 or 1/3) and proves only that it stays in [0, 1], remains positive when r 0, and tends to 0. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-356892.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-356892.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223324
+  },
+  "mo-392480": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/392480",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392480.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392480.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223337"
+   ],
+   "reason": "Community review (issue 223337): The MathOverflow post https://mathoverflow.net/questions/392480 asks how to bound the tail mass `E[X_k 1_{X_k ≥ M}]` so that it decays rapidly as `k` and `M` grow under `E[X_{k+1} | F_k] ≤ ρ X_k + c`. Instead of stating any quantitative tail-mass decay bound in `(k, M)`, `statements/mo-392480.lean` asserts only the trivial monotonicity `∫ X_k 1_{X_k ≥ M} ≤ ∫ X_k`, the unconditional expectation bound on `∫ X_k`, and `Tendsto (fun M = ∫ X_k 1_{X_k ≥ M}) atTop (𝓝 0)` for fixed `k` (which follows by dominated convergence from `Integrable (X k) μ` alone in `proofs/mo-392480.lean`). Verbatim Lean conclusion (`statements/mo-392480.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392480.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392480.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223337
+  },
+  "mo-395759": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/395759",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-395759.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-395759.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223338"
+   ],
+   "reason": "Community review (issue 223338): The MathOverflow post https://mathoverflow.net/questions/395759 asks how to modify the curve-shortening PDE `∂_t f = ∂_x(arctan(∂_x f))` on `[a, b]` with Dirichlet boundary conditions `f(a, t) = f(b, t) = 0` and `f ≥ 0` to preserve area and converge to a circular arc. Instead, `statements/mo-395759.lean` omits time dependence, the PDE, boundary conditions, positivity, and convergence altogether, asserting only an elementary Fundamental Theorem of Calculus integral identity (`proofs/mo-395759.lean`). Verbatim Lean theorem (`statements/mo-395759.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-395759.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-395759.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223338
+  },
+  "mo-253831": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/253831",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-253831.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-253831.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223343"
+   ],
+   "reason": "Community review (issue 223343): The formal statement omits both algorithms and computational complexity altogether, replacing an algorithmic complexity question with two elementary linear-algebra identities on trees. The post at https://mathoverflow.net/questions/253831 asks \"Does there exist a linear-time algorithm to find a basis of the null space of the adjacency matrix of a tree?\" By contrast, https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-253831.lean defines no algorithm or complexity model and states only a leaf-deletion kernel identity `G.adjMatrix ℚ *ᵥ x = 0 ↔ ...` together with `Module.finrank ℚ ((G.adjMatrix ℚ).mulVecLin.ker) = n` for `SimpleGraph.starGraph`. Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-253831.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223343
+  },
+  "mo-403515": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/403515",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-403515.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-403515.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223351"
+   ],
+   "reason": "Community review (issue 223351): The formal statement converts an open-ended reference request into two trivial set-theoretic and exponential coordinate equivalences. At https://mathoverflow.net/questions/403515 the poster gives two introductory examples and asks: \"I'm looking for references in order to study such functions and related ODEs for more general groups and hopefully unify the preceding two examples (for instance, if the theory over $G=GL(2,\\mathbb{R})$ and its subgroups was known, I'd be very happy).\" Instead, https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-403515.lean states only an equivalence between cyclic-subgroup invariant maps `G → A` and functions on the orbit quotient, plus `Function.Periodic (fun t : ℝ = f ⟨Real.exp t, ...⟩) (Real.log ω)`. Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-403515.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223351
   }
  },
  "known": {
@@ -73898,6 +74106,198 @@
     "jswiergo"
    ],
    "issue": 223258
+  },
+  "mo-27360": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/27360",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-27360.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-27360.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223276"
+   ],
+   "reason": "Community review (issue 223276): MathOverflow 27360 at https://mathoverflow.net/questions/27360 asks \"Does this mean that if I take $\\mbox{Hom}(M,-)$ of the injective resolution and compute its cohomology I magically get a finitely generated module?\" when `A` is Noetherian and `M, N` are finitely generated. As verified on the MathOverflow thread, Robin Chapman already answered affirmatively (\"You'll get the $\\operatorname{Ext}^k_A(M,N)$ which will be finitely generated\"), reflecting standard textbook balancing of `Ext`. Although `statements/mo-27360.lean` noted \"no accepted answer when read on 2026-11-29 UTC\", an explicit MathOverflow answer and textbook homological algebra theorem settle `Module.Finite A (cycles M I n ⧸ boundaries M I n)` under Category 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-27360.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-27360.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223276
+  },
+  "mo-283649": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/283649",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-283649.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-283649.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223281"
+   ],
+   "reason": "Community review (issue 223281): The MathOverflow question asks whether the Jacobson radical of the path algebra KQ of an infinite acyclic quiver is generated by all arrows and what can be said about its socle. Ehud Meir already answered both parts on MathOverflow (confirming the radical equals the arrow ideal because KQ modulo the arrows is semisimple, and describing the socle via source vertices), and statements/mo-283649.lean (lines 96-100) formalizes only that settled radical characterization. Source: https://mathoverflow.net/questions/283649 and statement file https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-283649.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-283649.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223281
+  },
+  "mo-407892": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/407892",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223287"
+   ],
+   "reason": "Community review (issue 223287): The MathOverflow post https://mathoverflow.net/questions/407892 was already resolved negatively in a November 2021 update by the question's author, who outlined an acquaintance's counterexample on `H = ℓ²(ℕ)` with canonical basis `(b_n)` and an orthonormal basis `(e_n)` satisfying `e_1 = x / ‖x‖` for an `ℓ² \\ ℓ¹` sequence `x`. The disproof in `proofs/mo-407892.lean` formalizes that same counterexample with `u n = 1 / ((n : ℝ) + 1)` and `e 0 = ‖u‖⁻¹ • u`. Verbatim source update quote at https://mathoverflow.net/questions/407892 : \"In case someone else is interested, I just got an answer from an acquaintance. It turns out that you can't pack Schmidt ellipsoids to different ONBs into each other...\" Verbatim proof definitions (`proofs/mo-407892.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407892.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407892.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223287
+  },
+  "mo-419359": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/419359",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-419359.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-419359.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223292"
+   ],
+   "reason": "Community review (issue 223292): The MathOverflow question was already settled by its accepted answer, which proved that Sobolev $H^1$ functions need not admit $L^2$ radial majorants. At https://mathoverflow.net/questions/419359 the accepted answer states: \"This is not true since a radial majorant might not be in $L^2$. A counterexample is $u(x,y) = (1 + x^2 + y^4)^{-\\frac{1}{2}} \\in H^1(\\mathbb{R}^2)$.\" The Lean theorem `main` at https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-419359.lean and its bump-sum disproof at https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-419359.lean reproduce this known negative result in three dimensions.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223292
+  },
+  "mo-30500": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/30500",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-30500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-30500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223295"
+   ],
+   "reason": "Community review (issue 223295): The MathOverflow post https://mathoverflow.net/questions/30500 asks why singular cochain complexes are not already sheaves despite satisfying excision/descent. That question was already settled in the thread's answer by Robin Chapman, which explains that singular cochains fail the sheaf axiom because a singular simplex need not be contained in any single open set of a cover; `statements/mo-30500.lean` and `proofs/mo-30500.lean` merely formalize that failure of uniqueness on `ℝ = (-∞, 1) ∪ (0, ∞)` using a simplex `p0(t) = 3t - 1` crossing both opens. Verbatim Lean theorem (`statements/mo-30500.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-30500.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-30500.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223295
+  },
+  "mo-306789": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/306789",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-306789.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-306789.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223296"
+   ],
+   "reason": "Community review (issue 223296): MathOverflow 306789 at https://mathoverflow.net/questions/306789 asks for a Hoeffding-type exponential bound for the `l1` deviation of the empirical mean of bounded random vectors. Because `statements/mo-306789.lean` permits `C` and `c` to depend on `d` (`∀ (d : ℕ) (a b : ℝ), ∃ C c : ℝ`), `proofs/mo-306789.lean` reduces directly to a coordinatewise union bound over 1D Hoeffding (`C = 2 * d`). Furthermore, the statement docstring itself acknowledges Mark Meckes's comment pointing to Theorem 2.1 of Yurinskii (1976, J. Multivariate Analysis, doi:10.1016/0047-259X(76)90001-4) and related MathOverflow vector-Hoeffding threads, placing the result under Category 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-306789.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-306789.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223296
+  },
+  "mo-310918": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/310918",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-310918.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-310918.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223301"
+   ],
+   "reason": "Community review (issue 223301): The formalization on https://mathoverflow.net/questions/310918 implements the exact counterexample permutation already given by Will Brian in the 2018 MathOverflow comments on the thread. The statement docstring explicitly credits that comment (`#comment775077_310918`), and the asker acknowledged the `0,1,0,1,0,1` example as resolving the literal question. **Source comment (`Will Brian` on MathOverflow 310918):** \"I think the answer is no but for silly reasons. You could choose $\\pi$ so that the sequence of first terms of the rearranged Cohen reals, namely $a'_0(0), a'_1(0), a'_2(0), a'_3(0), \\dots$, is just the sequence $0,1,0,1,0,1,\\dots$\" **Lean statement (`statements/mo-310918.lean`):** `∃ π : Equiv.Perm ℕ, (∀ j, π j = Nat.nth (fun i = x i 0 = altBit j) (j / 2)) ∧ (∀ j, x (π j) 0 = altBit j) ∧ π ∉ P ∧ ¬ Generic M (fun i = x (π i))` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-310918.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-310918.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223301
+  },
+  "mo-314403": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/314403",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314403.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314403.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223302"
+   ],
+   "reason": "Community review (issue 223302): The theorem formalized from https://mathoverflow.net/questions/314403 is the classical Poincaré-group decomposition of Minkowski isometries, already answered in the MathOverflow comments on the thread. The statement file header explicitly labels it a known result and cites the answers by `user25309` and Igor Khavkine. **Source comments (`user25309` and `Igor Khavkine` on MathOverflow 314403):** \"if you use $I(x,y)^2$, which is well-defined, to define minkowskian isometry, then the answer is yes.\" / \"Yes, the resulting group is known as the Poincaré group.\" **Lean statement (`statements/mo-314403.lean`):** `∃ (a : Fin (n + 1) → ℝ) (ψ : (Fin (n + 1) → ℝ) →ₗ[ℝ] (Fin (n + 1) → ℝ)), (∀ x, φ x = ψ x + a) ∧ (∀ v, Q n c (ψ v) = Q n c v) ∧ ...` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314403.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314403.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223302
+  },
+  "mo-366542": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/366542",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366542.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366542.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223310"
+   ],
+   "reason": "Community review (issue 223310): The MathOverflow question asks for infinite-dimensional Hilbert-space analogues of finite-dimensional strengthened Cauchy-Schwarz inequalities. As statements/mo-366542.lean (lines 19-20, 26-31) itself explicitly admits, 'This is a formalization of a known projection identity, not a claim of a new mathematical inequality,' formalizing only the classical Pythagorean orthogonal-projection remainder identity rather than a new result. Source: https://mathoverflow.net/questions/366542 and statement file https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366542.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366542.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223310
+  },
+  "mo-316975": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/316975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223312"
+   ],
+   "reason": "Community review (issue 223312): The question in https://mathoverflow.net/questions/316975 was already refuted in the MathOverflow comments by Paul Broussous and YCor, who reduced 2-transitivity to the finite Weyl group action on an apartment and exhibited a type `A_2` counterexample. The Lean disproof formalizes that same type `A_2` (`SL_3(ℚ_[2])`) non-transitivity counterexample. - Source ( https://mathoverflow.net/questions/316975 ): asks \"If $x,y,x',y'$ are vertices, all of the same type, and $d(x,y)=d(x',y')$, is there a $g\\in G$ with $gx=x'$ and $gy=y'$?\" - Prior art ( https://mathoverflow.net/questions/316975 ): Paul Broussous commented \"you may assume that $x, y, x', y'$ all lie in some fixed apartment, and you can replace $G$ by the affine Weyl group\", and YCor replied \"Let $x=x'$. Then the subset of the affine Weyl group fixing $x$ is just a finite Weyl group. ... E.g., $S_3$ does not act transitively on the set of $12$ vertices at distance $\\sqrt{7}$, in type $A_2$.\" - Lean (`proofs/mo-316975.lean`): instantiates `hmain 2 ℚ_[2] 3` with `c := ![4, (1 / 2 : ℚ_[2]), (1 / 2 : ℚ_[2])]` and `c' := ![2, 2, (1 / 4 : ℚ_[2])]`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-31…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223312
+  },
+  "mo-326237": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/326237",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326237.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326237.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223318"
+   ],
+   "reason": "Community review (issue 223318): MathOverflow 326237 at https://mathoverflow.net/questions/326237 asks whether an ultrapower `∏_U F` of a field `F` is always a purely transcendental extension of `F`. As confirmed on the MathOverflow thread itself, the comments already answer this negatively: an ultrapower of an algebraically closed field `F` is algebraically closed by elementary equivalence, whereas no proper purely transcendental extension of `F` can be algebraically closed (citing MathOverflow 58934). In `proofs/mo-326237.lean`, the disproof directly implements this exact counterexample via `have h1 := h ℂ ℕ (Filter.hyperfilter ℕ)`, proving `germ_alg_closed` and `not_square` for `FractionRing (MvPolynomial s ℂ)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326237.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326237.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223318
+  },
+  "mo-338026": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/338026",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-338026.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-338026.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223329"
+   ],
+   "reason": "Community review (issue 223329): The MathOverflow question was already answered negatively on its source page, where strict membership among perverse cohomologies (rather than appearing as an irreducible subquotient, which was deferred to a later follow-up thread) fails. On https://mathoverflow.net/questions/338026 the post asks whether $\\mathrm{IC}(U, S)$ is one of the perverse cohomologies of $R$, and the posted answer (verified via web search) refutes this with $X = U = \\mathbb{C}$, $A = X \\setminus \\{0\\}$, and $R = Rj_* \\mathbb{C}_A[1] \\neq j_{!*} \\mathbb{C}_A[1]$. The formalization at https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-338026.lean and its discrete `Bool` counterexample at https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-338026.lean merely re-establish this already-settled negative answer.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223329
   }
  },
  "checked": {
