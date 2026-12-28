@@ -4,6 +4,7 @@ not a shorter replacement, is answered, once; a burst gets one summary; off and 
 for certain is left alone."""
 import contextlib
 import datetime as dt
+import hashlib
 import http.client
 import io
 import json
@@ -45,6 +46,9 @@ class World:
         for src in sd.REVIEW_FILES:
             self.text["main", src] = json.dumps({"flagged": {"flagged-1": {}}})
         self.text["main", sd.HOLD_FILE] = "# held\n77\n"
+        for src in ("content/cs/problems.json", "content/chemistry/problems.json"):
+            self.text["main", src] = json.dumps({"problems": [{"id": "cs-old", "withdrawn": "settled"}, {"id": "mo-1"}]})
+        self.stale = {}   # what raw.githubusercontent.com still answers for the branch (max-age=300), not for a commit
 
     def main(self, path, text, landed_after=False):
         self.text["main", path] = text
@@ -60,11 +64,18 @@ class World:
         self.text[sha, path] = text
         self.comments[n] = []
 
+    def tip(self):
+        """main's commit now: another one after each change of its files, and it keeps the texts it had."""
+        now = {path: text for (rev, path), text in self.text.items() if rev == "main"}
+        sha = hashlib.sha1(json.dumps(now, sort_keys=True).encode()).hexdigest()
+        self.text.update({(sha, path): text for path, text in now.items()})
+        return sha
+
     def fetch(self, url):
         if self.raw_down:
             return 429, ""
         rev, path = re.fullmatch(re.escape(f"{dd.RAW}/o/r/") + r"([^/]+)/(.+)", url).groups()
-        text = self.text.get((rev, path))
+        text = self.stale.get(path, self.text.get((rev, path))) if rev == "main" else self.text.get((rev, path))
         return (404, "") if text is None else (200, text)
 
     def run(self, cmd, inp):
@@ -116,6 +127,8 @@ class World:
             rev = path.split("ref=")[1]
             text = self.text.get((rev, "/".join(q[1:])))
             return (1, "", "gh: Not Found (HTTP 404)") if text is None else (0, text, "")
+        if q[0] == "git":
+            return ok({"object": {"type": "commit", "sha": self.tip()}})
         if q[0] == "activity":
             rows = json.dumps([{"timestamp": at, "after": sha, "activity_type": "push"} for at, sha in self.pushes])
             return 0, "HTTP/2.0 200 OK\nEtag: x\n\n" + rows, ""
@@ -127,8 +140,11 @@ class World:
             rows = [*sorted(self.prs.values(), key=lambda p: -p["number"]), old][(page - 1) * 100:page * 100]
             return ok([{k: v for k, v in p.items() if k != "changed_files"} for p in rows])
         if q == ["issues"]:
-            who = re.search(r"creator=(\w+)", path)[1]
-            return ok([{**p, "pull_request": {}} for _, p in sorted(self.prs.items(), reverse=True) if p["user"]["login"] == who])
+            who, page = re.search(r"creator=(\w+)", path), re.search(r"&page=(\d+)", path)
+            rows = [{k: v for k, v in p.items() if k != "head"} | {"pull_request": {}} for _, p in sorted(self.prs.items(), reverse=True)
+                    if (not who or p["user"]["login"] == who[1]) and ("state=open" not in path or p["state"] == "open")
+                    and ("labels=" not in path or dd.labelled(p))]
+            return ok(rows[int(page[1]) * 100 - 100:int(page[1]) * 100] if page else rows)
         if q[-1] == "events":
             return ok([{"event": e, "actor": {"login": dd.BOT}} for n, e in self.events if n == int(q[1])])
         if q[-1] == "files":
@@ -155,6 +171,7 @@ class DeadDoor(unittest.TestCase):
             if hasattr(dd, name):
                 getattr(dd, name).cache_clear()
         getattr(dd, "_reads", {})["n"] = 0
+        getattr(dd, "_main", {})["rev"] = "main"
 
     def event(self, n, mode="notice", action="opened"):
         """Both jobs of the workflow; what the first one wrote to GITHUB_OUTPUT, but for "one"."""
@@ -562,6 +579,243 @@ class DeadDoor(unittest.TestCase):
         self.assertEqual([m for m, cs in self.w.comments.items() for c in cs if dd.SUMMARY in c["body"]], [103])
         self.assertEqual(re.findall(r"^- #(\d+)$", self.w.comments[103][0]["body"], re.M), ["103", "104", "105", "900"])
 
+    # ---- a listed one stops being dead -------------------------------------------------------------------------------
+    def burst(self, numbers=range(100, 106), mode="notice"):
+        for n in numbers:
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME)
+        if mode:
+            self.pass_(mode)
+
+    def push(self, n, text=SHORT):
+        """A new head of pull request n."""
+        sha = hashlib.sha1(f"{n} {text}".encode()).hexdigest()
+        self.w.prs[n]["head"] = {"sha": sha}
+        self.w.text[sha, self.w.files[n][0]["filename"]] = text
+
+    def summaries(self):
+        """{number: the pull requests its summary names}"""
+        return {n: [int(x) for x in re.findall(r"^- #(\d+)$", c["body"], re.M)]
+                for n, cs in self.w.comments.items() for c in cs if dd.SUMMARY in c["body"]}
+
+    def test_a_shorter_push_leaves_the_summary(self):
+        for by in ("event", "pass"):
+            with self.subTest(by):
+                self.burst()
+                self.assertEqual(self.summaries(), {103: [103, 104, 105]})
+                self.push(104)
+                if by == "event":
+                    self.event(104, action="synchronize")
+                else:   # the run of the push was replaced by a newer one
+                    self.assertIn("opened=5 open=5", self.pass_())
+                self.assertEqual(self.summaries(), {103: [103, 105]})
+                self.assertEqual((self.w.prs[104]["labels"], self.w.comments[104]), ([], []))
+                n = len(self.w.writes)
+                self.pass_()
+                self.assertEqual(len(self.w.writes), n)
+
+    def test_the_one_with_the_summary_leaves_it(self):
+        self.burst()
+        self.push(103)
+        self.event(103, action="synchronize")
+        self.assertEqual(self.summaries(), {104: [104, 105]})
+        self.assertEqual((self.w.prs[103]["labels"], self.w.comments[103]), ([], []))
+        for n in (104, 105):
+            self.push(n)
+        self.pass_()
+        self.assertEqual(self.summaries(), {})
+        self.assertEqual([n for n, p in self.w.prs.items() if dd.labelled(p)], [100, 101, 102])
+
+    def test_a_push_while_the_summary_is_posted(self):
+        for n, left in ((104, {103: [103, 105]}), (103, {104: [104, 105]})):
+            for mode in ("notice", "close"):
+                with self.subTest(n=n, mode=mode):
+                    self.burst(mode=None)
+                    self.w.before = lambda call: (call == "POST repos/o/r/issues/103/comments" and self.w.prs[n]["head"]["sha"] == f"{n:040d}"
+                                                  and self.push(n))
+                    self.pass_(mode)
+                    self.assertEqual(self.summaries(), left)
+                    self.assertEqual((self.w.prs[n]["state"], self.w.prs[n]["labels"], self.w.comments[n]), ("open", [], []))
+
+    def test_a_summary_that_cannot_be_corrected_is_told(self):
+        self.burst(mode=None)
+        def before(call):
+            if call == "POST repos/o/r/issues/103/comments":
+                self.push(104)
+                self.w.fail = {"PATCH repos/o/r/issues/comments/": "gh: Server Error (HTTP 500)"}
+        self.w.before = before
+        self.pass_()
+        self.assertIn("::error title=Dead door::#104", self.out.getvalue())
+        self.w.before, self.w.fail = lambda call: None, {}
+        self.pass_()
+        self.assertEqual(self.summaries(), {103: [103, 105]})
+
+    def test_a_listed_one_that_was_merged(self):
+        self.burst()
+        self.push(104)
+        self.w.prs[104].update(state="closed", merged_at="2026-12-28T01:25:00Z", merged=True)
+        self.pass_()
+        self.assertEqual(self.summaries(), {103: [103, 105]})
+        self.assertEqual(self.w.prs[104]["labels"], [])
+
+    def test_a_push_to_one_older_than_the_pass_reads(self):
+        """Opened three days ago; the run of its push was replaced by a newer one."""
+        self.w.pushes.append(("2026-12-01T00:00:00Z", "9" * 40))
+        for n in range(100, 106):
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME, at="2026-12-27T05:00:00Z")
+        self.pass_()
+        for n in range(100, 106):
+            self.w.prs[n]["created_at"] = "2026-12-25T05:00:00Z"
+            self.w.text["9" * 40, f"proofs/mo-{n}.lean"] = LONG
+        self.push(104)
+        self.assertIn("opened=0", self.pass_())
+        self.assertEqual(self.summaries(), {103: [103, 105]})
+        self.assertEqual(self.w.prs[104]["labels"], [])
+
+    def test_the_summary_keeps_its_words_when_the_mode_changes(self):
+        """notice, then close: the open ones it names are not said to be closed."""
+        self.burst()
+        self.pass_("close")
+        self.push(104)
+        self.pass_("close")
+        self.assertEqual(self.summaries(), {103: [103, 105]})
+        self.assertNotIn("They are closed", self.w.comments[103][0]["body"])
+        self.assertEqual({p["state"] for p in self.w.prs.values()}, {"open"})
+
+    # ---- main moves --------------------------------------------------------------------------------------------------
+    def moves(self):
+        """What can change on main between the verdict and the answer."""
+        w = self.w
+        def drop(): del w.text["main", "proofs/mo-1.lean"]
+        def shorter(): w.text["main", "proofs/mo-1.lean"] = LONG + "  trivial\n"
+        def hold(): w.text["main", sd.HOLD_FILE] = "20\n77\n"
+        def flag(): w.text["main", sd.REVIEW_FILES[1]] = json.dumps({"flagged": {"mo-1": {}}})
+        def fix(): w.text["main", "statements/mo-1.lean"] = "theorem newer : True"
+        def twin(): w.text["main", "statements/mo-1-c2.lean"] = "theorem newer : True"
+        return drop, shorter, hold, flag, fix, twin
+
+    def test_main_changes_before_the_answer(self):
+        for i in range(6):
+            for at, mode in (("GET repos/o/r/pulls/20", "notice"), ("POST repos/o/r/issues/20/comments", "notice"),
+                             ("POST repos/o/r/issues/20/comments", "close"), ("PATCH repos/o/r/pulls/20", "close")):
+                for how in ("event", "pass"):
+                    self.w.__init__()
+                    self.w.main("proofs/mo-1.lean", LONG)
+                    self.w.pr(20, "proofs/mo-1.lean", SAME)
+                    self.w.stale = {p: t for (rev, p), t in self.w.text.items() if rev == "main"}   # the raw host lags
+                    move, seen = self.moves()[i], []
+                    def before(call):
+                        if call == at and not seen:
+                            seen.append(move())
+                    self.w.before = before
+                    with self.subTest(move.__name__, at=at, mode=mode, how=how):
+                        self.event(20, mode=mode) if how == "event" else self.pass_(mode)
+                        self.assertTrue(seen)
+                        self.assertTrue(self.w.writes == [] or not at.startswith("GET"))
+                        self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
+
+    def test_main_changes_before_a_summary(self):
+        self.burst(mode=None)
+        def before(call):
+            if call == "POST repos/o/r/issues/100/comments":
+                self.w.text.pop(("main", "proofs/mo-104.lean"), None)
+                self.w.text["main", sd.HOLD_FILE] = "105\n"
+        self.w.stale = {p: t for (rev, p), t in self.w.text.items() if rev == "main"}
+        self.w.before = before
+        self.pass_("close")
+        self.assertEqual(self.summaries(), {103: [103]})
+        self.assertEqual([n for n, p in self.w.prs.items() if p["state"] == "open"], [104, 105])
+
+    def test_mains_commit_cannot_be_read(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.fail = {"git/ref/heads/main": "gh: Server Error (HTTP 500)"}
+        self.untouched(20, mode="close")
+        self.assertIn("undecided=1", self.pass_("close"))
+        self.assertEqual(self.w.writes, [])
+
+    def test_a_notice_is_withdrawn_when_main_changes(self):
+        for i in range(6):
+            self.w.__init__()
+            self.w.main("proofs/mo-1.lean", LONG)
+            self.w.pr(20, "proofs/mo-1.lean", SAME)
+            self.event(20)
+            self.assertTrue(dd.labelled(self.w.prs[20]))
+            move = self.moves()[i]
+            move()
+            with self.subTest(move.__name__):
+                self.assertIn("opened=0 open=0", self.pass_("count"))
+                self.assertTrue(dd.labelled(self.w.prs[20]))   # count writes nothing
+                self.assertIn("opened=0 open=0", self.pass_())
+                self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
+
+    def test_a_notice_stays_when_main_cannot_be_read(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.event(20)
+        n = len(self.w.writes)
+        del self.w.text["main", "proofs/mo-1.lean"]
+        self.w.fail = {"git/ref/heads/main": "gh: Server Error (HTTP 500)"}
+        self.pass_()
+        self.w.fail = {}
+        with mock.patch.object(self.w, "tip", lambda: "e" * 40):   # a commit the raw host does not have yet: 404 for all
+            self.pass_()
+        self.assertEqual(len(self.w.writes), n)
+        self.assertTrue(dd.labelled(self.w.prs[20]))
+
+    def test_the_branch_lags_behind_mains_commit(self):
+        """The raw host still says "not there" for main's file: the answers, and the summary, stay."""
+        self.burst()
+        n = len(self.w.writes)
+        self.w.stale = {"proofs/mo-100.lean": None, "proofs/mo-104.lean": None}
+        self.assertIn("opened=6 open=6", self.pass_())
+        self.assertEqual((len(self.w.writes), self.summaries()), (n, {103: [103, 104, 105]}))
+
+    def test_what_a_pass_costs(self):
+        """What was read ahead serves every verdict, and a burst's answers stay far from the hour's REST requests."""
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME, who="bob")
+        self.pass_()
+        self.push(20)   # its answer is taken back first
+        for n in range(1000, 1100):
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SHORT)
+        read, fetch = [], self.w.fetch
+        self.w.calls.clear()
+        with mock.patch.object(dd, "fetch", lambda url: read.append(url) or fetch(url)):
+            self.pass_()
+        self.assertLess(sum("/main/" not in u and "/mo-10" in u for u in read), 101)   # the heads only
+        self.assertLess(len(self.w.calls), 25)
+        self.w.calls.clear()
+        self.burst(range(2000, 2100))
+        self.assertLess(len(self.w.calls), 100 * 8)
+
+    def test_an_answered_one_costs_no_rest_request_of_its_own(self):
+        for n in range(20, 60):
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME, who=f"u{n}")
+        self.pass_()
+        self.w.calls.clear()
+        self.assertIn("opened=40 open=40", self.pass_())
+        self.assertLess(len(self.w.calls), 10)
+
+    def test_a_flagged_or_withdrawn_parent(self):
+        """As the desk: the whole lineage counts (lib/handoutstop.ts lineage, lib/withdrawn.ts)."""
+        paths = ["reductions/flagged-1.R1.lean", "proofs/flagged-1.R1.H1.lean", "proofs/flagged-1.R1.H1.R2.H3.lean",
+                 "reductions/flagged-1.R1.H1.R2.lean", "statements/flagged-1.lean", "proofs/cs-old.lean", "proofs/cs-old.R1.H2.lean"]
+        for n, path in enumerate(paths, 20):
+            self.w.main(path, LONG)
+            self.w.pr(n, path, SAME)
+            with self.subTest(path):
+                self.untouched(n, mode="close")
+        self.assertIn("opened=0 open=0 undecided=0", self.pass_("close"))
+        self.assertEqual(self.w.writes, [])
+        self.w.main("proofs/flagged-10.R1.H1.lean", LONG)   # another problem
+        self.w.pr(40, "proofs/flagged-10.R1.H1.lean", SAME, who="bob")
+        self.event(40)
+        self.assertEqual(len(self.w.writes), 2)
+
     # ---- close -------------------------------------------------------------------------------------------------------
     def test_a_push_while_it_is_being_closed(self):
         self.w.main("proofs/mo-1.lean", LONG)
@@ -661,6 +915,8 @@ class DeadDoor(unittest.TestCase):
             self.assertNotIn(bad, y)
         for line in re.findall(r"run: (.+)", y) + re.findall(r"^ {10}(?!\w+:).+$", y, re.M):
             self.assertNotIn("${{", line)
+        door = y.split("\n  door:\n")[1].split("\n  pass:\n")[0]   # it looks only: every write is the other job's
+        self.assertNotIn(": write", door)
 
 
 if __name__ == "__main__":
