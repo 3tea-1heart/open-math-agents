@@ -578,6 +578,40 @@ for ov in 0 1; do
 done
 cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
 
+# 4d. SITE_LANE_OBSERVE_SECONDS: the site's main observed, in the background, only in the lane whose turn it is, and only
+# when the site's last look is 10 minutes old or cannot be read; none when unset, 0, in another lane or in the site gate;
+# an observation still going when the lane ends is stopped with it
+real_curl=$(command -v curl)
+printf '%s\n' '#!/usr/bin/env bash' "if [[ \" \$* \" == *'/api/ledger-status '* ]]; then echo asked >> '$fx/statuses'; cat '$fx/status.json' 2> /dev/null; exit; fi" \
+  "exec '$real_curl' \"\$@\"" > "$fx/bin/curl"; chmod +x "$fx/bin/curl"
+ago() { echo "{\"main\": {\"observed_at\": \"$(date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S.000Z)\"}}" > "$fx/status.json"; }
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-observe ]]; then echo "${SITE_DEADLINE:-none} ${BC##*.}" >> "'"$fx"'/observes"; [[ ! -e "'"$fx"'/obslow" ]] || { sleep 40 & echo "$$ $!" > "'"$fx"'/obs.pids"; wait; }; exit 0; fi'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "0 1" > "$fx/mode"
+for ov in 0 1; do
+  obs() { rm -f "$fx/observes" "$fx/statuses"; SITE_LANE_OVERLAP=$ov SITE_LANE_OVERLAP_POLL=1 SITE_LANE_OBSERVE_SECONDS=$1 SHARD=$2 SITE_LANE_SECONDS=4 lane; }
+  ago 700; obs 36000 "$(turn)"
+  [[ $(wc -l < "$fx/observes" 2> /dev/null) == 1 && $(cat "$fx/observes") =~ ^[0-9]+\ site-observe$ ]] || fail "4d overlap=$ov: its turn: $(cat "$fx/observes" 2>&1)"
+  (( RC == 0 && $(calls) >= 2 )) || fail "4d overlap=$ov: the claims beside it: exit $RC, $(calls) claims"
+  for v in '{"main": null}' 'no answer'; do
+    echo "$v" > "$fx/status.json"; obs 36000 "$(turn)"; [[ $(wc -l < "$fx/observes" 2> /dev/null) == 1 ]] || fail "4d overlap=$ov: the last look unreadable ($v): $(cat "$fx/observes" 2>&1)"
+  done
+  ago 500; obs 36000 "$(turn)"; [[ -s $fx/statuses && ! -e $fx/observes ]] || fail "4d overlap=$ov: observed 500 s ago, and again"
+  ago 700
+  for v in "36000 $(turn 1)" "0 $(turn)" "36000 gate" "36000 "; do
+    obs "${v%% *}" "${v#* }"; [[ ! -e $fx/observes && ! -e $fx/statuses ]] || fail "4d overlap=$ov [$v]: asked, or observed"
+  done
+  : > "$fx/obslow"; rm -f "$fx/obs.pids"; echo "5 0" > "$fx/mode"; sed -i '2i [[ ${1:-} == --main-observe || -s "'"$fx"'/obs.pids" ]] || sleep 2' "$fx/repo/tools/site_batch.sh"
+  t0=$(date +%s); rm -f "$fx/calls" "$fx/why"
+  WS="$fx/ws" BC="$fx/bc" SITE_LANE_IDLE_SECONDS=1 SITE_LANE_ERROR_SECONDS=0 SITE_LANE_END_FILE="$fx/why" SITE_LANE_OVERLAP=$ov SITE_LANE_OBSERVE_SECONDS=36000 \
+    SHARD=$(turn) SITE_LANE_SECONDS=30 bash "$fx/repo/tools/site_lane.sh" 2>&1 | cat > "$fx/err"
+  (( $(date +%s) - t0 < 25 )) && [[ $(why) == halted && -s $fx/obs.pids ]] || fail "4d overlap=$ov: the early end: $(why), $(( $(date +%s) - t0 )) s"
+  sleep 1; for p in $(cat "$fx/obs.pids"); do [[ $(ps -o stat= -p "$p") == [!Z]* ]] && { fail "4d overlap=$ov: process $p of the look still runs"; kill -KILL "$p"; }; done
+  rm -f "$fx/obslow"; echo "0 1" > "$fx/mode"; sed -i '2d' "$fx/repo/tools/site_batch.sh"
+done
+rm -f "$fx/bin/curl"; cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
+
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
 # lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"
