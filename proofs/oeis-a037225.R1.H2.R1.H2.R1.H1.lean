@@ -1,106 +1,80 @@
 import OMAReductions.R_oeis_a037225_R1_H2_R1_H2_R1
-import Mathlib
+
+-- Credit: @Stewasev
 
 theorem OMA.solution : OMA.R_oeis_a037225_R1_H2_R1_H2_R1.H1 := by
-  intro n hn _ _ hcard _
+  intro n hn _ _ hcard
   exfalso
-  set S := (2 * n + 1).primeFactors
-  have hodd : ∀ p ∈ S, p.Prime ∧ p ≠ 2 := by
+  set m := 2 * n + 1 with hm_def
+  have hm_pos : 0 < m := by omega
+  have hm_le : m ≤ 601 := by omega
+  have hm_odd : ¬ 2 ∣ m := by omega
+  have hprod_dvd : ∏ p ∈ m.primeFactors, p ∣ m :=
+    Nat.prod_primeFactors_dvd m
+  have hprod_le : ∏ p ∈ m.primeFactors, p ≤ 601 :=
+    (Nat.le_of_dvd hm_pos hprod_dvd).trans hm_le
+  have hge3 : ∀ p ∈ m.primeFactors, 3 ≤ p := by
     intro p hp
-    have hp' : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hdvd : p ∣ 2 * n + 1 := Nat.dvd_of_mem_primeFactors hp
-    refine ⟨hp', ?_⟩
-    rintro rfl
+    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
+    have hp_dvd : p ∣ m := Nat.dvd_of_mem_primeFactors hp
+    have hp_ne2 : p ≠ 2 := fun h => hm_odd (h ▸ hp_dvd)
+    have := hp_prime.two_le
     omega
-  have h1 : (S \ {3, 5, 7}).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have hsub : S ⊆ {3, 5, 7} := Finset.sdiff_eq_empty_iff_subset.mp hemp
-    have hle := Finset.card_le_card hsub
-    have h3 : ({3, 5, 7} : Finset ℕ).card ≤ 3 := by decide
-    omega
-  obtain ⟨a, ha⟩ := h1
-  have haS : a ∈ S := (Finset.mem_sdiff.mp ha).1
-  have ha_ge : 11 ≤ a := by
-    have ⟨hp, h2⟩ := hodd a haS
-    have hnot : a ∉ ({3, 5, 7} : Finset ℕ) := (Finset.mem_sdiff.mp ha).2
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+  let S : Finset ℕ := {3, 5, 7}
+  have hsub : (∏ p ∈ m.primeFactors \ S, p) * (∏ p ∈ m.primeFactors ∩ S, p) =
+      ∏ p ∈ m.primeFactors, p := by
+    rw [mul_comm, Finset.prod_inter_mul_prod_sdiff]
+  have hge11 : ∀ p ∈ m.primeFactors \ S, 11 ≤ p := by
+    intro p hp
+    rw [Finset.mem_sdiff] at hp
+    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp.1
+    have hp3 : 3 ≤ p := hge3 p hp.1
+    have hpS : p ≠ 3 ∧ p ≠ 5 ∧ p ≠ 7 := by
+      simpa [S] using hp.2
     by_contra hlt
-    have hlt' : a < 11 := by omega
-    interval_cases a <;> (try omega) <;> (revert hp; decide)
-  have h2 : ((S.erase a) \ {3, 5}).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have hsub : S.erase a ⊆ {3, 5} := Finset.sdiff_eq_empty_iff_subset.mp hemp
-    have hle := Finset.card_le_card hsub
-    have hcard_e : (S.erase a).card = S.card - 1 := Finset.card_erase_of_mem haS
-    have h2c : ({3, 5} : Finset ℕ).card ≤ 2 := by decide
+    have hlt' : p < 11 := by omega
+    interval_cases p <;> first | exact absurd hp_prime (by decide) | omega
+  have hcard_inter : (m.primeFactors ∩ S).card ≤ 3 :=
+    (Finset.card_le_card Finset.inter_subset_right).trans (by decide)
+  have hcard_diff_add : (m.primeFactors ∩ S).card + (m.primeFactors \ S).card =
+      m.primeFactors.card :=
+    Finset.card_inter_add_card_sdiff m.primeFactors S
+  have hdiff_prod : 11 ^ (m.primeFactors \ S).card ≤ ∏ p ∈ m.primeFactors \ S, p := by
+    calc 11 ^ (m.primeFactors \ S).card
+        = ∏ _p ∈ m.primeFactors \ S, 11 := by rw [Finset.prod_const]
+      _ ≤ ∏ p ∈ m.primeFactors \ S, p := Finset.prod_le_prod' hge11
+  have hinter_prod : 3 ^ (m.primeFactors ∩ S).card ≤ ∏ p ∈ m.primeFactors ∩ S, p := by
+    calc 3 ^ (m.primeFactors ∩ S).card
+        = ∏ _p ∈ m.primeFactors ∩ S, 3 := by rw [Finset.prod_const]
+      _ ≤ ∏ p ∈ m.primeFactors ∩ S, p := by
+          apply Finset.prod_le_prod'
+          intro p hp
+          exact hge3 p (Finset.mem_inter.mp hp).1
+  have hk : (m.primeFactors ∩ S).card = 0 ∨
+      (m.primeFactors ∩ S).card = 1 ∨
+      (m.primeFactors ∩ S).card = 2 ∨
+      (m.primeFactors ∩ S).card = 3 := by omega
+  rcases hk with h0 | h1 | h2 | h3
+  · have hd : 4 ≤ (m.primeFactors \ S).card := by omega
+    have h11 : 11 ^ 4 ≤ 11 ^ (m.primeFactors \ S).card := Nat.pow_le_pow_right (by omega) hd
+    have hp1 : 1 ≤ ∏ p ∈ m.primeFactors ∩ S, p := by rw [h0] at hinter_prod; simpa using hinter_prod
+    have := Nat.mul_le_mul (h11.trans hdiff_prod) hp1
     omega
-  obtain ⟨b, hb⟩ := h2
-  have hbE : b ∈ S.erase a := (Finset.mem_sdiff.mp hb).1
-  have hbS : b ∈ S := Finset.mem_of_mem_erase hbE
-  have hba : b ≠ a := Finset.ne_of_mem_erase hbE
-  have hb_ge : 7 ≤ b := by
-    have ⟨hp, h2⟩ := hodd b hbS
-    have hnot : b ∉ ({3, 5} : Finset ℕ) := (Finset.mem_sdiff.mp hb).2
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-    by_contra hlt
-    have hlt' : b < 7 := by omega
-    interval_cases b <;> (try omega) <;> (revert hp; decide)
-  have h3 : (((S.erase a).erase b) \ {3}).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have hsub : (S.erase a).erase b ⊆ {3} := Finset.sdiff_eq_empty_iff_subset.mp hemp
-    have hle := Finset.card_le_card hsub
-    have hcard_e1 : (S.erase a).card = S.card - 1 := Finset.card_erase_of_mem haS
-    have hcard_e2 : ((S.erase a).erase b).card = (S.erase a).card - 1 := Finset.card_erase_of_mem hbE
-    have h1c : ({3} : Finset ℕ).card ≤ 1 := by decide
+  · have hd : 3 ≤ (m.primeFactors \ S).card := by omega
+    have h11 : 11 ^ 3 ≤ 11 ^ (m.primeFactors \ S).card := Nat.pow_le_pow_right (by omega) hd
+    have hp1 : 3 ≤ ∏ p ∈ m.primeFactors ∩ S, p := by rw [h1] at hinter_prod; simpa using hinter_prod
+    have := Nat.mul_le_mul (h11.trans hdiff_prod) hp1
     omega
-  obtain ⟨c, hc⟩ := h3
-  have hcE : c ∈ (S.erase a).erase b := (Finset.mem_sdiff.mp hc).1
-  have hcEa : c ∈ S.erase a := Finset.mem_of_mem_erase hcE
-  have hcS : c ∈ S := Finset.mem_of_mem_erase hcEa
-  have hcb : c ≠ b := Finset.ne_of_mem_erase hcE
-  have hca : c ≠ a := Finset.ne_of_mem_erase hcEa
-  have hc_ge : 5 ≤ c := by
-    have ⟨hp, h2⟩ := hodd c hcS
-    have hnot : c ∉ ({3} : Finset ℕ) := (Finset.mem_sdiff.mp hc).2
-    simp only [Finset.mem_singleton] at hnot
-    by_contra hlt
-    have hlt' : c < 5 := by omega
-    interval_cases c <;> (try omega) <;> (revert hp; decide)
-  have h4 : (((S.erase a).erase b).erase c).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have hcard_e1 : (S.erase a).card = S.card - 1 := Finset.card_erase_of_mem haS
-    have hcard_e2 : ((S.erase a).erase b).card = (S.erase a).card - 1 := Finset.card_erase_of_mem hbE
-    have hcard_e3 : (((S.erase a).erase b).erase c).card = ((S.erase a).erase b).card - 1 :=
-      Finset.card_erase_of_mem hcE
-    rw [hemp, Finset.card_empty] at hcard_e3
+  · have hd : 2 ≤ (m.primeFactors \ S).card := by omega
+    have h11 : 11 ^ 2 ≤ 11 ^ (m.primeFactors \ S).card := Nat.pow_le_pow_right (by omega) hd
+    have hp1 : 9 ≤ ∏ p ∈ m.primeFactors ∩ S, p := by rw [h2] at hinter_prod; simpa using hinter_prod
+    have := Nat.mul_le_mul (h11.trans hdiff_prod) hp1
     omega
-  obtain ⟨d, hd⟩ := h4
-  have hdE2 : d ∈ (S.erase a).erase b := Finset.mem_of_mem_erase hd
-  have hdE1 : d ∈ S.erase a := Finset.mem_of_mem_erase hdE2
-  have hdS : d ∈ S := Finset.mem_of_mem_erase hdE1
-  have hdc : d ≠ c := Finset.ne_of_mem_erase hd
-  have hdb : d ≠ b := Finset.ne_of_mem_erase hdE2
-  have hda : d ≠ a := Finset.ne_of_mem_erase hdE1
-  have hd_ge : 3 ≤ d := by
-    have ⟨hp, h2⟩ := hodd d hdS
-    have := hp.two_le
+  · have hd : 1 ≤ (m.primeFactors \ S).card := by omega
+    have h11 : 11 ≤ 11 ^ (m.primeFactors \ S).card := by
+      simpa using Nat.pow_le_pow_right (by omega : 0 < 11) hd
+    have heq : m.primeFactors ∩ S = S :=
+      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [h3]; decide)
+    have hp1 : ∏ p ∈ m.primeFactors ∩ S, p = 105 := by rw [heq]; decide
+    have := Nat.mul_le_mul (h11.trans hdiff_prod) hp1.ge
     omega
-  have hsub : ({a, b, c, d} : Finset ℕ) ⊆ S := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> assumption
-  have hprod_le : ∏ p ∈ ({a, b, c, d} : Finset ℕ), p ≤ ∏ p ∈ S, p := by
-    apply Finset.prod_le_prod_of_subset_of_one_le' hsub
-    intro p hp _
-    exact (hodd p hp).1.one_le
-  have hprod_eq : ∏ p ∈ ({a, b, c, d} : Finset ℕ), p = a * (b * (c * d)) := by
-    simp [Finset.prod_insert, hba.symm, hca.symm, hda.symm, hcb.symm, hdb.symm, hdc.symm]
-  have hS_le : ∏ p ∈ S, p ≤ 2 * n + 1 :=
-    Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd (2 * n + 1))
-  have hmul : 11 * (7 * (5 * 3)) ≤ a * (b * (c * d)) := by
-    gcongr
-  omega
