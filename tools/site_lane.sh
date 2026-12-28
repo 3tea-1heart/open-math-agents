@@ -201,6 +201,9 @@ ax_lane() {
     sample=$(num "$sample" 10); (( sample >= 1 && sample <= 100 )) || sample=10
     ax_new[SITE_REMOTE_CHECK_ONLY]=0; ax_new[SITE_REMOTE_ACCEPT]=land; ax_new[SITE_REMOTE_FAULT]=defer
     ax_new[SITE_AX_LAND]=1; ax_new[SITE_AX_SAMPLE]=$sample
+    # (its files wait as long as on the usual server, tools/site_batch_remote.sh's 5400 s: on 28 Dec the last verdict of a
+    # claim came 70 s before the 1800 s ended. Check mode keeps 1800: every file is compiled here too)
+    ax_new[SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-5400}
   fi
   rm -f "$BC".ax-*; ax=1
 }
@@ -257,7 +260,7 @@ pre_claim() {
   ax_back   # (the new checking server's stop, above: nothing without one)
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
-    if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
+    if ! git_read timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
       log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; return 1
     fi
     gm=$("${G[@]}" rev-parse -q --verify refs/batch/main) || gm=""
@@ -411,6 +414,42 @@ purge_stop() {
   done
   kill -KILL $all 2> /dev/null; wait "$purge_pid" 2> /dev/null; purge_pid=""
 }
+# SITE_LANE_OBSERVE_SECONDS=S (unset or 0: none; at least 60): the site's main kept observed (tools/site_batch.sh
+# --main-observe, no clone) from the lanes too, in turns of S seconds as the purge's: turn n is the lane site-<n mod 6>'s,
+# so one lane at a time asks, and the next lane's turn stands in for one that is not running. Only when the site's last
+# observation is SITE_LANE_OBSERVE_AGE seconds old or more (600; it says so itself, /api/ledger-status), or cannot be
+# read: while the loop's shard 0 observes (tools/batch_pr.sh, every 300 s) no lane does. 28 Dec: that shard's loop was
+# over at 14:48Z and the next run's still made its clone at 15:25Z; the site's main was usable no more from 15:17Z (30
+# minutes, docs/pr-ledger-put.md section 7), so no ledger could be put. In the background, beside the claims; it ends
+# with the lane (observe_stop), or by itself within 20 s once the lane is gone.
+obs_turn=$(num "${SITE_LANE_OBSERVE_SECONDS:-}" 0); (( obs_turn == 0 || obs_turn >= 60 )) || obs_turn=60
+obs_age=$(num "${SITE_LANE_OBSERVE_AGE:-}" 600); obs_pid=""
+observed_ago() {   # the seconds since the site's main was last observed; nothing when that cannot be read
+  local o s
+  o=$(curl -sS -m 20 "$SITE/api/ledger-status" 2> /dev/null | jq -r '.main.observed_at // empty | strings' 2> /dev/null) && [[ -n $o ]] || return 0
+  s=$(date -u -d "$o" +%s 2> /dev/null) && [[ $s =~ ^[0-9]+$ ]] && echo $(( $(date +%s) - s ))
+}
+observe_loop() {   # $1: the lane's own process
+  local op="" n last=-1 a
+  trap '[[ -z $op ]] || kill -TERM "$op" 2> /dev/null; exit 0' TERM
+  while kill -0 "$1" 2> /dev/null && (( $(date +%s) < end )); do
+    n=$(( $(date +%s) / obs_turn ))
+    if (( n != last && n % 6 == purge_me )); then
+      last=$n; a=$(observed_ago)
+      if [[ ! $a =~ ^[0-9]+$ ]] || (( a >= obs_age )); then
+        log "the site's main was observed ${a:-?} s ago: this lane's turn to look"
+        BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null & op=$!
+        wait "$op"; op=""
+      fi
+    fi
+    command sleep 20 & op=$!; wait "$op"; op=""
+  done
+}
+observe_stop() {
+  [[ -n $obs_pid ]] || return 0
+  kill -TERM "$obs_pid" 2> /dev/null; wait "$obs_pid" 2> /dev/null; obs_pid=""
+}
+if (( obs_turn > 0 && ! gate )) && [[ -n $purge_me ]]; then observe_loop "$$" & obs_pid=$!; trap observe_stop EXIT; fi
 if (( ! overlap )); then
 while (( $(date +%s) < end )); do
   maybe_purge
@@ -532,7 +571,7 @@ fi
 if (( overlap )); then   # (the lane's own watch: nothing of a claim may outlive its run)
   left=$(ls "$BC.ov/live" 2> /dev/null | tr '\n' ' '); [[ -z $left ]] || log "live-claim files left at the lane's end: $left"
 fi
-purge_stop
+purge_stop; observe_stop
 ax_back; ax_free   # (a stop met by the run's last claim; the hold)
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"

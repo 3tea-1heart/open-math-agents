@@ -514,7 +514,7 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
   batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
-  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_hz1.py merger_hz1.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh
   mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
@@ -570,6 +570,17 @@ review_linkable_pack_mib() (
   find "$probe/.git/objects/pack" -maxdepth 1 -type f -name 'pack-*.pack' -links +1 -exec stat -c '%b' {} + |
     awk '{blocks += $1} END { print int(blocks / 2048) }'
 )
+
+# .github/merger-shared-reserve, one line "use <expiry>" (a 10-digit Unix time), read when a merger run counts its slots:
+# review_slot_budget prices the room for three refreshing copies as it prices the slots, their packs shared. 28 Dec:
+# 15 GB were kept for them, 5 GB each, where a slot's own files take 1.5 GB. That room also covered the backlog's hourly
+# copy of main (14 GB), so the count also stops where that copy would leave too little. Never fewer slots than without it.
+# Absent, past or anything else: as before.
+review_shared_reserve_on() {  # $1 base checkout
+  local mode="" expiry="" extra=""
+  { read -r mode expiry extra < "$1/.github/merger-shared-reserve"; } 2>/dev/null || [[ -n $mode ]] || return 1
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( ${EPOCHSECONDS:-$(date -u +%s)} < expiry ))
+}
 
 # How many review slots the disk holds when slots up to the merger-sparse-slots limit get sparse copies (no proofs/;
 # 30 Nov: a fresh runner with 51 GB free was held to 35 slots by the full-copy estimate, though a sparse slot takes
@@ -629,6 +640,18 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
     # (used: what the existing slots hold, shared packs counted once at most. A restart in place without it counted
     # fewer slots than the run's start: 22 Dec, 46 then 39.)
     linked_slots=$(( (free + used - 3072 - room - linked_mib) / linked_cost ))
+    if review_shared_reserve_on "$base"; then
+      local shared lowest others=$sparse
+      shared=$(( (free + used - 3072 - 3 * linked_cost - linked_mib) / linked_cost ))
+      # What the disk holds at its fullest, at the sizes measured now: the base's hourly full copy for the backlog, two
+      # older packs that slots still share, the writer's checkout with the small rest (at a sparse copy's price, unless it
+      # is there already), and each slot's own files. 3 GB and the price of one slot copy (can_prepare_review_slot) must
+      # still be free then: below that no slot can renew its copy.
+      [[ ! -d ${base%/*}/writer-sparse ]] || others=0
+      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / (sparse - sparse / 5 - linked_mib) ))
+      (( shared <= lowest )) || shared=$lowest
+      (( shared <= linked_slots )) || linked_slots=$shared
+    fi
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit
     (( linked_slots <= ${MAX_TRIAL_SLOTS:-48} )) || linked_slots=${MAX_TRIAL_SLOTS:-48}
