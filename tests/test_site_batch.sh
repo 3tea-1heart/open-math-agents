@@ -1574,13 +1574,21 @@ for mode in limit off; do
   else SITE_RACE_RETRY=1 run || fail "B5d off: $(tail -5 "$fx/err")"; fi
   el=$(( $(date +%s) - t0 ))
   if [[ $mode == limit ]]; then
-    [[ $(reported 1) == landed* ]] && grep -qE 'race retry: not tried \(main could not be read' "$fx/err" && ! grep -q 'race retry: landed' "$fx/err" ||
+    [[ $(reported 1) == landed* ]] && grep -qE 'race retry: not tried \(main not read within 10s\)' "$fx/err" && ! grep -q 'race retry: landed' "$fx/err" ||
       fail "B5d: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
   else
     [[ $(reported 1) == landed* ]] && grep -q 'race retry: landed' "$fx/err" && (( el >= 25 )) || fail "B5d off: ${el}s $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
   fi
   rm -f "$fx/bin/git"; hash -r
 done
+# B5d, refused at once (a 429) with the limit: not tried, the ordinary path's pause, then landed
+setup; rrstub fail 1
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 SITE_RACE_RETRY_READ_SECONDS=10 run || fail "B5d 429: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && grep -q 'race retry: not tried (main could not be read)' "$fx/err" && ! grep -q 'not read within' "$fx/err" ||
+  fail "B5d 429: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+rm -f "$fx/bin/git"; hash -r
 for mode in on off; do
   setup; rrstub fail 2
   hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'

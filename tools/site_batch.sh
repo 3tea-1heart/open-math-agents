@@ -3417,6 +3417,7 @@ RR_READ=0; [[ ${SITE_RACE_RETRY_READ_SECONDS:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 1
 # ordinary path reads main again and waits its gap and the merger's turn before the next push, instead of pushing at
 # once the commit made on the main read before the refusal.
 RR_KEEP_GAP=0; [[ ${SITE_RACE_RETRY_KEEP_GAP:-0} == 1 ]] && RR_KEEP_GAP=1
+unset LU_FETCH_MAX   # (set only for the one call of lu_fetch that the race retry cuts; never from the environment)
 RACE_NOW=0; RACE_USED=0; RACE_THIS=0
 # land_until (remote: a wave while time is kept for the checks here): no push starts, and no push gap is waited for,
 # past it; the files not pushed yet stay accepted, untouched (no keep, no deferral), for the landing after the checks.
@@ -4172,9 +4173,14 @@ if (( has_accepted )); then
     # and each refusal costs 60 s or more)
     if (( KEPT && MAIN_READ > 0 && $(date +%s) - MAIN_READ <= 10 )); then merger_t0=$MAIN_READ
     elif (( ${RACE_NOW:-0} && ${RR_READ:-0} > 0 )); then   # (the race retry's read, cut: not read in time, no retry)
-      if ! LU_FETCH_MAX=$RR_READ lu_fetch; then
+      rrf=0; LU_FETCH_MAX=$RR_READ lu_fetch || rrf=$?
+      if (( rrf )); then
         lu_over && { lu_stop "the fetch of main cut"; return 0; }
-        log "race retry: not tried (main could not be read in ${RR_READ}s): back to the usual waits"; RACE_NOW=0; continue
+        RACE_NOW=0
+        # (cut at the limit: the ordinary path at once; refused (a 429): its pause first, as any refused read of main)
+        if (( rrf == 124 || rrf == 137 )); then log "race retry: not tried (main not read within ${RR_READ}s): back to the usual waits"; continue; fi
+        log "race retry: not tried (main could not be read): back to the usual waits"
+        pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
       fi
     elif ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
     MAIN_READ=0
