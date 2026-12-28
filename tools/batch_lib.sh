@@ -2981,7 +2981,7 @@ gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH
     read -r _ t <<< "$(merger_group "$1")"
     if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( $(date +%s) - 10#$t >= 10#${BATCH_MERGER_YIELD:-600} )); then g=$(( 10#${BATCH_STARVED_GAP:-480} )); fi
   fi
-  # (in the merger's quiet time, merger_window: 40 s, so that two or three landings fit in it. The merger reads main after it)
+  # (in the merger's quiet time, merger_window: 40 s, so that two or three landings fit in it)
   if (( g > 40 && $(merger_window "$1") >= 30 )); then g=40; fi
   last=$(head -c 20 "${BATCH_PUSH_STAMP:-/dev/null}" 2>/dev/null); [[ $last =~ ^[0-9]+$ ]] || last=0
   on=$(git -C "$WS" log -1 --first-parent --since=1.hour.ago --format=%ct -E --grep='^\[(batch|site)\] ' "$1" 2>/dev/null)
@@ -3031,18 +3031,23 @@ merger_state() {  # reads $my_f into ms_sha ms_seen ms_open ms_look (decimal; no
   ms_sha=$a; ms_seen=$(( 10#$b )); ms_open=$(( 10#$c )); ms_look=$(( 10#$d ))
 }
 # The merger's quiet time (.github/lanes-merger-window on main, the one line "on"; anything else: the 45 s openings alone).
-# The merger's next group reads main 180 s after its last push ENDED at the earliest (.github/merger-push-gap,
-# tools/merger_spacing.sh writer_gap_remaining), and a group's commit was made before that push. So until 170 s after the
-# commit time of its newest group a landing disturbs nothing, whenever this job looked. 28 Dec: the lanes' reads of main take
-# 38 s and more, they missed the 45 s openings, waited out their 600 s and then landed every 100 to 120 s at any time: 7 of the
-# merger's 15 groups from 21:18Z to 22:44Z were built again on a moved main or lost their push (22:44Z, 27 pull requests).
+# The merger's turn for its next group comes 180 s after its last push ENDED at the earliest (.github/merger-push-gap,
+# tools/merger_spacing.sh writer_gap_remaining), and a group's commits were made before that push. So until 170 s after the
+# commit time of its newest group a landing cannot meet a group's push, whenever this job looked. (The merger builds its
+# next group ahead, up to 92 s before its turn: a landing after that costs it a build, not the push.) 28 Dec: the lanes'
+# reads of main take 38 s and more, they missed the 45 s openings, waited out their 600 s and then landed every 100 to 120 s
+# at any time: 7 of the merger's 15 groups from 21:18Z to 22:44Z were built again or lost their push (22:44Z, 27 requests).
+# Its groups are those it pushed with Git: only these set that clock, and their committer is the job's own account. A
+# merge made through GitHub's API (tools/rest_merge.py, a person's) has GitHub as committer, sets no clock and is passed over.
 # Only while the push gap on main is the one line "180". (A wave of 36 requests or more may go earlier, up to one push's
 # length: the merger has 27 slots. More slots: the switch off, or MERGER_EARLY_MIN_GROUP above them.)
 merger_window() {  # $1 main as fetched: the seconds left of that time (0: none)
   local t now on
   on=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- .github/lanes-merger-window .github/merger-push-gap 2>/dev/null)
   [[ $on == "100644 blob b3d86404ab540b6e27a80c1e6db0d9c0113e2ddd"$'\t'".github/lanes-merger-window"$'\n'"100644 blob 3af99eeec11bbfeb1fc5514129c2cd6e97503dbd"$'\t'".github/merger-push-gap" ]] || { echo 0; return 0; }
-  read -r _ t <<< "$(merger_group "$1")"
+  t=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" log --first-parent -n 200 --format='%H %ct %P%x09%ce%x09%s' "$1" 2>/dev/null |
+    awk -F'\t' '{ n = split($1, h, " ") } n == 4 && $2 == "41898282+github-actions[bot]@users.noreply.github.com" &&
+      $3 !~ /^\[(batch|site)\] / && $3 ~ /\(#[0-9]+\)$/ { print h[2]; exit }')
   now=$(date +%s)
   if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( 10#$t <= now + 5 && now < 10#$t + 170 )); then echo $(( 10#$t + 170 - now )); else echo 0; fi
 }
@@ -3279,6 +3284,21 @@ group_took_late() {
     members=("${ms[@]}"); tip=${tried[$k]}
     echo "$(date -u +%H:%M:%S) a group push tried before (${tip:0:10}) is on main: its answer was lost" >&2
     return 0
+  done
+  return 1
+}
+# late_look <main it was pushed on> <what the push answered> <command>: the last look for a push whose answer was lost. Main is
+# read, and "<command> <main>" says whether a tried push is on it (0, or 2; 1: no). While main is still the one that the last
+# push was made on, that push can yet land: read again twice, BATCH_LATE_SLEEP (20) s apart, unless a rule refused it.
+late_look() {
+  local n m rc
+  for n in 1 2 3; do
+    if git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
+      m=$(git -C "$WS" rev-parse refs/batch/main); rc=0; "$3" "$m" || rc=$?
+      (( rc == 1 )) || return "$rc"
+      [[ $m == "$1" && ! $2 =~ (hook\ declined|rule\ violations|protected\ branch) ]] || return 1
+    fi
+    (( n == 3 )) || sleep "${BATCH_LATE_SLEEP:-20}"
   done
   return 1
 }

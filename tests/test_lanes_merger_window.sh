@@ -10,16 +10,23 @@ FAILS=0; fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 WS=$T/ws; BC=$T/bc; mkdir -p "$BC"; git init -q -b main "$WS"; REPO=o/r; G=(git -C "$WS")
 source "$here/tools/batch_lib.sh"
 export BATCH_PUSH_GAP=150 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$T/stamp"
+bot="41898282+github-actions[bot]@users.noreply.github.com"   # (the committer of the groups that the merger pushes with Git)
 main() {  # <switch, - for no file> <the merger's push gap> <age of its newest group> [<age of the last landing>]
   local now c; now=$(date +%s); mkdir -p "$WS/.github"; rm -f "$WS/.github/lanes-merger-window" "$T"/stamp*
   [[ $1 == - ]] || printf -- "$1" > "$WS/.github/lanes-merger-window"
   printf -- "$2" > "$WS/.github/merger-push-gap"; echo 100 > "$WS/.github/lanes-push-gap"
   "${G[@]}" add -A; GIT_COMMITTER_DATE="$(( now - 4000 )) +0000" "${G[@]}" commit -q --allow-empty -m "set"
   c=$(GIT_COMMITTER_DATE="$(( now - 4000 )) +0000" "${G[@]}" commit-tree 'HEAD^{tree}' -m "a head")
-  c=$(GIT_COMMITTER_DATE="$(( now - $3 )) +0000" "${G[@]}" commit-tree 'HEAD^{tree}' -p HEAD -p "$c" -m "Proof of x (#12)")
+  c=$(GIT_COMMITTER_DATE="$(( now - $3 )) +0000" GIT_COMMITTER_EMAIL=$bot "${G[@]}" commit-tree 'HEAD^{tree}' -p HEAD -p "$c" -m "Proof of x (#12)")
   "${G[@]}" reset -q --hard "$c"
   [[ -z ${4:-} ]] || GIT_COMMITTER_DATE="$(( now - $4 )) +0000" "${G[@]}" commit -q --allow-empty -m "[site] 3 files (claim c1)"
 }
+api() {  # <age> <author>: a merge made through GitHub's API on top (rest_merge.py, or a person's): GitHub commits it
+  local now c; now=$(date +%s); c=$("${G[@]}" rev-parse 'HEAD^2')
+  c=$(GIT_AUTHOR_NAME=$2 GIT_COMMITTER_NAME=GitHub GIT_COMMITTER_EMAIL=noreply@github.com GIT_COMMITTER_DATE="$(( now - $1 )) +0000" \
+    "${G[@]}" commit-tree 'HEAD^{tree}' -p HEAD -p "$c" -m "Proof of y (#13)"); "${G[@]}" reset -q --hard "$c"
+}
+window() { local w; w=$(merger_window main); (( w <= $1 && w >= $1 - 5 )) || fail "$2: a window of $w s, want $1"; }
 # (each case is a job that has just started: no earlier look, so no opening of 45 s)
 yields() { local w; w=$(merger_yield_for main); [[ $w == "$1" ]] || fail "$2: waits $w s, want $1"; }
 ok() { merger_push_s=; merger_push_ok main && (( merger_push_s <= $1 && merger_push_s >= $1 - 5 )) || fail "$2: no push, or ${merger_push_s:-?} s for it, want $1"; }
@@ -36,6 +43,11 @@ main 'on\n' '180\n' 2000; yields 0 "an idle merger"; ok 150 "an idle merger"
 # the opening of its time passed while the push was prepared: not pushed
 main 'on\n' '180\n' 100; yields 0 "planned in time"; merger_window() { echo 12; }; no "prepared too late"
 source "$here/tools/batch_lib.sh"
+# one-by-one merges through the API do not set the merger's clock: only its own last group counts
+for who in 'github-actions[bot]' somebody; do
+  main 'on\n' '180\n' 175; api 5 "$who"; window 0 "a group 175 s ago, then a merge by $who through the API"
+  main 'on\n' '180\n' 60; api 5 "$who"; window 110 "a group 60 s ago, then a merge by $who through the API"; yields 0 "the same"; ok 110 "the same"
+done
 # off, or the merger at another pace: as before
 for v in - '' 'off\n' 'on' 'on \n' 'on 60\n'; do main "$v" '180\n' 60 10; yields 15 "switch [$v]"; no "switch [$v]"; gap 90 "switch [$v]"; done
 for v in '90\n' '60\n' '' '180'; do main 'on\n' "$v" 60 10; yields 15 "push gap [$v]"; no "push gap [$v]"; gap 90 "push gap [$v]"; done
