@@ -39057,6 +39057,102 @@
     "mradon1337"
    ],
    "issue": 222871
+  },
+  "mo-304151": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/304151",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222876"
+   ],
+   "reason": "Community review (issue 222876): statements/mo-304151.lean omits the rational-function prefactors explicitly permitted in https://mathoverflow.net/questions/304151 and enforces a single uniform threshold `N` over all `k ≤ n`, even though the formalization docstring notes that the post does not specify whether `k` is fixed before the limit. The disproof exploits precisely this rigid un-scaled formulation using only `k = 1` and `k = 2`. - Source ( https://mathoverflow.net/questions/304151 ): explicitly states \"I am also fine with having rational function factors or rational powers of such factors in the bounding terms.\" after the displayed binomial bounds for `k ≤ n`. - Lean (`statements/mo-304151.lean`): `bounds` directly compares `Ring.choose (4*(n:ℝ)-(a+ε)*(k:ℝ)) k ≤ S n k` without any rational factor, and `hasUniformShift` requires `∃ N : ℕ, ∀ n ≥ N, ∀ k ≤ n, bounds S a ε n k`. - Lean (`proofs/mo-304151.lean`): refutes `hasUniformShift firstSum` solely from `(hN n hnN 1 hn1).2` and `(hN n hnN 2 hn2).1`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304151.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304151.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222876
+  },
+  "mo-102700": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/102700",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-102700.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-102700.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222940"
+   ],
+   "reason": "Community review (issue 222940): MathOverflow 102700 at https://mathoverflow.net/questions/102700 asks \"Every ANR is locally strictly contractible. What about the converse?\" for compact metrizable spaces. However, `statements/mo-102700.lean` mis-states `IsANR` by demanding a total retraction `r : Y → X` on the entire ambient space `Y` rather than a map `U → X` on the open neighborhood `U` (and omits `Nonempty X`), so the empty space is falsely excluded. Specifically, `IsANR` asks for `∃ U : Set Y, IsOpen U ∧ Set.range i ⊆ U ∧ ∃ r : Y → X, ContinuousOn r U ∧ ∀ x : X, r (i x) = x`, and `proofs/mo-102700.lean` disproves `main` in 8 lines simply by taking `X = ULift Empty` and `Y = PUnit` and deriving `False` from `ULift.down (r PUnit.unit)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-102700.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-102700.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222940
+  },
+  "mo-109384": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/109384",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222949"
+   ],
+   "reason": "Community review (issue 222949): In MathOverflow 109384 at https://mathoverflow.net/questions/109384 the process `(X_n)` is 1-indexed (`X_1, X_2, ...`), whereas `statements/mo-109384.lean` adopts 0-based `ℕ` indexing (`stoppedSum X T ω := ∑ i ∈ Finset.range (T ω), X i ω`) without requiring `0 T` or `0 E[T]`. As a result, `proofs/mo-109384.lean` refutes `main` purely by choosing the degenerate zero stopping time `T = (fun _ = 0)`. With `T = 0`, `stoppedSum` sums over `Finset.range 0` to give `0` and `∫ ω, (T ω : ℝ) ∂μ = 0`, collapsing the strict bound `(∫ ω, stoppedSum X T ω ∂μ) -(∫ ω, (T ω : ℝ) ∂μ) / 2` directly to `0 0` (`norm_num at hlt`) without testing any genuine Wald-equation phenomenon. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109384.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109384.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222949
+  },
+  "mo-160801": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/160801",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160801.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160801.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222986"
+   ],
+   "reason": "Community review (issue 222986): The formal statement on https://mathoverflow.net/questions/160801 quantifies over all `k ≥ 3`, even though the Andrásfai–Erdős–Sós theorem referenced in the question requires odd girth `k 3` (`k ≥ 5`). Because every simple graph trivially has odd girth at least `3`, the accepted disproof refutes `Claim` at `k = 3` using the complete graph `K_n` without addressing triangle-free graphs or Louis Esperet's MathOverflow answer. **Source quote:** \"Say $G$ has odd girth at least $k$ and min degree $2n/k$. There is a classical result by Andrasfai, Erdos, and Sos that says that $G$ is bipartite. ... My question is, does this degrade gracefully?\" (with comment by Ben Barber: `G non-bipartite, odd girth k 3 = δ(G) ≤ 2n/k`). **Lean statement and disproof (`statements/mo-160801.lean`, `proofs/mo-160801.lean`):** `def Claim : Prop := ∀ k : ℕ, 3 ≤ k → ∀ eps : ℝ, 0 eps → ...` is refuted directly at `k = 3` via `obtain ⟨N, hN⟩ := h 3 le_rfl (1 / 8) (by norm_num)` and `hN (Fin n) (⊤ : SimpleGraph (Fin n))`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160801.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160801.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 222986
+  },
+  "mo-84019": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/84019",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84019.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84019.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222999"
+   ],
+   "reason": "Community review (issue 222999): The formal statement on https://mathoverflow.net/questions/84019 replaces a notation-lookup question about `arch` in Vershik and Kerov's paper with an invented textbook precalculus identity for `arccosh`. The MathOverflow question merely asks what symbol `arch` denotes (identified in the comments as Russian notation for inverse hyperbolic cosine), not whether `log (x + √(x² - 1))` inverts `cosh`. **Source quote:** \"In their 1984 paper Asymptotic of the Largest and the Typical Dimensions of Irreducible Representations of a Symmetric Group, Vershik and Kerov use the notation $\\DeclareMathOperator{\\arch}{arch}\\arch x$ to denote some function. ... I have not been able to figure out what it is.\" **Lean statement (`statements/mo-84019.lean`):** `theorem main : ∀ x : ℝ, 1 ≤ x → ∀ y : ℝ, y = Real.log (x + Real.sqrt (x ^ 2 - 1)) ↔ 0 ≤ y ∧ Real.cosh y = x := by sorry` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84019.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84019.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222999
+  },
+  "oeis-a147299": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A147299",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a147299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a147299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223004"
+   ],
+   "reason": "Community review (issue 223004): The formal statement on https://oeis.org/A147299 defines the sequence `a n` directly as `(Finset.Ioo 0 n).sup (radAt n)` and then asserts that `a n` is the greatest value of `radAt n` on `Set.Ioo 0 n`. That claim is a generic finite-set tautology (`Finset.exists_mem_eq_sup` and `Finset.le_sup`) that uses nothing about prime factors or the OEIS sequence. **Source quote:** `a(n) = largest value of the function rad(m*n*(n - m)) n=2,3,4,..., 0 m n` **Lean statement and proof (`statements/oeis-a147299.lean`, `proofs/oeis-a147299.lean`):** `def a (n : ℕ) : ℕ := (Finset.Ioo 0 n).sup (radAt n)` `theorem main : ∀ n : ℕ, 2 ≤ n → IsGreatest (radAt n '' Set.Ioo 0 n) (a n)` is proved solely by `Finset.exists_mem_eq_sup` and `Finset.le_sup`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a147299.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a147299.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223004
   }
  },
  "known": {
@@ -73316,6 +73412,87 @@
     "mradon1337"
    ],
    "issue": 222874
+  },
+  "mo-340111": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/340111",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-340111.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-340111.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222943"
+   ],
+   "reason": "Community review (issue 222943): MathOverflow 340111 at https://mathoverflow.net/questions/340111 asks \"Is it always true that representable functors $h_U:\\mathcal{C}^{op}\\rightarrow \\text{Set}$ are sheaves?\" and whether the associated fibered category `Φ_U` is always a stack. As confirmed on MathOverflow, the thread already answers this negatively via the maximal Grothendieck topology in which all sieves are covering (where only the singleton constant presheaf is a sheaf, and `Φ_U` corresponds to `h_U`). In `proofs/mo-340111.lean`, the disproof directly instantiates `C = Discrete Bool`, `J = ⊤` (all sieves covering), `U = ⟨true⟩`, and the empty sieve `⊥` over `⟨false⟩` to refute both disjuncts of `main`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-340111.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-340111.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222943
+  },
+  "mo-117420": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/117420",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-117420.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-117420.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222951"
+   ],
+   "reason": "Community review (issue 222951): This MathOverflow question was already settled in its posted answer, which gives the exact cylinder counterexample formalized in the Lean proof. At https://mathoverflow.net/questions/117420 the answer refutes contractibility of orbit loops for noncompact symplectic manifolds with proper moment map using the circle rotation action on the cylinder $S^1 \\times \\mathbb{R}$ with $\\omega = ds \\wedge dt$ and Hamiltonian $H = t$. The statement header at https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-117420.lean explicitly admits: \"Status: the answer (score 2) says no: the rotation action of the circle on the cylinder S¹ × ℝ with ω = ds ∧ dt is Hamiltonian with the proper moment map t, and its orbits are not contractible. We use the same example in the model U = ℂ \\ {0} (which is the cylinder via polar coordinates)\". Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-117420.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222951
+  },
+  "mo-130667": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/130667",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-130667.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-130667.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222954"
+   ],
+   "reason": "Community review (issue 222954): This MathOverflow problem was already answered on the source thread, which explained why the claim fails for reducible faithful representations and inspired the Lean counterexample directly. On https://mathoverflow.net/questions/130667 the answers establish that while $H = \\operatorname{Aut}_{SL(V)}(G)$ holds for irreducible faithful modules over algebraically closed fields of characteristic $\\neq p$, it fails when $V$ is reducible with non-faithful linear constituents or over non-algebraically closed fields. Moreover, https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-130667.lean explicitly credits this prior answer in its header: \"The score-one answer explains why the first inclusion can fail for a reducible faithful representation. The proof gives an explicit complex representation of the order-27 Heisenberg group: it is the direct sum of the regular permutation representation and a three-point action through a coordinate quotient.\" Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-130667.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222954
+  },
+  "mo-154761": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/154761",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-154761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-154761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222981"
+   ],
+   "reason": "Community review (issue 222981): The formalized sub-question is a standard negative fact in finite-field representation theory that was already addressed on the source MathOverflow thread. On https://mathoverflow.net/questions/154761 the post asks: \"Is (2) correct in general? That is, in the above setting, must irreps be *absolutely* irreducible?\" In the posted answer on that thread, Derek Holt notes: \"In the case of non absolutely irreducible representations, it is not difficult to rewrite the representation over the larger field, which would make it possible to write down a basis...\" Thus https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-154761.lean (`theorem main : ∀ (F : Type) [Fintype F] [Field F] (n : ℕ) (G : Subgroup (GL (Fin n) F)), ¬ ringChar F ∣ Nat.card G → IsIrreducible G → IsAbsIrreducible G`) and its 2×2 order-3 counterexample over `ZMod 2` in https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-154761.lean formalize an already-known result.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222981
+  },
+  "mo-164803": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/164803",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222989"
+   ],
+   "reason": "Community review (issue 222989): The claim formalized from https://mathoverflow.net/questions/164803 was already refuted in a 2014 MathOverflow comment on the same thread. That comment observed that the textbook's claimed `O(x^(-1/4))` error term does not follow from Lemma 10.2.3 and decays only as `O(1/log x)`, pointing directly to the integral on `[3, 4]` that the Lean disproof formalizes. **Source comment (`rlo` on MathOverflow 164803):** \"Actually, wait. Unless I'm missing something, their claimed error term is wrong, and it should be $O(1/\\log x)$ rather than $O(1/x^{1/4})$ (this is fine for their purposes, as the error on the next line is $O(1/\\log x)$ anyway). To see it has to be at least this big, just look at the integral of the error from 3 to 4.\" **Lean statement and disproof (`statements/mo-164803.lean`, `proofs/mo-164803.lean`):** `theorem main : ... → (fun x = I S x - claimed A1 A2 x) =O[atTop] (fun x : ℝ = x ^ (-(1 / 4 : ℝ)))` is disproved using `S t = Real.log t + 1 + 1 / t` and `OMA.L164803.lower` bounding the integral over `[3, 4]` by `1 / (16 * (1 + Real.log x))`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164803.lean Proof: https://github.com/lefttosolve…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222989
   }
  },
  "checked": {
