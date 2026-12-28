@@ -18,7 +18,7 @@ private theorem spare {W : Type} [Fintype W] (R : SimpleGraph W)
     (hu : used.card < m) (hn : near.card ≤ t) :
     ∃ w : W, w ∉ used ∧ ∀ y ∈ near, ¬ R.Adj y w := by
   classical
-  let blocked : Finset W := near.biUnion R.neighborFinset
+  let blocked : Finset W := near.biUnion (fun y => R.neighborFinset y)
   have hb : blocked.card ≤ t * m := calc
     blocked.card ≤ ∑ y ∈ near, (R.neighborFinset y).card := Finset.card_biUnion_le
     _ ≤ ∑ _y ∈ near, m := Finset.sum_le_sum fun y _ =>
