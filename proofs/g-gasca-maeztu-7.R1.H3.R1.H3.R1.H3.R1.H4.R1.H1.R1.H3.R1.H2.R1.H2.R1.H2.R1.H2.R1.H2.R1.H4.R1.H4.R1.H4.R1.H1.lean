@@ -2,28 +2,21 @@ import OMAReductions.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H
 import Mathlib
 
 /-!
-# Two disjoint seven-node carriers
+# Two disjoint seven-point carriers
 
-Let P be the core points using at least one seven in their cover,
-and J those using both. A cover using only one of the sevens must
-be centered on the other. Thus P contains at most three points and
-J at most one. A factor missing one seven can serve at most three
-core covers, including at most two centered in P.
+We count carrier usage in the twelve core covers. The disjoint pair
+leaves room for at most thirteen uses of six-point carriers. A joint
+use of both sevens forces an exterior line with few users. A separate
+intersection estimate handles covers with no carrier factors.
 
-The four rows have at most twelve nonseven carrier uses plus the
-excess of their total cardinality over 120. Combining this with
-the cover constraints at points in P and the missed intersections
-away from P rules out the case of exactly two disjoint sevens.
-The edge with four exterior sixes and two exterior fives also uses
-a count of covers with just four or five long exterior factors.
-
-The degree-seven statement was adapted by @thatoneguy006.
-Interpolation, growth and carrier arguments adapt PR #386468,
-including material from g-gasca-maeztu-7.R1.H3.R1.H1 and PR #354602
-by @drdedge in lefttosolve2/open-math-agents (Apache-2.0).
+Interpolation, growth and user counts are adapted from the public proof
+of g-gasca-maeztu-7.R1.H3.R1.H1 (lefttosolve2/open-math-agents, Apache-2.0),
+including lemmas by @drdedge. Arrangement, face-count and rectangular rank
+lemmas are adapted from @drdedge, lefttosolve2/open-math-agents PR #354602
+(Apache-2.0). The original degree-seven statement is by @thatoneguy006.
 -/
-
 section
+
 section
 namespace OMA.S_g_gasca_maeztu_7
 open scoped Classical
@@ -470,6 +463,20 @@ namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
 open Finset
 open scoped Classical
+
+theorem common_factor_count {A : Finset Point}
+    {x y : Point} (hx : x ∈ A) (ne : x ≠ y) {S T : Finset (Finset Point)}
+    (hs : IsCover A x S) (ht : IsCover A y T) : (S ∩ T).card ≤ 6 := by
+  have sub : S ∩ T ⊆ S := inter_subset_left
+  have sub' : S ∩ T ⊆ T := inter_subset_right
+  by_contra! gt
+  have es := eq_of_subset_of_card_le sub (by rw [hs.1]; omega)
+  have et := eq_of_subset_of_card_le sub' (by rw [ht.1]; omega)
+  have eq : A.erase x = A.erase y := by
+    rw [← hs.2.2, ← ht.2.2, es.symm.trans et]
+  have m : x ∈ A.erase y := mem_erase.mpr ⟨ne,hx⟩
+  rw [← eq] at m
+  exact notMem_erase _ _ m
 open Polynomial
 
 theorem linear_coprime_of_sep {P Q : ℝ[X]} (deg : P.natDegree = 1)
@@ -1563,8 +1570,6 @@ noncomputable section
 open Finset MvPolynomial Module
 open scoped Classical
 
-theorem deg_mem {d : ℕ} (w : DSpace d) : w.val.totalDegree ≤ d := (mem_restrictTotalDegree _ _ _).mp w.2
-
 theorem form_deg {u : Equation} (hu : proper u) : (form u).totalDegree = 1 := by
   simpa using partner_product (D := {∅}) (u := fun _ => u) (fun _ _ => hu)
 
@@ -1599,7 +1604,6 @@ open Finset MvPolynomial Module
 open scoped Classical
 def Eqs (A : Finset Point) (u : Finset Point → Equation) : Prop :=
   ∀ t, IsLine A t → proper (u t) ∧ t = lineSet A (u t)
-
 abbrev lp (u : Finset Point → Equation) (T : Finset (Finset Point)) : Curve := ∏ t ∈ T, form (u t)
 variable {A : Finset Point} {S : Point → Finset (Finset Point)} {u : Finset Point → Equation}
   {T : Finset (Finset Point)} {L M : Finset Point}
@@ -1663,7 +1667,6 @@ theorem Eqs.split (hu : Eqs A u) (lines : ∀ t ∈ T, IsLine A t) {F : Curve} (
   intro t ht
   have one : form (u t) ∣ lp u G := dvd_prod_of_mem _ ht
   exact one.trans as.symm.dvd
-
 structure Quartic (A : Finset Point) (S : Point → Finset (Finset Point)) (L : Finset Point)
     (F : Curve) : Prop where
   nz : F ≠ 0
@@ -2384,7 +2387,6 @@ namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
 open Finset MvPolynomial Module
 open scoped Classical
-
 end
 end OMA.S_g_gasca_maeztu_7
 end
@@ -2748,20 +2750,6 @@ theorem private_count {A D : Finset Point} {d : ℕ} (sub : D ⊆ A) (dep : ∀ 
       rw [map_prod,prod_eq_zero ht ((form_through ..).mpr ((on t ht (sub hz)).mp zt)),zero_mul]
     · rw [zT z (mem_erase.mpr ⟨ne,mem_sdiff.mpr ⟨hz,m⟩⟩),mul_zero]
 
-theorem least_cover {D : Finset Point} {F : Finset (Finset Point)} (cover : D ⊆ F.biUnion id) :
-    ∃ G ⊆ F, D ⊆ G.biUnion id ∧ ∀ t ∈ G, (D \ (G.erase t).biUnion id).Nonempty := by
-  obtain ⟨G,hG,least⟩ := exists_min_image (F.powerset.filter fun G => D ⊆ G.biUnion id) card
-    ⟨F,mem_filter.mpr ⟨mem_powerset_self F,cover⟩⟩
-  obtain ⟨GF,GD⟩ := mem_filter.mp hG
-  rw [mem_powerset] at GF
-  refine ⟨G,GF,GD,fun t ht => ?_⟩
-  by_contra em
-  rw [not_nonempty_iff_eq_empty,sdiff_eq_empty_iff_subset] at em
-  have := least _ (mem_filter.mpr ⟨mem_powerset.mpr ((erase_subset t G).trans GF),em⟩)
-  rw [card_erase_of_mem ht] at this
-  have := card_pos.mpr ⟨t,ht⟩
-  omega
-
 theorem private_sum {D : Finset Point} {G : Finset (Finset Point)} {c : ℕ}
     (cover : D ⊆ G.biUnion id) (big : ∀ t ∈ G, c ≤ (D \ (G.erase t).biUnion id).card) :
     G.card*c ≤ D.card ∧ (G.card*c = D.card → ∀ t ∈ G, (t ∩ D).card = c) := by
@@ -2797,56 +2785,6 @@ theorem private_sum {D : Finset Point} {G : Finset (Finset Point)} {c : ℕ}
   rw [sum_const,smul_eq_mul] at this
   change _ < ∑ t ∈ G, (P t).card at this
   omega
-
-theorem cover_rest {A : Finset Point} {S : Point → Finset (Finset Point)}
-    (cov : ∀ y ∈ A, IsCover A y (S y)) {l : Finset Point} {x : Point} (hx : x ∈ users A S l) :
-    (∀ t ∈ (S x).erase l, IsLine A t) ∧ ((S x).erase l).card = 6 ∧
-      A \ (l ∪ users A S l) ⊆ ((S x).erase l).biUnion id := by
-  obtain ⟨xa,xl⟩ := mem_filter.mp hx
-  obtain ⟨c,lines,eq⟩ := cov x xa
-  refine ⟨fun t ht => lines t (mem_of_mem_erase ht),by rw [card_erase_of_mem xl,c],fun y hy => ?_⟩
-  obtain ⟨ya,yn⟩ := mem_sdiff.mp hy
-  have : y ∈ (S x).biUnion id := by
-    rw [eq]; exact mem_erase.mpr ⟨fun e => yn (mem_union_right _ (e ▸ hx)),ya⟩
-  obtain ⟨t,ht,yt⟩ := mem_biUnion.mp this
-  exact mem_biUnion.mpr ⟨t,mem_erase.mpr ⟨fun e => yn (mem_union_left _ (e ▸ yt)),ht⟩,yt⟩
-
-theorem eleven_cover {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    {l : Finset Point} (sz : l.card = 7) (used : (users A S l).card = 11) {x : Point}
-    (hx : x ∈ users A S l) :
-    let D := A \ (l ∪ users A S l)
-    (∀ t ∈ S x, t ≠ l → (t ∩ D).card = 3) ∨
-    ∃ F ⊆ (S x).erase l, F.card = 3 ∧ D ⊆ F.biUnion id ∧ ∀ t ∈ F, (t ∩ D).card = 6 := by
-  intro D
-  obtain ⟨_,dep,_,count⟩ := line_rest h cov (l := l) ⟨x,hx⟩
-  have cD : D.card = 18 := by change _ + _ + D.card = 36 at count; omega
-  obtain ⟨lines,six,cover⟩ := cover_rest cov hx
-  obtain ⟨G,sub,GD,non⟩ := least_cover cover
-  have le := card_le_card sub
-  have lG (t) (ht : t ∈ G) := lines t (sub ht)
-  have big (t) (ht : t ∈ G) : 9 - G.card ≤ (D \ (G.erase t).biUnion id).card := by
-    have p := card_pos.mpr ⟨t,ht⟩
-    have := private_count (A := A) sdiff_subset dep (G := G.erase t)
-      (fun s hs => lG s (mem_of_mem_erase hs)) (by rw [card_erase_of_mem ht]; omega) (non t ht)
-    rw [card_erase_of_mem ht] at this
-    change _ ≤ (D \ _).card + _ at this
-    omega
-  obtain ⟨a,b⟩ := private_sum GD big
-  have up := (card_le_card GD).trans (card_biUnion_le.trans
-    (sum_le_sum fun t ht => (lG t ht).le cap))
-  rw [sum_const,smul_eq_mul] at up
-  rw [six] at le
-  rw [cD] at a b up
-  have : G.card = 3 ∨ G.card = 6 := by
-    generalize G.card = g at *
-    interval_cases g <;> omega
-  rcases this with g | g
-  · rw [g] at b
-    exact Or.inr ⟨G,sub,g,GD,b rfl⟩
-  · rw [g] at b
-    have e := eq_of_subset_of_card_le sub (by omega)
-    exact Or.inl fun t ht ne => b rfl t (e ▸ mem_erase.mpr ⟨ne,ht⟩)
 end
 end OMA.S_g_gasca_maeztu_7
 end
@@ -2856,93 +2794,6 @@ namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
 open Finset
 open scoped Classical
-
-theorem pencil_rows {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7) (used : (users A S l).card = 11) :
-    ∃ F ⊆ R.erase l, F.card = 3 ∧ (insert l F).biUnion id = A \ users A S l ∧
-      ∀ t ∈ F, (t \ l).card = 6 := by
-  obtain ⟨x,hx⟩ := card_pos.mp (show 0 < (A \ R.biUnion id).card by omega)
-  have hxA := (mem_sdiff.mp hx).1
-  have hxU : x ∈ users A S l := mem_filter.mpr ⟨hxA,force x hx hl⟩
-  let Z := A \ (l ∪ users A S l)
-  obtain ⟨_,_,_,tot⟩ := line_rest h cov (l := l) ⟨x,hxU⟩
-  have z : Z.card = 18 := by change _ + _ + Z.card = 36 at tot; omega
-  have allZ : Z ⊆ (R.erase l).biUnion id := by
-    intro y hy
-    obtain ⟨ya,off⟩ := mem_sdiff.mp hy
-    have yr : y ∈ R.biUnion id := by
-      by_contra no
-      exact off (mem_union_right _ (show y ∈ users A S l from
-        mem_filter.mpr ⟨ya,force y (mem_sdiff.mpr ⟨ya,no⟩) hl⟩))
-    obtain ⟨t,ht,yt⟩ := mem_biUnion.mp yr
-    exact mem_biUnion.mpr ⟨t,mem_erase.mpr ⟨by
-      rintro rfl
-      exact off (mem_union_left _ yt),ht⟩,yt⟩
-  have re : (R.erase l).card = 4 := by rw [card_erase_of_mem hl,count]
-  have bound (B : Finset Point) (inc : B ⊆ Z) (n : ℕ)
-      (small : ∀ t ∈ R.erase l, (t ∩ B).card ≤ n) : B.card ≤ 4*n := by
-    have sub : B ⊆ (R.erase l).biUnion (fun t => t ∩ B) := by
-      intro y hy
-      obtain ⟨t,ht,yt⟩ := mem_biUnion.mp (allZ (inc hy))
-      exact mem_biUnion.mpr ⟨t,ht,mem_inter.mpr ⟨yt,hy⟩⟩
-    exact (card_le_card sub).trans (card_biUnion_le.trans
-      ((sum_le_sum small).trans (by simp [re])))
-  rcases eleven_cover h cap cov sz used hxU with ordinary | ⟨F,sub,cF,cover,hits⟩
-  · have bad := bound Z (Subset.refl _) 3 (fun t ht =>
-      (ordinary t (force x hx (mem_erase.mp ht).2) (mem_erase.mp ht).1).le)
-    omega
-  have subR : F ⊆ R.erase l := by
-    intro t ht
-    by_contra no
-    have tl := (cov x hxA).2.1 t (mem_erase.mp (sub ht)).2
-    have small := bound (t ∩ Z) inter_subset_right 1 (fun r hr =>
-      (card_le_card (inter_subset_inter (Subset.refl r) inter_subset_left)).trans
-        ((lines r (mem_erase.mp hr).2).overlap tl (by rintro rfl; contradiction)))
-    have six : (t ∩ Z).card = 6 := hits t ht
-    omega
-  have nF : l ∉ F := fun a => notMem_erase _ _ (subR a)
-  have top := four (insert l F) (by
-    intro t ht
-    rcases mem_insert.mp ht with rfl | ht
-    · exact lines t hl
-    · exact lines t (mem_erase.mp (subR ht)).2) (by rw [card_insert_of_notMem nF,cF])
-  have inc : l ∪ Z ⊆ (insert l F).biUnion id := by
-    rw [biUnion_insert]
-    exact union_subset_union (Subset.refl _) cover
-  have eq : l ∪ Z = (insert l F).biUnion id := by
-    apply eq_of_subset_of_card_le inc
-    have dis : Disjoint l Z := disjoint_left.mpr fun _ yl yz =>
-      (mem_sdiff.mp yz).2 (mem_union_left _ yl)
-    rw [card_union_of_disjoint dis,z,sz]
-    exact top
-  refine ⟨F,subR,cF,?_,?_⟩
-  · rw [← eq]
-    ext y
-    simp only [mem_union,Z,mem_sdiff]
-    have aux (yl : y ∈ l) : y ∈ A ∧ y ∉ users A S l := by
-      refine ⟨(lines l hl).sub yl,fun hy => ?_⟩
-      have a : y ∈ (S y).biUnion id := mem_biUnion.mpr ⟨l,(mem_filter.mp hy).2,yl⟩
-      rw [(cov y (mem_filter.mp hy).1).2.2] at a
-      exact notMem_erase _ _ a
-    tauto
-  · intro t ht
-    have et : t \ l = t ∩ Z := by
-      ext y
-      constructor
-      · intro hy
-        obtain ⟨yt,yn⟩ := mem_sdiff.mp hy
-        have p : y ∈ (insert l F).biUnion id := mem_biUnion.mpr ⟨t,mem_insert_of_mem ht,yt⟩
-        rw [← eq] at p
-        exact mem_inter.mpr ⟨yt,(mem_union.mp p).resolve_left yn⟩
-      · intro hy
-        obtain ⟨yt,yz⟩ := mem_inter.mp hy
-        exact mem_sdiff.mpr ⟨yt,fun a => (mem_sdiff.mp yz).2 (mem_union_left _ a)⟩
-    rw [et]
-    exact hits t ht
 
 theorem pencil_many {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
     {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
@@ -2977,149 +2828,6 @@ theorem pencil_many {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
     change _ + 10 = 36 at low
     omega
 
-theorem pencil_exception {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7) (used : 10 ≤ (users A S l).card) :
-    ∃ r ∈ R.erase l, r.card ≤ 6 ∧ users A S l = A \ (R.erase r).biUnion id ∧
-      ∀ t ∈ R.erase l, t ≠ r → (t \ l).card = 6 := by
-  have eleven := pencil_many h cap cov four three (lines l hl) sz used
-  obtain ⟨F,sub,cF,eq,six⟩ := pencil_rows h cap cov four lines count miss force hl sz eleven
-  have diff : (R.erase l \ F).card = 1 := by
-    rw [card_sdiff_of_subset sub,card_erase_of_mem hl,count,cF]
-  obtain ⟨r,er⟩ := card_eq_one.mp diff
-  have hr : r ∈ R.erase l \ F := by rw [er]; exact mem_singleton_self _
-  obtain ⟨hr',rn⟩ := mem_sdiff.mp hr
-  obtain ⟨ne,hrR⟩ := mem_erase.mp hr'
-  have rest (t) (ht : t ∈ R.erase l) (tr : t ≠ r) : t ∈ F := by
-    by_contra no
-    have p := mem_sdiff.mpr ⟨ht,no⟩
-    rw [er] at p
-    exact tr (mem_singleton.mp p)
-  have shape : R.erase r = insert l F := by
-    ext t
-    constructor
-    · intro ht
-      obtain ⟨tr,tR⟩ := mem_erase.mp ht
-      by_cases tl : t = l
-      · exact mem_insert.mpr (.inl tl)
-      exact mem_insert_of_mem (rest t (mem_erase.mpr ⟨tl,tR⟩) tr)
-    · intro ht
-      rcases mem_insert.mp ht with rfl | ht
-      · exact mem_erase.mpr ⟨ne.symm,hl⟩
-      exact mem_erase.mpr ⟨by rintro rfl; contradiction,(mem_erase.mp (sub ht)).2⟩
-  have br : r.card ≤ 6 := by
-    have low : (A \ users A S l).card = 25 := by
-      rw [card_sdiff_of_subset (show users A S l ⊆ A from filter_subset _ _),eleven]
-      have size : A.card = 36 := h.1
-      omega
-    rw [← eq,← shape] at low
-    have b : 25 ≤ ∑ t ∈ R.erase r, t.card := by
-      rw [← low]
-      exact card_biUnion_le (s := R.erase r) (t := id)
-    have a := sum_erase_add _ (fun t : Finset Point => t.card) hrR
-    omega
-  refine ⟨r,hr',br,?_,fun t ht tr => six t (rest t ht tr)⟩
-  rw [shape,eq]
-  ext x
-  have subU : users A S l ⊆ A := filter_subset _ _
-  simp only [mem_sdiff]
-  have sx : x ∈ users A S l → x ∈ A := fun hx => subU hx
-  tauto
-
-theorem pencil_pair_bound {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7)
-    {k : Finset Point} (hk : k ∈ R) (sk : k.card = 7) (dis : Disjoint k l) :
-    (users A S l).card ≤ 9 := by
-  by_contra! many
-  obtain ⟨r,_,br,_,six⟩ := pencil_exception h cap cov four three lines count miss force budget hl sz many
-  have ne : k ≠ l := by
-    intro eq
-    rw [eq] at dis
-    have a := card_union_of_disjoint dis
-    rw [union_idempotent] at a
-    omega
-  have kr : k ≠ r := by intro eq; rw [eq] at sk; omega
-  have sixk := six k (mem_erase.mpr ⟨ne,hk⟩) kr
-  rw [sdiff_eq_self_of_disjoint dis] at sixk
-  omega
-
-theorem pencil_unique {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7)
-    {k : Finset Point} (hk : k ∈ R) (sk : k.card = 7)
-    (reuse : ∀ x ∈ R.biUnion id, (S x ∩ R).card ≤ 2 ∧
-      ((S x ∩ R).card = 2 → ((S x ∩ R).biUnion id).card = 14))
-    (ul : 10 ≤ (users A S l).card) (uk : 10 ≤ (users A S k).card) : k = l := by
-  by_contra ne
-  obtain ⟨r,_,_,eq,six⟩ := pencil_exception h cap cov four three lines count miss force budget hl sz ul
-  obtain ⟨s,_,_,eq',six'⟩ := pencil_exception h cap cov four three lines count miss force budget hk sk uk
-  have small : ∃ t ∈ R, t.card < 6 := by
-    by_contra! large
-    have kr := mem_erase.mpr ⟨ne,hk⟩
-    have low : 18 ≤ ∑ t ∈ (R.erase l).erase k, t.card := by
-      have a := sum_le_sum (s := (R.erase l).erase k) (f := fun _ => 6)
-        (g := fun t => t.card) fun t ht => large t (mem_erase.mp (mem_erase.mp ht).2).2
-      rw [sum_const,nsmul_eq_mul,card_erase_of_mem kr,card_erase_of_mem hl,count] at a
-      exact a
-    have a := sum_erase_add _ (fun t : Finset Point => t.card) kr
-    have b := sum_erase_add _ (fun t : Finset Point => t.card) hl
-    omega
-  obtain ⟨t,ht,st⟩ := small
-  have tr : t = r := by
-    by_contra no
-    have tl : t ≠ l := by intro eq; rw [eq] at st; omega
-    have e := six t (mem_erase.mpr ⟨tl,ht⟩) no
-    have bnd : (t \ l).card ≤ t.card := card_le_card sdiff_subset
-    omega
-  have ts : t = s := by
-    by_contra no
-    have tk : t ≠ k := by intro eq; rw [eq] at st; omega
-    have e := six' t (mem_erase.mpr ⟨tk,ht⟩) no
-    have bnd : (t \ k).card ≤ t.card := card_le_card sdiff_subset
-    omega
-  have same : users A S l = users A S k := by rw [eq,eq',← tr,← ts]
-  obtain ⟨x,hx,xR⟩ : ∃ x ∈ users A S l, x ∈ R.biUnion id := by
-    by_contra! off
-    have b := card_le_card (show users A S l ⊆ A \ R.biUnion id from
-      fun x hx => mem_sdiff.mpr ⟨(mem_filter.mp hx).1,off x hx⟩)
-    omega
-  have xl := (mem_filter.mp hx).2
-  rw [same] at hx
-  have xk := (mem_filter.mp hx).2
-  have sub : ({k,l} : Finset (Finset Point)) ⊆ S x ∩ R := by
-    intro y hy
-    rcases mem_insert.mp hy with rfl | hy
-    · exact mem_inter.mpr ⟨xk,hk⟩
-    · rw [mem_singleton.mp hy]
-      exact mem_inter.mpr ⟨xl,hl⟩
-  have shape := eq_of_subset_of_card_le sub ((reuse x xR).1.trans_eq (card_pair ne).symm)
-  have big := (reuse x xR).2 (by rw [← shape,card_pair ne])
-  rw [← shape,biUnion_insert,singleton_biUnion] at big
-  change (k ∪ l).card = 14 at big
-  have d := card_union_add_card_inter k l
-  have dis : Disjoint k l := disjoint_iff_inter_eq_empty.mpr (card_eq_zero.mp (by omega))
-  have bad := pencil_pair_bound h cap cov four three lines count miss force budget hl sz hk sk dis
-  omega
-
 theorem pencil_cross_bound {A : Finset Point} {R Q : Finset (Finset Point)}
     (lines : ∀ t ∈ R, IsLine A t) (lines' : ∀ t ∈ Q, IsLine A t)
     (apart : Disjoint R Q) :
@@ -3138,66 +2846,6 @@ theorem pencil_cross_bound {A : Finset Point} {R Q : Finset (Finset Point)}
       (fun e => disjoint_left.mp apart hr (e.symm ▸ hq))
   exact (card_le_card sub).trans (card_biUnion_le.trans
     ((sum_le_sum one).trans (by simp)))
-
-theorem pencil_core {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7)
-    {G : Finset (Finset (Finset Point))} (g : G.card = 4) (rg : R ∈ G)
-    (families : ∀ Q ∈ G, (∀ t ∈ Q, IsLine A t) ∧ Q.card = 5 ∧ (Q.biUnion id).card = 30)
-    (apart : ∀ Q ∈ G, Q ≠ R → Disjoint R Q) (used : 10 ≤ (users A S l).card) :
-    let M := fun Q : Finset (Finset Point) => A \ Q.biUnion id
-    2 ≤ (users A S l \ G.biUnion M).card ∧
-      ∀ Q ∈ G.erase R, (users A S l ∩ M Q).card ≤ 1 := by
-  intro M
-  have eleven := pencil_many h cap cov four three (lines l hl) sz used
-  obtain ⟨r,hr,_,eq,_⟩ := pencil_exception h cap cov four three lines count miss force budget hl sz used
-  let U := users A S l
-  have size : U.card = 11 := eleven
-  have bound (Q) (hq : Q ∈ G.erase R) : (U ∩ M Q).card ≤ 1 := by
-    obtain ⟨ne,q⟩ := mem_erase.mp hq
-    obtain ⟨lq,cq,nq⟩ := families Q q
-    have c := pencil_cross_bound (R := R.erase r) (fun t ht => lines t (mem_erase.mp ht).2)
-      lq (Disjoint.mono_left (erase_subset ..) (apart Q q ne))
-    rw [card_erase_of_mem (mem_erase.mp hr).2,count,cq] at c
-    have lo : Q.biUnion id ⊆ (R.erase r).biUnion id ∩ Q.biUnion id ∪ (U ∩ Q.biUnion id) := by
-      intro x hx
-      by_cases yes : x ∈ (R.erase r).biUnion id
-      · exact mem_union_left _ (mem_inter.mpr ⟨yes,hx⟩)
-      obtain ⟨t,ht,xt⟩ := mem_biUnion.mp hx
-      have xu : x ∈ U := by
-        unfold U
-        rw [eq]
-        exact mem_sdiff.mpr ⟨(lq t ht).sub xt,yes⟩
-      exact mem_union_right _ (mem_inter.mpr ⟨xu,hx⟩)
-    have big := (card_le_card lo).trans (card_union_le _ _)
-    have e : U ∩ M Q ⊆ U \ Q.biUnion id := fun _ hx =>
-      mem_sdiff.mpr ⟨(mem_inter.mp hx).1,(mem_sdiff.mp (mem_inter.mp hx).2).2⟩
-    have a := card_le_card e
-    have b := card_sdiff_add_card_inter U (Q.biUnion id)
-    omega
-  refine ⟨?_,bound⟩
-  have ub : (U ∩ G.biUnion M).card ≤ 9 := by
-    have sub : U ∩ G.biUnion M ⊆ M R ∪ (G.erase R).biUnion (fun Q => U ∩ M Q) := by
-      intro x hx
-      obtain ⟨xu,xg⟩ := mem_inter.mp hx
-      obtain ⟨q,hq,xq⟩ := mem_biUnion.mp xg
-      by_cases e : q = R
-      · subst q; exact mem_union_left _ xq
-      exact mem_union_right _ (mem_biUnion.mpr ⟨q,mem_erase.mpr ⟨e,hq⟩,mem_inter.mpr ⟨xu,xq⟩⟩)
-    have a := (card_le_card sub).trans (card_union_le _ _)
-    have b : ((G.erase R).biUnion (fun Q => U ∩ M Q)).card ≤ 3 := by
-      exact card_biUnion_le.trans ((sum_le_sum bound).trans (by simp [card_erase_of_mem rg,g]))
-    change (M R).card = 6 at miss
-    omega
-  change 2 ≤ (U \ G.biUnion M).card
-  have e := card_sdiff_add_card_inter U (G.biUnion M)
-  omega
 end
 end OMA.S_g_gasca_maeztu_7
 end
@@ -3207,36 +2855,6 @@ namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
 open Finset
 open scoped Classical
-
-theorem pencil_triple {A : Finset Point}
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    {Q : Finset (Finset Point)} (count : Q.card = 5)
-    (force : ∀ y ∈ A \ Q.biUnion id, Q ⊆ S y)
-    {l : Finset Point} (line : IsLine A l) (hits : 3 ≤ (l ∩ (A \ Q.biUnion id)).card) :
-    (A \ Q.biUnion id) \ l ⊆ users A S l := by
-  intro y hy
-  obtain ⟨ym,yl⟩ := mem_sdiff.mp hy
-  have ya := (mem_sdiff.mp ym).1
-  have cy := cov y ya
-  refine mem_filter.mpr ⟨ya,?_⟩
-  by_contra no
-  have sub : l ∩ (A \ Q.biUnion id) ⊆ (S y \ Q).biUnion (fun t => t ∩ l) := by
-    intro x hx
-    obtain ⟨xl,xm⟩ := mem_inter.mp hx
-    obtain ⟨xa,xq⟩ := mem_sdiff.mp xm
-    have xs : x ∈ (S y).biUnion id := by
-      rw [cy.2.2]
-      exact mem_erase.mpr ⟨by rintro rfl; contradiction,xa⟩
-    obtain ⟨t,ht,xt⟩ := mem_biUnion.mp xs
-    have off : t ∉ Q := fun tq => xq (mem_biUnion.mpr ⟨t,tq,xt⟩)
-    exact mem_biUnion.mpr ⟨t,mem_sdiff.mpr ⟨ht,off⟩,mem_inter.mpr ⟨xt,xl⟩⟩
-  have small (t) (ht : t ∈ S y \ Q) : (t ∩ l).card ≤ 1 :=
-    (cy.2.1 t (mem_sdiff.mp ht).1).overlap line (by
-      intro e
-      exact no (e ▸ (mem_sdiff.mp ht).1))
-  have bad := (card_le_card sub).trans (card_biUnion_le.trans (sum_le_sum small))
-  rw [sum_const,nsmul_eq_mul,card_sdiff_of_subset (force y ym),count,cy.1] at bad
-  omega
 end
 end OMA.S_g_gasca_maeztu_7
 end
@@ -3246,105 +2864,6 @@ namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
 open Finset
 open scoped Classical
-
-theorem pencil_nine {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7)
-    {G : Finset (Finset (Finset Point))} (g : G.card = 4) (rg : R ∈ G)
-    (families : ∀ Q ∈ G, (∀ t ∈ Q, IsLine A t) ∧ Q.card = 5 ∧ (Q.biUnion id).card = 30)
-    (apart : ∀ Q ∈ G, Q ≠ R → Disjoint R Q)
-    (force' : ∀ Q ∈ G, ∀ y ∈ A \ Q.biUnion id, Q ⊆ S y)
-    (short : ∀ Q ∈ G, (l ∩ (A \ Q.biUnion id)).card ≤ 3)
-    {Q : Finset (Finset Point)} (q : Q ∈ G) (ne : Q ≠ R) (sep : Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (hits : 3 ≤ (l ∩ (A \ Q.biUnion id)).card) :
-    (users A S l).card = 9 ∧ users A S l = (A \ R.biUnion id) ∪ ((A \ Q.biUnion id) \ l) := by
-  let M := A \ Q.biUnion id
-  let B := A \ R.biUnion id
-  obtain ⟨lq,cq,uq⟩ := families Q q
-  have n : M.card = 6 := by
-    have sub : Q.biUnion id ⊆ A := by
-      intro x hx
-      obtain ⟨t,ht,xt⟩ := mem_biUnion.mp hx
-      exact (lq t ht).sub xt
-    unfold M
-    rw [card_sdiff_of_subset sub,uq]
-    have szA : A.card = 36 := h.1
-    omega
-  have e : (M \ l).card = 3 := by
-    have d := card_sdiff_add_card_inter M l
-    rw [inter_comm M l] at d
-    have a := short Q q
-    change 3 ≤ (l ∩ M).card at hits
-    change (l ∩ M).card ≤ 3 at a
-    omega
-  have inc := pencil_triple cov cq (force' Q q) (lines l hl) hits
-  have good : B ∪ (M \ l) ⊆ users A S l := by
-    refine union_subset (fun y hy => ?_) inc
-    exact mem_filter.mpr ⟨(mem_sdiff.mp hy).1, force y hy hl⟩
-  have total : (B ∪ (M \ l)).card = 9 := by
-    have d : Disjoint B (M \ l) := Disjoint.mono_right sdiff_subset sep
-    rw [card_union_of_disjoint d,e]
-    change B.card = 6 at miss
-    omega
-  have upper : (users A S l).card ≤ 9 := by
-    by_contra! many
-    have few := (pencil_core h cap cov four three lines count miss force budget hl sz g rg families
-      apart many).2 Q (mem_erase.mpr ⟨ne,q⟩)
-    have sub : M \ l ⊆ users A S l ∩ M := fun _ hx =>
-      mem_inter.mpr ⟨inc hx,(mem_sdiff.mp hx).1⟩
-    have a := (card_le_card sub).trans few
-    omega
-  have eq := eq_of_subset_of_card_le good (upper.trans_eq total.symm)
-  exact ⟨eq ▸ total,eq.symm⟩
-
-theorem pencil_disjoint {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {R : Finset (Finset Point)} (lines : ∀ t ∈ R, IsLine A t) (count : R.card = 5)
-    (miss : (A \ R.biUnion id).card = 6) (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
-    (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (sz : l.card = 7)
-    {G : Finset (Finset (Finset Point))} (g : G.card = 4) (rg : R ∈ G)
-    (families : ∀ Q ∈ G, (∀ t ∈ Q, IsLine A t) ∧ Q.card = 5 ∧ (Q.biUnion id).card = 30)
-    (apart : ∀ Q ∈ G, Q ≠ R → Disjoint R Q)
-    (force' : ∀ Q ∈ G, ∀ y ∈ A \ Q.biUnion id, Q ⊆ S y)
-    (short : ∀ Q ∈ G, (l ∩ (A \ Q.biUnion id)).card ≤ 3)
-    {Q : Finset (Finset Point)} (q : Q ∈ G) (ne : Q ≠ R) (sep : Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    {k : Finset Point} (hk : k ∈ Q) (dis : Disjoint k l) :
-    (users A S l).card = 9 ∧ users A S l = (A \ R.biUnion id) ∪ ((A \ Q.biUnion id) \ l) := by
-  apply pencil_nine h cap cov four three lines count miss force budget hl sz g rg families apart force' short q ne sep
-  obtain ⟨lq,cq,_⟩ := families Q q
-  have out : l ∉ Q := fun a => disjoint_left.mp (apart Q q ne) hl a
-  have sub : l ∩ Q.biUnion id ⊆ l ∩ (Q.erase k).biUnion id := by
-    intro x hx
-    obtain ⟨xl,xq⟩ := mem_inter.mp hx
-    obtain ⟨t,ht,xt⟩ := mem_biUnion.mp xq
-    have tk : t ≠ k := by
-      intro e
-      subst t
-      exact disjoint_left.mp dis xt xl
-    exact mem_inter.mpr ⟨xl,mem_biUnion.mpr ⟨t,mem_erase.mpr ⟨tk,ht⟩,xt⟩⟩
-  have n := pencil_cross_bound (R := {l}) (fun t ht => by rw [mem_singleton.mp ht]; exact lines l hl)
-    (Q := Q.erase k) (fun t ht => lq _ (mem_erase.mp ht).2)
-    (disjoint_singleton_left.mpr (fun h => out (mem_erase.mp h).2))
-  rw [singleton_biUnion,card_singleton,card_erase_of_mem hk,cq] at n
-  have low := (card_le_card sub).trans n
-  have eq : l ∩ (A \ Q.biUnion id) = l \ Q.biUnion id := by
-    ext x
-    simp only [mem_inter,mem_sdiff]
-    have inc : x ∈ l → x ∈ A := fun a => (lines l hl).sub a
-    tauto
-  rw [eq]
-  have z := card_sdiff_add_card_inter l (Q.biUnion id)
-  omega
 end
 end OMA.S_g_gasca_maeztu_7
 end
@@ -3430,6 +2949,7 @@ end OMA.S_g_gasca_maeztu_7
 end
 
 section
+
 section
 namespace OMA.S_g_gasca_maeztu_7
 noncomputable section
@@ -3830,27 +3350,86 @@ section
 namespace OMA.S_g_gasca_maeztu_7
 open Finset
 open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-end OMA.S_g_gasca_maeztu_7
-end
+namespace Demand
+variable {A Z l : Finset Point} {S : Point → Finset (Finset Point)}
+    {G : Finset (Finset (Finset Point))} {B C E F L : Finset (Finset Point)}
 
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+theorem five (gc : IsGC 7 A)
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (fam : ∀ R, R ∈ G ↔ (∀ t ∈ R, IsLine A t) ∧ R.card = 5 ∧ (R.biUnion id).card = 30)
+    (cov : ∀ x ∈ A, IsCover A x (S x)) (hl : IsLine A l) (sz : l.card = 5)
+    (out : l ∉ G.biUnion id) : (users A S l).card ≤ 4 := by
+  by_contra! many
+  obtain ⟨W,lw,full,sizes,_,_⟩ := short_caps gc cov hl (by omega)
+    (Or.inr (Or.inl ⟨sz.le,many⟩))
+  have v := full.2
+  rcases sizes with w | ⟨w,_⟩
+  · have c : W.card = 4 := by omega
+    have n := low W full.1 c.le
+    rw [c] at v
+    unfold tri at v
+    omega
+  · have c : W.card = 5 := by omega
+    rw [c] at v
+    unfold tri at v
+    exact out (mem_biUnion.mpr ⟨W,(fam W).mpr ⟨full.1,c,by omega⟩,lw⟩)
 
-end OMA.S_g_gasca_maeztu_7
-end
+theorem ext_six_cap (gc : IsGC 7 A) (cap : Capped A 7)
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (cov : ∀ x ∈ A, IsCover A x (S x)) (hl : IsLine A l) (sz : l.card = 6) :
+    (users A S l).card ≤ 7 := by
+  by_contra! many
+  obtain ⟨W,lw,full,sizes,_,_⟩ := short_caps gc cov hl (by omega) (Or.inl ⟨sz.le,many⟩)
+  have v := full.2
+  rcases sizes with w | ⟨w,_⟩
+  · have c : W.card = 3 := by omega
+    have n := sum_le_sum (s := W.erase l) (g := fun _ => 7)
+      (fun a ha => (full.1 a (mem_erase.mp ha).2).le cap)
+    rw [sum_const,smul_eq_mul,card_erase_of_mem lw,c] at n
+    have u : (W.biUnion id).card ≤ ∑ t ∈ W, t.card := card_biUnion_le
+    rw [← sum_erase_add _ _ lw] at u
+    rw [c] at v
+    unfold tri at v
+    omega
+  · have c : W.card = 4 := by omega
+    have n := low W full.1 c.le
+    rw [c] at v
+    unfold tri at v
+    omega
 
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+theorem count {k : ℕ} (bound : ∀ l ∈ B, (users A S l ∩ Z).card ≤ k)
+    (sub : Z ⊆ A) : (∑ x ∈ Z, (S x ∩ B).card) ≤ k * B.card := by
+  have eq (x) : (S x ∩ B).card = ∑ t ∈ B, if t ∈ S x then 1 else 0 := by
+    rw [← sum_filter, filter_mem_eq_inter, inter_comm, sum_const, smul_eq_mul,mul_one]
+  rw [sum_congr rfl (fun x _ => eq x),sum_comm]
+  have e (t) : Z.filter (fun x => t ∈ S x) = users A S t ∩ Z := by
+    ext x
+    simp only [mem_filter,mem_inter,users]
+    exact ⟨fun h => ⟨⟨sub h.1,h.2⟩,h.1⟩,fun h => ⟨h.2,h.1.2⟩⟩
+  have inc (t) (ht : t ∈ B) : (∑ x ∈ Z, if t ∈ S x then 1 else 0) ≤ k := by
+    rw [← sum_filter,e,sum_const,smul_eq_mul,mul_one]
+    exact bound t ht
+  exact (sum_le_sum inc).trans (by rw [sum_const,smul_eq_mul,mul_comm])
+
+theorem seven (gc : IsGC 7 A) (cap : Capped A 7)
+    (cov : ∀ x ∈ A, IsCover A x (S x))
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
+      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
+    (line : IsLine A l) (sz : l.card = 7) {M : Finset Point} (m : M.card = 6)
+    (miss : M ⊆ users A S l) (off : Disjoint M Z) : (users A S l ∩ Z).card ≤ 5 := by
+  have hi : (users A S l).card ≤ 11 := by
+    by_contra! many
+    have := pencil_many gc cap cov low flat line sz (by omega)
+    omega
+  have inc : M ∪ (users A S l ∩ Z) ⊆ users A S l := union_subset miss inter_subset_left
+  have h := card_le_card inc
+  rw [card_union_of_disjoint (off.mono_right inter_subset_right),m] at h
+  omega
+end Demand
 end OMA.S_g_gasca_maeztu_7
 end
 
@@ -4100,57 +3679,6 @@ theorem used_sixes {D : Finset (Finset α)} {X Z : Finset α} {S : α → Finset
     by_contra! large
     have := h₂ (card_pos.mp (by omega : 0 < U.card))
     omega
-
-theorem seven_pair {D : Finset (Finset α)} {X Z : Finset α} {S : α → Finset (Finset α)}
-    (zx : Z ⊆ X) (zd : Z ⊆ D.biUnion id)
-    (sub : ∀ l ∈ D, l ⊆ X)
-    (small : ∀ b ∈ D, b.card = 7 → (Z ∩ b).card ≤ 1)
-    (cov : ∀ x ∈ Z, (S x).card = 7 ∧ (S x).biUnion id = X.erase x)
-    (meet : ∀ x ∈ Z, ∀ b ∈ D, ∀ l ∈ S x, b ≠ l → (b ∩ l).card ≤ 1)
-    (unique : ∀ W ⊆ D, W.card = 2 → (W.biUnion id).card = 14 →
-      ((X.filter fun x => W ⊆ S x) ∩ D.biUnion id).card ≤ 1)
-    {a b : Finset α} (ad : a ∈ D) (bd : b ∈ D)
-    (sa : a.card = 7) (sb : b.card = 7) (ab : Disjoint a b) :
-    let J := (X.filter fun x => ({a,b} : Finset (Finset α)) ⊆ S x) ∩ D.biUnion id
-    J.card ≤ 1 ∧ (Z.filter fun x => a ∈ S x) ⊆ J ∪ (Z ∩ b) ∧
-    (Z.filter fun x => a ∈ S x).card ≤ 2 := by
-  intro J
-  have ne : a ≠ b := by
-    rintro rfl
-    have := disjoint_self.mp ab
-    simp [this] at sa
-  have cj : J.card ≤ 1 := by
-    apply unique _ (insert_subset ad (singleton_subset_iff.mpr bd)) (by simp [ne])
-    rw [biUnion_insert,singleton_biUnion,id_eq,id_eq,card_union_of_disjoint ab,sa,sb]
-  have incl : (Z.filter fun x => a ∈ S x) ⊆ J ∪ (Z ∩ b) := by
-    intro x hx
-    obtain ⟨xz,u⟩ := mem_filter.mp hx
-    by_cases v : b ∈ S x
-    · exact mem_union_left _ (mem_inter.mpr ⟨mem_filter.mpr ⟨zx xz,
-        insert_subset u (singleton_subset_iff.mpr v)⟩,zd xz⟩)
-    have xb := avoid_seven (sub b bd) sb (cov x xz).1 (cov x xz).2 u
-      (fun l hl => meet x xz b bd l hl (fun e => v (e.symm ▸ hl))) ab
-    exact mem_union_right _ (mem_inter.mpr ⟨xz,xb⟩)
-  exact ⟨cj,incl,(card_le_card incl).trans ((card_union_le ..).trans
-    (Nat.add_le_add cj (small b bd sb)))⟩
-
-theorem isolated {D : Finset (Finset α)}
-    (total : (∑ l ∈ D, l.card) ≤ (D.biUnion id).card + 1)
-    {a b c : Finset α} (ad : a ∈ D) (bd : b ∈ D) (cd : c ∈ D)
-    (ab : a ≠ b) (ac : a ≠ c) (bc : b ≠ c) (hit : ¬ Disjoint a b) :
-    Disjoint a c := by
-  by_contra bad
-  have s : ({b,c} : Finset (Finset α)) ⊆ D := insert_subset bd (singleton_subset_iff.mpr cd)
-  have n : a ∉ ({b,c} : Finset (Finset α)) := by simp [ab,ac]
-  have h := charges s (by
-    intro t ht
-    refine ⟨a,ad,n,?_⟩
-    simp only [mem_insert,mem_singleton] at ht
-    rcases ht with rfl|rfl
-    · exact fun dj => hit dj.symm
-    · exact fun dj => bad dj.symm)
-  rw [card_insert_of_notMem (by simp [bc]),card_singleton] at h
-  omega
 end FourGrid
 end
 
@@ -4357,889 +3885,6 @@ end OMA.S_g_gasca_maeztu_7
 end
 
 section
-namespace FourGrid
-open Finset
-open scoped Classical
-variable {α : Type} [DecidableEq α]
-def FullRow (Z : Finset α) (D : Finset (Finset α)) : Prop :=
-  ∃ l ∈ D, (l ∩ Z).card = 5
-def Fork (Z : Finset α) (D : Finset (Finset α)) : Prop :=
-  ∃ a ∈ D, ∃ b ∈ D, a ≠ b ∧ a.card = 7 ∧ b.card = 7 ∧
-    ∃ p ∈ Z, p ∈ a ∧ p ∈ b
-
-theorem fork_forbids {D : Finset (Finset α)} {Z c : Finset α}
-    (size : D.card = 5) (cover : Z ⊆ D.biUnion id)
-    (small : ∀ a ∈ D, a.card = 7 → (Z ∩ a).card ≤ 1)
-    (double : Fork Z D)
-    (meet : ∀ a ∈ D, (c ∩ a).card ≤ 1) (five : (c ∩ Z).card = 5) : False := by
-  obtain ⟨a,ad,b,bd,ne,sa,sb,p,pz,pa,pb⟩ := double
-  let J : Finset (Finset α) := {a,b}
-  have jd : J ⊆ D := insert_subset ad (singleton_subset_iff.mpr bd)
-  have two : J.card = 2 := by simp [J,ne]
-  have sm (l) (hl : l ∈ J) : (Z ∩ l).card ≤ 1 := by
-    rcases mem_insert.mp hl with rfl|h
-    · exact small _ ad sa
-    obtain rfl := mem_singleton.mp h
-    exact small _ bd sb
-  have one : Z ∩ J.biUnion id ⊆ ({p} : Finset α) := by
-    intro x hx
-    obtain ⟨xz,xj⟩ := mem_inter.mp hx
-    obtain ⟨l,hl,xl⟩ := mem_biUnion.mp xj
-    have pl : p ∈ l := by
-      rcases mem_insert.mp hl with rfl|h
-      · exact pa
-      exact (mem_singleton.mp h).symm ▸ pb
-    exact mem_singleton.mpr (card_le_one.mp (sm l hl) x (mem_inter.mpr ⟨xz,xl⟩)
-      p (mem_inter.mpr ⟨pz,pl⟩))
-  have lo := (forced size cover jd sm).2 c meet
-  have hi := card_le_card (show c ∩ (Z ∩ J.biUnion id) ⊆ {p} from inter_subset_right.trans one)
-  rw [card_singleton] at hi
-  omega
-
-theorem fork_charge {D E : Finset (Finset α)} {Z : Finset α}
-    (zd : Z ⊆ D.biUnion id) (hd : Fork Z E) :
-    1 ≤ ∑ x ∈ D.biUnion id, ((E.filter fun l => x ∈ l).card - 1) := by
-  obtain ⟨a,ae,b,be,ne,_,_,p,pz,pa,pb⟩ := hd
-  have two : 1 < (E.filter fun l => p ∈ l).card := one_lt_card.mpr
-    ⟨a,mem_filter.mpr ⟨ae,pa⟩,b,mem_filter.mpr ⟨be,pb⟩,ne⟩
-  exact le_trans (show 1 ≤ (E.filter fun l => p ∈ l).card - 1 by omega)
-    (single_le_sum (f := fun x => (E.filter fun l => x ∈ l).card - 1)
-      (fun _ _ => Nat.zero_le _) (zd pz))
-
-theorem no_sevens {D U : Finset (Finset α)} {Z : Finset α}
-    (size : D.card = 5) (full : (D.biUnion id).card = 30)
-    (cover : Z ⊆ D.biUnion id) (zs : Z.card = 12)
-    (cap : ∀ l ∈ D, l.card ≤ 6)
-    (ud : U ⊆ D) (active : ∀ l ∈ U, (l ∩ Z).card = 3) :
-    U.card ≤ 4 ∧
-    (∀ c : Finset α, (∀ a ∈ D, (c ∩ a).card ≤ 1) → (c ∩ Z).card = 5 → U.card ≤ 3) := by
-  have tot : (∑ l ∈ D, l.card) ≤ 30 := by
-    have s := sum_le_sum cap
-    rw [sum_const,smul_eq_mul,size] at s
-    exact s
-  have dis : (D : Set (Finset α)).PairwiseDisjoint id := by
-    intro a ha b hb ne
-    by_contra n
-    have h := charges (singleton_subset_iff.mpr ha) (by
-      intro t ht
-      obtain rfl := mem_singleton.mp ht
-      exact ⟨b,hb,by simp [Ne.symm ne],n⟩)
-    rw [card_singleton] at h
-    omega
-  have sum : (∑ l ∈ D, (l ∩ Z).card) = 12 := by
-    have eq : D.biUnion (fun l => l ∩ Z) = Z := by
-      ext x
-      constructor
-      · intro hx
-        obtain ⟨l,_,h⟩ := mem_biUnion.mp hx
-        exact (mem_inter.mp h).2
-      intro hx
-      obtain ⟨l,hl,xl⟩ := mem_biUnion.mp (cover hx)
-      exact mem_biUnion.mpr ⟨l,hl,mem_inter.mpr ⟨xl,hx⟩⟩
-    rw [← card_biUnion (show (D : Set (Finset α)).PairwiseDisjoint
-      (fun l => l ∩ Z) from fun a ha b hb ne =>
-        (dis ha hb ne).mono inter_subset_left inter_subset_left),eq,zs]
-  have val : (∑ l ∈ U, (l ∩ Z).card) = U.card * 3 := by
-    rw [sum_congr rfl active,sum_const,smul_eq_mul]
-  have le := sum_le_sum_of_subset (f := fun l => (l ∩ Z).card) ud
-  refine ⟨by omega,?_⟩
-  intro c meet five
-  have single (a) (ha : a ∈ D) : 1 ≤ (a ∩ Z).card := by
-    by_contra! bad
-    have alt : c ∩ Z ⊆ (D.erase a).biUnion id := by
-      intro p hp
-      obtain ⟨_,pz⟩ := mem_inter.mp hp
-      obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (cover pz)
-      have n : l ≠ a := by
-        rintro rfl
-        have pos : 0 < (l ∩ Z).card := card_pos.mpr ⟨p,mem_inter.mpr ⟨pl,pz⟩⟩
-        omega
-      exact mem_biUnion.mpr ⟨l,mem_erase.mpr ⟨n,hl⟩,pl⟩
-    have w := bound_on_lines alt (by
-      intro l hl
-      exact (card_le_card (inter_subset_inter_right (show c ∩ Z ⊆ c from inter_subset_left))).trans
-        (meet _ (mem_erase.mp hl).2))
-    rw [card_erase_of_mem ha,size,five] at w
-    omega
-  have rem := sum_le_sum (s := D \ U) (fun l hl => single l (mem_sdiff.mp hl).1)
-  rw [sum_const,smul_eq_mul,mul_one,card_sdiff_of_subset ud,size] at rem
-  rw [← sum_sdiff ud,val] at sum
-  omega
-end FourGrid
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset FourGrid
-open scoped Classical
-variable {X Z : Finset Point} {S : Point → Finset (Finset Point)} {D : Finset (Finset Point)}
-
-theorem grid_cost_plus (gc : IsGC 7 X) (cap : Capped X 7)
-    (flat : ∀ a b c, IsLine X a → IsLine X b → IsLine X c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    (low : ∀ W : Finset (Finset Point), (∀ t ∈ W, IsLine X t) → W.card ≤ 4 →
-      (W.biUnion id).card ≤ 25)
-    (cov : ∀ x ∈ X, IsCover X x (S x)) (zx : Z ⊆ X) (zd : Z ⊆ D.biUnion id)
-    (lines : ∀ l ∈ D, IsLine X l) (size : D.card = 5) (full : (D.biUnion id).card = 30)
-    (priv : ∀ t ∈ D, 5 ≤ (t \ (D.erase t).biUnion id).card)
-    (force : ∀ y ∈ X \ D.biUnion id, D ⊆ S y)
-    (small : ∀ l ∈ D, l.card = 7 → (l ∩ Z).card ≤ 1)
-    (sixZ : ∀ l ∈ D, l.card = 6 → (l ∩ Z).card ≤ 3)
-    (active : ∀ l ∈ D, l.card = 6 → ∀ x ∈ Z, l ∈ S x → (l ∩ Z).card = 3)
-    (zs : Z.card = 12) (B : Prop) [Decidable B]
-    (external : B → (D.filter fun l => l.card = 7).card = 0 →
-      ∃ c : Finset Point, (∀ a ∈ D, (c ∩ a).card ≤ 1) ∧ (c ∩ Z).card = 5)
-    (per : (∑ l ∈ D, l.card) ≤ 31) :
-    let k := (D.filter fun l => l.card = 7).card
-    let f := fun l : Finset Point => (Z.filter fun x => l ∈ S x).card
-    let t := ∑ l ∈ D, f l
-    k ≤ 2 →
-    t + (if B ∧ k = 0 then 1 else 0) ≤ 4 + k + (if k = 2 then 1 else 0) +
-      (if FullRow Z D then 1 else 0) + (if Fork Z D then 1 else 0) ∧
-    (∑ l ∈ D.filter (fun l => l.card = 7), f l) + 2 * (∑ l ∈ D, l.card) ≤ 5 * k + 60 ∧
-    (∑ l ∈ D.filter (fun l => l.card = 7), f l) + (∑ l ∈ D, l.card) ≤
-      4 * k + (if FullRow Z D then 1 else 0) + 30 := by
-  intro k f t k2
-  let e := (∑ l ∈ D, l.card) - 30
-  have ds : D.biUnion id ⊆ X := by
-    intro p hp
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp hp
-    exact (lines l hl).sub pl
-  have miss : (X \ D.biUnion id).card = 6 := by
-    rw [card_sdiff_of_subset ds,gc.1,full]
-  have thinAll (x) (hx : x ∈ D.biUnion id) := by
-    obtain ⟨s,sl,sc⟩ := cov x (ds hx)
-    exact OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1.restriction size full hx
-      s sc (fun l hl => (lines l hl).le cap)
-      (fun W wd => low W (fun l hl => lines l (wd hl)))
-      (fun a ha b hb c hc => flat a b c (lines a ha) (lines b hb) (lines c hc))
-      (fun l hl u hu => (lines l hl).overlap (sl u hu)) ds
-  have thin (x) (hx : x ∈ Z) := thinAll x (zd hx)
-  have small' (l) (hl : l ∈ D) (n : l.card = 7) : (Z ∩ l).card ≤ 1 := by
-    rw [inter_comm]
-    exact small l hl n
-  have sc (x) (hx : x ∈ Z) := And.intro (cov x (zx hx)).1 (cov x (zx hx)).2.2
-  have meet (x) (hx : x ∈ Z) (l) (hl : l ∈ D) (u) (hu : u ∈ S x) :=
-    (lines l hl).overlap ((cov x (zx hx)).2.1 u hu)
-  have sb (l) (hl : l ∈ D) := (lines l hl).sub
-  have qsmall : (if FullRow Z D then 1 else 0) ≤ 1 := by split_ifs <;> omega
-  have ne : e ≤ 1 := by unfold e; omega
-  have total : (∑ l ∈ D, l.card) ≤ (D.biUnion id).card + e := by
-    rw [full]; unfold e; omega
-  let U := D.filter fun a => a.card = 6 ∧ ∃ x ∈ Z, a ∈ S x
-  let K := D.filter fun b => b.card = 7
-  have cost : (1 ≤ k → U.card ≤ 1 + e) ∧ (2 ≤ k → U.card ≤ e) ∧
-      (3 ≤ k → U.card = 0) :=
-    FourGrid.used_sixes sb (fun l hl => (lines l hl).le cap) small' sc meet thin e ne total
-  have min (l) (hl : l ∈ D) : 5 ≤ l.card := (priv l hl).trans (card_le_card sdiff_subset)
-  have fs (l) (hl : l ∈ D) : (l.card = 5 → f l = 0) ∧ (l.card = 6 → f l ≤ 1) ∧
-      (l.card = 7 → f l ≤ 5) :=
-    grid_cap gc cap flat low cov zx zd miss force (lines l hl) hl (min l hl)
-  have kd : K ⊆ D := filter_subset _ _
-  have ud : U ⊆ D := filter_subset _ _
-  have kc : K.card = k := rfl
-  have short (l) (hl : l ∈ D) :
-      f l ≤ (if l ∈ U then 1 else 0) + (if l ∈ K then f l else 0) := by
-    by_cases seven : l ∈ K
-    · simp [seven]
-    rw [if_neg seven,add_zero]
-    have c := (lines l hl).le cap
-    have n := min l hl
-    have six : l.card ≠ 7 := fun eq => seven (mem_filter.mpr ⟨hl,eq⟩)
-    by_cases five : l.card = 5
-    · rw [(fs l hl).1 five]
-      exact Nat.zero_le _
-    have s : l.card = 6 := by omega
-    split_ifs with h
-    · exact (fs l hl).2.1 s
-    exact Nat.le_zero.mpr (card_eq_zero.mpr (eq_empty_of_forall_notMem fun x hx =>
-      h (mem_filter.mpr ⟨hl,s,x,(mem_filter.mp hx).1,(mem_filter.mp hx).2⟩)))
-  have totalUses : t ≤ U.card + ∑ l ∈ K, f l := by
-    have s := sum_le_sum short
-    rw [sum_add_distrib,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr ud,
-      sum_const,smul_eq_mul,mul_one,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr kd] at s
-    exact s
-  have bound : (∑ l ∈ K, f l) ≤ k * 5 := by
-    have s := sum_le_sum (s := K) (g := fun _ => 5)
-      (fun l hl => (fs l (mem_filter.mp hl).1).2.2 (mem_filter.mp hl).2)
-    rwa [sum_const,smul_eq_mul,kc] at s
-  have usersLower (l) (ld : l ∈ D) : 6 + f l ≤ (users X S l).card := by
-    have sub : (X \ D.biUnion id) ∪ (Z.filter fun x => l ∈ S x) ⊆ users X S l :=
-      union_subset (fun y hy => mem_filter.mpr ⟨(mem_sdiff.mp hy).1,force y hy ld⟩)
-        (fun y hy => mem_filter.mpr ⟨zx (mem_filter.mp hy).1,(mem_filter.mp hy).2⟩)
-    have n := card_le_card sub
-    rw [card_union_of_disjoint (disjoint_left.mpr
-      (fun x hx hz => (mem_sdiff.mp hx).2 (zd (mem_filter.mp hz).1))),miss] at n
-    exact n
-  have row (l) (ld : l ∈ D) (seven : l.card = 7) (many : 4 ≤ f l) :
-      ∃ b ∈ D, b.card = 5 ∧ f l ≤ (b ∩ Z).card := by
-    have ll := usersLower l ld
-    obtain ⟨b,hb,sb,eq,_⟩ := pencil_exception gc cap cov low flat lines size miss force per
-      ld seven (by omega)
-    have incl : (Z.filter fun x => l ∈ S x) ⊆ b ∩ Z := by
-      intro x hx
-      obtain ⟨xz,u⟩ := mem_filter.mp hx
-      have xu : x ∈ users X S l := mem_filter.mpr ⟨zx xz,u⟩
-      rw [eq] at xu
-      obtain ⟨c,hc,xc⟩ := mem_biUnion.mp (zd xz)
-      have same : c = b := by
-        by_contra n
-        exact (mem_sdiff.mp xu).2 (mem_biUnion.mpr ⟨c,mem_erase.mpr ⟨n,hc⟩,xc⟩)
-      subst c
-      exact mem_inter.mpr ⟨xc,xz⟩
-    have sz : f l ≤ (b ∩ Z).card := card_le_card incl
-    have bd := (mem_erase.mp hb).2
-    have lo := min b bd
-    have no : b.card ≠ 6 := fun h => (show ¬ 4 ≤ 3 by decide)
-      (many.trans (sz.trans (sixZ b bd h)))
-    exact ⟨b,bd,by omega,sz⟩
-  have top (l) (ld : l ∈ D) (seven : l.card = 7) :
-      f l ≤ 4 + (if FullRow Z D then 1 else 0) := by
-    have hi := (fs l ld).2.2 seven
-    by_cases h : FullRow Z D
-    · rw [if_pos h]; exact hi
-    rw [if_neg h]
-    by_contra! big
-    obtain ⟨b,bd,five,n⟩ := row l ld seven (by omega)
-    have := card_le_card (show b ∩ Z ⊆ b from inter_subset_left)
-    exact h ⟨b,bd,by omega⟩
-  by_cases zero : k = 0
-  · have upper (a) (ad : a ∈ D) : a.card ≤ 6 := by
-      have hi := (lines a ad).le cap
-      by_contra! n
-      have pos : 0 < K.card := card_pos.mpr ⟨a,mem_filter.mpr ⟨ad,by omega⟩⟩
-      omega
-    have sm := sum_le_sum upper
-    rw [sum_const,smul_eq_mul,size] at sm
-    have z : (∑ l ∈ D.filter (fun l => l.card = 7), f l) ≤ 0 := by
-      change (∑ l ∈ K, f l) ≤ 0
-      omega
-    have use (l) (hl : l ∈ U) : (l ∩ Z).card = 3 := by
-      obtain ⟨ld,six,x,xz,u⟩ := mem_filter.mp hl
-      exact active l ld six x xz u
-    obtain ⟨a,b⟩ := no_sevens size full zd zs upper ud use
-    by_cases v : B
-    · obtain ⟨c,hc,sc⟩ := external v zero
-      have := b c hc sc
-      split_ifs <;> omega
-    rw [if_neg (show ¬ (B ∧ k = 0) from fun h => v h.1)]
-    omega
-  rw [if_neg (show ¬ (B ∧ k = 0) from fun h => zero h.2),add_zero]
-  by_cases one : k = 1
-  · obtain ⟨a,eq⟩ := card_eq_one.mp (kc.trans one)
-    obtain ⟨ad,sa⟩ := mem_filter.mp (show a ∈ K by rw [eq];simp)
-    have fa := top a ad sa
-    have u := cost.1 one.ge
-    have ka : (∑ l ∈ D.filter (fun l => l.card = 7), f l) = f a := by
-      change (∑ l ∈ K, f l) = _
-      rw [eq,sum_singleton]
-    rw [ka]
-    rw [eq,sum_singleton] at totalUses
-    by_cases many : 4 ≤ f a
-    · obtain ⟨b,bd,five,_⟩ := row a ad sa many
-      have ba : b ≠ a := by rintro rfl; omega
-      have be := mem_erase.mpr ⟨ba,bd⟩
-      have rest (l) (hl : l ∈ (D.erase a).erase b) : l.card ≤ 6 := by
-        obtain ⟨la,ld⟩ := mem_erase.mp (mem_erase.mp hl).2
-        have c := (lines l ld).le cap
-        by_contra! high
-        have lk : l ∈ K := mem_filter.mpr ⟨ld,by omega⟩
-        rw [eq] at lk
-        exact la (mem_singleton.mp lk)
-      have sz := sum_le_sum rest
-      rw [sum_const,smul_eq_mul,card_erase_of_mem be,card_erase_of_mem ad,size] at sz
-      have p := add_sum_erase D (fun l => l.card) ad
-      have q := add_sum_erase (D.erase a) (fun l => l.card) be
-      unfold e at *
-      omega
-    omega
-  have two : k = 2 := by omega
-  obtain ⟨a,b,ab,eq⟩ := card_eq_two.mp (kc.trans two)
-  obtain ⟨ad,sa⟩ := mem_filter.mp (show a ∈ K by rw [eq];simp)
-  obtain ⟨bd,sb'⟩ := mem_filter.mp (show b ∈ K by rw [eq];simp)
-  have aa := usersLower a ad
-  have bb := usersLower b bd
-  have fa := top a ad sa
-  have fb := top b bd sb'
-  have oneSmall : f a ≤ 3 ∨ f b ≤ 3 := by
-    by_contra! n
-    exact ab (pencil_unique gc cap cov low flat lines size miss force per bd sb' ad sa
-      thinAll (by omega) (by omega))
-  have u := cost.2.1 two.ge
-  have kab : (∑ l ∈ D.filter (fun l => l.card = 7), f l) = f a + f b := by
-    change (∑ l ∈ K, f l) = _
-    rw [eq,sum_insert (by simp [ab]),sum_singleton]
-  rw [kab]
-  rw [eq,sum_insert (by simp [ab]),sum_singleton] at totalUses
-  by_cases dj : Disjoint a b
-  · have fa' : f a ≤ 2 := (seven_pair zx zd sb small' sc meet
-      (fun _ => poly_pair_unique gc cap cov flat lines size priv miss force) ad bd sa sb' dj).2.2
-    have fb' : f b ≤ 2 := (seven_pair zx zd sb small' sc meet
-      (fun _ => poly_pair_unique gc cap cov flat lines size priv miss force) bd ad sb' sa dj.symm).2.2
-    omega
-  have fork : U.Nonempty → Fork Z D := by
-    rintro ⟨l,hl⟩
-    obtain ⟨ld,six,x,xz,used⟩ := mem_filter.mp hl
-    have al : a ≠ l := by rintro rfl; omega
-    have bl : b ≠ l := by rintro rfl; omega
-    have sub := six_alone (fun l hl => (lines l hl).le cap) (thin x xz) ld used six
-    have upper : (∑ l ∈ D, l.card) ≤ (D.biUnion id).card + 1 := by omega
-    have ap := isolated upper ad bd ld ab al bl dj
-    have bp := isolated upper bd ad ld ab.symm bl al (fun h => dj h.symm)
-    have xa := avoid_seven (sb a ad) sa (sc x xz).1 (sc x xz).2 used
-      (fun l' hl' => meet x xz a ad l' hl' (fun h => sub a ad al (h.symm ▸ hl'))) ap.symm
-    have xb := avoid_seven (sb b bd) sb' (sc x xz).1 (sc x xz).2 used
-      (fun l' hl' => meet x xz b bd l' hl' (fun h => sub b bd bl (h.symm ▸ hl'))) bp.symm
-    exact ⟨a,ad,b,bd,ab,sa,sb',x,xz,xa,xb⟩
-  rw [if_pos two]
-  by_cases p : U.Nonempty
-  · rw [if_pos (fork p)]
-    omega
-  have zz := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp p)
-  omega
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-open Finset
-open scoped Classical
-namespace FourGrid
-
-theorem card_indicator {α : Type} [DecidableEq α] {G A : Finset α} (sub : A ⊆ G) :
-    (∑ i ∈ G, if i ∈ A then 1 else 0) = A.card := by
-  rw [← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr sub,sum_const,smul_eq_mul,mul_one]
-
-theorem global_budget {α : Type} [DecidableEq α] {G C R : Finset α} {k t : α → ℕ}
-    (g : G.card = 4) (few : (∑ D ∈ G, k D) ≤ 5)
-    (upper : ∀ D ∈ G, k D ≤ 2) (cs : C ⊆ G) (rs : R ⊆ G) (rc : R.card ≤ 1)
-    (r2 : ∀ D ∈ R, k D = 2)
-    (no : ∀ D ∈ R, ∀ E ∈ C, D = E)
-    (one : ∀ D ∈ G, k D = 2 → (C.erase D).card ≤ 1)
-    (weight : ∀ D ∈ G, t D + (if C.Nonempty ∧ k D = 0 then 1 else 0) ≤
-      4 + k D + (if k D = 2 then 1 else 0) +
-      (if D ∈ C then 1 else 0) + (if D ∈ R then 1 else 0)) :
-    (∑ D ∈ G, t D) ≤ 24 := by
-  let B := G.filter fun D => k D = 2
-  let A := G.filter fun D => C.Nonempty ∧ k D = 0
-  have f := sum_le_sum weight
-  rw [sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_add_distrib,
-    card_indicator cs,card_indicator rs,sum_const,smul_eq_mul,g,← sum_filter,← sum_filter,
-    sum_const,sum_const,smul_eq_mul,smul_eq_mul,mul_one,mul_one] at f
-  change (∑ D ∈ G, t D) + A.card ≤ 4 * 4 + (∑ D ∈ G, k D) + B.card + C.card + R.card at f
-  have two : 2 * B.card ≤ ∑ D ∈ G, k D := by
-    have lo : (∑ _D ∈ B, 2) ≤ ∑ D ∈ B, k D :=
-      sum_le_sum fun _ hd => (mem_filter.mp hd).2.ge
-    rw [sum_const,smul_eq_mul,mul_comm] at lo
-    exact lo.trans (sum_le_sum_of_subset (filter_subset _ _))
-  by_cases has : B.Nonempty
-  · obtain ⟨d,hd⟩ := has
-    have bound : C.card + R.card ≤ 2 := by
-      by_cases r : R.Nonempty
-      · obtain ⟨x,hx⟩ := r
-        have c : C.card ≤ 1 := card_le_one.mpr (fun e he j hj =>
-          (no x hx e he).symm.trans (no x hx j hj))
-        omega
-      have z := not_nonempty_iff_eq_empty.mp r
-      have e := one d (mem_filter.mp hd).1 (mem_filter.mp hd).2
-      have := card_le_card (show C ⊆ insert d (C.erase d) from
-        fun y hy => by by_cases h : y = d
-                       · exact mem_insert.mpr (Or.inl h)
-                       · exact mem_insert.mpr (Or.inr (mem_erase.mpr ⟨h,hy⟩)))
-      have := card_insert_le d (C.erase d)
-      rw [z,card_empty]
-      omega
-    by_cases nz : C.Nonempty
-    · have step (D) (_ : D ∈ G) :
-          1 + (if k D = 2 then 1 else 0) ≤ k D + (if C.Nonempty ∧ k D = 0 then 1 else 0) := by
-        simp only [nz,true_and]
-        split_ifs <;> omega
-      have more := sum_le_sum step
-      rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,mul_one,g,← sum_filter,
-        ← sum_filter,sum_const,sum_const,smul_eq_mul,smul_eq_mul,mul_one,mul_one] at more
-      change 4 + B.card ≤ (∑ D ∈ G, k D) + A.card at more
-      omega
-    rw [not_nonempty_iff_eq_empty.mp nz,card_empty] at f
-    omega
-  have z := not_nonempty_iff_eq_empty.mp has
-  have r : R = ∅ := eq_empty_of_forall_notMem fun D hd =>
-    has ⟨D,mem_filter.mpr ⟨rs hd,r2 D hd⟩⟩
-  rw [z,r,card_empty] at f
-  have small : (∑ D ∈ G, k D) ≤ G.card := by
-    have le (D) (hd : D ∈ G) : k D ≤ 1 := by
-      have low : k D ≠ 2 := fun e => has ⟨D,mem_filter.mpr ⟨hd,e⟩⟩
-      have := upper D hd
-      omega
-    simpa using sum_le_sum le
-  have := card_le_card cs
-  omega
-end FourGrid
-end
-
-section
-open Finset
-open scoped Classical
-namespace FourGrid
-
-theorem at_most_three {α : Type} [DecidableEq α] {Z : Finset α}
-    (zs : Z.card = 12) {C : Finset (Finset (Finset α))} (four : C.card ≤ 4)
-    (own : ∀ D ∈ C, FullRow Z D)
-    (meet : ∀ D ∈ C, ∀ E ∈ C, D ≠ E → ∀ a ∈ D, ∀ b ∈ E, (a ∩ b).card ≤ 1) :
-    C.card ≤ 3 := by
-  by_contra! bad
-  obtain ⟨D,d⟩ := card_pos.mp (show 0 < C.card by omega)
-  have sz : (C.erase D).card = 3 := by rw [card_erase_of_mem d];omega
-  obtain ⟨A,B,E,ab,ae,be,eq⟩ := card_eq_three.mp sz
-  obtain ⟨ad,ac⟩ := mem_erase.mp (show A ∈ C.erase D by rw [eq];simp)
-  obtain ⟨bd,bc⟩ := mem_erase.mp (show B ∈ C.erase D by rw [eq];simp)
-  obtain ⟨ed,ec⟩ := mem_erase.mp (show E ∈ C.erase D by rw [eq];simp)
-  have pick (R) (hr : R ∈ C) : ∃ s : Finset α, s ⊆ Z ∧ s.card = 5 ∧ ∃ l ∈ R, s ⊆ l := by
-    obtain ⟨l,hl,h⟩ := own R hr
-    exact ⟨l ∩ Z,inter_subset_right,h,l,hl,inter_subset_left⟩
-  choose! c hc using pick
-  have single (R) (hr : R ∈ C) (S) (hs : S ∈ C) (ne : R ≠ S) : (c R ∩ c S).card ≤ 1 := by
-    obtain ⟨l,hl,a⟩ := (hc R hr).2.2
-    obtain ⟨m,hm,b⟩ := (hc S hs).2.2
-    exact (card_le_card (inter_subset_inter a b)).trans (meet R hr S hs ne l hl m hm)
-  have top := card_le_card (union_subset (hc D d).1
-    (union_subset (hc E ec).1 (union_subset (hc A ac).1 (hc B bc).1)))
-  have two : (c E ∩ (c A ∪ c B)).card ≤ 2 := by
-    rw [inter_union_distrib_left]
-    exact (card_union_le ..).trans (Nat.add_le_add (single E ec A ac ae.symm) (single E ec B bc be.symm))
-  have three : (c D ∩ (c E ∪ (c A ∪ c B))).card ≤ 3 := by
-    rw [inter_union_distrib_left,inter_union_distrib_left]
-    exact (card_union_le ..).trans (Nat.add_le_add (single D d E ec ed.symm) ((card_union_le ..).trans
-      (Nat.add_le_add (single D d A ac ad.symm) (single D d B bc bd.symm))))
-  have sa := (hc A ac).2.1
-  have sb := (hc B bc).2.1
-  have se := (hc E ec).2.1
-  have sd := (hc D d).2.1
-  have := single A ac B bc ab
-  have := card_union_add_card_inter (c A) (c B)
-  have := card_union_add_card_inter (c E) (c A ∪ c B)
-  have := card_union_add_card_inter (c D) (c E ∪ (c A ∪ c B))
-  omega
-
-theorem global_refined {α : Type} [DecidableEq α] {G C R : Finset α} {k t : α → ℕ}
-    (g : G.card = 4) (few : (∑ D ∈ G, k D) ≤ 5)
-    (upper : ∀ D ∈ G, k D ≤ 2) (cs : C ⊆ G) (tiny : C.card ≤ 3) (rs : R ⊆ G) (rc : R.card ≤ 1)
-    (r2 : ∀ D ∈ R, k D = 2)
-    (no : ∀ D ∈ R, ∀ E ∈ C, D = E)
-    (one : ∀ D ∈ G, k D = 2 → (C.erase D).card ≤ 1)
-    (weight : ∀ D ∈ G, t D + (if C.Nonempty ∧ k D = 0 then 1 else 0) ≤
-      4 + k D + (if k D = 2 then 1 else 0) +
-      (if D ∈ C then 1 else 0) + (if D ∈ R then 1 else 0)) :
-    (∑ D ∈ G, t D) ≤ 16 + 2 * (∑ D ∈ G, k D) ∧
-    2 * (∑ D ∈ G, t D) ≤ 34 + 3 * (∑ D ∈ G, k D) ∧
-    ((∑ D ∈ G, k D) = 1 → (∑ D ∈ G, t D) ≤ 17) := by
-  let B := G.filter fun D => k D = 2
-  let A := G.filter fun D => C.Nonempty ∧ k D = 0
-  have f := sum_le_sum weight
-  rw [sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_add_distrib,
-    card_indicator cs,card_indicator rs,sum_const,smul_eq_mul,g,← sum_filter,← sum_filter,
-    sum_const,sum_const,smul_eq_mul,smul_eq_mul,mul_one,mul_one] at f
-  change (∑ D ∈ G, t D) + A.card ≤ 4 * 4 + (∑ D ∈ G, k D) + B.card + C.card + R.card at f
-  have two : 2 * B.card ≤ ∑ D ∈ G, k D := by
-    have lo : (∑ _D ∈ B, 2) ≤ ∑ D ∈ B, k D :=
-      sum_le_sum fun _ hd => (mem_filter.mp hd).2.ge
-    rw [sum_const,smul_eq_mul,mul_comm] at lo
-    exact lo.trans (sum_le_sum_of_subset (filter_subset _ _))
-  have two_plus (h : B.Nonempty) : 2 ≤ ∑ D ∈ G, k D := by
-    have pos := card_pos.mpr h
-    omega
-  by_cases has : B.Nonempty
-  · have large := two_plus has
-    obtain ⟨d,hd⟩ := has
-    have bound : C.card + R.card ≤ 2 := by
-      by_cases r : R.Nonempty
-      · obtain ⟨x,hx⟩ := r
-        have c : C.card ≤ 1 := card_le_one.mpr (fun e he j hj =>
-          (no x hx e he).symm.trans (no x hx j hj))
-        omega
-      have z := not_nonempty_iff_eq_empty.mp r
-      have e := one d (mem_filter.mp hd).1 (mem_filter.mp hd).2
-      have := card_le_card (show C ⊆ insert d (C.erase d) from
-        fun y hy => by by_cases h : y = d
-                       · exact mem_insert.mpr (Or.inl h)
-                       · exact mem_insert.mpr (Or.inr (mem_erase.mpr ⟨h,hy⟩)))
-      have := card_insert_le d (C.erase d)
-      rw [z,card_empty]
-      omega
-    by_cases nz : C.Nonempty
-    · have step (D) (_ : D ∈ G) :
-          1 + (if k D = 2 then 1 else 0) ≤ k D + (if C.Nonempty ∧ k D = 0 then 1 else 0) := by
-        simp only [nz,true_and]
-        split_ifs <;> omega
-      have more := sum_le_sum step
-      rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,mul_one,g,← sum_filter,
-        ← sum_filter,sum_const,sum_const,smul_eq_mul,smul_eq_mul,mul_one,mul_one] at more
-      change 4 + B.card ≤ (∑ D ∈ G, k D) + A.card at more
-      omega
-    rw [not_nonempty_iff_eq_empty.mp nz,card_empty] at f
-    omega
-  have z := not_nonempty_iff_eq_empty.mp has
-  have r : R = ∅ := eq_empty_of_forall_notMem fun D hd =>
-    has ⟨D,mem_filter.mpr ⟨rs hd,r2 D hd⟩⟩
-  rw [z,r,card_empty] at f
-  have small : (∑ D ∈ G, k D) ≤ G.card := by
-    have le (D) (hd : D ∈ G) : k D ≤ 1 := by
-      have low : k D ≠ 2 := fun e => has ⟨D,mem_filter.mpr ⟨hd,e⟩⟩
-      have := upper D hd
-      omega
-    simpa using sum_le_sum le
-  by_cases nz : C.Nonempty
-  · have step (D) (_ : D ∈ G) : 1 ≤ k D + (if C.Nonempty ∧ k D = 0 then 1 else 0) := by
-      simp only [nz,true_and]
-      split_ifs <;> omega
-    have more := sum_le_sum step
-    rw [sum_add_distrib,sum_const,smul_eq_mul,mul_one,g,← sum_filter,sum_const,
-      smul_eq_mul,mul_one] at more
-    change 4 ≤ (∑ D ∈ G, k D) + A.card at more
-    omega
-  rw [not_nonempty_iff_eq_empty.mp nz,card_empty] at f
-  omega
-end FourGrid
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset FourGrid
-open scoped Classical
-
-theorem grid_pressure_plus (X : Finset Point) (gc : IsGC 7 X)
-    (cap : ∀ l, IsLine X l → l.card ≤ 7)
-    (flat : ∀ a b c, IsLine X a → IsLine X b → IsLine X c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    (low : ∀ W : Finset (Finset Point), (∀ t ∈ W, IsLine X t) → W.card ≤ 4 →
-      (W.biUnion id).card ≤ 25)
-    (G : Finset (Finset (Finset Point))) (g : G.card = 4)
-    (fam : ∀ R ∈ G, (∀ l ∈ R, IsLine X l) ∧ R.card = 5 ∧ (R.biUnion id).card = 30)
-    (priv : ∀ R ∈ G, ∀ t ∈ R, 5 ≤ (t \ (R.erase t).biUnion id).card)
-    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q)
-    (apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint (X \ R.biUnion id) (X \ Q.biUnion id))
-    (pair : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q →
-      (∑ x ∈ Q.biUnion id, ((R.filter fun l => x ∈ l).card-1)) +
-      (∑ x ∈ R.biUnion id, ((Q.filter fun l => x ∈ l).card-1)) +
-      ((R ×ˢ Q).filter fun p => Disjoint p.1 p.2).card = 1)
-    (S : Point → Finset (Finset Point)) (cov : ∀ x ∈ X, IsCover X x (S x))
-    (force : ∀ R ∈ G, ∀ y ∈ X \ R.biUnion id, R ⊆ S y)
-    (per : ∀ R ∈ G, (∑ l ∈ R, l.card) ≤ 31) :
-    let Z := X \ G.biUnion fun R => X \ R.biUnion id
-    let F := G.biUnion id
-    let L := F.filter fun l => l.card = 7
-    let T := ∑ x ∈ Z, (S x \ F).card
-    let N := ∑ D ∈ G, ∑ l ∈ D, l.card
-    let U := ∑ x ∈ Z, (S x ∩ L).card
-    Z.card = 12 →
-    (∀ l, IsLine X l → (l ∩ Z).card + (G.filter fun R => l ∉ R).card * (l.card - 5) ≤ l.card) →
-    L.card ≤ 5 → (∀ D ∈ G, (L ∩ D).card ≤ 2) →
-    60 ≤ T ∧ 68 ≤ T + 2 * L.card ∧ 134 ≤ 2 * T + 3 * L.card ∧
-      (L.card = 1 → 67 ≤ T) ∧ 65 ≤ T + L.card ∧
-    U + 2 * N ≤ 5 * L.card + 240 ∧ U + N ≤ 4 * L.card + 123 := by
-  intro Z F L T N U zs lim lm upper
-  let f := fun l : Finset Point => (Z.filter fun x => l ∈ S x).card
-  let k := fun D : Finset (Finset Point) => (D.filter fun l => l.card = 7).card
-  let t := fun D : Finset (Finset Point) => ∑ l ∈ D, f l
-  let C := G.filter (FullRow Z)
-  let R := G.filter (Fork Z)
-  have zx : Z ⊆ X := sdiff_subset
-  have zd (D) (hd : D ∈ G) : Z ⊆ D.biUnion id := by
-    intro x hx
-    by_contra no
-    exact (mem_sdiff.mp hx).2 (mem_biUnion.mpr ⟨D,hd,mem_sdiff.mpr ⟨zx hx,no⟩⟩)
-  have small (D) (hd : D ∈ G) (l) (hl : l ∈ D) (s : l.card = 7) : (l ∩ Z).card ≤ 1 := by
-    have sub : G.erase D ⊆ G.filter fun Q => l ∉ Q := by
-      intro Q hq
-      obtain ⟨ne,m⟩ := mem_erase.mp hq
-      exact mem_filter.mpr ⟨m,fun h => disjoint_left.mp (sep Q m D hd ne) h hl⟩
-    have r := card_le_card sub
-    rw [card_erase_of_mem hd,g] at r
-    have b := lim l ((fam D hd).1 l hl)
-    rw [s] at b
-    change (l ∩ Z).card + (G.filter fun R => l ∉ R).card * 2 ≤ 7 at b
-    omega
-  have capped : Capped X 7 := fun u hu => cap _ ⟨u,hu,rfl⟩
-  have sixZ (D) (hd : D ∈ G) (l) (hl : l ∈ D) (s : l.card = 6) : (l ∩ Z).card ≤ 3 := by
-    have sub : G.erase D ⊆ G.filter fun Q => l ∉ Q := by
-      intro Q hq
-      obtain ⟨ne,m⟩ := mem_erase.mp hq
-      exact mem_filter.mpr ⟨m,fun h => disjoint_left.mp (sep Q m D hd ne) h hl⟩
-    have r := card_le_card sub
-    rw [card_erase_of_mem hd,g] at r
-    have b := lim l ((fam D hd).1 l hl)
-    rw [s] at b
-    change (l ∩ Z).card + (G.filter fun R => l ∉ R).card * 1 ≤ 6 at b
-    omega
-  have active (D) (hd : D ∈ G) (l) (hl : l ∈ D) (six : l.card = 6)
-      (x) (hx : x ∈ Z) (used : l ∈ S x) : (l ∩ Z).card = 3 := by
-    have dense (Q) (hq : Q ∈ G) : DenseFamily X Q :=
-      ⟨(fam Q hq).2.1,(fam Q hq).1,(fam Q hq).2.2⟩
-    let M := fun Q : Finset (Finset Point) => X \ Q.biUnion id
-    have each (Q) (hq : Q ∈ G.erase D) : (l ∩ M Q).card ≤ 1 := by
-      obtain ⟨ne,qg⟩ := mem_erase.mp hq
-      have pay := (poly_full_row gc (dense D hd) (dense Q qg)
-        (sep D hd Q qg ne.symm) (apart D hd Q qg ne.symm)
-        hl (zd D hd hx) (zd Q qg hx) (cov x (zx hx)) used).2
-      change (l ∩ M Q).card + 5 = l.card at pay
-      omega
-    have sub : l \ Z ⊆ (G.erase D).biUnion fun Q => l ∩ M Q := by
-      intro y hy
-      obtain ⟨yl,no⟩ := mem_sdiff.mp hy
-      have mx : y ∈ G.biUnion M := by
-        by_contra n
-        exact no (mem_sdiff.mpr ⟨((fam D hd).1 l hl).sub yl,n⟩)
-      obtain ⟨Q,qg,yq⟩ := mem_biUnion.mp mx
-      have ne : Q ≠ D := by
-        rintro rfl
-        exact (mem_sdiff.mp yq).2 (mem_biUnion.mpr ⟨l,hl,yl⟩)
-      exact mem_biUnion.mpr ⟨Q,mem_erase.mpr ⟨ne,qg⟩,mem_inter.mpr ⟨yl,yq⟩⟩
-    have h := (card_le_card sub).trans (card_biUnion_le.trans (sum_le_sum each))
-    rw [sum_const,smul_eq_mul,mul_one,card_erase_of_mem hd,g] at h
-    have := card_sdiff_add_card_inter l Z
-    have := sixZ D hd l hl six
-    omega
-  have dis : (G : Set (Finset (Finset Point))).PairwiseDisjoint id := sep
-  have kl : (∑ D ∈ G, k D) = L.card := by
-    unfold L F
-    rw [card_filter,sum_biUnion dis]
-    exact sum_congr rfl fun D _ => card_filter ..
-  have smallK (D) (hd : D ∈ G) : k D ≤ 2 := by
-    have sub : D.filter (fun l => l.card = 7) ⊆ L ∩ D := by
-      intro l h
-      obtain ⟨hl,s⟩ := mem_filter.mp h
-      exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_biUnion.mpr ⟨D,hd,hl⟩,s⟩,hl⟩
-    exact (card_le_card sub).trans (upper D hd)
-  have other (E) (he : E ∈ C) (D) (hd : D ∈ G) (ne : E ≠ D) :
-      ∃ c ∈ E, (∀ a ∈ D, (c ∩ a).card ≤ 1) ∧ (c ∩ Z).card = 5 := by
-    obtain ⟨eg,c,ce,five⟩ := mem_filter.mp he
-    exact ⟨c,ce,fun a ad => ((fam E eg).1 c ce).overlap ((fam D hd).1 a ad)
-      (fun e => disjoint_left.mp (sep E eg D hd ne) ce (e.symm ▸ ad)),five⟩
-  have no (D) (hd : D ∈ R) (E) (he : E ∈ C) : D = E := by
-    by_contra ne
-    obtain ⟨dg,fork⟩ := mem_filter.mp hd
-    obtain ⟨c,_,meet,five⟩ := other E he D dg (Ne.symm ne)
-    exact fork_forbids (fam D dg).2.1 (zd D dg)
-      (fun a ha sa => by rw [inter_comm];exact small D dg a ha sa) fork meet five
-  have unique : R.card ≤ 1 := by
-    apply card_le_one.mpr
-    intro D hd E he
-    obtain ⟨dg,fd⟩ := mem_filter.mp hd
-    obtain ⟨eg,fe⟩ := mem_filter.mp he
-    by_contra ne
-    have p := pair D dg E eg ne
-    have := fork_charge (zd D dg) fe
-    have := fork_charge (zd E eg) fd
-    omega
-  have r2 (D) (hd : D ∈ R) : k D = 2 := by
-    obtain ⟨dg,a,ad,b,bd,ab,sa,sb,_⟩ := mem_filter.mp hd
-    have two : 1 < k D := one_lt_card.mpr
-      ⟨a,mem_filter.mpr ⟨ad,sa⟩,b,mem_filter.mpr ⟨bd,sb⟩,ab⟩
-    have := smallK D dg
-    omega
-  have one (D) (hd : D ∈ G) (two : k D = 2) : (C.erase D).card ≤ 1 := by
-    apply card_le_one.mpr
-    intro E he Q hq
-    obtain ⟨ed,ec⟩ := mem_erase.mp he
-    obtain ⟨qd,qc⟩ := mem_erase.mp hq
-    obtain ⟨a,ae,ma,sa⟩ := other E ec D hd ed
-    obtain ⟨b,bq,mb,sb⟩ := other Q qc D hd qd
-    have eg := (mem_filter.mp ec).1
-    have qg := (mem_filter.mp qc).1
-    by_contra ne
-    have ab := ((fam E eg).1 a ae).overlap ((fam Q qg).1 b bq)
-      (fun e => disjoint_left.mp (sep E eg Q qg ne) ae (e.symm ▸ bq))
-    have h := FourGrid.pair (fam D hd).2.1 (zd D hd)
-      (filter_subset (fun l : Finset Point => l.card = 7) D)
-      (fun l hl => by rw [inter_comm];exact small D hd l (mem_filter.mp hl).1 (mem_filter.mp hl).2)
-      ma mb ab
-    change (a ∩ Z).card + (b ∩ Z).card + k D ≤ 11 at h
-    omega
-  let u := fun D : Finset (Finset Point) =>
-    ∑ l ∈ D.filter (fun l => l.card = 7), f l
-  let n := fun D : Finset (Finset Point) => ∑ l ∈ D, l.card
-  have weight (D) (hd : D ∈ G) :
-      t D + (if C.Nonempty ∧ k D = 0 then 1 else 0) ≤
-      4 + k D + (if k D = 2 then 1 else 0) +
-      (if D ∈ C then 1 else 0) + (if D ∈ R then 1 else 0) ∧
-      u D + 2 * n D ≤ 5 * k D + 60 ∧
-      u D + n D ≤ 4 * k D + (if D ∈ C then 1 else 0) + 30 := by
-    obtain ⟨lines,size,full⟩ := fam D hd
-    have ext (yes : C.Nonempty) (zero : k D = 0) :
-        ∃ c : Finset Point, (∀ a ∈ D, (c ∩ a).card ≤ 1) ∧ (c ∩ Z).card = 5 := by
-      obtain ⟨E,he⟩ := yes
-      have ne : E ≠ D := by
-        rintro rfl
-        obtain ⟨_,a,ad,five⟩ := mem_filter.mp he
-        have cap6 (b) (bd : b ∈ E) : b.card ≤ 6 := by
-          have := cap b (lines b bd)
-          by_contra! n
-          have pos : 0 < k E := card_pos.mpr ⟨b,mem_filter.mpr ⟨bd,by omega⟩⟩
-          omega
-        have siz : a.card = 5 := by
-          have hi := cap6 a ad
-          have lo := card_le_card (show a ∩ Z ⊆ a from inter_subset_left)
-          have no6 := sixZ E hd a ad
-          omega
-        have rest := sum_le_sum (s := E.erase a) (fun b hb => cap6 b (mem_erase.mp hb).2)
-        rw [sum_const,smul_eq_mul,card_erase_of_mem ad,size] at rest
-        have w := add_sum_erase E (fun b => b.card) ad
-        have le : (E.biUnion id).card ≤ ∑ l ∈ E, l.card := card_biUnion_le
-        omega
-      obtain ⟨c,_,m,n⟩ := other E he D hd ne
-      exact ⟨c,m,n⟩
-    have h := grid_cost_plus gc capped flat low cov zx (zd D hd) lines size full
-      (priv D hd) (force D hd) (small D hd) (sixZ D hd) (active D hd) zs
-      C.Nonempty ext (per D hd) (smallK D hd)
-    simp only [C,R,mem_filter,hd,true_and] at h ⊢
-    exact h
-  have budget := global_budget g (kl.le.trans lm) smallK
-    (show C ⊆ G from filter_subset _ _) (show R ⊆ G from filter_subset _ _)
-    unique r2 no one (fun D hd => (weight D hd).1)
-  have limit : C.card ≤ 3 := by
-    apply at_most_three zs ((card_le_card (show C ⊆ G from filter_subset _ _)).trans g.le)
-      (fun _ h => (mem_filter.mp h).2)
-    intro D hd E he ne a ha b hb
-    have dg := (mem_filter.mp hd).1
-    have eg := (mem_filter.mp he).1
-    exact ((fam D dg).1 a ha).overlap ((fam E eg).1 b hb)
-      (fun h => disjoint_left.mp (sep D dg E eg ne) ha (h.symm ▸ hb))
-  have better := global_refined g (kl.le.trans lm) smallK
-    (show C ⊆ G from filter_subset _ _) limit (show R ⊆ G from filter_subset _ _)
-    unique r2 no one (fun D hd => (weight D hd).1)
-  have eqU : (∑ D ∈ G, u D) = U := by
-    let seven := fun D : Finset (Finset Point) => D.filter (fun l => l.card = 7)
-    have dsp : (G : Set (Finset (Finset Point))).PairwiseDisjoint seven := by
-      intro D hd E he ne
-      exact (sep D hd E he ne).mono (filter_subset _ _) (filter_subset _ _)
-    have cover : G.biUnion seven = L := by
-      ext l
-      constructor
-      · intro h
-        obtain ⟨D,hd,hl⟩ := mem_biUnion.mp h
-        exact mem_filter.mpr ⟨mem_biUnion.mpr ⟨D,hd,(mem_filter.mp hl).1⟩,(mem_filter.mp hl).2⟩
-      intro h
-      obtain ⟨inside,len⟩ := mem_filter.mp h
-      obtain ⟨D,hd,hl⟩ := mem_biUnion.mp inside
-      exact mem_biUnion.mpr ⟨D,hd,mem_filter.mpr ⟨hl,len⟩⟩
-    change (∑ D ∈ G, ∑ l ∈ seven D, f l) = _
-    rw [← sum_biUnion dsp,cover]
-    unfold f U
-    simp_rw [card_filter]
-    rw [sum_comm]
-    refine sum_congr rfl fun x _ => ?_
-    rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
-  have first := sum_le_sum (fun D hd => (weight D hd).2.1)
-  have second := sum_le_sum (fun D hd => (weight D hd).2.2)
-  have eqN : (∑ D ∈ G, n D) = N := rfl
-  rw [sum_add_distrib,eqU,← mul_sum,eqN,sum_add_distrib,← mul_sum,kl,sum_const,smul_eq_mul,g] at first
-  rw [sum_add_distrib,eqU,eqN,sum_add_distrib,sum_add_distrib,← mul_sum,kl,
-    card_indicator (show C ⊆ G from filter_subset _ _),sum_const,smul_eq_mul,g] at second
-  have total : T + (∑ D ∈ G, t D) = 84 := by
-    have eq : (∑ D ∈ G, t D) = ∑ x ∈ Z, (S x ∩ F).card := by
-      change (∑ D ∈ G, ∑ l ∈ id D, f l) = _
-      rw [← sum_biUnion dis]
-      change (∑ l ∈ F, f l) = _
-      unfold f
-      simp_rw [card_filter]
-      rw [sum_comm]
-      refine sum_congr rfl fun x _ => ?_
-      rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
-    unfold T
-    rw [eq,← sum_add_distrib]
-    have val (x) (hx : x ∈ Z) : (S x \ F).card + (S x ∩ F).card = 7 :=
-      (card_sdiff_add_card_inter ..).trans (cov x (zx hx)).1
-    rw [sum_congr rfl val,sum_const,smul_eq_mul,zs]
-  omega
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-namespace Demand
-variable {A Z l : Finset Point} {S : Point → Finset (Finset Point)}
-    {G : Finset (Finset (Finset Point))} {B C E F L : Finset (Finset Point)}
-
-theorem five (gc : IsGC 7 A)
-    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
-      (D.biUnion id).card ≤ 25)
-    (fam : ∀ R, R ∈ G ↔ (∀ t ∈ R, IsLine A t) ∧ R.card = 5 ∧ (R.biUnion id).card = 30)
-    (cov : ∀ x ∈ A, IsCover A x (S x)) (hl : IsLine A l) (sz : l.card = 5)
-    (out : l ∉ G.biUnion id) : (users A S l).card ≤ 4 := by
-  by_contra! many
-  obtain ⟨W,lw,full,sizes,_,_⟩ := short_caps gc cov hl (by omega)
-    (Or.inr (Or.inl ⟨sz.le,many⟩))
-  have v := full.2
-  rcases sizes with w | ⟨w,_⟩
-  · have c : W.card = 4 := by omega
-    have n := low W full.1 c.le
-    rw [c] at v
-    unfold tri at v
-    omega
-  · have c : W.card = 5 := by omega
-    rw [c] at v
-    unfold tri at v
-    exact out (mem_biUnion.mpr ⟨W,(fam W).mpr ⟨full.1,c,by omega⟩,lw⟩)
-
-theorem ext_six_cap (gc : IsGC 7 A) (cap : Capped A 7)
-    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
-      (D.biUnion id).card ≤ 25)
-    (cov : ∀ x ∈ A, IsCover A x (S x)) (hl : IsLine A l) (sz : l.card = 6) :
-    (users A S l).card ≤ 7 := by
-  by_contra! many
-  obtain ⟨W,lw,full,sizes,_,_⟩ := short_caps gc cov hl (by omega) (Or.inl ⟨sz.le,many⟩)
-  have v := full.2
-  rcases sizes with w | ⟨w,_⟩
-  · have c : W.card = 3 := by omega
-    have n := sum_le_sum (s := W.erase l) (g := fun _ => 7)
-      (fun a ha => (full.1 a (mem_erase.mp ha).2).le cap)
-    rw [sum_const,smul_eq_mul,card_erase_of_mem lw,c] at n
-    have u : (W.biUnion id).card ≤ ∑ t ∈ W, t.card := card_biUnion_le
-    rw [← sum_erase_add _ _ lw] at u
-    rw [c] at v
-    unfold tri at v
-    omega
-  · have c : W.card = 4 := by omega
-    have n := low W full.1 c.le
-    rw [c] at v
-    unfold tri at v
-    omega
-
-theorem count {k : ℕ} (bound : ∀ l ∈ B, (users A S l ∩ Z).card ≤ k)
-    (sub : Z ⊆ A) : (∑ x ∈ Z, (S x ∩ B).card) ≤ k * B.card := by
-  have eq (x) : (S x ∩ B).card = ∑ t ∈ B, if t ∈ S x then 1 else 0 := by
-    rw [← sum_filter, filter_mem_eq_inter, inter_comm, sum_const, smul_eq_mul,mul_one]
-  rw [sum_congr rfl (fun x _ => eq x),sum_comm]
-  have e (t) : Z.filter (fun x => t ∈ S x) = users A S t ∩ Z := by
-    ext x
-    simp only [mem_filter,mem_inter,users]
-    exact ⟨fun h => ⟨⟨sub h.1,h.2⟩,h.1⟩,fun h => ⟨h.2,h.1.2⟩⟩
-  have inc (t) (ht : t ∈ B) : (∑ x ∈ Z, if t ∈ S x then 1 else 0) ≤ k := by
-    rw [← sum_filter,e,sum_const,smul_eq_mul,mul_one]
-    exact bound t ht
-  exact (sum_le_sum inc).trans (by rw [sum_const,smul_eq_mul,mul_comm])
-
-theorem seven (gc : IsGC 7 A) (cap : Capped A 7)
-    (cov : ∀ x ∈ A, IsCover A x (S x))
-    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
-      (D.biUnion id).card ≤ 25)
-    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    (line : IsLine A l) (sz : l.card = 7) {M : Finset Point} (m : M.card = 6)
-    (miss : M ⊆ users A S l) (off : Disjoint M Z) : (users A S l ∩ Z).card ≤ 5 := by
-  have hi : (users A S l).card ≤ 11 := by
-    by_contra! many
-    have := pencil_many gc cap cov low flat line sz (by omega)
-    omega
-  have inc : M ∪ (users A S l ∩ Z) ⊆ users A S l := union_subset miss inter_subset_left
-  have h := card_le_card inc
-  rw [card_union_of_disjoint (off.mono_right inter_subset_right),m] at h
-  omega
-end Demand
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
 namespace OMA.S_g_gasca_maeztu_7.H1Cap
 open Finset
 open scoped Classical
@@ -5324,6 +3969,21 @@ end
 
 section
 variable {A Z : Finset Point} {G : Finset (Finset (Finset Point))}
+
+theorem count_other (g : G.card = 4) (apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q →
+    Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    {l : Finset Point} (own : l ∈ G.biUnion id) :
+    (G.filter fun R => l ∉ R).card = 3 := by
+  obtain ⟨Q,qg,lq⟩ := mem_biUnion.mp own
+  have eq : (G.filter fun R => l ∉ R) = G.erase Q := by
+    ext R
+    rw [mem_filter,mem_erase]
+    constructor
+    · rintro ⟨rg,no⟩
+      exact ⟨fun e => no (e.symm ▸ lq),rg⟩
+    · rintro ⟨ne,rg⟩
+      exact ⟨rg,fun lr => disjoint_left.mp (apart R rg Q qg ne).1 lr lq⟩
+  rw [eq,card_erase_of_mem qg,g]
 end
 end OMA.S_g_gasca_maeztu_7.H1Cap
 end
@@ -5361,2788 +4021,2304 @@ theorem overlap (ab : a ∈ B) (ar : a ∈ R)
     sum_const,smul_eq_mul,mul_one] at agg
   omega
 
-end OMA.S_g_gasca_maeztu_7.Demand
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7.Demand
-open Finset
-open scoped Classical
-
-end OMA.S_g_gasca_maeztu_7.Demand
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-end OMA.S_g_gasca_maeztu_7
-end
-
-section
-namespace OMA.S_g_gasca_maeztu_7
-open Finset MvPolynomial
-open scoped Classical
-variable {A B D M Y K l m t : Finset Point} {F : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-theorem poly_add_row {d k : ℕ} (line : IsLine A t) (sub : B ⊆ A)
-    (off : Disjoint B t) (sep : ∀ x ∈ B, CanSep d B x)
-    (on : Y ⊆ t) (few : Y.card ≤ d + 2) (n : Y.card = k) :
-    (B ∪ Y).card = B.card + k ∧ ∀ x ∈ B ∪ Y, CanSep (d + 1) (B ∪ Y) x := by
-  refine ⟨by rw [card_union_of_disjoint (off.mono_right on),n],?_⟩
-  obtain ⟨v,_,rfl⟩ := line
-  exact peel_sep (v := v) (fun p hp h => disjoint_left.mp off hp (mem_filter.mpr ⟨sub hp,h⟩))
-    (fun p hp => (mem_filter.mp (on hp)).2) sep few
-
-theorem poly_miss_three (gc : IsGC 2 M) (ma : M ⊆ A) (tl : IsLine A t) (small : (M ∩ t).card ≤ 3) :
-    ∃ B ⊆ M \ t, B.card = 3 ∧ ∀ p ∈ B, CanSep 1 B p := by
-  have cnt : M.card = 6 := gc.1
-  have n := card_sdiff_add_card_inter M t
-  obtain ⟨Y,sub,sz⟩ := exists_subset_card_eq (show 2 ≤ (M \ t).card by omega)
-  obtain ⟨y,z,ne,rfl⟩ := card_eq_two.mp sz
-  let v := join y z
-  have pv : proper v := join_proper ne
-  have extra : ∃ x ∈ M \ t, ¬through v x := by
-    by_contra! no
-    obtain ⟨w,pw,rfl⟩ := tl
-    apply mul_ne_zero (form_ne_zero pv) (form_ne_zero pw)
-    apply vanishing_zero gc
-    · exact (totalDegree_mul ..).trans (Nat.add_le_add (form_degree _) (form_degree _))
-    intro p hp
-    rw [map_mul]
-    by_cases on : through w p
-    · rw [(form_through ..).mpr on,mul_zero]
-    · have off := no p (mem_sdiff.mpr ⟨hp,fun q => on (mem_filter.mp q).2⟩)
-      rw [(form_through ..).mpr off,zero_mul]
-  obtain ⟨x,hx,off⟩ := extra
-  let T := lineSet A v
-  have on : ({y,z} : Finset Point) ⊆ T := by
-    intro p hp
-    refine mem_filter.mpr ⟨ma (mem_sdiff.mp (sub hp)).1,?_⟩
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl
-    · exact join_left _ _
-    · exact join_right _ _
-  have one : ∀ p ∈ ({x} : Finset Point), CanSep 0 {x} p := by
-    intro p hp
-    rw [mem_singleton] at hp
-    subst p
-    exact ⟨1,by simp,by simp,by simp⟩
-  obtain ⟨st,sp⟩ := poly_add_row (t := T) (B := {x}) ⟨v,pv,rfl⟩
-    (singleton_subset_iff.mpr (ma (mem_sdiff.mp hx).1))
-    (disjoint_singleton_left.mpr fun h => off (mem_filter.mp h).2) one on sz.le sz
-  exact ⟨_,union_subset (singleton_subset_iff.mpr hx) sub,by rw [st,card_singleton],sp⟩
-
-theorem poly_rank_users (h : IsGC 7 A) (cov : ∀ y ∈ A, IsCover A y (S y))
-    (ne : l ≠ t) (sub : Y ⊆ A \ (l ∪ t)) (sep : ∀ p ∈ Y, CanSep 5 Y p)
-    (usersK : K ⊆ users A S l ∩ users A S t) (dis : Disjoint Y K) (non : K.Nonempty) :
-    Y.card + K.card ≤ 21 := by
-  let W : Finset (Finset Point) := {l,t}
-  let U := A.filter fun x => W ⊆ S x
-  have k : K ⊆ U := by
-    intro p hp
-    obtain ⟨p1,p2⟩ := mem_inter.mp (usersK hp)
-    exact mem_filter.mpr ⟨(mem_filter.mp p1).1,insert_subset (mem_filter.mp p1).2
-      (singleton_subset_iff.mpr (mem_filter.mp p2).2)⟩
-  obtain ⟨_,_,ind,_⟩ := common_rest h cov (W := W) (d := 5)
-    (by simp [W,ne]) (non.mono k)
-  have q : Y \ U ⊆ A \ (W.biUnion id ∪ U) := by
-    intro p hp
-    obtain ⟨py,pu⟩ := mem_sdiff.mp hp
-    obtain ⟨pa,pl⟩ := mem_sdiff.mp (sub py)
-    exact mem_sdiff.mpr ⟨pa,fun e => pl (by
-      simpa only [W,biUnion_insert,singleton_biUnion,id_eq] using (mem_union.mp e).resolve_right pu)⟩
-  have b := ind _ q fun p hp => by
-    obtain ⟨G,d,n,z⟩ := sep p (mem_sdiff.mp hp).1
-    exact ⟨G,d,n,fun w hw => z w (mem_sdiff.mp hw).1⟩
-  change (Y \ U).card + U.card ≤ 21 at b
-  have v : (Y ∩ U) ∪ K ⊆ U := union_subset inter_subset_right k
-  have w := card_le_card v
-  rw [card_union_of_disjoint (dis.mono_left inter_subset_left)] at w
-  have := card_sdiff_add_card_inter Y U
-  omega
-
-theorem poly_budget (h : IsGC 7 A) (cov : ∀ y ∈ A, IsCover A y (S y))
-    (ne : l ≠ t) (lines : ∀ r ∈ F, IsLine A r) (sz : F.card = 3)
-    (large : ∀ r ∈ F, 5 ≤ (r \ (l ∪ t)).card)
-    (dis : ∀ r ∈ F, ∀ s ∈ F, r ≠ s → Disjoint (r \ (l ∪ t)) s)
-    (sub : B ⊆ A \ (l ∪ t)) (sep : ∀ p ∈ B, CanSep 2 B p)
-    (off : Disjoint (B ∪ K) (F.biUnion id))
-    (usersK : K ⊆ users A S l ∩ users A S t) (bk : Disjoint B K) (non : K.Nonempty) :
-    B.card + K.card ≤ 7 := by
-  have ex (r) (hr : r ∈ F) (k : ℕ) (hk : k ≤ 5) :
-      ∃ T ⊆ r \ (l ∪ t), T.card = k := exists_subset_card_eq (hk.trans (large r hr))
-  have ofr (r) (hr : r ∈ F) : Disjoint B r ∧ Disjoint K r := by
-    apply disjoint_union_left.mp
-    exact off.mono_right (fun p hp => mem_biUnion.mpr ⟨r,hr,hp⟩)
-  have su (r) (hr : r ∈ F) : r \ (l ∪ t) ⊆ A \ (l ∪ t) :=
-    sdiff_subset_sdiff (lines _ hr).sub (Subset.refl _)
-  obtain ⟨a,b,c,ab,ac,bc,rfl⟩ := card_eq_three.mp sz
-  have ha : a ∈ ({a,b,c} : Finset (Finset Point)) := by simp
-  have hb : b ∈ ({a,b,c} : Finset (Finset Point)) := by simp
-  have hc : c ∈ ({a,b,c} : Finset (Finset Point)) := by simp
-  obtain ⟨P,pa,np⟩ := ex a ha 4 (by decide)
-  obtain ⟨Q,qb,nq⟩ := ex b hb 5 (by decide)
-  obtain ⟨R,rc,nr⟩ := ex c hc 5 (by decide)
-  have ps : P ⊆ a := pa.trans sdiff_subset
-  have qs : Q ⊆ b := qb.trans sdiff_subset
-  have rs : R ⊆ c := rc.trans sdiff_subset
-  obtain ⟨n1,s1⟩ := poly_add_row (lines a ha) (sub.trans sdiff_subset) (ofr a ha).1 sep ps np.le np
-  have sub1 := union_subset sub (pa.trans (su a ha))
-  obtain ⟨n2,s2⟩ := poly_add_row (lines b hb) (sub1.trans sdiff_subset)
-    (disjoint_union_left.mpr ⟨(ofr b hb).1,(dis a ha b hb ab).mono_left pa⟩) s1 qs nq.le nq
-  have sub2 := union_subset sub1 (qb.trans (su b hb))
-  obtain ⟨n3,s3⟩ := poly_add_row (lines c hc) (sub2.trans sdiff_subset)
-    (disjoint_union_left.mpr ⟨disjoint_union_left.mpr ⟨(ofr c hc).1,(dis a ha c hc ac).mono_left pa⟩,
-      (dis b hb c hc bc).mono_left qb⟩) s2 rs (by omega) nr
-  have d := disjoint_union_left.mpr ⟨disjoint_union_left.mpr ⟨disjoint_union_left.mpr
-    ⟨bk,(ofr a ha).2.symm.mono_left ps⟩,(ofr b hb).2.symm.mono_left qs⟩,
-    (ofr c hc).2.symm.mono_left rs⟩
-  have v := poly_rank_users h cov ne (union_subset sub2 (rc.trans (su c hc))) s3 usersK d non
-  omega
-end OMA.S_g_gasca_maeztu_7
-namespace OMA.S_g_gasca_maeztu_7
-open Finset MvPolynomial
-open scoped Classical
-variable {A P M K l m t : Finset Point} {F : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-theorem poly_gc_sep (gc : IsGC 2 M) (B : Finset Point) (sub : B ⊆ M) :
-    ∀ p ∈ B, CanSep 2 B p := by
-  intro p hp
-  obtain ⟨Q,eq⟩ := interpolation_sep gc ⟨p,sub hp⟩
-  refine ⟨Q.val,deg_mem _,?_,?_⟩
-  · have e := eq ⟨p,sub hp⟩
-    change valAt p Q.val = _ at e
-    simp only [if_true] at e
-    rw [e]
-    exact one_ne_zero
-  intro q hq ne
-  have e := eq ⟨q,sub hq⟩
-  change valAt q Q.val = _ at e
-  exact e.trans (if_neg (fun h => ne (congrArg Subtype.val h)))
-
-theorem poly_transversal (h : IsGC 7 A) (cov : ∀ y ∈ A, IsCover A y (S y))
-    (ne : l ≠ t) (lines : ∀ r ∈ F, IsLine A r) (sz : F.card = 3)
-    (large : ∀ r ∈ F, 5 ≤ (r \ (l ∪ t)).card)
-    (dis : ∀ r ∈ F, ∀ s ∈ F, r ≠ s → Disjoint (r \ (l ∪ t)) s)
-    (gc : IsGC 2 M) (sub : M ∪ P ⊆ A \ l) (off : Disjoint (M ∪ P) (F.biUnion id))
-    (miss : Disjoint M m) (ml : IsLine A m) (pm : P ⊆ m) (five : P.card = 5)
-    (tl : IsLine A t) (small : (M ∩ t).card ≤ 3)
-    (usersK : K ⊆ users A S l ∩ users A S t) (kp : K ⊆ P) (many : 2 ≤ K.card) :
-    K.card ≤ (M ∩ t).card + 1 ∧ (P ∩ t).Nonempty := by
-  have ma : M ⊆ A := (subset_union_left.trans sub).trans sdiff_subset
-  have ms : M \ t ⊆ A \ (l ∪ t) := by
-    intro p hp
-    obtain ⟨q,r⟩ := mem_sdiff.mp hp
-    obtain ⟨a,b⟩ := mem_sdiff.mp (sub (mem_union_left _ q))
-    exact mem_sdiff.mpr ⟨a,fun e => (mem_union.mp e).elim b r⟩
-  have bk : Disjoint (M \ t) K := (miss.mono_right (kp.trans pm)).mono_left sdiff_subset
-  have boff : Disjoint ((M \ t) ∪ K) (F.biUnion id) :=
-    off.mono_left (union_subset_union sdiff_subset kp)
-  constructor
-  · have v := poly_budget h cov ne lines sz large dis ms (poly_gc_sep gc _ sdiff_subset)
-      boff usersK bk (card_pos.mp (by omega))
-    have cnt : M.card = 6 := gc.1
-    have := card_sdiff_add_card_inter M t
-    omega
-  by_contra no
-  obtain ⟨J,jk,nj⟩ := exists_subset_card_eq many
-  obtain ⟨B,bm,nb,sp⟩ := poly_miss_three gc ma tl small
-  have jp := jk.trans kp
-  have nn : (P \ J).card = 3 := by rw [card_sdiff_of_subset jp,five,nj]
-  have ba := bm.trans sdiff_subset
-  obtain ⟨sum,sep⟩ := poly_add_row ml (ba.trans ma) (miss.mono_left ba) sp
-    (sdiff_subset.trans pm : P \ J ⊆ m) nn.le nn
-  have ss : P \ J ⊆ A \ (l ∪ t) := by
-    intro p hp
-    obtain ⟨q,_⟩ := mem_sdiff.mp hp
-    obtain ⟨a,b⟩ := mem_sdiff.mp (sub (mem_union_right _ q))
-    exact mem_sdiff.mpr ⟨a,fun e => (mem_union.mp e).elim b
-      (fun g => no ⟨p,mem_inter.mpr ⟨q,g⟩⟩)⟩
-  have os : Disjoint (B ∪ (P \ J) ∪ J) (F.biUnion id) :=
-    off.mono_left (union_subset (union_subset_union ba sdiff_subset) (jp.trans subset_union_right))
-  have bj : Disjoint (B ∪ (P \ J)) J :=
-    disjoint_union_left.mpr ⟨(bk.mono_left bm).mono_right jk,
-      disjoint_left.mpr fun p hp q => (mem_sdiff.mp hp).2 q⟩
-  have v := poly_budget h cov ne lines sz large dis (union_subset (bm.trans ms) ss)
-    sep os (jk.trans usersK) bj (card_pos.mp (by omega))
-  omega
-end OMA.S_g_gasca_maeztu_7
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A l t : Finset Point} {R F : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-theorem poly_rich_transversal (h : IsGC 7 A) (cap : Capped A 7)
-    (cov : ∀ y ∈ A, IsCover A y (S y))
-    (lines : ∀ r ∈ R, IsLine A r) (sz : R.card = 5)
-    (gc : IsGC 2 (A \ R.biUnion id)) (force : ∀ p ∈ A \ R.biUnion id, R ⊆ S p)
-    (reuse : ∀ x ∈ R.biUnion id, (S x ∩ R).card ≤ 2 ∧
-      ((S x ∩ R).card = 2 → ((S x ∩ R).biUnion id).card = 14))
-    (hl : l ∈ R) (seven : l.card = 7) (eleven : (users A S l).card = 11)
-    (sub : F ⊆ R.erase l) (szF : F.card = 3)
-    (eq : (insert l F).biUnion id = A \ users A S l)
-    (rows : ∀ r ∈ F, (r \ l).card = 6)
-    (out : t ∉ R) (small : (t ∩ (A \ R.biUnion id)).card ≤ 3) :
-    let P := users A S l \ (A \ R.biUnion id)
-    let K := P ∩ users A S t
-    2 ≤ K.card → K.card + 3 + (l ∩ t).card ≤ t.card ∧
-      K.card ≤ (t ∩ (A \ R.biUnion id)).card + 1 ∧ (P ∩ t).Nonempty := by
-  intro P K many
-  let M := A \ R.biUnion id
-  let U := users A S l
-  let D := A \ (l ∪ U)
-  have mu : M ⊆ U := fun p hp => mem_filter.mpr ⟨(mem_sdiff.mp hp).1,force p hp hl⟩
-  have mm : M.card = 6 := gc.1
-  have uu : U.card = 11 := eleven
-  have five : P.card = 5 := by change (U \ M).card = 5; rw [card_sdiff_of_subset mu,uu,mm]
-  have kp : K ⊆ P := inter_subset_left
-  have ku : K ⊆ users A S l ∩ users A S t :=
-    inter_subset_inter sdiff_subset (Subset.refl _)
-  obtain ⟨x,hx⟩ := card_pos.mp (show 0 < K.card by omega)
-  obtain ⟨xl,xt⟩ := mem_inter.mp (ku hx)
-  obtain ⟨xa,lx⟩ := mem_filter.mp xl
-  have tx := (mem_filter.mp xt).2
-  have tl := (cov x xa).2.1 _ tx
-  have ne : l ≠ t := fun e => out (e ▸ hl)
-  have linesF (r) (hr : r ∈ F) := lines _ (mem_erase.mp (sub hr)).2
-  have large (r) (hr : r ∈ F) : 5 ≤ (r \ (l ∪ t)).card := by
-    have cross := (linesF _ hr).overlap tl (fun e => out (e ▸ (mem_erase.mp (sub hr)).2))
-    have v := card_sdiff_add_card_inter (r \ l) t
-    have same : (r \ l) \ t = r \ (l ∪ t) := by
-      ext p
-      simp only [mem_sdiff,mem_union]
-      tauto
-    rw [same,rows _ hr] at v
-    have q := card_le_card (inter_subset_inter (sdiff_subset : r \ l ⊆ r) (Subset.refl t))
-    omega
-  have dcard : D.card = 18 := by
-    obtain ⟨_,_,_,e⟩ := line_rest h cov (l := l) ⟨x,xl⟩
-    change l.card + U.card + D.card = 36 at e
-    omega
-  rw [biUnion_insert,id_eq] at eq
-  have ds : D ⊆ F.biUnion id := by
-    intro p hp
-    obtain ⟨pa,pn⟩ := mem_sdiff.mp hp
-    have q : p ∈ l ∪ F.biUnion id := by
-      rw [eq]
-      exact mem_sdiff.mpr ⟨pa,fun k => pn (mem_union_right _ k)⟩
-    exact (mem_union.mp q).resolve_left fun k => pn (mem_union_left _ k)
-  have dis (r) (hr : r ∈ F) (s) (hs : s ∈ F) (dif : r ≠ s) :
-      Disjoint (r \ (l ∪ t)) s := by
-    let Q := (F.erase r).biUnion fun v => v \ l
-    have smallQ : Q.card ≤ 12 := calc
-      Q.card ≤ ∑ v ∈ F.erase r, (v \ l).card := card_biUnion_le
-      _ ≤ ∑ _v ∈ F.erase r, 6 := sum_le_sum fun v hv => (rows _ (mem_erase.mp hv).2).le
-      _ = 12 := by rw [sum_const,smul_eq_mul,card_erase_of_mem hr,szF]
-    have all : D ⊆ (r \ l) ∪ Q := by
-      intro p hp
-      obtain ⟨v,hv,pv⟩ := mem_biUnion.mp (ds hp)
-      have pl : p ∉ l := fun q => (mem_sdiff.mp hp).2 (mem_union_left _ q)
-      by_cases vr : v = r
-      · exact mem_union_left _ (mem_sdiff.mpr ⟨vr ▸ pv,pl⟩)
-      exact mem_union_right _ (mem_biUnion.mpr ⟨v,mem_erase.mpr ⟨vr,hv⟩,mem_sdiff.mpr ⟨pv,pl⟩⟩)
-    have v := card_le_card all
-    have q := card_union_add_card_inter (r \ l) Q
-    rw [rows _ hr] at q
-    refine disjoint_left.mpr fun p hp ps => ?_
-    obtain ⟨pr,pn⟩ := mem_sdiff.mp hp
-    have pl : p ∉ l := fun e => pn (mem_union_left _ e)
-    have positive : 0 < ((r \ l) ∩ Q).card := card_pos.mpr ⟨p,mem_inter.mpr
-      ⟨mem_sdiff.mpr ⟨pr,pl⟩,mem_biUnion.mpr ⟨s,mem_erase.mpr ⟨dif.symm,hs⟩,
-      mem_sdiff.mpr ⟨ps,pl⟩⟩⟩⟩
-    omega
-  have rem : (R.erase l \ F).card = 1 := by
-    rw [card_sdiff_of_subset sub,card_erase_of_mem hl,sz,szF]
-  obtain ⟨m,me⟩ := card_eq_one.mp rem
-  have mr : m ∈ R := (mem_erase.mp (mem_sdiff.mp (show m ∈ R.erase l \ F by
-    rw [me]; exact mem_singleton_self _)).1).2
-  have miss : Disjoint M m := disjoint_left.mpr fun p hp pm =>
-    (mem_sdiff.mp hp).2 (mem_biUnion.mpr ⟨m,mr,pm⟩)
-  have ua : U ⊆ A := filter_subset _ _
-  have avoid (p) (hp : p ∈ U) : p ∉ l ∪ F.biUnion id := by
-    rw [eq]
-    exact fun q => (mem_sdiff.mp q).2 hp
-  have prg (p) (hp : p ∈ P) : p ∈ R.biUnion id := by
-    obtain ⟨pu,pn⟩ := mem_sdiff.mp hp
-    by_contra q
-    exact pn (mem_sdiff.mpr ⟨ua pu,q⟩)
-  have pm : P ⊆ m := by
-    intro p hp
-    obtain ⟨s,hs,ps⟩ := mem_biUnion.mp (prg p hp)
-    have no := avoid _ (mem_sdiff.mp hp).1
-    have q : s ∈ R.erase l \ F := mem_sdiff.mpr
-      ⟨mem_erase.mpr ⟨fun e => no (mem_union_left _ (e ▸ ps)),hs⟩,
-      fun e => no (mem_union_right _ (mem_biUnion.mpr ⟨s,e,ps⟩))⟩
-    rw [me,mem_singleton] at q
-    exact q ▸ ps
-  have up : M ∪ P ⊆ U := union_subset mu sdiff_subset
-  have sb : M ∪ P ⊆ A \ l := fun p hp =>
-    mem_sdiff.mpr ⟨ua (up hp),fun q => avoid _ (up hp) (mem_union_left _ q)⟩
-  have ofr : Disjoint (M ∪ P) (F.biUnion id) := disjoint_left.mpr
-    fun p hp q => avoid _ (up hp) (mem_union_right _ q)
-  have sm : (M ∩ t).card ≤ 3 := by rw [inter_comm]; exact small
-  obtain ⟨num,hit⟩ := poly_transversal h cov ne linesF szF large dis gc sb ofr miss
-    (lines _ mr) pm five tl sm ku kp many
-  refine ⟨?_,by rw [inter_comm]; exact num,hit⟩
-  have nf : ∀ r ∈ S x, r ∉ F := by
-    intro r rs rf
-    obtain ⟨rl,rr⟩ := mem_erase.mp (sub rf)
-    have si : ({r,l} : Finset (Finset Point)) ⊆ S x ∩ R :=
-      insert_subset (mem_inter.mpr ⟨rs,rr⟩) (singleton_subset_iff.mpr (mem_inter.mpr ⟨lx,hl⟩))
-    have e := reuse x (prg _ (kp hx))
-    have same := eq_of_subset_of_card_le si (by rw [card_pair rl]; exact e.1)
-    have cnt := e.2 (by rw [← same,card_pair rl])
-    rw [← same,biUnion_insert,id_eq,singleton_biUnion,id_eq] at cnt
-    have q := card_union_add_card_inter r l
-    have v := card_sdiff_add_card_inter r l
-    rw [rows _ rf] at v
-    omega
-  have dt : (t ∩ D).card = 3 := by
-    rcases eleven_cover h cap cov seven eleven xl with a|⟨G,g,z,_,hits⟩
-    · exact a _ tx ne.symm
-    obtain ⟨r,hr⟩ := card_pos.mp (show 0 < G.card by omega)
-    have rs := (mem_erase.mp (g hr)).2
-    have b : r ∩ D ⊆ F.biUnion (fun v => r ∩ v) := by
-      intro p hp
-      obtain ⟨pr,pd⟩ := mem_inter.mp hp
-      obtain ⟨v,hv,pv⟩ := mem_biUnion.mp (ds pd)
-      exact mem_biUnion.mpr ⟨v,hv,mem_inter.mpr ⟨pr,pv⟩⟩
-    have v := (card_le_card b).trans (card_biUnion_le.trans
-      (sum_le_sum (g := fun _ => 1) (fun v hv =>
-        ((cov x xa).2.1 r rs).overlap (linesF v hv) (fun q => nf r rs (q.symm ▸ hv)))))
-    rw [sum_const,smul_eq_mul,szF] at v
-    have bad : (r ∩ D).card = 6 := hits r hr
-    omega
-  have cv : ((M ∩ t) ∪ (P ∩ t)) ∪ (l ∩ t) ∪ (t ∩ D) ⊆ t :=
-    union_subset (union_subset (union_subset inter_subset_right inter_subset_right)
-      inter_subset_right) inter_subset_left
-  have dj1 : Disjoint (M ∩ t) (P ∩ t) := ((miss.mono_right pm).mono_left inter_subset_left).mono_right inter_subset_left
-  have sp : (M ∩ t) ∪ (P ∩ t) ⊆ M ∪ P := union_subset_union inter_subset_left inter_subset_left
-  have dj2 : Disjoint ((M ∩ t) ∪ (P ∩ t)) (l ∩ t) :=
-    disjoint_left.mpr fun p hp q => (mem_sdiff.mp (sb (sp hp))).2 (mem_inter.mp q).1
-  have dj3 : Disjoint ((M ∩ t) ∪ (P ∩ t) ∪ (l ∩ t)) (t ∩ D) := by
-    refine disjoint_left.mpr fun p hp q => (mem_sdiff.mp (mem_inter.mp q).2).2 ?_
-    exact (mem_union.mp hp).elim (fun a => mem_union_right _ (up (sp a)))
-      (fun a => mem_union_left _ (mem_inter.mp a).1)
-  have v := card_le_card cv
-  rw [card_union_of_disjoint dj3,card_union_of_disjoint dj2,card_union_of_disjoint dj1] at v
-  change K.card ≤ (M ∩ t).card + 1 at num
-  have := card_pos.mpr hit
-  omega
-end OMA.S_g_gasca_maeztu_7
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-
-theorem poly_joint_bound {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
-      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {G : Finset (Finset (Finset Point))} (g : G.card = 4)
-    (families : ∀ Q ∈ G, (∀ t ∈ Q, IsLine A t) ∧ Q.card = 5 ∧ (Q.biUnion id).card = 30)
-    (apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (force : ∀ Q ∈ G, ∀ y ∈ A \ Q.biUnion id, Q ⊆ S y)
-    (short : ∀ Q ∈ G, ∀ v, IsLine A v → (v ∩ (A \ Q.biUnion id)).card ≤ 3)
-    (all : ∀ v, IsLine A v → v.card = 7 → v ∈ G.biUnion id)
-    {R : Finset (Finset Point)} (rg : R ∈ G)
-    (gc : IsGC 2 (A \ R.biUnion id)) (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (seven : l.card = 7) (eleven : (users A S l).card = 11)
-    {t : Finset Point} (out : t ∉ R) (tl : IsLine A t) :
-    let P := users A S l \ (A \ R.biUnion id)
-    let K := P ∩ users A S t
-    K.card ≤ 3 ∧ (2 ≤ K.card →
-      K.card + 3 + (l ∩ t).card ≤ t.card ∧
-      K.card ≤ (t ∩ (A \ R.biUnion id)).card + 1 ∧ (P ∩ t).Nonempty ∧
-      (t ∈ G.biUnion id → K.card + 4 ≤ t.card)) := by
-  intro P K
-  by_cases many : 2 ≤ K.card
-  · obtain ⟨lines,count,big⟩ := families _ rg
-    have miss : (A \ R.biUnion id).card = 6 := gc.1
-    obtain ⟨F,sub,szF,eq,rows⟩ := pencil_rows h cap cov four lines count miss
-      (force _ rg) hl seven eleven
-    have reuse (x) (hx : x ∈ R.biUnion id) := H1Cap.reuse cap four three lines count big hx
-      (cov x (by
-        obtain ⟨v,hv,xv⟩ := mem_biUnion.mp hx
-        exact (lines _ hv).sub xv))
-    obtain ⟨limit,hits,meet⟩ := poly_rich_transversal h cap cov lines count gc
-      (force _ rg) reuse hl seven eleven sub szF eq rows out (short _ rg _ tl) many
-    change K.card + 3 + (l ∩ t).card ≤ t.card at limit
-    have other (own : t ∈ G.biUnion id) : K.card + 4 ≤ t.card := by
-      obtain ⟨Q,qg,tq⟩ := mem_biUnion.mp own
-      have qr : Q ≠ R := fun e => out (e ▸ tq)
-      by_contra! bad
-      have dis : Disjoint t l := (disjoint_iff_inter_eq_empty.mpr
-        (card_eq_zero.mp (show (l ∩ t).card = 0 by omega))).symm
-      have v := pencil_disjoint h cap cov four three lines count miss (force _ rg) budget hl
-        seven g rg families (fun E eg er => (apart _ rg _ eg er.symm).1)
-        force (fun E eg => short _ eg _ (lines _ hl)) qg qr (apart _ rg _ qg qr.symm).2 tq dis
-      omega
-    refine ⟨?_,fun _ => ⟨limit,hits,meet,other⟩⟩
-    by_cases top : t.card = 7
-    · have := other (all t tl top)
-      omega
-    have := tl.le cap
-    omega
-  · exact ⟨by omega,fun hm => (many hm).elim⟩
-end OMA.S_g_gasca_maeztu_7
-namespace OMA.S_g_gasca_maeztu_7
-open Finset
-open scoped Classical
-variable {A l : Finset Point} {S : Point → Finset (Finset Point)}
-
-theorem ext_share_except {t : Finset Point} (tl : IsLine A t) (ts : t.card = 7)
+theorem paid (gc : IsGC 7 A) (cap : Capped A 7)
     (cov : ∀ x ∈ A, IsCover A x (S x))
-    (dis : Disjoint t l) : users A S l \ t ⊆ users A S t := by
-  intro x hx
-  obtain ⟨xu,xt⟩ := mem_sdiff.mp hx
-  obtain ⟨xa,xl⟩ := mem_filter.mp xu
-  obtain ⟨size,ls,all⟩ := cov x xa
-  refine mem_filter.mpr ⟨xa,?_⟩
-  by_contra miss
-  have bound : t ⊆ ((S x).erase l).biUnion fun r => t ∩ r := by
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
+      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
+    (d : DenseFamily A R)
+    (priv : ∀ t ∈ R, 5 ≤ (t \ (R.erase t).biUnion id).card)
+    (force : ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
+    (zx : Z ⊆ A) (zr : Z ⊆ R.biUnion id)
+    (two : (R.filter fun l => l.card = 7).card ≤ 2) :
+    (Z.filter fun x => (S x ∩ R).card = 2).card ≤ 1 := by
+  let W := R.filter fun l => l.card = 7
+  let P := Z.filter fun x => (S x ∩ R).card = 2
+  have eq (x) (hx : x ∈ P) : S x ∩ R = W ∧ (W.biUnion id).card = 14 := by
+    obtain ⟨xz,n⟩ := mem_filter.mp hx
+    have big := (H1Cap.reuse cap low flat d.2.1 d.1 d.2.2 (zr xz) (cov x (zx xz))).2 n
+    obtain ⟨a,b,_,ab⟩ := card_eq_two.mp n
+    have sub : S x ∩ R ⊆ W := by
+      have ar : a ∈ R := (mem_inter.mp (show a ∈ S x ∩ R by rw [ab]; simp)).2
+      have br : b ∈ R := (mem_inter.mp (show b ∈ S x ∩ R by rw [ab]; simp)).2
+      have al := (d.2.1 a ar).le cap
+      have bl := (d.2.1 b br).le cap
+      have u := card_union_le a b
+      rw [ab,biUnion_insert,singleton_biUnion,id_eq,id_eq] at big
+      rw [ab]
+      intro l hl
+      simp only [mem_insert,mem_singleton] at hl
+      rcases hl with rfl|rfl
+      · exact mem_filter.mpr ⟨ar,by omega⟩
+      · exact mem_filter.mpr ⟨br,by omega⟩
+    have e := eq_of_subset_of_card_le sub (two.trans n.ge)
+    exact ⟨e,e ▸ big⟩
+  by_cases q : P.Nonempty
+  · obtain ⟨x,hx⟩ := q
+    have ww := eq x hx
+    have sz : W.card = 2 := ww.1 ▸ (mem_filter.mp hx).2
+    have miss : (A \ R.biUnion id).card = 6 := by
+      rw [card_sdiff_of_subset d.sub,d.2.2,gc.1]
+    have bound := poly_pair_unique gc cap cov flat d.2.1 d.1 priv miss force
+      (show W ⊆ R from filter_subset _ _) sz ww.2
+    refine le_trans (card_le_card ?_) bound
+    intro y hy
+    have yz := (mem_filter.mp hy).1
+    exact mem_inter.mpr ⟨mem_filter.mpr ⟨zx yz,by rw [← (eq y hy).1]; exact inter_subset_left⟩,zr yz⟩
+  · change P.card ≤ 1
+    rw [not_nonempty_iff_eq_empty.mp q,card_empty]
+    decide
+end OMA.S_g_gasca_maeztu_7.Demand
+end
+
+section
+namespace FourGrid
+open Finset
+open scoped Classical
+variable {α : Type} [DecidableEq α]
+
+theorem no_sevens {D U : Finset (Finset α)} {Z : Finset α}
+    (size : D.card = 5) (full : (D.biUnion id).card = 30)
+    (cover : Z ⊆ D.biUnion id) (zs : Z.card = 12)
+    (cap : ∀ l ∈ D, l.card ≤ 6)
+    (ud : U ⊆ D) (active : ∀ l ∈ U, (l ∩ Z).card = 3) :
+    U.card ≤ 4 ∧
+    (∀ c : Finset α, (∀ a ∈ D, (c ∩ a).card ≤ 1) → (c ∩ Z).card = 5 → U.card ≤ 3) := by
+  have tot : (∑ l ∈ D, l.card) ≤ 30 := by
+    have s := sum_le_sum cap
+    rw [sum_const,smul_eq_mul,size] at s
+    exact s
+  have dis : (D : Set (Finset α)).PairwiseDisjoint id := by
+    intro a ha b hb ne
+    by_contra n
+    have h := charges (singleton_subset_iff.mpr ha) (by
+      intro t ht
+      obtain rfl := mem_singleton.mp ht
+      exact ⟨b,hb,by simp [Ne.symm ne],n⟩)
+    rw [card_singleton] at h
+    omega
+  have sum : (∑ l ∈ D, (l ∩ Z).card) = 12 := by
+    have eq : D.biUnion (fun l => l ∩ Z) = Z := by
+      ext x
+      constructor
+      · intro hx
+        obtain ⟨l,_,h⟩ := mem_biUnion.mp hx
+        exact (mem_inter.mp h).2
+      intro hx
+      obtain ⟨l,hl,xl⟩ := mem_biUnion.mp (cover hx)
+      exact mem_biUnion.mpr ⟨l,hl,mem_inter.mpr ⟨xl,hx⟩⟩
+    rw [← card_biUnion (show (D : Set (Finset α)).PairwiseDisjoint
+      (fun l => l ∩ Z) from fun a ha b hb ne =>
+        (dis ha hb ne).mono inter_subset_left inter_subset_left),eq,zs]
+  have val : (∑ l ∈ U, (l ∩ Z).card) = U.card * 3 := by
+    rw [sum_congr rfl active,sum_const,smul_eq_mul]
+  have le := sum_le_sum_of_subset (f := fun l => (l ∩ Z).card) ud
+  refine ⟨by omega,?_⟩
+  intro c meet five
+  have single (a) (ha : a ∈ D) : 1 ≤ (a ∩ Z).card := by
+    by_contra! bad
+    have alt : c ∩ Z ⊆ (D.erase a).biUnion id := by
+      intro p hp
+      obtain ⟨_,pz⟩ := mem_inter.mp hp
+      obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (cover pz)
+      have n : l ≠ a := by
+        rintro rfl
+        have pos : 0 < (l ∩ Z).card := card_pos.mpr ⟨p,mem_inter.mpr ⟨pl,pz⟩⟩
+        omega
+      exact mem_biUnion.mpr ⟨l,mem_erase.mpr ⟨n,hl⟩,pl⟩
+    have w := bound_on_lines alt (by
+      intro l hl
+      exact (card_le_card (inter_subset_inter_right (show c ∩ Z ⊆ c from inter_subset_left))).trans
+        (meet _ (mem_erase.mp hl).2))
+    rw [card_erase_of_mem ha,size,five] at w
+    omega
+  have rem := sum_le_sum (s := D \ U) (fun l hl => single l (mem_sdiff.mp hl).1)
+  rw [sum_const,smul_eq_mul,mul_one,card_sdiff_of_subset ud,size] at rem
+  rw [← sum_sdiff ud,val] at sum
+  omega
+end FourGrid
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset FourGrid
+open scoped Classical
+variable {X Z : Finset Point} {S : Point → Finset (Finset Point)} {D : Finset (Finset Point)}
+
+theorem pair_debit (gc : IsGC 7 X) (cap : Capped X 7)
+    (flat : ∀ a b c, IsLine X a → IsLine X b → IsLine X c →
+      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
+    (low : ∀ W : Finset (Finset Point), (∀ t ∈ W, IsLine X t) → W.card ≤ 4 →
+      (W.biUnion id).card ≤ 25)
+    (cov : ∀ x ∈ X, IsCover X x (S x)) (zx : Z ⊆ X) (zd : Z ⊆ D.biUnion id)
+    (lines : ∀ l ∈ D, IsLine X l) (size : D.card = 5) (full : (D.biUnion id).card = 30)
+    (priv : ∀ t ∈ D, 5 ≤ (t \ (D.erase t).biUnion id).card)
+    (force : ∀ y ∈ X \ D.biUnion id, D ⊆ S y)
+    (small : ∀ l ∈ D, l.card = 7 → (l ∩ Z).card ≤ 1)
+    (_sixZ : ∀ l ∈ D, l.card = 6 → (l ∩ Z).card ≤ 3)
+    (active : ∀ l ∈ D, l.card = 6 → ∀ x ∈ Z, l ∈ S x → (l ∩ Z).card = 3)
+    (zs : Z.card = 12)
+    (per : (∑ l ∈ D, l.card) ≤ 31) :
+    let k := (D.filter fun l => l.card = 7).card
+    let f := fun l : Finset Point => (Z.filter fun x => l ∈ S x).card
+    let t := ∑ l ∈ D, f l
+    k ≤ 2 →
+    2*t + 3*k ≤ 8 + 2*(∑ l ∈ D.filter (fun l => l.card = 7), f l) := by
+  intro k f t k2
+  let e := (∑ l ∈ D, l.card) - 30
+  have ds : D.biUnion id ⊆ X := by
     intro p hp
-    have z : p ∈ (S x).biUnion id := by
-      rw [all]
-      exact mem_erase.mpr ⟨fun e => xt (e ▸ hp),tl.sub hp⟩
-    obtain ⟨r,hr,pr⟩ := mem_biUnion.mp z
-    have rl : r ≠ l := by rintro rfl; exact disjoint_left.mp dis hp pr
-    exact mem_biUnion.mpr ⟨r,mem_erase.mpr ⟨rl,hr⟩,mem_inter.mpr ⟨hp,pr⟩⟩
-  have lim : ∀ r ∈ (S x).erase l, (t ∩ r).card ≤ 1 := by
-    intro r hr
-    have h := mem_of_mem_erase hr
-    exact tl.overlap (ls r h) (fun e => miss (e ▸ h))
-  have u := ((card_le_card bound).trans card_biUnion_le).trans (sum_le_sum lim)
-  rw [sum_const,smul_eq_mul,card_erase_of_mem xl,size] at u
+    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp hp
+    exact (lines l hl).sub pl
+  have miss : (X \ D.biUnion id).card = 6 := by
+    rw [card_sdiff_of_subset ds,gc.1,full]
+  have thinAll (x) (hx : x ∈ D.biUnion id) := by
+    obtain ⟨s,sl,sc⟩ := cov x (ds hx)
+    exact OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1.restriction size full hx
+      s sc (fun l hl => (lines l hl).le cap)
+      (fun W wd => low W (fun l hl => lines l (wd hl)))
+      (fun a ha b hb c hc => flat a b c (lines a ha) (lines b hb) (lines c hc))
+      (fun l hl u hu => (lines l hl).overlap (sl u hu)) ds
+  have thin (x) (hx : x ∈ Z) := thinAll x (zd hx)
+  have small' (l) (hl : l ∈ D) (n : l.card = 7) : (Z ∩ l).card ≤ 1 := by
+    rw [inter_comm]
+    exact small l hl n
+  have sc (x) (hx : x ∈ Z) := And.intro (cov x (zx hx)).1 (cov x (zx hx)).2.2
+  have meet (x) (hx : x ∈ Z) (l) (hl : l ∈ D) (u) (hu : u ∈ S x) :=
+    (lines l hl).overlap ((cov x (zx hx)).2.1 u hu)
+  have sb (l) (hl : l ∈ D) := (lines l hl).sub
+  have ne : e ≤ 1 := by unfold e; omega
+  have total : (∑ l ∈ D, l.card) ≤ (D.biUnion id).card + e := by
+    rw [full]; unfold e; omega
+  let U := D.filter fun a => a.card = 6 ∧ ∃ x ∈ Z, a ∈ S x
+  let K := D.filter fun b => b.card = 7
+  have cost : (1 ≤ k → U.card ≤ 1 + e) ∧ (2 ≤ k → U.card ≤ e) ∧
+      (3 ≤ k → U.card = 0) :=
+    FourGrid.used_sixes sb (fun l hl => (lines l hl).le cap) small' sc meet thin e ne total
+  have min (l) (hl : l ∈ D) : 5 ≤ l.card := (priv l hl).trans (card_le_card sdiff_subset)
+  have fs (l) (hl : l ∈ D) : (l.card = 5 → f l = 0) ∧ (l.card = 6 → f l ≤ 1) ∧
+      (l.card = 7 → f l ≤ 5) :=
+    grid_cap gc cap flat low cov zx zd miss force (lines l hl) hl (min l hl)
+  have kd : K ⊆ D := filter_subset _ _
+  have ud : U ⊆ D := filter_subset _ _
+  have kc : K.card = k := rfl
+  have short (l) (hl : l ∈ D) :
+      f l ≤ (if l ∈ U then 1 else 0) + (if l ∈ K then f l else 0) := by
+    by_cases seven : l ∈ K
+    · simp [seven]
+    rw [if_neg seven,add_zero]
+    have c := (lines l hl).le cap
+    have n := min l hl
+    have six : l.card ≠ 7 := fun eq => seven (mem_filter.mpr ⟨hl,eq⟩)
+    by_cases five : l.card = 5
+    · rw [(fs l hl).1 five]
+      exact Nat.zero_le _
+    have s : l.card = 6 := by omega
+    split_ifs with h
+    · exact (fs l hl).2.1 s
+    exact Nat.le_zero.mpr (card_eq_zero.mpr (eq_empty_of_forall_notMem fun x hx =>
+      h (mem_filter.mpr ⟨hl,s,x,(mem_filter.mp hx).1,(mem_filter.mp hx).2⟩)))
+  have totalUses : t ≤ U.card + ∑ l ∈ K, f l := by
+    have s := sum_le_sum short
+    rw [sum_add_distrib,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr ud,
+      sum_const,smul_eq_mul,mul_one,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr kd] at s
+    exact s
+  have bound : (∑ l ∈ K, f l) ≤ k * 5 := by
+    have s := sum_le_sum (s := K) (g := fun _ => 5)
+      (fun l hl => (fs l (mem_filter.mp hl).1).2.2 (mem_filter.mp hl).2)
+    rwa [sum_const,smul_eq_mul,kc] at s
+  change 2*t + 3*k ≤ 8 + 2*(∑ l ∈ K, f l)
+  by_cases zero : k = 0
+  · have upper (a) (ad : a ∈ D) : a.card ≤ 6 := by
+      have hi := (lines a ad).le cap
+      by_contra! n
+      have pos : 0 < K.card := card_pos.mpr ⟨a,mem_filter.mpr ⟨ad,by omega⟩⟩
+      omega
+    have use (l) (hl : l ∈ U) : (l ∩ Z).card = 3 := by
+      obtain ⟨ld,six,x,xz,u⟩ := mem_filter.mp hl
+      exact active l ld six x xz u
+    have := (no_sevens size full zd zs upper ud use).1
+    omega
+  have := cost.1 (by omega)
+  have := cost.2.1
   omega
 end OMA.S_g_gasca_maeztu_7
 namespace OMA.S_g_gasca_maeztu_7
-open Finset
+open Finset FourGrid
 open scoped Classical
 
-theorem disjoint_external {A : Finset Point} (h : IsGC 7 A) (cap : Capped A 7)
-    {S : Point → Finset (Finset Point)} (cov : ∀ y ∈ A, IsCover A y (S y))
-    (four : ∀ D : Finset (Finset Point), (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25)
-    (three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
+theorem pair_pressure (X : Finset Point) (gc : IsGC 7 X)
+    (cap : ∀ l, IsLine X l → l.card ≤ 7)
+    (flat : ∀ a b c, IsLine X a → IsLine X b → IsLine X c →
       a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    {G : Finset (Finset (Finset Point))} (g : G.card = 4)
-    (families : ∀ Q ∈ G, (∀ t ∈ Q, IsLine A t) ∧ Q.card = 5 ∧ (Q.biUnion id).card = 30)
-    (apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (force : ∀ Q ∈ G, ∀ y ∈ A \ Q.biUnion id, Q ⊆ S y)
-    (short : ∀ Q ∈ G, ∀ v, IsLine A v → (v ∩ (A \ Q.biUnion id)).card ≤ 3)
-    (all : ∀ v, IsLine A v → v.card = 7 → v ∈ G.biUnion id)
-    {R : Finset (Finset Point)} (rg : R ∈ G)
-    (gc : IsGC 2 (A \ R.biUnion id)) (budget : ∑ t ∈ R, t.card ≤ 31)
-    {l : Finset Point} (hl : l ∈ R) (seven : l.card = 7)
-    {Z : Finset Point} (core : Z ⊆ R.biUnion id) (rare : (l ∩ Z).card ≤ 1)
-    {t : Finset Point} (out : t ∉ R) (tl : IsLine A t) (dis : Disjoint l t) :
-    let V := users A S t ∩ Z
-    V.card ≤ 4 ∧ (4 ≤ V.card →
-      (V ∩ l).card = 1 ∧ (V \ l).card = 3 ∧
-      (V \ l) ⊆ users A S l ∧
-      ((users A S l).card = 9 ∨ (users A S l).card = 11 ∧ 6 ≤ t.card)) := by
-  intro V
-  let K := (users A S l \ (A \ R.biUnion id)) ∩ users A S t
-  let M := A \ R.biUnion id
-  obtain ⟨lines,count,_⟩ := families _ rg
-  have miss : M.card = 6 := gc.1
-  have sub : V \ l ⊆ K := by
+    (low : ∀ W : Finset (Finset Point), (∀ t ∈ W, IsLine X t) → W.card ≤ 4 →
+      (W.biUnion id).card ≤ 25)
+    (G : Finset (Finset (Finset Point))) (g : G.card = 4)
+    (fam : ∀ R ∈ G, (∀ l ∈ R, IsLine X l) ∧ R.card = 5 ∧ (R.biUnion id).card = 30)
+    (priv : ∀ R ∈ G, ∀ t ∈ R, 5 ≤ (t \ (R.erase t).biUnion id).card)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q)
+    (apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint (X \ R.biUnion id) (X \ Q.biUnion id))
+    (S : Point → Finset (Finset Point)) (cov : ∀ x ∈ X, IsCover X x (S x))
+    (force : ∀ R ∈ G, ∀ y ∈ X \ R.biUnion id, R ⊆ S y)
+    (per : ∀ R ∈ G, (∑ l ∈ R, l.card) ≤ 31) :
+    let Z := X \ G.biUnion fun R => X \ R.biUnion id
+    let F := G.biUnion id
+    let L := F.filter fun l => l.card = 7
+    let _N := ∑ D ∈ G, ∑ l ∈ D, l.card
+    let U := ∑ x ∈ Z, (S x ∩ L).card
+    Z.card = 12 →
+    (∀ l, IsLine X l → (l ∩ Z).card + (G.filter fun R => l ∉ R).card * (l.card - 5) ≤ l.card) →
+    L.card ≤ 5 → (∀ D ∈ G, (L ∩ D).card ≤ 2) →
+    L.card = 2 →
+    (∑ x ∈ Z, (S x ∩ F).card) ≤ 13 + U := by
+  intro Z F L N U zs lim _lm upper two
+  let f := fun l : Finset Point => (Z.filter fun x => l ∈ S x).card
+  let k := fun D : Finset (Finset Point) => (D.filter fun l => l.card = 7).card
+  let t := fun D : Finset (Finset Point) => ∑ l ∈ D, f l
+  have zx : Z ⊆ X := sdiff_subset
+  have zd (D) (hd : D ∈ G) : Z ⊆ D.biUnion id := by
     intro x hx
-    obtain ⟨xv,xl⟩ := mem_sdiff.mp hx
-    obtain ⟨xt,xz⟩ := mem_inter.mp xv
-    have sh := ext_share_except (lines _ hl) seven cov dis (mem_sdiff.mpr ⟨xt,xl⟩)
-    exact mem_inter.mpr ⟨mem_sdiff.mpr ⟨sh,fun q => (mem_sdiff.mp q).2 (core xz)⟩,xt⟩
-  have su : K ⊆ users A S l \ M := inter_subset_left
-  have u : M ⊆ users A S l := fun x hx =>
-    mem_filter.mpr ⟨(mem_sdiff.mp hx).1,force _ rg x hx hl⟩
-  have high := card_le_card su
-  rw [card_sdiff_of_subset u,miss] at high
-  have info : K.card ≤ 3 ∧ (3 ≤ K.card →
-      (users A S l).card = 9 ∨ (users A S l).card = 11 ∧ 6 ≤ t.card) := by
-    by_cases big : 10 ≤ (users A S l).card
-    · have eleven := pencil_many h cap cov four three (lines _ hl) seven big
-      obtain ⟨q,r⟩ := poly_joint_bound h cap cov four three g families apart force short all
-        rg gc budget hl seven eleven out tl
-      change K.card ≤ 3 at q
-      refine ⟨q,fun n => Or.inr ⟨eleven,?_⟩⟩
-      have two : 2 ≤ K.card := by omega
-      have v := (r two).1
-      change K.card + 3 + (l ∩ t).card ≤ t.card at v
+    by_contra no
+    exact (mem_sdiff.mp hx).2 (mem_biUnion.mpr ⟨D,hd,mem_sdiff.mpr ⟨zx hx,no⟩⟩)
+  have small (D) (hd : D ∈ G) (l) (hl : l ∈ D) (s : l.card = 7) : (l ∩ Z).card ≤ 1 := by
+    have sub : G.erase D ⊆ G.filter fun Q => l ∉ Q := by
+      intro Q hq
+      obtain ⟨ne,m⟩ := mem_erase.mp hq
+      exact mem_filter.mpr ⟨m,fun h => disjoint_left.mp (sep Q m D hd ne) h hl⟩
+    have r := card_le_card sub
+    rw [card_erase_of_mem hd,g] at r
+    have b := lim l ((fam D hd).1 l hl)
+    rw [s] at b
+    change (l ∩ Z).card + (G.filter fun R => l ∉ R).card * 2 ≤ 7 at b
+    omega
+  have capped : Capped X 7 := fun u hu => cap _ ⟨u,hu,rfl⟩
+  have sixZ (D) (hd : D ∈ G) (l) (hl : l ∈ D) (s : l.card = 6) : (l ∩ Z).card ≤ 3 := by
+    have sub : G.erase D ⊆ G.filter fun Q => l ∉ Q := by
+      intro Q hq
+      obtain ⟨ne,m⟩ := mem_erase.mp hq
+      exact mem_filter.mpr ⟨m,fun h => disjoint_left.mp (sep Q m D hd ne) h hl⟩
+    have r := card_le_card sub
+    rw [card_erase_of_mem hd,g] at r
+    have b := lim l ((fam D hd).1 l hl)
+    rw [s] at b
+    change (l ∩ Z).card + (G.filter fun R => l ∉ R).card * 1 ≤ 6 at b
+    omega
+  have active (D) (hd : D ∈ G) (l) (hl : l ∈ D) (six : l.card = 6)
+      (x) (hx : x ∈ Z) (used : l ∈ S x) : (l ∩ Z).card = 3 := by
+    have dense (Q) (hq : Q ∈ G) : DenseFamily X Q :=
+      ⟨(fam Q hq).2.1,(fam Q hq).1,(fam Q hq).2.2⟩
+    let M := fun Q : Finset (Finset Point) => X \ Q.biUnion id
+    have each (Q) (hq : Q ∈ G.erase D) : (l ∩ M Q).card ≤ 1 := by
+      obtain ⟨ne,qg⟩ := mem_erase.mp hq
+      have pay := (poly_full_row gc (dense D hd) (dense Q qg)
+        (sep D hd Q qg ne.symm) (apart D hd Q qg ne.symm)
+        hl (zd D hd hx) (zd Q qg hx) (cov x (zx hx)) used).2
+      change (l ∩ M Q).card + 5 = l.card at pay
       omega
-    exact ⟨by omega,fun _ => Or.inl (by omega)⟩
-  have v := card_le_card sub
-  have c := card_sdiff_add_card_inter V l
-  have b : (V ∩ l).card ≤ 1 := by
-    rw [inter_comm]
-    exact (card_le_card (inter_subset_inter (Subset.refl _) inter_subset_right)).trans rare
-  refine ⟨by omega,fun highV => ⟨by omega,by omega,sub.trans (su.trans sdiff_subset),?_⟩⟩
-  exact info.2 (by omega)
+    have sub : l \ Z ⊆ (G.erase D).biUnion fun Q => l ∩ M Q := by
+      intro y hy
+      obtain ⟨yl,no⟩ := mem_sdiff.mp hy
+      have mx : y ∈ G.biUnion M := by
+        by_contra n
+        exact no (mem_sdiff.mpr ⟨((fam D hd).1 l hl).sub yl,n⟩)
+      obtain ⟨Q,qg,yq⟩ := mem_biUnion.mp mx
+      have ne : Q ≠ D := by
+        rintro rfl
+        exact (mem_sdiff.mp yq).2 (mem_biUnion.mpr ⟨l,hl,yl⟩)
+      exact mem_biUnion.mpr ⟨Q,mem_erase.mpr ⟨ne,qg⟩,mem_inter.mpr ⟨yl,yq⟩⟩
+    have h := (card_le_card sub).trans (card_biUnion_le.trans (sum_le_sum each))
+    rw [sum_const,smul_eq_mul,mul_one,card_erase_of_mem hd,g] at h
+    have := card_sdiff_add_card_inter l Z
+    have := sixZ D hd l hl six
+    omega
+  have dis : (G : Set (Finset (Finset Point))).PairwiseDisjoint id := sep
+  have kl : (∑ D ∈ G, k D) = L.card := by
+    unfold L F
+    rw [card_filter,sum_biUnion dis]
+    exact sum_congr rfl fun D _ => card_filter ..
+  have smallK (D) (hd : D ∈ G) : k D ≤ 2 := by
+    have sub : D.filter (fun l => l.card = 7) ⊆ L ∩ D := by
+      intro l h
+      obtain ⟨hl,s⟩ := mem_filter.mp h
+      exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_biUnion.mpr ⟨D,hd,hl⟩,s⟩,hl⟩
+    exact (card_le_card sub).trans (upper D hd)
+  let u := fun D : Finset (Finset Point) =>
+    ∑ l ∈ D.filter (fun l => l.card = 7), f l
+  have weight (D) (hd : D ∈ G) : 2*t D + 3*k D ≤ 8 + 2*u D := by
+    obtain ⟨lines,size,full⟩ := fam D hd
+    exact pair_debit gc capped flat low cov zx (zd D hd) lines size full
+      (priv D hd) (force D hd) (small D hd) (sixZ D hd) (active D hd) zs
+      (per D hd) (smallK D hd)
+  have eqU : (∑ D ∈ G, u D) = U := by
+    let seven := fun D : Finset (Finset Point) => D.filter (fun l => l.card = 7)
+    have dsp : (G : Set (Finset (Finset Point))).PairwiseDisjoint seven := by
+      intro D hd E he ne
+      exact (sep D hd E he ne).mono (filter_subset _ _) (filter_subset _ _)
+    have cover : G.biUnion seven = L := by
+      ext l
+      constructor
+      · intro h
+        obtain ⟨D,hd,hl⟩ := mem_biUnion.mp h
+        exact mem_filter.mpr ⟨mem_biUnion.mpr ⟨D,hd,(mem_filter.mp hl).1⟩,(mem_filter.mp hl).2⟩
+      intro h
+      obtain ⟨inside,len⟩ := mem_filter.mp h
+      obtain ⟨D,hd,hl⟩ := mem_biUnion.mp inside
+      exact mem_biUnion.mpr ⟨D,hd,mem_filter.mpr ⟨hl,len⟩⟩
+    change (∑ D ∈ G, ∑ l ∈ seven D, f l) = _
+    rw [← sum_biUnion dsp,cover]
+    unfold f U
+    simp_rw [card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
+  let J := ∑ x ∈ Z, (S x ∩ F).card
+  have total : (∑ D ∈ G, t D) = J := by
+    have eq : (∑ D ∈ G, t D) = ∑ x ∈ Z, (S x ∩ F).card := by
+      change (∑ D ∈ G, ∑ l ∈ id D, f l) = _
+      rw [← sum_biUnion dis]
+      change (∑ l ∈ F, f l) = _
+      unfold f
+      simp_rw [card_filter]
+      rw [sum_comm]
+      refine sum_congr rfl fun x _ => ?_
+      rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
+    exact eq
+  have := sum_le_sum weight
+  rw [sum_add_distrib,← mul_sum,total,← mul_sum,kl,two,sum_add_distrib,
+    sum_const,smul_eq_mul,g,← mul_sum,eqU] at this
+  change J ≤ 13 + U
+  omega
 end OMA.S_g_gasca_maeztu_7
 end
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
+
+section
+namespace OMA.S_g_gasca_maeztu_7.H3Cap
+open Finset H1Cap
+open scoped Classical
+abbrev Row := Finset Point
+abbrev Family := Finset Row
+structure Frame (A Z : Row) (G : Finset Family) (T : Family) (S : Point → Family) : Prop where
+  gc : IsGC 7 A
+  cap : Capped A 7
+  cov : ∀ x ∈ A, IsCover A x (S x)
+  four : ∀ D : Family, (∀ l ∈ D, IsLine A l) → D.card ≤ 4 → (D.biUnion id).card ≤ 25
+  three : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
+      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c
+  g : G.card = 4
+  fam : ∀ R ∈ G, DenseFamily A R
+  apart : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧
+      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id)
+  force : ∀ R ∈ G, ∀ x ∈ A \ R.biUnion id, R ⊆ S x
+  priv : ∀ R ∈ G, ∀ l ∈ R, 5 ≤ (l \ (R.erase l).biUnion id).card
+  budget : ∀ R ∈ G, (∑ t ∈ R, t.card) ≤ 31
+  core : ∀ R ∈ G, Z ⊆ R.biUnion id
+  lim : ∀ l, IsLine A l → (l ∩ Z).card +
+      (G.filter fun R => l ∉ R).card * (l.card - 5) ≤ l.card
+  seven : ∀ l ∈ T, IsLine A l ∧ l.card = 7 ∧ l ∈ G.biUnion id
+  complete : ∀ x ∈ A, (∀ R ∈ G, x ∈ R.biUnion id) → x ∈ Z
+  sides : ∀ R ∈ G, 3 ≤ ((A \ R.biUnion id).powerset.filter
+      fun s => IsLine (A \ R.biUnion id) s ∧ s.card = 3).card
+  short : ∀ R ∈ G, ∀ t, IsLine A t → (t ∩ (A \ R.biUnion id)).card ≤ 3
+noncomputable def cost (A Z : Row) (S : Point → Family) (l : Row) : ℕ :=
+  (users A S l ∩ Z).card
+variable {A Z : Row} {G : Finset Family} {T : Family} {S : Point → Family}
+    {l t u : Row} {R Q : Family}
+namespace Frame
+variable (d : Frame A Z G T S)
+include d
+
+theorem thin (lt' : l ∈ T) : (l ∩ Z).card ≤ 1 := by
+  obtain ⟨ll,ls,lg⟩ := d.seven l lt'
+  have := d.lim l ll
+  rw [count_other d.g d.apart lg,ls] at this
+  omega
+end Frame
+end OMA.S_g_gasca_maeztu_7.H3Cap
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
+open scoped Classical
+variable {A Z K a b t : Finset Point} {x : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+    {S : Point → Finset (Finset Point)}
+
+theorem few_plain (gc : IsGC 7 A) (cap : Capped A 7)
+    (sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
+    (xa : x ∈ A) (cov : IsCover A x B)
+    (no : ¬ ∃ a ∈ B ∩ C, a.card = 7) :
+    7 ≤ 2 * (B ∩ C).card + 2 * (B ∩ E).card + (B ∩ F).card := by
+  have each (l) (hl : l ∈ B) :
+      l.card ≤ 4 + 2 * (if l ∈ C then 1 else 0) + 2 * (if l ∈ E then 1 else 0)
+        + (if l ∈ F then 1 else 0) := by
+    have h := (cov.2.1 l hl).le cap
+    by_cases c : l ∈ C
+    · have v : l.card ≠ 7 := fun z => no ⟨l,mem_inter.mpr ⟨hl,c⟩,z⟩
+      rw [if_pos c]; omega
+    by_cases e : l ∈ E
+    · rw [if_pos e,sz l e]; omega
+    by_cases w : l ∈ F
+    · rw [if_pos w,nf l w]; omega
+    exact le_trans (short l (cov.2.1 l hl) c e w) (by omega)
+  have agg := sum_le_sum each
+  have z : (B.biUnion id).card ≤ ∑ l ∈ B, l.card := card_biUnion_le
+  rw [cov.2.2,card_erase_of_mem xa,gc.1] at z
+  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
+    mul_one,cov.1] at agg
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
 open scoped Classical
 variable {A Z a b t : Finset Point} {x : Point}
     {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-noncomputable def holes (E : Finset (Finset Point)) (a : Finset Point) :=
-  (E.filter fun t => Disjoint a t).card
-theorem holes_sum_cap {k : ℕ} (pairs : ((C ×ˢ E).filter fun p => Disjoint p.1 p.2).card ≤ k)
-    (used : ∀ l ∈ C, 0 < holes E l → (Z.filter fun x => l ∈ S x).card ≤ 1) :
-    (∑ x ∈ Z, ∑ l ∈ S x ∩ C, holes E l) ≤ k := by
-  have eq (x) : (∑ l ∈ S x ∩ C, holes E l) =
-      ∑ l ∈ C, if l ∈ S x then holes E l else 0 := by
-    rw [← sum_filter,filter_mem_eq_inter,inter_comm]
-  simp_rw [eq]
-  rw [sum_comm]
-  have per (l) (hl : l ∈ C) :
-      (∑ x ∈ Z, if l ∈ S x then holes E l else 0) ≤ holes E l := by
-    rw [← sum_filter,sum_const,smul_eq_mul]
-    by_cases pos : 0 < holes E l
-    · exact (Nat.mul_le_mul_right _ (used l hl pos)).trans (by rw [one_mul])
-    rw [Nat.eq_zero_of_not_pos pos,mul_zero]
-  apply (sum_le_sum per).trans
-  rw [card_filter,sum_product] at pairs
-  unfold holes
-  simp_rw [card_filter]
-  exact pairs
+def few_free (C : Finset (Finset Point)) (t : Finset Point) : Prop :=
+  ¬ ∃ a ∈ C, a.card = 7 ∧ Disjoint a t
+end OMA.S_g_gasca_maeztu_7
+end
 
-lemma six_pair (gc : IsGC 7 A)
-    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
-      (D.biUnion id).card ≤ 25)
-    (fam : ∀ R ∈ G, DenseFamily A R)
-    (sep : ∀ R ∈ G,∀ Q ∈ G,R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : ∀ R ∈ G,x ∈ R.biUnion id)
-    (cov : IsCover A x B)
-    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c → a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    (six : ∀ l ∈ B,l.card ≤ 6) (cap : Capped A 7)
-    (ha : a ∈ B ∩ G.biUnion id) (hb : b ∈ B ∩ G.biUnion id) (n : a ≠ b) :
-    ¬ Disjoint a b := by
-  obtain ⟨R,hr,ar⟩ := mem_biUnion.mp (mem_inter.mp ha).2
-  obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp (mem_inter.mp hb).2
-  by_cases eq : R=Q
-  · subst Q
-    have f := fam R hr
-
-    obtain ⟨up,two⟩ := OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1.restriction
-      f.1 f.2.2 (core _ hr) cov.1 cov.2.2 (fun l hl => (f.2.1 l hl).le cap)
-      (fun D hd => low D (fun l hl => f.2.1 l (hd hl)))
-      (fun l hl t ht a ha => flat _ _ _ (f.2.1 l hl) (f.2.1 t ht) (f.2.1 a ha))
-      (fun l hl t ht => (f.2.1 l hl).overlap (cov.2.1 t ht)) f.sub
-    have h : 1 < (B ∩ R).card := one_lt_card.mpr
-      ⟨a,mem_inter.mpr ⟨(mem_inter.mp ha).1,ar⟩,b,mem_inter.mpr ⟨(mem_inter.mp hb).1,bq⟩,n⟩
-    have r := two (by omega)
-    have k : ((B ∩ R).biUnion id).card ≤ ∑ l ∈ B ∩ R,l.card := card_biUnion_le
-    have v := k.trans (sum_le_sum (g:=fun _ => 6) (fun l hl => six l (mem_inter.mp hl).1))
-    rw [sum_const,smul_eq_mul] at v
-    omega
-  obtain ⟨dis,off⟩ := sep R hr Q hq eq
-  have u := poly_full_row gc (fam _ hr) (fam _ hq) dis off ar (core _ hr) (core _ hq)
-      cov (mem_inter.mp ha).1
-  have v := poly_row_meets (fam _ hr) (fam _ hq) dis ar u.1 bq
-  intro d
-  rw [disjoint_iff_inter_eq_empty.mp d,card_empty] at v
-  contradiction
-
-lemma three_core (gc : IsGC 7 A) (g : G.card=4)
-    (fam : ∀ R ∈ G,DenseFamily A R)
-    (sep : ∀ R ∈ G,∀ Q ∈ G,R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : ∀ R ∈ G,x ∈ R.biUnion id)
-    (cov : IsCover A x B)
-    (ac : a ∈ G.biUnion id) (ab : a ∈ B) (sz : a.card=6)
-    (defz : Z=A \ G.biUnion fun R => A \ R.biUnion id) : 3 ≤ (a ∩ Z).card := by
-  obtain ⟨R,hr,ar⟩ := mem_biUnion.mp ac
-  have col (Q) (hq : Q ∈ G.erase R) : (a ∩ (A \ Q.biUnion id)).card=1 := by
-    obtain ⟨n,h⟩ := mem_erase.mp hq
-    obtain ⟨d,p⟩ := sep R hr Q h (Ne.symm n)
-    have u := (poly_full_row gc (fam _ hr) (fam _ h) d p ar (core _ hr) (core _ h) cov ab).2
-    omega
-  have sub : a \ Z ⊆ (G.erase R).biUnion (fun Q => a ∩ (A \ Q.biUnion id)) := by
-    intro y hy
-    obtain ⟨ya,n⟩ := mem_sdiff.mp hy
-    have yA := ((fam _ hr).2.1 a ar).sub ya
-    rw [defz] at n
-    have inc : y ∈ G.biUnion (fun Q => A \ Q.biUnion id) := by
-      by_contra h
-      exact n (mem_sdiff.mpr ⟨yA,h⟩)
-    obtain ⟨Q,hq,u⟩ := mem_biUnion.mp inc
-    have nn : Q ≠ R := by
-      rintro rfl
-      exact (mem_sdiff.mp u).2 (mem_biUnion.mpr ⟨a,ar,ya⟩)
-    exact mem_biUnion.mpr ⟨Q,mem_erase.mpr ⟨nn,hq⟩,mem_inter.mpr ⟨ya,u⟩⟩
-  have z := (card_le_card sub).trans card_biUnion_le
-  rw [sum_congr rfl col,sum_const,smul_eq_mul,card_erase_of_mem hr,g] at z
-  have := card_sdiff_add_card_inter a Z
-  omega
-
-lemma row_sixes (f : DenseFamily A R) (bound : ∀ l ∈ R,l.card ≤ 6) :
-    (∀ l ∈ R,l.card=6) ∧ (∀ Z ⊆ R.biUnion id,∑ l ∈ R,(l ∩ Z).card ≤ Z.card) := by
-  have u : (R.biUnion id).card ≤ ∑ l ∈ R,l.card := card_biUnion_le
-  rw [f.2.2] at u
-  have v := sum_le_sum bound
-  rw [sum_const,smul_eq_mul,f.1] at v
-  constructor
-  · intro l hl
-    by_contra n
-    have w := sum_lt_sum bound ⟨l,hl,lt_of_le_of_ne (bound l hl) n⟩
-    rw [sum_const,smul_eq_mul,f.1] at w
-    omega
-  intro K hk
-  have sub : R.biUnion id \ K ⊆ R.biUnion (fun l => l \ K) := by
-    intro y hy
-    obtain ⟨a,ha,ya⟩ := mem_biUnion.mp (mem_sdiff.mp hy).1
-    exact mem_biUnion.mpr ⟨a,ha,mem_sdiff.mpr ⟨ya,(mem_sdiff.mp hy).2⟩⟩
-  have z := (card_le_card sub).trans card_biUnion_le
-  rw [card_sdiff_of_subset hk,f.2.2] at z
-  have k : ∑ l ∈ R,(l \ K).card + ∑ l ∈ R,(l ∩ K).card = ∑ l ∈ R,l.card := by
-    rw [← sum_add_distrib]
-    exact sum_congr rfl fun l _ => card_sdiff_add_card_inter l K
-  omega
-
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-lemma shared_four (gc : IsGC 7 A) (xa : x ∈ A) (ya : y ∈ A)
-    (cx : IsCover A x B) (cy : IsCover A y C)
-    (db : D ⊆ B) (dc : D ⊆ C) (d : D.card=4) (u : (D.biUnion id).card ≤ 24)
-    (small : ∀ l ∈ B,l ∉ D → l.card ≤ 4) : x=y := by
-  by_cases eq : B=C
-  · have same := cx.2.2.symm.trans ((congrArg (fun K : Finset (Finset Point) => K.biUnion id) eq).trans cy.2.2)
-    by_contra n
-    have : x ∈ A.erase y := mem_erase.mpr ⟨n,xa⟩
-    rw [← same] at this
-    exact notMem_erase _ _ this
-  let I := B ∩ C
-  have di : D ⊆ I := subset_inter db dc
-  have ib : I ⊆ B := inter_subset_left
-  have ic : I ⊆ C := inter_subset_right
-  have lo := card_le_card di
-  have hi : I.card < 7 := by
-    by_contra! n
-    exact eq ((eq_of_subset_of_card_le ib (cx.1.le.trans n)).symm.trans
-      (eq_of_subset_of_card_le ic (cy.1.le.trans n)))
-  rw [d] at lo
-  have iunion : I.biUnion id ⊆ D.biUnion id ∪ (I \ D).biUnion id := by
-    intro p hp
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp hp
-    by_cases ld : l ∈ D
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨l,ld,pl⟩)
-    exact mem_union_right _ (mem_biUnion.mpr ⟨l,mem_sdiff.mpr ⟨hl,ld⟩,pl⟩)
-  have isize : ((I \ D).biUnion id).card ≤ (I.card-4)*4 := by
-    have v : ((I \ D).biUnion id).card ≤ ∑ l ∈ I \ D,l.card := card_biUnion_le
-    have w := v.trans (sum_le_sum (g:=fun _ => 4) (fun l hl =>
-      small l (ib (mem_sdiff.mp hl).1) (mem_sdiff.mp hl).2))
-    rwa [sum_const,smul_eq_mul,card_sdiff_of_subset di,d] at w
-  let J := (B \ I) ×ˢ (C \ I)
-  have sub : A \ {x,y} ⊆ I.biUnion id ∪ J.biUnion (fun p => p.1 ∩ p.2) := by
-    intro p hp
-    obtain ⟨pa,n⟩ := mem_sdiff.mp hp
-    simp only [mem_insert,mem_singleton,not_or] at n
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (show p ∈ B.biUnion id from cx.2.2.symm ▸ mem_erase.mpr ⟨n.1,pa⟩)
-    obtain ⟨t,ht,pt⟩ := mem_biUnion.mp (show p ∈ C.biUnion id from cy.2.2.symm ▸ mem_erase.mpr ⟨n.2,pa⟩)
-    by_cases li : l ∈ I
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨l,li,pl⟩)
-    by_cases ti : t ∈ I
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨t,ti,pt⟩)
-    exact mem_union_right _ (mem_biUnion.mpr ⟨(l,t),mem_product.mpr
-      ⟨mem_sdiff.mpr ⟨hl,li⟩,mem_sdiff.mpr ⟨ht,ti⟩⟩,mem_inter.mpr ⟨pl,pt⟩⟩)
-  have per (p) (hp : p ∈ J) : (p.1 ∩ p.2).card ≤ 1 := by
-    obtain ⟨bl,cl⟩ := mem_product.mp hp
-    obtain ⟨h,n⟩ := mem_sdiff.mp bl
-    have k := (mem_sdiff.mp cl).1
-    exact (cx.2.1 _ h).overlap (cy.2.1 _ k) fun e => n (mem_inter.mpr ⟨h,e.symm ▸ k⟩)
-  have z := sum_le_sum per
-  rw [sum_const,smul_eq_mul,show J.card=(7-I.card)*(7-I.card) from by
-    unfold J;rw [card_product,card_sdiff_of_subset ib,card_sdiff_of_subset ic,cx.1,cy.1]] at z
-  have b := (card_le_card sub).trans ((card_union_le _ _).trans (Nat.add_le_add
-    ((card_le_card iunion).trans (card_union_le _ _)) (card_biUnion_le.trans z)))
-  have r := card_sdiff_add_card_inter A {x,y}
-  have f := (card_le_card (show A ∩ {x,y} ⊆ {x,y} from inter_subset_right)).trans (card_insert_le x {y})
-  rw [card_singleton] at f
-  rw [gc.1] at r
-  interval_cases I.card <;> omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-lemma cross_pair (cov : IsCover A x B) (el : ∀ l ∈ E,IsLine A l ∧ l.card=6)
-    (n : E.card=4) (three : (B ∩ E).card=3) :
-    ∃ a ∈ E,∃ b ∈ E,a ≠ b ∧ ¬ Disjoint a b := by
-  obtain ⟨a,ae,ab⟩ := exists_mem_notMem_of_card_lt_card (show (B ∩ E).card < E.card from by omega)
-  have na : a ∉ B := fun h => ab (mem_inter.mpr ⟨h,ae⟩)
-  obtain ⟨al,sz⟩ := el a ae
-  by_contra! all
-  have sub : a.erase x ⊆ (B \ (B ∩ E)).biUnion (fun t => a ∩ t) := by
-    intro y hy
-    obtain ⟨n,ya⟩ := mem_erase.mp hy
-    obtain ⟨t,tb,yt⟩ := mem_biUnion.mp
-      (show y ∈ B.biUnion id from cov.2.2.symm ▸ mem_erase.mpr ⟨n,al.sub ya⟩)
-    have ne : t ∉ B ∩ E := fun h => disjoint_left.mp
-      (all a ae t (mem_inter.mp h).2 (fun eq => na (eq.symm ▸ tb))) ya yt
-    exact mem_biUnion.mpr ⟨t,mem_sdiff.mpr ⟨tb,ne⟩,mem_inter.mpr ⟨ya,yt⟩⟩
-  have cost (t) (ht : t ∈ B \ (B ∩ E)) : (a ∩ t).card ≤ 1 :=
-    al.overlap (cov.2.1 t (mem_sdiff.mp ht).1) (fun eq => na (eq.symm ▸ (mem_sdiff.mp ht).1))
-  have k := (card_le_card sub).trans (card_biUnion_le.trans (sum_le_sum cost))
-  rw [sum_const,smul_eq_mul,card_sdiff_of_subset inter_subset_left,cov.1,three] at k
-  by_cases kx : x ∈ a
-  · rw [card_erase_of_mem kx] at k;omega
-  rw [erase_eq_of_notMem kx] at k;omega
-
-lemma triple_misses (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (cap : ∀ l ∈ B,l.card ≤ 6)
-    (db : D ⊆ B) (n : D.card=4) (small : ∀ l ∈ B,l ∉ D → l.card ≤ 4)
-    (fa : t ∈ D) (size : t.card=5) (da : a ∈ D) (db' : b ∈ D)
-    (ab : a ≠ b) (meet : ¬ Disjoint a b) : False := by
-  have upper : (∑ l ∈ B,l.card) ≤ 35 := by
-    have rest := sum_le_sum (s:=B \ D) (g:=fun _ => 4)
-      (fun l hl => small l (mem_sdiff.mp hl).1 (mem_sdiff.mp hl).2)
-    rw [sum_const,smul_eq_mul,card_sdiff_of_subset db,cov.1,n] at rest
-    have r := sum_le_sum (s:=D.erase t) (g:=fun _ => 6)
-      (fun l hl => cap _ (db (mem_erase.mp hl).2))
-    rw [sum_const,smul_eq_mul,card_erase_of_mem fa,n] at r
-    rw [← sum_sdiff db,← add_sum_erase _ _ fa,size]
-    omega
-  have eq : (B.biUnion id).card = ∑ l ∈ B,l.card := by
-    refine le_antisymm card_biUnion_le ?_
-    rw [cov.2.2,card_erase_of_mem xa,gc.1]
-    exact upper
-  have h := db da
-  have i : B.biUnion id = a ∪ (B.erase a).biUnion id := by
-    conv => lhs;rw [← insert_erase h]
-    rw [biUnion_insert,id_eq]
-  rw [i,← add_sum_erase _ _ h] at eq
-  have m : (a ∩ (B.erase a).biUnion id).Nonempty := by
-    have p : (a ∩ b).Nonempty := nonempty_iff_ne_empty.mpr (mt disjoint_iff_inter_eq_empty.mpr meet)
-    obtain ⟨z,hz⟩ := p
-    exact ⟨z,mem_inter.mpr ⟨(mem_inter.mp hz).1,mem_biUnion.mpr
-      ⟨b,mem_erase.mpr ⟨Ne.symm ab,db db'⟩,(mem_inter.mp hz).2⟩⟩⟩
-  have o := card_pos.mpr m
-  have p := card_union_add_card_inter a ((B.erase a).biUnion id)
-  have v : ((B.erase a).biUnion id).card ≤ ∑ l ∈ B.erase a,l.card := card_biUnion_le
-  omega
-
-lemma codes (gc : IsGC 7 A) (za : Z ⊆ A) (cov : ∀ x ∈ Z,IsCover A x (S x))
-    (cap : ∀ x ∈ Z,∀ l ∈ S x,l.card ≤ 6)
-    (small : ∀ x ∈ Z,∀ l ∈ S x,l ∉ E → l ∉ F → l.card ≤ 4)
-    (el : ∀ l ∈ E,IsLine A l ∧ l.card=6)
-    (fs : ∀ l ∈ F,l.card=5)
-    (ne : E.card=4)
-    (four : ∀ x ∈ Z,(S x ∩ E).card + (S x ∩ F).card=4)
-    (three : ∀ x ∈ Z,3 ≤ (S x ∩ E).card) : Z.card ≤ 2*F.card+1 := by
-  let D := fun x => (S x ∩ E) ∪ (S x ∩ F)
-  have size (x) (hx : x ∈ Z) : (D x).card=4 := by
-    unfold D
-    rw [card_union_of_disjoint _]
-    · exact four x hx
-    apply disjoint_left.mpr
-    intro l hl hf
-    have := (el l (mem_inter.mp hl).2).2
-    have := fs l (mem_inter.mp hf).2
-    omega
-  have sub (x) : D x ⊆ S x := union_subset inter_subset_left inter_subset_left
-  have tiny (x) (hx : x ∈ Z) (l) (hl : l ∈ S x) (n : l ∉ D x) : l.card ≤ 4 :=
-    small _ hx l hl (fun h => n (mem_union_left _ (mem_inter.mpr ⟨hl,h⟩)))
-      (fun h => n (mem_union_right _ (mem_inter.mpr ⟨hl,h⟩)))
-  have uniq : Set.InjOn D ↑Z := by
-    intro x hx y hy eq
-    have u : ((D x).biUnion id).card ≤ 24 := by
-      have b : ((D x).biUnion id).card ≤ ∑ l ∈ D x,l.card := card_biUnion_le
-      have v := b.trans (sum_le_sum (g:=fun _ => 6) (fun l hl => cap _ hx l (sub x hl)))
-      rw [sum_const,smul_eq_mul,size x hx] at v
-      exact v
-    exact shared_four gc (za hx) (za hy) (cov _ hx) (cov _ hy) (sub x) (eq.symm ▸ sub y)
-      (size _ hx) u (tiny x hx)
-  rw [← card_image_of_injOn uniq]
-  have all (x) (hx : x ∈ Z) (n : (S x ∩ E).card ≠ 3) : D x=E := by
-    have k := three x hx
-    have z := four x hx
-    have e : S x ∩ E = E := eq_of_subset_of_card_le inter_subset_right (by omega)
-    have f : S x ∩ F = ∅ := card_eq_zero.mp (by omega)
-    unfold D
-    rw [e,f,union_empty]
-  by_cases exists3 : ∃ x ∈ Z,(S x ∩ E).card=3
-  · obtain ⟨x,hx,u⟩ := exists3
-    obtain ⟨a,ae,b,be,ab,meet⟩ := cross_pair (cov _ hx) el ne u
-    let W := ({a,b} : Finset (Finset Point)) ×ˢ F
-    let J := W.image (fun p => insert p.2 (E.erase p.1))
-    have inc : Z.image D ⊆ insert E J := by
-      intro K hk
-      obtain ⟨y,hy,rfl⟩ := mem_image.mp hk
-      by_cases r : (S y ∩ E).card=3
-      · have o := four y hy
-        obtain ⟨l,f⟩ := card_eq_one.mp (show (S y ∩ F).card=1 by omega)
-        have h : l ∈ S y ∩ F := by rw [f];simp
-        have miss : ∃ v ∈ ({a,b} : Finset (Finset Point)),v ∈ E ∧ v ∉ S y ∩ E := by
-          by_cases ha : a ∈ S y ∩ E
-          · refine ⟨b,by simp,be,?_⟩
-            intro hb
-            exact triple_misses gc (za hy) (cov y hy) (cap y hy) (sub y) (size _ hy)
-              (tiny y hy) (mem_union_right _ h) (fs l (mem_inter.mp h).2)
-              (mem_union_left _ ha) (mem_union_left _ hb) ab meet
-          exact ⟨a,by simp,ae,ha⟩
-        obtain ⟨v,hv,ve,vm⟩ := miss
-        have eq : S y ∩ E = E.erase v := by
-          apply eq_of_subset_of_card_le
-          · exact fun u hu => mem_erase.mpr ⟨fun e => vm (e ▸ hu),(mem_inter.mp hu).2⟩
-          rw [card_erase_of_mem ve,ne,r]
-        refine mem_insert_of_mem (mem_image.mpr ⟨(v,l),mem_product.mpr ⟨hv,(mem_inter.mp h).2⟩,?_⟩)
-        simp [D,f,eq]
-      rw [all _ hy r]
-      simp
-    have v := (card_le_card inc).trans (card_insert_le E J)
-    have k : J.card ≤ W.card := card_image_le
-    have w : W.card = 2*F.card := by unfold W;rw [card_product,card_pair ab]
-    omega
-  have inc : Z.image D ⊆ {E} := by
-    intro K hk
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp hk
-    exact mem_singleton.mpr (all _ hy fun h => exists3 ⟨y,hy,h⟩)
-  exact (card_le_card inc).trans (by rw [card_singleton];omega)
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
 open scoped Classical
 variable {A Z a b t : Finset Point} {x : Point}
     {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-lemma core_valency (g : G.card = 4)
-    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : Z = A \ G.biUnion fun R => A \ R.biUnion id) :
-    ∀ p ∈ A, 3 + (if p ∈ Z then 1 else 0) ≤ ((G.biUnion id).filter fun l => p ∈ l).card := by
+
+theorem sparse_inter_bound (t : Finset Point) (B : Finset (Finset Point)) :
+    (t ∩ B.biUnion id).card ≤ ∑ l ∈ B, (l ∩ t).card := by
+  refine le_trans (card_le_card ?_) (card_biUnion_le (s := B) (t := fun l => l ∩ t))
   intro p hp
-  let H := G.filter fun R => p ∈ R.biUnion id
-  have lower : 3 + (if p ∈ Z then 1 else 0) ≤ H.card := by
-    by_cases z : p ∈ Z
-    · rw [if_pos z]
-      have eq : H = G := by
-        apply filter_true_of_mem
-        intro R hr
-        by_contra miss
-        rw [core] at z
-        exact (mem_sdiff.mp z).2 (mem_biUnion.mpr ⟨R,hr,mem_sdiff.mpr ⟨hp,miss⟩⟩)
-      rw [eq,g]
-    rw [if_neg z]
-    have bound : (G.filter fun R => p ∉ R.biUnion id).card ≤ 1 := by
-      apply card_le_one.mpr
-      intro R hr Q hq
-      obtain ⟨hr,mr⟩ := mem_filter.mp hr
-      obtain ⟨hq,mq⟩ := mem_filter.mp hq
-      by_contra n
-      exact disjoint_left.mp (sep R hr Q hq n).2 (mem_sdiff.mpr ⟨hp,mr⟩) (mem_sdiff.mpr ⟨hp,mq⟩)
-    have e : H.card + (G.filter fun R => p ∉ R.biUnion id).card = G.card :=
-      card_filter_add_card_filter_not ..
-    omega
-  have pick (R : Finset (Finset Point)) (h : R ∈ H) : ∃ a ∈ R, p ∈ a :=
-    mem_biUnion.mp (mem_filter.mp h).2
-  choose! f hf pf using pick
-  have inj : Set.InjOn f H := by
-    intro R hr Q hq e
-    by_contra n
-    exact disjoint_left.mp (sep R (mem_filter.mp hr).1 Q (mem_filter.mp hq).1 n).1
-      (hf _ hr) (e.symm ▸ hf _ hq)
-  have sub : H.image f ⊆ (G.biUnion id).filter fun a => p ∈ a := by
-    intro a ha
-    obtain ⟨R,hr,rfl⟩ := mem_image.mp ha
-    exact mem_filter.mpr ⟨mem_biUnion.mpr ⟨R,(mem_filter.mp hr).1,hf R hr⟩,pf R hr⟩
-  have v := card_le_card sub
-  rw [card_image_of_injOn inj] at v
-  exact lower.trans v
+  obtain ⟨pt,pb⟩ := mem_inter.mp hp
+  obtain ⟨l,hl,pl⟩ := mem_biUnion.mp pb
+  exact mem_biUnion.mpr ⟨l,hl,mem_inter.mpr ⟨pl,pt⟩⟩
+end OMA.S_g_gasca_maeztu_7
+end
 
-lemma ext_holes (ms : C.card=20) (carrier : ∀ l ∈ C,IsLine A l)
-    (ex : ∀ t ∈ E,IsLine A t ∧ t.card=6 ∧ t ∉ C)
-    (base : ∀ p ∈ A,3 ≤ (C.filter fun l => p ∈ l).card) :
-    ((C ×ˢ E).filter fun p => Disjoint p.1 p.2).card ≤ 2*E.card := by
-  have low (t) (ht : t ∈ E) : 18 ≤ ∑ l ∈ C,(l ∩ t).card := by
-    have v := sum_le_sum (s:=t) (fun x hx => base x ((ex _ ht).1.sub hx))
-    rw [sum_const,smul_eq_mul,(ex t ht).2.1,FourFam.occ] at v
-    exact v
-  have h := sum_le_sum low
-  rw [sum_const,smul_eq_mul,sum_comm] at h
-  have upper : ∑ p ∈ C ×ˢ E, (p.1 ∩ p.2).card + ((C ×ˢ E).filter
-      (fun p => Disjoint p.1 p.2)).card ≤ (C ×ˢ E).card := by
-    rw [card_filter,← sum_add_distrib,card_eq_sum_ones]
-    refine sum_le_sum fun p hp => ?_
-    obtain ⟨hl,ht⟩ := mem_product.mp hp
-    split
-    · rename_i d
-      rw [disjoint_iff_inter_eq_empty.mp d,card_empty]
-    have n : p.1 ≠ p.2 := fun e => (ex p.2 ht).2.2 (e ▸ hl)
-    exact (carrier _ hl).overlap (ex p.2 ht).1 n
-  rw [sum_product,card_product,ms] at upper
-  change (∑ l ∈ C, ∑ t ∈ E, (l ∩ t).card) + ((C ×ˢ E).filter (fun p => Disjoint p.1 p.2)).card ≤ 20*E.card at upper
-  omega
-
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-lemma trio (gc : IsGC 7 A) (za : Z ⊆ A) (cov : ∀ x ∈ Z,IsCover A x (S x))
-    (cap : ∀ x ∈ Z,∀ l ∈ S x,l.card ≤ 6)
-    (small : ∀ x ∈ Z,∀ l ∈ S x,l ∉ E → l ∉ F → l.card ≤ 4)
-    (el : ∀ l ∈ E,IsLine A l ∧ l.card=6)
-    (fs : ∀ l ∈ F,l.card=5)
-    (ne : E.card=3)
-    (four : ∀ x ∈ Z,(S x ∩ E).card + (S x ∩ F).card=4)
-    (three : ∀ x ∈ Z,3 ≤ (S x ∩ E).card) : Z.card ≤ 3 := by
-  have full (x) (hx : x ∈ Z) : E ⊆ S x := by
-    have v : S x ∩ E = E := eq_of_subset_of_card_le inter_subset_right (ne.le.trans (three _ hx))
-    exact inter_eq_right.mp v
-  have pick (x) (hx : x ∈ Z) : ∃ t,S x ∩ F={t} := by
-    apply card_eq_one.mp
-    have := three x hx
-    have := four x hx
-    have k := card_le_card (show S x ∩ E ⊆ E from inter_subset_right)
-    omega
-  choose! t ht using pick
-  have tx (x) (hx : x ∈ Z) : t x ∈ S x ∩ F := by rw [ht _ hx];simp
-  have fsx (x) (hx : x ∈ Z) := fs (t x) (mem_inter.mp (tx _ hx)).2
-  have out (x) (hx : x ∈ Z) : t x ∉ E := by
-    intro h
-    have := fsx _ hx
-    have := (el _ h).2
-    omega
-  let K := fun x => insert (t x) E
-  have k (x) (hx : x ∈ Z) : (K x).card=4 := by unfold K;rw [card_insert_of_notMem (out _ hx),ne]
-  have sub (x) (hx : x ∈ Z) : K x ⊆ S x :=
-    insert_subset (mem_inter.mp (tx _ hx)).1 (full _ hx)
-  have tiny (x) (hx : x ∈ Z) (l) (hl : l ∈ S x) (n : l ∉ K x) : l.card ≤ 4 := by
-    refine small _ hx l hl (fun h => n (mem_insert_of_mem h)) ?_
-    intro lf
-    have r : l ∈ S x ∩ F := mem_inter.mpr ⟨hl,lf⟩
-    rw [ht _ hx] at r
-    exact n (mem_insert.mpr (Or.inl (mem_singleton.mp r)))
-  have inj : Set.InjOn t ↑Z := by
-    intro x hx y hy eq
-    have u : ((K x).biUnion id).card ≤ 24 := by
-      have b : ((K x).biUnion id).card ≤ ∑ l ∈ K x,l.card := card_biUnion_le
-      have v := b.trans (sum_le_sum (g:=fun _ => 6) (fun l hl => cap _ hx l (sub x hx hl)))
-      rw [sum_const,smul_eq_mul,k x hx] at v
-      exact v
-    exact shared_four gc (za hx) (za hy) (cov _ hx) (cov _ hy) (sub x hx)
-      (by unfold K;rw [eq];exact sub y hy) (k _ hx) u (tiny x hx)
-  have line (x) (hx : x ∈ Z) : IsLine A (t x) := (cov x hx).2.1 _ (mem_inter.mp (tx x hx)).1
-  have through (x) (hx : x ∈ Z) (y) (hy : y ∈ Z) (diff : y ≠ x) : y ∈ t x := by
-    have unused : t x ∉ S y := by
-      intro h
-      have r : t x ∈ S y ∩ F := mem_inter.mpr ⟨h,(mem_inter.mp (tx _ hx)).2⟩
-      rw [ht _ hy] at r
-      exact diff (inj hy hx (mem_singleton.mp r).symm)
-    have ds (l) (hl : l ∈ E) : Disjoint (t x) l := by
-      by_contra n
-      exact triple_misses gc (za hx) (cov _ hx) (cap _ hx) (sub _ hx) (k _ hx) (tiny _ hx)
-        (mem_insert_self _ _) (fsx _ hx) (mem_insert_self _ _) (mem_insert_of_mem hl)
-        (fun e => out _ hx (e.symm ▸ hl)) n
-    by_contra n
-    have inc : t x ⊆ (S y \ E).biUnion (fun l => t x ∩ l) := by
-      intro p hp
-      obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (show p ∈ (S y).biUnion id from
-        (cov y hy).2.2.symm ▸ mem_erase.mpr ⟨fun eq => n (eq ▸ hp),(line x hx).sub hp⟩)
-      have le : l ∉ E := fun h => disjoint_left.mp (ds l h) hp pl
-      exact mem_biUnion.mpr ⟨l,mem_sdiff.mpr ⟨hl,le⟩,mem_inter.mpr ⟨hp,pl⟩⟩
-    have unit (l) (hl : l ∈ S y \ E) : (t x ∩ l).card ≤ 1 :=
-      (line _ hx).overlap ((cov y hy).2.1 _ (mem_sdiff.mp hl).1)
-        fun e => unused (e.symm ▸ (mem_sdiff.mp hl).1)
-    have z := (card_le_card inc).trans (card_biUnion_le.trans (sum_le_sum unit))
-    rw [sum_const,smul_eq_mul,card_sdiff_of_subset (full _ hy),ne,(cov y hy).1,fsx _ hx] at z
-    omega
-  by_contra! n
-  obtain ⟨x,hx,y,hy,d⟩ := one_lt_card.mp (show 1 < Z.card by omega)
-  have inc : Z \ {x,y} ⊆ t x ∩ t y := by
-    intro z hz
-    obtain ⟨h,k⟩ := mem_sdiff.mp hz
-    simp only [mem_insert,mem_singleton,not_or] at k
-    exact mem_inter.mpr ⟨through _ hx _ h k.1,through _ hy _ h k.2⟩
-  have v := (card_le_card inc).trans ((line _ hx).overlap (line _ hy) (fun e => d (inj hx hy e)))
-  have b := card_sdiff_add_card_inter Z {x,y}
-  have r := card_le_card (show Z ∩ {x,y} ⊆ {x,y} from inter_subset_right)
-  rw [card_pair d] at r
-  omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
 open scoped Classical
 variable {A Z a b t : Finset Point} {x : Point}
     {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
 
-lemma one_pair (gc : IsGC 7 A)
+theorem union_miss (g : G.card = 4)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (ht : IsLine A t) (sz : t.card = 6) (out : t ∉ G.biUnion id) :
+    ((G.biUnion id).filter fun l => Disjoint t l).card + (t ∩ Z).card ≤ 2 := by
+  let W := fun R : Finset (Finset Point) => t \ R.biUnion id
+  have bound (R) (hr : R ∈ G) :
+      1 + (R.filter fun l => Disjoint t l).card ≤ (W R).card := by
+    have per (l) (hl : l ∈ R) : (l ∩ t).card + (if Disjoint t l then 1 else 0) ≤ 1 := by
+      split
+      · rename_i d
+        rw [disjoint_iff_inter_eq_empty.mp d.symm,card_empty]
+      · exact ((fam R hr).2.1 l hl).overlap ht (fun e => out (mem_biUnion.mpr ⟨R,hr,e ▸ hl⟩))
+    have k := sum_le_sum per
+    rw [sum_add_distrib,← card_filter,sum_const,smul_eq_mul,(fam R hr).1] at k
+    have v := sparse_inter_bound t R
+    have n := card_sdiff_add_card_inter t (R.biUnion id)
+    unfold W
+    omega
+  have pd : (G : Set _).PairwiseDisjoint W := by
+    intro R hr Q hq ne
+    exact (sep R hr Q hq ne).2.mono (sdiff_subset_sdiff ht.sub Subset.rfl)
+      (sdiff_subset_sdiff ht.sub Subset.rfl)
+  have sub : G.biUnion W ⊆ t \ Z := by
+    intro y hy
+    obtain ⟨Q,hq,yq⟩ := mem_biUnion.mp hy
+    exact mem_sdiff.mpr ⟨(mem_sdiff.mp yq).1,fun yz => (mem_sdiff.mp yq).2 (core Q hq yz)⟩
+  have ub : (G.biUnion W).card ≤ (t \ Z).card := card_le_card sub
+  have pd' : (G : Set _).PairwiseDisjoint id := fun R hr Q hq ne => (sep R hr Q hq ne).1
+  have mask : ((G.biUnion id).filter fun l => Disjoint t l).card =
+      ∑ R ∈ G, (R.filter fun l => Disjoint t l).card := by
+    simp_rw [card_filter]
+    rw [sum_biUnion pd']
+    rfl
+  have low := sum_le_sum bound
+  rw [sum_add_distrib,sum_const,smul_eq_mul,g,← card_biUnion pd,← mask] at low
+  have n := card_sdiff_add_card_inter t Z
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open scoped Classical
+open Finset
+abbrev Point := ℝ × ℝ
+abbrev Equation := ℝ × ℝ × ℝ
+def through (u : Equation) (p : Point) := u.1 * p.1 + u.2.1 * p.2 + u.2.2 = 0
+noncomputable def lineSet (X : Finset Point) (u : Equation) := X.filter (through u)
+def proper (u : Equation) : Prop := u.1 ≠ 0 ∨ u.2.1 ≠ 0
+def IsLine (A S : Finset Point) : Prop := ∃ u : Equation, proper u ∧ S = lineSet A u
+def Capped (A : Finset Point) (k : ℕ) : Prop :=
+  ∀ u : Equation, proper u → (lineSet A u).card ≤ k
+
+lemma IsLine.sub {A S : Finset Point} (h : IsLine A S) : S ⊆ A := by
+  obtain ⟨u, _, rfl⟩ := h
+  exact filter_subset _ _
+
+lemma IsLine.le {A S : Finset Point} (h : IsLine A S) {k : ℕ} (cap : Capped A k) :
+    S.card ≤ k := by
+  obtain ⟨u, g, rfl⟩ := h
+  exact cap u g
+private theorem same_direction {u v : Equation} {x y : Point} (ne : x ≠ y)
+    (hx : through u x) (hy : through u y) (gx : through v x) (gy : through v y) :
+    u.1 * v.2.1 - u.2.1 * v.1 = 0 := by
+  unfold through at *
+  by_contra nd
+  apply ne
+  apply Prod.ext
+  · apply sub_eq_zero.mp
+    apply (mul_eq_zero.mp (show (u.1*v.2.1-u.2.1*v.1)*(x.1-y.1) = 0 by
+      linear_combination v.2.1 * hx - v.2.1 * hy - u.2.1 * gx + u.2.1 * gy)).resolve_left nd
+  · apply sub_eq_zero.mp
+    apply (mul_eq_zero.mp (show (u.1*v.2.1-u.2.1*v.1)*(x.2-y.2) = 0 by
+      linear_combination -v.1 * hx + v.1 * hy + u.1 * gx - u.1 * gy)).resolve_left nd
+
+theorem through_of_shared {u v : Equation} {x y z : Point} (g : proper u) (ne : x ≠ y)
+    (hx : through u x) (hy : through u y) (gx : through v x) (gy : through v y)
+    (hz : through u z) : through v z := by
+  have d := same_direction ne hx hy gx gy
+  unfold through at *
+  rcases g with a | b
+  · apply (mul_eq_zero.mp (show u.1*(v.1*z.1+v.2.1*z.2+v.2.2) = 0 by
+      linear_combination u.1 * gx + v.1 * hz - v.1 * hx + (z.2-x.2) * d)).resolve_left a
+  · apply (mul_eq_zero.mp (show u.2.1*(v.1*z.1+v.2.1*z.2+v.2.2) = 0 by
+      linear_combination u.2.1 * gx + v.2.1 * hz - v.2.1 * hx - (z.1-x.1) * d)).resolve_left b
+
+theorem IsLine.overlap {A S T : Finset Point} (h : IsLine A S) (g : IsLine A T)
+    (ne : S ≠ T) : (S ∩ T).card ≤ 1 := by
+  obtain ⟨u,hu,rfl⟩ := h
+  obtain ⟨v,hv,rfl⟩ := g
+  apply card_le_one.mpr
+  intro x hx y hy
+  by_contra dif
+  simp only [lineSet, mem_inter, mem_filter] at hx hy
+  apply ne
+  ext z
+  simp only [lineSet, mem_filter]
+  exact and_congr_right fun _ => ⟨through_of_shared hu dif hx.1.2 hy.1.2 hx.2.2 hy.2.2,
+    through_of_shared hv dif hx.2.2 hy.2.2 hx.1.2 hy.1.2⟩
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset MvPolynomial
+open scoped Classical
+abbrev Curve := MvPolynomial (Fin 2) ℝ
+abbrev DSpace (d : ℕ) := MvPolynomial.restrictTotalDegree (Fin 2) ℝ d
+def valAt (p : Point) : Curve →ₐ[ℝ] ℝ := MvPolynomial.aeval ![p.1, p.2]
+def form (u : Equation) : Curve :=
+  C u.1 * X 0 + C u.2.1 * X 1 + C u.2.2
+
+theorem form_through (u : Equation) (p : Point) :
+    valAt p (form u) = 0 ↔ through u p := by
+  simp [valAt, form, through]
+
+theorem form_degree (u : Equation) : (form u).totalDegree ≤ 1 := by
+  unfold form
+  apply (totalDegree_add _ _).trans
+  refine max_le ((totalDegree_add _ _).trans (max_le ?_ ?_)) ?_
+  · exact (totalDegree_mul _ _).trans (by simp)
+  · exact (totalDegree_mul _ _).trans (by simp)
+  · simp
+private def exps (d : ℕ) : Set (Fin 2 →₀ ℕ) :=
+  {m | m.sum (fun _ e => e) ≤ d}
+private theorem exps_iff (d : ℕ) (m : Fin 2 →₀ ℕ) :
+    m ∈ exps d ↔ m 0 + m 1 ≤ d := by
+  simp only [exps, Set.mem_ofPred_eq]
+  rw [Finsupp.sum_fintype _ _ (by simp), Fin.sum_univ_two]
+private def expEquiv (d : ℕ) : ↥(exps d) ≃ (Σ i : Fin (d+1), Fin (i.val+1)) where
+  toFun m := ⟨⟨m.1 0 + m.1 1, Nat.lt_succ_of_le ((exps_iff _ _).mp m.2)⟩,
+    ⟨m.1 0, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩⟩
+  invFun ij := ⟨Finsupp.equivFunOnFinite.symm ![ij.2.val, ij.1.val - ij.2.val], by
+    rw [exps_iff]
+    change ij.2.val + (ij.1.val - ij.2.val) ≤ d
+    have := ij.2.isLt
+    have := ij.1.isLt
+    omega⟩
+  left_inv m := by
+    ext i
+    fin_cases i <;> simp
+  right_inv ij := by
+    rcases ij with ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
+    have e : j + (i - j) = i := by simp only at hj; omega
+    simp [e]
+    exact (Fin.heq_ext_iff (by simp [e])).mpr rfl
+
+theorem dim_space (d : ℕ) : Module.finrank ℝ (DSpace d) = (d+2)*(d+1)/2 := by
+  let E := expEquiv d
+  let : Fintype ↥(exps d) := Fintype.ofEquiv _ E.symm
+  change Module.finrank ℝ (restrictSupport ℝ (exps d)) = _
+  rw [Module.finrank_eq_card_basis (basisRestrictSupport ℝ (exps d)),
+    Fintype.card_congr E, Fintype.card_sigma]
+  simp only [Fintype.card_fin, sum_add_distrib, sum_const, card_univ, smul_eq_mul, mul_one]
+  rw [Fin.sum_univ_eq_sum_range (fun i => i), sum_range_id]
+  simp only [Nat.add_sub_cancel]
+  rw [show (d+2)*(d+1) = (d+1)*d + 2*(d+1) by ring]
+  omega
+def samples (A : Finset Point) (d : ℕ) : DSpace d →ₗ[ℝ] (↥A → ℝ) where
+  toFun f p := valAt p.val f.val
+  map_add' f g := by
+    ext p
+    change valAt p.val (f.val + g.val) = _
+    exact map_add _ _ _
+  map_smul' a f := by
+    ext p
+    change valAt p.val (a • f.val) = a • valAt p.val f.val
+    exact map_smul _ _ _
+
+theorem interpolation_sep {n : ℕ} {A : Finset Point} (h : IsGC n A) (x : ↥A) :
+    ∃ q : DSpace n, ∀ y : ↥A, samples A n q y = if y = x then 1 else 0 := by
+  obtain ⟨L, _, cov⟩ := h.2 x.val x.property
+  let F := ∏ i : Fin n, form (L i)
+  have degree : F.totalDegree ≤ n := by
+    refine (totalDegree_finsetProd univ (fun i => form (L i))).trans ?_
+    simpa using (sum_le_sum (s := (univ : Finset (Fin n)))
+      (fun i _ => form_degree (L i)))
+  have hx : valAt x.val F ≠ 0 := by
+    unfold F
+    rw [map_prod]
+    apply prod_ne_zero_iff.mpr
+    intro i _
+    exact fun e => (cov x.val x.property).mp ⟨i, (form_through _ _).mp e⟩ rfl
+  refine ⟨⟨(valAt x.val F)⁻¹ • F, (mem_restrictTotalDegree _ _ _).mpr
+    ((totalDegree_smul_le _ _).trans degree)⟩, ?_⟩
+  intro y
+  change valAt y.val ((valAt x.val F)⁻¹ • F) = _
+  rw [map_smul, smul_eq_mul]
+  split_ifs with e
+  · subst y
+    exact inv_mul_cancel₀ hx
+  · obtain ⟨i, hi⟩ := (cov y.val y.property).mpr (fun he => e (Subtype.ext he))
+    have z : valAt y.val F = 0 := by
+      unfold F
+      rw [map_prod]
+      exact prod_eq_zero (mem_univ i) ((form_through _ _).mpr hi)
+    rw [z, mul_zero]
+
+theorem interpolation_onto {n : ℕ} {A : Finset Point} (h : IsGC n A) :
+    Function.Surjective (samples A n) := by
+  choose q hq using interpolation_sep h
+  intro g
+  refine ⟨∑ x : ↥A, g x • q x, ?_⟩
+  rw [map_sum]
+  ext y
+  simp only [Finset.sum_apply, map_smul, Pi.smul_apply, hq, smul_eq_mul]
+  simp
+
+theorem form_ne_zero {u : Equation} (hu : u.1 ≠ 0 ∨ u.2.1 ≠ 0) : form u ≠ 0 := by
+  intro z
+  have hv (p : Point) : through u p := (form_through u p).mp (by rw [z, map_zero])
+  have c := hv (0,0)
+  have a := hv (1,0)
+  have b := hv (0,1)
+  simp [through] at a b c
+  rcases hu with ha | hb
+  · apply ha
+    linarith
+  · apply hb
+    linarith
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset MvPolynomial Module
+open scoped Classical
+
+theorem form_deg {u : Equation} (hu : proper u) : (form u).totalDegree = 1 := by
+  have d := form_degree u
+  by_contra no
+  have e := (totalDegree_eq_zero_iff_eq_C (p := form u)).mp (by omega)
+  have eq (p : Point) : valAt p (form u) = valAt (0,0) (form u) := by
+    rw [e]
+    simp [valAt]
+  have a := eq (1,0)
+  have b := eq (0,1)
+  simp [form,valAt] at a b
+  exact hu.elim (fun ha => ha a) (fun hb => hb b)
+
+theorem deg_prime {f : Curve} (deg : f.totalDegree = 1) : Prime f := by
+  refine (irreducible_of_totalDegree_eq_one deg fun a ha => isUnit_iff_ne_zero.mpr fun z => ?_).prime
+  have hf : f = 0 := by ext i; simpa [z] using ha i
+  simp [hf] at deg
+
+theorem form_prime {u : Equation} (hu : proper u) : Prime (form u) := deg_prime (form_deg hu)
+def Eqs (A : Finset Point) (u : Finset Point → Equation) : Prop :=
+  ∀ t, IsLine A t → proper (u t) ∧ t = lineSet A (u t)
+abbrev lp (u : Finset Point → Equation) (T : Finset (Finset Point)) : Curve := ∏ t ∈ T, form (u t)
+variable {A : Finset Point} {S : Point → Finset (Finset Point)} {u : Finset Point → Equation}
+  {T : Finset (Finset Point)} {L M : Finset Point}
+
+theorem Eqs.mem (hu : Eqs A u) {t : Finset Point} (ht : IsLine A t) {p : Point} (hp : p ∈ A) :
+    valAt p (form (u t)) = 0 ↔ p ∈ t := by
+  rw [form_through]
+  conv_rhs => rw [(hu t ht).2]
+  simp [lineSet,hp]
+
+theorem Eqs.zero (hu : Eqs A u) (lines : ∀ t ∈ T, IsLine A t) {p : Point} (hp : p ∈ A) :
+    valAt p (lp u T) = 0 ↔ p ∈ T.biUnion id := by
+  rw [map_prod,prod_eq_zero_iff,mem_biUnion]
+  exact exists_congr fun t => and_congr_right fun ht => hu.mem (lines t ht) hp
+
+theorem Eqs.same (hu : Eqs A u) (hl : IsLine A L) (hm : IsLine A M)
+    (d : form (u L) ∣ form (u M)) : L = M := by
+  have e := (form_prime (hu L hl).1).irreducible.dvd_symm (form_prime (hu M hm).1).irreducible d
+  ext p
+  constructor
+  · intro hp
+    have pa := hl.sub hp
+    exact (hu.mem hm pa).mp (by
+      obtain ⟨w,hw⟩ := d
+      rw [hw,map_mul,(hu.mem hl pa).mpr hp,zero_mul])
+  · intro hp
+    have pa := hm.sub hp
+    exact (hu.mem hl pa).mp (by
+      obtain ⟨w,hw⟩ := e
+      rw [hw,map_mul,(hu.mem hm pa).mpr hp,zero_mul])
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset MvPolynomial Module
+open scoped Classical
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+end
+
+section
+
+section
+namespace XMGascaFaces
+open Finset
+def indicator (i r : ℕ) : ℕ := if r = i then 1 else 0
+def penalty (r : ℕ) : ℕ :=
+  4*indicator 3 r + 14*indicator 4 r + 26*indicator 5 r +
+    40*indicator 6 r + 56*indicator 7 r
+variable {β : Type*} (X : Finset β) (r : β → ℕ)
+end XMGascaFaces
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset
+open scoped Classical
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace XMGascaArr
+open Finset
+open scoped Classical Matrix
+abbrev Vec := Fin 3 → ℝ
+noncomputable def pencil (L : Finset Vec) (x : Vec) : Finset Vec :=
+  L.filter fun l => l ⬝ᵥ x = 0
+noncomputable def vertices (L : Finset Vec) : Finset (Finset Vec) :=
+  L.powerset.filter fun S => 2 ≤ S.card ∧ ∃ x : Vec, x ≠ 0 ∧ S = pencil L x
+structure Arrangement (L : Finset Vec) : Prop where
+  nonempty : L.Nonempty
+  ne_zero : ∀ l ∈ L, l ≠ 0
+  distinct : ∀ l ∈ L, ∀ m ∈ L, l ≠ m → LinearIndependent ℝ ![l, m]
+  four : ∀ l ∈ L, 4 ≤ ((vertices L).filter fun S => l ∈ S).card
+end XMGascaArr
+end
+
+section
+namespace XMGascaArr
+namespace Face
+open Finset
+open scoped Classical Matrix
+def Good (L : Finset Vec) : Prop :=
+  (∀ l ∈ L, l ≠ 0) ∧ ∀ l ∈ L, ∀ m ∈ L, l ≠ m → LinearIndependent ℝ ![l, m]
+
+lemma Good.mono {L M : Finset Vec} (h : Good M) (s : L ⊆ M) : Good L :=
+  ⟨fun l hl => h.1 l (s hl), fun l hl m hm => h.2 l (s hl) m (s hm)⟩
+def K (l : Vec) : Submodule ℝ Vec where
+  carrier := {x | l ⬝ᵥ x = 0}
+  add_mem' := by intro a b ha hb; simp_all [dotProduct_add]
+  zero_mem' := by simp
+  smul_mem' := by intro c x hx; simp_all [dotProduct_smul]
+abbrev cr (l m : Vec) : Vec := crossProduct l m
+
+lemma cr_ne {l m : Vec} (h : LinearIndependent ℝ ![l, m]) : cr l m ≠ 0 :=
+  crossProduct_ne_zero_iff_linearIndependent.2 h
+
+lemma sq_pos {w : Vec} (h : w ≠ 0) : w ⬝ᵥ w ≠ 0 := fun e => h (dotProduct_self_eq_zero.1 e)
+
+lemma para {l m x : Vec} (h : LinearIndependent ℝ ![l, m]) (hl : l ⬝ᵥ x = 0) (hm : m ⬝ᵥ x = 0) :
+    ∃ c : ℝ, x = c • cr l m := by
+  have w := sq_pos (cr_ne h)
+  refine ⟨(cr l m ⬝ᵥ x) / (cr l m ⬝ᵥ cr l m), ?_⟩
+  have key : (cr l m ⬝ᵥ cr l m) • x = (cr l m ⬝ᵥ x) • cr l m := by
+    simp only [dotProduct, Fin.sum_univ_three] at hl hm
+    ext i
+    fin_cases i <;> simp [cr, cross_apply, dotProduct, Fin.sum_univ_three]
+    · linear_combination ((l 2*m 0-l 0*m 2)*l 2-(l 0*m 1-l 1*m 0)*l 1)*hm
+        -((l 2*m 0-l 0*m 2)*m 2-(l 0*m 1-l 1*m 0)*m 1)*hl
+    · linear_combination ((l 0*m 1-l 1*m 0)*l 0-(l 1*m 2-l 2*m 1)*l 2)*hm
+        -((l 0*m 1-l 1*m 0)*m 0-(l 1*m 2-l 2*m 1)*m 2)*hl
+    · linear_combination ((l 1*m 2-l 2*m 1)*l 1-(l 2*m 0-l 0*m 2)*l 0)*hm
+        -((l 1*m 2-l 2*m 1)*m 1-(l 2*m 0-l 0*m 2)*m 0)*hl
+  rw [div_eq_inv_mul, mul_smul, ← key, smul_smul, inv_mul_cancel₀ w, one_smul]
+
+lemma same {l m x y : Vec} (h : LinearIndependent ℝ ![l, m]) (hx : x ≠ 0)
+    (lx : l ⬝ᵥ x = 0) (mx : m ⬝ᵥ x = 0) (ly : l ⬝ᵥ y = 0) (my : m ⬝ᵥ y = 0) :
+    ∃ c : ℝ, y = c • x := by
+  obtain ⟨a, rfl⟩ := para h lx mx
+  obtain ⟨b, rfl⟩ := para h ly my
+  have ha : a ≠ 0 := by rintro rfl; simp at hx
+  exact ⟨b / a, by rw [smul_smul, div_mul_cancel₀ _ ha]⟩
+noncomputable def sg (C : Finset Vec) (l : Vec) : ℝ := if l ∈ C then 1 else -1
+noncomputable def topes (L : Finset Vec) (U : Submodule ℝ Vec) : Finset (Finset Vec) :=
+  L.powerset.filter fun C => ∃ x ∈ U, ∀ l ∈ L, 0 < sg C l * (l ⬝ᵥ x)
+noncomputable def fl (C : Finset Vec) (l : Vec) : Finset Vec := symmDiff C {l}
+
+lemma mem_fl {C : Finset Vec} {l k : Vec} : k ∈ fl C l ↔ (k ∈ C ∧ k ≠ l) ∨ (k = l ∧ k ∉ C) := by
+  simp [fl, mem_symmDiff]
+noncomputable abbrev T (L : Finset Vec) : Finset (Finset Vec) := topes L ⊤
+
+lemma _root_.XMGascaArr.Arrangement.good {L : Finset Vec} (h : Arrangement L) : Good L := ⟨h.ne_zero, h.distinct⟩
+noncomputable def dbl (L C : Finset Vec) : Finset (Finset Vec) :=
+  (vertices L).filter fun S => S.card = 2 ∧
+    ∃ x : Vec, x ≠ 0 ∧ S = pencil L x ∧ ∀ k ∈ L, 0 ≤ sg C k * (k ⬝ᵥ x)
+noncomputable def deg (L C : Finset Vec) (l : Vec) : ℕ := ((dbl L C).filter (l ∈ ·)).card
+end Face
+open Finset Face
+open scoped Classical Matrix
+end XMGascaArr
+end
+
+section
+namespace XMGascaBudget
+open Finset XMGascaArr XMGascaFaces
+open scoped Classical Matrix
+end XMGascaBudget
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset XMGascaArr XMGascaFaces XMGascaBudget
+open scoped Classical Matrix
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace XMGascaBudget
+open Finset XMGascaArr XMGascaFaces
+open scoped Classical Matrix
+def weight (r : ℕ) := penalty r + 74 * indicator 8 r
+end XMGascaBudget
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open Finset XMGascaArr XMGascaFaces XMGascaBudget
+open scoped Classical Matrix
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open Finset XMGascaArr XMGascaFaces XMGascaBudget
+open scoped Classical
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open Finset XMGascaArr XMGascaFaces XMGascaBudget
+open scoped Classical
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open Finset
+open scoped Classical
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+open Finset
+open scoped Classical
+end OMA.S_g_gasca_maeztu_7.XM
+end
+end
+
+section
+
+section
+namespace XMGascaArr.Face
+open Finset
+open scoped Classical Matrix
+variable {L C : Finset Vec}
+end XMGascaArr.Face
+end
+
+section
+namespace XMGascaArr.Face
+open Finset
+open scoped Classical Matrix
+variable {L C : Finset Vec}
+end XMGascaArr.Face
+end
+
+section
+namespace XMGascaArr.Face
+open Finset
+open scoped Classical Matrix
+variable {L C : Finset Vec}
+end XMGascaArr.Face
+end
+
+section
+namespace XMGascaArr.Face
+open Finset
+open scoped Classical Matrix
+variable {L C : Finset Vec}
+
+theorem diff (C : Finset Vec) {a b : Vec} (ne : a ≠ b) : fl C a ≠ fl C b := by
+  intro eq
+  have t := congrArg (a ∈ ·) eq
+  simp [mem_fl,ne] at t
+end XMGascaArr.Face
+end
+end
+
+section
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset MvPolynomial Module
+open scoped Classical
+
+theorem cover_eq {X : Finset Point} {x : Point} {L : Fin 7 → Equation}
+    (cover : ∀ p ∈ X, (∃ i, through (L i) p) ↔ p ≠ x) :
+    (univ.biUnion fun i => lineSet X (L i)) = X.erase x := by
+  ext p
+  simp only [mem_biUnion, mem_univ, true_and, lineSet, mem_filter, mem_erase]
+  constructor
+  · rintro ⟨i, hp, hi⟩
+    exact ⟨(cover p hp).mp ⟨i, hi⟩, hp⟩
+  · rintro ⟨hne, hp⟩
+    obtain ⟨i, hi⟩ := (cover p hp).mpr hne
+    exact ⟨i, hp, hi⟩
+
+theorem interpolation_inj {n : ℕ} {A : Finset Point} (h : IsGC n A) :
+    Function.Injective (samples A n) := by
+  apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mpr
+    (interpolation_onto h)
+  rw [dim_space, Module.finrank_pi, Fintype.card_coe, h.1]
+
+theorem vanishing_zero {n : ℕ} {A : Finset Point} (h : IsGC n A) (f : Curve)
+    (hd : f.totalDegree ≤ n) (hv : ∀ p ∈ A, valAt p f = 0) : f = 0 := by
+  let g : DSpace n := ⟨f, (mem_restrictTotalDegree _ _ _).mpr hd⟩
+  have z : g = 0 := by
+    apply interpolation_inj h
+    rw [map_zero]
+    exact funext fun p => hv p.val p.property
+  exact congrArg Subtype.val z
+
+theorem small_vanishing (d : ℕ) (A : Finset Point) (h : A.card < (d+2)*(d+1)/2) :
+    ∃ f : Curve, f ≠ 0 ∧ f.totalDegree ≤ d ∧ ∀ p ∈ A, valAt p f = 0 := by
+  by_contra hh
+  have hinj : Function.Injective (samples A d) := by
+    apply (injective_iff_map_eq_zero _).mpr
+    intro f hf
+    by_contra hn
+    apply hh
+    refine ⟨f.val, fun e => hn (Subtype.ext e), (mem_restrictTotalDegree _ _ _).mp
+      f.property, ?_⟩
+    exact fun p hp => congrFun hf ⟨p,hp⟩
+  have m := LinearMap.finrank_le_finrank_of_injective hinj
+  rw [dim_space, Module.finrank_pi, Fintype.card_coe] at m
+  exact h.not_ge m
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset MvPolynomial
+open scoped Classical
+
+theorem off_curve {n d : ℕ} {A : Finset Point} (h : IsGC n A)
+    (hd : d ≤ n) {f : Curve} (hf : f ≠ 0) (deg : f.totalDegree ≤ d) :
+    (n-d+2)*(n-d+1)/2 ≤ (A.filter fun p => valAt p f ≠ 0).card := by
+  by_contra! small
+  obtain ⟨g, ng, dg, zeros⟩ := small_vanishing _ _ small
+  apply mul_ne_zero hf ng
+  apply vanishing_zero h
+  · exact (totalDegree_mul _ _).trans ((Nat.add_le_add deg dg).trans (by omega))
+  intro p hp
+  rw [map_mul]
+  by_cases z : valAt p f = 0
+  · rw [z, zero_mul]
+  · rw [zeros p (mem_filter.mpr ⟨hp,z⟩), mul_zero]
+
+theorem curve_capacity {n d : ℕ} {A : Finset Point} (h : IsGC n A)
+    (hd : d ≤ n) {f : Curve} (hf : f ≠ 0) (deg : f.totalDegree ≤ d) :
+    (A.filter fun p => valAt p f = 0).card + (n-d+2)*(n-d+1)/2 ≤ (n+2)*(n+1)/2 := by
+  rw [← h.1, ← card_filter_add_card_filter_not (s := A) (fun p => valAt p f = 0)]
+  exact Nat.add_le_add_left (off_curve h hd hf deg) _
+
+theorem union_capacity {n : ℕ} {A : Finset Point} (h : IsGC n A)
+    {ι : Type} (s : Finset ι) (L : ι → Equation)
+    (good : ∀ i ∈ s, (L i).1 ≠ 0 ∨ (L i).2.1 ≠ 0) (e : s.card ≤ n) :
+    (s.biUnion fun i => lineSet A (L i)).card +
+      (n-s.card+2)*(n-s.card+1)/2 ≤ (n+2)*(n+1)/2 := by
+  let f := ∏ i ∈ s, form (L i)
+  have nn : f ≠ 0 := prod_ne_zero_iff.mpr fun i hi => form_ne_zero (good i hi)
+  have degree : f.totalDegree ≤ s.card := by
+    refine (totalDegree_finsetProd _ _).trans ?_
+    simpa using sum_le_sum (s := s) (fun i _ => form_degree (L i))
+  refine le_trans (Nat.add_le_add_right (card_le_card ?_) _) (curve_capacity h e nn degree)
+  intro p hp
+  obtain ⟨i, hi, hpi⟩ := mem_biUnion.mp hp
+  obtain ⟨ha, z⟩ := mem_filter.mp hpi
+  refine mem_filter.mpr ⟨ha, ?_⟩
+  unfold f
+  rw [map_prod]
+  exact prod_eq_zero hi ((form_through _ _).mpr z)
+
+theorem exclusive_nodes {A : Finset Point} (h : IsGC 7 A)
+    {x : Point} (hx : x ∈ A) {L : Fin 7 → Equation}
+    (good : ∀ i, (L i).1 ≠ 0 ∨ (L i).2.1 ≠ 0)
+    (cov : ∀ y ∈ A, (∃ i, through (L i) y) ↔ y ≠ x)
+    (i : Fin 7) :
+    2 ≤ ((lineSet A (L i)) \ ((univ.erase i).biUnion fun j => lineSet A (L j))).card := by
+  let B := (univ.erase i).biUnion fun j => lineSet A (L j)
+  have en : (univ.erase i).card = 6 := by simp
+  have p := union_capacity h (univ.erase i) L (fun j _ => good j) (by omega)
+  rw [en] at p
+  have b : B.card ≤ 33 := by unfold B; omega
+  have ss : B ⊆ A.erase x := by
+    rw [← cover_eq cov]
+    exact biUnion_subset_biUnion_of_subset_left _ (erase_subset _ _)
+  have q : (A.erase x) \ B ⊆ lineSet A (L i) \ B := by
+    intro y hy
+    obtain ⟨he, no⟩ := mem_sdiff.mp hy
+    obtain ⟨ne, ha⟩ := mem_erase.mp he
+    obtain ⟨j,z⟩ := (cov y ha).mpr ne
+    have ji : j = i := by
+      by_contra a
+      exact no (mem_biUnion.mpr ⟨j, mem_erase.mpr ⟨a, mem_univ _⟩, mem_filter.mpr ⟨ha,z⟩⟩)
+    rw [ji] at z
+    exact mem_sdiff.mpr ⟨mem_filter.mpr ⟨ha,z⟩, no⟩
+  refine le_trans ?_ (card_le_card q)
+  rw [card_sdiff_of_subset ss, card_erase_of_mem hx, h.1]
+  omega
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.XM
+noncomputable section
+open Finset
+open scoped Classical
+def IsCover (A : Finset Point) (x : Point) (S : Finset (Finset Point)) : Prop :=
+  S.card = 7 ∧ (∀ l ∈ S, IsLine A l) ∧ S.biUnion id = A.erase x
+
+theorem cover_as_sets {A : Finset Point} (h : IsGC 7 A) {x : Point} (hx : x ∈ A)
+    {L : Fin 7 → Equation} (good : ∀ i, proper (L i))
+    (cov : ∀ p ∈ A, (∃ i, through (L i) p) ↔ p ≠ x) :
+    IsCover A x (univ.image (fun i => lineSet A (L i))) := by
+  have inj : Function.Injective (fun i => lineSet A (L i)) := by
+    intro i j eq
+    change lineSet A (L i) = lineSet A (L j) at eq
+    by_contra diff
+    have cap := exclusive_nodes h hx good cov i
+    have sub : lineSet A (L i) ⊆ ((univ.erase i).biUnion fun k => lineSet A (L k)) := by
+      exact fun a ha => mem_biUnion.mpr ⟨j, mem_erase.mpr ⟨Ne.symm diff,mem_univ j⟩, eq ▸ ha⟩
+    rw [sdiff_eq_empty_iff_subset.mpr sub, card_empty] at cap
+    omega
+  refine ⟨by rw [card_image_of_injective _ inj]; simp, ?_, ?_⟩
+  · intro l hl
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hl
+    exact ⟨L i,good i,rfl⟩
+  · rw [image_biUnion]
+    exact cover_eq cov
+
+theorem obtain_cover {A : Finset Point} (h : IsGC 7 A) {x : Point} (hx : x ∈ A) :
+    ∃ S, IsCover A x S := by
+  obtain ⟨L,good,cov⟩ := h.2 x hx
+  exact ⟨_,cover_as_sets (L := L) h hx good cov⟩
+end
+end OMA.S_g_gasca_maeztu_7.XM
+end
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.LowFive
+open Finset
+open scoped Classical
+variable {A Z a b t : Finset Point} {S : Point → Finset (Finset Point)} {x : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+noncomputable def gap (E : Finset (Finset Point)) (a : Finset Point) : ℕ :=
+  (E.filter fun t => Disjoint a t).card
+
+theorem weight (gc : IsGC 7 A) (cap : Capped A 7)
+    (sev : ∀ t, IsLine A t → t.card = 7 → t ∈ L)
+    (short : ∀ l, IsLine A l → l ∉ C → l ∉ E → l.card ≤ 4)
+    (xa : x ∈ A) (cov : IsCover A x B)
+    (dis : Disjoint C E)
+    (meet : ∀ a ∈ B ∩ C, ∀ b ∈ B ∩ C, a ≠ b → (b ∩ a).Nonempty) :
+    let d := (B ∩ C).card + (B ∩ E).card
+    let r := (B ∩ L).card
+    7 ≤ 2*d+r ∧ ∀ a ∈ B ∩ C, 6 ≤ d+r+gap (B ∩ E) a := by
+  intro d r
+  have mass (t) (ht : t ∈ B) : t.card ≤ 4 + 2 * (if t ∈ C then 1 else 0) +
+      2 * (if t ∈ E then 1 else 0) + (if t ∈ L then 1 else 0) := by
+    have h := cov.2.1 t ht
+    have := h.le cap
+    have := sev t h
+    have := short t h
+    split_ifs <;> grind
+  have agg := sum_le_sum mass
+  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,
+    sum_const,smul_eq_mul,mul_one,cov.1] at agg
+  have n : (B.biUnion id).card = 35 := by rw [cov.2.2,card_erase_of_mem xa,gc.1]
+  have total : (B.biUnion id).card ≤ ∑ t ∈ B, t.card := card_biUnion_le
+  constructor
+  · unfold d r
+    omega
+  intro a ha
+  let D := (B ∩ E).filter fun t => Disjoint a t
+  have hit (t) (tb : t ∈ B) (tc : t ∈ C ∪ E) (out : t ∉ insert a D) : (t ∩ a).Nonempty := by
+    rcases mem_union.mp tc with c|e
+    · exact meet a ha t (mem_inter.mpr ⟨tb,c⟩) (fun eq => out (mem_insert.mpr (Or.inl eq.symm)))
+    rw [← not_disjoint_iff_nonempty_inter,disjoint_comm]
+    exact fun h => out (mem_insert_of_mem (mem_filter.mpr ⟨mem_inter.mpr ⟨tb,e⟩,h⟩))
+  have p := Demand.overlap (mem_inter.mp ha).1 (mem_insert_self _ _) hit
+  rw [inter_union_distrib_left,card_union_of_disjoint
+    ((dis.mono_left inter_subset_right).mono_right inter_subset_right)] at p
+  have le : (B ∩ insert a D).card ≤ gap (B ∩ E) a + 1 :=
+    (card_le_card inter_subset_right).trans (card_insert_le ..)
+  unfold d r
+  omega
+
+theorem pay (sub : Z ⊆ A) (bound : ∀ a ∈ C, (users A S a ∩ Z).card ≤ 1) :
+    (∑ x ∈ Z, ∑ a ∈ S x ∩ C, gap E a) ≤ ∑ a ∈ C, gap E a := by
+  have eq (x) : (∑ a ∈ S x ∩ C, gap E a) = ∑ a ∈ C, if a ∈ S x then gap E a else 0 := by
+    rw [← sum_filter,filter_mem_eq_inter,inter_comm]
+  rw [sum_congr rfl (fun x _ => eq x),sum_comm]
+  refine sum_le_sum fun a ha => ?_
+  rw [← sum_filter,sum_const,smul_eq_mul]
+  have inc : Z.filter (fun x => a ∈ S x) ⊆ users A S a ∩ Z := by
+    intro x hx
+    obtain ⟨xz,xt⟩ := mem_filter.mp hx
+    exact mem_inter.mpr ⟨mem_filter.mpr ⟨sub xz,xt⟩,xz⟩
+  exact (Nat.mul_le_mul_right _ ((card_le_card inc).trans (bound a ha))).trans (by rw [one_mul])
+end OMA.S_g_gasca_maeztu_7.LowFive
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7.LowFive
+open Finset
+open scoped Classical
+variable {A Z a b t : Finset Point} {S : Point → Finset (Finset Point)} {x : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+
+theorem normal {l : Finset Point} (gc : IsGC 7 A) (cap : Capped A 7)
     (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
       (D.biUnion id).card ≤ 25)
+    (cov : ∀ x ∈ A, IsCover A x (S x)) (hl : IsLine A l) (lo : 5 ≤ l.card) (sz : l.card ≤ 6) :
+    (users A S l).card ≤ 7 := by
+  by_contra! many
+  obtain ⟨W,lw,full,sizes,_,n⟩ := short_caps gc cov hl (by omega) (Or.inl ⟨sz,many⟩)
+  have v := full.2
+  have size : l.card = 6 := by
+    by_contra k
+    have two : W.card = 4 ∨ W.card = 5 := by omega
+    rcases two with c|c
+    · have z := low W full.1 c.le
+      rw [c] at v
+      unfold tri at v
+      omega
+    · rw [c] at n
+      unfold tri at n
+      omega
+  rcases sizes with w | ⟨w,_⟩
+  · have c : W.card = 3 := by omega
+    have n := sum_le_sum (s := W.erase l) (g := fun _ => 7)
+      (fun a ha => (full.1 a (mem_erase.mp ha).2).le cap)
+    rw [sum_const,smul_eq_mul,card_erase_of_mem lw,c] at n
+    have u : (W.biUnion id).card ≤ ∑ t ∈ W, t.card := card_biUnion_le
+    rw [← sum_erase_add _ _ lw] at u
+    rw [c] at v
+    unfold tri at v
+    omega
+  · have c : W.card = 4 := by omega
+    have n := low W full.1 c.le
+    rw [c] at v
+    unfold tri at v
+    omega
+
+theorem normal_core (gc : IsGC 7 A) (cap : Capped A 7)
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (cov : ∀ x ∈ A, IsCover A x (S x))
     (fam : ∀ R ∈ G, DenseFamily A R)
-    (sep : ∀ R ∈ G,∀ Q ∈ G,R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : ∀ R ∈ G,x ∈ R.biUnion id)
-    (cov : IsCover A x B)
-    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c → a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
-    (unique : ∀ l ∈ B,∀ t ∈ B,l.card=7 → t.card=7 → l=t) (cap : Capped A 7)
-    (ha : a ∈ B ∩ G.biUnion id) (hb : b ∈ B ∩ G.biUnion id) (n : a ≠ b) :
-    ¬ Disjoint a b := by
+    (priv : ∀ R ∈ G, ∀ t ∈ R, 5 ≤ (t \ (R.erase t).biUnion id).card)
+    (force : ∀ R ∈ G, ∀ y ∈ A \ R.biUnion id, R ⊆ S y)
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (ac : a ∈ G.biUnion id) (size : a.card ≠ 7) : (users A S a ∩ Z).card ≤ 1 := by
+  obtain ⟨R,hr,ar⟩ := mem_biUnion.mp ac
+  have line := (fam R hr).2.1 a ar
+  have c := line.le cap
+  have s := normal gc cap low cov line ((priv R hr a ar).trans (card_le_card sdiff_subset)) (by omega)
+  have six : (A \ R.biUnion id).card = 6 := by
+    rw [card_sdiff_of_subset (fam R hr).sub,(fam R hr).2.2,gc.1]
+  have inc : A \ R.biUnion id ⊆ users A S a :=
+    fun y hy => mem_filter.mpr ⟨(mem_sdiff.mp hy).1,force R hr y hy ar⟩
+  have dis : Disjoint (A \ R.biUnion id) (users A S a ∩ Z) :=
+    disjoint_left.mpr fun _ h k => (mem_sdiff.mp h).2 (core R hr (mem_inter.mp k).2)
+  have := card_le_card (union_subset inc (show users A S a ∩ Z ⊆ users A S a from inter_subset_left))
+  rw [card_union_of_disjoint dis,six] at this
+  omega
+
+theorem geometry (gc : IsGC 7 A) (cap : Capped A 7)
+    (low : ∀ D : Finset (Finset Point), (∀ t ∈ D, IsLine A t) → D.card ≤ 4 →
+      (D.biUnion id).card ≤ 25)
+    (flat : ∀ a b c, IsLine A a → IsLine A b → IsLine A c →
+      a.card = 7 → b.card = 7 → c.card = 7 → Disjoint a b → Disjoint a c → ¬ Disjoint b c)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (sev : ∀ t, IsLine A t → t.card = 7 → t ∈ L)
+    (one : L.card ≤ 1) (xz : x ∈ Z) (cov : IsCover A x B) :
+    ∀ a ∈ B ∩ G.biUnion id, ∀ b ∈ B ∩ G.biUnion id, a ≠ b → (b ∩ a).Nonempty := by
+  intro a ha b hb ab
   obtain ⟨R,hr,ar⟩ := mem_biUnion.mp (mem_inter.mp ha).2
   obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp (mem_inter.mp hb).2
-  by_cases eq : R=Q
+  by_cases same : R = Q
   · subst Q
-    have f := fam R hr
-
-    obtain ⟨up,two⟩ := OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1.restriction
-      f.1 f.2.2 (core _ hr) cov.1 cov.2.2 (fun l hl => (f.2.1 l hl).le cap)
-      (fun D hd => low D (fun l hl => f.2.1 l (hd hl)))
-      (fun l hl t ht a ha => flat _ _ _ (f.2.1 l hl) (f.2.1 t ht) (f.2.1 a ha))
-      (fun l hl t ht => (f.2.1 l hl).overlap (cov.2.1 t ht)) f.sub
-    have h : 1 < (B ∩ R).card := one_lt_card.mpr
-      ⟨a,mem_inter.mpr ⟨(mem_inter.mp ha).1,ar⟩,b,mem_inter.mpr ⟨(mem_inter.mp hb).1,bq⟩,n⟩
-    have r := two (by omega)
-    have eqp : B ∩ R = {a,b} := by
-      symm
-      apply eq_of_subset_of_card_le
-      · exact insert_subset (mem_inter.mpr ⟨(mem_inter.mp ha).1,ar⟩)
-          (singleton_subset_iff.mpr (mem_inter.mpr ⟨(mem_inter.mp hb).1,bq⟩))
-      rwa [card_pair n]
-    rw [eqp,biUnion_insert,singleton_biUnion,id_eq,id_eq] at r
-    have sa := (f.2.1 a ar).le cap
-    have sb := (f.2.1 b bq).le cap
-    have := card_union_le a b
-    exact (n (unique a (mem_inter.mp ha).1 b (mem_inter.mp hb).1 (by omega) (by omega))).elim
-  obtain ⟨dis,off⟩ := sep R hr Q hq eq
-  have u := poly_full_row gc (fam _ hr) (fam _ hq) dis off ar (core _ hr) (core _ hq)
-      cov (mem_inter.mp ha).1
-  have v := poly_row_meets (fam _ hr) (fam _ hq) dis ar u.1 bq
-  intro d
-  rw [disjoint_iff_inter_eq_empty.mp d,card_empty] at v
-  contradiction
-
-lemma simple_cost (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (small : ∀ l ∈ B,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
-    (cap : ∀ l ∈ B,l.card ≤ 6)
-    (five : ∀ l ∈ F,l.card=5) :
-    7 ≤ 2*(B ∩ C).card + 2*(B ∩ E).card + (B ∩ F).card := by
-  have v (l) (hl : l ∈ B) :
-      l.card ≤ 4 + 2*(if l ∈ C then 1 else 0) + 2*(if l ∈ E then 1 else 0) +
-        (if l ∈ F then 1 else 0) := by
-    have k := cap _ hl
-    by_cases c : l ∈ C
-    · rw [if_pos c]; omega
-    by_cases e : l ∈ E
-    · rw [if_pos e]; omega
-    split_ifs with f
-    all_goals first | have := five _ (by assumption);omega | have := small _ hl c e (by assumption);omega
-  have b := sum_le_sum v
-  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
-    mul_one,cov.1] at b
-  have z : (B.biUnion id).card ≤ ∑ l ∈ B,l.card := card_biUnion_le
-  rw [cov.2.2,card_erase_of_mem xa,gc.1] at z
-  omega
-
-lemma anchor_cost (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (small : ∀ l ∈ B,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
-    (cap : ∀ l ∈ B,l.card ≤ 6)
-    (five : ∀ l ∈ F,l.card=5)
-    (pair : ∀ a ∈ B ∩ C,∀ b ∈ B ∩ C,a ≠ b → ¬ Disjoint a b)
-    (ha : a ∈ B ∩ C) :
-    6 ≤ (B ∩ C).card + (B ∩ E).card + (B ∩ F).card + min (B ∩ E).card (∑ l ∈ B ∩ C,holes E l) := by
-  have ab := (mem_inter.mp ha).1
-  have ac := (mem_inter.mp ha).2
-  have v (l) (hl : l ∈ B) :
-      (l \ a).card + (if l = a then 5 else 0) ≤
-        4 + (if l ∈ C then 1 else 0) + (if l ∈ E then 1 else 0) +
-          (if l ∈ F then 1 else 0) + (if l ∈ E ∧ Disjoint a l then 1 else 0) := by
-    have k := cap _ hl
-    have h := card_sdiff_add_card_inter l a
-    by_cases eq : l=a
-    · subst l; simp [ac] <;> omega
-    rw [if_neg eq]
-    have hit (n : ¬ Disjoint a l) : 0 < (l ∩ a).card := by
-      by_contra! z
-      exact n (disjoint_iff_inter_eq_empty.mpr (by rw [inter_comm];exact card_eq_zero.mp (by omega)))
-    by_cases c : l ∈ C
-    · have := hit (pair a ha l (mem_inter.mpr ⟨hl,c⟩) (Ne.symm eq))
-      rw [if_pos c]; omega
-    by_cases e : l ∈ E
-    · rw [if_pos e]
-      by_cases d : Disjoint a l
-      · rw [if_pos (And.intro e d)];omega
-      have := hit d
-      omega
-    by_cases f : l ∈ F
-    · rw [if_pos f];have := five l f;omega
-    have := small _ hl c e f
-    omega
-  have b := sum_le_sum v
-  simp only [sum_add_distrib,sum_ite_eq',← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
-    mul_one,cov.1,if_pos ab] at b
-  have sub : B.biUnion id ⊆ a ∪ B.biUnion (fun l => l \ a) := by
-    intro y hy
-    by_cases ya : y ∈ a
-    · exact mem_union_left _ ya
-    obtain ⟨u,hu,yu⟩ := mem_biUnion.mp hy
-    exact mem_union_right _ (mem_biUnion.mpr ⟨u,hu,mem_sdiff.mpr ⟨yu,ya⟩⟩)
-  have z := (card_le_card sub).trans ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
-  rw [cov.2.2,card_erase_of_mem xa,gc.1] at z
-  let T := B.filter fun l => l ∈ E ∧ Disjoint a l
-  have e : T.card ≤ (B ∩ E).card :=
-    card_le_card fun l hl => mem_inter.mpr ⟨(mem_filter.mp hl).1,(mem_filter.mp hl).2.1⟩
-  have w : T.card ≤ holes E a :=
-    card_le_card fun l hl => mem_filter.mpr (mem_filter.mp hl).2
-  have y := w.trans (single_le_sum (f:=holes E) (fun _ _ => Nat.zero_le _) ha)
-  have := cap a ab
-  have wm := le_min e y
-  unfold T at wm
-  generalize min (B ∩ E).card (∑ l ∈ B ∩ C,holes E l) = m at wm ⊢
-  omega
-lemma seven_anchor (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (small : ∀ l ∈ B,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
-    (cap : ∀ l ∈ B,l ≠ a → l.card ≤ 6) (seven : a.card=7)
-    (five : ∀ l ∈ F,l.card=5)
-    (pair : ∀ a ∈ B ∩ C,∀ b ∈ B ∩ C,a ≠ b → ¬ Disjoint a b)
-    (ha : a ∈ B ∩ C) :
-    5 ≤ (B ∩ C).card + (B ∩ E).card + (B ∩ (F.filter fun l => Disjoint a l)).card +
-      (B ∩ (E.filter fun l => Disjoint a l)).card := by
-  have ab := (mem_inter.mp ha).1
-  have ac := (mem_inter.mp ha).2
-  have v (l) (hl : l ∈ B) :
-      (l \ a).card + (if l = a then 5 else 0) ≤
-        4 + (if l ∈ C then 1 else 0) + (if l ∈ E then 1 else 0) +
-          (if l ∈ F.filter (fun l => Disjoint a l) then 1 else 0) +
-          (if l ∈ E.filter (fun l => Disjoint a l) then 1 else 0) := by
-    have h := card_sdiff_add_card_inter l a
-    by_cases eq : l=a
-    · subst l; simp [ac] <;> omega
-    have k := cap _ hl eq
-    rw [if_neg eq]
-    have hit (n : ¬ Disjoint a l) : 0 < (l ∩ a).card := by
-      by_contra! z
-      exact n (disjoint_iff_inter_eq_empty.mpr (by rw [inter_comm];exact card_eq_zero.mp (by omega)))
-    by_cases c : l ∈ C
-    · have := hit (pair a ha l (mem_inter.mpr ⟨hl,c⟩) (Ne.symm eq))
-      rw [if_pos c]; omega
-    by_cases e : l ∈ E
-    · rw [if_pos e]
-      by_cases d : Disjoint a l
-      · rw [if_pos (mem_filter.mpr ⟨e,d⟩)];omega
-      have := hit d
-      omega
-    by_cases f : l ∈ F
-    · have := five l f
-      by_cases d : Disjoint a l
-      · rw [if_pos (mem_filter.mpr ⟨f,d⟩)];omega
-      have := hit d
-      omega
-    have := small _ hl c e f
-    omega
-  have b := sum_le_sum v
-  simp only [sum_add_distrib,sum_ite_eq',← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
-    mul_one,cov.1,if_pos ab] at b
-  have sub : B.biUnion id ⊆ a ∪ B.biUnion (fun l => l \ a) := by
-    intro y hy
-    by_cases ya : y ∈ a
-    · exact mem_union_left _ ya
-    obtain ⟨u,hu,yu⟩ := mem_biUnion.mp hy
-    exact mem_union_right _ (mem_biUnion.mpr ⟨u,hu,mem_sdiff.mpr ⟨yu,ya⟩⟩)
-  have z := (card_le_card sub).trans ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
-  rw [cov.2.2,card_erase_of_mem xa,gc.1] at z
-  omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-lemma sum_inter (T : Finset (Finset Point)) (Z : Finset Point) (S : Point → Finset (Finset Point)) :
-    ∑ x ∈ Z,(S x ∩ T).card = ∑ l ∈ T,(Z.filter fun x => l ∈ S x).card := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
-
-lemma sum_split {k m : ℕ} (sub : D ⊆ E)
-    (per : ∀ t ∈ E,(Z.filter fun x => t ∈ S x).card ≤ k)
-    (less : ∀ t ∈ D,(Z.filter fun x => t ∈ S x).card + m ≤ k) :
-    (∑ x ∈ Z,(S x ∩ E).card) + m * D.card ≤ k * E.card := by
-  have v (t) (ht : t ∈ E) : (Z.filter fun x => t ∈ S x).card + m*(if t ∈ D then 1 else 0) ≤ k := by
-    split
-    · rw [mul_one];exact less t ‹_›
-    rw [mul_zero,add_zero]; exact per t ht
-  have z := sum_le_sum v
-  rw [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr sub,
-    sum_const,sum_const,smul_eq_mul,smul_eq_mul,mul_one,mul_comm E.card] at z
-  rwa [sum_inter]
-
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-lemma shared_five (gc : IsGC 7 A) (xa : x ∈ A) (ya : y ∈ A)
-    (cx : IsCover A x B) (cy : IsCover A y C)
-    (db : D ⊆ B) (dc : D ⊆ C) (d : D.card=5) (u : (D.biUnion id).card ≤ 28)
-    (small : ∀ l ∈ B,l ∉ D → l.card ≤ 4) : x=y := by
-  by_cases eq : B=C
-  · have same := cx.2.2.symm.trans ((congrArg (fun K : Finset (Finset Point) => K.biUnion id) eq).trans cy.2.2)
-    by_contra n
-    have : x ∈ A.erase y := mem_erase.mpr ⟨n,xa⟩
-    rw [← same] at this
-    exact notMem_erase _ _ this
-  let I := B ∩ C
-  have di : D ⊆ I := subset_inter db dc
-  have ib : I ⊆ B := inter_subset_left
-  have ic : I ⊆ C := inter_subset_right
-  have lo := card_le_card di
-  have hi : I.card < 7 := by
-    by_contra! n
-    exact eq ((eq_of_subset_of_card_le ib (cx.1.le.trans n)).symm.trans
-      (eq_of_subset_of_card_le ic (cy.1.le.trans n)))
-  rw [d] at lo
-  have iunion : I.biUnion id ⊆ D.biUnion id ∪ (I \ D).biUnion id := by
-    intro p hp
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp hp
-    by_cases ld : l ∈ D
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨l,ld,pl⟩)
-    exact mem_union_right _ (mem_biUnion.mpr ⟨l,mem_sdiff.mpr ⟨hl,ld⟩,pl⟩)
-  have isize : ((I \ D).biUnion id).card ≤ (I.card-5)*4 := by
-    have v : ((I \ D).biUnion id).card ≤ ∑ l ∈ I \ D,l.card := card_biUnion_le
-    have w := v.trans (sum_le_sum (g:=fun _ => 4) (fun l hl =>
-      small l (ib (mem_sdiff.mp hl).1) (mem_sdiff.mp hl).2))
-    rwa [sum_const,smul_eq_mul,card_sdiff_of_subset di,d] at w
-  let J := (B \ I) ×ˢ (C \ I)
-  have sub : A \ {x,y} ⊆ I.biUnion id ∪ J.biUnion (fun p => p.1 ∩ p.2) := by
-    intro p hp
-    obtain ⟨pa,n⟩ := mem_sdiff.mp hp
-    simp only [mem_insert,mem_singleton,not_or] at n
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (show p ∈ B.biUnion id from cx.2.2.symm ▸ mem_erase.mpr ⟨n.1,pa⟩)
-    obtain ⟨t,ht,pt⟩ := mem_biUnion.mp (show p ∈ C.biUnion id from cy.2.2.symm ▸ mem_erase.mpr ⟨n.2,pa⟩)
-    by_cases li : l ∈ I
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨l,li,pl⟩)
-    by_cases ti : t ∈ I
-    · exact mem_union_left _ (mem_biUnion.mpr ⟨t,ti,pt⟩)
-    exact mem_union_right _ (mem_biUnion.mpr ⟨(l,t),mem_product.mpr
-      ⟨mem_sdiff.mpr ⟨hl,li⟩,mem_sdiff.mpr ⟨ht,ti⟩⟩,mem_inter.mpr ⟨pl,pt⟩⟩)
-  have per (p) (hp : p ∈ J) : (p.1 ∩ p.2).card ≤ 1 := by
-    obtain ⟨bl,cl⟩ := mem_product.mp hp
-    obtain ⟨h,n⟩ := mem_sdiff.mp bl
-    have k := (mem_sdiff.mp cl).1
-    exact (cx.2.1 _ h).overlap (cy.2.1 _ k) fun e => n (mem_inter.mpr ⟨h,e.symm ▸ k⟩)
-  have z := sum_le_sum per
-  rw [sum_const,smul_eq_mul,show J.card=(7-I.card)*(7-I.card) from by
-    unfold J;rw [card_product,card_sdiff_of_subset ib,card_sdiff_of_subset ic,cx.1,cy.1]] at z
-  have b := (card_le_card sub).trans ((card_union_le _ _).trans (Nat.add_le_add
-    ((card_le_card iunion).trans (card_union_le _ _)) (card_biUnion_le.trans z)))
-  have r := card_sdiff_add_card_inter A {x,y}
-  have f := (card_le_card (show A ∩ {x,y} ⊆ {x,y} from inter_subset_right)).trans (card_insert_le x {y})
-  rw [card_singleton] at f
-  rw [gc.1] at r
-  interval_cases I.card <;> omega
-
-lemma hit_weight (t : Finset Point) (B : Finset (Finset Point)) :
-    (B.biUnion id).card ≤ (B.biUnion id ∩ t).card + ∑ l ∈ B,(l \ t).card := by
-  have sub : B.biUnion id \ t ⊆ B.biUnion (fun l => l \ t) := by
-    intro p hp
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (mem_sdiff.mp hp).1
-    exact mem_biUnion.mpr ⟨l,hl,mem_sdiff.mpr ⟨pl,(mem_sdiff.mp hp).2⟩⟩
-  have v := (card_le_card sub).trans card_biUnion_le
-  have := card_sdiff_add_card_inter (B.biUnion id) t
-  omega
-
-lemma overlap_tax (tb : t ∈ B) :
-    (B.biUnion id).card + ((B.erase t).filter fun l => ¬ Disjoint t l).card ≤ ∑ l ∈ B,l.card := by
-  have per (l) (hl : l ∈ B) :
-      (l \ t).card + (if l=t then t.card else 0) + (if l ≠ t ∧ ¬ Disjoint t l then 1 else 0)
-        ≤ l.card := by
-    by_cases v : l=t
-    · subst l; simp
-    rw [if_neg v]
-    have := card_sdiff_add_card_inter l t
-    split
-    · rename_i n
-      have h : 0 < (l ∩ t).card := card_pos.mpr (nonempty_iff_ne_empty.mpr (by
-        rw [inter_comm];exact mt disjoint_iff_inter_eq_empty.mpr n.2))
-      omega
-    omega
-  have k := sum_le_sum per
-  rw [sum_add_distrib,sum_add_distrib,sum_ite_eq',if_pos tb,← card_filter] at k
-  have eq : (B.erase t).filter (fun l => ¬ Disjoint t l) =
-      B.filter (fun l => l ≠ t ∧ ¬ Disjoint t l) := by
-    ext l
-    simp only [mem_filter,mem_erase]
-    tauto
-  rw [eq]
-  have v := hit_weight t B
-  have y : (B.biUnion id ∩ t).card ≤ t.card := card_le_card inter_subset_right
-  omega
-
-lemma hit_need (cov : IsCover A x B) (al : IsLine A a)
-    (out : a ∉ B) (U : Finset (Finset Point)) (sub : U ⊆ B) :
-    (a.erase x).card + U.card ≤ 7 + (U.filter fun l => ¬ Disjoint a l).card := by
-  have inc : a.erase x ⊆ (B.filter (fun l => ¬ Disjoint a l)).biUnion (fun l => a ∩ l) := by
-    intro p hp
-    obtain ⟨n,h⟩ := mem_erase.mp hp
-    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp (show p ∈ B.biUnion id from
-      cov.2.2.symm ▸ mem_erase.mpr ⟨n,al.sub h⟩)
-    exact mem_biUnion.mpr ⟨l,mem_filter.mpr ⟨hl,fun d => disjoint_left.mp d h pl⟩,mem_inter.mpr ⟨h,pl⟩⟩
-  have cap (l) (hl : l ∈ B.filter fun l => ¬ Disjoint a l) : (a ∩ l).card ≤ 1 :=
-    al.overlap (cov.2.1 _ (mem_filter.mp hl).1) (fun e => out (e.symm ▸ (mem_filter.mp hl).1))
-  have v := (card_le_card inc).trans (card_biUnion_le.trans (sum_le_sum cap))
-  rw [sum_const,smul_eq_mul,mul_one] at v
-  have n := card_le_card (filter_subset_filter (fun l => ¬ ¬ Disjoint a l) sub)
-  have z : (B.filter fun l => ¬ Disjoint a l).card + (B.filter fun l => ¬ ¬ Disjoint a l).card = B.card := card_filter_add_card_filter_not ..
-  have w : (U.filter fun l => ¬ Disjoint a l).card + (U.filter fun l => ¬ ¬ Disjoint a l).card = U.card := card_filter_add_card_filter_not ..
-  have := cov.1
-  omega
-
-lemma erase_cost (a : Finset Point) (x : Point) : a.card ≤ (a.erase x).card+1 := by
-  by_cases n : x ∈ a
-  · rw [card_erase_of_mem n];omega
-  rw [erase_eq_of_notMem n];omega
-
-noncomputable def long (E F B : Finset (Finset Point)) := (B ∩ E) ∪ (B ∩ F)
-lemma long_sub : long E F B ⊆ B := union_subset inter_subset_left inter_subset_left
-lemma long_card (six : ∀ t ∈ E,t.card=6) (five : ∀ t ∈ F,t.card=5) :
-    (long E F B).card = (B ∩ E).card+(B ∩ F).card := by
-  apply card_union_of_disjoint
-  apply disjoint_left.mpr
-  intro t he hf
-  have := six _ (mem_inter.mp he).2
-  have := five _ (mem_inter.mp hf).2
-  omega
-
-lemma long_upper (six : ∀ t ∈ E,t.card=6) (five : ∀ t ∈ F,t.card=5) :
-    (∑ l ∈ long E F B,l.card) ≤ 6*(B ∩ E).card+5*(B ∩ F).card := by
-  have v : (∑ l ∈ (B ∩ E) ∪ (B ∩ F),l.card) + (∑ l ∈ (B ∩ E) ∩ (B ∩ F),l.card) = (∑ l ∈ B ∩ E,l.card)+(∑ l ∈ B ∩ F,l.card) := sum_union_inter
-  rw [sum_congr (show B ∩ E=B ∩ E from rfl) (g:=fun _ => 6) (fun l hl => six _ (mem_inter.mp hl).2),
-    sum_congr (show B ∩ F=B ∩ F from rfl) (g:=fun _ => 5) (fun l hl => five _ (mem_inter.mp hl).2),
-    sum_const,sum_const,smul_eq_mul,smul_eq_mul] at v
-  unfold long
-  omega
-
-lemma long_small (small : ∀ l ∈ B,l ∉ E → l ∉ F → l.card ≤ 4)
-    (l) (hl : l ∈ B) (n : l ∉ long E F B) : l.card ≤ 4 :=
-  small l hl (fun h => n (mem_union_left _ (mem_inter.mpr ⟨hl,h⟩)))
-    (fun h => n (mem_union_right _ (mem_inter.mpr ⟨hl,h⟩)))
-
-lemma weak_cost (cov : IsCover A x B) (six : ∀ t ∈ E,t.card=6) (five : ∀ t ∈ F,t.card=5)
-    (small : ∀ l ∈ B,l ∉ E → l ∉ F → l.card ≤ 4) :
-    (∑ l ∈ B,l.card) ≤ 28+2*(B ∩ E).card+(B ∩ F).card := by
-  have h (l) (hl : l ∈ B) :
-      l.card ≤ 4 + 2*(if l ∈ E then 1 else 0) + (if l ∈ F then 1 else 0) := by
-    by_cases a : l ∈ E
-    · rw [six l a,if_pos a];omega
-    by_cases b : l ∈ F
-    · rw [five _ b,if_pos b];omega
-    have := small l hl a b;omega
-  have z := sum_le_sum h
-  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
-    mul_one,cov.1] at z
-  omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-abbrev Sheet := Finset (Finset Point)
-abbrev Picks := Point → Sheet
-noncomputable def kind (Z : Finset Point) (S : Picks) (E F : Sheet) (m n : ℕ) :=
-  Z.filter fun x => (S x ∩ E).card=m ∧ (S x ∩ F).card=n
-noncomputable def fee (Z : Finset Point) (E : Sheet) := Z ∩ E.biUnion id
-noncomputable def choice (K : Sheet) (S : Picks) (x : Point) := S x ∩ K
-structure EdgeData (A Z : Finset Point) (S : Picks) (E F : Sheet) : Prop where
-  gc : IsGC 7 A
-  za : Z ⊆ A
-  cov : ∀ x ∈ Z,IsCover A x (S x)
-  el : ∀ l ∈ E,IsLine A l ∧ l.card=6
-  fl : ∀ l ∈ F,IsLine A l ∧ l.card=5
-  ne : E.card=4
-  nf : F.card=2
-  cap : ∀ x ∈ Z,∀ l ∈ S x,l.card ≤ 6
-  small : ∀ x ∈ Z,∀ l ∈ S x,l ∉ E → l ∉ F → l.card ≤ 4
-  use : ∀ l ∈ F,(Z.filter fun x => l ∈ S x).card ≤ 4
-
-namespace EdgeData
-variable (h : EdgeData A Z S E F) {i j : ℕ}
-include h
-lemma six (t) (ht : t ∈ E) : t.card=6 := (h.el _ ht).2
-lemma five (t) (ht : t ∈ F) : t.card=5 := (h.fl _ ht).2
-lemma fullE (hy : y ∈ kind Z S E F 4 j) : S y ∩ E = E :=
-  eq_of_subset_of_card_le inter_subset_right (h.ne.le.trans (mem_filter.mp hy).2.1.ge)
-lemma fullF (hy : y ∈ kind Z S E F i 2) : S y ∩ F = F :=
-  eq_of_subset_of_card_le inter_subset_right (h.nf.le.trans (mem_filter.mp hy).2.2.ge)
-lemma missing_line (hy : y ∈ kind Z S E F 3 j) : ∃ t ∈ E,t ∉ S y ∧ S y ∩ E=E.erase t := by
-  have k := (mem_filter.mp hy).2.1
-  obtain ⟨t,et,ns⟩ := exists_mem_notMem_of_card_lt_card (k.le.trans_lt (by rw [h.ne];decide))
-  refine ⟨t,et,fun m => ns (mem_inter.mpr ⟨m,et⟩),eq_of_subset_of_card_le ?_ ?_⟩
-  · exact fun l hl => mem_erase.mpr ⟨fun v => ns (v ▸ hl),(mem_inter.mp hl).2⟩
-  rw [card_erase_of_mem et,h.ne,k]
-
-lemma kind_tax (hy : y ∈ kind Z S E F i j) (ht : t ∈ S y) :
-    7 + (((S y).erase t).filter fun l => ¬ Disjoint t l).card ≤ 2*i+j := by
-  obtain ⟨hy,c,f⟩ := mem_filter.mp hy
-  have v := (overlap_tax ht).trans (weak_cost (h.cov _ hy) h.six h.five (h.small _ hy))
-  rw [(h.cov _ hy).2.2,card_erase_of_mem (h.za hy),h.gc.1,c,f] at v
-  omega
-
-lemma uncharged (hy : y ∈ kind Z S E F 3 j) (out : y ∉ fee Z E)
-    (t) (te : t ∈ E) (ts : t ∉ S y) :
-    2 ≤ ((E.erase t).filter fun l => ¬ Disjoint t l).card := by
-  obtain ⟨hy,k,_⟩ := mem_filter.mp hy
-  have ty : y ∉ t := fun m => out (mem_inter.mpr ⟨hy,mem_biUnion.mpr ⟨t,te,m⟩⟩)
-  have v := hit_need (h.cov _ hy) (h.el _ te).1 ts (S y ∩ E) inter_subset_left
-  rw [erase_eq_of_notMem ty,h.six _ te,k] at v
-  have inc : S y ∩ E ⊆ E.erase t :=
-    fun l hl => mem_erase.mpr ⟨fun eq => ts (eq ▸ (mem_inter.mp hl).1),(mem_inter.mp hl).2⟩
-  have w := card_le_card (filter_subset_filter (fun l => ¬ Disjoint t l) inc)
-  omega
-
-lemma unique4 (hx : x ∈ kind Z S E F i j) (hy : y ∈ Z)
-    (size : i+j=4) (sub : S x ∩ E ⊆ S y ∩ E) (sb : S x ∩ F ⊆ S y ∩ F) :
-    x=y := by
-  obtain ⟨hx,u,v⟩ := mem_filter.mp hx
-  have eq : (long E F (S x)).card=4 := by rw [long_card h.six h.five,u,v,size]
-  have z : ((long E F (S x)).biUnion id).card ≤ 24 := by
-    have b : ((long E F (S x)).biUnion id).card ≤ ∑ l ∈ long E F (S x),l.card := card_biUnion_le
-    have r := b.trans (sum_le_sum (g:=fun _ => 6) (fun l hl => h.cap _ hx l (long_sub hl)))
-    rw [sum_const,smul_eq_mul,eq] at r
-    exact r
-  exact shared_four h.gc (h.za hx) (h.za hy) (h.cov _ hx) (h.cov _ hy) long_sub
-    (Subset.trans (union_subset_union sub sb) long_sub) eq z (long_small (h.small _ hx))
-
-lemma unique5 (hx : x ∈ kind Z S E F i j) (hy : y ∈ Z)
-    (size : i+j=5) (sub : S x ∩ E ⊆ S y ∩ E) (sb : S x ∩ F ⊆ S y ∩ F)
-    (mass : ((long E F (S x)).biUnion id).card ≤ 28) :
-    x=y := by
-  obtain ⟨hx,u,v⟩ := mem_filter.mp hx
-  have eq : (long E F (S x)).card=5 := by rw [long_card h.six h.five,u,v,size]
-  exact shared_five h.gc (h.za hx) (h.za hy) (h.cov _ hx) (h.cov _ hy) long_sub
-    (Subset.trans (union_subset_union sub sb) long_sub) eq mass (long_small (h.small _ hx))
-
-lemma same32 (hx : x ∈ kind Z S E F 3 2) (hy : y ∈ kind Z S E F 3 2)
-    (eq : S x ∩ E = S y ∩ E) : x=y := by
-  refine h.unique5 hx (mem_filter.mp hy).1 rfl eq.subset (by rw [h.fullF hx,h.fullF hy]) ?_
-  have z := long_upper (B:=S x) h.six h.five
-  rw [(mem_filter.mp hx).2.1,(mem_filter.mp hx).2.2] at z
-  exact card_biUnion_le.trans z
-
-lemma pair_code (hx : x ∈ kind Z S E F 3 j) :
-    ∃ a ∈ E,∃ b ∈ E,a ≠ b ∧ ¬ Disjoint a b := by
-  exact cross_pair (h.cov _ (mem_filter.mp hx).1) h.el h.ne (mem_filter.mp hx).2.1
-
-lemma bound41 (meet : ∃ a ∈ E,∃ b ∈ E,a ≠ b ∧ ¬ Disjoint a b) :
-    Set.InjOn (choice F S) ↑(kind Z S E F 4 1) := by
-  intro x hx y hy eq
-  change S x ∩ F=S y ∩ F at eq
-  refine h.unique5 hx (mem_filter.mp hy).1 rfl (by rw [h.fullE hx,h.fullE hy]) eq.subset ?_
-  obtain ⟨a,ae,b,be,ne,nd⟩ := meet
-  have inc : E ⊆ long E F (S x) := by unfold long;rw [h.fullE hx];exact subset_union_left
-  have k := overlap_tax (inc ae)
-  have v := long_upper (B:=S x) h.six h.five
-  rw [(mem_filter.mp hx).2.1,(mem_filter.mp hx).2.2] at v
-  have pos : 0 < (((long E F (S x)).erase a).filter fun l => ¬ Disjoint a l).card :=
-    card_pos.mpr ⟨b,mem_filter.mpr ⟨mem_erase.mpr ⟨ne.symm,inc be⟩,nd⟩⟩
-  omega
-
-lemma cap41 : (kind Z S E F 4 1).card ≤ 4 := by
-  by_cases m : ∃ l ∈ F,∀ t ∈ E,Disjoint l t
-  · obtain ⟨l,lf,dis⟩ := m
-    refine (card_le_card ?_).trans (h.use l lf)
-    intro x hx
-    have zx := (mem_filter.mp hx).1
-    refine mem_filter.mpr ⟨zx,?_⟩
-    by_contra n
-    have v := hit_need (h.cov x zx) (h.fl _ lf).1 n E (inter_eq_right.mp (h.fullE hx))
-    have z : E.filter (fun t => ¬ Disjoint l t) = ∅ :=
-      eq_empty_of_forall_notMem fun t ht => (mem_filter.mp ht).2 (dis t (mem_filter.mp ht).1)
-    rw [z,card_empty,h.ne] at v
-    have k := erase_cost l x
-    rw [h.five l lf] at k
-    omega
-  have inj : Set.InjOn (choice F S) ↑(kind Z S E F 4 1) := by
-    intro x hx y hy eq
-    change S x ∩ F=S y ∩ F at eq
-    refine h.unique5 hx (mem_filter.mp hy).1 rfl (by rw [h.fullE hx,h.fullE hy]) eq.subset ?_
-    obtain ⟨l,hl⟩ := card_pos.mp (show 0 < (S x ∩ F).card by rw [(mem_filter.mp hx).2.2];decide)
-    obtain ⟨t,te,nd⟩ : ∃ t ∈ E,¬ Disjoint l t := by
-      by_contra! n
-      exact m ⟨l,(mem_inter.mp hl).2,n⟩
-    have inc : E ⊆ long E F (S x) := by unfold long;rw [h.fullE hx];exact subset_union_left
-    have k := overlap_tax (show l ∈ long E F (S x) from mem_union_right _ hl)
-    have v := long_upper (B:=S x) h.six h.five
-    rw [(mem_filter.mp hx).2.1,(mem_filter.mp hx).2.2] at v
-    have ne : t ≠ l := by
-      have := h.six _ te
-      have := h.five _ (mem_inter.mp hl).2
-      rintro rfl
-      omega
-    have pos : 0 < (((long E F (S x)).erase l).filter fun r => ¬ Disjoint l r).card :=
-      card_pos.mpr ⟨t,mem_filter.mpr ⟨mem_erase.mpr ⟨ne,inc te⟩,nd⟩⟩
-    omega
-  rw [← card_image_of_injOn inj]
-  have sub : (kind Z S E F 4 1).image (choice F S) ⊆ F.powerset := by
-    intro t ht
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp ht
-    exact mem_powerset.mpr inter_subset_right
-  exact (card_le_card sub).trans (by rw [card_powerset,h.nf];decide)
-end EdgeData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-namespace EdgeData
-variable (h : EdgeData A Z S E F) {i j : ℕ}
-
-lemma image_one (Z : Finset Point) (S : Picks) (E F : Sheet) (i : ℕ) :
-    (kind Z S E F i 1).image (choice F S) ⊆ F.powersetCard 1 := by
-  intro t ht
-  obtain ⟨x,hx,rfl⟩ := mem_image.mp ht
-  exact mem_powersetCard.mpr ⟨inter_subset_right,(mem_filter.mp hx).2.2⟩
-
-lemma outside (Z : Finset Point) (S : Picks) (E F : Sheet) (i j : ℕ) :
-    kind Z S E F i j ⊆ Z := filter_subset _ _
-
-include h
-lemma force_omit (hx : x ∈ kind Z S E F 3 j) (out : x ∉ fee Z E)
-    (te : t ∈ E) (tn : t ∉ S x) (hy : y ∈ kind Z S E F 3 1) :
-    S y ∩ E = E.erase t := by
-  have v := h.uncharged hx out t te tn
-  obtain ⟨w,we,wy,eq⟩ := h.missing_line hy
-  by_cases u : w=t
-  · rwa [u] at eq
-  have ts : t ∈ S y :=
-    (mem_inter.mp (show t ∈ S y ∩ E by rw [eq]; exact mem_erase.mpr ⟨Ne.symm u,te⟩)).1
-  have k := h.kind_tax hy ts
-  let D := (E.erase t).filter fun l => ¬ Disjoint t l
-  have sub : D.erase w ⊆ ((S y).erase t).filter fun l => ¬ Disjoint t l := by
-    intro b hb
-    obtain ⟨bw,hb⟩ := mem_erase.mp hb
-    obtain ⟨bt,nd⟩ := mem_filter.mp hb
-    obtain ⟨bt,be⟩ := mem_erase.mp bt
-    have bs : b ∈ S y ∩ E := by rw [eq];exact mem_erase.mpr ⟨bw,be⟩
-    exact mem_filter.mpr ⟨mem_erase.mpr ⟨bt,(mem_inter.mp bs).1⟩,nd⟩
-  have a := card_le_card sub
-  have n : 2 ≤ D.card := v
-  by_cases i : w ∈ D
-  · rw [card_erase_of_mem i] at a;omega
-  rw [erase_eq_of_notMem i] at a
-  omega
-
-lemma no40 (hx : x ∈ kind Z S E F 3 j) (out : x ∉ fee Z E)
-    (hy : y ∈ kind Z S E F 4 0) : False := by
-  obtain ⟨t,te,tn,_⟩ := h.missing_line hx
-  have v := h.uncharged hx out t te tn
-  have ey := inter_eq_right.mp (h.fullE hy)
-  have k := h.kind_tax hy (ey te)
-  have sub : E.erase t ⊆ (S y).erase t := erase_subset_erase t ey
-  have := v.trans (card_le_card (filter_subset_filter _ sub))
-  omega
-
-lemma pay32 (hx : x ∈ kind Z S E F 3 1) :
-    kind Z S E F 3 2 ⊆ fee Z E := by
-  intro y hy
-  by_contra out
-  obtain ⟨t,te,tn,r⟩ := h.missing_line hy
-  have eq := h.force_omit hy out te tn hx
-  have xy := h.unique4 hx (mem_filter.mp hy).1 rfl
-    (by rw [eq,r]) (by rw [h.fullF hy];exact inter_subset_right)
-  subst y
-  have := (mem_filter.mp hy).2.2
-  have := (mem_filter.mp hx).2.2
-  omega
-
-lemma pay31 (hx : x ∈ kind Z S E F 3 1) (out : x ∉ fee Z E) :
-    Set.InjOn (choice F S) ↑(kind Z S E F 3 1) := by
-  obtain ⟨t,te,tn,_⟩ := h.missing_line hx
-  intro y hy z hz e
-  change S y ∩ F = S z ∩ F at e
-  exact h.unique4 hy (mem_filter.mp hz).1 rfl
-    (by rw [h.force_omit hx out te tn hy,h.force_omit hx out te tn hz]) e.subset
-
-lemma no40pair (hy : y ∈ kind Z S E F 4 0) :
-    Set.InjOn (choice F S) ↑(kind Z S E F 3 1) := by
-  intro x hx z hz eq
-  change S x ∩ F = S z ∩ F at eq
-  by_cases e : S x ∩ E=S z ∩ E
-  · exact h.unique4 hx (mem_filter.mp hz).1 rfl e.subset eq.subset
-  obtain ⟨f,hf⟩ := card_pos.mp (show 0 < (S x ∩ F).card by rw [(mem_filter.mp hx).2.2];decide)
-  have fl := h.fl f (mem_inter.mp hf).2
-  have ny : f ∉ S y := by
-    intro i
-    have pos : 0 < (S y ∩ F).card := card_pos.mpr ⟨f,mem_inter.mpr ⟨i,(mem_inter.mp hf).2⟩⟩
-    exact Nat.ne_of_gt pos (mem_filter.mp hy).2.2
-  have v := hit_need (h.cov _ (mem_filter.mp hy).1) fl.1 ny E (inter_eq_right.mp (h.fullE hy))
-  have k := erase_cost f y
-  rw [h.ne] at v
-  rw [fl.2] at k
-  obtain ⟨b,hb⟩ := card_pos.mp (show 0 < (E.filter fun l => ¬ Disjoint f l).card by omega)
-  obtain ⟨be,nd⟩ := mem_filter.mp hb
-  have n : b ≠ f := by
-    have u := h.six _ be
-    have w := fl.2
-    rintro rfl
-    omega
-  have missing (p) (hp : p ∈ kind Z S E F 3 1) (fp : f ∈ S p ∩ F) :
-      S p ∩ E=E.erase b := by
-    apply eq_of_subset_of_card_le
-    · intro t ht
-      refine mem_erase.mpr ⟨?_,(mem_inter.mp ht).2⟩
-      rintro rfl
-      have d := h.kind_tax hp (mem_inter.mp fp).1
-      have pos : 0 < (((S p).erase f).filter fun l => ¬ Disjoint f l).card :=
-        card_pos.mpr ⟨t,mem_filter.mpr ⟨mem_erase.mpr ⟨n,(mem_inter.mp ht).1⟩,nd⟩⟩
-      omega
-    rw [card_erase_of_mem be,h.ne,(mem_filter.mp hp).2.1]
-  exact (e ((missing _ hx hf).trans (missing _ hz (eq ▸ hf)).symm)).elim
-
-lemma bound40 (hx : x ∈ kind Z S E F 4 0) (hy : y ∈ kind Z S E F 4 j) :
-    x=y := by
-  apply h.unique4 hx (mem_filter.mp hy).1 rfl
-  · rw [h.fullE hx,h.fullE hy]
-  rw [card_eq_zero.mp (mem_filter.mp hx).2.2]
-  exact empty_subset _
-end EdgeData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-namespace EdgeData
-variable (h : EdgeData A Z S E F) {i j : ℕ}
-include h
-
-lemma few31 (hx : x ∈ kind Z S E F 3 1) :
-    (kind Z S E F 3 1).card ≤ 2 * ((kind Z S E F 3 1).image (choice F S)).card := by
-  obtain ⟨a,ae,b,be,ab,nd⟩ := h.pair_code hx
-  let A := kind Z S E F 3 1
-  have pick (y) (hy : y ∈ A) := h.missing_line hy
-  choose! t ht hn hs using pick
-  have p (y) (hy : y ∈ A) : t y ∈ ({a,b} : Sheet) := by
-    by_contra n
-    simp only [mem_insert,mem_singleton,not_or] at n
-    have aa : a ∈ S y ∩ E := by rw [hs y hy];exact mem_erase.mpr ⟨Ne.symm n.1,ae⟩
-    have bb : b ∈ S y ∩ E := by rw [hs y hy];exact mem_erase.mpr ⟨Ne.symm n.2,be⟩
-    have v := h.kind_tax hy (mem_inter.mp aa).1
-    have k : 0 < (((S y).erase a).filter fun l => ¬ Disjoint a l).card :=
-      card_pos.mpr ⟨b,mem_filter.mpr ⟨mem_erase.mpr ⟨ab.symm,(mem_inter.mp bb).1⟩,nd⟩⟩
-    omega
-  let J := ({a,b} : Sheet) ×ˢ A.image (choice F S)
-  have bound : A.card ≤ J.card := by
-    refine card_le_card_of_injOn (fun y => (t y,choice F S y)) ?_ ?_
-    · exact fun y hy => mem_product.mpr ⟨p y hy,mem_image_of_mem _ hy⟩
-    intro y hy z hz eq
-    have e : t y=t z := congrArg Prod.fst eq
-    have f : S y ∩ F = S z ∩ F := congrArg Prod.snd eq
-    exact h.unique4 hy (mem_filter.mp hz).1 rfl (by rw [hs _ hy,hs _ hz,e]) f.subset
-  unfold J at bound
-  rwa [card_product,card_pair ab] at bound
-
-lemma three32 : (kind Z S E F 3 2 \ fee Z E).card ≤ 3 := by
-  let V := kind Z S E F 3 2 \ fee Z E
-  have pick (y) (hy : y ∈ V) := h.missing_line (mem_sdiff.mp hy).1
-  choose! t ht hn hs using pick
-  by_cases n : V.Nonempty
-  · obtain ⟨x,hx⟩ := n
-    have u := h.uncharged (mem_sdiff.mp hx).1 (mem_sdiff.mp hx).2 (t x) (ht _ hx) (hn _ hx)
-    obtain ⟨D,sub,k⟩ := exists_subset_card_eq u
-    have de : D ⊆ E := sub.trans ((filter_subset _ _).trans (erase_subset _ _))
-    have nd : t x ∉ D := fun hx' => (mem_erase.mp (mem_filter.mp (sub hx')).1).1 rfl
-    have extra : (insert (t x) D).card < E.card := by rw [card_insert_of_notMem nd,k,h.ne];decide
-    obtain ⟨b,be,nb⟩ := exists_mem_notMem_of_card_lt_card extra
-    simp only [mem_insert,not_or] at nb
-    have bound : V.card ≤ (E.erase b).card := by
-      refine card_le_card_of_injOn t ?_ ?_
-      · intro y hy
-        refine mem_erase.mpr ⟨?_,ht _ hy⟩
-        intro eq
-        have ty : t x ∈ S y := by
-          have z : t x ∈ S y ∩ E := by rw [hs _ hy,eq];exact mem_erase.mpr ⟨Ne.symm nb.1,ht _ hx⟩
-          exact (mem_inter.mp z).1
-        have cost := h.kind_tax (mem_sdiff.mp hy).1 ty
-        have incl : D ⊆ ((S y).erase (t x)).filter fun l => ¬ Disjoint (t x) l := by
-          intro l hl
-          obtain ⟨ne,dis⟩ := mem_filter.mp (sub hl)
-          have ls : l ∈ S y ∩ E := by
-            rw [hs _ hy,eq]
-            exact mem_erase.mpr ⟨fun e => nb.2 (e ▸ hl),de hl⟩
-          exact mem_filter.mpr ⟨mem_erase.mpr ⟨(mem_erase.mp ne).1,(mem_inter.mp ls).1⟩,dis⟩
-        have := card_le_card incl
-        omega
-      intro y hy z hz e
-      exact h.same32 (mem_sdiff.mp hy).1 (mem_sdiff.mp hz).1 (by rw [hs _ hy,hs _ hz,e])
-    rw [card_erase_of_mem be,h.ne] at bound
-    exact bound
-  change V.card ≤ 3
-  rw [not_nonempty_iff_eq_empty.mp n,card_empty]
-  decide
-
-lemma distinct41 (hx : x ∈ kind Z S E F 3 1) :
-    ((kind Z S E F 3 1).image (choice F S)).card + (kind Z S E F 4 1).card ≤ 2 := by
-  have di : Disjoint ((kind Z S E F 3 1).image (choice F S))
-      ((kind Z S E F 4 1).image (choice F S)) := by
-    apply disjoint_left.mpr
-    intro t ht kt
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp ht
-    obtain ⟨z,hz,e⟩ := mem_image.mp kt
-    have eq : S z ∩ F=S y ∩ F := e
-    have yz := h.unique4 hy (mem_filter.mp hz).1 rfl
-      (by rw [h.fullE hz];exact inter_subset_right) eq.symm.subset
-    subst y
-    have := (mem_filter.mp hy).2.1
-    have := (mem_filter.mp hz).2.1
-    omega
-  have v := card_le_card (union_subset (image_one Z S E F 3) (image_one Z S E F 4))
-  rw [card_union_of_disjoint di,card_image_of_injOn (h.bound41 (h.pair_code hx)),
-    card_powersetCard,h.nf] at v
-  exact v
-end EdgeData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-namespace EdgeData
-variable (h : EdgeData A Z S E F) {i j : ℕ}
-include h
-lemma charge_bound :
-    2*(kind Z S E F 3 1).card + 2*(kind Z S E F 4 0).card +
-      (kind Z S E F 3 2).card + (kind Z S E F 4 1).card ≤ 5+(fee Z E).card := by
-  have b : (kind Z S E F 4 0).card ≤ 1 := card_le_one.mpr fun _ u _ v => h.bound40 u v
-  have d (x) (hx : x ∈ kind Z S E F 4 0) : (kind Z S E F 4 1).card=0 := by
-    by_contra! n
-    obtain ⟨y,hy⟩ := card_pos.mp (Nat.pos_of_ne_zero n)
-    have e := h.bound40 hx hy
-    subst y
-    have := (mem_filter.mp hx).2.2
-    have := (mem_filter.mp hy).2.2
-    omega
-  have c : (kind Z S E F 3 2).card ≤ 3+(fee Z E).card := by
-    have z := h.three32
-    have r := card_sdiff_add_card_inter (kind Z S E F 3 2) (fee Z E)
-    have k : ((kind Z S E F 3 2) ∩ fee Z E).card ≤ (fee Z E).card := card_le_card inter_subset_right
-    omega
-  by_cases n : (kind Z S E F 3 1).Nonempty
-  · obtain ⟨x,hx⟩ := n
-    have cd := h.distinct41 hx
-    have cnt := h.few31 hx
-    have val := card_le_card (h.pay32 hx)
-    have join (pay : kind Z S E F 3 1 ⊆ fee Z E) :
-        (kind Z S E F 3 1).card+(kind Z S E F 3 2).card ≤ (fee Z E).card := by
-      have di : Disjoint (kind Z S E F 3 1) (kind Z S E F 3 2) := by
-        apply disjoint_left.mpr
-        intro p hp hq
-        have := (mem_filter.mp hp).2.2
-        have := (mem_filter.mp hq).2.2
-        omega
-      rw [← card_union_of_disjoint di]
-      exact card_le_card (union_subset pay (h.pay32 hx))
-    by_cases non : (kind Z S E F 4 0).Nonempty
-    · obtain ⟨y,hy⟩ := non
-      have v := d _ hy
-      have w := join (fun p hp => by by_contra no;exact h.no40 hp no hy)
-      rw [card_image_of_injOn (h.no40pair hy)] at cd
-      omega
-    have z := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp non)
-    have p := card_pos.mpr (show ((kind Z S E F 3 1).image (choice F S)).Nonempty from
-      ⟨_,mem_image_of_mem _ hx⟩)
-    by_cases inF : kind Z S E F 3 1 ⊆ fee Z E
-    · have := join inF
-      omega
-    obtain ⟨y,hy,no⟩ := not_subset.mp inF
-    rw [card_image_of_injOn (h.pay31 hy no)] at cd
-    omega
-  have z := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp n)
-  by_cases non : (kind Z S E F 4 0).Nonempty
-  · obtain ⟨y,hy⟩ := non
-    have := d _ hy
-    omega
-  have q := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp non)
-  by_cases v : (kind Z S E F 3 2).Nonempty
-  · obtain ⟨y,hy⟩ := v
-    have m := card_le_card (image_one Z S E F 4)
-    rw [card_image_of_injOn (h.bound41 (h.pair_code hy)),card_powersetCard,h.nf] at m
-    change (kind Z S E F 4 1).card ≤ 2 at m
-    omega
-  have r := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp v)
-  have := h.cap41
-  omega
-end EdgeData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-lemma ext_fees (ms : C.card=20) (carrier : ∀ l ∈ C,IsLine A l)
-    (ex : ∀ t ∈ E,IsLine A t ∧ t.card=6 ∧ t ∉ C)
-    (base : ∀ p ∈ A,3 + (if p ∈ Z then 1 else 0) ≤ (C.filter fun l => p ∈ l).card) :
-    ((C ×ˢ E).filter fun p => Disjoint p.1 p.2).card + (fee Z E).card ≤ 2*E.card := by
-  have low (t) (ht : t ∈ E) : 18 + (t ∩ Z).card ≤ ∑ l ∈ C,(l ∩ t).card := by
-    have v := sum_le_sum (s:=t) (fun x hx => base x ((ex _ ht).1.sub hx))
-    rw [sum_add_distrib,sum_const,smul_eq_mul,(ex t ht).2.1,← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,mul_one,FourFam.occ] at v
-    exact v
-  have h := sum_le_sum low
-  rw [sum_add_distrib,sum_const,smul_eq_mul,sum_comm] at h
-  have upper : ∑ p ∈ C ×ˢ E, (p.1 ∩ p.2).card + ((C ×ˢ E).filter
-      (fun p => Disjoint p.1 p.2)).card ≤ (C ×ˢ E).card := by
-    rw [card_filter,← sum_add_distrib,card_eq_sum_ones]
-    refine sum_le_sum fun p hp => ?_
-    obtain ⟨hl,ht⟩ := mem_product.mp hp
-    split
-    · rename_i d
-      rw [disjoint_iff_inter_eq_empty.mp d,card_empty]
-    have n : p.1 ≠ p.2 := fun e => (ex p.2 ht).2.2 (e ▸ hl)
-    exact (carrier _ hl).overlap (ex p.2 ht).1 n
-  rw [sum_product,card_product,ms] at upper
-  change (∑ l ∈ C, ∑ t ∈ E, (l ∩ t).card) + ((C ×ˢ E).filter (fun p => Disjoint p.1 p.2)).card ≤ 20*E.card at upper
-  have sub : fee Z E ⊆ E.biUnion (fun t => t ∩ Z) := by
-    intro x hx
-    obtain ⟨z,u⟩ := mem_inter.mp hx
-    obtain ⟨t,he,xt⟩ := mem_biUnion.mp u
-    exact mem_biUnion.mpr ⟨t,he,mem_inter.mpr ⟨xt,z⟩⟩
-  have v := (card_le_card sub).trans card_biUnion_le
-  omega
-
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-lemma pair_anchor (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (small : ∀ l ∈ B,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
-    (cap : ∀ l ∈ B,l ≠ a → l ≠ b → l.card ≤ 6) (seven : a.card=7)
-    (five : ∀ l ∈ F,l.card=5)
-    (pair : ∀ l ∈ B ∩ C,l ≠ a → l ≠ b → ¬ Disjoint a l) (sb : b.card=7) (bc : b ∈ C)
-    (ha : a ∈ B ∩ C) :
-    5 ≤ (B ∩ C).card + (B ∩ E).card + (B ∩ (F.filter fun l => Disjoint a l)).card +
-      (B ∩ (E.filter fun l => Disjoint a l)).card + 2*(if b ∈ B then 1 else 0) := by
-  have ab := (mem_inter.mp ha).1
-  have ac := (mem_inter.mp ha).2
-  have v (l) (hl : l ∈ B) :
-      (l \ a).card + (if l = a then 5 else 0) ≤
-        4 + (if l ∈ C then 1 else 0) + (if l ∈ E then 1 else 0) +
-          (if l ∈ F.filter (fun l => Disjoint a l) then 1 else 0) +
-          (if l ∈ E.filter (fun l => Disjoint a l) then 1 else 0) + 2*(if l=b then 1 else 0) := by
-    have h := card_sdiff_add_card_inter l a
-    by_cases eq : l=a
-    · subst l; simp [ac] <;> omega
-    by_cases v : l=b
-    · subst l; rw [if_neg eq,if_pos bc,if_pos rfl];omega
-    have k := cap _ hl eq v
-    rw [if_neg eq]
-    have hit (n : ¬ Disjoint a l) : 0 < (l ∩ a).card := by
-      by_contra! z
-      exact n (disjoint_iff_inter_eq_empty.mpr (by rw [inter_comm];exact card_eq_zero.mp (by omega)))
-    by_cases c : l ∈ C
-    · have := hit (pair l (mem_inter.mpr ⟨hl,c⟩) eq v)
-      rw [if_pos c]; omega
-    by_cases e : l ∈ E
-    · rw [if_pos e]
-      by_cases d : Disjoint a l
-      · rw [if_pos (mem_filter.mpr ⟨e,d⟩)];omega
-      have := hit d
-      omega
-    by_cases f : l ∈ F
-    · have := five l f
-      by_cases d : Disjoint a l
-      · rw [if_pos (mem_filter.mpr ⟨f,d⟩)];omega
-      have := hit d
-      omega
-    have := small _ hl c e f
-    omega
-  have vb := sum_le_sum v
-  simp only [sum_add_distrib,sum_ite_eq',← mul_sum,← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,
-    mul_one,cov.1,if_pos ab] at vb
-  have sub : B.biUnion id ⊆ a ∪ B.biUnion (fun l => l \ a) := by
-    intro y hy
-    by_cases ya : y ∈ a
-    · exact mem_union_left _ ya
-    obtain ⟨u,hu,yu⟩ := mem_biUnion.mp hy
-    exact mem_union_right _ (mem_biUnion.mpr ⟨u,hu,mem_sdiff.mpr ⟨yu,ya⟩⟩)
-  have z := (card_le_card sub).trans ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le _))
-  rw [cov.2.2,card_erase_of_mem xa,gc.1] at z
-  omega
-
-lemma three_tax (gc : IsGC 7 A) (xa : x ∈ A) (cov : IsCover A x B)
-    (small : ∀ l ∈ B,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
-    (cap : ∀ l ∈ B,l ≠ a → l ≠ b → l.card ≤ 6)
-    (five : ∀ l ∈ F,l.card=5)
-    (sa : a.card=7) (sb : b.card=7)
-    (ha : a ∈ B ∩ C) (hb : b ∈ B ∩ C) (ab : a ≠ b)
-    (pair : ∀ t ∈ B ∩ C,t ≠ a → t ≠ b → ¬ Disjoint a t ∧ ¬ Disjoint b t)
-    (count : (B ∩ C).card=3) : 1 ≤ (B ∩ E).card+(B ∩ F).card := by
-  have n : ({a,b} : Finset (Finset Point)).card < (B ∩ C).card := by rw [card_pair ab,count];decide
-  obtain ⟨t,ht,no⟩ := exists_mem_notMem_of_card_lt_card n
-  simp only [mem_insert,mem_singleton,not_or] at no
-  obtain ⟨u,v⟩ := pair t ht no.1 no.2
-  have w := overlap_tax (mem_inter.mp ht).1
-  have big : 1 < ((B.erase t).filter fun l => ¬ Disjoint t l).card := by
-    exact one_lt_card.mpr ⟨a,mem_filter.mpr ⟨mem_erase.mpr ⟨Ne.symm no.1,(mem_inter.mp ha).1⟩,
-      fun d => u d.symm⟩,b,mem_filter.mpr ⟨mem_erase.mpr ⟨Ne.symm no.2,(mem_inter.mp hb).1⟩,
-      fun d => v d.symm⟩,ab⟩
-  rw [cov.2.2,card_erase_of_mem xa,gc.1] at w
-  have per (l) (hl : l ∈ B) :
-      l.card ≤ 4 + 2*(if l ∈ C then 1 else 0) + 2*(if l ∈ E then 1 else 0) +
-        (if l ∈ F then 1 else 0) + (if l=a then 1 else 0) + (if l=b then 1 else 0) := by
-    by_cases h : l=a
-    · subst l;rw [if_pos (mem_inter.mp ha).2,if_pos rfl];omega
-    by_cases k : l=b
-    · subst l;rw [if_pos (mem_inter.mp hb).2,if_pos rfl];omega
-    have b := cap l hl h k
-    by_cases c : l ∈ C
-    · rw [if_pos c];omega
-    by_cases e : l ∈ E
-    · rw [if_pos e];omega
-    by_cases f : l ∈ F
-    · rw [if_pos f,five _ f];omega
-    have := small _ hl c e f;omega
-  have z := sum_le_sum per
-  simp only [sum_add_distrib,sum_ite_eq',← mul_sum,← sum_filter,filter_mem_eq_inter,sum_const,
-    smul_eq_mul,mul_one,cov.1,if_pos (mem_inter.mp ha).1,if_pos (mem_inter.mp hb).1] at z
-  omega
-
-lemma missed_force (cov : IsCover A x B) (al : IsLine A a) (sa : a.card=7)
-    (db : Disjoint a b) (dt : Disjoint a t) (bt : b ≠ t)
-    (hb : b ∈ B) (ht : t ∈ B) : a ∈ B := by
-  by_contra n
-  have v := hit_need cov al n {b,t} (insert_subset hb (singleton_subset_iff.mpr ht))
-  have k := erase_cost a x
-  have z : ({b,t} : Finset (Finset Point)).filter (fun r => ¬ Disjoint a r) = ∅ := by
-    apply eq_empty_of_forall_notMem
-    intro l hl
-    obtain ⟨h,d⟩ := mem_filter.mp hl
-    simp only [mem_insert,mem_singleton] at h
-    rcases h with rfl|rfl <;> contradiction
-  rw [card_pair bt,z,card_empty] at v
-  omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-set_option maxHeartbeats 1500000 in
-lemma pair_budget (gc : IsGC 7 A) (g : G.card=4)
-    (fam : ∀ R ∈ G,DenseFamily A R)
-    (sep : ∀ R ∈ G,∀ Q ∈ G,R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : ∀ R ∈ G,Z ⊆ R.biUnion id)
-    (za : Z ⊆ A) (zs : Z.card=12)
-    (defz : Z=A \ G.biUnion fun R => A \ R.biUnion id)
-    (cov : ∀ x ∈ A,IsCover A x (S x))
-    (thin : ∀ R ∈ G,∀ x ∈ Z,(S x ∩ R).card ≤ 2 ∧ ((S x ∩ R).card=2 → ((S x ∩ R).biUnion id).card=14))
-    (rare : ∀ l ∈ G.biUnion id,l.card=7 → (Z ∩ l).card ≤ 1)
-    (sizes : ∀ l ∈ G.biUnion id,5 ≤ l.card ∧ l.card ≤ 7)
-    (usage : ∀ l ∈ G.biUnion id,
-      (l.card=5 → (Z.filter fun x => l ∈ S x).card=0) ∧ (l.card=6 → (Z.filter fun x => l ∈ S x).card ≤ 1))
-    (per : ∀ R ∈ G,(∑ l ∈ R,l.card) ≤ 31)
-    (two : ((G.biUnion id).filter fun l => l.card=7) = {a,b}) (ab : a≠b) :
-    (∑ x ∈ Z,(S x ∩ G.biUnion id).card) ≤ 12+((∑ R ∈ G,∑ l ∈ R,l.card)-120)+
-       (Z.filter fun x => a ∈ S x).card+(Z.filter fun x => b ∈ S x).card := by
-  let f := fun l : Finset Point => (Z.filter fun x => l ∈ S x).card
-  let K := fun Q : Finset (Finset Point) => Q.filter fun l => l.card=7
-  have inc (Q) (hq : Q ∈ G) : Q ⊆ G.biUnion id :=
-    fun l hl => mem_biUnion.mpr ⟨Q,hq,hl⟩
-  have row (Q) (hq : Q ∈ G) :
-      (∑ l ∈ Q,f l) + 2*(K Q).card + 30 ≤ 4+(∑ l ∈ Q,l.card) + ∑ l ∈ K Q,f l := by
-    let U := Q.filter fun l => l.card=6 ∧ ∃ x ∈ Z,l ∈ S x
-    have kl : (K Q).card ≤ 2 := by
-      have z := card_le_card (filter_subset_filter (fun l => l.card=7) (inc Q hq))
-      rw [two,card_pair ab] at z
-      exact z
-    have n : 30 ≤ ∑ l ∈ Q,l.card := (fam _ hq).2.2.ge.trans card_biUnion_le
-    have b := per _ hq
-    by_cases zero : (K Q).card=0
-    · have small (l) (hl : l ∈ Q) : l.card ≤ 6 := by
-        have := (sizes _ (inc Q hq hl)).2
-        have v : l.card ≠ 7 := fun s => Nat.ne_of_gt
-          (card_pos.mpr (show (K Q).Nonempty from ⟨l,mem_filter.mpr ⟨hl,s⟩⟩)) zero
-        omega
-      obtain ⟨six,sum⟩ := row_sixes (fam Q hq) small
-      have cost (l) (hl : l ∈ Q) : 3*f l ≤ (l ∩ Z).card := by
-        have u : f l ≤ 1 := (usage _ (inc Q hq hl)).2 (six l hl)
-        by_cases v : 0 < f l
-        · obtain ⟨x,k⟩ := card_pos.mp v
-          obtain ⟨xz,lx⟩ := mem_filter.mp k
-          have w := three_core gc g fam sep (fun D hd => core _ hd xz) (cov _ (za xz))
-            (inc Q hq hl) lx (six l hl) defz
-          omega
-        omega
-      have v := (sum_le_sum cost).trans (sum Z (core _ hq))
-      rw [← mul_sum,zs] at v
-      omega
-    let price := (∑ l ∈ Q,l.card)-30
-    have z := FourGrid.used_sixes
-      (fun l hl => ((fam _ hq).2.1 l hl).sub) (fun l hl => (sizes _ (inc _ hq hl)).2)
-      (fun l hl => rare l (inc Q hq hl)) (fun x hx => And.intro (cov x (za hx)).1 (cov x (za hx)).2.2)
-      (fun x hx l hl t ht => ((fam _ hq).2.1 l hl).overlap ((cov x (za hx)).2.1 t ht)) (thin Q hq)
-      price (by unfold price;omega) (by rw [(fam Q hq).2.2];unfold price;omega)
-    have w : U.card + 2*(K Q).card ≤ 4+price := by
-      have p : 1 ≤ (K Q).card → U.card ≤ 1+price := z.1
-      have q : 2 ≤ (K Q).card → U.card ≤ price := z.2.1
-      omega
-    have v (l) (hl : l ∈ Q \ K Q) : f l ≤ if l ∈ U then 1 else 0 := by
-      obtain ⟨lq,nk⟩ := mem_sdiff.mp hl
-      have m := inc _ hq lq
-      have s := sizes _ m
-      have n7 : l.card ≠ 7 := fun t => nk (mem_filter.mpr ⟨lq,t⟩)
-      by_cases eq : l.card=5
-      · have : f l=0 := (usage l m).1 eq
-        omega
-      have t : l.card=6 := by omega
-      split
-      · exact (usage l m).2 t
-      rename_i no
-      exact Nat.le_zero.mpr (card_eq_zero.mpr (eq_empty_of_forall_notMem fun x hx =>
-        no (mem_filter.mpr ⟨lq,t,x,(mem_filter.mp hx).1,(mem_filter.mp hx).2⟩)))
-    have h := sum_le_sum v
-    rw [← sum_filter,filter_mem_eq_inter,sum_const,smul_eq_mul,mul_one] at h
-    have m : (∑ l ∈ Q \ K Q,f l) ≤ U.card := h.trans (card_le_card inter_subset_right)
-    rw [← sum_sdiff (show K Q ⊆ Q from filter_subset _ _)]
-    unfold price at w
-    omega
-  have ds : (G : Set (Finset (Finset Point))).PairwiseDisjoint id := fun _ h _ k n => (sep _ h _ k n).1
-  have eq : G.biUnion K = {a,b} := by
-    rw [← two]
-    ext l
-    simp [K]
-    exact ⟨fun ⟨q,hq,lq,z⟩ => ⟨⟨q,hq,lq⟩,z⟩,fun ⟨⟨q,hq,lq⟩,z⟩ => ⟨q,hq,lq,z⟩⟩
-  have dk : (G : Set (Finset (Finset Point))).PairwiseDisjoint K := by
-    intro R hr Q hq n
-    exact Disjoint.mono (filter_subset _ _) (filter_subset _ _) (sep R hr Q hq n).1
-  have w := sum_le_sum row
-  rw [sum_add_distrib,sum_add_distrib,← mul_sum,← card_biUnion dk,sum_const,smul_eq_mul,g,
-    sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,g,← sum_biUnion dk,eq,card_pair ab,
-    sum_insert (by simp [ab]),sum_singleton] at w
-  rw [sum_inter,sum_biUnion ds]
-  change (∑ Q ∈ G,∑ l ∈ Q,f l) ≤ 12+((∑ Q ∈ G,∑ l ∈ Q,l.card)-120)+f a+f b
-  omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x : Point}
-    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-lemma strict_codes (gc : IsGC 7 A) (za : Z ⊆ A) (cov : ∀ x ∈ Z,IsCover A x (S x))
-    (cap : ∀ x ∈ Z,∀ l ∈ S x,l.card ≤ 6)
-    (small : ∀ x ∈ Z,∀ l ∈ S x,l ∉ E → l ∉ F → l.card ≤ 4)
-    (el : ∀ l ∈ E,IsLine A l ∧ l.card=6)
-    (fs : ∀ l ∈ F,l.card=5)
-    (ne : E.card=4)
-    (four : ∀ x ∈ Z,(S x ∩ E).card + (S x ∩ F).card=4)
-    (three : ∀ x ∈ Z,(S x ∩ E).card=3) : Z.card ≤ 2*F.card := by
-  let D := fun x => (S x ∩ E) ∪ (S x ∩ F)
-  have size (x) (hx : x ∈ Z) : (D x).card=4 := by
-    unfold D
-    rw [card_union_of_disjoint _]
-    · exact four x hx
-    apply disjoint_left.mpr
-    intro l hl hf
-    have := (el l (mem_inter.mp hl).2).2
-    have := fs l (mem_inter.mp hf).2
-    omega
-  have sub (x) : D x ⊆ S x := union_subset inter_subset_left inter_subset_left
-  have tiny (x) (hx : x ∈ Z) (l) (hl : l ∈ S x) (n : l ∉ D x) : l.card ≤ 4 :=
-    small _ hx l hl (fun h => n (mem_union_left _ (mem_inter.mpr ⟨hl,h⟩)))
-      (fun h => n (mem_union_right _ (mem_inter.mpr ⟨hl,h⟩)))
-  have uniq : Set.InjOn D ↑Z := by
-    intro x hx y hy eq
-    have u : ((D x).biUnion id).card ≤ 24 := by
-      have b : ((D x).biUnion id).card ≤ ∑ l ∈ D x,l.card := card_biUnion_le
-      have v := b.trans (sum_le_sum (g:=fun _ => 6) (fun l hl => cap _ hx l (sub x hl)))
-      rw [sum_const,smul_eq_mul,size x hx] at v
-      exact v
-    exact shared_four gc (za hx) (za hy) (cov _ hx) (cov _ hy) (sub x) (eq.symm ▸ sub y)
-      (size _ hx) u (tiny x hx)
-  rw [← card_image_of_injOn uniq]
-  by_cases exists3 : ∃ x ∈ Z,(S x ∩ E).card=3
-  · obtain ⟨x,hx,u⟩ := exists3
-    obtain ⟨a,ae,b,be,ab,meet⟩ := cross_pair (cov _ hx) el ne u
-    let W := ({a,b} : Finset (Finset Point)) ×ˢ F
-    let J := W.image (fun p => insert p.2 (E.erase p.1))
-    have inc : Z.image D ⊆ J := by
-      intro K hk
-      obtain ⟨y,hy,rfl⟩ := mem_image.mp hk
-      by_cases r : (S y ∩ E).card=3
-      · have o := four y hy
-        obtain ⟨l,f⟩ := card_eq_one.mp (show (S y ∩ F).card=1 by omega)
-        have h : l ∈ S y ∩ F := by rw [f];simp
-        have miss : ∃ v ∈ ({a,b} : Finset (Finset Point)),v ∈ E ∧ v ∉ S y ∩ E := by
-          by_cases ha : a ∈ S y ∩ E
-          · refine ⟨b,by simp,be,?_⟩
-            intro hb
-            exact triple_misses gc (za hy) (cov y hy) (cap y hy) (sub y) (size _ hy)
-              (tiny y hy) (mem_union_right _ h) (fs l (mem_inter.mp h).2)
-              (mem_union_left _ ha) (mem_union_left _ hb) ab meet
-          exact ⟨a,by simp,ae,ha⟩
-        obtain ⟨v,hv,ve,vm⟩ := miss
-        have eq : S y ∩ E = E.erase v := by
-          apply eq_of_subset_of_card_le
-          · exact fun u hu => mem_erase.mpr ⟨fun e => vm (e ▸ hu),(mem_inter.mp hu).2⟩
-          rw [card_erase_of_mem ve,ne,r]
-        refine mem_image.mpr ⟨(v,l),mem_product.mpr ⟨hv,(mem_inter.mp h).2⟩,?_⟩
-        simp [D,f,eq]
-      exact (r (three _ hy)).elim
-    have v := card_le_card inc
-    have k : J.card ≤ W.card := card_image_le
-    have w : W.card = 2*F.card := by unfold W;rw [card_product,card_pair ab]
-    omega
-  have z := eq_empty_of_forall_notMem (s:=Z) fun x hx => exists3 ⟨x,hx,three _ hx⟩
-  rw [z,image_empty,card_empty]
-  exact Nat.zero_le _
-
-lemma both_seven (cov : IsCover A x B) (cap : Capped A 7)
-    (thin : (B ∩ R).card ≤ 2 ∧ ((B ∩ R).card=2 → ((B ∩ R).biUnion id).card=14))
-    (ha : a ∈ B ∩ R) (hb : b ∈ B ∩ R) (n : a ≠ b) : a.card=7 ∧ b.card=7 := by
-  have eq : B ∩ R={a,b} := by
-    symm
-    apply eq_of_subset_of_card_le (insert_subset ha (singleton_subset_iff.mpr hb))
-    rw [card_pair n]
-    exact thin.1
-  have size := thin.2 (by rw [eq,card_pair n])
-  rw [eq,biUnion_insert,singleton_biUnion,id_eq,id_eq] at size
-  have := (cov.2.1 a (mem_inter.mp ha).1).le cap
-  have := (cov.2.1 b (mem_inter.mp hb).1).le cap
-  have := card_union_le a b
-  omega
-
-lemma cross_rows (gc : IsGC 7 A) (d : DenseFamily A R) (e : DenseFamily A Q)
-    (apart : Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (ar : a ∈ R) (bq : b ∈ Q) (xr : x ∈ R.biUnion id) (xq : x ∈ Q.biUnion id)
-    (cov : IsCover A x B) (ab : a ∈ B) : ¬ Disjoint a b := by
-  have v := poly_full_row gc d e apart.1 apart.2 ar xr xq cov ab
-  have k := poly_row_meets d e apart.1 ar v.1 bq
-  intro h
-  rw [disjoint_iff_inter_eq_empty.mp h,card_empty] at k
-  contradiction
-
-lemma pair_contact (gc : IsGC 7 A) (cap : Capped A 7)
-    (fam : ∀ R ∈ G,DenseFamily A R)
-    (sep : ∀ R ∈ G,∀ Q ∈ G,R ≠ Q → Disjoint R Q ∧
-      Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
-    (core : ∀ R ∈ G,x ∈ R.biUnion id) (cov : IsCover A x B)
-    (thin : ∀ R ∈ G,(B ∩ R).card ≤ 2 ∧ ((B ∩ R).card=2 → ((B ∩ R).biUnion id).card=14))
-    (ha : a ∈ B ∩ G.biUnion id) (hb : b ∈ B ∩ G.biUnion id) (n : a ≠ b)
-    (small : b.card ≤ 6) : ¬ Disjoint a b := by
-  obtain ⟨R,hr,ar⟩ := mem_biUnion.mp (mem_inter.mp ha).2
-  obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp (mem_inter.mp hb).2
-  by_cases eq : R=Q
-  · subst Q
-    have z := both_seven cov cap (thin _ hr) (mem_inter.mpr ⟨(mem_inter.mp ha).1,ar⟩)
-      (mem_inter.mpr ⟨(mem_inter.mp hb).1,bq⟩) n
-    omega
-  exact cross_rows gc (fam _ hr) (fam _ hq) (sep _ hr _ hq eq) ar bq (core _ hr) (core _ hq)
+    have d := fam R hr
+    have p := H1Cap.reuse cap low flat d.2.1 d.1 d.2.2 (core R hr xz) cov
+    have aa := mem_inter.mpr ⟨(mem_inter.mp ha).1,ar⟩
+    have bb := mem_inter.mpr ⟨(mem_inter.mp hb).1,bq⟩
+    have hi : 1 < (B ∩ R).card := one_lt_card.mpr ⟨a,aa,b,bb,ab⟩
+    have two := le_antisymm p.1 hi
+    have eq : ({a,b} : Finset (Finset Point)) = B ∩ R := eq_of_subset_of_card_le
+      (insert_subset aa (singleton_subset_iff.mpr bb)) (by rw [two,card_pair ab])
+    have big := p.2 two
+    rw [← eq,biUnion_insert,singleton_biUnion,id_eq,id_eq] at big
+    have al := (d.2.1 a ar).le cap
+    have bl := (d.2.1 b bq).le cap
+    have u := card_union_le a b
+    exact False.elim (ab (card_le_one.mp one _ (sev _ (d.2.1 a ar) (by omega))
+      _ (sev _ (d.2.1 b bq) (by omega))))
+  obtain ⟨dis,off⟩ := sep R hr Q hq same
+  have full := poly_full_row gc (fam R hr) (fam Q hq) dis off ar (core R hr xz) (core Q hq xz)
     cov (mem_inter.mp ha).1
+  exact card_pos.mp (by rw [inter_comm,poly_row_meets (fam R hr) (fam Q hq) dis ar full.1 bq]; decide)
+end OMA.S_g_gasca_maeztu_7.LowFive
+end
 
-lemma one_solo (g : G.card=4) (cov : IsCover A x B) (cap : Capped A 7)
-    (thin : ∀ R ∈ G,(B ∩ R).card ≤ 2 ∧ ((B ∩ R).card=2 → ((B ∩ R).biUnion id).card=14))
-    (single : ∀ l ∈ B,∀ t ∈ B,l.card=7 → t.card=7 → l=t) : (B ∩ G.biUnion id).card ≤ 4 := by
-  have unit (R) (hr : R ∈ G) : (B ∩ R).card ≤ 1 := by
-    refine card_le_one.mpr ?_
-    intro a ha b hb
-    by_contra n
-    have z := both_seven cov cap (thin _ hr) ha hb n
-    exact n (single _ (mem_inter.mp ha).1 _ (mem_inter.mp hb).1 z.1 z.2)
-  have inc : B ∩ G.biUnion id ⊆ G.biUnion (fun R => B ∩ R) := by
-    intro l hl
-    obtain ⟨R,hr,lr⟩ := mem_biUnion.mp (mem_inter.mp hl).2
-    exact mem_biUnion.mpr ⟨R,hr,mem_inter.mpr ⟨(mem_inter.mp hl).1,lr⟩⟩
-  have k := (card_le_card inc).trans (card_biUnion_le.trans (sum_le_sum unit))
-  rw [sum_const,smul_eq_mul,g] at k
-  exact k
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
 open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
+variable {A Z K a b t : Finset Point} {x : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
     {S : Point → Finset (Finset Point)}
+def LowMiss (B C : Finset (Finset Point)) (t : Finset Point) : Prop :=
+  t ∈ B ∧ ∃ a ∈ B ∩ C, Disjoint a t
+noncomputable def low_miss (B C E : Finset (Finset Point)) :=
+  (E.filter (LowMiss B C)).card
 
-noncomputable def acts (a b : Finset Point) (S : Picks) (Z : Finset Point) :=
-  Z.filter fun x => a ∈ S x ∨ b ∈ S x
-noncomputable def jointSet (a b : Finset Point) (S : Picks) (Z : Finset Point) :=
-  Z.filter fun x => a ∈ S x ∧ b ∈ S x
-noncomputable def misses (a b : Finset Point) (E : Sheet) := E.filter fun t => Disjoint a t ∨ Disjoint b t
-structure PairData (A Z : Finset Point) (S : Picks) (C E F : Sheet) (a b : Finset Point) : Prop where
-  gc : IsGC 7 A
-  za : Z ⊆ A
-  zs : Z.card=12
-  cov : ∀ x ∈ Z,IsCover A x (S x)
-  el : ∀ l ∈ E,IsLine A l ∧ l.card=6
-  fl : ∀ l ∈ F,IsLine A l ∧ l.card=5
-  al : IsLine A a
-  bl : IsLine A b
-  ac : a ∈ C
-  bc : b ∈ C
-  sa : a.card=7
-  sb : b.card=7
-  ab : a ≠ b
-  dis : Disjoint a b
-  ra : (Z ∩ a).card ≤ 1
-  rb : (Z ∩ b).card ≤ 1
-  cc : ∀ x ∈ Z,∀ l ∈ S x,l ≠ a → l ≠ b → l.card ≤ 6
-  pair : ∀ x ∈ Z,∀ t ∈ S x ∩ C,∀ l ∈ S x ∩ C,t ≠ l → l.card ≤ 6 → ¬ Disjoint t l
-  solo : ∀ x ∈ Z,x ∉ jointSet a b S Z → (S x ∩ C).card ≤ 4
-  jj : (jointSet a b S Z).card ≤ 1
-  small : ∀ x ∈ Z,∀ l ∈ S x,l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4
-  ee : ∀ l ∈ E,(Z.filter fun x => l ∈ S x).card ≤ 7
-  ff : ∀ l ∈ F,(Z.filter fun x => l ∈ S x).card ≤ 4
-  user : ∀ x ∈ A,IsCover A x (S x)
-namespace PairData
-variable (h : PairData A Z S C E F a b)
-include h
-lemma flip : PairData A Z S C E F b a := by
-  have eq : jointSet b a S Z = jointSet a b S Z := by ext x;simp [jointSet,and_comm]
-  exact ⟨h.gc,h.za,h.zs,h.cov,h.el,h.fl,h.bl,h.al,h.bc,h.ac,h.sb,h.sa,h.ab.symm,h.dis.symm,
-    h.rb,h.ra,(fun x hx l hl n m => h.cc x hx l hl m n),h.pair,by rw [eq];exact h.solo,
-    by rw [eq];exact h.jj,h.small,h.ee,h.ff,h.user⟩
-
-lemma few : (Z.filter fun x => a ∈ S x).card ≤ 2 := by
-  have inc : Z.filter (fun x => a ∈ S x) ⊆ jointSet a b S Z ∪ (Z ∩ b) := by
-    intro x hx
-    obtain ⟨xz,ax⟩ := mem_filter.mp hx
-    by_cases m : x ∈ b
-    · exact mem_union_right _ (mem_inter.mpr ⟨xz,m⟩)
-    have u := ext_share_except h.bl h.sb h.user h.dis.symm
-      (mem_sdiff.mpr ⟨mem_filter.mpr ⟨h.za xz,ax⟩,m⟩)
-    exact mem_union_left _ (mem_filter.mpr ⟨xz,ax,(mem_filter.mp u).2⟩)
-  exact (card_le_card inc).trans ((card_union_le ..).trans (Nat.add_le_add h.jj h.rb))
-
-lemma sum_counts :
-    (Z.filter fun x => a ∈ S x).card + (Z.filter fun x => b ∈ S x).card =
-    (acts a b S Z).card+(jointSet a b S Z).card := by
-  have u : (Z.filter fun x => a ∈ S x) ∪ (Z.filter fun x => b ∈ S x) = acts a b S Z := by
-    ext x;simp only [mem_union,mem_filter,acts];tauto
-  have v : (Z.filter fun x => a ∈ S x) ∩ (Z.filter fun x => b ∈ S x) = jointSet a b S Z := by
-    ext x;simp only [mem_inter,mem_filter,jointSet];tauto
-  rw [← u,← v,card_union_add_card_inter]
-
-lemma few_act : (acts a b S Z).card ≤ 3 := by
-  have w : (acts a b S Z) ⊆ jointSet a b S Z ∪ (Z ∩ a) ∪ (Z ∩ b) := by
-    intro x hx
-    obtain ⟨xz,o⟩ := mem_filter.mp hx
-    by_cases m : x ∈ b
-    · exact mem_union_right _ (mem_inter.mpr ⟨xz,m⟩)
-    refine mem_union_left _ ?_
-    by_cases n : x ∈ a
-    · exact mem_union_right _ (mem_inter.mpr ⟨xz,n⟩)
-    refine mem_union_left _ (mem_filter.mpr ⟨xz,?_⟩)
-    rcases o with ax|bx
-    · exact ⟨ax,(mem_filter.mp (ext_share_except h.bl h.sb h.user h.dis.symm
-        (mem_sdiff.mpr ⟨mem_filter.mpr ⟨h.za xz,ax⟩,m⟩))).2⟩
-    exact ⟨(mem_filter.mp (ext_share_except h.al h.sa h.user h.dis
-      (mem_sdiff.mpr ⟨mem_filter.mpr ⟨h.za xz,bx⟩,n⟩))).2,bx⟩
-  exact (card_le_card w).trans ((card_union_le ..).trans (Nat.add_le_add
-    ((card_union_le ..).trans (Nat.add_le_add h.jj h.ra)) h.rb))
-
-lemma miss_count (td : Disjoint a t) (size : t.card ≤ 6) :
-    (Z.filter fun x => t ∈ S x).card ≤ 3 ∧
-    ((acts a b S Z).filter fun x => t ∈ S x).card ≤ 2 := by
-  have sub : Z.filter (fun x => t ∈ S x) ⊆ (Z.filter fun x => a ∈ S x) ∪ (Z ∩ a) := by
-    intro x hx
-    obtain ⟨xz,tx⟩ := mem_filter.mp hx
-    by_cases m : x ∈ a
-    · exact mem_union_right _ (mem_inter.mpr ⟨xz,m⟩)
-    exact mem_union_left _ (mem_filter.mpr ⟨xz,(mem_filter.mp (ext_share_except h.al h.sa h.user td
-      (mem_sdiff.mpr ⟨mem_filter.mpr ⟨h.za xz,tx⟩,m⟩))).2⟩)
-  refine ⟨(card_le_card sub).trans ((card_union_le ..).trans (Nat.add_le_add h.few h.ra)),
-    (card_le_card ?_).trans h.few⟩
-  intro x hx
-  obtain ⟨xp,tx⟩ := mem_filter.mp hx
-  obtain ⟨xz,ax|bx⟩ := mem_filter.mp xp
-  · exact mem_filter.mpr ⟨xz,ax⟩
-  have n : b ≠ t := fun eq => by have := h.sb;rw [eq] at this;omega
-  exact mem_filter.mpr ⟨xz,missed_force (h.cov _ xz) h.al h.sa h.dis td n bx tx⟩
-
-lemma miss_both (td : Disjoint a t ∨ Disjoint b t) (size : t.card ≤ 6) :
-    (Z.filter fun x => t ∈ S x).card ≤ 3 ∧
-    ((acts a b S Z).filter fun x => t ∈ S x).card ≤ 2 := by
-  rcases td with d|d
-  · exact h.miss_count d size
-  rw [show acts a b S Z=acts b a S Z by ext x;simp [acts,or_comm]]
-  exact h.flip.miss_count d size
-end PairData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-namespace PairData
-variable (h : PairData A Z S C E F a b)
-include h
-
-lemma anchor (hx : x ∈ Z) (ax : a ∈ S x) :
-    5 ≤ (S x ∩ C).card+(S x ∩ E).card+(S x ∩ misses a b F).card+
-      (S x ∩ misses a b E).card+2*(if x ∈ jointSet a b S Z then 1 else 0) := by
-  have aC := mem_inter.mpr ⟨ax,h.ac⟩
-  have v := pair_anchor h.gc (h.za hx) (h.cov _ hx) (h.small _ hx) (h.cc _ hx) h.sa
-    (fun l hl => (h.fl l hl).2) (fun l hl n k => h.pair x hx a aC l hl (Ne.symm n)
-      (h.cc _ hx l (mem_inter.mp hl).1 n k)) h.sb h.bc aC
-  have more (D : Sheet) : (S x ∩ D.filter (fun l => Disjoint a l)).card ≤
-      (S x ∩ misses a b D).card := by
-    exact card_le_card (inter_subset_inter Subset.rfl fun t ht =>
-      mem_filter.mpr ⟨(mem_filter.mp ht).1,Or.inl (mem_filter.mp ht).2⟩)
-  have eq : x ∈ jointSet a b S Z ↔ b ∈ S x := by simp [jointSet,hx,ax]
-  simp only [eq] at *
-  have := more F
-  have := more E
-  omega
-
-lemma active (hx : x ∈ acts a b S Z) :
-    let c := (S x ∩ C).card
-    let e := (S x ∩ E).card
-    let f := (S x ∩ F).card
-    let q := (S x ∩ misses a b F).card
-    let w := (S x ∩ misses a b E).card
-    let j := if x ∈ jointSet a b S Z then 1 else 0
-    5 ≤ c+e+f+w+2*j ∧ 13 ≤ 2*c+2+4*j+3*e+2*f+2*w+q := by
-  intro c e f q w j
-  obtain ⟨xz,o⟩ := mem_filter.mp hx
-  have base : 5 ≤ c+e+q+w+2*j := by
-    rcases o with ax|bx
-    · exact h.anchor xz ax
-    have v := h.flip.anchor xz bx
-    have mm (D : Sheet) : misses b a D=misses a b D := by ext l;simp [misses,or_comm]
-    rw [mm F,mm E,show jointSet b a S Z=jointSet a b S Z by ext l;simp [jointSet,and_comm]] at v
-    exact v
-  have qf : q ≤ f := card_le_card (inter_subset_inter Subset.rfl (filter_subset _ _))
-  have we : w ≤ e := card_le_card (inter_subset_inter Subset.rfl (filter_subset _ _))
-  refine ⟨by omega,?_⟩
-  by_cases n : x ∈ jointSet a b S Z
-  · have u : j=1 := if_pos n
-    obtain ⟨_,ax,bx⟩ := mem_filter.mp n
-    by_cases k : c=3
-    · have z := three_tax h.gc (h.za xz) (h.cov _ xz) (h.small _ xz) (h.cc _ xz)
-        (fun t ht => (h.fl _ ht).2) h.sa h.sb (mem_inter.mpr ⟨ax,h.ac⟩) (mem_inter.mpr ⟨bx,h.bc⟩)
-        h.ab (fun t ht na nb =>
-          ⟨h.pair x xz a (mem_inter.mpr ⟨ax,h.ac⟩) t ht (Ne.symm na)
-            (h.cc x xz t (mem_inter.mp ht).1 na nb),
-           h.pair x xz b (mem_inter.mpr ⟨bx,h.bc⟩) t ht (Ne.symm nb)
-            (h.cc x xz t (mem_inter.mp ht).1 na nb)⟩) k
-      change 1 ≤ e+f at z
-      omega
-    omega
-  have := h.solo _ xz n
-  have u : j=0 := if_neg n
-  change c ≤ 4 at this
-  omega
-
-lemma away (hx : x ∈ Z) (n : x ∉ acts a b S Z) (l) (hl : l ∈ S x) : l.card ≤ 6 :=
-  h.cc x hx l hl (fun e => n (mem_filter.mpr ⟨hx,Or.inl (e ▸ hl)⟩))
-    (fun e => n (mem_filter.mpr ⟨hx,Or.inr (e ▸ hl)⟩))
-
-lemma idle (hx : x ∈ Z) (n : x ∉ acts a b S Z) (v : (S x ∩ C).card ≠ 0) :
-    let c := (S x ∩ C).card
-    let e := (S x ∩ E).card
-    let f := (S x ∩ F).card
-    let k := ∑ l ∈ S x ∩ C,holes E l
-    6 ≤ c+e+f+k ∧ 12 ≤ 2*c+3*e+2*f+k := by
-  obtain ⟨t,ht⟩ := card_pos.mp (Nat.pos_of_ne_zero v)
-  have z := anchor_cost h.gc (h.za hx) (h.cov _ hx) (h.small _ hx) (h.away hx n)
-    (fun t ht => (h.fl _ ht).2)
-    (fun l hl t ht ne => h.pair _ hx l hl t ht ne (h.away hx n _ (mem_inter.mp ht).1)) ht
-  have a := z.trans (Nat.add_le_add_left (min_le_left ..) _)
-  have b := z.trans (Nat.add_le_add_left (min_le_right ..) _)
-  dsimp only
-  omega
-end PairData
-lemma pair_arith {e f h p j c i : ℕ}
-    (ne : e≤4) (he : e ≤ h) (hh : h ≤ 6)
-    (m0 : e+f≤13) (m1 : 1 ≤ h → e+f≤12) (m2 : 2 ≤ h → e+f≤9)
-    (m3 : 3 ≤ h → e+f≤7) (m4 : 4 ≤ h → e+f≤6) (m5 : 5 ≤ h → e+f≤5)
-    (m6 : 6 ≤ h → e+f≤4) (dense : h=1 → e+f=12 → e=0)
-    (pos : e=4 → 1 ≤ f) (ap : p≤3) (aj : j≤1)
-    (cc : c+e ≤ 12+h+p+j)
-    (ic : (e≤2 → i=0) ∧ (e=3 → i≤3) ∧ (e=4 → i≤2*f))
-    (val : 144+p ≤ 2*c+2*p+4*j+23*e+8*f+i)
-    (aux : e=4 → f=2 → 72 ≤ c+p+2*j+9*e+4*f+5) : False := by
-  interval_cases e <;> omega
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-variable {A Z a b t : Finset Point} {x y : Point}
-    {G : Finset (Finset (Finset Point))} {B C D E F L R Q : Finset (Finset Point)}
-    {S : Point → Finset (Finset Point)}
-
-namespace PairData
-variable (h : PairData A Z S C E F a b)
-include h
-
-lemma marked (D : Sheet) (size : ∀ l ∈ D,l.card ≤ 6) :
-    (∑ x ∈ acts a b S Z,(S x ∩ misses a b D).card) ≤ 2*(misses a b D).card := by
-  rw [sum_inter]
-  have v (l) (hl : l ∈ misses a b D) :=
-    (h.miss_both (mem_filter.mp hl).2 (size l (mem_filter.mp hl).1)).2
-  exact (sum_le_sum v).trans (by rw [sum_const,smul_eq_mul,mul_comm])
-
-set_option maxHeartbeats 3000000 in
-lemma global {d : ℕ} (ne : E.card ≤ 4) (he : E.card ≤ d) (hh : d ≤ 6)
-    (m0 : E.card+F.card ≤ 13) (m1 : 1 ≤ d → E.card+F.card ≤ 12)
-    (m2 : 2 ≤ d → E.card+F.card ≤ 9) (m3 : 3 ≤ d → E.card+F.card ≤ 7)
-    (m4 : 4 ≤ d → E.card+F.card ≤ 6) (m5 : 5 ≤ d → E.card+F.card ≤ 5)
-    (m6 : 6 ≤ d → E.card+F.card ≤ 4) (dense : d=1 → E.card+F.card=12 → E.card=0)
-    (pos : E.card=4 → 1 ≤ F.card)
-    (cc : (∑ x ∈ Z,(S x ∩ C).card)+E.card ≤ 12+d+(acts a b S Z).card+(jointSet a b S Z).card)
-    (holes_cap : (∑ x ∈ Z.filter (fun x => x ∉ acts a b S Z),∑ l ∈ S x ∩ C,holes E l)+
-      (fee Z E).card ≤ 2*E.card) : False := by
-  let P := acts a b S Z
-  let J := jointSet a b S Z
-  let V := Z.filter fun x => (S x ∩ C).card=0
-  let U := kind V S E F
-  let c := fun x => (S x ∩ C).card
-  let e := fun x => (S x ∩ E).card
-  let f := fun x => (S x ∩ F).card
-  let w := fun x => (S x ∩ misses a b E).card
-  let q := fun x => (S x ∩ misses a b F).card
-  let k := fun x => if x ∉ P then ∑ l ∈ S x ∩ C,holes E l else 0
-  have zP : P ⊆ Z := filter_subset _ _
-  have zJ : J ⊆ Z := filter_subset _ _
-  have zV : V ⊆ Z := filter_subset _ _
-  have inc (i j : ℕ) : U i j ⊆ Z := (EdgeData.outside V S E F i j).trans zV
-  have kl : (∑ x ∈ Z,k x)+(fee V E).card ≤ 2*E.card := by
-    unfold k
-    rw [← sum_filter]
-    exact (Nat.add_le_add_left (card_le_card
-      (show fee V E ⊆ fee Z E from inter_subset_inter zV Subset.rfl)) _).trans holes_cap
-  have eu : (∑ x ∈ Z,e x)+4*(misses a b E).card ≤ 7*E.card :=
-    sum_split (filter_subset _ _) h.ee (fun t ht => Nat.add_le_add_right
-      (h.miss_both (mem_filter.mp ht).2 (h.el t (mem_filter.mp ht).1).2.le).1 4)
-  have fu : (∑ x ∈ Z,f x)+1*(misses a b F).card ≤ 4*F.card :=
-    sum_split (filter_subset _ _) h.ff (fun t ht => Nat.add_le_add_right
-      (h.miss_both (mem_filter.mp ht).2 ((h.fl t (mem_filter.mp ht).1).2.le.trans (by decide))).1 1)
-  have we : (∑ x ∈ P,w x) ≤ 2*(misses a b E).card := h.marked E (fun l hl => (h.el l hl).2.le)
-  have qf : (∑ x ∈ P,q x) ≤ 2*(misses a b F).card := h.marked F
-    (fun l hl => (h.fl l hl).2.le.trans (by decide))
-  have out (x) (hx : x ∈ V) (l) (hl : l ∈ S x) : l ∉ C := by
-    intro lc
-    have u := card_pos.mpr (show (S x ∩ C).Nonempty from ⟨l,mem_inter.mpr ⟨hl,lc⟩⟩)
-    exact Nat.ne_of_gt u (mem_filter.mp hx).2
-  have lim (x) (hx : x ∈ V) (l) (hl : l ∈ S x) : l.card ≤ 6 :=
-    h.cc _ (zV hx) _ hl (fun r => out x hx l hl (r.symm ▸ h.ac))
-      (fun r => out x hx l hl (r.symm ▸ h.bc))
-  have short (x) (hx : x ∈ V) (l) (hl : l ∈ S x) :=
-    h.small _ (zV hx) _ hl (out x hx l hl)
-  have fs (l) (hl : l ∈ F) : l.card=5 := (h.fl l hl).2
-  have cost (x) (hx : x ∈ V) : 7 ≤ 2*e x + f x := by
-    have z := simple_cost h.gc (h.za (zV hx)) (h.cov _ (zV hx)) (h.small _ (zV hx)) (lim _ hx) fs
-    rw [(mem_filter.mp hx).2] at z
-    unfold e f
-    omega
-  have ict : (E.card ≤ 2 → (U 3 1).card=0) ∧ (E.card=3 → (U 3 1).card ≤ 3) ∧
-      (E.card=4 → (U 3 1).card ≤ 2*F.card) := by
-    have s : U 3 1 ⊆ V := filter_subset _ _
-    have cv (x) (hx : x ∈ U 3 1) := h.cov x (inc 3 1 hx)
-    have l (x) (hx : x ∈ U 3 1) := lim _ (s hx)
-    have r (x) (hx : x ∈ U 3 1) := short _ (s hx)
-    have n4 (x) (hx : x ∈ U 3 1) : (S x ∩ E).card+(S x ∩ F).card=4 := by
-      rw [(mem_filter.mp hx).2.1,(mem_filter.mp hx).2.2]
-    have n3 (x) (hx : x ∈ U 3 1) : (S x ∩ E).card=3 := (mem_filter.mp hx).2.1
-    refine ⟨?_,fun n => trio h.gc ((inc 3 1).trans h.za) cv l r h.el fs n n4 (fun x hx => (n3 x hx).ge),
-      fun n => strict_codes h.gc ((inc 3 1).trans h.za) cv l r h.el fs n n4 n3⟩
-    intro low
-    by_contra! v
-    obtain ⟨x,hx⟩ := card_pos.mp (Nat.pos_of_ne_zero v)
-    have k := (n3 _ hx).ge.trans (card_le_card inter_subset_right)
-    omega
-  have second (x) (hx : x ∈ Z) :
-      12+(if x ∈ P then 1 else 0) ≤ 2*c x+2*(if x ∈ P then 1 else 0)+4*(if x ∈ J then 1 else 0)+
-        3*e x+2*f x+k x+2*(if x ∈ P then w x else 0)+(if x ∈ P then q x else 0)+
-        (if x ∈ U 3 1 then 1 else 0) := by
-    by_cases xp : x ∈ P
-    · rw [if_pos xp,if_pos xp,if_pos xp]
-      have v := (h.active xp).2
-      change 13 ≤ 2*c x+2+4*(if x ∈ J then 1 else 0)+3*e x+2*f x+2*w x+q x at v
-      omega
-    rw [if_neg xp,if_neg xp,if_neg xp]
-    by_cases a : c x=0
-    · have xv : x ∈ V := mem_filter.mpr ⟨hx,a⟩
-      have v := cost x xv
-      by_cases r : x ∈ U 3 1
-      · rw [if_pos r]; omega
-      have ex : ¬ (e x=3 ∧ f x=1) := fun n => r (mem_filter.mpr ⟨xv,n⟩)
-      omega
-    have v := (h.idle hx xp a).2
-    have key : k x=∑ l ∈ S x ∩ C,holes E l := if_pos xp
-    change 12 ≤ 2*c x+3*e x+2*f x+∑ l ∈ S x ∩ C,holes E l at v
-    omega
-  have v := sum_le_sum second
-  have zs := h.zs
-  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr zP,
-    inter_eq_right.mpr zJ,inter_eq_right.mpr (inc 3 1),sum_const,smul_eq_mul,zs,mul_one] at v
-  refine pair_arith ne he hh m0 m1 m2 m3 m4 m5 m6 dense pos h.few_act h.jj cc ict ?_ ?_
-  · change 144+P.card ≤ 2*(∑ x ∈ Z,c x)+2*P.card+4*J.card+23*E.card+8*F.card+(U 3 1).card
-    omega
-  intro e4 f2
-  have data : EdgeData A V S E F := ⟨h.gc,zV.trans h.za,(fun x hx => h.cov _ (zV hx)),
-    h.el,h.fl,e4,f2,lim,short,(fun l hl => (card_le_card (filter_subset_filter _ zV)).trans (h.ff _ hl))⟩
-  have bounds := data.charge_bound
-  have first (x) (hx : x ∈ Z) :
-      6 ≤ c x+(if x ∈ P then 1 else 0)+2*(if x ∈ J then 1 else 0)+e x+f x+k x+
-        (if x ∈ P then w x else 0)+2*(if x ∈ U 3 1 then 1 else 0)+2*(if x ∈ U 4 0 then 1 else 0)+
-        (if x ∈ U 3 2 then 1 else 0)+(if x ∈ U 4 1 then 1 else 0) := by
-    by_cases xp : x ∈ P
-    · rw [if_pos xp,if_pos xp]
-      have u := (h.active xp).1
-      change 5 ≤ c x+e x+f x+w x+2*(if x ∈ J then 1 else 0) at u
-      omega
-    rw [if_neg xp,if_neg xp]
-    by_cases n : c x=0
-    · have xv : x ∈ V := mem_filter.mpr ⟨hx,n⟩
-      have y := cost x xv
-      have r : e x ≤ E.card := card_le_card inter_subset_right
-      have s : f x ≤ F.card := card_le_card inter_subset_right
-      have mem (i j) (ei : e x=i) (fj : f x=j) : x ∈ U i j :=
-        mem_filter.mpr ⟨xv,ei,fj⟩
-      rcases (show e x=3 ∧ f x=1 ∨ e x=4 ∧ f x=0 ∨ e x=3 ∧ f x=2 ∨
-          e x=4 ∧ f x=1 ∨ 6 ≤ e x+f x by omega) with ⟨r,s⟩|⟨r,s⟩|⟨r,s⟩|⟨r,s⟩|m
-      all_goals first | rw [if_pos (mem _ _ r s)];omega | omega
-    have u := (h.idle hx xp n).1
-    have key : k x=∑ l ∈ S x ∩ C,holes E l := if_pos xp
-    change 6 ≤ c x+e x+f x+∑ l ∈ S x ∩ C,holes E l at u
-    omega
-  have u := sum_le_sum first
-  simp only [sum_add_distrib,← mul_sum,← sum_filter,filter_mem_eq_inter,inter_eq_right.mpr zP,
-    inter_eq_right.mpr zJ,inter_eq_right.mpr (inc 3 1),inter_eq_right.mpr (inc 4 0),
-    inter_eq_right.mpr (inc 3 2),inter_eq_right.mpr (inc 4 1),sum_const,smul_eq_mul,zs,mul_one] at u
-  change 72 ≤ (∑ x ∈ Z,c x)+P.card+2*J.card+9*E.card+4*F.card+5
-  unfold U at u
-  omega
-end PairData
-end FamilyGrid
-namespace FamilyGrid
-open Finset OMA.S_g_gasca_maeztu_7
-open scoped Classical
-set_option maxHeartbeats 2000000 in
-theorem two_meet : OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1.H1 := by
-  unfold OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1.H1
-  intro P X gc ln cap flat low M G g fam priv sep small Z zs lim pair total per L all few
-    S E e m h d v budget geometry ne known many info two a al b bl dis
-  let C := G.biUnion id
-  have dense (R) (hr : R ∈ G) : DenseFamily X R := by
-    obtain ⟨l,f,t⟩ := (fam R).mp hr
-    exact ⟨f,l,t⟩
-  have cap7 : Capped X 7 := fun u hu => cap _ ⟨u,hu,rfl⟩
-  have carrier (l) (hl : l ∈ C) : IsLine X l := by
-    obtain ⟨R,hr,lr⟩ := mem_biUnion.mp hl
-    exact (dense _ hr).2.1 l lr
-  have ds : (G : Set (Finset P)).PairwiseDisjoint id := fun R hr Q hq n => (sep R hr Q hq n).1
-  have nc : C.card=20 := by
-    unfold C
-    rw [card_biUnion ds]
-    change ∑ R ∈ G,R.card=20
-    rw [sum_congr rfl (g:=fun _ => 5) (fun R hr => (dense R hr).1),sum_const,smul_eq_mul,g]
-  have zx : Z ⊆ X := sdiff_subset
-  have core (R) (hr : R ∈ G) : Z ⊆ R.biUnion id := by
+theorem low_anchor (gc : IsGC 7 A) (cap : Capped A 7)
+    (sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
+    (xa : x ∈ A) (cov : IsCover A x B)
+    (ha : a ∈ B ∩ C) (ar : a ∈ R) (sub : R ⊆ C)
+    (meet : ∀ b ∈ B ∩ C, b ∉ R → (a ∩ b).Nonempty) :
+    7 ≤ (B ∩ C).card + (B ∩ R).card + (B ∩ C.filter (fun l => l.card = 7)).card +
+      (B ∩ E).card + low_miss B C E + (B ∩ F).card := by
+  let D := E.filter (LowMiss B C)
+  have hsub : B.biUnion id ⊆ a ∪ B.biUnion (fun l => l \ a) := by
     intro y hy
+    obtain ⟨l,hl,yl⟩ := mem_biUnion.mp hy
+    by_cases ya : y ∈ a
+    · exact mem_union_left _ ya
+    · exact mem_union_right _ (mem_biUnion.mpr ⟨l,hl,mem_sdiff.mpr ⟨yl,ya⟩⟩)
+  have size := (card_le_card hsub).trans ((card_union_le _ _).trans
+    (Nat.add_le_add_left card_biUnion_le _))
+  rw [cov.2.2,card_erase_of_mem xa,gc.1] at size
+  have each (l) (hl : l ∈ B) :
+      (l \ a).card + (if l = a then a.card else 0) ≤
+      4 + (if l ∈ C then 1 else 0) + (if l ∈ R then 1 else 0) +
+        (if l ∈ C.filter (fun t => t.card = 7) then 1 else 0) +
+        (if l ∈ E then 1 else 0) + (if l ∈ D then 1 else 0) + (if l ∈ F then 1 else 0) := by
+    have top := (cov.2.1 l hl).le cap
+    have v := card_sdiff_add_card_inter l a
+    by_cases c : l ∈ C
+    · simp only [mem_filter,c,true_and,if_true]
+      have weight : l.card ≤ 6 + (if l.card = 7 then 1 else 0) := by split <;> omega
+      by_cases la : l = a
+      · subst l
+        rw [sdiff_eq_empty_iff_subset.mpr (Subset.refl a),card_empty,if_pos rfl,if_pos ar]
+        omega
+      rw [if_neg la]
+      by_cases lr : l ∈ R
+      · rw [if_pos lr]; omega
+      rw [if_neg lr]
+      have k := card_pos.mpr (meet l (mem_inter.mpr ⟨hl,c⟩) lr)
+      rw [inter_comm] at v
+      omega
+    have la : l ≠ a := fun h => c (h.symm ▸ sub ar)
+    rw [if_neg la]
+    by_cases e : l ∈ E
+    · rw [if_pos e]
+      rw [sz l e] at v
+      by_cases d : Disjoint a l
+      · rw [if_pos (show l ∈ D from mem_filter.mpr ⟨e,hl,a,ha,d⟩)]; omega
+      have k := card_pos.mpr (not_disjoint_iff_nonempty_inter.mp d)
+      rw [inter_comm] at v
+      omega
+    by_cases w : l ∈ F
+    · rw [if_pos w]; rw [nf l w] at v; omega
+    have := short l (cov.2.1 l hl) c e w
+    omega
+  have agg := sum_le_sum each
+  simp only [sum_add_distrib,sum_ite_eq',if_pos (mem_inter.mp ha).1,← sum_filter,
+    filter_mem_eq_inter,sum_const,smul_eq_mul,mul_one,cov.1] at agg
+  have d : (B ∩ D).card ≤ low_miss B C E := card_le_card inter_subset_right
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+noncomputable section
+open Finset
+open scoped Classical
+variable {A Z K : Finset Point} {E R Q : Finset (Finset Point)}
+    {G : Finset (Finset (Finset Point))} {S : Point → Finset (Finset Point)}
+namespace Residual
+
+theorem row_bound {l : Finset Point} (hl : IsLine A l)
+    (lines : ∀ t ∈ R, IsLine A t) (outside : l ∉ R) :
+    (l ∩ R.biUnion id).card ≤ R.card := by
+  have sub : l ∩ R.biUnion id ⊆ R.biUnion (fun t => l ∩ t) := by
+    intro p hp
+    obtain ⟨pl,pr⟩ := mem_inter.mp hp
+    obtain ⟨a,ha,pa⟩ := mem_biUnion.mp pr
+    exact mem_biUnion.mpr ⟨a,ha,mem_inter.mpr ⟨pl,pa⟩⟩
+  have le (a) (ha : a ∈ R) : (l ∩ a).card ≤ 1 :=
+    hl.overlap (lines a ha) (fun e => outside (e.symm ▸ ha))
+  simpa using ((card_le_card sub).trans card_biUnion_le).trans (sum_le_sum le)
+
+theorem trans_count {Y : Finset Point} {k : ℕ} (sub : Y ⊆ E.biUnion id)
+    (lim : ∀ t ∈ E, (t ∩ Y).card ≤ k) :
+    Y.card ≤ E.card * k := by
+  have hit : Y ⊆ E.biUnion (fun t => t ∩ Y) := by
+    intro p hp
+    obtain ⟨t,te,pt⟩ := mem_biUnion.mp (sub hp)
+    exact mem_biUnion.mpr ⟨t,te,mem_inter.mpr ⟨pt,hp⟩⟩
+  simpa [smul_eq_mul] using ((card_le_card hit).trans card_biUnion_le).trans (sum_le_sum lim)
+end Residual
+namespace Residual
+
+theorem intersection_cost (gc : IsGC 7 A) {x y : Point} (xa : x ∈ A) (ya : y ∈ A)
+    (xy : x ≠ y) (cx : IsCover A x R) (cy : IsCover A y Q) :
+    34 ≤ ((R ∩ Q).biUnion id).card + (7 - (R ∩ Q).card) * (7 - (R ∩ Q).card) := by
+  let T := R ∩ Q
+  let L := R \ T
+  let D := Q \ T
+  have nd : D.card = 7 - T.card := by
+    unfold D
+    rw [card_sdiff_of_subset (show T ⊆ Q from inter_subset_right),cy.1]
+  have nl : L.card = 7 - T.card := by
+    unfold L
+    rw [card_sdiff_of_subset (show T ⊆ R from inter_subset_left),cx.1]
+  have rem : (A.erase x).erase y ⊆ T.biUnion id ∪ (L.biUnion id ∩ D.biUnion id) := by
+    intro p hp
+    obtain ⟨py,px⟩ := mem_erase.mp hp
+    by_cases h : p ∈ T.biUnion id
+    · exact mem_union_left _ h
+    have p1 : p ∈ R.biUnion id := by rw [cx.2.2]; exact px
+    have p2 : p ∈ Q.biUnion id := by rw [cy.2.2]; exact mem_erase.mpr ⟨py,(mem_erase.mp px).2⟩
+    obtain ⟨r,hr,pr⟩ := mem_biUnion.mp p1
+    obtain ⟨q,hq,pq⟩ := mem_biUnion.mp p2
+    have rn : r ∉ T := fun rt => h (mem_biUnion.mpr ⟨r,rt,pr⟩)
+    have qn : q ∉ T := fun qt => h (mem_biUnion.mpr ⟨q,qt,pq⟩)
+    exact mem_union_right _ (mem_inter.mpr ⟨mem_biUnion.mpr ⟨r,mem_sdiff.mpr ⟨hr,rn⟩,pr⟩,
+      mem_biUnion.mpr ⟨q,mem_sdiff.mpr ⟨hq,qn⟩,pq⟩⟩)
+  have upper : (L.biUnion id ∩ D.biUnion id).card ≤ L.card * D.card := by
+    refine trans_count inter_subset_left ?_
+    intro t ht
+    have q : t ∉ D := by
+      intro td
+      exact (mem_sdiff.mp ht).2 (mem_inter.mpr ⟨(mem_sdiff.mp ht).1,(mem_sdiff.mp td).1⟩)
+    have u := row_bound (cx.2.1 t (mem_sdiff.mp ht).1)
+      (fun l hl => cy.2.1 l (mem_sdiff.mp hl).1) q
+    exact (card_le_card (inter_subset_inter Subset.rfl inter_subset_right)).trans u
+  have a := (card_le_card rem).trans (card_union_le _ _)
+  rw [card_erase_of_mem (mem_erase.mpr ⟨xy.symm,ya⟩),card_erase_of_mem xa,gc.1] at a
+  rw [nl,nd] at upper
+  exact a.trans (Nat.add_le_add_left upper _)
+end Residual
+end
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
+open scoped Classical
+variable {A Z K a b t : Finset Point} {x y : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+    {S : Point → Finset (Finset Point)}
+
+theorem w16_pair_count {α β : Type} [DecidableEq α] [DecidableEq β]
+    {J : Finset α} {F : Finset β} {W : α → Finset β}
+    (size : F.card ≤ 9) (large : ∀ x ∈ J, 5 ≤ (W x ∩ F).card)
+    (pair : ∀ x ∈ J, ∀ y ∈ J, x ≠ y → (W x ∩ W y).card ≤ 2) :
+    J.card ≤ 3 := by
+  by_contra! eq
+  obtain ⟨D,sub,four⟩ := exists_subset_card_eq (show 4 ≤ J.card by omega)
+  let P := fun t => D.filter fun x => t ∈ W x
+  have tot : 20 ≤ ∑ t ∈ F, (P t).card := by
+    simp only [P,card_filter]
+    rw [sum_comm]
+    have b := sum_le_sum (s := D) (f := fun _ => 5) (g := fun x => (W x ∩ F).card)
+      fun x hx => large x (sub hx)
+    rw [sum_const,smul_eq_mul,four] at b
+    refine b.trans (le_of_eq (sum_congr rfl fun x _ => ?_))
+    rw [← card_filter,filter_mem_eq_inter,inter_comm]
+  let Wt := fun t x y => if x ≠ y ∧ t ∈ W x ∧ t ∈ W y then 1 else 0
+  have one (t : β) :
+      4 * (P t).card ≤ 6 + ∑ x ∈ D, ∑ y ∈ D, Wt t x y := by
+    have eq (x : α) (dx : x ∈ D) : ∑ y ∈ D, Wt t x y =
+        if t ∈ W x then (P t).card - 1 else 0 := by
+      by_cases hx : t ∈ W x
+      · rw [if_pos hx]
+        simp only [Wt, hx,true_and,← card_filter]
+        have a : (D.filter fun y => x ≠ y ∧ t ∈ W y) = (P t).erase x := by
+          ext y
+          simp only [P,mem_erase,mem_filter,ne_comm (a:=x)]
+          tauto
+        rw [a]
+        exact card_erase_of_mem (mem_filter.mpr ⟨dx,hx⟩)
+      simp [Wt,hx]
+    rw [sum_congr rfl (fun x hx => eq x hx),← sum_filter,sum_const,smul_eq_mul]
+    have k : (P t).card ≤ 4 := (card_le_card (filter_subset _ _)).trans four.le
+    change _ ≤ 6 + (P t).card * _
+    generalize (P t).card = n at *
+    interval_cases n <;> decide
+  have two (x) (hx : x ∈ D) : ∑ y ∈ D, ∑ t ∈ F, Wt t x y ≤ 6 := by
+    have row (y) (hy : y ∈ D) : ∑ t ∈ F, Wt t x y ≤ if y ≠ x then 2 else 0 := by
+      by_cases ne : x ≠ y
+      · rw [if_pos ne.symm]
+        simp only [Wt,← card_filter]
+        exact (card_le_card (show (F.filter fun t => x ≠ y ∧ t ∈ W x ∧ t ∈ W y) ⊆ W x ∩ W y from
+          fun t ht => mem_inter.mpr (mem_filter.mp ht).2.2)).trans (pair x (sub hx) y (sub hy) ne)
+      simp [Wt,not_not.mp ne]
+    have ag := sum_le_sum row
+    rw [← sum_filter,filter_ne',sum_const,smul_eq_mul,card_erase_of_mem hx,four] at ag
+    exact ag
+  have ag := sum_le_sum (s:=F) (fun t _ => one t)
+  rw [← mul_sum,sum_add_distrib,sum_const,smul_eq_mul,sum_comm] at ag
+  conv_rhs at ag => rhs; arg 2; ext; rw [sum_comm]
+  have b := sum_le_sum two
+  rw [sum_const,smul_eq_mul,four] at b
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset Residual
+open scoped Classical
+variable {A Z : Finset Point} {C E F : Finset (Finset Point)}
+    {S : Point → Finset (Finset Point)}
+
+theorem pair_common {x y : Point} (gc : IsGC 7 A)
+    (xa : x ∈ A) (ya : y ∈ A) (xy : x ≠ y)
+    (cx : IsCover A x (S x)) (cy : IsCover A y (S y))
+    (sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
+    (zero : (S x ∩ C).card = 0)
+    (ne : E.card ≤ 4) (_big : E.card = 4 → F.card ≤ 2) :
+    let D := S x ∩ S y
+    D.card ≤ 2 ∨ ((D ∩ E).card = 3 ∧ (D ∩ F).card = 0) ∨
+      ((D ∩ E).card = 3 ∧ (D ∩ F).card = 3) ∨
+      ((D ∩ E).card = 4 ∧ 1 ≤ (D ∩ F).card) := by
+  intro D
+  have ef : Disjoint E F := disjoint_left.mpr fun {l} h k => by
+    have := sz l h
+    have := nf l k
+    omega
+  have tot := card_union_of_disjoint (ef.mono
+    (show D ∩ E ⊆ E from inter_subset_right) (show D ∩ F ⊆ F from inter_subset_right))
+  have t := card_le_card (show (D ∩ E) ∪ (D ∩ F) ⊆ D from union_subset inter_subset_left inter_subset_left)
+  have row (l) (hl : l ∈ D) : l.card ≤ 4 + 2 * (if l ∈ E then 1 else 0) + (if l ∈ F then 1 else 0) := by
+    have lx := (mem_inter.mp hl).1
+    have no : l ∉ C := fun lc => by
+      have := card_pos.mpr ⟨l,mem_inter.mpr ⟨lx,lc⟩⟩
+      omega
+    by_cases le : l ∈ E
+    · rw [if_pos le,sz _ le]; omega
+    by_cases lf : l ∈ F
+    · rw [if_pos lf,nf _ lf]; omega
+    have := short _ (cx.2.1 l lx) no le lf
+    omega
+  have su := sum_le_sum row
+  rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,← mul_sum,← card_filter,filter_mem_eq_inter,
+    ← card_filter,filter_mem_eq_inter] at su
+  have : (D ∩ E).card ≤ E.card := card_le_card inter_subset_right
+  have : (D ∩ F).card ≤ F.card := card_le_card inter_subset_right
+  have : (D.biUnion id).card ≤ ∑ l ∈ D, l.card := card_biUnion_le
+  have f := intersection_cost gc xa ya xy cx cy
+  change 34 ≤ (D.biUnion id).card + (7-D.card)*(7-D.card) at f
+  have nd : D.card ≤ 6 := common_factor_count xa xy cx cy
+  generalize D.card = d at f su nd t ⊢
+  interval_cases d <;> omega
+
+theorem pair_debt (gc : IsGC 7 A) (cap : Capped A 7) (zx : Z ⊆ A)
+    (cov : ∀ x ∈ A, IsCover A x (S x))
+    (sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ C → l ∉ E → l ∉ F → l.card ≤ 4)
+    (use : ∀ l ∈ F, (Z.filter fun x => l ∈ S x).card ≤ 4)
+    (ne : E.card ≤ 4) (two : E.card = 2 → F.card ≤ 7)
+    (three : E.card = 3 → F.card ≤ 4) (four : E.card = 4 → F.card ≤ 2) :
+    let W := Z.filter fun x => (S x ∩ C).card = 0
+    let debt := fun x => 6 - ((S x ∩ E).card + (S x ∩ F).card)
+    (∑ x ∈ W, debt x) ≤ if E.card ≤ 1 then 0 else if E.card = 2 then 3 else 8 := by
+  intro W debt
+  have ef : Disjoint E F := disjoint_left.mpr fun {l} h k => by
+    have := sz l h
+    have := nf l k
+    omega
+  have basic (x) (hx : x ∈ W) : 7 ≤ 2*(S x ∩ E).card + (S x ∩ F).card := by
+    obtain ⟨xz,z⟩ := mem_filter.mp hx
+    have := few_plain gc cap sz nf short (zx xz) (cov x (zx xz))
+      (fun ⟨l,hl,_⟩ => by have := card_pos.mpr ⟨l,hl⟩; omega)
+    omega
+  have common (x) (hx : x ∈ W) (y) (hy : y ∈ W) (xy : x ≠ y) :=
+    pair_common gc (zx (mem_filter.mp hx).1) (zx (mem_filter.mp hy).1) xy
+      (cov x (zx (mem_filter.mp hx).1)) (cov y (zx (mem_filter.mp hy).1)) sz nf short
+      (mem_filter.mp hx).2 ne four
+  have le (x) : (S x ∩ E).card ≤ E.card := card_le_card inter_subset_right
+  have lf (x) : (S x ∩ F).card ≤ F.card := card_le_card inter_subset_right
+  have lo (x) (hx : x ∈ W) : debt x ≤ E.card - 1 := by
+    have := basic x hx
+    have := le x
+    unfold debt
+    omega
+  have b := sum_le_sum lo
+  rw [sum_const,smul_eq_mul] at b
+  split_ifs with sm eq
+  · rw [show E.card - 1 = 0 by omega,mul_zero] at b
+    exact b
+  · have n := two eq
+    have large (x) (hx : x ∈ W) : 5 ≤ (S x ∩ (E ∪ F)).card := by
+      rw [inter_union_distrib_left,card_union_of_disjoint (ef.mono inter_subset_right inter_subset_right)]
+      have := basic x hx
+      have := le x
+      omega
+    have p : W.card ≤ 3 := by
+      refine w16_pair_count (by rw [card_union_of_disjoint ef];omega) large ?_
+      intro x hx y hy xy
+      have := common x hx y hy xy
+      have : ((S x ∩ S y) ∩ E).card ≤ E.card := card_le_card inter_subset_right
+      dsimp only at *
+      omega
+    rw [eq] at b
+    omega
+  let R := W.filter fun x => (S x ∩ E).card ≤ 3 ∧ 0 < debt x
+  have rx : R ⊆ W := filter_subset _ _
+  have inter (x y) (T : Finset (Finset Point)) :
+      (S x ∩ T).card + (S y ∩ T).card ≤ T.card + ((S x ∩ S y) ∩ T).card := by
+    rw [← card_union_add_card_inter]
+    have val : (S x ∩ T) ∩ (S y ∩ T) = (S x ∩ S y) ∩ T := by ext; simp
+    rw [val]
+    exact Nat.add_le_add_right (card_le_card (union_subset inter_subset_right inter_subset_right)) _
+  have dis : (R : Set Point).PairwiseDisjoint (fun x => S x ∩ F) := by
+    intro x hx y hy xy
+    refine disjoint_left.mpr ?_
+    intro t tx ty
+    have cx := (mem_filter.mp (show x ∈ R from hx)).2
+    have cy := (mem_filter.mp (show y ∈ R from hy)).2
+    have : ((S x ∩ S y) ∩ F).card ≤ (S x ∩ F).card := card_le_card (inter_subset_inter inter_subset_left Subset.rfl)
+    unfold debt at cx cy
+    have ex := basic x (rx hx)
+    have ey := basic y (rx hy)
+    have ce := inter x y E
+    have cf := inter x y F
+    let D := S x ∩ S y
+    have : (D ∩ E).card ≤ (S x ∩ E).card :=
+      card_le_card (inter_subset_inter inter_subset_left Subset.rfl)
+    have : 0 < (D ∩ F).card :=
+      card_pos.mpr ⟨t,mem_inter.mpr ⟨mem_inter.mpr ⟨(mem_inter.mp tx).1,(mem_inter.mp ty).1⟩,
+        (mem_inter.mp tx).2⟩⟩
+    have : (D ∩ E).card + (D ∩ F).card ≤ D.card := by
+      rw [← card_union_of_disjoint (ef.mono inter_subset_right inter_subset_right)]
+      exact card_le_card (union_subset inter_subset_left inter_subset_left)
+    have := common x (rx hx) y (rx hy) xy
+    have := lf x
+    have := lf y
+    dsimp only [D] at *
+    omega
+  have nr : R.card ≤ F.card := by
+    have tot := card_le_card (show R.biUnion (fun x => S x ∩ F) ⊆ F from fun l hl => by
+      obtain ⟨x,_,h⟩ := mem_biUnion.mp hl
+      exact (mem_inter.mp h).2)
+    rw [card_biUnion dis] at tot
+    have pos (x) (hx : x ∈ R) : 1 ≤ (S x ∩ F).card := by
+      have := basic x (rx hx)
+      have := (mem_filter.mp hx).2
+      omega
+    have s := sum_le_sum pos
+    rw [sum_const,smul_eq_mul,mul_one] at s
+    omega
+  have boundR : (∑ x ∈ R, debt x) ≤ F.card * 2 := by
+    have p (x) (hx : x ∈ R) : debt x ≤ 2 := by
+      have := basic x (rx hx)
+      have := (mem_filter.mp hx).2
+      unfold debt
+      omega
+    have s := sum_le_sum p
+    rw [sum_const,smul_eq_mul] at s
+    omega
+  let K := (W \ R).filter fun x => 0 < debt x
+  have totK : (∑ x ∈ W, debt x) = (∑ x ∈ K, debt x) + (∑ x ∈ R, debt x) := by
+    rw [← sum_sdiff rx]
+    congr 1
+    exact (sum_subset (show K ⊆ W \ R from filter_subset _ _) (fun x hx no =>
+      Nat.eq_zero_of_not_pos (fun p => no (mem_filter.mpr ⟨hx,p⟩)))).symm
+  have ks : K ⊆ W \ R := filter_subset _ _
+  have full (x) (hx : x ∈ K) : (S x ∩ E).card = 4 := by
+    have no : ¬(S x ∩ E).card ≤ 3 := fun h => (mem_sdiff.mp (ks hx)).2
+      (mem_filter.mpr ⟨(mem_sdiff.mp (ks hx)).1,h,(mem_filter.mp hx).2⟩)
+    have := le x
+    omega
+  by_cases n : E.card = 3
+  · have r : K = ∅ := eq_empty_of_forall_notMem fun x hx => by
+      have := full x hx
+      have := le x
+      omega
+    rw [r,sum_empty] at totK
+    omega
+  have n4 : E.card = 4 := by omega
+  have share (x) (hx : x ∈ K) (y) (hy : y ∈ K) (xy : x ≠ y) :
+      1 ≤ ((S x ∩ S y) ∩ F).card := by
+    have := common x (mem_sdiff.mp (ks hx)).1 y (mem_sdiff.mp (ks hy)).1 xy
+    have := inter x y E
+    have := full x hx
+    have := full y hy
+    have : ((S x ∩ S y) ∩ E).card ≤ (S x ∩ S y).card := card_le_card inter_subset_left
+    dsimp only at *
+    omega
+  have boundK : (∑ x ∈ K, debt x) ≤ 4 := by
+    by_cases k : K.card ≤ 1
+    · have s := sum_le_sum (s:=K) (fun x hx => lo x (mem_sdiff.mp (ks hx)).1)
+      rw [sum_const,smul_eq_mul,n4] at s
+      omega
+    by_cases live : ∃ x ∈ K, 0 < debt x
+    · obtain ⟨x,hx,dx⟩ := live
+      obtain ⟨y,hy,yx⟩ := exists_mem_ne (show 1 < K.card by omega) x
+      have := share x hx y hy yx.symm
+      have : ((S x ∩ S y) ∩ F).card ≤ (S x ∩ F).card :=
+        card_le_card (inter_subset_inter inter_subset_left Subset.rfl)
+      obtain ⟨l,hl⟩ := card_eq_one.mp (show (S x ∩ F).card = 1 by
+        have := full x hx
+        unfold debt at dx
+        omega)
+      have lx : l ∈ S x ∩ F := by rw [hl];simp
+      have sub : K ⊆ Z.filter fun z => l ∈ S z := by
+        intro z hz
+        refine mem_filter.mpr ⟨(mem_filter.mp (mem_sdiff.mp (ks hz)).1).1,?_⟩
+        by_cases xz : x = z
+        · exact xz ▸ (mem_inter.mp lx).1
+        obtain ⟨t,ht⟩ := card_pos.mp (share x hx z hz xz)
+        have tx : t ∈ S x ∩ F := mem_inter.mpr ⟨(mem_inter.mp (mem_inter.mp ht).1).1,(mem_inter.mp ht).2⟩
+        rw [hl] at tx
+        rw [← mem_singleton.mp tx]
+        exact (mem_inter.mp (mem_inter.mp ht).1).2
+      have cnt := (card_le_card sub).trans (use l (mem_inter.mp lx).2)
+      have ub (z) (hz : z ∈ K) : debt z ≤ 1 := by
+        have h := (mem_filter.mp (sub hz)).2
+        have : 0 < (S z ∩ F).card := card_pos.mpr ⟨l,mem_inter.mpr ⟨h,(mem_inter.mp lx).2⟩⟩
+        have := full z hz
+        unfold debt
+        omega
+      have s := sum_le_sum ub
+      rw [sum_const,smul_eq_mul,mul_one] at s
+      omega
+    rw [sum_eq_zero (fun x hx => Nat.eq_zero_of_not_pos (fun h => live ⟨x,hx,h⟩))]
+    decide
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset FourGrid Residual
+open scoped Classical
+variable {A Z a b t : Finset Point} {x : Point} {B E F L : Finset (Finset Point)}
+    {G : Finset (Finset (Finset Point))} {S : Point → Finset (Finset Point)}
+
+theorem pair_avoid (cov : IsCover A x B) (la : IsLine A a) (sa : a.card = 7)
+    (bt : b ≠ t) (bu : b ∈ B) (tu : t ∈ B) (ab : Disjoint a b) (at' : Disjoint a t) :
+    a ∈ B := by
+  by_contra n
+  let D := (B.erase b).erase t
+  have sub : D ⊆ B := (erase_subset ..).trans (erase_subset ..)
+  have h := row_bound (R := D) la (fun l hl => cov.2.1 l (sub hl)) (fun m => n (sub m))
+  have sz : D.card = 5 := by
+    unfold D
+    rw [card_erase_of_mem (mem_erase.mpr ⟨bt.symm,tu⟩),card_erase_of_mem bu,cov.1]
+  have sb : a ⊆ insert x (a ∩ D.biUnion id) := by
+    intro p hp
+    by_cases px : p = x
+    · exact mem_insert.mpr (Or.inl px)
+    have mem : p ∈ B.biUnion id := cov.2.2.symm ▸ mem_erase.mpr ⟨px,la.sub hp⟩
+    obtain ⟨l,hl,pl⟩ := mem_biUnion.mp mem
+    refine mem_insert_of_mem (mem_inter.mpr ⟨hp,mem_biUnion.mpr
+      ⟨l,mem_erase.mpr ⟨?_,mem_erase.mpr ⟨?_,hl⟩⟩,pl⟩⟩)
+    · rintro rfl
+      exact disjoint_left.mp at' hp pl
+    rintro rfl
+    exact disjoint_left.mp ab hp pl
+  have := (card_le_card sb).trans (card_insert_le ..)
+  omega
+
+theorem pair_separate (gc : IsGC 7 A)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (xz : x ∈ Z) (cov : IsCover A x B)
+    (_ha : a ∈ G.biUnion id) (hb : b ∈ G.biUnion id) (ha' : a ∈ B) (dab : Disjoint a b)
+    (R) (hr : R ∈ G) (ar : a ∈ R) : b ∈ R := by
+  obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp hb
+  by_contra no
+  have ne : R ≠ Q := fun e => no (e.symm ▸ bq)
+  obtain ⟨dis,off⟩ := sep R hr Q hq ne
+  have full := poly_full_row gc (fam R hr) (fam Q hq) dis off ar (core R hr xz) (core Q hq xz) cov ha'
+  have := poly_row_meets (fam R hr) (fam Q hq) dis ar full.1 bq
+  rw [disjoint_iff_inter_eq_empty.mp dab,card_empty] at this
+  omega
+
+theorem pair_used (gc : IsGC 7 A) (cap : Capped A 7)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (_sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ G.biUnion id → l ∉ E → l ∉ F → l.card ≤ 4)
+    (xa : x ∈ A) (xz : x ∈ Z) (cov : IsCover A x B)
+    (thin : ∀ R ∈ G, (B ∩ R).card ≤ 2)
+    (ha : a ∈ G.biUnion id) (hb : b ∈ G.biUnion id)
+    (sa : a.card = 7) (sb : b.card = 7) (ab : a ≠ b) (dab : Disjoint a b)
+    (ha' : a ∈ B) (hb' : b ∈ B)
+    (all : ∀ l, IsLine A l → l.card = 7 → l = a ∨ l = b) :
+    (∃ t ∈ E, Disjoint a t ∨ Disjoint b t) ∨ (∃ t ∈ F, Disjoint a t ∧ Disjoint b t) := by
+  obtain ⟨R,hr,ar⟩ := mem_biUnion.mp ha
+  have br := pair_separate gc fam sep core xz cov (mem_biUnion.mpr ⟨R,hr,ar⟩) hb ha' dab R hr ar
+  let D := B \ {a,b}
+  have cardD : D.card = 5 := by
+    unfold D
+    rw [card_sdiff_of_subset (insert_subset ha' (singleton_subset_iff.mpr hb')),cov.1,card_pair ab]
+  have big : ∃ t ∈ D, 5 ≤ (t \ (a ∪ b)).card := by
+    by_contra! n
+    have sub : B.biUnion id ⊆ (a ∪ b) ∪ D.biUnion (fun t => t \ (a ∪ b)) := by
+      intro p hp
+      by_cases px : p ∈ a ∪ b
+      · exact mem_union_left _ px
+      obtain ⟨l,hl,pl⟩ := mem_biUnion.mp hp
+      refine mem_union_right _ (mem_biUnion.mpr ⟨l,mem_sdiff.mpr ⟨hl,?_⟩,mem_sdiff.mpr ⟨pl,px⟩⟩)
+      simp only [mem_insert,mem_singleton]
+      rintro (rfl|rfl)
+      · exact px (mem_union_left _ pl)
+      exact px (mem_union_right _ pl)
+    have u := (card_le_card sub).trans (card_union_le ..)
+    have v := card_biUnion_le_card_mul D (fun t => t \ (a ∪ b)) 4 (fun t ht => Nat.le_of_lt_succ (n t ht))
+    rw [cov.2.2,card_erase_of_mem xa,gc.1,card_union_of_disjoint dab,sa,sb] at u
+    omega
+  obtain ⟨t,ht,large⟩ := big
+  obtain ⟨tb,nt⟩ := mem_sdiff.mp ht
+  have tl := cov.2.1 t tb
+  have lt : t.card ≤ 6 := by
+    have := tl.le cap
+    have neq : t.card ≠ 7 := fun n => nt (by simpa only [mem_insert,mem_singleton] using all t tl n)
+    omega
+  have si : (t ∩ (a ∪ b)).card = (t ∩ a).card + (t ∩ b).card := by
+    rw [inter_union_distrib_left,card_union_of_disjoint (dab.mono inter_subset_right inter_subset_right)]
+  have tc := card_sdiff_add_card_inter t (a ∪ b)
+  have ds : Disjoint a t ∨ Disjoint b t := by
+    by_contra! h
+    have n (l : Finset Point) (no : ¬Disjoint l t) : (t ∩ l).card ≠ 0 :=
+      fun z => no (disjoint_iff_inter_eq_empty.mpr (card_eq_zero.mp z)).symm
+    have := n a h.1
+    have := n b h.2
+    omega
+  have out : t ∉ G.biUnion id := by
+    intro tc'
+    have tr : t ∈ R := by
+      rcases ds with h|h
+      · exact pair_separate gc fam sep core xz cov (mem_biUnion.mpr ⟨R,hr,ar⟩) tc' ha' h R hr ar
+      exact pair_separate gc fam sep core xz cov hb tc' hb' h R hr br
+    have sub : insert t {a,b} ⊆ B ∩ R :=
+      insert_subset (mem_inter.mpr ⟨tb,tr⟩) (insert_subset (mem_inter.mpr ⟨ha',ar⟩)
+        (singleton_subset_iff.mpr (mem_inter.mpr ⟨hb',br⟩)))
+    have := (card_le_card sub).trans (thin R hr)
+    rw [card_insert_of_notMem nt,card_pair ab] at this
+    omega
+  by_cases te : t ∈ E
+  · exact Or.inl ⟨t,te,ds⟩
+  have tf : t ∈ F := by
+    by_contra no
+    have := short t tl out te no
+    omega
+  have := nf t tf
+  exact Or.inr ⟨t,tf,(disjoint_iff_inter_eq_empty.mpr (card_eq_zero.mp (show (t ∩ a).card = 0 by omega))).symm,
+    (disjoint_iff_inter_eq_empty.mpr (card_eq_zero.mp (show (t ∩ b).card = 0 by omega))).symm⟩
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset
+open scoped Classical
+variable {A Z K a b t : Finset Point} {x : Point}
+    {G : Finset (Finset (Finset Point))} {B C E F L R Q : Finset (Finset Point)}
+    {S : Point → Finset (Finset Point)}
+
+theorem pair_miss_count (g : G.card = 4)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (el : ∀ l ∈ E, IsLine A l) (sz : ∀ l ∈ E, l.card = 6)
+    (out : ∀ l ∈ E, l ∉ G.biUnion id)
+    (use : ∀ t ∈ E, ¬few_free (G.biUnion id) t → (Z.filter fun x => t ∈ S x).card ≤ 3)
+    (six : ∀ t ∈ E, (Z.filter fun x => t ∈ S x).card ≤ 7)
+    (unique : ∀ l ∈ G.biUnion id, l.card ≠ 7 → (Z.filter fun x => l ∈ S x).card ≤ 1) :
+    (∑ x ∈ Z, (S x ∩ E).card) + (∑ x ∈ Z, low_miss (S x) (G.biUnion id) E) +
+      (∑ t ∈ E.filter (few_free (G.biUnion id)), (t ∩ Z).card) ≤
+      6 * E.card + 3 * (E.filter (few_free (G.biUnion id))).card := by
+  let C := G.biUnion id
+  have row (t) (te : t ∈ E) :
+      (Z.filter fun x => t ∈ S x).card + (Z.filter fun x => LowMiss (S x) C t).card +
+        (if few_free C t then (t ∩ Z).card else 0) ≤ 6 + 3 * (if few_free C t then 1 else 0) := by
+    by_cases ft : few_free C t
+    · rw [if_pos ft,if_pos ft]
+      let N := C.filter (fun l => Disjoint t l)
+      have n := union_miss g fam sep core (el t te) (sz t te) (out t te)
+      change N.card + (t ∩ Z).card ≤ 2 at n
+      have sub : (Z.filter fun x => LowMiss (S x) C t) ⊆
+          N.biUnion (fun l => Z.filter fun x => l ∈ S x) := by
+        intro x hx
+        obtain ⟨xz,_,l,hl,dis⟩ := mem_filter.mp hx
+        exact mem_biUnion.mpr ⟨l,mem_filter.mpr ⟨(mem_inter.mp hl).2,dis.symm⟩,
+          mem_filter.mpr ⟨xz,(mem_inter.mp hl).1⟩⟩
+      have pay (l) (hl : l ∈ N) : (Z.filter fun x => l ∈ S x).card ≤ 1 :=
+        unique l (mem_filter.mp hl).1 (fun seven => ft ⟨l,(mem_filter.mp hl).1,seven,(mem_filter.mp hl).2.symm⟩)
+      have bound := (card_le_card sub).trans (card_biUnion_le.trans (sum_le_sum pay))
+      rw [sum_const,smul_eq_mul,mul_one] at bound
+      have := six t te
+      omega
+    rw [if_neg ft,if_neg ft]
+    have sub : (Z.filter fun x => LowMiss (S x) C t) ⊆ (Z.filter fun x => t ∈ S x) := by
+      intro x hx
+      exact mem_filter.mpr ⟨(mem_filter.mp hx).1,(mem_filter.mp hx).2.1⟩
+    have := card_le_card sub
+    have := use t te ft
+    omega
+  have eq (x) : (S x ∩ E).card = ∑ t ∈ E, if t ∈ S x then 1 else 0 := by
+    rw [← sum_filter, filter_mem_eq_inter, inter_comm, sum_const, smul_eq_mul,mul_one]
+  have count := sum_le_sum row
+  rw [sum_add_distrib,sum_add_distrib,sum_add_distrib,← sum_filter,← mul_sum,← card_filter,sum_const,smul_eq_mul,mul_comm E.card] at count
+  rw [sum_congr rfl (fun x _ => eq x),sum_comm]
+  unfold low_miss
+  simp only [card_filter] at count ⊢
+  rw [sum_comm (s := Z) (t := E)]
+  exact count
+
+theorem pair_point (gc : IsGC 7 A) (cap : Capped A 7)
+    (fam : ∀ R ∈ G, DenseFamily A R)
+    (sep : ∀ R ∈ G, ∀ Q ∈ G, R ≠ Q → Disjoint R Q ∧ Disjoint (A \ R.biUnion id) (A \ Q.biUnion id))
+    (core : ∀ R ∈ G, Z ⊆ R.biUnion id)
+    (sz : ∀ l ∈ E, l.card = 6) (nf : ∀ l ∈ F, l.card = 5)
+    (short : ∀ l, IsLine A l → l ∉ G.biUnion id → l ∉ E → l ∉ F → l.card ≤ 4)
+    (xa : x ∈ A) (xz : x ∈ Z) (cov : IsCover A x B)
+    (thin : ∀ R ∈ G, (B ∩ R).card ≤ 2) :
+    let C := G.biUnion id
+    6 ≤ (B ∩ C).card + (if ∃ R ∈ G, (B ∩ R).card = 2 then 1 else 0) +
+      (B ∩ C.filter (fun l => l.card = 7)).card +
+      (B ∩ E).card + low_miss B C E + (B ∩ F).card +
+      (if (B ∩ C).card = 0 then 6 - ((B ∩ E).card + (B ∩ F).card) else 0) := by
+  intro C
+  by_cases some : (B ∩ C).Nonempty
+  · obtain ⟨a,ha⟩ := some
+    obtain ⟨R,hr,ar⟩ := mem_biUnion.mp (mem_inter.mp ha).2
+    have sub : R ⊆ C := fun l hl => mem_biUnion.mpr ⟨R,hr,hl⟩
+    have meet (b) (hb : b ∈ B ∩ C) (br : b ∉ R) : (a ∩ b).Nonempty := by
+      obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp (mem_inter.mp hb).2
+      have ne : R ≠ Q := fun h => br (h.symm ▸ bq)
+      obtain ⟨dis,off⟩ := sep R hr Q hq ne
+      have full := poly_full_row gc (fam R hr) (fam Q hq) dis off ar (core R hr xz) (core Q hq xz)
+        cov (mem_inter.mp ha).1
+      exact card_pos.mp (by rw [poly_row_meets (fam R hr) (fam Q hq) dis ar full.1 bq]; decide)
+    have price := low_anchor (R := R) (C := C) gc cap sz nf short xa cov ha ar sub meet
+    have := thin R hr
+    split_ifs with p <;> try omega
+    all_goals
+      have no : (B ∩ R).card ≠ 2 := fun h => p ⟨R,hr,h⟩
+      omega
+  have z := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp some)
+  rw [if_pos z]
+  omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+section
+namespace OMA.S_g_gasca_maeztu_7
+open Finset FourGrid
+open scoped Classical
+set_option maxHeartbeats 6000000 in
+
+theorem pair_final :
+ let P:=Finset (ℝ×ℝ)
+ ∀X:P,IsGC 7 X→
+ let ln:=fun Y l:P=>∃u:ℝ×ℝ×ℝ,
+ (u.1≠0∨u.2.1≠0)∧l=Y.filter fun p=>u.1*p.1+u.2.1*p.2+u.2.2=0
+ (∀l,ln X l→l.card≤7)→
+ (∀a b c,ln X a→ln X b→ln X c→a.card=7→b.card=7→c.card=7→
+ Disjoint a b→Disjoint a c→¬Disjoint b c)→
+ (∀D:Finset P,(∀l∈D,ln X l)→D.card≤4→(D.biUnion id).card≤25)→
+ let M:=fun R:Finset P=>X \ R.biUnion id
+ ∀G:Finset (Finset P),G.card=4→
+ (∀R,R∈G↔(∀l∈R,ln X l)∧R.card=5∧(R.biUnion id).card=30)→
+ (∀R∈G,∀l∈R,5≤(l \ (R.erase l).biUnion id).card)→
+ (∀R∈G,∀Q∈G,R≠Q→Disjoint R Q∧Disjoint (M R) (M Q))→
+ (∀R∈G,IsGC 2 (M R)∧(∀l,ln X l→(l∩M R).card≤3)∧
+ (let T:=(M R).powerset.filter fun l=>ln (M R) l∧l.card=3
+ 3≤T.card∧T.card≤4)∧
+ ∀x∈M R,∀S:Finset P,S.card=7→
+ (∀l∈S,ln X l)→S.biUnion id=X.erase x→R⊆S)→
+ let Z:=X \ G.biUnion M
+ Z.card=12→
+ (∀l,ln X l→(l∩Z).card+(G.filter fun R=>l∉R).card*(l.card-5)≤l.card)→
+ (∀R∈G,∀Q∈G,R≠Q→
+ (∑ x∈Q.biUnion id,((R.filter fun l=>x∈l).card-1))+
+ (∑ x∈R.biUnion id,((Q.filter fun l=>x∈l).card-1))+
+ ((R×ˢ Q).filter fun p=>Disjoint p.1 p.2).card=1)→
+ (∑ R∈G,∑ l∈R,l.card)≤123→
+ (∀R∈G,(∑ l∈R,l.card)≤31)→let L:=(G.biUnion id).filter fun l=>l.card=7
+ (∀l,ln X l→l.card=7→l∈L)→
+ L.card≤5→
+ let S:=fun k=>(X.powerset.filter (ln X)).filter fun l=>l.card=k
+ let E:=fun k=>S k \ G.biUnion id
+ let e:=(E 6).card
+ let m:=e+(E 5).card
+ let h:=(∑ R∈G,∑ l∈R,l.card)-120+e
+ let d:=fun p=>((G.biUnion id∪E 6∪E 5).filter fun l=>p∈l).card
+ let v:=(X.filter fun p=>d p<4∨5<d p).card
+ h≤6∧(6≤ h→m≤4)∧(5≤ h→m≤5)→
+ ((∀y∈Z,(L.filter fun t=>y∈t).card≤2)∧(∀R∈G,(L∩R).card≤2))→e≤4→
+ (e=4→1≤(E 5).card)→4 ≤ m→
+ ( m≤13∧(1≤ h→m≤12)∧(2≤ h→m≤9)∧(3≤ h→m≤7)∧(4≤ h→m≤6)∧
+ (h=1→m=12→(X.filter fun p=>d p<5∨6<d p).card=0)∧
+ (h=2→m=9→v=0)∧
+ (h=3→m=7→v≤2)∧
+ (h=4→m=6→v≤1)∧
+ (h=1→m=12→L.Nonempty→e=0∧L.card≤2∧∃ R∈ G,L⊆ R∧(∑ l∈ R,l.card)=31))→L.card=2→∀a∈L,∀b∈L,¬Disjoint a b := by
+  intro P X gc ln cap flat low M G g fam priv sep small Z zs lim pair _total per L all few
+    S E e m h d v _budget geometry ne _known _many info two a ha b hb dab
+  let B := E 6
+  have gg : ∀ R ∈ G, (∀ l ∈ R, IsLine X l) ∧ R.card = 5 ∧ (R.biUnion id).card = 30 :=
+    fun R hr => (fam R).mp hr
+  have dis := fun R hr Q hq hne => (sep R hr Q hq hne).1
+  have apart := fun R hr Q hq hne => (sep R hr Q hq hne).2
+  have el (t) (ht : t ∈ B) : IsLine X t := (mem_filter.mp (mem_filter.mp (mem_sdiff.mp ht).1).1).2
+  have sz (t) (ht : t ∈ B) : t.card = 6 := (mem_filter.mp (mem_sdiff.mp ht).1).2
+  have rare (l) (hl : l ∈ G.biUnion id) (sev : l.card = 7) : (l ∩ Z).card ≤ 1 := by
+    obtain ⟨R,hr,lr⟩ := mem_biUnion.mp hl
+    have geq : G.filter (fun Q => l ∉ Q) = G.erase R := by
+      ext Q
+      rw [mem_filter,mem_erase]
+      exact ⟨fun ⟨hq,n⟩ => ⟨fun e => n (e.symm ▸ lr),hq⟩,
+        fun ⟨n,hq⟩ => ⟨hq,fun lq => disjoint_left.mp (dis Q hq R hr n) lq lr⟩⟩
+    have ub := lim l ((gg R hr).1 l lr)
+    rw [geq,card_erase_of_mem hr,g,sev] at ub
+    omega
+  have cc : Capped X 7 := fun u p => cap _ ⟨u,p,rfl⟩
+  have nf (f) (fe : f ∈ E 5) : f.card = 5 := (mem_filter.mp (mem_sdiff.mp fe).1).2
+  have fl (f) (fe : f ∈ E 5) : IsLine X f := (mem_filter.mp (mem_filter.mp (mem_sdiff.mp fe).1).1).2
+  have short (l) (hl : IsLine X l) (hg : l ∉ G.biUnion id) (he : l ∉ B) (no : l ∉ E 5) : l.card ≤ 4 := by
+    have mem (k) (eq : l.card = k) : l ∈ E k :=
+      mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_filter.mpr ⟨mem_powerset.mpr hl.sub,hl⟩,eq⟩,hg⟩
+    have n7 : l.card ≠ 7 := fun eq => hg (mem_filter.mp (all l hl eq)).1
+    have n6 : l.card ≠ 6 := fun eq => he (mem 6 eq)
+    have n5 : l.card ≠ 5 := fun eq => no (mem 5 eq)
+    have := cap l hl
+    omega
+  have covers (x) : ∃ V, x ∈ X → IsCover X x V := by
+    by_cases hx : x ∈ X
+    · obtain ⟨V,hv⟩ := obtain_cover gc hx
+      exact ⟨V,fun _ => hv⟩
+    exact ⟨∅,fun k => absurd k hx⟩
+  choose V cov using covers
+  have force (R) (hr : R ∈ G) (x) (hx : x ∈ M R) : R ⊆ V x := by
+    obtain ⟨s,l,c⟩ := cov x (mem_sdiff.mp hx).1
+    exact (small R hr).2.2.2 x hx (V x) s l c
+  have sub : Z ⊆ X := sdiff_subset
+  have core (R) (hr : R ∈ G) : Z ⊆ R.biUnion id := by
+    intro x hx
     by_contra n
-    exact (mem_sdiff.mp hy).2 (mem_biUnion.mpr ⟨R,hr,mem_sdiff.mpr ⟨zx hy,n⟩⟩)
-  choose! T cov using fun (x : Point) (hx : x ∈ X) => obtain_cover gc hx
-  have ext (k) (l) (hl : l ∈ E k) : IsLine X l ∧ l.card=k ∧ l ∉ C := by
-    obtain ⟨u,n⟩ := mem_sdiff.mp hl
-    obtain ⟨s,d⟩ := mem_filter.mp u
-    exact ⟨(mem_filter.mp s).2,d,n⟩
-  have force (Q) (hq : Q ∈ G) (x) (hx : x ∈ M Q) : Q ⊆ T x :=
-    (small Q hq).2.2.2 x hx (T x) (cov x (mem_sdiff.mp hx).1).1
-      (cov x (mem_sdiff.mp hx).1).2.1 (cov x (mem_sdiff.mp hx).1).2.2
-  have sizes (l) (hl : l ∈ C) : 5 ≤ l.card ∧ l.card ≤ 7 := by
-    obtain ⟨Q,hq,lq⟩ := mem_biUnion.mp hl
-    exact ⟨(priv _ hq _ lq).trans (card_le_card sdiff_subset),((dense _ hq).2.1 _ lq).le cap7⟩
-  have usage (l) (hl : l ∈ C) :
-      (l.card=5 → (Z.filter fun x => l ∈ T x).card=0) ∧
-      (l.card=6 → (Z.filter fun x => l ∈ T x).card ≤ 1) ∧
-      (l.card=7 → (Z.filter fun x => l ∈ T x).card ≤ 5) := by
-    have k := (sizes _ hl).1
-    obtain ⟨Q,hq,lq⟩ := mem_biUnion.mp hl
-    obtain ⟨count,lines,full⟩ := dense Q hq
-    exact grid_cap gc cap7 flat low cov zx (core _ hq) (small _ hq).1.1
-      (force _ hq) (lines _ lq) lq k
-  have user_eq (l) : Z.filter (fun x => l ∈ T x) = users X T l ∩ Z := by
-    ext x
-    simp only [mem_filter,mem_inter,users]
-    exact ⟨fun h => ⟨⟨zx h.1,h.2⟩,h.1⟩,fun h => ⟨h.2,h.1.2⟩⟩
-  have sixes (t) (ht : t ∈ E 6) : (Z.filter fun x => t ∈ T x).card ≤ 7 := by
-    rw [user_eq]
-    exact (card_le_card inter_subset_left).trans
-      (Demand.ext_six_cap gc cap7 low cov (ext _ _ ht).1 (ext _ _ ht).2.1)
-  have fives (t) (ht : t ∈ E 5) : (Z.filter fun x => t ∈ T x).card ≤ 4 := by
-    rw [user_eq]
-    exact (card_le_card inter_subset_left).trans
-      (Demand.five gc low fam cov (ext _ _ ht).1 (ext _ _ ht).2.1 (ext _ _ ht).2.2)
-  obtain ⟨ac,sa⟩ := mem_filter.mp al
-  obtain ⟨bc,sb⟩ := mem_filter.mp bl
+    exact (mem_sdiff.mp hx).2 (mem_biUnion.mpr ⟨R,hr,mem_sdiff.mpr ⟨sub hx,n⟩⟩)
+  have dense (R) (hr : R ∈ G) : DenseFamily X R :=
+    ⟨(gg R hr).2.1,(gg R hr).1,(gg R hr).2.2⟩
+  have transfer (t) : (Z.filter fun x => t ∈ V x) ⊆ users X V t := by
+    intro x hx
+    obtain ⟨xz,xt⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨sub xz,xt⟩
+  have six (t) (te : t ∈ B) := (card_le_card (transfer t)).trans
+    (Demand.ext_six_cap gc cc low cov (el t te) (sz t te))
+  have unique (l) (hl : l ∈ G.biUnion id) (ns : l.card ≠ 7) :
+      (Z.filter fun x => l ∈ V x).card ≤ 1 := by
+    refine le_trans (card_le_card ?_) (LowFive.normal_core gc cc low cov dense priv force core hl ns)
+    exact fun x hx => mem_inter.mpr ⟨transfer l hx,(mem_filter.mp hx).1⟩
+  let C := G.biUnion id
+  let Y := G.biUnion fun R => Z.filter fun x => (V x ∩ R).card = 2
+  have capF (t) (ht : t ∈ E 5) : (users X V t ∩ Z).card ≤ 4 :=
+    (card_le_card inter_subset_left).trans (Demand.five gc low fam cov (fl t ht) (nf t ht) (mem_sdiff.mp ht).2)
+  have thin (x) (hx : x ∈ Z) (R) (hr : R ∈ G) :=
+    (H1Cap.reuse cc low flat (dense R hr).2.1 (dense R hr).1 (dense R hr).2.2
+      (core R hr hx) (cov x (sub hx))).1
+  have iffP (x) (hx : x ∈ Z) : (∃ R ∈ G, (V x ∩ R).card = 2) ↔ x ∈ Y := by
+    simp only [Y,mem_biUnion,mem_filter,hx,true_and]
+  have sa : a.card = 7 := (mem_filter.mp ha).2
+  have sb : b.card = 7 := (mem_filter.mp hb).2
+  have ac : a ∈ C := (mem_filter.mp ha).1
+  have bc : b ∈ C := (mem_filter.mp hb).1
   have ab : a ≠ b := by
     rintro rfl
-    have z : a = ∅ := disjoint_self.mp dis
-    rw [z,card_empty] at sa
-    contradiction
-  have shape : L={a,b} := by
-    symm
-    exact eq_of_subset_of_card_le (insert_subset al (singleton_subset_iff.mpr bl))
-      (by rw [two,card_pair ab])
-  have rare (t) (tc : t ∈ C) (sz : t.card=7) : (Z ∩ t).card ≤ 1 := by
-    have u := lim _ (carrier _ tc)
-    obtain ⟨R,hr,tr⟩ := mem_biUnion.mp tc
-    have sub : G.erase R ⊆ G.filter fun Q => t ∉ Q := by
-      intro Q hq
-      obtain ⟨n,k⟩ := mem_erase.mp hq
-      exact mem_filter.mpr ⟨k,fun h => disjoint_left.mp (sep Q k R hr n).1 h tr⟩
-    have z := card_le_card sub
-    rw [card_erase_of_mem hr,g] at z
-    rw [sz] at u
-    change (t ∩ Z).card + (G.filter fun Q => t ∉ Q).card * 2 ≤ 7 at u
-    rw [inter_comm]
-    omega
-  have u7 (l) (hl : IsLine X l) (s : l.card=7) : l=a ∨ l=b := by
-    have z := all l hl s
-    rw [shape] at z
-    simpa using z
-  have cap6 (l) (hl : IsLine X l) (na : l ≠ a) (nb : l ≠ b) : l.card ≤ 6 := by
-    have u := hl.le cap7
-    have n : l.card ≠ 7 := fun k => (u7 _ hl k).elim na nb
-    omega
-  have thin (R) (hr : R ∈ G) (x) (hx : x ∈ Z) :=
-    H1Cap.reuse cap7 low flat (dense _ hr).2.1 (dense _ hr).1 (dense _ hr).2.2
-      (core _ hr hx) (cov x (zx hx))
-  have joint : (jointSet a b T Z).card ≤ 1 := by
-    obtain ⟨R,hr,ar⟩ := mem_biUnion.mp ac
-    obtain ⟨Q,hq,bq⟩ := mem_biUnion.mp bc
-    by_cases n : R=Q
-    · subst Q
-      have z := poly_pair_unique gc cap7 cov flat (dense _ hr).2.1 (dense _ hr).1 (priv _ hr)
-        (small _ hr).1.1 (force _ hr) (W:={a,b})
-        (insert_subset ar (singleton_subset_iff.mpr bq)) (card_pair ab)
-        (by rw [biUnion_insert,singleton_biUnion,id_eq,id_eq,card_union_of_disjoint dis,sa,sb])
-      apply (card_le_card ?_).trans z
+    obtain ⟨x,hx⟩ := card_pos.mp (show 0 < a.card by omega)
+    exact disjoint_left.mp dab hx hx
+  have eqL : L = {a,b} :=
+    (eq_of_subset_of_card_le (insert_subset ha (singleton_subset_iff.mpr hb))
+      (by rw [two,card_pair ab])).symm
+  have line (l) (hl : l ∈ C) : IsLine X l := by
+    obtain ⟨R,hr,lr⟩ := mem_biUnion.mp hl
+    exact (gg R hr).1 l lr
+  have splitL (l) (hl : IsLine X l) (n : l.card = 7) : l = a ∨ l = b := by
+    have := all l hl n
+    rwa [eqL,mem_insert,mem_singleton] at this
+  let Q := Z.filter fun x => L ⊆ V x
+  have paid : Y ⊆ Q := by
+    intro x hx
+    obtain ⟨R,hr,w⟩ := mem_biUnion.mp hx
+    obtain ⟨xz,n⟩ := mem_filter.mp w
+    have big := (H1Cap.reuse cc low flat (gg R hr).1 (gg R hr).2.1 (gg R hr).2.2
+      (core R hr xz) (cov x (sub xz))).2 n
+    obtain ⟨l,t,lt,eq⟩ := card_eq_two.mp n
+    have lr := (mem_inter.mp (show l ∈ V x ∩ R by rw [eq];simp)).2
+    have tr := (mem_inter.mp (show t ∈ V x ∩ R by rw [eq];simp)).2
+    have cl := (gg R hr).1 l lr
+    have ct := (gg R hr).1 t tr
+    have := cl.le cc
+    have := ct.le cc
+    rw [eq,biUnion_insert,singleton_biUnion,id_eq,id_eq] at big
+    have := card_union_le l t
+    have sl : l ∈ L := all l cl (by omega)
+    have st : t ∈ L := all t ct (by omega)
+    have val : V x ∩ R = L := eq_of_subset_of_card_le
+      (by rw [eq];exact insert_subset sl (singleton_subset_iff.mpr st)) (by omega)
+    exact mem_filter.mpr ⟨xz,val ▸ (show V x ∩ R ⊆ V x from inter_subset_left)⟩
+  have q : Q.card ≤ 1 := by
+    by_cases mq : Q.Nonempty
+    · obtain ⟨x,hx⟩ := mq
+      obtain ⟨xz,used⟩ := mem_filter.mp hx
+      obtain ⟨R,hr,ar⟩ := mem_biUnion.mp ac
+      have br := pair_separate gc dense sep core xz (cov x (sub xz)) ac bc (used ha) dab R hr ar
+      have w : L ⊆ R := by rw [eqL];exact insert_subset ar (singleton_subset_iff.mpr br)
+      have cost : (L.biUnion id).card = 14 := by
+        rw [eqL,biUnion_insert,singleton_biUnion,id_eq,id_eq,card_union_of_disjoint dab,sa,sb]
+      have u := poly_pair_unique gc cc cov flat (gg R hr).1 (gg R hr).2.1 (priv R hr)
+        (small R hr).1.1 (force R hr) w two cost
+      refine (card_le_card ?_).trans u
+      intro y hy
+      obtain ⟨yz,p⟩ := mem_filter.mp hy
+      exact mem_inter.mpr ⟨mem_filter.mpr ⟨sub yz,p⟩,core R hr yz⟩
+    rw [not_nonempty_iff_eq_empty.mp mq,card_empty]
+    decide
+  have avoid (l) (hl : l ∈ L) (x) (hx : x ∈ Z) (t) (tx : t ∈ V x) (dj : Disjoint l t)
+      (no : l ∉ V x) : x ∈ l := by
+    have ll := line l (mem_filter.mp hl).1
+    have c := cov x (sub hx)
+    exact avoid_seven ll.sub (mem_filter.mp hl).2 c.1 c.2.2 tx
+      (fun u hu => ll.overlap (c.2.1 u hu) (fun e => no (e.symm ▸ hu))) dj.symm
+  have limuse (l) (hl : l ∈ L) : (Z.filter fun x => l ∈ V x).card ≤ 1 + Q.card := by
+    obtain ⟨t,ht,lt⟩ := exists_mem_ne (show 1 < L.card by omega) l
+    have dj : Disjoint t l := by
+      rw [eqL,mem_insert,mem_singleton] at hl ht
+      rcases hl with rfl|rfl <;> rcases ht with rfl|rfl <;> first | exact dab | exact dab.symm | contradiction
+    have eq : L = {l,t} := (eq_of_subset_of_card_le
+      (insert_subset hl (singleton_subset_iff.mpr ht)) (by rw [card_pair lt.symm,two])).symm
+    have inc : (Z.filter fun x => l ∈ V x) ⊆ (t ∩ Z) ∪ Q := by
       intro x hx
-      obtain ⟨xz,ax,bx⟩ := mem_filter.mp hx
-      exact mem_inter.mpr ⟨mem_filter.mpr ⟨zx xz,insert_subset ax (singleton_subset_iff.mpr bx)⟩,core _ hr xz⟩
-    exact card_le_one.mpr fun x hx _ _ => by
-      obtain ⟨xz,ax,_⟩ := mem_filter.mp hx
-      exact (cross_rows gc (dense _ hr) (dense _ hq) (sep R hr Q hq n) ar bq
-        (core _ hr xz) (core _ hq xz) (cov _ (zx xz)) ax dis).elim
-  have solo (x) (hx : x ∈ Z) (nj : x ∉ jointSet a b T Z) : (T x ∩ C).card ≤ 4 := by
-    refine one_solo g (cov _ (zx hx)) cap7 (fun R hr => thin R hr x hx) ?_
-    intro l hl t ht sl st
-    rcases u7 _ ((cov _ (zx hx)).2.1 _ hl) sl with rfl|rfl <;>
-      rcases u7 _ ((cov _ (zx hx)).2.1 _ ht) st with rfl|rfl
-    · rfl
-    · exact (nj (mem_filter.mpr ⟨hx,hl,ht⟩)).elim
-    · exact (nj (mem_filter.mpr ⟨hx,ht,hl⟩)).elim
-    · rfl
-  have short (x) (hx : x ∈ Z) (l) (hl : l ∈ T x) (nc : l ∉ C)
-      (ns : l ∉ E 6) (nf : l ∉ E 5) : l.card ≤ 4 := by
-    have ll := (cov x (zx hx)).2.1 l hl
-    have test (k) (s : l.card=k) : l ∈ E k :=
-      mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_filter.mpr ⟨mem_powerset.mpr ll.sub,ll⟩,s⟩,nc⟩
-    have n6 : l.card ≠ 6 := fun h => ns (test 6 h)
-    have n5 : l.card ≠ 5 := fun h => nf (test 5 h)
-    have := cap6 _ ll (fun v => nc (v.symm ▸ ac)) (fun v => nc (v.symm ▸ bc))
+      obtain ⟨xz,used⟩ := mem_filter.mp hx
+      by_cases v : t ∈ V x
+      · exact mem_union_right _ (mem_filter.mpr ⟨xz,by rw [eq];exact insert_subset used (singleton_subset_iff.mpr v)⟩)
+      exact mem_union_left _ (mem_inter.mpr ⟨avoid t ht x xz l used dj v,xz⟩)
+    exact (card_le_card inc).trans ((card_union_le ..).trans
+      (Nat.add_le_add_right (rare t (mem_filter.mp ht).1 (mem_filter.mp ht).2) _))
+  have count (T : Finset (Finset Point)) :
+      (∑ t ∈ T, (Z.filter fun x => t ∈ V x).card) = ∑ x ∈ Z, (V x ∩ T).card := by
+    simp_rw [card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [← sum_filter,filter_mem_eq_inter,inter_comm,sum_const,smul_eq_mul,mul_one]
+  have ub := sum_le_sum limuse
+  rw [count,sum_const,smul_eq_mul,two] at ub
+  have pressure := pair_pressure X gc cap flat low G g gg priv dis apart V cov force per zs lim few geometry.2 two
+  change (∑ x ∈ Z, (V x ∩ C).card) ≤ 13 + ∑ x ∈ Z, (V x ∩ L).card at pressure
+  have bound (t) (_te : t ∈ B) (tm : ¬few_free C t) :
+      (Z.filter fun x => t ∈ V x).card ≤ 3 := by
+    obtain ⟨l,lc,n,dj⟩ := not_not.mp tm
+    have hl : l ∈ L := mem_filter.mpr ⟨lc,n⟩
+    have inc : (Z.filter fun x => t ∈ V x) ⊆ (l ∩ Z) ∪ Z.filter fun x => l ∈ V x := by
+      intro x hx
+      obtain ⟨xz,tx⟩ := mem_filter.mp hx
+      by_cases lx : l ∈ V x
+      · exact mem_union_right _ (mem_filter.mpr ⟨xz,lx⟩)
+      exact mem_union_left _ (mem_inter.mpr ⟨avoid l hl x xz t tx dj lx,xz⟩)
+    have := (card_le_card inc).trans (card_union_le ..)
+    have := limuse l hl
+    have := rare l lc n
     omega
-  have data : PairData X Z T C (E 6) (E 5) a b :=
-    ⟨gc,zx,zs,(fun x hx => cov _ (zx hx)),(fun l hl => ⟨(ext _ _ hl).1,(ext _ _ hl).2.1⟩),
-      (fun l hl => ⟨(ext _ _ hl).1,(ext _ _ hl).2.1⟩),carrier _ ac,carrier _ bc,ac,bc,sa,sb,ab,dis,
-      rare _ ac sa,rare _ bc sb,(fun x hx l hl => cap6 _ ((cov _ (zx hx)).2.1 _ hl)),
-      (fun x hx t ht l hl => pair_contact gc cap7 dense sep (fun R hr => core _ hr hx)
-        (cov _ (zx hx)) (fun R hr => thin _ hr x hx) ht hl),
-      solo,joint,short,sixes,fives,cov⟩
-  have budgetC := pair_budget gc g dense sep core zx zs rfl cov thin rare sizes
-    (fun l hl => ⟨(usage _ hl).1,(usage _ hl).2.1⟩) per shape ab
-  have bill : (∑ x ∈ Z,(T x ∩ C).card)+e ≤ 12+h+(acts a b T Z).card+(jointSet a b T Z).card := by
-    rw [add_assoc,data.sum_counts] at budgetC
-    apply (Nat.add_le_add_right budgetC e).trans
-    unfold h
-    exact (show ∀ r e p j : ℕ,12+r+(p+j)+e ≤ 12+(r+e)+p+j from by intros;omega) _ _ _ _
-  have base := core_valency (A:=X) (Z:=Z) g sep rfl
-  have bx := ext_fees nc carrier (ext 6) base
-  let V := Z.filter fun x => x ∉ acts a b T Z
-  have one (l) (hl : l ∈ C) : (V.filter fun x => l ∈ T x).card ≤ 1 := by
-    by_cases n : l.card=7
-    · have eq : (V.filter fun x => l ∈ T x) = ∅ := by
-        apply eq_empty_of_forall_notMem
-        intro x hx
-        obtain ⟨xv,lx⟩ := mem_filter.mp hx
-        obtain ⟨xz,no⟩ := mem_filter.mp xv
-        apply no
-        apply mem_filter.mpr
-        refine ⟨xz,?_⟩
-        rcases u7 _ (carrier _ hl) n with r|r
-        · exact Or.inl (r ▸ lx)
-        exact Or.inr (r ▸ lx)
-      rw [eq,card_empty];decide
-    refine (card_le_card (filter_subset_filter _ (show V ⊆ Z from filter_subset _ _))).trans ?_
-    have m := sizes _ hl
-    by_cases s : l.card = 5
-    · exact ((usage _ hl).1 s).le.trans (by decide)
-    exact (usage _ hl).2.1 (by omega)
-  have charge := holes_sum_cap (Z:=V) (S:=T)
-    (show ((C ×ˢ E 6).filter fun p => Disjoint p.1 p.2).card ≤ _ from le_rfl) (fun l hl _ => one _ hl)
-  have heavy := (Nat.add_le_add_right charge (fee Z (E 6)).card).trans bx
-  exact data.global (d:=h) ne (Nat.le_add_left _ _) budget.1 info.1 info.2.1 info.2.2.1
-    info.2.2.2.1 info.2.2.2.2.1 budget.2.2 budget.2.1
-    (fun v r => (info.2.2.2.2.2.2.2.2.2 v r ⟨a,al⟩).1) known bill heavy
-end FamilyGrid
-theorem OMA.solution : OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1.H1 := FamilyGrid.two_meet
+  have mb := pair_miss_count g dense sep core el sz (fun t ht => (mem_sdiff.mp ht).2) bound six unique
+  let D := B.filter (few_free C)
+  have ds : D.card ≤ e := card_le_card (filter_subset _ _)
+  have costE : (∑ x ∈ Z, (V x ∩ B).card) + (∑ x ∈ Z, low_miss (V x) C B) ≤ 6*e + 3*D.card :=
+    Nat.le_trans (Nat.le_add_right ..) mb
+  let f := (E 5).card
+  have bf (t) (ht : t ∈ E 5) : (Z.filter fun x => t ∈ V x).card ≤ 4 :=
+    (card_le_card (show (Z.filter fun x => t ∈ V x) ⊆ users X V t ∩ Z from
+      fun x hx => mem_inter.mpr ⟨transfer t hx,(mem_filter.mp hx).1⟩)).trans (capF t ht)
+  let F := ∑ x ∈ Z, (V x ∩ E 5).card
+  have costF : F ≤ 4*f := by
+    have s := sum_le_sum bf
+    rwa [count,sum_const,smul_eq_mul,mul_comm] at s
+  have discount : 3*D.card + F + 3*Q.card ≤ 3*e + 4*f := by
+    by_cases live : Q.Nonempty
+    · obtain ⟨x,hx⟩ := live
+      obtain ⟨xz,lx⟩ := mem_filter.mp hx
+      have loss := pair_used gc cc dense sep core sz nf short (sub xz) xz (cov x (sub xz))
+        (thin x xz) ac bc sa sb ab dab (lx ha) (lx hb) splitL
+      rcases loss with ⟨t,te,dj⟩|⟨t,tf,da,db⟩
+      · have lt : D.card < e := by
+          refine card_lt_card ⟨filter_subset _ _,fun h => ?_⟩
+          have no := (mem_filter.mp (show t ∈ D from h te)).2
+          rcases dj with da|db
+          · exact no ⟨a,ac,sa,da⟩
+          exact no ⟨b,bc,sb,db⟩
+        omega
+      have smallT : (Z.filter fun y => t ∈ V y) ⊆ Q := by
+        intro y hy
+        obtain ⟨yz,ty⟩ := mem_filter.mp hy
+        have u : a ∈ V y ∨ b ∈ V y := by
+          by_contra! n
+          exact disjoint_left.mp dab (avoid a ha y yz t ty da n.1) (avoid b hb y yz t ty db n.2)
+        have at' : a ≠ t := by have := nf t tf; rintro rfl; omega
+        have bt : b ≠ t := by have := nf t tf; rintro rfl; omega
+        refine mem_filter.mpr ⟨yz,?_⟩
+        rw [eqL]
+        rcases u with ay|by'
+        · exact insert_subset ay (singleton_subset_iff.mpr
+            (pair_avoid (cov y (sub yz)) (line b bc) sb at' ay ty dab.symm db))
+        exact insert_subset (pair_avoid (cov y (sub yz)) (line a ac) sa bt by' ty dab da)
+          (singleton_subset_iff.mpr by')
+      have s := sum_le_sum (s := (E 5).erase t) (fun l hl => bf l (mem_erase.mp hl).2)
+      rw [sum_const,smul_eq_mul,card_erase_of_mem tf] at s
+      have ft := add_sum_erase (E 5) (fun l => (Z.filter fun x => l ∈ V x).card) tf
+      rw [count (E 5)] at ft
+      have := card_le_card smallT
+      have : 0 < (E 5).card := card_pos.mpr ⟨t,tf⟩
+      unfold F f at *
+      omega
+    have := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp live)
+    omega
+  obtain ⟨m13,m12,m9,m7,m6,_,_,_,_,mm⟩ := info
+  have m1 : e = 1 → f ≤ 10 := by
+    intro n
+    have h1 : 1 ≤ h := by unfold h;omega
+    have := m12 h1
+    have cut : h ≠ 1 ∨ m ≠ 12 := by
+      by_contra! z
+      exact (show 1 ≠ 0 by decide) (n.symm.trans (mm z.1 z.2 ⟨a,ha⟩).1)
+    unfold f; unfold m at *
+    omega
+  have m2 : e = 2 → f ≤ 7 := by
+    intro n
+    have := m9 (by unfold h;omega)
+    unfold f; unfold m at *
+    omega
+  have m3 : e = 3 → f ≤ 4 := by
+    intro n
+    have := m7 (by unfold h;omega)
+    unfold f; unfold m at *
+    omega
+  have m4 : e = 4 → f ≤ 2 := by
+    intro n
+    have := m6 (by unfold h;omega)
+    unfold f; unfold m at *
+    omega
+  have m0 : f ≤ 13 := by unfold f;unfold m at m13;omega
+  have zero := pair_debt gc cc sub cov sz nf short bf ne m2 m3 m4
+  let W := Z.filter fun x => (V x ∩ C).card = 0
+  let debt := fun x => 6 - ((V x ∩ B).card + (V x ∩ E 5).card)
+  change (∑ x ∈ W, debt x) ≤ if e ≤ 1 then 0 else if e = 2 then 3 else 8 at zero
+  have basic (x) (hx : x ∈ Z) :
+      6 ≤ (V x ∩ C).card + (if x ∈ Y then 1 else 0) + (V x ∩ L).card +
+        (V x ∩ B).card + low_miss (V x) C B + (V x ∩ E 5).card +
+        (if (V x ∩ C).card = 0 then debt x else 0) := by
+    have z := pair_point gc cc dense sep core sz nf short (sub hx) hx (cov x (sub hx)) (thin x hx)
+    dsimp only at z
+    by_cases hh : x ∈ Y
+    · rw [if_pos ((iffP x hx).mpr hh)] at z
+      rw [if_pos hh]
+      exact z
+    rw [if_neg (mt (iffP x hx).mp hh)] at z
+    rw [if_neg hh]
+    exact z
+  have agg := sum_le_sum basic
+  rw [sum_const,smul_eq_mul,zs,sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_add_distrib,
+    sum_add_distrib,sum_add_distrib,← card_filter,filter_mem_eq_inter,← sum_filter] at agg
+  have py : (Z ∩ Y).card ≤ Q.card := (card_le_card inter_subset_right).trans (card_le_card paid)
+  have total : 72 ≤ 19 + 9*e + 4*f + (∑ x ∈ W, debt x) := by
+    unfold W F at *
+    omega
+  clear * - total zero m0 m1 m2 m3 m4 ne
+  interval_cases e <;> split_ifs at zero <;> omega
+end OMA.S_g_gasca_maeztu_7
+end
+
+theorem OMA.solution : OMA.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1.H1 := OMA.S_g_gasca_maeztu_7.pair_final
