@@ -1,5 +1,6 @@
 import OMAReductions.R_OeisA153330_conjecture4_R1_H1_R1_H2_R1
 
+-- Credit: @benfavre
 -- Credit: @ErwinTxp
 -- Source: OEIS A153330, finite adjacent pairs 3 ≤ n ≤ 300.
 -- The evaluator stops at the first 1. Its two counters are proved equal to

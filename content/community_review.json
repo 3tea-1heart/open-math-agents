@@ -38355,6 +38355,224 @@
     "jwiedeman"
    ],
    "issue": 217596
+  },
+  "oeis-a280738": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A280738",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217925"
+   ],
+   "reason": "Community review (issue 217925): The statement's last conjunct is `∀ i j k : ℕ, Squarefree i → Squarefree j → Squarefree k → i ≠ j → i ≠ k → j ≠ k → ∀ N, ∃ n ≥ N, term s n = i ∧ term s (n + 1) = j ∧ term s (n + 2) = k`. In other words, **every** ordered triple of distinct squarefree numbers occurs consecutively infinitely often. The disproof instantiates it with (2, 6, 5) and derives three consecutive even terms of A280864, which `paired` forbids. But such triples are impossible by the definition of the sequence, as https://oeis.org/A280738 itself says: \"By decree, gcd(S(n+1),p(n)) = 1, gcd(S(n+1),q(n)) = q(n) = p(n+1)\". So p(n) and p(n+1) are always coprime. If a prime divided both p(n−1) and p(n+1), it would divide S(n−1) and S(n), hence p(n). So any three consecutive terms are pairwise coprime. I checked this on the first 3000 terms (generated from A280864, matching both DATA lists). Selcoe's sentence (\"Let {i,j,k} be distinct fixed positive numbers …\") has to be read as covering the triples that can occur. The formalizer already narrowed \"positive\" to \"squarefree\" for the same reason, but did not exclude triples with a shared prime factor. The proof uses nothing else: not lexicographic minimality, not \"all squ…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217925
+  },
+  "oeis-a392107": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A392107:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218079"
+   ],
+   "reason": "Community review (issue 218079): `main : ∀ k : ℕ, 0 k → Set.Infinite {n : ℕ | 0 n ∧ firstAt n k}` counts positions from the prime 2, as the DATA does. In Python, `word`/`firstAt` reproduce all 67 DATA terms. The disproof takes k = 1: a word over {1, 2} starting at position 1 would need its second letter to be 3 mod 3 = 0, so only the one-letter word \"2\" has a(n) = 1. Likewise a(n) = 2 never occurs. Both facts come from the single residue 0 of the prime 3. The source does not use that position count in the conjecture. https://oeis.org/A392107: \"Conjecture: every positive integer occurs infinitely many times. In particular, the words that start in position 1 (i.e., the positions of 4 in the sequence), are indexed as 1, 4, 9, 20, 41, 84, 170, 341, 683, 1368, 2737, ...\". I checked that the n with a(n) = 4 are exactly 1, 4, 9, 20, 41, 84, 170, 341, 683, 1368, 2737, 5476, 10954. So the author's \"position 1\" is the DATA's position 4 (the prime 7), and his positive integers correspond to values a(n) ≥ 4. Values 1 and 2 are impossible for trivial reasons he plainly did not intend. The accepted disproof therefore refutes only the index-shifted, degenerate instance. The conjecture for values ≥ 4 (or ≥ 3; for example a(n) = 3…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218079
+  },
+  "oeis-a185726": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A185726:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218127"
+   ],
+   "reason": "Community review (issue 218127): The statement requires F (matching the first-row terms 1, 3, 8, 18, …, 295) and polynomials D, S with `D * F = 1 - X^4` and `(1-X)^4 * F = S`. This is a literal reading of Georg Fischer's comment at https://oeis.org/A185726: \"The g.f.s of the rows have (1 - x^4) as numerator and recurrences with signature (4,-6,4,-1)\". The disproof shows the first row has no such g.f. But that literal reading is contradicted by every row printed in the same entry. Multiplying the printed rows by (1 − x)⁴ gives numerators 1 − x + 2x² (row 1), 4 − 6x + 6x² (row 2), 10 − 16x + 9x² + 5x³ − 2x⁴ (row 3), …, and their third differences become constant (2, 4, 6, 8, 10, …). So every row has g.f. N(x)/(1 − x)⁴, which is exactly what \"signature (4,−6,4,−1)\" means. No row has numerator c(1 − x⁴). Indeed, with that numerator and that signature, all rows would be proportional to 1, 4, 10, 20, …. So \"(1 - x^4) as numerator\" is a slip for \"(1 - x)^4 as denominator\". Under the intended reading, the first-row consequence that was formalized is trivially true: row 1 = (1 − x + 2x²)/(1 − x)⁴. The disproof refutes only the misprint. In addition, the entry says \"The correct definition is unknown\", so the claim about all…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218127
+  },
+  "oeis-a243826": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A243826",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218128"
+   ],
+   "reason": "Community review (issue 218128): The first conjunct of `main` starts Pratt's recurrence at `5 ≤ n`. The source (https://oeis.org/A243826) gives no start: \"Except for n = 7, 11, and 19, conjectured recursive formula is a(n) = a(n-4) + 4(n-3) - [2 if mod(n,8) in {1,7}]\". The disproof uses only n = 5: maximum 1 = 0, and the all-white 5×5 grid has 10 clues, so 10 ≠ 0 + 4·2. That failure is printed in the entry's own DATA: a(1) = 0 and a(5) = 10 (\"The trivial all-white puzzle is optimal for 3 = n = 6\"). Checking the recurrence on the DATA (n ≤ 50), it fails exactly at n = 5, 7, 11, 19. The last three are the listed exceptions, so n = 5, where the recurrence reaches back to the trivial 1×1 case, is the only unlisted failure. Everywhere from n = 6 to 50 it holds. So the intended conjecture is the recurrence for n ≥ 6 (n ≠ 7, 11, 19), and the formal statement's start at 5 is the boundary slip that the disproof exploits. The intended recurrence (open beyond n = 50) and the second conjunct, a(n) = 2n·floor((n+1)/4) for n ≡ 2 (mod 4), which holds on all DATA, are untouched.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218128
+  },
+  "mo-297958": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://mathoverflow.net/questions/297958",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218899"
+   ],
+   "reason": "Community review (issue 218899): - Statement: statements/mo-297958.lean - Source: https://mathoverflow.net/questions/297958 (Uriya First, 2018-04-16): \"suppose H → S is a central closed subgroup of G and that the quotient fpqc sheaf G/H happens to be representable by a flat group S-scheme, also denoted G/H. My question is whether G/H linear in the previous sense?\" ## Verdict: MIS-STATED. `main` never requires Q to be the quotient G/H, so the accepted disproof refutes a much stronger claim than the question asks. ## The problem In `main`, Q is linked to G only through `π : G ⟶ Q` with `[IsMonHom π]` and `IsKernel incl π`: [code] This says only that ker π = H. Nothing makes π an fpqc epimorphism (a quotient map), and nothing identifies Q with the sheaf G/H. So Q can be any flat group scheme that receives a homomorphism from G with kernel H. In particular, with G = H trivial and π trivial, Q can be an arbitrary flat group S-scheme, and `main` claims that every flat group scheme over an affine base is linear. That is a different (and false) statement. ## The accepted disproof uses exactly this gap proofs/mo-297958.lean takes S = Spec F₃ and G = H = the trivial group scheme Spec F₃, with `incl = 𝟙 G`. It takes Q = Spec…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218899
+  },
+  "mo-157293": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/212492",
+    "https://mathoverflow.net/questions/157293",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218901"
+   ],
+   "reason": "Community review (issue 218901): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/212492 (@faddat, proof) - Statement: statements/mo-157293.lean - Source: https://mathoverflow.net/questions/157293 (2014-02-11): \"Is there a class of objects (presumably related to locally compact abelian groups) for which the quasi-characters canonically generalize the Laplace transform? If not, is there a generalization of the Laplace transform outside of ℝ and ℤ?\" The post then asks about the semigroup splitting L¹(ℝ) = L¹(ℝ₊) ⊕ L¹(ℝ₋) and Hardy spaces: \"Is there a general Hardy space construction for semigroups of this kind?\" ## Verdict: MIS-STATED. `main` is a conjunction of facts that follow directly from the definitions. It does not formalize anything the question asks. ## What `main` states The definition is `laplace μ q f := ∫ x, f x * q (-x) ∂μ`. For every LCA group G with Haar measure and every continuous q : G → ℂ with q 0 = 1 and q (x+y) = q x * q y, `main` claims: 1. `∀ x, q x ≠ 0`. This holds because q x * q (-x) = q 0 = 1. 2. `Integrable (fun x = f x * q (-x)) μ` for continuous compactly supported f. This holds because a continuous function with compact support is integrable. 3. `laplace` is linear in f.…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 218901
+  },
+  "mo-90088": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/177543",
+    "https://mathoverflow.net/questions/90088",
+    "https://mathoverflow.net/a/272434,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218926"
+   ],
+   "reason": "Community review (issue 218926): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/177543 (@AndrewG179, proof) - Statement: statements/mo-90088.lean - Source: https://mathoverflow.net/questions/90088 (2012-03-02): \"Here is the question then: in the special case can we determine what is the endomorphism ring of E_𝔭 (and hence T_2(E)) from congruences of j_E mod a higher power of 𝔭 (or of p)?\" ## Verdict: MIS-STATED (degenerate case). `main` states only the trivial exception j = 1728 exactly. That exception was already pointed out in the only answer (2017). It does not address whether higher congruences of j decide the endomorphism ring. ## Lean [code] with `model a = y² = x³ + a x`. ## Why this is not the question The question asks for a positive criterion: in the special case (p ≡ 3 mod 4, odd-degree residue field, a_{E_𝔭} = 0, ℓ = 2, j ≡ 1728 mod 𝔭), does j_E modulo a higher power of 𝔭 determine End(E_𝔭)? `main` exhibits two curves with j exactly 1728 over ℚ₇ that have different rational 2-torsion. That is just the twists y² = x³ − x and y² = x³ + x: x³ − x splits over F₇, while x² + 1 is irreducible since 7 ≡ 3 mod 4. Both are supersingular with 8 points. So `main` is a two-line computation, and it…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218926
+  },
+  "mse-4932367": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/201484",
+    "https://math.stackexchange.com/questions/4932367",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218929"
+   ],
+   "reason": "Community review (issue 218929): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/201484 (@DanielZagaynov, proof) - Statement: statements/mse-4932367.lean - Source: https://math.stackexchange.com/questions/4932367 (2024-06-14): \"What would be the practical implications (if any) of having access to a magical black box providing the values of Σ(n)? [...] A follow-up question: Is there any relation between the values of Σ(n) for different n which could allow one to check whether the oracle is providing self-consistent outputs?\" ## Verdict: MIS-STATED (trivial substitute). `main` is a routine simulation lemma: adding an unused halting state to a Turing machine does not change its run. It says nothing about the question. ## Lean [code] Here `extend M` copies M's transitions on the first n states (with the next state cast into `Fin (n+1)`) and makes the new state halt at once. The claim follows by induction on t, unfolding `step`. ## Why this is not the question - The question is open-ended: what can an oracle for Σ(n) be used for, and are there relations between different Σ(n) that could check the oracle's self-consistency? `main` does not mention Σ, the oracle, or any consistency check. - The only conseq…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218929
+  },
+  "mo-198735": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/165873",
+    "https://mathoverflow.net/questions/198735",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218943"
+   ],
+   "reason": "Community review (issue 218943): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/165873 (@alireza-karimi, disproof) - Statement: statements/mo-198735.lean - Source: https://mathoverflow.net/questions/198735 (\"flatness and derived completion\", 2015-02-28): \"If A is noetherian, then we know that A → Â is faithfully flat. If A is not noetherian, then we know that it's false. Is there any statement such as: A → Ã = R⁰lim(A/𝔪ⁿ) is faithfully flat?\" ## Verdict: MIS-STATED (and the formalized claim is the one the asker already calls false). The asker contrasts the ordinary completion Â, which is known to fail for non-Noetherian A, with a derived-completion object Ã (title: \"flatness and derived completion\"). The Lean replaces Ã by the ordinary completion Â. So `main` is exactly the claim the asker says \"we know that it's false\", and the disproof re-proves the question's own premise. ## Lean [code] The docstring justifies the substitution: \"Inverse limit on inverse systems of modules is left exact, so its zeroth right derived functor is the ordinary inverse limit.\" ## Why this is the wrong target - `AdicCompletion 𝔪 A` is the ordinary completion Â = lim A/𝔪ⁿ. The question's first two lines already treat A →…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 218943
+  },
+  "mo-195905": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/174035",
+    "https://mathoverflow.net/questions/195905",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218944"
+   ],
+   "reason": "Community review (issue 218944): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/174035 (@drdedge, disproof) - Statement: statements/mo-195905.lean - Source: https://mathoverflow.net/questions/195905 (2015-02-07): \"I'm curious to know if for every point set (x_i,y_i) there are (x_i,y_i,z_i,w_i) that are vertices of a neighborly polytope. [...] There is the oriented matroid version of such problem, can topes of every acyclic rank-3 uniform oriented matroid realized as a subset of topes of rank-5 neighborly oriented matroid?\" ## Verdict: DEGENERATE. The statement allows collinear point sets, and the disproof uses exactly that: five points on a line, whose lifts all lie in a hyperplane of ℝ⁴. This says nothing about the question, which is implicitly about points in general position (the asker's own oriented-matroid version says \"uniform\"). ## Lean [code] The only hypothesis on the planar points is `Function.Injective p` (distinct points). ## The accepted disproof proofs/mo-195905.lean (27 lines) takes `p : Fin 5 → ℝ × ℝ := fun i = ((i : ℝ), 0)`. These are five points on the x-axis. Every lift (i, 0, z_i, w_i) lies in the hyperplane {y = 0}, so `affineSpan = ⊤` fails whatever z, w are chosen. ## Why thi…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218944
+  },
+  "mo-482783": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/205157",
+    "https://mathoverflow.net/questions/482783",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218963"
+   ],
+   "reason": "Community review (issue 218963): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/205157 (@faddat, proof) - Statement: statements/mo-482783.lean - Source: https://mathoverflow.net/questions/482783 (2024-11-19): \"Question. Is there a nice characterisation of the (op/lax) algebras of this powerset intersection oplax monad, similarly to the characterisation of algebras of the powerset monad as suplattices? (I'd also be interested in characterisations of special classes of such algebras, such as e.g. those where R is a function.)\" ## Verdict: PARTIAL. `main` answers only the parenthetical sub-question: strict algebras whose structure relation R is a function. The asker does invite that case. But the main question asks for a characterization of the algebras, lax algebras and oplax algebras (X, R) with R : P(X) ⇸ X a relation, and the result should not be recorded as solving it. ## Lean [code] The docstring says: \"The question asks for a characterization when the algebra relation is the graph of a function.\" That describes only the parenthetical aside (\"I'd also be interested in characterisations of special classes of such algebras, such as e.g. those where R is a function\"), not the main question. ## Why…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 218963
+  },
+  "mo-69833": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/207284",
+    "https://mathoverflow.net/questions/69833",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218988"
+   ],
+   "reason": "Community review (issue 218988): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/207284 (@faddat, proof) - Statement: statements/mo-69833.lean - Source: https://mathoverflow.net/questions/69833 (Steven Heilman, 2011-07-08): \"For 1p∞, is ‖T‖_{L_p(ℝⁿ)→L_p(ℝⁿ)} bounded, independently of n?\" Here (Tf)^ = m·f^ with m(ξ) = |ξ| ∏ sin(πξᵢ)/(πξᵢ). ## Verdict: MIS-STATED (special case, already settled in the thread). `main` is only the p = 2 case, and the docstring admits it. That case was settled in the 2011 comments, and the asker notes that Müller already uses that estimate. ## Lean [code] The docstring says: \"Not stated here: the case p ≠ 2, the question's main concern, which the comments do not settle (they point to a paper).\" Its title reads: \"A dimension-free bound for a multiplier on Euclidean space: the case p = 2\". ## Why this is not the question, and is known - By Plancherel, `main` is exactly the L₂ case of the question. The question asks for all 1 p ∞, and its point is p ≠ 2: \"Some evidence suggests that c(p,n)→∞ as n→∞\". - Helge, comment of 2011-07-20: \"It seems this is true for p=2 by a simple computation.\" The asker, Steven Heilman, replied on 2011-07-21: \"Yes, the p=2 case is true, as far as…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218988
+  },
+  "mo-89054": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/207940",
+    "https://mathoverflow.net/questions/89054",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218990"
+   ],
+   "reason": "Community review (issue 218990): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/207940 (@faddat, proof) - Statement: statements/mo-89054.lean - Source: https://mathoverflow.net/questions/89054 (Will Jagy, 2012-02-20): \"I would like to know some simple sufficient conditions for when the set of numbers integrally represented by a positive four-variable quadratic form is completely multiplicative\". Later: \"So, that is the question, simple sufficient conditions for complete multiplicativity\". ## Verdict: MIS-STATED (known background substituted for the question). All three conjuncts of `main` are facts that the question itself states as known. The actual question, sufficient conditions for complete multiplicativity, is not formalized. ## Lean [code] Here RepQ A B is representation by x² + Ay² + Bz² + ABw², Rep37 by 3x² + 7y² + 3z² + 7w², and Rep313 by 3x² + xy + 3y² + 3z² + zw + 3w². ## Where each conjunct is in the question 1. \"The only example I am completely sure about is h = x² + Ay² + Bz² + ABw². The reason this one is easy is that we can construct quaternions [...]\". This is the norm form of the quaternion order ⟨1, i, j, ij⟩ with i² = −A, j² = −B, so multiplicativity is the classical norm identi…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218990
+  },
+  "oeis-a048669": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A048669",
+    "https://lefttosolve.com/p/oeis-a048669",
+    "https://github.com/lefttosolve2/open-math-agents/issues/219028"
+   ],
+   "reason": "Community review (issue 219028): **The source.** https://oeis.org/A048669 is \"The Jacobsthal function g(n): maximal gap in a list of all the integers relatively prime to n.\" Its comments give the definition (\"g(n) is the least integer such that among any g(n) consecutive integers i, i+1, ..., i+g(n)-1 there is at least one which is relatively prime to n\"). Its formula lines are proved bounds (Kanold; \"g(n) (log(n))^2, as proved by Iwaniec\"). The entry states no conjecture. The problem text on https://lefttosolve.com/p/oeis-a048669 (\"research open\") is the comment Jacobsthal's function is used in the proofs of Recamán's and Pomerance's conjectures on P-integers--see A192224. - Jonathan Sondow, Jun 14 2014 That comment cites results that are already proved. It is not an open claim. **What `main` states** (`statements/oeis-a048669.lean`, credited to `JensFred`): [code] **Why this is trivial.** `IsA048669 g` says g(n) is the least length that works. - Existence: length n always works, because any n consecutive integers contain one ≡ 1 (mod n), and that one is coprime to n. So a least working length exists for every n ≥ 1. - Uniqueness: a least element is unique. Nothing about the size of g, Iwaniec's bound, or P-integ…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 219028
   }
  },
  "known": {
@@ -71312,6 +71530,167 @@
     "mradon1337"
    ],
    "issue": 214626
+  },
+  "oeis-a075568": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A075568.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217923"
+   ],
+   "reason": "Community review (issue 217923): The Lean `main` says: from the index of 53 on, `IsLeast {p : ℕ | p.Prime ∧ value j p} (value (j + 1))`, i.e. every term is the next prime after its predecessor. That is the literal reading of the comment \"Conjectured to consist of consecutive primes after 53\" at https://oeis.org/A075568. The `next`/`terms` definition is faithful: in Python it reproduces all 59 DATA terms, and their partial sums are A123055. The disproof evaluates value 18 = 61 and value 19 = 71, with 67 skipped. But the entry's DATA, extended by Ralf Stephan on Mar 30 2003, already reads \"…, 53, 59, 61, 71, 67, 73, …\". It contains six more such descents within its 59 terms: (101, 97), (113, 109), (131, 127), (229, 227), (239, 233), (271, 269). So the literal conjecture was refuted by the published terms long before this PR. The comment was simply never updated. The other reading, that the terms after 53 are exactly the remaining primes, is already settled the other way. All primes ≤ 53 occur by a(17) = 53 (DATA). Max Alekseyev's comment in A123055 (Sep 26 2006) shows that the n-th prime appears by position 2n, because from each odd partial sum the sequence takes the smallest unused prime. Either way the problem was…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217923
+  },
+  "mo-193627": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/175171",
+    "https://mathoverflow.net/questions/193627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218903"
+   ],
+   "reason": "Community review (issue 218903): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/175171 (@mjkang-estrella, proof) - Statement: statements/mo-193627.lean - Source: https://mathoverflow.net/questions/193627 (2015-01-10): \"Is it possible to find a class of quintics that is irreducible (over ℚ) yet have roots x_i such that G_5 := x_1^{1/5}+…+x_5^{1/5} = v^{1/5} and v at most is a root of a quintic also with rational coefficients, or is there something in Galois theory that may be an obstruction?\" ## Verdict: ALREADY KNOWN. Noam Elkies answered the question in a comment on 2016-08-01. The Lean `main`, \"infinitely many such monic quintics\", follows from his single example by rescaling. The statement docstring itself notes: \"Noam Elkies gave an explicit example in the MathOverflow comments.\" ## Lean [code] ## Prior answer Noam D. Elkies, comment of 2016-08-01 (score 10): \"So you're looking for something like the roots of x^5 + 6x^4 − x^3 − 32x^2 + 16x − 1 (which are in Q(cos π/11) and have fifth roots that sum to v^{1/5} with v^5 − 1370v^4 + 518385v^3 + 319010v^2 + 143005v + 1 = 0)?\" The asker replied the next day: \"Yes, great result!\" On 2016-08-02 Elkies also gave a dihedral example, x^5 + x^4 − 3x^3 − 3…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218903
+  },
+  "mo-256392": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/206712",
+    "https://mathoverflow.net/questions/256392",
+    "https://mathoverflow.net/questions/256392#comment631775_256392",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218935"
+   ],
+   "reason": "Community review (issue 218935): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/206712 (@faddat, proof) - Statement: statements/mo-256392.lean - Source: https://mathoverflow.net/questions/256392 (2016-12-04): \"My question is: whether, in the case of the monad (T,μ,η) mentioned above, Endo turns out to be isomorphic to Set^T?\" ## Verdict: ALREADY KNOWN. The statement is faithful, but it was answered on the page in 2016, and the statement file says so itself. ## Side-by-side | Source | Lean | |---|---| | Endo = endomaps of sets, U : Endo → Set has a left adjoint F (Lawvere) | `Endo := Endofunctor.Algebra (𝟭 (Type u))`, `U := Endofunctor.Algebra.forget _`, first conjunct `∃ F, Nonempty (F ⊣ U)` | | Is Endo isomorphic to Set^T (the Beck comparison an isomorphism)? | `∀ F (adj : F ⊣ U), Function.Bijective (Monad.comparison adj).obj ∧ Full ∧ Faithful` | ## Prior answer Tim Campion, comment of 2016-12-05 (https://mathoverflow.net/questions/256392#comment631775_256392): \"I think if you just write down the definitions it's obviously isomorphic. In both Endo and Set^T, every object has a uniquely-defined carrier object in Set, and you can write down the bijection between T-algebra structures on A and endomor…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218935
+  },
+  "mo-242734": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/129207",
+    "https://mathoverflow.net/questions/242734",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218936"
+   ],
+   "reason": "Community review (issue 218936): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/129207 (@CydeWeys, proof) - Statement: statements/mo-242734.lean - Source: https://mathoverflow.net/questions/242734 (2016-06-21): \"One can use, for example, the Residue Theorem to show that f(α,β) = π sin(παβ) / (sin(πα) sin(πβ)). Clearly, from this latter expression, f(α,β) = f(β,α). My question is, can one see this symmetry directly from the integral expression?\" ## Verdict: ALREADY KNOWN (and the actual question is not formalized). Everything in `main` is stated as known in the question itself. The thing actually asked, a direct way to see the symmetry from the integral without evaluating it, is not captured. ## Lean [code] The docstring concedes: \"The closed form itself is already given in the post; the formal statement records it together with the symmetry on the whole square.\" ## Why this is known - The closed form is a classical residue-theorem evaluation, quoted by the asker as known. The symmetry is immediate from it, as the asker says (\"Clearly, from this latter expression\"). - At α = 0 or β = 0 the symmetry follows by continuity, or by the elementary evaluations f(0,β) = πβ/sin(πβ) and f(α,0) = πα/sin(πα). N…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218936
+  },
+  "mo-311956": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/191271",
+    "https://mathoverflow.net/questions/311956",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218937"
+   ],
+   "reason": "Community review (issue 218937): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/191271 (@jonradoff, proof) - Statement: statements/mo-311956.lean - Source: https://mathoverflow.net/questions/311956 (2018-10-03): \"Fix f ∈ V⟨t_1,…,t_n⟩. Question: Does there exist an element g ∈ K⟨t_1,…,t_n⟩ such that g is the power series of a rational function [and] the zero loci of f and g in Sp K⟨t_1,…,t_n⟩ agree?\" ## Verdict: ALREADY KNOWN. The negative answer, by exactly the counterexample that `main` formalizes (the zero set of t₂ − f(t₁) with f transcendental), was given in the comments on 2018-10-03/04. ## Lean `main` takes f = `lacunary p x = ∑ p^(n+1) x^((n+1)!)`. It states that f converges on the closed unit disc, that the graph of f is not contained in the zero set of any nonzero polynomial, and: [code] In other words, no rational g has zero locus equal to the graph of a transcendental Tate series. ## Prior answer in the thread - Jérôme Poineau, comment of 2018-10-03: \"Consider a series of the form t₂ + f(t₁) where f is a power series but not a polynomial. How do you conclude?\" - Felipe Voloch, comment of 2018-10-04: \"If f, as in @JérômePoineau suggestion, is transcendental and converging in a neighborhoo…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218937
+  },
+  "mo-172770": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/165258",
+    "https://mathoverflow.net/questions/172770",
+    "https://mathoverflow.net/a/172800",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218946"
+   ],
+   "reason": "Community review (issue 218946): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/165258 (@brandontomlin2, proof) - Statement: statements/mo-172770.lean - Source: https://mathoverflow.net/questions/172770 (2014-06-27): \"I want to find as many non-adjacent paths as possible from a source s to a destination t. [...] Is this problem related to some standard problem in Graph theory?\" ## Verdict: ALREADY KNOWN. The substantive content of `main` is the reduction from independent set given in the thread's top answer the same day the question was asked. The other two conjuncts are definitional. ## Lean (three conjuncts) 1. With all path vertices counted (including s and t), a packing has size at most 1: `HasPacking pathVertices ι ↔ Subsingleton ι ∧ (Nonempty ι → G.Reachable s t)`. This is trivial, because every path contains s, so two distinct paths are \"adjacent\" through their shared terminals. 2. For internal vertices, non-adjacent distinct paths have disjoint interiors, and `HasPacking internalVertices ι ↔ HasIndependentSet (conflictGraph …) ι`. This is a restatement: a packing is by definition an independent set in the graph of pairwise conflicts. 3. `HasIndependentSet G ι ↔ HasPacking (G := terminalExte…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218946
+  },
+  "mo-366379": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/153967",
+    "https://mathoverflow.net/questions/366379",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218948"
+   ],
+   "reason": "Community review (issue 218948): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/153967 (@scott-cmd11, proof) - Statement: statements/mo-366379.lean - Source: https://mathoverflow.net/questions/366379 (2020-07-23): \"Question: how to prove that the only solution to this equation in the class of α-Holder functions is Y≡0?\" The equation is Y_t = ∫_0^t Y_s dX_s with Y_0 = 0, X β-Hölder with β 1/2, Y α-Hölder with α 1 − β. ## Verdict: ALREADY KNOWN. The statement is faithful, but fedja gave a complete proof in a comment on 2020-07-27, and the asker accepted it. ## Side-by-side | Source | Lean | |---|---| | X bounded, β-Hölder, β 1/2; Y α-Hölder, α 1−β | `0 β → β 1/2 → 1 - β α → (∃ M, ∀ t ∈ Icc 0 1, \\|X t\\| ≤ M) → HolderUnit X β → HolderUnit Y α` | | Y_t = ∫_0^t Y dX (Young integral), Y_0 = 0 ⇒ Y ≡ 0 | `(Y 0 = 0 ∧ ∀ t ∈ Icc 0 1, HasYoungIntegral X Y 0 t (Y t)) ↔ ∀ t ∈ Icc 0 1, Y t = 0` (Riemann–Stieltjes limit of left-point sums). The ← direction (0 is a solution) is trivial | ## Prior answer fedja, comment of 2020-07-27 (score 3): \"Let t0. Choose small ε0 and consider the last moment t₁∈[0,t] when |Y_t|≤ε. Then |Y_s|≥ε on [t₁,t], so X∈Hol_α([t₁,t]) and then Y_s=Y_{t₁}exp(X_s−X_{t₁}) for s∈[t₁,t]. In part…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218948
+  },
+  "mo-340025": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/169534",
+    "https://mathoverflow.net/questions/340025",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218950"
+   ],
+   "reason": "Community review (issue 218950): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/169534 (@marcusbuffett, proof) - Statement: statements/mo-340025.lean - Source: https://mathoverflow.net/questions/340025 (Tobias Fritz, 2019-09-06): \"Suppose that ν(a) ≪ μ(a) for every a ∈ A. Then is it possible to find jointly measurable f : A × X → ℝ such that every f(a,−) : X → ℝ for a ∈ A is a version of the Radon-Nikodym derivative dν(a)/dμ(a)?\" ## Verdict: ALREADY KNOWN. Both conjuncts of `main` were answered in the thread on the day the question was asked, with a citation the asker accepted: Dellacherie–Meyer, Theorem 58 (positive part) and the counterexample cited in its footnote (negative part). ## Lean [code] The docstring reads: \"A countably generated target admits jointly measurable versions for any parameter space. With arbitrary target σ-algebras such a version can fail.\" ## Prior answer in the thread Steve, comment of 2019-09-06 (score 2): \"If (X, Σ_X) is a separable measurable space, this seems to be precisely Theorem 58 (page 52 in my version) in Dellacherie & Meyer \"Probability and Potential B: Theory of Martingales\". A footnote also claims the separability assumption is indespensible, citing \"Seminai…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 218950
+  },
+  "mo-484748": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/177718",
+    "https://mathoverflow.net/questions/484748",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218962"
+   ],
+   "reason": "Community review (issue 218962): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/177718 (@jonradoff, proof) - Statement: statements/mo-484748.lean - Source: https://mathoverflow.net/questions/484748 (2024-12-24): \"among all plane regions R of diameter 1, is there one which maximizes the integral ∬_R d(x, ∂R) dx? [...] The disc of radius 1/2 gives an integral of π/24 (and it seems likely that this is the solution).\" ## Verdict: ALREADY KNOWN. The statement is faithful, but fedja proved it in a comment the day after the question was asked, and the asker accepted the argument. It is a short consequence of the isodiametric inequality. ## Lean [code] with `weightedArea R = ∫ x in R, Metric.infDist x (frontier R)`. ## Prior answer fedja, comment of 2024-12-25 (score 4): \"1) Every convex set of diameter s has width ≤ s in every direction and, thereby, perimeter ≤ πs (Crofton). 2) For t≥0 the set R_t={x∈R: d(x,R^c)≥t} is a convex set of diameter ≤ 1−2t (triviality). 3) ∫_R dx = ∬ dℓ_t dt where dℓ_t is the length measure on ∂R_t (half-obvious). 4) Estimate as above and conclude.\" The asker replied the same day: \"@fedja nice argument, thanks!\" ## The two-line version (layer cake + isodiametric) ∬_R d(x,∂R) dx…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 218962
+  },
+  "mo-512731": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/207837",
+    "https://mathoverflow.net/questions/512731",
+    "https://mathoverflow.net/a/514069",
+    "https://drmaciver.github.io/square-packing-research/center-area-lemma/",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218989"
+   ],
+   "reason": "Community review (issue 218989): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/207837 (@ChimdinduDenalexOrakwue, proof) - Statement: statements/mo-512731.lean - Source: https://mathoverflow.net/questions/512731 (David R. MacIver, 2026-06-29): \"Consider three interior-disjoint unit squares on the plane, with centers A, B, C. Suppose the triangle ABC is non-obtuse. Show that the triangle's area [ABC] necessarily satisfies [ABC] ≥ 1/2. I've got a proof, but the proof is truly awful, and I was hoping someone could come up with a better one.\" ## Verdict: ALREADY KNOWN. The statement is faithful (it is the lemma, with rotated open squares and dot-product non-obtuseness). But the lemma was already proved by the asker when he posted it. A machine-checked Lean proof of it was then posted on the page on 2026-08-08, about four months before this PR. The question asks only for a nicer proof, which a Lean proof does not provide. ## Prior proofs 1. The asker had a proof: \"I've got a proof, but the proof is truly awful [...] we use about 20 pages to go through a giant pile of special cases and horrible algebra\". 2. The asker's own answer, https://mathoverflow.net/a/514069 (David R. MacIver, 2026-08-08, score 2):…",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 218989
   }
  },
  "checked": {
@@ -75709,6 +76088,51 @@
     "jwiedeman"
    ],
    "issue": 217732
+  },
+  "oeis-a336035": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A336035:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/217922"
+   ],
+   "reason": "Community review (issue 217922): Statement: `main : ∃ f, IsA336035 f ∧ ∀ x : ℕ, 0 x → ∃ i, f i = x`. This matches https://oeis.org/A336035: \"This is conjectured to be a permutation of the positive integers\". Injectivity is part of `Admissible`. The digit rule `(history f n)[d]? = some d`, where `history` lists the earlier digits nearest first and d is the leading digit of f n, follows the entry's own examples. a(2) = 11 duplicates onto position 1, jumping over the 0 of 10, and a(3) = 1 duplicates onto position 3. I checked the convention: greedy generation with this exact rule reproduces all 50 DATA terms (10, 11, 1, 12, …, 105, 711). Proof: if some term equals 10^10, the following term's leading digit d ∈ {1,…,9} must find d at index d of the history. That history starts with the digits of 10^10 reversed, `[0,0,0,0,0,0,0,0,0,0,1]`, so index d holds 0. Every term has a successor, so 10^10 never occurs. The argument uses only the digit rule, not lexicographic minimality, so it is robust. The same reasoning excludes 10^9, 2·10^9 and every multiple of 10^10, so infinitely many integers are missing. Prior art: the entry (revision #19, 2020) still states the conjecture. The sister entries A336034 and A336036 only make…",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 217922
+  },
+  "oeis-a225093": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A225093",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218004"
+   ],
+   "reason": "Community review (issue 218004): Statement: `sieve` starts from [2, 3] and runs through `candidate k` = odd part of the digit sum of 7^k (A225091). It keeps a value if it is 1 and no earlier output divides it. `main : ∀ v, IsOutput v ↔ v.Prime` is Shevelev's conjecture at https://oeis.org/A225093 (\"every term is prime; moreover … a permutation of the sequence of all primes\"). In Python the sieve reproduces all 58 DATA terms in order, and `candidate` reproduces the A225091 DATA. Proof: A225091(735) = 2809 = 53², and none of A225091(0..734) that is 1 divides 2809. In fact 53 does not occur among A225091(0..2499). So the sieve accepts 2809, and a(192) = 2809 is composite. I recomputed this independently. It is the first and only composite output among the first 2500 inputs. Why the entry does not show it: its Mathematica line builds the list with `Select[…, PrimeQ]`, which builds primality in instead of sieving. That list agrees with the sieve only up to term 191. Prior art: I found no earlier report. The disproof is genuine and new.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218004
+  },
+  "oeis-a379951": {
+   "date": "2026-12-27",
+   "evidence": [
+    "https://oeis.org/A379951",
+    "https://github.com/lefttosolve2/open-math-agents/issues/218082"
+   ],
+   "reason": "Community review (issue 218082): Statement: `main : ∀ m, Odd m → 2m σ(m) → Odd (σ(m) − 2m) → 0 A379504 m`. This is the conjecture of https://oeis.org/A379951 (\"a(n) 0 for all n\", where a(n) = A379504(A156942(n))), stated over all of A156942. The Lean A379504 (subsets plus an extra distinct 1, half-sum, halved) reproduces A379504(18) = 2, A379504(36) = 8, A379504(72) = 26 and A379951(1) = A379504(11025) = 816 in my DP recomputation. Counterexample: p = 22973 (prime), m = 11025·p² = 5818539987225 (odd square). σ(m) = 22971·(1+p+p²) = 12123673499613 2m, and the abundance is odd, so m is in A156942. A split needs a part summing to 6061836749807 ≡ 527747242 (mod p² = 527758729). Divisors that are multiples of p² contribute 0 mod p². All other divisors divide 11025·p and sum to 527735754 in total, so with the extra 1 the low part is at most 527735755 527747242 p². So no split exists, and A379504(m) = 0. I checked every number above with exact integers. Prior art: A156942 notes that only the first 15000 terms were checked. By the entry's own counts of terms below 10¹² and 10¹³, m ≈ 5.8·10¹² is roughly the 19000th term (an estimate). I found no earlier counterexample. The disproof is new and genuine.",
+   "reporter": "moopmopper",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 218082
   }
  }
 }
