@@ -228,10 +228,10 @@ private lemma adj1_diag (m : ℕ) (i : Fin 6) : adj1 m i i = false := by
   match k, hk with | 0, _ => rfl | 1, _ => rfl | 2, _ => rfl | 3, _ => rfl | 4, _ => rfl | 5, _ => rfl
 
 private def tf1 (m : ℕ) : Bool :=
-  !(m.testBit 0 && m.testBit 1 && m.testBit 3) &&
-  !(m.testBit 0 && m.testBit 2 && m.testBit 4) &&
-  !(m.testBit 1 && m.testBit 2 && m.testBit 5) &&
-  !(m.testBit 3 && m.testBit 4 && m.testBit 5)
+  Bool.not (m.testBit 0 && m.testBit 1 && m.testBit 3) &&
+  Bool.not (m.testBit 0 && m.testBit 2 && m.testBit 4) &&
+  Bool.not (m.testBit 1 && m.testBit 2 && m.testBit 5) &&
+  Bool.not (m.testBit 3 && m.testBit 4 && m.testBit 5)
 
 private def tab1 : List ℕ :=[
   1797248, 2985088, 2927744, 2919552, 2468992, 2460800, 2403456, 2395264, 2913408, 2854016, 2911360, 0, 1935489, 214722, 157378, 0,
@@ -270,13 +270,13 @@ private lemma adj2_diag (m : ℕ) (i : Fin 6) : adj2 m i i = false := by
   match k, hk with | 0, _ => rfl | 1, _ => rfl | 2, _ => rfl | 3, _ => rfl | 4, _ => rfl | 5, _ => rfl
 
 private def tf2 (m : ℕ) : Bool :=
-  !(m.testBit 0 && m.testBit 1 && m.testBit 6) &&
-  !(m.testBit 0 && m.testBit 2 && m.testBit 7) &&
-  !(m.testBit 1 && m.testBit 2 && m.testBit 8) &&
-  !(m.testBit 3 && m.testBit 4 && m.testBit 6) &&
-  !(m.testBit 3 && m.testBit 5 && m.testBit 7) &&
-  !(m.testBit 4 && m.testBit 5 && m.testBit 8) &&
-  !(m.testBit 6 && m.testBit 7 && m.testBit 8)
+  Bool.not (m.testBit 0 && m.testBit 1 && m.testBit 6) &&
+  Bool.not (m.testBit 0 && m.testBit 2 && m.testBit 7) &&
+  Bool.not (m.testBit 1 && m.testBit 2 && m.testBit 8) &&
+  Bool.not (m.testBit 3 && m.testBit 4 && m.testBit 6) &&
+  Bool.not (m.testBit 3 && m.testBit 5 && m.testBit 7) &&
+  Bool.not (m.testBit 4 && m.testBit 5 && m.testBit 8) &&
+  Bool.not (m.testBit 6 && m.testBit 7 && m.testBit 8)
 
 private def tab2_0 : List ℕ :=[
   1795200, 2973968, 2859280, 2842896, 1941776, 1925392, 1810704, 1794320, 2975760, 1770624, 2657440, 2826512, 363680, 1909008, 36000, 1777936,
@@ -424,9 +424,9 @@ private lemma adj3_diag (m : ℕ) (i : Fin 6) : adj3 m i i = false := by
   match k, hk with | 0, _ => rfl | 1, _ => rfl | 2, _ => rfl | 3, _ => rfl | 4, _ => rfl | 5, _ => rfl
 
 private def tf3 (m : ℕ) : Bool :=
-  !(m.testBit 0 && m.testBit 3 && m.testBit 6) &&
-  !(m.testBit 1 && m.testBit 4 && m.testBit 6) &&
-  !(m.testBit 2 && m.testBit 5 && m.testBit 6)
+  Bool.not (m.testBit 0 && m.testBit 3 && m.testBit 6) &&
+  Bool.not (m.testBit 1 && m.testBit 4 && m.testBit 6) &&
+  Bool.not (m.testBit 2 && m.testBit 5 && m.testBit 6)
 
 private def tab3_0 : List ℕ :=[
   1778816, 2818320, 2820112, 2820368, 2834448, 2834704, 2836496, 1582208, 1900816, 1769744, 2436355, 2788486, 2450691, 2781318, 289952, 1638672,
@@ -466,7 +466,7 @@ private lemma check_d3 (m : ℕ) (hm : m < 128) (htf : tf3 m = true) :
   | _ + 2 => omega
 
 private lemma not_and3 {a b c : Bool} (h : a = true → b = true → c = true → False) :
-    !(a && b && c) = true := by
+    Bool.not (a && b && c) = true := by
   cases a <;> cases b <;> cases c <;> simp_all
 
 private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
@@ -862,7 +862,8 @@ private lemma solve_fin6 (H : SimpleGraph (Fin 6)) [DecidableRel H.Adj]
   have he0 : e 0 = v₀ := by
     change toV 0 = v₀
     dsimp only [toV]
-    rw [dif_pos Fin.val_zero]
+    have h0 : (0 : Fin 6).val = 0 := rfl
+    rw [dif_pos h0]
   have h0_nbr : ∀ j : Fin 6, H'.Adj 0 j ↔ 1 ≤ j.val ∧ j.val ≤ d := by
     intro j
     change H.Adj (e 0) (e j) ↔ _
