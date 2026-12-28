@@ -1367,6 +1367,9 @@ jobs:
           # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
           # seconds, 0: never; unset or empty: the script's default, 300)
           BATCH_MAIN_OBSERVE_SECONDS: ${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}
+          # the same from the site's lanes, one lane at a time in turns of this many seconds, only while the last look is
+          # 10 minutes old or more (tools/site_lane.sh SITE_LANE_OBSERVE_SECONDS; variable, 60 or more; 0: only shard 0)
+          SITE_LANE_OBSERVE_SECONDS: ${{ vars.SITE_LANE_OBSERVE_SECONDS || '300' }}
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
           # (the loop's shards only: a site claim's deadline after the loop's end, seconds; unset: 4200, as before. A shard's

@@ -517,6 +517,11 @@ it free. A merge after the coverage start is in the rows as `merged`, held until
 than the lookback that a rewind dropped from main is outside the ledger (section 8). A site that cannot compare blob
 ids must treat every `merged` row as a filing (safe; merged paths then stay held until retired).
 
+Who observes main for the site: shard 0 of the batch loop every 5 minutes (`BATCH_MAIN_OBSERVE_SECONDS`,
+`tools/batch_pr.sh`), every site claim before it claims, and, since 28 Dec 2026, the site lanes in turns when the last
+look is 10 minutes old or more (`SITE_LANE_OBSERVE_SECONDS`, 300; 0: off; `tools/site_lane.sh`). Between two loops shard 0
+is away for longer than the 30 minutes: on 28 Dec the main was last observed at 14:47:38Z and not usable from 15:17Z.
+
 ## 8. Operator actions
 
 **Release a closed PR.** r13 policy: a closed PR holds nothing, so a release changes nothing any more for the
