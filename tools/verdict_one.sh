@@ -818,7 +818,7 @@ projected_addition() {
   if (( staged )); then tick pathverified; fi
   return 0
 }
-GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
+GITREF=0 REST_FILES=0 REST_MAIN_CHECKED=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
 # (intake: this review reads neither the head nor the merge ref through Git, so it is never the paused reads' probe)
 if (( ! INTAKE )); then git_reads_paused && GIT_READS_PAUSED=1; fi
 rm -f merge_ref.err
@@ -855,6 +855,18 @@ else
   gh_get "repos/$REPO/pulls/$PR/files" files.json '
     type == "array" and all(.[]; type == "object" and
     (.filename | type == "string") and (.status | type == "string"))'
+  # 28 Dec (OMA_REST_LANDED=1 from backlog.yml, whose default the workflow sets, or .github/merger-rest-landed "on" on
+  # main; absent: off): the REST list compares with the merge base, not main, so with two or more files the review ends
+  # "merge base, not main: no verdict" for as long as Git reads are refused. When two or more files are added against
+  # one read of main (compare main...head) and main's own trees prove each absent, Git's merge adds them, so its list has
+  # them too: rejected for the file count as with Git (tools/rest_landed.py; the list is never changed, so this only
+  # ever ends in that rejection).
+  if [[ -s files.json && -r base/tools/rest_landed.py ]] && { [[ ${OMA_REST_LANDED:-0} == 1 ]] ||
+      [[ $(awk 'NF {print $1; exit}' "${GITHUB_WORKSPACE:-.}/base/.github/merger-rest-landed" 2>/dev/null) == on ]]; }; then
+    if rl=$(timeout 150 python3 -I base/tools/rest_landed.py files.json "$HEAD_SHA" "$REPO" 2>/dev/null); then
+      echo "$rl"; [[ $rl == "rest landed: checked against main"* ]] && { REST_MAIN_CHECKED=1; tick restlanded; }
+    fi
+  fi
 fi
 if declare -F intake_compare >/dev/null; then intake_compare; fi
 MERGE_REF_MISSING=0
@@ -1155,7 +1167,7 @@ one_file_batch_gate() {
   tick onefilebatch
 }
 if [[ -n $ONE_FILE_BATCH ]]; then one_file_batch_gate; fi
-tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
+tick refs; REST_FILES=$REST_FILES REST_MAIN_CHECKED=$REST_MAIN_CHECKED HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
 import json, re
 files = json.load(open("files.json")); v = json.load(open("artifact/verdict.json"))
 import os as _os
@@ -1176,7 +1188,8 @@ if not m or v.get("problem") not in (None, pid):
     # still shows), so more than one file there is no verdict now, read again later (the row waits, tools/merger_turn.py
     # .restwait). Rejected as before when Git reads are not paused and GitHub said the PR has no merge ref (conflict).
     import os
-    if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and
+    # (28 Dec: two or more files confirmed to differ from live main, tools/rest_landed.py: Git's list rejects it too)
+    if (os.environ.get("REST_FILES") == "1" and os.environ.get("REST_MAIN_CHECKED") != "1" and len(files) > 1 and
             not (os.environ.get("GIT_READS_PAUSED") != "1" and os.environ.get("MERGE_REF_MISSING") == "1")):
         verdict, reason = "noverdict", "file list read through the REST API (merge base, not main)"
 print(verdict); print(path); print(v.get("kind", "")); print(v.get("polarity", "proof")); print(reason.replace("\n", " ")[:900]); print("replace" if st == "modified" else "new")
