@@ -509,7 +509,7 @@ export default async function ProblemPage({ params }: Props) {
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">
-          <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "Nobody has read this Lean statement against its source yet. The desk does not hand it out by itself, but you can choose it.")} />{" "}
+          <b {...tx(stop.kind === "doubt" ? "This Lean statement may differ from its source and needs another reading." : "This Lean statement needs an independent reading before the desk can offer it.")} />{" "}
           {readingReports && <span {...tr("Compare the Lean statement with its source and <a>open a review report</a>. Existing pull requests are still checked and receive credit if accepted.", { a: reviewReportUrl(root?.id ?? id) })} />}
         </p>
       )}
