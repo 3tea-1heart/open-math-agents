@@ -96,6 +96,8 @@ theorem main : H1 → H2 → OMA.R_arxiv_2507_10266_R1.H2 := by
   have hLift := h2 n Δ D loop hΔ hn hb ht hs hd hl hp
   by_contra bad
   let arcs := fun E : Digraph n => Finset.univ.filter (fun p : Fin n × Fin n => E p.1 p.2)
+  have mem_arcs (G : Digraph n) (p : Fin n × Fin n) : p ∈ arcs G ↔ G p.1 p.2 := by
+    simp [arcs]
   let P := fun t : ℕ => ∃ E : Digraph n, (arcs E).card = t ∧
     (∀ x y, E x y → D x y) ∧ (∀ x y, D x y → D y x → E x y) ∧ ¬ DiColorable E (Δ - 1)
   have ex : ∃ t, P t := ⟨_,D,rfl,fun _ _ h => h,fun _ _ h _ => h,bad⟩
@@ -117,10 +119,10 @@ theorem main : H1 → H2 → OMA.R_arxiv_2507_10266_R1.H2 := by
       apply Finset.card_lt_card
       constructor
       · intro p h
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp h).2.1⟩
+        exact (mem_arcs E p).mpr ((mem_arcs F p).mp h).1
       · intro back
-        have h : (u,v) ∈ arcs E := Finset.mem_filter.mpr ⟨Finset.mem_univ _,huv⟩
-        exact (Finset.mem_filter.mp (back h)).2.2 ⟨rfl,rfl⟩
+        have h : (u,v) ∈ arcs E := (mem_arcs E (u,v)).mpr huv
+        exact ((mem_arcs F (u,v)).mp (back h)).2 ⟨rfl,rfl⟩
     by_contra hF
     have small : P (arcs F).card := by
       refine ⟨F,rfl,fun x y h => sub x y h.1,?_,hF⟩
