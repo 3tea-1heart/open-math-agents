@@ -5,9 +5,10 @@
 # Trusted (pull_request_target, so that a fork's pull request can be answered): it runs three files of main's tools/ and
 # nothing else. No checkout, no pull request code, no cache, no secret but the job's own token. What a pull request says
 # (title, author, files) reaches only the Python, as data from the event's file; never a shell line here.
-# A script that opens hundreds: past 3 in one hour an author's are answered by ONE summary comment, written by the pass
-# job. One pass runs at a time and one waits; a newer one replaces the one waiting ("cancelled" on that pull request,
-# which means nothing: any pass answers them all).
+# The door job looks and never comments; the pass job alone does, one at a time, so that two runs never comment on the
+# same pull request. A newer one replaces the one waiting ("cancelled" on that pull request, which means nothing: the
+# hourly pass answers them all).
+# A script that opens hundreds: past 3 in one hour an author's are answered by ONE summary comment.
 name: dead-door
 on:
   pull_request_target:
@@ -37,6 +38,7 @@ jobs:
       pull-requests: write
       issues: write   # the label, made at its first use
     outputs:
+      one: ${{ steps.door.outputs.one }}
       more: ${{ steps.door.outputs.more }}
     steps:
       - &tools
@@ -50,7 +52,7 @@ jobs:
             curl -sSf --max-time 20 --retry 2 -o "$RUNNER_TEMP/tools/$f" "https://raw.githubusercontent.com/$REPO/$TOOLS_SHA/tools/$f" ||
               gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/tools/$f?ref=$TOOLS_SHA" > "$RUNNER_TEMP/tools/$f"
           done
-      - name: Answer this pull request if it is dead
+      - name: Is this pull request dead?
         id: door
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,7 +61,7 @@ jobs:
     needs: door
     if: >-
       github.repository == 'lefttosolve2/open-math-agents' && (!cancelled()
-      && ((github.event_name == 'pull_request_target' && needs.door.outputs.more == '1')
+      && ((github.event_name == 'pull_request_target' && (needs.door.outputs.one == '1' || needs.door.outputs.more == '1'))
       || (github.event_name != 'pull_request_target' && github.ref == 'refs/heads/main' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -72,8 +74,14 @@ jobs:
       issues: write
     steps:
       - *tools
-      - name: Answer what no run answered, and count
+      - name: Answer this pull request, or what no run answered (and count)
         env:
           GH_TOKEN: ${{ github.token }}
+          ONE: ${{ needs.door.outputs.one }}
           HOURS: ${{ github.event_name == 'pull_request_target' && '2' || '24' }}
-        run: python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass "$HOURS"
+        run: |
+          if [[ "$ONE" == 1 ]]; then
+            python3 -I "$RUNNER_TEMP/tools/dead_door.py" --answer "$GITHUB_EVENT_PATH"
+          else
+            python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass "$HOURS"
+          fi

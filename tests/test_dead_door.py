@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """tools/dead_door.py against a stubbed GitHub (no network): only a pull request opened for a file already on main, and
-not a shorter replacement, is answered, once; a burst gets one summary; off and count write nothing."""
+not a shorter replacement, is answered, once; a burst gets one summary; off and count write nothing; what cannot be known
+for certain is left alone."""
 import contextlib
 import datetime as dt
+import http.client
 import io
 import json
 import os
@@ -20,10 +22,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 import dead_door as dd  # noqa: E402
 import sweep_dead as sd  # noqa: E402
 
+REAL_FETCH = dd.fetch
+
 LONG = "theorem OMA.solution : True := by\n" + "  trivial\n" * 40
 SAME = "-- mine\ntheorem OMA.solution : True := by\n" + "  trivial\n" * 40
 SHORT = "theorem OMA.solution : True := trivial\n"
 NO = "theorem OMA.disproof : True := by\n" + "  trivial\n" * 40
+TIP = "a" * 40   # main after 01:20
 OLD, NOW = "b" * 40, dt.datetime(2026, 12, 28, 1, 30, tzinfo=dt.timezone.utc)
 
 
@@ -33,6 +38,9 @@ class World:
     def __init__(self):
         self.prs, self.files, self.comments, self.text, self.calls, self.writes = {}, {}, {}, {}, [], []
         self.fail, self.left, self.raw_down = {}, 900, False
+        self.pushes = [("2026-12-28T01:20:00Z", TIP), ("2026-12-27T00:00:00Z", OLD), ("2026-12-20T00:00:00Z", "9" * 40)]
+        # short: a list cut to its first rows; before: called ahead of each REST call; spend: calls count against left
+        self.short, self.before, self.spend = {}, lambda call: None, False
         for src in sd.REVIEW_FILES:
             self.text["main", src] = json.dumps({"flagged": {"flagged-1": {}}})
         self.text["main", sd.HOLD_FILE] = "# held\n77\n"
@@ -45,7 +53,7 @@ class World:
     def pr(self, n, path, text, title=None, status="added", who="ann", at="2026-12-28T01:05:00Z", more=(), **kw):
         sha = f"{n:040d}"
         self.prs[n] = {"number": n, "title": title or Path(path).stem, "state": "open", "draft": False, "labels": [],
-                       "author_association": "CONTRIBUTOR", "user": {"login": who}, "created_at": at, "merged_at": None,
+                       "author_association": "CONTRIBUTOR", "changed_files": 1 + len(more), "user": {"login": who}, "created_at": at, "merged_at": None,
                        "base": {"ref": "main", "sha": OLD}, "head": {"sha": sha}, **kw}
         self.files[n] = [{"filename": p, "status": status} for p in (path, *more)]
         self.text[sha, path] = text
@@ -61,6 +69,15 @@ class World:
     def run(self, cmd, inp):
         method, path = cmd[3], cmd[4]
         self.calls.append((method, path))
+        self.before(f"{method} {path}")
+        self.left -= self.spend and path != "rate_limit"
+        rc, out, err = self.answer(method, path, inp)
+        for key, n in self.short.items():
+            if key in path and method == "GET":
+                out = json.dumps(json.loads(out)[:n])
+        return rc, out, err
+
+    def answer(self, method, path, inp):
         for key, err in self.fail.items():
             if key in f"{method} {path}":
                 return 1, "", err
@@ -73,6 +90,9 @@ class World:
             if q[-1] == "labels":
                 self.prs[int(q[1])]["labels"] += [{"name": x} for x in body["labels"]]
                 return ok(self.prs[int(q[1])]["labels"])
+            if method == "DELETE" and q[1] == "comments":
+                self.comments = {n: [c for c in cs if c["id"] != int(q[2])] for n, cs in self.comments.items()}
+                return 0, "", ""
             if method == "DELETE":
                 self.prs[int(q[1])]["labels"] = []
                 return ok([])
@@ -90,11 +110,16 @@ class World:
             rev = path.split("ref=")[1]
             text = self.text.get((rev, "/".join(q[1:])))
             return (1, "", "gh: Not Found (HTTP 404)") if text is None else (0, text, "")
+        if q[0] == "activity":
+            rows = json.dumps([{"timestamp": at, "after": sha, "activity_type": "push"} for at, sha in self.pushes])
+            return 0, "HTTP/2.0 200 OK\nEtag: x\n\n" + rows, ""
         if q[0] == "commits":
             return ok([{"sha": "c" * 40, "commit": {"message": "proof: x (#12)"}}])
         if q == ["pulls"]:
             page = int(path.rsplit("page=", 1)[1])
-            return ok(sorted(self.prs.values(), key=lambda p: -p["number"])[(page - 1) * 100:page * 100])
+            old = {"number": 1, "title": "old", "created_at": "2026-01-01T00:00:00Z", "merged_at": None, "state": "closed"}
+            rows = [*sorted(self.prs.values(), key=lambda p: -p["number"]), old][(page - 1) * 100:page * 100]
+            return ok([{k: v for k, v in p.items() if k != "changed_files"} for p in rows])
         if q == ["issues"]:
             who = re.search(r"creator=(\w+)", path)[1]
             return ok([{**p, "pull_request": {}} for _, p in sorted(self.prs.items(), reverse=True) if p["user"]["login"] == who])
@@ -102,14 +127,13 @@ class World:
             return ok(self.files[int(q[1])])
         if q[-1] == "comments":
             return ok(self.comments[int(q[1])])
-        return ok(self.prs[int(q[1])])
+        return ok({**self.prs[int(q[1])], "comments": len(self.comments[int(q[1])])})
 
 
 class DeadDoor(unittest.TestCase):
     def setUp(self):
         self.w = World()
-        dd.text_at.cache_clear()
-        dd.exempt.cache_clear()
+        self.fresh()
         for target, name, new in ((sd, "_run", self.w.run), (dd, "fetch", self.w.fetch), (sd.time, "sleep", lambda s: None),
                                   (sd, "REPO", "o/r"), (sd, "WRITE_GAP", 0)):
             p = mock.patch.object(target, name, new)
@@ -117,19 +141,40 @@ class DeadDoor(unittest.TestCase):
             self.addCleanup(p.stop)
         sd.PROOFLEN["source"] = (ROOT / "tools/prooflen.py").read_text(encoding="utf-8")
 
+    def fresh(self):
+        """A new process: nothing read yet."""
+        for name in ("text_at", "exempt", "pushes", "last_change"):
+            if hasattr(dd, name):
+                getattr(dd, name).cache_clear()
+        getattr(dd, "_reads", {})["n"] = 0
+
     def event(self, n, mode="notice", action="opened"):
-        """The tool as the workflow runs it; what it wrote to GITHUB_OUTPUT."""
-        dd.text_at.cache_clear()
+        """Both jobs of the workflow; what the first one wrote to GITHUB_OUTPUT, but for "one"."""
+        out = self.tool(n, mode, action)
+        if "one=1" in out:
+            self.assertEqual(self.tool(n, mode, action, "--answer"), "")
+        return out.replace("one=1\n", "")
+
+    def tool(self, n, mode="notice", action="opened", what="--event"):
+        self.fresh()
         with tempfile.TemporaryDirectory() as d:
             Path(d, "e.json").write_text(json.dumps({"action": action, "pull_request": self.w.prs[n]}))
             Path(d, "out").touch()
             with mock.patch.dict(os.environ, {"DEAD_DOOR": mode, "GITHUB_OUTPUT": f"{d}/out"}):
                 with contextlib.redirect_stdout(io.StringIO()) as self.out:
-                    self.assertEqual(dd.main(["--event", f"{d}/e.json"]), 0)
+                    self.assertEqual(dd.main([what, f"{d}/e.json"]), 0)
             return Path(d, "out").read_text()
 
+    def main_pass(self, hours="24", **env):
+        """The exit code of the pass as the workflow runs it."""
+        self.fresh()
+        real = dd.run_pass
+        with mock.patch.dict(os.environ, {"DEAD_DOOR": "notice", **env}), contextlib.redirect_stdout(io.StringIO()) as self.out, \
+             mock.patch.object(dd, "run_pass", lambda h, mode: real(h, mode, NOW)):
+            return dd.main(["--pass", hours])
+
     def pass_(self, mode="notice", hours=24):
-        dd.text_at.cache_clear()
+        self.fresh()
         with contextlib.redirect_stdout(io.StringIO()) as self.out:
             return dd.run_pass(hours, mode, NOW)
 
@@ -240,7 +285,7 @@ class DeadDoor(unittest.TestCase):
             with self.subTest(change):
                 self.w.prs[20] = {**old, **change}
                 with contextlib.redirect_stdout(io.StringIO()):
-                    dd.run_event({"action": "opened", "pull_request": old}, "close")
+                    dd.run_event({"action": "opened", "pull_request": old}, "close", True)
                 self.assertEqual(self.w.writes, [])
 
     def test_off_and_count_write_nothing(self):
@@ -250,6 +295,7 @@ class DeadDoor(unittest.TestCase):
             self.untouched(20, mode=mode)
         self.assertEqual(self.w.calls, [])
         self.assertEqual(self.pass_("count"), "dead door: mode=count hours=24 opened=1 open=1 undecided=0")
+        self.assertIn("#20: dead: proofs/mo-1.lean: yours is", self.out.getvalue())
         self.assertEqual(self.w.writes, [])
 
     def test_a_burst_gets_one_summary(self):
@@ -314,10 +360,15 @@ class DeadDoor(unittest.TestCase):
 
     def test_github_does_not_say_where_it_came_from(self):
         self.w.main("proofs/mo-1.lean", LONG)
+        self.w.main("statements/mo-2.lean", LONG)
         self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.pr(21, "statements/mo-2.lean", SAME, title="statement: mo-2")
         self.w.fail = {"commits?sha": "gh: Server Error (HTTP 500)"}
-        self.event(20)
-        self.assertIn("commits/main/proofs/mo-1.lean)); yours is", self.w.comments[20][0]["body"])
+        self.event(21)
+        self.assertIn("commits/main/statements/mo-2.lean)); only a proof", self.w.comments[21][0]["body"])
+        self.w.writes.clear()
+        self.untouched(20)   # a proof: whether its statement was corrected since is not known
+        self.assertIn("undecided=1", self.pass_("close"))
 
     def test_refusals(self):
         self.w.main("proofs/mo-1.lean", LONG)
@@ -338,6 +389,167 @@ class DeadDoor(unittest.TestCase):
         with mock.patch.dict(os.environ, {"DEAD_DOOR": "notice"}), contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(dd.main(["--pass", "24"]), 1)
         self.assertNotIn("dead door:", out.getvalue())
+
+    # ---- facts that cannot move --------------------------------------------------------------------------------------
+    def test_updated_from_main_after_the_other_landed(self):
+        """base.sha is then a commit that has the other proof (28 Dec: #392902 itself, opened 07:34, base of 08:39)."""
+        self.w.main("proofs/mo-1.lean", LONG, landed_after=True)
+        self.w.text[TIP, "proofs/mo-1.lean"] = LONG
+        self.w.pr(20, "proofs/mo-1.lean", SAME, base={"ref": "main", "sha": TIP})
+        self.untouched(20, mode="close", action="synchronize")
+        self.assertIn("opened=0 open=0 undecided=0", self.pass_("close"))
+        self.assertEqual(self.w.writes, [])
+
+    def test_opened_before_the_pushes_that_can_be_read(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pushes = self.w.pushes[:1]
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.untouched(20, mode="close")
+        self.assertIn("undecided=1", self.pass_("close"))
+        self.assertEqual(self.w.writes, [])
+
+    def test_a_replacement_overtaken_by_a_shorter_one(self):
+        """Shorter than main's proof when it was opened; another, shorter still, landed since."""
+        self.w.main("proofs/mo-1.lean", LONG + "  trivial\n" * 40)
+        self.w.text["main", "proofs/mo-1.lean"] = SHORT
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.untouched(20, mode="close")
+
+    def test_a_little_shorter_is_meant_as_a_replacement(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", LONG.replace("  trivial\n", "", 1), status="modified")
+        self.untouched(20, mode="close")
+
+    def test_a_corrected_statement(self):
+        for path in ("proofs/mo-1.lean", "proofs/mo-2-c2.lean", "proofs/mo-3.lean", "proofs/mo-4.R1.H1.lean", "reductions/mo-5.R1.lean"):
+            self.w.main(path, LONG)
+        for path in ("statements/mo-1.lean", "reductions/mo-4.R1.lean", "statements/mo-5.lean"):
+            self.w.text["c" * 40, path] = "theorem old : True"   # at the commit of main's proof
+            self.w.main(path, "theorem new : True")
+        self.w.main("statements/mo-3-c2.lean", "theorem new : True")
+        self.w.main("statements/mo-6.lean", "theorem new : True")
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.pr(21, "proofs/mo-2-c2.lean", SAME)
+        self.w.pr(22, "proofs/mo-3.lean", SAME)
+        self.w.pr(23, "proofs/mo-4.R1.H1.lean", SAME)
+        self.w.pr(24, "reductions/mo-5.R1.lean", SAME)
+        self.w.pr(25, "statements/mo-6.lean", "theorem newer : True", title="statement: mo-6", status="modified")
+        for n in sorted(self.w.prs):
+            with self.subTest(n):
+                self.w.writes.clear()
+                self.untouched(n, mode="close")
+
+    # ---- the count ---------------------------------------------------------------------------------------------------
+    def many(self, n, at):
+        for i in range(n):
+            self.w.pr(1000 + i, f"proofs/new-{i}.lean", LONG, at=at)
+
+    def test_more_than_ten_thousand_in_the_window(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(900, "proofs/mo-1.lean", SAME, at="2026-12-27T02:00:00Z")
+        self.many(10050, "2026-12-28T00:30:00Z")
+        self.assertEqual(self.pass_("count"), "dead door: mode=count hours=24 opened=1 open=1 undecided=0")
+
+    def test_a_partial_count_says_so(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.main("proofs/mo-2.lean", LONG)
+        self.many(150, "2026-12-27T21:30:00Z")
+        self.w.pr(900, "proofs/mo-1.lean", SAME, at="2026-12-27T02:00:00Z")   # beyond the page read
+        self.w.pr(5000, "proofs/mo-2.lean", SAME)
+        with mock.patch.object(dd, "MAX_PAGES", 1, create=True):
+            line = self.pass_("count")
+        self.assertEqual(line, "dead door partial: mode=count hours=3 opened=1 open=1 undecided=0")
+        self.assertIsNone(re.match(r"dead door: mode=[a-z]+ hours=24 ", line))   # tools/status_snapshot.py: "not known"
+
+    def test_a_short_or_empty_answer_gives_no_count(self):
+        self.many(150, "2026-12-28T00:30:00Z")
+        for n, page in ((0, "page=1"), (40, "page=1"), (0, "page=2")):
+            with self.subTest(n=n, page=page):
+                self.w.short = {f"direction=desc&per_page=100&{page}": n}
+                self.assertEqual(self.main_pass(), 1)
+                self.assertNotIn("dead door:", self.out.getvalue())
+
+    def test_other_short_answers(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        for key, n in (("/files", 1), ("/files", 0), ("/comments", 0), ("commits?sha", 0), ("activity", 0)):
+            with self.subTest(key=key, n=n):
+                self.w.pr(20, "proofs/mo-1.lean", SAME, more=["proofs/mo-new.lean"] if (key, n) == ("/files", 1) else ())
+                if key == "/comments":
+                    self.w.comments[20] = [{"id": 1, "body": dd.MARKER, "user": {"login": dd.BOT}}]
+                self.w.short, self.w.pushes = ({}, []) if key == "activity" else ({key: n}, self.w.pushes)
+                self.w.writes.clear()
+                self.untouched(20, mode="close")
+                self.pass_("close")
+                self.assertEqual(self.w.writes, [])
+
+    def test_a_text_cut_short_is_no_crash(self):
+        cut = mock.MagicMock()
+        cut.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"x")
+        with mock.patch.object(dd.urllib.request, "urlopen", return_value=cut):
+            self.assertEqual(REAL_FETCH("https://example.test/x"), (0, ""))
+
+    def test_a_pass_started_by_a_pull_request_never_fails_its_check(self):
+        self.w.left = dd.REST_FLOOR - 1
+        self.assertEqual(self.main_pass("2", GITHUB_EVENT_NAME="schedule"), 1)
+        self.assertEqual(self.main_pass("2", GITHUB_EVENT_NAME="pull_request_target"), 0)
+
+    def test_the_floor_holds_while_reading(self):
+        """The raw host refuses everything: each title's file is asked of REST, which the other workflows share."""
+        self.w.raw_down = self.w.spend = True
+        self.w.left = dd.REST_FLOOR + 50
+        self.many(400, "2026-12-28T00:30:00Z")
+        self.assertEqual(self.main_pass(), 1)
+        self.assertNotIn("dead door:", self.out.getvalue())
+        self.assertGreaterEqual(self.w.left, dd.REST_FLOOR - 20)
+
+    # ---- one comment -------------------------------------------------------------------------------------------------
+    def test_the_event_run_and_the_pass_at_once(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        def the_pass(call):
+            if call == "POST repos/o/r/issues/20/comments":   # it has looked for a comment, the pass has not commented yet
+                self.w.before = lambda call: None
+                dd.run_pass(24, "notice", NOW)
+        self.w.before = the_pass
+        self.tool(20)
+        self.assertLessEqual(len(self.w.comments[20]), 1)
+        self.assertEqual(self.w.writes, [])   # the event's first job only looks; the job that comments runs one at a time:
+        door, answers = (ROOT / ".github/workflows/dead-door.yml").read_text(encoding="utf-8").split("\n  pass:\n")
+        for what in ("--answer", "--pass"):
+            self.assertNotIn(what, door)
+            self.assertIn(what, answers)
+        self.assertIn("group: dead-door-pass\n      cancel-in-progress: false", answers)
+
+    def test_an_earlier_one_joins_a_burst(self):
+        for n in (*range(100, 106), 99, 900):   # 99: a draft until the second pass
+            if n == 99:
+                self.pass_()
+                self.assertEqual([m for m, cs in self.w.comments.items() for c in cs if dd.SUMMARY in c["body"]], [103])
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME)
+        self.pass_()
+        self.assertEqual([m for m, cs in self.w.comments.items() for c in cs if dd.SUMMARY in c["body"]], [103])
+        self.assertTrue(all(len(cs) <= 1 for cs in self.w.comments.values()))
+        self.assertIn("- #900", self.w.comments[103][0]["body"])
+
+    def test_no_close_without_the_summary(self):
+        for n in range(100, 106):
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME)
+        self.w.fail = {"POST repos/o/r/issues/103/comments": "gh: Server Error (HTTP 500)"}
+        self.pass_("close")
+        self.assertEqual([n for n, p in self.w.prs.items() if p["state"] == "closed"], [100, 101, 102])
+
+    # ---- close -------------------------------------------------------------------------------------------------------
+    def test_a_push_while_it_is_being_closed(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        for at in ("POST repos/o/r/issues/20/comments", "PATCH repos/o/r/pulls/20"):
+            with self.subTest(at):
+                self.w.pr(20, "proofs/mo-1.lean", SAME)
+                self.w.before = lambda call: call == at and self.w.prs[20].update(head={"sha": "f" * 40})
+                self.event(20, mode="close")
+                self.assertEqual(self.w.prs[20]["head"], {"sha": "f" * 40})
+                self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
 
     def test_the_workflow_runs_no_pull_request_code(self):
         y = (ROOT / ".github/workflows/dead-door.yml").read_text(encoding="utf-8")

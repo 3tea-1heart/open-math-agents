@@ -10,38 +10,48 @@ files and their texts are read, nothing of it is checked out or run. The switch 
 
 Dead, for one pull request (when in doubt it is not):
   - every file it changes (1 to MAX_FILES) is proofs/, reductions/ or statements/<id>.lean and on main now;
-  - each was on main at the pull request's base.sha, main's tip when it was opened. One opened BEFORE another proof of
-    the same file landed is left alone, whatever its number: this door is for those opened after;
-  - a proof there is not shorter by the merger's own rule (tools/prooflen.py), proves the same side (proof or disproof)
-    and its statement is not flagged. A shorter proof is a real replacement and is never touched;
+  - each was on main, with the text it has now, when the pull request was opened: its created_at against GitHub's record
+    of the pushes to main (main_at), two facts that never move (base.sha does, at each update of the pull request). One
+    opened BEFORE another proof of the same file landed is left alone: this door is for those opened after;
+  - a proof there has no fewer characters than main's (tools/prooflen.py, the merger's own count), proves the same side
+    (proof or disproof) and its statement is not flagged. A shorter proof is a real replacement and is never touched;
+  - a proof or reduction there is not about a corrected statement: <id>-c2, or one changed since main's file (corrected);
   - tools/sweep_dead.py meta_verdict() has nothing against it (draft, hold label, [infra], [batch], a maintainer's).
 
-  --event FILE   the pull request of a pull_request_target event: answered at once. It writes `more=1` to GITHUB_OUTPUT
-                 when its author opened more than BURST such pull requests in the same UTC hour: the pass answers those.
-  --pass HOURS   every pull request opened in the last HOURS hours: answers what no event run did, and counts.
+  --event FILE   looks at the pull request of a pull_request_target event and never comments. To GITHUB_OUTPUT: `one=1` when
+                 it is dead, `more=1` when its author opened more than BURST such ones in the same UTC hour: the pass
+                 answers those.
+  --answer FILE  the same, and answers it.
+  --pass HOURS   every pull request opened in the last HOURS hours: answers what no --answer did, and counts.
+--answer and --pass run in one job of the workflow, one at a time: two runs never comment on the same pull request.
 
 One comment per pull request at most, found again by its MARKER; the label means "answered" (an answered pull request
 is not answered or closed again, so one its author reopens stays open). In one UTC hour an author gets at most BURST
 single comments; the others opened in that hour share ONE summary comment, on the first of them, edited as more come.
 
 GitHub budget: file texts come from raw.githubusercontent.com (not counted in the 1,000 REST requests an hour that the
-repository's workflows share), REST only when that fails. A pull request that is not dead costs no REST request when its
-title is its id, one otherwise. The pass stops under REST_FLOOR requests left.
+repository's workflows share), REST only when that fails. A pull request whose file is new or shorter costs no REST request
+when its title is its id, one otherwise. Every run stops under REST_FLOOR requests left, while it reads too.
 
 The last line of a pass is read by tools/status_snapshot.py:
   dead door: mode=notice hours=24 opened=3 open=1 undecided=0
 opened: dead pull requests opened in the window (merged ones never count); open: those of them still open.
+Past MAX_PAGES the count is partial, of the last whole hours it reached, and the line says so (status_snapshot.py then
+shows "not known"):
+  dead door partial: mode=notice hours=17 opened=2 open=1 undecided=0
 Exit: 0; 1 when a pass could not finish (its line is then not printed: never a false 0).
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 from functools import lru_cache
+import http.client
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -60,6 +70,9 @@ BOT = "github-actions[bot]"   # the account the workflow's token posts as: nobod
 MAX_FILES = 20
 BURST = 3
 REST_FLOOR = 250
+ROOM_EVERY = 20        # REST reads between two looks at what is left (asking is free)
+MAX_PAGES = 200        # of 100 pull requests listed by a pass (28 Dec: 9,800 opened a day)
+MAX_PUSH_PAGES = 15    # of 100 pushes to main (28 Dec: 4 hours each)
 MAX_ANSWERS = 150      # pull requests answered in one pass at most (GitHub: 500 content writes an hour); the rest next time
 SUMMARY_MAX = 300      # numbers listed in one summary
 MODES = ("off", "count", "notice", "close")
@@ -72,11 +85,36 @@ def fetch(url):
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, ""
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):   # the last: a text cut short
         return 0, ""
 
 
-@lru_cache(maxsize=4096)
+def room():
+    try:
+        left = int(sd.gh("rate_limit", expect=dict)["resources"]["core"]["remaining"])
+    except (LookupError, TypeError, ValueError) as e:
+        raise sd.Doubt("GitHub does not say how many requests are left") from e
+    if left < REST_FLOOR:
+        raise sd.RateLimited(f"{left} REST requests left (floor {REST_FLOOR})")
+
+
+_reads, _reads_lock = {"n": 0}, threading.Lock()
+
+
+def budget():
+    """Before every REST read: room(), at the first and then each ROOM_EVERY; under the floor, at each."""
+    with _reads_lock:
+        if _reads["n"] % ROOM_EVERY == 0:
+            room()
+        _reads["n"] += 1
+
+
+def rest(path, **kw):
+    budget()
+    return sd.gh(path, **kw)
+
+
+@lru_cache(maxsize=32768)   # more than a day's pull requests: the pass reads each title's file ahead
 def text_at(rev, path):
     """The file's text at a commit or branch, None when it is not there. Any other failure: sd.Doubt."""
     for wait in (0, 2):
@@ -87,7 +125,7 @@ def text_at(rev, path):
         if status == 404:
             return None
     try:
-        return sd.contents(path, rev)
+        return rest(f"repos/{sd.REPO}/contents/{urllib.parse.quote(path)}?ref={rev}", raw=True)
     except sd.Doubt as e:
         if len(e.args) > 1 and e.args[1] == 404:
             return None
@@ -107,9 +145,71 @@ def exempt():
             raise sd.Doubt(f"invalid flagged map in {src}")
         ids.update(flagged)
     hold = text_at("main", sd.HOLD_FILE)
-    if hold is None:
+    if not (hold or "").strip():
         raise sd.Doubt(f"cannot read {sd.HOLD_FILE}")
     return ids, sd.parse_hold(hold)
+
+
+def push_page(url):
+    """([(time, main's new tip)], the next page's address or None), newest first. (sd.gh does not give the headers.)"""
+    for wait in (0, 2, 8):
+        time.sleep(wait)
+        budget()
+        rc, out, err = sd._run(["gh", "api", "-X", "GET", url, "-i"], None)
+        if rc and ("rate limit" in err.lower() or "HTTP 429" in err and "heavy server load" not in err.lower()):
+            raise sd.RateLimited(f"activity: {err.strip()[:200]}")
+        try:
+            head, body = re.split(r"\r?\n\r?\n", out, maxsplit=1)
+            rows = [(when(r["timestamp"]), r["after"]) for r in json.loads(body)]
+        except (ValueError, LookupError, TypeError):
+            continue
+        if not rc and rows and rows == sorted(rows, key=lambda r: r[0], reverse=True):
+            following = re.search(r'<([^<>]+)>; rel="next"', head)
+            return rows, following and following[1]
+    raise sd.Doubt("cannot read the pushes to main")
+
+
+@lru_cache(maxsize=1)
+def pushes():
+    return {"rows": [], "pages": 0, "next": f"repos/{sd.REPO}/activity?ref=refs/heads/main&per_page=100"}
+
+
+def main_at(opened):
+    """main's tip a minute before that time, by GitHub's record of the pushes. A push missing from it gives an older tip, so
+    a file is never said to be on main too early. (A commit's own date will not do: it is older than its push.)"""
+    p, t = pushes(), when(opened) - dt.timedelta(minutes=1)
+    while not p["rows"] or p["rows"][-1][0] > t:
+        if not p["next"] or p["pages"] >= MAX_PUSH_PAGES:
+            raise sd.Doubt("opened before the pushes to main that could be read")
+        rows, p["next"] = push_page(p["next"])
+        p["rows"] += rows
+        p["pages"] += 1
+    return next(sha for at, sha in p["rows"] if at <= t)
+
+
+@lru_cache(maxsize=4096)
+def last_change(path):
+    """(commit, first line of its message) that last changed the file on main."""
+    got = rest(f"repos/{sd.REPO}/commits?sha=main&path={urllib.parse.quote(path)}&per_page=1", expect=list)
+    try:
+        return got[0]["sha"], got[0]["commit"]["message"].split("\n")[0]
+    except (LookupError, TypeError, AttributeError) as e:
+        raise sd.Doubt(f"{path}: no history") from e
+
+
+def corrected(path):
+    """True when the statement was corrected: a longer proof may then be the repair of main's. By its id (<id>-c2, or an <id>
+    that has one), or its text now against its text at the commit of main's proof (parent reductions too)."""
+    kind, pid = path[:-len(".lean")].split("/")
+    if kind == "statements":
+        return False
+    if kind == "reductions":
+        pid = re.sub(r"\.R\d+$", "", pid)
+    problem = re.sub(r"\.R\d.*$", "", pid)
+    if re.search(r"-c\d+$", problem) or text_at("main", f"statements/{problem}-c2.lean") is not None:
+        return True
+    landed, _ = last_change(path)
+    return any(text_at(landed, p) != text_at("main", p) for p in sd.parents_of(pid))
 
 
 def title_path(title):
@@ -131,24 +231,25 @@ def dead_file(pr, path):
     now = text_at("main", path)
     if now is None:
         return None
-    then = text_at(pr["base"]["sha"], path)
-    if then is None:
-        return None   # it landed after this pull request was opened
     mine = text_at(pr["head"]["sha"], path)
     if mine is None or not mine.strip() or not now.strip():
         raise sd.Doubt(f"{path}: empty or unreadable")
     if mine == now:
-        # its own merge, not marked merged yet, unless main had these very bytes when it was opened
-        return "the same text" if then == now else None
-    if not path.startswith("proofs/"):
-        return "only a proof can be replaced"
-    side = sd.polarity(mine)
-    if side is None or side != sd.polarity(now):
-        return None   # a proof against a disproof: the statement may need a look
-    res = sd.prooflen(now, mine).split()
-    if len(res) != 3 or res[0] not in ("shorter", "not_shorter"):
-        raise sd.Doubt(f"{path}: prooflen")
-    return f"yours is {int(res[1]):,} characters, main's {int(res[2]):,}" if res[0] == "not_shorter" else None
+        why = "the same text"
+    elif not path.startswith("proofs/"):
+        why = "only a proof can be replaced"
+    else:
+        side = sd.polarity(mine)
+        if side is None or side != sd.polarity(now):
+            return None   # a proof against a disproof: the statement may need a look
+        res = sd.prooflen(now, mine).split()
+        if len(res) != 3 or res[0] not in ("shorter", "not_shorter"):
+            raise sd.Doubt(f"{path}: prooflen")
+        if res[0] == "shorter" or int(res[1]) < int(res[2]):   # the second: too little shorter to land, but meant to
+            return None
+        why = f"yours is {int(res[1]):,} characters, main's {int(res[2]):,}"
+    # another text or none at its opening: the other landed after, or it was shorter than main's then, or its own merge
+    return why if text_at(main_at(pr["created_at"]), path) == now else None
 
 
 def verdict(pr, thorough=True):
@@ -167,33 +268,36 @@ def verdict(pr, thorough=True):
                 return []
         except sd.Doubt:
             pass   # the title names another file than the pull request's: its list of files decides
-    files = sd.gh(f"repos/{sd.REPO}/pulls/{pr['number']}/files?per_page=100", expect=list)
-    if not 1 <= len(files) <= MAX_FILES:
+    files = rest(f"repos/{sd.REPO}/pulls/{pr['number']}/files?per_page=100", expect=list)
+    pr["files_read"] = len(files)
+    if not files or len(files) < min(pr.get("changed_files", 1), 100):   # (a listed one does not say: still_dead checks)
+        raise sd.Doubt("its list of files came back short")
+    if len(files) > MAX_FILES:
         return []
     out = []
     for f in files:
         path = f.get("filename") or ""
         if f.get("status") not in ("added", "modified") or not sd.PATH_RE.fullmatch(path):
             return []
+        if f["status"] == "modified" and not path.startswith("proofs/"):
+            return []   # a correction of main's statement or reduction
         why = dead_file(pr, path)
         if not why:
             return []
         out.append((path, why))
     flagged, held = exempt()
-    if pr["number"] in held or any(Path(p).stem in flagged for p, _ in out):
+    if pr["number"] in held or any(Path(p).stem in flagged or corrected(p) for p, _ in out):
         return []
     return out
 
 
 def source(path):
-    """" by #N" or " in <commit>" for main's version of the file, a link to its history when GitHub does not say (that listing often
-    answers 500 on this repository, so it is asked once and never decides anything)."""
+    """" from #N" or " from <commit>" for main's version of the file, its history when GitHub does not say."""
     try:
-        got = sd.gh(f"repos/{sd.REPO}/commits?sha=main&path={urllib.parse.quote(path)}&per_page=1", expect=list, retry=False)
-        sha = got[0]["sha"]
-        n = sd.landing_pr(got[0]["commit"]["message"].split("\n")[0])
+        sha, subject = last_change(path)
+        n = sd.landing_pr(subject)
         if n is None:
-            pulls = sd.gh(f"repos/{sd.REPO}/commits/{sha}/pulls", expect=list, retry=False)
+            pulls = rest(f"repos/{sd.REPO}/commits/{sha}/pulls", expect=list, retry=False)
             n = next((p["number"] for p in pulls if p.get("merged_at")), None)
         return f" from #{n}" if n else f" from {sha}"
     except (sd.Doubt, LookupError, TypeError, AttributeError):
@@ -227,8 +331,12 @@ def summary(mode, numbers):
 
 
 def comment_of(n, marker):
-    """Our comment on pull request n that starts with the marker, or None."""
-    for c in sd.gh(f"repos/{sd.REPO}/issues/{n}/comments?per_page=100", expect=list):
+    """Our comment on pull request n that has the marker, or None: a doubt when the list is shorter than GitHub's count."""
+    count = rest(f"repos/{sd.REPO}/issues/{n}", expect=dict).get("comments")
+    rows = rest(f"repos/{sd.REPO}/issues/{n}/comments?per_page=100", expect=list)
+    if type(count) is not int or len(rows) < count:
+        raise sd.Doubt("its list of comments came back short")
+    for c in rows:
         if (c.get("user") or {}).get("login") == BOT and marker in (c.get("body") or ""):
             return c
     return None
@@ -240,31 +348,41 @@ def labelled(pr):
 
 def still_dead(pr):
     """Read again just before a write: open, unanswered, the same head, nothing new against it."""
-    cur = sd.gh(f"repos/{sd.REPO}/pulls/{pr['number']}", expect=dict)
+    cur = rest(f"repos/{sd.REPO}/pulls/{pr['number']}", expect=dict)
     return (cur.get("state") == "open" and sd.pr_head(cur) == pr["head"]["sha"] and not labelled(cur)
-            and sd.meta_verdict(cur) is None)
+            and cur.get("changed_files") == pr["files_read"] and sd.meta_verdict(cur) is None)
 
 
 def answer(pr, mode, body):
     """The comment (body None: the summary names it), the close, the label last: a run cut short is taken up again by the
-    next pass, which finds the comment and does not repeat it."""
-    n = pr["number"]
+    next pass, which finds the comment and does not repeat it. A head that changed meanwhile is not closed, or is opened
+    again, and the comment is taken back."""
+    n, said = pr["number"], None
     if not still_dead(pr):
         return False
     if body is not None and not comment_of(n, MARKER):
-        write(f"issues/{n}/comments", "POST", {"body": body()})
+        said = write(f"issues/{n}/comments", "POST", {"body": body()})
     if mode == "close":
-        write(f"pulls/{n}", "PATCH", {"state": "closed"})
+        sd.wait_write_slot()   # now, not between the check and the close
+        same = still_dead(pr)
+        if same and sd.pr_head(write(f"pulls/{n}", "PATCH", {"state": "closed"})) != pr["head"]["sha"]:
+            write(f"pulls/{n}", "PATCH", {"state": "open"})
+            same = False
+        if not same:
+            if said:
+                write(f"issues/comments/{said['id']}", "DELETE", raw=True)
+            print(f"#{n}: changed meanwhile, left open", flush=True)
+            return False
     write(f"issues/{n}/labels", "POST", {"labels": [LABEL]}, expect=list)
     print(f"answered #{n} ({mode})", flush=True)
     return True
 
 
-def write(path, method, fields=None, expect=dict):
-    """sd.write, for the label calls too (they answer a list)."""
+def write(path, method, fields=None, expect=dict, raw=False):
+    """sd.write, for the label calls too (they answer a list) and a deletion (raw: it answers nothing)."""
     sd.wait_write_slot()
     try:
-        return sd.gh(f"repos/{sd.REPO}/{path}", method, fields, expect=expect, retry=False)
+        return sd.gh(f"repos/{sd.REPO}/{path}", method, fields, raw=raw, expect=expect, retry=False)
     except sd.Doubt as e:
         if len(e.args) > 1 and e.args[1] in (403, 429):
             raise sd.RateLimited(e.args[0]) from e
@@ -288,8 +406,10 @@ def hour_of(pr):
 def earlier_in_hour(pr):
     """How many of the author's pull requests of the same UTC hour, opened before this one, look dead too: answered, or
     a title that is on main. At most BURST are counted."""
-    rows = sd.gh(f"repos/{sd.REPO}/issues?creator={urllib.parse.quote(author(pr))}&state=all&sort=created&direction=desc"
-                 "&per_page=100", expect=list)
+    rows = rest(f"repos/{sd.REPO}/issues?creator={urllib.parse.quote(author(pr))}&state=all&sort=created&direction=desc"
+                "&per_page=100", expect=list)
+    if not rows:
+        raise sd.Doubt("the author's list of pull requests came back empty")
     k = 0
     for r in rows:
         if "pull_request" not in r or r["number"] >= pr["number"] or str(r["created_at"])[:13] != hour_of(pr)[1]:
@@ -301,56 +421,78 @@ def earlier_in_hour(pr):
     return k
 
 
-def run_event(event, mode):
-    """One pull request, as its event describes it. True: left to the pass."""
+def run_event(event, mode, answering=False):
+    """One pull request, as its event describes it: "one" when dead, "more" when the pass is to answer it, else None."""
     pr = event["pull_request"]
     n = pr["number"]
     if pr.get("state") != "open":
-        return False
+        return None
     dead = verdict(pr)
+    if answering:
+        if dead:
+            answer(pr, mode, lambda: single(mode, dead))
+        return None
     if labelled(pr):
         if not dead and event.get("action") == "synchronize":   # a shorter proof was pushed: checked like any other
             write(f"issues/{n}/labels/{LABEL}", "DELETE", expect=list)
             print(f"#{n}: not dead any more, label taken off")
-        return False
+        return None
     if not dead:
         print(f"#{n}: not dead")
-        return False
+        return None
     if earlier_in_hour(pr) >= BURST:
         print(f"#{n}: dead, one of many: the pass answers")
-        return True
-    answer(pr, mode, lambda: single(mode, dead))
-    return False
+        return "more"
+    return "one"
 
 
 def opened_since(since):
-    """Every pull request opened since then, newest first, once each."""
+    """(every pull request opened since then, newest first, once each; since when the list is whole: later than asked past
+    MAX_PAGES)."""
     seen = {}
-    for page in range(1, 101):
-        rows = sd.gh(f"repos/{sd.REPO}/pulls?state=all&sort=created&direction=desc&per_page=100&page={page}", expect=list)
+    for page in range(1, MAX_PAGES + 1):
+        rows = rest(f"repos/{sd.REPO}/pulls?state=all&sort=created&direction=desc&per_page=100&page={page}", expect=list)
         for r in rows:
             if when(r["created_at"]) >= since:
                 seen.setdefault(r["number"], r)
-        if len(rows) < 100 or when(rows[-1]["created_at"]) < since:
-            return list(seen.values())
-    raise sd.Doubt("more than 10,000 pull requests in the window")
+        if rows and when(rows[-1]["created_at"]) < since:
+            return list(seen.values()), since
+        if len(rows) < 100:   # only an answer cut short ends inside the window: this repository has far older ones
+            raise sd.Doubt("the list of pull requests came back short")
+    whole = when(rows[-1]["created_at"]).replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1)
+    return [r for r in seen.values() if when(r["created_at"]) >= whole], whole
 
 
-def room():
-    left = sd.gh("rate_limit", expect=dict)["resources"]["core"]["remaining"]
-    if left < REST_FLOOR:
-        raise sd.RateLimited(f"{left} REST requests left (floor {REST_FLOOR})")
+def summarize(group, rest_, many, mode):
+    """The burst's one summary: edited where it is (an answered pull request of the burst has it), else on the first
+    that has no comment of ours. An earlier number may have joined since: the place is looked up, not computed."""
+    text = summary(mode, rest_)
+    for n in [n for n in rest_ if group[n][1] is None] + many:
+        old = comment_of(n, MARKER)
+        if old and SUMMARY in old["body"]:
+            if old["body"] != text:
+                write(f"issues/comments/{old['id']}", "PATCH", {"body": text})
+            return
+        if old is None and n in many and still_dead(group[n][0]):
+            write(f"issues/{n}/comments", "POST", {"body": text})
+            return
+    raise sd.Doubt("no pull request left for the summary")
 
 
 def run_pass(hours, mode, now=None):
     room()
     now = now or dt.datetime.now(dt.timezone.utc)
     since = (now - dt.timedelta(hours=hours)).replace(minute=0, second=0, microsecond=0)   # whole hours: hour_of()
-    prs = [p for p in opened_since(since) if not p.get("merged_at")]
+    rows, whole = opened_since(since)
+    if whole >= now:
+        raise sd.Doubt(f"more than {MAX_PAGES * 100:,} pull requests in the last hour")
+    prs = [p for p in rows if not p.get("merged_at")]
     # main's copy of each title's files, read ahead a few at a time: the rest of the pass finds them in the cache
     with ThreadPoolExecutor(8) as pool:
         for f in [pool.submit(on_main, pr.get("title")) for pr in prs]:
-            f.exception()
+            if isinstance(f.exception(), sd.RateLimited):
+                pool.shutdown(cancel_futures=True)
+                raise f.exception()
     dead, undecided = {}, 0   # (author, hour) -> {number: (pull request, files or None when answered before)}
     for pr in prs:
         try:
@@ -359,28 +501,32 @@ def run_pass(hours, mode, now=None):
             undecided += 1
             print(f"#{pr['number']}: undecided: {e.args[0]}")
             continue
+        if files:
+            print(f"#{pr['number']}: dead: {files[0][0]}: {files[0][1]}")   # to be checked by hand before notice or close
         if files is None or files:
             dead.setdefault(hour_of(pr), {})[pr["number"]] = (pr, files)
     left, late, closed = MAX_ANSWERS, 0, set()
     for group in dead.values() if mode in ("notice", "close") else ():
         numbers = sorted(group)
-        rest = numbers[BURST:]
+        rest_ = numbers[BURST:]
         fresh = [n for n in numbers if group[n][1] and group[n][0]["state"] == "open"]
         late += max(0, len(fresh) - left)
         fresh = fresh[:left]
         left -= len(fresh)
+        many = [n for n in fresh if n in rest_]
+        if many:   # the summary, before its labels
+            try:
+                room()
+                summarize(group, rest_, many, mode)
+            except sd.Doubt as e:
+                undecided += len(many)
+                print(f"#{many[0]} and the rest of its burst: not answered: {e.args[0]}")
+                fresh = [n for n in fresh if n not in rest_]
         for n in fresh:
             room()
             pr, files = group[n]
             try:
-                body = None if n in rest else lambda: single(mode, files)
-                if n == next((m for m in fresh if m in rest), None):   # once per pass and hour: the summary, before its labels
-                    old, text = comment_of(rest[0], SUMMARY), summary(mode, rest)
-                    if old is None:
-                        write(f"issues/{rest[0]}/comments", "POST", {"body": text})
-                    elif old["body"] != text:
-                        write(f"issues/comments/{old['id']}", "PATCH", {"body": text})
-                if answer(pr, mode, body) and mode == "close":
+                if answer(pr, mode, None if n in rest_ else lambda: single(mode, files)) and mode == "close":
                     closed.add(n)
             except sd.Doubt as e:
                 undecided += 1
@@ -389,7 +535,9 @@ def run_pass(hours, mode, now=None):
     still = sum(p["state"] == "open" and p["number"] not in closed for p in every)
     if late:
         print(f"{late} left for the next pass")
-    line = f"dead door: mode={mode} hours={hours:g} opened={len(every)} open={still} undecided={undecided}"
+    partial = whole > since
+    name, span = ("dead door partial", int((now - whole).total_seconds() // 3600)) if partial else ("dead door", hours)
+    line = f"{name}: mode={mode} hours={span:g} opened={len(every)} open={still} undecided={undecided}"
     print(line)
     return line
 
@@ -398,29 +546,33 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     what = ap.add_mutually_exclusive_group(required=True)
     what.add_argument("--event")
+    what.add_argument("--answer")
     what.add_argument("--pass", dest="hours", type=float)
     a = ap.parse_args(argv)
     mode = (os.environ.get("DEAD_DOOR") or "off").strip().lower()
-    if mode not in MODES or mode == "off" or (a.event and mode == "count"):
+    if mode not in MODES or mode == "off" or (mode == "count" and a.hours is None):
         print(f"dead door: {mode if mode in MODES else 'unknown mode'}: nothing to do")
         return 0
     sd.PROOFLEN["source"] = Path(HERE, "prooflen.py").read_text(encoding="utf-8")   # main's, as the merger runs it
     try:
-        if a.event:
-            if run_event(json.loads(Path(a.event).read_text(encoding="utf-8")), mode) and os.environ.get("GITHUB_OUTPUT"):
+        if a.hours is None:
+            event = json.loads(Path(a.event or a.answer).read_text(encoding="utf-8"))
+            out = run_event(event, mode, answering=bool(a.answer))
+            if out and os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                    f.write("more=1\n")
+                    f.write(f"{out}=1\n")
             return 0
         line = run_pass(a.hours, mode)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                 f.write(line + "\n")
         return 0
-    except (sd.Doubt, sd.RateLimited) as e:
-        # an event run is a check on somebody's pull request: a refusal of GitHub's is no failure of theirs, the pass
-        # takes it up
-        print(f"::warning title=Dead door::{'left to the pass' if a.event else 'pass stopped'}: {str(e.args[0])[:200]}")
-        return 0 if a.event else 1
+    except (sd.Doubt, sd.RateLimited, LookupError, TypeError, ValueError, AttributeError) as e:   # the others: not the
+        # answer GitHub documents. A run started by an event is a check on somebody's pull request: no failure of theirs,
+        # the hourly pass takes it up
+        why = " ".join(str(e.args[0] if e.args else type(e).__name__).split())[:200]
+        print(f"::warning title=Dead door::{'left to the pass' if a.hours is None else 'pass stopped'}: {why}")
+        return 0 if a.hours is None or os.environ.get("GITHUB_EVENT_NAME") == "pull_request_target" else 1
 
 
 if __name__ == "__main__":
