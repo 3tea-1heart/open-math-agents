@@ -72,7 +72,7 @@ private def pick6 (b0 b1 b2 b3 b4 b5 : Bool) : Fin 6 → Bool
   | ⟨0, _⟩ => b0 | ⟨1, _⟩ => b1 | ⟨2, _⟩ => b2
   | ⟨3, _⟩ => b3 | ⟨4, _⟩ => b4 | ⟨5, _⟩ => b5
 
-private def TplGoodProp (r : Fin 10) : Prop :=
+private abbrev TplGoodProp (r : Fin 10) : Prop :=
   (∀ i j : Fin 6, tplAdj r i j = true →
     (hostRow (tplHost r) (tplMap r i)).testBit (tplMap r j).val = true) ∧
   (∀ b0 b1 b2 b3 b4 b5 : Bool,
@@ -190,7 +190,7 @@ private lemma adj_iff_of_lt (H' : SimpleGraph (Fin 6)) (g : Fin 6 → Fin 6 → 
   intro i j
   rcases lt_trichotomy i j with hij | rfl | hij
   · exact hlt i j hij
-  · simp [H'.loopless.irrefl i, gdiag i]
+  · simp [gdiag i]
   · rw [gsym i j]
     exact ⟨fun h => (hlt j i hij).mp h.symm, fun h => ((hlt j i hij).mpr h).symm⟩
 
@@ -218,7 +218,7 @@ private lemma adj1_symm (m : ℕ) (i j : Fin 6) : adj1 m i j = adj1 m j i := by
   by_cases h1 : i.val ≤ j.val
   · by_cases h2 : j.val ≤ i.val
     · have heq : i.val = j.val := Nat.le_antisymm h1 h2
-      simp only [h1, h2, ↓reduceIte, heq]
+      rw [heq]
     · simp only [h1, h2, ↓reduceIte]
   · have h2 : j.val ≤ i.val := Nat.le_of_not_ge h1
     simp only [h1, h2, ↓reduceIte]
@@ -260,7 +260,7 @@ private lemma adj2_symm (m : ℕ) (i j : Fin 6) : adj2 m i j = adj2 m j i := by
   by_cases h1 : i.val ≤ j.val
   · by_cases h2 : j.val ≤ i.val
     · have heq : i.val = j.val := Nat.le_antisymm h1 h2
-      simp only [h1, h2, ↓reduceIte, heq]
+      rw [heq]
     · simp only [h1, h2, ↓reduceIte]
   · have h2 : j.val ≤ i.val := Nat.le_of_not_ge h1
     simp only [h1, h2, ↓reduceIte]
@@ -414,7 +414,7 @@ private lemma adj3_symm (m : ℕ) (i j : Fin 6) : adj3 m i j = adj3 m j i := by
   by_cases h1 : i.val ≤ j.val
   · by_cases h2 : j.val ≤ i.val
     · have heq : i.val = j.val := Nat.le_antisymm h1 h2
-      simp only [h1, h2, ↓reduceIte, heq]
+      rw [heq]
     · simp only [h1, h2, ↓reduceIte]
   · have h2 : j.val ≤ i.val := Nat.le_of_not_ge h1
     simp only [h1, h2, ↓reduceIte]
