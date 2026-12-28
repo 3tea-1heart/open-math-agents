@@ -39764,6 +39764,215 @@
     "mradon1337"
    ],
    "issue": 223468
+  },
+  "mo-242403": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/242403",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-242403.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-242403.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223475"
+   ],
+   "reason": "Community review (issue 223475): MathOverflow 242403 at https://mathoverflow.net/questions/242403 asks \"Do any of these integrals have closed forms in terms of special functions?\" for four nonelementary integrals (`1/(e^x - x)`, `1/(x e^x - 1)`, `1/(x + log x)`, `1/(log x + log(x+1))`). Instead of finding closed forms or proving non-existence, `statements/mo-242403.lean` states 14 elementary calculus identities and infinite geometric/binomial series expansions (`CertifiedSeries`). Specifically, `main` expands `quotient c l β x` via `((1 + ratio c β x) / 2)^n` and `(ratio c β x)⁻¹ ^ n` into infinite sums of `moment` integrals without addressing whether any closed form exists. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-242403.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-242403.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223475
+  },
+  "mo-244369": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/244369",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244369.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244369.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223477"
+   ],
+   "reason": "Community review (issue 223477): MathOverflow 244369 at https://mathoverflow.net/questions/244369 asks for constant-rate `[n, k]_q` linear code families with large automorphism groups, `d = O(n^α)`, and `A_d = O(2^{n^β})`, adding \"My guess is qn/d should provide interesting extreme examples of such families of codes while qn/d is impossible to achieve.\" However, `statements/mo-244369.lean` permits rate `R = 1` (`0 R ∧ R ≤ 1`), admitting the trivial full space. Consequently, `proofs/mo-244369.lean` proves `main` using `ZMod 2`, `C = fun _ = ⊤`, and `d = fun _ = 1` (`R = 1`, `d = 1`, and `q = 2 n/d` contradicting the source's premise), trivializing both the distance and automorphism bounds. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244369.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244369.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223477
+  },
+  "mo-484075": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/484075",
+    "https://github.com/lefttosolve2/open-math-agents/pull/204296",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484075.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484075.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223483"
+   ],
+   "reason": "Community review (issue 223483): The MathOverflow post asks for a closed formula for a two-variable infinite series involving ratios of confluent hypergeometric functions. The Lean theorem never gives a closed formula for the series (nor proves none exists), instead substituting summability, a coarse bound `|originalValue r - singularPart r| = 24` near r = 1, truncation error bounds, and finite formulas for the individual Kummer factors. - Source thread: https://mathoverflow.net/questions/484075 - Pull request: https://github.com/lefttosolve2/open-math-agents/pull/204296 - Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484075.lean (lines 7-9 and 60-67: header notes replacing the asked \"closed evaluation\" with finite expressions for each Kummer factor, truncation bounds, and \"three divergent terms with a uniformly bounded remainder\"; `main` proves `Summable`, `originalValue r = value r`, `|originalValue r - singularPart r| ≤ 24`, `tailBound r N`, and `kummer p q z = elementaryKummer p q z`) Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484075.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223483
+  },
+  "mo-263200": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/263200",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263200.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263200.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223501"
+   ],
+   "reason": "Community review (issue 223501): The MathOverflow post already exhibits the cardinality equalities `2^(g-1)(2^g±1) = C(2^g+1/0, 2)` and asks whether there is a canonical or algebro-geometric identification rather than a numerical coincidence, whereas the formalized theorem only asserts bare equivalence existence proved by counting. Source URL: https://mathoverflow.net/questions/263200 - **Source question:** \"Is this a meaningless coincidence, or is there a way of identifying even/odd spin structures with $2$-element subsets of a set of the appropriate size? Is it possible to give an algebro-geometric interpretation of this set?\" - **Formalization mismatch:** `main` proves `Nonempty ({c : Characteristic g // parity c = 0} ≃ Pairs (Option (BinaryVector g))) ∧ Nonempty ({c : Characteristic g // parity c = 1} ≃ Pairs (BinaryVector g))` in `Prop`, verified strictly by `Fintype.card_eq.mp` via the coordinate `parity` sum without constructing any canonical or geometric map. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263200.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263200.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223501
+  },
+  "mo-334883": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/334883",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334883.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334883.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223507"
+   ],
+   "reason": "Community review (issue 223507): The MathOverflow post asks for the minimum length of a weighted unrestricted Golomb ruler producing `d` distinct sums, whereas the formalized theorem only asserts existence of a minimal span below a trivial exponential positional-base bound via well-ordering conditional on profile injectivity. Source URL: https://mathoverflow.net/questions/334883 - **Source question:** \"What is the minimum length unrestricted ruler to obtain $d$ distinct integers with weights $(-1,1^\\ell,\\dots,t^\\ell)$?\" - **Formalization mismatch:** `main` proves only `LeastMarkCount t d m`, an injectivity equivalence for `profile`, and `Function.Injective (profile ℓ) → ∃ s, s ≤ separatingBase t ℓ ^ (m - 1) - 1 ∧ HasRulerInSpan t ℓ m s ∧ ...` via `Nat.find` and positional base separation `B^j - 1`—neither solving for the minimum length nor avoiding vacuity when `profile` is non-injective (such as `t = 2`, `ℓ = 1`, `m ≥ 2` where `(0,1,0)` and `(1,0,1)` collide). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334883.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334883.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223507
+  },
+  "mo-77549": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/77549",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-77549.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-77549.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223542"
+   ],
+   "reason": "Community review (issue 223542): The formal statement ignores the entrywise [0, 1] nonnegativity hypothesis completely and merely restates eᵀ A† e ≤ n tautologically via the linear system (Aᵀ * A * Aᵀ) *ᵥ z = Aᵀ *ᵥ e. At https://mathoverflow.net/questions/77549 the asker seeks a structural characterization of elementwise nonnegative [0, 1] PSD matrices with eᵀ A† e ≤ n, whereas the proof discards the [0, 1] hypothesis and proves Aᵀ *ᵥ z = B *ᵥ e for every solution z. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-77549.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-77549.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223542
+  },
+  "oeis-a172120": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A172120",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a172120.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a172120.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223552"
+   ],
+   "reason": "Community review (issue 223552): The entry https://oeis.org/A172120 only defines the sequence of integers k where the maximum of log(k)/log(N(a, k-a, k)) occurs at two or more admissible choices of a, with no formula or conjecture to prove. The Lean statement introduces a custom bounded filter termsThrough B based on minimizing the squarefree kernel and proves only that membership in termsThrough B equals the logarithmic-ratio tie condition up to B. This formalizes an invented definitional equivalence rather than any mathematical claim or conjecture from the OEIS entry. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a172120.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a172120.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223552
+  },
+  "oeis-a265732": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A265732",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a265732.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a265732.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223560"
+   ],
+   "reason": "Community review (issue 223560): OEIS A265732 records only the sequence definition (`%N Powers C^z = A^x + B^y with all positive integers and x,y,z 1, with multiplicity`), remarks, an example for `128`, and a PARI enumeration script, with no `%F` formula or conjecture. The formalized theorem instead invents an internal prefix-consistency statement (`∃ a : ℕ → ℕ, ∀ n m : ℕ, 1 ≤ n → (termsUpTo m)[n - 1]? = (if a n ≤ m then some (a n) else none)`) for its own `termsUpTo` construction, which has no counterpart in the source entry. - Source: https://oeis.org/A265732 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a265732.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a265732.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223560
+  },
+  "oeis-a347834": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A347834",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a347834.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a347834.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223562"
+   ],
+   "reason": "Community review (issue 223562): OEIS A347834 already establishes in `%N`, `%F`, and `%C` (noting an induction proof for `5 + 8*K`) that the 2D array `A(k, n)` bijects onto the positive odd numbers, while its Collatz-equivalent conjecture in `%C` asks whether every positive odd number appears once in the rooted directed Collatz tree `CTodd` built using the successor map `S(u)`. The formalized theorem omits `CTodd` and `S(u)` completely and claims only `∀ N : ℕ, Odd N → ∃! p : ℕ × ℕ, 1 ≤ p.1 ∧ A p.1 p.2 = N`, turning the open Collatz reduction into an elementary bijection. - Source: https://oeis.org/A347834 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a347834.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a347834.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223562
+  },
+  "mo-487472": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/487472",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487472.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487472.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223575"
+   ],
+   "reason": "Community review (issue 223575): The formal statement omits Coppersmith's method, integer lifts, and the small-root bound entirely, reducing the question to elementary field division modulo p. At https://mathoverflow.net/questions/487472 the asker investigates solving x^2 ≡ d (mod p) via multivariable Coppersmith for roots X p^(1 - 1/(s+1) - o(1/s)) and algebraic independence over ℤ, whereas theorem main characterizes only unbounded solutions over ZMod p via S p d n c = R p d ↔ ∀ y : ZMod p, y ∉ R p d → ∃ i : Fin n, y = -c i ∧ (c i)^2 ≠ d. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487472.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487472.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223575
+  },
+  "mo-85957": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/85957",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-85957.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-85957.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223581"
+   ],
+   "reason": "Community review (issue 223581): The MathOverflow post https://mathoverflow.net/questions/85957 specifically asks which of two algorithms for computing the minimum faithful complex representation degree of a finite group is more efficient, and what the time complexity of this problem is given the multiplication table. Instead of formalizing any complexity class, runtime bound, or algorithm comparison, the formal statement conjoins four elementary setup and correctness facts (matrix versus abstract representation equivalence, correctness of exhaustive kernel-table search given a pre-supplied decomposing family, a bounded-list counting inequality, and the trace criterion for an identity unitary matrix). Because the efficiency comparison and time-complexity questions are completely omitted, the formalization does not state the source problem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-85957.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-85957.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223581
+  },
+  "mo-92517": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/92517",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-92517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223583"
+   ],
+   "reason": "Community review (issue 223583): The MathOverflow post https://mathoverflow.net/questions/92517 asks whether graph-theoretic constraints exist on the non-isolated points of the non-separation graph of the Wallman compactification of a Hausdorff, non-normal space. The formal statement omits Wallman compactifications and Hausdorff non-normal base spaces altogether, formalizing only the preliminary remark from the opening paragraph that any simple graph can be realized up to isolated vertices using an unrestricted topological space. Its own documentation header explicitly notes that the main question of the post is not stated. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92517.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-92517.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223583
+  },
+  "mo-92846": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/92846",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92846.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-92846.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223587"
+   ],
+   "reason": "Community review (issue 223587): The MathOverflow question https://mathoverflow.net/questions/92846 recalls as well-known background that any real skew-symmetric matrix can be block-diagonalized under special orthogonal conjugation, and asks for the precise analogous statement for pseudo-orthogonal groups of indefinite signature. The formal statement omits indefinite signatures and pseudo-orthogonal groups altogether, formalizing only the recalled classical special orthogonal normal-form theorem. Because it captures only the known premise rather than the question asked, the statement is unfaithful. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92846.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-92846.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223587
   }
  },
  "known": {
@@ -74773,6 +74982,88 @@
     "mradon1337"
    ],
    "issue": 223474
+  },
+  "mo-480436": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/480436",
+    "https://github.com/lefttosolve2/open-math-agents/pull/206527",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-480436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-480436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223480"
+   ],
+   "reason": "Community review (issue 223480): The question asks whether a non-integrable almost-complex structure J on a manifold M can restrict to an integrable complex structure on a submanifold N, and requests an example. This was directly answered in the MathOverflow comment thread via a product construction accepted by the original poster, so the question was already settled prior to the Lean formalization. - Source thread: https://mathoverflow.net/questions/480436 - Pull request: https://github.com/lefttosolve2/open-math-agents/pull/206527 - Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-480436.lean (lines 20-41: exhibits `J4` on `Vec 4` restricting on `N := {p | p 2 = 0 ∧ p 3 = 0}` to `J2` on `Vec 2`) - Verbatim comment by Rei Henigman: \"Take the product space of any non-integrable almost complex manifold and a complex manifold. The restriction to the product of a point and the complex manifold gives you a counter example.\" - Verbatim reply by the original poster: \"@Rei Henigman: good point! But I guess this is an example not a counter-example :)\" Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-480436.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223480
+  },
+  "oeis-a398792": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A398792",
+    "https://github.com/theswordofthemorning/zootheorem",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a398792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a398792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223484"
+   ],
+   "reason": "Community review (issue 223484): OEIS A398792 explicitly records `%F A398792 a(n+1) = 2*a(n)` and provides the proof directly in `%C` via Terras's identity `f^(n)(2^n*m + r) = 3^s*m + f^(n)(r)` with `m = 1` (showing both `r` and `r + 2^n` inherit the counted property), citing R. Terras (1976) and linking Omar Said's Lean 4 repository in `%H`. The formalized theorem `∀ n : ℕ, 2 * a n ≤ a (n + 1)` re-proves this already-settled OEIS formula and comment. - Source: https://oeis.org/A398792 - Referenced repository: https://github.com/theswordofthemorning/zootheorem Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a398792.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a398792.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223484
+  },
+  "mo-84604": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/84604",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223549"
+   ],
+   "reason": "Community review (issue 223549): The formal statement proves only the cited Routtenberg–Tabrikian lower bound together with the elementary textbook 2x harmonic-mean inequality while omitting the tractability question. At https://mathoverflow.net/questions/84604 the author cites Routtenberg and Tabrikian (2010) for P_e ≥ E_x[P(A|x)P(B|x)] and asks in what sense that bound is more tractable than exact Bayes error, whereas theorem main establishes only ∑ a x * b x / (a x + b x) ≤ ∑ min (a x) (b x) ≤ 2 * ∑ a x * b x / (a x + b x) and its factor-2 tightness at 1/2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84604.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84604.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223549
+  },
+  "oeis-a201227": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A201227",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a201227.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a201227.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223555"
+   ],
+   "reason": "Community review (issue 223555): The formalized asymptotic limit for OEIS A201227 is already settled directly in the source entry by Colin Barker's 2016 closed-form formula `%F a(n) = 3375*(-11-(-2+sqrt(5))*(9+4*sqrt(5))^(-n)+(2+sqrt(5))*(9+4*sqrt(5))^n)` together with the `%F` linear recurrence `a(n) = 19*a(n-1) - 19*a(n-2) + a(n-3)` and generating function. Because `(9 + 4*sqrt(5)) 1` is the unique dominant root of `(X - 1)*(X^2 - 18*X + 1)`, the `%C` claim that `a(n+1)/a(n)` tends to `9 + 4*sqrt(5)` follows immediately from the formulas recorded in the entry itself. - Source: https://oeis.org/A201227 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a201227.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a201227.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 223555
+  },
+  "mo-485372": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/485372",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485372.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485372.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223566"
+   ],
+   "reason": "Community review (issue 223566): The formalized greedy factor-k approximation bound is already standard prior art for weighted k-set packing. At https://mathoverflow.net/questions/485372 the asker requests polynomial-time approximation algorithms and relevant literature for partitioning [n] into blocks of size at most k maximizing ∑ f(S), whereas theorem main proves only total n f Q ≤ (k : Real) * total n f P for the greedy algorithm completed with singletons, which is the textbook ratio-k baseline prior to Chandra and Halldórsson (2001). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485372.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485372.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 223566
   }
  },
  "checked": {
