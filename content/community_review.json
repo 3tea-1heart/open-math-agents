@@ -41432,6 +41432,200 @@
     "mradon1337"
    ],
    "issue": 225131
+  },
+  "mo-261217": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/261217,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225149"
+   ],
+   "reason": "Community review (issue 225149): **What `main` states.** It is the formula printed in the only answer to https://mathoverflow.net/questions/261217, \"exactly as printed\". For a positive half-integer α and positive integers m, n with m + n = 2α + 2, it reads ₂F₁(α, α+1; m; z)·₂F₁(α, α+1; n; z) = ₄F₃(α, α+1, α+½, α+1; 2α+1, m, **2α−m**; 4z(1−z)). The accepted result disproves it at α = 3/2, m = 2, n = 3, z = 1/10. **The printed formula has a one-symbol misprint, and the corrected formula holds.** I evaluated both sides with mpmath (30 digits). For each triple below the left side equals the right side with the last lower parameter **n** (= 2α + 2 − m), and differs from the printed version with 2α − m: | α, m, n (z = 1/10) | LHS | RHS with n | RHS as printed (2α−m) | |---|---|---|---| | 3/2, 2, 3 | 1.38991962523 | 1.38991962523 | 2.69201478486 | | 5/2, 2, 5 | 1.89889355546 | 1.89889355546 | 2.99362767374 | | 5/2, 3, 4 | 1.71198817129 | 1.71198817129 | 2.99362767374 | So the answer's formula is correct up to writing 2α − m for n = 2α + 2 − m, an off-by-2 typo. The accepted disproof refutes only that typo. It says nothing about the question (a single pFq for the product), which the corrected answer in fact settles positi…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225149
+  },
+  "mo-285156": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/285156",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225160"
+   ],
+   "reason": "Community review (issue 225160): **What the question asks.** https://mathoverflow.net/questions/285156 (2017-11-03): for an étale cover of Y × S with S connected, pulled back to points of S, \"Are the Galois groups of these covers isomorphic?\". **What `main` states.** Only that Gal(X⁴ + X³ + X² + X + 1 / ℚ) is cyclic of order 4. This is one ingredient of a counterexample sketched in a comment: \"The cover of ℙ¹ defined by X⁴ + X³ + X² + X + t has Galois group S₄, so by Hilbert irreducibility, we know that most points will have an S₄ cover. But the specialization at t = 1 has Galois group C₄\". The statement's header says: \"Not stated here: the generic Galois group S₄ over ℚ(t), Hilbert irreducibility, and the question's main ask (whether the Galois groups of the fibres of an étale cover are isomorphic)\". So `main` is the classical fact that the 5th cyclotomic polynomial has Galois group (ℤ/5)^× ≅ C₄. On its own it does not even show that two fibres have different Galois groups, let alone address the question. (A second comment also points out that the question needs geometric points to be meaningful.)",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225160
+  },
+  "mo-268468": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/268468",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225162"
+   ],
+   "reason": "Community review (issue 225162): **What the question asks.** https://mathoverflow.net/questions/268468 (2017-04-28) is about functions some derivative of which is a rational function: \"Question 1: Is there a name in the literature for this property? Question 2: Are there any good references for reading about the class of all such functions?\". It is a terminology and reference request. **What `main` states.** Only half of a side remark in a comment by Qiaochu Yuan (\"neither log x / x nor x / log x have the property\"): no iterated derivative of log x / x agrees with a rational function on (0, ∞). The statement's header says: \"Not stated here: the x / log x half of the comment, and the question's requests (a name and …)\". So the formal problem is a single example from the comments, and the accepted proof does not touch either question asked. (Qiaochu Yuan's comment also indicates the structure of the class: repeated antiderivatives of rational functions stay within rational functions plus logarithmic terms.)",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225162
+  },
+  "mo-131653": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/131653",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225181"
+   ],
+   "reason": "Community review (issue 225181): **What the question asks.** https://mathoverflow.net/questions/131653 (2013-05-23): fix an odd N 0, let M be the mod-2 reductions of (odd) Fourier expansions of modular forms for Γ₀(N), and M_i those with all exponents ≡ i (mod 8). \"QUESTION: Do M₁, M₃, M₅ and M₇ span M?\". **What `main` states.** Only the asker's Remark 1, the easy case N = 1: \"When N=1 the answer is yes. For in this case M is spanned by the odd powers of x+x⁹+x²⁵+x⁴⁹+…, and each such power lies in some M_i\". Formally, every exponent appearing in f^k, for f = Σ x^{(2j+1)²} over 𝔽₂, is ≡ k (mod 8). That follows from (2j+1)² ≡ 1 (mod 8). The statement's header says it does not state the identification of M with the span of odd powers of f. So `main` is the elementary observation the asker gives as the known base case. The question, general odd N (where the asker points to a harder related question for prime N), is not formalised, and the accepted proof does not address it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225181
+  },
+  "mo-343351": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/343351",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225201"
+   ],
+   "reason": "Community review (issue 225201): **What the question asks.** https://mathoverflow.net/questions/343351 (2019-10-07) defines the cyclicality index CI(G). It recalls, as background, the known list of finite groups with CI(G) = 2: C_p × C_p, Q₈, and ⟨a, b | a^p = b^{q^m} = 1, b⁻¹ab = a^r⟩, \"where p and q are distinct primes and r ≡ 1 (mod p), r^q ≡ 1 (mod p)\". It then asks: \"But what can be told about finite groups G, such that CI(G) = 3?\". **What `main` states and what the disproof refutes.** `main` is the background list's class 3 \"as printed\": for all distinct primes p, q, m ≥ 1 and r with r ≡ 1 and r^q ≡ 1 (mod p), the presented group is not cyclic. The statement's own header explains why this is false: \"with r ≡ 1 (mod p) the relation makes a and b commute, and e.g. p = 2, q = 3, m = 1, r = 1 gives the cyclic group C₂ × C₃ (the intended condition is presumably r ≢ 1 (mod p))\". With r ≡ 1 the relation b⁻¹ab = a^r = a forces ab = ba, so the group is C_p × C_{q^m}, which is cyclic. This is a transcription slip, ≡ instead of ≢. The correct condition r ≢ 1, r^q ≡ 1 (mod p) is the classical Miller–Moreno classification of minimal non-cyclic groups. The `r^q ≡ 1` condition only makes sense together with r ≢ 1, as the o…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225201
+  },
+  "mo-314853": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/314853",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225207"
+   ],
+   "reason": "Community review (issue 225207): **What the question asks.** https://mathoverflow.net/questions/314853 (2018-11-08): for a linear algebraic group G GL_n, let V = {(g₁, g₂, g₁g₂)} be the graph of multiplication. Bézout gives deg V ≤ 2^{n²}, and the asker notes that \"Finding a lower bound on deg(V) is not obvious … What is the true order of deg(V)?\". **What `main` states.** Only the point count from a comment on the easier SL₂ case. The comment says: \"Setting these equal to 1 is a codimension 3 linear subspace which intersects SL₂ in k³ distinct points, as for each tuple a,c,d with c nonzero, b is uniquely determined by a,c,d via the relation ad−bc=1. This shows the degree is at least k³\". Formally, `main` says #{g ∈ SL₂(ℂ) : a^k = c^k = d^k = 1} = k³. The statement's header says: \"Not stated here: the symmetric-power embedding and the degree of the graph of the product map\". So `main` is an elementary count: a, c, d run over k-th roots of unity, and c ≠ 0 determines b. It is lifted from a comment. Neither the degree of V nor its true order (the question) is formalised, and the accepted proof does not address them.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225207
+  },
+  "mo-401175": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/401175,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225219"
+   ],
+   "reason": "Community review (issue 225219): **What the question asks.** https://mathoverflow.net/questions/401175, \"C*-algebras over an extension of ℚ_p?\" (2021-08-06), is an open-ended request for a p-adic analogue of C*-algebras and Hilbert spaces: \"Might there be a reasonable way around these obstacles? … could there be an analogous motivating example in the p-adic case to define 'p-adic Hilbert spaces'? Any advice would be much appreciated.\" **What `main` states.** Only the elementary facts in a side comment: \"The automorphism group Aut(L/ℚ_p) certainly does not contain an involution - by the Artin-Schreier theorem, its fixed field would have to be a real-closed field. But such a field cannot contain ℚ_p, since the latter contains negative integers which are squares (1−p for p2, −7 for p=2)\". Formally, `main` says: - 1 − p is a square in ℚ_p for odd p (Hensel, since 1 − p ≡ 1 mod p); - −7 is a square in ℚ₂ (−7 ≡ 1 mod 8); - ℚ_p admits no ring homomorphism into an ordered field. These are textbook Hensel-lemma exercises quoted from a comment. Neither the comment's actual claim (no involution in Aut(L/ℚ_p), via Artin–Schreier) nor the question is formalised, and the accepted proof does not address the question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225219
+  },
+  "mo-370917": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/370917,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225220"
+   ],
+   "reason": "Community review (issue 225220): **What the question asks.** https://mathoverflow.net/questions/370917, \"In char zero Cox(Bl_{[1:1:1]}(ℙ(a:b:c))) is finitely generated, but not in char p. How?\" (2020-09-05). The asker gives a flatness argument that seems to contradict Cutkosky's result and asks: \"What is wrong with this argument, or is there something I missed regarding Cutkosky's argument?\". **What `main` states.** The standard description of the divided power algebra over ℤ: the subring R of ℚ[x] generated by xⁿ/n! is ⊕ₙ ℤ·xⁿ/n!, that is, a polynomial lies in R iff n!·(coefficient of xⁿ) ∈ ℤ for all n. This is the background fact in a comment offering an analogy: \"consider the divided power algebra over ℤ … Then R ⊗ ℚ = ℚ[x] is finitely generated, but the R ⊗ 𝔽_p are not. However, R is a free ℤ-module…\". The header says: \"Not stated: the comment's other claims (R ⊗ ℚ = ℚ[x] is finitely generated while the R ⊗ F_p are not), and the question about Cox rings of blow-ups of weighted projective planes.\" So `main` is a textbook fact, closure of ⊕ ℤ xⁿ/n! under multiplication via binomial coefficients, from a side comment. The question (the error in the flatness argument about Cox rings) is not formalised, and the acce…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225220
+  },
+  "mo-363909": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/363909,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225221"
+   ],
+   "reason": "Community review (issue 225221): **What the question asks.** https://mathoverflow.net/questions/363909, \"On a possible attempt to prove the invariant subspace problem\" (2020-06-23). The asker sketches an approach and asks: \"has been done some work on the direction that I have shown above? And if the answer is yes, could you please give me some references?\". **What `main` states.** Exactly the observation Nik Weaver calls trivial in a comment: \"The existence of a compact operator with rank(TK − KT) ≤ 2 is trivial, so it's unlikely to be of much help. For instance, fix a unit vector and let K be the orthogonal projection onto its span. Now you give me an arbitrary bounded operator T and I notice that the commutator with my K has rank at most 2.\" Formally, `main` says the rank-one projection K onto ℂv is nonzero and compact, and TK − KT has range of dimension ≤ 2. That is immediate, since TK and KT each have rank ≤ 1. The statement's header says: \"Not stated here: the question's main ask\". So the formal problem is a remark the commenter labelled trivial, made to dismiss the approach. The reference request is not formalised, and the accepted proof does not address it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225221
+  },
+  "mo-434874": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/434874,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225231"
+   ],
+   "reason": "Community review (issue 225231): **What the question asks.** https://mathoverflow.net/questions/434874, \"Colimits of symmetric groups\" (2022-11-18), asks what the colimit of the block maps S_{n^k} → S_{n^{k+1}} is homotopically: how its group completion relates to Ω^∞S^∞ (Q1), and \"Q2: How is the above colimit from Q1 related to the groupoid of finite sets with cardinality n^k for some k and monoidal structure given by the cartesian product?\". **What `main` states.** Only the \"one tiny observation\" of a comment: \"when n=2 the image of each inclusion map is a group of even permutations, so … the only homomorphism from the colimit to {+1,−1} is the trivial map\". Formally, sign(φ_k σ) = (sign σ)^n, which is 1 for n = 2. That is immediate, since φ_k σ is a disjoint product of n copies of σ. So the formal problem is an elementary remark the commenter calls tiny, and neither Q1 nor Q2 is formalised. The accepted proof does not address the question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225231
+  },
+  "oeis-a102379": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225259"
+   ],
+   "reason": "Community review (issue 225259): The statement models \"Glaisher's function\" on binary partitions as transposing the bit matrix. Cell (i,j) is bit j of the multiplicity of part 2^i: [code] Under this model, a fixed point is a symmetric set of cells. Diagonal cells contribute 4^i, and each off-diagonal pair contributes 2^(i+j+1), which is at least 4. So `fixedCount n = 0` for every n ≡ 2, 3 (mod 4), and the values stay tiny. Here is a computation for n = 1..17, compared with the conjectured values and the number of binary partitions: | n | fixedCount (formal) | conjectured 2·a(⌊n/2⌋) | binary partitions of n | |---|---|---|---| | 4,5 | 2 | 2 | 4 | | 6,7 | **0** | 4 | 6 | | 8,9 | **2** | 8 | 10 | | 10,11 | **0** | 12 | 14 | | 12,13 | **2** | 18 | 20 | | 16,17 | **4** | 34 | 36 | The conjectured values are exactly (number of binary partitions of n) − 2 for every n ≥ 2 in the table. So Beck's conjecture says the Glaisher map moves exactly two binary partitions. The transpose model fixes almost none. The accepted disproof (`fixedCount 6 = 0` while `treeCount 3 = 2`) is a consequence of this mis-model, not a counterexample to Beck's conjecture. The statement should be re-formalized with the actual Glaisher map, and the d…",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225259
+  },
+  "oeis-a067348": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225260"
+   ],
+   "reason": "Community review (issue 225260): Source (Ralf Stephan, 2004): \"Conjecture: sequence contains most of 2*A000384(k). Exceptions are k = 8, 18, 20, 23, 35, ...\" The formal statement requires the exceptions to have **natural density zero**: [code] The docstring calls this \"the standard reading of most\". But \"almost all\" is the density-one notion; \"most\" ordinarily means a majority. The source quantifies nothing. The disproof shows the exception ratio is at least 1/400000 infinitely often. It is a nice result, but it only refutes the strengthened reading. A Kummer-based computation reproduces the listed exceptions exactly (8, 18, 20, 23, 35, 40, …). The exception fraction is: | N | 100 | 1,000 | 10,000 | 100,000 | 200,000 | |---|---|---|---|---|---| | exceptions / N | 0.150 | 0.113 | 0.102 | 0.090 | 0.089 | So about 91% of the 2·A000384(k) are terms. Under the plain \"majority\" reading, the conjecture is consistent with all data and is not disproved. Suggested handling: - Credit the result as \"the exceptions do not have density zero\". - Do not mark Stephan's conjecture as disproved. - Possibly restate it as \"the lower density of exceptions is 1/2\". _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent…",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225260
+  },
+  "mo-62": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/62,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225268"
+   ],
+   "reason": "Community review (issue 225268): **What the question asks.** https://mathoverflow.net/questions/62, \"Points of a weakly locally separated algebraic space\" (2009-10-02), asks whether a point result holds \"for weakly locally separated algebraic spaces\" (asked by Johan in the Stacks Project, Remark 32.4.8 at the time). **What `main` states.** Only the auxiliary topological-group lemma that the page's only answer states and proves in two lines: \"Lemma: A locally closed subgroup H of a topological group G is closed. pf: The closure of H is a subgroup so we can assume that H is open. It is then easily seen that the complement of H is open.\" The answer then applies it to a Galois group (\"Thus, R(K) is a closed subgroup of Gal(K/k₀). In particular, j is a closed immersion.\"). The statement's header says: \"Not stated: the question itself (whether a weakly locally separated algebraic space with an étale presentation by Spec k is Spec k′) and the rest of the answer's argument.\" So the formal problem is a standard lemma of topological group theory, proved on the page. The algebraic-space question is not formalised, and the accepted proof does not address it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225268
+  },
+  "mo-451689": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/451689,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225275"
+   ],
+   "reason": "Community review (issue 225275): **What the question asks.** https://mathoverflow.net/questions/451689, \"Fundamental groups between surjective proper fibrations\" (2023-07-29): for a surjective proper morphism f : X → Y of connected complex quasi-projective varieties with connected fibres, \"Can we conclude that Im(π₁(X) → π₁(Y)) is a finite index subgroup of π₁(Y)?\". **What `main` states.** The two elementary facts that comments use to sketch the answer, as the statement's title says (\"Two elementary facts behind…\"): - (A), from Ben C: \"if f : X → Y is a closed map of topological spaces with Y connected and every fiber connected then X is connected\"; - (B): a homomorphism G → H is surjective iff every transitive H-set stays transitive as a G-set. This is the covering-space / π₁-set dictionary, which a follow-up comment says \"will be spelled out in any algebra[ic topology textbook]\". Both are standard point-set topology and group-action facts. The comments' reduction (via covering spaces and CW structures), and the question about π₁ of varieties, are not formalised. So the accepted proof does not address the question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225275
   }
  },
  "known": {
@@ -77685,6 +77879,160 @@
     "mradon1337"
    ],
    "issue": 225118
+  },
+  "mo-256257": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/256257",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225152"
+   ],
+   "reason": "Community review (issue 225152): **What `main` states.** The lattice fact behind a known example. The intersection forms H = (0 1; 1 0) of ℙ¹×ℙ¹ and I = (1 0; 0 −1) of ℙ² blown up at a point are not isomorphic over ℤ, since H is even and I is odd, but they are isomorphic over ℂ. That is the answer to https://mathoverflow.net/questions/256257 (2016-12-02): \"Is there an example of two non-homeomorphic projective smooth complex varieties X and Y such that there exists an isomorphism H*(X,ℂ) → H*(Y,ℂ) of commutative-graded algebras compatible with Hodge filtration\". **Settled in the comments within a day.** - Will Sawin: \"In dimension 2, one can take ℙ¹ × ℙ¹ and ℙ² blown up at a point. They are not homeomorphic because the cup product pairing on H² is even on the first but not even on the second, but they have the same cohomology algebras because those pairings become isomorphic after tensoring with ℂ\". - Jason Starr gave the earlier example ℙ³ versus a smooth quadric in ℙ⁴. The statement's header says it formalises \"the lattice fact behind the comment\". The accepted proof re-derives an example already given on the page. Even/odd parity of unimodular forms is textbook (Serre, *A Course in Arithmetic*, Ch. V).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225152
+  },
+  "mo-254676": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/254676",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225153"
+   ],
+   "reason": "Community review (issue 225153): **What the question asks.** https://mathoverflow.net/questions/254676 (2016-11-14): given local (quadratic) characters χ_v of F_v^× for all v outside a finite set S, unramified for almost all v, \"Is it possible to find a global Hecke character χ … such that for all v ∉ S, the local component of χ is exactly χ_v?\". **Settled negatively in the comments the same day.** znt: \"This clearly can't be done, because there are uncountably many choices for the local places, but only countably many for the global ones. A special case of your question would be something like 'Let me choose a finite set S, and then for every prime not in S let me tell you whether it will split or be inert. Now find a quadratic extension that does the job'\". znt also explains why the asker's construction fails (discontinuity). The asker accepted this and moved on to asking for sufficient conditions. **What `main` states.** Exactly znt's special case over ℚ, as the header says. There is a split/inert prescription s on the primes that no ℚ(√d) realises outside any finite set. That is the countability argument: there are countably many d, but uncountably many prescriptions, and each d determines its pattern mod fini…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225153
+  },
+  "mo-333132": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/333132.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225191"
+   ],
+   "reason": "Community review (issue 225191): **What `main` states.** There is a flat proper morphism of schemes that is not of finite presentation and whose fibres are geometrically connected, reduced and of Krull dimension one. That is the affirmative answer to the first question of https://mathoverflow.net/questions/333132. **Already settled on the page, by a Stacks Project example.** Answer 333162 says: \"It is claimed that there exists 'a proper flat morphism of schemes X → S each of whose fibres is isomorphic to either ℙ¹_s or to the vanishing locus of X₁X₂ in ℙ²_s which is not of finite presentation.'\" That is the example in the Stacks Project, Tag 05LC, which the statement's own header cites: \"The MathOverflow answer cites the example in Stacks Project, Tag 05LC\". Both fibre types (ℙ¹, and two lines meeting in a point) are geometrically connected, reduced and one-dimensional, so the example answers the question as `main` states it. The header also says the formalisation used that example's fibre models. The accepted proof therefore formalises a published counterexample rather than resolving an open question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225191
+  },
+  "mo-263922": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/263922",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225198"
+   ],
+   "reason": "Community review (issue 225198): **What the question asks.** https://mathoverflow.net/questions/263922 (2017-03-07): \"Is uniform distribution on unit sphere subgaussian? … What is the Orlicz-ψ₂ norm of X?\". **Settled in a comment the same day.** Nate Eldredge: \"X is bounded, so of course it is sub-Gaussian. Indeed, |X|=1 surely so the Orlicz ψ₂ norm … appears to be (ln 2)^{−1/2}\". The asker replied: \"Thanks. i think it is just direct computation\". The statement's header also says: \"A comment answers yes: X is bounded, since ‖X‖ = 1 surely.\" **What `main` states.** For each unit vector u, the centred marginal ⟨X, u⟩ − E⟨X, u⟩ satisfies E[exp(tY)] ≤ exp(t²/2). Since ⟨X, u⟩ ∈ [−1, 1], this is exactly Hoeffding's lemma, E[e^{t(Y−EY)}] ≤ exp(t²(b−a)²/8) with b − a = 2. That is a textbook bound for any random variable taking values in [−1, 1], with nothing specific to the sphere. The accepted proof re-derives the comment's observation through a standard lemma. The part the comment adds (the ψ₂ norm) is not formalised.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225198
+  },
+  "mo-393650": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/393650",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225222"
+   ],
+   "reason": "Community review (issue 225222): **What the question asks.** https://mathoverflow.net/questions/393650 (2021-05-25) asks for a proof or references that a finitely connected complete orientable Riemannian surface \"is conformal to a compact orientable Riemann surface with k ≥ 1 disks deleted\". **What `main` states.** Two facts from a comment: every holomorphic map ℂ → D (the unit disk) is constant, and ℂ is not conformally equivalent to D. The comment raises them as a caveat for genus 0: \"A sphere with a point removed is conformal to ℂ, whereas a sphere with a disk removed is conformal to the open unit disk D. … every holomorphic map f: ℂ → D i[s bounded]…\". **Already settled on the page and classical.** Both facts are Liouville's theorem: a bounded entire function is constant. The page's only answer accepts the point and resolves the confusion: \"As pointed out by Francesco removing a closed disc with r 0 gives a different (not biholomorphic) Riemann surface than removing a point. The later case is called removing a (closed) disc of radius 0 by Fischer-Colbrie.\" So the accepted proof formalises a textbook theorem that the comment and answer already apply. The question (finite connectivity implies conformal to a comp…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225222
+  },
+  "mo-42775": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/42775",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225229"
+   ],
+   "reason": "Community review (issue 225229): **What `main` states.** The note's claim quoted in https://mathoverflow.net/questions/42775 (2010-10-19): for A = k[T]_(T) and Â = k[[T]], the base change i′ : Spec(Â ⊗_A Â) → Spec(Â) of i : Spec Â → Spec A is not open. The accepted result disproves it, showing i′ is open. **Settled in a comment on the page the same day.** BCnrd (Brian Conrad): \"The map i′ is open. Indeed, as you note, the only way it can fail to be open is if the diagonal closed point in the source is also open. But if such openness holds, this point would split off as a clopen subscheme … which is then necessarily flat over the base since i′ is flat. But that's absurd…\". The asker accepted this (\"Thank you, BCnrd\"). Laurent Moret-Bailly added the standard references (EGA IV.3, 14.3.9(i) and 14.4.9). The statement's own header records: \"In a comment, the user BCnrd states that i′ is in fact open, by a flatness argument.\" So the disproof formalises a negative answer already given, with proof, on the page in 2010.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225229
+  },
+  "mo-416995": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/416995",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225232"
+   ],
+   "reason": "Community review (issue 225232): **What `main` states.** Frobenius' normal p-complement theorem: for every finite group G and prime p, G is p-nilpotent iff N_G(H)/C_G(H) is a p-group for every non-trivial p-subgroup H. **This is a classical textbook theorem, and the page settled the question with textbook references.** https://mathoverflow.net/questions/416995 (2022-02-26) asks for a proof of this named theorem avoiding Alperin's fusion results. The comments answer it: - Richard Lyons: \"Check out Theorems 4.2.5 and 14.4.7 in 'The Theory of Groups' by Marshall Hall, Jr., Macmillan Co., 1959\". The asker replied: \"That works for me. Thanks @RichardLyons!\". - Derek Holt: \"You can also find this in Isaacs' book on Finite Group Theory - it's Theorem 5.26\". - Sean Eberhard: \"See also Robinson's 'A course in the theory of groups'\". The statement's own header says: \"The theorem is therefore not new; what is supplied here is a formal statement and … a machine-checked proof\". A formalisation of a known theorem is valuable, but it is not the resolution of an open problem. The result should be classed as known (settled in the literature and on the page).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225232
+  },
+  "mo-513392": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/513392",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225265"
+   ],
+   "reason": "Community review (issue 225265): **What `main` states.** The Jacobian conjecture for n = 3 in injectivity form: every polynomial map ℂ³ → ℂ³ with nonzero constant Jacobian determinant is injective. The accepted disproof exhibits G = ((1+xy)³z + y²(1+xy)(4+3xy), y + 3x(1+xy)²z + 3xy²(4+3xy), 2x − 3x²y − x³z) and two points with the same image. **This counterexample was public before the question was asked, and the question takes it as known.** https://mathoverflow.net/questions/513392 (2026-07-20) begins: \"it should be well-known by now that the Jacobian Conjecture has been disproven with a surprisingly simple counter-example found with AI assistance (Wikipedia link)\". It asks only about consequences in mathematical physics. The comments on the page: - Alexandre Eremenko: \"I verified it\"; - Daniel Asimov: the counterexample was announced July 19, 2026, credited to Levent Alpöge with AI assistants, and \"there is an unsigned 7-page paper containing this counterexample, posted at ulam.ai/research/jacobian.pdf\". The statement's header itself says it states \"the claim the thread says is refuted\". I re-checked the map with sympy (my own script): det J = −2. The two points used in the proof, (0, 0, −1/4) and (1, −3/2, 13/…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225265
+  },
+  "mo-510495": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/510495,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225269"
+   ],
+   "reason": "Community review (issue 225269): **What the question asks.** https://mathoverflow.net/questions/510495, \"Is Diffie-Hellman in NP ∩ coNP without discrete log witness?\" (2026-04-20). The body ends: \"So maybe the mathematical question is which cyclic groups have pairing?\". **What `main` states.** For a group G of prime order q there is a map e : G → G → G with e(u^a, v^b) = e(u, v)^{ab} for all integers a, b, and e(g, h) = 1 only if g = 1 or h = 1. **Answered in a comment on the page.** Wojowu: \"what you need is for it to be nontrivial, that is e(g,h)=1 implies g=1 or h=1. … To answer your last question, any cyclic group has a pairing - fixing a generator c, it is given by e(g,h) = c^{ab} where g = c^a, h = c^b\". For prime order, this pairing is nondegenerate because ab ≡ 0 mod q forces a ≡ 0 or b ≡ 0. That is exactly `main`, and the statement's header cites this comment as its source. So the accepted proof formalises the explicit construction already given on the page. The complexity question (verifying the Diffie-Hellman relation in NP ∩ coNP, which needs an *efficiently computable* pairing) is not formalised, as the header also notes.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225269
+  },
+  "mo-510782": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/510782,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225273"
+   ],
+   "reason": "Community review (issue 225273): **What the question asks.** https://mathoverflow.net/questions/510782, \"High school identities\" (2026-04-29), recalls that \"Wilkie, Gurevich, Burris and others give identities that can't be derived from the standard eleven\". It says \"There's quite a literature about the models where Wilkie's identity fails\", and asks about \"the landscape of true identities (like Wilkie's)\" beyond the known infinite families. **What `main` states.** Only that Wilkie's identity holds in ℕ: (A^y + B^y)^z (C^z + D^z)^y = (A^z + B^z)^y (C^y + D^y)^z, with A = 1+x, B = 1+x+x², C = 1+x³, D = 1+x²+x⁴. This is the well-known starting point of the subject (A. J. Wilkie, 1981). It is true because C = A(1−x+x²) and D = B(1−x+x²), so both sides equal (A^y+B^y)^z (A^z+B^z)^y (1−x+x²)^{yz}. The question itself calls it a \"true identit[y]\". So the formal problem is the classical example quoted in the question body as known. The question about the landscape of true identities is not formalised, and the accepted proof only re-verifies a 1981 result.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225273
+  },
+  "mo-58190": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/58190,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225274"
+   ],
+   "reason": "Community review (issue 225274): **What the question asks.** https://mathoverflow.net/questions/58190, \"Ring of invariants of a finite subgroup of GL₂(ℂ)\" (2011-03-11), questions Remark 2 of Kac–Watanabe (Bull. AMS 6, 1982), which seems to say that every invariant ring of a finite G ⊂ GL₂(ℂ) is a complete intersection. **What `main` states.** The description of the invariant ring of ⟨diag(ω, ω)⟩, ω a primitive cube root of unity, as ℂ[x³, x²y, xy², y³]. This is exactly the explicit example in Graham Leuschke's comment, posted the same day: \"For an explicit example, take G to be the three-element group generated by diag(e^{2πi/3}, e^{2πi/3}). The invariant ring is ℂ[x³, x²y, xy², y³], which is not even Gorenstein.\" The invariants of the scalar action are by definition the polynomials whose monomials have total degree ≡ 0 mod 3, which gives the standard Veronese-type description. So `main` formalises the example already on the page, and does not even state the non-Gorenstein / non-complete-intersection conclusion that settles the question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225274
   }
  },
  "checked": {
