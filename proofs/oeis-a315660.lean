@@ -1549,139 +1549,67 @@ theorem hh : cfg.head = true := by decide +kernel
 /- Each region satisfies the local conditions and is separated from every other region. -/
 noncomputable def rowOK (r : ℕ) : Bool := cfg.regOk r && cfg.certRow r
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
+/- Split the large regions into two checks of 39 bases apiece. -/
+open GalCert.Cfg in
+theorem block (r : ℕ)
+    (a : (List.range' 0 39).all (cfg.okBase r) = true)
+    (b : (List.range' 39 39).all (cfg.okBase r) = true)
+    (hc : cfg.certRow r = true := by decide +kernel)
+    (hv : (okRegCoord (cfg.reg r) && okCost cfg.L (cfg.reg r) && sortedB (cfg.reg r).bases) = true := by decide +kernel)
+    (h : List.range (cfg.reg r).bases.length =
+      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel) :
+    (List.range' r 1).all rowOK = true := by
+  change (rowOK r && true) = true
+  rw [Bool.and_true, rowOK, Bool.and_eq_true, regOk, Bool.and_eq_true]
+  refine ⟨⟨hv, ?_⟩, hc⟩
+  rw [h]
+  simp only [List.all_append, a, b, Bool.and_true]
+
 theorem part0 : (List.range' 0 6).all rowOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem part6 : (List.range' 6 4).all rowOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone10at0 : (List.range' 0 39).all (cfg.okBase 10) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone10at39 : (List.range' 39 39).all (cfg.okBase 10) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part10 : (List.range' 10 1).all rowOK = true := by
-  change (rowOK 10 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 10).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone10at0, zone10at39, Bool.and_true]
+theorem part10 : (List.range' 10 1).all rowOK = true := block 10 zone10at0 zone10at39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone11at0 : (List.range' 0 39).all (cfg.okBase 11) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone11at39 : (List.range' 39 39).all (cfg.okBase 11) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part11 : (List.range' 11 1).all rowOK = true := by
-  change (rowOK 11 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 11).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone11at0, zone11at39, Bool.and_true]
+theorem part11 : (List.range' 11 1).all rowOK = true := block 11 zone11at0 zone11at39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone12at0 : (List.range' 0 39).all (cfg.okBase 12) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone12at39 : (List.range' 39 39).all (cfg.okBase 12) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part12 : (List.range' 12 1).all rowOK = true := by
-  change (rowOK 12 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 12).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone12at0, zone12at39, Bool.and_true]
+theorem part12 : (List.range' 12 1).all rowOK = true := block 12 zone12at0 zone12at39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem part13 : (List.range' 13 3).all rowOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone16at0 : (List.range' 0 39).all (cfg.okBase 16) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone16at39 : (List.range' 39 39).all (cfg.okBase 16) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part16 : (List.range' 16 1).all rowOK = true := by
-  change (rowOK 16 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 16).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone16at0, zone16at39, Bool.and_true]
+theorem part16 : (List.range' 16 1).all rowOK = true := block 16 zone16at0 zone16at39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem part17 : (List.range' 17 3).all rowOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone20at0 : (List.range' 0 39).all (cfg.okBase 20) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone20at39 : (List.range' 39 39).all (cfg.okBase 20) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part20 : (List.range' 20 1).all rowOK = true := by
-  change (rowOK 20 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 20).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone20at0, zone20at39, Bool.and_true]
+theorem part20 : (List.range' 20 1).all rowOK = true := block 20 zone20at0 zone20at39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem part21 : (List.range' 21 3).all rowOK = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone24at0 : (List.range' 0 39).all (cfg.okBase 24) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem zone24at39 : (List.range' 39 39).all (cfg.okBase 24) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part24 : (List.range' 24 1).all rowOK = true := by
-  change (rowOK 24 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 24).bases.length =
-      (List.range' 0 39) ++ (List.range' 39 39) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, zone24at0, zone24at39, Bool.and_true]
+theorem part24 : (List.range' 24 1).all rowOK = true := block 24 zone24at0 zone24at39
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
@@ -1710,28 +1638,16 @@ theorem ha (n : ℕ) (hn : 1 ≤ n) : a n = (cfg.A n : ℤ) := by
 set_option maxRecDepth 100000 in
 def Avals : List ℕ := [1,6,12,16,23,28,35,40,46,52,58,64,68,76,81,87,92,98,104,110,116,120,128,133,139,144,150,156,162,168,172,180,185,191,196,202,208,214,220,224,232,237,243,248,254,260,266,272,276,284,289,295,300,306,312,318,324,328,336,341,347,352]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA0 : (List.range' 0 12).map cfg.Af = [1, 6, 12, 16, 23, 28, 35, 40, 46, 52, 58, 64] := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA12 : (List.range' 12 12).map cfg.Af = [68, 76, 81, 87, 92, 98, 104, 110, 116, 120, 128, 133] := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA24 : (List.range' 24 12).map cfg.Af = [139, 144, 150, 156, 162, 168, 172, 180, 185, 191, 196, 202] := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA36 : (List.range' 36 12).map cfg.Af = [208, 214, 220, 224, 232, 237, 243, 248, 254, 260, 266, 272] := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA48 : (List.range' 48 12).map cfg.Af = [276, 284, 289, 295, 300, 306, 312, 318, 324, 328, 336, 341] := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem hA60 : (List.range' 60 2).map cfg.Af = [347, 352] := by decide +kernel
 
 set_option maxRecDepth 100000 in
