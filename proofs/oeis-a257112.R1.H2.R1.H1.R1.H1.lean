@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a257112_R1_H2_R1_H1_R1
 
+-- Credit: @longvvy
 -- Credit: @GTXFerrari
 
 open OMA.S_oeis_a257112 OMA.R_oeis_a257112_R1
