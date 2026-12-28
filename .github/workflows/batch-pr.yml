@@ -1263,6 +1263,8 @@ jobs:
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          # 1 (off by default): in land mode, the checking server's accepts land before the files checked on the runner (tools/site_batch.sh land_first)
+          SITE_LAND_FIRST: ${{ vars.SITE_LAND_FIRST || '0' }}
           SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
           # a site lane on a new checking server, every verdict of it checked on this runner too (tools/site_lane.sh
@@ -2134,6 +2136,7 @@ jobs:
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}   # (as the batch job's)
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SITE_LAND_FIRST: ${{ vars.SITE_LAND_FIRST || '0' }}   # (as the batch job's)
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY_READ_SECONDS: ${{ vars.SITE_RACE_RETRY_READ_SECONDS || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}   # (as the batch job's)
