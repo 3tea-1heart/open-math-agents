@@ -33,7 +33,7 @@ batch = (root / 'tools/site_batch.sh').read_text()
 start = batch.index('    # (.github/publisher-lanes on main, read again before every push')
 end = batch.index('    # only what this claim still holds may land', start)
 (out / 'route.sh').write_text('for turn in 1; do\n' + batch[start:end] + '\ndone\n')
-for name in ['lane_stopped', 'land_finish', 'keep_place', 'reserve_landed', 'land_recheck_on', 'land_recheck', 'lr_failed']:
+for name in ['lane_stopped', 'land_finish', 'keep_place', 'reserve_landed', 'land_recheck_on', 'land_recheck', 'lr_failed', 'ax_tag_ok']:
     (out / (name + '.sh')).write_text(re.search(r'^' + name + r'\(\) \{.*?^}', batch, re.M | re.S)[0] + '\n')
 # (the already-proved recheck's switch blob and counters, as the script sets them before its functions: off here, no
 # .github/site-land-recheck on this main)
@@ -212,7 +212,7 @@ landing() (
   worker_control "$ON" "$ON"; SITE_GATE_DIRECT=1 worker
   [[ $(cat "$fx/pre.result") == '0 time' ]] || return 1
   source "$here/tools/batch_lib.sh"
-  for fn in lane_stopped land_finish keep_place reserve_landed land_recheck_on land_recheck lr_failed recheck; do source "$fx/$fn.sh"; done
+  for fn in lane_stopped land_finish keep_place reserve_landed land_recheck_on land_recheck lr_failed recheck ax_tag_ok; do source "$fx/$fn.sh"; done
   WS=$fx/origin; ROOT=$WS; BC=$fx/landing; G=(git -C "$WS"); auth=()
   mkdir -p "$BC"; : > "$fx/push.calls"
   LIVE=$(git -C "$WS" rev-parse HEAD)
