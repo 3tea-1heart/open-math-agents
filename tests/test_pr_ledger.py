@@ -790,6 +790,17 @@ class ListingModeTest(unittest.TestCase):
             with self.assertRaises(type(stop)):   # the run stops: nothing is recorded
                 read([stop])
 
+    def test_ancestry_is_read_without_the_diff(self):
+        """GitHub sends a comparison's diff on page 1 only: ancestry reads page 2, which needs none."""
+        paths = []
+
+        def rest(root, budget, path, jq=None):
+            paths.append(path)
+            return {'status': 'ahead'}
+        with patch.object(ledger, 'rest', rest):
+            self.assertTrue(ledger.contains(ledger.github, 'o/r', None, None, 'a' * 40, 'b' * 40))
+        self.assertEqual(paths, [f"repos/o/r/compare/{'a' * 40}...{'b' * 40}?per_page=1&page=2"])
+
     def test_only_githubs_own_diff_error_counts_as_no_diff(self):
         real = ('{"message":"Server Error: Sorry, this diff is taking too long to generate.","errors":[{"resource":'
                 '"PullRequest","field":"diff","code":"not_available"}],"status":"422"}')
