@@ -3,7 +3,7 @@ import Mathlib
 -- Reduction Erdos23.erdos_23.variants.n5.R2.H2.R1.H1.R2.H2.R1.H1.R1.H1.R1.H3.R1.H1.R1
 -- Credit: @Digital-ZEL
 /-
-# Three independent vertices of degree seven on a triangle-free 22-set
+# Two or three independent degree-seven vertices on a triangle-free 22-set
 
 Write q for the degree in W and k for the number of high neighbors.
 On the nineteen low vertices let E be the sum of 6-q. Each high column
@@ -28,9 +28,8 @@ gain bounds and a cut using Z force a contradiction. At 65 edges
 Z partitions into two independent sets. Adding the single-incidence
 vertices from one high column at a time yields too many edges into Z.
 
-This proves the full three-high case. The two obligations left by
-this reduction concern exactly one and exactly two high vertices.
-In the second case let T be their common neighbors. The pivot bounds
+This proves the full three-high case. For exactly two high vertices,
+let T be their common neighbors and S the single-incidence vertices. The pivot bounds
 force q(Z) ≥ 42+q(T). A degree-four common neighbor gives a
 nonadjacent pair x,y dominating Z. Add one high column of
 single-incidence vertices to each of the two neighborhood cuts.
@@ -50,6 +49,25 @@ in T. Its neighborhood cut, extended by one vertex, forces a second
 vertex of internal degree five next to it. The two disjoint open
 neighborhoods and the remaining vertices require too much volume.
 Thus internal degrees in Z are at most four, excluding |T|=7.
+
+When |T|=6 the twelve vertices of Z span 23 or 24 edges. If five
+were independent the others would each need at least two neighbors
+among them. Those with exactly two form a clique, the rest are
+independent by triangle-freeness, and the cut and degree bounds
+are incompatible. Each common neighbor has three neighbors in Z.
+These independent dominating triples cover Z. Removing a vertex
+and its Z-neighbors leaves at least seven vertices of independence
+number at most three. The rest of a triple containing that vertex
+is a dominating nonadjacent pair. Its structure forces exactly seven
+remaining vertices and makes the pair unique. Thus Z is four-regular
+and the distinct triples partition it. Two triples span at most four
+edges. Use these two triples, the common neighbors missing them,
+one of the two single-incidence vertices, and the high vertex it
+misses. The two choices average at least 46 of 63 edges crossing.
+
+Only a single high vertex remains. Either it has a degree-four
+neighbor or its neighbors all have degree five and the other
+fourteen vertices have degree six by equality in the pivot bound.
 -/
 namespace OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1
 open Finset SimpleGraph OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1
@@ -2854,33 +2872,709 @@ lemma twoSix (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card = 2
   exact ⟨six,by omega,by omega,(atSix six).1,(atSix six).2,four,fun i hi => (fromS i hi).1,
     by omega,by omega⟩
 
+/- Five independent vertices would leave too few edges among the other seven. -/
+set_option maxHeartbeats 24000000 in
+lemma noFiveInTwelve (G : SimpleGraph (Fin 25)) (Z : Finset (Fin 25)) (nz : Z.card=12) (tri : G.CliqueFree 3)
+    (volume : 46 ≤ ∑ i ∈ Z, (Z.filter (G.Adj i)).card)
+    (ub : ∀ i ∈ Z, (Z.filter (G.Adj i)).card ≤ 4)
+    (test : ∀ X ⊆ Z, 6*X.card ≤ 32+∑ i ∈ X, (X.filter (G.Adj i)).card)
+    (A : Finset (Fin 25)) (az : A ⊆ Z) (ind : ∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) : A.card ≤ 4 := by
+  have zero : (∑ i ∈ A, (A.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr (ind i hi))
+  have t := test A az
+  by_contra! bad
+  have five : A.card=5 := by omega
+  let R := Z \ A
+  have rz : R ⊆ Z := sdiff_subset
+  have n : R.card=7 := by have h : R.card+A.card=Z.card := card_sdiff_add_card_eq_card az; omega
+  have gain (Y : Finset (Fin 25)) (ys : Y ⊆ R) (iy : ∀ i ∈ Y, ∀ j ∈ Y, ¬ G.Adj i j) :
+      6*Y.card ≤ 2+2*∑ i ∈ Y, (A.filter (G.Adj i)).card := by
+    have dis : Disjoint A Y := disjoint_left.mpr fun i ia iy => (mem_sdiff.mp (ys iy)).2 ia
+    have v := volUnion G A Y dis
+    have e : (∑ i ∈ Y, (Y.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+      card_eq_zero.mpr (filter_eq_empty_iff.mpr (iy i hi))
+    have h := test (A ∪ Y) (union_subset az (ys.trans rz))
+    rw [card_union_of_disjoint dis] at h
+    omega
+  have lb (i : (Fin 25)) (hi : i ∈ R) : 2 ≤ (A.filter (G.Adj i)).card := by
+    have := gain {i} (singleton_subset_iff.mpr hi) (by simp)
+    rw [card_singleton,sum_singleton] at this
+    omega
+  let U := R.filter (fun i => (A.filter (G.Adj i)).card=2)
+  let D := R \ U
+  have ur : U ⊆ R := filter_subset _ _
+  have du : Disjoint D U := sdiff_disjoint
+  have eq : D ∪ U=R := sdiff_union_of_subset ur
+  have deg (i : (Fin 25)) (hi : i ∈ U) : (A.filter (G.Adj i)).card=2 := (mem_filter.mp hi).2
+  have high (i : (Fin 25)) (hi : i ∈ D) : 3 ≤ (A.filter (G.Adj i)).card := by
+    obtain ⟨ir,iu⟩ := mem_sdiff.mp hi
+    have a : (A.filter (G.Adj i)).card ≠ 2 := fun e => iu (mem_filter.mpr ⟨ir,e⟩)
+    have := lb i ir
+    omega
+  have highind (i : (Fin 25)) (hi : i ∈ D) (j : (Fin 25)) (hj : j ∈ D) (ij : G.Adj i j) : False := by
+    have dis : Disjoint (A.filter (G.Adj i)) (A.filter (G.Adj j)) :=
+      disjoint_left.mpr fun k ki kj => tri _ (is3Clique_triple_iff.mpr
+        ⟨ij,(mem_filter.mp ki).2,(mem_filter.mp kj).2⟩)
+    have a : (A.filter (G.Adj i)).card+(A.filter (G.Adj j)).card ≤ A.card := by
+      rw [← card_union_of_disjoint dis]
+      exact card_le_card (union_subset (filter_subset _ _) (filter_subset _ _))
+    have := high i hi
+    have := high j hj
+    omega
+  have clique (i : (Fin 25)) (hi : i ∈ U) (j : (Fin 25)) (hj : j ∈ U) (ne : i ≠ j) : G.Adj i j := by
+    by_contra no
+    have rev : ¬ G.Adj j i := fun h => no h.symm
+    have a := gain {i,j} (insert_subset (ur hi) (singleton_subset_iff.mpr (ur hj)))
+      (by simp [no,rev])
+    rw [card_pair ne,sum_pair ne,deg i hi,deg j hj] at a
+    omega
+  have c : U.card ≤ 2 := by
+    by_contra! h
+    obtain ⟨i,hi⟩ := card_pos.mp (show 0 < U.card by omega)
+    have u := card_erase_of_mem hi
+    obtain ⟨j,hj⟩ := card_pos.mp (show 0 < (U.erase i).card by omega)
+    have v := card_erase_of_mem hj
+    obtain ⟨k,hk⟩ := card_pos.mp (show 0 < ((U.erase i).erase j).card by omega)
+    obtain ⟨ji,ju⟩ := mem_erase.mp hj
+    obtain ⟨kj,h⟩ := mem_erase.mp hk
+    obtain ⟨ki,ku⟩ := mem_erase.mp h
+    exact tri _ (is3Clique_triple_iff.mpr
+      ⟨clique k ku j ju kj,clique k ku i hi ki,clique j ju i hi ji⟩)
+  have intD : (∑ i ∈ D, (D.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr (highind i hi))
+  have intU (i : (Fin 25)) (hi : i ∈ U) : (U.filter (G.Adj i)).card+1=U.card := by
+    have e : U.filter (G.Adj i)=U.erase i := by
+      ext j
+      simp only [mem_filter,mem_erase]
+      exact ⟨fun h => ⟨h.2.ne',h.1⟩,fun h => ⟨h.2,clique i hi j h.2 h.1.symm⟩⟩
+    have le := card_pos.mpr (show U.Nonempty from ⟨i,hi⟩)
+    rw [e,card_erase_of_mem hi]
+    omega
+  have small (i : (Fin 25)) (hi : i ∈ U) : (D.filter (G.Adj i)).card+(U.filter (G.Adj i)).card ≤ 2 := by
+    have a : (R.filter (G.Adj i)).card+(A.filter (G.Adj i)).card=(Z.filter (G.Adj i)).card := by simp only [R,card_filter]; exact sum_sdiff az
+    rw [← eq,addDN G D U du,deg i hi] at a
+    have := ub i (rz (ur hi))
+    omega
+  have u := sum_le_sum small
+  rw [sum_add_distrib,sum_const,smul_eq_mul] at u
+  have v := volUnion G D U du
+  rw [eq] at v
+  have d := volUnion G R A sdiff_disjoint
+  rw [sdiff_union_of_subset az] at d
+  have limit := sum_le_sum (s := A) fun i hi => ub i (az hi)
+  rw [sum_const,smul_eq_mul] at limit
+  have count : (∑ i ∈ A, (R.filter (G.Adj i)).card)+(∑ i ∈ A, (A.filter (G.Adj i)).card)=∑ i ∈ A, (Z.filter (G.Adj i)).card := by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun i _ => by simp only [R,card_filter]; exact sum_sdiff az
+  have cnt : D.card+U.card=R.card := card_sdiff_add_card_eq_card ur
+  have two : U.card=2 := by omega
+  obtain ⟨i,hi⟩ := card_pos.mp (show 0 < U.card by omega)
+  have b := intU i hi
+  have f := small i hi
+  have h := test (D ∪ {i}) (union_subset (sdiff_subset.trans rz) (singleton_subset_iff.mpr (rz (ur hi))))
+  have g := disjoint_singleton_right.mpr (show i ∉ D from fun m => (mem_sdiff.mp m).2 hi)
+  rw [card_union_of_disjoint g,card_singleton,volUnion G D {i} g,intD,sum_singleton,
+    sum_singleton,show (({i} : Finset (Fin 25)).filter (G.Adj i)).card=0 by simp] at h
+  omega
+
+/- Dominating nonadjacent pairs on at least seven vertices with independence number at most three. -/
+set_option maxHeartbeats 24000000 in
+lemma rigidPair (G : SimpleGraph (Fin 25)) (B : Finset (Fin 25)) (tri : G.CliqueFree 3) (size : 7 ≤ B.card)
+    (alpha : ∀ A ⊆ B, (∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) → A.card ≤ 3)
+    (P : Finset (Fin 25)) (ps : P ⊆ B) (pc : P.card=2)
+    (pi : ∀ i ∈ P, ∀ j ∈ P, ¬ G.Adj i j)
+    (pd : ∀ i ∈ B, i ∉ P → ∃ j ∈ P, G.Adj j i) :
+    B.card=7 ∧ (∀ i ∈ P, (B.filter (G.Adj i)).card=3) ∧
+    ∃ w ∈ B, w ∉ P ∧ B.filter (G.Adj w)=P := by
+  obtain ⟨x,y,ne,pe⟩ := card_eq_two.mp pc
+  subst P
+  have xm : x ∈ ({x,y} : Finset (Fin 25)) := by simp
+  have ym : y ∈ ({x,y} : Finset (Fin 25)) := by simp
+  have hx := ps xm
+  have hy := ps ym
+  have no := pi x xm y ym
+  have rev := pi y ym x xm
+  let A := B.filter (G.Adj x)
+  let C := B.filter (G.Adj y)
+  have ind (a : (Fin 25)) (i : (Fin 25)) (hi : i ∈ B.filter (G.Adj a)) (j : (Fin 25)) (hj : j ∈ B.filter (G.Adj a))
+      (ij : G.Adj i j) : False := tri _ (is3Clique_triple_iff.mpr
+        ⟨(mem_filter.mp hi).2,(mem_filter.mp hj).2,ij⟩)
+  have ca : A.card ≤ 3 := alpha A (filter_subset _ _) (ind x)
+  have cc : C.card ≤ 3 := alpha C (filter_subset _ _) (ind y)
+  have ac : A ∪ C=B \ {x,y} := by
+    ext i
+    constructor
+    · rintro h
+      rcases mem_union.mp h with h|h
+      · obtain ⟨ib,xi⟩ := mem_filter.mp h
+        exact mem_sdiff.mpr ⟨ib,fun m => pi x xm i m xi⟩
+      · obtain ⟨ib,yi⟩ := mem_filter.mp h
+        exact mem_sdiff.mpr ⟨ib,fun m => pi y ym i m yi⟩
+    · intro h
+      obtain ⟨ib,out⟩ := mem_sdiff.mp h
+      obtain ⟨j,hj,ji⟩ := pd i ib out
+      simp only [mem_insert,mem_singleton] at hj
+      rcases hj with rfl|rfl
+      · exact mem_union.mpr (.inl (mem_filter.mpr ⟨ib,ji⟩))
+      · exact mem_union.mpr (.inr (mem_filter.mpr ⟨ib,ji⟩))
+  have h := card_union_add_card_inter A C
+  rw [ac] at h
+  have c := card_sdiff_add_card_eq_card ps
+  rw [card_pair ne] at c
+  obtain ⟨w,hw⟩ : (A ∩ C).Nonempty := by
+    by_contra bad
+    have empty : ∀ i ∈ A, i ∈ C → False := fun i ia ic => bad ⟨i,mem_inter.mpr ⟨ia,ic⟩⟩
+    have add (a b : (Fin 25)) (hb : b ∈ B) (ab : ¬ G.Adj a b)
+        (dis : ∀ i ∈ B.filter (G.Adj a), i ∈ B.filter (G.Adj b) → False) :
+        (B.filter (G.Adj a)).card+1 ≤ 3 := by
+      have out : b ∉ B.filter (G.Adj a) := fun e => ab (mem_filter.mp e).2
+      rw [← card_insert_of_notMem out]
+      refine alpha _ (insert_subset hb (filter_subset _ _)) ?_
+      intro i hi j hj ij
+      rcases mem_insert.mp hi with rfl|ia <;> rcases mem_insert.mp hj with rfl|ja
+      · exact ij.ne rfl
+      · exact dis j ja (mem_filter.mpr ⟨(mem_filter.mp ja).1,ij⟩)
+      · exact dis i ia (mem_filter.mpr ⟨(mem_filter.mp ia).1,ij.symm⟩)
+      · exact ind a i ia j ja ij
+    have a : A.card+1 ≤ 3 := add x y hy no empty
+    have b : C.card+1 ≤ 3 := add y x hx rev (fun i ic ia => empty i ia ic)
+    omega
+  have pos := card_pos.mpr (show (A ∩ C).Nonempty from ⟨w,hw⟩)
+  obtain ⟨wa,wc⟩ := mem_inter.mp hw
+  obtain ⟨wb,xw⟩ := mem_filter.mp wa
+  have yw := (mem_filter.mp wc).2
+  refine ⟨by omega,?_,w,wb,fun h => pi x xm w h xw,?_⟩
+  · intro i hi
+    simp only [mem_insert,mem_singleton] at hi
+    rcases hi with rfl|rfl
+    · exact show A.card=3 by omega
+    · exact show C.card=3 by omega
+  · refine Subset.antisymm ?_ (insert_subset (mem_filter.mpr ⟨hx,xw.symm⟩)
+      (singleton_subset_iff.mpr (mem_filter.mpr ⟨hy,yw.symm⟩)))
+    intro i hi
+    obtain ⟨ib,wi⟩ := mem_filter.mp hi
+    by_contra out
+    obtain ⟨j,hj,ji⟩ := pd i ib out
+    have jw : G.Adj j w := by
+      simp only [mem_insert,mem_singleton] at hj
+      exact hj.elim (fun e => e.symm ▸ xw) (fun e => e.symm ▸ yw)
+    exact tri _ (is3Clique_triple_iff.mpr ⟨jw,ji,wi⟩)
+
+/- A cover by independent dominating triples must partition the twelve vertices, allowing repeats. -/
+set_option maxHeartbeats 24000000 in
+lemma tripleBlocks (G : SimpleGraph (Fin 25)) (Z : Finset (Fin 25)) (tri : G.CliqueFree 3) (size : Z.card=12)
+    (ub : ∀ i ∈ Z, (Z.filter (G.Adj i)).card ≤ 4)
+    (alpha : ∀ A ⊆ Z, (∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) → A.card ≤ 4)
+    (F : Finset (Finset (Fin 25)))
+    (sets : ∀ A ∈ F, A ⊆ Z ∧ A.card=3 ∧ (∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) ∧
+      (∀ i ∈ Z, i ∉ A → ∃ j ∈ A, G.Adj j i))
+    (cover : ∀ i ∈ Z, ∃ A ∈ F, i ∈ A) :
+    (∀ i ∈ Z, (Z.filter (G.Adj i)).card=4) ∧ (∀ A ∈ F, ∀ C ∈ F, A ≠ C → Disjoint A C) := by
+  have localStep (x : (Fin 25)) (xz : x ∈ Z) :
+      (Z.filter (G.Adj x)).card=4 ∧ (∀ A ∈ F, x ∈ A → ∀ C ∈ F, x ∈ C → A=C) := by
+    let N := Z.filter (G.Adj x)
+    let B := Z \ insert x N
+    have bz : B ⊆ Z := sdiff_subset
+    have nx : x ∉ N := by simp [N]
+    have ct : B.card+(N.card+1)=12 := by
+      rw [← card_insert_of_notMem nx,card_sdiff_add_card_eq_card (insert_subset xz (filter_subset _ _)),size]
+    have top : N.card ≤ 4 := ub x xz
+    have lb : 7 ≤ B.card := by omega
+    have out (i : (Fin 25)) (hi : i ∈ B) : i ≠ x ∧ ¬ G.Adj x i :=
+      ⟨fun e => (mem_sdiff.mp hi).2 (mem_insert.mpr (.inl e)),fun e =>
+        (mem_sdiff.mp hi).2 (mem_insert.mpr (.inr (mem_filter.mpr ⟨bz hi,e⟩)))⟩
+    have low (A : Finset (Fin 25)) (ab : A ⊆ B) (ind : ∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) :
+        A.card ≤ 3 := by
+      have xa : x ∉ A := fun h => (out x (ab h)).1 rfl
+      have h := alpha (insert x A) (insert_subset xz (ab.trans bz)) (by
+        intro i hi j hj ij
+        rcases mem_insert.mp hi with e|ia <;> rcases mem_insert.mp hj with f|ja
+        · exact ij.ne (e.trans f.symm)
+        · exact (out j (ab ja)).2 (e ▸ ij)
+        · exact (out i (ab ia)).2 (f ▸ ij.symm)
+        · exact ind i ia j ja ij)
+      rw [card_insert_of_notMem xa] at h
+      omega
+    have rigid (A : Finset (Fin 25)) (af : A ∈ F) (xa : x ∈ A) :
+        let P := A.erase x
+        P ⊆ B ∧ P.card=2 ∧ (∀ i ∈ B, i ∉ P → ∃ j ∈ P, G.Adj j i) ∧
+        B.card=7 ∧ (∀ i ∈ P, (B.filter (G.Adj i)).card=3) ∧ ∃ w ∈ B, w ∉ P ∧ B.filter (G.Adj w)=P := by
+      intro P
+      obtain ⟨az,ac,ind,dom⟩ := sets A af
+      have sub : P ⊆ B := by
+        intro i hi
+        obtain ⟨ix,ia⟩ := mem_erase.mp hi
+        exact mem_sdiff.mpr ⟨az ia,fun h => (mem_insert.mp h).elim ix
+          (fun e => ind x xa i ia (mem_filter.mp e).2)⟩
+      have pc : P.card=2 := by unfold P; rw [card_erase_of_mem xa,ac]
+      have pd (i : (Fin 25)) (ib : i ∈ B) (ip : i ∉ P) : ∃ j ∈ P, G.Adj j i := by
+        obtain ⟨j,ja,ji⟩ := dom i (bz ib) (fun h => ip (mem_erase.mpr ⟨(out i ib).1,h⟩))
+        exact ⟨j,mem_erase.mpr ⟨fun e => (out i ib).2 (e ▸ ji),ja⟩,ji⟩
+      exact ⟨sub,pc,pd,rigidPair G B tri lb low P sub pc
+        (fun i hi j hj => ind i (mem_erase.mp hi).2 j (mem_erase.mp hj).2) pd⟩
+    obtain ⟨A,af,xa⟩ := cover x xz
+    have eq := (rigid A af xa).2.2.2.1
+    refine ⟨show N.card=4 by omega,?_⟩
+    intro D df xd C cf xc
+    let P := D.erase x
+    let Q := C.erase x
+    obtain ⟨ps,pc,pd,_,deg,w,wb,_,wp⟩ := rigid D df xd
+    obtain ⟨qs,qc,qd,_,degQ,_⟩ := rigid C cf xc
+    have nw : w ∉ Q := by
+      intro h
+      have a : (B.filter (G.Adj w)).card=2 := (congrArg card wp).trans pc
+      have := degQ w h
+      omega
+    obtain ⟨u,uq,uw⟩ := qd w wb nw
+    have up : u ∈ P := by
+      change u ∈ D.erase x
+      rw [← wp]
+      exact mem_filter.mpr ⟨qs uq,uw.symm⟩
+    have get (R : Finset (Fin 25)) (c : R.card=2) (m : u ∈ R) : ∃ y, y ≠ u ∧ R={u,y} := by
+      have z : (R.erase u).card=1 := by rw [card_erase_of_mem m,c]
+      obtain ⟨y,e⟩ := card_eq_one.mp z
+      have hu := mem_erase.mp (show y ∈ R.erase u by rw [e]; simp)
+      exact ⟨y,hu.1,by rw [← e,insert_erase m]⟩
+    obtain ⟨y,yu,yp⟩ := get P pc up
+    obtain ⟨v,vu,vq⟩ := get Q qc uq
+    have near : ¬ G.Adj u y := (sets D df).2.2.1 u (mem_erase.mp up).2 y
+      (mem_erase.mp (show y ∈ P by rw [yp]; simp)).2
+    have qhit (i : (Fin 25)) (ib : i ∈ B) (iu : i ≠ u) (iv : i ≠ v) (no : ¬ G.Adj u i) : G.Adj v i := by
+      obtain ⟨j,jq,ji⟩ := qd i ib (show i ∉ Q by rw [vq]; simp [iu,iv])
+      change j ∈ Q at jq
+      rw [vq,mem_insert,mem_singleton] at jq
+      exact (jq.resolve_left (fun e => no (e ▸ ji))) ▸ ji
+    have yv : y=v := by
+      by_contra bad
+      have vy := qhit y (ps (show y ∈ P by rw [yp]; simp)) yu bad near
+      let K := B.filter (G.Adj u) ∪ insert v P
+      have limit : K.card ≤ 6 := by
+        have a : (B.filter (G.Adj u)).card=3 := deg u up
+        have b : P.card=2 := pc
+        exact (card_union_le _ _).trans (by have := card_insert_le v P; omega)
+      have sub : B ⊆ K := by
+        intro i ib
+        by_contra outK
+        have no : ¬ G.Adj u i := fun h => outK (mem_union.mpr (.inl (mem_filter.mpr ⟨ib,h⟩)))
+        have ip : i ∉ P := fun h => outK (mem_union.mpr (.inr (mem_insert.mpr (.inr h))))
+        have iv : i ≠ v := fun h => outK (mem_union.mpr (.inr (mem_insert.mpr (.inl h))))
+        have vi := qhit i ib (fun e => ip (e.symm ▸ up)) iv no
+        obtain ⟨j,jp,ji⟩ := pd i ib ip
+        change j ∈ P at jp
+        rw [yp,mem_insert,mem_singleton] at jp
+        have yi : G.Adj y i := (jp.resolve_left (fun e => no (e ▸ ji))) ▸ ji
+        exact tri _ (is3Clique_triple_iff.mpr ⟨vy,vi,yi⟩)
+      have := card_le_card sub
+      omega
+    have pq : D.erase x=C.erase x := yp.trans (by rw [yv]; exact vq.symm)
+    calc
+      D = insert x (D.erase x) := (insert_erase xd).symm
+      _ = insert x (C.erase x) := by rw [pq]
+      _ = C := insert_erase xc
+  exact ⟨fun i hi => (localStep i hi).1, fun A af C cf ne => disjoint_left.mpr
+    fun i ia ic => ne ((localStep i ((sets A af).1 ia)).2 A af ia C cf ic)⟩
+
+/- Two of the four triples span at most four edges. -/
+set_option maxHeartbeats 24000000 in
+lemma blockChoice (G : SimpleGraph (Fin 25)) (Z : Finset (Fin 25)) (size : Z.card=12)
+    (full : ∀ i ∈ Z, (Z.filter (G.Adj i)).card=4)
+    (F : Finset (Finset (Fin 25)))
+    (sets : ∀ A ∈ F, A ⊆ Z ∧ A.card=3 ∧ (∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) ∧
+      (∀ i ∈ Z, i ∉ A → ∃ j ∈ A, G.Adj j i))
+    (cover : ∀ i ∈ Z, ∃ A ∈ F, i ∈ A)
+    (sep : ∀ A ∈ F, ∀ C ∈ F, A ≠ C → Disjoint A C) :
+    ∃ Y ⊆ Z, Y.card=6 ∧ (∑ i ∈ Y, (Y.filter (G.Adj i)).card) ≤ 8 ∧ ∀ D ∈ F, D ⊆ Y ∨ Disjoint D Y := by
+  have un : F.biUnion id=Z := by
+    ext i
+    constructor
+    · intro h
+      obtain ⟨A,af,ia⟩ := mem_biUnion.mp h
+      exact (sets A af).1 ia
+    · intro h
+      exact mem_biUnion.mpr (cover i h)
+  have dis : (F : Set (Finset (Fin 25))).PairwiseDisjoint id :=
+    fun A af C cf ne => sep A af C cf ne
+  have cnt := card_biUnion dis
+  change (F.biUnion id).card=∑ A ∈ F, A.card at cnt
+  rw [un,size,sum_congr (show F=F from rfl) (fun A af => (sets A af).2.1),sum_const,smul_eq_mul] at cnt
+  have nf : F.card=4 := by omega
+  obtain ⟨A,af⟩ := card_pos.mp (show 0 < F.card by omega)
+  obtain ⟨az,ac,_,_⟩ := sets A af
+  have zero (D : Finset (Fin 25)) (df : D ∈ F) : (∑ i ∈ D, (D.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr ((sets D df).2.2.1 i hi))
+  have total : ∑ C ∈ F, ∑ i ∈ C, (A.filter (G.Adj i)).card=12 := by
+    have eq : (∑ i ∈ F.biUnion id, (A.filter (G.Adj i)).card)=∑ C ∈ F, ∑ i ∈ C, (A.filter (G.Adj i)).card := sum_biUnion dis
+    rw [← eq,un,swapDN G Z A,sum_congr (show A=A from rfl) (fun i hi => full i (az hi)),
+      sum_const,smul_eq_mul,ac]
+  obtain ⟨C,cf,small⟩ : ∃ C ∈ F.erase A, (∑ i ∈ C, (A.filter (G.Adj i)).card) ≤ 4 := by
+    by_contra! h
+    have u := sum_le_sum (s := F.erase A) fun C hc =>
+      show 5 ≤ ∑ i ∈ C, (A.filter (G.Adj i)).card from h C hc
+    rw [sum_const,smul_eq_mul,card_erase_of_mem af,nf] at u
+    have v := sum_erase_add F (fun D => ∑ i ∈ D, (A.filter (G.Adj i)).card) af
+    rw [zero A af,total] at v
+    omega
+  obtain ⟨ne,cm⟩ := mem_erase.mp cf
+  obtain ⟨cz,cc,_,_⟩ := sets C cm
+  have ds := sep A af C cm ne.symm
+  refine ⟨A ∪ C,union_subset az cz,by rw [card_union_of_disjoint ds,ac,cc],?_,?_⟩
+  · rw [volUnion G A C ds,zero A af,zero C cm]
+    omega
+  · intro D df
+    by_cases da : D=A
+    · subst D; exact .inl subset_union_left
+    by_cases dc : D=C
+    · subst D; exact .inl subset_union_right
+    exact .inr (disjoint_union_right.mpr ⟨sep D df A af da,sep D df C cm dc⟩)
+
+/- The two orientations of the single-incidence vertices average at least 46 crossings. -/
+set_option maxHeartbeats 24000000 in
+lemma blockCut (G : SimpleGraph (Fin 25)) (W H S T Z Y : Finset (Fin 25))
+    (hw : H ⊆ W) (two : H.card=2)
+    (sl : S ⊆ W \ H) (tl : T ⊆ W \ H) (zl : Z ⊆ W \ H)
+    (one : ∀ i ∈ S, (H.filter (G.Adj i)).card=1) (both : ∀ i ∈ T, (H.filter (G.Adj i)).card=2)
+    (zero : ∀ i ∈ Z, (H.filter (G.Adj i)).card=0)
+    (full : ∀ i ∈ H, (W.filter (G.Adj i)).card=7) (tdeg : ∀ i ∈ T, (W.filter (G.Adj i)).card=5)
+    (zdeg : ∀ i ∈ Z, (W.filter (G.Adj i)).card=6)
+    (ts : T.card=6) (ss : S.card=2) (qs : (∑ i ∈ S, (W.filter (G.Adj i)).card)=10)
+    (free : ∀ i ∈ T, ∀ j ∈ T, ¬ G.Adj i j) (apart : ∀ i ∈ T, ∀ j ∈ S, ¬ G.Adj i j)
+    (bound : ∀ i ∈ Z, (T.filter (G.Adj i)).card + (S.filter (G.Adj i)).card=2)
+    (yz : Y ⊆ Z) (ny : Y.card=6) (vol : (∑ i ∈ Y, (Y.filter (G.Adj i)).card) ≤ 8)
+    (touch : ∀ i ∈ T, (Y.filter (G.Adj i)).card=0 ∨ (Y.filter (G.Adj i)).card=3)
+    (cap : ∀ X ⊆ W, (∑ j ∈ W \ X, (X.filter (G.Adj j)).card) ≤ 45) : False := by
+  let P := T.filter (fun i => (Y.filter (G.Adj i)).card=0)
+  have pt : P ⊆ T := filter_subset _ _
+  have yw := yz.trans (zl.trans sdiff_subset)
+  have pw := pt.trans (tl.trans sdiff_subset)
+  have yp : Disjoint Y P := disjoint_left.mpr fun i iy ip => by
+    have := zero i (yz iy)
+    have := both i (pt ip)
+    omega
+  have yv : (∑ j ∈ W \ Y, (Y.filter (G.Adj j)).card)+(∑ i ∈ Y, (Y.filter (G.Adj i)).card)=∑ i ∈ Y, (W.filter (G.Adj i)).card := countInside G W Y yw
+  rw [sum_congr (show Y=Y from rfl) (fun i hi => zdeg i (yz hi)),sum_const,smul_eq_mul,ny] at yv
+  have pv := addFree G W Y P yw pw yp (fun i hi j hj => free i (pt hi) j (pt hj))
+  rw [sum_eq_zero (s := P) (f := fun i => (Y.filter (G.Adj i)).card) (fun i hi => (mem_filter.mp hi).2),
+    sum_congr (show P=P from rfl) (fun i hi => tdeg i (pt hi)),sum_const,smul_eq_mul] at pv
+  have pay : (∑ i ∈ T, (Y.filter (G.Adj i)).card)+3*P.card=18 := by
+    have a : ∀ i ∈ T \ P, (Y.filter (G.Adj i)).card=3 := fun i hi =>
+      (touch i (mem_sdiff.mp hi).1).resolve_left (fun h =>
+        (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨(mem_sdiff.mp hi).1,h⟩))
+    have b := sum_sdiff pt (f := fun i => (Y.filter (G.Adj i)).card)
+    rw [sum_congr (show T \ P=T \ P from rfl) a,sum_const,smul_eq_mul,
+      sum_eq_zero (s := P) (f := fun i => (Y.filter (G.Adj i)).card) (fun i hi => (mem_filter.mp hi).2)] at b
+    have := card_sdiff_add_card_eq_card pt
+    omega
+  have cnt := sum_congr (show Y=Y from rfl) fun i hi => bound i (yz hi)
+  rw [sum_add_distrib,swapDN G Y T,swapDN G Y S,sum_const,smul_eq_mul,ny] at cnt
+  have choice (s : (Fin 25)) (hs : s ∈ S) : 35+3*P.card+(W.filter (G.Adj s)).card ≤ 45+2*(Y.filter (G.Adj s)).card := by
+    have dis : s ∉ Y ∪ P := by
+      intro h
+      have := one s hs
+      rcases mem_union.mp h with h|h
+      · have := zero s (yz h)
+        omega
+      · have := both s (pt h)
+        omega
+    have none : (P.filter (G.Adj s)).card=0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr fun i hi si =>
+      apart i (pt hi) s hs si.symm)
+    have sub := union_subset yw pw
+    have sw := singleton_subset_iff.mpr (mem_sdiff.mp (sl hs)).1
+    have sg := addFree G W (Y ∪ P) {s} sub sw (disjoint_singleton_right.mpr dis) (by simp)
+    rw [sum_singleton,sum_singleton,addDN G Y P yp s,none] at sg
+    have missing : H.filter (G.Adj s) ⊂ H := by
+      refine ⟨filter_subset _ _,?_⟩
+      intro inc
+      have u : H.card ≤ (H.filter (G.Adj s)).card := card_le_card inc
+      have := one s hs
+      omega
+    obtain ⟨h,hh,n⟩ := exists_of_ssubset missing
+    have no : ¬ G.Adj h s := fun e => n (mem_filter.mpr ⟨hh,e.symm⟩)
+    have yh : (Y.filter (G.Adj h)).card=0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr fun i hi hi' => by
+      have a : 0 < (H.filter (G.Adj i)).card := card_pos.mpr ⟨h,mem_filter.mpr ⟨hh,hi'.symm⟩⟩
+      have := zero i (yz hi)
+      omega)
+    have sh : (({s} : Finset (Fin 25)).filter (G.Adj h)).card=0 := by simp [no]
+    have ph : (P.filter (G.Adj h)).card ≤ P.card := card_filter_le _ _
+    have outside : h ∉ (Y ∪ P) ∪ {s} := by
+      intro m
+      rcases mem_union.mp m with m|m
+      · rcases mem_union.mp m with m|m
+        · exact (mem_sdiff.mp (zl (yz m))).2 hh
+        · exact (mem_sdiff.mp (tl (pt m))).2 hh
+      · exact (mem_sdiff.mp (sl hs)).2 ((mem_singleton.mp m) ▸ hh)
+    have sub' := union_subset sub sw
+    have hs' := singleton_subset_iff.mpr (hw hh)
+    have hg := addFree G W ((Y ∪ P) ∪ {s}) {h} sub' hs'
+      (disjoint_singleton_right.mpr outside) (by simp)
+    rw [sum_singleton,sum_singleton,full h hh,addDN G _ _ (disjoint_singleton_right.mpr dis),
+      addDN G Y P yp h,yh,sh] at hg
+    have := cap _ (union_subset sub' hs')
+    omega
+  have last := sum_le_sum choice
+  simp only [sum_add_distrib,sum_const,smul_eq_mul,ss,qs,← mul_sum] at last
+  omega
+
+/- A cut with loss at most seventeen for two independent high vertices. -/
+set_option maxHeartbeats 24000000 in
+lemma twoCut (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card = 22)
+    (tri : G.CliqueFree 3)
+    (common : ∀ x ∈ W, ∀ y ∈ W, x ≠ y → ¬ G.Adj x y → ∃ z ∈ W, G.Adj x z ∧ G.Adj y z)
+    (minimum : ∀ i ∈ W, 4 ≤ (W.filter (G.Adj i)).card)
+    (cap : ∀ i ∈ W, (W.filter (G.Adj i)).card ≤ 7)
+    (score : ∀ i ∈ W, (W.filter (G.Adj i)).card = 7 →
+      56 + 2 * (∑ j ∈ W.filter (G.Adj i), (W.filter (G.Adj j)).card) ≤
+      ∑ j ∈ W, (W.filter (G.Adj j)).card) :
+    let H := W.filter fun i => (W.filter (G.Adj i)).card = 7
+    H.card=2 → (∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j) →
+    ∃ c : (Fin 25) → Bool,
+      (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34 := by
+  intro H two free
+  by_contra hard
+  let L := W \ H
+  let q := fun i => (W.filter (G.Adj i)).card
+  let k := fun i => (H.filter (G.Adj i)).card
+  let T := L.filter fun i => k i=2
+  let S := L.filter fun i => k i=1
+  let Z := L.filter fun i => k i=0
+  have hw : H ⊆ W := filter_subset _ _
+  have full (i : (Fin 25)) (hi : i ∈ H) : q i=7 := (mem_filter.mp hi).2
+  have ks (i : (Fin 25)) (_ : i ∈ L) : k i ≤ 2 :=
+    (card_filter_le H (G.Adj i)).trans two.le
+  have total : (∑ i ∈ L, q i)+14=∑ i ∈ W, q i := by
+    have a := sum_sdiff hw (f := q)
+    rw [sum_congr (show H=H from rfl) full,sum_const,smul_eq_mul,two] at a
+    exact a
+  have split (p : (Fin 25) → ℕ) :
+      (∑ i ∈ Z, p i)+(∑ i ∈ S, p i)+(∑ i ∈ T, p i) = ∑ i ∈ L, p i := by
+    simp only [Z,S,T,sum_filter,← sum_add_distrib]
+    apply sum_congr rfl
+    intro i hi
+    have := ks i hi
+    split_ifs <;> omega
+  have zero : ∀ i ∈ Z, k i=0 := fun i hi => (mem_filter.mp hi).2
+  have one : ∀ i ∈ S, k i=1 := fun i hi => (mem_filter.mp hi).2
+  have both : ∀ i ∈ T, k i=2 := fun i hi => (mem_filter.mp hi).2
+  have tl : T ⊆ L := filter_subset _ _
+  have sl : S ⊆ L := filter_subset _ _
+  have zl : Z ⊆ L := filter_subset _ _
+  have links := twinLinks G W H hw two tri common
+  have parts (i : (Fin 25)) (_ : i ∈ L) : (Z.filter (G.Adj i)).card+(S.filter (G.Adj i)).card+(T.filter (G.Adj i)).card+k i=q i := by
+    have a := split (fun j => if G.Adj i j then 1 else 0)
+    have b : (L.filter (G.Adj i)).card + k i=q i := by
+      simp only [k,q,L,card_filter]
+      exact sum_sdiff hw
+    simp only [← card_filter] at a
+    exact (congrArg (· + k i) a).trans b
+  have tpl (p : (Fin 25)) (hp : p ∈ T) : (Z.filter (G.Adj p)).card+2=q p := (links p (tl hp) (both p hp)).1
+  have quiet (p : (Fin 25)) (hp : p ∈ T) : (S.filter (G.Adj p)).card=0 := by
+    have := tpl p hp
+    have := both p hp
+    have := parts p (tl hp)
+    omega
+  have six := twoSix G W size tri common minimum cap score hard two free
+  change T.card=6 ∧ S.card=2 ∧ Z.card=12 ∧
+    (∀ i ∈ T, q i=5) ∧ (∀ i ∈ Z, q i=6) ∧
+    (∀ i ∈ Z, (Z.filter (G.Adj i)).card ≤ 4) ∧ (∀ i ∈ S, (S.filter (G.Adj i)).card=1) ∧
+    ((∑ i ∈ S, q i)=10 ∨ (∑ i ∈ S, q i)=12) ∧
+    (∑ i ∈ Z, (Z.filter (G.Adj i)).card)+(∑ i ∈ S, q i)=58 at six
+  obtain ⟨nt,ns,nz,tdeg,zdeg,four,pair,qs,vol⟩ := six
+  have bal := split q
+  rw [sum_congr (show Z=Z from rfl) zdeg,sum_congr (show T=T from rfl) tdeg,
+    sum_const,sum_const,smul_eq_mul,smul_eq_mul,nz,nt] at bal
+  have cost (D : Finset (Fin 25)) (ds : D ⊆ W) : 2*(∑ j ∈ W \ D, (D.filter (G.Adj j)).card)+34 < ∑ i ∈ W, q i := by
+    have a := OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1.cut G W D ds
+    let c : (Fin 25) → Bool := fun i => decide (i ∈ D)
+    have b : 34 < ∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0 :=
+      lt_of_not_ge fun h => hard ⟨c,h⟩
+    change (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) +
+        2*(∑ j ∈ W \ D, (D.filter (G.Adj j)).card) = ∑ i ∈ W, q i at a
+    omega
+  have test (A : Finset (Fin 25)) (az : A ⊆ Z) : 6*A.card ≤ 32+∑ i ∈ A, (A.filter (G.Adj i)).card := by
+    have aw := az.trans (zl.trans sdiff_subset)
+    have dis : Disjoint A H := disjoint_left.mpr fun i ia ih => (mem_sdiff.mp (zl (az ia))).2 ih
+    have step := addFree G W A H aw hw dis free
+    have a : (∑ i ∈ A, (H.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi => zero i (az hi)
+    have b : ∀ i ∈ H, (W.filter (G.Adj i)).card=7 := full
+    rw [swapDN G H A,a,sum_congr (show H=H from rfl) b,sum_const,smul_eq_mul,two] at step
+    have cnt : (∑ j ∈ W \ A, (A.filter (G.Adj j)).card)+(∑ i ∈ A, (A.filter (G.Adj i)).card)=∑ i ∈ A, q i := countInside G W A aw
+    rw [sum_congr (show A=A from rfl) (fun i hi => zdeg i (az hi)),sum_const,smul_eq_mul] at cnt
+    have := cost _ (union_subset aw hw)
+    omega
+  have alpha := noFiveInTwelve G Z nz tri (by omega) four test
+  let N := fun p => Z.filter (G.Adj p)
+  let F := T.image N
+  have set (p : (Fin 25)) (hp : p ∈ T) :
+      N p ⊆ Z ∧ (N p).card=3 ∧ (∀ i ∈ N p, ∀ j ∈ N p, ¬ G.Adj i j) ∧
+      (∀ i ∈ Z, i ∉ N p → ∃ j ∈ N p, G.Adj j i) := by
+    have count : (Z.filter (G.Adj p)).card=3 := by have := tpl p hp; have := tdeg p hp; omega
+    refine ⟨filter_subset _ _,count,fun i hi j hj ij => tri _ (is3Clique_triple_iff.mpr
+      ⟨(mem_filter.mp hi).2,(mem_filter.mp hj).2,ij⟩),?_⟩
+    intro i hi out
+    have eq : H.filter (G.Adj p)=H :=
+      eq_of_subset_of_card_le (filter_subset _ _) (by rw [two]; exact (both p hp).ge)
+    have ne : p ≠ i := by
+      have a := both p hp
+      have b := zero i hi
+      intro e
+      rw [e] at a
+      omega
+    obtain ⟨j,jw,pj,ij⟩ := common p (mem_sdiff.mp (tl hp)).1 i (mem_sdiff.mp (zl hi)).1 ne
+      (fun e => out (mem_filter.mpr ⟨hi,e⟩))
+    have jl : j ∈ L := mem_sdiff.mpr ⟨jw,fun jh => by
+      have a : 0 < k i := card_pos.mpr ⟨j,mem_filter.mpr ⟨jh,ij⟩⟩
+      have := zero i hi
+      omega⟩
+    have jz : j ∈ Z := mem_filter.mpr ⟨jl,card_eq_zero.mpr (filter_eq_empty_iff.mpr fun h hh jh =>
+      tri _ (is3Clique_triple_iff.mpr
+        ⟨pj,(mem_filter.mp (show h ∈ H.filter (G.Adj p) by rw [eq]; exact hh)).2,jh⟩))⟩
+    exact ⟨j,mem_filter.mpr ⟨jz,pj⟩,ij.symm⟩
+  have sets (A : Finset (Fin 25)) (af : A ∈ F) : A ⊆ Z ∧ A.card=3 ∧ (∀ i ∈ A, ∀ j ∈ A, ¬ G.Adj i j) ∧
+      (∀ i ∈ Z, i ∉ A → ∃ j ∈ A, G.Adj j i) := by
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp af
+    exact set p hp
+  have cover (i : (Fin 25)) (hi : i ∈ Z) : ∃ A ∈ F, i ∈ A := by
+    have small : (S.filter (G.Adj i)).card < 2 := by
+      by_contra! big
+      have eq : S.filter (G.Adj i)=S := eq_of_subset_of_card_le (filter_subset _ _) (by rw [ns]; exact big)
+      have adj (j : (Fin 25)) (hj : j ∈ S) := (mem_filter.mp (show j ∈ S.filter (G.Adj i) by rw [eq]; exact hj)).2
+      obtain ⟨s,hs⟩ := card_pos.mp (show 0 < S.card by omega)
+      obtain ⟨w,hw⟩ := card_pos.mp (show 0 < (S.filter (G.Adj s)).card from (show 0 < (S.filter (G.Adj s)).card by rw [pair s hs]; exact Nat.zero_lt_one))
+      exact tri _ (is3Clique_triple_iff.mpr ⟨adj s hs,adj w (mem_filter.mp hw).1,(mem_filter.mp hw).2⟩)
+    have pos : 0 < (T.filter (G.Adj i)).card := by
+      have := parts i (zl hi)
+      have := four i hi
+      have := zero i hi
+      have := zdeg i hi
+      omega
+    obtain ⟨p,hp⟩ := card_pos.mp pos
+    exact ⟨N p,mem_image_of_mem N (mem_filter.mp hp).1,mem_filter.mpr ⟨hi,(mem_filter.mp hp).2.symm⟩⟩
+  obtain ⟨reg,sep⟩ := tripleBlocks G Z tri nz four alpha F sets cover
+  obtain ⟨Y,yz,ny,small,side⟩ := blockChoice G Z nz reg F sets cover sep
+  have qq : (∑ i ∈ S, q i)=10 := by
+    rw [sum_congr (show Z=Z from rfl) reg,sum_const,smul_eq_mul,nz] at vol
+    omega
+  refine blockCut G W H S T Z Y hw two sl tl zl one both zero full tdeg zdeg nt ns qq
+    ?_ ?_ ?_ yz ny small ?_ ?_
+  · intro i hi j hj ij
+    have p : 0 < (T.filter (G.Adj i)).card := card_pos.mpr ⟨j,mem_filter.mpr ⟨hj,ij⟩⟩
+    have := parts i (tl hi)
+    have := tpl i hi
+    have := both i hi
+    omega
+  · intro i hi j hj ij
+    have p : 0 < (S.filter (G.Adj i)).card := card_pos.mpr ⟨j,mem_filter.mpr ⟨hj,ij⟩⟩
+    have := quiet i hi
+    omega
+  · intro i hi
+    have := parts i (zl hi)
+    have := reg i hi
+    have := zero i hi
+    have := zdeg i hi
+    omega
+  · intro i hi
+    rcases side (N i) (mem_image_of_mem N hi) with sub|dis
+    · have e : Y.filter (G.Adj i)=N i := Subset.antisymm (filter_subset_filter _ yz)
+        (fun j hj => mem_filter.mpr ⟨sub hj,(mem_filter.mp hj).2⟩)
+      exact .inr ((congrArg card e).trans (set i hi).2.1)
+    · exact .inl (card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j hj ij =>
+        disjoint_left.mp dis (mem_filter.mpr ⟨yz hj,ij⟩) hj))
+  · intro X xw
+    have := cost X xw
+    omega
+
+/- The single high vertex forces equality unless it has a degree-four neighbor. -/
+set_option maxHeartbeats 24000000 in
+lemma oneSplit (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card = 22)
+    (minimum : ∀ i ∈ W, 4 ≤ (W.filter (G.Adj i)).card)
+    (cap : ∀ i ∈ W, (W.filter (G.Adj i)).card ≤ 7)
+    (score : ∀ i ∈ W, (W.filter (G.Adj i)).card = 7 →
+      56 + 2 * (∑ j ∈ W.filter (G.Adj i), (W.filter (G.Adj j)).card) ≤
+      ∑ j ∈ W, (W.filter (G.Adj j)).card) :
+    let H := W.filter fun i => (W.filter (G.Adj i)).card = 7
+    H.card=1 →
+    let q := fun i => (W.filter (G.Adj i)).card
+    ∀ h ∈ H, let N := W.filter (G.Adj h)
+             let Z := (W.erase h) \ N
+             49+(∑ i ∈ N, q i) ≤ (∑ i ∈ Z, q i) ∧
+             ((∃ i ∈ N, q i=4) ∨ ((∀ i ∈ N, q i=5) ∧ (∀ i ∈ Z, q i=6))) := by
+  intro H one q h hh N Z
+  have hw := (mem_filter.mp hh).1
+  have hq : q h=7 := (mem_filter.mp hh).2
+  have nh : N.card=7 := hq
+  have ns : N ⊆ W.erase h := fun i hi =>
+    mem_erase.mpr ⟨(mem_filter.mp hi).2.ne',(mem_filter.mp hi).1⟩
+  have zw : Z ⊆ W.erase h := sdiff_subset
+  have card : Z.card=14 := by
+    have e : Z.card+N.card=(W.erase h).card := card_sdiff_add_card_eq_card ns
+    rw [card_erase_of_mem hw] at e
+    omega
+  have high (i : (Fin 25)) (hi : i ∈ Z) : q i ≤ 6 := by
+    obtain ⟨ne,iw⟩ := mem_erase.mp (zw hi)
+    have a : q i ≤ 7 := cap i iw
+    have b : q i ≠ 7 := fun e => ne (card_le_one.mp one.le i (mem_filter.mpr ⟨iw,e⟩) h hh)
+    omega
+  have b : 56+2*(∑ i ∈ N, q i) ≤ ∑ i ∈ W, q i := score h hw hq
+  have s := sum_sdiff ns (f := fun i => q i)
+  have u := sum_erase_add W (fun i => q i) hw
+  change (∑ i ∈ Z, q i)+(∑ i ∈ N, q i)=∑ i ∈ W.erase h, q i at s
+  refine ⟨by omega,?_⟩
+  by_cases small : ∃ i ∈ N, q i=4
+  · exact .inl small
+  have low (i : (Fin 25)) (hi : i ∈ N) : 5 ≤ q i := by
+    have a : 4 ≤ q i := minimum i (mem_filter.mp hi).1
+    have b : q i ≠ 4 := fun e => small ⟨i,hi,e⟩
+    omega
+  have z := sum_le_sum high
+  have n := sum_le_sum low
+  rw [sum_const,smul_eq_mul] at z n
+  right
+  constructor
+  · intro i hi
+    have a := sum_le_sum (s := N.erase i) fun j hj => low j (mem_erase.mp hj).2
+    rw [sum_const,smul_eq_mul,card_erase_of_mem hi] at a
+    have := sum_erase_add N (fun j => q j) hi
+    have := low i hi
+    omega
+  · intro i hi
+    have a := sum_le_sum (s := Z.erase i) fun j hj => high j (mem_erase.mp hj).2
+    rw [sum_const,smul_eq_mul,card_erase_of_mem hi] at a
+    have := sum_erase_add Z (fun j => q j) hi
+    have := high i hi
+    omega
+
 def H1 : Prop :=
-  let edges : Finset (Fin 9 × Fin 9) := {(2,1),(3,2),(4,1),(5,3),(5,4),(6,0),(6,2),(6,5),(7,0),(7,1),(7,3),(8,0),(8,2),(8,4)}
+  let A : Finset (Fin 9 × Fin 9) := {(2,1),(3,2),(4,1),(5,3),(5,4),(6,0),(6,2),(6,5),(7,0),(7,1),(7,3),(8,0),(8,2),(8,4)}
   ∀ (W : Finset (Fin 25)), W.card = 22 → ∀ K : SimpleGraph (Fin 25), K.CliqueFree 3 →
-    (∀ i j, K.Adj i j → i ∈ W ∧ j ∈ W) →
+    let q i := (W.filter (K.Adj i)).card
+    (∀ i j, K.Adj i j → i∈W ∧ j∈W) →
     (∀ H : SimpleGraph (Fin 25), K ≤ H → H.CliqueFree 3 →
-      (∀ i j, H.Adj i j → i ∈ W ∧ j ∈ W) → H = K) →
-    (∀ i ∈ W, 4 ≤ (W.filter (K.Adj i)).card) →
-    (¬ ∃ f : (Fin 25) → Fin 9, (∀ z,∃ i∈W,f i=z) ∧
-      ∀ i∈W,∀ j∈W,K.Adj i j → (f i,f j)∈edges ∨ (f j,f i)∈edges) →
-    (∃ v ∈ W, 7 ≤ (W.filter (K.Adj v)).card) →
-    (∀ i ∈ W, (W.filter (K.Adj i)).card ≤ 7) →
-    180 ≤ (∑ i ∈ W, (let d := (W.filter (K.Adj i)).card; 5 * (d / 2) + d % 2 - 3)) →
-    (∀ v ∈ W, let N := W.filter (K.Adj v)
-              let R := W \ N
-              let T := R.erase v
-              let vol := ∑ z ∈ T, (T.filter (K.Adj z)).card
-              36 ≤ vol ∧ (8 ≤ N.card → vol < (if N.card = 10 then 54 else if N.card = 9 then 66 else 76)) ∧
-              ∀ w ∈ W, let S := R.filter (K.Adj w)
-                       34 < (∑ i ∈ R, ∑ j ∈ R, if K.Adj i j ∧ (i ∈ S ↔ j ∈ S) then (1:ℕ) else 0) +
-                         2 * ∑ i ∈ N, min (R.filter (fun j => K.Adj i j ∧ j ∈ S)).card
-                           (R.filter (fun j => K.Adj i j ∧ j ∉ S)).card) →
-    (∀ v ∈ W, (W.filter (K.Adj v)).card = 7 →
-       56 + 2 * (∑ i ∈ W.filter (K.Adj v), (W.filter (K.Adj i)).card) ≤
-         ∑ i ∈ W, (W.filter (K.Adj i)).card) →
-    (let H := W.filter fun i => (W.filter (K.Adj i)).card = 7
-     H.card = 1 ∧ ∀ x ∈ H, ∀ y ∈ H, ¬ K.Adj x y) →
-    ∃ c : (Fin 25) → Bool, (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
+      (∀ i j, H.Adj i j → i∈W ∧ j∈W) → H = K) →
+    (∀ i∈W, 4 ≤ q i) →
+    (¬ ∃ f : Fin 25 → Fin 9, (∀ z,∃ i∈W,f i=z) ∧
+      ∀ i∈W,∀ j∈W,K.Adj i j → (f i,f j)∈A ∨ (f j,f i)∈A) →
+    (∃ v∈W, 7 ≤ q v) →
+    (∀ i∈W, q i ≤ 7) →
+    180 ≤ (∑ i∈W, (let d := q i; 5 * (d / 2) + d % 2 - 3)) →
+    (∀ v∈W,
+      let N := W.filter (K.Adj v)
+      let R := W \ N
+      let T := R.erase v
+      let vol := ∑ z∈T, (T.filter (K.Adj z)).card
+      36 ≤ vol ∧ (8 ≤ N.card → vol < (if N.card = 10 then 54 else if N.card = 9 then 66 else 76)) ∧
+      ∀ w∈W,
+        let S := R.filter (K.Adj w)
+        34 < (∑ i∈R, ∑ j∈R, if K.Adj i j ∧ (i∈S ↔ j∈S) then (1:ℕ) else 0) +
+                 2 * ∑ i∈N, min (R.filter (fun j => K.Adj i j ∧ j∈S)).card
+                   (R.filter (fun j => K.Adj i j ∧ j ∉ S)).card) →
+    (∀ v∈W, q v = 7 →
+       56 + 2 * (∑ i∈W.filter (K.Adj v), q i) ≤
+         ∑ i∈W, q i) →
+    (let H := W.filter fun i => q i = 7
+     H.card=1 ∧ ∃ h∈H,
+              let N := W.filter (K.Adj h)
+              let Z := (W.erase h) \ N
+              49+(∑ i∈N, q i) ≤ (∑ i∈Z, q i) ∧ (∃ i∈N, q i=4)) →
+    ∃ c : Fin 25 → Bool, (∑ i∈W, ∑ j∈W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
 
 def H2 : Prop :=
   let A : Finset (Fin 9 × Fin 9) := {(2,1),(3,2),(4,1),(5,3),(5,4),(6,0),(6,2),(6,5),(7,0),(7,1),(7,3),(8,0),(8,2),(8,4)}
@@ -2910,17 +3604,10 @@ def H2 : Prop :=
        56 + 2 * (∑ i∈W.filter (K.Adj v), q i) ≤
          ∑ i∈W, q i) →
     (let H := W.filter fun i => q i = 7
-     H.card = 2 ∧ (∀ x∈H, ∀ y∈H, ¬ K.Adj x y) ∧
-    let L := W \ H
-    let k i := (H.filter (K.Adj i)).card
-    let T := L.filter fun i => k i=2
-    let S := L.filter fun i => k i=1
-    let Z := L.filter fun i => k i=0
-    T.card=6 ∧ S.card=2 ∧ Z.card=12 ∧
-    (∀ i∈T, q i=5) ∧ (∀ i∈Z, q i=6) ∧
-    (∀ i∈Z, (Z.filter (K.Adj i)).card ≤ 4) ∧ (∀ i∈S, (S.filter (K.Adj i)).card=1) ∧
-    ((∑ i∈S, q i)=10 ∨ (∑ i∈S, q i)=12) ∧
-    (∑ i∈Z, (Z.filter (K.Adj i)).card)+(∑ i∈S, q i)=58) →
+     H.card=1 ∧ ∃ h∈H,
+              let N := W.filter (K.Adj h)
+              let Z := (W.erase h) \ N
+              (∀ i∈N, q i=5) ∧ (∀ i∈Z, q i=6)) →
     ∃ c : Fin 25 → Bool, (∑ i∈W, ∑ j∈W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
 
 theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1.H1 := by
@@ -2931,12 +3618,10 @@ theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H
     exact card_pos.mpr ⟨v,mem_filter.mpr ⟨vw,le_antisymm (cap v vw) vh⟩⟩
   have le : H.card ≤ 3 := prior.1
   rcases (show H.card = 1 ∨ H.card = 2 ∨ H.card = 3 by omega) with h|h|h
-  · exact one W n K tri support maximal low avoid high cap mass pivots score ⟨h,prior.2⟩
-  · by_cases good : ∃ c : (Fin 25) → Bool,
-        (∑ i ∈ W, ∑ j ∈ W, if K.Adj i j ∧ c i = c j then (1:ℕ) else 0) ≤ 34
-    · exact good
-    have result := twoSix K W n tri (saturate K W tri support maximal)
-      low cap score good h prior.2
-    exact two W n K tri support maximal low avoid high cap mass pivots score ⟨h,prior.2,result⟩
+  · obtain ⟨x,hx⟩ := card_pos.mp pos
+    obtain ⟨charge,small|uniform⟩ := oneSplit K W n low cap score h x hx
+    · exact one W n K tri support maximal low avoid high cap mass pivots score ⟨h,x,hx,charge,small⟩
+    · exact two W n K tri support maximal low avoid high cap mass pivots score ⟨h,x,hx,uniform⟩
+  · exact twoCut K W n tri (saturate K W tri support maximal) low cap score h prior.2
   exact threeCut K W n tri (saturate K W tri support maximal) low cap score h prior.2
 end OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1
