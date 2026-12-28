@@ -9,7 +9,7 @@ import Mathlib
 
 namespace OMA.R_optimal_qutrit_projective_simulability_R2
 open Matrix OMA.S_optimal_qutrit_projective_simulability
-open scoped ComplexOrder
+open scoped ComplexOrder Matrix.Norms.Elementwise
 
 def H1 : Prop :=
   ∀ N : ℕ, 1 ≤ N → IsClosed (convexHull ℝ
