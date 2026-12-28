@@ -36,10 +36,10 @@ private theorem color_of_small_out {V : Type} (R : V → V → Prop) (S : Finset
           card_le_card fun y hy => mem_filter.mpr ⟨sub (mem_filter.mp hy).1,(mem_filter.mp hy).2⟩
         have := hout x (sub hx)
         omega
-      _ = _ := by simp [nsmul_eq_mul]
+      _ = _ := by simp
     have deg : U.card * p ≤ (∑ x ∈ U, (U.filter (R x)).card) +
         ∑ x ∈ U, (U.filter (R x)).card := calc
-      _ = ∑ _x ∈ U, p := by simp [nsmul_eq_mul]
+      _ = ∑ _x ∈ U, p := by simp
       _ ≤ ∑ x ∈ U, (U.filter (G.Adj x)).card := sum_le_sum big
       _ ≤ ∑ x ∈ U, ((U.filter (R x)).card + (U.filter (fun y => R y x)).card) := by
         apply sum_le_sum
@@ -89,22 +89,26 @@ private theorem centers {k : ℕ} {V : Type} [Fintype V] (D : Digraph V)
       ∃ x y, R x y ∧ ∀ z, z = x ∨ z = y →
         a ≤ (univ.filter (R z)).card ∧ b ≤ (univ.filter (fun w => R w z)).card := by
   classical
-  let e := Fintype.equivFin V
-  let R := fun x y => x ≠ y ∧ D.Adj x y ∧ (¬ D.Adj y x ∨ e x < e y)
-  have asymmR : ∀ x y, R x y → D.Adj x y ∧ ¬ R y x := by
-    rintro x y ⟨_,h,h'⟩
-    refine ⟨h, ?_⟩
-    rintro ⟨_,g,g'⟩
-    exact (lt_asymm (h'.resolve_left (not_not.mpr g))) (g'.resolve_left (not_not.mpr h))
-  have cover (x y : V) (h : (fromRel D.Adj).Adj x y) : R x y ∨ R y x := by
-    obtain ⟨ne,ar⟩ := (fromRel_adj _ _ _).mp h
-    rcases lt_or_gt_of_ne (e.injective.ne ne) with l|l
-    · by_cases hxy : D.Adj x y
-      · exact .inl ⟨ne,hxy,.inr l⟩
-      exact .inr ⟨ne.symm,ar.resolve_left hxy,.inl hxy⟩
-    · by_cases hyx : D.Adj y x
-      · exact .inr ⟨ne.symm,hyx,.inr l⟩
-      exact .inl ⟨ne,ar.resolve_right hyx,.inl hyx⟩
+  obtain ⟨R,asymmR,cover⟩ : ∃ R : V → V → Prop,
+      (∀ x y, R x y → D.Adj x y ∧ ¬ R y x) ∧
+      (∀ x y, (fromRel D.Adj).Adj x y → R x y ∨ R y x) := by
+    let e := Fintype.equivFin V
+    let R := fun x y => x ≠ y ∧ D.Adj x y ∧ (¬ D.Adj y x ∨ e x < e y)
+    have asymmR : ∀ x y, R x y → D.Adj x y ∧ ¬ R y x := by
+      rintro x y ⟨_,h,h'⟩
+      refine ⟨h, ?_⟩
+      rintro ⟨_,g,g'⟩
+      exact (lt_asymm (h'.resolve_left (not_not.mpr g))) (g'.resolve_left (not_not.mpr h))
+    have cover (x y : V) (h : (fromRel D.Adj).Adj x y) : R x y ∨ R y x := by
+      obtain ⟨ne,ar⟩ := (fromRel_adj _ _ _).mp h
+      rcases lt_or_gt_of_ne (e.injective.ne ne) with l|l
+      · by_cases hxy : D.Adj x y
+        · exact .inl ⟨ne,hxy,.inr l⟩
+        exact .inr ⟨ne.symm,ar.resolve_left hxy,.inl hxy⟩
+      · by_cases hyx : D.Adj y x
+        · exact .inr ⟨ne.symm,hyx,.inr l⟩
+        exact .inl ⟨ne,ar.resolve_right hyx,.inl hyx⟩
+    exact ⟨R,asymmR,cover⟩
   refine ⟨R, asymmR, ?_⟩
   by_contra absent
   let A := fun x => (univ.filter (R x)).card < a
