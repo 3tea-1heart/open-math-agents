@@ -106,7 +106,9 @@ new replay when the box or its checker changes.
   stops the box, also when only its copy of main was a few minutes apart from the runner's. One or two of
   those only show a warning, because a GitHub 429 or a slow proof on the runner is no fault of the box; none of those
   files lands on the box's word. No verdict from the box is not a stop. The runner's verdicts on the claim stand, the
-  box gets nothing more, and the lane's next claim goes to its usual server, its settings as they were. The run shows
+  box gets nothing more, and the lane's next claim goes to its usual server, its settings as they were. With
+  `SITE_AX_MODE=land` the stop also holds for claims already checked, of any lane: each landing reads it on the main it
+  is made on, and the box's accepts that have not landed go back to the queue. The run shows
   a warning with the file, its receipt and both sides, and the same text goes to `.github/site-ax-lane-stop` on main.
 - To clear a stop, once the cause is known and fixed: delete `.github/site-ax-lane-stop` from main, and the tag
   `oma-site-ax/in-use` if it is there and the run its message names has ended (`git push origin

@@ -42,7 +42,7 @@ CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 6g:240 7:3 8:2 7b:
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -3307,6 +3307,29 @@ KGAP=2 krun || fail "108h: $(tail -5 "$fx/err")"
 [[ $(reported 1213) == landed* && $(reported 1213) == "$(reported 1214)" ]] && (( $(grep -c "refused (2 files, race)" "$fx/err") == 6 && $(plans) == 1 )) ||
   fail "108h: $(reported 1213), $(reported 1214), $(plans) plans, $(grep -c 'refused' "$fx/err") refused: $(kshow)"
 
+fi
+# 109. SITE_AX_LAND=1 (the lane lands on the new checking server's word): its stop (.github/site-ax-lane-stop), written on
+# main by another lane while this claim waits to land, holds here too: planned again, nothing of that server's lands. A
+# lane on its usual server lands as before.
+if want 109; then
+axl() {  # axl <receipt> <SITE_AX_LAND>: a proof accepted, the stop on main during the push gap (one verdict in 100 is
+  local t   # sampled at random and checked here, which is another case: again then)
+  for t in 1 2 3 4; do
+    ksetup; echo "$1 proofs/s2.lean alice p-s2" | claim; kmove gap other .github/site-ax-lane-stop "stopped by another lane"
+    SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 krun || fail "109: $1: $(tail -5 "$fx/err")"
+    grep -q "one in 100" "$fx/err" || return 0
+  done
+}
+axl 1220 1
+[[ $(reported 1220) == "defer the new checking server is stopped on main (.github/site-ax-lane-stop)"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] &&
+  grep -q "has the new checking server's stop (.github/site-ax-lane-stop): planned again" "$fx/err" || fail "109a: $(reported 1220): $(kshow)"
+axl 1221 0
+[[ $(reported 1221) == landed* && ! -e $fx/k.gap ]] && ! grep -q "site-ax-lane-stop" "$fx/err" || fail "109b: $(reported 1221): $(kshow)"
+# (a main that cannot be read counts as stopped)
+eval "$(sed -n "/^ax_stop_at() {/,/^}/p" "$here/tools/site_batch.sh")"
+G=(git -C "$fx/ws"); AX_LANE_STOP_FILE=.github/site-ax-lane-stop
+ax_stop_at 0123456789012345678901234567890123456789 || fail "109c: an unreadable main is no stop"
+! ax_stop_at "$main0" || fail "109c: a main without the stop is one"
 fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
