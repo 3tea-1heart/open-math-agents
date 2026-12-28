@@ -13,7 +13,7 @@ def formQ (A:Matrix (Fin 3) (Fin 3) ℚ) (x:Fin 3→ ℤ):ℚ :=
 def castMat (Q:Matrix (Fin 3) (Fin 3) ℚ):Matrix (Fin 3) (Fin 3) ℝ :=
  Q.map (Rat.cast:ℚ→ ℝ)
 def IsPosDef3 (A:Matrix (Fin 3) (Fin 3) ℝ):Prop :=
- A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0<formR A x
+ A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0< formR A x
 def values3 (A:Matrix (Fin 3) (Fin 3) ℝ):Set ℝ :=
  {r | ∃ v:Fin 3→ ℤ,v≠0∧formR A (fun k=>(v k:ℝ))=r}
 def IsRatMult3 (A:Matrix (Fin 3) (Fin 3) ℝ):Prop :=
@@ -64,24 +64,24 @@ lemma posSemidef_iff_of_int_values_eq {A B:Matrix (Fin 3) (Fin 3) ℝ}
      formR B (fun k=>(w k:ℝ))=formR A (fun k=>(v k:ℝ)))
    (heq' : ∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧
      formR A (fun k=>(v k:ℝ))=formR B (fun k=>(w k:ℝ))) :
-   (∀ x:Fin 3→ ℝ,0≤formR A x)↔(∀ x:Fin 3→ ℝ,0≤formR B x):=by
+   (∀ x:Fin 3→ ℝ,0≤ formR A x)↔(∀ x:Fin 3→ ℝ,0≤ formR B x):=by
  have one_dir : ∀ {M N:Matrix (Fin 3) (Fin 3) ℝ},
      (∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧
        formR M (fun k=>(v k:ℝ))=formR N (fun k=>(w k:ℝ))) →
-     (∀ x:Fin 3→ ℝ,0≤formR M x)→ (∀ x:Fin 3→ ℝ,0≤formR N x):=by
+     (∀ x:Fin 3→ ℝ,0≤ formR M x)→ (∀ x:Fin 3→ ℝ,0≤ formR N x):=by
    intro M N hmap hM
-   have hrat : ∀ q:Fin 3→ ℚ,0≤formR N (fun k=>(q k:ℝ)):=by
+   have hrat : ∀ q:Fin 3→ ℚ,0≤ formR N (fun k=>(q k:ℝ)):=by
      intro q
      by_cases hq0:q=0
      · subst hq0;simp [formR]
      · set D:ℕ:=(q 0).den*(q 1).den*(q 2).den
-       have hDpos:0<D:=by
+       have hDpos:0< D:=by
          have h0:=(q 0).pos;have h1:=(q 1).pos;have h2:=(q 2).pos
          positivity
        let v:Fin 3→ ℤ:=fun k=>(D:ℤ)/((q k).den:ℤ)*(q k).num
        have hv_eq : ∀ k:Fin 3,(v k:ℝ)=(D:ℝ)*(q k:ℝ):=by
          intro k
-         have hdk:((q k).den:ℤ)∣(D:ℤ):=by
+         have hdk:((q k).den:ℤ)∣ (D:ℤ):=by
            fin_cases k
            · exact ⟨((q 1).den*(q 2).den:ℕ),by push_cast [D];ring⟩
            · exact ⟨((q 0).den*(q 2).den:ℕ),by push_cast [D];ring⟩
@@ -107,17 +107,17 @@ lemma posSemidef_iff_of_int_values_eq {A B:Matrix (Fin 3) (Fin 3) ℝ}
          have hqkR:(q k:ℝ)=0:=(mul_eq_zero.mp h1.symm).resolve_left hDR
          exact_mod_cast hqkR
        obtain ⟨u,_,hu⟩:=hmap v hv_ne
-       have hN_v:0≤formR N (fun k=>(v k:ℝ)):=by
+       have hN_v:0≤ formR N (fun k=>(v k:ℝ)):=by
          rw [← hu];exact hM _
        have hscale:(fun k=>(v k:ℝ))=(D:ℝ)•(fun k=>(q k:ℝ)):=by
          ext k;exact hv_eq k
        rw [hscale,formR_smul_vec] at hN_v
-       have hD2:(0:ℝ)<(D:ℝ)^2:=by positivity
+       have hD2:(0:ℝ)< (D:ℝ)^2:=by positivity
        exact nonneg_of_mul_nonneg_right hN_v hD2
    intro x
    by_contra hlt
    push Not at hlt
-   have hopen:IsOpen {y:Fin 3→ ℝ | formR N y<0} :=
+   have hopen:IsOpen {y:Fin 3→ ℝ | formR N y< 0} :=
      isOpen_lt (formR_continuous N) continuous_const
    rw [Metric.isOpen_iff] at hopen
    obtain ⟨ε,hε,hball⟩:=hopen x hlt
@@ -136,15 +136,15 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
    (hA:IsPosDef3 A) (hB:IsPosDef3 B)
    (hval:values3 A=values3 B) (hnotrat : ¬ IsRatMult3 A) :
    ∃(r:ℕ) (α : Fin r→ ℝ) (As Bs:Fin r→ Matrix (Fin 3) (Fin 3) ℚ),
-     2≤r∧LinearIndependent ℚ α ∧ LinearIndependent ℚ As ∧
+     2≤ r∧LinearIndependent ℚ α ∧ LinearIndependent ℚ As ∧
      (∀ k,(As k).IsSymm∧(Bs k).IsSymm) ∧
      A = ∑ k,α k•castMat (As k) ∧
      B = ∑ k,α k•castMat (Bs k) ∧
      (∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧ ∀ k,formQ (Bs k) w=formQ (As k) v) ∧
      (∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧ ∀ k,formQ (As k) v=formQ (Bs k) w) ∧
      (∀ c:Fin r→ ℝ,
-       (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*formR (castMat (As k)) x) ↔
-       (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*formR (castMat (Bs k)) x)) ∧
+       (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*formR (castMat (As k)) x) ↔
+       (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*formR (castMat (Bs k)) x)) ∧
      (∃ q₀:Fin r→ ℚ,IsPosDef3 (∑ k,(q₀ k:ℝ)•castMat (As k)) ∧
        IsPosDef3 (∑ k,(q₀ k:ℝ)•castMat (Bs k))):=by
  classical
@@ -239,7 +239,7 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
    simp only [AddSubmonoidClass.coe_finsetSum,SetLike.val_smul,Algebra.smul_def] at hval'
    rw [← hval']
    exact Finset.sum_congr rfl fun k _=>mul_comm _ _
- have hr2:2≤r:=by
+ have hr2:2≤ r:=by
    by_contra hlt
    have hr01:r=0∨r=1:=by omega
    rcases hr01 with hr0 | hr1
@@ -315,8 +315,8 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
    intro k
    exact sub_eq_zero.mp (hcoeff k)
  have hspec : ∀ c:Fin r→ ℝ,
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*formR (castMat (As k)) x) ↔
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*formR (castMat (Bs k)) x):=by
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*formR (castMat (As k)) x) ↔
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*formR (castMat (Bs k)) x):=by
    intro c
    have hMAs:(∑ k,c k•castMat (As k)).IsSymm:=by
      ext i j;simp only [Matrix.transpose_apply,Matrix.sum_apply,Matrix.smul_apply,castMat,Matrix.map_apply]
@@ -352,9 +352,9 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
      rw [Metric.mem_closedBall,dist_pi_le_iff (by norm_num)]
      intro i
      rw [Real.dist_eq,Pi.zero_apply,sub_zero]
-     have hsq:x i^2≤1:=by
+     have hsq:x i^2≤ 1:=by
        have h1 : ∑ j:Fin 3,x j^2=1:=hx
-       have h2:x i^2 ≤ ∑ j:Fin 3,x j^2 :=
+       have h2:x i^2≤ ∑ j:Fin 3,x j^2 :=
          Finset.single_le_sum (fun j _=>sq_nonneg (x j)) (Finset.mem_univ i)
        linarith
      nlinarith [sq_abs (x i),abs_nonneg (x i)]
@@ -364,42 +364,42 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
    have hxA_ne:xA≠0:=by intro h0;rw [h0] at hxA_mem;simp [S2] at hxA_mem
    have hxB_ne:xB≠0:=by intro h0;rw [h0] at hxB_mem;simp [S2] at hxB_mem
    set m:=min (formR A xA) (formR B xB)
-   have hm_pos:0<m:=lt_min (hA.2 xA hxA_ne) (hB.2 xB hxB_ne)
+   have hm_pos:0< m:=lt_min (hA.2 xA hxA_ne) (hB.2 xB hxB_ne)
    let M:ℝ:=1 + ∑ k:Fin r,∑ i:Fin 3,∑ j:Fin 3,
      (|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|)
-   have hM_pos:0<M:=by
-     have:0 ≤ ∑ k:Fin r,∑ i:Fin 3,∑ j:Fin 3,
+   have hM_pos:0< M:=by
+     have:0≤ ∑ k:Fin r,∑ i:Fin 3,∑ j:Fin 3,
          (|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|) :=
        Finset.sum_nonneg fun _ _=>Finset.sum_nonneg fun _ _=>Finset.sum_nonneg fun _ _=>by positivity
      linarith
    set δ:=m/(2*M)
-   have hδ_pos:0 < δ:=by positivity
+   have hδ_pos:0< δ:=by positivity
    have hrat_approx : ∀ k:Fin r,∃ q:ℚ,|(q:ℝ) - α k| < δ:=fun k=>by
      obtain ⟨q,hq1,hq2⟩:=exists_rat_btwn (show α k - δ < α k + δ by linarith)
      exact ⟨q,abs_lt.mpr ⟨by linarith,by linarith⟩⟩
    choose q₀ hq₀ using hrat_approx
    have hentry_le : ∀ x ∈ S2,∀ i:Fin 3,|x i| ≤ 1:=by
      intro x hx i
-     have hsq:x i^2≤1:=by
+     have hsq:x i^2≤ 1:=by
        have h1 : ∑ j:Fin 3,x j^2=1:=hx
-       have h2:x i^2 ≤ ∑ j:Fin 3,x j^2 :=
+       have h2:x i^2≤ ∑ j:Fin 3,x j^2 :=
          Finset.single_le_sum (fun j _=>sq_nonneg (x j)) (Finset.mem_univ i)
        linarith
      nlinarith [sq_abs (x i),abs_nonneg (x i)]
    have hpos_of_S2 : ∀(M0:Matrix (Fin 3) (Fin 3) ℝ),M0.IsSymm →
-       (∀ x ∈ S2,0<formR M0 x)→ IsPosDef3 M0:=by
+       (∀ x ∈ S2,0< formR M0 x)→ IsPosDef3 M0:=by
      intro M0 hM0s hS2pos
      refine ⟨hM0s,fun x hx=>?_⟩
      set s:=∑ i:Fin 3,x i^2
-     have hs_pos:0<s:=by
+     have hs_pos:0< s:=by
        have hne : ∃ i,x i≠0:=by
          by_contra h;push Not at h;exact hx (funext h)
        obtain ⟨i,hi⟩:=hne
-       have hle:x i^2≤s:=Finset.single_le_sum (fun j _=>sq_nonneg (x j)) (Finset.mem_univ i)
-       have hsq:0<x i^2:=sq_pos_of_ne_zero hi
+       have hle:x i^2≤ s:=Finset.single_le_sum (fun j _=>sq_nonneg (x j)) (Finset.mem_univ i)
+       have hsq:0< x i^2:=sq_pos_of_ne_zero hi
        linarith
      let t:=Real.sqrt s
-     have ht_pos:0<t:=Real.sqrt_pos.mpr hs_pos
+     have ht_pos:0< t:=Real.sqrt_pos.mpr hs_pos
      let u:Fin 3→ ℝ:=t⁻¹•x
      have hu_mem:u ∈ S2:=by
        simp only [S2,Set.mem_ofPred_eq,u,Pi.smul_apply,smul_eq_mul,mul_pow,← Finset.mul_sum]
@@ -415,14 +415,14 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
      refine Finset.sum_congr rfl fun k _=>by
        have:=congrFun (congrFun (hsym k).1 i) j;simp [Matrix.transpose_apply] at this;rw [this]
    · intro x hx
-     have hAx:m≤formR A x:=(min_le_left _ _).trans (hxA_min hx)
+     have hAx:m≤ formR A x:=(min_le_left _ _).trans (hxA_min hx)
      have hdiff : |formR (∑ k,(q₀ k:ℝ)•castMat (As k)) x - formR A x| ≤ m/2:=by
        rw [hA_eq,formR_sum,formR_sum,← Finset.sum_sub_distrib]
        calc |∑ k,((q₀ k:ℝ)*formR (castMat (As k)) x - α k*formR (castMat (As k)) x)|
            ≤ ∑ k,|((q₀ k:ℝ) - α k)*formR (castMat (As k)) x|:=by
              refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
              refine Finset.sum_congr rfl fun k _=>by ring_nf
-         _ ≤ ∑ k,δ * (∑ i:Fin 3,∑ j:Fin 3,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|)):=by
+         _≤ ∑ k,δ * (∑ i:Fin 3,∑ j:Fin 3,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|)):=by
              refine Finset.sum_le_sum fun k _=>?_
              rw [abs_mul]
              have hfk : |formR (castMat (As k)) x| ≤
@@ -430,9 +430,9 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
                unfold formR
                calc |∑ i,∑ j,castMat (As k) i j*x i*x j|
                    ≤ ∑ i,|∑ j,castMat (As k) i j*x i*x j|:=Finset.abs_sum_le_sum_abs _ _
-                 _ ≤ ∑ i,∑ j,|castMat (As k) i j*x i*x j| :=
+                 _≤ ∑ i,∑ j,|castMat (As k) i j*x i*x j| :=
                      Finset.sum_le_sum fun i _=>Finset.abs_sum_le_sum_abs _ _
-                 _ ≤ ∑ i,∑ j,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|):=by
+                 _≤ ∑ i,∑ j,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|):=by
                      refine Finset.sum_le_sum fun i _=>Finset.sum_le_sum fun j _=>?_
                      rw [abs_mul,abs_mul,castMat,Matrix.map_apply]
                      have hi:=hentry_le x hx i
@@ -444,21 +444,21 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
                      linarith [abs_nonneg ((Bs k i j:ℚ):ℝ)]
              exact mul_le_mul (hq₀ k).le hfk (abs_nonneg _) hδ_pos.le
          _ = δ * (M - 1):=by rw [← Finset.mul_sum];simp [M]
-         _ ≤ δ * M:=by nlinarith
+         _≤ δ * M:=by nlinarith
          _=m/2:=by simp [δ];field_simp [hM_pos.ne']
      linarith [(abs_le.mp hdiff).1]
    · ext i j;simp only [Matrix.transpose_apply,Matrix.sum_apply,Matrix.smul_apply,castMat,Matrix.map_apply]
      refine Finset.sum_congr rfl fun k _=>by
        have:=congrFun (congrFun (hsym k).2 i) j;simp [Matrix.transpose_apply] at this;rw [this]
    · intro x hx
-     have hBx:m≤formR B x:=(min_le_right _ _).trans (hxB_min hx)
+     have hBx:m≤ formR B x:=(min_le_right _ _).trans (hxB_min hx)
      have hdiff : |formR (∑ k,(q₀ k:ℝ)•castMat (Bs k)) x - formR B x| ≤ m/2:=by
        rw [hB_eq,formR_sum,formR_sum,← Finset.sum_sub_distrib]
        calc |∑ k,((q₀ k:ℝ)*formR (castMat (Bs k)) x - α k*formR (castMat (Bs k)) x)|
            ≤ ∑ k,|((q₀ k:ℝ) - α k)*formR (castMat (Bs k)) x|:=by
              refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
              refine Finset.sum_congr rfl fun k _=>by ring_nf
-         _ ≤ ∑ k,δ * (∑ i:Fin 3,∑ j:Fin 3,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|)):=by
+         _≤ ∑ k,δ * (∑ i:Fin 3,∑ j:Fin 3,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|)):=by
              refine Finset.sum_le_sum fun k _=>?_
              rw [abs_mul]
              have hfk : |formR (castMat (Bs k)) x| ≤
@@ -466,9 +466,9 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
                unfold formR
                calc |∑ i,∑ j,castMat (Bs k) i j*x i*x j|
                    ≤ ∑ i,|∑ j,castMat (Bs k) i j*x i*x j|:=Finset.abs_sum_le_sum_abs _ _
-                 _ ≤ ∑ i,∑ j,|castMat (Bs k) i j*x i*x j| :=
+                 _≤ ∑ i,∑ j,|castMat (Bs k) i j*x i*x j| :=
                      Finset.sum_le_sum fun i _=>Finset.abs_sum_le_sum_abs _ _
-                 _ ≤ ∑ i,∑ j,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|):=by
+                 _≤ ∑ i,∑ j,(|((As k i j:ℚ):ℝ)| + |((Bs k i j:ℚ):ℝ)|):=by
                      refine Finset.sum_le_sum fun i _=>Finset.sum_le_sum fun j _=>?_
                      rw [abs_mul,abs_mul,castMat,Matrix.map_apply]
                      have hi:=hentry_le x hx i
@@ -480,7 +480,7 @@ theorem qbasis_decomposition (A B:Matrix (Fin 3) (Fin 3) ℝ)
                      linarith [abs_nonneg ((As k i j:ℚ):ℝ)]
              exact mul_le_mul (hq₀ k).le hfk (abs_nonneg _) hδ_pos.le
          _ = δ * (M - 1):=by rw [← Finset.mul_sum];simp [M]
-         _ ≤ δ * M:=by nlinarith
+         _≤ δ * M:=by nlinarith
          _=m/2:=by simp [δ];field_simp [hM_pos.ne']
      linarith [(abs_le.mp hdiff).1]
  exact ⟨r,α,As,Bs,hr2,hα_li,hAs_li,hsym,hA_eq,hB_eq,hjoint_AB,hjoint_BA,hspec,hq0_ex⟩
@@ -637,7 +637,7 @@ lemma three_coset_partition {G:Type*} [AddCommGroup G] (A B C:AddSubgroup G) (a 
    (hAC : ∀ g:G,g ∈ A→ g - b ∉ C)
    (hBC : ∀ g:G,g - a ∈ B→ g - b ∉ C) :
    A=B∨A=C∨B=C:=by
- have hcomp:A≤B∨B≤A:=by
+ have hcomp:A≤ B∨B≤ A:=by
    by_contra h
    push Not at h
    obtain ⟨hAB_not,hBA_not⟩:=h
@@ -673,7 +673,7 @@ lemma three_coset_partition {G:Type*} [AddCommGroup G] (A B C:AddSubgroup G) (a 
      (∀ g:G,g ∈ X→ g - x ∉ Y) →
      (∀ g:G,g ∈ X→ g - y ∉ Z) →
      (∀ g:G,g - x ∈ Y→ g - y ∉ Z) →
-     Y≤X→ Y≠X→ Y=Z:=by
+     Y≤ X→ Y≠X→ Y=Z:=by
    intro X Y Z x y hcov' hXY hXZ hYZ hYX hne
    have ⟨u,huX,huY⟩ : ∃ u,u ∈ X∧u ∉ Y:=by
      by_contra h';push Not at h'
@@ -684,7 +684,7 @@ lemma three_coset_partition {G:Type*} [AddCommGroup G] (A B C:AddSubgroup G) (a 
      · exact (hxX (by simpa using X.sub_mem h1 huX)).elim
      · exact (huY (by simpa using h2)).elim
      · exact h3
-   have hYZ_le:Y≤Z:=by
+   have hYZ_le:Y≤ Z:=by
      intro v hvY
      have huvX:u+v ∈ X:=X.add_mem huX (hYX hvY)
      have huvY:u+v ∉ Y:=fun h=>huY (by simpa using Y.sub_mem h hvY)
@@ -743,7 +743,7 @@ lemma discrete_subgroup_real (S:AddSubgroup ℝ)
    (hdisc : ∃ ε > 0,∀ t ∈ S,t≠0→ ε ≤ |t|) :
    (∀ t ∈ S,t=0)∨(∃ s>0,s ∈ S ∧ ∀ t ∈ S,∃ m:ℤ,t=(m:ℝ)*s):=by
  obtain ⟨ε,hε,hmin⟩:=hdisc
- let P:Set ℝ := {t | 0<t∧t ∈ S}
+ let P:Set ℝ := {t | 0< t∧t ∈ S}
  by_cases hP:P.Nonempty
  · right
    have hP_bdd:BddBelow P:=⟨ε,fun t ⟨ht0,htS⟩=>by
@@ -753,16 +753,16 @@ lemma discrete_subgroup_real (S:AddSubgroup ℝ)
    have hs_ge : ε ≤ s:=le_csInf hP fun t ⟨ht0,htS⟩=>by
      have:=hmin t htS ht0.ne'
      rwa [abs_of_pos ht0] at this
-   have hs_pos:0<s:=lt_of_lt_of_le hε hs_ge
+   have hs_pos:0< s:=lt_of_lt_of_le hε hs_ge
    obtain ⟨t₁,⟨ht1_pos,ht1S⟩,ht1_lt⟩:=Real.lt_sInf_add_pos hP (half_pos hε)
    have hs_eq:t₁=s:=by
      by_contra hne
-     have hs_lt:s<t₁:=lt_of_le_of_ne (csInf_le hP_bdd ⟨ht1_pos,ht1S⟩) (Ne.symm hne)
+     have hs_lt:s< t₁:=lt_of_le_of_ne (csInf_le hP_bdd ⟨ht1_pos,ht1S⟩) (Ne.symm hne)
      obtain ⟨t₂,⟨ht2_pos,ht2S⟩,ht2_lt⟩:=exists_lt_of_csInf_lt hP hs_lt
      have hdiffS:t₁ - t₂ ∈ S:=S.sub_mem ht1S ht2S
-     have hdiff_pos:0<t₁ - t₂:=sub_pos.mpr ht2_lt
-     have ht2_ge:s≤t₂:=csInf_le hP_bdd ⟨ht2_pos,ht2S⟩
-     have hdiff_lt:t₁ - t₂ < ε:=by linarith
+     have hdiff_pos:0< t₁ - t₂:=sub_pos.mpr ht2_lt
+     have ht2_ge:s≤ t₂:=csInf_le hP_bdd ⟨ht2_pos,ht2S⟩
+     have hdiff_lt:t₁ - t₂< ε:=by linarith
      have:=hmin (t₁ - t₂) hdiffS hdiff_pos.ne'
      rw [abs_of_pos hdiff_pos] at this
      linarith
@@ -773,17 +773,17 @@ lemma discrete_subgroup_real (S:AddSubgroup ℝ)
      have hms:(m:ℝ)*s ∈ S:=by
        simpa [zsmul_eq_mul] using S.zsmul_mem hsS m
      exact S.sub_mem htS hms
-   have hr0:0≤t - (m:ℝ)*s:=by
+   have hr0:0≤ t - (m:ℝ)*s:=by
      have:=Int.floor_le (t/s)
      have:=(le_div_iff₀ hs_pos).mp this
      linarith
-   have hr_lt:t - (m:ℝ)*s<s:=by
+   have hr_lt:t - (m:ℝ)*s< s:=by
      have:=Int.lt_floor_add_one (t/s)
      have:=(div_lt_iff₀ hs_pos).mp this
      linarith
    have hr_zero:t - (m:ℝ)*s=0:=by
      by_contra hne
-     have hr_pos:0<t - (m:ℝ)*s:=lt_of_le_of_ne hr0 (Ne.symm hne)
+     have hr_pos:0< t - (m:ℝ)*s:=lt_of_le_of_ne hr0 (Ne.symm hne)
      have:=csInf_le hP_bdd ⟨hr_pos,hrS⟩
      linarith
    exact ⟨m,by linarith⟩
@@ -795,7 +795,7 @@ lemma discrete_subgroup_real (S:AddSubgroup ℝ)
    · exact hP ⟨t,hgt,htS⟩
 lemma tor_pigeonhole_coord (Λ₁ Λ₂:AddSubgroup (Fin 3→ ℝ)) (j:Fin 3)
    (hdisc : ∃ ε > 0,∀ t:ℝ,Pi.single j t ∈ Λ₂→ t≠0→ ε ≤ |t|)
-   (n:ℕ) (hn:0<n) (u:Fin (n+1)→ Λ₁)
+   (n:ℕ) (hn:0< n) (u:Fin (n+1)→ Λ₁)
    (hu : ∀ i,Pi.single j (2*((n•u i : Λ₁).val j)) ∈ Λ₂) :
    ∃ i₁ i₂:Fin (n+1),i₁≠i₂∧Pi.single j (2*((u i₁ - u i₂ : Λ₁).val j)) ∈ Λ₂:=by
  let S:AddSubgroup ℝ :=
@@ -833,19 +833,19 @@ lemma tor_pigeonhole_coord (Λ₁ Λ₂:AddSubgroup (Fin 3→ ℝ)) (j:Fin 3)
    choose m hm using hm_ex
    let f:Fin (n+1)→ Fin n:=fun i =>
      ⟨Int.toNat (m i % (n:ℤ)),by
-       have hnZ:(0:ℤ)<(n:ℤ):=by exact_mod_cast hn
+       have hnZ:(0:ℤ)< (n:ℤ):=by exact_mod_cast hn
        have hlt:=Int.emod_lt_of_pos (m i) hnZ
        have hge:=Int.emod_nonneg (m i) hnZ.ne'
        omega⟩
-   have hcard:Fintype.card (Fin n)<Fintype.card (Fin (n+1)):=by simp
+   have hcard:Fintype.card (Fin n)< Fintype.card (Fin (n+1)):=by simp
    obtain ⟨i₁,i₂,hne,hfeq⟩:=Fintype.exists_ne_map_eq_of_card_lt f hcard
    have hmod:m i₁ % (n:ℤ)=m i₂ % (n:ℤ):=by
-     have hnZ:(0:ℤ)<(n:ℤ):=by exact_mod_cast hn
+     have hnZ:(0:ℤ)< (n:ℤ):=by exact_mod_cast hn
      have h1:=Int.emod_nonneg (m i₁) hnZ.ne'
      have h2:=Int.emod_nonneg (m i₂) hnZ.ne'
      have hval:Int.toNat (m i₁ % (n:ℤ))=Int.toNat (m i₂ % (n:ℤ)):=congrArg Fin.val hfeq
      omega
-   have hdvd:(n:ℤ)∣(m i₁ - m i₂):=by
+   have hdvd:(n:ℤ)∣ (m i₁ - m i₂):=by
      refine ⟨m i₁/(n:ℤ) - m i₂/(n:ℤ),?_⟩
      have h1:=Int.emod_add_mul_ediv (m i₁) (n:ℤ)
      have h2:=Int.emod_add_mul_ediv (m i₂) (n:ℤ)
@@ -914,7 +914,7 @@ lemma tor3_obstruction {G:Type*} [AddCommGroup G] (L:AddSubgroup G)
 lemma no_four_cover_star {G:Type*} [AddCommGroup G]
    (H₀ H₁ H₂ H₃:AddSubgroup G)
    (hcov : ∀ x:G,x ∈ H₀∨x ∈ H₁∨x ∈ H₂∨x ∈ H₃)
-   (h12:H₁ ⊓ H₂≤H₀) (h13:H₁ ⊓ H₃≤H₀) (h23:H₂ ⊓ H₃≤H₀)
+   (h12:H₁ ⊓ H₂≤ H₀) (h13:H₁ ⊓ H₃≤ H₀) (h23:H₂ ⊓ H₃≤ H₀)
    (htor2_1 : ∀ x y:G,2•x ∈ H₀ ⊓ H₁→ 2•y ∈ H₀ ⊓ H₁→ x ∈ H₀ ⊓ H₁∨y ∈ H₀ ⊓ H₁∨x - y ∈ H₀ ⊓ H₁)
    (htor2_2 : ∀ x y:G,2•x ∈ H₀ ⊓ H₂→ 2•y ∈ H₀ ⊓ H₂→ x ∈ H₀ ⊓ H₂∨y ∈ H₀ ⊓ H₂∨x - y ∈ H₀ ⊓ H₂)
    (htor2_3 : ∀ x y:G,2•x ∈ H₀ ⊓ H₃→ 2•y ∈ H₀ ⊓ H₃→ x ∈ H₀ ⊓ H₃∨y ∈ H₀ ⊓ H₃∨x - y ∈ H₀ ⊓ H₃)
@@ -1141,7 +1141,7 @@ lemma no_four_cover_star {G:Type*} [AddCommGroup G]
        simpa [b,sub_eq_add_neg,add_assoc,add_comm,add_left_comm] using this
      exact hx0 (by simpa using H₀.sub_mem (h23 ⟨h2,h3⟩) h.prop))
  have kill_equal_pair : ∀(Hi Hj:AddSubgroup G) (ui uj:G),
-     Hi ⊓ Hj≤H₀ →
+     Hi ⊓ Hj≤ H₀ →
      (∀ g,g ∈ H₀ ⊓ Hi↔g ∈ H₀ ⊓ Hj) →
      (∀ u v:G,2•u ∈ H₀ ⊓ Hi→ 2•v ∈ H₀ ⊓ Hi→ u ∈ H₀ ⊓ Hi∨v ∈ H₀ ⊓ Hi∨u - v ∈ H₀ ⊓ Hi) →
      (∀ u v:G,3•u ∈ H₀ ⊓ Hi→ 3•v ∈ H₀ ⊓ Hi →
@@ -1216,8 +1216,8 @@ lemma no_four_cover_star {G:Type*} [AddCommGroup G]
 lemma no_four_cover_triangle {G:Type*} [AddCommGroup G]
    (A B C D:AddSubgroup G)
    (hcov : ∀ x:G,x ∈ A∨x ∈ B∨x ∈ C∨x ∈ D)
-   (hABC_D:A ⊓ B ⊓ C≤D)
-   (hCD_AB:C ⊓ D≤A ⊓ B) (hBD_AC:B ⊓ D≤A ⊓ C) (hAD_BC:A ⊓ D≤B ⊓ C)
+   (hABC_D:A ⊓ B ⊓ C≤ D)
+   (hCD_AB:C ⊓ D≤ A ⊓ B) (hBD_AC:B ⊓ D≤ A ⊓ C) (hAD_BC:A ⊓ D≤ B ⊓ C)
    (htor2_AB : ∀ x y:G,2•x ∈ A ⊓ B→ 2•y ∈ A ⊓ B→ x ∈ A ⊓ B∨y ∈ A ⊓ B∨x - y ∈ A ⊓ B)
    (htor2_AC : ∀ x y:G,2•x ∈ A ⊓ C→ 2•y ∈ A ⊓ C→ x ∈ A ⊓ C∨y ∈ A ⊓ C∨x - y ∈ A ⊓ C)
    (htor2_BC : ∀ x y:G,2•x ∈ B ⊓ C→ 2•y ∈ B ⊓ C→ x ∈ B ⊓ C∨y ∈ B ⊓ C∨x - y ∈ B ⊓ C)
@@ -1233,18 +1233,18 @@ lemma no_four_cover_triangle {G:Type*} [AddCommGroup G]
    (hd_ex : ∃ d,d ∈ D∧d ∉ A∧d ∉ B∧d ∉ C) :
    False:=by
  let K:AddSubgroup G:=A ⊓ B ⊓ C ⊓ D
- have hAD_K:A ⊓ D≤K:=fun x ⟨hA,hD⟩ =>
+ have hAD_K:A ⊓ D≤ K:=fun x ⟨hA,hD⟩ =>
    have ⟨hB,hC⟩:=hAD_BC ⟨hA,hD⟩;⟨⟨⟨hA,hB⟩,hC⟩,hD⟩
- have hBD_K:B ⊓ D≤K:=fun x ⟨hB,hD⟩ =>
+ have hBD_K:B ⊓ D≤ K:=fun x ⟨hB,hD⟩ =>
    have ⟨hA,hC⟩:=hBD_AC ⟨hB,hD⟩;⟨⟨⟨hA,hB⟩,hC⟩,hD⟩
- have hCD_K:C ⊓ D≤K:=fun x ⟨hC,hD⟩ =>
+ have hCD_K:C ⊓ D≤ K:=fun x ⟨hC,hD⟩ =>
    have ⟨hA,hB⟩:=hCD_AB ⟨hC,hD⟩;⟨⟨⟨hA,hB⟩,hC⟩,hD⟩
- have hABC_K:A ⊓ B ⊓ C≤K:=fun x h=>⟨h,hABC_D h⟩
+ have hABC_K:A ⊓ B ⊓ C≤ K:=fun x h=>⟨h,hABC_D h⟩
  obtain ⟨d,hdD,hdA,hdB,hdC⟩:=hd_ex
  have kill_two_K : ∀(X Y Z:AddSubgroup G),
      (∀ x,x ∈ X∨x ∈ Y∨x ∈ Z∨x ∈ D) →
-     X ⊓ Z≤K→ Y ⊓ Z≤K→ Z ⊓ D≤K→ X ⊓ D≤K→ Y ⊓ D≤K →
-     K≤X ⊓ Z→ K≤Y ⊓ Z →
+     X ⊓ Z≤ K→ Y ⊓ Z≤ K→ Z ⊓ D≤ K→ X ⊓ D≤ K→ Y ⊓ D≤ K →
+     K≤ X ⊓ Z→ K≤ Y ⊓ Z →
      (∀ u v,2•u ∈ X ⊓ Z→ 2•v ∈ X ⊓ Z→ u ∈ X ⊓ Z∨v ∈ X ⊓ Z∨u - v ∈ X ⊓ Z) →
      (∀ u v,2•u ∈ Y ⊓ Z→ 2•v ∈ Y ⊓ Z→ u ∈ Y ⊓ Z∨v ∈ Y ⊓ Z∨u - v ∈ Y ⊓ Z) →
      (∀ u v,3•u ∈ X ⊓ Z→ 3•v ∈ X ⊓ Z →
@@ -1412,8 +1412,8 @@ lemma no_four_cover_triangle {G:Type*} [AddCommGroup G]
    · exact hdZ' (by simpa using Z.sub_mem h.2 hzZ)
  have kill_two_strict : ∀(X Y Z:AddSubgroup G) (g₁ g₂:G),
      (∀ x,x ∈ X∨x ∈ Y∨x ∈ Z∨x ∈ D) →
-     X ⊓ Y ⊓ Z≤K→ X ⊓ D≤K→ Y ⊓ D≤K→ Z ⊓ D≤K →
-     K≤X ⊓ Y →
+     X ⊓ Y ⊓ Z≤ K→ X ⊓ D≤ K→ Y ⊓ D≤ K→ Z ⊓ D≤ K →
+     K≤ X ⊓ Y →
      (∀ u v,2•u ∈ X ⊓ Y→ 2•v ∈ X ⊓ Y→ u ∈ X ⊓ Y∨v ∈ X ⊓ Y∨u - v ∈ X ⊓ Y) →
      d ∉ X→ d ∉ Y→ d ∉ Z →
      g₁ ∈ X ⊓ Y→ g₁ ∉ K→ g₂ ∈ X ⊓ Z→ g₂ ∉ K→ False:=by
@@ -1523,9 +1523,9 @@ lemma three_cover_in_fourth {G:Type*} [AddCommGroup G]
    (A B C D L0 L1 L2:AddSubgroup G)
    (hcov : ∀ x:G,x ∈ A∨x ∈ B∨x ∈ C)
    (hA : ∃ a,a ∉ B∧a ∉ C) (hB : ∃ b,b ∉ A∧b ∉ C) (hC : ∃ c,c ∉ A∧c ∉ B)
-   (hL0:L0=A ⊓ B∨L0=C ⊓ D) (hAB_L0:A ⊓ B≤L0)
-   (hL1:L1=A ⊓ C∨L1=B ⊓ D) (hAC_L1:A ⊓ C≤L1)
-   (hL2:L2=B ⊓ C∨L2=A ⊓ D) (hBC_L2:B ⊓ C≤L2)
+   (hL0:L0=A ⊓ B∨L0=C ⊓ D) (hAB_L0:A ⊓ B≤ L0)
+   (hL1:L1=A ⊓ C∨L1=B ⊓ D) (hAC_L1:A ⊓ C≤ L1)
+   (hL2:L2=B ⊓ C∨L2=A ⊓ D) (hBC_L2:B ⊓ C≤ L2)
    (htor2_0 : ∀ u v,2•u ∈ L0→ 2•v ∈ L0→ u ∈ L0∨v ∈ L0∨u - v ∈ L0)
    (htor2_1 : ∀ u v,2•u ∈ L1→ 2•v ∈ L1→ u ∈ L1∨v ∈ L1∨u - v ∈ L1)
    (htor2_2 : ∀ u v,2•u ∈ L2→ 2•v ∈ L2→ u ∈ L2∨v ∈ L2∨u - v ∈ L2) :
@@ -1541,7 +1541,7 @@ lemma three_cover_in_fourth {G:Type*} [AddCommGroup G]
    have h:=h2all x
    rw [← two_nsmul] at h
    exact ⟨h.1,⟨h.1.1,h.2⟩,⟨h.1.2,h.2⟩⟩
- have hC_D:C≤D:=by
+ have hC_D:C≤ D:=by
    have hL0_eq:L0=C ⊓ D:=by
      rcases hL0 with h | h
      · exfalso
@@ -1563,7 +1563,7 @@ lemma three_cover_in_fourth {G:Type*} [AddCommGroup G]
      · rw [hL0_eq] at haL;exact (haC haL.1).elim
      · rw [hL0_eq] at hwL;exact hwL.2
      · rw [hL0_eq] at hawL;exact (haC (by simpa using C.add_mem hawL.1 hwC)).elim
- have hB_D:B≤D:=by
+ have hB_D:B≤ D:=by
    have hL1_eq:L1=B ⊓ D:=by
      rcases hL1 with h | h
      · exfalso
@@ -1585,7 +1585,7 @@ lemma three_cover_in_fourth {G:Type*} [AddCommGroup G]
      · rw [hL1_eq] at haL;exact (haB haL.1).elim
      · rw [hL1_eq] at hwL;exact hwL.2
      · rw [hL1_eq] at hawL;exact (haB (by simpa using B.add_mem hawL.1 hwB)).elim
- have hA_D:A≤D:=by
+ have hA_D:A≤ D:=by
    have hL2_eq:L2=A ⊓ D:=by
      rcases hL2 with h | h
      · exfalso
@@ -1644,38 +1644,38 @@ theorem sign_rigidity_3d (Λ₁ Λ₂:AddSubgroup (Fin 3→ ℝ))
    · exact Or.inr (Or.inl hmem)
    · exact Or.inr (Or.inr (Or.inl hmem))
    · exact Or.inr (Or.inr (Or.inr hmem))
- have h01_L0:H 0 ⊓ H 1≤L 0:=fun x ⟨h0,h1⟩=>by
+ have h01_L0:H 0 ⊓ H 1≤ L 0:=fun x ⟨h0,h1⟩=>by
    show Pi.single 0 (2*x.val 0) ∈ Λ₂
    rw [← signOp_sub_01];exact Λ₂.sub_mem h0 h1
- have h23_L0:H 2 ⊓ H 3≤L 0:=fun x ⟨h2,h3⟩=>by
+ have h23_L0:H 2 ⊓ H 3≤ L 0:=fun x ⟨h2,h3⟩=>by
    show Pi.single 0 (2*x.val 0) ∈ Λ₂
    rw [← signOp_add_23];exact Λ₂.add_mem h2 h3
- have h02_L1:H 0 ⊓ H 2≤L 1:=fun x ⟨h0,h2⟩=>by
+ have h02_L1:H 0 ⊓ H 2≤ L 1:=fun x ⟨h0,h2⟩=>by
    show Pi.single 1 (2*x.val 1) ∈ Λ₂
    rw [← signOp_sub_02];exact Λ₂.sub_mem h0 h2
- have h13_L1:H 1 ⊓ H 3≤L 1:=fun x ⟨h1,h3⟩=>by
+ have h13_L1:H 1 ⊓ H 3≤ L 1:=fun x ⟨h1,h3⟩=>by
    show Pi.single 1 (2*x.val 1) ∈ Λ₂
    rw [← signOp_add_13];exact Λ₂.add_mem h1 h3
- have h03_L2:H 0 ⊓ H 3≤L 2:=fun x ⟨h0,h3⟩=>by
+ have h03_L2:H 0 ⊓ H 3≤ L 2:=fun x ⟨h0,h3⟩=>by
    show Pi.single 2 (2*x.val 2) ∈ Λ₂
    rw [← signOp_sub_03];exact Λ₂.sub_mem h0 h3
- have h12_L2:H 1 ⊓ H 2≤L 2:=fun x ⟨h1,h2⟩=>by
+ have h12_L2:H 1 ⊓ H 2≤ L 2:=fun x ⟨h1,h2⟩=>by
    show Pi.single 2 (2*x.val 2) ∈ Λ₂
    rw [← signOp_add_12];exact Λ₂.add_mem h1 h2
- have h123_0:H 1 ⊓ H 2 ⊓ H 3≤H 0:=fun x ⟨⟨h1,h2⟩,h3⟩=>by
+ have h123_0:H 1 ⊓ H 2 ⊓ H 3≤ H 0:=fun x ⟨⟨h1,h2⟩,h3⟩=>by
    show signOp 0 x.val ∈ Λ₂
    rw [← signOp_sum_123];exact Λ₂.add_mem (Λ₂.add_mem h1 h2) h3
- have h023_1:H 0 ⊓ H 2 ⊓ H 3≤H 1:=fun x ⟨⟨h0,h2⟩,h3⟩=>by
+ have h023_1:H 0 ⊓ H 2 ⊓ H 3≤ H 1:=fun x ⟨⟨h0,h2⟩,h3⟩=>by
    show signOp 1 x.val ∈ Λ₂
    have heq:signOp 1 x.val=signOp 0 x.val - signOp 2 x.val - signOp 3 x.val:=by
      rw [← signOp_sum_123];abel
    rw [heq];exact Λ₂.sub_mem (Λ₂.sub_mem h0 h2) h3
- have h013_2:H 0 ⊓ H 1 ⊓ H 3≤H 2:=fun x ⟨⟨h0,h1⟩,h3⟩=>by
+ have h013_2:H 0 ⊓ H 1 ⊓ H 3≤ H 2:=fun x ⟨⟨h0,h1⟩,h3⟩=>by
    show signOp 2 x.val ∈ Λ₂
    have heq:signOp 2 x.val=signOp 0 x.val - signOp 1 x.val - signOp 3 x.val:=by
      rw [← signOp_sum_123];abel
    rw [heq];exact Λ₂.sub_mem (Λ₂.sub_mem h0 h1) h3
- have h012_3:H 0 ⊓ H 1 ⊓ H 2≤H 3:=fun x ⟨⟨h0,h1⟩,h2⟩=>by
+ have h012_3:H 0 ⊓ H 1 ⊓ H 2≤ H 3:=fun x ⟨⟨h0,h1⟩,h2⟩=>by
    show signOp 3 x.val ∈ Λ₂
    have heq:signOp 3 x.val=signOp 0 x.val - signOp 1 x.val - signOp 2 x.val:=by
      rw [← signOp_sum_123];abel
@@ -1816,9 +1816,9 @@ theorem sign_rigidity_3d (Λ₁ Λ₂:AddSubgroup (Fin 3→ ℝ))
    fun j u v hu hv=>tor3_obstruction (L j) (tor_pigeonhole_coord Λ₁ Λ₂ j (hdisc j) 3 (by norm_num)) hu hv
  have finish_of_three : ∀(A B C D L0 L1 L2:AddSubgroup Λ₁),
      (∀ x,x ∈ A∨x ∈ B∨x ∈ C) →
-     (L0=A ⊓ B∨L0=C ⊓ D)→ A ⊓ B≤L0 →
-     (L1=A ⊓ C∨L1=B ⊓ D)→ A ⊓ C≤L1 →
-     (L2=B ⊓ C∨L2=A ⊓ D)→ B ⊓ C≤L2 →
+     (L0=A ⊓ B∨L0=C ⊓ D)→ A ⊓ B≤ L0 →
+     (L1=A ⊓ C∨L1=B ⊓ D)→ A ⊓ C≤ L1 →
+     (L2=B ⊓ C∨L2=A ⊓ D)→ B ⊓ C≤ L2 →
      (∀ u v,2•u ∈ L0→ 2•v ∈ L0→ u ∈ L0∨v ∈ L0∨u - v ∈ L0) →
      (∀ u v,2•u ∈ L1→ 2•v ∈ L1→ u ∈ L1∨v ∈ L1∨u - v ∈ L1) →
      (∀ u v,2•u ∈ L2→ 2•v ∈ L2→ u ∈ L2∨v ∈ L2∨u - v ∈ L2) →
@@ -2105,26 +2105,26 @@ theorem sign_rigidity_3d (Λ₁ Λ₂:AddSubgroup (Fin 3→ ℝ))
 end IrrationalLattices.SignRigidity
 
 namespace IrrationalLattices.Pencil
-noncomputable def binIdx (B:ℝ) (K:ℕ) (hK:0<K) (x:ℝ):Fin K :=
+noncomputable def binIdx (B:ℝ) (K:ℕ) (hK:0< K) (x:ℝ):Fin K :=
  let t:=Int.floor ((x+B)*(K:ℝ)/(2*B))
  let idx:=min (K - 1) (Int.toNat t)
  ⟨idx,by omega⟩
-lemma binIdx_diff_le {B:ℝ} (hB:0<B) {K:ℕ} (hK:0<K) {x y:ℝ}
-   (hx1 : -B≤x) (hx2:x≤B) (hy1 : -B≤y) (hy2:y≤B)
+lemma binIdx_diff_le {B:ℝ} (hB:0< B) {K:ℕ} (hK:0< K) {x y:ℝ}
+   (hx1 : -B≤ x) (hx2:x≤ B) (hy1 : -B≤ y) (hy2:y≤ B)
    (heq:binIdx B K hK x=binIdx B K hK y) :
    |x - y| ≤ 2*B/(K:ℝ):=by
- have hKpos:(0:ℝ)<(K:ℝ):=by exact_mod_cast hK
- have h2B:(0:ℝ)<2*B:=by linarith
+ have hKpos:(0:ℝ)< (K:ℝ):=by exact_mod_cast hK
+ have h2B:(0:ℝ)< 2*B:=by linarith
  set ux:=(x+B)*(K:ℝ)/(2*B)
  set uy:=(y+B)*(K:ℝ)/(2*B)
- have hux0:0≤ux:=div_nonneg (mul_nonneg (by linarith) hKpos.le) h2B.le
- have huy0:0≤uy:=div_nonneg (mul_nonneg (by linarith) hKpos.le) h2B.le
- have huxK:ux≤(K:ℝ):=by
+ have hux0:0≤ ux:=div_nonneg (mul_nonneg (by linarith) hKpos.le) h2B.le
+ have huy0:0≤ uy:=div_nonneg (mul_nonneg (by linarith) hKpos.le) h2B.le
+ have huxK:ux≤ (K:ℝ):=by
    rw [div_le_iff₀ h2B];nlinarith
- have huyK:uy≤(K:ℝ):=by
+ have huyK:uy≤ (K:ℝ):=by
    rw [div_le_iff₀ h2B];nlinarith
- have hfl_x:(0:ℤ)≤Int.floor ux:=Int.floor_nonneg.mpr hux0
- have hfl_y:(0:ℤ)≤Int.floor uy:=Int.floor_nonneg.mpr huy0
+ have hfl_x:(0:ℤ)≤ Int.floor ux:=Int.floor_nonneg.mpr hux0
+ have hfl_y:(0:ℤ)≤ Int.floor uy:=Int.floor_nonneg.mpr huy0
  have hidx:min (K - 1) (Int.toNat (Int.floor ux))=min (K - 1) (Int.toNat (Int.floor uy)) :=
    congrArg Fin.val heq
  have hdiff_u : |ux - uy| ≤ 1:=by
@@ -2132,25 +2132,25 @@ lemma binIdx_diff_le {B:ℝ} (hB:0<B) {K:ℕ} (hK:0<K) {x y:ℝ}
      exact_mod_cast Int.toNat_of_nonneg hfl_x
    have hto_y:((Int.toNat (Int.floor uy):ℕ):ℝ)=((Int.floor uy:ℤ):ℝ):=by
      exact_mod_cast Int.toNat_of_nonneg hfl_y
-   have hfl_le_x:((Int.toNat (Int.floor ux):ℕ):ℝ)≤ux:=by
+   have hfl_le_x:((Int.toNat (Int.floor ux):ℕ):ℝ)≤ ux:=by
      rw [hto_x];exact Int.floor_le ux
-   have hfl_lt_x:ux<((Int.toNat (Int.floor ux):ℕ):ℝ)+1:=by
+   have hfl_lt_x:ux< ((Int.toNat (Int.floor ux):ℕ):ℝ)+1:=by
      rw [hto_x];exact Int.lt_floor_add_one ux
-   have hfl_le_y:((Int.toNat (Int.floor uy):ℕ):ℝ)≤uy:=by
+   have hfl_le_y:((Int.toNat (Int.floor uy):ℕ):ℝ)≤ uy:=by
      rw [hto_y];exact Int.floor_le uy
-   have hfl_lt_y:uy<((Int.toNat (Int.floor uy):ℕ):ℝ)+1:=by
+   have hfl_lt_y:uy< ((Int.toNat (Int.floor uy):ℕ):ℝ)+1:=by
      rw [hto_y];exact Int.lt_floor_add_one uy
-   by_cases h1:Int.toNat (Int.floor ux)<K - 1
-   · have h2:Int.toNat (Int.floor uy)<K - 1:=by omega
+   by_cases h1:Int.toNat (Int.floor ux)< K - 1
+   · have h2:Int.toNat (Int.floor uy)< K - 1:=by omega
      have he:Int.toNat (Int.floor ux)=Int.toNat (Int.floor uy):=by omega
      rw [he] at hfl_le_x hfl_lt_x
      rw [abs_le];constructor<;>linarith
-   · have h2:K - 1≤Int.toNat (Int.floor uy):=by omega
-     have hkm1_x:((K - 1:ℕ):ℝ)≤ux:=by
-       have:((K - 1:ℕ):ℝ)≤((Int.toNat (Int.floor ux):ℕ):ℝ):=by exact_mod_cast (show K - 1≤Int.toNat (Int.floor ux) by omega)
+   · have h2:K - 1≤ Int.toNat (Int.floor uy):=by omega
+     have hkm1_x:((K - 1:ℕ):ℝ)≤ ux:=by
+       have:((K - 1:ℕ):ℝ)≤ ((Int.toNat (Int.floor ux):ℕ):ℝ):=by exact_mod_cast (show K - 1≤ Int.toNat (Int.floor ux) by omega)
        linarith
-     have hkm1_y:((K - 1:ℕ):ℝ)≤uy:=by
-       have:((K - 1:ℕ):ℝ)≤((Int.toNat (Int.floor uy):ℕ):ℝ):=by exact_mod_cast h2
+     have hkm1_y:((K - 1:ℕ):ℝ)≤ uy:=by
+       have:((K - 1:ℕ):ℝ)≤ ((Int.toNat (Int.floor uy):ℕ):ℝ):=by exact_mod_cast h2
        linarith
      have hKsub:((K - 1:ℕ):ℝ)=(K:ℝ) - 1:=by
        rw [Nat.cast_sub hK,Nat.cast_one]
@@ -2162,18 +2162,18 @@ lemma binIdx_diff_le {B:ℝ} (hB:0<B) {K:ℕ} (hK:0<K) {x y:ℝ}
  rw [le_div_iff₀ hKpos]
  linarith
 lemma dirichlet_box_step (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ))
-   (M:ℝ) (hM:0<M)
+   (M:ℝ) (hM:0< M)
    (hbound : ∀ v:Fin 3→ ℝ,∀ i:Fin 3,|L v i| ≤ M*(|v 0| + |v 1| + |v 2|))
-   (m:ℕ) (hm:2≤m) :
+   (m:ℕ) (hm:2≤ m) :
    ∃ p:Fin 3→ ℤ,p≠0∧(∀ j,|p j| < (m:ℤ)^2) ∧
      |L (fun j=>(p j:ℝ)) 1| ≤ 12*M/(m:ℝ) ∧
      |L (fun j=>(p j:ℝ)) 2| ≤ 12*M/(m:ℝ):=by
- have hm2_pos:0<m^2:=by positivity
- have hK_pos:0<m^3 - 1:=by
-   have:8≤m^3:=by nlinarith
+ have hm2_pos:0< m^2:=by positivity
+ have hK_pos:0< m^3 - 1:=by
+   have:8≤ m^3:=by nlinarith
    omega
  set B:=3*M*(m:ℝ)^2 with hB_def
- have hB_pos:0<B:=by positivity
+ have hB_pos:0< B:=by positivity
  let f:(Fin 3→ Fin (m^2))→ Fin (m^3 - 1) × Fin (m^3 - 1):=fun v =>
    let vr:Fin 3→ ℝ:=fun j=>((v j).val:ℝ)
    (binIdx B (m^3 - 1) hK_pos (L vr 1),binIdx B (m^3 - 1) hK_pos (L vr 2))
@@ -2181,10 +2181,10 @@ lemma dirichlet_box_step (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ))
      Fintype.card (Fin 3→ Fin (m^2)):=by
    simp only [Fintype.card_prod,Fintype.card_pi,Fintype.card_fin,Finset.prod_const,
      Finset.card_univ]
-   have h1:m^3 - 1<m^3:=by
-     have:1≤m^3:=by nlinarith
+   have h1:m^3 - 1< m^3:=by
+     have:1≤ m^3:=by nlinarith
      omega
-   have h2:(m^3 - 1)*(m^3 - 1)<m^3*m^3:=Nat.mul_lt_mul'' h1 h1
+   have h2:(m^3 - 1)*(m^3 - 1)< m^3*m^3:=Nat.mul_lt_mul'' h1 h1
    have h3:(m^2)^3=m^3*m^3:=by ring
    omega
  obtain ⟨u,v,huv,hfeq⟩:=Fintype.exists_ne_map_eq_of_card_lt f hcard
@@ -2198,14 +2198,14 @@ lemma dirichlet_box_step (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ))
    omega
  have hp_lt : ∀ j,|p j| < (m:ℤ)^2:=by
    intro j
-   have hu:((u j).val:ℤ)<(m:ℤ)^2:=by exact_mod_cast (u j).isLt
-   have hv:((v j).val:ℤ)<(m:ℤ)^2:=by exact_mod_cast (v j).isLt
-   have hu0:(0:ℤ)≤(u j).val:=Nat.cast_nonneg _
-   have hv0:(0:ℤ)≤(v j).val:=Nat.cast_nonneg _
+   have hu:((u j).val:ℤ)< (m:ℤ)^2:=by exact_mod_cast (u j).isLt
+   have hv:((v j).val:ℤ)< (m:ℤ)^2:=by exact_mod_cast (v j).isLt
+   have hu0:(0:ℤ)≤ (u j).val:=Nat.cast_nonneg _
+   have hv0:(0:ℤ)≤ (v j).val:=Nat.cast_nonneg _
    simp only [p]
    rw [abs_lt];constructor<;>omega
  have hbox : ∀(w:Fin 3→ Fin (m^2)) (i:Fin 3),
-     -B≤L (fun j=>((w j).val:ℝ)) i∧L (fun j=>((w j).val:ℝ)) i≤B:=by
+     -B≤ L (fun j=>((w j).val:ℝ)) i∧L (fun j=>((w j).val:ℝ)) i≤ B:=by
    intro w i
    have hb:=hbound (fun j=>((w j).val:ℝ)) i
    have hw : ∀ j,|((w j).val:ℝ)| ≤ (m:ℝ)^2:=by
@@ -2217,7 +2217,7 @@ lemma dirichlet_box_step (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ))
        linarith [hw 0,hw 1,hw 2]
      calc |L (fun j=>((w j).val:ℝ)) i|
          ≤ M*(|((w 0).val:ℝ)| + |((w 1).val:ℝ)| + |((w 2).val:ℝ)|):=hb
-       _≤M*(3*(m:ℝ)^2):=mul_le_mul_of_nonneg_left hsum hM.le
+       _≤ M*(3*(m:ℝ)^2):=mul_le_mul_of_nonneg_left hsum hM.le
        _=B:=by ring
    exact abs_le.mp hle
  have hlin:(fun j=>(p j:ℝ)) =
@@ -2229,14 +2229,14 @@ lemma dirichlet_box_step (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ))
      binIdx B (m^3 - 1) hK_pos (L (fun j=>((v j).val:ℝ)) 2):=congrArg Prod.snd hfeq
  have hd1:=binIdx_diff_le hB_pos hK_pos (hbox u 1).1 (hbox u 1).2 (hbox v 1).1 (hbox v 1).2 h1eq
  have hd2:=binIdx_diff_le hB_pos hK_pos (hbox u 2).1 (hbox u 2).2 (hbox v 2).1 (hbox v 2).2 h2eq
- have hfrac:2*B/((m^3 - 1:ℕ):ℝ)≤12*M/(m:ℝ):=by
-   have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm
-   have hKposR:(0:ℝ)<((m^3 - 1:ℕ):ℝ):=by exact_mod_cast hK_pos
-   have hKge:(m:ℝ)^3/2≤((m^3 - 1:ℕ):ℝ):=by
-     have:(1:ℕ)≤m^3:=by nlinarith
+ have hfrac:2*B/((m^3 - 1:ℕ):ℝ)≤ 12*M/(m:ℝ):=by
+   have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm
+   have hKposR:(0:ℝ)< ((m^3 - 1:ℕ):ℝ):=by exact_mod_cast hK_pos
+   have hKge:(m:ℝ)^3/2≤ ((m^3 - 1:ℕ):ℝ):=by
+     have:(1:ℕ)≤ m^3:=by nlinarith
      rw [Nat.cast_sub this,Nat.cast_pow,Nat.cast_one]
      nlinarith
-   rw [div_le_div_iff₀ hKposR (by positivity:(0:ℝ)<(m:ℝ))]
+   rw [div_le_div_iff₀ hKposR (by positivity:(0:ℝ)< (m:ℝ))]
    simp only [hB_def]
    nlinarith
  refine ⟨p,hp_ne,hp_lt,?_,?_⟩
@@ -2258,8 +2258,8 @@ lemma z2r_eq_zero_iff (u:Fin 3→ ℤ):z2r u=0↔u=0:=by
 lemma linear_coord_bound (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ)) :
    ∃ M>0,∀ v:Fin 3→ ℝ,∀ i:Fin 3,|L v i| ≤ M*(|v 0| + |v 1| + |v 2|):=by
  let M:ℝ:=1 + ∑ i:Fin 3,∑ j:Fin 3,|L (Pi.single j 1) i|
- have hM:0<M:=by
-   have:0 ≤ ∑ i:Fin 3,∑ j:Fin 3,|L (Pi.single j 1) i| :=
+ have hM:0< M:=by
+   have:0≤ ∑ i:Fin 3,∑ j:Fin 3,|L (Pi.single j 1) i| :=
      Finset.sum_nonneg fun _ _=>Finset.sum_nonneg fun _ _=>abs_nonneg _
    linarith
  refine ⟨M,hM,fun v i=>?_⟩
@@ -2273,7 +2273,7 @@ lemma linear_coord_bound (L:(Fin 3→ ℝ) →ₗ[ℝ] (Fin 3→ ℝ)) :
      ≤ ∑ j:Fin 3,|v j*L (Pi.single j 1) i|:=Finset.abs_sum_le_sum_abs _ _
    _ = ∑ j:Fin 3,|v j| * |L (Pi.single j 1) i|:=by
        refine Finset.sum_congr rfl fun j _=>abs_mul _ _
-   _ ≤ ∑ j:Fin 3,|v j| * M:=by
+   _≤ ∑ j:Fin 3,|v j| * M:=by
        refine Finset.sum_le_sum fun j _=>?_
        have hle : |L (Pi.single j 1) i| ≤ M:=by
          have h1 : |L (Pi.single j 1) i| ≤ ∑ j':Fin 3,|L (Pi.single j' 1) i| :=
@@ -2302,8 +2302,8 @@ lemma exists_const_subseq_of_bounded (w:ℕ→ Fin 3→ ℤ) (N:ℕ)
  have hcontra:=hM (w Mmax) Mmax (Finset.le_sup (hmem Mmax))
  exact hcontra rfl
 lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
-   (K:ℝ) (hK:0<K) (ε : ℝ) (hε : 0 < ε) :
-   ∃ p:Fin 3→ ℤ,p≠0∧K<X (z2r p) 0 ∧ |X (z2r p) 1| < ε ∧ |X (z2r p) 2| < ε:=by
+   (K:ℝ) (hK:0< K) (ε : ℝ) (hε : 0< ε) :
+   ∃ p:Fin 3→ ℤ,p≠0∧K< X (z2r p) 0 ∧ |X (z2r p) 1| < ε ∧ |X (z2r p) 2| < ε:=by
  by_cases hrat : ∃ p₀:Fin 3→ ℤ,p₀≠0∧X (z2r p₀) 1=0∧X (z2r p₀) 2=0
  · obtain ⟨p₀,hp0,h1,h2⟩:=hrat
    have h0_ne:X (z2r p₀) 0≠0:=by
@@ -2311,29 +2311,29 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
      have hX0:X (z2r p₀)=0:=by ext i;fin_cases i<;>assumption
      have hz0:z2r p₀=0:=X.injective (by simpa using hX0)
      exact hp0 ((z2r_eq_zero_iff p₀).mp hz0)
-   let p₁:Fin 3→ ℤ:=if 0<X (z2r p₀) 0 then p₀ else -p₀
-   have hp1_0:0<X (z2r p₁) 0:=by
+   let p₁:Fin 3→ ℤ:=if 0< X (z2r p₀) 0 then p₀ else -p₀
+   have hp1_0:0< X (z2r p₁) 0:=by
      dsimp only [p₁]
      split_ifs with hpos
      · exact hpos
      · rw [z2r_neg,map_neg,Pi.neg_apply]
-       have:X (z2r p₀) 0<0:=lt_of_le_of_ne (not_lt.mp hpos) h0_ne
+       have:X (z2r p₀) 0< 0:=lt_of_le_of_ne (not_lt.mp hpos) h0_ne
        linarith
    have hp1_1:X (z2r p₁) 1=0:=by
      dsimp only [p₁];split_ifs<;>simp [z2r_neg,h1]
    have hp1_2:X (z2r p₁) 2=0:=by
      dsimp only [p₁];split_ifs<;>simp [z2r_neg,h2]
    let N:ℕ:=Nat.floor (K/X (z2r p₁) 0)+1
-   have hN_pos:0<N:=Nat.succ_pos _
+   have hN_pos:0< N:=Nat.succ_pos _
    let p:Fin 3→ ℤ:=(N:ℤ)•p₁
    have hp_z2r:X (z2r p)=(N:ℝ)•X (z2r p₁):=by
      change X (z2r ((N:ℤ)•p₁))=(N:ℝ)•X (z2r p₁)
      rw [z2r_zsmul,map_smul];simp
-   have hp0_val:K<X (z2r p) 0:=by
+   have hp0_val:K< X (z2r p) 0:=by
      have:X (z2r p) 0=(N:ℝ)*X (z2r p₁) 0:=by
        rw [hp_z2r];simp
      rw [this]
-     have hlt:K/X (z2r p₁) 0<(N:ℝ):=by
+     have hlt:K/X (z2r p₁) 0< (N:ℝ):=by
        dsimp [N];push_cast;exact Nat.lt_floor_add_one _
      exact (div_lt_iff₀ hp1_0).mp hlt
    have hp1_val:X (z2r p) 1=0:=by rw [hp_z2r];simp [hp1_1]
@@ -2349,7 +2349,7 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
    obtain ⟨M,hM,hbound⟩:=linear_coord_bound X.toLinearMap
    obtain ⟨Mi,hMi,hbound_i⟩:=linear_coord_bound X.symm.toLinearMap
    let B:ℝ:=max K 1
-   have hB:0<B:=lt_of_lt_of_le one_pos (le_max_right K 1)
+   have hB:0< B:=lt_of_lt_of_le one_pos (le_max_right K 1)
    let R:ℕ:=Nat.ceil (3*Mi*B)
    let I:Finset ℤ:=Finset.Icc (-(R:ℤ)) (R:ℤ)
    let box:Finset (Fin 3→ ℤ):=Fintype.piFinset (fun _:Fin 3=>I)
@@ -2367,19 +2367,19 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
        hbound_i (X (z2r v)) j
      rw [← hinv] at hle
      have hsum : |X (z2r v) 0| + |X (z2r v) 1| + |X (z2r v) 2| ≤ 3*B:=by
-       have hK_B:K≤B:=le_max_left K 1
-       have h1_B:(1:ℝ)≤B:=le_max_right K 1
+       have hK_B:K≤ B:=le_max_left K 1
+       have h1_B:(1:ℝ)≤ B:=le_max_right K 1
        linarith
      have hvR : |(v j:ℝ)| ≤ (R:ℝ):=by
        calc |(v j:ℝ)| = |z2r v j|:=rfl
-         _≤Mi*(|X (z2r v) 0| + |X (z2r v) 1| + |X (z2r v) 2|):=hle
-         _≤Mi*(3*B):=mul_le_mul_of_nonneg_left hsum hMi.le
+         _≤ Mi*(|X (z2r v) 0| + |X (z2r v) 1| + |X (z2r v) 2|):=hle
+         _≤ Mi*(3*B):=mul_le_mul_of_nonneg_left hsum hMi.le
          _=3*Mi*B:=by ring
-         _≤(R:ℝ):=Nat.le_ceil _
+         _≤ (R:ℝ):=Nat.le_ceil _
      have hvR_Z : |v j| ≤ (R:ℤ):=by exact_mod_cast hvR
      exact abs_le.mp hvR_Z
    let g:(Fin 3→ ℤ)→ ℝ:=fun v=>max |X (z2r v) 1| |X (z2r v) 2|
-   have hg_pos : ∀ v ∈ S,0<g v:=by
+   have hg_pos : ∀ v ∈ S,0< g v:=by
      intro v hv
      have hvne:v≠0:=(Finset.mem_filter.mp hv).2
      by_cases h1:X (z2r v) 1=0
@@ -2387,19 +2387,19 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
        exact lt_of_lt_of_le (abs_pos.mpr h2) (le_max_right _ _)
      · exact lt_of_lt_of_le (abs_pos.mpr h1) (le_max_left _ _)
    let δ : ℝ:=min (min ε 1) (if hS:S.Nonempty then S.inf' hS g else 1)
-   have hδ_pos:0 < δ:=by
+   have hδ_pos:0< δ:=by
      refine lt_min (lt_min hε one_pos) ?_
      split_ifs with hS
      · rw [Finset.lt_inf'_iff];exact hg_pos
      · exact one_pos
    let m:ℕ:=max 2 (Nat.floor (12*M / δ)+1)
-   have hm2:2≤m:=le_max_left _ _
-   have hfrac:12*M/(m:ℝ) < δ:=by
+   have hm2:2≤ m:=le_max_left _ _
+   have hfrac:12*M/(m:ℝ)< δ:=by
      have hm_gt:12*M / δ < (m:ℝ):=by
        have h1:12*M / δ < (Nat.floor (12*M / δ)+1:ℕ):=by
          push_cast;exact Nat.lt_floor_add_one _
        exact lt_of_lt_of_le h1 (by exact_mod_cast le_max_right 2 _)
-     have hm_pos:(0:ℝ)<(m:ℝ):=by exact_mod_cast (show 0<m by omega)
+     have hm_pos:(0:ℝ)< (m:ℝ):=by exact_mod_cast (show 0< m by omega)
      rw [div_lt_iff₀ hm_pos]
      have:=(div_lt_iff₀ hδ_pos).mp hm_gt
      linarith
@@ -2410,7 +2410,7 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
    have hp2_ε : |X (z2r p) 2| < ε:=lt_of_lt_of_le hp2_δ ((min_le_left _ _).trans (min_le_left _ _))
    have hp1_1 : |X (z2r p) 1| ≤ 1:=(lt_of_lt_of_le hp1_δ ((min_le_left _ _).trans (min_le_right _ _))).le
    have hp2_1 : |X (z2r p) 2| ≤ 1:=(lt_of_lt_of_le hp2_δ ((min_le_left _ _).trans (min_le_right _ _))).le
-   have hp0_gt:K < |X (z2r p) 0|:=by
+   have hp0_gt:K< |X (z2r p) 0|:=by
      by_contra hle
      have hpS:p ∈ S:=hmem_S p hp_ne (not_lt.mp hle) hp1_1 hp2_1
      have hS_ne:S.Nonempty:=⟨p,hpS⟩
@@ -2418,12 +2418,12 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
        have h1 : δ ≤ (if hS:S.Nonempty then S.inf' hS g else 1):=min_le_right _ _
        rw [dif_pos hS_ne] at h1
        exact h1.trans (Finset.inf'_le g hpS)
-     have hgp_lt:g p < δ:=max_lt hp1_δ hp2_δ
+     have hgp_lt:g p< δ:=max_lt hp1_δ hp2_δ
      linarith
-   by_cases hpos:0≤X (z2r p) 0
+   by_cases hpos:0≤ X (z2r p) 0
    · rw [abs_of_nonneg hpos] at hp0_gt
      exact ⟨p,hp_ne,hp0_gt,hp1_ε,hp2_ε⟩
-   · have hneg:X (z2r p) 0<0:=not_le.mp hpos
+   · have hneg:X (z2r p) 0< 0:=not_le.mp hpos
      rw [abs_of_neg hneg] at hp0_gt
      refine ⟨-p,neg_ne_zero.mpr hp_ne,?_,?_,?_⟩
      · simpa [z2r_neg] using hp0_gt
@@ -2432,7 +2432,7 @@ lemma exists_axis_approx (X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
 set_option maxHeartbeats 800000 in
 lemma pencil_matched_vector
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
-   {l₀ l₁ l₂ m₁:ℝ} (hl01:l₀<l₁) (hl12:l₁<l₂) (hm01:l₀<m₁) (hm12:m₁<l₂)
+   {l₀ l₁ l₂ m₁:ℝ} (hl01:l₀< l₁) (hl12:l₁< l₂) (hm01:l₀< m₁) (hm12:m₁< l₂)
    (hAB : ∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧
      (Y (z2r w) 0^2+Y (z2r w) 1^2+Y (z2r w) 2^2 =
        X (z2r v) 0^2+X (z2r v) 1^2+X (z2r v) 2^2) ∧
@@ -2444,15 +2444,15 @@ lemma pencil_matched_vector
      Y (z2r w₀) 1^2+Y (z2r w₀) 2^2=X (z2r v₀) 1^2+X (z2r v₀) 2^2 ∧
      (m₁ - l₀)*Y (z2r w₀) 1^2+(l₂ - l₀)*Y (z2r w₀) 2^2 =
        (l₁ - l₀)*X (z2r v₀) 1^2+(l₂ - l₀)*X (z2r v₀) 2^2:=by
- have hl02:l₀<l₂:=lt_trans hl01 hl12
+ have hl02:l₀< l₂:=lt_trans hl01 hl12
  have hp_ex : ∀ k:ℕ,∃ p:Fin 3→ ℤ,p≠0 ∧
-     |X (z2r v₀) 0| + (k:ℝ)+2<X (z2r p) 0 ∧
+     |X (z2r v₀) 0| + (k:ℝ)+2< X (z2r p) 0 ∧
      |X (z2r p) 1| < 1/((k:ℝ)+1) ∧
      |X (z2r p) 2| < 1/((k:ℝ)+1):=fun k =>
    exists_axis_approx X (|X (z2r v₀) 0| + (k:ℝ)+2) (by positivity)
      (1/((k:ℝ)+1)) (by positivity)
  choose p hp_ne hp0 hp1 hp2 using hp_ex
- have hq_ex : ∀ k:ℕ,∃ q:Fin 3→ ℤ,0≤Y (z2r q) 0 ∧
+ have hq_ex : ∀ k:ℕ,∃ q:Fin 3→ ℤ,0≤ Y (z2r q) 0 ∧
      (Y (z2r q) 0^2+Y (z2r q) 1^2+Y (z2r q) 2^2 =
        X (z2r (p k)) 0^2+X (z2r (p k)) 1^2+X (z2r (p k)) 2^2) ∧
      ((m₁ - l₀)*Y (z2r q) 1^2+(l₂ - l₀)*Y (z2r q) 2^2 =
@@ -2462,7 +2462,7 @@ lemma pencil_matched_vector
    have hdiff:(m₁ - l₀)*Y (z2r q) 1^2+(l₂ - l₀)*Y (z2r q) 2^2 =
        (l₁ - l₀)*X (z2r (p k)) 1^2+(l₂ - l₀)*X (z2r (p k)) 2^2:=by
      linear_combination h2 - l₀*h1
-   by_cases hpos:0≤Y (z2r q) 0
+   by_cases hpos:0≤ Y (z2r q) 0
    · exact ⟨q,hpos,h1,hdiff⟩
    · refine ⟨-q,?_,?_,?_⟩
      · rw [z2r_neg,map_neg,Pi.neg_apply];linarith
@@ -2476,7 +2476,7 @@ lemma pencil_matched_vector
    rw [z2r_add,map_add,Pi.add_apply] at this
    have:=hp0 k
    linarith [neg_abs_le (X (z2r v₀) 0)]
- have hw_ex : ∀ k:ℕ,∃ w:Fin 3→ ℤ,0≤Y (z2r w) 0 ∧
+ have hw_ex : ∀ k:ℕ,∃ w:Fin 3→ ℤ,0≤ Y (z2r w) 0 ∧
      (Y (z2r w) 0^2+Y (z2r w) 1^2+Y (z2r w) 2^2 =
        X (z2r (v₀+p k)) 0^2+X (z2r (v₀+p k)) 1^2+X (z2r (v₀+p k)) 2^2) ∧
      ((m₁ - l₀)*Y (z2r w) 1^2+(l₂ - l₀)*Y (z2r w) 2^2 =
@@ -2486,7 +2486,7 @@ lemma pencil_matched_vector
    have hdiff:(m₁ - l₀)*Y (z2r w) 1^2+(l₂ - l₀)*Y (z2r w) 2^2 =
        (l₁ - l₀)*X (z2r (v₀+p k)) 1^2+(l₂ - l₀)*X (z2r (v₀+p k)) 2^2:=by
      linear_combination h2 - l₀*h1
-   by_cases hpos:0≤Y (z2r w) 0
+   by_cases hpos:0≤ Y (z2r w) 0
    · exact ⟨w,hpos,h1,hdiff⟩
    · refine ⟨-w,?_,?_,?_⟩
      · rw [z2r_neg,map_neg,Pi.neg_apply];linarith
@@ -2494,15 +2494,15 @@ lemma pencil_matched_vector
      · simpa [z2r_neg] using hdiff
  choose w hw0 hw1 hw2 using hw_ex
  set Cq:ℝ:=(l₁ - l₀+(l₂ - l₀))/(m₁ - l₀) with hCq_def
- have hCq_pos:0<Cq:=div_pos (by linarith) (by linarith)
- have hq12_sq : ∀ k:ℕ,Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤Cq/((k:ℝ)+1)^2:=by
+ have hCq_pos:0< Cq:=div_pos (by linarith) (by linarith)
+ have hq12_sq : ∀ k:ℕ,Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤ Cq/((k:ℝ)+1)^2:=by
    intro k
    have h1:=hp1 k
    have h2:=hp2 k
-   have h1sq:X (z2r (p k)) 1^2≤1/((k:ℝ)+1)^2:=by
+   have h1sq:X (z2r (p k)) 1^2≤ 1/((k:ℝ)+1)^2:=by
      rw [← sq_abs]
      exact (pow_le_pow_left₀ (abs_nonneg _) h1.le 2).trans_eq (by rw [div_pow,one_pow])
-   have h2sq:X (z2r (p k)) 2^2≤1/((k:ℝ)+1)^2:=by
+   have h2sq:X (z2r (p k)) 2^2≤ 1/((k:ℝ)+1)^2:=by
      rw [← sq_abs]
      exact (pow_le_pow_left₀ (abs_nonneg _) h2.le 2).trans_eq (by rw [div_pow,one_pow])
    have hlhs:(m₁ - l₀)*(Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2) ≤
@@ -2514,10 +2514,10 @@ lemma pencil_matched_vector
      nlinarith
    have hcomb:(m₁ - l₀)*(Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2) ≤
        (l₁ - l₀+(l₂ - l₀))/((k:ℝ)+1)^2:=by
-     calc _≤_:=hlhs.trans hrhs
+     calc _≤ _:=hlhs.trans hrhs
        _=_:=by ring
-   have hmpos:0<m₁ - l₀:=by linarith
-   have hk2pos:(0:ℝ)<((k:ℝ)+1)^2:=by positivity
+   have hmpos:0< m₁ - l₀:=by linarith
+   have hk2pos:(0:ℝ)< ((k:ℝ)+1)^2:=by positivity
    have hcomb2:(m₁ - l₀)*(Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2)*((k:ℝ)+1)^2 ≤
        l₁ - l₀+(l₂ - l₀):=(le_div_iff₀ hk2pos).mp hcomb
    rw [hCq_def,div_div,le_div_iff₀ (by positivity)]
@@ -2525,16 +2525,16 @@ lemma pencil_matched_vector
  have hq0_diff : ∀ k:ℕ,|Y (z2r (q k)) 0 - X (z2r (p k)) 0| ≤
      (2+Cq)/(((k:ℝ)+1)^2*((k:ℝ)+2)):=by
    intro k
-   have hXpos:(k:ℝ)+2≤X (z2r (p k)) 0:=by linarith [hp0 k,abs_nonneg (X (z2r v₀) 0)]
-   have hsum_pos:(k:ℝ)+2≤Y (z2r (q k)) 0+X (z2r (p k)) 0:=by linarith [hq0 k]
-   have hdenom_pos:0<Y (z2r (q k)) 0+X (z2r (p k)) 0:=by linarith
+   have hXpos:(k:ℝ)+2≤ X (z2r (p k)) 0:=by linarith [hp0 k,abs_nonneg (X (z2r v₀) 0)]
+   have hsum_pos:(k:ℝ)+2≤ Y (z2r (q k)) 0+X (z2r (p k)) 0:=by linarith [hq0 k]
+   have hdenom_pos:0< Y (z2r (q k)) 0+X (z2r (p k)) 0:=by linarith
    have hsq_diff:(Y (z2r (q k)) 0 - X (z2r (p k)) 0)*(Y (z2r (q k)) 0+X (z2r (p k)) 0) =
        X (z2r (p k)) 1^2+X (z2r (p k)) 2^2 - (Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2):=by
      linarith [hq1 k]
-   have h1sq:X (z2r (p k)) 1^2≤1/((k:ℝ)+1)^2:=by
+   have h1sq:X (z2r (p k)) 1^2≤ 1/((k:ℝ)+1)^2:=by
      rw [← sq_abs]
      exact (pow_le_pow_left₀ (abs_nonneg _) (hp1 k).le 2).trans_eq (by rw [div_pow,one_pow])
-   have h2sq:X (z2r (p k)) 2^2≤1/((k:ℝ)+1)^2:=by
+   have h2sq:X (z2r (p k)) 2^2≤ 1/((k:ℝ)+1)^2:=by
      rw [← sq_abs]
      exact (pow_le_pow_left₀ (abs_nonneg _) (hp2 k).le 2).trans_eq (by rw [div_pow,one_pow])
    have hnum_abs : |X (z2r (p k)) 1^2+X (z2r (p k)) 2^2 -
@@ -2542,8 +2542,8 @@ lemma pencil_matched_vector
      have hqbd:=hq12_sq k
      have hsplit:(2+Cq)/((k:ℝ)+1)^2=2/((k:ℝ)+1)^2+Cq/((k:ℝ)+1)^2:=by ring
      have h2div:2/((k:ℝ)+1)^2=1/((k:ℝ)+1)^2+1/((k:ℝ)+1)^2:=by ring
-     have hpos1:(0:ℝ)≤1/((k:ℝ)+1)^2:=by positivity
-     have hposC:(0:ℝ)≤Cq/((k:ℝ)+1)^2:=by positivity
+     have hpos1:(0:ℝ)≤ 1/((k:ℝ)+1)^2:=by positivity
+     have hposC:(0:ℝ)≤ Cq/((k:ℝ)+1)^2:=by positivity
      rw [abs_le]
      constructor
      · linarith [sq_nonneg (X (z2r (p k)) 1),sq_nonneg (X (z2r (p k)) 2)]
@@ -2559,13 +2559,13 @@ lemma pencil_matched_vector
    have : |Y (z2r (q k)) 0 - X (z2r (p k)) 0| * (((k:ℝ)+1)^2*((k:ℝ)+2)) =
        (|Y (z2r (q k)) 0 - X (z2r (p k)) 0| * ((k:ℝ)+2))*((k:ℝ)+1)^2:=by ring
    rw [this]
-   have hmul:=mul_le_mul_of_nonneg_right hstep (by positivity:(0:ℝ)≤((k:ℝ)+1)^2)
+   have hmul:=mul_le_mul_of_nonneg_right hstep (by positivity:(0:ℝ)≤ ((k:ℝ)+1)^2)
    rwa [div_mul_cancel₀ _ (by positivity)] at hmul
  set Bx:ℝ:=(|X (z2r v₀) 1| + 1)^2+(|X (z2r v₀) 2| + 1)^2 with hBx_def
  set Cw:ℝ:=(l₂ - l₀)*Bx/(m₁ - l₀) with hCw_def
- have hBx_nonneg:0≤Bx:=by positivity
- have hCw_nonneg:0≤Cw:=div_nonneg (mul_nonneg (by linarith) hBx_nonneg) (by linarith)
- have hXvp12_le : ∀ k:ℕ,X (z2r (v₀+p k)) 1^2+X (z2r (v₀+p k)) 2^2≤Bx:=by
+ have hBx_nonneg:0≤ Bx:=by positivity
+ have hCw_nonneg:0≤ Cw:=div_nonneg (mul_nonneg (by linarith) hBx_nonneg) (by linarith)
+ have hXvp12_le : ∀ k:ℕ,X (z2r (v₀+p k)) 1^2+X (z2r (v₀+p k)) 2^2≤ Bx:=by
    intro k
    have h1 : |X (z2r (v₀+p k)) 1| ≤ |X (z2r v₀) 1| + 1:=by
      rw [z2r_add,map_add,Pi.add_apply]
@@ -2575,12 +2575,12 @@ lemma pencil_matched_vector
      rw [z2r_add,map_add,Pi.add_apply]
      have h2k : |X (z2r (p k)) 2| ≤ 1:=(hp2 k).le.trans (div_le_one_of_le₀ (by linarith) (by positivity))
      exact (abs_add_le _ _).trans (by linarith)
-   have h1sq:X (z2r (v₀+p k)) 1^2≤(|X (z2r v₀) 1| + 1)^2:=by
+   have h1sq:X (z2r (v₀+p k)) 1^2≤ (|X (z2r v₀) 1| + 1)^2:=by
      rw [← sq_abs];exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-   have h2sq:X (z2r (v₀+p k)) 2^2≤(|X (z2r v₀) 2| + 1)^2:=by
+   have h2sq:X (z2r (v₀+p k)) 2^2≤ (|X (z2r v₀) 2| + 1)^2:=by
      rw [← sq_abs];exact pow_le_pow_left₀ (abs_nonneg _) h2 2
    linarith [hBx_def]
- have hw12_sq : ∀ k:ℕ,Y (z2r (w k)) 1^2+Y (z2r (w k)) 2^2≤Cw:=by
+ have hw12_sq : ∀ k:ℕ,Y (z2r (w k)) 1^2+Y (z2r (w k)) 2^2≤ Cw:=by
    intro k
    have hlhs:(m₁ - l₀)*(Y (z2r (w k)) 1^2+Y (z2r (w k)) 2^2) ≤
        (m₁ - l₀)*Y (z2r (w k)) 1^2+(l₂ - l₀)*Y (z2r (w k)) 2^2:=by
@@ -2590,16 +2590,16 @@ lemma pencil_matched_vector
        (l₂ - l₀)*Bx:=by
      have:=hXvp12_le k
      nlinarith [sq_nonneg (X (z2r (v₀+p k)) 1)]
-   have hmpos:0<m₁ - l₀:=by linarith
+   have hmpos:0< m₁ - l₀:=by linarith
    rw [hCw_def,le_div_iff₀ hmpos]
    linarith
  have hw0_diff : ∀ k:ℕ,|Y (z2r (w k)) 0 - X (z2r (v₀+p k)) 0| ≤ (Bx+Cw)/((k:ℝ)+2):=by
    intro k
-   have hXvp0:(k:ℝ)+2≤X (z2r (v₀+p k)) 0:=by
+   have hXvp0:(k:ℝ)+2≤ X (z2r (v₀+p k)) 0:=by
      rw [z2r_add,map_add,Pi.add_apply]
      linarith [hp0 k,neg_abs_le (X (z2r v₀) 0)]
-   have hsum_pos:(k:ℝ)+2≤Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0:=by linarith [hw0 k]
-   have hdenom_pos:0<Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0:=by linarith
+   have hsum_pos:(k:ℝ)+2≤ Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0:=by linarith [hw0 k]
+   have hdenom_pos:0< Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0:=by linarith
    have hsq_diff:(Y (z2r (w k)) 0 - X (z2r (v₀+p k)) 0)*(Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0) =
        X (z2r (v₀+p k)) 1^2+X (z2r (v₀+p k)) 2^2 -
          (Y (z2r (w k)) 1^2+Y (z2r (w k)) 2^2):=by
@@ -2611,7 +2611,7 @@ lemma pencil_matched_vector
        sq_nonneg (X (z2r (v₀+p k)) 1),sq_nonneg (X (z2r (v₀+p k)) 2),
        sq_nonneg (Y (z2r (w k)) 1),sq_nonneg (Y (z2r (w k)) 2)]
    have hprod_abs : |Y (z2r (w k)) 0 - X (z2r (v₀+p k)) 0| *
-       (Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0)≤Bx+Cw:=by
+       (Y (z2r (w k)) 0+X (z2r (v₀+p k)) 0)≤ Bx+Cw:=by
      rw [← abs_of_pos hdenom_pos,← abs_mul,hsq_diff]
      exact hnum_abs
    rw [le_div_iff₀ (by positivity)]
@@ -2642,9 +2642,9 @@ lemma pencil_matched_vector
        nlinarith [sq_abs (Y (z2r (w k)) 1),sq_nonneg (|Y (z2r (w k)) 1| - 1),
          sq_nonneg (Y (z2r (w k)) 2),hw12_sq k]
      have hq1' : |Y (z2r (q k)) 1| ≤ 1/2+Cq:=by
-       have hk0:(0:ℝ)≤(k:ℝ):=Nat.cast_nonneg k
-       have hk1ge:(1:ℝ)≤((k:ℝ)+1)^2:=by nlinarith
-       have hqle:Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤Cq :=
+       have hk0:(0:ℝ)≤ (k:ℝ):=Nat.cast_nonneg k
+       have hk1ge:(1:ℝ)≤ ((k:ℝ)+1)^2:=by nlinarith
+       have hqle:Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤ Cq :=
          (hq12_sq k).trans (div_le_self hCq_pos.le hk1ge)
        nlinarith [sq_abs (Y (z2r (q k)) 1),sq_nonneg (|Y (z2r (q k)) 1| - 1),
          sq_nonneg (Y (z2r (q k)) 2)]
@@ -2655,9 +2655,9 @@ lemma pencil_matched_vector
        nlinarith [sq_abs (Y (z2r (w k)) 2),sq_nonneg (|Y (z2r (w k)) 2| - 1),
          sq_nonneg (Y (z2r (w k)) 1),hw12_sq k]
      have hq2' : |Y (z2r (q k)) 2| ≤ 1/2+Cq:=by
-       have hk0:(0:ℝ)≤(k:ℝ):=Nat.cast_nonneg k
-       have hk1ge:(1:ℝ)≤((k:ℝ)+1)^2:=by nlinarith
-       have hqle:Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤Cq :=
+       have hk0:(0:ℝ)≤ (k:ℝ):=Nat.cast_nonneg k
+       have hk1ge:(1:ℝ)≤ ((k:ℝ)+1)^2:=by nlinarith
+       have hqle:Y (z2r (q k)) 1^2+Y (z2r (q k)) 2^2≤ Cq :=
          (hq12_sq k).trans (div_le_self hCq_pos.le hk1ge)
        nlinarith [sq_abs (Y (z2r (q k)) 2),sq_nonneg (|Y (z2r (q k)) 2| - 1),
          sq_nonneg (Y (z2r (q k)) 1)]
@@ -2668,19 +2668,19 @@ lemma pencil_matched_vector
      hbound_i (Y (z2r (w k - q k))) j
    rw [← hinv] at hle
    have hR : |((w k - q k) j:ℝ)| ≤ (N:ℝ):=by
-     have hBt0:0≤Btotal:=by linarith [abs_nonneg (X (z2r v₀) 0)]
+     have hBt0:0≤ Btotal:=by linarith [abs_nonneg (X (z2r v₀) 0)]
      calc |((w k - q k) j:ℝ)| = |z2r (w k - q k) j|:=rfl
-       _≤Mi*(|Y (z2r (w k - q k)) 0| + |Y (z2r (w k - q k)) 1| + |Y (z2r (w k - q k)) 2|):=hle
-       _≤Mi*Btotal:=mul_le_mul_of_nonneg_left (by linarith [hBtot_def]) hMi.le
-       _≤Mi*(3*Btotal):=mul_le_mul_of_nonneg_left (by linarith) hMi.le
+       _≤ Mi*(|Y (z2r (w k - q k)) 0| + |Y (z2r (w k - q k)) 1| + |Y (z2r (w k - q k)) 2|):=hle
+       _≤ Mi*Btotal:=mul_le_mul_of_nonneg_left (by linarith [hBtot_def]) hMi.le
+       _≤ Mi*(3*Btotal):=mul_le_mul_of_nonneg_left (by linarith) hMi.le
        _=3*Mi*Btotal:=by ring
-       _≤(N:ℝ):=Nat.le_ceil _
+       _≤ (N:ℝ):=Nat.le_ceil _
    exact_mod_cast hR
  obtain ⟨w₀,hw0_inf⟩:=exists_const_subseq_of_bounded (fun k=>w k - q k) N hdiff_bdd
  have eq_of_eps : ∀ a b:ℝ,(∀ ε > 0,|a - b| ≤ ε)→ a=b:=by
    intro a b h
    by_contra hne
-   have hpos:0 < |a - b|:=abs_pos.mpr (sub_ne_zero.mpr hne)
+   have hpos:0< |a - b|:=abs_pos.mpr (sub_ne_zero.mpr hne)
    linarith [h (|a - b| / 2) (half_pos hpos)]
  have hY0_eq:Y (z2r w₀) 0=X (z2r v₀) 0:=by
    apply eq_of_eps
@@ -2697,35 +2697,35 @@ lemma pencil_matched_vector
    have hd2 : |Y (z2r (q k)) 0 - X (z2r (p k)) 0| ≤ (2+Cq)/((k:ℝ)+2):=by
      refine (hq0_diff k).trans ?_
      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-     have hk0:(0:ℝ)≤(k:ℝ):=Nat.cast_nonneg k
-     have hge1:(1:ℝ)≤((k:ℝ)+1)^2:=by nlinarith
-     have hden:(k:ℝ)+2≤((k:ℝ)+1)^2*((k:ℝ)+2):=by nlinarith
+     have hk0:(0:ℝ)≤ (k:ℝ):=Nat.cast_nonneg k
+     have hge1:(1:ℝ)≤ ((k:ℝ)+1)^2:=by nlinarith
+     have hden:(k:ℝ)+2≤ ((k:ℝ)+1)^2*((k:ℝ)+2):=by nlinarith
      nlinarith
    have hk_ge:(Bx+Cw+(2+Cq)) / ε ≤ (k:ℝ)+2:=by
      have h1:(Bx+Cw+(2+Cq)) / ε ≤ (M:ℝ):=by
        dsimp [M];push_cast;linarith [Nat.le_ceil ((Bx+Cw+(2+Cq)) / ε)]
-     have h2:(M:ℝ)≤(k:ℝ):=by exact_mod_cast hkM
+     have h2:(M:ℝ)≤ (k:ℝ):=by exact_mod_cast hkM
      linarith
-   have hsum_le:(Bx+Cw+(2+Cq))/((k:ℝ)+2) ≤ ε:=by
+   have hsum_le:(Bx+Cw+(2+Cq))/((k:ℝ)+2)≤ ε:=by
      rw [div_le_iff₀ (by positivity)]
      have:=(div_le_iff₀ hε).mp hk_ge
      linarith
    calc |(Y (z2r (w k)) 0 - X (z2r (v₀+p k)) 0) - (Y (z2r (q k)) 0 - X (z2r (p k)) 0)|
        ≤ |Y (z2r (w k)) 0 - X (z2r (v₀+p k)) 0| + |Y (z2r (q k)) 0 - X (z2r (p k)) 0|:=abs_sub _ _
-     _≤(Bx+Cw)/((k:ℝ)+2)+(2+Cq)/((k:ℝ)+2):=add_le_add hd1 hd2
+     _≤ (Bx+Cw)/((k:ℝ)+2)+(2+Cq)/((k:ℝ)+2):=add_le_add hd1 hd2
      _=(Bx+Cw+(2+Cq))/((k:ℝ)+2):=by ring
-     _ ≤ ε:=hsum_le
+     _≤ ε:=hsum_le
  have hq_abs : ∀ k:ℕ,∀ j:Fin 3,j=1∨j=2→ |Y (z2r (q k)) j| ≤ (1+Cq)/((k:ℝ)+1):=by
    intro k j hj
-   have hsq:Y (z2r (q k)) j^2≤Cq/((k:ℝ)+1)^2:=by
+   have hsq:Y (z2r (q k)) j^2≤ Cq/((k:ℝ)+1)^2:=by
      rcases hj with rfl | rfl
      · linarith [hq12_sq k,sq_nonneg (Y (z2r (q k)) 2)]
      · linarith [hq12_sq k,sq_nonneg (Y (z2r (q k)) 1)]
-   have hsq2:(|Y (z2r (q k)) j| * ((k:ℝ)+1))^2≤Cq:=by
+   have hsq2:(|Y (z2r (q k)) j| * ((k:ℝ)+1))^2≤ Cq:=by
      rw [mul_pow,sq_abs]
-     have:=(le_div_iff₀ (by positivity:(0:ℝ)<((k:ℝ)+1)^2)).mp hsq
+     have:=(le_div_iff₀ (by positivity:(0:ℝ)< ((k:ℝ)+1)^2)).mp hsq
      linarith
-   have hle1 : |Y (z2r (q k)) j| * ((k:ℝ)+1)≤1+Cq:=by
+   have hle1 : |Y (z2r (q k)) j| * ((k:ℝ)+1)≤ 1+Cq:=by
      nlinarith [sq_nonneg (|Y (z2r (q k)) j| * ((k:ℝ)+1) - 1)]
    exact (le_div_iff₀ (by positivity)).mpr hle1
  have h12_eq:Y (z2r w₀) 1^2+Y (z2r w₀) 2^2=X (z2r v₀) 1^2+X (z2r v₀) 2^2:=by
@@ -2734,7 +2734,7 @@ lemma pencil_matched_vector
    set K1:ℝ:=2 * |X (z2r v₀) 0| * (2+Cq) +
        2*(|Y (z2r w₀) 1| + |Y (z2r w₀) 2|)*(1+Cq) +
        2*(|X (z2r v₀) 1| + |X (z2r v₀) 2|)+1
-   have hK1_pos:0<K1:=by positivity
+   have hK1_pos:0< K1:=by positivity
    let M:ℕ:=Nat.ceil (K1 / ε)+1
    obtain ⟨k,hkM,hwk⟩:=hw0_inf M
    have hwk_add:w k=w₀+q k:=by rw [← hwk];abel
@@ -2768,9 +2768,9 @@ lemma pencil_matched_vector
      rw [abs_sub_comm]
      refine (hq0_diff k).trans ?_
      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-     have hk0:(0:ℝ)≤(k:ℝ):=Nat.cast_nonneg k
-     have hge1:(1:ℝ)≤((k:ℝ)+1)*((k:ℝ)+2):=by nlinarith
-     have hden:(k:ℝ)+1≤((k:ℝ)+1)^2*((k:ℝ)+2):=by nlinarith
+     have hk0:(0:ℝ)≤ (k:ℝ):=Nat.cast_nonneg k
+     have hge1:(1:ℝ)≤ ((k:ℝ)+1)*((k:ℝ)+2):=by nlinarith
+     have hden:(k:ℝ)+1≤ ((k:ℝ)+1)^2*((k:ℝ)+2):=by nlinarith
      nlinarith
    have hq1_le:=hq_abs k 1 (Or.inl rfl)
    have hq2_le:=hq_abs k 2 (Or.inr rfl)
@@ -2778,23 +2778,23 @@ lemma pencil_matched_vector
    have hp2_le:=(hp2 k).le
    have ht1 : |2*X (z2r v₀) 0*(X (z2r (p k)) 0 - Y (z2r (q k)) 0)| ≤
        2 * |X (z2r v₀) 0| * (2+Cq)/((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),mul_div_assoc]
+     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),mul_div_assoc]
      exact mul_le_mul_of_nonneg_left hq0_le (by positivity)
    have ht2 : |2*X (z2r v₀) 1*X (z2r (p k)) 1| ≤ 2 * |X (z2r v₀) 1| / ((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),
+     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),
        show 2 * |X (z2r v₀) 1| / ((k:ℝ)+1)=2 * |X (z2r v₀) 1| * (1/((k:ℝ)+1)) by ring]
      exact mul_le_mul_of_nonneg_left hp1_le (by positivity)
    have ht3 : |2*X (z2r v₀) 2*X (z2r (p k)) 2| ≤ 2 * |X (z2r v₀) 2| / ((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),
+     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),
        show 2 * |X (z2r v₀) 2| / ((k:ℝ)+1)=2 * |X (z2r v₀) 2| * (1/((k:ℝ)+1)) by ring]
      exact mul_le_mul_of_nonneg_left hp2_le (by positivity)
    have ht4 : |2*Y (z2r w₀) 1*Y (z2r (q k)) 1| ≤
        2 * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),mul_div_assoc]
+     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),mul_div_assoc]
      exact mul_le_mul_of_nonneg_left hq1_le (by positivity)
    have ht5 : |2*Y (z2r w₀) 2*Y (z2r (q k)) 2| ≤
        2 * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),mul_div_assoc]
+     rw [abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),mul_div_assoc]
      exact mul_le_mul_of_nonneg_left hq2_le (by positivity)
    have hall : |2*X (z2r v₀) 0*(X (z2r (p k)) 0 - Y (z2r (q k)) 0) +
        2*X (z2r v₀) 1*X (z2r (p k)) 1+2*X (z2r v₀) 2*X (z2r (p k)) 2 -
@@ -2810,23 +2810,23 @@ lemma pencil_matched_vector
          2*X (z2r v₀) 1*X (z2r (p k)) 1) (2*X (z2r v₀) 2*X (z2r (p k)) 2)
      have htri4:=abs_add_le (2*X (z2r v₀) 0*(X (z2r (p k)) 0 - Y (z2r (q k)) 0))
          (2*X (z2r v₀) 1*X (z2r (p k)) 1)
-     have hdiv_pos:(0:ℝ)<(k:ℝ)+1:=by positivity
+     have hdiv_pos:(0:ℝ)< (k:ℝ)+1:=by positivity
      have hcomb:2 * |X (z2r v₀) 0| * (2+Cq)/((k:ℝ)+1) +
          2 * |X (z2r v₀) 1| / ((k:ℝ)+1)+2 * |X (z2r v₀) 2| / ((k:ℝ)+1) +
          2 * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1) +
-         2 * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)≤K1/((k:ℝ)+1):=by
+         2 * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)≤ K1/((k:ℝ)+1):=by
        rw [show K1/((k:ℝ)+1) =
          2 * |X (z2r v₀) 0| * (2+Cq)/((k:ℝ)+1) +
          2 * |X (z2r v₀) 1| / ((k:ℝ)+1)+2 * |X (z2r v₀) 2| / ((k:ℝ)+1) +
          2 * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1) +
          2 * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)+1/((k:ℝ)+1) by simp [K1];ring]
-       linarith only [show (0:ℝ)<1/((k:ℝ)+1) by positivity]
+       linarith only [show (0:ℝ)< 1/((k:ℝ)+1) by positivity]
      linarith only [ht1,ht2,ht3,ht4,ht5,htri,htri2,htri3,htri4,hcomb]
    refine hall.trans ?_
    rw [div_le_iff₀ (by positivity)]
    have hk_ge:K1 / ε ≤ (k:ℝ)+1:=by
      have h1:K1 / ε ≤ (M:ℝ):=by dsimp [M];push_cast;linarith [Nat.le_ceil (K1 / ε)]
-     have h2:(M:ℝ)≤(k:ℝ):=by exact_mod_cast hkM
+     have h2:(M:ℝ)≤ (k:ℝ):=by exact_mod_cast hkM
      linarith
    have:=(div_le_iff₀ hε).mp hk_ge
    linarith
@@ -2836,8 +2836,8 @@ lemma pencil_matched_vector
    intro ε hε
    set K2:ℝ:=2*(l₂ - l₀)*((|Y (z2r w₀) 1| + |Y (z2r w₀) 2|)*(1+Cq) +
        (|X (z2r v₀) 1| + |X (z2r v₀) 2|))+1
-   have hK2_pos:0<K2:=by
-     have:0≤(|Y (z2r w₀) 1| + |Y (z2r w₀) 2|)*(1+Cq) +
+   have hK2_pos:0< K2:=by
+     have:0≤ (|Y (z2r w₀) 1| + |Y (z2r w₀) 2|)*(1+Cq) +
          (|X (z2r v₀) 1| + |X (z2r v₀) 2|):=by positivity
      nlinarith
    let M:ℕ:=Nat.ceil (K2 / ε)+1
@@ -2868,7 +2868,7 @@ lemma pencil_matched_vector
    have hp2_le:=(hp2 k).le
    have ht1 : |2*(l₁ - l₀)*X (z2r v₀) 1*X (z2r (p k)) 1| ≤
        2*(l₂ - l₀) * |X (z2r v₀) 1| / ((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),abs_of_pos (by linarith)]
+     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),abs_of_pos (by linarith)]
      have hmul:2*(l₁ - l₀) * |X (z2r v₀) 1| ≤ 2*(l₂ - l₀) * |X (z2r v₀) 1| :=
        mul_le_mul_of_nonneg_right (by linarith only [hl12]) (abs_nonneg _)
      calc 2*(l₁ - l₀) * |X (z2r v₀) 1| * |X (z2r (p k)) 1|
@@ -2877,14 +2877,14 @@ lemma pencil_matched_vector
        _=2*(l₂ - l₀) * |X (z2r v₀) 1| / ((k:ℝ)+1):=by ring
    have ht2 : |2*(l₂ - l₀)*X (z2r v₀) 2*X (z2r (p k)) 2| ≤
        2*(l₂ - l₀) * |X (z2r v₀) 2| / ((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),abs_of_pos (by linarith)]
+     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),abs_of_pos (by linarith)]
      calc 2*(l₂ - l₀) * |X (z2r v₀) 2| * |X (z2r (p k)) 2|
          ≤ 2*(l₂ - l₀) * |X (z2r v₀) 2| * (1/((k:ℝ)+1)) :=
            mul_le_mul_of_nonneg_left hp2_le (by positivity)
        _=2*(l₂ - l₀) * |X (z2r v₀) 2| / ((k:ℝ)+1):=by ring
    have ht3 : |2*(m₁ - l₀)*Y (z2r w₀) 1*Y (z2r (q k)) 1| ≤
        2*(l₂ - l₀) * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),abs_of_pos (by linarith)]
+     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),abs_of_pos (by linarith)]
      have hmul:2*(m₁ - l₀) * |Y (z2r w₀) 1| ≤ 2*(l₂ - l₀) * |Y (z2r w₀) 1| :=
        mul_le_mul_of_nonneg_right (by linarith only [hm12]) (abs_nonneg _)
      calc 2*(m₁ - l₀) * |Y (z2r w₀) 1| * |Y (z2r (q k)) 1|
@@ -2893,7 +2893,7 @@ lemma pencil_matched_vector
        _=2*(l₂ - l₀) * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1):=by ring
    have ht4 : |2*(l₂ - l₀)*Y (z2r w₀) 2*Y (z2r (q k)) 2| ≤
        2*(l₂ - l₀) * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1):=by
-     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)<2),abs_of_pos (by linarith)]
+     rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num:(0:ℝ)< 2),abs_of_pos (by linarith)]
      calc 2*(l₂ - l₀) * |Y (z2r w₀) 2| * |Y (z2r (q k)) 2|
          ≤ 2*(l₂ - l₀) * |Y (z2r w₀) 2| * ((1+Cq)/((k:ℝ)+1)) :=
            mul_le_mul_of_nonneg_left hq2_le (by positivity)
@@ -2914,27 +2914,27 @@ lemma pencil_matched_vector
      have hcomb:2*(l₂ - l₀) * |X (z2r v₀) 1| / ((k:ℝ)+1) +
          2*(l₂ - l₀) * |X (z2r v₀) 2| / ((k:ℝ)+1) +
          2*(l₂ - l₀) * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1) +
-         2*(l₂ - l₀) * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)≤K2/((k:ℝ)+1):=by
+         2*(l₂ - l₀) * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)≤ K2/((k:ℝ)+1):=by
        rw [show K2/((k:ℝ)+1) =
          2*(l₂ - l₀) * |X (z2r v₀) 1| / ((k:ℝ)+1) +
          2*(l₂ - l₀) * |X (z2r v₀) 2| / ((k:ℝ)+1) +
          2*(l₂ - l₀) * |Y (z2r w₀) 1| * (1+Cq)/((k:ℝ)+1) +
          2*(l₂ - l₀) * |Y (z2r w₀) 2| * (1+Cq)/((k:ℝ)+1)+1/((k:ℝ)+1) by
            simp [K2];ring]
-       linarith only [show (0:ℝ)<1/((k:ℝ)+1) by positivity]
+       linarith only [show (0:ℝ)< 1/((k:ℝ)+1) by positivity]
      linarith only [ht1,ht2,ht3,ht4,htri1,htri2,htri3,hcomb]
    refine hall.trans ?_
    rw [div_le_iff₀ (by positivity)]
    have hk_ge:K2 / ε ≤ (k:ℝ)+1:=by
      have h1:K2 / ε ≤ (M:ℝ):=by dsimp [M];push_cast;linarith [Nat.le_ceil (K2 / ε)]
-     have h2:(M:ℝ)≤(k:ℝ):=by exact_mod_cast hkM
+     have h2:(M:ℝ)≤ (k:ℝ):=by exact_mod_cast hkM
      linarith
    have:=(div_le_iff₀ hε).mp hk_ge
    linarith
  exact ⟨w₀,hY0_eq,h12_eq,h2_eq⟩
 theorem pencil_distinct_eigenvalues_abs_eq
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
-   {l₀ l₁ l₂ m₁:ℝ} (hl01:l₀<l₁) (hl12:l₁<l₂) (hm01:l₀<m₁) (hm12:m₁<l₂)
+   {l₀ l₁ l₂ m₁:ℝ} (hl01:l₀< l₁) (hl12:l₁< l₂) (hm01:l₀< m₁) (hm12:m₁< l₂)
    (hAB : ∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧
      (Y (z2r w) 0^2+Y (z2r w) 1^2+Y (z2r w) 2^2 =
        X (z2r v) 0^2+X (z2r v) 1^2+X (z2r v) 2^2) ∧
@@ -2949,24 +2949,24 @@ theorem pencil_distinct_eigenvalues_abs_eq
    (∀ v:Fin 3→ ℤ,∃ w:Fin 3→ ℤ,∀ i:Fin 3,|Y (z2r w) i| = |X (z2r v) i|) ∧
    (∀ w:Fin 3→ ℤ,∃ v:Fin 3→ ℤ,∀ i:Fin 3,|X (z2r v) i| = |Y (z2r w) i|):=by
  have hle_dir : ∀(X' Y':(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l1 m1:ℝ),
-     l₀<l1→ l1<l₂→ l₀<m1→ m1<l₂ →
+     l₀< l1→ l1< l₂→ l₀< m1→ m1< l₂ →
      (∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧
        (Y' (z2r w) 0^2+Y' (z2r w) 1^2+Y' (z2r w) 2^2 =
          X' (z2r v) 0^2+X' (z2r v) 1^2+X' (z2r v) 2^2) ∧
        (l₀*Y' (z2r w) 0^2+m1*Y' (z2r w) 1^2+l₂*Y' (z2r w) 2^2 =
          l₀*X' (z2r v) 0^2+l1*X' (z2r v) 1^2+l₂*X' (z2r v) 2^2)) →
-     m1≤l1:=by
+     m1≤ l1:=by
    intro X' Y' l1 m1 hl01 hl12 hm01 hm12 hmap
    by_contra hgt
-   have hml:0<m1 - l1:=by linarith
+   have hml:0< m1 - l1:=by linarith
    let swap01:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ) :=
      LinearEquiv.funCongrLeft ℝ ℝ (Equiv.swap (0:Fin 3) 1)
    let Xswap:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ):=X'.trans swap01
    set ε : ℝ:=min 1 ((m1 - l1)/(2*(l₂ - m1)))
-   have hε : 0 < ε:=lt_min one_pos (div_pos hml (by linarith))
+   have hε : 0< ε:=lt_min one_pos (div_pos hml (by linarith))
    obtain ⟨v₀,_,hv1,_,hv2⟩:=exists_axis_approx Xswap 1 one_pos ε hε
-   have hv1':1<X' (z2r v₀) 1:=by
-     change 1<X' (z2r v₀) ((Equiv.swap (0:Fin 3) 1).symm 0) at hv1
+   have hv1':1< X' (z2r v₀) 1:=by
+     change 1< X' (z2r v₀) ((Equiv.swap (0:Fin 3) 1).symm 0) at hv1
      simpa using hv1
    have hv2' : |X' (z2r v₀) 2| < ε:=by
      change |X' (z2r v₀) ((Equiv.swap (0:Fin 3) 1).symm 2)| < ε at hv2
@@ -2977,20 +2977,20 @@ theorem pencil_distinct_eigenvalues_abs_eq
        (l1 - l₀)*X' (z2r v₀) 1^2+(l₂ - l₀)*X' (z2r v₀) 2^2:=by
      rw [← h12,← h2]
      nlinarith [sq_nonneg (Y' (z2r w₀) 2)]
-   have hv2_sq:X' (z2r v₀) 2^2 ≤ ε^2:=by
+   have hv2_sq:X' (z2r v₀) 2^2≤ ε^2:=by
      rw [← sq_abs];exact pow_le_pow_left₀ (abs_nonneg _) hv2'.le 2
    have hε_le1 : ε ≤ 1:=min_le_left _ _
    have hε_le2 : ε ≤ (m1 - l1)/(2*(l₂ - m1)):=min_le_right _ _
-   have hε_sq_le : ε^2 ≤ ε:=by nlinarith
-   have hprod:(l₂ - m1)*X' (z2r v₀) 2^2≤(m1 - l1)/2:=by
+   have hε_sq_le : ε^2≤ ε:=by nlinarith
+   have hprod:(l₂ - m1)*X' (z2r v₀) 2^2≤ (m1 - l1)/2:=by
      have h1:(l₂ - m1) * ε ≤ (m1 - l1)/2:=by
-       have:=(le_div_iff₀ (by linarith:0<2*(l₂ - m1))).mp hε_le2
+       have:=(le_div_iff₀ (by linarith:0< 2*(l₂ - m1))).mp hε_le2
        linarith
      nlinarith
-   have hv1_sq:1<X' (z2r v₀) 1^2:=by nlinarith
+   have hv1_sq:1< X' (z2r v₀) 1^2:=by nlinarith
    nlinarith
- have hm_le:m₁≤l₁:=hle_dir X Y l₁ m₁ hl01 hl12 hm01 hm12 hAB
- have hl_le:l₁≤m₁:=hle_dir Y X m₁ l₁ hm01 hm12 hl01 hl12 hBA
+ have hm_le:m₁≤ l₁:=hle_dir X Y l₁ m₁ hl01 hl12 hm01 hm12 hAB
+ have hl_le:l₁≤ m₁:=hle_dir Y X m₁ l₁ hm01 hm12 hl01 hl12 hBA
  have hm_eq:m₁=l₁:=le_antisymm hm_le hl_le
  have abs_of_sq_eq : ∀ a b:ℝ,a^2=b^2→ |a| = |b|:=fun a b h =>
    abs_eq_abs.mpr (sq_eq_sq_iff_eq_or_eq_neg.mp h)
@@ -3028,7 +3028,7 @@ open scoped Matrix
 def qform (A:Matrix (Fin 3) (Fin 3) ℝ) (x:Fin 3→ ℝ):ℝ :=
  ∑ i:Fin 3,∑ j:Fin 3,A i j*x i*x j
 def IsPD (A:Matrix (Fin 3) (Fin 3) ℝ):Prop :=
- A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0<qform A x
+ A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0< qform A x
 lemma qform_eq_dotProduct_mulVec (A:Matrix (Fin 3) (Fin 3) ℝ) (x:Fin 3→ ℝ) :
    qform A x=dotProduct x (A.mulVec x):=by
  simp only [qform,dotProduct,Matrix.mulVec,Finset.mul_sum]
@@ -3040,7 +3040,7 @@ lemma qform_mulVec_transpose (A P:Matrix (Fin 3) (Fin 3) ℝ) (x:Fin 3→ ℝ) :
    Matrix.dotProduct_mulVec,Matrix.vecMul_transpose]
 lemma symm_orth_diag (S:Matrix (Fin 3) (Fin 3) ℝ) (hS:S.IsSymm) :
    ∃(Q:Matrix (Fin 3) (Fin 3) ℝ) (l:Fin 3→ ℝ),
-     Qᵀ * Q=1∧Q*Qᵀ = 1∧l 0≤l 1∧l 1≤l 2 ∧
+     Qᵀ * Q=1∧Q*Qᵀ = 1∧l 0≤ l 1∧l 1≤ l 2 ∧
      Q*S*Qᵀ = Matrix.diagonal l ∧
      ∀ x:Fin 3→ ℝ,qform S x = ∑ i:Fin 3,l i*(Q.mulVec x i)^2:=by
  have hH:S.IsHermitian:=hS
@@ -3049,8 +3049,8 @@ lemma symm_orth_diag (S:Matrix (Fin 3) (Fin 3) ℝ) (hS:S.IsSymm) :
  let σ : Equiv.Perm (Fin 3):=Tuple.sort ev
  let l:Fin 3→ ℝ:=ev ∘ σ
  have hl_mono:Monotone l:=Tuple.monotone_sort ev
- have hl01:l 0≤l 1:=hl_mono (by decide)
- have hl12:l 1≤l 2:=hl_mono (by decide)
+ have hl01:l 0≤ l 1:=hl_mono (by decide)
+ have hl12:l 1≤ l 2:=hl_mono (by decide)
  let U:Matrix (Fin 3) (Fin 3) ℝ:=Matrix.of (fun i j=>(eb (σ j)).ofLp i)
  have hUtU:Uᵀ * U=1:=by
    ext i j
@@ -3091,7 +3091,7 @@ lemma congruence_to_identity (A₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD A₁)
      T*Tinv=1∧Tinv*T=1∧Tᵀ * A₁*T=1 ∧
      ∀ x:Fin 3→ ℝ,qform A₁ x = ∑ i:Fin 3,(Tinv.mulVec x i)^2:=by
  obtain ⟨Q₁,d,hQ1tQ1,hQ1Q1t,_,_,hdiag1,hqA1⟩:=symm_orth_diag A₁ hA₁.1
- have hd_pos : ∀ i:Fin 3,0<d i:=by
+ have hd_pos : ∀ i:Fin 3,0< d i:=by
    intro i
    let e:Fin 3→ ℝ:=Q₁ᵀ.mulVec (Pi.single i 1)
    have hQ1e:Q₁.mulVec e=Pi.single i 1:=by
@@ -3143,7 +3143,7 @@ lemma congruence_to_identity (A₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD A₁)
  rw [hyi,mul_pow,Real.sq_sqrt (hd_pos i).le]
 theorem simultaneous_diag (A₁ A₂:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD A₁) (hA₂:A₂.IsSymm) :
    ∃(X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l:Fin 3→ ℝ),
-     l 0≤l 1∧l 1≤l 2 ∧
+     l 0≤ l 1∧l 1≤ l 2 ∧
      (∀ x:Fin 3→ ℝ,qform A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2) ∧
      (∀ x:Fin 3→ ℝ,qform A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2):=by
  obtain ⟨T,Tinv,hTTinv,hTinvT,hTAT,hq1⟩:=congruence_to_identity A₁ hA₁
@@ -3190,20 +3190,20 @@ theorem simultaneous_diag (A₁ A₂:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD A�
 lemma spectrahedral_extremes_eq
    (A₁ A₂ B₁ B₂:Matrix (Fin 3) (Fin 3) ℝ)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ)
-   (hl01:l 0≤l 1) (hl12:l 1≤l 2) (hm01:m 0≤m 1) (hm12:m 1≤m 2)
+   (hl01:l 0≤ l 1) (hl12:l 1≤ l 2) (hm01:m 0≤ m 1) (hm12:m 1≤ m 2)
    (hA1 : ∀ x,qform A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2)
    (hA2 : ∀ x,qform A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
    (hB1 : ∀ x,qform B₁ x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2)
    (hB2 : ∀ x,qform B₂ x=m 0*(Y x 0)^2+m 1*(Y x 1)^2+m 2*(Y x 2)^2)
    (hspec : ∀ c₁ c₂:ℝ,
-     (∀ x,0≤c₁*qform A₁ x+c₂*qform A₂ x) ↔
-     (∀ x,0≤c₁*qform B₁ x+c₂*qform B₂ x)) :
+     (∀ x,0≤ c₁*qform A₁ x+c₂*qform A₂ x) ↔
+     (∀ x,0≤ c₁*qform B₁ x+c₂*qform B₂ x)) :
    m 0=l 0∧m 2=l 2:=by
  have hmin_iff : ∀(Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (e:Fin 3→ ℝ) (M₁ M₂:Matrix (Fin 3) (Fin 3) ℝ),
-     e 0≤e 1→ e 1≤e 2 →
+     e 0≤ e 1→ e 1≤ e 2 →
      (∀ x,qform M₁ x=(Z x 0)^2+(Z x 1)^2+(Z x 2)^2) →
      (∀ x,qform M₂ x=e 0*(Z x 0)^2+e 1*(Z x 1)^2+e 2*(Z x 2)^2) →
-     ∀ t:ℝ,(∀ x,0≤(-t)*qform M₁ x+1*qform M₂ x)↔t≤e 0:=by
+     ∀ t:ℝ,(∀ x,0≤ (-t)*qform M₁ x+1*qform M₂ x)↔t≤ e 0:=by
    intro Z e M₁ M₂ he01 he12 h1 h2 t
    constructor
    · intro hall
@@ -3215,10 +3215,10 @@ lemma spectrahedral_extremes_eq
      rw [h1,h2]
      nlinarith [sq_nonneg (Z x 0),sq_nonneg (Z x 1),sq_nonneg (Z x 2)]
  have hmax_iff : ∀(Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (e:Fin 3→ ℝ) (M₁ M₂:Matrix (Fin 3) (Fin 3) ℝ),
-     e 0≤e 1→ e 1≤e 2 →
+     e 0≤ e 1→ e 1≤ e 2 →
      (∀ x,qform M₁ x=(Z x 0)^2+(Z x 1)^2+(Z x 2)^2) →
      (∀ x,qform M₂ x=e 0*(Z x 0)^2+e 1*(Z x 1)^2+e 2*(Z x 2)^2) →
-     ∀ t:ℝ,(∀ x,0≤t*qform M₁ x+(-1)*qform M₂ x)↔e 2≤t:=by
+     ∀ t:ℝ,(∀ x,0≤ t*qform M₁ x+(-1)*qform M₂ x)↔e 2≤ t:=by
    intro Z e M₁ M₂ he01 he12 h1 h2 t
    constructor
    · intro hall
@@ -3230,11 +3230,11 @@ lemma spectrahedral_extremes_eq
      rw [h1,h2]
      nlinarith [sq_nonneg (Z x 0),sq_nonneg (Z x 1),sq_nonneg (Z x 2)]
  constructor
- · have hiff : ∀ t:ℝ,t≤l 0↔t≤m 0:=fun t=>by
+ · have hiff : ∀ t:ℝ,t≤ l 0↔t≤ m 0:=fun t=>by
      rw [← hmin_iff X l A₁ A₂ hl01 hl12 hA1 hA2 t,hspec (-t) 1,
        hmin_iff Y m B₁ B₂ hm01 hm12 hB1 hB2 t]
    exact le_antisymm ((hiff (m 0)).mpr le_rfl) ((hiff (l 0)).mp le_rfl)
- · have hiff : ∀ t:ℝ,l 2≤t↔m 2≤t:=fun t=>by
+ · have hiff : ∀ t:ℝ,l 2≤ t↔m 2≤ t:=fun t=>by
      rw [← hmax_iff X l A₁ A₂ hl01 hl12 hA1 hA2 t,hspec t (-1),
        hmax_iff Y m B₁ B₂ hm01 hm12 hB1 hB2 t]
    exact le_antisymm ((hiff (l 2)).mp le_rfl) ((hiff (m 2)).mpr le_rfl)
@@ -3308,8 +3308,8 @@ lemma repeated_cubic_roots_rat {a b c:ℚ} {r s:ℝ} (hrs:r≠s)
    linarith
 lemma symmDisc3_rank1_combo_pos (u v:Fin 3→ ℝ)
    (hu:dotProduct u u=1) (hv:dotProduct v v=1)
-   (huv:(dotProduct u v)^2<1) :
-   0<symmDisc3 (Matrix.vecMulVec u u+(2:ℝ)•Matrix.vecMulVec v v):=by
+   (huv:(dotProduct u v)^2< 1) :
+   0< symmDisc3 (Matrix.vecMulVec u u+(2:ℝ)•Matrix.vecMulVec v v):=by
  let S:Matrix (Fin 3) (Fin 3) ℝ:=Matrix.vecMulVec u u+(2:ℝ)•Matrix.vecMulVec v v
  let c:ℝ:=dotProduct u v
  have htr1:S.trace=3:=by
@@ -3356,8 +3356,8 @@ lemma symmDisc3_rank1_combo_pos (u v:Fin 3→ ℝ)
      18*3*((3^2 - (5+4*c^2))/2)*0 =
      4*(1 - c^2)^2*(1+8*c^2):=by ring
  rw [hval]
- have h1:0<(1 - c^2)^2:=sq_pos_of_pos (by linarith)
- have h2:0<1+8*c^2:=by positivity
+ have h1:0< (1 - c^2)^2:=sq_pos_of_pos (by linarith)
+ have h2:0< 1+8*c^2:=by positivity
  positivity
 theorem exists_distinct_eigs_of_dim_three
    (M₁ M₂:Matrix (Fin 3) (Fin 3) ℝ) (hM₁:M₁.IsSymm) (hM₂:M₂.IsSymm)
@@ -3440,9 +3440,9 @@ theorem exists_distinct_eigs_of_dim_three
    norm_num at this
  obtain ⟨u,α₁,β₁,hu,hβ1,hP1⟩:=to_rank1 M₁ hM₁ (by simpa using hall 0 1 0) hM1_ns
  obtain ⟨v,α₂,β₂,hv,hβ2,hP2⟩:=to_rank1 M₂ hM₂ (by simpa using hall 0 0 1) hM2_ns
- have huv_lt:(dotProduct u v)^2<1:=by
-   have hcs:(dotProduct u v)^2≤1:=by
-     have h0:0≤dotProduct (u - (dotProduct u v)•v) (u - (dotProduct u v)•v):=by
+ have huv_lt:(dotProduct u v)^2< 1:=by
+   have hcs:(dotProduct u v)^2≤ 1:=by
+     have h0:0≤ dotProduct (u - (dotProduct u v)•v) (u - (dotProduct u v)•v):=by
        simp only [dotProduct];exact Finset.sum_nonneg fun i _=>mul_self_nonneg _
      have hexp:dotProduct (u - (dotProduct u v)•v) (u - (dotProduct u v)•v) =
          dotProduct u u - 2*dotProduct u v*dotProduct u v+(dotProduct u v)^2*dotProduct v v:=by
@@ -3488,7 +3488,7 @@ lemma finite_gl3z_isometries (A₁ B₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD 
    Set.Finite {U:Matrix (Fin 3) (Fin 3) ℤ | IsUnit U.det ∧
      ∀ x:Fin 3→ ℝ,qform B₁ x=qform A₁ ((U.map (Int.cast:ℤ→ ℝ)).mulVec x)}:=by
  obtain ⟨Q,d,hQtQ,hQQt,hd01,hd12,_,hqA1⟩:=symm_orth_diag A₁ hA₁.1
- have hd0_pos:0<d 0:=by
+ have hd0_pos:0< d 0:=by
    let e:Fin 3→ ℝ:=Qᵀ.mulVec (Pi.single 0 1)
    have hQe:Q.mulVec e=Pi.single 0 1:=by
      simp only [e,Matrix.mulVec_mulVec,hQQt,Matrix.one_mulVec]
@@ -3498,7 +3498,7 @@ lemma finite_gl3z_isometries (A₁ B₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD 
    have hpos:=hA₁.2 e he_ne
    rw [hqA1 e,hQe] at hpos
    simpa [Pi.single_apply] using hpos
- have hlb : ∀ v:Fin 3→ ℝ,d 0*(∑ i:Fin 3,(v i)^2)≤qform A₁ v:=by
+ have hlb : ∀ v:Fin 3→ ℝ,d 0*(∑ i:Fin 3,(v i)^2)≤ qform A₁ v:=by
    intro v
    rw [hqA1 v]
    have hnorm : ∑ i:Fin 3,(Q.mulVec v i)^2 = ∑ i:Fin 3,(v i)^2:=by
@@ -3507,7 +3507,7 @@ lemma finite_gl3z_isometries (A₁ B₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD 
      simpa only [dotProduct,sq] using h1
    rw [← hnorm,Finset.mul_sum]
    refine Finset.sum_le_sum fun i _=>?_
-   have hdi:d 0≤d i:=by fin_cases i<;>dsimp<;>linarith
+   have hdi:d 0≤ d i:=by fin_cases i<;>dsimp<;>linarith
    exact mul_le_mul_of_nonneg_right hdi (sq_nonneg _)
  let Mmax:ℝ:=max (|B₁ 0 0|) (max (|B₁ 1 1|) (|B₁ 2 2|))
  let R:ℕ:=Nat.ceil (Real.sqrt (Mmax/d 0))+1
@@ -3531,24 +3531,24 @@ lemma finite_gl3z_isometries (A₁ B₁:Matrix (Fin 3) (Fin 3) ℝ) (hA₁:IsPD 
  let v:Fin 3→ ℝ:=(U.map (Int.cast:ℤ→ ℝ)).mulVec (Pi.single j 1)
  have hvi:v i=(U i j:ℝ):=by
    simp [v]
- have hsq_le:d 0*(U i j:ℝ)^2≤Mmax:=by
-   have h1:(U i j:ℝ)^2 ≤ ∑ k:Fin 3,(v k)^2:=by
+ have hsq_le:d 0*(U i j:ℝ)^2≤ Mmax:=by
+   have h1:(U i j:ℝ)^2≤ ∑ k:Fin 3,(v k)^2:=by
      rw [← hvi]
      exact Finset.single_le_sum (f:=fun k=>(v k)^2) (fun _ _=>sq_nonneg _) (Finset.mem_univ i)
-   have h2:d 0*(U i j:ℝ)^2≤d 0*(∑ k:Fin 3,(v k)^2) :=
+   have h2:d 0*(U i j:ℝ)^2≤ d 0*(∑ k:Fin 3,(v k)^2) :=
      mul_le_mul_of_nonneg_left h1 hd0_pos.le
-   have h3:B₁ j j≤Mmax:=by
-     have habs:B₁ j j ≤ |B₁ j j|:=le_abs_self _
+   have h3:B₁ j j≤ Mmax:=by
+     have habs:B₁ j j≤ |B₁ j j|:=le_abs_self _
      fin_cases j
      · exact habs.trans (le_max_left _ _)
      · exact habs.trans ((le_max_left _ _).trans (le_max_right _ _))
      · exact habs.trans ((le_max_right _ _).trans (le_max_right _ _))
    linarith [hlb v]
  have habs_le : |(U i j:ℝ)| ≤ (R:ℝ):=by
-   have hdiv:(U i j:ℝ)^2≤Mmax/d 0:=(le_div_iff₀ hd0_pos).mpr (by linarith)
+   have hdiv:(U i j:ℝ)^2≤ Mmax/d 0:=(le_div_iff₀ hd0_pos).mpr (by linarith)
    have hsqrt : |(U i j:ℝ)| ≤ Real.sqrt (Mmax/d 0):=by
      rw [← Real.sqrt_sq_eq_abs];exact Real.sqrt_le_sqrt hdiv
-   have hceil:Real.sqrt (Mmax/d 0)≤(R:ℝ):=by
+   have hceil:Real.sqrt (Mmax/d 0)≤ (R:ℝ):=by
      dsimp [R];push_cast;linarith [Nat.le_ceil (Real.sqrt (Mmax/d 0))]
    exact hsqrt.trans hceil
  have habs_Z : |U i j| ≤ (R:ℤ):=by exact_mod_cast habs_le
@@ -3565,9 +3565,9 @@ def BForm.eval (f:BForm) (x y:ℝ):ℝ :=
 def BForm.evalZ (f:BForm) (x y:ℤ):ℝ :=
  f.eval (x:ℝ) (y:ℝ)
 def BForm.PosDef (f:BForm):Prop :=
- 0<f.a∧0<4*f.a*f.c - f.b^2
+ 0< f.a∧0< 4*f.a*f.c - f.b^2
 def BForm.Reduced (f:BForm):Prop :=
- 0<f.a∧0≤f.b∧f.b≤f.a∧f.a≤f.c
+ 0< f.a∧0≤ f.b∧f.b≤ f.a∧f.a≤ f.c
 def BForm.values (f:BForm):Set ℝ :=
  {r | ∃ x y:ℤ,(x≠0∨y≠0)∧f.evalZ x y=r}
 def BForm.disc (f:BForm):ℝ:=4*f.a*f.c - f.b^2
@@ -3613,27 +3613,27 @@ lemma BForm.comp_values_eq (f:BForm) {p q r s:ℤ} (hdet:p*s - q*r=1∨p*s - q*r
      have h2:(r:ℝ)*(x:ℝ)+(s:ℝ)*(y:ℝ)=(v:ℝ):=by exact_mod_cast hrx
      rw [h1,h2];exact heq
 lemma BForm.posDef_bounds {f:BForm} (hf:f.PosDef) :
-   0<f.c ∧
-   (∀ x y:ℝ,(x≠0∨y≠0)→ 0<f.eval x y) ∧
-   (∀ x y:ℝ,f.disc*y^2≤4*f.a*f.eval x y) ∧
-   (∀ x y:ℝ,f.disc*x^2≤4*f.c*f.eval x y):=by
+   0< f.c ∧
+   (∀ x y:ℝ,(x≠0∨y≠0)→ 0< f.eval x y) ∧
+   (∀ x y:ℝ,f.disc*y^2≤ 4*f.a*f.eval x y) ∧
+   (∀ x y:ℝ,f.disc*x^2≤ 4*f.c*f.eval x y):=by
  obtain ⟨ha,hd⟩:=hf
- have hc:0<f.c:=by nlinarith [sq_nonneg f.b]
- have hy : ∀ x y:ℝ,f.disc*y^2≤4*f.a*f.eval x y:=fun x y=>by
+ have hc:0< f.c:=by nlinarith [sq_nonneg f.b]
+ have hy : ∀ x y:ℝ,f.disc*y^2≤ 4*f.a*f.eval x y:=fun x y=>by
    have hid:4*f.a*f.eval x y=(2*f.a*x+f.b*y)^2+f.disc*y^2:=by
      simp only [BForm.eval,BForm.disc];ring
    nlinarith [sq_nonneg (2*f.a*x+f.b*y)]
- have hx : ∀ x y:ℝ,f.disc*x^2≤4*f.c*f.eval x y:=fun x y=>by
+ have hx : ∀ x y:ℝ,f.disc*x^2≤ 4*f.c*f.eval x y:=fun x y=>by
    have hid:4*f.c*f.eval x y=(2*f.c*y+f.b*x)^2+f.disc*x^2:=by
      simp only [BForm.eval,BForm.disc];ring
    nlinarith [sq_nonneg (2*f.c*y+f.b*x)]
  refine ⟨hc,fun x y hxy=>?_,hy,hx⟩
  rcases hxy with hx0 | hy0
  · have h1:=hx x y
-   have h2:0<f.disc*x^2:=mul_pos hd (sq_pos_of_ne_zero hx0)
+   have h2:0< f.disc*x^2:=mul_pos hd (sq_pos_of_ne_zero hx0)
    nlinarith
  · have h1:=hy x y
-   have h2:0<f.disc*y^2:=mul_pos hd (sq_pos_of_ne_zero hy0)
+   have h2:0< f.disc*y^2:=mul_pos hd (sq_pos_of_ne_zero hy0)
    nlinarith
 theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
    ∃ p q r s:ℤ,(p*s - q*r=1∨p*s - q*r = -1) ∧
@@ -3651,25 +3651,25 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
  have hS_ne:S.Nonempty:=⟨(1,0),h10_mem⟩
  obtain ⟨⟨x₁,y₁⟩,hv1_mem,hv1_min⟩:=S.exists_min_image (fun v=>f.evalZ v.1 v.2) hS_ne
  have hv1_ne:x₁≠0∨y₁≠0:=(Finset.mem_filter.mp hv1_mem).2
- have hv1_le_a:f.evalZ x₁ y₁≤f.a:=by
+ have hv1_le_a:f.evalZ x₁ y₁≤ f.a:=by
    have h1:=hv1_min (1,0) h10_mem
    simpa [BForm.evalZ,BForm.eval] using h1
- have hv1_global : ∀ x y:ℤ,(x≠0∨y≠0)→ f.evalZ x₁ y₁≤f.evalZ x y:=by
+ have hv1_global : ∀ x y:ℤ,(x≠0∨y≠0)→ f.evalZ x₁ y₁≤ f.evalZ x y:=by
    intro x y hxy
-   by_cases hle:f.evalZ x y≤f.a
+   by_cases hle:f.evalZ x y≤ f.a
    · apply hv1_min (x,y)
      rw [Finset.mem_filter,Finset.mem_product,Finset.mem_Icc,Finset.mem_Icc]
      have hx_le : |(x:ℝ)| ≤ (Rx:ℝ):=by
-       have h1:f.disc*(x:ℝ)^2≤4*f.c*f.a:=by
-         have:=hbx (x:ℝ) (y:ℝ);change f.eval (x:ℝ) (y:ℝ)≤f.a at hle;nlinarith
-       have h2:(x:ℝ)^2≤4*f.c*f.a/f.disc:=(le_div_iff₀ hd).mpr (by rw [mul_comm];exact h1)
+       have h1:f.disc*(x:ℝ)^2≤ 4*f.c*f.a:=by
+         have:=hbx (x:ℝ) (y:ℝ);change f.eval (x:ℝ) (y:ℝ)≤ f.a at hle;nlinarith
+       have h2:(x:ℝ)^2≤ 4*f.c*f.a/f.disc:=(le_div_iff₀ hd).mpr (by rw [mul_comm];exact h1)
        have h3 : |(x:ℝ)| ≤ Real.sqrt (4*f.c*f.a/f.disc):=by
          rw [← Real.sqrt_sq_eq_abs];exact Real.sqrt_le_sqrt h2
        dsimp [Rx];push_cast;linarith [Nat.le_ceil (Real.sqrt (4*f.c*f.a/f.disc))]
      have hy_le : |(y:ℝ)| ≤ (Ry:ℝ):=by
-       have h1:f.disc*(y:ℝ)^2≤4*f.a*f.a:=by
-         have:=hby (x:ℝ) (y:ℝ);change f.eval (x:ℝ) (y:ℝ)≤f.a at hle;nlinarith
-       have h2:(y:ℝ)^2≤4*f.a*f.a/f.disc:=(le_div_iff₀ hd).mpr (by rw [mul_comm];exact h1)
+       have h1:f.disc*(y:ℝ)^2≤ 4*f.a*f.a:=by
+         have:=hby (x:ℝ) (y:ℝ);change f.eval (x:ℝ) (y:ℝ)≤ f.a at hle;nlinarith
+       have h2:(y:ℝ)^2≤ 4*f.a*f.a/f.disc:=(le_div_iff₀ hd).mpr (by rw [mul_comm];exact h1)
        have h3 : |(y:ℝ)| ≤ Real.sqrt (4*f.a*f.a/f.disc):=by
          rw [← Real.sqrt_sq_eq_abs];exact Real.sqrt_le_sqrt h2
        dsimp [Ry];push_cast;linarith [Nat.le_ceil (Real.sqrt (4*f.a*f.a/f.disc))]
@@ -3678,15 +3678,15 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
      exact ⟨⟨abs_le.mp hxZ,abs_le.mp hyZ⟩,hxy⟩
    · linarith
  set g:ℕ:=Int.gcd x₁ y₁ with hg_def
- have hg_pos:0<g:=by
+ have hg_pos:0< g:=by
    rcases hv1_ne with hx1 | hy1
    · exact Nat.pos_of_ne_zero (fun h=>hx1 (Int.gcd_eq_zero_iff.mp h).1)
    · exact Nat.pos_of_ne_zero (fun h=>hy1 (Int.gcd_eq_zero_iff.mp h).2)
  have hg_one:g=1:=by
    by_contra hne
-   have hg2:2≤g:=by omega
-   have hgx:(g:ℤ)∣x₁:=Int.gcd_dvd_left x₁ y₁
-   have hgy:(g:ℤ)∣y₁:=Int.gcd_dvd_right x₁ y₁
+   have hg2:2≤ g:=by omega
+   have hgx:(g:ℤ)∣ x₁:=Int.gcd_dvd_left x₁ y₁
+   have hgy:(g:ℤ)∣ y₁:=Int.gcd_dvd_right x₁ y₁
    obtain ⟨x₁',hx₁'⟩:=hgx
    obtain ⟨y₁',hy₁'⟩:=hgy
    have hne':x₁'≠0∨y₁'≠0:=by
@@ -3697,13 +3697,13 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
      have hxR:(x₁:ℝ)=(g:ℝ)*(x₁':ℝ):=by exact_mod_cast hx₁'
      have hyR:(y₁:ℝ)=(g:ℝ)*(y₁':ℝ):=by exact_mod_cast hy₁'
      simp only [BForm.evalZ,BForm.eval,hxR,hyR];ring
-   have hpos':0<f.evalZ x₁' y₁':=hpos (x₁':ℝ) (y₁':ℝ)
+   have hpos':0< f.evalZ x₁' y₁':=hpos (x₁':ℝ) (y₁':ℝ)
      (by rcases hne' with h | h;exact Or.inl (Int.cast_ne_zero.mpr h);exact Or.inr (Int.cast_ne_zero.mpr h))
-   have hgR:(2:ℝ)≤(g:ℝ):=by exact_mod_cast hg2
-   have hgsq:(4:ℝ)≤(g:ℝ)^2:=by nlinarith
+   have hgR:(2:ℝ)≤ (g:ℝ):=by exact_mod_cast hg2
+   have hgsq:(4:ℝ)≤ (g:ℝ)^2:=by nlinarith
    have hmin':=hv1_global x₁' y₁' hne'
    nlinarith
- have hbez:x₁*Int.gcdA x₁ y₁+y₁*Int.gcdB x₁ y₁=1:=by
+ have hbez:x₁ * Int.gcdA x₁ y₁+y₁ * Int.gcdB x₁ y₁=1:=by
    have:=Int.gcd_eq_gcd_ab x₁ y₁
    rw [← hg_def,hg_one] at this
    simpa using this.symm
@@ -3713,7 +3713,7 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
    simp only [x₂₀,y₂₀];linarith
  let f₀:=f.comp (x₁:ℝ) (x₂₀:ℝ) (y₁:ℝ) (y₂₀:ℝ)
  have hf0a:f₀.a=f.evalZ x₁ y₁:=by simp [f₀,BForm.comp,BForm.evalZ,BForm.eval]
- have hf0a_pos:0<f₀.a:=by
+ have hf0a_pos:0< f₀.a:=by
    rw [hf0a]
    exact hpos (x₁:ℝ) (y₁:ℝ)
      (by rcases hv1_ne with h | h;exact Or.inl (Int.cast_ne_zero.mpr h);exact Or.inr (Int.cast_ne_zero.mpr h))
@@ -3726,18 +3726,18 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
  have hf1a:f₁.a=f₀.a:=by simp [f₁,f₀,BForm.comp]
  have hf1b:f₁.b=f₀.b+2*(k:ℝ)*f₀.a:=by
    simp only [f₁,f₀,BForm.comp,x₂₁,y₂₁];push_cast;ring
- have hf1b_bounds : -f₁.a≤f₁.b∧f₁.b≤f₁.a:=by
+ have hf1b_bounds : -f₁.a≤ f₁.b∧f₁.b≤ f₁.a:=by
    rw [hf1a,hf1b]
    have hfl1:=Int.floor_le ((f₀.b+f₀.a)/(2*f₀.a))
    have hfl2:=Int.lt_floor_add_one ((f₀.b+f₀.a)/(2*f₀.a))
-   have h2a:0<2*f₀.a:=by linarith
+   have h2a:0< 2*f₀.a:=by linarith
    have hk_cast:(k:ℝ) = -(Int.floor ((f₀.b+f₀.a)/(2*f₀.a)):ℝ):=by
      simp [k]
    rw [le_div_iff₀ h2a] at hfl1
    rw [div_lt_iff₀ h2a] at hfl2
    rw [hk_cast]
    constructor<;>nlinarith
- let sgn:ℤ:=if 0≤f₁.b then 1 else -1
+ let sgn:ℤ:=if 0≤ f₁.b then 1 else -1
  let x₂:ℤ:=sgn*x₂₁
  let y₂:ℤ:=sgn*y₂₁
  have hdet2:x₁*y₂ - x₂*y₁=1∨x₁*y₂ - x₂*y₁ = -1:=by
@@ -3754,32 +3754,32 @@ theorem gauss_reduction {f:BForm} (hf:f.PosDef) :
    by_contra h0;push Not at h0
    rw [h0.1,h0.2] at hdet2;norm_num at hdet2
  refine ⟨x₁,x₂,y₁,y₂,hdet2,?_,?_,?_,?_⟩
- · change 0<f₂.a;rw [hf2a];exact hf0a_pos
- · change 0≤f₂.b;rw [hf2b];dsimp [sgn];split_ifs with h
+ · change 0< f₂.a;rw [hf2a];exact hf0a_pos
+ · change 0≤ f₂.b;rw [hf2b];dsimp [sgn];split_ifs with h
    · simpa using h
    · push_cast;linarith [not_le.mp h]
- · change f₂.b≤f₂.a;rw [hf2b,hf2a];dsimp [sgn];split_ifs with h
+ · change f₂.b≤ f₂.a;rw [hf2b,hf2a];dsimp [sgn];split_ifs with h
    · simp;linarith [hf1a,hf1b_bounds.2]
    · push_cast;linarith [hf1a,hf1b_bounds.1]
- · change f₂.a≤f₂.c;rw [hf2a,hf0a,hf2c];exact hv1_global x₂ y₂ hv2_ne
+ · change f₂.a≤ f₂.c;rw [hf2a,hf0a,hf2c];exact hv1_global x₂ y₂ hv2_ne
 lemma superlattice_basis (p₁ p₂:ℚ) :
    let m:ℕ:=Nat.lcm p₁.den p₂.den
-   0<m ∧
+   0< m ∧
    (∀ k:ℤ,(∃ x y:ℤ,(x:ℝ)+(k:ℝ)*(p₁:ℝ)=0∧(y:ℝ)+(k:ℝ)*(p₂:ℝ)=0) ↔
-     (m:ℤ)∣k) ∧
+     (m:ℤ)∣ k) ∧
    ∃(e₁₁ e₁₂ e₂₁ e₂₂:ℝ) (c:ℤ),
      e₁₁*e₂₂ - e₁₂*e₂₁=1/(m:ℝ) ∧
      (∀ x y:ℤ,∃ u v:ℤ,
        e₁₁*(x:ℝ)+e₁₂*(y:ℝ)=(u:ℝ)+((c*x:ℤ):ℝ)*(p₁:ℝ) ∧
        e₂₁*(x:ℝ)+e₂₂*(y:ℝ)=(v:ℝ)+((c*x:ℤ):ℝ)*(p₂:ℝ)) ∧
      (∀ k u v:ℤ,∃ x y:ℤ,
-       (m:ℤ)∣(c*x - k) ∧
+       (m:ℤ)∣ (c*x - k) ∧
        e₁₁*(x:ℝ)+e₁₂*(y:ℝ)=(u:ℝ)+(k:ℝ)*(p₁:ℝ) ∧
        e₂₁*(x:ℝ)+e₂₂*(y:ℝ)=(v:ℝ)+(k:ℝ)*(p₂:ℝ)):=by
  intro m
- have hm_pos:0<m:=Nat.lcm_pos p₁.pos p₂.pos
- have hd1:p₁.den∣m:=Nat.dvd_lcm_left _ _
- have hd2:p₂.den∣m:=Nat.dvd_lcm_right _ _
+ have hm_pos:0< m:=Nat.lcm_pos p₁.pos p₂.pos
+ have hd1:p₁.den∣ m:=Nat.dvd_lcm_left _ _
+ have hd2:p₂.den∣ m:=Nat.dvd_lcm_right _ _
  obtain ⟨q₁,hq₁⟩:=hd1
  obtain ⟨q₂,hq₂⟩:=hd2
  let u₀:ℤ:=(q₁:ℤ)*p₁.num
@@ -3802,36 +3802,36 @@ lemma superlattice_basis (p₁ p₂:ℚ) :
    rw [hq2R];field_simp [hden_ne,hq2_ne]
  have hord : ∀ k:ℤ,
      (∃ x y:ℤ,(x:ℝ)+(k:ℝ)*(p₁:ℝ)=0∧(y:ℝ)+(k:ℝ)*(p₂:ℝ)=0) ↔
-     (m:ℤ)∣k:=by
+     (m:ℤ)∣ k:=by
    intro k
    constructor
    · rintro ⟨x,y,hx,hy⟩
-     have h1:(p₁.den:ℤ)∣k:=by
+     have h1:(p₁.den:ℤ)∣ k:=by
        have hmul:(x:ℝ)*(p₁.den:ℝ)+(k:ℝ)*(p₁.num:ℝ)=0:=by
          rw [Rat.cast_def] at hx
          have hden_ne:(p₁.den:ℝ)≠0:=Nat.cast_ne_zero.mpr p₁.pos.ne'
          field_simp [hden_ne] at hx;linarith
        have hmulZ:x*(p₁.den:ℤ)+k*p₁.num=0:=by exact_mod_cast hmul
-       have hdvd_prod:(p₁.den:ℤ)∣k*p₁.num:=⟨-x,by linarith⟩
+       have hdvd_prod:(p₁.den:ℤ)∣ k*p₁.num:=⟨-x,by linarith⟩
        have hcop:IsCoprime (p₁.den:ℤ) p₁.num:=by
          exact Int.isCoprime_iff_gcd_eq_one.mpr (by
            rw [Int.gcd_comm];change Nat.gcd p₁.num.natAbs (p₁.den:ℤ).natAbs=1
            rw [Int.natAbs_natCast];exact p₁.reduced.gcd_eq_one)
        exact hcop.dvd_of_dvd_mul_right hdvd_prod
-     have h2:(p₂.den:ℤ)∣k:=by
+     have h2:(p₂.den:ℤ)∣ k:=by
        have hmul:(y:ℝ)*(p₂.den:ℝ)+(k:ℝ)*(p₂.num:ℝ)=0:=by
          rw [Rat.cast_def] at hy
          have hden_ne:(p₂.den:ℝ)≠0:=Nat.cast_ne_zero.mpr p₂.pos.ne'
          field_simp [hden_ne] at hy;linarith
        have hmulZ:y*(p₂.den:ℤ)+k*p₂.num=0:=by exact_mod_cast hmul
-       have hdvd_prod:(p₂.den:ℤ)∣k*p₂.num:=⟨-y,by linarith⟩
+       have hdvd_prod:(p₂.den:ℤ)∣ k*p₂.num:=⟨-y,by linarith⟩
        have hcop:IsCoprime (p₂.den:ℤ) p₂.num:=by
          exact Int.isCoprime_iff_gcd_eq_one.mpr (by
            rw [Int.gcd_comm];change Nat.gcd p₂.num.natAbs (p₂.den:ℤ).natAbs=1
            rw [Int.natAbs_natCast];exact p₂.reduced.gcd_eq_one)
        exact hcop.dvd_of_dvd_mul_right hdvd_prod
-     have h1n:p₁.den∣k.natAbs:=Int.natCast_dvd.mp h1
-     have h2n:p₂.den∣k.natAbs:=Int.natCast_dvd.mp h2
+     have h1n:p₁.den∣ k.natAbs:=Int.natCast_dvd.mp h1
+     have h2n:p₂.den∣ k.natAbs:=Int.natCast_dvd.mp h2
      exact Int.natCast_dvd.mpr (Nat.lcm_dvd h1n h2n)
    · rintro ⟨t,rfl⟩
      refine ⟨-(t*u₀),-(t*v₀),?_,?_⟩
@@ -3845,29 +3845,29 @@ lemma superlattice_basis (p₁ p₂:ℚ) :
  by_cases huv0:u₀=0∧v₀=0
  ·
    have hm1:m=1:=by
-     have h1:(m:ℤ)∣1:=(hord 1).mp ⟨0,0,by simp [hp1_eq,huv0.1],by simp [hp2_eq,huv0.2]⟩
-     have:m∣1:=Int.natCast_dvd_natCast.mp h1
+     have h1:(m:ℤ)∣ 1:=(hord 1).mp ⟨0,0,by simp [hp1_eq,huv0.1],by simp [hp2_eq,huv0.2]⟩
+     have:m∣ 1:=Int.natCast_dvd_natCast.mp h1
      exact Nat.eq_one_of_dvd_one this
    refine ⟨1,0,0,1,1,by simp [hm1],?_,?_⟩
    · intro x y;refine ⟨x,y,?_,?_⟩<;>simp [hp1_eq,hp2_eq,huv0.1,huv0.2]
    · intro k u v;refine ⟨u,v,by simp [hm1],?_,?_⟩<;>simp [hp1_eq,hp2_eq,huv0.1,huv0.2]
  · set g:ℕ:=Int.gcd u₀ v₀ with hg_def
-   have hg_pos:0<g:=by
+   have hg_pos:0< g:=by
      by_contra h0
      have hg0:g=0:=by omega
      exact huv0 (Int.gcd_eq_zero_iff.mp hg0)
    have hg_cop:Nat.gcd g m=1:=by
      set d:=Nat.gcd g m
-     have hd_g:d∣g:=Nat.gcd_dvd_left g m
-     have hd_m:d∣m:=Nat.gcd_dvd_right g m
-     have hd_pos:0<d:=Nat.gcd_pos_of_pos_left m hg_pos
+     have hd_g:d∣ g:=Nat.gcd_dvd_left g m
+     have hd_m:d∣ m:=Nat.gcd_dvd_right g m
+     have hd_pos:0< d:=Nat.gcd_pos_of_pos_left m hg_pos
      obtain ⟨k₀,hk₀⟩:=hd_m
-     have hd_u:(d:ℤ)∣u₀:=(Int.natCast_dvd_natCast.mpr hd_g).trans (Int.gcd_dvd_left u₀ v₀)
-     have hd_v:(d:ℤ)∣v₀:=(Int.natCast_dvd_natCast.mpr hd_g).trans (Int.gcd_dvd_right u₀ v₀)
+     have hd_u:(d:ℤ)∣ u₀:=(Int.natCast_dvd_natCast.mpr hd_g).trans (Int.gcd_dvd_left u₀ v₀)
+     have hd_v:(d:ℤ)∣ v₀:=(Int.natCast_dvd_natCast.mpr hd_g).trans (Int.gcd_dvd_right u₀ v₀)
      obtain ⟨au,hau⟩:=hd_u
      obtain ⟨av,hav⟩:=hd_v
-     have hmk0:(m:ℤ)∣(k₀:ℤ):=(hord k₀).mp ⟨-au,-av,?_,?_⟩
-     · have hmk0n:m∣k₀:=Int.natCast_dvd_natCast.mp hmk0
+     have hmk0:(m:ℤ)∣ (k₀:ℤ):=(hord k₀).mp ⟨-au,-av,?_,?_⟩
+     · have hmk0n:m∣ k₀:=Int.natCast_dvd_natCast.mp hmk0
        obtain ⟨t,ht⟩:=hmk0n
        have hdt:d*t=1:=by
          have:m*1=m*(d*t):=by
@@ -3892,19 +3892,19 @@ lemma superlattice_basis (p₁ p₂:ℚ) :
    obtain ⟨u₁,hu₁⟩:=Int.gcd_dvd_left u₀ v₀
    obtain ⟨v₁,hv₁⟩:=Int.gcd_dvd_right u₀ v₀
    have hg_u1v1:Int.gcd u₁ v₁=1:=by
-     have hmul:g*Int.gcd u₁ v₁=g:=by
-       calc g*Int.gcd u₁ v₁=Int.gcd ((g:ℤ)*u₁) ((g:ℤ)*v₁):=by
+     have hmul:g * Int.gcd u₁ v₁=g:=by
+       calc g * Int.gcd u₁ v₁=Int.gcd ((g:ℤ)*u₁) ((g:ℤ)*v₁):=by
              rw [Int.gcd_mul_left,Int.natAbs_natCast]
          _=Int.gcd u₀ v₀:=by rw [← hu₁,← hv₁]
          _=g:=hg_def.symm
      exact Nat.eq_of_mul_eq_mul_left hg_pos (by linarith)
-   have hbez1:u₁*Int.gcdA u₁ v₁+v₁*Int.gcdB u₁ v₁=1:=by
+   have hbez1:u₁ * Int.gcdA u₁ v₁+v₁ * Int.gcdB u₁ v₁=1:=by
      have:=Int.gcd_eq_gcd_ab u₁ v₁
      rw [hg_u1v1] at this;simpa using this.symm
    let r:ℤ:=-Int.gcdB u₁ v₁
    let s:ℤ:=Int.gcdA u₁ v₁
    have hdet1:u₁*s - v₁*r=1:=by simp only [r,s];linarith
-   have hbez2:(g:ℤ)*Int.gcdA (g:ℤ) (m:ℤ)+(m:ℤ)*Int.gcdB (g:ℤ) (m:ℤ)=1:=by
+   have hbez2:(g:ℤ) * Int.gcdA (g:ℤ) (m:ℤ)+(m:ℤ) * Int.gcdB (g:ℤ) (m:ℤ)=1:=by
      have:=Int.gcd_eq_gcd_ab (g:ℤ) (m:ℤ)
      have hg_int:Int.gcd (g:ℤ) (m:ℤ)=1:=by
        simpa [Int.gcd,Int.natAbs_natCast] using hg_cop
@@ -3939,7 +3939,7 @@ lemma superlattice_basis (p₁ p₂:ℚ) :
        simp only [x,y];push_cast;field_simp [hmR]
        linear_combination (v:ℝ)*(m:ℝ)*hdetR
 set_option maxHeartbeats 800000 in
-theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ)
+theorem hex_shift_rigidity {a:ℝ} (ha:0< a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ)
    (hwatson : ∀ f g:BForm,f.Reduced→ g.Reduced→ f.values=g.values →
      f=g∨(f = ⟨f.a,f.a,f.a⟩ ∧ g = ⟨f.a,0,3*f.a⟩) ∨
        (g = ⟨f.a,f.a,f.a⟩ ∧ f = ⟨f.a,0,3*f.a⟩))
@@ -3975,7 +3975,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
  set m₁:ℕ:=Nat.lcm p₁₁.den p₁₂.den
  set m₂:ℕ:=Nat.lcm p₂₁.den p₂₂.den
  have hm_eq:m₁=m₂:=by
-   have hdvd_iff : ∀ k:ℤ,(m₁:ℤ)∣k↔(m₂:ℤ)∣k:=by
+   have hdvd_iff : ∀ k:ℤ,(m₁:ℤ)∣ k↔(m₂:ℤ)∣ k:=by
      intro k
      rw [← hord1 k,← hord2 k]
      have h0:(0:ℝ) ∈ {val:ℝ | ∃ x y:ℤ,Q₁.eval ((x:ℝ)+(k:ℝ)*(p₁₁:ℝ))
@@ -3983,20 +3983,20 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
          (0:ℝ) ∈ {val:ℝ | ∃ x y:ℤ,Q₂.eval ((x:ℝ)+(k:ℝ)*(p₂₁:ℝ))
          ((y:ℝ)+(k:ℝ)*(p₂₂:ℝ))=val}:=by rw [hk k]
      simpa only [Set.mem_ofPred_eq,hQ1_zero,hQ2_zero] using h0
-   have h12:m₁∣m₂:=Int.natCast_dvd_natCast.mp ((hdvd_iff m₂).mpr dvd_rfl)
-   have h21:m₂∣m₁:=Int.natCast_dvd_natCast.mp ((hdvd_iff m₁).mp dvd_rfl)
+   have h12:m₁∣ m₂:=Int.natCast_dvd_natCast.mp ((hdvd_iff m₂).mpr dvd_rfl)
+   have h21:m₂∣ m₁:=Int.natCast_dvd_natCast.mp ((hdvd_iff m₁).mp dvd_rfl)
    exact Nat.dvd_antisymm h12 h21
  set m:ℕ:=m₁
- have hm_pos:0<m:=hm1_pos
+ have hm_pos:0< m:=hm1_pos
  have hmR:(m:ℝ)≠0:=Nat.cast_ne_zero.mpr hm_pos.ne'
  let M₁:BForm:=Q₁.comp e₁₁ e₁₂ e₂₁ e₂₂
  let M₂:BForm:=Q₂.comp f₁₁ f₁₂ f₂₁ f₂₂
  have hM1_pd:M₁.PosDef:=by
    have hdisc:M₁.disc=(1/(m:ℝ))^2*Q₁.disc:=by
      simp only [M₁,BForm.comp_disc,hdetE1]
-   have hdisc_pos:0<M₁.disc:=by
-     rw [hdisc];have:0<Q₁.disc:=hQ1_pd.2;positivity
-   have ha_pos:0<M₁.a:=by
+   have hdisc_pos:0< M₁.disc:=by
+     rw [hdisc];have:0< Q₁.disc:=hQ1_pd.2;positivity
+   have ha_pos:0< M₁.a:=by
      have hne:e₁₁≠0∨e₂₁≠0:=by
        by_contra h0;push Not at h0;rw [h0.1,h0.2] at hdetE1;simp at hdetE1;exact hmR hdetE1.symm
      have:=(BForm.posDef_bounds hQ1_pd).2.1 e₁₁ e₂₁ hne
@@ -4005,9 +4005,9 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
  have hM2_pd:M₂.PosDef:=by
    have hdisc:M₂.disc=(1/(m:ℝ))^2*Q₂.disc:=by
      simp only [M₂,BForm.comp_disc,hdetE2,hm_eq]
-   have hdisc_pos:0<M₂.disc:=by
-     rw [hdisc];have:0<Q₂.disc:=hQ2_pd.2;positivity
-   have ha_pos:0<M₂.a:=by
+   have hdisc_pos:0< M₂.disc:=by
+     rw [hdisc];have:0< Q₂.disc:=hQ2_pd.2;positivity
+   have ha_pos:0< M₂.a:=by
      have hne:f₁₁≠0∨f₂₁≠0:=by
        by_contra h0;push Not at h0;rw [h0.1,h0.2] at hdetE2;simp at hdetE2
        exact Nat.cast_ne_zero.mpr hm2_pos.ne' hdetE2.symm
@@ -4018,7 +4018,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
    ext val
    constructor
    · rintro ⟨x,y,hxy,hval⟩
-     have hpos_v:0<val:=by
+     have hpos_v:0< val:=by
        rw [← hval]
        exact (BForm.posDef_bounds hM1_pd).2.1 (x:ℝ) (y:ℝ)
          (by rcases hxy with h | h;exact Or.inl (Int.cast_ne_zero.mpr h);exact Or.inr (Int.cast_ne_zero.mpr h))
@@ -4037,7 +4037,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
        simp [BForm.evalZ,BForm.eval] at heval';linarith
      exact ⟨x',y',hxy',heval'⟩
    · rintro ⟨x,y,hxy,hval⟩
-     have hpos_v:0<val:=by
+     have hpos_v:0< val:=by
        rw [← hval]
        exact (BForm.posDef_bounds hM2_pd).2.1 (x:ℝ) (y:ℝ)
          (by rcases hxy with h | h;exact Or.inl (Int.cast_ne_zero.mpr h);exact Or.inr (Int.cast_ne_zero.mpr h))
@@ -4083,8 +4083,8 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
    simp only [Q₂,BForm.disc];ring
  have hR_pair:R₁ = ⟨a/(m:ℝ),a/(m:ℝ),a/(m:ℝ)⟩ ∧
      R₂ = ⟨a/(m:ℝ),0,3*(a/(m:ℝ))⟩:=by
-   have hα_pos:0<R₁.a:=hR1.1
-   have ham2_pos:0<a^2/(m:ℝ)^2:=div_pos (sq_pos_of_pos ha) (sq_pos_of_pos (Nat.cast_pos.mpr hm_pos))
+   have hα_pos:0< R₁.a:=hR1.1
+   have ham2_pos:0< a^2/(m:ℝ)^2:=div_pos (sq_pos_of_pos ha) (sq_pos_of_pos (Nat.cast_pos.mpr hm_pos))
    have hR12_ne:R₁.disc≠R₂.disc:=by
      rw [hR1_disc,hR2_disc]
      have h1:3*a^2/(m:ℝ)^2=3*(a^2/(m:ℝ)^2):=by ring
@@ -4108,7 +4108,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
  have ha_m_only_k0 : ∀ k:ℤ,
      a/(m:ℝ) ∈ {val:ℝ | ∃ x y:ℤ,Q₂.eval ((x:ℝ)+(k:ℝ)*(p₂₁:ℝ))
        ((y:ℝ)+(k:ℝ)*(p₂₂:ℝ))=val} →
-     (m:ℤ)∣(k - k₀)∨(m:ℤ)∣(k+k₀):=by
+     (m:ℤ)∣ (k - k₀)∨(m:ℤ)∣ (k+k₀):=by
    intro k ⟨u,v,huv⟩
    obtain ⟨x,y,hdiv,hx,hy⟩:=hE2_from k u v
    set d₂:ℤ:=r₂*w₂ - s₂*t₂
@@ -4129,7 +4129,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
    rw [hR_pair.2] at hR2_eval
    have hnorm:(x':ℝ)^2+3*(y':ℝ)^2=1:=by
      simp only [BForm.evalZ,BForm.eval] at hR2_eval
-     have ham:0<a/(m:ℝ):=div_pos ha (Nat.cast_pos.mpr hm_pos)
+     have ham:0< a/(m:ℝ):=div_pos ha (Nat.cast_pos.mpr hm_pos)
      nlinarith
    have hnormZ:x'^2+3*y'^2=1:=by exact_mod_cast hnorm
    have hy'0:y'=0:=by nlinarith
@@ -4151,7 +4151,7 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
  let k₁:ℤ:=c₁*r₁
  let k₂:ℤ:=c₁*s₁
  have hmem_R1 : ∀ u v:ℤ,R₁.evalZ u v=a/(m:ℝ) →
-     (m:ℤ)∣(c₁*(r₁*u+s₁*v) - k₀)∨(m:ℤ)∣(c₁*(r₁*u+s₁*v)+k₀):=by
+     (m:ℤ)∣ (c₁*(r₁*u+s₁*v) - k₀)∨(m:ℤ)∣ (c₁*(r₁*u+s₁*v)+k₀):=by
    intro u v huv
    apply ha_m_only_k0 (c₁*(r₁*u+s₁*v))
    rw [← hk]
@@ -4161,15 +4161,15 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
    have:M₁.eval ((r₁*u+s₁*v:ℤ):ℝ) ((t₁*u+w₁*v:ℤ):ℝ)=R₁.evalZ u v:=by
      simp only [R₁,BForm.evalZ,BForm.comp_eval];push_cast;rfl
    rw [this];exact huv
- have hk1_pm:(m:ℤ)∣(k₁ - k₀)∨(m:ℤ)∣(k₁+k₀):=by
+ have hk1_pm:(m:ℤ)∣ (k₁ - k₀)∨(m:ℤ)∣ (k₁+k₀):=by
    simpa [k₁] using hmem_R1 1 0 (by rw [hR_pair.1];simp [BForm.evalZ,BForm.eval])
- have hk2_pm:(m:ℤ)∣(k₂ - k₀)∨(m:ℤ)∣(k₂+k₀):=by
+ have hk2_pm:(m:ℤ)∣ (k₂ - k₀)∨(m:ℤ)∣ (k₂+k₀):=by
    simpa [k₂] using hmem_R1 0 1 (by rw [hR_pair.1];simp [BForm.evalZ,BForm.eval])
- have hk12_pm:(m:ℤ)∣(k₁ - k₂ - k₀)∨(m:ℤ)∣(k₁ - k₂+k₀):=by
+ have hk12_pm:(m:ℤ)∣ (k₁ - k₂ - k₀)∨(m:ℤ)∣ (k₁ - k₂+k₀):=by
    have h1:c₁*(r₁*1+s₁*(-1))=k₁ - k₂:=by simp [k₁,k₂];ring
    rw [← h1]
    exact hmem_R1 1 (-1) (by rw [hR_pair.1];simp [BForm.evalZ,BForm.eval])
- have hsurj : ∃ a1 a2:ℤ,(m:ℤ)∣(a1*k₁+a2*k₂ - 1):=by
+ have hsurj : ∃ a1 a2:ℤ,(m:ℤ)∣ (a1*k₁+a2*k₂ - 1):=by
    obtain ⟨x,y,hdiv,_,_⟩:=hE1_from 1 0 0
    set d₁:ℤ:=r₁*w₁ - s₁*t₁
    have hd1_sq:d₁*d₁=1:=by rcases hdet1 with h | h<;>simp [d₁,h]
@@ -4181,18 +4181,18 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
    refine ⟨a1,a2,?_⟩
    have:a1*k₁+a2*k₂ - 1=c₁*x - 1:=by rw [← hx_eq];simp [k₁,k₂];ring
    rw [this];exact hdiv
- have hm_dvd_3:m∣3:=by
-   have h3k0:(m:ℤ)∣(3*k₀):=by
+ have hm_dvd_3:m∣ 3:=by
+   have h3k0:(m:ℤ)∣ (3*k₀):=by
      rcases hk1_pm with h1 | h1<;>rcases hk2_pm with h2 | h2<;>rcases hk12_pm with h3 | h3
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub (dvd_sub h1 h2) h3
          simpa [show k₁ - k₀ - (k₂ - k₀) - (k₁ - k₂ - k₀)=k₀ by ring] using this
        exact dvd_mul_of_dvd_right h0 3
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub h3 (dvd_sub h1 h2)
          simpa [show k₁ - k₂+k₀ - (k₁ - k₀ - (k₂ - k₀))=k₀ by ring] using this
        exact dvd_mul_of_dvd_right h0 3
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub (dvd_sub h1 h2) h3
          have heq:k₁ - k₀ - (k₂+k₀) - (k₁ - k₂ - k₀) = -k₀:=by ring
          rw [heq] at this;exact dvd_neg.mp this
@@ -4203,20 +4203,20 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
      · have:=dvd_sub (dvd_sub h1 h2) h3
        have heq:k₁+k₀ - (k₂ - k₀) - (k₁ - k₂ - k₀)=3*k₀:=by ring
        rwa [heq] at this
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub (dvd_sub h1 h2) h3
          simpa [show k₁+k₀ - (k₂ - k₀) - (k₁ - k₂+k₀)=k₀ by ring] using this
        exact dvd_mul_of_dvd_right h0 3
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub (dvd_sub h1 h2) h3
          simpa [show k₁+k₀ - (k₂+k₀) - (k₁ - k₂ - k₀)=k₀ by ring] using this
        exact dvd_mul_of_dvd_right h0 3
-     · have h0:(m:ℤ)∣k₀:=by
+     · have h0:(m:ℤ)∣ k₀:=by
          have:=dvd_sub h3 (dvd_sub h1 h2)
          simpa [show k₁ - k₂+k₀ - (k₁+k₀ - (k₂+k₀))=k₀ by ring] using this
        exact dvd_mul_of_dvd_right h0 3
    obtain ⟨a1,a2,hcomb⟩:=hsurj
-   have ht_ex : ∃ t:ℤ,(m:ℤ)∣(t*k₀ - 1):=by
+   have ht_ex : ∃ t:ℤ,(m:ℤ)∣ (t*k₀ - 1):=by
      rcases hk1_pm with ⟨q1,hq1⟩ | ⟨q1,hq1⟩<;>rcases hk2_pm with ⟨q2,hq2⟩ | ⟨q2,hq2⟩
      · refine ⟨a1+a2,?_⟩
        obtain ⟨q3,hq3⟩:=hcomb
@@ -4231,13 +4231,13 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
        obtain ⟨q3,hq3⟩:=hcomb
        refine ⟨q3 - a1*q1 - a2*q2,?_⟩;linear_combination hq3 - a1*hq1 - a2*hq2
    obtain ⟨t,ht⟩:=ht_ex
-   have hm3Z:(m:ℤ)∣3:=by
-     have h1:(m:ℤ)∣(t*(3*k₀) - 3*(t*k₀ - 1)) :=
+   have hm3Z:(m:ℤ)∣ 3:=by
+     have h1:(m:ℤ)∣ (t*(3*k₀) - 3*(t*k₀ - 1)) :=
        dvd_sub (dvd_mul_of_dvd_right h3k0 t) (dvd_mul_of_dvd_right ht 3)
      simpa [show t*(3*k₀) - 3*(t*k₀ - 1)=3 by ring] using h1
    exact Int.natCast_dvd_natCast.mp hm3Z
  have hm_1_or_3:m=1∨m=3:=by
-   have hle:m≤3:=Nat.le_of_dvd (by norm_num) hm_dvd_3
+   have hle:m≤ 3:=Nat.le_of_dvd (by norm_num) hm_dvd_3
    have hm_ne2:m≠2:=by intro h2;rw [h2] at hm_dvd_3;norm_num at hm_dvd_3
    omega
  rcases hm_1_or_3 with hm1 | hm3
@@ -4261,20 +4261,20 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
      exact ⟨-x,-y,by push_cast at hx ⊢;linarith,by push_cast at hy ⊢;linarith⟩
    obtain ⟨u₁,v₁,hu₁,hv₁⟩:=hp1_int
    obtain ⟨u₂,v₂,hu₂,hv₂⟩:=hp2_int
-   have hk0_not3 : ¬ ((3:ℤ)∣k₀):=by
+   have hk0_not3 : ¬ ((3:ℤ)∣ k₀):=by
      intro hd
      obtain ⟨a1,a2,hcomb⟩:=hsurj
      have hm3Z:(m:ℤ)=3:=by exact_mod_cast hm3
      rw [hm3Z] at hk1_pm hk2_pm hcomb
-     have h3k1:(3:ℤ)∣k₁:=by
+     have h3k1:(3:ℤ)∣ k₁:=by
        rcases hk1_pm with h | h
        · have:=dvd_add h hd;simpa using this
        · have:=dvd_sub h hd;simpa using this
-     have h3k2:(3:ℤ)∣k₂:=by
+     have h3k2:(3:ℤ)∣ k₂:=by
        rcases hk2_pm with h | h
        · have:=dvd_add h hd;simpa using this
        · have:=dvd_sub h hd;simpa using this
-     have h3_1:(3:ℤ)∣1:=by
+     have h3_1:(3:ℤ)∣ 1:=by
        have:=dvd_sub (dvd_add (dvd_mul_of_dvd_right h3k1 a1) (dvd_mul_of_dvd_right h3k2 a2)) hcomb
        simp at this
      norm_num at h3_1
@@ -4328,10 +4328,10 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
      have hR:(r1:ℝ)^2+(r1:ℝ)*(s1:ℝ)+(s1:ℝ)^2=3:=by
        simp only [Q₁,BForm.eval,r1,s1] at hxy1 ⊢;push_cast;nlinarith
      exact_mod_cast hR
-   have hr1_bd1 : -2≤r1:=by nlinarith [sq_nonneg (2*s1+r1)]
-   have hr1_bd2:r1≤2:=by nlinarith [sq_nonneg (2*s1+r1)]
-   have hs1_bd1 : -2≤s1:=by nlinarith [sq_nonneg (2*r1+s1)]
-   have hs1_bd2:s1≤2:=by nlinarith [sq_nonneg (2*r1+s1)]
+   have hr1_bd1 : -2≤ r1:=by nlinarith [sq_nonneg (2*s1+r1)]
+   have hr1_bd2:r1≤ 2:=by nlinarith [sq_nonneg (2*s1+r1)]
+   have hs1_bd1 : -2≤ s1:=by nlinarith [sq_nonneg (2*r1+s1)]
+   have hs1_bd2:s1≤ 2:=by nlinarith [sq_nonneg (2*r1+s1)]
    have h_p1_form : ∃(sg₁ k₁₁ k₁₂:ℤ),(sg₁=1∨sg₁ = -1) ∧
        (p₁₁:ℝ)=(k₁₁:ℝ)+(sg₁:ℝ)*(-1/3:ℝ) ∧
        (p₁₂:ℝ)=(k₁₂:ℝ)+(sg₁:ℝ)*(-1/3:ℝ):=by
@@ -4364,10 +4364,10 @@ theorem hex_shift_rigidity {a:ℝ} (ha:0<a) (p₁₁ p₁₂ p₂₁ p₂₂:ℚ
      by_cases hs20:s2=0
      · exfalso
        have hr2_sq3:r2^2=3:=by rw [hs20] at hq2_eq3;linarith
-       have h1 : -2≤r2:=by nlinarith
-       have h2:r2≤2:=by nlinarith
+       have h1 : -2≤ r2:=by nlinarith
+       have h2:r2≤ 2:=by nlinarith
        interval_cases r2<;>norm_num at hr2_sq3
-     · have hs2_ge1:1≤s2^2:=by
+     · have hs2_ge1:1≤ s2^2:=by
          have:=Int.one_le_abs hs20
          nlinarith [sq_abs s2]
        nlinarith
@@ -4405,9 +4405,9 @@ def BinForm.eval (f:BinForm) (x y:ℤ):ℝ :=
 def BinForm.disc (f:BinForm):ℝ :=
  4*f.a*f.c - f.b^2
 def BinForm.PosDef (f:BinForm):Prop :=
- 0<f.a∧0<f.disc
+ 0< f.a∧0< f.disc
 def BinForm.Reduced (f:BinForm):Prop :=
- 0<f.a∧0≤f.b∧f.b≤f.a∧f.a≤f.c
+ 0< f.a∧0≤ f.b∧f.b≤ f.a∧f.a≤ f.c
 def BinForm.values (f:BinForm):Set ℝ :=
  {r | ∃ x y:ℤ,(x≠0∨y≠0)∧f.eval x y=r}
 def BinForm.applyGL (f:BinForm) (p q r s:ℤ):BinForm where
@@ -4437,81 +4437,81 @@ lemma BinForm.equiv_symm {f g:BinForm} (h:f.Equiv g):g.Equiv f:=by
    · linear_combination -f.b*((p:ℝ)*(s:ℝ) - (q:ℝ)*(r:ℝ) - 1)*hdR
    · linear_combination -f.c*((p:ℝ)*(s:ℝ) - (q:ℝ)*(r:ℝ) - 1)*hdR
 lemma BinForm.reduced_ge_of_abs_y_ge_two {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hy:2 ≤ |y|):4*f.c - f.a≤f.eval x y:=by
+   (hy:2≤ |y|):4*f.c - f.a≤ f.eval x y:=by
  obtain ⟨ha,hb0,hba,hac⟩:=hf
- have hy2:(4:ℝ)≤(y:ℝ)^2:=by
-   have:(2:ℝ) ≤ |(y:ℝ)|:=by exact_mod_cast hy
+ have hy2:(4:ℝ)≤ (y:ℝ)^2:=by
+   have:(2:ℝ)≤ |(y:ℝ)|:=by exact_mod_cast hy
    nlinarith [sq_abs (y:ℝ)]
- have hsq:0≤(2*f.a*(x:ℝ)+f.b*(y:ℝ))^2:=sq_nonneg _
+ have hsq:0≤ (2*f.a*(x:ℝ)+f.b*(y:ℝ))^2:=sq_nonneg _
  have hid:4*f.a*f.eval x y =
      (2*f.a*(x:ℝ)+f.b*(y:ℝ))^2+(4*f.a*f.c - f.b^2)*(y:ℝ)^2:=by
    simp only [BinForm.eval];ring
- have hdisc:4*f.a*f.c - f.a^2≤4*f.a*f.c - f.b^2:=by nlinarith
- have hpos:0≤4*f.a*f.c - f.a^2:=by nlinarith
- have hmul:4*f.a*(4*f.c - f.a)≤4*f.a*f.eval x y:=by
+ have hdisc:4*f.a*f.c - f.a^2≤ 4*f.a*f.c - f.b^2:=by nlinarith
+ have hpos:0≤ 4*f.a*f.c - f.a^2:=by nlinarith
+ have hmul:4*f.a*(4*f.c - f.a)≤ 4*f.a*f.eval x y:=by
    nlinarith
  nlinarith
 lemma BinForm.reduced_y_abs_one_ge {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hy : |y| = 1):f.c≤f.eval x y:=by
+   (hy : |y| = 1):f.c≤ f.eval x y:=by
  obtain ⟨ha,hb0,hba,hac⟩:=hf
- rcases abs_eq (by norm_num:(0:ℤ)≤1) |>.mp hy with rfl | rfl
+ rcases abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp hy with rfl | rfl
  · simp only [BinForm.eval,Int.cast_one,one_pow,mul_one]
    have hx:(x:ℝ)^2 - |(x:ℝ)| ≥ 0:=by
      rcases le_or_gt 0 x with h | h
-     · have h0:(0:ℝ)≤(x:ℝ):=by exact_mod_cast h
+     · have h0:(0:ℝ)≤ (x:ℝ):=by exact_mod_cast h
        rw [abs_of_nonneg h0]
        rcases eq_or_lt_of_le h with rfl | hpos
        · simp
-       · have h1:(1:ℝ)≤(x:ℝ):=by exact_mod_cast (show 1≤x by omega)
+       · have h1:(1:ℝ)≤ (x:ℝ):=by exact_mod_cast (show 1≤ x by omega)
          nlinarith
-     · have h0:(x:ℝ)<0:=by exact_mod_cast h
+     · have h0:(x:ℝ)< 0:=by exact_mod_cast h
        rw [abs_of_neg h0]
-       have h1:(x:ℝ) ≤ -1:=by exact_mod_cast (show x ≤ -1 by omega)
+       have h1:(x:ℝ)≤ -1:=by exact_mod_cast (show x≤ -1 by omega)
        nlinarith
-   have hbx : -(f.b * |(x:ℝ)|)≤f.b*(x:ℝ):=by
+   have hbx : -(f.b * |(x:ℝ)|)≤ f.b*(x:ℝ):=by
      have:=neg_abs_le (x:ℝ)
      nlinarith
    nlinarith
  · simp only [BinForm.eval,Int.cast_neg,Int.cast_one,neg_sq,one_pow,mul_one,mul_neg]
    have hx:(x:ℝ)^2 - |(x:ℝ)| ≥ 0:=by
      rcases le_or_gt 0 x with h | h
-     · have h0:(0:ℝ)≤(x:ℝ):=by exact_mod_cast h
+     · have h0:(0:ℝ)≤ (x:ℝ):=by exact_mod_cast h
        rw [abs_of_nonneg h0]
        rcases eq_or_lt_of_le h with rfl | hpos
        · simp
-       · have h1:(1:ℝ)≤(x:ℝ):=by exact_mod_cast (show 1≤x by omega)
+       · have h1:(1:ℝ)≤ (x:ℝ):=by exact_mod_cast (show 1≤ x by omega)
          nlinarith
-     · have h0:(x:ℝ)<0:=by exact_mod_cast h
+     · have h0:(x:ℝ)< 0:=by exact_mod_cast h
        rw [abs_of_neg h0]
-       have h1:(x:ℝ) ≤ -1:=by exact_mod_cast (show x ≤ -1 by omega)
+       have h1:(x:ℝ)≤ -1:=by exact_mod_cast (show x≤ -1 by omega)
        nlinarith
-   have hbx:f.b*(x:ℝ)≤f.b * |(x:ℝ)|:=by
+   have hbx:f.b*(x:ℝ)≤ f.b * |(x:ℝ)|:=by
      have:=le_abs_self (x:ℝ)
      nlinarith
    nlinarith
 lemma BinForm.reduced_ge_c_of_y_ne_zero {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hy:y≠0):f.c≤f.eval x y:=by
- have hy1:1 ≤ |y|:=Int.one_le_abs hy
+   (hy:y≠0):f.c≤ f.eval x y:=by
+ have hy1:1≤ |y|:=Int.one_le_abs hy
  rcases eq_or_lt_of_le hy1 with h1 | h2
  · exact BinForm.reduced_y_abs_one_ge hf h1.symm
- · have hge:=BinForm.reduced_ge_of_abs_y_ge_two hf (x:=x) (by omega:2 ≤ |y|)
+ · have hge:=BinForm.reduced_ge_of_abs_y_ge_two hf (x:=x) (by omega:2≤ |y|)
    obtain ⟨ha,_,_,hac⟩:=hf
    linarith
 lemma BinForm.reduced_ge_a {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hxy:x≠0∨y≠0):f.a≤f.eval x y:=by
+   (hxy:x≠0∨y≠0):f.a≤ f.eval x y:=by
  by_cases hy:y=0
  · subst hy
    have hx:x≠0:=hxy.resolve_right (by simp)
-   have hx1:(1:ℝ)≤(x:ℝ)^2:=by
-     have:(1:ℝ) ≤ |(x:ℝ)|:=by exact_mod_cast Int.one_le_abs hx
+   have hx1:(1:ℝ)≤ (x:ℝ)^2:=by
+     have:(1:ℝ)≤ |(x:ℝ)|:=by exact_mod_cast Int.one_le_abs hx
      nlinarith [sq_abs (x:ℝ)]
    simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero]
    nlinarith [hf.1]
  · exact hf.2.2.2.trans (BinForm.reduced_ge_c_of_y_ne_zero hf hy)
 lemma BinForm.reduced_y_one_x_ge_two {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hy : |y| = 1) (hx:2 ≤ |x|):f.c+4*f.a - 2*f.b≤f.eval x y:=by
+   (hy : |y| = 1) (hx:2≤ |x|):f.c+4*f.a - 2*f.b≤ f.eval x y:=by
  obtain ⟨ha,hb0,hba,hac⟩:=hf
- have hxR:(2:ℝ) ≤ |(x:ℝ)|:=by exact_mod_cast hx
+ have hxR:(2:ℝ)≤ |(x:ℝ)|:=by exact_mod_cast hx
  have hsq:(x:ℝ)^2 = |(x:ℝ)|^2:=(sq_abs (x:ℝ)).symm
  have hxy_abs : |(x:ℝ)*(y:ℝ)| = |(x:ℝ)|:=by
    rw [abs_mul,show |(y:ℝ)| = 1 from by exact_mod_cast hy,mul_one]
@@ -4527,9 +4527,9 @@ lemma BinForm.reduced_y_one_x_ge_two {f:BinForm} (hf:f.Reduced) {x y:ℤ}
  simp only [BinForm.eval]
  nlinarith
 lemma BinForm.reduced_y_one_x_ge_three {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hy : |y| = 1) (hx:3 ≤ |x|):f.c+9*f.a - 3*f.b≤f.eval x y:=by
+   (hy : |y| = 1) (hx:3≤ |x|):f.c+9*f.a - 3*f.b≤ f.eval x y:=by
  obtain ⟨ha,hb0,hba,hac⟩:=hf
- have hxR:(3:ℝ) ≤ |(x:ℝ)|:=by exact_mod_cast hx
+ have hxR:(3:ℝ)≤ |(x:ℝ)|:=by exact_mod_cast hx
  have hsq:(x:ℝ)^2 = |(x:ℝ)|^2:=(sq_abs (x:ℝ)).symm
  have hxy_abs : |(x:ℝ)*(y:ℝ)| = |(x:ℝ)|:=by
    rw [abs_mul,show |(y:ℝ)| = 1 from by exact_mod_cast hy,mul_one]
@@ -4545,9 +4545,9 @@ lemma BinForm.reduced_y_one_x_ge_three {f:BinForm} (hf:f.Reduced) {x y:ℤ}
  simp only [BinForm.eval]
  nlinarith
 lemma BinForm.reduced_small_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hxy:x≠0∨y≠0) (h1:f.eval x y<4*f.c - f.a)
-   (h2:f.eval x y<f.c+4*f.a - 2*f.b) :
-   (∃ k:ℕ,1≤k∧f.eval x y=(k:ℝ)^2*f.a) ∨
+   (hxy:x≠0∨y≠0) (h1:f.eval x y< 4*f.c - f.a)
+   (h2:f.eval x y< f.c+4*f.a - 2*f.b) :
+   (∃ k:ℕ,1≤ k∧f.eval x y=(k:ℝ)^2*f.a) ∨
      f.eval x y=f.c∨f.eval x y=f.c+f.a - f.b∨f.eval x y=f.c+f.a+f.b:=by
  by_cases hy0:y=0
  · subst hy0
@@ -4560,14 +4560,14 @@ lemma BinForm.reduced_small_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
    rw [this];ring
  · have hy1 : |y| = 1:=by
      by_contra hne
-     have hy0':1 ≤ |y|:=Int.one_le_abs hy0
-     have hge:2 ≤ |y|:=by omega
+     have hy0':1≤ |y|:=Int.one_le_abs hy0
+     have hge:2≤ |y|:=by omega
      linarith [BinForm.reduced_ge_of_abs_y_ge_two hf (x:=x) hge]
    have hxlt : |x| ≤ 1:=by
      by_contra hge
-     linarith [BinForm.reduced_y_one_x_ge_two hf hy1 (by omega:2 ≤ |x|)]
+     linarith [BinForm.reduced_y_one_x_ge_two hf hy1 (by omega:2≤ |x|)]
    right
-   rcases abs_eq (by norm_num:(0:ℤ)≤1) |>.mp hy1 with rfl | rfl
+   rcases abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp hy1 with rfl | rfl
    · have hxb:=abs_le.mp hxlt
      have:x = -1∨x=0∨x=1:=by omega
      rcases this with rfl | rfl | rfl
@@ -4580,26 +4580,26 @@ lemma BinForm.reduced_small_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
      · right;right;simp [BinForm.eval];ring
      · left;simp [BinForm.eval]
      · right;left;simp [BinForm.eval];ring
-lemma no_two_sq_in_len_two {L:ℝ} {k m:ℕ} (hk:1≤k) (hm:1≤m)
-   (h1:L<(k:ℝ)^2) (h2:(k:ℝ)^2<L+2)
-   (h3:L<(m:ℝ)^2) (h4:(m:ℝ)^2<L+2):k=m:=by
+lemma no_two_sq_in_len_two {L:ℝ} {k m:ℕ} (hk:1≤ k) (hm:1≤ m)
+   (h1:L< (k:ℝ)^2) (h2:(k:ℝ)^2< L+2)
+   (h3:L< (m:ℝ)^2) (h4:(m:ℝ)^2< L+2):k=m:=by
  by_contra hne
  rcases lt_or_gt_of_ne hne with hlt | hgt
- · have:(k:ℝ)+1≤(m:ℝ):=by exact_mod_cast hlt
-   have hkR:(1:ℝ)≤(k:ℝ):=by exact_mod_cast hk
+ · have:(k:ℝ)+1≤ (m:ℝ):=by exact_mod_cast hlt
+   have hkR:(1:ℝ)≤ (k:ℝ):=by exact_mod_cast hk
    nlinarith
- · have:(m:ℝ)+1≤(k:ℝ):=by exact_mod_cast hgt
-   have hmR:(1:ℝ)≤(m:ℝ):=by exact_mod_cast hm
+ · have:(m:ℝ)+1≤ (k:ℝ):=by exact_mod_cast hgt
+   have hmR:(1:ℝ)≤ (m:ℝ):=by exact_mod_cast hm
    nlinarith
-lemma no_sq_in_gap_five {k m:ℕ} (hk:2≤k)
-   (h1:(k:ℝ)^2<(m:ℝ)^2) (h2:(m:ℝ)^2<(k:ℝ)^2+5):False:=by
- have hlt:k<m:=by
+lemma no_sq_in_gap_five {k m:ℕ} (hk:2≤ k)
+   (h1:(k:ℝ)^2< (m:ℝ)^2) (h2:(m:ℝ)^2< (k:ℝ)^2+5):False:=by
+ have hlt:k< m:=by
    by_contra hle
    push Not at hle
-   have:(m:ℝ)≤(k:ℝ):=by exact_mod_cast hle
+   have:(m:ℝ)≤ (k:ℝ):=by exact_mod_cast hle
    nlinarith
- have hm:(k:ℝ)+1≤(m:ℝ):=by exact_mod_cast hlt
- have hkR:(2:ℝ)≤(k:ℝ):=by exact_mod_cast hk
+ have hm:(k:ℝ)+1≤ (m:ℝ):=by exact_mod_cast hlt
+ have hkR:(2:ℝ)≤ (k:ℝ):=by exact_mod_cast hk
  nlinarith
 lemma BinForm.reduced_a_eq {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
    (hval:f.values=g.values):f.a=g.a:=by
@@ -4612,33 +4612,33 @@ lemma BinForm.reduced_a_eq {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
  linarith [BinForm.reduced_ge_a hg hxy,BinForm.reduced_ge_a hf huv]
 lemma hex_not_five (x y:ℤ):x^2+x*y+y^2≠5:=by
  intro h
- have hy:y^2≤6:=by nlinarith [sq_nonneg (2*x+y)]
- have hx:x^2≤6:=by nlinarith [sq_nonneg (x+2*y)]
- have hy1 : -2≤y:=by nlinarith
- have hy2:y≤2:=by nlinarith
- have hx1 : -2≤x:=by nlinarith
- have hx2:x≤2:=by nlinarith
+ have hy:y^2≤ 6:=by nlinarith [sq_nonneg (2*x+y)]
+ have hx:x^2≤ 6:=by nlinarith [sq_nonneg (x+2*y)]
+ have hy1 : -2≤ y:=by nlinarith
+ have hy2:y≤ 2:=by nlinarith
+ have hx1 : -2≤ x:=by nlinarith
+ have hx2:x≤ 2:=by nlinarith
  interval_cases x<;>interval_cases y<;>norm_num at h
 lemma sq_sum_not_seven (x y:ℤ):x^2+y^2≠7:=by
  intro h
- have hy1 : -2≤y:=by nlinarith
- have hy2:y≤2:=by nlinarith
- have hx1 : -2≤x:=by nlinarith
- have hx2:x≤2:=by nlinarith
+ have hy1 : -2≤ y:=by nlinarith
+ have hy2:y≤ 2:=by nlinarith
+ have hx1 : -2≤ x:=by nlinarith
+ have hx2:x≤ 2:=by nlinarith
  interval_cases x<;>interval_cases y<;>norm_num at h
 lemma form212_not_fourteen (x y:ℤ):2*x^2+x*y+2*y^2≠14:=by
  intro h
- have hy:15*y^2≤112:=by nlinarith [sq_nonneg (4*x+y)]
- have hx:15*x^2≤112:=by nlinarith [sq_nonneg (x+4*y)]
- have hy1 : -2≤y:=by nlinarith
- have hy2:y≤2:=by nlinarith
- have hx1 : -2≤x:=by nlinarith
- have hx2:x≤2:=by nlinarith
+ have hy:15*y^2≤ 112:=by nlinarith [sq_nonneg (4*x+y)]
+ have hx:15*x^2≤ 112:=by nlinarith [sq_nonneg (x+4*y)]
+ have hy1 : -2≤ y:=by nlinarith
+ have hy2:y≤ 2:=by nlinarith
+ have hx1 : -2≤ x:=by nlinarith
+ have hx2:x≤ 2:=by nlinarith
  interval_cases x<;>interval_cases y<;>norm_num at h
 lemma BinForm.reduced_medium_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
-   (hxy:x≠0∨y≠0) (h1:f.eval x y<4*f.c - f.a)
-   (h2:f.eval x y<f.c+9*f.a - 3*f.b) :
-   (∃ k:ℕ,1≤k∧f.eval x y=(k:ℝ)^2*f.a) ∨
+   (hxy:x≠0∨y≠0) (h1:f.eval x y< 4*f.c - f.a)
+   (h2:f.eval x y< f.c+9*f.a - 3*f.b) :
+   (∃ k:ℕ,1≤ k∧f.eval x y=(k:ℝ)^2*f.a) ∨
      f.eval x y=f.c∨f.eval x y=f.c+f.a - f.b∨f.eval x y=f.c+f.a+f.b ∨
      f.eval x y=f.c+4*f.a - 2*f.b∨f.eval x y=f.c+4*f.a+2*f.b:=by
  by_cases hy0:y=0
@@ -4652,13 +4652,13 @@ lemma BinForm.reduced_medium_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
    rw [this];ring
  · have hy1 : |y| = 1:=by
      by_contra hne
-     have hy0':1 ≤ |y|:=Int.one_le_abs hy0
-     linarith [BinForm.reduced_ge_of_abs_y_ge_two hf (x:=x) (by omega:2 ≤ |y|)]
+     have hy0':1≤ |y|:=Int.one_le_abs hy0
+     linarith [BinForm.reduced_ge_of_abs_y_ge_two hf (x:=x) (by omega:2≤ |y|)]
    have hxle : |x| ≤ 2:=by
      by_contra hge
-     linarith [BinForm.reduced_y_one_x_ge_three hf hy1 (by omega:3 ≤ |x|)]
+     linarith [BinForm.reduced_y_one_x_ge_three hf hy1 (by omega:3≤ |x|)]
    right
-   rcases abs_eq (by norm_num:(0:ℤ)≤1) |>.mp hy1 with rfl | rfl
+   rcases abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp hy1 with rfl | rfl
    · have hxb:=abs_le.mp hxle
      have:x = -2∨x = -1∨x=0∨x=1∨x=2:=by omega
      rcases this with rfl | rfl | rfl | rfl | rfl
@@ -4676,10 +4676,10 @@ lemma BinForm.reduced_medium_values {f:BinForm} (hf:f.Reduced) {x y:ℤ}
      · right;left;simp [BinForm.eval];ring
      · right;right;right;left;simp [BinForm.eval];ring
 lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
-   (hval:f.values=g.values) (ha:f.a=g.a) (hc:f.c=g.c) (hblt:f.b<g.b):False:=by
+   (hval:f.values=g.values) (ha:f.a=g.a) (hc:f.c=g.c) (hblt:f.b< g.b):False:=by
  have ⟨ha_pos,hfb0,hfba,hfac⟩:=hf
  have ⟨_,hgb0,hgba,hgac⟩:=hg
- by_cases hba:g.b<g.a
+ by_cases hba:g.b< g.a
  ·
    have hmem1:f.c+f.a - g.b ∈ f.values:=by
      rw [hval]
@@ -4690,15 +4690,15 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
      (by linarith) (by linarith)
    rcases hsmall with ⟨k,hk1,hkeq⟩ | heq | heq | heq
    ·
-     have hk2:2≤k:=by
+     have hk2:2≤ k:=by
        by_contra hlt
        have hk1':k=1:=by omega
        subst hk1';simp at hkeq;linarith
-     have hca_lt:f.a<f.c:=by
+     have hca_lt:f.a< f.c:=by
        by_contra hle
        have hce:f.c=f.a:=by linarith
-       have hkR:(2:ℝ)≤(k:ℝ):=by exact_mod_cast hk2
-       have hksq:(4:ℝ)≤(k:ℝ)^2:=by nlinarith
+       have hkR:(2:ℝ)≤ (k:ℝ):=by exact_mod_cast hk2
+       have hksq:(4:ℝ)≤ (k:ℝ)^2:=by nlinarith
        nlinarith
      have hmem2:f.c+f.a+g.b ∈ f.values:=by
        rw [hval]
@@ -4708,8 +4708,8 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
      have hsmall2:=BinForm.reduced_small_values hf huv (by linarith) (by linarith)
      rcases hsmall2 with ⟨m,hm1,hmeq⟩ | heq | heq | heq
      ·
-       have hlt1:(k:ℝ)^2<(m:ℝ)^2:=by nlinarith
-       have hlt2:(m:ℝ)^2<(k:ℝ)^2+5:=by nlinarith
+       have hlt1:(k:ℝ)^2< (m:ℝ)^2:=by nlinarith
+       have hlt2:(m:ℝ)^2< (k:ℝ)^2+5:=by nlinarith
        exact no_sq_in_gap_five hk2 hlt1 hlt2
      · linarith
      · linarith
@@ -4727,19 +4727,19 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
      obtain ⟨x,y,hxy,hxy_eq⟩:=hmem
      have hsmall:=BinForm.reduced_small_values hg hxy (by linarith) (by linarith)
      rcases hsmall with ⟨k,hk1,hkeq⟩ | heq | heq | heq
-     · have hk2:2≤k:=by
+     · have hk2:2≤ k:=by
          by_contra hlt
          have hk1':k=1:=by omega
          subst hk1';simp at hkeq;linarith
-       have hkR:(2:ℝ)≤(k:ℝ):=by exact_mod_cast hk2
-       have hksq:(4:ℝ)≤(k:ℝ)^2:=by nlinarith
+       have hkR:(2:ℝ)≤ (k:ℝ):=by exact_mod_cast hk2
+       have hksq:(4:ℝ)≤ (k:ℝ)^2:=by nlinarith
        nlinarith
      · linarith
      · linarith
      · linarith
-   · have hca_lt:f.a<f.c:=lt_of_le_of_ne hfac (Ne.symm hca)
-     have check_in_g : ∀ val:ℝ,val ∈ g.values→ f.c<val→ val<f.c+2*f.a →
-         ∃ k:ℕ,1≤k∧val=(k:ℝ)^2*f.a:=by
+   · have hca_lt:f.a< f.c:=lt_of_le_of_ne hfac (Ne.symm hca)
+     have check_in_g : ∀ val:ℝ,val ∈ g.values→ f.c< val→ val< f.c+2*f.a →
+         ∃ k:ℕ,1≤ k∧val=(k:ℝ)^2*f.a:=by
        intro val ⟨x,y,hxy,hxy_eq⟩ hlo hhi
        have hsmall:=BinForm.reduced_small_values hg hxy (by linarith) (by linarith)
        rcases hsmall with ⟨k,hk1,hkeq⟩ | heq | heq | heq
@@ -4763,7 +4763,7 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
            rw [hdiv,lt_div_iff₀ ha_pos];linarith)
      subst hk12
      have hfb_zero:f.b=0:=by linarith
-     have hk1_ge2:2≤k1:=by
+     have hk1_ge2:2≤ k1:=by
        by_contra hlt
        have:k1=1:=by omega
        subst this;simp at hkeq1;linarith
@@ -4772,8 +4772,8 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
        refine ⟨2,1,Or.inr one_ne_zero,?_⟩
        simp [BinForm.eval,hfb_zero];ring
      obtain ⟨x,y,hxy,hxy_eq⟩:=hmem3
-     have hk1R:(2:ℝ)≤(k1:ℝ):=by exact_mod_cast hk1_ge2
-     have hk1sq:(4:ℝ)≤(k1:ℝ)^2:=by nlinarith
+     have hk1R:(2:ℝ)≤ (k1:ℝ):=by exact_mod_cast hk1_ge2
+     have hk1sq:(4:ℝ)≤ (k1:ℝ)^2:=by nlinarith
      have hmed:=BinForm.reduced_medium_values hg hxy (by nlinarith) (by linarith)
      rcases hmed with ⟨m,hm1,hmeq⟩ | heq | heq | heq | heq | heq
      · rw [← ha] at hmeq
@@ -4785,7 +4785,7 @@ lemma watson_reduced_same_c_lt_b {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
      · linarith
 set_option maxHeartbeats 800000 in
 lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
-   (hval:f.values=g.values) (ha:f.a=g.a) (hclt:f.c<g.c) :
+   (hval:f.values=g.values) (ha:f.a=g.a) (hclt:f.c< g.c) :
    f = ⟨f.a,f.a,f.a⟩ ∧ g = ⟨f.a,0,3*f.a⟩:=by
  have ⟨ha_pos,hfb0,hfba,hfac⟩:=hf
  have ⟨_,hgb0,hgba,hgac⟩:=hg
@@ -4798,7 +4798,7 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
  subst hy0
  have hx0:x0≠0:=hxy0.resolve_right (by simp)
  set k:=x0.natAbs with hk_def
- have hk1:1≤k:=by omega
+ have hk1:1≤ k:=by omega
  have hfc_sq:f.c=(k:ℝ)^2*f.a:=by
    simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero] at hfc_eq
    have:((k:ℝ)^2)=(x0:ℝ)^2:=by
@@ -4812,38 +4812,38 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
    ·
      have h3a:3*f.a ∈ g.values:=by
        rw [← hval];exact ⟨1,1,Or.inr one_ne_zero,by simp [BinForm.eval,hfc_sq,hfba_eq];ring⟩
-     have hgc_le:g.c≤3*f.a:=by
+     have hgc_le:g.c≤ 3*f.a:=by
        obtain ⟨u,v,huv,huv_eq⟩:=h3a
        by_cases hv:v=0
        · subst hv
          simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero] at huv_eq
          have:(u:ℝ)^2=3:=by nlinarith
          have hu2:u^2=3:=by exact_mod_cast this
-         have hub1 : -2≤u:=by nlinarith
-         have hub2:u≤2:=by nlinarith
+         have hub1 : -2≤ u:=by nlinarith
+         have hub2:u≤ 2:=by nlinarith
          interval_cases u<;>norm_num at hu2
        · linarith [BinForm.reduced_ge_c_of_y_ne_zero hg (x:=u) hv]
-     have hhex_lt4 : ∀ u v:ℤ,u≠0∨v≠0→ f.eval u v<4*f.a →
+     have hhex_lt4 : ∀ u v:ℤ,u≠0∨v≠0→ f.eval u v< 4*f.a →
          f.eval u v=f.a∨f.eval u v=3*f.a:=by
        intro u v huv hlt4
        have hid:4*(f.eval u v)=f.a*((2*(u:ℝ)+(v:ℝ))^2+3*(v:ℝ)^2):=by
          simp only [BinForm.eval,hfc_sq,hfba_eq];ring
-       have hlt16:(2*(u:ℝ)+(v:ℝ))^2+3*(v:ℝ)^2<16:=by nlinarith
-       have hv2:(v:ℝ)^2<6:=by nlinarith [sq_nonneg (2*(u:ℝ)+(v:ℝ))]
-       have hvb1 : -2≤v:=by
-         by_contra h;have:(v:ℝ) ≤ -3:=by exact_mod_cast (show v ≤ -3 by omega)
+       have hlt16:(2*(u:ℝ)+(v:ℝ))^2+3*(v:ℝ)^2< 16:=by nlinarith
+       have hv2:(v:ℝ)^2< 6:=by nlinarith [sq_nonneg (2*(u:ℝ)+(v:ℝ))]
+       have hvb1 : -2≤ v:=by
+         by_contra h;have:(v:ℝ)≤ -3:=by exact_mod_cast (show v≤ -3 by omega)
          nlinarith
-       have hvb2:v≤2:=by
-         by_contra h;have:(3:ℝ)≤(v:ℝ):=by exact_mod_cast (show 3≤v by omega)
+       have hvb2:v≤ 2:=by
+         by_contra h;have:(3:ℝ)≤ (v:ℝ):=by exact_mod_cast (show 3≤ v by omega)
          nlinarith
        have hid2:4*(f.eval u v)=f.a*((2*(v:ℝ)+(u:ℝ))^2+3*(u:ℝ)^2):=by
          simp only [BinForm.eval,hfc_sq,hfba_eq];ring
-       have hu2:(u:ℝ)^2<6:=by nlinarith [sq_nonneg (2*(v:ℝ)+(u:ℝ))]
-       have hub1 : -2≤u:=by
-         by_contra h;have:(u:ℝ) ≤ -3:=by exact_mod_cast (show u ≤ -3 by omega)
+       have hu2:(u:ℝ)^2< 6:=by nlinarith [sq_nonneg (2*(v:ℝ)+(u:ℝ))]
+       have hub1 : -2≤ u:=by
+         by_contra h;have:(u:ℝ)≤ -3:=by exact_mod_cast (show u≤ -3 by omega)
          nlinarith
-       have hub2:u≤2:=by
-         by_contra h;have:(3:ℝ)≤(u:ℝ):=by exact_mod_cast (show 3≤u by omega)
+       have hub2:u≤ 2:=by
+         by_contra h;have:(3:ℝ)≤ (u:ℝ):=by exact_mod_cast (show 3≤ u by omega)
          nlinarith
        interval_cases u<;>interval_cases v
        all_goals
@@ -4863,7 +4863,7 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
        obtain ⟨u,v,huv,huv_eq⟩:=hgm1
        by_cases hgb0':g.b=0
        · exact Or.inl hgb0'
-       · have hgb_pos:0<g.b:=lt_of_le_of_ne hgb0 (Ne.symm hgb0')
+       · have hgb_pos:0< g.b:=lt_of_le_of_ne hgb0 (Ne.symm hgb0')
          rcases hhex_lt4 u v huv (by linarith) with h1 | h3
          · exfalso;linarith
          · right;linarith
@@ -4879,19 +4879,19 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
        exact hex_not_five u v (by exact_mod_cast h5)
    ·
      exfalso
-     have hfblt:f.b<f.a:=lt_of_le_of_ne hfba hfba_eq
+     have hfblt:f.b< f.a:=lt_of_le_of_ne hfba hfba_eq
      by_cases hfb0_eq:f.b=0
      ·
        have h2a:2*f.a ∈ g.values:=by
          rw [← hval];exact ⟨1,1,Or.inr one_ne_zero,by simp [BinForm.eval,hfb0_eq,hfc_sq];ring⟩
-       have hgc_le:g.c≤2*f.a:=by
+       have hgc_le:g.c≤ 2*f.a:=by
          obtain ⟨u,v,_,huv_eq⟩:=h2a
          by_cases hv:v=0
          · subst hv
            simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero] at huv_eq
            have hu2:u^2=2:=by exact_mod_cast (show (u:ℝ)^2=2 by nlinarith)
-           have hub1 : -2≤u:=by nlinarith
-           have hub2:u≤2:=by nlinarith
+           have hub1 : -2≤ u:=by nlinarith
+           have hub2:u≤ 2:=by nlinarith
            interval_cases u<;>norm_num at hu2
          · linarith [BinForm.reduced_ge_c_of_y_ne_zero hg (x:=u) hv]
        have hgc_in_f:g.c ∈ f.values:=by
@@ -4900,11 +4900,11 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
          obtain ⟨u,v,huv,huv_eq⟩:=hgc_in_f
          have hsmall:=BinForm.reduced_small_values hf huv (by linarith) (by linarith)
          rcases hsmall with ⟨m,hm1,hmeq⟩ | heq | heq | heq
-         · have hm2:2≤m:=by
+         · have hm2:2≤ m:=by
              by_contra hlt;have hm1':m=1:=by omega
              rw [hm1'] at hmeq;simp at hmeq;linarith
-           have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm2
-           have hmsq:(4:ℝ)≤(m:ℝ)^2:=by nlinarith
+           have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm2
+           have hmsq:(4:ℝ)≤ (m:ℝ)^2:=by nlinarith
            nlinarith
          · linarith
          · linarith
@@ -4913,14 +4913,14 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
          rw [hval];exact ⟨-1,1,Or.inr one_ne_zero,by simp [BinForm.eval,ha,hgc_eq];ring⟩
        have hgb_eq:g.b=f.a:=by
          obtain ⟨u,v,huv,huv_eq⟩:=hgm1
-         by_cases hlt:3*f.a - g.b<3*f.a
+         by_cases hlt:3*f.a - g.b< 3*f.a
          · have hsmall:=BinForm.reduced_small_values hf huv (by linarith) (by linarith)
            rcases hsmall with ⟨m,hm1,hmeq⟩ | heq | heq | heq
-           · have hm2:2≤m:=by
+           · have hm2:2≤ m:=by
                by_contra hlt';have hm1':m=1:=by omega
                rw [hm1'] at hmeq;simp at hmeq;linarith
-             have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm2
-             have hmsq:(4:ℝ)≤(m:ℝ)^2:=by nlinarith
+             have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm2
+             have hmsq:(4:ℝ)≤ (m:ℝ)^2:=by nlinarith
              nlinarith
            · linarith
            · linarith
@@ -4929,10 +4929,10 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
            have h3:(u:ℝ)^2+(v:ℝ)^2=3:=by
              simp only [BinForm.eval,hfb0_eq,hfc_sq] at huv_eq;nlinarith
            have h3z:u^2+v^2=3:=by exact_mod_cast h3
-           have hub1 : -2≤u:=by nlinarith
-           have hub2:u≤2:=by nlinarith
-           have hvb1 : -2≤v:=by nlinarith
-           have hvb2:v≤2:=by nlinarith
+           have hub1 : -2≤ u:=by nlinarith
+           have hub2:u≤ 2:=by nlinarith
+           have hvb1 : -2≤ v:=by nlinarith
+           have hvb2:v≤ 2:=by nlinarith
            interval_cases u<;>interval_cases v<;>norm_num at h3z
        have h7a:7*f.a ∈ f.values:=by
          rw [hval];exact ⟨1,-2,Or.inr (by norm_num),by simp [BinForm.eval,ha,hgb_eq,hgc_eq];ring⟩
@@ -4941,22 +4941,22 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
          simp only [BinForm.eval,hfb0_eq,hfc_sq] at huv_eq;nlinarith
        exact sq_sum_not_seven u v (by exact_mod_cast h7)
      ·
-       have hfb_pos:0<f.b:=lt_of_le_of_ne hfb0 (Ne.symm hfb0_eq)
+       have hfb_pos:0< f.b:=lt_of_le_of_ne hfb0 (Ne.symm hfb0_eq)
        have h2amb:2*f.a - f.b ∈ g.values:=by
          rw [← hval];exact ⟨-1,1,Or.inr one_ne_zero,by simp [BinForm.eval,hfc_sq];ring⟩
-       have hgc_le:g.c≤2*f.a - f.b:=by
+       have hgc_le:g.c≤ 2*f.a - f.b:=by
          obtain ⟨u,v,_,huv_eq⟩:=h2amb
          by_cases hv:v=0
          · subst hv
            simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero] at huv_eq
            have hune:u≠0:=by intro h;subst h;simp at huv_eq;linarith
-           have hu1:1 ≤ |u|:=Int.one_le_abs hune
-           have hu2:2 ≤ |u|:=by
+           have hu1:1≤ |u|:=Int.one_le_abs hune
+           have hu2:2≤ |u|:=by
              by_contra hlt;have hu_abs1 : |u| = 1:=by omega
              have:(u:ℝ)^2=1:=by rw [← sq_abs,show |(u:ℝ)| = 1 from by exact_mod_cast hu_abs1];norm_num
              nlinarith
-           have husq:(4:ℝ)≤(u:ℝ)^2:=by
-             have:(2:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast hu2
+           have husq:(4:ℝ)≤ (u:ℝ)^2:=by
+             have:(2:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast hu2
              nlinarith [sq_abs (u:ℝ)]
            nlinarith
          · linarith [BinForm.reduced_ge_c_of_y_ne_zero hg (x:=u) hv]
@@ -4966,11 +4966,11 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
          obtain ⟨u,v,huv,huv_eq⟩:=hgc_in_f
          have hsmall:=BinForm.reduced_small_values hf huv (by linarith) (by linarith)
          rcases hsmall with ⟨m,hm1,hmeq⟩ | heq | heq | heq
-         · have hm2:2≤m:=by
+         · have hm2:2≤ m:=by
              by_contra hlt;have hm1':m=1:=by omega
              rw [hm1'] at hmeq;simp at hmeq;linarith
-           have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm2
-           have hmsq:(4:ℝ)≤(m:ℝ)^2:=by nlinarith
+           have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm2
+           have hmsq:(4:ℝ)≤ (m:ℝ)^2:=by nlinarith
            nlinarith
          · linarith
          · linarith
@@ -4981,11 +4981,11 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
        have hsmall_g:=BinForm.reduced_small_values hg huv (by linarith) (by linarith)
        have hcase_half:2*f.b=f.a∧g.b=0:=by
          rcases hsmall_g with ⟨m,hm1,hmeq⟩ | heq | heq | heq
-         · have hm2:2≤m:=by
+         · have hm2:2≤ m:=by
              by_contra hlt;have hm1':m=1:=by omega
              rw [hm1'] at hmeq;simp at hmeq;linarith
-           have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm2
-           have hmsq:(4:ℝ)≤(m:ℝ)^2:=by nlinarith
+           have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm2
+           have hmsq:(4:ℝ)≤ (m:ℝ)^2:=by nlinarith
            nlinarith
          · linarith
          ·
@@ -4993,20 +4993,20 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
            by_cases hhalf:2*f.b=f.a
            · exact ⟨hhalf,by linarith⟩
            ·
-             have hlt_half:2*f.b<f.a:=lt_of_le_of_ne (by linarith) hhalf
+             have hlt_half:2*f.b< f.a:=lt_of_le_of_ne (by linarith) hhalf
              have hg11:4*f.a - 3*f.b ∈ f.values:=by
                rw [hval];exact ⟨1,1,Or.inr one_ne_zero,by simp [BinForm.eval,ha,hgc_eq,hgb_val];ring⟩
              obtain ⟨p,q,hpq,hpq_eq⟩:=hg11
-             by_cases hq2:2 ≤ |q|
+             by_cases hq2:2≤ |q|
              ·
-               have hqsq:(4:ℝ)≤(q:ℝ)^2:=by
-                 have:(2:ℝ) ≤ |(q:ℝ)|:=by exact_mod_cast hq2
+               have hqsq:(4:ℝ)≤ (q:ℝ)^2:=by
+                 have:(2:ℝ)≤ |(q:ℝ)|:=by exact_mod_cast hq2
                  nlinarith [sq_abs (q:ℝ)]
                have hid:4*f.a*f.eval p q =
                    (2*f.a*(p:ℝ)+f.b*(q:ℝ))^2+(4*f.a*f.a - f.b^2)*(q:ℝ)^2:=by
                  simp only [BinForm.eval,hfc_sq];ring
-               have hpos_d:0<4*f.a*f.a - f.b^2:=by nlinarith
-               have hmul4:4*(4*f.a*f.a - f.b^2)≤(4*f.a*f.a - f.b^2)*(q:ℝ)^2:=by
+               have hpos_d:0< 4*f.a*f.a - f.b^2:=by nlinarith
+               have hmul4:4*(4*f.a*f.a - f.b^2)≤ (4*f.a*f.a - f.b^2)*(q:ℝ)^2:=by
                  nlinarith
                nlinarith [sq_nonneg (2*f.a*(p:ℝ)+f.b*(q:ℝ))]
              ·
@@ -5015,25 +5015,25 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
                · subst hq0
                  simp only [BinForm.eval,Int.cast_zero,zero_pow (by norm_num:2≠0),mul_zero,add_zero] at hpq_eq
                  have hpne:p≠0:=hpq.resolve_right (by simp)
-                 have hp1:1 ≤ |p|:=Int.one_le_abs hpne
-                 have hp2:2 ≤ |p|:=by
+                 have hp1:1≤ |p|:=Int.one_le_abs hpne
+                 have hp2:2≤ |p|:=by
                    by_contra h0
                    have hp_abs1 : |p| = 1:=by omega
                    have:(p:ℝ)^2=1:=by
                      rw [← sq_abs,show |(p:ℝ)| = 1 from by exact_mod_cast hp_abs1];norm_num
                    nlinarith
-                 have hpsq:(4:ℝ)≤(p:ℝ)^2:=by
-                   have:(2:ℝ) ≤ |(p:ℝ)|:=by exact_mod_cast hp2
+                 have hpsq:(4:ℝ)≤ (p:ℝ)^2:=by
+                   have:(2:ℝ)≤ |(p:ℝ)|:=by exact_mod_cast hp2
                    nlinarith [sq_abs (p:ℝ)]
                  nlinarith
                · have hq1 : |q| = 1:=by
                    have:=Int.one_le_abs hq0;omega
-                 by_cases hp2:2 ≤ |p|
+                 by_cases hp2:2≤ |p|
                  · linarith [BinForm.reduced_y_one_x_ge_two hf hq1 hp2]
                  · have hple : |p| ≤ 1:=by omega
                    have hp_cases:p = -1∨p=0∨p=1:=by
                      rcases abs_le.mp hple with ⟨h1,h2⟩;omega
-                   rcases abs_eq (by norm_num:(0:ℤ)≤1) |>.mp hq1 with rfl | rfl
+                   rcases abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp hq1 with rfl | rfl
                    · rcases hp_cases with rfl | rfl | rfl<;>(simp [BinForm.eval,hfc_sq] at hpq_eq;linarith)
                    · rcases hp_cases with rfl | rfl | rfl<;>(simp [BinForm.eval,hfc_sq] at hpq_eq;linarith)
          ·
@@ -5041,17 +5041,17 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
            by_cases hhalf:2*f.b=f.a
            · exact ⟨hhalf,by linarith⟩
            ·
-             have hgb_pos:0<g.b:=lt_of_le_of_ne hgb0 (by intro h;exact hhalf (by linarith))
+             have hgb_pos:0< g.b:=lt_of_le_of_ne hgb0 (by intro h;exact hhalf (by linarith))
              have hgm1:4*f.a - 3*f.b ∈ f.values:=by
                rw [hval];exact ⟨-1,1,Or.inr one_ne_zero,by simp [BinForm.eval,ha,hgc_eq,hgb_val];ring⟩
              obtain ⟨p,q,hpq,hpq_eq⟩:=hgm1
              have hsmall_f:=BinForm.reduced_small_values hf hpq (by linarith) (by linarith)
              rcases hsmall_f with ⟨m,hm1,hmeq⟩ | heq | heq | heq
-             · have hm2:2≤m:=by
+             · have hm2:2≤ m:=by
                  by_contra hlt';have hm1':m=1:=by omega
                  rw [hm1'] at hmeq;simp at hmeq;linarith
-               have hmR:(2:ℝ)≤(m:ℝ):=by exact_mod_cast hm2
-               have hmsq:(4:ℝ)≤(m:ℝ)^2:=by nlinarith
+               have hmR:(2:ℝ)≤ (m:ℝ):=by exact_mod_cast hm2
+               have hmsq:(4:ℝ)≤ (m:ℝ)^2:=by nlinarith
                nlinarith
              · linarith
              · linarith
@@ -5065,14 +5065,14 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
        exact form212_not_fourteen u v (by exact_mod_cast h14)
  ·
    exfalso
-   have hk2:2≤k:=by omega
-   have hkR:(2:ℝ)≤(k:ℝ):=by exact_mod_cast hk2
-   have hksq:(4:ℝ)≤(k:ℝ)^2:=by nlinarith
+   have hk2:2≤ k:=by omega
+   have hkR:(2:ℝ)≤ (k:ℝ):=by exact_mod_cast hk2
+   have hksq:(4:ℝ)≤ (k:ℝ)^2:=by nlinarith
    by_cases hfba_eq:f.b=f.a
    ·
      have hf11:f.c+2*f.a ∈ g.values:=by
        rw [← hval];exact ⟨1,1,Or.inr one_ne_zero,by simp [BinForm.eval,hfba_eq];ring⟩
-     have hgc_le:g.c≤f.c+2*f.a:=by
+     have hgc_le:g.c≤ f.c+2*f.a:=by
        obtain ⟨u,v,huv,huv_eq⟩:=hf11
        by_cases hv:v=0
        · subst hv
@@ -5104,10 +5104,10 @@ lemma watson_reduced_lt_c {f g:BinForm} (hf:f.Reduced) (hg:g.Reduced)
      · linarith
      · linarith
    ·
-     have hfblt:f.b<f.a:=lt_of_le_of_ne hfba hfba_eq
+     have hfblt:f.b< f.a:=lt_of_le_of_ne hfba hfba_eq
      have hfm1:f.c+f.a - f.b ∈ g.values:=by
        rw [← hval];exact ⟨-1,1,Or.inr one_ne_zero,by simp [BinForm.eval];ring⟩
-     have hgc_le:g.c≤f.c+f.a - f.b:=by
+     have hgc_le:g.c≤ f.c+f.a - f.b:=by
        obtain ⟨u,v,_,huv_eq⟩:=hfm1
        by_cases hv:v=0
        · subst hv
@@ -5189,7 +5189,7 @@ def SForm.eval (f:SForm) (x y:ℝ):ℝ :=
 def SForm.evalZ (f:SForm) (x y:ℤ):ℝ :=
  f.eval (x:ℝ) (y:ℝ)
 def SForm.Reduced (f:SForm):Prop :=
- 0<f.a∧0≤f.b∧f.b≤f.a∧f.a≤f.c
+ 0< f.a∧0≤ f.b∧f.b≤ f.a∧f.a≤ f.c
 def HasAut {A:Type*} [AddCommGroup A] (f:SForm) (r₁ s₁ r₂ s₂:A):Prop :=
  ∃ p q r s:ℤ,(p*s - q*r=1∨p*s - q*r = -1) ∧
    (∀ x y:ℝ,f.eval ((p:ℝ)*x+(q:ℝ)*y) ((r:ℝ)*x+(s:ℝ)*y)=f.eval x y) ∧
@@ -5399,14 +5399,14 @@ lemma pair_sym_eq {A:Type*} [AddCommGroup A] {R s₁ s₂:A}
          rw [hl,sub_self] at this;exact this
        right;right;exact ⟨h2R,Or.inr hs2_eq⟩
 lemma reduced_ge_c {f:SForm} (hf:f.Reduced) {x y:ℤ} (hy:y≠0) :
-   f.c≤f.evalZ x y:=by
+   f.c≤ f.evalZ x y:=by
  have ⟨ha,hb0,hba,hac⟩:=hf
- have hy1:(1:ℝ) ≤ |(y:ℝ)|:=by exact_mod_cast Int.one_le_abs hy
- have hy2:(1:ℝ)≤(y:ℝ)^2:=by nlinarith [sq_abs (y:ℝ)]
+ have hy1:(1:ℝ)≤ |(y:ℝ)|:=by exact_mod_cast Int.one_le_abs hy
+ have hy2:(1:ℝ)≤ (y:ℝ)^2:=by nlinarith [sq_abs (y:ℝ)]
  have h1:f.a*(x:ℝ)^2+f.b*(x:ℝ)*(y:ℝ)+f.c*(y:ℝ)^2 ≥
      f.a * |(x:ℝ)|^2 - f.b * |(x:ℝ)| * |(y:ℝ)| + f.c * |(y:ℝ)|^2:=by
    rw [sq_abs,sq_abs]
-   have hneg : -(f.b * |(x:ℝ)| * |(y:ℝ)|)≤f.b*(x:ℝ)*(y:ℝ):=by
+   have hneg : -(f.b * |(x:ℝ)| * |(y:ℝ)|)≤ f.b*(x:ℝ)*(y:ℝ):=by
      have habs : |f.b*(x:ℝ)*(y:ℝ)| = f.b * |(x:ℝ)| * |(y:ℝ)|:=by
        rw [abs_mul,abs_mul,abs_of_nonneg hb0]
      linarith [neg_abs_le (f.b*(x:ℝ)*(y:ℝ))]
@@ -5414,12 +5414,12 @@ lemma reduced_ge_c {f:SForm} (hf:f.Reduced) {x y:ℤ} (hy:y≠0) :
  have h2:f.a * |(x:ℝ)|^2 - f.b * |(x:ℝ)| * |(y:ℝ)| + f.c * |(y:ℝ)|^2 ≥
      f.a*(|(x:ℝ)| - |(y:ℝ)| / 2)^2+(f.c - f.a/4) * |(y:ℝ)|^2:=by
    have:f.b * |(x:ℝ)| * |(y:ℝ)| ≤ f.a * |(x:ℝ)| * |(y:ℝ)|:=by
-     have:0 ≤ |(x:ℝ)| * |(y:ℝ)|:=mul_nonneg (abs_nonneg _) (abs_nonneg _)
+     have:0≤ |(x:ℝ)| * |(y:ℝ)|:=mul_nonneg (abs_nonneg _) (abs_nonneg _)
      nlinarith
    nlinarith
  by_cases hx:x=0
  · subst hx;simp [SForm.evalZ,SForm.eval];nlinarith
- · have hx1:(1:ℝ) ≤ |(x:ℝ)|:=by exact_mod_cast Int.one_le_abs hx
+ · have hx1:(1:ℝ)≤ |(x:ℝ)|:=by exact_mod_cast Int.one_le_abs hx
    have hxy : |(x:ℝ)| * |(y:ℝ)| ≤ |(x:ℝ)|^2 ∨ |(x:ℝ)| * |(y:ℝ)| ≤ |(y:ℝ)|^2:=by
      rcases le_total |(x:ℝ)| |(y:ℝ)| with hle | hle
      · right;nlinarith
@@ -5427,47 +5427,47 @@ lemma reduced_ge_c {f:SForm} (hf:f.Reduced) {x y:ℤ} (hy:y≠0) :
    simp only [SForm.evalZ,SForm.eval] at h1 ⊢
    rcases hxy with hle | hle
    · have:f.b * |(x:ℝ)| * |(y:ℝ)| ≤ f.a * |(x:ℝ)|^2:=by
-       have h1':f.b*(|(x:ℝ)| * |(y:ℝ)|)≤f.a*(|(x:ℝ)| * |(y:ℝ)|) :=
+       have h1':f.b*(|(x:ℝ)| * |(y:ℝ)|)≤ f.a*(|(x:ℝ)| * |(y:ℝ)|) :=
          mul_le_mul_of_nonneg_right hba (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-       have h2':f.a*(|(x:ℝ)| * |(y:ℝ)|)≤f.a * |(x:ℝ)|^2 :=
+       have h2':f.a*(|(x:ℝ)| * |(y:ℝ)|)≤ f.a * |(x:ℝ)|^2 :=
          mul_le_mul_of_nonneg_left hle ha.le
        linarith
      nlinarith [sq_abs (x:ℝ),sq_abs (y:ℝ)]
    · have:f.b * |(x:ℝ)| * |(y:ℝ)| ≤ f.a * |(y:ℝ)|^2:=by
-       have h1':f.b*(|(x:ℝ)| * |(y:ℝ)|)≤f.a*(|(x:ℝ)| * |(y:ℝ)|) :=
+       have h1':f.b*(|(x:ℝ)| * |(y:ℝ)|)≤ f.a*(|(x:ℝ)| * |(y:ℝ)|) :=
          mul_le_mul_of_nonneg_right hba (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-       have h2':f.a*(|(x:ℝ)| * |(y:ℝ)|)≤f.a * |(y:ℝ)|^2 :=
+       have h2':f.a*(|(x:ℝ)| * |(y:ℝ)|)≤ f.a * |(y:ℝ)|^2 :=
          mul_le_mul_of_nonneg_left hle ha.le
        linarith
-     have hx2:(1:ℝ) ≤ |(x:ℝ)|^2:=by nlinarith
-     have hy2':(1:ℝ) ≤ |(y:ℝ)|^2:=by rw [sq_abs];exact hy2
-     have:f.c≤f.a+(f.c - f.a) * |(y:ℝ)|^2:=by nlinarith
+     have hx2:(1:ℝ)≤ |(x:ℝ)|^2:=by nlinarith
+     have hy2':(1:ℝ)≤ |(y:ℝ)|^2:=by rw [sq_abs];exact hy2
+     have:f.c≤ f.a+(f.c - f.a) * |(y:ℝ)|^2:=by nlinarith
      nlinarith [sq_abs (x:ℝ),sq_abs (y:ℝ)]
-lemma reduced_ge_4c_sub_a {f:SForm} (hf:f.Reduced) {x y:ℤ} (hy2:2 ≤ |y|) :
-   4*f.c - f.a≤f.evalZ x y:=by
+lemma reduced_ge_4c_sub_a {f:SForm} (hf:f.Reduced) {x y:ℤ} (hy2:2≤ |y|) :
+   4*f.c - f.a≤ f.evalZ x y:=by
  have ⟨ha,hb0,hba,hac⟩:=hf
- have hyR:(2:ℝ) ≤ |(y:ℝ)|:=by exact_mod_cast hy2
- have hysq:(4:ℝ)≤(y:ℝ)^2:=by nlinarith [sq_abs (y:ℝ)]
+ have hyR:(2:ℝ)≤ |(y:ℝ)|:=by exact_mod_cast hy2
+ have hysq:(4:ℝ)≤ (y:ℝ)^2:=by nlinarith [sq_abs (y:ℝ)]
  have hid:4*f.a*f.evalZ x y =
      (2*f.a*(x:ℝ)+f.b*(y:ℝ))^2+(4*f.a*f.c - f.b^2)*(y:ℝ)^2:=by
    simp only [SForm.evalZ,SForm.eval];ring
- have hd:4*f.a*f.c - f.a^2≤4*f.a*f.c - f.b^2:=by nlinarith
- have hd_pos:0<4*f.a*f.c - f.a^2:=by nlinarith
- have hmul:4*(4*f.a*f.c - f.a^2)≤(4*f.a*f.c - f.b^2)*(y:ℝ)^2:=by
+ have hd:4*f.a*f.c - f.a^2≤ 4*f.a*f.c - f.b^2:=by nlinarith
+ have hd_pos:0< 4*f.a*f.c - f.a^2:=by nlinarith
+ have hmul:4*(4*f.a*f.c - f.a^2)≤ (4*f.a*f.c - f.b^2)*(y:ℝ)^2:=by
    nlinarith
  nlinarith [sq_nonneg (2*f.a*(x:ℝ)+f.b*(y:ℝ))]
-lemma no_two_sq_in_open2 {k₁ k₂:ℕ} (hk1:1≤k₁) (hk2:1≤k₂) {L:ℝ}
-   (h1:L<(k₁:ℝ)^2) (h1':(k₁:ℝ)^2<L+2)
-   (h2:L<(k₂:ℝ)^2) (h2':(k₂:ℝ)^2<L+2):k₁=k₂:=by
+lemma no_two_sq_in_open2 {k₁ k₂:ℕ} (hk1:1≤ k₁) (hk2:1≤ k₂) {L:ℝ}
+   (h1:L< (k₁:ℝ)^2) (h1':(k₁:ℝ)^2< L+2)
+   (h2:L< (k₂:ℝ)^2) (h2':(k₂:ℝ)^2< L+2):k₁=k₂:=by
  by_contra hne
  rcases lt_or_gt_of_ne hne with hlt | hgt
- · have hge:k₁+1≤k₂:=hlt
-   have hgeR:(k₁:ℝ)+1≤(k₂:ℝ):=by exact_mod_cast hge
-   have hk1R:(1:ℝ)≤(k₁:ℝ):=by exact_mod_cast hk1
+ · have hge:k₁+1≤ k₂:=hlt
+   have hgeR:(k₁:ℝ)+1≤ (k₂:ℝ):=by exact_mod_cast hge
+   have hk1R:(1:ℝ)≤ (k₁:ℝ):=by exact_mod_cast hk1
    nlinarith
- · have hge:k₂+1≤k₁:=hgt
-   have hgeR:(k₂:ℝ)+1≤(k₁:ℝ):=by exact_mod_cast hge
-   have hk2R:(1:ℝ)≤(k₂:ℝ):=by exact_mod_cast hk2
+ · have hge:k₂+1≤ k₁:=hgt
+   have hgeR:(k₂:ℝ)+1≤ (k₁:ℝ):=by exact_mod_cast hge
+   have hk2R:(1:ℝ)≤ (k₂:ℝ):=by exact_mod_cast hk2
    nlinarith
 lemma no_sq_add_six (k m:ℤ):m^2≠k^2+6:=by
  intro h
@@ -5512,7 +5512,7 @@ lemma no_sq_add_two (k m:ℤ):m^2≠k^2+2:=by
      have:(2*t+1)^2=4*(t^2+t)+1:=by ring
      omega
  omega
-lemma evalZ_eq_a_of_a_lt_c {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) {u v:ℤ}
+lemma evalZ_eq_a_of_a_lt_c {f:SForm} (hf:f.Reduced) (hlt:f.a< f.c) {u v:ℤ}
    (h:f.evalZ u v=f.a):(u=1∧v=0)∨(u = -1∧v=0):=by
  have hv0:v=0:=by
    by_contra hne;linarith [reduced_ge_c hf (x:=u) hne]
@@ -5525,7 +5525,7 @@ lemma evalZ_eq_a_of_a_lt_c {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) {u v:ℤ}
  rcases sq_eq_one_iff.mp hu2Z with rfl | rfl
  · exact Or.inl ⟨rfl,rfl⟩
  · exact Or.inr ⟨rfl,rfl⟩
-lemma evalZ_eq_c_of_a_lt_c_lt_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b<f.a)
+lemma evalZ_eq_c_of_a_lt_c_lt_ba {f:SForm} (hf:f.Reduced) (hlt:f.a< f.c) (hba:f.b< f.a)
    {u v:ℤ} (h:f.evalZ u v=f.c) :
    (u=0∧(v=1∨v = -1))∨(v=0∧(u:ℝ)^2*f.a=f.c):=by
  have ⟨ha,hb0,_,hac⟩:=hf
@@ -5536,17 +5536,17 @@ lemma evalZ_eq_c_of_a_lt_c_lt_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b
    linarith
  · left
    have hvle1 : |v| ≤ 1:=by
-     by_contra hgt;have hv2:2 ≤ |v|:=by omega
+     by_contra hgt;have hv2:2≤ |v|:=by omega
      linarith [reduced_ge_4c_sub_a hf (x:=u) hv2]
    have hv1:v=1∨v = -1:=by
-     have hv1':1 ≤ |v|:=Int.one_le_abs hv0
+     have hv1':1≤ |v|:=Int.one_le_abs hv0
      have : |v| = 1:=by omega
-     exact abs_eq (by norm_num:(0:ℤ)≤1) |>.mp this
+     exact abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp this
    refine ⟨?_,hv1⟩
    by_contra hu0
-   have hu1:(1:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast Int.one_le_abs hu0
+   have hu1:(1:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast Int.one_le_abs hu0
    have hu_le_sq : |(u:ℝ)| ≤ |(u:ℝ)|^2:=by nlinarith
-   have hgt:f.c<f.evalZ u v:=by
+   have hgt:f.c< f.evalZ u v:=by
      rcases hv1 with rfl | rfl
      · simp only [SForm.evalZ,SForm.eval,Int.cast_one,one_pow,mul_one]
        have : -f.b * |(u:ℝ)| ≤ f.b*(u:ℝ):=by
@@ -5560,7 +5560,7 @@ lemma evalZ_eq_c_of_a_lt_c_lt_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b
          rw [abs_neg,abs_mul,abs_of_nonneg hb0] at this;linarith
        nlinarith [sq_abs (u:ℝ)]
    linarith
-lemma evalZ_eq_c_of_a_lt_c_eq_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b=f.a)
+lemma evalZ_eq_c_of_a_lt_c_eq_ba {f:SForm} (hf:f.Reduced) (hlt:f.a< f.c) (hba:f.b=f.a)
    {u v:ℤ} (h:f.evalZ u v=f.c) :
    ((u=0∧v=1)∨(u=0∧v = -1)∨(u=1∧v = -1)∨(u = -1∧v=1)) ∨
    (v=0∧(u:ℝ)^2*f.a=f.c):=by
@@ -5572,13 +5572,13 @@ lemma evalZ_eq_c_of_a_lt_c_eq_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b
    linarith
  · left
    have hvle1 : |v| ≤ 1:=by
-     by_contra hgt;have hv2:2 ≤ |v|:=by omega
+     by_contra hgt;have hv2:2≤ |v|:=by omega
      linarith [reduced_ge_4c_sub_a hf (x:=u) hv2]
    have hv1:v=1∨v = -1:=by
-     have hv1':1 ≤ |v|:=Int.one_le_abs hv0
-     exact abs_eq (by norm_num:(0:ℤ)≤1) |>.mp (by omega)
+     have hv1':1≤ |v|:=Int.one_le_abs hv0
+     exact abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp (by omega)
    have hule1 : |u| ≤ 1:=by
-     by_contra hgt;have hu2:(2:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast (show 2 ≤ |u| by omega)
+     by_contra hgt;have hu2:(2:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast (show 2≤ |u| by omega)
      have husq:2 * |(u:ℝ)| ≤ |(u:ℝ)|^2:=by nlinarith
      rcases hv1 with rfl | rfl
      · simp only [SForm.evalZ,SForm.eval,hba,Int.cast_one,one_pow,mul_one] at h
@@ -5590,11 +5590,11 @@ lemma evalZ_eq_c_of_a_lt_c_eq_ba {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c) (hba:f.b
        have : -f.a * |(u:ℝ)| ≤ -(f.a*(u:ℝ)):=by
          have:=neg_abs_le (-(f.a*(u:ℝ)));rw [abs_neg,abs_mul,abs_of_pos ha] at this;linarith
        nlinarith [sq_abs (u:ℝ)]
-   have hu1 : -1≤u:=(abs_le.mp hule1).1
-   have hu2:u≤1:=(abs_le.mp hule1).2
+   have hu1 : -1≤ u:=(abs_le.mp hule1).1
+   have hu2:u≤ 1:=(abs_le.mp hule1).2
    rcases hv1 with rfl | rfl<;>(interval_cases u<;>simp only [SForm.evalZ,SForm.eval,hba] at h<;>push_cast at h<;>first | linarith | decide)
-lemma evalZ_eq_c_add_a_pm_b {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c)
-   (hb0:0<f.b) (hba:f.b<f.a) (s:ℤ) (hs:s=1∨s = -1)
+lemma evalZ_eq_c_add_a_pm_b {f:SForm} (hf:f.Reduced) (hlt:f.a< f.c)
+   (hb0:0< f.b) (hba:f.b< f.a) (s:ℤ) (hs:s=1∨s = -1)
    (hnot_sq : ∀ k:ℤ,(k:ℝ)^2*f.a≠f.c+f.a+(s:ℝ)*f.b)
    {u v:ℤ} (h:f.evalZ u v=f.c+f.a+(s:ℝ)*f.b) :
    (u=s∧v=1)∨(u = -s∧v = -1):=by
@@ -5605,21 +5605,21 @@ lemma evalZ_eq_c_add_a_pm_b {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c)
      mul_zero,add_zero] at h
    exact hnot_sq u (by linarith)
  have hvle1 : |v| ≤ 1:=by
-   by_contra hgt;have hv2:2 ≤ |v|:=by omega
+   by_contra hgt;have hv2:2≤ |v|:=by omega
    have h4:=reduced_ge_4c_sub_a hf (x:=u) hv2
    rcases hs with rfl | rfl<;>(push_cast at h;linarith)
  have hv1:v=1∨v = -1:=by
-   have hv1':1 ≤ |v|:=Int.one_le_abs hv_ne
-   exact abs_eq (by norm_num:(0:ℤ)≤1) |>.mp (by omega)
+   have hv1':1≤ |v|:=Int.one_le_abs hv_ne
+   exact abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp (by omega)
  have hule1 : |u| ≤ 1:=by
-   by_contra hgt;have hu2:(2:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast (show 2 ≤ |u| by omega)
-   have husq:(4:ℝ)≤(u:ℝ)^2:=by nlinarith [sq_abs (u:ℝ)]
-   have hlow:f.c+4*f.a - 2*f.b≤f.evalZ u v:=by
-     have hquad:4*f.a - 2*f.b≤f.a * |(u:ℝ)|^2 - f.b * |(u:ℝ)|:=by
+   by_contra hgt;have hu2:(2:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast (show 2≤ |u| by omega)
+   have husq:(4:ℝ)≤ (u:ℝ)^2:=by nlinarith [sq_abs (u:ℝ)]
+   have hlow:f.c+4*f.a - 2*f.b≤ f.evalZ u v:=by
+     have hquad:4*f.a - 2*f.b≤ f.a * |(u:ℝ)|^2 - f.b * |(u:ℝ)|:=by
        have hdiff:f.a * |(u:ℝ)|^2 - f.b * |(u:ℝ)| - (4*f.a - 2*f.b) =
            (|(u:ℝ)| - 2)*(f.a*(|(u:ℝ)| + 2) - f.b):=by ring
-       have h1':0 ≤ |(u:ℝ)| - 2:=by linarith
-       have h2':0≤f.a*(|(u:ℝ)| + 2) - f.b:=by nlinarith
+       have h1':0≤ |(u:ℝ)| - 2:=by linarith
+       have h2':0≤ f.a*(|(u:ℝ)| + 2) - f.b:=by nlinarith
        nlinarith [mul_nonneg h1' h2']
      rcases hv1 with rfl | rfl
      · simp only [SForm.evalZ,SForm.eval,Int.cast_one,one_pow,mul_one]
@@ -5632,17 +5632,17 @@ lemma evalZ_eq_c_add_a_pm_b {f:SForm} (hf:f.Reduced) (hlt:f.a<f.c)
          have:=neg_abs_le (-(f.b*(u:ℝ)));rw [abs_neg,abs_mul,abs_of_pos hb0] at this;linarith
        nlinarith [sq_abs (u:ℝ)]
    rcases hs with rfl | rfl<;>(push_cast at h;linarith)
- have hu1 : -1≤u:=(abs_le.mp hule1).1
- have hu2:u≤1:=(abs_le.mp hule1).2
+ have hu1 : -1≤ u:=(abs_le.mp hule1).1
+ have hu2:u≤ 1:=(abs_le.mp hule1).2
  rcases hs with rfl | rfl<;>rcases hv1 with rfl | rfl <;>
    (interval_cases u<;>simp only [SForm.evalZ,SForm.eval] at h<;>push_cast at h<;>first | linarith | decide)
 lemma evalZ_eq_c_add_2a_of_ba {f:SForm} (hf:f.Reduced) (hba:f.b=f.a)
-   {k:ℤ} (hk2:2 ≤ |k|) (hc:f.c=(k:ℝ)^2*f.a)
+   {k:ℤ} (hk2:2≤ |k|) (hc:f.c=(k:ℝ)^2*f.a)
    {u v:ℤ} (h:f.evalZ u v=f.c+2*f.a) :
    (u=1∧v=1)∨(u = -1∧v = -1)∨(u = -2∧v=1)∨(u=2∧v = -1):=by
  have ⟨ha,_,_,_⟩:=hf
- have hksq:(4:ℝ)≤(k:ℝ)^2:=by
-   have:(2:ℝ) ≤ |(k:ℝ)|:=by exact_mod_cast hk2
+ have hksq:(4:ℝ)≤ (k:ℝ)^2:=by
+   have:(2:ℝ)≤ |(k:ℝ)|:=by exact_mod_cast hk2
    nlinarith [sq_abs (k:ℝ)]
  have hv_ne:v≠0:=by
    intro hv0;subst hv0
@@ -5651,31 +5651,31 @@ lemma evalZ_eq_c_add_2a_of_ba {f:SForm} (hf:f.Reduced) (hba:f.b=f.a)
    have hu2:(u:ℝ)^2=(k:ℝ)^2+2:=by nlinarith
    exact no_sq_add_two k u (by exact_mod_cast hu2)
  have hvle1 : |v| ≤ 1:=by
-   by_contra hgt;have hv2:2 ≤ |v|:=by omega
+   by_contra hgt;have hv2:2≤ |v|:=by omega
    have h4:=reduced_ge_4c_sub_a hf (x:=u) hv2
    nlinarith
- have hv1:v=1∨v = -1:=abs_eq (by norm_num:(0:ℤ)≤1) |>.mp (by have:=Int.one_le_abs hv_ne;omega)
+ have hv1:v=1∨v = -1:=abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp (by have:=Int.one_le_abs hv_ne;omega)
  rcases hv1 with rfl | rfl
  · have hu_eq:(u:ℝ)^2+(u:ℝ)=2:=by
      simp only [SForm.evalZ,SForm.eval,hba,Int.cast_one,one_pow,mul_one] at h;nlinarith
    have huZ:u^2+u=2:=by exact_mod_cast hu_eq
-   have hu1 : -2≤u:=by nlinarith
-   have hu2:u≤2:=by nlinarith
+   have hu1 : -2≤ u:=by nlinarith
+   have hu2:u≤ 2:=by nlinarith
    interval_cases u<;>norm_num at huZ<;>tauto
  · have hu_eq:(u:ℝ)^2 - (u:ℝ)=2:=by
      simp only [SForm.evalZ,SForm.eval,hba,Int.cast_neg,Int.cast_one,neg_sq,one_pow,
        mul_one,mul_neg] at h;nlinarith
    have huZ:u^2 - u=2:=by exact_mod_cast hu_eq
-   have hu1 : -2≤u:=by nlinarith
-   have hu2:u≤2:=by nlinarith
+   have hu1 : -2≤ u:=by nlinarith
+   have hu2:u≤ 2:=by nlinarith
    interval_cases u<;>norm_num at huZ<;>tauto
 lemma evalZ_eq_c_add_6a_of_ba {f:SForm} (hf:f.Reduced) (hba:f.b=f.a)
-   {k:ℤ} (hk2:2 ≤ |k|) (hc:f.c=(k:ℝ)^2*f.a)
+   {k:ℤ} (hk2:2≤ |k|) (hc:f.c=(k:ℝ)^2*f.a)
    {u v:ℤ} (h:f.evalZ u v=f.c+6*f.a) :
    (u=2∧v=1)∨(u = -2∧v = -1)∨(u = -3∧v=1)∨(u=3∧v = -1):=by
  have ⟨ha,_,_,_⟩:=hf
- have hksq:(4:ℝ)≤(k:ℝ)^2:=by
-   have:(2:ℝ) ≤ |(k:ℝ)|:=by exact_mod_cast hk2
+ have hksq:(4:ℝ)≤ (k:ℝ)^2:=by
+   have:(2:ℝ)≤ |(k:ℝ)|:=by exact_mod_cast hk2
    nlinarith [sq_abs (k:ℝ)]
  have hv_ne:v≠0:=by
    intro hv0;subst hv0
@@ -5684,30 +5684,30 @@ lemma evalZ_eq_c_add_6a_of_ba {f:SForm} (hf:f.Reduced) (hba:f.b=f.a)
    have hu2:(u:ℝ)^2=(k:ℝ)^2+6:=by nlinarith
    exact no_sq_add_six k u (by exact_mod_cast hu2)
  have hvle1 : |v| ≤ 1:=by
-   by_contra hgt;have hv2:2 ≤ |v|:=by omega
+   by_contra hgt;have hv2:2≤ |v|:=by omega
    have h4:=reduced_ge_4c_sub_a hf (x:=u) hv2
    nlinarith
- have hv1:v=1∨v = -1:=abs_eq (by norm_num:(0:ℤ)≤1) |>.mp (by have:=Int.one_le_abs hv_ne;omega)
+ have hv1:v=1∨v = -1:=abs_eq (by norm_num:(0:ℤ)≤ 1) |>.mp (by have:=Int.one_le_abs hv_ne;omega)
  rcases hv1 with rfl | rfl
  · have hu_eq:(u:ℝ)^2+(u:ℝ)=6:=by
      simp only [SForm.evalZ,SForm.eval,hba,Int.cast_one,one_pow,mul_one] at h;nlinarith
    have huZ:u^2+u=6:=by exact_mod_cast hu_eq
-   have hu1 : -3≤u:=by nlinarith
-   have hu2:u≤3:=by nlinarith
+   have hu1 : -3≤ u:=by nlinarith
+   have hu2:u≤ 3:=by nlinarith
    interval_cases u<;>norm_num at huZ<;>tauto
  · have hu_eq:(u:ℝ)^2 - (u:ℝ)=6:=by
      simp only [SForm.evalZ,SForm.eval,hba,Int.cast_neg,Int.cast_one,neg_sq,one_pow,
        mul_one,mul_neg] at h;nlinarith
    have huZ:u^2 - u=6:=by exact_mod_cast hu_eq
-   have hu1 : -3≤u:=by nlinarith
-   have hu2:u≤3:=by nlinarith
+   have hu1 : -3≤ u:=by nlinarith
+   have hu2:u≤ 3:=by nlinarith
    interval_cases u<;>norm_num at huZ<;>tauto
-lemma evalZ_eq_a_of_a_eq_c_lt_ba {f:SForm} (hf:f.Reduced) (hac:f.c=f.a) (hba:f.b<f.a)
+lemma evalZ_eq_a_of_a_eq_c_lt_ba {f:SForm} (hf:f.Reduced) (hac:f.c=f.a) (hba:f.b< f.a)
    {u v:ℤ} (h:f.evalZ u v=f.a) :
    (u=1∧v=0)∨(u = -1∧v=0)∨(u=0∧v=1)∨(u=0∧v = -1):=by
  have ⟨ha,hb0,_,_⟩:=hf
  have h1:f.a*((u:ℝ)^2+(v:ℝ)^2) - f.b * |(u:ℝ)| * |(v:ℝ)| ≤ f.a:=by
-   have hneg : -(f.b * |(u:ℝ)| * |(v:ℝ)|)≤f.b*(u:ℝ)*(v:ℝ):=by
+   have hneg : -(f.b * |(u:ℝ)| * |(v:ℝ)|)≤ f.b*(u:ℝ)*(v:ℝ):=by
      have:=neg_abs_le (f.b*(u:ℝ)*(v:ℝ))
      rw [abs_mul,abs_mul,abs_of_nonneg hb0] at this;linarith
    simp only [SForm.evalZ,SForm.eval,hac] at h;linarith
@@ -5722,8 +5722,8 @@ lemma evalZ_eq_a_of_a_eq_c_lt_ba {f:SForm} (hf:f.Reduced) (hac:f.c=f.a) (hba:f.b
      have hv2:v^2=1:=by exact_mod_cast (show (v:ℝ)^2=1 by nlinarith)
      rcases sq_eq_one_iff.mp hv2 with rfl | rfl<;>tauto
    · exfalso
-     have hu1:(1:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast Int.one_le_abs hu0
-     have hv1:(1:ℝ) ≤ |(v:ℝ)|:=by exact_mod_cast Int.one_le_abs hv0
+     have hu1:(1:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast Int.one_le_abs hu0
+     have hv1:(1:ℝ)≤ |(v:ℝ)|:=by exact_mod_cast Int.one_le_abs hv0
      have hxy : |(u:ℝ)| * |(v:ℝ)| ≤ |(u:ℝ)|^2 ∨ |(u:ℝ)| * |(v:ℝ)| ≤ |(v:ℝ)|^2:=by
        rcases le_total |(u:ℝ)| |(v:ℝ)| with hle | hle
        · right;nlinarith
@@ -5731,60 +5731,60 @@ lemma evalZ_eq_a_of_a_eq_c_lt_ba {f:SForm} (hf:f.Reduced) (hac:f.c=f.a) (hba:f.b
      rcases hxy with hle | hle
      · have h1':f.b * |(u:ℝ)| * |(v:ℝ)| ≤ f.b * |(u:ℝ)|^2:=by nlinarith
        have h2':(f.a - f.b) * |(u:ℝ)|^2≥f.a - f.b:=by
-         have:(1:ℝ) ≤ |(u:ℝ)|^2:=by nlinarith
+         have:(1:ℝ)≤ |(u:ℝ)|^2:=by nlinarith
          nlinarith
        have h3':f.a * |(v:ℝ)|^2≥f.a:=by
-         have:(1:ℝ) ≤ |(v:ℝ)|^2:=by nlinarith
+         have:(1:ℝ)≤ |(v:ℝ)|^2:=by nlinarith
          nlinarith
        nlinarith [sq_abs (u:ℝ),sq_abs (v:ℝ)]
      · have h1':f.b * |(u:ℝ)| * |(v:ℝ)| ≤ f.b * |(v:ℝ)|^2:=by nlinarith
        have h2':(f.a - f.b) * |(v:ℝ)|^2≥f.a - f.b:=by
-         have:(1:ℝ) ≤ |(v:ℝ)|^2:=by nlinarith
+         have:(1:ℝ)≤ |(v:ℝ)|^2:=by nlinarith
          nlinarith
        have h3':f.a * |(u:ℝ)|^2≥f.a:=by
-         have:(1:ℝ) ≤ |(u:ℝ)|^2:=by nlinarith
+         have:(1:ℝ)≤ |(u:ℝ)|^2:=by nlinarith
          nlinarith
        nlinarith [sq_abs (u:ℝ),sq_abs (v:ℝ)]
 lemma evalZ_eq_2a_sub_b_of_rhombic {f:SForm} (hf:f.Reduced) (hac:f.c=f.a)
-   (hb0:0<f.b) (hba:f.b<f.a) {u v:ℤ} (h:f.evalZ u v=2*f.a - f.b) :
+   (hb0:0< f.b) (hba:f.b< f.a) {u v:ℤ} (h:f.evalZ u v=2*f.a - f.b) :
    (u=1∧v = -1)∨(u = -1∧v=1):=by
  have ⟨ha,_,_,_⟩:=hf
  have hvle1 : |v| ≤ 1:=by
-   by_contra hgt;have hv2:2 ≤ |v|:=by omega
+   by_contra hgt;have hv2:2≤ |v|:=by omega
    have h4:=reduced_ge_4c_sub_a hf (x:=u) hv2
    linarith
  have hule1 : |u| ≤ 1:=by
-   by_contra hgt;have hu2:(2:ℝ) ≤ |(u:ℝ)|:=by exact_mod_cast (show 2 ≤ |u| by omega)
-   have husq:(4:ℝ)≤(u:ℝ)^2:=by nlinarith [sq_abs (u:ℝ)]
+   by_contra hgt;have hu2:(2:ℝ)≤ |(u:ℝ)|:=by exact_mod_cast (show 2≤ |u| by omega)
+   have husq:(4:ℝ)≤ (u:ℝ)^2:=by nlinarith [sq_abs (u:ℝ)]
    have hid:4*f.a*f.evalZ u v =
        (2*f.a*(v:ℝ)+f.b*(u:ℝ))^2+(4*f.a*f.a - f.b^2)*(u:ℝ)^2:=by
      simp only [SForm.evalZ,SForm.eval,hac];ring
-   have hd:3*f.a*f.a<4*f.a*f.a - f.b^2:=by nlinarith
-   have hmul:4*(3*f.a*f.a)≤(4*f.a*f.a - f.b^2)*(u:ℝ)^2:=by nlinarith
+   have hd:3*f.a*f.a< 4*f.a*f.a - f.b^2:=by nlinarith
+   have hmul:4*(3*f.a*f.a)≤ (4*f.a*f.a - f.b^2)*(u:ℝ)^2:=by nlinarith
    nlinarith [sq_nonneg (2*f.a*(v:ℝ)+f.b*(u:ℝ))]
- have hu1 : -1≤u:=(abs_le.mp hule1).1
- have hu2:u≤1:=(abs_le.mp hule1).2
- have hv1 : -1≤v:=(abs_le.mp hvle1).1
- have hv2:v≤1:=(abs_le.mp hvle1).2
+ have hu1 : -1≤ u:=(abs_le.mp hule1).1
+ have hu2:u≤ 1:=(abs_le.mp hule1).2
+ have hv1 : -1≤ v:=(abs_le.mp hvle1).1
+ have hv2:v≤ 1:=(abs_le.mp hvle1).2
  interval_cases u<;>interval_cases v <;>
    (simp only [SForm.evalZ,SForm.eval,hac] at h;push_cast at h;first | linarith | decide)
 lemma hex_norm1_sols {u v:ℤ} (h:u^2+u*v+v^2=1) :
    (u=1∧v=0)∨(u = -1∧v=0)∨(u=0∧v=1)∨(u=0∧v = -1) ∨
    (u=1∧v = -1)∨(u = -1∧v=1):=by
- have hu1 : -1≤u:=by nlinarith [sq_nonneg (2*v+u)]
- have hu2:u≤1:=by nlinarith [sq_nonneg (2*v+u)]
- have hv1 : -1≤v:=by nlinarith [sq_nonneg (2*u+v)]
- have hv2:v≤1:=by nlinarith [sq_nonneg (2*u+v)]
+ have hu1 : -1≤ u:=by nlinarith [sq_nonneg (2*v+u)]
+ have hu2:u≤ 1:=by nlinarith [sq_nonneg (2*v+u)]
+ have hv1 : -1≤ v:=by nlinarith [sq_nonneg (2*u+v)]
+ have hv2:v≤ 1:=by nlinarith [sq_nonneg (2*u+v)]
  interval_cases u<;>interval_cases v<;>norm_num at h<;>tauto
 lemma hex_norm3_sols {u v:ℤ} (h:u^2+u*v+v^2=3) :
    (u=1∧v=1)∨(u = -1∧v = -1)∨(u=2∧v = -1)∨(u = -2∧v=1) ∨
    (u=1∧v = -2)∨(u = -1∧v=2):=by
- have hu1 : -2≤u:=by nlinarith [sq_nonneg (2*v+u)]
- have hu2:u≤2:=by nlinarith [sq_nonneg (2*v+u)]
- have hv1 : -2≤v:=by nlinarith [sq_nonneg (2*u+v)]
- have hv2:v≤2:=by nlinarith [sq_nonneg (2*u+v)]
+ have hu1 : -2≤ u:=by nlinarith [sq_nonneg (2*v+u)]
+ have hu2:u≤ 2:=by nlinarith [sq_nonneg (2*v+u)]
+ have hv1 : -2≤ v:=by nlinarith [sq_nonneg (2*u+v)]
+ have hv2:v≤ 2:=by nlinarith [sq_nonneg (2*u+v)]
  interval_cases u<;>interval_cases v<;>norm_num at h<;>tauto
-lemma hex_aut_of_S1_S3 {A:Type*} [AddCommGroup A] {a:ℝ} (ha:0<a)
+lemma hex_aut_of_S1_S3 {A:Type*} [AddCommGroup A] {a:ℝ} (ha:0< a)
    {r₁ s₁ r₂ s₂:A} (hfib:FiberEq ⟨a,a,a⟩ r₁ s₁ r₂ s₂) :
    HasAut ⟨a,a,a⟩ r₁ s₁ r₂ s₂:=by
  let f:SForm:=⟨a,a,a⟩
@@ -6301,10 +6301,10 @@ theorem reduced_aut_of_fiber_values {A:Type*} [AddCommGroup A]
                           (∀ k:ℤ,(k:ℝ)^2*f.a≠f.c+f.a+((1:ℤ):ℝ)*f.b):=by
            by_contra hboth;push Not at hboth
            obtain ⟨⟨k1,hk1⟩,⟨k2,hk2⟩⟩:=hboth
-           have hk1_pos:1≤k1.natAbs:=by
+           have hk1_pos:1≤ k1.natAbs:=by
              by_contra h0;have:k1=0:=by omega
              subst this;push_cast at hk1;linarith
-           have hk2_pos:1≤k2.natAbs:=by
+           have hk2_pos:1≤ k2.natAbs:=by
              by_contra h0;have:k2=0:=by omega
              subst this;push_cast at hk2;linarith
            have hk1sq:((k1.natAbs:ℕ):ℝ)^2=(k1:ℝ)^2:=by
@@ -6357,12 +6357,12 @@ theorem reduced_aut_of_fiber_values {A:Type*} [AddCommGroup A]
      by_cases hcsq : ∃ k:ℤ,(k:ℝ)^2*f.a=f.c
      ·
        obtain ⟨k,hkc⟩:=hcsq
-       have hk2:2 ≤ |k|:=by
+       have hk2:2≤ |k|:=by
          by_contra hlt2
          have hle1 : |k| ≤ 1:=by omega
-         have hksq1:(k:ℝ)^2≤1:=by
+         have hksq1:(k:ℝ)^2≤ 1:=by
            have h1 : |(k:ℝ)| ≤ 1:=by exact_mod_cast hle1
-           have h2 : |(k:ℝ)|^2≤1:=by nlinarith [abs_nonneg (k:ℝ)]
+           have h2 : |(k:ℝ)|^2≤ 1:=by nlinarith [abs_nonneg (k:ℝ)]
            rwa [sq_abs] at h2
          nlinarith
        have h2a_iff : ∀ t:A,
@@ -6595,7 +6595,7 @@ def qformQ (Q:Matrix (Fin 3) (Fin 3) ℚ) (v:Fin 3→ ℤ):ℚ :=
 def castMat (Q:Matrix (Fin 3) (Fin 3) ℚ):Matrix (Fin 3) (Fin 3) ℝ :=
  Q.map (Rat.cast:ℚ→ ℝ)
 def IsPD (A:Matrix (Fin 3) (Fin 3) ℝ):Prop :=
- A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0<qform A x
+ A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0< qform A x
 def z2r (v:Fin 3→ ℤ):Fin 3→ ℝ:=fun i=>(v i:ℝ)
 def signOp:Fin 4→ (Fin 3→ ℝ) →+ (Fin 3→ ℝ)
  | 0=>AddMonoidHom.id _
@@ -6666,9 +6666,9 @@ lemma qform_eq_iff_mat_eq (A B:Matrix (Fin 3) (Fin 3) ℝ) (hA:A.IsSymm) (hB:B.I
      linarith
  · rintro rfl _;rfl
 lemma rank1_rational_line (H:Matrix (Fin 3) (Fin 3) ℚ) (hH:H.IsSymm)
-   (Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) {c:ℝ} (hc:0<c)
+   (Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) {c:ℝ} (hc:0< c)
    (hq : ∀ x:Fin 3→ ℝ,qform (castMat H) x=c*(Z x 2)^2) :
-   ∃ i₀:Fin 3,0<H i₀ i₀ ∧
+   ∃ i₀:Fin 3,0< H i₀ i₀ ∧
      (∀ x:Fin 3→ ℝ,qform (castMat H) x =
        (1/(H i₀ i₀:ℝ))*(∑ j:Fin 3,(H i₀ j:ℝ)*x j)^2) ∧
      (∀ x:Fin 3→ ℝ,Z x 2=0 ↔ ∑ j:Fin 3,(H i₀ j:ℝ)*x j=0):=by
@@ -6682,13 +6682,13 @@ lemma rank1_rational_line (H:Matrix (Fin 3) (Fin 3) ℚ) (hH:H.IsSymm)
      simp [Finset.sum_apply,hall]
    simp at h0
  obtain ⟨i₀,hi₀⟩:=hex
- have hdiag_posR:0<(H i₀ i₀:ℝ):=by
+ have hdiag_posR:0< (H i₀ i₀:ℝ):=by
    have h:=hq (Pi.single i₀ 1)
    rw [qform_single] at h
    change castMat H i₀ i₀=c*(Z (Pi.single i₀ 1) 2)^2 at h
    simp only [castMat,Matrix.map_apply] at h
    rw [h];exact mul_pos hc (sq_pos_of_ne_zero hi₀)
- have hdiag_pos:0<H i₀ i₀:=by exact_mod_cast hdiag_posR
+ have hdiag_pos:0< H i₀ i₀:=by exact_mod_cast hdiag_posR
  have hcast_symm:(castMat H).IsSymm:=by
    ext i j;simp only [Matrix.transpose_apply,castMat,Matrix.map_apply]
    have:=congrFun (congrFun hH.eq i) j;simp [Matrix.transpose_apply] at this;rw [this]
@@ -6721,7 +6721,7 @@ lemma two_indep_int_in_ker (r:Fin 3→ ℚ) {i₀:Fin 3} (hi₀:r i₀≠0) :
      (∑ j:Fin 3,(r j:ℝ)*(v j:ℝ)=0) ∧
      (∀ a b:ℤ,a•u+b•v=0→ a=0∧b=0):=by
  let D:ℕ:=(r 0).den*(r 1).den*(r 2).den
- have hD_pos:0<D:=Nat.mul_pos (Nat.mul_pos (r 0).den_pos (r 1).den_pos) (r 2).den_pos
+ have hD_pos:0< D:=Nat.mul_pos (Nat.mul_pos (r 0).den_pos (r 1).den_pos) (r 2).den_pos
  let L:Fin 3→ ℤ:=fun j =>
    match j with
    | 0=>(r 0).num*((r 1).den:ℤ)*((r 2).den:ℤ)
@@ -6811,9 +6811,9 @@ lemma int_eq_sq_of_rat_sq {N:ℤ} {t:ℚ} (h:(N:ℚ)=t^2) : ∃ m:ℤ,N=m^2:=by
      have htd:t*(t.den:ℚ)=(t.num:ℚ):=(div_eq_iff hden).mp (Rat.num_div_den t) |>.symm
      rw [h];linear_combination (t*(t.den:ℚ)+(t.num:ℚ))*htd
    exact_mod_cast hq
- have hdvd:(t.den:ℤ)∣t.num^2:=⟨N*t.den,by linarith⟩
- have hdvdN:t.den∣t.num.natAbs^2:=by
-   have:(t.den:ℤ)∣(t.num.natAbs:ℤ)^2:=by
+ have hdvd:(t.den:ℤ)∣ t.num^2:=⟨N*t.den,by linarith⟩
+ have hdvdN:t.den∣ t.num.natAbs^2:=by
+   have:(t.den:ℤ)∣ (t.num.natAbs:ℤ)^2:=by
      simpa [sq_abs,Int.natCast_natAbs] using hdvd
    exact_mod_cast this
  have hcop:Nat.Coprime t.den (t.num.natAbs^2):=(t.reduced.symm).pow_right 2
@@ -6838,7 +6838,7 @@ lemma not_all_rat_sq_ratio_of_pd_bin (Q₁:Matrix (Fin 3) (Fin 3) ℚ) (hQ₁:Is
      Int.cast_mul,Fin.sum_univ_three]
    rw [hsymQ 1 0,hsymQ 2 0,hsymQ 2 1]
    ring
- have hpos_of_ne : ∀ a b:ℤ,(a≠0∨b≠0)→ 0<qformQ Q₁ (a•u+b•v):=by
+ have hpos_of_ne : ∀ a b:ℤ,(a≠0∨b≠0)→ 0< qformQ Q₁ (a•u+b•v):=by
    intro a b hab
    have hne:z2r (a•u+b•v)≠0:=by
      intro h0
@@ -6848,13 +6848,13 @@ lemma not_all_rat_sq_ratio_of_pd_bin (Q₁:Matrix (Fin 3) (Fin 3) ℚ) (hQ₁:Is
          push_cast;simpa [z2r] using congrFun h0 i
        exact Int.cast_injective h1
      have:=hli a b hz;omega
-   have hR:0<(qformQ Q₁ (a•u+b•v):ℝ):=by
+   have hR:0< (qformQ Q₁ (a•u+b•v):ℝ):=by
      rw [← qform_castMat];exact hQ₁.2 _ hne
    exact Rat.cast_pos.mp hR
- have hα_pos:0 < α:=by
+ have hα_pos:0< α:=by
    have:=hpos_of_ne 1 0 (Or.inl one_ne_zero);simpa [α] using this
  let D:ℕ:=α.den * β.den * γ.den
- have hD_pos:0<D:=Nat.mul_pos (Nat.mul_pos α.den_pos β.den_pos) γ.den_pos
+ have hD_pos:0< D:=Nat.mul_pos (Nat.mul_pos α.den_pos β.den_pos) γ.den_pos
  let A':ℤ:=α.num*(β.den:ℤ)*(γ.den:ℤ)
  let B':ℤ:=β.num*(α.den:ℤ)*(γ.den:ℤ)
  let C':ℤ:=γ.num*(α.den:ℤ)*(β.den:ℤ)
@@ -6867,15 +6867,15 @@ lemma not_all_rat_sq_ratio_of_pd_bin (Q₁:Matrix (Fin 3) (Fin 3) ℚ) (hQ₁:Is
    dsimp [B',D];push_cast;rw [hrat_num β];ring
  have hC'_eq:(C':ℚ)=(D:ℚ) * γ:=by
    dsimp [C',D];push_cast;rw [hrat_num γ];ring
- have hA'_pos:0<A':=by
-   have:(0:ℚ)<(A':ℚ):=by rw [hA'_eq];positivity
+ have hA'_pos:0< A':=by
+   have:(0:ℚ)< (A':ℚ):=by rw [hA'_eq];positivity
    exact_mod_cast this
  let K:ℤ:=4*A'*C' - B'^2
- have hK_pos:0<K:=by
+ have hK_pos:0< K:=by
    have hpos0:=hpos_of_ne (-B') (2*A') (Or.inr (by omega))
-   have hDK:(0:ℚ)<(4*(A':ℚ))*((D:ℚ)*qformQ Q₁ ((-B')•u+(2*A')•v)):=by
-     have hA'Q:(0:ℚ)<(A':ℚ):=by exact_mod_cast hA'_pos
-     have hDQ:(0:ℚ)<(D:ℚ):=Nat.cast_pos.mpr hD_pos
+   have hDK:(0:ℚ)< (4*(A':ℚ))*((D:ℚ)*qformQ Q₁ ((-B')•u+(2*A')•v)):=by
+     have hA'Q:(0:ℚ)< (A':ℚ):=by exact_mod_cast hA'_pos
+     have hDQ:(0:ℚ)< (D:ℚ):=Nat.cast_pos.mpr hD_pos
      positivity
    rw [hexp] at hDK
    have hid:(4*(A':ℚ))*((D:ℚ)*(α * ((-B':ℤ):ℚ)^2 + β * ((-B':ℤ):ℚ)*((2*A':ℤ):ℚ) +
@@ -6889,14 +6889,14 @@ lemma not_all_rat_sq_ratio_of_pd_bin (Q₁:Matrix (Fin 3) (Fin 3) ℚ) (hQ₁:Is
          (2*(A':ℚ))^2*hC'_eq.symm
      rw [hlin];dsimp [K];push_cast;ring
    rw [hid] at hDK
-   have hK_posQ:(0:ℚ)<(K:ℚ):=by nlinarith [sq_pos_of_pos (show (0:ℚ)<A' by exact_mod_cast hA'_pos)]
+   have hK_posQ:(0:ℚ)< (K:ℚ):=by nlinarith [sq_pos_of_pos (show (0:ℚ)< A' by exact_mod_cast hA'_pos)]
    exact_mod_cast hK_posQ
  let n:ℤ:=K + |B'| + 1
  let M:ℤ:=2*A'*n+B'
- have hM_gt:K<M:=by
-   have h1 : -B' ≤ |B'|:=neg_le_abs B'
-   have h2:1≤A':=hA'_pos
-   have h3:0 ≤ |B'|:=abs_nonneg B'
+ have hM_gt:K< M:=by
+   have h1 : -B'≤ |B'|:=neg_le_abs B'
+   have h2:1≤ A':=hA'_pos
+   have h3:0≤ |B'|:=abs_nonneg B'
    dsimp [M,n];nlinarith
  obtain ⟨t,ht⟩:=hratio n 1 (Or.inr one_ne_zero)
  have hsq_rat:((M^2+K:ℤ):ℚ)=(2*(A':ℚ)*t)^2:=by
@@ -6914,17 +6914,17 @@ lemma not_all_rat_sq_ratio_of_pd_bin (Q₁:Matrix (Fin 3) (Fin 3) ℚ) (hQ₁:Is
      rw [this];ring
    rw [hlhs,hrhs] at hq;exact hq
  obtain ⟨m,hm⟩:=int_eq_sq_of_rat_sq hsq_rat
- have habs_m:M < |m|:=by
-   have hsq:M^2 < |m|^2:=by rw [sq_abs];linarith
+ have habs_m:M< |m|:=by
+   have hsq:M^2< |m|^2:=by rw [sq_abs];linarith
    nlinarith [abs_nonneg m]
- have hge:M+1 ≤ |m|:=by omega
- have hsq_ge:(M+1)^2≤m^2:=by
+ have hge:M+1≤ |m|:=by omega
+ have hsq_ge:(M+1)^2≤ m^2:=by
    rw [← sq_abs m];nlinarith [abs_nonneg m]
  nlinarith
 lemma repeated_gen_eigs_rat (R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
    (hR₁:IsPD (castMat R₁)) (hR₂:R₂.IsSymm)
    (Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (m:Fin 3→ ℝ)
-   (hm_eq:m 0=m 1) (hm_lt:m 1<m 2)
+   (hm_eq:m 0=m 1) (hm_lt:m 1< m 2)
    (hB1 : ∀ x,qform (castMat R₁) x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2)
    (hB2 : ∀ x,qform (castMat R₂) x=m 0*(Y x 0)^2+m 1*(Y x 1)^2+m 2*(Y x 2)^2)
    (hrep : ∀ {a b c:ℚ} {r s:ℝ},r≠s→ 2*r+s=(a:ℝ) →
@@ -7029,7 +7029,7 @@ lemma repeated_gen_eigs_rat (R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
 lemma middle_eigenvalue_strict (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
    (_hQ₁:IsPD (castMat Q₁)) (hQ₂:Q₂.IsSymm) (hR₁:IsPD (castMat R₁)) (hR₂:R₂.IsSymm)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ)
-   (hl01:l 0<l 1) (hl12:l 1<l 2) (hm01:m 0≤m 1) (hm12:m 1≤m 2)
+   (hl01:l 0< l 1) (hl12:l 1< l 2) (hm01:m 0≤ m 1) (hm12:m 1≤ m 2)
    (hm0:m 0=l 0) (hm2:m 2=l 2)
    (hA1 : ∀ x,qform (castMat Q₁) x=(X x 0)^2+(X x 1)^2+(X x 2)^2)
    (hA2 : ∀ x,qform (castMat Q₂) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
@@ -7040,10 +7040,10 @@ lemma middle_eigenvalue_strict (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
    (hrep : ∀ {a b c:ℚ} {r s:ℝ},r≠s→ 2*r+s=(a:ℝ) →
      r^2+2*r*s=(b:ℝ)→ r^2*s=(c:ℝ) →
      ∃ r_q s_q:ℚ,r=(r_q:ℝ)∧s=(s_q:ℝ)) :
-   m 0<m 1∧m 1<m 2:=by
+   m 0< m 1∧m 1< m 2:=by
  have hno_left : ∀(Q2 R2:Matrix (Fin 3) (Fin 3) ℚ) (X' Y':(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ))
      (l' m':Fin 3→ ℝ),Q2.IsSymm→ R2.IsSymm →
-     l' 0<l' 1→ l' 1<l' 2→ m' 0=m' 1→ m' 1<m' 2→ m' 0=l' 0 →
+     l' 0< l' 1→ l' 1< l' 2→ m' 0=m' 1→ m' 1< m' 2→ m' 0=l' 0 →
      (∀ x,qform (castMat Q₁) x=(X' x 0)^2+(X' x 1)^2+(X' x 2)^2) →
      (∀ x,qform (castMat Q2) x=l' 0*(X' x 0)^2+l' 1*(X' x 1)^2+l' 2*(X' x 2)^2) →
      (∀ x,qform (castMat R₁) x=(Y' x 0)^2+(Y' x 1)^2+(Y' x 2)^2) →
@@ -7165,7 +7165,7 @@ lemma middle_eigenvalue_strict (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
 theorem distinct_eigs_equiv (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
    (hQ₁:IsPD (castMat Q₁)) (hQ₂:Q₂.IsSymm) (hR₁:IsPD (castMat R₁)) (hR₂:R₂.IsSymm)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ)
-   (hl01:l 0<l 1) (hl12:l 1<l 2) (hm01:m 0≤m 1) (hm12:m 1≤m 2)
+   (hl01:l 0< l 1) (hl12:l 1< l 2) (hm01:m 0≤ m 1) (hm12:m 1≤ m 2)
    (hm0:m 0=l 0) (hm2:m 2=l 2)
    (hA1 : ∀ x,qform (castMat Q₁) x=(X x 0)^2+(X x 1)^2+(X x 2)^2)
    (hA2 : ∀ x,qform (castMat Q₂) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
@@ -7179,7 +7179,7 @@ theorem distinct_eigs_equiv (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
      r^2+2*r*s=(b:ℝ)→ r^2*s=(c:ℝ) →
      ∃ r_q s_q:ℚ,r=(r_q:ℝ)∧s=(s_q:ℝ))
    (hpencil : ∀(X' Y':(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l₀ l₁ l₂ m₁:ℝ),
-     l₀<l₁→ l₁<l₂→ l₀<m₁→ m₁<l₂ →
+     l₀< l₁→ l₁< l₂→ l₀< m₁→ m₁< l₂ →
      (∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧
        (Y' (z2r w) 0^2+Y' (z2r w) 1^2+Y' (z2r w) 2^2 =
          X' (z2r v) 0^2+X' (z2r v) 1^2+X' (z2r v) 2^2) ∧
@@ -7226,7 +7226,7 @@ theorem distinct_eigs_equiv (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
        t≠0→ ε ≤ |t|:=by
    intro M Z hM hZq j
    let D:ℕ:=∏ p:Fin 3 × Fin 3,(M p.1 p.2).den
-   have hD_pos:0<D:=Finset.prod_pos fun p _=>(M p.1 p.2).den_pos
+   have hD_pos:0< D:=Finset.prod_pos fun p _=>(M p.1 p.2).den_pos
    refine ⟨Real.sqrt (1/(D:ℝ)),Real.sqrt_pos.mpr (by positivity),?_⟩
    intro t ⟨v,hv⟩ ht0
    have hv_ne:v≠0:=by
@@ -7237,13 +7237,13 @@ theorem distinct_eigs_equiv (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
      rw [← qform_castMat,hZq]
      have hZv:Z (z2r v)=Pi.single j t:=hv
      rw [hZv];fin_cases j<;>simp
-   have hposQ:0<qformQ M v:=by
-     have:0<(qformQ M v:ℝ):=by rw [← hZval];exact sq_pos_of_ne_zero ht0
+   have hposQ:0< qformQ M v:=by
+     have:0< (qformQ M v:ℝ):=by rw [← hZval];exact sq_pos_of_ne_zero ht0
      exact_mod_cast this
    have hDmul_int : ∃ N:ℤ,((D:ℚ)*qformQ M v)=(N:ℚ):=by
      have hterm : ∀ i j:Fin 3,∃ n:ℤ,(D:ℚ)*(M i j*(v i:ℚ)*(v j:ℚ))=(n:ℚ):=by
        intro i j
-       have hdvd:(M i j).den∣D:=Finset.dvd_prod_of_mem _ (Finset.mem_univ (i,j))
+       have hdvd:(M i j).den∣ D:=Finset.dvd_prod_of_mem _ (Finset.mem_univ (i,j))
        obtain ⟨q,hq⟩:=hdvd
        refine ⟨(q:ℤ)*(M i j).num*v i*v j,?_⟩
        have hMij:((M i j).den:ℚ)*M i j=((M i j).num:ℚ):=by
@@ -7256,15 +7256,15 @@ theorem distinct_eigs_equiv (Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ)
      simp only [qformQ,Finset.mul_sum,Int.cast_sum]
      exact Finset.sum_congr rfl fun i _=>Finset.sum_congr rfl fun j _=>hf i j
    obtain ⟨N,hN⟩:=hDmul_int
-   have hN_pos:0<N:=by
-     have:(0:ℚ)<(N:ℚ):=by rw [← hN];positivity
+   have hN_pos:0< N:=by
+     have:(0:ℚ)< (N:ℚ):=by rw [← hN];positivity
      exact_mod_cast this
-   have hN_ge1:(1:ℝ)≤(N:ℝ):=by exact_mod_cast hN_pos
-   have hge:1/(D:ℝ)≤t^2:=by
+   have hN_ge1:(1:ℝ)≤ (N:ℝ):=by exact_mod_cast hN_pos
+   have hge:1/(D:ℝ)≤ t^2:=by
      rw [hZval,div_le_iff₀ (Nat.cast_pos.mpr hD_pos)]
      have hNR:(D:ℝ)*(qformQ M v:ℝ)=(N:ℝ):=by exact_mod_cast hN
      linarith
-   calc Real.sqrt (1/(D:ℝ))≤Real.sqrt (t^2):=Real.sqrt_le_sqrt hge
+   calc Real.sqrt (1/(D:ℝ))≤ Real.sqrt (t^2):=Real.sqrt_le_sqrt hge
      _ = |t|:=Real.sqrt_sq_eq_abs t
  obtain ⟨k₁,hk₁⟩:=hsign Λ₁ Λ₂
    (fun x ⟨v,hv⟩=>by
@@ -7423,7 +7423,7 @@ lemma castMat_linearIndependent_real {r:ℕ} (M:Fin r→ Matrix (Fin 3) (Fin 3) 
  simp_rw [hinner] at hzero
  simpa using hzero
 set_option maxHeartbeats 800000 in
-theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
+theorem r_ge_3_equiv {r:ℕ} (hr3:3≤ r)
    (α : Fin r→ ℝ) (As Bs:Fin r→ Matrix (Fin 3) (Fin 3) ℚ)
    (hAs_li:LinearIndependent ℚ As)
    (hsym : ∀ k,(As k).IsSymm∧(Bs k).IsSymm)
@@ -7433,8 +7433,8 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
    (hjoint_AB : ∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧ ∀ k,qformQ (Bs k) w=qformQ (As k) v)
    (hjoint_BA : ∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧ ∀ k,qformQ (As k) v=qformQ (Bs k) w)
    (hspec : ∀ c:Fin r→ ℝ,
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*qform (castMat (As k)) x) ↔
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*qform (castMat (Bs k)) x))
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*qform (castMat (As k)) x) ↔
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*qform (castMat (Bs k)) x))
    (q₀:Fin r→ ℚ)
    (hA0_pd:IsPD (∑ k,(q₀ k:ℝ)•castMat (As k)))
    (hB0_pd:IsPD (∑ k,(q₀ k:ℝ)•castMat (Bs k)))
@@ -7443,7 +7443,7 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
        Tᵀ * A₁*T=1 ∧ ∀ x,qform A₁ x = ∑ i:Fin 3,(Tinv.mulVec x i)^2)
    (hdiag : ∀ S:Matrix (Fin 3) (Fin 3) ℝ,S.IsSymm →
      ∃(Q:Matrix (Fin 3) (Fin 3) ℝ) (l:Fin 3→ ℝ),
-       Qᵀ * Q=1∧Q*Qᵀ = 1∧l 0≤l 1∧l 1≤l 2 ∧
+       Qᵀ * Q=1∧Q*Qᵀ = 1∧l 0≤ l 1∧l 1≤ l 2 ∧
        Q*S*Qᵀ = Matrix.diagonal l ∧
        ∀ x,qform S x = ∑ i:Fin 3,l i*(Q.mulVec x i)^2)
    (hdisc_eig : ∀(S Q:Matrix (Fin 3) (Fin 3) ℝ) (l:Fin 3→ ℝ),
@@ -7454,18 +7454,18 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
      ∃ a b c:ℝ,symmDisc3 (a•(1:Matrix (Fin 3) (Fin 3) ℝ)+b•M₁+c•M₂)≠0)
    (hsim : ∀ A₁ A₂:Matrix (Fin 3) (Fin 3) ℝ,IsPD A₁→ A₂.IsSymm →
      ∃(X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l:Fin 3→ ℝ),
-       l 0≤l 1∧l 1≤l 2 ∧
+       l 0≤ l 1∧l 1≤ l 2 ∧
        (∀ x,qform A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2) ∧
        (∀ x,qform A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2))
    (hspec_ext : ∀(A₁ A₂ B₁ B₂:Matrix (Fin 3) (Fin 3) ℝ)
      (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ),
-     l 0≤l 1→ l 1≤l 2→ m 0≤m 1→ m 1≤m 2 →
+     l 0≤ l 1→ l 1≤ l 2→ m 0≤ m 1→ m 1≤ m 2 →
      (∀ x,qform A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2) →
      (∀ x,qform A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2) →
      (∀ x,qform B₁ x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2) →
      (∀ x,qform B₂ x=m 0*(Y x 0)^2+m 1*(Y x 1)^2+m 2*(Y x 2)^2) →
-     (∀ c₁ c₂:ℝ,(∀ x,0≤c₁*qform A₁ x+c₂*qform A₂ x) ↔
-                   (∀ x,0≤c₁*qform B₁ x+c₂*qform B₂ x)) →
+     (∀ c₁ c₂:ℝ,(∀ x,0≤ c₁*qform A₁ x+c₂*qform A₂ x) ↔
+                   (∀ x,0≤ c₁*qform B₁ x+c₂*qform B₂ x)) →
      m 0=l 0∧m 2=l 2)
    (hfin : ∀ A₁ B₁:Matrix (Fin 3) (Fin 3) ℝ,IsPD A₁ →
      Set.Finite {U:Matrix (Fin 3) (Fin 3) ℤ | IsUnit U.det ∧
@@ -7473,7 +7473,7 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
    (hdistinct : ∀(Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ),
      IsPD (castMat Q₁)→ Q₂.IsSymm→ IsPD (castMat R₁)→ R₂.IsSymm →
      ∀(X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ),
-     l 0<l 1→ l 1<l 2→ m 0≤m 1→ m 1≤m 2→ m 0=l 0→ m 2=l 2 →
+     l 0< l 1→ l 1< l 2→ m 0≤ m 1→ m 1≤ m 2→ m 0=l 0→ m 2=l 2 →
      (∀ x,qform (castMat Q₁) x=(X x 0)^2+(X x 1)^2+(X x 2)^2) →
      (∀ x,qform (castMat Q₂) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2) →
      (∀ x,qform (castMat R₁) x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2) →
@@ -7619,8 +7619,8 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
      exact Finset.sum_congr rfl fun k _=>by rw [hkv k]
    · simp [M,N,hj,hkv]
  have hMN_spec : ∀ d:Fin r→ ℝ,
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ j,d j*qform (castMat (M j)) x) ↔
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ j,d j*qform (castMat (N j)) x):=by
+     (∀ x:Fin 3→ ℝ,0≤ ∑ j,d j*qform (castMat (M j)) x) ↔
+     (∀ x:Fin 3→ ℝ,0≤ ∑ j,d j*qform (castMat (N j)) x):=by
    intro d
    let c:Fin r→ ℝ:=fun k=>d 0*(q₀ k:ℝ)+if k=k₀ then 0 else d (σ.symm k)
    have hrew : ∀(Xs Ys:Fin r→ Matrix (Fin 3) (Fin 3) ℚ),
@@ -7736,9 +7736,9 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
      (((continuous_const.mul hp1).mul hp2).mul hp3)
  have hopen:IsOpen {p:ℝ × ℝ × ℝ | discFn p≠0}:=isOpen_ne.preimage hcont_disc
  obtain ⟨ε,hε_pos,hball⟩:=Metric.isOpen_iff.mp hopen (a₀,b₀,c₀) hdisc0
- obtain ⟨aq,haq1,haq2⟩:=exists_rat_btwn (show a₀ - ε / 2<a₀ + ε / 2 by linarith)
- obtain ⟨bq,hbq1,hbq2⟩:=exists_rat_btwn (show b₀ - ε / 2<b₀ + ε / 2 by linarith)
- obtain ⟨cq,hcq1,hcq2⟩:=exists_rat_btwn (show c₀ - ε / 2<c₀ + ε / 2 by linarith)
+ obtain ⟨aq,haq1,haq2⟩:=exists_rat_btwn (show a₀ - ε / 2< a₀ + ε / 2 by linarith)
+ obtain ⟨bq,hbq1,hbq2⟩:=exists_rat_btwn (show b₀ - ε / 2< b₀ + ε / 2 by linarith)
+ obtain ⟨cq,hcq1,hcq2⟩:=exists_rat_btwn (show c₀ - ε / 2< c₀ + ε / 2 by linarith)
  have hdisc_q:discFn ((aq:ℝ),(bq:ℝ),(cq:ℝ))≠0:=by
    have hmem:((aq:ℝ),(bq:ℝ),(cq:ℝ)) ∈ Metric.ball (a₀,b₀,c₀) ε:=by
      rw [Metric.mem_ball,Prod.dist_eq,Prod.dist_eq]
@@ -7856,8 +7856,8 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
    obtain ⟨Q,l,hQtQ,hQQt,hl01,hl12,hQdiag,hqSc⟩:=hdiag (Sc (n:ℝ)) hSc_symm
    have hdisc_ne:symmDisc3 (Sc (n:ℝ))≠0:=by rw [← hP_eval (n:ℝ)];exact hn
    rw [hdisc_eig (Sc (n:ℝ)) Q l hQtQ hQQt hQdiag] at hdisc_ne
-   have hl01_lt:l 0<l 1:=lt_of_le_of_ne hl01 fun h=>hdisc_ne (by simp [h])
-   have hl12_lt:l 1<l 2:=lt_of_le_of_ne hl12 fun h=>hdisc_ne (by simp [h])
+   have hl01_lt:l 0< l 1:=lt_of_le_of_ne hl01 fun h=>hdisc_ne (by simp [h])
+   have hl12_lt:l 1< l 2:=lt_of_le_of_ne hl12 fun h=>hdisc_ne (by simp [h])
    let Pmat:=Q*Tinv
    let PinvMat:=T*Qᵀ
    have hPPinv:Pmat*PinvMat=1:=by
@@ -7908,8 +7908,8 @@ theorem r_ge_3_equiv {r:ℕ} (hr3:3≤r)
      rw [← hX_eq,Fin.sum_univ_three]
    obtain ⟨Y,m,hm01,hm12,hB1Y,hB2Y⟩:=hsim (castMat (N 0)) (castMat (R2 n)) hN0_pd hR2Rs
    have hpair_spec : ∀ c₁ c₂:ℝ,
-       (∀ x,0≤c₁*qform (castMat (M 0)) x+c₂*qform (castMat (Q2 n)) x) ↔
-       (∀ x,0≤c₁*qform (castMat (N 0)) x+c₂*qform (castMat (R2 n)) x):=by
+       (∀ x,0≤ c₁*qform (castMat (M 0)) x+c₂*qform (castMat (Q2 n)) x) ↔
+       (∀ x,0≤ c₁*qform (castMat (N 0)) x+c₂*qform (castMat (R2 n)) x):=by
      intro c₁ c₂
      let d:Fin r→ ℝ:=fun k=>(if k=0 then c₁ else 0)+c₂*(cQ n k:ℝ)
      have hrew : ∀(Xs:Fin r→ Matrix (Fin 3) (Fin 3) ℚ) (x:Fin 3→ ℝ),
@@ -8030,7 +8030,7 @@ def form3Q (Q:Matrix (Fin 3) (Fin 3) ℚ) (v:Fin 3→ ℤ):ℚ :=
 def castM (Q:Matrix (Fin 3) (Fin 3) ℚ):Matrix (Fin 3) (Fin 3) ℝ :=
  Q.map (Rat.cast:ℚ→ ℝ)
 def IsPD3 (A:Matrix (Fin 3) (Fin 3) ℝ):Prop :=
- A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0<form3 A x
+ A.IsSymm ∧ ∀ x:Fin 3→ ℝ,x≠0→ 0< form3 A x
 def EquivTo3 (f F:(Fin 3→ ℝ)→ ℝ):Prop :=
  ∃ U:Matrix (Fin 3) (Fin 3) ℤ,IsUnit U.det ∧ ∀ x,F x=f ((U.map (Int.cast:ℤ→ ℝ)).mulVec x)
 def hexF3 (c d:ℝ) (x:Fin 3→ ℝ):ℝ:=c*(x 0^2 - x 0*x 1+x 1^2)+d*x 2^2
@@ -8043,8 +8043,8 @@ structure QForm2 where
  c:ℝ
 def QForm2.eval (f:QForm2) (x y:ℝ):ℝ:=f.a*x^2+f.b*x*y+f.c*y^2
 def QForm2.evalZ (f:QForm2) (x y:ℤ):ℝ:=f.eval (x:ℝ) (y:ℝ)
-def QForm2.IsPosDef (f:QForm2):Prop:=0<f.a∧0<4*f.a*f.c - f.b^2
-def QForm2.Reduced (f:QForm2):Prop:=0<f.a∧0≤f.b∧f.b≤f.a∧f.a≤f.c
+def QForm2.IsPosDef (f:QForm2):Prop:=0< f.a∧0< 4*f.a*f.c - f.b^2
+def QForm2.Reduced (f:QForm2):Prop:=0< f.a∧0≤ f.b∧f.b≤ f.a∧f.a≤ f.c
 def QForm2.values (f:QForm2):Set ℝ := {v | ∃ x y:ℤ,(x≠0∨y≠0)∧f.evalZ x y=v}
 def QForm2.comp (f:QForm2) (p q r s:ℝ):QForm2 :=
  ⟨f.a*p^2+f.b*p*r+f.c*r^2,
@@ -8057,10 +8057,10 @@ lemma QForm2.comp_disc (f:QForm2) (p q r s:ℝ) :
    4*(f.comp p q r s).a*(f.comp p q r s).c - (f.comp p q r s).b^2 =
      (p*s - q*r)^2*(4*f.a*f.c - f.b^2):=by
  simp only [QForm2.comp];ring
-lemma QForm2.nonneg_of_pd {f:QForm2} (hf:f.IsPosDef) (x y:ℝ):0≤f.eval x y:=by
+lemma QForm2.nonneg_of_pd {f:QForm2} (hf:f.IsPosDef) (x y:ℝ):0≤ f.eval x y:=by
  have h4:4*f.a*f.eval x y=(2*f.a*x+f.b*y)^2+(4*f.a*f.c - f.b^2)*y^2:=by
    simp only [QForm2.eval];ring
- have hnn:0≤4*f.a*f.eval x y:=by
+ have hnn:0≤ 4*f.a*f.eval x y:=by
    rw [h4];nlinarith [sq_nonneg (2*f.a*x+f.b*y),sq_nonneg y,hf.2]
  nlinarith [hf.1]
 lemma int_mat_cast_mul (U V:Matrix (Fin 3) (Fin 3) ℤ) :
@@ -8117,26 +8117,26 @@ lemma exists_sl3z_row (L:Fin 3→ ℤ)
      refine ⟨W,?_,fun j=>?_⟩
      · rw [Matrix.det_fin_three];simp [W];linarith
      · fin_cases j<;>simp [W,hL1,hL2]
-   · have hg_pos:0<g₁₂:=Nat.pos_of_ne_zero hg0
+   · have hg_pos:0< g₁₂:=Nat.pos_of_ne_zero hg0
      have hg_int:Int.gcd (L 1) (L 2)=g₁₂:=rfl
      obtain ⟨b₁,hb₁⟩:=Int.gcd_dvd_left (L 1) (L 2)
      obtain ⟨c₁,hc₁⟩:=Int.gcd_dvd_right (L 1) (L 2)
      rw [hg_int] at hb₁ hc₁
      have hg_b1c1:Int.gcd b₁ c₁=1:=by
-       have hmul:g₁₂*Int.gcd b₁ c₁=g₁₂:=by
-         calc g₁₂*Int.gcd b₁ c₁=Int.gcd ((g₁₂:ℤ)*b₁) ((g₁₂:ℤ)*c₁):=by
+       have hmul:g₁₂ * Int.gcd b₁ c₁=g₁₂:=by
+         calc g₁₂ * Int.gcd b₁ c₁=Int.gcd ((g₁₂:ℤ)*b₁) ((g₁₂:ℤ)*c₁):=by
                rw [Int.gcd_mul_left,Int.natAbs_natCast]
            _=Int.gcd (L 1) (L 2):=by rw [← hb₁,← hc₁]
            _=g₁₂:=hg_int
        exact Nat.eq_of_mul_eq_mul_left hg_pos (by linarith)
-     have hbez1:b₁*Int.gcdA b₁ c₁+c₁*Int.gcdB b₁ c₁=1:=by
+     have hbez1:b₁ * Int.gcdA b₁ c₁+c₁ * Int.gcdB b₁ c₁=1:=by
        have:=Int.gcd_eq_gcd_ab b₁ c₁;rw [hg_b1c1] at this;simpa using this.symm
      let r₁:ℤ:=-Int.gcdB b₁ c₁
      let s₁:ℤ:=Int.gcdA b₁ c₁
      have hdet1:b₁*s₁ - c₁*r₁=1:=by dsimp [r₁,s₁];linarith
      have hg0_int:Int.gcd (L 0) (g₁₂:ℤ)=1:=by
        simpa [Int.gcd,Int.natAbs_natCast,g₁₂] using hprim
-     have hbez2:L 0*Int.gcdA (L 0) (g₁₂:ℤ)+(g₁₂:ℤ)*Int.gcdB (L 0) (g₁₂:ℤ)=1:=by
+     have hbez2:L 0 * Int.gcdA (L 0) (g₁₂:ℤ)+(g₁₂:ℤ) * Int.gcdB (L 0) (g₁₂:ℤ)=1:=by
        have:=Int.gcd_eq_gcd_ab (L 0) (g₁₂:ℤ);rw [hg0_int] at this;simpa using this.symm
      let p:ℤ:=Int.gcdA (L 0) (g₁₂:ℤ)
      let q:ℤ:=Int.gcdB (L 0) (g₁₂:ℤ)
@@ -8161,13 +8161,13 @@ lemma exists_sl3z_row (L:Fin 3→ ℤ)
  rw [← hmul]
  simp only [Matrix.mulVec,dotProduct,Matrix.map_apply]
  exact Finset.sum_congr rfl fun j _=>by rw [hWrow j]
-lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0<d) :
+lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0< d) :
    ∃(L:Fin 3→ ℤ) (α : ℚ),
-     Nat.gcd (L 0).natAbs (Nat.gcd (L 1).natAbs (L 2).natAbs)=1∧0 < α ∧
+     Nat.gcd (L 0).natAbs (Nat.gcd (L 1).natAbs (L 2).natAbs)=1∧0< α ∧
      ∀ x:Fin 3→ ℝ,(d:ℝ)*(∑ j:Fin 3,(r j:ℝ)*x j)^2 =
        (α : ℝ)*(∑ j:Fin 3,(L j:ℝ)*x j)^2:=by
  let D:ℕ:=(r 0).den*(r 1).den*(r 2).den
- have hD_pos:0<D:=Nat.mul_pos (Nat.mul_pos (r 0).den_pos (r 1).den_pos) (r 2).den_pos
+ have hD_pos:0< D:=Nat.mul_pos (Nat.mul_pos (r 0).den_pos (r 1).den_pos) (r 2).den_pos
  let L0:Fin 3→ ℤ:=fun j =>
    match j with
    | 0=>(r 0).num*((r 1).den:ℤ)*((r 2).den:ℤ)
@@ -8179,7 +8179,7 @@ lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0<d
      rw [Rat.cast_def];field_simp [hne]
    fin_cases j<;>(dsimp [L0,D];push_cast;simp only [hrat];ring)
  let g:ℕ:=Nat.gcd (L0 0).natAbs (Nat.gcd (L0 1).natAbs (L0 2).natAbs)
- have hg_pos:0<g:=by
+ have hg_pos:0< g:=by
    obtain ⟨i,hi⟩:=hr
    have hLi:L0 i≠0:=by
      intro h0
@@ -8194,9 +8194,9 @@ lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0<d
      have h2:=Nat.eq_zero_of_gcd_eq_zero_right h12
      fin_cases i<;>exact hLi (Int.natAbs_eq_zero.mp (by assumption))
    exact Nat.pos_of_ne_zero hne0
- have hdvd_L0 : ∀ j:Fin 3,(g:ℤ)∣L0 j:=by
+ have hdvd_L0 : ∀ j:Fin 3,(g:ℤ)∣ L0 j:=by
    intro j
-   have hdN:g∣(L0 j).natAbs:=by
+   have hdN:g∣ (L0 j).natAbs:=by
      fin_cases j
      · exact Nat.gcd_dvd_left _ _
      · exact (Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_left _ _)
@@ -8212,9 +8212,9 @@ lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0<d
      rw [habs 0,habs 1,habs 2]
    exact Nat.eq_of_mul_eq_mul_left hg_pos (by linarith)
  let α : ℚ:=d*((g:ℚ)/(D:ℚ))^2
- have hα_pos:0 < α:=by
-   have hD_posQ:(0:ℚ)<(D:ℚ):=Nat.cast_pos.mpr hD_pos
-   have hg_posQ:(0:ℚ)<(g:ℚ):=Nat.cast_pos.mpr hg_pos
+ have hα_pos:0< α:=by
+   have hD_posQ:(0:ℚ)< (D:ℚ):=Nat.cast_pos.mpr hD_pos
+   have hg_posQ:(0:ℚ)< (g:ℚ):=Nat.cast_pos.mpr hg_pos
    dsimp [α];positivity
  refine ⟨L,α,hprim,hα_pos,fun x=>?_⟩
  have hDne:(D:ℝ)≠0:=Nat.cast_ne_zero.mpr hD_pos.ne'
@@ -8226,7 +8226,7 @@ lemma primitive_of_rat_vec (r:Fin 3→ ℚ) (hr : ∃ i,r i≠0) {d:ℚ} (hd:0<d
    field_simp [hDne];linear_combination -x j*h1
  rw [hsum];simp only [α];push_cast;ring
 lemma complete_square_3d (M:Matrix (Fin 3) (Fin 3) ℚ) (hM:IsPD3 (castM M)) :
-   ∃(Q:QForm2) (p₁ p₂ γ : ℚ),Q.IsPosDef∧0 < γ ∧
+   ∃(Q:QForm2) (p₁ p₂ γ : ℚ),Q.IsPosDef∧0< γ ∧
      (∀ x y:ℝ,Q.eval x y=form3 (castM M) ![x,y,0]) ∧
      (∀ x:Fin 3→ ℝ,form3 (castM M) x =
        Q.eval (x 0+(p₁:ℝ)*x 2) (x 1+(p₂:ℝ)*x 2)+(γ : ℝ)*(x 2)^2):=by
@@ -8234,24 +8234,24 @@ lemma complete_square_3d (M:Matrix (Fin 3) (Fin 3) ℚ) (hM:IsPD3 (castM M)) :
    have h:=congrFun (congrFun hM.1.eq i) j
    simp only [Matrix.transpose_apply,castM,Matrix.map_apply] at h
    exact Rat.cast_injective h
- have hM00:0<M 0 0:=by
+ have hM00:0< M 0 0:=by
    have hR:=hM.2 ![1,0,0] (by intro h;have:=congrFun h 0;norm_num at this)
    have hev:form3 (castM M) ![1,0,0]=(M 0 0:ℝ):=by
      simp [form3,castM,Fin.sum_univ_three]
    rw [hev] at hR;exact Rat.cast_pos.mp hR
  let Δ : ℚ:=M 0 0*M 1 1 - M 0 1^2
- have hΔ_pos:0 < Δ:=by
+ have hΔ_pos:0< Δ:=by
    have hne : ![-(M 0 1:ℝ),(M 0 0:ℝ),0]≠0:=by
      intro h;have:=congrFun h 1
-     have h00R:(0:ℝ)<(M 0 0:ℝ):=Rat.cast_pos.mpr hM00
+     have h00R:(0:ℝ)< (M 0 0:ℝ):=Rat.cast_pos.mpr hM00
      simp at this;linarith
    have hpos:=hM.2 _ hne
    have hev:form3 (castM M) ![-(M 0 1:ℝ),(M 0 0:ℝ),0]=(M 0 0:ℝ)*(Δ : ℝ):=by
      simp [form3,castM,Fin.sum_univ_three]
      rw [hsymQ 0 1];dsimp [Δ];push_cast;ring
    rw [hev] at hpos
-   have h00R:(0:ℝ)<(M 0 0:ℝ):=Rat.cast_pos.mpr hM00
-   have hΔR:(0:ℝ)<(Δ : ℝ):=by nlinarith
+   have h00R:(0:ℝ)< (M 0 0:ℝ):=Rat.cast_pos.mpr hM00
+   have hΔR:(0:ℝ)< (Δ : ℝ):=by nlinarith
    exact Rat.cast_pos.mp hΔR
  let p₁:ℚ:=(M 1 1*M 0 2 - M 0 1*M 1 2) / Δ
  let p₂:ℚ:=(M 0 0*M 1 2 - M 0 1*M 0 2) / Δ
@@ -8260,7 +8260,7 @@ lemma complete_square_3d (M:Matrix (Fin 3) (Fin 3) ℚ) (hM:IsPD3 (castM M)) :
  have hQ_pd:Q.IsPosDef:=by
    constructor
    · exact Rat.cast_pos.mpr hM00
-   · have hΔR:(0:ℝ)<(Δ : ℝ):=Rat.cast_pos.mpr hΔ_pos
+   · have hΔR:(0:ℝ)< (Δ : ℝ):=Rat.cast_pos.mpr hΔ_pos
      dsimp [Q,Δ] at hΔR ⊢;push_cast at hΔR;linarith
  have hQ_eq : ∀ x y:ℝ,Q.eval x y=form3 (castM M) ![x,y,0]:=fun x y=>by
    simp [Q,QForm2.eval,form3,castM,Fin.sum_univ_three]
@@ -8279,7 +8279,7 @@ lemma complete_square_3d (M:Matrix (Fin 3) (Fin 3) ℚ) (hM:IsPD3 (castM M)) :
    rw [hsymQ 0 1,hsymQ 0 2,hsymQ 1 2]
    push_cast
    linear_combination -2*x 0*x 2*hp1_eq - 2*x 1*x 2*hp2_eq
- have hγ_pos:0 < γ:=by
+ have hγ_pos:0< γ:=by
    have hne : ![-(p₁:ℝ),-(p₂:ℝ),1]≠0:=by
      intro h;have:=congrFun h 2;simp at this
    have hpos:=hM.2 _ hne
@@ -8290,12 +8290,12 @@ lemma complete_square_3d (M:Matrix (Fin 3) (Fin 3) ℚ) (hM:IsPD3 (castM M)) :
 structure ShiftDeps:Prop where
  hsuper : ∀(p₁ p₂:ℚ),
    ∃(m:ℕ) (e₁₁ e₁₂ e₂₁ e₂₂:ℝ) (c:ℤ),
-     0<m∧e₁₁*e₂₂ - e₁₂*e₂₁=1/(m:ℝ) ∧
-     (∀ k:ℤ,(∃ x y:ℤ,(x:ℝ)+(k:ℝ)*(p₁:ℝ)=0∧(y:ℝ)+(k:ℝ)*(p₂:ℝ)=0)↔(m:ℤ)∣k) ∧
+     0< m∧e₁₁*e₂₂ - e₁₂*e₂₁=1/(m:ℝ) ∧
+     (∀ k:ℤ,(∃ x y:ℤ,(x:ℝ)+(k:ℝ)*(p₁:ℝ)=0∧(y:ℝ)+(k:ℝ)*(p₂:ℝ)=0)↔(m:ℤ)∣ k) ∧
      (∀ x y:ℤ,∃ u v:ℤ,
        e₁₁*(x:ℝ)+e₁₂*(y:ℝ)=(u:ℝ)+((c*x:ℤ):ℝ)*(p₁:ℝ) ∧
        e₂₁*(x:ℝ)+e₂₂*(y:ℝ)=(v:ℝ)+((c*x:ℤ):ℝ)*(p₂:ℝ)) ∧
-     (∀ k u v:ℤ,∃ x y:ℤ,(m:ℤ)∣(c*x - k) ∧
+     (∀ k u v:ℤ,∃ x y:ℤ,(m:ℤ)∣ (c*x - k) ∧
        e₁₁*(x:ℝ)+e₁₂*(y:ℝ)=(u:ℝ)+(k:ℝ)*(p₁:ℝ) ∧
        e₂₁*(x:ℝ)+e₂₂*(y:ℝ)=(v:ℝ)+(k:ℝ)*(p₂:ℝ))
  hgauss : ∀ g:QForm2,g.IsPosDef →
@@ -8313,23 +8313,23 @@ structure ShiftDeps:Prop where
 structure R2Deps:Prop extends ShiftDeps where
  hsim : ∀(A₁ A₂:Matrix (Fin 3) (Fin 3) ℝ),IsPD3 A₁→ A₂.IsSymm →
    ∃(X:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l:Fin 3→ ℝ),
-     l 0≤l 1∧l 1≤l 2 ∧
+     l 0≤ l 1∧l 1≤ l 2 ∧
      (∀ x:Fin 3→ ℝ,form3 A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2) ∧
      (∀ x:Fin 3→ ℝ,form3 A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
  hspecex : ∀(A₁ A₂ B₁ B₂:Matrix (Fin 3) (Fin 3) ℝ)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ),
-   l 0≤l 1→ l 1≤l 2→ m 0≤m 1→ m 1≤m 2 →
+   l 0≤ l 1→ l 1≤ l 2→ m 0≤ m 1→ m 1≤ m 2 →
    (∀ x,form3 A₁ x=(X x 0)^2+(X x 1)^2+(X x 2)^2) →
    (∀ x,form3 A₂ x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2) →
    (∀ x,form3 B₁ x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2) →
    (∀ x,form3 B₂ x=m 0*(Y x 0)^2+m 1*(Y x 1)^2+m 2*(Y x 2)^2) →
-   (∀ c₁ c₂:ℝ,(∀ x,0≤c₁*form3 A₁ x+c₂*form3 A₂ x) ↔
-     (∀ x,0≤c₁*form3 B₁ x+c₂*form3 B₂ x)) →
+   (∀ c₁ c₂:ℝ,(∀ x,0≤ c₁*form3 A₁ x+c₂*form3 A₂ x) ↔
+     (∀ x,0≤ c₁*form3 B₁ x+c₂*form3 B₂ x)) →
    m 0=l 0∧m 2=l 2
  hdistinct : ∀(Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ),
    IsPD3 (castM Q₁)→ Q₂.IsSymm→ IsPD3 (castM R₁)→ R₂.IsSymm →
    ∀(X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ),
-   l 0<l 1→ l 1<l 2→ m 0≤m 1→ m 1≤m 2→ m 0=l 0→ m 2=l 2 →
+   l 0< l 1→ l 1< l 2→ m 0≤ m 1→ m 1≤ m 2→ m 0=l 0→ m 2=l 2 →
    (∀ x,form3 (castM Q₁) x=(X x 0)^2+(X x 1)^2+(X x 2)^2) →
    (∀ x,form3 (castM Q₂) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2) →
    (∀ x,form3 (castM R₁) x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2) →
@@ -8341,25 +8341,25 @@ structure R2Deps:Prop extends ShiftDeps where
      (∀ x:Fin 3→ ℝ,form3 (castM R₂) x=form3 (castM Q₂) ((U.map (Int.cast:ℤ→ ℝ)).mulVec x))
  hrep_gen : ∀(R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ),IsPD3 (castM R₁)→ R₂.IsSymm →
    ∀(Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (ev:Fin 3→ ℝ),
-   ev 0=ev 1→ ev 1<ev 2 →
+   ev 0=ev 1→ ev 1< ev 2 →
    (∀ x,form3 (castM R₁) x=(Z x 0)^2+(Z x 1)^2+(Z x 2)^2) →
    (∀ x,form3 (castM R₂) x=ev 0*(Z x 0)^2+ev 1*(Z x 1)^2+ev 2*(Z x 2)^2) →
    ∃ r_q s_q:ℚ,ev 0=(r_q:ℝ)∧ev 2=(s_q:ℝ)
  hmid_strict : ∀(Q₁ Q₂ R₁ R₂:Matrix (Fin 3) (Fin 3) ℚ),
    IsPD3 (castM Q₁)→ Q₂.IsSymm→ IsPD3 (castM R₁)→ R₂.IsSymm →
    ∀(X' Y':(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l' m':Fin 3→ ℝ),
-   l' 0<l' 1→ l' 1<l' 2→ m' 0≤m' 1→ m' 1≤m' 2→ m' 0=l' 0→ m' 2=l' 2 →
+   l' 0< l' 1→ l' 1< l' 2→ m' 0≤ m' 1→ m' 1≤ m' 2→ m' 0=l' 0→ m' 2=l' 2 →
    (∀ x,form3 (castM Q₁) x=(X' x 0)^2+(X' x 1)^2+(X' x 2)^2) →
    (∀ x,form3 (castM Q₂) x=l' 0*(X' x 0)^2+l' 1*(X' x 1)^2+l' 2*(X' x 2)^2) →
    (∀ x,form3 (castM R₁) x=(Y' x 0)^2+(Y' x 1)^2+(Y' x 2)^2) →
    (∀ x,form3 (castM R₂) x=m' 0*(Y' x 0)^2+m' 1*(Y' x 1)^2+m' 2*(Y' x 2)^2) →
    (∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧
      form3Q Q₁ v=form3Q R₁ w∧form3Q Q₂ v=form3Q R₂ w) →
-   m' 0<m' 1∧m' 1<m' 2
+   m' 0< m' 1∧m' 1< m' 2
  hrank1 : ∀(H:Matrix (Fin 3) (Fin 3) ℚ),H.IsSymm →
-   ∀(Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) {c:ℝ},0<c →
+   ∀(Z:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) {c:ℝ},0< c →
    (∀ x:Fin 3→ ℝ,form3 (castM H) x=c*(Z x 2)^2) →
-   ∃ i₀:Fin 3,0<H i₀ i₀ ∧
+   ∃ i₀:Fin 3,0< H i₀ i₀ ∧
      (∀ x:Fin 3→ ℝ,form3 (castM H) x =
        (1/(H i₀ i₀:ℝ))*(∑ j:Fin 3,(H i₀ j:ℝ)*x j)^2) ∧
      (∀ x:Fin 3→ ℝ,Z x 2=0 ↔ ∑ j:Fin 3,(H i₀ j:ℝ)*x j=0)
@@ -8371,7 +8371,7 @@ structure R2Deps:Prop extends ShiftDeps where
  hnot_sq : ∀(Q₁:Matrix (Fin 3) (Fin 3) ℚ),IsPD3 (castM Q₁) →
    ∀(u v:Fin 3→ ℤ),(∀ a b:ℤ,a•u+b•v=0→ a=0∧b=0) →
    (∀ a b:ℤ,(a≠0∨b≠0)→ ∃ t:ℚ,form3Q Q₁ (a•u+b•v)=t^2*form3Q Q₁ u)→ False
- hhex_rigid : ∀ {a:ℝ},0<a→ ∀(p₁₁ p₁₂ p₂₁ p₂₂:ℚ),
+ hhex_rigid : ∀ {a:ℝ},0< a→ ∀(p₁₁ p₁₂ p₂₁ p₂₂:ℚ),
    (∀ k:ℤ,
      {val:ℝ | ∃ x y:ℤ,(⟨a,a,a⟩ : QForm2).eval ((x:ℝ)+(k:ℝ)*(p₁₁:ℝ))
        ((y:ℝ)+(k:ℝ)*(p₁₂:ℝ))=val} =
@@ -8425,10 +8425,10 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
  obtain ⟨m,e₁₁,e₁₂,e₂₁,e₂₂,c₁,hm_pos,hdetE1,hm1_dvd,hE1_to,hE1_from⟩:=hsuper p₁₁ p₁₂
  obtain ⟨m₂,f₁₁,f₁₂,f₂₁,f₂₂,c₂,hm2_pos,hdetE2,hm2_dvd,hE2_to,hE2_from⟩:=hsuper p₂₁ p₂₂
  have hm_eq:m=m₂:=by
-   have hiff : ∀ k:ℤ,(m:ℤ)∣k↔(m₂:ℤ)∣k:=fun k=>by
+   have hiff : ∀ k:ℤ,(m:ℤ)∣ k↔(m₂:ℤ)∣ k:=fun k=>by
      rw [← hm1_dvd,← hzero_iff p₁₁ p₁₂ k,hk k,hzero_iff p₂₁ p₂₂ k,hm2_dvd]
-   have h1:m∣m₂:=by exact_mod_cast (hiff (m₂:ℤ)).mpr dvd_rfl
-   have h2:m₂∣m:=by exact_mod_cast (hiff (m:ℤ)).mp dvd_rfl
+   have h1:m∣ m₂:=by exact_mod_cast (hiff (m₂:ℤ)).mpr dvd_rfl
+   have h2:m₂∣ m:=by exact_mod_cast (hiff (m:ℤ)).mp dvd_rfl
    exact Nat.dvd_antisymm h1 h2
  subst hm_eq
  have hmR:(m:ℝ)≠0:=Nat.cast_ne_zero.mpr hm_pos.ne'
@@ -8437,8 +8437,8 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
  have hM1_pd:M₁.IsPosDef:=by
    have hdisc:4*M₁.a*M₁.c - M₁.b^2=(1/(m:ℝ))^2*(4*f.a*f.c - f.b^2):=by
      dsimp [M₁];rw [QForm2.comp_disc,hdetE1]
-   have hdisc_pos:0<4*M₁.a*M₁.c - M₁.b^2:=by rw [hdisc];have:=hf_pd.2;positivity
-   have hM1a:0<M₁.a:=by
+   have hdisc_pos:0< 4*M₁.a*M₁.c - M₁.b^2:=by rw [hdisc];have:=hf_pd.2;positivity
+   have hM1a:0< M₁.a:=by
      have hne:e₁₁≠0∨e₂₁≠0:=by
        by_contra h;push Not at h;rw [h.1,h.2] at hdetE1;norm_num at hdetE1
        exact hmR hdetE1.symm
@@ -8446,17 +8446,17 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
        simp only [M₁,QForm2.comp];ring
      by_cases he21:e₂₁=0
      · have he11:e₁₁≠0:=hne.resolve_right (not_not.mpr he21)
-       have hpos2:0<(2*f.a*e₁₁)^2 :=
+       have hpos2:0< (2*f.a*e₁₁)^2 :=
          sq_pos_of_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hf_pd.1.ne') he11)
        rw [he21] at h4;nlinarith [hf_pd.1]
-     · have:0<(4*f.a*f.c - f.b^2)*e₂₁^2:=mul_pos hf_pd.2 (sq_pos_of_ne_zero he21)
+     · have:0< (4*f.a*f.c - f.b^2)*e₂₁^2:=mul_pos hf_pd.2 (sq_pos_of_ne_zero he21)
        nlinarith [sq_nonneg (2*f.a*e₁₁+f.b*e₂₁),hf_pd.1]
    exact ⟨hM1a,hdisc_pos⟩
  have hM2_pd:M₂.IsPosDef:=by
    have hdisc:4*M₂.a*M₂.c - M₂.b^2=(1/(m:ℝ))^2*(4*f.a*f.c - f.b^2):=by
      dsimp [M₂];rw [QForm2.comp_disc,hdetE2]
-   have hdisc_pos:0<4*M₂.a*M₂.c - M₂.b^2:=by rw [hdisc];have:=hf_pd.2;positivity
-   have hM2a:0<M₂.a:=by
+   have hdisc_pos:0< 4*M₂.a*M₂.c - M₂.b^2:=by rw [hdisc];have:=hf_pd.2;positivity
+   have hM2a:0< M₂.a:=by
      have hne:f₁₁≠0∨f₂₁≠0:=by
        by_contra h;push Not at h;rw [h.1,h.2] at hdetE2;norm_num at hdetE2
        exact hmR hdetE2.symm
@@ -8464,10 +8464,10 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
        simp only [M₂,QForm2.comp];ring
      by_cases hf21:f₂₁=0
      · have hf11:f₁₁≠0:=hne.resolve_right (not_not.mpr hf21)
-       have hpos2:0<(2*f.a*f₁₁)^2 :=
+       have hpos2:0< (2*f.a*f₁₁)^2 :=
          sq_pos_of_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hf_pd.1.ne') hf11)
        rw [hf21] at h4;nlinarith [hf_pd.1]
-     · have:0<(4*f.a*f.c - f.b^2)*f₂₁^2:=mul_pos hf_pd.2 (sq_pos_of_ne_zero hf21)
+     · have:0< (4*f.a*f.c - f.b^2)*f₂₁^2:=mul_pos hf_pd.2 (sq_pos_of_ne_zero hf21)
        nlinarith [sq_nonneg (2*f.a*f₁₁+f.b*f₂₁),hf_pd.1]
    exact ⟨hM2a,hdisc_pos⟩
  obtain ⟨r₁,s₁,t₁,w₁,hdet1,hR1_red⟩:=hgauss M₁ hM1_pd
@@ -8479,7 +8479,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
        M=f.comp e11 e12 e21 e22→ e11*e22 - e12*e21=1/(m:ℝ) →
        (∀ x y:ℤ,∃ u v:ℤ,e11*x+e12*y=u+((c*x:ℤ):ℝ)*p1 ∧
          e21*x+e22*y=v+((c*x:ℤ):ℝ)*p2) →
-       (∀ k u v:ℤ,∃ x y:ℤ,(m:ℤ)∣(c*x - k) ∧
+       (∀ k u v:ℤ,∃ x y:ℤ,(m:ℤ)∣ (c*x - k) ∧
          e11*x+e12*y=u+k*p1∧e21*x+e22*y=v+k*p2) →
        M.values={val:ℝ | val≠0 ∧ ∃ k u v:ℤ,f.eval (u+k*p1) (v+k*p2)=val}:=by
      intro e11 e12 e21 e22 c p1 p2 M hM hdet hto hfrom
@@ -8588,16 +8588,16 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
    rcases hwatson R₁ R₂ hR1_red hR2_red hR_vals with heq | ⟨h1,h2⟩ | ⟨h1,h2⟩
    · exact heq
    · exfalso
-     have ha:0<R₁.a:=hR1_red.1
+     have ha:0< R₁.a:=hR1_red.1
      rw [h1,h2] at hR_disc;dsimp at hR_disc;nlinarith
    · exfalso
-     have ha:0<R₁.a:=hR1_red.1
+     have ha:0< R₁.a:=hR1_red.1
      rw [h1,h2] at hR_disc;dsimp at hR_disc;nlinarith
  let gr₁:ZMod m:=((c₁*r₁:ℤ):ZMod m)
  let gs₁:ZMod m:=((c₁*s₁:ℤ):ZMod m)
  let gr₂:ZMod m:=((c₂*r₂:ℤ):ZMod m)
  let gs₂:ZMod m:=((c₂*s₂:ℤ):ZMod m)
- have hzmod_dvd : ∀ a b:ℤ,((a:ℤ):ZMod m)=((b:ℤ):ZMod m)↔(m:ℤ)∣(a - b):=by
+ have hzmod_dvd : ∀ a b:ℤ,((a:ℤ):ZMod m)=((b:ℤ):ZMod m)↔(m:ℤ)∣ (a - b):=by
    intro a b
    rw [← sub_eq_zero,← Int.cast_sub,ZMod.intCast_zmod_eq_zero_iff_dvd]
  have hfib_eq : ∀(k:ZMod m),
@@ -8611,9 +8611,9 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
    have hside : ∀(e11 e12 e21 e22:ℝ) (c r s t w:ℤ) (p1 p2:ℚ) (M R:QForm2),
        M=f.comp e11 e12 e21 e22→ R=M.comp r s t w →
        (r*w - s*t=1∨r*w - s*t = -1) →
-       (∀ x y:ℤ,(m:ℤ)∣(c*x - kZ)→ ∃ u v:ℤ,
+       (∀ x y:ℤ,(m:ℤ)∣ (c*x - kZ)→ ∃ u v:ℤ,
          e11*x+e12*y=u+kZ*p1∧e21*x+e22*y=v+kZ*p2) →
-       (∀ u v:ℤ,∃ x y:ℤ,(m:ℤ)∣(c*x - kZ) ∧
+       (∀ u v:ℤ,∃ x y:ℤ,(m:ℤ)∣ (c*x - kZ) ∧
          e11*x+e12*y=u+kZ*p1∧e21*x+e22*y=v+kZ*p2) →
        {val:ℝ | ∃ u v:ℤ,u•((c*r:ℤ):ZMod m)+v•((c*s:ℤ):ZMod m)=k∧R.evalZ u v=val} =
        {val:ℝ | ∃ x y:ℤ,f.eval (x+kZ*p1) (y+kZ*p2)=val}:=by
@@ -8622,7 +8622,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
      · rintro ⟨u,v,huv,rfl⟩
        have hlin:((c*(r*u+s*v):ℤ):ZMod m)=(kZ:ZMod m):=by
          rw [hkZ,← huv];simp [zsmul_eq_mul];ring
-       have hdvd:(m:ℤ)∣(c*(r*u+s*v) - kZ):=(hzmod_dvd _ _).mp hlin
+       have hdvd:(m:ℤ)∣ (c*(r*u+s*v) - kZ):=(hzmod_dvd _ _).mp hlin
        obtain ⟨u',v',hu',hv'⟩:=hto_k (r*u+s*v) (t*u+w*v) hdvd
        refine ⟨u',v',?_⟩
        rw [hR,hM,QForm2.evalZ,QForm2.comp_eval,QForm2.comp_eval]
@@ -8645,7 +8645,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
          have h1:(r:ℝ)*u+s*v=x:=by exact_mod_cast hu
          have h2:(t:ℝ)*u+w*v=y:=by exact_mod_cast hv
          rw [h1,h2,hx,hy,hval]
-   have hmp_int : ∀(p1 p2:ℚ),(∀ k':ℤ,(∃ x y:ℤ,(x:ℝ)+k'*p1=0∧(y:ℝ)+k'*p2=0)↔(m:ℤ)∣k') →
+   have hmp_int : ∀(p1 p2:ℚ),(∀ k':ℤ,(∃ x y:ℤ,(x:ℝ)+k'*p1=0∧(y:ℝ)+k'*p2=0)↔(m:ℤ)∣ k') →
        ∃ a1 a2:ℤ,(m:ℝ)*p1=a1∧(m:ℝ)*p2=a2:=by
      intro p1 p2 hm_dvd
      obtain ⟨x,y,hx,hy⟩:=(hm_dvd m).mpr dvd_rfl
@@ -8654,7 +8654,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
      · simp only [Int.cast_natCast] at hy;push_cast;linarith
    obtain ⟨mp11,mp12,hmp11,hmp12⟩:=hmp_int p₁₁ p₁₂ hm1_dvd
    obtain ⟨mp21,mp22,hmp21,hmp22⟩:=hmp_int p₂₁ p₂₂ hm2_dvd
-   have hto1_k : ∀ x y:ℤ,(m:ℤ)∣(c₁*x - kZ) →
+   have hto1_k : ∀ x y:ℤ,(m:ℤ)∣ (c₁*x - kZ) →
        ∃ u v:ℤ,e₁₁*x+e₁₂*y=u+kZ*p₁₁∧e₂₁*x+e₂₂*y=v+kZ*p₁₂:=by
      intro x y ⟨q,hq⟩
      obtain ⟨u0,v0,hu0,hv0⟩:=hE1_to x y
@@ -8669,7 +8669,7 @@ theorem same_form_shift_equiv (f:QForm2) (hf:f.Reduced) (p₁₁ p₁₂ p₂₁
          have:c₁*x=kZ+q*(m:ℤ):=by linarith
          exact_mod_cast this
        push_cast;linear_combination (p₁₂:ℝ)*hqR+(q:ℝ)*hmp12
-   have hto2_k : ∀ x y:ℤ,(m:ℤ)∣(c₂*x - kZ) →
+   have hto2_k : ∀ x y:ℤ,(m:ℤ)∣ (c₂*x - kZ) →
        ∃ u v:ℤ,f₁₁*x+f₁₂*y=u+kZ*p₂₁∧f₂₁*x+f₂₂*y=v+kZ*p₂₂:=by
      intro x y ⟨q,hq⟩
      obtain ⟨u0,v0,hu0,hv0⟩:=hE2_to x y
@@ -9070,7 +9070,7 @@ theorem repeated_pencil_classification
    (hA_eq:A = β₀•castM M₀ + β₁•castM M₁)
    (hB_eq:B = β₀•castM N₀ + β₁•castM N₁)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ)
-   (hl01:l 0=l 1) (hl12:l 1<l 2)
+   (hl01:l 0=l 1) (hl12:l 1< l 2)
    (hm01:m 0=m 1) (hm0:m 0=l 0) (hm2:m 2=l 2)
    (hA1 : ∀ x,form3 (castM M₀) x=(X x 0)^2+(X x 1)^2+(X x 2)^2)
    (hA2 : ∀ x,form3 (castM M₁) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
@@ -9109,7 +9109,7 @@ theorem repeated_pencil_classification
    have h1:castM H_B=castM N₁+(-r_q:ℝ)•castM N₀:=by
      ext i j;simp [H_B,castM];ring
    rw [h1,form3_add,form3_smul,hB1,hB2,← hm01,hm0,hm2,← hr_eq];ring
- have hdiff_pos:0<l 2 - l 0:=by linarith
+ have hdiff_pos:0< l 2 - l 0:=by linarith
  obtain ⟨iA,hiA_pos,hHA_sq,_⟩:=hrank1 H_A hHA_sym X hdiff_pos hHA_eval
  obtain ⟨iB,hiB_pos,hHB_sq,_⟩:=hrank1 H_B hHB_sym Y hdiff_pos hHB_eval
  have hHA_prim_in : ∀ x:Fin 3→ ℝ,form3 (castM H_A) x =
@@ -9171,7 +9171,7 @@ theorem repeated_pencil_classification
    have h1:H_B=N₁+(-r_q)•N₀:=by ext i j;simp [H_B];ring
    rw [h1,form3Q_add,form3Q_smul];ring
  have hα_eq : α_A = α_B:=by
-   have hle1 : α_B ≤ α_A:=by
+   have hle1 : α_B≤ α_A:=by
      have hv0:U_A.mulVec ![0,0,1]≠0:=hUA_nz ![0,0,1] (by intro h;have:=congrFun h 2;simp at this)
      obtain ⟨w0,_,hM0,hM1⟩:=hAB (U_A.mulVec ![0,0,1]) hv0
      let u:=V_B.mulVec w0
@@ -9180,11 +9180,11 @@ theorem repeated_pencil_classification
        rw [hwu,hHB_Q_sub,hHA_Q_sub,hM0,hM1]
      rw [hHB_UQ,hHA_UQ] at hH;simp at hH
      have hu2_ne:u 2≠0:=by intro h;rw [h] at hH;simp at hH;linarith
-     have hu2_ge:(1:ℚ)≤(u 2:ℚ)^2:=by
-       have h1:(1:ℤ)≤(u 2)^2:=by rcases lt_or_gt_of_ne hu2_ne with h | h<;>nlinarith
+     have hu2_ge:(1:ℚ)≤ (u 2:ℚ)^2:=by
+       have h1:(1:ℤ)≤ (u 2)^2:=by rcases lt_or_gt_of_ne hu2_ne with h | h<;>nlinarith
        exact_mod_cast h1
      nlinarith
-   have hle2 : α_A ≤ α_B:=by
+   have hle2 : α_A≤ α_B:=by
      have hw0:U_B.mulVec ![0,0,1]≠0:=hUB_nz ![0,0,1] (by intro h;have:=congrFun h 2;simp at this)
      obtain ⟨v0,_,hN0,hN1⟩:=hBA (U_B.mulVec ![0,0,1]) hw0
      let u:=V_A.mulVec v0
@@ -9193,8 +9193,8 @@ theorem repeated_pencil_classification
        rw [hvu,hHA_Q_sub,hHB_Q_sub,hN0,hN1]
      rw [hHA_UQ,hHB_UQ] at hH;simp at hH
      have hu2_ne:u 2≠0:=by intro h;rw [h] at hH;simp at hH;linarith
-     have hu2_ge:(1:ℚ)≤(u 2:ℚ)^2:=by
-       have h1:(1:ℤ)≤(u 2)^2:=by rcases lt_or_gt_of_ne hu2_ne with h | h<;>nlinarith
+     have hu2_ge:(1:ℚ)≤ (u 2:ℚ)^2:=by
+       have h1:(1:ℤ)≤ (u 2)^2:=by rcases lt_or_gt_of_ne hu2_ne with h | h<;>nlinarith
        exact_mod_cast h1
      nlinarith
    linarith
@@ -9312,9 +9312,9 @@ theorem repeated_pencil_classification
  obtain ⟨Q₂,p₂₁,p₂₂,γ₂,hQ2_pd,_,_,hN₀'_sq⟩:=complete_square_3d N₀' hN₀'_pd
  have hγ_eq:(γ₁:ℝ)=(γ₂:ℝ):=by
    let D:ℕ:=p₁₁.den*p₁₂.den*p₂₁.den*p₂₂.den
-   have hD_pos:0<D:=by positivity
-   have hDR_pos:(0:ℝ)<(D:ℝ):=Nat.cast_pos.mpr hD_pos
-   have hrat_mul : ∀ q:ℚ,q.den∣D→ ∃ z:ℤ,(D:ℝ)*(q:ℝ)=(z:ℝ):=fun q ⟨t,ht⟩=>by
+   have hD_pos:0< D:=by positivity
+   have hDR_pos:(0:ℝ)< (D:ℝ):=Nat.cast_pos.mpr hD_pos
+   have hrat_mul : ∀ q:ℚ,q.den∣ D→ ∃ z:ℤ,(D:ℝ)*(q:ℝ)=(z:ℝ):=fun q ⟨t,ht⟩=>by
      refine ⟨q.num*(t:ℤ),?_⟩
      have h1:(q.num:ℚ)=q*(q.den:ℚ):=(div_eq_iff (Nat.cast_ne_zero.mpr q.den_pos.ne')).mp (Rat.num_div_den q)
      have h2:(D:ℚ)*q=(q.num*(t:ℤ):ℚ):=by
@@ -9333,7 +9333,7 @@ theorem repeated_pencil_classification
    rw [hN₀'_sq] at hxy'
    have hxy'':Q₂.eval ((x':ℝ)+(p₂₁:ℝ)*(D:ℝ)) ((y':ℝ)+(p₂₂:ℝ)*(D:ℝ)) +
        (γ₂:ℝ)*(D:ℝ)^2=(γ₁:ℝ)*(D:ℝ)^2:=by simpa using hxy'
-   have hle1:(γ₂:ℝ)*(D:ℝ)^2≤(γ₁:ℝ)*(D:ℝ)^2:=by
+   have hle1:(γ₂:ℝ)*(D:ℝ)^2≤ (γ₁:ℝ)*(D:ℝ)^2:=by
      have hnn:=QForm2.nonneg_of_pd hQ2_pd ((x':ℝ)+(p₂₁:ℝ)*(D:ℝ)) ((y':ℝ)+(p₂₂:ℝ)*(D:ℝ))
      linarith
    have hmem2:(γ₂:ℝ)*(D:ℝ)^2 ∈
@@ -9345,10 +9345,10 @@ theorem repeated_pencil_classification
    rw [hM₀'_sq] at hxy2
    have hxy2':Q₁.eval ((x'':ℝ)+(p₁₁:ℝ)*(D:ℝ)) ((y'':ℝ)+(p₁₂:ℝ)*(D:ℝ)) +
        (γ₁:ℝ)*(D:ℝ)^2=(γ₂:ℝ)*(D:ℝ)^2:=by simpa using hxy2
-   have hle2:(γ₁:ℝ)*(D:ℝ)^2≤(γ₂:ℝ)*(D:ℝ)^2:=by
+   have hle2:(γ₁:ℝ)*(D:ℝ)^2≤ (γ₂:ℝ)*(D:ℝ)^2:=by
      have hnn:=QForm2.nonneg_of_pd hQ1_pd ((x'':ℝ)+(p₁₁:ℝ)*(D:ℝ)) ((y'':ℝ)+(p₁₂:ℝ)*(D:ℝ))
      linarith
-   have hsq_pos:(0:ℝ)<(D:ℝ)^2:=by positivity
+   have hsq_pos:(0:ℝ)< (D:ℝ)^2:=by positivity
    nlinarith
  have hQ_fib : ∀ k:ℤ,
      {val:ℝ | ∃ x y:ℤ,Q₁.eval ((x:ℝ)+(k:ℝ)*(p₁₁:ℝ)) ((y:ℝ)+(k:ℝ)*(p₁₂:ℝ))=val} =
@@ -9488,11 +9488,11 @@ theorem repeated_pencil_classification
  have hf_vals:f₁.values=f₂.values:=by
    have hf1_pd:f₁.IsPosDef:=by rcases hf1_red with ⟨ha,hb0,hba,hac⟩;exact ⟨ha,by nlinarith⟩
    have hf2_pd:f₂.IsPosDef:=by rcases hf2_red with ⟨ha,hb0,hba,hac⟩;exact ⟨ha,by nlinarith⟩
-   have hpos_iff : ∀(g:QForm2),g.IsPosDef→ ∀ x y:ℤ,(x≠0∨y≠0)→ 0<g.evalZ x y:=by
+   have hpos_iff : ∀(g:QForm2),g.IsPosDef→ ∀ x y:ℤ,(x≠0∨y≠0)→ 0< g.evalZ x y:=by
      intro g hg x y hxy
      have h4:4*g.a*g.evalZ x y=(2*g.a*(x:ℝ)+g.b*(y:ℝ))^2 +
          (4*g.a*g.c - g.b^2)*(y:ℝ)^2:=by simp [QForm2.evalZ,QForm2.eval];ring
-     have hgt:0<4*g.a*g.evalZ x y:=by
+     have hgt:0< 4*g.a*g.evalZ x y:=by
        rw [h4]
        by_cases hy:y=0
        · have hx:x≠0:=hxy.resolve_right (not_not.mpr hy)
@@ -9500,7 +9500,7 @@ theorem repeated_pencil_classification
          rw [hy];simp
          exact sq_pos_of_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hg.1.ne') hxR)
        · have hyR:(y:ℝ)≠0:=Int.cast_ne_zero.mpr hy
-         have hy2:0<(y:ℝ)^2:=sq_pos_of_ne_zero hyR
+         have hy2:0< (y:ℝ)^2:=sq_pos_of_ne_zero hyR
          nlinarith [sq_nonneg (2*g.a*(x:ℝ)+g.b*(y:ℝ)),hg.2]
      nlinarith [hg.1]
    have h0:=hf_fib 0
@@ -9533,14 +9533,14 @@ theorem repeated_pencil_classification
      ⟨Us,hUs_unit,fun x=>by dsimp;rw [hUs_z x,hUs_ev x]⟩
    exact (hnotequiv (equivTo3_trans (equivTo3_trans hA_f1 hmid) (equivTo3_symm hB_f2))).elim
  ·
-   have ha_pos:0<f₁.a:=hf1_red.1
+   have ha_pos:0< f₁.a:=hf1_red.1
    rw [hf1_hex,hf2_hex] at hf_fib
    have hsh:=deps.hhex_rigid ha_pos p₁₁' p₁₂' p₂₁' p₂₂' hf_fib
    rw [hf1_hex] at hA_f1;rw [hf2_hex] at hB_f2
    obtain ⟨c,d,F,G,hFG,hAF,hBG⟩:=hex_rho_finish hA_f1 hB_f2 hsh
    exact ⟨c,d,F,G,hFG,Or.inl ⟨hAF,hBG⟩⟩
  ·
-   have ha_pos:0<f₁.a:=hf1_red.1
+   have ha_pos:0< f₁.a:=hf1_red.1
    have hf_fib_sym : ∀ k:ℤ,
        {val:ℝ | ∃ x y:ℤ,(⟨f₁.a,f₁.a,f₁.a⟩ : QForm2).eval ((x:ℝ)+(k:ℝ)*(p₂₁':ℝ))
          ((y:ℝ)+(k:ℝ)*(p₂₂':ℝ))=val} =
@@ -9561,8 +9561,8 @@ theorem r_eq_2_ordered
    (hA_eq:A = β₀•castM M₀ + β₁•castM M₁)
    (hB_eq:B = β₀•castM N₀ + β₁•castM N₁)
    (X Y:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ)) (l m:Fin 3→ ℝ)
-   (hl01:l 0=l 1) (hl12:l 1<l 2)
-   (hm01:m 0≤m 1) (hm12:m 1≤m 2) (hm0:m 0=l 0) (hm2:m 2=l 2)
+   (hl01:l 0=l 1) (hl12:l 1< l 2)
+   (hm01:m 0≤ m 1) (hm12:m 1≤ m 2) (hm0:m 0=l 0) (hm2:m 2=l 2)
    (hA1 : ∀ x,form3 (castM M₀) x=(X x 0)^2+(X x 1)^2+(X x 2)^2)
    (hA2 : ∀ x,form3 (castM M₁) x=l 0*(X x 0)^2+l 1*(X x 1)^2+l 2*(X x 2)^2)
    (hB1 : ∀ x,form3 (castM N₀) x=(Y x 0)^2+(Y x 1)^2+(Y x 2)^2)
@@ -9581,8 +9581,8 @@ theorem r_eq_2_ordered
  have hrep:=hrep_gen M₀ M₁ hM₀ hM₁ X l hl01 hl12 hA1 hA2
  have hm_eq:m 0=m 1:=by
    by_contra hmne
-   have hm01_lt:m 0<m 1:=lt_of_le_of_ne hm01 hmne
-   by_cases hm12_lt:m 1<m 2
+   have hm01_lt:m 0< m 1:=lt_of_le_of_ne hm01 hmne
+   by_cases hm12_lt:m 1< m 2
    ·
      have hbad:=hmid_strict N₀ N₁ M₀ M₁ hN₀ hN₁ hM₀ hM₁ Y X m l hm01_lt hm12_lt
        (le_of_eq hl01) (le_of_lt hl12) hm0.symm hm2.symm hB1 hB2 hA1 hA2 hAB
@@ -9621,7 +9621,7 @@ theorem r_eq_2_ordered
        have hR:form3 (castM N₁) (fun j=>(w j:ℝ))=l 0*form3 (castM N₀) (fun j=>(w j:ℝ)):=by
          rw [← form3Q_cast,← form3Q_cast,hw,hr_eq];push_cast;ring
        rw [hB1,hB2,hm12_eq,hm0,hm2] at hR
-       have hpos:0<l 2 - l 0:=by linarith
+       have hpos:0< l 2 - l 0:=by linarith
        have hsq0:(l 2 - l 0)*(Y (fun j=>(w j:ℝ)) 1^2+Y (fun j=>(w j:ℝ)) 2^2)=0:=by linarith
        have hsum0:Y (fun j=>(w j:ℝ)) 1^2+Y (fun j=>(w j:ℝ)) 2^2=0 :=
          (mul_eq_zero.mp hsq0).resolve_left hpos.ne'
@@ -9702,8 +9702,8 @@ theorem r_eq_2_classification
    (hAB : ∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0 ∧ ∀ k,form3Q (Bs k) w=form3Q (As k) v)
    (hBA : ∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0 ∧ ∀ k,form3Q (As k) v=form3Q (Bs k) w)
    (hspec : ∀ c:Fin 2→ ℝ,
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*form3 (castM (As k)) x) ↔
-     (∀ x:Fin 3→ ℝ,0 ≤ ∑ k,c k*form3 (castM (Bs k)) x))
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*form3 (castM (As k)) x) ↔
+     (∀ x:Fin 3→ ℝ,0≤ ∑ k,c k*form3 (castM (Bs k)) x))
    (q₀:Fin 2→ ℚ)
    (hqA:IsPD3 (∑ k,(q₀ k:ℝ)•castM (As k)))
    (hqB:IsPD3 (∑ k,(q₀ k:ℝ)•castM (Bs k)))
@@ -9734,8 +9734,8 @@ theorem r_eq_2_classification
      B = β₀•castM N₀ + β₁•castM N₁ ∧
      (∀ v:Fin 3→ ℤ,v≠0→ ∃ w:Fin 3→ ℤ,w≠0∧form3Q N₀ w=form3Q M₀ v∧form3Q N₁ w=form3Q M₁ v) ∧
      (∀ w:Fin 3→ ℤ,w≠0→ ∃ v:Fin 3→ ℤ,v≠0∧form3Q M₀ v=form3Q N₀ w∧form3Q M₁ v=form3Q N₁ w) ∧
-     (∀ c₁ c₂:ℝ,(∀ x,0≤c₁*form3 (castM M₀) x+c₂*form3 (castM M₁) x) ↔
-       (∀ x,0≤c₁*form3 (castM N₀) x+c₂*form3 (castM N₁) x)):=by
+     (∀ c₁ c₂:ℝ,(∀ x,0≤ c₁*form3 (castM M₀) x+c₂*form3 (castM M₁) x) ↔
+       (∀ x,0≤ c₁*form3 (castM N₀) x+c₂*form3 (castM N₁) x)):=by
    have hli2 : ∀ a b:ℚ,a•As 0+b•As 1=0→ a=0∧b=0:=by
      intro a b hab
      have h:=Fintype.linearIndependent_iff.mp hAs_li ![a,b] (by simpa [Fin.sum_univ_two] using hab)
@@ -9797,14 +9797,14 @@ theorem r_eq_2_classification
  obtain ⟨Y,m,hm01,hm12,hB1,hB2⟩:=hsim (castM N₀) (castM N₁) hN₀_pd hN₁_symR
  obtain ⟨hm0,hm2⟩:=hspecex (castM M₀) (castM M₁) (castM N₀) (castM N₁) X Y l m
    hl01 hl12 hm01 hm12 hA1 hA2 hB1 hB2 hspec'
- have hl02_lt:l 0<l 2:=by
+ have hl02_lt:l 0< l 2:=by
    refine lt_of_le_of_ne (le_trans hl01 hl12) ?_
    intro h02
    have h01:l 0=l 1:=le_antisymm hl01 (h02 ▸ hl12)
    have h12:l 1=l 2:=by linarith
    have hform_eq : ∀ x:Fin 3→ ℝ,form3 (castM M₁) x=l 0*form3 (castM M₀) x:=fun x=>by
      rw [hA1,hA2,← h01,← h02];ring
-   have hM00_pos:0<(M₀ 0 0:ℝ):=by
+   have hM00_pos:0< (M₀ 0 0:ℝ):=by
      have h:=hM₀_pd.2 ![1,0,0] (by intro h1;have:=congrFun h1 0;norm_num at this)
      simpa [form3,castM,Fin.sum_univ_three] using h
    have hl0_rat:l 0=((M₁ 0 0/M₀ 0 0:ℚ):ℝ):=by
@@ -9822,17 +9822,17 @@ theorem r_eq_2_classification
    have hDz:M₁ - q•M₀=0:=symm_mat_eq_zero_of_form3_eq_zero (M₁ - q•M₀)
      (by ext a b;simp [hM₁_sym.apply,hM₀_symQ.apply]) hD0
    exact sub_eq_zero.mp hDz
- by_cases hdist:l 0<l 1∧l 1<l 2
+ by_cases hdist:l 0< l 1∧l 1< l 2
  · obtain ⟨U,hU_unit,hU1,hU2⟩:=hdistinct M₀ M₁ N₀ N₁ hM₀_pd hM₁_sym hN₀_pd hN₁_sym
      X Y l m hdist.1 hdist.2 hm01 hm12 hm0 hm2 hA1 hA2 hB1 hB2 hAB' hBA'
    exact (hnotequiv ⟨U,hU_unit,fun x=>by
      rw [hB_lin,hA_lin,form3_add,form3_smul,form3_smul,form3_add,form3_smul,form3_smul,hU1,hU2]⟩).elim
  ·
    by_cases h01_eq:l 0=l 1
-   · have h12_lt:l 1<l 2:=by linarith
+   · have h12_lt:l 1< l 2:=by linarith
      exact r_eq_2_ordered A B hA hB hnotequiv M₀ M₁ N₀ N₁ hM₀_pd hM₁_sym hN₀_pd hN₁_sym
        β₀ β₁ hA_lin hB_lin X Y l m h01_eq h12_lt hm01 hm12 hm0 hm2 hA1 hA2 hB1 hB2 hAB' hBA' deps
-   · have h01_lt:l 0<l 1:=lt_of_le_of_ne hl01 h01_eq
+   · have h01_lt:l 0< l 1:=lt_of_le_of_ne hl01 h01_eq
      have h12_eq:l 1=l 2:=le_antisymm hl12 (not_lt.mp (fun h=>hdist ⟨h01_lt,h⟩))
      let swap02:(Fin 3→ ℝ) ≃ₗ[ℝ] (Fin 3→ ℝ) :=
        { toFun:=fun v=>![v 2,v 1,v 0]
