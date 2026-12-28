@@ -40,6 +40,7 @@ class World:
         self.fail, self.left, self.raw_down = {}, 900, False
         self.pushes = [("2026-12-28T01:20:00Z", TIP), ("2026-12-27T00:00:00Z", OLD), ("2026-12-20T00:00:00Z", "9" * 40)]
         # short: a list cut to its first rows; before: called ahead of each REST call; spend: calls count against left
+        self.events, self.lost = [], ""   # (number, event); a call that is done but whose answer is lost
         self.short, self.before, self.spend = {}, lambda call: None, False
         for src in sd.REVIEW_FILES:
             self.text["main", src] = json.dumps({"flagged": {"flagged-1": {}}})
@@ -78,6 +79,10 @@ class World:
         return rc, out, err
 
     def answer(self, method, path, inp):
+        got = self.done(method, path, inp)
+        return (1, "", "gh: Bad Gateway (HTTP 502)") if self.lost and self.lost in f"{method} {path}" else got
+
+    def done(self, method, path, inp):
         for key, err in self.fail.items():
             if key in f"{method} {path}":
                 return 1, "", err
@@ -105,6 +110,7 @@ class World:
                 c["body"] = body["body"]
                 return ok(c)
             self.prs[int(q[1])]["state"] = body["state"]
+            self.events.append((int(q[1]), "closed" if body["state"] == "closed" else "reopened"))
             return ok(self.prs[int(q[1])])
         if q[0] == "contents":
             rev = path.split("ref=")[1]
@@ -123,6 +129,8 @@ class World:
         if q == ["issues"]:
             who = re.search(r"creator=(\w+)", path)[1]
             return ok([{**p, "pull_request": {}} for _, p in sorted(self.prs.items(), reverse=True) if p["user"]["login"] == who])
+        if q[-1] == "events":
+            return ok([{"event": e, "actor": {"login": dd.BOT}} for n, e in self.events if n == int(q[1])])
         if q[-1] == "files":
             return ok(self.files[int(q[1])])
         if q[-1] == "comments":
@@ -540,6 +548,20 @@ class DeadDoor(unittest.TestCase):
         self.pass_("close")
         self.assertEqual([n for n, p in self.w.prs.items() if p["state"] == "closed"], [100, 101, 102])
 
+    def test_one_of_the_first_leaves_a_burst(self):
+        """The summary is on the 4th: with two of the first three gone it is among the first three itself."""
+        for n in (*range(100, 106), 900):
+            if n == 900:
+                self.pass_()
+                for gone in (100, 101):   # a shorter proof was pushed, the label went away
+                    self.w.text[self.w.prs[gone]["head"]["sha"], f"proofs/mo-{gone}.lean"] = SHORT
+                    self.w.prs[gone]["labels"] = []
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME)
+        self.pass_()
+        self.assertEqual([m for m, cs in self.w.comments.items() for c in cs if dd.SUMMARY in c["body"]], [103])
+        self.assertEqual(re.findall(r"^- #(\d+)$", self.w.comments[103][0]["body"], re.M), ["103", "104", "105", "900"])
+
     # ---- close -------------------------------------------------------------------------------------------------------
     def test_a_push_while_it_is_being_closed(self):
         self.w.main("proofs/mo-1.lean", LONG)
@@ -550,6 +572,88 @@ class DeadDoor(unittest.TestCase):
                 self.event(20, mode="close")
                 self.assertEqual(self.w.prs[20]["head"], {"sha": "f" * 40})
                 self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
+
+    def test_a_push_while_it_gets_its_notice(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        for at in ("POST repos/o/r/issues/20/comments", "POST repos/o/r/issues/20/labels"):
+            with self.subTest(at):
+                self.w.pr(20, "proofs/mo-1.lean", SAME)
+                self.w.before = lambda call: call == at and self.w.prs[20].update(head={"sha": "f" * 40})
+                self.event(20)
+                self.assertEqual(self.w.prs[20]["head"], {"sha": "f" * 40})
+                self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
+
+    def test_reopened_after_a_close_without_its_label(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.fail = {"POST repos/o/r/issues/20/labels": "gh: Server Error (HTTP 500)"}
+        self.event(20, mode="close")
+        self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"]), ("closed", []))
+        self.w.fail = {}
+        self.w.prs[20]["state"] = "open"   # by its author
+        for again in (lambda: self.event(20, mode="close", action="reopened"), lambda: self.pass_("close")):
+            again()
+            self.assertEqual((self.w.prs[20]["state"], len(self.w.comments[20])), ("open", 1))
+            self.assertTrue(dd.labelled(self.w.prs[20]))
+            self.w.prs[20]["labels"] = []   # the pass alone does the same
+
+    def test_the_answer_to_the_close_is_lost(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.lost = "PATCH repos/o/r/pulls/20"
+        self.event(20, mode="close")
+        self.assertEqual(self.w.prs[20]["state"], "closed")
+        self.assertTrue(dd.labelled(self.w.prs[20]))
+
+    def test_the_close_is_refused(self):
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.fail = {"PATCH repos/o/r/pulls/20": "gh: Server Error (HTTP 500)"}
+        self.event(20, mode="close")
+        self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"]), ("open", []))
+        self.w.fail = {}
+        self.assertIn("opened=1 open=0", self.pass_("close"))   # taken up again, without a second comment
+        self.assertEqual(len(self.w.comments[20]), 1)
+
+    def raced(self, refused, times):
+        """A push while it is being closed, and what undoes the close is refused that many times."""
+        self.w.main("proofs/mo-1.lean", LONG)
+        self.w.pr(20, "proofs/mo-1.lean", SAME)
+        self.w.events, seen = [], []
+        def before(call):
+            seen.append(call)
+            if call == "PATCH repos/o/r/pulls/20" and seen.count(call) == 1:
+                self.w.prs[20]["head"] = {"sha": "f" * 40}
+            tries = seen.count(call) - (refused.startswith("PATCH") and 1)   # the first PATCH is the close
+            self.w.fail = {refused: "gh: Server Error (HTTP 500)"} if refused in call and 0 < tries <= times else {}
+        self.w.before = before
+        self.event(20, mode="close")
+
+    def test_the_reopening_or_the_deletion_is_refused_once(self):
+        for refused in ("PATCH repos/o/r/pulls/20", "DELETE repos/o/r/issues/comments/"):
+            with self.subTest(refused):
+                self.raced(refused, 1)
+                self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
+                self.assertNotIn("::error", self.out.getvalue())
+
+    def test_a_reopening_that_fails_is_told(self):
+        self.raced("PATCH repos/o/r/pulls/20", 9)
+        self.assertEqual(self.w.prs[20]["state"], "closed")
+        self.assertIn("::error title=Dead door::#20: could not reopen it", self.out.getvalue())
+
+    def test_the_floor_does_not_stop_an_undoing(self):
+        """Another workflow uses the budget up during the close: the push that came in between is still found and undone."""
+        self.w.spend = True
+        with mock.patch.object(dd, "ROOM_EVERY", 1):
+            self.w.main("proofs/mo-1.lean", LONG)
+            self.w.pr(20, "proofs/mo-1.lean", SAME)
+            def before(call):
+                if call == "PATCH repos/o/r/pulls/20" and self.w.left > dd.REST_FLOOR:
+                    self.w.left = dd.REST_FLOOR - 1
+                    self.w.prs[20]["head"] = {"sha": "f" * 40}
+            self.w.before = before
+            self.event(20, mode="close")
+        self.assertEqual((self.w.prs[20]["state"], self.w.prs[20]["labels"], self.w.comments[20]), ("open", [], []))
 
     def test_the_workflow_runs_no_pull_request_code(self):
         y = (ROOT / ".github/workflows/dead-door.yml").read_text(encoding="utf-8")

@@ -26,7 +26,8 @@ Dead, for one pull request (when in doubt it is not):
 --answer and --pass run in one job of the workflow, one at a time: two runs never comment on the same pull request.
 
 One comment per pull request at most, found again by its MARKER; the label means "answered" (an answered pull request
-is not answered or closed again, so one its author reopens stays open). In one UTC hour an author gets at most BURST
+is not answered or closed again, so one its author reopens stays open; closed_before() says so when the label could not
+be written). In one UTC hour an author gets at most BURST
 single comments; the others opened in that hour share ONE summary comment, on the first of them, edited as more come.
 
 GitHub budget: file texts come from raw.githubusercontent.com (not counted in the 1,000 REST requests an hour that the
@@ -330,10 +331,10 @@ def summary(mode, numbers):
             + "\n".join(f"- #{n}" for n in numbers[:SUMMARY_MAX]) + more + f"\n\n{advice(mode)}")
 
 
-def comment_of(n, marker):
+def comment_of(n, marker, get=rest):
     """Our comment on pull request n that has the marker, or None: a doubt when the list is shorter than GitHub's count."""
-    count = rest(f"repos/{sd.REPO}/issues/{n}", expect=dict).get("comments")
-    rows = rest(f"repos/{sd.REPO}/issues/{n}/comments?per_page=100", expect=list)
+    count = get(f"repos/{sd.REPO}/issues/{n}", expect=dict).get("comments")
+    rows = get(f"repos/{sd.REPO}/issues/{n}/comments?per_page=100", expect=list)
     if type(count) is not int or len(rows) < count:
         raise sd.Doubt("its list of comments came back short")
     for c in rows:
@@ -346,36 +347,96 @@ def labelled(pr):
     return LABEL in (sd.label_names(pr.get("labels")) or set())
 
 
-def still_dead(pr):
-    """Read again just before a write: open, unanswered, the same head, nothing new against it."""
-    cur = rest(f"repos/{sd.REPO}/pulls/{pr['number']}", expect=dict)
-    return (cur.get("state") == "open" and sd.pr_head(cur) == pr["head"]["sha"] and not labelled(cur)
+def current(n):
+    """Without the floor (room() came before): a write under way is checked, and undone if need be, to its end."""
+    return sd.gh(f"repos/{sd.REPO}/pulls/{n}", expect=dict)
+
+
+def still_dead(pr, answered=False):
+    """Read again around a write: open, unanswered (but by this very run), the same head, nothing new against it."""
+    cur = current(pr["number"])
+    return (cur.get("state") == "open" and sd.pr_head(cur) == pr["head"]["sha"] and (answered or not labelled(cur))
             and cur.get("changed_files") == pr["files_read"] and sd.meta_verdict(cur) is None)
+
+
+def closed_before(n):
+    """Whether the workflows' account closed it once: open now, it was reopened, and is not closed again. (The label says
+    so too, but a run can be cut between the close and the label.)"""
+    rows = rest(f"repos/{sd.REPO}/issues/{n}/events?per_page=100", expect=list)
+    if len(rows) >= 100:
+        raise sd.Doubt("too many events to know whether it was closed before")
+    return any(r.get("event") == "closed" and (r.get("actor") or {}).get("login") == BOT for r in rows)
+
+
+def alarm(n, what):
+    print(f"::error title=Dead door::#{n}: could not {what}: do it by hand", flush=True)
+
+
+def insist(n, what, do, done):
+    """A write that undoes another, read back and tried 3 times: a lost answer is no refusal. Past that, a person is told."""
+    try:
+        for wait in (0, 3, 10):
+            time.sleep(wait)
+            try:
+                do()
+            except sd.Doubt:
+                pass
+            try:
+                if done():
+                    return
+            except sd.Doubt:
+                pass
+    except sd.RateLimited:
+        alarm(n, what)
+        raise
+    alarm(n, what)
+    raise sd.Doubt(f"could not {what}")
+
+
+def shut(pr):
+    """The close, read back whatever its answer. False: the head had changed; it is open."""
+    n = pr["number"]
+    try:
+        write(f"pulls/{n}", "PATCH", {"state": "closed"})
+    except sd.Doubt:
+        pass
+    try:
+        cur = current(n)
+    except (sd.Doubt, sd.RateLimited):
+        alarm(n, "read back its close (it must be open if its head changed)")
+        raise
+    same = sd.pr_head(cur) == pr["head"]["sha"]
+    if cur.get("state") == "closed" and not same and not cur.get("merged"):
+        insist(n, "reopen it", lambda: write(f"pulls/{n}", "PATCH", {"state": "open"}), lambda: current(n).get("state") == "open")
+    elif cur.get("state") != "closed" and same:
+        raise sd.Doubt("the close did not go through")
+    return same
 
 
 def answer(pr, mode, body):
     """The comment (body None: the summary names it), the close, the label last: a run cut short is taken up again by the
-    next pass, which finds the comment and does not repeat it. A head that changed meanwhile is not closed, or is opened
-    again, and the comment is taken back."""
+    next pass, which finds the comment and does not repeat it. One closed before is only labelled. When the head changed
+    meanwhile, all of it is taken back. The mode it was answered in, or None."""
     n, said = pr["number"], None
     if not still_dead(pr):
-        return False
-    if body is not None and not comment_of(n, MARKER):
-        said = write(f"issues/{n}/comments", "POST", {"body": body()})
-    if mode == "close":
-        sd.wait_write_slot()   # now, not between the check and the close
-        same = still_dead(pr)
-        if same and sd.pr_head(write(f"pulls/{n}", "PATCH", {"state": "closed"})) != pr["head"]["sha"]:
-            write(f"pulls/{n}", "PATCH", {"state": "open"})
-            same = False
-        if not same:
-            if said:
-                write(f"issues/comments/{said['id']}", "DELETE", raw=True)
-            print(f"#{n}: changed meanwhile, left open", flush=True)
-            return False
-    write(f"issues/{n}/labels", "POST", {"labels": [LABEL]}, expect=list)
-    print(f"answered #{n} ({mode})", flush=True)
-    return True
+        return None
+    if mode == "close" and closed_before(n):
+        mode = "notice"
+    if body is not None:
+        said = comment_of(n, MARKER) or write(f"issues/{n}/comments", "POST", {"body": body(mode)})
+    sd.wait_write_slot()   # now, not between the check and the write
+    if still_dead(pr) and (mode != "close" or shut(pr)):
+        write(f"issues/{n}/labels", "POST", {"labels": [LABEL]}, expect=list)
+        if mode == "close" or still_dead(pr, answered=True):
+            print(f"answered #{n} ({mode})", flush=True)
+            return mode
+        insist(n, f"take the label {LABEL} off", lambda: write(f"issues/{n}/labels/{LABEL}", "DELETE", expect=list),
+               lambda: not labelled(current(n)))
+    if said and SUMMARY not in said["body"]:
+        insist(n, "delete its comment", lambda: write(f"issues/comments/{said['id']}", "DELETE", raw=True),
+               lambda: comment_of(n, MARKER, sd.gh) is None)
+    print(f"#{n}: changed meanwhile, left open", flush=True)
+    return None
 
 
 def write(path, method, fields=None, expect=dict, raw=False):
@@ -430,7 +491,7 @@ def run_event(event, mode, answering=False):
     dead = verdict(pr)
     if answering:
         if dead:
-            answer(pr, mode, lambda: single(mode, dead))
+            answer(pr, mode, lambda m: single(m, dead))
         return None
     if labelled(pr):
         if not dead and event.get("action") == "synchronize":   # a shorter proof was pushed: checked like any other
@@ -465,16 +526,19 @@ def opened_since(since):
 
 def summarize(group, rest_, many, mode):
     """The burst's one summary: edited where it is (an answered pull request of the burst has it), else on the first
-    that has no comment of ours. An earlier number may have joined since: the place is looked up, not computed."""
-    text = summary(mode, rest_)
-    for n in [n for n in rest_ if group[n][1] is None] + many:
+    that has no comment of ours. The place is looked up, not computed: an earlier number may have joined the burst since, or
+    left it (the summary is then on one of the first BURST)."""
+    answered = [n for n in sorted(group) if group[n][1] is None]
+    for n in sorted(answered, key=lambda n: n not in rest_) + many:
         old = comment_of(n, MARKER)
         if old and SUMMARY in old["body"]:
+            named = {int(x) for x in re.findall(r"^- #(\d+)$", old["body"], re.M)}
+            text = summary(mode, sorted({*rest_, *(named & set(group))}))
             if old["body"] != text:
                 write(f"issues/comments/{old['id']}", "PATCH", {"body": text})
             return
         if old is None and n in many and still_dead(group[n][0]):
-            write(f"issues/{n}/comments", "POST", {"body": text})
+            write(f"issues/{n}/comments", "POST", {"body": summary(mode, rest_)})
             return
     raise sd.Doubt("no pull request left for the summary")
 
@@ -526,7 +590,7 @@ def run_pass(hours, mode, now=None):
             room()
             pr, files = group[n]
             try:
-                if answer(pr, mode, None if n in rest_ else lambda: single(mode, files)) and mode == "close":
+                if answer(pr, mode, None if n in rest_ else lambda m: single(m, files)) == "close":
                     closed.add(n)
             except sd.Doubt as e:
                 undecided += 1
