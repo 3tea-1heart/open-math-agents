@@ -1,136 +1,30 @@
 import OMAReductions.R_oeis_a282542_R1_H2_R1_H1_R1
+import Mathlib
+-- Step oeis-a282542.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a282542.R1.H2.R1.H1.R1
+-- Credit: @yidakra
+-- A kernel-checked witness table gives x, y, z, w = t ^ 2 with t odd and a square root s of x + 3 * y + 5 * z for each n in the band with n % 8 = 7.
 
--- Step oeis-a282542.R1.H2.R1.H1.R1.H1: for each n = 8 s + 7 in (16384, 17384] an explicit representation
--- n = x^2 + y^2 + z^2 + w^2 with x + 3y + 5z a square and one of y, z, w an odd square (computer search).
+namespace OMA.A282542a
+/-- The witness `(x, y, z, w, s, t)` for `n = 16391 + 8 * i`. -/
+def W : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) := [(126, 15, 17, 1, 16, 1), (101, 71, 34, 1, 22, 1), (91, 86, 27, 1, 22, 1), (3, 121, 42, 1, 24, 1), (47, 113, 38, 1, 24, 1), (54, 115, 17, 1, 22, 1), (105, 63, 38, 1, 22, 1), (29, 119, 38, 1, 24, 1), (125, 27, 10, 1, 16, 1), (127, 18, 3, 1, 14, 1), (126, 15, 17, 9, 16, 3), (106, 61, 39, 1, 22, 1), (94, 87, 9, 1, 20, 1), (98, 77, 31, 1, 22, 1), (111, 41, 50, 1, 22, 1), (105, 3, 74, 1, 22, 1), (77, 58, 85, 1, 26, 1), (29, 119, 38, 9, 24, 3), (57, 114, 17, 1, 22, 1), (127, 18, 3, 9, 14, 3), (97, 79, 30, 1, 22, 1), (99, 49, 66, 1, 24, 1), (119, 17, 46, 1, 20, 1), (53, 111, 38, 1, 24, 1), (61, 90, 69, 1, 26, 1), (5, 122, 41, 1, 24, 1), (42, 103, 65, 1, 26, 1), (21, 126, 17, 1, 22, 1), (23, 121, 38, 1, 24, 1), (126, 25, 11, 1, 16, 1), (15, 122, 39, 1, 24, 1), (113, 62, 5, 1, 18, 1), (99, 82, 11, 1, 20, 1), (75, 105, 2, 1, 20, 1), (37, 118, 37, 1, 24, 1), (109, 55, 42, 1, 22, 1), (127, 18, 15, 1, 16, 1), (111, 66, 3, 1, 18, 1), (122, 39, 17, 1, 18, 1), (126, 25, 11, 9, 16, 3), (46, 115, 37, 1, 24, 1), (113, 62, 5, 9, 18, 3), (63, 106, 39, 1, 24, 1), (122, 43, 1, 1, 16, 1), (18, 127, 17, 1, 22, 1), (33, 6, 125, 1, 26, 1), (110, 53, 43, 1, 22, 1), (49, 114, 37, 1, 24, 1), (114, 57, 23, 1, 20, 1), (109, 70, 1, 1, 18, 1), (106, 73, 15, 1, 20, 1), (75, 97, 42, 1, 24, 1), (59, 109, 38, 1, 24, 1), (123, 41, 2, 1, 16, 1), (123, 37, 18, 1, 18, 1), (125, 23, 26, 1, 18, 1), (110, 53, 43, 9, 22, 3), (105, 75, 14, 1, 20, 1), (53, 11, 118, 1, 26, 1), (129, 14, 5, 1, 14, 1), (18, 111, 65, 1, 26, 1), (25, 122, 37, 1, 24, 1), (97, 86, 9, 1, 20, 1), (93, 87, 26, 1, 22, 1), (66, 105, 39, 1, 24, 1), (130, 3, 1, 1, 12, 1), (10, 27, 117, 49, 26, 7), (74, 107, 1, 1, 20, 1), (82, 101, 3, 1, 20, 1), (54, 99, 65, 1, 26, 1), (18, 111, 65, 9, 26, 3), (43, 122, 15, 1, 22, 1), (91, 93, 6, 1, 20, 1), (113, 22, 61, 1, 22, 1), (46, 121, 15, 1, 22, 1), (121, 18, 45, 1, 20, 1), (5, 107, 70, 25, 26, 5), (129, 19, 2, 1, 14, 1), (7, 129, 18, 1, 22, 1), (54, 99, 65, 9, 26, 3), (130, 7, 9, 1, 14, 1), (43, 122, 15, 9, 22, 3), (126, 21, 27, 1, 18, 1), (118, 49, 27, 1, 20, 1), (31, 126, 15, 1, 22, 1), (101, 55, 62, 1, 24, 1), (125, 3, 38, 1, 18, 1), (102, 81, 11, 1, 20, 1), (113, 47, 46, 1, 22, 1), (73, 107, 18, 1, 22, 1), (46, 105, 63, 1, 26, 1), (123, 42, 15, 1, 18, 1), (126, 35, 5, 1, 16, 1), (67, 18, 111, 1, 26, 1), (91, 5, 94, 1, 24, 1), (90, 95, 5, 1, 20, 1), (54, 9, 119, 1, 26, 1), (77, 106, 1, 1, 20, 1), (81, 103, 2, 1, 20, 1), (6, 125, 39, 1, 24, 1), (101, 83, 10, 1, 20, 1), (130, 17, 3, 1, 14, 1), (117, 59, 6, 1, 18, 1), (122, 31, 37, 1, 20, 1), (118, 57, 7, 1, 18, 1), (114, 65, 3, 1, 18, 1), (62, 13, 115, 1, 26, 1), (39, 109, 62, 1, 26, 1), (127, 33, 6, 1, 16, 1), (113, 67, 2, 1, 18, 1), (9, 130, 17, 1, 22, 1), (58, 117, 15, 1, 22, 1), (131, 5, 10, 1, 14, 1), (122, 31, 37, 9, 20, 3), (9, 114, 65, 1, 26, 1), (131, 10, 7, 1, 14, 1), (45, 107, 62, 1, 26, 1), (19, 114, 63, 1, 26, 1), (35, 122, 35, 1, 24, 1), (121, 51, 10, 1, 18, 1), (45, 123, 14, 1, 22, 1), (125, 38, 17, 1, 18, 1), (106, 71, 33, 1, 22, 1), (33, 6, 125, 25, 26, 5), (9, 114, 65, 9, 26, 3)]
+def w (i : ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ := W.getD i (0, 0, 0, 0, 0, 0)
+/-- Row test at `n` with `(x, y, z, w, s, t)`. -/
+def c (n x y z w s t : ℕ) : Bool :=
+  Nat.blt 0 x && Nat.blt 0 y && Nat.blt 0 z && Nat.blt 0 w &&
+    Nat.beq (x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2) n && Nat.beq (x + 3 * y + 5 * z) (s * s) &&
+    Nat.beq (t % 2) 1 && Nat.beq w (t ^ 2)
+def r (i : ℕ) : Bool :=
+  c (16391 + 8 * i) (w i).1 (w i).2.1 (w i).2.2.1 (w i).2.2.2.1 (w i).2.2.2.2.1 (w i).2.2.2.2.2
+lemma T : ((List.range 125).all r) = true := by
+  decide +kernel
+end OMA.A282542a
 
+open OMA.A282542a in
 theorem OMA.solution : OMA.R_oeis_a282542_R1_H2_R1_H1_R1.H1 := by
-  intro n h1 h2 _ h4
-  obtain ⟨s, rfl⟩ : ∃ s, n = 8 * s + 7 := ⟨n / 8, by omega⟩
-  have hs1 : 2048 ≤ s := by omega
-  have hs2 : s ≤ 2172 := by omega
-  interval_cases s
-  · exact ⟨2, 99, 5, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 126, 21, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 118, 9, 49, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 1, 23, 126, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨11, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 41, 121, 10, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 66, 25, 107, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 121, 42, 5, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inl ⟨11, by decide, by norm_num⟩⟩
-  · exact ⟨2, 1, 79, 101, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 81, 97, 22, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inl ⟨9, by decide, by norm_num⟩⟩
-  · exact ⟨2, 63, 77, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 119, 25, 41, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 91, 25, 87, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 1, 114, 59, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨2, 1, 19, 127, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 1, 105, 74, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨23, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 90, 81, 43, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 41, 121, 14, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 110, 49, 45, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 18, 9, 127, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 23, 37, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inr ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 105, 25, 70, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 49, 15, 118, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨15, by norm_num⟩, Or.inl ⟨7, by decide, by norm_num⟩⟩
-  · exact ⟨1, 73, 1, 106, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨15, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 3, 49, 119, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 25, 9, 126, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨11, by norm_num⟩, Or.inl ⟨5, by decide, by norm_num⟩⟩
-  · exact ⟨2, 31, 1, 125, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 33, 25, 122, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨15, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 91, 42, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨11, 121, 22, 37, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inl ⟨11, by decide, by norm_num⟩⟩
-  · exact ⟨1, 35, 94, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 15, 42, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inr ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 43, 25, 119, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 26, 81, 97, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 3, 1, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨4, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 13, 43, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inr ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 1, 50, 119, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨2, 33, 95, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 90, 81, 45, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 23, 121, 39, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 81, 23, 98, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨19, by norm_num⟩, Or.inl ⟨9, by decide, by norm_num⟩⟩
-  · exact ⟨1, 110, 49, 47, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 33, 115, 49, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 15, 126, 25, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 129, 2, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 10, 1, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨6, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 9, 119, 50, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨25, by norm_num⟩, Or.inl ⟨3, by decide, by norm_num⟩⟩
-  · exact ⟨1, 6, 9, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨8, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 10, 45, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inr ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 9, 7, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨8, by norm_num⟩, Or.inl ⟨3, by decide, by norm_num⟩⟩
-  · exact ⟨2, 23, 25, 125, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨14, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 6, 25, 127, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨12, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨6, 1, 11, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨8, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 41, 121, 22, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 118, 9, 53, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 10, 129, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 91, 25, 89, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨7, 73, 70, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨6, 25, 119, 45, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inl ⟨5, by decide, by norm_num⟩⟩
-  · exact ⟨2, 1, 79, 103, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 66, 25, 109, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 25, 57, 114, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨19, by norm_num⟩, Or.inl ⟨5, by decide, by norm_num⟩⟩
-  · exact ⟨7, 9, 90, 93, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inl ⟨3, by decide, by norm_num⟩⟩
-  · exact ⟨1, 121, 33, 34, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨23, by norm_num⟩, Or.inl ⟨11, by decide, by norm_num⟩⟩
-  · exact ⟨2, 123, 41, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 1, 1, 130, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨3, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨3, 49, 95, 74, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨25, by norm_num⟩, Or.inl ⟨7, by decide, by norm_num⟩⟩
-  · exact ⟨5, 27, 98, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 13, 127, 25, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 73, 71, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 110, 69, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨5, 5, 1, 130, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨5, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨7, 1, 3, 130, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨5, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 1, 33, 126, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨13, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨3, 1, 114, 63, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 1, 9, 130, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨7, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 30, 117, 49, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 41, 121, 26, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 1, 19, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨2, 9, 91, 93, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inl ⟨3, by decide, by norm_num⟩⟩
-  · exact ⟨2, 23, 121, 43, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 65, 49, 102, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 26, 81, 99, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 18, 9, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 3, 49, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 90, 81, 49, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨5, 2, 49, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 41, 81, 94, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨23, by norm_num⟩, Or.inr (Or.inl ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 75, 70, 81, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inr ⟨9, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 31, 1, 127, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨10, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 110, 49, 51, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 1, 105, 78, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨23, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨2, 43, 25, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 81, 97, 34, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inl ⟨9, by decide, by norm_num⟩⟩
-  · exact ⟨3, 1, 15, 130, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨9, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨3, 121, 42, 27, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inl ⟨11, by decide, by norm_num⟩⟩
-  · exact ⟨3, 1, 50, 121, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨16, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨5, 78, 49, 93, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨22, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 106, 1, 77, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 1, 57, 118, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨17, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨3, 1, 87, 98, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 25, 73, 106, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inl ⟨5, by decide, by norm_num⟩⟩
-  · exact ⟨2, 23, 121, 45, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 81, 57, 86, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨23, by norm_num⟩, Or.inl ⟨9, by decide, by norm_num⟩⟩
-  · exact ⟨2, 131, 1, 7, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 41, 121, 30, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨27, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 1, 114, 65, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 26, 49, 119, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 46, 1, 123, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨12, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 118, 9, 57, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 10, 1, 131, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨6, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 1, 79, 105, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inl ⟨1, by decide, by norm_num⟩⟩
-  · exact ⟨1, 6, 9, 131, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨8, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 23, 25, 127, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨14, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 9, 7, 131, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨8, by norm_num⟩, Or.inl ⟨3, by decide, by norm_num⟩⟩
-  · exact ⟨1, 6, 25, 129, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨12, by norm_num⟩, Or.inr (Or.inl ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 110, 49, 53, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨24, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 49, 35, 117, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨18, by norm_num⟩, Or.inl ⟨7, by decide, by norm_num⟩⟩
-  · exact ⟨2, 51, 49, 111, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨7, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 131, 1, 13, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨20, by norm_num⟩, Or.inr (Or.inl ⟨1, by decide, by norm_num⟩)⟩
-  · exact ⟨2, 113, 67, 9, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 131, 9, 10, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inr (Or.inl ⟨3, by decide, by norm_num⟩)⟩
-  · exact ⟨5, 22, 121, 47, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
-  · exact ⟨1, 10, 129, 25, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inr ⟨5, by decide, by norm_num⟩)⟩
-  · exact ⟨3, 121, 15, 50, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨21, by norm_num⟩, Or.inl ⟨11, by decide, by norm_num⟩⟩
-  · exact ⟨2, 23, 121, 47, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨26, by norm_num⟩, Or.inr (Or.inl ⟨11, by decide, by norm_num⟩)⟩
+  intro n h1 h2 _ h8
+  have h := List.all_eq_true.1 T ((n - 16391) / 8) (List.mem_range.2 (by omega))
+  rw [r, show 16391 + 8 * ((n - 16391) / 8) = n by omega] at h
+  simp only [c, Bool.and_eq_true, Nat.blt_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨a, b⟩, d⟩, e⟩, f⟩, k⟩, i⟩, j⟩ := h
+  exact ⟨_, _, _, _, a, b, d, e, Nat.eq_of_beq_eq_true f, ⟨_, Nat.eq_of_beq_eq_true k⟩,
+    Or.inr (Or.inr ⟨_, Nat.odd_iff.2 (Nat.eq_of_beq_eq_true i), Nat.eq_of_beq_eq_true j⟩)⟩

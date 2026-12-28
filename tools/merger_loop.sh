@@ -162,6 +162,9 @@ INITIAL_BACK=10800
 if [ -z "${MERGER_RESUME:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
   TOOK_OVER=0
   SB_FAIL=0
+  # main and the saved state read on standby (tools/merger_standby_prefetch.sh; switch .github/merger-standby-prefetch,
+  # off by default: then none of its functions does anything)
+  if [[ -r base/tools/merger_standby_prefetch.sh ]]; then source base/tools/merger_standby_prefetch.sh || :; fi
   while :; do
     # a standby can wait over an hour: renew the App token here too (it lasts 1 h; an expired one made every call
     # below fail and the standby loop spin silently on 28 Nov, 20:57-21:51, after its merger had ended)
@@ -187,15 +190,19 @@ if [ -z "${MERGER_RESUME:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
     [ "$(date -u -d "$OSTART" +%s)" -lt "$TKO" ] && [ "$(date -u -d "$MINE" +%s)" -ge "$TKO" ] && [ "$OTHERS" = 0 ] && LEFT=1
     if [ "$OTHERS" -gt 0 ] || [ "$LEFT" -gt 4500 ]; then
       if declare -F standby_prebuild_stop >/dev/null; then standby_prebuild_stop "$ROOT"; fi
+      if declare -F standby_prefetch_abandon >/dev/null; then standby_prefetch_abandon "$ROOT"; fi
       echo "merger: another merger is running (${LEFT}s left, $OTHERS on standby): nothing to do"; exit 0
     fi
     # slot copies made while waiting (tools/merger_standby.sh; switch .github/merger-standby-copies, off by default)
     if [[ -z ${STANDBY_PID:-} && -r base/tools/merger_standby.sh ]] && source base/tools/merger_standby.sh; then
       standby_prebuild_start "$ROOT" "$(date -u +%s)"
     fi
-    echo "merger: standby, the running merger ends in about ${LEFT}s"; TOOK_OVER=1; sleep 60
+    if declare -F standby_prefetch_tick >/dev/null; then standby_prefetch_tick "$ROOT" "$(date -u +%s)"; fi
+    SB_NAP=60; if declare -F standby_prefetch_nap >/dev/null; then SB_NAP=$(standby_prefetch_nap "$ROOT" "$LEFT"); fi
+    echo "merger: standby, the running merger ends in about ${LEFT}s"; TOOK_OVER=1; sleep "$SB_NAP"
   done
   if declare -F standby_prebuild_stop >/dev/null; then standby_prebuild_stop "$ROOT"; fi
+  if declare -F standby_prefetch_takeover >/dev/null; then standby_prefetch_takeover "$ROOT"; fi
   # taking over from a merger that just ended: it handled everything but the last minutes
   [ "$TOOK_OVER" = 1 ] && INITIAL_BACK=2400
 fi
@@ -309,6 +316,102 @@ final_drain() {  # $1 deadline (epoch): wait for every slot until then, then sto
   done
   (( n == 0 )) || restart_log "final drain: $n stopped slot process(es) still present, not waited for"
   return 0
+}
+# Final save early (switch .github/merger-final-save-early, "use <expiry>", a 10-digit Unix time; no file, anything else
+# or a past expiry: off, and the job ends exactly as before). 27 Dec: the last group push at 01:35:30Z, every slot idle
+# at 01:35:41, then nothing until END (01:38:03), the state saved at 01:39:10 and the job's end at 01:39:21; the standby
+# takes over only once the job has ended. The review tally started at 01:38:11, past END, and was cut by the job's end
+# (its own state, review_vote_state.json, is in the checkpoint: what it did after the save was lost).
+# While on:
+#   - the dispatcher leaves its loop as soon as no review is admitted any more (END - MERGER_ADMIT_STOP_BEFORE_END) and
+#     no slot, slot copy, backlog pass or durable writer process is running (final_save_idle), instead of at END; the
+#     shutdown that follows is the same, in the same order. With the durable writer running it waits for END as before
+#     (its stop is the writer's hand-over, which this does not change);
+#   - slow_poll starts no review/proposal tally pass that could still run at END (final_save_tally_late);
+#   - before the final save: the ledger loop is stopped, the background writers the pollers left are waited for at
+#     most MERGER_FINAL_QUIET_WAIT (120) s and stopped after that (final_save_quiet), and the last ledger lines are sent;
+#     the final save is then the last write of the job (nothing to main, the store or merger-state after it).
+final_save_early_on() {  # 0 while the switch is on
+  local mode="" expiry="" extra=""
+  { read -r mode expiry extra < "$ROOT/base/.github/merger-final-save-early"; } 2>/dev/null || [[ -n $mode ]] || return 1
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date -u +%s) < expiry ))
+}
+final_save_idle() {  # 0 when no process of this job can still give a verdict, push a group or write main
+  local i
+  for i in "${!SPID[@]}"; do [[ -n ${SPID[$i]:-} ]] && kill -0 "${SPID[$i]}" 2>/dev/null && return 1; done
+  for i in "${!SYNC_PIDS[@]}"; do kill -0 "${SYNC_PIDS[$i]}" 2>/dev/null && return 1; done
+  [[ -n ${WRITER_PID:-} ]] && kill -0 "$WRITER_PID" 2>/dev/null && return 1
+  [[ -n ${WRITER_CREDIT_PID:-} ]] && kill -0 "$WRITER_CREDIT_PID" 2>/dev/null && return 1
+  backlog_pass_pid > /dev/null && return 1
+  pgrep -f -- "$ROOT/backlog/base/tools/backlog_pass.sh" > /dev/null 2>&1 && return 1
+  return 0
+}
+final_save_tally_late() {  # $1 now: 0 (no tally pass) while the switch is on and a pass started now could run at the
+  # end of the loop, which can come MERGER_ADMIT_STOP_BEFORE_END before END (the pass's own bound: timeout 1560 below, and 60 s)
+  final_save_early_on && (( END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} - $1 < 1620 ))
+}
+# A poller's stop ends its shell only: what it started runs on, past the final save, until the job's end kills it
+# (slow_poll: credit retries and their credit.sh, credit backfill, writer receipts, the tally and its wrappers, the retry
+# tick's subshell and its checkpoint, its own checkpoint push; fast_poll and slow_poll: `... | spool` subshells and the
+# retry inbox; pending_poll: the POST of the pending list; the ledger loop: its last send). final_save_snapshot stops the
+# pollers (SIGSTOP: no new child meanwhile), lists every process under them with its start time, then ends the pollers;
+# final_save_quiet waits for those processes and their own children (named writers found anywhere too), at most
+# MERGER_FINAL_QUIET_WAIT (120) s, and stops what is left. A pid counts only while its start time is the one listed.
+declare -A FSE_TREE=() ; FSE_LIVE=()
+# The pollers run until END; while the switch is on, past it too, until the shutdown stops them (final_save_snapshot), so
+# none ends by itself and leaves its children unlisted. (Off: until END, as before.)
+poll_on() { (( $(date -u +%s) < END )) || final_save_early_on; }
+final_save_snapshot() {  # $@ pids of the pollers (or the ledger loop): end them, keeping their descendants listed
+  local p g t
+  kill -STOP "$@" 2>/dev/null || :
+  while read -r p g; do
+    [[ " $* " == *" $p "* ]] && continue
+    # a poller's own pause (fast_poll's, slow_poll's sleep 10, pending_poll's sleep 900, the ledger loop's sleep 120)
+    # ends with it; a sleep under a writer is the writer's own and is waited for with it
+    if [[ " $* " == *" $(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ') "* && $(ps -o comm= -p "$p" 2>/dev/null) == sleep ]]; then
+      kill "$p" 2>/dev/null; continue
+    fi
+    t=$(proc_start_token "$p") && FSE_TREE[$p]=$t
+  done < <(restart_procs "$@")
+  kill -TERM "$@" 2>/dev/null || :; kill -CONT "$@" 2>/dev/null || :
+}
+final_save_live() {  # FSE_LIVE: the watched processes still running, with their children (no subshell: FSE_TREE is kept)
+  local p g t pat
+  local -a roots=()
+  local -A seen=()
+  FSE_LIVE=()
+  for p in "${!FSE_TREE[@]}"; do
+    if [[ $(proc_start_token "$p" 2>/dev/null) == "${FSE_TREE[$p]}" ]]; then roots+=("$p"); else unset "FSE_TREE[$p]"; fi
+  done
+  for pat in "$ROOT/base/tools/review_vote.py" "$ROOT/base/tools/proposal_vote.py" "$ROOT/base/tools/credit_retries.py" \
+      "$ROOT/base/tools/credit_backfill.py" "$ROOT/base/tools/group_receipt.py" "$ROOT/base/tools/merger_retry.py" \
+      "$ROOT/base/tools/ledger_post.sh" "$ROOT/proposals.lock" "$ROOT/credit-retry.lock" "$ROOT/writer-receipt.lock"; do
+    while read -r p; do [[ $p =~ ^[1-9][0-9]*$ ]] && roots+=("$p"); done < <(pgrep -f -- "$pat" 2>/dev/null)
+  done
+  (( ${#roots[@]} )) || return 0
+  while read -r p g; do
+    [[ $p == "$$" || $p == "$BASHPID" || -n ${seen[$p]:-} ]] && continue
+    seen[$p]=1
+    [[ -n ${FSE_TREE[$p]:-} ]] || { t=$(proc_start_token "$p") && FSE_TREE[$p]=$t || continue; }
+    FSE_LIVE+=("$p")
+  done < <(restart_procs "${roots[@]}")
+}
+final_save_quiet() {
+  local wait=${MERGER_FINAL_QUIET_WAIT:-120} deadline names
+  local -a live=()
+  [[ $wait =~ ^[0-9]{1,4}$ ]] || wait=120
+  deadline=$(( $(date -u +%s) + 10#$wait ))
+  while :; do
+    final_save_live; live=("${FSE_LIVE[@]}")
+    (( ${#live[@]} )) || return 0
+    (( $(date -u +%s) < deadline )) || break
+    sleep 1
+  done
+  names=$(ps -o comm= -p "$(IFS=,; echo "${live[*]}")" 2>/dev/null | sed 's#.*/##' | sort | uniq -c | awk '{printf "%s%s x%s", (NR > 1 ? ", " : ""), $2, $1}')
+  restart_log "final save early: ${#live[@]} process(es) the pollers left still running after ${wait}s, stopped before the final save: $names"
+  MERGER_RESTART_KILL_GRACE=5 restart_kill --term-roots "${live[@]}" || :
+  final_save_live; live=("${FSE_LIVE[@]}")
+  (( ${#live[@]} == 0 )) || restart_log "final save early: ${#live[@]} process(es) still present after KILL, saving anyway"
 }
 restart_procs() {  # $@ root pids: "pid pgid" for each live root and each of its descendants
   ps -e -o pid=,ppid=,pgid= 2>/dev/null | awk -v roots="$*" '
@@ -1900,7 +2003,16 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
 }
+# main read on standby and again at the takeover (tools/merger_standby_prefetch.sh): the first refresh takes it from
+# there, as from the dispatcher's background read; if that fails, the read from GitHub as before. (Whole statements on
+# both sides of the first refresh: many tests run the lines from tracked_credit_intent down to it.)
+if [[ -n ${STANDBY_MAIN_DIR:-} ]]; then MAIN_PREFETCHED=$STANDBY_MAIN_DIR MAIN_PREFETCHED_AT=$STANDBY_MAIN_AT; fi
 refresh   # LAST_REFRESH stays 0: the first pass refreshes again and sees a new merger_loop.sh at once
+SB_RC=$?
+if [[ -n ${STANDBY_MAIN_DIR:-} ]]; then
+  main_prefetch_drop; STANDBY_MAIN_DIR=""
+  if (( SB_RC != 0 )); then echo "merger: standby prefetch: main not taken (code $SB_RC), read from GitHub"; refresh; fi
+fi
 if ! configure_durable_writer; then
   # Round 7: restarted in place, the state is this job's own (saved before the exec): save it again before the exit.
   if [[ -n ${MERGER_RESUME:-} ]]; then state_save || echo "merger: state save failed" >&2; fi
@@ -1908,6 +2020,8 @@ if ! configure_durable_writer; then
 fi
 if [[ -z ${MERGER_RESUME:-} ]]; then
   state_load || { echo "merger: checkpoint restore failed, leaving saved state intact" >&2; exit 1; }
+  # (the standby prefetch's copy of merger-state, only a "have" for state_load's fetch: tools/merger_standby_prefetch.sh)
+  if [[ -n ${STANDBY_STATE_REF:-} ]]; then git -C "$ROOT/base" update-ref -d refs/oma/standby-state 2>/dev/null || :; STANDBY_STATE_REF=""; fi
   rm -f /tmp/oma-last-group-push.ordinary || exit 1
   # A previous runner can have published after its last checkpoint. Start the
   # spacing clock after we have exclusive ownership, even if it died on push.
@@ -2147,7 +2261,7 @@ poll_watched_runs() {
   done
 }
 fast_poll() {
-  while [ "$(date -u +%s)" -lt "$END" ]; do
+  while poll_on; do   # (until END; past it too while final save early is on: see poll_on)
     local T=$(date -u +%s); app_token; budget
     { gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=in_progress&per_page=100" --jq ".workflow_runs[] | $JQ_RUN" > inprog.tsv 2>/dev/null || cp prev_inprog.tsv inprog.tsv
       # A changing Actions listing can repeat a run across its page boundary.
@@ -2179,7 +2293,7 @@ backlog_ready() {
 slow_poll() {
   local LAST_WRITER_RECEIPTS=0
   local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 LAST_DEPLOY=0 LAST_BCHK=0 DEP="" DCH=0 N="" P="" SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW B LAST_PROP=0 LAST_REVIEW_VOTE=0 RV_EVERY=1800 RV_MAX=1200 RV_RUN=0 LAST_BACKLOG_COPY=0 LAST_REDO=0 LAST_BACKFILL=0 BFPID=""
-  while [ "$(date -u +%s)" -lt "$END" ]; do
+  while poll_on; do   # (until END; past it too while final save early is on: see poll_on)
     NOW=$(date -u +%s)
     if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
       merger_retry_tick || echo "merger: retry dispatcher deferred" >&2
@@ -2299,7 +2413,8 @@ slow_poll() {
     # switch on main: .github/merger-review-vote = "every <seconds 600-86400> <max seconds 60-1200>" or "off" (no
     # review pass; proposals still run every 30 minutes). Absent or malformed: every 1800 s, 1200 s, as before.
     # The pass is started from this 30-minute block, so "every" counts in its ticks (2400 runs every 3600 s).
-    if [ -n "${GITHUB_RUN_ID:-}" ] && [ -f "$ROOT/base/tools/proposal_vote.py" ] && [ $(( NOW - LAST_PROP )) -ge 1800 ]; then
+    if [ -n "${GITHUB_RUN_ID:-}" ] && [ -f "$ROOT/base/tools/proposal_vote.py" ] && [ $(( NOW - LAST_PROP )) -ge 1800 ] &&
+       ! final_save_tally_late "$NOW"; then   # (switch .github/merger-final-save-early: no pass that could run at END)
       LAST_PROP=$NOW; RV_RUN=0; read -r RV_EVERY RV_MAX < <(review_vote_schedule)
       if (( RV_EVERY > 0 && NOW - LAST_REVIEW_VOTE >= RV_EVERY )); then RV_RUN=1; LAST_REVIEW_VOTE=$NOW; fi
       ( GH_TOKEN="$GH_TOKEN_BASE" REPO="$REPO" PYTHONUNBUFFERED=1 RV_RUN=$RV_RUN RV_MAX=$RV_MAX timeout 1560 flock -n "$ROOT/proposals.lock" sh -c '
@@ -2337,7 +2452,7 @@ pending_poll() {
   PENDING_WORK=$(mktemp -d "$ROOT/pending-publish.XXXXXXXX") || return
   trap 'rm -rf -- "$PENDING_WORK"' EXIT
   cd "$PENDING_WORK" || return
-  while (( $(date -u +%s) < END )); do
+  while poll_on; do
     if publish_pending; then sleep 900; else sleep 180; fi
   done
 }
@@ -2553,8 +2668,18 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   # the queue on disk, for the saved state and the pending list (written by the pollers' side)
   if [ $(( NOW - LAST_QSAVE )) -ge 30 ]; then LAST_QSAVE=$NOW; printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tmp && mv queue.tmp queue.tsv; fi
   sleep 1
+  # Final save early (switch .github/merger-final-save-early, above): no review is admitted any more and every slot was
+  # looked at above; with nothing left running, the shutdown starts now rather than at END.
+  if (( $(date -u +%s) >= END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} )) && final_save_early_on && final_save_idle; then
+    restart_log "merger: final save early: no review, slot copy, backlog pass or writer running $(( END - $(date -u +%s) ))s before END: shutting down now"
+    break
+  fi
 done
+FSE_ON=0   # (final save early: the switch above, read once here. A restart in place whose wait ended past END has
+# stopped the pollers already, without the list: it keeps today's order, the saves first)
+if (( ! LATE_RESTART )) && declare -F final_save_early_on >/dev/null && final_save_early_on; then FSE_ON=1; fi
 if (( ! LATE_RESTART )); then   # (a restart that ran past END did this already: see the restart block)
+  if (( FSE_ON )); then final_save_snapshot "$FPID" "$SPPID" "$PNPID"; fi
   stop_pollers
   backlog_pass_request_stop   # (the pass winds down during the writer's stop and the drain)
   request_durable_writer_stop || restart_log "merger: could not request durable writer stop"
@@ -2573,8 +2698,17 @@ final_drain $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} ))
 # 1320 s from the request) and ends 60 s past the drain's deadline at the latest (5 s at least), so the saves keep
 # their time; a pass still running then is killed (a base-equivalent exposure, see the graceful stop above).
 backlog_pass_stop "final drain" $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} + 60 )) || :
+if (( FSE_ON )); then
+  # final save early: the ledger loop stops, the pollers' background writers end (or are stopped), the last ledger
+  # lines go, and only then the final save: no write to main, the store or merger-state after it
+  echo stop > "$ROOT/ledger_loop.id"; final_save_snapshot "$LLOOP"; wait "$LLOOP" 2>/dev/null
+  final_save_quiet
+  timeout -k 5 120 bash "$ROOT/base/tools/ledger_post.sh" once   # last lines
+fi
 printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv; state_save || restart_log "merger: could not save the state at the shutdown"
+if (( ! FSE_ON )); then
 echo stop > "$ROOT/ledger_loop.id"; kill "$LLOOP" 2>/dev/null; timeout -k 5 120 bash "$ROOT/base/tools/ledger_post.sh" once   # last lines
 wait "$LLOOP" 2>/dev/null
+fi
 if declare -F merger_hz1_summary >/dev/null; then merger_hz1_summary || :; fi   # (MERGER_CHECK shadow or hz1 only)
 echo "merger: time is up; the next scheduled run takes over"

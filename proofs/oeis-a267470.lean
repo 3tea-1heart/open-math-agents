@@ -83,12 +83,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267470.main := by
       have h6 : (6:ℚ)^k = 2^k * 3^k := by rw [← mul_pow]; norm_num
       linear_combination h4+h6
   refine ⟨?_, ?_⟩
-  · have hd : (((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) * (1 - 5 * X) * (1 - 6 * X) * (1 - 7 * X) ^ 2 * (1 - 8 * X)) : ℚ⟦X⟧) =
-        1 - 43*X^1 + 798*X^2 - 8358*X^3 + 54201*X^4 - 224427*X^5 + 589112*X^6 - 936452*X^7 + 807408*X^8 - 282240*X^9 := by ring
-    rw [hd]
+  · rw [mul_comm X]
+    ring_nf
     ext (_|_|_|_|_|_|_|_|_|_|j) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_succ_X_mul,
-        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),hq] <;> ring
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_comm 1, a1, hq] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [hq m]

@@ -14,41 +14,33 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022028.main := by
       ∀ n, b (n + 3) = 16 * b (n + 2) - 8 * b n :=
     ⟨fun n => (Nat.rec (motive := fun _ => ℤ × ℤ × ℤ) ((2, 32, 511) : ℤ × ℤ × ℤ)
       (fun _ p => (p.2.1, p.2.2, 16 * p.2.2 - 8 * p.1)) n).1, rfl, rfl, rfl, fun _ => rfl⟩
-  have inv : ∀ n, 0 < b n ∧ 15 * b n ≤ b (n + 1) ∧ 15 * b (n + 1) ≤ b (n + 2) ∧
-      0 < b (n + 1) ^ 2 - b n * b (n + 2) ∧ b (n + 1) ^ 2 - b n * b (n + 2) ≤ b n ∧
-      0 < b (n + 2) ^ 2 - b (n + 1) * b (n + 3) ∧
-      b (n + 2) ^ 2 - b (n + 1) * b (n + 3) ≤ b (n + 1) ∧
-      0 < b (n + 3) ^ 2 - b (n + 2) * b (n + 4) ∧
-      b (n + 3) ^ 2 - b (n + 2) * b (n + 4) ≤ b (n + 2) := by
-    intro n
+  let D (n : ℕ) := b (n+1)^2 - b n * b (n+2)
+  have inv (n : ℕ) : 0 < b n ∧ 15 * b n ≤ b (n+1) ∧ 15 * b (n+1) ≤ b (n+2) ∧
+      0 < D n ∧ D n ≤ b n ∧ 0 < D (n+1) ∧ D (n+1) ≤ b (n+1) ∧
+      0 < D (n+2) ∧ D (n+2) ≤ b (n+2) := by
     induction n with
-    | zero => norm_num [hbr 1, hbr 0, hb0, hb1, hb2]
+    | zero => norm_num [D, hbr 1, hbr 0, hb0, hb1, hb2]
     | succ k ih =>
-      have hD : b (k + 4) ^ 2 - b (k + 3) * b (k + 5) =
-          128 * (b (k + 2) ^ 2 - b (k + 1) * b (k + 3)) + 64 * (b (k + 1) ^ 2 - b k * b (k + 2)) := by
+      have hD : D (k+3) = 128 * D (k+1) + 64 * D k := by
+        simp only [D, add_assoc, Nat.reduceAdd]
         rw [hbr (k + 2), hbr (k + 1), hbr k]
         ring
       have := hbr k
       simp only [add_assoc, Nat.reduceAdd] at *
-      refine ⟨by linarith, ih.2.2.1, by linarith, ih.2.2.2.2.2.1, ih.2.2.2.2.2.2.1, ih.2.2.2.2.2.2.2.1,
-        ih.2.2.2.2.2.2.2.2, by linarith, by linarith⟩
-  have ha : ∀ n, a n = b n ∧ a (n + 1) = b (n + 1) := by
-    intro n
-    induction n with
-    | zero => exact ⟨hb0.symm, hb1.symm⟩
-    | succ k ih =>
-      refine ⟨ih.2, ?_⟩
-      obtain ⟨p0, -, -, q0, q0', -⟩ := inv k
-      have hy : (0 : ℚ) < b k := by exact_mod_cast p0
-      show ⌈((a (k + 1) : ℚ) ^ 2 / (a k : ℚ))⌉ - 1 = b (k + 2)
-      rw [ih.1, ih.2, sub_eq_iff_eq_add, Int.ceil_eq_iff, lt_div_iff₀ hy, div_le_iff₀ hy]
+      omega
+  have hb (n : ℕ) : a n = b n := by
+    induction n using Nat.twoStepInduction with
+    | zero => exact hb0.symm
+    | one => exact hb1.symm
+    | more k hk hsucc =>
+      obtain ⟨p, -, -, q, r, -⟩ := inv k
+      unfold D at q r
+      have hy : (0 : ℚ) < b k := by exact_mod_cast p
+      rw [a, hk, hsucc, sub_eq_iff_eq_add, Int.ceil_eq_iff, lt_div_iff₀ hy, div_le_iff₀ hy]
       constructor <;> norm_cast <;> linarith
-  have R : ∀ m, a (m + 3) = 16 * a (m + 2) - 8 * a m := fun m => by
-    rw [(ha (m + 3)).1, (ha (m + 2)).1, (ha m).1, hbr]
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    exact R m
-  · rw [show (8 : ℚ⟦X⟧) = C 8 from (map_ofNat C 8).symm, show (16 : ℚ⟦X⟧) = C 16 from (map_ofNat C 16).symm,
-      show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm]
-    ext (_|_|_|k) <;> simp [mul_sub, mul_add, ← mul_assoc, coeff_mul_X_pow', coeff_X_pow,
-      coeff_succ_mul_X, R, (ha 2).1, hb2, a.eq_1, a.eq_2] <;> ring
+    simpa [hb] using hbr m
+  · ext (_ | _ | _ | k) <;> simp [mul_add, mul_sub, ← mul_assoc, ← map_ofNat C,
+      PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+      hb, hb0, hb1, hb2, hbr] <;> ring

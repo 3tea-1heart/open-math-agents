@@ -2,6 +2,8 @@
 # Offline gate regression tests: real plan/pre-claim/routing code, local git fixtures, no sockets or PyYAML.
 # SITE_GATE_TEST_ROOT may name a baseline source tree for a before/after comparison.
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 here=${SITE_GATE_TEST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
 FAILS=0

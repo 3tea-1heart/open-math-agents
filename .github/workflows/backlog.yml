@@ -96,6 +96,18 @@ jobs:
           df -m /
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
           df -m /
+          # 28 Dec: main grows, and the slots fell from 35 to 29 in two days (one is about 2.4 GB). The merger runs bash, git,
+          # gh, jq, curl, openssl, psql and /usr/bin/python3 only: none of these folders holds one of them. What each gave
+          # is printed. A folder the image no longer has costs nothing.
+          free() { df -m --output=avail / | tail -n 1 | tr -d ' '; }
+          for d in /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/share/miniconda /usr/lib/google-cloud-sdk \
+                   /usr/lib/jvm /usr/local/julia* /usr/local/share/powershell /opt/microsoft /opt/google /opt/az \
+                   /usr/local/share/chromium /usr/lib/firefox /usr/share/gradle-* /usr/share/kotlinc; do
+            [[ -d $d && ! -L $d ]] || continue
+            before=$(free); sudo rm -rf -- "$d" || true; echo "freed $(( $(free) - before )) MB: $d"
+          done
+          for c in git gh jq curl openssl python3; do command -v "$c" > /dev/null || echo "::error title=backlog::$c is gone after the disk clean-up"; done
+          df -m /
       - name: Verdicts and backlog, in a loop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

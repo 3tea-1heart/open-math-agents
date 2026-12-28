@@ -1272,12 +1272,53 @@ _git_broke() {  # $1 git's stderr: 0 when GitHub failed or its answer was cut (a
 }
 # How the loops that read GitHub with Git wait before they ask again (GitHub's request, 23 Dec: a wait after each 429, no
 # repeated reads). One rule for all of them; what a loop does when it gives up stays its own.
+# A read of GitHub with Git, with the job's token (28 Dec: the clones here hold no credential, so every fetch and ls-remote was
+# anonymous, and the site lanes' reads of main were refused with a 429 for hours while the merger's, with a token, went
+# through; GitHub, 19 Oct 2026: in unusual traffic some anonymous clones and fetches of public repositories are stopped).
+# git_read <command that runs git fetch, ls-remote, clone or a checkout that fetches files>. Only while GIT_READ_TOKEN=1
+# (batch-pr.yml, the repository variable GIT_READ_TOKEN; unset or anything else, as in tools/oma.sh and the merger: the
+# command as given) and GH_TOKEN is set. The header is in the environment of that one command: not on a command line, not in
+# a clone's config, not printed. The empty value first clears any header set before it (two make GitHub refuse the
+# request). NEVER around a push: a push gives its own header (-c), after an empty value of its own.
+# GitHub refusing the token (HTTP 401 or 403): the command once more, without it. A list on standard input (--stdin) is kept for that
+# second time: "git fetch --stdin" with nothing on it reads something else, and says it worked. GIT_READ_BAD: 1 after a
+# refused token, 0 after a read that it made (git_read_env).
+git_read() {
+  [[ ${GIT_READ_TOKEN:-0} == 1 && -n ${GH_TOKEN:-} ]] || { "$@"; return; }
+  local rc=0 n=${GIT_CONFIG_COUNT:-0} e in="" a; [[ $n =~ ^[0-9]{1,3}$ ]] || n=0
+  e=$(mktemp 2>/dev/null) || { "$@"; return; }
+  for a in "$@"; do [[ $a != --stdin ]] || in=$e.in; done
+  if [[ -n $in ]] && ! cat > "$in"; then rm -f -- "$e" "$in"; return 1; fi
+  _git_read_as "$n" "${in:-/dev/stdin}" "$@" 2> "$e" || rc=$?
+  cat -- "$e" >&2
+  (( rc )) || GIT_READ_BAD=0
+  if (( rc )) && grep -qiE '(returned error: |HTTP )40[13]|Authentication failed|could not read Username|Invalid username or' "$e"; then
+    echo "git read: GitHub refused the job's token: once more without it" >&2
+    GIT_READ_BAD=1; rc=0
+    if [[ -n $in ]]; then "$@" < "$in" || rc=$?; else "$@" || rc=$?; fi
+  fi
+  rm -f -- "$e" ${in:+"$in"}
+  return "$rc"
+}
+git_read_env() {  # a program that reads GitHub with git itself (tools/main_sync.py), run once: with the token, unless the last git_read's was refused
+  local n=${GIT_CONFIG_COUNT:-0}; [[ $n =~ ^[0-9]{1,3}$ ]] || n=0
+  if [[ ${GIT_READ_TOKEN:-0} == 1 && -n ${GH_TOKEN:-} && ${GIT_READ_BAD:-0} == 0 ]]; then _git_read_as "$n" /dev/stdin "$@"; else "$@"; fi
+}
+_git_read_as() {  # $1 the settings already in GIT_CONFIG_*, $2 the standard input, then the command (local -x: its environment alone)
+  local -x "GIT_CONFIG_KEY_$1=http.https://github.com/.extraheader" "GIT_CONFIG_VALUE_$1="
+  local -x "GIT_CONFIG_KEY_$(( $1 + 1 ))=http.https://github.com/.extraheader"
+  local -x "GIT_CONFIG_VALUE_$(( $1 + 1 ))=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+  local -x GIT_CONFIG_COUNT=$(( $1 + 2 )) GIT_TERMINAL_PROMPT=0
+  local in=$2; shift 2
+  if [[ $in == /dev/stdin ]]; then "$@"; else "$@" < "$in"; fi
+}
 git_told() {  # $1 a file, then a command that runs git: its error output is kept in the file, and shown as before
+  # (a read, never a push: with the job's token when it is to be used, git_read)
   # (GIT_HTTP_MAX_RETRIES=1: one request, no try of git's own; git 2.54 and later then says how long GitHub asks to wait,
   # "rate limited by ..., please try again in N seconds", its Retry-After; an older git ignores it)
   local f=$1 rc=0; shift
   { : > "$f"; } 2>/dev/null || f=/dev/null
-  GIT_HTTP_MAX_RETRIES=1 "$@" 2> "$f" || rc=$?
+  GIT_HTTP_MAX_RETRIES=1 git_read "$@" 2> "$f" || rc=$?
   [[ ! -s $f ]] || sed 's/: rate limited by/: HTTP 429, rate limited by/' "$f" >&2
   return "$rc"
 }
@@ -1300,6 +1341,18 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
   fi
   (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
   echo "$w"
+}
+land_keep_ok() {  # $1 kept tries so far, $2 epoch of the first refusal (0: none): 0 while BATCH_LAND_KEEP allows one more
+  local most=${BATCH_LAND_KEEP:-0} mins=${BATCH_LAND_KEEP_MINUTES:-120}
+  [[ $most =~ ^[0-9]{1,2}$ ]] && most=$(( 10#$most )) || most=0
+  [[ $mins =~ ^[0-9]{1,4}$ ]] && mins=$(( 10#$mins )) || mins=120
+  (( most > 0 && ${1:-0} < most )) || return 1
+  (( ${2:-0} == 0 || $(date +%s) - $2 < mins * 60 ))
+}
+in_group() {  # $1 a batch, then the group's members: 0 when it is one of them
+  local n=$1 m; shift
+  for m in "$@"; do [[ $m == "$n" ]] && return 0; done
+  return 1
 }
 _land_epoch() { [[ ${1:-} =~ ^[0-9]{1,12}$ ]] && echo $(( 10#$1 )) || echo 0; }   # $1 epoch seconds, else 0 (none)
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
@@ -1590,7 +1643,7 @@ _open_heads_named() {
     local specs=() x
     for x in "$@"; do specs+=("+refs/pull/$x/head:refs/batch/open/$x"); done
     left=$(( deadline - $(date +%s) )); (( left > 5 )) || { echo "out of time" > "$err"; return 1; }
-    GIT_NO_LAZY_FETCH=1 timeout -k 5 "$left" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]}" 2> "$err"
+    GIT_NO_LAZY_FETCH=1 git_read timeout -k 5 "$left" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]}" 2> "$err"
   }
   for (( i = 0; i < ${#want[@]}; i += 50 )); do
     chunk=("${want[@]:i:50}")
@@ -1679,7 +1732,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   OPEN_HEADS_NEWEST=${at:-0}
   [[ -n $at ]] && (( now - at < secs )) || return 1
   rm -f "$out.shared" "$out.again" "$out.nohead" "$out.updated"
-  { tt=$(_heads_left 120 "$hdl") && timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
+  { tt=$(_heads_left 120 "$hdl") && git_read timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
     { echo "open batches map: the shared heads heads/$at could not be fetched: listed here" >&2; return 1; }
   # (--no-filter: this partial clone's fetches leave the files out, and each of the three was then one more read of
   # GitHub's, when read below. A file still missing is fetched there as before, so each read is time-boxed; lazy fetching
@@ -1757,7 +1810,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     if ! tt=$(_heads_left "${BATCH_MAP_LS_SECONDS:-180}" "$hdl"); then
       for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
     fi
-    timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
+    git_read timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
     rc=$?
     if _map_throttled "$errf"; then for k in "${reread[@]:i}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break; fi
     # (cut by the deadline, or a site claim's fetch timed out: the chunk and the rest unread, not every head listed here)
@@ -1781,7 +1834,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
       (( t1 >= 5 )) || { echo "open batches map: ERROR BUDGET EXHAUSTED: the heads new or updated since heads/$at not all fetched one by one within BATCH_HEADS_SHARE_FETCH_SECONDS ($(( pdl - pdl0 )) s): listed here" >&2
         echo "::warning title=open heads budget exhausted::per-ref head fetches ran out of BATCH_HEADS_SHARE_FETCH_SECONDS; listed here (tools/batch_lib.sh _open_heads_take)" >&2
         rm -f "$out.shared" "$errf"; return 1; }
-      timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
+      git_read timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
       rc=$?
       if _map_throttled "$errf"; then for k in "${reread[@]:j}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break 2; fi
       if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
@@ -2000,13 +2053,13 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
     if (( fetched < max )); then
       how=fetch
       main_tips
-      if _bop_git 120 -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/pull/$n/head:refs/batch/open/$n" 2>/dev/null; then
+      if git_read _bop_git 120 -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/pull/$n/head:refs/batch/open/$n" 2>/dev/null; then
         cur=$(_bop_git 0 -C "$WS" rev-parse -q --verify "refs/batch/open/$n^{commit}" 2>/dev/null) || cur=unknown
       else cur=unknown; fi
     else
       how=ls
       if [[ ! -s $map.recheck.ls ]]; then
-        if _bop_git "${BATCH_MAP_LS_SECONDS:-180}" -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$map.recheck.ls.$$" 2>/dev/null &&
+        if git_read _bop_git "${BATCH_MAP_LS_SECONDS:-180}" -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$map.recheck.ls.$$" 2>/dev/null &&
            [[ -s $map.recheck.ls.$$ ]]; then mv -f "$map.recheck.ls.$$" "$map.recheck.ls"
         else rm -f "$map.recheck.ls.$$"; echo failed > "$map.recheck.ls"; fi
       fi
@@ -2422,7 +2475,7 @@ _bop_whole_keep() {  # $1 kept dir, $2 the map, $3 the extra object directories 
     if (( ${#want[@]} && ! ${refused:-0} && $(_map_cooldown "$kept") == 0 )); then
       left=$(_heads_left 60 "$end") || { : > "$out.whole"; return 0; }
       main_tips
-      timeout "$left" git -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "${want[@]}" 2> "$out.several.err" ||
+      git_read timeout "$left" git -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "${want[@]}" 2> "$out.several.err" ||
         { if _map_throttled "$out.several.err"; then _map_note_refused "$kept"; fi; }
     fi
     while read -r sha mb ref; do
@@ -2735,7 +2788,7 @@ _sob_take_list() {  # $1 out, $2 a list's time, $3 log note: fetched (1: not), c
 }
 _sob_lock_time() {  # $1 slot, $2 slot length: when its lock was taken (its commit's time; unreadable: the slot's end)
   local r="refs/oma/open-lock-$$" t=""
-  if timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/lock/$1:$r" 2>/dev/null; then
+  if git_read timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/lock/$1:$r" 2>/dev/null; then
     t=$(timeout -k 5 30 git -C "$WS" log -1 --format=%ct "$r" 2>/dev/null); git -C "$WS" update-ref -d "$r" 2>/dev/null
   fi
   [[ $t =~ ^[0-9]+$ ]] && (( t >= $1 * $2 && t < ($1 + 1) * $2 )) || t=$(( ($1 + 1) * $2 - 1 ))
@@ -2761,7 +2814,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
     awk -v lim=$(( $(date +%s) + 60 )) '$1 <= lim' | sort -n | tail -1)
   [[ -n $at ]] || return 1
   (( $(date +%s) - at < $(_sob_n "${BATCH_LIST_SHARE_SHRINK_SECONDS:-}" 1800 0 6000) )) || return 1
-  timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  git_read timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   prev=$(git -C "$WS" log -1 --format=%s "$r" 2>/dev/null | sed -nE 's/^open batches listed at [0-9]+: ([0-9]+)$/\1/p')
   git -C "$WS" update-ref -d "$r" 2>/dev/null
   [[ $prev =~ ^[0-9]+$ ]] || return 1
@@ -2774,7 +2827,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
 }
 _sob_push() {  # git push of the refspecs given, with the token, as batch_pr.sh's landings; SOB_ERR: the error's last lines
   local a=() o
-  [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+  [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
   o=$(timeout -k 5 "${SOB_PUSH_SECONDS:-120}" git -C "$WS" "${a[@]}" push -q origin "$@" 2>&1) && return 0
   SOB_ERR=$(printf '%s' "$o" | grep -v 'negotiation' | tail -2 | tr '\n' ' ' | cut -c1-200); return 1
 }
@@ -2812,7 +2865,7 @@ _sob_fetch() {  # $1 a list's time, $2 out: the list fetched and checked into $2
   # its checks). The checkout is a partial clone (--filter=blob:none): --no-filter brings the three files in the same
   # read; one not fetched with the commit is fetched when read, so every read is time-boxed too
   local at=$1 out=$2 r="refs/oma/open-list-$$" meta n
-  timeout -k 5 120 git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  git_read timeout -k 5 120 git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   meta=$(timeout -k 5 60 git -C "$WS" cat-file blob "$r:meta" 2>/dev/null) &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:queue" > "$out.sob" 2>/dev/null &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:paths" > "$out.sob.paths" 2>/dev/null ||
@@ -3564,9 +3617,9 @@ outbox_offered_any() {
 # outbox_commit_readable <commit>: 0 once the commit is in this clone (main fetched, else the commit itself), 1 if not
 outbox_commit_readable() {
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  git_read timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  git_read timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null
 }
 # outbox_open: outbox_latest less the rows of the claims still running in the lane's other slot (SITE_OUTBOX_LIVE, a

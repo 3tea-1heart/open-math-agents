@@ -8,23 +8,15 @@ namespace OMA.S_oeis_a048330
 def Conjecture : Prop := ∀ n : ℕ, 8 ≤ n → (a n : ℤ) = 6 * a (n - 4) - 5 * a (n - 8)
 
 /-- The base-5 repunit `1 + 5 + … + 5^(k-1)`. -/
-def R (k : ℕ) : ℕ := ∑ i ∈ Finset.range k, 5 ^ i
-
-theorem R_succ (k : ℕ) : R (k + 1) = 5 * R k + 1 := by
-  unfold R
-  rw [Finset.sum_range_succ', Finset.mul_sum]
-  simp [pow_succ, mul_comm]
-
-theorem R_pos (k : ℕ) (hk : 1 ≤ k) : 1 ≤ R k := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  rw [R_succ]
-  omega
+def R : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => 5 * R k + 1
 
 theorem ofDigits_replicate (k d : ℕ) : Nat.ofDigits 5 (List.replicate k d) = d * R k := by
   induction k with
   | zero => simp [R]
   | succ k ih =>
-    rw [List.replicate_succ, Nat.ofDigits_cons, ih, R_succ]
+    rw [List.replicate_succ, Nat.ofDigits_cons, ih, R]
     ring
 
 theorem digits_rep (k d : ℕ) (hd1 : 1 ≤ d) (hd5 : d < 5) :
@@ -39,15 +31,16 @@ theorem digits_rep (k d : ℕ) (hd1 : 1 ≤ d) (hd5 : d < 5) :
     omega
 
 /-- The enumeration: `f 0 = 0`, `f (4q + r + 1) = (r + 1) * R (q + 1)` for `r < 4`. -/
-def f (j : ℕ) : ℕ := if j = 0 then 0 else ((j - 1) % 4 + 1) * R ((j - 1) / 4 + 1)
+def f : ℕ → ℕ
+  | 0 => 0
+  | j+1 => (j%4 + 1) * R (j/4 + 1)
 
 theorem f_rep (j : ℕ) : Rep (f j) := by
-  unfold f
-  split_ifs with h
-  · intro x hx
-    simp at hx
-  · intro x hx y hy
-    rw [digits_rep _ _ (by omega) (by omega)] at hx hy
+  cases j with
+  | zero => intro x hx; simp [f] at hx
+  | succ j =>
+    intro x hx y hy
+    rw [f, digits_rep _ _ (by omega) (by omega)] at hx hy
     rw [List.eq_of_mem_replicate hx, List.eq_of_mem_replicate hy]
 
 theorem f_surj (m : ℕ) (hm : Rep m) : ∃ j, f j = m := by
@@ -65,29 +58,27 @@ theorem f_surj (m : ℕ) (hm : Rep m) : ∃ j, f j = m := by
     conv_lhs => rw [← Nat.ofDigits_digits 5 m, hrep]
     rw [ofDigits_replicate]
   have hd0 : d ≠ 0 := fun h => h0 (by rw [hm', h, zero_mul])
-  refine ⟨4 * (k - 1) + (d - 1) + 1, ?_⟩
-  unfold f
-  rw [if_neg (by omega), hm']
-  have e1 : (4 * (k - 1) + (d - 1) + 1 - 1) % 4 = d - 1 := by omega
-  have e2 : (4 * (k - 1) + (d - 1) + 1 - 1) / 4 = k - 1 := by omega
-  rw [e1, e2, show d - 1 + 1 = d by omega, show k - 1 + 1 = k by omega]
+  refine ⟨4 * (k-1) + (d-1) + 1, ?_⟩
+  rw [f, hm', show (4*(k-1)+(d-1)) % 4 + 1 = d by omega,
+    show (4*(k-1)+(d-1)) / 4 + 1 = k by omega]
+
+/-- Append one more copy of the same base-five digit. At zero this starts with 4. -/
+theorem f_step (j : ℕ) : f (j + 4) = 5 * f j + ((j + 3) % 4 + 1) := by
+  cases j with
+  | zero => decide
+  | succ j =>
+    rw [show j+1+4 = j+4+1 by omega, f, f, show (j+4)%4 = j%4 by omega,
+      show (j+4)/4 = j/4+1 by omega, R]
+    ring
 
 theorem f_lt_succ (j : ℕ) : f j < f (j + 1) := by
-  unfold f
-  by_cases hj : j = 0
-  · subst hj
-    simp [R]
-  · rw [if_neg hj, if_neg (by omega)]
-    have hR := R_pos ((j - 1) / 4 + 1) (by omega)
-    by_cases hr : (j - 1) % 4 < 3
-    · have e1 : (j + 1 - 1) % 4 = (j - 1) % 4 + 1 := by omega
-      have e2 : (j + 1 - 1) / 4 = (j - 1) / 4 := by omega
-      rw [e1, e2]
-      nlinarith
-    · have e1 : (j + 1 - 1) % 4 = 0 := by omega
-      have e2 : (j + 1 - 1) / 4 = (j - 1) / 4 + 1 := by omega
-      have e3 : (j - 1) % 4 = 3 := by omega
-      rw [e1, e2, e3, R_succ ((j - 1) / 4 + 1)]
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    match j with
+    | 0 | 1 | 2 | 3 => decide
+    | k+4 =>
+      have := ih k (by omega)
+      rw [f_step, show k+4+1 = k+1+4 by omega, f_step (k+1)]
       omega
 
 theorem f_strictMono : StrictMono f := strictMono_nat_of_lt_succ f_lt_succ
@@ -102,27 +93,14 @@ theorem f_eq_nth (n : ℕ) : f n = Nat.nth Rep n := by
   obtain ⟨j, hj⟩ := f_surj m hm
   exact ⟨j, fun hf => (Rep_infinite hf).elim, hj⟩
 
-/-- Append one more copy of the same base-five digit. -/
-theorem f_step (j : ℕ) (hj : 0 < j) : f (j + 4) = 5 * f j + ((j - 1) % 4 + 1) := by
-  unfold f
-  rw [if_neg (by omega), if_neg (by omega),
-    show (j + 4 - 1) % 4 = (j - 1) % 4 by omega,
-    show (j + 4 - 1) / 4 + 1 = (j - 1) / 4 + 1 + 1 by omega, R_succ]
-  ring
-
 theorem conjecture_true : Conjecture := by
   intro n hn
-  rw [a, a, a, ← f_eq_nth, ← f_eq_nth, ← f_eq_nth]
-  obtain ⟨j, rfl⟩ : ∃ j, n = j + 8 := ⟨n - 8, by omega⟩
-  rw [show j + 8 - 4 = j + 4 by omega, show j + 8 - 8 = j by omega]
-  by_cases hj : j = 0
-  · subst hj
-    simp [f, R, Finset.sum_range_succ]
-  · have h1 := f_step j (by omega)
-    have h2 := f_step (j + 4) (by omega)
-    rw [show j + 4 + 4 = j + 8 by omega, show (j + 4 - 1) % 4 = (j - 1) % 4 by omega] at h2
-    apply eq_sub_iff_add_eq.mpr
-    exact_mod_cast (show f (j + 8) + 5 * f j = 6 * f (j + 4) by omega)
+  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [a, ← f_eq_nth, Nat.reduceSubDiff]
+  have h1 := f_step j
+  have h2 := f_step (j + 4)
+  simp only [add_assoc, Nat.reduceAdd] at h2
+  omega
 
 open PowerSeries in
 /-- Mathar's g.f. as an identity of formal power series: from `x^8` on the coefficients of the
@@ -143,7 +121,7 @@ theorem gf_identity :
   ext n
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C]
   rcases Nat.lt_or_ge n 8 with hn | hn
-  · interval_cases n <;> norm_num [a, ← f_eq_nth, f, R, Finset.sum_range_succ]
+  · interval_cases n <;> norm_num [a, ← f_eq_nth, f, R]
   · have hr : (a n : ℚ) = 6 * a (n - 4) - 5 * a (n - 8) := by
       exact_mod_cast conjecture_true n hn
     simp (disch := omega) [hn, if_neg, if_pos]

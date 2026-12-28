@@ -372,6 +372,7 @@ r_back() {  # $1 reason, then indexes: back to the queue, keeping their place, n
 # started, a fault before the compile step (r_noreach), a result against the wrong main):
 # SITE_REMOTE_FAULT=local, checked here; else back to the queue, no try used, for a week at most (block: then
 # rejected, saying so); logged. A claim the server failed before anything was sent exits 7 (r_backoff: back off).
+# SITE_AX_LAND=1 and the server's main only late (sync busy): past the week it is checked here, never rejected for it.
 # R_INFRA_RETRY: seconds until it is tried again (900). The site lane split's land job (SPLIT=land, tools/site_split.sh):
 # every such outcome may be the rented runner's doing (a cancel, an oma_commit of its choosing, a lease it let lapse),
 # never the week rule: back keeping its place, or for a hosted runner after a few (split_box_back)
@@ -384,7 +385,11 @@ r_infra() {
   for k; do
     [[ -z ${VERDICT[$k]} ]] || continue
     if [[ ${SPLIT:-} == land ]]; then split_box_back "$k" "$why"
-    elif [[ $r_fault == local ]]; then r_local "$k" "$why"; else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
+    elif [[ $r_fault == local ]]; then r_local "$k" "$why"
+    # (28 Dec, SITE_AX_LAND: the new server's main only late is no reason to refuse a file: past its week, checked here)
+    elif [[ ${SITE_AX_LAND:-0} == 1 && $why == *"server: main checkout is behind oma_commit"* ]] && (( $(date +%s) - $(first_try "$k") > 7 * 86400 )); then
+      log "checking server: ${PATHS[$k]} (receipt ${SEQ[$k]}): its main is late and the file has waited a week: checked here"; r_local "$k" "$why"
+    else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
   done
 }
 # r_runner <reason> <index>: the server ran Lean on the file (or its lint or compile) and it ended with no verdict (a
@@ -765,7 +770,7 @@ r_fetch_oid() {
   (( R_WORK_UNTIL > 0 && end > R_WORK_UNTIL )) && end=$R_WORK_UNTIL
   for (( t = 1; ; t++ )); do
     left=$(( end - $(date +%s) ))
-    (( left >= 1 )) && r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+    (( left >= 1 )) && git_read r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
       --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
     r_work_over && { unset 'RENVO[$1]'; return 1; }
     if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
@@ -784,7 +789,7 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && git_read r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   r_work_over && unset 'RENVF[$1]'
   return 0
 }

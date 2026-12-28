@@ -1,116 +1,103 @@
 import OMAReductions.R_WilfNumericalSemigroupConjecture_wilf_numerical_semigroup_conjecture_R1_H2_R2
-import Mathlib
 
 /-!
-# Proof of WilfNumericalSemigroupConjecture.wilf_numerical_semigroup_conjecture.R1.H2.R2.H2
+# Proof of `WilfNumericalSemigroupConjecture.wilf_numerical_semigroup_conjecture.R1.H2.R2.H2`
 
-Wilf's inequality `c(S) <= e(S) * n(S)` when `3 * m < c` and `2 * e < m <= 3 * e` (Eliahou's
-theorem `e >= m / 3`).
+Wilf's inequality `c ≤ e · n` for numerical semigroups with `2 e < m ≤ 3 e` (and `3 m < c`), following
+S. Eliahou, *A graph-theoretic approach to Wilf's conjecture*, Electron. J. Combin. 27(2) (2020), P2.15.
 
-Proof structure:
-1. For `e <= 3`, inline the Froberg-Gottlieb-Haggkvist theorem via maximal gaps (peaks) and the
-   planar Apery staircase corner bound.
-2. For `4 <= e` (so `m >= 9`), write `c = L * m + rho` (`L >= 3`, `1 <= rho <= m`) and sort the
-   nonzero Apery elements strictly below `c` as `a_0 < a_1 < ... < a_{k-1}` with residues
-   `r_0, ..., r_{k-1} in [1, m - 1]`. Every decomposable Apery element lies in the pairwise sumset
-   of `{a_0, ..., a_{k-1}}` below `c + m`, forcing `k >= 3`.
-3. Every pair `a_i + a_j < c + m` satisfies `N(r_i) + N(r_j) >= L`, with `>= L + 1` whenever
-   `r_i < rho` or `r_j < rho`. Split on the threshold graph edges `(0, 4)`, `(1, 3)`, `(2, 2)`,
-   and `(1, 2)`:
-   - Branch 1 (`a_0 + a_4, a_1 + a_3, 2 * a_2 < c + m`): `2 * n >= 7 * L + 2`, so `n >= 3 * L + 3`.
-   - Branch 4 (`a_0 + a_4, a_1 + a_3 < c + m <= 2 * a_2`) and Branch 3A (`a_0 + a_4, a_1 + a_2 < c + m <= a_1 + a_3`):
-     closed uniformly by a two-disjoint-pairs lemma (`k >= 6` gives `3 * L + 3`; `k = 5` gives
-     `|T| <= 9` and `m - rho <= 3 < 4` when `e * (3 * L + 2) < c`).
-   - Branch 3B (`a_0 + a_4 < c + m <= a_1 + a_2`): all decomposable elements are multiples of `a_0`,
-     shifts `p + a_0` of minimal generators, or `2 * a_1`; maximal multiple `s` satisfies `s = 4`
-     (if `a_1 = 2 * a_0`) or `s = 3` (if `a_1 != 2 * a_0`), both forcing `m = 2 * e + 1` and beating
-     `(L + 1) * (2 * e + 1)` directly.
-   - Branch 2 (`k <= 4` or `a_0 + a_4 >= c + m`): all decomposable sums come from `{a_0..a_3}`
-     (`|T| <= 10`, `e <= 9`), closing by exact residue bounds and the single `(4, 12), rho = 9`
-     collision `9 + 11 = 10 + 10 (mod 12)`.
+Notation: `X` the nonzero Apéry elements of `m`, `X ∩ D` those that are sums of two elements of `X`
+(`NA`, of size `a = m − e`), `δ` the depth, `q = ⌈c / m⌉`, `ρ = q m − c`, `τ = Σ_X δ`.
+Since `n = q + τ`, the goal is `q a ≤ e τ + ρ` (`wilf_of_W`). Edges of Eliahou's graph are pairs
+`x, y ∈ X` with `x + y ∈ X`; an edge has `δ x + δ y ≥ q − 1` (`edge_bound`), and the weights of weak
+edges (`= q − 1`) are distinct elements of `[c + m − ρ, c + m)`, so at most `ρ` (`card_weak_le`).
+* `e ≤ 3`: Fröberg–Gottlieb–Häggkvist, the merged proof by @irwincollin (namespace `WilfProof`).
+* `τ ≥ 2 q`: immediate from `a ≤ 2 e`.  Otherwise `q ≥ 4`, `e ≥ 4`, `a ≥ 5`, `τ ≤ 2 q − 1` (`core`).
+* Every edge through one vertex `x` or a loop (`case_gstar`): a decomposable vertex is `2x`, `3x` or `2t`
+  with `t` loopy, so `e ≥ n − ℓ` and `a ≤ n + ℓ` (`gstar_VD`, `gstar_e`, `gstar_NA`); `ℓ ≤ 3` loops.
+* Two disjoint true edges (`case_TT`, Eliahou's `k = 4`): `n ≤ 5`, at most 6 normal weights, and a
+  decomposable vertex `u` can be removed without losing weights except `3w` for `u = 2w`
+  (`NA_sub_dv`, in place of Eliahou's Props. 65–66).
+* All true edges in a triangle (`case_tri`): `n ≤ 4`, `a ≤ 7`.
+The weight count over all weak edges (not only active ones) replaces Eliahou's normality `ν`.
+The sections `WilfProof` and `SammartanoWilf` are shared with the proof of `R1.H2.R2.H1`.
 -/
 
-namespace WilfR2H2Proof
+
+namespace WilfProof
 
 open AddSubmonoid WilfNumericalSemigroupConjecture
 
-/-! ### Part 1: Froberg-Gottlieb-Haggkvist (`e <= 3`) -/
-
-private def Atm (S : AddSubmonoid ℕ) : Set ℕ :=
+private def atoms (S : AddSubmonoid ℕ) : Set ℕ :=
   {x | 0 < x ∧ x ∈ S ∧ ¬ ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u ∈ S ∧ v ∈ S ∧ x = u + v}
 
-private lemma aind {S : AddSubmonoid ℕ} {P : ℕ → Prop} (hz : P 0) (ha : ∀ x ∈ Atm S, P x)
+private lemma atom_ind {S : AddSubmonoid ℕ} {P : ℕ → Prop} (hz : P 0) (ha : ∀ x ∈ atoms S, P x)
     (hadd : ∀ u v, P u → P v → P (u + v)) : ∀ x ∈ S, P x := fun x => by
   induction x using Nat.strong_induction_on with
   | h x ih =>
     intro hx
-    by_cases h0 : x = 0
-    · exact h0 ▸ hz
+    by_cases h0 : x = 0; · exact h0 ▸ hz
     by_cases hd : ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u ∈ S ∧ v ∈ S ∧ x = u + v
     · obtain ⟨u, v, _, _, hus, hvs, rfl⟩ := hd
       exact hadd u v (ih u (by omega) hus) (ih v (by omega) hvs)
     · exact ha x ⟨by omega, hx, hd⟩
 
-private def Pk (S : AddSubmonoid ℕ) (f : ℕ) : Prop := f ∉ S ∧ ∀ s ∈ S, 0 < s → f + s ∈ S
+private def peak (S : AddSubmonoid ℕ) (f : ℕ) : Prop := f ∉ S ∧ ∀ s ∈ S, 0 < s → f + s ∈ S
 
-private lemma cpk {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
-    (P : Finset ℕ) (hP : ∀ f, Pk S f → f ∈ P) : S.conductor ≤ (P.card + 1) * sporadicCount S := by
+private lemma count_peaks {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
+    (P : Finset ℕ) (hP : ∀ f, peak S f → f ∈ P) : S.conductor ≤ (P.card + 1) * sporadicCount S := by
   classical
   let A := (Finset.range S.conductor).filter (· ∈ S)
   let B := (Finset.range S.conductor).filter (· ∉ S)
-  have bd (x : ℕ) (hx : x ∉ S) : x < S.conductor :=
-    lt_of_not_ge fun h => hx (hS.mem_of_conductor_le h)
+  have bound (x : ℕ) (hx : x ∉ S) : x < S.conductor := lt_of_not_ge fun h => hx (hS.mem_of_conductor_le h)
   have hcover : B ⊆ (P ×ˢ A).image fun t => t.1 - t.2 := fun g hg => by
-    let Q s := s ∈ S ∧ g + s ∉ S
-    let m := Nat.findGreatest Q S.conductor
-    have hm : m ∈ S ∧ g + m ∉ S :=
-      Nat.findGreatest_spec (P := Q) (Nat.zero_le _)
-        ⟨S.zero_mem, by simpa using (Finset.mem_filter.1 hg).2⟩
-    exact Finset.mem_image.2 ⟨(g + m, m), Finset.mem_product.2 ⟨hP _ ⟨hm.2, fun s hs hpos =>
-      by_contra fun hbad =>
-        Nat.findGreatest_is_greatest (by omega : m < m + s) (by have := bd _ hbad; omega)
-          ⟨S.add_mem hm.1 hs, by rwa [← Nat.add_assoc]⟩⟩,
-      Finset.mem_filter.2 ⟨Finset.mem_range.2 (by have := bd _ hm.2; omega), hm.1⟩⟩, by simp⟩
+    have hgn : g ∉ S := (Finset.mem_filter.1 hg).2
+    let T := (Finset.range S.conductor).filter fun s => s ∈ S ∧ g + s ∉ S
+    have hT : T.Nonempty := ⟨0, Finset.mem_filter.2 ⟨Finset.mem_range.2 (by have := bound g hgn; omega), S.zero_mem, by simpa using hgn⟩⟩
+    let m := T.max' hT
+    obtain ⟨hm, hmS, hgm⟩ := Finset.mem_filter.1 (T.max'_mem hT)
+    have hpk : peak S (g + m) := ⟨hgm, fun s hs hpos => by
+      by_contra hbad
+      have := T.le_max' (m + s) (Finset.mem_filter.2
+        ⟨Finset.mem_range.2 (by have := bound _ hbad; omega), S.add_mem hmS hs, by simpa [Nat.add_assoc] using hbad⟩)
+      omega⟩
+    exact Finset.mem_image.2 ⟨(g + m, m), Finset.mem_product.2 ⟨hP _ hpk, Finset.mem_filter.2 ⟨hm, hmS⟩⟩, by omega⟩
   have hcard : B.card ≤ P.card * A.card :=
     (Finset.card_le_card hcover).trans (Finset.card_image_le.trans (Finset.card_product _ _).le)
   have hsum : A.card + B.card = S.conductor := by
     simpa [A, B] using (Finset.range S.conductor).card_filter_add_card_filter_not (· ∈ S)
   change S.conductor ≤ (P.card + 1) * A.card
-  rw [Nat.add_mul, Nat.one_mul]
-  omega
+  rw [Nat.add_mul, Nat.one_mul]; omega
 
-private def Cor (D : ℕ → ℕ → Prop) (i j : ℕ) : Prop :=
-  D i j ∧ ¬ D (i + 1) j ∧ ¬ D i (j + 1)
+private def corner (D : ℕ → ℕ → Prop) (i j : ℕ) : Prop := D i j ∧ ¬ D (i + 1) j ∧ ¬ D i (j + 1)
+private def notch (D : ℕ → ℕ → Prop) (i j : ℕ) : Prop := ¬ D (i + 1) (j + 1) ∧ D i (j + 1) ∧ D (i + 1) j
 
-private def Nch (D : ℕ → ℕ → Prop) (i j : ℕ) : Prop :=
-  ¬ D (i + 1) (j + 1) ∧ D i (j + 1) ∧ D (i + 1) j
-
-private lemma cbd (D : ℕ → ℕ → Prop)
+private lemma corner_bound (D : ℕ → ℕ → Prop)
     (down : ∀ {i j k l}, i ≤ k → j ≤ l → D k l → D i j)
-    (unique : ∀ {i j k l}, Nch D i j → Nch D k l → i = k) :
-    ∃ T : Finset (ℕ × ℕ), T.card ≤ 2 ∧ ∀ i j, Cor D i j → (i, j) ∈ T := by
+    (unique : ∀ {i j k l}, notch D i j → notch D k l → i = k) :
+    ∃ T : Finset (ℕ × ℕ), T.card ≤ 2 ∧ ∀ i j, corner D i j → (i, j) ∈ T := by
   classical
-  have height {i j l} (h : Cor D i j) (h' : Cor D i l) : j = l :=
-    le_antisymm (not_lt.1 fun hlt => h'.2.2 (down le_rfl hlt h.1))
-      (not_lt.1 fun hlt => h.2.2 (down le_rfl hlt h'.1))
-  have step {i j k l} (h : Cor D i j) (h' : Cor D k l) (hlt : i < k) : ∃ u, Nch D i u := by
+  have height {i j l} (h : corner D i j) (h' : corner D i l) : j = l := by
+    rcases lt_trichotomy j l with hlt | rfl | hgt
+    · exact (h.2.2 (down le_rfl hlt h'.1)).elim
+    · rfl
+    · exact (h'.2.2 (down le_rfl hgt h.1)).elim
+  have step {i j k l} (h : corner D i j) (h' : corner D k l) (hlt : i < k) : ∃ u, notch D i u := by
     have hex : ∃ u, ¬ D (i + 1) u := ⟨j, h.2.1⟩
     have hf := Nat.find_spec hex
-    have hp : 0 < Nat.find hex :=
-      Nat.pos_of_ne_zero fun h0 => hf (h0 ▸ down hlt (Nat.zero_le _) h'.1)
+    have hp : 0 < Nat.find hex := Nat.pos_of_ne_zero fun h0 => hf (h0 ▸ down hlt (Nat.zero_le _) h'.1)
     have hj := Nat.find_min' hex h.2.1
     obtain ⟨u, hu⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
-    exact ⟨u, by simpa [hu] using hf, down le_rfl (by omega) h.1,
-      of_not_not (Nat.find_min hex (by omega))⟩
-  by_cases h : ∃ i j, Cor D i j
+    exact ⟨u, by simpa [hu] using hf, down le_rfl (by omega) h.1, of_not_not (Nat.find_min hex (by omega))⟩
+  by_cases h : ∃ i j, corner D i j
   · let i := Nat.find h
     obtain ⟨j, hj⟩ := Nat.find_spec h
-    have hmin {k l} (hk : Cor D k l) : i ≤ k := Nat.find_min' h ⟨l, hk⟩
-    by_cases hnext : ∃ k l, i < k ∧ Cor D k l
+    have hmin {k l} (hk : corner D k l) : i ≤ k := Nat.find_min' h ⟨l, hk⟩
+    by_cases hnext : ∃ k l, i < k ∧ corner D k l
     · obtain ⟨k, l, hik, hl⟩ := hnext
       obtain ⟨u, hu⟩ := step hj hl hik
-      have last {t v s w} (ht : i < t) (hv : Cor D t v) (hw : Cor D s w) : s ≤ t :=
-        not_lt.1 fun hts => (step hv hw hts).elim fun _ hu' => ht.ne (unique hu hu')
+      have last {t v s w} (ht : i < t) (hv : corner D t v) (hw : corner D s w) : s ≤ t := by
+        by_contra! hts; obtain ⟨_, hu'⟩ := step hv hw hts; exact ht.ne (unique hu hu')
       refine ⟨{(i, j), (k, l)}, (Finset.card_insert_le _ _).trans (by simp), fun s w hw => ?_⟩
       by_cases his : i = s
       · subst s; simp [height hj hw]
@@ -122,2241 +109,2512 @@ private lemma cbd (D : ℕ → ℕ → Prop)
       subst s; simp [height hj hw]
   · exact ⟨∅, by simp, fun i j hj => (h ⟨i, j, hj⟩).elim⟩
 
-private def Std (a b c i j : ℕ) : Prop :=
+private def standard (a b c i j : ℕ) : Prop :=
   ¬ ∃ t u v : ℕ, i * b + j * c = t * a + u * b + v * c ∧ (0 < t ∨ u < i)
 
-private lemma sdn {a b c i j k l : ℕ} (hi : i ≤ k) (hj : j ≤ l)
-    (h : Std a b c k l) : Std a b c i j := by
+private lemma standard_down {a b c i j k l : ℕ} (hi : i ≤ k) (hj : j ≤ l)
+    (h : standard a b c k l) : standard a b c i j := by
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le hi
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hj
   rintro ⟨t, u, v, he, ht⟩
   exact h ⟨t, u + p, v + q, by simp only [Nat.add_mul]; omega, by omega⟩
 
-private lemma nun {a b c i j k l : ℕ}
-    (h : Nch (Std a b c) i j) (h' : Nch (Std a b c) k l) : i = k := by
+private lemma notch_unique {a b c i j k l : ℕ}
+    (h : notch (standard a b c) i j) (h' : notch (standard a b c) k l) : i = k := by
   classical
-  have nmult {x y : ℕ} (hn : Nch (Std a b c) x y) :
-      ∃ t, (x + 1) * b + (y + 1) * c = t * a := by
+  have nmult {x y : ℕ} (hn : notch (standard a b c) x y) : ∃ t, (x + 1) * b + (y + 1) * c = t * a := by
     obtain ⟨t, u, v, he, ht⟩ := Classical.not_not.1 hn.1
     cases u with
-    | succ u =>
-      exact (hn.2.1 ⟨t, u, v, by simp only [Nat.succ_mul] at he ⊢; omega, by omega⟩).elim
-    | zero =>
-      cases v with
+    | succ u => exact (hn.2.1 ⟨t, u, v, by simp only [Nat.succ_mul] at he ⊢; omega, by omega⟩).elim
+    | zero => cases v with
       | zero => exact ⟨t, by simpa using he⟩
-      | succ v =>
-        exact (hn.2.2 ⟨t, 0, v,
-          by simp only [Nat.succ_mul, Nat.zero_mul, Nat.add_zero] at he ⊢; omega, by omega⟩).elim
-  have noright {x y z w : ℕ} (hx : Nch (Std a b c) x y) (hz : Nch (Std a b c) z w)
+      | succ v => exact (hn.2.2 ⟨t, 0, v, by simp only [Nat.succ_mul, Nat.zero_mul, Nat.add_zero] at he ⊢; omega, by omega⟩).elim
+  have noright {x y z w : ℕ} (hx : notch (standard a b c) x y) (hz : notch (standard a b c) z w)
       (hxz : x < z) : False := by
     have hwy : w < y := by
-      by_contra hle
-      push Not at hle
-      exact hx.1 (sdn (by omega) (by omega) hz.2.1)
-    obtain ⟨t, ht⟩ := nmult hx
-    obtain ⟨s, hs⟩ := nmult hz
-    obtain ⟨p, hp⟩ := Nat.exists_eq_add_of_le hxz.le
-    obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_le hwy.le
+      by_contra! hle; exact hx.1 (standard_down (by omega) (by omega) hz.2.1)
+    obtain ⟨t, ht⟩ := nmult hx; obtain ⟨s, hs⟩ := nmult hz
+    obtain ⟨p, hp⟩ := Nat.exists_eq_add_of_le hxz.le; obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_le hwy.le
     have hbal : p * b + t * a = q * c + s * a := by
       rw [hp] at hs; rw [hq] at ht; simp only [Nat.add_mul, Nat.one_mul] at ht hs; omega
-    have hpb := sdn (by omega : p ≤ z) (Nat.zero_le _) hz.2.1
-    have hqc := sdn (Nat.zero_le _) (by omega : q ≤ y) hx.2.2
+    have hpb := standard_down (by omega : p ≤ z) (Nat.zero_le _) hz.2.1
+    have hqc := standard_down (Nat.zero_le _) (by omega : q ≤ y) hx.2.2
     by_cases hts : t ≤ s
     · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hts
       rw [hd, Nat.add_mul] at hbal
       exact hpb ⟨d, 0, q, by simp only [Nat.zero_mul, Nat.add_zero]; omega, Or.inr (by omega)⟩
     · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show s ≤ t by omega)
       rw [hd, Nat.add_mul] at hbal
-      exact hqc ⟨d, p, 0,
-        by simp only [Nat.zero_mul, Nat.zero_add, Nat.add_zero]; omega, Or.inl (by omega)⟩
-  exact le_antisymm (not_lt.1 (noright h' h)) (not_lt.1 (noright h h'))
+      exact hqc ⟨d, p, 0, by simp only [Nat.zero_mul, Nat.zero_add, Nat.add_zero]; omega, Or.inl (by omega)⟩
+  rcases lt_trichotomy i k with hlt | rfl | hgt
+  · exact (noright h h' hlt).elim
+  · rfl
+  · exact (noright h' h hgt).elim
 
-private lemma mulm {S : AddSubmonoid ℕ} {a : ℕ} (ha : a ∈ S) (k : ℕ) : k * a ∈ S := by
+private lemma mul_mem {S : AddSubmonoid ℕ} {a : ℕ} (ha : a ∈ S) (k : ℕ) : k * a ∈ S := by
   simpa using S.nsmul_mem ha k
 
-private lemma gcz {S : AddSubmonoid ℕ} {f a k z : ℕ}
+private lemma gap_coeff_zero {S : AddSubmonoid ℕ} {f a k z : ℕ}
     (hf : f ∉ S) (ha : a ∈ S) (hz : z ∈ S) (he : f + a = k * a + z) : k = 0 := by
   cases k with
   | zero => rfl
-  | succ k =>
-    rw [Nat.succ_mul] at he
-    exact (hf ((show f = k * a + z by omega) ▸ S.add_mem (mulm ha k) hz)).elim
+  | succ k => rw [Nat.succ_mul] at he; exact (hf ((show f = k * a + z by omega) ▸ S.add_mem (mul_mem ha k) hz)).elim
 
-private lemma wilf_embeddingDim_le_three (S : AddSubmonoid ℕ) (hS : S.IsNumericalSemigroup)
-    (he : S.embeddingDim ≤ 3) : S.conductor ≤ S.embeddingDim * sporadicCount S := by
+theorem main : type_of% @WilfNumericalSemigroupConjecture.wilf_conjecture_embedding_dim_le_three := by
   classical
-  change (Atm S).ncard ≤ 3 at he
-  change _ ≤ (Atm S).ncard * _
-  have hfin : (Atm S).Finite :=
-    (Set.finite_Iio (2 * S.conductor + 2)).subset fun x hx => Set.mem_Iio.2 <| not_le.1 fun h =>
-      hx.2.2 ⟨S.conductor + 1, x - (S.conductor + 1), by omega, by omega,
-        hS.mem_of_conductor_le (by omega), hS.mem_of_conductor_le (by omega), by omega⟩
-  have nz : (Atm S).ncard ≠ 0 := fun h => by
+  intro S hS he
+  have hfin : (atoms S).Finite := (Set.finite_Iio (2 * (S.conductor + 1))).subset fun x hx => by
+    by_contra h; simp only [Set.mem_Iio, not_lt] at h
+    exact hx.2.2 ⟨S.conductor + 1, x - (S.conductor + 1), by omega, by omega,
+      hS.mem_of_conductor_le (by omega), hS.mem_of_conductor_le (by omega), by omega⟩
+  change (atoms S).ncard ≤ 3 at he
+  have nz : (atoms S).ncard ≠ 0 := fun h => by
     have hn := (Set.ncard_eq_zero hfin).1 h
-    have : S.conductor + 1 = 0 := aind (P := (· = 0)) rfl
-      (fun _ hx => by simp [hn] at hx) (by intros; omega)
+    have : S.conductor + 1 = 0 := atom_ind (P := (· = 0)) rfl (fun _ hx => by simp [hn] at hx) (by intros; omega)
       (S.conductor + 1) (hS.mem_of_conductor_le (by omega))
     omega
-  rcases (show (Atm S).ncard = 1 ∨ (Atm S).ncard = 2 ∨ (Atm S).ncard = 3 by omega) with
-    h | h | h <;> rw [h]
+  rcases (show (atoms S).ncard = 1 ∨ (atoms S).ncard = 2 ∨ (atoms S).ncard = 3 by omega) with h | h | h
   · obtain ⟨a, ha⟩ := Set.ncard_eq_one.1 h
-    have hm : a ∈ Atm S := by simp [ha]
-    have hd : ∀ x ∈ S, a ∣ x := aind (dvd_zero _)
+    have hm : a ∈ atoms S := by simp [ha]
+    have hd : ∀ x ∈ S, a ∣ x := atom_ind (dvd_zero _)
       (fun t ht => by simp [show t = a by simpa [ha] using ht]) fun _ _ => dvd_add
-    simpa using cpk hS ∅ fun f hf => (hf.1 <| by
-      obtain ⟨k, rfl⟩ := Nat.dvd_add_self_right.1 (hd _ (hf.2 a hm.2.1 hm.1))
-      simpa [mul_comm] using mulm hm.2.1 k).elim
+    have hone : 1 ∈ S := (Nat.eq_one_of_dvd_one <|
+      (Nat.dvd_add_iff_right (hd _ (hS.mem_of_conductor_le le_rfl))).2
+        (hd _ (hS.mem_of_conductor_le (by omega)))) ▸ hm.2.1
+    have h0 : S.conductor = 0 := Nat.eq_zero_of_le_zero (Nat.sInf_le fun n _ => by simpa using S.nsmul_mem hone n)
+    simp [h0]
   · obtain ⟨a, b, _, hab⟩ := Set.ncard_eq_two.1 h
-    have ha : a ∈ Atm S := by simp [hab]
-    have hb : b ∈ Atm S := by simp [hab]
-    have gen : ∀ x ∈ S, ∃ k i : ℕ, x = k * a + i * b := aind ⟨0, 0, by simp⟩
-      (fun x hx => by
-        rcases (by simpa [hab] using hx : x = a ∨ x = b) with rfl | rfl
-        exacts [⟨1, 0, by simp⟩, ⟨0, 1, by simp⟩])
+    have ha : a ∈ atoms S := by simp [hab]
+    have hb : b ∈ atoms S := by simp [hab]
+    have gen : ∀ x ∈ S, ∃ k i : ℕ, x = k * a + i * b := atom_ind ⟨0, 0, by simp⟩
+      (fun x hx => by rcases (by simpa [hab] using hx : x = a ∨ x = b) with rfl | rfl
+                      · exact ⟨1, 0, by simp⟩
+                      · exact ⟨0, 1, by simp⟩)
       fun _ _ ⟨k, i, h1⟩ ⟨l, j, h2⟩ => ⟨k + l, i + j, by rw [h1, h2]; ring⟩
-    have rep (x : ℕ) (hx : Pk S x) : ∃ i, x + a = i * b := by
-      obtain ⟨k, i, he⟩ := gen _ (hx.2 _ ha.2.1 ha.1)
-      exact ⟨i, by simpa [gcz hx.1 ha.2.1 (mulm hb.2.1 i) he] using he⟩
-    have hle {x y} (hx : Pk S x) (hy : Pk S y) : x ≤ y := by
-      obtain ⟨i, hi⟩ := rep x hx
-      obtain ⟨j, hj⟩ := rep y hy
-      by_contra hlt
-      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le
-        (not_lt.1 fun h => hlt (by have := Nat.mul_le_mul_right b h.le; omega) : j ≤ i)
-      rw [Nat.add_mul] at hi
-      exact hx.1 ((show x = y + d * b by omega) ▸ hy.2 _ (mulm hb.2.1 d) (by omega))
-    simpa using cpk hS {sInf {x | Pk S x}} fun g hg =>
-      Finset.mem_singleton.2 (le_antisymm
-        (hle hg (Nat.sInf_mem (s := {x | Pk S x}) ⟨g, hg⟩)) (Nat.sInf_le hg))
+    change S.conductor ≤ (atoms S).ncard * sporadicCount S; rw [h]
+    by_cases hex : ∃ f, peak S f
+    · obtain ⟨f, hf⟩ := hex
+      have huniq {g : ℕ} (hg : peak S g) : g = f := by
+        have rep (x : ℕ) (hx : peak S x) : ∃ i, x + a = i * b := by
+          obtain ⟨k, i, he⟩ := gen _ (hx.2 _ ha.2.1 ha.1)
+          exact ⟨i, by simpa [gap_coeff_zero hx.1 ha.2.1 (mul_mem hb.2.1 i) he] using he⟩
+        have cmp {x y i j : ℕ} (hx : peak S x) (hy : peak S y) (ex : x + a = i * b)
+            (ey : y + a = j * b) (hle : i ≤ j) : x = y := by
+          obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle; rw [Nat.add_mul] at ey
+          by_contra hne; exact hy.1 ((show y = x + d * b by omega) ▸ hx.2 _ (mul_mem hb.2.1 d) (by omega))
+        obtain ⟨i, hi⟩ := rep g hg; obtain ⟨j, hj⟩ := rep f hf
+        rcases le_total i j with hij | hji
+        · exact cmp hg hf hi hj hij
+        · exact (cmp hf hg hj hi hji).symm
+      simpa using count_peaks hS {f} fun g hg => Finset.mem_singleton.2 (huniq hg)
+    · have := count_peaks hS ∅ fun g hg => (hex ⟨g, hg⟩).elim
+      simp at this; omega
   · obtain ⟨a, b, c, _, _, _, habc⟩ := Set.ncard_eq_three.1 h
-    have ha : a ∈ Atm S := by simp [habc]
-    have hb : b ∈ Atm S := by simp [habc]
-    have hc : c ∈ Atm S := by simp [habc]
-    have gen : ∀ x ∈ S, ∃ k i j : ℕ, x = k * a + i * b + j * c := aind ⟨0, 0, 0, by simp⟩
-      (fun x hx => by
-        rcases (by simpa [habc] using hx : x = a ∨ x = b ∨ x = c) with rfl | rfl | rfl
-        exacts [⟨1, 0, 0, by simp⟩, ⟨0, 1, 0, by simp⟩, ⟨0, 0, 1, by simp⟩])
+    have ha : a ∈ atoms S := by simp [habc]
+    have hb : b ∈ atoms S := by simp [habc]
+    have hc : c ∈ atoms S := by simp [habc]
+    have gen : ∀ x ∈ S, ∃ k i j : ℕ, x = k * a + i * b + j * c := atom_ind ⟨0, 0, 0, by simp⟩
+      (fun x hx => by rcases (by simpa [habc] using hx : x = a ∨ x = b ∨ x = c) with rfl | rfl | rfl
+                      · exact ⟨1, 0, 0, by simp⟩
+                      · exact ⟨0, 1, 0, by simp⟩
+                      · exact ⟨0, 0, 1, by simp⟩)
       fun _ _ ⟨k, i, j, h1⟩ ⟨l, u, v, h2⟩ => ⟨k + l, i + u, j + v, by rw [h1, h2]; ring⟩
-    obtain ⟨T, hcard, hT⟩ := cbd (Std a b c) sdn nun
+    change S.conductor ≤ (atoms S).ncard * sporadicCount S; rw [h]
+    obtain ⟨T, hcard, hT⟩ := corner_bound (standard a b c) standard_down notch_unique
     let val (p : ℕ × ℕ) := p.1 * b + p.2 * c - a
-    have hpk := cpk hS (T.image val) fun f hf => by
+    have hpk := count_peaks hS (T.image val) fun f hf => by
       have hex : ∃ i j, f + a = i * b + j * c := by
-        obtain ⟨k, i, j, he⟩ := gen _ (hf.2 _ ha.2.1 ha.1)
-        rw [Nat.add_assoc] at he
-        exact ⟨i, j,
-          by simpa [gcz hf.1 ha.2.1 (S.add_mem (mulm hb.2.1 i) (mulm hc.2.1 j)) he] using he⟩
+        obtain ⟨k, i, j, he⟩ := gen _ (hf.2 _ ha.2.1 ha.1); rw [Nat.add_assoc] at he
+        exact ⟨i, j, by simpa [gap_coeff_zero hf.1 ha.2.1 (S.add_mem (mul_mem hb.2.1 i) (mul_mem hc.2.1 j)) he] using he⟩
       obtain ⟨j, he⟩ := Nat.find_spec hex
       set i := Nat.find hex
-      have K x (hx : x ∈ Atm S) p q (h : p * b + q * c = f + a + x) : ¬ Std a b c p q :=
-        fun h1 => by
-          obtain ⟨t, u, v, eqn⟩ := gen _ (hf.2 _ hx.2.1 hx.1)
-          exact h1 ⟨t + 1, u, v, by simp only [Nat.succ_mul]; omega, Or.inl (by omega)⟩
-      have hcor : Cor (Std a b c) i j := ⟨
+      have hcor : corner (standard a b c) i j := ⟨
         fun ⟨t, u, v, eqn, ht⟩ => by
           rw [Nat.add_assoc] at eqn
-          have hz := gcz hf.1 ha.2.1 (S.add_mem (mulm hb.2.1 u) (mulm hc.2.1 v)) (he.trans eqn)
-          have := Nat.find_min' hex ⟨v, by simpa [hz] using he.trans eqn⟩
-          omega,
-        K b hb _ _ (by simp only [Nat.succ_mul]; omega),
-        K c hc _ _ (by simp only [Nat.succ_mul]; omega)⟩
+          have hz := gap_coeff_zero hf.1 ha.2.1 (S.add_mem (mul_mem hb.2.1 u) (mul_mem hc.2.1 v)) (he.trans eqn)
+          have := Nat.find_min' hex ⟨v, by simpa [hz] using he.trans eqn⟩; omega,
+        fun h1 => by
+          obtain ⟨t, u, v, eqn⟩ := gen _ (hf.2 _ hb.2.1 hb.1)
+          exact h1 ⟨t + 1, u, v, by simp only [Nat.succ_mul]; omega, Or.inl (by omega)⟩,
+        fun h1 => by
+          obtain ⟨t, u, v, eqn⟩ := gen _ (hf.2 _ hc.2.1 hc.1)
+          exact h1 ⟨t + 1, u, v, by simp only [Nat.succ_mul]; omega, Or.inl (by omega)⟩⟩
       exact Finset.mem_image.2 ⟨(i, j), hT i j hcor, by dsimp [val]; omega⟩
-    exact hpk.trans (Nat.mul_le_mul_right _
-      (by have := Finset.card_image_le (s := T) (f := val); omega))
+    exact hpk.trans (Nat.mul_le_mul_right _ (by have := Finset.card_image_le (s := T) (f := val); omega))
 
-/-! ### Part 2: Finite pair sets (computable, outside `classical`) -/
+end WilfProof
 
-private def FP2 : Finset (Fin 2 × Fin 2) :=
-  (Finset.univ : Finset (Fin 2 × Fin 2)).filter fun p => p.1 ≤ p.2
+namespace SammartanoWilf
 
-private def FP3 : Finset (Fin 3 × Fin 3) :=
-  (Finset.univ : Finset (Fin 3 × Fin 3)).filter fun p => p.1 ≤ p.2
+open AddSubmonoid WilfNumericalSemigroupConjecture
 
-private def FP3No23 : Finset (Fin 3 × Fin 3) :=
-  (Finset.univ : Finset (Fin 3 × Fin 3)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (1 ≤ p.1.val ∧ 2 ≤ p.2.val)
+open scoped Classical
 
-private def FP3No22 : Finset (Fin 3 × Fin 3) :=
-  (Finset.univ : Finset (Fin 3 × Fin 3)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (p.1.val = 2 ∧ p.2.val = 2)
+/-- The data used throughout: the multiplicity `m` and the conductor `c`. -/
+structure Setup (S : AddSubmonoid ℕ) (m c : ℕ) : Prop where
+  mpos : 0 < m
+  mmem : m ∈ S
+  mmin : ∀ x, 0 < x → x ∈ S → m ≤ x
+  cpos : 0 < c
+  cmem : ∀ y, c ≤ y → y ∈ S
 
-private def FP3No00 : Finset (Fin 3 × Fin 3) :=
-  (Finset.univ : Finset (Fin 3 × Fin 3)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (p.1.val = 0 ∧ p.2.val = 0)
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
 
-private def FP4 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p => p.1 ≤ p.2
+lemma mul_mem' (hm : m ∈ S) (k : ℕ) : k * m ∈ S := by
+  simpa [smul_eq_mul] using S.nsmul_mem hm k
 
-private def FP4No12 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (1 ≤ p.1.val ∧ 2 ≤ p.2.val)
+lemma add_mul_mem' (hm : m ∈ S) {v : ℕ} (hv : v ∈ S) (k : ℕ) : v + k * m ∈ S :=
+  S.add_mem hv (mul_mem' hm k)
 
-private def FP4No12No11 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (1 ≤ p.1.val ∧ 2 ≤ p.2.val) ∧ ¬ (p.1.val = 1 ∧ p.2.val = 1)
+/-- `w` lies in the Apéry set of `S` with respect to `m`. -/
+def IsAp (S : AddSubmonoid ℕ) (m w : ℕ) : Prop := w ∈ S ∧ ¬ (m ≤ w ∧ w - m ∈ S)
 
-private def FP4No13 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (1 ≤ p.1.val ∧ p.2.val = 3)
+lemma IsAp.lt (H : Setup S m c) {w : ℕ} (hw : IsAp S m w) : w < c + m := by
+  by_contra h
+  exact hw.2 ⟨by omega, H.cmem _ (by omega)⟩
 
-private def FP4No22 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (2 ≤ p.1.val)
+lemma IsAp.gt (H : Setup S m c) {w : ℕ} (hw : IsAp S m w) (hw0 : w ≠ 0) : m < w := by
+  have h := H.mmin w (Nat.pos_of_ne_zero hw0) hw.1
+  rcases Nat.lt_or_eq_of_le h with h | h
+  · exact h
+  · exact (hw.2 ⟨h.le, by rw [← h, Nat.sub_self]; exact S.zero_mem⟩).elim
 
-private def FP4No23 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (2 ≤ p.1.val ∧ p.2.val = 3)
+lemma isAp_zero (H : Setup S m c) : IsAp S m 0 :=
+  ⟨S.zero_mem, fun h => by have := h.1; have := H.mpos; omega⟩
 
-private def FP4No33 : Finset (Fin 4 × Fin 4) :=
-  (Finset.univ : Finset (Fin 4 × Fin 4)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (p.1.val = 3 ∧ p.2.val = 3)
+lemma ap_false_of_lt (H : Setup S m c) {v w : ℕ} (hv : IsAp S m v) (hw : IsAp S m w)
+    (hlt : v < w) (h : v % m = w % m) : False := by
+  obtain ⟨k, hk⟩ : m ∣ w - v := (Nat.modEq_iff_dvd' hlt.le).1 h
+  have hk1 : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with h0 | h0
+    · rw [h0, Nat.mul_zero] at hk; omega
+    · exact h0
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  have e1 : m * (j + 1) = j * m + m := by ring
+  apply hw.2
+  refine ⟨by omega, ?_⟩
+  have e2 : w - m = v + j * m := by omega
+  rw [e2]
+  exact add_mul_mem' H.mmem hv.1 _
 
-private def FP5No22 : Finset (Fin 5 × Fin 5) :=
-  (Finset.univ : Finset (Fin 5 × Fin 5)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (2 ≤ p.1.val)
+lemma ap_eq_of_mod_eq (H : Setup S m c) {v w : ℕ} (hv : IsAp S m v) (hw : IsAp S m w)
+    (h : v % m = w % m) : v = w := by
+  rcases lt_trichotomy v w with hlt | heq | hgt
+  · exact (ap_false_of_lt H hv hw hlt h).elim
+  · exact heq
+  · exact (ap_false_of_lt H hw hv hgt h.symm).elim
 
-private def FP5No13 : Finset (Fin 5 × Fin 5) :=
-  (Finset.univ : Finset (Fin 5 × Fin 5)).filter fun p =>
-    p.1 ≤ p.2 ∧ ¬ (1 ≤ p.1.val ∧ 3 ≤ p.2.val)
-
-private lemma card_FP2 : FP2.card = 3 := by decide
-private lemma card_FP3 : FP3.card = 6 := by decide
-private lemma card_FP3No23 : FP3No23.card = 4 := by decide
-private lemma card_FP3No22 : FP3No22.card = 5 := by decide
-private lemma card_FP3No00 : FP3No00.card = 5 := by decide
-private lemma card_FP4 : FP4.card = 10 := by decide
-private lemma card_FP4No12 : FP4No12.card = 5 := by decide
-private lemma card_FP4No12No11 : FP4No12No11.card = 4 := by decide
-private lemma card_FP4No13 : FP4No13.card = 7 := by decide
-private lemma card_FP4No22 : FP4No22.card = 7 := by decide
-private lemma card_FP4No23 : FP4No23.card = 8 := by decide
-private lemma card_FP4No33 : FP4No33.card = 9 := by decide
-private lemma card_FP5No22 : FP5No22.card = 9 := by decide
-private lemma card_FP5No13 : FP5No13.card = 8 := by decide
-
-private lemma mem_FP4No23_13 : ((1 : Fin 4), (3 : Fin 4)) ∈ FP4No23 := by decide
-private lemma mem_FP4No23_22 : ((2 : Fin 4), (2 : Fin 4)) ∈ FP4No23 := by decide
-private lemma mem_FP4No23_00 : ((0 : Fin 4), (0 : Fin 4)) ∈ FP4No23 := by decide
-private lemma ne_13_22 : ((1 : Fin 4), (3 : Fin 4)) ≠ ((2 : Fin 4), (2 : Fin 4)) := by decide
-private lemma ne_00_13 : ((0 : Fin 4), (0 : Fin 4)) ≠ ((1 : Fin 4), (3 : Fin 4)) := by decide
-
-private lemma card_image_le_pred_of_coll {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (s : Finset α) (f : α → β) {x y : α} (hx : x ∈ s) (hy : y ∈ s) (hne : x ≠ y)
-    (heq : f x = f y) : (s.image f).card + 1 ≤ s.card := by
-  have hsub : s.image f ⊆ (s.erase y).image f := by
-    intro b hb
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hb
-    by_cases hzy : z = y
-    · subst hzy
-      exact Finset.mem_image.mpr ⟨x, Finset.mem_erase.mpr ⟨hne, hx⟩, heq⟩
-    · exact Finset.mem_image.mpr ⟨z, Finset.mem_erase.mpr ⟨hzy, hz⟩, rfl⟩
-  have h1 := (Finset.card_le_card hsub).trans Finset.card_image_le
-  have h2 : (s.erase y).card + 1 = s.card := by
-    rw [Finset.card_erase_of_mem hy]
-    have := Finset.card_pos.mpr ⟨y, hy⟩
-    omega
+lemma ap_exists (H : Setup S m c) {r : ℕ} (hr : r < m) : ∃ w, IsAp S m w ∧ w % m = r := by
+  have hex : ∃ x, x ∈ S ∧ x % m = r := by
+    refine ⟨r + c * m, H.cmem _ ?_, ?_⟩
+    · have : c ≤ c * m := by nlinarith [H.mpos]
+      omega
+    · rw [Nat.add_mul_mod_self_right]
+      exact Nat.mod_eq_of_lt hr
+  refine ⟨Nat.find hex, ⟨(Nat.find_spec hex).1, ?_⟩, (Nat.find_spec hex).2⟩
+  rintro ⟨hle, hmem⟩
+  have hmod : (Nat.find hex - m) % m = r := by
+    have e : Nat.find hex = (Nat.find hex - m) + m := by omega
+    have h2 := (Nat.find_spec hex).2
+    rw [e, Nat.add_mod_right] at h2
+    exact h2
+  have h3 := Nat.find_min' hex ⟨hmem, hmod⟩
+  have := H.mpos
   omega
 
-/-! ### Part 3: Apery set infrastructure, level identity, and pair bounds -/
+/-- The Apéry set, as a finset. -/
+noncomputable def apSet (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ :=
+  (Finset.range (c + m)).filter (IsAp S m)
 
-private lemma mulmem {S : AddSubmonoid ℕ} {m : ℕ} (hmS : m ∈ S) (k : ℕ) : m * k ∈ S := by
-  have := S.nsmul_mem hmS k
-  rwa [smul_eq_mul, Nat.mul_comm] at this
+lemma mem_apSet (H : Setup S m c) {w : ℕ} : w ∈ apSet S m c ↔ IsAp S m w := by
+  unfold apSet
+  rw [Finset.mem_filter, Finset.mem_range]
+  exact ⟨fun h => h.2, fun h => ⟨h.lt H, h⟩⟩
 
-private lemma apery_step {S : AddSubmonoid ℕ} {m : ℕ} (hm : 0 < m) {Ap : ℕ → ℕ}
-    (hApmod : ∀ r, Ap r % m = r % m) (hApmin : ∀ r x, x ∈ S → x % m = r % m → Ap r ≤ x)
-    (r y : ℕ) (hy : y ∈ S) : Ap r ≠ y + m := by
+lemma card_apSet (H : Setup S m c) : (apSet S m c).card = m := by
+  have himg : (apSet S m c).image (· % m) = Finset.range m := by
+    ext r
+    simp only [Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro ⟨w, -, rfl⟩
+      exact Nat.mod_lt _ H.mpos
+    · intro hr
+      obtain ⟨w, hw, hwr⟩ := ap_exists H hr
+      exact ⟨w, (mem_apSet H).2 hw, hwr⟩
+  have hinj : Set.InjOn (· % m) (apSet S m c : Set ℕ) := by
+    intro v hv w hw h
+    exact ap_eq_of_mod_eq H ((mem_apSet H).1 (Finset.mem_coe.1 hv))
+      ((mem_apSet H).1 (Finset.mem_coe.1 hw)) h
+  calc (apSet S m c).card = ((apSet S m c).image (· % m)).card :=
+        (Finset.card_image_of_injOn hinj).symm
+    _ = m := by rw [himg, Finset.card_range]
+
+/-- The nonzero Apéry elements. -/
+noncomputable def A0 (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ := (apSet S m c).erase 0
+
+lemma mem_A0 (H : Setup S m c) {w : ℕ} : w ∈ A0 S m c ↔ IsAp S m w ∧ w ≠ 0 := by
+  unfold A0
+  rw [Finset.mem_erase, mem_apSet H]
+  tauto
+
+lemma card_A0 (H : Setup S m c) : (A0 S m c).card + 1 = m := by
+  unfold A0
+  rw [Finset.card_erase_of_mem ((mem_apSet H).2 (isAp_zero H)), card_apSet H]
+  have := H.mpos
+  omega
+
+lemma A0_gt (H : Setup S m c) {w : ℕ} (hw : w ∈ A0 S m c) : m < w :=
+  ((mem_A0 H).1 hw).1.gt H ((mem_A0 H).1 hw).2
+
+lemma A0_lt (H : Setup S m c) {w : ℕ} (hw : w ∈ A0 S m c) : w < c + m :=
+  ((mem_A0 H).1 hw).1.lt H
+
+lemma A0_mem (H : Setup S m c) {w : ℕ} (hw : w ∈ A0 S m c) : w ∈ S :=
+  ((mem_A0 H).1 hw).1.1
+
+lemma A0_mod_ne_zero (H : Setup S m c) {w : ℕ} (hw : w ∈ A0 S m c) : w % m ≠ 0 := by
   intro h
-  have h1 : y % m = r % m := by
-    rw [← hApmod r, h, Nat.add_mod_right]
-  have := hApmin r y hy h1
+  have := ap_eq_of_mod_eq H ((mem_A0 H).1 hw).1 (isAp_zero H) (by rw [h, Nat.zero_mod])
+  exact ((mem_A0 H).1 hw).2 this
+
+lemma A0_mod_inj (H : Setup S m c) {v w : ℕ} (hv : v ∈ A0 S m c) (hw : w ∈ A0 S m c)
+    (h : v % m = w % m) : v = w :=
+  ap_eq_of_mod_eq H ((mem_A0 H).1 hv).1 ((mem_A0 H).1 hw).1 h
+
+/-- The minimal generators (atoms), exactly the set counted by `embeddingDim`. -/
+def atomSet (S : AddSubmonoid ℕ) : Set ℕ :=
+  {x : ℕ | 0 < x ∧ x ∈ S ∧ ¬ ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a ∈ S ∧ b ∈ S ∧ x = a + b}
+
+noncomputable def Gf (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ :=
+  (Finset.range (c + m)).filter (· ∈ atomSet S)
+
+lemma atom_lt (H : Setup S m c) {x : ℕ} (hx : x ∈ atomSet S) : x < c + m := by
+  simp only [atomSet, Set.mem_ofPred_eq] at hx
+  by_contra h
+  have := H.cpos
+  exact hx.2.2 ⟨m, x - m, H.mpos, by omega, H.mmem, H.cmem _ (by omega), by omega⟩
+
+lemma embeddingDim_eq (H : Setup S m c) : S.embeddingDim = (Gf S m c).card := by
+  have hset : ((Gf S m c : Finset ℕ) : Set ℕ) = atomSet S := by
+    ext x
+    rw [Finset.mem_coe]
+    unfold Gf
+    rw [Finset.mem_filter, Finset.mem_range]
+    exact ⟨fun h => h.2, fun h => ⟨atom_lt H h, h⟩⟩
+  show (atomSet S).ncard = _
+  rw [← hset, Set.ncard_coe_finset]
+
+lemma m_mem_Gf (H : Setup S m c) : m ∈ Gf S m c := by
+  unfold Gf
+  rw [Finset.mem_filter, Finset.mem_range]
+  refine ⟨by have := H.cpos; omega, ?_⟩
+  simp only [atomSet, Set.mem_ofPred_eq]
+  refine ⟨H.mpos, H.mmem, ?_⟩
+  rintro ⟨a, b, ha, hb, haS, hbS, hab⟩
+  have := H.mmin a ha haS
+  have := H.mmin b hb hbS
   omega
 
-private lemma apeq {S : AddSubmonoid ℕ} {m : ℕ} (hm : 0 < m) (hmS : m ∈ S) {Ap : ℕ → ℕ}
-    (hApS : ∀ r, Ap r ∈ S) (hApmod : ∀ r, Ap r % m = r % m)
-    (hApmin : ∀ r x, x ∈ S → x % m = r % m → Ap r ≤ x)
-    (r a b : ℕ) (haS : a ∈ S) (hbS : b ∈ S) (h : Ap r = a + b) : a = Ap (a % m) := by
-  have hle : Ap (a % m) ≤ a := hApmin _ a haS (Nat.mod_mod _ _).symm
-  have hmod : a % m = Ap (a % m) % m := by rw [hApmod, Nat.mod_mod]
-  obtain ⟨t, ht⟩ : m ∣ a - Ap (a % m) :=
-    Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq hmod)
-  rcases Nat.eq_zero_or_pos t with h0 | htpos
-  · subst h0; omega
-  exfalso
-  have hx : Ap (a % m) + m * (t - 1) + b ∈ S :=
-    add_mem (add_mem (hApS _) (mulmem hmS _)) hbS
-  apply apery_step hm hApmod hApmin r _ hx
-  have : m * t = m * (t - 1) + m := by
-    rw [← Nat.mul_succ]
+lemma Gf_erase_sub (H : Setup S m c) : (Gf S m c).erase m ⊆ A0 S m c := by
+  intro x hx
+  rw [Finset.mem_erase] at hx
+  obtain ⟨hxm, hx⟩ := hx
+  unfold Gf at hx
+  rw [Finset.mem_filter] at hx
+  have hat := hx.2
+  simp only [atomSet, Set.mem_ofPred_eq] at hat
+  obtain ⟨hx0, hxS, hxa⟩ := hat
+  rw [mem_A0 H]
+  refine ⟨⟨hxS, ?_⟩, by omega⟩
+  rintro ⟨hle, hmem⟩
+  exact hxa ⟨m, x - m, H.mpos, by omega, H.mmem, hmem, by omega⟩
+
+/-- The nonzero Apéry elements that are not minimal generators. -/
+noncomputable def NA (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ :=
+  A0 S m c \ (Gf S m c).erase m
+
+lemma NA_sub {x : ℕ} (hx : x ∈ NA S m c) : x ∈ A0 S m c := by
+  unfold NA at hx
+  exact (Finset.mem_sdiff.1 hx).1
+
+lemma card_NA (H : Setup S m c) : (NA S m c).card + S.embeddingDim = m := by
+  have h1 := Finset.card_sdiff_add_card_eq_card (Gf_erase_sub H)
+  have h2 := Finset.card_erase_of_mem (m_mem_Gf H)
+  have h3 := card_A0 H
+  have h4 : 1 ≤ (Gf S m c).card := Finset.card_pos.2 ⟨m, m_mem_Gf H⟩
+  rw [embeddingDim_eq H]
+  unfold NA
+  omega
+
+lemma NA_decomp (H : Setup S m c) {v : ℕ} (hv : v ∈ NA S m c) :
+    ∃ a b, a ∈ A0 S m c ∧ b ∈ A0 S m c ∧ v = a + b := by
+  have hvA := NA_sub hv
+  unfold NA at hv
+  have hvG := (Finset.mem_sdiff.1 hv).2
+  have hvA' := (mem_A0 H).1 hvA
+  have hvm : v ≠ m := by
+    intro h
+    rw [h] at hvA'
+    exact hvA'.1.2 ⟨le_rfl, by rw [Nat.sub_self]; exact S.zero_mem⟩
+  have hnot : v ∉ atomSet S := by
+    intro hat
+    apply hvG
+    rw [Finset.mem_erase]
+    refine ⟨hvm, ?_⟩
+    unfold Gf
+    rw [Finset.mem_filter, Finset.mem_range]
+    exact ⟨hvA'.1.lt H, hat⟩
+  simp only [atomSet, Set.mem_ofPred_eq, not_and, not_not] at hnot
+  obtain ⟨a, b, ha, hb, haS, hbS, hab⟩ := hnot (Nat.pos_of_ne_zero hvA'.2) hvA'.1.1
+  refine ⟨a, b, ?_, ?_, hab⟩
+  · rw [mem_A0 H]
+    refine ⟨⟨haS, ?_⟩, by omega⟩
+    rintro ⟨hle, hmem⟩
+    apply hvA'.1.2
+    refine ⟨by omega, ?_⟩
+    have := S.add_mem hmem hbS
+    rwa [show a - m + b = v - m by omega] at this
+  · rw [mem_A0 H]
+    refine ⟨⟨hbS, ?_⟩, by omega⟩
+    rintro ⟨hle, hmem⟩
+    apply hvA'.1.2
+    refine ⟨by omega, ?_⟩
+    have := S.add_mem haS hmem
+    rwa [show a + (b - m) = v - m by omega] at this
+
+/-- Every non-generator nonzero Apéry element is a sum of two nonzero Apéry elements; so a set
+`T` containing every such sum below `c + m` bounds the number of non-generators. -/
+lemma card_NA_le (H : Setup S m c) (T : Finset ℕ)
+    (hT : ∀ a b, a ∈ A0 S m c → b ∈ A0 S m c → a + b < c + m → a + b ∈ T) :
+    (NA S m c).card ≤ T.card := by
+  apply Finset.card_le_card
+  intro v hv
+  have hvA := NA_sub hv
+  obtain ⟨a, b, ha, hb, rfl⟩ := NA_decomp H hv
+  exact hT a b ha hb (A0_lt H hvA)
+
+lemma exists_w12 (H : Setup S m c) (hm3 : 3 ≤ m) : ∃ w1 w2, w1 ∈ A0 S m c ∧ w2 ∈ A0 S m c ∧
+    w1 < w2 ∧ (∀ x ∈ A0 S m c, w1 ≤ x) ∧ (∀ x ∈ A0 S m c, x ≠ w1 → w2 ≤ x) := by
+  have hc := card_A0 H
+  have hne : (A0 S m c).Nonempty := Finset.card_pos.1 (by omega)
+  have hw1 : (A0 S m c).min' hne ∈ A0 S m c := Finset.min'_mem _ _
+  have hne2 : ((A0 S m c).erase ((A0 S m c).min' hne)).Nonempty := by
+    apply Finset.card_pos.1
+    rw [Finset.card_erase_of_mem hw1]
+    omega
+  have hw2 := Finset.min'_mem _ hne2
+  rw [Finset.mem_erase] at hw2
+  refine ⟨(A0 S m c).min' hne, ((A0 S m c).erase ((A0 S m c).min' hne)).min' hne2, hw1, hw2.2,
+    ?_, fun x hx => Finset.min'_le _ _ hx,
+    fun x hx hx1 => Finset.min'_le _ _ (Finset.mem_erase.2 ⟨hx1, hx⟩)⟩
+  exact lt_of_le_of_ne (Finset.min'_le _ _ hw2.2) (Ne.symm hw2.1)
+
+section W12
+
+variable {w1 w2 : ℕ} (H : Setup S m c) (hw1 : w1 ∈ A0 S m c) (hw2 : w2 ∈ A0 S m c)
+  (h1 : ∀ x ∈ A0 S m c, w1 ≤ x) (h2 : ∀ x ∈ A0 S m c, x ≠ w1 → w2 ≤ x)
+include H hw1 hw2 h1 h2
+
+/-- Sammartano, Lemma 14 (in the form `w1 + w2 < c + m`). -/
+lemma lemma14 (he : S.embeddingDim + 2 ≤ m) : w1 + w2 < c + m := by
+  by_contra hcon
+  have hc1 := card_NA_le H {w1 + w1} (fun a b ha hb hab => by
+    rw [Finset.mem_singleton]
+    by_cases ha1 : a = w1
+    · by_cases hb1 : b = w1
+      · rw [ha1, hb1]
+      · have := h2 b hb hb1
+        have := h1 a ha
+        omega
+    · have := h2 a ha ha1
+      have := h1 b hb
+      omega)
+  rw [Finset.card_singleton] at hc1
+  have := card_NA H
+  omega
+
+/-- Sammartano, Lemma 16 (in the form `w2 < c`). -/
+lemma lemma16 (he : S.embeddingDim + 3 ≤ m) : w2 < c := by
+  by_contra hcon
+  have hc1 := card_NA_le H {w1 + w1} (fun a b ha hb hab => by
+    rw [Finset.mem_singleton]
+    by_cases ha1 : a = w1
+    · by_cases hb1 : b = w1
+      · rw [ha1, hb1]
+      · have := h2 b hb hb1
+        have := A0_gt H ha
+        omega
+    · have := h2 a ha ha1
+      have := A0_gt H hb
+      omega)
+  rw [Finset.card_singleton] at hc1
+  have := card_NA H
+  omega
+
+/-- The core of Sammartano, Lemma 17: if every nonzero Apéry element other than `w1, w2` is at
+least `c`, then `m - e ≤ 3`. -/
+lemma lemma17 (hall : ∀ x ∈ A0 S m c, x ≠ w1 → x ≠ w2 → c ≤ x) :
+    m ≤ S.embeddingDim + 3 := by
+  have hc1 := card_NA_le H {w1 + w1, w1 + w2, w2 + w2} (fun a b ha hb hab => by
+    have hA : a = w1 ∨ a = w2 := by
+      by_contra hn
+      push Not at hn
+      have := hall a ha hn.1 hn.2
+      have := A0_gt H hb
+      omega
+    have hB : b = w1 ∨ b = w2 := by
+      by_contra hn
+      push Not at hn
+      have := hall b hb hn.1 hn.2
+      have := A0_gt H ha
+      omega
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    rcases hA with hA | hA <;> rcases hB with hB | hB <;> rw [hA, hB]
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inl (Nat.add_comm _ _))
+    · exact Or.inr (Or.inr rfl))
+  have h3 : ({w1 + w1, w1 + w2, w2 + w2} : Finset ℕ).card ≤ 3 := Finset.card_le_three
+  have := card_NA H
+  omega
+
+end W12
+
+/-- The non-maximal nonzero Apéry elements. -/
+noncomputable def NM (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ :=
+  (A0 S m c).filter (fun x => ∃ y ∈ A0 S m c, x + y ∈ A0 S m c)
+
+lemma mem_NM {a b : ℕ} (ha : a ∈ A0 S m c) (hb : b ∈ A0 S m c) (hab : a + b ∈ A0 S m c) :
+    a ∈ NM S m c := by
+  unfold NM
+  rw [Finset.mem_filter]
+  exact ⟨ha, b, hb, hab⟩
+
+/-- Sammartano, Lemma 6, through the type bound `c ≤ (t + 1) n` of Fröberg, Gottlieb and
+Häggkvist (`WilfProof.count_peaks`): if `m ≤ e + 2` then Wilf's inequality holds. -/
+lemma small_gap (H : Setup S m S.conductor) (hS : S.IsNumericalSemigroup)
+    (he : m ≤ S.embeddingDim + 2) :
+    S.conductor ≤ S.embeddingDim * sporadicCount S := by
+  set c := S.conductor with hc
+  let P := (Finset.range c).filter (WilfProof.peak S)
+  have hP : ∀ f, WilfProof.peak S f → f ∈ P := by
+    intro f hf
+    rw [Finset.mem_filter, Finset.mem_range]
+    refine ⟨?_, hf⟩
+    by_contra h
+    exact hf.1 (H.cmem _ (by omega))
+  have hcount := WilfProof.count_peaks hS P hP
+  have himg : P.image (· + m) ⊆ A0 S m c \ NM S m c := by
+    intro x hx
+    rw [Finset.mem_image] at hx
+    obtain ⟨f, hf, rfl⟩ := hx
+    rw [Finset.mem_filter] at hf
+    have hpk := hf.2
+    have hfm : f + m ∈ A0 S m c := by
+      rw [mem_A0 H]
+      refine ⟨⟨hpk.2 m H.mmem H.mpos, ?_⟩, by have := H.mpos; omega⟩
+      rintro ⟨-, h⟩
+      rw [Nat.add_sub_cancel] at h
+      exact hpk.1 h
+    rw [Finset.mem_sdiff]
+    refine ⟨hfm, ?_⟩
+    unfold NM
+    rw [Finset.mem_filter]
+    rintro ⟨-, y, hy, hy2⟩
+    have hy' := (mem_A0 H).1 hy
+    have hy2' := (mem_A0 H).1 hy2
+    apply hy2'.1.2
+    refine ⟨by omega, ?_⟩
+    have := hpk.2 y hy'.1.1 (Nat.pos_of_ne_zero hy'.2)
+    rwa [show f + m + y - m = f + y by omega]
+  have hcardP : P.card ≤ (A0 S m c \ NM S m c).card := by
+    have := Finset.card_le_card himg
+    rwa [Finset.card_image_of_injective _ (add_left_injective m)] at this
+  have hNMsub : NM S m c ⊆ A0 S m c := Finset.filter_subset _ _
+  have hsd := Finset.card_sdiff_add_card_eq_card hNMsub
+  have hA := card_A0 H
+  have hNA := card_NA H
+  have hNM : m ≤ S.embeddingDim + (NM S m c).card := by
+    rcases Nat.lt_or_ge S.embeddingDim m with hlt | hge
+    · obtain ⟨v, hv⟩ := Finset.card_pos.1 (show 0 < (NA S m c).card by omega)
+      have hvA := NA_sub hv
+      obtain ⟨a, b, ha, hb, rfl⟩ := NA_decomp H hv
+      have haNM : a ∈ NM S m c := mem_NM ha hb hvA
+      by_cases h1 : S.embeddingDim + 1 = m
+      · have := Finset.card_pos.2 ⟨a, haNM⟩
+        omega
+      · have h2 : 1 < (NA S m c).card := by omega
+        obtain ⟨u, hu, w, hw, huw⟩ := Finset.one_lt_card.1 h2
+        have huA := NA_sub hu
+        have hwA := NA_sub hw
+        obtain ⟨a1, b1, ha1, hb1, rfl⟩ := NA_decomp H hu
+        obtain ⟨a2, b2, ha2, hb2, rfl⟩ := NA_decomp H hw
+        by_contra hlt2
+        have hle1 : (NM S m c).card ≤ 1 := by omega
+        rw [Finset.card_le_one] at hle1
+        have m1 := mem_NM ha1 hb1 huA
+        have m2 := mem_NM hb1 ha1 (by rwa [Nat.add_comm] at huA)
+        have m3 := mem_NM ha2 hb2 hwA
+        have m4 := mem_NM hb2 ha2 (by rwa [Nat.add_comm] at hwA)
+        have e1 := hle1 _ m1 _ m2
+        have e2 := hle1 _ m1 _ m3
+        have e3 := hle1 _ m1 _ m4
+        exact huw (by omega)
+    · omega
+  calc c ≤ (P.card + 1) * sporadicCount S := hcount
+    _ ≤ S.embeddingDim * sporadicCount S := Nat.mul_le_mul_right _ (by omega)
+
+lemma arith_main (c m e n L : ℕ) (hc : c ≤ L * m + m) (hme : m ≤ 2 * e) (hn : 2 * L + 2 ≤ n) :
+    c ≤ e * n := by
+  have h1 : (L + 1) * m ≤ (L + 1) * (2 * e) := Nat.mul_le_mul_left _ hme
+  have h2 : e * (2 * L + 2) ≤ e * n := Nat.mul_le_mul_left _ hn
+  nlinarith
+
+lemma arith_last (c m e n L : ℕ) (hm : m = e + 3) (hm7 : 7 ≤ m) (hL : 1 ≤ L)
+    (hc : c + 2 ≤ L * m + m) (hn : 2 * L + 1 ≤ n) : c ≤ e * n := by
+  subst hm
+  have h1 : e * (2 * L + 1) ≤ e * n := Nat.mul_le_mul_left _ hn
+  have h2 : 4 * L ≤ e * L := Nat.mul_le_mul_right _ (by omega)
+  nlinarith
+
+lemma three_le_card {s : Finset ℕ} {x y z : ℕ} (hx : x ∈ s) (hy : y ∈ s) (hz : z ∈ s)
+    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) : 3 ≤ s.card := by
+  have hsub : ({x, y, z} : Finset ℕ) ⊆ s := by
+    intro t ht
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+    rcases ht with rfl | rfl | rfl <;> assumption
+  have h3 : ({x, y, z} : Finset ℕ).card = 3 := Finset.card_eq_three.2 ⟨x, y, z, hxy, hxz, hyz, rfl⟩
+  have := Finset.card_le_card hsub
+  omega
+
+/-- Sammartano, Theorem 18, in the case `m ≥ e + 3`. -/
+lemma large_gap (H : Setup S m S.conductor) (hS : S.IsNumericalSemigroup)
+    (h3 : 3 * m < S.conductor) (h2e : m ≤ 2 * S.embeddingDim) (he3 : S.embeddingDim + 3 ≤ m) :
+    S.conductor ≤ S.embeddingDim * sporadicCount S := by
+  set c := S.conductor with hc
+  set e := S.embeddingDim with he
+  obtain ⟨w1, w2, hw1, hw2, hw12, h1, h2⟩ := exists_w12 H (by omega)
+  have hw2c : w2 < c := lemma16 H hw1 hw2 h1 h2 he3
+  have h14 : w1 + w2 < c + m := lemma14 H hw1 hw2 h1 h2 (by omega)
+  -- the last interval
+  set L := (c - 1) / m with hL
+  have hLm : L * m ≤ c - 1 := Nat.div_mul_le_self _ _
+  have hcL : c - 1 < L * m + m := Nat.lt_div_mul_add H.mpos
+  have hL1 : 1 ≤ L := by
+    rcases Nat.eq_zero_or_pos L with h0 | h0
+    · rw [h0, Nat.zero_mul] at hcL
+      omega
+    · exact h0
+  -- residues and quotients of `w1, w2`
+  set a := w1 / m with ha
+  set r1 := w1 % m with hr1
+  set b := w2 / m with hb
+  set r2 := w2 % m with hr2
+  have hw1d : a * m + r1 = w1 := Nat.div_add_mod' w1 m
+  have hw2d : b * m + r2 = w2 := Nat.div_add_mod' w2 m
+  have hr1m : r1 < m := Nat.mod_lt _ H.mpos
+  have hr2m : r2 < m := Nat.mod_lt _ H.mpos
+  have hr10 : r1 ≠ 0 := A0_mod_ne_zero H hw1
+  have hr20 : r2 ≠ 0 := A0_mod_ne_zero H hw2
+  have hr12 : r1 ≠ r2 := fun h => (Nat.ne_of_lt hw12) (A0_mod_inj H hw1 hw2 h)
+  have hab : a ≤ b := Nat.div_le_div_right hw12.le
+  have hbL : b ≤ L := by
+    by_contra hcon
+    have : (L + 1) * m ≤ b * m := Nat.mul_le_mul_right _ (by omega)
+    rw [Nat.add_mul, Nat.one_mul] at this
+    omega
+  have habL : a + b ≤ L + 1 := by
+    by_contra hcon
+    have : (L + 2) * m ≤ (a + b) * m := Nat.mul_le_mul_right _ (by omega)
+    rw [Nat.add_mul, Nat.add_mul] at this
+    omega
+  have haL : a ≤ L := by omega
+  -- elements of the class of `w1` and `w2`
+  have hmemj1 : ∀ j, w1 + j * m ∈ S := fun j => add_mul_mem' H.mmem (A0_mem H hw1) j
+  have hmemj2 : ∀ j, w2 + j * m ∈ S := fun j => add_mul_mem' H.mmem (A0_mem H hw2) j
+  have hLa : (L - a) * m + a * m = L * m := by rw [← Nat.add_mul, Nat.sub_add_cancel haL]
+  have hLb : (L - b) * m + b * m = L * m := by rw [← Nat.add_mul, Nat.sub_add_cancel hbL]
+  have hLr1 : L * m + r1 ∈ S := by
+    have := hmemj1 (L - a)
+    rwa [show w1 + (L - a) * m = L * m + r1 by omega] at this
+  have hLr2 : L * m + r2 ∈ S := by
+    have := hmemj2 (L - b)
+    rwa [show w2 + (L - b) * m = L * m + r2 by omega] at this
+  -- the elements below `L * m`
+  let F0 := (Finset.range L).image (fun k => k * m)
+  let F1 := (Finset.range (L - a)).image (fun j => w1 + j * m)
+  let F2 := (Finset.range (L - b)).image (fun j => w2 + j * m)
+  have mod0 : ∀ x ∈ F0, x % m = 0 := by
+    intro x hx
+    obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.mul_mod_left k m
+  have mod1 : ∀ x ∈ F1, x % m = r1 := by
+    intro x hx
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.add_mul_mod_self_right w1 j m
+  have mod2 : ∀ x ∈ F2, x % m = r2 := by
+    intro x hx
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.add_mul_mod_self_right w2 j m
+  have cF0 : F0.card = L :=
+    (Finset.card_image_of_injective _ (fun x y h => Nat.eq_of_mul_eq_mul_right H.mpos h)).trans
+      (Finset.card_range L)
+  have cF1 : F1.card = L - a :=
+    (Finset.card_image_of_injective _ (fun x y h => Nat.eq_of_mul_eq_mul_right H.mpos
+      (Nat.add_left_cancel h))).trans (Finset.card_range _)
+  have cF2 : F2.card = L - b :=
+    (Finset.card_image_of_injective _ (fun x y h => Nat.eq_of_mul_eq_mul_right H.mpos
+      (Nat.add_left_cancel h))).trans (Finset.card_range _)
+  have d12 : Disjoint F1 F2 := Finset.disjoint_left.2 fun x hx1 hx2 => by
+    have := mod1 x hx1
+    have := mod2 x hx2
+    omega
+  have d0 : Disjoint F0 (F1 ∪ F2) := Finset.disjoint_left.2 fun x hx0 hx12 => by
+    have := mod0 x hx0
+    rcases Finset.mem_union.1 hx12 with h | h
+    · have := mod1 x h
+      omega
+    · have := mod2 x h
+      omega
+  let F := F0 ∪ (F1 ∪ F2)
+  have cF' : F.card = F0.card + (F1.card + F2.card) :=
+    (Finset.card_union_of_disjoint d0).trans (congrArg _ (Finset.card_union_of_disjoint d12))
+  have cF : F.card + a + b = 3 * L := by
+    rw [cF', cF0, cF1, cF2]
+    omega
+  let Flow := (Finset.range (L * m)).filter (· ∈ S)
+  have memFlow : ∀ x, x ∈ Flow ↔ x ∈ Finset.range (L * m) ∧ x ∈ S := fun x => Finset.mem_filter
+  have hFsub : F ⊆ Flow := by
+    intro x hx
+    rw [memFlow, Finset.mem_range]
+    rcases Finset.mem_union.1 hx with h | h
+    · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 h
+      rw [Finset.mem_range] at hk
+      have : (k + 1) * m ≤ L * m := Nat.mul_le_mul_right _ hk
+      rw [Nat.add_mul, Nat.one_mul] at this
+      exact ⟨by have := H.mpos; omega, mul_mem' H.mmem k⟩
+    · rcases Finset.mem_union.1 h with h | h
+      · obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 h
+        rw [Finset.mem_range] at hj
+        have : (a + j + 1) * m ≤ L * m := Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul, Nat.add_mul, Nat.one_mul] at this
+        exact ⟨by omega, hmemj1 j⟩
+      · obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 h
+        rw [Finset.mem_range] at hj
+        have : (b + j + 1) * m ≤ L * m := Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul, Nat.add_mul, Nat.one_mul] at this
+        exact ⟨by omega, hmemj2 j⟩
+  -- the elements in the last interval
+  let T := (Finset.Ico (L * m) c).filter (· ∈ S)
+  have memT : ∀ x, x ∈ T ↔ x ∈ Finset.Ico (L * m) c ∧ x ∈ S := fun x => Finset.mem_filter
+  have hLmT : L * m ∈ T := by
+    rw [memT, Finset.mem_Ico]
+    exact ⟨⟨le_rfl, by omega⟩, mul_mem' H.mmem L⟩
+  have hT1 : 1 ≤ T.card := Finset.card_pos.2 ⟨_, hLmT⟩
+  have hdisj : Disjoint Flow T := Finset.disjoint_left.2 fun x hx1 hx2 => by
+    rw [memFlow, Finset.mem_range] at hx1
+    rw [memT, Finset.mem_Ico] at hx2
+    omega
+  have hn : Flow.card + T.card ≤ sporadicCount S := by
+    rw [← Finset.card_union_of_disjoint hdisj]
+    unfold sporadicCount
+    apply Finset.card_le_card
+    intro x hx
+    rw [Finset.mem_filter, Finset.mem_range]
+    rcases Finset.mem_union.1 hx with h | h
+    · rw [memFlow, Finset.mem_range] at h
+      exact ⟨by omega, h.2⟩
+    · rw [memT, Finset.mem_Ico] at h
+      exact ⟨h.1.2, h.2⟩
+  have hlow : F.card ≤ Flow.card := Finset.card_le_card hFsub
+  -- the case analysis of Sammartano's Theorem 18
+  rcases Nat.lt_or_ge (a + b) (L + 1) with habL' | habL'
+  · -- `a + b ≤ L`
+    rcases Nat.lt_or_ge 1 T.card with hT2 | hT2
+    · exact arith_main c m e (sporadicCount S) L (by omega) h2e (by omega)
+    · have hT : T.card = 1 := by omega
+      have hcr : ∀ r, r ≠ 0 → L * m + r ∈ S → c ≤ L * m + r := by
+        intro r hr0 hrS
+        by_contra hcon
+        have hmemT : L * m + r ∈ T := by
+          rw [memT, Finset.mem_Ico]
+          exact ⟨⟨by omega, by omega⟩, hrS⟩
+        have := Finset.card_le_one.1 (by omega) _ hmemT _ hLmT
+        omega
+      have hc1 := hcr r1 hr10 hLr1
+      have hc2 := hcr r2 hr20 hLr2
+      by_cases hextra : ∃ v ∈ A0 S m c, v ≠ w1 ∧ v ≠ w2 ∧ v < L * m
+      · obtain ⟨v, hv, hv1, hv2, hvL⟩ := hextra
+        have hvF : v ∉ F := by
+          intro hvF
+          rcases Finset.mem_union.1 hvF with h | h
+          · exact A0_mod_ne_zero H hv (mod0 v h)
+          · rcases Finset.mem_union.1 h with h | h
+            · exact hv1 (A0_mod_inj H hv hw1 (mod1 v h))
+            · exact hv2 (A0_mod_inj H hv hw2 (mod2 v h))
+        have hsub : insert v F ⊆ Flow := by
+          intro x hx
+          rcases Finset.mem_insert.1 hx with rfl | h
+          · rw [memFlow, Finset.mem_range]
+            exact ⟨hvL, A0_mem H hv⟩
+          · exact hFsub h
+        have := Finset.card_le_card hsub
+        rw [Finset.card_insert_of_notMem hvF] at this
+        exact arith_main c m e (sporadicCount S) L (by omega) h2e (by omega)
+      · push Not at hextra
+        have hall : ∀ x ∈ A0 S m c, x ≠ w1 → x ≠ w2 → c ≤ x := by
+          intro x hx hx1 hx2
+          have hxL := hextra x hx hx1 hx2
+          by_contra hcon
+          have hxT : x ∈ T := by
+            rw [memT, Finset.mem_Ico]
+            exact ⟨⟨hxL, by omega⟩, A0_mem H hx⟩
+          have hxe := Finset.card_le_one.1 (by omega) _ hxT _ hLmT
+          apply A0_mod_ne_zero H hx
+          rw [hxe]
+          exact Nat.mul_mod_left L m
+        have h17 := lemma17 H hw1 hw2 h1 h2 hall
+        rcases Nat.lt_or_ge m 7 with hm7 | hm7
+        · exact WilfProof.main hS (by omega)
+        · exact arith_last c m e (sporadicCount S) L (by omega) hm7 hL1 (by omega) (by omega)
+  · -- `a + b = L + 1`: Sammartano's Lemma 15 gives three elements in the last interval
+    have habm : a * m + b * m = L * m + m := by
+      rw [← Nat.add_mul, show a + b = L + 1 by omega, Nat.add_mul, Nat.one_mul]
+    have hr1c : L * m + r1 < c := by omega
+    have hr2c : L * m + r2 < c := by omega
+    have hT3 : 3 ≤ T.card := by
+      refine three_le_card (y := L * m + r1) (z := L * m + r2) hLmT ?_ ?_ (by omega) (by omega)
+        (by omega)
+      · rw [memT, Finset.mem_Ico]
+        exact ⟨⟨by omega, hr1c⟩, hLr1⟩
+      · rw [memT, Finset.mem_Ico]
+        exact ⟨⟨by omega, hr2c⟩, hLr2⟩
+    exact arith_main c m e (sporadicCount S) L (by omega) h2e (by omega)
+
+/-- Sammartano (2012), Theorem 18, restricted to `3 m < c`. -/
+theorem sammartano (S : AddSubmonoid ℕ) (hS : S.IsNumericalSemigroup)
+    (h3 : 3 * sInf {x : ℕ | 0 < x ∧ x ∈ S} < S.conductor)
+    (h2 : sInf {x : ℕ | 0 < x ∧ x ∈ S} ≤ 2 * S.embeddingDim) :
+    S.conductor ≤ S.embeddingDim * sporadicCount S := by
+  set m := sInf {x : ℕ | 0 < x ∧ x ∈ S} with hm
+  have hcpos : 0 < S.conductor := by omega
+  have hcmem : ∀ y, S.conductor ≤ y → y ∈ S := fun y hy => hS.mem_of_conductor_le hy
+  have hne : {x : ℕ | 0 < x ∧ x ∈ S}.Nonempty := ⟨S.conductor, hcpos, hcmem _ le_rfl⟩
+  obtain ⟨hmpos, hmS⟩ : 0 < m ∧ m ∈ S := Nat.sInf_mem hne
+  have H : Setup S m S.conductor :=
+    ⟨hmpos, hmS, fun x hx hxS => Nat.sInf_le ⟨hx, hxS⟩, hcpos, hcmem⟩
+  rcases Nat.lt_or_ge (S.embeddingDim + 2) m with hlt | hge
+  · exact large_gap H hS h3 h2 (by omega)
+  · exact small_gap H hS hge
+
+end SammartanoWilf
+
+
+namespace EliahouWilf
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- An Apéry element is at most every element of `S` in its class. -/
+lemma ap_le_of_mem (H : Setup S m c) {v w : ℕ} (hv : v ∈ S) (hw : IsAp S m w)
+    (h : v % m = w % m) : w ≤ v := by
+  by_contra hlt
+  push Not at hlt
+  obtain ⟨k, hk⟩ : m ∣ w - v := (Nat.modEq_iff_dvd' hlt.le).1 h
+  have hk1 : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with h0 | h0
+    · rw [h0, Nat.mul_zero] at hk
+      omega
+    · exact h0
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  have e1 : m * (j + 1) = j * m + m := by ring
+  apply hw.2
+  refine ⟨by omega, ?_⟩
+  have e2 : w - m = v + j * m := by omega
+  rw [e2]
+  exact add_mul_mem' H.mmem hv _
+
+/-- The depth `δ(x)`: for `x < c + m`, the unique `d` with `x + d m ∈ [c, c + m)`. -/
+def dep (m c x : ℕ) : ℕ := (c + m - 1 - x) / m
+
+/-- The depth `q = ⌈c / m⌉` of the semigroup. -/
+def qq (m c : ℕ) : ℕ := (c + m - 1) / m
+
+lemma dep_zero : dep m c 0 = qq m c := by simp [dep, qq]
+
+lemma dep_upper (x : ℕ) : dep m c x * m ≤ c + m - 1 - x := Nat.div_mul_le_self _ _
+
+lemma dep_lower (hm : 0 < m) (x : ℕ) : c + m - 1 - x < dep m c x * m + m :=
+  Nat.lt_div_mul_add hm
+
+lemma qq_upper : qq m c * m ≤ c + m - 1 := Nat.div_mul_le_self _ _
+
+lemma qq_lower (hm : 0 < m) : c + m - 1 < qq m c * m + m := Nat.lt_div_mul_add hm
+
+lemma dep_spec (hm : 0 < m) {x : ℕ} (hx : x < c + m) :
+    c ≤ x + dep m c x * m ∧ x + dep m c x * m < c + m := by
+  have h1 := dep_upper (m := m) (c := c) x
+  have h2 := dep_lower (c := c) hm x
+  constructor <;> omega
+
+/-- For `x < c + m`: `x + j m < c` iff `j < δ(x)`. -/
+lemma lt_c_iff (hm : 0 < m) {x j : ℕ} (hx : x < c + m) : x + j * m < c ↔ j < dep m c x := by
+  have h1 := dep_upper (m := m) (c := c) x
+  have h2 := dep_lower (c := c) hm x
+  constructor
+  · intro h
+    by_contra hj
+    push Not at hj
+    have : dep m c x * m ≤ j * m := Nat.mul_le_mul_right _ hj
+    omega
+  · intro hj
+    have : (j + 1) * m ≤ dep m c x * m := Nat.mul_le_mul_right _ hj
+    rw [Nat.add_mul, Nat.one_mul] at this
+    omega
+
+/-- Eliahou, Proposition 2.9: `|L| = Σ_{w ∈ Ap} δ(w)`, i.e. `q + τ(X)`. -/
+lemma card_L (H : Setup S m S.conductor) :
+    sporadicCount S = ∑ w ∈ apSet S m S.conductor, dep m S.conductor w := by
+  set c := S.conductor with hc
+  have hm := H.mpos
+  let F : ℕ → Finset ℕ := fun w => (Finset.range (dep m c w)).image (fun j => w + j * m)
+  have hcard : sporadicCount S = ((apSet S m c).biUnion F).card := by
+    unfold sporadicCount
+    congr 1
+    ext x
+    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_biUnion]
+    constructor
+    · rintro ⟨hxc, hxS⟩
+      obtain ⟨w, hw, hwr⟩ := ap_exists H (Nat.mod_lt x hm)
+      have hwx : w ≤ x := ap_le_of_mem H hxS hw hwr.symm
+      obtain ⟨j, hj⟩ : m ∣ x - w := (Nat.modEq_iff_dvd' hwx).1 hwr
+      have hxe : x = w + j * m := by rw [Nat.mul_comm] at hj; omega
+      refine ⟨w, (mem_apSet H).2 hw, ?_⟩
+      rw [Finset.mem_image]
+      refine ⟨j, Finset.mem_range.2 ((lt_c_iff hm (hw.lt H)).1 (hxe ▸ hxc)), hxe.symm⟩
+    · rintro ⟨w, hw, hx⟩
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hx
+      have hw' := (mem_apSet H).1 hw
+      exact ⟨(lt_c_iff hm (hw'.lt H)).2 (Finset.mem_range.1 hj), add_mul_mem' H.mmem hw'.1 j⟩
+  rw [hcard, Finset.card_biUnion]
+  · apply Finset.sum_congr rfl
+    intro w _
+    exact (Finset.card_image_of_injective _ (fun x y h => Nat.eq_of_mul_eq_mul_right hm
+      (Nat.add_left_cancel h))).trans (Finset.card_range _)
+  · intro a ha b hb hab
+    try rw [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro x hxa hxb
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hxa
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hxb
+    apply hab
+    apply ap_eq_of_mod_eq H ((mem_apSet H).1 ha) ((mem_apSet H).1 hb)
+    have h1 := Nat.add_mul_mod_self_right a i m
+    have h2 := Nat.add_mul_mod_self_right b j m
+    rw [hj] at h2
+    omega
+
+/-- Eliahou, (7): for an edge `x + y ∈ X`, `δ(x) + δ(y) + 1 ≥ q + δ(x + y)`, and without the `+ 1`
+when `c = q m`. -/
+lemma edge_ineq (hm : 0 < m) {x y : ℕ} (hxy : x + y < c + m) (hcx : c ≤ x + dep m c x * m)
+    (hcy : c ≤ y + dep m c y * m) :
+    qq m c + dep m c (x + y) ≤ dep m c x + dep m c y + 1 ∧
+      (qq m c * m = c → qq m c + dep m c (x + y) ≤ dep m c x + dep m c y) := by
+  have h3 := dep_upper (m := m) (c := c) (x + y)
+  have hq1 := qq_upper (m := m) (c := c)
+  have hq2 := qq_lower (c := c) hm
+  have key : c + dep m c (x + y) * m + 1 ≤ dep m c x * m + dep m c y * m + m := by omega
+  constructor
+  · have h : (qq m c + dep m c (x + y)) * m < (dep m c x + dep m c y + 2) * m := by
+      simp only [Nat.add_mul]
+      omega
+    have := Nat.lt_of_mul_lt_mul_right h
+    omega
+  · intro hc
+    have h : (qq m c + dep m c (x + y)) * m < (dep m c x + dep m c y + 1) * m := by
+      simp only [Nat.add_mul]
+      omega
+    exact Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_right h)
+
+end EliahouWilf
+
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- `ρ = q m − c`, so that `c = q m − ρ`. -/
+def rho (m c : ℕ) : ℕ := qq m c * m - c
+
+lemma c_le_qm (hm : 0 < m) : c ≤ qq m c * m := by
+  have := qq_lower (c := c) hm
+  omega
+
+lemma rho_lt (hm : 0 < m) : rho m c < m := by
+  unfold rho
+  have := qq_upper (m := m) (c := c)
+  omega
+
+lemma A0_dep_spec (H : Setup S m c) {x : ℕ} (hx : x ∈ A0 S m c) :
+    c ≤ x + dep m c x * m ∧ x + dep m c x * m < c + m :=
+  dep_spec H.mpos (A0_lt H hx)
+
+/-- A summand of an element of `X` lies below the conductor. -/
+lemma vertex_lt (H : Setup S m c) {x y : ℕ} (hy : y ∈ A0 S m c) (hxy : x + y ∈ A0 S m c) :
+    x < c := by
+  have h1 := A0_lt H hxy
+  have h2 := A0_gt H hy
+  omega
+
+lemma one_le_dep (hm : 0 < m) {x : ℕ} (hx : x < c) : 1 ≤ dep m c x := by
+  have h := (lt_c_iff (c := c) hm (x := x) (j := 0) (by omega)).1 (by simpa using hx)
+  omega
+
+/-- Eliahou, Lemma 28: an edge `x + y ∈ X` has `q ≤ δ x + δ y + 1`. -/
+lemma edge_bound (H : Setup S m c) {x y : ℕ} (hx : x ∈ A0 S m c) (hy : y ∈ A0 S m c)
+    (hxy : x + y ∈ A0 S m c) : qq m c ≤ dep m c x + dep m c y + 1 := by
+  have := (edge_ineq H.mpos (A0_lt H hxy) (A0_dep_spec H hx).1 (A0_dep_spec H hy).1).1
+  omega
+
+/-- A weak edge (`δ x + δ y + 1 = q`) has its weight in the window `[c + m − ρ, c + m)`. -/
+lemma weak_window (H : Setup S m c) {x y : ℕ} (hx : x ∈ A0 S m c) (hy : y ∈ A0 S m c)
+    (hw : dep m c x + dep m c y + 1 = qq m c) : c + m - rho m c ≤ x + y := by
+  have h1 := (A0_dep_spec H hx).1
+  have h2 := (A0_dep_spec H hy).1
+  have hq := c_le_qm (c := c) H.mpos
+  have e1 : dep m c x * m + dep m c y * m + m = qq m c * m := by
+    rw [← hw, Nat.add_mul, Nat.add_mul, Nat.one_mul]
+  unfold rho
+  omega
+
+/-- Eliahou, Proposition 33: at most `ρ` elements of `X` lie in the window `[c + m − ρ, c + m)`. -/
+lemma card_window_le (H : Setup S m c) (T : Finset ℕ) (hT : T ⊆ A0 S m c)
+    (hw : ∀ z ∈ T, c + m - rho m c ≤ z) : T.card ≤ rho m c := by
+  calc T.card ≤ (Finset.range (rho m c)).card := by
+        apply Finset.card_le_card_of_injOn (fun z => z - (c + m - rho m c))
+        · intro z hz
+          rw [Finset.mem_coe] at hz
+          rw [Finset.mem_coe, Finset.mem_range]
+          show z - (c + m - rho m c) < rho m c
+          have := A0_lt H (hT hz)
+          have := hw z hz
+          have := rho_lt (c := c) H.mpos
+          omega
+        · intro a ha b hb hab
+          rw [Finset.mem_coe] at ha hb
+          have := hw a ha
+          have := hw b hb
+          simp only at hab
+          have := rho_lt (c := c) H.mpos
+          omega
+    _ = rho m c := Finset.card_range _
+
+lemma sporadic_eq (H : Setup S m S.conductor) :
+    sporadicCount S = qq m S.conductor + ∑ x ∈ A0 S m S.conductor, dep m S.conductor x := by
+  rw [card_L H]
+  have h0 : (0 : ℕ) ∈ apSet S m S.conductor := (mem_apSet H).2 (isAp_zero H)
+  rw [← Finset.insert_erase h0, Finset.sum_insert (Finset.notMem_erase _ _), dep_zero]
+  rfl
+
+/-- Wilf's inequality follows from `q |X ∩ D| ≤ e τ(X) + ρ`. -/
+lemma wilf_of_W (H : Setup S m S.conductor)
+    (hW : qq m S.conductor * (NA S m S.conductor).card ≤
+      S.embeddingDim * (∑ x ∈ A0 S m S.conductor, dep m S.conductor x) + rho m S.conductor) :
+    S.conductor ≤ S.embeddingDim * sporadicCount S := by
+  rw [sporadic_eq H]
+  have hNA := card_NA H
+  have hq := c_le_qm (c := S.conductor) H.mpos
+  unfold rho at hW
+  have h1 : qq m S.conductor * m = qq m S.conductor * (NA S m S.conductor).card +
+      qq m S.conductor * S.embeddingDim := by
+    rw [← Nat.mul_add, hNA]
+  have h2 : S.embeddingDim * (qq m S.conductor + ∑ x ∈ A0 S m S.conductor, dep m S.conductor x)
+      = S.embeddingDim * qq m S.conductor +
+        S.embeddingDim * ∑ x ∈ A0 S m S.conductor, dep m S.conductor x := Nat.mul_add _ _ _
+  have h3 : S.embeddingDim * qq m S.conductor = qq m S.conductor * S.embeddingDim :=
+    Nat.mul_comm _ _
+  omega
+
+/-- The total depth `τ(X)` bounds `Σ_U δ + (|W| − |U|)` for `U ⊆ W ⊆ X` with positive depths on `W`. -/
+lemma tau_ge (U W : Finset ℕ) (hUW : U ⊆ W) (hW : W ⊆ A0 S m c)
+    (hpos : ∀ w ∈ W, 1 ≤ dep m c w) :
+    ∑ v ∈ U, dep m c v + (W.card - U.card) ≤ ∑ x ∈ A0 S m c, dep m c x := by
+  have h1 : ∑ x ∈ W, dep m c x ≤ ∑ x ∈ A0 S m c, dep m c x :=
+    Finset.sum_le_sum_of_subset hW
+  have h2 : ∑ x ∈ W, dep m c x = ∑ x ∈ W \ U, dep m c x + ∑ v ∈ U, dep m c v :=
+    (Finset.sum_sdiff hUW).symm
+  have h3 : (W \ U).card ≤ ∑ x ∈ W \ U, dep m c x := by
+    rw [Finset.card_eq_sum_ones]
+    exact Finset.sum_le_sum (fun x hx => hpos x (Finset.mem_sdiff.1 hx).1)
+  have h4 := Finset.card_sdiff_add_card_eq_card hUW
+  omega
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- Eliahou, Lemma 13: a nonzero summand of an element of `X` lies in `X`. -/
+lemma summand_mem (H : Setup S m c) {a b : ℕ} (ha : a ∈ S) (ha0 : a ≠ 0) (hb : b ∈ S)
+    (hab : a + b ∈ A0 S m c) : a ∈ A0 S m c := by
+  have h := (mem_A0 H).1 hab
+  rw [mem_A0 H]
+  refine ⟨⟨ha, ?_⟩, ha0⟩
+  rintro ⟨hle, hmem⟩
+  apply h.1.2
+  refine ⟨by omega, ?_⟩
+  have := S.add_mem hmem hb
+  rwa [show a - m + b = a + b - m by omega] at this
+
+lemma A0_ne_zero (H : Setup S m c) {a : ℕ} (ha : a ∈ A0 S m c) : a ≠ 0 := by
+  have := A0_gt H ha
+  omega
+
+/-- If `a + b ∈ X` with `a, b ∈ X` then both are in `X` (left summand). -/
+lemma sum_left (H : Setup S m c) {a b : ℕ} (ha : a ∈ A0 S m c) (hb : b ∈ A0 S m c)
+    (hab : a + b ∈ A0 S m c) : a ∈ A0 S m c := ha
+
+/-- A partial sum of a three-term element of `X` lies in `X`. -/
+lemma sum3 (H : Setup S m c) {a b d : ℕ} (ha : a ∈ A0 S m c) (hb : b ∈ A0 S m c)
+    (hd : d ∈ A0 S m c) (habd : a + b + d ∈ A0 S m c) : a + b ∈ A0 S m c :=
+  summand_mem H (S.add_mem (A0_mem H ha) (A0_mem H hb)) (by have := A0_gt H ha; omega)
+    (A0_mem H hd) habd
+
+/-- `X ∩ D`: the elements of `X` that are sums of two elements of `X`. -/
+lemma mem_NA_iff (H : Setup S m c) {v : ℕ} :
+    v ∈ NA S m c ↔ v ∈ A0 S m c ∧ ∃ a ∈ A0 S m c, ∃ b ∈ A0 S m c, v = a + b := by
+  constructor
+  · intro hv
+    obtain ⟨a, b, ha, hb, rfl⟩ := NA_decomp H hv
+    exact ⟨NA_sub hv, a, ha, b, hb, rfl⟩
+  · rintro ⟨hv, a, ha, b, hb, rfl⟩
+    unfold NA
+    rw [Finset.mem_sdiff]
+    refine ⟨hv, ?_⟩
+    intro hG
+    rw [Finset.mem_erase] at hG
+    unfold Gf at hG
+    rw [Finset.mem_filter] at hG
+    have hat := hG.2.2
+    simp only [atomSet, Set.mem_ofPred_eq] at hat
+    exact hat.2.2 ⟨a, b, by have := A0_gt H ha; omega, by have := A0_gt H hb; omega,
+      A0_mem H ha, A0_mem H hb, rfl⟩
+
+/-- Eliahou, Lemma 43: `e ≥ |T| + 1` for a set `T` of primitive elements of `X`. -/
+lemma e_ge (H : Setup S m c) (T : Finset ℕ) (hT : ∀ x ∈ T, x ∈ A0 S m c ∧ x ∉ NA S m c) :
+    T.card + 1 ≤ S.embeddingDim := by
+  rw [embeddingDim_eq H]
+  have hsub : insert m T ⊆ Gf S m c := by
+    intro x hx
+    rw [Finset.mem_insert] at hx
+    rcases hx with rfl | hx
+    · exact m_mem_Gf H
+    · obtain ⟨hxA, hxN⟩ := hT x hx
+      unfold NA at hxN
+      rw [Finset.mem_sdiff, not_and, not_not] at hxN
+      exact Finset.mem_of_mem_erase (hxN hxA)
+  have hm : m ∉ T := fun h => by have := A0_gt H (hT m h).1; omega
+  calc T.card + 1 = (insert m T).card := (Finset.card_insert_of_notMem hm).symm
+    _ ≤ (Gf S m c).card := Finset.card_le_card hsub
+
+/-- The vertex set of `G(S)`: elements of `X` with a neighbour. -/
+noncomputable def Vx (S : AddSubmonoid ℕ) (m c : ℕ) : Finset ℕ :=
+  (A0 S m c).filter (fun x => ∃ y ∈ A0 S m c, x + y ∈ A0 S m c)
+
+lemma mem_Vx {v : ℕ} : v ∈ Vx S m c ↔ v ∈ A0 S m c ∧ ∃ y ∈ A0 S m c, v + y ∈ A0 S m c := by
+  unfold Vx
+  rw [Finset.mem_filter]
+
+lemma Vx_sub : Vx S m c ⊆ A0 S m c := Finset.filter_subset _ _
+
+lemma Vx_dep (H : Setup S m c) {v : ℕ} (hv : v ∈ Vx S m c) : 1 ≤ dep m c v := by
+  obtain ⟨-, y, hy, hvy⟩ := mem_Vx.1 hv
+  exact one_le_dep H.mpos (vertex_lt H hy hvy)
+
+lemma mem_Vx_of (hx : x ∈ A0 S m c) (hy : y ∈ A0 S m c) (hxy : x + y ∈ A0 S m c) :
+    x ∈ Vx S m c :=
+  mem_Vx.2 ⟨hx, y, hy, hxy⟩
+
+lemma mem_Vx_of' (hx : x ∈ A0 S m c) (hy : y ∈ A0 S m c) (hxy : x + y ∈ A0 S m c) :
+    y ∈ Vx S m c :=
+  mem_Vx.2 ⟨hy, x, hx, by rwa [Nat.add_comm]⟩
+
+/-- Weak weights: a set of edge weights, each of a weak edge, has at most `ρ` elements. -/
+lemma card_weak_le (H : Setup S m c) (T : Finset ℕ)
+    (hT : ∀ z ∈ T, ∃ x ∈ A0 S m c, ∃ y ∈ A0 S m c, z = x + y ∧ z ∈ A0 S m c ∧
+      dep m c x + dep m c y + 1 = qq m c) : T.card ≤ rho m c := by
+  apply card_window_le H T
+  · intro z hz
+    obtain ⟨x, -, y, -, -, hz, -⟩ := hT z hz
+    exact hz
+  · intro z hz
+    obtain ⟨x, hx, y, hy, rfl, -, hw⟩ := hT z hz
+    exact weak_window H hx hy hw
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- `b + w ∈ X` whenever `a + b + w ∈ X`-type sums occur: the summand `b + w` of `a + (b + w)`. -/
+lemma right_sum_mem (H : Setup S m c) {a b w : ℕ} (ha : a ∈ A0 S m c) (hb : b ∈ A0 S m c)
+    (hw : w ∈ A0 S m c) (h : a + b + w ∈ A0 S m c) : b + w ∈ A0 S m c := by
+  apply summand_mem H (S.add_mem (A0_mem H hb) (A0_mem H hw)) (by have := A0_gt H hb; omega)
+    (A0_mem H ha)
+  rwa [show b + w + a = a + b + w by ring]
+
+/-- In a star (every edge contains `x`), every vertex other than `2x` is primitive. -/
+lemma star_prim (H : Setup S m c) {x : ℕ}
+    (hstar : ∀ u ∈ A0 S m c, ∀ v ∈ A0 S m c, u + v ∈ A0 S m c → u = x ∨ v = x)
+    {v : ℕ} (hv : v ∈ Vx S m c) (hv2 : v ≠ x + x) : v ∉ NA S m c := by
+  intro hvN
+  obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hvN
+  obtain ⟨hvX, w, hw, hvw⟩ := mem_Vx.1 hv
+  have hw0 := A0_gt H hw
+  have h1 := hstar a ha b hb hvX
+  have hbw : b + w ∈ A0 S m c := right_sum_mem H ha hb hw hvw
+  have h2 := hstar a ha (b + w) hbw (by rwa [← Nat.add_assoc])
+  have haw : a + w ∈ A0 S m c := by
+    apply right_sum_mem H hb ha hw
+    rwa [show b + a + w = a + b + w by ring]
+  have h3 := hstar b hb (a + w) haw (by rwa [show b + (a + w) = a + b + w by ring])
+  omega
+
+/-- Eliahou §5.2 (all edges through one vertex): the core inequality. -/
+theorem case_star (H : Setup S m c) (hq : 4 ≤ qq m c) (hA : 5 ≤ (NA S m c).card)
+    {x : ℕ} (hstar : ∀ u ∈ A0 S m c, ∀ v ∈ A0 S m c, u + v ∈ A0 S m c → u = x ∨ v = x) :
+    qq m c * (NA S m c).card ≤ S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x + rho m c := by
+  set n := (Vx S m c).card with hn
+  -- |X ∩ D| ≤ n: every element of `X ∩ D` is `x + v` with `v` a vertex
+  have hAle : (NA S m c).card ≤ n := by
+    calc (NA S m c).card ≤ ((Vx S m c).image (fun v => x + v)).card := by
+          apply Finset.card_le_card
+          intro z hz
+          obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+          have hab := NA_sub hz
+          rw [Finset.mem_image]
+          rcases hstar a ha b hb hab with rfl | rfl
+          · exact ⟨b, mem_Vx_of' ha hb hab, rfl⟩
+          · exact ⟨a, mem_Vx_of ha hb hab, Nat.add_comm _ _⟩
+      _ ≤ n := Finset.card_image_le
+  -- e ≥ n
+  have hen : n ≤ S.embeddingDim := by
+    have h := e_ge H ((Vx S m c).erase (x + x)) (fun v hv => by
+      rw [Finset.mem_erase] at hv
+      exact ⟨Vx_sub hv.2, star_prim H hstar hv.2 hv.1⟩)
+    have h2 := Finset.pred_card_le_card_erase (s := Vx S m c) (a := x + x)
+    omega
+  -- a true edge `{x, y}` exists, so τ ≥ (q − 1) + (n − 2)
+  obtain ⟨z, hz⟩ : (NA S m c).Nonempty := Finset.card_pos.1 (by omega)
+  obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+  have hab := NA_sub hz
+  have hx : x ∈ A0 S m c := by
+    rcases hstar a ha b hb hab with h | h
+    · exact h ▸ ha
+    · exact h ▸ hb
+  -- choose the two endpoints `a, b`; if `a = b` the vertex `x` is loopy; we need a true edge.
+  -- Among the ≥ 5 elements of `X ∩ D` at most one is `x + x`, so some is `x + y` with `y ≠ x`.
+  obtain ⟨y, hy, hxy, hyx⟩ : ∃ y ∈ A0 S m c, x + y ∈ A0 S m c ∧ y ≠ x := by
+    by_contra hcon
+    push Not at hcon
+    have : (NA S m c) ⊆ {x + x} := by
+      intro z hz
+      obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+      have hab := NA_sub hz
+      rw [Finset.mem_singleton]
+      rcases hstar a ha b hb hab with rfl | rfl
+      · rw [hcon b hb hab]
+      · rw [Nat.add_comm, hcon a ha (by rwa [Nat.add_comm])]
+    have := Finset.card_le_card this
+    rw [Finset.card_singleton] at this
+    omega
+  have hxV : x ∈ Vx S m c := mem_Vx_of hx hy hxy
+  have hyV : y ∈ Vx S m c := mem_Vx_of' hx hy hxy
+  have hpair : ({x, y} : Finset ℕ) ⊆ Vx S m c := by
+    intro t ht
+    rw [Finset.mem_insert, Finset.mem_singleton] at ht
+    rcases ht with rfl | rfl
+    · exact hxV
+    · exact hyV
+  have hτ := tau_ge ({x, y} : Finset ℕ) (Vx S m c) hpair Vx_sub (fun w hw => Vx_dep H hw)
+  rw [Finset.sum_pair (Ne.symm hyx), Finset.card_pair (Ne.symm hyx)] at hτ
+  have hedge := edge_bound H hx hy hxy
+  -- q a ≤ q n ≤ n (q + n − 3) ≤ e τ
+  set τ := ∑ x ∈ A0 S m c, dep m c x with hτdef
+  have hn5 : 5 ≤ n := by omega
+  have h1 : qq m c * (NA S m c).card ≤ qq m c * n := Nat.mul_le_mul_left _ hAle
+  have h2 : qq m c + n - 3 ≤ τ := by omega
+  have h3 : qq m c * n ≤ n * (qq m c + n - 3) := by
+    rw [Nat.mul_comm]
+    exact Nat.mul_le_mul_left _ (by omega)
+  have h4 : n * (qq m c + n - 3) ≤ S.embeddingDim * τ :=
+    Nat.mul_le_mul hen h2
+  omega
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- Generalised star at `x`: every edge contains `x` or is a loop. -/
+def GStar (S : AddSubmonoid ℕ) (m c x : ℕ) : Prop :=
+  ∀ u ∈ A0 S m c, ∀ v ∈ A0 S m c, u + v ∈ A0 S m c → u = x ∨ v = x ∨ u = v
+
+/-- Loopy vertices other than `x`. -/
+noncomputable def Lout (S : AddSubmonoid ℕ) (m c x : ℕ) : Finset ℕ :=
+  (A0 S m c).filter (fun t => t ≠ x ∧ t + t ∈ A0 S m c)
+
+lemma mem_Lout {x t : ℕ} :
+    t ∈ Lout S m c x ↔ t ∈ A0 S m c ∧ t ≠ x ∧ t + t ∈ A0 S m c := by
+  unfold Lout
+  rw [Finset.mem_filter]
+
+lemma Lout_sub_Vx {x : ℕ} : Lout S m c x ⊆ Vx S m c := by
+  intro t ht
+  obtain ⟨htA, -, htt⟩ := mem_Lout.1 ht
+  exact mem_Vx_of htA htA htt
+
+/-- In a generalised star, a decomposable vertex is `2x`, or `2t` with `t` an outside loopy vertex
+below `x`, or `3x` with `2x` an outside loopy vertex. -/
+lemma gstar_VD (H : Setup S m c) {x : ℕ} (hg : GStar S m c x) {v : ℕ} (hv : v ∈ Vx S m c)
+    (hvN : v ∈ NA S m c) :
+    v = x + x ∨ (∃ t ∈ Lout S m c x, v = t + t ∧ t < x) ∨
+      (v = x + x + x ∧ x + x ∈ Lout S m c x) := by
+  obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hvN
+  obtain ⟨hvX, w, hw, hvw⟩ := mem_Vx.1 hv
+  have hw0 := A0_gt H hw
+  have ha0 := A0_gt H ha
+  have hb0 := A0_gt H hb
+  have hbw : b + w ∈ A0 S m c := right_sum_mem H ha hb hw hvw
+  have haw : a + w ∈ A0 S m c :=
+    right_sum_mem H hb ha hw (by rwa [show b + a + w = a + b + w by ring])
+  have h1 := hg a ha b hb hvX
+  have h2 := hg a ha (b + w) hbw (by rwa [← Nat.add_assoc])
+  have h3 := hg b hb (a + w) haw (by rwa [show b + (a + w) = a + b + w by ring])
+  have h4 := hg (a + b) hvX w hw hvw
+  by_cases hab : a = b
+  · subst hab
+    rcases h2 with h | h | h
+    · left
+      rw [h]
+    · right; left
+      exact ⟨a, mem_Lout.2 ⟨ha, by omega, hvX⟩, rfl, by omega⟩
+    · omega
+  · right; right
+    have hv3 : a + b = x + x + x := by omega
+    have hxx : x + x ∈ A0 S m c := by
+      rcases (show b = x + x ∨ a = x + x by omega) with h | h
+      · rw [h] at hb
+        exact hb
+      · rw [h] at ha
+        exact ha
+    have h4x : x + x + (x + x) ∈ A0 S m c := by
+      have : x + x + (x + x) = a + b + w := by omega
+      rw [this]
+      exact hvw
+    exact ⟨hv3, mem_Lout.2 ⟨hxx, by omega, h4x⟩⟩
+
+/-- Eliahou-type count: at most `1 + ℓ` decomposable vertices in a generalised star. -/
+lemma gstar_card_VD (H : Setup S m c) {x : ℕ} (hg : GStar S m c x) :
+    ((Vx S m c).filter (· ∈ NA S m c)).card ≤ 1 + (Lout S m c x).card := by
+  set T := (Vx S m c).filter (· ∈ NA S m c) with hT
+  have key : ∀ v ∈ T.erase (x + x),
+      (v % 2 = 0 ∧ v < x + x ∧ v / 2 ∈ Lout S m c x) ∨
+        (v = x + x + x ∧ x + x ∈ Lout S m c x) := by
+    intro v hv
+    rw [Finset.mem_erase, hT, Finset.mem_filter] at hv
+    rcases gstar_VD H hg hv.2.1 hv.2.2 with h | ⟨t, ht, rfl, htx⟩ | h
+    · exact absurd h hv.1
+    · left
+      refine ⟨by omega, by omega, ?_⟩
+      rw [show (t + t) / 2 = t by omega]
+      exact ht
+    · right
+      exact h
+  have h1 : (T.erase (x + x)).card ≤ (Lout S m c x).card := by
+    apply Finset.card_le_card_of_injOn (fun v => if v = x + x + x then x + x else v / 2)
+    · intro v hv
+      rw [Finset.mem_coe] at hv
+      rw [Finset.mem_coe]
+      dsimp only
+      rcases key v hv with ⟨h0, h1, h2⟩ | ⟨h0, h1⟩
+      · rw [if_neg (by omega)]
+        exact h2
+      · rw [if_pos h0]
+        exact h1
+    · intro v1 hv1 v2 hv2 heq
+      rw [Finset.mem_coe] at hv1 hv2
+      have k1 := key v1 hv1
+      have k2 := key v2 hv2
+      simp only at heq
+      split_ifs at heq <;> omega
+  have h2 := Finset.pred_card_le_card_erase (s := T) (a := x + x)
+  omega
+
+/-- In a generalised star, `n ≤ e + ℓ`. -/
+lemma gstar_e (H : Setup S m c) {x : ℕ} (hg : GStar S m c x) :
+    (Vx S m c).card ≤ S.embeddingDim + (Lout S m c x).card := by
+  have h1 := gstar_card_VD H hg
+  set T := (Vx S m c).filter (· ∈ NA S m c) with hT
+  have hTV : T ⊆ Vx S m c := Finset.filter_subset _ _
+  have h2 := e_ge H (Vx S m c \ T) (fun v hv => by
+    rw [Finset.mem_sdiff, hT, Finset.mem_filter] at hv
+    exact ⟨Vx_sub hv.1, fun h => hv.2 ⟨hv.1, h⟩⟩)
+  have h3 := Finset.card_sdiff_add_card_eq_card hTV
+  omega
+
+/-- In a generalised star, `X ∩ D ⊆ (x + V) ∪ 2 L`. -/
+lemma gstar_NA_sub (H : Setup S m c) {x : ℕ} (hg : GStar S m c x) :
+    NA S m c ⊆ (Vx S m c).image (fun v => x + v) ∪ (Lout S m c x).image (fun t => t + t) := by
+  intro z hz
+  obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+  have hab := NA_sub hz
+  rw [Finset.mem_union, Finset.mem_image, Finset.mem_image]
+  rcases hg a ha b hb hab with h | h | h
+  · left
+    exact ⟨b, mem_Vx_of' ha hb hab, by rw [h]⟩
+  · left
+    exact ⟨a, mem_Vx_of ha hb hab, by rw [h, Nat.add_comm]⟩
+  · by_cases hax : a = x
+    · left
+      exact ⟨a, mem_Vx_of ha hb hab, by omega⟩
+    · right
+      have haa : a + a ∈ A0 S m c := by
+        rw [← h] at hab
+        exact hab
+      exact ⟨a, mem_Lout.2 ⟨ha, hax, haa⟩, by rw [h]⟩
+
+lemma gstar_img_card {x : ℕ} :
+    ((Vx S m c).image (fun v => x + v) ∪ (Lout S m c x).image (fun t => t + t)).card ≤
+      (Vx S m c).card + (Lout S m c x).card :=
+  (Finset.card_union_le _ _).trans (Nat.add_le_add Finset.card_image_le Finset.card_image_le)
+
+/-- In a generalised star, `a ≤ n + ℓ`. -/
+lemma gstar_NA (H : Setup S m c) {x : ℕ} (hg : GStar S m c x) :
+    (NA S m c).card ≤ (Vx S m c).card + (Lout S m c x).card :=
+  (Finset.card_le_card (gstar_NA_sub H hg)).trans gstar_img_card
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- Loopy elements have depth at least `(q − 1)/2`: `|T| (q − 1) ≤ 2 Σ_T δ`. -/
+lemma loopy_sum_ge (H : Setup S m c) (T : Finset ℕ)
+    (hT : ∀ t ∈ T, t ∈ A0 S m c ∧ t + t ∈ A0 S m c) :
+    T.card * (qq m c - 1) ≤ 2 * ∑ t ∈ T, dep m c t := by
+  rw [Finset.mul_sum]
+  have := Finset.card_nsmul_le_sum T (fun t => 2 * dep m c t) (qq m c - 1) (fun t ht => by
+    obtain ⟨htA, htt⟩ := hT t ht
+    have := edge_bound H htA htA htt
+    omega)
+  simpa [smul_eq_mul] using this
+
+/-- With `|X ∩ D| ≥ 5`, `τ ≤ 2q − 1` and `q ≥ 4` there is a true edge. -/
+lemma exists_TE (H : Setup S m c) (hq : 4 ≤ qq m c) (hA5 : 5 ≤ (NA S m c).card)
+    (hτ : ∑ x ∈ A0 S m c, dep m c x + 1 ≤ 2 * qq m c) :
+    ∃ u ∈ A0 S m c, ∃ v ∈ A0 S m c, u ≠ v ∧ u + v ∈ A0 S m c := by
+  by_contra hno
+  push Not at hno
+  set Lp := (A0 S m c).filter (fun u => u + u ∈ A0 S m c) with hLp
+  have hsub : NA S m c ⊆ Lp.image (fun u => u + u) := by
+    intro z hz
+    obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+    have hab := NA_sub hz
+    have heq : a = b := by
+      by_contra hne
+      exact hno a ha b hb hne hab
+    rw [Finset.mem_image]
+    refine ⟨a, ?_, by rw [heq]⟩
+    rw [hLp, Finset.mem_filter]
+    refine ⟨ha, ?_⟩
+    rw [← heq] at hab
+    exact hab
+  have h1 : (NA S m c).card ≤ Lp.card :=
+    (Finset.card_le_card hsub).trans Finset.card_image_le
+  have h2 := loopy_sum_ge H Lp (fun t ht => by
+    rw [hLp, Finset.mem_filter] at ht
+    exact ht)
+  have h3 : ∑ t ∈ Lp, dep m c t ≤ ∑ x ∈ A0 S m c, dep m c x :=
+    Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  have h4 : 5 * (qq m c - 1) ≤ Lp.card * (qq m c - 1) := Nat.mul_le_mul_right _ (by omega)
+  omega
+
+lemma arith_l1 (n q : ℕ) (hn : 5 ≤ n) (hq : 4 ≤ q) :
+    2 * (q * (n + 1)) ≤ (n - 1) * (3 * q + 2 * n - 9) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
+  obtain ⟨p, rfl⟩ : ∃ p, q = p + 4 := ⟨q - 4, by omega⟩
+  rw [show k + 5 - 1 = k + 4 by omega,
+    show 3 * (p + 4) + 2 * (k + 5) - 9 = 3 * p + 2 * k + 13 by omega]
+  ring_nf
+  nlinarith
+
+/-- A weak edge forces `ρ ≥ 1`. -/
+lemma rho_pos_of_weak (H : Setup S m c) {x y : ℕ} (hx : x ∈ A0 S m c) (hy : y ∈ A0 S m c)
+    (hxy : x + y ∈ A0 S m c) (hw : dep m c x + dep m c y + 1 = qq m c) : 1 ≤ rho m c := by
+  have := card_weak_le H {x + y} (fun z hz => by
+    rw [Finset.mem_singleton] at hz
+    exact ⟨x, hx, y, hy, hz, hz ▸ hxy, hw⟩)
+  rwa [Finset.card_singleton] at this
+
+/-- Generalised star at `x` (every edge contains `x` or is a loop): the core inequality. -/
+theorem case_gstar (H : Setup S m c) (hq : 4 ≤ qq m c) (he4 : 4 ≤ S.embeddingDim)
+    (hA : S.embeddingDim + 1 ≤ (NA S m c).card) (hA2 : (NA S m c).card ≤ 2 * S.embeddingDim)
+    (hτ : ∑ x ∈ A0 S m c, dep m c x + 1 ≤ 2 * qq m c) {x : ℕ} (hx : x ∈ A0 S m c)
+    (hg : GStar S m c x) :
+    qq m c * (NA S m c).card ≤ S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x + rho m c := by
+  have hNA : (NA S m c).card ≤ (Vx S m c).card + (Lout S m c x).card := gstar_NA H hg
+  have hE : (Vx S m c).card ≤ S.embeddingDim + (Lout S m c x).card := gstar_e H hg
+  have hLV : Lout S m c x ⊆ Vx S m c := Lout_sub_Vx
+  have hxL : x ∉ Lout S m c x := fun h => (mem_Lout.1 h).2.1 rfl
+  have hLl : ∀ t ∈ Lout S m c x, t ∈ A0 S m c ∧ t + t ∈ A0 S m c := fun t ht =>
+    ⟨(mem_Lout.1 ht).1, (mem_Lout.1 ht).2.2⟩
+  have heτ : 4 * ∑ x ∈ A0 S m c, dep m c x ≤
+      S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x := Nat.mul_le_mul_right _ he4
+  rcases Nat.eq_zero_or_pos (Lout S m c x).card with h0 | hpos
+  · -- no outside loop: a star
+    apply case_star H hq (by omega) (x := x)
+    intro u hu v hv huv
+    rcases hg u hu v hv huv with h | h | h
+    · exact Or.inl h
+    · exact Or.inr h
+    · left
+      by_contra hux
+      have huu : u + u ∈ A0 S m c := by
+        rw [← h] at huv
+        exact huv
+      have : u ∈ Lout S m c x := mem_Lout.2 ⟨hu, hux, huu⟩
+      have := Finset.card_pos.2 ⟨u, this⟩
+      omega
+  by_cases hAy : ∃ y ∈ A0 S m c, y ≠ x ∧ y ∉ Lout S m c x ∧ x + y ∈ A0 S m c
+  · -- a true edge `{x, y}` with `y` not loopy
+    obtain ⟨y, hy, hyx, hyL, hxy⟩ := hAy
+    have hxU : x ∉ insert y (Lout S m c x) := by
+      rw [Finset.mem_insert]
+      rintro (h | h)
+      · exact hyx h.symm
+      · exact hxL h
+    have hUV : insert x (insert y (Lout S m c x)) ⊆ Vx S m c := by
+      intro u hu
+      rw [Finset.mem_insert, Finset.mem_insert] at hu
+      rcases hu with rfl | rfl | hu
+      · exact mem_Vx_of hx hy hxy
+      · exact mem_Vx_of' hx hy hxy
+      · exact hLV hu
+    have hτU := tau_ge _ (Vx S m c) hUV Vx_sub (fun w hw => Vx_dep H hw)
+    have hUn := Finset.card_le_card hUV
+    rw [Finset.sum_insert hxU, Finset.sum_insert hyL, Finset.card_insert_of_notMem hxU,
+      Finset.card_insert_of_notMem hyL] at hτU
+    rw [Finset.card_insert_of_notMem hxU, Finset.card_insert_of_notMem hyL] at hUn
+    have hed := edge_bound H hx hy hxy
+    have hL := loopy_sum_ge H (Lout S m c x) hLl
+    rcases (show (Lout S m c x).card = 1 ∨ 2 ≤ (Lout S m c x).card by omega) with h1 | h2
+    · rw [h1] at hL hNA hE hτU hUn
+      have h2τ : 3 * qq m c + 2 * (Vx S m c).card ≤ 2 * ∑ x ∈ A0 S m c, dep m c x + 9 := by
+        omega
+      rcases (show (Vx S m c).card ≤ 4 ∨ 5 ≤ (Vx S m c).card by omega) with hn4 | hn5
+      · have ha5 : (NA S m c).card = 5 := by omega
+        rw [ha5]
+        omega
+      · -- 2 e τ ≥ (n − 1)(3q + 2n − 9) ≥ 2 q (n + 1) ≥ 2 q a
+        set n := (Vx S m c).card
+        set e := S.embeddingDim
+        set q := qq m c
+        set τ := ∑ x ∈ A0 S m c, dep m c x
+        set a := (NA S m c).card
+        have k1 : e * (3 * q + 2 * n) ≤ e * (2 * τ + 9) := Nat.mul_le_mul_left _ h2τ
+        have k2 : q * a ≤ q * (n + 1) := Nat.mul_le_mul_left _ (by omega)
+        have k3 : (n - 1) * (3 * q + 2 * n - 9) ≤ e * (3 * q + 2 * n - 9) :=
+          Nat.mul_le_mul_right _ (by omega)
+        have k4 : 2 * (q * (n + 1)) ≤ (n - 1) * (3 * q + 2 * n - 9) := arith_l1 n q hn5 hq
+        have k5 : e * (3 * q + 2 * n) = e * (3 * q + 2 * n - 9) + e * 9 := by
+          rw [← Nat.mul_add]
+          congr 1
+          omega
+        have k6 : e * (2 * τ + 9) = 2 * (e * τ) + 9 * e := by ring
+        omega
+    · -- two or more outside loops: ℓ = 2 and n ≤ 5
+      have k1 : (Lout S m c x).card * (qq m c - 1) =
+          ((Lout S m c x).card - 2) * (qq m c - 1) + 2 * (qq m c - 1) := by
+        rw [← Nat.add_mul]
+        congr 1
+        omega
+      have k2 : ((Lout S m c x).card - 2) * 3 ≤ ((Lout S m c x).card - 2) * (qq m c - 1) :=
+        Nat.mul_le_mul_left _ (by omega)
+      have hl2 : (Lout S m c x).card = 2 := by omega
+      have hn5 : (Vx S m c).card ≤ 5 := by omega
+      rcases (show (NA S m c).card = 5 ∨ (NA S m c).card = 6 ∨ (NA S m c).card = 7 by omega)
+        with h | h | h <;> rw [h] <;> omega
+  · -- every true-edge partner of `x` is loopy: `V ⊆ {x} ∪ L`
+    push Not at hAy
+    have hVsub : Vx S m c ⊆ insert x (Lout S m c x) := by
+      intro v hv
+      obtain ⟨hvA, w, hw, hvw⟩ := mem_Vx.1 hv
+      rw [Finset.mem_insert]
+      by_cases hvx : v = x
+      · exact Or.inl hvx
+      right
+      rcases hg v hvA w hw hvw with h | h | h
+      · exact absurd h hvx
+      · by_contra hvL
+        exact hAy v hvA hvx hvL (by rw [← h, Nat.add_comm]; exact hvw)
+      · have hvv : v + v ∈ A0 S m c := by
+          rw [← h] at hvw
+          exact hvw
+        exact mem_Lout.2 ⟨hvA, hvx, hvv⟩
+    have hn := (Finset.card_le_card hVsub).trans (Finset.card_insert_le _ _)
+    obtain ⟨u, hu, v, hv, huv, huvA⟩ := exists_TE H hq (by omega) hτ
+    -- the true edge is `{x, y}` with `y` loopy
+    obtain ⟨y, hy, hyx, hxy⟩ : ∃ y ∈ A0 S m c, y ≠ x ∧ x + y ∈ A0 S m c := by
+      rcases hg u hu v hv huvA with h | h | h
+      · exact ⟨v, hv, fun h' => huv (h.trans h'.symm), by rw [← h]; exact huvA⟩
+      · exact ⟨u, hu, fun h' => huv (h'.trans h.symm), by rw [← h, Nat.add_comm]; exact huvA⟩
+      · exact absurd h huv
+    have hyL : y ∈ Lout S m c x := by
+      by_contra hyL
+      exact hAy y hy hyx hyL hxy
+    have hxV : x ∈ Vx S m c := mem_Vx_of hx hy hxy
+    have hUV : insert x (Lout S m c x) ⊆ Vx S m c := by
+      intro w hw
+      rw [Finset.mem_insert] at hw
+      rcases hw with rfl | hw
+      · exact hxV
+      · exact hLV hw
+    have hτU := tau_ge _ (Vx S m c) hUV Vx_sub (fun w hw => Vx_dep H hw)
+    rw [Finset.sum_insert hxL, ← Finset.add_sum_erase _ _ hyL] at hτU
+    have hL := loopy_sum_ge H ((Lout S m c x).erase y) (fun t ht => hLl t (Finset.mem_of_mem_erase ht))
+    rw [Finset.card_erase_of_mem hyL] at hL
+    have hed := edge_bound H hx hy hxy
+    have hl3 : (Lout S m c x).card ≤ 3 := by
+      by_contra hl
+      have : 3 * (qq m c - 1) ≤ ((Lout S m c x).card - 1) * (qq m c - 1) :=
+        Nat.mul_le_mul_right _ (by omega)
+      omega
+    have hl2 : 2 ≤ (Lout S m c x).card := by omega
+    rcases (show (Lout S m c x).card = 2 ∨ (Lout S m c x).card = 3 by omega) with hl | hl
+    · rw [hl] at hL hNA hn
+      have ha5 : (NA S m c).card = 5 := by omega
+      have he : S.embeddingDim = 4 := by omega
+      rw [ha5, he]
+      rcases (show dep m c x + dep m c y + 1 = qq m c ∨ qq m c ≤ dep m c x + dep m c y by omega)
+        with hw | hw
+      · have := rho_pos_of_weak H hx hy hxy hw
+        have h3 : 3 * (qq m c - 1) ≤ 2 * ∑ x ∈ A0 S m c, dep m c x := by omega
+        rcases (show qq m c = 4 ∨ 5 ≤ qq m c by omega) with hq4 | hq5
+        · rw [hq4] at h3 ⊢
+          omega
+        · omega
+      · omega
+    · rw [hl] at hL hNA hn
+      rcases (show (NA S m c).card ≤ 6 ∨ (NA S m c).card = 7 by omega) with ha | ha
+      · rcases (show (NA S m c).card = 5 ∨ (NA S m c).card = 6 by omega) with h | h <;>
+          rw [h] <;> omega
+      rw [ha]
+      rcases (show 5 ≤ S.embeddingDim ∨ S.embeddingDim = 4 by omega) with he | he
+      · have : 5 * ∑ x ∈ A0 S m c, dep m c x ≤
+            S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x := Nat.mul_le_mul_right _ he
+        omega
+      rw [he]
+      rcases (show 2 * qq m c ≤ ∑ x ∈ A0 S m c, dep m c x + 1 ∨
+          ∑ x ∈ A0 S m c, dep m c x + 2 = 2 * qq m c by omega) with hτ1 | hτ2
+      · omega
+      -- tight: τ = 2q − 2, every depth is (q − 1)/2, every edge is weak, so ρ ≥ a = 7
+      have hxy1 : dep m c x + dep m c y + 1 = qq m c := by omega
+      have hdt : ∀ t ∈ (Lout S m c x).erase y, 2 * dep m c t + 1 = qq m c := by
+        intro t ht
+        have htL := Finset.mem_of_mem_erase ht
+        have h1 := loopy_sum_ge H (((Lout S m c x).erase y).erase t)
+          (fun s hs => hLl s (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hs)))
+        rw [Finset.card_erase_of_mem ht, Finset.card_erase_of_mem hyL, hl] at h1
+        norm_num at h1
+        have h2 := Finset.add_sum_erase _ (fun t => dep m c t) ht
+        have h3 := edge_bound H (hLl t htL).1 (hLl t htL).1 (hLl t htL).2
+        omega
+      obtain ⟨t, ht⟩ : ((Lout S m c x).erase y).Nonempty := by
+        rw [← Finset.card_pos, Finset.card_erase_of_mem hyL, hl]
+        norm_num
+      have htL := Finset.mem_of_mem_erase ht
+      have hImg := gstar_NA_sub H hg
+      have hcI := gstar_img_card (S := S) (m := m) (c := c) (x := x)
+      have heq := Finset.eq_of_subset_of_card_le hImg (by omega)
+      have hxt : x + t ∈ A0 S m c := by
+        apply NA_sub
+        rw [heq]
+        exact Finset.mem_union_left _ (Finset.mem_image.2 ⟨t, hLV htL, rfl⟩)
+      have hxt' := edge_bound H hx (hLl t htL).1 hxt
+      have hdt' := hdt t ht
+      have hyy := edge_bound H hy hy (hLl y hyL).2
+      have hdx : 2 * dep m c x + 1 = qq m c := by omega
+      have hdy : 2 * dep m c y + 1 = qq m c := by omega
+      have hall : ∀ u ∈ Vx S m c, 2 * dep m c u + 1 = qq m c := by
+        intro u hu
+        rcases Finset.mem_insert.1 (hVsub hu) with rfl | huL
+        · exact hdx
+        · by_cases huy : u = y
+          · rw [huy]
+            exact hdy
+          · exact hdt u (Finset.mem_erase.2 ⟨huy, huL⟩)
+      have hρ : (NA S m c).card ≤ rho m c := by
+        apply card_weak_le H
+        intro z hz
+        obtain ⟨-, u, hu, v, hv, rfl⟩ := (mem_NA_iff H).1 hz
+        have huv := NA_sub hz
+        have h1 := hall u (mem_Vx_of hu hv huv)
+        have h2 := hall v (mem_Vx_of' hu hv huv)
+        exact ⟨u, hu, v, hv, rfl, huv, by omega⟩
+      omega
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- The sum of an unordered pair. -/
+def addSym : Sym2 ℕ → ℕ := Sym2.lift ⟨fun x y => x + y, fun x y => Nat.add_comm x y⟩
+
+/-- Sums of two (possibly equal) elements of `T`. -/
+def Img2 (T : Finset ℕ) : Finset ℕ := T.sym2.image addSym
+
+lemma add_mem_Img2 {T : Finset ℕ} {x y : ℕ} (hx : x ∈ T) (hy : y ∈ T) : x + y ∈ Img2 T := by
+  unfold Img2
+  rw [Finset.mem_image]
+  exact ⟨s(x, y), Finset.mk_mem_sym2_iff.2 ⟨hx, hy⟩, rfl⟩
+
+lemma mem_Img2 {T : Finset ℕ} {z : ℕ} (hz : z ∈ Img2 T) : ∃ x ∈ T, ∃ y ∈ T, z = x + y := by
+  unfold Img2 at hz
+  rw [Finset.mem_image] at hz
+  obtain ⟨s, hs, rfl⟩ := hz
+  induction s using Sym2.ind with
+  | h x y =>
+    rw [Finset.mk_mem_sym2_iff] at hs
+    exact ⟨x, hs.1, y, hs.2, rfl⟩
+
+lemma card_Img2 (T : Finset ℕ) : (Img2 T).card ≤ Nat.choose (T.card + 1) 2 :=
+  Finset.card_image_le.trans (Finset.card_sym2 T).le
+
+lemma Img2_mono {T T' : Finset ℕ} (h : T ⊆ T') : Img2 T ⊆ Img2 T' := by
+  intro z hz
+  obtain ⟨x, hx, y, hy, rfl⟩ := mem_Img2 hz
+  exact add_mem_Img2 (h hx) (h hy)
+
+/-- Every element of `X ∩ D` is the weight of an edge between two vertices. -/
+lemma NA_sub_Img2 (H : Setup S m c) : NA S m c ⊆ Img2 (Vx S m c) := by
+  intro z hz
+  obtain ⟨-, a, ha, b, hb, rfl⟩ := (mem_NA_iff H).1 hz
+  have hab := NA_sub hz
+  exact add_mem_Img2 (mem_Vx_of ha hb hab) (mem_Vx_of' ha hb hab)
+
+/-- Eliahou Props 52/53 in one: a decomposable vertex `u` can be removed from the graph without losing
+weights, except the single weight `3w` when `u = 2w`. -/
+lemma NA_sub_dv (H : Setup S m c) {u : ℕ} (huN : u ∈ NA S m c) :
+    NA S m c ⊆ Img2 ((Vx S m c).erase u) ∪ (if u % 2 = 0 then {u + u / 2} else ∅) := by
+  obtain ⟨-, w, hw, v, hv, hwv⟩ := (mem_NA_iff H).1 huN
+  have hw0 := A0_gt H hw
+  have hv0 := A0_gt H hv
+  have key : ∀ y ∈ A0 S m c, u + y ∈ A0 S m c →
+      u + y ∈ Img2 ((Vx S m c).erase u) ∨ (w = v ∧ y = v) := by
+    intro y hy huy
+    have hy0 := A0_gt H hy
+    by_cases hyv : y = v
+    · by_cases hwv' : w = v
+      · exact Or.inr ⟨hwv', hyv⟩
+      · left
+        have h2v : v + v ∈ A0 S m c := by
+          apply summand_mem H (S.add_mem (A0_mem H hv) (A0_mem H hv)) (by omega) (A0_mem H hw)
+          rw [show v + v + w = u + y by omega]
+          exact huy
+        have hsum : w + (v + v) ∈ A0 S m c := by
+          rw [show w + (v + v) = u + y by omega]
+          exact huy
+        rw [show u + y = w + (v + v) by omega]
+        exact add_mem_Img2 (Finset.mem_erase.2 ⟨by omega, mem_Vx_of hw h2v hsum⟩)
+          (Finset.mem_erase.2 ⟨by omega, mem_Vx_of' hw h2v hsum⟩)
+    · left
+      have hyw : y + w ∈ A0 S m c := by
+        apply summand_mem H (S.add_mem (A0_mem H hy) (A0_mem H hw)) (by omega) (A0_mem H hv)
+        rw [show y + w + v = u + y by omega]
+        exact huy
+      have hsum : y + w + v ∈ A0 S m c := by
+        rw [show y + w + v = u + y by omega]
+        exact huy
+      rw [show u + y = y + w + v by omega]
+      exact add_mem_Img2 (Finset.mem_erase.2 ⟨by omega, mem_Vx_of hyw hv hsum⟩)
+        (Finset.mem_erase.2 ⟨by omega, mem_Vx_of' hyw hv hsum⟩)
+  intro z hz
+  obtain ⟨-, x, hx, y, hy, rfl⟩ := (mem_NA_iff H).1 hz
+  have hxy := NA_sub hz
+  rw [Finset.mem_union]
+  by_cases hxu : x = u
+  · rw [hxu] at hxy ⊢
+    rcases key y hy hxy with h | ⟨h1, h2⟩
+    · exact Or.inl h
+    · right
+      rw [if_pos (by omega), Finset.mem_singleton]
+      omega
+  · by_cases hyu : y = u
+    · have hux : u + x ∈ A0 S m c := by
+        rw [← hyu, Nat.add_comm]
+        exact hxy
+      rw [hyu, Nat.add_comm]
+      rcases key x hx hux with h | ⟨h1, h2⟩
+      · exact Or.inl h
+      · right
+        rw [if_pos (by omega), Finset.mem_singleton]
+        omega
+    · exact Or.inl (add_mem_Img2 (Finset.mem_erase.2 ⟨hxu, mem_Vx_of hx hy hxy⟩)
+        (Finset.mem_erase.2 ⟨hyu, mem_Vx_of' hx hy hxy⟩))
+
+/-- With a decomposable vertex, `a ≤ C(n, 2) + 1`. -/
+lemma card_NA_dv (H : Setup S m c) {u : ℕ} (hu : u ∈ Vx S m c) (huN : u ∈ NA S m c) :
+    (NA S m c).card ≤ Nat.choose (Vx S m c).card 2 + 1 := by
+  have h := Finset.card_le_card (NA_sub_dv H huN)
+  have h1 := Finset.card_union_le (Img2 ((Vx S m c).erase u))
+    (if u % 2 = 0 then ({u + u / 2} : Finset ℕ) else ∅)
+  have h2 := card_Img2 ((Vx S m c).erase u)
+  rw [Finset.card_erase_of_mem hu] at h2
+  have h3 : (if u % 2 = 0 then ({u + u / 2} : Finset ℕ) else ∅).card ≤ 1 := by
+    split_ifs <;> simp
+  have h4 : (Vx S m c).card - 1 + 1 = (Vx S m c).card := by
+    have := Finset.card_pos.2 ⟨u, hu⟩
+    omega
+  rw [h4] at h2
+  omega
+
+/-- If every vertex has depth exactly `(q − 1)/2`, every edge is weak and `a ≤ ρ`. -/
+lemma card_le_rho_of_exact (H : Setup S m c)
+    (hall : ∀ u ∈ Vx S m c, 2 * dep m c u + 1 = qq m c) : (NA S m c).card ≤ rho m c := by
+  apply card_weak_le H
+  intro z hz
+  obtain ⟨-, u, hu, v, hv, rfl⟩ := (mem_NA_iff H).1 hz
+  have huv := NA_sub hz
+  have h1 := hall u (mem_Vx_of hu hv huv)
+  have h2 := hall v (mem_Vx_of' hu hv huv)
+  exact ⟨u, hu, v, hv, rfl, huv, by omega⟩
+
+/-- Final arithmetic when `a ≤ ρ`: `q a ≤ e τ + ρ` as soon as `τ ≥ 2q − 2`. -/
+lemma W_of_rho (q a e τ ρ : ℕ) (ha : a ≤ ρ) (hae : a ≤ 2 * e) (hτ : 2 * q ≤ τ + 2) :
+    q * a ≤ e * τ + ρ := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · simp
+  have h1 : (q - 1) * a ≤ (q - 1) * (2 * e) := Nat.mul_le_mul_left _ hae
+  have h2 : e * (2 * q - 2) ≤ e * τ := Nat.mul_le_mul_left _ (by omega)
+  have h3 : (q - 1) * (2 * e) = e * (2 * q - 2) := by
+    rw [show 2 * q - 2 = 2 * (q - 1) by omega]
+    ring
+  have h4 : q * a = (q - 1) * a + a := by
+    rw [← Nat.succ_mul]
     congr 1
     omega
   omega
 
-private lemma apery_decomp {S : AddSubmonoid ℕ} {m : ℕ} (hm : 0 < m) (hmS : m ∈ S) {Ap : ℕ → ℕ}
-    (hApS : ∀ r, Ap r ∈ S) (hApmod : ∀ r, Ap r % m = r % m)
-    (hApmin : ∀ r x, x ∈ S → x % m = r % m → Ap r ≤ x)
-    (r a b : ℕ) (ha : 0 < a) (hb : 0 < b) (haS : a ∈ S) (hbS : b ∈ S) (h : Ap r = a + b) :
-    ∃ α β, α ∈ Finset.Ico 1 m ∧ β ∈ Finset.Ico 1 m ∧ Ap r = Ap α + Ap β ∧
-      r % m = (α + β) % m := by
-  have h0 : Ap 0 = 0 := Nat.le_zero.mp (hApmin 0 0 S.zero_mem rfl)
-  have ea := apeq hm hmS hApS hApmod hApmin r a b haS hbS h
-  have eb := apeq hm hmS hApS hApmod hApmin r b a hbS haS (by omega)
-  refine ⟨a % m, b % m, ?_, ?_, ?_, ?_⟩
-  · rw [Finset.mem_Ico]
-    refine ⟨?_, Nat.mod_lt _ hm⟩
-    by_contra hz
-    have : a % m = 0 := by omega
-    rw [this, h0] at ea
-    omega
-  · rw [Finset.mem_Ico]
-    refine ⟨?_, Nat.mod_lt _ hm⟩
-    by_contra hz
-    have : b % m = 0 := by omega
-    rw [this, h0] at eb
-    omega
-  · rw [← ea, ← eb, h]
-  · rw [← hApmod r, h, Nat.add_mod]
+end EliahouH2
 
-private lemma count_le_sporadic {S : AddSubmonoid ℕ} {m c : ℕ} (hm : 0 < m) (hmS : m ∈ S)
-    (Ap N : ℕ → ℕ) (hApS : ∀ r, Ap r ∈ S) (hApmod : ∀ r, Ap r % m = r % m)
-    (hN : ∀ r, r < m → ∀ k < N r, Ap r + m * k < c) (hc : S.conductor = c)
-    (R : Finset ℕ) (hR : ∀ r ∈ R, r < m) : ∑ r ∈ R, N r ≤ sporadicCount S := by
-  classical
-  unfold sporadicCount
-  rw [hc]
-  have hcard : (R.biUnion fun r => (Finset.range (N r)).image fun k => Ap r + m * k).card =
-      ∑ r ∈ R, N r := by
-    rw [Finset.card_biUnion]
-    · apply Finset.sum_congr rfl
-      intro r _
-      rw [Finset.card_image_of_injective, Finset.card_range]
-      intro x y hxy
-      have : m * x = m * y := by simpa using hxy
-      exact Nat.eq_of_mul_eq_mul_left hm this
-    · intro x hx y hy hxy
-      rw [Finset.mem_coe] at hx hy
-      show Disjoint _ _
-      rw [Finset.disjoint_left]
-      intro z hz1 hz2
-      simp only [Finset.mem_image, Finset.mem_range] at hz1 hz2
-      obtain ⟨k1, _, rfl⟩ := hz1
-      obtain ⟨k2, _, hk2⟩ := hz2
-      have e1 : (Ap x + m * k1) % m = x := by
-        rw [Nat.add_mul_mod_self_left, hApmod, Nat.mod_eq_of_lt (hR x hx)]
-      have e2 : (Ap y + m * k2) % m = y := by
-        rw [Nat.add_mul_mod_self_left, hApmod, Nat.mod_eq_of_lt (hR y hy)]
-      rw [hk2] at e2
-      exact hxy (e1.symm.trans e2)
-  rw [← hcard]
-  apply Finset.card_le_card
-  intro z hz
-  simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_range] at hz
-  obtain ⟨r, hr, k, hk, rfl⟩ := hz
-  simp only [Finset.mem_filter, Finset.mem_range]
-  exact ⟨hN r (hR r hr) k hk, add_mem (hApS r) (mulmem hmS k)⟩
+namespace EliahouH2
 
-private lemma gens_card_le {S : AddSubmonoid ℕ} {m c : ℕ} (hm : 0 < m) (hmS : m ∈ S)
-    (hmin : ∀ x, 0 < x → x ∈ S → m ≤ x) (hmem : ∀ y, c ≤ y → y ∈ S) (Ap : ℕ → ℕ)
-    (hApS : ∀ r, Ap r ∈ S) (hApmod : ∀ r, Ap r % m = r % m) (T : Finset ℕ)
-    (hT : ∀ r ∈ Finset.Ico 1 m, r ∉ T →
-      ¬ ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a ∈ S ∧ b ∈ S ∧ Ap r = a + b) :
-    (Finset.Ico 1 m \ T).card + 1 ≤ S.embeddingDim := by
-  classical
-  set G := {x : ℕ | 0 < x ∧ x ∈ S ∧
-      ¬ ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a ∈ S ∧ b ∈ S ∧ x = a + b} with hG
-  have hGfin : G.Finite := by
-    apply (Set.finite_Iio (c + m + 1)).subset
-    rintro x ⟨hx, hxS, hnot⟩
-    simp only [Set.mem_Iio]
-    by_contra hge
-    exact hnot ⟨m, x - m, hm, by omega, hmS, hmem _ (by omega), by omega⟩
-  set U := insert m ((Finset.Ico 1 m \ T).image Ap) with hU
-  have hpos : ∀ r ∈ Finset.Ico 1 m, 0 < Ap r := by
-    intro r hr
-    rw [Finset.mem_Ico] at hr
-    by_contra h0
-    have : Ap r = 0 := by omega
-    have h2 := hApmod r
-    rw [this, Nat.zero_mod, Nat.mod_eq_of_lt hr.2] at h2
-    omega
-  have hinj : Set.InjOn Ap (Finset.Ico 1 m \ T : Finset ℕ) := by
-    intro x hx y hy hxy
-    simp only [Finset.mem_coe, Finset.mem_sdiff, Finset.mem_Ico] at hx hy
-    have h1 := hApmod x
-    have h2 := hApmod y
-    rw [hxy, Nat.mod_eq_of_lt hx.1.2] at h1
-    rw [Nat.mod_eq_of_lt hy.1.2] at h2
-    omega
-  have hmU : m ∉ (Finset.Ico 1 m \ T).image Ap := by
-    intro hmi
-    simp only [Finset.mem_image, Finset.mem_sdiff, Finset.mem_Ico] at hmi
-    obtain ⟨r, ⟨⟨h1, h2⟩, _⟩, hr⟩ := hmi
-    have := hApmod r
-    rw [hr, Nat.mod_self, Nat.mod_eq_of_lt h2] at this
-    omega
-  have hUcard : U.card = (Finset.Ico 1 m \ T).card + 1 := by
-    rw [hU, Finset.card_insert_of_notMem hmU, Finset.card_image_of_injOn hinj]
-  have hsub : (U : Set ℕ) ⊆ G := by
-    intro x hx
-    rw [hU, Finset.coe_insert, Set.mem_insert_iff] at hx
-    rcases hx with rfl | hx
-    · refine ⟨hm, hmS, ?_⟩
-      rintro ⟨a, b, ha, hb, haS, hbS, hab⟩
-      have := hmin a ha haS
-      omega
-    · simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_sdiff] at hx
-      obtain ⟨r, ⟨hr, hrT⟩, rfl⟩ := hx
-      exact ⟨hpos r hr, hApS r, hT r hr hrT⟩
-  have h1 := Set.ncard_le_ncard hsub hGfin
-  rw [Set.ncard_coe_finset, hUcard] at h1
-  unfold embeddingDim
-  rw [← hG]
-  exact h1
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
 
-private lemma level_eq {m L ρ c a q r : ℕ} (hm : 0 < m) (hρ1 : 1 ≤ ρ) (hρm : ρ ≤ m)
-    (hc : c = L * m + ρ) (hr : r < m) (ha : a = q * m + r) (halt : a < c + m) :
-    (c + m - 1 - a) / m + q = L + if r < ρ then 1 else 0 := by
-  by_cases hlt : r < ρ
-  · rw [if_pos hlt]
-    have hqle : q ≤ L + 1 := by
-      by_contra hgt
-      have h1 : (L + 2) * m ≤ q * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    have hsub : c + m - 1 - a = m * (L + 1 - q) + (ρ - 1 - r) := by
-      have h1 : q * m ≤ (L + 1) * m := Nat.mul_le_mul_right m hqle
-      have h2 : (L + 1 - q) * m = (L + 1) * m - q * m := Nat.sub_mul (L + 1) q m
-      have h3 : m * (L + 1 - q) = (L + 1 - q) * m := Nat.mul_comm _ _
-      have hLm : (L + 1) * m = L * m + m := by ring
-      omega
-    rw [hsub, Nat.mul_add_div hm, Nat.div_eq_of_lt (by omega : ρ - 1 - r < m)]
-    omega
-  · rw [if_neg hlt]
-    have hqle : q ≤ L := by
-      by_contra hgt
-      have h1 : (L + 1) * m ≤ q * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    have hsub : c + m - 1 - a = m * (L - q) + (m + ρ - 1 - r) := by
-      have h1 : q * m ≤ L * m := Nat.mul_le_mul_right m hqle
-      have h2 : (L - q) * m = L * m - q * m := Nat.sub_mul L q m
-      have h3 : m * (L - q) = (L - q) * m := Nat.mul_comm _ _
-      omega
-    rw [hsub, Nat.mul_add_div hm, Nat.div_eq_of_lt (by omega : m + ρ - 1 - r < m)]
-    omega
+open scoped Classical
 
-private lemma pair_sum_N {m L ρ c a₁ q₁ r₁ N₁ a₂ q₂ r₂ N₂ : ℕ}
-    (hρ1 : 1 ≤ ρ) (hρm : ρ ≤ m) (hc : c = L * m + ρ)
-    (hr1_pos : 1 ≤ r₁) (hr2_pos : 1 ≤ r₂)
-    (ha1 : a₁ = q₁ * m + r₁) (ha2 : a₂ = q₂ * m + r₂)
-    (hlev1 : N₁ + q₁ = L + if r₁ < ρ then 1 else 0)
-    (hlev2 : N₂ + q₂ = L + if r₂ < ρ then 1 else 0)
-    (hsum : a₁ + a₂ < c + m) :
-    L ≤ N₁ + N₂ ∧
-      ((r₁ < ρ ∨ r₂ < ρ) → L + 1 ≤ N₁ + N₂) ∧
-      (N₁ + N₂ = L → ρ ≤ r₁ ∧ ρ ≤ r₂ ∧ q₁ + q₂ = L) := by
-  by_cases h1 : r₁ < ρ <;> by_cases h2 : r₂ < ρ
-  · rw [if_pos h1] at hlev1
-    rw [if_pos h2] at hlev2
-    have hq : q₁ + q₂ ≤ L + 1 := by
-      by_contra hgt
-      have : (L + 2) * m ≤ (q₁ + q₂) * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    refine ⟨by omega, fun _ => by omega, fun heq => by omega⟩
-  · rw [if_pos h1] at hlev1
-    rw [if_neg h2] at hlev2
-    have hq : q₁ + q₂ ≤ L := by
-      by_contra hgt
-      have : (L + 1) * m ≤ (q₁ + q₂) * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    refine ⟨by omega, fun _ => by omega, fun heq => by omega⟩
-  · rw [if_neg h1] at hlev1
-    rw [if_pos h2] at hlev2
-    have hq : q₁ + q₂ ≤ L := by
-      by_contra hgt
-      have : (L + 1) * m ≤ (q₁ + q₂) * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    refine ⟨by omega, fun _ => by omega, fun heq => by omega⟩
-  · rw [if_neg h1] at hlev1
-    rw [if_neg h2] at hlev2
-    have hq : q₁ + q₂ ≤ L := by
-      by_contra hgt
-      have : (L + 1) * m ≤ (q₁ + q₂) * m := Nat.mul_le_mul_right m (by omega)
-      nlinarith
-    refine ⟨by omega, fun hor => by rcases hor with h | h <;> contradiction,
-      fun heq => ⟨by omega, by omega, by omega⟩⟩
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
 
-private lemma fin_four_not_all_ge {m ρ r₁ r₂ r₃ r₄ : ℕ}
-    (h1 : r₁ < m) (h2 : r₂ < m) (h3 : r₃ < m) (h4 : r₄ < m)
-    (h12 : r₁ ≠ r₂) (h13 : r₁ ≠ r₃) (h14 : r₁ ≠ r₄)
-    (h23 : r₂ ≠ r₃) (h24 : r₂ ≠ r₄) (h34 : r₃ ≠ r₄)
-    (hρ1 : ρ ≤ r₁) (hρ2 : ρ ≤ r₂) (hρ3 : ρ ≤ r₃) (hρ4 : ρ ≤ r₄) : ρ + 4 ≤ m := by
+/-- A singleton kept only under a condition. -/
+lemma card_sf (x : ℕ) (P : Prop) [Decidable P] :
+    (({x} : Finset ℕ).filter (fun _ => P)).card ≤ if P then 1 else 0 := by
+  by_cases h : P <;> simp [h]
+
+lemma arith_W1 (q a e τ ρ N r : ℕ) (hq : 1 ≤ q) (hr : a + r = 2 * e) (hρ : a ≤ ρ + N)
+    (hτ : 2 * q ≤ τ + 1) (hN : N ≤ (q - 1) * r + e) : q * a ≤ e * τ + ρ := by
+  have k1 : e * (2 * q - 1) ≤ e * τ := Nat.mul_le_mul_left _ (by omega)
+  have k2 : e * (2 * q - 1) + e = 2 * (e * q) := by
+    rw [show 2 * (e * q) = e * (2 * q - 1 + 1) by
+      rw [show 2 * q - 1 + 1 = 2 * q by omega]
+      ring]
+    ring
+  have k3 : (q - 1) * r + r = q * r := by
+    rw [← Nat.succ_mul]
+    congr 1
+    omega
+  have k4 : q * a + q * r = 2 * (e * q) := by
+    rw [← Nat.mul_add, hr]
+    ring
   omega
 
-private lemma q_le_of_lt {m q1 q2 r1 r2 : ℕ} (hr2 : r2 < m)
-    (hlt : q1 * m + r1 < q2 * m + r2) : q1 ≤ q2 := by
-  by_contra hgt
-  have h1 : (q2 + 1) * m ≤ q1 * m := Nat.mul_le_mul_right m (by omega)
-  have h2 : (q2 + 1) * m = q2 * m + m := by ring
+lemma arith_W2 (q a e τ ρ N r : ℕ) (hq : 1 ≤ q) (hr : a + r = 2 * e) (hρ : a ≤ ρ + N)
+    (hτ : 2 * q ≤ τ + 2) (hN : N ≤ (q - 1) * r) : q * a ≤ e * τ + ρ := by
+  have k1 : e * (2 * q - 2) ≤ e * τ := Nat.mul_le_mul_left _ (by omega)
+  have k2 : e * (2 * q - 2) + 2 * e = 2 * (e * q) := by
+    rw [show 2 * (e * q) = e * (2 * q - 2 + 2) by
+      rw [show 2 * q - 2 + 2 = 2 * q by omega]
+      ring]
+    ring
+  have k3 : (q - 1) * r + r = q * r := by
+    rw [← Nat.succ_mul]
+    congr 1
+    omega
+  have k4 : q * a + q * r = 2 * (e * q) := by
+    rw [← Nat.mul_add, hr]
+    ring
   omega
 
-private lemma win_of_three_L_add_three {m e c n L ρ : ℕ}
-    (hc : c = L * m + ρ) (hρm : ρ ≤ m) (hm3e : m ≤ 3 * e) (hn : 3 * L + 3 ≤ n) :
-    c ≤ e * n := by
-  have h1 : e * (3 * L + 3) ≤ e * n := Nat.mul_le_mul_left e hn
-  have h2 : (L + 1) * m ≤ (L + 1) * (3 * e) := Nat.mul_le_mul_left (L + 1) hm3e
-  nlinarith
+/-- Normal pairs inside `{x1, x2, x3, x4}` are covered by ten conditional singletons. -/
+lemma N_cover {x1 x2 x3 x4 q : ℕ} (Nn : Finset ℕ) (d : ℕ → ℕ)
+    (hnorm : ∀ z ∈ Nn, ∃ x ∈ ({x1, x2, x3, x4} : Finset ℕ), ∃ y ∈ ({x1, x2, x3, x4} : Finset ℕ),
+      z = x + y ∧ q ≤ d x + d y) :
+    Nn.card ≤
+      (if q ≤ 2 * d x1 then 1 else 0) + (if q ≤ 2 * d x2 then 1 else 0) +
+      (if q ≤ 2 * d x3 then 1 else 0) + (if q ≤ 2 * d x4 then 1 else 0) +
+      (if q ≤ d x1 + d x2 then 1 else 0) + (if q ≤ d x3 + d x4 then 1 else 0) +
+      (if q ≤ d x1 + d x3 then 1 else 0) + (if q ≤ d x2 + d x4 then 1 else 0) +
+      (if q ≤ d x1 + d x4 then 1 else 0) + (if q ≤ d x2 + d x3 then 1 else 0) := by
+  set C : Finset ℕ :=
+    (({x1 + x1} : Finset ℕ).filter (fun _ => q ≤ 2 * d x1)) ∪
+    (({x2 + x2} : Finset ℕ).filter (fun _ => q ≤ 2 * d x2)) ∪
+    (({x3 + x3} : Finset ℕ).filter (fun _ => q ≤ 2 * d x3)) ∪
+    (({x4 + x4} : Finset ℕ).filter (fun _ => q ≤ 2 * d x4)) ∪
+    (({x1 + x2} : Finset ℕ).filter (fun _ => q ≤ d x1 + d x2)) ∪
+    (({x3 + x4} : Finset ℕ).filter (fun _ => q ≤ d x3 + d x4)) ∪
+    (({x1 + x3} : Finset ℕ).filter (fun _ => q ≤ d x1 + d x3)) ∪
+    (({x2 + x4} : Finset ℕ).filter (fun _ => q ≤ d x2 + d x4)) ∪
+    (({x1 + x4} : Finset ℕ).filter (fun _ => q ≤ d x1 + d x4)) ∪
+    (({x2 + x3} : Finset ℕ).filter (fun _ => q ≤ d x2 + d x3)) with hC
+  have hNC : Nn ⊆ C := by
+    intro z hz
+    obtain ⟨x, hx, y, hy, rfl, hge⟩ := hnorm z hz
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+    rw [hC]
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_singleton, or_assoc]
+    rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl <;>
+      (repeat (first | exact Or.inl ⟨by omega, by omega⟩ | apply Or.inr)) <;>
+      exact ⟨by omega, by omega⟩
+  refine (Finset.card_le_card hNC).trans ?_
+  rw [hC]
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  refine (Finset.card_union_le _ _).trans (Nat.add_le_add ?_ (card_sf _ _))
+  exact card_sf _ _
 
-/-! ### Part 4: Modular branch lemmas for `4 <= e` -/
+lemma ite_le_one (P : Prop) [Decidable P] : (if P then 1 else 0) ≤ 1 := by
+  split_ifs <;> omega
 
-private lemma win_two_pairs_five {m e c n L ρ k : ℕ} {a r N : ℕ → ℕ}
-    (hρ1 : 1 ≤ ρ) (hρm : ρ ≤ m) (hc : c = L * m + ρ)
-    (hL3 : 3 ≤ L) (he4 : 4 ≤ e) (h2e : 2 * e < m) (hm3e : m ≤ 3 * e)
-    (hTcard : m ≤ e + 9 ∨ 6 ≤ k)
-    (hpair : ∀ i j, i < k → j < k → a i + a j < c + m →
-      L ≤ N (r i) + N (r j) ∧ ((r i < ρ ∨ r j < ρ) → L + 1 ≤ N (r i) + N (r j)))
-    (hr_lt : ∀ i, i < k → r i < m)
-    (hr_inj : ∀ i j, i < k → j < k → r i = r j → i = j)
-    (hN_pos : ∀ i, i < k → 1 ≤ N (r i))
-    (hN0 : N 0 = L + 1)
-    (hsum5 : ∀ u₁ v₁ u₂ v₂ w, u₁ < k → v₁ < k → u₂ < k → v₂ < k → w < k →
-      u₁ ≠ v₁ → u₁ ≠ u₂ → u₁ ≠ v₂ → u₁ ≠ w →
-      v₁ ≠ u₂ → v₁ ≠ v₂ → v₁ ≠ w →
-      u₂ ≠ v₂ → u₂ ≠ w → v₂ ≠ w →
-      N 0 + N (r u₁) + N (r v₁) + N (r u₂) + N (r v₂) + N (r w) ≤ n)
-    (hsum6 : 6 ≤ k → ∀ u₁ v₁ u₂ v₂ w z,
-      u₁ < k → v₁ < k → u₂ < k → v₂ < k → w < k → z < k →
-      u₁ ≠ v₁ → u₁ ≠ u₂ → u₁ ≠ v₂ → u₁ ≠ w → u₁ ≠ z →
-      v₁ ≠ u₂ → v₁ ≠ v₂ → v₁ ≠ w → v₁ ≠ z →
-      u₂ ≠ v₂ → u₂ ≠ w → u₂ ≠ z → v₂ ≠ w → v₂ ≠ z → w ≠ z →
-      N 0 + N (r u₁) + N (r v₁) + N (r u₂) + N (r v₂) + N (r w) + N (r z) ≤ n)
-    (u₁ v₁ u₂ v₂ w : ℕ) (hu1 : u₁ < 5) (hv1 : v₁ < 5) (hu2 : u₂ < 5) (hv2 : v₂ < 5) (hw : w < 5)
-    (hk5 : 5 ≤ k)
-    (h12 : u₁ ≠ v₁) (h13 : u₁ ≠ u₂) (h14 : u₁ ≠ v₂) (h15 : u₁ ≠ w)
-    (h23 : v₁ ≠ u₂) (h24 : v₁ ≠ v₂) (h25 : v₁ ≠ w)
-    (h34 : u₂ ≠ v₂) (h35 : u₂ ≠ w) (h45 : v₂ ≠ w)
-    (hp1 : a u₁ + a v₁ < c + m) (hp2 : a u₂ + a v₂ < c + m) :
-    c ≤ e * n := by
-  have hP1 := hpair u₁ v₁ (by omega) (by omega) hp1
-  have hP2 := hpair u₂ v₂ (by omega) (by omega) hp2
-  have hNw := hN_pos w (by omega)
-  by_cases hk6 : 6 ≤ k
-  · have h6 := hsum6 hk6 u₁ v₁ u₂ v₂ w 5 (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) h12 h13 h14 h15 (by omega) h23 h24 h25 (by omega) h34 h35 (by omega)
-      h45 (by omega) (by omega)
-    have hNz := hN_pos 5 (by omega)
-    exact win_of_three_L_add_three hc hρm hm3e (by omega)
-  · have hm_le : m ≤ e + 9 := by
-      rcases hTcard with h | h
-      · exact h
-      · omega
-    have h5 := hsum5 u₁ v₁ u₂ v₂ w (by omega) (by omega) (by omega) (by omega) (by omega)
-      h12 h13 h14 h15 h23 h24 h25 h34 h35 h45
-    by_cases hwin : c ≤ e * (3 * L + 2)
-    · exact hwin.trans (Nat.mul_le_mul_left e (by omega : 3 * L + 2 ≤ n))
-    · have hgap : m ≤ ρ + 3 := by
-        have hlt : e * (3 * L + 2) < L * m + ρ := by omega
-        have he8 : e ≤ 8 := by omega
-        rcases (show m + 2 ≤ 3 * e ∨ m + 1 = 3 * e ∨ m = 3 * e by omega) with hm2 | hm1 | hm0
-        · have hmul : (L + 1) * (m + 2) ≤ (L + 1) * (3 * e) := Nat.mul_le_mul_left (L + 1) hm2
-          linarith only [hlt, hmul, hL3, he8, hρm,
-            show e * (3 * L + 2) = 3 * (L * e) + 2 * e by ring,
-            show (L + 1) * (m + 2) = L * m + m + 2 * L + 2 by ring,
-            show (L + 1) * (3 * e) = 3 * (L * e) + 3 * e by ring]
-        · have he5 : e ≤ 5 := by omega
-          rcases (show e = 4 ∨ e = 5 by omega) with rfl | rfl
-          · have hm11 : m = 11 := by omega
-            rw [hm11] at hlt hρm ⊢
-            omega
-          · have hm14 : m = 14 := by omega
-            rw [hm14] at hlt hρm ⊢
-            omega
-        · have he4' : e = 4 := by omega
-          subst he4'
-          rw [hm0] at hlt hρm ⊢
-          omega
-      have hnotall : r u₁ < ρ ∨ r v₁ < ρ ∨ r u₂ < ρ ∨ r v₂ < ρ := by
-        by_contra hall
-        push Not at hall
-        have h4 := fin_four_not_all_ge
-          (hr_lt u₁ (by omega)) (hr_lt v₁ (by omega)) (hr_lt u₂ (by omega)) (hr_lt v₂ (by omega))
-          (fun h => h12 (hr_inj _ _ (by omega) (by omega) h))
-          (fun h => h13 (hr_inj _ _ (by omega) (by omega) h))
-          (fun h => h14 (hr_inj _ _ (by omega) (by omega) h))
-          (fun h => h23 (hr_inj _ _ (by omega) (by omega) h))
-          (fun h => h24 (hr_inj _ _ (by omega) (by omega) h))
-          (fun h => h34 (hr_inj _ _ (by omega) (by omega) h))
-          hall.1 hall.2.1 hall.2.2.1 hall.2.2.2
-        omega
-      have hn33 : 3 * L + 3 ≤ n := by
-        rcases hnotall with h | h | h | h
-        · have := hP1.2 (Or.inl h); omega
-        · have := hP1.2 (Or.inr h); omega
-        · have := hP2.2 (Or.inl h); omega
-        · have := hP2.2 (Or.inr h); omega
-      exact win_of_three_L_add_three hc hρm hm3e hn33
+lemma ite_eq_zero (P : Prop) [Decidable P] (h : ¬ P) : (if P then 1 else 0) = 0 := by
+  simp [h]
 
-private lemma four_twelve_hard {L ρ : ℕ}
-    (hρ9 : 9 ≤ ρ) (hρ12 : ρ ≤ 12)
-    (q0 q1 q2 q3 r0 r1 r2 r3 N0 N1 N2 N3 : ℕ)
-    (hr0_pos : 1 ≤ r0) (hr1_pos : 1 ≤ r1) (hr2_pos : 1 ≤ r2) (hr3_pos : 1 ≤ r3)
-    (hr0_lt : r0 < 12) (hr1_lt : r1 < 12) (hr2_lt : r2 < 12) (hr3_lt : r3 < 12)
-    (hr01 : r0 ≠ r1) (hr02 : r0 ≠ r2) (hr03 : r0 ≠ r3)
-    (hr12 : r1 ≠ r2) (hr13 : r1 ≠ r3) (hr23 : r2 ≠ r3)
-    (ha01 : q0 * 12 + r0 < q1 * 12 + r1)
-    (ha12 : q1 * 12 + r1 < q2 * 12 + r2)
-    (ha23 : q2 * 12 + r2 < q3 * 12 + r3)
-    (hlev0 : N0 + q0 = L + if r0 < ρ then 1 else 0)
-    (hlev1 : N1 + q1 = L + if r1 < ρ then 1 else 0)
-    (hlev2 : N2 + q2 = L + if r2 < ρ then 1 else 0)
-    (hlev3 : N3 + q3 = L + if r3 < ρ then 1 else 0)
-    (hp03 : q0 * 12 + r0 + (q3 * 12 + r3) < L * 12 + ρ + 12)
-    (hp12 : q1 * 12 + r1 + (q2 * 12 + r2) < L * 12 + ρ + 12)
-    (hsumN : N0 + N1 + N2 + N3 = 2 * L + 1) :
-    ((L * 12 + ρ + 12 ≤ q1 * 12 + r1 + (q3 * 12 + r3)) ∧
-     (L * 12 + ρ + 12 ≤ q2 * 12 + r2 + (q3 * 12 + r3)) ∧
-     (L * 12 + ρ + 12 ≤ 2 * (q3 * 12 + r3))) ∨
-    ((L * 12 + ρ + 12 ≤ 2 * (q2 * 12 + r2)) ∧
-     (L * 12 + ρ + 12 ≤ q2 * 12 + r2 + (q3 * 12 + r3)) ∧
-     (L * 12 + ρ + 12 ≤ 2 * (q3 * 12 + r3))) ∨
-    ((L * 12 + ρ + 12 ≤ q2 * 12 + r2 + (q3 * 12 + r3)) ∧
-     (L * 12 + ρ + 12 ≤ 2 * (q3 * 12 + r3)) ∧
-     (((r1 + r3) % 12 = (r2 + r2) % 12) ∨ ((r0 + r0) % 12 = (r1 + r3) % 12))) := by
-  have hP03 := pair_sum_N (m := 12) (L := L) (ρ := ρ) (c := L * 12 + ρ)
-    (by omega) hρ12 rfl hr0_pos hr3_pos rfl rfl hlev0 hlev3 hp03
-  have hP12 := pair_sum_N (m := 12) (L := L) (ρ := ρ) (c := L * 12 + ρ)
-    (by omega) hρ12 rfl hr1_pos hr2_pos rfl rfl hlev1 hlev2 hp12
-  have hq01 : q0 ≤ q1 := by omega
-  have hq12 : q1 ≤ q2 := by omega
-  have hq23 : q2 ≤ q3 := by omega
-  rcases (show (N1 + N2 = L ∧ N0 + N3 = L + 1) ∨ (N0 + N3 = L ∧ N1 + N2 = L + 1) by omega) with
-    ⟨h12L, h03L1⟩ | ⟨h03L, h12L1⟩
-  · obtain ⟨hρr1, hρr2, hq12L⟩ := hP12.2.2 h12L
-    by_cases hρr3 : r3 < ρ
-    · left
-      have hq23' : q2 + 1 ≤ q3 := by omega
-      omega
-    · have hρ9eq : ρ = 9 := by omega
-      subst hρ9eq
-      have hρr0 : r0 < 9 := by omega
-      rw [if_pos hρr0] at hlev0
-      rw [if_neg hρr3] at hlev3
-      have hq03L : q0 + q3 = L := by omega
-      by_cases hq2lt3 : q2 < q3
-      · left; omega
-      · have hq2eq3 : q2 = q3 := by omega
-        have hq0eq1 : q0 = q1 := by omega
-        by_cases hq1lt2 : q1 < q2
-        · right; left; omega
-        · right; right
-          have hqall : q1 = q2 := by omega
-          have hr12' : r1 < r2 := by omega
-          have hr23' : r2 < r3 := by omega
-          have hvals : r1 = 9 ∧ r2 = 10 ∧ r3 = 11 := by omega
-          rcases hvals with ⟨rfl, rfl, rfl⟩
-          exact ⟨by omega, by omega, Or.inl (by decide)⟩
-  · obtain ⟨hρr0, hρr3, hq03L⟩ := hP03.2.2 h03L
-    by_cases h1lt : r1 < ρ <;> by_cases h2lt : r2 < ρ
-    · rw [if_pos h1lt] at hlev1
-      rw [if_pos h2lt] at hlev2
-      have hq12L1 : q1 + q2 = L + 1 := by omega
-      left; omega
-    · have hρ9eq : ρ = 9 := by omega
-      subst hρ9eq
-      rw [if_pos h1lt] at hlev1
-      rw [if_neg h2lt] at hlev2
-      have hq12L : q1 + q2 = L := by omega
-      have hq0lt1 : q0 < q1 := by omega
-      left; omega
-    · have hρ9eq : ρ = 9 := by omega
-      subst hρ9eq
-      rw [if_neg h1lt] at hlev1
-      rw [if_pos h2lt] at hlev2
-      have hq12L : q1 + q2 = L := by omega
-      have hq1lt2 : q1 < q2 := by omega
-      by_cases hq0lt1 : q0 < q1
-      · left; omega
-      · have hq0eq1 : q0 = q1 := by omega
-        have hq2eq3 : q2 = q3 := by omega
-        have hr01' : r0 < r1 := by omega
-        rcases (show (r0 = 9 ∧ r1 = 10 ∧ r3 = 11) ∨
-                     (r0 = 9 ∧ r1 = 11 ∧ r3 = 10) ∨
-                     (r0 = 10 ∧ r1 = 11 ∧ r3 = 9) by omega) with
-          ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-        · left; omega
-        · left; omega
-        · right; right
-          exact ⟨by omega, by omega, Or.inr (by decide)⟩
-    · exfalso
-      have := fin_four_not_all_ge hr0_lt hr1_lt hr2_lt hr3_lt hr01 hr02 hr03 hr12 hr13 hr23
-        hρr0 (by omega) (by omega) hρr3
-      omega
-
-/-- Subcase 3B: `5 <= k`, `a 0 + a 4 < c + m`, and `c + m <= a 1 + a 2`. -/
-private lemma branch_3B {S : AddSubmonoid ℕ} {m e c n L ρ k : ℕ}
-    {Ap a r N : ℕ → ℕ} {T P' A_lt : Finset ℕ}
-    (hmpos : 0 < m) (hmS : m ∈ S) (hρm : ρ ≤ m) (hc_eq : c = L * m + ρ)
-    (hL3 : 3 ≤ L) (he4 : 4 ≤ e) (h2e : 2 * e < m) (hk5 : 5 ≤ k)
-    (hApS : ∀ x, Ap x ∈ S) (hApmod : ∀ x, Ap x % m = x % m)
-    (hApmin : ∀ x y, y ∈ S → y % m = x % m → Ap x ≤ y)
-    (hAp0 : Ap 0 = 0) (hAplt : ∀ x, Ap x < c + m)
-    (hApgt : ∀ x ∈ Finset.Ico 1 m, m < Ap x)
-    (hApr : ∀ x, x < m → Ap x % m = x)
-    (hN0 : N 0 = L + 1) (hN_pos_of_lt : ∀ x, Ap x < c → 1 ≤ N x)
-    (hcnt : ∀ R : Finset ℕ, (∀ x ∈ R, x < m) → ∑ x ∈ R, N x ≤ n)
-    (hT_mem : ∀ x, x ∈ T ↔ x ∈ Finset.Ico 1 m ∧
-      ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u ∈ S ∧ v ∈ S ∧ Ap x = u + v)
-    (hP'_mem : ∀ x, x ∈ P' ↔ x ∈ Finset.Ico 1 m ∧ x ∉ T)
-    (hAlt_mem : ∀ x, x ∈ A_lt ↔ x ∈ Finset.Ico 1 m ∧ Ap x < c)
-    (hP'_card : P'.card + 1 ≤ e) (hTsub : T ⊆ Finset.Ico 1 m)
-    (hm_le_eT : m ≤ e + T.card) (hT_ge_e1 : e + 1 ≤ T.card)
-    (hr_mem_Alt : ∀ i, i < k → r i ∈ A_lt ∧ Ap (r i) = a i)
-    (hr_pos : ∀ i, i < k → 1 ≤ r i) (hr_lt : ∀ i, i < k → r i < m)
-    (ha_strict : ∀ i j, i < j → j < k → a i < a j)
-    (ha_mono : ∀ i j, i ≤ j → j < k → a i ≤ a j)
-    (hr_inj : ∀ i j, i < k → j < k → r i = r j → i = j)
-    (hAlt_surj : ∀ u ∈ A_lt, ∃ i, i < k ∧ r i = u)
-    (hT_pairs : ∀ x ∈ T, ∃ i j, i ≤ j ∧ j < k ∧ Ap x = a i + a j ∧
-      a i + a j < c + m ∧ x = (r i + r j) % m ∧ (r i + r j) % m ≠ 0)
-    (hpair : ∀ i j, i < k → j < k → a i + a j < c + m → L ≤ N (r i) + N (r j))
-    (h12ge : c + m ≤ a 1 + a 2) : c ≤ e * n := by
-  classical
-  have hr0_Ico : r 0 ∈ Finset.Ico 1 m := ((hAlt_mem (r 0)).mp (hr_mem_Alt 0 (by omega)).1).1
-  have hr1_Ico : r 1 ∈ Finset.Ico 1 m := ((hAlt_mem (r 1)).mp (hr_mem_Alt 1 (by omega)).1).1
-  have ha0_gt_m : m < a 0 := by
-    rw [← (hr_mem_Alt 0 (by omega)).2]
-    exact hApgt (r 0) hr0_Ico
-  have ha0_S : a 0 ∈ S := by
-    rw [← (hr_mem_Alt 0 (by omega)).2]
-    exact hApS (r 0)
-  have ha1_S : a 1 ∈ S := by
-    rw [← (hr_mem_Alt 1 (by omega)).2]
-    exact hApS (r 1)
-  have hr0_P' : r 0 ∈ P' := by
-    rw [hP'_mem]
-    refine ⟨hr0_Ico, ?_⟩
-    intro hr0T
-    obtain ⟨i, j, _, hj, hsum, _, _, _⟩ := hT_pairs (r 0) hr0T
-    rw [(hr_mem_Alt 0 (by omega)).2] at hsum
-    have hi0 := ha_mono 0 i (Nat.zero_le i) (by omega)
-    have hj0 := ha_mono 0 j (Nat.zero_le j) hj
+/-- The counting bounds on normal weights used in the two-disjoint-edges case. -/
+lemma N_bounds (q d1 d2 d3 d4 N : ℕ)
+    (hN : N ≤
+      (if q ≤ 2 * d1 then 1 else 0) + (if q ≤ 2 * d2 then 1 else 0) +
+      (if q ≤ 2 * d3 then 1 else 0) + (if q ≤ 2 * d4 then 1 else 0) +
+      (if q ≤ d1 + d2 then 1 else 0) + (if q ≤ d3 + d4 then 1 else 0) +
+      (if q ≤ d1 + d3 then 1 else 0) + (if q ≤ d2 + d4 then 1 else 0) +
+      (if q ≤ d1 + d4 then 1 else 0) + (if q ≤ d2 + d3 then 1 else 0))
+    (b12 : q ≤ d1 + d2 + 1) (b34 : q ≤ d3 + d4 + 1) (hs : d1 + d2 + d3 + d4 + 1 ≤ 2 * q)
+    (p1 : 1 ≤ d1) (p2 : 1 ≤ d2) (p3 : 1 ≤ d3) (p4 : 1 ≤ d4) (hq : 4 ≤ q) :
+    N ≤ 6 ∧ (d1 + d2 + d3 + d4 + 2 ≤ 2 * q → N ≤ 4) ∧
+      (d1 + d2 + d3 + d4 + 2 ≤ 2 * q → q = 4 → N ≤ 3) ∧
+      (q ≤ 2 * d1 + 1 → q ≤ 2 * d2 + 1 → q ≤ 2 * d3 + 1 → q ≤ 2 * d4 + 1 → N ≤ 4) := by
+  have m1 : (if q ≤ d1 + d2 then 1 else 0) + (if q ≤ d3 + d4 then 1 else 0) ≤ 1 := by
+    split_ifs <;> omega
+  have m2 : (if q ≤ d1 + d3 then 1 else 0) + (if q ≤ d2 + d4 then 1 else 0) ≤ 1 := by
+    split_ifs <;> omega
+  have m3 : (if q ≤ d1 + d4 then 1 else 0) + (if q ≤ d2 + d3 then 1 else 0) ≤ 1 := by
+    split_ifs <;> omega
+  have l4 : (if q ≤ 2 * d1 then 1 else 0) + (if q ≤ 2 * d2 then 1 else 0) +
+      (if q ≤ 2 * d3 then 1 else 0) + (if q ≤ 2 * d4 then 1 else 0) ≤ 3 := by
+    split_ifs <;> omega
+  refine ⟨by omega, fun h0 => ?_, fun h0 hq4 => ?_, fun l1 l2 l3 l4' => ?_⟩
+  · have z1 := ite_eq_zero (q ≤ d1 + d2) (by omega)
+    have z2 := ite_eq_zero (q ≤ d3 + d4) (by omega)
+    have j12 : (if q ≤ 2 * d1 then 1 else 0) + (if q ≤ 2 * d2 then 1 else 0) ≤ 1 := by
+      split_ifs <;> omega
+    have j34 : (if q ≤ 2 * d3 then 1 else 0) + (if q ≤ 2 * d4 then 1 else 0) ≤ 1 := by
+      split_ifs <;> omega
     omega
-  -- Maximal multiple s * a 0 in Ap(S) \ {0}
-  let isMult : ℕ → Prop := fun t => ∃ x ∈ Finset.Ico 1 m, Ap x = t * a 0
-  let s : ℕ := Nat.findGreatest isMult (c + m)
-  have h1mult : isMult 1 :=
-    ⟨r 0, hr0_Ico, by rw [(hr_mem_Alt 0 (by omega)).2, one_mul]⟩
-  have hs_spec : isMult s :=
-    Nat.findGreatest_spec (P := isMult) (by omega : 1 ≤ c + m) h1mult
-  have hs_ge1 : 1 ≤ s :=
-    Nat.le_findGreatest (P := isMult) (by omega : 1 ≤ c + m) h1mult
-  have hs_max : ∀ t, isMult t → t ≤ s := by
-    intro t ht
-    obtain ⟨x, hxI, hx⟩ := ht
-    have hlt := hAplt x
-    have ht_le : t ≤ c + m := by nlinarith only [hx, hlt, ha0_gt_m, hmpos]
-    exact Nat.le_findGreatest ht_le ⟨x, hxI, hx⟩
-  have hs_lt : s * a 0 < c + m := by
-    obtain ⟨x, _, hx⟩ := hs_spec
-    rw [← hx]
-    exact hAplt x
-  have hmult_down : ∀ t, 1 ≤ t → t ≤ s → isMult t := by
-    intro t ht1 hts
-    rcases eq_or_lt_of_le hts with rfl | hlt
-    · exact hs_spec
-    · obtain ⟨xs, _, hxs⟩ := hs_spec
-      have hta_S : t * a 0 ∈ S := mulm ha0_S t
-      have hrem_S : (s - t) * a 0 ∈ S := mulm ha0_S (s - t)
-      have hsum : Ap xs = t * a 0 + (s - t) * a 0 := by
-        rw [hxs, ← Nat.add_mul, Nat.add_sub_of_le hts]
-      have heq := apeq hmpos hmS hApS hApmod hApmin xs (t * a 0) ((s - t) * a 0) hta_S hrem_S hsum
-      have hne0 : (t * a 0) % m ≠ 0 := by
-        intro h0
-        rw [h0, hAp0] at heq
-        nlinarith only [heq, ht1, ha0_gt_m, hmpos]
-      exact ⟨(t * a 0) % m, Finset.mem_Ico.mpr ⟨by omega, Nat.mod_lt _ hmpos⟩, heq.symm⟩
-  -- Classification of every x in T under a 1 + a 2 >= c + m
-  have hT_class : ∀ x ∈ T,
-      (∃ t ∈ Finset.Icc 2 s, Ap x = t * a 0) ∨
-      (∃ p ∈ P'.erase (r 0), Ap x = Ap p + a 0) ∨
-      (a 1 ≠ 2 * a 0 ∧ Ap x = 2 * a 1) := by
-    intro x hx
-    obtain ⟨i, j, hij, hj, hsum, hlt, _, _⟩ := hT_pairs x hx
-    have hi_cases : i = 0 ∨ (i = 1 ∧ j = 1) := by
-      by_contra hbad
-      have h1i : 1 ≤ i := by omega
-      have h2j : 2 ≤ j := by omega
-      have h1' := ha_mono 1 i h1i (by omega)
-      have h2' := ha_mono 2 j h2j hj
-      omega
-    rcases hi_cases with rfl | ⟨rfl, rfl⟩
-    · by_cases hrjP' : r j ∈ P'
-      · by_cases hj0 : j = 0
-        · subst hj0
-          left
-          have h2m : isMult 2 := ⟨x, hTsub hx, by omega⟩
-          exact ⟨2, Finset.mem_Icc.mpr ⟨le_rfl, hs_max 2 h2m⟩, by omega⟩
-        · right; left
-          refine ⟨r j, Finset.mem_erase.mpr ⟨fun h => hj0 (hr_inj j 0 hj (by omega) h), hrjP'⟩, ?_⟩
-          rw [(hr_mem_Alt j hj).2]; omega
-      · have hrjT : r j ∈ T := by
-          have hmemIco := ((hAlt_mem (r j)).mp (hr_mem_Alt j hj).1).1
-          rw [hP'_mem] at hrjP'
-          by_contra hnot
-          exact hrjP' ⟨hmemIco, hnot⟩
-        obtain ⟨u, v, huv, hv, hj_sum, _, _, _⟩ := hT_pairs (r j) hrjT
-        rw [(hr_mem_Alt j hj).2] at hj_sum
-        have hu_cases : u = 0 ∨ (u = 1 ∧ v = 1) := by
-          by_contra hbad
-          have h1u : 1 ≤ u := by omega
-          have h2v : 2 ≤ v := by omega
-          have h1' := ha_mono 1 u h1u (by omega)
-          have h2' := ha_mono 2 v h2v hv
-          have := hAplt (r j)
-          rw [(hr_mem_Alt j hj).2] at this
-          omega
-        rcases hu_cases with rfl | ⟨rfl, rfl⟩
-        · by_cases hv0 : v = 0
-          · subst hv0
-            left
-            have h3m : isMult 3 := ⟨x, hTsub hx, by omega⟩
-            exact ⟨3, Finset.mem_Icc.mpr ⟨by omega, hs_max 3 h3m⟩, by omega⟩
-          · have h2a0_S : 2 * a 0 ∈ S := mulm ha0_S 2
-            have hav_S : a v ∈ S := by
-              rw [← (hr_mem_Alt v hv).2]; exact hApS (r v)
-            have h2a0_eq := apeq hmpos hmS hApS hApmod hApmin x (2 * a 0) (a v) h2a0_S hav_S (by omega)
-            have h2a0_ne0 : (2 * a 0) % m ≠ 0 := by
-              intro h0; rw [h0, hAp0] at h2a0_eq; omega
-            have h2a0_Alt : (2 * a 0) % m ∈ A_lt := by
-              rw [hAlt_mem]
-              refine ⟨Finset.mem_Ico.mpr ⟨by omega, Nat.mod_lt _ hmpos⟩, ?_⟩
-              rw [← h2a0_eq]
-              have hav_gt : m < a v := by
-                rw [← (hr_mem_Alt v hv).2]
-                exact hApgt (r v) ((hAlt_mem (r v)).mp (hr_mem_Alt v hv).1).1
-              omega
-            obtain ⟨w, hw, hrw⟩ := hAlt_surj _ h2a0_Alt
-            have haw_eq : a w = 2 * a 0 := by
-              rw [← (hr_mem_Alt w hw).2, hrw, ← h2a0_eq]
-            have hw1 : 1 ≤ w := by
-              by_contra hw0
-              have : w = 0 := by omega
-              subst this; omega
-            by_cases hv2 : 2 ≤ v
-            · exfalso
-              have h1' := ha_mono 1 w hw1 hw
-              have h2' := ha_mono 2 v hv2 hv
-              omega
-            · have hv1 : v = 1 := by omega
-              subst hv1
-              by_cases h2eq1 : a 1 = 2 * a 0
-              · left
-                have h4m : isMult 4 := ⟨x, hTsub hx, by omega⟩
-                exact ⟨4, Finset.mem_Icc.mpr ⟨by omega, hs_max 4 h4m⟩, by omega⟩
-              · exfalso
-                have hw2 : 2 ≤ w := by
-                  by_contra hltw
-                  have : w = 1 := by omega
-                  subst this; exact h2eq1 haw_eq
-                have h2' := ha_mono 2 w hw2 hw
-                omega
-        · exfalso
-          have ha01_S : a 0 + a 1 ∈ S := add_mem ha0_S ha1_S
-          have ha01_eq := apeq hmpos hmS hApS hApmod hApmin x (a 0 + a 1) (a 1) ha01_S ha1_S (by omega)
-          have ha01_ne0 : (a 0 + a 1) % m ≠ 0 := by
-            intro h0; rw [h0, hAp0] at ha01_eq; omega
-          have ha01_Alt : (a 0 + a 1) % m ∈ A_lt := by
-            rw [hAlt_mem]
-            refine ⟨Finset.mem_Ico.mpr ⟨by omega, Nat.mod_lt _ hmpos⟩, ?_⟩
-            rw [← ha01_eq]
-            have := ha_strict 0 1 (by omega) (by omega)
-            omega
-          obtain ⟨w, hw, hrw⟩ := hAlt_surj _ ha01_Alt
-          have haw_eq : a w = a 0 + a 1 := by
-            rw [← (hr_mem_Alt w hw).2, hrw, ← ha01_eq]
-          have hw2 : 2 ≤ w := by
-            by_contra hltw
-            have := ha_mono w 1 (by omega) (by omega)
-            omega
-          have h2' := ha_mono 2 w hw2 hw
-          omega
-    · by_cases h2eq1 : a 1 = 2 * a 0
-      · left
-        have h4m : isMult 4 := ⟨x, hTsub hx, by omega⟩
-        exact ⟨4, Finset.mem_Icc.mpr ⟨by omega, hs_max 4 h4m⟩, by omega⟩
-      · right; right
-        exact ⟨h2eq1, by omega⟩
-  -- Define U = {p in P' \ {r 0} | Ap p + a 0 < c + m}
-  let U : Finset ℕ := (P'.erase (r 0)).filter (fun p => Ap p + a 0 < c + m)
-  have hU_le_e2 : U.card ≤ e - 2 := by
-    have h1 : U.card ≤ (P'.erase (r 0)).card := Finset.card_le_card (Finset.filter_subset _ _)
-    have h2 : (P'.erase (r 0)).card = P'.card - 1 := Finset.card_erase_of_mem hr0_P'
+  · have z1 := ite_eq_zero (q ≤ d1 + d2) (by omega)
+    have z2 := ite_eq_zero (q ≤ d3 + d4) (by omega)
+    have j12 : (if q ≤ 2 * d1 then 1 else 0) + (if q ≤ 2 * d2 then 1 else 0) ≤ 1 := by
+      split_ifs <;> omega
+    have j34 : (if q ≤ 2 * d3 then 1 else 0) + (if q ≤ 2 * d4 then 1 else 0) ≤ 1 := by
+      split_ifs <;> omega
+    have tx : (if q ≤ d1 + d3 then 1 else 0) + (if q ≤ d2 + d4 then 1 else 0) +
+        (if q ≤ d1 + d4 then 1 else 0) + (if q ≤ d2 + d3 then 1 else 0) ≤ 1 := by
+      subst hq4
+      split_ifs <;> omega
     omega
-  have hU_N_pos : ∀ p ∈ U, 1 ≤ N p := by
-    intro p hp
-    have hlt := (Finset.mem_filter.mp hp).2
-    exact hN_pos_of_lt p (by omega)
-  have hU_card_le_sum : U.card ≤ ∑ p ∈ U, N p := by
-    calc U.card = ∑ _p ∈ U, 1 := by simp
-      _ ≤ ∑ p ∈ U, N p := Finset.sum_le_sum hU_N_pos
-  let T1 : Finset ℕ := (Finset.Icc 2 s).image (fun t => (t * a 0) % m)
-  let T2 : Finset ℕ := U.image (fun p => (p + r 0) % m)
-  have hT1_card : T1.card ≤ s - 1 := by
-    calc T1.card ≤ (Finset.Icc 2 s).card := Finset.card_image_le
-      _ = s + 1 - 2 := Nat.card_Icc 2 s
-      _ = s - 1 := by omega
-  have hT2_card : T2.card ≤ U.card := Finset.card_image_le
-  by_cases h2eq1 : a 1 = 2 * a 0
-  · -- Case 3B-1: a 1 = 2 * a 0
-    have hTsub12 : T ⊆ T1 ∪ T2 := by
-      intro x hx
-      have hxm : x < m := (Finset.mem_Ico.mp (hTsub hx)).2
-      rcases hT_class x hx with ⟨t, ht, hxt⟩ | ⟨p, hp, hxp⟩ | ⟨hne, _⟩
-      · refine Finset.mem_union_left _ (Finset.mem_image.mpr ⟨t, ht, ?_⟩)
-        rw [← hxt, hApr x hxm]
-      · refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨p, ?_, ?_⟩)
-        · exact Finset.mem_filter.mpr ⟨hp, by rw [← hxp]; exact hAplt x⟩
-        · have hpP' := ((hP'_mem p).mp (Finset.mem_erase.mp hp).2).1
-          have hp_m : p < m := (Finset.mem_Ico.mp hpP').2
-          symm
-          rw [← hApr x hxm, hxp, ← (hr_mem_Alt 0 (by omega)).2, Nat.add_mod,
-            hApr p hp_m, hApr (r 0) (hr_lt 0 (by omega))]
-      · exact (hne h2eq1).elim
-    have hT_ub : T.card ≤ (s - 1) + U.card := by
-      have h1 := (Finset.card_le_card hTsub12).trans (Finset.card_union_le T1 T2)
-      omega
-    have hs4_ge : 4 ≤ s := by omega
-    obtain ⟨r3, hr3_Ico, hr3_eq⟩ := hmult_down 3 (by omega) (by omega)
-    have hr3_lt_c : Ap r3 < c := by
-      have : 4 * a 0 ≤ s * a 0 := Nat.mul_le_mul_right (a 0) hs4_ge
-      omega
-    obtain ⟨w3, hw3, hrw3⟩ := hAlt_surj r3 ((hAlt_mem r3).mpr ⟨hr3_Ico, hr3_lt_c⟩)
-    have haw3 : a w3 = 3 * a 0 := by rw [← (hr_mem_Alt w3 hw3).2, hrw3, hr3_eq]
-    have hw3_ge2 : 2 ≤ w3 := by
-      by_contra hltw
-      have := ha_mono w3 1 (by omega) (by omega)
-      omega
-    have ha2_le : a 2 ≤ 3 * a 0 := by
-      have := ha_mono 2 w3 hw3_ge2 hw3
-      omega
-    have hs4_le : s ≤ 4 := by
-      by_contra hgt
-      have : 5 * a 0 ≤ s * a 0 := Nat.mul_le_mul_right (a 0) (by omega)
-      omega
-    have hs_eq4 : s = 4 := by omega
-    have hm_eq : m = 2 * e + 1 := by omega
-    have hU_eq : U.card = e - 2 := by omega
-    have hr1_T : r 1 ∈ T := by
-      rw [hT_mem]
-      refine ⟨hr1_Ico, a 0, a 0, by omega, by omega, ha0_S, ha0_S, ?_⟩
-      rw [(hr_mem_Alt 1 (by omega)).2]; omega
-    have hr3_T : r3 ∈ T := by
-      rw [hT_mem]
-      exact ⟨hr3_Ico, a 0, 2 * a 0, by omega, by omega, ha0_S, mulm ha0_S 2, by omega⟩
-    let Rset : Finset ℕ := {0, r 0, r 1, r3} ∪ U
-    have hR_lt : ∀ x ∈ Rset, x < m := by
-      intro x hx
-      rcases Finset.mem_union.mp hx with hx1 | hx2
-      · simp only [Finset.mem_insert, Finset.mem_singleton] at hx1
-        rcases hx1 with rfl | rfl | rfl | rfl
-        · exact hmpos
-        · exact hr_lt 0 (by omega)
-        · exact hr_lt 1 (by omega)
-        · exact (Finset.mem_Ico.mp hr3_Ico).2
-      · have hxP' := ((hP'_mem x).mp (Finset.mem_erase.mp (Finset.mem_filter.mp hx2).1).2).1
-        exact (Finset.mem_Ico.mp hxP').2
-    have hdisj : Disjoint ({0, r 0, r 1, r3} : Finset ℕ) U := by
-      rw [Finset.disjoint_left]
-      intro x hx hxU
-      have hxP' := (hP'_mem x).mp (Finset.mem_erase.mp (Finset.mem_filter.mp hxU).1).2
-      have hxne0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hxU).1).1
-      have hxIco := hxP'.1
-      have hxnotT := hxP'.2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl
-      · exact (by have := (Finset.mem_Ico.mp hxIco).1; omega : False)
-      · exact hxne0 rfl
-      · exact hxnotT hr1_T
-      · exact hxnotT hr3_T
-    have hsum_le := hcnt Rset hR_lt
-    dsimp only [Rset] at hsum_le
-    rw [Finset.sum_union hdisj] at hsum_le
-    have h0r0 : (0 : ℕ) ≠ r 0 := by have := hr_pos 0 (by omega); omega
-    have h0r1 : (0 : ℕ) ≠ r 1 := by have := hr_pos 1 (by omega); omega
-    have h0r3 : (0 : ℕ) ≠ r3 := by have := (Finset.mem_Ico.mp hr3_Ico).1; omega
-    have hr01 : r 0 ≠ r 1 := fun h => by have := hr_inj 0 1 (by omega) (by omega) h; omega
-    have hr03 : r 0 ≠ r3 := fun h => by
-      have : Ap (r 0) = Ap r3 := congrArg Ap h
-      rw [(hr_mem_Alt 0 (by omega)).2, hr3_eq] at this; omega
-    have hr13 : r 1 ≠ r3 := fun h => by
-      have : Ap (r 1) = Ap r3 := congrArg Ap h
-      rw [(hr_mem_Alt 1 (by omega)).2, hr3_eq] at this; omega
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r3]),
-      Finset.sum_insert (by simp [hr01, hr03]),
-      Finset.sum_insert (by simp [hr13]),
-      Finset.sum_singleton] at hsum_le
-    have h4a0 : 4 * a 0 < c + m := by rw [← hs_eq4]; exact hs_lt
-    have hP03 := hpair 0 w3 (by omega) hw3 (by omega)
-    rw [hrw3] at hP03
-    have hP11 := hpair 1 1 (by omega) (by omega) (by omega)
-    have h2n : 5 * L + 2 * e ≤ 2 * n + 2 := by omega
-    have hmul : e * (5 * L + 2 * e) ≤ e * (2 * n + 2) := Nat.mul_le_mul_left e h2n
-    have hc1 : c ≤ (L + 1) * m := by
-      linarith only [hc_eq, hρm, show (L + 1) * m = L * m + m by ring]
-    have h2c : 2 * c ≤ 4 * (e * L) + 2 * L + 4 * e + 2 := by
-      rw [hm_eq] at hc1
-      linarith only [hc1, show (L + 1) * (2 * e + 1) = 2 * (e * L) + L + 2 * e + 1 by ring]
-    have hmul' : 5 * (e * L) + 2 * (e * e) ≤ 2 * (e * n) + 2 * e := by
-      linarith only [hmul, show e * (5 * L + 2 * e) = 5 * (e * L) + 2 * (e * e) by ring,
-        show e * (2 * n + 2) = 2 * (e * n) + 2 * e by ring]
-    have heL : 4 * L ≤ e * L := Nat.mul_le_mul_right L he4
-    have hee : 4 * e ≤ e * e := Nat.mul_le_mul_right e he4
-    linarith only [hmul', h2c, heL, hee, hL3, he4]
-  · -- Case 3B-2: a 1 != 2 * a 0
-    have hTsub123 : T ⊆ T1 ∪ T2 ∪ {(2 * r 1) % m} := by
-      intro x hx
-      have hxm : x < m := (Finset.mem_Ico.mp (hTsub hx)).2
-      rcases hT_class x hx with ⟨t, ht, hxt⟩ | ⟨p, hp, hxp⟩ | ⟨_, hx21⟩
-      · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨t, ht, ?_⟩))
-        rw [← hxt, hApr x hxm]
-      · refine Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨p, ?_, ?_⟩))
-        · exact Finset.mem_filter.mpr ⟨hp, by rw [← hxp]; exact hAplt x⟩
-        · have hpP' := ((hP'_mem p).mp (Finset.mem_erase.mp hp).2).1
-          have hp_m : p < m := (Finset.mem_Ico.mp hpP').2
-          symm
-          rw [← hApr x hxm, hxp, ← (hr_mem_Alt 0 (by omega)).2, Nat.add_mod,
-            hApr p hp_m, hApr (r 0) (hr_lt 0 (by omega))]
-      · refine Finset.mem_union_right _ (Finset.mem_singleton.mpr ?_)
-        rw [← hApr x hxm, hx21, ← (hr_mem_Alt 1 (by omega)).2,
-          two_mul (Ap (r 1)), two_mul (r 1), Nat.add_mod, hApr (r 1) (hr_lt 1 (by omega))]
-    have hT_ub : T.card ≤ (s - 1) + U.card + 1 := by
-      have h1 := (Finset.card_le_card hTsub123).trans (Finset.card_union_le _ _)
-      have h2 := Finset.card_union_le T1 T2
-      simp only [Finset.card_singleton] at h1
-      omega
-    have hs3_ge : 3 ≤ s := by omega
-    obtain ⟨r2, hr2_Ico, hr2_eq⟩ := hmult_down 2 (by omega) (by omega)
-    have hr2_lt_c : Ap r2 < c := by
-      have : 3 * a 0 ≤ s * a 0 := Nat.mul_le_mul_right (a 0) hs3_ge
-      omega
-    obtain ⟨w2, hw2, hrw2⟩ := hAlt_surj r2 ((hAlt_mem r2).mpr ⟨hr2_Ico, hr2_lt_c⟩)
-    have haw2 : a w2 = 2 * a 0 := by rw [← (hr_mem_Alt w2 hw2).2, hrw2, hr2_eq]
-    have hw2_ge2 : 2 ≤ w2 := by
-      by_contra hltw
-      rcases (show w2 = 0 ∨ w2 = 1 by omega) with hw0 | hw1
-      · subst hw0; omega
-      · subst hw1; exact h2eq1 haw2
-    have ha2_le : a 2 ≤ 2 * a 0 := by
-      have := ha_mono 2 w2 hw2_ge2 hw2
-      omega
-    have ha1_lt_2a0 : a 1 < 2 * a 0 := by
-      have := ha_strict 1 2 (by omega) (by omega)
-      omega
-    have hs3_le : s ≤ 3 := by
-      by_contra hgt
-      have : 4 * a 0 ≤ s * a 0 := Nat.mul_le_mul_right (a 0) (by omega)
-      omega
-    have hs_eq3 : s = 3 := by omega
-    have hm_eq : m = 2 * e + 1 := by omega
-    have hU_eq : U.card = e - 2 := by omega
-    have h2a1_lt : 2 * a 1 < c + m := by
-      by_contra hge
-      have hTsub12 : T ⊆ T1 ∪ T2 := by
-        intro x hx
-        have hxm : x < m := (Finset.mem_Ico.mp (hTsub hx)).2
-        rcases hT_class x hx with ⟨t, ht, hxt⟩ | ⟨p, hp, hxp⟩ | ⟨_, hx21⟩
-        · refine Finset.mem_union_left _ (Finset.mem_image.mpr ⟨t, ht, ?_⟩)
-          rw [← hxt, hApr x hxm]
-        · refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨p, ?_, ?_⟩)
-          · exact Finset.mem_filter.mpr ⟨hp, by rw [← hxp]; exact hAplt x⟩
-          · have hpP' := ((hP'_mem p).mp (Finset.mem_erase.mp hp).2).1
-            have hp_m : p < m := (Finset.mem_Ico.mp hpP').2
-            symm
-            rw [← hApr x hxm, hxp, ← (hr_mem_Alt 0 (by omega)).2, Nat.add_mod,
-              hApr p hp_m, hApr (r 0) (hr_lt 0 (by omega))]
-        · have := hAplt x; omega
-      have h1 := (Finset.card_le_card hTsub12).trans (Finset.card_union_le T1 T2)
-      omega
-    have hr2_T : r2 ∈ T := by
-      rw [hT_mem]
-      exact ⟨hr2_Ico, a 0, a 0, by omega, by omega, ha0_S, ha0_S, by omega⟩
-    let U' : Finset ℕ := U.erase (r 1)
-    have hU'_card : e - 3 ≤ U'.card := by
-      dsimp only [U']
-      by_cases hr1U : r 1 ∈ U
-      · have := Finset.card_erase_of_mem hr1U; omega
-      · have := Finset.erase_eq_of_notMem hr1U; rw [this]; omega
-    have hU'_sum : U'.card ≤ ∑ p ∈ U', N p := by
-      calc U'.card = ∑ _p ∈ U', 1 := by simp
-        _ ≤ ∑ p ∈ U', N p := Finset.sum_le_sum fun p hp =>
-              hU_N_pos p (Finset.mem_of_mem_erase hp)
-    let Rset : Finset ℕ := {0, r 0, r 1, r2} ∪ U'
-    have hR_lt : ∀ x ∈ Rset, x < m := by
-      intro x hx
-      rcases Finset.mem_union.mp hx with hx1 | hx2
-      · simp only [Finset.mem_insert, Finset.mem_singleton] at hx1
-        rcases hx1 with rfl | rfl | rfl | rfl
-        · exact hmpos
-        · exact hr_lt 0 (by omega)
-        · exact hr_lt 1 (by omega)
-        · exact (Finset.mem_Ico.mp hr2_Ico).2
-      · have hxP' := ((hP'_mem x).mp (Finset.mem_erase.mp (Finset.mem_filter.mp
-            (Finset.mem_of_mem_erase hx2)).1).2).1
-        exact (Finset.mem_Ico.mp hxP').2
-    have hdisj : Disjoint ({0, r 0, r 1, r2} : Finset ℕ) U' := by
-      rw [Finset.disjoint_left]
-      intro x hx hxU'
-      have hxne1 := (Finset.mem_erase.mp hxU').1
-      have hxU := (Finset.mem_erase.mp hxU').2
-      have hxP' := (hP'_mem x).mp (Finset.mem_erase.mp (Finset.mem_filter.mp hxU).1).2
-      have hxne0 := (Finset.mem_erase.mp (Finset.mem_filter.mp hxU).1).1
-      have hxIco := hxP'.1
-      have hxnotT := hxP'.2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl
-      · exact (by have := (Finset.mem_Ico.mp hxIco).1; omega : False)
-      · exact hxne0 rfl
-      · exact hxne1 rfl
-      · exact hxnotT hr2_T
-    have hsum_le := hcnt Rset hR_lt
-    dsimp only [Rset] at hsum_le
-    rw [Finset.sum_union hdisj] at hsum_le
-    have h0r0 : (0 : ℕ) ≠ r 0 := by have := hr_pos 0 (by omega); omega
-    have h0r1 : (0 : ℕ) ≠ r 1 := by have := hr_pos 1 (by omega); omega
-    have h0r2 : (0 : ℕ) ≠ r2 := by have := (Finset.mem_Ico.mp hr2_Ico).1; omega
-    have hr01 : r 0 ≠ r 1 := fun h => by have := hr_inj 0 1 (by omega) (by omega) h; omega
-    have hr02 : r 0 ≠ r2 := fun h => by
-      have : Ap (r 0) = Ap r2 := congrArg Ap h
-      rw [(hr_mem_Alt 0 (by omega)).2, hr2_eq] at this; omega
-    have hr12 : r 1 ≠ r2 := fun h => by
-      have : Ap (r 1) = Ap r2 := congrArg Ap h
-      rw [(hr_mem_Alt 1 (by omega)).2, hr2_eq] at this; omega
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r2]),
-      Finset.sum_insert (by simp [hr01, hr02]),
-      Finset.sum_insert (by simp [hr12]),
-      Finset.sum_singleton] at hsum_le
-    have h3a0 : 3 * a 0 < c + m := by rw [← hs_eq3]; exact hs_lt
-    have hP02 := hpair 0 w2 (by omega) hw2 (by omega)
-    rw [hrw2] at hP02
-    have hP11 := hpair 1 1 (by omega) (by omega) (by omega)
-    have h2n : 5 * L + 2 * e ≤ 2 * n + 4 := by omega
-    have hmul : e * (5 * L + 2 * e) ≤ e * (2 * n + 4) := Nat.mul_le_mul_left e h2n
-    have hc1 : c ≤ (L + 1) * m := by
-      linarith only [hc_eq, hρm, show (L + 1) * m = L * m + m by ring]
-    have h2c : 2 * c ≤ 4 * (e * L) + 2 * L + 4 * e + 2 := by
-      rw [hm_eq] at hc1
-      linarith only [hc1, show (L + 1) * (2 * e + 1) = 2 * (e * L) + L + 2 * e + 1 by ring]
-    have hmul' : 5 * (e * L) + 2 * (e * e) ≤ 2 * (e * n) + 4 * e := by
-      linarith only [hmul, show e * (5 * L + 2 * e) = 5 * (e * L) + 2 * (e * e) by ring,
-        show e * (2 * n + 4) = 2 * (e * n) + 4 * e by ring]
-    have heL : 4 * L ≤ e * L := Nat.mul_le_mul_right L he4
-    have hee : 4 * e ≤ e * e := Nat.mul_le_mul_right e he4
-    linarith only [hmul', h2c, heL, hee, hL3, he4]
-
-/-- Subcase 2A: `3 <= k` and all decomposable pairs lie in `{0, 1, 2}^2`. -/
-private lemma branch_2A {m e c n L ρ k : ℕ}
-    {Ap a r q N : ℕ → ℕ} {T : Finset ℕ}
-    (hρm : ρ ≤ m) (hc_eq : c = L * m + ρ)
-    (hL3 : 3 ≤ L) (he4 : 4 ≤ e) (h2e : 2 * e < m) (hm3e : m ≤ 3 * e) (hk3 : 3 ≤ k)
-    (hm_le_eT : m ≤ e + T.card) (hN0 : N 0 = L + 1)
-    (hAp_qr : ∀ x, x < m → Ap x = q x * m + x)
-    (hr_mem_Ap : ∀ i, i < k → Ap (r i) = a i)
-    (hr_lt : ∀ i, i < k → r i < m)
-    (ha_strict : ∀ i j, i < j → j < k → a i < a j)
-    (ha_mono : ∀ i j, i ≤ j → j < k → a i ≤ a j)
-    (hr_inj : ∀ i j, i < k → j < k → r i = r j → i = j)
-    (hN_anti : ∀ i j, i ≤ j → j < k → N (r j) ≤ N (r i))
-    (hT_pairs : ∀ x ∈ T, ∃ i j, i ≤ j ∧ j < k ∧ Ap x = a i + a j ∧
-      a i + a j < c + m ∧ x = (r i + r j) % m ∧ (r i + r j) % m ≠ 0)
-    (hpair_full : ∀ i j, i < k → j < k → a i + a j < c + m →
-      L ≤ N (r i) + N (r j) ∧
-      ((r i < ρ ∨ r j < ρ) → L + 1 ≤ N (r i) + N (r j)) ∧
-      (N (r i) + N (r j) = L → ρ ≤ r i ∧ ρ ≤ r j ∧ q (r i) + q (r j) = L))
-    (hsum3 : N 0 + N (r 0) + N (r 1) + N (r 2) ≤ n)
-    (hT_le_set : ∀ (d : ℕ) (F : Finset (Fin d × Fin d)),
-      (∀ x ∈ T, ∃ p ∈ F, x = (r p.1.val + r p.2.val) % m) → T.card ≤ F.card)
-    (h3out : ∀ i j, i ≤ j → j < k → a i + a j < c + m → j < 3) : c ≤ e * n := by
-  have hT_le6 : T.card ≤ 6 := by
-    rw [← card_FP3]
-    apply hT_le_set 3 FP3
-    intro x hx
-    obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-    have hj3 := h3out i j hij hj hlt
-    refine ⟨(⟨i, by omega⟩, ⟨j, hj3⟩), ?_, hmod⟩
-    simp only [FP3, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Fin.le_def.mpr hij
-  have h12lt : a 1 + a 2 < c + m := by
-    by_contra hge
-    have hle4 : T.card ≤ 4 := by
-      rw [← card_FP3No23]
-      apply hT_le_set 3 FP3No23
-      intro x hx
-      obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-      have hj3 := h3out i j hij hj hlt
-      refine ⟨(⟨i, by omega⟩, ⟨j, hj3⟩), ?_, hmod⟩
-      simp only [FP3No23, Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨Fin.le_def.mpr hij, ?_⟩
-      rintro ⟨hi1, hj2⟩
-      have h1 := ha_mono 1 i hi1 (by omega)
-      have h2 := ha_mono 2 j hj2 hj
-      omega
-    omega
-  have hP12 := hpair_full 1 2 (by omega) (by omega) h12lt
-  have hN01 := hN_anti 0 1 (by omega) (by omega)
-  have hN12 := hN_anti 1 2 (by omega) (by omega)
-  rcases (show (e = 4 ∧ m = 9) ∨ (e = 4 ∧ m = 10) ∨ (e = 5 ∧ m = 11) by omega) with
-    ⟨he4', hm9'⟩ | ⟨he4', hm10'⟩ | ⟨he5', hm11'⟩
-  · -- (e, m) = (4, 9)
-    rw [he4']
-    rw [hm9'] at hc_eq hρm
-    by_cases hL4 : L = 4 ∧ ρ = 9
-    · obtain ⟨hL4eq, hρ9eq⟩ := hL4
-      have h1lt : r 1 < ρ := by have := hr_lt 1 (by omega); omega
-      have hP12' := hP12.2.1 (Or.inl h1lt)
-      omega
-    · omega
-  · -- (e, m) = (4, 10)
-    have hT6 : T.card = 6 := by omega
-    have h22lt : 2 * a 2 < c + m := by
-      by_contra hge
-      have hle5 : T.card ≤ 5 := by
-        rw [← card_FP3No22]
-        apply hT_le_set 3 FP3No22
-        intro x hx
-        obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-        have hj3 := h3out i j hij hj hlt
-        refine ⟨(⟨i, by omega⟩, ⟨j, hj3⟩), ?_, hmod⟩
-        simp only [FP3No22, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨Fin.le_def.mpr hij, ?_⟩
-        rintro ⟨hi2, hj2⟩
-        rw [hi2, hj2] at hlt
-        omega
-      omega
-    have h2a0_ne : (r 0 + r 0) % m ≠ 0 := by
-      intro h0mod
-      have hle5 : T.card ≤ 5 := by
-        rw [← card_FP3No00]
-        apply hT_le_set 3 FP3No00
-        intro x hx
-        obtain ⟨i, j, hij, hj, _, hlt, hmod, hne0⟩ := hT_pairs x hx
-        have hj3 := h3out i j hij hj hlt
-        refine ⟨(⟨i, by omega⟩, ⟨j, hj3⟩), ?_, hmod⟩
-        simp only [FP3No00, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨Fin.le_def.mpr hij, ?_⟩
-        rintro ⟨hi0, hj0⟩
-        rw [hi0, hj0] at hne0
-        exact hne0 h0mod
-      omega
-    have hP22 := hpair_full 2 2 (by omega) (by omega) (by omega)
-    have hP11 := hpair_full 1 1 (by omega) (by omega)
-      (by have := ha_strict 1 2 (by omega) (by omega); omega)
-    have hP00 := hpair_full 0 0 (by omega) (by omega)
-      (by have := ha_strict 0 2 (by omega) (by omega); omega)
-    rw [he4']
-    rcases Nat.even_or_odd L with ⟨t, ht⟩ | ⟨t, ht⟩
-    · have hN2ge : t ≤ N (r 2) := by omega
-      by_cases hsumge : 3 * t + 2 ≤ N (r 0) + N (r 1) + N (r 2)
-      · rw [hm10'] at hc_eq hρm; omega
-      · by_cases hsum1 : N (r 0) + N (r 1) + N (r 2) = 3 * t + 1
-        · by_cases hρ8 : ρ ≤ 8
-          · rw [hm10'] at hc_eq; omega
-          · have hr0_lt' := hr_lt 0 (by omega)
-            have hr1_lt' := hr_lt 1 (by omega)
-            have hr2_lt' := hr_lt 2 (by omega)
-            have hr01 : r 0 ≠ r 1 := fun h => by have := hr_inj 0 1 (by omega) (by omega) h; omega
-            have hr02 : r 0 ≠ r 2 := fun h => by have := hr_inj 0 2 (by omega) (by omega) h; omega
-            have hr12 : r 1 ≠ r 2 := fun h => by have := hr_inj 1 2 (by omega) (by omega) h; omega
-            rcases (show (r 0 < ρ ∧ r 1 < ρ) ∨ (r 0 < ρ ∧ r 2 < ρ) ∨ (r 1 < ρ ∧ r 2 < ρ) by omega) with
-              ⟨h0l, h1l⟩ | ⟨h0l, h2l⟩ | ⟨h1l, h2l⟩
-            · have := hP00.2.1 (Or.inl h0l); have := hP11.2.1 (Or.inl h1l); omega
-            · have := hP00.2.1 (Or.inl h0l); have := hP22.2.1 (Or.inl h2l); omega
-            · have := hP11.2.1 (Or.inl h1l); have := hP22.2.1 (Or.inl h2l); omega
-        · have hN0eq : N (r 0) = t := by omega
-          have hN1eq : N (r 1) = t := by omega
-          have hN2eq : N (r 2) = t := by omega
-          obtain ⟨hρr0, _, hq0⟩ := hP00.2.2 (by omega)
-          obtain ⟨hρr1, _, hq1⟩ := hP11.2.2 (by omega)
-          obtain ⟨hρr2, _, hq2⟩ := hP22.2.2 (by omega)
-          have ha0eq := hAp_qr (r 0) (hr_lt 0 (by omega))
-          have ha1eq := hAp_qr (r 1) (hr_lt 1 (by omega))
-          have ha2eq := hAp_qr (r 2) (hr_lt 2 (by omega))
-          rw [hr_mem_Ap 0 (by omega), hm10'] at ha0eq
-          rw [hr_mem_Ap 1 (by omega), hm10'] at ha1eq
-          rw [hr_mem_Ap 2 (by omega), hm10'] at ha2eq
-          have ha01 := ha_strict 0 1 (by omega) (by omega)
-          have ha12 := ha_strict 1 2 (by omega) (by omega)
-          have hr0lt1 : r 0 < r 1 := by omega
-          have hr1lt2 : r 1 < r 2 := by omega
-          rw [hm10'] at hc_eq hρm h22lt
-          by_cases hρ4 : ρ ≤ 4
-          · omega
-          · have h2r2 : 2 * r 2 < 10 + ρ := by omega
-            have hρ5 : ρ = 5 := by omega
-            have hr0_5 : r 0 = 5 := by omega
-            rw [hr0_5, hm10'] at h2a0_ne
-            omega
-    · rw [hm10'] at hc_eq hρm
-      have hN2ge : t + 1 ≤ N (r 2) := by omega
-      omega
-  · -- (e, m) = (5, 11)
-    have h22lt : 2 * a 2 < c + m := by
-      by_contra hge
-      have hle5 : T.card ≤ 5 := by
-        rw [← card_FP3No22]
-        apply hT_le_set 3 FP3No22
-        intro x hx
-        obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-        have hj3 := h3out i j hij hj hlt
-        refine ⟨(⟨i, by omega⟩, ⟨j, hj3⟩), ?_, hmod⟩
-        simp only [FP3No22, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨Fin.le_def.mpr hij, ?_⟩
-        rintro ⟨hi2, hj2⟩
-        rw [hi2, hj2] at hlt
-        omega
-      omega
-    have hP22 := (hpair_full 2 2 (by omega) (by omega) (by omega)).1
-    rw [he5']
-    rw [hm11'] at hc_eq hρm
-    rcases Nat.even_or_odd L with ⟨t, ht⟩ | ⟨t, ht⟩ <;> omega
-
-/-- Subcase 2B: `4 <= k`, `a 0 + a 3 < c + m`, and all decomposable pairs lie in `{0, 1, 2, 3}^2`. -/
-private lemma branch_2B {m e c n L ρ k : ℕ}
-    {Ap a r q N : ℕ → ℕ} {T : Finset ℕ}
-    (hρ1 : 1 ≤ ρ) (hρm : ρ ≤ m) (hc_eq : c = L * m + ρ)
-    (hL3 : 3 ≤ L) (he4 : 4 ≤ e) (h2e : 2 * e < m) (hm3e : m ≤ 3 * e) (hk4 : 4 ≤ k)
-    (hTsub : T ⊆ Finset.Ico 1 m) (hm_le_eT : m ≤ e + T.card)
-    (hN0 : N 0 = L + 1)
-    (hApr : ∀ x, x < m → Ap x % m = x)
-    (hAp_qr : ∀ x, x < m → Ap x = q x * m + x)
-    (hlev : ∀ x, x < m → N x + q x = L + if x < ρ then 1 else 0)
-    (hr_mem_Ap : ∀ i, i < k → Ap (r i) = a i)
-    (hr_pos : ∀ i, i < k → 1 ≤ r i) (hr_lt : ∀ i, i < k → r i < m)
-    (ha_strict : ∀ i j, i < j → j < k → a i < a j)
-    (ha_mono : ∀ i j, i ≤ j → j < k → a i ≤ a j)
-    (hr_inj : ∀ i j, i < k → j < k → r i = r j → i = j)
-    (hN_pos : ∀ i, i < k → 1 ≤ N (r i))
-    (hT_pairs : ∀ x ∈ T, ∃ i j, i ≤ j ∧ j < k ∧ Ap x = a i + a j ∧
-      a i + a j < c + m ∧ x = (r i + r j) % m ∧ (r i + r j) % m ≠ 0)
-    (hpair_full : ∀ i j, i < k → j < k → a i + a j < c + m →
-      L ≤ N (r i) + N (r j) ∧
-      ((r i < ρ ∨ r j < ρ) → L + 1 ≤ N (r i) + N (r j)) ∧
-      (N (r i) + N (r j) = L → ρ ≤ r i ∧ ρ ≤ r j ∧ q (r i) + q (r j) = L))
-    (hsum4 : N 0 + N (r 0) + N (r 1) + N (r 2) + N (r 3) ≤ n)
-    (hsum5 : ∀ u₁ v₁ u₂ v₂ w, u₁ < k → v₁ < k → u₂ < k → v₂ < k → w < k →
-      u₁ ≠ v₁ → u₁ ≠ u₂ → u₁ ≠ v₂ → u₁ ≠ w →
-      v₁ ≠ u₂ → v₁ ≠ v₂ → v₁ ≠ w →
-      u₂ ≠ v₂ → u₂ ≠ w → v₂ ≠ w →
-      N 0 + N (r u₁) + N (r v₁) + N (r u₂) + N (r v₂) + N (r w) ≤ n)
-    (hsum6 : 6 ≤ k → ∀ u₁ v₁ u₂ v₂ w z,
-      u₁ < k → v₁ < k → u₂ < k → v₂ < k → w < k → z < k →
-      u₁ ≠ v₁ → u₁ ≠ u₂ → u₁ ≠ v₂ → u₁ ≠ w → u₁ ≠ z →
-      v₁ ≠ u₂ → v₁ ≠ v₂ → v₁ ≠ w → v₁ ≠ z →
-      u₂ ≠ v₂ → u₂ ≠ w → u₂ ≠ z → v₂ ≠ w → v₂ ≠ z → w ≠ z →
-      N 0 + N (r u₁) + N (r v₁) + N (r u₂) + N (r v₂) + N (r w) + N (r z) ≤ n)
-    (hT_le_set : ∀ (d : ℕ) (F : Finset (Fin d × Fin d)),
-      (∀ x ∈ T, ∃ p ∈ F, x = (r p.1.val + r p.2.val) % m) → T.card ≤ F.card)
-    (h03lt : a 0 + a 3 < c + m)
-    (h4out : ∀ i j, i ≤ j → j < k → a i + a j < c + m → j < 4) : c ≤ e * n := by
-  have hT_le10 : T.card ≤ 10 := by
-    rw [← card_FP4]
-    apply hT_le_set 4 FP4
-    intro x hx
-    obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-    have hj4 := h4out i j hij hj hlt
-    refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-    simp only [FP4, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Fin.le_def.mpr hij
-  by_cases h12lt : a 1 + a 2 < c + m
-  · have hP03 := hpair_full 0 3 (by omega) (by omega) h03lt
-    have hP12 := hpair_full 1 2 (by omega) (by omega) h12lt
-    by_cases hk5 : 5 ≤ k
-    · by_cases hnot515 : ¬ (e = 5 ∧ m = 15)
-      · have h5 := hsum5 0 3 1 2 4 (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega)
-        have hN4 := hN_pos 4 (by omega)
-        by_cases hT9 : m ≤ e + 9 ∨ 6 ≤ k
-        · exact win_two_pairs_five hρ1 hρm hc_eq hL3 he4 h2e hm3e hT9
-            (fun i j hi hj h => ⟨(hpair_full i j hi hj h).1, (hpair_full i j hi hj h).2.1⟩)
-            hr_lt hr_inj hN_pos hN0 hsum5 hsum6
-            0 3 1 2 4 (by omega) (by omega) (by omega) (by omega) (by omega) hk5
-            (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-            (by omega) (by omega) (by omega) h03lt h12lt
-        · have hm_eq : m = e + 10 := by omega
-          have he6 : 6 ≤ e := by omega
-          have h1 : e * (3 * L + 2) ≤ e * n := Nat.mul_le_mul_left e (by omega)
-          have hc1 : c ≤ (L + 1) * m := by
-            linarith only [hc_eq, hρm, show (L + 1) * m = L * m + m by ring]
-          rw [hm_eq] at hc1
-          have h3 : 6 * L ≤ e * L := Nat.mul_le_mul_right L he6
-          linarith only [h1, hc1, h3, hL3, he6,
-            show e * (3 * L + 2) = 3 * (e * L) + 2 * e by ring,
-            show (L + 1) * (e + 10) = e * L + 10 * L + e + 10 by ring]
-      · obtain ⟨he5', hm15'⟩ : e = 5 ∧ m = 15 := by
-          by_contra h; exact hnot515 h
-        have h5 := hsum5 0 3 1 2 4 (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega)
-        have hN4 := hN_pos 4 (by omega)
-        by_cases hρ10 : ρ ≤ 10
-        · rw [he5']; rw [hm15'] at hc_eq; omega
-        · by_cases hsumge : 2 * L + 1 ≤ N (r 0) + N (r 3) + N (r 1) + N (r 2)
-          · exact win_of_three_L_add_three hc_eq hρm hm3e (by omega)
-          · exfalso
-            obtain ⟨hρr0, hρr3, hq03⟩ := hP03.2.2 (by omega)
-            obtain ⟨hρr1, hρr2, hq12⟩ := hP12.2.2 (by omega)
-            have h23lt : 2 * a 3 < c + m := by
-              by_contra hge
-              have hle9 : T.card ≤ 9 := by
-                rw [← card_FP4No33]
-                apply hT_le_set 4 FP4No33
-                intro x hx
-                obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                have hj4 := h4out i j hij hj hlt
-                refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                simp only [FP4No33, Finset.mem_filter, Finset.mem_univ, true_and]
-                refine ⟨Fin.le_def.mpr hij, ?_⟩
-                rintro ⟨hi3, hj3⟩
-                rw [hi3, hj3] at hlt
-                omega
-              omega
-            have ha0eq := hAp_qr (r 0) (hr_lt 0 (by omega))
-            have ha1eq := hAp_qr (r 1) (hr_lt 1 (by omega))
-            have ha2eq := hAp_qr (r 2) (hr_lt 2 (by omega))
-            have ha3eq := hAp_qr (r 3) (hr_lt 3 (by omega))
-            rw [hr_mem_Ap 0 (by omega), hm15'] at ha0eq
-            rw [hr_mem_Ap 1 (by omega), hm15'] at ha1eq
-            rw [hr_mem_Ap 2 (by omega), hm15'] at ha2eq
-            rw [hr_mem_Ap 3 (by omega), hm15'] at ha3eq
-            have ha01 := ha_strict 0 1 (by omega) (by omega)
-            have ha12 := ha_strict 1 2 (by omega) (by omega)
-            have ha23 := ha_strict 2 3 (by omega) (by omega)
-            have hr0lt : r 0 < 15 := by have := hr_lt 0 (by omega); omega
-            have hr1lt : r 1 < 15 := by have := hr_lt 1 (by omega); omega
-            have hr2lt : r 2 < 15 := by have := hr_lt 2 (by omega); omega
-            have hr3lt : r 3 < 15 := by have := hr_lt 3 (by omega); omega
-            rw [hm15'] at hc_eq hρm h23lt
-            omega
-    · -- k = 4
-      by_cases hsum22 : 2 * L + 2 ≤ N (r 0) + N (r 3) + N (r 1) + N (r 2)
-      · exact win_of_three_L_add_three hc_eq hρm hm3e (by omega)
-      · by_cases hsum20 : N (r 0) + N (r 3) + N (r 1) + N (r 2) = 2 * L
-        · obtain ⟨hρr0, hρr3, hq03⟩ := hP03.2.2 (by omega)
-          obtain ⟨hρr1, hρr2, hq12⟩ := hP12.2.2 (by omega)
-          have hρ_le_m4 : ρ + 4 ≤ m := fin_four_not_all_ge
-            (hr_lt 0 (by omega)) (hr_lt 1 (by omega)) (hr_lt 2 (by omega)) (hr_lt 3 (by omega))
-            (fun h => by have := hr_inj 0 1 (by omega) (by omega) h; omega)
-            (fun h => by have := hr_inj 0 2 (by omega) (by omega) h; omega)
-            (fun h => by have := hr_inj 0 3 (by omega) (by omega) h; omega)
-            (fun h => by have := hr_inj 1 2 (by omega) (by omega) h; omega)
-            (fun h => by have := hr_inj 1 3 (by omega) (by omega) h; omega)
-            (fun h => by have := hr_inj 2 3 (by omega) (by omega) h; omega)
-            hρr0 hρr1 hρr2 hρr3
-          have ha0eq := hAp_qr (r 0) (hr_lt 0 (by omega))
-          have ha1eq := hAp_qr (r 1) (hr_lt 1 (by omega))
-          have ha2eq := hAp_qr (r 2) (hr_lt 2 (by omega))
-          have ha3eq := hAp_qr (r 3) (hr_lt 3 (by omega))
-          rw [hr_mem_Ap 0 (by omega)] at ha0eq
-          rw [hr_mem_Ap 1 (by omega)] at ha1eq
-          rw [hr_mem_Ap 2 (by omega)] at ha2eq
-          rw [hr_mem_Ap 3 (by omega)] at ha3eq
-          have ha01 := ha_strict 0 1 (by omega) (by omega)
-          have ha12 := ha_strict 1 2 (by omega) (by omega)
-          have ha23 := ha_strict 2 3 (by omega) (by omega)
-          have hq01 : q (r 0) ≤ q (r 1) := q_le_of_lt (r1 := r 0) (hr_lt 1 (by omega)) (by omega)
-          have hq12' : q (r 1) ≤ q (r 2) := q_le_of_lt (r1 := r 1) (hr_lt 2 (by omega)) (by omega)
-          have hq23 : q (r 2) ≤ q (r 3) := q_le_of_lt (r1 := r 2) (hr_lt 3 (by omega)) (by omega)
-          by_cases hqeq : q (r 0) = q (r 3)
-          · have hqall : ∀ i, i < 4 → q (r i) = q (r 0) ∧ ρ ≤ r i := by
-              intro i hi
-              rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
-              · exact ⟨rfl, hρr0⟩
-              · exact ⟨by omega, hρr1⟩
-              · exact ⟨by omega, hρr2⟩
-              · exact ⟨hqeq.symm, hρr3⟩
-            have hT_sub_Ico : T.image Ap ⊆ Finset.Ico (L * m + 2 * ρ) (L * m + m + ρ) := by
-              intro y hy
-              obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-              obtain ⟨i, j, hij, hj, hsum, hlt, _, _⟩ := hT_pairs x hx
-              have hj4 := h4out i j hij hj hlt
-              have hi4 : i < 4 := by omega
-              have hqi := hqall i hi4
-              have hqj := hqall j hj4
-              have hai := hAp_qr (r i) (hr_lt i (by omega))
-              have haj := hAp_qr (r j) (hr_lt j hj)
-              rw [hr_mem_Ap i (by omega)] at hai
-              rw [hr_mem_Ap j hj] at haj
-              have h2q0 : 2 * q (r 0) = L := by omega
-              have hsum_val : Ap x = L * m + r i + r j := by
-                rw [hsum, hai, haj, hqi.1, hqj.1]
-                linarith only [congrArg (· * m) h2q0,
-                  show q (r 0) * m + r i + (q (r 0) * m + r j) = (2 * q (r 0)) * m + r i + r j by ring]
-              rw [Finset.mem_Ico]
-              exact ⟨by omega, by omega⟩
-            have hinjT : Set.InjOn Ap (T : Set ℕ) := by
-              intro x hx y hy hxy
-              have hxm : x < m := (Finset.mem_Ico.mp (hTsub hx)).2
-              have hym : y < m := (Finset.mem_Ico.mp (hTsub hy)).2
-              rw [← hApr x hxm, ← hApr y hym, hxy]
-            have hT_le_mρ : T.card ≤ m - ρ := by
-              have h1 := Finset.card_le_card hT_sub_Ico
-              rw [Finset.card_image_of_injOn hinjT, Nat.card_Ico] at h1
-              omega
-            have hρe : ρ ≤ e := by omega
-            have h1 : e * (3 * L + 1) ≤ e * n := Nat.mul_le_mul_left e (by omega)
-            have h2 : L * m ≤ L * (3 * e) := Nat.mul_le_mul_left L hm3e
-            linarith only [hc_eq, h1, h2, hρe,
-              show e * (3 * L + 1) = 3 * (L * e) + e by ring,
-              show L * (3 * e) = 3 * (L * e) by ring]
-          · have hT_le7 : T.card ≤ 7 := by
-              by_cases hq0lt1 : q (r 0) < q (r 1)
-              · rw [← card_FP4No13]
-                apply hT_le_set 4 FP4No13
-                intro x hx
-                obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                have hj4 := h4out i j hij hj hlt
-                refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                simp only [FP4No13, Finset.mem_filter, Finset.mem_univ, true_and]
-                refine ⟨Fin.le_def.mpr hij, ?_⟩
-                rintro ⟨hi1, hj3⟩
-                rw [hj3] at hlt
-                rcases (show i = 1 ∨ i = 2 ∨ i = 3 by omega) with hi1' | hi2' | hi3'
-                · rw [hi1'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 1) + q (r 3)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha1eq, ha3eq, hlt, hc_eq, hρr1, hρr3, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 1) + q (r 3)) * m = q (r 1) * m + q (r 3) * m by ring]
-                · rw [hi2'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 2) + q (r 3)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha2eq, ha3eq, hlt, hc_eq, hρr2, hρr3, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 2) + q (r 3)) * m = q (r 2) * m + q (r 3) * m by ring]
-                · rw [hi3'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 3) + q (r 3)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha3eq, hlt, hc_eq, hρr3, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 3) + q (r 3)) * m = q (r 3) * m + q (r 3) * m by ring]
-              · rw [← card_FP4No22]
-                apply hT_le_set 4 FP4No22
-                intro x hx
-                obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                have hj4 := h4out i j hij hj hlt
-                refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                simp only [FP4No22, Finset.mem_filter, Finset.mem_univ, true_and]
-                refine ⟨Fin.le_def.mpr hij, ?_⟩
-                intro hi2
-                rcases (show (i = 2 ∧ j = 2) ∨ (i = 2 ∧ j = 3) ∨ (i = 3 ∧ j = 3) by omega) with
-                  ⟨hi', hj'⟩ | ⟨hi', hj'⟩ | ⟨hi', hj'⟩
-                · rw [hi', hj'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 2) + q (r 2)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha2eq, hlt, hc_eq, hρr2, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 2) + q (r 2)) * m = q (r 2) * m + q (r 2) * m by ring]
-                · rw [hi', hj'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 2) + q (r 3)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha2eq, ha3eq, hlt, hc_eq, hρr2, hρr3, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 2) + q (r 3)) * m = q (r 2) * m + q (r 3) * m by ring]
-                · rw [hi', hj'] at hlt
-                  have hmul : (L + 1) * m ≤ (q (r 3) + q (r 3)) * m := Nat.mul_le_mul_right m (by omega)
-                  linarith only [hmul, ha3eq, hlt, hc_eq, hρr3, hρ1,
-                    show (L + 1) * m = L * m + m by ring,
-                    show (q (r 3) + q (r 3)) * m = q (r 3) * m + q (r 3) * m by ring]
-            have h1 : e * (3 * L + 1) ≤ e * n := Nat.mul_le_mul_left e (by omega)
-            have hme7 : m ≤ e + 7 := by omega
-            rcases (show e = 4 ∨ 5 ≤ e by omega) with he4' | he5'
-            · have hLm : L * m ≤ L * 11 := Nat.mul_le_mul_left L (by omega)
-              rw [he4'] at h1 ⊢
-              linarith only [hc_eq, h1, hLm, hρ_le_m4, hme7, hL3, he4']
-            · have hLm : L * m ≤ L * (e + 7) := Nat.mul_le_mul_left L hme7
-              have heL : 5 * L ≤ e * L := Nat.mul_le_mul_right L he5'
-              linarith only [hc_eq, h1, hLm, heL, hρ_le_m4, hme7, hL3,
-                show e * (3 * L + 1) = 3 * (e * L) + e by ring,
-                show L * (e + 7) = e * L + 7 * L by ring]
-        · have hsum21 : N (r 0) + N (r 1) + N (r 2) + N (r 3) = 2 * L + 1 := by omega
-          by_cases hwin : c ≤ e * (3 * L + 2)
-          · exact hwin.trans (Nat.mul_le_mul_left e (by omega : 3 * L + 2 ≤ n))
-          · exfalso
-            have hbad_cases : (e = 5 ∧ m = 14 ∧ ρ = 14) ∨
-                (e = 5 ∧ m = 15 ∧ 11 ≤ ρ) ∨ (e = 4 ∧ m = 12 ∧ 9 ≤ ρ) := by
-              have hlt : e * (3 * L + 2) < L * m + ρ := by omega
-              have he9 : e ≤ 9 := by omega
-              rcases (show m + 2 ≤ 3 * e ∨ m + 1 = 3 * e ∨ m = 3 * e by omega) with hm2 | hm1 | hm0
-              · rcases (show e ≤ 8 ∨ e = 9 by omega) with he8 | he9eq
-                · have hmul : (L + 1) * (m + 2) ≤ (L + 1) * (3 * e) := Nat.mul_le_mul_left (L + 1) hm2
-                  linarith only [hlt, hmul, hL3, he8, hρm,
-                    show e * (3 * L + 2) = 3 * (L * e) + 2 * e by ring,
-                    show (L + 1) * (m + 2) = L * m + m + 2 * L + 2 by ring,
-                    show (L + 1) * (3 * e) = 3 * (L * e) + 3 * e by ring]
-                · have hm19 : m = 19 := by omega
-                  rw [he9eq, hm19] at hlt
-                  rw [hm19] at hρm
-                  omega
-              · have he5 : e ≤ 5 := by omega
-                rcases (show e = 4 ∨ e = 5 by omega) with rfl | rfl
-                · have hm11 : m = 11 := by omega
-                  rw [hm11] at hlt hρm
-                  omega
-                · have hm14 : m = 14 := by omega
-                  rw [hm14] at hlt hρm
-                  left; exact ⟨rfl, hm14, by omega⟩
-              · have he5 : e ≤ 5 := by omega
-                rcases (show e = 4 ∨ e = 5 by omega) with rfl | rfl
-                · have hm12 : m = 12 := by omega
-                  rw [hm12] at hlt hρm
-                  right; right; exact ⟨rfl, hm12, by omega⟩
-                · have hm15 : m = 15 := by omega
-                  rw [hm15] at hlt hρm
-                  right; left; exact ⟨rfl, hm15, by omega⟩
-            rcases hbad_cases with ⟨_, hm14, hρ14⟩ | ⟨he5', hm15', hρ11⟩ | ⟨he4', hm12', hρ9⟩
-            · have h0lt : r 0 < ρ := by have := hr_lt 0 (by omega); omega
-              have h1lt : r 1 < ρ := by have := hr_lt 1 (by omega); omega
-              have := hP03.2.1 (Or.inl h0lt)
-              have := hP12.2.1 (Or.inl h1lt)
-              omega
-            · have h23lt : 2 * a 3 < c + m := by
-                by_contra hge
-                have hle9 : T.card ≤ 9 := by
-                  rw [← card_FP4No33]
-                  apply hT_le_set 4 FP4No33
-                  intro x hx
-                  obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                  have hj4 := h4out i j hij hj hlt
-                  refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                  simp only [FP4No33, Finset.mem_filter, Finset.mem_univ, true_and]
-                  refine ⟨Fin.le_def.mpr hij, ?_⟩
-                  rintro ⟨hi3, hj3⟩
-                  rw [hi3, hj3] at hlt
-                  omega
-                omega
-              have ha0eq := hAp_qr (r 0) (hr_lt 0 (by omega))
-              have ha1eq := hAp_qr (r 1) (hr_lt 1 (by omega))
-              have ha2eq := hAp_qr (r 2) (hr_lt 2 (by omega))
-              have ha3eq := hAp_qr (r 3) (hr_lt 3 (by omega))
-              rw [hr_mem_Ap 0 (by omega), hm15'] at ha0eq
-              rw [hr_mem_Ap 1 (by omega), hm15'] at ha1eq
-              rw [hr_mem_Ap 2 (by omega), hm15'] at ha2eq
-              rw [hr_mem_Ap 3 (by omega), hm15'] at ha3eq
-              have ha01 := ha_strict 0 1 (by omega) (by omega)
-              have ha12 := ha_strict 1 2 (by omega) (by omega)
-              have ha23 := ha_strict 2 3 (by omega) (by omega)
-              have hr0lt : r 0 < 15 := by have := hr_lt 0 (by omega); omega
-              have hr1lt : r 1 < 15 := by have := hr_lt 1 (by omega); omega
-              have hr2lt : r 2 < 15 := by have := hr_lt 2 (by omega); omega
-              have hr3lt : r 3 < 15 := by have := hr_lt 3 (by omega); omega
-              rw [hm15'] at hc_eq hρm h23lt
-              rcases (show N (r 0) + N (r 3) = L ∨ N (r 1) + N (r 2) = L by omega) with h03L | h12L
-              · obtain ⟨hρr0, hρr3, hq03⟩ := hP03.2.2 h03L
-                have hlev1 := hlev (r 1) (hr_lt 1 (by omega))
-                have hlev2 := hlev (r 2) (hr_lt 2 (by omega))
-                rw [if_neg (by omega)] at hlev1
-                rw [if_neg (by omega)] at hlev2
-                omega
-              · obtain ⟨hρr1, hρr2, hq12⟩ := hP12.2.2 h12L
-                by_cases hρr3 : ρ ≤ r 3 <;> omega
-            · have ha0eq := hAp_qr (r 0) (hr_lt 0 (by omega))
-              have ha1eq := hAp_qr (r 1) (hr_lt 1 (by omega))
-              have ha2eq := hAp_qr (r 2) (hr_lt 2 (by omega))
-              have ha3eq := hAp_qr (r 3) (hr_lt 3 (by omega))
-              rw [hr_mem_Ap 0 (by omega), hm12'] at ha0eq
-              rw [hr_mem_Ap 1 (by omega), hm12'] at ha1eq
-              rw [hr_mem_Ap 2 (by omega), hm12'] at ha2eq
-              rw [hr_mem_Ap 3 (by omega), hm12'] at ha3eq
-              rw [hm12'] at hc_eq hρm h03lt h12lt
-              have hhard := four_twelve_hard hρ9 hρm
-                (q (r 0)) (q (r 1)) (q (r 2)) (q (r 3))
-                (r 0) (r 1) (r 2) (r 3)
-                (N (r 0)) (N (r 1)) (N (r 2)) (N (r 3))
-                (hr_pos 0 (by omega)) (hr_pos 1 (by omega)) (hr_pos 2 (by omega)) (hr_pos 3 (by omega))
-                (by have := hr_lt 0 (by omega); omega)
-                (by have := hr_lt 1 (by omega); omega)
-                (by have := hr_lt 2 (by omega); omega)
-                (by have := hr_lt 3 (by omega); omega)
-                (fun h => by have := hr_inj 0 1 (by omega) (by omega) h; omega)
-                (fun h => by have := hr_inj 0 2 (by omega) (by omega) h; omega)
-                (fun h => by have := hr_inj 0 3 (by omega) (by omega) h; omega)
-                (fun h => by have := hr_inj 1 2 (by omega) (by omega) h; omega)
-                (fun h => by have := hr_inj 1 3 (by omega) (by omega) h; omega)
-                (fun h => by have := hr_inj 2 3 (by omega) (by omega) h; omega)
-                (by have := ha_strict 0 1 (by omega) (by omega); omega)
-                (by have := ha_strict 1 2 (by omega) (by omega); omega)
-                (by have := ha_strict 2 3 (by omega) (by omega); omega)
-                (hlev (r 0) (hr_lt 0 (by omega)))
-                (hlev (r 1) (hr_lt 1 (by omega)))
-                (hlev (r 2) (hr_lt 2 (by omega)))
-                (hlev (r 3) (hr_lt 3 (by omega)))
-                (by omega) (by omega) hsum21
-              rcases hhard with ⟨h13ge, h23ge, h33ge⟩ | ⟨h22ge, h23ge, h33ge⟩ | ⟨h23ge, h33ge, hcoll⟩
-              · have hle7 : T.card ≤ 7 := by
-                  rw [← card_FP4No13]
-                  apply hT_le_set 4 FP4No13
-                  intro x hx
-                  obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                  have hj4 := h4out i j hij hj hlt
-                  refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                  simp only [FP4No13, Finset.mem_filter, Finset.mem_univ, true_and]
-                  refine ⟨Fin.le_def.mpr hij, ?_⟩
-                  rintro ⟨hi1, hj3⟩
-                  rw [hj3, hm12'] at hlt
-                  rcases (show i = 1 ∨ i = 2 ∨ i = 3 by omega) with hi' | hi' | hi' <;>
-                    · rw [hi'] at hlt; omega
-                omega
-              · have hle7 : T.card ≤ 7 := by
-                  rw [← card_FP4No22]
-                  apply hT_le_set 4 FP4No22
-                  intro x hx
-                  obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                  have hj4 := h4out i j hij hj hlt
-                  refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-                  simp only [FP4No22, Finset.mem_filter, Finset.mem_univ, true_and]
-                  refine ⟨Fin.le_def.mpr hij, ?_⟩
-                  intro hi2
-                  rw [hm12'] at hlt
-                  rcases (show (i = 2 ∧ j = 2) ∨ (i = 2 ∧ j = 3) ∨ (i = 3 ∧ j = 3) by omega) with
-                    ⟨hi', hj'⟩ | ⟨hi', hj'⟩ | ⟨hi', hj'⟩ <;>
-                    · rw [hi', hj'] at hlt; omega
-                omega
-              · have hT_sub8 : T ⊆ FP4No23.image (fun p => (r p.1.val + r p.2.val) % 12) := by
-                  intro x hx
-                  obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-                  have hj4 := h4out i j hij hj hlt
-                  refine Finset.mem_image.mpr ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, ?_⟩
-                  · simp only [FP4No23, Finset.mem_filter, Finset.mem_univ, true_and]
-                    refine ⟨Fin.le_def.mpr hij, ?_⟩
-                    rintro ⟨hi2, hj3⟩
-                    rw [hj3, hm12'] at hlt
-                    rcases (show i = 2 ∨ i = 3 by omega) with hi' | hi' <;>
-                      · rw [hi'] at hlt; omega
-                  · rw [← hm12']; exact hmod.symm
-                have hS8_img : (FP4No23.image (fun p => (r p.1.val + r p.2.val) % 12)).card + 1 ≤
-                    FP4No23.card := by
-                  rcases hcoll with hc1 | hc2
-                  · exact card_image_le_pred_of_coll FP4No23 (fun p => (r p.1.val + r p.2.val) % 12)
-                      mem_FP4No23_13 mem_FP4No23_22 ne_13_22 hc1
-                  · exact card_image_le_pred_of_coll FP4No23 (fun p => (r p.1.val + r p.2.val) % 12)
-                      mem_FP4No23_00 mem_FP4No23_13 ne_00_13 hc2
-                have hle7 : T.card ≤ 7 := by
-                  have := Finset.card_le_card hT_sub8
-                  have h8 := card_FP4No23
-                  omega
-                omega
-  · -- SUBCASE 2B-i: a 0 + a 3 < c + m and a 1 + a 2 >= c + m -> (e, m) = (4, 9)!
-    have hT_le5 : T.card ≤ 5 := by
-      rw [← card_FP4No12]
-      apply hT_le_set 4 FP4No12
-      intro x hx
-      obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-      have hj4 := h4out i j hij hj hlt
-      refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-      simp only [FP4No12, Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨Fin.le_def.mpr hij, ?_⟩
-      rintro ⟨hi1, hj2⟩
-      have h1 := ha_mono 1 i hi1 (by omega)
-      have h2 := ha_mono 2 j hj2 hj
-      omega
-    have he4' : e = 4 := by omega
-    have hm9' : m = 9 := by omega
-    have h2a1 : 2 * a 1 < c + m := by
-      by_contra hge
-      have hle4 : T.card ≤ 4 := by
-        rw [← card_FP4No12No11]
-        apply hT_le_set 4 FP4No12No11
-        intro x hx
-        obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-        have hj4 := h4out i j hij hj hlt
-        refine ⟨(⟨i, by omega⟩, ⟨j, hj4⟩), ?_, hmod⟩
-        simp only [FP4No12No11, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨Fin.le_def.mpr hij, ?_, ?_⟩
-        · rintro ⟨hi1, hj2⟩
-          have h1 := ha_mono 1 i hi1 (by omega)
-          have h2 := ha_mono 2 j hj2 hj
-          omega
-        · rintro ⟨hi1, hj1⟩
-          rw [hi1, hj1] at hlt
-          omega
-      omega
-    have hP03 := (hpair_full 0 3 (by omega) (by omega) h03lt).1
-    have hP11 := (hpair_full 1 1 (by omega) (by omega) (by omega)).1
-    have hN2 := hN_pos 2 (by omega)
-    rw [he4']
-    rw [hm9'] at hc_eq hρm
+  · have j : (if q ≤ 2 * d1 then 1 else 0) + (if q ≤ 2 * d2 then 1 else 0) +
+        (if q ≤ 2 * d3 then 1 else 0) + (if q ≤ 2 * d4 then 1 else 0) ≤ 1 := by
+      split_ifs <;> omega
     omega
 
-end WilfR2H2Proof
-
-open AddSubmonoid WilfNumericalSemigroupConjecture WilfR2H2Proof in
-theorem OMA.solution :
-    OMA.R_WilfNumericalSemigroupConjecture_wilf_numerical_semigroup_conjecture_R1_H2_R2.H2 := by
-  intro S hS h3m h2e hm3e
-  classical
-  -- Step 0: e <= 3 handled by Froberg-Gottlieb-Haggkvist
-  by_cases he3 : S.embeddingDim ≤ 3
-  · exact wilf_embeddingDim_le_three S hS he3
-  set c := S.conductor with hc_def
-  set m := sInf {x : ℕ | 0 < x ∧ x ∈ S} with hm_def
-  set e := S.embeddingDim with he_def
-  set n := sporadicCount S with hn_def
-  have he4 : 4 ≤ e := by omega
-  have hm9 : 9 ≤ m := by omega
-  have hmpos : 0 < m := by omega
-  have hcpos : 0 < c := by omega
-  have hmem : ∀ y, c ≤ y → y ∈ S := fun y hy => hS.mem_of_conductor_le hy
-  have hneS : {x : ℕ | 0 < x ∧ x ∈ S}.Nonempty := ⟨c, hcpos, hmem c le_rfl⟩
-  obtain ⟨_, hmS⟩ : 0 < m ∧ m ∈ S := Nat.sInf_mem hneS
-  have hmin : ∀ x, 0 < x → x ∈ S → m ≤ x := fun x hx hxS => Nat.sInf_le ⟨hx, hxS⟩
-  -- Step 1: Write c = L * m + rho with L >= 3 and 1 <= rho <= m
-  let L := (c - 1) / m
-  let ρ := (c - 1) % m + 1
-  have hρ1 : 1 ≤ ρ := by dsimp only [ρ]; omega
-  have hρm : ρ ≤ m := by
-    dsimp only [ρ]
-    have := Nat.mod_lt (c - 1) hmpos
-    omega
-  have hc_eq : c = L * m + ρ := by
-    dsimp only [L, ρ]
-    have := Nat.div_add_mod (c - 1) m
-    have hmul : m * ((c - 1) / m) = (c - 1) / m * m := Nat.mul_comm _ _
-    omega
-  have hL3 : 3 ≤ L := by
-    by_contra hlt
-    have : L * m + ρ ≤ 3 * m := by nlinarith
-    omega
-  -- Apery set
-  have hApex : ∀ r, ∃ a, a ∈ S ∧ a % m = r % m ∧ ∀ b, b ∈ S → b % m = r % m → a ≤ b := by
-    intro r
-    have hex : ∃ a, a ∈ S ∧ a % m = r % m :=
-      ⟨m * c + r % m, hmem _ (by nlinarith [Nat.zero_le (r % m)]),
-        by rw [Nat.mul_add_mod, Nat.mod_mod]⟩
-    exact ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2,
-      fun b hb hbm => Nat.find_min' hex ⟨hb, hbm⟩⟩
-  choose Ap hApS hApmod hApmin using hApex
-  have hAp0 : Ap 0 = 0 := Nat.le_zero.mp (hApmin 0 0 S.zero_mem rfl)
-  have hAplt : ∀ r, Ap r < c + m := by
-    intro r
-    by_contra h
-    exact apery_step hmpos hApmod hApmin r (Ap r - m) (hmem _ (by omega)) (by omega)
-  have hApgt : ∀ r ∈ Finset.Ico 1 m, m < Ap r := by
-    intro r hr
-    rw [Finset.mem_Ico] at hr
-    have hpos : 0 < Ap r := by
-      by_contra h0
-      have h00 : Ap r = 0 := by omega
-      have h2 := hApmod r
-      rw [h00, Nat.zero_mod, Nat.mod_eq_of_lt hr.2] at h2
-      omega
-    have hge : m ≤ Ap r := hmin _ hpos (hApS r)
-    have hne : Ap r ≠ m := by
-      intro heq
-      have h2 := hApmod r
-      rw [heq, Nat.mod_self, Nat.mod_eq_of_lt hr.2] at h2
-      omega
-    omega
-  have hApr : ∀ r, r < m → Ap r % m = r := fun r hr => by rw [hApmod, Nat.mod_eq_of_lt hr]
-  -- Quotients q and counts N
-  let q : ℕ → ℕ := fun x => Ap x / m
-  let N : ℕ → ℕ := fun x => (c + m - 1 - Ap x) / m
-  have hAp_qr : ∀ x, x < m → Ap x = q x * m + x := by
-    intro x hx
-    dsimp only [q]
-    have hdm := Nat.div_add_mod (Ap x) m
-    rw [hApr x hx, Nat.mul_comm] at hdm
-    omega
-  have hlev : ∀ x, x < m → N x + q x = L + if x < ρ then 1 else 0 := fun x hx =>
-    level_eq hmpos hρ1 hρm hc_eq hx (hAp_qr x hx) (hAplt x)
-  have hN0 : N 0 = L + 1 := by
-    have h := hlev 0 hmpos
-    have hq0 : q 0 = 0 := by dsimp only [q]; rw [hAp0]; simp
-    rw [hq0, if_pos (by omega)] at h
-    omega
-  have hN_lt_c : ∀ x, x < m → ∀ t < N x, Ap x + m * t < c := by
-    intro x hx t ht
-    dsimp only [N] at ht
-    have h1 : t + 1 ≤ (c + m - 1 - Ap x) / m := by omega
-    have h2 : (t + 1) * m ≤ c + m - 1 - Ap x := (Nat.le_div_iff_mul_le hmpos).mp h1
-    have h3 := hAplt x
-    have h4 : (t + 1) * m = m * t + m := by ring
-    omega
-  have hcnt : ∀ R : Finset ℕ, (∀ x ∈ R, x < m) → ∑ x ∈ R, N x ≤ n := fun R hR =>
-    count_le_sporadic hmpos hmS Ap N hApS hApmod hN_lt_c hc_def.symm R hR
-  have hN_mono : ∀ x y, Ap x ≤ Ap y → N y ≤ N x := fun x y hxy =>
-    Nat.div_le_div_right (by omega)
-  have hN_pos_of_lt : ∀ x, Ap x < c → 1 ≤ N x := by
-    intro x hx
-    dsimp only [N]
-    exact (Nat.le_div_iff_mul_le hmpos).mpr (by omega)
-  -- Decomposable residues T and minimal-generator residues P'
-  let T : Finset ℕ := (Finset.Ico 1 m).filter fun x =>
-    ∃ u v : ℕ, 0 < u ∧ 0 < v ∧ u ∈ S ∧ v ∈ S ∧ Ap x = u + v
-  let P' : Finset ℕ := Finset.Ico 1 m \ T
-  have hP'_card : P'.card + 1 ≤ e :=
-    gens_card_le hmpos hmS hmin hmem Ap hApS hApmod T (fun x hx hxT => by
-      simp only [T, Finset.mem_filter] at hxT
-      exact fun h => hxT ⟨hx, h⟩)
-  have hTsub : T ⊆ Finset.Ico 1 m := Finset.filter_subset _ _
-  have hP'T : P'.card + T.card = m - 1 := by
-    have h1 := Finset.card_sdiff_add_card_eq_card hTsub
-    simp only [Nat.card_Ico] at h1
-    exact h1
-  have hm_le_eT : m ≤ e + T.card := by omega
-  have hT_ge_e1 : e + 1 ≤ T.card := by omega
-  have hT_ge_5 : 5 ≤ T.card := by omega
-  have hdec : ∀ x ∈ T, ∃ α β, α ∈ Finset.Ico 1 m ∧ β ∈ Finset.Ico 1 m ∧
-      Ap x = Ap α + Ap β ∧ x = (α + β) % m := by
-    intro x hx
-    simp only [T, Finset.mem_filter, Finset.mem_Ico] at hx
-    obtain ⟨⟨hx1, hxm⟩, u, v, hu, hv, huS, hvS, hsum⟩ := hx
-    obtain ⟨α, β, hα, hβ, h1, h2⟩ := apery_decomp hmpos hmS hApS hApmod hApmin x u v hu hv huS hvS hsum
-    exact ⟨α, β, hα, hβ, h1, by rwa [Nat.mod_eq_of_lt hxm] at h2⟩
-  -- Step 2: Sort A_lt = {x in [1, m) | Ap x < c} by strictly increasing Ap value
-  let A_lt : Finset ℕ := (Finset.Ico 1 m).filter (fun x => Ap x < c)
-  let img : Finset ℕ := A_lt.image Ap
-  let k : ℕ := img.card
-  let emb : Fin k ↪o ℕ := img.orderEmbOfFin rfl
-  let a : ℕ → ℕ := fun i => if h : i < k then emb ⟨i, h⟩ else 0
-  let r : ℕ → ℕ := fun i => a i % m
-  have ha_mem_img : ∀ i, i < k → a i ∈ img := by
-    intro i hi
-    dsimp only [a]
-    rw [dif_pos hi]
-    exact Finset.orderEmbOfFin_mem img rfl ⟨i, hi⟩
-  have hr_mem_Alt : ∀ i, i < k → r i ∈ A_lt ∧ Ap (r i) = a i := by
-    intro i hi
-    obtain ⟨u, hu, hua⟩ := Finset.mem_image.mp (ha_mem_img i hi)
-    have hum : u < m := (Finset.mem_Ico.mp (Finset.mem_filter.mp hu).1).2
-    have hru : r i = u := by
-      dsimp only [r]
-      rw [← hua, hApr u hum]
-    rw [hru]
-    exact ⟨hu, hua⟩
-  have hr_pos : ∀ i, i < k → 1 ≤ r i := fun i hi =>
-    (Finset.mem_Ico.mp (Finset.mem_filter.mp (hr_mem_Alt i hi).1).1).1
-  have hr_lt : ∀ i, i < k → r i < m := fun i hi =>
-    (Finset.mem_Ico.mp (Finset.mem_filter.mp (hr_mem_Alt i hi).1).1).2
-  have ha_lt_c : ∀ i, i < k → a i < c := fun i hi => by
-    have := (Finset.mem_filter.mp (hr_mem_Alt i hi).1).2
-    rwa [(hr_mem_Alt i hi).2] at this
-  have hN_pos : ∀ i, i < k → 1 ≤ N (r i) := fun i hi =>
-    hN_pos_of_lt (r i) (by rw [(hr_mem_Alt i hi).2]; exact ha_lt_c i hi)
-  have ha_strict : ∀ i j, i < j → j < k → a i < a j := by
-    intro i j hij hj
-    dsimp only [a]
-    rw [dif_pos (by omega), dif_pos hj]
-    exact emb.strictMono (Fin.lt_def.mpr hij)
-  have ha_mono : ∀ i j, i ≤ j → j < k → a i ≤ a j := by
-    intro i j hij hj
-    rcases eq_or_lt_of_le hij with rfl | hlt
-    · exact le_rfl
-    · exact (ha_strict i j hlt hj).le
-  have hr_inj : ∀ i j, i < k → j < k → r i = r j → i = j := by
-    intro i j hi hj heq
-    have haeq : a i = a j := by
-      rw [← (hr_mem_Alt i hi).2, ← (hr_mem_Alt j hj).2, heq]
-    dsimp only [a] at haeq
-    rw [dif_pos hi, dif_pos hj] at haeq
-    exact congrArg Fin.val (emb.injective haeq)
-  have hN_anti : ∀ i j, i ≤ j → j < k → N (r j) ≤ N (r i) := by
-    intro i j hij hj
-    apply hN_mono
-    rw [(hr_mem_Alt i (by omega)).2, (hr_mem_Alt j hj).2]
-    exact ha_mono i j hij hj
-  have hAlt_surj : ∀ u ∈ A_lt, ∃ i, i < k ∧ r i = u := by
+/-- Two disjoint true edges `{x1, x2}`, `{x3, x4}` (Eliahou's `k = 4`): the core inequality. -/
+theorem case_TT (H : Setup S m c) (hq : 4 ≤ qq m c) (he4 : 4 ≤ S.embeddingDim)
+    (hA : S.embeddingDim + 1 ≤ (NA S m c).card) (hA2 : (NA S m c).card ≤ 2 * S.embeddingDim)
+    (hτ : ∑ x ∈ A0 S m c, dep m c x + 1 ≤ 2 * qq m c)
+    {x1 x2 x3 x4 : ℕ} (h1 : x1 ∈ A0 S m c) (h2 : x2 ∈ A0 S m c) (h3 : x3 ∈ A0 S m c)
+    (h4 : x4 ∈ A0 S m c) (h12 : x1 ≠ x2) (h13 : x1 ≠ x3) (h14 : x1 ≠ x4) (h23 : x2 ≠ x3)
+    (h24 : x2 ≠ x4) (h34 : x3 ≠ x4) (e12 : x1 + x2 ∈ A0 S m c) (e34 : x3 + x4 ∈ A0 S m c) :
+    qq m c * (NA S m c).card ≤ S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x + rho m c := by
+  have v1 := mem_Vx_of h1 h2 e12
+  have v2 := mem_Vx_of' h1 h2 e12
+  have v3 := mem_Vx_of h3 h4 e34
+  have v4 := mem_Vx_of' h3 h4 e34
+  have d1 := Vx_dep H v1
+  have d2 := Vx_dep H v2
+  have d3 := Vx_dep H v3
+  have d4 := Vx_dep H v4
+  have b12 := edge_bound H h1 h2 e12
+  have b34 := edge_bound H h3 h4 e34
+  have hn1 : x1 ∉ ({x2, x3, x4} : Finset ℕ) := by simp [h12, h13, h14]
+  have hn2 : x2 ∉ ({x3, x4} : Finset ℕ) := by simp [h23, h24]
+  have hUV : ({x1, x2, x3, x4} : Finset ℕ) ⊆ Vx S m c := by
     intro u hu
-    have hmem_img : Ap u ∈ (img : Set ℕ) := Finset.mem_image_of_mem Ap hu
-    rw [← Finset.range_orderEmbOfFin img rfl] at hmem_img
-    obtain ⟨idx, hidx⟩ := hmem_img
-    refine ⟨idx.val, idx.isLt, ?_⟩
-    have hai : a idx.val = Ap u := by
-      dsimp only [a]
-      rw [dif_pos idx.isLt]
-      exact hidx
-    dsimp only [r]
-    rw [hai, hApr u (Finset.mem_Ico.mp (Finset.mem_filter.mp hu).1).2]
-  have hT_pairs : ∀ x ∈ T, ∃ i j, i ≤ j ∧ j < k ∧ Ap x = a i + a j ∧
-      a i + a j < c + m ∧ x = (r i + r j) % m ∧ (r i + r j) % m ≠ 0 := by
-    intro x hx
-    obtain ⟨α, β, hα, hβ, hsum, hmod⟩ := hdec x hx
-    have hxlt := hAplt x
-    have hαgt := hApgt α hα
-    have hβgt := hApgt β hβ
-    have hαA : α ∈ A_lt := Finset.mem_filter.mpr ⟨hα, by omega⟩
-    have hβA : β ∈ A_lt := Finset.mem_filter.mpr ⟨hβ, by omega⟩
-    obtain ⟨i, hi, rfl⟩ := hAlt_surj α hαA
-    obtain ⟨j, hj, rfl⟩ := hAlt_surj β hβA
-    have hx_ne0 : x ≠ 0 := by
-      have := (Finset.mem_Ico.mp (hTsub hx)).1
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl | rfl <;> assumption
+  have hUc : ({x1, x2, x3, x4} : Finset ℕ).card = 4 := by
+    rw [Finset.card_insert_of_notMem hn1, Finset.card_insert_of_notMem hn2, Finset.card_pair h34]
+  have hUs : ∑ u ∈ ({x1, x2, x3, x4} : Finset ℕ), dep m c u =
+      dep m c x1 + dep m c x2 + dep m c x3 + dep m c x4 := by
+    rw [Finset.sum_insert hn1, Finset.sum_insert hn2, Finset.sum_pair h34]
+    ring
+  have hτU := tau_ge _ (Vx S m c) hUV Vx_sub (fun w hw => Vx_dep H hw)
+  rw [hUs, hUc] at hτU
+  have hnU := Finset.card_le_card hUV
+  rw [hUc] at hnU
+  -- a vertex outside `U` has depth 1 and lies in no normal pair
+  have hout : ∀ y ∈ Vx S m c, y ∉ ({x1, x2, x3, x4} : Finset ℕ) →
+      dep m c x1 + dep m c x2 + dep m c x3 + dep m c x4 + dep m c y ≤
+        ∑ x ∈ A0 S m c, dep m c x := by
+    intro y hy hyU
+    have hsub : insert y ({x1, x2, x3, x4} : Finset ℕ) ⊆ Vx S m c := by
+      intro u hu
+      rw [Finset.mem_insert] at hu
+      rcases hu with rfl | hu
+      · exact hy
+      · exact hUV hu
+    have := tau_ge _ (Vx S m c) hsub Vx_sub (fun w hw => Vx_dep H hw)
+    rw [Finset.sum_insert hyU, hUs] at this
+    omega
+  have hn5 : (Vx S m c).card ≤ 5 := by omega
+  -- weak / normal split of `X ∩ D`
+  set Tw := (NA S m c).filter
+    (fun z => ∃ x ∈ A0 S m c, ∃ y ∈ A0 S m c, z = x + y ∧ dep m c x + dep m c y + 1 = qq m c)
+    with hTw
+  set Nn := (NA S m c).filter
+    (fun z => ¬ ∃ x ∈ A0 S m c, ∃ y ∈ A0 S m c, z = x + y ∧ dep m c x + dep m c y + 1 = qq m c)
+    with hNn
+  have hsplit : Tw.card + Nn.card = (NA S m c).card :=
+    Finset.card_filter_add_card_filter_not _
+  have hTwr : Tw.card ≤ rho m c := by
+    apply card_weak_le H
+    intro z hz
+    rw [hTw, Finset.mem_filter] at hz
+    obtain ⟨hzN, x, hx, y, hy, rfl, hw⟩ := hz
+    exact ⟨x, hx, y, hy, rfl, NA_sub hzN, hw⟩
+  -- every normal weight is a normal pair inside `U`
+  have hnorm : ∀ z ∈ Nn, ∃ x ∈ ({x1, x2, x3, x4} : Finset ℕ), ∃ y ∈ ({x1, x2, x3, x4} : Finset ℕ),
+      z = x + y ∧ qq m c ≤ dep m c x + dep m c y := by
+    intro z hz
+    rw [hNn, Finset.mem_filter] at hz
+    obtain ⟨hzN, hnw⟩ := hz
+    obtain ⟨-, x, hx, y, hy, rfl⟩ := (mem_NA_iff H).1 hzN
+    have hxy := NA_sub hzN
+    have hb := edge_bound H hx hy hxy
+    have hge : qq m c ≤ dep m c x + dep m c y := by
+      by_contra hlt
+      exact hnw ⟨x, hx, y, hy, rfl, by omega⟩
+    have hxV := mem_Vx_of hx hy hxy
+    have hyV := mem_Vx_of' hx hy hxy
+    have hU1 : ∀ w ∈ ({x1, x2, x3, x4} : Finset ℕ),
+        dep m c w + qq m c ≤ dep m c x1 + dep m c x2 + dep m c x3 + dep m c x4 := by
+      intro w hw
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      rcases hw with rfl | rfl | rfl | rfl <;> omega
+    by_cases hxU : x ∈ ({x1, x2, x3, x4} : Finset ℕ)
+    · by_cases hyU : y ∈ ({x1, x2, x3, x4} : Finset ℕ)
+      · exact ⟨x, hxU, y, hyU, rfl, hge⟩
+      · have := hout y hyV hyU
+        have := hU1 x hxU
+        omega
+    · have := hout x hxV hxU
+      by_cases hyU : y ∈ ({x1, x2, x3, x4} : Finset ℕ)
+      · have := hU1 y hyU
+        omega
+      · by_cases hxy' : x = y
+        · subst hxy'
+          omega
+        · -- two vertices outside `U`: `n ≥ 6`
+          have hsub : insert x (insert y ({x1, x2, x3, x4} : Finset ℕ)) ⊆ Vx S m c := by
+            intro u hu
+            rw [Finset.mem_insert, Finset.mem_insert] at hu
+            rcases hu with rfl | rfl | hu
+            · exact hxV
+            · exact hyV
+            · exact hUV hu
+          have hc := Finset.card_le_card hsub
+          rw [Finset.card_insert_of_notMem (by rw [Finset.mem_insert]; tauto),
+            Finset.card_insert_of_notMem hyU, hUc] at hc
+          omega
+  have hNn := N_cover Nn (dep m c) hnorm
+  obtain ⟨hN6, hN4, hN3, hNl⟩ := N_bounds _ _ _ _ _ _ hNn b12 b34 (by omega) d1 d2 d3 d4 hq
+  -- decomposable vertices, primitive vertices and the size of `Img2`
+  have hdv : ∀ u ∈ Vx S m c, u ∈ NA S m c →
+      (NA S m c).card ≤ Nat.choose (Vx S m c).card 2 + 1 := fun u hu huN => card_NA_dv H hu huN
+  have hVP : (∀ u ∈ Vx S m c, u ∉ NA S m c) → (Vx S m c).card + 1 ≤ S.embeddingDim :=
+    fun h => e_ge H (Vx S m c) (fun u hu => ⟨Vx_sub hu, h u hu⟩)
+  have hImg : (NA S m c).card ≤ Nat.choose ((Vx S m c).card + 1) 2 :=
+    (Finset.card_le_card (NA_sub_Img2 H)).trans (card_Img2 _)
+  -- with `n = 4` and `a = 10` all four loops are edges
+  have hloops : (Vx S m c).card = 4 → (NA S m c).card = 10 →
+      qq m c ≤ 2 * dep m c x1 + 1 ∧ qq m c ≤ 2 * dep m c x2 + 1 ∧
+        qq m c ≤ 2 * dep m c x3 + 1 ∧ qq m c ≤ 2 * dep m c x4 + 1 := by
+    intro hn4 ha10
+    have hVU : ({x1, x2, x3, x4} : Finset ℕ) = Vx S m c :=
+      Finset.eq_of_subset_of_card_le hUV (by omega)
+    have hsub : NA S m c ⊆ Img2 ({x1, x2, x3, x4} : Finset ℕ) := by
+      rw [hVU]
+      exact NA_sub_Img2 H
+    have hc := card_Img2 ({x1, x2, x3, x4} : Finset ℕ)
+    rw [hUc] at hc
+    have heq := Finset.eq_of_subset_of_card_le hsub (by
+      have : Nat.choose (4 + 1) 2 = 10 := by decide
+      omega)
+    have hl : ∀ w ∈ ({x1, x2, x3, x4} : Finset ℕ), qq m c ≤ 2 * dep m c w + 1 := by
+      intro w hw
+      have hwA := Vx_sub (hUV hw)
+      have hww : w + w ∈ A0 S m c := by
+        apply NA_sub
+        rw [heq]
+        exact add_mem_Img2 hw hw
+      have := edge_bound H hwA hwA hww
       omega
-    rcases le_total i j with hij | hji
-    · refine ⟨i, j, hij, hj, ?_, ?_, hmod, by omega⟩
-      · rw [hsum, (hr_mem_Alt i hi).2, (hr_mem_Alt j hj).2]
-      · rw [← (hr_mem_Alt i hi).2, ← (hr_mem_Alt j hj).2]; omega
-    · refine ⟨j, i, hji, hi, ?_, ?_, ?_, ?_⟩
-      · rw [hsum, (hr_mem_Alt i hi).2, (hr_mem_Alt j hj).2, add_comm]
-      · rw [← (hr_mem_Alt i hi).2, ← (hr_mem_Alt j hj).2]; omega
-      · rw [hmod, add_comm]
-      · rw [add_comm, ← hmod]; exact hx_ne0
-  have hpair_full : ∀ i j, i < k → j < k → a i + a j < c + m →
-      L ≤ N (r i) + N (r j) ∧
-      ((r i < ρ ∨ r j < ρ) → L + 1 ≤ N (r i) + N (r j)) ∧
-      (N (r i) + N (r j) = L → ρ ≤ r i ∧ ρ ≤ r j ∧ q (r i) + q (r j) = L) := by
-    intro i j hi hj hsum
-    exact pair_sum_N hρ1 hρm hc_eq (hr_pos i hi) (hr_pos j hj)
-      (by rw [← (hr_mem_Alt i hi).2]; exact hAp_qr (r i) (hr_lt i hi))
-      (by rw [← (hr_mem_Alt j hj).2]; exact hAp_qr (r j) (hr_lt j hj))
-      (hlev (r i) (hr_lt i hi)) (hlev (r j) (hr_lt j hj)) hsum
-  have hsum3 : ∀ i₀ i₁ i₂, i₀ < k → i₁ < k → i₂ < k →
-      i₀ ≠ i₁ → i₀ ≠ i₂ → i₁ ≠ i₂ → N 0 + N (r i₀) + N (r i₁) + N (r i₂) ≤ n := by
-    intro i₀ i₁ i₂ h0 h1 h2 h01 h02 h12
-    have hR : ∀ x ∈ ({0, r i₀, r i₁, r i₂} : Finset ℕ), x < m := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl
-      · exact hmpos
-      · exact hr_lt i₀ h0
-      · exact hr_lt i₁ h1
-      · exact hr_lt i₂ h2
-    have hle := hcnt {0, r i₀, r i₁, r i₂} hR
-    have h0r0 : (0 : ℕ) ≠ r i₀ := by have := hr_pos i₀ h0; omega
-    have h0r1 : (0 : ℕ) ≠ r i₁ := by have := hr_pos i₁ h1; omega
-    have h0r2 : (0 : ℕ) ≠ r i₂ := by have := hr_pos i₂ h2; omega
-    have hr01 : r i₀ ≠ r i₁ := fun h => h01 (hr_inj _ _ h0 h1 h)
-    have hr02 : r i₀ ≠ r i₂ := fun h => h02 (hr_inj _ _ h0 h2 h)
-    have hr12 : r i₁ ≠ r i₂ := fun h => h12 (hr_inj _ _ h1 h2 h)
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r2]),
-      Finset.sum_insert (by simp [hr01, hr02]),
-      Finset.sum_insert (by simp [hr12]),
-      Finset.sum_singleton] at hle
-    omega
-  have hsum4 : ∀ i₀ i₁ i₂ i₃, i₀ < k → i₁ < k → i₂ < k → i₃ < k →
-      i₀ ≠ i₁ → i₀ ≠ i₂ → i₀ ≠ i₃ → i₁ ≠ i₂ → i₁ ≠ i₃ → i₂ ≠ i₃ →
-      N 0 + N (r i₀) + N (r i₁) + N (r i₂) + N (r i₃) ≤ n := by
-    intro i₀ i₁ i₂ i₃ h0 h1 h2 h3 h01 h02 h03 h12 h13 h23
-    have hR : ∀ x ∈ ({0, r i₀, r i₁, r i₂, r i₃} : Finset ℕ), x < m := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl
-      · exact hmpos
-      · exact hr_lt i₀ h0
-      · exact hr_lt i₁ h1
-      · exact hr_lt i₂ h2
-      · exact hr_lt i₃ h3
-    have hle := hcnt {0, r i₀, r i₁, r i₂, r i₃} hR
-    have h0r0 : (0 : ℕ) ≠ r i₀ := by have := hr_pos i₀ h0; omega
-    have h0r1 : (0 : ℕ) ≠ r i₁ := by have := hr_pos i₁ h1; omega
-    have h0r2 : (0 : ℕ) ≠ r i₂ := by have := hr_pos i₂ h2; omega
-    have h0r3 : (0 : ℕ) ≠ r i₃ := by have := hr_pos i₃ h3; omega
-    have hr01 : r i₀ ≠ r i₁ := fun h => h01 (hr_inj _ _ h0 h1 h)
-    have hr02 : r i₀ ≠ r i₂ := fun h => h02 (hr_inj _ _ h0 h2 h)
-    have hr03 : r i₀ ≠ r i₃ := fun h => h03 (hr_inj _ _ h0 h3 h)
-    have hr12 : r i₁ ≠ r i₂ := fun h => h12 (hr_inj _ _ h1 h2 h)
-    have hr13 : r i₁ ≠ r i₃ := fun h => h13 (hr_inj _ _ h1 h3 h)
-    have hr23 : r i₂ ≠ r i₃ := fun h => h23 (hr_inj _ _ h2 h3 h)
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r2, h0r3]),
-      Finset.sum_insert (by simp [hr01, hr02, hr03]),
-      Finset.sum_insert (by simp [hr12, hr13]),
-      Finset.sum_insert (by simp [hr23]),
-      Finset.sum_singleton] at hle
-    omega
-  have hsum5 : ∀ i₀ i₁ i₂ i₃ i₄, i₀ < k → i₁ < k → i₂ < k → i₃ < k → i₄ < k →
-      i₀ ≠ i₁ → i₀ ≠ i₂ → i₀ ≠ i₃ → i₀ ≠ i₄ →
-      i₁ ≠ i₂ → i₁ ≠ i₃ → i₁ ≠ i₄ → i₂ ≠ i₃ → i₂ ≠ i₄ → i₃ ≠ i₄ →
-      N 0 + N (r i₀) + N (r i₁) + N (r i₂) + N (r i₃) + N (r i₄) ≤ n := by
-    intro i₀ i₁ i₂ i₃ i₄ h0 h1 h2 h3 h4 h01 h02 h03 h04 h12 h13 h14 h23 h24 h34
-    have hR : ∀ x ∈ ({0, r i₀, r i₁, r i₂, r i₃, r i₄} : Finset ℕ), x < m := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact hmpos
-      · exact hr_lt i₀ h0
-      · exact hr_lt i₁ h1
-      · exact hr_lt i₂ h2
-      · exact hr_lt i₃ h3
-      · exact hr_lt i₄ h4
-    have hle := hcnt {0, r i₀, r i₁, r i₂, r i₃, r i₄} hR
-    have h0r0 : (0 : ℕ) ≠ r i₀ := by have := hr_pos i₀ h0; omega
-    have h0r1 : (0 : ℕ) ≠ r i₁ := by have := hr_pos i₁ h1; omega
-    have h0r2 : (0 : ℕ) ≠ r i₂ := by have := hr_pos i₂ h2; omega
-    have h0r3 : (0 : ℕ) ≠ r i₃ := by have := hr_pos i₃ h3; omega
-    have h0r4 : (0 : ℕ) ≠ r i₄ := by have := hr_pos i₄ h4; omega
-    have hr01 : r i₀ ≠ r i₁ := fun h => h01 (hr_inj _ _ h0 h1 h)
-    have hr02 : r i₀ ≠ r i₂ := fun h => h02 (hr_inj _ _ h0 h2 h)
-    have hr03 : r i₀ ≠ r i₃ := fun h => h03 (hr_inj _ _ h0 h3 h)
-    have hr04 : r i₀ ≠ r i₄ := fun h => h04 (hr_inj _ _ h0 h4 h)
-    have hr12 : r i₁ ≠ r i₂ := fun h => h12 (hr_inj _ _ h1 h2 h)
-    have hr13 : r i₁ ≠ r i₃ := fun h => h13 (hr_inj _ _ h1 h3 h)
-    have hr14 : r i₁ ≠ r i₄ := fun h => h14 (hr_inj _ _ h1 h4 h)
-    have hr23 : r i₂ ≠ r i₃ := fun h => h23 (hr_inj _ _ h2 h3 h)
-    have hr24 : r i₂ ≠ r i₄ := fun h => h24 (hr_inj _ _ h2 h4 h)
-    have hr34 : r i₃ ≠ r i₄ := fun h => h34 (hr_inj _ _ h3 h4 h)
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r2, h0r3, h0r4]),
-      Finset.sum_insert (by simp [hr01, hr02, hr03, hr04]),
-      Finset.sum_insert (by simp [hr12, hr13, hr14]),
-      Finset.sum_insert (by simp [hr23, hr24]),
-      Finset.sum_insert (by simp [hr34]),
-      Finset.sum_singleton] at hle
-    omega
-  have hsum6 : 6 ≤ k → ∀ i₀ i₁ i₂ i₃ i₄ i₅,
-      i₀ < k → i₁ < k → i₂ < k → i₃ < k → i₄ < k → i₅ < k →
-      i₀ ≠ i₁ → i₀ ≠ i₂ → i₀ ≠ i₃ → i₀ ≠ i₄ → i₀ ≠ i₅ →
-      i₁ ≠ i₂ → i₁ ≠ i₃ → i₁ ≠ i₄ → i₁ ≠ i₅ →
-      i₂ ≠ i₃ → i₂ ≠ i₄ → i₂ ≠ i₅ → i₃ ≠ i₄ → i₃ ≠ i₅ → i₄ ≠ i₅ →
-      N 0 + N (r i₀) + N (r i₁) + N (r i₂) + N (r i₃) + N (r i₄) + N (r i₅) ≤ n := by
-    intro _ i₀ i₁ i₂ i₃ i₄ i₅ h0 h1 h2 h3 h4 h5
-      h01 h02 h03 h04 h05 h12 h13 h14 h15 h23 h24 h25 h34 h35 h45
-    have hR : ∀ x ∈ ({0, r i₀, r i₁, r i₂, r i₃, r i₄, r i₅} : Finset ℕ), x < m := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact hmpos
-      · exact hr_lt i₀ h0
-      · exact hr_lt i₁ h1
-      · exact hr_lt i₂ h2
-      · exact hr_lt i₃ h3
-      · exact hr_lt i₄ h4
-      · exact hr_lt i₅ h5
-    have hle := hcnt {0, r i₀, r i₁, r i₂, r i₃, r i₄, r i₅} hR
-    have h0r0 : (0 : ℕ) ≠ r i₀ := by have := hr_pos i₀ h0; omega
-    have h0r1 : (0 : ℕ) ≠ r i₁ := by have := hr_pos i₁ h1; omega
-    have h0r2 : (0 : ℕ) ≠ r i₂ := by have := hr_pos i₂ h2; omega
-    have h0r3 : (0 : ℕ) ≠ r i₃ := by have := hr_pos i₃ h3; omega
-    have h0r4 : (0 : ℕ) ≠ r i₄ := by have := hr_pos i₄ h4; omega
-    have h0r5 : (0 : ℕ) ≠ r i₅ := by have := hr_pos i₅ h5; omega
-    have hr01 : r i₀ ≠ r i₁ := fun h => h01 (hr_inj _ _ h0 h1 h)
-    have hr02 : r i₀ ≠ r i₂ := fun h => h02 (hr_inj _ _ h0 h2 h)
-    have hr03 : r i₀ ≠ r i₃ := fun h => h03 (hr_inj _ _ h0 h3 h)
-    have hr04 : r i₀ ≠ r i₄ := fun h => h04 (hr_inj _ _ h0 h4 h)
-    have hr05 : r i₀ ≠ r i₅ := fun h => h05 (hr_inj _ _ h0 h5 h)
-    have hr12 : r i₁ ≠ r i₂ := fun h => h12 (hr_inj _ _ h1 h2 h)
-    have hr13 : r i₁ ≠ r i₃ := fun h => h13 (hr_inj _ _ h1 h3 h)
-    have hr14 : r i₁ ≠ r i₄ := fun h => h14 (hr_inj _ _ h1 h4 h)
-    have hr15 : r i₁ ≠ r i₅ := fun h => h15 (hr_inj _ _ h1 h5 h)
-    have hr23 : r i₂ ≠ r i₃ := fun h => h23 (hr_inj _ _ h2 h3 h)
-    have hr24 : r i₂ ≠ r i₄ := fun h => h24 (hr_inj _ _ h2 h4 h)
-    have hr25 : r i₂ ≠ r i₅ := fun h => h25 (hr_inj _ _ h2 h5 h)
-    have hr34 : r i₃ ≠ r i₄ := fun h => h34 (hr_inj _ _ h3 h4 h)
-    have hr35 : r i₃ ≠ r i₅ := fun h => h35 (hr_inj _ _ h3 h5 h)
-    have hr45 : r i₄ ≠ r i₅ := fun h => h45 (hr_inj _ _ h4 h5 h)
-    rw [Finset.sum_insert (by simp [h0r0, h0r1, h0r2, h0r3, h0r4, h0r5]),
-      Finset.sum_insert (by simp [hr01, hr02, hr03, hr04, hr05]),
-      Finset.sum_insert (by simp [hr12, hr13, hr14, hr15]),
-      Finset.sum_insert (by simp [hr23, hr24, hr25]),
-      Finset.sum_insert (by simp [hr34, hr35]),
-      Finset.sum_insert (by simp [hr45]),
-      Finset.sum_singleton] at hle
-    omega
-  have hT_le_set : ∀ (d : ℕ) (F : Finset (Fin d × Fin d)),
-      (∀ x ∈ T, ∃ p ∈ F, x = (r p.1.val + r p.2.val) % m) → T.card ≤ F.card := by
-    intro d F hcov
-    have hsub : T ⊆ F.image (fun p => (r p.1.val + r p.2.val) % m) := by
-      intro x hx
-      obtain ⟨p, hp, rfl⟩ := hcov x hx
-      exact Finset.mem_image.mpr ⟨p, hp, rfl⟩
-    exact (Finset.card_le_card hsub).trans Finset.card_image_le
-  -- Prove 3 <= k
-  have hk3 : 3 ≤ k := by
-    by_contra hlt
-    have hk2 : k ≤ 2 := by omega
-    have hle : T.card ≤ 3 := by
-      rw [← card_FP2]
-      apply hT_le_set 2 FP2
-      intro x hx
-      obtain ⟨i, j, hij, hj, _, _, hmod, _⟩ := hT_pairs x hx
-      refine ⟨(⟨i, by omega⟩, ⟨j, by omega⟩), ?_, hmod⟩
-      simp only [FP2, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact Fin.le_def.mpr hij
-    omega
-  -- Dispatch into the 4 main branches
-  by_cases hB1 : 5 ≤ k ∧ a 0 + a 4 < c + m
-  · obtain ⟨hk5, h04⟩ := hB1
-    by_cases hB2 : a 1 + a 3 < c + m
-    · by_cases hB3 : 2 * a 2 < c + m
-      · -- Branch 1
-        have hP04 := (hpair_full 0 4 (by omega) (by omega) h04).1
-        have hP13 := (hpair_full 1 3 (by omega) (by omega) hB2).1
-        have hP22 := (hpair_full 2 2 (by omega) (by omega) (by omega)).1
-        have h5 := hsum5 0 1 2 3 4 (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega)
-        exact win_of_three_L_add_three hc_eq hρm hm3e (by omega)
-      · -- Branch 4
-        have hTcard : m ≤ e + 9 ∨ 6 ≤ k := by
-          by_cases hk6 : 6 ≤ k
-          · exact Or.inr hk6
-          · left
-            have hk5eq : k = 5 := by omega
-            have hle : T.card ≤ 9 := by
-              rw [← card_FP5No22]
-              apply hT_le_set 5 FP5No22
-              intro x hx
-              obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-              refine ⟨(⟨i, by omega⟩, ⟨j, by omega⟩), ?_, hmod⟩
-              simp only [FP5No22, Finset.mem_filter, Finset.mem_univ, true_and]
-              refine ⟨Fin.le_def.mpr hij, ?_⟩
-              intro hi2
-              have h1 := ha_mono 2 i hi2 (by omega)
-              have h2 := ha_mono 2 j (by omega) hj
-              omega
+    exact ⟨hl x1 (by simp), hl x2 (by simp), hl x3 (by simp), hl x4 (by simp)⟩
+  have c42 : Nat.choose 4 2 = 6 := by decide
+  have c52 : Nat.choose 5 2 = 10 := by decide
+  have c62 : Nat.choose 6 2 = 15 := by decide
+  -- the case analysis
+  obtain ⟨r, hr⟩ : ∃ r, (NA S m c).card + r = 2 * S.embeddingDim := ⟨_, Nat.add_sub_of_le hA2⟩
+  have hρN : (NA S m c).card ≤ rho m c + Nn.card := by omega
+  rcases (show 2 * qq m c ≤ ∑ x ∈ A0 S m c, dep m c x + 1 ∨
+      ∑ x ∈ A0 S m c, dep m c x + 2 = 2 * qq m c by omega) with hτ1 | hτ2
+  · -- τ = 2q − 1
+    by_cases hgood : 1 ≤ r ∨ 6 ≤ S.embeddingDim
+    · apply arith_W1 _ _ _ _ _ Nn.card r (by omega) hr hρN hτ1
+      rcases hgood with hr1 | he6
+      · have : 3 * 1 ≤ (qq m c - 1) * r := Nat.mul_le_mul (by omega) hr1
+        omega
+      · omega
+    · push Not at hgood
+      have hr0 : r = 0 := by omega
+      rcases (show (Vx S m c).card = 4 ∨ (Vx S m c).card = 5 by omega) with hn4 | hn5'
+      · -- n = 4
+        by_cases hD : ∃ u ∈ Vx S m c, u ∈ NA S m c
+        · obtain ⟨u, hu, huN⟩ := hD
+          have := hdv u hu huN
+          rw [hn4, c42] at this
+          -- a ≤ 7 forces e = 4 impossible with r = 0 and e ≥ 4, so e = ... contradiction
+          omega
+        · push Not at hD
+          have he5 := hVP hD
+          have ha10 : (NA S m c).card = 10 := by
+            rw [hn4, c52] at hImg
             omega
-        exact win_two_pairs_five hρ1 hρm hc_eq hL3 he4 h2e hm3e hTcard
-          (fun i j hi hj h => ⟨(hpair_full i j hi hj h).1, (hpair_full i j hi hj h).2.1⟩)
-          hr_lt hr_inj hN_pos hN0 hsum5 hsum6
-          0 4 1 3 2 (by omega) (by omega) (by omega) (by omega) (by omega) hk5
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) h04 hB2
-    · by_cases h12 : a 1 + a 2 < c + m
-      · -- Subcase 3A
-        have hTcard : m ≤ e + 9 ∨ 6 ≤ k := by
-          by_cases hk6 : 6 ≤ k
-          · exact Or.inr hk6
-          · left
-            have hk5eq : k = 5 := by omega
-            have hle : T.card ≤ 8 := by
-              rw [← card_FP5No13]
-              apply hT_le_set 5 FP5No13
-              intro x hx
-              obtain ⟨i, j, hij, hj, _, hlt, hmod, _⟩ := hT_pairs x hx
-              refine ⟨(⟨i, by omega⟩, ⟨j, by omega⟩), ?_, hmod⟩
-              simp only [FP5No13, Finset.mem_filter, Finset.mem_univ, true_and]
-              refine ⟨Fin.le_def.mpr hij, ?_⟩
-              rintro ⟨hi1, hj3⟩
-              have h1 := ha_mono 1 i hi1 (by omega)
-              have h2 := ha_mono 3 j hj3 hj
-              omega
-            omega
-        exact win_two_pairs_five hρ1 hρm hc_eq hL3 he4 h2e hm3e hTcard
-          (fun i j hi hj h => ⟨(hpair_full i j hi hj h).1, (hpair_full i j hi hj h).2.1⟩)
-          hr_lt hr_inj hN_pos hN0 hsum5 hsum6
-          0 4 1 2 3 (by omega) (by omega) (by omega) (by omega) (by omega) hk5
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) h04 h12
-      · -- Subcase 3B
-        exact branch_3B hmpos hmS hρm hc_eq hL3 he4 h2e hk5
-          hApS hApmod hApmin hAp0 hAplt hApgt hApr hN0 hN_pos_of_lt hcnt
-          (fun x => by simp [T]) (fun x => by simp [P']) (fun x => by simp [A_lt])
-          hP'_card hTsub hm_le_eT hT_ge_e1
-          hr_mem_Alt hr_pos hr_lt ha_strict ha_mono hr_inj hAlt_surj hT_pairs
-          (fun i j hi hj h => (hpair_full i j hi hj h).1) (by omega)
-  · -- Branch 2
-    by_cases h2A : k = 3 ∨ (4 ≤ k ∧ c + m ≤ a 0 + a 3)
-    · exact branch_2A hρm hc_eq hL3 he4 h2e hm3e hk3 hm_le_eT hN0
-        hAp_qr (fun i hi => (hr_mem_Alt i hi).2) hr_lt ha_strict ha_mono hr_inj hN_anti
-        hT_pairs hpair_full
-        (hsum3 0 1 2 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
-        hT_le_set (fun i j hij hj hlt => by
-          rcases h2A with hk3eq | ⟨hk4, h03⟩
-          · omega
-          · by_contra hge
-            have h1 := ha_mono 0 i (Nat.zero_le i) (by omega)
-            have h2 := ha_mono 3 j (by omega) hj
-            omega)
-    · push Not at h2A hB1
-      have hk4 : 4 ≤ k := by omega
-      have h03lt : a 0 + a 3 < c + m := h2A.2 hk4
-      exact branch_2B hρ1 hρm hc_eq hL3 he4 h2e hm3e hk4 hTsub hm_le_eT hN0
-        hApr hAp_qr hlev (fun i hi => (hr_mem_Alt i hi).2) hr_pos hr_lt
-        ha_strict ha_mono hr_inj hN_pos hT_pairs hpair_full
-        (hsum4 0 1 2 3 (by omega) (by omega) (by omega) (by omega)
-          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
-        hsum5 hsum6 hT_le_set h03lt (fun i j hij hj hlt => by
-          by_contra hge
-          have hk5 : 5 ≤ k := by omega
-          have h04ge : c + m ≤ a 0 + a 4 := hB1 hk5
-          have h1 := ha_mono 0 i (Nat.zero_le i) (by omega)
-          have h2 := ha_mono 4 j (by omega) hj
-          omega)
+          obtain ⟨l1, l2, l3, l4⟩ := hloops hn4 ha10
+          apply arith_W1 _ _ _ _ _ Nn.card r (by omega) hr hρN hτ1
+          have hN : Nn.card ≤ 4 := hNl l1 l2 l3 l4
+          rw [hr0, Nat.mul_zero]
+          omega
+      · -- n = 5: the four depths sum to 2q − 2
+        have hs : dep m c x1 + dep m c x2 + dep m c x3 + dep m c x4 + 2 ≤ 2 * qq m c := by omega
+        have := hN4 hs
+        apply arith_W1 _ _ _ _ _ Nn.card r (by omega) hr hρN hτ1
+        rw [hr0, Nat.mul_zero]
+        omega
+  · -- τ = 2q − 2: n = 4 and the four depths sum to 2q − 2
+    have hs : dep m c x1 + dep m c x2 + dep m c x3 + dep m c x4 + 2 ≤ 2 * qq m c := by omega
+    have hn4 : (Vx S m c).card = 4 := by omega
+    have hN := hN4 hs
+    rcases (show 2 ≤ r ∨ r = 1 ∨ r = 0 by omega) with hr2 | hr1 | hr0
+    · apply arith_W2 _ _ _ _ _ Nn.card r (by omega) hr hρN (by omega)
+      have : 3 * 2 ≤ (qq m c - 1) * r := Nat.mul_le_mul (by omega) hr2
+      omega
+    · apply arith_W2 _ _ _ _ _ Nn.card r (by omega) hr hρN (by omega)
+      rw [hr1, Nat.mul_one]
+      rcases (show qq m c = 4 ∨ 5 ≤ qq m c by omega) with hq4 | hq5
+      · have := hN3 hs hq4
+        omega
+      · omega
+    · -- a = 2e ≥ 8: no decomposable vertex, so e ≥ 5, a = 10, every depth is (q − 1)/2
+      have hnD : ∀ u ∈ Vx S m c, u ∉ NA S m c := by
+        intro u hu huN
+        have := hdv u hu huN
+        rw [hn4, c42] at this
+        omega
+      have he5 := hVP hnD
+      have ha10 : (NA S m c).card = 10 := by
+        rw [hn4, c52] at hImg
+        omega
+      obtain ⟨l1, l2, l3, l4⟩ := hloops hn4 ha10
+      have hVU : ({x1, x2, x3, x4} : Finset ℕ) = Vx S m c :=
+        Finset.eq_of_subset_of_card_le hUV (by omega)
+      have hall : ∀ u ∈ Vx S m c, 2 * dep m c u + 1 = qq m c := by
+        intro u hu
+        rw [← hVU] at hu
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+        rcases hu with rfl | rfl | rfl | rfl <;> omega
+      exact W_of_rho _ _ _ _ _ (card_le_rho_of_exact H hall) hA2 (by omega)
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- Two vertices of depth exactly `(q − 1)/2`, both loopy and adjacent: three weak weights, `ρ ≥ 3`. -/
+lemma rho_ge3 (H : Setup S m c) {u v : ℕ} (hu : u ∈ A0 S m c) (hv : v ∈ A0 S m c) (huv : u ≠ v)
+    (huu : u + u ∈ A0 S m c) (hvv : v + v ∈ A0 S m c) (huv' : u + v ∈ A0 S m c)
+    (eu : 2 * dep m c u + 1 = qq m c) (ev : 2 * dep m c v + 1 = qq m c) : 3 ≤ rho m c := by
+  have := card_weak_le H ({u + u, v + v, u + v} : Finset ℕ) (fun z hz => by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+    rcases hz with rfl | rfl | rfl
+    · exact ⟨u, hu, u, hu, rfl, huu, by omega⟩
+    · exact ⟨v, hv, v, hv, rfl, hvv, by omega⟩
+    · exact ⟨u, hu, v, hv, rfl, huv', by omega⟩)
+  rw [Finset.card_insert_of_notMem (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega),
+    Finset.card_pair (by omega)] at this
+  exact this
+
+/-- All true edges inside the triangle `{x1, x2, x3}` (Eliahou's `k = 3` with a triangle). -/
+theorem case_tri (H : Setup S m c) (hq : 4 ≤ qq m c) (he4 : 4 ≤ S.embeddingDim)
+    (hA : S.embeddingDim + 1 ≤ (NA S m c).card) (hA2 : (NA S m c).card ≤ 2 * S.embeddingDim)
+    (hτ : ∑ x ∈ A0 S m c, dep m c x + 1 ≤ 2 * qq m c)
+    {x1 x2 x3 : ℕ} (h1 : x1 ∈ A0 S m c) (h2 : x2 ∈ A0 S m c) (h3 : x3 ∈ A0 S m c)
+    (h12 : x1 ≠ x2) (h13 : x1 ≠ x3) (h23 : x2 ≠ x3)
+    (e12 : x1 + x2 ∈ A0 S m c) (e13 : x1 + x3 ∈ A0 S m c) (e23 : x2 + x3 ∈ A0 S m c)
+    (htri : ∀ u ∈ A0 S m c, ∀ v ∈ A0 S m c, u ≠ v → u + v ∈ A0 S m c →
+      (u = x1 ∨ u = x2 ∨ u = x3) ∧ (v = x1 ∨ v = x2 ∨ v = x3)) :
+    qq m c * (NA S m c).card ≤ S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x + rho m c := by
+  have v1 := mem_Vx_of h1 h2 e12
+  have v2 := mem_Vx_of' h1 h2 e12
+  have v3 := mem_Vx_of' h1 h3 e13
+  have b12 := edge_bound H h1 h2 e12
+  have b13 := edge_bound H h1 h3 e13
+  have b23 := edge_bound H h2 h3 e23
+  have hn1 : x1 ∉ ({x2, x3} : Finset ℕ) := by simp [h12, h13]
+  have hUV : ({x1, x2, x3} : Finset ℕ) ⊆ Vx S m c := by
+    intro u hu
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl <;> assumption
+  have hUc : ({x1, x2, x3} : Finset ℕ).card = 3 := by
+    rw [Finset.card_insert_of_notMem hn1, Finset.card_pair h23]
+  have hUs : ∑ u ∈ ({x1, x2, x3} : Finset ℕ), dep m c u =
+      dep m c x1 + dep m c x2 + dep m c x3 := by
+    rw [Finset.sum_insert hn1, Finset.sum_pair h23]
+    ring
+  have hτU := tau_ge _ (Vx S m c) hUV Vx_sub (fun w hw => Vx_dep H hw)
+  rw [hUs, hUc] at hτU
+  have heτ : 4 * ∑ x ∈ A0 S m c, dep m c x ≤
+      S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x := Nat.mul_le_mul_right _ he4
+  -- vertices outside the triangle are loopy, and every weight is in `Img2 U` or a loop outside
+  have hloopy : ∀ t ∈ Vx S m c, t ∉ ({x1, x2, x3} : Finset ℕ) → t + t ∈ A0 S m c := by
+    intro t ht htU
+    obtain ⟨htA, w, hw, htw⟩ := mem_Vx.1 ht
+    by_cases htw' : t = w
+    · rw [← htw'] at htw
+      exact htw
+    · exfalso
+      apply htU
+      have := (htri t htA w hw htw' htw).1
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      exact this
+  have hNsub : NA S m c ⊆ Img2 ({x1, x2, x3} : Finset ℕ) ∪
+      ((Vx S m c).filter (· ∉ ({x1, x2, x3} : Finset ℕ))).image (fun t => t + t) := by
+    intro z hz
+    obtain ⟨-, u, hu, v, hv, rfl⟩ := (mem_NA_iff H).1 hz
+    have huv := NA_sub hz
+    rw [Finset.mem_union]
+    by_cases he : u = v
+    · by_cases huU : u ∈ ({x1, x2, x3} : Finset ℕ)
+      · left
+        rw [← he]
+        exact add_mem_Img2 huU huU
+      · right
+        rw [Finset.mem_image]
+        exact ⟨u, Finset.mem_filter.2 ⟨mem_Vx_of hu hv huv, huU⟩, by rw [he]⟩
+    · left
+      obtain ⟨hu', hv'⟩ := htri u hu v hv he huv
+      apply add_mem_Img2 <;> simp only [Finset.mem_insert, Finset.mem_singleton] <;> assumption
+  -- at most one vertex outside the triangle
+  have hout : ∀ t ∈ Vx S m c, t ∉ ({x1, x2, x3} : Finset ℕ) →
+      dep m c x1 + dep m c x2 + dep m c x3 + dep m c t ≤ ∑ x ∈ A0 S m c, dep m c x ∧
+        qq m c ≤ 2 * dep m c t + 1 := by
+    intro t ht htU
+    have hsub : insert t ({x1, x2, x3} : Finset ℕ) ⊆ Vx S m c := by
+      intro u hu
+      rw [Finset.mem_insert] at hu
+      rcases hu with rfl | hu
+      · exact ht
+      · exact hUV hu
+    have := tau_ge _ (Vx S m c) hsub Vx_sub (fun w hw => Vx_dep H hw)
+    rw [Finset.sum_insert htU, hUs] at this
+    have htA := Vx_sub ht
+    have := edge_bound H htA htA (hloopy t ht htU)
+    exact ⟨by omega, by omega⟩
+  have hO1 : ((Vx S m c).filter (· ∉ ({x1, x2, x3} : Finset ℕ))).card ≤ 1 := by
+    rw [Finset.card_le_one]
+    intro t ht s hs
+    rw [Finset.mem_filter] at ht hs
+    by_contra hts
+    have hsub : insert t (insert s ({x1, x2, x3} : Finset ℕ)) ⊆ Vx S m c := by
+      intro u hu
+      rw [Finset.mem_insert, Finset.mem_insert] at hu
+      rcases hu with rfl | rfl | hu
+      · exact ht.1
+      · exact hs.1
+      · exact hUV hu
+    have hts' : t ∉ insert s ({x1, x2, x3} : Finset ℕ) := by
+      rw [Finset.mem_insert]
+      rintro (h | h)
+      · exact hts h
+      · exact ht.2 h
+    have := tau_ge _ (Vx S m c) hsub Vx_sub (fun w hw => Vx_dep H hw)
+    rw [Finset.sum_insert hts', Finset.sum_insert hs.2, hUs] at this
+    have et := (hout t ht.1 ht.2).2
+    have es := (hout s hs.1 hs.2).2
+    omega
+  have hc6 := card_Img2 ({x1, x2, x3} : Finset ℕ)
+  rw [hUc] at hc6
+  have c42 : Nat.choose (3 + 1) 2 = 6 := by decide
+  rw [c42] at hc6
+  rcases Nat.eq_zero_or_pos ((Vx S m c).filter (· ∉ ({x1, x2, x3} : Finset ℕ))).card with h0 | hpos
+  · -- `V = {x1, x2, x3}`: `a ≤ 6`
+    rw [Finset.card_eq_zero] at h0
+    rw [h0, Finset.image_empty, Finset.union_empty] at hNsub
+    have ha6 := (Finset.card_le_card hNsub).trans hc6
+    rcases (show (NA S m c).card = 5 ∨ (NA S m c).card = 6 by omega) with ha | ha
+    · have he : S.embeddingDim = 4 := by omega
+      rw [ha, he]
+      rcases (show dep m c x1 + dep m c x2 + 1 = qq m c ∨ qq m c ≤ dep m c x1 + dep m c x2 by omega)
+        with hw | hw
+      · have := rho_pos_of_weak H h1 h2 e12 hw
+        rcases (show qq m c = 4 ∨ 5 ≤ qq m c by omega) with hq4 | hq5
+        · rw [hq4]
+          omega
+        · omega
+      · omega
+    · -- `a = 6`: all three loops are edges
+      have heq := Finset.eq_of_subset_of_card_le hNsub (by omega)
+      have hll : ∀ w ∈ ({x1, x2, x3} : Finset ℕ), w + w ∈ A0 S m c := fun w hw => by
+        apply NA_sub
+        rw [heq]
+        exact add_mem_Img2 hw hw
+      have l1 := hll x1 (by simp)
+      have l2 := hll x2 (by simp)
+      have l3 := hll x3 (by simp)
+      have k1 := edge_bound H h1 h1 l1
+      have k2 := edge_bound H h2 h2 l2
+      have k3 := edge_bound H h3 h3 l3
+      rw [ha]
+      rcases (show S.embeddingDim = 4 ∨ S.embeddingDim = 5 by omega) with he | he
+      · rw [he]
+        by_cases f1 : 2 * dep m c x1 + 1 = qq m c <;> by_cases f2 : 2 * dep m c x2 + 1 = qq m c <;>
+          by_cases f3 : 2 * dep m c x3 + 1 = qq m c
+        · have hV : Vx S m c = ({x1, x2, x3} : Finset ℕ) := by
+            apply Finset.Subset.antisymm _ hUV
+            intro u hu
+            by_contra huU
+            have : u ∈ (Vx S m c).filter (· ∉ ({x1, x2, x3} : Finset ℕ)) :=
+              Finset.mem_filter.2 ⟨hu, huU⟩
+            rw [h0] at this
+            simp at this
+          have := card_le_rho_of_exact H (fun u hu => by
+            rw [hV] at hu
+            simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+            rcases hu with rfl | rfl | rfl <;> assumption)
+          omega
+        · have := rho_ge3 H h1 h2 h12 l1 l2 e12 f1 f2
+          omega
+        · have := rho_ge3 H h1 h3 h13 l1 l3 e13 f1 f3
+          omega
+        · omega
+        · have := rho_ge3 H h2 h3 h23 l2 l3 e23 f2 f3
+          omega
+        · omega
+        · omega
+        · omega
+      · rw [he]
+        rcases (show qq m c = 4 ∨ 5 ≤ qq m c by omega) with hq4 | hq5
+        · rw [hq4]
+          omega
+        · omega
+  · -- one loopy vertex `t` outside the triangle: `τ ≥ 2q − 2`, `a ≤ 7`
+    obtain ⟨t, ht⟩ := Finset.card_pos.1 hpos
+    rw [Finset.mem_filter] at ht
+    obtain ⟨hts, htt⟩ := hout t ht.1 ht.2
+    have hc7 : (NA S m c).card ≤ 7 := by
+      have := (Finset.card_le_card hNsub).trans (Finset.card_union_le _ _)
+      have := (Finset.card_image_le (s := (Vx S m c).filter (· ∉ ({x1, x2, x3} : Finset ℕ)))
+        (f := fun t => t + t))
+      omega
+    rcases (show 2 * qq m c ≤ ∑ x ∈ A0 S m c, dep m c x + 1 ∨
+        ∑ x ∈ A0 S m c, dep m c x + 2 = 2 * qq m c by omega) with hτ1 | hτ2
+    · have : qq m c * (NA S m c).card ≤ qq m c * 7 := Nat.mul_le_mul_left _ hc7
+      omega
+    · -- tight: every depth is (q − 1)/2, every edge weak
+      have hall : ∀ u ∈ Vx S m c, 2 * dep m c u + 1 = qq m c := by
+        intro u hu
+        by_cases huU : u ∈ ({x1, x2, x3} : Finset ℕ)
+        · simp only [Finset.mem_insert, Finset.mem_singleton] at huU
+          rcases huU with rfl | rfl | rfl <;> omega
+        · have hut : u = t := by
+            have := Finset.card_le_one.1 hO1 u (Finset.mem_filter.2 ⟨hu, huU⟩) t
+              (Finset.mem_filter.2 ht)
+            exact this
+          rw [hut]
+          omega
+      exact W_of_rho _ _ _ _ _ (card_le_rho_of_exact H hall) hA2 (by omega)
+
+end EliahouH2
+
+namespace EliahouH2
+
+open AddSubmonoid WilfNumericalSemigroupConjecture SammartanoWilf EliahouWilf
+
+open scoped Classical
+
+variable {S : AddSubmonoid ℕ} {m c : ℕ}
+
+/-- The core of Eliahou's theorem in the case `τ(X) ≤ 2q − 1`. -/
+theorem core (H : Setup S m c) (hq : 4 ≤ qq m c) (he4 : 4 ≤ S.embeddingDim)
+    (hA : S.embeddingDim + 1 ≤ (NA S m c).card) (hA2 : (NA S m c).card ≤ 2 * S.embeddingDim)
+    (hτ : ∑ x ∈ A0 S m c, dep m c x + 1 ≤ 2 * qq m c) :
+    qq m c * (NA S m c).card ≤ S.embeddingDim * ∑ x ∈ A0 S m c, dep m c x + rho m c := by
+  obtain ⟨u0, hu0, v0, hv0, huv0, he0⟩ := exists_TE H hq (by omega) hτ
+  by_cases hTT : ∃ x1 ∈ A0 S m c, ∃ x2 ∈ A0 S m c, ∃ x3 ∈ A0 S m c, ∃ x4 ∈ A0 S m c,
+      x1 ≠ x2 ∧ x1 ≠ x3 ∧ x1 ≠ x4 ∧ x2 ≠ x3 ∧ x2 ≠ x4 ∧ x3 ≠ x4 ∧
+        x1 + x2 ∈ A0 S m c ∧ x3 + x4 ∈ A0 S m c
+  · obtain ⟨x1, h1, x2, h2, x3, h3, x4, h4, h12, h13, h14, h23, h24, h34, e12, e34⟩ := hTT
+    exact case_TT H hq he4 hA hA2 hτ h1 h2 h3 h4 h12 h13 h14 h23 h24 h34 e12 e34
+  have hnoTT : ∀ x1 ∈ A0 S m c, ∀ x2 ∈ A0 S m c, ∀ x3 ∈ A0 S m c, ∀ x4 ∈ A0 S m c,
+      x1 ≠ x2 → x3 ≠ x4 → x1 + x2 ∈ A0 S m c → x3 + x4 ∈ A0 S m c →
+        x1 = x3 ∨ x1 = x4 ∨ x2 = x3 ∨ x2 = x4 := by
+    intro x1 h1 x2 h2 x3 h3 x4 h4 h12 h34 e12 e34
+    by_contra hc
+    push Not at hc
+    exact hTT ⟨x1, h1, x2, h2, x3, h3, x4, h4, h12, hc.1, hc.2.1, hc.2.2.1, hc.2.2.2, h34, e12, e34⟩
+  by_cases hg0 : GStar S m c u0
+  · exact case_gstar H hq he4 hA hA2 hτ hu0 hg0
+  by_cases hg1 : GStar S m c v0
+  · exact case_gstar H hq he4 hA hA2 hτ hv0 hg1
+  -- neither endpoint is a hub: the true edges form a triangle
+  unfold GStar at hg0 hg1
+  push Not at hg0 hg1
+  obtain ⟨p, hp, r, hr, hpr, hpu, hru, hpr'⟩ := hg0
+  obtain ⟨w, hw, hvw, hwu, hwv⟩ : ∃ w ∈ A0 S m c, v0 + w ∈ A0 S m c ∧ w ≠ u0 ∧ w ≠ v0 := by
+    rcases hnoTT u0 hu0 v0 hv0 p hp r hr huv0 hpr' he0 hpr with h | h | h | h
+    · exact absurd h.symm hpu
+    · exact absurd h.symm hru
+    · refine ⟨r, hr, ?_, hru, ?_⟩
+      · rw [h]
+        exact hpr
+      · rw [h]
+        exact hpr'.symm
+    · refine ⟨p, hp, ?_, hpu, ?_⟩
+      · rw [h, Nat.add_comm]
+        exact hpr
+      · rw [h]
+        exact hpr'
+  obtain ⟨p', hp', r', hr', hpr2, hpv, hrv, hpr2'⟩ := hg1
+  have k1 := hnoTT u0 hu0 v0 hv0 p' hp' r' hr' huv0 hpr2' he0 hpr2
+  have k2 := hnoTT v0 hv0 w hw p' hp' r' hr' hwv.symm hpr2' hvw hpr2
+  have huw : u0 + w ∈ A0 S m c := by
+    rcases (show (p' = u0 ∧ r' = w) ∨ (p' = w ∧ r' = u0) by omega) with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [← h1, ← h2]
+      exact hpr2
+    · rw [← h1, ← h2, Nat.add_comm]
+      exact hpr2
+  apply case_tri H hq he4 hA hA2 hτ hu0 hv0 hw huv0 hwu.symm hwv.symm he0 huw hvw
+  intro u hu v hv huv' he'
+  have t1 := hnoTT u hu v hv u0 hu0 v0 hv0 huv' huv0 he' he0
+  have t2 := hnoTT u hu v hv v0 hv0 w hw huv' hwv.symm he' hvw
+  have t3 := hnoTT u hu v hv u0 hu0 w hw huv' hwu.symm he' huw
+  omega
+
+/-- Eliahou (2020): Wilf's conjecture for `2 e < m ≤ 3 e`, here with `3 m < c`. -/
+theorem eliahou (S : AddSubmonoid ℕ) (hS : S.IsNumericalSemigroup)
+    (h3 : 3 * sInf {x : ℕ | 0 < x ∧ x ∈ S} < S.conductor)
+    (h2 : 2 * S.embeddingDim < sInf {x : ℕ | 0 < x ∧ x ∈ S})
+    (h3e : sInf {x : ℕ | 0 < x ∧ x ∈ S} ≤ 3 * S.embeddingDim) :
+    S.conductor ≤ S.embeddingDim * sporadicCount S := by
+  rcases Nat.lt_or_ge S.embeddingDim 4 with hsmall | he4
+  · exact WilfProof.main hS (by omega)
+  set m := sInf {x : ℕ | 0 < x ∧ x ∈ S} with hm
+  have hcpos : 0 < S.conductor := by omega
+  have hcmem : ∀ y, S.conductor ≤ y → y ∈ S := fun y hy => hS.mem_of_conductor_le hy
+  have hne : {x : ℕ | 0 < x ∧ x ∈ S}.Nonempty := ⟨S.conductor, hcpos, hcmem _ le_rfl⟩
+  obtain ⟨hmpos, hmS⟩ : 0 < m ∧ m ∈ S := Nat.sInf_mem hne
+  have H : Setup S m S.conductor :=
+    ⟨hmpos, hmS, fun x hx hxS => Nat.sInf_le ⟨hx, hxS⟩, hcpos, hcmem⟩
+  have hNA := card_NA H
+  have hq : 4 ≤ qq m S.conductor := by
+    unfold qq
+    apply (Nat.le_div_iff_mul_le hmpos).2
+    omega
+  apply wilf_of_W H
+  by_cases hτ : 2 * qq m S.conductor ≤ ∑ x ∈ A0 S m S.conductor, dep m S.conductor x
+  · have h1 : (NA S m S.conductor).card ≤ 2 * S.embeddingDim := by omega
+    calc qq m S.conductor * (NA S m S.conductor).card
+        ≤ qq m S.conductor * (2 * S.embeddingDim) := Nat.mul_le_mul_left _ h1
+      _ = S.embeddingDim * (2 * qq m S.conductor) := by ring
+      _ ≤ S.embeddingDim * ∑ x ∈ A0 S m S.conductor, dep m S.conductor x :=
+          Nat.mul_le_mul_left _ hτ
+      _ ≤ _ := Nat.le_add_right _ _
+  · exact core H hq he4 (by omega) (by omega) (by omega)
+
+end EliahouH2
+
+
+open AddSubmonoid WilfNumericalSemigroupConjecture in
+theorem OMA.solution :
+    OMA.R_WilfNumericalSemigroupConjecture_wilf_numerical_semigroup_conjecture_R1_H2_R2.H2 :=
+  EliahouH2.eliahou

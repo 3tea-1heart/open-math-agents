@@ -1,76 +1,72 @@
 import FormalConjectures.OEIS.«189286»
 
-/-! Shorter proof of `OeisA189286.conjecture_2`. -/
+-- First proof: @Genbox. Previous shorter proofs: @jacklarmer and @JHFYZ.
+-- Source: https://oeis.org/A189286, Zhi-Wei Sun, conjecture (i).
+-- Apply Vandermonde twice to bound every convolution term by the endpoint.
+-- A single polynomial comparison then controls both sides of the limit.
 
 open Filter Topology Finset OeisA189286
 
+/-- Polynomial slack of any fixed degree disappears on taking nth roots.
+This also applies to the standard elementary bounds on Catalan numbers. -/
+lemma OMA.root_comparison (x : ℕ → ℝ) (k : ℕ) {L : ℝ} (hl : 0 < L)
+    (h : ∀ᶠ n : ℕ in atTop, L^n/(n:ℝ)^k ≤ x n ∧ x n ≤ (n:ℝ)^k*L^n) :
+    Tendsto (fun n : ℕ => x n ^ (1/(n:ℝ))) atTop (𝓝 L) := by
+  have p : Tendsto (fun n : ℕ => ((n:ℝ)^k)^(1/(n:ℝ))) atTop (𝓝 1) := by
+    simp_rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _), ← mul_div_assoc, mul_one]
+    simpa [Function.comp_def] using (tendsto_rpow_div_mul_add k 1 0 zero_ne_one).comp
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+  have l := (tendsto_const_nhds (x := L)).div p one_ne_zero
+  have r := p.mul_const L
+  rw [div_one] at l
+  rw [one_mul] at r
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' l r ?_ ?_ <;>
+    filter_upwards [h, eventually_gt_atTop 0] with n hn hn'
+  · have b := Real.rpow_le_rpow (by positivity) hn.1 (show 0 ≤ 1/(n:ℝ) by positivity)
+    rwa [Real.div_rpow (by positivity) (by positivity), one_div,
+      Real.pow_rpow_inv_natCast hl.le hn'.ne', ← one_div] at b
+  · have b := Real.rpow_le_rpow ((by positivity : (0:ℝ) ≤ L^n/(n:ℝ)^k).trans hn.1) hn.2
+      (show 0 ≤ 1/(n:ℝ) by positivity)
+    rwa [Real.mul_rpow (by positivity) (by positivity), one_div,
+      Real.pow_rpow_inv_natCast hl.le hn'.ne', ← one_div] at b
+
 theorem OMA.solution : type_of% @OeisA189286.conjecture_2 := by
-  have ha : ∀ n : ℕ, 1 ≤ n →
-      (64 : ℝ) ^ n / (12 * (n : ℝ) ^ 2) ≤ a n ∧ (a n : ℝ) ≤ 2 * 64 ^ n := by
-    intro n hn
-    let T (k : ℕ) : ℕ := (6 * k).choose (3 * k) * (3 * k).choose k
-    let S := ∑ k ∈ range (n + 1), T k * T (n - k)
-    have hae : (a n : ℝ) = (S : ℝ) / ((2 * (n : ℝ) - 1) * ((3 * n).choose n : ℝ)) := by
-      have : a n = (S : ℚ) / ((2 * (n : ℚ) - 1) * ((3 * n).choose n : ℚ)) := by
-        simp [a, tTerm, S, T]
-      rw [this]; push_cast; rfl
-    have hc : (0 : ℝ) < (3 * n).choose n := by exact_mod_cast Nat.choose_pos (by omega)
-    have hz : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hd : (0 : ℝ) < (2 * (n : ℝ) - 1) * ((3 * n).choose n : ℝ) := mul_pos (by linarith) hc
-    rw [hae]; constructor
-    · have hS : ((6 * n).choose (3 * n) : ℝ) * (3 * n).choose n ≤ S := by
-        exact_mod_cast (show T n ≤ S from by
-          simpa [T] using single_le_sum (f := fun k => T k * T (n - k))
-            (fun _ _ => Nat.zero_le _) (self_mem_range_succ n))
-      have hC : (64 : ℝ) ^ n ≤ (6 * n + 1) * (6 * n).choose (3 * n) := by
-        exact_mod_cast (show 64 ^ n ≤ (6 * n + 1) * (6 * n).choose (3 * n) by
-          have := Nat.four_pow_le_two_mul_add_one_mul_central_binom (3 * n)
-          rw [show (4 : ℕ) ^ (3 * n) = 64 ^ n by rw [pow_mul]; norm_num,
-            show 2 * (3 * n) = 6 * n by omega] at this
-          exact this)
-      have h1 : (64 : ℝ) ^ n / (12 * (n : ℝ) ^ 2) ≤ ((6 * n).choose (3 * n) : ℝ) / (2 * n - 1) := by
-        rw [div_le_div_iff₀ (by positivity) (by linarith)]
-        have : (6 * (n : ℝ) + 1) * (2 * n - 1) ≤ 12 * n ^ 2 := by nlinarith
-        nlinarith [mul_le_mul_of_nonneg_right this (by positivity : (0 : ℝ) ≤ (6 * n).choose (3 * n))]
-      exact h1.trans (by rw [div_le_div_iff₀ (by linarith) hd]; nlinarith)
-    · rw [div_le_iff₀ hd]
-      have hS : S ≤ (n + 1) * (64 ^ n * (3 * n).choose n) := by
-        refine (sum_le_sum (g := fun _ => 64 ^ n * (3 * n).choose n) fun k hk => ?_).trans_eq (by simp)
-        have hk' : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-        have h1 : (6 * k).choose (3 * k) * (6 * (n - k)).choose (3 * (n - k)) ≤ 64 ^ n :=
-          (Nat.mul_le_mul (Nat.choose_le_two_pow _ _) (Nat.choose_le_two_pow _ _)).trans_eq
-            (by rw [← pow_add, show 6 * k + 6 * (n - k) = 6 * n by omega, pow_mul]; norm_num)
-        have h2 : (3 * k).choose k * (3 * (n - k)).choose (n - k) ≤ (3 * n).choose n := by
-          rw [show 3 * n = 3 * k + 3 * (n - k) by omega, Nat.add_choose_eq]
-          exact single_le_sum (f := fun p : ℕ × ℕ => (3 * k).choose p.1 * (3 * (n - k)).choose p.2)
-            (fun _ _ => Nat.zero_le _)
-            (show (k, n - k) ∈ HasAntidiagonal.antidiagonal n from
-              HasAntidiagonal.mem_antidiagonal.2 (show k + (n - k) = n by omega))
-        simpa [T, mul_mul_mul_comm] using Nat.mul_le_mul h1 h2
-      have hSr : (S : ℝ) ≤ (n + 1) * (64 ^ n * (3 * n).choose n) := by exact_mod_cast hS
-      nlinarith [show (0 : ℝ) ≤ 64 ^ n * (3 * n).choose n by positivity]
-  have rt : ∀ c : ℝ, 0 < c → Tendsto (fun n : ℕ => c ^ (1 / (n : ℝ))) atTop (𝓝 1) := fun c hc => by
-    have := ((Real.continuous_const_rpow hc.ne').tendsto 0).comp tendsto_one_div_atTop_nhds_zero_nat
-    rwa [Real.rpow_zero] at this
-  have hq : ∀ n : ℕ, 1 ≤ n → ((64 : ℝ) ^ n) ^ (1 / (n : ℝ)) = 64 := fun n hn => by
-    rw [one_div]; exact Real.pow_rpow_inv_natCast (by norm_num) (by omega)
-  have hL : Tendsto (fun n : ℕ => 64 / ((12 : ℝ) ^ (1 / (n : ℝ)) *
-      ((n : ℝ) ^ (1 / (n : ℝ))) ^ 2)) atTop (𝓝 64) := by
-    have := (tendsto_const_nhds (x := (64 : ℝ))).div
-      ((rt 12 (by norm_num)).mul ((tendsto_rpow_div.comp tendsto_natCast_atTop_atTop).pow 2)) (by norm_num)
-    rwa [show (64 : ℝ) / (1 * 1 ^ 2) = 64 by norm_num] at this
-  have hU : Tendsto (fun n : ℕ => (2 : ℝ) ^ (1 / (n : ℝ)) * 64) atTop (𝓝 64) := by
-    have := (rt 2 (by norm_num)).mul_const (64 : ℝ); rwa [one_mul] at this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hL hU ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hz : (0 : ℝ) < n := by exact_mod_cast hn
-    refine (le_of_eq ?_).trans (Real.rpow_le_rpow (by positivity) (ha n hn).1 (by positivity))
-    rw [Real.div_rpow (by positivity) (by positivity), hq n hn,
-      Real.mul_rpow (by norm_num) (by positivity)]
-    congr 2
-    rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hz.le,
-      ← Real.rpow_mul hz.le, mul_comm]
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    refine (Real.rpow_le_rpow ((by positivity : (0 : ℝ) ≤ _).trans (ha n hn).1)
-      (ha n hn).2 (by positivity)).trans (le_of_eq ?_)
-    rw [Real.mul_rpow (by norm_num) (by positivity), hq n hn]
+  refine root_comparison (fun n => a n) 4 (by norm_num) ?_
+  filter_upwards [eventually_ge_atTop 4] with n hn
+  let B (n : ℕ) := (3*n).choose n
+  let T (n : ℕ) := (6*n).choose (3*n)*B n
+  let S := ∑ i ∈ range (n+1), T i*T (n-i)
+  have v (m n i j : ℕ) : m.choose i*n.choose j ≤ (m+n).choose (i+j) := by
+    rw [Nat.add_choose_eq]
+    exact single_le_sum (f := fun p : ℕ × ℕ => m.choose p.1*n.choose p.2)
+      (fun _ _ => Nat.zero_le _) (HasAntidiagonal.mem_antidiagonal.mpr (Eq.refl (i+j)) :
+        (i,j) ∈ HasAntidiagonal.antidiagonal (i+j))
+  have lo : T n ≤ S := by
+    simpa [T,B] using single_le_sum (f := fun i => T i*T (n-i))
+      (fun _ _ => Nat.zero_le _) (self_mem_range_succ n)
+  have hi : S ≤ (n+1)*T n := by
+    refine (sum_le_sum (g := fun _ => T n) fun i h => ?_).trans_eq (by simp)
+    have := mem_range.mp h
+    unfold T B
+    rw [mul_mul_mul_comm]
+    apply Nat.mul_le_mul <;> apply (v _ _ _ _).trans_eq <;> congr 1 <;> omega
+  have den : 0 < (2*n-1)*B n := Nat.mul_pos (by omega) (Nat.choose_pos (by omega))
+  rw [show (a n : ℝ) = S / (↑((2*n-1)*B n):ℝ) by
+        simp [a,tTerm,S,T,B,Nat.cast_sub (show 1 ≤ 2*n by omega)],
+      div_le_div_iff₀ (by positivity) (by positivity), div_le_iff₀ (by positivity)]
+  norm_cast
+  have big : 16*n^2 ≤ n^4 := by nlinarith [Nat.mul_le_mul_right (n^2) (show 16 ≤ n^2 by nlinarith)]
+  constructor
+  · have c := Nat.four_pow_le_two_mul_add_one_mul_central_binom (3*n)
+    rw [pow_mul, show 2*(3*n) = 6*n by omega] at c
+    calc
+      _ ≤ (6*n+1)*(6*n).choose (3*n)*((2*n-1)*B n) := Nat.mul_le_mul_right _ c
+      _ = T n*((6*n+1)*(2*n-1)) := by unfold T; ring
+      _ ≤ _ := Nat.mul_le_mul lo (by nlinarith [Nat.mul_le_mul_left (6*n+1) (Nat.sub_le (2*n) 1)])
+  · have c := Nat.choose_le_two_pow (6*n) (3*n)
+    rw [pow_mul] at c
+    calc
+      _ ≤ (n+1)*(64^n*B n) := hi.trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ c))
+      _ ≤ n^4*(2*n-1)*(64^n*B n) := Nat.mul_le_mul_right _ (by
+        nlinarith [Nat.mul_le_mul_left (n^4) (show 1 ≤ 2*n-1 by omega)])
+      _ = _ := by ring
