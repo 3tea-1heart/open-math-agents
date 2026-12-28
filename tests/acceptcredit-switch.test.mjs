@@ -154,7 +154,7 @@ async function setup(t, mode, realStore = false) {
   db.prepare("INSERT INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)").run(sha, blob, Buffer.byteLength(content), content);
   db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (1, 'sub1', 'claimed', ?, ?, ?)").run(CLAIM, LANDED, ACCEPTED);
   db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at) VALUES (1, ?, ?, ?)").run(ENV, ACCEPTED, ACCEPTED);
-  db.prepare("INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)")
+  db.prepare("INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(ENV, ACCEPTED, ACCEPTED, "content/proposals=" + "1".repeat(40) + ";content/physics/problems=-");
   db.prepare(`INSERT INTO pr_ledger_c9_head (k, gen, gen_parts, gen_seed, done_gen, c12_gen, seeded, from_at, through_at, updated_at)
     VALUES (1, 1, 1, 1, 1, 1, 1, ?, ?, ?)`).run(RECEIVED, ACCEPTED, ACCEPTED);
@@ -780,6 +780,47 @@ test("r10-5: the sweep's catalogue_unconfirmed retry (two hours) does not outliv
   assert.equal((await queue("mirrored", {seqs:[1], acceptances:mirrorAcceptances(f.db, [1]), mirror_sha:MIRROR, mergedAt:LANDED})).body.updated, 1);
   assert.equal(f.db.prepare("SELECT credit_due FROM sub_queue WHERE seq = 1").get().credit_due, null, "landed: payable now");
   assert.deepEqual((await owed()).map(([s]) => s), [1]);
+});
+
+test("a review flag set after the acceptance holds the credit not paid yet; lifted, or landed by the mirror: paid; one paid never changes", async t => {
+  t.mock.timers.enable({apis:["Date"], now:new Date(ACCEPTED)});
+  const f = await setup(t, MODES[4], true);
+  await f.accept();
+  const id = PATH.slice("proofs/".length, -".lean".length);
+  const flags = v => f.db.prepare("UPDATE main_sync_hist SET flagged = ? WHERE commit_sha = ?").run(v, ENV);
+  const row = () => ({...f.db.prepare("SELECT state, credit FROM sub_queue WHERE seq = 1").get()});
+  assert.deepEqual(await owed(), [[1, ENV]], "not flagged: payable");
+  for (const v of [JSON.stringify(["a0", id, "zz"]), JSON.stringify([id]), null]) {
+    flags(v);
+    assert.deepEqual(await owed(), [], `held: ${v}`);
+    const r = await verdict(ENV);
+    assert.equal(r.status, 409, JSON.stringify(r.body));
+    assert.equal(r.body.error, "catalogue_unconfirmed");
+    assert.deepEqual(row(), {state:"accepted", credit:"owed"}, "still owed: nothing lost");
+  }
+  // ids that only contain this one, or are contained in it: not flagged
+  flags(JSON.stringify([`x${id}`, `${id}x`, id.slice(1), `${id}.R1.H1`].filter(Boolean).sort()));
+  assert.deepEqual(await owed(), [[1, ENV]]);
+  // the mirror landed it (it reads the flags on the exact parent itself): payable whatever is flagged later
+  flags(JSON.stringify([id]));
+  t.mock.timers.setTime(Date.parse(LANDED));
+  assert.equal((await queue("mirrored", {seqs:[1], acceptances:mirrorAcceptances(f.db, [1]), mirror_sha:MIRROR, mergedAt:LANDED})).body.updated, 1);
+  assert.deepEqual((await owed()).map(([s]) => s), [1]);
+  // paid: the flag changes nothing
+  assert.equal((await queue("credit", {results:[{seq:1, credit:"ok"}]})).body.updated, 1);
+  assert.equal(row().credit, "ok");
+  assert.deepEqual(await owed(), []);
+  assert.equal(row().credit, "ok");
+});
+
+test("a statement or a reduction accepted is not held by the review flags (as the admission and the mirror)", async t => {
+  t.mock.timers.enable({apis:["Date"], now:new Date(ACCEPTED)});
+  const f = await setup(t, MODES[4], true);
+  await f.accept();
+  f.db.prepare("UPDATE main_sync_hist SET flagged = NULL WHERE commit_sha = ?").run(ENV);
+  assert.deepEqual(await owed(), []);
+  f.db.prepare("UPDATE sub_receipts SET path = 'statements/a.lean' WHERE seq = 1").run();
+  assert.deepEqual(await owed(), [[1, ENV]]);
 });
 
 test("r10-6: every switch off: no landing commit kept, main's checked hold for a mirror-requeued receipt", async t => {

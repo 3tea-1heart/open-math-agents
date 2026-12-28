@@ -438,7 +438,7 @@ for (const action of ["mirrored", "mirror_requeue"]) test(`both acceptance flags
     VALUES (5, 'cROUTE00001', 'proofs/a.lean', ?, ?, 'production-key', 1, ?, ?, 1, 1)`).run("1".repeat(64), env, ISO(0), ISO(0));
   await dbx.batch(globalThis.__store.acceptCreditStmts(5, "cROUTE00001", NOW));
   // (the catalogue of its env_commit confirmed on main after the acceptance: lib/submitstore.ts ACCEPT_CATALOGUE_CONFIRMED)
-  db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)")
+  db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(env, ISO(0), ISO(0), `content/proposals=${"1".repeat(40)};content/physics/problems=-`);
   db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit) VALUES (1, ?, ?, ?, ?)")
     .run(env, ISO(600_000), ISO(600_000), env);

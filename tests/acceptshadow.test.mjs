@@ -260,14 +260,14 @@ test("live: a creditable accept becomes 'accepted' (final, credit owed, mirror p
   // (not final until main, observed after the acceptance, still has the env_commit's catalogue: ACCEPT_CATALOGUE_CONFIRMED)
   const CAT = "content/proposals=" + "1".repeat(40) + ";content/physics/problems=-";
   assert.deepEqual(await t.store.owed(new Date(NOW.getTime() + 2000), 10, true), [], "no catalogue recorded: not offered");
-  t.db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)").run(ENV, ISO(-60_000), ISO(-60_000), CAT);
+  t.db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')").run(ENV, ISO(-60_000), ISO(-60_000), CAT);
   assert.deepEqual(await t.store.owed(new Date(NOW.getTime() + 2000), 10, true), [], "main observed before the acceptance: not offered");
   assert.equal((await t.store.acceptedReceipt(60)).catalogueConfirmed, false);
   t.db.prepare("UPDATE main_sync SET observed_at = ?").run(new Date(NOW.getTime() + 60_000).toISOString());
   assert.deepEqual(await t.store.owed(new Date(NOW.getTime() + 2000), 10, true), [], "observed within the clock margin: not yet");
   // main moved since (observed after the acceptance) with another catalogue: never offered
   const M2 = "d".repeat(40);
-  t.db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)").run(M2, ISO(1000), ISO(1000), "content/proposals=" + "2".repeat(40) + ";content/physics/problems=-");
+  t.db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')").run(M2, ISO(1000), ISO(1000), "content/proposals=" + "2".repeat(40) + ";content/physics/problems=-");
   t.db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?, observed_at = ?").run(M2, M2, new Date(NOW.getTime() + 600_000).toISOString());
   assert.deepEqual(await t.store.owed(new Date(NOW.getTime() + 2000), 10, true), [], "a catalogue change on main: never offered");
   assert.deepEqual(acceptedCreditGate("accepted", true, await t.store.acceptedReceipt(60), ENV), { ok: false, error: "catalogue_unconfirmed" });
@@ -1423,7 +1423,7 @@ test("receipt id: an unverified receipt never takes the slot; a different hz1 se
 function confirmCatalogue(db, seq) {
   const env = db.prepare('SELECT env_commit FROM sub_accept WHERE seq = ?').get(seq).env_commit;
   const landed = db.prepare('SELECT landed_at FROM sub_queue WHERE seq = ?').get(seq).landed_at;
-  db.prepare('INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)')
+  db.prepare("INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(env, landed, landed, 'content/proposals=' + '1'.repeat(40) + ';content/physics/problems=-');
   const n = db.prepare('UPDATE main_sync SET commit_sha = ?, obs_commit = ?, pending = NULL, observed_at = ? WHERE k = 1')
     .run(env, env, new Date(Date.parse(landed) + 3600_000).toISOString()).changes;
@@ -1575,7 +1575,7 @@ test('a mirrored row counts as catalogue-confirmed: paid once even when the conf
   const M2 = '9'.repeat(40);
   assert.notEqual(M2, env);
   t.db.prepare('DELETE FROM main_sync_hist WHERE commit_sha = ?').run(env);
-  t.db.prepare('INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)')
+  t.db.prepare("INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(M2, landed, landed, 'content/proposals=' + '2'.repeat(40) + ';content/physics/problems=-');
   t.db.prepare('UPDATE main_sync SET commit_sha = ?, obs_commit = ?, pending = NULL, observed_at = ? WHERE k = 1')
     .run(M2, M2, new Date(Date.parse(landed) + 3600_000).toISOString());
@@ -1611,7 +1611,7 @@ test('a re-accepted row is confirmed only by a main observation after its NEW ac
   // (A0's accept keeps landed_at across a re-accept: COALESCE(landed_at, now); set here as it will be once A0 is merged)
   t.db.prepare('UPDATE sub_queue SET landed_at = ? WHERE seq = 800').run(first);
   const env = t.db.prepare('SELECT env_commit FROM sub_accept WHERE seq = 800').get().env_commit;
-  t.db.prepare('INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)')
+  t.db.prepare("INSERT OR REPLACE INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(env, first, first, 'content/proposals=' + '1'.repeat(40) + ';content/physics/problems=-');
   const observe = (at) => t.db.prepare('UPDATE main_sync SET commit_sha = ?, obs_commit = ?, pending = NULL, observed_at = ? WHERE k = 1').run(env, env, at);
   // observed 1 h after the FIRST acceptance, 2 h before the new one: not a confirmation of the new acceptance
