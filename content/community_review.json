@@ -41626,6 +41626,174 @@
     "CydeWeys"
    ],
    "issue": 225275
+  },
+  "mo-508813": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/508813,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225277"
+   ],
+   "reason": "Community review (issue 225277): **What the question asks.** https://mathoverflow.net/questions/508813, \"Why ℓ=2,3 is majorly studied for ℤ_ℓ-extension?\" (2026-03-06). It is a question about the research literature: why papers on ℤ_ℓ-extensions (Hubbard–Washington, van Huele, …) mostly deal with ℓ = 2, 3 (\"In the case of ℓ3, it seems that not many studies have been conducted on the method of calculating directly. What is the reason?\"). **What `main` states.** Only the asker's tentative arithmetic remark about a possible reason (statement header: \"the asker suggests as a reason that 'only ℓ = 2, 3 makes the splitting field of X^{ℓ^n} − 1 becomes an imaginary quadratic field for proper n'\"). Formally, [ℚ(μ_{ℓ^n}) : ℚ] = 2 iff ℓ^n ∈ {3, 4}. Since the degree is φ(ℓ^n) = ℓ^{n−1}(ℓ−1), this is an elementary computation: φ(m) = 2 iff m ∈ {3, 4, 6}. So the formal problem is a one-line totient fact from the body. The question (the reason in the literature) is not formalised, and the accepted proof does not address it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225277
+  },
+  "oeis-a327597": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225335"
+   ],
+   "reason": "Community review (issue 225335): The statement is a conjunction of two OEIS remarks: [code] Here `ratio n = (a(n+1)+a(n))/(a(n+1)−a(n))`. **Part 1 is a pointwise reading of a remark about growth.** The sequence is not monotone. The listed data already has a(7)=16 followed by a(8)=3, so the quantity is negative there. Over the first 20,000 terms I computed: - the quantity is negative for 46.8% of n; - it lies in (32, 32.35) for only 0.025% of n. The disproof shows that the inequality can never hold at two consecutive n. That is correct, but it only refutes a reading no one could have meant. The remark sits next to \"a(n) ~ (1 + 1/c)^n\". So it most plausibly describes the growth rate r = lim a(n)^{1/n}, through (r+1)/(r−1). From n = 15,000 to 20,000 I measured r ≈ 1.0618, giving (r+1)/(r−1) ≈ 33.4. That is near, but not inside, the stated window, and it fluctuates. **Part 2 (the mean reduction → c ∈ (0.621, 0.622)) is untouched by the disproof.** I measured a mean of 0.6256 over 20,000 terms. Because the two parts are bundled into one statement, refuting the trivial part marks the real open question as resolved. **Suggested handling:** - Don't record the OEIS conjectures as disproved. - Split the statement into two p…",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 225335
+  },
+  "oeis-a348264": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225413"
+   ],
+   "reason": "Community review (issue 225413): **Source:** \"Conjecture: essentially partial sums of A219977 (verified for n = 5000).\" **Formal statement:** `∃ c d, ∀ n, A348264 (n + c) = partialSum (n + d)`, which demands exact agreement after a shift. The docstring calls this \"the weakest reading\". The OEIS data itself contradicts exact agreement. The partial sums of A219977 take only the values 0 and 1, but the data shows a(84) = 2. Recomputing with the statement's own definitions, A348264 differs from the shifted pattern ([n ≡ 2 mod 4]) at **54 values of n ≤ 5000**: 84, 260, 273, 420, 532, 780, …, with values 2 and 3 appearing. So \"verified for n ≤ 5000\" only makes sense if \"essentially\" allows sporadic exceptions. The disproof shows exceptions at 84q for every prime q 101. That is a real fact, but it refutes only the exact reading, which the source never claimed. **Suggested handling:** do not mark the conjecture disproved. Restate it, for example as agreement on a set of density 1, if that is the intended meaning. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical…",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 225413
+  },
+  "oeis-a187467": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225415"
+   ],
+   "reason": "Community review (issue 225415): A187467(n) is the least k 1 with prime(k)·2^n − 1 prime, so **n is the exponent**. The comment reads: \"It is conjectured that a(42228) is the first 0 term. This corresponds to the first Riesel number, 509203, which happens to be prime.\" In fact **prime(42228) = 509203** (I recomputed this). So the comment is about the *prime index* 42228. That is the transposed sequence A101050, \"Least k such that prime(n)*2^k-1 is prime, or -1 if no such k exists\", whose entry 42228 is −1 because 509203 is a Riesel number. For A187467 itself, a(42228) = 0 would require prime(k)·2^42228 − 1 to be composite for *every* k. Nobody conjectured that. The disproof exhibits k = 45601 (prime 553649), and I confirmed that 553649·2^42228 − 1 passes a base-3 Fermat test. The disproof is correct, but it refutes a misprint. **Suggested handling:** do not credit this as a disproof of a conjecture. If anything, the OEIS comment should move to A101050. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225415
+  },
+  "oeis-a237424": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225416"
+   ],
+   "reason": "Community review (issue 225416): **Source (Applegate, 2014):** \"…every maximal sequence is either (i) A237424, (ii) a finite set of extra terms plus A093137, or (iii) a finite set of extra terms plus A067275. **(There might be one more case, not yet identified.)**\" `main` asserts that every maximal set is one of (i)–(iii), with no allowance for a further case. The disproof extends B = {2} ∪ A093137 ∪ A067275 to a maximal set. I checked that 2·(10^k+2)/3 = 66…68 and 2·(2·10^k+1)/3 = 133…34 have nondecreasing digits. This set is none of (i)–(iii). It is a genuine and nice identification of a fourth family. But it is exactly the \"one more case\" the source anticipated, so the source's conjecture is not contradicted. **Suggested handling:** - Credit it as identifying the fourth case. - Restate the problem as \"exactly these four families\". _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 225416
+  },
+  "mo-354948": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/354948/wave-equation-with-non-smooth-coefficients",
+    "https://github.com/lefttosolve2/open-math-agents/blob/2316c3f425f7e7fce90d6d316ca5730380cf9893/statements/mo-354948.lean#L15-L21",
+    "https://github.com/lefttosolve2/open-math-agents/blob/2316c3f425f7e7fce90d6d316ca5730380cf9893/proofs/mo-354948.lean#L4-L19",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225453"
+   ],
+   "reason": "Community review (issue 225453): The [MathOverflow question](https://mathoverflow.net/questions/354948/wave-equation-with-non-smooth-coefficients) asks whether the divergence-form wave equation has a unique $H^1$ solution under its coefficient and forcing assumptions. The intended weak equation allows smooth compactly supported test functions. In the [statement used by the merged result](https://github.com/lefttosolve2/open-math-agents/blob/2316c3f425f7e7fce90d6d316ca5730380cf9893/statements/mo-354948.lean#L15-L21), the test condition is `ContDiff ℝ ⊤ φ`, with top in `ℕ∞ω`. This is analyticity. The support must lie in `(0,2) × ℝ`, so the analytic function vanishes on a neighborhood of `(3,0)`. Analytic uniqueness on the connected plane makes every allowed test identically zero. The [merged proof](https://github.com/lefttosolve2/open-math-agents/blob/2316c3f425f7e7fce90d6d316ca5730380cf9893/proofs/mo-354948.lean#L4-L19) explicitly uses `hφ.analyticOnNhd` and gives `ut = ux = 0` for this trivial test class. It proves the negation of the formal nonexistence claim under analytic testing. The nonzero forcing gives a positive integral against a smooth nonnegative test supported inside the forcing rectangle, so the zero…",
+   "reporter": "sunidhiashtekar",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225453
+  },
+  "oeis-a046057": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A046057,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225765"
+   ],
+   "reason": "Community review (issue 225765): **Lean (`statements/oeis-a046057.lean` on `main`):** [code] **Source:** https://oeis.org/A046057, \"R. Keith Dennis conjectures that there are no 0's in this sequence\", i.e. every n ≥ 1 is the number of groups of some order m (A000001(m) = n). **Why the disproof says nothing about the conjecture.** The `Mul (Fin m)` instance demanded by `MulEquiv` is found by instance search, which picks Mathlib's ambient `Fin.instMul` (multiplication mod m) instead of `G.toMul` / `H.toMul`. Both arguments of `MulEquiv` are therefore the same structure for every G and H. The accepted proof (`proofs/oeis-a046057.lean`) uses exactly this: it proves `Subsingleton (Quot (IsoRel m))` via `Quot.sound ⟨MulEquiv.refl (Fin m)⟩`, deduces `gnu m ≤ 1` for every m, and refutes the case n = 2. In truth there are 2 groups of order 4 (and of order 6), so A046057(2) = 4, and `gnu` does not count groups. The disproof refutes the encoding, not Dennis's conjecture, which remains open (see A053403 and Conway–Dietrich–O'Brien, \"Counting groups: gnus, moas and other exotica\", Math. Intelligencer 2008). **Same bug already reported for sister statements:** #196384 (oeis-a384146, same disproof pattern), #192961 and #120487 (…",
+   "reporter": "LautaroPetaccio",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225765
+  },
+  "erdos-662": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://www.erdosproblems.com/662.",
+    "https://www.erdosproblems.com/forum/thread/662",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225766"
+   ],
+   "reason": "Community review (issue 225766): **Lean (`statements/erdos-662.lean` on `main`):** [code] where `f t` is the number of triangular-lattice points at distance in (0, t] from a fixed lattice point (so `f 1 = 6`). **Source:** https://www.erdosproblems.com/662. The page states the problem \"essentially verbatim\" from [Er97e, p.532] and then says: \"this does not make sense as written; there must be at least one typo. Suggestions about what this problem intends are welcome.\" It is tagged as having an ambiguous source, and the companion \"stronger conjecture\" is called \"nonsense interpreted literally\". The forum thread (https://www.erdosproblems.com/forum/thread/662) proposes density/packing readings (where the answer would follow from Fejes Tóth 1942), not the literal one. **What is wrong.** The Lean inequality compares the *total* number of pairs among n points (which grows linearly in n) with the *per-point* count f(t), which does not depend on n. That is exactly the literal reading that the source page says cannot be intended: it fails for every t ≥ 1 and every large n, including for the intended extremal configuration itself (a hexagonal patch of n triangular-lattice points has about 3n pairs at distance 1, against f(1…",
+   "reporter": "LautaroPetaccio",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225766
+  },
+  "mo-465877": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/465877,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226450"
+   ],
+   "reason": "Community review (issue 226450): **What the question asks.** https://mathoverflow.net/questions/465877, \"Infinite dimensional lattice for integers and the Riemann hypothesis?\" (2024-02-25). The asker defines the lattice Γ = {ψ(q) : |ψ(q)|² ≡ 0 mod 2} and η(n) = (−1)^{|ψ(n)|²}, then asks: is η multiplicative, does Σ_{n≤N} η(n) = o(N^{1/2+ε}) hold, and is there a relation to the Riemann hypothesis? After an edit, the remaining question is \"Modified question: Is this lattice known in literature?\" (The edit also notes η = λ, the Liouville function, since v_p(n)² ≡ v_p(n) mod 2.) **What `main` states.** Only the preliminary remark from the body that K(a, b) = ⟨ψ(a), ψ(b)⟩ = Σ_{p | gcd(a,b)} v_p(a) v_p(b) \"is a positive definite kernel\", i.e. that every Gram matrix is PSD. The header says itself: \"Not stated: the lattice Γ, the function built from it, and the relation to the Riemann hypothesis that the question asks about.\" This remark is immediate from its own definition: K is an inner product of the vectors ψ(a), so Σ_{i,j} c_i c_j K(a_i, a_j) = |Σ_i c_i ψ(a_i)|² ≥ 0. So the formal problem is a one-line setup fact. None of the questions (multiplicativity of η, the RH-type bound, whether the lattice is known) is formal…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 226450
+  },
+  "mo-452806": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/452806,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226451"
+   ],
+   "reason": "Community review (issue 226451): **What the question asks.** https://mathoverflow.net/questions/452806, \"Classification of polynomials leading to finite dimensional admissible algebras\" (2023-08-15), Question 1: \"For which non-commutative polynomials f in two variables is the K-algebra A_f = K⟨x,y⟩/⟨x², f⟩ finite dimensional and the ideal I_f = ⟨x², f⟩ admissible?\" That is a classification question. The page has no answers or comments. **What `main` states.** Only the illustrative example from the body, \"For example f = xy + y² works and gives a 6-dimensional algebra\": A_f is finite dimensional of dimension 6, and J⁴ ⊆ I_f. The header says \"Not stated: the classification question itself\". The example is a routine finite computation. The relations are homogeneous of degree 2, and the graded pieces of ℚ⟨x,y⟩/⟨x², xy+y²⟩ have dimensions (by a rank computation of the degree-d part of the ideal, d = 0..6) 1, 2, 2, 1, 0, 0, 0. That gives total dimension 6, with degree 4 already zero. So the formal problem re-checks the asker's own worked example. The classification is not formalised, and the accepted proof does not address it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 226451
+  },
+  "mo-201517": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/201517",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226488"
+   ],
+   "reason": "Community review (issue 226488): **What the question asks.** https://mathoverflow.net/questions/201517 (2015-03-30), \"t-analogue of the symmetric power of an additive character over 𝔽_q^*\". After defining sym^n_t f by a recursion, the question is: \"Do these t-analogues of the symmetric powers have any number-theoretic significance or meaning --- for example in terms of the various symbols of multiplicative characters or in regard to the evaluation of Gauss sums taken over the field?\" **What `main` states.** Only the illustrative n = 4 determinant from the set-up. The body introduces it with \"It is easy to see that the recursive formula defining sym^n_t f is in fact the Laplace expansion of the determinant of a certain n × n matrix, an example of which, in the case of n = 4, makes the pattern evident\". The header says itself: \"Not stated here: the general n × n determinant, the specialisations t = ±1, 0 …, and the question about additive characters of 𝔽_q^*.\" The n = 4 case is a finite polynomial identity. My sympy check: expanding the 4 × 4 determinant minus s₄ from the recursion gives `0`. So the formal problem re-checks the asker's own displayed example. The question (number-theoretic meaning for additive charac…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226488
+  },
+  "mo-341313": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/341313",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226534"
+   ],
+   "reason": "Community review (issue 226534): **What the question asks.** https://mathoverflow.net/questions/341313 (2019-09-11), \"Which knot invariants have no known diagram-independent descriptions?\": \"So my question is, for what knot invariants is a diagram-independent description not yet known?\" The top answer (343867, score 8) discusses the Jones polynomial. **What `main` states.** Only a background fact from a comment on the question (the header says: \"comment on the question (score 14): tricolorings correspond to (certain) representations of the fundamental group of the knot complement into S_3, and more generally p-colorings correspond to (certain) representations into the dihedral group with 2p elements\"). The formal version: for an abstract diagram (arcs, crossings), c ↦ (i ↦ sr(c i)) is a bijection from Fox p-colourings onto Wirtinger-relation solutions in `DihedralGroup p` that send every meridian to a reflection. The header also says \"Not stated here: the knot group itself as a fundamental group …, the topological invariance, and the rest of the thread.\" This is the standard textbook correspondence. With x_i = sr(c_i), the relation x_{u₂} = x_o x_{u₁} x_o⁻¹ becomes sr(c_{u₂}) = sr(2c_o − c_{u₁}), i.e. the Fox cond…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226534
   }
  },
  "known": {
@@ -78033,6 +78201,319 @@
     "mradon1337"
    ],
    "issue": 225274
+  },
+  "oeis-a302985": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225417"
+   ],
+   "reason": "Community review (issue 225417): The two statements are the same proposition up to renaming and reordering the summands: - a302985: `∀ n, 3 n → ∃ x y u v, 2^x + 3*2^y + u^2 + 2*v^2 = n` - a302983: `∀ n, 3 n → ∃ x y z w, n = x^2 + 2*y^2 + 2^z + 3*2^w` The OEIS entry for A302985 itself says: \"This is equivalent to the author's conjecture in A302983.\" The A302983 disproof (#151273, 2026-12-04) predates this one (2026-12-05). The explicit counterexample here is valuable and I verified it independently. For n = 4528729687161964921309614071787664735, all 14,758 pairs (x, y) leave a remainder with an odd power of a prime ≡ 5, 7 (mod 8), or with a coprime part ≡ 5, 7 (mod 8). But it settles an already-settled twin. **Suggested handling:** count the two as one result. The explicit n here could be noted as a constructive witness for the A302983 disproof. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225417
+  },
+  "oeis-a326714": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A326714,",
+    "https://arxiv.org/abs/2003.03870",
+    "https://doi.org/10.1002/rsa.3240020205.",
+    "https://doi.org/10.1016/j.ejc.2018.05.007",
+    "https://github.com/lefttosolve2/open-math-agents/issues/225768"
+   ],
+   "reason": "Community review (issue 225768): **Lean (`statements/oeis-a326714.lean` on `main`):** `isKSymmetric k G` says `inducedCount H G * 2 ^ k.choose 2 = m.descFactorial k` for every labelled graph H on `Fin k`, and [code] **Source:** https://oeis.org/A326714, \"2^a(n) is conjectured to be the order of the smallest n-symmetric graph\", with the definition from Jeon–Khovanova, \"3-Symmetric Graphs\", https://arxiv.org/abs/2003.03870 (a graph is k-symmetric if every labelled k-vertex graph occurs as an induced subgraph with exactly its G(n,1/2) probability). **Faithfulness: OK.** The number of injections `Fin k ↪ Fin m` inducing a labelled H equals N(F,G)·|Aut(F)| for the unlabelled F ≅ H, so `isKSymmetric k G` is exactly \"N(F,G) = E[N(F, G(m,1/2))] for every k-vertex F\". The side condition `k ≤ m` only excludes graphs with fewer than k vertices, which the paper calls trivially k-symmetric. For k = 1, 2, 3 the claimed values 1, 4, 8 match the paper (2-symmetric: 4 vertices, 3 edges; 3-symmetric: the 8-vertex wheel). The paper itself only says 256 is the smallest *admissible* order \"if such graphs exist\"; the OEIS comment (and the Lean statement) assert existence, and that is what the disproof refutes. **Already known.** The ac…",
+   "reporter": "LautaroPetaccio",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 225768
+  },
+  "mo-500098": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/500098,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226459"
+   ],
+   "reason": "Community review (issue 226459): **The question.** https://mathoverflow.net/questions/500098, \"Congruent subgroups of PGL₂ vs SL₂\" (2025-09-08). The asker computes that Γ(N) of PGL₂ (via the adjoint representation) is exactly the image of Γ(N) of GL₂, derives a contradiction with Milne's exercise, and asks \"Where did I go wrong?\". **Already answered on the page.** Answer 500153 (score 2) says: \"As @David Loeffler intelligently suggested, I was wrong in my computation. In fact, the Γ(N) for PGL₂ is not just the image of the Γ(N) of GL₂ but also of any matrix A of GL₂(ℤ) s.t. A ≡ λI mod N with λ² ≡ 1 mod N. I forgot that there are more than two square roots of 1 modulo a composite number N…\" **What `main` states.** Exactly that correction, for N = 15: some A ∈ GL₂(ℤ) acts trivially mod 15 by conjugation, but A and −A are both ≢ I (mod 15). The header says so itself (\"A comment (and the answer) shows that it is larger…\"). Concretely, λ = 4 (4² = 16 ≡ 1 mod 15) and A = [[−56, −15], [15, 4]] (det 1, found by a small search) work: - A ≡ 4I (mod 15), so A X A⁻¹ ≡ X; - ±A ≡ ±4I ≢ I. So the formal problem is the resolution already given in the MathOverflow answer. The accepted proof adds nothing beyond it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226459
+  },
+  "mo-160618": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/160618,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226479"
+   ],
+   "reason": "Community review (issue 226479): **What the question asks.** https://mathoverflow.net/questions/160618, \"Approximations of the identity on Lie groups and homogenous spaces\" (2014-03-17), is a reference request: \"I'm looking for a nice (and preferably classic or book) reference for the following type of result\". The result is that f_n(x) = ∫ f(g⁻¹x) φ_n(g) dg are smooth and converge uniformly to f. The asker adds that the case G = M \"is the 'standard' construction with convolution, but I can't think of good reference to cite\". **Answered on the page.** The asker's own answer 160809 (score 2) says: \"I found the reference to what I was looking for in Section 2 of the paper Convolutions, transforms and convex bodies by Eric Grinberg and Gaoyong Zhang.\" **What `main` states.** Only the continuity and uniform convergence part, for compact Hausdorff G and M, with continuous nonnegative φ_n satisfying (1)–(3). The smoothness conclusion is explicitly not stated. That part is the textbook approximate-identity estimate: |f_n(x) − f(x)| ≤ sup_{g ∈ supp φ_n} |f(g⁻¹x) − f(x)|. The supports are nested compact sets with intersection {e}, so they eventually lie inside any neighbourhood of e. The action is jointly continuous on the…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226479
+  },
+  "mo-184412": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/184412",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226482"
+   ],
+   "reason": "Community review (issue 226482): **What the question asks.** https://mathoverflow.net/questions/184412 (2014-10-14). For G = A^{1/2}(A^{−1/2} M A^{−1/2})^{1/2} A^{1/2} with A = −H^{−1}: \"Is it possible to establish a clear relationship between the eigenvectors and eigenvalues of G, and those of H and M?\" This is open-ended, and the asker calls it \"a follow up question on from How to solve a non-homogeneous quadratic matrix equation?\" (the Riccati equation G A^{−1} G = M). **What `main` states**, item by item against the page: - (1) G is the unique SPD solution of G A^{−1} G = M. This is the subject of the linked earlier question that this one follows up. - (2) G v = λ A v ⇔ M v = λ² A v. This is immediate from A^{−1}G = (A^{−1}M)^{1/2}, the first formula for G in the question body. - (3) The commuting / common-eigenvector case. Answer 184415 (score 2): \"I do not know of simple relations between the eigenvalues of A, B and A#B, apart from trivial cases where A and B have a common eigenvector.\" - (4) The 2 × 2 unit-determinant closed form G = (A+M)/√det(A+M). This is verbatim the formula in answer 184418 (score 2): \"for 2×2 matrices with unit determinant: G = (A+M)/√(det(A+M)), so that λ(G) ∝ λ(A+M)\". - (5) In dimen…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 226482
+  },
+  "mo-227170": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/227170",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226494"
+   ],
+   "reason": "Community review (issue 226494): **The question.** https://mathoverflow.net/questions/227170 (2015-12-28). The asker builds 𝒰 as the initial uniformity for the identities id_i : X → (X, 𝒱_i) over all compatible uniformities 𝒱_i, which is the fine (universal) uniformity: the body itself says \"there is a finest uniformity on X compatible with the topology of X called the fine uniformity\". The asker then quotes the textbook: \"Exercise 36H. from Willard, General Topology says that, The fine uniformity 𝒟_F on a uniformizable space is the uniformity having for a base β, the open sets D ⊃ Δ such that for some sequence D_1, D_2, ... of open sets containing Δ, D_n ∘ D_n ⊂ D_{n−1} for all n and D_1 = D.\" The question is: \"Is 𝒰 and 𝒟_F exactly the same uniformity …? If the answer is yes, then how we can construct a base β for 𝒰?\" **What `main` states.** The answer \"yes\": s ∈ 𝒰 ⇔ s ⊇ D for some D in Willard's family β. Since 𝒰 is by definition the fine uniformity, this is exactly the assertion of Willard's Exercise 36H as quoted in the question. The second part (\"how we can construct a base β\") is answered by the same exercise: β itself. It is also a routine argument. - (⊇) Given D ∈ β with its chain, put E_n = D_n ∩ D_n⁻¹. T…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226494
+  },
+  "mo-299771": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/299771",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226500"
+   ],
+   "reason": "Community review (issue 226500): **What the question asks.** https://mathoverflow.net/questions/299771 (2018-05-09). Y = AX with A a binary matrix. \"My question is whether this problem can be efficiently solved. If not, are there any approximation or relaxations?\" That is an algorithmic question about recovering a sparse binary A from the empirical covariance. **What `main` states.** Only a side claim, attributed by the header to the comments: two 0/1 matrices of the same size with the same AAᵀ differ by a column permutation. The header itself says \"Not stated here: the algorithmic part of the question\". **Already refuted on the page.** - Answer 303484 says: \"In the example in the original post, the covariance matrix looks like [[2,1,1],[1,2,1],[1,1,2]]. However, that's also the covariance matrix of this distinct bipartite graph / sparse matrix / factor graph\". - A comment adds: \"one can construct (more elaborate) examples with multiple non-isomorphic adjacency matrices that share the same covariance matrix\", and \"(I mean, fixing the dimensions doesn't dodge the problem.)\". The accepted disproof uses exactly this example; its header says \"Counterexample (from the comments)\": Y = (X1+X2, X1+X3, X1+X4) versus Y = (X…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226500
+  },
+  "mo-304566": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/304566",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226501"
+   ],
+   "reason": "Community review (issue 226501): **The question.** https://mathoverflow.net/questions/304566 (2018-07-08), \"Is the ito integral ∫₀ᵗ sign(W_s) dW_s a Brownian motion?\". The body already contains the proof: \"I think this is a Brownian motion, by Levy's characterization, since this is a continuous Martingale, according to the theory of stochastic integration, whose quadratic variation is t.\" What the asker actually asks is to resolve an intuition puzzle: \"how can the ito integral be a Brownian motion, if it seems that the integral is positive … Can someone explain to me what goes wrong here?\". The answer 304569 (score 1) resolves that puzzle. The event \"W_s stays positive\" on an interval [0, t] \"has probability 0, and so, whatever happens in this event is of no consequence.\" **What `main` states.** For a real Brownian motion W, there is an Itô integral X = ∫ sign(W) dW (an L²-limit of left-endpoint sums) and X is a Brownian motion. This is the standard textbook fact that the question itself proves in one line. Since ⟨X⟩_t = ∫₀ᵗ sign(W_s)² ds = t (W spends zero Lebesgue time at 0), Lévy's characterisation gives it. It is also the martingale part of Tanaka's formula |W_t| = ∫₀ᵗ sign(W_s) dW_s + L_t, which the question…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226501
+  },
+  "mo-314154": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/314154",
+    "https://mathoverflow.net/a/364885",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226502"
+   ],
+   "reason": "Community review (issue 226502): **The question.** https://mathoverflow.net/questions/314154 (2018-10-30), \"An new equilateral triangle related to the Morley triangle\". The question is: \"My question: Which is the barycentric coordinate of the perspector in item 2?\" **Answered on the page, with prior literature.** The only answer, 364885, is the asker's own: \"Today I have just been found that the theorem above was found early by Dr. Floor van Lamoen. His paper Equilateral chordal triangles.\" **What `main` states.** The perspector has barycentrics (a·csc((2β+γ)/3)·csc((β+2γ)/3) : …). The statement's own docstring says where this comes from: \"The self-answer https://mathoverflow.net/a/364885 cites Floor van Lamoen's Equilateral Chordal Triangles, which gives the trilinears for this family on p. 36. Multiplication by the corresponding opposite side length converts each trilinear coordinate to a barycentric coordinate.\" So, by the formaliser's own account, the requested coordinates are the published trilinears of van Lamoen's paper, converted to barycentrics. The answer on the page points to that paper. (I could not reach the Forum Geometricorum site to re-read p. 36 myself. The evidence here is the answer and the stat…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 226502
+  },
+  "mo-33958": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/33958",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226535"
+   ],
+   "reason": "Community review (issue 226535): **The question.** https://mathoverflow.net/questions/33958 (2010-07-30), \"Generalization of Schur's lemma (Update)\". It asks for I₂ = ∫ U^{(r)}_{i₁j₁} U^{*(r)}_{k₁l₁} U^{(r′)}_{i₂j₂} U^{*(r″)}_{k₂l₂} dU over U(N), and gives \"my conjecture for the answer\", I₂ = δ_{r′r″} × {…}. In particular this says I₂ = 0 whenever r′ ≠ r″. **Already refuted on the page.** Answer 35330 (score 2): \"here's a counterexample to your conjecture that the result is zero if r′ ≠ r″. take r = (2,1) … these occur naturally as the tensor product of r′ = (2) and the dual of r″ = (1,1) … ergo, r ⊗ r* ⊗ r′ ⊗ r″* contains the trivial representation so that the integral of some of its matrix elements will be non-zero.\" **What `main` states.** The asker's conjectured formula, for every N and every family of pairwise inequivalent irreducible unitary representations of dimension ≥ 2. The accepted disproof refutes it in exactly the way the answer does: a triple r, r′ ≠ r″ for which some I₂ ≠ 0, while the formula gives 0 because δ_{r′r″} = 0. It uses U(2) and ρ0, ρ1 = Sym³ and ρ2 = det ⊗ standard in place of the answer's U(N) Young diagrams. The statement header acknowledges this itself: \"Status on the page: answered b…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226535
+  },
+  "mo-352976": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/352976,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226537"
+   ],
+   "reason": "Community review (issue 226537): **The question.** https://mathoverflow.net/questions/352976, \"Calculate the ↓, ↓↑ and ↑↓ cofinalities of the poset of nontrivial finitary partitions of ω\". Problem 1: calculate ↓(𝔓); \"in particular, is ↓(𝔓) = 𝔠?\". **Answered on the page.** The asker's own answer 354120 (score 2): \"At the moment we have the following information on the cofinalities of the poset 𝔓 (see Theorem 7.1 in this preprint). Theorem. … 2) ↓(𝔓) = ↑(𝔓) = 𝔠.\" The two-arrow cofinalities are left with bounds only (items 3, 4). **What `main` states.** Exactly ↓(𝔓) = 𝔠, i.e. item 2 of the quoted theorem. The statement header says so itself: \"Status on the page: answered by the asker, Taras Banakh (answer 354120), who states ↓(𝔓) = ↑(𝔓) = 𝔠 (citing Theorem 7.1 of his preprint)\". It also says that Problem 2, the part the page leaves open, is \"Not stated here\". So the formalised part is the part already settled on the page and in the cited preprint. The accepted proof re-proves a known result.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226537
+  },
+  "mo-375597": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/375597,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226538"
+   ],
+   "reason": "Community review (issue 226538): **The question.** https://mathoverflow.net/questions/375597, \"Outer automorphism group of posets\": \"Is a classification of finite posets X such that the outer automorphism group of A_K(X) is always finite for any field K known? In particular, what is any easy example such that the outer automorphism group can be infinite?\" **Answered on the page, from the literature.** The only answer, 375605 (score 2), quotes Theorem 2 of Stanley's paper (http://www-math.mit.edu/~rstan/pubs/pubfiles/5.pdf): Aut(A_K(X)) is a semidirect product of (K*)^{r−t} by Aut(X), where r and t are dimensions of mod-2 cycle spaces of the Hasse diagram. It adds: \"The smallest example where r−t 0 is the four-element 'butterfly' poset, with elements x, y, z, w and cover relations xz, xw, yz, yw\". So the page answers the \"easy example\" part of the question with a reference. **What `main` states.** Only the existence of a finite connected poset X and a field K with Out(A_K(X)) infinite. The statement header itself says \"Where it is settled: the only answer on the page (score 2) quotes Theorem 2 of a paper of Stanley … and names the four-element butterfly poset x, y z, w as the smallest example.\" So `main` is the exa…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226538
+  },
+  "mo-454060": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/454060",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226576"
+   ],
+   "reason": "Community review (issue 226576): **The question.** https://mathoverflow.net/questions/454060 (2023-09-06), \"A different approach to proving a property of finite solvable groups\". For a finite solvable G and a Fischer subgroup J (a maximal nilpotent subgroup containing F(G)), the asker \"would like to show the following: Theorem: If M is subnormal in G, then J ∩ M is a Fischer subgroup of M.\" The title asks for a different proof of this theorem. **Known theorem, with references on the page.** - Comment by testaccount: \"Theorem 4.7 in Chapter VIII of Doerk-Hawkes, 'Finite soluble groups'. Or Theorem 7.10 in Wehrfritz, 'Finite groups'. In these references what you call a nilpotent injector is called a Fischer subgroup.\" - Geoff Robinson: \"As @testaccount says, what you are trying to prove is a well known fact, proved in many texts … Fischer was first to define these, to prove that they are unique up to conjugacy, and prove the subnormality property you want.\" **What `main` states.** That theorem. The statement header says itself: \"So the theorem is known; the page contains no written-out proof of it.\" The accepted proof follows the classical line of reasoning that Robinson recalls in a further comment (Sylow q-subgrou…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226576
+  },
+  "mo-451903": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/451903",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226578"
+   ],
+   "reason": "Community review (issue 226578): **The question.** https://mathoverflow.net/questions/451903 (2023-08-01), \"Are the jumps of a càdlàg function 'summable'?\". `main` states question (2), the title question, in the affirmative form: every càdlàg function admits an x-nice partition of its discontinuity set. **Already answered \"no\" on the page.** - Anthony Quas's comment gives the construction: \"Let S be the set of triadic rationals … Define g(j/3ⁿ) to be 1/2ⁿ if j ≡ 1 (mod 3) and −1/2ⁿ if j ≡ 2 (mod 3)\". - The asker's answer 451911 (score 1) carries it out: \"Anthony Quas has provided an example of a càdlàg function for which the jumps are not summable … The only non-empty intervals I of S for which Σ_{t∈I}|x_t| ∞ are singletons, and S is not well-ordered. Hence there does not exist an (x_t)_{t∈S}-nice partition of S.\" - The asker also comments that \"much simpler counterexamples exist\" for the Banach-space formulation. **The disproof.** The statement header says itself: \"Status on the page: question (2) … is answered in the negative … an example due to Anthony Quas\". The accepted disproof uses a different, simpler step function (f(t) = c⌈1/t⌉ with alternating jumps at 1/k). But the mathematical answer to the formalised…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226578
+  },
+  "mo-430311": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/430311",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226579"
+   ],
+   "reason": "Community review (issue 226579): **The question.** https://mathoverflow.net/questions/430311 (2022-09-12), \"Converse theorem for zeta universality\": \"if f(z) is a meromorphic function on ℂ satisfying universality in the right-half of the critical strip then is it defined by a Dirichlet series in the right-half plane? … if this result is false are there known counterexamples …?\" **Answered in a comment on the page** (score 7, quoted verbatim in the statement header): \"The answer is no for the silly reason that if f(z) satisfies universality, then so does f(z)+g(z) for any g which tends to zero within the required strip, like 1/(z²+1) or e^{iz}. I doubt there is going to be any meaningful classification of such functions.\" **What `main` states.** Exactly that comment: - (1) Universal f ∧ g → 0 in the strip ⇒ Universal (f + g); - (2) 1/(z²+1) tends to zero in the strip. Part (1) is the triangle inequality: |f(s+it) + g(s+it) − h(s)| ≤ |f(s+it) − h(s)| + sup_K |g(·+it)|, and the second term is small for large t. Part (2) is immediate. So the formal problem is the comment's one-line argument, which already settles the question negatively on the page. The accepted proof re-checks it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226579
+  },
+  "mo-436240": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/436240",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226582"
+   ],
+   "reason": "Community review (issue 226582): **The question.** https://mathoverflow.net/questions/436240 (2022-12-09), \"Measurability of eigenvalues-eigenvectors of a positive compact operator\". The first question is: \"Are the mappings a ↦ λ_{k,a} measurable?\" The asker adds \"On A I can accept any 'reasonable' σ-field\". **Settled in the comments.** Christian Remling: \"min-max gives this more conveniently and it also shows somewhat more quantitatively that ‖λ_k(S)−λ_k(T)‖ ≤ ‖S−T‖\". This answers Echo's earlier remark that \"the eigenvalue maps are continuous\" and Jochen Glück's objection about multiplicities. So each λ_k is 1-Lipschitz in operator norm, hence continuous and Borel measurable. This is the classical Weyl/Courant–Fischer perturbation inequality for compact self-adjoint operators, λ_k(T) = sup_{dim V = k} inf_{v∈V, ‖v‖=1} ⟨Tv, v⟩. **What `main` states.** Exactly item 1, for the Borel σ-field of the norm topology on positive compact operators: for any choice of decreasing eigenvalue sequences, a ↦ λ_k(a) is measurable. The statement header itself records \"In the comments Christian Remling points out that the min-max principle gives |λ_k(S) − λ_k(T)| ≤ ‖S − T‖, which settles item 1\". So the formal problem is a standard…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226582
+  },
+  "mo-86664": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/86664",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226584"
+   ],
+   "reason": "Community review (issue 226584): **The question.** https://mathoverflow.net/questions/86664 (2012-01-25), \"Estimating oscillatory integral\". For Ψ(x) = ∫ e^{iψ(x,t)} a(t) dt with |∂_tψ| ≫ x^α: \"My question here is to determine if we can find a constant c0 and C0 such that Ψ(x) ≪ e^{−cx^C}\". **Answered on the page.** Answer 86731 (Michael Greenblatt, score 2): \"Such a statement won't hold in generality. Imagine you choose ψ(x,t) = x^{α+ε}t. Then Ψ(x) = â(x^{α+ε}). Since the Fourier transform is a bijection from the space of Schwartz functions to itself, you can select a Schwartz function a(t) whose Fourier transform does not decay faster than any e^{−cx^c}, and then â(x^{α+ε}) will also not have this quasi-exponential decay.\" **What `main` states.** The affirmative reading: for every Schwartz a and every smooth phase with |∂_tψ| ≥ K x^α, rapid decay of Ψ implies Ψ = O(e^{−cx^C}). The accepted disproof says at its top that it is \"following the answer of Michael Greenblatt\". It takes the linear phase ψ(x,t) = xt and a = 𝓕G, where G is a Schwartz function with G(n) = exp(−(log(1+n))²), i.e. slower than any stretched exponential. That is exactly the answer's recipe, with the Schwartz function made explicit. So the nega…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226584
+  },
+  "mo-415262": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/415262",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226586"
+   ],
+   "reason": "Community review (issue 226586): **The question.** https://mathoverflow.net/questions/415262 (2022-02-02), \"Exponentials and other functions of sums of anti-commuting operators\". The asker gives their own formula and asks only about the literature: \"I have developed a formula for f(A+B) when f is analytic and A and B anti-commute, and I want to know if this is already in the literature.\" The formula is f(A+B) = g(A²+B²) + (A+B) h(A²+B²) with g, h the even/odd parts of f in z², and the asker adds \"It is not hard to prove\". **What `main` states.** Exactly the asker's formula, already established in the post. The header says itself: \"What is stated: the formula. The question whether it appears in the literature is not a mathematical claim and is not stated.\" The statement's own \"Where it is settled\" note says: \"the asker says it is not hard to prove … anticommutation gives (A+B)² = A² + B², and the power series splits into its even and odd parts.\" That is the whole proof: with T = A + B, T² = A² + B² + (AB + BA) = A² + B², so Σ a_k T^k = Σ a_{2j} (T²)^j + T Σ a_{2j+1} (T²)^j = g(A²+B²) + (A+B) h(A²+B²). Answer 415272 (score 2) also works out the related identities for anticommuting power series. So the formal problem…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226586
+  },
+  "mo-435343": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/435343",
+    "https://doi.org/10.1016/0022-4049",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226602"
+   ],
+   "reason": "Community review (issue 226602): **The question.** https://mathoverflow.net/questions/435343 (2022-11-26). For a local complete intersection (R, 𝔪, k) with 𝔪³ = 0 ≠ 𝔪²: \"according to the beginning of Section 3 in page 293 of https://doi.org/10.1016/0022-4049(85)90016-7, it holds that dim_k(𝔪/𝔪²) ≤ 2. However, no proof or reference to a proof is given. … Could someone please outline a proof or provide a reference to a proof?\" So the claim is already stated in a 1985 JPAA paper (and, per the asker, \"in other places as well\"), and the question asks for a proof. **Proof given on the page.** Answer 435586 (score 2): - write the completion as A/I with A regular local and I generated by a regular sequence of length d in 𝔫²; - the d(d+1)/2 products x_ix_j are independent in 𝔫²/𝔫³, and I/(I ∩ 𝔫³) is a quotient of the d-dimensional I/I𝔫; - \"Thus, the k-vector space dimension of 𝔪²/𝔪³ is at least d(d+1)/2 − d = d(d−1)/2\". Since 𝔪² = soc(R) ≅ k is one-dimensional, d ≤ 2. (Jason Starr's comment gives a second route via Hilbert series.) **What `main` states.** Exactly that claim: local complete intersection, 𝔪³ = ⊥, 𝔪² ≠ ⊥ ⇒ finrank_k(𝔪/𝔪²) ≤ 2. The result is stated in the cited 1985 paper, and the requested proof is already on…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226602
+  },
+  "mo-436732": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/436732",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226604"
+   ],
+   "reason": "Community review (issue 226604): **The question.** https://mathoverflow.net/questions/436732 (2022-12-17, Taras Banakh): \"Is an analogous equidecomposability result true in the hyperbolic plane? And if yes, how such equidecomposability can be fulfilled?\" That is, the hyperbolic Bolyai–Gerwien theorem. **Answered on the page, with a reference.** - Answer 436742 (score 2): \"A proof is given in Example 8.10. of [the linked book by Johan L. Dupont, ISBN 9810245084] … area provides an isomorphism 𝒫(H̄²) → ℝ\". That is, area is a complete scissors-congruence invariant for hyperbolic polygons. - The first comment, by Anton Petrunin: \"The question seems to be answered here math.stackexchange.com/questions/2138904\". - The asker then says the remaining interest is about weak Tarski-axiom geometries (\"my actual question is to what extent the classical theory … hold for geometries satisfying just some of Tarski Axioms\"), which is not formalised. **What `main` states.** Exactly the classical statement: in the Klein model, two simple polygons have equal hyperbolic area iff they admit finite dissections into pairwise congruent triangles. This is the hyperbolic Bolyai–Gerwien theorem, which the answer locates in Dupont's book. The…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226604
+  },
+  "mo-450500": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/450500",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226605"
+   ],
+   "reason": "Community review (issue 226605): **The question.** https://mathoverflow.net/questions/450500 (2023-07-10). For the intertwining operator M(s) : I(s) → I(−s) of GL₂(k): \"Does M(1) always map I(1) into I(−1)^K, when k is any local field?\" The asker had already worked out k = ℝ in a math.stackexchange answer. **Answered on the page.** Answer 450543 (score 2): \"The representations M(1) and M(−1) both have length 2. The first one has the Steinberg representation St as subrepresentation and the trivial representation 1 as quotient. The second has the trivial representation as subrepresentation and the Steinberg representation as quotient. From this any non-zero intertwining operator from M(1) to M(−1) must map M(1) to 1 = M(−1)^K.\" **What `main` states.** For any local field k, any Haar measure and any maximal compact K, and any f ∈ I(1): the integral is defined, M(1)f ∈ I(−1), and M(1)f is right K-invariant. This is the standard fact that the answer derives. There is also an elementary way to see it. At s = 1 the defining condition is f(pg) = |t₁/t₂| f(g) = δ_P(p) f(g), with δ_P the modular character of P. So f is a density on P\\G, and ∫_k f(w n(x) g) dx is (up to normalisation) the G-invariant integral of that density…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 226605
+  },
+  "mo-67402": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/67402,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226620"
+   ],
+   "reason": "Community review (issue 226620): **The question.** https://mathoverflow.net/questions/67402, \"Torsion - subgroup and quotient\". For a finitely generated pro-p group G with torsion set T: is it possible for T to be a non-closed subgroup? \"Anyway, can G/cl⟨T⟩ have torsion?\" **Answered on the page.** Answer 67754 (score 2): \"It seems to me that the answer on both questions is Yes.\" It constructs G₁ = F/⟨K, a₁^p, a₂^{p²}, …⟩ from a free pro-p group F, with N = cl(F″) and K = cl[N, F], and notes that ā = ∏aᵢ \"is not a torsion element but lies in the closure of the subgroup of torsion elements\". For the second question it takes \"G₂ the quotient of G₁ × ⟨z⟩ by the subgroup generated by z^p ā. Then the image of z in G₂ is not a torsion element.\" So z ∉ cl⟨T⟩ while z^p = ā⁻¹ ∈ cl⟨T⟩, i.e. G₂/cl⟨T⟩ has torsion. **What `main` states.** The affirmative answer to the second question: there is a finitely generated pro-p group G with a non-identity torsion element in G/cl⟨T⟩. The accepted proof uses a different explicit construction (a closed subgroup of a product of dihedral 2-groups). But the \"yes\" answer, with a construction of the same kind (a non-torsion element in the closure of the torsion, then adjoining a p-th root), wa…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 226620
   }
  },
  "checked": {
@@ -82490,6 +82971,47 @@
     "jwiedeman"
    ],
    "issue": 217737
+  },
+  "oeis-a302983": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225418"
+   ],
+   "reason": "Community review (issue 225418): **Fidelity.** `n = x^2 + 2*y^2 + 2^z + 3*2^w` over ℕ for all n 3 is exactly Sun's \"a(n) 0 for all n 3\". The disproof is non-constructive (a CRT and Dirichlet covering), with no degenerate cases. **Independent corroboration.** The explicit n = 4528729687161964921309614071787664735, from the twin problem oeis-a302985, satisfies the same equation shape, and I verified it is not representable: all 14,758 (z, w) pairs are excluded by a prime ≡ 5, 7 (mod 8) obstruction. So the conjecture is false regardless of the proof method. **Prior art:** none. Sun verified the conjecture to 6·10^9. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 225418
+  },
+  "oeis-a074726": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225421"
+   ],
+   "reason": "Community review (issue 225421): **Source:** \"sigma(F(n)) 2*F(n) if and only if F(n) is a Zumkeller number except for n = 12. Verified for n = 371.\" The statement matches exactly. **Independent check.** I fully factored F(372) with Pollard rho, splitting along the algebraic factors F(d) for d | 372: F(372) = 2^4·3^2·557·2417·63799·3010349·15917507·35510749·3020733700601·4531100550901·859886421593527043 So F(372) = 144c with gcd(c, 6) = 1. σ(F(372)) equals the proof's `total`, F(372) is abundant, and total 404c. **Not Zumkeller:** the divisors divisible by c sum to 403c, and the rest sum to R c. A half-sum ac + r with r ≤ R would need (2a − 403)c = R − 2r ∈ (−2c, c). That is impossible, both by parity and because r ≤ R. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 225421
+  },
+  "oeis-a096732": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/225436"
+   ],
+   "reason": "Community review (issue 225436): **Fidelity.** M(i, j) = i^j·j^i for 1 ≤ i, j ≤ n, a = det. The target is the conjectured limit (Kotesovec 2024). **Argument.** Factor M = D·N·D, with D = diag(i!) and N(i, j) = i^j j^i/(i! j!). A substitution makes B = L·N·Lᵀ, with L unit lower-triangular, and gives coefficient bounds ‖B(i, j)‖ ≤ C·r^{−(i+j)} with r 1/2. Hadamard then gives |det| ≤ (∏ i!)²·C^n·r^{−n(n+1)}, so the lim sup is at most e^{−3/2}/r 2e^{−3/2}. **Numerics** (exact determinants): a^(1/n²)/n = 0.626 at n = 10, 0.552 at 20, 0.507 at 40, 0.484 at 70. It is still falling and cannot by itself tell the two constants apart. _AI-assisted review (Claude Code, claude-opus-5-5); drafted by the agent and approved by the account owner before filing. Quoted Lean lines and source text were checked against the repository and OEIS; numerical checks were re-run independently in Python._",
+   "reporter": "kyleforrest-dot",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 225436
   }
  }
 }
