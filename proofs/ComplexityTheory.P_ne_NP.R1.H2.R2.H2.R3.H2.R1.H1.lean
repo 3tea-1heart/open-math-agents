@@ -3,8 +3,9 @@ import Mathlib
 
 -- Step ComplexityTheory.P_ne_NP.R1.H2.R2.H2.R3.H2.R1.H1: hypothesis H1 of reduction ComplexityTheory.P_ne_NP.R1.H2.R2.H2.R3.H2.R1
 -- Credit: @NotoriousPyro
--- Inline polynomial-time library copied from proofs/ComplexityTheory.P_ne_NP.R1.H2.R2.H2.R3.H1.lean.
--- That source credits @NotoriousPyro and @Zauberio and identifies Apache-2.0.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/ComplexityTheory.P_ne_NP.R1.H2.R2.H2.R3.H1.lean (Apache-2.0, @NotoriousPyro)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/ComplexityTheory.NP_ne_coNP.R3.H2.R1.H1.lean (Apache-2.0, @Zauberio), via LTS Wiki
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/ComplexityTheory.P_ne_NP.R2.H3.R1.H1.lean (Apache-2.0, @NotoriousPyro)
 namespace OMA.STVPolyBase
 open ComplexityTheory BitstringEncoding Turing Computability StateTransition
 
