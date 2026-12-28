@@ -7,7 +7,7 @@
 # main's history not read again for it, and nothing written when there is nothing to fold; an
 # artifact of another workflow, branch, event, repository, of a run that failed or still runs, expired: never downloaded;
 # cut short, not a zip, damaged, no room, GitHub silent: refused, $WS untouched, exit 0; a whole fetch refused: in steps, each
-# kept; older artifacts dropped only once the new one is listed, never the last usable one, never another workflow's; the
+# kept, the packs folded, and what they reached given out when it is an hour nearer to main; older artifacts dropped only once the new one is listed, never the last usable one, never another workflow's; the
 # wait, never ended by a scheduled run; the second artifact when the first is bad; a take stopped as GitHub stops a step, in
 # the middle of a download and of an unpacking: all its processes ended, nothing of it left; the caches' save of the day: when,
 # with what room, what is dropped for it. Run: bash tests/test_main_clone.sh
@@ -216,7 +216,7 @@ text = open(f"{here}/.github/workflows/main-clone.yml").read() + open(f"{here}/.
 assert "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in j["if"]   # (unset is null, and null != '0' is false)
 saves = [x for x in j["steps"] if "cache/save" in x.get("uses", "")]; assert len(saves) == 1 and text.count("actions/caches/") == 1
 names = [x.get("name") for x in j["steps"]]; k = j["steps"].index(saves[0]); assert names.index("The next one") < names.index("Is a save of the day due?") == k - 1   # (nothing waits for it)
-assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["continue-on-error"] is True and j["steps"][k - 1]["continue-on-error"] is True and j["steps"][k - 1]["if"] == "${{ steps.check.outcome == 'success' }}"
+assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["continue-on-error"] is True and j["steps"][k - 1]["continue-on-error"] is True and j["steps"][k - 1]["if"] == "${{ steps.check.outcome == 'success' && steps.ws_reuse.outputs.tip == '' }}"
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 2 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
 assert ups[0]["if"] == "${{ steps.check.outcome == 'success' }}" and "continue-on-error" not in by["Fit to be given out?"] and "continue-on-error" not in ups[1]
@@ -232,6 +232,7 @@ for f in re.search(r"for f in ([^;]+);", boot["run"]).group(1).split():   # (eac
 assert sorted(set(re.findall(r"boot/([\w./-]+\.sh)", open(f"{here}/.github/workflows/main-clone.yml").read()))) == [".github/main_clone.sh", "tools/ws_cache_fetch.sh"]
 assert 'source "${BASH_SOURCE[0]%/*}/batch_lib.sh"' in open(f"{here}/tools/ws_cache_fetch.sh").read() and "source " not in open(f"{here}/tools/batch_lib.sh").read().replace("# source", "")
 assert "export WS_FETCH_TIP=$TIP" in by["Main's new commits"]["run"] and by["Or a whole clone"]["env"]["TIP"] == "${{ steps.goal.outputs.tip }}"
+assert by["Fit to be given out?"]["env"]["TIP"] == "${{ steps.ws_reuse.outputs.tip || steps.goal.outputs.tip }}" and by["The next one"]["env"]["NEARER"] == "${{ steps.ws_reuse.outputs.tip }}"
 assert sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
 open(f"{T}/boot.sh", "w").write(boot["run"])
 for n, f in (("Main's new commits", "new"), ("Or a whole clone", "whole"), ("The next one", "next")):
@@ -259,9 +260,23 @@ J=g; TIP=$(tip); job g; block new; (( RC == 0 )) && [[ $(val ok) == 1 && -z $(va
 [[ -z $(find "$T/g/.git/objects" -path '*/??/*' -type f) ]] || fail "5: loose objects"
 C=(); while read -r c; do C+=("$c"); done < <(G -C "$T/seed" rev-list --reverse main)
 printf '%s %s\n' $(( NOW - 20 * 3600 )) "${C[3]}" $(( NOW - 12 * 3600 )) "${C[4]}" $(( NOW - 7 * 3600 )) "${C[5]}" > "$T/pushes"
-echo main > "$T/refuse"; job g; block new; run check TIP="$TIP"
+echo main > "$T/refuse"; job g; block new
+[[ $(val ok) == 1 && $(val stale) == 0 && $(val tip) == "${C[5]}" && $(at refs/heads/main) == "${C[5]}" ]] || fail "5: its steps got hours nearer to main: a whole clone asked for ($(cat "$T/out" "$T/out.gh"))"
+run check TIP="${C[5]}"; (( RC == 0 )) && [[ $(val ok) == 1 ]] || fail "5: hours nearer to main, not given out ($(cat "$T/out"))"
+run check TIP="$TIP"
 [[ $(at) == "${C[5]}" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 3 ]] && (( RC != 0 )) || fail "5: main refused: its steps, and still not given out ($(cat "$T/out"))"
 echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 && $(at) == "$B" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 6 ]] || fail "5: all refused ($RC $(cat "$T/out"))"
+[[ -z $(val tip) ]] || fail "5: no step got through, and a tip of its own"
+# (more packs than ws_cache_fetch.sh takes after the steps, 28 Dec: folded, not thrown away)
+echo main > "$T/refuse"; job g; for i in $(seq 29); do echo "p$i" | G -C "$T/g" hash-object -w --stdin | G -C "$T/g" pack-objects -q "$T/g/.git/objects/pack/pack" > /dev/null; done; G -C "$T/g" prune-packed
+n=$(find "$T/g/.git/objects/pack" -name '*.pack' | wc -l); block new; (( n == 30 )) && [[ $(val ok) == 1 && $(val tip) == "${C[5]}" ]] && grep -q 'packs folded into one' "$T/out" && ! grep -q 'ws-cache=unusable' "$T/out" && (( $(find "$T/g/.git/objects/pack" -name '*.pack' | wc -l) <= 16 )) || fail "5: too many packs after the steps ($n $(cat "$T/out"))"
+# (what is not kept: under an hour nearer, not on main as GitHub has it, a credential in it, no commit to start from)
+job g; run nearer FROM="$B"; [[ -z $(val tip) ]] && grep -q 'not an hour nearer' "$T/out" || fail "5: no nearer, and kept ($(cat "$T/out"))"
+G -C "$T/g" fetch -q "file://$T/origin.git" "${C[5]}:refs/remotes/origin/main"; cp -a "$T/g" "$T/near"
+echo diverged > "$T/compare"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") && $(at refs/heads/main) == "$B" ]] || fail "5: a commit not on main kept"; rm "$T/compare"
+run nearer FROM=; [[ -z $(cat "$T/out.gh") ]] || fail "5: kept, from nowhere"
+G -C "$T/g" config http.https://github.com/.extraheader "AUTHORIZATION: basic x"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") ]] || fail "5: a credential in it, and kept"
+job g near; run nearer FROM="$B"; [[ $(val tip) == "${C[5]}" && $(val ok) == 1 ]] || fail "5: hours nearer, not kept ($(cat "$T/out"))"
 ! grep -qi 'extraheader\|secret-token' "$T/g/.git/config" || fail "5: the token written into the clone"
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
@@ -302,7 +317,9 @@ echo all > "$T/refuse"; job g none; block whole TIP="$TIP"; (( RC != 0 )) && [[ 
 rm "$T/refuse"
 touch "$T/clone-fails"; job g none; block whole; (( RC != 0 )) && [[ $(wc -l < "$T/clones") == 3 ]] || fail "5: a clone that fails"; rm "$T/clone-fails"
 echo $(( NOW - 600 )) > "$T/rt/began"; block next JOB=success; grep -qx "workflow run main-clone.yml -R o/r --ref main -f start=$(( NOW + 6600 ))" "$T/gh.calls" || fail "5: the next one: $(cat "$T/gh.calls")"
-block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"; rm "$T/rt/began"
+block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"
+block next JOB=success NEARER="$TIP"; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 300 && s < NOW + 1100 )) || fail "5: after a clone that did not reach main's tip: $s"
+block next JOB=failure NEARER="$TIP"; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 )) || fail "5: after a failure of such a one: $s"; rm "$T/rt/began"
 
 # 6. the wait, and what is dropped
 J=h; run pause EVENT=workflow_dispatch START=; [[ $(val due) == 1 && ! -s $T/slept ]] || fail "6: by hand: waits"
