@@ -12,7 +12,7 @@ source <(sed -n '/^with_files()/,/^}/p' "$here/tools/site_batch.sh")
 # Production guards and durable mismatch handling; only service transports are replaced below.
 for fn in time_left tree_ready first_try block keep_place land_stop_at lane_audit_back \
   land_wait_reaches land_wait_over land_hold_until land_bound_is hold_until \
-  recheck_report recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_send accept_shadow; do
+  recheck_report recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_send accept_shadow ax_tag_ok; do
   source <(sed -n "/^$fn()/,/^}/p" "$here/tools/site_batch.sh")
 done
 # Load the production landing functions without starting a claim or its network services.
