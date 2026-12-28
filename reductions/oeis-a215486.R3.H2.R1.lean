@@ -51,7 +51,18 @@ private theorem sizes (S : Finset ℕ) (k : ℕ) (hk : 4 ≤ k)
         have l : 5 ∣ ∏ x ∈ S, x := dvd_prod_of_mem (fun x => x) h5
         have r := dvd_mul_of_dvd_right (div.trans (dvd_prod_of_mem (fun x => x-1) mem)) k
         omega
-      omega
+      have sieve : ∀ r : Fin 30, r.val % 6 = 5 → r.val % 5 ≠ 0 → r.val % 5 ≠ 1 →
+          r.val = 17 ∨ r.val = 23 ∨ r.val = 29 := by decide
+      apply sieve ⟨p % 30, Nat.mod_lt _ (by decide)⟩
+      · change p % 30 % 6 = 5
+        rw [Nat.mod_mod_of_dvd p (by decide : 6 ∣ 30)]
+        omega
+      · change p % 30 % 5 ≠ 0
+        rw [Nat.mod_mod_of_dvd p (by decide : 5 ∣ 30)]
+        omega
+      · change p % 30 % 5 ≠ 1
+        rw [Nat.mod_mod_of_dvd p (by decide : 5 ∣ 30)]
+        omega
     let w := fun p : ℕ => 30*(p/30) + if p%30 = 17 then 3 else if p%30 = 23 then 13 else 23
     have bound (p : ℕ) (hp : p ∈ R) : 17 ≤ p ∧ 3 ≤ w p ∧ w p ≤ p-6 := by
       have := res p hp
@@ -148,13 +159,13 @@ theorem main : H1 → H2 → OMA.R_oeis_a215486_R3.H2 := by
     have h : D = k*T - B := rfl
     omega
   have step : D * (s-1) = B-1 := by
-    rw [show s-1 = (B-1)/D by dsimp only [s]; omega]
+    rw [show s-1 = (B-1)/D by simp [s]]
     exact Nat.mul_div_cancel' div
   have eqn : (∏ p ∈ insert s P, p) = k * (∏ p ∈ insert s P, (p-1)) + 1 := by
     rw [prod_insert sn, prod_insert sn]
     change s * B = k * ((s-1)*T) + 1
-    rw [show k * ((s-1)*T) = k*T*(s-1) by ring, ← back, add_mul, step,
-        Nat.mul_sub, mul_one, mul_comm s B]
+    rw [show k * ((s-1)*T) = k*T*(s-1) by ring, ← back, add_mul B D (s-1), step,
+        Nat.mul_sub B s 1, mul_one, mul_comm s B]
     have h := large 3 h3
     have hle := Nat.mul_le_mul_left B (show 1 ≤ s by omega)
     omega
