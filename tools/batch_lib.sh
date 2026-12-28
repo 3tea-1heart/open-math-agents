@@ -59,7 +59,7 @@ build_open_paths() {
   rm -f "$out.main"   # pins belong to this pass only
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
-  local rest=0 rcalls=0 rn=0; rm -rf -- "$out.rest" "$out.rest.known"
+  local rest=0 rcalls=0 rn=0 bop_own_end=0 bop_own_until=0 bop_deadline=$deadline; rm -rf -- "$out.rest" "$out.rest.known"
   # (22 Dec) GitHub refusing a fetch of heads (HTTP 429): none is asked for again, by this map or by those built within
   # BATCH_MAP_THROTTLE_SECONDS (300) of it from the same kept store (<kept>/.throttled, _map_cooldown), by name after the
   # shared heads or a failed listing (_open_heads_take, _open_heads_named) or below. It used to go on with the next 50
@@ -448,6 +448,8 @@ build_open_paths() {
     fi
     rm -f "$out.rest.want"
   fi
+  # (BATCH_MAP_REST_OWN_SECONDS: the batches its REST reads gave, read below before the deadline that their own window set)
+  if (( hdl > 0 && bop_own_end > hdl )); then hdl=$bop_own_end; fi
   local used=0 fresh=0 line np k
   t_fetch=$(date +%s)
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
@@ -831,9 +833,27 @@ _bop_rest_on() {
 _bop_rest() {  # heads|files and its arguments (in build_open_paths, whose kept, out, hdl it reads): rn, how many read; rcalls
   local what=$1 left secs made=0; shift
   left=$(( $(_sob_n "${BATCH_MAP_REST_CALLS:-}" 30 0 1000) - rcalls )); secs=$(_sob_n "${BATCH_MAP_REST_SECONDS:-}" 60 5 600)
-  secs=$(_heads_left "$secs" "$hdl") || return 0
+  # (BATCH_MAP_REST_OWN_SECONDS, 5..600, unset or 0: off, as before: a site claim's REST reads get that many seconds of
+  # their own, each time, instead of what Git's reads left of the claim's heads deadline, SITE_HEADS_READ_SECONDS. 27 Dec,
+  # site-4 22:41Z: Git alone used 276 of the 300 s, so REST made one call, "out of time", and 68 of 99 receipts were
+  # deferred behind 95 unread batches. Still bounded: BATCH_MAP_REST_CALLS a map, BATCH_MAP_REST_HOUR, the floor)
+  # (Neon r1 P1: still within the claim's own bounds, SITE_DEADLINE, the run's, the claim's lease, _bop_rest_bound without
+  # the heads deadline (nor "deadline" as this map moves it: the caller's, as it came in), 5 s kept; one window for the map's REST passes together, heads then files, not one each)
+  local own outer=0 tmo; own=$(_sob_n "${BATCH_MAP_REST_OWN_SECONDS:-}" 0 5 600)
+  if (( own > 0 && hdl > 0 )); then outer=$(hdl=0 mdl=0 deadline=$bop_deadline _bop_rest_bound 0) || own=0; fi
+  if (( own > 0 && hdl > 0 )); then
+    (( bop_own_until > 0 )) || bop_own_until=$(( $(date +%s) + own ))
+    secs=$(_heads_left 600 "$bop_own_until") || return 0
+    if (( outer > 0 )); then secs=$(_heads_left "$secs" "$(( outer - 5 ))") || return 0; fi
+    tmo=$(( secs + 5 ))
+  else secs=$(_heads_left "$secs" "$hdl") || return 0; tmo=$(( secs + 60 )); fi
   mkdir -p "$kept" 2>/dev/null; rm -f "$out.rest.said"
-  timeout -k 5 $(( secs + 60 )) python3 -I -c "$_BOP_REST_PY" "$what" "$kept" "$left" "$secs" "$out.rest.said" "$@"
+  timeout -k 5 "$tmo" python3 -I -c "$_BOP_REST_PY" "$what" "$kept" "$left" "$secs" "$out.rest.said" "$@"
+  # (its own window: what it read is then read here, merge-base and file lists from the map's own store, local and quick,
+  # within 30 s more, build_open_paths moving the claim's heads deadline to then when it is earlier)
+  if (( own > 0 && hdl > 0 )); then
+    bop_own_end=$(( $(date +%s) + 30 )); (( outer <= 0 || bop_own_end <= outer - 5 )) || bop_own_end=$(( outer - 5 ))
+  fi
   read -r rn made 2>/dev/null < "$out.rest.said"; rm -f "$out.rest.said"
   [[ $rn =~ ^[0-9]+$ ]] || rn=0
   [[ $made =~ ^[0-9]+$ ]] || made=$left
@@ -1281,6 +1301,7 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
   (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
   echo "$w"
 }
+_land_epoch() { [[ ${1:-} =~ ^[0-9]{1,12}$ ]] && echo $(( 10#$1 )) || echo 0; }   # $1 epoch seconds, else 0 (none)
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
   # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
   # a row (nothing is rejected then: what is not landed stays open and is tried again later). Main read again: the caller
@@ -1288,9 +1309,15 @@ land_pause() {  # a landing could not read main ($1: git's error output). LAND_P
   LAND_PAUSE=5
   _map_throttled "$1" || return 0
   LAND_REFUSED=$(( ${LAND_REFUSED:-0} + 1 ))
-  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" 0 120) || { LAND_PAUSE=300; return 1; }
+  # (28 Dec) LAND_DEADLINE (epoch; unset or 0: none): no wait that would end past it, it gives up instead (the loop's
+  # landings: before batch-pr.yml's step ends). LAND_TOTAL_MAX (s; unset or 0: none): it also gives up after that many
+  # seconds of such waits in all, LAND_WAITED_ALL, which a read of main does not set back to 0 (one landing: --land-group)
+  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" "$(_land_epoch "${LAND_DEADLINE:-}")" 120) || { LAND_PAUSE=300; return 1; }
   LAND_WAITED=$(( ${LAND_WAITED:-0} + LAND_PAUSE ))
-  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) ))
+  LAND_WAITED_ALL=$(( ${LAND_WAITED_ALL:-0} + LAND_PAUSE ))
+  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) )) || return 1
+  local all; all=$(_sob_n "${LAND_TOTAL_MAX:-}" 0 0 3600)
+  (( all == 0 || LAND_WAITED_ALL <= all ))
 }
 _map_note_refused() {  # $1 <kept>: a refusal now (whole or not at all: a claim beside this one may read it meanwhile)
   local t

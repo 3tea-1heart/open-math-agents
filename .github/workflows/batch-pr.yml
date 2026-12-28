@@ -106,12 +106,15 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
-      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (30) and an
-      # hour in one job (30 here, plus at most 60 for REST main); empty: these defaults.
+      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (300) and an
+      # hour in one job (600 here, plus at most 60 for REST main). Until 28 Dec 30 and 30: with Git refused (429), one or two
+      # claims used them up, and the heads left unread held most of a claim's files (100 of 129, 68 of 99, 138 of 183).
       # They end when half of the token's hourly allowance is spent.
       BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
-      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
-      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '30' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
+      # seconds of their own for a site claim's REST reads (5..600; 0: off: what Git left of SITE_HEADS_READ_SECONDS), within the claim's own deadline
+      BATCH_MAP_REST_OWN_SECONDS: ${{ vars.BATCH_MAP_REST_OWN_SECONDS || '120' }}
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
       BATCH_MAP_WHOLE_MAX: ${{ vars.BATCH_MAP_WHOLE_MAX || '0' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
       # in a save of its own, and this job's name in it
@@ -653,8 +656,80 @@ jobs:
                   print(inc['from'], inc['to'], inc['sha256'], inc['size'], inc['url'])
           OMA_BOOTSTRAP_EOF
       # END mirror bootstrap
+      # Main's tools, data and .github without a Git read (vars.BATCH_REST_TOOLS=0: off, the checkouts below as before). On
+      # 27 Dec GitHub refused the Git reads of actions/checkout with a 429, run after run (site-5: two checkouts refused in
+      # 16 min). Read as pr-ingest.yml's "Tools at this commit (no git)": main's commit over REST, then its three folders
+      # over GraphQL, each file checked against its Git blob id (a file the text cannot give: its raw blob over REST). All of
+      # them, or none: written into a scratch folder, moved into the workspace only when every file is there. Failed: the
+      # checkouts below run as before.
+      - name: Main's tools, data and .github (no git)
+        id: co_rest
+        # (not with the mirror: its recovery and bootstrap build on a checkout's .git, which this read has none of)
+        if: ${{ vars.BATCH_REST_TOOLS != '0' && env.OMA_MIRROR_URL == '' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, shutil, subprocess, sys, time
+          from pathlib import Path
+          repo = os.environ['GITHUB_REPOSITORY']; owner, name = repo.split('/')
+          work = Path(os.environ['GITHUB_WORKSPACE']); tmp = Path(os.environ['RUNNER_TEMP']) / 'oma-rest-tools'
+          def gh(args, body=None):
+              for wait in (5, 15, 30, 60, None):
+                  try:
+                      run = subprocess.run(['gh', 'api', *args], input=body, capture_output=True, text=True, timeout=60)
+                      if run.returncode == 0:
+                          return json.loads(run.stdout)
+                  except (ValueError, subprocess.TimeoutExpired):
+                      pass
+                  if wait is None:
+                      sys.exit('batch-pr: main could not be read from the GitHub API (no git): the checkouts follow')
+                  time.sleep(wait)
+          commit = gh([f'repos/{repo}/commits/main', '--jq', '{sha: .sha}'])['sha']
+          assert len(commit) == 40 and all(c in '0123456789abcdef' for c in commit), commit
+          query = """query($o:String!,$n:String!,$e:String!) { repository(owner:$o,name:$n) { object(expression:$e) {
+            ... on Tree { entries { name type mode object { oid ... on Blob { text isBinary isTruncated } } } } } } }"""
+          def oid(data):
+              return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+          shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+          n = 0; todo = ['tools', 'data', '.github']
+          while todo:
+              d = todo.pop()
+              got = gh(['graphql', '--input', '-'], json.dumps(dict(query=query, variables=dict(o=owner, n=name, e=f'{commit}:{d}'))))
+              tree = ((got.get('data') or {}).get('repository') or {}).get('object')
+              if not tree or 'entries' not in tree:
+                  sys.exit(f'batch-pr: {d} of {commit} could not be read (no git): the checkouts follow')
+              (tmp / d).mkdir(parents=True, exist_ok=True)
+              if d == '.github' and any(e['name'] == 'batch-map-rest-main' for e in tree['entries']):
+                  # (tools/batch_lib.sh reads that switch from the checkout's Git tree, which this read does not make)
+                  sys.exit('batch-pr: .github/batch-map-rest-main is on main: the checkouts follow, which that switch reads')
+              for e in tree['entries']:
+                  path, blob = f"{d}/{e['name']}", e['object']
+                  if e['type'] == 'tree':
+                      todo.append(path); continue
+                  if e['type'] != 'blob':
+                      continue   # (a submodule: actions/checkout leaves it empty too)
+                  data = (blob.get('text') or '').encode()
+                  if blob.get('isBinary') or blob.get('isTruncated') or oid(data) != blob['oid']:
+                      data = base64.b64decode(gh([f"repos/{repo}/git/blobs/{blob['oid']}"])['content'])
+                  if oid(data) != blob['oid']:
+                      sys.exit(f'batch-pr: {path} does not match its git blob id: the checkouts follow')
+                  if e['mode'] == 0o120000:
+                      os.symlink(data.decode('utf-8', 'surrogateescape'), tmp / path)
+                  else:
+                      (tmp / path).write_bytes(data); os.chmod(tmp / path, 0o755 if e['mode'] == 0o100755 else 0o644)
+                  n += 1
+          for d in ('tools', 'data', '.github'):
+              shutil.rmtree(work / d, ignore_errors=True); os.replace(tmp / d, work / d)
+          shutil.rmtree(tmp, ignore_errors=True)
+          print(f'batch-pr: {n} files of main {commit} (tools, data, .github), no git')
+          PY
       - uses: actions/checkout@v4
         id: co1
+        if: ${{ steps.co_rest.outcome != 'success' }}
         continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
         # the job; the action retries its fetch only). Git counts the first request: 2 more tries, 60 s apart or the
@@ -1200,6 +1275,9 @@ jobs:
           LEANFAST_AX_KEY_ID: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_KEY_ID || '' }}
           LEANFAST_AX_SECRET: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_SECRET || '' }}
           SITE_AX_BATCH_MAX: ${{ vars.SITE_AX_BATCH_MAX || '' }}   # (that lane's files a claim: empty, 60)
+          # land: that lane lands on the new server's word, one verdict in SITE_AX_SAMPLE (10) checked here too; empty: check
+          SITE_AX_MODE: ${{ vars.SITE_AX_MODE || '' }}
+          SITE_AX_SAMPLE: ${{ vars.SITE_AX_SAMPLE || '' }}
           # a land-mode claim's waves (tools/site_batch_remote.sh): every SITE_WAVE_SECONDS, and when the server has nothing
           # in flight once SITE_WAVE_MIN_SECONDS passed since the last (variables; defaults 150 and 0: as before). Fewer,
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
@@ -1218,11 +1296,18 @@ jobs:
           # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
           # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
           # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
-          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '600' }}
           # a proof behind an earlier receipt of its path waits on its own; its submission's other files are claimed (tools/site_batch.sh)
+          # <seconds> (30 to 600; off by default): a check here whose tip cannot be checked out gives its files back, the claim's accepts land, each try cut there (tools/site_batch.sh checkout_tip)
+          SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}
+          # (tools/site_batch.sh, both off by default: the race retry's reads of main cut at N seconds, 10 to 120; KEEP_GAP=1: after its failed read, nothing pushed before main is read again)
+          SITE_RACE_RETRY_READ_SECONDS: ${{ vars.SITE_RACE_RETRY_READ_SECONDS || '0' }}
+          SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}
           # (tools/site_batch.sh: a push refused as a race tried once more at once on main as it is now; 0: off)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}
+          # 1 (off by default): an env_commit whose tree is not here is read through GitHub's file list from the file's base (tools/site_batch_remote.sh r_env_cmp)
+          SITE_ENV_COMPARE: ${{ vars.SITE_ENV_COMPARE || '0' }}
           # a claim's ladder tail of at most this many files goes back once a wave landed, instead of waiting its rounds out
           # (tools/site_batch_remote.sh r_tail_end; 0: off); SITE_CLAIM_TAIL_RETRY: seconds before they are tried again (600)
           SITE_CLAIM_TAIL_MAX: ${{ vars.SITE_CLAIM_TAIL_MAX || '0' }}
@@ -1238,9 +1323,16 @@ jobs:
           # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
           SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
           SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # how often shard 0 starts the credit sweeps (tools/batch_pr.sh maybe_sweep: the PR batches' sweep, then the site's,
+          # tools/site_batch.sh --sweep, 200 owed rows each); variable, minutes; default 120, as before
+          BATCH_SWEEP_MINUTES: ${{ vars.BATCH_SWEEP_MINUTES || '120' }}
+          # the site's credit sweep on its own clock, in the background of shard 0 (tools/batch_pr.sh); variable, minutes,
+          # 5 to 1440; empty (default): after the PR batches' sweep, every BATCH_SWEEP_MINUTES, as before
+          BATCH_SITE_SWEEP_MINUTES: ${{ vars.BATCH_SITE_SWEEP_MINUTES || '' }}
           # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
-          # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
-          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
+          # minutes, 5 to 1440; default 120, as before). Pinned: empty would follow BATCH_SWEEP_MINUTES, so a faster
+          # sweep would also run the main sync and the purge that often
+          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '120' }}
           # the same purge from the site's lanes, in turns of this many minutes (tools/site_lane.sh SITE_LANE_PURGE_MINUTES;
           # variable, 10 or more; 0: only shard 0, as before)
           SITE_LANE_PURGE_MINUTES: ${{ vars.SITE_LANE_PURGE_MINUTES || '30' }}
@@ -1264,6 +1356,11 @@ jobs:
           # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
           BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
           BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
+          # (28 Dec) the loop's group landings (tools/batch_pr.sh --land-group only) wait through BATCH_LAND_REFUSED_SECONDS of
+          # main refused (HTTP 429), in a row and in all, before they give a checked group up (was 600, LAND_REFUSED_SECONDS,
+          # which site claims and lanes keep), and no refusal wait past the loop's end plus 20 minutes: these groups are the oldest pull
+          # requests, and a group given up is checked again from scratch. A shard starts no new check while it waits
+          BATCH_LAND_REFUSED_SECONDS: ${{ vars.BATCH_LAND_REFUSED_SECONDS || '1800' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_SKIP_DEAD: ${{ vars.BATCH_SKIP_DEAD || '0' }}   # (1: the batches the pass's map found dead are passed over, tools/batch_pr.sh)
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)
@@ -1917,10 +2014,12 @@ jobs:
       SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
-      # Head REST (30) + REST main/blockers (at most 60): at most 90 calls/hour in this job. The same variables as the
-      # batch job's (BATCH_MAP_REST_HOUR, BATCH_MAP_REST_CALLS; unset: 30 an hour, and the default 30 calls a map)
-      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '30' }}
-      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
+      # Head REST (600) + REST main/blockers (at most 60): at most 660 calls/hour in this job. The same variables as the
+      # batch job's (BATCH_MAP_REST_HOUR, BATCH_MAP_REST_CALLS; unset: 600 an hour, 300 calls a map)
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '600' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '300' }}
+      # seconds of their own for a site claim's REST reads (5..600; 0: off: what Git left of SITE_HEADS_READ_SECONDS), within the claim's own deadline
+      BATCH_MAP_REST_OWN_SECONDS: ${{ vars.BATCH_MAP_REST_OWN_SECONDS || '120' }}
     steps:
       # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
@@ -2023,9 +2122,13 @@ jobs:
           LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}   # (as the batch job's)
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}   # (as the batch job's)
+          SITE_RACE_RETRY_READ_SECONDS: ${{ vars.SITE_RACE_RETRY_READ_SECONDS || '0' }}   # (as the batch job's)
+          SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}   # (as the batch job's)
+          SITE_ENV_COMPARE: ${{ vars.SITE_ENV_COMPARE || '0' }}   # (as the batch job's)
           SITE_PREREQ_WAIT_HOLD: ${{ vars.SITE_PREREQ_WAIT_HOLD || '0' }}   # (as the batch job's)
           # the decision store, for the credit this job sends itself (a claim with no work for the checking server, or
           # one whose receipts all landed earlier, is credited here): a landing that carries the sole publisher's

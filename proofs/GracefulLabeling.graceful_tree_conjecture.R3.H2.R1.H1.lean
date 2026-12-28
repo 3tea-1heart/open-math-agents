@@ -1,10 +1,12 @@
 import OMAReductions.R_GracefulLabeling_graceful_tree_conjecture_R3_H2_R1
 import Mathlib
 
-/-!
+/-
 # Spiders S(1^a, 2^b, 3^c) with b odd are graceful
 
-Credit: @mht77
+Credit: @mht77, @semyonfox
+Source: https://github.com/lefttosolve2/open-math-agents/pull/97152
+Source: https://github.com/lefttosolve2/open-math-agents/pull/194130
 
 Write b = 2r+1 and number the vertices breadth-first as in the reduction. The label `lab`
 of a position is affine on nine ranges of positions, and its nine ranges of values tile
@@ -35,136 +37,52 @@ def lab (a r c p : ℕ) : ℕ :=
   else if p ≤ a + 4 * r + 2 + 2 * c then a + 6 * r + 3 * c + 4 - p
   else p - a - 3 * r - 2 - 2 * c
 
-lemma lab_s1 (a r c p : ℕ) (h0 : p = 0) :
-    lab a r c p = 0 := by
-  rw [lab, if_pos (by omega)]
-
-lemma lab_s2 (a r c p : ℕ) (h0 : 0 < p) (h1 : p ≤ a) :
-    lab a r c p = 4 * r + 2 + 3 * c + p := by
-  rw [lab, if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s3 (a r c p : ℕ) (h0 : a < p) (h1 : p ≤ a + r) :
-    lab a r c p = p - a := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s4 (a r c p : ℕ) (h0 : a + r < p) (h1 : p ≤ a + 2 * r + 1) :
-    lab a r c p = 2 * r + 1 + 3 * c + p - a := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s5 (a r c p : ℕ) (h0 : a + 2 * r + 1 < p) (h1 : p ≤ a + 2 * r + 1 + c) :
-    lab a r c p = 2 * c + r + p - a := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_pos (by omega)]
-
-lemma lab_s6 (a r c p : ℕ) (h0 : a + 2 * r + 1 + c < p) (h1 : p ≤ a + 3 * r + 1 + c) :
-    lab a r c p = a + 5 * r + 3 * c + 3 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s7 (a r c p : ℕ) (h0 : a + 3 * r + 1 + c < p) (h1 : p ≤ a + 4 * r + 2 + c) :
-    lab a r c p = a + 5 * r + 2 * c + 3 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s8 (a r c p : ℕ) (h0 : a + 4 * r + 2 + c < p) (h1 : p ≤ a + 4 * r + 2 + 2 * c) :
-    lab a r c p = a + 6 * r + 3 * c + 4 - p := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma lab_s9 (a r c p : ℕ) (h0 : a + 4 * r + 2 + 2 * c < p) :
-    lab a r c p = p - a - 3 * r - 2 - 2 * c := by
-  rw [lab, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-
-/-- The nine segments of `lab`. -/
-lemma lab_cases (a r c p : ℕ) :
-    (p = 0 ∧ lab a r c p = 0) ∨
-    (0 < p ∧ p ≤ a ∧ lab a r c p = 4 * r + 2 + 3 * c + p) ∨
-    (a < p ∧ p ≤ a + r ∧ lab a r c p = p - a) ∨
-    (a + r < p ∧ p ≤ a + 2 * r + 1 ∧ lab a r c p = 2 * r + 1 + 3 * c + p - a) ∨
-    (a + 2 * r + 1 < p ∧ p ≤ a + 2 * r + 1 + c ∧ lab a r c p = 2 * c + r + p - a) ∨
-    (a + 2 * r + 1 + c < p ∧ p ≤ a + 3 * r + 1 + c ∧
-      lab a r c p = a + 5 * r + 3 * c + 3 - p) ∨
-    (a + 3 * r + 1 + c < p ∧ p ≤ a + 4 * r + 2 + c ∧
-      lab a r c p = a + 5 * r + 2 * c + 3 - p) ∨
-    (a + 4 * r + 2 + c < p ∧ p ≤ a + 4 * r + 2 + 2 * c ∧
-      lab a r c p = a + 6 * r + 3 * c + 4 - p) ∨
-    (a + 4 * r + 2 + 2 * c < p ∧ lab a r c p = p - a - 3 * r - 2 - 2 * c) := by
-  by_cases g0 : p = 0
-  · left
-    exact ⟨by omega, lab_s1 a r c p (by omega)⟩
-  by_cases g1 : p ≤ a
-  · iterate 1 right
-    left
-    exact ⟨by omega, by omega, lab_s2 a r c p (by omega) (by omega)⟩
-  by_cases g2 : p ≤ a + r
-  · iterate 2 right
-    left
-    exact ⟨by omega, by omega, lab_s3 a r c p (by omega) (by omega)⟩
-  by_cases g3 : p ≤ a + 2 * r + 1
-  · iterate 3 right
-    left
-    exact ⟨by omega, by omega, lab_s4 a r c p (by omega) (by omega)⟩
-  by_cases g4 : p ≤ a + 2 * r + 1 + c
-  · iterate 4 right
-    left
-    exact ⟨by omega, by omega, lab_s5 a r c p (by omega) (by omega)⟩
-  by_cases g5 : p ≤ a + 3 * r + 1 + c
-  · iterate 5 right
-    left
-    exact ⟨by omega, by omega, lab_s6 a r c p (by omega) (by omega)⟩
-  by_cases g6 : p ≤ a + 4 * r + 2 + c
-  · iterate 6 right
-    left
-    exact ⟨by omega, by omega, lab_s7 a r c p (by omega) (by omega)⟩
-  by_cases g7 : p ≤ a + 4 * r + 2 + 2 * c
-  · iterate 7 right
-    left
-    exact ⟨by omega, by omega, lab_s8 a r c p (by omega) (by omega)⟩
-  iterate 8 right
-  exact ⟨by omega, lab_s9 a r c p (by omega)⟩
-
 lemma lab_le (a r c p : ℕ) (hp : p ≤ a + 2 * (2 * r + 1) + 3 * c) :
     lab a r c p ≤ a + 2 * (2 * r + 1) + 3 * c := by
-  rcases lab_cases a r c p with h | h | h | h | h | h | h | h | h <;> omega
+  unfold lab
+  split_ifs <;> omega
 
+-- Distinct affine pieces have disjoint ranges, and each piece has slope ±1.
+set_option maxHeartbeats 1600000 in
 lemma lab_inj (a r c p q : ℕ) (hp : p ≤ a + 2 * (2 * r + 1) + 3 * c)
     (hq : q ≤ a + 2 * (2 * r + 1) + 3 * c) (h : lab a r c p = lab a r c q) : p = q := by
-  rcases lab_cases a r c p with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-  rcases lab_cases a r c q with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;> omega
+  unfold lab at h
+  split_ifs at h <;> omega
 
+-- In each difference range, the witness positions determine which affine
+-- pieces apply. Use the same arithmetic test on both endpoints.
+set_option maxHeartbeats 1600000 in
 lemma lab_cover (a r c d : ℕ) (h1 : 1 ≤ d) (h2 : d ≤ a + 2 * (2 * r + 1) + 3 * c) :
     ∃ x y, SpiderRel a (2 * r + 1) c x y ∧ Nat.dist (lab a r c x) (lab a r c y) = d := by
+  have hz : lab a r c 0 = 0 := rfl
   unfold SpiderRel Nat.dist
-  have h0 := lab_s1 a r c 0 rfl
   by_cases hA : d ≤ r
-  · have e := lab_s3 a r c (a + d) (by omega) (by omega)
-    exact ⟨0, a + d, by omega, by omega⟩
+  · refine ⟨0, a + d, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
   by_cases hB : d ≤ r + 2 * c
   · rcases Nat.even_or_odd' (d - r) with ⟨j, hj | hj⟩
-    · have e1 := lab_s8 a r c (a + 4 * r + 2 + c + (c + 1 - j)) (by omega) (by omega)
-      have e2 := lab_s9 a r c (a + 4 * r + 2 + 2 * c + (c + 1 - j)) (by omega)
-      exact ⟨a + 4 * r + 2 + c + (c + 1 - j), a + 4 * r + 2 + 2 * c + (c + 1 - j),
-        by omega, by omega⟩
-    · have e1 := lab_s5 a r c (a + 2 * r + 1 + (j + 1)) (by omega) (by omega)
-      have e2 := lab_s8 a r c (a + 4 * r + 2 + c + (j + 1)) (by omega) (by omega)
-      exact ⟨a + 2 * r + 1 + (j + 1), a + 4 * r + 2 + c + (j + 1), by omega, by omega⟩
+    · refine ⟨a + 4 * r + 2 + c + (c + 1 - j), a + 4 * r + 2 + 2 * c + (c + 1 - j), by omega, ?_⟩
+      simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
+    · refine ⟨a + 2 * r + 1 + (j + 1), a + 4 * r + 2 + c + (j + 1), by omega, ?_⟩
+      simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
   by_cases hC : d ≤ 2 * c + 3 * r + 1
   · rcases Nat.even_or_odd' (d - r) with ⟨j, hj | hj⟩
-    · have e1 := lab_s3 a r c (a + (c + r + 1 - j)) (by omega) (by omega)
-      have e2 := lab_s6 a r c (a + 2 * r + 1 + c + (c + r + 1 - j)) (by omega) (by omega)
-      exact ⟨a + (c + r + 1 - j), a + 2 * r + 1 + c + (c + r + 1 - j), by omega, by omega⟩
-    · have e1 := lab_s4 a r c (a + (r + j + 1 - c)) (by omega) (by omega)
-      have e2 := lab_s7 a r c (a + 2 * r + 1 + c + (r + j + 1 - c)) (by omega) (by omega)
-      exact ⟨a + (r + j + 1 - c), a + 2 * r + 1 + c + (r + j + 1 - c), by omega, by omega⟩
+    · refine ⟨a + (c + r + 1 - j), a + 2 * r + 1 + c + (c + r + 1 - j), by omega, ?_⟩
+      simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
+    · refine ⟨a + (r + j + 1 - c), a + 2 * r + 1 + c + (r + j + 1 - c), by omega, ?_⟩
+      simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
   by_cases hD : d ≤ 3 * r + 3 * c + 1
-  · have e := lab_s5 a r c (a + d - 2 * c - r) (by omega) (by omega)
-    exact ⟨0, a + d - 2 * c - r, by omega, by omega⟩
+  · refine ⟨0, a + d - 2 * c - r, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
   by_cases hE : d ≤ 4 * r + 2 + 3 * c
-  · have e := lab_s4 a r c (a + d - 2 * r - 1 - 3 * c) (by omega) (by omega)
-    exact ⟨0, a + d - 2 * r - 1 - 3 * c, by omega, by omega⟩
-  · have e := lab_s2 a r c (d - (4 * r + 2 + 3 * c)) (by omega) (by omega)
-    exact ⟨0, d - (4 * r + 2 + 3 * c), by omega, by omega⟩
+  · refine ⟨0, a + d - 2 * r - 1 - 3 * c, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
+  · refine ⟨0, d - (4 * r + 2 + 3 * c), by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [lab, if_pos, if_neg] <;> omega
 
 /-- Positions form: for b odd and any a, c, there is a labeling of the positions 0..m,
 injective, bounded by m, with the centre at 0, whose parent-child differences cover 1..m. -/

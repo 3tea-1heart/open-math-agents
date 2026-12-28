@@ -56,11 +56,14 @@ t0=$(date +%s); deadline=$(( t0 + $(num "${WS_FETCH_BUDGET:-}" 540) ))
 cap=$(num "${WS_FETCH_TIMEOUT:-}" 180); (( cap >= 30 )) || cap=30
 err=$(mktemp); trap 'rm -f "$err"' EXIT
 tries=4; t=0; line=""
+# (WS_FETCH_TIP=<40-hex commit>, main-clone.yml: that commit fetched by its id, as main, with no listing of the refs: on
+# 27 Dec GitHub refused the ref listings with a 429 while a fetch of one commit by its id still got through. Else main)
+src=refs/heads/main; [[ ${WS_FETCH_TIP:-} =~ ^[0-9a-f]{40}$ ]] && src=$WS_FETCH_TIP
 while :; do
   t=$(( t + 1 )); l=$(( deadline - $(date +%s) )); ft=$cap; (( l < ft )) && ft=$l; (( ft >= 30 )) || ft=30
   rc=0; : > "$err"
   git_told "$err" timeout -k 20 "$ft" git -C "$WS" -c gc.auto=0 -c maintenance.auto=false -c protocol.version=2 fetch -q --no-tags \
-    --negotiation-tip=refs/remotes/origin/main origin "+refs/heads/main:refs/remotes/origin/main" 2> /dev/null || rc=$?
+    --negotiation-tip=refs/remotes/origin/main origin "+$src:refs/remotes/origin/main" 2> /dev/null || rc=$?
   (( rc == 0 )) && break
   line=$(oneline "$err"); [[ -n $line ]] || line="no message"
   (( rc == 124 || rc == 137 )) && line="cut off after ${ft}s; $line"

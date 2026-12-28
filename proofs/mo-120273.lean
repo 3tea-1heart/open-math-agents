@@ -5,8 +5,6 @@ import Mathlib
 -- Upstream: https://mathoverflow.net/questions/120273
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-
-
 namespace OMA.Aux_mo_120273
 
 open OMA.S_mo_120273
@@ -23,31 +21,29 @@ noncomputable def residueTo {k T : Type u} [Field k] [CommRing T] [Algebra k T]
     ⟨(algebraMap k (ResidueField T)).injective, h⟩).symm.toAlgHom.comp
     (IsScalarTower.toAlgHom k T (ResidueField T))
 
-lemma residueTo_ker {k T : Type u} [Field k] [CommRing T] [Algebra k T]
-    [IsLocalRing T] (h : Function.Surjective ((residue T).comp (algebraMap k T))) :
-    RingHom.ker (residueTo h) = maximalIdeal T :=
-  eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ (fun x => ⟨algebraMap k T x, by simp⟩))
+lemma ker_eq_max {k T : Type u} [Field k] [CommRing T] [Algebra k T] [IsLocalRing T]
+    (p : T →ₐ[k] k) : RingHom.ker p = maximalIdeal T :=
+  eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective p fun x => ⟨_, p.commutes x⟩)
 
 lemma algHom_to_field_unique {k T F : Type u} [Field k] [CommRing T] [Algebra k T]
     [IsLocalRing T] [Field F] [Algebra k F]
     (p : T →ₐ[k] k) (f : T →ₐ[k] F) (hf : RingHom.ker f = maximalIdeal T) :
-    f = (Algebra.ofId k F).comp p := by
-  have hp := eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective p
-    (fun x => ⟨algebraMap k T x, by simp⟩))
-  ext x
-  have hx : x - algebraMap k T (p x) ∈ RingHom.ker f := by
-    rw [hf, ← hp, RingHom.mem_ker]
-    simp
-  rw [RingHom.mem_ker, map_sub, AlgHom.commutes, sub_eq_zero] at hx
-  exact hx
+    f = (Algebra.ofId k F).comp p :=
+  AlgHom.ext fun x => by
+    have hx : x - algebraMap k T (p x) ∈ RingHom.ker f :=
+      hf.ge ((ker_eq_max p).le (by simp [RingHom.mem_ker]))
+    simpa [sub_eq_zero, Algebra.ofId_apply] using hx
 
 lemma hom_to_k_unique {k T : Type u} [Field k] [CommRing T] [Algebra k T]
-    [IsLocalRing T] (p f : T →ₐ[k] k) : f = p := by
-  have h := algHom_to_field_unique p f
-    (eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective f
-      (fun x => ⟨algebraMap k T x, by simp⟩)))
-  ext x
-  simpa using DFunLike.congr_fun h x
+    [IsLocalRing T] (p f : T →ₐ[k] k) : f = p :=
+  algHom_to_field_unique p f (ker_eq_max f)
+
+lemma residue_surjective_of_hom {k T : Type u} [Field k] [CommRing T] [Algebra k T]
+    [IsLocalRing T] (p : T →ₐ[k] k) :
+    Function.Surjective ((residue T).comp (algebraMap k T)) := fun x => by
+  obtain ⟨t, rfl⟩ := residue_surjective x
+  refine ⟨p t, (Ideal.Quotient.eq.2 ((ker_eq_max p).le ?_)).symm⟩
+  simp [RingHom.mem_ker]
 
 section Tensor
 
@@ -61,420 +57,194 @@ noncomputable abbrev rightHom : R →ₐ[k] A ⊗[S] R :=
   (includeRight (R := S) (A := A) (B := R)).restrictScalars k
 
 lemma hom_agree :
-    (leftHom (k := k) (S := S) (A := A) (R := R)).comp
-      (IsScalarTower.toAlgHom k S A) =
-    (rightHom (k := k) (S := S) (A := A) (R := R)).comp
-      (IsScalarTower.toAlgHom k S R) := by
-  ext x
-  change (algebraMap S A x) ⊗ₜ[S] (1 : R) = (1 : A) ⊗ₜ[S] (algebraMap S R x)
-  simp only [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+    (leftHom (k := k) (S := S) (A := A) (R := R)).comp (IsScalarTower.toAlgHom k S A) =
+    (rightHom (k := k) (S := S) (A := A) (R := R)).comp (IsScalarTower.toAlgHom k S R) :=
+  AlgHom.coe_ringHom_injective includeLeftRingHom_comp_algebraMap
 
 noncomputable def tensorLift {C : Type u} [CommRing C] [Algebra k C]
     (f : A →ₐ[k] C) (g : R →ₐ[k] C)
     (h : f.comp (IsScalarTower.toAlgHom k S A) =
       g.comp (IsScalarTower.toAlgHom k S R)) : A ⊗[S] R →ₐ[k] C := by
-  letI : Algebra S C := (f.comp (IsScalarTower.toAlgHom k S A)).toRingHom.toAlgebra
-  letI : IsScalarTower k S C := IsScalarTower.of_algebraMap_eq (fun x => by
-    change algebraMap k C x = f (algebraMap S A (algebraMap k S x))
-    rw [← IsScalarTower.algebraMap_apply, AlgHom.commutes])
-  let f' : A →ₐ[S] C := { f.toRingHom with commutes' := fun _ => rfl }
-  let g' : R →ₐ[S] C := { g.toRingHom with commutes' := fun s => (DFunLike.congr_fun h s).symm }
-  exact (Algebra.TensorProduct.lift f' g' (fun _ _ => Commute.all _ _)).restrictScalars k
-
-lemma tensorLift_tmul {C : Type u} [CommRing C] [Algebra k C]
-    (f : A →ₐ[k] C) (g : R →ₐ[k] C) (h) (a : A) (r : R) :
-    tensorLift (S := S) f g h (a ⊗ₜ[S] r) = f a * g r := rfl
+  letI := (f.comp (IsScalarTower.toAlgHom k S A)).toRingHom.toAlgebra
+  letI : IsScalarTower k S C := .of_algebraMap_eq fun x =>
+    ((f.comp (IsScalarTower.toAlgHom k S A)).commutes x).symm
+  exact (lift ({ f with commutes' := fun _ => rfl } : A →ₐ[S] C)
+    { g with commutes' := fun s => (DFunLike.congr_fun h s).symm }
+    fun _ _ => .all _ _).restrictScalars k
 
 lemma tensorLift_left {C : Type u} [CommRing C] [Algebra k C]
     (f : A →ₐ[k] C) (g : R →ₐ[k] C) (h) :
-    (tensorLift (S := S) f g h).comp leftHom = f := by
-  ext a
-  change tensorLift f g h (a ⊗ₜ[S] (1 : R)) = f a
-  simp [tensorLift_tmul]
+    (tensorLift (S := S) f g h).comp leftHom = f :=
+  AlgHom.ext fun a => show f a * g 1 = f a by simp
 
 lemma tensorLift_right {C : Type u} [CommRing C] [Algebra k C]
     (f : A →ₐ[k] C) (g : R →ₐ[k] C) (h) :
-    (tensorLift (S := S) f g h).comp rightHom = g := by
-  ext r
-  change tensorLift f g h ((1 : A) ⊗ₜ[S] r) = g r
-  simp [tensorLift_tmul]
+    (tensorLift (S := S) f g h).comp rightHom = g :=
+  AlgHom.ext fun r => show f 1 * g r = g r by simp
 
 lemma tensorHom_ext {C : Type u} [CommRing C] [Algebra k C]
     {f g : A ⊗[S] R →ₐ[k] C}
     (hl : f.comp leftHom = g.comp leftHom) (hr : f.comp rightHom = g.comp rightHom) :
-    f = g := by
-  apply AlgHom.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | tmul a r =>
-    have h₁ := DFunLike.congr_fun hl a
-    have h₂ := DFunLike.congr_fun hr r
-    change f (a ⊗ₜ[S] (1 : R)) = g (a ⊗ₜ[S] (1 : R)) at h₁
-    change f ((1 : A) ⊗ₜ[S] r) = g ((1 : A) ⊗ₜ[S] r) at h₂
-    rw [← show (a ⊗ₜ[S] (1 : R)) * ((1 : A) ⊗ₜ[S] r) = a ⊗ₜ[S] r by simp [tmul_mul_tmul],
-      map_mul, map_mul, h₁, h₂]
+    f = g :=
+  AlgHom.ext fun x => x.induction_on (by simp)
+    (fun a r => by
+      rw [show a ⊗ₜ[S] r = leftHom (k := k) a * rightHom (k := k) r by simp, map_mul, map_mul]
+      exact congr_arg₂ _ (DFunLike.congr_fun hl a) (DFunLike.congr_fun hr r))
+    fun x y hx hy => by simp [hx, hy]
 
-end Tensor
-end OMA.Aux_mo_120273
+noncomputable def repEquiv (X : ArtLocalAlg k) [Algebra S X.carrier] [IsScalarTower k S X.carrier]
+    (C : ArtLocalAlg k) (g : X.carrier →ₐ[k] C.carrier) :
+    { f : X.carrier ⊗[S] R →ₐ[k] C.carrier // f.comp leftHom = g } ≃
+      Fiber k (IsScalarTower.toAlgHom k S R) (IsScalarTower.toAlgHom k S X.carrier) C g where
+  toFun f := ⟨f.1.comp rightHom, (congrArg f.1.comp hom_agree.symm).trans
+    (congrArg (·.comp (IsScalarTower.toAlgHom k S X.carrier)) f.2)⟩
+  invFun e := ⟨tensorLift g e.1 e.2.symm, tensorLift_left _ _ _⟩
+  left_inv f := Subtype.ext <| tensorHom_ext (by simp only [f.2]; exact tensorLift_left _ _ _)
+    (by dsimp only; exact tensorLift_right _ _ _)
+  right_inv _ := Subtype.ext (by dsimp only; exact tensorLift_right _ _ _)
 
-namespace OMA.Aux_mo_120273
-open OMA.S_mo_120273
-open scoped TensorProduct
-open IsLocalRing
-open Algebra.TensorProduct
-universe u
+variable [IsLocalRing S] [IsLocalRing R] [Module.Finite S R]
 
-lemma residue_surjective_of_hom {k T : Type u} [Field k] [CommRing T] [Algebra k T]
-    [IsLocalRing T] (p : T →ₐ[k] k) :
-    Function.Surjective ((residue T).comp (algebraMap k T)) := by
-  intro x
-  obtain ⟨t, rfl⟩ := residue_surjective x
-  have hp := eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective p
-    (fun a => ⟨algebraMap k T a, by simp⟩))
-  refine ⟨p t, ?_⟩
-  have h : t - algebraMap k T (p t) ∈ maximalIdeal T := by
-    rw [← hp, RingHom.mem_ker]
-    simp
-  rw [← residue_eq_zero_iff, map_sub, sub_eq_zero] at h
-  exact h.symm
-
-section Tensor
-variable {k S A R : Type u} [Field k] [CommRing S] [CommRing A] [CommRing R]
-  [Algebra k S] [Algebra k A] [Algebra k R]
-  [Algebra S A] [Algebra S R] [IsScalarTower k S A] [IsScalarTower k S R]
-  [IsLocalRing S] [IsLocalRing R] [IsLocalRing A] [IsArtinianRing A]
-
-lemma tensor_local (pA : A →ₐ[k] k) (pR : R →ₐ[k] k) :
+lemma tensor_local [IsLocalRing A] [IsArtinianRing A] (pA : A →ₐ[k] k) (pR : R →ₐ[k] k) :
     IsLocalRing (A ⊗[S] R) := by
-  let T := A ⊗[S] R
-  let p : T →ₐ[k] k := tensorLift pA pR (hom_to_k_unique _ _)
+  let p : A ⊗[S] R →ₐ[k] k := tensorLift pA pR (hom_to_k_unique _ _)
   have hp : (RingHom.ker p).IsMaximal :=
-    RingHom.ker_isMaximal_of_surjective p (fun a => ⟨algebraMap k T a, by simp⟩)
-  apply IsLocalRing.of_unique_max_ideal
-  refine ⟨RingHom.ker p, hp, ?_⟩
-  intro Q hQ
-  let : Q.IsMaximal := hQ
-  let : Field (T ⧸ Q) := Ideal.Quotient.field Q
-  let q : T →ₐ[k] T ⧸ Q := Ideal.Quotient.mkₐ k Q
+    RingHom.ker_isMaximal_of_surjective p fun a => ⟨_, p.commutes a⟩
+  refine .of_unique_max_ideal ⟨_, hp, fun Q hQ => ?_⟩
+  let := Ideal.Quotient.field Q
+  let q := Ideal.Quotient.mkₐ k Q
   let f := q.comp (leftHom (S := S) (A := A) (R := R))
   let g := q.comp (rightHom (S := S) (A := A) (R := R))
-  have hfprime : (RingHom.ker f).IsPrime := RingHom.ker_isPrime f
-  have hf : RingHom.ker f = maximalIdeal A :=
-    eq_maximalIdeal (IsArtinianRing.isMaximal_of_isPrime _)
-  have hf' := algHom_to_field_unique pA f hf
-  have hg : Function.Surjective g := by
-    intro x
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective x
-    change ∃ r, g r = q t
-    induction t using TensorProduct.induction_on with
-    | zero => exact ⟨0, by simp⟩
-    | add t u ht hu =>
-      obtain ⟨r, hr⟩ := ht
-      obtain ⟨s, hs⟩ := hu
-      exact ⟨r + s, by simp [hr, hs]⟩
-    | tmul a r =>
-      use algebraMap k R (pA a) * r
-      have hfa : f a = algebraMap k (T ⧸ Q) (pA a) := DFunLike.congr_fun hf' a
-      rw [map_mul, AlgHom.commutes, ← hfa]
-      change q (a ⊗ₜ[S] (1 : R)) * q ((1 : A) ⊗ₜ[S] r) = _
-      rw [← map_mul, tmul_mul_tmul, mul_one, one_mul]
-  have hg' := algHom_to_field_unique pR g
-    (eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective g hg))
-  have heq : q = (Algebra.ofId k (T ⧸ Q)).comp p := by
-    apply tensorHom_ext
-    · change f = _
-      rw [AlgHom.comp_assoc]
-      change f = (Algebra.ofId k (T ⧸ Q)).comp ((tensorLift pA pR _).comp leftHom)
-      rw [tensorLift_left]
-      exact hf'
-    · change g = _
-      rw [AlgHom.comp_assoc]
-      change g = (Algebra.ofId k (T ⧸ Q)).comp ((tensorLift pA pR _).comp rightHom)
-      rw [tensorLift_right]
-      exact hg'
-  ext t
-  rw [RingHom.mem_ker, ← Ideal.Quotient.eq_zero_iff_mem]
-  change q t = 0 ↔ p t = 0
-  rw [heq, AlgHom.comp_apply]
-  exact map_eq_zero_iff _ (algebraMap k (T ⧸ Q)).injective
+  have := RingHom.ker_isPrime f
+  have hf := algHom_to_field_unique pA f (eq_maximalIdeal (IsArtinianRing.isMaximal_of_isPrime _))
+  have := RingHom.ker_isPrime g
+  have h : g.comp (IsScalarTower.toAlgHom k S R) =
+      (Algebra.ofId k _).comp (pA.comp (IsScalarTower.toAlgHom k S A)) := by
+    rw [← AlgHom.comp_assoc, ← hf]
+    simp only [f, g, AlgHom.comp_assoc, hom_agree]
+  have hm : maximalIdeal S ≤ (RingHom.ker g).comap (algebraMap S R) := fun s hs => by
+    rw [← ker_eq_max (pA.comp (IsScalarTower.toAlgHom k S A)), RingHom.mem_ker] at hs
+    rw [Ideal.mem_comap, RingHom.mem_ker]
+    exact (DFunLike.congr_fun h s).trans ((congrArg (algebraMap k _) hs).trans (map_zero _))
+  have hg := algHom_to_field_unique pR g (eq_maximalIdeal
+    (Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (R := S) (RingHom.ker g) (by
+      rw [← (maximalIdeal.isMaximal S).eq_of_le (Ideal.IsPrime.ne_top inferInstance) hm]
+      infer_instance)))
+  have heq : q = (Algebra.ofId k _).comp p := by
+    apply tensorHom_ext <;> rw [AlgHom.comp_assoc]
+    · rwa [show p.comp leftHom = pA from tensorLift_left _ _ _]
+    · rwa [show p.comp rightHom = pR from tensorLift_right _ _ _]
+  refine (hp.eq_of_le hQ.ne_top fun t ht => Ideal.Quotient.eq_zero_iff_mem.1 ?_).symm
+  exact (DFunLike.congr_fun heq t).trans
+    ((congrArg (algebraMap k _) (RingHom.mem_ker.1 ht)).trans (map_zero _))
 
-noncomputable abbrev tensorArt [Module.Finite S R]
+noncomputable abbrev tensorArt [IsLocalRing A] [IsArtinianRing A]
     (pA : A →ₐ[k] k) (pR : R →ₐ[k] k) : ArtLocalAlg k where
   carrier := A ⊗[S] R
   isLocalRing := tensor_local pA pR
   isArtinianRing := IsArtinianRing.of_finite A _
-  residueSurjective := by
-    let : IsLocalRing (A ⊗[S] R) := tensor_local (S := S) pA pR
-    exact residue_surjective_of_hom (tensorLift (S := S) pA pR (hom_to_k_unique _ _))
+  residueSurjective :=
+    have := tensor_local (S := S) pA pR
+    residue_surjective_of_hom (tensorLift (S := S) pA pR (hom_to_k_unique _ _))
+
+lemma representedFlat (X : ArtLocalAlg k) [Algebra S X.carrier] [IsScalarTower k S X.carrier]
+    (pR : R →ₐ[k] k) (H : HasFiniteFlatArtinianFibers (IsScalarTower.toAlgHom k S R)) :
+    Module.Flat X.carrier (X.carrier ⊗[S] R) := by
+  obtain ⟨B, ι, -, hflat, α, hn⟩ := H X (IsScalarTower.toAlgHom k S X.carrier)
+  let := ι.toRingHom.toAlgebra
+  have : Module.Flat X.carrier B.carrier := hflat
+  let T := tensorArt (S := S) (residueTo X.residueSurjective) pR
+  let l : X.carrier →ₐ[k] T.carrier := leftHom
+  let r : R →ₐ[k] T.carrier := rightHom
+  let e := α B ι ⟨_, AlgHom.id_comp _⟩
+  have key : ∀ C g f, (α C g f).1 = f.1.comp e.1 := by
+    rintro C _ ⟨f, rfl⟩
+    exact hn B C ι f ⟨_, AlgHom.id_comp _⟩
+  let v : T.carrier →ₐ[k] B.carrier := tensorLift ι e.1 e.2.symm
+  let w := (α T l).symm ⟨r, hom_agree.symm⟩
+  have we : w.1.comp e.1 = r :=
+    (key _ _ w).symm.trans (congrArg Subtype.val ((α T l).apply_symm_apply _))
+  have vl : v.comp l = ι := tensorLift_left _ _ _
+  have vr : v.comp r = e.1 := tensorLift_right _ _ _
+  have htv : w.1.comp v = AlgHom.id k T.carrier :=
+    tensorHom_ext ((congrArg w.1.comp vl).trans w.2) ((congrArg w.1.comp vr).trans we)
+  have h : (⟨v.comp w.1, (congrArg v.comp w.2).trans vl⟩ :
+      { f : B.carrier →ₐ[k] B.carrier // f.comp ι = ι }) = ⟨_, AlgHom.id_comp _⟩ :=
+    (α B ι).injective <| Subtype.ext <| (key _ _ _).trans <| (congrArg v.comp we).trans vr
+  exact .of_linearEquiv (AlgEquiv.ofRingEquiv (R := X.carrier)
+    (f := (AlgEquiv.ofAlgHom v w.1 (congrArg Subtype.val h) htv).toRingEquiv)
+    (DFunLike.congr_fun vl)).toLinearEquiv
 
 end Tensor
-end OMA.Aux_mo_120273
-
-namespace OMA.Aux_mo_120273
-open OMA.S_mo_120273
-open scoped TensorProduct
-open IsLocalRing
-open Algebra.TensorProduct
-universe u
-
-section Rep
-variable {k S R : Type u} [Field k] [CommRing S] [CommRing R]
-    [Algebra k S] [Algebra k R] [Algebra S R] [IsScalarTower k S R]
-    [IsLocalRing S] [IsLocalRing R] [Module.Finite S R]
-    (A : ArtLocalAlg k) [Algebra S A.carrier] [IsScalarTower k S A.carrier]
-    (pR : R →ₐ[k] k)
-
-noncomputable abbrev tArt : ArtLocalAlg k :=
-  tensorArt (S := S) (residueTo A.residueSurjective) pR
-
-noncomputable abbrev tLeft : A.carrier →ₐ[k] (tArt A (S := S) pR).carrier := leftHom
-noncomputable abbrev tRight : R →ₐ[k] (tArt A (S := S) pR).carrier := rightHom
-
-noncomputable def repEquiv (C : ArtLocalAlg k) (g : A.carrier →ₐ[k] C.carrier) :
-    { f : (tArt A (S := S) pR).carrier →ₐ[k] C.carrier //
-          f.comp (tLeft A (S := S) pR) = g } ≃
-    Fiber k (IsScalarTower.toAlgHom k S R) (IsScalarTower.toAlgHom k S A.carrier) C g where
-  toFun f := ⟨f.1.comp (tRight A (S := S) pR), by
-    change (f.1.comp (tRight A (S := S) pR)).comp (IsScalarTower.toAlgHom k S R) = _
-    rw [AlgHom.comp_assoc]
-    change f.1.comp (rightHom.comp (IsScalarTower.toAlgHom k S R)) = _
-    rw [← hom_agree, ← AlgHom.comp_assoc, f.2]⟩
-  invFun e := ⟨tensorLift g e.1 e.2.symm, tensorLift_left g e.1 e.2.symm⟩
-  left_inv f := by
-    apply Subtype.ext
-    apply tensorHom_ext
-    · change (tensorLift g (f.1.comp rightHom) (by rw [AlgHom.comp_assoc, ← hom_agree, ← AlgHom.comp_assoc, f.2])).comp leftHom = f.1.comp leftHom
-      rw [tensorLift_left]
-      exact f.2.symm
-    · change (tensorLift g (f.1.comp rightHom) (by rw [AlgHom.comp_assoc, ← hom_agree, ← AlgHom.comp_assoc, f.2])).comp rightHom = f.1.comp rightHom
-      exact tensorLift_right _ _ _
-  right_inv e := by
-    apply Subtype.ext
-    change (tensorLift g e.1 e.2.symm).comp rightHom = e.1
-    exact tensorLift_right _ _ _
-
-lemma rep_natural (C D : ArtLocalAlg k) (g : A.carrier →ₐ[k] C.carrier)
-    (h : C.carrier →ₐ[k] D.carrier)
-    (f : { f : (tArt A (S := S) pR).carrier →ₐ[k] C.carrier //
-          f.comp (tLeft A (S := S) pR) = g }) :
-    (repEquiv A pR D (h.comp g) ⟨h.comp f.1, by rw [AlgHom.comp_assoc, f.2]⟩).1 =
-      h.comp (repEquiv A pR C g f).1 := rfl
-
-include pR in
-lemma representedFlat
-    (B : ArtLocalAlg k) (ι : A.carrier →ₐ[k] B.carrier)
-    (hflat : letI : Algebra A.carrier B.carrier := ι.toRingHom.toAlgebra
-      Module.Flat A.carrier B.carrier)
-    (α : ∀ (C : ArtLocalAlg k) (g : A.carrier →ₐ[k] C.carrier),
-      { f : B.carrier →ₐ[k] C.carrier // f.comp ι = g } ≃
-        Fiber k (IsScalarTower.toAlgHom k S R) (IsScalarTower.toAlgHom k S A.carrier) C g)
-    (hn : ∀ (C D : ArtLocalAlg k) (g : A.carrier →ₐ[k] C.carrier)
-          (h : C.carrier →ₐ[k] D.carrier)
-          (f : { f : B.carrier →ₐ[k] C.carrier // f.comp ι = g }),
-          (α D (h.comp g) ⟨h.comp f.1, by rw [AlgHom.comp_assoc, f.2]⟩).1 =
-            h.comp (α C g f).1) :
-    Module.Flat A.carrier (A.carrier ⊗[S] R) := by
-  let T := tArt A (S := S) pR
-  let l := tLeft A (S := S) pR
-  let r := tRight A (S := S) pR
-  let e := α B ι ⟨AlgHom.id k B.carrier, AlgHom.id_comp _⟩
-  let v : T.carrier →ₐ[k] B.carrier := ((repEquiv A pR B ι).symm e).1
-  have vl : v.comp l = ι := ((repEquiv A pR B ι).symm e).2
-  have vr : v.comp r = e.1 := congrArg Subtype.val ((repEquiv A pR B ι).apply_symm_apply e)
-  let er : Fiber k (IsScalarTower.toAlgHom k S R) (IsScalarTower.toAlgHom k S A.carrier) T l :=
-    repEquiv A pR T l ⟨AlgHom.id k T.carrier, AlgHom.id_comp _⟩
-  let w := (α T l).symm er
-  have wr : (α T l w).1 = r := congrArg Subtype.val ((α T l).apply_symm_apply er)
-  have we : w.1.comp e.1 = r := by
-    have h := hn B T ι w.1 ⟨AlgHom.id k B.carrier, AlgHom.id_comp _⟩
-    have h' (g' : A.carrier →ₐ[k] T.carrier) (e' : w.1.comp ι = g') :
-        (α T g' ⟨w.1, e'⟩).1 = w.1.comp e.1 := by
-      subst g'
-      simpa only [AlgHom.comp_id] using h
-    exact (h' l w.2).symm.trans wr
-  have htv : w.1.comp v = AlgHom.id k T.carrier := by
-    apply tensorHom_ext
-    · rw [AlgHom.comp_assoc, vl, w.2, AlgHom.id_comp]
-    · rw [AlgHom.comp_assoc, vr, we, AlgHom.id_comp]
-  have hbv : v.comp w.1 = AlgHom.id k B.carrier := by
-    have h := hn T B l v w
-    have h' (g' : A.carrier →ₐ[k] B.carrier) (e' : v.comp l = g') :
-        (α B g' ⟨v.comp w.1, by rw [AlgHom.comp_assoc, w.2, e']⟩).1 =
-          v.comp (α T l w).1 := by
-      subst g'
-      exact h
-    have hh := h' ι vl
-    have eq' :
-      (⟨v.comp w.1, by rw [AlgHom.comp_assoc, w.2, vl]⟩ :
-        { f : B.carrier →ₐ[k] B.carrier // f.comp ι = ι }) =
-      ⟨AlgHom.id k B.carrier, AlgHom.id_comp _⟩ := by
-      apply (α B ι).injective
-      apply Subtype.ext
-      change _ = e.1
-      rw [hh, wr, vr]
-    exact congrArg Subtype.val eq' 
-  let : Algebra A.carrier B.carrier := ι.toRingHom.toAlgebra
-  have : Module.Flat A.carrier B.carrier := hflat
-  let eq : T.carrier ≃ₐ[A.carrier] B.carrier :=
-    AlgEquiv.ofBijective
-      ({v.toRingHom with commutes' := fun a => DFunLike.congr_fun vl a} :
-        T.carrier →ₐ[A.carrier] B.carrier)
-      ⟨fun x y h => by
-        have h' := congrArg w.1 h
-        exact (DFunLike.congr_fun htv x).symm.trans (h'.trans (DFunLike.congr_fun htv y)),
-       fun y => ⟨w.1 y, DFunLike.congr_fun hbv y⟩⟩
-  exact Module.Flat.of_linearEquiv eq.toLinearEquiv
-
-end Rep
-end OMA.Aux_mo_120273
-
-namespace OMA.Aux_mo_120273
-open OMA.S_mo_120273
-open scoped TensorProduct
-open IsLocalRing
-open TensorProduct
-open Module
-universe u
 
 section Criterion
+
 variable {S M : Type u} [CommRing S] [IsLocalRing S] [IsNoetherianRing S]
   [AddCommGroup M] [Module S M] [Module.Finite S M]
 
-omit [IsNoetherianRing S] in
-lemma powQuot_local (n : ℕ) :
-    IsLocalRing (S ⧸ (maximalIdeal S)^ (n+1)) := by
-  have : Nontrivial (S ⧸ (maximalIdeal S)^ (n+1)) :=
-    Ideal.Quotient.nontrivial_iff.mpr
-      (ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top
-        (Ideal.pow_le_self (Nat.succ_ne_zero n)))
-  exact IsLocalRing.of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
+instance powQuot_local (n : ℕ) : IsLocalRing (S ⧸ maximalIdeal S ^ (n+1)) :=
+  have := Ideal.Quotient.nontrivial_iff.mpr (ne_top_of_le_ne_top
+    (maximalIdeal.isMaximal S).ne_top (Ideal.pow_le_self n.succ_ne_zero))
+  .of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
 
-lemma powQuot_artinian (n : ℕ) :
-    IsArtinianRing (S ⧸ (maximalIdeal S)^ (n+1)) := by
-  let I := (maximalIdeal S)^ (n+1)
-  let A := S ⧸ I
-  have : IsLocalRing A := powQuot_local n
-  let f : S →+* A := Ideal.Quotient.mk I
-  have hs : Function.Surjective f := Ideal.Quotient.mk_surjective
-  have : IsLocalHom f := IsLocalHom.of_surjective f hs
-  have heq : (maximalIdeal S).map f = maximalIdeal A := by
-    rw [← maximalIdeal_comap f, Ideal.map_comap_of_surjective f hs]
-  apply (isArtinianRing_iff_isNilpotent_maximalIdeal A).2
-  refine ⟨n+1, ?_⟩
-  rw [← heq, ← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker]
-  exact le_of_eq Ideal.mk_ker.symm
+instance powQuot_artinian (n : ℕ) : IsArtinianRing (S ⧸ maximalIdeal S ^ (n+1)) :=
+  quotient_artinian_of_mem_minimalPrimes_of_isLocalRing _
+    ⟨⟨inferInstance, Ideal.pow_le_self n.succ_ne_zero⟩, fun _ hJ _ => hJ.1.le_of_pow_le hJ.2⟩
 
 lemma flat_of_powQuot
-    (h : ∀ n : ℕ, Module.Flat (S ⧸ (maximalIdeal S)^ (n+1))
-      ((S ⧸ (maximalIdeal S)^ (n+1)) ⊗[S] M)) : Module.Flat S M := by
-  classical
+    (h : ∀ n : ℕ, Module.Flat (S ⧸ maximalIdeal S ^ (n+1))
+      ((S ⧸ maximalIdeal S ^ (n+1)) ⊗[S] M)) : Module.Flat S M := by
   let F := ResidueField S
   let b := Module.Free.chooseBasis F (F ⊗[S] M)
-  have hs : Function.Surjective (TensorProduct.mk S F M 1) :=
-    TensorProduct.mk_surjective S M F Ideal.Quotient.mk_surjective
-  obtain ⟨v, hv⟩ := hs.comp_left b
-  have hv' (i) : (1 : F) ⊗ₜ[S] v i = b i := congr_fun hv i
+  obtain ⟨v, hv⟩ := (TensorProduct.mk_surjective S M F Ideal.Quotient.mk_surjective).comp_left b
   have hvspan : Submodule.span S (Set.range v) = ⊤ :=
-    IsLocalRing.span_eq_top_of_tmul_eq_basis v b hv'
-  let ι := Module.Free.ChooseBasisIndex F (F ⊗[S] M)
-  have : Finite ι := Module.Finite.finite_basis b
-  let : Fintype ι := Fintype.ofFinite ι
+    span_eq_top_of_tmul_eq_basis v b (congr_fun hv)
   have hlin : LinearIndependent S v := by
-    rw [linearIndependent_iff']
-    intro s a ha i hi
-    have hmem : ∀ n : ℕ, a i ∈ (maximalIdeal S)^ (n+1) := by
-      intro n
-      let I := (maximalIdeal S)^ (n+1)
-      let A := S ⧸ I
-      have : IsLocalRing A := powQuot_local n
-      have : Module.Flat A (A ⊗[S] M) := h n
+    refine linearIndependent_iff'.2 fun s a ha i hi => ?_
+    have hmem : ∀ n : ℕ, a i ∈ maximalIdeal S ^ (n+1) := fun n => by
+      let A := S ⧸ maximalIdeal S ^ (n+1)
+      have := h n
       have : Module.Free A (A ⊗[S] M) := Module.free_of_flat_of_isLocalRing
-      let f : A →+* F := Ideal.Quotient.factor (Ideal.pow_le_self (Nat.succ_ne_zero n))
-      let : Algebra A F := f.toAlgebra
-      have : IsScalarTower S A F := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-      let e := TensorProduct.AlgebraTensorModule.cancelBaseChange S A F F M
-      have hdim : Module.finrank A (A ⊗[S] M) = Fintype.card ι := by
-        rw [← Module.finrank_baseChange (R := F), e.finrank_eq, Module.finrank_eq_card_basis b]
-      let v' : ι → A ⊗[S] M := fun j => (1 : A) ⊗ₜ[S] v j
-      have hv'span : Submodule.span A (Set.range v') = ⊤ := by
-        have hh := congrArg (Submodule.baseChange A) hvspan
-        rw [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at hh
-        exact hh
-      have hsurj : Function.Surjective (Finsupp.linearCombination A v') := by
-        rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination, hv'span]
-      have hbij := OrzechProperty.bijective_of_surjective_of_finrank_le
-        (Finsupp.linearCombination A v') hsurj
-        (by rw [Module.finrank_finsupp_self, hdim])
-      have hl : LinearIndependent A v' := hbij.1
-      have ha' : ∑ j ∈ s, (algebraMap S A (a j)) • v' j = 0 := by
-        have hh := congrArg (TensorProduct.mk S A M 1) ha
-        simp only [map_sum, map_smul, map_zero] at hh
-        change ∑ j ∈ s, _ • ((1 : A) ⊗ₜ[S] v j) = 0 at hh
-        simpa only [v', IsScalarTower.algebraMap_smul] using hh
-      exact Ideal.Quotient.eq_zero_iff_mem.mp ((linearIndependent_iff'.mp hl) s _ ha' i hi)
-    have hh : a i ∈ ⨅ n : ℕ, (maximalIdeal S)^n := by
-      rw [Submodule.mem_iInf]
-      intro n
-      cases n with
-      | zero => simp
-      | succ n => exact hmem n
-    rw [Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal S).ne_top] at hh
-    exact hh
-  have : Module.Free S M := Module.Free.of_basis (Basis.mk hlin hvspan.ge)
+      let : Algebra A F := (Ideal.Quotient.factor (Ideal.pow_le_self n.succ_ne_zero)).toAlgebra
+      have : IsScalarTower S A F := .of_algebraMap_eq fun _ => rfl
+      have hspan : Submodule.span A (Set.range (TensorProduct.mk S A M 1 ∘ v)) = ⊤ := by
+        rw [Set.range_comp, ← Submodule.baseChange_span, hvspan, Submodule.baseChange_top]
+      have hl := linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge (by
+        rw [← Module.finrank_baseChange (R := F),
+          (TensorProduct.AlgebraTensorModule.cancelBaseChange S A F F M).finrank_eq,
+          Module.finrank_eq_card_basis b])
+      refine Ideal.Quotient.eq_zero_iff_mem.1
+        (linearIndependent_iff'.1 hl s (algebraMap S A ∘ a) ?_ i hi)
+      simp only [Function.comp_apply, IsScalarTower.algebraMap_smul, ← map_smul, ← map_sum,
+        ha, map_zero]
+    exact (Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal S).ne_top).le
+      (Submodule.mem_iInf _ |>.2 fun n => Ideal.pow_le_pow_right n.le_succ (hmem n))
+  have := Module.Free.of_basis (.mk hlin hvspan.ge)
   infer_instance
 
 end Criterion
-end OMA.Aux_mo_120273
-
-namespace OMA.Aux_mo_120273
-open OMA.S_mo_120273
-open scoped TensorProduct
-open IsLocalRing
-universe u
 
 noncomputable abbrev quotientArt {k S : Type u} [Field k] [CommRing S]
     [Algebra k S] [IsLocalRing S] [IsNoetherianRing S]
     (p : S →ₐ[k] k) (n : ℕ) : ArtLocalAlg k where
-  carrier := S ⧸ (maximalIdeal S)^ (n+1)
-  isLocalRing := powQuot_local n
-  isArtinianRing := powQuot_artinian n
-  residueSurjective := by
-    let : IsLocalRing (S ⧸ (maximalIdeal S)^ (n+1)) := powQuot_local n
-    apply residue_surjective_of_hom
-    refine Ideal.Quotient.liftₐ _ p ?_
-    intro a ha
-    have hp := eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective p
-      (fun x => ⟨algebraMap k S x, by simp⟩))
-    exact RingHom.mem_ker.mp (hp.symm ▸ Ideal.pow_le_self (Nat.succ_ne_zero n) ha)
+  carrier := S ⧸ maximalIdeal S ^ (n+1)
+  residueSurjective := residue_surjective_of_hom (Ideal.Quotient.liftₐ _ p fun _ ha =>
+    (ker_eq_max p).ge (Ideal.pow_le_self n.succ_ne_zero ha))
 
 end OMA.Aux_mo_120273
 
 open OMA.S_mo_120273 OMA.Aux_mo_120273 in
 open scoped TensorProduct in
 theorem OMA.solution : type_of% @OMA.S_mo_120273.main := by
-  intro k hk S R hS hSk hSn hSl hR hRk hSR hTower hRl hLocal hFinite hs hr
-  let pR := residueTo hr
+  intro k _ S R _ _ _ _ _ _ _ _ _ _ _ hs hr
   constructor
-  · intro hflat A ξ
-    let : Algebra S A.carrier := ξ.toRingHom.toAlgebra
-    have : IsScalarTower k S A.carrier := IsScalarTower.of_algebraMap_eq
-      (fun x => (ξ.commutes x).symm)
-    let B := tArt A (S := S) pR
-    let ι := tLeft A (S := S) pR
-    refine ⟨B, ι, ?_⟩
-    have heq : ι.toRingHom.toAlgebra = (inferInstance : Algebra A.carrier B.carrier) :=
-      Algebra.algebra_ext _ _ (fun _ => rfl)
-    have hf : Module.Finite A.carrier B.carrier ∧ Module.Flat A.carrier B.carrier :=
-      ⟨Module.Finite.base_change S A.carrier R, Module.Flat.baseChange S A.carrier R⟩
-    refine ⟨?_, ?_, repEquiv A pR, rep_natural A pR⟩
-    · exact heq.symm ▸ hf.1
-    · exact heq.symm ▸ hf.2
-  · intro H
-    apply flat_of_powQuot
-    intro n
-    let A := quotientArt (residueTo hs) n
-    let ξ : S →ₐ[k] A.carrier := IsScalarTower.toAlgHom k S A.carrier
-    obtain ⟨B, ι, hf, hflat, α, hn⟩ := H A ξ
-    exact representedFlat A pR B ι hflat α hn
+  · intro hflat X ξ
+    let : Algebra S X.carrier := ξ.toRingHom.toAlgebra
+    have : IsScalarTower k S X.carrier := .of_algebraMap_eq fun x => (ξ.commutes x).symm
+    have heq : (leftHom : X.carrier →ₐ[k] X.carrier ⊗[S] R).toRingHom.toAlgebra =
+        Algebra.TensorProduct.leftAlgebra := Algebra.algebra_ext _ _ fun _ => rfl
+    exact ⟨tensorArt (S := S) (residueTo X.residueSurjective) (residueTo hr), leftHom,
+      heq.symm ▸ Module.Finite.base_change S X.carrier R,
+      heq.symm ▸ Module.Flat.baseChange S X.carrier R, repEquiv X, fun _ _ _ _ _ => rfl⟩
+  · exact fun H => flat_of_powQuot fun n =>
+      representedFlat (quotientArt (residueTo hs) n) (residueTo hr) H

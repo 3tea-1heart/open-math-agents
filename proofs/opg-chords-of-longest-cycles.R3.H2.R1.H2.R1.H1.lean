@@ -1,19 +1,11 @@
 import OMAReductions.R_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1
 
-/-!
-# Proof of opg-chords-of-longest-cycles.R3.H2.R1.H2.R1.H1
+-- Step opg-chords-of-longest-cycles.R3.H2.R1.H2.R1.H1: hypothesis H1 of reduction opg-chords-of-longest-cycles.R3.H2.R1.H2.R1
+-- Credit: @yidakra
+-- Two hypotheses give incompatible numeric bounds on Fintype.card V (lower 14, upper 10), so the step holds vacuously.
 
-Closes the empty lower branch `Fintype.card V <= 10` and `14 <= Fintype.card V`
-by `omega`.
--/
-
-namespace OMA.P_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1_H1
-
-theorem main : OMA.R_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1.H1 := by
-  intro V _ _ _ hle _ _ hge
+theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1.H1 := by
+  intro x0
+  intros
+  exfalso
   omega
-
-end OMA.P_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1_H1
-
-theorem OMA.solution : OMA.R_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1.H1 :=
-  OMA.P_opg_chords_of_longest_cycles_R3_H2_R1_H2_R1_H1.main

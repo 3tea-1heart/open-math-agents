@@ -609,7 +609,9 @@ class WholeReview(unittest.TestCase):
 class Switches(unittest.TestCase):
     def test_shipped_values(self):
         self.assertEqual((ROOT / ".github/merger-keep-turn").read_text().split()[0], "on")
-        self.assertEqual((ROOT / ".github/merger-oldest-first").read_text().split(), ["off", "15", "30"])
+        state, *times = (ROOT / ".github/merger-oldest-first").read_text().split()
+        self.assertIn(state, ("on", "off"))   # (the switch: turned back with a change of that one file)
+        self.assertEqual(times, ["15", "30"])
 
 
 if __name__ == "__main__":

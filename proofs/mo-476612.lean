@@ -200,7 +200,7 @@ private lemma excess_lower {m : ℕ} (hm : 2 ≤ m) :
 theorem disproof : ¬ (type_of% @OMA.S_mo_476612.main) := by
   intro hmain
   obtain ⟨d, K, hK, N, hbound⟩ := hmain 1 zero_lt_one
-  let Cconst : ℝ := 2 * K * ((16 * (d : ℝ) + 25) ^ d)
+  let Cconst : ℝ := 2 * K * ((4 * (d : ℝ) + 20) ^ d)
   let r : ℕ := max (max N 2) (Nat.ceil Cconst + 1)
   have hr2 : 2 ≤ r := le_trans (le_max_right N 2) (le_max_left _ _)
   have hrN : N ≤ r := le_trans (le_max_left N 2) (le_max_left _ _)
@@ -209,7 +209,7 @@ theorem disproof : ¬ (type_of% @OMA.S_mo_476612.main) := by
     have h2 : Nat.ceil Cconst + 1 ≤ r := le_max_right _ _
     have h3 : (Nat.ceil Cconst : ℝ) + 1 ≤ (r : ℝ) := by exact_mod_cast h2
     linarith
-  let m : ℕ := r ^ (2 * d + 2)
+  let m : ℕ := r ^ (d + 1)
   have hm_ge_r : r ≤ m := by
     dsimp [m]
     exact Nat.le_self_pow (by omega) r
@@ -229,41 +229,26 @@ theorem disproof : ¬ (type_of% @OMA.S_mo_476612.main) := by
     rw [hTeq, Real.sqrt_sq (by positivity)]
   have hr_pos : (0 : ℝ) < r := by positivity
   have hm_pos : (0 : ℝ) < m := by positivity
-  have hlog_le : 1 + Real.log (T : ℝ) ≤ (16 * (d : ℝ) + 25) * (r : ℝ) := by
-    have hTle : (T : ℝ) ≤ ((2 * (r : ℝ)) ^ (8 * d + 12)) := by
-      have h16 : (16 : ℝ) ≤ (2 : ℝ) ^ 4 := by norm_num
-      have hTeq : (T : ℝ) = 16 * ((r : ℝ) ^ (8 * d + 8)) := by
-        dsimp [T, m]; push_cast; rw [← pow_mul]; congr 1; congr 1; ring
-      rw [hTeq, mul_pow]
-      have hpow2 : (16 : ℝ) ≤ (2 : ℝ) ^ (8 * d + 12) := by
-        calc (16 : ℝ) = (2 : ℝ) ^ 4 := by norm_num
-          _ ≤ (2 : ℝ) ^ (8 * d + 12) := by
-            exact pow_le_pow_right₀ (by norm_num) (by omega)
-      have hpowr : (r : ℝ) ^ (8 * d + 8) ≤ (r : ℝ) ^ (8 * d + 12) := by
-        have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
-        exact pow_le_pow_right₀ hr1 (by omega)
-      exact mul_le_mul hpow2 hpowr (by positivity) (by positivity)
-    have hlog1 : Real.log (T : ℝ) ≤ Real.log ((2 * (r : ℝ)) ^ (8 * d + 12)) :=
-      Real.log_le_log (Nat.cast_pos.mpr hTpos) hTle
-    rw [Real.log_pow] at hlog1
-    have hlog2r : Real.log (2 * (r : ℝ)) ≤ 2 * (r : ℝ) := by
-      linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 * (r : ℝ) by positivity)]
-    have hlog2 : Real.log (T : ℝ) ≤ ((8 * d + 12 : ℕ) : ℝ) * (2 * (r : ℝ)) :=
-      le_trans hlog1 (mul_le_mul_of_nonneg_left hlog2r (Nat.cast_nonneg _))
-    push_cast at hlog2
+  have hlog_le : 1 + Real.log (T : ℝ) ≤ (4 * (d : ℝ) + 20) * (r : ℝ) := by
     have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
-    nlinarith
+    dsimp [T, m]
+    push_cast
+    rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow, Real.log_pow]
+    push_cast
+    have h := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hr_pos)
+      (show 0 ≤ (d : ℝ) + 1 by positivity)
+    linarith [Nat.cast_nonneg (α := ℝ) d, Real.log_le_sub_one_of_pos (show (0 : ℝ) < 16 by norm_num)]
   have hlog_nonneg : 0 ≤ 1 + Real.log (T : ℝ) := by
     have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hTpos
     linarith [Real.log_nonneg hT1]
-  have hpow_le : (1 + Real.log (T : ℝ)) ^ d ≤ ((16 * (d : ℝ) + 25) * (r : ℝ)) ^ d :=
+  have hpow_le : (1 + Real.log (T : ℝ)) ^ d ≤ ((4 * (d : ℝ) + 20) * (r : ℝ)) ^ d :=
     pow_le_pow_left₀ hlog_nonneg hlog_le d
-  have hchain : 2 * (m : ℝ) ^ 3 ≤ K * 1 * (4 * (m : ℝ) ^ 2) * (((16 * (d : ℝ) + 25) * (r : ℝ)) ^ d) := by
+  have hchain : 2 * (m : ℝ) ^ 3 ≤ K * 1 * (4 * (m : ℝ) ^ 2) * (((4 * (d : ℝ) + 20) * (r : ℝ)) ^ d) := by
     calc 2 * (m : ℝ) ^ 3
         ≤ excess (badData T) 1 T := hlow
       _ ≤ K * 1 * Real.sqrt (T : ℝ) * (1 + Real.log (T : ℝ)) ^ d := hup
       _ = K * 1 * (4 * (m : ℝ) ^ 2) * (1 + Real.log (T : ℝ)) ^ d := by rw [hsqrt]
-      _ ≤ K * 1 * (4 * (m : ℝ) ^ 2) * (((16 * (d : ℝ) + 25) * (r : ℝ)) ^ d) := by
+      _ ≤ K * 1 * (4 * (m : ℝ) ^ 2) * (((4 * (d : ℝ) + 20) * (r : ℝ)) ^ d) := by
           apply mul_le_mul_of_nonneg_left hpow_le (by positivity)
   have hm_le : (m : ℝ) ≤ Cconst * (r : ℝ) ^ d := by
     have hm2_pos : (0 : ℝ) < 2 * (m : ℝ) ^ 2 := by positivity
@@ -272,15 +257,11 @@ theorem disproof : ¬ (type_of% @OMA.S_mo_476612.main) := by
       dsimp [Cconst]
       linarith
     exact le_of_mul_le_mul_left hmul hm2_pos
-  have hm_ge : (r : ℝ) * (r : ℝ) ^ d ≤ (m : ℝ) := by
-    have hmeq : (m : ℝ) = (r : ℝ) ^ (2 * d + 2) := by dsimp [m]; push_cast; rfl
-    rw [hmeq, ← pow_succ']
-    have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
-    exact pow_le_pow_right₀ hr1 (by omega)
-  have hr_le : (r : ℝ) ≤ Cconst := by
-    have hrd_pos : (0 : ℝ) < (r : ℝ) ^ d := by positivity
-    exact le_of_mul_le_mul_right (le_trans hm_ge hm_le) hrd_pos
-  linarith
+  have heq : (m : ℝ) = (r : ℝ) * (r : ℝ) ^ d := by
+    dsimp [m]
+    rw [Nat.cast_pow, pow_succ']
+  rw [heq] at hm_le
+  exact hrC.not_ge (le_of_mul_le_mul_right hm_le (by positivity))
 
 end OMA.S_mo_476612_Proof
 

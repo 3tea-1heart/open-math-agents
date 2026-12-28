@@ -2,449 +2,172 @@ import OMAReductions.R_arxiv_1905_02856_R2
 
 -- Credit: @longvvy
 
-open Finset
-
 namespace OMA.P_arxiv_1905_02856_R2_H1
 
-private def sgn (b : Bool) : ℝ := if b then 1 else -1
+open Finset
 
-private lemma sgn_not (b : Bool) : sgn (!b) = -sgn b := by
-  cases b <;> norm_num [sgn]
+variable {V : Type} [Fintype V] [DecidableEq V]
 
-private lemma sgn_abs (b : Bool) : |sgn b| = 1 := by
-  cases b <;> norm_num [sgn]
+def sgn (b : Bool) : ℝ := if b then 1 else -1
 
-private lemma sgn_sq (b : Bool) : sgn b * sgn b = 1 := by
-  cases b <;> norm_num [sgn]
+lemma sgn_not : ∀ b, sgn (!b) = -sgn b := by simp [sgn]
 
-private def clip (x : ℝ) : ℝ := max (-1) (min 1 x)
+def clip (x : ℝ) : ℝ := max (-1) (min 1 x)
 
-private lemma clip_abs_le (x : ℝ) : |clip x| ≤ 1 := by
-  rw [abs_le]
-  unfold clip
-  constructor
-  · exact le_max_left _ _
-  · exact max_le (by norm_num) (min_le_left _ _)
+lemma clip_neg (x : ℝ) : clip (-x) = -clip x := by
+  simp [clip, max_min_distrib_left, ← min_neg_neg, ← max_neg_neg]
 
-private lemma clip_neg (x : ℝ) : clip (-x) = -clip x := by
-  unfold clip
-  rw [max_def, min_def, max_def, min_def]
-  split_ifs <;> linarith
-
-private lemma clip_mono {x y : ℝ} (h : x ≤ y) : clip x ≤ clip y :=
+lemma clip_mono {x y : ℝ} (h : x ≤ y) : clip x ≤ clip y :=
   max_le_max_left _ (min_le_min_left _ h)
 
-private lemma clip_lipschitz (x y : ℝ) : |clip x - clip y| ≤ |x - y| := by
-  unfold clip
-  rw [max_def, min_def, max_def, min_def]
-  split_ifs <;> rw [abs_le] <;> constructor <;>
-    linarith [le_abs_self (x - y), neg_le_abs (x - y)]
+lemma clip_lipschitz (x y : ℝ) : |clip x - clip y| ≤ |x - y| := by
+  simpa [clip, Real.dist_eq] using
+    ((LipschitzWith.id.const_min (1 : ℝ)).const_max (-1)).dist_le_mul x y
 
-private lemma clip_eq_self {x : ℝ} (hx : |x| ≤ 1) : clip x = x := by
-  unfold clip
-  rw [abs_le] at hx
-  rw [min_eq_right hx.2, max_eq_right hx.1]
+def flipAt (v : V) (s : V → Bool) : V → Bool := Function.update s v (!s v)
 
-private def flipAt {V : Type} [DecidableEq V] (v : V) : Equiv.Perm (V → Bool) where
-  toFun s := Function.update s v (!s v)
-  invFun s := Function.update s v (!s v)
-  left_inv s := by
-    funext u
-    by_cases h : u = v
-    · subst h; simp
-    · simp [Function.update_of_ne h]
-  right_inv s := by
-    funext u
-    by_cases h : u = v
-    · subst h; simp
-    · simp [Function.update_of_ne h]
+lemma sum_sgn_flip {i : V} {S : Finset V} (hi : i ∉ S) (s : V → Bool) :
+    ∑ u ∈ S, sgn (flipAt i s u) = ∑ u ∈ S, sgn (s u) :=
+  sum_congr rfl fun u hu => by simp [flipAt, Function.update_of_ne (ne_of_mem_of_not_mem hu hi)]
 
-private lemma sum_flipAt {V : Type} [Fintype V] [DecidableEq V] (v : V)
-    (f : (V → Bool) → ℝ) :
-    2 * ∑ s : V → Bool, f s = ∑ s : V → Bool, (f s + f (flipAt v s)) := by
-  rw [Finset.sum_add_distrib, Equiv.sum_comp (flipAt v) f, two_mul]
-
-private lemma sum_sgn_mul_sgn_eq_zero {V : Type} [Fintype V] [DecidableEq V]
-    {i j : V} (hij : i ≠ j) :
-    ∑ s : V → Bool, sgn (s i) * sgn (s j) = 0 := by
-  have h2 := sum_flipAt i (fun s => sgn (s i) * sgn (s j))
-  have hzero : ∀ s : V → Bool,
-      sgn (s i) * sgn (s j) + sgn (flipAt i s i) * sgn (flipAt i s j) = 0 := by
-    intro s
-    simp only [flipAt, Equiv.coe_fn_mk, Function.update_self,
-      Function.update_of_ne hij.symm, sgn_not]
-    ring
-  simp only [hzero, Finset.sum_const_zero] at h2
+lemma two_mul_sum_sgn (i : V) (f : (V → Bool) → ℝ) :
+    2 * ∑ s, sgn (s i) * f s = ∑ s, sgn (s i) * (f s - f (flipAt i s)) := by
+  have hf : Function.Involutive (flipAt (V := V) i) := fun s => by simp [flipAt]
+  have h := Equiv.sum_comp (hf.toPerm _) fun s => sgn (s i) * f s
+  have : ∀ s : V → Bool, sgn (flipAt i s i) = -sgn (s i) := fun s => by simp [flipAt, sgn_not]
+  simp only [Function.Involutive.coe_toPerm, this, neg_mul, sum_neg_distrib] at h
+  simp only [mul_sub, sum_sub_distrib]
   linarith
 
-private lemma sum_lin_sq {V : Type} [Fintype V] [DecidableEq V] (S : Finset V) :
-    ∑ s : V → Bool, (∑ u ∈ S, sgn (s u)) ^ 2 = (Fintype.card (V → Bool) : ℝ) * S.card := by
-  have hexp : ∀ s : V → Bool,
-      (∑ u ∈ S, sgn (s u)) ^ 2 = ∑ u ∈ S, ∑ v ∈ S, sgn (s u) * sgn (s v) := by
-    intro s
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [Finset.mul_sum]
-  simp_rw [hexp]
-  rw [Finset.sum_comm]
-  have hinner : ∀ u ∈ S,
-      ∑ s : V → Bool, ∑ v ∈ S, sgn (s u) * sgn (s v) = (Fintype.card (V → Bool) : ℝ) := by
-    intro u hu
-    rw [Finset.sum_comm]
-    rw [Finset.sum_eq_single u]
-    · simp [sgn_sq]
-    · intro v _ hvu
-      exact sum_sgn_mul_sgn_eq_zero hvu.symm
-    · intro hnu
-      exact (hnu hu).elim
-  rw [Finset.sum_congr rfl hinner, Finset.sum_const, nsmul_eq_mul, mul_comm]
+lemma sum_sgn_sgn (u v : V) : ∑ s : V → Bool, sgn (s u) * sgn (s v) =
+    if u = v then (Fintype.card (V → Bool) : ℝ) else 0 := by
+  split_ifs with h
+  · subst h
+    have : ∀ b, sgn b * sgn b = 1 := by simp [sgn]
+    simp [this]
+  · simpa [flipAt, Function.update_of_ne (Ne.symm h)] using two_mul_sum_sgn u fun s => sgn (s v)
 
-private lemma sum_sgn_mul_clip_nonneg {V : Type} [Fintype V] [DecidableEq V]
-    (U : Finset V) (i : V) (t : ℝ) (ht : 0 < t) :
+lemma sum_lin_sq (S : Finset V) :
+    ∑ s : V → Bool, (∑ u ∈ S, sgn (s u)) ^ 2 = (Fintype.card (V → Bool) : ℝ) * S.card := by
+  simp_rw [sq, sum_mul_sum]
+  rw [sum_comm]
+  simp_rw [sum_comm (s := univ), sum_sgn_sgn]
+  simp [mul_comm]
+
+lemma abs_sum_clip_shift_le (A : Finset V) (t c : ℝ) :
+    |∑ x : V → Bool, clip (t * ∑ u ∈ A, sgn (x u) + c)| ≤ Fintype.card (V → Bool) * |c| := by
+  have h2 : ∑ x : V → Bool, clip (t * ∑ u ∈ A, sgn (x u) + c) =
+      ∑ x : V → Bool, clip (-(t * ∑ u ∈ A, sgn (x u)) + c) := by
+    have hn : Function.Involutive fun (x : V → Bool) u => !x u := fun x => by simp
+    rw [← Equiv.sum_comp (hn.toPerm _)]
+    simp [sgn_not]
+  have h3 : ∀ a : ℝ, |clip (a + c) + clip (-a + c)| ≤ 2 * |c| := fun a => by
+    rw [show -a + c = -(a - c) by ring, clip_neg, ← sub_eq_add_neg, ← abs_two, ← abs_mul]
+    exact (clip_lipschitz _ _).trans_eq (by ring_nf)
+  have h4 := (abs_sum_le_sum_abs _ univ).trans
+    (sum_le_sum fun (x : V → Bool) _ => h3 (t * ∑ u ∈ A, sgn (x u)))
+  rw [sum_add_distrib, ← h2, ← two_mul, abs_mul, abs_two, sum_const, card_univ, nsmul_eq_mul] at h4
+  linarith
+
+lemma sum_piecewise_mul (A : Finset V) (f g : (V → Bool) → ℝ)
+    (hg : ∀ x s, g (A.piecewise x s) = g s) :
+    ∑ s, g s * ∑ x, f (A.piecewise x s) = Fintype.card (V → Bool) * ∑ s, f s * g s := by
+  have hσ : Function.Involutive fun p : (V → Bool) × (V → Bool) =>
+      (A.piecewise p.2 p.1, A.piecewise p.1 p.2) := fun p => by
+    ext u <;> by_cases h : u ∈ A <;> simp [h]
+  have h := Equiv.sum_comp (hσ.toPerm _) fun p => g p.1 * f p.1
+  simp only [Function.Involutive.coe_toPerm, Fintype.sum_prod_type, hg] at h
+  simp_rw [mul_sum, h]
+  simp [mul_comm]
+
+lemma sum_clip_mul_clip_le (U₁ U₂ : Finset V) (t : ℝ) :
+    ∑ s : V → Bool, clip (t * ∑ u ∈ U₁, sgn (s u)) * clip (t * ∑ u ∈ U₂, sgn (s u)) ≤
+      Fintype.card (V → Bool) * (t ^ 2 * (U₁ ∩ U₂).card) := by
+  let f (U : Finset V) (s : V → Bool) := clip (t * ∑ u ∈ U, sgn (s u))
+  have hF : ∀ (U W : Finset V) s, |∑ x, f U ((U \ W).piecewise x s)| ≤
+      Fintype.card (V → Bool) * |t * ∑ u ∈ U ∩ W, sgn (s u)| := fun U W s => by
+    refine le_of_eq_of_le (congrArg _ (sum_congr rfl fun x _ => ?_)) (abs_sum_clip_shift_le (U \ W) t _)
+    simp only [f, Finset.piecewise, apply_ite sgn, sum_ite, filter_mem_eq_inter, mul_add,
+      filter_notMem_eq_sdiff, inter_eq_right.2 sdiff_subset, sdiff_sdiff_self_left]
+  have e1 := sum_piecewise_mul (U₁ \ U₂) (f U₁) (f U₂) fun x s =>
+    congrArg (fun y => clip (t * y)) (sum_congr rfl fun u hu => by simp [Finset.piecewise, hu])
+  have e2 := sum_piecewise_mul (U₂ \ U₁) (f U₂) (fun s => ∑ x, f U₁ ((U₁ \ U₂).piecewise x s))
+    fun y s => sum_congr rfl fun x _ => congrArg (fun y => clip (t * y))
+      (sum_congr rfl fun u hu => by simp [Finset.piecewise, hu])
+  have h3 : ∑ s, (∑ x, f U₁ ((U₁ \ U₂).piecewise x s)) * (∑ x, f U₂ ((U₂ \ U₁).piecewise x s)) ≤
+      ∑ s : V → Bool, (Fintype.card (V → Bool) : ℝ) ^ 2 * (t * ∑ u ∈ U₁ ∩ U₂, sgn (s u)) ^ 2 := by
+    refine sum_le_sum fun s _ => ?_
+    have h2 := hF U₂ U₁ s
+    rw [inter_comm] at h2
+    rw [← sq_abs (t * _), ← mul_pow, sq (_ * |_|)]
+    exact (le_abs_self _).trans ((abs_mul _ _).trans_le
+      (mul_le_mul (hF U₁ U₂ s) h2 (abs_nonneg _) (by positivity)))
+  replace h3 := e2.symm.trans_le h3
+  rw [e1] at h3
+  simp only [mul_pow t, ← mul_sum, sum_lin_sq] at h3
+  have hc : (0 : ℝ) < Fintype.card (V → Bool) := by exact_mod_cast Fintype.card_pos
+  exact le_of_mul_le_mul_left (le_of_mul_le_mul_left (h3.trans_eq (by ring)) hc) hc
+
+lemma two_mul_sum_sgn_clip {U : Finset V} {i : V} (hi : i ∈ U) (t : ℝ) :
+    2 * ∑ s : V → Bool, sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) =
+      ∑ s : V → Bool, (clip (t * ∑ u ∈ U.erase i, sgn (s u) + t) -
+        clip (t * ∑ u ∈ U.erase i, sgn (s u) - t)) := by
+  rw [two_mul_sum_sgn]
+  refine sum_congr rfl fun s _ => ?_
+  rw [← add_sum_erase U (fun u => sgn (s u)) hi, ← add_sum_erase U (fun u => sgn (flipAt i s u)) hi,
+    sum_sgn_flip (notMem_erase i U)]
+  generalize ∑ u ∈ U.erase i, sgn (s u) = E
+  cases h : s i <;> simp [flipAt, sgn, h] <;> ring_nf
+
+lemma sum_sgn_mul_clip_nonneg (U : Finset V) (i : V) {t : ℝ} (ht : 0 < t) :
     0 ≤ ∑ s : V → Bool, sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) := by
   by_cases hi : i ∈ U
-  · have h2 := sum_flipAt i (fun s => sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)))
-    have hpt : ∀ s : V → Bool,
-        0 ≤ sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) +
-            sgn (flipAt i s i) * clip (t * ∑ u ∈ U, sgn (flipAt i s u)) := by
-      intro s
-      set W : ℝ := t * ∑ u ∈ U.erase i, sgn (s u)
-      have hsum1 : t * ∑ u ∈ U, sgn (s u) = W + t * sgn (s i) := by
-        rw [← Finset.add_sum_erase U (fun u => sgn (s u)) hi, mul_add, add_comm]
-      have hsum2 : t * ∑ u ∈ U, sgn (flipAt i s u) = W - t * sgn (s i) := by
-        rw [← Finset.add_sum_erase U (fun u => sgn (flipAt i s u)) hi]
-        have herase : ∑ u ∈ U.erase i, sgn (flipAt i s u) = ∑ u ∈ U.erase i, sgn (s u) := by
-          refine Finset.sum_congr rfl fun u hu => ?_
-          have hne : u ≠ i := (Finset.mem_erase.mp hu).1
-          simp [flipAt, Function.update_of_ne hne]
-        rw [herase, mul_add]
-        simp only [flipAt, Equiv.coe_fn_mk, Function.update_self, sgn_not]
-        dsimp only [W]
-        ring
-      have hfi : sgn (flipAt i s i) = -sgn (s i) := by
-        simp [flipAt, sgn_not]
-      rw [hsum1, hsum2, hfi]
-      cases hsi : s i
-      · simp only [sgn, Bool.false_eq_true, ↓reduceIte, mul_neg, mul_one, neg_neg, sub_neg_eq_add]
-        have hle : clip (W + -t) ≤ clip (W + t) := clip_mono (by linarith)
-        linarith
-      · simp only [sgn, ↓reduceIte, mul_one, one_mul]
-        have hle : clip (W - t) ≤ clip (W + t) := clip_mono (by linarith)
-        linarith
-    have hsum_nonneg : 0 ≤ ∑ s : V → Bool,
-        (sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) +
-          sgn (flipAt i s i) * clip (t * ∑ u ∈ U, sgn (flipAt i s u))) :=
-      Finset.sum_nonneg fun s _ => hpt s
-    linarith
-  · have h2 := sum_flipAt i (fun s => sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)))
-    have hzero : ∀ s : V → Bool,
-        sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) +
-          sgn (flipAt i s i) * clip (t * ∑ u ∈ U, sgn (flipAt i s u)) = 0 := by
-      intro s
-      have heq : ∑ u ∈ U, sgn (flipAt i s u) = ∑ u ∈ U, sgn (s u) := by
-        refine Finset.sum_congr rfl fun u hu => ?_
-        have hne : u ≠ i := fun h => hi (h ▸ hu)
-        simp [flipAt, Function.update_of_ne hne]
-      rw [heq]
-      simp only [flipAt, Equiv.coe_fn_mk, Function.update_self, sgn_not]
-      ring
-    simp only [hzero, Finset.sum_const_zero] at h2
+  · refine (mul_nonneg_iff_of_pos_left two_pos).1 ?_
+    rw [two_mul_sum_sgn_clip hi]
+    exact sum_nonneg fun s _ => sub_nonneg.2 (clip_mono (by linarith))
+  · have h := two_mul_sum_sgn i fun s => clip (t * ∑ u ∈ U, sgn (s u))
+    simp only [sum_sgn_flip hi, sub_self, mul_zero, sum_const_zero] at h
     linarith
 
-private lemma sum_sgn_mul_clip_ge {V : Type} [Fintype V] [DecidableEq V]
-    (U : Finset V) (i : V) (hi : i ∈ U) (t : ℝ)
-    (ht0 : 0 < t) (ht1 : t ≤ 1 / 4) (hcard : 16 * t ^ 2 * U.card ≤ 1) :
+lemma le_clip_sub {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1 / 4) (x : ℝ) :
+    2 * t * (1 - 4 * x ^ 2) ≤ clip (x + t) - clip (x - t) := by
+  by_cases hx : |x| ≤ 1 / 2
+  · rw [abs_le] at hx
+    unfold clip
+    rw [min_eq_right, max_eq_right, min_eq_right, max_eq_right] <;> nlinarith [sq_nonneg x]
+  · have : 1 / 4 < x ^ 2 := by nlinarith [sq_abs x]
+    have := clip_mono (show x - t ≤ x + t by linarith)
+    nlinarith
+
+lemma sum_sgn_mul_clip_ge {U : Finset V} {i : V} (hi : i ∈ U) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1 / 4)
+    (hcard : 16 * t ^ 2 * U.card ≤ 1) :
     (Fintype.card (V → Bool) : ℝ) * (t / 2) ≤
       ∑ s : V → Bool, sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) := by
-  let W : (V → Bool) → ℝ := fun s => t * ∑ u ∈ U.erase i, sgn (s u)
-  have h2 := sum_flipAt i (fun s => sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)))
-  have hpt : ∀ s : V → Bool,
-      2 * t * (1 - 4 * (W s) ^ 2) ≤
-        sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) +
-          sgn (flipAt i s i) * clip (t * ∑ u ∈ U, sgn (flipAt i s u)) := by
-    intro s
-    have hsum1 : t * ∑ u ∈ U, sgn (s u) = W s + t * sgn (s i) := by
-      rw [← Finset.add_sum_erase U (fun u => sgn (s u)) hi, mul_add, add_comm]
-    have hsum2 : t * ∑ u ∈ U, sgn (flipAt i s u) = W s - t * sgn (s i) := by
-      rw [← Finset.add_sum_erase U (fun u => sgn (flipAt i s u)) hi]
-      have herase : ∑ u ∈ U.erase i, sgn (flipAt i s u) = ∑ u ∈ U.erase i, sgn (s u) := by
-        refine Finset.sum_congr rfl fun u hu => ?_
-        have hne : u ≠ i := (Finset.mem_erase.mp hu).1
-        simp [flipAt, Function.update_of_ne hne]
-      rw [herase, mul_add]
-      simp only [flipAt, Equiv.coe_fn_mk, Function.update_self, sgn_not]
-      dsimp only [W]
-      ring
-    have hfi : sgn (flipAt i s i) = -sgn (s i) := by
-      simp [flipAt, sgn_not]
-    have hdiff : sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) +
-        sgn (flipAt i s i) * clip (t * ∑ u ∈ U, sgn (flipAt i s u)) =
-        clip (W s + t) - clip (W s - t) := by
-      rw [hsum1, hsum2, hfi]
-      cases hsi : s i <;> simp [sgn] <;> ring
-    rw [hdiff]
-    by_cases hW : |W s| ≤ 1 / 2
-    · have hW' := abs_le.mp hW
-      have hp : |W s + t| ≤ 1 := by rw [abs_le]; constructor <;> linarith
-      have hm : |W s - t| ≤ 1 := by rw [abs_le]; constructor <;> linarith
-      rw [clip_eq_self hp, clip_eq_self hm]
-      nlinarith [sq_nonneg (W s)]
-    · have hWgt : 1 / 2 < |W s| := lt_of_not_ge hW
-      have hsq : 1 / 4 < (W s) ^ 2 := by
-        have h1 : (1 / 2 : ℝ) ^ 2 < |W s| ^ 2 := by nlinarith
-        rw [sq_abs] at h1
-        linarith
-      have hcl : 0 ≤ clip (W s + t) - clip (W s - t) := by
-        have := clip_mono (show W s - t ≤ W s + t by linarith)
-        linarith
-      nlinarith
-  have hsum_ge : ∑ s : V → Bool, 2 * t * (1 - 4 * (W s) ^ 2) ≤
-      2 * ∑ s : V → Bool, sgn (s i) * clip (t * ∑ u ∈ U, sgn (s u)) := by
-    rw [h2]
-    exact Finset.sum_le_sum fun s _ => hpt s
-  have hW_sq : ∑ s : V → Bool, (W s) ^ 2 =
-      (Fintype.card (V → Bool) : ℝ) * (t ^ 2 * (U.erase i).card) := by
-    have hsq : ∀ s : V → Bool, (W s) ^ 2 = t ^ 2 * (∑ u ∈ U.erase i, sgn (s u)) ^ 2 := by
-      intro s; dsimp only [W]; ring
-    simp_rw [hsq]
-    rw [← Finset.mul_sum, sum_lin_sq]
-    ring
-  have hcard_erase : ((U.erase i).card : ℝ) ≤ (U.card : ℝ) := by
-    exact_mod_cast Finset.card_erase_le
-  have hW_eval : ∑ s : V → Bool, 2 * t * (1 - 4 * (W s) ^ 2) =
-      2 * t * (Fintype.card (V → Bool) : ℝ) * (1 - 4 * t ^ 2 * (U.erase i).card) := by
-    have hexp : ∀ s : V → Bool, 2 * t * (1 - 4 * (W s) ^ 2) = 2 * t - 8 * t * (W s) ^ 2 := by
-      intro s; ring
-    simp_rw [hexp]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      ← Finset.mul_sum, hW_sq]
-    ring
-  rw [hW_eval] at hsum_ge
-  have h4t : 4 * t ^ 2 * ((U.erase i).card : ℝ) ≤ 1 / 4 := by
-    have h1 : 4 * t ^ 2 * ((U.erase i).card : ℝ) ≤ 4 * t ^ 2 * (U.card : ℝ) := by
-      nlinarith [sq_nonneg t]
-    linarith
-  have hcard_nonneg : (0 : ℝ) ≤ Fintype.card (V → Bool) := Nat.cast_nonneg _
-  have htc_nonneg : 0 ≤ 2 * t * (Fintype.card (V → Bool) : ℝ) := by positivity
-  have hmid : (3 / 2 : ℝ) * t * (Fintype.card (V → Bool) : ℝ) ≤
-      2 * t * (Fintype.card (V → Bool) : ℝ) * (1 - 4 * t ^ 2 * ((U.erase i).card : ℝ)) := by
-    nlinarith
-  nlinarith
-
-private def split3Equiv {V : Type} [DecidableEq V] (A D : Finset V) (hdisj : Disjoint A D) :
-    (V → Bool) ≃ ((A → Bool) × (D → Bool)) × ({v : V // v ∉ A ∧ v ∉ D} → Bool) where
-  toFun s := ((fun a => s a.1, fun d => s d.1), fun r => s r.1)
-  invFun p v :=
-    if hA : v ∈ A then p.1.1 ⟨v, hA⟩
-    else if hD : v ∈ D then p.1.2 ⟨v, hD⟩
-    else p.2 ⟨v, ⟨hA, hD⟩⟩
-  left_inv s := by
-    funext v
-    by_cases hA : v ∈ A
-    · simp [hA]
-    · by_cases hD : v ∈ D
-      · simp [hA, hD]
-      · simp [hA, hD]
-  right_inv p := by
-    rcases p with ⟨⟨a, d⟩, r⟩
-    apply Prod.ext
-    · apply Prod.ext
-      · funext ⟨v, hv⟩
-        simp [hv]
-      · funext ⟨v, hv⟩
-        have hnotA : v ∉ A := Finset.disjoint_right.mp hdisj hv
-        simp [hnotA, hv]
-    · funext ⟨v, ⟨hnotA, hnotD⟩⟩
-      simp [hnotA, hnotD]
-
-private lemma abs_sum_clip_shift_le {A : Type} [Fintype A] [DecidableEq A] (t c : ℝ) :
-    |∑ a : A → Bool, clip (t * (∑ u : A, sgn (a u)) + c)| ≤
-      (Fintype.card (A → Bool) : ℝ) * |c| := by
-  let flipAll : Equiv.Perm (A → Bool) :=
-    { toFun := fun a u => !(a u)
-      invFun := fun a u => !(a u)
-      left_inv := fun a => by funext u; simp
-      right_inv := fun a => by funext u; simp }
-  have h2 : 2 * ∑ a : A → Bool, clip (t * (∑ u : A, sgn (a u)) + c) =
-      ∑ a : A → Bool, (clip (t * (∑ u : A, sgn (a u)) + c) -
-        clip (t * (∑ u : A, sgn (a u)) - c)) := by
-    rw [two_mul]
-    conv_lhs =>
-      arg 2
-      rw [← Equiv.sum_comp flipAll (fun a => clip (t * (∑ u : A, sgn (a u)) + c))]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    have hneg : t * (∑ u : A, sgn (flipAll a u)) + c = -(t * (∑ u : A, sgn (a u)) - c) := by
-      simp only [flipAll, Equiv.coe_fn_mk, sgn_not, Finset.sum_neg_distrib]
-      ring
-    rw [hneg, clip_neg]
-    ring
-  have habs2 : 2 * |∑ a : A → Bool, clip (t * (∑ u : A, sgn (a u)) + c)| ≤
-      2 * ((Fintype.card (A → Bool) : ℝ) * |c|) := by
-    calc
-      2 * |∑ a : A → Bool, clip (t * (∑ u : A, sgn (a u)) + c)|
-          = |2 * ∑ a : A → Bool, clip (t * (∑ u : A, sgn (a u)) + c)| := by
-            rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      _ = |∑ a : A → Bool, (clip (t * (∑ u : A, sgn (a u)) + c) -
-            clip (t * (∑ u : A, sgn (a u)) - c))| := by rw [h2]
-      _ ≤ ∑ a : A → Bool, |clip (t * (∑ u : A, sgn (a u)) + c) -
-            clip (t * (∑ u : A, sgn (a u)) - c)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _a : A → Bool, (2 * |c|) := by
-            refine Finset.sum_le_sum fun a _ => ?_
-            have hlip := clip_lipschitz (t * (∑ u : A, sgn (a u)) + c)
-              (t * (∑ u : A, sgn (a u)) - c)
-            have hsub : (t * (∑ u : A, sgn (a u)) + c) - (t * (∑ u : A, sgn (a u)) - c) = 2 * c := by
-              ring
-            rw [hsub, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hlip
-            exact hlip
-      _ = 2 * ((Fintype.card (A → Bool) : ℝ) * |c|) := by
-            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-            ring
-  linarith
-
-private lemma sum_clip_mul_clip_le {V : Type} [Fintype V] [DecidableEq V]
-    (U₁ U₂ : Finset V) (t : ℝ) :
-    ∑ s : V → Bool, clip (t * ∑ u ∈ U₁, sgn (s u)) * clip (t * ∑ u ∈ U₂, sgn (s u)) ≤
-      (Fintype.card (V → Bool) : ℝ) * (t ^ 2 * (U₁ ∩ U₂).card) := by
-  let C : Finset V := U₁ ∩ U₂
-  let A : Finset V := U₁ \ C
-  let D : Finset V := U₂ \ C
-  have hdisjAD : Disjoint A D := by
-    rw [Finset.disjoint_left]
-    intro v hvA hvD
-    have h1 : v ∈ U₁ := (Finset.mem_sdiff.mp hvA).1
-    have h2 : v ∈ U₂ := (Finset.mem_sdiff.mp hvD).1
-    exact (Finset.mem_sdiff.mp hvA).2 (Finset.mem_inter.mpr ⟨h1, h2⟩)
-  have hU1_eq : U₁ = A ∪ C := by
-    ext v; simp only [A, C, Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]; tauto
-  have hU2_eq : U₂ = D ∪ C := by
-    ext v; simp only [D, C, Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]; tauto
-  have hdisjAC : Disjoint A C := disjoint_sdiff_self_left
-  have hdisjDC : Disjoint D C := disjoint_sdiff_self_left
-  have hC_notAD : ∀ v ∈ C, v ∉ A ∧ v ∉ D := fun v hv =>
-    ⟨Finset.disjoint_right.mp hdisjAC hv, Finset.disjoint_right.mp hdisjDC hv⟩
-  let e := split3Equiv A D hdisjAD
-  let sumA : (A → Bool) → ℝ := fun a => t * ∑ u : A, sgn (a u)
-  let sumD : (D → Bool) → ℝ := fun d => t * ∑ u : D, sgn (d u)
-  let sumC : ({v : V // v ∉ A ∧ v ∉ D} → Bool) → ℝ :=
-    fun r => t * ∑ u ∈ C.attach, sgn (r ⟨u.1, hC_notAD u.1 u.2⟩)
-  have hterm1 : ∀ (a : A → Bool) (d : D → Bool) (r : {v : V // v ∉ A ∧ v ∉ D} → Bool),
-      t * ∑ u ∈ U₁, sgn (e.symm ((a, d), r) u) = sumA a + sumC r := by
-    intro a d r
-    rw [hU1_eq, Finset.sum_union hdisjAC, mul_add]
-    congr 1
-    · dsimp only [sumA]
-      congr 1
-      rw [← Finset.sum_attach A (fun u => sgn (e.symm ((a, d), r) u))]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      simp [e, split3Equiv, u.2]
-    · dsimp only [sumC]
-      congr 1
-      rw [← Finset.sum_attach C (fun u => sgn (e.symm ((a, d), r) u))]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      obtain ⟨h1, h2⟩ := hC_notAD u.1 u.2
-      simp [e, split3Equiv, h1, h2]
-  have hterm2 : ∀ (a : A → Bool) (d : D → Bool) (r : {v : V // v ∉ A ∧ v ∉ D} → Bool),
-      t * ∑ u ∈ U₂, sgn (e.symm ((a, d), r) u) = sumD d + sumC r := by
-    intro a d r
-    rw [hU2_eq, Finset.sum_union hdisjDC, mul_add]
-    congr 1
-    · dsimp only [sumD]
-      congr 1
-      rw [← Finset.sum_attach D (fun u => sgn (e.symm ((a, d), r) u))]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      have hnotA : u.1 ∉ A := Finset.disjoint_right.mp hdisjAD u.2
-      simp [e, split3Equiv, hnotA, u.2]
-    · dsimp only [sumC]
-      congr 1
-      rw [← Finset.sum_attach C (fun u => sgn (e.symm ((a, d), r) u))]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      obtain ⟨h1, h2⟩ := hC_notAD u.1 u.2
-      simp [e, split3Equiv, h1, h2]
-  have hC_eq : ∀ (a : A → Bool) (d : D → Bool) (r : {v : V // v ∉ A ∧ v ∉ D} → Bool),
-      t * ∑ u ∈ C, sgn (e.symm ((a, d), r) u) = sumC r := by
-    intro a d r
-    dsimp only [sumC]
-    congr 1
-    rw [← Finset.sum_attach C (fun u => sgn (e.symm ((a, d), r) u))]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    obtain ⟨h1, h2⟩ := hC_notAD u.1 u.2
-    simp [e, split3Equiv, h1, h2]
-  have hstep : ∑ s : V → Bool, clip (t * ∑ u ∈ U₁, sgn (s u)) * clip (t * ∑ u ∈ U₂, sgn (s u)) ≤
-      ∑ s : V → Bool, (t * ∑ u ∈ C, sgn (s u)) ^ 2 := by
-    rw [← Equiv.sum_comp e.symm, ← Equiv.sum_comp e.symm]
-    rw [Fintype.sum_prod_type_right, Fintype.sum_prod_type_right]
-    refine Finset.sum_le_sum fun r _ => ?_
-    rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
-    have hlhs : ∑ a : A → Bool, ∑ d : D → Bool,
-        clip (t * ∑ u ∈ U₁, sgn (e.symm ((a, d), r) u)) *
-          clip (t * ∑ u ∈ U₂, sgn (e.symm ((a, d), r) u)) =
-        (∑ a : A → Bool, clip (sumA a + sumC r)) *
-          (∑ d : D → Bool, clip (sumD d + sumC r)) := by
-      simp_rw [hterm1, hterm2]
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.mul_sum]
-    have hrhs : ∑ a : A → Bool, ∑ d : D → Bool,
-        (t * ∑ u ∈ C, sgn (e.symm ((a, d), r) u)) ^ 2 =
-        (Fintype.card (A → Bool) : ℝ) * (Fintype.card (D → Bool) : ℝ) * (sumC r) ^ 2 := by
-      simp_rw [hC_eq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      ring
-    rw [hlhs, hrhs]
-    have hA_bd := abs_sum_clip_shift_le (A := A) t (sumC r)
-    have hD_bd := abs_sum_clip_shift_le (A := D) t (sumC r)
-    calc
-      (∑ a : A → Bool, clip (sumA a + sumC r)) * (∑ d : D → Bool, clip (sumD d + sumC r))
-          ≤ |(∑ a : A → Bool, clip (sumA a + sumC r)) *
-              (∑ d : D → Bool, clip (sumD d + sumC r))| := le_abs_self _
-      _ = |∑ a : A → Bool, clip (sumA a + sumC r)| *
-            |∑ d : D → Bool, clip (sumD d + sumC r)| := abs_mul _ _
-      _ ≤ ((Fintype.card (A → Bool) : ℝ) * |sumC r|) *
-            ((Fintype.card (D → Bool) : ℝ) * |sumC r|) :=
-            mul_le_mul hA_bd hD_bd (abs_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (abs_nonneg _))
-      _ = (Fintype.card (A → Bool) : ℝ) * (Fintype.card (D → Bool) : ℝ) * |sumC r| ^ 2 := by ring
-      _ = (Fintype.card (A → Bool) : ℝ) * (Fintype.card (D → Bool) : ℝ) * (sumC r) ^ 2 := by
-            rw [sq_abs]
-  have hC_sq : ∑ s : V → Bool, (t * ∑ u ∈ C, sgn (s u)) ^ 2 =
-      (Fintype.card (V → Bool) : ℝ) * (t ^ 2 * C.card) := by
-    have h1 : ∀ s : V → Bool, (t * ∑ u ∈ C, sgn (s u)) ^ 2 = t ^ 2 * (∑ u ∈ C, sgn (s u)) ^ 2 := by
-      intro s; ring
-    simp_rw [h1]
-    rw [← Finset.mul_sum, sum_lin_sq]
-    ring
-  exact hstep.trans_eq hC_sq
+  have h := sum_le_sum fun (s : V → Bool) (_ : s ∈ univ) =>
+    le_clip_sub ht0 ht1 (t * ∑ u ∈ U.erase i, sgn (s u))
+  rw [← two_mul_sum_sgn_clip hi] at h
+  simp only [mul_pow, mul_sub, sum_sub_distrib, ← mul_sum, sum_lin_sq, sum_const, card_univ,
+    nsmul_eq_mul] at h
+  have : 16 * t ^ 2 * (U.erase i).card ≤ 1 :=
+    le_trans (mul_le_mul_of_nonneg_left (Nat.cast_le.2 card_erase_le) (by positivity)) hcard
+  have h0 : (0 : ℝ) ≤ Fintype.card (V → Bool) * t := by positivity
+  linarith [mul_le_mul_of_nonneg_left this h0]
 
 end OMA.P_arxiv_1905_02856_R2_H1
 
 theorem OMA.solution : OMA.R_arxiv_1905_02856_R2.H1 := by
   open OMA.P_arxiv_1905_02856_R2_H1 in
   intro V _ _ B t ht0 ht1 hcard
-  let z : (V → Bool) → V → ℝ := fun s i => sgn (s i) - clip (t * ∑ u ∈ B i, sgn (s u))
-  refine ⟨z, ?_, ?_⟩
-  · intro s i
-    have h1 : |sgn (s i)| = 1 := sgn_abs (s i)
-    have h2 : |clip (t * ∑ u ∈ B i, sgn (s u))| ≤ 1 := clip_abs_le _
-    dsimp only [z]
-    calc
-      |sgn (s i) - clip (t * ∑ u ∈ B i, sgn (s u))|
-          ≤ |sgn (s i)| + |clip (t * ∑ u ∈ B i, sgn (s u))| := abs_sub _ _
-      _ ≤ 1 + 1 := by linarith
-      _ = 2 := by norm_num
-  · intro i j hij hmem
-    have hexp : ∀ s : V → Bool,
-        z s i * z s j = sgn (s i) * sgn (s j) -
-          sgn (s i) * clip (t * ∑ u ∈ B j, sgn (s u)) -
-          sgn (s j) * clip (t * ∑ u ∈ B i, sgn (s u)) +
-          clip (t * ∑ u ∈ B i, sgn (s u)) * clip (t * ∑ u ∈ B j, sgn (s u)) := by
-      intro s; dsimp only [z]; ring
-    simp_rw [hexp]
-    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib]
-    have h0 : ∑ s : V → Bool, sgn (s i) * sgn (s j) = 0 := sum_sgn_mul_sgn_eq_zero hij
-    have hcov := sum_clip_mul_clip_le (B i) (B j) t
-    have hnn1 := sum_sgn_mul_clip_nonneg (B j) i t ht0
-    have hnn2 := sum_sgn_mul_clip_nonneg (B i) j t ht0
-    rcases hmem with hiBj | hjBi
-    · have hge1 := sum_sgn_mul_clip_ge (B j) i hiBj t ht0 ht1 (hcard j)
-      linarith
-    · have hge2 := sum_sgn_mul_clip_ge (B i) j hjBi t ht0 ht1 (hcard i)
-      linarith
+  refine ⟨fun s i => sgn (s i) - clip (t * ∑ u ∈ B i, sgn (s u)), fun s i => ?_, fun i j hij hmem => ?_⟩
+  · have h1 : |sgn (s i)| ≤ 1 := by cases s i <;> norm_num [sgn]
+    have h2 : |clip (t * ∑ u ∈ B i, sgn (s u))| ≤ 1 :=
+      abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+    linarith [abs_sub (sgn (s i)) (clip (t * ∑ u ∈ B i, sgn (s u)))]
+  · simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, mul_comm (clip _) (sgn _), sum_sgn_sgn,
+      if_neg hij]
+    have h0 := sum_clip_mul_clip_le (B i) (B j) t
+    have h1 := sum_sgn_mul_clip_nonneg (B j) i ht0
+    have h2 := sum_sgn_mul_clip_nonneg (B i) j ht0
+    rcases hmem with h | h
+    · linarith [sum_sgn_mul_clip_ge h ht0 ht1 (hcard j)]
+    · linarith [sum_sgn_mul_clip_ge h ht0 ht1 (hcard i)]

@@ -748,11 +748,12 @@ big=$(python3 -c 'print("theorem big : True := trivial\n" + "-- " + "x" * 300000
 topup_case 16a 600 603 0 '{"free_slots": 3, "queued_all": 0}'
 pr 604 1 "proofs/big604.lean=$big" > /dev/null
 printf '602\t%s\n604\t%s\n' "$(G -C "$O" rev-parse refs/pull/602/head)" "$(G -C "$O" rev-parse refs/pull/604/head)" > "$(mkdir -p "$R/base/.github" && echo "$R/base/.github/merger-hz1-large.tsv")"
-MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+MERGER_HZ1_TOPUP_SECONDS=2 MERGER_HZ1_LARGE_TRY_TIMEOUT=3600 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 1 && $(ids 0) == '["s602"]' && $(wc -l < "$fx/rows") == 1 ]] && grep -q 'a large file, hz1 idle' "$fx/err" &&
-  jq -se '.[0].files[0].order > 1000000000000' "$MOCK_LF/posts.log" > /dev/null || fail "16a: rc $rc, posts $(posts): $(ids 0) $(orders 0) $(cat "$fx/err")"
+  jq -se '.[0].files[0].order > 1000000000000 and .[0].try_timeout_s == 3600' "$MOCK_LF/posts.log" > /dev/null || fail "16a: rc $rc, posts $(posts): $(ids 0) $(orders 0) $(cat "$fx/err")"
 MERGER_HZ1_TOPUP=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
-[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s600","s601","s603"]' ]] && grep -q "the ordinary pass's turn" "$fx/err" ||
+[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s600","s601","s603"]' ]] && grep -q "the ordinary pass's turn" "$fx/err" &&
+  jq -se '.[1].try_timeout_s == 1800' "$MOCK_LF/posts.log" > /dev/null ||
   fail "16a: the pass after a large one: rc $rc, $(ids 1) $(cat "$fx/err")"
 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 3 && $(ids 2) == '["s604"]' && $(wc -l < "$fx/rows") == 1 ]] || fail "16a: the file over MERGER_HZ1_MAX_BYTES: rc $rc, $(ids 2) $(cat "$fx/err")"

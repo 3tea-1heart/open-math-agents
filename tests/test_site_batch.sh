@@ -1544,6 +1544,66 @@ SITE_RACE_RETRY=1 run || fail "B5c: $(tail -5 "$fx/err")"
 (( $(grep -c 'race retry: main moved: trying once more' "$fx/err") == 1 && $(grep -c 'race retry: refused again' "$fx/err") == 1 )) &&
   grep -qE 'refused \(1 files, transient\)' "$fx/err" || fail "B5c: $(grep -E 'refused|race retry' "$fx/err" | tail -6)"
 
+# B5d (SITE_RACE_RETRY_READ_SECONDS, 28 Dec). After the race, main's next fetch hangs (25 s, once): with the limit (10 s)
+# the retry is not tried within it and the file still lands on the ordinary path; without it, the retry waits the
+# fetch out and lands. B5e (SITE_RACE_RETRY_KEEP_GAP=1): main's next fetch after the race fails at once: nothing is
+# pushed on the main read before the refusal, main is read again first; off: as before.
+REALGIT_B5=$(command -v git)
+rrstub() {  # <slow seconds or "fail"> [n, 1]: main's n-th fetch after the race only (the retry pass's loop fetch, then retip's)
+  cat > "$fx/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in *" fetch "*"refs/heads/main:"*)
+  if [[ -e "$fx/origin.git/raced" && ! -e "$fx/rrdone" ]]; then
+    echo "\$(date +%s) \$*" >> "$fx/rrfetch"
+    (( \$(wc -l < "$fx/rrfetch") >= ${2:-1} )) || exec $REALGIT_B5 "\$@"
+    touch "$fx/rrdone"
+    if [[ $1 == fail ]]; then echo "fatal: unable to access (test): The requested URL returned error: 429" >&2; exit 128; fi
+    /bin/sleep $1
+  fi ;;
+esac
+exec $REALGIT_B5 "\$@"
+SH
+  chmod +x "$fx/bin/git"; hash -r; rm -f "$fx/rrdone" "$fx/rrfetch"
+}
+for mode in limit off; do
+  setup; rrstub 25
+  hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+  echo "1 statements/a1.lean alice a1" | claim
+  t0=$(date +%s)
+  if [[ $mode == limit ]]; then SITE_RACE_RETRY=1 SITE_RACE_RETRY_READ_SECONDS=10 run || fail "B5d: $(tail -5 "$fx/err")"
+  else SITE_RACE_RETRY=1 run || fail "B5d off: $(tail -5 "$fx/err")"; fi
+  el=$(( $(date +%s) - t0 ))
+  if [[ $mode == limit ]]; then
+    [[ $(reported 1) == landed* ]] && grep -qE 'race retry: not tried \(main not read within 10s\)' "$fx/err" && ! grep -q 'race retry: landed' "$fx/err" ||
+      fail "B5d: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  else
+    [[ $(reported 1) == landed* ]] && grep -q 'race retry: landed' "$fx/err" && (( el >= 25 )) || fail "B5d off: ${el}s $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  fi
+  rm -f "$fx/bin/git"; hash -r
+done
+# B5d, refused at once (a 429) with the limit: not tried, the ordinary path's pause, then landed
+setup; rrstub fail 1
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 SITE_RACE_RETRY_READ_SECONDS=10 run || fail "B5d 429: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && grep -q 'race retry: not tried (main could not be read)' "$fx/err" && ! grep -q 'not read within' "$fx/err" ||
+  fail "B5d 429: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+rm -f "$fx/bin/git"; hash -r
+for mode in on off; do
+  setup; rrstub fail 2
+  hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+  echo "1 statements/a1.lean alice a1" | claim
+  if [[ $mode == on ]]; then SITE_RACE_RETRY=1 SITE_RACE_RETRY_KEEP_GAP=1 run || fail "B5e: $(tail -5 "$fx/err")"
+  else SITE_RACE_RETRY=1 run || fail "B5e off: $(tail -5 "$fx/err")"; fi
+  if [[ $mode == on ]]; then
+    [[ $(reported 1) == landed* ]] && grep -q 'race retry: not tried (main could not be read)' "$fx/err" && grep -q 'race retry: nothing pushed on the main read before the refusal' "$fx/err" ||
+      fail "B5e: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  else
+    [[ $(reported 1) == landed* ]] && ! grep -q 'race retry: nothing pushed' "$fx/err" || fail "B5e off: $(reported 1): $(grep -E 'race retry' "$fx/err" | tail -3)"
+  fi
+  rm -f "$fx/bin/git"; hash -r
+done
+
 # B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
 # in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them
 # after fresher submissions (tests/submit.test.mjs).

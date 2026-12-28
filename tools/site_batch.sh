@@ -1961,11 +1961,11 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
   [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
-  co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
-  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
+  land_co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && land_co_stop=1   # (no main read: the stop in this checkout; not co_stop, the new checking server's stop)
+  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! land_co_stop )); then :   # (the auditor off, no main, no stop: as on main)
   elif [[ -z $am ]] || land_stop_at "$am"; then
     LAND_STOP=1; SITE_REMOTE_ACCEPT=check
-    if (( co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
+    if (( land_co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
     elif [[ -z $am ]]; then log "land audit: main could not be read: taken as stopped (SITE_REMOTE_ACCEPT=check)"
     else log "land audit stop ($LAND_STOP_FILE on main ${am:0:12}): SITE_REMOTE_ACCEPT=check, the checking server's accepts are checked with the stock check before they land"; fi
     if [[ $SPLIT != land ]] && [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
@@ -1977,6 +1977,9 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
 fi
 REMOTE=0; r_backoff=0; LF=(python3 -I "$ROOT/tools/leanfast.py")
 NOLOCAL=0; [[ ${SITE_NO_LOCAL_LEAN:-0} == 0 ]] || NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
+# SITE_CHECKOUT_GIVE_BACK=<seconds> (30 to 600; 0, unset or anything else: off): a check here whose tip cannot be checked
+# out gives its files back and the claim goes on (checkout_tip, run_phases), each checkout try cut at that many seconds
+GIVE_BACK=0; [[ ${SITE_CHECKOUT_GIVE_BACK:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 10#$SITE_CHECKOUT_GIVE_BACK >= 30 && 10#$SITE_CHECKOUT_GIVE_BACK <= 600 )) && GIVE_BACK=$(( 10#$SITE_CHECKOUT_GIVE_BACK ))
 nolocal_retry=${SITE_NO_LOCAL_RETRY:-3600}; [[ $nolocal_retry =~ ^[0-9]{1,6}$ ]] || nolocal_retry=3600; nolocal_retry=$(( 10#$nolocal_retry ))
 [[ ${SITE_REMOTE_WAVES:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] && REMOTE=1
 if (( REMOTE )) && [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then   # (second_try_ok, below, can never hold: so the server is not asked)
@@ -2867,11 +2870,30 @@ checkout_tip() {
   tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
   p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
   s=${SITE_CHECKOUT_SECONDS:-600}; [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=600
+  # (SITE_CHECKOUT_GIVE_BACK=<seconds>, 30 to 600, off by default: each try cut there instead, when that is less. 28 Dec,
+  # site-0 and site-1: the checkouts that worked took under a minute, the ones that failed hung until the 600 s cut, three
+  # times: 20 to 31 minutes at the end of a claim, the next claim waiting. A failure then gives the files back: below)
+  if (( ${GIVE_BACK:-0} > 0 && ${GIVE_BACK:-0} < s )); then s=$GIVE_BACK; fi
   until timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
+    (( ${GIVE_BACK:-0} > 0 )) && co_clear
     (( k < tries )) || return 1
     log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
     sleep $(( 10#$p * k )); k=$(( k + 1 ))
   done
+}
+# co_clear (SITE_CHECKOUT_GIVE_BACK only): after a checkout try that failed or was cut (timeout -k: git killed while it
+# held its locks and wrote the work tree), what it left goes: its index.lock and HEAD.lock, when no other checkout runs in
+# this work tree (a lane's other claim slot shares it), else the next try fails at once with "File exists", and so would
+# every later phase and claim of the job, the claim now going on; and the files of $TIP that are not on HEAD, written
+# by the cut try as untracked files (maybe cut short themselves), which a later claim's checkout of another tip would
+# leave in place. Tracked files a cut try overwrote are put back by the next checkout -f, of any tip.
+co_clear() {
+  local gd f
+  gd=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  if ! pgrep -f -- "git -C $WS checkout " > /dev/null 2>&1; then   # (only a checkout takes them: fetch, push, write-tree with its own index never do)
+    for f in "$gd/index.lock" "$gd/HEAD.lock"; do [[ ! -e $f ]] || { rm -f "$f"; log "removed $f, left by a cut checkout"; }; done
+  fi
+  "${G[@]}" diff-tree -r -z --name-only --diff-filter=A HEAD "$TIP" 2>/dev/null | xargs -0 -r "${G[@]}" clean -fq -- 2>/dev/null || :
 }
 # check_fresh <index>: before every check here. The checking server's result, an earlier try's or an earlier claim's may
 # stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
@@ -3033,8 +3055,33 @@ for kind in statements reductions proofs; do
     [[ ${KIND[$i]} == "$kind" && -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && [[ $pass == all || -n ${FIRST[$i]:-} ]] && todo+=("$i")
   done
   (( ${#todo[@]} )) || continue
-  checked=1
-  checkout_tip || die "cannot check out $TIP in $WS"
+  co_was=$checked; checked=1
+  # (SITE_CHECKOUT_GIVE_BACK: a tip whose checkout already failed in this claim is not tried again by a later phase:
+  # each try costs up to that many seconds, and the run's deadline is the landing's too)
+  if [[ ${GIVE_BACK:-0} -gt 0 && -n $TIP && ${CO_FAIL_TIP:-} == "$TIP" ]] || ! checkout_tip; then
+    # (SITE_AX_LAND=1, the new checking server's lane in land mode: a refused checkout here (GitHub 429) gives back only
+    # the files to be checked here, keeping their place, no try used; the claim's accepts from that server still land.
+    # Two claims in a row so: the lane's next claims are in check mode (tools/site_lane.sh ax_claim, $SITE_AX_STOP_FILE.cofail))
+    if [[ ${SITE_AX_LAND:-0} == 1 ]]; then
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_AX_MODE=land: the rest of the claim lands)" 300; done
+      AX_COFAIL=1; log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the new checking server's accepts land (SITE_AX_MODE=land)"
+      continue
+    fi
+    # (SITE_CHECKOUT_GIVE_BACK: the same on any lane: the files to be checked here go back, keeping their place, no try
+    # used, and the claim goes on: its accepted files land. 28 Dec site-0: a refused checkout ended a claim (exit 1) after
+    # its first landing, the files accepted in its next round with it)
+    if (( ${GIVE_BACK:-0} > 0 )); then
+      CO_FAIL_TIP=$TIP
+      # (a file sent here for a reason of its own keeps needsLocal, as one the deadline left unchecked does, below; and
+      # nothing checked here: the claim ends as one with no file for the runner would, its accepts landed first)
+      for i in "${todo[@]}"; do keep_place "$i" "the runner could not check out $TIP: back, no try used (SITE_CHECKOUT_GIVE_BACK)" 300; own_local "$i" && NEEDLOC[$i]=1; done
+      checked=$co_was
+      log "cannot check out $TIP in $WS: ${#todo[@]} $kind files to be checked here go back; the claim's accepted files land (SITE_CHECKOUT_GIVE_BACK)"
+      continue
+    fi
+    die "cannot check out $TIP in $WS"
+  fi
+  AX_COOK=1   # (a checkout that worked: only such a claim clears the count of claims in a row with a refused one, below)
   log "$kind: ${#todo[@]} files on $TIP"
   for i in "${todo[@]}"; do   # the claim's one check alone, first; any other file owed one goes back for a later claim
     alone_due "$i" || continue
@@ -3395,6 +3442,18 @@ gap_waits=0; pushes=0; iters=0; any_landed=0; github_up=0; ttries=0; races=0; pr
 # (26-27 Dec, site-5 run 52114568190: four pushes in a row refused as races, main moved 20-36 s after each plan by a
 # merger group, each followed by minutes of waiting for the next opening)
 RACE_RETRY_ON=0; [[ ${SITE_RACE_RETRY:-0} == 1 ]] && RACE_RETRY_ON=1
+# (28 Dec, the first lanes with the retry: 4 races, no retry pushed; twice main could not be read, once 8 min 14 s after
+# the refusal (site-4, 02:46:03 to 02:54:17: the retry pass's fetch of main at the top of the loop has no time limit of
+# its own outside a wave), and then the next push went out at once on the plan made before, refused again.)
+# SITE_RACE_RETRY_READ_SECONDS=<n> (10 to 120; unset, 0 or anything else: off): the retry's reads of main (the loop's
+# fetch in the retry pass, retip's) are cut at n seconds; not read in time, the retry is not tried and the ordinary path
+# goes on (its own reads as before, no limit added).
+RR_READ=0; [[ ${SITE_RACE_RETRY_READ_SECONDS:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 10#$SITE_RACE_RETRY_READ_SECONDS >= 10 && 10#$SITE_RACE_RETRY_READ_SECONDS <= 120 )) && RR_READ=$(( 10#$SITE_RACE_RETRY_READ_SECONDS ))
+# SITE_RACE_RETRY_KEEP_GAP=1 (unset or anything else: off): a retry whose read of main failed (retip 1) pushes nothing: the
+# ordinary path reads main again and waits its gap and the merger's turn before the next push, instead of pushing at
+# once the commit made on the main read before the refusal.
+RR_KEEP_GAP=0; [[ ${SITE_RACE_RETRY_KEEP_GAP:-0} == 1 ]] && RR_KEEP_GAP=1
+unset LU_FETCH_MAX   # (set only for the one call of lu_fetch that the race retry cuts; never from the environment)
 RACE_NOW=0; RACE_USED=0; RACE_THIS=0
 # land_until (remote: a wave while time is kept for the checks here): no push starts, and no push gap is waited for,
 # past it; the files not pushed yet stay accepted, untouched (no keep, no deferral), for the landing after the checks.
@@ -3439,8 +3498,10 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
+    (( ${LU_FETCH_MAX:-0} <= 0 || LU_FETCH_MAX >= w )) || w=$LU_FETCH_MAX
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else git_told "$BC.main.err" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
+  else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
+    git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
     LAND_REFUSED=0 LAND_WAITED=0   # (main read: the next refusal is a first one, land_pause)
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
@@ -3593,8 +3654,9 @@ small_after() {  # $1 the gap's seconds: those added for a small landing (under 
 retip() {
   local new t c w t0
   main_tips; t0=$(date +%s)
-  if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  local cut=30; (( ${RACE_THIS:-0} && ${RR_READ:-0} > 0 && RR_READ < cut )) && cut=$RR_READ   # (SITE_RACE_RETRY_READ_SECONDS)
+  if (( land_until > 0 )); then LU_FETCH_MAX=$(( ${RACE_THIS:-0} ? ${RR_READ:-0} : 0 )) lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
+  else timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
@@ -4083,6 +4145,16 @@ accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking 
 # OMA_ACCEPT_CREDIT the files it accepted for mirroring, taken out of this landing; never fails, never waits past its cut; none
 # from a runner that saw a mismatch)
 recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
+# (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
+# none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
+# and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
+if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
+    keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
+    log "${PATHS[$i]} (receipt ${SEQ[$i]}): the new checking server was stopped in this claim: its accept does not land"
+  done
+fi
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 # (the lane's overlap: the previous claim still landing, above)
 if (( has_accepted )) && prev_landing; then
@@ -4135,6 +4207,16 @@ if (( has_accepted )); then
     # (a plan kept, and main read a moment ago by retip: not asked for again; GitHub refuses many of our fetches (HTTP 429),
     # and each refusal costs 60 s or more)
     if (( KEPT && MAIN_READ > 0 && $(date +%s) - MAIN_READ <= 10 )); then merger_t0=$MAIN_READ
+    elif (( ${RACE_NOW:-0} && ${RR_READ:-0} > 0 )); then   # (the race retry's read, cut: not read in time, no retry)
+      rrf=0; LU_FETCH_MAX=$RR_READ lu_fetch || rrf=$?
+      if (( rrf )); then
+        lu_over && { lu_stop "the fetch of main cut"; return 0; }
+        RACE_NOW=0
+        # (cut at the limit: the ordinary path at once; refused (a 429): its pause first, as any refused read of main)
+        if (( rrf == 124 || rrf == 137 )); then log "race retry: not tried (main not read within ${RR_READ}s): back to the usual waits"; continue; fi
+        log "race retry: not tried (main could not be read): back to the usual waits"
+        pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
+      fi
     elif ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
     MAIN_READ=0
     LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
@@ -4267,7 +4349,10 @@ if (( has_accepted )); then
     # (main as it is now, when it moved only elsewhere: the push not refused as a race; moved otherwise: planned again,
     # nothing pushed, no push counted; the loop's iters bound it)
     rt=0; retip || rt=$?
+    rr_was=${RACE_THIS:-0}
     if (( ${RACE_THIS:-0} && rt != 0 )); then log "race retry: not tried ($( (( rt == 2 )) && echo "main moved this landing's paths or the commit could not be made" || echo "main could not be read")): back to the usual waits"; RACE_THIS=0; fi
+    # (SITE_RACE_RETRY_KEEP_GAP: that commit is not pushed; the ordinary path reads main again, waits its gap and turn)
+    if (( rr_was && rt == 1 && ${RR_KEEP_GAP:-0} )); then log "race retry: nothing pushed on the main read before the refusal: main read again first"; KEPT=0; lu_sleep 1; continue; fi
     if (( rt == 2 )); then lu_sleep 1; continue; fi
     # (SITE_RACE_RETRY: the merger's new group, the one the race lost to, weighed now, so its opening counts below)
     if (( ${RACE_THIS:-0} )); then w=$(merger_yield_for "$LIVE"); if (( w > 0 )); then log "race retry: not tried (no opening after the merger's new group): back to the usual waits"; RACE_THIS=0; continue; fi; fi
@@ -4439,6 +4524,10 @@ if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
 check_only_total
+if [[ ${SITE_AX_LAND:-0} == 1 && -n ${SITE_AX_STOP_FILE:-} ]]; then   # (SITE_AX_LAND: claims in a row with a refused checkout, above)
+  if (( ${AX_COFAIL:-0} )); then echo "${CLAIM:-?}" >> "$SITE_AX_STOP_FILE.cofail" 2>/dev/null || :
+  elif (( ${AX_COOK:-0} )); then rm -f "$SITE_AX_STOP_FILE.cofail"; fi   # (a claim that tried no checkout changes nothing)
+fi
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)
