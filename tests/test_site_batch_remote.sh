@@ -2359,6 +2359,14 @@ echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
 [[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
   fail "98 off: $(reported 983), $(posts) POSTs"
+# a file past its week of tries: rejected, saying so; with SITE_AX_LAND=1 checked here instead, and it lands
+for v in 0 1; do
+  setup
+  echo "98$(( 4 + v )) statements/w98$(( 4 + v )).lean alice syncbusyonce-w98$(( 4 + v ))" | claim; old "98$(( 4 + v ))"
+  SITE_AX_LAND=$v SITE_AX_SAMPLE=100 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 week $v: $(tail -5 "$fx/err")"
+  (( v )) || [[ $(reported 984) == "rejected the checking server did not run its check (server: main checkout is behind"*"(waited a week)" ]] || fail "98 week: $(reported 984)"
+done
+[[ $(reported 985) == landed* ]] && grep -q "receipt 985): its main is late and the file has waited a week: checked here" "$fx/err" || fail "98 week, SITE_AX_LAND=1: $(reported 985)"
 
 fi
 # 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim: hz1's git sync v2

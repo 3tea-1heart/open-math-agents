@@ -244,8 +244,10 @@ ax SITE_BATCH_MAX=20 SITE_REMOTE_WAIT_MAX=900
 # SITE_AX_MODE=land: that lane lands on the new server's word (check-only off, land, defer), said in the log; on another
 # lane, or with any other value, as before
 ax SITE_AX_MODE=land
-[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|60|1800|0|" ]] || fail "SITE_AX_MODE=land: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|60|5400|0|" ]] || fail "SITE_AX_MODE=land: the claim was given $(cat "$fx/remote" 2>/dev/null)"
 grep -q "SITE_AX_MODE=land: this claim's files go to the new checking server and land on its word; one verdict in 10" "$fx/err" || fail "SITE_AX_MODE=land: not said in the log"
+ax SITE_AX_MODE=land SITE_REMOTE_WAIT_MAX=900
+[[ $(cat "$fx/remote" 2>/dev/null) == *"|0|land|defer|1|0|60|900|0|" ]] || fail "SITE_AX_MODE=land: a wait already set was changed: $(cat "$fx/remote" 2>/dev/null)"
 ax SITE_AX_MODE=land SITE_AX_SAMPLE=4
 grep -q "one verdict in 4," "$fx/err" || fail "SITE_AX_SAMPLE=4: $(grep SITE_AX_MODE "$fx/err" | tail -1)"
 for v in SITE_AX_MODE=check SITE_AX_MODE=Land SITE_AX_MODE=; do
@@ -257,7 +259,7 @@ ax SITE_AX_MODE=land SITE_AX_LANE=site-4
 # several lanes: each of them, with its part of the files a claim; a name twice counts once; never under 1
 for c in "site-4,site-5|30" "site-5,site-4|30" "site-0,site-1,site-2,site-3,site-4,site-5|10" "site-5,site-5|60"; do
   ax SITE_AX_MODE=land SITE_AX_LANE="${c%|*}"
-  [[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|${c#*|}|1800|0|" ]] || fail "SITE_AX_LANE=${c%|*}: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|${c#*|}|5400|0|" ]] || fail "SITE_AX_LANE=${c%|*}: the claim was given $(cat "$fx/remote" 2>/dev/null)"
 done
 ax SITE_AX_LANE=site-4,site-5 SITE_AX_BATCH_MAX=1; [[ $(cat "$fx/remote" 2>/dev/null) == *"|1|1800|0|" ]] || fail "SITE_AX_BATCH_MAX=1 for two lanes: $(cat "$fx/remote" 2>/dev/null)"
 ax SITE_AX_LANE=site-4,site-5 SITE_AX_BATCH_MAX=120 SITE_BATCH_MAX=20; [[ $(cat "$fx/remote" 2>/dev/null) == *"|20|1800|0|" ]] || fail "two lanes, a smaller claim: $(cat "$fx/remote" 2>/dev/null)"
