@@ -9,32 +9,23 @@ def Good (n : ℕ) : Prop :=
     ∑ k ∈ Finset.Icc 1 (n - 1), (1 : ℚ) / ((f k : ℚ) + (f (k + 1) : ℚ)) = 1
 
 lemma finish (n : ℕ) (f : ℕ → ℕ)
-    (hmap : ∀ k, 1 ≤ k → k ≤ n → 1 ≤ f k ∧ f k ≤ n)
     (hsurj : ∀ y, 1 ≤ y → y ≤ n → ∃ k, 1 ≤ k ∧ k ≤ n ∧ f k = y)
     (hends : f 1 < f n)
     (hsum : ∑ k ∈ Finset.Ico 1 n, (1:ℚ) / ((f k : ℚ) + (f (k+1) : ℚ)) = 1) : Good n := by
-  have hmaps : Set.MapsTo f (Set.Icc 1 n) (Set.Icc 1 n) :=
-    fun k hk => ⟨(hmap k hk.1 hk.2).1, (hmap k hk.1 hk.2).2⟩
-  have hsurjOn : Set.SurjOn f (Set.Icc 1 n) (Set.Icc 1 n) := by
+  have sub : Finset.Icc 1 n ⊆ (Finset.Icc 1 n).image f := by
     intro y hy
-    obtain ⟨k, hk1, hk2, hk3⟩ := hsurj y hy.1 hy.2
-    exact ⟨k, ⟨hk1, hk2⟩, hk3⟩
-  have hinjOn : Set.InjOn f (Set.Icc 1 n) := by
-    have h := Finset.injOn_of_surjOn_of_card_le (s := Finset.Icc 1 n) (t := Finset.Icc 1 n) f
-      (by rw [Finset.coe_Icc]; exact hmaps) (by rw [Finset.coe_Icc]; exact hsurjOn) le_rfl
-    rw [Finset.coe_Icc] at h
-    exact h
-  refine ⟨f, ⟨hmaps, hinjOn, hsurjOn⟩, hends, ?_⟩
+    obtain ⟨k,a,b,rfl⟩ := hsurj y (Finset.mem_Icc.mp hy).1 (Finset.mem_Icc.mp hy).2
+    exact Finset.mem_image.mpr ⟨k, Finset.mem_Icc.mpr ⟨a,b⟩, rfl⟩
+  have b := (Finset.image_eq_iff_bijOn_of_card le_rfl).mp
+    (Finset.eq_of_subset_of_card_le sub Finset.card_image_le).symm
+  rw [Finset.coe_Icc] at b
+  refine ⟨f, b, hends, ?_⟩
   have h : Finset.Icc 1 (n - 1) = Finset.Ico 1 n := by
     ext k
     simp only [Finset.mem_Icc, Finset.mem_Ico]
     omega
   rw [h]
   exact hsum
-
-lemma sum_Ico_one (G : ℕ → ℚ) (a b : ℕ) (h : b = a + 1) : ∑ k ∈ Finset.Ico a b, G k = G a := by
-  subst h
-  rw [Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left, Finset.sum_range_one, Nat.add_zero]
 
 lemma blocks (G : ℕ → ℚ) (A d Q : ℕ) (c : ℚ)
     (h : ∀ j, j < Q → ∑ i ∈ Finset.range d, G (A + d*j + i) = c) :
@@ -49,12 +40,48 @@ lemma blocks (G : ℕ → ℚ) (A d Q : ℕ) (c : ℚ)
     push_cast
     ring
 
-end A322070
+def cost (f : ℕ → ℕ) (a : ℕ) := q (f a + f (a+1))
+def total (f : ℕ → ℕ) (a b : ℕ) := ∑ k ∈ Finset.Ico a b, cost f k
 
-lemma map_piece {p : Prop} [Decidable p] {x y n : ℕ}
-    (h : p → 1 ≤ x ∧ x ≤ n) (g : ¬p → 1 ≤ y ∧ y ≤ n) :
-    1 ≤ (if p then x else y) ∧ (if p then x else y) ≤ n := by
-  split <;> simp_all
+variable {f : ℕ → ℕ} {a b : ℕ}
+
+lemma edge (d : ℕ) (hb : a < b) (e : f a + f (a+1) = d) :
+    total f a b = q d + total f (a+1) b := by
+  unfold total
+  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a 1) hb,
+      Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left, Finset.sum_range_one, Nat.add_zero]
+  rw [cost, e]
+
+lemma donePath (h : b ≤ a) : total f a b = 0 := by
+  rw [total, Finset.Ico_eq_empty_of_le h, Finset.sum_empty]
+
+lemma pairRun (z n d0 d1 : ℕ) (h : a+2*n = z) (hb : z ≤ b)
+    (e0 : ∀ j < n, f (a+2*j) + f (a+2*j+1) = d0)
+    (e1 : ∀ j < n, f (a+2*j+1) + f (a+2*j+1+1) = d1)
+    : total f a b = n * (q d0 + q d1) + total f z b := by
+  subst z
+  have hu : total f a (a+2*n) = n * (q d0 + q d1) := by
+    refine blocks (cost f) a 2 n _ ?_
+    intro j hj
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj]
+  unfold total at *
+  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a (2*n)) hb, hu]
+
+lemma quadRun (z n d0 d1 d2 d3 : ℕ) (h : a+4*n = z) (hb : z ≤ b)
+    (e0 : ∀ j < n, f (a+4*j) + f (a+4*j+1) = d0)
+    (e1 : ∀ j < n, f (a+4*j+1) + f (a+4*j+1+1) = d1)
+    (e2 : ∀ j < n, f (a+4*j+2) + f (a+4*j+2+1) = d2)
+    (e3 : ∀ j < n, f (a+4*j+3) + f (a+4*j+3+1) = d3)
+    : total f a b = n * (q d0 + q d1 + q d2 + q d3) + total f z b := by
+  subst z
+  have hu : total f a (a+4*n) = n * (q d0 + q d1 + q d2 + q d3) := by
+    refine blocks (cost f) a 4 n _ ?_
+    intro j hj
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.add_zero, zero_add, cost, e0 j hj, e1 j hj, e2 j hj, e3 j hj]
+  unfold total at *
+  rw [← Finset.sum_Ico_consecutive (cost f) (Nat.le_add_right a (4*n)) hb, hu]
+
+end A322070
 
 def FA_f (t k : ℕ) : ℕ :=
     if k < 2 then 4*t+7 else
@@ -77,198 +104,50 @@ lemma FA_hit {t y : ℕ} (k : ℕ)
       exact FA_eval) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+8 ∧ FA_f t k = y := ⟨k,h⟩
 
-lemma FA_s0 (t k : ℕ) (hk : k = 1) : FA_f t k + FA_f t (k+1) = 8*t+12 := FA_eval
-
-lemma FA_s1_0 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 0) :
-    FA_f t k + FA_f t (k+1) = 4*t+7 := FA_eval
-
-lemma FA_s1_1 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 1) :
-    FA_f t k + FA_f t (k+1) = 4*t+6 := FA_eval
-
-lemma FA_s1_2 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 2) :
-    FA_f t k + FA_f t (k+1) = 4*t+7 := FA_eval
-
-lemma FA_s1_3 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 3) :
-    FA_f t k + FA_f t (k+1) = 4*t+4 := FA_eval
-
-lemma FA_s2 (t k : ℕ) (hk : k = 4*t+2) : FA_f t k + FA_f t (k+1) = 4*t+7 := FA_eval
-
-lemma FA_s3 (t k : ℕ) (hk : k = 4*t+3) : FA_f t k + FA_f t (k+1) = 4*t+6 := FA_eval
-
-lemma FA_s4 (t k : ℕ) (hk : k = 4*t+4) : FA_f t k + FA_f t (k+1) = 4*t+7 := FA_eval
-
-lemma FA_s5 (t k : ℕ) (hk : k = 4*t+5) : FA_f t k + FA_f t (k+1) = 4*t+4 := FA_eval
-
-lemma FA_s6 (t k : ℕ) (hk : k = 4*t+6) : FA_f t k + FA_f t (k+1) = 4*t+7 := FA_eval
-
-lemma FA_s7 (t k : ℕ) (hk : k = 4*t+7) : FA_f t k + FA_f t (k+1) = 8*t+14 := FA_eval
-
-set_option maxHeartbeats 2000000 in
-lemma FA_map (t k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 4*t+8) :
-    1 ≤ FA_f t k ∧ FA_f t k ≤ 4*t+8 := by
-  unfold FA_f
-  repeat' (apply map_piece <;> intro)
-  all_goals omega
-
 lemma FA_ends (t : ℕ) : FA_f t 1 < FA_f t (4*t+8) := FA_eval
 
 set_option maxHeartbeats 7500000 in
 lemma FA_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+8) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+8 ∧ FA_f t k = y := by
-  by_cases d0 : y < 1
-  · omega
-  by_cases d1 : y < 2
-  · exact FA_hit (4*t+6)
-  by_cases d2 : y < 3
-  · have hr : y % 4 = 2 := by omega
-    by_cases hq : ((y-2)/4) < t
-    · exact FA_hit (2 + 4*((y-2)/4) + 1)
-    · exact FA_hit (4*t+3)
-  by_cases d3 : y < 4
-  · have hr : y % 4 = 3 := by omega
-    by_cases hq : ((y-3)/4) < t
-    · exact FA_hit (2 + 4*((y-3)/4) + 3)
-    · exact FA_hit (4*t+5)
-  by_cases d4 : y < 5
-  · exact FA_hit (4*t+4)
-  by_cases d5 : y < 6
-  · exact FA_hit (4*t+2)
-  by_cases d6 : y < 8
-  · have hr : y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr
-    · by_cases hq : ((y-2)/4) < t
-      · exact FA_hit (2 + 4*((y-2)/4) + 1)
-      · by_cases hq : y = 4*t+2
-        · exact FA_hit (4*t+3)
-        · exact FA_hit (4*t+7)
-    · by_cases hq : ((y-3)/4) < t
-      · exact FA_hit (2 + 4*((y-3)/4) + 3)
-      · by_cases hq : y = 4*t+7
-        · exact FA_hit (1)
-        · exact FA_hit (4*t+5)
-  by_cases d7 : y < 9
-  · have hr : y % 4 = 0 := by omega
-    by_cases hq : ((4*t+4-y)/4) < t
-    · exact FA_hit (2 + 4*((4*t+4-y)/4) + 2)
+  have r : y%4 = 0 ∨ y%4 = 1 ∨ y%4 = 2 ∨ y%4 = 3 := by omega
+  rcases r with r | r | r | r
+  · have hs : 8 ≤ y ∧ y ≤ 4*t+4 ∨ y = 4 ∨ y = 4*t+8 := by omega
+    rcases hs with h | rfl | rfl
+    · exact FA_hit (4+(4*t+4-y))
+    · exact FA_hit (4*t+4)
     · exact FA_hit (4*t+8)
-  by_cases d8 : y < 4*t
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FA_hit (2 + 4*((4*t+4-y)/4) + 2)
-    · exact FA_hit (2 + 4*((4*t+5-y)/4))
-    · exact FA_hit (2 + 4*((y-2)/4) + 1)
-    · exact FA_hit (2 + 4*((y-3)/4) + 3)
-  by_cases d9 : y < 4*t+2
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 := by omega
-    rcases hr with hr | hr
-    · exact FA_hit (2 + 4*((4*t+4-y)/4) + 2)
-    · exact FA_hit (2 + 4*((4*t+5-y)/4))
-  by_cases d10 : y < 4*t+3
-  · exact FA_hit (4*t+3)
-  by_cases d11 : y < 4*t+4
-  · exact FA_hit (4*t+5)
-  by_cases d12 : y < 4*t+5
-  · have hr : y % 4 = 0 := by omega
-    exact FA_hit (2 + 4*((4*t+4-y)/4) + 2)
-  by_cases d13 : y < 4*t+6
-  · have hr : y % 4 = 1 := by omega
-    exact FA_hit (2 + 4*((4*t+5-y)/4))
-  by_cases d14 : y < 4*t+7
-  · exact FA_hit (4*t+7)
-  by_cases d15 : y < 4*t+8
-  · exact FA_hit (1)
-  exact FA_hit (4*t+8)
+  · have hs : 9 ≤ y ∧ y ≤ 4*t+5 ∨ y = 5 ∨ y = 1 := by omega
+    rcases hs with h | rfl | rfl
+    · exact FA_hit (2+(4*t+5-y))
+    · exact FA_hit (4*t+2)
+    · exact FA_hit (4*t+6)
+  · have hs : 2 ≤ y ∧ y+4 ≤ 4*t+2 ∨ y = 4*t+2 ∨ y = 4*t+6 := by omega
+    rcases hs with h | rfl | rfl
+    · exact FA_hit (3+(y-(2)))
+    · exact FA_hit (4*t+3)
+    · exact FA_hit (4*t+7)
+  · have hs : 3 ≤ y ∧ y+4 ≤ 4*t+3 ∨ y = 4*t+7 ∨ y = 4*t+3 := by omega
+    rcases hs with h | rfl | rfl
+    · exact FA_hit (5+(y-(3)))
+    · exact FA_hit (1)
+    · exact FA_hit (4*t+5)
 
-def FA_g (t k : ℕ) : ℚ := (1:ℚ) / ((FA_f t k : ℚ) + (FA_f t (k+1) : ℚ))
-
-lemma FA_p0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (2), FA_g t k = q (8*t+12) := by
-  rw [A322070.sum_Ico_one (FA_g t) (1) (2) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s0 t (1) rfl]
-
-lemma FA_p1 (t : ℕ) : ∑ k ∈ Finset.Ico (2) (4*t+2), FA_g t k = ((t : ℕ) : ℚ) * (q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4)) := by
-  have r1_0 : ∀ j, j < t → FA_g t (2 + 4*j + 0) = q (4*t+7) := by
-    intro j hj
-    unfold FA_g
-    rw [← Nat.cast_add, FA_s1_0 t (2 + 4*j + 0) (by omega) (by omega) (by omega)]
-  have r1_1 : ∀ j, j < t → FA_g t (2 + 4*j + 1) = q (4*t+6) := by
-    intro j hj
-    unfold FA_g
-    rw [← Nat.cast_add, FA_s1_1 t (2 + 4*j + 1) (by omega) (by omega) (by omega)]
-  have r1_2 : ∀ j, j < t → FA_g t (2 + 4*j + 2) = q (4*t+7) := by
-    intro j hj
-    unfold FA_g
-    rw [← Nat.cast_add, FA_s1_2 t (2 + 4*j + 2) (by omega) (by omega) (by omega)]
-  have r1_3 : ∀ j, j < t → FA_g t (2 + 4*j + 3) = q (4*t+4) := by
-    intro j hj
-    unfold FA_g
-    rw [← Nat.cast_add, FA_s1_3 t (2 + 4*j + 3) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FA_g t) (2) 4 (t) (q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r1_0 j hj, r1_1 j hj, r1_2 j hj, r1_3 j hj]
-    ring)
-  rwa [show 2 + 4*(t) = 4*t+2 by omega] at hb
-
-lemma FA_p2 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+2) (4*t+3), FA_g t k = q (4*t+7) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+2) (4*t+3) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s2 t (4*t+2) rfl]
-
-lemma FA_p3 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+3) (4*t+4), FA_g t k = q (4*t+6) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+3) (4*t+4) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s3 t (4*t+3) rfl]
-
-lemma FA_p4 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+4) (4*t+5), FA_g t k = q (4*t+7) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+4) (4*t+5) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s4 t (4*t+4) rfl]
-
-lemma FA_p5 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+5) (4*t+6), FA_g t k = q (4*t+4) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+5) (4*t+6) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s5 t (4*t+5) rfl]
-
-lemma FA_p6 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+6) (4*t+7), FA_g t k = q (4*t+7) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+6) (4*t+7) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s6 t (4*t+6) rfl]
-
-lemma FA_p7 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+7) (4*t+8), FA_g t k = q (8*t+14) := by
-  rw [A322070.sum_Ico_one (FA_g t) (4*t+7) (4*t+8) (by omega)]
-  unfold FA_g
-  rw [← Nat.cast_add, FA_s7 t (4*t+7) rfl]
-
-lemma FA_d0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+6), FA_g t k = q (8*t+12) + ((t : ℕ) : ℚ) * (q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4)) + q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4) := by
-  have c1 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (2) by omega) (show (2) ≤ (4*t+2) by omega)
-  have c2 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+2) by omega) (show (4*t+2) ≤ (4*t+3) by omega)
-  have c3 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+3) by omega) (show (4*t+3) ≤ (4*t+4) by omega)
-  have c4 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+4) by omega) (show (4*t+4) ≤ (4*t+5) by omega)
-  have c5 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+5) by omega) (show (4*t+5) ≤ (4*t+6) by omega)
-  rw [← c5, ← c4, ← c3, ← c2, ← c1, FA_p0 t, FA_p1 t, FA_p2 t, FA_p3 t, FA_p4 t, FA_p5 t]
-
-lemma FA_d6 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+8), FA_g t k = q (8*t+12) + ((t : ℕ) : ℚ) * (q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4)) + q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4) + q (4*t+7) + q (8*t+14) := by
-  have c6 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+6) by omega) (show (4*t+6) ≤ (4*t+7) by omega)
-  have c7 := Finset.sum_Ico_consecutive (FA_g t) (show (1) ≤ (4*t+7) by omega) (show (4*t+7) ≤ (4*t+8) by omega)
-  rw [← c7, ← c6, FA_d0 t, FA_p6 t, FA_p7 t]
-
-lemma FA_id (t : ℕ) : q (8*t+12) + ((t : ℕ) : ℚ) * (q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4)) + q (4*t+7) + q (4*t+6) + q (4*t+7) + q (4*t+4) + q (4*t+7) + q (8*t+14) = 1 := by
-  unfold q
-  push_cast
-  have hd0 : ((4 : ℚ) * (t : ℚ) + 4) ≠ 0 := by positivity
-  have hd1 : ((4 : ℚ) * (t : ℚ) + 6) ≠ 0 := by positivity
-  have hd2 : ((4 : ℚ) * (t : ℚ) + 7) ≠ 0 := by positivity
-  have hd3 : ((8 : ℚ) * (t : ℚ) + 12) ≠ 0 := by positivity
-  have hd4 : ((8 : ℚ) * (t : ℚ) + 14) ≠ 0 := by positivity
-  field_simp
-  ring
-
-lemma FA_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+8), FA_g t k = 1 := by
-  rw [FA_d6 t]
-  exact FA_id t
+set_option maxHeartbeats 7500000 in
+lemma FA_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+8), (1:ℚ) / ((FA_f t k : ℚ) + (FA_f t (k+1) : ℚ)) = 1 := by
+  simp only [← Nat.cast_add]
+  change A322070.total (FA_f t) 1 (4*t+8) = 1
+  open A322070 in
+    rw [edge (8*t+12), quadRun (4*t+2) (t) (4*t+7) (4*t+6) (4*t+7) (4*t+4), edge (4*t+7),
+      edge (4*t+6), edge (4*t+7), edge (4*t+4),
+      edge (4*t+7), edge (8*t+14), donePath]
+  · unfold q
+    push_cast
+    field_simp
+    ring
+  all_goals first | omega | (intro j hj; exact FA_eval) | exact FA_eval
 
 theorem FA_main (t : ℕ) : A322070.Good (4*t+8) :=
-  A322070.finish (4*t+8) (FA_f t) (FA_map t) (FA_surj t) (FA_ends t) (FA_sum t)
+  A322070.finish (4*t+8) (FA_f t) (FA_surj t) (FA_ends t) (FA_sum t)
 
 def FB1_f (t k : ℕ) : ℕ :=
     if k < 2 then 5 else
@@ -306,393 +185,72 @@ lemma FB1_hit {t y : ℕ} (k : ℕ)
       exact FB1_eval) :
     ∃ k, 1 ≤ k ∧ k ≤ 8*t+33 ∧ FB1_f t k = y := ⟨k,h⟩
 
-lemma FB1_s0 (t k : ℕ) (hk : k = 1) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s1 (t k : ℕ) (hk : k = 2) : FB1_f t k + FB1_f t (k+1) = 16*t+60 := FB1_eval
-
-lemma FB1_s2 (t k : ℕ) (hk : k = 3) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s3 (t k : ℕ) (hk : k = 4) : FB1_f t k + FB1_f t (k+1) = 8*t+30 := FB1_eval
-
-lemma FB1_s4 (t k : ℕ) (hk : k = 5) : FB1_f t k + FB1_f t (k+1) = 16*t+60 := FB1_eval
-
-lemma FB1_s5 (t k : ℕ) (hk : k = 6) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s6 (t k : ℕ) (hk : k = 7) : FB1_f t k + FB1_f t (k+1) = 4*t+17 := FB1_eval
-
-lemma FB1_s7_0 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+18) (hr : (k-8)%2 = 0) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s7_1 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+18) (hr : (k-8)%2 = 1) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+32 := FB1_eval
-
-lemma FB1_s8 (t k : ℕ) (hk : k = 4*t+18) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s9 (t k : ℕ) (hk : k = 4*t+19) : FB1_f t k + FB1_f t (k+1) = 16*t+60 := FB1_eval
-
-lemma FB1_s10 (t k : ℕ) (hk : k = 4*t+20) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s11 (t k : ℕ) (hk : k = 4*t+21) : FB1_f t k + FB1_f t (k+1) = 8*t+32 := FB1_eval
-
-lemma FB1_s12 (t k : ℕ) (hk : k = 4*t+22) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s13 (t k : ℕ) (hk : k = 4*t+23) : FB1_f t k + FB1_f t (k+1) = 4*t+15 := FB1_eval
-
-lemma FB1_s14_0 (t k : ℕ) (h1 : 4*t+24 ≤ k) (h2 : k < 6*t+24) (hr : (k-(4*t+24))%2 = 0) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s14_1 (t k : ℕ) (h1 : 4*t+24 ≤ k) (h2 : k < 6*t+24) (hr : (k-(4*t+24))%2 = 1) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+30 := FB1_eval
-
-lemma FB1_s15 (t k : ℕ) (hk : k = 6*t+24) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s16 (t k : ℕ) (hk : k = 6*t+25) : FB1_f t k + FB1_f t (k+1) = 8*t+30 := FB1_eval
-
-lemma FB1_s17 (t k : ℕ) (hk : k = 6*t+26) : FB1_f t k + FB1_f t (k+1) = 8*t+32 := FB1_eval
-
-lemma FB1_s18_0 (t k : ℕ) (h1 : 6*t+27 ≤ k) (h2 : k < 8*t+29) (hr : (k-(6*t+27))%2 = 0) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s18_1 (t k : ℕ) (h1 : 6*t+27 ≤ k) (h2 : k < 8*t+29) (hr : (k-(6*t+27))%2 = 1) :
-    FB1_f t k + FB1_f t (k+1) = 8*t+30 := FB1_eval
-
-lemma FB1_s19 (t k : ℕ) (hk : k = 8*t+29) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-lemma FB1_s20 (t k : ℕ) (hk : k = 8*t+30) : FB1_f t k + FB1_f t (k+1) = 8*t+30 := FB1_eval
-
-lemma FB1_s21 (t k : ℕ) (hk : k = 8*t+31) : FB1_f t k + FB1_f t (k+1) = 8*t+32 := FB1_eval
-
-lemma FB1_s22 (t k : ℕ) (hk : k = 8*t+32) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := FB1_eval
-
-set_option maxHeartbeats 2000000 in
-lemma FB1_map (t k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 8*t+33) :
-    1 ≤ FB1_f t k ∧ FB1_f t k ≤ 8*t+33 := by
-  unfold FB1_f
-  repeat' (apply map_piece <;> intro)
-  all_goals omega
-
 lemma FB1_ends (t : ℕ) : FB1_f t 1 < FB1_f t (8*t+33) := FB1_eval
 
 set_option maxHeartbeats 7500000 in
 lemma FB1_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 8*t+33) :
     ∃ k, 1 ≤ k ∧ k ≤ 8*t+33 ∧ FB1_f t k = y := by
-  by_cases d0 : y < 1
-  · omega
-  by_cases d1 : y < 2
-  · exact FB1_hit (7)
-  by_cases d2 : y < 3
-  · exact FB1_hit (4*t+21)
-  by_cases d3 : y < 4
-  · exact FB1_hit (4)
-  by_cases d4 : y < 5
-  · exact FB1_hit (4*t+23)
-  by_cases d5 : y < 6
-  · exact FB1_hit (1)
-  by_cases d6 : y < 7
-  · exact FB1_hit (4*t+18)
-  by_cases d7 : y < 8
-  · exact FB1_hit (6*t+26)
-  by_cases d8 : y < 9
-  · have hr : y % 4 = 0 := by omega
-    exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d9 : y < 11
-  · have hr : y % 4 = 1 ∨ y % 4 = 2 := by omega
-    rcases hr with hr | hr
-    · exact FB1_hit (6*t+27 + 2*((y-9)/4) + 1)
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d10 : y < 12
-  · exact FB1_hit (6*t+24)
-  by_cases d11 : y < 15
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 := by omega
-    rcases hr with hr | hr | hr
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-    · by_cases hq : ((y-9)/4) < t+1
-      · exact FB1_hit (6*t+27 + 2*((y-9)/4) + 1)
-      · exact FB1_hit (8*t+30)
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d12 : y < 4*t+10
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-    · exact FB1_hit (6*t+27 + 2*((y-9)/4) + 1)
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-    · exact FB1_hit (4*t+24 + 2*((4*t+11-y)/4))
-  by_cases d13 : y < 4*t+12
-  · have hr : y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr
-    · exact FB1_hit (8 + 2*((4*t+16-y)/2))
-    · exact FB1_hit (4*t+24 + 2*((4*t+11-y)/4))
-  by_cases d14 : y < 4*t+13
-  · have hr : y % 4 = 0 := by omega
-    exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d15 : y < 4*t+14
-  · exact FB1_hit (8*t+30)
-  by_cases d16 : y < 4*t+15
-  · have hr : y % 4 = 2 := by omega
-    exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d17 : y < 4*t+16
-  · exact FB1_hit (8*t+32)
-  by_cases d18 : y < 4*t+17
-  · have hr : y % 4 = 0 := by omega
-    exact FB1_hit (8 + 2*((4*t+16-y)/2))
-  by_cases d19 : y < 4*t+18
-  · exact FB1_hit (8*t+31)
-  by_cases d20 : y < 4*t+19
-  · have hr : y % 4 = 2 := by omega
-    exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-  by_cases d21 : y < 4*t+20
-  · exact FB1_hit (8*t+33)
-  by_cases d22 : y < 4*t+21
-  · have hr : y % 4 = 0 := by omega
-    exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-  by_cases d23 : y < 4*t+22
-  · exact FB1_hit (8*t+29)
-  by_cases d24 : y < 4*t+23
-  · have hr : y % 4 = 2 := by omega
-    exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-  by_cases d25 : y < 4*t+25
-  · have hr : y % 4 = 0 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-    · by_cases hq : ((y-(4*t+23))/4) < t
-      · exact FB1_hit (4*t+24 + 2*((y-(4*t+23))/4) + 1)
-      · exact FB1_hit (6*t+25)
-  by_cases d26 : y < 8*t+20
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-    · exact FB1_hit (6*t+27 + 2*((8*t+25-y)/4))
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-    · exact FB1_hit (4*t+24 + 2*((y-(4*t+23))/4) + 1)
-  by_cases d27 : y < 8*t+23
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 := by omega
-    rcases hr with hr | hr | hr
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-    · exact FB1_hit (6*t+27 + 2*((8*t+25-y)/4))
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-  by_cases d28 : y < 8*t+24
-  · exact FB1_hit (6*t+25)
-  by_cases d29 : y < 8*t+26
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 := by omega
-    rcases hr with hr | hr
-    · exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-    · exact FB1_hit (6*t+27 + 2*((8*t+25-y)/4))
-  by_cases d30 : y < 8*t+27
-  · have hr : y % 4 = 2 := by omega
-    exact FB1_hit (8 + 2*((y-(4*t+18))/2) + 1)
-  by_cases d31 : y < 8*t+28
-  · exact FB1_hit (5)
-  by_cases d32 : y < 8*t+29
-  · exact FB1_hit (4*t+19)
-  by_cases d33 : y < 8*t+30
-  · exact FB1_hit (2)
-  by_cases d34 : y < 8*t+31
-  · exact FB1_hit (4*t+22)
-  by_cases d35 : y < 8*t+32
-  · exact FB1_hit (3)
-  by_cases d36 : y < 8*t+33
-  · exact FB1_hit (4*t+20)
-  exact FB1_hit (6)
+  have r : y%4 = 0 ∨ y%4 = 1 ∨ y%4 = 2 ∨ y%4 = 3 := by omega
+  rcases r with r | r | r | r
+  · have hs : 8 ≤ y ∧ y ≤ 4*t+16 ∨ 4*t+18 ≤ y ∧ y+2 ≤ 8*t+28 ∨ y = 8*t+28 ∨ y = 8*t+32 ∨ y = 4 := by omega
+    rcases hs with h | h | rfl | rfl | rfl
+    · exact FB1_hit (8+(4*t+16-y))
+    · exact FB1_hit (9+(y-(4*t+18)))
+    · exact FB1_hit (4*t+19)
+    · exact FB1_hit (4*t+20)
+    · exact FB1_hit (4*t+23)
+  · have hs : 4*t+25 ≤ y ∧ y ≤ 8*t+25 ∨ 9 ≤ y ∧ y+4 ≤ 4*t+13 ∨ y = 5 ∨ y = 8*t+29 ∨ y = 8*t+33 ∨ y = 1 ∨ y = 4*t+21 ∨ y = 4*t+13 ∨ y = 4*t+17 := by omega
+    rcases hs with h | h | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FB1_hit (6*t+27+2*((8*t+25-y)/4))
+    · exact FB1_hit (6*t+28+2*((y-(9))/4))
+    · exact FB1_hit (1)
+    · exact FB1_hit (2)
+    · exact FB1_hit (6)
+    · exact FB1_hit (7)
+    · exact FB1_hit (8*t+29)
+    · exact FB1_hit (8*t+30)
+    · exact FB1_hit (8*t+31)
+  · have hs : 8 ≤ y ∧ y ≤ 4*t+16 ∨ 4*t+18 ≤ y ∧ y+2 ≤ 8*t+28 ∨ y = 6 ∨ y = 2 ∨ y = 8*t+30 := by omega
+    rcases hs with h | h | rfl | rfl | rfl
+    · exact FB1_hit (8+(4*t+16-y))
+    · exact FB1_hit (9+(y-(4*t+18)))
+    · exact FB1_hit (4*t+18)
+    · exact FB1_hit (4*t+21)
+    · exact FB1_hit (4*t+22)
+  · have hs : 15 ≤ y ∧ y ≤ 4*t+11 ∨ 4*t+23 ≤ y ∧ y+4 ≤ 8*t+23 ∨ y = 8*t+31 ∨ y = 3 ∨ y = 8*t+27 ∨ y = 11 ∨ y = 8*t+23 ∨ y = 7 ∨ y = 4*t+15 ∨ y = 4*t+19 := by omega
+    rcases hs with h | h | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FB1_hit (4*t+24+2*((4*t+11-y)/4))
+    · exact FB1_hit (4*t+25+2*((y-(4*t+23))/4))
+    · exact FB1_hit (3)
+    · exact FB1_hit (4)
+    · exact FB1_hit (5)
+    · exact FB1_hit (6*t+24)
+    · exact FB1_hit (6*t+25)
+    · exact FB1_hit (6*t+26)
+    · exact FB1_hit (8*t+32)
+    · exact FB1_hit (8*t+33)
 
-def FB1_g (t k : ℕ) : ℚ := (1:ℚ) / ((FB1_f t k : ℚ) + (FB1_f t (k+1) : ℚ))
-
-lemma FB1_p0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (2), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (1) (2) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s0 t (1) rfl]
-
-lemma FB1_p1 (t : ℕ) : ∑ k ∈ Finset.Ico (2) (3), FB1_g t k = q (16*t+60) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (2) (3) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s1 t (2) rfl]
-
-lemma FB1_p2 (t : ℕ) : ∑ k ∈ Finset.Ico (3) (4), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (3) (4) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s2 t (3) rfl]
-
-lemma FB1_p3 (t : ℕ) : ∑ k ∈ Finset.Ico (4) (5), FB1_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4) (5) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s3 t (4) rfl]
-
-lemma FB1_p4 (t : ℕ) : ∑ k ∈ Finset.Ico (5) (6), FB1_g t k = q (16*t+60) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (5) (6) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s4 t (5) rfl]
-
-lemma FB1_p5 (t : ℕ) : ∑ k ∈ Finset.Ico (6) (7), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (6) (7) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s5 t (6) rfl]
-
-lemma FB1_p6 (t : ℕ) : ∑ k ∈ Finset.Ico (7) (8), FB1_g t k = q (4*t+17) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (7) (8) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s6 t (7) rfl]
-
-lemma FB1_p7 (t : ℕ) : ∑ k ∈ Finset.Ico (8) (4*t+18), FB1_g t k = ((2*t+5 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+32)) := by
-  have r7_0 : ∀ j, j < 2*t+5 → FB1_g t (8 + 2*j + 0) = q (8*t+34) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s7_0 t (8 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r7_1 : ∀ j, j < 2*t+5 → FB1_g t (8 + 2*j + 1) = q (8*t+32) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s7_1 t (8 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB1_g t) (8) 2 (2*t+5) (q (8*t+34) + q (8*t+32)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r7_0 j hj, r7_1 j hj]
-    ring)
-  rwa [show 8 + 2*(2*t+5) = 4*t+18 by omega] at hb
-
-lemma FB1_p8 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+18) (4*t+19), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+18) (4*t+19) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s8 t (4*t+18) rfl]
-
-lemma FB1_p9 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+19) (4*t+20), FB1_g t k = q (16*t+60) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+19) (4*t+20) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s9 t (4*t+19) rfl]
-
-lemma FB1_p10 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+20) (4*t+21), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+20) (4*t+21) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s10 t (4*t+20) rfl]
-
-lemma FB1_p11 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+21) (4*t+22), FB1_g t k = q (8*t+32) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+21) (4*t+22) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s11 t (4*t+21) rfl]
-
-lemma FB1_p12 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+22) (4*t+23), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+22) (4*t+23) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s12 t (4*t+22) rfl]
-
-lemma FB1_p13 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+23) (4*t+24), FB1_g t k = q (4*t+15) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (4*t+23) (4*t+24) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s13 t (4*t+23) rfl]
-
-lemma FB1_p14 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+24) (6*t+24), FB1_g t k = ((t : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) := by
-  have r14_0 : ∀ j, j < t → FB1_g t (4*t+24 + 2*j + 0) = q (8*t+34) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s14_0 t (4*t+24 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r14_1 : ∀ j, j < t → FB1_g t (4*t+24 + 2*j + 1) = q (8*t+30) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s14_1 t (4*t+24 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB1_g t) (4*t+24) 2 (t) (q (8*t+34) + q (8*t+30)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r14_0 j hj, r14_1 j hj]
-    ring)
-  rwa [show 4*t+24 + 2*(t) = 6*t+24 by omega] at hb
-
-lemma FB1_p15 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+24) (6*t+25), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (6*t+24) (6*t+25) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s15 t (6*t+24) rfl]
-
-lemma FB1_p16 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+25) (6*t+26), FB1_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (6*t+25) (6*t+26) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s16 t (6*t+25) rfl]
-
-lemma FB1_p17 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+26) (6*t+27), FB1_g t k = q (8*t+32) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (6*t+26) (6*t+27) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s17 t (6*t+26) rfl]
-
-lemma FB1_p18 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+27) (8*t+29), FB1_g t k = ((t+1 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) := by
-  have r18_0 : ∀ j, j < t+1 → FB1_g t (6*t+27 + 2*j + 0) = q (8*t+34) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s18_0 t (6*t+27 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r18_1 : ∀ j, j < t+1 → FB1_g t (6*t+27 + 2*j + 1) = q (8*t+30) := by
-    intro j hj
-    unfold FB1_g
-    rw [← Nat.cast_add, FB1_s18_1 t (6*t+27 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB1_g t) (6*t+27) 2 (t+1) (q (8*t+34) + q (8*t+30)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r18_0 j hj, r18_1 j hj]
-    ring)
-  rwa [show 6*t+27 + 2*(t+1) = 8*t+29 by omega] at hb
-
-lemma FB1_p19 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+29) (8*t+30), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (8*t+29) (8*t+30) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s19 t (8*t+29) rfl]
-
-lemma FB1_p20 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+30) (8*t+31), FB1_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (8*t+30) (8*t+31) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s20 t (8*t+30) rfl]
-
-lemma FB1_p21 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+31) (8*t+32), FB1_g t k = q (8*t+32) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (8*t+31) (8*t+32) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s21 t (8*t+31) rfl]
-
-lemma FB1_p22 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+32) (8*t+33), FB1_g t k = q (8*t+34) := by
-  rw [A322070.sum_Ico_one (FB1_g t) (8*t+32) (8*t+33) (by omega)]
-  unfold FB1_g
-  rw [← Nat.cast_add, FB1_s22 t (8*t+32) rfl]
-
-lemma FB1_d0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (7), FB1_g t k = q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+30) + q (16*t+60) + q (8*t+34) := by
-  have c1 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (2) by omega) (show (2) ≤ (3) by omega)
-  have c2 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (3) by omega) (show (3) ≤ (4) by omega)
-  have c3 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4) by omega) (show (4) ≤ (5) by omega)
-  have c4 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (5) by omega) (show (5) ≤ (6) by omega)
-  have c5 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (6) by omega) (show (6) ≤ (7) by omega)
-  rw [← c5, ← c4, ← c3, ← c2, ← c1, FB1_p0 t, FB1_p1 t, FB1_p2 t, FB1_p3 t, FB1_p4 t, FB1_p5 t]
-
-lemma FB1_d6 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+22), FB1_g t k = q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+30) + q (16*t+60) + q (8*t+34) + q (4*t+17) + ((2*t+5 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+32)) + q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+32) := by
-  have c6 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (7) by omega) (show (7) ≤ (8) by omega)
-  have c7 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (8) by omega) (show (8) ≤ (4*t+18) by omega)
-  have c8 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+18) by omega) (show (4*t+18) ≤ (4*t+19) by omega)
-  have c9 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+19) by omega) (show (4*t+19) ≤ (4*t+20) by omega)
-  have c10 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+20) by omega) (show (4*t+20) ≤ (4*t+21) by omega)
-  have c11 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+21) by omega) (show (4*t+21) ≤ (4*t+22) by omega)
-  rw [← c11, ← c10, ← c9, ← c8, ← c7, ← c6, FB1_d0 t, FB1_p6 t, FB1_p7 t, FB1_p8 t, FB1_p9 t, FB1_p10 t, FB1_p11 t]
-
-lemma FB1_d12 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (6*t+27), FB1_g t k = q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+30) + q (16*t+60) + q (8*t+34) + q (4*t+17) + ((2*t+5 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+32)) + q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+32) + q (8*t+34) + q (4*t+15) + ((t : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) + q (8*t+34) + q (8*t+30) + q (8*t+32) := by
-  have c12 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+22) by omega) (show (4*t+22) ≤ (4*t+23) by omega)
-  have c13 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+23) by omega) (show (4*t+23) ≤ (4*t+24) by omega)
-  have c14 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (4*t+24) by omega) (show (4*t+24) ≤ (6*t+24) by omega)
-  have c15 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (6*t+24) by omega) (show (6*t+24) ≤ (6*t+25) by omega)
-  have c16 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (6*t+25) by omega) (show (6*t+25) ≤ (6*t+26) by omega)
-  have c17 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (6*t+26) by omega) (show (6*t+26) ≤ (6*t+27) by omega)
-  rw [← c17, ← c16, ← c15, ← c14, ← c13, ← c12, FB1_d6 t, FB1_p12 t, FB1_p13 t, FB1_p14 t, FB1_p15 t, FB1_p16 t, FB1_p17 t]
-
-lemma FB1_d18 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (8*t+33), FB1_g t k = q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+30) + q (16*t+60) + q (8*t+34) + q (4*t+17) + ((2*t+5 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+32)) + q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+32) + q (8*t+34) + q (4*t+15) + ((t : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) + q (8*t+34) + q (8*t+30) + q (8*t+32) + ((t+1 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) + q (8*t+34) + q (8*t+30) + q (8*t+32) + q (8*t+34) := by
-  have c18 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (6*t+27) by omega) (show (6*t+27) ≤ (8*t+29) by omega)
-  have c19 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (8*t+29) by omega) (show (8*t+29) ≤ (8*t+30) by omega)
-  have c20 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (8*t+30) by omega) (show (8*t+30) ≤ (8*t+31) by omega)
-  have c21 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (8*t+31) by omega) (show (8*t+31) ≤ (8*t+32) by omega)
-  have c22 := Finset.sum_Ico_consecutive (FB1_g t) (show (1) ≤ (8*t+32) by omega) (show (8*t+32) ≤ (8*t+33) by omega)
-  rw [← c22, ← c21, ← c20, ← c19, ← c18, FB1_d12 t, FB1_p18 t, FB1_p19 t, FB1_p20 t, FB1_p21 t, FB1_p22 t]
-
-lemma FB1_id (t : ℕ) : q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+30) + q (16*t+60) + q (8*t+34) + q (4*t+17) + ((2*t+5 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+32)) + q (8*t+34) + q (16*t+60) + q (8*t+34) + q (8*t+32) + q (8*t+34) + q (4*t+15) + ((t : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) + q (8*t+34) + q (8*t+30) + q (8*t+32) + ((t+1 : ℕ) : ℚ) * (q (8*t+34) + q (8*t+30)) + q (8*t+34) + q (8*t+30) + q (8*t+32) + q (8*t+34) = 1 := by
-  unfold q
-  push_cast
-  have hd0 : ((4 : ℚ) * (t : ℚ) + 15) ≠ 0 := by positivity
-  have hd1 : ((4 : ℚ) * (t : ℚ) + 17) ≠ 0 := by positivity
-  have hd2 : ((8 : ℚ) * (t : ℚ) + 30) ≠ 0 := by positivity
-  have hd3 : ((8 : ℚ) * (t : ℚ) + 32) ≠ 0 := by positivity
-  have hd4 : ((8 : ℚ) * (t : ℚ) + 34) ≠ 0 := by positivity
-  have hd5 : ((16 : ℚ) * (t : ℚ) + 60) ≠ 0 := by positivity
-  field_simp
-  ring
-
-lemma FB1_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+33), FB1_g t k = 1 := by
-  rw [FB1_d18 t]
-  exact FB1_id t
+set_option maxHeartbeats 7500000 in
+lemma FB1_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+33), (1:ℚ) / ((FB1_f t k : ℚ) + (FB1_f t (k+1) : ℚ)) = 1 := by
+  simp only [← Nat.cast_add]
+  change A322070.total (FB1_f t) 1 (8*t+33) = 1
+  open A322070 in
+    rw [edge (8*t+34), edge (16*t+60), edge (8*t+34),
+      edge (8*t+30), edge (16*t+60), edge (8*t+34),
+      edge (4*t+17), pairRun (4*t+18) (2*t+5) (8*t+34) (8*t+32), edge (8*t+34),
+      edge (16*t+60), edge (8*t+34), edge (8*t+32),
+      edge (8*t+34), edge (4*t+15), pairRun (6*t+24) (t) (8*t+34) (8*t+30),
+      edge (8*t+34), edge (8*t+30), edge (8*t+32),
+      pairRun (8*t+29) (t+1) (8*t+34) (8*t+30), edge (8*t+34), edge (8*t+30),
+      edge (8*t+32), edge (8*t+34), donePath]
+  · unfold q
+    push_cast
+    field_simp
+    ring
+  all_goals first | omega | (intro j hj; exact FB1_eval) | exact FB1_eval
 
 theorem FB1_main (t : ℕ) : A322070.Good (8*t+33) :=
-  A322070.finish (8*t+33) (FB1_f t) (FB1_map t) (FB1_surj t) (FB1_ends t) (FB1_sum t)
+  A322070.finish (8*t+33) (FB1_f t) (FB1_surj t) (FB1_ends t) (FB1_sum t)
 
 def FB5_f (t k : ℕ) : ℕ :=
     if k < 2 then 5 else
@@ -730,387 +288,72 @@ lemma FB5_hit {t y : ℕ} (k : ℕ)
       exact FB5_eval) :
     ∃ k, 1 ≤ k ∧ k ≤ 8*t+29 ∧ FB5_f t k = y := ⟨k,h⟩
 
-lemma FB5_s0 (t k : ℕ) (hk : k = 1) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s1 (t k : ℕ) (hk : k = 2) : FB5_f t k + FB5_f t (k+1) = 16*t+52 := FB5_eval
-
-lemma FB5_s2 (t k : ℕ) (hk : k = 3) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s3 (t k : ℕ) (hk : k = 4) : FB5_f t k + FB5_f t (k+1) = 8*t+26 := FB5_eval
-
-lemma FB5_s4 (t k : ℕ) (hk : k = 5) : FB5_f t k + FB5_f t (k+1) = 16*t+52 := FB5_eval
-
-lemma FB5_s5 (t k : ℕ) (hk : k = 6) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s6 (t k : ℕ) (hk : k = 7) : FB5_f t k + FB5_f t (k+1) = 4*t+15 := FB5_eval
-
-lemma FB5_s7_0 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+16) (hr : (k-8)%2 = 0) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s7_1 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+16) (hr : (k-8)%2 = 1) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+28 := FB5_eval
-
-lemma FB5_s8 (t k : ℕ) (hk : k = 4*t+16) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s9 (t k : ℕ) (hk : k = 4*t+17) : FB5_f t k + FB5_f t (k+1) = 16*t+52 := FB5_eval
-
-lemma FB5_s10 (t k : ℕ) (hk : k = 4*t+18) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s11 (t k : ℕ) (hk : k = 4*t+19) : FB5_f t k + FB5_f t (k+1) = 8*t+28 := FB5_eval
-
-lemma FB5_s12 (t k : ℕ) (hk : k = 4*t+20) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s13 (t k : ℕ) (hk : k = 4*t+21) : FB5_f t k + FB5_f t (k+1) = 4*t+13 := FB5_eval
-
-lemma FB5_s14_0 (t k : ℕ) (h1 : 4*t+22 ≤ k) (h2 : k < 6*t+22) (hr : (k-(4*t+22))%2 = 0) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s14_1 (t k : ℕ) (h1 : 4*t+22 ≤ k) (h2 : k < 6*t+22) (hr : (k-(4*t+22))%2 = 1) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+26 := FB5_eval
-
-lemma FB5_s15 (t k : ℕ) (hk : k = 6*t+22) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s16 (t k : ℕ) (hk : k = 6*t+23) : FB5_f t k + FB5_f t (k+1) = 8*t+28 := FB5_eval
-
-lemma FB5_s17 (t k : ℕ) (hk : k = 6*t+24) : FB5_f t k + FB5_f t (k+1) = 8*t+26 := FB5_eval
-
-lemma FB5_s18_0 (t k : ℕ) (h1 : 6*t+25 ≤ k) (h2 : k < 8*t+25) (hr : (k-(6*t+25))%2 = 0) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s18_1 (t k : ℕ) (h1 : 6*t+25 ≤ k) (h2 : k < 8*t+25) (hr : (k-(6*t+25))%2 = 1) :
-    FB5_f t k + FB5_f t (k+1) = 8*t+26 := FB5_eval
-
-lemma FB5_s19 (t k : ℕ) (hk : k = 8*t+25) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-lemma FB5_s20 (t k : ℕ) (hk : k = 8*t+26) : FB5_f t k + FB5_f t (k+1) = 8*t+26 := FB5_eval
-
-lemma FB5_s21 (t k : ℕ) (hk : k = 8*t+27) : FB5_f t k + FB5_f t (k+1) = 8*t+28 := FB5_eval
-
-lemma FB5_s22 (t k : ℕ) (hk : k = 8*t+28) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := FB5_eval
-
-set_option maxHeartbeats 2000000 in
-lemma FB5_map (t k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 8*t+29) :
-    1 ≤ FB5_f t k ∧ FB5_f t k ≤ 8*t+29 := by
-  unfold FB5_f
-  repeat' (apply map_piece <;> intro)
-  all_goals omega
-
 lemma FB5_ends (t : ℕ) : FB5_f t 1 < FB5_f t (8*t+29) := FB5_eval
 
 set_option maxHeartbeats 7500000 in
 lemma FB5_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 8*t+29) :
     ∃ k, 1 ≤ k ∧ k ≤ 8*t+29 ∧ FB5_f t k = y := by
-  by_cases d0 : y < 1
-  · omega
-  by_cases d1 : y < 2
-  · exact FB5_hit (7)
-  by_cases d2 : y < 3
-  · exact FB5_hit (4*t+19)
-  by_cases d3 : y < 4
-  · exact FB5_hit (4)
-  by_cases d4 : y < 5
-  · exact FB5_hit (4*t+21)
-  by_cases d5 : y < 6
-  · exact FB5_hit (1)
-  by_cases d6 : y < 7
-  · exact FB5_hit (4*t+16)
-  by_cases d7 : y < 8
-  · exact FB5_hit (6*t+24)
-  by_cases d8 : y < 9
-  · have hr : y % 4 = 0 := by omega
-    exact FB5_hit (8 + 2*((4*t+14-y)/2))
-  by_cases d9 : y < 10
-  · exact FB5_hit (6*t+22)
-  by_cases d10 : y < 11
-  · have hr : y % 4 = 2 := by omega
-    exact FB5_hit (8 + 2*((4*t+14-y)/2))
-  by_cases d11 : y < 13
-  · have hr : y % 4 = 0 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr
-    · exact FB5_hit (8 + 2*((4*t+14-y)/2))
-    · by_cases hq : ((y-11)/4) < t
-      · exact FB5_hit (6*t+25 + 2*((y-11)/4) + 1)
-      · exact FB5_hit (8*t+26)
-  by_cases d12 : y < 4*t+8
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FB5_hit (8 + 2*((4*t+14-y)/2))
-    · exact FB5_hit (4*t+22 + 2*((4*t+9-y)/4))
-    · exact FB5_hit (8 + 2*((4*t+14-y)/2))
-    · exact FB5_hit (6*t+25 + 2*((y-11)/4) + 1)
-  by_cases d13 : y < 4*t+10
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 := by omega
-    rcases hr with hr | hr
-    · exact FB5_hit (8 + 2*((4*t+14-y)/2))
-    · exact FB5_hit (4*t+22 + 2*((4*t+9-y)/4))
-  by_cases d14 : y < 4*t+11
-  · have hr : y % 4 = 2 := by omega
-    exact FB5_hit (8 + 2*((4*t+14-y)/2))
-  by_cases d15 : y < 4*t+12
-  · exact FB5_hit (8*t+26)
-  by_cases d16 : y < 4*t+13
-  · have hr : y % 4 = 0 := by omega
-    exact FB5_hit (8 + 2*((4*t+14-y)/2))
-  by_cases d17 : y < 4*t+14
-  · exact FB5_hit (8*t+28)
-  by_cases d18 : y < 4*t+15
-  · have hr : y % 4 = 2 := by omega
-    exact FB5_hit (8 + 2*((4*t+14-y)/2))
-  by_cases d19 : y < 4*t+16
-  · exact FB5_hit (8*t+27)
-  by_cases d20 : y < 4*t+17
-  · have hr : y % 4 = 0 := by omega
-    exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d21 : y < 4*t+18
-  · exact FB5_hit (8*t+29)
-  by_cases d22 : y < 4*t+19
-  · have hr : y % 4 = 2 := by omega
-    exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d23 : y < 4*t+20
-  · exact FB5_hit (8*t+25)
-  by_cases d24 : y < 4*t+21
-  · have hr : y % 4 = 0 := by omega
-    exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d25 : y < 4*t+23
-  · have hr : y % 4 = 1 ∨ y % 4 = 2 := by omega
-    rcases hr with hr | hr
-    · by_cases hq : ((y-(4*t+21))/4) < t
-      · exact FB5_hit (4*t+22 + 2*((y-(4*t+21))/4) + 1)
-      · exact FB5_hit (6*t+23)
-    · exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d26 : y < 8*t+18
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-    · exact FB5_hit (4*t+22 + 2*((y-(4*t+21))/4) + 1)
-    · exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-    · exact FB5_hit (6*t+25 + 2*((8*t+19-y)/4))
-  by_cases d27 : y < 8*t+20
-  · have hr : y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr
-    · exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-    · exact FB5_hit (6*t+25 + 2*((8*t+19-y)/4))
-  by_cases d28 : y < 8*t+21
-  · have hr : y % 4 = 0 := by omega
-    exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d29 : y < 8*t+22
-  · exact FB5_hit (6*t+23)
-  by_cases d30 : y < 8*t+23
-  · have hr : y % 4 = 2 := by omega
-    exact FB5_hit (8 + 2*((y-(4*t+16))/2) + 1)
-  by_cases d31 : y < 8*t+24
-  · exact FB5_hit (5)
-  by_cases d32 : y < 8*t+25
-  · exact FB5_hit (4*t+17)
-  by_cases d33 : y < 8*t+26
-  · exact FB5_hit (2)
-  by_cases d34 : y < 8*t+27
-  · exact FB5_hit (4*t+20)
-  by_cases d35 : y < 8*t+28
-  · exact FB5_hit (3)
-  by_cases d36 : y < 8*t+29
-  · exact FB5_hit (4*t+18)
-  exact FB5_hit (6)
+  have r : y%4 = 0 ∨ y%4 = 1 ∨ y%4 = 2 ∨ y%4 = 3 := by omega
+  rcases r with r | r | r | r
+  · have hs : 8 ≤ y ∧ y ≤ 4*t+14 ∨ 4*t+16 ≤ y ∧ y+2 ≤ 8*t+24 ∨ y = 8*t+24 ∨ y = 8*t+28 ∨ y = 4 := by omega
+    rcases hs with h | h | rfl | rfl | rfl
+    · exact FB5_hit (8+(4*t+14-y))
+    · exact FB5_hit (9+(y-(4*t+16)))
+    · exact FB5_hit (4*t+17)
+    · exact FB5_hit (4*t+18)
+    · exact FB5_hit (4*t+21)
+  · have hs : 13 ≤ y ∧ y ≤ 4*t+9 ∨ 4*t+21 ≤ y ∧ y+4 ≤ 8*t+21 ∨ y = 5 ∨ y = 8*t+25 ∨ y = 8*t+29 ∨ y = 1 ∨ y = 9 ∨ y = 8*t+21 ∨ y = 4*t+13 ∨ y = 4*t+17 := by omega
+    rcases hs with h | h | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FB5_hit (4*t+22+2*((4*t+9-y)/4))
+    · exact FB5_hit (4*t+23+2*((y-(4*t+21))/4))
+    · exact FB5_hit (1)
+    · exact FB5_hit (2)
+    · exact FB5_hit (6)
+    · exact FB5_hit (7)
+    · exact FB5_hit (6*t+22)
+    · exact FB5_hit (6*t+23)
+    · exact FB5_hit (8*t+28)
+    · exact FB5_hit (8*t+29)
+  · have hs : 8 ≤ y ∧ y ≤ 4*t+14 ∨ 4*t+16 ≤ y ∧ y+2 ≤ 8*t+24 ∨ y = 6 ∨ y = 2 ∨ y = 8*t+26 := by omega
+    rcases hs with h | h | rfl | rfl | rfl
+    · exact FB5_hit (8+(4*t+14-y))
+    · exact FB5_hit (9+(y-(4*t+16)))
+    · exact FB5_hit (4*t+16)
+    · exact FB5_hit (4*t+19)
+    · exact FB5_hit (4*t+20)
+  · have hs : 4*t+23 ≤ y ∧ y ≤ 8*t+19 ∨ 11 ≤ y ∧ y+4 ≤ 4*t+11 ∨ y = 8*t+27 ∨ y = 3 ∨ y = 8*t+23 ∨ y = 7 ∨ y = 4*t+19 ∨ y = 4*t+11 ∨ y = 4*t+15 := by omega
+    rcases hs with h | h | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FB5_hit (6*t+25+2*((8*t+19-y)/4))
+    · exact FB5_hit (6*t+26+2*((y-(11))/4))
+    · exact FB5_hit (3)
+    · exact FB5_hit (4)
+    · exact FB5_hit (5)
+    · exact FB5_hit (6*t+24)
+    · exact FB5_hit (8*t+25)
+    · exact FB5_hit (8*t+26)
+    · exact FB5_hit (8*t+27)
 
-def FB5_g (t k : ℕ) : ℚ := (1:ℚ) / ((FB5_f t k : ℚ) + (FB5_f t (k+1) : ℚ))
-
-lemma FB5_p0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (2), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (1) (2) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s0 t (1) rfl]
-
-lemma FB5_p1 (t : ℕ) : ∑ k ∈ Finset.Ico (2) (3), FB5_g t k = q (16*t+52) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (2) (3) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s1 t (2) rfl]
-
-lemma FB5_p2 (t : ℕ) : ∑ k ∈ Finset.Ico (3) (4), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (3) (4) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s2 t (3) rfl]
-
-lemma FB5_p3 (t : ℕ) : ∑ k ∈ Finset.Ico (4) (5), FB5_g t k = q (8*t+26) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4) (5) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s3 t (4) rfl]
-
-lemma FB5_p4 (t : ℕ) : ∑ k ∈ Finset.Ico (5) (6), FB5_g t k = q (16*t+52) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (5) (6) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s4 t (5) rfl]
-
-lemma FB5_p5 (t : ℕ) : ∑ k ∈ Finset.Ico (6) (7), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (6) (7) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s5 t (6) rfl]
-
-lemma FB5_p6 (t : ℕ) : ∑ k ∈ Finset.Ico (7) (8), FB5_g t k = q (4*t+15) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (7) (8) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s6 t (7) rfl]
-
-lemma FB5_p7 (t : ℕ) : ∑ k ∈ Finset.Ico (8) (4*t+16), FB5_g t k = ((2*t+4 : ℕ) : ℚ) * (q (8*t+30) + q (8*t+28)) := by
-  have r7_0 : ∀ j, j < 2*t+4 → FB5_g t (8 + 2*j + 0) = q (8*t+30) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s7_0 t (8 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r7_1 : ∀ j, j < 2*t+4 → FB5_g t (8 + 2*j + 1) = q (8*t+28) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s7_1 t (8 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB5_g t) (8) 2 (2*t+4) (q (8*t+30) + q (8*t+28)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r7_0 j hj, r7_1 j hj]
-    ring)
-  rwa [show 8 + 2*(2*t+4) = 4*t+16 by omega] at hb
-
-lemma FB5_p8 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+16) (4*t+17), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+16) (4*t+17) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s8 t (4*t+16) rfl]
-
-lemma FB5_p9 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+17) (4*t+18), FB5_g t k = q (16*t+52) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+17) (4*t+18) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s9 t (4*t+17) rfl]
-
-lemma FB5_p10 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+18) (4*t+19), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+18) (4*t+19) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s10 t (4*t+18) rfl]
-
-lemma FB5_p11 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+19) (4*t+20), FB5_g t k = q (8*t+28) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+19) (4*t+20) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s11 t (4*t+19) rfl]
-
-lemma FB5_p12 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+20) (4*t+21), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+20) (4*t+21) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s12 t (4*t+20) rfl]
-
-lemma FB5_p13 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+21) (4*t+22), FB5_g t k = q (4*t+13) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (4*t+21) (4*t+22) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s13 t (4*t+21) rfl]
-
-lemma FB5_p14 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+22) (6*t+22), FB5_g t k = ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) := by
-  have r14_0 : ∀ j, j < t → FB5_g t (4*t+22 + 2*j + 0) = q (8*t+30) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s14_0 t (4*t+22 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r14_1 : ∀ j, j < t → FB5_g t (4*t+22 + 2*j + 1) = q (8*t+26) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s14_1 t (4*t+22 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB5_g t) (4*t+22) 2 (t) (q (8*t+30) + q (8*t+26)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r14_0 j hj, r14_1 j hj]
-    ring)
-  rwa [show 4*t+22 + 2*(t) = 6*t+22 by omega] at hb
-
-lemma FB5_p15 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+22) (6*t+23), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (6*t+22) (6*t+23) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s15 t (6*t+22) rfl]
-
-lemma FB5_p16 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+23) (6*t+24), FB5_g t k = q (8*t+28) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (6*t+23) (6*t+24) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s16 t (6*t+23) rfl]
-
-lemma FB5_p17 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+24) (6*t+25), FB5_g t k = q (8*t+26) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (6*t+24) (6*t+25) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s17 t (6*t+24) rfl]
-
-lemma FB5_p18 (t : ℕ) : ∑ k ∈ Finset.Ico (6*t+25) (8*t+25), FB5_g t k = ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) := by
-  have r18_0 : ∀ j, j < t → FB5_g t (6*t+25 + 2*j + 0) = q (8*t+30) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s18_0 t (6*t+25 + 2*j + 0) (by omega) (by omega) (by omega)]
-  have r18_1 : ∀ j, j < t → FB5_g t (6*t+25 + 2*j + 1) = q (8*t+26) := by
-    intro j hj
-    unfold FB5_g
-    rw [← Nat.cast_add, FB5_s18_1 t (6*t+25 + 2*j + 1) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FB5_g t) (6*t+25) 2 (t) (q (8*t+30) + q (8*t+26)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r18_0 j hj, r18_1 j hj]
-    ring)
-  rwa [show 6*t+25 + 2*(t) = 8*t+25 by omega] at hb
-
-lemma FB5_p19 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+25) (8*t+26), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (8*t+25) (8*t+26) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s19 t (8*t+25) rfl]
-
-lemma FB5_p20 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+26) (8*t+27), FB5_g t k = q (8*t+26) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (8*t+26) (8*t+27) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s20 t (8*t+26) rfl]
-
-lemma FB5_p21 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+27) (8*t+28), FB5_g t k = q (8*t+28) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (8*t+27) (8*t+28) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s21 t (8*t+27) rfl]
-
-lemma FB5_p22 (t : ℕ) : ∑ k ∈ Finset.Ico (8*t+28) (8*t+29), FB5_g t k = q (8*t+30) := by
-  rw [A322070.sum_Ico_one (FB5_g t) (8*t+28) (8*t+29) (by omega)]
-  unfold FB5_g
-  rw [← Nat.cast_add, FB5_s22 t (8*t+28) rfl]
-
-lemma FB5_d0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (7), FB5_g t k = q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+26) + q (16*t+52) + q (8*t+30) := by
-  have c1 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (2) by omega) (show (2) ≤ (3) by omega)
-  have c2 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (3) by omega) (show (3) ≤ (4) by omega)
-  have c3 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4) by omega) (show (4) ≤ (5) by omega)
-  have c4 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (5) by omega) (show (5) ≤ (6) by omega)
-  have c5 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (6) by omega) (show (6) ≤ (7) by omega)
-  rw [← c5, ← c4, ← c3, ← c2, ← c1, FB5_p0 t, FB5_p1 t, FB5_p2 t, FB5_p3 t, FB5_p4 t, FB5_p5 t]
-
-lemma FB5_d6 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+20), FB5_g t k = q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+26) + q (16*t+52) + q (8*t+30) + q (4*t+15) + ((2*t+4 : ℕ) : ℚ) * (q (8*t+30) + q (8*t+28)) + q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+28) := by
-  have c6 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (7) by omega) (show (7) ≤ (8) by omega)
-  have c7 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (8) by omega) (show (8) ≤ (4*t+16) by omega)
-  have c8 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+16) by omega) (show (4*t+16) ≤ (4*t+17) by omega)
-  have c9 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+17) by omega) (show (4*t+17) ≤ (4*t+18) by omega)
-  have c10 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+18) by omega) (show (4*t+18) ≤ (4*t+19) by omega)
-  have c11 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+19) by omega) (show (4*t+19) ≤ (4*t+20) by omega)
-  rw [← c11, ← c10, ← c9, ← c8, ← c7, ← c6, FB5_d0 t, FB5_p6 t, FB5_p7 t, FB5_p8 t, FB5_p9 t, FB5_p10 t, FB5_p11 t]
-
-lemma FB5_d12 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (6*t+25), FB5_g t k = q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+26) + q (16*t+52) + q (8*t+30) + q (4*t+15) + ((2*t+4 : ℕ) : ℚ) * (q (8*t+30) + q (8*t+28)) + q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+28) + q (8*t+30) + q (4*t+13) + ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) + q (8*t+30) + q (8*t+28) + q (8*t+26) := by
-  have c12 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+20) by omega) (show (4*t+20) ≤ (4*t+21) by omega)
-  have c13 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+21) by omega) (show (4*t+21) ≤ (4*t+22) by omega)
-  have c14 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (4*t+22) by omega) (show (4*t+22) ≤ (6*t+22) by omega)
-  have c15 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (6*t+22) by omega) (show (6*t+22) ≤ (6*t+23) by omega)
-  have c16 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (6*t+23) by omega) (show (6*t+23) ≤ (6*t+24) by omega)
-  have c17 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (6*t+24) by omega) (show (6*t+24) ≤ (6*t+25) by omega)
-  rw [← c17, ← c16, ← c15, ← c14, ← c13, ← c12, FB5_d6 t, FB5_p12 t, FB5_p13 t, FB5_p14 t, FB5_p15 t, FB5_p16 t, FB5_p17 t]
-
-lemma FB5_d18 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (8*t+29), FB5_g t k = q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+26) + q (16*t+52) + q (8*t+30) + q (4*t+15) + ((2*t+4 : ℕ) : ℚ) * (q (8*t+30) + q (8*t+28)) + q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+28) + q (8*t+30) + q (4*t+13) + ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) + q (8*t+30) + q (8*t+28) + q (8*t+26) + ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) + q (8*t+30) + q (8*t+26) + q (8*t+28) + q (8*t+30) := by
-  have c18 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (6*t+25) by omega) (show (6*t+25) ≤ (8*t+25) by omega)
-  have c19 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (8*t+25) by omega) (show (8*t+25) ≤ (8*t+26) by omega)
-  have c20 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (8*t+26) by omega) (show (8*t+26) ≤ (8*t+27) by omega)
-  have c21 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (8*t+27) by omega) (show (8*t+27) ≤ (8*t+28) by omega)
-  have c22 := Finset.sum_Ico_consecutive (FB5_g t) (show (1) ≤ (8*t+28) by omega) (show (8*t+28) ≤ (8*t+29) by omega)
-  rw [← c22, ← c21, ← c20, ← c19, ← c18, FB5_d12 t, FB5_p18 t, FB5_p19 t, FB5_p20 t, FB5_p21 t, FB5_p22 t]
-
-lemma FB5_id (t : ℕ) : q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+26) + q (16*t+52) + q (8*t+30) + q (4*t+15) + ((2*t+4 : ℕ) : ℚ) * (q (8*t+30) + q (8*t+28)) + q (8*t+30) + q (16*t+52) + q (8*t+30) + q (8*t+28) + q (8*t+30) + q (4*t+13) + ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) + q (8*t+30) + q (8*t+28) + q (8*t+26) + ((t : ℕ) : ℚ) * (q (8*t+30) + q (8*t+26)) + q (8*t+30) + q (8*t+26) + q (8*t+28) + q (8*t+30) = 1 := by
-  unfold q
-  push_cast
-  have hd0 : ((4 : ℚ) * (t : ℚ) + 13) ≠ 0 := by positivity
-  have hd1 : ((4 : ℚ) * (t : ℚ) + 15) ≠ 0 := by positivity
-  have hd2 : ((8 : ℚ) * (t : ℚ) + 26) ≠ 0 := by positivity
-  have hd3 : ((8 : ℚ) * (t : ℚ) + 28) ≠ 0 := by positivity
-  have hd4 : ((8 : ℚ) * (t : ℚ) + 30) ≠ 0 := by positivity
-  have hd5 : ((16 : ℚ) * (t : ℚ) + 52) ≠ 0 := by positivity
-  field_simp
-  ring
-
-lemma FB5_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+29), FB5_g t k = 1 := by
-  rw [FB5_d18 t]
-  exact FB5_id t
+set_option maxHeartbeats 7500000 in
+lemma FB5_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (8*t+29), (1:ℚ) / ((FB5_f t k : ℚ) + (FB5_f t (k+1) : ℚ)) = 1 := by
+  simp only [← Nat.cast_add]
+  change A322070.total (FB5_f t) 1 (8*t+29) = 1
+  open A322070 in
+    rw [edge (8*t+30), edge (16*t+52), edge (8*t+30),
+      edge (8*t+26), edge (16*t+52), edge (8*t+30),
+      edge (4*t+15), pairRun (4*t+16) (2*t+4) (8*t+30) (8*t+28), edge (8*t+30),
+      edge (16*t+52), edge (8*t+30), edge (8*t+28),
+      edge (8*t+30), edge (4*t+13), pairRun (6*t+22) (t) (8*t+30) (8*t+26),
+      edge (8*t+30), edge (8*t+28), edge (8*t+26),
+      pairRun (8*t+25) (t) (8*t+30) (8*t+26), edge (8*t+30), edge (8*t+26),
+      edge (8*t+28), edge (8*t+30), donePath]
+  · unfold q
+    push_cast
+    field_simp
+    ring
+  all_goals first | omega | (intro j hj; exact FB5_eval) | exact FB5_eval
 
 theorem FB5_main (t : ℕ) : A322070.Good (8*t+29) :=
-  A322070.finish (8*t+29) (FB5_f t) (FB5_map t) (FB5_surj t) (FB5_ends t) (FB5_sum t)
+  A322070.finish (8*t+29) (FB5_f t) (FB5_surj t) (FB5_ends t) (FB5_sum t)
 
 def FC_f (t k : ℕ) : ℕ :=
     if k < 2 then 3 else
@@ -1147,330 +390,69 @@ lemma FC_hit {t y : ℕ} (k : ℕ)
       exact FC_eval) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+22 ∧ FC_f t k = y := ⟨k,h⟩
 
-lemma FC_s0 (t k : ℕ) (hk : k = 1) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s1 (t k : ℕ) (hk : k = 2) : FC_f t k + FC_f t (k+1) = 8*t+38 := FC_eval
-
-lemma FC_s2 (t k : ℕ) (hk : k = 3) : FC_f t k + FC_f t (k+1) = 8*t+40 := FC_eval
-
-lemma FC_s3 (t k : ℕ) (hk : k = 4) : FC_f t k + FC_f t (k+1) = 8*t+38 := FC_eval
-
-lemma FC_s4 (t k : ℕ) (hk : k = 5) : FC_f t k + FC_f t (k+1) = 8*t+28 := FC_eval
-
-lemma FC_s5_0 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 0) :
-    FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s5_1 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 1) :
-    FC_f t k + FC_f t (k+1) = 4*t+20 := FC_eval
-
-lemma FC_s5_2 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 2) :
-    FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s5_3 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 3) :
-    FC_f t k + FC_f t (k+1) = 4*t+14 := FC_eval
-
-lemma FC_s6 (t k : ℕ) (hk : k = 4*t+6) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s7 (t k : ℕ) (hk : k = 4*t+7) : FC_f t k + FC_f t (k+1) = 4*t+20 := FC_eval
-
-lemma FC_s8 (t k : ℕ) (hk : k = 4*t+8) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s9 (t k : ℕ) (hk : k = 4*t+9) : FC_f t k + FC_f t (k+1) = 4*t+14 := FC_eval
-
-lemma FC_s10 (t k : ℕ) (hk : k = 4*t+10) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s11 (t k : ℕ) (hk : k = 4*t+11) : FC_f t k + FC_f t (k+1) = 4*t+20 := FC_eval
-
-lemma FC_s12 (t k : ℕ) (hk : k = 4*t+12) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s13 (t k : ℕ) (hk : k = 4*t+13) : FC_f t k + FC_f t (k+1) = 4*t+20 := FC_eval
-
-lemma FC_s14 (t k : ℕ) (hk : k = 4*t+14) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s15 (t k : ℕ) (hk : k = 4*t+15) : FC_f t k + FC_f t (k+1) = 4*t+14 := FC_eval
-
-lemma FC_s16 (t k : ℕ) (hk : k = 4*t+16) : FC_f t k + FC_f t (k+1) = 4*t+20 := FC_eval
-
-lemma FC_s17 (t k : ℕ) (hk : k = 4*t+17) : FC_f t k + FC_f t (k+1) = 8*t+40 := FC_eval
-
-lemma FC_s18 (t k : ℕ) (hk : k = 4*t+18) : FC_f t k + FC_f t (k+1) = 8*t+38 := FC_eval
-
-lemma FC_s19 (t k : ℕ) (hk : k = 4*t+19) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-lemma FC_s20 (t k : ℕ) (hk : k = 4*t+20) : FC_f t k + FC_f t (k+1) = 4*t+14 := FC_eval
-
-lemma FC_s21 (t k : ℕ) (hk : k = 4*t+21) : FC_f t k + FC_f t (k+1) = 4*t+19 := FC_eval
-
-set_option maxHeartbeats 2000000 in
-lemma FC_map (t k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 4*t+22) :
-    1 ≤ FC_f t k ∧ FC_f t k ≤ 4*t+22 := by
-  unfold FC_f
-  repeat' (apply map_piece <;> intro)
-  all_goals omega
-
 lemma FC_ends (t : ℕ) : FC_f t 1 < FC_f t (4*t+22) := FC_eval
 
 set_option maxHeartbeats 7500000 in
 lemma FC_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+22) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+22 ∧ FC_f t k = y := by
-  by_cases d0 : y < 1
-  · omega
-  by_cases d1 : y < 2
-  · exact FC_hit (4*t+16)
-  by_cases d2 : y < 3
-  · exact FC_hit (4*t+20)
-  by_cases d3 : y < 4
-  · exact FC_hit (1)
-  by_cases d4 : y < 5
-  · exact FC_hit (4*t+10)
-  by_cases d5 : y < 6
-  · exact FC_hit (4*t+12)
-  by_cases d6 : y < 7
-  · exact FC_hit (4*t+14)
-  by_cases d7 : y < 8
-  · exact FC_hit (4*t+22)
-  by_cases d8 : y < 9
-  · exact FC_hit (4*t+6)
-  by_cases d9 : y < 10
-  · exact FC_hit (4*t+8)
-  by_cases d10 : y < 11
-  · have hr : y % 4 = 2 := by omega
-    by_cases hq : ((y-10)/4) < t
-    · exact FC_hit (6 + 4*((y-10)/4) + 3)
-    · exact FC_hit (4*t+9)
-  by_cases d11 : y < 12
-  · have hr : y % 4 = 3 := by omega
-    by_cases hq : ((y-11)/4) < t
-    · exact FC_hit (6 + 4*((y-11)/4) + 1)
-    · exact FC_hit (4*t+7)
-  by_cases d12 : y < 13
-  · have hr : y % 4 = 0 := by omega
-    by_cases hq : ((4*t+8-y)/4) < t
-    · exact FC_hit (6 + 4*((4*t+8-y)/4))
+  have r : y%4 = 0 ∨ y%4 = 1 ∨ y%4 = 2 ∨ y%4 = 3 := by omega
+  rcases r with r | r | r | r
+  · have hs : 12 ≤ y ∧ y ≤ 4*t+8 ∨ y = 4*t+16 ∨ y = 4*t+20 ∨ y = 8 ∨ y = 4 ∨ y = 4*t+12 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl
+    · exact FC_hit (6+(4*t+8-y))
+    · exact FC_hit (2)
+    · exact FC_hit (5)
+    · exact FC_hit (4*t+6)
+    · exact FC_hit (4*t+10)
     · exact FC_hit (4*t+21)
-  by_cases d13 : y < 4*t+7
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FC_hit (6 + 4*((4*t+8-y)/4))
-    · exact FC_hit (6 + 4*((4*t+9-y)/4) + 2)
-    · exact FC_hit (6 + 4*((y-10)/4) + 3)
-    · exact FC_hit (6 + 4*((y-11)/4) + 1)
-  by_cases d14 : y < 4*t+8
-  · have hr : y % 4 = 3 := by omega
-    exact FC_hit (6 + 4*((y-11)/4) + 1)
-  by_cases d15 : y < 4*t+9
-  · have hr : y % 4 = 0 := by omega
-    exact FC_hit (6 + 4*((4*t+8-y)/4))
-  by_cases d16 : y < 4*t+10
-  · have hr : y % 4 = 1 := by omega
-    exact FC_hit (6 + 4*((4*t+9-y)/4) + 2)
-  by_cases d17 : y < 4*t+11
-  · exact FC_hit (4*t+9)
-  by_cases d18 : y < 4*t+12
-  · exact FC_hit (4*t+7)
-  by_cases d19 : y < 4*t+13
-  · exact FC_hit (4*t+21)
-  by_cases d20 : y < 4*t+14
-  · exact FC_hit (4*t+15)
-  by_cases d21 : y < 4*t+15
-  · exact FC_hit (4*t+13)
-  by_cases d22 : y < 4*t+16
-  · exact FC_hit (4*t+11)
-  by_cases d23 : y < 4*t+17
-  · exact FC_hit (2)
-  by_cases d24 : y < 4*t+18
-  · exact FC_hit (4*t+19)
-  by_cases d25 : y < 4*t+19
-  · exact FC_hit (4)
-  by_cases d26 : y < 4*t+20
-  · exact FC_hit (4*t+17)
-  by_cases d27 : y < 4*t+21
-  · exact FC_hit (5)
-  by_cases d28 : y < 4*t+22
-  · exact FC_hit (4*t+18)
-  exact FC_hit (3)
+  · have hs : 13 ≤ y ∧ y ≤ 4*t+9 ∨ y = 9 ∨ y = 5 ∨ y = 4*t+13 ∨ y = 1 ∨ y = 4*t+21 ∨ y = 4*t+17 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FC_hit (8+(4*t+9-y))
+    · exact FC_hit (4*t+8)
+    · exact FC_hit (4*t+12)
+    · exact FC_hit (4*t+15)
+    · exact FC_hit (4*t+16)
+    · exact FC_hit (4*t+18)
+    · exact FC_hit (4*t+19)
+  · have hs : 10 ≤ y ∧ y+4 ≤ 4*t+10 ∨ y = 4*t+22 ∨ y = 4*t+18 ∨ y = 4*t+10 ∨ y = 4*t+14 ∨ y = 6 ∨ y = 2 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FC_hit (9+(y-(10)))
+    · exact FC_hit (3)
+    · exact FC_hit (4)
+    · exact FC_hit (4*t+9)
+    · exact FC_hit (4*t+13)
+    · exact FC_hit (4*t+14)
+    · exact FC_hit (4*t+20)
+  · have hs : 11 ≤ y ∧ y+4 ≤ 4*t+11 ∨ y = 3 ∨ y = 4*t+11 ∨ y = 4*t+15 ∨ y = 4*t+19 ∨ y = 7 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl
+    · exact FC_hit (7+(y-(11)))
+    · exact FC_hit (1)
+    · exact FC_hit (4*t+7)
+    · exact FC_hit (4*t+11)
+    · exact FC_hit (4*t+17)
+    · exact FC_hit (4*t+22)
 
-def FC_g (t k : ℕ) : ℚ := (1:ℚ) / ((FC_f t k : ℚ) + (FC_f t (k+1) : ℚ))
-
-lemma FC_p0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (2), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (1) (2) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s0 t (1) rfl]
-
-lemma FC_p1 (t : ℕ) : ∑ k ∈ Finset.Ico (2) (3), FC_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FC_g t) (2) (3) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s1 t (2) rfl]
-
-lemma FC_p2 (t : ℕ) : ∑ k ∈ Finset.Ico (3) (4), FC_g t k = q (8*t+40) := by
-  rw [A322070.sum_Ico_one (FC_g t) (3) (4) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s2 t (3) rfl]
-
-lemma FC_p3 (t : ℕ) : ∑ k ∈ Finset.Ico (4) (5), FC_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4) (5) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s3 t (4) rfl]
-
-lemma FC_p4 (t : ℕ) : ∑ k ∈ Finset.Ico (5) (6), FC_g t k = q (8*t+28) := by
-  rw [A322070.sum_Ico_one (FC_g t) (5) (6) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s4 t (5) rfl]
-
-lemma FC_p5 (t : ℕ) : ∑ k ∈ Finset.Ico (6) (4*t+6), FC_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) := by
-  have r5_0 : ∀ j, j < t → FC_g t (6 + 4*j + 0) = q (4*t+19) := by
-    intro j hj
-    unfold FC_g
-    rw [← Nat.cast_add, FC_s5_0 t (6 + 4*j + 0) (by omega) (by omega) (by omega)]
-  have r5_1 : ∀ j, j < t → FC_g t (6 + 4*j + 1) = q (4*t+20) := by
-    intro j hj
-    unfold FC_g
-    rw [← Nat.cast_add, FC_s5_1 t (6 + 4*j + 1) (by omega) (by omega) (by omega)]
-  have r5_2 : ∀ j, j < t → FC_g t (6 + 4*j + 2) = q (4*t+19) := by
-    intro j hj
-    unfold FC_g
-    rw [← Nat.cast_add, FC_s5_2 t (6 + 4*j + 2) (by omega) (by omega) (by omega)]
-  have r5_3 : ∀ j, j < t → FC_g t (6 + 4*j + 3) = q (4*t+14) := by
-    intro j hj
-    unfold FC_g
-    rw [← Nat.cast_add, FC_s5_3 t (6 + 4*j + 3) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FC_g t) (6) 4 (t) (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r5_0 j hj, r5_1 j hj, r5_2 j hj, r5_3 j hj]
-    ring)
-  rwa [show 6 + 4*(t) = 4*t+6 by omega] at hb
-
-lemma FC_p6 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+6) (4*t+7), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+6) (4*t+7) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s6 t (4*t+6) rfl]
-
-lemma FC_p7 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+7) (4*t+8), FC_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+7) (4*t+8) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s7 t (4*t+7) rfl]
-
-lemma FC_p8 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+8) (4*t+9), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+8) (4*t+9) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s8 t (4*t+8) rfl]
-
-lemma FC_p9 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+9) (4*t+10), FC_g t k = q (4*t+14) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+9) (4*t+10) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s9 t (4*t+9) rfl]
-
-lemma FC_p10 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+10) (4*t+11), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+10) (4*t+11) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s10 t (4*t+10) rfl]
-
-lemma FC_p11 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+11) (4*t+12), FC_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+11) (4*t+12) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s11 t (4*t+11) rfl]
-
-lemma FC_p12 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+12) (4*t+13), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+12) (4*t+13) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s12 t (4*t+12) rfl]
-
-lemma FC_p13 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+13) (4*t+14), FC_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+13) (4*t+14) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s13 t (4*t+13) rfl]
-
-lemma FC_p14 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+14) (4*t+15), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+14) (4*t+15) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s14 t (4*t+14) rfl]
-
-lemma FC_p15 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+15) (4*t+16), FC_g t k = q (4*t+14) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+15) (4*t+16) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s15 t (4*t+15) rfl]
-
-lemma FC_p16 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+16) (4*t+17), FC_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+16) (4*t+17) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s16 t (4*t+16) rfl]
-
-lemma FC_p17 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+17) (4*t+18), FC_g t k = q (8*t+40) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+17) (4*t+18) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s17 t (4*t+17) rfl]
-
-lemma FC_p18 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+18) (4*t+19), FC_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+18) (4*t+19) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s18 t (4*t+18) rfl]
-
-lemma FC_p19 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+19) (4*t+20), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+19) (4*t+20) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s19 t (4*t+19) rfl]
-
-lemma FC_p20 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+20) (4*t+21), FC_g t k = q (4*t+14) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+20) (4*t+21) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s20 t (4*t+20) rfl]
-
-lemma FC_p21 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+21) (4*t+22), FC_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FC_g t) (4*t+21) (4*t+22) (by omega)]
-  unfold FC_g
-  rw [← Nat.cast_add, FC_s21 t (4*t+21) rfl]
-
-lemma FC_d0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+6), FC_g t k = q (4*t+19) + q (8*t+38) + q (8*t+40) + q (8*t+38) + q (8*t+28) + ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) := by
-  have c1 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (2) by omega) (show (2) ≤ (3) by omega)
-  have c2 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (3) by omega) (show (3) ≤ (4) by omega)
-  have c3 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4) by omega) (show (4) ≤ (5) by omega)
-  have c4 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (5) by omega) (show (5) ≤ (6) by omega)
-  have c5 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (6) by omega) (show (6) ≤ (4*t+6) by omega)
-  rw [← c5, ← c4, ← c3, ← c2, ← c1, FC_p0 t, FC_p1 t, FC_p2 t, FC_p3 t, FC_p4 t, FC_p5 t]
-
-lemma FC_d6 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+12), FC_g t k = q (4*t+19) + q (8*t+38) + q (8*t+40) + q (8*t+38) + q (8*t+28) + ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+19) + q (4*t+20) := by
-  have c6 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+6) by omega) (show (4*t+6) ≤ (4*t+7) by omega)
-  have c7 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+7) by omega) (show (4*t+7) ≤ (4*t+8) by omega)
-  have c8 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+8) by omega) (show (4*t+8) ≤ (4*t+9) by omega)
-  have c9 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+9) by omega) (show (4*t+9) ≤ (4*t+10) by omega)
-  have c10 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+10) by omega) (show (4*t+10) ≤ (4*t+11) by omega)
-  have c11 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+11) by omega) (show (4*t+11) ≤ (4*t+12) by omega)
-  rw [← c11, ← c10, ← c9, ← c8, ← c7, ← c6, FC_d0 t, FC_p6 t, FC_p7 t, FC_p8 t, FC_p9 t, FC_p10 t, FC_p11 t]
-
-lemma FC_d12 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+18), FC_g t k = q (4*t+19) + q (8*t+38) + q (8*t+40) + q (8*t+38) + q (8*t+28) + ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+20) + q (8*t+40) := by
-  have c12 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+12) by omega) (show (4*t+12) ≤ (4*t+13) by omega)
-  have c13 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+13) by omega) (show (4*t+13) ≤ (4*t+14) by omega)
-  have c14 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+14) by omega) (show (4*t+14) ≤ (4*t+15) by omega)
-  have c15 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+15) by omega) (show (4*t+15) ≤ (4*t+16) by omega)
-  have c16 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+16) by omega) (show (4*t+16) ≤ (4*t+17) by omega)
-  have c17 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+17) by omega) (show (4*t+17) ≤ (4*t+18) by omega)
-  rw [← c17, ← c16, ← c15, ← c14, ← c13, ← c12, FC_d6 t, FC_p12 t, FC_p13 t, FC_p14 t, FC_p15 t, FC_p16 t, FC_p17 t]
-
-lemma FC_d18 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+22), FC_g t k = q (4*t+19) + q (8*t+38) + q (8*t+40) + q (8*t+38) + q (8*t+28) + ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+20) + q (8*t+40) + q (8*t+38) + q (4*t+19) + q (4*t+14) + q (4*t+19) := by
-  have c18 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+18) by omega) (show (4*t+18) ≤ (4*t+19) by omega)
-  have c19 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+19) by omega) (show (4*t+19) ≤ (4*t+20) by omega)
-  have c20 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+20) by omega) (show (4*t+20) ≤ (4*t+21) by omega)
-  have c21 := Finset.sum_Ico_consecutive (FC_g t) (show (1) ≤ (4*t+21) by omega) (show (4*t+21) ≤ (4*t+22) by omega)
-  rw [← c21, ← c20, ← c19, ← c18, FC_d12 t, FC_p18 t, FC_p19 t, FC_p20 t, FC_p21 t]
-
-lemma FC_id (t : ℕ) : q (4*t+19) + q (8*t+38) + q (8*t+40) + q (8*t+38) + q (8*t+28) + ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+14) + q (4*t+20) + q (8*t+40) + q (8*t+38) + q (4*t+19) + q (4*t+14) + q (4*t+19) = 1 := by
-  unfold q
-  push_cast
-  have hd0 : ((4 : ℚ) * (t : ℚ) + 14) ≠ 0 := by positivity
-  have hd1 : ((4 : ℚ) * (t : ℚ) + 19) ≠ 0 := by positivity
-  have hd2 : ((4 : ℚ) * (t : ℚ) + 20) ≠ 0 := by positivity
-  have hd3 : ((8 : ℚ) * (t : ℚ) + 28) ≠ 0 := by positivity
-  have hd4 : ((8 : ℚ) * (t : ℚ) + 38) ≠ 0 := by positivity
-  have hd5 : ((8 : ℚ) * (t : ℚ) + 40) ≠ 0 := by positivity
-  field_simp
-  ring
-
-lemma FC_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+22), FC_g t k = 1 := by
-  rw [FC_d18 t]
-  exact FC_id t
+set_option maxHeartbeats 7500000 in
+lemma FC_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+22), (1:ℚ) / ((FC_f t k : ℚ) + (FC_f t (k+1) : ℚ)) = 1 := by
+  simp only [← Nat.cast_add]
+  change A322070.total (FC_f t) 1 (4*t+22) = 1
+  open A322070 in
+    rw [edge (4*t+19), edge (8*t+38), edge (8*t+40),
+      edge (8*t+38), edge (8*t+28), quadRun (4*t+6) (t) (4*t+19) (4*t+20) (4*t+19) (4*t+14),
+      edge (4*t+19), edge (4*t+20), edge (4*t+19),
+      edge (4*t+14), edge (4*t+19), edge (4*t+20),
+      edge (4*t+19), edge (4*t+20), edge (4*t+19),
+      edge (4*t+14), edge (4*t+20), edge (8*t+40),
+      edge (8*t+38), edge (4*t+19), edge (4*t+14),
+      edge (4*t+19), donePath]
+  · unfold q
+    push_cast
+    field_simp
+    ring
+  all_goals first | omega | (intro j hj; exact FC_eval) | exact FC_eval
 
 theorem FC_main (t : ℕ) : A322070.Good (4*t+22) :=
-  A322070.finish (4*t+22) (FC_f t) (FC_map t) (FC_surj t) (FC_ends t) (FC_sum t)
+  A322070.finish (4*t+22) (FC_f t) (FC_surj t) (FC_ends t) (FC_sum t)
 
 def FD_f (t k : ℕ) : ℕ :=
     if k < 4*t+1 then (if (k-1)%4 = 0 then 10+4*((k-1)/4) else if (k-1)%4 = 1 then 4*t+9-4*((k-1)/4) else if (k-1)%4 = 2 then 11+4*((k-1)/4) else 4*t+8-4*((k-1)/4)) else
@@ -1508,340 +490,70 @@ lemma FD_hit {t y : ℕ} (k : ℕ)
       exact FD_eval) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+23 ∧ FD_f t k = y := ⟨k,h⟩
 
-lemma FD_s0_0 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 0) :
-    FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s0_1 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 1) :
-    FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s0_2 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 2) :
-    FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s0_3 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 3) :
-    FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s1 (t k : ℕ) (hk : k = 4*t+1) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s2 (t k : ℕ) (hk : k = 4*t+2) : FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s3 (t k : ℕ) (hk : k = 4*t+3) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s4 (t k : ℕ) (hk : k = 4*t+4) : FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s5 (t k : ℕ) (hk : k = 4*t+5) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s6 (t k : ℕ) (hk : k = 4*t+6) : FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s7 (t k : ℕ) (hk : k = 4*t+7) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s8 (t k : ℕ) (hk : k = 4*t+8) : FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s9 (t k : ℕ) (hk : k = 4*t+9) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s10 (t k : ℕ) (hk : k = 4*t+10) : FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s11 (t k : ℕ) (hk : k = 4*t+11) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s12 (t k : ℕ) (hk : k = 4*t+12) : FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s13 (t k : ℕ) (hk : k = 4*t+13) : FD_f t k + FD_f t (k+1) = 8*t+38 := FD_eval
-
-lemma FD_s14 (t k : ℕ) (hk : k = 4*t+14) : FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s15 (t k : ℕ) (hk : k = 4*t+15) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s16 (t k : ℕ) (hk : k = 4*t+16) : FD_f t k + FD_f t (k+1) = 8*t+38 := FD_eval
-
-lemma FD_s17 (t k : ℕ) (hk : k = 4*t+17) : FD_f t k + FD_f t (k+1) = 8*t+44 := FD_eval
-
-lemma FD_s18 (t k : ℕ) (hk : k = 4*t+18) : FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s19 (t k : ℕ) (hk : k = 4*t+19) : FD_f t k + FD_f t (k+1) = 4*t+20 := FD_eval
-
-lemma FD_s20 (t k : ℕ) (hk : k = 4*t+20) : FD_f t k + FD_f t (k+1) = 4*t+22 := FD_eval
-
-lemma FD_s21 (t k : ℕ) (hk : k = 4*t+21) : FD_f t k + FD_f t (k+1) = 4*t+19 := FD_eval
-
-lemma FD_s22 (t k : ℕ) (hk : k = 4*t+22) : FD_f t k + FD_f t (k+1) = 8*t+38 := FD_eval
-
-set_option maxHeartbeats 2000000 in
-lemma FD_map (t k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ 4*t+23) :
-    1 ≤ FD_f t k ∧ FD_f t k ≤ 4*t+23 := by
-  unfold FD_f
-  repeat' (apply map_piece <;> intro)
-  all_goals omega
-
 lemma FD_ends (t : ℕ) : FD_f t 1 < FD_f t (4*t+23) := FD_eval
 
 set_option maxHeartbeats 7500000 in
 lemma FD_surj (t : ℕ) (y : ℕ) (h1 : 1 ≤ y) (h2 : y ≤ 4*t+23) :
     ∃ k, 1 ≤ k ∧ k ≤ 4*t+23 ∧ FD_f t k = y := by
-  by_cases d0 : y < 1
-  · omega
-  by_cases d1 : y < 2
-  · exact FD_hit (4*t+19)
-  by_cases d2 : y < 3
-  · exact FD_hit (4*t+12)
-  by_cases d3 : y < 4
-  · exact FD_hit (4*t+21)
-  by_cases d4 : y < 5
-  · exact FD_hit (4*t+15)
-  by_cases d5 : y < 6
-  · exact FD_hit (4*t+10)
-  by_cases d6 : y < 7
-  · exact FD_hit (4*t+8)
-  by_cases d7 : y < 8
-  · exact FD_hit (4*t+6)
-  by_cases d8 : y < 9
-  · exact FD_hit (4*t+4)
-  by_cases d9 : y < 10
-  · exact FD_hit (4*t+2)
-  by_cases d10 : y < 11
-  · have hr : y % 4 = 2 := by omega
-    by_cases hq : ((y-10)/4) < t
-    · exact FD_hit (1 + 4*((y-10)/4))
-    · exact FD_hit (4*t+1)
-  by_cases d11 : y < 12
-  · have hr : y % 4 = 3 := by omega
-    by_cases hq : ((y-11)/4) < t
-    · exact FD_hit (1 + 4*((y-11)/4) + 2)
-    · exact FD_hit (4*t+3)
-  by_cases d12 : y < 13
-  · have hr : y % 4 = 0 := by omega
-    by_cases hq : ((4*t+8-y)/4) < t
-    · exact FD_hit (1 + 4*((4*t+8-y)/4) + 3)
+  have r : y%4 = 0 ∨ y%4 = 1 ∨ y%4 = 2 ∨ y%4 = 3 := by omega
+  rcases r with r | r | r | r
+  · have hs : 12 ≤ y ∧ y ≤ 4*t+8 ∨ y = 8 ∨ y = 4*t+12 ∨ y = 4*t+20 ∨ y = 4 ∨ y = 4*t+16 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl
+    · exact FD_hit (4+(4*t+8-y))
+    · exact FD_hit (4*t+4)
     · exact FD_hit (4*t+5)
-  by_cases d13 : y < 4*t+7
-  · have hr : y % 4 = 0 ∨ y % 4 = 1 ∨ y % 4 = 2 ∨ y % 4 = 3 := by omega
-    rcases hr with hr | hr | hr | hr
-    · exact FD_hit (1 + 4*((4*t+8-y)/4) + 3)
-    · exact FD_hit (1 + 4*((4*t+9-y)/4) + 1)
-    · exact FD_hit (1 + 4*((y-10)/4))
-    · exact FD_hit (1 + 4*((y-11)/4) + 2)
-  by_cases d14 : y < 4*t+8
-  · have hr : y % 4 = 3 := by omega
-    exact FD_hit (1 + 4*((y-11)/4) + 2)
-  by_cases d15 : y < 4*t+9
-  · have hr : y % 4 = 0 := by omega
-    exact FD_hit (1 + 4*((4*t+8-y)/4) + 3)
-  by_cases d16 : y < 4*t+10
-  · have hr : y % 4 = 1 := by omega
-    exact FD_hit (1 + 4*((4*t+9-y)/4) + 1)
-  by_cases d17 : y < 4*t+11
-  · exact FD_hit (4*t+1)
-  by_cases d18 : y < 4*t+12
-  · exact FD_hit (4*t+3)
-  by_cases d19 : y < 4*t+13
-  · exact FD_hit (4*t+5)
-  by_cases d20 : y < 4*t+14
-  · exact FD_hit (4*t+7)
-  by_cases d21 : y < 4*t+15
-  · exact FD_hit (4*t+9)
-  by_cases d22 : y < 4*t+16
-  · exact FD_hit (4*t+16)
-  by_cases d23 : y < 4*t+17
-  · exact FD_hit (4*t+22)
-  by_cases d24 : y < 4*t+18
-  · exact FD_hit (4*t+11)
-  by_cases d25 : y < 4*t+19
-  · exact FD_hit (4*t+14)
-  by_cases d26 : y < 4*t+20
-  · exact FD_hit (4*t+20)
-  by_cases d27 : y < 4*t+21
-  · exact FD_hit (4*t+13)
-  by_cases d28 : y < 4*t+22
-  · exact FD_hit (4*t+18)
-  by_cases d29 : y < 4*t+23
-  · exact FD_hit (4*t+23)
-  exact FD_hit (4*t+17)
+    · exact FD_hit (4*t+13)
+    · exact FD_hit (4*t+15)
+    · exact FD_hit (4*t+22)
+  · have hs : 13 ≤ y ∧ y ≤ 4*t+9 ∨ y = 9 ∨ y = 4*t+13 ∨ y = 5 ∨ y = 4*t+17 ∨ y = 4*t+21 ∨ y = 1 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FD_hit (2+(4*t+9-y))
+    · exact FD_hit (4*t+2)
+    · exact FD_hit (4*t+7)
+    · exact FD_hit (4*t+10)
+    · exact FD_hit (4*t+11)
+    · exact FD_hit (4*t+18)
+    · exact FD_hit (4*t+19)
+  · have hs : 10 ≤ y ∧ y+4 ≤ 4*t+10 ∨ y = 4*t+10 ∨ y = 6 ∨ y = 4*t+14 ∨ y = 2 ∨ y = 4*t+18 ∨ y = 4*t+22 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FD_hit (1+(y-(10)))
+    · exact FD_hit (4*t+1)
+    · exact FD_hit (4*t+8)
+    · exact FD_hit (4*t+9)
+    · exact FD_hit (4*t+12)
+    · exact FD_hit (4*t+14)
+    · exact FD_hit (4*t+23)
+  · have hs : 11 ≤ y ∧ y+4 ≤ 4*t+11 ∨ y = 4*t+11 ∨ y = 7 ∨ y = 4*t+15 ∨ y = 4*t+23 ∨ y = 4*t+19 ∨ y = 3 := by omega
+    rcases hs with h | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact FD_hit (3+(y-(11)))
+    · exact FD_hit (4*t+3)
+    · exact FD_hit (4*t+6)
+    · exact FD_hit (4*t+16)
+    · exact FD_hit (4*t+17)
+    · exact FD_hit (4*t+20)
+    · exact FD_hit (4*t+21)
 
-def FD_g (t k : ℕ) : ℚ := (1:ℚ) / ((FD_f t k : ℚ) + (FD_f t (k+1) : ℚ))
-
-lemma FD_p0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+1), FD_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) := by
-  have r0_0 : ∀ j, j < t → FD_g t (1 + 4*j + 0) = q (4*t+19) := by
-    intro j hj
-    unfold FD_g
-    rw [← Nat.cast_add, FD_s0_0 t (1 + 4*j + 0) (by omega) (by omega) (by omega)]
-  have r0_1 : ∀ j, j < t → FD_g t (1 + 4*j + 1) = q (4*t+20) := by
-    intro j hj
-    unfold FD_g
-    rw [← Nat.cast_add, FD_s0_1 t (1 + 4*j + 1) (by omega) (by omega) (by omega)]
-  have r0_2 : ∀ j, j < t → FD_g t (1 + 4*j + 2) = q (4*t+19) := by
-    intro j hj
-    unfold FD_g
-    rw [← Nat.cast_add, FD_s0_2 t (1 + 4*j + 2) (by omega) (by omega) (by omega)]
-  have r0_3 : ∀ j, j < t → FD_g t (1 + 4*j + 3) = q (4*t+22) := by
-    intro j hj
-    unfold FD_g
-    rw [← Nat.cast_add, FD_s0_3 t (1 + 4*j + 3) (by omega) (by omega) (by omega)]
-  have hb := A322070.blocks (FD_g t) (1) 4 (t) (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) (by
-    intro j hj
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, r0_0 j hj, r0_1 j hj, r0_2 j hj, r0_3 j hj]
-    ring)
-  rwa [show 1 + 4*(t) = 4*t+1 by omega] at hb
-
-lemma FD_p1 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+1) (4*t+2), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+1) (4*t+2) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s1 t (4*t+1) rfl]
-
-lemma FD_p2 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+2) (4*t+3), FD_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+2) (4*t+3) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s2 t (4*t+2) rfl]
-
-lemma FD_p3 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+3) (4*t+4), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+3) (4*t+4) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s3 t (4*t+3) rfl]
-
-lemma FD_p4 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+4) (4*t+5), FD_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+4) (4*t+5) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s4 t (4*t+4) rfl]
-
-lemma FD_p5 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+5) (4*t+6), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+5) (4*t+6) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s5 t (4*t+5) rfl]
-
-lemma FD_p6 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+6) (4*t+7), FD_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+6) (4*t+7) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s6 t (4*t+6) rfl]
-
-lemma FD_p7 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+7) (4*t+8), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+7) (4*t+8) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s7 t (4*t+7) rfl]
-
-lemma FD_p8 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+8) (4*t+9), FD_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+8) (4*t+9) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s8 t (4*t+8) rfl]
-
-lemma FD_p9 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+9) (4*t+10), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+9) (4*t+10) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s9 t (4*t+9) rfl]
-
-lemma FD_p10 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+10) (4*t+11), FD_g t k = q (4*t+22) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+10) (4*t+11) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s10 t (4*t+10) rfl]
-
-lemma FD_p11 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+11) (4*t+12), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+11) (4*t+12) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s11 t (4*t+11) rfl]
-
-lemma FD_p12 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+12) (4*t+13), FD_g t k = q (4*t+22) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+12) (4*t+13) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s12 t (4*t+12) rfl]
-
-lemma FD_p13 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+13) (4*t+14), FD_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+13) (4*t+14) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s13 t (4*t+13) rfl]
-
-lemma FD_p14 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+14) (4*t+15), FD_g t k = q (4*t+22) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+14) (4*t+15) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s14 t (4*t+14) rfl]
-
-lemma FD_p15 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+15) (4*t+16), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+15) (4*t+16) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s15 t (4*t+15) rfl]
-
-lemma FD_p16 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+16) (4*t+17), FD_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+16) (4*t+17) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s16 t (4*t+16) rfl]
-
-lemma FD_p17 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+17) (4*t+18), FD_g t k = q (8*t+44) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+17) (4*t+18) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s17 t (4*t+17) rfl]
-
-lemma FD_p18 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+18) (4*t+19), FD_g t k = q (4*t+22) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+18) (4*t+19) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s18 t (4*t+18) rfl]
-
-lemma FD_p19 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+19) (4*t+20), FD_g t k = q (4*t+20) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+19) (4*t+20) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s19 t (4*t+19) rfl]
-
-lemma FD_p20 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+20) (4*t+21), FD_g t k = q (4*t+22) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+20) (4*t+21) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s20 t (4*t+20) rfl]
-
-lemma FD_p21 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+21) (4*t+22), FD_g t k = q (4*t+19) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+21) (4*t+22) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s21 t (4*t+21) rfl]
-
-lemma FD_p22 (t : ℕ) : ∑ k ∈ Finset.Ico (4*t+22) (4*t+23), FD_g t k = q (8*t+38) := by
-  rw [A322070.sum_Ico_one (FD_g t) (4*t+22) (4*t+23) (by omega)]
-  unfold FD_g
-  rw [← Nat.cast_add, FD_s22 t (4*t+22) rfl]
-
-lemma FD_d0 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+6), FD_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) := by
-  have c1 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+1) by omega) (show (4*t+1) ≤ (4*t+2) by omega)
-  have c2 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+2) by omega) (show (4*t+2) ≤ (4*t+3) by omega)
-  have c3 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+3) by omega) (show (4*t+3) ≤ (4*t+4) by omega)
-  have c4 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+4) by omega) (show (4*t+4) ≤ (4*t+5) by omega)
-  have c5 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+5) by omega) (show (4*t+5) ≤ (4*t+6) by omega)
-  rw [← c5, ← c4, ← c3, ← c2, ← c1, FD_p0 t, FD_p1 t, FD_p2 t, FD_p3 t, FD_p4 t, FD_p5 t]
-
-lemma FD_d6 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+12), FD_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22) + q (4*t+19) := by
-  have c6 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+6) by omega) (show (4*t+6) ≤ (4*t+7) by omega)
-  have c7 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+7) by omega) (show (4*t+7) ≤ (4*t+8) by omega)
-  have c8 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+8) by omega) (show (4*t+8) ≤ (4*t+9) by omega)
-  have c9 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+9) by omega) (show (4*t+9) ≤ (4*t+10) by omega)
-  have c10 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+10) by omega) (show (4*t+10) ≤ (4*t+11) by omega)
-  have c11 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+11) by omega) (show (4*t+11) ≤ (4*t+12) by omega)
-  rw [← c11, ← c10, ← c9, ← c8, ← c7, ← c6, FD_d0 t, FD_p6 t, FD_p7 t, FD_p8 t, FD_p9 t, FD_p10 t, FD_p11 t]
-
-lemma FD_d12 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+18), FD_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22) + q (4*t+19) + q (4*t+22) + q (8*t+38) + q (4*t+22) + q (4*t+19) + q (8*t+38) + q (8*t+44) := by
-  have c12 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+12) by omega) (show (4*t+12) ≤ (4*t+13) by omega)
-  have c13 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+13) by omega) (show (4*t+13) ≤ (4*t+14) by omega)
-  have c14 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+14) by omega) (show (4*t+14) ≤ (4*t+15) by omega)
-  have c15 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+15) by omega) (show (4*t+15) ≤ (4*t+16) by omega)
-  have c16 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+16) by omega) (show (4*t+16) ≤ (4*t+17) by omega)
-  have c17 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+17) by omega) (show (4*t+17) ≤ (4*t+18) by omega)
-  rw [← c17, ← c16, ← c15, ← c14, ← c13, ← c12, FD_d6 t, FD_p12 t, FD_p13 t, FD_p14 t, FD_p15 t, FD_p16 t, FD_p17 t]
-
-lemma FD_d18 (t : ℕ) : ∑ k ∈ Finset.Ico (1) (4*t+23), FD_g t k = ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22) + q (4*t+19) + q (4*t+22) + q (8*t+38) + q (4*t+22) + q (4*t+19) + q (8*t+38) + q (8*t+44) + q (4*t+22) + q (4*t+20) + q (4*t+22) + q (4*t+19) + q (8*t+38) := by
-  have c18 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+18) by omega) (show (4*t+18) ≤ (4*t+19) by omega)
-  have c19 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+19) by omega) (show (4*t+19) ≤ (4*t+20) by omega)
-  have c20 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+20) by omega) (show (4*t+20) ≤ (4*t+21) by omega)
-  have c21 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+21) by omega) (show (4*t+21) ≤ (4*t+22) by omega)
-  have c22 := Finset.sum_Ico_consecutive (FD_g t) (show (1) ≤ (4*t+22) by omega) (show (4*t+22) ≤ (4*t+23) by omega)
-  rw [← c22, ← c21, ← c20, ← c19, ← c18, FD_d12 t, FD_p18 t, FD_p19 t, FD_p20 t, FD_p21 t, FD_p22 t]
-
-lemma FD_id (t : ℕ) : ((t : ℕ) : ℚ) * (q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22)) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+20) + q (4*t+19) + q (4*t+22) + q (4*t+19) + q (4*t+22) + q (8*t+38) + q (4*t+22) + q (4*t+19) + q (8*t+38) + q (8*t+44) + q (4*t+22) + q (4*t+20) + q (4*t+22) + q (4*t+19) + q (8*t+38) = 1 := by
-  unfold q
-  push_cast
-  have hd0 : ((4 : ℚ) * (t : ℚ) + 19) ≠ 0 := by positivity
-  have hd1 : ((4 : ℚ) * (t : ℚ) + 20) ≠ 0 := by positivity
-  have hd2 : ((4 : ℚ) * (t : ℚ) + 22) ≠ 0 := by positivity
-  have hd3 : ((8 : ℚ) * (t : ℚ) + 38) ≠ 0 := by positivity
-  have hd4 : ((8 : ℚ) * (t : ℚ) + 44) ≠ 0 := by positivity
-  field_simp
-  ring
-
-lemma FD_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+23), FD_g t k = 1 := by
-  rw [FD_d18 t]
-  exact FD_id t
+set_option maxHeartbeats 7500000 in
+lemma FD_sum (t : ℕ) : ∑ k ∈ Finset.Ico 1 (4*t+23), (1:ℚ) / ((FD_f t k : ℚ) + (FD_f t (k+1) : ℚ)) = 1 := by
+  simp only [← Nat.cast_add]
+  change A322070.total (FD_f t) 1 (4*t+23) = 1
+  open A322070 in
+    rw [quadRun (4*t+1) (t) (4*t+19) (4*t+20) (4*t+19) (4*t+22), edge (4*t+19), edge (4*t+20),
+      edge (4*t+19), edge (4*t+20), edge (4*t+19),
+      edge (4*t+20), edge (4*t+19), edge (4*t+20),
+      edge (4*t+19), edge (4*t+22), edge (4*t+19),
+      edge (4*t+22), edge (8*t+38), edge (4*t+22),
+      edge (4*t+19), edge (8*t+38), edge (8*t+44),
+      edge (4*t+22), edge (4*t+20), edge (4*t+22),
+      edge (4*t+19), edge (8*t+38), donePath]
+  · unfold q
+    push_cast
+    field_simp
+    ring
+  all_goals first | omega | (intro j hj; exact FD_eval) | exact FD_eval
 
 theorem FD_main (t : ℕ) : A322070.Good (4*t+23) :=
-  A322070.finish (4*t+23) (FD_f t) (FD_map t) (FD_surj t) (FD_ends t) (FD_sum t)
-
+  A322070.finish (4*t+23) (FD_f t) (FD_surj t) (FD_ends t) (FD_sum t)
 
 namespace A322070
 
@@ -1850,11 +562,10 @@ def lf (L : List ℕ) (k : ℕ) : ℕ := L.getD (k - 1) 0
 
 /-- A small case from an explicit ordering, with every hypothesis in kernel-decidable form. -/
 theorem good_of_list (n : ℕ) (L : List ℕ)
-    (hmap : ∀ k < n + 1, 1 ≤ k → 1 ≤ lf L k ∧ lf L k ≤ n)
     (hsurj : ∀ y < n + 1, 1 ≤ y → ∃ k < n + 1, 1 ≤ k ∧ lf L k = y)
     (hends : lf L 1 < lf L n)
     (hsum : ∑ k ∈ Finset.Ico 1 n, (1:ℚ) / ((lf L k : ℚ) + (lf L (k+1) : ℚ)) = 1) : Good n :=
-  finish n (lf L) (fun k h1 h2 => hmap k (by omega) h1)
+  finish n (lf L)
     (fun y h1 h2 => by
       obtain ⟨k, hk, hk1, hk2⟩ := hsurj y (by omega) h1
       exact ⟨k, hk1, by omega, hk2⟩)
@@ -1864,51 +575,39 @@ end A322070
 
 theorem S7_main : A322070.Good 7 :=
   A322070.good_of_list 7 [4, 5, 7, 2, 1, 3, 6] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S9_main : A322070.Good 9 :=
   A322070.good_of_list 9 [1, 2, 6, 4, 8, 7, 5, 3, 9] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S10_main : A322070.Good 10 :=
   A322070.good_of_list 10 [6, 10, 2, 3, 5, 7, 9, 1, 4, 8] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S11_main : A322070.Good 11 :=
   A322070.good_of_list 11 [10, 6, 2, 8, 4, 1, 9, 3, 7, 5, 11] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S13_main : A322070.Good 13 :=
   A322070.good_of_list 13 [6, 8, 12, 2, 5, 11, 9, 1, 7, 13, 3, 4, 10] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S14_main : A322070.Good 14 :=
   A322070.good_of_list 14 [8, 10, 14, 2, 7, 1, 11, 13, 5, 4, 12, 6, 3, 9] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S15_main : A322070.Good 15 :=
   A322070.good_of_list 15 [5, 13, 7, 2, 10, 14, 4, 6, 3, 15, 9, 11, 1, 8, 12] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S17_main : A322070.Good 17 :=
   A322070.good_of_list 17 [4, 7, 9, 13, 15, 1, 10, 6, 5, 17, 11, 3, 8, 14, 2, 12, 16] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S18_main : A322070.Good 18 :=
   A322070.good_of_list 18 [3, 12, 18, 14, 16, 4, 11, 5, 10, 6, 9, 1, 15, 17, 13, 2, 8, 7] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S19_main : A322070.Good 19 :=
   A322070.good_of_list 19 [3, 15, 13, 1, 12, 6, 7, 19, 17, 11, 2, 16, 10, 18, 8, 5, 9, 4, 14] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S21_main : A322070.Good 21 :=
   A322070.good_of_list 21 [10, 5, 19, 11, 4, 20, 12, 18, 6, 9, 21, 3, 13, 2, 14, 1, 15, 17, 7, 8, 16] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem S25_main : A322070.Good 25 :=
   A322070.good_of_list 25 [5, 21, 23, 3, 19, 25, 1, 12, 14, 10, 16, 8, 18, 6, 20, 24, 2, 22, 4, 7, 17, 9, 13, 11, 15] (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a322070.main := by
   intro n hn
