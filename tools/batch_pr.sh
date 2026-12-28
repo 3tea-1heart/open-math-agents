@@ -167,7 +167,13 @@ case "${1:-}" in
     group=(); group_since=0
     land_group() {
       (( ${#group[@]} )) || return 0
-      bash "$0" --land-group "${group[@]}" || true
+      # (28 Dec) its waits for main refused end by the loop's end plus BATCH_DEADLINE_AFTER_LOOP (4200 s, as a batch's
+      # checks) less 3000 s (tools/batch_lib.sh land_pause, LAND_DEADLINE): about 50 minutes are left for what follows a
+      # read of main (a lane offer's wait up to 1200 s, the merger's turn up to 600 s, the push gap up to 480 s, the push
+      # and the members' reports) before batch-pr.yml's 280-minute step ends. A refusal past it gives up at once
+      local after=${BATCH_DEADLINE_AFTER_LOOP:-4200}; [[ $after =~ ^[0-9]{1,6}$ ]] || after=4200
+      local by=0; (( ${end:-0} > 0 )) && by=$(( end + 10#$after - 3000 ))
+      BATCH_LAND_DEADLINE=$by bash "$0" --land-group "${group[@]}" || true
       group=(); group_since=0
     }
     # the site's queue (submissions received by the site, tools/site_batch.sh): one claim per pass in every shard
@@ -502,6 +508,14 @@ case "${1:-}" in
   --land-group)  # batches the loop checked (their saved state in $BC.<n>) land in ONE push: each one's commit (the head
                  # as second parent, as alone) on top of the one before; then each is credited and reported as alone
     shift; (( $# )) || exit 0
+    # (28 Dec) BATCH_LAND_REFUSED_SECONDS (batch-pr.yml, the loop's landings only; site claims and lanes keep
+    # LAND_REFUSED_SECONDS): the refusals of main this landing waits through, in a row and in all, a read of main between
+    # them counting nothing back; BATCH_LAND_DEADLINE (the loop's): no wait past it, here or in its members' runs
+    if [[ -n ${BATCH_LAND_REFUSED_SECONDS:-} ]]; then
+      LAND_REFUSED_SECONDS=$(_sob_n "$BATCH_LAND_REFUSED_SECONDS" 600 0 3600); LAND_TOTAL_MAX=$LAND_REFUSED_SECONDS
+    fi
+    LAND_WAITED_ALL=0
+    export LAND_DEADLINE; LAND_DEADLINE=$(_land_epoch "${BATCH_LAND_DEADLINE:-}")
     members=(); merged=0; attempts=0; gap_waits=0; yield_waits=0; land_yield_t0=0; nothing=0; plan_base=""; tip=""; plans=0; lost=0; lanes=0
     held=" "   # (members whose path the site reserved for a receipt checked and waiting to land: not in this push, left open)
     tried=()   # (each push tried: its tip; its members and records kept in $BC.tried.<k>: a push whose answer was lost is

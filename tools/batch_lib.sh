@@ -1281,6 +1281,7 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
   (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
   echo "$w"
 }
+_land_epoch() { [[ ${1:-} =~ ^[0-9]{1,12}$ ]] && echo $(( 10#$1 )) || echo 0; }   # $1 epoch seconds, else 0 (none)
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
   # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
   # a row (nothing is rejected then: what is not landed stays open and is tried again later). Main read again: the caller
@@ -1288,9 +1289,15 @@ land_pause() {  # a landing could not read main ($1: git's error output). LAND_P
   LAND_PAUSE=5
   _map_throttled "$1" || return 0
   LAND_REFUSED=$(( ${LAND_REFUSED:-0} + 1 ))
-  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" 0 120) || { LAND_PAUSE=300; return 1; }
+  # (28 Dec) LAND_DEADLINE (epoch; unset or 0: none): no wait that would end past it, it gives up instead (the loop's
+  # landings: before batch-pr.yml's step ends). LAND_TOTAL_MAX (s; unset or 0: none): it also gives up after that many
+  # seconds of such waits in all, LAND_WAITED_ALL, which a read of main does not set back to 0 (one landing: --land-group)
+  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" "$(_land_epoch "${LAND_DEADLINE:-}")" 120) || { LAND_PAUSE=300; return 1; }
   LAND_WAITED=$(( ${LAND_WAITED:-0} + LAND_PAUSE ))
-  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) ))
+  LAND_WAITED_ALL=$(( ${LAND_WAITED_ALL:-0} + LAND_PAUSE ))
+  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) )) || return 1
+  local all; all=$(_sob_n "${LAND_TOTAL_MAX:-}" 0 0 3600)
+  (( all == 0 || LAND_WAITED_ALL <= all ))
 }
 _map_note_refused() {  # $1 <kept>: a refusal now (whole or not at all: a claim beside this one may read it meanwhile)
   local t
