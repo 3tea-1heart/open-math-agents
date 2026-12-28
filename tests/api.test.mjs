@@ -201,6 +201,7 @@ test("reduction: steps are handed out and closing them closes the parent", { ski
   assert.match(one.body.skeleton, /theorem OMA\.solution : OMA\.R_.*\.H\d := by/);
   await post(`/api/desk/release?lease=${one.body.lease}&reason=other`);
   const stepBrief = await t(`/p/${encodeURIComponent(ids[0])}/agent.txt`);
+  assert.match(stepBrief.text, /nobody checked that this step is TRUE/); assert.doesNotMatch(stepBrief.text, /already proved in the literature/);
   assert.match(stepBrief.text, /Prove hypothesis H\d of reduction/);
   for (const [i, id] of ids.entries()) {
     const v = await post("/api/verdict", { problem: id, handle: H("s" + i), pr: `https://github.com/oma-test/x/pull/${RUN}9${i}`, verdict: "accepted", agent: "codex", model: "m" }, { "x-oma-secret": VSECRET });
