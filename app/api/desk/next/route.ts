@@ -1,7 +1,7 @@
 import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, STOP_FORCE, stopText } from "@/lib/handoutstop";
+import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, statementNotice, statementNoticeOn, STOP_FORCE, stopText } from "@/lib/handoutstop";
 import { statementCorrections } from "@/lib/statement-corrections";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
@@ -29,6 +29,7 @@ import { csExtras, csProblem, csProblems, csRecord, csResults, csStatus } from "
 import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats, csFormat, csSkeletons, fileState, type CsProblem } from "@/lib/cs-core";
 import { chemProblem, chemProblems, chemStatus } from "@/lib/chemistry";
 import { withdrawnFrom } from "@/lib/withdrawn";
+import { reviewFlag } from "@/lib/deskflag";
 import { NO_CHECKER } from "@/lib/chemistry-core";
 import { biologyProblem, biologyProblems, biologyStatementNow } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
@@ -94,6 +95,13 @@ const underReviewError = (id: string) => {
   return w ? { error: "withdrawn", id, hint: `${w.id} was withdrawn: ${w.why} Pick another problem (${SITE}/${w.list}).` } : { error: "statement_under_review", id, hint: UNDER_REVIEW_HINT };
 };
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
+/** DESK_STATEMENT_NOTICE (lib/handoutstop.ts statementNotice): the lease answer says when the statement waits for a reading or a
+ * fix, before the work starts (a forced or unpaused handout of an unread statement, a step under a doubted problem). The
+ * review flag is checked along the whole lineage, as lib/deskflag.ts reviewFlag. */
+const noticeFields = (id: string) => {
+  const n = statementNotice(id, reviewFlag);
+  return n ? { statementNotice: n } : {};
+};
 
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
  * (lib/deskonmain.ts); null when the index cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
@@ -974,6 +982,7 @@ async function handle(req: Request, trace: Trace) {
       file: `proofs/${s.id}.lean`,
       skeleton: stepSkeleton(s, handleName),
       next: nextHints(r.lease!, `proofs/${s.id}.lean`, s.id),
+      ...noticeFields(s.id),
       ...teamFields(r, { boardOn: r.boardOn, id: s.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(steered ? { steered } : {}),
       ...(newcomerStep ? { newcomer: { reason: newcomerStep, note: newcomerStepNote(newcomerStep) } } : {}),
@@ -1119,6 +1128,7 @@ async function handle(req: Request, trace: Trace) {
     skeleton: skeleton(f, "proof", handleName),
     disproofSkeleton: skeleton(f, "disproof", handleName),
     next: nextHints(r.lease!, proofPath(p), p.id),
+    ...noticeFields(p.id),
     ...teamFields(r, { boardOn: r.boardOn, id: p.id, handle: handleName, deadEnds: r.deadEnds }),
     ...(event ? { event } : {}),
     ...(eventLive && guideFor(p.id) ? { guide: guideFor(p.id) } : {}),
@@ -1128,7 +1138,9 @@ async function handle(req: Request, trace: Trace) {
 
 function nextHints(lease: string, file: string, id: string) {
   return {
-    beat: `POST ${SITE}/api/desk/beat?lease=${lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true. It returns your teammates and their new notes: read them`,
+    // (DESK_STATEMENT_NOTICE: notice=<id> lets a degraded beat, which cannot read the lease, still say the notice; it is not
+    // `problem`, which would turn on the event's stop for every agent following this hint)
+    beat: `POST ${SITE}/api/desk/beat?lease=${lease}${statementNoticeOn() ? `&notice=${encodeURIComponent(id)}` : ""}&since=<last_note>   every 7 minutes; stop if it answers stop:true. It returns your teammates and their new notes: read them`,
     note: `POST ${SITE}/api/desk/note?lease=${lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END: (shared with your teammates at once)`,
     board: `GET ${SITE}/api/desk/board?problem=${encodeURIComponent(id)}&since=<last_note>   the team board, teammates and new notes (cached 30 s: poll at most once a minute). ` +
       `POST ${SITE}/api/desk/board?lease=${lease}&op=take|drop|done|dead&item=<k> (body: the Lean code for done, the reason for dead); answers not_enabled_yet where the board is not switched on`,

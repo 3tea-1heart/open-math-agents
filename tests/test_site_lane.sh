@@ -571,7 +571,9 @@ assert ids[ids.index("co3") + 1:ids.index("co3") + 5] == list(recovery_ids)
 assert all(s["continue-on-error"] is True for s in recovery[:3]) and "continue-on-error" not in recovery[3]
 assert "steps.co_cache_use.outputs.ok == '1'" in recovery[3]["env"]["READY"]   # ws_ok alone cannot supply tools
 assert ids.index("co_ready") < ids.index("stagger") < ids.index("fc") < ids.index("ws_art")
-job["steps"] = [s for s in job["steps"] if s.get("id") not in (*mirror_ids, *recovery_ids)]
+# main's tools, data and .github without a Git read first (tests/test_batch_rest_tools.sh), the checkouts only after it failed
+assert ids.index("co_rest") == ids.index("mirror_boot") + 1 == ids.index("co1") - 1
+job["steps"] = [s for s in job["steps"] if s.get("id") not in (*mirror_ids, *recovery_ids, "co_rest")]
 steps = {s.get("name"): s for s in job["steps"]}
 names = [s.get("name") or s.get("uses") for s in job["steps"]]
 assert names[:7] == ["Rented runner, this repository's main only", "The job's start", "Lean on this runner (SITE_NO_LOCAL_LEAN)", "The site lane asked for", "Start the site lanes", "Stagger the checkout", "actions/checkout@v4"], names
@@ -584,7 +586,7 @@ assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "3", "GIT_HTTP_RETRY_A
 co = job["steps"][6:11]
 assert names[7:11] == ["Main could not be read, wait before try 2", "actions/checkout@v4", "Main could not be read, wait before try 3", "actions/checkout@v4"], names
 assert [c.get("id") for c in co] == ["co1", None, "co2", None, "co3"] and [c.get("continue-on-error") for c in co] == [True, None, True, None, "${{ env.OMA_MIRROR_URL != '' }}"], co
-assert "if" not in co[0], co[0]   # checkout supplies main_clone.sh in both modes
+assert co[0]["if"] == "${{ steps.co_rest.outcome != 'success' }}", co[0]   # (main_clone.sh from REST, else this checkout, in both modes)
 assert [c["if"] for c in co[1:]] == ["${{ steps.co1.outcome == 'failure' }}"] * 2 + ["${{ steps.co2.outcome == 'failure' }}"] * 2, co
 assert co[0]["with"] == co[2]["with"] == co[4]["with"] and co[0]["env"] == co[2]["env"] == co[4]["env"], co
 # the rented runner's guard: first, only off GitHub-hosted runners (hosted runs unchanged)

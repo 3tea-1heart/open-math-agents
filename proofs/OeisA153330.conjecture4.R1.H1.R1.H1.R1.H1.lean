@@ -1,115 +1,95 @@
 import OMAReductions.R_OeisA153330_conjecture4_R1_H1_R1_H1_R1
 
--- Step OeisA153330.conjecture4.R1.H1.R1.H1.R1.H1
 -- Credit: @benfavre
-
-namespace OMA.P_OeisA153330_H1_H1
+-- Credit: @ErwinTxp
+-- Source: OEIS A153330, signs and relative sizes of the parity-count
+-- differences. Reuses my first-hit evaluator from PR #389279, with a
+-- separate check for all three signs and no bound on the odd-step gap.
 
 open OeisA153330
 
-private def collatzAux : ℕ → ℕ → ℕ → ℕ → Option (ℕ × ℕ)
-  | 0, _, _, _ => none
-  | fuel + 1, x, s, ev =>
-    if x = 1 then some (s, ev)
-    else if x % 2 = 0 then collatzAux fuel (x / 2) (s + 1) (ev + 1)
-    else collatzAux fuel (3 * x + 1) (s + 1) ev
+namespace AdjacentSlopes
 
-private def collatzFast (n : ℕ) : Option (ℕ × ℕ) :=
-  collatzAux 150 n 0 0
+-- Count steps and even arguments before the first hit. A time above the
+-- initial fuel signals exhaustion, so it cannot certify a trajectory.
+private def walk : ℕ → ℕ → ℕ × ℕ
+  | 0, _ => (1, 0)
+  | f+1, n =>
+    if n = 1 then (0, 0) else
+      let v := walk f (collatzStep n)
+      (v.1 + 1, v.2 + if n % 2 = 0 then 1 else 0)
 
-private def checkH1Pair (n : ℕ) : Bool :=
-  match collatzFast n, collatzFast (n + 1) with
-  | some (s1, ev1), some (s2, ev2) =>
-    let do' : ℤ := ((s1 - ev1 : ℕ) : ℤ) - ((s2 - ev2 : ℕ) : ℤ)
-    let de' : ℤ := (ev1 : ℤ) - (ev2 : ℤ)
-    (decide (do' = 0 → de' = 0)) &&
-    (decide (0 < do' → 0 < de' ∧ 3 * do' ≤ 2 * de' ∧ de' ≤ 2 * do')) &&
-    (decide (do' < 0 → de' < 0 ∧ 2 * de' ≤ 3 * do' ∧ 2 * do' ≤ de'))
-  | _, _ => false
+private def success (a b : ℕ × ℕ) : Prop :=
+  let x := ((a.1-a.2 : ℕ) : ℤ) - ((b.1-b.2 : ℕ) : ℤ)
+  let y := (a.2 : ℤ) - b.2
+  a.1 ≤ 128 ∧ b.1 ≤ 128 ∧
+    (x = 0 → y = 0) ∧
+    (0 < x → 0 < y ∧ 3*x ≤ 2*y ∧ y ≤ 2*x) ∧
+    (x < 0 → y < 0 ∧ 2*y ≤ 3*x ∧ 2*x ≤ y)
 
-private lemma checkH1_ok :
-    (List.range 301).all (fun n => if n < 3 then true else checkH1Pair n) = true := by
+private instance (a b : ℕ × ℕ) : Decidable (success a b) := by
+  unfold success
+  infer_instance
+
+private def row (n : ℕ) : Bool :=
+  decide (success (walk 128 n) (walk 128 (n+1)))
+
+set_option maxHeartbeats 2400000 in
+private theorem table : (List.range' 3 298).all row = true := by
   decide +kernel
 
-private lemma collatzAux_spec (n : ℕ) (fuel x s ev res_s res_ev : ℕ)
-    (hx : collatzStep^[s] n = x)
-    (hne : ∀ i < s, collatzStep^[i] n ≠ 1)
-    (hev : ((Finset.range s).filter (fun i => collatzStep^[i] n % 2 = 0)).card = ev)
-    (hres : collatzAux fuel x s ev = some (res_s, res_ev)) :
-    collatzStep^[res_s] n = 1 ∧
-    (∀ i < res_s, collatzStep^[i] n ≠ 1) ∧
-    ((Finset.range res_s).filter (fun i => collatzStep^[i] n % 2 = 0)).card = res_ev := by
-  induction fuel generalizing x s ev with
-  | zero => simp [collatzAux] at hres
-  | succ fuel ih =>
-    unfold collatzAux at hres
-    split at hres
-    · rename_i hx1
-      injection hres with hpair
-      have hs : s = res_s := congrArg Prod.fst hpair
-      have he : ev = res_ev := congrArg Prod.snd hpair
-      subst hs; subst he
-      exact ⟨hx.trans hx1, hne, hev⟩
-    · rename_i hx1
-      have hne' : ∀ i < s + 1, collatzStep^[i] n ≠ 1 := by
-        intro i hi
-        rcases eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl | hlt
-        · exact hx ▸ hx1
-        · exact hne i hlt
-      split at hres
-      · rename_i heven
-        apply ih (x / 2) (s + 1) (ev + 1)
-        · rw [Function.iterate_succ_apply', hx, collatzStep, if_pos heven]
-        · exact hne'
-        · rw [Finset.range_add_one, Finset.filter_insert, if_pos (hx ▸ heven),
-              Finset.card_insert_of_notMem (by simp [Finset.mem_filter, Finset.mem_range]), hev]
-        · exact hres
-      · rename_i hodd
-        apply ih (3 * x + 1) (s + 1) ev
-        · rw [Function.iterate_succ_apply', hx, collatzStep, if_neg hodd]
-        · exact hne'
-        · rw [Finset.range_add_one, Finset.filter_insert, if_neg (hx ▸ hodd), hev]
-        · exact hres
+private def evens (n k : ℕ) :=
+  ((Finset.range k).filter fun i => collatzStep^[i] n % 2 = 0).card
 
-private lemma collatzFast_spec {n s ev : ℕ} (hn : n ≠ 0) (h : collatzFast n = some (s, ev)) :
-    collatzSteps n = some s ∧
-    ((Finset.range s).filter (fun i => collatzStep^[i] n % 2 = 0)).card = ev := by
-  have hspec := collatzAux_spec n 150 n 0 0 s ev rfl (fun i hi => by omega) (by simp) h
-  refine ⟨?_, hspec.2.2⟩
-  have hleast : IsLeast {k : ℕ | collatzStep^[k] n = 1} s :=
-    ⟨hspec.1, fun k hk => by
-      by_contra hlt
-      exact hspec.2.1 k (by omega) hk⟩
-  have hex : ∃ k : ℕ, collatzStep^[k] n = 1 := ⟨s, hspec.1⟩
-  rw [collatzSteps, if_neg hn, if_pos hex, hleast.csInf_eq]
+private theorem count_succ (n k : ℕ) :
+    evens n (k+1) = evens (collatzStep n) k + if n % 2 = 0 then 1 else 0 := by
+  simp only [evens, Finset.card_filter, Finset.sum_range_succ', Function.iterate_succ_apply,
+    Function.iterate_zero_apply]
+  rfl
 
-theorem solve_H1 : OMA.R_OeisA153330_conjecture4_R1_H1_R1_H1_R1.H1 := by
-  intro n s1 s2 ev1 od1 ev2 od2 hn300 hn3 hs1 hs2 hev1 hod1 hev2 hod2
-  have hchk := List.all_eq_true.mp checkH1_ok n (List.mem_range.mpr (by omega))
-  have hnotlt : ¬ (n < 3) := by omega
-  simp only [hnotlt, ↓reduceIte] at hchk
-  unfold checkH1Pair at hchk
-  cases hf1 : collatzFast n with
-  | none => simp [hf1] at hchk
-  | some p1 =>
-    rcases p1 with ⟨s1', ev1'⟩
-    cases hf2 : collatzFast (n + 1) with
-    | none => simp [hf1, hf2] at hchk
-    | some p2 =>
-      rcases p2 with ⟨s2', ev2'⟩
-      simp only [hf1, hf2, Bool.and_eq_true, decide_eq_true_eq] at hchk
-      have hsp1 := collatzFast_spec (by omega) hf1
-      have hsp2 := collatzFast_spec (by omega) hf2
-      have eq_s1 : s1 = s1' := Option.some.inj (hs1.symm.trans hsp1.1)
-      have eq_s2 : s2 = s2' := Option.some.inj (hs2.symm.trans hsp2.1)
-      subst eq_s1; subst eq_s2
-      have eq_ev1 : ev1 = ev1' := hev1.trans hsp1.2
-      have eq_ev2 : ev2 = ev2' := hev2.trans hsp2.2
-      subst eq_ev1; subst eq_ev2
-      subst hod1; subst hod2
-      exact ⟨hchk.1.1, hchk.1.2, hchk.2⟩
+private theorem correct (f n : ℕ) (hf : (walk f n).1 ≤ f) :
+    IsLeast {k : ℕ | collatzStep^[k] n = 1} (walk f n).1 ∧
+    (walk f n).2 = evens n (walk f n).1 := by
+  induction f generalizing n with
+  | zero => simp [walk] at hf
+  | succ f ih =>
+    by_cases hn : n = 1
+    · subst n
+      simp only [walk, if_true]
+      exact ⟨⟨rfl, fun _ _ => Nat.zero_le _⟩, by simp [evens]⟩
+    simp only [walk, if_neg hn, Nat.add_le_add_iff_right] at hf ⊢
+    obtain ⟨⟨hit,least⟩,count⟩ := ih (collatzStep n) hf
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · rw [Set.mem_ofPred_eq, Function.iterate_succ_apply]
+      exact hit
+    · intro j hj
+      cases j with
+      | zero => exact (hn hj).elim
+      | succ j =>
+        rw [Set.mem_ofPred_eq, Function.iterate_succ_apply] at hj
+        exact Nat.succ_le_succ (least hj)
+    · rw [count_succ, count]
 
-end OMA.P_OeisA153330_H1_H1
+private theorem matchesCounts {n s e : ℕ} (hn : 0 < n)
+    (h : collatzSteps n = some s) (he : e = evens n s)
+    (hf : (walk 128 n).1 ≤ 128) : walk 128 n = (s,e) := by
+  obtain ⟨least,count⟩ := correct _ _ hf
+  have hex : ∃ k : ℕ, collatzStep^[k] n = 1 := ⟨_,least.1⟩
+  rw [collatzSteps, if_neg hn.ne', if_pos hex, least.csInf_eq] at h
+  have hs := Option.some.inj h
+  exact Prod.ext hs (by rw [count,hs,he])
 
-theorem OMA.solution : OMA.R_OeisA153330_conjecture4_R1_H1_R1_H1_R1.H1 :=
-  OMA.P_OeisA153330_H1_H1.solve_H1
+end AdjacentSlopes
+
+theorem OMA.solution : OMA.R_OeisA153330_conjecture4_R1_H1_R1_H1_R1.H1 := by
+  intro n s1 s2 ev1 od1 ev2 od2 hb hn hs1 hs2 he1 ho1 he2 ho2
+  have hm : n ∈ List.range' 3 298 := List.mem_range'_1.mpr ⟨hn, by omega⟩
+  have hrow := List.all_eq_true.mp AdjacentSlopes.table n hm
+  unfold AdjacentSlopes.row at hrow
+  have hc := of_decide_eq_true hrow
+  have h1 := AdjacentSlopes.matchesCounts (by omega : 0 < n) hs1 he1 hc.1
+  have h2 := AdjacentSlopes.matchesCounts (by omega : 0 < n+1) hs2 he2 hc.2.1
+  rw [h1,h2] at hc
+  subst od1
+  subst od2
+  exact hc.2.2

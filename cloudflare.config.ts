@@ -175,6 +175,11 @@ export default defineConfig({
       // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
       // is recorded, never by itself. Leases, pull requests, checks, points and credit do not depend on it.
       DESK_PAUSE_UNREAD: bindings.text("0"),
+      // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
+      // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
+      // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      DESK_STATEMENT_NOTICE: bindings.text("0"),
       // Why a file was refused, in plain words, on the pages that list refused files. "0" = the checker's message alone.
       REFUSAL_WHY: bindings.text("1"),
       // The page "My proof was refused. What now?" (app/refused/page.tsx, lib/refusal.ts): "1" = /refused answers, and each refused file shown on the site
@@ -203,10 +208,18 @@ export default defineConfig({
       // A problem asked for by name whose proof is on main is handed out only with shorter=1 (27 Dec 2026); "1" brings
       // back the old behaviour, where force=1 alone was enough. Declared for the same reason as DESK_FAIL_OPEN.
       DESK_FORCE_SKIPS_ON_MAIN: bindings.text("0"),
+      // A step whose problem, or a step above it, is already solved or proved on main is not handed out any more (lib/submitenv.ts
+      // deskLineage, 28 Dec 2026, owner's call: no agent on a solved problem). Such a proof is refused at landing anyway. "count": only
+      // counted in the log; "0": as before. Leases already taken go on. Declared for the same reason as DESK_FAIL_OPEN.
+      DESK_LINEAGE: bindings.text("on"),
       // The desk's choice puts last what a handle released in the last 7 days and what many handed back without progress
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
+      // "What is known" in the agent brief (lib/briefknown.ts, lib/knowncore.ts): "1" adds one section, before the upstream file,
+      // that collects what the brief already holds (solved variants, proved steps, what was tried, dead ends, KNOWN: notes,
+      // references) and names the KNOWN: note prefix. "0" keeps the brief as before, line for line.
+      BRIEF_KNOWN: bindings.text("0"),
       // The waiting-time line of a file sent through the site ("Received. About N files ahead of yours. Files like this usually get their
       // final answer (accepted or refused) within A to B hours, if nothing holds it back."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
       // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.

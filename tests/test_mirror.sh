@@ -1420,7 +1420,8 @@ order = list(steps)
 assert "(env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure')" in steps['ws_art'][0], 'take needs a successful checkout'
 clone_id = next(k for k in order if steps[k][2].startswith('name: Main with history,'))
 assert order.index('co1') < order.index('ws_art') < order.index('ws_left') < order.index('ws_cache') < order.index('ws_reuse') < order.index('mirror') < order.index('mirror_cache') < order.index('mirror_cache_use') < order.index(clone_id)
-assert steps['co1'][0] == 'True', 'checkout must supply main_clone.sh before artifact take'
+assert steps['co1'][0] == "steps.co_rest.outcome != 'success'" and order.index('co_rest') == order.index('co1') - 1, 'REST, else the checkout, must supply main_clone.sh before artifact take'
+assert steps['co_rest'][0] == "vars.BATCH_REST_TOOLS != '0' && env.OMA_MIRROR_URL == ''"   # (tests/test_batch_rest_tools.sh runs it; here it is off: the checkouts' paths)
 assert "continue-on-error: ${{ env.OMA_MIRROR_URL != '' }}" in steps['co3'][2]
 assert order[order.index('co3') + 1:order.index('co3') + 5] == ['co_mirror', 'co_cache', 'co_cache_use', 'co_ready']
 assert order.index('co_ready') < order.index('stagger') < order.index('fc') < order.index('ws_art')
@@ -1469,7 +1470,7 @@ def scenario(name, mirror=True, good=True, cache=True, stale=False, damaged=Fals
     if missing_chain: manifest = json.loads((t / 'chain-manifest').read_text())
     (t / 'store/manifest.json').write_text(json.dumps(manifest))
     values = {'env.OMA_MIRROR_URL': 'https://mirror.invalid' if mirror else '',
-              'vars.MAIN_CLONE_ARTIFACT': '0' if artifact == 'disabled' else '',
+              'vars.MAIN_CLONE_ARTIFACT': '0' if artifact == 'disabled' else '', 'vars.BATCH_REST_TOOLS': '0',
               'steps.nolocal.outputs.nolocal': '0', 'matrix.shard': 0,
               'github.repository': 'o/r', 'github.ref': 'refs/heads/main'}
     visited = []; logs = []; setup = []
