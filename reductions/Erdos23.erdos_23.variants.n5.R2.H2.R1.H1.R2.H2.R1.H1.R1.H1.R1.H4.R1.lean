@@ -26,9 +26,22 @@ pairs proves the 3,2,2 degree split for every vertex of D. On either
 side six vertices attach to D by four triples and two pairs. Each
 pair has identical neighbors on the opposite side.
 
-H1 treats graphs with at most eleven edges in every D. H2 treats
-a twelve-edge D with the forced incidence pattern. Both keep the
-subset inequalities for every edge.
+The twelve-edge case now has a direct cut. Choose a pair row p
+and an element i in its support. The four neighbors of i outside D
+form an independent set F. Each vertex of D seen from F is seen
+on both sides, since two sets of size two in three slots intersect.
+The vertices seen by p occur in both opposite rows, and all other
+vertices seen from F use the one remaining row on the first side.
+Thus the vertices seen in D are independent. Their number k is at
+most three. F, x and the unseen part of D give 63-k crossings.
+
+For a row J at p on side A, test J with A minus p and J with B.
+Adding the inequalities bounds the sum of one plus the internal
+degree over J by thirteen. At eleven edges this implies that every
+row has at most four members and p has at least three neighbors in B.
+
+H1 handles at most ten edges in every D. H2 requires eleven edges
+in some D. Both retain the subset and row bounds in each orientation.
 -/
 namespace OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H4_R1
 open Finset SimpleGraph
@@ -497,7 +510,375 @@ lemma regularTiles (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.ca
   have t : (B.filter (G.Adj i)).card=2 := (prop i (mem_filter.mp hi).1).2.2
   omega
 
+
+set_option maxHeartbeats 24000000 in
+lemma frameStep (G : SimpleGraph (Fin 25)) (tri : G.CliqueFree 3)
+    (A B D : Finset (Fin 25)) (i : (Fin 25)) (di : (B.filter (G.Adj i)).card=2)
+    (two : ∀ z ∈ D, (B.filter (G.Adj z)).card=2)
+    (cap : ∀ a ∈ A, (B \ B.filter (G.Adj a)).card ≤ 3)
+    (a : (Fin 25)) (ha : a ∈ A.filter (G.Adj i)) (z : (Fin 25)) (hz : z ∈ D)
+    (az : G.Adj a z) : ∃ b ∈ B.filter (G.Adj i), G.Adj b z := by
+  have sub (v : (Fin 25)) (av : G.Adj a v) : B.filter (G.Adj v) ⊆ B \ B.filter (G.Adj a) := by
+    intro j hj
+    exact mem_sdiff.mpr ⟨(mem_filter.mp hj).1,fun aj =>
+      tri _ (is3Clique_triple_iff.mpr ⟨av,(mem_filter.mp aj).2,(mem_filter.mp hj).2⟩)⟩
+  by_contra! bad
+  have dis : Disjoint (B.filter (G.Adj i)) (B.filter (G.Adj z)) :=
+    disjoint_left.mpr fun b bi bz => bad b bi (mem_filter.mp bz).2.symm
+  have k := (card_le_card (union_subset (sub i (mem_filter.mp ha).2.symm) (sub z az))).trans
+    (cap a (mem_filter.mp ha).1)
+  rw [card_union_of_disjoint dis] at k
+  change (B.filter (G.Adj i)).card + (B.filter (G.Adj z)).card ≤ 3 at k
+  have := two z hz
+  omega
+
+set_option maxHeartbeats 24000000 in
+lemma frameSet (G : SimpleGraph (Fin 25)) (tri : G.CliqueFree 3) (A B D : Finset (Fin 25))
+    (twoA : ∀ z ∈ D, (A.filter (G.Adj z)).card=2) (twoB : ∀ z ∈ D, (B.filter (G.Adj z)).card=2)
+    (capA : ∀ a ∈ A, (B \ B.filter (G.Adj a)).card ≤ 3)
+    (capB : ∀ b ∈ B, (A \ A.filter (G.Adj b)).card ≤ 3)
+    (p : (Fin 25)) (hp : p ∈ A) (short : (B \ B.filter (G.Adj p)).card = 2)
+    (i : (Fin 25)) (hi : i ∈ D) (pi : G.Adj p i) :
+    ∃ U ⊆ D, (∀ z ∈ U, ∀ w ∈ U, ¬ G.Adj z w) ∧
+      ∀ j ∈ A.filter (G.Adj i) ∪ B.filter (G.Adj i), ∀ z ∈ D, G.Adj j z → z ∈ U := by
+  let X := A.filter (G.Adj i)
+  let Y := B.filter (G.Adj i)
+  let U := D.filter fun z => ∃ a ∈ X, G.Adj a z
+  have px : p ∈ X := mem_filter.mpr ⟨hp,pi.symm⟩
+  have back (z : (Fin 25)) (hz : z ∈ U) : ∃ b ∈ Y, G.Adj b z := by
+    obtain ⟨zd,a,ax,az⟩ := mem_filter.mp hz
+    exact frameStep G tri A B D i (twoB i hi) twoB capA a ax z zd az
+  have forced (z : (Fin 25)) (hz : z ∈ U) (pz : G.Adj p z) (b : (Fin 25)) (by' : b ∈ Y) : G.Adj b z := by
+    have all (v : (Fin 25)) (hv : v ∈ D) (pv : G.Adj p v) :
+        B.filter (G.Adj v) = B \ B.filter (G.Adj p) := by
+      refine eq_of_subset_of_card_le ?_ (by rw [short]; exact (twoB v hv).ge)
+      intro k hk
+      exact mem_sdiff.mpr ⟨(mem_filter.mp hk).1,fun pk =>
+        tri _ (is3Clique_triple_iff.mpr ⟨pv,(mem_filter.mp pk).2,(mem_filter.mp hk).2⟩)⟩
+    have e : Y = B.filter (G.Adj z) := (all i hi pi).trans (all z (mem_filter.mp hz).1 pz).symm
+    exact (mem_filter.mp (show b ∈ B.filter (G.Adj z) from e ▸ by')).2.symm
+  have hit (z : (Fin 25)) (hz : z ∈ U) (pz : G.Adj p z) (w : (Fin 25)) (hw : w ∈ U) : ¬ G.Adj z w := by
+    obtain ⟨b,by',bw⟩ := back w hw
+    exact fun zw => tri _ (is3Clique_triple_iff.mpr ⟨forced z hz pz b by',bw,zw⟩)
+  refine ⟨U,filter_subset _ _,?_,?_⟩
+  · intro z hz w hw zw
+    by_cases pz : G.Adj p z
+    · exact hit z hz pz w hw zw
+    by_cases pw : G.Adj p w
+    · exact hit w hw pw z hz zw.symm
+    obtain ⟨a,ax,az⟩ := (mem_filter.mp hz).2
+    obtain ⟨b,bx,bw⟩ := (mem_filter.mp hw).2
+    have n : (X.erase p).card=1 := by
+      rw [card_erase_of_mem px,show X.card=2 from twoA i hi]
+    have ap : a ≠ p := fun e => pz (e ▸ az)
+    have bp : b ≠ p := fun e => pw (e ▸ bw)
+    have ab : a=b := card_le_one.mp n.le a (mem_erase.mpr ⟨ap,ax⟩) b (mem_erase.mpr ⟨bp,bx⟩)
+    subst b
+    exact tri _ (is3Clique_triple_iff.mpr ⟨az,bw,zw⟩)
+  intro j hj z hz jz
+  refine mem_filter.mpr ⟨hz,?_⟩
+  rcases mem_union.mp hj with ja|jb
+  · exact ⟨j,ja,jz⟩
+  exact frameStep G tri B A D i (twoA i hi) twoA capB j jb z hz jz
+
+
+set_option maxHeartbeats 24000000 in
+lemma frameCut (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card=22)
+    (reg : ∀ i ∈ W, (W.filter (G.Adj i)).card=7)
+    (D F U : Finset (Fin 25)) (dw : D ⊆ W) (fw : F ⊆ W)
+    (df : Disjoint D F) (nd : D.card=8) (nf : F.card=4)
+    (cube : ∀ i ∈ D, (D.filter (G.Adj i)).card=3)
+    (free : ∀ i ∈ F, ∀ j ∈ F, ¬ G.Adj i j)
+    (ud : U ⊆ D) (nu : U.card ≤ 3) (ind : ∀ i ∈ U, ∀ j ∈ U, ¬ G.Adj i j)
+    (touch : ∀ i ∈ F, ∀ j ∈ D, G.Adj i j → j ∈ U)
+    (x : (Fin 25)) (hx : x ∈ W) (xd : x ∉ D) (xf : x ∉ F)
+    (miss : ∀ j ∈ D, ¬ G.Adj x j) (tx : (F.filter (G.Adj x)).card=2) :
+    ∃ c : (Fin 25) → Bool, (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34 := by
+  let T := D \ U
+  have td : T ⊆ D := sdiff_subset
+  have nt : T.card+U.card=8 := (card_sdiff_add_card_eq_card ud).trans nd
+  have zu : (∑ i ∈ U, (U.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr (ind i hi))
+  have q : (∑ i ∈ T, (U.filter (G.Adj i)).card)+(∑ i ∈ U, (U.filter (G.Adj i)).card)=∑ i ∈ U, (D.filter (G.Adj i)).card := countInside G D U ud
+  rw [zu,sum_congr (show U=U from rfl) (fun i hi => cube i (ud hi)),sum_const,smul_eq_mul] at q
+  have r := volUnion G T U sdiff_disjoint
+  have tu : T ∪ U=D := sdiff_union_of_subset ud
+  rw [tu,zu,swapDN G U T,sum_congr (show D=D from rfl) cube,sum_const,smul_eq_mul,nd] at r
+  let E := T ∪ F
+  have tf := Disjoint.mono_left td df
+  have ne : E.card=T.card+F.card := card_union_of_disjoint tf
+  have ef : (∑ i ∈ F, (F.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr (free i hi))
+  have zf : (∑ i ∈ F, (T.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j hj ij => (mem_sdiff.mp hj).2 (touch i hi j (td hj) ij))
+  have f := volUnion G T F tf
+  rw [ef,zf] at f
+  have xe : x ∉ E := fun h => (mem_union.mp h).elim (fun ht => xd (td ht)) xf
+  have xt : (T.filter (G.Adj x)).card=0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j h => miss j (td h))
+  have xx : (({x} : Finset (Fin 25)).filter (G.Adj x)).card=0 := by simp
+  have ex : (E.filter (G.Adj x)).card=2 := by rw [addDN G T F tf,xt,tx]
+  have dis : Disjoint E {x} := disjoint_singleton_right.mpr xe
+  let S := E ∪ {x}
+  have ns : S.card=E.card+1 := by rw [show S=E ∪ {x} from rfl,card_union_of_disjoint dis,card_singleton]
+  have m := volUnion G E {x} dis
+  rw [sum_singleton,sum_singleton,xx,ex] at m
+  change (∑ i ∈ E, (E.filter (G.Adj i)).card)=_ at f
+  change (∑ i ∈ S, (S.filter (G.Adj i)).card)=_ at m
+  have sw : S ⊆ W := union_subset (union_subset (td.trans dw) fw) (singleton_subset_iff.mpr hx)
+  let c : (Fin 25) → Bool := fun i => decide (i ∈ S)
+  refine ⟨c,?_⟩
+  have a := OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1.cut G W S sw
+  change (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) +
+    2*(∑ i ∈ W \ S, (S.filter (G.Adj i)).card)=∑ i ∈ W, (W.filter (G.Adj i)).card at a
+  have b : (∑ i ∈ W \ S, (S.filter (G.Adj i)).card) + (∑ i ∈ S, (S.filter (G.Adj i)).card)=∑ i ∈ S, (W.filter (G.Adj i)).card := countInside G W S sw
+  rw [sum_congr (show W=W from rfl) reg,sum_const,smul_eq_mul,size] at a
+  rw [sum_congr (show S=S from rfl) (fun i hi => reg i (sw hi)),sum_const,smul_eq_mul] at b
+  omega
+
+
+set_option maxHeartbeats 24000000 in
+lemma frameMargin (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (tri : G.CliqueFree 3)
+    (reg : ∀ i ∈ W, (W.filter (G.Adj i)).card=7) (x y : (Fin 25)) (_hx : x ∈ W) (hy : y ∈ W) (xy : G.Adj x y) :
+    let A := W.filter (G.Adj x)
+    let B := W.filter (G.Adj y)
+    let D := W \ (A ∪ B)
+    ∀ a ∈ A, (B \ B.filter (G.Adj a)).card=(D.filter (G.Adj a)).card := by
+  intro A B D a ha
+  have dis : Disjoint A B := disjoint_left.mpr fun i ia ib =>
+    tri _ (is3Clique_triple_iff.mpr ⟨xy,(mem_filter.mp ia).2,(mem_filter.mp ib).2⟩)
+  have uw : A ∪ B ⊆ W := union_subset (filter_subset _ _) (filter_subset _ _)
+  have s : (D.filter (G.Adj a)).card+((A.filter (G.Adj a)).card+(B.filter (G.Adj a)).card)=7 := by
+    rw [← addDN G A B dis,← addDN G D (A ∪ B) sdiff_disjoint,sdiff_union_of_subset uw]
+    exact reg a (mem_filter.mp ha).1
+  have u : (A.filter (G.Adj a)).card=0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr (soloInd G tri W x a ha))
+  have b : B.card=7 := reg y hy
+  have t : (B \ B.filter (G.Adj a)).card+(B.filter (G.Adj a)).card=B.card := card_sdiff_add_card_eq_card (filter_subset _ _)
+  omega
+
+set_option maxHeartbeats 24000000 in
+lemma cubicCut (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card=22)
+    (tri : G.CliqueFree 3) (reg : ∀ i ∈ W, (W.filter (G.Adj i)).card=7)
+    (x y : (Fin 25)) (hx : x ∈ W) (hy : y ∈ W) (xy : G.Adj x y) :
+    let A := W.filter (G.Adj x)
+    let B := W.filter (G.Adj y)
+    let D := W \ (A ∪ B)
+    (∑ i ∈ D, (D.filter (G.Adj i)).card)=24 →
+    ∃ c : (Fin 25) → Bool, (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34 := by
+  intro A B D full
+  by_contra hard
+  obtain ⟨n,_,_,test,endpt⟩ := regularWindow G W size tri reg hard x y hx hy xy
+  have prop : ∀ i ∈ D, (D.filter (G.Adj i)).card=3 ∧ (A.filter (G.Adj i)).card=2 ∧ (B.filter (G.Adj i)).card=2 := endpt full
+  have aw : A ⊆ W := filter_subset _ _
+  have bw : B ⊆ W := filter_subset _ _
+  have dw : D ⊆ W := sdiff_subset
+  have xb : x ∈ B := mem_filter.mpr ⟨hx,xy.symm⟩
+  have ab : Disjoint A B := disjoint_left.mpr fun i ia ib =>
+    tri _ (is3Clique_triple_iff.mpr ⟨xy,(mem_filter.mp ia).2,(mem_filter.mp ib).2⟩)
+  have alpha (S : Finset (Fin 25)) (sd : S ⊆ D) (f : ∀ i ∈ S, ∀ j ∈ S, ¬ G.Adj i j) : S.card ≤ 3 := by
+    have e := (test S sd).2.2.2
+    have z : (∑ i ∈ S, (S.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+      card_eq_zero.mpr (filter_eq_empty_iff.mpr (f i hi))
+    change (∑ i ∈ S, (D.filter (G.Adj i)).card)+S.card%2 ≤ 10+∑ i ∈ S, (S.filter (G.Adj i)).card at e
+    rw [z,sum_congr (show S=S from rfl) (fun i hi => (prop i (sd hi)).1),sum_const,smul_eq_mul] at e
+    omega
+  have ub (i : (Fin 25)) : (D.filter (G.Adj i)).card ≤ 3 := alpha _ (filter_subset _ _) (soloInd G tri D i)
+  have ma : ∀ a ∈ A, (B \ B.filter (G.Adj a)).card=(D.filter (G.Adj a)).card := frameMargin G W tri reg x y hx hy xy
+  have mb : ∀ b ∈ B, (A \ A.filter (G.Adj b)).card=(D.filter (G.Adj b)).card := by
+    have r := frameMargin G W tri reg y x hy hx xy.symm
+    change ∀ b ∈ B, (A \ A.filter (G.Adj b)).card=((W \ (B ∪ A)).filter (G.Adj b)).card at r
+    rw [union_comm B A] at r
+    exact r
+  obtain ⟨_,pairs,_⟩ := regularTiles G W size tri reg hard x y hx hy xy full
+  obtain ⟨p,hp⟩ := card_pos.mp (pairs.symm ▸ (by decide : 0 < 2) : 0 < ((A.erase y).filter fun j => (D.filter (G.Adj j)).card=2).card)
+  obtain ⟨pa,pd⟩ := mem_filter.mp hp
+  have ap := (mem_erase.mp pa).2
+  change (D.filter (G.Adj p)).card=2 at pd
+  obtain ⟨i,hi⟩ := card_pos.mp (show 0 < (D.filter (G.Adj p)).card by omega)
+  obtain ⟨id',pi⟩ := mem_filter.mp hi
+  have ia := (prop i id').2.1
+  have ib := (prop i id').2.2
+  let X := A.filter (G.Adj i)
+  let Y := B.filter (G.Adj i)
+  let F := X ∪ Y
+  obtain ⟨U,ud,ind,touch⟩ := frameSet G tri A B D (fun j hj => (prop j hj).2.1)
+    (fun j hj => (prop j hj).2.2) (fun a ha => (ma a ha).trans_le (ub a))
+    (fun b hb => (mb b hb).trans_le (ub b)) p ap ((ma p ap).trans pd) i id' pi
+  have xa : X ⊆ A := filter_subset _ _
+  have yb : Y ⊆ B := filter_subset _ _
+  have fsub : F ⊆ A ∪ B := union_subset_union xa yb
+  have fw := fsub.trans (union_subset aw bw)
+  have dF : Disjoint D F := Disjoint.mono_right fsub sdiff_disjoint
+  have dxy := Disjoint.mono xa yb ab
+  have nf : F.card=4 := by
+    rw [show F=X ∪ Y from rfl,card_union_of_disjoint dxy,show X.card=2 from ia,show Y.card=2 from ib]
+  have fi : F ⊆ W.filter (G.Adj i) := by
+    intro j hj
+    exact mem_filter.mpr ⟨fw hj,(mem_union.mp hj).elim (fun h => (mem_filter.mp h).2) (fun h => (mem_filter.mp h).2)⟩
+  have miss (j : (Fin 25)) (hj : j ∈ D) : ¬ G.Adj x j := fun e =>
+    (mem_sdiff.mp hj).2 (mem_union.mpr (.inl (mem_filter.mpr ⟨dw hj,e⟩)))
+  have xd : x ∉ D := fun h => (mem_sdiff.mp h).2 (mem_union.mpr (.inr xb))
+  have xf : x ∉ F := fun h => miss i id' (mem_filter.mp (fi h)).2.symm
+  have tx : (F.filter (G.Adj x)).card=2 := by
+    have a : X.filter (G.Adj x)=X := filter_true_of_mem fun j hj => (mem_filter.mp (xa hj)).2
+    have b : Y.filter (G.Adj x)=∅ := filter_eq_empty_iff.mpr fun j hj => soloInd G tri W y x xb j (yb hj)
+    unfold F
+    rw [filter_union,a,b,union_empty]
+    exact ia
+  exact hard (frameCut G W size reg D F U dw fw dF n nf (fun j hj => (prop j hj).1)
+    (fun j hj k hk => soloInd G tri W i j (fi hj) k (fi hk)) ud (alpha U ud ind) ind touch x hx xd xf miss tx)
+
+set_option maxHeartbeats 24000000 in
+lemma regularEleven (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card=22)
+    (tri : G.CliqueFree 3) (reg : ∀ i ∈ W, (W.filter (G.Adj i)).card=7)
+    (hard : ¬ ∃ c : (Fin 25) → Bool,
+      (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34)
+    (x y : (Fin 25)) (hx : x ∈ W) (hy : y ∈ W) (xy : G.Adj x y) :
+    let A := W.filter (G.Adj x)
+    let B := W.filter (G.Adj y)
+    let D := W \ (A ∪ B)
+    let r := ∑ i ∈ D, (D.filter (G.Adj i)).card
+    D.card=8 ∧ 10 ≤ r ∧ r ≤ 22 ∧
+    (∀ S ⊆ D, let v := ∑ i ∈ S, (S.filter (G.Adj i)).card
+              7*S.card ≤ 47+v ∧
+              7*S.card ≤ 10+v+2*(∑ i ∈ S, (A.filter (G.Adj i)).card) ∧
+              7*S.card ≤ 10+v+2*(∑ i ∈ S, (B.filter (G.Adj i)).card) ∧
+              (∑ i ∈ S, (D.filter (G.Adj i)).card)+S.card%2 ≤ 10+v) := by
+  intro A B D r
+  obtain ⟨n,a,b,t,_⟩ := regularWindow G W size tri reg hard x y hx hy xy
+  refine ⟨n,a,?_,t⟩
+  have ne : r ≠ 24 := fun e => hard (cubicCut G W size tri reg x y hx hy xy e)
+  obtain ⟨m,hm⟩ := twice G D
+  change r=2*m at hm
+  change r ≤ 24 at b
+  omega
+
+set_option maxHeartbeats 24000000 in
+lemma atMostThree (G : SimpleGraph (Fin 25)) (tri : G.CliqueFree 3) (T : Finset (Fin 25)) (n : T.card ≤ 3) :
+    (∑ i ∈ T, (T.filter (G.Adj i)).card) ≤ 4 := by
+  have cap (i : (Fin 25)) (hi : i ∈ T) : (T.filter (G.Adj i)).card ≤ 2 := by
+    have sub : T.filter (G.Adj i) ⊆ T.erase i := fun j hj =>
+      mem_erase.mpr ⟨(mem_filter.mp hj).2.ne.symm,(mem_filter.mp hj).1⟩
+    have b := card_le_card sub
+    rw [card_erase_of_mem hi] at b
+    exact b.trans (by omega)
+  by_cases e : ∃ i ∈ T, ∃ j ∈ T, G.Adj i j
+  · obtain ⟨i,hi,j,hj,ij⟩ := e
+    have dis : Disjoint (T.filter (G.Adj i)) (T.filter (G.Adj j)) :=
+      disjoint_left.mpr fun k ik jk =>
+        tri _ (is3Clique_triple_iff.mpr ⟨ij,(mem_filter.mp ik).2,(mem_filter.mp jk).2⟩)
+    have u := card_le_card (union_subset (show T.filter (G.Adj i) ⊆ T from filter_subset _ _)
+      (show T.filter (G.Adj j) ⊆ T from filter_subset _ _))
+    rw [card_union_of_disjoint dis] at u
+    change (T.filter (G.Adj i)).card+(T.filter (G.Adj j)).card ≤ T.card at u
+    have jm : j ∈ T.erase i := mem_erase.mpr ⟨ij.ne.symm,hj⟩
+    have a := sum_erase_add T (fun j => (T.filter (G.Adj j)).card) hi
+    have b := sum_erase_add (T.erase i) (fun j => (T.filter (G.Adj j)).card) jm
+    have c := sum_le_sum (s := (T.erase i).erase j) fun k hk =>
+      cap k (mem_erase.mp (mem_erase.mp hk).2).2
+    rw [sum_const,smul_eq_mul,card_erase_of_mem jm,card_erase_of_mem hi] at c
+    obtain ⟨m,hm⟩ := twice G T
+    change (∑ i ∈ T, (T.filter (G.Adj i)).card)=2*m at hm
+    omega
+  have z : (∑ i ∈ T, (T.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j hj ij => e ⟨i,hi,j,hj,ij⟩)
+  omega
+
+set_option maxHeartbeats 24000000 in
+lemma rowPeak (G : SimpleGraph (Fin 25)) (W : Finset (Fin 25)) (size : W.card=22)
+    (tri : G.CliqueFree 3) (reg : ∀ i ∈ W, (W.filter (G.Adj i)).card=7)
+    (hard : ¬ ∃ c : (Fin 25) → Bool,
+      (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34)
+    (x y : (Fin 25)) (hx : x ∈ W) (hy : y ∈ W) (xy : G.Adj x y) :
+    let A := W.filter (G.Adj x)
+    let B := W.filter (G.Adj y)
+    let D := W \ (A ∪ B)
+    ∀ p ∈ A, let J := D.filter (G.Adj p)
+             J.card + (∑ i ∈ J, (D.filter (G.Adj i)).card) ≤ 13 ∧
+               ((∑ i ∈ D, (D.filter (G.Adj i)).card)=22 → J.card ≤ 4 ∧ 3 ≤ (B.filter (G.Adj p)).card) := by
+  intro A B D p hp J
+  have aw : A ⊆ W := filter_subset _ _
+  have bw : B ⊆ W := filter_subset _ _
+  have jd : J ⊆ D := filter_subset _ _
+  have dw : D ⊆ W := sdiff_subset
+  have ab : Disjoint A B := disjoint_left.mpr fun i ia ib =>
+    tri _ (is3Clique_triple_iff.mpr ⟨xy,(mem_filter.mp ia).2,(mem_filter.mp ib).2⟩)
+  have uw := union_subset aw bw
+  have na : A.card=7 := reg x hx
+  have nb : B.card=7 := reg y hy
+  have part (i : (Fin 25)) (hi : i ∈ W) : (D.filter (G.Adj i)).card+((A.filter (G.Adj i)).card+(B.filter (G.Adj i)).card)=7 := by
+    rw [← addDN G A B ab,← addDN G D (A ∪ B) sdiff_disjoint,sdiff_union_of_subset uw]
+    exact reg i hi
+  have e := sum_congr (show J=J from rfl) fun i hi => part i (dw (jd hi))
+  rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul] at e
+  obtain ⟨n,_,_,test⟩ := regularEleven G W size tri reg hard x y hx hy xy
+  change D.card=8 at n
+  have z : (∑ i ∈ J, (J.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr (soloInd G tri D p i hi))
+  have b : 7*J.card ≤ 10+(∑ i ∈ J, (J.filter (G.Adj i)).card)+2*(∑ i ∈ J, (B.filter (G.Adj i)).card) := (test J jd).2.2.1
+  rw [z] at b
+  let L := A.erase p
+  have la : L ⊆ A := erase_subset _ _
+  have nl : L.card=6 := by unfold L; rw [card_erase_of_mem hp,na]
+  have zl : (∑ i ∈ L, (L.filter (G.Adj i)).card)=0 := sum_eq_zero fun i hi =>
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j hj => soloInd G tri W x i (la hi) j (la hj))
+  have lj : Disjoint L J := Disjoint.mono (la.trans subset_union_left) jd sdiff_disjoint.symm
+  let S := L ∪ J
+  have sw := union_subset (la.trans aw) (jd.trans dw)
+  have ns : S.card=L.card+J.card := card_union_of_disjoint lj
+  have a := OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1.cut G W S sw
+  let c := fun i => decide (i ∈ S)
+  have fail : 34 < ∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0 :=
+    lt_of_not_ge fun h => hard ⟨c,h⟩
+  change (∑ i ∈ W, ∑ j ∈ W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) +
+    2*(∑ i ∈ W \ S, (S.filter (G.Adj i)).card)=∑ i ∈ W, (W.filter (G.Adj i)).card at a
+  have r : (∑ i ∈ W \ S, (S.filter (G.Adj i)).card) + (∑ i ∈ S, (S.filter (G.Adj i)).card)=∑ i ∈ S, (W.filter (G.Adj i)).card := countInside G W S sw
+  rw [sum_congr (show W=W from rfl) reg,sum_const,smul_eq_mul,size] at a
+  rw [sum_congr (show S=S from rfl) (fun i hi => reg i (sw hi)),sum_const,smul_eq_mul] at r
+  have v := volUnion G L J lj
+  rw [zl,z,swapDN G J L] at v
+  change (∑ i ∈ S, (S.filter (G.Adj i)).card)=_ at v
+  have h := sum_erase_add A (fun j => (J.filter (G.Adj j)).card) hp
+  rw [swapDN G A J] at h
+  have pp : (J.filter (G.Adj p)).card=J.card := congrArg card (filter_true_of_mem fun j hj => (mem_filter.mp hj).2)
+  change (∑ i ∈ L, (J.filter (G.Adj i)).card)+(J.filter (G.Adj p)).card=_ at h
+  have small : J.card+(∑ i ∈ J, (D.filter (G.Adj i)).card) ≤ 13 := by omega
+  refine ⟨small,fun peak => ?_⟩
+  have bound : J.card ≤ 4 := by
+    by_contra! big
+    let T := D \ J
+    have nt : T.card+J.card=D.card := card_sdiff_add_card_eq_card jd
+    have u := atMostThree G tri T (by omega)
+    have q : (∑ i ∈ T, (J.filter (G.Adj i)).card)+(∑ i ∈ J, (J.filter (G.Adj i)).card)=∑ i ∈ J, (D.filter (G.Adj i)).card := countInside G D J jd
+    have t := volUnion G T J sdiff_disjoint
+    rw [show T ∪ J=D from sdiff_union_of_subset jd,swapDN G J T] at t
+    omega
+  have pa : (A.filter (G.Adj p)).card=0 := card_eq_zero.mpr (filter_eq_empty_iff.mpr (soloInd G tri W x p hp))
+  have := part p (aw hp)
+  change (D.filter (G.Adj p)).card ≤ 4 at bound
+  exact ⟨bound,by omega⟩
+
 def H1 : Prop :=
+  ∀ (W : Finset (Fin 25)), W.card=22 → ∀ G : SimpleGraph (Fin 25), G.CliqueFree 3 →
+    let d := fun (S : Finset (Fin 25)) i => (S.filter (G.Adj i)).card
+    let N := fun x => W.filter (G.Adj x)
+    let R := fun x y => W \ (N x ∪ N y)
+    (∀ i j, G.Adj i j → i∈W ∧ j∈W) →
+    (∀ K : SimpleGraph (Fin 25), G ≤ K → K.CliqueFree 3 → (∀ i j, K.Adj i j → i∈W ∧ j∈W) → K=G) →
+    (∀ i∈W, d W i=7) →
+    (∀ S ⊆ W, S.card=9 → 4 ≤ ∑ i∈S, d S i) →
+    (∀ x∈W, ∀ y∈W, G.Adj x y →
+      let D := R x y
+      D.card=8 ∧ 10 ≤ (∑ i∈D, d D i) ∧ (∑ i∈D, d D i) ≤ 20 ∧
+      (∀ S ⊆ D, let v := ∑ i∈S, d S i
+                7*S.card ≤ 47+v ∧
+                7*S.card ≤ 10+v+2*(∑ i∈S, d (N x) i) ∧
+                7*S.card ≤ 10+v+2*(∑ i∈S, d (N y) i) ∧
+                (∑ i∈S, d D i)+S.card%2 ≤ 10+v) ∧
+      (∀ p ∈ N x, let J := D.filter (G.Adj p)
+                  J.card + (∑ i ∈ J, d D i) ≤ 13)) →
+    ∃ c : Fin 25 → Bool, (∑ i∈W, ∑ j∈W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34
+
+def H2 : Prop :=
   ∀ (W : Finset (Fin 25)), W.card=22 → ∀ G : SimpleGraph (Fin 25), G.CliqueFree 3 →
     let d := fun (S : Finset (Fin 25)) i => (S.filter (G.Adj i)).card
     let N := fun x => W.filter (G.Adj x)
@@ -513,33 +894,11 @@ def H1 : Prop :=
                 7*S.card ≤ 47+v ∧
                 7*S.card ≤ 10+v+2*(∑ i∈S, d (N x) i) ∧
                 7*S.card ≤ 10+v+2*(∑ i∈S, d (N y) i) ∧
-                (∑ i∈S, d D i)+S.card%2 ≤ 10+v)) →
-    ∃ c : Fin 25 → Bool, (∑ i∈W, ∑ j∈W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34
-
-def H2 : Prop :=
-  ∀ (W : Finset (Fin 25)), W.card=22 → ∀ G : SimpleGraph (Fin 25), G.CliqueFree 3 →
-    let d := fun (S : Finset (Fin 25)) i => (S.filter (G.Adj i)).card
-    let N := fun x => W.filter (G.Adj x)
-    let R := fun x y => W \ (N x ∪ N y)
-    (∀ i j, G.Adj i j → i∈W ∧ j∈W) →
-    (∀ K : SimpleGraph (Fin 25), G ≤ K → K.CliqueFree 3 → (∀ i j, K.Adj i j → i∈W ∧ j∈W) → K=G) →
-    (∀ i∈W, d W i=7) →
-    (∀ S ⊆ W, S.card=9 → 4 ≤ ∑ i∈S, d S i) →
-    (∀ x∈W, ∀ y∈W, G.Adj x y →
-      let D := R x y
-      D.card=8 ∧ 10 ≤ (∑ i∈D, d D i) ∧ (∑ i∈D, d D i) ≤ 24 ∧
-      (∀ S ⊆ D, let v := ∑ i∈S, d S i
-                7*S.card ≤ 47+v ∧
-                7*S.card ≤ 10+v+2*(∑ i∈S, d (N x) i) ∧
-                7*S.card ≤ 10+v+2*(∑ i∈S, d (N y) i) ∧
                 (∑ i∈S, d D i)+S.card%2 ≤ 10+v) ∧
-      ((∑ i∈D, d D i)=24 →
-        let U := (N x).erase y
-        (∀ i∈D, d D i=3 ∧ d (N x) i=2 ∧ d (N y) i=2) ∧
-        (∀ j∈U, 2 ≤ d D j ∧ d D j ≤ 3) ∧ (U.filter fun j => d D j=2).card=2 ∧
-        (∀ j∈U, d D j=2 → ∀ i∈D.filter (G.Adj j),
-          (N y).filter (G.Adj i)=N y \ (N y).filter (G.Adj j)))) →
-    (∃ x∈W, ∃ y∈W, G.Adj x y ∧ (∑ i∈R x y, d (R x y) i)=24) →
+      (∀ p ∈ N x, let J := D.filter (G.Adj p)
+                  J.card + (∑ i ∈ J, d D i) ≤ 13 ∧
+                    ((∑ i ∈ D, d D i)=22 → J.card ≤ 4 ∧ 3 ≤ d (N y) p))) →
+    (∃ x∈W, ∃ y∈W, G.Adj x y ∧ (∑ i∈R x y, d (R x y) i)=22) →
     ∃ c : Fin 25 → Bool, (∑ i∈W, ∑ j∈W, if G.Adj i j ∧ c i=c j then (1:ℕ) else 0) ≤ 34
 
 theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1.H4 := by
@@ -551,20 +910,20 @@ theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H
   by_contra hard
   let N := fun x => W.filter (G.Adj x)
   let R := fun x y => W \ (N x ∪ N y)
-  by_cases full : ∃ x∈W, ∃ y∈W, G.Adj x y ∧ (∑ i∈R x y, ((R x y).filter (G.Adj i)).card)=24
+  by_cases full : ∃ x∈W, ∃ y∈W, G.Adj x y ∧ (∑ i∈R x y, ((R x y).filter (G.Adj i)).card)=22
   · apply hard
     refine dense W size G tri support maximal reg nine ?_ full
     intro x hx y hy xy
-    obtain ⟨n,a,b,t,p⟩ := regularWindow G W size tri reg hard x y hx hy xy
-    exact ⟨n,a,b,t,fun m => ⟨p m,regularTiles G W size tri reg hard x y hx hy xy m⟩⟩
+    obtain ⟨n,a,b,t⟩ := regularEleven G W size tri reg hard x y hx hy xy
+    exact ⟨n,a,b,t,rowPeak G W size tri reg hard x y hx hy xy⟩
   apply hard
   apply light W size G tri support maximal reg nine
   intro x hx y hy xy
-  obtain ⟨n,a,b,t,_⟩ := regularWindow G W size tri reg hard x y hx hy xy
-  refine ⟨n,a,?_,t⟩
-  have ne : (∑ i∈R x y, ((R x y).filter (G.Adj i)).card)≠24 := fun m => full ⟨x,hx,y,hy,xy,m⟩
+  obtain ⟨n,a,b,t⟩ := regularEleven G W size tri reg hard x y hx hy xy
+  refine ⟨n,a,?_,t,fun p hp => (rowPeak G W size tri reg hard x y hx hy xy p hp).1⟩
+  have ne : (∑ i∈R x y, ((R x y).filter (G.Adj i)).card)≠22 := fun m => full ⟨x,hx,y,hy,xy,m⟩
   obtain ⟨z,hz⟩ := twice G (R x y)
-  change (∑ i∈R x y, ((R x y).filter (G.Adj i)).card) ≤ 24 at b
-  change (∑ i∈R x y, ((R x y).filter (G.Adj i)).card) ≤ 22
+  change (∑ i∈R x y, ((R x y).filter (G.Adj i)).card) ≤ 22 at b
+  change (∑ i∈R x y, ((R x y).filter (G.Adj i)).card) ≤ 20
   omega
 end OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R1_H1_R2_H2_R1_H1_R1_H1_R1_H4_R1
