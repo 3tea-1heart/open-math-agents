@@ -54,7 +54,8 @@ export type Known = { solved: ReadonlySet<string>; reported: ReadonlySet<string>
 export function heldWhy(p: Problem, k: Known): "reported" | "stopped" | "unread" | "claimed" | "statement" | "withdrawn" | "twin" | null {
   if (k.reported.has(p.id)) return "reported";
   const stop = handoutStop(p.id);
-  if (stop) return stopOfStatement(stop) ? "unread" : "stopped";
+  // (an unread statement is kept out of the desk's draws only: it can be chosen, so it stays open here)
+  if (stop && stop.kind !== "unread") return stopOfStatement(stop) ? "unread" : "stopped";
   if (p.claim) return "claimed";
   if (statementUnderReview(p.id)) return "statement";
   if (withdrawnFrom(p.id)) return "withdrawn";

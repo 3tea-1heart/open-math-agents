@@ -116,23 +116,18 @@ test("physics, computer science and chemistry: a new Lean statement waits, a pro
   assert.deepEqual(await draws("kind=physics"), ["phys-run"]);
   assert.deepEqual(await draws("kind=cs"), ["cs-file"]);
   assert.equal((await ask("kind=chemistry")).body.error, "nothing_matches");
-  for (const id of ["phys-new", "cs-new", "chem-new"]) assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id);
-  for (const id of ["phys-run", "cs-file"]) assert.equal((await ask(`problem=${id}`)).status, 200, id);
+  for (const id of ["phys-new", "cs-new", "chem-new", "phys-run", "cs-file"]) assert.equal((await ask(`problem=${id}`)).status, 200, id);
 });
 
-test("asked for by name: why, where to read it, and that work under way goes on; force=1 takes it again, a step of its split too", async () => {
+test("asked for by name, an unread statement is handed out, a step of its split too; a doubted one is still refused", async () => {
   pause("1");
   for (const id of ["New.one", "New.one.R1.H1", "New.one.R1.H2"]) {
     D.claims = [];
     const r = await ask(`problem=${id}`);
-    assert.deepEqual([r.status, r.body.error, r.body.url, r.body.lease], [409, "not_handed_out", "https://example.invalid/p/New.one", undefined]);
-    assert.deepEqual(D.claims, []);
-    assert.match(r.body.hint, /^This Lean statement still has to be read against its source before it is handed out\. Pull requests already open are still checked\. /);
-    assert.match(r.body.hint, /tools\/oma\.sh check and submit after your lease expires/);
-    assert.match(r.body.hint, /force=1.*skips checks for a waiting proof and a solution reported elsewhere; a problem whose proof is on main also needs shorter=1/);
-    const forced = await ask(`problem=${id}&force=1`);
-    assert.deepEqual([forced.status, forced.body.problem.id, !!forced.body.lease], [200, id, true]);
+    assert.deepEqual([r.status, r.body.problem?.id, !!r.body.lease], [200, id, true]);
     assert.deepEqual(D.claims, [id]);
+    STOPPED.set("New.one", { kind: "doubt", sources: [] });
+    try { assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id); } finally { STOPPED.delete("New.one"); }
   }
   assert.equal((await ask("problem=mo-5")).status, 200);
   D.solved = ["New.one"];
@@ -180,7 +175,7 @@ test("nothing left because of the pause: the desk says that statements are being
 test("a problem of the event under way is handed out by name, as every other problem off the desk", async () => {
   pause("2"); D.live = true;
   assert.equal((await ask("problem=New.one")).status, 200);
-  assert.equal((await ask("problem=mo-5")).status, 409);
+  assert.equal((await ask("problem=mo-5")).status, 200);
 });
 
 test("a proof already waiting, or a solution reported elsewhere, is said before the pause", async () => {
@@ -192,7 +187,7 @@ test("a proof already waiting, or a solution reported elsewhere, is said before 
     const r = await ask(`problem=${id}`);
     assert.deepEqual([r.body.error, r.body.url], ["reported_solved_elsewhere", "https://example.invalid/paper"], id);
     D.elsewhere = {};
-    assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id);
+    assert.equal((await ask(`problem=${id}`)).status, 200, id);
   }
 });
 
@@ -248,6 +243,15 @@ test("a statement changed after its reading waits again", () => {
   assert.deepEqual([at(blob), at("b".repeat(40)), at(null)], ["0", "1", "1"]);
 });
 
+test("an agent's reading ends the pause for the version it read only, never for a prize problem", () => {
+  const P = [{ id: "p", prize: null }, { id: "q", prize: "$500", kind: "open" }];
+  const r = { blob, by: "example agent", date: "2026-12-28" };
+  const at = (agents, now = blob) => unreadDigits(P, { stated: () => true, seen: new Set(), open: {}, community: {}, blob: () => now, agents });
+  assert.deepEqual([at({}), at({ p: r, q: r }), at({ p: r }, "b".repeat(40)), at({ p: blob }), at({ p: { blob } }), at({ p: null })], ["11", "01", "11", "11", "11", "11"]);
+  const file = read("content/statement_agent_readings.json").read;
+  for (const [id, x] of Object.entries(file)) { assert.match(x.blob, /^[0-9a-f]{40}$/, id); assert.ok(x.by && /^\d{4}-\d\d-\d\d$/.test(x.date), id); }
+});
+
 test("the build: a statement on no list waits at once; read, flagged or without a file, it does not", () => {
   const seen = new Set(["old-1", "mo-1", "mo-2", "mo-3", "mo-4"]);
   const one = (who, sure) => reading(by(who, sure));
@@ -271,10 +275,11 @@ test("the day a statement was added comes from the committed history", () => {
   assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id, cards\.readingReports\);/);
 });
 
-test("the pause recognizes both active levels and ships off", () => {
+test("the pause recognizes both active levels and is on for the new statements", () => {
   const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[012]"\)/;
   assert.match(config, line);
-  assert.equal(pauseOn(config), false);
+  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("1"\)/);
+  assert.equal(pauseOn(config), true);
   assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
   assert.deepEqual(["0", "1", "2"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true]);
 });

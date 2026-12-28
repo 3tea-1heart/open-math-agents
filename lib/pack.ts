@@ -54,6 +54,16 @@ const KIND_PLAN: Record<string, string> = {
      release with reason statement_seems_false and say how in the pull request or release; that is valuable too.`,
 };
 
+// A step is what a contributor wrote in a reduction: Lean checked that the steps give the parent, not that they are true.
+const STEP_PLAN = `This is one step of a reduction another contributor wrote. Lean checked that all the steps together give the parent;
+  nobody checked that this step is TRUE. It can be false, or as hard as the parent. Work like this:
+  1. Test it on small cases and on degenerate ones first (empty lists, constant functions, n = 0 and 1), in the scratch
+     file of tools/oma.sh explore or in Python.
+  2. It is false? Do not try to prove it. Unless the checker accepts step disproofs, open an issue with the Review report
+     form, finding "A reduction step (H1, H2, ...) is false", with your counterexample (VERIFY.md section 3).
+  3. It looks true? Search Mathlib and the literature for it, write its lemmas one by one, or send a reduction that
+     splits it into smaller steps. Check that each of your own steps is true too.`;
+
 const TOOLBOX = `LEAN TOOLBOX (in the scratch file only; none of the #-commands may stay in the submitted file)
   #check @Name         see a definition's type        #print Name      see its body
   exact? / apply? / rw?  search Mathlib for the next step   simp? / aesop? / omega / linarith / nlinarith / positivity
@@ -201,8 +211,9 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   const stop = handoutStop(id);
-  const reading = stopOfStatement(stop);
-  const reported = (reading || (!step && !stop)) && await reportedElsewhere(id);
+  const reported = (stopOfStatement(stop) || (!step && !stop)) && await reportedElsewhere(id);
+  // (an unread statement can be chosen: the brief says so and goes on as usual, unless a solution was reported)
+  const reading = stopOfStatement(stop) && (stop?.kind !== "unread" || !!reported);
   if (reported) {
     hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
     L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
@@ -211,6 +222,12 @@ export async function buildBrief(id: string): Promise<string | null> {
     hr("STATUS: WAITING FOR A STATEMENT READING");
     L.push(stopText(stop));
     L.push("Already working on it? Check and submit in the same folder, even if your lease has expired.");
+  }
+
+  if (stop?.kind === "unread" && !reported) {
+    hr("STATUS: STATEMENT NOT READ YET");
+    L.push(stopText(stop));
+    L.push("Compare it with the source before you start.");
   }
 
   // ---------- a step of a reduction ----------
@@ -247,7 +264,7 @@ export async function buildBrief(id: string): Promise<string | null> {
       teamLines(hr, L, id, board, dead, new Set());
     }
     hr("HOW TO ATTACK");
-    L.push(KIND_PLAN[parent?.kind ?? "known"] ?? KIND_PLAN.known);
+    L.push(STEP_PLAN);
     L.push("", TOOLBOX);
     return L.join("\n");
   }

@@ -1,3 +1,4 @@
+-- Source: https://github.com/lefttosolve/open-math-agents/pull/180241
 import OMAReductions.R_GyarfasSumnerConjecture_gyarfas_sumner_conjecture_R1_H3_R1_H2_R1
 
 -- Step GyarfasSumnerConjecture.gyarfas_sumner_conjecture.R1.H3.R1.H2.R1.H1
@@ -15,7 +16,7 @@ Proves the two parts of Gyárfás's BFS-layering reduction:
    midpoint lies at distance `1 ≤ 2`, hence inside `B₂(v₀)`). Thus `B₂(v₀)` is `d`-colorable and
    hence `c`-colorable, covering layers `k = 0, 1, 2`. Combining colorings of all layers `L_k`
    with disjoint color palettes `[0, c)` (even `k`) and `[c, 2 * c)` (odd `k`) produces a proper
-   `(2 * c)`-coloring of `G` via `SimpleGraph.Adj.diff_dist_adj`.
+   `(2 * c)`-coloring of `G` via `Adj.diff_dist_adj`.
 -/
 
 namespace OMA.GyarfasBFSLayeringH1
@@ -35,22 +36,21 @@ private lemma small_d_colorable (d : ℕ) (hd : d ≤ 1) {V : Type} [Fintype V] 
     let S : Set V := {v₀}
     let _ : Fintype S := Fintype.ofFinite S
     let B : SimpleGraph S := G.induce S
+    have hw (w : S) : w = ⟨v₀, Set.mem_singleton v₀⟩ := Subtype.ext (Set.mem_singleton_iff.mp w.2)
     have hBconn : B.Connected := by
-      rw [SimpleGraph.connected_iff_exists_forall_reachable]
+      rw [connected_iff_exists_forall_reachable]
       refine ⟨⟨v₀, Set.mem_singleton v₀⟩, fun w => ?_⟩
-      have hw : w = ⟨v₀, Set.mem_singleton v₀⟩ := Subtype.ext (Set.mem_singleton_iff.mp w.2)
-      rw [hw]
+      rw [hw w]
     have hBrad : ∃ c : S, ∀ w : S, B.dist c w ≤ 2 := by
       refine ⟨⟨v₀, Set.mem_singleton v₀⟩, fun w => ?_⟩
-      have hw : w = ⟨v₀, Set.mem_singleton v₀⟩ := Subtype.ext (Set.mem_singleton_iff.mp w.2)
-      rw [hw, SimpleGraph.dist_self]
+      rw [hw w, SimpleGraph.dist_self]
       omega
-    have hcol0 : B.Colorable 0 := hball B ⟨SimpleGraph.Embedding.induce S⟩ hBconn hBrad
-    have hemp : IsEmpty S := SimpleGraph.colorable_zero_iff.mp hcol0
+    have hcol0 : B.Colorable 0 := hball B ⟨Embedding.induce S⟩ hBconn hBrad
+    have hemp : IsEmpty S := colorable_zero_iff.mp hcol0
     exact hemp.false ⟨v₀, Set.mem_singleton v₀⟩
-  · rw [SimpleGraph.colorable_one_iff]
+  · rw [colorable_one_iff]
     ext u v
-    simp only [SimpleGraph.bot_adj, iff_false]
+    simp only [bot_adj, iff_false]
     intro huv
     let S : Set V := {u, v}
     let _ : Fintype S := Fintype.ofFinite S
@@ -58,12 +58,12 @@ private lemma small_d_colorable (d : ℕ) (hd : d ≤ 1) {V : Type} [Fintype V] 
     let cu : S := ⟨u, Or.inl rfl⟩
     let cv : S := ⟨v, Or.inr rfl⟩
     have hBuv : B.Adj cu cv := huv
+    have hw2 (w : S) : w.1 = u ∨ w.1 = v := by
+      simpa only [S, Set.mem_insert_iff, Set.mem_singleton_iff] using w.2
     have hBconn : B.Connected := by
-      rw [SimpleGraph.connected_iff_exists_forall_reachable]
+      rw [connected_iff_exists_forall_reachable]
       refine ⟨cu, fun w => ?_⟩
-      have hw2 : w.1 = u ∨ w.1 = v := by
-        simpa only [S, Set.mem_insert_iff, Set.mem_singleton_iff] using w.2
-      rcases hw2 with hw | hw
+      rcases hw2 w with hw | hw
       · have : w = cu := Subtype.ext hw
         rw [this]
       · have : w = cv := Subtype.ext hw
@@ -71,17 +71,15 @@ private lemma small_d_colorable (d : ℕ) (hd : d ≤ 1) {V : Type} [Fintype V] 
         exact hBuv.reachable
     have hBrad : ∃ c : S, ∀ w : S, B.dist c w ≤ 2 := by
       refine ⟨cu, fun w => ?_⟩
-      have hw2 : w.1 = u ∨ w.1 = v := by
-        simpa only [S, Set.mem_insert_iff, Set.mem_singleton_iff] using w.2
-      rcases hw2 with hw | hw
+      rcases hw2 w with hw | hw
       · have : w = cu := Subtype.ext hw
         rw [this, SimpleGraph.dist_self]
         omega
       · have : w = cv := Subtype.ext hw
-        rw [this, SimpleGraph.dist_eq_one_iff_adj.mpr hBuv]
+        rw [this, dist_eq_one_iff_adj.mpr hBuv]
         omega
-    have hcol1 : B.Colorable 1 := hball B ⟨SimpleGraph.Embedding.induce S⟩ hBconn hBrad
-    have hBbot : B = ⊥ := SimpleGraph.colorable_one_iff.mp hcol1
+    have hcol1 : B.Colorable 1 := hball B ⟨Embedding.induce S⟩ hBconn hBrad
+    have hBbot : B = ⊥ := colorable_one_iff.mp hcol1
     rw [hBbot] at hBuv
     exact hBuv
 
@@ -94,7 +92,7 @@ private lemma radius_two_ball_colorable {V : Type} [Fintype V] (G : SimpleGraph 
   let S : Set V := {v : V | G.dist v₀ v ≤ 2}
   let _ : Fintype S := Fintype.ofFinite S
   let B : SimpleGraph S := G.induce S
-  let r : S := ⟨v₀, by show G.dist v₀ v₀ ≤ 2; rw [SimpleGraph.dist_self]; omega⟩
+  let r : S := ⟨v₀, by show G.dist v₀ v₀ ≤ 2; rw [dist_self]; omega⟩
   have hreach_dist : ∀ w : S, B.Reachable r w ∧ B.dist r w ≤ 2 := by
     intro w
     have hw : G.dist v₀ w.1 ≤ 2 := w.2
@@ -105,11 +103,11 @@ private lemma radius_two_ball_colorable {V : Type} [Fintype V] (G : SimpleGraph 
         · exact h
         · exact absurd (hconn v₀ w.1) hnr
       have hwr : w = r := Subtype.ext heq.symm
-      rw [hwr, SimpleGraph.dist_self]
-      exact ⟨SimpleGraph.Reachable.refl r, by omega⟩
-    · have hadj : G.Adj v₀ w.1 := SimpleGraph.dist_eq_one_iff_adj.mp h1
+      rw [hwr, dist_self]
+      exact ⟨Reachable.refl r, by omega⟩
+    · have hadj : G.Adj v₀ w.1 := dist_eq_one_iff_adj.mp h1
       have hBadj : B.Adj r w := hadj
-      exact ⟨hBadj.reachable, by rw [SimpleGraph.dist_eq_one_iff_adj.mpr hBadj]; omega⟩
+      exact ⟨hBadj.reachable, by rw [dist_eq_one_iff_adj.mpr hBadj]; omega⟩
     · have hex_mid : ∃ u : V, G.Adj v₀ u ∧ G.Adj u w.1 := by
         have hwalk : ∀ x : V, G.dist v₀ x = 2 → ∃ u : V, G.Adj v₀ u ∧ G.Adj u x := by
           intro x hx
@@ -128,18 +126,18 @@ private lemma radius_two_ball_colorable {V : Type} [Fintype V] (G : SimpleGraph 
       obtain ⟨u, hvu, huw⟩ := hex_mid
       have hu_mem : u ∈ S := by
         show G.dist v₀ u ≤ 2
-        rw [SimpleGraph.dist_eq_one_iff_adj.mpr hvu]
+        rw [dist_eq_one_iff_adj.mpr hvu]
         omega
       let u' : S := ⟨u, hu_mem⟩
       have h1' : B.Adj r u' := hvu
       have h2' : B.Adj u' w := huw
-      let q : B.Walk r w := SimpleGraph.Walk.cons h1' (SimpleGraph.Walk.cons h2' .nil)
-      exact ⟨⟨q⟩, SimpleGraph.dist_le q⟩
+      let q : B.Walk r w := Walk.cons h1' (Walk.cons h2' .nil)
+      exact ⟨⟨q⟩, dist_le q⟩
   have hBconn : B.Connected := by
-    rw [SimpleGraph.connected_iff_exists_forall_reachable]
+    rw [connected_iff_exists_forall_reachable]
     exact ⟨r, fun w => (hreach_dist w).1⟩
   have hBrad : ∃ c : S, ∀ w : S, B.dist c w ≤ 2 := ⟨r, fun w => (hreach_dist w).2⟩
-  exact hball B ⟨SimpleGraph.Embedding.induce S⟩ hBconn hBrad
+  exact hball B ⟨Embedding.induce S⟩ hBconn hBrad
 
 private lemma bfs_layering_colorable {V : Type} [Fintype V] (G : SimpleGraph V) (d c : ℕ)
     (hconn : G.Connected) (hdc : d ≤ c)
@@ -155,7 +153,7 @@ private lemma bfs_layering_colorable {V : Type} [Fintype V] (G : SimpleGraph V) 
     intro k
     by_cases hk : 3 ≤ k
     · exact hspheres k hk
-    · refine ⟨SimpleGraph.Coloring.mk
+    · refine ⟨Coloring.mk
         (fun x => colB ⟨x.1, by show G.dist v₀ x.1 ≤ 2; have hx : G.dist v₀ x.1 = k := x.2; omega⟩)
         (fun hadj => colB.valid hadj)⟩
   let col : ∀ k : ℕ, (G.induce {v : V | G.dist v₀ v = k}).Coloring (Fin c) :=
@@ -169,7 +167,7 @@ private lemma bfs_layering_colorable {V : Type} [Fintype V] (G : SimpleGraph V) 
       ⟨(col (G.dist v₀ v) ⟨v, rfl⟩).val, by have := (col (G.dist v₀ v) ⟨v, rfl⟩).isLt; omega⟩
     else
       ⟨c + (col (G.dist v₀ v) ⟨v, rfl⟩).val, by have := (col (G.dist v₀ v) ⟨v, rfl⟩).isLt; omega⟩
-  refine ⟨SimpleGraph.Coloring.mk f ?_⟩
+  refine ⟨Coloring.mk f ?_⟩
   intro u v huv hfeq
   have hval : (f u).val = (f v).val := congrArg Fin.val hfeq
   have hlt_u : (col (G.dist v₀ u) ⟨u, rfl⟩).val < c := (col (G.dist v₀ u) ⟨u, rfl⟩).isLt
