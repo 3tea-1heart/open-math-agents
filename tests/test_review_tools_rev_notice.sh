@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# tools/review_tools_rev_notice.sh: a notice when a change moves review_tools_rev (every slot copied again), none for a
+# .github/review_tools_rev_notice.sh: a notice when a change moves review_tools_rev (every slot copied again), none for a
 # change of exempt files only; the base's tools folder from the repository or rebuilt from the REST API; never a failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO_ROOT=$PWD
-SCRIPT=$REPO_ROOT/tools/review_tools_rev_notice.sh
+SCRIPT=$REPO_ROOT/.github/review_tools_rev_notice.sh
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_NOSYSTEM=1
@@ -121,4 +121,14 @@ echo d > "$R/tools/merger_standby.sh"; git -C "$R" commit -qam exempt3; E3=$(git
 [[ -z $(run "$R" "$E3") ]] || fail "a comment after the list broke the reading"
 grep -q "not compared" "$T/out" && fail "a comment after the list: not compared"
 echo "ok 7 a comment after the list's closing quote: the list still read"
+# 8: the gate in test.yml (batch_scope's tools_changed, from its own list of changed files): its line, run as written
+gate=$(grep -m1 -F 'then tc=true; else tc=false; fi' "$REPO_ROOT/.github/workflows/test.yml" | sed 's/^ *//') || fail "no gate line in test.yml"
+tc_of() { local delta=$1 tc; eval "$gate"; echo "$tc"; }
+[[ $(tc_of $':100644 100644 a b M\tproofs/x/y.lean\n:000000 100644 0 b A\tcontent/proposals/abc.json') == false ]] || fail "gate: proofs-only ran"
+[[ $(tc_of $':100644 100644 a b M\t.github/workflows/test.yml\n:100644 100644 a b M\tdocs/tools/x.md') == false ]] || fail "gate: no tools change ran"
+[[ $(tc_of $':100644 100644 a b M\ttools/merger_turn.py') == true ]] || fail "gate: tools change skipped"
+[[ $(tc_of $':100644 000000 a b D\t.github/merger-full-tools-refresh') == true ]] || fail "gate: switch change skipped"
+[[ $(tc_of $':100644 100644 a b M\t"tools/odd\\tname"') == true ]] || fail "gate: quoted tools name skipped"
+grep -q "needs.batch_scope.outputs.tools_changed != 'false'" "$REPO_ROOT/.github/workflows/test.yml" || fail "notice job not gated"
+echo "ok 8 the gate: skipped when nothing under tools/ (or the switch) changed, run otherwise or when not known"
 echo "all passed"

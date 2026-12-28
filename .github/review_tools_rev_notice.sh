@@ -3,6 +3,7 @@
 # again when review_tools_rev (tools/merger_workers.sh) changes: a digest of tools/ without the files listed in
 # REVIEW_TOOLS_EXEMPT. That list and the function are read from tools/merger_workers.sh of the commit under test (no copy
 # here), and the merger's own fallback is kept (merger_loop.sh: the tools folder's id when the function gives nothing).
+# (Kept in .github/, not tools/: a change to this script must not move review_tools_rev itself.)
 #   review_tools_rev_notice.sh [HEAD [BASE]]    in a repository; HEAD defaults to $GITHUB_SHA, else HEAD; BASE to HEAD's
 #                                               first parent (a pull request's merge: main as GitHub merged it; a push: HEAD^)
 # The base's tools folder comes from the repository when it is there, else from the REST API (GH_TOKEN, GITHUB_REPOSITORY,
