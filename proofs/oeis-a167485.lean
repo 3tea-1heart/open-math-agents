@@ -6,29 +6,27 @@ namespace A167485Research
 def Attains (pool : Finset ℕ) (n : ℕ) : Prop :=
   ∃ picked ⊆ pool, ∑ p ∈ picked, p = n
 
-theorem append_fresh {pool : Finset ℕ} {p n : ℕ} (hp : p ∉ pool)
+lemma append_fresh {pool : Finset ℕ} {p n : ℕ} (hp : p ∉ pool)
     (h : Attains pool n) : Attains (insert p pool) (n+p) := by
   obtain ⟨s, hs, he⟩ := h
-  refine ⟨insert p s, Finset.insert_subset_insert _ hs, ?_⟩
-  rw [Finset.sum_insert (fun h => hp (hs h)), he, Nat.add_comm]
+  exact ⟨insert p s, Finset.insert_subset_insert _ hs, by
+    rw [Finset.sum_insert (hp <| hs ·), he, Nat.add_comm]⟩
 
-theorem extend_interval {pool : Finset ℕ} {lo hi p : ℕ} (hlo : lo ≤ hi)
+lemma extend_interval {pool : Finset ℕ} {lo hi p : ℕ} (hlo : lo ≤ hi)
     (hr : ∀ n, lo ≤ n → n ≤ hi → Attains pool n) (hp : p ∉ pool)
     (hgap : lo+p ≤ hi+1) : ∀ n, lo ≤ n → n ≤ hi+p → Attains (insert p pool) n := by
   intro n hn htop
   by_cases small : n ≤ hi
   · obtain ⟨s, hs, he⟩ := hr n hn small
     exact ⟨s, hs.trans (Finset.subset_insert _ _), he⟩
-  · have h := append_fresh hp (hr (n-p) (by omega) (by omega))
-    simpa only [Nat.sub_add_cancel (by omega : p ≤ n)] using h
-end A167485Research
+  · simpa only [(by omega : n-p+p = n)] using
+      append_fresh hp (hr (n-p) (by omega) (by omega))
 
-namespace A167485Research
 open Nat Finset Real
 
 def dyadPrimes (n : ℕ) : Finset ℕ := (Ioc n (2*n)).filter Nat.Prime
 
-private theorem cb_band (n : ℕ) (hn : 2 < n) :
+private lemma cb_band (n : ℕ) (hn : 2 < n) :
     n.centralBinom ≤ (2*n)^(Nat.sqrt (2*n)) * 4^(2*n/3) *
       (2*n)^(dyadPrimes n).card := by
   let S := (range (2*n+1)).filter Nat.Prime
@@ -90,7 +88,7 @@ private theorem cb_band (n : ℕ) (hn : 2 < n) :
     obtain ⟨hr,hpr⟩ := mem_filter.mp hs
     exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨by omega,by simpa using hr⟩,hpr⟩
 
-private theorem exponent_room {k : ℕ} (hk : 24 ≤ k) :
+private lemma exponent_room {k : ℕ} (hk : 24 ≤ k) :
     6 * (k + (k+1)*Nat.sqrt (2*(2^k))) ≤ 2^k := by
   let j := k/2
   have hj : 12 ≤ j := by dsimp [j]; omega
@@ -116,7 +114,7 @@ private theorem exponent_room {k : ℕ} (hk : 24 ≤ k) :
     _ ≤ _ := hl
 
 /-- Explicit lower bound on the number of primes between consecutive powers of two. -/
-theorem dyad_prime_count {k : ℕ} (hk : 24 ≤ k) :
+lemma dyad_prime_count {k : ℕ} (hk : 24 ≤ k) :
     2^k ≤ 2*(k+1)*(dyadPrimes (2^k)).card := by
   let n : ℕ := 2^k
   let c := (dyadPrimes n).card
@@ -149,7 +147,7 @@ namespace A167485Research
 open Nat Finset
 
 /-- A dyadic reserve of at least t=2^j primes, all in (3t,32jt]. -/
-theorem reserve_prime_count {j : ℕ} (hj : 24 ≤ j) :
+lemma reserve_prime_count {j : ℕ} (hj : 24 ≤ j) :
     ∃ S : Finset ℕ, 2^j ≤ S.card ∧
       ∀ p ∈ S, p.Prime ∧ 3*2^j < p ∧ p ≤ 32*j*2^j := by
   let b := j.log2
@@ -179,7 +177,7 @@ theorem reserve_prime_count {j : ℕ} (hj : 24 ≤ j) :
     _ ≤ _ := by gcongr
 
 /-- Sum of the late primes in (4u,8u], at scale u=2^k. -/
-theorem tail_prime_mass {k : ℕ} (hk : 24 ≤ k) :
+lemma tail_prime_mass {k : ℕ} (hk : 24 ≤ k) :
     (2^k)^2 ≤ (k+3)*∑ p ∈ dyadPrimes (4*2^k), p := by
   let u := 2^k
   let A := dyadPrimes (4*u)
@@ -196,14 +194,12 @@ theorem tail_prime_mass {k : ℕ} (hk : 24 ≤ k) :
     u^2 ≤ (2*(k+3)*A.card)*u := by rw [pow_two]; gcongr; omega
     _ ≤ (k+3)*(A.card*(4*u)) := by ring_nf; omega
     _ ≤ _ := Nat.mul_le_mul_left _ hsum
-end A167485Research
 
-namespace A167485Research
 open Finset
 
 /-- Quantitative bridge for finite certificate scales: choose an integral dyadic
 band above all base primes and below the square of their common lower bound. -/
-theorem dyad_prime_mass {k : ℕ} (hk : 24 ≤ k) :
+lemma dyad_prime_mass {k : ℕ} (hk : 24 ≤ k) :
     (2^k)^2 ≤ (2*(k+1)) * ∑ p ∈ dyadPrimes (2^k), p := by
   let n : ℕ := 2^k
   let A := dyadPrimes n
@@ -215,9 +211,7 @@ theorem dyad_prime_mass {k : ℕ} (hk : 24 ≤ k) :
     (2^k)^2 ≤ (2*(k+1)*A.card)*n := by rw [pow_two]; exact Nat.mul_le_mul_right n h
     _ = (2*(k+1))*(A.card*n) := Nat.mul_assoc _ _ _
     _ ≤ _ := Nat.mul_le_mul_left _ hs
-end A167485Research
 
-namespace A167485Research
 
 abbrev scaleT (j : ℕ) := 2^j
 abbrev scaleU (j : ℕ) := scaleT j * scaleT j
@@ -228,7 +222,7 @@ abbrev scaleM (j : ℕ) := 512*scaleT j*scaleH j
 abbrev scaleStart (j : ℕ) :=
   1 + 2*scaleU j*scaleM j + scaleT j*(32*j*scaleT j)
 
-private theorem scale_growth {j : ℕ} (hj : 34 ≤ j) :
+private lemma scale_growth {j : ℕ} (hj : 34 ≤ j) :
     32768*(scaleH j)^3 < scaleT j := by
   induction j, hj using Nat.le_induction with
   | base => decide
@@ -242,7 +236,7 @@ private theorem scale_growth {j : ℕ} (hj : 34 ≤ j) :
     change 32768 * (scaleH j)^3 < 2^j at ih
     omega
 
-private theorem scale_params {j : ℕ} (hj : 34 ≤ j) :
+private lemma scale_params {j : ℕ} (hj : 34 ≤ j) :
     1 ≤ scaleH j ∧ 16*scaleH j ≤ scaleT j ∧ 32*j < scaleT j := by
   have h := scale_growth hj
   have h1 : 1 ≤ scaleH j := by simp only [scaleH]; omega
@@ -250,11 +244,11 @@ private theorem scale_params {j : ℕ} (hj : 34 ≤ j) :
   have h32 : 32*j ≤ 16*scaleH j := by dsimp [scaleH]; omega
   omega
 
-theorem scaleD_pos {j : ℕ} (hj : 34 ≤ j) : 0 < scaleD j := by
+lemma scaleD_pos {j : ℕ} (hj : 34 ≤ j) : 0 < scaleD j := by
   have ⟨h,h1,_⟩ := scale_params hj
   exact Nat.div_pos (by omega) (by positivity)
 
-private theorem scaleD_sandwich {j : ℕ} (hj : 34 ≤ j) :
+private lemma scaleD_sandwich {j : ℕ} (hj : 34 ≤ j) :
     scaleT j ≤ 16*scaleH j*scaleD j ∧ 8*scaleH j*scaleD j ≤ scaleT j := by
   let m := 8*scaleH j
   have hm : 0 < m := by dsimp [m,scaleH]; positivity
@@ -267,10 +261,10 @@ private theorem scaleD_sandwich {j : ℕ} (hj : 34 ≤ j) :
   dsimp [m] at hlow hrem hdecomp hMD
   constructor <;> nlinarith
 
-theorem scale_bins_cover {j : ℕ} (hj : 34 ≤ j) : scaleT j ≤ scaleD j * scaleBins j := by
+lemma scale_bins_cover {j : ℕ} (hj : 34 ≤ j) : scaleT j ≤ scaleD j * scaleBins j := by
   simpa [scaleBins, Nat.mul_comm] using (scaleD_sandwich hj).1
 
-theorem scale_band_enough {j : ℕ} (hj : 34 ≤ j) :
+lemma scale_band_enough {j : ℕ} (hj : 34 ≤ j) :
     scaleT j*scaleD j + scaleBins j*scaleM j < (dyadPrimes (scaleU j)).card := by
   let t := scaleT j
   let h := scaleH j
@@ -291,10 +285,10 @@ theorem scale_band_enough {j : ℕ} (hj : 34 ≤ j) :
   have hg' := Nat.mul_lt_mul_of_pos_right hg hp
   nlinarith only [hK,hK',hD',hg']
 
-theorem scale_prime_range {j : ℕ} (hj : 34 ≤ j) : 32*j*scaleT j < scaleU j :=
+lemma scale_prime_range {j : ℕ} (hj : 34 ≤ j) : 32*j*scaleT j < scaleU j :=
   Nat.mul_lt_mul_of_pos_right (scale_params hj).2.2 (Nat.two_pow_pos _)
 
-theorem scale_offsets {j d : ℕ} (hj : 34 ≤ j) (hd : scaleD j ≤ d) :
+lemma scale_offsets {j d : ℕ} (hj : 34 ≤ j) (hd : scaleD j ≤ d) :
     8*scaleU j + d*(32*j*scaleT j) ≤ d*scaleM j := by
   let t := scaleT j
   let h := scaleH j
@@ -306,7 +300,7 @@ theorem scale_offsets {j d : ℕ} (hj : 34 ≤ j) (hd : scaleD j ≤ d) :
   change 8*(t*t)+d*(32*j*t) ≤ d*(512*t*h)
   nlinarith only [hg,hjh',Nat.zero_le (d*t*h)]
 
-theorem scaleStart_overlap {j : ℕ} (hj : 34 ≤ j) :
+lemma scaleStart_overlap {j : ℕ} (hj : 34 ≤ j) :
     scaleStart (j+1) ≤ ∑ p ∈ dyadPrimes (4*scaleU j), p := by
   let t := scaleT j
   let h := scaleH j
@@ -337,10 +331,10 @@ theorem scaleStart_overlap {j : ℕ} (hj : 34 ≤ j) :
   change (t*t)^2 ≤ (h+2)*_ at hm
   exact Nat.le_of_mul_le_mul_left (hsm.trans hm) (by omega)
 
-theorem scaleStart_at_base : scaleStart 34 < 10^36 := by decide
+lemma scaleStart_at_base : scaleStart 34 < 10^36 := by decide
 
 /-- Locate the dyadic band for each integer above the finite bridge. -/
-theorem exists_covering_scale {n : ℕ} (hn : scaleStart 34 ≤ n) :
+lemma exists_covering_scale {n : ℕ} (hn : scaleStart 34 ≤ n) :
     ∃ j : ℕ, 34 ≤ j ∧ scaleStart j ≤ n ∧
       n ≤ ∑ p ∈ dyadPrimes (4*scaleU j), p := by
   by_contra! h
@@ -362,12 +356,10 @@ theorem exists_covering_scale {n : ℕ} (hn : scaleStart 34 ≤ n) :
     exact h1.trans (h2.trans (Nat.le_add_left _ _))
   change n+34 ≤ scaleStart (n+34) at hl
   omega
-end A167485Research
 
-namespace A167485Research
 
 /-- Bucket by position and residue; assign each non-minimum to the minimum of its bucket. -/
-theorem frequent_gap {s : Finset ℕ} {u t D l M : ℕ} (ht : 0 < t) (hD : 0 < D)
+lemma frequent_gap {s : Finset ℕ} {u t D l M : ℕ} (ht : 0 < t) (hD : 0 < D)
     (hband : ∀ x ∈ s, u ≤ x ∧ x < u+t*t) (hwidth : t ≤ D*l)
     (hmany : t*D + l*M < s.card) :
     ∃ d A, D ≤ d ∧ d < t ∧ M ≤ A.card ∧ A ⊆ s ∧
@@ -463,30 +455,28 @@ theorem frequent_gap {s : Finset ℕ} {u t D l M : ℕ} (ht : 0 < t) (hD : 0 < D
     intro x hx hsx
     obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
     exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hsx).1).2 (props z hz).2.2
-end A167485Research
 
-namespace A167485Research
 
 private def subsetResidues (d : ℕ) (S : Finset ℕ) : Finset (ZMod d) :=
   S.powerset.image fun (T : Finset ℕ) => ∑ p ∈ T, (p : ZMod d)
 
-private theorem mem_subsetResidues {d : ℕ} {S : Finset ℕ} {x : ZMod d} :
+private lemma mem_subsetResidues {d : ℕ} {S : Finset ℕ} {x : ZMod d} :
     x ∈ subsetResidues d S ↔ ∃ T ⊆ S, ∑ p ∈ T, (p : ZMod d) = x := by
   simp [subsetResidues]
 
-private theorem subsetResidues_mono (d : ℕ) {S T : Finset ℕ} (h : S ⊆ T) :
+private lemma subsetResidues_mono (d : ℕ) {S T : Finset ℕ} (h : S ⊆ T) :
     subsetResidues d S ⊆ subsetResidues d T := by
   intro x hx
   obtain ⟨U,hU,rfl⟩ := mem_subsetResidues.mp hx
   exact mem_subsetResidues.mpr ⟨U,hU.trans h,rfl⟩
 
-private theorem translate_mem {d p : ℕ} {S : Finset ℕ} (hp : p ∉ S) {x : ZMod d}
+private lemma translate_mem {d p : ℕ} {S : Finset ℕ} (hp : p ∉ S) {x : ZMod d}
     (hx : x ∈ subsetResidues d S) : x+p ∈ subsetResidues d (insert p S) := by
   obtain ⟨T,hT,rfl⟩ := mem_subsetResidues.mp hx
   refine mem_subsetResidues.mpr ⟨insert p T, Finset.insert_subset_insert _ hT, ?_⟩
   rw [Finset.sum_insert (fun h => hp (hT h)), add_comm]
 
-private theorem grow_residues {d p : ℕ} [NeZero d] {S : Finset ℕ}
+private lemma grow_residues {d p : ℕ} [NeZero d] {S : Finset ℕ}
     (hp : p ∉ S) (hunit : p.Coprime d) (hne : subsetResidues d S ≠ Finset.univ) :
     subsetResidues d S ⊂ subsetResidues d (insert p S) := by
   refine Finset.ssubset_iff_subset_ne.mpr
@@ -507,7 +497,7 @@ private theorem grow_residues {d p : ℕ} [NeZero d] {S : Finset ℕ}
   change x * (↑u⁻¹ : ZMod d) * ↑u ∈ subsetResidues d S at hh
   simpa only [mul_assoc, Units.inv_mul, mul_one] using hh
 
-private theorem residue_lower_bound {d : ℕ} [NeZero d] (S : Finset ℕ)
+private lemma residue_lower_bound {d : ℕ} [NeZero d] (S : Finset ℕ)
     (hc : ∀ p ∈ S, p.Coprime d) :
     min d (S.card+1) ≤ (subsetResidues d S).card := by
   classical
@@ -525,7 +515,7 @@ private theorem residue_lower_bound {d : ℕ} [NeZero d] (S : Finset ℕ)
       omega
 
 /-- An attained integer representative of any residue, selected from the unused pool. -/
-theorem representative_of_coprime {d : ℕ} (hd : 0 < d) (S : Finset ℕ)
+lemma representative_of_coprime {d : ℕ} (hd : 0 < d) (S : Finset ℕ)
     (hc : ∀ p ∈ S, p.Coprime d) (hn : d ≤ S.card+1) (n : ℕ) :
     ∃ T ⊆ S, (∑ p ∈ T, p) ≡ n [MOD d] := by
   let : NeZero d := ⟨hd.ne'⟩
@@ -540,7 +530,7 @@ theorem representative_of_coprime {d : ℕ} (hd : 0 < d) (S : Finset ℕ)
 
 /-- A full progression in one pool and representatives from a disjoint pool
 fill all the intermediate values once there is room for the correction sum. -/
-theorem interval_of_progression_coprime {d B M : ℕ} (hd : 0 < d)
+lemma interval_of_progression_coprime {d B M : ℕ} (hd : 0 < d)
     (P S : Finset ℕ) (hdis : Disjoint P S) (hc : ∀ p ∈ S, p.Coprime d)
     (hcard : d ≤ S.card+1)
     (hprog : ∀ j ≤ M, ∃ U ⊆ P, ∑ p ∈ U, p = B + d*j)
@@ -558,7 +548,7 @@ theorem interval_of_progression_coprime {d B M : ℕ} (hd : 0 < d)
 
 /-- Take one element from each disjoint pair at distance d. Switching any j
 pairs to their right endpoints realizes the corresponding progression term. -/
-theorem fixed_pairs_progression (A : Finset ℕ) (d : ℕ)
+lemma fixed_pairs_progression (A : Finset ℕ) (d : ℕ)
     (hpair : Disjoint A (A.image (·+d))) (j : ℕ) (hj : j ≤ A.card) :
     ∃ U ⊆ A ∪ A.image (·+d), (∑ p ∈ U, p) = (∑ p ∈ A, p) + d*j := by
   obtain ⟨T,hT,hcard⟩ := Finset.exists_subset_card_eq hj
@@ -572,7 +562,7 @@ theorem fixed_pairs_progression (A : Finset ℕ) (d : ℕ)
     rw [Nat.mul_comm j d]
   · intro a _ b _ h; exact Nat.add_right_cancel h
 
-theorem interval_of_disjoint_pairs (A S : Finset ℕ) (d : ℕ) (hd : 0 < d)
+lemma interval_of_disjoint_pairs (A S : Finset ℕ) (d : ℕ) (hd : 0 < d)
     (hpairs : Disjoint A (A.image (·+d))) (hdis : Disjoint (A ∪ A.image (·+d)) S)
     (hc : ∀ p ∈ S, p.Coprime d) (hn : d ≤ S.card+1) (n : ℕ)
     (hlo : (∑ p ∈ A, p) + ∑ p ∈ S, p ≤ n)
@@ -580,12 +570,8 @@ theorem interval_of_disjoint_pairs (A S : Finset ℕ) (d : ℕ) (hd : 0 < d)
     ∃ W ⊆ (A ∪ A.image (·+d)) ∪ S, ∑ p ∈ W, p = n :=
   interval_of_progression_coprime hd _ _ hdis hc hn (fixed_pairs_progression A d hpairs) n hlo hhi
 
-end A167485Research
-
-namespace A167485Research
-
 /-- Append any disjoint finite family whose members each fit the initial width. -/
-theorem cover_union_small {P : Finset ℕ} {lo hi : ℕ} (hle : lo ≤ hi)
+lemma cover_union_small {P : Finset ℕ} {lo hi : ℕ} (hle : lo ≤ hi)
     (hP : ∀ n, lo ≤ n → n ≤ hi → Attains P n)
     (T : Finset ℕ) (hd : Disjoint P T) (hgap : ∀ p ∈ T, lo+p ≤ hi+1) :
     ∀ n, lo ≤ n → n ≤ hi + ∑ p ∈ T, p → Attains (P ∪ T) n := by
@@ -604,11 +590,11 @@ theorem cover_union_small {P : Finset ℕ} {lo hi : ℕ} (hle : lo ≤ hi)
 
 private abbrev primeTail (old top : ℕ) := (Finset.Ioc old top).filter Nat.Prime
 
-private theorem primeTail_mem {old top p : ℕ} :
+private lemma primeTail_mem {old top p : ℕ} :
     p ∈ primeTail old top ↔ old < p ∧ p ≤ top ∧ p.Prime := by
   simp [primeTail, and_assoc]
 
-private theorem primeTail_succ {old top : ℕ} :
+private lemma primeTail_succ {old top : ℕ} :
     primeTail old (top+1) = if old < top+1 ∧ (top+1).Prime
       then insert (top+1) (primeTail old top) else primeTail old top := by
   ext p
@@ -632,7 +618,7 @@ private theorem primeTail_succ {old top : ℕ} :
 
 /-- Append every prime through top, even when this exceeds the initial width.
 Each appended prime pays for the next one, by Bertrand's postulate. -/
-theorem tail_primes_cover {P : Finset ℕ} {old lo hi : ℕ} (hold : 0 < old)
+lemma tail_primes_cover {P : Finset ℕ} {old lo hi : ℕ} (hold : 0 < old)
     (hpool : ∀ p ∈ P, p ≤ old) (hle : lo ≤ hi)
     (hP : ∀ n, lo ≤ n → n ≤ hi → Attains P n) (hw : lo+2*old ≤ hi+1) (top : ℕ) :
     ∀ n, lo ≤ n → n ≤ hi + ∑ p ∈ (Finset.Ioc old top).filter Nat.Prime, p →
@@ -669,11 +655,7 @@ theorem tail_primes_cover {P : Finset ℕ} {old lo hi : ℕ} (hold : 0 < old)
         · have := ih.2 q hq; omega
     · exact ih
 
-end A167485Research
-
-namespace A167485Research
-
-private theorem filter_prefix (xs : List ℕ) (c : ℕ) (hs : xs.Pairwise (· ≤ ·)) :
+private lemma filter_prefix (xs : List ℕ) (c : ℕ) (hs : xs.Pairwise (· ≤ ·)) :
     ∃ j, xs.take j = xs.filter (· < c) := by
   induction xs with
   | nil => exact ⟨0,rfl⟩
@@ -687,7 +669,7 @@ private theorem filter_prefix (xs : List ℕ) (c : ℕ) (hs : xs.Pairwise (· �
         fun z hz => by have := hall z hz; simp; omega
       simp [hx,he]
 
-private theorem prime_mem_of_dvd {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p)
+private lemma prime_mem_of_dvd {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p)
     {q : ℕ} (hq : q.Prime) (hd : q ∣ ∏ p ∈ s, p) : q ∈ s := by
   obtain ⟨p,hp,hqp⟩ := (hq.prime.dvd_finsetProd_iff id).mp hd
   have he : q = p := ((Nat.dvd_prime (hs _ hp)).mp hqp).resolve_left hq.ne_one
@@ -695,7 +677,7 @@ private theorem prime_mem_of_dvd {s : Finset ℕ} (hs : ∀ p ∈ s, Nat.Prime p
 
 /-- The beginning of the sorted divisor list of a product of distinct primes
 whose largest member is below the square of their common lower bound. -/
-theorem prime_subset_prefix (s : Finset ℕ) (b : ℕ) (hb : 2 ≤ b)
+lemma prime_subset_prefix (s : Finset ℕ) (b : ℕ) (hb : 2 ≤ b)
     (hs : ∀ p ∈ s, Nat.Prime p ∧ b ≤ p ∧ p < b*b) :
     ∃ j, ((((∏ p ∈ s, p).divisors.sort (· ≤ ·)).take j).sum) = 1 + ∑ p ∈ s, p := by
   let m := ∏ p ∈ s, p
@@ -740,14 +722,11 @@ theorem prime_subset_prefix (s : Finset ℕ) (b : ℕ) (hb : 2 ≤ b)
   have hsum := congrArg Multiset.sum hmulti
   have h1 : 1 ∉ s := fun h => (hs 1 h).1.not_dvd_one (dvd_refl _)
   simpa [h1, Multiset.sum_coe] using hsum
-end A167485Research
 
-namespace A167485Research
-open Finset
 
 /-- Assemble one large-scale interval from the count estimates. The endpoints refer to
 the divisor sum itself, including the initial divisor one. -/
-theorem large_band_coverage {j t D l M : ℕ} (hj : 24 ≤ j) (ht : t = 2^j)
+lemma large_band_coverage {j t D l M : ℕ} (hj : 24 ≤ j) (ht : t = 2^j)
     (hD : 0 < D) (hl : t ≤ D*l)
     (hcount : t*D+l*M < (dyadPrimes (t*t)).card)
     (hwidth : 8*(t*t) + D*(32*j*t) ≤ D*M)
@@ -835,11 +814,9 @@ theorem large_band_coverage {j t D l M : ℕ} (hj : 24 ≤ j) (ht : t = 2^j)
       exact ⟨hpp,by omega,by omega⟩
   obtain ⟨k,hk⟩ := prime_subset_prefix W (3*t) (by omega) hW'
   exact ⟨_,Finset.prod_pos (fun p hp => (hW' p hp).1.pos), k, by rw [hk,hval]; omega⟩
-end A167485Research
 
-namespace A167485Research
 
-theorem from_scale_start (n : ℕ) (hn : scaleStart 34 ≤ n) :
+lemma from_scale_start (n : ℕ) (hn : scaleStart 34 ≤ n) :
     ∃ m > 0, ∃ k, ((m.divisors.sort (· ≤ ·)).take k).sum = n := by
   obtain ⟨j,hj,hlo,hhi⟩ := exists_covering_scale hn
   have hb : 3 < scaleT j := by
@@ -849,11 +826,9 @@ theorem from_scale_start (n : ℕ) (hn : scaleStart 34 ≤ n) :
   exact large_band_coverage (j := j) (by omega) rfl (scaleD_pos hj)
     (scale_bins_cover hj) (scale_band_enough hj) (scale_offsets hj le_rfl)
     (scale_prime_range hj) hb n hlo hhi
-end A167485Research
 
-namespace A167485Research
 
-private theorem sorted_divs (m : ℕ) (hm : 0 < m) :
+private lemma sorted_divs (m : ℕ) (hm : 0 < m) :
     (Nat.divisors m).sort (· ≤ ·) = (List.range (m+1)).filter (fun d => d ∣ m) := by
   apply List.SortedLT.eq_of_mem_iff
   · exact Finset.sortedLT_sort _
@@ -868,100 +843,103 @@ private theorem sorted_divs (m : ℕ) (hm : 0 < m) :
     exact ⟨h,hm.ne'⟩
 
 /-- Explicit divisor-prefix witnesses for all admissible targets below 88. -/
-theorem small_prefix (n : ℕ) (hn : n < 88) (h2 : n ≠ 2) (h5 : n ≠ 5) :
+lemma small_prefix (n : ℕ) (hn : n < 88) (h2 : n ≠ 2) (h5 : n ≠ 5) :
     ∃ m > 0, ∃ j : ℕ, (((Nat.divisors m).sort (· ≤ ·)).take j).sum = n := by
+  have wit (m j : ℕ) (hm : 0 < m := by decide)
+      (hj : (((Nat.divisors m).sort (· ≤ ·)).take j).sum = n := by
+        rw [sorted_divs _ (by decide)]; decide) :
+      ∃ m > 0, ∃ j : ℕ, (((Nat.divisors m).sort (· ≤ ·)).take j).sum = n :=
+    ⟨m, hm, j, hj⟩
   interval_cases n
-  · exact ⟨1, by decide, 0, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨1, by decide, 1, by rw [sorted_divs _ (by decide)]; decide⟩
+  · exact wit 1 0
+  · exact wit 1 1
   · contradiction
-  · exact ⟨2, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨3, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
+  · exact wit 2 2
+  · exact wit 3 2
   · contradiction
-  · exact ⟨5, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨4, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨7, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨15, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨12, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨21, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨6, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨9, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨13, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨8, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨12, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨30, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨10, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨42, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨19, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨18, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨20, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨57, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨14, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨36, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨46, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨30, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨12, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨102, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨29, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨16, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨21, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨42, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨62, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨84, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨22, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨36, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨37, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨18, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨27, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨63, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨20, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨50, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨43, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨66, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨52, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨129, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨33, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨75, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨40, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨78, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨48, by decide, 8, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨220, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨34, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨36, by decide, 8, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨28, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨49, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨60, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨265, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨24, by decide, 8, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨132, by decide, 8, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨61, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨32, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨56, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨117, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨54, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨100, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨67, by decide, 2, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨90, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨84, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨201, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨30, by decide, 8, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨98, by decide, 5, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨70, by decide, 7, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨190, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨48, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨219, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨45, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨144, by decide, 10, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨57, by decide, 4, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨126, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨108, by decide, 9, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨237, by decide, 3, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨44, by decide, 6, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨180, by decide, 11, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨120, by decide, 11, by rw [sorted_divs _ (by decide)]; decide⟩
-  · exact ⟨72, by decide, 10, by rw [sorted_divs _ (by decide)]; decide⟩
-end A167485Research
+  · exact wit 5 2
+  · exact wit 4 3
+  · exact wit 7 2
+  · exact wit 15 3
+  · exact wit 12 4
+  · exact wit 21 3
+  · exact wit 6 4
+  · exact wit 9 3
+  · exact wit 13 2
+  · exact wit 8 4
+  · exact wit 12 5
+  · exact wit 30 5
+  · exact wit 10 4
+  · exact wit 42 5
+  · exact wit 19 2
+  · exact wit 18 5
+  · exact wit 20 5
+  · exact wit 57 3
+  · exact wit 14 4
+  · exact wit 36 6
+  · exact wit 46 3
+  · exact wit 30 6
+  · exact wit 12 6
+  · exact wit 102 5
+  · exact wit 29 2
+  · exact wit 16 5
+  · exact wit 21 4
+  · exact wit 42 6
+  · exact wit 62 3
+  · exact wit 84 7
+  · exact wit 22 4
+  · exact wit 36 7
+  · exact wit 37 2
+  · exact wit 18 6
+  · exact wit 27 4
+  · exact wit 63 5
+  · exact wit 20 6
+  · exact wit 50 5
+  · exact wit 43 2
+  · exact wit 66 6
+  · exact wit 52 5
+  · exact wit 129 3
+  · exact wit 33 4
+  · exact wit 75 5
+  · exact wit 40 7
+  · exact wit 78 6
+  · exact wit 48 8
+  · exact wit 220 7
+  · exact wit 34 4
+  · exact wit 36 8
+  · exact wit 28 6
+  · exact wit 49 3
+  · exact wit 60 9
+  · exact wit 265 3
+  · exact wit 24 8
+  · exact wit 132 8
+  · exact wit 61 2
+  · exact wit 32 6
+  · exact wit 56 7
+  · exact wit 117 5
+  · exact wit 54 7
+  · exact wit 100 7
+  · exact wit 67 2
+  · exact wit 90 9
+  · exact wit 84 9
+  · exact wit 201 3
+  · exact wit 30 8
+  · exact wit 98 5
+  · exact wit 70 7
+  · exact wit 190 6
+  · exact wit 48 9
+  · exact wit 219 3
+  · exact wit 45 6
+  · exact wit 144 10
+  · exact wit 57 4
+  · exact wit 126 9
+  · exact wit 108 9
+  · exact wit 237 3
+  · exact wit 44 6
+  · exact wit 180 11
+  · exact wit 120 11
+  · exact wit 72 10
 
-namespace A167485Research
 
 private def seedPick (pool : List ℕ) (n : ℕ) :=
   ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ pool) ∧ ∑ x ∈ s, x = n
@@ -977,7 +955,7 @@ private def pairOK : List (ℕ × ℕ) → Bool
   | [] => true
   | (_,g)::tail => decide (g ≤ pairWidth tail + 1) && pairOK tail
 
-private theorem append_pick {l L : List ℕ} {p v : ℕ} (fresh : p ∉ l)
+private lemma append_pick {l L : List ℕ} {p v : ℕ} (fresh : p ∉ l)
     (inc : ∀ x ∈ l, x ∈ L) (hp : p ∈ L) (h : seedPick l v) : seedPick L (p+v) := by
   obtain ⟨s, hs, he⟩ := h
   refine ⟨insert p s, ?_, ?_⟩
@@ -987,7 +965,7 @@ private theorem append_pick {l L : List ℕ} {p v : ℕ} (fresh : p ∉ l)
     · exact inc _ (hs _ hx)
   · rw [Finset.sum_insert (fun hm => fresh (hs p hm)), he]
 
-private theorem pair_sound (cert : List (ℕ × ℕ)) (hw : pairOK cert = true)
+private lemma pair_sound (cert : List (ℕ × ℕ)) (hw : pairOK cert = true)
     (hd : (pairTerms cert).Nodup) :
     ∀ j ≤ pairWidth cert, seedPick (pairTerms cert) (pairBase cert + 2*j) := by
   induction cert with
@@ -1020,7 +998,7 @@ def finitePrimeSeed (s cap lo hi : ℕ) : Prop :=
   ∀ n, lo ≤ n → n ≤ hi → ∃ picked : Finset ℕ,
     (∀ p ∈ picked, s ≤ p ∧ p ≤ cap ∧ p.Prime) ∧ ∑ p ∈ picked, p = n
 
-private theorem bridge_sound (cert : List (ℕ × ℕ)) (extra s cap : ℕ)
+private lemma bridge_sound (cert : List (ℕ × ℕ)) (extra s cap : ℕ)
     (hw : pairOK cert = true) (hd : (extra :: pairTerms cert).Nodup)
     (hodd : extra % 2 = 1)
     (hp : ∀ p ∈ extra :: pairTerms cert, s ≤ p ∧ p ≤ cap ∧ p.Prime) :
@@ -1041,15 +1019,13 @@ private theorem bridge_sound (cert : List (ℕ × ℕ)) (extra s cap : ℕ)
       exact eq ▸ h
   obtain ⟨g,hg,he⟩ := hPick
   exact ⟨g,fun p h => hp p (hg p h),he⟩
-end A167485Research
 
-namespace A167485Research
 
 private def seedMask : List ℕ → ℕ
   | [] => 1
   | p::l => let m := seedMask l; m ||| (m <<< p)
 
-private theorem seedMask_sound (l : List ℕ) (hd : l.Nodup) (n : ℕ)
+private lemma seedMask_sound (l : List ℕ) (hd : l.Nodup) (n : ℕ)
     (h : (seedMask l).testBit n = true) : seedPick l n := by
   induction l generalizing n with
   | nil =>
@@ -1067,7 +1043,7 @@ private theorem seedMask_sound (l : List ℕ) (hd : l.Nodup) (n : ℕ)
         (ih hd _ hy'.2)
       simpa [Nat.add_sub_of_le hy'.1] using h
 
-private theorem small_seed_sound (l : List ℕ) (s cap lo count : ℕ) (hd : l.Nodup)
+private lemma small_seed_sound (l : List ℕ) (s cap lo count : ℕ) (hd : l.Nodup)
     (hp : ∀ p ∈ l, s ≤ p ∧ p ≤ cap ∧ p.Prime)
     (hok : (List.range (count+1)).all (fun k => (seedMask l).testBit (lo+k)) = true) :
     finitePrimeSeed s cap lo (lo+count) := by
@@ -1076,824 +1052,64 @@ private theorem small_seed_sound (l : List ℕ) (s cap lo count : ℕ) (hd : l.N
   rw [Nat.add_sub_of_le hlo] at hn
   obtain ⟨g,hg,he⟩ := seedMask_sound _ hd n hn
   exact ⟨g, fun p h => hp _ (hg p h), he⟩
-end A167485Research
 
-namespace A167485Research
 
-private structure PCert where
-  pred : ℕ
-  base : ℕ
-  factors : List ℕ
-
-private def PCert.val (c : PCert) := c.pred + 1
-
-private def PCert.check (c : PCert) (known : List ℕ) : Bool :=
-  let a : ZMod (c.pred+1) := c.base
-  c.pred != 0 && c.factors.prod == c.pred &&
-    c.factors.all (fun q => q ∈ known) &&
-    decide (npowBinRecAuto c.pred a = 1) &&
-    c.factors.all (fun q => decide (npowBinRecAuto (c.pred/q) a ≠ 1))
-
-private lemma prime_mem_factors {p : ℕ} (hp : p.Prime) {l : List ℕ}
-    (h : ∀ q ∈ l, q.Prime) (hdvd : p ∣ l.prod) : p ∈ l := by
-  induction l with
-  | nil => exact False.elim (hp.not_dvd_one hdvd)
-  | cons a t ih =>
-    rcases hp.dvd_mul.mp hdvd with h1|h2
-    · have ha := h a List.mem_cons_self
-      have eq := ((Nat.dvd_prime ha).mp h1).resolve_left hp.ne_one
-      exact List.mem_cons.mpr (Or.inl eq)
-    · exact List.mem_cons_of_mem _ (ih (fun q hq => h q (List.mem_cons_of_mem _ hq)) h2)
-
-private theorem PCert.sound {c : PCert} {known : List ℕ}
-    (h : ∀ q ∈ known, q.Prime) (ok : c.check known = true) : c.val.Prime := by
-  simp only [PCert.check, Bool.and_eq_true, bne_iff_ne, beq_iff_eq,
-    List.all_eq_true, decide_eq_true_eq] at ok
-  obtain ⟨⟨⟨⟨_,hprod⟩,hknown⟩,hpow⟩,hdiv⟩ := ok
-  apply lucas_primality _ (c.base : ZMod (c.pred+1))
-  · change npowRecAuto c.pred _ = _
-    rw [npowRec_eq_npowBinRec]
-    exact hpow
-  · intro q hq hd
-    have hd' : q ∣ c.factors.prod := by rw [hprod]; exact hd
-    have hmem := prime_mem_factors hq (fun q hq => h q (hknown q hq)) hd'
-    change npowRecAuto (c.pred / q) _ ≠ _
-    rw [npowRec_eq_npowBinRec]
-    exact hdiv q hmem
-
-private def certSeqOK : List PCert → Bool
-  | [] => true
-  | c::cs => c.check (2::cs.map PCert.val) && certSeqOK cs
-
-private theorem certSeq_sound (cs : List PCert) (h : certSeqOK cs = true) :
-    ∀ p ∈ 2 :: cs.map PCert.val, p.Prime := by
-  induction cs with
-  | nil =>
-    intro p hp
-    simpa using (List.mem_singleton.mp hp ▸ Nat.prime_two : Nat.Prime p)
-  | cons c cs ih =>
-    simp only [certSeqOK, Bool.and_eq_true] at h
-    obtain ⟨hc,ht⟩ := h
-    have hx := ih ht
-    intro p hp
-    simp only [List.map_cons, List.mem_cons] at hp
-    rcases hp with rfl | rfl | hm
-    · exact Nat.prime_two
-    · exact PCert.sound hx hc
-    · exact hx p (List.mem_cons_of_mem _ hm)
-end A167485Research
-
-namespace A167485Research
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-private def primeTable : List PCert := [
-  ⟨15000006156, 2, [2, 2, 3, 2081, 600673]⟩,
-  ⟨15000004686, 3, [2, 3, 8011, 312071]⟩,
-  ⟨15000004476, 2, [2, 2, 3, 3, 59, 7062149]⟩,
-  ⟨15000003858, 2, [2, 3, 7, 3067, 116447]⟩,
-  ⟨15000003786, 3, [2, 3, 1753, 1426127]⟩,
-  ⟨15000003522, 2, [2, 3, 3, 3, 7, 83, 113, 4231]⟩,
-  ⟨15000003288, 7, [2, 2, 2, 3, 3, 23, 9057973]⟩,
-  ⟨15000003198, 3, [2, 3, 3, 3, 277777837]⟩,
-  ⟨15000002526, 6, [2, 3, 83, 30120487]⟩,
-  ⟨15000001872, 5, [2, 2, 2, 2, 3, 37, 47, 71, 2531]⟩,
-  ⟨15000001518, 3, [2, 3, 2500000253]⟩,
-  ⟨14294968888, 3, [2, 2, 2, 389, 4593499]⟩,
-  ⟨12147484038, 6, [2, 3, 2024580673]⟩,
-  ⟨11073742870, 7, [2, 5, 619, 1788973]⟩,
-  ⟨10536871998, 6, [2, 3, 41, 42832813]⟩,
-  ⟨10268436196, 2, [2, 2, 2567109049]⟩,
-  ⟨10134218046, 3, [2, 3, 2339, 722119]⟩,
-  ⟨10067110240, 3, [2, 2, 2, 2, 2, 5, 11, 5719949]⟩,
-  ⟨10033555422, 5, [2, 3, 11, 71, 107, 20011]⟩,
-  ⟨10016778178, 2, [2, 11, 455308099]⟩,
-  ⟨10008389496, 5, [2, 2, 2, 3, 7, 463, 128669]⟩,
-  ⟨10004195302, 5, [2, 1607, 3112693]⟩,
-  ⟨10002097782, 3, [2, 3, 3, 3, 139, 1332547]⟩,
-  ⟨10001049328, 3, [2, 2, 2, 2, 131, 4771493]⟩,
-  ⟨10000524408, 17, [2, 2, 2, 3, 7, 113, 709, 743]⟩,
-  ⟨10000263526, 5, [2, 11, 11, 11, 31, 179, 677]⟩,
-  ⟨10000134012, 5, [2, 2, 3, 11, 241, 314351]⟩,
-  ⟨10000065742, 5, [2, 181, 27624491]⟩,
-  ⟨10000033026, 2, [2, 3, 1151, 1448021]⟩,
-  ⟨10000017916, 2, [2, 2, 7, 17, 29, 41, 17669]⟩,
-  ⟨10000008870, 3, [2, 3, 5, 37, 9009017]⟩,
-  ⟨10000006156, 2, [2, 2, 7, 967, 369331]⟩,
-  ⟨10000004686, 5, [2, 7, 163, 971, 4513]⟩,
-  ⟨10000004476, 2, [2, 2, 7, 7, 7, 11, 149, 4447]⟩,
-  ⟨10000004236, 2, [2, 2, 2467, 1013377]⟩,
-  ⟨10000003858, 2, [2, 13, 293, 1312681]⟩,
-  ⟨10000003786, 2, [2, 47, 109, 975991]⟩,
-  ⟨10000003522, 2, [2, 271, 367, 50273]⟩,
-  ⟨10000003288, 3, [2, 2, 2, 11, 43, 2642707]⟩,
-  ⟨10000003198, 7, [2, 5000001599]⟩,
-  ⟨10000002940, 3, [2, 2, 5, 31, 47, 571, 601]⟩,
-  ⟨10000002526, 5, [2, 71, 101, 337, 2069]⟩,
-  ⟨10000002450, 2, [2, 3, 5, 5, 66666683]⟩,
-  ⟨10000001872, 3, [2, 2, 2, 2, 7, 19, 307, 15307]⟩,
-  ⟨10000001746, 2, [2, 7, 2137, 334247]⟩,
-  ⟨10000001592, 5, [2, 2, 2, 3, 3, 7, 19841273]⟩,
-  ⟨10000001532, 2, [2, 2, 3, 71, 1811, 6481]⟩,
-  ⟨10000001518, 7, [2, 13, 67, 83, 69163]⟩,
-  ⟨10000001382, 3, [2, 3, 7, 449, 530279]⟩,
-  ⟨10000001376, 5, [2, 2, 2, 2, 2, 3, 3, 103, 277, 1217]⟩,
-  ⟨10000001100, 2, [2, 2, 3, 5, 5, 37, 163, 5527]⟩,
-  ⟨10000001086, 5, [2, 17, 919, 320041]⟩,
-  ⟨10000001056, 3, [2, 2, 2, 2, 2, 1871, 167023]⟩,
-  ⟨10000001046, 3, [2, 3, 7, 7, 7, 4859087]⟩,
-  ⟨10000001040, 11, [2, 2, 2, 2, 3, 5, 41666671]⟩,
-  ⟨10000000998, 3, [2, 3, 3, 13, 19, 2249213]⟩,
-  ⟨10000000990, 7, [2, 5, 7, 142857157]⟩,
-  ⟨10000000962, 2, [2, 3, 3, 3, 3, 7, 61, 144563]⟩,
-  ⟨10000000888, 3, [2, 2, 2, 1250000111]⟩,
-  ⟨10000000792, 3, [2, 2, 2, 9539, 131041]⟩,
-  ⟨10000000752, 5, [2, 2, 2, 2, 3, 7, 7, 79, 53819]⟩,
-  ⟨10000000740, 2, [2, 2, 3, 5, 199, 837521]⟩,
-  ⟨10000000722, 3, [2, 3, 137, 12165451]⟩,
-  ⟨10000000678, 7, [2, 17, 5821, 50527]⟩,
-  ⟨10000000630, 22, [2, 5, 73, 97, 141223]⟩,
-  ⟨10000000600, 3, [2, 2, 2, 5, 5, 491, 101833]⟩,
-  ⟨10000000596, 2, [2, 2, 3, 61, 223, 61261]⟩,
-  ⟨10000000588, 2, [2, 2, 9931, 251737]⟩,
-  ⟨10000000536, 5, [2, 2, 2, 3, 23, 43, 601, 701]⟩,
-  ⟨10000000500, 2, [2, 2, 3, 5, 5, 5, 7, 952381]⟩,
-  ⟨10000000468, 2, [2, 2, 2500000117]⟩,
-  ⟨10000000402, 2, [2, 7, 47, 2939, 5171]⟩,
-  ⟨10000000390, 19, [2, 5, 19, 157, 281, 1193]⟩,
-  ⟨10000000318, 7, [2, 7, 11, 64935067]⟩,
-  ⟨10000000278, 11, [2, 3, 3, 43, 79, 163543]⟩,
-  ⟨10000000276, 2, [2, 2, 7, 19, 18796993]⟩,
-  ⟨10000000258, 2, [2, 5000000129]⟩,
-  ⟨10000000206, 3, [2, 3, 3, 3, 7, 4523, 5849]⟩,
-  ⟨10000000146, 2, [2, 3, 6469, 257639]⟩,
-  ⟨10000000140, 6, [2, 2, 3, 5, 13, 103, 124471]⟩,
-  ⟨10000000120, 3, [2, 2, 2, 5, 11, 47, 79, 6121]⟩,
-  ⟨10000000102, 5, [2, 101, 409, 121039]⟩,
-  ⟨10000000096, 3, [2, 2, 2, 2, 2, 193, 1619171]⟩,
-  ⟨10000000068, 6, [2, 2, 3, 347, 2401537]⟩,
-  ⟨10000000060, 2, [2, 2, 5, 500000003]⟩,
-  ⟨10000000032, 5, [2, 2, 2, 2, 2, 3, 11, 17, 557041]⟩,
-  ⟨10000000018, 2, [2, 131, 521, 73259]⟩,
-  ⟨5000001598, 13, [2, 313, 7987223]⟩,
-  ⟨5000000128, 3, [2, 2, 2, 2, 2, 2, 2, 3529, 11069]⟩,
-  ⟨2567109048, 11, [2, 2, 2, 3, 7, 491, 31121]⟩,
-  ⟨2500000252, 2, [2, 2, 7639, 81817]⟩,
-  ⟨2500000116, 2, [2, 2, 3, 208333343]⟩,
-  ⟨2024580672, 5, [2, 2, 2, 2, 2, 2, 3, 3, 3514897]⟩,
-  ⟨1250000110, 17, [2, 5, 43, 457, 6361]⟩,
-  ⟨500000002, 2, [2, 41, 41, 148721]⟩,
-  ⟨455308098, 2, [2, 3, 7, 7, 31, 49957]⟩,
-  ⟨277777836, 2, [2, 2, 3, 3, 3, 3, 7, 122477]⟩,
-  ⟨208333342, 5, [2, 7, 14880953]⟩,
-  ⟨150003618, 3, [2, 3, 25000603]⟩,
-  ⟨150003480, 34, [2, 2, 2, 3, 5, 11, 19, 5981]⟩,
-  ⟨150003312, 10, [2, 2, 2, 2, 3, 29, 107761]⟩,
-  ⟨150003036, 5, [2, 2, 3, 3, 3, 17, 81701]⟩,
-  ⟨150002898, 3, [2, 3, 59, 643, 659]⟩,
-  ⟨150002736, 14, [2, 2, 2, 2, 3, 13, 37, 73, 89]⟩,
-  ⟨150002568, 7, [2, 2, 2, 3, 3, 19, 47, 2333]⟩,
-  ⟨150002058, 2, [2, 3, 1061, 23563]⟩,
-  ⟨150001842, 2, [2, 3, 71, 223, 1579]⟩,
-  ⟨150001398, 3, [2, 3, 3, 29, 113, 2543]⟩,
-  ⟨150001086, 3, [2, 3, 19, 83, 83, 191]⟩,
-  ⟨142857156, 6, [2, 2, 3, 13, 409, 2239]⟩,
-  ⟨133555650, 2, [2, 3, 5, 5, 890371]⟩,
-  ⟨116777782, 5, [2, 11, 191, 27791]⟩,
-  ⟨108389250, 10, [2, 3, 3, 5, 5, 5, 67, 719]⟩,
-  ⟨104194732, 2, [2, 2, 26048683]⟩,
-  ⟨102097812, 2, [2, 2, 3, 8508151]⟩,
-  ⟨101049538, 2, [2, 50524769]⟩,
-  ⟨100524750, 13, [2, 3, 5, 5, 5, 134033]⟩,
-  ⟨100262380, 2, [2, 2, 5, 5013119]⟩,
-  ⟨100131330, 10, [2, 3, 5, 13, 19, 13513]⟩,
-  ⟨100065928, 3, [2, 2, 2, 12508241]⟩,
-  ⟨100032816, 7, [2, 2, 2, 2, 3, 13, 160309]⟩,
-  ⟨100016782, 5, [2, 619, 80789]⟩,
-  ⟨100008198, 3, [2, 3, 3, 47, 118213]⟩,
-  ⟨100004326, 5, [2, 31, 43, 37511]⟩,
-  ⟨100003618, 2, [2, 11, 13, 349663]⟩,
-  ⟨100003480, 3, [2, 2, 2, 5, 2500087]⟩,
-  ⟨100003312, 3, [2, 2, 2, 2, 6250207]⟩,
-  ⟨100003036, 2, [2, 2, 7, 43, 83059]⟩,
-  ⟨100002898, 2, [2, 50001449]⟩,
-  ⟨100002736, 3, [2, 2, 2, 2, 6250171]⟩,
-  ⟨100002568, 3, [2, 2, 2, 17, 457, 1609]⟩,
-  ⟨100002270, 3, [2, 3, 5, 829, 4021]⟩,
-  ⟨100002058, 2, [2, 13, 17, 61, 3709]⟩,
-  ⟨100001842, 2, [2, 50000921]⟩,
-  ⟨100001398, 7, [2, 7, 7142957]⟩,
-  ⟨100001302, 5, [2, 2801, 17851]⟩,
-  ⟨100001218, 2, [2, 19, 227, 11593]⟩,
-  ⟨100001086, 5, [2, 71, 704233]⟩,
-  ⟨100000968, 11, [2, 2, 2, 3, 41, 101627]⟩,
-  ⟨100000962, 2, [2, 3, 3, 5555609]⟩,
-  ⟨100000936, 3, [2, 2, 2, 7, 17, 17, 37, 167]⟩,
-  ⟨100000890, 2, [2, 3, 3, 5, 11, 83, 1217]⟩,
-  ⟨100000668, 6, [2, 2, 3, 31, 268819]⟩,
-  ⟨100000660, 2, [2, 2, 5, 71, 70423]⟩,
-  ⟨100000642, 7, [2, 7, 23, 29, 10709]⟩,
-  ⟨100000576, 3, [2, 2, 2, 2, 2, 2, 13, 120193]⟩,
-  ⟨100000566, 3, [2, 3, 3, 37, 150151]⟩,
-  ⟨100000560, 7, [2, 2, 2, 2, 3, 5, 11, 37879]⟩,
-  ⟨100000540, 2, [2, 2, 5, 241, 20747]⟩,
-  ⟨100000468, 2, [2, 2, 29, 239, 3607]⟩,
-  ⟨100000462, 5, [2, 50000231]⟩,
-  ⟨100000428, 10, [2, 2, 3, 11, 757579]⟩,
-  ⟨100000420, 3, [2, 2, 5, 13, 19, 31, 653]⟩,
-  ⟨100000398, 3, [2, 3, 59, 282487]⟩,
-  ⟨100000392, 5, [2, 2, 2, 3, 17, 83, 2953]⟩,
-  ⟨100000378, 2, [2, 907, 55127]⟩,
-  ⟨100000356, 2, [2, 2, 3, 8333363]⟩,
-  ⟨100000278, 6, [2, 3, 3, 3, 7, 7, 7, 5399]⟩,
-  ⟨100000258, 2, [2, 733, 68213]⟩,
-  ⟨100000236, 18, [2, 2, 3, 7, 29, 41051]⟩,
-  ⟨100000230, 3, [2, 3, 5, 11, 19, 41, 389]⟩,
-  ⟨100000222, 5, [2, 7, 17, 89, 4721]⟩,
-  ⟨100000212, 2, [2, 2, 3, 13, 269, 2383]⟩,
-  ⟨100000192, 3, [2, 2, 2, 2, 2, 2, 19, 82237]⟩,
-  ⟨100000126, 5, [2, 50000063]⟩,
-  ⟨100000122, 11, [2, 3, 37, 450451]⟩,
-  ⟨100000080, 17, [2, 2, 2, 2, 3, 3, 5, 138889]⟩,
-  ⟨100000072, 3, [2, 2, 2, 73, 171233]⟩,
-  ⟨100000048, 3, [2, 2, 2, 2, 31, 37, 5449]⟩,
-  ⟨100000038, 6, [2, 3, 1303, 12791]⟩,
-  ⟨100000036, 2, [2, 2, 25000009]⟩,
-  ⟨100000006, 5, [2, 491, 101833]⟩,
-  ⟨66666682, 2, [2, 2293, 14537]⟩,
-  ⟨64935066, 2, [2, 3, 7, 1546073]⟩,
-  ⟨50524768, 3, [2, 2, 2, 2, 2, 7, 59, 3823]⟩,
-  ⟨50001448, 3, [2, 2, 2, 7, 23, 38821]⟩,
-  ⟨50000920, 3, [2, 2, 2, 5, 1250023]⟩,
-  ⟨50000230, 7, [2, 5, 7, 17, 42017]⟩,
-  ⟨50000062, 7, [2, 7, 3571433]⟩,
-  ⟨42832812, 2, [2, 2, 3, 11, 324491]⟩,
-  ⟨41666670, 3, [2, 3, 3, 3, 5, 154321]⟩,
-  ⟨30120486, 3, [2, 3, 11, 41, 11131]⟩,
-  ⟨27624490, 2, [2, 5, 17, 43, 3779]⟩,
-  ⟨26048682, 2, [2, 3, 3, 3, 11, 43853]⟩,
-  ⟨25000602, 3, [2, 3, 11, 73, 5189]⟩,
-  ⟨25000008, 14, [2, 2, 2, 3, 11, 281, 337]⟩,
-  ⟨19841272, 3, [2, 2, 2, 11, 23, 9803]⟩,
-  ⟨18796992, 7, [2, 2, 2, 2, 2, 2, 3, 47, 2083]⟩,
-  ⟨14880952, 3, [2, 2, 2, 19, 47, 2083]⟩,
-  ⟨12508240, 3, [2, 2, 2, 2, 5, 156353]⟩,
-  ⟨12165450, 2, [2, 3, 5, 5, 11, 73, 101]⟩,
-  ⟨9057972, 2, [2, 2, 3, 7, 11, 9803]⟩,
-  ⟨9009016, 3, [2, 2, 2, 43, 26189]⟩,
-  ⟨8508150, 3, [2, 3, 3, 5, 5, 7, 37, 73]⟩,
-  ⟨8333362, 2, [2, 19, 37, 5927]⟩,
-  ⟨7987222, 5, [2, 73, 227, 241]⟩,
-  ⟨7142956, 2, [2, 2, 113, 15803]⟩,
-  ⟨7062148, 2, [2, 2, 19, 43, 2161]⟩,
-  ⟨6250206, 5, [2, 3, 1041701]⟩,
-  ⟨6250170, 2, [2, 3, 5, 157, 1327]⟩,
-  ⟨5719948, 2, [2, 2, 13, 317, 347]⟩,
-  ⟨5555608, 3, [2, 2, 2, 71, 9781]⟩,
-  ⟨5013118, 11, [2, 11, 227869]⟩,
-  ⟨4859086, 5, [2, 43, 56501]⟩,
-  ⟨4771492, 2, [2, 2, 11, 17, 6379]⟩,
-  ⟨4593498, 3, [2, 3, 7, 13, 47, 179]⟩,
-  ⟨3571432, 3, [2, 2, 2, 79, 5651]⟩,
-  ⟨3514896, 15, [2, 2, 2, 2, 3, 3, 7, 11, 317]⟩,
-  ⟨3112692, 2, [2, 2, 3, 11, 23581]⟩,
-  ⟨2642706, 2, [2, 3, 3, 3, 3, 11, 1483]⟩,
-  ⟨2500086, 3, [2, 3, 269, 1549]⟩,
-  ⟨2401536, 5, [2, 2, 2, 2, 2, 2, 2, 2, 3, 53, 59]⟩,
-  ⟨2249212, 2, [2, 2, 7, 80329]⟩,
-  ⟨1788972, 2, [2, 2, 3, 43, 3467]⟩,
-  ⟨1619170, 2, [2, 5, 7, 23131]⟩,
-  ⟨1546072, 3, [2, 2, 2, 11, 17569]⟩,
-  ⟨1501368, 19, [2, 2, 2, 3, 11, 11, 11, 47]⟩,
-  ⟨1501302, 3, [2, 3, 11, 23, 23, 43]⟩,
-  ⟨1501176, 5, [2, 2, 2, 3, 62549]⟩,
-  ⟨1501080, 11, [2, 2, 2, 3, 5, 7, 1787]⟩,
-  ⟨1500972, 2, [2, 2, 3, 11, 83, 137]⟩,
-  ⟨1500930, 2, [2, 3, 3, 3, 3, 5, 17, 109]⟩,
-  ⟨1500858, 2, [2, 3, 3, 199, 419]⟩,
-  ⟨1500846, 3, [2, 3, 41, 6101]⟩,
-  ⟨1500690, 2, [2, 3, 5, 50023]⟩,
-  ⟨1500618, 2, [2, 3, 7, 35729]⟩,
-  ⟨1500408, 41, [2, 2, 2, 3, 3, 7, 13, 229]⟩,
-  ⟨1448020, 2, [2, 2, 5, 7, 10343]⟩,
-  ⟨1426126, 5, [2, 13, 54851]⟩,
-  ⟨1332546, 13, [2, 3, 19, 11689]⟩,
-  ⟨1312680, 13, [2, 2, 2, 3, 5, 10939]⟩,
-  ⟨1262752, 3, [2, 2, 2, 2, 2, 39461]⟩,
-  ⟨1250022, 3, [2, 3, 208337]⟩,
-  ⟨1131750, 6, [2, 3, 3, 5, 5, 5, 503]⟩,
-  ⟨1065808, 3, [2, 2, 2, 2, 29, 2297]⟩,
-  ⟨1041700, 2, [2, 2, 5, 5, 11, 947]⟩,
-  ⟨1032900, 6, [2, 2, 3, 5, 5, 11, 313]⟩,
-  ⟨1016596, 2, [2, 2, 7, 36307]⟩,
-  ⟨1013376, 10, [2, 2, 2, 2, 2, 2, 2, 3, 7, 13, 29]⟩,
-  ⟨1008588, 2, [2, 2, 3, 7, 12007]⟩,
-  ⟨1004278, 11, [2, 11, 191, 239]⟩,
-  ⟨1002240, 17, [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 5, 29]⟩,
-  ⟨1001368, 3, [2, 2, 2, 17, 37, 199]⟩,
-  ⟨1001302, 5, [2, 41, 12211]⟩,
-  ⟨1001176, 3, [2, 2, 2, 11, 31, 367]⟩,
-  ⟨1001080, 3, [2, 2, 2, 5, 29, 863]⟩,
-  ⟨1001026, 2, [2, 13, 38501]⟩,
-  ⟨1000972, 2, [2, 2, 7, 7, 5107]⟩,
-  ⟨1000930, 2, [2, 5, 7, 79, 181]⟩,
-  ⟨1000858, 2, [2, 17, 29437]⟩,
-  ⟨1000846, 5, [2, 7, 11, 67, 97]⟩,
-  ⟨1000722, 2, [2, 3, 17, 9811]⟩,
-  ⟨1000690, 6, [2, 5, 100069]⟩,
-  ⟨1000678, 7, [2, 7, 7, 10211]⟩,
-  ⟨1000618, 2, [2, 31, 16139]⟩,
-  ⟨1000608, 17, [2, 2, 2, 2, 2, 3, 7, 1489]⟩,
-  ⟨1000408, 3, [2, 2, 2, 23, 5437]⟩,
-  ⟨1000396, 2, [2, 2, 383, 653]⟩,
-  ⟨1000380, 2, [2, 2, 3, 5, 16673]⟩,
-  ⟨1000312, 5, [2, 2, 2, 19, 6581]⟩,
-  ⟨1000288, 3, [2, 2, 2, 2, 2, 31259]⟩,
-  ⟨1000272, 10, [2, 2, 2, 2, 3, 7, 13, 229]⟩,
-  ⟨1000252, 2, [2, 2, 11, 127, 179]⟩,
-  ⟨1000248, 11, [2, 2, 2, 3, 71, 587]⟩,
-  ⟨1000230, 7, [2, 3, 5, 7, 11, 433]⟩,
-  ⟨1000212, 2, [2, 2, 3, 17, 4903]⟩,
-  ⟨1000210, 2, [2, 5, 29, 3449]⟩,
-  ⟨1000198, 7, [2, 19, 26321]⟩,
-  ⟨1000192, 3, [2, 2, 2, 2, 2, 2, 2, 2, 3907]⟩,
-  ⟨1000186, 5, [2, 11, 11, 4133]⟩,
-  ⟨1000182, 3, [2, 3, 89, 1873]⟩,
-  ⟨1000170, 10, [2, 3, 3, 5, 11113]⟩,
-  ⟨1000158, 3, [2, 3, 166693]⟩,
-  ⟨1000150, 11, [2, 5, 5, 83, 241]⟩,
-  ⟨1000132, 2, [2, 2, 7, 23, 1553]⟩,
-  ⟨1000120, 7, [2, 2, 2, 5, 11, 2273]⟩,
-  ⟨1000116, 2, [2, 2, 3, 3, 13, 2137]⟩,
-  ⟨1000080, 7, [2, 2, 2, 2, 3, 3, 3, 5, 463]⟩,
-  ⟨1000038, 15, [2, 3, 13, 12821]⟩,
-  ⟨1000036, 2, [2, 2, 29, 37, 233]⟩,
-  ⟨1000032, 5, [2, 2, 2, 2, 2, 3, 11, 947]⟩,
-  ⟨1000002, 2, [2, 3, 166667]⟩,
-  ⟨975990, 3, [2, 3, 5, 32533]⟩,
-  ⟨952380, 6, [2, 2, 3, 3, 5, 11, 13, 37]⟩,
-  ⟨890370, 2, [2, 3, 3, 5, 13, 761]⟩,
-  ⟨837520, 3, [2, 2, 2, 2, 5, 19, 19, 29]⟩,
-  ⟨757578, 2, [2, 3, 31, 4073]⟩,
-  ⟨722118, 6, [2, 3, 61, 1973]⟩,
-  ⟨704232, 5, [2, 2, 2, 3, 3, 9781]⟩,
-  ⟨600672, 5, [2, 2, 2, 2, 2, 3, 6257]⟩,
-  ⟨557040, 37, [2, 2, 2, 2, 3, 5, 11, 211]⟩,
-  ⟨530278, 7, [2, 7, 7, 7, 773]⟩,
-  ⟨450450, 2, [2, 3, 3, 5, 5, 7, 11, 13]⟩,
-  ⟨369330, 2, [2, 3, 5, 13, 947]⟩,
-  ⟨349662, 3, [2, 3, 101, 577]⟩,
-  ⟨334246, 5, [2, 11, 15193]⟩,
-  ⟨324490, 2, [2, 5, 37, 877]⟩,
-  ⟨320040, 13, [2, 2, 2, 3, 3, 5, 7, 127]⟩,
-  ⟨314350, 7, [2, 5, 5, 6287]⟩,
-  ⟨312070, 7, [2, 5, 11, 2837]⟩,
-  ⟨282486, 3, [2, 3, 23, 23, 89]⟩,
-  ⟨268818, 2, [2, 3, 11, 4073]⟩,
-  ⟨257638, 7, [2, 128819]⟩,
-  ⟨251736, 10, [2, 2, 2, 3, 17, 617]⟩,
-  ⟨227868, 2, [2, 2, 3, 17, 1117]⟩,
-  ⟨208336, 3, [2, 2, 2, 2, 29, 449]⟩,
-  ⟨171232, 3, [2, 2, 2, 2, 2, 5351]⟩,
-  ⟨167022, 5, [2, 3, 3, 3, 3, 1031]⟩,
-  ⟨166692, 5, [2, 2, 3, 29, 479]⟩,
-  ⟨166666, 2, [2, 167, 499]⟩,
-  ⟨163542, 6, [2, 3, 97, 281]⟩,
-  ⟨160308, 6, [2, 2, 3, 3, 61, 73]⟩,
-  ⟨156352, 5, [2, 2, 2, 2, 2, 2, 7, 349]⟩,
-  ⟨154320, 7, [2, 2, 2, 2, 3, 5, 643]⟩,
-  ⟨150150, 6, [2, 3, 5, 5, 7, 11, 13]⟩,
-  ⟨148720, 6, [2, 2, 2, 2, 5, 11, 13, 13]⟩,
-  ⟨144562, 2, [2, 11, 6571]⟩,
-  ⟨141222, 3, [2, 3, 23537]⟩,
-  ⟨138888, 38, [2, 2, 2, 3, 3, 3, 643]⟩,
-  ⟨134032, 3, [2, 2, 2, 2, 8377]⟩,
-  ⟨131040, 17, [2, 2, 2, 2, 2, 3, 3, 5, 7, 13]⟩,
-  ⟨128818, 2, [2, 29, 2221]⟩,
-  ⟨128668, 2, [2, 2, 19, 1693]⟩,
-  ⟨124470, 6, [2, 3, 3, 3, 5, 461]⟩,
-  ⟨122476, 2, [2, 2, 67, 457]⟩,
-  ⟨121038, 3, [2, 3, 20173]⟩,
-  ⟨120192, 5, [2, 2, 2, 2, 2, 2, 2, 3, 313]⟩,
-  ⟨118212, 2, [2, 2, 3, 9851]⟩,
-  ⟨116446, 5, [2, 11, 67, 79]⟩,
-  ⟨107760, 14, [2, 2, 2, 2, 3, 5, 449]⟩,
-  ⟨101832, 5, [2, 2, 2, 3, 4243]⟩,
-  ⟨101626, 2, [2, 7, 7, 17, 61]⟩,
-  ⟨100068, 10, [2, 2, 3, 31, 269]⟩,
-  ⟨83058, 2, [2, 3, 109, 127]⟩,
-  ⟨82236, 5, [2, 2, 3, 7, 11, 89]⟩,
-  ⟨81816, 5, [2, 2, 2, 3, 7, 487]⟩,
-  ⟨81700, 2, [2, 2, 5, 5, 19, 43]⟩,
-  ⟨80788, 2, [2, 2, 19, 1063]⟩,
-  ⟨80328, 11, [2, 2, 2, 3, 3347]⟩,
-  ⟨73258, 2, [2, 36629]⟩,
-  ⟨70422, 5, [2, 3, 11, 11, 97]⟩,
-  ⟨69162, 2, [2, 3, 11527]⟩,
-  ⟨68212, 2, [2, 2, 17053]⟩,
-  ⟨62548, 2, [2, 2, 19, 823]⟩,
-  ⟨61260, 2, [2, 2, 3, 5, 1021]⟩,
-  ⟨56500, 3, [2, 2, 5, 5, 5, 113]⟩,
-  ⟨55126, 5, [2, 43, 641]⟩,
-  ⟨54850, 6, [2, 5, 5, 1097]⟩,
-  ⟨53818, 2, [2, 71, 379]⟩,
-  ⟨50526, 3, [2, 3, 3, 7, 401]⟩,
-  ⟨50272, 3, [2, 2, 2, 2, 2, 1571]⟩,
-  ⟨50022, 3, [2, 3, 3, 7, 397]⟩,
-  ⟨49956, 5, [2, 2, 3, 23, 181]⟩,
-  ⟨43852, 2, [2, 2, 19, 577]⟩,
-  ⟨42016, 3, [2, 2, 2, 2, 2, 13, 101]⟩,
-  ⟨41050, 2, [2, 5, 5, 821]⟩,
-  ⟨39460, 2, [2, 2, 5, 1973]⟩,
-  ⟨38820, 2, [2, 2, 3, 5, 647]⟩,
-  ⟨38500, 2, [2, 2, 5, 5, 5, 7, 11]⟩,
-  ⟨37878, 7, [2, 3, 59, 107]⟩,
-  ⟨37510, 11, [2, 5, 11, 11, 31]⟩,
-  ⟨36628, 2, [2, 2, 9157]⟩,
-  ⟨36306, 2, [2, 3, 3, 2017]⟩,
-  ⟨35728, 3, [2, 2, 2, 2, 7, 11, 29]⟩,
-  ⟨32532, 2, [2, 2, 3, 2711]⟩,
-  ⟨31258, 2, [2, 15629]⟩,
-  ⟨31120, 3, [2, 2, 2, 2, 5, 389]⟩,
-  ⟨29436, 2, [2, 2, 3, 11, 223]⟩,
-  ⟨27790, 7, [2, 5, 7, 397]⟩,
-  ⟨26320, 3, [2, 2, 2, 2, 5, 7, 47]⟩,
-  ⟨26188, 2, [2, 2, 6547]⟩,
-  ⟨23580, 6, [2, 2, 3, 3, 5, 131]⟩,
-  ⟨23562, 2, [2, 3, 3, 7, 11, 17]⟩,
-  ⟨23536, 3, [2, 2, 2, 2, 1471]⟩,
-  ⟨23130, 3, [2, 3, 3, 5, 257]⟩,
-  ⟨20746, 5, [2, 11, 23, 41]⟩,
-  ⟨20172, 2, [2, 2, 3, 41, 41]⟩,
-  ⟨20010, 12, [2, 3, 5, 23, 29]⟩,
-  ⟨17850, 2, [2, 3, 5, 5, 7, 17]⟩,
-  ⟨17668, 2, [2, 2, 7, 631]⟩,
-  ⟨17568, 11, [2, 2, 2, 2, 2, 3, 3, 61]⟩,
-  ⟨17052, 2, [2, 2, 3, 7, 7, 29]⟩,
-  ⟨16672, 3, [2, 2, 2, 2, 2, 521]⟩,
-  ⟨16138, 2, [2, 8069]⟩,
-  ⟨15802, 2, [2, 7901]⟩,
-  ⟨15628, 2, [2, 2, 3907]⟩,
-  ⟨15306, 3, [2, 3, 2551]⟩,
-  ⟨15192, 5, [2, 2, 2, 3, 3, 211]⟩,
-  ⟨14536, 3, [2, 2, 2, 23, 79]⟩,
-  ⟨13512, 5, [2, 2, 2, 3, 563]⟩,
-  ⟨12820, 2, [2, 2, 5, 641]⟩,
-  ⟨12790, 7, [2, 5, 1279]⟩,
-  ⟨12210, 2, [2, 3, 5, 11, 37]⟩,
-  ⟨12006, 13, [2, 3, 3, 23, 29]⟩,
-  ⟨11688, 7, [2, 2, 2, 3, 487]⟩,
-  ⟨11592, 5, [2, 2, 2, 3, 3, 7, 23]⟩,
-  ⟨11526, 5, [2, 3, 17, 113]⟩,
-  ⟨11130, 2, [2, 3, 5, 7, 53]⟩,
-  ⟨11112, 13, [2, 2, 2, 3, 463]⟩,
-  ⟨11068, 2, [2, 2, 2767]⟩,
-  ⟨10938, 3, [2, 3, 1823]⟩,
-  ⟨10708, 2, [2, 2, 2677]⟩,
-  ⟨10342, 5, [2, 5171]⟩,
-  ⟨10210, 6, [2, 5, 1021]⟩,
-  ⟨9930, 10, [2, 3, 5, 331]⟩,
-  ⟨9850, 2, [2, 5, 5, 197]⟩,
-  ⟨9810, 3, [2, 3, 3, 5, 109]⟩,
-  ⟨9802, 2, [2, 13, 13, 29]⟩,
-  ⟨9780, 6, [2, 2, 3, 5, 163]⟩,
-  ⟨9538, 2, [2, 19, 251]⟩,
-  ⟨9156, 6, [2, 2, 3, 7, 109]⟩,
-  ⟨8376, 5, [2, 2, 2, 3, 349]⟩,
-  ⟨8068, 2, [2, 2, 2017]⟩,
-  ⟨8010, 14, [2, 3, 3, 5, 89]⟩,
-  ⟨7900, 2, [2, 2, 5, 5, 79]⟩,
-  ⟨7638, 7, [2, 3, 19, 67]⟩,
-  ⟨6580, 14, [2, 2, 5, 7, 47]⟩,
-  ⟨6570, 3, [2, 3, 3, 5, 73]⟩,
-  ⟨6546, 2, [2, 3, 1091]⟩,
-  ⟨6480, 7, [2, 2, 2, 2, 3, 3, 3, 3, 5]⟩,
-  ⟨6468, 2, [2, 2, 3, 7, 7, 11]⟩,
-  ⟨6378, 2, [2, 3, 1063]⟩,
-  ⟨6360, 19, [2, 2, 2, 3, 5, 53]⟩,
-  ⟨6286, 7, [2, 7, 449]⟩,
-  ⟨6256, 3, [2, 2, 2, 2, 17, 23]⟩,
-  ⟨6120, 7, [2, 2, 2, 3, 3, 5, 17]⟩,
-  ⟨6100, 2, [2, 2, 5, 5, 61]⟩,
-  ⟨5980, 3, [2, 2, 5, 13, 23]⟩,
-  ⟨5926, 5, [2, 2963]⟩,
-  ⟨5848, 3, [2, 2, 2, 17, 43]⟩,
-  ⟨5820, 6, [2, 2, 3, 5, 97]⟩,
-  ⟨5650, 2, [2, 5, 5, 113]⟩,
-  ⟨5526, 5, [2, 3, 3, 307]⟩,
-  ⟨5448, 7, [2, 2, 2, 3, 227]⟩,
-  ⟨5436, 5, [2, 2, 3, 3, 151]⟩,
-  ⟨5398, 7, [2, 2699]⟩,
-  ⟨5350, 11, [2, 5, 5, 107]⟩,
-  ⟨5188, 2, [2, 2, 1297]⟩,
-  ⟨5170, 2, [2, 5, 11, 47]⟩,
-  ⟨5106, 2, [2, 3, 23, 37]⟩,
-  ⟨4902, 3, [2, 3, 19, 43]⟩,
-  ⟨4720, 6, [2, 2, 2, 2, 5, 59]⟩,
-  ⟨4522, 5, [2, 7, 17, 19]⟩,
-  ⟨4512, 7, [2, 2, 2, 2, 2, 3, 47]⟩,
-  ⟨4446, 3, [2, 3, 3, 13, 19]⟩,
-  ⟨4242, 2, [2, 3, 7, 101]⟩,
-  ⟨4230, 3, [2, 3, 3, 5, 47]⟩,
-  ⟨4132, 2, [2, 2, 1033]⟩,
-  ⟨4072, 3, [2, 2, 2, 509]⟩,
-  ⟨4020, 2, [2, 2, 3, 5, 67]⟩,
-  ⟨3906, 2, [2, 3, 3, 7, 31]⟩,
-  ⟨3822, 3, [2, 3, 7, 7, 13]⟩,
-  ⟨3778, 2, [2, 1889]⟩,
-  ⟨3708, 2, [2, 2, 3, 3, 103]⟩,
-  ⟨3700, 2, [2, 2, 5, 5, 37]⟩,
-  ⟨3670, 13, [2, 5, 367]⟩,
-  ⟨3616, 3, [2, 2, 2, 2, 2, 113]⟩,
-  ⟨3606, 5, [2, 3, 601]⟩,
-  ⟨3580, 2, [2, 2, 5, 179]⟩,
-  ⟨3528, 17, [2, 2, 2, 3, 3, 7, 7]⟩,
-  ⟨3526, 5, [2, 41, 43]⟩,
-  ⟨3490, 2, [2, 5, 349]⟩,
-  ⟨3466, 2, [2, 1733]⟩,
-  ⟨3460, 2, [2, 2, 5, 173]⟩,
-  ⟨3448, 3, [2, 2, 2, 431]⟩,
-  ⟨3412, 2, [2, 2, 853]⟩,
-  ⟨3406, 5, [2, 13, 131]⟩,
-  ⟨3370, 2, [2, 5, 337]⟩,
-  ⟨3346, 2, [2, 7, 239]⟩,
-  ⟨3202, 2, [2, 1601]⟩,
-  ⟨3136, 3, [2, 2, 2, 2, 2, 2, 7, 7]⟩,
-  ⟨3066, 2, [2, 3, 7, 73]⟩,
-  ⟨2962, 2, [2, 1481]⟩,
-  ⟨2952, 13, [2, 2, 2, 3, 3, 41]⟩,
-  ⟨2938, 2, [2, 13, 113]⟩,
-  ⟨2836, 2, [2, 2, 709]⟩,
-  ⟨2800, 3, [2, 2, 2, 2, 5, 5, 7]⟩,
-  ⟨2766, 3, [2, 3, 461]⟩,
-  ⟨2748, 6, [2, 2, 3, 229]⟩,
-  ⟨2710, 7, [2, 5, 271]⟩,
-  ⟨2698, 2, [2, 19, 71]⟩,
-  ⟨2676, 2, [2, 2, 3, 223]⟩,
-  ⟨2646, 3, [2, 3, 3, 3, 7, 7]⟩,
-  ⟨2592, 7, [2, 2, 2, 2, 2, 3, 3, 3, 3]⟩,
-  ⟨2556, 2, [2, 2, 3, 3, 71]⟩,
-  ⟨2550, 6, [2, 3, 5, 5, 17]⟩,
-  ⟨2542, 5, [2, 31, 41]⟩,
-  ⟨2530, 2, [2, 5, 11, 23]⟩,
-  ⟨2502, 3, [2, 3, 3, 139]⟩,
-  ⟨2466, 2, [2, 3, 3, 137]⟩,
-  ⟨2458, 2, [2, 1229]⟩,
-  ⟨2436, 2, [2, 2, 3, 7, 29]⟩,
-  ⟨2388, 2, [2, 2, 3, 199]⟩,
-  ⟨2382, 5, [2, 3, 397]⟩,
-  ⟨2346, 3, [2, 3, 17, 23]⟩,
-  ⟨2338, 2, [2, 7, 167]⟩,
-  ⟨2332, 2, [2, 2, 11, 53]⟩,
-  ⟨2296, 5, [2, 2, 2, 7, 41]⟩,
-  ⟨2292, 2, [2, 2, 3, 191]⟩,
-  ⟨2272, 3, [2, 2, 2, 2, 2, 71]⟩,
-  ⟨2238, 3, [2, 3, 373]⟩,
-  ⟨2236, 2, [2, 2, 13, 43]⟩,
-  ⟨2220, 2, [2, 2, 3, 5, 37]⟩,
-  ⟨2206, 5, [2, 1103]⟩,
-  ⟨2202, 5, [2, 3, 367]⟩,
-  ⟨2178, 7, [2, 3, 3, 11, 11]⟩,
-  ⟨2160, 23, [2, 2, 2, 2, 3, 3, 3, 5]⟩,
-  ⟨2152, 3, [2, 2, 2, 269]⟩,
-  ⟨2142, 3, [2, 3, 3, 7, 17]⟩,
-  ⟨2140, 2, [2, 2, 5, 107]⟩,
-  ⟨2136, 10, [2, 2, 2, 3, 89]⟩,
-  ⟨2130, 2, [2, 3, 5, 71]⟩,
-  ⟨2112, 5, [2, 2, 2, 2, 2, 2, 3, 11]⟩,
-  ⟨2110, 7, [2, 5, 211]⟩,
-  ⟨2098, 2, [2, 1049]⟩,
-  ⟨2082, 2, [2, 3, 347]⟩,
-  ⟨2080, 3, [2, 2, 2, 2, 2, 5, 13]⟩,
-  ⟨2068, 2, [2, 2, 11, 47]⟩,
-  ⟨2062, 5, [2, 1031]⟩,
-  ⟨2052, 2, [2, 2, 3, 3, 3, 19]⟩,
-  ⟨2016, 5, [2, 2, 2, 2, 2, 3, 3, 7]⟩,
-  ⟨1972, 2, [2, 2, 17, 29]⟩,
-  ⟨1888, 3, [2, 2, 2, 2, 2, 59]⟩,
-  ⟨1872, 10, [2, 2, 2, 2, 3, 3, 13]⟩,
-  ⟨1870, 14, [2, 5, 11, 17]⟩,
-  ⟨1822, 5, [2, 911]⟩,
-  ⟨1810, 6, [2, 5, 181]⟩,
-  ⟨1786, 2, [2, 19, 47]⟩,
-  ⟨1752, 7, [2, 2, 2, 3, 73]⟩,
-  ⟨1732, 2, [2, 2, 433]⟩,
-  ⟨1692, 2, [2, 2, 3, 3, 47]⟩,
-  ⟨1608, 7, [2, 2, 2, 3, 67]⟩,
-  ⟨1606, 5, [2, 11, 73]⟩,
-  ⟨1600, 3, [2, 2, 2, 2, 2, 2, 5, 5]⟩,
-  ⟨1578, 3, [2, 3, 263]⟩,
-  ⟨1570, 2, [2, 5, 157]⟩,
-  ⟨1552, 3, [2, 2, 2, 2, 97]⟩,
-  ⟨1548, 2, [2, 2, 3, 3, 43]⟩,
-  ⟨1488, 14, [2, 2, 2, 2, 3, 31]⟩,
-  ⟨1482, 2, [2, 3, 13, 19]⟩,
-  ⟨1480, 3, [2, 2, 2, 5, 37]⟩,
-  ⟨1470, 6, [2, 3, 5, 7, 7]⟩,
-  ⟨1326, 3, [2, 3, 13, 17]⟩,
-  ⟨1302, 6, [2, 3, 7, 31]⟩,
-  ⟨1296, 10, [2, 2, 2, 2, 3, 3, 3, 3]⟩,
-  ⟨1278, 3, [2, 3, 3, 71]⟩,
-  ⟨1228, 2, [2, 2, 307]⟩,
-  ⟨1216, 3, [2, 2, 2, 2, 2, 2, 19]⟩,
-  ⟨1192, 3, [2, 2, 2, 149]⟩,
-  ⟨1150, 17, [2, 5, 5, 23]⟩,
-  ⟨1116, 2, [2, 2, 3, 3, 31]⟩,
-  ⟨1102, 5, [2, 19, 29]⟩,
-  ⟨1096, 3, [2, 2, 2, 137]⟩,
-  ⟨1090, 2, [2, 5, 109]⟩,
-  ⟨1062, 3, [2, 3, 3, 59]⟩,
-  ⟨1060, 2, [2, 2, 5, 53]⟩,
-  ⟨1048, 3, [2, 2, 2, 131]⟩,
-  ⟨1032, 5, [2, 2, 2, 3, 43]⟩,
-  ⟨1030, 14, [2, 5, 103]⟩,
-  ⟨1020, 10, [2, 2, 3, 5, 17]⟩,
-  ⟨970, 6, [2, 5, 97]⟩,
-  ⟨966, 5, [2, 3, 7, 23]⟩,
-  ⟨946, 2, [2, 11, 43]⟩,
-  ⟨918, 7, [2, 3, 3, 3, 17]⟩,
-  ⟨910, 17, [2, 5, 7, 13]⟩,
-  ⟨906, 2, [2, 3, 151]⟩,
-  ⟨876, 2, [2, 2, 3, 73]⟩,
-  ⟨862, 5, [2, 431]⟩,
-  ⟨852, 2, [2, 2, 3, 71]⟩,
-  ⟨828, 2, [2, 2, 3, 3, 23]⟩,
-  ⟨822, 3, [2, 3, 137]⟩,
-  ⟨820, 2, [2, 2, 5, 41]⟩,
-  ⟨772, 2, [2, 2, 193]⟩,
-  ⟨760, 6, [2, 2, 2, 5, 19]⟩,
-  ⟨742, 5, [2, 7, 53]⟩,
-  ⟨732, 6, [2, 2, 3, 61]⟩,
-  ⟨718, 11, [2, 359]⟩,
-  ⟨708, 2, [2, 2, 3, 59]⟩,
-  ⟨700, 2, [2, 2, 5, 5, 7]⟩,
-  ⟨676, 2, [2, 2, 13, 13]⟩,
-  ⟨658, 2, [2, 7, 47]⟩,
-  ⟨652, 2, [2, 2, 163]⟩,
-  ⟨646, 5, [2, 17, 19]⟩,
-  ⟨642, 11, [2, 3, 107]⟩,
-  ⟨640, 3, [2, 2, 2, 2, 2, 2, 2, 5]⟩,
-  ⟨630, 3, [2, 3, 3, 5, 7]⟩,
-  ⟨618, 2, [2, 3, 103]⟩,
-  ⟨616, 3, [2, 2, 2, 7, 11]⟩,
-  ⟨600, 7, [2, 2, 2, 3, 5, 5]⟩,
-  ⟨586, 2, [2, 293]⟩,
-  ⟨576, 5, [2, 2, 2, 2, 2, 2, 3, 3]⟩,
-  ⟨570, 3, [2, 3, 5, 19]⟩,
-  ⟨562, 2, [2, 281]⟩,
-  ⟨520, 3, [2, 2, 2, 5, 13]⟩,
-  ⟨508, 2, [2, 2, 127]⟩,
-  ⟨502, 5, [2, 251]⟩,
-  ⟨498, 7, [2, 3, 83]⟩,
-  ⟨490, 2, [2, 5, 7, 7]⟩,
-  ⟨486, 3, [2, 3, 3, 3, 3, 3]⟩,
-  ⟨478, 13, [2, 239]⟩,
-  ⟨462, 3, [2, 3, 7, 11]⟩,
-  ⟨460, 2, [2, 2, 5, 23]⟩,
-  ⟨456, 13, [2, 2, 2, 3, 19]⟩,
-  ⟨448, 3, [2, 2, 2, 2, 2, 2, 7]⟩,
-  ⟨432, 5, [2, 2, 2, 2, 3, 3, 3]⟩,
-  ⟨430, 7, [2, 5, 43]⟩,
-  ⟨418, 2, [2, 11, 19]⟩,
-  ⟨408, 21, [2, 2, 2, 3, 17]⟩,
-  ⟨400, 3, [2, 2, 2, 2, 5, 5]⟩,
-  ⟨396, 5, [2, 2, 3, 3, 11]⟩,
-  ⟨388, 2, [2, 2, 97]⟩,
-  ⟨382, 5, [2, 191]⟩,
-  ⟨378, 2, [2, 3, 3, 3, 7]⟩,
-  ⟨372, 2, [2, 2, 3, 31]⟩,
-  ⟨366, 6, [2, 3, 61]⟩,
-  ⟨358, 7, [2, 179]⟩,
-  ⟨348, 2, [2, 2, 3, 29]⟩,
-  ⟨346, 2, [2, 173]⟩,
-  ⟨336, 10, [2, 2, 2, 2, 3, 7]⟩,
-  ⟨330, 3, [2, 3, 5, 11]⟩,
-  ⟨316, 2, [2, 2, 79]⟩,
-  ⟨312, 10, [2, 2, 2, 3, 13]⟩,
-  ⟨306, 5, [2, 3, 3, 17]⟩,
-  ⟨292, 2, [2, 2, 73]⟩,
-  ⟨280, 3, [2, 2, 2, 5, 7]⟩,
-  ⟨276, 5, [2, 2, 3, 23]⟩,
-  ⟨270, 6, [2, 3, 3, 3, 5]⟩,
-  ⟨268, 2, [2, 2, 67]⟩,
-  ⟨262, 5, [2, 131]⟩,
-  ⟨256, 3, [2, 2, 2, 2, 2, 2, 2, 2]⟩,
-  ⟨250, 6, [2, 5, 5, 5]⟩,
-  ⟨240, 7, [2, 2, 2, 2, 3, 5]⟩,
-  ⟨238, 7, [2, 7, 17]⟩,
-  ⟨232, 3, [2, 2, 2, 29]⟩,
-  ⟨228, 6, [2, 2, 3, 19]⟩,
-  ⟨226, 2, [2, 113]⟩,
-  ⟨222, 3, [2, 3, 37]⟩,
-  ⟨210, 2, [2, 3, 5, 7]⟩,
-  ⟨198, 3, [2, 3, 3, 11]⟩,
-  ⟨196, 2, [2, 2, 7, 7]⟩,
-  ⟨192, 5, [2, 2, 2, 2, 2, 2, 3]⟩,
-  ⟨190, 19, [2, 5, 19]⟩,
-  ⟨180, 2, [2, 2, 3, 3, 5]⟩,
-  ⟨178, 2, [2, 89]⟩,
-  ⟨172, 2, [2, 2, 43]⟩,
-  ⟨166, 5, [2, 83]⟩,
-  ⟨162, 2, [2, 3, 3, 3, 3]⟩,
-  ⟨156, 5, [2, 2, 3, 13]⟩,
-  ⟨150, 6, [2, 3, 5, 5]⟩,
-  ⟨148, 2, [2, 2, 37]⟩,
-  ⟨138, 2, [2, 3, 23]⟩,
-  ⟨136, 3, [2, 2, 2, 17]⟩,
-  ⟨130, 2, [2, 5, 13]⟩,
-  ⟨126, 3, [2, 3, 3, 7]⟩,
-  ⟨112, 3, [2, 2, 2, 2, 7]⟩,
-  ⟨108, 6, [2, 2, 3, 3, 3]⟩,
-  ⟨106, 2, [2, 53]⟩,
-  ⟨102, 5, [2, 3, 17]⟩,
-  ⟨100, 2, [2, 2, 5, 5]⟩,
-  ⟨96, 5, [2, 2, 2, 2, 2, 3]⟩,
-  ⟨88, 3, [2, 2, 2, 11]⟩,
-  ⟨82, 2, [2, 41]⟩,
-  ⟨78, 3, [2, 3, 13]⟩,
-  ⟨72, 5, [2, 2, 2, 3, 3]⟩,
-  ⟨70, 7, [2, 5, 7]⟩,
-  ⟨66, 2, [2, 3, 11]⟩,
-  ⟨60, 2, [2, 2, 3, 5]⟩,
-  ⟨58, 2, [2, 29]⟩,
-  ⟨52, 2, [2, 2, 13]⟩,
-  ⟨46, 5, [2, 23]⟩,
-  ⟨42, 3, [2, 3, 7]⟩,
-  ⟨40, 6, [2, 2, 2, 5]⟩,
-  ⟨36, 2, [2, 2, 3, 3]⟩,
-  ⟨30, 3, [2, 3, 5]⟩,
-  ⟨28, 2, [2, 2, 7]⟩,
-  ⟨22, 5, [2, 11]⟩,
-  ⟨18, 2, [2, 3, 3]⟩,
-  ⟨16, 3, [2, 2, 2, 2]⟩,
-  ⟨12, 2, [2, 2, 3]⟩,
-  ⟨10, 2, [2, 5]⟩,
-  ⟨6, 3, [2, 3]⟩,
-  ⟨4, 2, [2, 2]⟩,
-  ⟨2, 2, [2]⟩]
-
-private def seedPrimes := 2 :: primeTable.map PCert.val
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-private theorem seedPrimes_sound : ∀ p ∈ seedPrimes, Nat.Prime p :=
-  certSeq_sound primeTable (by decide)
-
-private theorem isSeed (l : List ℕ) (s cap : ℕ)
-    (h : l.all (fun p => decide (s ≤ p ∧ p ≤ cap ∧ p ∈ seedPrimes)) = true) :
+/-- One sieve for a whole list: nothing in 2..k*k+1 shares a factor with its product. -/
+private lemma isSeed (l : List ℕ) (s cap k : ℕ)
+    (h : 1 < s ∧ cap < k*k*(k*k) ∧ (∀ p ∈ l, s ≤ p ∧ p ≤ cap) ∧
+      ∀ a < k, ((a*k+2).ascFactorial k).Coprime l.prod) :
     ∀ p ∈ l, s ≤ p ∧ p ≤ cap ∧ p.Prime := by
   intro p hp
-  obtain ⟨a,b,c⟩ := of_decide_eq_true (List.all_eq_true.mp h _ hp)
-  exact ⟨a,b,seedPrimes_sound _ c⟩
+  obtain ⟨hs,hc,hb,h⟩ := h
+  obtain ⟨h1,h2⟩ := hb p hp
+  refine ⟨h1,h2,by_contra fun hn => ?_⟩
+  have hq := Nat.minFac_sq_le_self (by omega) hn
+  have hq' := Nat.minFac_prime (by omega : p ≠ 1)
+  have hq2 := hq'.two_le
+  have hl : p.minFac - 2 < k*k := by nlinarith [Nat.sub_le p.minFac 2]
+  have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at hc)
+  refine hq'.not_dvd_one (h _ (Nat.div_lt_of_lt_mul hl) ▸ Nat.dvd_gcd ?_
+    ((Nat.minFac_dvd p).trans (List.dvd_prod hp)))
+  rw [Nat.ascFactorial_eq_prod_range]
+  have := Nat.div_add_mod' (p.minFac-2) k
+  exact (dvd_of_eq (by omega)).trans
+    (Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (Nat.mod_lt (p.minFac-2) hk)))
+
+/-- Recover the bounded powers of two used as gaps in the three finite witnesses. -/
+private def gaps (s : ℕ) (ds : List ℕ) : List (ℕ × ℕ) :=
+  ds.mapIdx fun i d => (s + d, min (s / 4) (2 ^ (ds.length - 1 - i)))
+
+private def cert2048 := gaps 2048
+  [629, 599, 545, 509, 455, 419, 389, 341, 335, 299, 131, 65, 189, 155, 63, 95, 51, 5, 105, 89, 33]
+
+private def cert1000000 := gaps 1000000
+  [1369, 1303, 1177, 1081, 973, 931, 859, 847, 691, 619, 409, 609, 679, 273, 133, 213, 397, 183, 193, 3, 211, 33, 253, 249, 199, 171, 151, 117, 37]
+
+private def cert10000000000 := gaps 10000000000
+  [6157, 4687, 4477, 3859, 3787, 3523, 3289, 3199, 2527, 1873, 1519, 1593, 391, 1047, 1087, 741, 319, 1377, 991, 963, 889, 999, 631, 753, 121, 1383, 2941, 207, 259, 1533, 679, 141, 403, 723, 589, 537, 19, 33, 469, 1041, 61, 597, 277]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 20000000 in
-theorem seed16 : finitePrimeSeed 16 64 87 215 :=
-  small_seed_sound [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] 16 64 87 128 (by decide) (isSeed _ _ _ (by decide)) (by decide)
+private lemma primeSeeds :
+    finitePrimeSeed 16 64 87 215 ∧
+    finitePrimeSeed 64 256 232 744 ∧
+    finitePrimeSeed 2048 4096 50572 61819 ∧
+    finitePrimeSeed 1000000 2000000 30014444 35038649 ∧
+    finitePrimeSeed 10000000000 15001000000 440000062794 493589997281 :=
+  ⟨small_seed_sound [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] 16 64 87 128 (by decide) (isSeed _ _ _ 3 (by decide +kernel)) (by decide),
+   small_seed_sound [67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251] 64 256 232 512 (by decide) (isSeed _ _ _ 5 (by decide +kernel)) (by decide),
+   bridge_sound cert2048 2063 2048 4096 (by decide) (by decide) (by decide)
+    (isSeed _ _ _ 9 (by decide +kernel)),
+   bridge_sound cert1000000 1000081 1000000 2000000 (by decide) (by decide) (by decide)
+    (isSeed _ _ _ 38 (by decide +kernel)),
+   bridge_sound cert10000000000 10000000103 10000000000 15001000000 (by decide) (by decide) (by decide)
+    (isSeed _ _ _ 350 (by decide +kernel))⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-theorem seed64 : finitePrimeSeed 64 256 232 744 :=
-  small_seed_sound [67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251] 64 256 232 512 (by decide) (isSeed _ _ _ (by decide)) (by decide)
-
-private def cert2048 : List (ℕ × ℕ) := [(2677, 512), (2647, 512), (2593, 512), (2557, 512), (2503, 512), (2467, 512), (2437, 512), (2389, 512), (2383, 512), (2347, 512), (2179, 512), (2113, 512), (2237, 256), (2203, 128), (2111, 64), (2143, 32), (2099, 16), (2053, 8), (2153, 4), (2137, 2), (2081, 1)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-theorem seed2048 : finitePrimeSeed 2048 4096 50572 61819 :=
-  bridge_sound cert2048 2063 2048 4096 (by decide) (by decide) (by decide)
-    (isSeed _ _ _ (by decide))
-
-private def cert1000000 : List (ℕ × ℕ) := [(1001369, 250000), (1001303, 250000), (1001177, 250000), (1001081, 250000), (1000973, 250000), (1000931, 250000), (1000859, 250000), (1000847, 250000), (1000691, 250000), (1000619, 250000), (1000409, 250000), (1000609, 131072), (1000679, 65536), (1000273, 32768), (1000133, 16384), (1000213, 8192), (1000397, 4096), (1000183, 2048), (1000193, 1024), (1000003, 512), (1000211, 256), (1000033, 128), (1000253, 64), (1000249, 32), (1000199, 16), (1000171, 8), (1000151, 4), (1000117, 2), (1000037, 1)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-theorem seed1000000 : finitePrimeSeed 1000000 2000000 30014444 35038649 :=
-  bridge_sound cert1000000 1000081 1000000 2000000 (by decide) (by decide) (by decide)
-    (isSeed _ _ _ (by decide))
-
-private def cert100000000 : List (ℕ × ℕ) := [(100003619, 25000000), (100003481, 25000000), (100003313, 25000000), (100003037, 25000000), (100002899, 25000000), (100002737, 25000000), (100002569, 25000000), (100002059, 25000000), (100001843, 25000000), (100001399, 25000000), (100001087, 25000000), (100001219, 16777216), (100000567, 8388608), (100000643, 4194304), (100000429, 2097152), (100000661, 1048576), (100000963, 524288), (100000463, 262144), (100000237, 131072), (100000259, 65536), (100000393, 32768), (100000049, 16384), (100000399, 8192), (100000007, 4096), (100000231, 2048), (100000223, 1024), (100000279, 512), (100000379, 256), (100000213, 128), (100000541, 64), (100000357, 32), (100000937, 16), (100000561, 8), (100000073, 4), (100000123, 2), (100000037, 1)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-theorem seed100000000 : finitePrimeSeed 100000000 200000000 3700038479 4217147148 :=
-  bridge_sound cert100000000 100000193 100000000 200000000 (by decide) (by decide) (by decide)
-    (isSeed _ _ _ (by decide))
-
-private def cert10000000000 : List (ℕ × ℕ) := [(10000006157, 2500000000), (10000004687, 2500000000), (10000004477, 2500000000), (10000003859, 2500000000), (10000003787, 2500000000), (10000003523, 2500000000), (10000003289, 2500000000), (10000003199, 2500000000), (10000002527, 2500000000), (10000001873, 2500000000), (10000001519, 2500000000), (10000001593, 2147483648), (10000000391, 1073741824), (10000001047, 536870912), (10000001087, 268435456), (10000000741, 134217728), (10000000319, 67108864), (10000001377, 33554432), (10000000991, 16777216), (10000000963, 8388608), (10000000889, 4194304), (10000000999, 2097152), (10000000631, 1048576), (10000000753, 524288), (10000000121, 262144), (10000001383, 131072), (10000002941, 65536), (10000000207, 32768), (10000000259, 16384), (10000001533, 8192), (10000000679, 4096), (10000000141, 2048), (10000000403, 1024), (10000000723, 512), (10000000589, 256), (10000000537, 128), (10000000019, 64), (10000000033, 32), (10000000469, 16), (10000001041, 8), (10000000061, 4), (10000000597, 2), (10000000277, 1)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 20000000 in
-theorem seed10000000000 : finitePrimeSeed 10000000000 20000000000 440000062794 493589997281 :=
-  bridge_sound cert10000000000 10000000103 10000000000 20000000000 (by decide) (by decide) (by decide)
-    (isSeed _ _ _ (by decide))
-
-end A167485Research
-
-namespace A167485Research
 
 private abbrev prefixWitness (n : ℕ) :=
   ∃ m > 0, ∃ j : ℕ, (((Nat.divisors m).sort (· ≤ ·)).take j).sum = n
 
-private theorem prime_seed_span {s cap lo hi top reach : ℕ}
+private lemma prime_seed_span {s cap lo hi top reach : ℕ}
     (seed : finitePrimeSeed s cap lo hi)
     (hs : 2 ≤ s) (hsc : s ≤ cap) (hc' : cap < s*s)
     (ht : top < s*s) (hlo : lo ≤ hi) (hw : lo+2*cap ≤ hi+1)
@@ -1920,13 +1136,13 @@ private theorem prime_seed_span {s cap lo hi top reach : ℕ}
   obtain ⟨j,hj⟩ := prime_subset_prefix U s hs hinfo
   exact ⟨_, Finset.prod_pos (fun p hp => (hinfo p hp).1.pos), j, by omega⟩
 
-private theorem mass_of_subset {old top bound : ℕ} (T : Finset ℕ)
+private lemma mass_of_subset {old top bound : ℕ} (T : Finset ℕ)
     (h : ∀ p ∈ T, old < p ∧ p ≤ top ∧ p.Prime) (hbound : bound ≤ ∑ p ∈ T, p) :
     bound ≤ ∑ p ∈ (Finset.Ioc old top).filter Nat.Prime, p := by
   exact hbound.trans (Finset.sum_le_sum_of_subset (fun p hp =>
     Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨(h p hp).1,(h p hp).2.1⟩,(h p hp).2.2⟩))
 
-private theorem mass_of_dyad {cap top k bound : ℕ} (hk : 24 ≤ k)
+private lemma mass_of_dyad {cap top k bound : ℕ} (hk : 24 ≤ k)
     (hlo : cap ≤ 2^k) (hhi : 2*2^k ≤ top) (hm : (2*(k+1))*bound ≤ (2^k)^2) :
     bound ≤ ∑ p ∈ (Finset.Ioc cap top).filter Nat.Prime, p := by
   apply mass_of_subset (dyadPrimes (2^k))
@@ -1936,7 +1152,7 @@ private theorem mass_of_dyad {cap top k bound : ℕ} (hk : 24 ≤ k)
     exact ⟨by omega,by omega,hprime⟩
   · exact Nat.le_of_mul_le_mul_left (hm.trans (dyad_prime_mass hk)) (by omega)
 
-private theorem bridge_mass_64 :
+private lemma bridge_mass_64 :
     100 ≤ ∑ p ∈ (Finset.Ioc 64 255).filter Nat.Prime, p := by
   apply mass_of_subset ({223} : Finset ℕ)
   · intro p hp
@@ -1944,7 +1160,7 @@ private theorem bridge_mass_64 :
     norm_num
   · decide
 
-private theorem bridge_mass_256 :
+private lemma bridge_mass_256 :
     51000 ≤ ∑ p ∈ (Finset.Ioc 256 4095).filter Nat.Prime, p := by
   apply mass_of_subset ({3803,3821,3823,3833,3847,3851,3853,3863,3877,3881,3889,3907,3911,3917} : Finset ℕ)
   · intro p hp
@@ -1952,7 +1168,7 @@ private theorem bridge_mass_256 :
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
   · decide
 
-private theorem bridge_mass_4096 :
+private lemma bridge_mass_4096 :
     30100000 ≤ ∑ p ∈ (Finset.Ioc 4096 4194303).filter Nat.Prime, p := by
   apply mass_of_subset ({3900067,3900097,3900121,3900131,3900167,3900199,3900223,3900227} : Finset ℕ)
   · intro p hp
@@ -1960,39 +1176,36 @@ private theorem bridge_mass_4096 :
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
   · decide
 
-theorem finite_bridge (n : ℕ) (hn : n < 10^36) (h2 : n ≠ 2) (h5 : n ≠ 5) :
+lemma finite_bridge (n : ℕ) (hn : n < 10^36) (h2 : n ≠ 2) (h5 : n ≠ 5) :
     ∃ m > 0, ∃ j : ℕ, (((Nat.divisors m).sort (· ≤ ·)).take j).sum = n := by
+  obtain ⟨seed16, seed64, seed2048, seed1000000, seed10000000000⟩ := primeSeeds
   by_cases h : n < 88
   · exact small_prefix n h h2 h5
   by_cases h1 : n ≤ 233
-  · exact prime_seed_span seed16 (by decide) (by decide) (by decide) (top := 255)
-      (by decide) (by decide) (by decide) (reach := 315)
-      (by have := bridge_mass_64; omega) n (by omega) (by omega)
+  · refine prime_seed_span seed16 ?_ ?_ ?_ (top := 255)
+      ?_ ?_ ?_ (reach := 315)
+      (by have := bridge_mass_64; omega) n (by omega) (by omega) <;> decide
   by_cases h2a : n ≤ 50573
-  · exact prime_seed_span seed64 (by decide) (by decide) (by decide) (top := 4095)
-      (by decide) (by decide) (by decide) (reach := 51744)
-      (by have := bridge_mass_256; omega) n (by omega) (by omega)
+  · refine prime_seed_span seed64 ?_ ?_ ?_ (top := 4095)
+      ?_ ?_ ?_ (reach := 51744)
+      (by have := bridge_mass_256; omega) n (by omega) (by omega) <;> decide
   by_cases h3 : n ≤ 30014445
-  · exact prime_seed_span seed2048 (by decide) (by decide) (by decide) (top := 4194303)
-      (by decide) (by decide) (by decide) (reach := 30161819)
-      (by have := bridge_mass_4096; omega) n (by omega) (by omega)
+  · refine prime_seed_span seed2048 ?_ ?_ ?_ (top := 4194303)
+      ?_ ?_ ?_ (reach := 30161819)
+      (by have := bridge_mass_4096; omega) n (by omega) (by omega) <;> decide
   by_cases h4 : n ≤ 440000062795
   · have hm := mass_of_dyad (cap := 2000000) (top := 999999999999) (k := 38)
       (bound := 440000062795) (by decide) (by decide) (by decide) (by decide)
-    exact prime_seed_span seed1000000 (by decide) (by decide) (by decide)
-      (top := 999999999999) (by decide) (by decide) (by decide) (reach := 440000062795)
-      (by omega) n (by omega) (by omega)
-  have hm := mass_of_dyad (cap := 20000000000) (top := 99999999999999999999) (k := 65)
+    refine prime_seed_span seed1000000 ?_ ?_ ?_
+      (top := 999999999999) ?_ ?_ ?_ (reach := 440000062795)
+      (by omega) n (by omega) (by omega) <;> decide
+  have hm := mass_of_dyad (cap := 15001000000) (top := 99999999999999999999) (k := 65)
     (bound := 10^36) (by decide) (by decide) (by decide) (by decide)
-  exact prime_seed_span seed10000000000 (by decide) (by decide) (by decide)
-    (top := 99999999999999999999) (by decide) (by decide) (by decide) (reach := 10^36)
-    (by omega) n (by omega) (by omega)
+  refine prime_seed_span seed10000000000 ?_ ?_ ?_
+    (top := 99999999999999999999) ?_ ?_ ?_ (reach := 10^36)
+    (by omega) n (by omega) (by omega) <;> decide
 
-end A167485Research
-
-namespace A167485Research
-
-theorem exceptional_sums (m : ℕ) (hm : 0 < m) (j : ℕ) :
+lemma exceptional_sums (m : ℕ) (hm : 0 < m) (j : ℕ) :
     let n := ((m.divisors.sort (· ≤ ·)).take j).sum
     n ≠ 2 ∧ n ≠ 5 := by
   let L := m.divisors.sort (· ≤ ·)

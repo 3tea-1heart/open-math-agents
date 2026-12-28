@@ -193,349 +193,182 @@ private theorem factor_anti {a b : ℕ} (ha : 0 < a) (hab : a≤b) :
 
 private def pre (n:ℕ) : ℚ := 4*∏ i ∈ range n, factor (6*i+7)
 private theorem pre_succ (n:ℕ) : pre (n+1) = pre n*factor (6*n+7) := by simp [pre,Finset.prod_range_succ,mul_assoc]
+private theorem preStep {n : ℕ} {v w : ℚ} (h : pre n = v)
+    (hw : v * factor (6*n+7) = w := by norm_num [factor]) : pre (n+1) = w :=
+  (pre_succ n).trans (by rw [h,hw])
+
 private theorem pr0 : pre 0=4 := by simp [pre]
-private theorem pr1 : pre 1=(6:ℚ)/1 := by
-  rw [show 1=0+1 by decide,pre_succ,pr0]; norm_num [factor]
-private theorem pr2 : pre 2=(8:ℚ)/1 := by
-  rw [show 2=1+1 by decide,pre_succ,pr1]; norm_num [factor]
-private theorem pr3 : pre 3=(10:ℚ)/1 := by
-  rw [show 3=2+1 by decide,pre_succ,pr2]; norm_num [factor]
-private theorem pr4 : pre 4=(12:ℚ)/1 := by
-  rw [show 4=3+1 by decide,pre_succ,pr3]; norm_num [factor]
-private theorem pr5 : pre 5=(72:ℚ)/5 := by
-  rw [show 5=4+1 by decide,pre_succ,pr4]; norm_num [factor]
-private theorem pr6 : pre 6=(84:ℚ)/5 := by
-  rw [show 6=5+1 by decide,pre_succ,pr5]; norm_num [factor]
-private theorem pr7 : pre 7=(98:ℚ)/5 := by
-  rw [show 7=6+1 by decide,pre_succ,pr6]; norm_num [factor]
-private theorem pr8 : pre 8=(112:ℚ)/5 := by
-  rw [show 8=7+1 by decide,pre_succ,pr7]; norm_num [factor]
-private theorem pr9 : pre 9=(128:ℚ)/5 := by
-  rw [show 9=8+1 by decide,pre_succ,pr8]; norm_num [factor]
-private theorem pr10 : pre 10=(1024:ℚ)/35 := by
-  rw [show 10=9+1 by decide,pre_succ,pr9]; norm_num [factor]
-private theorem pr11 : pre 11=(1152:ℚ)/35 := by
-  rw [show 11=10+1 by decide,pre_succ,pr10]; norm_num [factor]
-private theorem pr12 : pre 12=(1296:ℚ)/35 := by
-  rw [show 12=11+1 by decide,pre_succ,pr11]; norm_num [factor]
-private theorem pr13 : pre 13=(1458:ℚ)/35 := by
-  rw [show 13=12+1 by decide,pre_succ,pr12]; norm_num [factor]
-private theorem pr14 : pre 14=(324:ℚ)/7 := by
-  rw [show 14=13+1 by decide,pre_succ,pr13]; norm_num [factor]
-private theorem pr15 : pre 15=(360:ℚ)/7 := by
-  rw [show 15=14+1 by decide,pre_succ,pr14]; norm_num [factor]
-private theorem pr16 : pre 16=(400:ℚ)/7 := by
-  rw [show 16=15+1 by decide,pre_succ,pr15]; norm_num [factor]
-private theorem pr17 : pre 17=(440:ℚ)/7 := by
-  rw [show 17=16+1 by decide,pre_succ,pr16]; norm_num [factor]
-private theorem pr18 : pre 18=(484:ℚ)/7 := by
-  rw [show 18=17+1 by decide,pre_succ,pr17]; norm_num [factor]
-private theorem pr19 : pre 19=(2662:ℚ)/35 := by
-  rw [show 19=18+1 by decide,pre_succ,pr18]; norm_num [factor]
-private theorem pr20 : pre 20=(2904:ℚ)/35 := by
-  rw [show 20=19+1 by decide,pre_succ,pr19]; norm_num [factor]
-private theorem pr21 : pre 21=(3168:ℚ)/35 := by
-  rw [show 21=20+1 by decide,pre_succ,pr20]; norm_num [factor]
-private theorem pr22 : pre 22=(3456:ℚ)/35 := by
-  rw [show 22=21+1 by decide,pre_succ,pr21]; norm_num [factor]
-private theorem pr23 : pre 23=(41472:ℚ)/385 := by
-  rw [show 23=22+1 by decide,pre_succ,pr22]; norm_num [factor]
-private theorem pr24 : pre 24=(44928:ℚ)/385 := by
-  rw [show 24=23+1 by decide,pre_succ,pr23]; norm_num [factor]
-private theorem pr25 : pre 25=(48672:ℚ)/385 := by
-  rw [show 25=24+1 by decide,pre_succ,pr24]; norm_num [factor]
-private theorem pr26 : pre 26=(52728:ℚ)/385 := by
-  rw [show 26=25+1 by decide,pre_succ,pr25]; norm_num [factor]
-private theorem pr27 : pre 27=(57122:ℚ)/385 := by
-  rw [show 27=26+1 by decide,pre_succ,pr26]; norm_num [factor]
-private theorem pr28 : pre 28=(8788:ℚ)/55 := by
-  rw [show 28=27+1 by decide,pre_succ,pr27]; norm_num [factor]
-private theorem pr29 : pre 29=(9464:ℚ)/55 := by
-  rw [show 29=28+1 by decide,pre_succ,pr28]; norm_num [factor]
-private theorem pr30 : pre 30=(10192:ℚ)/55 := by
-  rw [show 30=29+1 by decide,pre_succ,pr29]; norm_num [factor]
-private theorem pr31 : pre 31=(10976:ℚ)/55 := by
-  rw [show 31=30+1 by decide,pre_succ,pr30]; norm_num [factor]
-private theorem pr32 : pre 32=(153664:ℚ)/715 := by
-  rw [show 32=31+1 by decide,pre_succ,pr31]; norm_num [factor]
-private theorem pr33 : pre 33=(32928:ℚ)/143 := by
-  rw [show 33=32+1 by decide,pre_succ,pr32]; norm_num [factor]
-private theorem pr34 : pre 34=(35280:ℚ)/143 := by
-  rw [show 34=33+1 by decide,pre_succ,pr33]; norm_num [factor]
-private theorem pr35 : pre 35=(37800:ℚ)/143 := by
-  rw [show 35=34+1 by decide,pre_succ,pr34]; norm_num [factor]
-private theorem pr36 : pre 36=(40500:ℚ)/143 := by
-  rw [show 36=35+1 by decide,pre_succ,pr35]; norm_num [factor]
-private theorem pr37 : pre 37=(303750:ℚ)/1001 := by
-  rw [show 37=36+1 by decide,pre_succ,pr36]; norm_num [factor]
-private theorem pr38 : pre 38=(324000:ℚ)/1001 := by
-  rw [show 38=37+1 by decide,pre_succ,pr37]; norm_num [factor]
-private theorem pr39 : pre 39=(345600:ℚ)/1001 := by
-  rw [show 39=38+1 by decide,pre_succ,pr38]; norm_num [factor]
-private theorem pr40 : pre 40=(368640:ℚ)/1001 := by
-  rw [show 40=39+1 by decide,pre_succ,pr39]; norm_num [factor]
-private theorem pr41 : pre 41=(393216:ℚ)/1001 := by
-  rw [show 41=40+1 by decide,pre_succ,pr40]; norm_num [factor]
-private theorem pr42 : pre 42=(2097152:ℚ)/5005 := by
-  rw [show 42=41+1 by decide,pre_succ,pr41]; norm_num [factor]
-private theorem pr43 : pre 43=(2228224:ℚ)/5005 := by
-  rw [show 43=42+1 by decide,pre_succ,pr42]; norm_num [factor]
-private theorem pr44 : pre 44=(2367488:ℚ)/5005 := by
-  rw [show 44=43+1 by decide,pre_succ,pr43]; norm_num [factor]
-private theorem pr45 : pre 45=(2515456:ℚ)/5005 := by
-  rw [show 45=44+1 by decide,pre_succ,pr44]; norm_num [factor]
-private theorem pr46 : pre 46=(2672672:ℚ)/5005 := by
-  rw [show 46=45+1 by decide,pre_succ,pr45]; norm_num [factor]
-private theorem pr47 : pre 47=(2839714:ℚ)/5005 := by
-  rw [show 47=46+1 by decide,pre_succ,pr46]; norm_num [factor]
-private theorem pr48 : pre 48=(3006756:ℚ)/5005 := by
-  rw [show 48=47+1 by decide,pre_succ,pr47]; norm_num [factor]
-private theorem pr49 : pre 49=(3183624:ℚ)/5005 := by
-  rw [show 49=48+1 by decide,pre_succ,pr48]; norm_num [factor]
-private theorem pr50 : pre 50=(3370896:ℚ)/5005 := by
-  rw [show 50=49+1 by decide,pre_succ,pr49]; norm_num [factor]
-private theorem pr51 : pre 51=(3569184:ℚ)/5005 := by
-  rw [show 51=50+1 by decide,pre_succ,pr50]; norm_num [factor]
-private theorem pr52 : pre 52=(3779136:ℚ)/5005 := by
-  rw [show 52=51+1 by decide,pre_succ,pr51]; norm_num [factor]
-private theorem pr53 : pre 53=(68024448:ℚ)/85085 := by
-  rw [show 53=52+1 by decide,pre_succ,pr52]; norm_num [factor]
-private theorem pr54 : pre 54=(71803584:ℚ)/85085 := by
-  rw [show 54=53+1 by decide,pre_succ,pr53]; norm_num [factor]
-private theorem pr55 : pre 55=(75792672:ℚ)/85085 := by
-  rw [show 55=54+1 by decide,pre_succ,pr54]; norm_num [factor]
-private theorem pr56 : pre 56=(80003376:ℚ)/85085 := by
-  rw [show 56=55+1 by decide,pre_succ,pr55]; norm_num [factor]
-private theorem pr57 : pre 57=(84448008:ℚ)/85085 := by
-  rw [show 57=56+1 by decide,pre_succ,pr56]; norm_num [factor]
-private theorem pr58 : pre 58=(89139564:ℚ)/85085 := by
-  rw [show 58=57+1 by decide,pre_succ,pr57]; norm_num [factor]
-private theorem pr59 : pre 59=(94091762:ℚ)/85085 := by
-  rw [show 59=58+1 by decide,pre_succ,pr58]; norm_num [factor]
-private theorem pr60 : pre 60=(19808792:ℚ)/17017 := by
-  rw [show 60=59+1 by decide,pre_succ,pr59]; norm_num [factor]
-private theorem pr61 : pre 61=(20851360:ℚ)/17017 := by
-  rw [show 61=60+1 by decide,pre_succ,pr60]; norm_num [factor]
-private theorem pr62 : pre 62=(21948800:ℚ)/17017 := by
-  rw [show 62=61+1 by decide,pre_succ,pr61]; norm_num [factor]
-private theorem pr63 : pre 63=(23104000:ℚ)/17017 := by
-  rw [show 63=62+1 by decide,pre_succ,pr62]; norm_num [factor]
-private theorem pr64 : pre 64=(24320000:ℚ)/17017 := by
-  rw [show 64=63+1 by decide,pre_succ,pr63]; norm_num [factor]
-private theorem pr65 : pre 65=(25600000:ℚ)/17017 := by
-  rw [show 65=64+1 by decide,pre_succ,pr64]; norm_num [factor]
-private theorem pr66 : pre 66=(512000000:ℚ)/323323 := by
-  rw [show 66=65+1 by decide,pre_succ,pr65]; norm_num [factor]
-private theorem pr67 : pre 67=(76800000:ℚ)/46189 := by
-  rw [show 67=66+1 by decide,pre_succ,pr66]; norm_num [factor]
-private theorem pr68 : pre 68=(80640000:ℚ)/46189 := by
-  rw [show 68=67+1 by decide,pre_succ,pr67]; norm_num [factor]
-private theorem pr69 : pre 69=(84672000:ℚ)/46189 := by
-  rw [show 69=68+1 by decide,pre_succ,pr68]; norm_num [factor]
-private theorem pr70 : pre 70=(88905600:ℚ)/46189 := by
-  rw [show 70=69+1 by decide,pre_succ,pr69]; norm_num [factor]
-private theorem pr71 : pre 71=(93350880:ℚ)/46189 := by
-  rw [show 71=70+1 by decide,pre_succ,pr70]; norm_num [factor]
-private theorem pr72 : pre 72=(98018424:ℚ)/46189 := by
-  rw [show 72=71+1 by decide,pre_succ,pr71]; norm_num [factor]
-private theorem pr73 : pre 73=(514596726:ℚ)/230945 := by
-  rw [show 73=72+1 by decide,pre_succ,pr72]; norm_num [factor]
-private theorem pr74 : pre 74=(49009212:ℚ)/20995 := by
-  rw [show 74=73+1 by decide,pre_succ,pr73]; norm_num [factor]
-private theorem pr75 : pre 75=(51342984:ℚ)/20995 := by
-  rw [show 75=74+1 by decide,pre_succ,pr74]; norm_num [factor]
-private theorem pr76 : pre 76=(53787888:ℚ)/20995 := by
-  rw [show 76=75+1 by decide,pre_succ,pr75]; norm_num [factor]
-private theorem pr77 : pre 77=(56349216:ℚ)/20995 := by
-  rw [show 77=76+1 by decide,pre_succ,pr76]; norm_num [factor]
-private theorem pr78 : pre 78=(59032512:ℚ)/20995 := by
-  rw [show 78=77+1 by decide,pre_succ,pr77]; norm_num [factor]
-private theorem pr79 : pre 79=(61843584:ℚ)/20995 := by
-  rw [show 79=78+1 by decide,pre_succ,pr78]; norm_num [factor]
-private theorem pr80 : pre 80=(453519616:ℚ)/146965 := by
-  rw [show 80=79+1 by decide,pre_succ,pr79]; norm_num [factor]
-private theorem pr81 : pre 81=(474134144:ℚ)/146965 := by
-  rw [show 81=80+1 by decide,pre_succ,pr80]; norm_num [factor]
-private theorem pr82 : pre 82=(495685696:ℚ)/146965 := by
-  rw [show 82=81+1 by decide,pre_succ,pr81]; norm_num [factor]
-private theorem pr83 : pre 83=(518216864:ℚ)/146965 := by
-  rw [show 83=82+1 by decide,pre_succ,pr82]; norm_num [factor]
-private theorem pr84 : pre 84=(541772176:ℚ)/146965 := by
-  rw [show 84=83+1 by decide,pre_succ,pr83]; norm_num [factor]
-private theorem pr85 : pre 85=(566398184:ℚ)/146965 := by
-  rw [show 85=84+1 by decide,pre_succ,pr84]; norm_num [factor]
-private theorem pr86 : pre 86=(592143556:ℚ)/146965 := by
-  rw [show 86=85+1 by decide,pre_succ,pr85]; norm_num [factor]
-private theorem pr87 : pre 87=(6809650894:ℚ)/1616615 := by
-  rw [show 87=86+1 by decide,pre_succ,pr86]; norm_num [factor]
-private theorem pr88 : pre 88=(7105722672:ℚ)/1616615 := by
-  rw [show 88=87+1 by decide,pre_succ,pr87]; norm_num [factor]
-private theorem pr89 : pre 89=(7414667136:ℚ)/1616615 := by
-  rw [show 89=88+1 by decide,pre_succ,pr88]; norm_num [factor]
-private theorem pr90 : pre 90=(7737043968:ℚ)/1616615 := by
-  rw [show 90=89+1 by decide,pre_succ,pr89]; norm_num [factor]
-private theorem pr91 : pre 91=(8073437184:ℚ)/1616615 := by
-  rw [show 91=90+1 by decide,pre_succ,pr90]; norm_num [factor]
-private theorem pr92 : pre 92=(8424456192:ℚ)/1616615 := by
-  rw [show 92=91+1 by decide,pre_succ,pr91]; norm_num [factor]
-private theorem pr93 : pre 93=(8790736896:ℚ)/1616615 := by
-  rw [show 93=92+1 by decide,pre_succ,pr92]; norm_num [factor]
-private theorem pr94 : pre 94=(9172942848:ℚ)/1616615 := by
-  rw [show 94=93+1 by decide,pre_succ,pr93]; norm_num [factor]
-private theorem pr95 : pre 95=(220150628352:ℚ)/37182145 := by
-  rw [show 95=94+1 by decide,pre_succ,pr94]; norm_num [factor]
-private theorem pr96 : pre 96=(45864714240:ℚ)/7436429 := by
-  rw [show 96=95+1 by decide,pre_succ,pr95]; norm_num [factor]
-private theorem pr97 : pre 97=(47775744000:ℚ)/7436429 := by
-  rw [show 97=96+1 by decide,pre_succ,pr96]; norm_num [factor]
-private theorem pr98 : pre 98=(49766400000:ℚ)/7436429 := by
-  rw [show 98=97+1 by decide,pre_succ,pr97]; norm_num [factor]
-private theorem pr99 : pre 99=(51840000000:ℚ)/7436429 := by
-  rw [show 99=98+1 by decide,pre_succ,pr98]; norm_num [factor]
-private theorem pr100 : pre 100=(54000000000:ℚ)/7436429 := by
-  rw [show 100=99+1 by decide,pre_succ,pr99]; norm_num [factor]
-private theorem pr101 : pre 101=(56250000000:ℚ)/7436429 := by
-  rw [show 101=100+1 by decide,pre_succ,pr100]; norm_num [factor]
-private theorem pr102 : pre 102=(58593750000:ℚ)/7436429 := by
-  rw [show 102=101+1 by decide,pre_succ,pr101]; norm_num [factor]
-private theorem pr103 : pre 103=(61035156250:ℚ)/7436429 := by
-  rw [show 103=102+1 by decide,pre_succ,pr102]; norm_num [factor]
-private theorem pr104 : pre 104=(4882812500:ℚ)/572033 := by
-  rw [show 104=103+1 by decide,pre_succ,pr103]; norm_num [factor]
-private theorem pr105 : pre 105=(5078125000:ℚ)/572033 := by
-  rw [show 105=104+1 by decide,pre_succ,pr104]; norm_num [factor]
-private theorem pr106 : pre 106=(5281250000:ℚ)/572033 := by
-  rw [show 106=105+1 by decide,pre_succ,pr105]; norm_num [factor]
-private theorem pr107 : pre 107=(5492500000:ℚ)/572033 := by
-  rw [show 107=106+1 by decide,pre_succ,pr106]; norm_num [factor]
-private theorem pr108 : pre 108=(5712200000:ℚ)/572033 := by
-  rw [show 108=107+1 by decide,pre_succ,pr107]; norm_num [factor]
-private theorem pr109 : pre 109=(5940688000:ℚ)/572033 := by
-  rw [show 109=108+1 by decide,pre_succ,pr108]; norm_num [factor]
-private theorem pr110 : pre 110=(6178315520:ℚ)/572033 := by
-  rw [show 110=109+1 by decide,pre_succ,pr109]; norm_num [factor]
-private theorem pr111 : pre 111=(32127240704:ℚ)/2860165 := by
-  rw [show 111=110+1 by decide,pre_succ,pr110]; norm_num [factor]
-private theorem pr112 : pre 112=(835308258304:ℚ)/71504125 := by
-  rw [show 112=111+1 by decide,pre_succ,pr111]; norm_num [factor]
-private theorem pr113 : pre 113=(867435499008:ℚ)/71504125 := by
-  rw [show 113=112+1 by decide,pre_succ,pr112]; norm_num [factor]
-private theorem pr114 : pre 114=(900798402816:ℚ)/71504125 := by
-  rw [show 114=113+1 by decide,pre_succ,pr113]; norm_num [factor]
-private theorem pr115 : pre 115=(935444495232:ℚ)/71504125 := by
-  rw [show 115=114+1 by decide,pre_succ,pr114]; norm_num [factor]
-private theorem pr116 : pre 116=(971423129664:ℚ)/71504125 := by
-  rw [show 116=115+1 by decide,pre_succ,pr115]; norm_num [factor]
-private theorem pr117 : pre 117=(1008785557728:ℚ)/71504125 := by
-  rw [show 117=116+1 by decide,pre_succ,pr116]; norm_num [factor]
-private theorem pr118 : pre 118=(1047585002256:ℚ)/71504125 := by
-  rw [show 118=117+1 by decide,pre_succ,pr117]; norm_num [factor]
-private theorem pr119 : pre 119=(1087876733112:ℚ)/71504125 := by
-  rw [show 119=118+1 by decide,pre_succ,pr118]; norm_num [factor]
-private theorem pr120 : pre 120=(1129718145924:ℚ)/71504125 := by
-  rw [show 120=119+1 by decide,pre_succ,pr119]; norm_num [factor]
-private theorem pr121 : pre 121=(15251194969974:ℚ)/929553625 := by
-  rw [show 121=120+1 by decide,pre_succ,pr120]; norm_num [factor]
-private theorem pr122 : pre 122=(2259436291848:ℚ)/132793375 := by
-  rw [show 122=121+1 by decide,pre_succ,pr121]; norm_num [factor]
-private theorem pr123 : pre 123=(2343119117472:ℚ)/132793375 := by
-  rw [show 123=122+1 by decide,pre_succ,pr122]; norm_num [factor]
-private theorem pr124 : pre 124=(2429901307008:ℚ)/132793375 := by
-  rw [show 124=123+1 by decide,pre_succ,pr123]; norm_num [factor]
-private theorem pr125 : pre 125=(2519897651712:ℚ)/132793375 := by
-  rw [show 125=124+1 by decide,pre_succ,pr124]; norm_num [factor]
-private theorem pr126 : pre 126=(2613227194368:ℚ)/132793375 := by
-  rw [show 126=125+1 by decide,pre_succ,pr125]; norm_num [factor]
-private theorem pr127 : pre 127=(2710013386752:ℚ)/132793375 := by
-  rw [show 127=126+1 by decide,pre_succ,pr126]; norm_num [factor]
-private theorem pr128 : pre 128=(2810384252928:ℚ)/132793375 := by
-  rw [show 128=127+1 by decide,pre_succ,pr127]; norm_num [factor]
-private theorem pr129 : pre 129=(2914472558592:ℚ)/132793375 := by
-  rw [show 129=128+1 by decide,pre_succ,pr128]; norm_num [factor]
-private theorem pr130 : pre 130=(3022415986688:ℚ)/132793375 := by
-  rw [show 130=129+1 by decide,pre_succ,pr129]; norm_num [factor]
-private theorem pr131 : pre 131=(3130359414784:ℚ)/132793375 := by
-  rw [show 131=130+1 by decide,pre_succ,pr130]; norm_num [factor]
-private theorem pr132 : pre 132=(3242157965312:ℚ)/132793375 := by
-  rw [show 132=131+1 by decide,pre_succ,pr131]; norm_num [factor]
-private theorem pr133 : pre 133=(3357949321216:ℚ)/132793375 := by
-  rw [show 133=132+1 by decide,pre_succ,pr132]; norm_num [factor]
-private theorem pr134 : pre 134=(3477876082688:ℚ)/132793375 := by
-  rw [show 134=133+1 by decide,pre_succ,pr133]; norm_num [factor]
-private theorem pr135 : pre 135=(3602085942784:ℚ)/132793375 := by
-  rw [show 135=134+1 by decide,pre_succ,pr134]; norm_num [factor]
-private theorem pr136 : pre 136=(3730731869312:ℚ)/132793375 := by
-  rw [show 136=135+1 by decide,pre_succ,pr135]; norm_num [factor]
-private theorem pr137 : pre 137=(3863972293216:ℚ)/132793375 := by
-  rw [show 137=136+1 by decide,pre_succ,pr136]; norm_num [factor]
-private theorem pr138 : pre 138=(4001971303688:ℚ)/132793375 := by
-  rw [show 138=137+1 by decide,pre_succ,pr137]; norm_num [factor]
-private theorem pr139 : pre 139=(29014291951738:ℚ)/929553625 := by
-  rw [show 139=138+1 by decide,pre_succ,pr138]; norm_num [factor]
-private theorem pr140 : pre 140=(6002956955532:ℚ)/185910725 := by
-  rw [show 140=139+1 by decide,pre_succ,pr139]; norm_num [factor]
-private theorem pr141 : pre 141=(1241991094248:ℚ)/37182145 := by
-  rw [show 141=140+1 by decide,pre_succ,pr140]; norm_num [factor]
-private theorem pr142 : pre 142=(256963674672:ℚ)/7436429 := by
-  rw [show 142=141+1 by decide,pre_succ,pr141]; norm_num [factor]
-private theorem pr143 : pre 143=(265824491040:ℚ)/7436429 := by
-  rw [show 143=142+1 by decide,pre_succ,pr142]; norm_num [factor]
-private theorem pr144 : pre 144=(274990852800:ℚ)/7436429 := by
-  rw [show 144=143+1 by decide,pre_succ,pr143]; norm_num [factor]
-private theorem pr145 : pre 145=(284473296000:ℚ)/7436429 := by
-  rw [show 145=144+1 by decide,pre_succ,pr144]; norm_num [factor]
-private theorem pr146 : pre 146=(294282720000:ℚ)/7436429 := by
-  rw [show 146=145+1 by decide,pre_succ,pr145]; norm_num [factor]
-private theorem pr147 : pre 147=(304430400000:ℚ)/7436429 := by
-  rw [show 147=146+1 by decide,pre_succ,pr146]; norm_num [factor]
-private theorem pr148 : pre 148=(314928000000:ℚ)/7436429 := by
-  rw [show 148=147+1 by decide,pre_succ,pr147]; norm_num [factor]
-private theorem pr149 : pre 149=(9447840000000:ℚ)/215656441 := by
-  rw [show 149=148+1 by decide,pre_succ,pr148]; norm_num [factor]
-private theorem pr150 : pre 150=(9762768000000:ℚ)/215656441 := by
-  rw [show 150=149+1 by decide,pre_succ,pr149]; norm_num [factor]
-private theorem pr151 : pre 151=(10088193600000:ℚ)/215656441 := by
-  rw [show 151=150+1 by decide,pre_succ,pr150]; norm_num [factor]
-private theorem pr152 : pre 152=(10424466720000:ℚ)/215656441 := by
-  rw [show 152=151+1 by decide,pre_succ,pr151]; norm_num [factor]
-private theorem pr153 : pre 153=(10771948944000:ℚ)/215656441 := by
-  rw [show 153=152+1 by decide,pre_succ,pr152]; norm_num [factor]
-private theorem pr154 : pre 154=(11131013908800:ℚ)/215656441 := by
-  rw [show 154=153+1 by decide,pre_succ,pr153]; norm_num [factor]
-private theorem pr155 : pre 155=(11502047705760:ℚ)/215656441 := by
-  rw [show 155=154+1 by decide,pre_succ,pr154]; norm_num [factor]
-private theorem pr156 : pre 156=(11885449295952:ℚ)/215656441 := by
-  rw [show 156=155+1 by decide,pre_succ,pr155]; norm_num [factor]
-private theorem pr157 : pre 157=(61408154695752:ℚ)/1078282205 := by
-  rw [show 157=156+1 by decide,pre_succ,pr156]; norm_num [factor]
-private theorem pr158 : pre 158=(317275465928052:ℚ)/5391411025 := by
-  rw [show 158=157+1 by decide,pre_succ,pr157]; norm_num [factor]
-private theorem pr159 : pre 159=(1639256573961602:ℚ)/26957055125 := by
-  rw [show 159=158+1 by decide,pre_succ,pr158]; norm_num [factor]
-private theorem pr160 : pre 160=(1692135818282944:ℚ)/26957055125 := by
-  rw [show 160=159+1 by decide,pre_succ,pr159]; norm_num [factor]
-private theorem pr161 : pre 161=(1746720844679168:ℚ)/26957055125 := by
-  rw [show 161=160+1 by decide,pre_succ,pr160]; norm_num [factor]
-private theorem pr162 : pre 162=(1803066678378496:ℚ)/26957055125 := by
-  rw [show 162=161+1 by decide,pre_succ,pr161]; norm_num [factor]
-private theorem pr163 : pre 163=(1861230119616512:ℚ)/26957055125 := by
-  rw [show 163=162+1 by decide,pre_succ,pr162]; norm_num [factor]
-private theorem pr164 : pre 164=(1921269800894464:ℚ)/26957055125 := by
-  rw [show 164=163+1 by decide,pre_succ,pr163]; norm_num [factor]
-private theorem pr165 : pre 165=(1983246246084608:ℚ)/26957055125 := by
-  rw [show 165=164+1 by decide,pre_succ,pr164]; norm_num [factor]
-private theorem pr166 : pre 166=(2047221931442176:ℚ)/26957055125 := by
-  rw [show 166=165+1 by decide,pre_succ,pr165]; norm_num [factor]
-private theorem pr167 : pre 167=(2113261348585472:ℚ)/26957055125 := by
-  rw [show 167=166+1 by decide,pre_succ,pr166]; norm_num [factor]
-private theorem pr168 : pre 168=(2181431069507584:ℚ)/26957055125 := by
-  rw [show 168=167+1 by decide,pre_succ,pr167]; norm_num [factor]
-private theorem pr169 : pre 169=(2251799813685248:ℚ)/26957055125 := by
-  rw [show 169=168+1 by decide,pre_succ,pr168]; norm_num [factor]
-private theorem pr170 : pre 170=(72057594037927936:ℚ)/835668708875 := by
-  rw [show 170=169+1 by decide,pre_succ,pr169]; norm_num [factor]
-private theorem pr171 : pre 171=(6755399441055744:ℚ)/75969882625 := by
-  rw [show 171=170+1 by decide,pre_succ,pr170]; norm_num [factor]
+private theorem pr1 : pre 1=(6:ℚ)/1 := preStep pr0
+private theorem pr2 : pre 2=(8:ℚ)/1 := preStep pr1
+private theorem pr3 : pre 3=(10:ℚ)/1 := preStep pr2
+private theorem pr4 : pre 4=(12:ℚ)/1 := preStep pr3
+private theorem pr5 : pre 5=(72:ℚ)/5 := preStep pr4
+private theorem pr6 : pre 6=(84:ℚ)/5 := preStep pr5
+private theorem pr7 : pre 7=(98:ℚ)/5 := preStep pr6
+private theorem pr8 : pre 8=(112:ℚ)/5 := preStep pr7
+private theorem pr9 : pre 9=(128:ℚ)/5 := preStep pr8
+private theorem pr10 : pre 10=(1024:ℚ)/35 := preStep pr9
+private theorem pr11 : pre 11=(1152:ℚ)/35 := preStep pr10
+private theorem pr12 : pre 12=(1296:ℚ)/35 := preStep pr11
+private theorem pr13 : pre 13=(1458:ℚ)/35 := preStep pr12
+private theorem pr14 : pre 14=(324:ℚ)/7 := preStep pr13
+private theorem pr15 : pre 15=(360:ℚ)/7 := preStep pr14
+private theorem pr16 : pre 16=(400:ℚ)/7 := preStep pr15
+private theorem pr17 : pre 17=(440:ℚ)/7 := preStep pr16
+private theorem pr18 : pre 18=(484:ℚ)/7 := preStep pr17
+private theorem pr19 : pre 19=(2662:ℚ)/35 := preStep pr18
+private theorem pr20 : pre 20=(2904:ℚ)/35 := preStep pr19
+private theorem pr21 : pre 21=(3168:ℚ)/35 := preStep pr20
+private theorem pr22 : pre 22=(3456:ℚ)/35 := preStep pr21
+private theorem pr23 : pre 23=(41472:ℚ)/385 := preStep pr22
+private theorem pr24 : pre 24=(44928:ℚ)/385 := preStep pr23
+private theorem pr25 : pre 25=(48672:ℚ)/385 := preStep pr24
+private theorem pr26 : pre 26=(52728:ℚ)/385 := preStep pr25
+private theorem pr27 : pre 27=(57122:ℚ)/385 := preStep pr26
+private theorem pr28 : pre 28=(8788:ℚ)/55 := preStep pr27
+private theorem pr29 : pre 29=(9464:ℚ)/55 := preStep pr28
+private theorem pr30 : pre 30=(10192:ℚ)/55 := preStep pr29
+private theorem pr31 : pre 31=(10976:ℚ)/55 := preStep pr30
+private theorem pr32 : pre 32=(153664:ℚ)/715 := preStep pr31
+private theorem pr33 : pre 33=(32928:ℚ)/143 := preStep pr32
+private theorem pr34 : pre 34=(35280:ℚ)/143 := preStep pr33
+private theorem pr35 : pre 35=(37800:ℚ)/143 := preStep pr34
+private theorem pr36 : pre 36=(40500:ℚ)/143 := preStep pr35
+private theorem pr37 : pre 37=(303750:ℚ)/1001 := preStep pr36
+private theorem pr38 : pre 38=(324000:ℚ)/1001 := preStep pr37
+private theorem pr39 : pre 39=(345600:ℚ)/1001 := preStep pr38
+private theorem pr40 : pre 40=(368640:ℚ)/1001 := preStep pr39
+private theorem pr41 : pre 41=(393216:ℚ)/1001 := preStep pr40
+private theorem pr42 : pre 42=(2097152:ℚ)/5005 := preStep pr41
+private theorem pr43 : pre 43=(2228224:ℚ)/5005 := preStep pr42
+private theorem pr44 : pre 44=(2367488:ℚ)/5005 := preStep pr43
+private theorem pr45 : pre 45=(2515456:ℚ)/5005 := preStep pr44
+private theorem pr46 : pre 46=(2672672:ℚ)/5005 := preStep pr45
+private theorem pr47 : pre 47=(2839714:ℚ)/5005 := preStep pr46
+private theorem pr48 : pre 48=(3006756:ℚ)/5005 := preStep pr47
+private theorem pr49 : pre 49=(3183624:ℚ)/5005 := preStep pr48
+private theorem pr50 : pre 50=(3370896:ℚ)/5005 := preStep pr49
+private theorem pr51 : pre 51=(3569184:ℚ)/5005 := preStep pr50
+private theorem pr52 : pre 52=(3779136:ℚ)/5005 := preStep pr51
+private theorem pr53 : pre 53=(68024448:ℚ)/85085 := preStep pr52
+private theorem pr54 : pre 54=(71803584:ℚ)/85085 := preStep pr53
+private theorem pr55 : pre 55=(75792672:ℚ)/85085 := preStep pr54
+private theorem pr56 : pre 56=(80003376:ℚ)/85085 := preStep pr55
+private theorem pr57 : pre 57=(84448008:ℚ)/85085 := preStep pr56
+private theorem pr58 : pre 58=(89139564:ℚ)/85085 := preStep pr57
+private theorem pr59 : pre 59=(94091762:ℚ)/85085 := preStep pr58
+private theorem pr60 : pre 60=(19808792:ℚ)/17017 := preStep pr59
+private theorem pr61 : pre 61=(20851360:ℚ)/17017 := preStep pr60
+private theorem pr62 : pre 62=(21948800:ℚ)/17017 := preStep pr61
+private theorem pr63 : pre 63=(23104000:ℚ)/17017 := preStep pr62
+private theorem pr64 : pre 64=(24320000:ℚ)/17017 := preStep pr63
+private theorem pr65 : pre 65=(25600000:ℚ)/17017 := preStep pr64
+private theorem pr66 : pre 66=(512000000:ℚ)/323323 := preStep pr65
+private theorem pr67 : pre 67=(76800000:ℚ)/46189 := preStep pr66
+private theorem pr68 : pre 68=(80640000:ℚ)/46189 := preStep pr67
+private theorem pr69 : pre 69=(84672000:ℚ)/46189 := preStep pr68
+private theorem pr70 : pre 70=(88905600:ℚ)/46189 := preStep pr69
+private theorem pr71 : pre 71=(93350880:ℚ)/46189 := preStep pr70
+private theorem pr72 : pre 72=(98018424:ℚ)/46189 := preStep pr71
+private theorem pr73 : pre 73=(514596726:ℚ)/230945 := preStep pr72
+private theorem pr74 : pre 74=(49009212:ℚ)/20995 := preStep pr73
+private theorem pr75 : pre 75=(51342984:ℚ)/20995 := preStep pr74
+private theorem pr76 : pre 76=(53787888:ℚ)/20995 := preStep pr75
+private theorem pr77 : pre 77=(56349216:ℚ)/20995 := preStep pr76
+private theorem pr78 : pre 78=(59032512:ℚ)/20995 := preStep pr77
+private theorem pr79 : pre 79=(61843584:ℚ)/20995 := preStep pr78
+private theorem pr80 : pre 80=(453519616:ℚ)/146965 := preStep pr79
+private theorem pr81 : pre 81=(474134144:ℚ)/146965 := preStep pr80
+private theorem pr82 : pre 82=(495685696:ℚ)/146965 := preStep pr81
+private theorem pr83 : pre 83=(518216864:ℚ)/146965 := preStep pr82
+private theorem pr84 : pre 84=(541772176:ℚ)/146965 := preStep pr83
+private theorem pr85 : pre 85=(566398184:ℚ)/146965 := preStep pr84
+private theorem pr86 : pre 86=(592143556:ℚ)/146965 := preStep pr85
+private theorem pr87 : pre 87=(6809650894:ℚ)/1616615 := preStep pr86
+private theorem pr88 : pre 88=(7105722672:ℚ)/1616615 := preStep pr87
+private theorem pr89 : pre 89=(7414667136:ℚ)/1616615 := preStep pr88
+private theorem pr90 : pre 90=(7737043968:ℚ)/1616615 := preStep pr89
+private theorem pr91 : pre 91=(8073437184:ℚ)/1616615 := preStep pr90
+private theorem pr92 : pre 92=(8424456192:ℚ)/1616615 := preStep pr91
+private theorem pr93 : pre 93=(8790736896:ℚ)/1616615 := preStep pr92
+private theorem pr94 : pre 94=(9172942848:ℚ)/1616615 := preStep pr93
+private theorem pr95 : pre 95=(220150628352:ℚ)/37182145 := preStep pr94
+private theorem pr96 : pre 96=(45864714240:ℚ)/7436429 := preStep pr95
+private theorem pr97 : pre 97=(47775744000:ℚ)/7436429 := preStep pr96
+private theorem pr98 : pre 98=(49766400000:ℚ)/7436429 := preStep pr97
+private theorem pr99 : pre 99=(51840000000:ℚ)/7436429 := preStep pr98
+private theorem pr100 : pre 100=(54000000000:ℚ)/7436429 := preStep pr99
+private theorem pr101 : pre 101=(56250000000:ℚ)/7436429 := preStep pr100
+private theorem pr102 : pre 102=(58593750000:ℚ)/7436429 := preStep pr101
+private theorem pr103 : pre 103=(61035156250:ℚ)/7436429 := preStep pr102
+private theorem pr104 : pre 104=(4882812500:ℚ)/572033 := preStep pr103
+private theorem pr105 : pre 105=(5078125000:ℚ)/572033 := preStep pr104
+private theorem pr106 : pre 106=(5281250000:ℚ)/572033 := preStep pr105
+private theorem pr107 : pre 107=(5492500000:ℚ)/572033 := preStep pr106
+private theorem pr108 : pre 108=(5712200000:ℚ)/572033 := preStep pr107
+private theorem pr109 : pre 109=(5940688000:ℚ)/572033 := preStep pr108
+private theorem pr110 : pre 110=(6178315520:ℚ)/572033 := preStep pr109
+private theorem pr111 : pre 111=(32127240704:ℚ)/2860165 := preStep pr110
+private theorem pr112 : pre 112=(835308258304:ℚ)/71504125 := preStep pr111
+private theorem pr113 : pre 113=(867435499008:ℚ)/71504125 := preStep pr112
+private theorem pr114 : pre 114=(900798402816:ℚ)/71504125 := preStep pr113
+private theorem pr115 : pre 115=(935444495232:ℚ)/71504125 := preStep pr114
+private theorem pr116 : pre 116=(971423129664:ℚ)/71504125 := preStep pr115
+private theorem pr117 : pre 117=(1008785557728:ℚ)/71504125 := preStep pr116
+private theorem pr118 : pre 118=(1047585002256:ℚ)/71504125 := preStep pr117
+private theorem pr119 : pre 119=(1087876733112:ℚ)/71504125 := preStep pr118
+private theorem pr120 : pre 120=(1129718145924:ℚ)/71504125 := preStep pr119
+private theorem pr121 : pre 121=(15251194969974:ℚ)/929553625 := preStep pr120
+private theorem pr122 : pre 122=(2259436291848:ℚ)/132793375 := preStep pr121
+private theorem pr123 : pre 123=(2343119117472:ℚ)/132793375 := preStep pr122
+private theorem pr124 : pre 124=(2429901307008:ℚ)/132793375 := preStep pr123
+private theorem pr125 : pre 125=(2519897651712:ℚ)/132793375 := preStep pr124
+private theorem pr126 : pre 126=(2613227194368:ℚ)/132793375 := preStep pr125
+private theorem pr127 : pre 127=(2710013386752:ℚ)/132793375 := preStep pr126
+private theorem pr128 : pre 128=(2810384252928:ℚ)/132793375 := preStep pr127
+private theorem pr129 : pre 129=(2914472558592:ℚ)/132793375 := preStep pr128
+private theorem pr130 : pre 130=(3022415986688:ℚ)/132793375 := preStep pr129
+private theorem pr131 : pre 131=(3130359414784:ℚ)/132793375 := preStep pr130
+private theorem pr132 : pre 132=(3242157965312:ℚ)/132793375 := preStep pr131
+private theorem pr133 : pre 133=(3357949321216:ℚ)/132793375 := preStep pr132
+private theorem pr134 : pre 134=(3477876082688:ℚ)/132793375 := preStep pr133
+private theorem pr135 : pre 135=(3602085942784:ℚ)/132793375 := preStep pr134
+private theorem pr136 : pre 136=(3730731869312:ℚ)/132793375 := preStep pr135
+private theorem pr137 : pre 137=(3863972293216:ℚ)/132793375 := preStep pr136
+private theorem pr138 : pre 138=(4001971303688:ℚ)/132793375 := preStep pr137
+private theorem pr139 : pre 139=(29014291951738:ℚ)/929553625 := preStep pr138
+private theorem pr140 : pre 140=(6002956955532:ℚ)/185910725 := preStep pr139
+private theorem pr141 : pre 141=(1241991094248:ℚ)/37182145 := preStep pr140
+private theorem pr142 : pre 142=(256963674672:ℚ)/7436429 := preStep pr141
+private theorem pr143 : pre 143=(265824491040:ℚ)/7436429 := preStep pr142
+private theorem pr144 : pre 144=(274990852800:ℚ)/7436429 := preStep pr143
+private theorem pr145 : pre 145=(284473296000:ℚ)/7436429 := preStep pr144
+private theorem pr146 : pre 146=(294282720000:ℚ)/7436429 := preStep pr145
+private theorem pr147 : pre 147=(304430400000:ℚ)/7436429 := preStep pr146
+private theorem pr148 : pre 148=(314928000000:ℚ)/7436429 := preStep pr147
+private theorem pr149 : pre 149=(9447840000000:ℚ)/215656441 := preStep pr148
+private theorem pr150 : pre 150=(9762768000000:ℚ)/215656441 := preStep pr149
+private theorem pr151 : pre 151=(10088193600000:ℚ)/215656441 := preStep pr150
+private theorem pr152 : pre 152=(10424466720000:ℚ)/215656441 := preStep pr151
+private theorem pr153 : pre 153=(10771948944000:ℚ)/215656441 := preStep pr152
+private theorem pr154 : pre 154=(11131013908800:ℚ)/215656441 := preStep pr153
+private theorem pr155 : pre 155=(11502047705760:ℚ)/215656441 := preStep pr154
+private theorem pr156 : pre 156=(11885449295952:ℚ)/215656441 := preStep pr155
+private theorem pr157 : pre 157=(61408154695752:ℚ)/1078282205 := preStep pr156
+private theorem pr158 : pre 158=(317275465928052:ℚ)/5391411025 := preStep pr157
+private theorem pr159 : pre 159=(1639256573961602:ℚ)/26957055125 := preStep pr158
+private theorem pr160 : pre 160=(1692135818282944:ℚ)/26957055125 := preStep pr159
+private theorem pr161 : pre 161=(1746720844679168:ℚ)/26957055125 := preStep pr160
+private theorem pr162 : pre 162=(1803066678378496:ℚ)/26957055125 := preStep pr161
+private theorem pr163 : pre 163=(1861230119616512:ℚ)/26957055125 := preStep pr162
+private theorem pr164 : pre 164=(1921269800894464:ℚ)/26957055125 := preStep pr163
+private theorem pr165 : pre 165=(1983246246084608:ℚ)/26957055125 := preStep pr164
+private theorem pr166 : pre 166=(2047221931442176:ℚ)/26957055125 := preStep pr165
+private theorem pr167 : pre 167=(2113261348585472:ℚ)/26957055125 := preStep pr166
+private theorem pr168 : pre 168=(2181431069507584:ℚ)/26957055125 := preStep pr167
+private theorem pr169 : pre 169=(2251799813685248:ℚ)/26957055125 := preStep pr168
+private theorem pr170 : pre 170=(72057594037927936:ℚ)/835668708875 := preStep pr169
+private theorem pr171 : pre 171=(6755399441055744:ℚ)/75969882625 := preStep pr170
 private theorem first_factors : 4*(∏ i ∈ range 171,factor (6*i+7)) ≤ 100000 := by
   change pre 171 ≤ _; rw [pr171]; norm_num
 
@@ -629,13 +462,14 @@ theorem growth (n:ℕ) : (p n:ℚ) ≤ 10^25*(8/7:ℚ)^n :=
   ProgressionNorm.prime_growth p mono (fun n => (mem n).1) (fun n => (mem n).2)
     (fun v h r => @Nat.subset_range_nth good v ⟨h,r⟩) n
 
-private theorem upperStep {n a b:ℕ} (prior : p n ≤ a) (lt : a<b := by decide) (hb : good b := by exact ⟨by norm_num,by decide⟩) :
+private theorem upperStep {n a b:ℕ} (prior : p n ≤ a) (lt : a<b := by decide) (hb : good b := by exact ⟨by norm_num, by decide⟩) :
     p (n+1) ≤ b := by
   by_contra! big
   exact lt.not_ge ((Nat.le_nth_of_lt_nth_succ (p:=good) big hb).trans prior)
 
-private theorem nextStep {n a b:ℕ} (prior : p n=a) (lt:a<b) (hb:good b)
-    (gap : ∀j:Fin (b-a-1), ¬good (a+1+j)) : p (n+1) = b := by
+private theorem nextStep {n a b:ℕ} (prior : p n=a) (lt : a<b := by decide)
+    (hb : good b := by exact ⟨by norm_num,by decide⟩)
+    (gap : ∀j:Fin (b-a-1), ¬good (a+1+j) := by intro j; fin_cases j <;> norm_num [good,Nat.ModEq]) : p (n+1) = b := by
   apply le_antisymm (upperStep prior.le lt hb)
   by_contra! too
   have s : a < p (n+1) := prior ▸ mono (Nat.lt_succ_self n)
@@ -647,149 +481,149 @@ private theorem index0 : p 0=7 := by
   have hn : Nat.count good 7=0 := by decide
   exact hn ▸ Nat.nth_count (p:=good) (n:=7) (by decide)
 
-private theorem index1 : p 1=13 := nextStep index0 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index2 : p 2=19 := nextStep index1 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index3 : p 3=31 := nextStep index2 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index4 : p 4=37 := nextStep index3 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index5 : p 5=43 := nextStep index4 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index6 : p 6=61 := nextStep index5 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index7 : p 7=67 := nextStep index6 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index8 : p 8=73 := nextStep index7 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index9 : p 9=79 := nextStep index8 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index10 : p 10=97 := nextStep index9 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index11 : p 11=103 := nextStep index10 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index12 : p 12=109 := nextStep index11 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index13 : p 13=127 := nextStep index12 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index14 : p 14=139 := nextStep index13 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index15 : p 15=151 := nextStep index14 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index16 : p 16=157 := nextStep index15 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index17 : p 17=163 := nextStep index16 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index18 : p 18=181 := nextStep index17 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index19 : p 19=193 := nextStep index18 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index20 : p 20=199 := nextStep index19 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index21 : p 21=211 := nextStep index20 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index22 : p 22=223 := nextStep index21 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index23 : p 23=229 := nextStep index22 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index24 : p 24=241 := nextStep index23 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index25 : p 25=271 := nextStep index24 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index26 : p 26=277 := nextStep index25 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index27 : p 27=283 := nextStep index26 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index28 : p 28=307 := nextStep index27 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index29 : p 29=313 := nextStep index28 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index30 : p 30=331 := nextStep index29 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index31 : p 31=337 := nextStep index30 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index32 : p 32=349 := nextStep index31 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index33 : p 33=367 := nextStep index32 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index34 : p 34=373 := nextStep index33 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index35 : p 35=379 := nextStep index34 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index36 : p 36=397 := nextStep index35 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index37 : p 37=409 := nextStep index36 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index38 : p 38=421 := nextStep index37 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index39 : p 39=433 := nextStep index38 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index40 : p 40=439 := nextStep index39 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index41 : p 41=457 := nextStep index40 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index42 : p 42=463 := nextStep index41 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index43 : p 43=487 := nextStep index42 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index44 : p 44=499 := nextStep index43 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index45 : p 45=523 := nextStep index44 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index46 : p 46=541 := nextStep index45 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index47 : p 47=547 := nextStep index46 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index48 : p 48=571 := nextStep index47 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index49 : p 49=577 := nextStep index48 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index50 : p 50=601 := nextStep index49 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index51 : p 51=607 := nextStep index50 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index52 : p 52=613 := nextStep index51 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index53 : p 53=619 := nextStep index52 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index54 : p 54=631 := nextStep index53 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index55 : p 55=643 := nextStep index54 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index56 : p 56=661 := nextStep index55 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index57 : p 57=673 := nextStep index56 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index58 : p 58=691 := nextStep index57 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index59 : p 59=709 := nextStep index58 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index60 : p 60=727 := nextStep index59 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index61 : p 61=733 := nextStep index60 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index62 : p 62=739 := nextStep index61 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index63 : p 63=751 := nextStep index62 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index64 : p 64=757 := nextStep index63 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index65 : p 65=769 := nextStep index64 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index66 : p 66=787 := nextStep index65 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index67 : p 67=811 := nextStep index66 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index68 : p 68=823 := nextStep index67 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index69 : p 69=829 := nextStep index68 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index70 : p 70=853 := nextStep index69 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index71 : p 71=859 := nextStep index70 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index72 : p 72=877 := nextStep index71 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index73 : p 73=883 := nextStep index72 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index74 : p 74=907 := nextStep index73 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index75 : p 75=919 := nextStep index74 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index76 : p 76=937 := nextStep index75 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index77 : p 77=967 := nextStep index76 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index78 : p 78=991 := nextStep index77 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index79 : p 79=997 := nextStep index78 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index80 : p 80=1009 := nextStep index79 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index81 : p 81=1021 := nextStep index80 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index82 : p 82=1033 := nextStep index81 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index83 : p 83=1039 := nextStep index82 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index84 : p 84=1051 := nextStep index83 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index85 : p 85=1063 := nextStep index84 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index86 : p 86=1069 := nextStep index85 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index87 : p 87=1087 := nextStep index86 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index88 : p 88=1093 := nextStep index87 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index89 : p 89=1117 := nextStep index88 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index90 : p 90=1123 := nextStep index89 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index91 : p 91=1129 := nextStep index90 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index92 : p 92=1153 := nextStep index91 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index93 : p 93=1171 := nextStep index92 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index94 : p 94=1201 := nextStep index93 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index95 : p 95=1213 := nextStep index94 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index96 : p 96=1231 := nextStep index95 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index97 : p 97=1237 := nextStep index96 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index98 : p 98=1249 := nextStep index97 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index99 : p 99=1279 := nextStep index98 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index100 : p 100=1291 := nextStep index99 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index101 : p 101=1297 := nextStep index100 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index102 : p 102=1303 := nextStep index101 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index103 : p 103=1321 := nextStep index102 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index104 : p 104=1327 := nextStep index103 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index105 : p 105=1381 := nextStep index104 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index106 : p 106=1399 := nextStep index105 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index107 : p 107=1423 := nextStep index106 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index108 : p 108=1429 := nextStep index107 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index109 : p 109=1447 := nextStep index108 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index110 : p 110=1453 := nextStep index109 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index111 : p 111=1459 := nextStep index110 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index112 : p 112=1471 := nextStep index111 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index113 : p 113=1483 := nextStep index112 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index114 : p 114=1489 := nextStep index113 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index115 : p 115=1531 := nextStep index114 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index116 : p 116=1543 := nextStep index115 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index117 : p 117=1549 := nextStep index116 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index118 : p 118=1567 := nextStep index117 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index119 : p 119=1579 := nextStep index118 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index120 : p 120=1597 := nextStep index119 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index121 : p 121=1609 := nextStep index120 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index122 : p 122=1621 := nextStep index121 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index123 : p 123=1627 := nextStep index122 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index124 : p 124=1657 := nextStep index123 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index125 : p 125=1663 := nextStep index124 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index126 : p 126=1669 := nextStep index125 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index127 : p 127=1693 := nextStep index126 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index128 : p 128=1699 := nextStep index127 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index129 : p 129=1723 := nextStep index128 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index130 : p 130=1741 := nextStep index129 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index131 : p 131=1747 := nextStep index130 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index132 : p 132=1753 := nextStep index131 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index133 : p 133=1759 := nextStep index132 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index134 : p 134=1777 := nextStep index133 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index135 : p 135=1783 := nextStep index134 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index136 : p 136=1789 := nextStep index135 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index137 : p 137=1801 := nextStep index136 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index138 : p 138=1831 := nextStep index137 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index139 : p 139=1861 := nextStep index138 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index140 : p 140=1867 := nextStep index139 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index141 : p 141=1873 := nextStep index140 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index142 : p 142=1879 := nextStep index141 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
-private theorem index143 : p 143=1933 := nextStep index142 (by decide) ⟨by norm_num,by decide⟩ (by intro j; fin_cases j <;> norm_num [good,Nat.ModEq])
+private theorem index1 : p 1=13 := nextStep index0
+private theorem index2 : p 2=19 := nextStep index1
+private theorem index3 : p 3=31 := nextStep index2
+private theorem index4 : p 4=37 := nextStep index3
+private theorem index5 : p 5=43 := nextStep index4
+private theorem index6 : p 6=61 := nextStep index5
+private theorem index7 : p 7=67 := nextStep index6
+private theorem index8 : p 8=73 := nextStep index7
+private theorem index9 : p 9=79 := nextStep index8
+private theorem index10 : p 10=97 := nextStep index9
+private theorem index11 : p 11=103 := nextStep index10
+private theorem index12 : p 12=109 := nextStep index11
+private theorem index13 : p 13=127 := nextStep index12
+private theorem index14 : p 14=139 := nextStep index13
+private theorem index15 : p 15=151 := nextStep index14
+private theorem index16 : p 16=157 := nextStep index15
+private theorem index17 : p 17=163 := nextStep index16
+private theorem index18 : p 18=181 := nextStep index17
+private theorem index19 : p 19=193 := nextStep index18
+private theorem index20 : p 20=199 := nextStep index19
+private theorem index21 : p 21=211 := nextStep index20
+private theorem index22 : p 22=223 := nextStep index21
+private theorem index23 : p 23=229 := nextStep index22
+private theorem index24 : p 24=241 := nextStep index23
+private theorem index25 : p 25=271 := nextStep index24
+private theorem index26 : p 26=277 := nextStep index25
+private theorem index27 : p 27=283 := nextStep index26
+private theorem index28 : p 28=307 := nextStep index27
+private theorem index29 : p 29=313 := nextStep index28
+private theorem index30 : p 30=331 := nextStep index29
+private theorem index31 : p 31=337 := nextStep index30
+private theorem index32 : p 32=349 := nextStep index31
+private theorem index33 : p 33=367 := nextStep index32
+private theorem index34 : p 34=373 := nextStep index33
+private theorem index35 : p 35=379 := nextStep index34
+private theorem index36 : p 36=397 := nextStep index35
+private theorem index37 : p 37=409 := nextStep index36
+private theorem index38 : p 38=421 := nextStep index37
+private theorem index39 : p 39=433 := nextStep index38
+private theorem index40 : p 40=439 := nextStep index39
+private theorem index41 : p 41=457 := nextStep index40
+private theorem index42 : p 42=463 := nextStep index41
+private theorem index43 : p 43=487 := nextStep index42
+private theorem index44 : p 44=499 := nextStep index43
+private theorem index45 : p 45=523 := nextStep index44
+private theorem index46 : p 46=541 := nextStep index45
+private theorem index47 : p 47=547 := nextStep index46
+private theorem index48 : p 48=571 := nextStep index47
+private theorem index49 : p 49=577 := nextStep index48
+private theorem index50 : p 50=601 := nextStep index49
+private theorem index51 : p 51=607 := nextStep index50
+private theorem index52 : p 52=613 := nextStep index51
+private theorem index53 : p 53=619 := nextStep index52
+private theorem index54 : p 54=631 := nextStep index53
+private theorem index55 : p 55=643 := nextStep index54
+private theorem index56 : p 56=661 := nextStep index55
+private theorem index57 : p 57=673 := nextStep index56
+private theorem index58 : p 58=691 := nextStep index57
+private theorem index59 : p 59=709 := nextStep index58
+private theorem index60 : p 60=727 := nextStep index59
+private theorem index61 : p 61=733 := nextStep index60
+private theorem index62 : p 62=739 := nextStep index61
+private theorem index63 : p 63=751 := nextStep index62
+private theorem index64 : p 64=757 := nextStep index63
+private theorem index65 : p 65=769 := nextStep index64
+private theorem index66 : p 66=787 := nextStep index65
+private theorem index67 : p 67=811 := nextStep index66
+private theorem index68 : p 68=823 := nextStep index67
+private theorem index69 : p 69=829 := nextStep index68
+private theorem index70 : p 70=853 := nextStep index69
+private theorem index71 : p 71=859 := nextStep index70
+private theorem index72 : p 72=877 := nextStep index71
+private theorem index73 : p 73=883 := nextStep index72
+private theorem index74 : p 74=907 := nextStep index73
+private theorem index75 : p 75=919 := nextStep index74
+private theorem index76 : p 76=937 := nextStep index75
+private theorem index77 : p 77=967 := nextStep index76
+private theorem index78 : p 78=991 := nextStep index77
+private theorem index79 : p 79=997 := nextStep index78
+private theorem index80 : p 80=1009 := nextStep index79
+private theorem index81 : p 81=1021 := nextStep index80
+private theorem index82 : p 82=1033 := nextStep index81
+private theorem index83 : p 83=1039 := nextStep index82
+private theorem index84 : p 84=1051 := nextStep index83
+private theorem index85 : p 85=1063 := nextStep index84
+private theorem index86 : p 86=1069 := nextStep index85
+private theorem index87 : p 87=1087 := nextStep index86
+private theorem index88 : p 88=1093 := nextStep index87
+private theorem index89 : p 89=1117 := nextStep index88
+private theorem index90 : p 90=1123 := nextStep index89
+private theorem index91 : p 91=1129 := nextStep index90
+private theorem index92 : p 92=1153 := nextStep index91
+private theorem index93 : p 93=1171 := nextStep index92
+private theorem index94 : p 94=1201 := nextStep index93
+private theorem index95 : p 95=1213 := nextStep index94
+private theorem index96 : p 96=1231 := nextStep index95
+private theorem index97 : p 97=1237 := nextStep index96
+private theorem index98 : p 98=1249 := nextStep index97
+private theorem index99 : p 99=1279 := nextStep index98
+private theorem index100 : p 100=1291 := nextStep index99
+private theorem index101 : p 101=1297 := nextStep index100
+private theorem index102 : p 102=1303 := nextStep index101
+private theorem index103 : p 103=1321 := nextStep index102
+private theorem index104 : p 104=1327 := nextStep index103
+private theorem index105 : p 105=1381 := nextStep index104
+private theorem index106 : p 106=1399 := nextStep index105
+private theorem index107 : p 107=1423 := nextStep index106
+private theorem index108 : p 108=1429 := nextStep index107
+private theorem index109 : p 109=1447 := nextStep index108
+private theorem index110 : p 110=1453 := nextStep index109
+private theorem index111 : p 111=1459 := nextStep index110
+private theorem index112 : p 112=1471 := nextStep index111
+private theorem index113 : p 113=1483 := nextStep index112
+private theorem index114 : p 114=1489 := nextStep index113
+private theorem index115 : p 115=1531 := nextStep index114
+private theorem index116 : p 116=1543 := nextStep index115
+private theorem index117 : p 117=1549 := nextStep index116
+private theorem index118 : p 118=1567 := nextStep index117
+private theorem index119 : p 119=1579 := nextStep index118
+private theorem index120 : p 120=1597 := nextStep index119
+private theorem index121 : p 121=1609 := nextStep index120
+private theorem index122 : p 122=1621 := nextStep index121
+private theorem index123 : p 123=1627 := nextStep index122
+private theorem index124 : p 124=1657 := nextStep index123
+private theorem index125 : p 125=1663 := nextStep index124
+private theorem index126 : p 126=1669 := nextStep index125
+private theorem index127 : p 127=1693 := nextStep index126
+private theorem index128 : p 128=1699 := nextStep index127
+private theorem index129 : p 129=1723 := nextStep index128
+private theorem index130 : p 130=1741 := nextStep index129
+private theorem index131 : p 131=1747 := nextStep index130
+private theorem index132 : p 132=1753 := nextStep index131
+private theorem index133 : p 133=1759 := nextStep index132
+private theorem index134 : p 134=1777 := nextStep index133
+private theorem index135 : p 135=1783 := nextStep index134
+private theorem index136 : p 136=1789 := nextStep index135
+private theorem index137 : p 137=1801 := nextStep index136
+private theorem index138 : p 138=1831 := nextStep index137
+private theorem index139 : p 139=1861 := nextStep index138
+private theorem index140 : p 140=1867 := nextStep index139
+private theorem index141 : p 141=1873 := nextStep index140
+private theorem index142 : p 142=1879 := nextStep index141
+private theorem index143 : p 143=1933 := nextStep index142
 
 def data (n:ℕ) : ℕ := (if n<72 then (if n<36 then (if n<18 then (if n<9 then (if n<4 then (if n<2 then (if n<1 then 7 else 13) else (if n<3 then 19 else 31)) else (if n<6 then (if n<5 then 37 else 43) else (if n<7 then 61 else (if n<8 then 67 else 73)))) else (if n<13 then (if n<11 then (if n<10 then 79 else 97) else (if n<12 then 103 else 109)) else (if n<15 then (if n<14 then 127 else 139) else (if n<16 then 151 else (if n<17 then 157 else 163))))) else (if n<27 then (if n<22 then (if n<20 then (if n<19 then 181 else 193) else (if n<21 then 199 else 211)) else (if n<24 then (if n<23 then 223 else 229) else (if n<25 then 241 else (if n<26 then 271 else 277)))) else (if n<31 then (if n<29 then (if n<28 then 283 else 307) else (if n<30 then 313 else 331)) else (if n<33 then (if n<32 then 337 else 349) else (if n<34 then 367 else (if n<35 then 373 else 379)))))) else (if n<54 then (if n<45 then (if n<40 then (if n<38 then (if n<37 then 397 else 409) else (if n<39 then 421 else 433)) else (if n<42 then (if n<41 then 439 else 457) else (if n<43 then 463 else (if n<44 then 487 else 499)))) else (if n<49 then (if n<47 then (if n<46 then 523 else 541) else (if n<48 then 547 else 571)) else (if n<51 then (if n<50 then 577 else 601) else (if n<52 then 607 else (if n<53 then 613 else 619))))) else (if n<63 then (if n<58 then (if n<56 then (if n<55 then 631 else 643) else (if n<57 then 661 else 673)) else (if n<60 then (if n<59 then 691 else 709) else (if n<61 then 727 else (if n<62 then 733 else 739)))) else (if n<67 then (if n<65 then (if n<64 then 751 else 757) else (if n<66 then 769 else 787)) else (if n<69 then (if n<68 then 811 else 823) else (if n<70 then 829 else (if n<71 then 853 else 859))))))) else (if n<108 then (if n<90 then (if n<81 then (if n<76 then (if n<74 then (if n<73 then 877 else 883) else (if n<75 then 907 else 919)) else (if n<78 then (if n<77 then 937 else 967) else (if n<79 then 991 else (if n<80 then 997 else 1009)))) else (if n<85 then (if n<83 then (if n<82 then 1021 else 1033) else (if n<84 then 1039 else 1051)) else (if n<87 then (if n<86 then 1063 else 1069) else (if n<88 then 1087 else (if n<89 then 1093 else 1117))))) else (if n<99 then (if n<94 then (if n<92 then (if n<91 then 1123 else 1129) else (if n<93 then 1153 else 1171)) else (if n<96 then (if n<95 then 1201 else 1213) else (if n<97 then 1231 else (if n<98 then 1237 else 1249)))) else (if n<103 then (if n<101 then (if n<100 then 1279 else 1291) else (if n<102 then 1297 else 1303)) else (if n<105 then (if n<104 then 1321 else 1327) else (if n<106 then 1381 else (if n<107 then 1399 else 1423)))))) else (if n<126 then (if n<117 then (if n<112 then (if n<110 then (if n<109 then 1429 else 1447) else (if n<111 then 1453 else 1459)) else (if n<114 then (if n<113 then 1471 else 1483) else (if n<115 then 1489 else (if n<116 then 1531 else 1543)))) else (if n<121 then (if n<119 then (if n<118 then 1549 else 1567) else (if n<120 then 1579 else 1597)) else (if n<123 then (if n<122 then 1609 else 1621) else (if n<124 then 1627 else (if n<125 then 1657 else 1663))))) else (if n<135 then (if n<130 then (if n<128 then (if n<127 then 1669 else 1693) else (if n<129 then 1699 else 1723)) else (if n<132 then (if n<131 then 1741 else 1747) else (if n<133 then 1753 else (if n<134 then 1759 else 1777)))) else (if n<139 then (if n<137 then (if n<136 then 1783 else 1789) else (if n<138 then 1801 else 1831)) else (if n<141 then (if n<140 then 1861 else 1867) else (if n<142 then 1873 else (if n<143 then 1879 else 1933))))))))
 theorem first (n:ℕ) (hn:n<144) : p n = data n := by
