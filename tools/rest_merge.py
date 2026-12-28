@@ -170,7 +170,8 @@ def series(api, directory, main, control, rows):
                 os.makedirs(refused_notes, exist_ok=True)
                 with open(note, "w", encoding="ascii"):
                     pass
-                refused += 1
+                say("DEFER", request)   # (not in the way of the others, tools/rest_merge.sh leaves it out for half an hour)
+                refused += status != 403   # (this token may not merge that one: it says nothing about the next)
                 if refused >= 3:
                     return "wait"
                 break

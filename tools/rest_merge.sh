@@ -45,7 +45,7 @@ rest_merge_log() {
 # 0: a series was made and every request of the group is answered or keeps its turn. 1: nothing was asked of GitHub.
 rest_merge_group() {
   local R S X P H F M rest word="" merged=0 back=0 age born now t=$SECONDS left
-  local -a keep=()
+  local -a keep=() noted=()
   local -A gone=()
   (( ! ${handoff_request:-0} && ! ${#alt_prs[@]} )) && [[ -n ${verified_main:-} && $verified_main == "$MAIN" ]] || return 1
   # (this worker is stopped at 1200 s)
@@ -57,10 +57,13 @@ rest_merge_group() {
     [[ $S == OK && $R =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
     IFS=$'\t' read -r P H F M rest 2>/dev/null < "$Q/req/$R" || continue
     [[ $M == new && ${confirmed[$R]:-} == "$H" ]] || continue
-    [[ -z $(find "$GITHUB_WORKSPACE/rest-merge-refused/$P.$H" -mmin -30 2>/dev/null) ]] || continue
+    [[ -z $(find "$GITHUB_WORKSPACE/rest-merge-refused/$P.$H" -mmin -30 2>/dev/null) ]] || { noted+=("$R"); continue; }
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$X" "$P" "$H" "$F" "$R" "$Q/req/$R" >> gm_rest_rows
   done < gm_results
-  [[ -s gm_rest_rows ]] || return 1
+  [[ -s gm_rest_rows ]] || (( ${#noted[@]} )) || return 1
+  # A pull request that GitHub refused in the last half hour gives its place back: only a Git push can land it.
+  for R in "${noted[@]}"; do finish_group DEFER "$R"; gone[$R]=1; back=$(( back + 1 )); done
+  if [[ ! -s gm_rest_rows ]]; then word=refused; else
   while IFS=$'\t' read -r S R X; do
     case $S in
       OK) [[ $X =~ ^[0-9a-f]{40}$ ]] || { S=DEFER; X=-; }
@@ -72,8 +75,9 @@ rest_merge_group() {
   done < <(OMA_REST_MERGE_CLOCK="$GITHUB_WORKSPACE/rest-merge-last" OMA_REST_MERGE_REFUSED="$GITHUB_WORKSPACE/rest-merge-refused" \
              OMA_API_OBJECT_WAIT="$GITHUB_WORKSPACE/rest-wait" timeout -k 5 "$(( left + 60 ))" \
              python3 -I base/tools/rest_merge.py "$MYREPO" "$MAIN" "$left" "$GITHUB_WORKSPACE/base/.github/merger-rest-push" < gm_rest_rows)
+  fi
   case ${word:-none} in
-    done|time|moved) ;;
+    done|time|moved|refused) ;;
     stop) printf '%s\n' "$REST_MERGE_LINE" > "$GITHUB_WORKSPACE/rest-merge-stopped" ;;
     *) : > "$GITHUB_WORKSPACE/rest-merge-wait"
        if [[ -z $word ]]; then   # (ended by force: a merge may be on its way. Every request of the series is read again)

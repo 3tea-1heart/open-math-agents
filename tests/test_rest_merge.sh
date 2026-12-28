@@ -262,6 +262,9 @@ echo "ok 6 main moved: the series ends, the others are built and checked again o
 
 what="one pull request refused"; setup 429 "on $far 8" denied12; LIMIT=20 run 11 12 13; landed 11 13
 [[ -e ws/rest-merge-refused/12.$(git -C seed rev-parse pr12) && $(grep -c '^PUT pulls/12' calls) == 1 ]] || fail "$what"
+what="refused ones do not stay in front"; setup 429 "on $far 8" denied11 denied12 denied13; run 11 12 13 14; landed 14
+[[ $(cat rc.1[123] | sort -u) == 3 && ! -e ws/rest-merge-wait ]] || fail "$what: $(cat rc.1[123])"
+again; run 11 12 13; [[ $(puts) == 0 && ! -s pushes && $(cat rc.1[123] | sort -u) == 3 ]] || fail "$what: asked again"
 what="two files"; setup 429 "on $far 8" two12; run 11 12 13; landed 11 13; [[ $(cat rc.12) == 3 && $(puts) == 2 ]] || fail "$what"
 echo "ok 7 a pull request that GitHub refuses, or that has another file, stays out; the others land"
 
