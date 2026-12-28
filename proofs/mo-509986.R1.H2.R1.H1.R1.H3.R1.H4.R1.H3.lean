@@ -1,23 +1,10 @@
 import OMAReductions.R_mo_509986_R1_H2_R1_H1_R1_H3_R1_H4_R1
 import Mathlib
+open OMA.R_mo_509986_R1_H2_R1_H1_R1_H3_R1_H4_R1 (cyclotomic_eval_two_dvd_pow_sub_one)
 
 -- Credit: @bigdegenenergy
 
 namespace OMA.P_mo_509986_R1_H2_R1_H1_R1_H3_R1_H4_R1_H3
-
-lemma cyclotomic_eval_two_dvd_pow_sub_one (m : ℕ) :
-    ((Polynomial.cyclotomic m ℤ).eval 2).natAbs ∣ 2 ^ m - 1 := by
-  obtain ⟨Q, hQ⟩ := Polynomial.cyclotomic.dvd_X_pow_sub_one m ℤ
-  have heval := congrArg (Polynomial.eval (2 : ℤ)) hQ
-  rw [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_one] at heval
-  have habs := congrArg Int.natAbs heval
-  rw [Int.natAbs_mul] at habs
-  have h1le : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
-  have hrhs : ((2 : ℤ) ^ m - 1).natAbs = 2 ^ m - 1 := by
-    simpa using Int.natAbs_natCast_sub_natCast_of_ge h1le
-  rw [hrhs] at habs
-  exact ⟨(Q.eval 2).natAbs, habs⟩
 
 lemma odd_fiber_card_bound (T : Finset ℕ) (j : ℕ)
     (hgt : ∀ q ∈ T, 262144 < q)

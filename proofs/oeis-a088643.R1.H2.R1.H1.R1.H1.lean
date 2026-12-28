@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a088643_R1_H2_R1_H1_R1
+open List (mem_range range)
 
 -- Credit: @vavo
 -- Reduction: https://github.com/lefttosolve2/open-math-agents/pull/337357
@@ -18,7 +19,7 @@ private def checkRow (n m : Nat) := run m n ((((1 <<< n) - 1) ^^^ 1) ^^^ (1 <<< 
 
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 4000000 in
-private theorem table : ∀ i ∈ List.range 1001, primes.testBit i = true ↔ i.Prime := by
+private theorem table : ∀ i ∈ range 1001, primes.testBit i = true ↔ i.Prime := by
   decide +kernel
 
 private theorem sound {n m : ℕ} (hn : n ≤ 500) (hm : m ≤ 2)
@@ -28,7 +29,7 @@ private theorem sound {n m : ℕ} (hn : n ≤ 500) (hm : m ≤ 2)
   induction fuel generalizing a x r with
   | zero =>
     rw [build, last]
-    exact (table _ (List.mem_range.mpr (show m+x < 1001 by omega))).mp ok
+    exact (table _ (mem_range.2 (show m+x < 1001 by omega))).1 ok
   | succ k ih =>
     let b := a &&& (primes >>> x)
     have good (i : ℕ) :
@@ -37,7 +38,7 @@ private theorem sound {n m : ℕ} (hn : n ≤ 500) (hm : m ≤ 2)
       rw [Nat.testBit_and,
         Bool.and_eq_true, bits, Nat.testBit_shiftRight, last]
       by_cases hi : i < n
-      · rw [table (x+i) (List.mem_range.mpr (by omega)), Nat.add_comm x i]
+      · rw [table (x+i) (mem_range.2 (by omega)), Nat.add_comm x i]
         tauto
       · simp [hi]
     rw [build]
@@ -45,18 +46,18 @@ private theorem sound {n m : ℕ} (hn : n ≤ 500) (hm : m ≤ 2)
     | none =>
       have zero : b = 0 := by
         by_contra ne
-        obtain ⟨hp, hu, unused, pr⟩ := (good _).mp (Nat.testBit_log2 ne)
+        obtain ⟨hp, hu, unused, pr⟩ := (good _).1 (Nat.testBit_log2 ne)
         exact unused (PrimeRows.next_none step hp hu pr)
       rw [run, if_pos zero] at ok
       simp only [last]
-      exact (table _ (List.mem_range.mpr (show m+x < 1001 by omega))).mp ok
+      exact (table _ (mem_range.2 (show m+x < 1001 by omega))).1 ok
     | some y =>
       obtain ⟨yp, yn, yu, pr, largest⟩ := PrimeRows.next_some step
-      have bit := (good y).mpr ⟨yp, yn, yu, pr⟩
+      have bit := (good y).2 ⟨yp, yn, yu, pr⟩
       have ne : b ≠ 0 := by intro h; simp [h] at bit
       have top : b.log2 = y := by
-        obtain ⟨hp, hu, unused, p⟩ := (good _).mp (Nat.testBit_log2 ne)
-        refine le_antisymm (largest _ hp hu unused p) ((Nat.le_log2 ne).mpr ?_)
+        obtain ⟨hp, hu, unused, p⟩ := (good _).1 (Nat.testBit_log2 ne)
+        refine le_antisymm (largest _ hp hu unused p) ((Nat.le_log2 ne).2 ?_)
         by_contra! lt
         rw [Nat.testBit_lt_two_pow lt] at bit
         contradiction
@@ -89,12 +90,12 @@ private theorem pair (n m : ℕ) (hn : n ≤ 500) (hm : m ≤ 2) (mp : 1 ≤ m) 
   omega
 
 private theorem finish
-    (checks : ∀ i ∈ List.range 237, (checkRow (27+2*i) 1 && checkRow (27+2*i) 2) = true) :
+    (checks : ∀ i ∈ range 237, (checkRow (27+2*i) 1 && checkRow (27+2*i) 2) = true) :
     OMA.R_oeis_a088643_R1_H2_R1_H1_R1.H1 := by
   intro n low high _ odd r _ m mp mq mn
   obtain ⟨u, hu⟩ := odd
   have e : n + 1 = 27 + 2*(u-13) := by omega
-  have idx : u - 13 ∈ List.range 237 := List.mem_range.mpr (by omega)
+  have idx : u - 13 ∈ range 237 := mem_range.2 (by omega)
   have h := checks (u-13) idx
   rw [Bool.and_eq_true, ← e] at h
   refine pair (n+1) m (by omega) mq mp mn ?_
@@ -105,49 +106,52 @@ private theorem finish
 -- Each certificate covers a short interval so the kernel can discard
 -- intermediate computations before starting on the next interval.
 private def block (lo count : ℕ) : Prop :=
-  ∀ j ∈ List.range count,
+  ∀ j ∈ range count,
     (checkRow (27+2*(lo+j)) 1 && checkRow (27+2*(lo+j)) 2) = true
 
 private theorem join {lo a b : ℕ} (left : block lo a) (right : block (lo+a) b) :
     block lo (a+b) := by
   intro i hi
-  have := List.mem_range.mp hi
+  have := mem_range.1 hi
   by_cases h : i < a
-  · exact left i (List.mem_range.mpr h)
-  · have hr := right (i-a) (List.mem_range.mpr (by omega))
+  · exact left i (mem_range.2 h)
+  · have hr := right (i-a) (mem_range.2 (by omega))
     rw [show lo + a + (i-a) = lo + i by omega] at hr
     exact hr
 
-private theorem part0 : block 0 8 := by unfold block; decide +kernel
-private theorem part8 : block 8 8 := by unfold block; decide +kernel
-private theorem part16 : block 16 8 := by unfold block; decide +kernel
-private theorem part24 : block 24 8 := by unfold block; decide +kernel
-private theorem part32 : block 32 8 := by unfold block; decide +kernel
-private theorem part40 : block 40 8 := by unfold block; decide +kernel
-private theorem part48 : block 48 8 := by unfold block; decide +kernel
-private theorem part56 : block 56 8 := by unfold block; decide +kernel
-private theorem part64 : block 64 8 := by unfold block; decide +kernel
-private theorem part72 : block 72 8 := by unfold block; decide +kernel
-private theorem part80 : block 80 8 := by unfold block; decide +kernel
-private theorem part88 : block 88 8 := by unfold block; decide +kernel
-private theorem part96 : block 96 8 := by unfold block; decide +kernel
-private theorem part104 : block 104 8 := by unfold block; decide +kernel
-private theorem part112 : block 112 8 := by unfold block; decide +kernel
-private theorem part120 : block 120 8 := by unfold block; decide +kernel
-private theorem part128 : block 128 8 := by unfold block; decide +kernel
-private theorem part136 : block 136 8 := by unfold block; decide +kernel
-private theorem part144 : block 144 8 := by unfold block; decide +kernel
-private theorem part152 : block 152 8 := by unfold block; decide +kernel
-private theorem part160 : block 160 8 := by unfold block; decide +kernel
-private theorem part168 : block 168 8 := by unfold block; decide +kernel
-private theorem part176 : block 176 8 := by unfold block; decide +kernel
-private theorem part184 : block 184 8 := by unfold block; decide +kernel
-private theorem part192 : block 192 8 := by unfold block; decide +kernel
-private theorem part200 : block 200 8 := by unfold block; decide +kernel
-private theorem part208 : block 208 8 := by unfold block; decide +kernel
-private theorem part216 : block 216 8 := by unfold block; decide +kernel
-private theorem part224 : block 224 8 := by unfold block; decide +kernel
-private theorem part232 : block 232 5 := by unfold block; decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : block ν0 ν1 := by unfold block; decide +kernel) :
+    block ν0 ν1 := h
+
+private def part0 := ckd1 0 8
+private def part8 := ckd1 8 8
+private def part16 := ckd1 16 8
+private def part24 := ckd1 24 8
+private def part32 := ckd1 32 8
+private def part40 := ckd1 40 8
+private def part48 := ckd1 48 8
+private def part56 := ckd1 56 8
+private def part64 := ckd1 64 8
+private def part72 := ckd1 72 8
+private def part80 := ckd1 80 8
+private def part88 := ckd1 88 8
+private def part96 := ckd1 96 8
+private def part104 := ckd1 104 8
+private def part112 := ckd1 112 8
+private def part120 := ckd1 120 8
+private def part128 := ckd1 128 8
+private def part136 := ckd1 136 8
+private def part144 := ckd1 144 8
+private def part152 := ckd1 152 8
+private def part160 := ckd1 160 8
+private def part168 := ckd1 168 8
+private def part176 := ckd1 176 8
+private def part184 := ckd1 184 8
+private def part192 := ckd1 192 8
+private def part200 := ckd1 200 8
+private def part208 := ckd1 208 8
+private def part216 := ckd1 216 8
+private def part224 := ckd1 224 8
+private def part232 := ckd1 232 5
 
 private theorem checked : block 0 237 :=
   (join (lo := 0) (a := 120) (b := 117) (join (lo := 0) (a := 56) (b := 64) (join (lo := 0) (a := 24) (b := 32) (join (lo := 0) (a := 8) (b := 16) part0
