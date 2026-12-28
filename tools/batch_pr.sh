@@ -36,8 +36,8 @@ source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2
 # The reads of a batch when GitHub refuses Git's (22 Dec). Not there (a partial copy): Git alone.
 if ! { [[ -r $ROOT/tools/lane_rest.sh ]] && source "$ROOT/tools/lane_rest.sh"; }; then
   lane_rest_on() { return 1; }
-  lane_take() { git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" "+refs/pull/$1/head:refs/batch/head" && LANE_START=$(git -C "$WS" rev-parse refs/batch/main) && LANE_MAIN=$LANE_START; }
-  lane_checkout() { git -C "$WS" checkout -q -f --detach "$1"; }
+  lane_take() { git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" "+refs/pull/$1/head:refs/batch/head" && LANE_START=$(git -C "$WS" rev-parse refs/batch/main) && LANE_MAIN=$LANE_START; }
+  lane_checkout() { git_read git -C "$WS" checkout -q -f --detach "$1"; }
 fi
 # The final reservation of every path a push lands (Julian's P1, 19 Dec 13:36Z: the filing order's accepted-hold check
 # below is read once, hours before the push; a receipt checked and waiting to land after it must stop the push): taken right
@@ -577,7 +577,7 @@ case "${1:-}" in
       if (( os == 1 )); then echo "$(date -u +%H:%M:%S) a member was closed, moved or retargeted since the plan: planned again" >&2; plan_base=""; members=(); continue; fi
       if (( os )); then echo "$(date -u +%H:%M:%S) a member could not be read: the plan kept, read again" >&2; sleep $(( 5 + 5 * (attempts % 4) )); continue; fi
       auth=()
-      [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+      [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
       merger_push_s=150
       if (( ${yield_waits:-0} < 90 )) && land_yield_capped && ! merger_push_ok "$live"; then   # (the merger's turn, again right before the push)
         land_yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 ))
@@ -598,7 +598,7 @@ case "${1:-}" in
         plan_base=""; members=(); continue
       fi
       if out=$(timeout -k 5 "$merger_push_s" git -C "$WS" "${auth[@]}" push -q origin "$tip:refs/heads/main" 2>&1) ||
-         [[ $(timeout 15 git -C "$WS" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
+         [[ $(git_read timeout 15 git -C "$WS" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
         merged=1; break
       fi
       echo "$(date -u +%H:%M:%S) group push $attempts refused: $(printf '%s' "$out" | grep -E 'rejected|error|remote:' | head -2 | tr '\n' ' ' | cut -c1-200)" >&2
@@ -629,7 +629,7 @@ case "${1:-}" in
       (( ${#members[@]} )) && merged=1
     fi
     # (a last look for a push whose answer was lost, after the last attempt)
-    if (( ! merged && ! lost && ${#tried[@]} )) && git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
+    if (( ! merged && ! lost && ${#tried[@]} )) && git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
       late=0; group_took_late "$(git -C "$WS" rev-parse refs/batch/main)" || late=$?
       if (( late == 0 )); then merged=1; nothing=0; elif (( late == 2 )); then members=(); nothing=0; fi
     fi
@@ -652,8 +652,8 @@ case "${1:-}" in
             # workflow runs on them) written once all its credit went through. A batch marked
             # refs/tags/batch-credit/ok/<PR>/<due> (credited at merge but for held files) is visited once that time has come,
             # for the held files only.
-    git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || { echo "cannot fetch main" >&2; exit 1; }
-    markers=$(timeout 60 git -C "$WS" ls-remote origin 'refs/tags/batch-credit/*') || { echo "cannot read the credit markers" >&2; exit 1; }
+    git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || { echo "cannot fetch main" >&2; exit 1; }
+    markers=$(git_read timeout 60 git -C "$WS" ls-remote origin 'refs/tags/batch-credit/*') || { echo "cannot read the credit markers" >&2; exit 1; }
     now=$(date +%s)
     # (through the publisher: a batch whose credit all went through ("paid") has every file settled in the decision
     # store too, whatever happened to the run that credited it (a crash between the credit and its settle, a store not
@@ -1177,8 +1177,8 @@ lane_fetch_merged() {  # $1 the publisher's commit: fetched into this clone with
   local t                # and the comment below read both); 1 when it still cannot be read
   for t in 1 2 3; do
     if "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && "${G[@]}" cat-file -e "$1^1^{commit}" 2>/dev/null; then return 0; fi
-    "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" 2>/dev/null ||
-      "${G[@]}" fetch -q --no-tags origin "$1" 2>/dev/null || sleep $(( 3 * t ))
+    git_read "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:$LANE_MAIN_REF" 2>/dev/null ||
+      git_read "${G[@]}" fetch -q --no-tags origin "$1" 2>/dev/null || sleep $(( 3 * t ))
   done
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && "${G[@]}" cat-file -e "$1^1^{commit}" 2>/dev/null
 }
@@ -1333,7 +1333,7 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     (( ${#LANDED[@]} )) || { NOTHING_LEFT=1; break; }
     C=$(batch_commit "$LIVE") || die "cannot commit the batch"
     auth=()
-    [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+    [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
     merger_push_s=150
     if (( ${yield_waits:-0} < 90 )) && land_yield_capped && ! merger_push_ok "$LIVE"; then land_yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the landing was prepared: not pushed"; try=$(( try - 1 )); continue; fi
     # (the final reservation of the landed paths, right before the push: a path the site reserved for a receipt awaiting
@@ -1343,7 +1343,7 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     if (( rr == 1 )); then RESERVE_HELD=1; log "#$PR: a path is reserved by the site for a receipt checked and waiting to land: not pushed, left open"; break; fi
     if (( rr == 2 )); then sleep $(( 5 + 5 * (try % 4) )); continue; fi
     if out=$(timeout -k 5 "$merger_push_s" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); then MERGED=$C; break; fi
-    if [[ $(timeout 15 "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then MERGED=$C; break; fi
+    if [[ $(git_read timeout 15 "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then MERGED=$C; break; fi
     log "push $try refused: $(printf '%s' "$out" | grep -E 'rejected|error|remote:' | head -2 | tr '\n' ' ' | cut -c1-200)"
     if printf '%s' "$out" | grep -qiE 'fetch first|non-fast-forward|cannot lock ref|incorrect old value|failed to update ref'; then
       sleep $(( 1 + RANDOM % 3 ))   # another push landed first: again at once on the new main
@@ -1476,7 +1476,7 @@ if [[ -n $MERGED ]]; then
     mark=""; (( paid )) && mark=paid; (( ! paid && ok )) && mark="ok"
     if [[ -n $mark ]]; then
       auth=()
-      [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+      [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
       ref="refs/tags/batch-credit/$mark/$PR"; [[ $mark == ok ]] && ref="$ref/$next_due"
       # the tag points at an empty commit of its own: GitHub refuses the workflow's token a new ref to any commit that
       # carries workflow files (every commit of main does); the sweep reads only the tags' names

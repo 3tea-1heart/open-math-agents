@@ -86,7 +86,7 @@ tree_ready() {
     (( s >= 1 )) || return 1
     # (noop negotiation: no "have" walk over every commit of the clone)
     # (--recurse-submodules=no: no read of HEAD's .gitmodules first, itself a lazy fetch of HEAD's whole tree)
-    "${timer[@]}" "$s" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
+    git_read "${timer[@]}" "$s" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
       --recurse-submodules=no --refmap= --filter=blob:none origin "$t" 2>/dev/null &&
       GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || {
         # A coalescing cutoff is temporary: the next verdict read may fetch this tree again.
@@ -471,7 +471,7 @@ accept_index_commit() {
   [[ -n $c ]] || return 1
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null; then
     w=${SITE_ACCEPT_FETCH_SECONDS:-20}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=20; w=$(lu_cap "$(( 10#$w ))")
-    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
+    (( w >= 1 )) && git_read timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
     GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
   fi
   printf '%s' "$c"
@@ -626,7 +626,7 @@ fi
 if [[ $SPLIT == renew ]]; then split_renew; exit $?; fi
 if [[ $SPLIT == release ]]; then split_release "the claim's landing did not finish: tried again"; exit $?; fi
 auth=()
-[[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+[[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
 # --main-sync (tools/batch_pr.sh runs it in the background, never waited for by a claim): one at a time on a checkout
 # (a lock in the checkout's git dir: a second one leaves it to the first), and in a git dir of its OWN
 # ($WS/.git/oma-main-sync, ms_gitdir below: a bare repository that borrows the checkout's objects, objects/info/
@@ -948,7 +948,7 @@ ms_refetch() {
     while (( $(date -u +%s) <= t )); do command sleep 0.1; done
   fi
   s=$(date -u +%s)
-  mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF-sync" 2> /dev/null && C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF-sync") || return 1
+  git_read mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF-sync" 2> /dev/null && C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF-sync") || return 1
   obs=$s
 }
 # ms_after <the record's observedAt> <its observedCommit>: 0 when this job's observation of main (obs, of C) is after
@@ -1089,7 +1089,7 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
     rc=0
     n=$(MAIN_SYNC_MAX_CALLS="$([[ $mode == delta && $base != - ]] && echo "$m")" \
-        MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
+        MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" git_read_env run_grp "$s" 3 \
         python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") || rc=$?
     if (( rc == 4 )) && [[ $mode == delta && $base != - && $n =~ ^[1-9][0-9]{0,5}$ ]] && (( n > m )); then
       log "main index: a delta of $n calls: left to the next --main-sync run (sized before any blob was fetched: $n at least)"
@@ -1208,7 +1208,7 @@ pg_prefetch() {
   for (( t = 0; ; t++ )); do   # (a refused fetch is tried again after a pause, pg_pause)
     s=$(( ms_end - $(date +%s) - 10 )); (( s > 120 )) && s=120
     (( s >= 5 )) || { log "purge: no time to fetch $n of main's blobs"; return 1; }
-    if run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
+    if git_read run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
         --filter=blob:none --stdin origin < "$PG_DIR/need" > /dev/null 2>&1; then
       log "purge: $n of main's blobs fetched at once"; return 0
     fi
@@ -1268,7 +1268,7 @@ purge_run() {
         # taken again before each try, so it is never later than the fetch it goes with)
         for (( k = 0; ; k++ )); do
           pobs=$(date -u +%s)
-          mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:refs/batch/main-purge" 2> /dev/null &&
+          git_read mgit "${SYNC_FETCH[@]}" origin "+refs/heads/main:refs/batch/main-purge" 2> /dev/null &&
             PC=$("${G[@]}" rev-parse --verify -q refs/batch/main-purge) && [[ $PC =~ ^[0-9a-f]{40}$ ]] && break
           PC=""; pg_pause "$k" "main" || break
         done
@@ -1386,7 +1386,7 @@ ms_observe() {  # $1: its budget (s)
   t=$(ms_secs 20) || { log "main observe: no time left"; return 1; }
   MAIN_OBSERVED=$(date -u +%s)
   # (the checkout's remote, read only: ls-remote takes no lock and writes nothing in it)
-  T=$(run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') &&
+  T=$(git_read run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') &&
     [[ $T =~ ^[0-9a-f]{40}$ ]] || { log "main observe: main's tip could not be read (ls-remote): nothing sent"; return 1; }
   printf '{"action":"main_state"}' > "$MS_DIR/state.json"
   st=$(main_api "$MS_DIR/state.json") && jq -e '.ok == true and (.state | type == "object")' <<< "$st" > /dev/null 2>&1 ||
@@ -1423,7 +1423,7 @@ ms_observe() {  # $1: its budget (s)
   t=$(( ms_end - $(date +%s) - 40 )); (( t <= 60 )) || t=60
   (( t >= 5 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left to fetch it"; return 0; }
   MAIN_OBSERVED=$(date -u +%s)
-  run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" ||
+  git_read run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" ||
     { log "main observe: main moved (${R:0:12} -> ${T:0:12}) and could not be fetched: nothing sent"; return 1; }
   t=$(( end - $(date +%s) ))
   (( t >= 30 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left for a delta"; return 0; }
@@ -1461,7 +1461,7 @@ if [[ ${1:-} == --main-sync ]]; then
       (( d == 0 || d >= $(date +%s) + q )) || q=$(( d - $(date +%s) ))
       if (( q >= 30 )); then
         t0=$(date +%s); MAIN_OBSERVED=$(date -u +%s)
-        if run_grp $(( q / 3 )) 3 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF"; then
+        if git_read run_grp $(( q / 3 )) 3 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF"; then
           q=$(( q - ($(date +%s) - t0) ))
           if (( q >= 20 )); then MS_MAX_CALLS=1 ms_bounded delta "$q"; else log "main index: no time left to confirm the index before the purge"; fi
         else
@@ -1969,7 +1969,7 @@ land_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or, the audit
 if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
   am=""
   if (( LAND_AUDIT_ON )); then
-    timeout -k 2 60 "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
+    git_read timeout -k 2 60 "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
   [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
@@ -2511,7 +2511,7 @@ replace_len() {
   local i=$1 w res a b rc=0
   [[ -f $ROOT/tools/prooflen.py ]] || return 2
   w=${SITE_REPLACE_READ_SECONDS:-30}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=30; w=$(( 10#$w )); (( w >= 1 )) || return 2
-  timeout -k 2 "$w" "${G[@]}" cat-file blob "$2" > "$BC/len.main" 2> /dev/null < /dev/null &&
+  git_read timeout -k 2 "$w" "${G[@]}" cat-file blob "$2" > "$BC/len.main" 2> /dev/null < /dev/null &&
     GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$BC/len.new" 2> /dev/null < /dev/null &&
     res=$(python3 -I "$ROOT/tools/prooflen.py" "$BC/len.main" "$BC/len.new" 2> /dev/null) || rc=2
   rm -f "$BC/len.main" "$BC/len.new"
@@ -2886,7 +2886,7 @@ checkout_tip() {
   # site-0 and site-1: the checkouts that worked took under a minute, the ones that failed hung until the 600 s cut, three
   # times: 20 to 31 minutes at the end of a claim, the next claim waiting. A failure then gives the files back: below)
   if (( ${GIVE_BACK:-0} > 0 && ${GIVE_BACK:-0} < s )); then s=$GIVE_BACK; fi
-  until timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
+  until git_read timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
     (( ${GIVE_BACK:-0} > 0 )) && co_clear
     (( k < tries )) || return 1
     log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
@@ -3190,7 +3190,7 @@ headers_kept() {
   [[ -n $o ]] || return 0
   b=${o#* blob }; b=${b%%$'\t'*}
   w=$(lu_cap 60); (( w >= 1 )) || return 2
-  timeout -k 2 "$w" "${G[@]}" cat-file blob "$b" > "$BC/headers.main" 2> /dev/null < /dev/null || return 2
+  git_read timeout -k 2 "$w" "${G[@]}" cat-file blob "$b" > "$BC/headers.main" 2> /dev/null < /dev/null || return 2
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$BC/headers.new" 2> /dev/null < /dev/null || return 2
   rc=0; python3 -I "$ROOT/tools/prooflen.py" --check-headers "$BC/headers.main" "$BC/headers.new" > /dev/null 2>&1 || rc=$?
   rm -f "$BC/headers.main" "$BC/headers.new"
@@ -3673,7 +3673,7 @@ retip() {
   main_tips; t0=$(date +%s)
   local cut=30; (( ${RACE_THIS:-0} && ${RR_READ:-0} > 0 && RR_READ < cut )) && cut=$RR_READ   # (SITE_RACE_RETRY_READ_SECONDS)
   if (( land_until > 0 )); then LU_FETCH_MAX=$(( ${RACE_THIS:-0} ? ${RR_READ:-0} : 0 )) lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  else git_read timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
@@ -3830,7 +3830,7 @@ lane_commit_readable() {
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
   lu_fetch 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
+  w=$(lu_cap 60); (( w >= 1 )) && git_read timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null
 }
 lane_site_merged() {  # "<seq>=<commit>|<seq>=returned:<reason> ..." (the store's answer for the set, round 12: each
@@ -4410,7 +4410,7 @@ if (( has_accepted )); then
     # Require the remote tip to equal the landing commit's sole parent.
     [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse "$C^") == "$LIVE" ]] || die "unexpected landing parent"
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?
-    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
+    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(git_read timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1; OWN_PUSH[$C]=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done
       drop_head; requeue_postponed
