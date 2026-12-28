@@ -1378,6 +1378,9 @@ jobs:
           # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
           # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
           SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
+          # seconds (900, say; 3600 at most): a site claim whose read of main fails begins on the main this checkout read less
+          # than that long ago (tools/site_batch.sh main_reuse; a landing always reads main itself); empty or 0: off, as before
+          SITE_MAIN_FETCH_REUSE_SECONDS: ${{ vars.SITE_MAIN_FETCH_REUSE_SECONDS || '' }}
           # each site lane ends at a time of its own (below, lane_s): the variable SITE_LANE_STAGGER=1; 0 (default): 200
           # minutes each, as before. For once a run's first file is sent within about 45 minutes of its start: with slower
           # starts the shorter runs cost more than the spread gives
