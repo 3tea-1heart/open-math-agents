@@ -31,6 +31,8 @@
 # Without SITE_REMOTE_WAVES nothing changes: tests/test_site_batch.sh. Run: bash tests/test_site_batch_remote.sh
 # (CI: TEST_PARALLEL=6, six shards at once, below; one case alone: TEST_CASES=41; unknown ids refused)
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 # (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
 # tested in tests/test_open_share.sh)
 export BATCH_LIST_SHARE=0

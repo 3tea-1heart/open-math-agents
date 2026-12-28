@@ -2,6 +2,8 @@
 # Mirror prerequisite regressions without sockets: execute the lane's functions and filing-order branch against
 # real Git commits, with failed reads injected at the Git boundary. Run: bash tests/test_site_batch_mirror.sh
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 here=$(cd "$(dirname "$0")/.." && pwd)
 sb=${SITE_BATCH_SOURCE:-$here/tools/site_batch.sh}
 fx=$(mktemp -d); trap 'rm -rf -- "$fx"' EXIT
