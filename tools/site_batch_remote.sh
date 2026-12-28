@@ -865,7 +865,7 @@ r_blob() {
 # whose tree is not here (Git refused its fetch by id, a 429, and GitHub's compare vouched for it, r_env_ok; or its tree
 # fetch failed) is read through GitHub's list of the files changed from a base the file was sent on (r_env_ok's <base>,
 # whose tree is here) to it: a path the list names has the blob the list gives ("-": removed, or the old name of a
-# rename); any other path has its blob at the base. So r_ctx_same and r_ctx_rej read the prerequisites as they were at
+# rename; a copy's source keeps its blob, Neon r1 P1); any other path has its blob at the base. So r_ctx_same and r_ctx_rej read the prerequisites as they were at
 # env_commit instead of deferring every file of the claim "could not be read". One call per env_commit (r_env_cmp, in
 # the claim's shell: r_blob runs in command substitutions), the list used only when it is whole: GitHub lists at most
 # 300 files in a comparison, so 300 or more, a status other than ahead or identical, a line that is not
@@ -880,7 +880,7 @@ r_env_cmp() {  # $1 env_commit, $2 the base it holds (r_env_ok has checked it do
   ENVFD[$e]=no; ENVB[$e]=$b
   fb=$(r_budget 30); (( fb >= 1 )) || return 0
   out=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$b...$e" --jq \
-    '"\(.files | length) \(.status)", (.files[] | "\(.filename)\t\(if .status == "removed" then "-" else .sha end)", (select(.previous_filename != null) | "\(.previous_filename)\t-"))' 2>/dev/null) || out=""
+    '"\(.files | length) \(.status)", (.files[] | "\(.filename)\t\(if .status == "removed" then "-" else .sha end)", (select(.status == "renamed" and .previous_filename != null) | "\(.previous_filename)\t-"))' 2>/dev/null) || out=""
   r_work_over && { unset 'ENVFD[$e]' 'ENVB[$e]'; return 0; }
   read -r n st <<< "${out%%$'\n'*}"
   if ! [[ $n =~ ^[0-9]{1,3}$ ]] || (( 10#$n >= 300 )) || [[ $st != ahead && $st != identical ]]; then
