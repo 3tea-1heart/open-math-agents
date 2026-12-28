@@ -1353,6 +1353,11 @@ jobs:
           # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
           BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
           BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
+          # (28 Dec) the loop's group landings (tools/batch_pr.sh --land-group only) wait through BATCH_LAND_REFUSED_SECONDS of
+          # main refused (HTTP 429), in a row and in all, before they give a checked group up (was 600, LAND_REFUSED_SECONDS,
+          # which site claims and lanes keep), and no refusal wait past the loop's end plus 20 minutes: these groups are the oldest pull
+          # requests, and a group given up is checked again from scratch. A shard starts no new check while it waits
+          BATCH_LAND_REFUSED_SECONDS: ${{ vars.BATCH_LAND_REFUSED_SECONDS || '1800' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_SKIP_DEAD: ${{ vars.BATCH_SKIP_DEAD || '0' }}   # (1: the batches the pass's map found dead are passed over, tools/batch_pr.sh)
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)
