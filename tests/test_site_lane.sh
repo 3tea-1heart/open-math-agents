@@ -36,14 +36,16 @@ if [[ " \$* " == *" search/issues "* ]]; then u=-; for a in "\$@"; do [[ \$a == 
 # axfail: nothing can be read; axputfail: the stop cannot be written; axlost: the hold is made and the answer lost;
 # axdelfail: it cannot be taken away)
 p=" \$* "; q=""; for a in "\$@"; do [[ \$q != --jq ]] || jqf=\$a; q=\$a; done
-if [[ \$p == *" repos/o/r/contents/.github?ref=main "* ]]; then echo read >> "$fx/axcalls"; [[ -e "$fx/axfail" ]] && exit 1
+if [[ \$p == *" repos/o/r/contents/.github?ref=main "* ]]; then echo read >> "$fx/axcalls"; [[ -e "$fx/axfail" ]] && { echo "gh: test refusal (HTTP 403)" >&2; exit 1; }
   { echo land-audit \$GITHUB_SHA; [[ ! -e "$fx/axstop" ]] || echo site-ax-lane-stop \$GITHUB_SHA
     [[ ! -e "$fx/axreplay" ]] || echo site-ax-replay "\$(git hash-object "$fx/axreplay")"; } | jq -R 'split(" ") | {name: .[0], sha: .[1]}' | jq -s . | jq -r "\$jqf"; exit; fi
 if [[ \$p == *" repos/o/r/git/blobs/"* ]]; then echo blob >> "$fx/axcalls"; [[ ! -e "$fx/axfail" ]] || exit 1; cat "$fx/axreplay"; exit; fi
 if [[ \$p == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then echo write >> "$fx/axcalls"
   [[ -e "$fx/axputfail" || -e "$fx/axstop" ]] && exit 1
   for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" > "$fx/axstop"; done; exit 0; fi
-if [[ \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$GITHUB_SHA "* ]]; then echo tag >> "$fx/axcalls"; echo "\$*" >> "$fx/axnote"; echo "\$\$ \$*" | sha1sum | jq -R '{sha: .[0:40]}' | jq -r "\$jqf"; exit; fi
+# (main's tip as GitHub has it, axmain; none: not answered, the run's own commit is used, as before)
+if [[ \$p == *" repos/o/r/git/ref/heads/main "* ]]; then [[ -s "$fx/axmain" ]] || exit 1; jq -R '{object: {sha: .}}' "$fx/axmain" | jq -r "\$jqf"; exit; fi
+if [[ \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$GITHUB_SHA "* || ( -s "$fx/axmain" && \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$(cat "$fx/axmain") "* ) ]]; then echo tag >> "$fx/axcalls"; echo "\$*" >> "$fx/axnote"; echo "\$\$ \$*" | sha1sum | jq -R '{sha: .[0:40]}' | jq -r "\$jqf"; exit; fi
 if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then echo hold >> "$fx/axcalls"
   ( set -C; echo "\${p##*-f sha=}" | tr -d ' ' > "$fx/axhold" ) 2> /dev/null || { echo '{"message":"Reference already exists"}'; exit 1; }
   [[ ! -e "$fx/axlost" ]] || exit 1; exit 0; fi
@@ -288,10 +290,15 @@ done
 rm -f "$fx/wrong"; ax   # (the next run)
 [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "3f: the stop on main was not kept to: $(cat "$fx/remote" 2>/dev/null)"
 grep -q "SITE_AX_LANE=site-5: the new checking server is not used, .* nobody has cleared the stop" "$fx/err" || fail "3f: the stop on main was not said"
-rm -f "$fx/axstop"; ax   # (cleared by a person)
+rm -f "$fx/axstop" "$fx/axnote"; echo 2222222222222222222222222222222222222222 > "$fx/axmain"; ax   # (cleared by a person)
 [[ $(cat "$fx/remote" 2>/dev/null) == https://new.example:8443* ]] || fail "3f: a cleared stop still holds"
+# (27 Dec: the hold's tag on main's tip as GitHub has it now, not on the run's own commit)
+grep -q -- "-f object=2222222222222222222222222222222222222222 " "$fx/axnote" && ! grep -q -- "-f object=$GITHUB_SHA " "$fx/axnote" || fail "3f: the hold not made on main's tip: $(cat "$fx/axnote")"
+rm -f "$fx/axmain"
 : > "$fx/axfail"; ax; rm -f "$fx/axfail"
 [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] && grep -q "could not be read" "$fx/err" || fail "3f: an unreadable stop was taken as none: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+# (27 Dec: and GitHub's own words said in the log)
+grep -q "site-ax-stop.sh read: GitHub said: contents/.github: gh: test refusal (HTTP 403)" "$fx/err" || fail "3f: GitHub's message not said: $(grep -i github "$fx/err" | tail -2)"
 : > "$fx/wrong"; : > "$fx/axputfail"; none; ax SITE_LANE_SECONDS=8; rm -f "$fx/axputfail" "$fx/wrong"
 grep -q '^::error title=New checking server, stop not saved::' "$fx/out" || fail "3f: a stop that could not be saved: no error annotation"
 grep -q '^LEANFAST_URL=https://usual.example$' "$fx/envs.2" || fail "3f: a stop that could not be saved: not stopped for this run"

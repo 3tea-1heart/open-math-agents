@@ -20,7 +20,18 @@
 set -uo pipefail
 stop=site-ax-lane-stop replay=site-ax-replay tag=oma-site-ax/in-use r=repos/${REPO:-}
 nap() { sleep "$(( $1 * ${AX_STOP_PAUSE:-3} ))"; }
-api() { timeout -k 5 20 gh api "$@" 2>/dev/null; }
+# (GitHub's message for a call that failed, kept beside: said on stderr, the lane's log, when the answer is 2, not known;
+# 27 Dec, site-5 run 52176773934: "could not be read" at all three claims, and nothing said why)
+errf=$(mktemp 2>/dev/null) || errf=${TMPDIR:-/tmp}/site-ax-stop.$$
+trap 'c=$?; if (( c == 2 )) && [[ -s $errf ]]; then tail -n 3 "$errf" | sed "s/^/site-ax-stop.sh ${1:-}: GitHub said: /" >&2; fi; rm -f "$errf" "$errf.one"; exit $c' EXIT
+api() {
+  local e c a w=""
+  timeout -k 5 20 gh api "$@" 2> "$errf.one" && return 0
+  c=$?; e=$(cat "$errf.one" 2>/dev/null); rm -f "$errf.one"
+  for a in "$@"; do [[ $a != repos/* ]] || { w=${a%%\?*}; break; }; done
+  printf '%s: %s\n' "${w#"$r/"}" "$(tr '\n' ' ' <<< "${e:-no answer (exit $c)}" | cut -c1-300)" >> "$errf" 2>/dev/null
+  return $c
+}
 list() { l=$(api "$r/contents/.github?ref=main" --jq '.[] | "\(.sha) \(.name)"') && [[ -n $l ]]; }
 has() { [[ $'\n'$l$'\n' =~ $'\n'([0-9a-f]{40})" $1"$'\n' ]]; }   # (its blob: BASH_REMATCH[1])
 summary() {   # <file>: the replay's summary, in its one form
@@ -62,7 +73,12 @@ case ${1:-} in
     # (a tag object of this run's own, kept in <file>.asked: whose the hold is stays known when an answer is lost)
     s=$(cat "$2.asked" 2>/dev/null)
     for t in 1 2 3; do
-      [[ -n $s ]] || s=$(api "$r/git/tags" -f tag="$tag" -f object="${GITHUB_SHA:-}" -f type=commit --jq .sha \
+      # (the tag on main's tip as GitHub has it now, read just before: a ref made by the job's token on a commit whose
+      # .github/workflows is not main's may be refused (27 Dec, site-5: a workflow change merged between the run's start
+      # and its first claim); main's tip unreadable: the run's own commit, as before. What it points at is not read by
+      # anyone: the hold is whose tag object it is)
+      o=""; [[ -n $s ]] || o=$(api "$r/git/ref/heads/main" --jq .object.sha); [[ $o =~ ^[0-9a-f]{40}$ ]] || o=${GITHUB_SHA:-}
+      [[ -n $s ]] || s=$(api "$r/git/tags" -f tag="$tag" -f object="$o" -f type=commit --jq .sha \
         -f message="Lane $3, run ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?}, $(date -u +%FT%TZ): this run uses the new checking server. Left here after the run's end: its stop could not be written, or the run died. Read that run's log, then delete this tag (docs/checking-boxes.md).")
       if [[ $s =~ ^[0-9a-f]{40}$ ]]; then
         printf '%s\n' "$s" > "$2.asked" || exit 2
