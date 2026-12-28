@@ -1301,6 +1301,9 @@ jobs:
           # <seconds> (30 to 600; off by default): a check here whose tip cannot be checked out gives its files back, the claim's accepts land, each try cut there (tools/site_batch.sh checkout_tip)
           SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}
+          # (tools/site_batch.sh, both off by default: the race retry's reads of main cut at N seconds, 10 to 120; KEEP_GAP=1: after its failed read, nothing pushed before main is read again)
+          SITE_RACE_RETRY_READ_SECONDS: ${{ vars.SITE_RACE_RETRY_READ_SECONDS || '0' }}
+          SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}
           # (tools/site_batch.sh: a push refused as a race tried once more at once on main as it is now; 0: off)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}
           # 1 (off by default): an env_commit whose tree is not here is read through GitHub's file list from the file's base (tools/site_batch_remote.sh r_env_cmp)
@@ -2122,6 +2125,8 @@ jobs:
           SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}   # (as the batch job's)
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}   # (as the batch job's)
+          SITE_RACE_RETRY_READ_SECONDS: ${{ vars.SITE_RACE_RETRY_READ_SECONDS || '0' }}   # (as the batch job's)
+          SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}   # (as the batch job's)
           SITE_ENV_COMPARE: ${{ vars.SITE_ENV_COMPARE || '0' }}   # (as the batch job's)
           SITE_PREREQ_WAIT_HOLD: ${{ vars.SITE_PREREQ_WAIT_HOLD || '0' }}   # (as the batch job's)

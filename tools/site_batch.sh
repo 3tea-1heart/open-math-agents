@@ -3442,6 +3442,18 @@ gap_waits=0; pushes=0; iters=0; any_landed=0; github_up=0; ttries=0; races=0; pr
 # (26-27 Dec, site-5 run 52114568190: four pushes in a row refused as races, main moved 20-36 s after each plan by a
 # merger group, each followed by minutes of waiting for the next opening)
 RACE_RETRY_ON=0; [[ ${SITE_RACE_RETRY:-0} == 1 ]] && RACE_RETRY_ON=1
+# (28 Dec, the first lanes with the retry: 4 races, no retry pushed; twice main could not be read, once 8 min 14 s after
+# the refusal (site-4, 02:46:03 to 02:54:17: the retry pass's fetch of main at the top of the loop has no time limit of
+# its own outside a wave), and then the next push went out at once on the plan made before, refused again.)
+# SITE_RACE_RETRY_READ_SECONDS=<n> (10 to 120; unset, 0 or anything else: off): the retry's reads of main (the loop's
+# fetch in the retry pass, retip's) are cut at n seconds; not read in time, the retry is not tried and the ordinary path
+# goes on (its own reads as before, no limit added).
+RR_READ=0; [[ ${SITE_RACE_RETRY_READ_SECONDS:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 10#$SITE_RACE_RETRY_READ_SECONDS >= 10 && 10#$SITE_RACE_RETRY_READ_SECONDS <= 120 )) && RR_READ=$(( 10#$SITE_RACE_RETRY_READ_SECONDS ))
+# SITE_RACE_RETRY_KEEP_GAP=1 (unset or anything else: off): a retry whose read of main failed (retip 1) pushes nothing: the
+# ordinary path reads main again and waits its gap and the merger's turn before the next push, instead of pushing at
+# once the commit made on the main read before the refusal.
+RR_KEEP_GAP=0; [[ ${SITE_RACE_RETRY_KEEP_GAP:-0} == 1 ]] && RR_KEEP_GAP=1
+unset LU_FETCH_MAX   # (set only for the one call of lu_fetch that the race retry cuts; never from the environment)
 RACE_NOW=0; RACE_USED=0; RACE_THIS=0
 # land_until (remote: a wave while time is kept for the checks here): no push starts, and no push gap is waited for,
 # past it; the files not pushed yet stay accepted, untouched (no keep, no deferral), for the landing after the checks.
@@ -3486,8 +3498,10 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
+    (( ${LU_FETCH_MAX:-0} <= 0 || LU_FETCH_MAX >= w )) || w=$LU_FETCH_MAX
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else git_told "$BC.main.err" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
+  else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
+    git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
     LAND_REFUSED=0 LAND_WAITED=0   # (main read: the next refusal is a first one, land_pause)
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
@@ -3640,8 +3654,9 @@ small_after() {  # $1 the gap's seconds: those added for a small landing (under 
 retip() {
   local new t c w t0
   main_tips; t0=$(date +%s)
-  if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  local cut=30; (( ${RACE_THIS:-0} && ${RR_READ:-0} > 0 && RR_READ < cut )) && cut=$RR_READ   # (SITE_RACE_RETRY_READ_SECONDS)
+  if (( land_until > 0 )); then LU_FETCH_MAX=$(( ${RACE_THIS:-0} ? ${RR_READ:-0} : 0 )) lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
+  else timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
@@ -4192,6 +4207,16 @@ if (( has_accepted )); then
     # (a plan kept, and main read a moment ago by retip: not asked for again; GitHub refuses many of our fetches (HTTP 429),
     # and each refusal costs 60 s or more)
     if (( KEPT && MAIN_READ > 0 && $(date +%s) - MAIN_READ <= 10 )); then merger_t0=$MAIN_READ
+    elif (( ${RACE_NOW:-0} && ${RR_READ:-0} > 0 )); then   # (the race retry's read, cut: not read in time, no retry)
+      rrf=0; LU_FETCH_MAX=$RR_READ lu_fetch || rrf=$?
+      if (( rrf )); then
+        lu_over && { lu_stop "the fetch of main cut"; return 0; }
+        RACE_NOW=0
+        # (cut at the limit: the ordinary path at once; refused (a 429): its pause first, as any refused read of main)
+        if (( rrf == 124 || rrf == 137 )); then log "race retry: not tried (main not read within ${RR_READ}s): back to the usual waits"; continue; fi
+        log "race retry: not tried (main could not be read): back to the usual waits"
+        pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
+      fi
     elif ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
     MAIN_READ=0
     LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
@@ -4324,7 +4349,10 @@ if (( has_accepted )); then
     # (main as it is now, when it moved only elsewhere: the push not refused as a race; moved otherwise: planned again,
     # nothing pushed, no push counted; the loop's iters bound it)
     rt=0; retip || rt=$?
+    rr_was=${RACE_THIS:-0}
     if (( ${RACE_THIS:-0} && rt != 0 )); then log "race retry: not tried ($( (( rt == 2 )) && echo "main moved this landing's paths or the commit could not be made" || echo "main could not be read")): back to the usual waits"; RACE_THIS=0; fi
+    # (SITE_RACE_RETRY_KEEP_GAP: that commit is not pushed; the ordinary path reads main again, waits its gap and turn)
+    if (( rr_was && rt == 1 && ${RR_KEEP_GAP:-0} )); then log "race retry: nothing pushed on the main read before the refusal: main read again first"; KEPT=0; lu_sleep 1; continue; fi
     if (( rt == 2 )); then lu_sleep 1; continue; fi
     # (SITE_RACE_RETRY: the merger's new group, the one the race lost to, weighed now, so its opening counts below)
     if (( ${RACE_THIS:-0} )); then w=$(merger_yield_for "$LIVE"); if (( w > 0 )); then log "race retry: not tried (no opening after the merger's new group): back to the usual waits"; RACE_THIS=0; continue; fi; fi
