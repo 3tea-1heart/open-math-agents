@@ -159,7 +159,7 @@ jobs:
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh
       - name: Queue recovery, dispatch and worker limits
-        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
+        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_review_tools_rev_notice.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
       - name: Cloudflare deployment state and retry
         run: bash tests/test_cloudflare_deploy_state.sh
       - name: Completed proof check discovery
@@ -356,6 +356,27 @@ jobs:
           test "$DATABASE" = "$want"
           test "$CLIENT" = "$want"
           test "$MAPS" = "$want"
+  # A notice in the run's summary when the change moves review_tools_rev (tools/merger_workers.sh): the merger then copies its
+  # checkout into every review slot again, best merged at a hand-over. Never a failure (tools/review_tools_rev_notice.sh).
+  review_tools_notice:
+    needs: source
+    if: ${{ !cancelled() && needs.source.result == 'success' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 3
+    steps:
+      - *get-tree
+      - name: Does this change copy every review slot again? (a notice only)
+        continue-on-error: true
+        env:
+          SHA256: ${{ needs.source.outputs.tree }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$SHA256  $RUNNER_TEMP/source/tree.tar" | sha256sum --quiet -c || exit 0
+          tar -xf "$RUNNER_TEMP/source/tree.tar" || exit 0
+          # (the base: the first parent, from the shared read when it has it, else its tools folder from the REST API)
+          git show "$GITHUB_SHA:tools/review_tools_rev_notice.sh" > "$RUNNER_TEMP/notice.sh" || exit 0
+          bash "$RUNNER_TEMP/notice.sh" "$GITHUB_SHA" || true
   # Can this pull request change what the merger, writer, client and batch tests do? The answer comes from the files that
   # differ between the exact merge GitHub is testing and its first parent, without checking out PR files or running
   # contributor code. skip_infra=true only when every one of them is on the short list below. Anything else (another path,
