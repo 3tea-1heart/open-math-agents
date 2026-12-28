@@ -3,7 +3,8 @@
 # partial clones of a local origin (its URL set to https://github.com/o/r, as in tests/test_ws_cache_fetch.sh), Git never over
 # the network; gh and Git's refusals stubbed; the workflow's own bash blocks run.
 # Checks: a clone checked, packed, taken and gone on with by tools/ws_cache_fetch.sh; one that does not hold main's tip,
-# holds a credential or a hook, is damaged or has too many packs: not given out; many small packs folded, nothing lost; an
+# holds a credential or a hook, is damaged or has too many packs: not given out; many small packs folded, nothing lost,
+# main's history not read again for it, and nothing written when there is nothing to fold; an
 # artifact of another workflow, branch, event, repository, of a run that failed or still runs, expired: never downloaded;
 # cut short, not a zip, damaged, no room, GitHub silent: refused, $WS untouched, exit 0; a whole fetch refused: in steps, each
 # kept; older artifacts dropped only once the new one is listed, never the last usable one, never another workflow's; the
@@ -18,7 +19,7 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 REAL=$(command -v git); SLEEP=$(command -v sleep); ZSTD=$(command -v zstd)
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_NOSYSTEM=1 HOME="$T/home"
 mkdir -p "$T/bin" "$T/home" "$T/rt" "$T/art"
-# git: fetches written down; $T/refuse "main": those of main refused (HTTP 429), "all": every one; $T/clone-fails: no clone
+# git: fetches written down, and what a fold is given (and each object it reads, GIT_TRACE_PACK_ACCESS); $T/refuse "main": those of main refused (HTTP 429), "all": every one; $T/clone-fails: no clone
 cat > "$T/bin/git" <<STUB
 #!/usr/bin/env bash
 export GIT_ALLOW_PROTOCOL=file
@@ -29,6 +30,7 @@ for a in "\$@"; do
     if [[ \$r == all || ( \$r == main && "\$*" == *+refs/heads/main:* ) ]]; then echo "fatal: The requested URL returned error: 429" >&2; exit 128; fi
     exec \$L "\$@"
   fi
+  if [[ \$a == pack-objects ]]; then tee "$T/fold.in" | GIT_TRACE_PACK_ACCESS="$T/fold.reads" "$REAL" "\$@"; exit "\${PIPESTATUS[1]}"; fi
   if [[ \$a == clone ]]; then echo "\$*" >> "$T/clones"; [[ ! -e $T/clone-fails ]] || exit 128; exec \$L "\$@"; fi
 done
 exec "$REAL" "\$@"
@@ -118,6 +120,27 @@ G -C "$T/k" rev-list --objects --missing=allow-any "$TIP" | sort | cmp -s "$T/be
 run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=1; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
 (( RC == 0 && n >= 5 )) && [[ $(find "$T/d" -name '*.pack' | wc -l) == 2 && $(find "$T/d" -name '*.promisor' | wc -l) == 2 && ! -s $T/fetches ]] && cmp -s "$T/before" "$T/after" || fail "3: fold ($n packs, $RC $(cat "$T/out"))"
 GIT_NO_LAZY_FETCH=1 G -C "$T/d" fsck --connectivity-only > "$T/fsck" 2>&1 || fail "3: fsck: $(cat "$T/fsck")"
+# (the packs that stay are named to Git as such: their objects are not written again, and no root tree of their commits is read.
+# Main's whole history was, 27 Dec: over 900 s, whatever the packs to fold)
+packs() { find "$T/$J/.git/objects/pack" -maxdepth 1 -name "*.${1:-pack}" -printf '%f\n' | sort; }
+objs() { local f; for f in "$@"; do G -C "$T/$J" show-index < "$T/$J/.git/objects/pack/${f%.pack}.idx" | cut -d' ' -f2; done | sort; }
+job m; for i in 21 22 23 24 25 26 27; do commit "$i" 0; env_ git -C "$T/m" -c fetch.unpackLimit=1 fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main; done
+refresh; TIP=$(tip); packs > "$T/p0"; objs $(cat "$T/p0") | uniq > "$T/o0"; cp -a "$T/m" "$T/n"; rm -f "$T/fold.in" "$T/fold.reads"; : > "$T/fetches"
+run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=4; packs > "$T/p1"; comm -12 "$T/p0" "$T/p1" > "$T/kept"; new=$(comm -13 "$T/p0" "$T/p1")
+(( RC == 0 )) && [[ $(wc -l < "$T/kept") == 4 && $(wc -w <<< "$new") == 1 && $(packs promisor | sed 's/promisor$/pack/') == "$(cat "$T/p1")" && ! -s $T/fetches ]] || fail "3: four packs kept, one new, each a promisor's ($RC $(cat "$T/out"))"
+{ sed 's/^/^/' "$T/kept"; comm -23 "$T/p0" "$T/p1"; } | sort | cmp -s - <(sort "$T/fold.in") || fail "3: the packs kept are not named to Git as such: $(cat "$T/fold.in")"
+objs $(cat "$T/p1") | uniq | cmp -s "$T/o0" - || fail "3: an object of the folded packs lost"
+[[ -z $(comm -12 <(objs "$new") <(objs $(cat "$T/kept") | uniq)) ]] || fail "3: objects of the packs kept written again"
+while read -r f; do   # (<pack> <offset> of the root tree of each commit of a pack that stays)
+  G -C "$T/m" cat-file --batch-check='%(objecttype) %(objectname)' < <(objs "$f") | sed -n 's/^commit \(.*\)/\1^{tree}/p' | G -C "$T/m" cat-file --batch-check='%(objectname)'
+done < "$T/kept" | sort -u > "$T/roots"
+while read -r f; do G -C "$T/$J" show-index < "$T/m/.git/objects/pack/${f%.pack}.idx" | awk -v f="$f" 'NR == FNR { r[$1]; next } $2 in r { print f, $1 }' "$T/roots" -; done < "$T/kept" | sort > "$T/roots.at"
+[[ -s $T/roots.at && -s $T/fold.reads ]] && [[ -z $(sed 's|.*/\(pack-[0-9a-f]*\.pack\) |\1 |' "$T/fold.reads" | sort -u | comm -12 - "$T/roots.at") ]] || fail "3: the history of the packs kept read again for the fold"
+# (nothing beside the packs that stay, or one alone: no pack written, none removed, the clone given out)
+J=n; for k in $(( $(wc -l < "$T/p0") )) $(( $(wc -l < "$T/p0") - 1 )); do
+  rm -f "$T/fold.in"; run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP="$k"
+  (( RC == 0 )) && [[ $(val ok) == 1 && ! -e $T/fold.in ]] && ! grep -q 'could not be folded' "$T/out" && packs | cmp -s "$T/p0" - || fail "3: nothing to fold beside $k packs ($RC $(cat "$T/out"))"
+done
 
 # 4. artifacts that are not to be used
 untouched() { # <what> <0: never downloaded>
