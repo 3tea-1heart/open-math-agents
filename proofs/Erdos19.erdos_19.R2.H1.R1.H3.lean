@@ -41,228 +41,69 @@ structure MatchFamily {n m : ℕ} (H_large : Finset (Finset (Fin n))) (S : Fin m
   is_match : ∀ c, ∀ e₁ ∈ M c, ∀ e₂ ∈ M c, e₁ ≠ e₂ → Disjoint e₁ e₂
   edge_disj : ∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (M c₁) (M c₂)
 
+variable {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
+
 /-- Whether vertex `v` is covered by matching `c`. -/
-def isMatched {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (F : MatchFamily H_large S) (c : Fin m) (v : Fin n) : Prop :=
+def isMatched (F : MatchFamily H_large S) (c : Fin m) (v : Fin n) : Prop :=
   ∃ e ∈ F.M c, v ∈ e
 
 /-- Number of matchings covering vertex `v`. -/
-noncomputable def cov {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (F : MatchFamily H_large S) (v : Fin n) : ℕ :=
-  (Finset.univ.filter (fun c => isMatched F c v)).card
+noncomputable def cov (F : MatchFamily H_large S) (v : Fin n) : ℕ :=
+  #{c | isMatched F c v}
 
 /-- The empty matching family. -/
-def emptyMF {n m : ℕ} (H_large : Finset (Finset (Fin n))) (S : Fin m → Finset (Fin n)) :
-    MatchFamily H_large S where
-  M := fun _ => ∅
-  card_two := by simp
-  not_sub := by simp
-  avoids := by simp
-  is_match := by simp
-  edge_disj := by simp
+def emptyMF (H_large : Finset (Finset (Fin n))) (S : Fin m → Finset (Fin n)) :
+    MatchFamily H_large S := by
+  refine ⟨fun _ => ∅, ?_, ?_, ?_, ?_, ?_⟩ <;> simp
 
-lemma isMatched_emptyMF {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
-    (c : Fin m) (v : Fin n) : ¬ isMatched (emptyMF H_large S) c v := by
-  rintro ⟨e, he, _⟩; exact notMem_empty e he
+lemma isMatched_emptyMF (c : Fin m) (v : Fin n) : ¬ isMatched (emptyMF H_large S) c v := by
+  simp [isMatched, emptyMF]
 
 /-- Insert one 2-edge `{u, v}` into color `c` of a matching family. -/
-noncomputable def addEdge {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv : u ≠ v)
-    (hnotB : ∀ B ∈ H_large, ¬ (u ∈ B ∧ v ∈ B))
-    (huS : u ∉ S c) (hvS : v ∉ S c)
-    (huF : ¬ isMatched F c u) (hvF : ¬ isMatched F c v)
-    (hnew : ∀ c' : Fin m, ({u, v} : Finset (Fin n)) ∉ F.M c') :
+noncomputable def addEdge (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n) (huv : u ≠ v)
+    (hnotB : ∀ B ∈ H_large, ¬ (u ∈ B ∧ v ∈ B)) (huS : u ∉ S c) (hvS : v ∉ S c)
+    (huF : ¬ isMatched F c u) (hvF : ¬ isMatched F c v) (hnew : ∀ c', {u, v} ∉ F.M c') :
     MatchFamily H_large S where
-  M := Function.update F.M c (insert ({u, v} : Finset (Fin n)) (F.M c))
-  card_two := by
-    intro c' e he
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · exact card_pair huv
-      · exact F.card_two c' e he
-    · simp only [Function.update_of_ne hc] at he
-      exact F.card_two c' e he
-  not_sub := by
-    intro c' e he B hB
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · intro hsub
-        exact hnotB B hB ⟨hsub (by simp), hsub (by simp)⟩
-      · exact F.not_sub c' e he B hB
-    · simp only [Function.update_of_ne hc] at he
-      exact F.not_sub c' e he B hB
-  avoids := by
-    intro c' e he
-    by_cases hc : c' = c
-    · subst hc; simp only [Function.update_self, mem_insert] at he
-      rcases he with rfl | he
-      · rw [disjoint_left]
-        intro x hx
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      · exact F.avoids c' e he
-    · simp only [Function.update_of_ne hc] at he
-      exact F.avoids c' e he
-  is_match := by
-    intro c' e₁ h₁ e₂ h₂ hne
-    by_cases hc : c' = c
-    · subst hc
-      simp only [Function.update_self, mem_insert] at h₁ h₂
-      rcases h₁ with rfl | h₁ <;> rcases h₂ with rfl | h₂
-      · exact (hne rfl).elim
-      · rw [disjoint_left]
-        intro x hx hx2
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · exact huF ⟨e₂, h₂, hx2⟩
-        · exact hvF ⟨e₂, h₂, hx2⟩
-      · rw [disjoint_right]
-        intro x hx hx1
-        simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · exact huF ⟨e₁, h₁, hx1⟩
-        · exact hvF ⟨e₁, h₁, hx1⟩
-      · exact F.is_match c' e₁ h₁ e₂ h₂ hne
-    · simp only [Function.update_of_ne hc] at h₁ h₂
-      exact F.is_match c' e₁ h₁ e₂ h₂ hne
-  edge_disj := by
-    intro c₁ c₂ hne
-    rw [disjoint_left]
-    intro e h₁ h₂
-    by_cases hc1 : c₁ = c
-    · subst hc1
-      have hc2 : c₂ ≠ c₁ := hne.symm
-      simp only [Function.update_self, mem_insert] at h₁
-      simp only [Function.update_of_ne hc2] at h₂
-      rcases h₁ with rfl | h₁
-      · exact hnew c₂ h₂
-      · exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
-    · simp only [Function.update_of_ne hc1] at h₁
-      by_cases hc2 : c₂ = c
-      · subst hc2
-        simp only [Function.update_self, mem_insert] at h₂
-        rcases h₂ with rfl | h₂
-        · exact hnew c₁ h₁
-        · exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
-      · simp only [Function.update_of_ne hc2] at h₂
-        exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) h₁ h₂
+  M c' := if c' = c then insert {u, v} (F.M c') else F.M c'
+  card_two := by grind [F.card_two, card_pair]
+  not_sub := by grind [F.not_sub]
+  avoids := by grind [F.avoids, disjoint_left]
+  is_match := by grind [F.is_match, isMatched, disjoint_left]
+  edge_disj := by grind [F.edge_disj, disjoint_left]
 
-lemma isMatched_addEdge_iff {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
+lemma isMatched_addEdge_iff (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
     (huv hnotB huS hvS huF hvF hnew) (c' : Fin m) (x : Fin n) :
     isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' x ↔
       isMatched F c' x ∨ (c' = c ∧ (x = u ∨ x = v)) := by
-  unfold isMatched addEdge
-  dsimp only
-  by_cases hc : c' = c
-  · subst hc
-    simp only [Function.update_self, mem_insert, true_and]
-    constructor
-    · rintro ⟨e, rfl | he, hx⟩
-      · simp only [mem_insert, mem_singleton] at hx; exact Or.inr hx
-      · exact Or.inl ⟨e, he, hx⟩
-    · rintro (⟨e, he, hx⟩ | hx | hx)
-      · exact ⟨e, Or.inr he, hx⟩
-      · exact ⟨({u, v} : Finset (Fin n)), Or.inl rfl, by simp [hx]⟩
-      · exact ⟨({u, v} : Finset (Fin n)), Or.inl rfl, by simp [hx]⟩
-  · simp [Function.update_of_ne hc, hc]
-
-lemma cov_addEdge_mono {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) (x : Fin n) :
-    cov F x ≤ cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) x := by
-  apply Finset.card_le_card
-  intro c' hc'
-  rw [mem_filter] at hc' ⊢
-  refine ⟨hc'.1, (isMatched_addEdge_iff ..).mpr (Or.inl hc'.2)⟩
-
-lemma cov_addEdge_left {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) :
-    cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) u = cov F u + 1 := by
-  have hsub : (univ.filter (fun c' => isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' u)) =
-      insert c (univ.filter (fun c' => isMatched F c' u)) := by
-    ext c'
-    simp only [mem_filter, mem_univ, true_and, mem_insert, isMatched_addEdge_iff]
-    tauto
-  rw [cov, cov, hsub, card_insert_of_notMem]
-  simp [huF]
-
-lemma cov_addEdge_right {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F : MatchFamily H_large S) (c : Fin m) (u v : Fin n)
-    (huv hnotB huS hvS huF hvF hnew) :
-    cov (addEdge F c u v huv hnotB huS hvS huF hvF hnew) v = cov F v + 1 := by
-  have hsub : (univ.filter (fun c' => isMatched (addEdge F c u v huv hnotB huS hvS huF hvF hnew) c' v)) =
-      insert c (univ.filter (fun c' => isMatched F c' v)) := by
-    ext c'
-    simp only [mem_filter, mem_univ, true_and, mem_insert, isMatched_addEdge_iff]
-    tauto
-  rw [cov, cov, hsub, card_insert_of_notMem]
-  simp [hvF]
+  by_cases c' = c <;> simp_all [isMatched, addEdge, or_comm]
 
 /-- Union of two vertex-disjoint (per color) and edge-disjoint (globally) matching families. -/
-noncomputable def unionMF {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S)
+def unionMF (F₁ F₂ : MatchFamily H_large S)
     (hvdisj : ∀ c v, ¬ (isMatched F₁ c v ∧ isMatched F₂ c v))
     (hedisj : ∀ c₁ c₂, Disjoint (F₁.M c₁) (F₂.M c₂)) :
     MatchFamily H_large S where
-  M := fun c => F₁.M c ∪ F₂.M c
-  card_two := fun c e he => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.card_two c e h
-    · exact F₂.card_two c e h
-  not_sub := fun c e he B hB => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.not_sub c e h B hB
-    · exact F₂.not_sub c e h B hB
-  avoids := fun c e he => by
-    rcases mem_union.mp he with h | h
-    · exact F₁.avoids c e h
-    · exact F₂.avoids c e h
-  is_match := fun c e₁ h₁ e₂ h₂ hne => by
-    rcases mem_union.mp h₁ with h₁ | h₁ <;> rcases mem_union.mp h₂ with h₂ | h₂
-    · exact F₁.is_match c e₁ h₁ e₂ h₂ hne
-    · rw [disjoint_left]; intro x hx1 hx2; exact hvdisj c x ⟨⟨e₁, h₁, hx1⟩, ⟨e₂, h₂, hx2⟩⟩
-    · rw [disjoint_left]; intro x hx1 hx2; exact hvdisj c x ⟨⟨e₂, h₂, hx2⟩, ⟨e₁, h₁, hx1⟩⟩
-    · exact F₂.is_match c e₁ h₁ e₂ h₂ hne
-  edge_disj := fun c₁ c₂ hne => by
-    rw [disjoint_union_left, disjoint_union_right, disjoint_union_right]
-    exact ⟨⟨F₁.edge_disj c₁ c₂ hne, hedisj c₁ c₂⟩, ⟨(hedisj c₂ c₁).symm, F₂.edge_disj c₁ c₂ hne⟩⟩
+  M c := F₁.M c ∪ F₂.M c
+  card_two := by grind [F₁.card_two, F₂.card_two]
+  not_sub := by grind [F₁.not_sub, F₂.not_sub]
+  avoids := by grind [F₁.avoids, F₂.avoids]
+  is_match := by
+    have := F₁.is_match; have := F₂.is_match; simp only [disjoint_left, isMatched] at *; grind
+  edge_disj := by
+    have := F₁.edge_disj; have := F₂.edge_disj; simp only [disjoint_left] at *; grind
 
-lemma isMatched_unionMF_iff {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj)
-    (c : Fin m) (v : Fin n) :
+lemma isMatched_unionMF_iff (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj) (c : Fin m) (v : Fin n) :
     isMatched (unionMF F₁ F₂ hvdisj hedisj) c v ↔ isMatched F₁ c v ∨ isMatched F₂ c v := by
-  unfold isMatched unionMF; dsimp only
-  constructor
-  · rintro ⟨e, he, hv⟩
-    rcases mem_union.mp he with h | h
-    · exact Or.inl ⟨e, h, hv⟩
-    · exact Or.inr ⟨e, h, hv⟩
-  · rintro (⟨e, h, hv⟩ | ⟨e, h, hv⟩)
-    · exact ⟨e, mem_union_left _ h, hv⟩
-    · exact ⟨e, mem_union_right _ h, hv⟩
+  simp [isMatched, unionMF, or_and_right, exists_or]
 
-lemma cov_unionMF {n m : ℕ} {H_large : Finset (Finset (Fin n))}
-    {S : Fin m → Finset (Fin n)} (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj)
-    (v : Fin n) :
+lemma cov_unionMF (F₁ F₂ : MatchFamily H_large S) (hvdisj) (hedisj) (v : Fin n) :
     cov (unionMF F₁ F₂ hvdisj hedisj) v = cov F₁ v + cov F₂ v := by
-  unfold cov
-  have hu : univ.filter (fun c => isMatched (unionMF F₁ F₂ hvdisj hedisj) c v) =
-      univ.filter (fun c => isMatched F₁ c v) ∪ univ.filter (fun c => isMatched F₂ c v) := by
-    ext c; simp [isMatched_unionMF_iff]
-  rw [hu, card_union_of_disjoint]
-  rw [disjoint_left]
-  intro c h1 h2
-  exact hvdisj c v ⟨(mem_filter.mp h1).2, (mem_filter.mp h2).2⟩
+  simp only [cov, isMatched_unionMF_iff, filter_or]
+  exact card_union_of_disjoint (by grind [disjoint_left])
 
 /-- Vizing glue: if `colL` properly `m`-colors `H_large = L.filter (3 ≤ ·.card)` with supports
 `S c` and `F` is a `MatchFamily H_large S` satisfying the vertex coverage bound
 `∀ v, m ≤ (∑ B ∈ H_large.filter (v ∈ ·), (B.card - 1)) + cov F v`, then `L` is `n`-colorable. -/
-theorem color_of_matchFamily {n m : ℕ} (hm : m ≤ n)
+theorem color_of_matchFamily (hm : m ≤ n)
     (L : Finset (Finset (Fin n)))
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hlin : ∀ a ∈ L, ∀ c ∈ L, a ≠ c → (a ∩ c).card ≤ 1)
@@ -275,523 +116,136 @@ theorem color_of_matchFamily {n m : ℕ} (hm : m ≤ n)
     (hcov_deg : ∀ v : Fin n,
       m ≤ (∑ B ∈ (L.filter (fun a => 3 ≤ a.card)).filter (fun B => v ∈ B), (B.card - 1)) + cov F v) :
     ∃ c : L → Fin n, ∀ A B : L, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B := by
-  let H_large := L.filter (fun a => 3 ≤ a.card)
-  let G_rem := (L.filter (fun e => e.card = 2)).filter (fun e => ∀ c : Fin m, e ∉ F.M c)
-  have hG2 : ∀ e ∈ G_rem, e.card = 2 := fun e he => (mem_filter.mp (mem_filter.mp he).1).2
-  have hdeg : ∀ v : Fin n, (G_rem.filter (fun e => v ∈ e)).card + 1 ≤ n - m := by
-    intro v
-    let pairOther (e : Finset (Fin n)) : Fin n :=
-      if h : (e.erase v).Nonempty then h.choose else v
-    have hpairOther_spec : ∀ e : Finset (Fin n), e.card = 2 → v ∈ e →
-        pairOther e ∈ e.erase v ∧ e = {v, pairOther e} := by
-      intro e he2 hve
-      have her : (e.erase v).card = 1 := by rw [card_erase_of_mem hve, he2]
-      have hne : (e.erase v).Nonempty := card_pos.mp (by omega)
-      have hmem : pairOther e ∈ e.erase v := by
-        dsimp only [pairOther]; rw [dif_pos hne]; exact hne.choose_spec
-      refine ⟨hmem, ?_⟩
-      obtain ⟨w, hw⟩ := card_eq_one.mp her
-      have heq_w : pairOther e = w := mem_singleton.mp (hw ▸ hmem)
-      rw [heq_w]
-      ext z
-      simp only [mem_insert, mem_singleton]
-      constructor
-      · intro hz
-        by_cases hzv : z = v
-        · exact Or.inl hzv
-        · have : z ∈ e.erase v := mem_erase.mpr ⟨hzv, hz⟩
-          rw [hw] at this; exact Or.inr (mem_singleton.mp this)
-      · rintro (rfl | rfl)
-        · exact hve
-        · exact (mem_erase.mp (hw ▸ mem_singleton_self z)).2
-    let N_rem := (G_rem.filter (fun e => v ∈ e)).image pairOther
-    let Mcov := (univ : Finset (Fin m)).filter (fun c => isMatched F c v)
-    let pickM (c : Fin m) : Fin n :=
-      if h : isMatched F c v then pairOther h.choose else v
-    let N_M := Mcov.image pickM
-    let Iv := H_large.filter (fun B => v ∈ B)
-    let N_L := Iv.biUnion (fun B => B.erase v)
-    have hN_rem_card : N_rem.card = (G_rem.filter (fun e => v ∈ e)).card := by
-      apply card_image_of_injOn
-      intro e₁ h₁ e₂ h₂ heq
-      have h1G := (mem_filter.mp h₁).1
-      have h1v := (mem_filter.mp h₁).2
-      have h2G := (mem_filter.mp h₂).1
-      have h2v := (mem_filter.mp h₂).2
-      have s1 := (hpairOther_spec e₁ (hG2 e₁ h1G) h1v).2
-      have s2 := (hpairOther_spec e₂ (hG2 e₂ h2G) h2v).2
-      rw [s1, s2, heq]
-    have hN_M_card : N_M.card = cov F v := by
-      change (Mcov.image pickM).card = Mcov.card
-      apply card_image_of_injOn
-      intro c₁ h₁ c₂ h₂ heq
-      have hm1 : isMatched F c₁ v := (mem_filter.mp h₁).2
-      have hm2 : isMatched F c₂ v := (mem_filter.mp h₂).2
-      dsimp only [pickM] at heq
-      rw [dif_pos hm1, dif_pos hm2] at heq
-      have s1 := (hpairOther_spec hm1.choose (F.card_two c₁ _ hm1.choose_spec.1) hm1.choose_spec.2).2
-      have s2 := (hpairOther_spec hm2.choose (F.card_two c₂ _ hm2.choose_spec.1) hm2.choose_spec.2).2
-      have he_eq : hm1.choose = hm2.choose := by rw [s1, s2, heq]
-      by_contra hne
-      exact Finset.disjoint_left.mp (F.edge_disj c₁ c₂ hne) hm1.choose_spec.1 (he_eq ▸ hm2.choose_spec.1)
-    have hN_L_card : N_L.card = ∑ B ∈ Iv, (B.card - 1) := by
-      rw [card_biUnion]
-      · refine sum_congr rfl fun B hB => card_erase_of_mem (mem_filter.mp hB).2
-      · intro B₁ h₁ B₂ h₂ hne
-        rw [Function.onFun, disjoint_left]
-        intro w hw1 hw2
-        have hB1 := (mem_filter.mp h₁).1
-        have hB2 := (mem_filter.mp h₂).1
-        have hv1 := (mem_filter.mp h₁).2
-        have hv2 := (mem_filter.mp h₂).2
-        have hwv := (mem_erase.mp hw1).1
-        have h1L := (mem_filter.mp hB1).1
-        have h2L := (mem_filter.mp hB2).1
-        have hsub : ({v, w} : Finset (Fin n)) ⊆ B₁ ∩ B₂ := by
-          intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact mem_inter.mpr ⟨hv1, hv2⟩
-          · exact mem_inter.mpr ⟨(mem_erase.mp hw1).2, (mem_erase.mp hw2).2⟩
-        have h2c : 2 ≤ (B₁ ∩ B₂).card := by
-          calc 2 = ({v, w} : Finset (Fin n)).card := (card_pair hwv.symm).symm
-            _ ≤ (B₁ ∩ B₂).card := card_le_card hsub
-        have h1c := hlin B₁ h1L B₂ h2L hne
-        omega
-    have hdisj_rem_M : Disjoint N_rem N_M := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨e, he, rfl⟩ := mem_image.mp hw1
-      obtain ⟨c, hc, hce⟩ := mem_image.mp hw2
-      have hmc : isMatched F c v := (mem_filter.mp hc).2
-      dsimp only [pickM] at hce
-      rw [dif_pos hmc] at hce
-      have heG := (mem_filter.mp he).1
-      have hev := (mem_filter.mp he).2
-      have s1 := (hpairOther_spec e (hG2 e heG) hev).2
-      have s2 := (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).2
-      have heeq : e = hmc.choose := by rw [s1, s2, ← hce]
-      exact (mem_filter.mp heG).2 c (heeq ▸ hmc.choose_spec.1)
-    have hdisj_rem_L : Disjoint N_rem N_L := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨e, he, rfl⟩ := mem_image.mp hw1
-      obtain ⟨B, hB, hwB⟩ := mem_biUnion.mp hw2
-      have heG := (mem_filter.mp he).1
-      have hev := (mem_filter.mp he).2
-      have heL := (mem_filter.mp (mem_filter.mp heG).1).1
-      have he2 := hG2 e heG
-      have s1 := (hpairOther_spec e he2 hev).2
-      have hBL := (mem_filter.mp (mem_filter.mp hB).1).1
-      have hB3 := (mem_filter.mp (mem_filter.mp hB).1).2
-      have hvB := (mem_filter.mp hB).2
-      have hne : e ≠ B := fun h => by rw [h] at he2; omega
-      have hsub : e ⊆ e ∩ B := by
-        rw [s1]; intro z hz
-        simp only [mem_insert, mem_singleton] at hz
-        rcases hz with rfl | rfl
-        · exact mem_inter.mpr ⟨by simp, hvB⟩
-        · exact mem_inter.mpr ⟨by simp, (mem_erase.mp hwB).2⟩
-      have h2c : 2 ≤ (e ∩ B).card := he2 ▸ card_le_card hsub
-      have h1c := hlin e heL B hBL hne
+  let G := {e ∈ L | #e = 2 ∧ ∀ c, e ∉ F.M c}
+  obtain ⟨g, hg, hG⟩ := OptMCVC.VizingCore.vizing_theorem (G := G) (k := n - m) (by grind) fun v => by
+    choose! E hE using fun c (h : isMatched F c v) => h
+    let U := {e ∈ G | v ∈ e} ∪ (({c | isMatched F c v} : Finset _).image E ∪
+        {e ∈ L.filter (3 ≤ #·) | v ∈ e})
+    have hU : ∀ e ∈ U, v ∈ e ∧ (#e = 2 ∧ (e ∈ L ∨ ∃ c, e ∈ F.M c) ∨ e ∈ L ∧ 3 ≤ #e) := by
+      have := F.card_two
+      intro e h
+      simp only [mem_union, mem_image, mem_filter, mem_univ, true_and, G, U] at h ⊢
+      grind
+    have key : ∑ e ∈ U, (#e - 1) ≤ #(univ.erase v) := by
+      rw [← sum_congr rfl fun e h => card_erase_of_mem (hU e h).1, ← card_biUnion]
+      · exact card_le_card fun x => by simp; tauto
+      intro a ha b hb h
+      obtain ⟨va, ha⟩ := hU a ha
+      obtain ⟨vb, hb⟩ := hU b hb
+      refine disjoint_left.2 fun w x y => ?_
+      rw [mem_erase] at x y
+      have q : #{v, w} = 2 := card_pair x.1.symm
+      have hp : {v, w} ⊆ a := insert_subset va (singleton_subset_iff.2 x.2)
+      have hr : {v, w} ⊆ b := insert_subset vb (singleton_subset_iff.2 y.2)
+      have hq (e : Finset (Fin n)) (i : {v, w} ⊆ e) (j : #e = 2) := eq_of_subset_of_card_le i (by omega)
+      have hl := card_le_card (subset_inter hp hr)
+      rcases ha with ⟨u, i | ⟨c, i⟩⟩ | i <;> rcases hb with ⟨t, j | ⟨d, j⟩⟩ | j <;> first
+        | exact h ((hq a hp u).symm.trans (hq b hr t))
+        | exact F.not_sub c a i b (mem_filter.2 j) (hq a hp u ▸ hr)
+        | exact F.not_sub d b j a (mem_filter.2 i) (hq b hr t ▸ hp)
+        | have := hlin a (by tauto) b (by tauto) h; omega
+    rw [sum_union, sum_union, sum_image, sum_const_nat (m := 1), sum_const_nat (m := 1)] at key
+    · have := hcov_deg v
+      simp [cov] at *
+      have := v.pos
+      show #{e ∈ G | v ∈ e} + 1 ≤ _
       omega
-    have hdisj_M_L : Disjoint N_M N_L := by
-      rw [disjoint_left]
-      intro w hw1 hw2
-      obtain ⟨c, hc, rfl⟩ := mem_image.mp hw1
-      obtain ⟨B, hB, hwB⟩ := mem_biUnion.mp hw2
-      have hmc : isMatched F c v := (mem_filter.mp hc).2
-      dsimp only [pickM] at hwB
-      rw [dif_pos hmc] at hwB
-      have s2 := (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).2
-      have hsub : hmc.choose ⊆ B := by
-        rw [s2]; intro z hz
-        simp only [mem_insert, mem_singleton] at hz
-        rcases hz with rfl | rfl
-        · exact (mem_filter.mp hB).2
-        · exact (mem_erase.mp hwB).2
-      exact F.not_sub c _ hmc.choose_spec.1 B (mem_filter.mp hB).1 hsub
-    have hsub_erase : N_rem ∪ N_M ∪ N_L ⊆ univ.erase v := by
-      intro w hw
-      simp only [mem_union] at hw
-      refine mem_erase.mpr ⟨?_, mem_univ _⟩
-      rcases hw with (hw | hw) | hw
-      · obtain ⟨e, he, rfl⟩ := mem_image.mp hw
-        exact (mem_erase.mp (hpairOther_spec e (hG2 e (mem_filter.mp he).1) (mem_filter.mp he).2).1).1
-      · obtain ⟨c, hc, rfl⟩ := mem_image.mp hw
-        have hmc : isMatched F c v := (mem_filter.mp hc).2
-        dsimp only [pickM]; rw [dif_pos hmc]
-        exact (mem_erase.mp (hpairOther_spec hmc.choose (F.card_two c _ hmc.choose_spec.1) hmc.choose_spec.2).1).1
-      · obtain ⟨B, _, hwB⟩ := mem_biUnion.mp hw
-        exact (mem_erase.mp hwB).1
-    have hcard_union : (N_rem ∪ N_M ∪ N_L).card = N_rem.card + N_M.card + N_L.card := by
-      rw [card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_rem_L, hdisj_M_L⟩),
-        card_union_of_disjoint hdisj_rem_M]
-    have hle_n : N_rem.card + N_M.card + N_L.card ≤ n - 1 := by
-      calc N_rem.card + N_M.card + N_L.card = (N_rem ∪ N_M ∪ N_L).card := hcard_union.symm
-        _ ≤ (univ.erase v).card := card_le_card hsub_erase
-        _ = n - 1 := by rw [card_erase_of_mem (mem_univ v), card_univ, Fintype.card_fin]
-    have hcov_v := hcov_deg v
-    have hnpos : 1 ≤ n := by have := v.2; omega
-    rw [hN_rem_card, hN_M_card, hN_L_card] at hle_n
-    dsimp only [Iv, H_large] at hle_n
-    omega
-  obtain ⟨colR, hcolR_prop, hcolR_full⟩ := OptMCVC.VizingCore.vizing_theorem (k := n - m) hG2
-    (fun v => by convert hdeg v using 3; apply Finset.filter_congr_decidable)
-  have hcolR_some : ∀ e ∈ G_rem, (colR e).isSome := fun e he => by
-    have hmem : e ∈ G_rem.filter (fun e => (colR e).isSome) := by
-      have h1 := hcolR_full ▸ he
-      convert h1 using 1
-      apply Finset.filter_congr_decidable
-    exact (mem_filter.mp hmem).2
-  let col : L → Fin n := fun e =>
-    if h3 : 3 ≤ e.1.card then
-      ⟨(colL e.1).1, by have := (colL e.1).2; omega⟩
-    else if hM : ∃ c : Fin m, e.1 ∈ F.M c then
-      ⟨(Classical.choose hM).1, by have := (Classical.choose hM).2; omega⟩
-    else
-      have heG : e.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨e.2, by
-        have := hsize e.1 e.2; omega⟩, fun c hc => hM ⟨c, hc⟩⟩
-      ⟨m + ((colR e.1).get (hcolR_some e.1 heG)).1, by
-        have := ((colR e.1).get (hcolR_some e.1 heG)).2; omega⟩
-  refine ⟨col, ?_⟩
-  intro A B hne ⟨v, hvAB⟩ heq
-  have hvA : v ∈ A.1 := (mem_inter.mp hvAB).1
-  have hvB : v ∈ B.1 := (mem_inter.mp hvAB).2
-  have hne_val : A.1 ≠ B.1 := fun h => hne (Subtype.ext h)
-  have hval := congrArg Fin.val heq
-  dsimp only [col] at hval
-  by_cases hA3 : 3 ≤ A.1.card
-  · rw [dif_pos hA3] at hval
-    by_cases hB3 : 3 ≤ B.1.card
-    · rw [dif_pos hB3] at hval
-      exact hcolL A.1 (mem_filter.mpr ⟨A.2, hA3⟩) B.1 (mem_filter.mpr ⟨B.2, hB3⟩) hne_val ⟨v, hvAB⟩ (Fin.ext hval)
-    · rw [dif_neg hB3] at hval
-      by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-      · rw [dif_pos hBM] at hval
-        have hc : colL A.1 = Classical.choose hBM := Fin.ext hval
-        have hvS : v ∈ S (Classical.choose hBM) := hc ▸ hS A.1 (mem_filter.mpr ⟨A.2, hA3⟩) hvA
-        exact Finset.disjoint_left.mp (F.avoids _ _ (Classical.choose_spec hBM)) hvB hvS
-      · rw [dif_neg hBM] at hval
-        have := (colL A.1).2
-        dsimp at hval; omega
-  · rw [dif_neg hA3] at hval
-    by_cases hAM : ∃ c : Fin m, A.1 ∈ F.M c
-    · rw [dif_pos hAM] at hval
-      by_cases hB3 : 3 ≤ B.1.card
-      · rw [dif_pos hB3] at hval
-        have hc : Classical.choose hAM = colL B.1 := Fin.ext hval
-        have hvS : v ∈ S (Classical.choose hAM) := hc.symm ▸ hS B.1 (mem_filter.mpr ⟨B.2, hB3⟩) hvB
-        exact Finset.disjoint_left.mp (F.avoids _ _ (Classical.choose_spec hAM)) hvA hvS
-      · rw [dif_neg hB3] at hval
-        by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-        · rw [dif_pos hBM] at hval
-          have hc : Classical.choose hAM = Classical.choose hBM := Fin.ext hval
-          have hBmem : B.1 ∈ F.M (Classical.choose hAM) := hc ▸ Classical.choose_spec hBM
-          exact Finset.disjoint_left.mp (F.is_match _ _ (Classical.choose_spec hAM) _ hBmem hne_val) hvA hvB
-        · rw [dif_neg hBM] at hval
-          have := (Classical.choose hAM).2
-          dsimp at hval; omega
-    · rw [dif_neg hAM] at hval
-      by_cases hB3 : 3 ≤ B.1.card
-      · rw [dif_pos hB3] at hval
-        have := (colL B.1).2
-        dsimp at hval; omega
-      · rw [dif_neg hB3] at hval
-        by_cases hBM : ∃ c : Fin m, B.1 ∈ F.M c
-        · rw [dif_pos hBM] at hval
-          have := (Classical.choose hBM).2
-          dsimp at hval; omega
-        · rw [dif_neg hBM] at hval
-          have hAG : A.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨A.2, by have := hsize A.1 A.2; omega⟩,
-            fun c hc => hAM ⟨c, hc⟩⟩
-          have hBG : B.1 ∈ G_rem := mem_filter.mpr ⟨mem_filter.mpr ⟨B.2, by have := hsize B.1 B.2; omega⟩,
-            fun c hc => hBM ⟨c, hc⟩⟩
-          have hAsome : (colR A.1).isSome := hcolR_some A.1 hAG
-          have hBsome : (colR B.1).isSome := hcolR_some B.1 hBG
-          dsimp at hval
-          have hceq : (colR A.1).get hAsome = (colR B.1).get hBsome := Fin.ext (by omega)
-          have hdisj := hcolR_prop.2 A.1 B.1 ((colR A.1).get hAsome)
-            (Option.some_get hAsome).symm (hceq ▸ (Option.some_get hBsome).symm) hne_val
-          exact Finset.disjoint_left.mp hdisj hvA hvB
+    any_goals simp only [mem_filter, G]; grind
+    · grind [F.card_two]
+    · exact fun c h d i e => by_contra fun j => disjoint_left.1 (F.edge_disj c d j)
+        (hE c (by simpa using h)).1 (e ▸ (hE d (by simpa using i)).1)
+    · refine disjoint_left.2 fun e i j => ?_
+      simp at i j
+      obtain ⟨c, h, rfl⟩ := i
+      have := F.card_two c _ (hE c h).1
+      omega
+    · refine disjoint_left.2 fun e i j => ?_
+      simp [G] at i j
+      obtain ⟨c, h, rfl⟩ | j := j
+      · exact i.1.2.2 c (hE c h).1
+      omega
+  have : ∀ e : L, ∃ k : Fin n, (3 ≤ #e.1 ∧ k.1 = colL e) ∨ (∃ c, e.1 ∈ F.M c ∧ k.1 = c) ∨
+      ∃ c, g e = some c ∧ k.1 = m + c := by
+    intro ⟨e, h⟩
+    have := hsize e h
+    by_cases i : 3 ≤ #e
+    · exact ⟨⟨colL e, by omega⟩, by simp [i]⟩
+    by_cases j : ∃ c, e ∈ F.M c
+    · obtain ⟨c, j⟩ := j
+      exact ⟨⟨c, by omega⟩, .inr (.inl ⟨c, j, rfl⟩)⟩
+    have : e ∈ G := mem_filter.2 ⟨h, by omega, by tauto⟩
+    rw [← hG] at this
+    obtain ⟨c, k⟩ := Option.isSome_iff_exists.1 (mem_filter.1 this).2
+    exact ⟨⟨m + c, by omega⟩, .inr (.inr ⟨c, k, rfl⟩)⟩
+  choose f hf using this
+  refine ⟨f, fun A B h ⟨v, i⟩ e => ?_⟩
+  have h : A.1 ≠ B := by grind
+  have ⟨i, j⟩ := mem_inter.1 i
+  replace e := congrArg Fin.val e
+  rcases hf A with ⟨p, q⟩ | ⟨c, p, q⟩ | ⟨c, p, q⟩ <;>
+    rcases hf B with ⟨r, s⟩ | ⟨d, r, s⟩ | ⟨d, r, s⟩ <;> try omega
+  · exact hcolL A (by simp [*]) B (by simp [*]) h ⟨v, by simp [*]⟩ (Fin.ext (by omega))
+  · exact disjoint_left.1 (F.avoids d B r) j ((Fin.ext (by omega) : colL A = d) ▸ hS A (by simp [*]) i)
+  · exact disjoint_left.1 (F.avoids c A p) i ((Fin.ext (by omega) : colL B = c) ▸ hS B (by simp [*]) j)
+  · exact disjoint_left.1 (F.is_match c A p B ((Fin.ext (by omega) : d = c) ▸ r) h) i j
+  · exact disjoint_left.1 (hg.2 A B c p ((Fin.ext (by omega) : d = c) ▸ r) h) i j
 
 end MatchFramework
 
 section CircleFactorization
 
-/-- Helper: `x ∈ insert a s` when `x = a`. -/
-lemma mem_insert_self_of_eq {α : Type*} [DecidableEq α] {x a : α} {s : Finset α} (h : x = a) :
-    x ∈ insert a s := h ▸ mem_insert_self a s
+variable {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → Finset (Fin n)}
 
-/-- Circle-method near-perfect matchings on `Fin z` for odd `z ≥ m`:
-matching `c` pairs `(c + 1 + j) % z` with `(c + z - 1 - j) % z` for `j < (z - 1) / 2`,
-leaving only vertex `c` uncovered. -/
-noncomputable def circleOddMatch {z m : ℕ} (hodd : z % 2 = 1) (hmz : m ≤ z) (c : Fin m) :
-    Finset (Finset (Fin z)) :=
-  (Finset.range ((z - 1) / 2)).image (fun j =>
-    ({⟨(c.1 + 1 + j) % z, Nat.mod_lt _ (by omega)⟩,
-      ⟨(c.1 + z - 1 - j) % z, Nat.mod_lt _ (by omega)⟩} : Finset (Fin z)))
-
-lemma circleOddMatch_props {z m : ℕ} (hodd : z % 2 = 1) (hmz : m ≤ z) :
-    (∀ c, ∀ e ∈ circleOddMatch hodd hmz c, e.card = 2) ∧
-    (∀ c, ∀ e₁ ∈ circleOddMatch hodd hmz c, ∀ e₂ ∈ circleOddMatch hodd hmz c,
-      e₁ ≠ e₂ → Disjoint e₁ e₂) ∧
-    (∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (circleOddMatch hodd hmz c₁) (circleOddMatch hodd hmz c₂)) ∧
-    (∀ c (x : Fin z), (∃ e ∈ circleOddMatch hodd hmz c, x ∈ e) ↔ x.1 ≠ c.1) := by
-  have hzpos : 0 < z := by omega
-  have hsum_mod : ∀ (c : Fin m) (j : ℕ), j < (z - 1) / 2 →
-      ((c.1 + 1 + j) % z + (c.1 + z - 1 - j) % z) % z = (2 * c.1) % z := by
-    intro c j hj
-    rw [← Nat.add_mod]
-    have h1 : c.1 + 1 + j + (c.1 + z - 1 - j) = 2 * c.1 + z := by omega
-    rw [h1, Nat.add_mod_right]
-  have hne_end : ∀ (c : Fin m) (j : ℕ), j < (z - 1) / 2 →
-      (c.1 + 1 + j) % z ≠ (c.1 + z - 1 - j) % z := by
-    intro c j hj heq
-    have h2 : (2 * ((c.1 + 1 + j) % z)) % z = (2 * c.1) % z := by
-      have := hsum_mod c j hj
-      rw [← heq, ← two_mul] at this
-      exact this
-    have h3 : (2 * (c.1 + 1 + j)) % z = (2 * c.1) % z := by
-      rw [Nat.mul_mod, Nat.mod_mod] at h2
-      rw [Nat.mul_mod]
-      exact h2
-    have h4 : (2 * c.1 + (2 * j + 2)) % z = (2 * c.1 + 0) % z := by
-      simpa [show 2 * (c.1 + 1 + j) = 2 * c.1 + (2 * j + 2) by omega] using h3
-    have h5 : (2 * j + 2) % z = 0 := by
-      have hsub := Nat.modEq_iff_dvd.mp h4
-      have h6 : (z : ℤ) ∣ -((2 * j + 2 : ℕ) : ℤ) := by
-        simpa [Nat.cast_add] using hsub
-      have h7 : z ∣ 2 * j + 2 := Int.natCast_dvd_natCast.mp (dvd_neg.mp h6)
-      exact Nat.mod_eq_zero_of_dvd h7
-    have hlt : 2 * j + 2 < z := by omega
-    rw [Nat.mod_eq_of_lt hlt] at h5
-    omega
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c e he
-    obtain ⟨j, hj, rfl⟩ := mem_image.mp he
-    exact card_pair (fun h => hne_end c j (mem_range.mp hj) (congrArg Fin.val h))
-  · intro c e₁ h₁ e₂ h₂ hne
-    obtain ⟨j₁, hj₁, rfl⟩ := mem_image.mp h₁
-    obtain ⟨j₂, hj₂, rfl⟩ := mem_image.mp h₂
-    have hj1lt := mem_range.mp hj₁
-    have hj2lt := mem_range.mp hj₂
-    have hne_j : j₁ ≠ j₂ := fun h => hne (by subst h; rfl)
-    rw [disjoint_left]
-    intro x hx₁ hx₂
-    simp only [mem_insert, mem_singleton] at hx₁ hx₂
-    have hv1 : x.1 = (c.1 + 1 + j₁) % z ∨ x.1 = (c.1 + z - 1 - j₁) % z := by
-      rcases hx₁ with rfl | rfl <;> simp
-    have hv2 : x.1 = (c.1 + 1 + j₂) % z ∨ x.1 = (c.1 + z - 1 - j₂) % z := by
-      rcases hx₂ with rfl | rfl <;> simp
-    have hmod_eq : ∀ a b : ℕ, a < z → b < z → (c.1 + a) % z = (c.1 + b) % z → a = b := by
-      intro a b ha hb h
-      have hd := Nat.modEq_iff_dvd.mp h
-      have hsub : (z : ℤ) ∣ (b : ℤ) - (a : ℤ) := by
-        have : ((c.1 + b : ℕ) : ℤ) - ((c.1 + a : ℕ) : ℤ) = (b : ℤ) - (a : ℤ) := by push_cast; ring
-        rwa [this] at hd
-      obtain ⟨k, hk⟩ := hsub
-      have : k = 0 := by nlinarith
-      subst this; omega
-    have hrewrite : ∀ j < (z - 1) / 2, (c.1 + z - 1 - j) % z = (c.1 + (z - 1 - j)) % z := by
-      intro j hj; congr 1; omega
-    rcases hv1 with h1 | h1 <;> rcases hv2 with h2 | h2
-    · have := hmod_eq (1 + j₁) (1 + j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₁) = c.1 + 1 + j₁ by omega,
-            show c.1 + (1 + j₂) = c.1 + 1 + j₂ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₂ hj2lt] at h2
-      have := hmod_eq (1 + j₁) (z - 1 - j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₁) = c.1 + 1 + j₁ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₁ hj1lt] at h1
-      have := hmod_eq (z - 1 - j₁) (1 + j₂) (by omega) (by omega) (by
-        rw [show c.1 + (1 + j₂) = c.1 + 1 + j₂ by omega, ← h1, ← h2])
-      omega
-    · rw [hrewrite j₁ hj1lt] at h1; rw [hrewrite j₂ hj2lt] at h2
-      have := hmod_eq (z - 1 - j₁) (z - 1 - j₂) (by omega) (by omega) (by rw [← h1, ← h2])
-      omega
-  · intro c₁ c₂ hne
-    rw [disjoint_left]
-    intro e h₁ h₂
-    obtain ⟨j₁, hj₁, rfl⟩ := mem_image.mp h₁
-    obtain ⟨j₂, hj₂, heq⟩ := mem_image.mp h₂
-    have hj1lt := mem_range.mp hj₁
-    have hj2lt := mem_range.mp hj₂
-    have hpair_sum : ∀ a b : Fin z, a ≠ b → ({a, b} : Finset (Fin z)).sum Fin.val = a.1 + b.1 :=
-      fun a b hab => Finset.sum_pair hab
-    have hs1 := hpair_sum ⟨(c₁.1 + 1 + j₁) % z, Nat.mod_lt _ hzpos⟩
-      ⟨(c₁.1 + z - 1 - j₁) % z, Nat.mod_lt _ hzpos⟩ (fun h => hne_end c₁ j₁ hj1lt (congrArg Fin.val h))
-    have hs2 := hpair_sum ⟨(c₂.1 + 1 + j₂) % z, Nat.mod_lt _ hzpos⟩
-      ⟨(c₂.1 + z - 1 - j₂) % z, Nat.mod_lt _ hzpos⟩ (fun h => hne_end c₂ j₂ hj2lt (congrArg Fin.val h))
-    have hsum_eq : (c₁.1 + 1 + j₁) % z + (c₁.1 + z - 1 - j₁) % z =
-        (c₂.1 + 1 + j₂) % z + (c₂.1 + z - 1 - j₂) % z := by
-      have := congrArg (fun s : Finset (Fin z) => s.sum Fin.val) heq
-      rw [hs1, hs2] at this; exact this.symm
-    have hmod : (2 * c₁.1) % z = (2 * c₂.1) % z := by
-      rw [← hsum_mod c₁ j₁ hj1lt, ← hsum_mod c₂ j₂ hj2lt, hsum_eq]
-    have hd := Nat.modEq_iff_dvd.mp hmod
-    have hsub : (z : ℤ) ∣ 2 * ((c₂.1 : ℤ) - (c₁.1 : ℤ)) := by
-      have : ((2 * c₂.1 : ℕ) : ℤ) - ((2 * c₁.1 : ℕ) : ℤ) = 2 * ((c₂.1 : ℤ) - (c₁.1 : ℤ)) := by push_cast; ring
-      rwa [this] at hd
-    have hcop : IsCoprime (z : ℤ) 2 := by
-      have : Nat.Coprime z 2 := by rw [Nat.coprime_two_right]; exact Nat.odd_iff.mpr hodd
-      exact Nat.isCoprime_iff_coprime.mpr this
-    have hd2 : (z : ℤ) ∣ (c₂.1 : ℤ) - (c₁.1 : ℤ) := hcop.dvd_of_dvd_mul_left hsub
-    obtain ⟨k, hk⟩ := hd2
-    have hk0 : k = 0 := by nlinarith [c₁.2, c₂.2]
-    subst hk0
-    exact hne (Fin.ext (by omega))
-  · intro c x
-    constructor
-    · rintro ⟨e, he, hx⟩
-      obtain ⟨j, hj, rfl⟩ := mem_image.mp he
-      have hjlt := mem_range.mp hj
-      simp only [mem_insert, mem_singleton] at hx
-      intro hxc
-      have hmod_eq : ∀ a : ℕ, 0 < a → a < z → (c.1 + a) % z ≠ c.1 % z := by
-        intro a ha1 ha2 h
-        have hd := Nat.modEq_iff_dvd.mp h
-        have hsub : (z : ℤ) ∣ -(a : ℤ) := by
-          have : (c.1 : ℤ) - ((c.1 + a : ℕ) : ℤ) = -(a : ℤ) := by push_cast; ring
-          rwa [this] at hd
-        have : z ∣ a := Int.natCast_dvd_natCast.mp (dvd_neg.mp hsub)
-        have := Nat.le_of_dvd ha1 this
-        omega
-      rcases hx with rfl | rfl
-      · dsimp only at hxc
-        exact hmod_eq (1 + j) (by omega) (by omega) (by
-          rw [show c.1 + (1 + j) = c.1 + 1 + j by omega, hxc, Nat.mod_eq_of_lt (by omega)])
-      · dsimp only at hxc
-        exact hmod_eq (z - 1 - j) (by omega) (by omega) (by
-          rw [show c.1 + (z - 1 - j) = c.1 + z - 1 - j by omega, hxc, Nat.mod_eq_of_lt (by omega)])
-    · intro hne
-      let d := (x.1 + z - c.1) % z
-      have hdpos : 0 < d := by
-        dsimp only [d]
-        by_contra h0
-        have h0' : (x.1 + z - c.1) % z = 0 := by omega
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero h0'
-        have hxlt := x.2
-        have hclt : c.1 < z := by omega
-        have hsub : x.1 + z - c.1 + c.1 = x.1 + z := by omega
-        have : q = 1 := by nlinarith
-        subst this; omega
-      have hdlt : d < z := Nat.mod_lt _ hzpos
-      have hxd : (c.1 + d) % z = x.1 := by
-        dsimp only [d]
-        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-        have h1 : c.1 + (x.1 + z - c.1) = x.1 + z := by omega
-        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt x.2]
-      by_cases hle : d ≤ (z - 1) / 2
-      · refine ⟨{⟨(c.1 + 1 + (d - 1)) % z, Nat.mod_lt _ hzpos⟩,
-            ⟨(c.1 + z - 1 - (d - 1)) % z, Nat.mod_lt _ hzpos⟩},
-          mem_image.mpr ⟨d - 1, mem_range.mpr (by omega), rfl⟩, ?_⟩
-        apply mem_insert_self_of_eq
-        apply Fin.ext
-        dsimp only
-        rw [show c.1 + 1 + (d - 1) = c.1 + d by omega, hxd]
-      · refine ⟨{⟨(c.1 + 1 + (z - 1 - d)) % z, Nat.mod_lt _ hzpos⟩,
-            ⟨(c.1 + z - 1 - (z - 1 - d)) % z, Nat.mod_lt _ hzpos⟩},
-          mem_image.mpr ⟨z - 1 - d, mem_range.mpr (by omega), rfl⟩, ?_⟩
-        apply mem_insert_of_mem
-        rw [mem_singleton]
-        apply Fin.ext
-        dsimp only
-        rw [show c.1 + z - 1 - (z - 1 - d) = c.1 + d by omega, hxd]
-
-/-- Circle-method perfect matchings on `Fin z` for even `z ≥ m + 1`. -/
-noncomputable def circleEvenMatch {z m : ℕ} (heven : z % 2 = 0) (hmz : m + 1 ≤ z) (c : Fin m) :
-    Finset (Finset (Fin z)) :=
-  have hodd : (z - 1) % 2 = 1 := by omega
-  have hmz' : m ≤ z - 1 := by omega
-  let emb : Fin (z - 1) ↪ Fin z := ⟨fun i => ⟨i.1, by omega⟩, fun a b h => Fin.ext (by simpa [Fin.ext_iff] using h)⟩
-  insert ({⟨c.1, by omega⟩, ⟨z - 1, by omega⟩} : Finset (Fin z))
-    ((circleOddMatch hodd hmz' c).image (Finset.map emb))
-
-lemma circleEvenMatch_props {z m : ℕ} (heven : z % 2 = 0) (hmz : m + 1 ≤ z) :
-    (∀ c, ∀ e ∈ circleEvenMatch heven hmz c, e.card = 2) ∧
-    (∀ c, ∀ e₁ ∈ circleEvenMatch heven hmz c, ∀ e₂ ∈ circleEvenMatch heven hmz c,
-      e₁ ≠ e₂ → Disjoint e₁ e₂) ∧
-    (∀ c₁ c₂, c₁ ≠ c₂ → Disjoint (circleEvenMatch heven hmz c₁) (circleEvenMatch heven hmz c₂)) ∧
-    (∀ c (x : Fin z), ∃ e ∈ circleEvenMatch heven hmz c, x ∈ e) := by
-  have hodd : (z - 1) % 2 = 1 := by omega
-  have hmz' : m ≤ z - 1 := by omega
-  let emb : Fin (z - 1) ↪ Fin z := ⟨fun i => ⟨i.1, by omega⟩, fun a b h => Fin.ext (by simpa [Fin.ext_iff] using h)⟩
-  obtain ⟨h2, hm, hd, hcov⟩ := circleOddMatch_props hodd hmz'
-  have hnot_last : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz' c).image (Finset.map emb),
-      (⟨z - 1, by omega⟩ : Fin z) ∉ e := by
-    intro c e he hmem
-    obtain ⟨e', _, rfl⟩ := mem_image.mp he
-    obtain ⟨y, _, hy⟩ := mem_map.mp hmem
-    have hy2 := y.2
-    have := congrArg Fin.val hy
-    change y.1 = z - 1 at this; omega
-  have hnot_c : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz' c).image (Finset.map emb),
-      (⟨c.1, by omega⟩ : Fin z) ∉ e := by
-    intro c e he hmem
-    obtain ⟨e', he', rfl⟩ := mem_image.mp he
-    obtain ⟨y, hy, hyeq⟩ := mem_map.mp hmem
-    have hval : y.1 = c.1 := congrArg Fin.val hyeq
-    exact ((hcov c y).mp ⟨e', he', hy⟩) hval
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c e he
-    rcases mem_insert.mp he with rfl | he
-    · exact card_pair (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
-    · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      rw [card_map]; exact h2 c e' he'
-  · intro c e₁ h₁ e₂ h₂ hne
-    rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with rfl | h₂
-    · exact (hne rfl).elim
-    · rw [disjoint_left]; intro x hx1 hx2
-      simp only [mem_insert, mem_singleton] at hx1
-      rcases hx1 with rfl | rfl
-      · exact hnot_c c e₂ h₂ hx2
-      · exact hnot_last c e₂ h₂ hx2
-    · rw [disjoint_right]; intro x hx2 hx1
-      simp only [mem_insert, mem_singleton] at hx2
-      rcases hx2 with rfl | rfl
-      · exact hnot_c c e₁ h₁ hx1
-      · exact hnot_last c e₁ h₁ hx1
-    · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-      obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-      have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-      rw [disjoint_left]; intro x hx1 hx2
-      obtain ⟨y₁, hy1, rfl⟩ := mem_map.mp hx1
-      obtain ⟨y₂, hy2, heqy⟩ := mem_map.mp hx2
-      have := emb.injective heqy; subst this
-      exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hy1 hy2
-  · intro c₁ c₂ hne
-    rw [disjoint_left]; intro e h₁ h₂
-    rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with h₂ | h₂
-    · have hc1 : (⟨c₁.1, by omega⟩ : Fin z) ∈ ({⟨c₂.1, by omega⟩, ⟨z - 1, by omega⟩} : Finset (Fin z)) := by
-        rw [← h₂]; exact mem_insert_self _ _
-      simp only [mem_insert, mem_singleton, Fin.ext_iff] at hc1
-      rcases hc1 with h | h
-      · exact hne (Fin.ext h)
-      · omega
-    · exact hnot_last c₂ _ h₂ (by simp)
-    · subst h₂; exact hnot_last c₁ _ h₁ (by simp)
-    · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-      obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-      have : e₁' = e₂' := Finset.map_injective emb heq.symm
-      subst this
-      exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-  · intro c x
-    by_cases hx : x.1 = z - 1
-    · refine ⟨{⟨c.1, by omega⟩, ⟨z - 1, by omega⟩}, mem_insert_self _ _, ?_⟩
-      apply mem_insert_of_mem; rw [mem_singleton]; exact Fin.ext hx
-    · by_cases hxc : x.1 = c.1
-      · refine ⟨{⟨c.1, by omega⟩, ⟨z - 1, by omega⟩}, mem_insert_self _ _, ?_⟩
-        exact mem_insert_self_of_eq (Fin.ext hxc)
-      · let y : Fin (z - 1) := ⟨x.1, by omega⟩
-        obtain ⟨e', he', hy⟩ := (hcov c y).mpr hxc
-        refine ⟨e'.map emb, mem_insert_of_mem (mem_image_of_mem _ he'), ?_⟩
-        exact mem_map.mpr ⟨y, hy, Fin.ext rfl⟩
+/-- Circle method: for odd `#Y ≥ m`, color `c` pairs `i` with `2c - i` in `Y ≃ ZMod #Y`
+and the remaining vertex with the outside vertex `P c`. -/
+lemma circleOdd (Y : Finset (Fin n)) (P : Fin m → Fin n) (hB : ∀ B ∈ H_large, Disjoint Y B)
+    (hS : ∀ c, Disjoint Y (S c)) (hP : ∀ c, P c ∉ Y) (hQ : ∀ c, P c ∉ S c) (ho : #Y % 2 = 1)
+    (hm : m ≤ #Y) : ∃ F : MatchFamily H_large S, (∀ c v, isMatched F c v ↔ v ∈ Y ∨ v = P c) ∧
+      ∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Y := by
+  have : NeZero #Y := ⟨by omega⟩
+  obtain ⟨a, hY, hi, hs⟩ : ∃ a : ZMod #Y → Fin n, (∀ i, a i ∈ Y) ∧ (∀ i j, a i = a j → i = j) ∧
+      ∀ v ∈ Y, ∃ i, a i = v := by
+    let e : ZMod #Y ≃ Y := Fintype.equivOfCardEq (by simp)
+    exact ⟨fun i => e i, by simp, by simp [← Subtype.ext_iff], fun v h => ⟨e.symm ⟨v, h⟩, by simp⟩⟩
+  have hu (i j : ZMod #Y) : i = j ∨ 2 * i ≠ 2 * j := or_iff_not_imp_right.2 fun h =>
+    ((ZMod.isUnit_iff_coprime 2 _).2 (by simpa [Nat.odd_iff])).mul_left_cancel (not_not.1 h)
+  have hc : ∀ c d : Fin m, (c.1 : ZMod #Y) = d.1 → c = d := fun c d h => by
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
+    exact Fin.ext h
+  let g (c : Fin m) (i : ZMod #Y) := if i = c.1 then P c else a (2 * c.1 - i)
+  simp only [disjoint_left] at hB hS
+  refine ⟨⟨fun c => univ.image fun i => {a i, g c i}, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · simp only [mem_image]
+    rintro c _ ⟨i, -, rfl⟩
+    exact card_pair (by grind [hu i c.1])
+  · simp only [mem_image]
+    rintro c _ ⟨i, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c _ ⟨i, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩
+    grind
+  · simp only [mem_image, disjoint_left]
+    rintro c d h _ ⟨i, -, rfl⟩ ⟨j, -, k⟩
+    have : a j ∈ ({a i, g c i} : Finset _) := k ▸ by simp
+    have : g d j ∈ ({a i, g c i} : Finset _) := k ▸ by simp
+    have : g c i ∈ ({a j, g d j} : Finset _) := k ▸ by simp
+    clear k
+    grind [hu c.1 d.1, hu i c.1, hu j d.1]
+  · simp only [isMatched, mem_image]
+    refine fun c v => ⟨by grind, ?_⟩
+    rintro (h | h)
+    · obtain ⟨i, rfl⟩ := hs v h
+      exact ⟨_, ⟨i, mem_univ _, rfl⟩, by simp⟩
+    · exact ⟨_, ⟨c.1, mem_univ _, rfl⟩, by simp [g, h]⟩
+  · simp only [mem_image]
+    grind
 
 /-- Extend a matching family on `V \ Z` to cover all of `Z` when `z ≥ m` is odd or `z ≥ m + 1` is even.
 For odd `z ≥ m`, each color `c` pairs its unique uncovered `Z`-vertex with a supplied free vertex `w c ∈ V \ (Z ∪ S c)`. -/
-noncomputable def circleZFamily {n m : ℕ} (H_large : Finset (Finset (Fin n)))
+lemma circleZFamily (H_large : Finset (Finset (Fin n)))
     (S : Fin m → Finset (Fin n)) (Z : Finset (Fin n))
     (hZ_disj_B : ∀ B ∈ H_large, Disjoint Z B)
     (hZ_disj_S : ∀ c, Disjoint Z (S c))
@@ -799,166 +253,20 @@ noncomputable def circleZFamily {n m : ℕ} (H_large : Finset (Finset (Fin n)))
     (hw_notZ : ∀ c, w c ∉ Z)
     (hw_notS : ∀ c, w c ∉ S c)
     (hbig : (Z.card % 2 = 1 ∧ m ≤ Z.card) ∨ (Z.card % 2 = 0 ∧ m + 1 ≤ Z.card)) :
-    { F : MatchFamily H_large S //
+    ∃ F : MatchFamily H_large S,
       (∀ v ∈ Z, ∀ c, isMatched F c v) ∧
       (∀ c v, v ∉ Z → isMatched F c v → Z.card % 2 = 1 ∧ v = w c) ∧
-      (∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Z) } := by
-  let z := Z.card
-  let ez : Fin z ↪ Fin n := Z.equivFin.symm.toEmbedding.trans (Function.Embedding.subtype _)
-  have hez_mem : ∀ i : Fin z, ez i ∈ Z := fun i => (Z.equivFin.symm i).2
-  have hez_surj : ∀ v ∈ Z, ∃ i : Fin z, ez i = v := fun v hv =>
-    ⟨Z.equivFin ⟨v, hv⟩, congrArg Subtype.val (Z.equivFin.symm_apply_apply ⟨v, hv⟩)⟩
-  by_cases hodd : Z.card % 2 = 1
-  · have hmz : m ≤ z := by rcases hbig with ⟨_, h⟩ | ⟨he, _⟩; exact h; omega
-    obtain ⟨h2, hm, hd, hcov⟩ := circleOddMatch_props hodd hmz
-    let M : Fin m → Finset (Finset (Fin n)) := fun c =>
-      insert ({ez ⟨c.1, by omega⟩, w c} : Finset (Fin n))
-        ((circleOddMatch hodd hmz c).image (Finset.map ez))
-    have hnot_nonZ_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez), ∀ x ∈ e, x ∈ Z := by
-      intro c e he x hx
-      obtain ⟨e', _, rfl⟩ := mem_image.mp he
-      obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-      exact hez_mem i
-    have hnot_w_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez), w c ∉ e :=
-      fun c e he hw => hw_notZ c (hnot_nonZ_img c e he (w c) hw)
-    have hnot_c_img : ∀ c, ∀ e ∈ (circleOddMatch hodd hmz c).image (Finset.map ez),
-        ez ⟨c.1, by omega⟩ ∉ e := by
-      intro c e he hmem
-      obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      obtain ⟨i, hi, heqi⟩ := mem_map.mp hmem
-      have : i = ⟨c.1, by omega⟩ := ez.injective heqi
-      rw [this] at hi
-      exact (hcov c ⟨c.1, by omega⟩).mp ⟨e', he', hi⟩ rfl
-    let F : MatchFamily H_large S := {
-      M := M
-      card_two := fun c e he => by
-        rcases mem_insert.mp he with rfl | he
-        · exact card_pair (fun h => hw_notZ c (h ▸ hez_mem _))
-        · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-          rw [card_map]; exact h2 c e' he'
-      not_sub := fun c e he B hB hsub => by
-        rcases mem_insert.mp he with rfl | he
-        · exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem ⟨c.1, by omega⟩) (hsub (by simp))
-        · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-          obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-          exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem i) (hsub (mem_map_of_mem ez hi))
-      avoids := fun c e he => by
-        rcases mem_insert.mp he with rfl | he
-        · rw [disjoint_left]; intro x hx
-          simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl
-          · exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem _)
-          · exact hw_notS c
-        · obtain ⟨e', _, rfl⟩ := mem_image.mp he
-          rw [disjoint_left]; intro x hx
-          obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-          exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem i)
-      is_match := fun c e₁ h₁ e₂ h₂ hne => by
-        rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with rfl | h₂
-        · exact (hne rfl).elim
-        · rw [disjoint_left]; intro x hx1 hx2
-          simp only [mem_insert, mem_singleton] at hx1
-          rcases hx1 with rfl | rfl
-          · exact hnot_c_img c e₂ h₂ hx2
-          · exact hnot_w_img c e₂ h₂ hx2
-        · rw [disjoint_right]; intro x hx2 hx1
-          simp only [mem_insert, mem_singleton] at hx2
-          rcases hx2 with rfl | rfl
-          · exact hnot_c_img c e₁ h₁ hx1
-          · exact hnot_w_img c e₁ h₁ hx1
-        · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-          obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-          have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-          rw [disjoint_left]; intro x hx1 hx2
-          obtain ⟨i₁, hi1, rfl⟩ := mem_map.mp hx1
-          obtain ⟨i₂, hi2, heqi⟩ := mem_map.mp hx2
-          have := ez.injective heqi; subst this
-          exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hi1 hi2
-      edge_disj := fun c₁ c₂ hne => by
-        rw [disjoint_left]; intro e h₁ h₂
-        rcases mem_insert.mp h₁ with rfl | h₁ <;> rcases mem_insert.mp h₂ with h₂ | h₂
-        · have hmem : ez ⟨c₁.1, by omega⟩ ∈ ({ez ⟨c₂.1, by omega⟩, w c₂} : Finset (Fin n)) := by
-            rw [← h₂]; exact mem_insert_self _ _
-          simp only [mem_insert, mem_singleton] at hmem
-          rcases hmem with h | h
-          · exact hne (Fin.ext (by simpa [Fin.ext_iff] using ez.injective h))
-          · exact hw_notZ c₂ (h ▸ hez_mem ⟨c₁.1, by omega⟩)
-        · exact hw_notZ c₁ (hnot_nonZ_img c₂ _ h₂ (w c₁) (by simp))
-        · subst h₂; exact hw_notZ c₂ (hnot_nonZ_img c₁ _ h₁ (w c₂) (by simp))
-        · obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-          obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-          have := Finset.map_injective ez heq.symm; subst this
-          exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-    }
-    refine ⟨F, ?_, ?_, ?_⟩
-    · intro v hv c
-      obtain ⟨i, rfl⟩ := hez_surj v hv
-      by_cases hic : i.1 = c.1
-      · refine ⟨{ez ⟨c.1, by omega⟩, w c}, mem_insert_self _ _, ?_⟩
-        exact mem_insert_self_of_eq (congrArg ez (Fin.ext hic))
-      · obtain ⟨e', he', hi⟩ := (hcov c i).mpr hic
-        exact ⟨e'.map ez, mem_insert_of_mem (mem_image_of_mem _ he'), mem_map_of_mem ez hi⟩
-    · intro c v hvZ ⟨e, he, hve⟩
-      rcases mem_insert.mp he with rfl | he
-      · simp only [mem_insert, mem_singleton] at hve
-        rcases hve with rfl | rfl
-        · exact (hvZ (hez_mem _)).elim
-        · exact ⟨hodd, rfl⟩
-      · obtain ⟨e', _, rfl⟩ := mem_image.mp he
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hve
-        exact (hvZ (hez_mem i)).elim
-    · intro c e he
-      rcases mem_insert.mp he with rfl | he
-      · exact ⟨ez ⟨c.1, by omega⟩, by simp, hez_mem _⟩
-      · obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-        exact ⟨ez i, mem_map_of_mem ez hi, hez_mem i⟩
-  · have heven : Z.card % 2 = 0 := by omega
-    have hmz : m + 1 ≤ z := by rcases hbig with ⟨ho, _⟩ | ⟨_, h⟩; omega; exact h
-    obtain ⟨h2, hm, hd, hcov⟩ := circleEvenMatch_props heven hmz
-    let F : MatchFamily H_large S := {
-      M := fun c => (circleEvenMatch heven hmz c).image (Finset.map ez)
-      card_two := fun c e he => by
-        obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        rw [card_map]; exact h2 c e' he'
-      not_sub := fun c e he B hB hsub => by
-        obtain ⟨e', he', rfl⟩ := mem_image.mp he
-        obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-        exact Finset.disjoint_left.mp (hZ_disj_B B hB) (hez_mem i) (hsub (mem_map_of_mem ez hi))
-      avoids := fun c e he => by
-        obtain ⟨e', _, rfl⟩ := mem_image.mp he
-        rw [disjoint_left]; intro x hx
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hx
-        exact Finset.disjoint_left.mp (hZ_disj_S c) (hez_mem i)
-      is_match := fun c e₁ h₁ e₂ h₂ hne => by
-        obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-        obtain ⟨e₂', he₂', rfl⟩ := mem_image.mp h₂
-        have hne' : e₁' ≠ e₂' := fun h => hne (by subst h; rfl)
-        rw [disjoint_left]; intro x hx1 hx2
-        obtain ⟨i₁, hi1, rfl⟩ := mem_map.mp hx1
-        obtain ⟨i₂, hi2, heqi⟩ := mem_map.mp hx2
-        have := ez.injective heqi; subst this
-        exact Finset.disjoint_left.mp (hm c e₁' he₁' e₂' he₂' hne') hi1 hi2
-      edge_disj := fun c₁ c₂ hne => by
-        rw [disjoint_left]; intro e h₁ h₂
-        obtain ⟨e₁', he₁', rfl⟩ := mem_image.mp h₁
-        obtain ⟨e₂', he₂', heq⟩ := mem_image.mp h₂
-        have := Finset.map_injective ez heq.symm; subst this
-        exact Finset.disjoint_left.mp (hd c₁ c₂ hne) he₁' he₂'
-    }
-    refine ⟨F, ?_, ?_, ?_⟩
-    · intro v hv c
-      obtain ⟨i, rfl⟩ := hez_surj v hv
-      obtain ⟨e', he', hi⟩ := hcov c i
-      exact ⟨e'.map ez, mem_image_of_mem _ he', mem_map_of_mem ez hi⟩
-    · intro c v hvZ ⟨e, he, hve⟩
-      obtain ⟨e', _, rfl⟩ := mem_image.mp he
-      obtain ⟨i, _, rfl⟩ := mem_map.mp hve
-      exact (hvZ (hez_mem i)).elim
-    · intro c e he
-      obtain ⟨e', he', rfl⟩ := mem_image.mp he
-      obtain ⟨i, hi⟩ := card_pos.mp (by rw [h2 c e' he']; omega)
-      exact ⟨ez i, mem_map_of_mem ez hi, hez_mem i⟩
+      (∀ c, ∀ e ∈ F.M c, ∃ x ∈ e, x ∈ Z) := by
+  obtain h | h := hbig
+  · have ⟨F, a, b⟩ := circleOdd Z w hZ_disj_B hZ_disj_S hw_notZ hw_notS h.1 h.2
+    exact ⟨F, by grind, by grind, b⟩
+  obtain ⟨p, q⟩ := card_pos.1 (by omega : 0 < #Z)
+  have := card_erase_of_mem q
+  have ⟨F, a, b⟩ := circleOdd (H_large := H_large) (S := S) (Z.erase p) (fun _ => p)
+    (fun B h => (hZ_disj_B B h).mono_left (erase_subset ..))
+    (fun c => (hZ_disj_S c).mono_left (erase_subset ..)) (by simp)
+    (fun c => disjoint_left.1 (hZ_disj_S c) q) (by omega) (by omega)
+  exact ⟨F, by grind, by grind, by grind⟩
 
 end CircleFactorization
 
@@ -1269,88 +577,25 @@ lemma matchInto {n m : ℕ} {H_large : Finset (Finset (Fin n))} {S : Fin m → F
     refine ⟨F, fun _ _ h => h, by simp, fun _ _ _ => Iff.rfl, fun _ h => Or.inl h,
       fun _ _ h => Or.inl h, by simp⟩
   | @insert a U ha ih =>
-    have haU : a ∈ insert a U := mem_insert_self a U
-    have hPpos : 0 < (P.filter (fun v => ¬ isMatched F c v)).card := by
-      rw [card_insert_of_notMem ha] at hcard; omega
-    obtain ⟨b, hb⟩ := card_pos.mp hPpos
-    have hbP : b ∈ P := (mem_filter.mp hb).1
-    have hbF : ¬ isMatched F c b := (mem_filter.mp hb).2
-    have hab : a ≠ b := fun h => Finset.disjoint_left.mp hUP haU (h ▸ hbP)
-    let F1 := addEdge F c a b hab (hnotB a haU b hbP) (hUS a haU) (hPS b hbP) (hUF a haU) hbF (hnew a haU b hbP)
+    have haU := mem_insert_self a U
+    rw [card_insert_of_notMem ha] at hcard ⊢
+    obtain ⟨b, hb⟩ := card_pos.mp (by omega : 0 < (P.filter (fun v => ¬ isMatched F c v)).card)
+    have ⟨hbP, hbF⟩ := mem_filter.mp hb
+    rw [disjoint_left] at hUP
+    let F1 := addEdge F c a b (by grind) (hnotB a haU b hbP) (hUS a haU) (hPS b hbP) (hUF a haU) hbF (hnew a haU b hbP)
+    have hI c' x : isMatched F1 c' x ↔ _ := isMatched_addEdge_iff ..
+    have hM c' e : e ∈ F1.M c' ↔ e ∈ F.M c' ∨ c' = c ∧ e = {a, b} := by grind [addEdge]
     have hPfilt : P.filter (fun v => ¬ isMatched F1 c v) = (P.filter (fun v => ¬ isMatched F c v)).erase b := by
-      ext v
-      simp only [F1, mem_filter, mem_erase, isMatched_addEdge_iff, true_and]
-      constructor
-      · rintro ⟨hvP, hnot⟩
-        refine ⟨fun hvb => hnot (Or.inr (Or.inr hvb)), hvP, fun hm => hnot (Or.inl hm)⟩
-      · rintro ⟨hvb, hvP, hnot⟩
-        refine ⟨hvP, ?_⟩
-        rintro (hm | rfl | rfl)
-        · exact hnot hm
-        · exact Finset.disjoint_left.mp hUP haU hvP
-        · exact hvb rfl
-    have hcard1 : U.card ≤ (P.filter (fun v => ¬ isMatched F1 c v)).card := by
-      rw [hPfilt, card_erase_of_mem hb]
-      rw [card_insert_of_notMem ha] at hcard; omega
-    obtain ⟨F', hmono, hUcov, hother, honly, hedges, hrem⟩ := ih F1
-      (disjoint_of_subset_left (subset_insert a U) hUP)
-      (fun u hu v hv => hnotB u (mem_insert_of_mem hu) v hv)
-      (fun u hu => hUS u (mem_insert_of_mem hu))
-      (fun u hu hm => by
-        rw [isMatched_addEdge_iff] at hm
-        rcases hm with hm | ⟨_, rfl | rfl⟩
-        · exact hUF u (mem_insert_of_mem hu) hm
-        · exact ha hu
-        · exact Finset.disjoint_left.mp hUP (mem_insert_of_mem hu) hbP)
-      (fun u hu v hv c' hmem => by
-        by_cases hc' : c' = c
-        · subst hc'
-          change ({u, v} : Finset (Fin n)) ∈ Function.update F.M c' (insert ({a, b} : Finset (Fin n)) (F.M c')) c' at hmem
-          simp only [Function.update_self, mem_insert] at hmem
-          rcases hmem with heq | hmem
-          · rw [pair_ne_iff] at heq
-            rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
-            · exact ha hu
-            · exact Finset.disjoint_left.mp hUP (mem_insert_of_mem hu) hbP
-          · exact hnew u (mem_insert_of_mem hu) v hv c' hmem
-        · change ({u, v} : Finset (Fin n)) ∈ Function.update F.M c (insert ({a, b} : Finset (Fin n)) (F.M c)) c' at hmem
-          simp only [Function.update_of_ne hc'] at hmem
-          exact hnew u (mem_insert_of_mem hu) v hv c' hmem)
-      hcard1
-    refine ⟨F', ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro c' v hm; exact hmono c' v ((isMatched_addEdge_iff ..).mpr (Or.inl hm))
-    · intro u hu
-      rcases mem_insert.mp hu with hu | hu
-      · subst hu; exact hmono c u ((isMatched_addEdge_iff ..).mpr (Or.inr ⟨rfl, Or.inl rfl⟩))
-      · exact hUcov u hu
-    · intro c' v hc'
-      rw [hother c' v hc', isMatched_addEdge_iff]
-      simp [hc']
-    · intro v hv
-      rcases honly v hv with h1 | hU | hP
-      · rw [isMatched_addEdge_iff] at h1
-        rcases h1 with hF | ⟨_, rfl | rfl⟩
-        · exact Or.inl hF
-        · exact Or.inr (Or.inl haU)
-        · exact Or.inr (Or.inr hbP)
-      · exact Or.inr (Or.inl (mem_insert_of_mem hU))
-      · exact Or.inr (Or.inr hP)
-    · intro c' e he
-      rcases hedges c' e he with h1 | ⟨rfl, u, hu, v, hv, rfl⟩
-      · by_cases hc' : c' = c
-        · subst hc'
-          dsimp only [F1, addEdge] at h1
-          simp only [Function.update_self, mem_insert] at h1
-          rcases h1 with rfl | hF
-          · exact Or.inr ⟨rfl, a, haU, b, hbP, rfl⟩
-          · exact Or.inl hF
-        · dsimp only [F1, addEdge] at h1
-          simp only [Function.update_of_ne hc'] at h1
-          exact Or.inl h1
-      · exact Or.inr ⟨rfl, u, mem_insert_of_mem hu, v, hv, rfl⟩
-    · rw [card_insert_of_notMem ha]
-      rw [hPfilt, card_erase_of_mem hb] at hrem
-      omega
+      grind
+    have hr := card_erase_of_mem hb
+    rw [← hPfilt] at hr
+    obtain ⟨F', h1, h2, h3, h4, h5, h6⟩ := ih F1 (disjoint_left.2 (by grind)) (by grind) (by grind) (by grind)
+      (fun u hu v hv c' h => by
+        have : u ∈ ({u, v} : Finset _) := by simp
+        grind) (by omega)
+    refine ⟨F', by grind, by grind, by grind, by grind, fun c' e he => ?_, by omega⟩
+    have := h5 c' e he
+    grind
 
 /-- Match `U` into `P₁` first, then `P₂` in color `c`. If any vertex of `P₁` remains unmatched
 in color `c`, then `P₂` was completely untouched! -/
@@ -3616,934 +2861,371 @@ end PatternEngine
 
 section PatternTables
 
-def mask_O4_t0 (a : Fin 12) (i : Fin 5) : Bool :=
-  let bits : Fin 12 → ℕ := ![30, 2, 2, 4, 4, 8, 8, 16, 16, 1, 1, 1]
+def maskOf {n : ℕ} (bits : Fin n → ℕ) (a : Fin n) (i : Fin 5) :=
   (bits a >>> i.1) % 2 == 1
-def caseBU_O4_t0 : Fin 5 → Option (Fin 12) := ![some ⟨9, by decide⟩, some ⟨1, by decide⟩, some ⟨3, by decide⟩, some ⟨5, by decide⟩, some ⟨7, by decide⟩]
-def tab_O4_t0 : Fin 6 → Fin 4 → List (Fin 22 × Fin 22)
-  | 0, 0 => [(4, 5), (8, 3), (6, 7)]
-  | 0, 1 => [(9, 1), (2, 10)]
-  | 0, 2 => [(11, 8), (17, 4), (21, 19)]
-  | 0, 3 => [(10, 18), (6, 2), (11, 20)]
-  | 1, 0 => [(12, 8), (3, 6), (7, 4)]
-  | 1, 1 => [(12, 2), (11, 8), (5, 1), (9, 6)]
-  | 1, 2 => [(12, 4), (10, 18), (21, 11)]
-  | 1, 3 => [(12, 17), (2, 10), (20, 19)]
-  | 2, 0 => [(12, 13), (5, 4), (6, 3)]
-  | 2, 1 => [(12, 8), (13, 1), (2, 9), (7, 6), (11, 20)]
-  | 2, 2 => [(12, 19), (13, 10), (4, 8), (18, 21)]
-  | 2, 3 => [(12, 17), (13, 11), (2, 10)]
-  | 3, 0 => [(12, 13), (14, 4), (7, 6), (5, 3)]
-  | 3, 1 => [(12, 14), (13, 8), (11, 21), (2, 6), (10, 20)]
-  | 3, 2 => [(12, 19), (13, 14), (9, 8), (1, 11)]
-  | 3, 3 => [(12, 10), (13, 4), (14, 18), (17, 2)]
-  | 4, 0 => [(12, 15), (13, 14), (4, 7), (6, 3), (8, 5)]
-  | 4, 1 => [(12, 14), (13, 15), (9, 21), (10, 2)]
-  | 4, 2 => [(12, 13), (14, 15), (10, 1), (8, 11)]
-  | 4, 3 => [(12, 2), (13, 20), (14, 11), (15, 19), (17, 18), (6, 4)]
-  | 5, 0 => [(13, 16), (14, 15), (12, 5), (4, 8), (3, 7)]
-  | 5, 1 => [(14, 12), (15, 16), (13, 8), (2, 20), (9, 1), (6, 7)]
-  | 5, 2 => [(15, 13), (16, 12), (14, 21), (10, 19), (11, 2), (17, 4)]
-  | 5, 3 => [(16, 14), (12, 13), (15, 10), (11, 6), (18, 4)]
-lemma chk_O4_t0 : m4CheckAll 12 mask_O4_t0 caseBU_O4_t0 tab_O4_t0 = true := by decide
 
-def mask_O4_t1 (a : Fin 11) (i : Fin 5) : Bool :=
-  let bits : Fin 11 → ℕ := ![30, 2, 2, 5, 4, 8, 8, 16, 16, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O4_t1 : Fin 5 → Option (Fin 11) := ![some ⟨9, by decide⟩, some ⟨1, by decide⟩, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨7, by decide⟩]
-def tab_O4_t1 : Fin 6 → Fin 4 → List (Fin 21 × Fin 21)
-  | 0, 0 => [(8, 6), (4, 7)]
-  | 0, 1 => [(2, 10), (1, 5)]
-  | 0, 2 => [(10, 17), (9, 20), (2, 8)]
-  | 0, 3 => [(16, 19), (18, 6)]
-  | 1, 0 => [(11, 6), (5, 8), (4, 7)]
-  | 1, 1 => [(11, 1), (2, 9), (8, 6)]
-  | 1, 2 => [(11, 20), (16, 18), (2, 10)]
-  | 1, 3 => [(11, 10), (17, 19)]
-  | 2, 0 => [(11, 12), (4, 6), (8, 5)]
-  | 2, 1 => [(11, 9), (12, 5), (8, 1), (7, 2)]
-  | 2, 2 => [(11, 20), (12, 1), (10, 2), (16, 18)]
-  | 2, 3 => [(11, 19), (12, 6), (10, 17)]
-  | 3, 0 => [(11, 12), (13, 4), (8, 5), (7, 6)]
-  | 3, 1 => [(11, 13), (12, 9), (2, 19), (10, 1)]
-  | 3, 2 => [(11, 17), (12, 13), (18, 8), (20, 2)]
-  | 3, 3 => [(11, 16), (12, 6), (13, 10)]
-  | 4, 0 => [(11, 12), (13, 14), (7, 6), (8, 5)]
-  | 4, 1 => [(11, 14), (12, 13), (20, 9), (6, 10)]
-  | 4, 2 => [(11, 13), (12, 14), (10, 4), (8, 2), (1, 9)]
-  | 4, 3 => [(11, 16), (12, 19), (13, 18), (14, 17), (2, 10)]
-  | 5, 0 => [(12, 15), (13, 14), (11, 8), (4, 5), (6, 7)]
-  | 5, 1 => [(13, 11), (14, 15), (12, 19)]
-  | 5, 2 => [(14, 12), (15, 11), (13, 1), (10, 2), (20, 18), (9, 8)]
-  | 5, 3 => [(15, 13), (11, 12), (14, 16), (6, 2), (17, 10)]
-lemma chk_O4_t1 : m4CheckAll 11 mask_O4_t1 caseBU_O4_t1 tab_O4_t1 = true := by decide
+def mask_O4_t0 := maskOf (n := 12) ![30, 2, 2, 4, 4, 8, 8, 16, 16, 1, 1, 1]
+def caseBU_O4_t0 : Fin 5 → Option (Fin 12) := ![some 9, some 1, some 3, some 5, some 7]
 
-def mask_O4_t2 (a : Fin 10) (i : Fin 5) : Bool :=
-  let bits : Fin 10 → ℕ := ![30, 2, 2, 5, 4, 9, 8, 16, 16, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O4_t2 : Fin 5 → Option (Fin 10) := ![some ⟨9, by decide⟩, some ⟨1, by decide⟩, some ⟨4, by decide⟩, some ⟨6, by decide⟩, some ⟨7, by decide⟩]
-def tab_O4_t2 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20)
-  | 0, 0 => [(8, 6), (7, 4)]
-  | 0, 1 => [(1, 8), (2, 19), (9, 6)]
-  | 0, 2 => [(15, 17)]
-  | 0, 3 => [(16, 3), (2, 18)]
-  | 1, 0 => [(10, 8), (6, 4)]
-  | 1, 1 => [(10, 9), (7, 1), (8, 5)]
-  | 1, 2 => [(10, 2), (15, 17), (19, 3)]
-  | 1, 3 => [(10, 16), (18, 2)]
-  | 2, 0 => [(10, 11), (8, 6), (7, 4)]
-  | 2, 1 => [(10, 19), (11, 8), (2, 9), (1, 6)]
-  | 2, 2 => [(10, 15), (11, 16), (2, 4)]
-  | 2, 3 => [(10, 17), (11, 18)]
-  | 3, 0 => [(10, 12), (11, 4), (8, 6)]
-  | 3, 1 => [(10, 11), (12, 9), (2, 7)]
-  | 3, 2 => [(10, 8), (11, 12), (19, 1)]
-  | 3, 3 => [(10, 17), (11, 18), (12, 16), (15, 2)]
-  | 4, 0 => [(10, 13), (11, 12), (7, 6), (8, 4)]
-  | 4, 1 => [(10, 12), (11, 13), (8, 2), (18, 1)]
-  | 4, 2 => [(10, 11), (12, 13), (9, 1), (19, 2)]
-  | 4, 3 => [(10, 17), (11, 15), (12, 2), (13, 16)]
-  | 5, 0 => [(11, 14), (12, 13), (10, 6), (8, 4)]
-  | 5, 1 => [(12, 10), (13, 14), (11, 7), (9, 2), (18, 1)]
-  | 5, 2 => [(13, 11), (14, 10), (12, 17), (8, 2), (15, 19)]
-  | 5, 3 => [(14, 12), (10, 11), (13, 16)]
-lemma chk_O4_t2 : m4CheckAll 10 mask_O4_t2 caseBU_O4_t2 tab_O4_t2 = true := by decide
+-- Store a row of the matching table as digits in base n²+1. A nonzero
+-- digit encodes one ordered edge. Zero rows represent empty matchings.
+def edges {n : ℕ} [NeZero n] : ℕ → ℕ → List (Fin n × Fin n)
+  | 0,_ => []
+  | k+1, x =>
+    if x = 0 then [] else
+      let m := n*n+1
+      let e := x % m - 1
+      (Fin.ofNat n (e/n), Fin.ofNat n e) :: edges k (x/m)
 
-def mask_O4_t3 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![30, 2, 2, 5, 4, 9, 8, 17, 16]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O4_t3 : Fin 5 → Option (Fin 9) := ![none, some ⟨1, by decide⟩, some ⟨4, by decide⟩, some ⟨6, by decide⟩, some ⟨8, by decide⟩]
-def tab_O4_t3 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(6, 4)]
-  | 0, 1 => [(2, 8), (1, 17)]
-  | 0, 2 => [(2, 16), (15, 18)]
-  | 0, 3 => [(14, 1)]
-  | 1, 0 => [(9, 4)]
-  | 1, 1 => [(9, 8), (1, 6), (14, 2)]
-  | 1, 2 => [(9, 2), (18, 15)]
-  | 1, 3 => [(9, 17), (2, 16)]
-  | 2, 0 => [(9, 10)]
-  | 2, 1 => [(9, 6), (10, 8), (14, 1)]
-  | 2, 2 => [(9, 2), (10, 4), (1, 18)]
-  | 2, 3 => [(9, 16), (10, 2), (15, 17)]
-  | 3, 0 => [(9, 11), (10, 8), (6, 4)]
-  | 3, 1 => [(9, 10), (11, 17), (1, 18), (14, 2)]
-  | 3, 2 => [(9, 4), (10, 11), (2, 3)]
-  | 3, 3 => [(9, 2), (10, 16), (11, 15)]
-  | 4, 0 => [(9, 12), (10, 11), (8, 6)]
-  | 4, 1 => [(9, 11), (10, 12), (14, 1)]
-  | 4, 2 => [(9, 10), (11, 12), (18, 1), (4, 2)]
-  | 4, 3 => [(9, 17), (10, 15), (11, 2), (12, 16)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 4), (8, 6)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 2), (14, 1)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 1), (2, 18)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 17), (16, 15)]
-lemma chk_O4_t3 : m4CheckAll 9 mask_O4_t3 caseBU_O4_t3 tab_O4_t3 = true := by decide
+def matchTable {n r : ℕ} [NeZero n] (a : List ℕ) (i : Fin 6) (j : Fin r) :
+    List (Fin n × Fin n) :=
+  edges 8 (a.getD (r*i.val+j.val) 0)
 
-def mask_O3tr_v0 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![29, 6, 10, 18, 4, 8, 16, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3tr_v0 : Fin 5 → Option (Fin 9) := ![some ⟨7, by decide⟩, none, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨6, by decide⟩]
-def tab_O3tr_v0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(6, 4)]
-  | 0, 1 => [(5, 7), (15, 6)]
-  | 0, 2 => [(14, 18), (8, 1)]
-  | 0, 3 => [(8, 16), (17, 1)]
-  | 1, 0 => [(9, 6), (4, 5)]
-  | 1, 1 => [(9, 8), (15, 5)]
-  | 1, 2 => [(9, 7), (8, 18)]
-  | 1, 3 => [(9, 17), (14, 16)]
-  | 2, 0 => [(9, 10), (6, 5)]
-  | 2, 1 => [(9, 7), (10, 8), (15, 5)]
-  | 2, 2 => [(9, 4), (10, 7), (18, 1)]
-  | 2, 3 => [(9, 8), (10, 16), (17, 14)]
-  | 3, 0 => [(9, 10), (11, 6), (4, 5)]
-  | 3, 1 => [(9, 11), (10, 5), (7, 2), (15, 6)]
-  | 3, 2 => [(9, 18), (10, 11), (16, 8)]
-  | 3, 3 => [(9, 8), (10, 14), (11, 17)]
-  | 4, 0 => [(9, 11), (10, 12), (6, 5)]
-  | 4, 1 => [(9, 10), (11, 12), (7, 18), (15, 5)]
-  | 4, 2 => [(9, 12), (10, 11), (8, 4)]
-  | 4, 3 => [(9, 8), (10, 17), (11, 14), (12, 16)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 6), (5, 4)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 8), (7, 18), (15, 5)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 4), (8, 1)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 17), (14, 16)]
-lemma chk_O3tr_v0 : m4CheckAll 9 mask_O3tr_v0 caseBU_O3tr_v0 tab_O3tr_v0 = true := by decide
+def tab_O4_t0 : Fin 6 → Fin 4 → List (Fin 22 × Fin 22) :=
+  matchTable [
+    33018894, 26875, 113562516, 61929889,
+    37436453, 23413712827, 111612834, 108230457,
+    32046653, 14570380950603, 47710125404, 13082187,
+    13043613558, 13340603483754, 3927698094, 43086775110,
+    10085743882615, 25492656124, 21500192868, 3698240057038662,
+    4105609074568, 3768035007590616, 10184214621029119, 22216138344672]
+lemma chk_O4_t0 : m4CheckAll 12 mask_O4_t0 caseBU_O4_t0 tab_O4_t0 = true := by decide +kernel
 
-def mask_O3tr_t0 (a : Fin 10) (i : Fin 5) : Bool :=
-  let bits : Fin 10 → ℕ := ![28, 6, 10, 18, 4, 8, 16, 1, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3tr_t0 : Fin 5 → Option (Fin 10) := ![some ⟨7, by decide⟩, none, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨6, by decide⟩]
-def tab_O3tr_t0 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20)
-  | 0, 0 => [(4, 6)]
-  | 0, 1 => [(5, 7), (9, 6), (16, 8)]
-  | 0, 2 => [(8, 19)]
-  | 0, 3 => [(9, 18), (15, 17), (8, 1)]
-  | 1, 0 => [(10, 6), (5, 4)]
-  | 1, 1 => [(10, 7), (9, 18), (8, 6)]
-  | 1, 2 => [(10, 8), (9, 19), (15, 3), (16, 4)]
-  | 1, 3 => [(10, 17)]
-  | 2, 0 => [(10, 11), (6, 4)]
-  | 2, 1 => [(10, 5), (11, 9), (7, 19), (16, 8)]
-  | 2, 2 => [(10, 17), (11, 15), (8, 1), (9, 3)]
-  | 2, 3 => [(10, 8), (11, 18)]
-  | 3, 0 => [(10, 12), (11, 6), (5, 4)]
-  | 3, 1 => [(10, 11), (12, 7), (18, 9), (8, 19)]
-  | 3, 2 => [(10, 15), (11, 12), (16, 4)]
-  | 3, 3 => [(10, 8), (11, 9), (12, 17)]
-  | 4, 0 => [(10, 13), (11, 12)]
-  | 4, 1 => [(10, 11), (12, 13), (8, 5), (6, 9), (16, 7)]
-  | 4, 2 => [(10, 12), (11, 13), (8, 19), (7, 4)]
-  | 4, 3 => [(10, 9), (11, 15), (12, 17), (13, 18)]
-  | 5, 0 => [(11, 14), (12, 13), (10, 4)]
-  | 5, 1 => [(12, 10), (13, 14), (11, 5), (7, 6), (16, 8)]
-  | 5, 2 => [(13, 11), (14, 10), (12, 19), (9, 4), (8, 3)]
-  | 5, 3 => [(14, 12), (10, 11), (13, 8), (9, 18), (15, 17)]
-lemma chk_O3tr_t0 : m4CheckAll 10 mask_O3tr_t0 caseBU_O3tr_t0 tab_O3tr_t0 = true := by decide
+def mask_O4_t1 := maskOf (n := 11) ![30, 2, 2, 5, 4, 8, 8, 16, 16, 1, 1]
+def caseBU_O4_t1 : Fin 5 → Option (Fin 11) := ![some 9, some 1, some 4, some 5, some 7]
+def tab_O4_t1 : Fin 6 → Fin 4 → List (Fin 21 × Fin 21) :=
+  matchTable [
+    40839, 11987, 10056612, 170526,
+    18024114, 34211917, 10511454, 166876,
+    34033802, 12985959357, 30696290292, 44657721,
+    13332153208, 18318616873, 36602149313, 55598102,
+    15055268108, 11914195994, 1197987990743, 2049854546104,
+    5122208989308, 53276313, 3357005067094765, 14056690169461]
+lemma chk_O4_t1 : m4CheckAll 11 mask_O4_t1 caseBU_O4_t1 tab_O4_t1 = true := by decide +kernel
 
-def mask_O3tr_t1 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![28, 6, 10, 18, 5, 8, 16, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3tr_t1 : Fin 5 → Option (Fin 9) := ![some ⟨7, by decide⟩, none, none, some ⟨5, by decide⟩, some ⟨6, by decide⟩]
-def tab_O3tr_t1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(5, 6)]
-  | 0, 1 => [(8, 17), (7, 18)]
-  | 0, 2 => [(8, 1), (15, 4), (16, 3)]
-  | 0, 3 => [(14, 2)]
-  | 1, 0 => [(9, 5), (16, 6)]
-  | 1, 1 => [(9, 7), (6, 17), (15, 8)]
-  | 1, 2 => [(9, 8), (14, 18)]
-  | 1, 3 => [(9, 4), (8, 1)]
-  | 2, 0 => [(9, 10), (5, 6)]
-  | 2, 1 => [(9, 18), (10, 7), (15, 5)]
-  | 2, 2 => [(9, 14), (10, 8), (16, 3)]
-  | 2, 3 => [(9, 8), (10, 17)]
-  | 3, 0 => [(9, 11), (10, 6), (16, 5)]
-  | 3, 1 => [(9, 10), (11, 8), (5, 7), (15, 6)]
-  | 3, 2 => [(9, 18), (10, 11), (8, 1)]
-  | 3, 3 => [(9, 17), (10, 14), (11, 4)]
-  | 4, 0 => [(9, 10), (11, 12), (6, 5)]
-  | 4, 1 => [(9, 11), (10, 12), (7, 6), (15, 5)]
-  | 4, 2 => [(9, 12), (10, 11), (8, 18), (16, 3)]
-  | 4, 3 => [(9, 14), (10, 8), (11, 17), (12, 4)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 5), (16, 6)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 7), (6, 17), (15, 8)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 8), (18, 4)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 14), (8, 1)]
-lemma chk_O3tr_t1 : m4CheckAll 9 mask_O3tr_t1 caseBU_O3tr_t1 tab_O3tr_t1 = true := by decide
+def mask_O4_t2 := maskOf (n := 10) ![30, 2, 2, 5, 4, 9, 8, 16, 16, 1]
+def caseBU_O4_t2 : Fin 5 → Option (Fin 10) := ![some 9, some 1, some 4, some 6, some 7]
+def tab_O4_t2 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20) :=
+  matchTable [
+    58312, 30093876, 318, 23983,
+    50334, 26750118, 61875305, 145780,
+    23383324, 1749124526, 7331298, 96057,
+    26944205, 7818910, 61519624, 19579225817,
+    10663129559, 23368499372, 24725667831, 17900462174,
+    10672786061, 9372056932499, 8284779751704, 44627182]
+lemma chk_O4_t2 : m4CheckAll 10 mask_O4_t2 caseBU_O4_t2 tab_O4_t2 = true := by decide +kernel
 
-def mask_O3tr_t2 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![28, 6, 10, 18, 5, 9, 16, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3tr_t2 : Fin 5 → Option (Fin 8) := ![some ⟨7, by decide⟩, none, none, none, some ⟨6, by decide⟩]
-def tab_O3tr_t2 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(15, 6)]
-  | 0, 1 => [(6, 2), (7, 3), (14, 5)]
-  | 0, 2 => [(13, 17)]
-  | 0, 3 => [(16, 1)]
-  | 1, 0 => [(8, 6)]
-  | 1, 1 => [(8, 7), (14, 5), (16, 3)]
-  | 1, 2 => [(8, 3), (13, 17)]
-  | 1, 3 => [(8, 5), (15, 2)]
-  | 2, 0 => [(8, 9), (15, 6)]
-  | 2, 1 => [(8, 6), (9, 7), (14, 5), (16, 3)]
-  | 2, 2 => [(8, 13), (9, 17)]
-  | 2, 3 => [(8, 1), (9, 4)]
-  | 3, 0 => [(8, 9), (10, 6)]
-  | 3, 1 => [(8, 10), (9, 17), (14, 5), (16, 3)]
-  | 3, 2 => [(8, 7), (9, 10), (15, 3)]
-  | 3, 3 => [(8, 4), (9, 13), (10, 2)]
-  | 4, 0 => [(8, 9), (10, 11), (15, 6)]
-  | 4, 1 => [(8, 11), (9, 10), (6, 7), (14, 5), (16, 3)]
-  | 4, 2 => [(8, 10), (9, 11), (17, 1)]
-  | 4, 3 => [(8, 13), (9, 5), (10, 2), (11, 4)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 6)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 7), (14, 5), (16, 3)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 17), (15, 3)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 13)]
-lemma chk_O3tr_t2 : m4CheckAll 8 mask_O3tr_t2 caseBU_O3tr_t2 tab_O3tr_t2 = true := by decide
+def mask_O4_t3 := maskOf (n := 9) ![30, 2, 2, 5, 4, 9, 8, 17, 16]
+def caseBU_O4_t3 : Fin 5 → Option (Fin 9) := ![none, some 1, some 4, some 6, some 8]
+def tab_O4_t3 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    119, 13441, 110103, 268,
+    176, 35260428, 129770, 20099,
+    182, 35192008, 5050436, 39776386,
+    15666457, 12765864660, 5577148, 29560008,
+    20909304, 35193461, 3792755994, 11650148449,
+    7565774864, 12738744019, 2731705453, 15212439927]
+lemma chk_O4_t3 : m4CheckAll 9 mask_O4_t3 caseBU_O4_t3 tab_O4_t3 = true := by decide +kernel
 
-def mask_O3tr_t3 (a : Fin 7) (i : Fin 5) : Bool :=
-  let bits : Fin 7 → ℕ := ![28, 6, 10, 18, 5, 9, 17]
-  (bits a >>> i.1) % 2 == 1
+def mask_O3tr_v0 := maskOf (n := 9) ![29, 6, 10, 18, 4, 8, 16, 1, 1]
+def caseBU_O3tr_v0 : Fin 5 → Option (Fin 9) := ![some 7, none, some 4, some 5, some 6]
+def tab_O3tr_v0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    119, 105807, 56033, 117819,
+    29862, 105522, 62081, 102635,
+    43622, 38206021, 45150988, 44367986,
+    10823982, 13869768095, 41090086, 29821378,
+    15798949, 13824436282, 20647216, 11651721692,
+    4767199200, 5004442942011, 7333577601, 13457236591]
+lemma chk_O3tr_v0 : m4CheckAll 9 mask_O3tr_v0 caseBU_O3tr_v0 tab_O3tr_v0 = true := by decide +kernel
+
+def mask_O3tr_t0 := maskOf (n := 10) ![28, 6, 10, 18, 4, 8, 16, 1, 1, 1]
+def caseBU_O3tr_t0 : Fin 5 → Option (Fin 10) := ![some 7, none, some 4, some 5, some 6]
+def tab_O3tr_t0 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20) :=
+  matchTable [
+    87, 52978624, 180, 26177479,
+    42312, 26933774, 21005354238, 218,
+    50337, 21240135725, 11890685600, 96048,
+    16975345, 11666212210, 52353974, 41579097,
+    93647, 8489492756290, 9378812372, 18031836583,
+    33066294, 8516455554828, 4252512649972, 8235388888891]
+lemma chk_O3tr_t0 : m4CheckAll 10 mask_O3tr_t0 caseBU_O3tr_t0 tab_O3tr_t0 = true := by decide +kernel
+
+def mask_O3tr_t1 := maskOf (n := 9) ![28, 6, 10, 18, 5, 8, 16, 1, 1]
+def caseBU_O3tr_t1 : Fin 5 → Option (Fin 9) := ![some 7, none, none, some 5, some 6]
+def tab_O3tr_t1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    102, 55194, 40466686, 269,
+    112759, 38574899, 103350, 55924,
+    37106, 38205670, 40433776, 75476,
+    40695137, 13865451606, 20254090, 28117815,
+    15805826, 13822856877, 14633363656, 11082856436,
+    14776470964, 5055011642215, 16489621881, 7337350747]
+lemma chk_O3tr_t1 : m4CheckAll 9 mask_O3tr_t1 caseBU_O3tr_t1 tab_O3tr_t1 = true := by decide +kernel
+
+def mask_O3tr_t2 := maskOf (n := 8) ![28, 6, 10, 18, 5, 9, 16, 1]
+def caseBU_O3tr_t2 : Fin 5 → Option (Fin 8) := ![some 7, none, none, none, some 6]
+def tab_O3tr_t2 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    277, 27293611, 252, 290,
+    151, 30926502, 82048, 88875,
+    90179, 10051119151, 58658, 54421,
+    60929, 10051122405, 28997627, 19386724,
+    29320679, 3266608027631, 32589205, 6987993508,
+    16011950, 3266613743764, 9426893333, 22442777]
+lemma chk_O3tr_t2 : m4CheckAll 8 mask_O3tr_t2 caseBU_O3tr_t2 tab_O3tr_t2 = true := by decide +kernel
+
+def mask_O3tr_t3 := maskOf (n := 7) ![28, 6, 10, 18, 5, 9, 17]
 def caseBU_O3tr_t3 : Fin 5 → Option (Fin 7) := ![none, none, none, none, none]
-def tab_O3tr_t3 : Fin 6 → Fin 4 → List (Fin 17 × Fin 17)
-  | 0, 0 => []
-  | 0, 1 => [(15, 3), (16, 2)]
-  | 0, 2 => [(13, 4), (14, 3)]
-  | 0, 3 => [(12, 2)]
-  | 1, 0 => [(7, 0)]
-  | 1, 1 => [(7, 2), (13, 5), (15, 6)]
-  | 1, 2 => [(7, 1), (14, 3), (16, 4)]
-  | 1, 3 => [(7, 4), (12, 1)]
-  | 2, 0 => [(7, 8)]
-  | 2, 1 => [(7, 2), (8, 3), (13, 5), (15, 6)]
-  | 2, 2 => [(7, 3), (8, 6), (12, 1), (16, 4)]
-  | 2, 3 => [(7, 4), (8, 2), (14, 5)]
-  | 3, 0 => [(7, 8), (9, 0)]
-  | 3, 1 => [(7, 9), (8, 2), (12, 3), (13, 5), (15, 6)]
-  | 3, 2 => [(7, 1), (8, 9), (14, 3), (16, 4)]
-  | 3, 3 => [(7, 4), (8, 1), (9, 2)]
-  | 4, 0 => [(7, 9), (8, 10)]
-  | 4, 1 => [(7, 10), (8, 9), (12, 2), (13, 5), (15, 3)]
-  | 4, 2 => [(7, 8), (9, 10), (14, 3), (16, 1)]
-  | 4, 3 => [(7, 5), (8, 4), (9, 1), (10, 2)]
-  | 5, 0 => [(8, 11), (9, 10), (7, 0)]
-  | 5, 1 => [(9, 7), (10, 11), (8, 2), (12, 3)]
-  | 5, 2 => [(10, 8), (11, 7), (9, 3), (13, 6), (16, 4)]
-  | 5, 3 => [(11, 9), (7, 8), (10, 1), (14, 5), (15, 4)]
-lemma chk_O3tr_t3 : m4CheckAll 7 mask_O3tr_t3 caseBU_O3tr_t3 tab_O3tr_t3 = true := by decide
+def tab_O3tr_t3 : Fin 6 → Fin 4 → List (Fin 17 × Fin 17) :=
+  matchTable [
+    0, 80009, 70406, 207,
+    120, 22100152, 23366001, 59864,
+    128, 6409049422, 6773119193, 20560834,
+    44788, 1858630056239, 6776147661, 13159744,
+    42759, 1837411544170, 6702985888, 4232373515,
+    10139708, 5084654841, 1964742322429, 1844896018517]
+lemma chk_O3tr_t3 : m4CheckAll 7 mask_O3tr_t3 caseBU_O3tr_t3 tab_O3tr_t3 = true := by decide +kernel
 
-def mask_O3in_p2_0 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![14, 18, 21, 24, 2, 4, 8, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_p2_0 : Fin 5 → Option (Fin 9) := ![some ⟨7, by decide⟩, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨6, by decide⟩, none]
-def tab_O3in_p2_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(6, 5)]
-  | 0, 1 => [(7, 4), (8, 1), (18, 6)]
-  | 0, 2 => [(14, 1)]
-  | 0, 3 => [(15, 16), (8, 17)]
-  | 1, 0 => [(9, 5), (18, 6)]
-  | 1, 1 => [(9, 8), (7, 4), (6, 1)]
-  | 1, 2 => [(9, 14)]
-  | 1, 3 => [(9, 17), (15, 16), (8, 0)]
-  | 2, 0 => [(9, 10), (6, 5)]
-  | 2, 1 => [(9, 7), (10, 4), (18, 6)]
-  | 2, 2 => [(9, 16), (10, 8)]
-  | 2, 3 => [(9, 8), (10, 14), (15, 17)]
-  | 3, 0 => [(9, 11), (10, 5), (18, 6)]
-  | 3, 1 => [(9, 10), (11, 7), (4, 6)]
-  | 3, 2 => [(9, 14), (10, 11), (15, 8)]
-  | 3, 3 => [(9, 16), (10, 17), (11, 8)]
-  | 4, 0 => [(9, 12), (10, 11), (5, 6)]
-  | 4, 1 => [(9, 10), (11, 12), (4, 7), (18, 6)]
-  | 4, 2 => [(9, 11), (10, 12), (16, 8)]
-  | 4, 3 => [(9, 17), (10, 15), (11, 8), (12, 14)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 6), (5, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 7), (4, 17), (8, 3)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 8), (18, 4)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 16), (15, 14)]
-lemma chk_O3in_p2_0 : m4CheckAll 9 mask_O3in_p2_0 caseBU_O3in_p2_0 tab_O3in_p2_0 = true := by decide
+def mask_O3in_p2_0 := maskOf (n := 9) ![14, 18, 21, 24, 2, 4, 8, 1, 1]
+def caseBU_O3in_p2_0 : Fin 5 → Option (Fin 9) := ![some 7, some 4, some 5, some 6, none]
+def tab_O3in_p2_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    120, 45790242, 268, 61842,
+    126515, 15251240, 186, 20159245,
+    43622, 45805125, 72226, 39780722,
+    45805491, 10955388, 38600246, 28643076,
+    13439796, 16566925114, 41090441, 11556058857,
+    4719761272, 2683399869783, 16489621881, 14263550323]
+lemma chk_O3in_p2_0 : m4CheckAll 9 mask_O3in_p2_0 caseBU_O3in_p2_0 tab_O3in_p2_0 = true := by decide +kernel
 
-def mask_O3in_p2_1 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![14, 18, 21, 24, 2, 4, 9, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_p2_1 : Fin 5 → Option (Fin 8) := ![some ⟨7, by decide⟩, some ⟨4, by decide⟩, some ⟨5, by decide⟩, none, none]
-def tab_O3in_p2_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(5, 3)]
-  | 0, 1 => [(7, 1), (16, 4), (17, 6)]
-  | 0, 2 => [(15, 4)]
-  | 0, 3 => [(13, 14)]
-  | 1, 0 => [(8, 5)]
-  | 1, 1 => [(8, 7), (16, 1), (17, 4)]
-  | 1, 2 => [(8, 4), (13, 5)]
-  | 1, 3 => [(8, 0), (14, 15)]
-  | 2, 0 => [(8, 9), (5, 3)]
-  | 2, 1 => [(8, 7), (9, 4), (16, 1), (17, 6)]
-  | 2, 2 => [(8, 14), (9, 13)]
-  | 2, 3 => [(8, 15), (9, 0)]
-  | 3, 0 => [(8, 9), (10, 5)]
-  | 3, 1 => [(8, 10), (9, 7), (16, 1), (17, 4)]
-  | 3, 2 => [(8, 4), (9, 10), (15, 1)]
-  | 3, 3 => [(8, 13), (9, 14), (10, 6)]
-  | 4, 0 => [(8, 9), (10, 11), (5, 3)]
-  | 4, 1 => [(8, 11), (9, 10), (4, 7), (16, 1), (17, 6)]
-  | 4, 2 => [(8, 10), (9, 11)]
-  | 4, 3 => [(8, 14), (9, 15), (10, 13), (11, 6)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 5)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 7), (16, 1), (17, 4)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 4)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 15), (14, 13)]
-lemma chk_O3in_p2_1 : m4CheckAll 8 mask_O3in_p2_1 caseBU_O3in_p2_1 tab_O3in_p2_1 = true := by decide
+def mask_O3in_p2_1 := maskOf (n := 8) ![14, 18, 21, 24, 2, 4, 9, 1]
+def caseBU_O3in_p2_1 : Fin 5 → Option (Fin 8) := ![some 7, some 4, some 5, none, none]
+def tab_O3in_p2_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    94, 33155978, 275, 249,
+    150, 32943777, 78149, 87245,
+    30704, 10775388802, 57359, 53135,
+    60604, 10706733530, 28786374, 19809558,
+    9991304, 3501992178256, 56705, 7057814884,
+    15906325, 3479688415639, 19613958, 9153935277]
+lemma chk_O3in_p2_1 : m4CheckAll 8 mask_O3in_p2_1 caseBU_O3in_p2_1 tab_O3in_p2_1 = true := by decide +kernel
 
-def mask_O3in_0_0 (a : Fin 10) (i : Fin 5) : Bool :=
-  let bits : Fin 10 → ℕ := ![14, 18, 20, 24, 2, 4, 8, 1, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_0_0 : Fin 5 → Option (Fin 10) := ![some ⟨7, by decide⟩, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨6, by decide⟩, none]
-def tab_O3in_0_0 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20)
-  | 0, 0 => [(5, 6)]
-  | 0, 1 => [(4, 9), (7, 18), (19, 8)]
-  | 0, 2 => [(8, 1)]
-  | 0, 3 => [(8, 17), (15, 16), (9, 0)]
-  | 1, 0 => [(10, 5), (19, 6)]
-  | 1, 1 => [(10, 4), (6, 8)]
-  | 1, 2 => [(10, 9), (8, 16), (7, 17)]
-  | 1, 3 => [(10, 15), (18, 9)]
-  | 2, 0 => [(10, 11), (6, 5)]
-  | 2, 1 => [(10, 9), (11, 4), (7, 6), (19, 8)]
-  | 2, 2 => [(10, 8), (11, 9), (15, 4)]
-  | 2, 3 => [(10, 18), (11, 17), (8, 16)]
-  | 3, 0 => [(10, 12), (11, 6), (19, 5)]
-  | 3, 1 => [(10, 11), (12, 9), (8, 3)]
-  | 3, 2 => [(10, 8), (11, 12), (5, 4), (7, 2)]
-  | 3, 3 => [(10, 18), (11, 15), (12, 16), (9, 17)]
-  | 4, 0 => [(10, 11), (12, 13), (6, 5)]
-  | 4, 1 => [(10, 12), (11, 13), (4, 8), (7, 3), (19, 6)]
-  | 4, 2 => [(10, 13), (11, 12), (15, 16), (9, 2)]
-  | 4, 3 => [(10, 8), (11, 18), (12, 9), (13, 17)]
-  | 5, 0 => [(11, 14), (12, 13), (10, 6), (19, 5)]
-  | 5, 1 => [(12, 10), (13, 14), (11, 7), (8, 4), (9, 3)]
-  | 5, 2 => [(13, 11), (14, 10), (12, 5), (15, 1)]
-  | 5, 3 => [(14, 12), (10, 11), (13, 16), (9, 18), (8, 17)]
-lemma chk_O3in_0_0 : m4CheckAll 10 mask_O3in_0_0 caseBU_O3in_0_0 tab_O3in_0_0 = true := by decide
+def mask_O3in_0_0 := maskOf (n := 10) ![14, 18, 20, 24, 2, 4, 8, 1, 1, 1]
+def caseBU_O3in_0_0 : Fin 5 → Option (Fin 10) := ![some 7, some 4, some 5, some 6, none]
+def tab_O3in_0_0 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20) :=
+  matchTable [
+    107, 62615438, 162, 29232276,
+    155393, 51934, 25477745, 148586,
+    50738, 25106915371, 49136744, 28557434,
+    62160426, 26471826, 9237789490, 12808698510,
+    20362992, 10015943837867, 11851127347, 17966070176,
+    24923131482, 4768357105903, 19512996711, 4615415551159]
+lemma chk_O3in_0_0 : m4CheckAll 10 mask_O3in_0_0 caseBU_O3in_0_0 tab_O3in_0_0 = true := by decide +kernel
 
-def mask_O3in_1_0 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![14, 18, 20, 24, 2, 5, 8, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_1_0 : Fin 5 → Option (Fin 9) := ![some ⟨7, by decide⟩, some ⟨4, by decide⟩, none, some ⟨6, by decide⟩, none]
-def tab_O3in_1_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(16, 3), (18, 6)]
-  | 0, 1 => [(7, 6), (4, 8)]
-  | 0, 2 => []
-  | 0, 3 => [(15, 14), (17, 8)]
-  | 1, 0 => [(9, 6), (16, 3)]
-  | 1, 1 => [(9, 8), (4, 7), (18, 6)]
-  | 1, 2 => [(9, 14)]
-  | 1, 3 => [(9, 15), (8, 17)]
-  | 2, 0 => [(9, 10), (6, 2), (16, 3)]
-  | 2, 1 => [(9, 7), (10, 4), (17, 1), (18, 8)]
-  | 2, 2 => [(9, 8), (10, 14)]
-  | 2, 3 => [(9, 15), (10, 8)]
-  | 3, 0 => [(9, 11), (10, 6), (16, 3)]
-  | 3, 1 => [(9, 10), (11, 4), (17, 8), (18, 7)]
-  | 3, 2 => [(9, 7), (10, 11)]
-  | 3, 3 => [(9, 15), (10, 8), (11, 14)]
-  | 4, 0 => [(9, 12), (10, 11), (16, 3), (18, 6)]
-  | 4, 1 => [(9, 11), (10, 12), (6, 7)]
-  | 4, 2 => [(9, 10), (11, 12), (4, 8)]
-  | 4, 3 => [(9, 8), (10, 15), (11, 17), (12, 14)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 6), (16, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 8), (4, 7), (18, 6)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 15)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 14), (8, 17)]
-lemma chk_O3in_1_0 : m4CheckAll 9 mask_O3in_1_0 caseBU_O3in_1_0 tab_O3in_1_0 = true := by decide
+def mask_O3in_1_0 := maskOf (n := 9) ![14, 18, 20, 24, 2, 5, 8, 1, 1]
+def caseBU_O3in_1_0 : Fin 5 → Option (Fin 9) := ![some 7, some 4, none, some 6, none]
+def tab_O3in_1_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    126646, 30910, 0, 120484,
+    111674, 45764944, 186, 61727,
+    40404088, 16693372797, 74390, 72225,
+    40433049, 16646859058, 73303, 29426081,
+    16596271732, 16061037, 11219286, 11557238244,
+    14634288224, 5997223899195, 29578173, 8096357595]
+lemma chk_O3in_1_0 : m4CheckAll 9 mask_O3in_1_0 caseBU_O3in_1_0 tab_O3in_1_0 = true := by decide +kernel
 
-def mask_O3in_2_0 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![14, 18, 20, 24, 2, 5, 9, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_2_0 : Fin 5 → Option (Fin 8) := ![some ⟨7, by decide⟩, some ⟨4, by decide⟩, none, none, none]
-def tab_O3in_2_0 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(15, 3), (16, 2)]
-  | 0, 1 => [(7, 4), (17, 6)]
-  | 0, 2 => [(14, 5)]
-  | 0, 3 => [(13, 0)]
-  | 1, 0 => [(8, 2), (15, 3)]
-  | 1, 1 => [(8, 4), (16, 1), (17, 6)]
-  | 1, 2 => [(8, 7)]
-  | 1, 3 => [(8, 0), (14, 13)]
-  | 2, 0 => [(8, 9), (15, 3), (16, 2)]
-  | 2, 1 => [(8, 7), (9, 4), (17, 6)]
-  | 2, 2 => [(8, 14), (9, 13)]
-  | 2, 3 => [(8, 5), (9, 6)]
-  | 3, 0 => [(8, 10), (9, 2), (15, 3)]
-  | 3, 1 => [(8, 9), (10, 4), (16, 1), (17, 6)]
-  | 3, 2 => [(8, 4), (9, 10), (7, 1)]
-  | 3, 3 => [(8, 13), (9, 14), (10, 5)]
-  | 4, 0 => [(8, 9), (10, 11), (15, 3), (16, 2)]
-  | 4, 1 => [(8, 11), (9, 10), (17, 4)]
-  | 4, 2 => [(8, 10), (9, 11), (4, 7)]
-  | 4, 3 => [(8, 13), (9, 14), (10, 6), (11, 0)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 2), (15, 3)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 4), (16, 1), (17, 6)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 7)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 14), (13, 0)]
-lemma chk_O3in_2_0 : m4CheckAll 8 mask_O3in_2_0 caseBU_O3in_2_0 tab_O3in_2_0 = true := by decide
+def mask_O3in_2_0 := maskOf (n := 8) ![14, 18, 20, 24, 2, 5, 9, 1]
+def caseBU_O3in_2_0 : Fin 5 → Option (Fin 8) := ![some 7, some 4, none, none, none]
+def tab_O3in_2_0 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    94849, 101856, 258, 235,
+    89197, 33155024, 152, 86595,
+    30826079, 33115052, 57359, 55075,
+    28995030, 10775394654, 13576374, 19703933,
+    10018488179, 32905756, 8506705, 6851106433,
+    9421495700, 3502001380014, 19930833, 8089657777]
+lemma chk_O3in_2_0 : m4CheckAll 8 mask_O3in_2_0 caseBU_O3in_2_0 tab_O3in_2_0 = true := by decide +kernel
 
-def mask_O3in_0_1 (a : Fin 10) (i : Fin 5) : Bool :=
-  let bits : Fin 10 → ℕ := ![14, 18, 20, 24, 2, 4, 8, 17, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_0_1 : Fin 5 → Option (Fin 10) := ![some ⟨8, by decide⟩, some ⟨4, by decide⟩, some ⟨5, by decide⟩, some ⟨6, by decide⟩, none]
-def tab_O3in_0_1 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20)
-  | 0, 0 => [(6, 5)]
-  | 0, 1 => [(4, 8)]
-  | 0, 2 => [(9, 16)]
-  | 0, 3 => [(18, 15), (9, 17)]
-  | 1, 0 => [(10, 5)]
-  | 1, 1 => [(10, 4), (6, 8)]
-  | 1, 2 => [(10, 9)]
-  | 1, 3 => [(10, 15), (18, 17), (16, 9)]
-  | 2, 0 => [(10, 11), (6, 5)]
-  | 2, 1 => [(10, 4), (11, 8)]
-  | 2, 2 => [(10, 15), (11, 9)]
-  | 2, 3 => [(10, 9), (11, 17), (16, 18)]
-  | 3, 0 => [(10, 12), (11, 5), (6, 2)]
-  | 3, 1 => [(10, 11), (12, 8), (18, 9)]
-  | 3, 2 => [(10, 17), (11, 12), (4, 2)]
-  | 3, 3 => [(10, 16), (11, 15), (12, 9)]
-  | 4, 0 => [(10, 13), (11, 12), (5, 6)]
-  | 4, 1 => [(10, 11), (12, 13), (9, 6), (4, 7)]
-  | 4, 2 => [(10, 12), (11, 13), (16, 8)]
-  | 4, 3 => [(10, 9), (11, 18), (12, 17), (13, 15)]
-  | 5, 0 => [(11, 14), (12, 13), (10, 6)]
-  | 5, 1 => [(12, 10), (13, 14), (11, 9)]
-  | 5, 2 => [(13, 11), (14, 10), (12, 4), (8, 5)]
-  | 5, 3 => [(14, 12), (10, 11), (13, 17), (15, 18), (9, 16)]
-lemma chk_O3in_0_1 : m4CheckAll 10 mask_O3in_0_1 caseBU_O3in_0_1 tab_O3in_0_1 = true := by decide
+def mask_O3in_0_1 := maskOf (n := 10) ![14, 18, 20, 24, 2, 4, 8, 17, 1, 1]
+def caseBU_O3in_0_1 : Fin 5 → Option (Fin 10) := ![some 8, some 4, some 5, some 6, none]
+def tab_O3in_0_1 : Fin 6 → Fin 4 → List (Fin 20 × Fin 20) :=
+  matchTable [
+    126, 89, 197, 79774,
+    206, 51934, 210, 53216124,
+    50738, 92034, 92446, 54607187,
+    19869362, 59596431, 13440134, 40295103,
+    17299354, 5704517541, 52997576, 17838394183,
+    33387896, 37094756, 10743392574, 5114435726499]
+lemma chk_O3in_0_1 : m4CheckAll 10 mask_O3in_0_1 caseBU_O3in_0_1 tab_O3in_0_1 = true := by decide +kernel
 
-def mask_O3in_1_1 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![14, 18, 20, 24, 2, 5, 8, 17, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_1_1 : Fin 5 → Option (Fin 9) := ![some ⟨8, by decide⟩, some ⟨4, by decide⟩, none, some ⟨6, by decide⟩, none]
-def tab_O3in_1_1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(16, 3)]
-  | 0, 1 => [(8, 6)]
-  | 0, 2 => [(14, 4)]
-  | 0, 3 => [(17, 15)]
-  | 1, 0 => [(9, 6), (16, 3)]
-  | 1, 1 => [(9, 4), (8, 17)]
-  | 1, 2 => [(9, 14), (15, 5)]
-  | 1, 3 => [(9, 5)]
-  | 2, 0 => [(9, 10), (16, 3)]
-  | 2, 1 => [(9, 6), (10, 8)]
-  | 2, 2 => [(9, 14), (10, 4)]
-  | 2, 3 => [(9, 15), (10, 17)]
-  | 3, 0 => [(9, 11), (10, 6), (16, 3)]
-  | 3, 1 => [(9, 10), (11, 17)]
-  | 3, 2 => [(9, 8), (10, 11), (4, 5)]
-  | 3, 3 => [(9, 15), (10, 14), (11, 0)]
-  | 4, 0 => [(9, 11), (10, 12), (6, 2), (16, 3)]
-  | 4, 1 => [(9, 10), (11, 12), (4, 8)]
-  | 4, 2 => [(9, 12), (10, 11)]
-  | 4, 3 => [(9, 14), (10, 17), (11, 15), (12, 0)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 6), (16, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 4), (17, 8)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 14)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 15)]
-lemma chk_O3in_1_1 : m4CheckAll 9 mask_O3in_1_1 caseBU_O3in_1_1 tab_O3in_1_1 = true := by decide
+def mask_O3in_1_1 := maskOf (n := 9) ![14, 18, 20, 24, 2, 5, 8, 17, 1]
+def caseBU_O3in_1_1 : Fin 5 → Option (Fin 9) := ![some 8, some 4, none, some 6, none]
+def tab_O3in_1_1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    308, 159, 271, 339,
+    111674, 61716, 105528, 177,
+    111678, 72216, 70776, 75483,
+    40433049, 82356, 10818912, 27593637,
+    14626287641, 11219286, 73308, 10892845894,
+    14634288224, 15775033499, 29447129, 32040879]
+lemma chk_O3in_1_1 : m4CheckAll 9 mask_O3in_1_1 caseBU_O3in_1_1 tab_O3in_1_1 = true := by decide +kernel
 
-def mask_O3in_2_1 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![14, 18, 20, 24, 2, 5, 9, 17]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O3in_2_1 : Fin 5 → Option (Fin 8) := ![none, some ⟨4, by decide⟩, none, none, none]
-def tab_O3in_2_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(15, 3), (16, 2)]
-  | 0, 1 => [(4, 6), (13, 1)]
-  | 0, 2 => []
-  | 0, 3 => [(14, 5)]
-  | 1, 0 => [(8, 3), (16, 2)]
-  | 1, 1 => [(8, 4), (13, 1)]
-  | 1, 2 => [(8, 2), (15, 1)]
-  | 1, 3 => [(8, 6), (14, 5)]
-  | 2, 0 => [(8, 9), (15, 3), (16, 2)]
-  | 2, 1 => [(8, 4), (9, 7), (13, 1)]
-  | 2, 2 => [(8, 5), (9, 14)]
-  | 2, 3 => [(8, 0), (9, 6)]
-  | 3, 0 => [(8, 10), (9, 3), (16, 2)]
-  | 3, 1 => [(8, 9), (10, 4), (13, 1)]
-  | 3, 2 => [(8, 4), (9, 10), (15, 1)]
-  | 3, 3 => [(8, 6), (9, 14), (10, 5)]
-  | 4, 0 => [(8, 11), (9, 10), (15, 3), (16, 2)]
-  | 4, 1 => [(8, 10), (9, 11), (4, 6), (13, 1)]
-  | 4, 2 => [(8, 9), (10, 11)]
-  | 4, 3 => [(8, 14), (9, 6), (10, 5), (11, 0)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 2), (15, 3)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 4), (13, 1), (16, 7)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 4)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 14)]
-lemma chk_O3in_2_1 : m4CheckAll 8 mask_O3in_2_1 caseBU_O3in_2_1 tab_O3in_2_1 = true := by decide
+def mask_O3in_2_1 := maskOf (n := 8) ![14, 18, 20, 24, 2, 5, 9, 17]
+def caseBU_O3in_2_1 : Fin 5 → Option (Fin 8) := ![none, some 4, none, none, none]
+def tab_O3in_2_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    94849, 76779, 0, 258,
+    94723, 76849, 88547, 84001,
+    30826079, 24982899, 57675, 55070,
+    30790980, 24987779, 28786374, 19703926,
+    10018482006, 8109838580, 62554, 6850998209,
+    9421495700, 3310484770639, 19613958, 22548402]
+lemma chk_O3in_2_1 : m4CheckAll 8 mask_O3in_2_1 caseBU_O3in_2_1 tab_O3in_2_1 = true := by decide +kernel
 
-def mask_O2_sh_0 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![6, 10, 18, 13, 20, 24, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O2_sh_0 : Fin 5 → Option (Fin 8) := ![some ⟨6, by decide⟩, none, none, none, none]
-def tab_O2_sh_0 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(15, 5), (16, 4)]
-  | 0, 1 => [(6, 2), (7, 5), (17, 1)]
-  | 0, 2 => [(7, 2), (14, 4)]
-  | 0, 3 => [(13, 1)]
-  | 1, 0 => [(8, 5), (16, 4)]
-  | 1, 1 => [(8, 6), (7, 1), (14, 5)]
-  | 1, 2 => [(8, 7), (13, 2), (17, 0)]
-  | 1, 3 => [(8, 0), (15, 1)]
-  | 2, 0 => [(8, 9), (15, 5), (16, 4)]
-  | 2, 1 => [(8, 7), (9, 6), (14, 5), (17, 1)]
-  | 2, 2 => [(8, 13), (9, 7)]
-  | 2, 3 => [(8, 0), (9, 3)]
-  | 3, 0 => [(8, 10), (9, 5), (16, 4)]
-  | 3, 1 => [(8, 9), (10, 6), (14, 5), (17, 1)]
-  | 3, 2 => [(8, 7), (9, 10), (15, 2)]
-  | 3, 3 => [(8, 13), (9, 7), (10, 3)]
-  | 4, 0 => [(8, 10), (9, 11), (15, 5), (16, 4)]
-  | 4, 1 => [(8, 9), (10, 11), (14, 5), (17, 1)]
-  | 4, 2 => [(8, 11), (9, 10), (6, 2), (7, 0)]
-  | 4, 3 => [(8, 13), (9, 7), (10, 3), (11, 0)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 5), (16, 4)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 6), (14, 5), (17, 1)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 7), (15, 2)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 7), (13, 1)]
-lemma chk_O2_sh_0 : m4CheckAll 8 mask_O2_sh_0 caseBU_O2_sh_0 tab_O2_sh_0 = true := by decide
+def mask_O2_sh_0 := maskOf (n := 8) ![6, 10, 18, 13, 20, 24, 1, 1]
+def caseBU_O2_sh_0 : Fin 5 → Option (Fin 8) := ![some 6, none, none, none, none]
+def tab_O2_sh_0 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    95501, 32575511, 83654, 236,
+    95375, 27293001, 32504052, 88545,
+    31037979, 10600368827, 55408, 54095,
+    31002880, 10600374679, 28892002, 19490408,
+    10087349830, 10600376304, 4371452631, 6850787283,
+    10074046950, 3445119888139, 9391508958, 8123246527]
+lemma chk_O2_sh_0 : m4CheckAll 8 mask_O2_sh_0 caseBU_O2_sh_0 tab_O2_sh_0 = true := by decide +kernel
 
-def mask_O2_sh_1 (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![6, 10, 18, 13, 20, 24, 17, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O2_sh_1 : Fin 5 → Option (Fin 8) := ![some ⟨7, by decide⟩, none, none, none, none]
-def tab_O2_sh_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18)
-  | 0, 0 => [(15, 5), (16, 4)]
-  | 0, 1 => [(14, 5)]
-  | 0, 2 => [(7, 2)]
-  | 0, 3 => [(13, 0)]
-  | 1, 0 => [(8, 5), (16, 4)]
-  | 1, 1 => [(8, 7), (14, 5)]
-  | 1, 2 => [(8, 2), (15, 6)]
-  | 1, 3 => [(8, 0), (13, 1)]
-  | 2, 0 => [(8, 9), (15, 5), (16, 4)]
-  | 2, 1 => [(8, 7), (9, 2), (14, 5)]
-  | 2, 2 => [(8, 2), (9, 13)]
-  | 2, 3 => [(8, 3), (9, 0)]
-  | 3, 0 => [(8, 10), (9, 5), (16, 4)]
-  | 3, 1 => [(8, 9), (10, 7), (14, 5)]
-  | 3, 2 => [(8, 13), (9, 10), (15, 2)]
-  | 3, 3 => [(8, 3), (9, 1), (10, 0)]
-  | 4, 0 => [(8, 10), (9, 11), (15, 5), (16, 4)]
-  | 4, 1 => [(8, 9), (10, 11), (14, 5)]
-  | 4, 2 => [(8, 11), (9, 10), (7, 2)]
-  | 4, 3 => [(8, 13), (9, 3), (10, 1), (11, 0)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 4), (15, 5)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 7), (14, 5), (16, 2)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 13)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 0)]
-lemma chk_O2_sh_1 : m4CheckAll 8 mask_O2_sh_1 caseBU_O2_sh_1 tab_O2_sh_1 = true := by decide
+def mask_O2_sh_1 := maskOf (n := 8) ![6, 10, 18, 13, 20, 24, 17, 1]
+def caseBU_O2_sh_1 : Fin 5 → Option (Fin 8) := ![some 7, none, none, none, none]
+def tab_O2_sh_1 : Fin 6 → Fin 4 → List (Fin 18 × Fin 18) :=
+  matchTable [
+    95501, 258, 129, 235,
+    95375, 84002, 90172, 76845,
+    31037979, 27305027, 57347, 53123,
+    31002880, 27312504, 28892008, 19171573,
+    10087349830, 27313804, 13682006, 6850574733,
+    9490363200, 3255457103139, 20564583, 21069652]
+lemma chk_O2_sh_1 : m4CheckAll 8 mask_O2_sh_1 caseBU_O2_sh_1 tab_O2_sh_1 = true := by decide +kernel
 
-def mask_O2_pr_0 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![6, 10, 18, 12, 20, 24, 1, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O2_pr_0 : Fin 5 → Option (Fin 9) := ![some ⟨6, by decide⟩, none, none, none, none]
-def tab_O2_pr_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(16, 5), (17, 4), (18, 3)]
-  | 0, 1 => [(6, 5), (7, 2), (15, 8)]
-  | 0, 2 => [(14, 4), (8, 2)]
-  | 0, 3 => [(7, 3), (8, 0)]
-  | 1, 0 => [(9, 3), (16, 5), (17, 4)]
-  | 1, 1 => [(9, 7), (8, 2), (15, 5), (18, 1)]
-  | 1, 2 => [(9, 8), (7, 0), (6, 4)]
-  | 1, 3 => [(9, 14)]
-  | 2, 0 => [(9, 10), (16, 5), (17, 4)]
-  | 2, 1 => [(9, 8), (10, 6), (15, 7)]
-  | 2, 2 => [(9, 7), (10, 8), (18, 0)]
-  | 2, 3 => [(9, 14), (10, 7)]
-  | 3, 0 => [(9, 11), (10, 4), (16, 5), (18, 3)]
-  | 3, 1 => [(9, 10), (11, 8), (6, 5), (15, 7), (17, 2)]
-  | 3, 2 => [(9, 7), (10, 11)]
-  | 3, 3 => [(9, 14), (10, 7), (11, 3), (8, 0)]
-  | 4, 0 => [(9, 10), (11, 12), (16, 5), (17, 4), (18, 3)]
-  | 4, 1 => [(9, 12), (10, 11), (8, 1), (6, 2), (15, 5)]
-  | 4, 2 => [(9, 11), (10, 12), (7, 2)]
-  | 4, 3 => [(9, 8), (10, 14), (11, 7), (12, 3)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 3), (16, 5), (17, 4)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 8), (7, 5), (6, 2), (18, 1)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 14), (15, 4)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 7), (8, 0)]
-lemma chk_O2_pr_0 : m4CheckAll 9 mask_O2_pr_0 caseBU_O2_pr_0 tab_O2_pr_0 = true := by decide
+def mask_O2_pr_0 := maskOf (n := 9) ![6, 10, 18, 12, 20, 24, 1, 1, 1]
+def caseBU_O2_pr_0 : Fin 5 → Option (Fin 9) := ![some 6, none, none, none, none]
+def tab_O2_pr_0 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    45460270, 38576288, 56381, 55523,
+    43094827, 16356837325, 15642924, 186,
+    43094834, 38467386, 45020309, 71862,
+    16454217501, 5612159876418, 73303, 7285987218,
+    5957295702426, 5002776703036, 17895653, 11034110234,
+    5647318589956, 2140476613910291, 13786446249, 7288995511]
+lemma chk_O2_pr_0 : m4CheckAll 9 mask_O2_pr_0 caseBU_O2_pr_0 tab_O2_pr_0 = true := by decide +kernel
 
-def mask_O2_pr_1 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![6, 10, 18, 12, 20, 24, 5, 1, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O2_pr_1 : Fin 5 → Option (Fin 9) := ![some ⟨7, by decide⟩, none, none, none, none]
-def tab_O2_pr_1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(17, 4), (18, 3)]
-  | 0, 1 => [(8, 2), (7, 1), (15, 5)]
-  | 0, 2 => [(14, 2)]
-  | 0, 3 => [(8, 3)]
-  | 1, 0 => [(9, 3), (17, 4)]
-  | 1, 1 => [(9, 7), (8, 1), (15, 5)]
-  | 1, 2 => [(9, 8), (18, 0)]
-  | 1, 3 => [(9, 0), (14, 1)]
-  | 2, 0 => [(9, 10), (17, 4), (18, 3)]
-  | 2, 1 => [(9, 8), (10, 7), (15, 5)]
-  | 2, 2 => [(9, 14), (10, 8)]
-  | 2, 3 => [(9, 1), (10, 3)]
-  | 3, 0 => [(9, 10), (11, 4), (18, 3)]
-  | 3, 1 => [(9, 11), (10, 8), (7, 2), (15, 5)]
-  | 3, 2 => [(9, 8), (10, 11)]
-  | 3, 3 => [(9, 14), (10, 0), (11, 8), (17, 6)]
-  | 4, 0 => [(9, 11), (10, 12), (17, 4), (18, 3)]
-  | 4, 1 => [(9, 10), (11, 12), (15, 5)]
-  | 4, 2 => [(9, 12), (10, 11), (7, 4), (8, 0)]
-  | 4, 3 => [(9, 14), (10, 8), (11, 1), (12, 0)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 4), (18, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 8), (15, 5), (17, 2)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 7)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 8), (14, 0)]
-lemma chk_O2_pr_1 : m4CheckAll 9 mask_O2_pr_1 caseBU_O2_pr_1 tab_O2_pr_1 = true := by decide
+def mask_O2_pr_1 := maskOf (n := 9) ![6, 10, 18, 12, 20, 24, 5, 1, 1]
+def caseBU_O2_pr_1 : Fin 5 → Option (Fin 9) := ![some 7, none, none, none, none]
+def tab_O2_pr_1 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    125580, 38182829, 269, 156,
+    118911, 38189731, 124346, 97188,
+    45460142, 38205660, 72224, 70401,
+    45418874, 13822331253, 73304, 15683153160,
+    16456579189, 38214350, 7276160364, 10891008020,
+    16436667400, 5612075361763, 28529821, 12697050347]
+lemma chk_O2_pr_1 : m4CheckAll 9 mask_O2_pr_1 caseBU_O2_pr_1 tab_O2_pr_1 = true := by decide +kernel
 
-def mask_O2_pr_2 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![6, 10, 18, 12, 20, 24, 5, 9, 1]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_O2_pr_2 : Fin 5 → Option (Fin 9) := ![some ⟨8, by decide⟩, none, none, none, none]
-def tab_O2_pr_2 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(18, 3)]
-  | 0, 1 => [(8, 2), (15, 5)]
-  | 0, 2 => [(14, 4)]
-  | 0, 3 => []
-  | 1, 0 => [(9, 4), (18, 3)]
-  | 1, 1 => [(9, 8), (15, 5)]
-  | 1, 2 => [(9, 2), (14, 0)]
-  | 1, 3 => [(9, 0)]
-  | 2, 0 => [(9, 10), (18, 3)]
-  | 2, 1 => [(9, 8), (10, 2), (15, 5)]
-  | 2, 2 => [(9, 4), (10, 14)]
-  | 2, 3 => [(9, 1), (10, 7)]
-  | 3, 0 => [(9, 10), (11, 4), (18, 3)]
-  | 3, 1 => [(9, 11), (10, 8), (15, 5)]
-  | 3, 2 => [(9, 14), (10, 11)]
-  | 3, 3 => [(9, 7), (10, 0), (11, 3)]
-  | 4, 0 => [(9, 12), (10, 11), (18, 3)]
-  | 4, 1 => [(9, 10), (11, 12), (8, 1), (15, 5)]
-  | 4, 2 => [(9, 11), (10, 12)]
-  | 4, 3 => [(9, 14), (10, 6), (11, 0), (12, 7)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 8), (15, 5), (18, 1)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 8)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 14)]
-lemma chk_O2_pr_2 : m4CheckAll 9 mask_O2_pr_2 caseBU_O2_pr_2 tab_O2_pr_2 = true := by decide
+def mask_O2_pr_2 := maskOf (n := 9) ![6, 10, 18, 12, 20, 24, 5, 9, 1]
+def caseBU_O2_pr_2 : Fin 5 → Option (Fin 9) := ![some 8, none, none, none, none]
+def tab_O2_pr_2 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    346, 105497, 271, 0,
+    125428, 105522, 96828, 172,
+    125434, 38203850, 74386, 71849,
+    45418874, 38206025, 73310, 27981693,
+    45414532, 13824698370, 73669, 11222941748,
+    23013268, 5921180900611, 28660865, 31909835]
+lemma chk_O2_pr_2 : m4CheckAll 9 mask_O2_pr_2 caseBU_O2_pr_2 tab_O2_pr_2 = true := by decide +kernel
 
-def mask_O2_pr_3 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![6, 10, 18, 12, 20, 24, 5, 9, 17]
-  (bits a >>> i.1) % 2 == 1
+def mask_O2_pr_3 := maskOf (n := 9) ![6, 10, 18, 12, 20, 24, 5, 9, 17]
 def caseBU_O2_pr_3 : Fin 5 → Option (Fin 9) := ![none, none, none, none, none]
-def tab_O2_pr_3 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => []
-  | 0, 1 => [(14, 1), (15, 5)]
-  | 0, 2 => []
-  | 0, 3 => []
-  | 1, 0 => [(9, 4)]
-  | 1, 1 => [(9, 5), (14, 1), (15, 7)]
-  | 1, 2 => [(9, 2)]
-  | 1, 3 => [(9, 3)]
-  | 2, 0 => [(9, 10)]
-  | 2, 1 => [(9, 8), (10, 7), (14, 1), (15, 5)]
-  | 2, 2 => [(9, 6), (10, 4)]
-  | 2, 3 => [(9, 0), (10, 6)]
-  | 3, 0 => [(9, 10), (11, 3)]
-  | 3, 1 => [(9, 11), (10, 7), (14, 1), (15, 5)]
-  | 3, 2 => [(9, 2), (10, 11)]
-  | 3, 3 => [(9, 1), (10, 6), (11, 0)]
-  | 4, 0 => [(9, 12), (10, 11)]
-  | 4, 1 => [(9, 10), (11, 12), (14, 1), (15, 5)]
-  | 4, 2 => [(9, 11), (10, 12)]
-  | 4, 3 => [(9, 7), (10, 6), (11, 3), (12, 1)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 5)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 1), (14, 2), (15, 5)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 0)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 3)]
-lemma chk_O2_pr_3 : m4CheckAll 9 mask_O2_pr_3 caseBU_O2_pr_3 tab_O2_pr_3 = true := by decide
+def tab_O2_pr_3 : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    0, 105610, 0, 0,
+    176, 38493085, 174, 175,
+    182, 13839628696, 70768, 71486,
+    77288, 13839628699, 73298, 27590727,
+    73308, 13839637386, 73669, 10938707305,
+    23275356, 5009992262279, 27612513, 30468351]
+lemma chk_O2_pr_3 : m4CheckAll 9 mask_O2_pr_3 caseBU_O2_pr_3 tab_O2_pr_3 = true := by decide +kernel
 
-def mask_K23e_subB (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![28, 9, 17, 10, 18, 1, 2, 4, 4]
-  (bits a >>> i.1) % 2 == 1
-def caseBU_K23e_subB : Fin 5 → Option (Fin 9) := ![some ⟨5, by decide⟩, some ⟨6, by decide⟩, some ⟨7, by decide⟩, none, none]
-def tab_K23e_subB : Fin 6 → Fin 4 → List (Fin 19 × Fin 19)
-  | 0, 0 => [(17, 7), (18, 8)]
-  | 0, 1 => []
-  | 0, 2 => [(5, 8), (7, 6)]
-  | 0, 3 => [(15, 14), (16, 1), (8, 3)]
-  | 1, 0 => [(9, 7), (17, 8)]
-  | 1, 1 => [(9, 6), (18, 1)]
-  | 1, 2 => [(9, 5), (15, 8)]
-  | 1, 3 => [(9, 8), (14, 16)]
-  | 2, 0 => [(9, 10), (17, 7), (18, 8)]
-  | 2, 1 => [(9, 6), (10, 5)]
-  | 2, 2 => [(9, 7), (10, 15), (8, 14)]
-  | 2, 3 => [(9, 8), (10, 16)]
-  | 3, 0 => [(9, 11), (10, 7), (17, 8)]
-  | 3, 1 => [(9, 10), (11, 6), (18, 1)]
-  | 3, 2 => [(9, 16), (10, 11), (5, 8)]
-  | 3, 3 => [(9, 15), (10, 14), (11, 8)]
-  | 4, 0 => [(9, 11), (10, 12), (17, 7), (18, 8)]
-  | 4, 1 => [(9, 10), (11, 12)]
-  | 4, 2 => [(9, 12), (10, 11), (8, 5), (6, 7)]
-  | 4, 3 => [(9, 14), (10, 15), (11, 8), (12, 16)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 7), (17, 8)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 6), (18, 1)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 8), (16, 5)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 14), (8, 15)]
-lemma chk_K23e_subB : m4CheckAll 9 mask_K23e_subB caseBU_K23e_subB tab_K23e_subB = true := by decide
+def mask_K23e_subB := maskOf (n := 9) ![28, 9, 17, 10, 18, 1, 2, 4, 4]
+def caseBU_K23e_subB : Fin 5 → Option (Fin 9) := ![some 5, some 6, some 7, none, none]
+def tab_K23e_subB : Fin 6 → Fin 4 → List (Fin 19 × Fin 19) :=
+  matchTable [
+    127393, 0, 50784, 20553936,
+    120363, 124706, 106605, 102626,
+    46116448, 71130, 21959099, 75114,
+    43578467, 45157510, 13701888, 28641989,
+    16694161961, 80546, 5808205476, 11650934710,
+    15772929540, 16344550723, 14734418545, 8001481739]
+lemma chk_K23e_subB : m4CheckAll 9 mask_K23e_subB caseBU_K23e_subB tab_K23e_subB = true := by decide +kernel
 
-def mask_K5_T5 (a : Fin 11) (i : Fin 5) : Bool :=
-  let bits : Fin 11 → ℕ := ![31, 1, 1, 2, 2, 4, 4, 8, 8, 16, 16]
-  (bits a >>> i.1) % 2 == 1
+def mask_K5_T5 := maskOf (n := 11) ![31, 1, 1, 2, 2, 4, 4, 8, 8, 16, 16]
 def mode_K5_T5 : Fin 5 → M5Mode 11 := ![.sw2Pair ⟨1, by decide⟩ ⟨2, by decide⟩, .sw2Pair ⟨3, by decide⟩ ⟨4, by decide⟩, .sw2Pair ⟨5, by decide⟩ ⟨6, by decide⟩, .sw2Pair ⟨7, by decide⟩ ⟨8, by decide⟩, .sw2Pair ⟨9, by decide⟩ ⟨10, by decide⟩]
-def tab_K5_T5 : Fin 6 → Fin 5 → List (Fin 26 × Fin 26)
-  | 0, 0 => [(19, 17), (20, 8), (4, 23)]
-  | 0, 1 => [(24, 6), (16, 9), (25, 18), (7, 2)]
-  | 0, 2 => [(22, 10), (3, 8)]
-  | 0, 3 => [(10, 21), (5, 1), (6, 9)]
-  | 0, 4 => [(2, 5), (7, 4), (3, 1)]
-  | 1, 0 => [(11, 17), (8, 23), (19, 25)]
-  | 1, 1 => [(11, 18), (20, 2), (6, 10), (16, 24)]
-  | 1, 2 => [(11, 7), (22, 8), (1, 9)]
-  | 1, 3 => [(11, 10), (1, 4), (21, 5), (9, 3)]
-  | 1, 4 => [(11, 6), (7, 3), (2, 4), (8, 5)]
-  | 2, 0 => [(11, 17), (12, 4), (8, 20), (6, 10), (18, 19)]
-  | 2, 1 => [(11, 23), (12, 7), (9, 2), (16, 24)]
-  | 2, 2 => [(11, 21), (12, 1), (9, 3), (10, 8)]
-  | 2, 3 => [(11, 5), (12, 25), (1, 3), (6, 22)]
-  | 2, 4 => [(11, 8), (12, 5), (4, 7), (2, 3)]
-  | 3, 0 => [(11, 10), (12, 8), (13, 18), (20, 19)]
-  | 3, 1 => [(11, 16), (12, 9), (13, 6), (7, 10), (2, 24)]
-  | 3, 2 => [(11, 7), (12, 21), (13, 4), (8, 1), (25, 17)]
-  | 3, 3 => [(11, 3), (12, 13), (9, 22), (1, 23), (5, 2)]
-  | 3, 4 => [(11, 6), (12, 5), (13, 3), (2, 4)]
-  | 4, 0 => [(11, 17), (12, 20), (13, 10), (14, 4), (23, 24)]
-  | 4, 1 => [(11, 6), (12, 18), (13, 19), (14, 16), (2, 8)]
-  | 4, 2 => [(11, 21), (12, 8), (13, 14), (25, 22), (9, 7)]
-  | 4, 3 => [(11, 12), (13, 3), (14, 9), (5, 2), (4, 1), (10, 6)]
-  | 4, 4 => [(11, 1), (12, 13), (14, 5), (6, 7), (3, 2)]
-  | 5, 0 => [(12, 15), (13, 14), (11, 4), (23, 17), (10, 8), (19, 20)]
-  | 5, 1 => [(13, 11), (14, 15), (12, 16), (25, 18), (24, 6)]
-  | 5, 2 => [(14, 12), (15, 11), (13, 7), (9, 21), (3, 1), (22, 10)]
-  | 5, 3 => [(15, 13), (11, 12), (14, 2), (9, 6), (1, 5)]
-  | 5, 4 => [(11, 14), (12, 13), (15, 8), (7, 4), (5, 3), (2, 6)]
-lemma chk_K5_T5 : m5CheckAll 11 mask_K5_T5 mode_K5_T5 tab_K5_T5 = true := by decide
+def tab_K5_T5 : Fin 6 → Fin 5 → List (Fin 26 × Fin 26) :=
+  matchTable [
+    59024757, 57710326739, 59482, 76172260, 36792977,
+    238488448, 136914226572, 16893475, 74101737346, 66428039830,
+    102563873844273, 136946172176, 83576964365, 55555662195, 17427717477,
+    167719756887, 16235085429828, 140389053524177, 27954340256248, 17843421878,
+    130985445931186, 12932378120136, 51044830607393, 37993533076916833, 17066360406453,
+    73297076107691260, 132759047194299, 82927836134821824, 6797043105935, 8418852138089902]
+lemma chk_K5_T5 : m5CheckAll 11 mask_K5_T5 mode_K5_T5 tab_K5_T5 = true := by decide +kernel
 
-def mask_K5_T3b (a : Fin 8) (i : Fin 5) : Bool :=
-  let bits : Fin 8 → ℕ := ![7, 9, 17, 10, 18, 12, 20, 24]
-  (bits a >>> i.1) % 2 == 1
+def mask_K5_T3b := maskOf (n := 8) ![7, 9, 17, 10, 18, 12, 20, 24]
 def mode_K5_T3b : Fin 5 → M5Mode 8 := ![.opt2, .opt2, .opt2, .opt1, .opt1]
-def tab_K5_T3b : Fin 6 → Fin 5 → List (Fin 23 × Fin 23)
-  | 0, 0 => [(19, 7), (20, 3)]
-  | 0, 1 => [(18, 5), (16, 2)]
-  | 0, 2 => [(14, 2), (17, 3)]
-  | 0, 3 => [(13, 6), (15, 2)]
-  | 0, 4 => []
-  | 1, 0 => [(8, 6), (14, 7), (15, 4)]
-  | 1, 1 => [(8, 1), (20, 7)]
-  | 1, 2 => [(8, 4), (18, 7), (17, 1)]
-  | 1, 3 => [(8, 0), (13, 6)]
-  | 1, 4 => [(8, 5), (19, 1), (16, 0)]
-  | 2, 0 => [(8, 9), (14, 6), (15, 7), (17, 5)]
-  | 2, 1 => [(8, 7), (9, 1), (18, 6)]
-  | 2, 2 => [(8, 3), (9, 7), (19, 2)]
-  | 2, 3 => [(8, 4), (9, 0), (20, 2)]
-  | 2, 4 => [(8, 1), (9, 3), (13, 5), (16, 0)]
-  | 3, 0 => [(8, 10), (9, 3), (14, 7), (15, 4), (16, 6), (17, 5)]
-  | 3, 1 => [(8, 9), (10, 2), (18, 7), (20, 1)]
-  | 3, 2 => [(8, 3), (9, 10), (13, 4)]
-  | 3, 3 => [(8, 6), (9, 0), (10, 4), (19, 2)]
-  | 3, 4 => [(8, 5), (9, 1), (10, 0)]
-  | 4, 0 => [(8, 9), (10, 11), (14, 5), (15, 4), (16, 6)]
-  | 4, 1 => [(8, 11), (9, 10), (13, 6), (20, 1), (17, 5)]
-  | 4, 2 => [(8, 10), (9, 11), (18, 4), (19, 2)]
-  | 4, 3 => [(8, 4), (9, 6), (10, 2), (11, 0)]
-  | 4, 4 => [(8, 3), (9, 0), (10, 5), (11, 1)]
-  | 5, 0 => [(9, 12), (10, 11), (8, 5), (14, 6), (15, 3)]
-  | 5, 1 => [(10, 8), (11, 12), (9, 2), (13, 5), (16, 6)]
-  | 5, 2 => [(11, 9), (12, 8), (10, 7), (19, 2)]
-  | 5, 3 => [(12, 10), (8, 9), (11, 4), (20, 2), (17, 0)]
-  | 5, 4 => [(8, 11), (9, 10), (12, 0), (18, 3)]
-lemma chk_K5_T3b : m5CheckAll 8 mask_K5_T3b mode_K5_T3b tab_K5_T3b = true := by decide
+def tab_K5_T3b : Fin 6 → Fin 5 → List (Fin 23 × Fin 23) :=
+  matchTable [
+    246365, 197050, 209675, 184746, 0,
+    98490091, 248226, 110617549, 162365, 103884960,
+    59203501264, 118369862, 123710138, 130167129, 55021399516,
+    16632002575609025, 68899837484, 85509328, 65572001931, 64998860,
+    29641502963654, 31394076815136, 65623693365, 37880321309, 38030037828,
+    27586812722480, 29634770365219, 65572885513, 30999688146307, 62308511036]
+lemma chk_K5_T3b : m5CheckAll 8 mask_K5_T3b mode_K5_T3b tab_K5_T3b = true := by decide +kernel
 
-def mask_K5_T2 (a : Fin 10) (i : Fin 5) : Bool :=
-  let bits : Fin 10 → ℕ := ![3, 5, 9, 17, 6, 10, 18, 12, 20, 24]
-  (bits a >>> i.1) % 2 == 1
+def mask_K5_T2 := maskOf (n := 10) ![3, 5, 9, 17, 6, 10, 18, 12, 20, 24]
 def mode_K5_T2 : Fin 5 → M5Mode 10 := ![.opt1, .opt1, .opt1, .opt1, .opt1]
-def tab_K5_T2 : Fin 6 → Fin 5 → List (Fin 25 × Fin 25)
-  | 0, 0 => [(16, 7), (18, 8)]
-  | 0, 1 => [(15, 7)]
-  | 0, 2 => []
-  | 0, 3 => [(17, 3), (19, 4)]
-  | 0, 4 => []
-  | 1, 0 => [(10, 6)]
-  | 1, 1 => [(10, 3)]
-  | 1, 2 => [(10, 5), (16, 2), (19, 0)]
-  | 1, 3 => [(10, 1), (15, 8), (17, 0)]
-  | 1, 4 => [(10, 2), (18, 4)]
-  | 2, 0 => [(10, 11), (16, 7), (18, 8), (19, 5)]
-  | 2, 1 => [(10, 3), (11, 1), (15, 8)]
-  | 2, 2 => [(10, 6), (11, 0)]
-  | 2, 3 => [(10, 0), (11, 4)]
-  | 2, 4 => [(10, 1), (11, 5), (17, 0)]
-  | 3, 0 => [(10, 11), (12, 5), (16, 8)]
-  | 3, 1 => [(10, 12), (11, 1), (15, 9), (19, 7)]
-  | 3, 2 => [(10, 5), (11, 12), (18, 0)]
-  | 3, 3 => [(10, 3), (11, 0), (12, 1)]
-  | 3, 4 => [(10, 7), (11, 4), (12, 0), (17, 5)]
-  | 4, 0 => [(10, 12), (11, 13)]
-  | 4, 1 => [(10, 11), (12, 13), (15, 9), (19, 1)]
-  | 4, 2 => [(10, 13), (11, 12)]
-  | 4, 3 => [(10, 0), (11, 6), (12, 4), (13, 1), (17, 3)]
-  | 4, 4 => [(10, 7), (11, 5), (12, 2), (13, 0), (16, 1), (18, 4)]
-  | 5, 0 => [(11, 14), (12, 13), (10, 8)]
-  | 5, 1 => [(12, 10), (13, 14), (11, 1), (18, 3)]
-  | 5, 2 => [(13, 11), (14, 10), (12, 0), (15, 9)]
-  | 5, 3 => [(14, 12), (10, 11), (13, 0), (16, 1), (17, 6), (19, 4)]
-  | 5, 4 => [(10, 13), (11, 12), (14, 0)]
-lemma chk_K5_T2 : m5CheckAll 10 mask_K5_T2 mode_K5_T2 tab_K5_T2 = true := by decide
+def tab_K5_T2 : Fin 6 → Fin 5 → List (Fin 25 × Fin 25) :=
+  matchTable [
+    287742, 383, 0, 300909, 0,
+    257, 254, 186785510, 167179812, 285083,
+    118176341610, 150654040, 173033, 175531, 167115334,
+    160469102, 118637889533, 176916620, 118519582, 105848626270,
+    181177, 117166026438, 180552, 65960494432219, 43802245411016400,
+    101692738, 111481489507, 94564215759, 46210191478126015, 137729028]
+lemma chk_K5_T2 : m5CheckAll 10 mask_K5_T2 mode_K5_T2 tab_K5_T2 = true := by decide +kernel
 
-def mask_K5_T4 (a : Fin 9) (i : Fin 5) : Bool :=
-  let bits : Fin 9 → ℕ := ![15, 17, 18, 20, 24, 1, 2, 4, 8]
-  (bits a >>> i.1) % 2 == 1
+def mask_K5_T4 := maskOf (n := 9) ![15, 17, 18, 20, 24, 1, 2, 4, 8]
 def mode_K5_T4 : Fin 5 → M5Mode 9 := ![.sw3Opt1 ⟨5, by decide⟩, .sw3Opt1 ⟨6, by decide⟩, .sw3Opt1 ⟨7, by decide⟩, .sw3Opt1 ⟨8, by decide⟩, .opt1]
-def tab_K5_T4 : Fin 6 → Fin 5 → List (Fin 24 × Fin 24)
-  | 0, 0 => [(17, 16), (18, 6)]
-  | 0, 1 => [(5, 8), (19, 7)]
-  | 0, 2 => [(6, 14), (22, 1)]
-  | 0, 3 => [(6, 7), (20, 5), (21, 2)]
-  | 0, 4 => [(7, 5), (15, 8)]
-  | 1, 0 => [(9, 6), (21, 4), (18, 8)]
-  | 1, 1 => [(9, 14), (8, 7)]
-  | 1, 2 => [(9, 8), (5, 6), (20, 4), (22, 2)]
-  | 1, 3 => [(9, 7), (19, 2)]
-  | 1, 4 => [(9, 0), (16, 5), (15, 17)]
-  | 2, 0 => [(9, 16), (10, 8), (6, 4), (22, 3)]
-  | 2, 1 => [(9, 14), (10, 7), (8, 1)]
-  | 2, 2 => [(9, 15), (10, 5), (19, 2)]
-  | 2, 3 => [(9, 10), (20, 5), (21, 1), (18, 7)]
-  | 2, 4 => [(9, 17), (10, 6), (5, 7)]
-  | 3, 0 => [(9, 17), (10, 7), (11, 6), (20, 4)]
-  | 3, 1 => [(9, 5), (10, 8), (11, 7), (19, 3)]
-  | 3, 2 => [(9, 10), (11, 14), (8, 1), (22, 2)]
-  | 3, 3 => [(9, 15), (10, 11), (21, 2), (18, 7)]
-  | 3, 4 => [(9, 11), (10, 5), (6, 16)]
-  | 4, 0 => [(9, 7), (10, 6), (11, 17), (12, 2)]
-  | 4, 1 => [(9, 5), (10, 7), (11, 12), (19, 3), (21, 4), (22, 1), (18, 8)]
-  | 4, 2 => [(9, 8), (10, 5), (11, 15), (12, 4)]
-  | 4, 3 => [(9, 10), (11, 16), (12, 14)]
-  | 4, 4 => [(9, 11), (10, 12), (8, 6), (20, 7)]
-  | 5, 0 => [(10, 13), (11, 12), (9, 8), (16, 6), (20, 3)]
-  | 5, 1 => [(11, 9), (12, 13), (10, 5), (19, 3), (21, 4)]
-  | 5, 2 => [(12, 10), (13, 9), (11, 15), (14, 8), (22, 1)]
-  | 5, 3 => [(13, 11), (9, 10), (12, 7), (5, 2), (18, 6)]
-  | 5, 4 => [(9, 12), (10, 11), (13, 6), (17, 7)]
-lemma chk_K5_T4 : m5CheckAll 9 mask_K5_T4 mode_K5_T4 tab_K5_T4 = true := by decide
+def tab_K5_T4 : Fin 6 → Fin 5 → List (Fin 24 × Fin 24) :=
+  matchTable [
+    253728, 267857, 305969, 169075577, 213087,
+    147115605, 115631, 102166661592, 265067, 126072409,
+    102246967883, 64731553, 152956585, 84692757243, 42757665,
+    93258883094, 88456715763, 102069866959, 84692955159, 53743739,
+    55995138324, 16307921414256380159, 56378671956, 101039851, 93811215184,
+    53722578197855, 56506883082111, 58812479009328, 48683241641345, 80019963712]
+lemma chk_K5_T4 : m5CheckAll 9 mask_K5_T4 mode_K5_T4 tab_K5_T4 = true := by decide +kernel
 
-def mask_K5_T3a (a : Fin 7) (i : Fin 5) : Bool :=
-  let bits : Fin 7 → ℕ := ![7, 25, 1, 10, 18, 12, 20]
-  (bits a >>> i.1) % 2 == 1
+def mask_K5_T3a := maskOf (n := 7) ![7, 25, 1, 10, 18, 12, 20]
 def mode_K5_T3a : Fin 5 → M5Mode 7 := ![.sw3Opt1 ⟨2, by decide⟩, .opt2, .opt2, .opt2, .opt2]
-def tab_K5_T3a : Fin 6 → Fin 5 → List (Fin 22 × Fin 22)
-  | 0, 0 => [(3, 6), (15, 4)]
-  | 0, 1 => [(12, 6), (16, 5)]
-  | 0, 2 => [(2, 4), (13, 1), (17, 3)]
-  | 0, 3 => [(18, 2), (14, 4), (21, 0)]
-  | 0, 4 => [(2, 5), (19, 3), (20, 0)]
-  | 1, 0 => [(7, 6), (14, 4)]
-  | 1, 1 => [(7, 2), (19, 1), (15, 6), (16, 5)]
-  | 1, 2 => [(7, 3), (12, 4), (13, 1)]
-  | 1, 3 => [(7, 4), (2, 6), (21, 0)]
-  | 1, 4 => [(7, 5), (18, 2), (20, 0), (17, 3)]
-  | 2, 0 => [(7, 4), (8, 5), (15, 6), (16, 3)]
-  | 2, 1 => [(7, 2), (8, 6), (14, 1), (17, 5)]
-  | 2, 2 => [(7, 3), (8, 12), (13, 1), (20, 4)]
-  | 2, 3 => [(7, 8), (18, 6), (19, 4), (21, 2)]
-  | 2, 4 => [(7, 5), (8, 0), (2, 3)]
-  | 3, 0 => [(7, 8), (9, 4), (13, 6)]
-  | 3, 1 => [(7, 12), (8, 9), (14, 1), (15, 6), (16, 5)]
-  | 3, 2 => [(7, 9), (8, 2), (18, 1), (20, 4), (21, 3)]
-  | 3, 3 => [(7, 6), (8, 0), (9, 2), (17, 4)]
-  | 3, 4 => [(7, 5), (8, 3), (9, 0), (19, 2)]
-  | 4, 0 => [(7, 8), (9, 10), (4, 5), (14, 3), (15, 6)]
-  | 4, 1 => [(7, 2), (8, 10), (9, 6), (19, 1), (16, 5)]
-  | 4, 2 => [(7, 9), (8, 2), (10, 3), (13, 1), (20, 4)]
-  | 4, 3 => [(7, 10), (8, 9), (18, 6), (21, 0), (17, 4)]
-  | 4, 4 => [(7, 5), (8, 3), (9, 12), (10, 0)]
-  | 5, 0 => [(8, 11), (9, 10), (7, 5), (13, 6), (14, 3)]
-  | 5, 1 => [(9, 7), (10, 11), (8, 2), (19, 1), (16, 5), (17, 6)]
-  | 5, 2 => [(10, 8), (11, 7), (9, 2), (18, 1), (15, 4)]
-  | 5, 3 => [(11, 9), (7, 8), (10, 6), (12, 4), (21, 0)]
-  | 5, 4 => [(7, 10), (8, 9), (11, 3), (20, 0)]
-lemma chk_K5_T3a : m5CheckAll 7 mask_K5_T3a mode_K5_T3a tab_K5_T3a = true := by decide
+def tab_K5_T3a : Fin 6 → Fin 5 → List (Fin 22 × Fin 22) :=
+  matchTable [
+    162548, 173901, 89054779, 109061379, 103938945,
+    151966, 40921591432, 67875423, 108934069, 43227727150,
+    40693307754, 43424976162, 50835272248, 53148813918, 11376805,
+    69019543, 19846945984002, 25835014233404, 43285249606, 48076313860,
+    18682096270303, 19856390268227, 24655115283504, 21023289272800, 25262311560,
+    17296674181178, 10244158377664876, 18581271092829, 25648902794382, 50369054850]
+lemma chk_K5_T3a : m5CheckAll 7 mask_K5_T3a mode_K5_T3a tab_K5_T3a = true := by decide +kernel
 
 end PatternTables
 
@@ -6572,8 +5254,8 @@ private lemma two_disj_step1_z2 {n : ℕ} (B : Fin 5 → Finset (Fin n))
       ((B 2 ∪ B 3) \ (B 0 ∪ B 1 ∪ B 4)).card + ((B 0 ∪ B 1) \ (B 2 ∪ B 3 ∪ B 4)).card := by
     intro hne
     have hB4_3 : (B 4).card = 3 := by
-      obtain ⟨x, hx⟩ := hne; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
-    have hX4eq : X 4 = A 4 := by dsimp only [X]; rw [if_pos hB4_3]
+      obtain ⟨x, hx⟩ := hne; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
+    have hX4eq : X 4 = A 4 := by dsimp only [ X]; rw [if_pos hB4_3]
     have h1 := two_disj_sdiff_pair_identity (B 0) (B 1) (B 2) (B 3) (B 4) h01 h23 (hB3 2) (hB3 3)
       (hBlin 2 0 (by decide)) (hBlin 2 1 (by decide)) (hBlin 3 0 (by decide)) (hBlin 3 1 (by decide))
     have h2 := two_disj_sdiff_pair_identity (B 2) (B 3) (B 0) (B 1) (B 4) h23 h01 (hB3 0) (hB3 1)
@@ -6589,7 +5271,7 @@ private lemma two_disj_step1_z2 {n : ℕ} (B : Fin 5 → Finset (Fin n))
     rw [hA4_u] at hA4; rw [hA4_i] at hA4_c; rw [hX4eq]
     change (B 4 \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)).card + 1 ≤ _
     omega
-  have hX4_sub_A4 : X 4 ⊆ A 4 := by dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
+  have hX4_sub_A4 : X 4 ⊆ A 4 := by dsimp only [ X]; split_ifs; exact Subset.rfl; exact empty_subset _
   have hA4_notB : ∀ x ∈ A 4, x ∈ B 4 ∧ x ∉ B 0 ∧ x ∉ B 1 ∧ x ∉ B 2 ∧ x ∉ B 3 := by
     intro x hx; change x ∈ B 4 \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3) at hx
     simp only [mem_sdiff, mem_union, not_or] at hx
@@ -6614,11 +5296,11 @@ private lemma two_disj_step1_z2 {n : ℕ} (B : Fin 5 → Finset (Fin n))
     rw [heq, card_union_of_disjoint (Disjoint.mono sdiff_subset sdiff_subset h23)]; omega
   have hX01_sub : ∀ x ∈ X 0 ∪ X 1, (x ∈ B 0 ∨ x ∈ B 1) ∧ x ∉ B 2 ∧ x ∉ B 3 ∧ x ∉ B 4 := by
     intro x hx; rcases mem_union.mp hx with h0 | h1
-    · dsimp only [X] at h0; split_ifs at h0 with hc
+    · dsimp only [ X] at h0; split_ifs at h0 with hc
       · change x ∈ B 0 \ (B 2 ∪ B 3 ∪ B 4) at h0; simp only [mem_sdiff, mem_union, not_or] at h0
         exact ⟨Or.inl h0.1, h0.2.1.1, h0.2.1.2, h0.2.2⟩
       · exact (notMem_empty x h0).elim
-    · dsimp only [X] at h1; split_ifs at h1 with hc
+    · dsimp only [ X] at h1; split_ifs at h1 with hc
       · change x ∈ B 1 \ (B 2 ∪ B 3 ∪ B 4) at h1; simp only [mem_sdiff, mem_union, not_or] at h1
         exact ⟨Or.inr h1.1, h1.2.1.1, h1.2.1.2, h1.2.2⟩
       · exact (notMem_empty x h1).elim
@@ -6785,8 +5467,8 @@ private lemma two_disj_step1 {n : ℕ} (B : Fin 5 → Finset (Fin n))
       ((B 2 ∪ B 3) \ (B 0 ∪ B 1 ∪ B 4)).card + ((B 0 ∪ B 1) \ (B 2 ∪ B 3 ∪ B 4)).card := by
     intro hne
     have hB4_3 : (B 4).card = 3 := by
-      obtain ⟨x, hx⟩ := hne; dsimp only [X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
-    have hX4eq : X 4 = A 4 := by dsimp only [X]; rw [if_pos hB4_3]
+      obtain ⟨x, hx⟩ := hne; dsimp only [ X] at hx; split_ifs at hx with h; exact h; exact (notMem_empty x hx).elim
+    have hX4eq : X 4 = A 4 := by dsimp only [ X]; rw [if_pos hB4_3]
     have h1 := two_disj_sdiff_pair_identity (B 0) (B 1) (B 2) (B 3) (B 4) h01 h23 (hB3 2) (hB3 3)
       (hBlin 2 0 (by decide)) (hBlin 2 1 (by decide)) (hBlin 3 0 (by decide)) (hBlin 3 1 (by decide))
     have h2 := two_disj_sdiff_pair_identity (B 2) (B 3) (B 0) (B 1) (B 4) h23 h01 (hB3 0) (hB3 1)
@@ -6802,7 +5484,7 @@ private lemma two_disj_step1 {n : ℕ} (B : Fin 5 → Finset (Fin n))
     rw [hA4_u] at hA4; rw [hA4_i] at hA4_c; rw [hX4eq]
     change (B 4 \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3)).card + 1 ≤ _
     omega
-  have hX4_sub_A4 : X 4 ⊆ A 4 := by dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
+  have hX4_sub_A4 : X 4 ⊆ A 4 := by dsimp only [ X]; split_ifs; exact Subset.rfl; exact empty_subset _
   have hA4_notB : ∀ x ∈ A 4, x ∈ B 4 ∧ x ∉ B 0 ∧ x ∉ B 1 ∧ x ∉ B 2 ∧ x ∉ B 3 := by
     intro x hx; change x ∈ B 4 \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3) at hx
     simp only [mem_sdiff, mem_union, not_or] at hx
@@ -7090,7 +5772,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
       · exact hv.2.1.2
       · exact hv.2.2
       · exact (hj rfl).elim
-  have hX_sub_A : ∀ i : Fin 5, X i ⊆ A i := fun i => by dsimp only [X]; split_ifs; exact Subset.rfl; exact empty_subset _
+  have hX_sub_A : ∀ i : Fin 5, X i ⊆ A i := fun i => by dsimp only [ X]; split_ifs; exact Subset.rfl; exact empty_subset _
   have hnot_H_A : ∀ i : Fin 5, ∀ u ∈ A i, ∀ v : Fin n, v ∉ B i → ∀ E ∈ H_large, ¬ (u ∈ E ∧ v ∈ E) := by
     intro i u hu v hv E hE ⟨huE, hvE⟩
     obtain ⟨k, _, rfl⟩ := mem_image.mp hE
@@ -7263,7 +5945,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
               exact ⟨hvi, ⟨htwo 0 (by decide), htwo 1 (by decide)⟩, htwo 4 (by decide)⟩
             · change v ∈ B 4 \ (B 0 ∪ B 1 ∪ B 2 ∪ B 3); simp only [mem_sdiff, mem_union, not_or]
               exact ⟨hvi, ⟨⟨⟨htwo 0 (by decide), htwo 1 (by decide)⟩, htwo 2 (by decide)⟩, htwo 3 (by decide)⟩⟩
-          have hvX : v ∈ X i := by dsimp only [X]; rw [if_pos h3]; exact hvA
+          have hvX : v ∈ X i := by dsimp only [ X]; rw [if_pos h3]; exact hvA
           have := hcovX i v hvX; omega
   have hcov_mono_of : ∀ {F F' : MatchFamily H_large S}, (∀ c v, isMatched F c v → isMatched F' c v) → ∀ v, cov F v ≤ cov F' v := by
     intro F F' hm v; unfold cov; apply card_le_card; intro c hc; simp only [mem_filter, mem_univ, true_and] at hc ⊢; exact hm c v hc
@@ -7287,7 +5969,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
       rcases mem_union.mp (mem_filter.mp (mem_filter.mp hw).1).1 with h0 | h1
       · have hU1e : U1.filter (fun v => cov F3 v = 0) = ∅ :=
           h3_emp.resolve_left (nonempty_iff_ne_empty.mp ⟨w, mem_filter.mpr ⟨mem_filter.mpr ⟨h0, hw3a⟩, hw3⟩⟩)
-        have hB0_3 : (B 0).card = 3 := by dsimp only [X] at h0; split_ifs at h0 with hc; exact hc; exact (notMem_empty w h0).elim
+        have hB0_3 : (B 0).card = 3 := by dsimp only [ X] at h0; split_ifs at h0 with hc; exact hc; exact (notMem_empty w h0).elim
         refine ⟨0, Or.inl rfl, fun x hx => ?_, hB0_3⟩
         rcases mem_union.mp (mem_filter.mp (mem_filter.mp hx).1).1 with hx0 | hx1
         · exact hx0
@@ -7296,7 +5978,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
           exact notMem_empty x (hU1e ▸ mem_filter.mpr ⟨mem_filter.mpr ⟨hx1, hx3a⟩, hx3⟩)
       · have hU0e : U0.filter (fun v => cov F3 v = 0) = ∅ :=
           h3_emp.resolve_right (nonempty_iff_ne_empty.mp ⟨w, mem_filter.mpr ⟨mem_filter.mpr ⟨h1, hw3a⟩, hw3⟩⟩)
-        have hB1_3 : (B 1).card = 3 := by dsimp only [X] at h1; split_ifs at h1 with hc; exact hc; exact (notMem_empty w h1).elim
+        have hB1_3 : (B 1).card = 3 := by dsimp only [ X] at h1; split_ifs at h1 with hc; exact hc; exact (notMem_empty w h1).elim
         refine ⟨1, Or.inr rfl, fun x hx => ?_, hB1_3⟩
         rcases mem_union.mp (mem_filter.mp (mem_filter.mp hx).1).1 with hx0 | hx1
         · exfalso; have hx3 := (mem_filter.mp (mem_filter.mp hx).1).2
@@ -7394,7 +6076,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
         rcases mem_union.mp (mem_filter.mp (mem_filter.mp hw).1).1 with h2 | h3
         · have hU3e : U3.filter (fun v => cov F3a v = 0) = ∅ :=
             h3a_emp.resolve_left (nonempty_iff_ne_empty.mp ⟨w, mem_filter.mpr ⟨mem_filter.mpr ⟨h2, hw2⟩, hw3a⟩⟩)
-          have hB2_3 : (B 2).card = 3 := by dsimp only [X] at h2; split_ifs at h2 with hc; exact hc; exact (notMem_empty w h2).elim
+          have hB2_3 : (B 2).card = 3 := by dsimp only [ X] at h2; split_ifs at h2 with hc; exact hc; exact (notMem_empty w h2).elim
           have hV23_sub : V23 ⊆ U2.filter (fun v => cov F3a v = 0) := fun x hx => by
             have hx3 := (mem_filter.mp hx).2
             have hx3a : cov F3a x = 0 := by have := hcov_mono_of h3_mono x; omega
@@ -7408,7 +6090,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
           exact ⟨2, 3, Or.inl ⟨rfl, rfl⟩, (filter_subset _ _).trans (hV23_sub.trans ((filter_subset _ _).trans (filter_subset _ _))), hB2_3, by omega⟩
         · have hU2e : U2.filter (fun v => cov F3a v = 0) = ∅ :=
             h3a_emp.resolve_right (nonempty_iff_ne_empty.mp ⟨w, mem_filter.mpr ⟨mem_filter.mpr ⟨h3, hw2⟩, hw3a⟩⟩)
-          have hB3_3 : (B 3).card = 3 := by dsimp only [X] at h3; split_ifs at h3 with hc; exact hc; exact (notMem_empty w h3).elim
+          have hB3_3 : (B 3).card = 3 := by dsimp only [ X] at h3; split_ifs at h3 with hc; exact hc; exact (notMem_empty w h3).elim
           have hV23_sub : V23 ⊆ U3.filter (fun v => cov F3a v = 0) := fun x hx => by
             have hx3 := (mem_filter.mp hx).2
             have hx3a : cov F3a x = 0 := by have := hcov_mono_of h3_mono x; omega
@@ -7484,7 +6166,7 @@ lemma solve_two_disjoint_m3 {n : ℕ} (B : Fin 5 → Finset (Fin n)) (hBinj : Fu
         have hs01_eq2 : (B 4 ∩ (B 0 ∪ B 1)).card = 2 := by omega
         have hQ2_m1 : W23.card - 1 ≤ (Q2.filter (fun v => ¬ isMatched F4 2 v)).card := by omega
         have hX4_card_le1 : (X 4).card ≤ 1 := by
-          dsimp only [X]; split_ifs with h43
+          dsimp only [ X]; split_ifs with h43
           · have h1 := Finset.card_sdiff_add_card_inter (B 4) (B 0 ∪ B 1 ∪ B 2 ∪ B 3)
             have hsub : B 4 ∩ (B 0 ∪ B 1) ⊆ B 4 ∩ (B 0 ∪ B 1 ∪ B 2 ∪ B 3) :=
               inter_subset_inter_left (subset_union_left.trans subset_union_left)

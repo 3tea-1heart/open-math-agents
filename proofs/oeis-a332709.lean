@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a332709
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Finite.Perm
+import Mathlib.Data.Fintype.Lattice
 import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -11,13 +11,12 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Sum
-import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Logic.Equiv.Option
 import Mathlib.Tactic.LinearCombination
-import Mathlib.RingTheory.PowerSeries.PiTopology
 import Mathlib.RingTheory.PowerSeries.WellKnown
-import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Topology.Instances.Rat
+
+-- Credit: @NOELOO6
+open OMA.S_oeis_a332709
 
 /-! # Completing a partial permutation
 
@@ -115,17 +114,12 @@ def event (r c : ι → α) (i : ι) :=
 
 private theorem all_events (s : Finset ι) (r c : ι → α) (π : Equiv.Perm α) :
     π∈s.inf (event r c) ↔ ∀ i∈s, π (r i)=c i := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => simp [event,ih]
+  simp [Finset.mem_inf,event]
 
 private theorem all_avoided (s : Finset ι) (r c : ι → α) :
     avoiding s r c=s.inf (fun i => (event r c i)ᶜ) := by
   ext π
-  simp only [avoiding,mem_filter,mem_univ,true_and]
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => simp [ih,event]
+  simp [avoiding,Finset.mem_inf,event]
 
 private def restricted {s : Finset ι} {r : ι → α} (hr : Set.InjOn r s) : ↥s ↪ α :=
   ⟨fun i => r i,fun i j h => Subtype.ext (hr i.2 j.2 h)⟩
@@ -199,39 +193,21 @@ theorem smaller {l : ℕ} {s : Finset ℕ} (hs : s∈family l) : l∉s := by
 theorem last_cases (n : ℕ) : family (n+2)=family (n+1) ∪ (family n).image (insert n) := by
   ext s
   rw [mem_union,mem_image]
+  simp only [family_iff,Sparse]
   constructor
-  · intro hs
-    obtain ⟨hb,hd⟩ := family_iff.mp hs
+  · rintro ⟨hb,hd⟩
     by_cases h : n∈s
     · right
-      refine ⟨s.erase n,family_iff.mpr ⟨?_,?_⟩,Finset.insert_erase h⟩
-      · intro i hi
-        obtain ⟨hne,hi⟩ := mem_erase.mp hi
-        have hle := hb i hi
-        have hprev : i+1≠n := by intro e; exact hd i hi (e ▸ h)
-        omega
-      · intro i hi he
-        exact hd i (mem_of_mem_erase hi) (mem_of_mem_erase he)
+      refine ⟨s.erase n,⟨?_,?_⟩,insert_erase h⟩
+      · simp only [mem_erase]
+        grind
+      · exact fun i hi he => hd i (mem_of_mem_erase hi) (mem_of_mem_erase he)
     · left
-      exact family_iff.mpr ⟨fun i hi => by
-        have := hb i hi
-        have hne : i≠n := fun e => h (e ▸ hi)
-        omega,hd⟩
-  · rintro (hs|⟨t,ht,rfl⟩)
-    · obtain ⟨hb,hd⟩ := family_iff.mp hs
-      exact family_iff.mpr ⟨fun i hi => by have := hb i hi; omega,hd⟩
-    · obtain ⟨hb,hd⟩ := family_iff.mp ht
-      refine family_iff.mpr ⟨?_,?_⟩
-      · intro i hi
-        rcases mem_insert.mp hi with rfl|hi
-        · omega
-        · have := hb i hi; omega
-      · intro i hi hi'
-        rcases mem_insert.mp hi with rfl|hi <;> rcases mem_insert.mp hi' with he|he
-        · omega
-        · have := hb _ he; omega
-        · have := hb _ hi; omega
-        · exact hd i hi he
+      exact ⟨by grind,hd⟩
+  · rintro (⟨hb,hd⟩|⟨t,⟨hb,hd⟩,rfl⟩)
+    · exact ⟨by grind,hd⟩
+    · simp only [mem_insert]
+      grind
 
 def eval (l : ℕ) (f : ℕ → ℤ) : ℤ := ∑ s ∈ family l, f s.card
 def shift (f : ℕ → ℤ) (j : ℕ) := f (j+1)
@@ -267,11 +243,8 @@ theorem pair_left (a b : ℕ) (f : ℕ → ℤ) :
     pair (a+2) b f=pair (a+1) b f+pair a b (shift f) := by
   unfold pair
   rw [eval_rec]
-  congr 1
-  apply congrArg (eval a)
-  funext i
-  change eval b (fun j => f (i+1+j))=eval b (fun j => f (i+j+1))
-  simp [Nat.add_right_comm]
+  unfold shift
+  simp only [Nat.add_right_comm _ 1]
 
 theorem pair_right (a b : ℕ) (f : ℕ → ℤ) :
     pair a (b+2) f=pair a (b+1) f+pair a b (shift f) := by
@@ -386,13 +359,7 @@ theorem succ_ne (x : Idx) : successor x≠x := by cases x <;> simp [successor]
 
 theorem sparse_sides (s : Finset Idx) :
     (∀ i∈s, successor i∉s) ↔ Sparse s.toLeft ∧ Sparse s.toRight := by
-  constructor
-  · intro h
-    exact ⟨fun i hi => by simpa [successor] using h (.inl i) (mem_toLeft.mp hi),
-      fun i hi => by simpa [successor] using h (.inr i) (mem_toRight.mp hi)⟩
-  · rintro ⟨hl,hr⟩ (i|i) hi
-    · simpa only [successor,Sum.map_inl,← mem_toLeft] using hl i (mem_toLeft.mpr hi)
-    · simpa only [successor,Sum.map_inr,← mem_toRight] using hr i (mem_toRight.mpr hi)
+  simp only [Sum.forall,Sparse,successor,Sum.map_inl,Sum.map_inr,mem_toLeft,mem_toRight]
 
 def Neighbors {α : Type*} (e : Finset Idx) (r c : Idx → α) : Prop :=
   ∀ i∈e, ∀ j∈e, i≠j →
@@ -424,24 +391,18 @@ theorem matching_family {α : Type*} (a b : ℕ) {r c : Idx → α}
     (edges a b).powerset.filter (compatible r c)=
       ((family a) ×ˢ (family b)).image (fun p => p.1.disjSum p.2) := by
   ext s
-  simp only [mem_filter,mem_powerset,mem_image,mem_product]
-  constructor
-  · rintro ⟨hs,hc⟩
-    obtain ⟨hl,hr⟩ := (compatible_iff hn hs).mp hc
-    have hsub := Finset.subset_disjSum.mp hs
-    refine ⟨(s.toLeft,s.toRight),⟨family_iff.mpr ⟨?_,hl⟩,family_iff.mpr ⟨?_,hr⟩⟩,
-      toLeft_disjSum_toRight⟩
-    · exact fun _ hi => mem_range.mp (hsub.1 hi)
-    · exact fun _ hi => mem_range.mp (hsub.2 hi)
-  · rintro ⟨⟨l,t⟩,⟨hl,ht⟩,rfl⟩
-    obtain ⟨h₁,h₂⟩ := family_iff.mp hl
-    obtain ⟨h₃,h₄⟩ := family_iff.mp ht
-    have hs : l.disjSum t ⊆ edges a b := by
-      apply Finset.subset_disjSum.mpr
-      simpa only [toLeft_disjSum,toRight_disjSum] using
-        And.intro (show l⊆range (a-1) from fun _ h => mem_range.mpr (h₁ _ h))
-          (show t⊆range (b-1) from fun _ h => mem_range.mpr (h₃ _ h))
-    exact ⟨hs,(compatible_iff hn hs).mpr (by simpa using And.intro h₂ h₄)⟩
+  rw [mem_filter,mem_powerset,mem_image]
+  have side : (∃ p ∈ family a ×ˢ family b, p.1.disjSum p.2=s) ↔
+      s.toLeft ∈ family a ∧ s.toRight ∈ family b := by
+    constructor
+    · rintro ⟨⟨l,t⟩,ht,rfl⟩
+      simpa using ht
+    · exact fun h => ⟨(s.toLeft,s.toRight),mem_product.mpr h,toLeft_disjSum_toRight⟩
+  rw [side]
+  have comp := and_congr_right (fun hs : s ⊆ edges a b => compatible_iff hn hs)
+  rw [comp]
+  simp only [edges,subset_disjSum,family,mem_filter,mem_powerset,Sparse]
+  exact ⟨fun ⟨⟨a,b⟩,c,d⟩ => ⟨⟨a,c⟩,b,d⟩,fun ⟨⟨a,c⟩,b,d⟩ => ⟨⟨a,b⟩,c,d⟩⟩
 
 def signedFact (N j : ℕ) : ℤ := (-1:ℤ)^j*(N-j).factorial
 
@@ -501,12 +462,9 @@ theorem coordinates {a b p q : ℕ} (ha : a≤2*p) (hb : b≤2*q) (hN : 0<p+q)
 theorem faithful {a b p q : ℕ} (ha : a≤2*p) (hb : b≤2*q) (hN : 0<p+q) :
     Set.InjOn (fun e => (rowAt p q hN e,colAt p q hN e)) (edges a b) := by
   intro i hi j hj h
-  have hr := congrArg (fun z : Fin (p+q) × Fin (p+q) => z.1.val) h
-  have hc := congrArg (fun z : Fin (p+q) × Fin (p+q) => z.2.val) h
-  change (rowAt _ _ _ i).val=(rowAt _ _ _ j).val at hr
-  change (colAt _ _ _ i).val=(colAt _ _ _ j).val at hc
-  rw [(coordinates ha hb hN _ hi).1,(coordinates ha hb hN _ hj).1] at hr
-  rw [(coordinates ha hb hN _ hi).2,(coordinates ha hb hN _ hj).2] at hc
+  simp only [Prod.mk.injEq,Fin.ext_iff,(coordinates ha hb hN _ hi).1,
+    (coordinates ha hb hN _ hj).1,(coordinates ha hb hN _ hi).2,
+    (coordinates ha hb hN _ hj).2] at h
   cases i <;> cases j <;> simp_all [edges,rowNat,colNat] <;> omega
 
 theorem neighbors {a b p q : ℕ} (ha : a≤2*p) (hb : b≤2*q) (hN : 0<p+q) :
@@ -639,21 +597,9 @@ theorem extend_iff {p q : ℕ} (hp : 0<p) (hq : 0<q) (π : Equiv.Perm (Fin (p+q)
   · exact fun h i => (htest i).mp (h i.succ)
   · intro h i
     refine Fin.cases ?_ (fun j => (htest j).mpr (h j)) i
-    have hz := extend_zero hq π
-    constructor
-    · intro e
-      have := congrArg Fin.val e
-      simp only [Fin.val_zero] at this
-      omega
-    · intro e
-      have hh := congrArg Fin.val e
-      rw [coe_finRotate_of_ne_last] at hh
-      · simp only [Fin.val_zero] at hh
-        omega
-      · intro he
-        have := congrArg Fin.val he
-        simp only [Fin.val_last,Fin.val_zero] at this
-        omega
+    have h0 : (0 : Fin (p+q+1)) ≠ Fin.last (p+q) := by simp [Fin.ext_iff]; omega
+    simp only [Ne,Fin.ext_iff,extend_zero hq π,coe_finRotate_of_ne_last h0,Fin.val_zero]
+    omega
 
 end
 end Conjectures.Menage
@@ -668,15 +614,9 @@ theorem hits_iff {p q : ℕ} (hp : 0<p) (hq : 0<q) (hN : 0<p+q)
     (i j : Fin (p+q)) : forbidden p (p+q) i.val j.val ↔
       ∃ e∈edges (2*p) (2*q), rowAt p q hN e=i ∧ colAt p q hN e=j := by
   rw [occurs hp hq i.isLt j.isLt]
-  apply exists_congr
-  intro e
-  constructor
-  · rintro ⟨he,hr,hc⟩
-    have h := coordinates (le_refl (2*p)) (le_refl (2*q)) hN e he
-    exact ⟨he,Fin.ext (h.1.trans hr),Fin.ext (h.2.trans hc)⟩
-  · rintro ⟨he,rfl,rfl⟩
-    have h := coordinates (le_refl (2*p)) (le_refl (2*q)) hN e he
-    exact ⟨he,h.1.symm,h.2.symm⟩
+  refine exists_congr fun e => and_congr_right fun he => ?_
+  obtain ⟨hr,hc⟩ := coordinates (le_refl (2*p)) (le_refl (2*q)) hN e he
+  rw [Fin.ext_iff,Fin.ext_iff,hr,hc]
 
 theorem avoided_iff {p q : ℕ} (hp : 0<p) (hq : 0<q) (hN : 0<p+q)
     (π : Equiv.Perm (Fin (p+q))) :
@@ -733,28 +673,17 @@ namespace Conjectures.Menage
 open Conjectures.Rook.Path
 noncomputable section
 
-/-- One-based indexing, as in OEIS A332709. -/
-def entry : ℕ → ℕ → ℕ
-  | N+1,k+1 => Nat.card (fiber N k)
-  | _,_ => 0
-
 theorem entry_eval (p q : ℕ) (hp : 0<p) (hq : 0<q) :
     (entry (p+q+1) (p+2):ℤ)=pair (2*p) (2*q) (signedFact (p+q)) :=
   fiber_eval _ _ hp hq
 
 theorem reflection {n k : ℕ} (hk : 3≤k) (hn : k≤n) :
     entry n k=entry n (n+3-k) := by
-  let p := k-2
-  let q := n-k+1
-  have hp : 0<p := by dsimp [p]; omega
-  have hq : 0<q := by dsimp [q]; omega
-  have hl := entry_eval p q hp hq
-  have hr := entry_eval q p hq hp
-  have e₁ : p+q+1=n := by dsimp [p,q]; omega
-  have e₂ : p+2=k := by dsimp [p]; omega
-  have e₃ : q+2=n+3-k := by dsimp [q]; omega
-  rw [e₁,e₂,pair_swap] at hl
-  rw [Nat.add_comm q p,e₁,e₃] at hr
+  have hl := entry_eval (k-2) (n-k+1) (by omega) (by omega)
+  have hr := entry_eval (n-k+1) (k-2) (by omega) (by omega)
+  rw [Nat.add_comm (n-k+1) (k-2),pair_swap] at hr
+  rw [show k-2+(n-k+1)+1=n by omega,show k-2+2=k by omega] at hl
+  rw [show k-2+(n-k+1)+1=n by omega,show n-k+1+2=n+3-k by omega] at hr
   exact_mod_cast hl.trans hr.symm
 
 theorem transfer (a d : ℕ) (f : ℕ → ℤ) :
@@ -836,10 +765,7 @@ open PowerSeries Finset Conjectures.Rook.Path
 open scoped PowerSeries.WithPiTopology
 noncomputable section
 
-def gfTerm (s : ℕ) : ℚ⟦X⟧ :=
-  C (s.factorial : ℚ) * (X * ((1+X : ℚ⟦X⟧)⁻¹)^2)^s
-
-def gf : ℚ⟦X⟧ := ∑' s, gfTerm s
+def gf : ℚ⟦X⟧ := ∑' s, term s
 
 theorem inverse_plus : (1+X : ℚ⟦X⟧)⁻¹=rescale (-1 : ℚ) (mk 1) := by
   apply (inv_eq_iff_mul_eq_one (by simp)).mpr
@@ -852,12 +778,12 @@ theorem coeff_inverse_pow (a j : ℕ) :
     Nat.choose_symm_add]
 
 theorem coeff_term (m s : ℕ) :
-    coeff m (gfTerm s)=(s.factorial : ℚ) *
+    coeff m (term s)=(s.factorial : ℚ) *
       (if s ≤ m then coeff (m-s) (((1+X : ℚ⟦X⟧)⁻¹)^(2*s)) else 0) := by
-  rw [gfTerm,coeff_C_mul,mul_pow,← pow_mul,coeff_X_pow_mul']
+  rw [term,coeff_C_mul,mul_pow,← pow_mul,coeff_X_pow_mul']
 
-theorem hasSum_gf : HasSum gfTerm (mk fun m =>
-    ∑ s ∈ range (m+1), coeff m (gfTerm s)) := by
+theorem hasSum_gf : HasSum term (mk fun m =>
+    ∑ s ∈ range (m+1), coeff m (term s)) := by
   apply (PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff ℚ).mpr
   intro m
   rw [coeff_mk]
@@ -868,15 +794,15 @@ theorem hasSum_gf : HasSum gfTerm (mk fun m =>
 
 theorem gf_coefficient (d : ℕ) : coeff (d+1) gf=(auxiliary d : ℚ) := by
   rw [gf,hasSum_gf.tsum_eq,coeff_mk,Finset.sum_range_succ']
-  have z : coeff (d+1) (gfTerm 0)=0 := by simp [gfTerm]
-  rw [z,add_zero,← sum_range_reflect (fun s => coeff (d+1) (gfTerm (s+1))) (d+1)]
+  have z : coeff (d+1) (term 0)=0 := by simp [term]
+  rw [z,add_zero,← sum_range_reflect (fun s => coeff (d+1) (term (s+1))) (d+1)]
   unfold auxiliary
   rw [odd_formula,Int.cast_sum]
   apply sum_congr rfl
   intro j hj
   have hjd : j ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hj)
   let s := d-j+1
-  change coeff (d+1) (gfTerm (d+1-1-j+1))=_
+  change coeff (d+1) (term (d+1-1-j+1))=_
   rw [show d+1-1-j+1=s by simp [s],coeff_term,if_pos (show s ≤ d+1 by dsimp [s]; omega)]
   rw [show 2*s=(2*s-1)+1 by dsimp [s]; omega,coeff_inverse_pow,
     show d+1-s=j by dsimp [s]; omega,
@@ -897,7 +823,4 @@ end Conjectures.Menage
 open Conjectures.Menage in
 open scoped PowerSeries.WithPiTopology in
 theorem OMA.solution : type_of% @OMA.S_oeis_a332709.main := by
-  have he (n k : ℕ) : OMA.S_oeis_a332709.entry n k=entry n k := by
-    cases n <;> cases k <;> rfl
-  simp only [he]
   exact ⟨unimodal,hasSum_gf.summable,fun _ _ hk hn => kagey_difference hk hn⟩
