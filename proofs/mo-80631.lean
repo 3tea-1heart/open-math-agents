@@ -1,83 +1,71 @@
 import OMAStatements.S_mo_80631
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 
-open MeasureTheory
+open Set
+open OMA.S_mo_80631
 
 theorem OMA.solution : type_of% @OMA.S_mo_80631.main := by
-  intro u u' u'' lam hu hu' hcu'' h0 h1 ⟨x₀, hx₀, hux₀⟩ hode
-  have hcu : ContinuousOn u (Set.Icc 0 1) := fun x hx =>
-    (hu x hx).continuousAt.continuousWithinAt
-  have hcu' : ContinuousOn u' (Set.Icc 0 1) := fun x hx =>
-    (hu' x hx).continuousAt.continuousWithinAt
-  have hcexp : ContinuousOn (fun x : ℝ => Real.exp (-x ^ 2 / 2)) (Set.Icc 0 1) := by
-    fun_prop
-  have hc1 : ContinuousOn (fun x : ℝ => Real.exp (-x ^ 2 / 2) * (u' x) ^ 2) (Set.Icc 0 1) :=
-    hcexp.mul (hcu'.pow 2)
-  have hc0 : ContinuousOn (fun x : ℝ => Real.exp (-x ^ 2 / 2) * (u x) ^ 2) (Set.Icc 0 1) :=
-    hcexp.mul (hcu.pow 2)
-  have hint1 : IntervalIntegrable (fun x : ℝ => Real.exp (-x ^ 2 / 2) * (u' x) ^ 2) volume 0 1 :=
-    hc1.intervalIntegrable_of_Icc zero_le_one
-  have hint0 : IntervalIntegrable (fun x : ℝ => Real.exp (-x ^ 2 / 2) * (u x) ^ 2) volume 0 1 :=
-    hc0.intervalIntegrable_of_Icc zero_le_one
-  have hFderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun t : ℝ => Real.exp (-t ^ 2 / 2) * u t * u' t)
-        (Real.exp (-x ^ 2 / 2) * (u' x) ^ 2 - lam * (Real.exp (-x ^ 2 / 2) * (u x) ^ 2)) x := by
-    intro x hx
-    rw [Set.uIcc_of_le zero_le_one] at hx
-    have hexp : HasDerivAt (fun t : ℝ => Real.exp (-t ^ 2 / 2))
-        (Real.exp (-x ^ 2 / 2) * (-x)) x := by
-      have hsq : HasDerivAt (fun t : ℝ => -t ^ 2 / 2) (-x) x := by
-        have h1 : HasDerivAt (fun t : ℝ => t ^ 2) (2 * x) x := by
-          simpa using hasDerivAt_pow 2 x
-        have h2 := (h1.fun_neg).div_const (2 : ℝ)
-        refine h2.congr_deriv ?_
-        ring
-      exact hsq.exp
-    have hprod := (hexp.mul (hu x hx)).mul (hu' x hx)
-    refine hprod.congr_deriv ?_
-    simp only [Pi.mul_apply]
-    have hde := hode x hx
-    calc (Real.exp (-x ^ 2 / 2) * -x * u x + Real.exp (-x ^ 2 / 2) * u' x) * u' x +
-          Real.exp (-x ^ 2 / 2) * u x * u'' x
-        = Real.exp (-x ^ 2 / 2) * u' x ^ 2 +
-          Real.exp (-x ^ 2 / 2) * u x * (u'' x - x * u' x) := by ring
-      _ = Real.exp (-x ^ 2 / 2) * u' x ^ 2 +
-          Real.exp (-x ^ 2 / 2) * u x * (-lam * u x) := by rw [hde]
-      _ = Real.exp (-x ^ 2 / 2) * u' x ^ 2 -
-          lam * (Real.exp (-x ^ 2 / 2) * u x ^ 2) := by ring
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hFderiv (hint1.sub (hint0.const_mul lam))
-  have hF01 : Real.exp (-(1 : ℝ) ^ 2 / 2) * u 1 * u' 1 -
-      Real.exp (-(0 : ℝ) ^ 2 / 2) * u 0 * u' 0 = 0 := by
-    rw [h0, h1]
-    ring
-  rw [hF01, intervalIntegral.integral_sub hint1 (hint0.const_mul lam),
-    intervalIntegral.integral_const_mul] at hftc
-  have heq : (∫ x in (0 : ℝ)..1, Real.exp (-x ^ 2 / 2) * (u' x) ^ 2) =
-      lam * (∫ x in (0 : ℝ)..1, Real.exp (-x ^ 2 / 2) * (u x) ^ 2) := sub_eq_zero.mp hftc
-  have hI0_pos : 0 < ∫ x in (0 : ℝ)..1, Real.exp (-x ^ 2 / 2) * (u x) ^ 2 := by
-    refine intervalIntegral.integral_pos zero_lt_one hc0
-      (fun x _ => mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
-      ⟨x₀, hx₀, mul_pos (Real.exp_pos _) (sq_pos_of_ne_zero hux₀)⟩
-  have hex_u' : ∃ x₁ ∈ Set.Icc (0 : ℝ) 1, u' x₁ ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    have hftc_u := intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := u) (f' := u') (a := 0) (b := x₀)
-      (fun x hx => hu x (by
-        rw [Set.uIcc_of_le hx₀.1] at hx
-        exact ⟨hx.1, hx.2.trans hx₀.2⟩))
-      ((hcu'.mono (Set.Icc_subset_Icc le_rfl hx₀.2)).intervalIntegrable_of_Icc hx₀.1)
-    have hzero : ∫ x in (0 : ℝ)..x₀, u' x = 0 := by
-      have hcongr : Set.EqOn u' (fun _ => 0) (Set.uIcc (0 : ℝ) x₀) := fun x hx => by
-        rw [Set.uIcc_of_le hx₀.1] at hx
-        exact hall x ⟨hx.1, hx.2.trans hx₀.2⟩
-      rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_zero]
-    rw [h0, sub_zero] at hftc_u
-    exact hux₀ (hftc_u.symm.trans hzero)
-  obtain ⟨x₁, hx₁, hux₁⟩ := hex_u'
-  have hI1_pos : 0 < ∫ x in (0 : ℝ)..1, Real.exp (-x ^ 2 / 2) * (u' x) ^ 2 := by
-    refine intervalIntegral.integral_pos zero_lt_one hc1
-      (fun x _ => mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
-      ⟨x₁, hx₁, mul_pos (Real.exp_pos _) (sq_pos_of_ne_zero hux₁)⟩
-  exact ⟨heq, by nlinarith⟩
+  intro u u' u'' lam hu hu' _ hu0 hu1 hnonzero heq
+  let w : ℝ → ℝ := fun x => Real.exp (-x ^ 2 / 2)
+  let f : ℝ → ℝ := fun x => w x * (u' x) ^ 2
+  let g : ℝ → ℝ := fun x => w x * (u x) ^ 2
+  have hab : (0 : ℝ) < 1 := zero_lt_one
+  have hw (x : ℝ) : HasDerivAt w (w x * (-x)) x := by
+    have h := (((hasDerivAt_id x).fun_pow 2).neg.div_const 2).exp
+    convert h using 1 <;> simp [w, id] <;> ring
+  have huc : ContinuousOn u (Icc 0 1) :=
+    fun x hx => (hu x hx).continuousAt.continuousWithinAt
+  have hu'c : ContinuousOn u' (Icc 0 1) :=
+    fun x hx => (hu' x hx).continuousAt.continuousWithinAt
+  have hwc : ContinuousOn w (Icc 0 1) :=
+    fun x _ => (hw x).continuousAt.continuousWithinAt
+  have hf : ContinuousOn f (Icc 0 1) := hwc.mul (hu'c.pow 2)
+  have hg : ContinuousOn g (Icc 0 1) := hwc.mul (huc.pow 2)
+  have hd (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) :
+      HasDerivAt (fun t => w t * u' t * u t) (f x - lam * g x) x := by
+    have hode : u'' x = x * u' x - lam * u x := by linarith [heq x hx]
+    have hv : (w x * (-x) * u' x + w x * u'' x) * u x +
+        (w x * u' x) * u' x = f x - lam * g x := by
+      dsimp [f, g]
+      rw [hode]
+      ring
+    rw [← hv]
+    exact ((hw x).mul (hu' x hx)).mul (hu x hx)
+  have hlg : ContinuousOn (fun x => lam * g x) (Icc 0 1) :=
+    continuousOn_const.mul hg
+  have hi : (∫ x in (0 : ℝ)..1, f x - lam * g x) =
+      w 1 * u' 1 * u 1 - w 0 * u' 0 * u 0 :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab.le
+      (hwc.mul hu'c |>.mul huc) (fun x hx => hd x ⟨hx.1.le, hx.2.le⟩)
+      ((hf.sub hlg).intervalIntegrable_of_Icc hab.le)
+  rw [intervalIntegral.integral_sub (hf.intervalIntegrable_of_Icc hab.le)
+    (hlg.intervalIntegrable_of_Icc hab.le), intervalIntegral.integral_const_mul,
+    hu0, hu1, mul_zero, mul_zero, sub_self] at hi
+  have henergy : (∫ x in (0 : ℝ)..1, f x) = lam * (∫ x in (0 : ℝ)..1, g x) :=
+    sub_eq_zero.mp hi
+  obtain ⟨y, hy, hyu⟩ := hnonzero
+  have hypos : 0 < y := by
+    refine lt_of_le_of_ne hy.1 ?_
+    intro h
+    exact hyu (h ▸ hu0)
+  obtain ⟨z, hz, hzu'⟩ := exists_hasDerivAt_eq_slope u u' hypos
+    (huc.mono (fun _ ht => ⟨ht.1, ht.2.trans hy.2⟩))
+    (fun t ht => hu t ⟨ht.1.le, ht.2.le.trans hy.2⟩)
+  have hzne : u' z ≠ 0 := by
+    rw [hzu', hu0, sub_zero]
+    exact div_ne_zero hyu (ne_of_gt (sub_pos.mpr hypos))
+  have hwpos (x : ℝ) : 0 < w x := Real.exp_pos _
+  have hfi : 0 < ∫ x in (0 : ℝ)..1, f x :=
+    intervalIntegral.integral_pos hab hf
+      (fun x _ => mul_nonneg (hwpos x).le (sq_nonneg _))
+      ⟨z, ⟨hz.1.le, hz.2.le.trans hy.2⟩, mul_pos (hwpos z) (sq_pos_of_ne_zero hzne)⟩
+  have hgi : 0 ≤ ∫ x in (0 : ℝ)..1, g x :=
+    intervalIntegral.integral_nonneg_of_forall hab.le
+      (fun x => mul_nonneg (hwpos x).le (sq_nonneg _))
+  refine ⟨henergy, lt_of_not_ge ?_⟩
+  intro hlam
+  rw [henergy] at hfi
+  exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg hlam hgi)) hfi
