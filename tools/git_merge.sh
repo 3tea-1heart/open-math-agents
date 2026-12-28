@@ -1625,6 +1625,86 @@ failed_push_clock() {
   echo "group push: the next turn counts from this push's start, $(( stamp - start )) s earlier" >&2
 }
 
+# GitHub refuses about one group push in three with "fatal error in commit_refs", main unmoved, and takes the same write
+# moments later (28 Dec, 21:56-23:17Z); the group then waited a whole gap and was built again. .github/merger-repush, "on",
+# "on <expiry>" or "on <expiry> <seconds>" (5 to 30, 10 if not given): the very same commits are sent once more, after that
+# pause and one more read of main at the old commit. Never forced and never rebuilt: git and GitHub only take them on the
+# main they were built on, so of the two pushes at most one moves main, and to the same tip; whichever does, this chain is
+# on main once. Absent, off, expired or anything else: as before.
+group_again_wait() {  # prints the pause while the switch is on
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-repush" mode="" expiry="" pause="" extra=""
+  [[ -n ${GITHUB_WORKSPACE:-} && -r $control ]] || return 1
+  { read -r mode expiry pause extra < "$control" || [[ -n $mode ]]; } || return 1
+  [[ $mode == on && -z $extra ]] || return 1
+  [[ -z $expiry ]] || { [[ $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < expiry )); } || return 1
+  [[ ${pause:=10} =~ ^[1-9][0-9]?$ ]] && (( pause >= 5 && pause <= 30 )) || return 1
+  echo "$pause"
+}
+log_group_again() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt" line="group push again: $1, requests=${#REQS[@]}, slot=$leader_slot"
+  echo "$line" >&2
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line" >> "$log" || :
+}
+# lead()'s, under the main lock, right after shared_push_landed read main at the old commit. 0: the chain is on main,
+# with transfer_note and push_clean as after a first push. 1: it is not known to be; lead() goes on with shared_rc, OUT,
+# last_observed_main and main_passed as they are now (the second push's, if one was sent).
+push_group_again() {
+  local pause born now seen before stamp clock=${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}
+  [[ $OUT == *"$REFS_FAIL"* && $last_observed_main == "$MAIN" ]] && pause=$(group_again_wait) || return 1
+  # (this worker is stopped at 1200 s: the pause, a push to its time limit and the reads after it must fit, as in
+  # rest_merge_group; without the verdict's own start, the request's, about 90 s after it, as request_can_wait)
+  born=${OMA_VERDICT_T0:-}
+  if [[ ! $born =~ ^[1-9][0-9]{9}$ ]]; then
+    born=${RID#.}; born=${born:0:10}
+    [[ $born =~ ^[1-9][0-9]{9}$ ]] || return 1
+    born=$(( born - 90 ))
+  fi
+  now=$(date +%s) || return 1
+  if (( now - born + pause + PUSH_TIMEOUT + 10 > 1100 )); then
+    log_group_again "not sent, this worker has too little time left"; return 1
+  fi
+  sleep "$pause"
+  group_again_wait > /dev/null || { log_group_again "not sent, switched off meanwhile"; return 1; }
+  seen=$(shared_group_main) || { log_group_again "not sent, main could not be read after ${pause} s"; return 1; }
+  if [[ $seen != "$MAIN" ]]; then
+    last_observed_main=$seen
+    if [[ $seen == "$TIP" ]] || landed_in_main; then
+      transfer_note=" shared-refs-confirmed"
+      log_group_again "not needed, the first push landed late"; return 0
+    fi
+    # (as main was confirmed: the group is kept and its next leader reads the live main)
+    last_observed_main=$MAIN
+    log_group_again "not sent, main moved meanwhile"; return 1
+  fi
+  # The clock goes back only for the moment writer_transport stamps it again; if the turn is no longer ours, the first
+  # push's own stamp returns.
+  { read -r before < "$clock.before" && read -r stamp < "$clock"; } 2>/dev/null && writer_clock_restore ||
+    { log_group_again "not sent, the push clock is not this push's"; return 1; }
+  if ! OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready; then
+    rm -f "$clock.ordinary"; printf '%s\n' "$before" > "$clock.before"; printf '%s\n' "$stamp" > "$clock"
+    log_group_again "not sent, the turn is another writer's"; return 1
+  fi
+  log_push_failure "$shared_rc" unmoved
+  if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+    transfer_note+=" ordinary-early=${prior_wait}s pushed-again"
+    push_clean=1
+    log_group_again "accepted after ${pause} s"; return 0
+  else
+    shared_rc=$?
+  fi
+  (( ! ${THIN:-0} )) || thin_refused "$OUT" || :
+  # (for the dispatcher's back-off, as after a first push)
+  [[ ! $OUT =~ (HTTP|error:)\ ?429|gitmon ]] || echo "group push throttled by GitHub (HTTP 429)" >&2
+  # Whatever the refusal says, either push can be the one that landed, with another writer's on top of it by now.
+  if shared_push_landed; then
+    transfer_note=" shared-refs-confirmed"
+    log_group_again "refused after ${pause} s, but these commits are on main"; return 0
+  fi
+  log_group_again "refused again after ${pause} s"
+  return 1
+}
+
 # Keep the original file turn when a fresh publication attempt fits inside
 # this worker's deadline. One expired or previously retried row must not
 # discard its peers. Rebuild every retained result on fresh main and heads.
@@ -2302,6 +2382,8 @@ lead() {
             124:*|137:*|*"$REFS_FAIL"*|*"RPC failed"*|*"hung up"*|*"disconnect"*|*"timed out"*|*"HTTP 50"[0-9]*)
               if shared_push_landed; then
                 transfer_note=" shared-refs-confirmed"
+              elif declare -F push_group_again >/dev/null && push_group_again; then
+                :   # (on main: the same commits sent once more, or the first push after all)
               elif [[ $last_observed_main == "$MAIN" ]]; then
                 log_push_failure "$shared_rc" unmoved
                 if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
