@@ -23,7 +23,7 @@ private theorem phase_neg (d u : ℝ) :
     rw [hfloor, hf, hs, hu]
     push_cast
     constructor <;> ring
-  · have hlt : (n : ℝ) < u := lt_of_le_of_ne hlo hu.symm
+  · have hlt : (n : ℝ) < u := lt_of_le_of_ne hlo (Ne.symm hu)
     have hf : ⌊-u⌋ = -n - 1 := by
       apply Int.floor_eq_iff.mpr
       push_cast
@@ -67,7 +67,7 @@ theorem main : H1 → H2 → OMA.R_mo_14303_R1.H1 := by
       W (D z) (T z + 1 / D z) = W (D (z + 1)) (T (z + 1)) := by
     cases z with
     | ofNat k =>
-      rw [show Int.ofNat k + 1 = Int.ofNat (k + 1) by omega]
+      rw [show Int.ofNat k + 1 = Int.ofNat (k + 1) by change (k : ℤ) + 1 = ↑(k + 1 : ℕ); omega]
       exact ⟨pos k, vel k⟩
     | negSucc k =>
       have e : T (Int.negSucc k) + 1 / D (Int.negSucc k) = -θ k := by
@@ -76,7 +76,7 @@ theorem main : H1 → H2 → OMA.R_mo_14303_R1.H1 := by
       rw [e, show D (Int.negSucc k) = d k from rfl, (reflPhase _ _).1, (reflPhase _ _).2]
       cases k with
       | zero =>
-        rw [show Int.negSucc 0 + 1 = Int.ofNat 0 by omega]
+        rw [show Int.negSucc 0 + 1 = Int.ofNat 0 by rfl]
         change -P (d 0) (θ 0) = 1 + P (d 0) (θ 0) ∧ W (d 0) (θ 0) = W (d 0) (θ 0)
         change P (d 0) (θ 0) = -(1 / 2) at join
         exact ⟨by linarith only [join], rfl⟩
