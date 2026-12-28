@@ -1,196 +1,578 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R3_H2_R2
-/- References:
-S. W. Graham, Unitary perfect numbers with squarefree odd part, Fibonacci Quarterly 27 (1989), 317–322. https://www.fq.math.ca/27-4.html
-adammcarter, Lean path and Mersenne tail bounds (2026), proofs/Erdos1052.erdos_1052.R1.H1.lean.
-Path certificates adapted from the sibling proof (2026), proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R3.H3.R2.H1.lean.
-Repository mod-nine and valuation argument (2026), reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R3.H3.R1.lean.
+
+/-!
+# The least seven residual primes
+
+For @alanaut24's prefix reduction, first take a prime divisor q ≡ 2 (mod 3)
+of (2^a+1)/3. It is larger than 2^80 and uses up one of the four available
+factors of 3 in the shifts. It cannot itself divide any shift. Deleting q
+therefore leaves the same support rule, with at most three factors of 3 and
+a negligible change in the product. See also @muhuuh's valuation argument
+in the sibling reduction.
+
+The scan chooses primes in increasing order. H records earlier primes still
+available as divisors of shifts. With three factors of 3 left there are at
+most four dyadic families not using H. We charge each supported shift n a
+cost of 2/n for its whole path, by @adammcarter's path bound. If the current
+product relative to the target is 1-a/b, the remaining shifts exceed b/a and
+their total cost must reach a/b up to rounding. The first seven choices are
+forced by this test and trial division. The scan checks only proper gcds.
 -/
 
-open Finset
-namespace Prefix1052
-theorem B_step {c p : ℕ} (hc : 2 ≤ c) (hp : 2 * c ≤ p + 1) :
-    (1 + 1 / (c : ℚ)) * (((p : ℚ) + 1) / ((p : ℚ) - 1)) ≤ ((c : ℚ) + 1) / ((c : ℚ) - 1) := by
-  have hc' : (2 : ℚ) ≤ c := by exact_mod_cast hc
-  have hp' : 2 * (c : ℚ) ≤ p + 1 := by exact_mod_cast hp
-  have h1 : (0 : ℚ) < c - 1 := by linarith
-  have h2 : (0 : ℚ) < (p : ℚ) - 1 := by linarith
-  have h3 : (0 : ℚ) < c := by linarith
-  have e : (1 + 1 / (c : ℚ)) = ((c : ℚ) + 1) / c := by field_simp
-  rw [e, div_mul_div_comm, div_le_div_iff₀ (mul_pos h3 h2) h1]
-  nlinarith [mul_nonneg (by linarith : (0 : ℚ) ≤ (c : ℚ) + 1) (by linarith : (0 : ℚ) ≤ (p : ℚ) + 1 - 2 * c)]
+open Finset OMA.R_Erdos1052_erdos_1052_R1_H2_R1
+namespace SevenPrimes
 
-theorem B_anti {a b : ℕ} (ha : 2 ≤ a) (hab : a ≤ b) :
-    ((b : ℚ) + 1) / ((b : ℚ) - 1) ≤ ((a : ℚ) + 1) / ((a : ℚ) - 1) := by
-  have ha' : (2 : ℚ) ≤ a := by exact_mod_cast ha
-  have hab' : (a : ℚ) ≤ b := by exact_mod_cast hab
-  rw [div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
+private def M : ℕ := 10^12
+private def A (p : ℕ) : ℚ := 1 + 1 / (p : ℚ)
+private def B (p : ℕ) : ℚ := ((p : ℚ) + 1) / ((p : ℚ) - 1)
 
-theorem one_add_le_B {p : ℕ} (hp : 2 ≤ p) :
-    1 + 1 / (p : ℚ) ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  have hp' : (2 : ℚ) ≤ p := by exact_mod_cast hp
-  have e : (1 + 1 / (p : ℚ)) = ((p : ℚ) + 1) / p := by field_simp
-  rw [e, div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
+private def screen (m p : ℕ) : Bool :=
+  let d := Nat.gcd p m
+  d == 1 || d == p
 
-theorem path_bound (g : ℕ → ℕ) (β : ℕ → ℚ) : ∀ (n : ℕ) (P : Finset ℕ), P.card = n →
-    (∀ p ∈ P, 0 < p) →
-    (∀ p ∈ P, g p ∈ P → g p < p) →
-    (∀ p ∈ P, ∀ p' ∈ P, g p ∈ P → g p = g p' → p = p') →
-    (∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p) →
-    (∀ p ∈ P, g p ∈ P → (1 + 1 / ((g p : ℕ) : ℚ)) * β p ≤ β (g p)) →
-    ∏ p ∈ P, (1 + 1 / (p : ℚ)) ≤ ∏ q ∈ P.filter (fun q => g q ∉ P), β q := by
-  intro n
-  induction n with
-  | zero =>
-    intro P hP _ _ _ _ _
-    rw [Finset.card_eq_zero.mp hP]
-    simp
-  | succ n ih =>
-    intro P hcard hpos hlt hinj hβ hstep
-    have hne : P.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqP, hqmin⟩ : ∃ q ∈ P, ∀ p ∈ P, q ≤ p :=
-      ⟨P.min' hne, Finset.min'_mem P hne, fun p hp => Finset.min'_le P p hp⟩
-    have hgq : g q ∉ P := fun h => absurd (hqmin _ h) (not_le.mpr (hlt q hqP h))
-    have hβpos : ∀ p ∈ P, 0 < β p := fun p hp => by
-      have h0 : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
-      linarith [hβ p hp]
-    have hmem : ∀ x, x ∈ P.erase q → x ∈ P := fun x hx => Finset.mem_of_mem_erase hx
-    have ih' := ih (P.erase q) (by rw [Finset.card_erase_of_mem hqP, hcard]; rfl)
-      (fun p hp => hpos p (hmem p hp))
-      (fun p hp hg => hlt p (hmem p hp) (hmem _ hg))
-      (fun p hp p' hp' hg he => hinj p (hmem p hp) p' (hmem p' hp') (hmem _ hg) he)
-      (fun p hp => hβ p (hmem p hp))
-      (fun p hp hg => hstep p (hmem p hp) (hmem _ hg))
-    have hqL : q ∈ P.filter (fun q => g q ∉ P) := Finset.mem_filter.mpr ⟨hqP, hgq⟩
-    have hrest0 : 0 ≤ ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x :=
-      Finset.prod_nonneg fun x hx =>
-        (hβpos x (Finset.mem_filter.mp (Finset.mem_of_mem_erase hx)).1).le
-    have hq0 : (0 : ℚ) ≤ 1 + 1 / (q : ℚ) := by positivity
-    have key : (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x ≤
-        β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := by
-      by_cases hpar : ∃ p ∈ P, g p = q
-      · obtain ⟨p, hpP, hpq⟩ := hpar
-        have hpne : p ≠ q := by
-          intro h
-          have := hlt p hpP (hpq ▸ hqP)
-          omega
-        have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            insert p ((P.filter (fun q => g q ∉ P)).erase q) := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            by_cases hgx : g x = q
-            · left
-              exact (hinj p hpP x hxP (hpq ▸ hqP) (hpq.trans hgx.symm)).symm
-            · right
-              exact ⟨hxq, hxP, fun h => hx hgx h⟩
-          · rintro (rfl | ⟨hxq, hxP, hx⟩)
-            · exact ⟨⟨hpne, hpP⟩, fun h => absurd hpq h⟩
-            · exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        have hnotin : p ∉ (P.filter (fun q => g q ∉ P)).erase q := by
-          intro h
-          exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase h)).2 (hpq ▸ hqP)
-        rw [hset, Finset.prod_insert hnotin, ← mul_assoc]
-        refine mul_le_mul_of_nonneg_right ?_ hrest0
-        have := hstep p hpP (hpq ▸ hqP)
-        rwa [hpq] at this
-      · have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            (P.filter (fun q => g q ∉ P)).erase q := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            exact ⟨hxq, hxP, fun h => hx (fun hgx => hpar ⟨x, hxP, hgx⟩) h⟩
-          · rintro ⟨hxq, hxP, hx⟩
-            exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        rw [hset]
-        exact mul_le_mul_of_nonneg_right (hβ q hqP) hrest0
-    calc ∏ p ∈ P, (1 + 1 / (p : ℚ))
-        = (1 + 1 / (q : ℚ)) * ∏ p ∈ P.erase q, (1 + 1 / (p : ℚ)) :=
-          (Finset.mul_prod_erase P (fun p : ℕ => (1 + 1 / (p : ℚ))) hqP).symm
-      _ ≤ (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x :=
-          mul_le_mul_of_nonneg_left ih' hq0
-      _ ≤ β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := key
-      _ = ∏ q ∈ P.filter (fun q => g q ∉ P), β q := Finset.mul_prod_erase _ β hqL
+private def keep (p : ℕ) : Bool :=
+  p != 23 && p != 137 && p != 547 &&
+  screen 1947 p && screen 15 p && screen 64883 p && screen 2261 p && screen 1073 p
 
-theorem tail_bound : ∀ (n : ℕ) (Q : Finset ℕ) (a : ℕ), Q.card = n → 4 ≤ a → (∀ q ∈ Q, a ≤ q) →
-    (∀ q ∈ Q, ∀ q' ∈ Q, q < q' → 2 * q + 1 ≤ q') →
-    ∏ q ∈ Q, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ ((a : ℚ) + 1) / ((a : ℚ) - 3) := by
-  intro n
-  induction n with
-  | zero =>
-    intro Q a hQ ha _ _
-    have ha' : (4 : ℚ) ≤ a := by exact_mod_cast ha
-    rw [Finset.card_eq_zero.mp hQ, Finset.prod_empty, le_div_iff₀ (by linarith)]
-    linarith
-  | succ n ih =>
-    intro Q a hcard ha hge hdbl
-    have hne : Q.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqQ, hqmin⟩ : ∃ q ∈ Q, ∀ p ∈ Q, q ≤ p :=
-      ⟨Q.min' hne, Finset.min'_mem Q hne, fun p hp => Finset.min'_le Q p hp⟩
-    have haq : a ≤ q := hge q hqQ
-    have ih' := ih (Q.erase q) (2 * q + 1) (by rw [Finset.card_erase_of_mem hqQ, hcard]; rfl)
-      (by omega)
-      (fun x hx => hdbl q hqQ x (Finset.mem_of_mem_erase hx)
-        (lt_of_le_of_ne (hqmin x (Finset.mem_of_mem_erase hx)) (Finset.ne_of_mem_erase hx).symm))
-      (fun x hx y hy => hdbl x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy))
-    have ha' : (4 : ℚ) ≤ a := by exact_mod_cast ha
-    have haq' : (a : ℚ) ≤ q := by exact_mod_cast haq
-    have hB0 : (0 : ℚ) ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) := div_nonneg (by linarith) (by linarith)
-    rw [← Finset.mul_prod_erase Q _ hqQ]
-    calc ((q : ℚ) + 1) / ((q : ℚ) - 1) * ∏ x ∈ Q.erase q, (((x : ℚ) + 1) / ((x : ℚ) - 1))
-        ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) * ((((2 * q + 1 : ℕ) : ℚ) + 1) / (((2 * q + 1 : ℕ) : ℚ) - 3)) :=
-          mul_le_mul_of_nonneg_left ih' hB0
-      _ ≤ ((q : ℚ) + 1) / ((q : ℚ) - 3) := by
-          push_cast
-          rw [div_mul_div_comm, div_le_div_iff₀ (by nlinarith) (by linarith)]
-          nlinarith
-      _ ≤ ((a : ℚ) + 1) / ((a : ℚ) - 3) := by
-          rw [div_le_div_iff₀ (by linarith) (by linarith)]
-          nlinarith
+private def seeds (j u : ℕ) : List ℕ → List ℕ
+  | [] => if j = 0 then [1] else if j = 1 then [1,3] else if j = 2 then [1,3,9] else [1,3,9,27]
+  | h :: t =>
+    let l := seeds j u t
+    l ++ (l.filter (fun v => h*v ≤ u)).map (h * ·)
 
-theorem exists_child : ∃ g : ℕ → ℕ, ∀ p : ℕ, g p ∣ p + 1 ∧ (g p = 1 → ∃ k, p + 1 = 2 ^ k) ∧
-    (g p ≠ 1 → (g p).Prime ∧ g p ≠ 2) ∧ (∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ p + 1 → g p ≤ c) := by
-  refine ⟨fun p => Nat.minFac ((p + 1) / 2 ^ (p + 1).factorization 2), fun p => ?_⟩
-  beta_reduce
-  have hN : p + 1 ≠ 0 := by omega
-  have hmul := Nat.ordProj_mul_ordCompl_eq_self (p + 1) 2
-  have hodvd : (p + 1) / 2 ^ (p + 1).factorization 2 ∣ p + 1 := Dvd.intro_left _ hmul
-  refine ⟨(Nat.minFac_dvd _).trans hodvd, ?_, ?_, ?_⟩
-  · intro h
-    have h1 : (p + 1) / 2 ^ (p + 1).factorization 2 = 1 := Nat.minFac_eq_one_iff.mp h
-    exact ⟨(p + 1).factorization 2, by rw [h1, mul_one] at hmul; exact hmul.symm⟩
-  · intro h
-    have ho1 : (p + 1) / 2 ^ (p + 1).factorization 2 ≠ 1 := fun h' => h (Nat.minFac_eq_one_iff.mpr h')
-    refine ⟨Nat.minFac_prime ho1, fun h2 => ?_⟩
-    have hd := Nat.minFac_dvd ((p + 1) / 2 ^ (p + 1).factorization 2)
-    rw [h2] at hd
-    exact Nat.not_dvd_ordCompl Nat.prime_two hN hd
-  · intro c hc hc2 hcd
-    apply Nat.minFac_le_of_dvd hc.two_le
-    have h1 : c ∣ 2 ^ (p + 1).factorization 2 * ((p + 1) / 2 ^ (p + 1).factorization 2) := by
-      rw [hmul]; exact hcd
-    exact (Nat.Coprime.dvd_mul_left
-      (Nat.Coprime.pow_right _ ((Nat.coprime_primes hc Nat.prime_two).mpr hc2))).mp h1
+private def dyads (lo u : ℕ) : ℕ → ℕ → List ℕ
+  | 0, _ => []
+  | k+1, n =>
+    if u < n then [] else
+    let l := dyads lo u k (2*n)
+    if decide (lo < n) && keep (n-1) then n :: l else l
 
-theorem mersenne_small {q k : ℕ} (hq : q.Prime) (hk : q + 1 = 2 ^ k) (hlt : q < 8191) :
-    q = 3 ∨ q = 7 ∨ q = 31 ∨ q = 127 := by
-  have hk13 : k < 13 := by
-    by_contra h
-    have : 2 ^ 13 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  interval_cases k <;> simp at hk <;> subst hk <;> first | omega | (norm_num at hq)
+private def roots (j lo u : ℕ) (H : List ℕ) :=
+  (seeds j u H).flatMap fun v => dyads lo u 24 (2*v)
 
-theorem two_mul_le {c p : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hp : p.Prime) (hp2 : p ≠ 2)
-    (hd : c ∣ p + 1) : 2 * c ≤ p + 1 := by
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
+private def cost (l : List ℕ) (x : ℕ) : ℕ :=
+  ((l.filter (fun n => x ≤ n)).map fun n => 2*M/n+1).sum
+
+private def tail (u : ℕ) (H : List ℕ) : ℕ := 2 + (2*H.length + 16)*M/u
+
+private def nextH (H : List ℕ) (n : ℕ) : List ℕ := (n-1) :: H.filter (fun h => n % h != 0)
+
+private def left (j n : ℕ) : ℕ :=
+  if n % 27 = 0 then 0 else if n % 9 = 0 then j-2 else if n % 3 = 0 then j-1 else j
+
+private def scan : ℕ → List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+  | 0, _, _, _, _, _, _ => false
+  | k+1, L, H, j, lo, a, b =>
+    let u := 100*b/a
+    let l := roots j (max lo (b/a)) u H
+    let g := a*M/b
+    let t := tail u H
+    decide (0 < u ∧ u < 2^24 ∧ t < g) && l.all fun n =>
+      decide (t + cost l n < g) ||
+      (L == [31,19,13,11,7,5] && (n == 38 || n == 44)) ||
+      scan k ((n-1) :: L) (nextH H n) (left j n) n (a*n-b) (b*(n-1))
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate : scan 15 [] [] 3 4 115 243 = true := by
+  decide +kernel
+
+private lemma screen_ok (m : ℕ) {p : ℕ} (hp : p.Prime) : screen m p = true := by
+  simpa [screen] using hp.eq_one_or_self_of_dvd _ (Nat.gcd_dvd_left p m)
+
+private lemma seed_mem {u j v : ℕ} {H : List ℕ}
+    (cap : j ≤ 3) (good : ∀ h ∈ H, Nat.Prime h) (hv : v ≤ u)
+    (dv : v ∣ 3^j * H.prod) : v ∈ seeds j u H := by
+  induction H generalizing v with
+  | nil =>
+    simp only [List.prod_nil,mul_one] at dv
+    obtain ⟨i,hi,rfl⟩ := (Nat.dvd_prime_pow (by decide : Nat.Prime 3)).mp dv
+    interval_cases j <;> interval_cases i <;> simp [seeds,pow_two]
+  | cons h t ih =>
+    have ph := good h (by simp)
+    have tg : ∀ q ∈ t, Nat.Prime q := fun q hq => good q (by simp [hq])
+    have dv' : v ∣ h * (3^j * t.prod) := by
+      simpa only [List.prod_cons,mul_left_comm (3^j) h] using dv
+    simp only [seeds,List.mem_append]
+    by_cases d : h ∣ v
+    · obtain ⟨w,rfl⟩ := d
+      have hw : w ≤ u := le_trans (Nat.le_mul_of_pos_left w ph.pos) hv
+      exact Or.inr (List.mem_map.mpr ⟨w,List.mem_filter.mpr
+        ⟨ih tg hw (Nat.dvd_of_mul_dvd_mul_left ph.pos dv'),decide_eq_true hv⟩,rfl⟩)
+    · exact Or.inl (ih tg hv ((ph.coprime_iff_not_dvd.mpr d).symm.dvd_of_dvd_mul_left dv'))
+
+private def Supported (j : ℕ) (H : List ℕ) (n : ℕ) : Prop :=
+  n.factorization 3 ≤ j ∧
+  ∀ c : ℕ, c.Prime → c ∣ n → c = 2 ∨ c = 3 ∨ (c ∈ H ∧ ¬c^2 ∣ n)
+
+private lemma odd_part {u j n : ℕ} {H : List ℕ}
+    (cap : j ≤ 3) (good : ∀ h ∈ H, Nat.Prime h) (hn : 0 < n) (even : 2 ∣ n)
+    (supp : Supported j H n) (le : n ≤ u) :
+    ∃ v ∈ seeds j u H, ∃ i : ℕ, n = 2^i * (2*v) := by
+  obtain ⟨k,v,odd,eq⟩ := Nat.exists_eq_two_pow_mul_odd hn.ne'
+  have dv : v ∣ n := eq ▸ dvd_mul_left _ _
+  have seed : v ∣ 3^j * H.prod := by
+    refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr ?_
+    intro p i hp hi
+    by_cases h0 : i = 0
+    · simp [h0]
+    have pi : p ∣ v := dvd_trans (dvd_pow_self p h0) hi
+    rcases supp.2 p hp (dvd_trans pi dv) with rfl | rfl | ⟨mem,ns⟩
+    · exact (odd.not_two_dvd_nat pi).elim
+    · have small := ((hp.pow_dvd_iff_le_factorization hn.ne').mp (dvd_trans hi dv)).trans supp.1
+      exact dvd_mul_of_dvd_left (pow_dvd_pow _ small) _
+    · have small : i = 1 := by
+        by_contra bad
+        exact ns (dvd_trans (pow_dvd_pow p (by omega : 2 ≤ i)) (dvd_trans hi dv))
+      rw [small,pow_one]
+      exact dvd_mul_of_dvd_right (List.dvd_prod mem) _
+  refine ⟨v,seed_mem cap good (le_trans (Nat.le_of_dvd hn dv) le) seed,?_⟩
+  cases k with
+  | zero => simp only [pow_zero,one_mul] at eq; exact (odd.not_two_dvd_nat (eq ▸ even)).elim
+  | succ i => exact ⟨i,by rw [eq,pow_succ,mul_assoc]⟩
+
+private lemma dyad_mem {lo u n v i k : ℕ} (h : n = 2^i * v) (le : n ≤ u)
+    (lt : lo < n) (pass : keep (n-1) = true) (fuel : i < k) : n ∈ dyads lo u k v := by
+  induction k generalizing i v with
+  | zero => omega
+  | succ k ih =>
+    have vu : v ≤ u := le_trans (Nat.le_mul_of_pos_left v (by positivity : 0 < 2^i)) (h ▸ le)
+    rw [dyads,if_neg (not_lt.mpr vu)]
+    cases i with
+    | zero => simp only [pow_zero,one_mul] at h; subst v; simp [lt,pass]
+    | succ j =>
+      rw [pow_succ,mul_assoc] at h
+      have mem := ih h (by omega)
+      split <;> simp [mem]
+
+private lemma root_mem {lo u j p : ℕ} {H : List ℕ}
+    (cap : j ≤ 3) (good : ∀ h ∈ H, Nat.Prime h)
+    (hp : p.Prime) (out : p ∉ ({23,137,547} : Finset ℕ)) (even : 2 ∣ p+1) (supp : Supported j H (p+1))
+    (lt : lo < p+1) (le : p+1 ≤ u) (bound : u < 2^24) :
+    p+1 ∈ roots j lo u H := by
+  obtain ⟨v,hv,i,e⟩ := odd_part cap good (by omega) even supp le
+  refine List.mem_flatMap.mpr ⟨v,hv,dyad_mem e le lt ?_ ?_⟩
+  · simp at out
+    simp [keep,screen_ok _ hp,out.1,out.2.1,out.2.2]
+  · have h : 2^i ∣ p+1 := e ▸ dvd_mul_right _ _
+    by_contra! bad
+    exact (not_le_of_gt bound) ((Nat.pow_le_pow_right (by decide) bad).trans
+      ((Nat.le_of_dvd (by omega) h).trans le))
+
+private def W (n : ℕ) : ℚ := 2 / (n : ℚ)
+
+private lemma cover {T : Finset ℕ} (P Q : ℕ → Prop) [DecidablePred P] [DecidablePred Q]
+    (h : ∀ n ∈ T, P n ∨ Q n) {a b : ℚ}
+    (pa : ∀ X : Finset ℕ, X ⊆ T → (∀ n ∈ X, P n) → ∑ n ∈ X, W n ≤ a)
+    (qb : ∀ X : Finset ℕ, X ⊆ T → (∀ n ∈ X, Q n) → ∑ n ∈ X, W n ≤ b) :
+    ∑ n ∈ T, W n ≤ a+b := by
+  rw [← sum_filter_add_sum_filter_not T P]
+  exact add_le_add (pa _ (filter_subset _ _) fun _ hn => (mem_filter.mp hn).2)
+    (qb _ (filter_subset _ _) fun n hn => (h n (mem_filter.mp hn).1).resolve_left (mem_filter.mp hn).2)
+
+private lemma dyad_sum {v u : ℕ} (hu : 0 < u) (T : Finset ℕ) (le : ∀ n ∈ T, u ≤ n)
+    (form : ∀ n ∈ T, ∃ i : ℕ, n = 2^i * (2*v)) : ∑ n ∈ T, W n ≤ 4 / (u : ℚ) := by
+  induction T using Finset.induction_on_min generalizing u with
+  | empty => simp; positivity
+  | insert n T lt ih =>
+    have hn := le n (mem_insert_self n T)
+    have pos : 0 < n := by omega
+    obtain ⟨i,hi⟩ := form n (mem_insert_self n T)
+    have next : ∀ m ∈ T, 2*n ≤ m := by
+      intro m hm
+      obtain ⟨j,hj⟩ := form m (mem_insert_of_mem hm)
+      have big : i+1 ≤ j := by
+        by_contra! bad
+        apply (not_le_of_gt (lt m hm))
+        rw [hi,hj]
+        exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) (by omega))
+      rw [hi,hj,← mul_assoc,← pow_succ']
+      exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) big)
+    have key := ih (by omega : 0 < 2*n) next (fun m hm => form _ (mem_insert_of_mem hm))
+    rw [sum_insert (fun h => (lt_irrefl n) (lt n h))]
+    refine le_trans (add_le_add_right key _) (le_trans (b := 4/(n : ℚ)) ?_ ?_)
+    · simp only [W,Nat.cast_mul,Nat.cast_ofNat]; exact le_of_eq (by ring)
+    · exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (by exact_mod_cast hn)
+
+private lemma roots_tail {j u : ℕ} {H : List ℕ} (cap : j ≤ 3) (hu : 0 < u)
+    (T : Finset ℕ) (ok : ∀ n ∈ T, u < n ∧ 2 ∣ n ∧ Supported j H n)
+    (unique : ∀ n ∈ T, ∀ m ∈ T, ∀ h ∈ H, h ∣ n → h ∣ m → n = m) :
+    ∑ n ∈ T, W n ≤ (2*(H.length : ℚ) + 16) / (u : ℚ) := by
+  classical
+  rw [add_div]
+  apply cover (fun n => ∃ h ∈ H, h ∣ n) (fun n => ¬∃ h ∈ H, h ∣ n) (fun _ _ => em _)
+  · intro X sub h
+    choose! f mem dv using h
+    have card : X.card ≤ H.length := by
+      refine le_trans (card_le_card_of_injOn f (t := H.toFinset) ?_ ?_) (List.toFinset_card_le _)
+      · exact fun x hx => List.mem_toFinset.mpr (mem _ hx)
+      · intro x hx y hy e
+        exact unique x (sub hx) y (sub hy) (f x) (mem _ hx) (dv _ hx) (e.symm ▸ dv y hy)
+    calc ∑ n ∈ X, W n ≤ ∑ _n ∈ X, 2 / (u : ℚ) := by
+            refine sum_le_sum (fun n hn => div_le_div_of_nonneg_left (by norm_num) (by positivity) ?_)
+            exact_mod_cast (ok n (sub hn)).1.le
+         _ = 2*(X.card : ℚ) / u := by rw [sum_const,nsmul_eq_mul]; ring
+         _ ≤ _ := by gcongr
+  · intro X sub ns
+    let D (v n : ℕ) := ∃ i : ℕ, n = 2^i * (2*v)
+    have forms : ∀ n ∈ X, D 1 n ∨ D 3 n ∨ D 9 n ∨ D 27 n := by
+      intro n hn
+      obtain ⟨gt,even,supp⟩ := ok n (sub hn)
+      have empty : Supported 3 [] n := by
+        refine ⟨supp.1.trans cap,?_⟩
+        intro c pc dv
+        rcases supp.2 c pc dv with h | h | ⟨h,_⟩
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+        · exact (ns n hn ⟨c,h,dv⟩).elim
+      obtain ⟨v,hv,eq⟩ := odd_part (le_refl 3) (fun _ h => by simp at h) (by omega) even empty (le_refl n)
+      simp [seeds] at hv
+      rcases hv with rfl | rfl | rfl | rfl
+      · exact Or.inl eq
+      · exact Or.inr (Or.inl eq)
+      · exact Or.inr (Or.inr (Or.inl eq))
+      · exact Or.inr (Or.inr (Or.inr eq))
+    have bound : ∀ v : ℕ, ∀ Y : Finset ℕ, Y ⊆ X → (∀ n ∈ Y, D v n) → ∑ n ∈ Y, W n ≤ 4 / (u : ℚ) :=
+      fun _ Y s => dyad_sum hu Y (fun n hn => (ok n (sub (s hn))).1.le)
+    rw [show 16/(u : ℚ) = 4/u + (4/u + (4/u + 4/u)) by ring]
+    apply cover (D 1) (fun n => D 3 n ∨ D 9 n ∨ D 27 n) forms (bound 1)
+    intro Y s decomp
+    apply cover (D 3) (fun n => D 9 n ∨ D 27 n) decomp (fun Z t => bound 3 Z (t.trans s))
+    intro Z t forms'
+    apply cover (D 9) (D 27) forms'
+    · exact fun V h => bound 9 V (h.trans (t.trans s))
+    · exact fun V h => bound 27 V (h.trans (t.trans s))
+
+private structure State (j : ℕ) (H : List ℕ) (lo a b : ℕ) (P : Finset ℕ) : Prop where
+  cap : j ≤ 3
+  ternary : ∑ p ∈ P, (p+1).factorization 3 ≤ j
+  good : ∀ h ∈ H, Nat.Prime h
+  simple : ∀ p ∈ P, Nat.Prime p ∧ p ≠ 2 ∧ lo < p+1
+  support : ∀ p ∈ P, ∀ c : ℕ, Nat.Prime c → c ∣ p+1 →
+    c = 2 ∨ c = 3 ∨ ((c ∈ P ∨ c ∈ H) ∧ ¬c^2 ∣ p+1)
+  unique : ∀ p ∈ P, ∀ q ∈ P, ∀ c : ℕ, (c ∈ P ∨ c ∈ H) → c ∣ p+1 → c ∣ q+1 → p = q
+  pos : 0 < a ∧ a < b
+  small : (1 - (a : ℚ) / b) * (∏ p ∈ P, A p) < 1
+  big : 1 ≤ (1 + 1 / (M : ℚ)) * (1 - (a : ℚ) / b) * (∏ p ∈ P, A p)
+
+variable {j lo a b : ℕ} {H : List ℕ} {P : Finset ℕ}
+
+private lemma State.even (s : State j H lo a b P) {p : ℕ} (hp : p ∈ P) : 2 ∣ p+1 := by
+  obtain ⟨k,h⟩ := (s.simple p hp).1.odd_of_ne_two (s.simple p hp).2.1
+  exact ⟨k+1, by omega⟩
+
+private lemma State.lower (s : State j H lo a b P) {p : ℕ} (hp : p ∈ P) :
+    max lo (b/a) < p+1 := by
+  obtain ⟨ap,ab⟩ := s.pos
+  have bp : 0 < b := by omega
+  have pp := (s.simple p hp).1.pos
+  have aq : (a : ℚ) < b := by exact_mod_cast ab
+  have non : 0 ≤ 1 - (a : ℚ) / b := sub_nonneg.mpr ((div_le_one (by positivity)).mpr aq.le)
+  have h : (1 - (a : ℚ) / b) * A p < 1 := by
+    refine lt_of_le_of_lt (mul_le_mul_of_nonneg_left ?_ non) s.small
+    rw [← prod_singleton A p]
+    exact prod_le_prod_of_subset_of_one_le (singleton_subset_iff.mpr hp)
+      (fun _ _ => by unfold A; positivity) (fun q _ _ => le_add_of_nonneg_right (by positivity))
+  unfold A at h
+  field_simp at h
+  refine max_lt (s.simple p hp).2.2 ((Nat.div_lt_iff_lt_mul ap).mpr ?_)
+  have : (b : ℚ) < ((p : ℚ)+1)*a := by nlinarith
+  exact_mod_cast this
+
+private lemma State.remove (s : State j H lo a b P) {p : ℕ} (hp : p ∈ P)
+    (first : ∀ q ∈ P, p ≤ q) :
+    State (left j (p+1)) (nextH H (p+1)) (p+1) (a*(p+1)-b) (b*(p+1-1)) (P.erase p) := by
+  obtain ⟨ap,ab⟩ := s.pos
+  have bp : 0 < b := by omega
+  have pp := (s.simple p hp).1.pos
+  have gt : b < a*(p+1) := by
+    rw [mul_comm]
+    exact (Nat.div_lt_iff_lt_mul ap).mp (lt_of_le_of_lt (le_max_right _ _) (s.lower hp))
+  have eq : 1 - (↑(a*(p+1)-b) : ℚ) / ↑(b*(p+1-1)) = (1 - (a : ℚ)/b) * A p := by
+    rw [Nat.add_sub_cancel,Nat.cast_sub gt.le]
+    simp only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,A]
+    field_simp
+    ring
+  have cross : (1 - (↑(a*(p+1)-b) : ℚ) / ↑(b*(p+1-1))) * (∏ q ∈ P.erase p, A q) =
+      (1 - (a : ℚ)/b) * (∏ q ∈ P, A q) := by rw [eq,mul_assoc,mul_prod_erase _ _ hp]
+  constructor
+  · have := s.cap
+    unfold left
+    split_ifs <;> omega
+  · have t := s.ternary
+    rw [← add_sum_erase P _ hp] at t
+    have := s.cap
+    unfold left
+    split_ifs with many nine three
+    · have div : 3^3 ∣ p+1 := Nat.dvd_of_mod_eq_zero many
+      have ge := ((by decide : Nat.Prime 3).pow_dvd_iff_le_factorization (by omega : p+1 ≠ 0)).mp div
+      omega
+    · have div : 3^2 ∣ p+1 := Nat.dvd_of_mod_eq_zero nine
+      have ge := ((by decide : Nat.Prime 3).pow_dvd_iff_le_factorization (by omega : p+1 ≠ 0)).mp div
+      omega
+    · have div : 3 ∣ p+1 := Nat.dvd_of_mod_eq_zero three
+      have ge := (by decide : Nat.Prime 3).factorization_pos_of_dvd (by omega : p+1 ≠ 0) div
+      omega
     · omega
-  have hcop : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
-  exact Nat.le_of_dvd (by omega) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hd)
+  · intro h hh
+    simp only [nextH,Nat.add_sub_cancel,List.mem_cons,List.mem_filter] at hh
+    rcases hh with rfl|⟨mem,_⟩
+    · exact (s.simple _ hp).1
+    · exact s.good _ mem
+  · intro q hq
+    obtain ⟨ne,mem⟩ := mem_erase.mp hq
+    obtain ⟨pr,n2,_⟩ := s.simple q mem
+    exact ⟨pr,n2,by have := first q mem; omega⟩
+  · intro q hq c pc d
+    obtain ⟨ne,mem⟩ := mem_erase.mp hq
+    rcases s.support q mem c pc d with h|h|⟨hc,ns⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    refine Or.inr (Or.inr ⟨?_,ns⟩)
+    by_cases e : c = p
+    · exact Or.inr (by simp [nextH,e])
+    rcases hc with h|h
+    · exact Or.inl (mem_erase.mpr ⟨e,h⟩)
+    · have notdv : ¬ c ∣ p+1 := fun dv => ne (s.unique _ mem _ hp c (Or.inr h) d dv)
+      exact Or.inr (List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨h,by simpa [Nat.dvd_iff_mod_eq_zero] using notdv⟩))
+  · intro q hq r hr c hc
+    refine s.unique _ (mem_of_mem_erase hq) _ (mem_of_mem_erase hr) c ?_
+    rcases hc with h|h
+    · exact Or.inl (mem_of_mem_erase h)
+    · simp only [nextH,Nat.add_sub_cancel,List.mem_cons,List.mem_filter] at h
+      rcases h with rfl|⟨h,_⟩
+      · exact Or.inl hp
+      · exact Or.inr h
+  · rw [Nat.add_sub_cancel]
+    have := Nat.mul_lt_mul_of_pos_right ab (show 0 < p+1 by omega)
+    rw [Nat.mul_add b,Nat.mul_one] at this
+    omega
+  · rw [cross]; exact s.small
+  · rw [mul_assoc,cross,← mul_assoc]; exact s.big
+
+private lemma State.step (s : State j H lo a b P) {p c : ℕ} (hp : p ∈ P) (hc : c ∈ P)
+    (d : c ∣ p+1) : 2*c ≤ p+1 := by
+  have odd := (s.simple c hc).1.odd_of_ne_two (s.simple c hc).2.1
+  have both := (Nat.prime_two.coprime_iff_not_dvd.mpr odd.not_two_dvd_nat).mul_dvd_of_dvd_of_dvd
+    (s.even hp) d
+  exact Nat.le_of_dvd (by omega) both
+
+private lemma State.root (s : State j H lo a b P) {p : ℕ} (hp : p ∈ P)
+    (none : ∀ c ∈ P, ¬c ∣ p+1) : Supported j H (p+1) := by
+  refine ⟨(single_le_sum (f := fun x : ℕ => (x+1).factorization 3) (fun _ _ => Nat.zero_le _) hp).trans s.ternary,?_⟩
+  intro c pc d
+  rcases s.support p hp c pc d with h|h|⟨h,ns⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr ⟨h.resolve_left (fun e => none c e d),ns⟩)
+
+private lemma path_loss (Q : Finset ℕ) (high : ∀ q ∈ Q, 2 ≤ q) :
+    1 - (∑ q ∈ Q, W (q+1)) ≤ (∏ q ∈ Q, B q)⁻¹ := by
+  induction Q using Finset.induction_on with
+  | empty => simp
+  | @insert p Q np ih =>
+    specialize ih (fun q hq => high q (mem_insert_of_mem hq))
+    have hp : (2 : ℚ) ≤ p := by exact_mod_cast high p (mem_insert_self p Q)
+    have eq : (B p)⁻¹ = 1 - W (p+1) := by
+      simp only [B,W,inv_div,Nat.cast_add,Nat.cast_one]
+      field_simp
+      ring
+    have pos : 0 ≤ 1 - W (p+1) := by
+      rw [← eq]; unfold B
+      exact inv_nonneg.mpr (div_nonneg (by positivity) (by linarith))
+    rw [sum_insert np,prod_insert np,mul_inv,eq]
+    have nn : 0 ≤ ∑ q ∈ Q, W (q+1) := sum_nonneg (fun _ _ => by unfold W; positivity)
+    have pn : 0 ≤ W (p+1) := by unfold W; positivity
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left ih pos)
+    nlinarith [mul_nonneg pn nn]
+
+private lemma State.loss (s : State j H lo a b P) :
+    ∃ T : Finset ℕ,
+      (∀ n ∈ T, ∃ p ∈ P, n = p+1 ∧ Supported j H n) ∧
+      (a : ℚ) / b ≤ 1 / (M : ℚ) + ∑ n ∈ T, W n := by
+  classical
+  have choose : ∀ p : ℕ, ∃ c : ℕ, (c ∈ P → c ∣ p+1) ∧ (c ∉ P → ∀ d ∈ P, ¬d ∣ p+1) := by
+    intro p
+    by_cases h : ∃ c ∈ P, c ∣ p+1
+    · obtain ⟨c,hc,d⟩ := h
+      exact ⟨c,fun _ => d,fun e => (e hc).elim⟩
+    · exact ⟨2,fun h2 => ((s.simple _ h2).2.1 rfl).elim,fun _ d hd e => h ⟨d,hd,e⟩⟩
+  choose f hf using choose
+  let Q := P.filter fun p => f p ∉ P
+  have high : ∀ p ∈ P, 2 ≤ p := fun p h => (s.simple p h).1.two_le
+  have path : (∏ p ∈ P, A p) ≤ ∏ q ∈ Q, B q := by
+    refine path_bound f B P.card P rfl (fun p hp => (s.simple p hp).1.pos) ?_ ?_
+      (fun p hp => one_add_le_B (high p hp)) ?_
+    · intro p hp h
+      have := s.step hp h ((hf p).1 h)
+      have := high (f p) h
+      omega
+    · intro p hp q hq h e
+      apply s.unique _ hp _ hq (f p) (Or.inl h) ((hf p).1 h)
+      rw [e] at h ⊢
+      exact (hf q).1 h
+    · intro p hp h
+      exact B_step (high _ h) (s.step hp h ((hf p).1 h))
+  refine ⟨Q.image (· + 1),?_,?_⟩
+  · intro n hn
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hn
+    obtain ⟨mem,out⟩ := mem_filter.mp hp
+    exact ⟨p,mem,rfl,s.root mem ((hf p).2 out)⟩
+  · rw [sum_image (fun x _ y _ e => Nat.add_right_cancel e)]
+    have ge := path_loss Q (fun q h => high _ (mem_filter.mp h).1)
+    obtain ⟨ap,ab⟩ := s.pos
+    have bp : 0 < b := by omega
+    have mp : 0 < M := by decide
+    have non : 0 ≤ 1 - (a : ℚ) / b := sub_nonneg.mpr ((div_le_one (by positivity)).mpr
+      (by exact_mod_cast ab.le))
+    have bpq : 0 < ∏ q ∈ Q, B q := by
+      apply prod_pos
+      intro q hq
+      have h : (2 : ℚ) ≤ q := by exact_mod_cast high q (mem_filter.mp hq).1
+      exact div_pos (by positivity) (by linarith)
+    have loss : (∏ q ∈ Q, B q)⁻¹ ≤ (1 + 1 / (M : ℚ)) * (1 - (a : ℚ) / b) := by
+      rw [inv_eq_one_div,div_le_iff₀ bpq]
+      exact s.big.trans (mul_le_mul_of_nonneg_left path (mul_nonneg (by positivity) non))
+    have nn : 0 ≤ (1 / (M : ℚ)) * ((a : ℚ) / b) := by positivity
+    linarith
+
+private lemma roundup {n d : ℕ} (hd : 0 < d) :
+    (n : ℚ) / d ≤ ((↑(n/d+1) : ℚ)) := by
+  rw [div_le_iff₀ (by positivity)]
+  exact_mod_cast (show n ≤ (n/d+1)*d by rw [mul_comm]; exact (Nat.lt_mul_div_succ n hd).le)
+
+private lemma list_cost (l : List ℕ) (X : Finset ℕ) (sub : ∀ n ∈ X, n ∈ l)
+    (pos : ∀ n ∈ X, 0 < n) :
+    (∑ n ∈ X, W n) * (M : ℚ) ≤ ((l.map fun n => 2*M/n+1).sum : ℕ) := by
+  induction l generalizing X with
+  | nil =>
+    have : X = ∅ := eq_empty_iff_forall_notMem.mpr (fun n hn => by simpa using sub n hn)
+    simp [this]
+  | cons n l ih =>
+    simp only [List.map_cons,List.sum_cons,Nat.cast_add]
+    by_cases h : n ∈ X
+    · have key := ih (X.erase n) (fun m hm => (List.mem_cons.mp (sub m (mem_of_mem_erase hm))).resolve_left
+        (mem_erase.mp hm).1) (fun _ hm => pos _ (mem_of_mem_erase hm))
+      rw [← add_sum_erase X W h,add_mul]
+      refine add_le_add ?_ key
+      have eq : W n * (M : ℚ) = ((↑(2*M) : ℚ)) / n := by unfold W; push_cast; ring
+      rw [eq]
+      simpa only [Nat.cast_add,Nat.cast_one] using roundup (n := 2*M) (pos n h)
+    · refine le_trans (ih X ?_ pos) (le_add_of_nonneg_left (by positivity))
+      intro m hm
+      exact (List.mem_cons.mp (sub m hm)).resolve_left (fun e => h (e ▸ hm))
+
+private lemma State.threshold (s : State j H lo a b P)
+    {u : ℕ} (hu : 0 < u) (l : List ℕ)
+    (contains : ∀ p ∈ P, Supported j H (p+1) → p+1 ≤ u → p+1 ∈ l) :
+    a*M/b ≤ tail u H + (l.map fun n => 2*M/n+1).sum := by
+  obtain ⟨T,prop,loss⟩ := s.loss
+  have mp : 0 < M := by decide
+  have bp : 0 < b := lt_trans s.pos.1 s.pos.2
+  have ht : ∑ n ∈ T.filter (fun n => u < n), W n ≤
+      (2*(H.length : ℚ) + 16) / (u : ℚ) := by
+    apply roots_tail s.cap hu
+    · intro n hn
+      obtain ⟨mem,gt⟩ := mem_filter.mp hn
+      obtain ⟨p,hp,rfl,supp⟩ := prop n mem
+      exact ⟨gt,s.even hp,supp⟩
+    · intro n hn m hm c hc d e
+      obtain ⟨p,hp,rfl,_⟩ := prop n (mem_filter.mp hn).1
+      obtain ⟨q,hq,rfl,_⟩ := prop m (mem_filter.mp hm).1
+      exact congrArg (·+1) (s.unique p hp q hq c (Or.inr hc) d e)
+  have hs : (∑ n ∈ T.filter (fun n => ¬ u < n), W n) * (M : ℚ) ≤
+      ((l.map fun n => 2*M/n+1).sum : ℕ) := by
+    apply list_cost
+    · intro n hn
+      obtain ⟨mem,le⟩ := mem_filter.mp hn
+      obtain ⟨p,hp,rfl,supp⟩ := prop n mem
+      exact contains _ hp supp (le_of_not_gt le)
+    · intro n hn
+      obtain ⟨p,_,rfl,_⟩ := prop n (mem_filter.mp hn).1
+      omega
+  have tf : ((2*(H.length : ℚ) + 16) / u) * M + 1 ≤ (tail u H : ℚ) := by
+    have h := roundup (n := (2*H.length+16)*M) hu
+    unfold tail
+    push_cast at h ⊢
+    rw [div_mul_eq_mul_div]
+    linarith
+  have fl : (↑(a*M/b) : ℚ) ≤ (a : ℚ)/b * M := by
+    rw [div_mul_eq_mul_div,le_div_iff₀ (by positivity)]
+    exact_mod_cast Nat.div_mul_le_self (a*M) b
+  rw [← sum_filter_add_sum_filter_not T (fun n => u < n)] at loss
+  have hl := mul_le_mul_of_nonneg_right loss (by positivity : (0 : ℚ) ≤ M)
+  have tt := mul_le_mul_of_nonneg_right ht (by positivity : (0 : ℚ) ≤ M)
+  rw [add_mul,div_mul_cancel₀ _ (by positivity : (M : ℚ) ≠ 0)] at hl
+  apply Nat.cast_le (α := ℚ) |>.mp
+  rw [Nat.cast_add]
+  linarith
+
+private def Prefix (X : Finset ℕ) : Prop :=
+  ∃ q ∈ ({37,43} : Finset ℕ),
+    insert q ({5,7,11,13,19,31} : Finset ℕ) ⊆ X ∧
+    (∀ p ∈ X, p < q + 1 → p ∈ insert q ({5,7,11,13,19,31} : Finset ℕ))
+
+private lemma sound (k : ℕ) (L : List ℕ) (s : State j H lo a b P)
+    (out : ∀ p ∈ P, p ∉ ({23,137,547} : Finset ℕ))
+    (pass : scan k L H j lo a b = true) : Prefix (P ∪ L.toFinset) := by
+  induction k generalizing L H j lo a b P with
+  | zero => simp [scan] at pass
+  | succ k ih =>
+    let u := 100*b/a
+    let l := roots j (max lo (b/a)) u H
+    change (decide (0 < u ∧ u < 2^24 ∧ tail u H < a*M/b) && l.all (fun n =>
+      decide (tail u H + cost l n < a*M/b) ||
+      (L == [31,19,13,11,7,5] && (n == 38 || n == 44)) ||
+      scan k ((n-1) :: L) (nextH H n) (left j n) n (a*n-b) (b*(n-1)))) = true at pass
+    obtain ⟨check,branches⟩ := Bool.and_eq_true_iff.mp pass
+    obtain ⟨hu,ur,low⟩ := of_decide_eq_true check
+    have inside : ∀ p ∈ P, Supported j H (p+1) → p+1 ≤ u → p+1 ∈ l := by
+      intro p hp sup le
+      exact root_mem s.cap s.good (s.simple p hp).1 (out p hp) (s.even hp) sup (s.lower hp) le ur
+
+    have some_small : ∃ p ∈ P, p+1 ≤ u := by
+      by_contra! h
+      have key := s.threshold hu [] (fun p hp _ le => (not_le_of_gt (h p hp) le).elim)
+      exact (not_le_of_gt low) (by simpa using key)
+    obtain ⟨q,hq,lq⟩ := some_small
+    have ne : P.Nonempty := ⟨q,hq⟩
+    let p := P.min' ne
+    have hp : p ∈ P := P.min'_mem ne
+    have first : ∀ r ∈ P, p ≤ r := fun r hr => min'_le P _ hr
+    have sup : Supported j H (p+1) := by
+      apply s.root hp
+      intro c hc d
+      have hh := s.step hp hc d
+      have := first c hc
+      have := (s.simple c hc).1.two_le
+      omega
+    have mem := inside p hp sup (le_trans (Nat.add_le_add_right (first q hq) 1) lq)
+    have branch := List.all_eq_true.mp branches (p+1) mem
+    simp only [Bool.or_eq_true_iff,Nat.add_sub_cancel] at branch
+    rcases branch with (done|found)|recu
+    · exfalso
+      apply (not_le_of_gt (of_decide_eq_true done))
+      apply s.threshold hu (l.filter (fun n => p+1 ≤ n))
+      intro r hr sp le
+      exact List.mem_filter.mpr ⟨inside r hr sp le,decide_eq_true (Nat.add_le_add_right (first r hr) 1)⟩
+    · simp only [Bool.and_eq_true, beq_iff_eq, Bool.or_eq_true_iff] at found
+      obtain ⟨rfl,hit⟩ := found
+      have pat : [31,19,13,11,7,5].toFinset = ({5,7,11,13,19,31} : Finset ℕ) := by decide
+      rw [pat]
+      refine ⟨p,by simp; omega,insert_subset (mem_union_left _ hp) subset_union_right,?_⟩
+      intro r hr le
+      rcases mem_union.mp hr with mem|mem
+      · exact mem_insert.mpr (Or.inl (by have := first r mem; omega))
+      · exact mem_insert_of_mem mem
+    · have res := ih (p::L) (s.remove hp first) (fun r hr => out r (mem_of_mem_erase hr)) recu
+      have same : P.erase p ∪ (p::L).toFinset = P ∪ L.toFinset := by
+        ext r
+        simp only [mem_union,mem_erase,List.mem_toFinset,List.mem_cons]
+        by_cases e : r = p
+        · subst r; simp [hp]
+        · simp [e]
+      exact same ▸ res
+
 private lemma mod_nine {a : ℕ} (hmod : a % 6 = 5) : (2 ^ a + 1) % 9 = 6 := by
   obtain ⟨k, rfl⟩ : ∃ k, a = 6 * k + 5 := ⟨a / 6, by omega⟩
   rw [pow_add, pow_mul, Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
@@ -203,22 +585,35 @@ private lemma fac_three_of_mod_nine {N : ℕ} (h : N % 9 = 6) : N.factorization 
   rw [Nat.prime_three.pow_dvd_iff_le_factorization hne] at h1 h2
   omega
 
-private def A (p : ℕ) : ℚ := 1 + 1 / (p : ℚ)
-private def B (p : ℕ) : ℚ := ((p : ℚ) + 1) / ((p : ℚ) - 1)
-private def cost (p : ℕ) : ℕ := if 9 ∣ p+1 then 2 else if 3 ∣ p+1 then 1 else 0
+private lemma two_mod_three {n : ℕ} (h : n % 3 = 2) :
+    ∃ q : ℕ, q.Prime ∧ q ∣ n ∧ q % 3 = 2 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    have pr := Nat.minFac_prime (by omega : n ≠ 1)
+    have dv := Nat.minFac_dvd n
+    by_cases eq : n.minFac % 3 = 2
+    · exact ⟨_,pr,dv,eq⟩
+    obtain ⟨m,hm⟩ := dv
+    have hm0 : 0 < m := Nat.pos_of_ne_zero (by intro e; rw [e,mul_zero] at hm; omega)
+    have lt : m < n := by
+      have := Nat.mul_le_mul_right m pr.two_le
+      omega
+    have mod : m % 3 = 2 := by
+      have key := Nat.mul_mod n.minFac m 3
+      rw [← hm,h] at key
+      have lo : n.minFac % 3 ≤ 1 := by omega
+      interval_cases n.minFac % 3 <;> simp at key
+      omega
+    obtain ⟨q,pq,dq,rq⟩ := ih m lt mod
+    exact ⟨q,pq,dvd_trans dq (by rw [hm]; exact dvd_mul_left ..),rq⟩
 
-private structure Context (P : Finset ℕ) : Prop where
-  prime : ∀ p ∈ P, p.Prime ∧ 3 < p ∧ p ∉ ({23,137,547} : Finset ℕ)
-  closed : ∀ c, c.Prime → 3 < c → ∀ p ∈ P, c ∣ p+1 → c ∈ P
-  uniqueParent : ∀ c ∈ P, ∀ p ∈ P, ∀ r ∈ P, c ∣ p+1 → c ∣ r+1 → p = r
-  budget : ∑ p ∈ P, cost p ≤ 4
-  reserve : ∃ r ∈ P, 2000001 ≤ r ∧ 1 ≤ cost r
-  lower : 1897 / 1000 < ∏ p ∈ P, A p
-
-private lemma contextOf {a : ℕ} {P : Finset ℕ} (hbig : 2^80 < a)
+private lemma reserve {a : ℕ}
     (hP : ∀ p ∈ P, p.Prime ∧ 3 < p ∧ p ∉ ({23,137,547} : Finset ℕ))
-    (E : (2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1)) =
-      2 ^ (a + 1) * 243 * (∏ p ∈ P, p)) (floor : ∀ q ∈ P, q ∣ 2^a+1 → 2^81 ≤ q) (hmod : a % 6 = 5) : Context P := by
+    (E : (2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1)) = 2 ^ (a + 1) * 243 * (∏ p ∈ P, p))
+    (hmod : a % 6 = 5) :
+    ∃ q ∈ P, q ∣ 2^a+1 ∧ (∑ p ∈ P.erase q, (p+1).factorization 3) ≤ 3 ∧
+      ∀ r : ℕ, 3 < r → (∑ p ∈ P.erase q, (p+1).factorization r) ≤
+        if r ∈ P.erase q then 1 else 0 := by
   have hPne : ∀ p ∈ P, p ≠ 0 := fun p hp => (hP p hp).1.ne_zero
   have hP1ne : ∀ p ∈ P, p + 1 ≠ 0 := fun p _ => Nat.succ_ne_zero p
   have hA : 2 ^ a + 1 ≠ 0 := by positivity
@@ -231,14 +626,14 @@ private lemma contextOf {a : ℕ} {P : Finset ℕ} (hbig : 2^80 < a)
     intro r
     rw [Nat.factorization_mul (by positivity) hprod1, Nat.factorization_mul hA (by norm_num),
       Nat.factorization_prod hP1ne]
-    simp [Finsupp.coe_finset_sum, Finset.sum_apply]
+    simp [Finset.sum_apply]
   have hfacR : ∀ r, (2 ^ (a + 1) * 243 * (∏ p ∈ P, p)).factorization r =
       (2 ^ (a + 1)).factorization r + (243 : ℕ).factorization r +
         ∑ p ∈ P, p.factorization r := by
     intro r
     rw [Nat.factorization_mul (by positivity) hprod, Nat.factorization_mul hB (by norm_num),
       Nat.factorization_prod hPne]
-    simp [Finsupp.coe_finset_sum, Finset.sum_apply]
+    simp [Finset.sum_apply]
   -- valuations at 3
   have E3 : ((2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1))).factorization 3 =
       (2 ^ (a + 1) * 243 * (∏ p ∈ P, p)).factorization 3 := by rw [E]
@@ -259,1415 +654,165 @@ private lemma contextOf {a : ℕ} {P : Finset ℕ} (hbig : 2^80 < a)
     omega
   rw [hfacL, hfacR, v3A, v3B, v3C, v3D, v3p] at E3
   have S3 : ∑ p ∈ P, (p + 1).factorization 3 = 4 := by omega
-
-  have other : ∀ c, c.Prime → 3 < c → (∑ p ∈ P, (p+1).factorization c) ≤
-      ∑ p ∈ P, p.factorization c := by
-    intro c hc hc3
-    have hc2 : c ≠ 2 := by omega
-    have hc3' : c ≠ 3 := by omega
-    have H := (hfacL c).symm.trans ((congrArg (fun n : ℕ => n.factorization c) E).trans (hfacR c))
-    have hzero : (2^(a+1)).factorization c = 0 := by
-      simp [Nat.factorization_pow, Nat.prime_two.factorization, Finsupp.single_apply, hc2, Ne.symm hc2]
-    have hzero' : (243:ℕ).factorization c = 0 := by
-      rw [show (243:ℕ) = 3^5 by decide, Nat.factorization_pow, Nat.prime_three.factorization]
-      simp [Finsupp.single_apply, hc3', Ne.symm hc3']
+  have ord : ∀ r : ℕ, 3 < r → (2^a+1).factorization r + (∑ p ∈ P, (p+1).factorization r) ≤
+      if r ∈ P then 1 else 0 := by
+    intro r gt
+    have ea : (2 ^ (a+1)).factorization r = 0 := by
+      simp [Nat.factorization_pow,Nat.prime_two.factorization,show r ≠ 2 by omega]
+    have eb : (243 : ℕ).factorization r = 0 := by
+      rw [show (243 : ℕ) = 3^5 by decide,Nat.factorization_pow,Nat.prime_three.factorization]
+      simp [show r ≠ 3 by omega]
+    have ep : (∑ p ∈ P, p.factorization r) = if r ∈ P then 1 else 0 := by
+      calc
+        _ = ∑ p ∈ P, if p = r then 1 else 0 := by
+          refine sum_congr rfl fun p hp => ?_
+          rw [(hP p hp).1.factorization]
+          simp [Finsupp.single_apply]
+        _ = _ := by simp
+    have bal := hfacL r
+    rw [E,hfacR,ea,eb,ep] at bal
     omega
-  have sumP : ∀ c, c.Prime → (∑ p ∈ P, p.factorization c) = if c ∈ P then 1 else 0 := by
-    intro c hc
-    simp only [Finset.sum_congr rfl (fun p hp => congrArg (fun f : ℕ →₀ ℕ => f c) (hP p hp).1.factorization), Finsupp.single_apply]
-    simp
-  have vone : ∀ c, c.Prime → ∀ p, c ∣ p+1 → 1 ≤ (p+1).factorization c := by
-    intro c hc p hd
-    exact hc.pow_dvd_iff_le_factorization (Nat.succ_ne_zero p) |>.mp (by simpa using hd)
-  constructor
-  · exact hP
-  · intro c hc hc3 p hp hd
-    have h := other c hc hc3
-    rw [sumP c hc] at h
-    have := Finset.single_le_sum (f := fun p : ℕ => (p+1).factorization c) (fun _ _ => Nat.zero_le _) hp
-    have := vone c hc p hd
-    split at h <;> omega
-  · intro c hc p hp r hr hdp hdr
-    by_contra hne
-    have h := other c (hP c hc).1 (hP c hc).2.1
-    rw [sumP c (hP c hc).1, if_pos hc] at h
-    have hs : ({p,r}:Finset ℕ) ⊆ P := by
-      intro x hx
-      simp only [mem_insert, mem_singleton] at hx
-      rcases hx with rfl | rfl <;> assumption
-    have hl := Finset.sum_le_sum_of_subset_of_nonneg (f := fun x : ℕ => (x+1).factorization c) hs (fun _ _ _ => Nat.zero_le _)
-    rw [Finset.sum_pair hne] at hl
-    have := vone c (hP c hc).1 p hdp
-    have := vone c (hP c hc).1 r hdr
-    omega
-  · rw [← S3]
-    apply Finset.sum_le_sum
-    intro p hp
-    unfold cost
-    split
-    · apply (Nat.prime_three.pow_dvd_iff_le_factorization (Nat.succ_ne_zero p)).mp
-      assumption
-    · split
-      · exact vone 3 Nat.prime_three p (by assumption)
-      · omega
-  · have h9 := mod_nine hmod
-    let N := (2^a+1)/3
-    have hN : N % 3 = 2 := by dsimp [N]; omega
-    have he : 2^a+1 = 3*N := by dsimp [N]; omega
-    obtain ⟨r,hr,hd,hm⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.exists_prime_mod3 N hN
-    have hdiv : r ∣ 2^a+1 := by rw [he]; exact dvd_mul_of_dvd_right hd 3
-    have hne : r ≠ 2 := by
-      rintro rfl
-      obtain ⟨a', rfl⟩ : ∃ b, a = b+1 := ⟨a-1, by omega⟩
-      rw [pow_succ] at hdiv
+  have mod := mod_nine hmod
+  obtain ⟨q,pq,dq,mq⟩ := two_mod_three (show ((2^a+1)/3) % 3 = 2 by omega)
+  have d : q ∣ 2^a+1 := dvd_trans dq (Nat.div_dvd_of_dvd (by omega))
+  have gt : 3 < q := by
+    have h := pq.two_le
+    have ne : q ≠ 2 := by
+      intro e
+      have x := dvd_pow_self 2 (show a ≠ 0 by omega)
+      rw [e] at d
       omega
-    have hR : r ∣ 2^(a+1)*243*(∏ p ∈ P, p) := by rw [← E]; exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hdiv _) _
-    have hmem : r ∈ P := by
-      rcases hr.dvd_mul.mp hR with h | h
-      · rcases hr.dvd_mul.mp h with h | h
-        · exact (hne ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp (hr.dvd_of_dvd_pow h))).elim
-        · rw [show (243:ℕ) = 3^5 by decide] at h
-          have := (Nat.prime_dvd_prime_iff_eq hr Nat.prime_three).mp (hr.dvd_of_dvd_pow h)
-          omega
-      · obtain ⟨p,hp,hq⟩ := (hr.prime.dvd_finset_prod_iff _).mp h
-        exact ((Nat.prime_dvd_prime_iff_eq hr (hP p hp).1).mp hq).symm ▸ hp
-    refine ⟨r,hmem,(by decide : 2000001 ≤ (2:ℕ)^81).trans (floor r hmem hdiv), ?_⟩
-    have h3 : 3 ∣ r+1 := by omega
-    simp only [cost, if_pos h3]
-    split <;> decide
-  · have hpos : (0:ℚ) < ∏ p ∈ P, (p:ℚ) := Finset.prod_pos fun p hp => by exact_mod_cast (hP p hp).1.pos
-    have eq : (((2:ℚ)^a + 1) * 256) * (∏ p ∈ P, ((p:ℚ)+1)) =
-        (2:ℚ)^(a+1) * 243 * (∏ p ∈ P, (p:ℚ)) := by
-      simpa only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, Nat.cast_prod] using congrArg (fun n : ℕ => (n:ℚ)) E
-    have he : (∏ p ∈ P, A p) * (∏ p ∈ P, (p:ℚ)) = ∏ p ∈ P, ((p:ℚ)+1) := by
-      rw [← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
-      intro p hp
-      have h : (p:ℚ) ≠ 0 := by exact_mod_cast (hP p hp).1.ne_zero
-      unfold A
-      field_simp
-      <;> ring
-    rw [← he, ← mul_assoc, pow_succ] at eq
-    have ee := mul_right_cancel₀ hpos.ne' eq
-    have h256 : (4096:ℚ) ≤ 2^a := by
-      calc (4096:ℚ) = 2^12 := by norm_num
-           _ ≤ 2^a := pow_le_pow_right₀ (by norm_num) (by omega)
-    by_contra! h
-    have hu := mul_le_mul_of_nonneg_left h (by positivity : (0:ℚ) ≤ (2^a+1)*256)
+    omega
+  have pos := pq.factorization_pos_of_dvd hA d
+  have mem : q ∈ P := by
+    have := ord q gt
+    split at this <;> omega
+  refine ⟨q,mem,d,?_,?_⟩
+  · rw [← add_sum_erase P _ mem] at S3
+    have := Nat.prime_three.factorization_pos_of_dvd (by omega : q+1 ≠ 0) (by omega)
+    omega
+  · intro r hr
+    have t := ord r hr
+    rw [← add_sum_erase P _ mem] at t
+    by_cases e : r = q
+    · subst r
+      rw [if_pos mem] at t
+      simp only [notMem_erase,if_false]
+      omega
+    · simp only [mem_erase,and_iff_right e]
+      omega
+
+private lemma norms {a q : ℕ} (ha : 2^80 < a)
+    (prime : ∀ p ∈ P, p.Prime ∧ 3 < p ∧ p ∉ ({23,137,547} : Finset ℕ))
+    (E : (2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1)) = 2 ^ (a + 1) * 243 * (∏ p ∈ P, p))
+    (mem : q ∈ P) (large : 2^81 ≤ q) :
+    (1 - (115 : ℚ) / 243) * (∏ p ∈ P.erase q, A p) < 1 ∧
+    1 ≤ (1 + 1 / (M : ℚ)) * (1 - (115 : ℚ) / 243) * (∏ p ∈ P.erase q, A p) := by
+  have den : (0:ℚ) < ∏ p ∈ P, (p:ℚ) := prod_pos fun p h => by exact_mod_cast (prime p h).1.pos
+  have factor : ∏ p ∈ P, A p = (∏ p ∈ P, ((p:ℚ)+1))/(∏ p ∈ P, (p:ℚ)) := by
+    rw [← prod_div_distrib]
+    refine prod_congr rfl fun p hp => ?_
+    have h : (0:ℚ) < p := by exact_mod_cast (prime _ hp).1.pos
+    unfold A
+    field_simp
+  have ratio : (1 + 1 / (2:ℚ)^a) * (1 - (115 : ℚ) / 243) * (∏ p ∈ P, A p) = 1 := by
+    have e := congrArg (Nat.cast : ℕ → ℚ) E
+    push_cast at e
+    rw [pow_succ] at e
+    rw [factor]
+    field_simp
     linarith
-
-
--- Each path contributes at most its starting weight. The adjustment factors
--- account for the finitely many starts exceeding the uniform charge per factor of three.
-private structure Certificate (T : ℚ) (ban : Finset ℕ) where
-  rate : 1 ≤ T
-  w : ℕ → ℚ
-  d : ℕ → ℚ
-  S : Finset ℕ
-  bounds : ∀ p, 3 < p → A p ≤ w p ∧ w p ≤ B p
-  step : ∀ c p, c ∉ ban → p ∉ ban → p ∉ ({23,137,547}:Finset ℕ) → 3 < c → 3 < p →
-    p.Prime → c ∣ p+1 → 2*c ≤ p+1 → ¬ 3 ∣ p+1 → A c * w p ≤ w c
-  unit : ∀ p, 1 ≤ d p
-  support : ∀ p, p ∉ S → d p = 1
-  charged : ∀ p, p ∉ ban → p ∉ ({23,137,547}:Finset ℕ) → p.Prime → 3 < p → 3 ∣ p+1 →
-    w p ≤ d p * T ^ cost p
-  mers : ∀ p, p ∉ ban → p = 7 ∨ p = 31 ∨ p = 127 → w p ≤ d p
-  cap : (∏ p ∈ S, d p) * T^3 * (1000001/1000000) * (2048/2047) ≤ 1897/1000
-
-private theorem exclude {T : ℚ} {ban P : Finset ℕ} (K : Certificate T ban) (C : Context P)
-    (avoid : ∀ p ∈ P, p ∉ ban) : False := by
-  classical
-  have ht := K.rate
-  have ht0 : 0 ≤ T := by linarith
-  obtain ⟨g,hg⟩ := exists_child
-  have gp : ∀ q ∈ P, g q ∈ P → (g q).Prime ∧ g q ≠ 2 := by
-    intro q hq h
-    exact (hg q).2.2.1 (by have := (C.prime _ h).2.1; omega)
-  have double : ∀ q ∈ P, g q ∈ P → 2*g q ≤ q+1 := by
-    intro q hq h
-    exact two_mul_le (gp q hq h).1 (gp q hq h).2 (C.prime q hq).1
-      (by have := (C.prime q hq).2.1; omega) (hg q).1
-  have path := path_bound g K.w P.card P rfl (fun q hq => (C.prime q hq).1.pos)
-    (fun q hq h => by have := double q hq h; have := (C.prime _ h).2.1; omega)
-    (fun q hq r hr h he => C.uniqueParent _ h q hq r hr (hg q).1 (he ▸ (hg r).1))
-    (fun q hq => (K.bounds q (C.prime q hq).2.1).1)
-    (fun q hq h => K.step _ _ (avoid _ h) (avoid q hq) (C.prime q hq).2.2
-      (C.prime _ h).2.1 (C.prime q hq).2.1 (C.prime q hq).1 (hg q).1 (double q hq h)
-      (fun hd => by have := (hg q).2.2.2 3 Nat.prime_three (by decide) hd
-                    have := (C.prime _ h).2.1
-                    omega))
-  let L := P.filter (fun q => g q ∉ P)
-  let R := L.filter (fun q => g q = 1 ∧ 8191 ≤ q)
-  let U := L.filter (fun q => ¬ (g q = 1 ∧ 8191 ≤ q))
-  have lmem {q} (h : q ∈ L) : q ∈ P := (mem_filter.mp h).1
-  have rmem {q} (h : q ∈ R) : q ∈ L ∧ g q = 1 ∧ 8191 ≤ q := mem_filter.mp h
-  have umem {q} (h : q ∈ U) : q ∈ P := lmem (mem_filter.mp h).1
-  have wpos {q} (h : q ∈ P) : 0 ≤ K.w q := by
-    apply le_trans _ (K.bounds q (C.prime q h).2.1).1
+  let x := (1 - (115 : ℚ) / 243) * (∏ p ∈ P.erase q, A p)
+  have xx : (1 + 1 / (2:ℚ)^a) * A q * x = 1 := by
+    rw [← mul_prod_erase P A mem] at ratio
+    unfold x
+    refine Eq.trans ?_ ratio
+    ac_rfl
+  have pos : 0 < x := by
+    refine mul_pos (by norm_num) (prod_pos (fun _ _ => ?_))
     unfold A
     positivity
-  have tail : (∏ q ∈ R, K.w q) ≤ 2048/2047 := by
-    calc
-      _ ≤ ∏ q ∈ R, B q := prod_le_prod (fun q h => wpos (lmem (rmem h).1))
-        (fun q h => (K.bounds q (C.prime q (lmem (rmem h).1)).2.1).2)
-      _ ≤ ((8191 : ℚ)+1)/(8191-3) := by
-        apply tail_bound R.card R 8191 rfl (by decide) (fun q h => (rmem h).2.2)
-        intro q h q' h' hlt
-        obtain ⟨k,hk⟩ := (hg q).2.1 (rmem h).2.1
-        obtain ⟨k',hk'⟩ := (hg q').2.1 (rmem h').2.1
-        have hkk : k < k' := by
-          by_contra hcon
-          have : 2 ^ k' ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-          omega
-        have : 2 ^ (k+1) ≤ 2^k' := Nat.pow_le_pow_right (by norm_num) (by omega)
-        rw [pow_succ] at this
-        omega
-      _ = _ := by norm_num
-  have chargeBound (q) (hq : q ∈ U) : K.w q ≤ K.d q * T ^ cost q := by
-    have hp := C.prime q (umem hq)
-    by_cases hg1 : g q = 1
-    · obtain ⟨k,hk⟩ := (hg q).2.1 hg1
-      have hsm : q < 8191 := by
-        have := (mem_filter.mp hq).2
-        change ¬ (g q = 1 ∧ 8191 ≤ q) at this
-        omega
-      have hcase := mersenne_small hp.1 hk hsm
-      have := K.mers q (avoid q (umem hq)) (by have := hp.2.1; omega)
-      exact this.trans (le_mul_of_one_le_right (by linarith [K.unit q]) (one_le_pow₀ ht))
-    · have hh := (hg q).2.2.1 hg1
-      have ng := (mem_filter.mp (show q ∈ L from (mem_filter.mp hq).1)).2
-      have small : g q ≤ 3 := by
-        by_contra! h
-        exact ng (C.closed _ hh.1 h q (umem hq) (hg q).1)
-      have eq3 : g q = 3 := by have := hh.1.two_le; omega
-      exact K.charged q (avoid q (umem hq)) hp.2.2 hp.1 hp.2.1 (eq3 ▸ (hg q).1)
-  obtain ⟨r,hr,hrbig,hrcost⟩ := C.reserve
-  have bound (V : Finset ℕ) (hV : V ⊆ U) (hn : r ∉ V) :
-      (∏ q ∈ V, K.w q) ≤ (∏ q ∈ K.S, K.d q) * T^3 := by
-    have hsub : insert r V ⊆ P := insert_subset hr (fun q h => umem (hV h))
-    have hs := sum_le_sum_of_subset_of_nonneg (f := cost) hsub (fun _ _ _ => Nat.zero_le _)
-    rw [sum_insert hn] at hs
-    have hcost : ∑ q ∈ V, cost q ≤ 3 := by have := C.budget; omega
-    have hd : (∏ q ∈ V, K.d q) ≤ ∏ q ∈ K.S, K.d q := by
-      calc
-        _ = ∏ q ∈ V.filter (fun q => q ∈ K.S), K.d q := by
-          symm
-          apply prod_subset (filter_subset _ _)
-          intro i hi hn
-          apply K.support
-          simpa [hi] using hn
-        _ ≤ _ := prod_le_prod_of_subset_of_one_le (fun i hi => (mem_filter.mp hi).2)
-          (fun i _ => by linarith [K.unit i]) (fun i _ _ => K.unit i)
-    have hvhead : (∏ q ∈ V, K.w q) ≤ (∏ q ∈ K.S, K.d q) * T^3 := by
-      calc
-        _ ≤ ∏ q ∈ V, (K.d q * T ^ cost q) := prod_le_prod (fun q h => wpos (umem (hV h))) (fun q h => chargeBound q (hV h))
-        _ = (∏ q ∈ V, K.d q) * T^(∑ q ∈ V, cost q) := by rw [prod_mul_distrib, prod_pow_eq_pow_sum]
-        _ ≤ _ := mul_le_mul hd (pow_le_pow_right₀ ht hcost)
-          (pow_nonneg ht0 _) (prod_nonneg fun q _ => by linarith [K.unit q])
-    exact hvhead
-  have head : (∏ q ∈ U, K.w q) ≤ (∏ q ∈ K.S, K.d q) * T^3 * (1000001/1000000) := by
-    by_cases hrU : r ∈ U
-    · rw [← prod_erase_mul U K.w hrU]
-      have hrw : K.w r ≤ 1000001/1000000 := calc
-        _ ≤ B r := (K.bounds r (C.prime r hr).2.1).2
-        _ ≤ B 2000001 := B_anti (by decide) hrbig
-        _ = _ := by norm_num [B]
-      exact mul_le_mul (bound _ (erase_subset _ _) (notMem_erase _ _)) hrw
-        (wpos hr) (mul_nonneg (prod_nonneg fun q _ => by linarith [K.unit q]) (by positivity))
-    · exact (bound U Subset.rfl hrU).trans
-        (le_mul_of_one_le_right (mul_nonneg (prod_nonneg fun q _ => by linarith [K.unit q]) (by positivity)) (by norm_num))
-  have splitProd : (∏ q ∈ U, K.w q) * (∏ q ∈ R, K.w q) = ∏ q ∈ L, K.w q := by
-    rw [mul_comm]
-    exact prod_filter_mul_prod_filter_not L _ _
-  have cap := (mul_le_mul head tail (prod_nonneg fun q h => wpos (lmem (rmem h).1))
-    (mul_nonneg (mul_nonneg (prod_nonneg fun q _ => by linarith [K.unit q]) (pow_nonneg ht0 _)) (by norm_num))).trans K.cap
-  rw [splitProd] at cap
-  exact (not_lt_of_ge (path.trans cap)) C.lower
+  have up : 1 < (1 + 1 / (2:ℚ)^a) * A q := by
+    have qq : 0 < q := by omega
+    exact lt_of_lt_of_le (lt_add_of_pos_right _ (show 0 < 1 / (2:ℚ)^a by positivity))
+      (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_right (by positivity)))
+  have a0 : (4 * (M:ℚ)) ≤ (2:ℚ)^a := by
+    exact_mod_cast (le_trans (by decide : 4*M ≤ 2^80) (Nat.pow_le_pow_right (by decide) (show 80 ≤ a by omega)))
+  have q0 : (4 * (M:ℚ)) ≤ q := by exact_mod_cast le_trans (by decide : 4*M ≤ 2^81) large
+  have hi : (1 + 1 / (2:ℚ)^a) * A q ≤ 1 + 1 / (M : ℚ) := by
+    have m : 0 < M := by decide
+    unfold A
+    calc _ ≤ (1 + 1/(4*(M:ℚ))) * (1 + 1/(4*(M:ℚ))) := by gcongr
+         _ ≤ _ := by norm_num [M]
+  constructor
+  · exact lt_of_lt_of_eq (by simpa using mul_lt_mul_of_pos_right up pos) xx
+  · rw [mul_assoc]
+    exact xx.ge.trans (mul_le_mul_of_nonneg_right hi pos.le)
 
--- For a fixed child c, test the parents c*k-1 below the cutoff.
--- Above the cutoff monotonicity of B gives the same edge inequality.
-private lemma checkStep {w : ℕ → ℚ} {ban : Finset ℕ} {c p cutoff : ℕ}
-    (hc : 3 < c) (hp : 3 < p) (hban : p ∉ ban) (hallowed : p ∉ ({23,137,547}:Finset ℕ))
-    (hprime : p.Prime) (hd : c ∣ p+1) (h3 : ¬3 ∣ p+1) (hw : w p ≤ B p)
-    (hcut : 2 ≤ cutoff) (hlarge : A c * B cutoff ≤ w c)
-    (small : ∀ k : Fin (cutoff/c+2), let q := c*k.val-1
-      3 < q → q.Prime → q ∉ ban → q ∉ ({23,137,547}:Finset ℕ) → ¬3 ∣ q+1 →
-      A c * w q ≤ w c) : A c * w p ≤ w c := by
-  by_cases h : cutoff ≤ p
-  · have ha : 0 ≤ A c := by unfold A; positivity
-    exact (mul_le_mul_of_nonneg_left (hw.trans (B_anti hcut h)) ha).trans hlarge
-  · obtain ⟨k,hk⟩ := hd
-    have he : p = c*k-1 := by omega
-    have hdiv : k ≤ cutoff/c := (Nat.le_div_iff_mul_le (by omega)).mpr (by rw [mul_comm]; omega)
-    simpa only [← he] using small ⟨k,by omega⟩ (by simpa only [← he] using hp)
-      (by simpa only [← he] using hprime) (by simpa only [← he] using hban)
-      (by simpa only [← he] using hallowed) (by simpa only [← he] using h3)
+private lemma startState {X : Finset ℕ}
+    (prime : ∀ p ∈ X, Nat.Prime p ∧ 3 < p)
+    (ternary : (∑ p ∈ X, (p+1).factorization 3) ≤ 3)
+    (ordinary : ∀ r, 3 < r → (∑ p ∈ X, (p+1).factorization r) ≤ if r ∈ X then 1 else 0)
+    (small : (1 - (115 : ℚ) / 243) * (∏ p ∈ X, A p) < 1)
+    (near : 1 ≤ (1 + 1 / (M : ℚ)) * (1 - (115 : ℚ) / 243) * (∏ p ∈ X, A p)) :
+    State 3 [] 4 115 243 X := by
+  have one (c : ℕ) (gt : 3 < c) : (∑ p ∈ X, (p+1).factorization c) ≤ 1 :=
+    (ordinary c gt).trans (by split <;> decide)
+  constructor
+  · exact le_rfl
+  · exact ternary
+  · simp
+  · intro p hp
+    obtain ⟨pp,gt⟩ := prime p hp
+    exact ⟨pp,by omega,by omega⟩
+  · intro p hp c pc dv
+    by_cases le : c ≤ 3
+    · have := pc.two_le
+      omega
+    have pos := pc.factorization_pos_of_dvd (by omega : p+1 ≠ 0) dv
+    have bound := single_le_sum (f := fun q : ℕ => (q+1).factorization c) (fun _ _ => Nat.zero_le _) hp
+    refine Or.inr (Or.inr ⟨?_,?_⟩)
+    · have choice := ordinary c (by omega)
+      by_contra h
+      rw [if_neg (by simpa using h)] at choice
+      omega
+    · intro h
+      have := (pc.pow_dvd_iff_le_factorization (by omega : p+1 ≠ 0)).mp h
+      have := one c (by omega)
+      omega
+  · intro p hp q hq c hc dp dq
+    have pc : Nat.Prime c ∧ 3 < c := by
+      rcases hc with h|h
+      · obtain ⟨pr,gt⟩ := prime c h
+        exact ⟨pr,by omega⟩
+      · simp at h
+    by_contra h
+    have bound := one c pc.2
+    rw [← add_sum_erase X _ hp] at bound
+    have ge := single_le_sum (f := fun t : ℕ => (t+1).factorization c)
+      (fun _ _ => Nat.zero_le _) (mem_erase.mpr ⟨Ne.symm h,hq⟩)
+    have := pc.1.factorization_pos_of_dvd (by omega : p+1 ≠ 0) dp
+    have := pc.1.factorization_pos_of_dvd (by omega : q+1 ≠ 0) dq
+    omega
+  · decide
+  · exact small
+  · exact near
 
-private lemma largeCharge {p : ℕ} {w d T : ℚ} {k : ℕ} (hk : 2 ≤ k) (ht : 1 ≤ T) (he : B k ≤ T) (hp : k ≤ p) (h3 : 3 ∣ p+1)
-    (hw : w ≤ B p) (hd : 1 ≤ d) : w ≤ d*T^cost p := by
-  have hc : 1 ≤ cost p := by simp [cost,h3]; split <;> decide
-  have ht : T ≤ T^cost p := by simpa using pow_le_pow_right₀ (a := T) ht hc
-  calc
-    _ ≤ B k := hw.trans (B_anti hk hp)
-    _ ≤ T := he
-    _ ≤ T^cost p := ht
-    _ ≤ _ := le_mul_of_one_le_left (pow_nonneg (by linarith : 0 ≤ T) _) hd
+end SevenPrimes
 
-
-
-namespace Omit5
-private def T : ℚ := 26/25
-private def weight (p : ℕ) : ℚ :=
-  if p = 7 then (125491/100000 : ℚ) else
-  if p = 11 then (57143/50000 : ℚ) else
-  if p = 13 then (27451/25000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 7 then (125491/100000 : ℚ) else
-  if p = 11 then (57143/52000 : ℚ) else
-  if p = 17 then (5625/5408 : ℚ) else
-  if p = 29 then (375/364 : ℚ) else
-  if p = 31 then (16/15 : ℚ) else
-  if p = 41 then (105/104 : ℚ) else
-  if p = 47 then (300/299 : ℚ) else
-  if p = 127 then (64/63 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h13 : p = 13
-  · subst p
-    decide +kernel
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  by_cases h17 : p = 17
-  · subst p
-    norm_num [adjust]
-  by_cases h29 : p = 29
-  · subst p
-    norm_num [adjust]
-  by_cases h41 : p = 41
-  · subst p
-    norm_num [adjust]
-  by_cases h47 : p = 47
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {5} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,31,127,11,17,29,41,47}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h13 : c = 13
-    · subst c
-      exact checkStep (cutoff := 103) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 43) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 22) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 51 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 51, q.val ∉ ({5}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit5
-
-namespace Omit7
-private def T : ℚ := 26/25
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (66667/50000 : ℚ) else
-  if p = 11 then (57143/50000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (66667/52000 : ℚ) else
-  if p = 11 then (57143/52000 : ℚ) else
-  if p = 17 then (5625/5408 : ℚ) else
-  if p = 29 then (375/364 : ℚ) else
-  if p = 31 then (16/15 : ℚ) else
-  if p = 41 then (105/104 : ℚ) else
-  if p = 47 then (300/299 : ℚ) else
-  if p = 127 then (64/63 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  by_cases h17 : p = 17
-  · subst p
-    norm_num [adjust]
-  by_cases h29 : p = 29
-  · subst p
-    norm_num [adjust]
-  by_cases h41 : p = 41
-  · subst p
-    norm_num [adjust]
-  by_cases h47 : p = 47
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {7} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {31,127,5,11,17,29,41,47}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 43) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 19) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 51 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 51, q.val ∉ ({7}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit7
-
-namespace Omit11
-private def T : ℚ := 26/25
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (16471/12500 : ℚ) else
-  if p = 7 then (4983/4000 : ℚ) else
-  if p = 13 then (109003/100000 : ℚ) else
-  if p = 17 then (107693/100000 : ℚ) else
-  if p = 19 then (54903/50000 : ℚ) else
-  if p = 29 then (103897/100000 : ℚ) else
-  if p = 31 then (105351/100000 : ℚ) else
-  if p = 37 then (20863/20000 : ℚ) else
-  if p = 41 then (12963/12500 : ℚ) else
-  if p = 61 then (51029/50000 : ℚ) else
-  if p = 67 then (10171/10000 : ℚ) else
-  if p = 73 then (101569/100000 : ℚ) else
-  if p = 103 then (101217/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (1267/1000 : ℚ) else
-  if p = 7 then (4983/4000 : ℚ) else
-  if p = 31 then (105351/100000 : ℚ) else
-  if p = 47 then (300/299 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h127 : p = 127
-  · subst p
-    decide +kernel
-  by_cases h103 : p = 103
-  · subst p
-    decide +kernel
-  by_cases h73 : p = 73
-  · subst p
-    decide +kernel
-  by_cases h67 : p = 67
-  · subst p
-    decide +kernel
-  by_cases h61 : p = 61
-  · subst p
-    decide +kernel
-  by_cases h41 : p = 41
-  · subst p
-    decide +kernel
-  by_cases h37 : p = 37
-  · subst p
-    decide +kernel
-  by_cases h31 : p = 31
-  · subst p
-    decide +kernel
-  by_cases h29 : p = 29
-  · subst p
-    decide +kernel
-  by_cases h19 : p = 19
-  · subst p
-    decide +kernel
-  by_cases h17 : p = 17
-  · subst p
-    decide +kernel
-  by_cases h13 : p = 13
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h47 : p = 47
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {11} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,31,127,5,47}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h127 : c = 127
-    · subst c
-      exact checkStep (cutoff := 1776) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h103 : c = 103
-    · subst c
-      exact checkStep (cutoff := 822) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h73 : c = 73
-    · subst c
-      exact checkStep (cutoff := 1020) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h67 : c = 67
-    · subst c
-      exact checkStep (cutoff := 935) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h61 : c = 61
-    · subst c
-      exact checkStep (cutoff := 487) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h41 : c = 41
-    · subst c
-      exact checkStep (cutoff := 163) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h37 : c = 37
-    · subst c
-      exact checkStep (cutoff := 129) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h31 : c = 31
-    · subst c
-      exact checkStep (cutoff := 99) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h29 : c = 29
-    · subst c
-      exact checkStep (cutoff := 463) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h19 : c = 19
-    · subst c
-      exact checkStep (cutoff := 48) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h17 : c = 17
-    · subst c
-      exact checkStep (cutoff := 118) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h13 : c = 13
-    · subst c
-      exact checkStep (cutoff := 166) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 24) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 22) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 51 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 51, q.val ∉ ({11}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit11
-
-namespace Omit13
-private def T : ℚ := 26/25
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (16471/12500 : ℚ) else
-  if p = 7 then (58107/50000 : ℚ) else
-  if p = 11 then (112001/100000 : ℚ) else
-  if p = 17 then (107693/100000 : ℚ) else
-  if p = 19 then (54903/50000 : ℚ) else
-  if p = 29 then (103897/100000 : ℚ) else
-  if p = 31 then (105187/100000 : ℚ) else
-  if p = 37 then (20863/20000 : ℚ) else
-  if p = 41 then (12963/12500 : ℚ) else
-  if p = 43 then (102667/100000 : ℚ) else
-  if p = 47 then (128/125 : ℚ) else
-  if p = 61 then (101899/100000 : ℚ) else
-  if p = 67 then (10171/10000 : ℚ) else
-  if p = 73 then (101569/100000 : ℚ) else
-  if p = 97 then (101687/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  if p = 193 then (100649/100000 : ℚ) else
-  if p = 487 then (20051/20000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (1267/1000 : ℚ) else
-  if p = 7 then (58107/50000 : ℚ) else
-  if p = 11 then (112001/104000 : ℚ) else
-  if p = 31 then (105187/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h487 : p = 487
-  · subst p
-    decide +kernel
-  by_cases h193 : p = 193
-  · subst p
-    decide +kernel
-  by_cases h127 : p = 127
-  · subst p
-    decide +kernel
-  by_cases h97 : p = 97
-  · subst p
-    decide +kernel
-  by_cases h73 : p = 73
-  · subst p
-    decide +kernel
-  by_cases h67 : p = 67
-  · subst p
-    decide +kernel
-  by_cases h61 : p = 61
-  · subst p
-    decide +kernel
-  by_cases h47 : p = 47
-  · subst p
-    decide +kernel
-  by_cases h43 : p = 43
-  · subst p
-    decide +kernel
-  by_cases h41 : p = 41
-  · subst p
-    decide +kernel
-  by_cases h37 : p = 37
-  · subst p
-    decide +kernel
-  by_cases h31 : p = 31
-  · subst p
-    decide +kernel
-  by_cases h29 : p = 29
-  · subst p
-    decide +kernel
-  by_cases h19 : p = 19
-  · subst p
-    decide +kernel
-  by_cases h17 : p = 17
-  · subst p
-    decide +kernel
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {13} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,31,127,5,11}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h487 : c = 487
-    · subst c
-      exact checkStep (cutoff := 4037) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h193 : c = 193
-    · subst c
-      exact checkStep (cutoff := 1538) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h127 : c = 127
-    · subst c
-      exact checkStep (cutoff := 1776) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h97 : c = 97
-    · subst c
-      exact checkStep (cutoff := 309) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h73 : c = 73
-    · subst c
-      exact checkStep (cutoff := 1020) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h67 : c = 67
-    · subst c
-      exact checkStep (cutoff := 935) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h61 : c = 61
-    · subst c
-      exact checkStep (cutoff := 784) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h47 : c = 47
-    · subst c
-      exact checkStep (cutoff := 751) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h43 : c = 43
-    · subst c
-      exact checkStep (cutoff := 601) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h41 : c = 41
-    · subst c
-      exact checkStep (cutoff := 163) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h37 : c = 37
-    · subst c
-      exact checkStep (cutoff := 129) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h31 : c = 31
-    · subst c
-      exact checkStep (cutoff := 107) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h29 : c = 29
-    · subst c
-      exact checkStep (cutoff := 463) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h19 : c = 19
-    · subst c
-      exact checkStep (cutoff := 48) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h17 : c = 17
-    · subst c
-      exact checkStep (cutoff := 118) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 76) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 120) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 22) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 51 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 51, q.val ∉ ({13}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit13
-
-namespace Omit19
-private def T : ℚ := 26/25
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (122783/100000 : ℚ) else
-  if p = 7 then (4983/4000 : ℚ) else
-  if p = 11 then (112001/100000 : ℚ) else
-  if p = 13 then (109003/100000 : ℚ) else
-  if p = 17 then (107693/100000 : ℚ) else
-  if p = 29 then (103897/100000 : ℚ) else
-  if p = 31 then (105351/100000 : ℚ) else
-  if p = 41 then (12963/12500 : ℚ) else
-  if p = 43 then (102667/100000 : ℚ) else
-  if p = 47 then (128/125 : ℚ) else
-  if p = 61 then (51029/50000 : ℚ) else
-  if p = 67 then (10171/10000 : ℚ) else
-  if p = 79 then (102319/100000 : ℚ) else
-  if p = 103 then (101217/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  if p = 157 then (1263/1250 : ℚ) else
-  if p = 313 then (251/250 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (122783/104000 : ℚ) else
-  if p = 7 then (4983/4000 : ℚ) else
-  if p = 11 then (112001/104000 : ℚ) else
-  if p = 31 then (105351/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h313 : p = 313
-  · subst p
-    decide +kernel
-  by_cases h157 : p = 157
-  · subst p
-    decide +kernel
-  by_cases h127 : p = 127
-  · subst p
-    decide +kernel
-  by_cases h103 : p = 103
-  · subst p
-    decide +kernel
-  by_cases h79 : p = 79
-  · subst p
-    decide +kernel
-  by_cases h67 : p = 67
-  · subst p
-    decide +kernel
-  by_cases h61 : p = 61
-  · subst p
-    decide +kernel
-  by_cases h47 : p = 47
-  · subst p
-    decide +kernel
-  by_cases h43 : p = 43
-  · subst p
-    decide +kernel
-  by_cases h41 : p = 41
-  · subst p
-    decide +kernel
-  by_cases h31 : p = 31
-  · subst p
-    decide +kernel
-  by_cases h29 : p = 29
-  · subst p
-    decide +kernel
-  by_cases h17 : p = 17
-  · subst p
-    decide +kernel
-  by_cases h13 : p = 13
-  · subst p
-    decide +kernel
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {19} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,31,127,5,11}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h313 : c = 313
-    · subst c
-      exact checkStep (cutoff := 2494) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h157 : c = 157
-    · subst c
-      exact checkStep (cutoff := 501) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h127 : c = 127
-    · subst c
-      exact checkStep (cutoff := 1776) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h103 : c = 103
-    · subst c
-      exact checkStep (cutoff := 822) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h79 : c = 79
-    · subst c
-      exact checkStep (cutoff := 194) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h67 : c = 67
-    · subst c
-      exact checkStep (cutoff := 935) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h61 : c = 61
-    · subst c
-      exact checkStep (cutoff := 487) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h47 : c = 47
-    · subst c
-      exact checkStep (cutoff := 751) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h43 : c = 43
-    · subst c
-      exact checkStep (cutoff := 601) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h41 : c = 41
-    · subst c
-      exact checkStep (cutoff := 163) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h31 : c = 31
-    · subst c
-      exact checkStep (cutoff := 99) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h29 : c = 29
-    · subst c
-      exact checkStep (cutoff := 463) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h17 : c = 17
-    · subst c
-      exact checkStep (cutoff := 118) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h13 : c = 13
-    · subst c
-      exact checkStep (cutoff := 166) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 76) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 24) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 88) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 51 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 51, q.val ∉ ({19}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit19
-
-namespace Omit31
-private def T : ℚ := 51/50
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (65851/50000 : ℚ) else
-  if p = 7 then (62243/50000 : ℚ) else
-  if p = 11 then (112001/100000 : ℚ) else
-  if p = 13 then (4357/4000 : ℚ) else
-  if p = 19 then (109751/100000 : ℚ) else
-  if p = 37 then (104263/100000 : ℚ) else
-  if p = 43 then (102667/100000 : ℚ) else
-  if p = 47 then (51163/50000 : ℚ) else
-  if p = 59 then (25463/25000 : ℚ) else
-  if p = 73 then (101519/100000 : ℚ) else
-  if p = 83 then (101819/100000 : ℚ) else
-  if p = 103 then (12643/12500 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  if p = 751 then (100183/100000 : ℚ) else
-  if p = 823 then (100171/100000 : ℚ) else
-  if p = 1021 then (100147/100000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (65851/51000 : ℚ) else
-  if p = 7 then (62243/50000 : ℚ) else
-  if p = 11 then (112001/102000 : ℚ) else
-  if p = 47 then (51163/51000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h1021 : p = 1021
-  · subst p
-    decide +kernel
-  by_cases h823 : p = 823
-  · subst p
-    decide +kernel
-  by_cases h751 : p = 751
-  · subst p
-    decide +kernel
-  by_cases h127 : p = 127
-  · subst p
-    decide +kernel
-  by_cases h103 : p = 103
-  · subst p
-    decide +kernel
-  by_cases h83 : p = 83
-  · subst p
-    decide +kernel
-  by_cases h73 : p = 73
-  · subst p
-    decide +kernel
-  by_cases h59 : p = 59
-  · subst p
-    decide +kernel
-  by_cases h47 : p = 47
-  · subst p
-    decide +kernel
-  by_cases h43 : p = 43
-  · subst p
-    decide +kernel
-  by_cases h37 : p = 37
-  · subst p
-    decide +kernel
-  by_cases h19 : p = 19
-  · subst p
-    decide +kernel
-  by_cases h13 : p = 13
-  · subst p
-    decide +kernel
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  by_cases h47 : p = 47
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {31,17,29,41} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,127,5,11,47}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h1021 : c = 1021
-    · subst c
-      exact checkStep (cutoff := 4082) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h823 : c = 823
-    · subst c
-      exact checkStep (cutoff := 4047) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h751 : c = 751
-    · subst c
-      exact checkStep (cutoff := 4019) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h127 : c = 127
-    · subst c
-      exact checkStep (cutoff := 1776) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h103 : c = 103
-    · subst c
-      exact checkStep (cutoff := 1168) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h83 : c = 83
-    · subst c
-      exact checkStep (cutoff := 331) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h73 : c = 73
-    · subst c
-      exact checkStep (cutoff := 1361) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h59 : c = 59
-    · subst c
-      exact checkStep (cutoff := 1296) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h47 : c = 47
-    · subst c
-      exact checkStep (cutoff := 1031) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h43 : c = 43
-    · subst c
-      exact checkStep (cutoff := 601) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h37 : c = 37
-    · subst c
-      exact checkStep (cutoff := 133) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h19 : c = 19
-    · subst c
-      exact checkStep (cutoff := 48) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h13 : c = 13
-    · subst c
-      exact checkStep (cutoff := 176) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 76) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 24) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 22) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 101 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 101, q.val ∉ ({31,17,29,41}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit31
-
-namespace Omit37
-private def T : ℚ := 51/50
-private def weight (p : ℕ) : ℚ :=
-  if p = 5 then (5091/4000 : ℚ) else
-  if p = 7 then (62243/50000 : ℚ) else
-  if p = 11 then (55097/50000 : ℚ) else
-  if p = 13 then (4357/4000 : ℚ) else
-  if p = 19 then (53031/50000 : ℚ) else
-  if p = 31 then (105187/100000 : ℚ) else
-  if p = 47 then (20463/20000 : ℚ) else
-  if p = 59 then (25463/25000 : ℚ) else
-  if p = 61 then (101899/100000 : ℚ) else
-  if p = 83 then (101819/100000 : ℚ) else
-  if p = 103 then (12643/12500 : ℚ) else
-  if p = 109 then (101011/100000 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  if p = 151 then (50379/50000 : ℚ) else
-  if p = 487 then (20051/20000 : ℚ) else
-  if p = 751 then (100183/100000 : ℚ) else
-  if p = 823 then (100171/100000 : ℚ) else
-  if p = 1033 then (50073/50000 : ℚ) else
-  B p
-
-private def adjust (p : ℕ) : ℚ :=
-  if p = 5 then (1697/1360 : ℚ) else
-  if p = 7 then (62243/50000 : ℚ) else
-  if p = 11 then (3241/3000 : ℚ) else
-  if p = 31 then (105187/100000 : ℚ) else
-  if p = 47 then (6821/6800 : ℚ) else
-  if p = 127 then (100901/100000 : ℚ) else
-  1
-
-private lemma bounds (p : ℕ) (hp : 3 < p) : A p ≤ weight p ∧ weight p ≤ B p := by
-  by_cases h1033 : p = 1033
-  · subst p
-    decide +kernel
-  by_cases h823 : p = 823
-  · subst p
-    decide +kernel
-  by_cases h751 : p = 751
-  · subst p
-    decide +kernel
-  by_cases h487 : p = 487
-  · subst p
-    decide +kernel
-  by_cases h151 : p = 151
-  · subst p
-    decide +kernel
-  by_cases h127 : p = 127
-  · subst p
-    decide +kernel
-  by_cases h109 : p = 109
-  · subst p
-    decide +kernel
-  by_cases h103 : p = 103
-  · subst p
-    decide +kernel
-  by_cases h83 : p = 83
-  · subst p
-    decide +kernel
-  by_cases h61 : p = 61
-  · subst p
-    decide +kernel
-  by_cases h59 : p = 59
-  · subst p
-    decide +kernel
-  by_cases h47 : p = 47
-  · subst p
-    decide +kernel
-  by_cases h31 : p = 31
-  · subst p
-    decide +kernel
-  by_cases h19 : p = 19
-  · subst p
-    decide +kernel
-  by_cases h13 : p = 13
-  · subst p
-    decide +kernel
-  by_cases h11 : p = 11
-  · subst p
-    decide +kernel
-  by_cases h7 : p = 7
-  · subst p
-    decide +kernel
-  by_cases h5 : p = 5
-  · subst p
-    decide +kernel
-  simp [weight, *, show A p ≤ B p from one_add_le_B (by omega)]
-private lemma unitBound (p : ℕ) : 1 ≤ adjust p := by
-  by_cases h7 : p = 7
-  · subst p
-    norm_num [adjust]
-  by_cases h31 : p = 31
-  · subst p
-    norm_num [adjust]
-  by_cases h127 : p = 127
-  · subst p
-    norm_num [adjust]
-  by_cases h5 : p = 5
-  · subst p
-    norm_num [adjust]
-  by_cases h11 : p = 11
-  · subst p
-    norm_num [adjust]
-  by_cases h47 : p = 47
-  · subst p
-    norm_num [adjust]
-  simp [adjust, *]
-set_option maxRecDepth 3000 in
-private def cert : Certificate T {37,43,17,29,41} where
-  rate := by norm_num [T]
-  w := weight
-  d := adjust
-  S := {7,31,127,5,11,47}
-  bounds := bounds
-  unit := unitBound
-  support := by
-    intro p h
-    simp only [mem_insert, mem_singleton, not_or] at h
-    simp [adjust, *]
-  step := by
-    intro c p hcb hpb hex hc hp hpr hd hdouble h3
-    by_cases h1033 : c = 1033
-    · subst c
-      exact checkStep (cutoff := 4071) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h823 : c = 823
-    · subst c
-      exact checkStep (cutoff := 4047) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h751 : c = 751
-    · subst c
-      exact checkStep (cutoff := 4019) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h487 : c = 487
-    · subst c
-      exact checkStep (cutoff := 4037) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h151 : c = 151
-    · subst c
-      exact checkStep (cutoff := 2104) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h127 : c = 127
-    · subst c
-      exact checkStep (cutoff := 1776) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h109 : c = 109
-    · subst c
-      exact checkStep (cutoff := 2159) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h103 : c = 103
-    · subst c
-      exact checkStep (cutoff := 1168) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h83 : c = 83
-    · subst c
-      exact checkStep (cutoff := 331) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h61 : c = 61
-    · subst c
-      exact checkStep (cutoff := 784) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h59 : c = 59
-    · subst c
-      exact checkStep (cutoff := 1296) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h47 : c = 47
-    · subst c
-      exact checkStep (cutoff := 1092) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h31 : c = 31
-    · subst c
-      exact checkStep (cutoff := 107) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h19 : c = 19
-    · subst c
-      exact checkStep (cutoff := 265) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h13 : c = 13
-    · subst c
-      exact checkStep (cutoff := 176) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h11 : c = 11
-    · subst c
-      exact checkStep (cutoff := 199) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h7 : c = 7
-    · subst c
-      exact checkStep (cutoff := 24) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    by_cases h5 : c = 5
-    · subst c
-      exact checkStep (cutoff := 34) hc hp hpb hex hpr hd h3 (bounds _ hp).2 (by decide) (by decide +kernel) (by decide +kernel)
-    have he : weight c = B c := by simp [weight, *]
-    rw [he]
-    exact (mul_le_mul_of_nonneg_left (bounds p hp).2 (by unfold A; positivity)).trans (B_step (by omega) hdouble)
-  charged := by
-    intro p hb he hp hbig hd
-    by_cases h : 101 ≤ p
-    · exact largeCharge (by decide) (by norm_num [T]) (by norm_num [B,T]) h hd (bounds p hbig).2 (unitBound p)
-    have small : ∀ q : Fin 101, q.val ∉ ({37,43,17,29,41}:Finset ℕ) → q.val ∉ ({23,137,547}:Finset ℕ) → q.val.Prime → 3 < q.val → 3 ∣ q.val+1 → weight q.val ≤ adjust q.val * T^cost q.val := by decide +kernel
-    exact small ⟨p,by omega⟩ hb he hp hbig hd
-  mers := by
-    intro p hb hs
-    rcases hs with rfl | rfl | rfl <;> first | norm_num [weight, B, adjust] <;> done | exact False.elim (hb (by decide))
-  cap := by decide +kernel
-end Omit37
-
-end Prefix1052
-open Prefix1052
+open SevenPrimes
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R3_H2_R2.H1 := by
-  intro a P _ hbig hP E floor hmod
-  have C := contextOf hbig hP E floor hmod
-  have h5 : 5 ∈ P := by
-    by_contra h
-    apply exclude Omit5.cert C
-    simpa using h
-  have h7 : 7 ∈ P := by
-    by_contra h
-    apply exclude Omit7.cert C
-    simpa using h
-  have h11 : 11 ∈ P := by
-    by_contra h
-    apply exclude Omit11.cert C
-    simpa using h
-  have h13 : 13 ∈ P := by
-    by_contra h
-    apply exclude Omit13.cert C
-    simpa using h
-  have h19 : 19 ∈ P := by
-    by_contra h
-    apply exclude Omit19.cert C
-    simpa using h
-
-  have n17 : 17 ∉ P := by
-    intro h17
-    obtain ⟨r,hr,hrbig,hcost⟩ := C.reserve
-    let S : Finset ℕ := {5,11,17}
-    have hs : S ⊆ P := by
-      intro x hx
-      simp only [S,mem_insert,mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl <;> assumption
-    have hsub : insert r S ⊆ P := insert_subset hr hs
-    have hn : r ∉ S := by simp only [S,mem_insert,mem_singleton]; omega
-    have h := sum_le_sum_of_subset_of_nonneg (f := cost) hsub (fun _ _ _ => Nat.zero_le _)
-    rw [sum_insert hn, show ∑ q ∈ S, cost q = 4 by dsimp only [S]; decide +kernel] at h
-    have := C.budget
-    omega
-  have n29 : 29 ∉ P := by
-    intro h
-    have := C.uniqueParent 5 h5 19 h19 29 h (by decide) (by decide)
-    omega
-  have n41 : 41 ∉ P := by
-    intro h
-    have := C.uniqueParent 7 h7 13 h13 41 h (by decide) (by decide)
-    omega
-  have h31 : 31 ∈ P := by
-    by_contra hn
-    apply exclude Omit31.cert C
-    intro p hp
-    simp only [mem_insert,mem_singleton]
-    rintro (rfl | rfl | rfl | rfl) <;> contradiction
-  have fin : ∀ p : Fin 44, p.val.Prime → 3 < p.val → p.val ≠ 17 → p.val ≠ 23 →
-      p.val ≠ 29 → p.val ≠ 41 → p.val ∈ ({5,7,11,13,19,31,37,43} : Finset ℕ) := by decide
-  have small (p) (hp : p ∈ P) (hlt : p < 44) : p ∈ ({5,7,11,13,19,31,37,43} : Finset ℕ) := by
-    have n23 : p ≠ 23 := by rintro rfl; exact (hP 23 hp).2.2 (by decide)
-    exact fin ⟨p,hlt⟩ (hP p hp).1 (hP p hp).2.1 (fun h => n17 (h ▸ hp)) n23
-      (fun h => n29 (h ▸ hp)) (fun h => n41 (h ▸ hp))
-  by_cases h37 : 37 ∈ P
-  · refine ⟨37, by decide, ?_, ?_⟩
-    · intro p hp
-      simp only [mem_insert,mem_singleton] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-    · intro p hp hlt
-      have h := small p hp (by omega)
-      simp only [mem_insert,mem_singleton] at h ⊢
-      omega
-  · have h43 : 43 ∈ P := by
-      by_contra hn
-      apply exclude Omit37.cert C
-      intro p hp
-      simp only [mem_insert,mem_singleton]
-      rintro (rfl | rfl | rfl | rfl | rfl) <;> contradiction
-    refine ⟨43, by decide, ?_, ?_⟩
-    · intro p hp
-      simp only [mem_insert,mem_singleton] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-    · intro p hp hlt
-      have h := small p hp (by omega)
-      have hn : p ≠ 37 := fun h => h37 (h ▸ hp)
-      simp only [mem_insert,mem_singleton] at h ⊢
-      omega
+  intro a P _ ha hP E floor hmod
+  obtain ⟨q,mem,dv,three,ordinary⟩ := reserve hP E hmod
+  have large := floor q mem dv
+  obtain ⟨small,near⟩ := norms ha hP E mem large
+  have st := startState (fun p hp => ⟨(hP p (mem_of_mem_erase hp)).1,
+    (hP p (mem_of_mem_erase hp)).2.1⟩) three ordinary small near
+  have key := sound 15 [] st (fun p hp => (hP p (mem_of_mem_erase hp)).2.2) certificate
+  simp only [List.toFinset_nil, union_empty] at key
+  obtain ⟨t,ht,sub,low⟩ := key
+  refine ⟨t,ht,sub.trans (erase_subset q P),?_⟩
+  intro r hr le
+  have ne : r ≠ q := by simp at ht; omega
+  exact low r (mem_erase.mpr ⟨ne,hr⟩) le
