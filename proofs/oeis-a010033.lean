@@ -122,8 +122,6 @@ theorem le_a_of_initial {q m : ℕ} (h : Wins q m 0) : m ≤ a q := by
   intro k hk
   simpa using wins_size_le hk
 
-end A010033Game
-namespace A010033Game
 
 open OMA.S_oeis_a010033
 
@@ -171,9 +169,6 @@ theorem b_zero_iff_diagonal (q : ℕ) : b q = 0 ↔ Wins q (a q) (a q) := by
     have hh : a q ≤ cutoff q := le_csSup (diagonal_bdd q) h
     omega
 
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem two_slots {q u v : ℕ} (hw : Wins q u v) (hu : 2 ≤ u) :
     Wins q (u-1) (v+2) := by
@@ -261,10 +256,7 @@ theorem terminal_splits {q i j : ℕ} (he : i+j = a (q+1))
     omega
   omega
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem spare_total_mono {q l u : ℕ} (hu : u ≤ a q) (hl : l ≤ u) :
     u + spare q u ≤ l + spare q l := by
@@ -296,10 +288,7 @@ theorem transport {q i j s : ℕ} (hi : i ≤ a q) (hj : j ≤ a q)
   exact ⟨X-J,J,by dsimp [X] at *; omega,by omega,jbounds.1,by omega,
     by dsimp [X] at *; omega,by dsimp [X] at *; omega,jbounds.2.2.1,jbounds.2.2.2.1⟩
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem spare_holder (q x y : ℕ) (hxy : x ≤ y) (hy : y ≤ a q) :
     (spare q x : ℝ) - spare q y ≤ ((q : ℝ)+1) * Real.sqrt ((2:ℝ)^q * ((y:ℝ)-x)) := by
@@ -364,10 +353,7 @@ theorem spare_holder (q x y : ℕ) (hxy : x ≤ y) (hy : y ≤ a q) :
     change _ ≤ ((q:ℝ)+1+1)*R
     linarith
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem endpoint_step (q : ℕ) (hpos : cutoff q < a q) :
     (spare (q+1) (a (q+1)) : ℝ) ≤ spare q (a q) +
@@ -399,8 +385,6 @@ theorem endpoint_step (q : ℕ) (hpos : cutoff q < a q) :
     rw [hoe] at h
     linarith
 
-end A010033Game
-namespace A010033Game
 
 open OMA.S_oeis_a010033
 
@@ -430,9 +414,6 @@ theorem four_round_capacity : 6 ≤ a 4 := by
 theorem four_round_propagation (n : ℕ) : 6 * a n ≤ a (n+4) :=
   (Nat.mul_le_mul_right (a n) four_round_capacity).trans (capacity_blocks 4 n)
 
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 def budget : ℕ → ℕ → ℕ
   | 0,k => k+1
@@ -463,12 +444,12 @@ theorem budget_valid {q u v : ℕ} (h : Wins q u v) (k : ℕ) :
       omega
 
 theorem witness_split {q i j l r : ℕ} (hl : Wins q i l) (hr : Wins q j r)
-    (hf : i ≤ r) : Wins (q+1) (i+j) (l+r-i) := by
+    (hf : i ≤ r := by decide) : Wins (q+1) (i+j) (l+r-i) := by
   refine ⟨i, by omega, l, by omega, hl, ?_⟩
   convert hr using 1 <;> omega
 
 theorem strict_from_budget {q u v : ℕ} (h : Wins q u v) (k : ℕ)
-    (ht : budget q k < (k+1)*u+u) : 0 < b q := by
+    (ht : budget q k < (k+1)*u+u := by decide) : 0 < b q := by
   have hl := le_a_of_initial (wins_weaken h le_rfl (show u+0 ≤ u+v by omega))
   have hc := le_a_of_initial (wins_weaken (cutoff_wins q) le_rfl
     (show cutoff q+0 ≤ cutoff q + a q by omega))
@@ -482,341 +463,136 @@ theorem strict_from_budget {q u v : ℕ} (h : Wins q u v) (k : ℕ)
   omega
 private theorem w_0_0 : Wins 0 0 1 := by change _ + _ ≤ 1; decide
 private theorem w_0_1 : Wins 0 1 0 := by change _ + _ ≤ 1; decide
-private theorem w_1_0 : Wins 1 0 2 := witness_split w_0_0 w_0_0 (by decide)
-private theorem w_1_1 : Wins 1 1 1 := witness_split w_0_0 w_0_1 (by decide)
-private theorem w_2_0 : Wins 2 0 4 := witness_split w_1_0 w_1_0 (by decide)
-private theorem w_2_1 : Wins 2 1 3 := witness_split w_1_0 w_1_1 (by decide)
-private theorem w_2_2 : Wins 2 2 1 := witness_split w_1_1 w_1_1 (by decide)
-private theorem w_3_0 : Wins 3 0 8 := witness_split w_2_0 w_2_0 (by decide)
-private theorem w_3_1 : Wins 3 1 7 := witness_split w_2_0 w_2_1 (by decide)
-private theorem w_3_2 : Wins 3 2 5 := witness_split w_2_1 w_2_1 (by decide)
-private theorem w_3_3 : Wins 3 3 3 := witness_split w_2_1 w_2_2 (by decide)
-private theorem w_4_0 : Wins 4 0 16 := witness_split w_3_0 w_3_0 (by decide)
-private theorem w_4_1 : Wins 4 1 15 := witness_split w_3_0 w_3_1 (by decide)
-private theorem w_4_2 : Wins 4 2 13 := witness_split w_3_1 w_3_1 (by decide)
-private theorem w_4_3 : Wins 4 3 11 := witness_split w_3_1 w_3_2 (by decide)
-private theorem w_4_4 : Wins 4 4 9 := witness_split w_3_1 w_3_3 (by decide)
-private theorem w_4_5 : Wins 4 5 6 := witness_split w_3_2 w_3_3 (by decide)
-private theorem w_4_6 : Wins 4 6 3 := witness_split w_3_3 w_3_3 (by decide)
-private theorem w_5_0 : Wins 5 0 32 := witness_split w_4_0 w_4_0 (by decide)
-private theorem w_5_1 : Wins 5 1 31 := witness_split w_4_0 w_4_1 (by decide)
-private theorem w_5_2 : Wins 5 2 29 := witness_split w_4_1 w_4_1 (by decide)
-private theorem w_5_3 : Wins 5 3 27 := witness_split w_4_1 w_4_2 (by decide)
-private theorem w_5_4 : Wins 5 4 25 := witness_split w_4_1 w_4_3 (by decide)
-private theorem w_5_5 : Wins 5 5 23 := witness_split w_4_1 w_4_4 (by decide)
-private theorem w_5_6 : Wins 5 6 20 := witness_split w_4_2 w_4_4 (by decide)
-private theorem w_5_7 : Wins 5 7 17 := witness_split w_4_3 w_4_4 (by decide)
-private theorem w_5_8 : Wins 5 8 14 := witness_split w_4_4 w_4_4 (by decide)
-private theorem w_5_9 : Wins 5 9 11 := witness_split w_4_4 w_4_5 (by decide)
-private theorem w_5_10 : Wins 5 10 7 := witness_split w_4_5 w_4_5 (by decide)
-private theorem w_6_0 : Wins 6 0 64 := witness_split w_5_0 w_5_0 (by decide)
-private theorem w_6_1 : Wins 6 1 63 := witness_split w_5_0 w_5_1 (by decide)
-private theorem w_6_3 : Wins 6 3 59 := witness_split w_5_1 w_5_2 (by decide)
-private theorem w_6_4 : Wins 6 4 57 := witness_split w_5_1 w_5_3 (by decide)
-private theorem w_6_5 : Wins 6 5 55 := witness_split w_5_1 w_5_4 (by decide)
-private theorem w_6_6 : Wins 6 6 53 := witness_split w_5_1 w_5_5 (by decide)
-private theorem w_6_8 : Wins 6 8 47 := witness_split w_5_3 w_5_5 (by decide)
-private theorem w_6_9 : Wins 6 9 44 := witness_split w_5_4 w_5_5 (by decide)
-private theorem w_6_10 : Wins 6 10 41 := witness_split w_5_5 w_5_5 (by decide)
-private theorem w_6_11 : Wins 6 11 38 := witness_split w_5_5 w_5_6 (by decide)
-private theorem w_6_12 : Wins 6 12 35 := witness_split w_5_5 w_5_7 (by decide)
-private theorem w_6_13 : Wins 6 13 32 := witness_split w_5_5 w_5_8 (by decide)
-private theorem w_6_14 : Wins 6 14 29 := witness_split w_5_5 w_5_9 (by decide)
-private theorem w_6_15 : Wins 6 15 25 := witness_split w_5_6 w_5_9 (by decide)
-private theorem w_6_16 : Wins 6 16 21 := witness_split w_5_7 w_5_9 (by decide)
-private theorem w_6_17 : Wins 6 17 17 := witness_split w_5_8 w_5_9 (by decide)
-private theorem w_6_19 : Wins 6 19 8 := witness_split w_5_10 w_5_9 (by decide)
-private theorem w_7_0 : Wins 7 0 128 := witness_split w_6_0 w_6_0 (by decide)
-private theorem w_7_1 : Wins 7 1 127 := witness_split w_6_0 w_6_1 (by decide)
-private theorem w_7_4 : Wins 7 4 121 := witness_split w_6_1 w_6_3 (by decide)
-private theorem w_7_5 : Wins 7 5 119 := witness_split w_6_1 w_6_4 (by decide)
-private theorem w_7_7 : Wins 7 7 115 := witness_split w_6_1 w_6_6 (by decide)
-private theorem w_7_10 : Wins 7 10 106 := witness_split w_6_4 w_6_6 (by decide)
-private theorem w_7_11 : Wins 7 11 103 := witness_split w_6_5 w_6_6 (by decide)
-private theorem w_7_12 : Wins 7 12 100 := witness_split w_6_6 w_6_6 (by decide)
-private theorem w_7_14 : Wins 7 14 94 := witness_split w_6_6 w_6_8 (by decide)
-private theorem w_7_17 : Wins 7 17 85 := witness_split w_6_6 w_6_11 (by decide)
-private theorem w_7_18 : Wins 7 18 82 := witness_split w_6_6 w_6_12 (by decide)
-private theorem w_7_19 : Wins 7 19 79 := witness_split w_6_6 w_6_13 (by decide)
-private theorem w_7_20 : Wins 7 20 76 := witness_split w_6_6 w_6_14 (by decide)
-private theorem w_7_23 : Wins 7 23 64 := witness_split w_6_9 w_6_14 (by decide)
-private theorem w_7_24 : Wins 7 24 60 := witness_split w_6_10 w_6_14 (by decide)
-private theorem w_7_25 : Wins 7 25 56 := witness_split w_6_11 w_6_14 (by decide)
-private theorem w_7_26 : Wins 7 26 52 := witness_split w_6_12 w_6_14 (by decide)
-private theorem w_7_27 : Wins 7 27 48 := witness_split w_6_13 w_6_14 (by decide)
-private theorem w_7_28 : Wins 7 28 44 := witness_split w_6_14 w_6_14 (by decide)
-private theorem w_7_29 : Wins 7 29 40 := witness_split w_6_14 w_6_15 (by decide)
-private theorem w_7_30 : Wins 7 30 36 := witness_split w_6_14 w_6_16 (by decide)
-private theorem w_7_31 : Wins 7 31 32 := witness_split w_6_14 w_6_17 (by decide)
-private theorem w_7_34 : Wins 7 34 17 := witness_split w_6_17 w_6_17 (by decide)
-private theorem w_8_0 : Wins 8 0 256 := witness_split w_7_0 w_7_0 (by decide)
-private theorem w_8_1 : Wins 8 1 255 := witness_split w_7_0 w_7_1 (by decide)
-private theorem w_8_5 : Wins 8 5 247 := witness_split w_7_1 w_7_4 (by decide)
-private theorem w_8_6 : Wins 8 6 245 := witness_split w_7_1 w_7_5 (by decide)
-private theorem w_8_8 : Wins 8 8 241 := witness_split w_7_1 w_7_7 (by decide)
-private theorem w_8_17 : Wins 8 17 214 := witness_split w_7_7 w_7_10 (by decide)
-private theorem w_8_18 : Wins 8 18 211 := witness_split w_7_7 w_7_11 (by decide)
-private theorem w_8_19 : Wins 8 19 208 := witness_split w_7_7 w_7_12 (by decide)
-private theorem w_8_25 : Wins 8 25 190 := witness_split w_7_7 w_7_18 (by decide)
-private theorem w_8_26 : Wins 8 26 187 := witness_split w_7_7 w_7_19 (by decide)
-private theorem w_8_27 : Wins 8 27 184 := witness_split w_7_7 w_7_20 (by decide)
-private theorem w_8_30 : Wins 8 30 172 := witness_split w_7_10 w_7_20 (by decide)
-private theorem w_8_31 : Wins 8 31 168 := witness_split w_7_11 w_7_20 (by decide)
-private theorem w_8_34 : Wins 8 34 156 := witness_split w_7_14 w_7_20 (by decide)
-private theorem w_8_37 : Wins 8 37 144 := witness_split w_7_17 w_7_20 (by decide)
-private theorem w_8_38 : Wins 8 38 140 := witness_split w_7_18 w_7_20 (by decide)
-private theorem w_8_40 : Wins 8 40 132 := witness_split w_7_20 w_7_20 (by decide)
-private theorem w_8_43 : Wins 8 43 120 := witness_split w_7_20 w_7_23 (by decide)
-private theorem w_8_46 : Wins 8 46 108 := witness_split w_7_20 w_7_26 (by decide)
-private theorem w_8_48 : Wins 8 48 100 := witness_split w_7_20 w_7_28 (by decide)
-private theorem w_8_49 : Wins 8 49 96 := witness_split w_7_20 w_7_29 (by decide)
-private theorem w_8_51 : Wins 8 51 88 := witness_split w_7_20 w_7_31 (by decide)
-private theorem w_8_54 : Wins 8 54 73 := witness_split w_7_23 w_7_31 (by decide)
-private theorem w_8_55 : Wins 8 55 68 := witness_split w_7_24 w_7_31 (by decide)
-private theorem w_8_56 : Wins 8 56 63 := witness_split w_7_25 w_7_31 (by decide)
-private theorem w_8_57 : Wins 8 57 58 := witness_split w_7_26 w_7_31 (by decide)
-private theorem w_8_58 : Wins 8 58 53 := witness_split w_7_27 w_7_31 (by decide)
-private theorem w_8_61 : Wins 8 61 38 := witness_split w_7_30 w_7_31 (by decide)
-private theorem w_9_0 : Wins 9 0 512 := witness_split w_8_0 w_8_0 (by decide)
-private theorem w_9_1 : Wins 9 1 511 := witness_split w_8_0 w_8_1 (by decide)
-private theorem w_9_9 : Wins 9 9 495 := witness_split w_8_1 w_8_8 (by decide)
-private theorem w_9_13 : Wins 9 13 483 := witness_split w_8_5 w_8_8 (by decide)
-private theorem w_9_14 : Wins 9 14 480 := witness_split w_8_6 w_8_8 (by decide)
-private theorem w_9_35 : Wins 9 35 417 := witness_split w_8_8 w_8_27 (by decide)
-private theorem w_9_44 : Wins 9 44 381 := witness_split w_8_17 w_8_27 (by decide)
-private theorem w_9_45 : Wins 9 45 377 := witness_split w_8_18 w_8_27 (by decide)
-private theorem w_9_46 : Wins 9 46 373 := witness_split w_8_19 w_8_27 (by decide)
-private theorem w_9_52 : Wins 9 52 349 := witness_split w_8_25 w_8_27 (by decide)
-private theorem w_9_53 : Wins 9 53 345 := witness_split w_8_26 w_8_27 (by decide)
-private theorem w_9_57 : Wins 9 57 329 := witness_split w_8_27 w_8_30 (by decide)
-private theorem w_9_61 : Wins 9 61 313 := witness_split w_8_27 w_8_34 (by decide)
-private theorem w_9_65 : Wins 9 65 297 := witness_split w_8_27 w_8_38 (by decide)
-private theorem w_9_70 : Wins 9 70 277 := witness_split w_8_27 w_8_43 (by decide)
-private theorem w_9_73 : Wins 9 73 265 := witness_split w_8_27 w_8_46 (by decide)
-private theorem w_9_75 : Wins 9 75 257 := witness_split w_8_27 w_8_48 (by decide)
-private theorem w_9_76 : Wins 9 76 253 := witness_split w_8_27 w_8_49 (by decide)
-private theorem w_9_78 : Wins 9 78 245 := witness_split w_8_27 w_8_51 (by decide)
-private theorem w_9_81 : Wins 9 81 230 := witness_split w_8_30 w_8_51 (by decide)
-private theorem w_9_82 : Wins 9 82 225 := witness_split w_8_31 w_8_51 (by decide)
-private theorem w_9_88 : Wins 9 88 195 := witness_split w_8_37 w_8_51 (by decide)
-private theorem w_9_89 : Wins 9 89 190 := witness_split w_8_38 w_8_51 (by decide)
-private theorem w_9_91 : Wins 9 91 180 := witness_split w_8_40 w_8_51 (by decide)
-private theorem w_9_99 : Wins 9 99 140 := witness_split w_8_48 w_8_51 (by decide)
-private theorem w_9_105 : Wins 9 105 110 := witness_split w_8_51 w_8_54 (by decide)
-private theorem w_9_106 : Wins 9 106 105 := witness_split w_8_51 w_8_55 (by decide)
-private theorem w_9_107 : Wins 9 107 100 := witness_split w_8_51 w_8_56 (by decide)
-private theorem w_9_109 : Wins 9 109 90 := witness_split w_8_51 w_8_58 (by decide)
-private theorem w_9_114 : Wins 9 114 59 := witness_split w_8_57 w_8_57 (by decide)
-private theorem w_10_0 : Wins 10 0 1024 := witness_split w_9_0 w_9_0 (by decide)
-private theorem w_10_1 : Wins 10 1 1023 := witness_split w_9_0 w_9_1 (by decide)
-private theorem w_10_10 : Wins 10 10 1005 := witness_split w_9_1 w_9_9 (by decide)
-private theorem w_10_44 : Wins 10 44 903 := witness_split w_9_9 w_9_35 (by decide)
-private theorem w_10_48 : Wins 10 48 887 := witness_split w_9_13 w_9_35 (by decide)
-private theorem w_10_49 : Wins 10 49 883 := witness_split w_9_14 w_9_35 (by decide)
-private theorem w_10_100 : Wins 10 100 679 := witness_split w_9_35 w_9_65 (by decide)
-private theorem w_10_111 : Wins 10 111 635 := witness_split w_9_35 w_9_76 (by decide)
-private theorem w_10_113 : Wins 10 113 627 := witness_split w_9_35 w_9_78 (by decide)
-private theorem w_10_122 : Wins 10 122 582 := witness_split w_9_44 w_9_78 (by decide)
-private theorem w_10_123 : Wins 10 123 577 := witness_split w_9_45 w_9_78 (by decide)
-private theorem w_10_124 : Wins 10 124 572 := witness_split w_9_46 w_9_78 (by decide)
-private theorem w_10_130 : Wins 10 130 542 := witness_split w_9_52 w_9_78 (by decide)
-private theorem w_10_131 : Wins 10 131 537 := witness_split w_9_53 w_9_78 (by decide)
-private theorem w_10_135 : Wins 10 135 517 := witness_split w_9_57 w_9_78 (by decide)
-private theorem w_10_139 : Wins 10 139 497 := witness_split w_9_61 w_9_78 (by decide)
-private theorem w_10_148 : Wins 10 148 452 := witness_split w_9_70 w_9_78 (by decide)
-private theorem w_10_151 : Wins 10 151 437 := witness_split w_9_73 w_9_78 (by decide)
-private theorem w_10_153 : Wins 10 153 427 := witness_split w_9_75 w_9_78 (by decide)
-private theorem w_10_169 : Wins 10 169 347 := witness_split w_9_78 w_9_91 (by decide)
-private theorem w_10_177 : Wins 10 177 307 := witness_split w_9_78 w_9_99 (by decide)
-private theorem w_10_184 : Wins 10 184 272 := witness_split w_9_78 w_9_106 (by decide)
-private theorem w_10_185 : Wins 10 185 267 := witness_split w_9_78 w_9_107 (by decide)
-private theorem w_10_187 : Wins 10 187 257 := witness_split w_9_78 w_9_109 (by decide)
-private theorem w_10_190 : Wins 10 190 239 := witness_split w_9_81 w_9_109 (by decide)
-private theorem w_10_191 : Wins 10 191 233 := witness_split w_9_82 w_9_109 (by decide)
-private theorem w_10_197 : Wins 10 197 197 := witness_split w_9_88 w_9_109 (by decide)
-private theorem w_10_198 : Wins 10 198 191 := witness_split w_9_89 w_9_109 (by decide)
-private theorem w_10_212 : Wins 10 212 103 := witness_split w_9_107 w_9_105 (by decide)
-private theorem w_11_0 : Wins 11 0 2048 := witness_split w_10_0 w_10_0 (by decide)
-private theorem w_11_1 : Wins 11 1 2047 := witness_split w_10_0 w_10_1 (by decide)
-private theorem w_11_11 : Wins 11 11 2027 := witness_split w_10_1 w_10_10 (by decide)
-private theorem w_11_54 : Wins 11 54 1898 := witness_split w_10_10 w_10_44 (by decide)
-private theorem w_11_92 : Wins 11 92 1746 := witness_split w_10_44 w_10_48 (by decide)
-private theorem w_11_93 : Wins 11 93 1742 := witness_split w_10_44 w_10_49 (by decide)
-private theorem w_11_157 : Wins 11 157 1486 := witness_split w_10_44 w_10_113 (by decide)
-private theorem w_11_213 : Wins 11 213 1206 := witness_split w_10_100 w_10_113 (by decide)
-private theorem w_11_224 : Wins 11 224 1151 := witness_split w_10_111 w_10_113 (by decide)
-private theorem w_11_244 : Wins 11 244 1051 := witness_split w_10_113 w_10_131 (by decide)
-private theorem w_11_248 : Wins 11 248 1031 := witness_split w_10_113 w_10_135 (by decide)
-private theorem w_11_261 : Wins 11 261 966 := witness_split w_10_113 w_10_148 (by decide)
-private theorem w_11_282 : Wins 11 282 861 := witness_split w_10_113 w_10_169 (by decide)
-private theorem w_11_300 : Wins 11 300 771 := witness_split w_10_113 w_10_187 (by decide)
-private theorem w_11_309 : Wins 11 309 717 := witness_split w_10_122 w_10_187 (by decide)
-private theorem w_11_310 : Wins 11 310 711 := witness_split w_10_123 w_10_187 (by decide)
-private theorem w_11_311 : Wins 11 311 705 := witness_split w_10_124 w_10_187 (by decide)
-private theorem w_11_317 : Wins 11 317 669 := witness_split w_10_130 w_10_187 (by decide)
-private theorem w_11_326 : Wins 11 326 615 := witness_split w_10_139 w_10_187 (by decide)
-private theorem w_11_338 : Wins 11 338 543 := witness_split w_10_151 w_10_187 (by decide)
-private theorem w_11_340 : Wins 11 340 531 := witness_split w_10_153 w_10_187 (by decide)
-private theorem w_11_356 : Wins 11 356 435 := witness_split w_10_169 w_10_187 (by decide)
-private theorem w_11_364 : Wins 11 364 387 := witness_split w_10_177 w_10_187 (by decide)
-private theorem w_11_371 : Wins 11 371 345 := witness_split w_10_184 w_10_187 (by decide)
-private theorem w_11_372 : Wins 11 372 339 := witness_split w_10_185 w_10_187 (by decide)
-private theorem w_11_377 : Wins 11 377 309 := witness_split w_10_187 w_10_190 (by decide)
-private theorem w_11_378 : Wins 11 378 303 := witness_split w_10_187 w_10_191 (by decide)
-private theorem w_11_385 : Wins 11 385 261 := witness_split w_10_187 w_10_198 (by decide)
-private theorem w_11_394 : Wins 11 394 197 := witness_split w_10_197 w_10_197 (by decide)
-private theorem w_12_0 : Wins 12 0 4096 := witness_split w_11_0 w_11_0 (by decide)
-private theorem w_12_1 : Wins 12 1 4095 := witness_split w_11_0 w_11_1 (by decide)
-private theorem w_12_12 : Wins 12 12 4073 := witness_split w_11_1 w_11_11 (by decide)
-private theorem w_12_65 : Wins 12 65 3914 := witness_split w_11_11 w_11_54 (by decide)
-private theorem w_12_146 : Wins 12 146 3590 := witness_split w_11_54 w_11_92 (by decide)
-private theorem w_12_211 : Wins 12 211 3330 := witness_split w_11_54 w_11_157 (by decide)
-private theorem w_12_250 : Wins 12 250 3135 := witness_split w_11_93 w_11_157 (by decide)
-private theorem w_12_381 : Wins 12 381 2480 := witness_split w_11_157 w_11_224 (by decide)
-private theorem w_12_401 : Wins 12 401 2380 := witness_split w_11_157 w_11_244 (by decide)
-private theorem w_12_439 : Wins 12 439 2190 := witness_split w_11_157 w_11_282 (by decide)
-private theorem w_12_457 : Wins 12 457 2100 := witness_split w_11_157 w_11_300 (by decide)
-private theorem w_12_513 : Wins 12 513 1764 := witness_split w_11_213 w_11_300 (by decide)
-private theorem w_12_548 : Wins 12 548 1554 := witness_split w_11_248 w_11_300 (by decide)
-private theorem w_12_561 : Wins 12 561 1476 := witness_split w_11_261 w_11_300 (by decide)
-private theorem w_12_609 : Wins 12 609 1188 := witness_split w_11_300 w_11_309 (by decide)
-private theorem w_12_610 : Wins 12 610 1182 := witness_split w_11_300 w_11_310 (by decide)
-private theorem w_12_611 : Wins 12 611 1176 := witness_split w_11_300 w_11_311 (by decide)
-private theorem w_12_617 : Wins 12 617 1140 := witness_split w_11_300 w_11_317 (by decide)
-private theorem w_12_626 : Wins 12 626 1086 := witness_split w_11_300 w_11_326 (by decide)
-private theorem w_12_638 : Wins 12 638 1014 := witness_split w_11_300 w_11_338 (by decide)
-private theorem w_12_640 : Wins 12 640 1002 := witness_split w_11_300 w_11_340 (by decide)
-private theorem w_12_656 : Wins 12 656 906 := witness_split w_11_300 w_11_356 (by decide)
-private theorem w_12_671 : Wins 12 671 816 := witness_split w_11_300 w_11_371 (by decide)
-private theorem w_12_678 : Wins 12 678 774 := witness_split w_11_300 w_11_378 (by decide)
-private theorem w_12_686 : Wins 12 686 717 := witness_split w_11_309 w_11_377 (by decide)
-private theorem w_12_710 : Wins 12 710 544 := witness_split w_11_338 w_11_372 (by decide)
-private theorem w_12_749 : Wins 12 749 263 := witness_split w_11_385 w_11_364 (by decide)
-private theorem w_13_0 : Wins 13 0 8192 := witness_split w_12_0 w_12_0 (by decide)
-private theorem w_13_1 : Wins 13 1 8191 := witness_split w_12_0 w_12_1 (by decide)
-private theorem w_13_13 : Wins 13 13 8167 := witness_split w_12_1 w_12_12 (by decide)
-private theorem w_13_77 : Wins 13 77 7975 := witness_split w_12_12 w_12_65 (by decide)
-private theorem w_13_276 : Wins 13 276 7179 := witness_split w_12_65 w_12_211 (by decide)
-private theorem w_13_357 : Wins 13 357 6774 := witness_split w_12_146 w_12_211 (by decide)
-private theorem w_13_650 : Wins 13 650 5309 := witness_split w_12_211 w_12_439 (by decide)
-private theorem w_13_668 : Wins 13 668 5219 := witness_split w_12_211 w_12_457 (by decide)
-private theorem w_13_707 : Wins 13 707 4985 := witness_split w_12_250 w_12_457 (by decide)
-private theorem w_13_838 : Wins 13 838 4199 := witness_split w_12_381 w_12_457 (by decide)
-private theorem w_13_858 : Wins 13 858 4079 := witness_split w_12_401 w_12_457 (by decide)
-private theorem w_13_1005 : Wins 13 1005 3197 := witness_split w_12_457 w_12_548 (by decide)
-private theorem w_13_1018 : Wins 13 1018 3119 := witness_split w_12_457 w_12_561 (by decide)
-private theorem w_13_1083 : Wins 13 1083 2729 := witness_split w_12_457 w_12_626 (by decide)
-private theorem w_13_1135 : Wins 13 1135 2417 := witness_split w_12_457 w_12_678 (by decide)
-private theorem w_13_1191 : Wins 13 1191 2025 := witness_split w_12_513 w_12_678 (by decide)
-private theorem w_13_1287 : Wins 13 1287 1353 := witness_split w_12_609 w_12_678 (by decide)
-private theorem w_13_1288 : Wins 13 1288 1346 := witness_split w_12_610 w_12_678 (by decide)
-private theorem w_13_1289 : Wins 13 1289 1339 := witness_split w_12_611 w_12_678 (by decide)
-private theorem w_13_1295 : Wins 13 1295 1297 := witness_split w_12_617 w_12_678 (by decide)
-private theorem w_13_1316 : Wins 13 1316 1150 := witness_split w_12_638 w_12_678 (by decide)
-private theorem w_13_1318 : Wins 13 1318 1136 := witness_split w_12_640 w_12_678 (by decide)
-private theorem w_13_1334 : Wins 13 1334 1024 := witness_split w_12_656 w_12_678 (by decide)
-private theorem w_13_1349 : Wins 13 1349 919 := witness_split w_12_671 w_12_678 (by decide)
-private theorem w_13_1396 : Wins 13 1396 551 := witness_split w_12_710 w_12_686 (by decide)
-private theorem w_14_1 : Wins 14 1 16383 := witness_split w_13_0 w_13_1 (by decide)
-private theorem w_14_14 : Wins 14 14 16357 := witness_split w_13_1 w_13_13 (by decide)
-private theorem w_14_90 : Wins 14 90 16129 := witness_split w_13_13 w_13_77 (by decide)
-private theorem w_14_353 : Wins 14 353 15077 := witness_split w_13_77 w_13_276 (by decide)
-private theorem w_14_926 : Wins 14 926 12212 := witness_split w_13_276 w_13_650 (by decide)
-private theorem w_14_944 : Wins 14 944 12122 := witness_split w_13_276 w_13_668 (by decide)
-private theorem w_14_1025 : Wins 14 1025 11636 := witness_split w_13_357 w_13_668 (by decide)
-private theorem w_14_1506 : Wins 14 1506 8750 := witness_split w_13_668 w_13_838 (by decide)
-private theorem w_14_1803 : Wins 14 1803 6968 := witness_split w_13_668 w_13_1135 (by decide)
-private theorem w_14_1842 : Wins 14 1842 6695 := witness_split w_13_707 w_13_1135 (by decide)
-private theorem w_14_1993 : Wins 14 1993 5638 := witness_split w_13_858 w_13_1135 (by decide)
-private theorem w_14_2140 : Wins 14 2140 4609 := witness_split w_13_1005 w_13_1135 (by decide)
-private theorem w_14_2153 : Wins 14 2153 4518 := witness_split w_13_1018 w_13_1135 (by decide)
-private theorem w_14_2218 : Wins 14 2218 4063 := witness_split w_13_1083 w_13_1135 (by decide)
-private theorem w_14_2326 : Wins 14 2326 3307 := witness_split w_13_1135 w_13_1191 (by decide)
-private theorem w_14_2423 : Wins 14 2423 2628 := witness_split w_13_1135 w_13_1288 (by decide)
-private theorem w_14_2430 : Wins 14 2430 2579 := witness_split w_13_1135 w_13_1295 (by decide)
-private theorem w_14_2451 : Wins 14 2451 2432 := witness_split w_13_1135 w_13_1316 (by decide)
-private theorem w_14_2453 : Wins 14 2453 2418 := witness_split w_13_1135 w_13_1318 (by decide)
-private theorem w_14_2623 : Wins 14 2623 1029 := witness_split w_13_1334 w_13_1289 (by decide)
-private theorem w_14_2636 : Wins 14 2636 923 := witness_split w_13_1349 w_13_1287 (by decide)
-private theorem w_15_15 : Wins 15 15 32739 := witness_split w_14_1 w_14_14 (by decide)
-private theorem w_15_104 : Wins 15 104 32472 := witness_split w_14_14 w_14_90 (by decide)
-private theorem w_15_443 : Wins 15 443 31116 := witness_split w_14_90 w_14_353 (by decide)
-private theorem w_15_1297 : Wins 15 1297 26846 := witness_split w_14_353 w_14_944 (by decide)
-private theorem w_15_1870 : Wins 15 1870 23408 := witness_split w_14_926 w_14_944 (by decide)
-private theorem w_15_1969 : Wins 15 1969 22814 := witness_split w_14_944 w_14_1025 (by decide)
-private theorem w_15_2450 : Wins 15 2450 19928 := witness_split w_14_944 w_14_1506 (by decide)
-private theorem w_15_2747 : Wins 15 2747 18146 := witness_split w_14_944 w_14_1803 (by decide)
-private theorem w_15_3645 : Wins 15 3645 11860 := witness_split w_14_1803 w_14_1842 (by decide)
-private theorem w_15_4256 : Wins 15 4256 7583 := witness_split w_14_1803 w_14_2453 (by decide)
-private theorem w_15_4446 : Wins 15 4446 6063 := witness_split w_14_1993 w_14_2453 (by decide)
-private theorem w_15_4593 : Wins 15 4593 4887 := witness_split w_14_2140 w_14_2453 (by decide)
-private theorem w_15_4606 : Wins 15 4606 4783 := witness_split w_14_2153 w_14_2453 (by decide)
-private theorem w_15_4671 : Wins 15 4671 4263 := witness_split w_14_2218 w_14_2453 (by decide)
-private theorem w_15_4779 : Wins 15 4779 3399 := witness_split w_14_2326 w_14_2453 (by decide)
-private theorem w_15_4881 : Wins 15 4881 2581 := witness_split w_14_2430 w_14_2451 (by decide)
-private theorem w_15_5046 : Wins 15 5046 1034 := witness_split w_14_2623 w_14_2423 (by decide)
-private theorem w_16_119 : Wins 16 119 65196 := witness_split w_15_15 w_15_104 (by decide)
-private theorem w_16_547 : Wins 16 547 63484 := witness_split w_15_104 w_15_443 (by decide)
-private theorem w_16_1740 : Wins 16 1740 57519 := witness_split w_15_443 w_15_1297 (by decide)
-private theorem w_16_3747 : Wins 16 3747 45477 := witness_split w_15_1297 w_15_2450 (by decide)
-private theorem w_16_4044 : Wins 16 4044 43695 := witness_split w_15_1297 w_15_2747 (by decide)
-private theorem w_16_4617 : Wins 16 4617 39684 := witness_split w_15_1870 w_15_2747 (by decide)
-private theorem w_16_4716 : Wins 16 4716 38991 := witness_split w_15_1969 w_15_2747 (by decide)
-private theorem w_16_6392 : Wins 16 6392 27259 := witness_split w_15_2747 w_15_3645 (by decide)
-private theorem w_16_7003 : Wins 16 7003 22982 := witness_split w_15_2747 w_15_4256 (by decide)
-private theorem w_16_8702 : Wins 16 8702 9390 := witness_split w_15_4256 w_15_4446 (by decide)
-private theorem w_16_8927 : Wins 16 8927 7590 := witness_split w_15_4256 w_15_4671 (by decide)
-private theorem w_16_9385 : Wins 16 9385 3403 := witness_split w_15_4779 w_15_4606 (by decide)
-private theorem w_16_9474 : Wins 16 9474 2587 := witness_split w_15_4881 w_15_4593 (by decide)
-private theorem w_17_666 : Wins 17 666 128561 := witness_split w_16_119 w_16_547 (by decide)
-private theorem w_17_2287 : Wins 17 2287 120456 := witness_split w_16_547 w_16_1740 (by decide)
-private theorem w_17_5784 : Wins 17 5784 99474 := witness_split w_16_1740 w_16_4044 (by decide)
-private theorem w_17_7791 : Wins 17 7791 85425 := witness_split w_16_3747 w_16_4044 (by decide)
-private theorem w_17_8661 : Wins 17 8661 79335 := witness_split w_16_4044 w_16_4617 (by decide)
-private theorem w_17_11047 : Wins 17 11047 62633 := witness_split w_16_4044 w_16_7003 (by decide)
-private theorem w_17_11719 : Wins 17 11719 57257 := witness_split w_16_4716 w_16_7003 (by decide)
-private theorem w_17_13395 : Wins 17 13395 43849 := witness_split w_16_6392 w_16_7003 (by decide)
-private theorem w_17_15930 : Wins 17 15930 23569 := witness_split w_16_7003 w_16_8927 (by decide)
-private theorem w_17_18087 : Wins 17 18087 3408 := witness_split w_16_9385 w_16_8702 (by decide)
-private theorem w_18_2953 : Wins 18 2953 248351 := witness_split w_17_666 w_17_2287 (by decide)
-private theorem w_18_8071 : Wins 18 8071 217643 := witness_split w_17_2287 w_17_5784 (by decide)
-private theorem w_18_13575 : Wins 18 13575 179115 := witness_split w_17_5784 w_17_7791 (by decide)
-private theorem w_18_16831 : Wins 18 16831 156323 := witness_split w_17_5784 w_17_11047 (by decide)
-private theorem w_18_19708 : Wins 18 19708 133307 := witness_split w_17_8661 w_17_11047 (by decide)
-private theorem w_18_24442 : Wins 18 24442 95435 := witness_split w_17_11047 w_17_13395 (by decide)
-private theorem w_18_27649 : Wins 18 27649 69107 := witness_split w_17_11719 w_17_15930 (by decide)
-private theorem w_19_11024 : Wins 19 11024 463041 := witness_split w_18_2953 w_18_8071 (by decide)
-private theorem w_19_24902 : Wins 19 24902 365895 := witness_split w_18_8071 w_18_16831 (by decide)
-private theorem w_19_30406 : Wins 19 30406 321863 := witness_split w_18_13575 w_18_16831 (by decide)
-private theorem w_19_36539 : Wins 19 36539 272799 := witness_split w_18_16831 w_18_19708 (by decide)
-private theorem w_19_41273 : Wins 19 41273 234927 := witness_split w_18_16831 w_18_24442 (by decide)
-private theorem w_20_35926 : Wins 20 35926 817912 := witness_split w_19_11024 w_19_24902 (by decide)
-private theorem w_20_55308 : Wins 20 55308 662856 := witness_split w_19_24902 w_19_30406 (by decide)
-private theorem w_20_61441 : Wins 20 61441 613792 := witness_split w_19_24902 w_19_36539 (by decide)
-private theorem w_21_91234 : Wins 21 91234 1444842 := witness_split w_20_35926 w_20_55308 (by decide)
-theorem finite_positive_0 : 0 < b 0 := strict_from_budget w_0_1 0 (by decide)
-theorem finite_positive_2 : 0 < b 2 := strict_from_budget w_2_2 1 (by decide)
-theorem finite_positive_4 : 0 < b 4 := strict_from_budget w_4_6 1 (by decide)
-theorem finite_positive_5 : 0 < b 5 := strict_from_budget w_5_10 2 (by decide)
-theorem finite_positive_6 : 0 < b 6 := strict_from_budget w_6_19 2 (by decide)
-theorem finite_positive_7 : 0 < b 7 := strict_from_budget w_7_34 3 (by decide)
-theorem finite_positive_8 : 0 < b 8 := strict_from_budget w_8_61 3 (by decide)
-theorem finite_positive_9 : 0 < b 9 := strict_from_budget w_9_114 3 (by decide)
-theorem finite_positive_10 : 0 < b 10 := strict_from_budget w_10_212 4 (by decide)
-theorem finite_positive_11 : 0 < b 11 := strict_from_budget w_11_394 4 (by decide)
-theorem finite_positive_12 : 0 < b 12 := strict_from_budget w_12_749 4 (by decide)
-theorem finite_positive_13 : 0 < b 13 := strict_from_budget w_13_1396 5 (by decide)
-theorem finite_positive_14 : 0 < b 14 := strict_from_budget w_14_2636 5 (by decide)
-theorem finite_positive_15 : 0 < b 15 := strict_from_budget w_15_5046 6 (by decide)
-theorem finite_positive_16 : 0 < b 16 := strict_from_budget w_16_9474 6 (by decide)
-theorem finite_positive_17 : 0 < b 17 := strict_from_budget w_17_18087 6 (by decide)
-theorem growth_base_18 : 27649 ≤ a 18 := le_a_of_initial (wins_weaken w_18_27649 le_rfl (by decide))
-theorem growth_base_19 : 41273 ≤ a 19 := le_a_of_initial (wins_weaken w_19_41273 le_rfl (by decide))
-theorem growth_base_20 : 61441 ≤ a 20 := le_a_of_initial (wins_weaken w_20_61441 le_rfl (by decide))
-theorem growth_base_21 : 91234 ≤ a 21 := le_a_of_initial (wins_weaken w_21_91234 le_rfl (by decide))
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
+private def w_1_0 := witness_split w_0_0 w_0_0
+private def w_1_1 := witness_split w_0_0 w_0_1
+private def w_2_0 := witness_split w_1_0 w_1_0
+private def w_2_1 := witness_split w_1_0 w_1_1
+private def w_2_2 := witness_split w_1_1 w_1_1
+private def w_3_0 := witness_split w_2_0 w_2_0
+private def w_3_1 := witness_split w_2_0 w_2_1
+private def w_3_2 := witness_split w_2_1 w_2_1
+private def w_3_3 := witness_split w_2_1 w_2_2
+private def w_4_0 := witness_split w_3_0 w_3_0
+private def w_4_1 := witness_split w_3_0 w_3_1
+private def w_4_2 := witness_split w_3_1 w_3_1
+private def w_4_3 := witness_split w_3_1 w_3_2
+private def w_4_4 := witness_split w_3_1 w_3_3
+private def w_4_5 := witness_split w_3_2 w_3_3
+private def w_5_0 := witness_split w_4_0 w_4_0
+private def w_5_1 := witness_split w_4_0 w_4_1
+private def w_5_3 := witness_split w_4_1 w_4_2
+private def w_5_4 := witness_split w_4_1 w_4_3
+private def w_5_5 := witness_split w_4_1 w_4_4
+private def w_5_6 := witness_split w_4_2 w_4_4
+private def w_5_7 := witness_split w_4_3 w_4_4
+private def w_5_8 := witness_split w_4_4 w_4_4
+private def w_5_9 := witness_split w_4_4 w_4_5
+private def w_5_10 := witness_split w_4_5 w_4_5
+private def w_6_0 := witness_split w_5_0 w_5_0
+private def w_6_1 := witness_split w_5_0 w_5_1
+private def w_6_4 := witness_split w_5_1 w_5_3
+private def w_6_6 := witness_split w_5_1 w_5_5
+private def w_6_11 := witness_split w_5_5 w_5_6
+private def w_6_12 := witness_split w_5_5 w_5_7
+private def w_6_13 := witness_split w_5_5 w_5_8
+private def w_6_14 := witness_split w_5_5 w_5_9
+private def w_6_17 := witness_split w_5_8 w_5_9
+private def w_7_0 := witness_split w_6_0 w_6_0
+private def w_7_1 := witness_split w_6_0 w_6_1
+private def w_7_7 := witness_split w_6_1 w_6_6
+private def w_7_10 := witness_split w_6_4 w_6_6
+private def w_7_11 := witness_split (witness_split w_5_1 w_5_4) w_6_6
+private def w_7_18 := witness_split w_6_6 w_6_12
+private def w_7_20 := witness_split w_6_6 w_6_14
+private def w_7_23 := witness_split (witness_split w_5_4 w_5_5) w_6_14
+private def w_7_26 := witness_split w_6_12 w_6_14
+private def w_7_31 := witness_split w_6_14 w_6_17
+private def w_8_0 := witness_split w_7_0 w_7_0
+private def w_8_1 := witness_split w_7_0 w_7_1
+private def w_8_8 := witness_split w_7_1 w_7_7
+private def w_8_27 := witness_split w_7_7 w_7_20
+private def w_8_30 := witness_split w_7_10 w_7_20
+private def w_8_38 := witness_split w_7_18 w_7_20
+private def w_8_48 := witness_split w_7_20 (witness_split w_6_14 w_6_14)
+private def w_8_51 := witness_split w_7_20 w_7_31
+private def w_8_57 := witness_split w_7_26 w_7_31
+private def w_9_0 := witness_split w_8_0 w_8_0
+private def w_9_1 := witness_split w_8_0 w_8_1
+private def w_9_9 := witness_split w_8_1 w_8_8
+private def w_9_35 := witness_split w_8_8 w_8_27
+private def w_9_78 := witness_split w_8_27 w_8_51
+private def w_9_107 := witness_split w_8_51 (witness_split (witness_split w_6_11 w_6_14) w_7_31)
+private def w_9_109 := witness_split w_8_51 (witness_split (witness_split w_6_13 w_6_14) w_7_31)
+private def w_10_0 := witness_split w_9_0 w_9_0
+private def w_10_1 := witness_split w_9_0 w_9_1
+private def w_10_10 := witness_split w_9_1 w_9_9
+private def w_10_44 := witness_split w_9_9 w_9_35
+private def w_10_113 := witness_split w_9_35 w_9_78
+private def w_10_169 := witness_split w_9_78 (witness_split (witness_split w_7_20 w_7_20) w_8_51)
+private def w_10_187 := witness_split w_9_78 w_9_109
+private def w_10_197 := witness_split (witness_split (witness_split (witness_split w_6_6 w_6_11) w_7_20) w_8_51) w_9_109
+private def w_11_0 := witness_split w_10_0 w_10_0
+private def w_11_1 := witness_split w_10_0 w_10_1
+private def w_11_11 := witness_split w_10_1 w_10_10
+private def w_11_54 := witness_split w_10_10 w_10_44
+private def w_11_157 := witness_split w_10_44 w_10_113
+private def w_11_300 := witness_split w_10_113 w_10_187
+private def w_11_309 := witness_split (witness_split (witness_split (witness_split w_7_7 w_7_10) w_8_27) w_9_78) w_10_187
+private def w_11_338 := witness_split (witness_split (witness_split w_8_27 (witness_split w_7_20 w_7_26)) w_9_78) w_10_187
+private def w_12_0 := witness_split w_11_0 w_11_0
+private def w_12_1 := witness_split w_11_0 w_11_1
+private def w_12_12 := witness_split w_11_1 w_11_11
+private def w_12_65 := witness_split w_11_11 w_11_54
+private def w_12_211 := witness_split w_11_54 w_11_157
+private def w_12_457 := witness_split w_11_157 w_11_300
+private def w_12_678 := witness_split w_11_300 (witness_split w_10_187 (witness_split (witness_split (witness_split w_7_11 w_7_20) w_8_51) w_9_109))
+private def w_13_1 := witness_split w_12_0 w_12_1
+private def w_13_13 := witness_split w_12_1 w_12_12
+private def w_13_77 := witness_split w_12_12 w_12_65
+private def w_13_276 := witness_split w_12_65 w_12_211
+private def w_13_668 := witness_split w_12_211 w_12_457
+private def w_13_1135 := witness_split w_12_457 w_12_678
+private def w_14_14 := witness_split w_13_1 w_13_13
+private def w_14_90 := witness_split w_13_13 w_13_77
+private def w_14_353 := witness_split w_13_77 w_13_276
+private def w_14_944 := witness_split w_13_276 w_13_668
+private def w_14_1803 := witness_split w_13_668 w_13_1135
+private def w_14_2453 := witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split w_8_27 w_8_48) w_9_78) w_10_187)) w_12_678)
+private def w_15_104 := witness_split w_14_14 w_14_90
+private def w_15_443 := witness_split w_14_90 w_14_353
+private def w_15_1297 := witness_split w_14_353 w_14_944
+private def w_15_2747 := witness_split w_14_944 w_14_1803
+private def w_15_4256 := witness_split w_14_1803 w_14_2453
+private def w_16_547 := witness_split w_15_104 w_15_443
+private def w_16_1740 := witness_split w_15_443 w_15_1297
+private def w_16_4044 := witness_split w_15_1297 w_15_2747
+private def w_16_7003 := witness_split w_15_2747 w_15_4256
+private def w_17_2287 := witness_split w_16_547 w_16_1740
+private def w_17_5784 := witness_split w_16_1740 w_16_4044
+private def w_17_11047 := witness_split w_16_4044 w_16_7003
+private def w_18_8071 := witness_split w_17_2287 w_17_5784
+private def w_18_16831 := witness_split w_17_5784 w_17_11047
+private def w_19_24902 := witness_split w_18_8071 w_18_16831
+theorem finite_positive_0 : 0 < b 0 := strict_from_budget w_0_1 0
+theorem finite_positive_2 : 0 < b 2 := strict_from_budget w_2_2 1
+theorem finite_positive_4 : 0 < b 4 := strict_from_budget (witness_split w_3_3 w_3_3) 1
+theorem finite_positive_5 : 0 < b 5 := strict_from_budget w_5_10 2
+theorem finite_positive_6 : 0 < b 6 := strict_from_budget (witness_split w_5_10 w_5_9) 2
+theorem finite_positive_7 : 0 < b 7 := strict_from_budget (witness_split w_6_17 w_6_17) 3
+theorem finite_positive_8 : 0 < b 8 := strict_from_budget (witness_split (witness_split w_6_14 (witness_split w_5_7 w_5_9)) w_7_31) 3
+theorem finite_positive_9 : 0 < b 9 := strict_from_budget (witness_split w_8_57 w_8_57) 3
+theorem finite_positive_10 : 0 < b 10 := strict_from_budget (witness_split w_9_107 (witness_split w_8_51 (witness_split w_7_23 w_7_31))) 4
+theorem finite_positive_11 : 0 < b 11 := strict_from_budget (witness_split w_10_197 w_10_197) 4
+theorem finite_positive_12 : 0 < b 12 := strict_from_budget (witness_split (witness_split w_10_187 (witness_split (witness_split w_8_38 w_8_51) w_9_109)) (witness_split (witness_split w_9_78 (witness_split w_8_48 w_8_51)) w_10_187)) 4
+theorem finite_positive_13 : 0 < b 13 := strict_from_budget (witness_split (witness_split w_11_338 (witness_split (witness_split w_9_78 w_9_107) w_10_187)) (witness_split w_11_309 (witness_split w_10_187 (witness_split (witness_split w_8_30 w_8_51) w_9_109)))) 5
+theorem finite_positive_14 : 0 < b 14 := strict_from_budget (witness_split (witness_split (witness_split w_11_300 (witness_split (witness_split w_9_78 (witness_split w_8_51 (witness_split (witness_split (witness_split w_5_5 w_5_5) w_6_14) w_7_31))) w_10_187)) w_12_678) (witness_split (witness_split w_11_300 w_11_309) w_12_678)) 5
+theorem finite_positive_15 : 0 < b 15 := strict_from_budget (witness_split (witness_split (witness_split (witness_split w_11_300 (witness_split w_10_169 w_10_187)) w_12_678) (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 (witness_split w_6_6 w_6_6)) w_8_27) w_9_78) w_10_187)) w_12_678)) (witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 w_7_11) w_8_27) w_9_78) w_10_187)) w_12_678))) 6
+theorem finite_positive_16 : 0 < b 16 := strict_from_budget (witness_split (witness_split (witness_split w_13_1135 (witness_split (witness_split w_11_300 (witness_split (witness_split (witness_split (witness_split w_7_7 w_7_18) w_8_27) w_9_78) w_10_187)) w_12_678)) (witness_split w_13_1135 (witness_split (witness_split w_11_300 w_11_338) w_12_678))) (witness_split (witness_split (witness_split w_12_457 (witness_split (witness_split w_10_113 (witness_split (witness_split w_8_27 w_8_30) w_9_78)) w_11_300)) w_13_1135) w_14_2453)) 6
+theorem finite_positive_17 : 0 < b 17 := strict_from_budget (witness_split (witness_split (witness_split (witness_split w_13_1135 (witness_split (witness_split (witness_split (witness_split w_9_35 (witness_split w_8_27 w_8_38)) w_10_113) w_11_300) w_12_678)) w_14_2453) (witness_split (witness_split (witness_split w_12_457 (witness_split (witness_split w_10_113 (witness_split (witness_split w_8_27 (witness_split w_7_20 w_7_23)) w_9_78)) w_11_300)) w_13_1135) w_14_2453)) (witness_split w_15_4256 (witness_split (witness_split (witness_split (witness_split w_11_157 (witness_split w_10_113 (witness_split (witness_split (witness_split w_7_7 (witness_split w_6_6 w_6_13)) w_8_27) w_9_78))) w_12_457) w_13_1135) w_14_2453))) 6
+theorem growth_base_18 : 27649 ≤ a 18 := le_a_of_initial (wins_weaken (witness_split (witness_split (witness_split (witness_split w_14_944 (witness_split (witness_split (witness_split w_11_54 (witness_split w_10_44 (witness_split (witness_split (witness_split w_7_1 (witness_split w_6_1 (witness_split w_5_1 (witness_split w_4_1 w_4_1)))) w_8_8) w_9_35))) w_12_211) w_13_668)) w_15_2747) w_16_7003) (witness_split w_16_7003 (witness_split w_15_4256 (witness_split (witness_split (witness_split w_12_457 (witness_split w_11_300 (witness_split (witness_split (witness_split w_8_27 (witness_split (witness_split w_6_6 (witness_split w_5_3 w_5_5)) w_7_20)) w_9_78) w_10_187))) w_13_1135) w_14_2453)))) le_rfl (by decide))
+theorem growth_base_19 : 41273 ≤ a 19 := le_a_of_initial (wins_weaken (witness_split w_18_16831 (witness_split w_17_11047 (witness_split (witness_split w_15_2747 (witness_split w_14_1803 (witness_split (witness_split (witness_split (witness_split w_10_44 (witness_split (witness_split (witness_split w_7_1 (witness_split w_6_1 w_6_4)) w_8_8) w_9_35)) w_11_157) w_12_457) w_13_1135))) w_16_7003))) le_rfl (by decide))
+theorem growth_base_20 : 61441 ≤ a 20 := le_a_of_initial (wins_weaken (witness_split w_19_24902 (witness_split w_18_16831 (witness_split (witness_split w_16_4044 (witness_split (witness_split (witness_split w_13_276 (witness_split w_12_211 (witness_split w_11_157 (witness_split w_10_113 w_10_169)))) w_14_944) w_15_2747)) w_17_11047))) le_rfl (by decide))
+theorem growth_base_21 : 91234 ≤ a 21 := le_a_of_initial (wins_weaken (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split (witness_split w_12_0 w_12_0) w_13_1) w_14_14) w_15_104) w_16_547) w_17_2287) w_18_8071) w_19_24902) (witness_split w_19_24902 (witness_split (witness_split w_17_5784 (witness_split (witness_split w_15_1297 (witness_split w_14_944 (witness_split w_13_668 (witness_split (witness_split w_11_157 (witness_split (witness_split w_9_35 (witness_split w_8_27 (witness_split w_7_20 (witness_split w_6_14 (witness_split w_5_6 w_5_9))))) w_10_113)) w_12_457)))) w_16_4044)) w_18_16831))) le_rfl (by decide))
 private noncomputable def G (n : ℕ) : ℝ := 3*(n:ℝ)*Real.sqrt ((2:ℝ)^n)
 private theorem growth (n : ℕ) (hn : 18 ≤ n) : G n < a n := by
   induction n using Nat.strong_induction_on with
@@ -890,9 +666,6 @@ theorem strict_except (n : ℕ) (h1 : n ≠ 1) (h3 : n ≠ 3) : 0 < b n := by
   by_cases hn : 4 ≤ n
   · exact (endpoint_growth n hn).2
   · exact finite_pos (by omega) h1 h3
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
 theorem zero_at_1 : b 1 = 0 := by
   apply (b_zero_iff_diagonal _).2
   have hw : Wins 1 1 1 := ⟨0,by decide,1,by decide,(wins_of_small 0 (by decide)),(wins_of_small 0 (by decide))⟩
@@ -909,10 +682,7 @@ theorem zero_at_3 : b 3 = 0 := by
   apply wins_weaken hw <;> omega
 theorem strictness_complete : (∀ n : ℕ, n ≠ 1 → n ≠ 3 → 0 < b n) ∧ b 1 = 0 ∧ b 3 = 0 :=
   ⟨strict_except,zero_at_1,zero_at_3⟩
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 open Filter Asymptotics
 
 /-- Number of transcripts with fewer than k vulnerable answers. -/
@@ -990,10 +760,6 @@ theorem exp_lower (q : ℕ) : (3/2:ℝ)^q ≤ 4*(a q:ℝ) := by
       norm_num
       linarith [Nat.cast_nonneg (α:=ℝ) (a m)]
 
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
-open Filter Asymptotics
 
 theorem eventually_capacity (t : ℕ) : ∀ᶠ q in atTop, t ≤ a q := by
   have hp := tendsto_pow_atTop_atTop_of_one_lt (show 1 < (3/2:ℝ) by norm_num)
@@ -1055,18 +821,13 @@ theorem first_limit :
   by_contra! H
   have hh := mul_lt_mul_of_pos_left H (show (0:ℝ)<(↑(k+1:ℕ):ℝ) by positivity)
   nlinarith only [bound,hh,mul_le_mul_of_nonneg_right hK (Nat.cast_nonneg (α:=ℝ) (a q))]
-end A010033Game
-namespace A010033Game
 open OMA.S_oeis_a010033 Filter Asymptotics
 
 theorem all_except_second_limit :
     (fun n => (b n : ℝ)) =o[atTop] (fun n => (a n : ℝ)) ∧
     (∀ n : ℕ, n ≠ 1 → n ≠ 3 → 0 < b n) ∧ b 1 = 0 ∧ b 3 = 0 :=
   ⟨first_limit,strictness_complete⟩
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 /-- A supporting line on the last three deficit lengths of the frontier. -/
 def LocalLine (q : ℕ) (s E : ℝ) : Prop :=
@@ -1125,9 +886,6 @@ theorem second_upper_of_line (q : ℕ) {s E : ℝ} (hs : 0 ≤ s) (hE : 0 ≤ E)
     nlinarith only [hh,h1,mul_nonneg hE PC.le,cId,congrArg (E*·) cId,congrArg ((a q:ℝ)*·) cId]
   · have nn : (c q:ℝ) ≤ 0 := by exact_mod_cast (le_of_not_gt pos)
     exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) nn).trans (by positivity)
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
 private theorem linear_capacity (q : ℕ) : q/4+1 ≤ a q := by
   induction q using Nat.strong_induction_on with
   | h q ih =>
@@ -1160,11 +918,8 @@ theorem scaled_defect (q : ℕ) (hq : 64 ≤ q) :
   have scale : (q:ℝ) ≤ 32*(↑(k+1:ℕ):ℝ) := by exact_mod_cast (show q ≤ 32*(k+1) by dsimp [k]; omega)
   linarith [mul_le_mul_of_nonneg_right scale (show (0:ℝ) ≤ b q by exact_mod_cast B)]
 
-end A010033Game
 
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 private def Bet (x a b : ℕ) : Prop := min a b ≤ x ∧ x ≤ max a b
 
@@ -1246,9 +1001,6 @@ private theorem repair {q i j D : ℕ} (hi : i ≤ a q) (hj : j ≤ a q)
   · have h0 : Wins q 0 i := wins_weaken (initial_wins_of_max q) (Nat.zero_le _) (by omega)
     exact ⟨0,Nat.zero_le _,le_spare h0,by dsimp [t] at h; omega⟩
 
-end A010033Game
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem mix_step {q D D' T : ℕ} (hD : 2*a q+D ≤ a (q+1)+D')
     (ih : MixBound q D' T) (k : ℕ) :
@@ -1308,11 +1060,8 @@ theorem mix_step {q D D' T : ℕ} (hD : 2*a q+D ≤ a (q+1)+D')
     change C ≤ (spare (q+1) u:ℝ)+s*u
     linarith [mul_le_mul_of_nonpos_left (show (u:ℝ) ≤ (max lo hi:ℕ) by exact_mod_cast hu1) (le_of_not_ge hs)]
 
-end A010033Game
 
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 noncomputable def defect (q : ℕ) : ℕ := a q-cutoff q
 theorem cutoff_le_capacity (q : ℕ) : cutoff q  ≤  a q :=
@@ -1397,10 +1146,7 @@ theorem line_from_mix {q T : ℕ} (mix : MixBound q (3*defect q) T)
   have eqM : (M:ℝ)+(↑(T+1:ℕ):ℝ)=(b q:ℝ) := by exact_mod_cast (show (M:ℤ)+(↑(T+1:ℕ):ℤ)=b q by omega)
   change F d  ≤  _
   linarith [congrArg (s*·) eqM]
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem second_bound {q T : ℕ} (mix : MixBound q (3 * defect q) T)
     (small : 16 * defect q < a q) :
@@ -1426,10 +1172,7 @@ theorem second_bound {q T : ℕ} (mix : MixBound q (3 * defect q) T)
     have base := second_upper_of_line q hs (mul_nonneg hs tpos) line active
     nlinarith only [base,mul_le_mul_of_nonneg_right coeff tpos,mul_nonneg cap tpos]
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem scaled_defect_nat (q : ℕ) (h : 64 ≤ q) : q * defect q ≤ 64 * a q := by
   have H := scaled_defect q h
@@ -1498,10 +1241,7 @@ theorem second_horizon {p n : ℕ} (hp : 128 ≤ p) (hpn : p ≤ n) (hn : 1024 <
   · omega
   have strict := Nat.mul_lt_mul_of_pos_right hn (Nat.pos_of_ne_zero z)
   omega
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 /-- The largest spent population at any feasible fresh count satisfies this budget. -/
 theorem spare_reserve {n u : ℕ} (hu : u ≤ a n) :
@@ -1584,10 +1324,7 @@ theorem tail_capacity (q k : ℕ) : (k+1)*(a q-bad q k) ≤ 2^q := by
   have sz := wins_size_le w
   omega
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 private def mass6 (r : ℕ) (x : ℤ) : ℤ :=
   2^r * (x^6 + 15*(r:ℤ)*x^4 + (45*(r:ℤ)^2-30*r)*x^2 +
@@ -1663,10 +1400,7 @@ theorem bad_reflect {q k l : ℕ} (h : k+l=q+1) : bad q k+bad q l=2^q := by
         have J := ih (k:=k+1) (l:=l) (by omega)
         simp only [bad,pow_succ]; omega
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 noncomputable def density (q : ℕ) : ℝ := (a q:ℝ)/2^q
 noncomputable def tailMass (q k : ℕ) : ℝ := (bad q k:ℝ)/2^q
@@ -1735,10 +1469,7 @@ theorem lower_trans {f v p n z R e : ℝ} (he : 0 ≤ e) (small : e ≤ 1/2) (hv
   have V := mul_nonneg (sub_nonneg.mpr tail) (mul_nonneg nN hv)
   nlinarith only [LE,L,V,sq_nonneg e]
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 theorem density_accuracy {n t d : ℕ} {e : ℝ} (hd : t+d+5 ≤ n) (ht : t+5 ≤ d)
     (he : 0 ≤ e) (es : e ≤ 1/4) (slack : 2*(d:ℝ) ≤ e*n)
@@ -1784,10 +1515,7 @@ theorem density_accuracy {n t d : ℕ} {e : ℝ} (hd : t+d+5 ≤ n) (ht : t+5 �
     (by linarith only [hi,slack] : 2*(z:ℝ) ≤ (1+e)*n) pbound F roundErr (by positivity) L
   exact (abs_le.mpr ⟨by linarith,by linarith⟩)
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 private theorem short_tail {n q u : ℕ} (uq : u^6 ≤ q) (q1 : 1 ≤ q) (qn : q ≤ n)
     (hi : n ≤ 262144 * u^8) (u0 : 0 < u) (big : 15 * 262144^4 ≤ u^2) :
@@ -1887,10 +1615,7 @@ theorem dyadic_capacity {n j u : ℕ} (uEq : u=2^j) (hu : 2^48 ≤ u)
   calc |(n:ℝ)*density n-2| ≤ 5*e := H
        _ = 20/(u:ℝ)^2 := by dsimp [e]; ring
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 private theorem large_scale {j : ℕ} (hj : 24 ≤ j) : 1024*j+1024 ≤ 2^j := by
   induction j,hj using Nat.le_induction with
@@ -1985,10 +1710,7 @@ theorem horizontal_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j) (lo : v^16 �
   rw [len,show (a p+v*(bad n k+Z+1)+1)*v^31=a p*v^31+bad n k*v^32+Z*v^32+v^32+v^31 by ring]
   omega
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 noncomputable def slope (n : ℕ) : ℝ := density n - density (n+1)
 
@@ -2067,10 +1789,7 @@ theorem slope_rate {j v n : ℕ} (hj : 24 ≤ j) (ve : v=2^j)
   nlinarith only [mul_le_mul_of_nonneg_right bound (show (0:ℝ)≤(v:ℝ)^16 by positivity),DF,
     show (0:ℝ) ≤ (2:ℝ)^n by positivity]
 
-end A010033Game
 
-namespace A010033Game
-open OMA.S_oeis_a010033
 
 private theorem telescopes (l h : ℕ) {K : ℝ} (hK : 0 ≤ K)
     (rate : ∀ i < h, slope (l+i)-slope (l+i+1) ≤ K) :
@@ -2132,9 +1851,7 @@ theorem window_bound {n h : ℕ} {K E : ℝ} (hpos : 0 < h) (hl : h < n) (hK : 0
   · apply le_of_mul_le_mul_left (a:=(h:ℝ)) _ hR
     linarith only [rr.2.1,I,B.1,C.2,cancel]
 
-end A010033Game
 
-namespace A010033Game
 open OMA.S_oeis_a010033 Filter Topology
 
 private theorem scale_increases (j : ℕ) : j ≤ 2^j := by
@@ -2217,9 +1934,7 @@ theorem normalized_slope_limit :
   apply H.trans_lt
   exact (div_lt_iff₀ vr).mpr (by linarith [((div_lt_iff₀ he).mp hk),mul_le_mul_of_nonneg_right K he.le])
 
-end A010033Game
 
-namespace A010033Game
 open OMA.S_oeis_a010033 Filter Topology Asymptotics
 
 theorem final_limit (strict : ∀ n : ℕ, 4 ≤ n → 0 < b n) :

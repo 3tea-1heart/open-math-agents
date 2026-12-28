@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
 # .github/site-ax-stop.sh: may a site lane use the new checking server (docs/checking-boxes.md, "A new box on one site lane")?
-# Used by that lane only (tools/site_lane.sh, tools/site_batch.sh check_only_stop). Two things on GitHub say no:
+# Used by the lanes SITE_AX_LANE names only (tools/site_lane.sh, tools/site_batch.sh check_only_stop). On GitHub these say no:
 #   .github/site-ax-lane-stop on main       the stop: written at the server's first wrong verdict, with what happened
-#   refs/tags/oma-site-ax/in-use            the hold: made before a run sends its first file, taken away at that run's
-#                                           end once no stop is left to write. GitHub makes a ref once only, so one lane
-#                                           at a time has it. A stop that could not be written, or a run that died,
-#                                           leaves it there: the server stays off until a person deletes it
+#                                           (to every lane)
+#   refs/tags/oma-site-ax/in-use-<lane>     that lane's hold: made before a run sends its first file, taken away at that
+#                                           run's end once no stop is left to write. GitHub makes a ref once only, so one
+#                                           run of a lane at a time has it. A stop that could not be written, or a run
+#                                           that died, leaves it there: that lane is off until a person deletes it
+#   refs/tags/oma-site-ax/in-use            to every lane too: made by a run whose stop could not be written on main (and,
+#                                           before there was a hold for each lane, by the one run that used the server)
 # and .github/site-ax-replay on main must be there: the replay's summary, these four lines and nothing else:
 #   files=<1000 or more>  wrong=0  rerun_alone=<files run again alone after a memory limit>  date=<YYYY-MM-DD>
 # GitHub's REST API only, with the job's own token (contents: write, as for the lane's landings): no git fetch.
-#   read <seen>               0: may be used. 1: stopped. 3: no good summary. 2: not known, taken as no. (<seen>: the
+#   read <seen>               0: may be used. 1: stopped. 3: no good summary. 5: the tag that stops every lane is there.
+#                             2: not known, taken as no. (<seen>: the
 #                             summary already read, so that it is read once. .github is listed, so that a 404 for want
 #                             of access is never read as "no stop")
 #   hold <file> <lane>        0: this run has the hold (<file>). 1: it is there already. 2: not known, taken as no
 #   write <text>              0: the stop is on main (<text>.saved says so). 1: it is not
-#   free <file> <text>        a run's end: writes the stop if <text> is there, then takes the hold away. 0: done. 1: the
-#                             stop is not on main (the hold stays). 2: the hold could not be taken away
+#   free <file> <text> <lane> a run's end: writes the stop if <text> is there, then takes the hold away. 0: done. 1: the
+#                             stop is not on main (the hold stays), the tag that stops every lane is there. 4: nor is
+#                             that tag: only this lane is off. 2: the hold could not be taken away
 # (Beside the stop and the summary, not in tools/: a change there makes the merger copy every slot's tools again)
 set -uo pipefail
-stop=site-ax-lane-stop replay=site-ax-replay tag=oma-site-ax/in-use r=repos/${REPO:-}
+stop=site-ax-lane-stop replay=site-ax-replay all=oma-site-ax/in-use r=repos/${REPO:-}
 nap() { sleep "$(( $1 * ${AX_STOP_PAUSE:-3} ))"; }
 # (GitHub's message for a call that failed, kept beside: said on stderr, the lane's log, when the answer is 2, not known;
 # 27 Dec, site-5 run 52176773934: "could not be read" at all three claims, and nothing said why)
@@ -64,14 +69,32 @@ write() {
   done
   return 1
 }
-holder() {   # $h: whose the hold is. 0: read. 1: there is none. 2: not known
-  h=$(timeout -k 5 20 gh api "$r/git/ref/tags/$tag" --jq .object.sha 2>&1) && [[ $h =~ ^[0-9a-f]{40}$ ]] && return 0
+lane() { [[ ${1:-} =~ ^site-[0-9]$ ]] || { echo "site-ax-stop.sh: '${1:0:20}' is not a site lane" >&2; exit 2; }; tag=$all-$1; }
+holder() {   # [<tag>]: $h: whose the hold (or that tag) is. 0: read. 1: there is none. 2: not known
+  h=$(timeout -k 5 20 gh api "$r/git/ref/tags/${1:-$tag}" --jq .object.sha 2>&1) && [[ $h =~ ^[0-9a-f]{40}$ ]] && return 0
   [[ $h != *"HTTP 404"* ]] || return 1
+  [[ -z $errf ]] || printf 'git/ref/tags/%s: %s\n' "${1:-$tag}" "$(tr '\n' ' ' <<< "${h:-no answer}" | cut -c1-300)" >> "$errf" 2>/dev/null
   return 2
 }
+# (the summary and no stop: then the tag that stops every lane, which must be known not to be there)
+may() { look "$1" || return; holder "$all"; case $? in 0) return 5 ;; 1) return 0 ;; *) return 2 ;; esac; }
+# everyone <file>: the stop could not be written: the tag that stops every lane, on this run's own tag object (its message
+# names the run). 0: it is there
+everyone() {
+  local s t c
+  s=$(cat "$1" "$1.asked" 2>/dev/null | grep -E '^[0-9a-f]{40}$' | tail -n 1); [[ -n $s ]] || return 1
+  for t in 1 2 3; do
+    api "$r/git/refs" -f ref="refs/tags/$all" -f sha="$s" > /dev/null; c=$?
+    (( c )) && { holder "$all"; c=$?; }   # (refused because it is there already, or the answer lost)
+    (( c )) || return 0
+    (( t == 3 )) || nap "$t"
+  done
+  return 1
+}
 case ${1:-} in
-  read) for t in 1 2 3; do look "$2"; c=$?; (( c == 2 && t < 3 )) || exit "$c"; nap "$t"; done ;;
+  read) for t in 1 2 3; do may "$2"; c=$?; (( c == 2 && t < 3 )) || exit "$c"; nap "$t"; done ;;
   hold)
+    lane "${3:-}"
     # (the tag objects of this run's own, one a line in <file>.asked: whose the hold is stays known when an answer is lost;
     # every one this run made is kept, since a ref asked for and answered "not there" may still be made, Neon r1 P1)
     s=$(tail -n 1 "$2.asked" 2>/dev/null)
@@ -101,8 +124,12 @@ case ${1:-} in
     exit 2 ;;
   write) write "$2" ;;
   free)
-    [[ ! -e $3 ]] || write "$3" || exit 1
+    lane "${4:-}"
+    if [[ -e $3 ]] && ! write "$3"; then if everyone "$2"; then exit 1; fi; exit 4; fi
     s=$(cat "$2" "$2.asked" 2>/dev/null | grep -E '^[0-9a-f]{40}$'); [[ -n $s ]] || exit 0
+    # (the stop is on main now: the tag an earlier try of this run made in its place goes, never another run's. Not known
+    # or not taken away: it stays, and the server is off until a person deletes it)
+    if [[ -e $3 ]] && holder "$all" && grep -qxF "$h" <<< "$s"; then api -X DELETE "$r/git/refs/tags/$all" > /dev/null; fi
     for t in 1 2 3; do   # (never another run's hold: only one of this run's tag objects)
       holder; c=$?
       if (( c == 0 )) && grep -qxF "$h" <<< "$s"; then api -X DELETE "$r/git/refs/tags/$tag" > /dev/null; c=$?; elif (( c < 2 )); then c=0; fi
@@ -110,5 +137,5 @@ case ${1:-} in
       (( t == 3 )) || nap "$t"
     done
     exit 2 ;;
-  *) echo "usage: site-ax-stop.sh read <seen> | hold <file> <lane> | write <text> | free <file> <text>" >&2; exit 2 ;;
+  *) echo "usage: site-ax-stop.sh read <seen> | hold <file> <lane> | write <text> | free <file> <text> <lane>" >&2; exit 2 ;;
 esac

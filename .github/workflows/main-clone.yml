@@ -120,7 +120,7 @@ jobs:
         id: ws_reuse
         if: ${{ steps.pause.outputs.due == '1' && (steps.take.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '') }}
         continue-on-error: true
-        timeout-minutes: 75
+        timeout-minutes: 110
         env:
           GH_TOKEN: ${{ github.token }}
           TIP: ${{ steps.goal.outputs.tip }}
@@ -130,6 +130,7 @@ jobs:
           TODAY=$(date -u +%Y%m%d); export TODAY RESTORED=oma-ws-v1-$TODAY
           # (main's tip fetched by its id, with no listing of the refs: GitHub refused those with a 429 on 27 Dec)
           export WS_FETCH_TIP=$TIP
+          FROM=$(git -C "$WS" rev-parse -q --verify refs/remotes/origin/main) || FROM=""; export FROM
           GITHUB_OUTPUT=$RUNNER_TEMP/try1 WS_FETCH_BUDGET=1200 WS_FETCH_TIMEOUT=900 bash boot/tools/ws_cache_fetch.sh
           if grep -qx ok=1 "$RUNNER_TEMP/try1" && grep -qx stale=1 "$RUNNER_TEMP/try1"; then
             auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$auth"
@@ -140,8 +141,10 @@ jobs:
             cat "$RUNNER_TEMP/try1" 2>/dev/null >> "$GITHUB_OUTPUT" || true
           fi
           # (its steps reached main as it was before the fetch: fit to be given out, though the last refresh was refused. A
-          # whole clone is asked of GitHub only when they did not)
-          if GIT_NO_LAZY_FETCH=1 timeout -k 10 120 git -C "$WS" merge-base --is-ancestor "$TIP" refs/heads/main 2>/dev/null; then echo stale=0 >> "$GITHUB_OUTPUT"; fi
+          # whole clone is asked of GitHub only when they did not get an hour nearer: until 28 Dec it was whenever they did
+          # not reach it, GitHub refused that too, and every run started again from the same old clone)
+          if GIT_NO_LAZY_FETCH=1 timeout -k 10 120 git -C "$WS" merge-base --is-ancestor "$TIP" refs/heads/main 2>/dev/null; then echo stale=0 >> "$GITHUB_OUTPUT"
+          elif grep -qx stale=1 "$RUNNER_TEMP/try1" 2>/dev/null; then bash boot/.github/main_clone.sh nearer; fi
       - name: Or a whole clone
         # (nothing to start from, not a clone to trust, or one that could not be brought up to date)
         if: ${{ steps.pause.outputs.due == '1' && (steps.ws_reuse.outputs.ok != '1' || steps.ws_reuse.outputs.stale == '1') }}
@@ -174,7 +177,7 @@ jobs:
         if: ${{ steps.pause.outputs.due == '1' }}
         timeout-minutes: 30
         env:
-          TIP: ${{ steps.goal.outputs.tip }}
+          TIP: ${{ steps.ws_reuse.outputs.tip || steps.goal.outputs.tip }}   # (what its steps reached, when not main's tip)
         run: bash boot/.github/main_clone.sh check && bash boot/.github/main_clone.sh tar
       - uses: actions/upload-artifact@v4
         id: up1
@@ -194,16 +197,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash boot/.github/main_clone.sh drop
       - name: The next one
-        # (after a failure too, 20 minutes on then. Never two at once: the group; the next waits behind this one's end)
+        # (after a failure too, 20 minutes on then; 5 after a clone that did not reach main's tip. Never two at once: the group; the next waits behind this one's end)
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
           JOB: ${{ job.status }}
+          NEARER: ${{ steps.ws_reuse.outputs.tip }}
         run: |
           began=$(cat "$RUNNER_TEMP/began" 2>/dev/null) || began=$(date +%s)
           start=$(( began + 7200 )); [[ $JOB == success ]] || start=$(( $(date +%s) + 1200 ))
+          if [[ $JOB == success && -n ${NEARER:-} ]]; then start=$(( $(date +%s) + 300 )); fi
           for t in 1 2 3 4 5; do
             if timeout 60 gh workflow run main-clone.yml -R "$REPO" --ref main -f start="$start"; then echo "the next clone: $(date -u -d "@$start" +%FT%TZ)"; exit 0; fi
             sleep $(( t * 20 ))
@@ -212,7 +217,7 @@ jobs:
       # The caches' save of the day, last: the artifact is out and the next run asked for, no job waits for this one
       - name: Is a save of the day due?
         id: day
-        if: ${{ steps.check.outcome == 'success' }}
+        if: ${{ steps.check.outcome == 'success' && steps.ws_reuse.outputs.tip == '' }}
         continue-on-error: true
         timeout-minutes: 10
         env:

@@ -147,7 +147,8 @@ backoff() {
   log "gate: $1: backing off ${s}s (backoff $gate_backs in a row)"; sleep "$s"
 }
 # One lane on a new checking server (docs/checking-boxes.md, "A new box on one site lane"). The repository variable
-# SITE_AX_LANE names the lane (SHARD, "site-<n>"); empty, or another lane: the lane is as before. The server's address
+# SITE_AX_LANE names the lane (SHARD, "site-<n>"), or several with a comma and no space between them ("site-4,site-5");
+# empty, or none of them this lane: the lane is as before. The server's address
 # and gateway key come from LEANFAST_AX_URL, LEANFAST_AX_KEY_ID and LEANFAST_AX_SECRET, taken together or not at all, so
 # a key is only ever sent to the box that issued it. Nothing is decided on that server's word (SITE_REMOTE_CHECK_ONLY=1,
 # tools/site_batch.sh): its accepts and its rejections are checked here too. A setting missing or malformed, the usual
@@ -155,7 +156,7 @@ backoff() {
 # LEANFAST_AX_* never reach a claim: they are read here and unset, whichever server is used.
 # Before every claim (ax_claim) main's .github is read again: no stop there, and the replay's summary there, or the claim
 # goes to the usual server, with its settings as they were (ax_off). So it does when GitHub cannot say. The first such
-# claim also takes the hold, which no two runs have at once (.github/site-ax-stop.sh says what each of these is). At that
+# claim also takes the lane's hold, which no two runs have at once (.github/site-ax-stop.sh says what each of these is). At that
 # server's first wrong verdict (tools/site_batch.sh check_only_stop, which leaves $SITE_AX_STOP_FILE) it gets no claim
 # more in this run (ax_back), nor in a later one until a person clears the stop
 # SITE_AX_MODE=land (27 Dec; empty, check or anything else: check mode, as above): that lane's claims land on the new
@@ -174,8 +175,8 @@ ax_lane() {
   local u=${LEANFAST_AX_URL:-} k=${LEANFAST_AX_KEY_ID:-} s=${LEANFAST_AX_SECRET:-} on=${SITE_AX_LANE:-} us=${LEANFAST_SECRET:-} why="" n
   local mode=${SITE_AX_MODE:-check} sample=${SITE_AX_SAMPLE:-}
   unset LEANFAST_AX_URL LEANFAST_AX_KEY_ID LEANFAST_AX_SECRET SITE_AX_LANE SITE_REMOTE_CHECK_ONLY SITE_AX_STOP_FILE SITE_AX_MODE SITE_AX_LAND SITE_AX_SAMPLE
-  [[ -n $on && $on == "${SHARD:-}" ]] && (( ! gate )) || return 0
-  if [[ ! $on =~ ^site-[0-9]$ ]]; then why="'${on:0:20}' is not a site lane"
+  [[ ${SHARD:-} =~ ^site-[0-9]$ && ",$on," == *",$SHARD,"* ]] && (( ! gate )) || return 0
+  if [[ ! $on =~ ^site-[0-9](,site-[0-9])*$ ]]; then why="'${on:0:80}' is not a list of site lanes (site-4,site-5)"
   elif [[ -n ${SITE_SPLIT:-} || ${SITE_NO_LOCAL_LEAN:-0} != 0 || ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then why="this runner has no Lean, and a new server's verdicts must be checked here"
   elif [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then why="SITE_SECOND_TRY=0 turns every checking server off"
   elif [[ -z $u || -z $k || -z $s ]]; then
@@ -190,6 +191,8 @@ ax_lane() {
   # (check mode waits 300 s for a server by default: too short to compare the slower files. Smaller claims: every file
   # is compiled here too)
   n=$(num "${SITE_AX_BATCH_MAX:-}" 60); (( n >= 1 && n <= 200 )) || n=60
+  # (several lanes: they share the server's queue and its time, so each claim has its part of those files)
+  n=$(( n / $(tr , '\n' <<< "$on" | sort -u | wc -l) )); (( n >= 1 )) || n=1
   (( $(num "${SITE_BATCH_MAX:-}" 100) > n )) || n=${SITE_BATCH_MAX:-}
   ax_new=([LEANFAST_URL]=$u [LEANFAST_KEY_ID]=$k [LEANFAST_SECRET]=$s [SITE_REMOTE_CHECK_ONLY]=1 [SITE_REMOTE_WAVES]=1
     [SITE_REMOTE_ACCEPT]=check [SITE_REMOTE_FAULT]=local [SITE_ACCEPT_SHADOW]=0 [SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-1800}
@@ -198,6 +201,9 @@ ax_lane() {
     sample=$(num "$sample" 10); (( sample >= 1 && sample <= 100 )) || sample=10
     ax_new[SITE_REMOTE_CHECK_ONLY]=0; ax_new[SITE_REMOTE_ACCEPT]=land; ax_new[SITE_REMOTE_FAULT]=defer
     ax_new[SITE_AX_LAND]=1; ax_new[SITE_AX_SAMPLE]=$sample
+    # (its files wait as long as on the usual server, tools/site_batch_remote.sh's 5400 s: on 28 Dec the last verdict of a
+    # claim came 70 s before the 1800 s ended. Check mode keeps 1800: every file is compiled here too)
+    ax_new[SITE_REMOTE_WAIT_MAX]=${SITE_REMOTE_WAIT_MAX:-5400}
   fi
   rm -f "$BC".ax-*; ax=1
 }
@@ -221,8 +227,9 @@ ax_claim() {
        else log "SITE_AX_LANE=$SHARD: this claim's files go to the new checking server, and every verdict of it is checked here"; fi ;;
     1) ax=0; ax_not "it was stopped and nobody has cleared the stop (.github/site-ax-lane-stop on main says why; delete it to clear)" ;;
     3) ax=0; ax_not "no summary of a replay of 1,000 files or more with none wrong (.github/site-ax-replay on main, docs/checking-boxes.md)" ;;
-    4) ax=0; ax_not "another run has it, or one that had it died or could not write its stop (the tag oma-site-ax/in-use says which; delete it once that is cleared)" ;;
-    *) ax_not "whether it is stopped (.github on main, the tag oma-site-ax/in-use) could not be read: this claim only" ;;
+    4) ax=0; ax_not "another run has it, or one that had it died or could not write its stop (the tag oma-site-ax/in-use-$SHARD says which; delete it once that is cleared)" ;;
+    5) ax=0; ax_not "the tag oma-site-ax/in-use stops every lane: a run could not write its stop, or one from before each lane had its own tag still has the server (the tag says which run; delete it once that is cleared)" ;;
+    *) ax_not "whether it is stopped (.github on main, the tags oma-site-ax/in-use and in-use-$SHARD) could not be read: this claim only" ;;
   esac
 }
 # ax_back: a claim met a wrong verdict: the usual server for the rest of the run, and the stop on main
@@ -234,12 +241,14 @@ ax_back() {
 ax_free() {
   local m
   [[ -e $BC.ax-hold || -e $BC.ax-hold.asked ]] || return 0
-  bash "$ROOT/.github/site-ax-stop.sh" free "$BC.ax-hold" "$BC.ax-stop"
+  bash "$ROOT/.github/site-ax-stop.sh" free "$BC.ax-hold" "$BC.ax-stop" "$SHARD"
   case $? in
     0) [[ ! -e $BC.ax-stop ]] || log "the new checking server is stopped: the lane is back on its usual server, and no lane uses the new one until .github/site-ax-lane-stop is deleted from main" ;;
-    1) m="the stop could NOT be written on main. No lane uses the new checking server all the same: the tag oma-site-ax/in-use is left there. To clear it, once the cause is known and fixed: delete that tag (docs/checking-boxes.md)"
+    1) m="the stop could NOT be written on main. No lane uses the new checking server from its next claim all the same: the tag oma-site-ax/in-use says so. To clear it, once the cause is known and fixed: delete that tag and oma-site-ax/in-use-$SHARD (docs/checking-boxes.md)"
        log "$m"; echo "::error title=New checking server, stop not saved::$m" ;;
-    *) m="the tag oma-site-ax/in-use could not be taken away: no lane uses the new checking server until a person deletes it"
+    4) m="the stop could NOT be written on main, nor the tag oma-site-ax/in-use that stops every lane. $SHARD does not use the new checking server (its tag oma-site-ax/in-use-$SHARD is left there), but OTHER LANES MAY: add .github/site-ax-lane-stop to main by hand (docs/checking-boxes.md)"
+       log "$m"; echo "::error title=New checking server, stop not saved::$m" ;;
+    *) m="the tag oma-site-ax/in-use-$SHARD could not be taken away: $SHARD does not use the new checking server until a person deletes it"
        log "$m"; echo "::warning title=New checking server, hold left::$m" ;;
   esac
 }
@@ -251,7 +260,7 @@ pre_claim() {
   ax_back   # (the new checking server's stop, above: nothing without one)
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
-    if ! timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
+    if ! git_read timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then
       log "gate: main could not be fetched: again in ${err_wait}s"; sleep "$err_wait"; return 1
     fi
     gm=$("${G[@]}" rev-parse -q --verify refs/batch/main) || gm=""
@@ -405,6 +414,42 @@ purge_stop() {
   done
   kill -KILL $all 2> /dev/null; wait "$purge_pid" 2> /dev/null; purge_pid=""
 }
+# SITE_LANE_OBSERVE_SECONDS=S (unset or 0: none; at least 60): the site's main kept observed (tools/site_batch.sh
+# --main-observe, no clone) from the lanes too, in turns of S seconds as the purge's: turn n is the lane site-<n mod 6>'s,
+# so one lane at a time asks, and the next lane's turn stands in for one that is not running. Only when the site's last
+# observation is SITE_LANE_OBSERVE_AGE seconds old or more (600; it says so itself, /api/ledger-status), or cannot be
+# read: while the loop's shard 0 observes (tools/batch_pr.sh, every 300 s) no lane does. 28 Dec: that shard's loop was
+# over at 14:48Z and the next run's still made its clone at 15:25Z; the site's main was usable no more from 15:17Z (30
+# minutes, docs/pr-ledger-put.md section 7), so no ledger could be put. In the background, beside the claims; it ends
+# with the lane (observe_stop), or by itself within 20 s once the lane is gone.
+obs_turn=$(num "${SITE_LANE_OBSERVE_SECONDS:-}" 0); (( obs_turn == 0 || obs_turn >= 60 )) || obs_turn=60
+obs_age=$(num "${SITE_LANE_OBSERVE_AGE:-}" 600); obs_pid=""
+observed_ago() {   # the seconds since the site's main was last observed; nothing when that cannot be read
+  local o s
+  o=$(curl -sS -m 20 "$SITE/api/ledger-status" 2> /dev/null | jq -r '.main.observed_at // empty | strings' 2> /dev/null) && [[ -n $o ]] || return 0
+  s=$(date -u -d "$o" +%s 2> /dev/null) && [[ $s =~ ^[0-9]+$ ]] && echo $(( $(date +%s) - s ))
+}
+observe_loop() {   # $1: the lane's own process
+  local op="" n last=-1 a
+  trap '[[ -z $op ]] || kill -TERM "$op" 2> /dev/null; exit 0' TERM
+  while kill -0 "$1" 2> /dev/null && (( $(date +%s) < end )); do
+    n=$(( $(date +%s) / obs_turn ))
+    if (( n != last && n % 6 == purge_me )); then
+      last=$n; a=$(observed_ago)
+      if [[ ! $a =~ ^[0-9]+$ ]] || (( a >= obs_age )); then
+        log "the site's main was observed ${a:-?} s ago: this lane's turn to look"
+        BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null & op=$!
+        wait "$op"; op=""
+      fi
+    fi
+    command sleep 20 & op=$!; wait "$op"; op=""
+  done
+}
+observe_stop() {
+  [[ -n $obs_pid ]] || return 0
+  kill -TERM "$obs_pid" 2> /dev/null; wait "$obs_pid" 2> /dev/null; obs_pid=""
+}
+if (( obs_turn > 0 && ! gate )) && [[ -n $purge_me ]]; then observe_loop "$$" & obs_pid=$!; trap observe_stop EXIT; fi
 if (( ! overlap )); then
 while (( $(date +%s) < end )); do
   maybe_purge
@@ -526,7 +571,7 @@ fi
 if (( overlap )); then   # (the lane's own watch: nothing of a claim may outlive its run)
   left=$(ls "$BC.ov/live" 2> /dev/null | tr '\n' ' '); [[ -z $left ]] || log "live-claim files left at the lane's end: $left"
 fi
-purge_stop
+purge_stop; observe_stop
 ax_back; ax_free   # (a stop met by the run's last claim; the hold)
 log "$claims claims, $landed files landed"
 [[ -z ${SITE_LANE_END_FILE:-} ]] || echo "$why" > "$SITE_LANE_END_FILE" || log "cannot write $SITE_LANE_END_FILE"

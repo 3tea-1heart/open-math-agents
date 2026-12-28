@@ -68,32 +68,19 @@ private lemma coeff_eq_one_iff (B : PowerSeries (ZMod 2)) (hB : B = X + B ^ 2)
     simp only [map_add, coeff_X] at hcoeff
     by_cases hOne : n = 1
     · subst n
-      have hb : coeff 1 B = 1 := by
-        simpa [square_coeff_odd B (by decide : ¬ 2 ∣ (1 : ℕ))] using hcoeff
-      exact ⟨fun _ => ⟨0, by norm_num⟩, fun _ => hb⟩
-    · rw [if_neg hOne, zero_add] at hcoeff
-      by_cases hEven : 2 ∣ n
-      · obtain ⟨m, rfl⟩ := hEven
-        rw [square_coeff_even] at hcoeff
-        rw [hcoeff, ih m (by omega) (by omega)]
-        constructor
-        · rintro ⟨k, hk⟩
-          exact ⟨k + 1, by rw [hk, pow_succ']⟩
-        · rintro ⟨k, hk⟩
-          cases k with
-          | zero => simp at hk
-          | succ k =>
-            rw [pow_succ'] at hk
-            exact ⟨k, by omega⟩
-      · rw [square_coeff_odd B hEven] at hcoeff
-        constructor
-        · intro h
-          rw [hcoeff] at h
-          exact (zero_ne_one h).elim
-        · rintro ⟨k, hk⟩
-          cases k with
-          | zero => exact (hOne (by simpa using hk)).elim
-          | succ k => exact (hEven ⟨2 ^ k, by simpa [pow_succ'] using hk⟩).elim
+      simp [hcoeff, square_coeff_odd B (by decide : ¬ 2 ∣ (1 : ℕ)), show ∃ k : ℕ, 1 = 2 ^ k from ⟨0, rfl⟩]
+    rw [if_neg hOne, zero_add] at hcoeff
+    have powers : (∃ k : ℕ, n = 2 ^ k) ↔ ∃ k : ℕ, n = 2 * 2 ^ k := by
+      constructor
+      · rintro ⟨_ | k, hk⟩
+        · exact (hOne (by simpa using hk)).elim
+        · exact ⟨k, by rwa [pow_succ'] at hk⟩
+      · exact fun ⟨k, hk⟩ => ⟨k + 1, by rwa [pow_succ']⟩
+    rw [hcoeff, powers]
+    by_cases he : 2 ∣ n
+    · obtain ⟨m, rfl⟩ := he
+      simp [square_coeff_even, ih m (by omega) (by omega)]
+    · simp [square_coeff_odd B he, fun k : ℕ => show n ≠ 2 * 2 ^ k from fun h => he ⟨_, h⟩]
 
 theorem parity (A : PowerSeries ℤ) (_hzero : coeff 0 A = 0)
     (hA : A = X + derivative ℤ (X * A ^ 2)) (n : ℕ) (hn : 1 ≤ n) :
