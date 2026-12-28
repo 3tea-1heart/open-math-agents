@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a200873
+import Mathlib.RingTheory.Polynomial.Pochhammer
 
 namespace OMA.S_oeis_a200873
 
@@ -130,46 +131,6 @@ theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
 
 end Head
 
-lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 2 = (m + 1).choose 1 + (m + 1).choose 2 :=
-      Nat.choose_succ_succ' (m + 1) 1
-    rw [h, Nat.cast_add, ih, Nat.choose_one_right]
-    push_cast
-    ring
-
-lemma ch3 (n : ℕ) : ((n + 1).choose 3 : ℚ) = (n + 1) * n * (n - 1) / 6 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 3 = (m + 1).choose 2 + (m + 1).choose 3 :=
-      Nat.choose_succ_succ' (m + 1) 2
-    rw [h, Nat.cast_add, ih, ch2]
-    push_cast
-    ring
-
-lemma ch4 (n : ℕ) : ((n + 1).choose 4 : ℚ) = (n + 1) * n * (n - 1) * (n - 2) / 24 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 4 = (m + 1).choose 3 + (m + 1).choose 4 :=
-      Nat.choose_succ_succ' (m + 1) 3
-    rw [h, Nat.cast_add, ih, ch3]
-    push_cast
-    ring
-
-lemma ch5 (n : ℕ) : ((n + 1).choose 5 : ℚ) = (n + 1) * n * (n - 1) * (n - 2) * (n - 3) / 120 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 5 = (m + 1).choose 4 + (m + 1).choose 5 :=
-      Nat.choose_succ_succ' (m + 1) 4
-    rw [h, Nat.cast_add, ih, ch4]
-    push_cast
-    ring
-
 lemma hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin 5 → Fin m),
     good (fun i => e₁ (g i)) ↔ good (fun i => e₂ (g i)) := by
   intro m e₁ e₂ g
@@ -220,8 +181,8 @@ lemma a_eq (n : ℕ) : (a n : ℚ) =
   obtain ⟨p0, p1, p2, p3, p4, p5⟩ := pcv
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, p0, p1, p2, p3, p4, p5]
   push_cast
-  simp only [ch2, ch3, ch4, ch5]
-  simp
+  simp only [Nat.cast_choose_eq_descPochhammer_div]
+  norm_num [descPochhammer_succ_right]
   ring
 
 lemma values : a 1 = 16 ∧ a 2 = 77 ∧ a 3 = 236 ∧ a 4 = 567 ∧ a 5 = 1168 ∧ a 6 = 2163 := by
@@ -229,22 +190,16 @@ lemma values : a 1 = 16 ∧ a 2 = 77 ∧ a 3 = 236 ∧ a 4 = 567 ∧ a 5 = 1168 
   · rw [← Nat.cast_inj (R := ℚ), a_eq]
     norm_num
 
-/-- Barker's recurrence, for n > 6. -/
-theorem recurrence (n : ℕ) (hn : 6 < n) :
-    (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
-  have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+end OMA.S_oeis_a200873
 
-/-- Barker's g.f., as A(x) (1 - x)^6 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-    X * (16 - 19 * X + 14 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) := by
+open PowerSeries OMA.S_oeis_a200873 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a200873.main := by
+  have recn (n : ℕ) (hn : 6 < n) :
+    (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
+    qify
+    simp (disch := omega) only [a_eq,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨recn, ?_⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 6 =
       A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3) + C 15 * (A * X ^ 4) - C 6 *
@@ -260,34 +215,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   have v := values
   rcases Nat.lt_or_ge n 7 with hn | hn
   · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q +
-      7 = 5 by omega, show ¬ q + 7 = 6 by omega, if_true, if_false]
-    rw [h]
+  · simp (disch := omega) only [if_pos, if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (1 / 60) * n ^ 5 + (3 / 4) * n ^ 4 + (15 / 4) * n ^ 3 + (25 / 4) * n ^ 2 + (127 / 30) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 6 < n →
-      (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      X * (16 - 19 * X + 14 * X ^ 2 - 14 * X ^ 3 + 6 * X ^ 4 - X ^ 5) :=
-  ⟨recurrence, gf⟩
-
-end OMA.S_oeis_a200873
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a200873.main :=
-  OMA.S_oeis_a200873.conjecture

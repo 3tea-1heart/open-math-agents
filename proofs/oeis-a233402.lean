@@ -212,7 +212,7 @@ lemma Rb_spec (r : Fin 2 → Fin 3) (d : ℤ) (h : Rb (r 0) (r 1) d = true) : R 
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨dfin d, ?_, h3⟩
   unfold dfin
-  simp only [Fin.val_mk]
+  simp only
   omega
 
 def tab1 : Fin 3 → Fin 3 → Fin 5 → ℕ :=
@@ -461,59 +461,14 @@ theorem closed_form (n : ℕ) (_hn : 1 ≤ n) : (a n : ℚ) =
     (62 - 14 * (-1) ^ n + (50 - 6 * (-1) ^ n) * n + (11 + (-1) ^ (1 + n)) * n ^ 2) / 16 :=
   closed_all n
 
-/-- Barker's g.f. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-    ((1 - X) ^ 3 * (1 + X) ^ 3) = X * (9 + 11 * X - 5 * X ^ 2 - 9 * X ^ 3 + 2 * X ^ 4 + 3 * X ^ 5) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) ^ 3 * (1 + X) ^ 3) = A - A * X ^ 2 * C 3 + A * X ^ 4 * C 3 - A * X ^ 6 := by
-    rw [show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3]
-    ring
-  have e2 : (X * (9 + 11 * X - 5 * X ^ 2 - 9 * X ^ 3 + 2 * X ^ 4 + 3 * X ^ 5) : ℚ⟦X⟧) =
-      X ^ 1 * C 9 + X ^ 2 * C 11 - X ^ 3 * C 5 - X ^ 4 * C 9 + X ^ 5 * C 2 + X ^ 6 * C 3 := by
-    rw [show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9, show (C (11 : ℚ) : ℚ⟦X⟧) = 11 from map_ofNat C 11,
-      show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2,
-      show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1]
-  · simp [a_1, a_2]
-  · simp [a_1, a_2, a_3]
-    norm_num
-  · simp [a_1, a_2, a_3, a_4]
-    norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5]
-    norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6]
-    norm_num
-  · have h := a_rec (n + 1)
-    have hq : (a (n + 1 + 6) : ℚ) + 3 * a (n + 1 + 2) = a (n + 1) + 3 * a (n + 1 + 4) := by
-      exact_mod_cast h
-    simp only [show n + 1 + 6 = n + 7 by omega, show n + 1 + 2 = n + 3 by omega,
-      show n + 1 + 4 = n + 5 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 7 = 0) by omega,
-      show 2 ≤ n + 7 by omega, show ¬ (n + 7 - 2 = 0) by omega, show n + 7 - 2 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 4 ≤ n + 7 by omega, show ¬ (n + 7 - 4 = 0) by omega, show n + 7 - 4 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 6 ≤ n + 7 by omega, show ¬ (n + 7 - 6 = 0) by omega, show n + 7 - 6 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 7 = 1) by omega, show ¬ (n + 7 = 2) by omega, show ¬ (n + 7 = 3) by omega,
-      show ¬ (n + 7 = 4) by omega, show ¬ (n + 7 = 5) by omega, show ¬ (n + 7 = 6) by omega]
-    linear_combination hq
-
-/-- Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((1 - X) ^ 3 * (1 + X) ^ 3) = X * (9 + 11 * X - 5 * X ^ 2 - 9 * X ^ 3 + 2 * X ^ 4 + 3 * X ^ 5) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℚ) =
-      (62 - 14 * (-1) ^ n + (50 - 6 * (-1) ^ n) * n + (11 + (-1) ^ (1 + n)) * n ^ 2) / 16 :=
-  ⟨gf, closed_form⟩
-
 end OMA.S_oeis_a233402
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a233402.main :=
-  OMA.S_oeis_a233402.conjecture
+open PowerSeries OMA.S_oeis_a233402 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a233402.main := by
+  refine ⟨?_, closed_form⟩
+  ring_nf
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_1,a_2,a_3,a_4,a_5,a_6] <;> try norm_num
+  have h := a_rec (m+1)
+  qify at h
+  linear_combination h

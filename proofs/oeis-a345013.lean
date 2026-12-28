@@ -43,38 +43,17 @@ private lemma W2 (m : ℕ) (x : ℤ) :
 private lemma coeff_one_sub_X_sq_pow (m k : ℕ) :
     ((1 - X ^ 2 : Polynomial ℤ) ^ m).coeff k =
       if k % 2 = 0 then (-1 : ℤ) ^ (k / 2) * (Nat.choose m (k / 2) : ℤ) else 0 := by
-  have hbin : (1 - X ^ 2 : Polynomial ℤ) ^ m =
-      ∑ j ∈ Finset.range (m + 1),
-        C ((-1 : ℤ) ^ j * (Nat.choose m j : ℤ)) * X ^ (2 * j) := by
-    have h := add_pow (-(X ^ 2) : Polynomial ℤ) 1 m
-    have hsub : (1 - X ^ 2 : Polynomial ℤ) = -(X ^ 2) + 1 := by ring
-    rw [hsub, h]
-    refine Finset.sum_congr rfl (fun j _ => ?_)
-    rw [one_pow, mul_one, neg_pow, ← pow_mul, map_mul, map_pow, map_neg, map_one, map_natCast]
-    ring
-  rw [hbin, finsetSum_coeff]
-  by_cases hev : k % 2 = 0
-  · rw [if_pos hev]
-    by_cases hkm : k / 2 ≤ m
-    · rw [Finset.sum_eq_single (k / 2)]
-      · rw [coeff_C_mul, coeff_X_pow, if_pos (by omega), mul_one]
-      · intro j _ hne
-        rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
-      · intro h; exfalso; exact h (Finset.mem_range.mpr (by omega))
-    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-      refine Finset.sum_eq_zero (fun j hj => ?_)
-      have hjle : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
-  · rw [if_neg hev]
-    refine Finset.sum_eq_zero (fun j _ => ?_)
-    rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
+  rw [show (1 - X ^ 2 : ℤ[X]) ^ m = expand ℤ 2 ((1-X)^m) by simp,
+    coeff_expand (by decide)]
+  simp only [Nat.dvd_iff_mod_eq_zero]
+  split <;> [skip; rfl]
+  rw [← Polynomial.coeff_coe, show ((↑((1-X : ℤ[X])^m)) : PowerSeries ℤ) =
+    PowerSeries.rescale (-1) (↑((1+X : ℤ[X])^m)) by simp [sub_eq_add_neg],
+    PowerSeries.coeff_rescale, Polynomial.coeff_coe, coeff_one_add_X_pow]
 
 private lemma choose_two_mul_eq (r : ℕ) :
     2 * Nat.choose (2 * r + 1) r = Nat.choose (2 * r + 2) (r + 1) := by
-  have h1 := Nat.choose_succ_succ (2 * r + 1) r
-  have hsym : Nat.choose (2 * r + 1) (r + 1) = Nat.choose (2 * r + 1) r := by
-    rw [← Nat.choose_symm (show r + 1 ≤ 2 * r + 1 by omega), show 2 * r + 1 - (r + 1) = r by omega]
-  rw [show 2 * r + 2 = (2 * r + 1) + 1 by omega, h1, hsym]
+  rw [show 2*r+2 = 2*r+1+1 by omega, Nat.choose_succ_succ, Nat.choose_symm_half]
   omega
 
 private lemma catalan_eq_diff (s : ℕ) :
@@ -99,20 +78,10 @@ private lemma identity2_succ (m : ℕ) :
   have hfac : (1 + X : Polynomial ℤ) ^ (m + 2) * (X + C (-1 : ℤ)) ^ m =
       C ((-1 : ℤ) ^ m) * ((1 + C 2 * X + X ^ 2) *
         (1 - X ^ 2) ^ m) := by
-    have hneg : (X + C (-1 : ℤ) : Polynomial ℤ) = -(1 - X) := by
-      rw [map_neg, map_one]; ring
-    rw [hneg, neg_pow, show m + 2 = 2 + m by omega, pow_add]
-    have hmul : (1 + X : Polynomial ℤ) ^ m * (1 - X) ^ m = (1 - X ^ 2) ^ m := by
-      rw [← mul_pow]; congr 1; ring
-    have hsq : (1 + X : Polynomial ℤ) ^ 2 = 1 + C 2 * X + X ^ 2 := by
-      have hc2 : C (2 : ℤ) = 1 + 1 := by rw [← map_one C, ← map_add]; norm_num
-      rw [hc2]; ring
-    rw [map_pow, map_neg, map_one]
-    calc
-      (1 + X : Polynomial ℤ) ^ 2 * (1 + X) ^ m * ((-1) ^ m * (1 - X) ^ m)
-        = (-1 : Polynomial ℤ) ^ m * ((1 + X) ^ 2 * ((1 + X) ^ m * (1 - X) ^ m)) := by ring
-      _ = (-1 : Polynomial ℤ) ^ m * ((1 + C 2 * X + X ^ 2) * (1 - X ^ 2) ^ m) := by
-          rw [hmul, hsq]
+    rw [show m + 2 = 2 + m by omega, pow_add, mul_assoc, ← mul_pow,
+      show (1+X : ℤ[X]) * (X + C (-1 : ℤ)) = -1 * (1 - X^2) by simp; ring,
+      mul_pow, map_pow, map_neg, map_one, map_ofNat]
+    ring
   rw [hfac, coeff_C_mul]
   have hexp : ((1 + C 2 * X + X ^ 2) * (1 - X ^ 2 : Polynomial ℤ) ^ m) =
       (1 - X ^ 2) ^ m + C 2 * (X * (1 - X ^ 2) ^ m) +

@@ -1,0 +1,8 @@
+{
+ "searched": null,
+ "note": "Leads only, found by tools/find_uses.py. The page reads published.json, which a person writes after reading each source. Kept empty in the repository: a run names GitHub accounts, so its file is the find-uses workflow's artifact.",
+ "places": {},
+ "site_only": {},
+ "requests": 0,
+ "entries": []
+}

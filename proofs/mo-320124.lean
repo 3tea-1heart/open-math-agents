@@ -1,25 +1,8 @@
 import OMAStatements.S_mo_320124
-import Mathlib
 
-namespace OMA.P320124
-
-open OMA.S_mo_320124
-
-theorem reps_three : reps 3 = {(1, 1, 1)} := by
+-- For a positive n, n ≤ n³. A sum of three positive cubes equal to 3 forces each base to be 1.
+theorem OMA.solution : type_of% @OMA.S_mo_320124.main := by
+  refine ⟨3, by decide, Set.ncard_eq_one.2 ⟨(1, 1, 1), ?_⟩⟩
   ext ⟨a, b, c⟩
-  simp only [reps, Set.mem_ofPred_eq, Set.mem_singleton_iff, Prod.mk.injEq]
-  constructor
-  · rintro ⟨ha, hab, hbc, h⟩
-    have hc : c ≤ 1 := by
-      by_contra! hc
-      have := Nat.pow_le_pow_left (show 2 ≤ c by omega) 3
-      omega
-    omega
-  · rintro ⟨rfl, rfl, rfl⟩
-    norm_num
-
-end OMA.P320124
-
-open OMA.P320124 in
-theorem OMA.solution : type_of% @OMA.S_mo_320124.main :=
-  ⟨3, by norm_num, by rw [reps_three, Set.ncard_singleton]⟩
+  simp [OMA.S_mo_320124.reps]
+  grind [Nat.le_self_pow]

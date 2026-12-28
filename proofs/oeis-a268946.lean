@@ -98,61 +98,18 @@ lemma G_succ {n : ℕ} (m : ℕ) (v : Fin (n + 1)) (r : Option (Fin (n + 1))) :
       ∑ a : Fin (n + 1), if a = v then 0 else G m a r := by
   rw [← split_sum]
   unfold G
-  rw [card_eq_sum_card_fiberwise (f := fun t => t 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun a _ => ?_)
-  rw [filter_filter]
+  simp only [Finset.card_filter]
+  rw [← (Fin.consEquiv fun _ : Fin (m + 1) => Fin (n + 1)).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, Vd_cons]
   by_cases ha : a = v
-  · subst ha
-    rw [if_pos rfl]
+  · rw [if_pos ha]
+    simp only [if_pos ha.symm]
+    rw [ha]
     split_ifs with hr
-    · refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht ⊢
-        obtain ⟨hV, h0⟩ := ht
-        have e : t = Fin.cons a (Fin.tail t) := by
-          rw [← h0]
-          exact (Fin.cons_self_tail t).symm
-        rw [e, Vd_cons, if_pos rfl] at hV
-        exact hV.2
-      · intro s hs
-        simp only [mem_filter, mem_univ, true_and] at hs ⊢
-        refine ⟨?_, rfl⟩
-        rw [Vd_cons, if_pos rfl]
-        exact ⟨hr, hs⟩
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht
-        rw [← ht.2]
-        exact Fin.cons_self_tail t
-      · intro s _
-        simp
-    · rw [card_eq_zero, filter_eq_empty_iff]
-      rintro t - ⟨hV, h0⟩
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_pos rfl] at hV
-      exact hr hV.1
-  · rw [if_neg ha]
-    refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht ⊢
-      obtain ⟨hV, h0⟩ := ht
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_neg (Ne.symm ha)] at hV
-      exact hV
-    · intro s hs
-      simp only [mem_filter, mem_univ, true_and] at hs ⊢
-      refine ⟨?_, rfl⟩
-      rw [Vd_cons, if_neg (Ne.symm ha)]
-      exact hs
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht
-      rw [← ht.2]
-      exact Fin.cons_self_tail t
-    · intro s _
-      simp
+    · simp only [eq_true hr, true_and]
+    · exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
+  · simp only [if_neg ha, if_neg (Ne.symm ha)]
 
 lemma a_eq (n : ℕ) : a n = ∑ v : Fin (n + 1), G 4 v none := by
   unfold a G
@@ -323,28 +280,6 @@ lemma g2_3 (n : ℕ) : g n 2 3 = 1 + (n : ℤ) ^ 2 := by
 lemma g3_0 (n : ℕ) : g n 3 0 = -1 + 2 * (n : ℤ) + (n : ℤ) ^ 3 := by
   rw [g, if_neg (show ¬ (ok 0 = true) by decide), g2_0, g2_1, g2_2, g2_3]
   ring
-lemma g3_1 (n : ℕ) : g n 3 1 = 1 + (n : ℤ) + (n : ℤ) ^ 2 + (n : ℤ) ^ 3 := by
-  rw [g, if_pos (show ok 1 = true from rfl), g2_0, g2_1, g2_2, g2_3]
-  ring
-lemma g3_2 (n : ℕ) : g n 3 2 = -1 + 2 * (n : ℤ) + (n : ℤ) ^ 3 := by
-  rw [g, if_neg (show ¬ (ok 2 = true) by decide), g2_0, g2_1, g2_2, g2_3]
-  ring
-lemma g3_3 (n : ℕ) : g n 3 3 = -1 + 2 * (n : ℤ) + (n : ℤ) ^ 3 := by
-  rw [g, if_neg (show ¬ (ok 3 = true) by decide), g2_0, g2_1, g2_2, g2_3]
-  ring
-lemma g4_0 (n : ℕ) : g n 4 0 = 2 - 2 * (n : ℤ) + 3 * (n : ℤ) ^ 2 + (n : ℤ) ^ 4 := by
-  rw [g, if_neg (show ¬ (ok 0 = true) by decide), g3_0, g3_1, g3_2, g3_3]
-  ring
-lemma g4_1 (n : ℕ) : g n 4 1 = -1 + (n : ℤ) + 2 * (n : ℤ) ^ 2 + (n : ℤ) ^ 3 + (n : ℤ) ^ 4 := by
-  rw [g, if_pos (show ok 1 = true from rfl), g3_0, g3_1, g3_2, g3_3]
-  ring
-lemma g4_2 (n : ℕ) : g n 4 2 = 2 - 2 * (n : ℤ) + 3 * (n : ℤ) ^ 2 + (n : ℤ) ^ 4 := by
-  rw [g, if_neg (show ¬ (ok 2 = true) by decide), g3_0, g3_1, g3_2, g3_3]
-  ring
-lemma g4_3 (n : ℕ) : g n 4 3 = 2 - 2 * (n : ℤ) + 3 * (n : ℤ) ^ 2 + (n : ℤ) ^ 4 := by
-  rw [g, if_neg (show ¬ (ok 3 = true) by decide), g3_0, g3_1, g3_2, g3_3]
-  ring
-
 lemma h0 (n : ℕ) : h n 0 = 1 := rfl
 lemma h1 (n : ℕ) : h n 1 = 1 + (n : ℤ) := by
   rw [h, g0_0, h0]

@@ -28,230 +28,117 @@ private def stepErr (p v : Fin 4 → Fin 3) : ℕ :=
   (∑ c : Fin 3, if p ⟨c.1, by omega⟩ = v ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 3, if p ⟨c.1 + 1, by omega⟩ = v ⟨c.1, by omega⟩ then 1 else 0)
 
 private def multVal (pt nt : Fin 14) (de : Fin 2) : ℕ :=
+  -- For each source row type, group target types by the counts for each error budget.
+  let count (x y : ℕ) := match de.1 with | 0 => x | _ => y
   match pt.1 with
   | 0 => match nt.1 with
-    | 0 => match de.1 with | 0 => 2 | _ => 0
-    | 1 => match de.1 with | 0 => 2 | _ => 2
-    | 2 => match de.1 with | 0 => 2 | _ => 0
-    | 3 => match de.1 with | 0 => 2 | _ => 0
-    | 4 => match de.1 with | 0 => 0 | _ => 2
-    | 5 => match de.1 with | 0 => 2 | _ => 0
-    | 6 => match de.1 with | 0 => 2 | _ => 0
-    | 7 => match de.1 with | 0 => 0 | _ => 2
-    | 8 => match de.1 with | 0 => 2 | _ => 0
-    | 9 => match de.1 with | 0 => 2 | _ => 2
-    | 10 => match de.1 with | 0 => 0 | _ => 4
-    | 11 => match de.1 with | 0 => 0 | _ => 0
-    | 12 => match de.1 with | 0 => 0 | _ => 2
-    | 13 => match de.1 with | 0 => 0 | _ => 2
+    | 0 | 2 | 3 | 5 | 6 | 8 => count 2 0
+    | 1 | 9 => count 2 2
+    | 4 | 7 | 12 | 13 => count 0 2
+    | 10 => count 0 4
+    | 11 => count 0 0
     | _ => 0
   | 1 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 1
-    | 1 => match de.1 with | 0 => 1 | _ => 2
-    | 2 => match de.1 with | 0 => 1 | _ => 3
-    | 3 => match de.1 with | 0 => 1 | _ => 1
-    | 4 => match de.1 with | 0 => 0 | _ => 3
-    | 5 => match de.1 with | 0 => 1 | _ => 1
-    | 6 => match de.1 with | 0 => 1 | _ => 1
-    | 7 => match de.1 with | 0 => 0 | _ => 1
-    | 8 => match de.1 with | 0 => 1 | _ => 1
-    | 9 => match de.1 with | 0 => 1 | _ => 2
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 3
-    | 13 => match de.1 with | 0 => 0 | _ => 1
+    | 0 | 3 | 5 | 6 | 8 => count 1 1
+    | 1 | 9 => count 1 2
+    | 2 => count 1 3
+    | 4 | 12 => count 0 3
+    | 7 | 13 => count 0 1
+    | 10 | 11 => count 0 2
     | _ => 0
   | 2 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 3
-    | 2 => match de.1 with | 0 => 1 | _ => 0
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 1 | _ => 1
-    | 5 => match de.1 with | 0 => 0 | _ => 3
-    | 6 => match de.1 with | 0 => 1 | _ => 2
-    | 7 => match de.1 with | 0 => 1 | _ => 2
-    | 8 => match de.1 with | 0 => 0 | _ => 3
-    | 9 => match de.1 with | 0 => 1 | _ => 1
-    | 10 => match de.1 with | 0 => 1 | _ => 1
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 3
-    | 13 => match de.1 with | 0 => 0 | _ => 1
+    | 0 | 2 => count 1 0
+    | 1 => count 1 3
+    | 3 | 11 => count 0 2
+    | 4 | 9 | 10 => count 1 1
+    | 5 | 8 | 12 => count 0 3
+    | 6 | 7 => count 1 2
+    | 13 => count 0 1
     | _ => 0
   | 3 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 1
-    | 2 => match de.1 with | 0 => 0 | _ => 2
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 2
-    | 5 => match de.1 with | 0 => 0 | _ => 2
-    | 6 => match de.1 with | 0 => 0 | _ => 2
-    | 7 => match de.1 with | 0 => 0 | _ => 2
-    | 8 => match de.1 with | 0 => 0 | _ => 2
-    | 9 => match de.1 with | 0 => 1 | _ => 1
-    | 10 => match de.1 with | 0 => 1 | _ => 0
-    | 11 => match de.1 with | 0 => 0 | _ => 0
-    | 12 => match de.1 with | 0 => 0 | _ => 2
-    | 13 => match de.1 with | 0 => 0 | _ => 2
+    | 0 | 10 => count 1 0
+    | 1 | 9 => count 1 1
+    | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 12 | 13 => count 0 2
+    | 11 => count 0 0
     | _ => 0
   | 4 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 1
-    | 1 => match de.1 with | 0 => 0 | _ => 3
-    | 2 => match de.1 with | 0 => 1 | _ => 1
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 1 | _ => 0
-    | 5 => match de.1 with | 0 => 0 | _ => 1
-    | 6 => match de.1 with | 0 => 1 | _ => 1
-    | 7 => match de.1 with | 0 => 1 | _ => 1
-    | 8 => match de.1 with | 0 => 0 | _ => 1
-    | 9 => match de.1 with | 0 => 0 | _ => 1
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 3
-    | 13 => match de.1 with | 0 => 0 | _ => 1
+    | 0 | 5 | 8 | 9 | 13 => count 0 1
+    | 1 | 12 => count 0 3
+    | 2 | 6 | 7 => count 1 1
+    | 3 | 10 | 11 => count 0 2
+    | 4 => count 1 0
     | _ => 0
   | 5 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 1
-    | 2 => match de.1 with | 0 => 0 | _ => 3
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 1
-    | 5 => match de.1 with | 0 => 1 | _ => 0
-    | 6 => match de.1 with | 0 => 1 | _ => 2
-    | 7 => match de.1 with | 0 => 0 | _ => 3
-    | 8 => match de.1 with | 0 => 0 | _ => 3
-    | 9 => match de.1 with | 0 => 1 | _ => 3
-    | 10 => match de.1 with | 0 => 1 | _ => 1
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 1 | _ => 2
-    | 13 => match de.1 with | 0 => 1 | _ => 1
+    | 0 | 5 => count 1 0
+    | 1 | 10 | 13 => count 1 1
+    | 2 | 7 | 8 => count 0 3
+    | 3 | 11 => count 0 2
+    | 4 => count 0 1
+    | 6 | 12 => count 1 2
+    | 9 => count 1 3
     | _ => 0
   | 6 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 1
-    | 2 => match de.1 with | 0 => 1 | _ => 2
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 1 | _ => 1
-    | 5 => match de.1 with | 0 => 1 | _ => 2
-    | 6 => match de.1 with | 0 => 3 | _ => 0
-    | 7 => match de.1 with | 0 => 2 | _ => 1
-    | 8 => match de.1 with | 0 => 0 | _ => 2
-    | 9 => match de.1 with | 0 => 1 | _ => 1
-    | 10 => match de.1 with | 0 => 1 | _ => 0
-    | 11 => match de.1 with | 0 => 1 | _ => 2
-    | 12 => match de.1 with | 0 => 2 | _ => 1
-    | 13 => match de.1 with | 0 => 1 | _ => 1
+    | 0 | 10 => count 1 0
+    | 1 | 4 | 9 | 13 => count 1 1
+    | 2 | 5 | 11 => count 1 2
+    | 3 | 8 => count 0 2
+    | 6 => count 3 0
+    | 7 | 12 => count 2 1
     | _ => 0
   | 7 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 1
-    | 1 => match de.1 with | 0 => 0 | _ => 1
-    | 2 => match de.1 with | 0 => 1 | _ => 2
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 1 | _ => 1
-    | 5 => match de.1 with | 0 => 0 | _ => 3
-    | 6 => match de.1 with | 0 => 2 | _ => 1
-    | 7 => match de.1 with | 0 => 2 | _ => 0
-    | 8 => match de.1 with | 0 => 0 | _ => 1
-    | 9 => match de.1 with | 0 => 0 | _ => 3
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 1 | _ => 1
-    | 12 => match de.1 with | 0 => 1 | _ => 3
-    | 13 => match de.1 with | 0 => 0 | _ => 3
+    | 0 | 1 | 8 => count 0 1
+    | 2 => count 1 2
+    | 3 | 10 => count 0 2
+    | 4 | 11 => count 1 1
+    | 5 | 9 | 13 => count 0 3
+    | 6 => count 2 1
+    | 7 => count 2 0
+    | 12 => count 1 3
     | _ => 0
   | 8 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 0
-    | 1 => match de.1 with | 0 => 1 | _ => 1
-    | 2 => match de.1 with | 0 => 0 | _ => 3
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 1
-    | 5 => match de.1 with | 0 => 0 | _ => 3
-    | 6 => match de.1 with | 0 => 0 | _ => 2
-    | 7 => match de.1 with | 0 => 0 | _ => 1
-    | 8 => match de.1 with | 0 => 1 | _ => 0
-    | 9 => match de.1 with | 0 => 1 | _ => 1
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 1
-    | 13 => match de.1 with | 0 => 0 | _ => 1
+    | 0 | 8 => count 1 0
+    | 1 | 9 => count 1 1
+    | 2 | 5 => count 0 3
+    | 3 | 6 | 10 | 11 => count 0 2
+    | 4 | 7 | 12 | 13 => count 0 1
     | _ => 0
   | 9 => match nt.1 with
-    | 0 => match de.1 with | 0 => 1 | _ => 1
-    | 1 => match de.1 with | 0 => 1 | _ => 2
-    | 2 => match de.1 with | 0 => 1 | _ => 1
-    | 3 => match de.1 with | 0 => 1 | _ => 1
-    | 4 => match de.1 with | 0 => 0 | _ => 1
-    | 5 => match de.1 with | 0 => 1 | _ => 3
-    | 6 => match de.1 with | 0 => 1 | _ => 1
-    | 7 => match de.1 with | 0 => 0 | _ => 3
-    | 8 => match de.1 with | 0 => 1 | _ => 1
-    | 9 => match de.1 with | 0 => 1 | _ => 2
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 1
-    | 13 => match de.1 with | 0 => 0 | _ => 3
+    | 0 | 2 | 3 | 6 | 8 => count 1 1
+    | 1 | 9 => count 1 2
+    | 4 | 12 => count 0 1
+    | 5 => count 1 3
+    | 7 | 13 => count 0 3
+    | 10 | 11 => count 0 2
     | _ => 0
   | 10 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 2
-    | 1 => match de.1 with | 0 => 0 | _ => 2
-    | 2 => match de.1 with | 0 => 1 | _ => 1
-    | 3 => match de.1 with | 0 => 1 | _ => 0
-    | 4 => match de.1 with | 0 => 0 | _ => 2
-    | 5 => match de.1 with | 0 => 1 | _ => 1
-    | 6 => match de.1 with | 0 => 1 | _ => 0
-    | 7 => match de.1 with | 0 => 0 | _ => 2
-    | 8 => match de.1 with | 0 => 0 | _ => 2
-    | 9 => match de.1 with | 0 => 0 | _ => 2
-    | 10 => match de.1 with | 0 => 0 | _ => 0
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 0 | _ => 2
-    | 13 => match de.1 with | 0 => 0 | _ => 2
+    | 0 | 1 | 4 | 7 | 8 | 9 | 11 | 12 | 13 => count 0 2
+    | 2 | 5 => count 1 1
+    | 3 | 6 => count 1 0
+    | 10 => count 0 0
     | _ => 0
   | 11 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 0
-    | 1 => match de.1 with | 0 => 0 | _ => 2
-    | 2 => match de.1 with | 0 => 0 | _ => 2
-    | 3 => match de.1 with | 0 => 0 | _ => 0
-    | 4 => match de.1 with | 0 => 0 | _ => 2
-    | 5 => match de.1 with | 0 => 0 | _ => 2
-    | 6 => match de.1 with | 0 => 1 | _ => 2
-    | 7 => match de.1 with | 0 => 1 | _ => 1
-    | 8 => match de.1 with | 0 => 0 | _ => 2
-    | 9 => match de.1 with | 0 => 0 | _ => 2
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 1 | _ => 0
-    | 12 => match de.1 with | 0 => 1 | _ => 1
-    | 13 => match de.1 with | 0 => 0 | _ => 2
+    | 0 | 3 => count 0 0
+    | 1 | 2 | 4 | 5 | 8 | 9 | 10 | 13 => count 0 2
+    | 6 => count 1 2
+    | 7 | 12 => count 1 1
+    | 11 => count 1 0
     | _ => 0
   | 12 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 1
-    | 1 => match de.1 with | 0 => 0 | _ => 3
-    | 2 => match de.1 with | 0 => 0 | _ => 3
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 3
-    | 5 => match de.1 with | 0 => 1 | _ => 2
-    | 6 => match de.1 with | 0 => 2 | _ => 1
-    | 7 => match de.1 with | 0 => 1 | _ => 3
-    | 8 => match de.1 with | 0 => 0 | _ => 1
-    | 9 => match de.1 with | 0 => 0 | _ => 1
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 1 | _ => 1
-    | 12 => match de.1 with | 0 => 2 | _ => 0
-    | 13 => match de.1 with | 0 => 1 | _ => 1
+    | 0 | 8 | 9 => count 0 1
+    | 1 | 2 | 4 => count 0 3
+    | 3 | 10 => count 0 2
+    | 5 => count 1 2
+    | 6 => count 2 1
+    | 7 => count 1 3
+    | 11 | 13 => count 1 1
+    | 12 => count 2 0
     | _ => 0
   | 13 => match nt.1 with
-    | 0 => match de.1 with | 0 => 0 | _ => 1
-    | 1 => match de.1 with | 0 => 0 | _ => 1
-    | 2 => match de.1 with | 0 => 0 | _ => 1
-    | 3 => match de.1 with | 0 => 0 | _ => 2
-    | 4 => match de.1 with | 0 => 0 | _ => 1
-    | 5 => match de.1 with | 0 => 1 | _ => 1
-    | 6 => match de.1 with | 0 => 1 | _ => 1
-    | 7 => match de.1 with | 0 => 0 | _ => 3
-    | 8 => match de.1 with | 0 => 0 | _ => 1
-    | 9 => match de.1 with | 0 => 0 | _ => 3
-    | 10 => match de.1 with | 0 => 0 | _ => 2
-    | 11 => match de.1 with | 0 => 0 | _ => 2
-    | 12 => match de.1 with | 0 => 1 | _ => 1
-    | 13 => match de.1 with | 0 => 1 | _ => 0
+    | 0 | 1 | 2 | 4 | 8 => count 0 1
+    | 3 | 10 | 11 => count 0 2
+    | 5 | 6 | 12 => count 1 1
+    | 7 | 9 => count 0 3
+    | 13 => count 1 0
     | _ => 0
   | _ => 0
 
@@ -323,346 +210,24 @@ private def dpInv (m : ℕ) : Prop :=
     dp (m + 3) ⟨13, by omega⟩ 0 = 216 * 9 ^ m ∧
     dp (m + 3) ⟨13, by omega⟩ 1 = (384 * m + 1368) * 9 ^ m
 
-private lemma dp_base_0_0 :
-    dp (0 + 3) ⟨0, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
+private lemma dp_base_all : dpInv 0 := by
+  unfold dpInv
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-private lemma dp_step_0_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨0, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_0_1 :
-    dp (0 + 3) ⟨0, by omega⟩ 1 = (768 * 0 + 1296) * 9 ^ 0 := by decide
-
-private lemma dp_step_0_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨0, by omega⟩ 1 = (768 * (m + 1) + 1296) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
+set_option maxHeartbeats 4000000 in
+private lemma dp_step_all (m : ℕ) (ih : dpInv m) : dpInv (m + 1) := by
+  unfold dpInv at ih ⊢
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_1_0 :
-    dp (0 + 3) ⟨1, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_1_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨1, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_1_1 :
-    dp (0 + 3) ⟨1, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_1_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨1, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_2_0 :
-    dp (0 + 3) ⟨2, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_2_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨2, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_2_1 :
-    dp (0 + 3) ⟨2, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_2_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨2, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_3_0 :
-    dp (0 + 3) ⟨3, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_3_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨3, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_3_1 :
-    dp (0 + 3) ⟨3, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_3_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨3, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_4_0 :
-    dp (0 + 3) ⟨4, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_4_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨4, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_4_1 :
-    dp (0 + 3) ⟨4, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_4_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨4, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_5_0 :
-    dp (0 + 3) ⟨5, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_5_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨5, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_5_1 :
-    dp (0 + 3) ⟨5, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_5_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨5, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_6_0 :
-    dp (0 + 3) ⟨6, by omega⟩ 0 = 864 * 9 ^ 0 := by decide
-
-private lemma dp_step_6_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨6, by omega⟩ 0 = 864 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_6_1 :
-    dp (0 + 3) ⟨6, by omega⟩ 1 = (1536 * 0 + 2592) * 9 ^ 0 := by decide
-
-private lemma dp_step_6_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨6, by omega⟩ 1 = (1536 * (m + 1) + 2592) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_7_0 :
-    dp (0 + 3) ⟨7, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_7_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨7, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_7_1 :
-    dp (0 + 3) ⟨7, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_7_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨7, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_8_0 :
-    dp (0 + 3) ⟨8, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_8_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨8, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_8_1 :
-    dp (0 + 3) ⟨8, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_8_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨8, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_9_0 :
-    dp (0 + 3) ⟨9, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_9_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨9, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_9_1 :
-    dp (0 + 3) ⟨9, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_9_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨9, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_10_0 :
-    dp (0 + 3) ⟨10, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_10_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨10, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_10_1 :
-    dp (0 + 3) ⟨10, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_10_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨10, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_11_0 :
-    dp (0 + 3) ⟨11, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_11_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨11, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_11_1 :
-    dp (0 + 3) ⟨11, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_11_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨11, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_12_0 :
-    dp (0 + 3) ⟨12, by omega⟩ 0 = 432 * 9 ^ 0 := by decide
-
-private lemma dp_step_12_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨12, by omega⟩ 0 = 432 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_12_1 :
-    dp (0 + 3) ⟨12, by omega⟩ 1 = (768 * 0 + 2016) * 9 ^ 0 := by decide
-
-private lemma dp_step_12_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨12, by omega⟩ 1 = (768 * (m + 1) + 2016) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
-
-private lemma dp_base_13_0 :
-    dp (0 + 3) ⟨13, by omega⟩ 0 = 216 * 9 ^ 0 := by decide
-
-private lemma dp_step_13_0 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨13, by omega⟩ 0 = 216 * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, _, h2, _, h4, _, h6, _, h8, _, h10, _, h12, _, h14, _, h16, _, h18, _, h20, _, h22, _, h24, _, h26, _⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
-  ring
-
-private lemma dp_base_13_1 :
-    dp (0 + 3) ⟨13, by omega⟩ 1 = (384 * 0 + 1368) * 9 ^ 0 := by decide
-
-private lemma dp_step_13_1 (m : ℕ) (ih : dpInv m) :
-    dp (m + 1 + 3) ⟨13, by omega⟩ 1 = (384 * (m + 1) + 1368) * 9 ^ (m + 1) := by
-  unfold dpInv at ih
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := ih
-  rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27]
-  ring
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (rw [show m + 1 + 3 = (m + 3) + 1 by omega, dp_succ_eq _ (by omega) _ _ (by omega), sum_fin_T]
+     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, multVal]
+     first | rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27] | rw [h0, h2, h4, h6, h8, h10, h12, h14, h16, h18, h20, h22, h24, h26]
+     ring)
 
 private lemma dp_closed (m : ℕ) : dpInv m := by
   induction m with
-  | zero => exact ⟨dp_base_0_0, dp_base_0_1, dp_base_1_0, dp_base_1_1, dp_base_2_0, dp_base_2_1, dp_base_3_0, dp_base_3_1, dp_base_4_0, dp_base_4_1, dp_base_5_0, dp_base_5_1, dp_base_6_0, dp_base_6_1, dp_base_7_0, dp_base_7_1, dp_base_8_0, dp_base_8_1, dp_base_9_0, dp_base_9_1, dp_base_10_0, dp_base_10_1, dp_base_11_0, dp_base_11_1, dp_base_12_0, dp_base_12_1, dp_base_13_0, dp_base_13_1⟩
-  | succ m ih => exact ⟨dp_step_0_0 m ih, dp_step_0_1 m ih, dp_step_1_0 m ih, dp_step_1_1 m ih, dp_step_2_0 m ih, dp_step_2_1 m ih, dp_step_3_0 m ih, dp_step_3_1 m ih, dp_step_4_0 m ih, dp_step_4_1 m ih, dp_step_5_0 m ih, dp_step_5_1 m ih, dp_step_6_0 m ih, dp_step_6_1 m ih, dp_step_7_0 m ih, dp_step_7_1 m ih, dp_step_8_0 m ih, dp_step_8_1 m ih, dp_step_9_0 m ih, dp_step_9_1 m ih, dp_step_10_0 m ih, dp_step_10_1 m ih, dp_step_11_0 m ih, dp_step_11_1 m ih, dp_step_12_0 m ih, dp_step_12_1 m ih, dp_step_13_0 m ih, dp_step_13_1 m ih⟩
+  | zero => exact dp_base_all
+  | succ m ih => exact dp_step_all m ih
 
 private lemma mistakes_succ (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) → Fin 4 → Fin 3) :
     mistakes (n + 1) A = mistakes n (fun r => A r.castSucc) +
@@ -1076,66 +641,16 @@ private lemma a_val_4 : a 4 = 50112 := by
   have hdp : (∑ t : Fin 14, dp 4 t 1) = 300672 := by decide
   omega
 
-private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
-  induction j generalizing n with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ', mul_assoc]
-    cases n with
-    | zero => simp
-    | succ m =>
-      rw [PowerSeries.coeff_succ_X_mul, ih m]
-      split_ifs with h1 h2
-      · simp [Nat.succ_sub_succ]
-      · omega
-      · omega
-      · rfl
-
-private lemma coeff_mul_X_pow_eq (f : PowerSeries ℚ) (j n : ℕ) :
-    PowerSeries.coeff n (f * PowerSeries.X ^ j) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
-  rw [mul_comm]; exact coeff_X_pow_mul_eq f j n
-
-theorem solution : type_of% @OMA.S_oeis_a229506.main := by
-  have hclosed : ∀ n : ℕ, 2 < n → (a n : ℤ) = 64 * 3 ^ (2 * n - 5) * (8 * (n : ℤ) - 3) := by
-    intro n hn
-    have h := a_closed_m (n - 3)
-    rw [show n - 3 + 3 = n by omega] at h
-    have hq : (a n : ℤ) = (1536 * ((n - 3 : ℕ) : ℤ) + 4032) * 9 ^ (n - 3) := by exact_mod_cast h
-    have hpow : (3 : ℤ) ^ (2 * n - 5) = 3 * 9 ^ (n - 3) := by
-      rw [show 2 * n - 5 = 1 + 2 * (n - 3) by omega, pow_add, pow_mul]; norm_num
-    have hn3 : ((n - 3 : ℕ) : ℤ) = (n : ℤ) - 3 := by omega
-    rw [hq, hpow, hn3]; ring
-  refine ⟨?_, hclosed⟩
-  ext n
-  have hexp : (1 - 9 * (PowerSeries.X : PowerSeries ℚ)) ^ 2 = 1 - PowerSeries.C 18 * PowerSeries.X ^ 1 + PowerSeries.C 81 * PowerSeries.X ^ 2 := by
-    simp only [map_ofNat]; ring
-  rw [hexp]
-  have hR : (288 * PowerSeries.X ^ 2 * (1 - PowerSeries.X) * (1 - 3 * PowerSeries.X) : PowerSeries ℚ) = PowerSeries.C 288 * PowerSeries.X ^ 2 - PowerSeries.C 1152 * PowerSeries.X ^ 3 + PowerSeries.C 864 * PowerSeries.X ^ 4 := by
-    simp only [map_ofNat]; ring
-  rw [hR]
-  have hc : ∀ (c : ℚ) (j : ℕ), PowerSeries.coeff n (PowerSeries.mk (fun m => (a m : ℚ)) * (PowerSeries.C c * PowerSeries.X ^ j)) =
-      c * if j ≤ n then (a (n - j) : ℚ) else 0 := by
-    intro c j
-    rw [mul_comm (PowerSeries.C c), ← mul_assoc, mul_comm _ (PowerSeries.C c),
-        PowerSeries.coeff_C_mul, coeff_mul_X_pow_eq, PowerSeries.coeff_mk]
-  simp only [mul_add, mul_sub, mul_one, map_add, map_sub, PowerSeries.coeff_mk, hc,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
-  rcases n with _ | _ | _ | _ | _ | m
-  · simp [a_zero]
-  · simp [a_zero, a_val_1]; try norm_num
-  · simp [a_zero, a_val_1, a_val_2]; try norm_num
-  · simp [a_val_1, a_val_2, a_val_3]; try norm_num
-  · simp [a_val_2, a_val_3, a_val_4]; try norm_num
-  · simp only [Nat.add_assoc, Nat.reduceAdd, show 1 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega, ↓reduceIte,
-      show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show ¬(m + 5 = 2) by omega, show ¬(m + 5 = 3) by omega, show ¬(m + 5 = 4) by omega]
-    have ha0 : (a (m + 5) : ℚ) = ((1536 * (m + 2) + 4032) * 9 ^ (m + 2)) := by have h := a_closed_m (m + 2); rw [show m + 2 + 3 = m + 5 by omega] at h; exact_mod_cast h
-    have ha1 : (a (m + 4) : ℚ) = ((1536 * (m + 1) + 4032) * 9 ^ (m + 1)) := by have h := a_closed_m (m + 1); rw [show m + 1 + 3 = m + 4 by omega] at h; exact_mod_cast h
-    have ha2 : (a (m + 3) : ℚ) = ((1536 * (m + 0) + 4032) * 9 ^ (m + 0)) := by have h := a_closed_m (m + 0); rw [show m + 0 + 3 = m + 3 by omega] at h; exact_mod_cast h
-    rw [ha0, ha1, ha2]
-    ring
-
 end OMA.P_oeis_a229506
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a229506.main :=
-  OMA.P_oeis_a229506.solution
+open PowerSeries OMA.P_oeis_a229506 OMA.S_oeis_a229506 in
+set_option maxHeartbeats 2400000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a229506.main := by
+  constructor
+  · ext (_|_|_|_|_|m) <;>
+      simp [a_zero,a_val_1,a_val_2,a_closed_m,pow_succ,mul_add,mul_sub,sub_mul,add_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> ring
+  · rintro (_|_|_|m) h <;> try omega
+    rw [a_closed_m,show 2*(m+3)-5 = 1+2*m by omega,pow_add,pow_mul]
+    push_cast
+    ring

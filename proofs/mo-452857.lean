@@ -5,7 +5,7 @@ import Mathlib
 Proof of the conjecture of MathOverflow question 452857: n! s(n) = a(n) (OEIS A343685).
 
 For 1 <= j <= wt(n), g(n, j) is n with its j lowest one-bits and everything below them removed:
-g(2N+1, j+1) = g(N, j) and g(2N, j) = g(N, j) for N >= 1 (`g_odd`, `g_even`). Let
+g(2N+1, j+1) = g(N, j) and g(2N, j+1) = g(N, j+1) (`g_odd`, `g_even`). Let
 U(j, n) be the sum of b(g(N, j)) over the N < 2^n with at least j one-bits, so U(0, n) = s(n).
 Splitting N < 2^(n+1) into even and odd numbers gives
 
@@ -54,22 +54,18 @@ lemma f_odd (N : ℕ) : f (2 * N + 1) = f N := by
 /-- Removing `j + 1` low one-bits of `2N + 1` is removing `j` low one-bits of `N`. -/
 lemma g_odd (N j : ℕ) : g (2 * N + 1) (j + 1) = g N j := by
   induction j with
-  | zero =>
-    show f (2 * N + 1 - 1) = N
-    rw [Nat.add_sub_cancel, f_even]
-  | succ j ih =>
-    show f (g (2 * N + 1) (j + 1) - 1) = f (g N j - 1)
-    rw [ih]
+  | zero => simp [g, f_even]
+  | succ j ih => exact congrArg (fun v => f (v - 1)) ih
 
-lemma g_even (N j : ℕ) (hN : 1 ≤ N) : g (2 * N) (j + 1) = g N (j + 1) := by
+lemma g_even (N j : ℕ) : g (2 * N) (j + 1) = g N (j + 1) := by
   induction j with
   | zero =>
-    show f (2 * N - 1) = f (N - 1)
-    obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
-    rw [show 2 * (M + 1) - 1 = 2 * M + 1 from by omega, f_odd, Nat.add_sub_cancel]
-  | succ j ih =>
-    show f (g (2 * N) (j + 1) - 1) = f (g N (j + 1) - 1)
-    rw [ih]
+    cases N with
+    | zero => rfl
+    | succ N =>
+      change f (2 * (N + 1) - 1) = f (N + 1 - 1)
+      rw [show 2 * (N + 1) - 1 = 2 * N + 1 by omega, f_odd, Nat.add_sub_cancel]
+  | succ j ih => exact congrArg (fun v => f (v - 1)) ih
 
 lemma wt_lt : ∀ n M : ℕ, M < 2 ^ n → wt M ≤ n := by
   intro n
@@ -123,18 +119,7 @@ lemma U_succ (b : ℕ → ℚ) (j n : ℕ) : U b (j + 1) (n + 1) = U b (j + 1) n
   rw [pow_succ, mul_comm, sum_range_two_mul, ← sum_add_distrib]
   apply sum_congr rfl
   intro N _
-  rw [wt_even, wt_odd, g_odd]
-  congr 1
-  · by_cases h : j + 1 ≤ wt N
-    · have hN : 1 ≤ N := by
-        rcases Nat.eq_zero_or_pos N with rfl | h0
-        · rw [wt_zero] at h; omega
-        · exact h0
-      rw [if_pos h, if_pos h, g_even N j hN]
-    · rw [if_neg h, if_neg h]
-  · by_cases h : j ≤ wt N
-    · rw [if_pos (by omega), if_pos h]
-    · rw [if_neg (by omega), if_neg h]
+  simp only [wt_even, wt_odd, g_even, g_odd, Nat.succ_le_succ_iff]
 
 /-- `U b (j+1) (n+1) = Sum_{k + L = n} binomial(L, j) s(k)`. -/
 lemma U_conv (b : ℕ → ℚ) : ∀ n j : ℕ, U b (j + 1) (n + 1) =
@@ -192,17 +177,10 @@ lemma alt_sum (L n : ℕ) (h : L ≤ n) :
   rw [sum_range_succ', if_neg (Nat.succ_ne_zero L)] at halt
   have hq : (∑ i ∈ range (L + 1), (-1 : ℚ) ^ (i + 1) * ((L + 1).choose (i + 1) : ℚ)) +
       (-1 : ℚ) ^ 0 * ((L + 1).choose 0 : ℚ) = 0 := by exact_mod_cast halt
-  have hneg : ∑ i ∈ range (L + 1), (-1 : ℚ) ^ (i + 1) * ((L + 1).choose (i + 1) : ℚ) =
-      -∑ i ∈ range (L + 1), (-1 : ℚ) ^ i * ((L + 1).choose (i + 1) : ℚ) := by
-    rw [← sum_neg_distrib]
-    apply sum_congr rfl
-    intro i _
-    rw [pow_succ]; ring
-  rw [hneg] at hq
-  have hone : ∑ i ∈ range (L + 1), (-1 : ℚ) ^ i * ((L + 1).choose (i + 1) : ℚ) = 1 := by
-    simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one] at hq
-    linarith
-  rw [hone]
+  simp only [pow_succ, mul_neg_one, neg_mul, sum_neg_distrib, pow_zero,
+    Nat.choose_zero_right, Nat.cast_one, mul_one] at hq
+  congr 1
+  linarith
 
 lemma choose_fact (i m : ℕ) :
     ((i + m).choose i : ℚ) * (i.factorial : ℚ) * (m.factorial : ℚ) = ((i + m).factorial : ℚ) := by

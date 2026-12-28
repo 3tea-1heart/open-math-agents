@@ -19,15 +19,9 @@ theorem cA_differentiableAt {s : ℂ} (hs : s ≠ 1) : DifferentiableAt ℂ cA s
 theorem cA_norm_le {s : ℂ} (hs : 1 ≤ s.re) : ‖cA s‖ ≤ ‖s - 1‖ := by
   unfold cA
   rw [norm_mul, Complex.norm_exp]
-  have h1 : (-(s - 1)⁻¹).re ≤ 0 := by
-    rw [Complex.neg_re, Complex.inv_re]
-    have : 0 ≤ (s - 1).re / Complex.normSq (s - 1) :=
-      div_nonneg (by simpa using hs) (Complex.normSq_nonneg _)
-    linarith
-  have h2 : Real.exp (-(s - 1)⁻¹).re ≤ 1 := Real.exp_le_one_iff.mpr h1
-  calc ‖s - 1‖ * Real.exp (-(s - 1)⁻¹).re ≤ ‖s - 1‖ * 1 :=
-        mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
-    _ = ‖s - 1‖ := mul_one _
+  apply mul_le_of_le_one_right (norm_nonneg _)
+  rw [Real.exp_le_one_iff, Complex.neg_re, neg_nonpos, Complex.inv_re]
+  exact div_nonneg (by simpa using hs) (Complex.normSq_nonneg _)
 
 theorem cA_continuousOn : ContinuousOn cA {s : ℂ | 1 ≤ s.re} := by
   intro s hs
@@ -43,15 +37,13 @@ theorem cA_continuousOn : ContinuousOn cA {s : ℂ | 1 ≤ s.re} := by
       exact this.mono_left nhdsWithin_le_nhds
   · exact (cA_differentiableAt h).continuousAt.continuousWithinAt
 
-theorem cA_tt (n : ℕ) (hn : 0 < n) :
+theorem cA_tt (n : ℕ) :
     cA (1 + (tt n : ℂ) * I) = (-1) ^ n * ((tt n : ℂ) * I) := by
-  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have hx : -((tt n : ℂ) * I)⁻¹ = (n : ℂ) * (Real.pi * I) := by
     unfold tt
     push_cast
-    rw [mul_inv, Complex.inv_I]
-    field_simp
+    rw [one_div, mul_inv, inv_inv, Complex.inv_I]
+    ring
   unfold cA
   rw [add_sub_cancel_left, hx, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
   ring
@@ -88,10 +80,10 @@ theorem tt_gap {N m : ℕ} (hN : 0 < N) (h : N ≤ m) :
   have h1 : 4 * (N : ℝ) ^ 2 ≤ 2 * m * (2 * m + 1) := by nlinarith
   nlinarith [mul_pos (sub_pos.mpr Real.pi_gt_three) hX]
 
-theorem dist_cA (m : ℕ) (hm : 0 < m) :
+theorem dist_cA (m : ℕ) :
     dist (cA (1 + (tt (2 * m + 1) : ℂ) * I)) (cA (1 + (tt (2 * m) : ℂ) * I))
       = tt (2 * m + 1) + tt (2 * m) := by
-  rw [cA_tt _ (by omega), cA_tt _ (by omega), Complex.dist_eq]
+  rw [cA_tt, cA_tt, Complex.dist_eq]
   have e1 : (-1 : ℂ) ^ (2 * m + 1) = -1 := by rw [pow_succ, pow_mul]; simp
   have e2 : (-1 : ℂ) ^ (2 * m) = 1 := by rw [pow_mul]; simp
   rw [e1, e2]
@@ -122,7 +114,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_491203.main) := by
         dist (cA (1 + (tt (2 * (N + j) + 1) : ℂ) * I))
           (cA (1 + (tt (2 * (N + j)) : ℂ) * I)) := by
       intro j hj
-      rw [dist_cA _ (by omega)]
+      rw [dist_cA]
       have hj' : j < N := Finset.mem_range.mp hj
       have h1 : tt (4 * N) ≤ tt (2 * (N + j) + 1) := tt_anti (by omega) (by omega)
       have h2 : tt (4 * N) ≤ tt (2 * (N + j)) := tt_anti (by omega) (by omega)

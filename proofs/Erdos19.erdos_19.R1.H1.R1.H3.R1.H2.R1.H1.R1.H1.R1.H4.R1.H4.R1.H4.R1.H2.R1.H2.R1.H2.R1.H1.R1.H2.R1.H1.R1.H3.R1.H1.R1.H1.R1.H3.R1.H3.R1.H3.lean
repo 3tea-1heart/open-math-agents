@@ -1,0 +1,538 @@
+import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H1_R1_H3_R1_H3_R1
+
+/-! Split the inside-star certificates by the next low mask. -/
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N0
+
+private def H1 : Prop := ∀ m ∈ [784], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 1 ([42, 140, 584] ++ [m])
+
+private def H2 : Prop := ∀ m ∈ [1312], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 1 ([42, 140, 584] ++ [m])
+
+private def H3 : Prop := ∀ m ∈ [1344], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 1 ([42, 140, 584] ++ [m])
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 14000000 in
+private theorem partition : ([784, 1312, 1344] : List Nat).all (fun m => (([784] : List Nat).contains m || (([1312] : List Nat).contains m || ([1344] : List Nat).contains m))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 18000 in
+set_option maxHeartbeats 26000000 in
+private theorem main : H1 → H2 → H3 → OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := by
+  intro h1 h2 h3
+  intro m hm
+  change m ∈ ([784, 1312, 1344] : List Nat) at hm
+  have hc := List.all_eq_true.mp partition _ hm
+  simp only [Bool.or_eq_true,List.contains_iff_mem] at hc
+  rcases hc with hr | hr | hr
+  · exact h1 m hr
+  · exact h2 m hr
+  · exact h3 m hr
+
+end E19InsideTwelveTwoGroupdbb934414a86N0
+
+/- Split the inside-star certificates by the next low mask. -/
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N1
+
+private def H1 : Prop := ∀ m ∈ [3088, 1216, 2368], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 784] ++ [m])
+
+private def H2 : Prop := ∀ m ∈ [3136, 1312, 1288], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 784] ++ [m])
+
+private def H3 : Prop := ∀ m ∈ [3328, 1344], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 784] ++ [m])
+
+private def H4 : Prop := ∀ m ∈ [1104, 1184, 2240], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 784] ++ [m])
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 14000000 in
+private theorem partition : ([1104, 1184, 1216, 1288, 1312, 1344, 2240, 2368, 3088, 3136, 3328] : List Nat).all (fun m => (([3088, 1216, 2368] : List Nat).contains m || (([3136, 1312, 1288] : List Nat).contains m || (([3328, 1344] : List Nat).contains m || ([1104, 1184, 2240] : List Nat).contains m)))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 18000 in
+set_option maxHeartbeats 26000000 in
+private theorem main : H1 → H2 → H3 → H4 → E19InsideTwelveTwoGroupdbb934414a86N0.H1 := by
+  intro h1 h2 h3 h4
+  intro m hm
+  change m ∈ ([784] : List Nat) at hm
+  obtain rfl := List.mem_singleton.mp hm
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_children 0 [42, 140, 584, 784] [1104, 1184, 1216, 1288, 1312, 1344, 2240, 2368, 3088, 3136, 3328] [8, 8, 8, 8, 8, 8, 0, 264, 808, 0, 0, 808, 808, 0, 0, 0, 384, 384, 1568, 480, 0, 388, 484, 0, 496, 1696, 408, 0, 504, 0, 1704, 0] (by decide +kernel) ?_
+  intro m hm
+  have hc := List.all_eq_true.mp partition _ hm
+  simp only [Bool.or_eq_true,List.contains_iff_mem] at hc
+  rcases hc with hr | hr | hr | hr
+  · exact h1 m hr
+  · exact h2 m hr
+  · exact h3 m hr
+  · exact h4 m hr
+
+end E19InsideTwelveTwoGroupdbb934414a86N1
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N2
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree3088 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(31734176454149,[(18,0x340059001c4015201a84154028940348816408b1021860342832120d0504822540c2e0257012a)]),(110104382341898,[(18,0x340078407c044e020aa00b408894014880e408110428812420ae0a0f04408213c0c1a04950122)]),(6414971286541,[(24,0xd0016402710038403a804d201a88114206a0444a0224405204290114500e241110898824c40a6140f090a8284410b20295012c)]),(90855260080654,[(19,0x6800320198805c203d102e8103404191004503224151029850542412104b050b8221410ae060f024a)]),(64374259396632,[(19,0x610230417808ba400d08228109402494004810a281112038811c30260a13044982134093202850128)]),(111282875075994,[(13,0x18084a802d1022809140279405c809e210b10458605c242e10530127)]),(98637414441375,[(7,0x60832a00b404a9010c4202120f0244)]),(9080007275936,[(9,0x1820aa2035081a4043108b84144110e06050143)]),(85940954276132,[(2,0x304031048)]),(83874951271462,[(2,0x301150a04)])] [(0,[(23,0x0)]),(0,[(23,0x0)]),(0,[(20,0x0)]),(0,[(22,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(19,0x0)]),(0,[(15,0x0)]),(0,[(16,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(12,0x0)]),(0,[(13,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified3088 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 3088] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 3088]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 3088]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 3088] tree3088 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1216 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(70599081762049,[(26,0x320098203c083d40128419410ca04050132804d28019101c8132405914048901c40a61407090c8412c142a0899042c81864090e0299012c)]),(111775639420290,[(20,0xe004e80230407808ca084d0122408920218a034480e210510468505c24021051050a8223c0c2202810120)]),(97426537710979,[(23,0x700031001840ac0826022a810b4045a012ca026441320288a064482e210d104c88154280e120708288220c0c2e02890124)]),(80548147141636,[(13,0x1a006c201d400e8411408ca026500b2408b10878823c208608430309)]),(18714007741957,[(7,0x680170105420a9014c4086120d012b)]),(63367077495047,[(9,0x1c004d005e1032a013410188454409e04910244)]),(57201080744714,[(7,0x7001701055005a1054111e084f024a)]),(111963796779277,[(5,0x18801a103504220851014a)]),(111211240790542,[(5,0x18803a080c810212090429)]),(19569385791761,[(3,0x6202a0a0d0249)]),(54054470568468,[(2,0x310155001)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(17,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(15,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(12,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1216 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1216] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1216]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 1216]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 1216] tree1216 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2368 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(59531250743808,[(17,0x1c009c4056082b01155007a204d00ae4411204b9010448122105090b8220c0c1202870120)]),(23317917506177,[(24,0xd0066080f020f808ca4065010a804d28019101c810a4059120388404413220530c058485c142e0899042a81864090e0297012c)]),(35922607964803,[(14,0x380018800c04554016900b44029401c80a22099102a8220c0c2e04970124)]),(36567682030596,[(22,0x3400d8803c1036042701155003a200508228119404c9101c8116241110878823c300e1213082182804110e08430309)]),(82896518947589,[(22,0x34005820cc0816020aa0114806a2045082a821140289102c81024053108a882544086180d0a068285c112a0499012a)]),(63377814946055,[(3,0x5040650171208)]),(13220636597130,[(9,0x1c005a0444a00a20490c078283c092a028d0122)]),(111968091595021,[(7,0x7001b10034106a0434281e0851014a)]),(38287007849870,[(5,0x14101a020c282a104b024a)]),(76456963724050,[(4,0xa1034a01e0281012c)]),(15084599445913,[(2,0x3800b082c)]),(109031248892701,[(2,0x210410145)]),(26673269676832,[(2,0x2810d2021)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2368 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 2368] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 2368]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 2368]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 2368] tree2368 (by decide +kernel)))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N1.H1 := by
+  intro m hm
+  change m ∈ ([3088, 1216, 2368] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl | rfl
+  · exact verified3088
+  · exact verified1216
+  · exact verified2368
+
+end E19InsideTwelveTwoGroupdbb934414a86N2
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N3
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree3136 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(40910103550593,[(23,0x6800720198203c083d2032808540269400c880e4085202c8901c420220530c058485c142e0899042a81864090e0297012c)]),(50084340152322,[(19,0x6802310178203c0465202e84134100a044d0122805320448a034480e210510468410c142a088f0300)]),(88699197555203,[(12,0xc40050412500722099014c50322099102a8481c11060617024b)]),(80548147141636,[(18,0x3400d9007c4016081aa0074802a10450232440720458823c300e1213082182804110e08430309)]),(37195694178567,[(7,0x540265017220b9015c110204890124)]),(15211064308749,[(17,0x1a002c804d4026900d4206a0844a022408520228a01c4226209310298503c10b20295012c)]),(46874794969614,[(15,0x6040f010f420aa040d01064401140c8823c40a6141509048412c110a0857024a)]),(28123925209873,[(9,0x18085a0815021e501720248600c209202850122)]),(24058270438162,[(5,0x18807a014c281a0281012c)]),(32676785823897,[(4,0xc083e020aa0090c0a)]),(26672193289632,[(2,0x2140f0504)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(12,0x0)]),(0,[(15,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified3136 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 3136] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 3136]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 3136]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 3136] tree3136 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1312 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(76096623123713,[(23,0x6401304078107a4065102a82174042a0134a0064407204290164420220530c0a8412c142e0899042c81864090e0299012c)]),(944408986115,[(19,0x620030417808aa20150412810b4045a012ca00e441320288a064421a2099102a8481c11060617024b)]),(1383309941764,[(21,0x1a006c803e100f02134803a046501328087402ca011c8116280f10878823c410e204709098410c140208430309)]),(50977802065413,[(17,0x1a002c800e200a900d440aa084500a2408120298a054420e20430c068506414120257012a)]),(10601256681735,[(15,0x700134017840ca4014a02e441720409015c422a204f0901818440902024f0124)]),(57338488232714,[(12,0xe002e800f01138082a0444410a2049082b8283c1102084f0122)]),(20486507514382,[(10,0x3100b8407c081d0406810340418823c282a0885042b)]),(31456652059793,[(7,0x6802b01154087901243006084d0142)]),(67660870734610,[(11,0x7002b100f840ac042520264091104185034112e0281012c)]),(81965223339160,[(2,0x228110142)]),(15084599779481,[(4,0xe002c501220890c0a)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(22,0x0)]),(0,[(22,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(17,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1312 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1312] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1312]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 1312]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 1312] tree1312 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1288 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(65261504397827,[(18,0x380018800c105d100a820940259401c88264051140c8905c4106205109038220c0c2e04970141)]),(71717683371012,[(23,0x6401b100d8403c1036042690074400a0265010e8059402391044880e408b14008823c410e204709098411c140208430309)]),(50804523312645,[(21,0x1a002c800e040a900d420ca10550422805122059020480a62815104a8810c302a140d090684134142e0895012a)]),(19397349703943,[(17,0x1c004d005e403308198208a204d04068093280b9020480ae24111027818440912024f0124)]),(57190368498442,[(11,0x70017400784079401450122415082b8283c109e04950122)]),(24007159951629,[(13,0x18801c201d201a840d4108940144822208b04488216410a20295012c)]),(2894198786574,[(7,0x6101f0207404194004482a1415024a)]),(58864736027410,[(3,0x4281a084b0140)]),(31534506673043,[(12,0xe002640168809120b88234302a18090a0a8411c0c1e02890122)]),(106779472316948,[(3,0x60832808f0c0a)]),(94252395676182,[(2,0x340150142)]),(82188909417624,[(2,0x21803024c)]),(72638149712161,[(2,0x290150244)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(15,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1288 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1288] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1288]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 1288]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 1288] tree1288 (by decide +kernel)))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N1.H2 := by
+  intro m hm
+  change m ∈ ([3136, 1312, 1288] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl | rfl
+  · exact verified3136
+  · exact verified1312
+  · exact verified1288
+
+end E19InsideTwelveTwoGroupdbb934414a86N3
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N4
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree3328 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(18536611807747,[(48,0xa042c240e808b0903a012c240e441309039014c240e281909038905c240e210d090388264240e20550903c4004110704170441c0454110682090441a042c1106804b04419401c1106441304419014c110624170441884341106205504418481c11071001030bc04540c2e8815030ba042c0c2e808b030ba012c0c2e5007030b9014c0c2e2819030b884340c2e2099030b881540c2e0883030bc4004092f0115024ba2054092e8209024ba042c092e804b024b9401c092e4053024b8a064092e210d024b88154092e1207024b),(48,0xc400450330417140cc045450328209140ca042c5032808b140ca012c50325007140c9104c50324053140cc4004482f0115120ba2054482e8209120ba042c482e808b120ba012c482e5007120b9014c482f10011086c105c421a88151086a0824421a808b1086a012c421a500710869104c421a40531086c400441330417104cc045441328815104ca08244132810b104ca012c41325007104c9104c41324053104cc400440ab0417102aa082440aa810b102aa022c40aa5007102a9104c40ab04170903c0454240e88150903),(34,0xc4005102b0417440ac4005041304174104c0455041310014085c105d021710014045c105d011701154045c4005009704174025c0455009704172803c0454a00e88152803a0824a00e810b2803a022ca00e804b2803c4004882701152209a2054882682092209a042c8826808b2209a012c882710012029c105c80a701152029a205480a682092029a042c80a6808b2029)]),(45309091160837,[(48,0xd0054408701051021a40344086841510219022c408740150a06c0414281a82110a06a041c281a80510a069022c281a40530a068a054281a20430a06d0054241a841509069022c241b4015050bc4014142f0419050bc0414142e900d050ba1054142e8107050ba0144142e440b050b9022c142e4053050b89064142e2043050b85034142f4015030ca40340c32408b030cd00540932900d024c8285c09331005012ac106404ab0105012aa403404aa8419012aa041c04aa440b012a9022c04aa2419012a8503404aa0499012a),(26,0xd0055201b04194806c0415201b4015420cc4015082b0105420ad0055042340154083d005500a2900d2205c4014811704192045c04148116900d2045a1054811682112045a041c811680512045a403480a684152029a4034502a8419140a9022c502b4015120ca40344832408b120c)]),(19397349705095,[(38,0xd00651027080b4101d00650127080b4049c202ca02f080b220bc202c810288132040d00645017080b1208d0064422b080b108a90204422b080b1027a204c409f080b0901d0064208b080b0822c1044208a88130822a080c208a809308229105c208a408108228a02c208a2411082288454208b080b0308841140c23080b024484114091340190124c202c049288130124a024c0492501701248a02c049221150124)]),(56651362671498,[(21,0x301054407d001c410b40070c07c0414301e44070c0788424301e20850c0788124301e180f03068603c092b40070146c0414051a880f014694014051a440701468a024051a2109014688124051a180f014688214049a180f0122)]),(73263065647630,[(45,0x3080f420ac081d082b080f4081c081d020702074041c081c880302072040c081c50330207120ac081c421a84151086c205c411f02071047a1054411f02071029c203c282b02070a0aa020c282a210d0a0a8823c282b02070825a10542096810308258823c209702070442a1054110a141504428412c110b100b042bc105410af0207042ba105410ae8203042ba040c10ae8083042b9100410ae4081042b8905410ae210d042b8823c10ae1415042b8482410ae08570307c081c092a0857024a)]),(106352697563280,[(22,0xc2015202b020f480ac083ca0270805202ac083c80ab020f0c09a083c302681030c09a025c302640910c09901543027010d0829a025c140a501305028414c140b10130147c2014051e90150147a040c051e4055014785064051e10530147)]),(14884270920466,[(12,0xc205500a7020b4029d0044112e9013044bd0044109701090425a404c1096840d0140a014c0502240701408212c05020897012c)]),(40330600448915,[(4,0xa103ca006840f0c048905c301250030423)]),(1202735827604,[(2,0xc1064302a21110505)]),(85453343957145,[(2,0xa402c420e900b1044)]),(41960489165092,[(1,0x220910500)]),(74615746770344,[(3,0x302154406a014c301a880d0a05)]),(63900813593009,[(1,0x304150142)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(15,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified3328 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 784, 3328] tree3328 (by decide +kernel)
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1344 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(23320064990465,[(48,0xc101c10b3020f042ca085c10b25003042c9101c10b24085042c8901c10b22101042cc80240c32804d030c9400c0c324085030c884040c322053030c860540c32104b030cc8024090f020f0243a4064090e82170243a0134090e5003024390164090e210102438814c090e181502438412c090e0a17024382164090f2009014cc101c0532804d014c9400c05324407014c8901c05322101014c8814c05321815014c8412c05332009012cc101c04b25003012c9101c04b24085012c8901c04b22101012c8605404b20487012c),(48,0xa406440a6821710299400c40a6440710299021440a720090c0ac101c302b020f0c0aa085c302a804d0c0a9101c302a40850c0a90164302a24070c0a88404302a20530c0ac8024209704070825c083c2096821708259101c2096408508258901c209621010825c8024142f0407050ba4064142e804d050b9400c142e4407050b90214142e4059050b8901c142e2101050b8814c142e104b050bc802411330407044cc083c11328217044ca013411325003044c9101c11322407044c8840411322053044c8412c11332009042c),(46,0xc802520330407480cc083d20332009410bc101d042f20094026c101d009b020f4026c8024a00704072801c083ca00682172801a0134a00720092203c083c880e90192203a085c880e804d2203c8024810b04072042c083c810a90192042a085c810a804d2042c802480b30407202cc083c80b28217202cc083c480e90191203a085c480e804d12039400c480e4085120390164480f04071080c083c420290191080a085c4202804d10809400c42024407108090214420240591080c101c40a7020f1029)]),(62517043365251,[(48,0xa022c40ab80010903c2054240f01150903a042c240e808b0903a012c240e4413090390144240e2417090388434240e2099090388154240f80010504c4004141301150504a042c1412808b050488264141380010441c4004110701150441a042c1106405104418481c11078001030bc40040c2f0815030bc04540c2e810b030ba022c0c2e4051030b882640c2e0883030be0004051310010144c2054051301150144a042c051240510144e0004049310010124c2054049301150124a042c0492808b012488264049208830124),(48,0xc0825021710014045c2055011702094045c0455011710014025c2055009701154025e0004a00f08152803c0454a00e810b2803a022ca00f80012209c4004882708152209c04548826810b2209a022c882780012028c400480a308152028c045480a2810b2028a022c80a38001120bc4004482f0815120bc0454482e810b120ba022c482f80011086c4004421b08151086a022c421b8001104cc400441330815104cc082441330115104ca042c4132804b104c9401c41324413104c9014441338001102ac400440aa810b102a),(2,0xc4005021708154085)]),(71648975035396,[(35,0x3400d4803d0035042708074109d00350233200f408cc10350233400d4043c803d010f040d4043d0035008f400d1087d0034410f040d1043a401c411e82131043d0034408f400d0909c803c2427040d0909d0034208708070821a04642086808708218821c2087400d0500d0034108690070421a04641086808704218821c108612130421d0034091708070245a0464091612130245)]),(24589522998789,[(29,0x34005420ac800d082b1005420ac4015042284152806c4014810284152040a403480a684152029a1054408740050c06a1054301b40050a0cc800c283282110a0ca0144283240810a0c9014c283220430a0ca1054241a40810906a1054141214190504d00140c2e900d030bd001404aa900d012aa106404aa1419012a)]),(15211066929421,[(17,0x308074806c0445201b08074206c0445081a840d1084a1034412708071029c044440a6900d0448a1034112380170428c400c10a30111042ca103410a2900d014aa1034052a0851014a)]),(49623565642254,[(12,0xc201c810281032040c201c282b02070a0aa040c282a80830a0a88434282a208f0a0a85054110a1415042b8215c0c1f100b024a)]),(75402883883281,[(10,0xc0455040b01152043c04543006810f0c01a021c300701150824a104c209340150443c0454092740150143)]),(66718879810451,[(6,0xe0024302a208d0c0ae0024282b01090a0ae0024208e14150144)]),(5136795395224,[(1,0x340111203)]),(23797369569564,[(1,0x302154206)]),(26672195941792,[(2,0xe0054810b80150240)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1344 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 784, 1344] tree1344 (by decide +kernel)
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N1.H3 := by
+  intro m hm
+  change m ∈ ([3328, 1344] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl
+  · exact verified3328
+  · exact verified1344
+
+end E19InsideTwelveTwoGroupdbb934414a86N4
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N5
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1104 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(106497508476291,[(20,0xe0006200308158104c04550216808b40259401c88264051120b884344132205509038220c0c2e02890124)]),(45363775183876,[(21,0x1a006c803e101b08078206c0835400e8411408ca026500b2440720458a0044822210f10478484c208608430245)]),(49017145828869,[(20,0xe0016801720038102a4035082a805128069102c81022815108a882544086180d0a0c822540c2e0257012a)]),(54581721792775,[(15,0x6103304115009a024ca02e4417202b8a0544822204f0c02818440912024f0124)]),(92385494776586,[(13,0x1c005c04154016811128028a0244092180f082b8223c109e060d024a)]),(76783719657741,[(12,0xc400e100f01114801a1034500e24110c018503c111608590145)]),(76026868701710,[(2,0x310072040)]),(93107175654291,[(7,0x640170109408490234282a10470144)]),(57913347759256,[(5,0x1a008c400e082e04990142)]),(41473415483545,[(2,0x304054805)]),(72249135374751,[(6,0x320198807c1065401640430442)]),(26672193289632,[(5,0x15002a1005011a40430a07)]),(45128329402665,[(3,0x5200a40570243)]),(67951016676779,[(2,0x2a0030143)])] [(0,[(23,0x0)]),(0,[(23,0x0)]),(0,[(20,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(17,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(18,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(15,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1104 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1104] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1104]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 1104]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 1104] tree1104 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1184 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(88191267806465,[(25,0x19004c101e041e8819410ca04050132804d28019101c81324059140a8901c40a61819090c8412c142a0899042c81864090e0299012c)]),(50202988395906,[(22,0x38013a008c406610330407808ca20550426809120449010c501a2407108288234302a1051050a8223c0c0202810120)]),(36124488204803,[(17,0x1c000c4006082f01155005a201500965007220990144421a2099102a8481c11060617024b)]),(36574124481540,[(14,0x3400d8403c084d400e8119404ca0164a02e408b09098410c140208430309)]),(1805163626759,[(11,0x700134017840ca804d04064417108a8813c109e04890124)]),(4418080160522,[(7,0x6020aa00b4088882144092180f0427)]),(6414975480077,[(3,0x620060851014a)]),(38078165076494,[(5,0x18805c081d020621191047)]),(18870098479636,[(2,0x2a0030145)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(22,0x0)]),(0,[(22,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(18,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(7,0x0)]),(0,[(7,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1184 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1184] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 1184]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 1184]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 1184] tree1184 (by decide +kernel)))
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2240 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(2519855380992,[(14,0x38013820ac0455401e90134049a015c8822409720208845c242e02870120)]),(32114010528385,[(22,0x320098207c083e020290194042a0134a0064407204290164480e210110298485c142e0899042a81864090e0297012c)]),(48984824495490,[(23,0x7002740118203c0415202688154209a044d01228053280b90224501a240710468505c24021043050a8223c0c2202810120)]),(44924857845123,[(15,0x7000302095005a20150216500722099014450322099102a8414411060851030b)]),(27771589008388,[(13,0x1a006c803e0426a0074400a10450232809910878410c140208430309)]),(97876697982469,[(13,0x1a005c800e020a84154108940348816408b20298810c283208950429)]),(1794426241287,[(11,0x7001340178208a804d10268203120888454282204910244)]),(59187238646029,[(2,0x282111403)]),(11690423126542,[(5,0x181038a064282a104b024a)]),(1977199747345,[(4,0xa085d021e10490249)]),(41272589013778,[(2,0x282011041)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(17,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(15,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(12,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2240 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 2240] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 784, 2240]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 0 0 [42, 140, 584, 784, 2240]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 0 0 [42, 140, 584, 784, 2240] tree2240 (by decide +kernel)))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N1.H4 := by
+  intro m hm
+  change m ∈ ([1104, 1184, 2240] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl | rfl
+  · exact verified1104
+  · exact verified1184
+  · exact verified2240
+
+end E19InsideTwelveTwoGroupdbb934414a86N5
+
+private theorem E19InsideTwelveTwoGroupdbb934414a86N1.checked : E19InsideTwelveTwoGroupdbb934414a86N0.H1 := E19InsideTwelveTwoGroupdbb934414a86N1.main E19InsideTwelveTwoGroupdbb934414a86N2.checked E19InsideTwelveTwoGroupdbb934414a86N3.checked E19InsideTwelveTwoGroupdbb934414a86N4.checked E19InsideTwelveTwoGroupdbb934414a86N5.checked
+
+/- Split the inside-star certificates by the next low mask. -/
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N6
+
+private def H1 : Prop := ∀ m ∈ [2576, 3136], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 1312] ++ [m])
+
+private def H2 : Prop := ∀ m ∈ [3088], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 1312] ++ [m])
+
+private def H3 : Prop := ∀ m ∈ [2240, 2688], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 1312] ++ [m])
+
+private def H4 : Prop := ∀ m ∈ [2368, 2816], Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 ([42, 140, 584, 1312] ++ [m])
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 14000000 in
+private theorem partition : ([2240, 2368, 2576, 2688, 2816, 3088, 3136] : List Nat).all (fun m => (([2576, 3136] : List Nat).contains m || (([3088] : List Nat).contains m || (([2240, 2688] : List Nat).contains m || ([2368, 2816] : List Nat).contains m)))) = true := by
+  decide +kernel
+
+set_option maxRecDepth 18000 in
+set_option maxHeartbeats 26000000 in
+private theorem main : H1 → H2 → H3 → H4 → E19InsideTwelveTwoGroupdbb934414a86N0.H2 := by
+  intro h1 h2 h3 h4
+  intro m hm
+  change m ∈ ([1312] : List Nat) at hm
+  obtain rfl := List.mem_singleton.mp hm
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_children 0 [42, 140, 584, 1312] [2240, 2368, 2576, 2688, 2816, 3088, 3136] [384, 384, 1568, 480, 0, 388, 1568, 0, 0, 496, 0, 0, 408, 0, 0, 2184] (by decide +kernel) ?_
+  intro m hm
+  have hc := List.all_eq_true.mp partition _ hm
+  simp only [Bool.or_eq_true,List.contains_iff_mem] at hc
+  rcases hc with hr | hr | hr | hr
+  · exact h1 m hr
+  · exact h2 m hr
+  · exact h3 m hr
+  · exact h4 m hr
+
+end E19InsideTwelveTwoGroupdbb934414a86N6
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N7
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2576 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(29500840125957,[(48,0xc1054142f0105050ba4054142e8107050ba0254142e8051050b91064142e4081050b88254142e2043050b85054142f8015030bc800c0c2f1005030bc04140c2e9015030ba041c0c2e8095030ba01440c2e4081030b882540c2e2043030b860340c2f2003024ac4014092b0105024aa0844092a8107024aa0144092a2217024a8810c092a180d024a84834092a0a17024ae005404af2003012ac401404ab0415012bc041404aa9015012ba041c04aa8095012b9106404aa4081012a8825404ae180d012a8506404aa0495012b),(48,0xe0054408710051021c1054408701051021a4054408682111021a041c40868095102191064408640811021e0054301b20030c06c1054301b01050c06a0844301a81070c06a0254301a80510c0691064301a40810c068885c301a20950c068810c301b80150a0cc800c282b01050a0aa0844282a81070a0aa0254283280510a0a90204282a22170a0a88254283220430a0ae0054241b20030906c1054241b01050906a041c241a80950906a0144241a4419090690204241a209509068810c241b8015050bc800c142f1005050b),(48,0xc800d042310054108c1055042301054108c800d020f10054083c1055020f2003404ac4015012b0105404ac800d00a310054028c105500a301054028e005488332003220cc401488330105220ca405488328211220ca041c88328095220ca0144883380152040c800c810310052040c1054810301052040a4054810282112040a041c810280512040e0054442f1005110bc1054442f0105110ba4054442e8107110ba0254442e8051110b91064442e4081110bc4014412b0105104aa0844412a8107104aa0144412a4419104a),(2,0xc800d202b0105480a)]),(3462485515018,[(48,0x940144093800b082bc203c20af0415082bc041420ae8805082ba020420ae6007082b9101c20ae2085082b9801c141e500505078415c141f800b0447c1054111f010504479801c111e500504479101c111e204904478415c111f800b0427c1054109f01050427a0204109e6007042794014109e4407042788214109f080f030aa20140c2a6007030a940140c2a1057030a8223c0c2a084f030ae002c092b080f024aa2014092a6007024a94014092a1057024a8213c092b080f0122a203c048a600701229401c048a088f0122),(25,0x304154402c044d100b080f4040c10550103800b3003c203cc00f04153003c0414c00e88053003a0204c00f800b2802c203ca00b04152802c044ca00a880f2802a0204a00b080f2203a2014880f800b1042c203c410b04151042a203c410a50071042c203c409288051024)]),(47869560771346,[(48,0xa404c80a2808b2028c20544402500f110090144440380151084c403c421308151084c1054421290131084a022c4212805310849403c4212409110849014442129013104190144410708150a069801c281a40510a0688424281b100f044ba404c112e8053044b90144112e2201044b88424112e140d044bc403c10969013042590244109622010425884241096140d0425e00540503100f0140c2054050304150140c0424050290130140a014c0502600701409403c050240510140884240502140d01408212c05022109012c),(13,0x308154809c1055202708154029c403cc00e90133003a014cc00e80532807c2054812380152028c403c80a308152028c105480a301092028)]),(81467083735572,[(39,0x320034400c4055100308014087a043cc0232003280aa043ca02a88012042c800c80ae8801202ba043c80af80191400c4054500301191400a043c500280851400940545002441714009021450024057140098044302a40570c0ac2004240688010901980442406405709018a004240640570505a043c1106121504419015c090a28010242c800c050a88010142a043c050a441701428a004050a2047014286054050a28010123)]),(20772640992149,[(13,0x2820d2807a08348096900f1402a0834500a820d10839104c420e280508268841c209b200d0422a0834108a900f02488841c0922104d014c)]),(59614820344217,[(4,0xc1014501221070c0a8841c24324083082c)]),(57028848728730,[(12,0xc2005042282113001a2044440a88111084a2044282f20130827a0844209e8109082788814209e210905099013c0c322109030c)]),(28322528736416,[(5,0x2804d1409c805c110e810b04228483c108a28130302)]),(5259869903910,[(1,0x2280f0a02)]),(84511351125416,[(1,0x282190446)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(22,0x0)]),(0,[(22,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(17,0x0)]),(0,[(16,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2576 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 2576] tree2576 (by decide +kernel)
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree3136 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(99131255732226,[(48,0x90804282e40890a0b9010c282e280d0a0b88234282e20430a0bd004420af04070828c046420a282010828a023c20a2420108289022420a2280d08288823420a34011050ac101c142b0119050aa023c142a5017050a90224142a4043050a88234142a2043050a8505c142a1051050ad0044111f04070447c0464111e820104479405c111e420104479010c111e204304478505c111e10510447d00440c0301190300a023c0c0250170300902240c02404303008a0340c02208d03008810c0c0218150300841440c02088f0300),(48,0xc101c840301192100a023c840304072044c0464811282012044c101c808701192021a08048086808f2021d0044501b04071406c0464501a82011406a023c501a5017140690804501a408914069010c501b40111046c101c411b01191046a0804411a5017104690804411a40431046d0044408704071021c0464408682011021a023c40865017102190804408640891021d0044302b04070c0ac0464302a82010c0aa023c302a42010c0a90224302a40430c0a88234302a20430c0ad0044282f01190a0ba0804282e808f0a0b),(10,0xd0045040304074100c0465040340114047c101d011f01194047c101ca02f0119280ba0804a02e808f280b)]),(88149424964099,[(48,0xa012c841310012041a012c810710012028c40045032804b140c9104c503310011041a012c410644131041c400440aa4413102ac105c242a808b090aa012c242a6013090a9104c242a4083090a90144242a2819090a8820c242b10010441a012c1106601304419104c110612150441c40040c2e804b030b9804c0c2f1001024ba0824092e804b024b9804c092e5013024b90824092e4051024b8a064092e2055024b84854092f10010141c105c0506804b01419804c0506501301419104c0506405101418a064050620550141),(15,0x310014104c4005011710014025c105d009710013009c105cc02682093009a022cc026804b3009a012ca02710012209a08248826808b2209a012c882710012104)]),(109015601781514,[(33,0x301053003c0414880e60070c019101c30066007082b9101c20af40070427c400c109f01050427a0204109e6007042794014109e4407042790834109e4081042788214109e084f030ad001c092b0105024a8600c092a1057024a8213c092b40070122c400c048b01130122a0204048a600701229401c048a4407012290204048a180301228223c048a04950122)]),(45327508180238,[(48,0xa020c421a4401108690204421b02071047a0434411f0207102ca043440b320190a0ac081c282a810d0a0a98064282a22090a0a88434282b20190904a04342412210d090488164241320190825c081c2096810d0825888242096210d0825c80641412810d05049806414124401050488434141320190442c081c110a810d044288824110a210d0442c806410af0207042ba043410ae2209042b8843410ae1415042b8482410af20190307a04340c1e210d0307c80640512810d0144884340512141501448412c051208570144),(17,0x320194086c081d021b20194041c081d01070207300ca0434c03320192200c081c8802810d2200c8064810302072040a04348102810d1104a020c44124401110490204441302071086)]),(61966357997072,[(42,0xd0025202b200d480ac0435202b200d410bd0025020710134081d0025008f200d4023c0435008e90153004c8034a01281032804a40548813200d2107a4054841e81032107a40548113200d202aa040c80aa90151405a040c501740091107c404c441f010d1107a4054441e8047110794024441e40551107c8034302681030c09a011c3026220f0c09a011c283290150307c8034092a8103024a8883c092b200d0127a4054049e810301278a02c049e14190127)]),(21859246658322,[(25,0x304154809c082d2027020b4029c082ca01f020b2028a404c80a304151100c403c421704151085a404c421682011085a014c4216500f108590844421640511085a404c410690130441c1054109690130425a0804109701090140a404c05030415012c8842c04b22083012c)]),(46282711613972,[(5,0x304194087d005c240701190901d005c051618150145)]),(109590394201240,[(3,0x310030509a012414260a13024c)]),(33226544001177,[(3,0x2900b1020c083c302a21070c0a)]),(86193590249756,[(1,0x302151402)]),(41462809797023,[(2,0xc084c091221010244)]),(79174604820517,[(2,0xa4044141690110242)]),(93049001499686,[(1,0x3400b108a)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(17,0x0)]),(0,[(18,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(12,0x0)]),(0,[(15,0x0)]),(0,[(9,0x0)]),(0,[(9,0x0)]),(0,[(8,0x0)]),(0,[(9,0x0)]),(0,[(8,0x0)]),(0,[(9,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified3136 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 3136] tree3136 (by decide +kernel)
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N6.H1 := by
+  intro m hm
+  change m ∈ ([2576, 3136] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl
+  · exact verified2576
+  · exact verified3136
+
+end E19InsideTwelveTwoGroupdbb934414a86N7
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N8
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree3088 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(35909337233410,[(48,0xa023c142a6009050a9405c142a4089050a9010c142a208d050a8505c142a1051050ad0044111f10170447c101c111f0119044798024111e5017044790804111e404304478505c111e10510447d00440c0310170300c20640c0301190300a20540c02808f0300980240c0250170300902240c02404303008a0340c02208d0300860540c02105103008223c0c0340110121c405c048708190121c101c048701190121a20540486808f012198024048650170121902240486280d0121882340486181501218505c0486088f0121),(48,0x9405c501a4201140690224501a40431406d0044411b10171046c2064411b04071046c0464411a881510469405c411a420110469010c411b40110c0ac101c302b01190c0aa023c302a60090c0a90804302a40890c0a9010c302a208d0c0ad0044282f08190a0bc0464282e88150a0ba023c282e60090a0b90804282e40890a0b9010c282e280d0a0b88234282f4011082bc206420a304070828c046420a288150828a023c20a2600908289080420a2408908288a03420a2208d0828d0044142b1017050ac101c142b0119050a),(42,0xd0045102b1017440ac101d102b0119440ad0045011f10174047c2065011f04074047c0465011f10173004c2064c01304073004c0464c01288153004a023cc0130819280bc101ca02f0119280ba2054a02e808f280bc405c840308192100c101c840301192100a20548402808f2100c405c811308192044c101c811301192044a2054811310172021c2064808704072021c0464808688152021a023c808740111406c405c501b04071406c0464501a808f1406)]),(29535149532677,[(48,0xc4014408701051021a4034408688151021a0454408680951021910644086408b1021c800c301a81150c06a0144301a44190c068885c301a21150c068810c301b20030a0aa0454283280510a0a8885c282a21150a0c8810c282b2003044aa4034112a8051044a91064112a2217044a8810c112b2003030ba40340c2e8115030ba01440c2e2115030b8810c0c2f4005024ac800c092b1005024ac0414092a900d024aa0144092a2217024a8810c092a180d024ac800c04a6900d0129a045404a6441901298845404a604950129),(47,0x340054806c800d201b01054806c800d102b4005408ac800d022b1005408ac800d012b40054028c800d00a310054028c041500a32003220cc401488330105220ca403488328815220ca045488328095220ca0144883320032045a4034811681152045a01448116900d140aa0144502a4419140ad0014442f1005110bc0414442e900d110ba2054442e8115110ba0254442e8051110b91064442e408b110bd0014422b1005108aa4034422a8051108a91064422a408b108aa4034412a8051104a91064412b40051021)]),(3462485515018,[(21,0x3080f2203c203c4092500510249083440924407082bd001c109f010504279801c109e500504279101c109e420d042790204109e208504278213c0c2b080f024aa2014092a6007024a94014092a420d024a8415c092a084f024a)]),(4797960369165,[(44,0xc201d201b04174806c201d021304174084a4034c00a81093002c804ca00a81092802c804c840a900d2102a0424840b20132022a4034808a81092022c201c442b0417110a94014442a4045110ac201c422704171089a022c42265005108990814422640451089a0424412704171029c804c1422900d0508a04241422440f05088844c142220530508c804c10b31003042cc105c10b2900d042ca042410b2808b042c8885410b22113042ca04240916404502458844c09160a110245)]),(98017109645838,[(21,0x28103140cd0004241320190904c203c241304150904a040c2412808309049806424124401090490204241228190904884342412208f0904c8064209681030825888242096210d0825a040c110a210d044284824110a1209042b)]),(39451432921874,[(18,0xc102d00a680533005a014ca01680532108850341097400b0140c802c0503100b0140c102c050301150140a404c0502805301409802c0502500b01409102c0502405101408502c0502084b0140)]),(61625478164504,[(3,0x308134024a012414262813024c)]),(109622870740378,[(8,0xa204442130801014aa2044052a8109014a88424052a204b014a8605c052a1053014a)]),(83913771426084,[(1,0x228010148)]),(77106520463657,[(4,0xa010c24264057090988124242612130243)]),(82592511265201,[(2,0xc043c242e8815090b)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(22,0x0)]),(0,[(22,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(17,0x0)]),(0,[(16,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(9,0x0)]),(0,[(9,0x0)]),(0,[(10,0x0)]),(0,[(9,0x0)]),(0,[(8,0x0)]),(0,[(9,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified3088 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 3088] tree3088 (by decide +kernel)
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N6.H2 := by
+  intro m hm
+  change m ∈ ([3088] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl
+  · exact verified3088
+
+end E19InsideTwelveTwoGroupdbb934414a86N8
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N9
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2240 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(82337526266368,[(48,0x9025c420b8015090bc1054242f0115090ba0414242e8093090b98044242e4411090b88414242f80150420c1054108301150420a041410828093042098044108244110420908441082409704208881c1082210504208485c108380150304c04540c1281050304a024c0c1280570304980440c1240970304884140c1208410304e0054050f04150143c0454050e81050143a015c050e6011014391044050e2105014382104050f80150123c1054048f01150123a0414048e8093012398044048e441101239025c048e21050123),(40,0xc1055020b04154049c045501270415402bc045500af80153008c1054c02301153008a0414c02280933008a015cc02380152208c0454882281052208a024c882280572208e0054842304152108c0454842281052108a024c842280572108e0054812f0415204bc0454812e8105204be0054440f04151103c0454440e81051103a024c440e8057110391044440e40971103e0054420b04151082a024c420a8057108291044420a42111082)]),(31222818460289,[(48,0xc0404112a900d044aa085c112a8101044aa0134112a5003044a9101c112a2217044a8814c112b2009042ac083c10aa900d042aa085c10aa5003042ac80240c32900d030ca20340c325003030c8a0540c322053030c822540c3320090243c083c090f01010243a4034090e880d0243a085c090e81010243a0134090e500302438a054090e221702438814c090e0a17024382154090f2009014ca40340532880d014c9400c05322815014c8814c05332009012ca403404b2880d012c9400c04b22815012c8225404b20487012c),(48,0xc8025009b020f4026c8024a007040f2801c083ca00701012801a2034a00682172801a0404a006804d2801c8024880f020f2203a4034880e880d2203a085c880f040f140ac083c502b0101140aa4034502a8217140aa0404502a804d140a9400c502a4407140aa4034442e880d110b9400c442f040f1029c083c40a701011029a403440a6880d1029a085c40a6810110299400c40a644071029c8024142f040f050bc0404142e900d050ba0404142e804d050b9400c142e4407050b8814c142f2009044ac103c112b020f044a),(13,0x320094806c103d201b020f4806c0405201b20094406c103d101b020f4406c0405101b2009410bc103d042f0101410bc80250203020f4080)]),(46236044901762,[(48,0x90804411b80130a0bd0044282f01050a0ba2054282e81130a0ba023c282e80530a0b90804282e40890a0b8a034282e208d0a0bd0044240288150900a014c2402408909008a0342402208d0900e004c20a304070828c041420a288150828a044c20a2808f08289080420a2408908288a03420a2208d0828e004c142b4011050aa023c142a4089050a88234142a1417050a84144142b80130447d0044111e420104478505c111e1201044784144111e208d0308d00440502141701408414405034011012088234048214170120),(26,0xd004520274011440ad0045022740114047d004500a78013280ba023ca02e90132100a2054840290132044a2054811280532044e004c501b40111406a023c501a4201140690224501b80131046d0044411b04071046c0414411a90131046a2054411a81131046a014c411a50171046)]),(99525965424133,[(26,0xd001504232003404ac800c842f20032045a084481174005110bd0014420e900d1083a2054420e82111083d00144086809510219085c4086408b1021c800c283282110a0c8885c283221070a0c8810c28322107044ad001410a614190429d00140c2f4005024a9085c092a2107024a)]),(73831229692682,[(15,0x2880530039101c410b800b102488124241b4007082b9801c20ae4407082b9801c141a6007044788214109e1057030ae002c092a6007024a84834092a1057024a)]),(11140658694670,[(11,0x302074041c081cc03302072040c081c421b02071042c081c282a60190a0ac8064241320190825c081c2096210d0825)]),(35578078864912,[(15,0x290153004a085cc013800d202ac802c80ab010d202aa085c80aa8103202aa025c80aa4055140590154441e40550a0ca085c20a6220f082990154141e40550307)]),(39073565758226,[(10,0xc105480a3020b2028a404c80a2500b1084901444212820110419014441062109050090144112e40510140)]),(72670990680596,[(3,0x28801202b9015c240640570242)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(19,0x0)]),(0,[(18,0x0)]),(0,[(17,0x0)]),(0,[(19,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(13,0x0)]),(0,[(15,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(9,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2240 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 2240] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 2240] tree2240 (by decide +kernel)
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2688 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(11908632585733,[(48,0xa0144242e4419090b90204242e2107090b8810c242f8015050bc1054142f0105050ba4034142e8095050ba0144142e4419050b90204142e2107050b8810c142e1419050be00540c2f0105030ba40340c2e8095030ba01440c2e4081030b8841c0c2e2043030b860340c2f0217024ac0414092a900d024aa0844092a8051024a9085c092a2217024a8841c092a2043024a86034092a1217024a8285c092b8015012bc105404af0105012aa403404aa8095012b9106404aa4081012a8841c04aa180d012a8506404aa0495012b),(48,0xe0054420f04151083c085c420e900d1083a0844420e80951083a0144420e441910839085c420e40811083e0054408704151021c085c408701051021a4034408682111021a02544086441910219085c408640811021e0054301b04150c06c085c301b01050c06a0844301a80950c06a0144301a44190c069085c301a40810c068885c301a21070c068810c301b80150a0cc085c283301050a0ca0844283280950a0ca0144283242170a0c90204283222170a0c8841c283220430a0ce0054242f0415090bc0414242e8095090b),(38,0xc1055201b02174806c0415201b04154108c041504230217404ac0415012b04154028c085d00a301054028e005488330217220cc04148832900d220ca084488328095220ca014488338015210bc1054842f0105210ba4034842e8095210ba0144842f80152040c1054810302172040c04148102900d2040a0844810280512040e0054442f0415110bc0414442e900d110ba0254442e8051110b91064442e4081110b)]),(98015497275910,[(48,0xa04641416600105058820c141610450505c1034111701190445a4024111682090445a04641116600104458840c1116140d0445841141117200b0422c1034108b01190422a4024108a82090422a0464108a600104229023c108a210304228820c108a140d0422a04640c16600103058a0540c1620830305841140c1608450305c802c091e811902459800409162815024584114091608450245c802c052f040d0145c0464051690090145a04640516600101458a054051621030145860440516140d014584114051608450145),(41,0x3200b4804c802d0413200b408cc10350233040d3000c0464c00290093000a0824c00281193000c802c811e81192047c1034502b0119140aa4024502a8209140aa0464502a408f140ac1034410701191041a4024410682091041a04644107200b0c08a0464302260010c088820c3023200b0a06a0464281a60010a068a054281a20830a06c802c208b040d0822c0464208a82090822a0464208a600108229023c208a281508228840c208a20830822)]),(73831179361034,[(48,0xc10550103800b3003c203cc00e880f3003a0204c00f080f2203a203c880e81112203c203c841a880f2106a0444841b080f2040a203c8103800b1042c203c410a880f10429101c410a420d1042c203c4092880f1024a04444093080f0a02a203c280b800b082bc203c20ae880f082ba020420ae4407082b9083420af800b04479101c111e420d044788124111f800b0427a0204109e4407042790834109f080f030aa203c0c2a088f030ae002c092b080f024aa203c092b080f0122a203c048a811101229801c048a088f0122),(4,0xc1055101f01054407c203d0223080f4040)]),(97997782293006,[(34,0xc203d040720192200e000c80a720192029c203c80a682032029a043c80a78003140c9100450324053140cc203c4412810f11049014c4413080f10869014c421a405310479014c282b20190904c203c2412810f0904980642412405309048a0642412208f0904888242097201904429014c110a2209044284824110a2209042b8482410af201903049014c0c124053024a)]),(249824960016,[(15,0x30805480ac802d012f200b2104c0434808e90152023a025c808e8097140590824501640470c09e0034051f080501479011c051f200b01278a02c049e20910127)]),(109442211926802,[(10,0xc205500a704152028c080480a302011041a014c41070201044ba014c112f02010425a014c0502440b0140)]),(71586510422548,[(8,0xc800d10028801202ba2004421288010901c800c141640570505a2004051620470145)]),(26603802460313,[(1,0x3020f0820)]),(50734306699548,[(4,0xc0855100b02154083c0854c02302151405)]),(36904023906593,[(1,0x320174024)]),(80496914863407,[(1,0x288071109)]),(91388604287409,[(2,0xa0164c02280591404)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(17,0x0)]),(0,[(18,0x0)]),(0,[(17,0x0)]),(0,[(19,0x0)]),(0,[(18,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(12,0x0)]),(0,[(13,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2688 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 2688] tree2688 (by decide +kernel)
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N6.H3 := by
+  intro m hm
+  change m ∈ ([2240, 2688] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl
+  · exact verified2240
+  · exact verified2688
+
+end E19InsideTwelveTwoGroupdbb934414a86N9
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N10
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2368 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(55957837658624,[(48,0x88414242e2041090be004c110710150441c1054110701150441a04141106805704419804411064411044190844110622070441884141106204104418485c110780130304c40540c1301150304a204c0c1281050304a015c0c12601103049025c0c1221050304881040c1208830304e004c050f10150143c1054050f01150143a204c050e81050143a015c050e6011014391044050e2105014388104050f80130123c4054048f04150123c0454048e88130123a0414048e6011012391044048e4097012388414048e08830123),(48,0xa0414882280572208e004c842310152108c1054842301152108a204c842281052108a015c84238013204bc4054812f0415204bc0454812e8813204ba0414812f80131103c4054440f04151103c0454440e88131103a0414440e8057110391044440e40971103e004c420b10151082c1054420a88131082a015c420a4411108290844420a40971082e004c408310151020c1054408301151020a204c408281051020910444082421110209025c40838013090bc1054242f0115090ba204c242e8105090b98044242e4411090b),(19,0x310154409c1055102701154409c4055020b04154082c405500af0415402bc045500af80133008c4054c02304153008c0454c02288133008a0414c02280573008e004c882310152208c0454882288132208)]),(105643937161857,[(48,0xc083c301682170c05a0434301680850c05a0134301644070c0590264301640590c0588214301620530c05c101c142a900d050aa0434142a8085050aa0134142a5003050a9101c142a4099050a90164142a2085050a8814c142b0407042ac083c10aa900d042aa085c10aa810d042aa021410aa5003042a9101c10aa4099042a8821410ab020f0243a4034090e880d0243a085c090e810d0243a0134090e5003024390164090e205302438602c090e0a15024382154090e900d014b9400c052e4059014b8602c052e0855014b),(46,0xc101d201b020f4806c083d101b0407410bc083d021b04074042c083d010b020f4026c101ca007020f2801a2034a00682172801a0434a00680852801a0134a007020f2203a4034880e82172203a0214880f020f204ca403481328217204ca013481330407202cc083c80b2900d202ca203480b28217202ca043480b28085202cc101c410b020f1042a4034410a880d1042a085c410a810d1042a0134410a500310429101c410a40591042c083c40a6900d1029a085c40a6808510299400c40a704070c05)]),(14468859968898,[(48,0xc0464411a42011046e004c302b40110c0ac0464302a60090c0a90804302b80130a0bd0044282f01190a0ba023c282e60090a0b90804282e40890a0b9010c282e208d0a0be004c142b4011050ac0464142a6009050a8505c142b40110447a404c111e501704479010c111e14170447e004c10a3011904289802410a2420104288505c10a340110300a404c0c02808f03009405c0c0240430300882340c0218150300821440c03401101408505c050340110120a404c0482808f01209405c0482208d012086054048214170120),(14,0xd0045202701194809d0045011f01194047a404cc012808f3004e004ca02f0119280ba404c8402808f2100e004c808701192021e004c411b40111046)]),(35372850054531,[(8,0xc4005011710012028c40044106808b090aa012c242a4083090a90144242a2083090a)]),(90445093966212,[(46,0xd00351003400d4103d0035020f0213300ba081cc02f400d1103a0264440f400d1083c084c420e90071087a081c421e809910838843c300f02130a02a2004280a82070a02a041c280a22070a028841c280b400d0903d00342087040d0821c084c208688010821a081c208681070821a02642086601708219101c2086408b08218881c2086210708218823c2086210f05038410c140f400d04218881c1086210704218481c108610430309d00340922601702488881c0922210702488481c092210430248)]),(55923457435141,[(12,0xc4015042301054108d001500a2900d110bd0014408680510a0c8810c28328211044ac401410a71005024ac0414092a0495012b)]),(12258578537226,[(6,0xe002c20af0105082b9083420ae10570447e002c092a420d024a)]),(36546447187342,[(1,0x2104b0144)]),(35578079060112,[(6,0x94024441e40551107940244206405510818883c30271013050a)]),(39073568379666,[(1,0x3020b044b)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(17,0x0)]),(0,[(18,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(9,0x0)]),(0,[(10,0x0)]),(0,[(9,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2368 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 2368] tree2368 (by decide +kernel)
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree2816 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  finish [(79395174802689,[(48,0xc101c2097020f0825a20542096821708259101c2096409908258a0542096221708258826420970407050aa4064142a804d050a9400c142a4407050a90264142a4059050a88264142a2059050a8412c142b0407044cc083c11328217044ca013411325003044c9101c11322217044c8412c11330407042cc083c10b28217042c9400c10b24407042c8885c10b308190243c083c090e90190243a2054090e82170243a0134090e5003024390164090e281502438885c090e2059024386054090e104b024382854090e08590243),(48,0xa085c8132804d204cc101c80b3020f202ca205480b28217202cc101c502b020f140aa4064502a8217140aa0134502a5003140a9101c502a4099140a90164502b0819110bc101c442e9019110ba2054442e804d110b9400c442e4407110b90264442e4059110bc101c4133020f104ca205441328217104ca013441325003104c9101c41330407102cc083c40b28815102ca085c40b25003102c9101c40b304070c0ac083c302a82170c0aa0134302a44070c0a90264302a40590c0a8885c302a20990c0a88164302b08190825),(24,0xc101d2033020f480cc101d102b020f440ac2065042f0407410bc2065009b04074026c083d009b08192801c101ca007020f2801a2054a00682172801a0134a00708192203c083c880e90192203a2054880e82172203a0134880f0407204cc083c81328815204c)]),(108672768844549,[(48,0x9085c408640811021e0054301b01050c06a0254301a42170c068841c301b80150a06c0414281a82110a06a0254281a80510a069085c281a40810a069014c281a22170a068841c281a20950a068810c281b8015050bc4014142f0105050ba0254142e2107050b85034142f8015030cc40140c330105030ca40340c328095030ca01440c324081030c9014c0c322107030c882540c322043030c860340c331005024ac0414092a4217024a8841c092b1005012ac041404aa900d012a9020404aa2107012a8603404aa140d012a),(47,0x301054806c4015042301054108c4015012b0105404ac401500a301054028e0054842f1005210bc1054842f0105210ba4034842e8095210ba0144842f80152040c4014810301052040a4034810380152029c401480a701052029a403480a680952029e0054442f1005110bc0414442e8095110be0054420f10051083c1054420e900d1083a0844420e80951083a0144420e4217108390204420e40531083c4014412b0105104aa4034412a4217104a9014c412b80151021c4014408701051021a4034408680951021)]),(47442950626058,[(37,0x301134402c203d010304154040c044ca00a80812802c0414880e80812203c203c841a88052106c203c8103080f1042c203c40930105082ba020420ae420d082bc0414111e420d044788124111f01050427a0204109e420d042790204109e20850427c203c0c2a8805030a940140c2a1057030a8223c0c2a084f030ac203c048b04150122a203c048a808101229401c048a440701228223c048a04950122)]),(45240551512590,[(36,0xc401d0207080f4081c401c880281032200a040c8103080f2029a040c80a71007140ca040c50328083140ca040c4413080f108691004421a81031047c203c241281030904a020c241244010904902042412405309048a0642412210d09048823c24128103082588434209710070442a040c110a4053044288434110a12090442c401c10ae8103042b8843410ae1209042ba040c0c1228190304)]),(105802941225104,[(33,0x30805480ae0034a02681032809a040c8413800d1405c04345016420914059404c4207800d1048a040c302708050a0ca040c2832280b0a0ce003420a7800d024aa040c092b800d0147c404c051f08050147c0434051e90150147a040c051e5013014790154051e280b01478840c051e1813014785064051e10530147e0034049e810301278a02c049e20910127)]),(3889196323602,[(13,0x380152205c082c4213020b0a06e0054112e9013044b85034112f80150425a404c1096140d0425c10540502805301409102c0502084b0140)]),(23904179753110,[(3,0x302094042e003c241a120d0242)]),(41795043729815,[(7,0x304054087a041440a304050903c0414240e20510903a0414140e2051014c)]),(83234591724186,[(3,0x310014408a2044421288110a0c)]),(98563138005276,[(1,0x288050907)]),(948459025832,[(1,0x2880d0141)]),(33126021798185,[(2,0xc085d0216804d0909)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(22,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(19,0x0)]),(0,[(17,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(17,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(15,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified2816 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 0 [42, 140, 584, 1312, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_of_tree 0 [42, 140, 584, 1312, 2816] tree2816 (by decide +kernel)
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N6.H4 := by
+  intro m hm
+  change m ∈ ([2368, 2816] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl | rfl
+  · exact verified2368
+  · exact verified2816
+
+end E19InsideTwelveTwoGroupdbb934414a86N10
+
+private theorem E19InsideTwelveTwoGroupdbb934414a86N6.checked : E19InsideTwelveTwoGroupdbb934414a86N0.H2 := E19InsideTwelveTwoGroupdbb934414a86N6.main E19InsideTwelveTwoGroupdbb934414a86N7.checked E19InsideTwelveTwoGroupdbb934414a86N8.checked E19InsideTwelveTwoGroupdbb934414a86N9.checked E19InsideTwelveTwoGroupdbb934414a86N10.checked
+
+namespace E19InsideTwelveTwoGroupdbb934414a86N11
+
+/- Check the two-block extensions of these low-mask prefixes. -/
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private def tree1344 (α : Type) (skip : Nat → α)
+    (finish : List (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → α)
+    (branch : List α → α) : α :=
+  branch [skip 383,
+skip 383,
+skip 1567,
+skip 479,
+skip 2153,
+skip 387,
+skip 1567,
+skip 483,
+finish [(2081759797504,[(19,0x70027200f880ac1056022a900d402b9803ca01a4411204b8883c420a180d090b8220c091202870123)]),(39763137829892,[(23,0x70033200f8403c1035200e8213408ca0265010e805940239805c8822440720218843c411e2087102384814208608430245)]),(33349100938757,[(22,0x320038802c2016020a900d420aa0845020e805130059403488164081110b8810c301a141909068285c0c2e0257012a)]),(917415768333,[(19,0x7002f10038403c0445201a840d28029022c4822221510848824c40a6121504488216410a20295012c)]),(30462104081301,[(12,0xe0026201301094106a041c80a6241712068841c209a0a19014c)]),(79355037179928,[(5,0x14084a0124480e18030449)]),(54667018051737,[(8,0xe002c812e211510448605428321059014b)]),(29422006678688,[(11,0x7002b10058085a1035010e404310438603c281e08450302)]),(26458661345569,[(6,0x2840b11048843c20aa08990300)]),(10170654337315,[(12,0xc102d0126808b2805901044816208b050b8225c109606070245)]),(84682086844843,[(2,0x280830124)]),(66287085044908,[(4,0x90144442614190442)]),(10605021593902,[(2,0x280811107)]),(85354064387506,[(2,0x282050443)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(14,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])],
+skip 495,
+finish [(56778950279683,[(22,0x38001900cc2056082f01154104a042d0116804b30099104c8106405111048820c40aa1805090a8220c0c2e04970141)]),(13374858763268,[(21,0x19007c201e081b02134803a084d023280994043a011cc02e441122038843c411e2087102384814208e08430245)]),(15756914894341,[(21,0x18402c085e020a900d420aa0845020e805130059102c842e4081110b8810c301a1419090b8285c0c2e0257012a)]),(71286183538957,[(19,0x7002f08078084a4035081a82114084908148116240f110a8844c4126140f090a8224410a20295012c)]),(3548360334864,[(16,0xc802e100b010d480aa1065012e420920489011c442a1419082382854092a028f0127)]),(21636755587987,[(8,0xe002501328049120b86054208e08490307)]),(46954761726869,[(6,0x38009202989034420e180f050c)]),(28244379246745,[(9,0x18206c083c841e2409108a88224141e060d0120)]),(106801957886236,[(2,0x302152021)]),(35254754367777,[(2,0x21055044c)]),(18977484768419,[(2,0x3020b044b)]),(28109533550889,[(2,0x20a0f0243)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(19,0x0)]),(0,[(18,0x0)]),(0,[(17,0x0)]),(0,[(17,0x0)]),(0,[(20,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(12,0x0)]),(0,[(12,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(11,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])],
+finish [(85442488755457,[(20,0xc2066080f020f480ca0405009a500322039026480b2241910808821440b21815082582854110a08590243)]),(91351165739781,[(19,0x7000b1005820ca1065082a821140289102c842e4081202989064442e20430a068285c0c320499012a)]),(49087285406214,[(19,0x6081b02138089a402508128209402294044842e408f10818820c3022121708228222c108a048f014b)]),(27305721573645,[(20,0xe005e200708118088a4035081a8109280291014840a408b120788424412620530a078224410a20295012c)]),(3565540188304,[(19,0x620270805820cc0435042e8103404b9402488124055120c888544206181309078414c142a028f0127)]),(56823291937683,[(17,0x1c004c2026040b01094084a0234a006420510888825c408e18150a0a84814208e08490307)]),(23890123296918,[(2,0x29011202a)]),(81020937379993,[(2,0x2900b0306)]),(98014454798620,[(2,0x2220b0421)]),(70439126456609,[(3,0x5202a2209044c)]),(53455453129137,[(2,0x208850300)])] [(0,[(19,0x0)]),(0,[(19,0x0)]),(0,[(20,0x0)]),(0,[(18,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(19,0x0)]),(0,[(16,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(15,0x0)]),(0,[(14,0x0)]),(0,[(14,0x0)]),(0,[(11,0x0)]),(0,[(11,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(10,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[(4,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])],
+skip 407,
+finish [(72450503975168,[(18,0x31015820ac0455201a8083402b98044a01a4411204b8883c420a180d090b8220c091202830123)]),(48003922894850,[(21,0x1a004c405e10330407808ca404d01226009280b908048112240710468605420ae0a15044a821440c02028f0121)]),(22239652930564,[(21,0x1a006c8036201b08078206a041d010e805940239805c8822440710478484c2086088b04218122c051602870123)]),(33074206254597,[(18,0x3400b9001c4015201a841540289802c8816421720458885c4086180d0a0c8285c112a06170129)]),(110654129767178,[(12,0xc203e020a841528029081c441a208510248415c1102084f024a)]),(949669671949,[(20,0xd0016402710038403c105d201a840d408494014840a4085202289044442a210910498814c14220859012c)]),(49638598023694,[(7,0x50206408110868602c2412104b0307)]),(29953817166736,[(6,0x3010d420ca024480aa18130907)]),(83649212078865,[(7,0x5081e404905068221c0c0a04930142)]),(92007647249299,[(12,0xc20060212810940248905c422e208d102385054240a08490144)]),(106893820432537,[(2,0x280950a0c)]),(106884828564890,[(2,0x280911025)]),(84802664291366,[(2,0x240570a04)])] [(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(20,0x0)]),(0,[(21,0x0)]),(0,[(21,0x0)]),(0,[(16,0x0)]),(0,[(17,0x0)]),(0,[(15,0x0)]),(0,[(18,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(13,0x0)]),(0,[(14,0x0)]),(0,[(12,0x0)]),(0,[(9,0x0)]),(0,[(9,0x0)]),(0,[(10,0x0)]),(0,[(8,0x0)]),(0,[(8,0x0)]),(0,[(9,0x0)]),(0,[(6,0x0)]),(0,[(6,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[(5,0x0)]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[]),(0,[])],
+skip 503,
+skip 2185]
+
+set_option maxRecDepth 26000 in
+set_option maxHeartbeats 44000000 in
+private theorem verified1344 :
+    Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 1 [42, 140, 584, 1344] :=
+  (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.path_spec 1 [42, 140, 584, 1344]).mpr
+    ((Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_spec 1 0 [42, 140, 584, 1344]).mp
+      (OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1.mixed_path_of_bit_choice_tree 1 0 [42, 140, 584, 1344] tree1344 (by decide +kernel)))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 18000000 in
+private theorem checked : E19InsideTwelveTwoGroupdbb934414a86N0.H3 := by
+  intro m hm
+  change m ∈ ([1344] : List Nat) at hm
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl
+  · exact verified1344
+
+end E19InsideTwelveTwoGroupdbb934414a86N11
+
+private theorem E19InsideTwelveTwoGroupdbb934414a86N0.checked : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := E19InsideTwelveTwoGroupdbb934414a86N0.main E19InsideTwelveTwoGroupdbb934414a86N1.checked E19InsideTwelveTwoGroupdbb934414a86N6.checked E19InsideTwelveTwoGroupdbb934414a86N11.checked
+
+theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := E19InsideTwelveTwoGroupdbb934414a86N0.checked

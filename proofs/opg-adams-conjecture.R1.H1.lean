@@ -1,5 +1,7 @@
 import OMAReductions.R_opg_adams_conjecture_R1
 
+open OMA.S_opg_adams_conjecture List Set Nat
+
 /-!
 # Proof of `opg-adams-conjecture.R1.H1`
 
@@ -15,111 +17,96 @@ in-degree 1 or out-degree 1.
   (`∀ y, ¬ adj' b y`), so again `cycles (reverse adj b c) ⊂ cycles adj`.
 -/
 
-namespace OpgAdamsConjectureR1H1Proof
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/27683 by @ppleskov
 
+namespace P
+
+
+lemma mz {α : Type*} {l : List α} {p : α × α}
+    (hp : p ∈ l.zip (l.rotate 1)) :
+    (∃ q ∈ l.zip (l.rotate 1), q.2 = p.1) ∧ ∃ q ∈ l.zip (l.rotate 1), q.1 = p.2 := by
+  rw [mem_iff_getElem] at hp
+  obtain ⟨i, hi, hpi⟩ := hp
+  have hlen : (l.zip (l.rotate 1)).length = l.length := by
+    rw [length_zip, length_rotate, min_self]
+  have hpos : 0 < l.length := by omega
+  have hi_l : i < l.length := by omega
+  have hp1 : p.1 = l[i]'hi_l := by
+    simpa [getElem_zip] using (congrArg Prod.fst hpi).symm
+  have hp2 : p.2 = l[(i + 1) % l.length]'(mod_lt _ hpos) := by
+    simpa [getElem_zip, getElem_rotate] using (congrArg Prod.snd hpi).symm
+  constructor
+  · let j : ℕ := (i + l.length - 1) % l.length
+    have hj_l : j < l.length := mod_lt _ hpos
+    have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
+    refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, getElem_mem hj_zip, ?_⟩
+    rw [getElem_zip, getElem_rotate, hp1]
+    dsimp only
+    congr 1
+    have hmod : (j + 1) % l.length = i := by
+      dsimp [j]
+      rw [mod_add_mod]
+      have hadd : i + l.length - 1 + 1 = i + l.length := by omega
+      rw [hadd, add_mod_right, mod_eq_of_lt hi_l]
+    exact hmod
+  · let j : ℕ := (i + 1) % l.length
+    have hj_l : j < l.length := mod_lt _ hpos
+    have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
+    refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, getElem_mem hj_zip, ?_⟩
+    rw [getElem_zip, hp2]
+
+end P
+
+namespace P
 open OMA.S_opg_adams_conjecture
 
-private lemma mem_zip_rotate_incoming {α : Type*} {l : List α} {p : α × α}
-    (hp : p ∈ l.zip (l.rotate 1)) :
-    ∃ q ∈ l.zip (l.rotate 1), q.2 = p.1 := by
-  rw [List.mem_iff_getElem] at hp
-  obtain ⟨i, hi, hpi⟩ := hp
-  have hlen_rot : (l.rotate 1).length = l.length := List.length_rotate l 1
-  have hlen : (l.zip (l.rotate 1)).length = l.length := by
-    rw [List.length_zip, hlen_rot, min_self]
-  have hi_l : i < l.length := by omega
-  have hpos : 0 < l.length := by omega
-  have hp1 : p.1 = l[i]'hi_l := by
-    have := congrArg Prod.fst hpi
-    simpa [List.getElem_zip] using this.symm
-  let j : ℕ := (i + l.length - 1) % l.length
-  have hj_l : j < l.length := Nat.mod_lt _ hpos
-  have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
-  refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
-  rw [List.getElem_zip, List.getElem_rotate, hp1]
-  dsimp only
-  congr 1
-  have hmod : (j + 1) % l.length = i := by
-    dsimp [j]
-    rw [Nat.mod_add_mod]
-    have hadd : i + l.length - 1 + 1 = i + l.length := by omega
-    rw [hadd, Nat.add_mod_right, Nat.mod_eq_of_lt hi_l]
-  exact hmod
-
-private lemma mem_zip_rotate_outgoing {α : Type*} {l : List α} {p : α × α}
-    (hp : p ∈ l.zip (l.rotate 1)) :
-    ∃ q ∈ l.zip (l.rotate 1), q.1 = p.2 := by
-  rw [List.mem_iff_getElem] at hp
-  obtain ⟨i, hi, hpi⟩ := hp
-  have hlen_rot : (l.rotate 1).length = l.length := List.length_rotate l 1
-  have hlen : (l.zip (l.rotate 1)).length = l.length := by
-    rw [List.length_zip, hlen_rot, min_self]
-  have hi_l : i < l.length := by omega
-  have hpos : 0 < l.length := by omega
-  have hp2 : p.2 = l[(i + 1) % l.length]'(Nat.mod_lt _ hpos) := by
-    have := congrArg Prod.snd hpi
-    simpa [List.getElem_zip, List.getElem_rotate] using this.symm
-  let j : ℕ := (i + 1) % l.length
-  have hj_l : j < l.length := Nat.mod_lt _ hpos
-  have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
-  refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
-  rw [List.getElem_zip, hp2]
-
-end OpgAdamsConjectureR1H1Proof
+lemma drop {n : ℕ} (r s : Fin n → Fin n → Prop) (b : Fin n)
+    (avoid : (∀ x, ¬ s x b) ∨ (∀ x, ¬ s b x))
+    (same : ∀ x y, s x y → x ≠ b → y ≠ b → r x y)
+    {C : Finset (Fin n × Fin n)} (hC : C ∈ cycles r)
+    {p : Fin n × Fin n} (hp : p ∈ C) (hb : p.1 = b ∨ p.2 = b) :
+    (cycles s).ncard < (cycles r).ncard := by
+  have away {l : List (Fin n)} (hl : ∀ q ∈ l.zip (l.rotate 1), s q.1 q.2)
+      {q} (hq : q ∈ l.zip (l.rotate 1)) : q.1 ≠ b ∧ q.2 ≠ b := by
+    rcases avoid with hi | ho
+    · obtain ⟨v, hv, he⟩ := (mz hq).1
+      have h₃ := hl v hv
+      have h₄ := hl q hq
+      grind
+    · obtain ⟨v, hv, he⟩ := (mz hq).2
+      have h₃ := hl v hv
+      have h₄ := hl q hq
+      grind
+  have sub : cycles s ⊆ cycles r := by
+    rintro D ⟨l, hd, hn, hl, rfl⟩
+    exact ⟨l, hd, hn, fun q hq => same _ _ (hl q hq) (away hl hq).1 (away hl hq).2, rfl⟩
+  have no : C ∉ cycles s := by
+    rintro ⟨l, _, _, hl, he⟩
+    rw [he, List.mem_toFinset] at hp
+    exact hb.elim (away hl hp).1 (away hl hp).2
+  exact ncard_lt_ncard (ssubset_iff_subset_ne.mpr ⟨sub, fun h => no (h ▸ hC)⟩) (toFinite _)
+end P
 
 theorem OMA.solution : OMA.R_opg_adams_conjecture_R1.H1 := by
-  open OMA.S_opg_adams_conjecture in
-  intro n adj hirr _ _ ⟨b, ⟨C, hC, p, hpC, hpb⟩, hdeg⟩
+  intro n adj hirr _ _ ⟨b, ⟨C, hC, p, hp, hpb⟩, hdeg⟩
   rcases hdeg with ⟨a, ha⟩ | ⟨c, hc⟩
   · have hab : adj a b := (ha a).mpr rfl
-    have hab_ne : a ≠ b := by
-      rintro rfl
-      exact hirr a hab
-    refine ⟨a, b, hab, ?_⟩
-    have hno_in : ∀ x : Fin n, ¬ reverse adj a b x b := by
+    have hn : a ≠ b := by rintro rfl; exact hirr _ hab
+    have hi : ∀ x, ¬ reverse adj a b x b := by
       intro x hx
-      rcases hx with ⟨hxb, hnot⟩ | ⟨rfl, hba⟩
-      · exact hnot ⟨(ha x).mp hxb, rfl⟩
-      · exact hab_ne hba.symm
-    have hsub : cycles (reverse adj a b) ⊆ cycles adj := by
-      rintro D ⟨l, hnd, hlen, harcs, rfl⟩
-      refine ⟨l, hnd, hlen, fun q hq => ?_, rfl⟩
-      rcases harcs q hq with ⟨hqa, _⟩ | ⟨hq1, hq2⟩
-      · exact hqa
-      · obtain ⟨r, hr, hr2⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_incoming hq
-        have hrb : r.2 = b := hr2.trans hq1
-        exact absurd (hrb ▸ harcs r hr) (hno_in r.1)
-    have hC_notin : C ∉ cycles (reverse adj a b) := by
-      rintro ⟨l, _, _, harcs, hCeq⟩
-      rw [hCeq, List.mem_toFinset] at hpC
-      obtain ⟨r, hr, hr2⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_incoming hpC
-      have hrb : r.2 = b := hr2.trans hpb
-      exact hno_in r.1 (hrb ▸ harcs r hr)
-    have hssub : cycles (reverse adj a b) ⊂ cycles adj :=
-      Set.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => hC_notin (heq ▸ hC)⟩
-    exact Set.ncard_lt_ncard hssub (Set.toFinite _)
+      rcases hx with ⟨hx, hn'⟩ | ⟨rfl, h⟩
+      · exact hn' ⟨(ha x).mp hx, rfl⟩
+      · exact hn h.symm
+    refine ⟨a, b, hab, P.drop adj _ b (Or.inl hi) ?_ hC hp (Or.inl hpb)⟩
+    intro x y h hx hy
+    exact h.elim And.left (fun h => (hx h.1).elim)
   · have hbc : adj b c := (hc c).mpr rfl
-    have hbc_ne : b ≠ c := by
-      rintro rfl
-      exact hirr b hbc
-    refine ⟨b, c, hbc, ?_⟩
-    have hno_out : ∀ y : Fin n, ¬ reverse adj b c b y := by
+    have hn : b ≠ c := by rintro rfl; exact hirr _ hbc
+    have ho : ∀ y, ¬ reverse adj b c b y := by
       intro y hy
-      rcases hy with ⟨hby, hnot⟩ | ⟨hcb, rfl⟩
-      · exact hnot ⟨rfl, (hc y).mp hby⟩
-      · exact hbc_ne hcb
-    have hsub : cycles (reverse adj b c) ⊆ cycles adj := by
-      rintro D ⟨l, hnd, hlen, harcs, rfl⟩
-      refine ⟨l, hnd, hlen, fun q hq => ?_, rfl⟩
-      rcases harcs q hq with ⟨hqa, _⟩ | ⟨hq1, hq2⟩
-      · exact hqa
-      · obtain ⟨r, hr, hr1⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_outgoing hq
-        have hrb : r.1 = b := hr1.trans hq2
-        exact absurd (hrb ▸ harcs r hr) (hno_out r.2)
-    have hC_notin : C ∉ cycles (reverse adj b c) := by
-      rintro ⟨l, _, _, harcs, hCeq⟩
-      rw [hCeq, List.mem_toFinset] at hpC
-      exact hno_out p.2 (hpb ▸ harcs p hpC)
-    have hssub : cycles (reverse adj b c) ⊂ cycles adj :=
-      Set.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => hC_notin (heq ▸ hC)⟩
-    exact Set.ncard_lt_ncard hssub (Set.toFinite _)
+      rcases hy with ⟨hy, hn'⟩ | ⟨h, rfl⟩
+      · exact hn' ⟨rfl, (hc y).mp hy⟩
+      · exact hn h
+    refine ⟨b, c, hbc, P.drop adj _ b (Or.inr ho) ?_ hC hp (Or.inl hpb)⟩
+    intro x y h hx hy
+    exact h.elim And.left (fun h => (hy h.2).elim)

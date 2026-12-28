@@ -1,0 +1,27 @@
+import OMAReductions.R_mo_496898_R2
+
+/-!
+Split H2 at n = 300.
+-/
+
+namespace OMA.R_mo_496898_R2_H2_R1
+
+def H1 : Prop :=
+  ∀ (n : ℕ), n ≤ 300 → ∀ (a : ℕ → ℕ),
+    (∀ i j : ℕ, i < j → j < n → a i < a j) →
+    (∀ i < n, (i + 2).factorial ∣ a i) →
+    ∀ M : ℕ, ∃ y > M, ∀ i < n, Nat.Prime (a i + y)
+
+def H2 : Prop :=
+  ∀ (n : ℕ), 300 < n → ∀ (a : ℕ → ℕ),
+    (∀ i j : ℕ, i < j → j < n → a i < a j) →
+    (∀ i < n, (i + 2).factorial ∣ a i) →
+    ∀ M : ℕ, ∃ y > M, ∀ i < n, Nat.Prime (a i + y)
+
+theorem main : H1 → H2 → OMA.R_mo_496898_R2.H2 := by
+  intro h1 h2 n
+  by_cases h : n ≤ 300
+  · exact h1 n h
+  · exact h2 n (Nat.lt_of_not_ge h)
+
+end OMA.R_mo_496898_R2_H2_R1

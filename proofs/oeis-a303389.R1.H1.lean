@@ -1,266 +1,83 @@
 import OMAReductions.R_oeis_a303389_R1
 
-namespace OMA.A303389Certificate
+private def w0 : List (ℕ × ℕ × ℕ × ℕ) := [(0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 1, 0, 0), (1, 1, 0, 0), (0, 2, 0, 0), (1, 2, 0, 0), (0, 1, 0, 1), (0, 3, 0, 0), (1, 3, 0, 0), (1, 2, 0, 1), (2, 3, 0, 0), (0, 4, 0, 0), (1, 4, 0, 0), (3, 3, 0, 0), (2, 4, 0, 0), (0, 4, 0, 1), (0, 5, 0, 0), (1, 5, 0, 0), (2, 4, 0, 1), (2, 5, 0, 0), (0, 5, 0, 1), (4, 4, 0, 0), (0, 6, 0, 0), (1, 6, 0, 0), (0, 5, 1, 1), (2, 6, 0, 0), (4, 5, 0, 0), (1, 6, 0, 1), (3, 6, 0, 0), (0, 7, 0, 0), (1, 7, 0, 0), (5, 5, 0, 0), (2, 7, 0, 0), (0, 7, 0, 1), (1, 7, 0, 1), (3, 7, 0, 0), (2, 7, 0, 1), (0, 8, 0, 0), (1, 8, 0, 0), (4, 7, 0, 0), (2, 8, 0, 0), (0, 8, 0, 1), (1, 8, 0, 1), (3, 8, 0, 0), (5, 7, 0, 0), (4, 4, 0, 2), (0, 9, 0, 0), (1, 9, 0, 0), (5, 7, 0, 1)]
 
-private def Claim (n : ℕ) : Prop :=
-  ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n
+set_option maxRecDepth 4000 in
+private lemma c0 (n : ℕ) (_h0 : 1 < n) (h1 : 0 ≤ n) (h2 : n < 50) :
+    ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n := by
+  have hc : ∀ k ∈ List.range 50,
+      0 + k ≤ 1 ∨
+      let t := w0.getD k (0, 0, 0, 0)
+      t.1 * (t.1 + 1) / 2 + t.2.1 * (t.2.1 + 1) / 2 + 5 ^ t.2.2.1 + 5 ^ t.2.2.2 = 0 + k := by decide
+  rcases hc (n - 0) (List.mem_range.mpr (by omega)) with hle | hsum
+  · omega
+  · rw [Nat.add_sub_of_le h1] at hsum
+    exact ⟨_, _, _, _, hsum⟩
 
-private theorem block2 (n : ℕ) (hl : 2 ≤ n) (hu : n ≤ 17) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 0, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 1, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 1, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 2, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 0, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 1, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 3, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 2, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 0, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 1, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 3, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 2, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 2, 1, 1, by decide +kernel⟩
-  · exact ⟨2, 3, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 3, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 5, 0, 0, by decide +kernel⟩
+private def w50 : List (ℕ × ℕ × ℕ × ℕ) := [(2, 9, 0, 0), (6, 7, 0, 0), (1, 9, 0, 1), (3, 9, 0, 0), (2, 9, 0, 1), (6, 7, 0, 1), (5, 5, 0, 2), (0, 10, 0, 0), (1, 10, 0, 0), (6, 8, 0, 0), (2, 10, 0, 0), (0, 10, 0, 1), (5, 9, 0, 0), (3, 10, 0, 0), (2, 10, 0, 1), (2, 8, 0, 2), (7, 8, 0, 0), (4, 10, 0, 0), (0, 11, 0, 0), (1, 11, 0, 0), (7, 8, 0, 1), (2, 11, 0, 0), (5, 10, 0, 0), (1, 11, 0, 1), (3, 11, 0, 0), (7, 9, 0, 0), (5, 10, 0, 1), (3, 9, 0, 2), (4, 11, 0, 0), (7, 9, 0, 1), (0, 12, 0, 0), (1, 12, 0, 0), (4, 11, 0, 1), (2, 12, 0, 0), (0, 12, 0, 1), (7, 10, 0, 0), (3, 12, 0, 0), (2, 12, 0, 1), (0, 12, 1, 1), (6, 11, 0, 0), (4, 12, 0, 0), (4, 10, 0, 2), (9, 9, 0, 0), (0, 13, 0, 0), (1, 13, 0, 0), (5, 12, 0, 0), (2, 13, 0, 0), (0, 13, 0, 1), (1, 13, 0, 1), (3, 13, 0, 0)]
 
-private theorem block18 (n : ℕ) (hl : 18 ≤ n) (hu : n ≤ 33) : Claim n := by
-  interval_cases n
-  · exact ⟨1, 5, 0, 0, by decide +kernel⟩
-  · exact ⟨2, 3, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 4, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 5, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 5, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 6, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 6, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 5, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 0, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 1, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 1, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 2, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 0, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 1, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 3, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 2, 1, 2, by decide +kernel⟩
+set_option maxRecDepth 4000 in
+private lemma c50 (n : ℕ) (_h0 : 1 < n) (h1 : 50 ≤ n) (h2 : n < 100) :
+    ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n := by
+  have hc : ∀ k ∈ List.range 50,
+      50 + k ≤ 1 ∨
+      let t := w50.getD k (0, 0, 0, 0)
+      t.1 * (t.1 + 1) / 2 + t.2.1 * (t.2.1 + 1) / 2 + 5 ^ t.2.2.1 + 5 ^ t.2.2.2 = 50 + k := by decide
+  rcases hc (n - 50) (List.mem_range.mpr (by omega)) with hle | hsum
+  · omega
+  · rw [Nat.add_sub_of_le h1] at hsum
+    exact ⟨_, _, _, _, hsum⟩
 
-private theorem block34 (n : ℕ) (hl : 34 ≤ n) (hu : n ≤ 49) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 7, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 7, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 3, 1, 2, by decide +kernel⟩
-  · exact ⟨1, 3, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 7, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 7, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 4, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 5, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 8, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 8, 0, 1, by decide +kernel⟩
-  · exact ⟨2, 5, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 5, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 8, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 6, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 6, 0, 2, by decide +kernel⟩
-  · exact ⟨2, 8, 1, 1, by decide +kernel⟩
+private def w100 : List (ℕ × ℕ × ℕ × ℕ) := [(2, 13, 0, 1), (6, 12, 0, 0), (9, 10, 0, 0), (4, 13, 0, 0), (8, 11, 0, 0), (6, 12, 0, 1), (9, 10, 0, 1), (0, 14, 0, 0), (1, 14, 0, 0), (7, 10, 0, 2), (2, 14, 0, 0), (0, 14, 0, 1), (10, 10, 0, 0), (3, 14, 0, 0), (6, 13, 0, 0), (0, 14, 1, 1), (8, 12, 0, 0), (4, 14, 0, 0), (6, 13, 0, 1), (5, 12, 0, 2), (8, 12, 0, 1), (7, 13, 0, 0), (0, 15, 0, 0), (1, 15, 0, 0), (8, 12, 1, 1), (2, 15, 0, 0), (0, 15, 0, 1), (1, 15, 0, 1), (3, 15, 0, 0), (8, 13, 0, 0), (1, 2, 0, 3), (0, 14, 0, 2), (4, 15, 0, 0), (8, 13, 0, 1), (11, 11, 0, 0), (7, 14, 0, 0), (4, 15, 0, 1), (5, 15, 0, 0), (0, 16, 0, 0), (1, 16, 0, 0), (8, 12, 0, 2), (2, 16, 0, 0), (0, 16, 0, 1), (6, 15, 0, 0), (3, 16, 0, 0), (2, 16, 0, 1), (11, 12, 0, 0), (6, 15, 0, 1), (4, 16, 0, 0), (2, 15, 0, 2)]
 
-private theorem block50 (n : ℕ) (hl : 50 ≤ n) (hu : n ≤ 65) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 0, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 1, 2, 2, by decide +kernel⟩
-  · exact ⟨1, 1, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 2, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 7, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 9, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 3, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 10, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 7, 1, 2, by decide +kernel⟩
-  · exact ⟨1, 7, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 4, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 10, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 8, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 8, 0, 2, by decide +kernel⟩
-  · exact ⟨2, 10, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 5, 2, 2, by decide +kernel⟩
+set_option maxRecDepth 4000 in
+private lemma c100 (n : ℕ) (_h0 : 1 < n) (h1 : 100 ≤ n) (h2 : n < 150) :
+    ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n := by
+  have hc : ∀ k ∈ List.range 50,
+      100 + k ≤ 1 ∨
+      let t := w100.getD k (0, 0, 0, 0)
+      t.1 * (t.1 + 1) / 2 + t.2.1 * (t.2.1 + 1) / 2 + 5 ^ t.2.2.1 + 5 ^ t.2.2.2 = 100 + k := by decide
+  rcases hc (n - 100) (List.mem_range.mpr (by omega)) with hle | hsum
+  · omega
+  · rw [Nat.add_sub_of_le h1] at hsum
+    exact ⟨_, _, _, _, hsum⟩
 
-private theorem block66 (n : ℕ) (hl : 66 ≤ n) (hu : n ≤ 81) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 8, 1, 2, by decide +kernel⟩
-  · exact ⟨1, 8, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 11, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 11, 0, 0, by decide +kernel⟩
-  · exact ⟨4, 4, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 6, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 11, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 11, 0, 1, by decide +kernel⟩
-  · exact ⟨2, 6, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 9, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 11, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 11, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 7, 2, 2, by decide +kernel⟩
-  · exact ⟨1, 7, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 12, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 10, 0, 2, by decide +kernel⟩
+private def w150 : List (ℕ × ℕ × ℕ × ℕ) := [(7, 15, 0, 0), (4, 5, 0, 3), (9, 14, 0, 0), (5, 16, 0, 0), (7, 15, 0, 1), (0, 17, 0, 0), (1, 17, 0, 0), (5, 16, 0, 1), (2, 17, 0, 0), (6, 16, 0, 0), (1, 17, 0, 1), (3, 17, 0, 0), (10, 14, 0, 0), (6, 16, 0, 1), (4, 7, 0, 3), (4, 17, 0, 0), (7, 16, 0, 0), (9, 15, 0, 0), (3, 16, 0, 2), (4, 17, 0, 1), (5, 17, 0, 0), (12, 13, 0, 0), (4, 16, 0, 2), (0, 18, 0, 0), (1, 18, 0, 0), (12, 13, 0, 1), (2, 18, 0, 0), (10, 15, 0, 0), (1, 18, 0, 1), (3, 18, 0, 0), (2, 18, 0, 1), (10, 15, 0, 1), (2, 17, 0, 2), (4, 18, 0, 0), (13, 13, 0, 0), (12, 14, 0, 0), (10, 14, 0, 2), (4, 18, 0, 1), (5, 18, 0, 0), (12, 14, 0, 1), (7, 16, 0, 2), (8, 17, 0, 0), (0, 19, 0, 0), (1, 19, 0, 0), (6, 18, 0, 0), (2, 19, 0, 0), (0, 19, 0, 1), (1, 19, 0, 1), (3, 19, 0, 0), (2, 19, 0, 1)]
 
-private theorem block82 (n : ℕ) (hl : 82 ≤ n) (hu : n ≤ 97) : Claim n := by
-  interval_cases n
-  · exact ⟨1, 10, 0, 2, by decide +kernel⟩
-  · exact ⟨2, 12, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 12, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 10, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 8, 2, 2, by decide +kernel⟩
-  · exact ⟨1, 8, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 12, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 12, 1, 1, by decide +kernel⟩
-  · exact ⟨3, 12, 0, 1, by decide +kernel⟩
-  · exact ⟨2, 12, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 11, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 13, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 13, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 9, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 11, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 13, 0, 1, by decide +kernel⟩
+set_option maxRecDepth 4000 in
+private lemma c150 (n : ℕ) (_h0 : 1 < n) (h1 : 150 ≤ n) (h2 : n < 200) :
+    ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n := by
+  have hc : ∀ k ∈ List.range 50,
+      150 + k ≤ 1 ∨
+      let t := w150.getD k (0, 0, 0, 0)
+      t.1 * (t.1 + 1) / 2 + t.2.1 * (t.2.1 + 1) / 2 + 5 ^ t.2.2.1 + 5 ^ t.2.2.2 = 150 + k := by decide
+  rcases hc (n - 150) (List.mem_range.mpr (by omega)) with hle | hsum
+  · omega
+  · rw [Nat.add_sub_of_le h1] at hsum
+    exact ⟨_, _, _, _, hsum⟩
 
-private theorem block98 (n : ℕ) (hl : 98 ≤ n) (hu : n ≤ 113) : Claim n := by
-  interval_cases n
-  · exact ⟨1, 13, 0, 1, by decide +kernel⟩
-  · exact ⟨2, 11, 1, 2, by decide +kernel⟩
-  · exact ⟨2, 13, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 13, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 13, 1, 1, by decide +kernel⟩
-  · exact ⟨3, 13, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 12, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 10, 2, 2, by decide +kernel⟩
-  · exact ⟨1, 10, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 14, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 12, 1, 2, by decide +kernel⟩
-  · exact ⟨1, 12, 1, 2, by decide +kernel⟩
-  · exact ⟨2, 14, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 14, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 14, 0, 1, by decide +kernel⟩
-  · exact ⟨3, 14, 0, 0, by decide +kernel⟩
+private def w200 : List (ℕ × ℕ × ℕ × ℕ) := [(9, 17, 0, 0)]
 
-private theorem block114 (n : ℕ) (hl : 114 ≤ n) (hu : n ≤ 129) : Claim n := by
-  interval_cases n
-  · exact ⟨2, 14, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 14, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 11, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 13, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 13, 0, 2, by decide +kernel⟩
-  · exact ⟨2, 11, 2, 2, by decide +kernel⟩
-  · exact ⟨2, 13, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 13, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 15, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 15, 0, 0, by decide +kernel⟩
-  · exact ⟨2, 13, 1, 2, by decide +kernel⟩
-  · exact ⟨2, 15, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 0, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 1, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 12, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 2, 0, 3, by decide +kernel⟩
+set_option maxRecDepth 4000 in
+private lemma c200 (n : ℕ) (_h0 : 1 < n) (h1 : 200 ≤ n) (h2 : n < 201) :
+    ∃ a b c d : ℕ, a * (a + 1) / 2 + b * (b + 1) / 2 + 5 ^ c + 5 ^ d = n := by
+  have hc : ∀ k ∈ List.range 1,
+      200 + k ≤ 1 ∨
+      let t := w200.getD k (0, 0, 0, 0)
+      t.1 * (t.1 + 1) / 2 + t.2.1 * (t.2.1 + 1) / 2 + 5 ^ t.2.2.1 + 5 ^ t.2.2.2 = 200 + k := by decide
+  rcases hc (n - 200) (List.mem_range.mpr (by omega)) with hle | hsum
+  · omega
+  · rw [Nat.add_sub_of_le h1] at hsum
+    exact ⟨_, _, _, _, hsum⟩
 
-private theorem block130 (n : ℕ) (hl : 130 ≤ n) (hu : n ≤ 145) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 0, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 1, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 3, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 2, 1, 3, by decide +kernel⟩
-  · exact ⟨1, 2, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 14, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 3, 1, 3, by decide +kernel⟩
-  · exact ⟨1, 3, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 16, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 16, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 4, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 5, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 16, 0, 1, by decide +kernel⟩
-  · exact ⟨1, 16, 0, 1, by decide +kernel⟩
-  · exact ⟨2, 5, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 5, 1, 3, by decide +kernel⟩
-
-private theorem block146 (n : ℕ) (hl : 146 ≤ n) (hu : n ≤ 161) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 15, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 6, 0, 3, by decide +kernel⟩
-  · exact ⟨1, 6, 0, 3, by decide +kernel⟩
-  · exact ⟨2, 15, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 0, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 1, 2, 3, by decide +kernel⟩
-  · exact ⟨1, 1, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 2, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 7, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 14, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 3, 2, 3, by decide +kernel⟩
-  · exact ⟨1, 3, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 7, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 17, 0, 1, by decide +kernel⟩
-  · exact ⟨0, 4, 2, 3, by decide +kernel⟩
-  · exact ⟨1, 4, 2, 3, by decide +kernel⟩
-
-private theorem block162 (n : ℕ) (hl : 162 ≤ n) (hu : n ≤ 177) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 8, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 17, 1, 1, by decide +kernel⟩
-  · exact ⟨1, 17, 1, 1, by decide +kernel⟩
-  · exact ⟨0, 5, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 8, 1, 3, by decide +kernel⟩
-  · exact ⟨1, 8, 1, 3, by decide +kernel⟩
-  · exact ⟨2, 5, 2, 3, by decide +kernel⟩
-  · exact ⟨2, 8, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 15, 2, 2, by decide +kernel⟩
-  · exact ⟨0, 6, 2, 3, by decide +kernel⟩
-  · exact ⟨1, 6, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 18, 0, 0, by decide +kernel⟩
-  · exact ⟨1, 18, 0, 0, by decide +kernel⟩
-  · exact ⟨0, 9, 1, 3, by decide +kernel⟩
-  · exact ⟨1, 9, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 18, 0, 1, by decide +kernel⟩
-
-private theorem block178 (n : ℕ) (hl : 178 ≤ n) (hu : n ≤ 193) : Claim n := by
-  interval_cases n
-  · exact ⟨0, 7, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 17, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 17, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 10, 0, 3, by decide +kernel⟩
-  · exact ⟨1, 10, 0, 3, by decide +kernel⟩
-  · exact ⟨0, 17, 1, 2, by decide +kernel⟩
-  · exact ⟨1, 17, 1, 2, by decide +kernel⟩
-  · exact ⟨0, 10, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 8, 2, 3, by decide +kernel⟩
-  · exact ⟨1, 8, 2, 3, by decide +kernel⟩
-  · exact ⟨2, 10, 1, 3, by decide +kernel⟩
-  · exact ⟨2, 8, 2, 3, by decide +kernel⟩
-  · exact ⟨5, 9, 1, 3, by decide +kernel⟩
-  · exact ⟨3, 10, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 11, 0, 3, by decide +kernel⟩
-  · exact ⟨1, 11, 0, 3, by decide +kernel⟩
-
-private theorem block194 (n : ℕ) (hl : 194 ≤ n) (hu : n ≤ 200) : Claim n := by
-  interval_cases n
-  · exact ⟨5, 17, 0, 2, by decide +kernel⟩
-  · exact ⟨0, 9, 2, 3, by decide +kernel⟩
-  · exact ⟨0, 11, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 18, 0, 2, by decide +kernel⟩
-  · exact ⟨1, 18, 0, 2, by decide +kernel⟩
-  · exact ⟨2, 11, 1, 3, by decide +kernel⟩
-  · exact ⟨0, 19, 1, 1, by decide +kernel⟩
-
-theorem bounded : OMA.R_oeis_a303389_R1.H1 := by
-  intro n hi lo
-  obtain h2 | h18 | h34 | h50 | h66 | h82 | h98 | h114 | h130 | h146 | h162 | h178 | h194 :
-    (2 ≤ n ∧ n ≤ 17) ∨ (18 ≤ n ∧ n ≤ 33) ∨ (34 ≤ n ∧ n ≤ 49) ∨ (50 ≤ n ∧ n ≤ 65) ∨ (66 ≤ n ∧ n ≤ 81) ∨ (82 ≤ n ∧ n ≤ 97) ∨ (98 ≤ n ∧ n ≤ 113) ∨ (114 ≤ n ∧ n ≤ 129) ∨ (130 ≤ n ∧ n ≤ 145) ∨ (146 ≤ n ∧ n ≤ 161) ∨ (162 ≤ n ∧ n ≤ 177) ∨ (178 ≤ n ∧ n ≤ 193) ∨ (194 ≤ n ∧ n ≤ 200) := by omega
-  · exact block2 n h2.1 h2.2
-  · exact block18 n h18.1 h18.2
-  · exact block34 n h34.1 h34.2
-  · exact block50 n h50.1 h50.2
-  · exact block66 n h66.1 h66.2
-  · exact block82 n h82.1 h82.2
-  · exact block98 n h98.1 h98.2
-  · exact block114 n h114.1 h114.2
-  · exact block130 n h130.1 h130.2
-  · exact block146 n h146.1 h146.2
-  · exact block162 n h162.1 h162.2
-  · exact block178 n h178.1 h178.2
-  · exact block194 n h194.1 h194.2
-
-end OMA.A303389Certificate
-
-theorem OMA.solution : OMA.R_oeis_a303389_R1.H1 := OMA.A303389Certificate.bounded
+theorem OMA.solution : OMA.R_oeis_a303389_R1.H1 := by
+  intro n hn hn1
+  by_cases h0 : n < 50
+  · exact c0 n hn1 (Nat.zero_le _) h0
+  by_cases h50 : n < 100
+  · exact c50 n hn1 (by omega) h50
+  by_cases h100 : n < 150
+  · exact c100 n hn1 (by omega) h100
+  by_cases h150 : n < 200
+  · exact c150 n hn1 (by omega) h150
+  exact c200 n hn1 (by omega) (Nat.lt_succ_of_le hn)

@@ -1,0 +1,38 @@
+import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R3_H3_R3_H3_R3
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c73ac2880df97f53198524ada47b44565d33a98e/proofs/Erdos396.erdos_396.R2.H2.R1.H2.R3.H3.R3.H3.R3.H1.lean (via LTS Wiki)
+
+open Finset
+
+-- Inductively add a digit of weight p^j. Its doubled contribution
+-- leaves enough room below p^(j+1) for the lower j digits.
+private lemma no_carry_of_small_digits {p q : ℕ}
+    (hsmall : ∀ d : ℕ, 2 * ((q / p ^ d) % p) < p) :
+    ∀ j : ℕ, 2 * (q % p ^ j) < p ^ j := by
+  intro j
+  induction j with
+  | zero => simp [Nat.mod_one]
+  | succ j ih =>
+    rw [pow_succ, Nat.mod_mul]
+    have h := Nat.mul_le_mul_left (p ^ j) (show 2 * ((q / p ^ j) % p) + 1 ≤ p from hsmall j)
+    linarith only [h, ih]
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R3_H3_R3_H3_R3.H1 := by
+  intro p n hp hlt
+  have : Fact p.Prime := ⟨hp⟩
+  have hleg := sub_one_mul_padicValNat_choose_eq_sub_sum_digits' (p := p) (k := n) (n := n)
+  have hlt' : (Nat.digits p (n + n)).sum < (Nat.digits p n).sum + (Nat.digits p n).sum := by
+    simpa [two_mul] using hlt
+  have hpos_mul : 0 < (p - 1) * padicValNat p ((n + n).choose n) := by omega
+  have hpos_val : 0 < padicValNat p ((n + n).choose n) := by
+    by_contra h0
+    have hz : padicValNat p ((n + n).choose n) = 0 := by omega
+    rw [hz, mul_zero] at hpos_mul; omega
+  have hfac_pos : 0 < ((n + n).choose n).factorization p := by
+    rw [Nat.factorization_def _ hp]; exact hpos_val
+  rw [Nat.factorization_choose' hp (Nat.lt_succ_self (Nat.log p (n + n)))] at hfac_pos
+  by_contra! hsmall
+  have hnc := no_carry_of_small_digits hsmall
+  obtain ⟨j, hj⟩ := Finset.card_pos.mp hfac_pos
+  have hc := (mem_filter.mp hj).2
+  have hltj := hnc j; omega

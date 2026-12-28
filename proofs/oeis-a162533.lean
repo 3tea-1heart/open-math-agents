@@ -1,39 +1,33 @@
 import OMAStatements.S_oeis_a162533
 import Mathlib
+open PowerSeries OMA.S_oeis_a162533
 
-/-!
-Proof. S ^ 2 = R, and the generating function G satisfies D G = A + B S with polynomials A, B, D.
-Differentiating both identities and eliminating S and its derivative gives one first order linear
-equation T : p1 G' + p0 G = q with polynomial coefficients, namely the combination
-2 R B (D G)' - (2 R B' + B R') (D G - A - B S) + B^2 S (S^2)' - 2 B^2 S' (S^2 - R).
-The stated recurrence is the coefficient of X^(m + K) in a polynomial multiple of T (and of the
-derivatives of T when the coefficients of the recurrence have degree above one in n); where the
-multiplier is a rational function, its denominator is cancelled first.
--/
+-- Credit: @pattie7703 (first proof), @jacksundaynature (#130671), @czm111111 (shorter proof).
+-- Source: https://oeis.org/A162533, generating function by Paul Barry and recurrence by R. J. Mathar.
+-- The square root calculation is from the previous proof.
 
-open OMA.S_oeis_a162533 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a162533.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have e (c : ℕ) [c.AtLeastTwo] : (OfNat.ofNat c : ℚ⟦X⟧) = C (OfNat.ofNat c) := (map_ofNat C c).symm
-  have hb : PowerSeries.binomialSeries ℚ (1/2:ℚ)^2 = 1+X := by
-    rw [sq, ← PowerSeries.binomialSeries_add, show (1/2+1/2:ℚ) = (1:ℕ) by norm_num, PowerSeries.binomialSeries_nat, pow_one]
-  have hS : S^2 = 1 - 4 * X + 4 * X ^ 2 - 4 * X ^ 4 := by
-    rw [S, ← coe_substAlgHom (HasSubst.of_constantCoeff_zero' (by simp [R])), ← map_pow, hb, map_add, map_one, substAlgHom_X, R]
+  have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
+  have s : S ^ 2 = R := by
+    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
+      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
     ring
-  simp only [a]
-  generalize hd : (((1 - X) * S) * (1 - 4 * X + 4 * X ^ 2 - 4 * X ^ 4 : ℚ⟦X⟧)⁻¹) = G
-  have hG : (1 - 4 * X + 4 * X ^ 2 - 4 * X ^ 4)*G = (1 - X) * S := by
-    rw [← hd, mul_comm, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp [e]), mul_one]
-  have t (i : ℕ) : coeff i (X * derivative ℚ G) = i * coeff i G := by
-    cases i <;> simp [coeff_derivative, mul_comm]
-  have h1 := congrArg (derivative ℚ) hS
-  have h2 := congrArg (derivative ℚ) hG
-  simp [e, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
-  have key : 2*(X*derivative ℚ G) - 10*(X*(X*derivative ℚ G)) + 16*(X^2*(X*derivative ℚ G)) - 8*(X^3*(X*derivative ℚ G)) - 8*(X^4*(X*derivative ℚ G)) + 8*(X^5*(X*derivative ℚ G)) - 2*(X*G) + 4*(X^2*G) - 16*(X^4*G) + 8*(X^5*G) = 0 := by
-    refine mul_left_cancel₀ (a := -1 + 4*X - 4*X^2 + 4*X^4) (fun z => by simpa using congrArg constantCoeff z) ?_
-    linear_combination (-X)*((2 - 10*X + 16*X^2 - 8*X^3 - 8*X^4 + 8*X^5)*h2 - (-6 + 20*X - 16*X^2 - 16*X^3 + 24*X^4)*hG + (1 - 2*X + X^2)*S*h1 - (2 - 4*X + 2*X^2)*derivative ℚ S*hS)
-  have h := congrArg (coeff (m+5)) key
-  simp [e, coeff_C_mul, t, coeff_X_pow_mul'] at h ⊢
-  linear_combination h/(2)
+  intro n hn
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
+  let A := ((1 - X) * S) * R⁻¹
+  have ha (i : ℕ) : a i = coeff i A := rfl
+  simp only [ha]
+  have e : A * S = 1 - X := by
+    unfold A
+    rw [mul_right_comm, mul_assoc (1-X), ← pow_two, s, mul_assoc, PowerSeries.mul_inv_cancel]
+    · simp
+    · simp [R]
+  have q : 2 * ((1-X) * (R * d⁄dX ℚ A)) + (2 * R + (1-X) * d⁄dX ℚ R) * A = 0 := by
+    have h := congrArg (d⁄dX ℚ) e
+    rw [← s, ← e]
+    simp at h ⊢
+    linear_combination 2 * S^2 * A * h
+  have c := congrArg (coeff (k+4)) q
+  cases k <;> simp [R, ← map_ofNat (C : ℚ →+* ℚ⟦X⟧), sub_mul, add_mul,
+    pow_succ, mul_assoc, coeff_succ_X_mul, coeff_derivative] at c ⊢ <;>
+    linear_combination c/2

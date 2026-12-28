@@ -99,35 +99,32 @@ lemma inv_step (q : ℤ) (hq : q ≠ 0) (m i : ℕ)
     have h1 := hA (k + 1) p a (by omega) (by omega) (by omega)
     have h2 := hodd (p - 1) a (by omega) ha (by omega)
     linear_combination h + h1 + h2
+  have both := fun k h => And.intro h (hev k h)
   induction k with
   | zero =>
-    have hodd : ∀ p a : ℕ, p = i + 1 + 2 * 0 + 1 → a = i + 1 + 0 → p + (i + 1) ≤ 2 * m →
-        (q : ℚ) ^ (i + 1) * run q m (i + 1) p = (T q a (i + 1) : ℚ) := by
-      intro p a hp ha hpm
-      have ha' : a = i + 1 := by omega
-      subst ha'
-      have h := run_step q hq m i (i + 1) p (i + 3) (by omega) (by omega) (by omega) (by omega)
-      have ho := run_out q m i (i + 1) (by omega)
-      have h3 := hA 1 (i + 3) (i + 1) (by omega) (by omega) (by omega)
-      have h1 := hA 0 (i + 1) i (by omega) (by omega) (by omega)
-      have hT : (T q (i + 1) (i + 1) : ℚ) = (q : ℚ) * (T q i i : ℚ) + (T q (i + 1) i : ℚ) := by
-        exact_mod_cast T_diag q i
-      linear_combination h + h3 + (q : ℚ) ^ (i + 1) * ho + (q : ℚ) * h1 - hT
-    exact ⟨hodd, hev 0 hodd⟩
+    apply both 0
+    intro p a hp ha hpm
+    have ha' : a = i + 1 := by omega
+    subst ha'
+    have h := run_step q hq m i (i + 1) p (i + 3) (by omega) (by omega) (by omega) (by omega)
+    have ho := run_out q m i (i + 1) (by omega)
+    have h3 := hA 1 (i + 3) (i + 1) (by omega) (by omega) (by omega)
+    have h1 := hA 0 (i + 1) i (by omega) (by omega) (by omega)
+    have hT : (T q (i + 1) (i + 1) : ℚ) = (q : ℚ) * (T q i i : ℚ) + (T q (i + 1) i : ℚ) := by
+      exact_mod_cast T_diag q i
+    linear_combination h + h3 + (q : ℚ) ^ (i + 1) * ho + (q : ℚ) * h1 - hT
   | succ k ih =>
-    have hodd : ∀ p a : ℕ, p = i + 1 + 2 * (k + 1) + 1 → a = i + 1 + (k + 1) →
-        p + (i + 1) ≤ 2 * m →
-        (q : ℚ) ^ (i + 1) * run q m (i + 1) p = (T q a (i + 1) : ℚ) := by
-      intro p a hp ha hpm
-      obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
-      have h := run_step q hq m i (p - 1) p (p + 1) (by omega) (by omega) (by omega) (by omega)
-      have h1 := hA (k + 2) (p + 1) (b + 1) (by omega) (by omega) (by omega)
-      have h2 := ih.2 (p - 1) b (by omega) (by omega) (by omega)
-      have hT : (T q (b + 1) (i + 1) : ℚ) =
-          (T q (b + 1) i : ℚ) + (T q b (i + 1) : ℚ) + (T q b i : ℚ) := by
-        exact_mod_cast T_off q b i (by omega)
-      linear_combination h + h1 + h2 - hT
-    exact ⟨hodd, hev (k + 1) hodd⟩
+    apply both (k + 1)
+    intro p a hp ha hpm
+    obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
+    have h := run_step q hq m i (p - 1) p (p + 1) (by omega) (by omega) (by omega) (by omega)
+    have h1 := hA (k + 2) (p + 1) (b + 1) (by omega) (by omega) (by omega)
+    have h2 := ih.2 (p - 1) b (by omega) (by omega) (by omega)
+    have hT : (T q (b + 1) (i + 1) : ℚ) =
+        (T q (b + 1) i : ℚ) + (T q b (i + 1) : ℚ) + (T q b i : ℚ) := by
+      exact_mod_cast T_off q b i (by omega)
+    linear_combination h + h1 + h2 - hT
+
 
 /-- The invariant at the odd offsets: `q^i nu_(i+2k+1) = T_q(i+k, i)` after pass `i`, as long as
 the position `i + 2 k + 1` is at most `2 m - i`. -/
@@ -141,8 +138,7 @@ lemma inv (q : ℤ) (hq : q ≠ 0) (m : ℕ) :
     rw [T_zero_right]
     simp [run]
   | succ i ih =>
-    intro k p a hp ha hpm
-    exact (inv_step q hq m i ih k).1 p a hp ha hpm
+    exact fun k => (inv_step q hq m i ih k).1
 
 /-- The entry `t_(n+1)` is written at the end of pass `n` and not changed afterwards. -/
 lemma tvec_eq (q : ℤ) (m : ℕ) :
@@ -157,9 +153,7 @@ lemma tvec_eq (q : ℤ) (m : ℕ) :
     intro n hn
     by_cases h : n = i + 1
     · subst h
-      have h2 : tvec q m (i + 1) (i + 1 + 1) = (q : ℚ) ^ (i + 1) * run q m (i + 1) (i + 2) := by
-        rw [tvec, if_pos (by omega)]
-      exact h2
+      rw [tvec, if_pos rfl]
     · rw [tvec, if_neg (by omega)]
       exact ih n (by omega)
 

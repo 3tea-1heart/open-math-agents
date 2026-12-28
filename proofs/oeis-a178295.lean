@@ -1,796 +1,299 @@
 import OMAStatements.S_oeis_a178295
 
-/-!
-Double-counting proof of Mathar's closed form for collinear 4-point subsets
-of the 5^n grid (OEIS A178295): every collinear 4-subset has step either 3
-or 4 along its minimal affine line, giving an exact 2-to-1 correspondence
-from directed step-3 and step-4 parameterizations onto collinear 4-subsets.
--/
+-- Credit: @treybeathard-jpg
+-- Credit: @ahrazzle
+-- Credit: @StarrySky123123
+-- Source: https://oeis.org/A178295
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/374453 (related A178297)
+-- Source: https://github.com/Foundation-0/math0/pull/1
 
-private def x03 : Fin 9 → Fin 5 := ![0, 1, 2, 3, 4, 0, 1, 3, 4]
-private def d3 : Fin 9 → ℤ := ![0, 0, 0, 0, 0, 1, 1, -1, -1]
-private def rev3 : Fin 9 → Fin 9 := ![0, 1, 2, 3, 4, 7, 8, 5, 6]
+/- Prior ordered-column proof adapted from Foundation-0/math0 (Apache-2.0).
+   Here we separate just the first coordinate. A constant coordinate leaves
+   a lower-dimensional copy. A nonconstant coordinate determines a parameter
+   on the line, so all other coordinates are independent affine images. -/
 
-private def step3 (c : Fin 9) (k : Fin 4) : Fin 5 :=
-  ⟨(((x03 c : ℕ) : ℤ) + (k : ℕ) * d3 c).toNat, by
-    fin_cases c <;> fin_cases k <;> decide⟩
+namespace OMA.GridCount
+open Finset
+variable {m k n : ℕ}
 
-private def x04 : Fin 7 → Fin 5 := ![0, 1, 2, 3, 4, 0, 4]
-private def d4 : Fin 7 → ℤ := ![0, 0, 0, 0, 0, 1, -1]
-private def rev4 : Fin 7 → Fin 7 := ![0, 1, 2, 3, 4, 6, 5]
-private def idx4 : Fin 3 → Fin 4 → ℤ
-  | ⟨0, _⟩ => ![0, 2, 3, 4]
-  | ⟨1, _⟩ => ![0, 1, 3, 4]
-  | ⟨2, _⟩ => ![0, 1, 2, 4]
+private abbrev Col (m k : ℕ) := Fin k → Fin m
+private abbrev Pts (m k n : ℕ) := Fin n → Col m k
 
-private def revM : Fin 3 → Fin 3 := ![2, 1, 0]
+private def injCols (m k : ℕ) : Finset (Col m k) :=
+  univ.filter fun u => ∀ i j, u i = u j → i = j
 
-private def step4 (c : Fin 7) (m : Fin 3) (k : Fin 4) : Fin 5 :=
-  ⟨(((x04 c : ℕ) : ℤ) + idx4 m k * d4 c).toNat, by
-    fin_cases c <;> fin_cases m <;> fin_cases k <;> decide⟩
+private def options (a b : Fin k) (u : Col m k) : Finset (Col m k) :=
+  univ.filter fun v => ∀ i, ((v i : ℤ) - (v a : ℤ)) * ((u b : ℤ) - (u a : ℤ)) =
+    ((u i : ℤ) - (u a : ℤ)) * ((v b : ℤ) - (v a : ℤ))
 
-private lemma step3_val (c : Fin 9) (k : Fin 4) :
-    ((step3 c k : ℕ) : ℤ) = ((x03 c : ℕ) : ℤ) + (k : ℕ) * d3 c := by
-  fin_cases c <;> fin_cases k <;> decide
+private def affine (r : Fin k → ℝ) (u : Col m k) : Prop :=
+  ∃ p v : ℝ, ∀ i, (u i : ℝ) = r i * v + p
 
-private lemma step4_val (c : Fin 7) (m : Fin 3) (k : Fin 4) :
-    ((step4 c m k : ℕ) : ℤ) = ((x04 c : ℕ) : ℤ) + idx4 m k * d4 c := by
-  fin_cases c <;> fin_cases m <;> fin_cases k <;> decide
+private def good (G : Pts m k n) : Prop :=
+  Function.Injective (fun i j => G j i) ∧ ∃ r, ∀ j, affine r (G j)
 
-private lemma rev3_invol (c : Fin 9) : rev3 (rev3 c) = c := by
-  fin_cases c <;> decide
+private lemma options_iff (a b : Fin k) (ab : a ≠ b) {u : Col m k}
+    (hu : Function.Injective u) (v : Col m k) :
+    v ∈ options a b u ↔ affine (fun i => (u i : ℝ)) v := by
+  rw [options, mem_filter, and_iff_right (mem_univ _)]
+  have hd : (u b : ℝ) - u a ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast (Fin.val_ne_of_ne (hu.ne ab).symm))
+  constructor
+  · intro h
+    let t := ((v b : ℝ) - v a) / ((u b : ℝ) - u a)
+    refine ⟨(v a : ℝ) - u a * t, t, fun i => ?_⟩
+    have e : ((v i : ℝ) - v a) * ((u b : ℝ) - u a) =
+        ((u i : ℝ) - u a) * ((v b : ℝ) - v a) := by exact_mod_cast h i
+    unfold t
+    field_simp
+    linarith
+  · rintro ⟨p,t,h⟩ i
+    have e : ((v i : ℝ) - v a) * ((u b : ℝ) - u a) =
+        ((u i : ℝ) - u a) * ((v b : ℝ) - v a) := by
+      rw [h i, h a, h b]; ring
+    exact_mod_cast e
 
-private lemma rev4_invol (c : Fin 7) : rev4 (rev4 c) = c := by
-  fin_cases c <;> decide
+private lemma good_cons (a b : Fin k) (ab : a ≠ b) (u : Col m k) (G : Pts m k n) :
+    good (Fin.cons u G : Pts m k (n+1)) ↔
+    if ∀ i, u i = u a then good G else Function.Injective u ∧ ∀ j, G j ∈ options a b u := by
+  split
+  next hu =>
+    constructor
+    · rintro ⟨hi,r,hr⟩
+      refine ⟨fun i j e => hi (funext ?_), r, fun j => by simpa using hr j.succ⟩
+      intro z
+      cases z using Fin.cases with
+      | zero => simpa using (hu i).trans (hu j).symm
+      | succ l => simpa using congrFun e l
+    · rintro ⟨hi,r,hr⟩
+      refine ⟨fun i j e => hi (funext fun l => by simpa using congrFun e l.succ),r,?_⟩
+      intro j
+      cases j using Fin.cases with
+      | zero => exact ⟨(u a : ℝ),0,fun i => by simp [hu i]⟩
+      | succ l => simpa using hr l
+  next hu =>
+    constructor
+    · rintro ⟨hi,r,hr⟩
+      obtain ⟨p,t,h⟩ : affine r u := by simpa using hr 0
+      have ht : t ≠ 0 := by
+        intro e
+        apply hu
+        intro i
+        have hv : (u i : ℝ) = u a := by rw [h i, h a, e]; ring
+        exact Fin.ext (by exact_mod_cast hv)
+      have hinj : Function.Injective u := by
+        intro i j he
+        have hr' : r i = r j := mul_right_cancel₀ ht
+          (add_right_cancel (by rw [← h i, ← h j, he]))
+        apply hi
+        funext z
+        obtain ⟨v,w,e⟩ := hr z
+        have hv : ((Fin.cons u G : Pts m k (n+1)) z i : ℝ) = (Fin.cons u G : Pts m k (n+1)) z j :=
+          by rw [e i, e j, hr']
+        exact Fin.ext (by exact_mod_cast hv)
+      refine ⟨hinj, fun j => (options_iff a b ab hinj _).mpr ?_⟩
+      obtain ⟨v,w,e⟩ : affine r (G j) := by simpa using hr j.succ
+      refine ⟨v-p*(w/t), w/t, fun i => ?_⟩
+      simp only [e i,h i]
+      field_simp
+      ring
+    · rintro ⟨hi,h⟩
+      refine ⟨fun i j e => hi (by simpa using congrFun e 0), fun i => (u i : ℝ), ?_⟩
+      intro j
+      cases j using Fin.cases with
+      | zero => exact ⟨0,1,fun i => by simp⟩
+      | succ l => simpa using (options_iff a b ab hi _).mp (h l)
 
-private lemma revM_invol (m : Fin 3) : revM (revM m) = m := by
-  fin_cases m <;> decide
+private lemma option_card (a b : Fin k) (ab : a ≠ b) {u v : Col m k}
+    (hu : Function.Injective u) (hv : Function.Injective v)
+    (he : univ.image u = univ.image v) : (options a b u).card = (options a b v).card := by
+  have hx (i : Fin k) : ∃ j, u j = v i := by
+    simpa using (he.symm ▸ mem_image_of_mem v (mem_univ i) : v i ∈ univ.image u)
+  choose g hg using hx
+  have hi : Function.Injective g := fun i j h => hv (by rw [← hg, ← hg, h])
+  let e := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hi)
+  have heq (i : Fin k) : u (e i) = v i := hg i
+  refine card_bij' (fun w _ => w ∘ e) (fun w _ => w ∘ e.symm) ?_ ?_ ?_ ?_
+  · intro w hw
+    obtain ⟨p,t,h⟩ := (options_iff a b ab hu w).mp hw
+    exact (options_iff a b ab hv _).mpr ⟨p,t,fun i => by simpa [heq] using h (e i)⟩
+  · intro w hw
+    obtain ⟨p,t,h⟩ := (options_iff a b ab hv w).mp hw
+    exact (options_iff a b ab hu _).mpr ⟨p,t,fun i => by simpa [← heq] using h (e.symm i)⟩
+  · intros; ext; simp
+  · intros; ext; simp
 
-private lemma step3_rev (c : Fin 9) (k : Fin 4) :
-    step3 (rev3 c) ⟨3 - k.val, by omega⟩ = step3 c k := by
-  fin_cases c <;> fin_cases k <;> decide
+set_option maxRecDepth 12000 in
+private lemma sum_five (n : ℕ) :
+    (∑ u ∈ injCols 5 4, (options 0 1 u).card ^ n) = 72 * 7^n + 48 * 9^n := by
+  let p := fun u : Col 5 4 => 0 ∈ univ.image u ∧ 4 ∈ univ.image u
+  have he (u : Col 5 4) (hu : u ∈ injCols 5 4) :
+      (options 0 1 u).card ^ n = if p u then 7^n else 9^n := by
+    have hi : Function.Injective u := fun _ _ => (mem_filter.mp hu).2 _ _
+    have hc : (univ.image u).card = 4 := by rw [card_image_of_injective _ hi]; simp
+    obtain ⟨j,_,hj⟩ := exists_mem_notMem_of_card_lt_card
+      (show (univ.image u).card < (univ : Finset (Fin 5)).card by simp [hc])
+    have sub : univ.image u = univ.erase j :=
+      eq_of_subset_of_card_le (fun i h => mem_erase.mpr ⟨by rintro rfl; exact hj h, mem_univ _⟩)
+        (by simp [hc])
+    have he : univ.image u = univ.image j.succAbove := by
+      rw [sub]
+      apply Finset.coe_injective
+      simp [Set.compl_eq_univ_sdiff]
+    have ht : ∀ j : Fin 5, (options 0 1 j.succAbove).card =
+        if 0 ∈ univ.image j.succAbove ∧ 4 ∈ univ.image j.succAbove then 7 else 9 := by
+      intro t
+      fin_cases t <;> decide +kernel
+    rw [option_card 0 1 (by decide) hi (Fin.succAbove_right_injective (p:=j)) he, ht]
+    unfold p
+    rw [he]
+    split <;> simp
+  rw [sum_congr rfl he, sum_ite, sum_const, sum_const, smul_eq_mul, smul_eq_mul]
+  have h7 : ((injCols 5 4).filter p).card = 72 := by decide +kernel
+  have h9 : ((injCols 5 4).filter fun u => ¬p u).card = 48 := by decide +kernel
+  rw [h7,h9]
 
-private lemma step4_rev (c : Fin 7) (m : Fin 3) (k : Fin 4) :
-    step4 (rev4 c) (revM m) ⟨3 - k.val, by omega⟩ = step4 c m k := by
-  fin_cases c <;> fin_cases m <;> fin_cases k <;> decide
+open scoped Classical
 
-private lemma d3_rev (c : Fin 9) : d3 (rev3 c) = -d3 c := by
-  fin_cases c <;> decide
+private noncomputable def E (m k n : ℕ) : Finset (Pts m k n) :=
+  univ.filter good
 
-private lemma d4_rev (c : Fin 7) : d4 (rev4 c) = -d4 c := by
-  fin_cases c <;> decide
+private lemma memE (G : Pts m k n) : G ∈ E m k n ↔ good G := by simp [E]
 
-private lemma d3_cases (c : Fin 9) : d3 c = 0 ∨ d3 c = 1 ∨ d3 c = -1 := by
-  fin_cases c <;> decide
+private lemma recurrence (m n : ℕ) (a b : Fin k) (ab : a ≠ b) :
+    (E m k (n+1)).card = m * (E m k n).card +
+      ∑ u ∈ injCols m k, (options a b u).card ^ n := by
+  let C : Finset (Col m k) := univ.filter fun u => ∀ i, u i = u a
+  have hC : C.card = m := by
+    have he : C = univ.image (fun t : Fin m => fun _ : Fin k => t) := by
+      ext u
+      simp only [C, mem_filter, mem_univ, true_and, mem_image]
+      exact ⟨fun h => ⟨u a,funext fun i => (h i).symm⟩, by rintro ⟨t,rfl⟩; simp⟩
+    rw [he, card_image_of_injective _ (fun _ _ h => congrFun h a)]
+    simp
+  let head := fun G : Pts m k (n+1) => G 0
+  have he (u : Col m k) : ((E m k (n+1)).filter fun G => head G = u).card =
+      (if u ∈ C then (E m k n).card else 0) +
+      (if u ∈ injCols m k then (options a b u).card ^ n else 0) := by
+    let I := Fintype.piFinset (fun _ : Fin n => options a b u)
+    let T := if u ∈ C then E m k n else if u ∈ injCols m k then I else ∅
+    have ht (G : Pts m k n) : G ∈ T ↔ good (Fin.cons u G : Pts m k (n+1)) := by
+      rw [good_cons a b ab]
+      have hc : u ∈ C ↔ ∀ i, u i = u a := by simp [C]
+      have hi : u ∈ injCols m k ↔ Function.Injective u := by
+        simp [injCols, Function.Injective]
+      simp only [T, hc, hi]
+      split_ifs <;> simp_all only [memE, I, Fintype.mem_piFinset, notMem_empty, true_and, false_and]
+    have he : ((E m k (n+1)).filter fun G => head G = u).card = T.card := by
+      symm
+      refine card_bij' (fun G _ => Fin.cons u G) (fun G _ => Fin.tail G) ?_ ?_ ?_ ?_
+      · intro G h
+        exact mem_filter.mpr ⟨(memE _).mpr ((ht G).mp h), rfl⟩
+      · intro G h
+        obtain ⟨h0, rfl⟩ := mem_filter.mp h
+        rw [ht]
+        unfold head
+        rw [Fin.cons_self_tail]
+        exact (memE _).mp h0
+      · intro G _
+        exact Fin.tail_cons (α := fun _ : Fin (n+1) => Col m k) u G
+      · intro G h
+        obtain ⟨_, rfl⟩ := mem_filter.mp h
+        exact Fin.cons_self_tail _
+    rw [he]
+    have dis : u ∈ C → u ∉ injCols m k := by
+      intro hc hi
+      exact ab ((mem_filter.mp hi).2 a b ((mem_filter.mp hc).2 b).symm)
+    unfold T
+    split_ifs <;> simp [I]
+    grind
+  rw [card_eq_sum_card_fiberwise (f:=head) (t:=univ) (fun _ _ => mem_univ _)]
+  simp_rw [he]
+  rw [sum_add_distrib, ← sum_filter, ← sum_filter]
+  simp [hC]
 
-private lemma d4_cases (c : Fin 7) : d4 c = 0 ∨ d4 c = 1 ∨ d4 c = -1 := by
-  fin_cases c <;> decide
+private def display (G : Pts m k n) : Finset (Fin n → Fin m) :=
+  univ.image fun i j => G j i
 
-private lemma rev3_ne (c : Fin 9) (hc : d3 c ≠ 0) : rev3 c ≠ c := by
-  fin_cases c <;> simp_all [d3, rev3]
+private def realPt (x : Fin n → Fin m) : Fin n → ℝ := fun j => ((x j).val : ℝ)
 
-private lemma rev4_ne (c : Fin 7) (hc : d4 c ≠ 0) : rev4 c ≠ c := by
-  fin_cases c <;> simp_all [d4, rev4]
+private lemma mem_good (G : Pts m k n) :
+    G ∈ E m k n ↔ Function.Injective (fun i j => G j i) ∧
+      Collinear ℝ (realPt '' (display G : Set (Fin n → Fin m))) := by
+  rw [memE, good, collinear_iff_exists_forall_eq_smul_vadd]
+  apply and_congr_right
+  intro _
+  constructor
+  · rintro ⟨r,hr⟩
+    choose p v e using hr
+    refine ⟨p,v,?_⟩
+    rintro _ ⟨x,hx,rfl⟩
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    exact ⟨r i, funext fun j => e j i⟩
+  · rintro ⟨p,v,h⟩
+    have hr (i : Fin k) : ∃ r : ℝ, realPt (fun j => G j i) = r • v +ᵥ p :=
+      h _ ⟨_, mem_image_of_mem _ (mem_univ i), rfl⟩
+    choose r e using hr
+    exact ⟨r, fun j => ⟨p j,v j, fun i => congrFun (e i) j⟩⟩
 
-private lemma step3_inj_of_d_ne (c : Fin 9) (hc : d3 c ≠ 0) :
-    Function.Injective (step3 c) := by
-  fin_cases c <;> simp_all [d3] <;> decide
+private theorem ordered (m k n : ℕ) :
+    (E m k n).card = k.factorial *
+      {s : Finset (Fin n → Fin m) | s.card = k ∧
+        Collinear ℝ (realPt '' (s : Set (Fin n → Fin m)))}.ncard := by
+  let C : Finset (Finset (Fin n → Fin m)) := univ.filter fun s =>
+    s.card = k ∧ Collinear ℝ (realPt '' (s : Set (Fin n → Fin m)))
+  have hm : (E m k n : Set (Pts m k n)).MapsTo (display (m:=m) (k:=k) (n:=n)) (C : Set (Finset (Fin n → Fin m))) := by
+    intro G h
+    obtain ⟨hi,hc⟩ := (mem_good G).mp h
+    exact mem_filter.mpr ⟨mem_univ _, by rw [display, card_image_of_injective _ hi]; simp, hc⟩
+  rw [card_eq_sum_card_fiberwise hm]
+  have hf (s) (hs : s ∈ C) :
+      ((E m k n).filter fun G => display G = s).card = k.factorial := by
+    obtain ⟨hc,hl⟩ := (mem_filter.mp hs).2
+    suffices he : ((E m k n).filter fun G => display G = s).card =
+        (univ : Finset (Fin k ↪ s)).card by
+      rw [he, card_univ, Fintype.card_embedding_eq]
+      simp [hc, Nat.descFactorial_self]
+    refine card_bij' (fun G h => ⟨fun i => ⟨fun j => G j i,?_⟩, ?_⟩)
+      (fun g _ j i => (g i).val j) (fun _ _ => mem_univ _) ?_ ?_ ?_
+    · rw [← (mem_filter.mp h).2]
+      exact mem_image_of_mem _ (mem_univ i)
+    · exact fun i j e => ((mem_good _).mp (mem_filter.mp h).1).1 (congrArg Subtype.val e)
+    · intro g _
+      have hi : Function.Injective (fun i => (g i).val) := fun _ _ h => g.injective (Subtype.ext h)
+      have hg : display (m := m) (n := n) (k := k) (fun j i => (g i).val j) = s := by
+        apply eq_of_subset_of_card_le
+        · intro x hx
+          obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+          exact (g i).property
+        · rw [hc,display,card_image_of_injective _ hi]; simp
+      rw [mem_filter, mem_good, hg]
+      exact ⟨⟨hi,hl⟩,rfl⟩
+    · intros; rfl
+    · intros; rfl
+  rw [sum_congr rfl hf, sum_const, smul_eq_mul, mul_comm, ← Set.ncard_coe_finset]
+  simp [C]
 
-private lemma step4_inj_of_d_ne (c : Fin 7) (m : Fin 3) (hc : d4 c ≠ 0) :
-    Function.Injective (step4 c m) := by
-  fin_cases c <;> fin_cases m <;> simp_all [d4] <;> decide
 
-private lemma step4_has_zero_four (c : Fin 7) (m : Fin 3) (hc : d4 c ≠ 0) :
-    (∃ k : Fin 4, step4 c m k = 0) ∧ (∃ k : Fin 4, step4 c m k = 4) := by
-  fin_cases c <;> fin_cases m <;> simp_all [d4] <;> decide
+end OMA.GridCount
 
-private lemma step3_diam_le_three (c : Fin 9) (k0 k4 : Fin 4) :
-    (step3 c k4 : ℕ) - (step3 c k0 : ℕ) ≤ 3 := by
-  fin_cases c <;> fin_cases k0 <;> fin_cases k4 <;> decide
-
-private lemma d3_zero_iff (c : Fin 9) : d3 c = 0 ↔ c.val < 5 := by
-  fin_cases c <;> decide
-
-private lemma d4_zero_iff (c : Fin 7) : d4 c = 0 ↔ c.val < 5 := by
-  fin_cases c <;> decide
-
-private lemma exists_u3_of (a b : Fin 5) (h : ∃ k : ℤ, (b : ℤ) - (a : ℤ) = 3 * k) :
-    ∃ c : Fin 9, x03 c = a ∧ 3 * d3 c = (b : ℤ) - (a : ℤ) := by
-  rcases h with ⟨k, hk⟩
-  fin_cases a <;> fin_cases b <;> first | (simp at hk; omega) | decide
-
-private lemma uniq_u3 (c1 c2 : Fin 9) (hx : x03 c1 = x03 c2) (hd : 3 * d3 c1 = 3 * d3 c2) :
-    c1 = c2 := by
-  fin_cases c1 <;> fin_cases c2 <;> simp_all [x03, d3]
-
-private lemma exists_u4_of (a b : Fin 5) (h : ∃ k : ℤ, (b : ℤ) - (a : ℤ) = 4 * k) :
-    ∃ c : Fin 7, x04 c = a ∧ 4 * d4 c = (b : ℤ) - (a : ℤ) := by
-  rcases h with ⟨k, hk⟩
-  fin_cases a <;> fin_cases b <;> first | (simp at hk; omega) | decide
-
-private lemma uniq_u4 (c1 c2 : Fin 7) (hx : x04 c1 = x04 c2) (hd : 4 * d4 c1 = 4 * d4 c2) :
-    c1 = c2 := by
-  fin_cases c1 <;> fin_cases c2 <;> simp_all [x04, d4]
-
-private lemma fin4_strictMono_eq {f g : Fin 4 → ℕ} (hf : StrictMono f) (hg : StrictMono g)
-    (him : Finset.univ.image f = Finset.univ.image g) : ∀ k : Fin 4, f k = g k := by
-  have haux : ∀ n : ℕ, (hn : n < 4) → f ⟨n, hn⟩ = g ⟨n, hn⟩ := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hn
-      have hfm : f ⟨n, hn⟩ ∈ Finset.univ.image g := by
-        rw [← him]
-        exact Finset.mem_image_of_mem f (Finset.mem_univ _)
-      obtain ⟨m, _, hm⟩ := Finset.mem_image.mp hfm
-      have hgm : g ⟨n, hn⟩ ∈ Finset.univ.image f := by
-        rw [him]
-        exact Finset.mem_image_of_mem g (Finset.mem_univ _)
-      obtain ⟨l, _, hl⟩ := Finset.mem_image.mp hgm
-      have hmn : m.val = n := by
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have heq := ih m.val hlt m.isLt
-          have hltf : f m < f ⟨n, hn⟩ := hf (Fin.mk_lt_mk.mpr hlt)
-          rw [heq, hm] at hltf
-          exact lt_irrefl _ hltf
-        · have hln : n ≤ l.val := by
-            by_contra hln_lt
-            push Not at hln_lt
-            have heq := ih l.val hln_lt l.isLt
-            have hltg : g l < g ⟨n, hn⟩ := hg (Fin.mk_lt_mk.mpr hln_lt)
-            rw [← heq, hl] at hltg
-            exact lt_irrefl _ hltg
-          have hle : f ⟨n, hn⟩ ≤ f l := hf.monotone (Fin.mk_le_mk.mpr hln)
-          have hltg : g ⟨n, hn⟩ < g m := hg (Fin.mk_lt_mk.mpr hgt)
-          rw [hl] at hle
-          rw [hm] at hltg
-          omega
-      have hmeq : m = ⟨n, hn⟩ := Fin.ext hmn
-      rw [hmeq] at hm
-      exact hm.symm
-  intro k
-  exact haux k.val k.isLt
-
+open OMA.GridCount OMA.S_oeis_a178295 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a178295.main := by
-  classical
+  have eq (n : ℕ) : (E 5 4 n).card = 24 * a n := ordered 5 4 n
   intro n
-  let G : Finset (Finset (Fin n → Fin 5)) :=
-    Finset.univ.filter fun s =>
-      s.card = 4 ∧ Collinear ℝ (OMA.S_oeis_a178295.toReal '' (s : Set (Fin n → Fin 5)))
-  have ha_eq : OMA.S_oeis_a178295.a n = G.card := by
-    dsimp [OMA.S_oeis_a178295.a]
-    rw [← Set.ncard_coe_finset G]
-    congr 1
-    ext s
-    simp [G]
-  let W3 : Finset (Fin n → Fin 9) :=
-    Finset.univ.filter fun u => ∃ i : Fin n, d3 (u i) ≠ 0
-  let W4 : Finset (Fin n → Fin 7) :=
-    Finset.univ.filter fun u => ∃ i : Fin n, d4 (u i) ≠ 0
-  have hW3_card : W3.card + 5 ^ n = 9 ^ n := by
-    let Z3 : Finset (Fin n → Fin 9) := Finset.univ.filter fun u => ∀ i : Fin n, d3 (u i) = 0
-    have hZ3_eq : Z3 = (Finset.univ : Finset (Fin n → Fin 5)).image
-        (fun f i => ⟨(f i).val, by omega⟩) := by
-      ext u
-      simp only [Z3, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, d3_zero_iff]
-      constructor
-      · intro hu
-        refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
-      · rintro ⟨f, rfl⟩ i
-        exact (f i).isLt
-    have hZ3_card : Z3.card = 5 ^ n := by
-      rw [hZ3_eq, Finset.card_image_of_injective]
-      · simp
-      · intro f g hfg
-        ext i
-        exact congrArg (fun h => (h i).val) hfg
-    have hpart : W3.card + Z3.card = (Finset.univ : Finset (Fin n → Fin 9)).card := by
-      dsimp [W3, Z3]
-      simpa [not_exists] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin n → Fin 9))) (p := fun u => ∃ i : Fin n, d3 (u i) ≠ 0)
-    rw [hZ3_card] at hpart
-    simpa using hpart
-  have hW4_card : W4.card + 5 ^ n = 7 ^ n := by
-    let Z4 : Finset (Fin n → Fin 7) := Finset.univ.filter fun u => ∀ i : Fin n, d4 (u i) = 0
-    have hZ4_eq : Z4 = (Finset.univ : Finset (Fin n → Fin 5)).image
-        (fun f i => ⟨(f i).val, by omega⟩) := by
-      ext u
-      simp only [Z4, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, d4_zero_iff]
-      constructor
-      · intro hu
-        refine ⟨fun i => ⟨(u i).val, hu i⟩, funext fun i => Fin.ext rfl⟩
-      · rintro ⟨f, rfl⟩ i
-        exact (f i).isLt
-    have hZ4_card : Z4.card = 5 ^ n := by
-      rw [hZ4_eq, Finset.card_image_of_injective]
-      · simp
-      · intro f g hfg
-        ext i
-        exact congrArg (fun h => (h i).val) hfg
-    have hpart : W4.card + Z4.card = (Finset.univ : Finset (Fin n → Fin 7)).card := by
-      dsimp [W4, Z4]
-      simpa [not_exists] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin n → Fin 7))) (p := fun u => ∃ i : Fin n, d4 (u i) ≠ 0)
-    rw [hZ4_card] at hpart
-    simpa using hpart
-  let W : Finset ((Fin n → Fin 9) ⊕ ((Fin n → Fin 7) × Fin 3)) :=
-    W3.disjSum (W4 ×ˢ (Finset.univ : Finset (Fin 3)))
-  have hW_card : W.card = W3.card + 3 * W4.card := by
-    dsimp [W]
-    rw [Finset.card_disjSum, Finset.card_product, Finset.card_fin]
-    ring
-  let p3 : (Fin n → Fin 9) → Fin 4 → (Fin n → Fin 5) := fun u k i => step3 (u i) k
-  let p4 : (Fin n → Fin 7) × Fin 3 → Fin 4 → (Fin n → Fin 5) :=
-    fun w k i => step4 (w.1 i) w.2 k
-  let Φ : (Fin n → Fin 9) ⊕ ((Fin n → Fin 7) × Fin 3) → Finset (Fin n → Fin 5)
-    | Sum.inl u => Finset.univ.image (p3 u)
-    | Sum.inr w => Finset.univ.image (p4 w)
-  let revW : (Fin n → Fin 9) ⊕ ((Fin n → Fin 7) × Fin 3) →
-      (Fin n → Fin 9) ⊕ ((Fin n → Fin 7) × Fin 3)
-    | Sum.inl u => Sum.inl (fun i => rev3 (u i))
-    | Sum.inr (u, m) => Sum.inr (fun i => rev4 (u i), revM m)
-  have hrev_mem : ∀ w ∈ W, revW w ∈ W := by
-    intro w hw
-    rcases Finset.mem_disjSum.mp hw with ⟨u, hu, rfl⟩ | ⟨⟨u, m⟩, hwm, rfl⟩
-    · refine Finset.mem_disjSum.mpr (Or.inl ⟨fun i => rev3 (u i), ?_, rfl⟩)
-      simp only [W3, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-      obtain ⟨i, hi⟩ := hu
-      exact ⟨i, by rw [d3_rev]; omega⟩
-    · refine Finset.mem_disjSum.mpr (Or.inr ⟨(fun i => rev4 (u i), revM m), ?_, rfl⟩)
-      simp only [Finset.mem_product, W4, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
-        at hwm ⊢
-      obtain ⟨i, hi⟩ := hwm
-      exact ⟨i, by rw [d4_rev]; omega⟩
-  have hrev_ne : ∀ w ∈ W, revW w ≠ w := by
-    intro w hw heq
-    rcases Finset.mem_disjSum.mp hw with ⟨u, hu, rfl⟩ | ⟨⟨u, m⟩, hwm, rfl⟩
-    · simp only [W3, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      obtain ⟨i, hi⟩ := hu
-      have h1 : rev3 (u i) = u i :=
-        congrArg (fun x => match x with | Sum.inl v => v i | _ => u i) heq
-      exact rev3_ne (u i) hi h1
-    · simp only [Finset.mem_product, W4, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
-        at hwm
-      obtain ⟨i, hi⟩ := hwm
-      have h1 : rev4 (u i) = u i :=
-        congrArg (fun x => match x with | Sum.inr p => p.1 i | _ => u i) heq
-      exact rev4_ne (u i) hi h1
-  have hPhi_rev : ∀ w, Φ (revW w) = Φ w := by
-    rintro (u | ⟨u, m⟩)
-    · ext x
-      simp only [Φ, revW, Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨k, rfl⟩
-        refine ⟨⟨3 - k.val, by omega⟩, funext fun i => ?_⟩
-        have h := step3_rev (rev3 (u i)) k
-        rwa [rev3_invol] at h
-      · rintro ⟨k, rfl⟩
-        refine ⟨⟨3 - k.val, by omega⟩, funext fun i => ?_⟩
-        exact step3_rev (u i) k
-    · ext x
-      simp only [Φ, revW, Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨k, rfl⟩
-        refine ⟨⟨3 - k.val, by omega⟩, funext fun i => ?_⟩
-        have h := step4_rev (rev4 (u i)) (revM m) k
-        rwa [rev4_invol, revM_invol] at h
-      · rintro ⟨k, rfl⟩
-        refine ⟨⟨3 - k.val, by omega⟩, funext fun i => ?_⟩
-        exact step4_rev (u i) m k
-  have hPhi_mem : ∀ w ∈ W, Φ w ∈ G := by
-    intro w hw
-    rcases Finset.mem_disjSum.mp hw with ⟨u, hu, rfl⟩ | ⟨⟨u, m⟩, hwm, rfl⟩
-    · simp only [W3, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      obtain ⟨i₀, hi₀⟩ := hu
-      have hinj : Function.Injective (p3 u) := by
-        intro j k hjk
-        exact step3_inj_of_d_ne (u i₀) hi₀ (congrFun hjk i₀)
-      have hcard : (Φ (Sum.inl u)).card = 4 := by
-        dsimp [Φ]
-        rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
-      have hcol : Collinear ℝ
-          (OMA.S_oeis_a178295.toReal '' (Φ (Sum.inl u) : Set (Fin n → Fin 5))) := by
-        rw [collinear_iff_exists_forall_eq_smul_vadd]
-        refine ⟨fun i => ((x03 (u i) : ℕ) : ℝ), fun i => (d3 (u i) : ℝ), ?_⟩
-        rintro _ ⟨x, hx, rfl⟩
-        simp only [Φ, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and] at hx
-        obtain ⟨k, rfl⟩ := hx
-        refine ⟨(k : ℝ), funext fun i => ?_⟩
-        dsimp [OMA.S_oeis_a178295.toReal, p3]
-        have hv : ((step3 (u i) k : ℕ) : ℝ) = ((x03 (u i) : ℕ) : ℝ) + (k : ℝ) * (d3 (u i) : ℝ) := by
-          exact_mod_cast step3_val (u i) k
-        simpa [vadd_eq_add, add_comm] using hv
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcard, hcol⟩
-    · simp only [Finset.mem_product, W4, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
-        at hwm
-      obtain ⟨i₀, hi₀⟩ := hwm
-      have hinj : Function.Injective (p4 (u, m)) := by
-        intro j k hjk
-        exact step4_inj_of_d_ne (u i₀) m hi₀ (congrFun hjk i₀)
-      have hcard : (Φ (Sum.inr (u, m))).card = 4 := by
-        dsimp [Φ]
-        rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
-      have hcol : Collinear ℝ (OMA.S_oeis_a178295.toReal ''
-          (Φ (Sum.inr (u, m)) : Set (Fin n → Fin 5))) := by
-        rw [collinear_iff_exists_forall_eq_smul_vadd]
-        refine ⟨fun i => ((x04 (u i) : ℕ) : ℝ), fun i => (d4 (u i) : ℝ), ?_⟩
-        rintro _ ⟨x, hx, rfl⟩
-        simp only [Φ, Finset.mem_coe, Finset.mem_image, Finset.mem_univ, true_and] at hx
-        obtain ⟨k, rfl⟩ := hx
-        refine ⟨(idx4 m k : ℝ), funext fun i => ?_⟩
-        dsimp [OMA.S_oeis_a178295.toReal, p4]
-        have hv : ((step4 (u i) m k : ℕ) : ℝ) =
-            ((x04 (u i) : ℕ) : ℝ) + (idx4 m k : ℝ) * (d4 (u i) : ℝ) := by
-          exact_mod_cast step4_val (u i) m k
-        simpa [vadd_eq_add, add_comm] using hv
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcard, hcol⟩
-  have hfiber_pair : ∀ s ∈ G, ∃ w ∈ W, Φ w = s ∧ ∀ w' ∈ W, Φ w' = s → w' = w ∨ w' = revW w := by
-    intro s hs
-    obtain ⟨hs_card, hs_col⟩ := (Finset.mem_filter.mp hs).2
-    rw [collinear_iff_exists_forall_eq_smul_vadd] at hs_col
-    obtain ⟨p₀, v, hv⟩ := hs_col
-    have hv_ne : v ≠ 0 := by
-      intro hv0
-      have hsub1 : s.card ≤ 1 := by
-        apply Finset.card_le_one.mpr
-        intro a ha b hb
-        obtain ⟨ra, hra⟩ := hv _ ⟨a, ha, rfl⟩
-        obtain ⟨rb, hrb⟩ := hv _ ⟨b, hb, rfl⟩
-        have htr : OMA.S_oeis_a178295.toReal a = OMA.S_oeis_a178295.toReal b := by
-          rw [hra, hrb, hv0, smul_zero, smul_zero]
-        exact funext fun i => Fin.ext (by
-          have := congrFun htr i
-          dsimp [OMA.S_oeis_a178295.toReal] at this
-          exact_mod_cast this)
-      omega
-    obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin n, v i₀ ≠ 0 := by
-      by_contra h0
-      push Not at h0
-      exact hv_ne (funext h0)
-    have hcoord_inj : Set.InjOn (fun x : Fin n → Fin 5 => x i₀) (s : Set (Fin n → Fin 5)) := by
-      intro a ha b hb hab
-      obtain ⟨ra, hra⟩ := hv _ ⟨a, ha, rfl⟩
-      obtain ⟨rb, hrb⟩ := hv _ ⟨b, hb, rfl⟩
-      have ha0 := congrFun hra i₀
-      have hb0 := congrFun hrb i₀
-      have hab0 : a i₀ = b i₀ := hab
-      have htr0 : OMA.S_oeis_a178295.toReal a i₀ = OMA.S_oeis_a178295.toReal b i₀ := by
-        dsimp [OMA.S_oeis_a178295.toReal]
-        rw [hab0]
-      rw [ha0, hb0] at htr0
-      have hr : ra = rb := by
-        have : (ra - rb) * v i₀ = 0 := by
-          simp only [vadd_eq_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at htr0
-          linarith
-        rcases mul_eq_zero.mp this with h | h
-        · linarith
-        · exact absurd h hi₀
-      have htr : OMA.S_oeis_a178295.toReal a = OMA.S_oeis_a178295.toReal b := by
-        rw [hra, hrb, hr]
-      exact funext fun i => Fin.ext (by
-        have := congrFun htr i
-        dsimp [OMA.S_oeis_a178295.toReal] at this
-        exact_mod_cast this)
-    let T : Finset (Fin 5) := s.image (fun x => x i₀)
-    have hT_card : T.card = 4 := by
-      dsimp [T]
-      rw [Finset.card_image_of_injOn hcoord_inj, hs_card]
-    let eT : Fin 4 ≃o T := T.orderIsoOfFin hT_card
-    have hx_ex : ∀ k : Fin 4, ∃! x ∈ s, x i₀ = (eT k).1 := by
-      intro k
-      have hkT : (eT k).1 ∈ T := (eT k).2
-      dsimp [T] at hkT
-      obtain ⟨x, hx, hxi⟩ := Finset.mem_image.mp hkT
-      exact ⟨x, ⟨hx, hxi⟩, fun y ⟨hy, hyi⟩ => hcoord_inj hy hx (hyi.trans hxi.symm)⟩
-    let x : Fin 4 → (Fin n → Fin 5) := fun k => Classical.choose (hx_ex k)
-    have hx_mem : ∀ k : Fin 4, x k ∈ s := fun k => (Classical.choose_spec (hx_ex k)).1.1
-    have hx_coord : ∀ k : Fin 4, x k i₀ = (eT k).1 := fun k => (Classical.choose_spec (hx_ex k)).1.2
-    have hx_mono : StrictMono (fun k : Fin 4 => (x k i₀ : ℕ)) := by
-      intro j k hjk
-      dsimp only
-      rw [hx_coord j, hx_coord k]
-      exact eT.strictMono hjk
-    have hs_eq : s = Finset.univ.image x := by
-      apply Finset.eq_of_subset_of_card_le
-      · intro y hy
-        have hyT : y i₀ ∈ T := Finset.mem_image_of_mem _ hy
-        let k := eT.symm ⟨y i₀, hyT⟩
-        have hk : (eT k).1 = y i₀ := congrArg Subtype.val (eT.apply_symm_apply ⟨y i₀, hyT⟩)
-        have hxy : x k = y := hcoord_inj (hx_mem k) hy ((hx_coord k).trans hk)
-        exact Finset.mem_image.mpr ⟨k, Finset.mem_univ _, hxy⟩
-      · rw [hs_card, Finset.card_image_of_injective]
-        · rw [Finset.card_fin]
-        · intro j k hjk
-          by_contra hne
-          rcases lt_or_gt_of_ne hne with h | h
-          · exact (hx_mono h).ne (congrArg (fun f => (f i₀ : ℕ)) hjk)
-          · exact (hx_mono h).ne.symm (congrArg (fun f => (f i₀ : ℕ)) hjk)
-    have hline : ∀ (k : Fin 4) (i : Fin n),
-        (((x k i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ)) * (((x 3 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ)) =
-        (((x k i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ)) * (((x 3 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ)) := by
-      intro k i
-      obtain ⟨r0, hr0⟩ := hv _ ⟨x 0, hx_mem 0, rfl⟩
-      obtain ⟨rk, hrk⟩ := hv _ ⟨x k, hx_mem k, rfl⟩
-      obtain ⟨r3, hr3⟩ := hv _ ⟨x 3, hx_mem 3, rfl⟩
-      have h0i := congrFun hr0 i
-      have hki := congrFun hrk i
-      have h3i := congrFun hr3 i
-      have h00 := congrFun hr0 i₀
-      have hk0 := congrFun hrk i₀
-      have h30 := congrFun hr3 i₀
-      simp only [OMA.S_oeis_a178295.toReal, vadd_eq_add, Pi.add_apply, Pi.smul_apply,
-        smul_eq_mul] at h0i hki h3i h00 hk0 h30
-      have hreal : ((((x k i : ℕ) : ℝ) - ((x 0 i : ℕ) : ℝ)) *
-            (((x 3 i₀ : ℕ) : ℝ) - ((x 0 i₀ : ℕ) : ℝ))) =
-          ((((x k i₀ : ℕ) : ℝ) - ((x 0 i₀ : ℕ) : ℝ)) *
-            (((x 3 i : ℕ) : ℝ) - ((x 0 i : ℕ) : ℝ))) := by
-        rw [hki, h0i, h30, h00, hk0, h3i]
-        ring
-      exact_mod_cast hreal
-    have h0lt1 : (x 0 i₀ : ℕ) < (x 1 i₀ : ℕ) := hx_mono (by decide : (0 : Fin 4) < 1)
-    have h1lt2 : (x 1 i₀ : ℕ) < (x 2 i₀ : ℕ) := hx_mono (by decide : (1 : Fin 4) < 2)
-    have h2lt3 : (x 2 i₀ : ℕ) < (x 3 i₀ : ℕ) := hx_mono (by decide : (2 : Fin 4) < 3)
-    have h3le4 : (x 3 i₀ : ℕ) ≤ 4 := Nat.lt_succ_iff.mp (x 3 i₀).isLt
-    have hA : (x 3 i₀ : ℕ) - (x 0 i₀ : ℕ) = 3 ∨ (x 3 i₀ : ℕ) - (x 0 i₀ : ℕ) = 4 := by omega
-    rcases hA with hA3 | hA4
-    · have hdvd3 : ∀ i : Fin n, ∃ q : ℤ, ((x 3 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ) = 3 * q := by
-        intro i
-        have h1 := hline 1 i
-        have hA_z : ((x 3 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 3 := by omega
-        have hp1_z : ((x 1 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 1 := by omega
-        rw [hA_z, hp1_z, one_mul] at h1
-        exact ⟨((x 1 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ), by linarith⟩
-      let u : Fin n → Fin 9 := fun i => Classical.choose (exists_u3_of (x 0 i) (x 3 i) (hdvd3 i))
-      have hu_spec : ∀ i : Fin n, x03 (u i) = x 0 i ∧
-          3 * d3 (u i) = ((x 3 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ) :=
-        fun i => Classical.choose_spec (exists_u3_of (x 0 i) (x 3 i) (hdvd3 i))
-      have huW : Sum.inl u ∈ W := by
-        refine Finset.mem_disjSum.mpr (Or.inl ⟨u, ?_, rfl⟩)
-        simp only [W3, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨i₀, ?_⟩
-        have h := (hu_spec i₀).2
-        omega
-      have hu_step : ∀ k : Fin 4, p3 u k = x k := by
-        intro k
-        ext i
-        have hlk := hline k i
-        have hA_z : ((x 3 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 3 := by omega
-        have hpk_z : ((x k i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = (k : ℕ) := by
-          fin_cases k <;> simp <;> omega
-        rw [hA_z, hpk_z] at hlk
-        have hsv := step3_val (u i) k
-        have hsp := hu_spec i
-        have h0_eq : ((x03 (u i) : ℕ) : ℤ) = ((x 0 i : ℕ) : ℤ) := by rw [hsp.1]
-        rw [← hsp.2] at hlk
-        have h3_eq : ((x k i : ℕ) : ℤ) = ((step3 (u i) k : ℕ) : ℤ) := by
-          linarith [show ((k : ℕ) : ℤ) * (3 * d3 (u i)) = 3 * (((k : ℕ) : ℤ) * d3 (u i)) by ring]
-        exact_mod_cast h3_eq.symm
-      have hPhi_u : Φ (Sum.inl u) = s := by
-        rw [hs_eq]
-        dsimp [Φ]
-        exact Finset.image_congr fun k _ => hu_step k
-      refine ⟨Sum.inl u, huW, hPhi_u, ?_⟩
-      rintro (u' | ⟨u', m'⟩) hw' hPhi'
-      · have hu'_ne : d3 (u' i₀) ≠ 0 := by
-          intro hd0
-          have himg : s.image (fun y => y i₀) ⊆ {x03 (u' i₀)} := by
-            intro z hz
-            rw [← hPhi'] at hz
-            simp only [Φ, Finset.mem_image, Finset.mem_univ, true_and] at hz
-            rcases hz with ⟨y, ⟨k, rfl⟩, rfl⟩
-            simp only [Finset.mem_singleton]
-            apply Fin.ext
-            have := step3_val (u' i₀) k
-            rw [hd0, mul_zero, add_zero] at this
-            exact_mod_cast this
-          have := Finset.card_le_card himg
-          rw [Finset.card_singleton] at this
-          change T.card ≤ 1 at this
-          omega
-        have hor : d3 (u' i₀) = 1 ∨ d3 (u' i₀) = -1 := by
-          rcases d3_cases (u' i₀) with h0 | h1 | h2
-          · exact absurd h0 hu'_ne
-          · exact Or.inl h1
-          · exact Or.inr h2
-        have hcheck_pos : ∀ v : Fin n → Fin 9, Φ (Sum.inl v) = s → d3 (v i₀) = 1 → v = u := by
-          intro v hPhiv hv1
-          have hv_step : ∀ k : Fin 4, p3 v k = x k := by
-            have hmonov : StrictMono (fun k : Fin 4 => (p3 v k i₀ : ℕ)) := by
-              intro a b hab
-              dsimp [p3]
-              have hab' : (a : ℕ) < (b : ℕ) := hab
-              have ha := step3_val (v i₀) a
-              have hb := step3_val (v i₀) b
-              rw [hv1] at ha hb
-              omega
-            have himg_eq : Finset.univ.image (fun k : Fin 4 => (p3 v k i₀ : ℕ)) =
-                Finset.univ.image (fun k : Fin 4 => (x k i₀ : ℕ)) := by
-              have h1 : Finset.univ.image (fun k : Fin 4 => (p3 v k i₀ : ℕ)) =
-                  (Φ (Sum.inl v)).image (fun y => (y i₀ : ℕ)) := by
-                ext z; simp [Φ]
-              have h2 : Finset.univ.image (fun k : Fin 4 => (x k i₀ : ℕ)) =
-                  s.image (fun y => (y i₀ : ℕ)) := by
-                ext z; simp [hs_eq]
-              rw [h1, h2, hPhiv]
-            have hcoord_eq : ∀ k : Fin 4, p3 v k i₀ = x k i₀ := by
-              have hc := fin4_strictMono_eq hmonov hx_mono himg_eq
-              intro k; exact Fin.ext (hc k)
-            intro k
-            have hmem : p3 v k ∈ s := by
-              rw [← hPhiv]; exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
-            exact hcoord_inj hmem (hx_mem k) (hcoord_eq k)
-          funext i
-          refine uniq_u3 (v i) (u i) ?_ ?_
-          · have h0 := congrFun (hv_step 0) i
-            have hv0 := step3_val (v i) 0
-            have hk0 : (((0 : Fin 4) : ℕ) : ℤ) = 0 := rfl
-            rw [hk0, zero_mul, add_zero] at hv0
-            rw [(hu_spec i).1, ← h0]
-            exact Fin.ext (by dsimp [p3]; exact_mod_cast hv0.symm)
-          · have h0 := congrFun (hv_step 0) i
-            have h3 := congrFun (hv_step 3) i
-            have hv0 := step3_val (v i) 0
-            have hv3 := step3_val (v i) 3
-            have hk0 : (((0 : Fin 4) : ℕ) : ℤ) = 0 := rfl
-            have hk3 : (((3 : Fin 4) : ℕ) : ℤ) = 3 := rfl
-            rw [hk0, zero_mul, add_zero] at hv0
-            rw [hk3] at hv3
-            have h0_z : ((x 0 i : ℕ) : ℤ) = ((x03 (v i) : ℕ) : ℤ) := by
-              dsimp [p3] at h0; rw [← h0]; exact_mod_cast hv0
-            have h3_z : ((x 3 i : ℕ) : ℤ) = ((step3 (v i) 3 : ℕ) : ℤ) := by
-              dsimp [p3] at h3; rw [← h3]
-            rw [(hu_spec i).2]
-            linarith
-        rcases hor with hv1 | hv_neg
-        · exact Or.inl (congrArg Sum.inl (hcheck_pos u' hPhi' hv1))
-        · have hrev_d : d3 (rev3 (u' i₀)) = 1 := by rw [d3_rev, hv_neg]; norm_num
-          have hrev_eq := hcheck_pos (fun i => rev3 (u' i))
-            ((hPhi_rev (Sum.inl u')).trans hPhi') hrev_d
-          right
-          congr 1
-          funext i
-          have := congrFun hrev_eq i
-          rw [← this, rev3_invol]
-      · exfalso
-        have hu'_ne : d4 (u' i₀) ≠ 0 := by
-          intro hd0
-          have himg : s.image (fun y => y i₀) ⊆ {x04 (u' i₀)} := by
-            intro z hz
-            rw [← hPhi'] at hz
-            simp only [Φ, Finset.mem_image, Finset.mem_univ, true_and] at hz
-            rcases hz with ⟨y, ⟨k, rfl⟩, rfl⟩
-            simp only [Finset.mem_singleton]
-            apply Fin.ext
-            have := step4_val (u' i₀) m' k
-            rw [hd0, mul_zero, add_zero] at this
-            exact_mod_cast this
-          have := Finset.card_le_card himg
-          rw [Finset.card_singleton] at this
-          change T.card ≤ 1 at this
-          omega
-        obtain ⟨⟨k0, hk0_eq⟩, ⟨k4, hk4_eq⟩⟩ := step4_has_zero_four (u' i₀) m' hu'_ne
-        have hp0_mem : p4 (u', m') k0 ∈ s := by
-          rw [← hPhi']; exact Finset.mem_image_of_mem _ (Finset.mem_univ k0)
-        have hp4_mem : p4 (u', m') k4 ∈ s := by
-          rw [← hPhi']; exact Finset.mem_image_of_mem _ (Finset.mem_univ k4)
-        rw [hs_eq, Finset.mem_image] at hp0_mem hp4_mem
-        obtain ⟨j0, _, hj0⟩ := hp0_mem
-        obtain ⟨j4, _, hj4⟩ := hp4_mem
-        have hj0_val : (x j0 i₀ : ℕ) = 0 := by
-          have := congrFun hj0 i₀
-          dsimp [p4] at this
-          rw [hk0_eq] at this
-          simpa using congrArg Fin.val this
-        have hj4_val : (x j4 i₀ : ℕ) = 4 := by
-          have := congrFun hj4 i₀
-          dsimp [p4] at this
-          rw [hk4_eq] at this
-          simpa using congrArg Fin.val this
-        have hle0 : (x 0 i₀ : ℕ) ≤ (x j0 i₀ : ℕ) := hx_mono.monotone (Fin.zero_le j0)
-        have hle4 : (x j4 i₀ : ℕ) ≤ (x 3 i₀ : ℕ) := hx_mono.monotone (Fin.le_last j4)
-        omega
-    · have hx0_eq : (x 0 i₀ : ℕ) = 0 := by omega
-      have hx3_eq : (x 3 i₀ : ℕ) = 4 := by omega
-      have hdvd4 : ∀ i : Fin n, ∃ q : ℤ, ((x 3 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ) = 4 * q := by
-        intro i
-        have hA_z : ((x 3 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 4 := by omega
-        by_cases hx1 : (x 1 i₀ : ℕ) = 1
-        · have h1 := hline 1 i
-          have hp1_z : ((x 1 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 1 := by omega
-          rw [hA_z, hp1_z, one_mul] at h1
-          exact ⟨((x 1 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ), by linarith⟩
-        · have hx2 : (x 2 i₀ : ℕ) = 3 := by omega
-          have h2 := hline 2 i
-          have hp2_z : ((x 2 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 3 := by omega
-          rw [hA_z, hp2_z] at h2
-          exact ⟨((x 3 i : ℕ) : ℤ) - ((x 2 i : ℕ) : ℤ), by linarith⟩
-      let m : Fin 3 := if (x 1 i₀ : ℕ) = 2 then 0 else if (x 2 i₀ : ℕ) = 3 then 1 else 2
-      have hm_spec : ∀ k : Fin 4, idx4 m k = ((x k i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) := by
-        intro k
-        dsimp [m]
-        split_ifs <;> fin_cases k <;> simp [idx4] <;> omega
-      let u : Fin n → Fin 7 := fun i => Classical.choose (exists_u4_of (x 0 i) (x 3 i) (hdvd4 i))
-      have hu_spec : ∀ i : Fin n, x04 (u i) = x 0 i ∧
-          4 * d4 (u i) = ((x 3 i : ℕ) : ℤ) - ((x 0 i : ℕ) : ℤ) :=
-        fun i => Classical.choose_spec (exists_u4_of (x 0 i) (x 3 i) (hdvd4 i))
-      have huW : Sum.inr (u, m) ∈ W := by
-        refine Finset.mem_disjSum.mpr (Or.inr ⟨(u, m), ?_, rfl⟩)
-        simp only [Finset.mem_product, W4, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
-        refine ⟨i₀, ?_⟩
-        have h := (hu_spec i₀).2
-        omega
-      have hu_step : ∀ k : Fin 4, p4 (u, m) k = x k := by
-        intro k
-        ext i
-        have hlk := hline k i
-        have hA_z : ((x 3 i₀ : ℕ) : ℤ) - ((x 0 i₀ : ℕ) : ℤ) = 4 := by omega
-        rw [hA_z, ← hm_spec k] at hlk
-        have hsv := step4_val (u i) m k
-        have hsp := hu_spec i
-        have h0_eq : ((x04 (u i) : ℕ) : ℤ) = ((x 0 i : ℕ) : ℤ) := by rw [hsp.1]
-        rw [← hsp.2] at hlk
-        have h4_eq : ((x k i : ℕ) : ℤ) = ((step4 (u i) m k : ℕ) : ℤ) := by
-          linarith [show idx4 m k * (4 * d4 (u i)) = 4 * (idx4 m k * d4 (u i)) by ring]
-        exact_mod_cast h4_eq.symm
-      have hPhi_u : Φ (Sum.inr (u, m)) = s := by
-        rw [hs_eq]
-        dsimp [Φ]
-        exact Finset.image_congr fun k _ => hu_step k
-      refine ⟨Sum.inr (u, m), huW, hPhi_u, ?_⟩
-      rintro (u' | ⟨u', m'⟩) hw' hPhi'
-      · exfalso
-        have himg_eq : (Φ (Sum.inl u')).image (fun y => (y i₀ : ℕ)) =
-            s.image (fun y => (y i₀ : ℕ)) := by rw [hPhi']
-        have h0_mem : 0 ∈ (Φ (Sum.inl u')).image (fun y => (y i₀ : ℕ)) := by
-          rw [himg_eq, hs_eq]
-          exact Finset.mem_image.mpr ⟨x 0, Finset.mem_image_of_mem _ (Finset.mem_univ 0), hx0_eq⟩
-        have h4_mem : 4 ∈ (Φ (Sum.inl u')).image (fun y => (y i₀ : ℕ)) := by
-          rw [himg_eq, hs_eq]
-          exact Finset.mem_image.mpr ⟨x 3, Finset.mem_image_of_mem _ (Finset.mem_univ 3), hx3_eq⟩
-        simp only [Φ, Finset.mem_image, Finset.mem_univ, true_and] at h0_mem h4_mem
-        rcases h0_mem with ⟨_, ⟨k0, rfl⟩, hk0⟩
-        rcases h4_mem with ⟨_, ⟨k4, rfl⟩, hk4⟩
-        have hdiam := step3_diam_le_three (u' i₀) k0 k4
-        dsimp [p3] at hk0 hk4
-        omega
-      · have hu'_ne : d4 (u' i₀) ≠ 0 := by
-          intro hd0
-          have himg : s.image (fun y => y i₀) ⊆ {x04 (u' i₀)} := by
-            intro z hz
-            rw [← hPhi'] at hz
-            simp only [Φ, Finset.mem_image, Finset.mem_univ, true_and] at hz
-            rcases hz with ⟨y, ⟨k, rfl⟩, rfl⟩
-            simp only [Finset.mem_singleton]
-            apply Fin.ext
-            have := step4_val (u' i₀) m' k
-            rw [hd0, mul_zero, add_zero] at this
-            exact_mod_cast this
-          have := Finset.card_le_card himg
-          rw [Finset.card_singleton] at this
-          change T.card ≤ 1 at this
-          omega
-        have hor : d4 (u' i₀) = 1 ∨ d4 (u' i₀) = -1 := by
-          rcases d4_cases (u' i₀) with h0 | h1 | h2
-          · exact absurd h0 hu'_ne
-          · exact Or.inl h1
-          · exact Or.inr h2
-        have hcheck_pos : ∀ (v : Fin n → Fin 7) (mv : Fin 3),
-            Φ (Sum.inr (v, mv)) = s → d4 (v i₀) = 1 → (v, mv) = (u, m) := by
-          intro v mv hPhiv hv1
-          have hidx_mono : StrictMono (idx4 mv) := by
-            fin_cases mv <;> decide
-          have hmonov : StrictMono (fun k : Fin 4 => (p4 (v, mv) k i₀ : ℕ)) := by
-            intro a b hab
-            dsimp [p4]
-            have ha := step4_val (v i₀) mv a
-            have hb := step4_val (v i₀) mv b
-            rw [hv1] at ha hb
-            have hlt : idx4 mv a < idx4 mv b := hidx_mono hab
-            omega
-          have himg_eq : Finset.univ.image (fun k : Fin 4 => (p4 (v, mv) k i₀ : ℕ)) =
-              Finset.univ.image (fun k : Fin 4 => (x k i₀ : ℕ)) := by
-            have h1 : Finset.univ.image (fun k : Fin 4 => (p4 (v, mv) k i₀ : ℕ)) =
-                (Φ (Sum.inr (v, mv))).image (fun y => (y i₀ : ℕ)) := by
-              ext z; simp [Φ]
-            have h2 : Finset.univ.image (fun k : Fin 4 => (x k i₀ : ℕ)) =
-                s.image (fun y => (y i₀ : ℕ)) := by
-              ext z; simp [hs_eq]
-            rw [h1, h2, hPhiv]
-          have hv_step : ∀ k : Fin 4, p4 (v, mv) k = x k := by
-            have hc := fin4_strictMono_eq hmonov hx_mono himg_eq
-            intro k
-            have hmem : p4 (v, mv) k ∈ s := by
-              rw [← hPhiv]; exact Finset.mem_image_of_mem _ (Finset.mem_univ k)
-            exact hcoord_inj hmem (hx_mem k) (Fin.ext (hc k))
-          have hmv_eq : mv = m := by
-            have h1 : idx4 mv 1 = idx4 m 1 := by
-              have hst1 := step4_val (v i₀) mv 1
-              have hst0 := step4_val (v i₀) mv 0
-              have h0_eq : ((p4 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 0) i₀]
-              have h1_eq : ((p4 (v, mv) 1 i₀ : ℕ) : ℤ) = ((x 1 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 1) i₀]
-              have hi0 : idx4 mv 0 = 0 := by fin_cases mv <;> rfl
-              rw [hv1] at hst1 hst0
-              rw [hi0] at hst0
-              dsimp [p4] at h0_eq h1_eq
-              rw [hm_spec 1]
-              linarith
-            have h2 : idx4 mv 2 = idx4 m 2 := by
-              have hst2 := step4_val (v i₀) mv 2
-              have hst0 := step4_val (v i₀) mv 0
-              have h0_eq : ((p4 (v, mv) 0 i₀ : ℕ) : ℤ) = ((x 0 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 0) i₀]
-              have h2_eq : ((p4 (v, mv) 2 i₀ : ℕ) : ℤ) = ((x 2 i₀ : ℕ) : ℤ) := by
-                rw [congrFun (hv_step 2) i₀]
-              have hi0 : idx4 mv 0 = 0 := by fin_cases mv <;> rfl
-              rw [hv1] at hst2 hst0
-              rw [hi0] at hst0
-              dsimp [p4] at h0_eq h2_eq
-              rw [hm_spec 2]
-              linarith
-            have hfin : ∀ a b : Fin 3, idx4 a 1 = idx4 b 1 → idx4 a 2 = idx4 b 2 → a = b := by
-              intro a b ha hb
-              fin_cases a <;> fin_cases b <;> revert ha hb <;> decide
-            exact hfin mv m h1 h2
-          refine Prod.ext (funext fun i => ?_) hmv_eq
-          refine uniq_u4 (v i) (u i) ?_ ?_
-          · have h0 := congrFun (hv_step 0) i
-            have hv0 := step4_val (v i) mv 0
-            have hi0 : idx4 mv 0 = 0 := by fin_cases mv <;> rfl
-            rw [hi0, zero_mul, add_zero] at hv0
-            rw [(hu_spec i).1, ← h0]
-            exact Fin.ext (by dsimp [p4]; exact_mod_cast hv0.symm)
-          · have h0 := congrFun (hv_step 0) i
-            have h3 := congrFun (hv_step 3) i
-            have hv0 := step4_val (v i) mv 0
-            have hv3 := step4_val (v i) mv 3
-            have hi0 : idx4 mv 0 = 0 := by fin_cases mv <;> rfl
-            have hi3 : idx4 mv 3 = 4 := by fin_cases mv <;> rfl
-            rw [hi0, zero_mul, add_zero] at hv0
-            rw [hi3] at hv3
-            have h0_z : ((x 0 i : ℕ) : ℤ) = ((x04 (v i) : ℕ) : ℤ) := by
-              dsimp [p4] at h0; rw [← h0]; exact_mod_cast hv0
-            have h3_z : ((x 3 i : ℕ) : ℤ) = ((step4 (v i) mv 3 : ℕ) : ℤ) := by
-              dsimp [p4] at h3; rw [← h3]
-            rw [(hu_spec i).2]
-            linarith
-        rcases hor with hv1 | hv_neg
-        · exact Or.inl (congrArg Sum.inr (hcheck_pos u' m' hPhi' hv1))
-        · have hrev_d : d4 (rev4 (u' i₀)) = 1 := by rw [d4_rev, hv_neg]; norm_num
-          have hrev_eq := hcheck_pos (fun i => rev4 (u' i)) (revM m')
-            ((hPhi_rev (Sum.inr (u', m'))).trans hPhi') hrev_d
-          right
-          have h1 := congrArg Prod.fst hrev_eq
-          have h2 := congrArg Prod.snd hrev_eq
-          dsimp only at h1 h2
-          refine congrArg Sum.inr (Prod.ext ?_ ?_)
-          · funext i
-            dsimp only
-            have := congrFun h1 i
-            rw [← this, rev4_invol]
-          · dsimp only
-            rw [← h2, revM_invol]
-  have hcard_eq : W.card = 2 * G.card := by
-    rw [Finset.card_eq_sum_card_fiberwise hPhi_mem]
-    have hfib2 : ∀ s ∈ G, (W.filter fun w => Φ w = s).card = 2 := by
-      intro s hs
-      obtain ⟨w, hw, hPhiw, huniq⟩ := hfiber_pair s hs
-      have hset : W.filter (fun w' => Φ w' = s) = {w, revW w} := by
-        ext w'
-        simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hw', hPhiw'⟩
-          exact huniq w' hw' hPhiw'
-        · rintro (rfl | rfl)
-          · exact ⟨hw, hPhiw⟩
-          · exact ⟨hrev_mem w hw, (hPhi_rev w).trans hPhiw⟩
-      rw [hset, Finset.card_pair (hrev_ne w hw).symm]
-    rw [Finset.sum_congr rfl hfib2, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hz3 : (W3.card : ℤ) + 5 ^ n = 9 ^ n := by exact_mod_cast hW3_card
-  have hz4 : (W4.card : ℤ) + 5 ^ n = 7 ^ n := by exact_mod_cast hW4_card
-  have hzW : (W.card : ℤ) = (W3.card : ℤ) + 3 * (W4.card : ℤ) := by exact_mod_cast hW_card
-  have hzc : (W.card : ℤ) = 2 * (G.card : ℤ) := by exact_mod_cast hcard_eq
-  rw [ha_eq]
-  linarith
+  induction n with
+  | zero =>
+    have he : E 5 4 0 = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro G h
+      exact (show (0 : Fin 4) ≠ 1 by decide)
+        (((memE G).mp h).1 (funext fun i => Fin.elim0 i))
+    have h := eq 0
+    rw [he, Finset.card_empty] at h
+    norm_num
+    omega
+  | succ n ih =>
+    have h := recurrence 5 n (0 : Fin 4) 1 (by decide)
+    rw [eq, eq, sum_five] at h
+    zify at h
+    simp only [pow_succ]
+    linarith

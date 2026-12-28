@@ -32,15 +32,7 @@ lemma reps_cons {m N : ℕ} (v : Fin N) (t : Fin (m + 1) → Fin N) :
     reps (Fin.cons v t : Fin (m + 2) → Fin N) = (if v = t 0 then [v] else []) ++ reps t := by
   unfold reps
   rw [List.finRange_succ, List.filterMap_cons, List.filterMap_map]
-  have hf : ((fun i : Fin (m + 1) => if (Fin.cons v t : Fin (m + 2) → Fin N) i.castSucc =
-      (Fin.cons v t : Fin (m + 2) → Fin N) i.succ then some ((Fin.cons v t : Fin (m + 2) → Fin N)
-        i.castSucc) else none) ∘ Fin.succ) =
-      fun i : Fin m => if t i.castSucc = t i.succ then some (t i.castSucc) else none := by
-    funext i
-    simp only [Function.comp_apply, ← Fin.succ_castSucc, Fin.cons_succ]
-  rw [hf]
-  simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.succ_zero_eq_one, Fin.cons_one]
-  by_cases h : v = t 0 <;> simp [h]
+  by_cases h : v = t 0 <;> simp [h, Function.comp_def, ← Fin.succ_castSucc]
 
 /-- The arrays continuing from last value v with last repeated value r (none: no repeat yet). -/
 def Vd {m n : ℕ} (r : Option (Fin (n + 1))) (v : Fin (n + 1)) (t : Fin m → Fin (n + 1)) : Prop :=
@@ -101,61 +93,18 @@ lemma G_succ {n : ℕ} (m : ℕ) (v : Fin (n + 1)) (r : Option (Fin (n + 1))) :
       ∑ a : Fin (n + 1), if a = v then 0 else G m a r := by
   rw [← split_sum]
   unfold G
-  rw [card_eq_sum_card_fiberwise (f := fun t => t 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun a _ => ?_)
-  rw [filter_filter]
+  simp only [Finset.card_filter]
+  rw [← (Fin.consEquiv fun _ : Fin (m + 1) => Fin (n + 1)).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, Vd_cons]
   by_cases ha : a = v
-  · subst ha
-    rw [if_pos rfl]
+  · rw [if_pos ha]
+    simp only [if_pos ha.symm]
+    rw [ha]
     split_ifs with hr
-    · refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht ⊢
-        obtain ⟨hV, h0⟩ := ht
-        have e : t = Fin.cons a (Fin.tail t) := by
-          rw [← h0]
-          exact (Fin.cons_self_tail t).symm
-        rw [e, Vd_cons, if_pos rfl] at hV
-        exact hV.2
-      · intro s hs
-        simp only [mem_filter, mem_univ, true_and] at hs ⊢
-        refine ⟨?_, rfl⟩
-        rw [Vd_cons, if_pos rfl]
-        exact ⟨hr, hs⟩
-      · intro t ht
-        simp only [mem_filter, mem_univ, true_and] at ht
-        rw [← ht.2]
-        exact Fin.cons_self_tail t
-      · intro s _
-        simp
-    · rw [card_eq_zero, filter_eq_empty_iff]
-      rintro t - ⟨hV, h0⟩
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_pos rfl] at hV
-      exact hr hV.1
-  · rw [if_neg ha]
-    refine card_bij' (fun t _ => Fin.tail t) (fun s _ => Fin.cons a s) ?_ ?_ ?_ ?_
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht ⊢
-      obtain ⟨hV, h0⟩ := ht
-      have e : t = Fin.cons a (Fin.tail t) := by
-        rw [← h0]
-        exact (Fin.cons_self_tail t).symm
-      rw [e, Vd_cons, if_neg (Ne.symm ha)] at hV
-      exact hV
-    · intro s hs
-      simp only [mem_filter, mem_univ, true_and] at hs ⊢
-      refine ⟨?_, rfl⟩
-      rw [Vd_cons, if_neg (Ne.symm ha)]
-      exact hs
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht
-      rw [← ht.2]
-      exact Fin.cons_self_tail t
-    · intro s _
-      simp
+    · simp only [eq_true hr, true_and]
+    · exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
+  · simp only [if_neg ha, if_neg (Ne.symm ha)]
 
 
 lemma a_eq (n : ℕ) : a n = ∑ v : Fin (n + 1), G 6 v none := by
@@ -530,19 +479,19 @@ lemma AB0 (n : ℕ) : AB n 0 = (1, 0) := rfl
 
 lemma AB1 (n : ℕ) : AB n 1 = (0, 1) := by
   rw [AB_succ, AB0]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB2 (n : ℕ) : AB n 2 = ((n : ℤ), -1 + (n : ℤ)) := by
   rw [AB_succ, AB1]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB3 (n : ℕ) : AB n 3 = (-(n : ℤ) + (n : ℤ) ^ 2, 1 - (n : ℤ) + (n : ℤ) ^ 2) := by
   rw [AB_succ, AB2]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB4 (n : ℕ) : AB n 4 = ((n : ℤ) - (n : ℤ) ^ 2 + (n : ℤ) ^ 3, -1 + (n : ℤ) - (n : ℤ) ^ 2 + (n : ℤ) ^ 3) := by
   rw [AB_succ, AB3]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma H0 (n : ℕ) (w : Fin (n + 1)) : H n 0 w = (1) * E n 0 w := by
   simp [H_zero, E_zero]
@@ -641,15 +590,15 @@ lemma a_poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = -1 + 5 * (n : ℚ) + 42 * 
 theorem gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
       X * (128 + 865 * X + 2418 * X ^ 2 + 1919 * X ^ 3 - 116 * X ^ 4 - 129 * X ^ 5 - 46 * X ^ 6 + X ^ 7) := by
-  have v1 : (a 1 : ℚ) = 128 := by rw [a_poly 1 (by norm_num)]; norm_num
-  have v2 : (a 2 : ℚ) = 1889 := by rw [a_poly 2 (by norm_num)]; norm_num
-  have v3 : (a 3 : ℚ) = 13946 := by rw [a_poly 3 (by norm_num)]; norm_num
-  have v4 : (a 4 : ℚ) = 67763 := by rw [a_poly 4 (by norm_num)]; norm_num
-  have v5 : (a 5 : ℚ) = 248324 := by rw [a_poly 5 (by norm_num)]; norm_num
-  have v6 : (a 6 : ℚ) = 745013 := by rw [a_poly 6 (by norm_num)]; norm_num
-  have v7 : (a 7 : ℚ) = 1927694 := by rw [a_poly 7 (by norm_num)]; norm_num
-  have v8 : (a 8 : ℚ) = 4453031 := by rw [a_poly 8 (by norm_num)]; norm_num
-  have v9 : (a 9 : ℚ) = 9406088 := by rw [a_poly 9 (by norm_num)]; norm_num
+  have v1 : (a 1 : ℚ) = 128 := by norm_num [a_poly]
+  have v2 : (a 2 : ℚ) = 1889 := by norm_num [a_poly]
+  have v3 : (a 3 : ℚ) = 13946 := by norm_num [a_poly]
+  have v4 : (a 4 : ℚ) = 67763 := by norm_num [a_poly]
+  have v5 : (a 5 : ℚ) = 248324 := by norm_num [a_poly]
+  have v6 : (a 6 : ℚ) = 745013 := by norm_num [a_poly]
+  have v7 : (a 7 : ℚ) = 1927694 := by norm_num [a_poly]
+  have v8 : (a 8 : ℚ) = 4453031 := by norm_num [a_poly]
+  have v9 : (a 9 : ℚ) = 9406088 := by norm_num [a_poly]
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - X) ^ 8 = A - C (8 : ℚ) * (A * X ^ 1) + C (28 : ℚ) * (A * X ^ 2) - C (56 : ℚ) * (A * X ^ 3) + C (70 : ℚ) * (A * X ^ 4) - C (56 : ℚ) * (A * X ^ 5) + C (28 : ℚ) * (A * X ^ 6) - C (8 : ℚ) * (A * X ^ 7) + A * X ^ 8 := by
     simp only [map_ofNat]
@@ -663,33 +612,15 @@ theorem gf :
     coeff_C_mul]
   rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | m
   · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-    all_goals norm_num
+  · simp [v1] <;> norm_num
+  · simp [v1, v2] <;> norm_num
+  · simp [v1, v2, v3] <;> norm_num
+  · simp [v1, v2, v3, v4] <;> norm_num
+  · simp [v1, v2, v3, v4, v5] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> norm_num
   · simp only [show ¬ (m + 10 = 0) by omega,
       show 1 ≤ m + 10 by omega,
       show m + 10 - 1 = m + 9 by omega,

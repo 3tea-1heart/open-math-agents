@@ -1,67 +1,25 @@
 import OMAStatements.S_oeis_a225577
-import Mathlib
 
-/-!
-# OEIS A225577: disproof of the conjectured Mersenne-prime description
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/d7b7f485cf0b725ef6cbcabfb7b3f26f43e2b8fe/proofs/oeis-a225577.lean (via LTS Wiki)
 
-Counterexample `n = 2^30 = 1073741824`.
-
-* `2^59 - 1 = 179951 * 3203431780337` and `q = 3203431780337` is prime (Lucas certificate with
-  base `3`, `q - 1 = 2^4 * 59 * 421 * 8060489`). If `j^2 = k^2` modulo `2^59 - 1` with
-  `0 < j < k <= 2^30`, then `q` divides `(k - j) * (k + j)`, so it divides one of two positive
-  numbers below `2^31 < q`, which is impossible. Hence `59` belongs to the first set.
-* An element `m` of the second set satisfies `2^31 - 1 < 2^m - 1`, so `m >= 32`, and `m`, `2^m - 1`
-  are prime. Being least in the first set forces `m <= 59`. But `2^m - 1` is composite for the
-  primes `m = 37, 41, 43, 47, 53, 59`.
--/
-
-namespace OMA.A225577
-
-theorem dvd_cases {r : ℕ} (hr : r.Prime) (h : r ∣ 3203431780337 - 1) :
-    r = 2 ∨ r = 59 ∨ r = 421 ∨ r = 8060489 := by
-  have k : ∀ p, p.Prime → r ∣ p → r = p := fun p hp h => (Nat.prime_dvd_prime_iff_eq hr hp).1 h
-  rw [show 3203431780337 - 1 = 2 ^ 4 * 59 * 421 * 8060489 by norm_num] at h
-  rcases hr.dvd_mul.1 h with h | h
-  · rcases hr.dvd_mul.1 h with h | h
-    · rcases hr.dvd_mul.1 h with h | h
-      · simp [k 2 Nat.prime_two (hr.dvd_of_dvd_pow h)]
-      · simp [k 59 (by norm_num) h]
-    · simp [k 421 (by norm_num) h]
-  · simp [k _ (by norm_num) h]
-
-theorem prime_q : Nat.Prime 3203431780337 := by
-  refine lucas_primality 3203431780337 (3 : ZMod 3203431780337) ?_ ?_
-  · reduce_mod_char
-  · intro r hr hd
-    rcases dvd_cases hr hd with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide
-
-theorem inc59 : OMA.S_oeis_a225577.Inc 1073741824 (2 ^ 59 - 1) := by
-  intro j k hj hjk hk h
-  have hle : j ^ 2 ≤ k ^ 2 := Nat.pow_le_pow_left hjk.le 2
-  have h1 : (2 ^ 59 - 1) ∣ k ^ 2 - j ^ 2 := (Nat.modEq_iff_dvd' hle).mp h
-  have h0 : (3203431780337 : ℕ) ∣ 2 ^ 59 - 1 := ⟨179951, by norm_num⟩
-  have h2 : (3203431780337 : ℕ) ∣ (k + j) * (k - j) := by
-    rw [← Nat.sq_sub_sq]
-    exact h0.trans h1
-  rcases (Nat.Prime.dvd_mul prime_q).mp h2 with h3 | h3 <;> have := Nat.le_of_dvd (by omega) h3 <;> omega
-
-theorem np59 : ¬ Nat.Prime (2 ^ 59 - 1) := by
-  rw [show 2 ^ 59 - 1 = 179951 * 3203431780337 by norm_num]
-  exact Nat.not_prime_mul (by norm_num) (by norm_num)
-
-end OMA.A225577
-
-open OMA.A225577 in
+-- Credit: @MMexicann
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/oeis-a225577.lean#L6-L41 (via LTS Wiki)
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225577.main) := by
   intro H
-  obtain ⟨m, h1, h2⟩ := H 1073741824 (by norm_num)
-  have hm59 : m ≤ 59 := h1.2 ⟨by norm_num, inc59⟩
-  obtain ⟨hp, hM, hlt⟩ := h2.1
-  have hm32 : 32 ≤ m := by
-    by_contra hc
-    have hpow : 2 ^ m ≤ 2 ^ 31 := Nat.pow_le_pow_right (by norm_num) (by omega)
-    norm_num at hlt hpow
-    omega
-  have : m < 59 := hm59.lt_of_ne fun h => np59 (h ▸ hM)
-  clear h1 h2 hlt
+  have p : Nat.Prime 3203431780337 := by
+    refine lucas_primality 3203431780337 3 (by reduce_mod_char) ?_
+    intro r hr hd
+    rw [show 3203431780337 - 1 = 2 * 2 * 2 * 2 * 59 * 421 * 8060489 by decide] at hd
+    simp only [hr.dvd_mul, or_self] at hd
+    have eq {p} (d : r ∣ p) (h : p.Prime) := (Nat.prime_dvd_prime_iff_eq hr h).mp d
+    rcases hd with ((d | d) | d) | d <;>
+      rw [eq d (by norm_num)] <;> reduce_mod_char <;> decide
+  obtain ⟨m, ⟨_,u⟩, ⟨⟨_,hM,t⟩,_⟩⟩ := H (2^30) (by decide)
+  have a : m ≤ 59 := u ⟨by decide, by
+    intro j k hj hjk hk h
+    have e : 3203431780337 ∣ _ := dvd_trans (by decide) ((Nat.modEq_iff_dvd' (Nat.pow_le_pow_left hjk.le 2)).mp h)
+    rw [Nat.sq_sub_sq, p.dvd_mul] at e
+    rcases e with e | e <;> have := Nat.le_of_dvd (by omega) e <;> omega⟩
+  have b : 32 ≤ m := (Nat.pow_lt_pow_iff_right one_lt_two).mp
+    (by omega : 2 ^ 31 < 2 ^ m)
   interval_cases m <;> norm_num at hM

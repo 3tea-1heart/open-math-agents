@@ -1,104 +1,40 @@
 import OMAStatements.S_oeis_a297444
 
-/-! The least positive integer of a prescribed ternary down-variation. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6f79f0747d708fdb5079c0f2227d765324677d67/proofs/oeis-a297444.lean#L8-L13 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6f79f0747d708fdb5079c0f2227d765324677d67/proofs/oeis-a297444.lean#L16-L23 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6f79f0747d708fdb5079c0f2227d765324677d67/proofs/oeis-a297444.lean#L26-L63 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6f79f0747d708fdb5079c0f2227d765324677d67/proofs/oeis-a297444.lean#L65-L69 (via LTS Wiki)
 -- Credit: @STARDUSTLC666
-
-namespace TernaryThreshold
-
+-- Functional induction adapted from the A297556 shortening of @bnb9001's original Lean proof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6f79f0747d708fdb5079c0f2227d765324677d67/proofs/oeis-a297556.lean#L3-L31
+-- Every least positive-threshold witness ends in 0. Appending 20 gives the maximal drop.
 open OMA.S_oeis_a297444
 
--- Appending 20 in ternary sends q to 9*q + 6.
-private def least : ℕ → ℕ
+private def b : ℕ → ℕ
   | 0 => 1
   | 1 => 3
   | 2 => 6
-  | n + 3 => 9 * least (n + 1) + 6
-
-private lemma recurrence (n : ℕ) : a (n+3) = 9 * a (n+1) + 6 := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    change a (n+3) + 9 * a (n+2) - 9 * a (n+1) = 9 * a (n+2) + 6
-    omega
-
-private lemma sequence_eq (n : ℕ) : a n = (least n : ℤ) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 | 1 | 2 => decide
-    | k + 3 =>
-      rw [recurrence, ih (k+1) (by omega), least]
-      push_cast
-      rfl
-
--- The added drops depend only on the last digit of the prefix and the two new digits.
-private lemma append_pair {q t u : ℕ} (hq : 0 < q) (ht : t < 3) (hu : u < 3) :
-    downVar (u + 3 * (t + 3*q)) = (t-u) + (q%3-t) + downVar q := by
-  unfold downVar
-  rw [Nat.digits_add 3 (by decide) u (t+3*q) hu (Or.inr (by omega)),
-    Nat.digits_add 3 (by decide) t q ht (Or.inr hq.ne'),
-    Nat.digits_eq_cons_digits_div (by decide : 1 < 3) hq.ne']
-  simp only [down]
-  omega
-
-private lemma witness (n : ℕ) :
-    0 < least n ∧ downVar (least n) = n ∧ (0 < n → least n % 3 = 0) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 | 1 | 2 => decide
-    | k + 3 =>
-      obtain ⟨pos,variation,last⟩ := ih (k+1) (by omega)
-      have digits := append_pair (q := least (k+1)) (t := 2) (u := 0) pos
-        (by decide) (by decide)
-      rw [last (by omega), variation] at digits
-      have eq : least (k+3) = 0 + 3*(2 + 3*least (k+1)) := by rw [least]; omega
-      rw [eq,digits]
-      omega
-
-private lemma lower_bound (n : ℕ) :
-    ∀ m : ℕ, 0 < m → n ≤ downVar m → least n ≤ m := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro m hm high
-    match n with
-    | 0 => exact hm
-    | 1 =>
-      by_contra! small
-      exact (not_lt_of_ge high) ((by decide : ∀ j : Fin 3, downVar j < 1) ⟨m,small⟩)
-    | 2 =>
-      by_contra! small
-      exact (not_lt_of_ge high) ((by decide : ∀ j : Fin 6, downVar j < 2) ⟨m,small⟩)
-    | k + 3 =>
-      let q := m/9
-      let t := m/3%3
-      let u := m%3
-      have large : 9 ≤ m := by
-        by_contra! small
-        have low := (by decide : ∀ j : Fin 9, downVar j < 3) ⟨m,small⟩
-        change downVar m < 3 at low
-        omega
-      have qp : 0 < q := by dsimp [q]; omega
-      have ht : t < 3 := Nat.mod_lt _ (by decide)
-      have hu : u < 3 := Nat.mod_lt _ (by decide)
-      have decomposition : m = u + 3*(t + 3*q) := by dsimp [q,t,u]; omega
-      have digits := append_pair (q := q) (t := t) (u := u) qp ht hu
-      rw [← decomposition] at digits
-      have tail_bound : (t-u) + (q%3-t) ≤ 2 := by omega
-      have lower := ih (k+1) (by omega) q qp (by omega)
-      rw [least]
-      by_cases equal : q = least (k+1)
-      · obtain ⟨_,variation,last⟩ := witness (k+1)
-        rw [equal,variation,last (by omega)] at digits
-        omega
-      · omega
-
-end TernaryThreshold
-
-open OMA.S_oeis_a297444 TernaryThreshold
+  | n + 3 => 9 * b (n+1) + 6
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a297444.main := by
-  intro n
-  obtain ⟨pos,variation,_⟩ := witness n
-  exact ⟨least n, (sequence_eq n).symm, ⟨pos,variation⟩,
-    fun m hm => lower_bound n m hm.1 hm.2.ge⟩
+  have step x (h : 2 < x) : downVar x = x / 3 % 3 - x % 3 + downVar (x / 3) := by
+    unfold downVar
+    rw [Nat.digits_def', Nat.digits_def'] <;> first | rfl | omega
+  have small : ∀ x < 9, downVar x ≤ x / 3 := by decide
+  have last n : b (n+1) % 3 = 0 := by
+    rcases n with _ | _ | n <;> simp [b] <;> omega
+  have c n : (0 < b n ∧ downVar (b n) = n) ∧ ∀ x, 0 < x → n ≤ downVar x → b n ≤ x := by
+    induction n using b.induct with
+    | case4 n i =>
+      have e y (h : y = b (n+1)) : downVar y = n+1 ∧ y % 3 = 0 := by
+        rw [h]
+        exact ⟨i.1.2, last n⟩
+      have k x : _ ∧ _ ∧ _ ∧ _ ∧ _ :=
+        ⟨step x, step (x / 3), e (x / 3 / 3), i.2 (x / 3 / 3), small x⟩
+      unfold b
+      exact ⟨by have := k (9 * b (n+1) + 6); omega, fun x _ _ => by have := k x; omega⟩
+    | _ => exact ⟨by decide, fun x _ _ => by have := small x; unfold b; omega⟩
+  have d n : a n = b n := by
+    induction n using a.induct <;> simp [a, b, *, Nat.add_assoc]
+    omega
+  exact fun n => ⟨b n, (d n).symm, (c n).1, fun x h => (c n).2 x h.1 h.2.ge⟩

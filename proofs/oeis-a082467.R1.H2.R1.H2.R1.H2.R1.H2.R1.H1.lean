@@ -1,0 +1,42 @@
+import OMAReductions.R_oeis_a082467_R1_H2_R1_H2_R1_H2_R1_H2_R1
+
+-- Credit: @vavo
+set_option maxHeartbeats 8000000 in
+theorem OMA.solution : OMA.R_oeis_a082467_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro n hlo hhi hp hbad
+  interval_cases n <;> first
+    | (absurd hp; norm_num; done)
+    | (exfalso; apply hbad; norm_num; done)
+    | (refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨7, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨10, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨4, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨14, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨13, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨9, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨29, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨23, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨25, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨19, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨16, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨45, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨28, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨24, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨22, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨31, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num; done)
+    | (refine ⟨30, ?_, ?_, ?_, ?_⟩ <;> norm_num)
