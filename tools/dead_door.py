@@ -15,8 +15,8 @@ Dead, for one pull request (when in doubt it is not):
     opened BEFORE another proof of the same file landed is left alone: this door is for those opened after;
   - a proof there has no fewer characters than main's (tools/prooflen.py, the merger's own count), proves the same side
     (proof or disproof). A shorter proof is a real replacement and is never touched;
-  - neither its statement nor any problem or step it is a step of is flagged in review or withdrawn (the desk's rule:
-    lib/handoutstop.ts lineage, lib/withdrawn.ts): work on those stays open;
+  - neither its statement nor any problem or step it is a step of is flagged in review or withdrawn (the desk's rule, by
+    lineage, and lib/withdrawn.ts): work on those stays open;
   - a proof or reduction there is not about a corrected statement: <id>-c2, or one changed since main's file (corrected);
   - tools/sweep_dead.py meta_verdict() has nothing against it (draft, hold label, [infra], [batch], a maintainer's).
 
