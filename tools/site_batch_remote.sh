@@ -137,7 +137,7 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
   local v=$1; [[ $v =~ ^[0-9]{1,7}$ ]] || v=$2; v=$(( 10#$v )); (( v < $3 )) && v=$3; (( v > $4 )) && v=$4; echo "$v"
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
-declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=(); declare -ga RB=() R_TODO=()
+declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=() ENVB=() ENVFL=() ENVFD=(); declare -ga RB=() R_TODO=()
 r_early=0; r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (the send margin, r_send_margin: r_qall the capacity's queued_all, "" when not read; r_mhold 1 once a part was
 # held back for it, so nothing more is sent in this claim's wait)
@@ -259,6 +259,9 @@ r_depwait() {
 r_checked_early() {
   local k pre j u=0
   (( r_early )) && return 0
+  # (SITE_AX_LAND=1, the new checking server's lane in land mode: never early, so a later round's sampled verdicts are
+  # still checked here and compared)
+  [[ ${SITE_AX_LAND:-0} != 1 ]] || return 0
   [[ ${SITE_LANE_CHECKED_EARLY:-1} != 0 && $r_acc == land && -z ${SPLIT:-} && -n ${SITE_CHECKED_FILE:-} ]] || return 0
   (( NOLOCAL )) || { [[ $r_fault != local ]] && (( r_npre == 0 )); } || return 0
   for (( k = 0; k < N; k++ )); do
@@ -726,13 +729,12 @@ r_env_ok() {
   r_work_over && return 4
   if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null; then
     GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
-    r_on_main "$e" && return 0
-    r_gh_on_main "$e" && return 0
-    r_fetch_main "$e"; r_on_main "$e" || return 3
+    r_on_main "$e" || r_gh_on_main "$e" || { r_fetch_main "$e"; r_on_main "$e"; } || return 3
+    r_env_cmp "$e" "$b"
     return 0
   fi
   # (not fetchable: GitHub's word for both, else main fetched again, as before)
-  if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; return 0; fi
+  if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; r_env_cmp "$e" "$b"; return 0; fi
   r_fetch_main "$e"
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || return 2
   GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
@@ -848,9 +850,52 @@ r_base_for() {
 # r_blob <commit> <path>: the blob id of <path> in <commit>'s tree ("-" when absent); from the tree alone (ls-tree: never
 # a blob fetch in the blob-less clone, as on_tree); 2 when the tree cannot be read
 r_blob() {
-  local o; tree_ready "$1" || return 2   # (the rented work job's tree-less clone: fetched once per commit)
+  local o b
+  if ! tree_ready "$1"; then   # (the rented work job's tree-less clone: fetched once per commit)
+    # (SITE_ENV_COMPARE=1: an env_commit whose tree is not here, read through GitHub's file list from a base, r_env_cmp)
+    [[ ${ENVFD[$1]:-} == ok ]] && b=${ENVB[$1]:-} && [[ -n $b && $b != "$1" ]] || return 2
+    if [[ -n ${ENVFL["$1|$2"]+x} ]]; then echo "${ENVFL["$1|$2"]}"; return 0; fi
+    tree_ready "$b" || return 2
+    set -- "$b" "$2"
+  fi
   o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2
   if [[ -z $o ]]; then echo -; else o=${o#* blob }; echo "${o%%$'\t'*}"; fi
+}
+# SITE_ENV_COMPARE=1 (27 Dec; unset or anything else: off, as before): an env_commit the checking server checked against
+# whose tree is not here (Git refused its fetch by id, a 429, and GitHub's compare vouched for it, r_env_ok; or its tree
+# fetch failed) is read through GitHub's list of the files changed from a base the file was sent on (r_env_ok's <base>,
+# whose tree is here) to it: a path the list names has the blob the list gives ("-": removed, or the old name of a
+# rename; a copy's source keeps its blob, Neon r1 P1); any other path has its blob at the base. So r_ctx_same and r_ctx_rej read the prerequisites as they were at
+# env_commit instead of deferring every file of the claim "could not be read". One call per env_commit (r_env_cmp, in
+# the claim's shell: r_blob runs in command substitutions), the list used only when it is whole: GitHub lists at most
+# 300 files in a comparison, so 300 or more, a status other than ahead or identical, a line that is not
+# "<path>\t<blob>", or no answer: not used, every reader defers as before. (27 Dec, site-4 22:45Z and 20:36Z: accepted
+# files went back because env_commit could not be fetched by its id, though GitHub's compare placed it on main)
+r_env_cmp() {  # $1 env_commit, $2 the base it holds (r_env_ok has checked it does): ENVB, ENVFL, ENVFD (ok: usable)
+  local e=$1 b=$2 fb out n st p v rows=0
+  [[ ${SITE_ENV_COMPARE:-0} == 1 && -n ${REPO:-} && $b =~ ^[0-9a-f]{40}$ && $b != "$e" ]] || return 0
+  [[ -z ${ENVFD[$e]:-} ]] || return 0
+  tree_ready "$e" && return 0   # (its tree is here: read as before)
+  tree_ready "$b" || return 0
+  ENVFD[$e]=no; ENVB[$e]=$b
+  fb=$(r_budget 30); (( fb >= 1 )) || return 0
+  out=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$b...$e" --jq \
+    '"\(.files | length) \(.status)", (.files[] | "\(.filename)\t\(if .status == "removed" then "-" else .sha end)", (select(.status == "renamed" and .previous_filename != null) | "\(.previous_filename)\t-"))' 2>/dev/null) || out=""
+  r_work_over && { unset 'ENVFD[$e]' 'ENVB[$e]'; return 0; }
+  read -r n st <<< "${out%%$'\n'*}"
+  if ! [[ $n =~ ^[0-9]{1,3}$ ]] || (( 10#$n >= 300 )) || [[ $st != ahead && $st != identical ]]; then
+    log "checking server: env_commit ${e:0:12}: GitHub's file list from ${b:0:12} not usable (${n:-no answer} ${st:-}): its prerequisites unreadable, as before"; return 0
+  fi
+  local -A got=()
+  while IFS= read -r p; do
+    [[ $p =~ ^([^$'\t']+)$'\t'(-|[0-9a-f]{40})$ ]] || { log "checking server: env_commit ${e:0:12}: GitHub's file list unreadable: not used"; return 0; }
+    # (a path named twice, a rename's old name that is also changed: the changed one wins)
+    if [[ -z ${got[${BASH_REMATCH[1]}]+x} || ${BASH_REMATCH[2]} != - ]]; then got[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]}; fi
+    rows=$(( rows + 1 ))
+  done < <(tail -n +2 <<< "$out" | grep .)
+  for p in "${!got[@]}"; do ENVFL["$e|$p"]=${got[$p]}; done
+  ENVFD[$e]=ok
+  log "checking server: env_commit ${e:0:12} read through GitHub's list of the $n files changed from ${b:0:12} (its tree is not here)"
 }
 # r_ctx_same <index> <main>: 0 when every prerequisite of the file (its chain up to its statement, as
 # tools/proof_checkout.py materializes them) has on <main> the blob it had at the env_commit the server checked it
@@ -1014,6 +1059,15 @@ r_verdict() {
     if [[ $v != accepted && $v != rejected ]] && r_noreach "$i" && r_sync_retry "$i" "$reason"; then return; fi
     RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
     r_local "$i" "the new checking server's verdict ($v) is checked on the runner (SITE_REMOTE_CHECK_ONLY=1)"; return
+  fi
+  # (SITE_AX_LAND=1, the new checking server in land mode, tools/site_lane.sh SITE_AX_MODE: one verdict in SITE_AX_SAMPLE,
+  # accept or rejection, picked at random, is checked here instead and compared, as in check mode (check_only_said, whose
+  # first difference stops that server); every other verdict goes on as the usual server's would)
+  # (its accepts not landed when it is stopped do not land: land_accepted in tools/site_batch.sh)
+  local axn=${SITE_AX_SAMPLE:-10}; [[ $axn =~ ^[1-9][0-9]?$ || $axn == 100 ]] || axn=10
+  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( RANDOM % axn == 0 )); then
+    RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
+    r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in $axn)"; return
   fi
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)

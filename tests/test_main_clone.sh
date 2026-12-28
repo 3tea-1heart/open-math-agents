@@ -113,7 +113,9 @@ job c fresh; find "$T/c/.git/objects/pack" -name '*.pack' -exec chmod u+w {} + -
 # 3. many refreshes, many packs: folded into one beside the biggest, nothing lost, nothing asked of GitHub
 job d; for i in 11 12 13 14 15; do commit "$i" 0; env_ git -C "$T/d" -c fetch.unpackLimit=1 fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main; done
 refresh; TIP=$(tip); G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/before"; : > "$T/fetches"; n=$(find "$T/d" -name '*.pack' | wc -l)
-run check TIP="$TIP" FOLD_OVER=3; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
+cp -a "$T/d" "$T/k"; J=k; run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=3; (( RC == 0 )) && [[ $(find "$T/k" -name '*.pack' | wc -l) == 4 ]] || fail "3: the biggest three kept ($RC $(cat "$T/out"))"
+G -C "$T/k" rev-list --objects --missing=allow-any "$TIP" | sort | cmp -s "$T/before" - || fail "3: the biggest three kept: something lost"; J=d
+run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=1; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
 (( RC == 0 && n >= 5 )) && [[ $(find "$T/d" -name '*.pack' | wc -l) == 2 && $(find "$T/d" -name '*.promisor' | wc -l) == 2 && ! -s $T/fetches ]] && cmp -s "$T/before" "$T/after" || fail "3: fold ($n packs, $RC $(cat "$T/out"))"
 GIT_NO_LAZY_FETCH=1 G -C "$T/d" fsck --connectivity-only > "$T/fsck" 2>&1 || fail "3: fsck: $(cat "$T/fsck")"
 
@@ -195,7 +197,20 @@ assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["cont
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 2 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
 assert ups[0]["if"] == "${{ steps.check.outcome == 'success' }}" and "continue-on-error" not in by["Fit to be given out?"] and "continue-on-error" not in ups[1]
-assert j["steps"][0]["with"]["persist-credentials"] is False and sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+assert "START" not in by["This run's time"]["env"]   # (the wait is the first step's alone: a second one would fail under 10 min)
+w = j["steps"][0]; assert w["name"] == "Wait for this run's start" and "uses" not in w and "boot/" not in w["run"] and "git " not in w["run"] and w["env"]["START"] == "${{ inputs.start }}" and w["timeout-minutes"] >= 180   # (before any read of main)
+open(f"{T}/wait.sh", "w").write(w["run"])
+boot = j["steps"][1]; assert "uses" not in boot and "git " not in boot["run"] and "contents/$f?ref=$main" in boot["run"] and "vnd.github.raw" in boot["run"]   # (no Git read: REST)
+assert not any("actions/checkout" in x.get("uses", "") for x in j["steps"])
+assert "Authorization: Bearer $GH_TOKEN" in boot["run"] and "-K -" in boot["run"] and "$GH_TOKEN\" " not in boot["run"].split("<<<")[0]   # (the token on stdin, never argv)
+import re
+for f in re.search(r"for f in ([^;]+);", boot["run"]).group(1).split():   # (each file it reads is one the job runs, and every one it runs is read)
+    assert f"boot/{f}" in text or f == "tools/batch_lib.sh", f
+assert sorted(set(re.findall(r"boot/([\w./-]+\.sh)", open(f"{here}/.github/workflows/main-clone.yml").read()))) == [".github/main_clone.sh", "tools/ws_cache_fetch.sh"]
+assert 'source "${BASH_SOURCE[0]%/*}/batch_lib.sh"' in open(f"{here}/tools/ws_cache_fetch.sh").read() and "source " not in open(f"{here}/tools/batch_lib.sh").read().replace("# source", "")
+assert "export WS_FETCH_TIP=$TIP" in by["Main's new commits"]["run"] and by["Or a whole clone"]["env"]["TIP"] == "${{ steps.goal.outputs.tip }}"
+assert sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+open(f"{T}/boot.sh", "w").write(boot["run"])
 for n, f in (("Main's new commits", "new"), ("Or a whole clone", "whole"), ("The next one", "next")):
     open(f"{T}/{f}.sh", "w").write(by[n]["run"])
 steps = yaml.safe_load(open(f"{here}/.github/workflows/batch-pr.yml"))["jobs"]["batch"]["steps"]; ids = [s.get("id") for s in steps]; s = dict(zip(ids, steps))
@@ -207,7 +222,7 @@ for x in (s["ws_art"], by["The last clone given out"]):   # (its own budget, the
 assert s["ws_art"]["continue-on-error"] is True and "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in s["ws_art"]["if"] and s["ws_art"]["run"].split("  #")[0].rstrip() == "exec bash .github/main_clone.sh take"
 assert s["ws_cache"]["if"] == "${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' && env.OMA_MIRROR_URL == '' }}"
 assert "(env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure')" in s["ws_art"]["if"]   # no take without a successful checkout
-assert ids.index("co1") < i and "if" not in s["co1"]
+assert ids.index("co1") < i and s["co1"].get("if") == "${{ steps.co_rest.outcome != 'success' }}" and ids.index("co_rest") == ids.index("co1") - 1   # (main_clone.sh from REST, else the checkout)
 assert s["co3"]["continue-on-error"] == "${{ env.OMA_MIRROR_URL != '' }}"
 assert ids.index("co3") < ids.index("co_mirror") < ids.index("co_ready") < ids.index("stagger") < i
 assert all("steps.ws_reuse.outputs.ok != '1'" in s[k]["if"] for k in ("mirror", "mirror_cache", "mirror_cache_use"))
@@ -228,6 +243,40 @@ echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
 rm "$T/refuse"; job g none; block whole; run check TIP="$TIP"; (( RC == 0 )) || fail "5: a whole clone ($(cat "$T/out"))"
+# the wait for this run's start comes first, with no read of main: until START, or until another run waits behind it
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"; : > "$T/slept"; RC=0; env_ START=$(( $(date +%s) + 500 )) timeout 3 bash -e "$T/wait.sh" > "$T/out" 2>&1 || RC=$?
+(( RC == 124 )) && [[ $(head -1 "$T/slept") == 180 ]] || fail "5: the wait for this run's start: still waiting, 180 s at a time ($RC $(head -3 "$T/slept"))"
+: > "$T/slept"; env_ START=$(( NOW - 5 )) bash -e "$T/wait.sh" > "$T/out" 2>&1; [[ ! -s $T/slept ]] || fail "5: a start already past: no wait"
+printf '%s\n' '{"workflow_runs": [{"id": 7, "event": "workflow_dispatch", "status": "queued"}]}' > "$T/runs.json"; : > "$T/slept"; env_ START=$(( NOW + 500 )) bash -e "$T/wait.sh" > "$T/out" 2>&1
+[[ ! -s $T/slept ]] && grep -q 'another run waits' "$T/out" || fail "5: another run waits behind it: no more waiting ($(cat "$T/out"))"
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"
+# the boot step (REST): all three files or none, each an HTTP 200 bash can parse (a cut-off or redirected answer never left)
+mkdir -p "$T/bb/bin"; printf '#!/usr/bin/env bash\necho %s\n' "$TIP" > "$T/bb/bin/gh"
+cat > "$T/bb/bin/curl" <<STUB
+#!/usr/bin/env bash
+cat > /dev/null; o=""; u=""; while (( \$# )); do [[ \$1 == -o ]] && { o=\$2; shift; }; u=\$1; shift; done
+f=\${u#*/contents/}; f=\${f%%\\?*}; m=\$(sed -n "s|^\$f ||p" "$T/bb/mode")
+case \$m in
+  302) echo '<html>moved</html>' > "\$o"; printf 302 ;;
+  cut) echo 'if true; then echo x' > "\$o"; printf 200 ;;
+  fail) echo partial > "\$o"; printf 000; exit 28 ;;
+  *) cp "$here/\$f" "\$o"; printf 200 ;;
+esac
+STUB
+chmod +x "$T/bb/bin/"*
+bootrun() { rm -rf "$T/bb/w"; mkdir -p "$T/bb/w"; printf '%s\n' "$@" > "$T/bb/mode"; RC=0; (cd "$T/bb/w" && PATH="$T/bb/bin:$PATH" GH_TOKEN=secret-token GITHUB_API_URL=https://api.github.com GITHUB_REPOSITORY=o/r bash -e "$T/boot.sh") > "$T/out" 2>&1 || RC=$?; }
+bootrun ok; (( RC == 0 )) && cmp -s "$T/bb/w/boot/.github/main_clone.sh" "$S" && cmp -s "$T/bb/w/boot/tools/batch_lib.sh" "$here/tools/batch_lib.sh" && [[ ! -e $T/bb/w/boot.tmp ]] || fail "5: the boot step ($RC $(cat "$T/out"))"
+for m in "tools/ws_cache_fetch.sh 302" "tools/batch_lib.sh cut" ".github/main_clone.sh fail"; do
+  bootrun "$m"; (( RC != 0 )) && [[ ! -e $T/bb/w/boot && ! -e $T/bb/w/boot.tmp ]] || fail "5: boot step, $m: a file left for a later step ($RC $(ls -R "$T/bb/w"))"
+done
+! grep -q secret-token "$T/out" || fail "5: the token in the boot step's log"
+# by main's id, no listing of the refs (27 Dec: listings refused with a 429): a refresh and a whole clone get through
+echo main > "$T/refuse"; job g; block new TIP="$TIP"; [[ $(val ok) == 1 && $(val stale) == 0 && $(at) == "$TIP" ]] && grep -q "origin +$TIP:refs/remotes/origin/main" "$T/fetches" || fail "5: main's id fetched ($(cat "$T/out"))"
+job g none; block whole TIP="$TIP"; run check TIP="$TIP"; (( RC == 0 )) && [[ ! -s $T/clones && $(G -C "$T/g" symbolic-ref HEAD) == refs/heads/main && ! -e $T/g/.git/index && $(G -C "$T/g" rev-parse --is-shallow-repository) == false ]] || fail "5: a whole clone by main's id ($RC $(cat "$T/out"))"
+(cd "$here" && env_ RESTORED="oma-ws-v1-$TODAY" TODAY="$TODAY" WS_FETCH_TIP="$TIP" bash tools/ws_cache_fetch.sh) > "$T/out" 2>&1; grep -q 'ws-cache=fetch-ok' "$T/out" || fail "5: the clone by main's id is not one ws_cache_fetch.sh takes: $(cat "$T/out")"
+! grep -rqiE 'secret-token|extraheader' "$T/g/.git" || fail "5: a credential in the clone by main's id"
+echo all > "$T/refuse"; job g none; block whole TIP="$TIP"; (( RC != 0 )) && [[ $(grep -c "origin +$TIP:refs/remotes/origin/main" "$T/fetches") == 3 ]] || fail "5: a whole clone by main's id refused: three tries, then red ($RC)"
+rm "$T/refuse"
 touch "$T/clone-fails"; job g none; block whole; (( RC != 0 )) && [[ $(wc -l < "$T/clones") == 3 ]] || fail "5: a clone that fails"; rm "$T/clone-fails"
 echo $(( NOW - 600 )) > "$T/rt/began"; block next JOB=success; grep -qx "workflow run main-clone.yml -R o/r --ref main -f start=$(( NOW + 6600 ))" "$T/gh.calls" || fail "5: the next one: $(cat "$T/gh.calls")"
 block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"; rm "$T/rt/began"

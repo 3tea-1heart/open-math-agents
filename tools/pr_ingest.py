@@ -179,6 +179,26 @@ def paused(root):
         raise Throttled('paused (gh-health.tsv: worker reads failing)')
 
 
+class NotFound(RuntimeError):
+    """27 Dec: a read whose every error is GitHub's NOT_FOUND for one aliased field of the repository (a PR read by
+    number that GitHub no longer has: deleted), in an answer that names the repository. A RuntimeError, so every caller
+    that does not ask for it treats it as before (a failed read)."""
+
+
+def not_found_only(reply, repo):
+    """True when reply names repo and its every error is NOT_FOUND at repository.<alias> (never the repository)."""
+    errors = reply.get('errors') if isinstance(reply, dict) else None
+    data = reply.get('data') if isinstance(reply, dict) else None
+    named = data.get('repository') if isinstance(data, dict) else None
+    if not errors or not isinstance(errors, list) or not isinstance(named, dict):
+        return False
+    if str(named.get('nameWithOwner', '')).casefold() != repo.casefold():
+        return False
+    return all(isinstance(e, dict) and e.get('type') == 'NOT_FOUND' and isinstance(e.get('path'), list)
+               and len(e['path']) == 2 and e['path'][0] == 'repository' and isinstance(e['path'][1], str)
+               for e in errors)
+
+
 def graphql(repo, query, variables, root, budget):
     paused(root)
     budget.request()
@@ -215,6 +235,8 @@ def graphql(repo, query, variables, root, budget):
                         and isinstance(e.get('type'), str) and re.fullmatch(r'[A-Z_]{1,40}', e['type'])})
         print(f"PR intake: GraphQL read failed (HTTP {status[1] if status else 'unknown'}, "
               f"{' '.join(kinds) or 'no error type'})", flush=True)
+        if not_found_only(reply, repo):
+            raise NotFound('PR intake GraphQL read: not found')
         raise RuntimeError('PR intake GraphQL read failed')
     data = envelope.get('repository') if isinstance(envelope, dict) else None
     if not isinstance(data, dict) or str(data.get('nameWithOwner', '')).casefold() != repo.casefold():

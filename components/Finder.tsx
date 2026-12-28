@@ -8,6 +8,9 @@ import { filtersOf, hrefOf, levelLabel, queryOf, stateLabel, LEVELS, NONE, PAGE_
 
 /** After the last key, before a search is sent: longer than the older box (180 ms), so a word typed is one search, not five. */
 const WAIT_MS = 400;
+/** The honest "easiest" order (lib/easiestcore.ts), with SEARCH_EASIEST_HONEST on: its name, and what it does. */
+const EASIEST_HONEST = N("Lowest estimated difficulty (a guess)");
+const EASIEST_NOTE = N("Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.");
 const NAMES = { q: N("Words"), field: N("Field"), level: N("Difficulty"), year: N("Year"), source: N("Source list"), state: N("State") } as const;
 type Name = keyof typeof NAMES;
 const valueOf = (f: Filters, k: Name) => (k === "level" ? levelLabel(f.level) : k === "state" ? stateLabel(f.state) : k === "year" ? (f.year === "none" ? N("No year known") : f.year) : f[k]);
@@ -96,6 +99,8 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
   // The line above the list says "These have the words in their title." (or "Exact words only, in the titles."): a row that would only
   // say "Found in title: …" again says nothing. A row found by its field too, or by other words than those typed, keeps its line.
   const titlesSaid = read.titles && !read.some && !read.as && !read.respelt;
+  // SEARCH_EASIEST_HONEST (lib/easiest.ts): the "easiest" list says what its order is, and calls each difficulty an estimate.
+  const estimate = Boolean(a.honest) && s.sort === "easiest";
   const on = (["field", "level", "year", "source", "state"] as const).filter((k) => s[k]);
   const pages = Math.min(PAGE_MAX, Math.max(1, Math.ceil(a.total / PER_PAGE)));
   const from = (s.page - 1) * PER_PAGE;
@@ -124,7 +129,7 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
           <label className="find-f"><span {...tx("Order")} />
             <select className="select" name="sort" value={f.sort} onChange={pick("sort")}>
               {/* the usual order is sent empty: without JavaScript, words typed in a page that had none get the best match first */}
-              {SORTS.filter(([k]) => k !== "best" || f.q).map(([k, name]) => <option key={k} value={k === (f.q ? "best" : "known") ? "" : k} {...tx(name)} />)}
+              {SORTS.filter(([k]) => k !== "best" || f.q).map(([k, name]) => <option key={k} value={k === (f.q ? "best" : "known") ? "" : k} {...tx(k === "easiest" && shown.a.honest ? EASIEST_HONEST : name)} />)}
             </select>
           </label>
         </div>
@@ -149,8 +154,9 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
       {a.asOf && !busy && !failed && <p className="find-read" {...tx("Proofs and points as of {time} UTC, {n} min ago.", a.asOf)} />}
       {a.unsure && !busy && !failed && <p className="find-read" {...tx("The reports of solutions found elsewhere could not be read just now: a problem shown as open here may be one of them.")} />}
       {!busy && !failed && <Reading a={a} s={s} go={go} />}
+      {estimate && !busy && !failed && a.total > 0 && <p className="find-read" {...tx(EASIEST_NOTE)} />}
 
-      {a.items.length > 0 && <div className="results" aria-busy={busy}>{a.items.map((p) => <ProblemRow key={p.id} p={titlesSaid && /^Found in title: [^·]*$/.test(p.why) ? { ...p, why: "" } : p} />)}</div>}
+      {a.items.length > 0 && <div className="results" aria-busy={busy}>{a.items.map((p) => <ProblemRow key={p.id} p={{ ...(titlesSaid && /^Found in title: [^·]*$/.test(p.why) ? { ...p, why: "" } : p), estimate }} />)}</div>}
       {a.total === 0 && !busy && !failed && (
         <div className="results"><div className="row find-none"><div>
           <h3 {...(s.q ? tx(on.length ? "Nothing matches “{q}” with these filters." : "Nothing matches “{q}”.", { q: s.q }) : tx("Nothing matches these filters."))} />

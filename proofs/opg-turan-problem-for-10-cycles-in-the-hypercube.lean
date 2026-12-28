@@ -308,17 +308,12 @@ theorem q32 {n k : ℕ} (s : Ten → Finset (Fin n))
   let D := active d
   let labels (a : Five) := d (q8 a)
   have hD : D.card = 5 := q116 hs hsize hinj
-  have hlabel : Function.Injective labels := by
-    have h : (Finset.univ.image labels).card = (Finset.univ : Finset Five).card := by
-      simpa [D, active, labels, Function.comp_def] using hD
-    intro a b he
-    exact Finset.card_image_iff.mp h (Finset.mem_univ a) (Finset.mem_univ b) he
-  have hodd : Function.Injective (d ∘ q10) := by
-    have h : (Finset.univ.image (d ∘ q10)).card = (Finset.univ : Finset Five).card := by
-      rw [← q51 hs]
-      simpa [D] using hD
-    intro a b he
-    exact Finset.card_image_iff.mp h (Finset.mem_univ a) (Finset.mem_univ b) he
+  have inj (f : Five → Fin n) (he : Finset.univ.image f = D) : Function.Injective f := by
+    intro a b h
+    have hc : (Finset.univ.image f).card = (Finset.univ : Finset Five).card := by rw [he, hD]; simp [Five]
+    exact Finset.card_image_iff.mp hc (Finset.mem_univ a) (Finset.mem_univ b) h
+  have hlabel := inj labels rfl
+  have hodd := inj (d ∘ q10) (q51 hs).symm
   have hmem (a : Five) : labels a ∈ D := q30 hs (q8 a)
   have hchoose (a : Five) : ∃ b : Five, d (q10 b) = labels a := by
     have ht := hmem a
@@ -381,17 +376,15 @@ theorem q32 {n k : ℕ} (s : Ten → Finset (Fin n))
   let lo := min (q8 a) (q10 (p a))
   let hi := max (q8 a) (q10 (p a))
   have hle : lo ≤ hi := le_trans (min_le_left _ _) (le_max_left _ _)
-  have hEnds : d lo = labels a ∧ d hi = labels a ∧
-      lo.val = (q106 p a).1 ∧ hi.val = (q106 p a).2 := by
-    by_cases e : q8 a ≤ q10 (p a)
-    · have e' : q29 a ≤ q69 p a := e
-      rw [show lo = q8 a from min_eq_left e, show hi = q10 (p a) from max_eq_right e]
-      exact ⟨rfl, hp a, (min_eq_left e').symm, (max_eq_right e').symm⟩
-    · have e0 : q10 (p a) ≤ q8 a := le_of_not_ge e
-      have e' : q69 p a ≤ q29 a := e0
-      rw [show lo = q10 (p a) from min_eq_right e0, show hi = q8 a from max_eq_left e0]
-      exact ⟨hp a, rfl, (min_eq_right e').symm, (max_eq_left e').symm⟩
-  obtain ⟨hlo, hhi, hloVal, hhiVal⟩ := hEnds
+  have hval : Monotone (Fin.val : Ten → ℕ) := fun _ _ h => h
+  have hloVal : lo.val = (q106 p a).1 := hval.map_min
+  have hhiVal : hi.val = (q106 p a).2 := hval.map_max
+  have same (i : Ten) (hi : i = q8 a ∨ i = q10 (p a)) : d i = labels a := by
+    rcases hi with rfl | rfl
+    · rfl
+    · exact hp a
+  have hlo := same lo (min_choice _ _)
+  have hhi := same hi (max_choice _ _)
   have hPar : prefixColor (s lo) (labels a) = prefixColor (s hi) (labels a) := by
     calc
       _ = c := by simpa only [hlo] using hmono lo
@@ -484,14 +477,6 @@ theorem q91 {n k : ℕ} (s : Ten → Finset (Fin n))
   · exact h6 (hsqueeze h)
   · exact h4 (hsqueeze h)
 
-theorem q103 {n k : ℕ} (s : Ten → Finset (Fin n)) (d : Ten → Fin n)
-    (hs : q4 s d)
-    (hsize : ∀ i, (s i).card = k + i.val % 2) (hinj : Function.Injective s)
-    (R : Finset (Fin n) → Finset (Fin n) → Prop)
-    (hsub : ∀ i j, (changed (s i) (s j)).card = 1 → R (s i) (s j))
-    (h4 : ¬ q28 4 R) (h6 : ¬ q28 6 R)
-    (c : ℕ) (hmono : ∀ i, prefixColor (s i) (d i) = c) : False :=
-  q32 s d hs hsize hinj (q91 s d hs hsize hinj R hsub h4 h6) c hmono
 
 
 end OMA.Cube10
@@ -596,15 +581,6 @@ private lemma q15 {n k : ℕ} {A B : Finset (Fin n)}
   refine ⟨a, (Finset.mem_sdiff.mp ha').2, ?_⟩
   rw [← Finset.sdiff_union_of_subset hsub, ha, Finset.singleton_union]
 
-theorem q90 {n k : ℕ} {A₀ A₁ B₀ B₁ : Finset (Fin n)}
-    (hA₀ : A₀.card = k) (hA₁ : A₁.card = k)
-    (hB₀ : B₀.card = k + 1) (hB₁ : B₁.card = k + 1)
-    (hA₀B₀ : A₀ ⊆ B₀) (hA₁B₀ : A₁ ⊆ B₀)
-    (hA₀B₁ : A₀ ⊆ B₁) (hA₁B₁ : A₁ ⊆ B₁)
-    (hneA : A₀ ≠ A₁) (hneB : B₀ ≠ B₁) : False := by
-  exact hneB ((q39 hA₀ hA₁ hB₀ hA₀B₀ hA₁B₀ hneA).symm.trans
-    (q39 hA₀ hA₁ hB₁ hA₀B₁ hA₁B₁ hneA))
-
 theorem q88 {n k : ℕ} (A B : Fin 3 → Finset (Fin n))
     (ha : Function.Injective A) (hb : Function.Injective B)
     (hA : ∀ i, (A i).card = k) (hB : ∀ i, (B i).card = k + 1)
@@ -636,37 +612,14 @@ theorem q88 {n k : ℕ} (A B : Fin 3 → Finset (Fin n))
   have hI2 : I ⊆ A 2 := by
     intro x hx
     by_contra hn
-    have hdiff (Z : Finset (Fin n)) (hZ2 : (Z ∪ A 2).card = k + 1)
-        (hxZ : x ∈ Z) : Z \ A 2 = {x} := by
-      have hD := Finset.card_sdiff_add_card Z (A 2)
-      rw [hA 2, hZ2] at hD
-      obtain ⟨y, hy⟩ := Finset.card_eq_one.mp (show (Z \ A 2).card = 1 by omega)
-      have hxy : x ∈ Z \ A 2 := Finset.mem_sdiff.mpr ⟨hxZ, hn⟩
-      rw [hy, Finset.mem_singleton] at hxy
-      subst y
-      exact hy
-    have hd0 := hdiff (A 0) (by rw [Finset.union_comm, h20, hB]) (hI0 hx)
-    have hd1 := hdiff (A 1) (by rw [h12, hB]) (hI1 hx)
-    have take (Z : Finset (Fin n)) (a : Fin n) (hZa : Z = insert a I)
-        (ha : a ∉ I) (hd : Z \ A 2 = {x}) : a ∈ A 2 := by
-      by_contra hh
-      have hz : a ∈ Z \ A 2 := Finset.mem_sdiff.mpr ⟨by simp [hZa], hh⟩
-      rw [hd, Finset.mem_singleton] at hz
-      exact ha (hz ▸ hx)
-    have his := take _ _ hai hi hd0
-    have hjs := take _ _ haj hj hd1
-    have hsame : B 1 = B 2 := by
-      rw [← h12, ← h20, hai, haj]
-      ext a
-      by_cases hi' : a = i
-      · subst a
-        simp [his]
-      · by_cases hj' : a = j
-        · subst a
-          simp [hjs]
-        · simp only [Finset.mem_union, Finset.mem_insert, hi', hj', false_or]
-          exact or_comm
-    exact (by decide : (1 : Fin 3) ≠ 2) (hb hsame)
+    -- Both upper sets would be the unique extension of A 2 by x.
+    have unique (t : Fin 3) (ht : A 2 ⊆ B t) (hx' : x ∈ B t) :
+        insert x (A 2) = B t :=
+      Finset.eq_of_subset_of_card_le (Finset.insert_subset hx' ht)
+        (by rw [Finset.card_insert_of_notMem hn, hA, hB])
+    have h1 := unique 1 (hsub 1).2 ((hsub 1).1 (hI1 hx))
+    have h2 := unique 2 (hsub 2).1 ((hsub 2).2 (hI0 hx))
+    exact (by decide : (1 : Fin 3) ≠ 2) (hb (h1.symm.trans h2))
   obtain ⟨l, hl, hal⟩ := q15 rfl (by rw [hA, hIC]) hI2
   have hil : i ≠ l := by
     intro e
@@ -677,15 +630,8 @@ theorem q88 {n k : ℕ} (A B : Fin 3 → Finset (Fin n))
     have eq : A 1 = A 2 := by rw [haj, hal, e]
     exact (by decide : (1 : Fin 3) ≠ 2) (ha eq)
   refine ⟨I, i, j, l, hIC, hi, hj, hl, hij, hil, hjl, hai, haj, hal, ?_, ?_, ?_⟩
-  · rw [← h01, hai, haj]
-    ext a
-    simp only [Finset.mem_union, Finset.mem_insert]
-    tauto
-  · rw [← h12, haj, hal]
-    ext a
-    simp only [Finset.mem_union, Finset.mem_insert]
-    tauto
-  · rw [← h20, hai, hal]
+  all_goals
+    first | rw [← h01, hai, haj] | rw [← h12, haj, hal] | rw [← h20, hai, hal]
     ext a
     simp only [Finset.mem_union, Finset.mem_insert]
     tauto
@@ -727,13 +673,7 @@ private theorem q27 {r : ℕ} {ι : Type} [Fintype ι]
 private theorem q87 {r : ℕ} {ι : Type} [Fintype ι]
     {f : ι → Vec r} (hf : LinearIndependent (ZMod 2) f) (hc : Fintype.card ι = r) :
     Submodule.span (ZMod 2) (Set.range f) = ⊤ := by
-  have h := q27 hf
-  rw [hc, Nat.sub_self] at h
-  apply top_unique
-  intro v _
-  by_contra hv
-  let : Nonempty (q11 f) := ⟨⟨v, hv⟩⟩
-  exact (Nat.ne_of_gt (Nat.card_pos (α := q11 f))) h
+  exact hf.span_eq_top_of_card_eq_finrank' (by simp [Vec, hc])
 
 theorem q99 {n r : ℕ} {f : Fin n → Vec r} {T : Finset (Fin n)}
     (hT : T.card = r) (h : q3 f T) :
@@ -775,33 +715,16 @@ private theorem q58 (r k : ℕ) (hk : k ≤ r) :
   | zero => simp [q62]
   | succ k ih =>
     have hOld := ih (Nat.le_of_succ_le hk)
-    have hpow : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by rw [pow_succ]; omega
     have hmono : 2 ^ (k + 1) ≤ 2 ^ r := Nat.pow_le_pow_right (by decide) hk
-    let a := 2 ^ k
-    let d := 2 ^ r - 2 ^ (k + 1)
-    have hN : 2 ^ r = d + a + a := by dsimp [d, a]; omega
-    have hD : 2 ^ r - 2 ^ k = d + a := by
-      change 2 ^ r - a = _
-      rw [hN]
-      exact Nat.add_sub_cancel (d + a) a
+    have hle : 2 ^ k ≤ 2 ^ r := Nat.pow_le_pow_right (by decide) (by omega)
     have hstd : 2 ^ r * (2 ^ r - 2 ^ (k + 1)) ≤ (2 ^ r - 2 ^ k) * (2 ^ r - 2 ^ k) := by
-      calc
-        2 ^ r * (2 ^ r - 2 ^ (k + 1)) = (d + a + a) * d := by
-          change 2 ^ r * d = _
-          rw [hN]
-        _ ≤ (d + a) * (d + a) := by
-          have he : (d + a) * (d + a) = (d + a + a) * d + a * a := by ring
-          rw [he]
-          exact Nat.le_add_right _ _
-        _ = _ := by rw [hD]
-    rw [q63]
-    calc
-      (2 ^ r) ^ (k + 1) * (2 ^ r - 2 ^ (k + 1)) =
-          (2 ^ r) ^ k * (2 ^ r * (2 ^ r - 2 ^ (k + 1))) := by rw [pow_succ, Nat.mul_assoc]
-      _ ≤ (2 ^ r) ^ k * ((2 ^ r - 2 ^ k) * (2 ^ r - 2 ^ k)) := Nat.mul_le_mul_left _ hstd
-      _ = ((2 ^ r) ^ k * (2 ^ r - 2 ^ k)) * (2 ^ r - 2 ^ k) := by rw [Nat.mul_assoc]
-      _ ≤ ((2 ^ r) * q1 r k) * (2 ^ r - 2 ^ k) := Nat.mul_le_mul_right _ hOld
-      _ = _ := by rw [Nat.mul_assoc]
+      zify [hmono, hle]
+      rw [pow_succ]
+      nlinarith [sq_nonneg ((2 : ℤ) ^ k)]
+    rw [q63, pow_succ, Nat.mul_assoc]
+    refine (Nat.mul_le_mul_left _ hstd).trans ?_
+    rw [← Nat.mul_assoc, ← Nat.mul_assoc (2 ^ r) (q1 r k)]
+    exact Nat.mul_le_mul_right _ hOld
 
 private theorem q64 (k : ℕ) :
     (2 ^ (k + 1)) ^ k ≤ 2 * q1 (k + 1) k := by
@@ -1307,14 +1230,10 @@ theorem q84 {n k : ℕ} (q : q2 n k) :
     ¬ q28 4 (q12 q) := by
   intro h
   obtain ⟨s, hinj, hs, hstep⟩ := q53 (m := 2) h
-  have h0 : s 0 ⊆ s 1 := (hstep 0).1
-  have h1 : s 2 ⊆ s 1 := (hstep 1).1
-  have h2 : s 2 ⊆ s 3 := (hstep 2).1
-  have h3 : s 0 ⊆ s 3 := (hstep 3).1
-  exact q90 (hs 0) (hs 2) (hs 1) (hs 3)
-    h0 h1 h3 h2
-    (fun h => (by decide : (0 : Fin 4) ≠ 2) (hinj h))
-    (fun h => (by decide : (1 : Fin 4) ≠ 3) (hinj h))
+  have hne : s 0 ≠ s 2 := hinj.ne (by decide)
+  have e := q39 (hs 0) (hs 2) (hs 1) (hstep 0).1 (hstep 1).1 hne
+  have f := q39 (hs 0) (hs 2) (hs 3) (hstep 3).1 (hstep 2).1 hne
+  exact (by decide : (1 : Fin 4) ≠ 3) (hinj (e.symm.trans f))
 
 private def q47 (i : Fin 3) : Fin 6 := ⟨2 * i.val, by have := i.isLt; omega⟩
 
@@ -1410,7 +1329,7 @@ private theorem q57 {n k : ℕ} (q : q2 n k) (c : ℕ) :
     · exact Or.inl ⟨hi.1, hj.1, hi.2, hj.2, hDiff⟩
     · exact Or.inr ⟨hj.1, hi.1, hj.2, hi.2, by rw [q38]; exact hDiff⟩
     · exact (opposite (hi.1.trans hj.1.symm)).elim
-  exact q103 s d hd hs hinj _ hSub (q84 q) (q83 q) c hm
+  exact q32 s d hd hs hinj (q91 s d hd hs hinj _ hSub (q84 q) (q83 q)) c hm
 
 private def q21 (b : Fin 2) (w : ℕ) : ℕ :=
   if w % 2 = b.val then w else w - 1
@@ -1503,10 +1422,8 @@ private noncomputable def q41 {n k : ℕ} (q : q2 n k × Fin 2) :
 private lemma q72 {α β : Type*} (s : Finset α) (t : Finset β)
     (P : α → β → Prop) :
     (∑ x ∈ s, (t.filter (P x)).card) = ∑ y ∈ t, (s.filter (fun x => P x y)).card := by
-  calc
-    _ = ∑ x ∈ s, ∑ y ∈ t, if P x y then (1 : ℕ) else 0 := by simp
-    _ = ∑ y ∈ t, ∑ x ∈ s, if P x y then (1 : ℕ) else 0 := Finset.sum_comm
-    _ = _ := by simp
+  simp only [Finset.card_filter]
+  exact Finset.sum_comm
 
 private theorem q66 (n k : ℕ) :
     ∃ q : q2 n k, (q34 n k).card ≤ 8 * ((q34 n k).filter (q25 q)).card := by
@@ -1537,19 +1454,14 @@ private theorem q66 (n k : ℕ) :
 
 private theorem q110 {α : Type*} (s : Finset α) (color : α → Fin 2) :
     ∃ b : Fin 2, s.card ≤ 2 * (s.filter (fun e => color e = b)).card := by
-  have hcompl : (s.filter (fun e => ¬ color e = 0)) = s.filter (fun e => color e = 1) := by
-    ext x
-    have hbit : ¬ color x = 0 ↔ color x = 1 := by
-      simp only [Fin.ext_iff]
-      have hx := (color x).isLt
-      change ¬(color x).val = 0 ↔ (color x).val = 1
-      omega
-    simp only [Finset.mem_filter, hbit]
-  have hcards := s.card_filter_add_card_filter_not (fun e => color e = 0)
-  rw [hcompl] at hcards
-  by_cases h : (s.filter (fun e => color e = 0)).card ≤ (s.filter (fun e => color e = 1)).card
-  · exact ⟨1, by omega⟩
-  · exact ⟨0, by omega⟩
+  by_contra! h
+  have hc := s.card_filter_add_card_filter_not (fun e => color e = 0)
+  have he : (fun e => ¬ color e = 0) = (fun e => color e = 1) :=
+    funext fun e => propext ((by decide : ∀ i : Fin 2, i ≠ 0 ↔ i = 1) (color e))
+  simp_rw [he] at hc
+  have hzero := h 0
+  have := h 1
+  omega
 
 private theorem q59 (n k : ℕ) :
     ∃ q : q2 n k × Fin 2, (q34 n k).card ≤ 16 * (q41 q).card := by

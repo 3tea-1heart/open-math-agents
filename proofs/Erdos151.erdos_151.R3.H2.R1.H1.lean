@@ -1,42 +1,21 @@
 import OMAReductions.R_Erdos151_erdos_151_R3_H2_R1
 
+-- Credit: @bennybuoy, @ThatServerGuy
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/277120
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/379358
+
 /- A unique common neighbour of 0 and v gives a forbidden cover.
 Consequently every vertex outside the closed neighbourhood of 0
 must receive at least two of its at most 48 outgoing edges.
-This forces order at most 33. The certified 35-vertex Ramsey example
-below then contradicts the asserted jump to 9. -/
+This forces order at most 33. The first 33 vertices of the Ramsey example
+below then contradict the asserted jump to 9. -/
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/Erdos151.erdos_151.variants.cliqueFree_four.R2.H2.R3.H1.lean#L6-L23 (via LTS Wiki)
 open Finset SimpleGraph
 open scoped Classical
 
 namespace Erdos151RamseyQuarter
 
-private def Witness (n cap : ℕ) : Prop :=
-  ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧
-    ∀ s : Finset (Fin n), G.IsIndepSet (s : Set (Fin n)) → s.card ≤ cap
-
-private theorem Witness.upper {n cap : ℕ} (h : Witness n cap) : Erdos151.H n ≤ cap := by
-  obtain ⟨G, hG, hcap⟩ := h
-  unfold Erdos151.H
-  apply csSup_le
-  · exact ⟨0, fun F _ => ⟨∅, by simp [SimpleGraph.isNIndepSet_iff]⟩⟩
-  · intro k hk
-    obtain ⟨s, hs⟩ := hk G hG
-    simpa only [hs.card_eq] using hcap s hs.isIndepSet
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/Erdos151.erdos_151.variants.cliqueFree_four.R2.H2.R3.H1.lean#L29-L40 (via LTS Wiki)
-private theorem Witness.restrict {m n cap : ℕ} (h : Witness n cap) (hmn : m ≤ n) :
-    Witness m cap := by
-  obtain ⟨G, hG, hcap⟩ := h
-  let e := Fin.castLEEmb hmn
-  refine ⟨G.comap e, hG.comap (SimpleGraph.Embedding.comap e G).isContained, ?_⟩
-  intro s hs
-  have hind : G.IsIndepSet ((s.map e : Finset (Fin n)) : Set (Fin n)) := by
-    intro x hx y hy hxy
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hx
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hy
-    exact hs hu hv (fun h => hxy (congrArg e h))
-  simpa only [Finset.card_map] using hcap (s.map e) hind
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/Erdos151.erdos_151.variants.cliqueFree_four.R2.H2.R3.H1.lean#L78-L190 (via LTS Wiki)
 private def edge (rows : Array Nat) (i j : ℕ) : Bool := (rows.getD i 0).testBit j
 
@@ -94,22 +73,25 @@ private theorem bounded_sound (adj : ℕ → ℕ → Bool) (fuel cap : ℕ) (xs 
           intro y hy
           exact (List.mem_cons.mp (mem y hy)).resolve_left (fun he => hx (he ▸ hy))
 
-private def laterNonneighbors (rows : Array Nat) (n i : ℕ) : List ℕ :=
-  (List.range n).filter fun j => decide (i < j) && !edge rows i j
-
+-- Check the whole vertex range once. Restrict by reading the first m rows
+-- and columns directly, keeping the certificate on natural indices.
 private theorem of_rows (rows : Array Nat) (n cap : ℕ) (hv : valid rows n = true)
-    (checks : ∀ i : Fin n, bounded (edge rows) n cap (laterNonneighbors rows n i) = true) :
-    Witness n (cap + 1) := by
-  have hrow (i : Fin n) := Bool.and_eq_true_iff.mp
-    (List.all_eq_true.mp hv i.val (List.mem_range.mpr i.isLt))
-  have hpair (i j : Fin n) := Bool.and_eq_true_iff.mp
-    (List.all_eq_true.mp (hrow i).2 j.val (List.mem_range.mpr j.isLt))
-  let G : SimpleGraph (Fin n) :=
+    (checks : bounded (edge rows) n cap (List.range n) = true) {m : ℕ} (hm : m ≤ n) :
+    Erdos151.H m ≤ cap := by
+  unfold Erdos151.H
+  apply csSup_le
+  · exact ⟨0, fun F _ => ⟨∅, by simp [SimpleGraph.isNIndepSet_iff]⟩⟩
+  intro k hk
+  have hrow (i : Fin m) := Bool.and_eq_true_iff.mp
+    (List.all_eq_true.mp hv i.val (List.mem_range.mpr (lt_of_lt_of_le i.isLt hm)))
+  have hpair (i j : Fin m) := Bool.and_eq_true_iff.mp
+    (List.all_eq_true.mp (hrow i).2 j.val (List.mem_range.mpr (lt_of_lt_of_le j.isLt hm)))
+  let G : SimpleGraph (Fin m) :=
     { Adj := fun i j => edge rows i j = true
       symm := ⟨fun i j h => (beq_iff_eq.mp (hpair i j).1).symm.trans h⟩
       loopless := ⟨fun i h => by simpa [h] using (hrow i).1⟩ }
-  refine ⟨G, ?_, ?_⟩
-  · intro s hs
+  have free : G.CliqueFree 3 := by
+    intro s hs
     obtain ⟨a, b, c, hab, hac, hbc, -⟩ := SimpleGraph.is3Clique_iff.mp hs
     change edge rows a b = true at hab
     have hzero : rows.getD a.val 0 &&& rows.getD b.val 0 = 0 := by
@@ -119,37 +101,18 @@ private theorem of_rows (rows : Array Nat) (n cap : ℕ) (hv : valid rows n = tr
       exact Bool.and_eq_true_iff.mpr ⟨hac, hbc⟩
     rw [hzero] at hbit
     simp at hbit
-  · intro s hs
-    let t := s.map ⟨Fin.val, Fin.val_injective⟩
-    have hcards : t.card = s.card := Finset.card_map _
-    by_cases ht : t.Nonempty
-    · let i := t.min' ht
-      have hi : i ∈ t := t.min'_mem ht
-      obtain ⟨a, ha, hea⟩ := Finset.mem_map.mp hi
-      change a.val = i at hea
-      have hind : ∀ x ∈ t, ∀ y ∈ t, x ≠ y → edge rows x y = false := by
-        intro x hx y hy hxy
-        obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hx
-        obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hy
-        exact Bool.eq_false_iff.mpr (hs hu hv (fun h => hxy (congrArg Fin.val h)))
-      have hsmall : (t.erase i).card ≤ cap := by
-        apply bounded_sound (edge rows) n cap (laterNonneighbors rows n a)
-          (t.erase i) (checks a)
-        · intro j hj
-          obtain ⟨hne, hjt⟩ := Finset.mem_erase.mp hj
-          have hlt : i < j := lt_of_le_of_ne (t.min'_le j hjt) hne.symm
-          have hnot := hind i hi j hjt hne.symm
-          obtain ⟨b, -, rfl⟩ := Finset.mem_map.mp hjt
-          change i < b.val at hlt
-          change edge rows i b.val = false at hnot
-          exact List.mem_filter.mpr ⟨List.mem_range.mpr b.isLt, by simp [hea, hlt, hnot]⟩
-        · intro x hx y hy hxy
-          exact hind x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy) hxy
-      have heq := Finset.card_erase_add_one hi
-      omega
-    · have hempty := Finset.not_nonempty_iff_eq_empty.mp ht
-      rw [hempty, Finset.card_empty] at hcards
-      omega
+  obtain ⟨s, hs⟩ := hk G free
+  let t := s.map ⟨Fin.val, Fin.val_injective⟩
+  have hcard : t.card = k := by rw [show t.card = s.card from Finset.card_map _, hs.card_eq]
+  rw [← hcard]
+  apply bounded_sound (edge rows) n cap (List.range n) t checks
+  · intro x hx
+    obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hx
+    exact List.mem_range.mpr (lt_of_lt_of_le u.isLt hm)
+  · intro x hx y hy hxy
+    obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hy
+    exact Bool.eq_false_iff.mpr (hs.isIndepSet hu hv (fun e => hxy (congrArg Fin.val e)))
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/Erdos151.erdos_151.variants.cliqueFree_four.R2.H2.R3.H1.lean#L205-L211 (via LTS Wiki)
 private def rowsThirtyFive : Array Nat := #[
@@ -162,10 +125,9 @@ private def rowsThirtyFive : Array Nat := #[
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/Erdos151.erdos_151.variants.cliqueFree_four.R2.H2.R3.H1.lean#L245-L250 (via LTS Wiki)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 100000000 in
-private theorem thirtyFive : Witness 35 8 := by
-  apply of_rows rowsThirtyFive 35 7 (by rfl)
-  intro i
-  fin_cases i <;> decide +kernel
+private theorem thirtyThree {m : ℕ} (hm : m ≤ 33) : Erdos151.H m ≤ 8 := by
+  refine of_rows rowsThirtyFive 33 8 (by rfl) ?_ hm
+  decide +kernel
 
 end Erdos151RamseyQuarter
 
@@ -208,23 +170,14 @@ theorem OMA.solution : OMA.R_Erdos151_erdos_151_R3_H2_R1.H1 := by
     obtain ⟨u, hu, wu⟩ := (links 0).1 w ((memN _ _).mpr hw)
     obtain ⟨y, vy, uy, hy⟩ := outside u v 0 ((memN 0 u).mp hu).symm (fun h => nv h.symm)
     have ne : w ≠ y := fun e => uy (e ▸ wu.symm)
-    have sub : ({w,y} : Finset (Fin (m+1))) ⊆ (N 0).filter fun x => G.Adj x v := by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | h
-      · exact mem_filter.mpr ⟨(memN _ _).mpr hw, vw.symm⟩
-      · obtain rfl := mem_singleton.mp h
-        exact mem_filter.mpr ⟨(memN _ _).mpr hy, vy.symm⟩
-    exact (card_pair ne).symm.le.trans (card_le_card sub)
+    exact Finset.one_lt_card.mpr ⟨w, mem_filter.mpr ⟨(memN _ _).mpr hw, vw.symm⟩,
+      y, mem_filter.mpr ⟨(memN _ _).mpr hy, vy.symm⟩, ne⟩
   have six (w) (hw : w ∈ N 0) : (W.filter (G.Adj w)).card ≤ 6 := by
     obtain ⟨y, hy, wy⟩ := (links 0).1 w hw
-    have sub : ({0,y} : Finset (Fin (m+1))) ⊆ N w ∩ B := by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | h
-      · exact mem_inter.mpr ⟨(memN _ _).mpr ((memN _ _).mp hw).symm, mem_insert_self _ _⟩
-      · obtain rfl := mem_singleton.mp h
-        exact mem_inter.mpr ⟨(memN _ _).mpr wy, mem_insert_of_mem hy⟩
-    have inter := card_le_card sub
-    rw [card_pair (show 0 ≠ y from fun h => z0 (h.symm ▸ hy))] at inter
+    have inter : 1 < (N w ∩ B).card := Finset.one_lt_card.mpr
+      ⟨0, mem_inter.mpr ⟨(memN _ _).mpr ((memN _ _).mp hw).symm, mem_insert_self _ _⟩,
+       y, mem_inter.mpr ⟨(memN _ _).mpr wy, mem_insert_of_mem hy⟩,
+       fun e => z0 (e.symm ▸ hy)⟩
     have partition := card_sdiff_add_card_inter (N w) B
     rw [sz] at partition
     have eq : W.filter (G.Adj w) = N w \ B := by
@@ -242,6 +195,6 @@ theorem OMA.solution : OMA.R_Erdos151_erdos_151_R3_H2_R1.H1 := by
       _ ≤ ∑ _x ∈ N 0, (6 : ℕ) := sum_le_sum six
       _ = 8 * 6 := by simp [sz]
   have size : W.card = m + 1 - B.card := by simp [W, card_sdiff_of_subset (subset_univ _)]
-  have small : m + 1 ≤ 35 := by omega
-  have impossible := (Erdos151RamseyQuarter.thirtyFive.restrict small).upper
+  have small : m + 1 ≤ 33 := by omega
+  have impossible := Erdos151RamseyQuarter.thirtyThree small
   omega

@@ -540,6 +540,9 @@ def spaced(read, spacing):
             got = read(repo, query, variables, root, budget)
         except ingest.OverBudget:   # refused before any request was made
             raise
+        except (ingest.NotFound, RestNotFound):   # 27 Dec: GitHub answered (not found): no back-off for it
+            spacing.succeeded()
+            raise
         except (ingest.Throttled, RuntimeError, ValueError, OSError, subprocess.SubprocessError):
             spacing.failed()
             raise
@@ -646,6 +649,10 @@ def github(repo, query, variables, root, budget):
     return ingest.graphql(repo, query, variables, root, budget)
 
 
+class RestNotFound(RuntimeError):
+    """27 Dec: a REST read that gh reports as HTTP 404 (Not Found)."""
+
+
 class DiffUnavailable(RuntimeError):
     """GitHub says it cannot work out this PR's diff (REST: HTTP 422, errors: field diff, code not_available)."""
 
@@ -675,6 +682,8 @@ def rest(root, budget, path, jq=None):
     if run.returncode:
         if no_diff(run.stdout):
             raise DiffUnavailable('GitHub cannot work out the diff')
+        if re.search(r'\bHTTP 404\b', run.stderr or ''):
+            raise RestNotFound('GitHub REST read: not found')
         raise RuntimeError('GitHub REST read failed')
     return json.loads(run.stdout)
 
@@ -750,9 +759,11 @@ def node_query(count):
             f'repository(owner:$owner,name:$name) {{ nameWithOwner {body} }} }}')
 
 
-def read_nodes(repo, numbers, root, budget, read, sleep=time.sleep):
+def read_nodes(repo, numbers, root, budget, read, sleep=time.sleep, missing=None):
     """{number: node | None} read by number, NODE_BATCH per request. A batch that fails is read one by one after a
-    pause; a single read that fails raises (the caller's write is not made). Throttled and OverBudget propagate."""
+    pause; a single read that fails raises (the caller's write is not made). Throttled and OverBudget propagate.
+    missing (27 Dec, a set; None: off): a single read GitHub answers NOT_FOUND (ingest.NotFound) adds its number there
+    (node None) instead of raising; the caller decides (gone_check)."""
     nodes = {}
     for i in range(0, len(numbers), NODE_BATCH):
         part = numbers[i:i + NODE_BATCH]
@@ -763,7 +774,13 @@ def read_nodes(repo, numbers, root, budget, read, sleep=time.sleep):
         except (RuntimeError, ValueError, subprocess.TimeoutExpired):
             sleep(retry_delay())
         for n in part:
-            nodes[n] = read(repo, node_query(1), dict(m0=n), root, budget).get('p0')
+            try:
+                nodes[n] = read(repo, node_query(1), dict(m0=n), root, budget).get('p0')
+            except ingest.NotFound:
+                if missing is None:
+                    raise
+                missing.add(n)
+                nodes[n] = None
     return {n: v if isinstance(v, dict) and v.get('number') == n else None for n, v in nodes.items()}
 
 
@@ -1386,7 +1403,7 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
         wanted = [n for n in wanted if n not in current]
         print(f'PR ledger: catch-up: {len(numbers)} PRs listed, {len(current)} read before, {len(wanted)} left',
               flush=True)
-    rows, merged, saved = [], 0, 0
+    rows, merged, saved, unsettled = [], 0, 0, set()
     try:
         for i in range(0, len(wanted), NODE_BATCH):
             part = wanted[i:i + NODE_BATCH]
@@ -1398,11 +1415,16 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
                       + (f' ({len(current) + saved} of {len(numbers)} PRs read)' if bootstrap else ''), flush=True)
                 return None
             listed_at = certified_now(db, clock)
-            nodes = read_nodes(repo, part, root, budget, read, sleep)
+            missing = set() if gone_on() else None
+            nodes = read_nodes(repo, part, root, budget, read, sleep, missing=missing)
             spent += 1
+            if missing:
+                unsettled |= gone_check(db, repo, missing, root, budget, read, owner)
+                part = [n for n in part if n not in missing]   # never prefetched or recorded
             pre = prefetch_blobs(repo, part, nodes, root, budget, read) if blob_batch_on() else None
-            rows += [record_of(repo, n, nodes[n], root, budget, read, listed_at, sleep, pre) for n in part]
-            merged += sum(1 for r in rows[-len(part):] if r.get('gone', {}).get('state') == 'MERGED')
+            got = [record_of(repo, n, nodes[n], root, budget, read, listed_at, sleep, pre) for n in part]
+            rows += got
+            merged += sum(1 for r in got if r.get('gone', {}).get('state') == 'MERGED')
             if bootstrap and len(rows) >= CHUNK:   # no claim: nothing is proven yet
                 record(db, main, rows, owner=owner)
                 saved, rows = saved + len(rows), []
@@ -1410,12 +1432,89 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     except ingest.OverBudget:   # r15 review (P2, f): the run's budget (or the hour's cap) is spent: the run stops,
         print('PR ledger: catch-up over budget: watermark kept', flush=True)   # exit 4 (r14 swallowed it: exit 0)
         raise
+    if unsettled:   # 27 Dec (review P1): a PR skipped this time is in no record: no claim may cover it yet
+        if rows:
+            record(db, main, rows, owner=owner)
+        print(f'PR ledger: catch-up: {len(unsettled)} PRs not found on GitHub, not settled yet: watermark kept',
+              flush=True)
+        return None
     record(db, main, rows, through_at=claim, sweep=sweep, owner=owner)
     if bootstrap:
         (Path(root) / LIST_FILE).unlink(missing_ok=True)
     print(f'PR ledger: catch-up: {len(wanted)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}'
           + (f', {len(current)} read before' if bootstrap else ''), flush=True)
     return claim, numbers
+
+
+# --- PRs GitHub no longer has (27 Dec) ---------------------------------------------------------------------------------
+# 27 Dec: eight PRs of the saved list (deleted on GitHub) failed every run: GraphQL answers NOT_FOUND by number, so the
+# step failed and the ledger stopped. OFF by default (OMA_PR_LEDGER_GONE=1 turns it on; off: today's hard failure). A PR that
+# GraphQL answers NOT_FOUND AND REST pulls/N answers 404 is skipped (no row, no failure, a log line) the first time
+# this run sees it; seen so again at least GONE_AFTER seconds later it is recorded gone with an ALERT line: a gone row
+# at its current observation, so it is no longer "vanished" and the store can be published. Its holds stay (state
+# OPEN: held as it is, the store's own way of keeping a hold on a PR it cannot read; docs section 8's import) unless
+# OMA_PR_LEDGER_GONE_RELEASE=1 (state CLOSED: holds nothing, r13). A PR the store never recorded gets no row. Any other
+# answer (REST reads it, any other error) stays an error.
+GONE_AFTER = 600
+_GONE_SEEN = {}   # {number: monotonic time of this run's first NOT_FOUND + 404}
+
+
+def gone_on():
+    return os.environ.get('OMA_PR_LEDGER_GONE', '0') == '1'
+
+
+def gone_release():
+    return os.environ.get('OMA_PR_LEDGER_GONE_RELEASE', '0') == '1'
+
+
+def gone_clock():
+    return time.monotonic()
+
+
+DELETED_SQL = '''DO $gone$
+DECLARE
+    r merger_handoff.pr_ingest_pr;
+BEGIN
+    PERFORM FROM merger_handoff.pr_ingest_state WHERE singleton FOR UPDATE;
+    SELECT * INTO r FROM merger_handoff.pr_ingest_pr WHERE pr = %d;
+    IF NOT FOUND OR EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g
+                            WHERE g.pr = r.pr AND g.observed_at = r.observed_at) THEN
+        RETURN;
+    END IF;
+    INSERT INTO merger_handoff.pr_ingest_gone(pr, observed_at, state, merged_at, merge_oid, checked_at, released_at)
+        VALUES (r.pr, r.observed_at, %s, NULL, NULL, clock_timestamp(), NULL)
+        ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, state = excluded.state,
+            merged_at = NULL, merge_oid = NULL, checked_at = excluded.checked_at,
+            released_at = NULL, retired_at = NULL, retired_main = NULL, retire_checked_at = NULL;
+    UPDATE merger_handoff.pr_ingest_state SET generation = generation + 1 WHERE singleton;
+    UPDATE merger_handoff.pr_ingest_ledger SET store_gen = store_gen + 1 WHERE singleton;
+END $gone$;'''
+
+
+def gone_check(db, repo, missing, root, budget, read, owner=None):
+    """The PRs of missing (GraphQL NOT_FOUND) that REST pulls/N also answers 404 for: skipped, or recorded gone once
+    this run saw them so GONE_AFTER seconds before. A PR REST reads, or any other REST error, raises (stays an error).
+    Returns the numbers skipped this time (not yet settled): a catch-up certifies no claim while any is (review P1)."""
+    skipped = set()
+    for n in sorted(missing):
+        try:
+            read(repo, REST_HEAD, dict(number=n), root, budget)
+        except RestNotFound:
+            pass
+        else:
+            raise RuntimeError(f'PR #{n}: GraphQL answers not found, REST reads it')
+        now = gone_clock()
+        first = _GONE_SEEN.setdefault(n, now)
+        if now - first < GONE_AFTER:
+            print(f'PR ledger: #{n}: not found on GitHub (GraphQL and REST): skipped this time '
+                  f'({int(now - first)} s since this run first saw it)', flush=True)
+            skipped.add(n)
+            continue
+        state = 'CLOSED' if gone_release() else 'OPEN'
+        write(db, DELETED_SQL % (int(n), literal(state)), owner)
+        print(f'ALERT PR ledger: #{n} is gone from GitHub (deleted; not found twice, {int(now - first)} s apart): '
+              f'recorded gone, its holds {"released" if state == "CLOSED" else "kept"}', flush=True)
+    return skipped
 
 
 # --- vanished PRs: read by number, with their files, before anything is put (040 pr_ingest_gone) ---------------------
@@ -1463,7 +1562,11 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
     if not numbers:
         return []
     listed_at = certified_now(db, clock)
-    nodes = read_nodes(repo, numbers, root, budget, read, sleep)
+    missing = set() if gone_on() else None
+    nodes = read_nodes(repo, numbers, root, budget, read, sleep, missing=missing)
+    if missing:
+        gone_check(db, repo, missing, root, budget, read, owner)
+        numbers = [n for n in numbers if n not in missing]
     rows = [record_of(repo, n, nodes.get(n), root, budget, read, listed_at, sleep) for n in numbers]
     record(db, main, rows, owner=owner)
     states = {}
