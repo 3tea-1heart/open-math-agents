@@ -1298,6 +1298,8 @@ jobs:
           # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
           SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '600' }}
           # a proof behind an earlier receipt of its path waits on its own; its submission's other files are claimed (tools/site_batch.sh)
+          # <seconds> (30 to 600; off by default): a check here whose tip cannot be checked out gives its files back, the claim's accepts land, each try cut there (tools/site_batch.sh checkout_tip)
+          SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}
           # (tools/site_batch.sh: a push refused as a race tried once more at once on main as it is now; 0: off)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}
@@ -2112,6 +2114,7 @@ jobs:
           LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_CHECKOUT_GIVE_BACK: ${{ vars.SITE_CHECKOUT_GIVE_BACK || '0' }}   # (as the batch job's)
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_CLAIM_FILE_WAIT: ${{ vars.SITE_CLAIM_FILE_WAIT || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}   # (as the batch job's)
