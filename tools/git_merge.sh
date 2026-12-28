@@ -1203,6 +1203,7 @@ fetch_group() {
       thin_any || { thin_none=1; return 1; }
     fi
     transfer_note+=" thin"
+    if (( ${rest_ahead_got:-0} )); then transfer_note+=" ahead=rest:$rest_ahead_got"; fi
     if (( ${#wants[@]} )); then MAIN=$($G rev-parse --verify refs/oma/main); else MAIN=$verified_main; fi
     return
   fi
@@ -1831,7 +1832,13 @@ prefetch_paced_batch() {
   ! declare -F rest_first >/dev/null || ! rest_first || return 1
   for ref in "${group_refs[@]}"; do warmed[$ref]=1; done
   remaining=$(( deadline - $(date +%s) ))
-  (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" || return 1
+  if (( remaining >= 5 )) && declare -F rest_ahead_on >/dev/null && rest_ahead_on; then
+    # (.github/merger-rest-ahead: two tries of Git, the rest of the time is for REST, rest_ahead)
+    local THIN_TRIES=2
+    fetch_paced_refs "$(rest_ahead_seconds "$remaining")" || { rest_ahead_refused; return 1; }
+  else
+    (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" || return 1
+  fi
   prepare_paced_prefix "$deadline"
   (( first_count + 3 <= MAXCHAIN )) || return 0
   local -a REQS group_refs queued additions alt_prs
@@ -1859,6 +1866,7 @@ prefetch_paced_batch() {
           remaining=$(( deadline - $(date +%s) ))
           if (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" paced-growth; then
             prepare_paced_prefix "$deadline"
+          elif (( remaining >= 5 )) && declare -F rest_ahead_on >/dev/null && rest_ahead_on; then rest_ahead_refused
           fi
         fi
         break
@@ -1913,6 +1921,7 @@ prefetch_shared_turn() {
         next_probe=$((now + 8))
       fi
     fi
+    if (( considered )) && declare -F rest_ahead >/dev/null; then rest_ahead 2>/dev/null || :; fi
     sleep 2
   done
 }
