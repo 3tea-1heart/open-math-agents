@@ -76,10 +76,11 @@ case ${1:-} in
     # every one this run made is kept, since a ref asked for and answered "not there" may still be made, Neon r1 P1)
     s=$(tail -n 1 "$2.asked" 2>/dev/null)
     for t in 1 2 3; do
-      # (the tag on main's tip as GitHub has it now, read just before: a ref made by the job's token on a commit whose
-      # .github/workflows is not main's may be refused (27 Dec, site-5: a workflow change merged between the run's start
-      # and its first claim); main's tip unreadable: the run's own commit, as before. What it points at is not read by
-      # anyone: the hold is whose tag object it is)
+      # (the tag on main's tip as GitHub has it now, read just before. 27 Dec: GitHub refused the job's token the ref on
+      # one run's own commit, 21126e28 (site-5 run 52176773934: 403 "Resource not accessible by integration"), while a
+      # ref on main's tip, and on two other commits whose workflows also differ from main's, was made: the rule is not
+      # fully known, main's tip passed. Unreadable: the run's own commit, as before. What it points at is read by
+      # nobody: the hold is whose tag object it is)
       o=""; [[ -n $s ]] || o=$(api "$r/git/ref/heads/main" --jq .object.sha); [[ $o =~ ^[0-9a-f]{40}$ ]] || o=${GITHUB_SHA:-}
       [[ -n $s ]] || s=$(api "$r/git/tags" -f tag="$tag" -f object="$o" -f type=commit --jq .sha \
         -f message="Lane $3, run ${GITHUB_RUN_ID:-?} attempt ${GITHUB_RUN_ATTEMPT:-?}, $(date -u +%FT%TZ): this run uses the new checking server. Left here after the run's end: its stop could not be written, or the run died. Read that run's log, then delete this tag (docs/checking-boxes.md).")
