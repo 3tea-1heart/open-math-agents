@@ -244,7 +244,8 @@ BLOB_BATCH = 20         # paths per merge-commit blob read: 50 took 6-8 s (26 De
 MAIN_USABLE = 1800      # seconds: the site's main is usable only if confirmed equal to GitHub's main this recently
 MERGE_LOOKBACK = 3600   # seconds: the catch-up's first pass also lists merges this long before its bound (bootstrap:
                         # covers every merge a usable site main may lack, MAIN_USABLE + 2 MARGIN; asserted below)
-GONE_PER_CYCLE = 200    # vanished PRs read (by number, with their files) per cycle
+GONE_PER_CYCLE = 1000   # vanished PRs read (by number, with their files) per cycle (200 took about 5 min; 28 Dec 2026, run
+                        # 52339369395: 3,350 left after two cycles in 45 min, and nothing is published before the last)
 GONE_CHUNK = 50         # vanished PRs per write: a run that stops keeps the ones before
 ROWS_MAX = 2000         # lib/acceptshadow.ts PR_LEDGER_MAX_ROWS
 BODY_MAX = 400_000      # bytes of rows per put (the queue reads at most 512,000 bytes, token included)
@@ -2694,6 +2695,8 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                            read, db, main, clock, sleep, owner=sender)
         if sender:
             sender.dirty.update(read_prs)
+        nonlocal unread
+        unread = len(read_prs) >= GONE_PER_CYCLE
         if bootstrap:
             return None
         return got is not None
@@ -2737,6 +2740,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
             return why, 'stop'
         return why, 'held'
 
+    unread = False   # the last read of vanished PRs was a full one: more are left, so the store stays 'hidden'
     next_catch, next_page, failures, listing = 0.0, 0.0, 0, True
     wait_left = main_wait() * 60.0   # the whole run's, not each time's
     first = True   # r18f: the first cycle always runs (its gate first): no run ends before the gate decided, even when
@@ -2850,7 +2854,9 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                     if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                         break   # r11 (P2): GitHub limited the main binding: stop; r15: a rewound site main stops the
                         # run (exit 6); r18: so does a rewind hold another run set (read in the put's snapshot)
-            if sent in MAIN_WAIT_FOR and wait_left > 0:   # outside the cycle's psql session: the waits hold none
+            # outside the cycle's psql session: the waits hold none. Not with vanished PRs left to read: no answer of the
+            # site's could publish this store, and the time is theirs (28 Dec 2026: 1,470 s of a 45 min run waited so)
+            if sent in MAIN_WAIT_FOR and wait_left > 0 and not unread:
                 wait_left = wait_for_main(sender, db, full, answers, monotonic, sleep, end, wait_left)
                 if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                     break   # as after the cycle's own send()

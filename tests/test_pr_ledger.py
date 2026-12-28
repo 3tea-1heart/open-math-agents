@@ -5230,7 +5230,7 @@ class MainWaitTest(SweepSpeedBase):
     """OMA_PR_LEDGER_MAIN_WAIT: after 'main-behind' the run looks at the site again every minute."""
     RUN, OLD, NEW = 'f' * 40, 'd' * 40, 'c' * 40
 
-    def go(self, wait, contains_at=None, minutes=45, cost=600, seed_at=None):
+    def go(self, wait, contains_at=None, minutes=45, cost=600, seed_at=None, vanished=lambda *a, **k: set()):
         """A bootstrapped store and a site main (OLD) without the run's own. contains_at: the second the site moves to
         NEW, which contains it. cost: the seconds one catch-up takes."""
         time_ = self.time = FakeTime()
@@ -5259,7 +5259,7 @@ class MainWaitTest(SweepSpeedBase):
                 patch.object(ledger, 'main_state', side_effect=lambda db: dict(
                     verified=self.store.state.get('verified_main'), merged=[], history=True)), \
                 patch.object(ledger, 'catch_up', side_effect=catch_up), \
-                patch.object(ledger, 'read_vanished', return_value=set()), \
+                patch.object(ledger, 'read_vanished', side_effect=vanished), \
                 patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
                     row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
             if wait is None:
@@ -5332,6 +5332,15 @@ class MainWaitTest(SweepSpeedBase):
                          ['no-usable-main', 'main-unverified', 'busy', 'conflict', 'main-behind', 'put'])
         self.assertEqual(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 5)
         self.assertEqual(len([t for t in self.catchups if t < 900]), 1)
+
+    def test_no_wait_with_vanished_prs_left(self):
+        # a full read of vanished PRs: more are left, nothing can be published, so the run reads on instead of waiting
+        reads = iter([ledger.GONE_PER_CYCLE, ledger.GONE_PER_CYCLE - 1])
+        answers = self.go('15', vanished=lambda *a, **k: list(range(next(reads, 0))))
+        self.assertGreater(len(self.catchups), 1)
+        self.assertLess(self.catchups[1] - self.catchups[0], 600 + 300)      # no 15 min between the first two
+        self.assertGreater(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 0)  # the wait follows the second, a short one
+        self.assertNotIn('put', answers)
 
     def test_a_real_site_without_a_usable_main(self):
         # the site confirms its main again only during the wait: the first catch-up is the one that is put
