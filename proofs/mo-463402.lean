@@ -1,453 +1,417 @@
 import OMAStatements.S_mo_463402
-import Mathlib
-
-/-!
-The group of trace-zero points supplies the extra rank in a cubic extension.
-We descend the sum of the three conjugates in a Galois closure, and give
-explicit maps whose composites are multiplication by three. The witness in
-the t=4 fiber is on a rational line: its three conjugates sum to zero.
-A degree-one 2-adic embedding and the growth of the abscissa under doubling
-prove infinite order. Together these two certificates exclude every positive
-multiple from the rational subgroup.
--/
-noncomputable section
 open scoped Classical BigOperators
-open WeierstrassCurve WeierstrassCurve.Affine WeierstrassCurve.Affine.Point Polynomial
-open OMA.S_mo_463402
-namespace OMA.CubicGainCertificate
-private theorem fixed_point (W : WeierstrassCurve ℚ) (L : Type) [Field L] [CharZero L]
-    [IsGalois ℚ L] [FiniteDimensional ℚ L] (P : pts W L)
-    (h : ∀ σ : L ≃ₐ[ℚ] L, push W σ.toAlgHom P=P) :
-    ∃ A : pts W ℚ, push W (Algebra.ofId ℚ L) A=P := by
+open WeierstrassCurve WeierstrassCurve.Affine WeierstrassCurve.Affine.Point Polynomial OMA.S_mo_463402
+noncomputable section
+namespace Helper
+lemma modFive (r : ℚ) :
+    r^3-r^2+5*r+19 ≠ 0 ∧ 17*r^3+255*r^2-528*r+272 ≠ 0 := by
+  have aux : ∀ a b : ZMod 5, (a^3-a^2*b+5*a*b^2+19*b^3 = 0 ∨
+      17*a^3+255*a^2*b-528*a*b^2+272*b^3 = 0) → a = 0 ∧ b = 0 := by decide
+  rw [← not_or]
+  intro h
+  have hd : (r.den : ℚ) ≠ 0 := by exact_mod_cast r.den_ne_zero
+  have e : r.num^3-r.num^2*(r.den:ℤ)+5*r.num*r.den^2+19*(r.den:ℤ)^3 = 0 ∨
+      17*r.num^3+255*r.num^2*r.den-528*r.num*(r.den:ℤ)^2+272*(r.den:ℤ)^3 = 0 := by
+    rw [← r.num_div_den] at h
+    rcases h with h|h
+    · left
+      field_simp at h
+      apply Int.cast_injective (α := ℚ)
+      push_cast
+      linear_combination h
+    · right
+      field_simp at h
+      apply Int.cast_injective (α := ℚ)
+      push_cast
+      linear_combination h
+  have em := aux r.num r.den (by
+    rcases e with e|e
+    · left
+      simpa using congrArg (Int.castRingHom (ZMod 5)) e
+    · right
+      simpa using congrArg (Int.castRingHom (ZMod 5)) e)
+  obtain ⟨a,b,hb⟩ := r.isCoprime_num_den
+  have := congrArg (Int.castRingHom (ZMod 5)) hb
+  simp [em.1, em.2] at this
+  exact (by decide : (0 : ZMod 5) ≠ 1) this
+
+lemma irr : Irreducible fieldPoly := by
+  apply irreducible_of_degree_le_three_of_not_isRoot
+  · have h : fieldPoly.natDegree = 3 := by unfold fieldPoly; compute_degree!
+    simp [h]
+  · intro x
+    simpa [IsRoot, fieldPoly] using (modFive x).1
+
+lemma ar : arithmetic16 := by
+  refine ⟨fun r => (modFive r).2, by norm_num, ?_, ?_⟩
+  · norm_num [originalE, Δ, b₂, b₄, b₆, b₈]
+  · intro z hz
+    norm_num [j16, originalE, c₄, Δ, b₂, b₄, b₆, b₈] at hz
+    field_simp at hz
+    norm_cast at hz
+    omega
+lemma model : models := by
+  intro F _ _
+  unfold sourcePoly4 toSource fromSource
+  refine ⟨fun s h => ⟨?_, ?_⟩, fun s h => ⟨?_, ?_⟩, fun x y => ⟨?_, ?_⟩⟩
+  · linear_combination ((s^3+s^2+5*s-19)/72)*h
+  · linear_combination (-(1+s)/24)*h
+  · linear_combination ((9*s^3-36*s^2+57*s-54)/8)*h
+  · linear_combination ((s-1)/8)*h
+  · intro h
+    linear_combination 46656*h
+  · intro h
+    linear_combination h/46656
+
+lemma lineFree : noLine := by
+  intro x y z c h a b d
+  have e : (1+c+c^2)*x = 0 := by linear_combination h - (1+c)*a - b
+  have hx := (mul_eq_zero.mp e).resolve_left (by nlinarith [sq_nonneg (2*c+1)])
+  simp [b,a,hx]
+
+lemma splitQ : traceSplitting := by
+  intro V W _ _ _ _ _ _ i t ht
+  have h (x : V) : t (i ((1/3:ℚ) • x)) = x := by
+    rw [ht, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul]
+    norm_num
+  let e : W ≃ₗ[ℚ] V × LinearMap.ker t :=
+    { toFun := fun w => ((1/3:ℚ) • t w, ⟨w-i ((1/3:ℚ) • t w), by
+        rw [LinearMap.mem_ker, map_sub, h, sub_self]⟩)
+      invFun := fun p => i p.1 + p.2
+      map_add' := by intros; ext <;> simp [smul_add] <;> abel
+      map_smul' := by intros; ext <;> simp [smul_sub] <;> exact smul_comm _ _ _
+      left_inv := by intro w; simp
+      right_inv := by
+        rintro ⟨v,u⟩
+        have hu : t u = 0 := u.property
+        have hv : (1/3:ℚ) • t (i v) = v := by rw [← map_smul, ← map_smul, h]
+        apply Prod.ext
+        · exact (show (1/3:ℚ) • t (i v + u) = v by rw [map_add, hu, add_zero, hv])
+        · apply Subtype.ext
+          change i v + u.val - i ((1/3:ℚ) • t (i v + u)) = u.val
+          rw [map_add, hu, add_zero, hv, add_sub_cancel_left] }
+  exact ⟨e, fun _ => ⟨rfl,rfl⟩, fun _ _ => rfl, e.finrank_eq.trans Module.finrank_prod⟩
+
+section
+variable (W : WeierstrassCurve ℚ) {K L M : Type} [Field K] [CharZero K]
+  [Field L] [CharZero L] [Field M] [CharZero M]
+  [DecidableEq K] [DecidableEq L] [DecidableEq M]
+
+lemma compPush (e : K →ₐ[ℚ] L) (d : L →ₐ[ℚ] M) (P : pts W K) :
+    push W d (push W e P) = push W (d.comp e) P := by
+  cases P <;> rfl
+
+lemma fixPush (e : K →ₐ[ℚ] L) (P : pts W ℚ) :
+    push W e (push W (Algebra.ofId ℚ K) P) = push W (Algebra.ofId ℚ L) P := by
+  refine (compPush W (Algebra.ofId ℚ K) e P).trans ?_
+  have h : e.comp (Algebra.ofId ℚ K) = Algebra.ofId ℚ L := by ext
+  exact congrArg (fun f : ℚ →ₐ[ℚ] L => push W f P) h
+
+lemma descend [IsGalois ℚ L] [FiniteDimensional ℚ L] (P : pts W L)
+    (h : ∀ σ : Gal(L/ℚ), push W σ.toAlgHom P = P) :
+    ∃ Q : pts W ℚ, push W (Algebra.ofId ℚ L) Q = P := by
   cases P with
   | zero => exact ⟨0,rfl⟩
-  | some x y he =>
-    have coord (σ : L ≃ₐ[ℚ] L) : σ x=x ∧ σ y=y := Point.some.inj (h σ)
-    obtain ⟨a,ha⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F:=ℚ) x).2 (fun σ => (coord σ).1)
-    obtain ⟨b,hb⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F:=ℚ) y).2 (fun σ => (coord σ).2)
-    subst x;subst y
-    have hh := (W.toAffine.baseChange_nonsingular (Algebra.ofId ℚ L).injective a b).mp he
-    exact ⟨Point.some a b hh,rfl⟩
+  | some x y hxy =>
+    have hh (σ : Gal(L/ℚ)) : σ x = x ∧ σ y = y := Point.some.inj (h σ)
+    obtain ⟨a,rfl⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) x).mpr (fun σ => (hh σ).1)
+    obtain ⟨b,rfl⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) y).mpr (fun σ => (hh σ).2)
+    have hab := (map_nonsingular W.toAffine (algebraMap ℚ L).injective a b).mp hxy
+    exact ⟨Point.some a b ((map_nonsingular W.toAffine (algebraMap ℚ ℚ).injective a b).mpr hab),rfl⟩
+end
 
-private theorem trace_points_result : pointTrace := by
-  intro W K L _ _ _ _ _ _ _ hc
-  let i := push W (Algebra.ofId ℚ K)
-  let j := push W (Algebra.ofId ℚ L)
-  have ji : Function.Injective j := Point.map_injective _
-  let S : pts W K →+ pts W L := ∑ e : K →ₐ[ℚ] L, push W e
-  have value (P : pts W K) : S P=∑ e : K →ₐ[ℚ] L,push W e P := by
-    simp [S]
-  have desc (P : pts W K) : ∃ A, j A=S P := by
-    apply fixed_point
+lemma tracePts : pointTrace := by
+  intro W K L _ _ _ _ _ _ _ hc i j
+  have hj : Function.Injective j := Point.map_injective (W':=W.toAffine) (Algebra.ofId ℚ L)
+  let T : pts W K →+ pts W L := ∑ e : K →ₐ[ℚ] L, push W e
+  have eq (P : pts W K) : T P = ∑ e : K →ₐ[ℚ] L, push W e P := by
+    simp [T]
+  have ex (P : pts W K) : ∃ Q, j Q = T P := by
+    apply descend
     intro σ
-    let perm : (K →ₐ[ℚ] L) ≃ (K →ₐ[ℚ] L) := {
-      toFun := fun e => σ.toAlgHom.comp e
-      invFun := fun e => σ.symm.toAlgHom.comp e
-      left_inv := by intro e;ext x;simp
-      right_inv := by intro e;ext x;simp }
-    rw [value,_root_.map_sum]
-    calc
-      _ = ∑ e : K →ₐ[ℚ] L,push W (perm e) P := by
-        apply Finset.sum_congr rfl;intro e _;exact Point.map_map e σ.toAlgHom P
-      _ = _ := perm.sum_comp (fun e => push W e P)
-  choose tr ht using desc
-  let T : pts W K →+ pts W ℚ := {
-    toFun := tr
-    map_zero' := ji (by rw [ht,S.map_zero,j.map_zero])
-    map_add' := fun a b => ji (by rw [ht,j.map_add,ht,ht,S.map_add]) }
-  have tracev (P : pts W K) : j (T P) = ∑ e : K →ₐ[ℚ] L,push W e P := (ht P).trans (value P)
-  have comp (A : pts W ℚ) : T (i A)=3 • A := by
-    apply ji
-    rw [tracev,map_nsmul]
-    have same (e : K →ₐ[ℚ] L) : push W e (i A)=j A := by
-      rw [show push W e (i A)=push W (e.comp (Algebra.ofId ℚ K)) A by exact Point.map_map _ _ _]
-      exact congrArg (fun q : ℚ →ₐ[ℚ] L => push W q A) (Subsingleton.elim _ _)
-    simp [same,hc]
-  let f : pts W ℚ × T.ker →+ pts W K := {
-    toFun := fun p => i p.1 + p.2.val
-    map_zero' := by simp
-    map_add' := by intro a b;simp;abel }
-  let g : pts W K →+ (pts W ℚ × T.ker) := {
-    toFun := fun P => (T P,⟨3 • P - i (T P),by rw [AddMonoidHom.mem_ker,map_sub,map_nsmul,comp,sub_self]⟩)
-    map_zero' := by apply Prod.ext <;> simp
-    map_add' := by
-      intro a b;apply Prod.ext
-      · simp
-      · apply Subtype.ext;simp;abel }
-  refine ⟨T,tracev,comp,f,g,fun _ _ => rfl,fun _ => ⟨rfl,rfl⟩,?_,?_⟩
-  · intro P;change i (T P)+(3 • P-i (T P))=3 • P;abel
-  · rintro ⟨a,b⟩
-    have hb : T b.val=0 := b.property
-    apply Prod.ext
-    · change T (i a+b.val) = 3 • a
-      rw [_root_.map_add,comp,hb,add_zero]
-    · apply Subtype.ext
-      change 3 • (i a+b.val)-i (T (i a+b.val))=3 • b.val
-      rw [_root_.map_add,comp,hb,add_zero,nsmul_add,map_nsmul];abel
-private theorem trace_result : traceSplitting := by
-  intro V W _ _ _ _ _ _ i t comp
-  have cancel (v : V) : (1/3:ℚ) • t (i v) = v := by
-    rw [comp,← Nat.cast_smul_eq_nsmul ℚ 3 v,smul_smul]
-    norm_num
-  have cancel' (v : V) : t (i ((1/3:ℚ) • v))=v := by
-    rw [LinearMap.map_smul,LinearMap.map_smul,cancel]
-  let e : W ≃ₗ[ℚ] V × LinearMap.ker t := {
-    toFun := fun w => ((1/3:ℚ) • t w, ⟨w-i ((1/3:ℚ) • t w),by
-      rw [LinearMap.mem_ker,map_sub,cancel',sub_self]⟩)
-    invFun := fun p => i p.1 + p.2.val
-    left_inv := by intro w; simp
-    right_inv := by
-      rintro ⟨v,u⟩
-      have hz : t u.val = 0 := u.property
-      apply Prod.ext
-      · change (1/3:ℚ) • t (i v+u.val)=v
-        rw [_root_.map_add,hz,add_zero,cancel]
-      · apply Subtype.ext
-        change i v+u.val-i ((1/3:ℚ) • t (i v+u.val))=u.val
-        rw [_root_.map_add,hz,add_zero,cancel];abel
-    map_add' := by
-      intro a b
-      apply Prod.ext
-      · simp [smul_add]
-      · apply Subtype.ext
-        simp [smul_add]; abel
-    map_smul' := by
-      intro q a
-      apply Prod.ext
-      · simp only [Prod.smul_fst,LinearMap.map_smul, RingHom.id_apply];exact smul_comm _ _ _
-      · apply Subtype.ext
-        simp [smul_sub,smul_smul,mul_comm (3:ℚ)⁻¹ q] }
-  refine ⟨e,fun _ => ⟨rfl,rfl⟩,fun _ _ => rfl,?_⟩
-  rw [e.finrank_eq,Module.finrank_prod]
+    rw [eq, map_sum]
+    apply Fintype.sum_equiv (AlgEquiv.arrowCongr (AlgEquiv.refl) σ)
+    intro e
+    exact compPush W e σ.toAlgHom P
+  choose t ht using ex
+  let tr : pts W K →+ pts W ℚ :=
+    { toFun := t
+      map_zero' := hj (by rw [ht, _root_.map_zero, _root_.map_zero])
+      map_add' := fun x y => hj (by rw [ht, map_add, map_add, ht, ht]) }
+  have ti (A : pts W ℚ) : tr (i A) = 3 • A := by
+    apply hj
+    change j (t _) = _
+    rw [ht, eq, map_nsmul]
+    simp [i, fixPush, hc, j]
+  let f : (pts W ℚ × tr.ker) →+ pts W K :=
+    { toFun := fun p => i p.1 + p.2
+      map_zero' := by simp
+      map_add' := by intros; simp; abel }
+  let g : pts W K →+ (pts W ℚ × tr.ker) :=
+    { toFun := fun P => (tr P, ⟨3 • P - i (tr P), by
+        rw [AddMonoidHom.mem_ker, map_sub, ti, map_nsmul, sub_self]⟩)
+      map_zero' := by ext <;> simp
+      map_add' := by intros; ext <;> simp [smul_add] <;> abel }
+  refine ⟨tr, fun P => (ht P).trans (eq P), ti, f, g, fun _ _ => rfl,
+    fun _ => ⟨rfl,rfl⟩, fun P => add_sub_cancel _ _, ?_⟩
+  rintro ⟨A,H⟩
+  have e : tr (i A + H.val) = 3 • A := by rw [map_add, ti, H.property, add_zero]
+  apply Prod.ext e
+  apply Subtype.ext
+  change 3 • (i A + H.val) - i (tr (i A + H.val)) = 3 • H.val
+  rw [e, smul_add, map_nsmul, add_sub_cancel_left]
+section
+variable {F : Type} [Field F] [CharZero F]
 
-private theorem no_line_result : noLine := by
-  intro x y z c trace h1 h2 h3
-  by_cases hx : x=0
-  · refine ⟨hx,by rw [h1,hx,mul_zero],?_⟩
-    rw [h2,h1,hx,mul_zero,mul_zero]
-  have root : c^3=1 := by
-    have prod : (c^3-1)*x=0 := by linear_combination -(h3+c*h2+c^2*h1)
-    exact sub_eq_zero.mp ((mul_eq_zero.mp prod).resolve_right hx)
-  have pos : 0 < c^2+c+1 := by nlinarith [sq_nonneg (2*c+1)]
-  have one : c=1 := by
-    have fact : (c-1)*(c^2+c+1)=0 := by linear_combination root
-    exact sub_eq_zero.mp ((mul_eq_zero.mp fact).resolve_right pos.ne')
-  subst c
-  simp only [one_mul] at h1 h2
-  exact (hx (by linarith)).elim
-private theorem models_result : models := by
-  intro F _ _
-  refine ⟨?_,?_,?_⟩
-  · intro s h; constructor
-    · unfold sourcePoly4 toSource; linear_combination ((s^3+s^2+5*s-19)/72)*h
-    · unfold fromSource toSource; linear_combination (-(s+1)/24)*h
-  · intro v h; unfold sourcePoly4 at h;constructor
-    · unfold fromSource;linear_combination ((9*v^3-36*v^2+57*v-54)/8)*h
-    · unfold toSource fromSource;linear_combination ((v-1)/8)*h
-  · intro x y
-    constructor <;> intro h
-    · linear_combination 46656*h
-    · linear_combination h/46656
+lemma shortEq (x y : F) : (E F).toAffine.Equation x y ↔
+    y^2 = x^3+16780581*x+19628039286 := by
+  simp [equation_iff, E, baseE, WeierstrassCurve.baseChange, WeierstrassCurve.map]
 
-private theorem arithmetic16_result : arithmetic16 := by
-  refine ⟨?_,by decide,?_,?_⟩
-  · intro r h
-    let q : ℤ[X] := X^3+255*X^2-8976*X+78608
-    have eq : (17*r)^3+255*(17*r)^2-8976*(17*r)+78608=0 := by linear_combination 289*h
-    have ev : aeval (17*r) q=0 := by
-      simpa [q,aeval_def,eval₂_add,eval₂_sub,eval₂_mul,eval₂_pow,eval₂_ofNat,eval₂_X] using eq
-    obtain ⟨z,hz,_⟩ := exists_integer_of_is_root_of_monic (p:=q) (by unfold q;monicity!) ev
-    rw [hz] at eq
-    change (z:ℚ)^3+255*(z:ℚ)^2-8976*(z:ℚ)+78608=0 at eq
-    have zi : z^3+255*z^2-8976*z+78608=0 := by exact_mod_cast eq
-    have zm : (z:ZMod 5)^3+255*(z:ZMod 5)^2-8976*(z:ZMod 5)+78608=0 := by
-      exact_mod_cast congrArg (fun x : ℤ => (x:ZMod 5)) zi
-    exact (show ∀ x : ZMod 5,x^3+255*x^2-8976*x+78608 ≠ 0 by decide) _ zm
-  · norm_num [originalE,WeierstrassCurve.Δ,WeierstrassCurve.b₂,WeierstrassCurve.b₄,WeierstrassCurve.b₆,WeierstrassCurve.b₈]
-  · intro z hz
-    have h : -188118447497 < j16 ∧ j16 < -188118447496 := by
-      norm_num [j16,originalE,WeierstrassCurve.c₄,WeierstrassCurve.Δ,WeierstrassCurve.b₂,
-        WeierstrassCurve.b₄,WeierstrassCurve.b₆,WeierstrassCurve.b₈]
-    rw [hz] at h
-    have lo : (-188118447497:ℤ)<z := by exact_mod_cast h.1
-    have hi : z<(-188118447496:ℤ) := by exact_mod_cast h.2
-    omega
-private theorem onP {F : Type*} [Field F] [CharZero F] {s : F} (hs : cubic s = 0) :
-    (E F).toAffine.Nonsingular (px s) (py s) := by
-  have hi : (E F).IsElliptic := ⟨by norm_num [E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
-    WeierstrassCurve.b₄,WeierstrassCurve.b₆,WeierstrassCurve.b₈]⟩
-  rw [← (E F).toAffine.equation_iff_nonsingular, equation_iff]
-  simp only [E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map,map_ofNat,_root_.map_zero,zero_mul,add_zero,add_assoc] at *
-  unfold py px slopeQ interceptQ x0 x1 x2 oddDen
-  push_cast
+lemma smooth (x y : F) (h : y^2 = x^3+16780581*x+19628039286) :
+    (E F).toAffine.Nonsingular x y := by
+  have he : (E F).Δ ≠ 0 := by
+    norm_num [E,baseE,WeierstrassCurve.baseChange, WeierstrassCurve.map, Δ,b₂,b₄,b₆,b₈]
+  have : (E F).IsElliptic := (isElliptic_iff _).mpr (isUnit_iff_ne_zero.mpr he)
+  exact equation_iff_nonsingular.mp ((shortEq x y).mpr h)
+
+def q3 (c : F) := -c^3
+def q2 (b c : F) := -3*b*c^2+q3 c
+def q1 (a b c m : F) := (m^2-3*a)*c^2-3*b^2*c+q2 b c-5*q3 c
+def q0 (a b c m : F) := 2*(m^2-3*a)*b*c-b^3+q1 a b c m-5*q2 b c-19*q3 c
+
+set_option maxHeartbeats 3000000 in
+lemma onCurve (s : F) (hs : cubic s = 0) : (E F).toAffine.Nonsingular (px s) (py s) := by
+  apply smooth
+  let a := (x0:F)/(8*(oddDen:F))
+  let b := (x1:F)/(8*(oddDen:F))
+  let c := (x2:F)/(8*(oddDen:F))
+  have e : px s = a+b*s+c*s^2 := by unfold px a b c; ring
+  unfold py
+  rw [e]
   unfold cubic at hs
-  linear_combination ((-4816110254895375494717178276549496308786470949377438034334478993035013221136048185130665505602775727918809473722097741168056833264059009264076420953078489165687982097430152859180122230091274434992631080654434458112182193329256811746576538701823335731545571177811640237196093720932200192193085205845150899646043738478406918051831473529923720247752259906684395756963425790471803474258834922963106579739686638417108825222146126079354616508935220725452661 / 752342730933132019586266679169604086007021334609058736962554680712612299008767891425103193104906150121684528249854119057279145057107353964490629896739376849861771268075014866897551628236796016287517159773283319552245096216118682744855937574822946677931269242551511844709351417517165338647673645943976071485006124460372443472321519797963597483774251545637223803677436268460232362569751010999336124016637460617813047203377091503713341016715351552)+(58423705746284147607387246598632518783250403598945265816640939190638204187456690736775918456284941107116477249771502900971786869599022496902569435528241250327918918602494154803301605393231873047856427408864161632423938301294095977146708606873436083782391636822813354724648538618207251831593513989229901992233790658012215527220982915122796556190652359196204625049109377459749762658793280643381826616070515721858728044116417404679980659330192498869335949 / 8275770040264452215448933470865644946077234680699646106588101487838735289096446805676135124153967651338529810748395309630070595628180893609396928864133145348479483948825163535873067910604756179162688757506116515074696058377305510193415313323052413457243961668066630291802865592688818725124410105383736786335067369064096878195536717777599572321516767002009461840451798953062555988267261120992697364183012066795943519237148006540846751183868867072)*s^1+(23047471522628889396814377921762346524938421416841127708232364732773973421166768379170042043469264553206631505923586793391322564716663787636499453103993075308221837737208614637045462079627326411090315647808454764072635439907532008510576453144197259065417080787063061809604391842714563785849935970101139814138005154299984096412941757786119186525991442935776868634107360957603821738425263185651602464889971652214078513230932781789359923484987144199604517 / 8275770040264452215448933470865644946077234680699646106588101487838735289096446805676135124153967651338529810748395309630070595628180893609396928864133145348479483948825163535873067910604756179162688757506116515074696058377305510193415313323052413457243961668066630291802865592688818725124410105383736786335067369064096878195536717777599572321516767002009461840451798953062555988267261120992697364183012066795943519237148006540846751183868867072)*s^2+(5145333116752887379858248542393524497252123804432994612445674411083700590620911225785662281486949369494083373614988065700944898670874819364085258199793790817157394494844593738280307034451010350748453956376168746639541403163765104803529605083119486049114771225070250720005553829774151077722904247620419953691129127207558963786332328880694006086069300275212595842064997222870802055569037697798024040622341048259842674310626772313453760361887978029883969 / 8275770040264452215448933470865644946077234680699646106588101487838735289096446805676135124153967651338529810748395309630070595628180893609396928864133145348479483948825163535873067910604756179162688757506116515074696058377305510193415313323052413457243961668066630291802865592688818725124410105383736786335067369064096878195536717777599572321516767002009461840451798953062555988267261120992697364183012066795943519237148006540846751183868867072)*s^3)*hs
-private def xcoord : (E ℚ_[2]).toAffine.Point → ℚ_[2]
+  norm_num [a,b,c,x0,x1,x2,oddDen,slopeQ,interceptQ]
+  linear_combination (norm := (norm_num [q0,q1,q2,q3,a,b,c,x0,x1,x2,oddDen,slopeQ,interceptQ]; ring)) (q3 c*s^3+q2 b c*s^2+q1 a b c (slopeQ:F)*s+q0 a b c (slopeQ:F))*hs
+end
+
+abbrev C2 := PadicAlgCl 2
+
+lemma two : ‖(2:C2)‖ = 1/2 := by
+  have h := PadicAlgCl.norm_extends 2 ((2:ℕ) : ℚ_[2])
+  rw [Padic.norm_p, map_natCast] at h
+  norm_num at h
+  exact h
+
+lemma plus {x y : C2} (h : ‖y‖ < ‖x‖) : ‖x+y‖ = ‖x‖ := by
+  apply le_antisymm ((PadicAlgCl.isNonarchimedean 2 x y).trans (max_le le_rfl h.le))
+  by_contra! h'
+  have e := PadicAlgCl.isNonarchimedean 2 (x+y) (-y)
+  rw [add_neg_cancel_right, norm_neg] at e
+  exact (max_lt h' h).not_ge e
+
+lemma bound (n : ℕ) : ‖(n:C2)‖ ≤ 1 := IsUltrametricDist.norm_natCast_le_one _ n
+
+lemma oddNorm (n : ℕ) : ‖(1:C2) + 2*n‖ = 1 := by
+  rw [plus, norm_one]
+  rw [norm_mul, two, norm_one]
+  linarith [bound n]
+
+lemma slopeLarge : 1 < ‖(slopeQ:C2)‖ := by
+  have a := oddNorm 2457416149840703031732359254532015365798593659879291062739187804189600775678
+  norm_num at a
+  norm_num [slopeQ, norm_div]
+  have b := oddNorm 25141609689120130464762874575912070812965437562911903093024750984381521009
+  rw [← one_mul (1 + _ : C2)] at b
+  have e := congrArg (fun r : ℝ => ‖(2:C2)‖ * r) b
+  change ‖(2:C2)‖ * ‖_‖ = ‖(2:C2)‖ * 1 at e
+  rw [← norm_mul, two] at e
+  norm_num at e
+  rw [a,e]
+  norm_num
+
+lemma bigger {x y : C2} (h : (E C2).toAffine.Nonsingular x y) (hx : 1 < ‖x‖) :
+    ∃ a b, ∃ (hab : (E C2).toAffine.Nonsingular a b), ‖x‖ < ‖a‖ ∧
+      Point.some x y h + Point.some x y h = Point.some a b hab := by
+  have ha : ‖(16780581:C2)‖ ≤ 1 := by simpa using bound 16780581
+  have hb : ‖(19628039286:C2)‖ ≤ 1 := by simpa using bound 19628039286
+  have hc : ‖(3:C2)‖ = 1 := by have hh := oddNorm 1; norm_num at hh; exact hh
+  have hx2 : 1 < ‖x‖^2 := one_lt_pow₀ hx (by decide)
+  have hx3 : ‖x‖ < ‖x‖^3 := by nlinarith
+  have hy : ‖y‖^2 = ‖x‖^3 := by
+    rw [← norm_pow, (shortEq x y).mp h.1, add_assoc, plus, norm_pow]
+    rw [norm_pow]
+    apply (PadicAlgCl.isNonarchimedean 2 _ _).trans_lt
+    rw [norm_mul]
+    exact max_lt ((mul_le_of_le_one_left (norm_nonneg x) ha).trans_lt hx3) (by linarith)
+  have yn : y ≠ 0 := by intro e; rw [e,norm_zero] at hy; nlinarith
+  have ne : y ≠ (E C2).toAffine.negY x y := by
+    simp [negY,E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map]
+    intro e
+    apply yn
+    linear_combination e/2
+  refine ⟨_,_,_,?_,add_of_Y_ne ne⟩
+  rw [slope_of_Y_ne rfl ne]
+  simp [addX, negY,E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map]
+  have hs : ‖x‖ < ‖((3*x^2+16780581)/(y+y))^2‖ := by
+    rw [norm_pow, norm_div, plus, norm_mul, hc, one_mul, norm_pow, ← two_mul,
+      norm_mul, two, div_pow, mul_pow, hy]
+    · rw [lt_div_iff₀ (by positivity)]
+      nlinarith [show 0 < ‖x‖^4 by positivity]
+    · rw [norm_mul, hc, one_mul, norm_pow]
+      exact ha.trans_lt hx2
+  rw [sub_eq_add_neg, sub_eq_add_neg, plus, plus] <;> simp only [norm_neg, hs, plus (show ‖-x‖ <
+    ‖((3*x^2+16780581)/(y+y))^2‖ by simpa using hs)]
+
+def size : pts baseE C2 → ℝ
   | .zero => 0
-  | .some x _ _ => x
+  | .some x _ _ => ‖x‖
 
-private theorem two_norm : ‖(2:ℚ_[2])‖ = (2:ℝ)⁻¹ := by simpa using (Padic.norm_p (p:=2))
-private theorem norm_sum_dom (a b : ℚ_[2]) (h : ‖b‖ < ‖a‖) : ‖a+b‖=‖a‖ := by
-  rw [Padic.add_eq_max_of_ne h.ne',max_eq_left h.le]
-private theorem norm_quad_bound (c : ℤ) (x : ℚ_[2]) (n : ℕ) :
-    ‖(c : ℚ_[2])*x^n‖ ≤ ‖x‖^n := by
-  rw [norm_mul,norm_pow]
-  exact mul_le_of_le_one_left (by positivity) (Padic.norm_int_le_one (p:=2) c)
+lemma small (P : pts baseE C2) (n : ℕ) (hn : 0 < n) (h : n • P = 0) : size P ≤ 1 := by
+  let f (k : ℕ) := size (k • P)
+  obtain ⟨k,_,hk⟩ := Finset.exists_max_image (Finset.range n) f (Finset.nonempty_range_iff.mpr hn.ne')
+  have upper (m : ℕ) : size (m • P) ≤ size (k • P) := by
+    have e : m • P = (m % n) • P := by
+      conv => lhs; rw [← Nat.mod_add_div m n, add_smul, mul_comm n, mul_smul, h, smul_zero, add_zero]
+    rw [e]
+    exact hk _ (Finset.mem_range.mpr (Nat.mod_lt m hn))
+  by_contra! hP
+  have hu := upper 1
+  rw [one_smul] at hu
+  have hd := upper (k+k)
+  rw [add_smul] at hd
+  have hh := hP.trans_le hu
+  generalize k • P = Q at hh hd
+  cases Q with
+  | zero => change (1:ℝ) < 0 at hh; norm_num at hh
+  | some x y hxy =>
+    obtain ⟨a,b,hab,ha,e⟩ := bigger hxy hh
+    rw [e] at hd
+    exact ha.not_ge hd
 
-private theorem large_double (P : (E ℚ_[2]).toAffine.Point) (hl : 1 < ‖xcoord P‖) :
-    ‖xcoord (2 • P)‖ = 4*‖xcoord P‖ := by
-  cases P with
-  | zero => norm_num [xcoord] at hl
-  | some x y h =>
-    change 1 < ‖x‖ at hl
-    let A : ℚ_[2] := 16780581
-    let B : ℚ_[2] := 19628039286
-    have he : y^2=x^3+A*x+B := by simpa [E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map,A,B,equation_iff] using h.1
-    have hp : 0 < ‖x‖ := by linarith
-    have ax : ‖A*x‖ ≤ ‖x‖ := by simpa [A] using norm_quad_bound 16780581 x 1
-    have bb : ‖B‖ ≤ 1 := by exact_mod_cast (Padic.norm_int_le_one (p:=2) (19628039286 : ℤ))
-    have hax : ‖A*x‖ < ‖x^3‖ := by rw [norm_pow]; nlinarith [sq_nonneg (‖x‖-1), mul_pos (sub_pos.mpr hl) (sq_pos_of_pos hp)]
-    have hb : ‖B‖ < ‖x^3+A*x‖ := by rw [norm_sum_dom _ _ hax,norm_pow]; nlinarith [one_lt_pow₀ hl (by decide : 3 ≠ 0)]
-    have ey : ‖y‖^2 = ‖x‖^3 := by rw [← norm_pow,he,norm_sum_dom _ _ hb,norm_sum_dom _ _ hax,norm_pow]
-    have hy : y ≠ 0 := by intro hz; rw [hz] at ey; simp at ey; exact (pow_ne_zero 3 hp.ne') ey.symm
-    have hy' : y ≠ (E ℚ_[2]).toAffine.negY x y := by simpa [E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map,Affine.negY] using (show y ≠ -y by intro eq; exact hy (by linear_combination eq/2))
-    have d : xcoord (2 • (some x y h : (E ℚ_[2]).toAffine.Point)) =
-        (x^4-2*A*x^2-8*B*x+A^2)/(4*y^2) := by
-      rw [two_nsmul,add_self_of_Y_ne hy']
-      change (E ℚ_[2]).toAffine.addX x x ((E ℚ_[2]).toAffine.slope x x y y) = _
-      rw [slope_of_Y_ne rfl hy']
-      simp [Affine.addX,Affine.negY,E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map]
-      field_simp [hy]
-      dsimp [A,B] at *
-      linear_combination -32*x*he
-    have l2 : ‖(-2*A)*x^2‖ < ‖x^4‖ := by
-      have h := norm_quad_bound (-33561162) x 2
-      rw [norm_pow]; norm_num [A] at h ⊢
-      nlinarith [one_lt_pow₀ hl (by decide : 2 ≠ 0),sq_nonneg (‖x‖^2-1)]
-    have l1 : ‖(-8*B)*x‖ < ‖x^4+(-2*A)*x^2‖ := by
-      rw [norm_sum_dom _ _ l2,norm_pow]
-      have h := norm_quad_bound (-157024314288) x 1
-      norm_num [B] at h ⊢
-      nlinarith [one_lt_pow₀ hl (by decide : 3 ≠ 0),mul_pos hp (sub_pos.mpr (one_lt_pow₀ hl (by decide : 3 ≠ 0)))]
-    have l0 : ‖A^2‖ < ‖(x^4+(-2*A)*x^2)+(-8*B)*x‖ := by
-      rw [norm_sum_dom _ _ l1,norm_sum_dom _ _ l2,norm_pow]
-      have ha : ‖A‖ ≤ 1 := by exact_mod_cast (Padic.norm_int_le_one (p:=2) (16780581 : ℤ))
-      rw [norm_pow]; nlinarith [norm_nonneg A,mul_nonneg (sub_nonneg.mpr ha) (add_nonneg (norm_nonneg A) zero_le_one),one_lt_pow₀ hl (by decide : 4 ≠ 0)]
-    have top : ‖x^4-2*A*x^2-8*B*x+A^2‖ = ‖x‖^4 := by
-      rw [show x^4-2*A*x^2-8*B*x+A^2=(x^4+(-2*A)*x^2)+(-8*B)*x+A^2 by ring,
-        norm_sum_dom _ _ l0,norm_sum_dom _ _ l1,norm_sum_dom _ _ l2,norm_pow]
-    have four : ‖(4 : ℚ_[2])‖=1/4 := by
-      rw [show (4:ℚ_[2])=2^2 by norm_num,norm_pow,two_norm]; norm_num
-    rw [d,norm_div,top,norm_mul,four,norm_pow,ey]
-    change ‖x‖^4 / (1/4 * ‖x‖^3) = 4 * ‖x‖
-    field_simp [hp.ne']
 
-private theorem infinite_of_large (P : (E ℚ_[2]).toAffine.Point) (hl : 1 < ‖xcoord P‖) : ¬ IsOfFinAddOrder P := by
-  let f (n : ℕ) := ‖xcoord ((2^n) • P)‖
-  have step (n : ℕ) (hn : 1 < f n) : f (n+1) = 4*f n := by
-    change ‖xcoord ((2^(n+1)) • P)‖ = _
-    rw [pow_succ,mul_nsmul]
-    exact large_double _ hn
-  have big (n : ℕ) : 1 < f n := by
-    induction n with
-    | zero => simpa [f] using hl
-    | succ n ih => rw [step n ih]; linarith
-  have mono : StrictMono f := strictMono_nat_of_lt_succ fun n ↦ by rw [step n (big n)]; linarith [big n]
-  intro tors
-  let residues (i : ℕ) : Fin (addOrderOf P) := ⟨(2^i) % addOrderOf P,Nat.mod_lt _ tors.addOrderOf_pos⟩
-  obtain ⟨i,j,ne,e⟩ := Finite.exists_ne_map_eq_of_infinite residues
-  apply ne (mono.injective ?_)
-  have eq : 2^i % addOrderOf P = 2^j % addOrderOf P := congrArg Fin.val e
-  simpa only [mod_addOrderOf_nsmul] using congrArg (fun n : ℕ ↦ ‖xcoord (n • P)‖) eq
+lemma irrational {s : C2} (hs : cubic s = 0) (r : ℚ) : s ≠ (r:C2) := by
+  intro e
+  rw [e] at hs
+  unfold cubic at hs
+  exact (modFive r).1 (by exact_mod_cast hs)
 
-private theorem local_root : ∃ r : ℚ_[2], cubic r=0 ∧ 1 < ‖px r‖ := by
-  let f : ℤ_[2][X] := C 8 * X^3 + C 4 * X^2 + C 3 * X + C 3
-  have he : f.aeval (1:ℤ_[2]) = 18 := by simp only [f,map_add,map_mul,map_pow,aeval_C,aeval_X,Algebra.algebraMap_self_apply];norm_num
-  have hd : f.derivative.aeval (1:ℤ_[2]) = 35 := by simp [f,derivative_pow,derivative_mul,aeval_def];norm_num
-  have h35 : ‖(35:ℤ_[2])‖ = 1 := by
-    change ‖(35:ℚ_[2])‖ = 1
-    exact_mod_cast (Padic.norm_intCast_eq_one_iff (p:=2) (z:=35)).2 (by decide)
-  have h18 : ‖(18:ℤ_[2])‖ < 1 := by
-    change ‖(18:ℚ_[2])‖ < 1
-    rw [show (18:ℚ_[2])=2*9 by norm_num,norm_mul,two_norm]
-    have h9 := Padic.norm_int_le_one (p:=2) (9:ℤ)
-    norm_num at h9 ⊢; linarith
-  obtain ⟨w,hw,-⟩ := hensels_lemma (F:=f) (a:=(1:ℤ_[2])) (by rw [he,hd,h35,one_pow];exact h18)
-  have we : 8*(w:ℚ_[2])^3+4*(w:ℚ_[2])^2+3*(w:ℚ_[2])+3=0 := by
-    have e : 8*w^3+4*w^2+3*w+3=0 := by simpa only [f,map_add,map_mul,aeval_C,aeval_X,map_pow,Algebra.algebraMap_self_apply] using hw
-    have ee := congrArg (fun v : ℤ_[2] => (v:ℚ_[2])) e
-    exact ee
-  refine ⟨1+4*(w:ℚ_[2]),?_,?_⟩
-  · unfold cubic; linear_combination 8*we
-  · let b : ℤ_[2] := (1965843302833353159877519106491339249189696827560689702536367852176136260451414923618703775407450861221623445880409249809978036310722844613715866744286:ℤ) + (-5454973880507281851971804798496284224684057020298962970260630609052847796818315238770022727972874654735138905591323328258163275676632092042949851943374:ℤ)*w + (-6905542836484217649129079536464209266287739491866333280112128017543568212461081517243254120559776397601794539025044716603519103222720856938310456132356:ℤ)*w^2
-    have hb : ‖(b:ℚ_[2])‖ ≤ 1 := b.2
-    have hn : ‖2*(b:ℚ_[2])‖ < ‖(1:ℚ_[2])‖ := by rw [norm_mul,two_norm,norm_one];linarith
-    have ex : px (1+4*(w:ℚ_[2])) = (1+2*(b:ℚ_[2]))/(4*(oddDen:ℚ_[2])) := by
-      unfold px x0 x1 x2 oddDen
-      change ((11591961382719640079199611340345588904870909457575138460378070013371500785508704553934024299462734000221184054356699148347195645113843256263235704887431:ℚ_[2])+(-2002202462265173027407265030264179591540187274365796330204566600281063690587774480148395667692986455934241636078800969956403724065271663573794623877196:ℚ_[2])*(1+4*(w:ℚ_[2]))+(-1726385709121054412282269884116052316571934872966583320028032004385892053115270379310813530139944099400448634756261179150879775805680214234577614033089:ℚ_[2])*(1+4*(w:ℚ_[2]))^2)/(8*(2528402151040236892938668609516198061507000487624634848273141064238832045705434461372391211789795160551857394071808550761771676255796619906759596361:ℚ_[2])) = (1+2*((1965843302833353159877519106491339249189696827560689702536367852176136260451414923618703775407450861221623445880409249809978036310722844613715866744286:ℚ_[2])+(-5454973880507281851971804798496284224684057020298962970260630609052847796818315238770022727972874654735138905591323328258163275676632092042949851943374:ℚ_[2])*(w:ℚ_[2])+(-6905542836484217649129079536464209266287739491866333280112128017543568212461081517243254120559776397601794539025044716603519103222720856938310456132356:ℚ_[2])*(w:ℚ_[2])^2))/(4*(2528402151040236892938668609516198061507000487624634848273141064238832045705434461372391211789795160551857394071808550761771676255796619906759596361:ℚ_[2]))
-      ring
-    have hd' : ‖(oddDen:ℚ_[2])‖ = 1 := (Padic.norm_intCast_eq_one_iff (p:=2) (z:=oddDen)).2 (by decide)
-    rw [ex,norm_div,norm_sum_dom _ _ hn,norm_one,norm_mul,hd',mul_one,show (4:ℚ_[2])=2^2 by norm_num,norm_pow,two_norm]
-    norm_num
-
-private theorem rat_irreducible : Irreducible fieldPoly := by
-  have hm : fieldPoly.Monic := by unfold fieldPoly;monicity!
-  have deg : fieldPoly.natDegree=3 := by unfold fieldPoly;compute_degree!
-  rw [hm.irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega),
-    Multiset.eq_zero_iff_forall_notMem]
-  intro r hr
-  have hr' := (mem_roots hm.ne_zero).mp hr
-  have eq : cubic r=0 := by simpa [IsRoot.def,fieldPoly,cubic] using hr'
-  let q : ℤ[X] := X^3-X^2+5*X+19
-  obtain ⟨z,hz,_⟩ := exists_integer_of_is_root_of_monic (p:=q)
-    (by unfold q;monicity!) (show aeval r q = 0 by simpa [q,cubic,aeval_def,eval₂_ofNat,eval₂_X,eval₂_pow,eval₂_mul,eval₂_sub,eval₂_add] using eq)
-  subst r
-  change (z:ℚ)^3-(z:ℚ)^2+5*(z:ℚ)+19=0 at eq
-  have ht : z^3-z^2+5*z+19=0 := by exact_mod_cast eq
-  have h5 : (z:ZMod 5)^3-(z:ZMod 5)^2+5*(z:ZMod 5)+19=0 := by
-    exact_mod_cast congrArg (fun x : ℤ => (x:ZMod 5)) ht
-  exact (show ∀ a : ZMod 5, a^3-a^2+5*a+19 ≠ 0 by decide) _ h5
-
-private def spec {F : Type*} [Field F] [CharZero F] (s : F) (h : cubic s=0) :=
-  (Point.some (px s) (py s) (onP h) : (E F).toAffine.Point)
-
-private def evRoot {F : Type*} [Field F] [CharZero F] (r : F) (hr : cubic r=0) :
-    AdjoinRoot fieldPoly →ₐ[ℚ] F :=
-  AdjoinRoot.liftAlgHom fieldPoly (Algebra.ofId ℚ F) r (by
-    simpa [fieldPoly,cubic] using hr)
-private theorem evRoot_gen {F : Type*} [Field F] [CharZero F] (r : F) (hr : cubic r=0) :
-    evRoot r hr (AdjoinRoot.root fieldPoly)=r := by simp [evRoot]
-
-private def baseMap {F L : Type*} [Field F] [Field L] [CharZero F] [CharZero L]
-    [DecidableEq F] [DecidableEq L] (e : F →ₐ[ℚ] L) : (E F).toAffine.Point →+ (E L).toAffine.Point :=
-  Point.map (W':=baseE.toAffine) e
-private theorem spec_map {F L : Type*} [Field F] [Field L] [CharZero F] [CharZero L]
-    (e : F →ₐ[ℚ] L) (r : F) (hr : cubic r=0) (s : L) (hs : cubic s=0) (eq : e r=s) :
-    baseMap e (spec r hr)=spec s hs := by
-  subst s
-  change (Point.some (e (px r)) (e (py r)) _ : (E L).toAffine.Point) = Point.some _ _ _
-  rw [Point.some.injEq]
-  constructor
-  · simp [px,map_ofNat]
-  · simp [py,px,map_ofNat]
-
-private theorem three_complex : ∃ u v w : ℂ, cubic u=0 ∧ cubic v=0 ∧ cubic w=0 ∧
-    v ≠ w ∧ u+v+w=1 ∧ v*w=u^2-u+5 := by
-  let p : ℂ[X] := X^3-X^2+5*X+19
-  have pd : p.natDegree=3 := by unfold p;compute_degree!
-  obtain ⟨u,hu⟩ := IsAlgClosed.exists_root p (by rw [degree_eq_natDegree (show p ≠ 0 by intro hz; simp [hz] at pd),pd];decide)
-  have hu' : cubic u=0 := by simpa [p,cubic,IsRoot.def] using hu
-  have fe : u^3-u^2+5*u+19=0 := hu'
-  obtain ⟨d,hd⟩ := IsAlgClosed.exists_pow_nat_eq (-3*u^2+2*u-19) (by decide : 0 < 2)
+lemma triple : ∃ s t u : C2, cubic s = 0 ∧ cubic t = 0 ∧ cubic u = 0 ∧
+    px t ≠ px u ∧ px t + px u + px s = (slopeQ:C2)^2 := by
+  let p : C2[X] := X^3-X^2+5*X+19
+  have hp : p.natDegree = 3 := by unfold p; compute_degree!
+  obtain ⟨s,h⟩ := IsAlgClosed.exists_root p (by
+    intro e
+    have := natDegree_eq_of_degree_eq_some (show p.degree = (↑(0:ℕ) : WithBot ℕ) from e)
+    omega)
+  have hs : cubic s = 0 := by simpa [p,IsRoot,cubic] using h
+  obtain ⟨d,hd⟩ := IsAlgClosed.exists_pow_nat_eq (-3*s^2+2*s-19) (show 0 < 2 by decide)
   have dn : d ≠ 0 := by
-    intro z
-    rw [z] at hd
-    have zero : -3*u^2+2*u-19=0 := by simpa using hd.symm
-    have impossible : (1:ℂ)=0 := by
-      linear_combination ((21*u+271)/5928)*fe+((7*u^2+88*u-41)/5928)*zero
-    exact one_ne_zero impossible
-  refine ⟨u,(1-u+d)/2,(1-u-d)/2,hu',?_,?_,?_,?_,?_⟩
-  · unfold cubic;linear_combination fe + ((d-3*u+1)/8)*hd
-  · unfold cubic;linear_combination fe + ((-d-3*u+1)/8)*hd
-  · intro eq;exact dn (by linear_combination eq)
-  · ring
-  · linear_combination -hd/4
-
-private theorem point_sum (u v w : ℂ) (hu : cubic u=0) (hv : cubic v=0) (hw : cubic w=0)
-    (hvw : v ≠ w) (hs : u+v+w=1) (hp : v*w=u^2-u+5) :
-    spec v hv+spec w hw+spec u hu=0 := by
-  have non : (x1:ℂ)+(x2:ℂ)*(v+w) ≠ 0 := by
-    intro z
-    have ux : u=1+(x1:ℂ)/(x2:ℂ) := by
-      have coeff_ne : (x2:ℂ) ≠ 0 := by norm_num [x2]
-      field_simp [coeff_ne]
-      linear_combination (x2:ℂ)*hs-z
-    rw [ux] at hu
-    norm_num [cubic,x1,x2] at hu
-  have diff : px v ≠ px w := by
-    intro eq
-    have d : (8*(oddDen:ℂ)) ≠ 0 := by norm_num [oddDen]
-    unfold px at eq
-    have hzero : (v-w)*((x1:ℂ)+(x2:ℂ)*(v+w))=0 := by
-      have same := (div_left_inj' d).mp eq
-      linear_combination same
-    exact non ((mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hvw))
-  have ss : u^2+v^2+w^2 = -9 := by
-    linear_combination (v+w+1-u)*hs - 2*hp
-  have xsum : px u+px v+px w=(slopeQ:ℂ)^2 := by
-    unfold px
-    have constant : ((3*x0+x1-9*x2 : ℤ):ℂ)/(8*(oddDen:ℂ))=(slopeQ:ℂ)^2 := by
-      norm_num [x0,x1,x2,oddDen,slopeQ]
-    rw [← constant]
+    intro he
+    rw [he] at hd
+    apply irrational hs (95/7)
+    unfold cubic at hs
     push_cast
-    linear_combination ((x1:ℂ)*hs+(x2:ℂ)*ss)/(8*(oddDen:ℂ))
-  rw [add_eq_zero_iff_eq_neg]
-  unfold spec
-  rw [add_of_X_ne diff, neg_some,Point.some.injEq]
-  have slope : (E ℂ).toAffine.slope (px v) (px w) (py v) (py w)=(slopeQ:ℂ) := by
-    rw [slope_of_X_ne diff]
+    linear_combination (-9*hs + (3*s-1)*hd)/14
+  let t := (1-s+d)/2
+  let u := (1-s-d)/2
+  refine ⟨s,t,u,hs,?_,?_,?_,?_⟩
+  · unfold cubic t
+    unfold cubic at hs
+    linear_combination hs + ((1-3*s+d)/8)*hd
+  · unfold cubic u
+    unfold cubic at hs
+    linear_combination hs + ((1-3*s-d)/8)*hd
+  · intro eq
+    have den : (8:C2)*oddDen ≠ 0 := by norm_num [oddDen]
+    unfold px at eq
+    have e := (div_left_inj' den).mp eq
+    have ee : d*((x1:C2)+(x2:C2)*(1-s)) = 0 := by
+      unfold t u at e
+      linear_combination e
+    have z := (mul_eq_zero.mp ee).resolve_left dn
+    apply irrational hs (1+(x1:ℚ)/x2)
+    push_cast
+    have hn : (x2:C2) ≠ 0 := by norm_num [x2]
+    field_simp
+    linear_combination -z
+  · unfold px t u
+    norm_num [slopeQ,x0,x1,x2,oddDen]
+    linear_combination (norm := (norm_num [x2,oddDen]; ring)) ((x2:C2)/(16*oddDen))*hd
+
+def pt {F : Type} [Field F] [CharZero F] (s : F) (hs : cubic s = 0) : pts baseE F :=
+  Point.some _ _ (onCurve s hs)
+
+lemma same {F : Type} [Field F] {W : Affine F} {x y a b : F}
+    {h : W.Nonsingular x y} {g : W.Nonsingular a b} (e : x = a) (f : y = b) :
+    Point.some x y h = Point.some a b g := by subst a b; rfl
+
+lemma collinear {s t u : C2} (hs : cubic s = 0) (ht : cubic t = 0) (hu : cubic u = 0)
+    (ne : px t ≠ px u) (e : px t + px u + px s = (slopeQ:C2)^2) :
+    pt t ht + pt u hu + pt s hs = 0 := by
+  have sl : (E C2).toAffine.slope (px t) (px u) (py t) (py u) = (slopeQ:C2) := by
+    rw [slope_of_X_ne ne, div_eq_iff (sub_ne_zero.mpr ne)]
     unfold py
-    field_simp [sub_ne_zero.mpr diff,sub_ne_zero.mpr diff.symm]
-    <;> ring
-  rw [slope]
-  simp only [Affine.addX,Affine.addY,Affine.negAddY,Affine.negY,E,baseE,
-    WeierstrassCurve.baseChange,WeierstrassCurve.map,_root_.map_zero,zero_mul,sub_zero,add_zero]
-  constructor
-  · linear_combination -xsum
-  · unfold py
-    linear_combination (slopeQ:ℂ)*xsum
+    ring
+  have ax : (E C2).toAffine.addX (px t) (px u) (slopeQ:C2) = px s := by
+    simp [addX,E,baseE,WeierstrassCurve.baseChange,WeierstrassCurve.map]
+    linear_combination -e
+  apply eq_neg_iff_add_eq_zero.mp
+  unfold pt
+  rw [add_of_X_ne ne, neg_some]
+  apply same
+  · rw [sl,ax]
+  · rw [sl]
+    unfold addY
+    unfold negAddY
+    rw [ax]
+    congr 1
+    unfold py
+    ring
 
-private theorem actual_witness : ∃ h : Irreducible fieldPoly,
-    letI : Fact (Irreducible fieldPoly) := ⟨h⟩
-    let K := AdjoinRoot fieldPoly
-    let s : K := AdjoinRoot.root fieldPoly
-    ∃ he : (E K).toAffine.Nonsingular (px s) (py s),
-      ∀ n : ℕ, 0 < n → ∀ R : (E ℚ).toAffine.Point,
-        n • (Point.some (px s) (py s) he : (E K).toAffine.Point) ≠
-          Point.map (W':=baseE.toAffine) (Algebra.ofId ℚ K) R := by
-  refine ⟨rat_irreducible,?_⟩
-  letI : Fact (Irreducible fieldPoly) := ⟨rat_irreducible⟩
-  let K := AdjoinRoot fieldPoly
-  let s : K := AdjoinRoot.root fieldPoly
-  have eval_field {F : Type} [Field F] [CharZero F] (i : ℚ →+* F) (t : F) : fieldPoly.eval₂ i t = cubic t := by
-    simp [fieldPoly,cubic,eval₂_add,eval₂_sub,eval₂_pow,eval₂_mul,eval₂_X,eval₂_ofNat]
-  have hs : cubic s=0 := (eval_field (AdjoinRoot.of fieldPoly) s).symm.trans (AdjoinRoot.eval₂_root fieldPoly)
-  refine ⟨onP hs,?_⟩
-  intro n hn R inherits
-  change n • spec s hs = baseMap (Algebra.ofId ℚ K) R at inherits
-  obtain ⟨r,hr,hl⟩ := local_root
-  have infinite : ¬ IsOfFinAddOrder (spec s hs) := by
-    intro ht
-    apply infinite_of_large (spec r hr) hl
-    obtain ⟨m,hm,hzero⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp ht
-    refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨m,hm,?_⟩
-    have a := congrArg (baseMap (evRoot r hr)) hzero
-    have es : baseMap (evRoot r hr) (spec s hs)=spec r hr := spec_map _ s hs r hr (evRoot_gen r hr)
-    rw [← es]
-    simpa only [map_nsmul,_root_.map_zero] using a
-  let ratImage := baseMap (Algebra.ofId ℚ ℂ) R
-  have conjugate (v : ℂ) (hv : cubic v=0) : n • spec v hv = ratImage := by
-    have a := congrArg (baseMap (evRoot v hv)) inherits
-    rw [map_nsmul,spec_map _ s hs v hv (evRoot_gen v hv)] at a
-    refine a.trans ?_
-    have maps : (evRoot v hv).comp (Algebra.ofId ℚ K) = Algebra.ofId ℚ ℂ := Subsingleton.elim _ _
-    calc
-      _ = baseMap ((evRoot v hv).comp (Algebra.ofId ℚ K)) R :=
-        Point.map_map (W':=baseE.toAffine) (Algebra.ofId ℚ K) (evRoot v hv) R
-      _ = ratImage := congrArg (fun q : ℚ →ₐ[ℚ] ℂ => baseMap q R) maps
-  obtain ⟨u,v,w,hu,hv,hw,hvw,hsum,hprod⟩ := three_complex
-  have co := congrArg (fun A : (E ℂ).toAffine.Point => n • A) (point_sum u v w hu hv hw hvw hsum hprod)
-  simp only [nsmul_add,nsmul_zero,conjugate] at co
-  have three : 3 • ratImage = 0 := by simpa [three_nsmul,add_assoc] using co
-  apply infinite
-  refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨3*n,by positivity,?_⟩
-  apply Point.map_injective (W':=baseE.toAffine) (evRoot u hu)
-  change (baseMap (evRoot u hu)) ((3*n) • spec s hs) = (baseMap (evRoot u hu)) 0
-  rw [map_nsmul, spec_map _ s hs u hu (evRoot_gen u hu),mul_nsmul',conjugate u hu,_root_.map_zero]
-  exact three
+lemma transport {F : Type} [Field F] [CharZero F] [DecidableEq F] (s : F)
+    (hs : cubic s = 0) (e : F →ₐ[ℚ] C2) (t : C2) (ht : cubic t = 0) (et : e s = t) :
+    push baseE e (pt s hs) = pt t ht := by
+  unfold pt push
+  rw [map_some]
+  apply same <;> simp [py,px,et,map_ofNat]
 
+lemma rootEq [Fact (Irreducible fieldPoly)] : cubic (AdjoinRoot.root fieldPoly) = 0 := by
+  have h := AdjoinRoot.isRoot_root fieldPoly
+  rw [IsRoot, eval_map] at h
+  change fieldPoly.eval₂ (AdjoinRoot.of fieldPoly) (AdjoinRoot.root fieldPoly) = 0 at h
+  unfold fieldPoly at h
+  rw [eval₂_add,eval₂_add,eval₂_sub,eval₂_mul,eval₂_pow,eval₂_pow] at h
+  simp at h
+  exact h
 
-end OMA.CubicGainCertificate
-open OMA.CubicGainCertificate
+lemma gain : familyGain := by
+  refine ⟨irr, ?_⟩
+  let _ : Fact (Irreducible fieldPoly) := ⟨irr⟩
+  intro K r
+  have hr : cubic r = 0 := rootEq
+  refine ⟨onCurve r hr, ?_⟩
+  intro n hn R eq
+  let Q := push baseE (Algebra.ofId ℚ C2) R
+  have mult (x : C2) (hx : cubic x = 0) : n • pt x hx = Q := by
+    have e : fieldPoly.eval₂ (Algebra.ofId ℚ C2).toRingHom x = 0 := by
+      simpa [fieldPoly,cubic,eval₂_add,eval₂_sub,eval₂_mul,eval₂_pow,eval₂_ofNat] using hx
+    let f : K →ₐ[ℚ] C2 := AdjoinRoot.liftAlgHom fieldPoly (Algebra.ofId ℚ C2) x e
+    have ef : f r = x := AdjoinRoot.liftAlgHom_root _ _ _ _
+    rw [← transport r hr f x hx ef, ← map_nsmul]
+    exact (congrArg (push baseE f) eq).trans (fixPush baseE f R)
+  obtain ⟨s,t,u,hs,ht,hu,ne,e⟩ := triple
+  have h := congrArg (fun P : pts baseE C2 => n • P) (collinear hs ht hu ne e)
+  simp only [smul_add, smul_zero, mult] at h
+  have b (x : C2) (hx : cubic x = 0) : ‖px x‖ ≤ 1 := by
+    apply small (pt x hx) (3*n) (by omega)
+    rw [mul_smul, mult]
+    rw [show (3:ℕ) = 2+1 by rfl, succ_nsmul, two_nsmul]
+    exact h
+  have ub := PadicAlgCl.isNonarchimedean 2 (px t + px u) (px s)
+  rw [e,norm_pow] at ub
+  exact (one_lt_pow₀ slopeLarge (show 2 ≠ (0:ℕ) by decide)).not_ge
+    (ub.trans (max_le ((PadicAlgCl.isNonarchimedean 2 _ _).trans (max_le (b t ht) (b u hu))) (b s hs)))
+
+end Helper
+
 theorem OMA.solution : type_of% @OMA.S_mo_463402.main :=
-  ⟨trace_points_result,trace_result,no_line_result,arithmetic16_result,models_result,actual_witness⟩
+  ⟨Helper.tracePts, Helper.splitQ, Helper.lineFree, Helper.ar, Helper.model, Helper.gain⟩

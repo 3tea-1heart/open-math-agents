@@ -1,11 +1,47 @@
 import OMAReductions.R_oeis_a188542_R1
+
 -- Step oeis-a188542.R1.H1: hypothesis H1 of reduction oeis-a188542.R1
 -- Credit: @muhuuh
+-- H1 := ∀ n : ℕ, n ≤ 200 → 1 ≤ n → ∃ p : ℕ, p.Prime ∧ n ^ 3 - n ≤ p ∧ p ≤ n ^ 3 + n
+namespace OMA.Oa188542v51
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 8008900. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 2829 n || g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with (((h | h) | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (n : ℕ) : Bool :=
+  (List.range 54).any fun d =>
+    pb (n ^ 3 - n + d) && Nat.ble (n ^ 3 - n) ((n ^ 3 - n + d)) && Nat.ble ((n ^ 3 - n + d)) (n ^ 3 + n)
 
-/-!
-A finite check: for each `1 ≤ n ≤ 200` an explicit prime in `[n^3 - n, n^3 + n]` (by `norm_num`).
--/
+lemma T0 : ((List.range 200).all fun k => r (1 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 1 ≤ n) (h2 : n < 201) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
+end OMA.Oa188542v51
+
+open OMA.Oa188542v51 in
 theorem OMA.solution : OMA.R_oeis_a188542_R1.H1 := by
-  intro n hn h1
-  interval_cases n <;> [refine ⟨2,?_⟩; refine ⟨7,?_⟩; refine ⟨29,?_⟩; refine ⟨61,?_⟩; refine ⟨127,?_⟩; refine ⟨211,?_⟩; refine ⟨337,?_⟩; refine ⟨509,?_⟩; refine ⟨727,?_⟩; refine ⟨991,?_⟩; refine ⟨1321,?_⟩; refine ⟨1721,?_⟩; refine ⟨2203,?_⟩; refine ⟨2731,?_⟩; refine ⟨3361,?_⟩; refine ⟨4091,?_⟩; refine ⟨4903,?_⟩; refine ⟨5821,?_⟩; refine ⟨6841,?_⟩; refine ⟨7993,?_⟩; refine ⟨9241,?_⟩; refine ⟨10627,?_⟩; refine ⟨12149,?_⟩; refine ⟨13807,?_⟩; refine ⟨15601,?_⟩; refine ⟨17551,?_⟩; refine ⟨19661,?_⟩; refine ⟨21929,?_⟩; refine ⟨24371,?_⟩; refine ⟨26981,?_⟩; refine ⟨29761,?_⟩; refine ⟨32749,?_⟩; refine ⟨35911,?_⟩; refine ⟨39293,?_⟩; refine ⟨42841,?_⟩; refine ⟨46633,?_⟩; refine ⟨50627,?_⟩; refine ⟨54851,?_⟩; refine ⟨59281,?_⟩; refine ⟨63977,?_⟩; refine ⟨68881,?_⟩; refine ⟨74047,?_⟩; refine ⟨79481,?_⟩; refine ⟨85147,?_⟩; refine ⟨91081,?_⟩; refine ⟨97301,?_⟩; refine ⟨103787,?_⟩; refine ⟨110557,?_⟩; refine ⟨117617,?_⟩; refine ⟨124951,?_⟩; refine ⟨132607,?_⟩; refine ⟨140557,?_⟩; refine ⟨148829,?_⟩; refine ⟨157411,?_⟩; refine ⟨166349,?_⟩; refine ⟨175573,?_⟩; refine ⟨185137,?_⟩; refine ⟨195071,?_⟩; refine ⟨205327,?_⟩; refine ⟨215953,?_⟩; refine ⟨226937,?_⟩; refine ⟨238267,?_⟩; refine ⟨249989,?_⟩; refine ⟨262103,?_⟩; refine ⟨274579,?_⟩; refine ⟨287437,?_⟩; refine ⟨300719,?_⟩; refine ⟨314399,?_⟩; refine ⟨328481,?_⟩; refine ⟨342949,?_⟩; refine ⟨357859,?_⟩; refine ⟨373181,?_⟩; refine ⟨388961,?_⟩; refine ⟨405157,?_⟩; refine ⟨421801,?_⟩; refine ⟨438913,?_⟩; refine ⟨456457,?_⟩; refine ⟨474479,?_⟩; refine ⟨492967,?_⟩; refine ⟨511933,?_⟩; refine ⟨531383,?_⟩; refine ⟨551297,?_⟩; refine ⟨571709,?_⟩; refine ⟨592621,?_⟩; refine ⟨614041,?_⟩; refine ⟨635977,?_⟩; refine ⟨658417,?_⟩; refine ⟨681403,?_⟩; refine ⟨704897,?_⟩; refine ⟨728911,?_⟩; refine ⟨753497,?_⟩; refine ⟨778597,?_⟩; refine ⟨804281,?_⟩; refine ⟨830497,?_⟩; refine ⟨857281,?_⟩; refine ⟨884651,?_⟩; refine ⟨912581,?_⟩; refine ⟨941099,?_⟩; refine ⟨970201,?_⟩; refine ⟨999907,?_⟩; refine ⟨1030201,?_⟩; refine ⟨1061107,?_⟩; refine ⟨1092629,?_⟩; refine ⟨1124789,?_⟩; refine ⟨1157531,?_⟩; refine ⟨1190911,?_⟩; refine ⟨1224943,?_⟩; refine ⟨1259627,?_⟩; refine ⟨1294939,?_⟩; refine ⟨1330909,?_⟩; refine ⟨1367521,?_⟩; refine ⟨1404833,?_⟩; refine ⟨1442797,?_⟩; refine ⟨1481477,?_⟩; refine ⟨1520777,?_⟩; refine ⟨1560781,?_⟩; refine ⟨1601503,?_⟩; refine ⟨1642919,?_⟩; refine ⟨1685051,?_⟩; refine ⟨1727881,?_⟩; refine ⟨1771453,?_⟩; refine ⟨1815731,?_⟩; refine ⟨1860757,?_⟩; refine ⟨1906511,?_⟩; refine ⟨1953001,?_⟩; refine ⟨2000261,?_⟩; refine ⟨2048261,?_⟩; refine ⟨2097031,?_⟩; refine ⟨2146561,?_⟩; refine ⟨2196871,?_⟩; refine ⟨2247977,?_⟩; refine ⟨2299837,?_⟩; refine ⟨2352521,?_⟩; refine ⟨2405971,?_⟩; refine ⟨2460277,?_⟩; refine ⟨2515321,?_⟩; refine ⟨2571269,?_⟩; refine ⟨2627953,?_⟩; refine ⟨2685481,?_⟩; refine ⟨2743861,?_⟩; refine ⟨2803081,?_⟩; refine ⟨2863169,?_⟩; refine ⟨2924069,?_⟩; refine ⟨2985847,?_⟩; refine ⟨3048497,?_⟩; refine ⟨3112007,?_⟩; refine ⟨3176377,?_⟩; refine ⟨3241657,?_⟩; refine ⟨3307807,?_⟩; refine ⟨3374867,?_⟩; refine ⟨3442807,?_⟩; refine ⟨3511667,?_⟩; refine ⟨3581429,?_⟩; refine ⟨3652151,?_⟩; refine ⟨3723721,?_⟩; refine ⟨3796277,?_⟩; refine ⟨3869741,?_⟩; refine ⟨3944173,?_⟩; refine ⟨4019527,?_⟩; refine ⟨4095857,?_⟩; refine ⟨4173139,?_⟩; refine ⟨4251397,?_⟩; refine ⟨4330589,?_⟩; refine ⟨4410787,?_⟩; refine ⟨4491989,?_⟩; refine ⟨4574147,?_⟩; refine ⟨4657297,?_⟩; refine ⟨4741483,?_⟩; refine ⟨4826641,?_⟩; refine ⟨4912837,?_⟩; refine ⟨5000077,?_⟩; refine ⟨5088283,?_⟩; refine ⟨5177551,?_⟩; refine ⟨5267863,?_⟩; refine ⟨5359217,?_⟩; refine ⟨5451601,?_⟩; refine ⟨5545069,?_⟩; refine ⟨5639581,?_⟩; refine ⟨5735179,?_⟩; refine ⟨5831831,?_⟩; refine ⟨5929579,?_⟩; refine ⟨6028403,?_⟩; refine ⟨6128321,?_⟩; refine ⟨6229339,?_⟩; refine ⟨6331447,?_⟩; refine ⟨6434683,?_⟩; refine ⟨6539023,?_⟩; refine ⟨6644503,?_⟩; refine ⟨6751081,?_⟩; refine ⟨6858823,?_⟩; refine ⟨6967691,?_⟩; refine ⟨7077727,?_⟩; refine ⟨7188871,?_⟩; refine ⟨7301197,?_⟩; refine ⟨7414681,?_⟩; refine ⟨7529359,?_⟩; refine ⟨7645219,?_⟩; refine ⟨7762199,?_⟩; refine ⟨7880413,?_⟩; refine ⟨7999811,?_⟩] <;> norm_num
+  intro n h1 h2
+  have hr := T n (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq] at hr
+  obtain ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩ := hr
+  exact ⟨n ^ 3 - n + d, L c0, c1, c2⟩
