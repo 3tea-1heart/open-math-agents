@@ -1534,6 +1534,8 @@ UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_han
 VANISHED_SQL = ("SELECT coalesce(json_agg(x.pr ORDER BY x.pr), '[]') FROM (SELECT r.pr "
                 'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
                 f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr LIMIT {GONE_PER_CYCLE}) x;')
+VANISHED_LEFT_SQL = ('SELECT count(*) FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
+                     f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL};')
 
 
 def pr_state(value, number):
@@ -1590,7 +1592,8 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
             save()
     if rows:
         save()
-    print(f'PR ledger: vanished PRs read: {len(done)} ({states})', flush=True)
+    left = int(db(VANISHED_LEFT_SQL))   # for the log only: how far the backlog is from zero
+    print(f'PR ledger: vanished PRs read: {len(done)} ({states}), {left} left', flush=True)
     return done
 
 
