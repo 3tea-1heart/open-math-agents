@@ -2882,15 +2882,15 @@ checkout_tip() {
   done
 }
 # co_clear (SITE_CHECKOUT_GIVE_BACK only): after a checkout try that failed or was cut (timeout -k: git killed while it
-# held its locks and wrote the work tree), what it left goes: its index.lock and HEAD.lock, when no other git runs in this
-# work tree (a lane's other claim slot shares it), else the next try fails at once with "File exists", and so would
+# held its locks and wrote the work tree), what it left goes: its index.lock and HEAD.lock, when no other checkout runs in
+# this work tree (a lane's other claim slot shares it), else the next try fails at once with "File exists", and so would
 # every later phase and claim of the job, the claim now going on; and the files of $TIP that are not on HEAD, written
 # by the cut try as untracked files (maybe cut short themselves), which a later claim's checkout of another tip would
 # leave in place. Tracked files a cut try overwrote are put back by the next checkout -f, of any tip.
 co_clear() {
   local gd f
   gd=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) || return 0
-  if ! pgrep -f -- "git -C $WS " > /dev/null 2>&1; then
+  if ! pgrep -f -- "git -C $WS checkout " > /dev/null 2>&1; then   # (only a checkout takes them: fetch, push, write-tree with its own index never do)
     for f in "$gd/index.lock" "$gd/HEAD.lock"; do [[ ! -e $f ]] || { rm -f "$f"; log "removed $f, left by a cut checkout"; }; done
   fi
   "${G[@]}" diff-tree -r -z --name-only --diff-filter=A HEAD "$TIP" 2>/dev/null | xargs -0 -r "${G[@]}" clean -fq -- 2>/dev/null || :
