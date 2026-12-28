@@ -757,7 +757,7 @@ read, two blob reads) instead of about 11. A PR whose list needs a further page 
 and so are the PRs of a group whose request fails (the other groups keep their answers). The records are the same
 either way (tested byte for byte).
 
-The vanished PRs (`GONE_PER_CYCLE`, 200 a cycle) are read the same way since 28 Dec, and written every `GONE_CHUNK`
+The vanished PRs (`GONE_PER_CYCLE`, 1,000 a cycle; 200 until 28 Dec) are read the same way since 28 Dec, and written every `GONE_CHUNK`
 (50): on 28 Dec each cycle read its full 200, one merged PR at a time, in up to 17 minutes, and a run that reached its
 end lost the ones it had read. The store stays unpublishable (`hidden`) until the last one is read, as before.
 
@@ -774,7 +774,9 @@ a fresh probe, the same main test, a fresh store snapshot, and a new invalidate 
 site exchanges a minute, reserved in the hourly cap). Nothing is sent at or after the run's end. No PR is read from
 GitHub meanwhile, so the seed's `through_at` can be that much older; it is still the claim the catch-up proved, and a
 receipt after it still reads unknown. `0` (or unset): no wait. The variable `OMA_PR_LEDGER_MAIN_WAIT` of the
-repository replaces the workflow's 15 from the next run on, without a merge.
+repository replaces the workflow's 15 from the next run on, without a merge. A cycle that read its full
+`GONE_PER_CYCLE` vanished PRs is not followed by the wait: more are left, so the store cannot be published whatever
+the site answers, and the next cycle reads on at once.
 
 The same wait, out of the same minutes, follows the other answers that pass by themselves: `no-usable-main` (the site
 has not confirmed its main in the last 30 min), `main-unverified` (GitHub did not answer the comparison), `busy` and
