@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -5221,6 +5222,36 @@ class MainWaitTest(SweepSpeedBase):
         left = ledger.wait_for_main(self.sender_, None, False, answers, lambda: next(clock, 1000), late.append,
                                     100, 900)
         self.assertEqual((answers, late, left), (['main-behind'], [ledger.MAIN_WAIT_EVERY], 0.0))
+
+    def test_every_passing_answer_is_waited_for(self):
+        self.assertEqual(ledger.MAIN_WAIT_FOR,
+                         {'main-behind', 'no-usable-main', 'main-unverified', 'busy', 'conflict'})
+        # one after the other, as in run 52313808751, out of one budget: no second catch-up before the put
+        sent = iter(['no-usable-main', 'main-unverified', 'busy', 'conflict', 'main-behind', 'put', 'throttled'])
+        with patch.object(ledger.Sender, 'send', side_effect=lambda *a, **k: next(sent)):
+            answers = self.go('15')
+        self.assertEqual(answers[1:7],
+                         ['no-usable-main', 'main-unverified', 'busy', 'conflict', 'main-behind', 'put'])
+        self.assertEqual(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 5)
+        self.assertEqual(len([t for t in self.catchups if t < 900]), 1)
+
+    def test_a_real_site_without_a_usable_main(self):
+        # the site confirms its main again only during the wait: the first catch-up is the one that is put
+        usable = FakeSite.usable_main
+        with patch.object(FakeSite, 'usable_main',
+                          lambda site, now=None: self.time.t >= 900 and usable(site, now)):
+            answers = self.go('15', contains_at=0)
+        self.assertIn('no-usable-main', answers)
+        self.assertIn('put', answers)
+        self.assertEqual(len([t for t in self.catchups if t < self.first_seed()]), 1)
+        self.assertEqual(self.store.state['verified_main'], self.NEW)
+
+    def test_no_wait_while_an_invalidate_is_owed(self):
+        for why in sorted(ledger.MAIN_WAIT_FOR):
+            answers, slept = [why], []
+            sender = SimpleNamespace(owed='publish-failed', stopped=None)
+            left = ledger.wait_for_main(sender, None, False, answers, lambda: 0, slept.append, 2700, 900)
+            self.assertEqual((answers, slept, left), ([why], [], 900))
 
     def test_a_stop_during_the_wait_ends_the_run(self):
         sent = iter(['main-behind', 'main-behind', 'throttled'])

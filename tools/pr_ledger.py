@@ -230,6 +230,9 @@ MARGIN = 120            # seconds: GitHub listing lag + clock skew (+ whole-seco
 CATCHUP_EVERY = 300     # seconds between catch-ups
 CATCHUP_RETRY = 60      # seconds before a catch-up that did not settle is tried again (the ledger reads unknown)
 MAIN_WAIT_EVERY = 60    # seconds between two looks at the site while a run waits for its main (main_wait)
+# the answers a run waits on (wait_for_main): they pass by themselves and say nothing of the catch-up just made. 28 Dec
+# 2026, run 52313808751: three catch-ups thrown away, for main-behind, no-usable-main and main-unverified
+MAIN_WAIT_FOR = frozenset({'main-behind', 'no-usable-main', 'main-unverified', 'busy', 'conflict'})
 CATCHUP_PASSES = 6      # passes before a catch-up gives up (nothing proven, nothing written)
 PASS_PAUSE = 60         # seconds between passes when a pass took several requests (a burst of updates moves on)
 CATCHUP_REQUESTS = 400  # listing and node requests one catch-up may spend
@@ -2581,27 +2584,31 @@ def unacked(sender):
 
 def main_wait():
     """OMA_PR_LEDGER_MAIN_WAIT: the minutes one run may wait, in all, for a site main that contains its own main
-    ('main-behind'). 0, unset or not a number from 0 to 30: no wait."""
+    ('main-behind') or for another passing answer of MAIN_WAIT_FOR to end. 0, unset or not a number from 0 to 30: no
+    wait."""
     text = os.environ.get('OMA_PR_LEDGER_MAIN_WAIT', '').strip()
     return int(text) if re.fullmatch(r'[0-9]{1,2}', text) and int(text) <= 30 else 0
 
 
 def wait_for_main(sender, db, full, answers, monotonic, sleep, end, left):
-    """After a 'main-behind': send() again every MAIN_WAIT_EVERY, for at most `left` seconds, until it answers
-    anything else. Without it the next look at the site comes only after another whole catch-up, which a 45 min run
-    does not finish (28 Dec 2026, run 52290903997). Each look is an ordinary send(): a fresh probe, the same main
-    test, a fresh store snapshot, and the invalidate while the main is still behind; both exchanges are reserved in
-    the hourly site cap. No look starts at or after the run's end. Returns the seconds left for this run."""
+    """After an answer of MAIN_WAIT_FOR ('main-behind' first of all): send() again every MAIN_WAIT_EVERY, for at most
+    `left` seconds, until it answers anything else. Not while an invalidate is owed (one the site did not
+    acknowledge): the next cycle's gate posts that first. Without the wait the next look at the site comes only
+    after another whole catch-up, which a 45 min run does not finish (28 Dec 2026, run 52290903997). Each look is an
+    ordinary send(): a fresh probe, the same main test, a fresh store snapshot, and the invalidate while the main is
+    still behind; both exchanges are reserved in the hourly site cap. No look starts at or after the run's end.
+    Returns the seconds left for this run."""
     started = monotonic()
     stop = min(end, started + left)
-    while answers[-1] == 'main-behind' and not sender.stopped and monotonic() + MAIN_WAIT_EVERY < stop:
+    while (answers[-1] in MAIN_WAIT_FOR and not sender.owed and not sender.stopped
+           and monotonic() + MAIN_WAIT_EVERY < stop):
         sleep(MAIN_WAIT_EVERY)
         if monotonic() >= end:   # the sleep overran: nothing is published past the run's end
             break
         with persistent(idle=SESSION_IDLE):
             answers.append(sender.send(db, full))
     waited = monotonic() - started
-    print(f'PR ledger: waited {waited:.0f} s for a site main that contains this run\'s: {answers[-1]}', flush=True)
+    print(f'PR ledger: waited {waited:.0f} s for the site: {answers[-1]}', flush=True)
     return max(0.0, left - waited)
 
 
@@ -2780,7 +2787,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                     if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                         break   # r11 (P2): GitHub limited the main binding: stop; r15: a rewound site main stops the
                         # run (exit 6); r18: so does a rewind hold another run set (read in the put's snapshot)
-            if sent == 'main-behind' and wait_left > 0:   # outside the cycle's psql session: the waits hold none
+            if sent in MAIN_WAIT_FOR and wait_left > 0:   # outside the cycle's psql session: the waits hold none
                 wait_left = wait_for_main(sender, db, full, answers, monotonic, sleep, end, wait_left)
                 if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                     break   # as after the cycle's own send()

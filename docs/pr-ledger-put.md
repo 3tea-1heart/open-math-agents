@@ -771,6 +771,12 @@ GitHub meanwhile, so the seed's `through_at` can be that much older; it is still
 receipt after it still reads unknown. `0` (or unset): no wait. The variable `OMA_PR_LEDGER_MAIN_WAIT` of the
 repository replaces the workflow's 15 from the next run on, without a merge.
 
+The same wait, out of the same minutes, follows the other answers that pass by themselves: `no-usable-main` (the site
+has not confirmed its main in the last 30 min), `main-unverified` (GitHub did not answer the comparison), `busy` and
+`conflict` (the site did not take the exchange). Run 52313808751 (28 Dec 2026) threw away three catch-ups, one each for
+`main-behind`, `no-usable-main` and `main-unverified`, and ended with a fourth cut by its 45 min. A run does not wait
+while an invalidate is owed: the next cycle posts that first, as before.
+
 ## 9. What the sender guarantees (r16; r18)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
