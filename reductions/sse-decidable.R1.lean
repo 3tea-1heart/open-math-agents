@@ -18,7 +18,7 @@ private theorem searchNat {α : Type} [Primcodable α] (P : α → ℕ → Prop)
     Partrec.rfind h.decide.partrec
   apply q.dom_re.of_eq
   intro x
-  rw [Nat.rfind_dom]
+  erw [Nat.rfind_dom]
   simp [Part.mem_some_iff]
 
 private theorem boundedPath {β : Type} (r : β → β → Prop) (E : ℕ → β → β → Prop)
