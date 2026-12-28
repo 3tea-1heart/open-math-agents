@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a094288
+open Finset (Icc mem_Icc mem_coe mem_filter mem_insert mem_singleton sum_insert sum_pair)
 
 open PowerSeries
 
@@ -9,7 +10,7 @@ open PowerSeries
 values. -/
 def wS094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n y : ℕ) :
     Finset (Fin (n + 1) → ℕ) :=
-  (Fintype.piFinset fun _ : Fin (n + 1) => Finset.Icc lo hi).filter
+  (Fintype.piFinset fun _ : Fin (n + 1) => Icc lo hi).filter
     (fun s => s 0 = x ∧ s (Fin.last n) = y ∧ ∀ i : Fin n, R (s i.castSucc) (s i.succ))
 
 theorem wmem094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n y : ℕ)
@@ -17,8 +18,8 @@ theorem wmem094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
     s ∈ wS094288 lo hi x R n y ↔ (∀ i, lo ≤ s i ∧ s i ≤ hi) ∧ s 0 = x ∧ s (Fin.last n) = y ∧
       ∀ i : Fin n, R (s i.castSucc) (s i.succ) := by
   unfold wS094288
-  rw [Finset.mem_filter, Fintype.mem_piFinset]
-  simp only [Finset.mem_Icc]
+  rw [mem_filter, Fintype.mem_piFinset]
+  simp only [mem_Icc]
 
 /-- Removing the last value: a bijection onto the sequences one shorter. -/
 theorem wfib094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n y z : ℕ)
@@ -29,16 +30,16 @@ theorem wfib094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
   apply Finset.card_nbij' (fun s : Fin (n + 1 + 1) → ℕ => (Fin.init s : Fin (n + 1) → ℕ))
     (fun t : Fin (n + 1) → ℕ => (Fin.snoc t y : Fin (n + 1 + 1) → ℕ))
   · intro s hs
-    rw [Finset.mem_coe, Finset.mem_filter, wmem094288] at hs
+    rw [mem_coe, mem_filter, wmem094288] at hs
     obtain ⟨⟨hr, h0, -, hst⟩, hz2⟩ := hs
-    rw [Finset.mem_coe, wmem094288]
+    rw [mem_coe, wmem094288]
     refine ⟨fun i => hr i.castSucc, h0, hz2, fun i => ?_⟩
     exact hst i.castSucc
   · intro t ht
-    rw [Finset.mem_coe, wmem094288] at ht
+    rw [mem_coe, wmem094288] at ht
     obtain ⟨hr, h0, hl, hst⟩ := ht
-    rw [Finset.mem_coe]
-    simp only [Finset.mem_filter]
+    rw [mem_coe]
+    simp only [mem_filter]
     rw [wmem094288]
     refine ⟨⟨fun i => ?_, ?_, ?_, fun i => ?_⟩, ?_⟩
     · rcases Fin.eq_castSucc_or_eq_last i with ⟨i2, rfl⟩ | rfl
@@ -58,7 +59,7 @@ theorem wfib094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
     · rw [Fin.snoc_castSucc]
       exact hl
   · intro s hs
-    rw [Finset.mem_coe, Finset.mem_filter, wmem094288] at hs
+    rw [mem_coe, mem_filter, wmem094288] at hs
     obtain ⟨⟨-, -, hl, -⟩, -⟩ := hs
     show (Fin.snoc (Fin.init s) y : Fin (n + 1 + 1) → ℕ) = s
     rw [← hl]
@@ -71,17 +72,17 @@ theorem wfib094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
 theorem wcard094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n y : ℕ)
     (hy1 : lo ≤ y) (hy2 : y ≤ hi) :
     (wS094288 lo hi x R (n + 1) y).card =
-      ∑ z ∈ (Finset.Icc lo hi).filter (fun z => R z y), (wS094288 lo hi x R n z).card := by
+      ∑ z ∈ (Icc lo hi).filter (fun z => R z y), (wS094288 lo hi x R n z).card := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun s : Fin (n + 1 + 1) → ℕ => s (Fin.last n).castSucc)
-    (t := (Finset.Icc lo hi).filter (fun z => R z y))]
+    (t := (Icc lo hi).filter (fun z => R z y))]
   · apply Finset.sum_congr rfl
     intro z hz
-    rw [Finset.mem_filter] at hz
+    rw [mem_filter] at hz
     exact wfib094288 lo hi x R n y z hy1 hy2 hz.2
   · intro s hs
-    rw [Finset.mem_coe, wmem094288] at hs
+    rw [mem_coe, wmem094288] at hs
     obtain ⟨hr, -, hl, hst⟩ := hs
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc]
+    rw [mem_coe, mem_filter, mem_Icc]
     have h := hst (Fin.last n)
     have e1 : (Fin.last n).succ = Fin.last (n + 1) := Fin.succ_last n
     rw [e1, hl] at h
@@ -95,7 +96,7 @@ theorem wbase094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     rw [Finset.card_eq_one]
     refine ⟨fun _ => y, ?_⟩
     ext s
-    rw [wmem094288, Finset.mem_singleton]
+    rw [wmem094288, mem_singleton]
     constructor
     · rintro ⟨-, h0, -, -⟩
       funext i
@@ -120,39 +121,30 @@ theorem wbase094288 (lo hi x : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
 /-- The step relation of A094288. -/
 abbrev wR094288 (u v : ℕ) : Prop := v ≤ u + 1 ∧ u ≤ v + 1
 
-theorem wf1094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 1) = {1, 2} := by
+theorem wf1094288 : (Icc 1 7).filter (fun z => wR094288 z 1) = {1, 2} := by
   ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+  rw [mem_filter, mem_Icc, mem_insert, mem_singleton]
   omega
 
-theorem wf2094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 2) = {1, 2, 3} := by
-  ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-  omega
+theorem ckm1 (ν3 ν4 ν5 ν6 : _) (h : (Icc 1 7).filter (fun z => wR094288 z ν3) = {ν4, ν5, ν6} := by
+    ext z
+    rw [mem_filter, mem_Icc, mem_insert, mem_insert, mem_singleton]
+    omega) :
+    (Icc 1 7).filter (fun z => wR094288 z ν3) = {ν4, ν5, ν6} := h
 
-theorem wf3094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 3) = {2, 3, 4} := by
-  ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-  omega
+def wf2094288 := ckm1 2 1 2 3
 
-theorem wf4094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 4) = {3, 4, 5} := by
-  ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-  omega
+def wf3094288 := ckm1 3 2 3 4
 
-theorem wf5094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 5) = {4, 5, 6} := by
-  ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-  omega
+def wf4094288 := ckm1 4 3 4 5
 
-theorem wf6094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 6) = {5, 6, 7} := by
-  ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
-  omega
+def wf5094288 := ckm1 5 4 5 6
 
-theorem wf7094288 : (Finset.Icc 1 7).filter (fun z => wR094288 z 7) = {6, 7} := by
+def wf6094288 := ckm1 6 5 6 7
+
+theorem wf7094288 : (Icc 1 7).filter (fun z => wR094288 z 7) = {6, 7} := by
   ext z
-  rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+  rw [mem_filter, mem_Icc, mem_insert, mem_singleton]
   omega
 
 theorem wr094288 (m : ℕ) :
@@ -177,24 +169,24 @@ theorem wr094288 (m : ℕ) :
       (wS094288 1 7 1 wR094288 m 6).card + (wS094288 1 7 1 wR094288 m 7).card := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [wcard094288 1 7 1 wR094288 m 1 (by norm_num) (by norm_num), wf1094288,
-      Finset.sum_pair (show (1 : ℕ) ≠ 2 by decide)]
+      sum_pair (show (1 : ℕ) ≠ 2 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 2 (by norm_num) (by norm_num), wf2094288,
-      Finset.sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by simp),
-      Finset.sum_pair (show (2 : ℕ) ≠ 3 by decide)]
+      sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by simp),
+      sum_pair (show (2 : ℕ) ≠ 3 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 3 (by norm_num) (by norm_num), wf3094288,
-      Finset.sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by simp),
-      Finset.sum_pair (show (3 : ℕ) ≠ 4 by decide)]
+      sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by simp),
+      sum_pair (show (3 : ℕ) ≠ 4 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 4 (by norm_num) (by norm_num), wf4094288,
-      Finset.sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by simp),
-      Finset.sum_pair (show (4 : ℕ) ≠ 5 by decide)]
+      sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by simp),
+      sum_pair (show (4 : ℕ) ≠ 5 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 5 (by norm_num) (by norm_num), wf5094288,
-      Finset.sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by simp),
-      Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
+      sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by simp),
+      sum_pair (show (5 : ℕ) ≠ 6 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 6 (by norm_num) (by norm_num), wf6094288,
-      Finset.sum_insert (show (5 : ℕ) ∉ ({6, 7} : Finset ℕ) by simp),
-      Finset.sum_pair (show (6 : ℕ) ≠ 7 by decide)]
+      sum_insert (show (5 : ℕ) ∉ ({6, 7} : Finset ℕ) by simp),
+      sum_pair (show (6 : ℕ) ≠ 7 by decide)]
   · rw [wcard094288 1 7 1 wR094288 m 7 (by norm_num) (by norm_num), wf7094288,
-      Finset.sum_pair (show (6 : ℕ) ≠ 7 by decide)]
+      sum_pair (show (6 : ℕ) ≠ 7 by decide)]
 
 namespace A094288Transfer
 
