@@ -9,7 +9,7 @@ import Mathlib
 
 namespace OMA.R_optimal_qutrit_projective_simulability_R2
 open Matrix OMA.S_optimal_qutrit_projective_simulability
-open scoped ComplexOrder Matrix.Norms.Elementwise
+open scoped ComplexOrder
 
 def H1 : Prop :=
   ∀ N : ℕ, 1 ≤ N → IsClosed (convexHull ℝ
@@ -37,6 +37,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_optimal_qutrit_projective_simulabil
   let x : Fin N → Matrix (Fin 3) (Fin 3) ℂ :=
     fun a => (c : ℂ) • E a + ((1 - c : ℝ) : ℂ) •
         (((E a).trace / 3) • (1 : Matrix (Fin 3) (Fin 3) ℂ))
+  letI : LocallyConvexSpace ℝ (Fin N → Matrix (Fin 3) (Fin 3) ℂ) := by
+    change LocallyConvexSpace ℝ (Fin N → Fin 3 → Fin 3 → ℂ)
+    infer_instance
   have hx : x ∈ convexHull ℝ S := by
     by_contra outside
     obtain ⟨f, u, below, above⟩ := geometric_hahn_banach_closed_point
