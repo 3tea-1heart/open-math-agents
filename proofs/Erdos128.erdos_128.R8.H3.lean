@@ -445,11 +445,22 @@ theorem OMA.solution : OMA.R_Erdos128_erdos_128_R8.H3 := by
       dsimp only [w]
       rw [Finset.card_filter]
     have hT_card_le : T.card ≤ (∑ u : Fin n, w u) + 2 * n := by
-      have h1 : T.card ≤ (TL.image Sum.inl ∪ TR.image Sum.inr).card := Finset.card_le_card hT_sub
-      have h2 : (TL.image Sum.inl ∪ TR.image Sum.inr).card ≤
-          (TL.image Sum.inl).card + (TR.image Sum.inr).card := Finset.card_union_le _ _
-      have h3 : (TL.image Sum.inl).card ≤ TL.card := Finset.card_image_le
-      have h4 : (TR.image Sum.inr).card ≤ TR.card := Finset.card_image_le
+      have h1 : T.card ≤
+          (TL.image (Sum.inl : (Fin n × Fin N) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n)) ∪
+           TR.image (Sum.inr : (Fin n ⊕ Fin n) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card :=
+        Finset.card_le_card hT_sub
+      have h2 :
+          (TL.image (Sum.inl : (Fin n × Fin N) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n)) ∪
+           TR.image (Sum.inr : (Fin n ⊕ Fin n) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card ≤
+          (TL.image (Sum.inl : (Fin n × Fin N) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card +
+          (TR.image (Sum.inr : (Fin n ⊕ Fin n) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card :=
+        Finset.card_union_le _ _
+      have h3 :
+          (TL.image (Sum.inl : (Fin n × Fin N) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card ≤
+          TL.card := Finset.card_image_le
+      have h4 :
+          (TR.image (Sum.inr : (Fin n ⊕ Fin n) → (Fin n × Fin N) ⊕ (Fin n ⊕ Fin n))).card ≤
+          TR.card := Finset.card_image_le
       omega
     have hsum_w : N * n ≤ 2 * (∑ u : Fin n, w u) + 2 * n := by
       have hmul : (N + 2) * n = N * n + 2 * n := add_mul N 2 n
