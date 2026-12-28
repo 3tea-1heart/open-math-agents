@@ -252,3 +252,26 @@ test("the job always cut off before the small copy: made from the newer solved l
   now += 3 * HOUR; colo = new Map();
   assert.equal((await (await load(++n, "lib/db.ts")).getLiveCopy()).at, list);
 });
+
+test("a graveyard or calendar read that fails pauses nobody; three failures of another read still do", async () => {
+  const mod = await load(++n, "lib/db.ts"), ask = (fn, kind) => mod.deskRpc(fn, {}, 1000, kind);
+  DB.verdict = { ok: true };
+  for (const fn of ["graveyard", "calendar"]) {
+    delete DB[fn];
+    for (let i = 0; i < 5; i++) await assert.rejects(ask(fn, "read"), { name: "DeskUnavailable" });
+  }
+  assert.equal(mod.deskDown(), false);
+  assert.equal(colo.size, 0, "nothing is written for the other instances of the data centre");
+  assert.deepEqual(await ask("verdict", "write"), { ok: true });
+  DB.graveyard = { recent: [], byProblem: [] };
+  assert.deepEqual(await ask("graveyard", "read"), DB.graveyard);
+  // a real outage: another read fails three times, writes wait as before, and the graveyard is not the probe that ends the pause
+  delete DB.stats;
+  for (let i = 0; i < 3; i++) await assert.rejects(ask("stats", "read"), { name: "DeskUnavailable" });
+  assert.equal(mod.deskDown(), true);
+  await assert.rejects(ask("verdict", "write"), { name: "DeskUnavailable" });
+  now += 31_000;
+  await assert.rejects(ask("graveyard", "read"), { name: "DeskUnavailable" });
+  assert.deepEqual(await ask("verdict", "write"), { ok: true });
+  assert.deepEqual(await ask("graveyard", "read"), DB.graveyard);
+});
