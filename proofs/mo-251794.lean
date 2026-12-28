@@ -4,321 +4,95 @@ namespace OMA.P_mo_251794
 
 noncomputable section
 
-open OMA.S_mo_251794
+open OMA.S_mo_251794 ContinuousLinearMap Function
 
-private abbrev E : Type := Fin 3 → ℂ
+abbrev I : Submodule ℂ (Fin 3 → ℂ) := LinearMap.ker (∑ i, LinearMap.proj i)
 
-private def I : Submodule ℂ E where
-  carrier := {z | z 0 + z 1 + z 2 = 0}
-  add_mem' {x y} hx hy := by
-    change x 0 + x 1 + x 2 = 0 at hx
-    change y 0 + y 1 + y 2 = 0 at hy
-    change (x 0 + y 0) + (x 1 + y 1) + (x 2 + y 2) = 0
-    linear_combination hx + hy
-  zero_mem' := by simp
-  smul_mem' c {x} hx := by
-    change x 0 + x 1 + x 2 = 0 at hx
-    change c * x 0 + c * x 1 + c * x 2 = 0
-    linear_combination c * hx
+abbrev F := I × (Fin 3 → ℂ)
 
-private abbrev AlgA : Type := ℂ × ↥I × E
+def a : F →L[ℂ] F := (inr ℂ I _).comp (I.subtypeL.comp (fst ℂ _ _))
 
-private local instance : NonUnitalNormedRing AlgA :=
-  { (inferInstance : NormedAddCommGroup (ℂ × ↥I × E)) with
-    mul := fun p q => (0, 0, p.1 • (q.2.1 : E))
-    left_distrib := fun p q r => by
-      change ((0 : ℂ), (0 : ↥I), p.1 • ((q.2.1 + r.2.1 : ↥I) : E)) =
-        (0 + 0, 0 + 0, p.1 • (q.2.1 : E) + p.1 • (r.2.1 : E))
-      simp [smul_add]
-    right_distrib := fun p q r => by
-      change ((0 : ℂ), (0 : ↥I), (p.1 + q.1) • (r.2.1 : E)) =
-        (0 + 0, 0 + 0, p.1 • (r.2.1 : E) + q.1 • (r.2.1 : E))
-      simp [add_smul]
-    zero_mul := fun _ => by
-      change ((0 : ℂ), (0 : ↥I), (0 : ℂ) • _) = (0, 0, 0)
-      simp
-    mul_zero := fun _ => by
-      change ((0 : ℂ), (0 : ↥I), _ • ((0 : ↥I) : E)) = (0, 0, 0)
-      simp
-    mul_assoc := fun _ _ _ => by
-      change ((0 : ℂ), (0 : ↥I), (0 : ℂ) • _) = ((0 : ℂ), (0 : ↥I), _ • ((0 : ↥I) : E))
-      simp
-    norm_mul_le := fun p q => by
-      change ‖((0 : ℂ), (0 : ↥I), p.1 • (q.2.1 : E))‖ ≤ ‖p‖ * ‖q‖
-      have h1 : ‖p.1‖ ≤ ‖p‖ := le_max_left _ _
-      have h2 : ‖q.2.1‖ ≤ ‖q‖ := le_trans (le_max_left _ _) (le_max_right _ _)
-      have hmul : ‖((0 : ℂ), (0 : ↥I), p.1 • (q.2.1 : E))‖ = ‖p.1‖ * ‖q.2.1‖ := by
-        simp only [Prod.norm_def, norm_zero, norm_smul]
-        have hnn : 0 ≤ ‖p.1‖ * ‖q.2.1‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
-        change max 0 (max 0 (‖p.1‖ * ‖q.2.1‖)) = ‖p.1‖ * ‖q.2.1‖
-        rw [max_eq_right hnn, max_eq_right hnn]
-      rw [hmul]
-      exact mul_le_mul h1 h2 (norm_nonneg _) (norm_nonneg _) }
+def χ : F →L[ℂ] ℂ := (proj 0).comp (snd ℂ I _)
 
-private local instance : IsScalarTower ℂ AlgA AlgA where
-  smul_assoc c p q := by
-    change ((0 : ℂ), (0 : ↥I), (c • p.1) • (q.2.1 : E)) =
-      (c • (0 : ℂ), c • (0 : ↥I), c • (p.1 • (q.2.1 : E)))
-    exact Prod.ext (smul_zero c).symm (Prod.ext (smul_zero c).symm (mul_smul c p.1 (q.2.1 : E)))
+def v (k : Fin 2) : I := ⟨Pi.single k.castSucc 1 - Pi.single k.succ 1, by simp⟩
 
-private local instance : SMulCommClass ℂ AlgA AlgA where
-  smul_comm c p q := by
-    change (c • (0 : ℂ), c • (0 : ↥I), c • (p.1 • (q.2.1 : E))) =
-      ((0 : ℂ), (0 : ↥I), p.1 • ((c • q.2.1 : ↥I) : E))
-    exact Prod.ext (smul_zero c) (Prod.ext (smul_zero c) (by
-      rw [Submodule.coe_smul_of_tower, smul_comm]))
+def f (k : Fin 3) : I →L[ℂ] I := ((proj k).comp I.subtypeL).smulRight (v 0)
 
-private abbrev AlgB : Type := StrongDual ℂ ↥I
+def u (k : Fin 3) : F →L[ℂ] F := χ.smulRight (0, Pi.single k 1 - 2⁻¹)
 
-private local instance : NonUnitalNormedRing AlgB :=
-  { (inferInstance : NormedAddCommGroup (StrongDual ℂ ↥I)) with
-    mul := fun _ _ => 0
-    left_distrib := fun _ _ _ => (add_zero 0).symm
-    right_distrib := fun _ _ _ => (add_zero 0).symm
-    zero_mul := fun _ => rfl
-    mul_zero := fun _ => rfl
-    mul_assoc := fun _ _ _ => rfl
-    norm_mul_le := fun x y => by
-      have h0 : ‖(0 : StrongDual ℂ ↥I)‖ = 0 := ContinuousLinearMap.opNorm_zero
-      change ‖(0 : StrongDual ℂ ↥I)‖ ≤ ‖x‖ * ‖y‖
-      rw [h0]
-      exact mul_nonneg (ContinuousLinearMap.opNorm_nonneg x) (ContinuousLinearMap.opNorm_nonneg y) }
+def t (k : Fin 2) : F →L[ℂ] F := χ.smulRight (v k, 0)
 
-private local instance : IsScalarTower ℂ AlgB AlgB where
-  smul_assoc c _ _ := by
-    change (0 : AlgB) = c • (0 : AlgB)
-    simp
+def x : ℕ → F →L[ℂ] F := extend Fin.val t 0
 
-private local instance : SMulCommClass ℂ AlgB AlgB where
-  smul_comm c _ _ := by
-    change c • (0 : AlgB) = (0 : AlgB)
-    simp
+def y : ℕ → I →L[ℂ] I := extend Fin.val ![f 0, f 0 + f 1] 0
 
-private def aElem : AlgA := (1, 0, 0)
-
-private lemma aElem_mul (p : AlgA) : aElem * p = ((0 : ℂ), (0 : ↥I), (p.2.1 : E)) := by
-  change ((0 : ℂ), (0 : ↥I), (1 : ℂ) • (p.2.1 : E)) = _
-  simp
-
-private lemma norm_aElem_mul (p : AlgA) : ‖aElem * p‖ = ‖p.2.1‖ := by
-  rw [aElem_mul]
-  simp [Prod.norm_def]
-
-private def v₀ : ↥I := ⟨![1, -1, 0], by simp [I]⟩
-private def v₁ : ↥I := ⟨![0, 1, -1], by simp [I]⟩
-
-private def coord (k : Fin 3) : AlgB :=
-  (ContinuousLinearMap.proj (R := ℂ) k).comp I.subtypeL
-
-private lemma coord_apply (k : Fin 3) (z : ↥I) : coord k z = (z : E) k := rfl
-
-private lemma norm_coord_le_one (k : Fin 3) : ‖coord k‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one (fun z => ?_)
-  rw [one_mul, coord_apply]
-  exact norm_le_pi_norm (z : E) k
-
-private def f₀ : AlgB := coord 0
-private def f₁ : AlgB := coord 1
-private def f₂ : AlgB := coord 2
-
-private def φ₀ : AlgB := f₀
-private def φ₁ : AlgB := -f₂
-
-private lemma f₁_eq : f₁ = -φ₀ + φ₁ := by
-  ext z
-  have hz : (z : E) 0 + (z : E) 1 + (z : E) 2 = 0 := z.2
-  simp only [f₁, φ₀, φ₁, f₀, f₂, add_apply, neg_apply, coord_apply]
-  linear_combination hz
-
-private lemma f₂_eq : f₂ = -φ₁ := by
-  simp [φ₁]
-
-private def xSeq : ℕ → AlgA
-  | 0 => (0, v₀, 0)
-  | 1 => (0, v₁, 0)
-  | _ + 2 => 0
-
-private def ySeq : ℕ → AlgB
-  | 0 => φ₀
-  | 1 => φ₁
-  | _ + 2 => 0
-
-private lemma isRep_xy : IsRep xSeq ySeq := by
-  refine summable_of_ne_finset_zero (s := {0, 1}) (fun n hn => ?_)
-  match n with
-  | 0 => simp at hn
-  | 1 => simp at hn
-  | _ + 2 => simp [xSeq, ySeq]
-
-private def u₀ : E := ![-1, 1, 1]
-private def u₁ : E := ![1, -1, 1]
-private def u₂ : E := ![1, 1, -1]
-
-private lemma norm_u₀_le : ‖u₀‖ ≤ 1 := by
-  rw [pi_norm_le_iff_of_nonneg zero_le_one]
-  intro i; fin_cases i <;> simp [u₀]
-
-private lemma norm_u₁_le : ‖u₁‖ ≤ 1 := by
-  rw [pi_norm_le_iff_of_nonneg zero_le_one]
-  intro i; fin_cases i <;> simp [u₁]
-
-private lemma norm_u₂_le : ‖u₂‖ ≤ 1 := by
-  rw [pi_norm_le_iff_of_nonneg zero_le_one]
-  intro i; fin_cases i <;> simp [u₂]
-
-private def cSeq : ℕ → AlgA
-  | 0 => (0, 0, (-1 / 2 : ℂ) • u₀)
-  | 1 => (0, 0, (-1 / 2 : ℂ) • u₁)
-  | 2 => (0, 0, (-1 / 2 : ℂ) • u₂)
-  | _ + 3 => 0
-
-private def dSeq : ℕ → AlgB
-  | 0 => f₀
-  | 1 => f₁
-  | 2 => f₂
-  | _ + 3 => 0
-
-private lemma isRep_cd : IsRep cSeq dSeq := by
-  refine summable_of_ne_finset_zero (s := {0, 1, 2}) (fun n hn => ?_)
-  match n with
-  | 0 => simp at hn
-  | 1 => simp at hn
-  | 2 => simp at hn
-  | _ + 3 => simp [cSeq, dSeq]
-
-private lemma c0_sub_c1 : cSeq 0 - cSeq 1 = aElem * xSeq 0 := by
-  rw [aElem_mul]
-  simp only [cSeq, xSeq, Prod.mk_sub_mk, sub_self, Prod.mk.injEq, true_and]
-  ext i
-  fin_cases i <;> norm_num [u₀, u₁, v₀]
-
-private lemma c1_sub_c2 : cSeq 1 - cSeq 2 = aElem * xSeq 1 := by
-  rw [aElem_mul]
-  simp only [cSeq, xSeq, Prod.mk_sub_mk, sub_self, Prod.mk.injEq, true_and]
-  ext i
-  fin_cases i <;> norm_num [u₁, u₂, v₁]
-
-private lemma sameTensor_cd : SameTensor cSeq dSeq (fun n => aElem * xSeq n) ySeq := by
-  intro β
-  have hL : ∑' n, β (cSeq n) (dSeq n) =
-      β (cSeq 0) f₀ + β (cSeq 1) f₁ + β (cSeq 2) f₂ := by
-    rw [tsum_eq_sum (s := {0, 1, 2})]
-    · simp [dSeq, add_assoc]
-    · intro n hn
-      match n with
-      | 0 => simp at hn
-      | 1 => simp at hn
-      | 2 => simp at hn
-      | _ + 3 => simp [cSeq, dSeq]
-  have hR : ∑' n, β (aElem * xSeq n) (ySeq n) =
-      β (aElem * xSeq 0) φ₀ + β (aElem * xSeq 1) φ₁ := by
-    rw [tsum_eq_sum (s := {0, 1})]
-    · simp [ySeq]
-    · intro n hn
-      match n with
-      | 0 => simp at hn
-      | 1 => simp at hn
-      | _ + 2 => simp [xSeq, ySeq]
-  rw [hL, hR, ← c0_sub_c1, ← c1_sub_c2, f₁_eq, f₂_eq]
-  change β (cSeq 0) φ₀ + β (cSeq 1) (-φ₀ + φ₁) + β (cSeq 2) (-φ₁) =
-    β (cSeq 0 - cSeq 1) φ₀ + β (cSeq 1 - cSeq 2) φ₁
-  simp only [map_add, map_neg, map_sub, sub_apply]
-  ring
-
-private lemma norm_cSeq_le (k : Fin 3) : ‖cSeq k‖ ≤ 1 / 2 := by
-  have hhalf : ‖(-1 / 2 : ℂ)‖ = (1 / 2 : ℝ) := by norm_num
-  fin_cases k
-  · simp only [cSeq, Prod.norm_def, norm_zero, norm_smul, hhalf]
-    exact max_le (by norm_num) (max_le (by norm_num) (by linarith [norm_u₀_le]))
-  · simp only [cSeq, Prod.norm_def, norm_zero, norm_smul, hhalf]
-    exact max_le (by norm_num) (max_le (by norm_num) (by linarith [norm_u₁_le]))
-  · simp only [cSeq, Prod.norm_def, norm_zero, norm_smul, hhalf]
-    exact max_le (by norm_num) (max_le (by norm_num) (by linarith [norm_u₂_le]))
-
-private lemma projNorm_le : projNorm (fun n => aElem * xSeq n) ySeq ≤ 3 / 2 := by
-  unfold projNorm
-  have hbdd : BddBelow {r : ℝ | ∃ (c : ℕ → AlgA) (d : ℕ → AlgB),
-      IsRep c d ∧ SameTensor c d (fun n => aElem * xSeq n) ySeq ∧
-      r = ∑' n, ‖c n‖ * ‖d n‖} := by
-    refine ⟨0, ?_⟩
-    rintro r ⟨c, d, _, _, rfl⟩
-    exact tsum_nonneg (fun n => mul_nonneg (norm_nonneg _) (norm_nonneg _))
-  have hmem : (∑' n, ‖cSeq n‖ * ‖dSeq n‖) ∈ {r : ℝ | ∃ (c : ℕ → AlgA) (d : ℕ → AlgB),
-      IsRep c d ∧ SameTensor c d (fun n => aElem * xSeq n) ySeq ∧
-      r = ∑' n, ‖c n‖ * ‖d n‖} :=
-    ⟨cSeq, dSeq, isRep_cd, sameTensor_cd, rfl⟩
-  refine le_trans (csInf_le hbdd hmem) ?_
-  have hsum : ∑' n, ‖cSeq n‖ * ‖dSeq n‖ =
-      ‖cSeq 0‖ * ‖f₀‖ + ‖cSeq 1‖ * ‖f₁‖ + ‖cSeq 2‖ * ‖f₂‖ := by
-    rw [tsum_eq_sum (s := {0, 1, 2})]
-    · simp [dSeq, add_assoc]
-    · intro n hn
-      match n with
-      | 0 => simp at hn
-      | 1 => simp at hn
-      | 2 => simp at hn
-      | _ + 3 => simp [cSeq, dSeq]
-  rw [hsum]
-  have h0 : ‖cSeq 0‖ * ‖f₀‖ ≤ 1 / 2 := by
-    calc ‖cSeq 0‖ * ‖f₀‖ ≤ (1 / 2) * 1 :=
-          mul_le_mul (norm_cSeq_le 0) (norm_coord_le_one 0) (norm_nonneg _) (by positivity)
-      _ = 1 / 2 := mul_one _
-  have h1 : ‖cSeq 1‖ * ‖f₁‖ ≤ 1 / 2 := by
-    calc ‖cSeq 1‖ * ‖f₁‖ ≤ (1 / 2) * 1 :=
-          mul_le_mul (norm_cSeq_le 1) (norm_coord_le_one 1) (norm_nonneg _) (by positivity)
-      _ = 1 / 2 := mul_one _
-  have h2 : ‖cSeq 2‖ * ‖f₂‖ ≤ 1 / 2 := by
-    calc ‖cSeq 2‖ * ‖f₂‖ ≤ (1 / 2) * 1 :=
-          mul_le_mul (norm_cSeq_le 2) (norm_coord_le_one 2) (norm_nonneg _) (by positivity)
-      _ = 1 / 2 := mul_one _
-  linarith
-
-private def β₀ : AlgA →L[ℂ] AlgB →L[ℂ] ℂ :=
-  (NormedSpace.inclusionInDoubleDual ℂ ↥I).comp
-    ((ContinuousLinearMap.fst ℂ ↥I E).comp (ContinuousLinearMap.snd ℂ ℂ (↥I × E)))
-
-private lemma β₀_apply (p : AlgA) (φ : AlgB) : β₀ p φ = φ p.2.1 := rfl
-
-private lemma tsum_β₀_xy : ∑' n, β₀ (xSeq n) (ySeq n) = (2 : ℂ) := by
-  rw [tsum_eq_sum (s := {0, 1})]
-  · simp only [Finset.mem_singleton, zero_ne_one, not_false_eq_true, Finset.sum_insert,
-      Finset.sum_singleton, xSeq, ySeq, β₀_apply]
-    simp [φ₀, φ₁, f₀, f₂, coord_apply, v₀, v₁]
-    norm_num
-  · intro n hn
-    match n with
-    | 0 => simp at hn
-    | 1 => simp at hn
-    | _ + 2 => simp [xSeq, ySeq]
-
-private lemma two_le_twisted : (2 : ℝ) ≤ twisted aElem xSeq ySeq := by
-  unfold twisted
-  refine le_csInf ?_ ?_
-  · exact ⟨∑' n, ‖aElem * xSeq n‖ * ‖ySeq n‖, xSeq, ySeq, isRep_xy, fun _ => rfl, rfl⟩
-  · rintro r ⟨c, d, hrep, hsame, rfl⟩
-    have hsum_eq : ∑' n, β₀ (c n) (d n) = (2 : ℂ) := by
-      rw [hsame β₀, tsum_β₀_xy]
-    have hterm : ∀ n, ‖β₀ (c n) (d n)‖ ≤ ‖aElem * c n‖ * ‖d n‖ := fun n => by
-      rw [β₀_apply, norm_aElem_mul]
-      calc ‖(d n) (c n).2.1‖ ≤ ‖d n‖ * ‖(c n).2.1‖ := ContinuousLinearMap.le_opNorm _ _
-        _ = ‖(c n).2.1‖ * ‖d n‖ := mul_comm _ _
-    have hsum_ad : Summable (fun n => ‖aElem * c n‖ * ‖d n‖) := by
-      refine Summable.of_nonneg_of_le (fun n => mul_nonneg (norm_nonneg _) (norm_nonneg _))
-        (fun n => ?_) hrep
-      rw [norm_aElem_mul]
-      exact mul_le_mul_of_nonneg_right
-        (le_trans (le_max_left _ _) (le_max_right _ _)) (norm_nonneg _)
-    have hsum_β : Summable (fun n => ‖β₀ (c n) (d n)‖) :=
-      Summable.of_nonneg_of_le (fun n => norm_nonneg _) hterm hsum_ad
-    calc (2 : ℝ) = ‖(2 : ℂ)‖ := by norm_num
-      _ = ‖∑' n, β₀ (c n) (d n)‖ := by rw [hsum_eq]
-      _ ≤ ∑' n, ‖β₀ (c n) (d n)‖ := norm_tsum_le_tsum_norm hsum_β
-      _ ≤ ∑' n, ‖aElem * c n‖ * ‖d n‖ := hsum_β.tsum_le_tsum hterm hsum_ad
+lemma key {α β γ : Type*} [Zero α] [Zero β] [AddCommMonoid γ] [TopologicalSpace γ] {n : ℕ}
+    (g : Fin n → α) (h : Fin n → β) (φ : α → β → γ) (h0 : φ 0 0 = 0) :
+    HasSum (fun m => φ (extend Fin.val g 0 m) (extend Fin.val h 0 m)) (∑ k, φ (g k) (h k)) := by
+  have : (fun m => φ (extend Fin.val g 0 m) (extend Fin.val h 0 m)) =
+      extend Fin.val (fun k => φ (g k) (h k)) 0 := by
+    funext m
+    simp only [extend_def]
+    split <;> simp [h0]
+  rw [this, hasSum_extend_zero Fin.val_injective]
+  exact hasSum_fintype _
 
 theorem disproof : ¬ (type_of% @OMA.S_mo_251794.main) := by
-  intro h
-  have heq := h AlgA AlgB aElem xSeq ySeq isRep_xy
-  linarith [projNorm_le, two_le_twisted]
+  intro H
+  have hx : IsRep x y := (key _ _ (‖·‖ * ‖·‖) (mul_eq_zero_of_left opNorm_zero _)).summable
+  have heq := @H (F →L[ℂ] F) (I →L[ℂ] I) _ _ ⟨smul_comp⟩ ⟨fun c f g => (comp_smul f c g).symm⟩
+    _ _ _ ⟨smul_comp⟩ ⟨fun c f g => (comp_smul f c g).symm⟩ _ a x y hx
+  have h1 : projNorm (fun n => a * x n) y ≤ 3 / 2 := by
+    have hr := key u f (‖·‖ * ‖·‖) (mul_eq_zero_of_left opNorm_zero _)
+    refine le_trans (csInf_le ⟨0, ?_⟩ ⟨_, _, hr.summable, fun β => ?_, rfl⟩) ?_
+    · rintro _ ⟨c, d, -, -, rfl⟩
+      exact tsum_nonneg fun n => by positivity
+    · have hf : f 2 = -(f 0 + f 1) := by
+        ext z i
+        have hz := LinearMap.mem_ker.1 z.2
+        simp [Fin.sum_univ_three] at hz
+        simp [f]
+        linear_combination (v 0 : Fin 3 → ℂ) i * hz
+      have ha (k) : a.comp (t k) = u k.castSucc - u k.succ := by
+        exact ContinuousLinearMap.ext fun z => by simp [a, t, u, v, ← smul_sub]
+      refine (key u f (β · ·) (β _).map_zero).tsum_eq.trans
+        (.trans ?_ (key t ![f 0, f 0 + f 1] (β <| a.comp ·) (β _).map_zero).tsum_eq.symm)
+      simp [Fin.sum_univ_three, ha, hf, β.map_sub, (β (u 2)).map_neg]
+      ring
+    · rw [hr.tsum_eq]
+      refine (Finset.sum_le_card_nsmul _ _ (2⁻¹ : ℝ) fun k _ => ?_).trans (by norm_num)
+      refine (mul_le_of_le_one_right (opNorm_nonneg _) ?_).trans ?_
+      · rw [f, norm_smulRight_apply]
+        exact mul_le_one₀ (opNorm_le_bound _ zero_le_one fun z => by
+          simpa using norm_le_pi_norm (z : Fin 3 → ℂ) k) (norm_nonneg _)
+          ((pi_norm_le_iff_of_nonneg (x := (v 0).1) zero_le_one).2 fun i => by
+            fin_cases i <;> simp [v])
+      · rw [u, norm_smulRight_apply]
+        refine (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun z => by
+          simpa [χ] using (norm_le_pi_norm z.2 0).trans (norm_snd_le z))).trans
+          (norm_prod_le_iff.2 ⟨by simp, (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_⟩)
+        simp [Pi.single_apply]
+        split <;> norm_num
+  have h2 : 2 ≤ twisted a x y := by
+    refine le_csInf ⟨_, x, y, hx, fun _ => rfl, rfl⟩ ?_
+    rintro _ ⟨c, d, hr, hs, rfl⟩
+    let β := ((compL ℂ (I →L[ℂ] I) I ℂ ((proj 0).comp I.subtypeL)).comp (apply ℂ I)).comp
+      ((fst ℂ I _).comp (apply ℂ F ((0, 1) : F)))
+    have h2 : ∑' n, β (c n) (d n) = 2 := by
+      rw [hs β]
+      refine (key t ![f 0, f 0 + f 1] (β · ·) (by simp)).tsum_eq.trans ?_
+      simp [β, t, χ, f, v]
+      norm_num
+    have hsum : Summable fun n => ‖a * c n‖ * ‖d n‖ :=
+      .of_nonneg_of_le (fun n => by positivity)
+        (fun n => (mul_le_mul_of_nonneg_right (opNorm_comp_le _ _) (opNorm_nonneg _)).trans_eq
+          (mul_assoc _ _ _)) (Summable.mul_left ‖a‖ hr)
+    have := tsum_of_norm_bounded (f := fun n => β (c n) (d n)) hsum.hasSum fun n => by
+      have : ‖(c n (0, 1)).1‖ ≤ ‖a * c n‖ :=
+        ((a * c n).unit_le_opNorm (0, 1) (by simp [Prod.norm_def])).trans' (by simp [a, Prod.norm_def])
+      exact (norm_le_pi_norm (d n (c n (0, 1)).1).1 0).trans (((d n).le_opNorm_of_le this).trans_eq (mul_comm _ _))
+    simpa [h2] using this
+  linarith
 
 end
 
