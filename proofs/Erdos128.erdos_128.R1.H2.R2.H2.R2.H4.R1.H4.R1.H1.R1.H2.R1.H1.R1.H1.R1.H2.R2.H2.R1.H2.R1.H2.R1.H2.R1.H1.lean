@@ -1,29 +1,29 @@
+-- Credit: @bigdegenenergy, https://erdosproblems.com/128
+-- Arithmetic proof adapted from Gemini Neon.
 import OMAReductions.R_Erdos128_erdos_128_R1_H2_R2_H2_R2_H4_R1_H4_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2_H2_R1_H2_R1_H2_R1_H2_R1
+private theorem small282 :
+    ∀ (a b : ℕ) (s : Fin 7 → ℕ),
+      a + b = 12 → a ≤ b → 5 ≤ a → b ≤ 7 →
+      (∀ i, 0 < s i) → (∑ i, s i) = 11 →
+      2 ≤ s 0 → 2 ≤ s 1 →
+      (∀ i, b + s (i - 1) + s (i + 1) + (if s i = 1 then 1 else 0) ≤ 11) →
+      let d (i : Fin 7) := s (i - 1) + s (i + 1)
+      (a = 5 ∧ 16 ≤ d 0 + d 1 + d 2 + d 4 + d 5) ∨
+      (a = 6 ∧ (12 ≤ d 0 + d 2 + d 3 + d 5 ∨ 14 ≤ d 1 + d 2 + d 4 + d 6)) := by
+  intro a b s hab hle ha hb hpos hsum hs0 hs1 hcond
+  rw [Fin.sum_univ_seven] at hsum
+  have h0 := hpos 0
+  have h1 := hpos 1
+  have h2 := hpos 2
+  have h3 := hpos 3
+  have h4 := hpos 4
+  have h5 := hpos 5
+  have h6 := hpos 6
+  have hc3 : b + s 2 + s 4 + (if s 3 = 1 then 1 else 0) ≤ 11 := hcond 3
+  have hc6 : b + s 5 + s 0 + (if s 6 = 1 then 1 else 0) ≤ 11 := hcond 6
+  change (a = 5 ∧ 16 ≤ (s 6 + s 1) + (s 0 + s 2) + (s 1 + s 3) + (s 3 + s 5) + (s 4 + s 6)) ∨
+    (a = 6 ∧ (12 ≤ (s 6 + s 1) + (s 1 + s 3) + (s 2 + s 4) + (s 4 + s 6) ∨
+              14 ≤ (s 0 + s 2) + (s 1 + s 3) + (s 3 + s 5) + (s 5 + s 0)))
+  split_ifs at hc3 hc6 <;> omega
 
-/-! Three choices of cycle vertices cover the possible class sizes at order 23. -/
-
-open scoped BigOperators
-
-set_option maxHeartbeats 3000000 in
-theorem OMA.solution : OMA.R_Erdos128_erdos_128_R1_H2_R2_H2_R2_H4_R1_H4_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro a b s hab hord ha hb hp hs h0 h1 hcap
-  simp only [Fin.sum_univ_seven] at hs
-  have p2 := hp 2
-  have p3 := hp 3
-  have p4 := hp 4
-  have p5 := hp 5
-  have p6 := hp 6
-  have c0 : b+s 6+s 1+(if s 0=1 then 1 else 0)≤11 := hcap 0
-  have c1 : b+s 0+s 2+(if s 1=1 then 1 else 0)≤11 := hcap 1
-  have c2 : b+s 1+s 3+(if s 2=1 then 1 else 0)≤11 := hcap 2
-  have c3 : b+s 2+s 4+(if s 3=1 then 1 else 0)≤11 := hcap 3
-  have c4 : b+s 3+s 5+(if s 4=1 then 1 else 0)≤11 := hcap 4
-  have c5 : b+s 4+s 6+(if s 5=1 then 1 else 0)≤11 := hcap 5
-  have c6 : b+s 5+s 0+(if s 6=1 then 1 else 0)≤11 := hcap 6
-  clear hp hcap
-  change
-    (a=5 ∧ 16≤(s 6+s 1)+(s 0+s 2)+(s 1+s 3)+(s 3+s 5)+(s 4+s 6)) ∨
-    (a=6 ∧ (12≤(s 6+s 1)+(s 1+s 3)+(s 2+s 4)+(s 4+s 6) ∨
-      14≤(s 0+s 2)+(s 1+s 3)+(s 3+s 5)+(s 5+s 0)))
-  split at c0 <;> split at c1 <;> try omega
-  split at c2 <;> split at c3 <;> split at c4 <;> split at c5 <;> split at c6 <;> omega
+theorem OMA.solution : OMA.R_Erdos128_erdos_128_R1_H2_R2_H2_R2_H4_R1_H4_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2_H2_R1_H2_R1_H2_R1_H2_R1.H1 := small282
