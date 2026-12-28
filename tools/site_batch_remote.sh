@@ -873,7 +873,8 @@ r_blob() {
 # rename; a copy's source keeps its blob, Neon r1 P1); any other path has its blob at the base. So r_ctx_same and r_ctx_rej read the prerequisites as they were at
 # env_commit instead of deferring every file of the claim "could not be read". One call per env_commit (r_env_cmp, in
 # the claim's shell: r_blob runs in command substitutions), the list used only when it is whole: GitHub lists at most
-# 300 files in a comparison, so 300 or more, a status other than ahead or identical, a line that is not
+# 300 files in a comparison, so 300 or more, none at all though it is ahead (every landing changes a file: a list left
+# out, which would read as "nothing changed"), a status other than ahead or identical, a line that is not
 # "<path>\t<blob>", or no answer: not used, every reader defers as before. (27 Dec, site-4 22:45Z and 20:36Z: accepted
 # files went back because env_commit could not be fetched by its id, though GitHub's compare placed it on main)
 r_env_cmp() {  # $1 env_commit, $2 the base it holds (r_env_ok has checked it does): ENVB, ENVFL, ENVFD (ok: usable)
@@ -888,7 +889,7 @@ r_env_cmp() {  # $1 env_commit, $2 the base it holds (r_env_ok has checked it do
     '"\(.files | length) \(.status)", (.files[] | "\(.filename)\t\(if .status == "removed" then "-" else .sha end)", (select(.status == "renamed" and .previous_filename != null) | "\(.previous_filename)\t-"))' 2>/dev/null) || out=""
   r_work_over && { unset 'ENVFD[$e]' 'ENVB[$e]'; return 0; }
   read -r n st <<< "${out%%$'\n'*}"
-  if ! [[ $n =~ ^[0-9]{1,3}$ ]] || (( 10#$n >= 300 )) || [[ $st != ahead && $st != identical ]]; then
+  if ! [[ $n =~ ^[0-9]{1,3}$ ]] || (( 10#$n >= 300 )) || [[ $st != ahead && $st != identical ]] || { [[ $st == ahead ]] && (( 10#$n == 0 )); }; then
     log "checking server: env_commit ${e:0:12}: GitHub's file list from ${b:0:12} not usable (${n:-no answer} ${st:-}): its prerequisites unreadable, as before"; return 0
   fi
   local -A got=()
