@@ -140,6 +140,11 @@ class FakeGitHub:
             if self.main is None:
                 raise RuntimeError('GitHub REST read failed')
             return dict(sha=self.main)
+        if query == getattr(ledger, 'REST_MAIN_DIFF', None):   # prs[n]['on_main'] = its changes against today's main
+            p = next(p for p in self.prs.values() if p['head'] == variables['head'])
+            if 'on_main' not in p:
+                raise RuntimeError('GitHub REST read failed')
+            return dict(files=p['on_main'])
         if query == getattr(ledger, 'REST_COMPARE', None):
             return dict(status='ahead' if self.contains(variables['base'], variables['head']) else 'diverged')
         if query == getattr(ledger, 'REST_HEAD', None):   # r11: the head (r12: and base) the REST pages belong to
@@ -866,6 +871,39 @@ class ListingModeTest(unittest.TestCase):
         row = ledger.by_number('o/r', 1, self.gh.asked(ledger.node_query(1), self.gh.node(1)), self.root,
                                ledger.LedgerBudget(), self.gh, T0, no_sleep)
         self.assertEqual(row['reason'], 'too-many-files')   # the by-number reads too
+
+    def test_an_open_pr_over_the_cap_is_read_against_todays_main(self):
+        # 28 Dec, #157303: 7,608 files since the main it was opened on, one against today's main
+        def one(name, status='modified', old=None):
+            return dict(filename=name, status=status, previous_filename=old)
+
+        def read(on_main, **extra):
+            self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608, on_main=on_main, **extra)
+            with redirect_stdout(io.StringIO()):
+                return ledger.by_number('o/r', 1, self.gh.node(1), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        row = read([one('proofs/a.lean'), one('README.md'), one('proofs/c.lean', 'renamed', 'proofs/b.lean')])
+        self.assertEqual((row.get('reason'), [f['path'] for f in row['files']]),
+                         (None, ['proofs/a.lean', 'proofs/c.lean', 'proofs/b.lean']))
+        self.assertEqual(read([]).get('reason'), None)   # all of it is on main: it holds nothing
+        row = read([one(f'proofs/x{i}.lean') for i in range(299)])
+        self.assertEqual((row.get('reason'), len(row['files'])), (None, 299))
+        # never guessed: a full list may be cut short, and one without a path, or no answer, is no list
+        for on_main in ([one(f'proofs/x{i}.lean') for i in range(300)], [one(None)], None,
+                        [one('proofs/c.lean', 'renamed')]):
+            row = read(on_main)
+            self.assertEqual((row['reason'], row['files']), ('too-many-files', []), on_main and len(on_main))
+        # a closed or merged one is not asked for
+        self.gh.calls.clear()
+        self.assertEqual(read([one('proofs/a.lean')], open=False)['reason'], 'too-many-files')
+        self.assertFalse([c for c in self.gh.calls if set(c) == {'head'}])
+
+    def test_the_sweep_reads_an_open_pr_over_the_cap_too(self):
+        self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608,
+                    on_main=[dict(filename='proofs/a.lean', status='modified', previous_filename=None)])
+        with redirect_stdout(io.StringIO()):
+            self.page()
+        row = self.store.pages[0]['prs'][0]
+        self.assertEqual((row.get('reason'), [f['path'] for f in row['files']]), (None, ['proofs/a.lean']))
 
     def test_every_query_that_gives_a_file_list_asks_for_the_count(self):
         for query in (ledger.LIST_QUERY, ledger.node_query(1)):

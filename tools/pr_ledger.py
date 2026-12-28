@@ -258,6 +258,8 @@ COMPARE_TRIES = 4       # times one ancestry read is asked while GitHub has no d
 REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of renames (GraphQL has only the new path)
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
+REST_MAIN_DIFF = 'REST compare/main...{head} files'   # 28 Dec: what an open PR over LIST_FILES changes on today's main
+COMPARE_FILES = 300     # GitHub's cap of a comparison's file list: a full one may be cut short (paths unknown)
 REST_MAIN = 'REST git/ref/heads/main'         # r18c: GitHub's live main head (main_tip: a re-run's stale GITHUB_SHA)
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 SITE = 'https://lefttosolve.com'
@@ -640,7 +642,7 @@ class Pager:
 
 def github(repo, query, variables, root, budget):
     """Every GitHub read of the ledger: GraphQL (pr_ingest.graphql), or one of the REST reads (REST_FILES, REST_HEAD,
-    REST_COMPARE, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
+    REST_COMPARE, REST_MAIN_DIFF, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
     if query == REST_FILES:
         return rest(root, budget, f"repos/{repo}/pulls/{int(variables['number'])}/files"
                                   f"?per_page=100&page={int(variables['page'])}")
@@ -654,6 +656,11 @@ def github(repo, query, variables, root, budget):
         # page=2: GitHub sends the diff on page 1 only, and page 1 fails (422, diff not_available) when it cannot
         # work that diff out. The status is the same on every page, and page 2 needs no diff.
         return rest(root, budget, f'repos/{repo}/compare/{base}...{head}?per_page=1&page=2', jq='{status: .status}')
+    if query == REST_MAIN_DIFF:
+        if not (isinstance(variables.get('head'), str) and OID.fullmatch(variables['head'])):
+            raise ValueError('compare: no commit id')
+        return rest(root, budget, f"repos/{repo}/compare/main...{variables['head']}?per_page=1",   # (1 commit, all files)
+                    jq='{files: [.files[] | {filename, status, previous_filename}]}')
     if query == REST_MAIN:
         return rest(root, budget, f'repos/{repo}/git/ref/heads/main', jq='{sha: .object.sha}')
     return ingest.graphql(repo, query, variables, root, budget)
@@ -818,6 +825,33 @@ def at_file_cap(repo, node, root, budget, read):
     return isinstance(last, list) and len(last) == 100
 
 
+def main_diff(repo, node, root, budget, read, sleep):
+    """The paths an open PR into main over the file cap changes on today's main (from its merge base with that main to its
+    head: what merging it changes), a rename's old path too; None when that list may be incomplete or cannot be read.
+    28 Dec 2026: #157303 changes one file, but GitHub counts from the main it was opened on, and its branch had taken in
+    a later main since: 7,608 files, and the whole ledger stayed hidden. A main that moves on contains more of the
+    branch, never less, so the list read once holds until the PR changes (its updatedAt moves: it is read again)."""
+    if node.get('state', 'OPEN') != 'OPEN' or node.get('baseRefName', 'main') != 'main':
+        return None
+    for attempt in range(READ_TRIES):
+        try:
+            got = read(repo, REST_MAIN_DIFF, dict(head=node['headRefOid']), root, budget)
+            files = got.get('files') if isinstance(got, dict) else None
+            if not isinstance(files, list):
+                raise RuntimeError('compare: no file list')
+            paths = []
+            for f in files:
+                names = [f.get('filename')] + ([f.get('previous_filename')] if f.get('status') == 'renamed' else [])
+                if not all(isinstance(name, str) and name for name in names):
+                    raise RuntimeError('compare: a file without its path')
+                paths += names
+            return paths if len(files) < COMPARE_FILES else None
+        except READ_ERRORS:
+            if attempt + 1 < READ_TRIES:
+                sleep(retry_delay())
+    return None
+
+
 def without_diff(repo, node, root, budget, read, sleep):
     """at_file_cap(), or 'diff-unavailable' when GitHub answers READ_TRIES times that it cannot work out the diff of a
     PR it lists no files for. 26 Dec: #184590 deletes the whole repository; GitHub shows 0 changed files, files: null
@@ -848,7 +882,8 @@ def without_diff(repo, node, root, budget, read, sleep):
 def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
     """The 039 page row of one PR: its ledger paths ('listing-only': no blob is read) or a PR-level reason.
     The ledger is never lenient: a PR whose files cannot be read now fails the page (retried), except a PR over
-    GitHub's 3,000-file cap, which is recorded as too-many-files (it blocks every put: ALERT), and one whose diff
+    GitHub's 3,000-file cap, which is recorded as too-many-files (it blocks every put: ALERT) unless it is open and its
+    changes against today's main can be read in full (main_diff()), and one whose diff
     GitHub cannot work out (diff-unavailable, without_diff(): the same block). The file pages are
     pinned to one head and one base commit; when either moves, the PR is read again by number (PIN_TRIES). Any
     state and base (r9: a closed, merged or retargeted PR read by number is recorded with its final list too).
@@ -864,6 +899,13 @@ def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
             return dict(row, reason='invalid-pr')
         row.update(head=node['headRefOid'], draft=node['isDraft'])
         unlisted = without_diff(repo, node, root, budget, read, sleep)
+        if unlisted == 'too-many-files':
+            paths = main_diff(repo, node, root, budget, read, sleep)
+            if paths is not None:
+                print(f"PR ledger: #{node['number']}: over GitHub's file cap; {len(paths)} paths against today's main",
+                      flush=True)
+                return dict(row, files=[dict(path=path, reason='listing-only') for path in dict.fromkeys(paths)
+                                        if PATH.fullmatch(path)])
         if unlisted:
             return dict(row, reason=unlisted)   # hidden while it is open; closed, it holds nothing (r13)
         try:
