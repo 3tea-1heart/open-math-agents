@@ -346,6 +346,8 @@ class FakeStore:
             return '{}'
         if 'LIMIT' in query and 'pr_ingest_gone' in query:   # VANISHED_SQL
             return '[]'
+        if query == ledger.VANISHED_LEFT_SQL:
+            return '0'
         if 'extract(epoch' in query:
             return '10'
         raise AssertionError(query[:80])
@@ -1266,11 +1268,17 @@ class VanishedReadsTest(unittest.TestCase):
                 gh.prs[n].update(open=False)
         return gh
 
+    left = '37\n'   # the count's answer (an exception: raised)
+
     def vanished(self, gh, on, count=120):
         store = FakeStore()
         store.state.update(complete_sweep=1, through_at=z(T0))
 
         def db(query, **kwargs):
+            if query == ledger.VANISHED_LEFT_SQL:
+                if isinstance(self.left, Exception):
+                    raise self.left
+                return self.left
             return json.dumps(list(range(1, count + 1))) if query == ledger.VANISHED_SQL else store(query, **kwargs)
         self.writes = store.catchups
         with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), \
@@ -1292,7 +1300,7 @@ class VanishedReadsTest(unittest.TestCase):
         self.assertEqual(json.dumps(self.recorded(), sort_keys=True), json.dumps(rows, sort_keys=True))
         self.assertEqual(len(plain.calls), 12 + 80)         # 12 node reads and one read per merged PR
         self.assertLessEqual(len(batched.calls), 12 + 24)
-        self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40})", self.out)
+        self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40}), 37 left", self.out)
 
     def test_written_in_chunks_that_claim_nothing(self):
         self.vanished(self.world(), True)
@@ -1306,6 +1314,13 @@ class VanishedReadsTest(unittest.TestCase):
             with self.assertRaises(type(stop)):
                 self.vanished(gh, True)
             self.assertEqual([p['pr'] for p in self.recorded()], list(range(1, ledger.GONE_CHUNK + 1)))
+
+    def test_a_failed_count_of_those_left_fails_nothing(self):
+        for self.left in (RuntimeError('durable acknowledgement could not be confirmed'), OSError('x'),
+                          subprocess.TimeoutExpired('psql', 8), ''):
+            self.assertEqual(self.vanished(self.world(3), True, count=3), [1, 2, 3])
+            self.assertEqual(len(self.recorded()), 3)
+            self.assertIn("({'MERGED': 2, 'CLOSED': 1}), ? left", self.out)
 
     def test_nothing_vanished_writes_nothing(self):
         self.assertEqual(self.vanished(self.world(3), True, count=0), [])
