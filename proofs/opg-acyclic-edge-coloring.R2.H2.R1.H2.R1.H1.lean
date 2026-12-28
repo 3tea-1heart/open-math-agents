@@ -4,6 +4,8 @@ import OMAReductions.R_opg_acyclic_edge_coloring_R2_H2_R1_H2_R1
 -- H1 of @qixingyiguan's reduction, PR #389177.
 -- An intersecting family lies in one star plus at most two further edges.
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/389931 by @amp2600
+
 open SimpleGraph Finset
 
 theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H2_R1_H2_R1.H1 := by
@@ -11,13 +13,8 @@ theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H2_R1_H2_R1.H1 := by
   intro V _ G _ S sub hs
   by_contra bad
   have hit (a b : V) (he : s(a,b) ∈ S) (f : Sym2 V) (hf : f ∈ S) : a ∈ f ∨ b ∈ f := by
-    by_cases ha : a ∈ f
-    · exact Or.inl ha
-    right
-    by_contra hb
-    refine bad ⟨a,b,he,f,mem_erase.mpr ⟨?_,hf⟩,ha,hb⟩
-    rintro rfl
-    exact ha (by simp)
+    by_contra! h
+    exact bad ⟨a,b,he,f,mem_erase.mpr ⟨by rintro rfl; exact h.1 (by simp),hf⟩,h⟩
   have cap (x : V) : (G.incidenceFinset x).card ≤ G.maxDegree := by
     rw [card_incidenceFinset_eq_degree]
     exact G.degree_le_maxDegree x
@@ -41,13 +38,10 @@ theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H2_R1_H2_R1.H1 := by
       -- Outside the star at a, every edge must contain b and meet cd.
       have cov : S ⊆ insert s(b,c) (insert s(b,d) (G.incidenceFinset a)) := by
         intro t ht
-        by_cases h : a ∈ t
-        · exact mem_insert_of_mem (mem_insert_of_mem (inc a t ht h))
-        have bt := (hit a b he t ht).resolve_left h
-        rw [mem_insert,mem_insert]
-        rcases hit c d hf t ht with h | h
-        · exact Or.inl ((Sym2.mem_and_mem_iff bc).mp ⟨bt,h⟩)
-        · exact Or.inr (Or.inl ((Sym2.mem_and_mem_iff bd).mp ⟨bt,h⟩))
+        have := inc a t ht
+        have := hit a b he t ht
+        have := hit c d hf t ht
+        grind [Sym2.mem_and_mem_iff, Finset.mem_insert]
       have h := (card_le_card cov).trans (card_insert_le ..)
       have h' := card_insert_le s(b,d) (G.incidenceFinset a)
       have := cap a
