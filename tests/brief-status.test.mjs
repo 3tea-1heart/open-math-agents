@@ -19,6 +19,7 @@ const STUBS = {
   "@/lib/reported": "export const reportedIds = () => globalThis.__brief.reported();",
   "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop, stopText = () => 'Read this first.', stopOfStatement = (s) => s?.kind === 'doubt' || s?.kind === 'unread';",
   "@/lib/points": "export const points = () => 10;",
+  "@/lib/briefknown": "export const briefKnown = () => false;",
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "https://example.invalid/repo";`,
 };
 registerHooks({

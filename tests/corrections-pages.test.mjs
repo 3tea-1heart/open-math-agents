@@ -15,6 +15,7 @@ globalThis.Date = class extends OriginalDate {
 };
 const STUBS = {
   "server-only": "",
+  "@/lib/briefknown": "export const briefKnown = () => false;",
   "@/lib/catalog": `const P = { id: "Demo.one", decl: "Demo.one", title: "EXAMPLE ONLY", kind: "open", source: "test", fields: ["x"], difficulty: 30, statement: "EXAMPLE", lean: "theorem Demo.one : True", module: "M", file: "f.lean", line: 1 };
     export const PROBLEMS = [P, ...${plain ? "[]" : '[{...P, id: "Demo.one-c2", corrects: "Demo.one"}, {...P, id: "Demo.one-c3", corrects: "Demo.one-c2"}]'}], META = {}, KIND_LABEL = { open: "Open" }, getProblem = (id) => PROBLEMS.find(p => p.id === id), getFull = async (id) => getProblem(id) ?? null, getFullMany = async () => [], prizeOf = () => null, answerPlaceholder = () => null,
       skeleton = () => "", statementSkeleton = () => "", proofPath = () => "proofs/Demo.one.lean";`,
