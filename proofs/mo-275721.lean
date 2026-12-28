@@ -1,90 +1,87 @@
 import OMAStatements.S_mo_275721
-import Mathlib
+
 -- Credit: @pankajarm
 
-namespace OMA.X241w1c
 open OMA.S_mo_275721
 
-theorem agree (D : ChartData) (hT : FrameTest D) (i j : D.I) (W : D.O)
-    (k : D.sub W (D.chart i)) (k' : D.sub W (D.chart j)) (y : D.E W) :
-    D.eval i k y = D.eval j k' y := by
-  refine D.spans i W k (fun y => D.eval i k y = D.eval j k' y) ?_ ?_ ?_ ?_ y
+namespace OMA.P_mo_275721
+
+theorem agree (D : ChartData) (test : FrameTest D) (i j : D.I) (V : D.O)
+    (hi : D.sub V (D.chart i)) (hj : D.sub V (D.chart j)) (x : D.E V) :
+    D.eval i hi x = D.eval j hj x := by
+  refine D.spans i V hi (fun x => D.eval i hi x = D.eval j hj x) ?_ ?_ ?_ ?_ x
   · rw [D.evalZero, D.evalZero]
   · intro b
-    have c : D.sub W (D.cut (D.chart i) j) := D.both k k'
-    have e : D.pull k (D.frame i b) =
-        D.pull c (D.pull (D.left (D.chart i) j) (D.frame i b)) := by
-      rw [D.pullComp]
-    rw [e, ← D.natural i c (D.left (D.chart i) j), ← D.natural j c (D.right (D.chart i) j)]
-    have := hT i j b
-    simp only at this
-    rw [this]
-  · intro x y hx hy
-    rw [D.evalAdd, D.evalAdd, hx, hy]
-  · intro a x hx
-    rw [D.evalSmul, D.evalSmul, hx]
+    have h := congrArg (D.res (D.both hi hj)) (test i j b)
+    simpa only [D.natural, D.pullComp] using h
+  · intro u v hu hv
+    rw [D.evalAdd, D.evalAdd, hu, hv]
+  · intro a u hu
+    rw [D.evalSmul, D.evalSmul, hu]
 
-theorem compat (D : ChartData) (hT : FrameTest D) (V : D.O) (x : D.E V) :
-    ∀ i j W (hi : D.sub W (D.cut V i)) (hj : D.sub W (D.cut V j)),
-      D.res hi (D.eval i (D.right V i) (D.pull (D.left V i) x)) =
-        D.res hj (D.eval j (D.right V j) (D.pull (D.left V j) x)) := by
-  intro i j W hi hj
-  rw [D.natural, D.natural, D.pullComp, D.pullComp]
-  exact agree D hT i j W _ _ _
+end OMA.P_mo_275721
 
-noncomputable def ff (D : ChartData) (hT : FrameTest D) (V : D.O) (x : D.E V) : D.R V :=
-  Classical.choose (D.glue V (fun i => D.eval i (D.right V i) (D.pull (D.left V i) x))
-    (compat D hT V x))
+open OMA.P_mo_275721
 
-theorem ff_spec (D : ChartData) (hT : FrameTest D) (V : D.O) (x : D.E V) (i : D.I) :
-    D.res (D.left V i) (ff D hT V x) = D.eval i (D.right V i) (D.pull (D.left V i) x) :=
-  Classical.choose_spec (D.glue V (fun i => D.eval i (D.right V i) (D.pull (D.left V i) x))
-    (compat D hT V x)) i
-
-theorem fres (D : ChartData) (hT : FrameTest D) (V W : D.O) (x : D.E V) (j : D.I)
-    (k : D.sub W V) (k' : D.sub W (D.chart j)) :
-    D.res k (ff D hT V x) = D.eval j k' (D.pull k x) := by
-  have c : D.sub W (D.cut V j) := D.both k k'
-  have e : D.res k (ff D hT V x) = D.res c (D.res (D.left V j) (ff D hT V x)) := by
-    rw [D.resComp]
-  rw [e, ff_spec, D.natural, D.pullComp]
-
-theorem ext_eq (D : ChartData) (f g : ∀ V, D.E V → D.R V) (hf : ExtendsEval D f)
-    (hg : ExtendsEval D g) : g = f := by
-  funext V x
-  apply D.separated
-  intro j
-  rw [hf.2.1, hg.2.1, hf.1 j _ (D.right V j), hg.1 j _ (D.right V j)]
-
-theorem ff_ext (D : ChartData) (hT : FrameTest D) : ExtendsEval D (ff D hT) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i V h x
-    have := fres D hT V V x i (D.refl V) h
-    rw [D.resId, D.pullId] at this
-    exact this
-  · intro W V h x
-    apply D.separated
-    intro j
-    rw [D.resComp, fres D hT V _ x j _ (D.right W j), ff_spec, D.pullComp]
-  · intro V x y
-    apply D.separated
-    intro j
-    rw [ff_spec, D.resPlus, ff_spec, ff_spec, D.pullAdd, D.evalAdd]
-  · intro V a x
-    apply D.separated
-    intro j
-    rw [ff_spec, D.resMul, ff_spec, D.pullSmul, D.evalSmul]
-
-end OMA.X241w1c
-
-open OMA.S_mo_275721 OMA.X241w1c in
 theorem OMA.solution : type_of% @OMA.S_mo_275721.main := by
+  classical
   intro D
-  refine ⟨⟨fun hT => ⟨ff D hT, ff_ext D hT, fun g hg => ext_eq D _ g (ff_ext D hT) hg⟩, ?_⟩, ?_⟩
-  · rintro ⟨f, hf, -⟩ i j b
-    simp only
-    rw [← hf.1 i _ (D.left (D.chart i) j), ← hf.1 j _ (D.right (D.chart i) j)]
-  · intro hone f hf V a i
-    obtain ⟨x0, hx0⟩ := hone i (D.cut V i) (D.right V i)
-    refine ⟨D.smul (D.res (D.left V i) a) x0, ?_⟩
-    rw [hf.2.2.2, hf.1 i _ (D.right V i), hx0, D.mulOne]
+  constructor
+  · constructor
+    · intro test
+      let row (V : D.O) (x : D.E V) (i : D.I) :=
+        D.eval i (D.right V i) (D.pull (D.left V i) x)
+      have gl (V : D.O) (x : D.E V) :=
+        D.glue V (row V x) (by
+          intro i j W hi hj
+          dsimp [row]
+          rw [D.natural, D.natural, D.pullComp, D.pullComp]
+          exact agree D test i j W _ _ _)
+      let f (V : D.O) (x : D.E V) := (gl V x).choose
+      have cut_eq (V : D.O) (x : D.E V) (i : D.I) :
+          D.res (D.left V i) (f V x) = row V x i :=
+        (gl V x).choose_spec i
+      have local_eq (i : D.I) (V : D.O) (h : D.sub V (D.chart i)) (x : D.E V) :
+          f V x = D.eval i h x := by
+        apply D.separated
+        intro j
+        rw [cut_eq, D.natural]
+        exact agree D test j i _ _ _ _
+      have compatible : ∀ W V (h : D.sub W V) x,
+          D.res h (f V x) = f W (D.pull h x) := by
+        intro W V h x
+        apply D.separated
+        intro i
+        let k := D.both (D.trans (D.left W i) h) (D.right W i)
+        calc
+          D.res (D.left W i) (D.res h (f V x)) =
+              D.res k (D.res (D.left V i) (f V x)) := by
+                rw [D.resComp, D.resComp]
+          _ = D.res (D.left W i) (f W (D.pull h x)) := by
+                rw [cut_eq, cut_eq]
+                dsimp [row]
+                rw [D.natural, D.pullComp, D.pullComp]
+      refine ⟨f, ⟨local_eq, compatible, ?_, ?_⟩, ?_⟩
+      · intro V x y
+        apply D.separated
+        intro i
+        rw [cut_eq, D.resPlus, cut_eq, cut_eq]
+        dsimp [row]
+        rw [D.pullAdd, D.evalAdd]
+      · intro V a x
+        apply D.separated
+        intro i
+        rw [cut_eq, D.resMul, cut_eq]
+        dsimp [row]
+        rw [D.pullSmul, D.evalSmul]
+      · intro g hg
+        funext V x
+        apply D.separated
+        intro i
+        rw [hg.2.1, compatible, hg.1 i _ (D.right V i), local_eq i _ (D.right V i)]
+    · rintro ⟨f, hf, _⟩ i j b
+      exact (hf.1 i _ _ _).symm.trans (hf.1 j _ _ _)
+  · intro unit f hf V a i
+    obtain ⟨x, hx⟩ := unit i _ (D.right V i)
+    refine ⟨D.smul (D.res (D.left V i) a) x, ?_⟩
+    rw [hf.1 i _ (D.right V i), D.evalSmul, hx, D.mulOne]
