@@ -252,6 +252,9 @@ MAX_LAG = 3600          # seconds: the site reads the ledger as unknown past thi
 FUTURE = 300            # seconds: the site refuses a through_at further ahead than this
 CONTRACT = 12           # docs/pr-ledger-put.md: every answer carries contract = 12 (r14); anything else stops the puts
 COMPARES = 30           # r10: ancestry reads (REST compare) of merged PRs against the site's main per cycle, rotating
+COMPARE_TRIES = 4       # times one ancestry read is asked while GitHub has no diff for it ("temporarily unavailable due to
+                        # heavy server load", on page 2 too). 28 Dec: asked again some seconds later it was answered;
+                        # the run's spacing puts 10, 20 and 40 s between the tries (Spacing.failed)
 REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of renames (GraphQL has only the new path)
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
@@ -697,10 +700,16 @@ def rest(root, budget, path, jq=None):
 
 def contains(read, repo, root, budget, ancestor, descendant):
     """r10: True when commit `descendant` contains `ancestor` (REST compare: ahead or identical), False when it does
-    not (behind, diverged). Any read failure raises: never guessed."""
+    not (behind, diverged). Any read failure raises: never guessed. DiffUnavailable: asked COMPARE_TRIES times."""
     if ancestor == descendant:
         return True
-    got = read(repo, REST_COMPARE, dict(base=ancestor, head=descendant), root, budget)
+    for left in reversed(range(COMPARE_TRIES)):
+        try:
+            got = read(repo, REST_COMPARE, dict(base=ancestor, head=descendant), root, budget)
+            break
+        except DiffUnavailable:
+            if not left:
+                raise
     status = got.get('status') if isinstance(got, dict) else None
     if status not in ('ahead', 'identical', 'behind', 'diverged'):
         raise RuntimeError('compare: no status')
@@ -2162,14 +2171,17 @@ class Sender:
         (invalidate and stop, as in the listing), not a main that failed verification.
         r12 (P1-3): the first main verified must also contain the run's own main (anchor, its trusted checkout, older
         than the bootstrap catch-up's merge lookback): a site main without an old merge (rewound, or not synced) that
-        the store never recorded (before the lookback) would read its paths free. Until it does: 'main-behind'."""
+        the store never recorded (before the lookback) would read its paths free. Until it does: 'main-behind'.
+        28 Dec (run 52321880914: two seeds thrown away): a merged PR whose comparison GitHub has no diff for is not
+        retired, so its paths stay held, and it goes to the back of the rotation; the merged PRs after it wait for the
+        next cycle. The anchor and the verified main still need their answer."""
         if main is None:
             return 'no-usable-main'   # the site reads unknown anyway; it must not become readable unverified
         state = main_state(db)
         verified, merged = state.get('verified'), state.get('merged') or []
         if verified is None and not state.get('history'):
             return None
-        fresh = []
+        fresh, retired, unanswered = [], [], None
 
         def ancestor(a, d):   # ancestry of two fixed commits never changes: each pair is read once a run
             if a == d:
@@ -2189,7 +2201,15 @@ class Sender:
                 print(f'ALERT PR ledger: the site main {main} does not contain the verified main {verified} '
                       '(rewound?): unknown until it does, or an operator re-anchors (docs section 8)', flush=True)
                 return 'main-not-descendant'
-            retired = [m['pr'] for m in merged if self.contains is not None and ancestor(m['oid'], main)]
+            for m in merged if self.contains is not None else ():
+                try:
+                    if ancestor(m['oid'], main):
+                        retired.append(m['pr'])
+                except DiffUnavailable:
+                    unanswered = m['pr']
+                    print(f'PR ledger: GitHub has no comparison of the site main with the merge of #{unanswered}: it '
+                          'stays held, asked again later', flush=True)
+                    break
         except Deadline:
             return 'deadline'
         except ingest.Throttled:
@@ -2199,8 +2219,9 @@ class Sender:
         except READ_ERRORS as error:
             print(f'PR ledger: site main not verified ({type(error).__name__})', flush=True)
             return 'main-unverified'
-        if verified != main or fresh or retired:
-            checked = [m['pr'] for m in merged if (m['oid'], main) in self.ancestry or m['oid'] == main]
+        if verified != main or fresh or retired or unanswered is not None:
+            checked = [m['pr'] for m in merged if (m['oid'], main) in self.ancestry or m['oid'] == main
+                       or m['pr'] == unanswered]
             bind_store(db, verified, main, checked, retired, owner=self)
         if retired:
             print(f'PR ledger: {len(retired)} merged PR(s) retired: their merge commits are in the site main {main}',
