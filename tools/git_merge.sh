@@ -1904,6 +1904,7 @@ prefetch_shared_turn() {
   turn_clock=$(cat "${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}" 2>/dev/null) || turn_clock=
   if [[ -z $turn_clock || ${shared_paced_clock:-} != "$turn_clock" ]]; then shared_paced=0; fi
   shared_paced_clock=$turn_clock
+  ! declare -F rest_ahead_turn >/dev/null || rest_ahead_turn "$turn_clock"
   (( ! shared_paced )) || considered=1
   declare -F writer_gap_remaining >/dev/null || return 0
   while [[ ! -f $Q/res/$RID && ! -e $GITHUB_WORKSPACE/writer-block-main ]] && ! shared_turn_ready; do

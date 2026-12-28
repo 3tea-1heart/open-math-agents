@@ -235,12 +235,17 @@ rest_main() {  # $1 seconds
   (( limit <= rest_left )) || limit=$rest_left
   (( limit >= 5 )) || return 1
   gm_tick gmrestmain
-  OMA_API_OBJECT_WAIT="$GITHUB_WORKSPACE/rest-wait" OMA_API_OBJECT_QUERY=$rest_query timeout -k 2 "$(( limit + 3 ))" python3 -I base/tools/api_objects.py main "$MYREPO" "$mine" "$verified_main" "$limit" "${others[@]}" &&
-    thin_shallow "$MYREPO" "$verified_main" && $G update-ref refs/oma/main "$verified_main" || rc=1
+  # (its shallow entry goes in first, as for a thin head: this read can be stopped with main's pack in and nothing after it
+  # done, and main would then be taken as read, with parents that are not here)
+  thin_shallow "$MYREPO" "$verified_main" || return 1
+  OMA_API_OBJECT_WAIT="$GITHUB_WORKSPACE/rest-wait" OMA_API_OBJECT_QUERY=$rest_query timeout -k 2 "$(( limit + 3 ))" python3 -I base/tools/api_objects.py main "$MYREPO" "$mine" "$verified_main" "$limit" "${others[@]}" || rc=$?
+  # (stopped by the time limit after that one pack, which holds all that the slot's main lacks: main is read)
+  if (( rc == 124 || rc == 137 )) && $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then rc=0; fi
+  (( rc )) || $G update-ref refs/oma/main "$verified_main" || rc=1
   rm -rf -- "$PWD"/gm-api.*   # (left when the time limit stopped it)
   rest_left=$(( rest_left - (SECONDS - t) ))
-  if (( rc )); then gm_tick gmrestmainfail; else gm_tick gmrestmaingot; transfer_note+=" main=rest"; fi
-  return "$rc"
+  if (( rc )); then gm_tick gmrestmainfail; return 1; fi
+  gm_tick gmrestmaingot; transfer_note+=" main=rest"
 }
 
 # The heads of the requests in thin_heads' "pull". They go to a directory of this leader only, which every later git
@@ -297,11 +302,13 @@ rest_blob() {  # $1 head, $2 path: the file's blob, for a head read by rest_head
 # refusals, and nothing noted it: the leader then asked Git again while it held the main lock (its live refs, 12 s on
 # average, and up to 46 s for the heads) before it asked REST. When the refusal was already noted, nothing was read before
 # the turn, and main and the heads were read through REST under the lock (13 s on average). While on:
-# - the read before the turn asks Git twice, not six times, and leaves 45 s before the plain turn (rest_ahead_seconds);
-#   its failure is noted (rest_ahead_refused), so the live refs are asked of the API first;
+# - the read before the turn asks Git twice, not six times, and leaves the last 45 s (rest_ahead_seconds); its failure is
+#   noted (rest_ahead_refused), so the live refs are asked of the API first;
 # - while Git refuses, the leader that waits for its turn reads the heads and main through REST, 45, 25 and 12 s before
-#   the plain turn, each time what is not here yet (rest_ahead). The same functions read them as under the lock
-#   (rest_heads, rest_main), so each object is kept only when its Git id is the one asked for.
+#   the early turn, each time what is not here yet, and is done when that turn opens (rest_ahead). A group too small for
+#   it gets one more read, 14 s before the plain turn: it can fill up meanwhile, and then waits for that read, 14 s at
+#   most. The same functions read as under the lock (rest_heads, rest_main), so each object is kept only when its Git id
+#   is the one asked for.
 # Only objects are read ahead. The turn confirms every head and main live and reads what is missing, as before: what
 # could not be read, or moved since, costs what it costs today.
 # Switch: .github/merger-rest-ahead, one line "use <expiry>" (a 10-digit Unix time). Absent, past or anything else: off.
@@ -313,10 +320,7 @@ rest_ahead_on() {
   [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < expiry ))
 }
 rest_ahead_seconds() {  # $1 seconds to the turn waited for: how long Git may take before it, at least half of them
-  local seconds=$(( $1 - 2 )) plain least=$(( ($1 - 2) / 2 ))
-  if plain=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$(date +%s)" 2>/dev/null) && (( plain - 45 < seconds )); then
-    seconds=$(( plain - 45 ))
-  fi
+  local seconds=$(( $1 - 45 )) least=$(( ($1 - 2) / 2 ))
   (( seconds >= least )) || seconds=$least
   printf '%s\n' "$seconds"
 }
@@ -324,13 +328,22 @@ rest_ahead_refused() {  # Git did not give the read before the turn (thin_rc 2: 
   (( ${thin_rc:-0} == 2 )) || : > "$GITHUB_WORKSPACE/git-refused-at" || :
 }
 rest_ahead_clock="" rest_ahead_pass=0 rest_ahead_got=0
+rest_ahead_turn() {  # $1 the last push's time: another turn than the last one starts from nothing read ahead
+  [[ $1 != "$rest_ahead_clock" ]] || return 0
+  rest_ahead_clock=$1 rest_ahead_pass=0 rest_ahead_got=0
+}
 rest_ahead() {
-  local due pass=1 left clock
-  rest_ahead_on && rest_first && due=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$(date +%s)" 2>/dev/null) || return 0
-  (( due <= 45 && due >= 8 )) || return 0
-  clock=$(cat "${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}" 2>/dev/null) || return 0
-  if [[ $clock != "$rest_ahead_clock" ]]; then rest_ahead_clock=$clock; rest_ahead_pass=0; rest_ahead_got=0; fi
-  (( due > 25 )) || pass=2; (( due > 12 )) || pass=3
+  local due pass=1 left clock now
+  rest_ahead_on && rest_first && now=$(date +%s) && due=$(writer_gap_remaining "$now" 2>/dev/null) || return 0
+  if (( due > 0 )); then
+    (( due <= 45 )) || return 0
+    (( due > 25 )) || pass=2; (( due > 12 )) || pass=3
+  else   # (the early turn has passed)
+    due=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now" 2>/dev/null) && (( due <= 14 )) || return 0
+    pass=4
+  fi
+  (( due >= 8 )) && clock=$(cat "${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}" 2>/dev/null) || return 0
+  rest_ahead_turn "$clock"
   (( pass > rest_ahead_pass )) || return 0
   rest_ahead_pass=$pass; due=$(( due + SECONDS ))
   local R P H F M PID B64 SRC handoff_request=0 verified_main="" transfer_note="" rest_left=60 rest_unread=0
@@ -348,15 +361,18 @@ rest_ahead() {
   left=$(( due - SECONDS - 3 ))
   if (( ${#pull[@]} )); then
     # (REST gives none either, or not main: it is asked again at the turn only)
-    if rest_heads "$left"; then rest_ahead_got=$(( rest_ahead_got + ${#pull[@]} - rest_unread )); else rest_ahead_pass=3; return 0; fi
+    if rest_heads "$left"; then rest_ahead_got=$(( rest_ahead_got + ${#pull[@]} - rest_unread )); else rest_ahead_pass=4; return 0; fi
   fi
-  # Main last, since it moves. From another slot when it is there, as under the lock.
+  # Main last, since it moves. From another slot when it is there, as under the lock; through REST only with the 15 s that
+  # this can take (28 Dec: 6 to 19 s, 12 in the middle), or else at the turn.
   left=$(( due - SECONDS - 3 ))
   (( left >= 5 )) && api_refs_on &&
-    verified_main=$(python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null | cut -f1) &&
-    [[ $verified_main =~ ^[0-9a-f]{40}$ ]] || return 0
-  $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null || copy_local_main "$verified_main" ||
-    rest_main "$(( due - SECONDS - 3 ))" || rest_ahead_pass=3
+    verified_main=$(timeout -k 1 "$left" python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null | cut -f1) &&
+    [[ $verified_main =~ ^[0-9a-f]{40}$ ]] && ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null || return 0
+  left=$(( due - SECONDS - 3 ))
+  (( left >= 5 )) && ! OMA_LOCAL_MAIN_TIMEOUT=$left copy_local_main "$verified_main" || return 0
+  left=$(( due - SECONDS - 3 ))
+  (( left < 15 )) || rest_main "$left" || rest_ahead_pass=4
 }
 
 # Main, whole: $1 seconds, then git fetch's own arguments.
