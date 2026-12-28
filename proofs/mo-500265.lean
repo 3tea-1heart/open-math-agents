@@ -9,154 +9,28 @@ import Mathlib.Data.Quot
 -- Crux: order typed expressions in the axes by testing in *all* grids.
 -- The resulting small quotient is the tensor. Comparison on an expression
 -- follows from comparison on the axes even for operations of infinite arity.
--- Pointwise operations on cells give both internal homs.
-
-open OMA.S_mo_500265
+-- Pointwise operations on cells give both internal homs: a tree of cells is
+-- again a cell, by the same comparison on generators with the direction flipped.
 
 noncomputable section
+open OMA.S_mo_500265
 namespace Directed
 
 variable {T : Theory} {X Y Z : Type}
 variable {A : Cat T X} {B : Cat T Y} {D : Cat T Z}
-variable {b : Bool}
 
 theorem actExt {f : X → Y} {F G : Act A B f}
     (h : ∀ {x y} (u : A.H x y), F.map u = G.map u) : F = G := by
-  cases F with
-  | mk m a i e c =>
-    cases G with
-    | mk n d j w z =>
-      have he : @m = @n := by funext x y u; exact h u
-      subst n
-      rfl
-
-theorem words {L : Sig} {V W I : Type} {p : ∀ s, (L.ar s → V) → V}
-    {q : ∀ s, (L.ar s → W) → W} (f : V → W)
-    (hf : ∀ s a, f (p s a) = q s (fun j => f (a j))) (v : I → V) (w : Word L I) :
-    f (readWord p v w) = readWord q (fun i => f (v i)) w := by
-  induction w with
-  | var i => rfl
-  | apply s a ih =>
-    rw [readWord,readWord,hf]
-    exact congrArg (q s) (funext ih)
-
-theorem dr {x y : Z} (a : D.H x y) : dir b D a a := by
-  cases b <;> exact D.refl a
-
-theorem dt {x y : Z} {p q r : D.H x y} (h : dir b D p q) (k : dir b D q r) :
-    dir b D p r := by
-  cases b
-  · exact D.trans k h
-  · exact D.trans h k
-
-theorem dm {x y z : Z} {p q : D.H x y} {u v : D.H y z}
-    (h : dir b D p q) (k : dir b D u v) : dir b D (D.mul p u) (D.mul q v) := by
-  cases b <;> exact D.mono h k
-
-theorem dop {x y : Z} (s : T.L.symbol) (p q : T.L.ar s → D.H x y)
-    (h : ∀ j, dir b D (p j) (q j)) : dir b D (D.op s p) (D.op s q) := by
-  cases b <;> exact D.ord s _ _ h
-
-section ClosedHom
-
-def Hom (b : Bool) (F G : Funct B D) :=
-  {a : ∀ y, D.H (F.obj y) (G.obj y) // Cell b F.act G.act a}
-
-def varOp {F G : Funct B D} (s : T.L.symbol) (a : T.L.ar s → Hom b F G) :
-    Hom b F G := by
-  refine ⟨fun y => D.op s (fun j => (a j).1 y), ?_⟩
-  intro x y u
-  unfold test
-  rw [D.distR, D.distL]
-  exact dop _ _ _ (fun j => (a j).2 u)
-
-def vid (F : Funct B D) : Hom b F F := by
-  refine ⟨fun y => D.one _, ?_⟩
-  intro x y u
-  unfold test
-  rw [D.right, D.left]
-  exact dr _
-
-def vert {F G H : Funct B D} (a : Hom b F G) (v : Hom b G H) : Hom b F H := by
-  refine ⟨fun y => D.mul (a.1 y) (v.1 y), ?_⟩
-  intro x y u
-  unfold test
-  rw [← D.assoc]
-  refine dt (dm (a.2 u) (dr (v.1 y))) ?_
-  rw [D.assoc, D.assoc]
-  exact dm (dr (a.1 x)) (v.2 u)
-
-def internal (b : Bool) (B : Cat T Y) (D : Cat T Z) : Cat T (Funct B D) where
-  H := Hom b
-  le a v := ∀ y, D.le (a.1 y) (v.1 y)
-  op := varOp
-  one := vid
-  mul := vert
-  refl _ _ := D.refl _
-  trans h k y := D.trans (h y) (k y)
-  antisymm h k := Subtype.ext (funext (fun y => D.antisymm (h y) (k y)))
-  ord s _ _ h y := D.ord s _ _ (fun j => h j y)
-  entropic s t a := Subtype.ext (funext (fun y => D.entropic s t (fun j k => (a j k).1 y)))
-  law := by
-    intro F G i v y
-    have hw := words (p := varOp (b := b) (F := F) (G := G)) (q := D.op)
-      (fun a => a.1 y) (fun _ _ => rfl) v
-    exact (show D.le ((readWord varOp v (T.lhs i)).1 y)
-        ((readWord varOp v (T.rhs i)).1 y) by
-      rw [hw (T.lhs i), hw (T.rhs i)]
-      exact D.law i (fun j => (v j).1 y))
-  left a := Subtype.ext (funext (fun y => D.left (a.1 y)))
-  right a := Subtype.ext (funext (fun y => D.right (a.1 y)))
-  assoc a v w := Subtype.ext (funext (fun y => D.assoc (a.1 y) (v.1 y) (w.1 y)))
-  mono h k y := D.mono (h y) (k y)
-  distL s a v := Subtype.ext (funext (fun y => D.distL s (fun j => (a j).1 y) (v.1 y)))
-  distR s v a := Subtype.ext (funext (fun y => D.distR s (v.1 y) (fun j => (a j).1 y)))
-
-def ev (b : Bool) (B : Cat T Y) (D : Cat T Z) (y : Y) :
-    Act (internal b B D) D (fun F => F.obj y) where
-  map a := a.1 y
-  ord h := h y
-  op _ _ := rfl
-  one _ := rfl
-  mul _ _ := rfl
-
-theorem closed (b : Bool) (B : Cat T Y) (D : Cat T Z) : Closed b B D := by
-  refine ⟨internal b B D, ev b B D, fun _ _ _ _ => Iff.rfl, ?_, ?_⟩
-  · intro F G a
-    constructor
-    · intro h
-      exact ⟨⟨a,h⟩, fun _ => rfl, fun v hv => Subtype.ext (funext hv)⟩
-    · rintro ⟨u,hu,_⟩
-      have he : u.1 = a := funext hu
-      rw [← he]
-      intro x y v
-      exact u.2 v
-  · intro W A f p
-    constructor
-    · intro h
-      let F : Act A (internal b B D) f :=
-        { map := fun u => ⟨fun y => (p y).map u,h u⟩
-          ord := fun k y => (p y).ord k
-          op := fun s a => Subtype.ext (funext (fun y => (p y).op s a))
-          one := fun x => Subtype.ext (funext (fun y => (p y).one x))
-          mul := fun a v => Subtype.ext (funext (fun y => (p y).mul a v)) }
-      refine ⟨F, by intro y x z u; rfl, ?_⟩
-      intro G he
-      apply actExt
-      intro x x' u
-      exact Subtype.ext (funext (fun y => he y u))
-    · rintro ⟨F,h,_⟩ x x' u
-      have he : (F.map u).1 = (fun y => (p y).map u) := funext fun y => h y u
-      rw [← he]
-      intro i j v
-      exact (F.map u).2 v
-
-end ClosedHom
+  cases F
+  cases G
+  congr
+  funext _ _ u
+  exact h u
 
 -- A family of probes for a signature of generating arrows. Its index
 -- may be large. The arrow types of the resulting category stay small.
 structure Probes (T : Theory) {X : Type} (R : X → X → Type) where
-  I : Type 1
+  I : Type*
   Y : I → Type
   D : ∀ i, Cat T (Y i)
   obj : ∀ i, X → Y i
@@ -178,186 +52,132 @@ def eval (i : P.I) {x y : X} : Tree T R x y → (P.D i).H (P.obj i x) (P.obj i y
   | .comp a c => (P.D i).mul (eval i a) (eval i c)
   | .symb s a => (P.D i).op s (fun j => eval i (a j))
 
-def eqv (x y : X) : Setoid (Tree T R x y) where
-  r u v := ∀ i, P.eval i u = P.eval i v
-  iseqv := ⟨fun _ _ => rfl, fun h i => (h i).symm, fun h k i => (h i).trans (k i)⟩
-
-def Q (x y : X) := Quotient (P.eqv x y)
-
-def classOf (a : Tree T R x y) : P.Q x y := Quotient.mk _ a
+def Q (x y : X) := Quot fun u v : Tree T R x y => ∀ i, P.eval i u = P.eval i v
 
 def read (i : P.I) (a : P.Q x y) : (P.D i).H (P.obj i x) (P.obj i y) :=
-  Quotient.lift (s := P.eqv x y) (P.eval i) (fun _ _ h => h i) a
+  Quot.lift (P.eval i) (fun _ _ h => h i) a
 
-theorem readMk (i : P.I) (a : Tree T R x y) : P.read i (P.classOf a) = P.eval i a := rfl
+def edge (r : R x y) : P.Q x y := Quot.mk _ (.edge r)
 
-theorem joint {a c : P.Q x y} (h : ∀ i, P.read i a = P.read i c) : a = c := by
-  induction a using Quotient.inductionOn with
-  | h a =>
-    induction c using Quotient.inductionOn with
-    | h c => exact Quotient.sound h
-
-def shadow (a : P.Q x y) : Tree T R x y := Quotient.out a
-
-theorem recover (a : P.Q x y) : P.classOf (P.shadow a) = a := Quotient.out_eq a
-
-theorem shadowRead (i : P.I) (a : P.Q x y) : P.eval i (P.shadow a) = P.read i a :=
-  congrArg (P.read i) (P.recover a)
+theorem joint {a c : P.Q x y} : (∀ i, P.read i a = P.read i c) → a = c :=
+  Quot.induction_on₂ a c fun _ _ h => Quot.sound h
 
 def comp (a : P.Q x y) (c : P.Q y z) : P.Q x z :=
-  P.classOf (.comp (P.shadow a) (P.shadow c))
+  Quot.map₂ .comp (fun _ _ _ h i => by simp only [eval, h i])
+    (fun _ _ _ h i => by simp only [eval, h i]) a c
 
 def symb (s : T.L.symbol) (a : T.L.ar s → P.Q x y) : P.Q x y :=
-  P.classOf (.symb s (fun j => P.shadow (a j)))
+  Quot.mk _ (.symb s fun j => (a j).out)
 
 theorem readComp (i : P.I) (a : P.Q x y) (c : P.Q y z) :
-    P.read i (P.comp a c) = (P.D i).mul (P.read i a) (P.read i c) := by
-  simp only [comp, readMk, eval, shadowRead]
+    P.read i (P.comp a c) = (P.D i).mul (P.read i a) (P.read i c) :=
+  Quot.induction_on₂ a c fun _ _ => rfl
 
 theorem readOp (i : P.I) (s : T.L.symbol) (a : T.L.ar s → P.Q x y) :
-    P.read i (P.symb s a) = (P.D i).op s (fun j => P.read i (a j)) := by
-  simp only [symb, readMk, eval, shadowRead]
+    P.read i (P.symb s a) = (P.D i).op s (fun j => P.read i (a j)) :=
+  congrArg ((P.D i).op s) (funext fun j => congrArg (P.read i) (a j).out_eq)
 
 def build : Cat T X where
   H := P.Q
   le a c := ∀ i, (P.D i).le (P.read i a) (P.read i c)
   op := P.symb
-  one x := P.classOf (.id x)
+  one x := Quot.mk _ (.id x)
   mul := P.comp
   refl _ i := (P.D i).refl _
   trans h k i := (P.D i).trans (h i) (k i)
   antisymm h k := P.joint fun i => (P.D i).antisymm (h i) (k i)
-  ord s a c h i := by
-    rw [readOp, readOp]
-    exact (P.D i).ord s _ _ (fun j => h j i)
-  entropic s t a := by
-    apply P.joint
-    intro i
+  ord s _ _ h i := by
     simp only [readOp]
-    exact (P.D i).entropic s t (fun j k => P.read i (a j k))
-  law := by
-    intro x y j v i
-    have hw := words (p := P.symb) (q := (P.D i).op) (P.read i) (P.readOp i) v
-    rw [hw,hw]
-    exact (P.D i).law j (fun k => P.read i (v k))
-  left a := by
-    apply P.joint
-    intro i
-    rw [readComp]
-    exact (P.D i).left _
-  right a := by
-    apply P.joint
-    intro i
-    rw [readComp]
-    exact (P.D i).right _
-  assoc a c d := by
-    apply P.joint
-    intro i
+    exact (P.D i).ord s _ _ fun j => h j i
+  entropic s t _ := P.joint fun i => by
+    simp only [readOp]
+    exact (P.D i).entropic s t _
+  law j v i := by
+    have h (w : Word T.L (T.vars j)) : P.read i (readWord P.symb v w) =
+        readWord (P.D i).op (fun k => P.read i (v k)) w := by
+      induction w with
+      | var => rfl
+      | apply s a ih => exact (P.readOp i s _).trans (congrArg _ (funext ih))
+    rw [h, h]
+    exact (P.D i).law j _
+  left _ := P.joint fun i => (P.readComp i _ _).trans ((P.D i).left _)
+  right _ := P.joint fun i => (P.readComp i _ _).trans ((P.D i).right _)
+  assoc _ _ _ := P.joint fun i => by
     simp only [readComp]
     exact (P.D i).assoc _ _ _
   mono h k i := by
-    rw [readComp, readComp]
+    simp only [readComp]
     exact (P.D i).mono (h i) (k i)
-  distL s a c := by
-    apply P.joint
-    intro i
+  distL s _ _ := P.joint fun i => by
     simp only [readComp, readOp]
     exact (P.D i).distL s _ _
-  distR s a c := by
-    apply P.joint
-    intro i
+  distR s _ _ := P.joint fun i => by
     simp only [readComp, readOp]
     exact (P.D i).distR s _ _
 
-def out (i : P.I) : Act P.build (P.D i) (P.obj i) where
-  map := P.read i
-  ord h := h i
-  op := P.readOp i
-  one _ := rfl
-  mul := P.readComp i
+def out (i : P.I) : Act P.build (P.D i) (P.obj i) :=
+  ⟨P.read i, fun h => h i, P.readOp i, fun _ => rfl, P.readComp i⟩
 
-def edge (r : R x y) : P.build.H x y := P.classOf (.edge r)
+def lift {C : Cat T Z} {f : Z → X} (m : ∀ {x y}, C.H x y → R (f x) (f y))
+    (G : ∀ i, Act C (P.D i) (fun z => P.obj i (f z)))
+    (h : ∀ i {x y} (u : C.H x y), P.read i (P.edge (m u)) = (G i).map u) : Act C P.build f :=
+  ⟨fun u => P.edge (m u),
+    fun k i => by rw [h, h]; exact (G i).ord k,
+    fun _ _ => P.joint fun i => by simp only [build, readOp, h, Act.op],
+    fun _ => P.joint fun i => (h i _).trans ((G i).one _),
+    fun _ _ => P.joint fun i => by simp only [build, readComp, h, Act.mul]⟩
 
 theorem fromEdges (K : ∀ {x y}, P.build.H x y → Prop)
     (e : ∀ {x y} (r : R x y), K (P.edge r))
     (l : ∀ x, K (P.build.one x))
-    (m : ∀ {x y z} (u : P.build.H x y) (v : P.build.H y z),
-      K u → K v → K (P.build.mul u v))
-    (o : ∀ {x y} s (a : T.L.ar s → P.build.H x y),
-      (∀ j, K (a j)) → K (P.build.op s a))
+    (m : ∀ {x y z} (u : P.build.H x y) (v : P.build.H y z), K u → K v → K (P.build.mul u v))
+    (o : ∀ {x y} s (a : T.L.ar s → P.build.H x y), (∀ j, K (a j)) → K (P.build.op s a))
     {x y} (a : P.build.H x y) : K a := by
-  have aux {x y} (t : Tree T R x y) : K (P.classOf t) := by
-    induction t with
-    | edge r => exact e r
-    | id x => exact l x
-    | comp u v hu hv =>
-      have he : P.classOf (.comp u v) = P.build.mul (P.classOf u) (P.classOf v) :=
-        P.joint fun i => (P.readComp i (P.classOf u) (P.classOf v)).symm
-      rw [he]
-      exact m _ _ hu hv
-    | symb s a ha =>
-      have he : P.classOf (.symb s a) = P.build.op s (fun j => P.classOf (a j)) :=
-        P.joint fun i => (P.readOp i s (fun j => P.classOf (a j))).symm
-      rw [he]
-      exact o s _ ha
-  have h := aux (P.shadow a)
-  exact Eq.mp (congrArg (fun t : P.build.H x y => K t) (P.recover a)) h
+  induction a using Quot.ind with | mk t => ?_
+  induction t with
+  | edge r => exact e r
+  | id x => exact l x
+  | comp _ _ hu hv => exact m _ _ hu hv
+  | symb s a h =>
+    have k : (Quot.mk _ (.symb s a) : P.Q _ _) = P.build.op s (fun j => Quot.mk _ (a j)) :=
+      P.joint fun i => (P.readOp i s fun j => Quot.mk _ (a j)).symm
+    exact k ▸ o s _ h
 
 theorem determine {f : X → Z} (F G : Act P.build D f)
     (h : ∀ {x y} (r : R x y), F.map (P.edge r) = G.map (P.edge r)) : F = G := by
-  apply actExt
-  refine P.fromEdges (fun u => F.map u = G.map u) h ?_ ?_ ?_
-  · intro x
-    exact (F.one x).trans (G.one x).symm
-  · intro x y z u v hu hv
-    rw [F.mul,G.mul,hu,hv]
-  · intro x y s a ha
-    rw [F.op,G.op]
-    exact congrArg (D.op s) (funext ha)
+  refine actExt (P.fromEdges (fun u => F.map u = G.map u) h ?_ ?_ ?_) <;> intros <;>
+    simp only [Act.one, Act.mul, Act.op, *]
 
 theorem detect {b : Bool} {f g : X → Z} (F : Act P.build D f) (G : Act P.build D g)
     (a : ∀ x, D.H (f x) (g x))
     (h : ∀ {x y} (r : R x y), test b F G a (P.edge r)) : Cell b F G a := by
-  refine P.fromEdges (fun u => test b F G a u) h ?_ ?_ ?_
+  refine P.fromEdges (test b F G a) h ?_ ?_ ?_
   · intro x
     unfold test
     rw [F.one,G.one,D.left,D.right]
-    exact dr _
+    cases b <;> exact D.refl _
   · intro x y z u v hu hv
     unfold test
-    rw [F.mul,G.mul,D.assoc]
-    refine dt (dm (dr _) hv) ?_
-    rw [← D.assoc, ← D.assoc]
-    exact dm hu (dr _)
+    rw [F.mul,G.mul,D.assoc,← D.assoc (a x)]
+    cases b
+    · refine D.trans (D.mono hu (D.refl _)) ?_
+      rw [D.assoc]
+      exact D.mono (D.refl _) hv
+    · refine D.trans (D.mono (D.refl _) hv) ?_
+      rw [← D.assoc]
+      exact D.mono hu (D.refl _)
   · intro x y s p hp
     unfold test
     rw [F.op,G.op,D.distL,D.distR]
-    exact dop _ _ _ hp
+    cases b <;> exact D.ord s _ _ hp
 
 end Probes
 
-structure ObjectProbe (T : Theory) where
-  Y : Type
-  D : Cat T Y
-  f : Unit → Y
-
-def trivial (T : Theory) : Probes T (fun _ _ : Unit => Empty) where
-  I := ObjectProbe T
-  Y := ObjectProbe.Y
-  D := ObjectProbe.D
-  obj := ObjectProbe.f
-  gen := fun _ {_ _} r => r.elim
-
 theorem unit (T : Theory) : Nullary T := by
-  let P := trivial T
-  refine ⟨P.build, ?_⟩
-  intro Z D
-  constructor
-  · intro f
-    exact ⟨P.out ⟨Z,D,f⟩, True.intro,
-      fun g _ => P.determine g _ (fun r => r.elim)⟩
-  · intro d f g F G a
-    exact P.detect F G a (fun r => r.elim)
+  let P : Probes T (fun _ _ : Unit => Empty) :=
+    ⟨(Z : Type) × Cat T Z × (Unit → Z), _, (·.2.1), (·.2.2), fun _ _ _ r => r.elim⟩
+  exact ⟨P.build, fun D => ⟨fun f => ⟨P.out ⟨_,D,f⟩, trivial, fun _ _ => P.determine _ _ nofun⟩,
+    fun _ _ _ F G a => P.detect F G a nofun⟩⟩
 
 inductive Axis (A : Cat T X) (B : Cat T Y) : X × Y → X × Y → Type
   | h (y : Y) {x z : X} (u : A.H x z) : Axis A B (x,y) (z,y)
@@ -371,84 +191,40 @@ structure Box (A : Cat T X) (B : Cat T Y) where
   q : ∀ x, Act B D (fun y => f (x,y))
   good : Grid A B D f p q
 
-def grids (A : Cat T X) (B : Cat T Y) : Probes T (Axis A B) where
-  I := Box A B
-  Y := Box.W
-  D := Box.D
-  obj := Box.f
-  gen := fun r {_ _} a => match a with
-    | .h y u => (r.p y).map u
-    | .v x u => (r.q x).map u
-
-def across (A : Cat T X) (B : Cat T Y) (y : Y) :
-    Act A (grids A B).build (fun x => (x,y)) where
-  map u := (grids A B).edge (.h y u)
-  ord h (i : Box A B) := (i.p y).ord h
-  op s a := (grids A B).joint fun (i : Box A B) =>
-    ((i.p y).op s a).trans ((grids A B).readOp i s
-      (fun j => (grids A B).edge (.h y (a j)))).symm
-  one x := (grids A B).joint fun (i : Box A B) => (i.p y).one x
-  mul u v := (grids A B).joint fun (i : Box A B) =>
-    ((i.p y).mul u v).trans ((grids A B).readComp i
-      ((grids A B).edge (.h y u)) ((grids A B).edge (.h y v))).symm
-
-def down (A : Cat T X) (B : Cat T Y) (x : X) :
-    Act B (grids A B).build (fun y => (x,y)) where
-  map u := (grids A B).edge (.v x u)
-  ord h (i : Box A B) := (i.q x).ord h
-  op s a := (grids A B).joint fun (i : Box A B) =>
-    ((i.q x).op s a).trans ((grids A B).readOp i s
-      (fun j => (grids A B).edge (.v x (a j)))).symm
-  one y := (grids A B).joint fun (i : Box A B) => (i.q x).one y
-  mul u v := (grids A B).joint fun (i : Box A B) =>
-    ((i.q x).mul u v).trans ((grids A B).readComp i
-      ((grids A B).edge (.v x u)) ((grids A B).edge (.v x v))).symm
-
-theorem compare (A : Cat T X) (B : Cat T Y) :
-    Grid A B (grids A B).build id (across A B) (down A B) := by
-  intro x x' y y' u v i
-  have h := (grids A B).readComp i ((down A B x).map v) ((across A B y').map u)
-  have k := (grids A B).readComp i ((across A B y).map u) ((down A B x').map v)
-  change ((grids A B).D i).le
-    ((grids A B).read i ((grids A B).comp ((down A B x).map v) ((across A B y').map u)))
-    ((grids A B).read i ((grids A B).comp ((across A B y).map u) ((down A B x').map v)))
-  rw [h,k]
-  exact (show Box A B from i).good u v
+def grids (A : Cat T X) (B : Cat T Y) : Probes T (Axis A B) :=
+  ⟨Box A B, Box.W, Box.D, Box.f, fun i _ _ => fun
+    | .h y u => (i.p y).map u
+    | .v x u => (i.q x).map u⟩
 
 theorem represent (A : Cat T X) (B : Cat T Y) : Tensor A B := by
   let P := grids A B
-  refine ⟨P.build, across A B, down A B, compare A B, ?_, ?_⟩
-  · intro W D f p q
-    constructor
-    · intro h
-      let i : Box A B := ⟨W,D,f,p,q,h⟩
-      refine ⟨P.out i, ?_, ?_⟩
-      · constructor <;> intro _ _ _ _ <;> rfl
-      · rintro G ⟨hp,hq⟩
-        apply P.determine
-        intro x y r
-        cases r with
-        | h y u => exact hp y u
-        | v x u => exact hq x u
-    · rintro ⟨F,⟨hp,hq⟩,_⟩ x x' y y' u v
-      have hh := F.ord (compare A B u v)
-      rw [F.mul,F.mul,hp,hq,hp,hq] at hh
-      exact hh
-  · intro W D w f g F G a
-    constructor
-    · intro h
-      constructor <;> intro _ _ _ _ <;> apply h
-    · rintro ⟨hp,hq⟩
-      apply P.detect F G a
-      intro x y r
-      cases r with
-      | h y u => exact hp y u
-      | v x u => exact hq x u
+  let i y : Act A P.build (fun x => (x,y)) := P.lift (.h y) (·.p y) fun _ _ _ _ => rfl
+  let j x : Act B P.build (fun y => (x,y)) := P.lift (.v x) (·.q x) fun _ _ _ _ => rfl
+  have c : Grid A B P.build id i j := fun u v k => k.good u v
+  refine ⟨_, i, j, c, fun D f p q => ⟨fun h => ?_, fun ⟨F,⟨hp,hq⟩,_⟩ _ _ _ _ u v => ?_⟩,
+    fun _ _ _ _ F G a => ⟨fun h => ⟨fun _ _ _ _ => h _, fun _ _ _ _ => h _⟩, fun ⟨hp,hq⟩ => ?_⟩⟩
+  · exact ⟨P.out ⟨_,D,f,p,q,h⟩, ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩,
+      fun _ ⟨hp,hq⟩ => P.determine _ _ fun r => by cases r; exacts [hp _ _, hq _ _]⟩
+  · simpa only [F.mul,hp,hq] using F.ord (c u v)
+  · exact P.detect F G a fun r => by cases r; exacts [hp _ _, hq _ _]
+
+theorem closed (b : Bool) (B : Cat T Y) (D : Cat T Z) : Closed b B D := by
+  let P : Probes T (fun F G : Funct B D => {a // Cell b F.act G.act a}) :=
+    ⟨Y, _, fun _ => D, fun y F => F.obj y, fun y _ _ a => a.1 y⟩
+  have c {F G} (u : P.build.H F G) : Cell b F.act G.act (fun y => (P.out y).map u) := fun {x y} v => by
+    have d e := P.detect (b := e) (P.out x) (P.out y) (fun F => F.act.map v)
+    cases b
+    exacts [d true (·.2 v) u, d false (·.2 v) u]
+  exact ⟨P.build, P.out, fun _ _ _ _ => Iff.rfl,
+    fun _ _ a => ⟨fun h => ⟨P.edge ⟨a,h⟩, fun _ => rfl, fun _ h => P.joint h⟩,
+      fun ⟨u,h,_⟩ => funext h ▸ c u⟩,
+    fun _ _ p => ⟨fun h => ⟨P.lift (fun u => ⟨_,h u⟩) p fun _ _ _ _ => rfl, fun _ _ _ _ => rfl,
+        fun _ h => actExt fun u => P.joint fun y => h y u⟩,
+      fun ⟨F,h,_⟩ _ _ u => (funext fun y => h y u) ▸ c (F.map u)⟩⟩
 
 end Directed
 end
 
 theorem OMA.solution : type_of% @OMA.S_mo_500265.main := by
-  intro T
-  exact ⟨Directed.unit T, fun A B => Directed.represent A B,
-    fun B D => ⟨Directed.closed true B D, Directed.closed false B D⟩⟩
+  exact fun T => ⟨Directed.unit T, Directed.represent,
+    fun B D => ⟨Directed.closed _ B D, Directed.closed _ B D⟩⟩

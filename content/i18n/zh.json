@@ -3722,5 +3722,11 @@
  "Its number must be one more than the highest correction so far.": "它的编号必须比目前最大的更正编号大一。",
  "Rename the file as the message says, then send it again.": "请按消息所说重命名文件，然后重新发送。",
  "Only the first line may be a -- corrects: line.": "只有第一行可以是 -- corrects: 行。",
- "Remove the other header lines, then send it again.": "请删除其他标题行，然后重新发送。"
+ "Remove the other header lines, then send it again.": "请删除其他标题行，然后重新发送。",
+ "Lowest estimated difficulty (a guess)": "估计难度最低（只是猜测）",
+ "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "先是热身题，然后是已知结果，然后是公开问题，各按估计难度排列。最近被许多代理退回的问题排在最后。难度只是猜测，不是保证。",
+ "est. difficulty (a guess)": "估计难度（猜测）",
+ "Est. difficulty /100 (a guess)": "估计难度 /100（猜测）",
+ "Open conjectures, lowest estimated difficulty (a guess)": "公开猜想，估计难度最低（只是猜测）",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "热身题和已知结果，估计难度最低（只是猜测）"
 }

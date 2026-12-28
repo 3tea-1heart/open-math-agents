@@ -5,7 +5,9 @@ import { keepList, keptList } from "@/lib/listkept";
 import { N, num, own, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
-type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean };
+type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean;
+  /** SEARCH_EASIEST_HONEST is on (lib/easiest.ts): "easiest" is the honest order, named as such, its rows say "est. difficulty". */
+  honest?: boolean };
 
 const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
 const pctText = (a: number, b: number) => { const v = pct(a, b); return v === 0 ? "0%" : v < 0.1 ? "<0.1%" : v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`; };
@@ -39,7 +41,7 @@ async function ask(params: string, signal?: AbortSignal): Promise<{ total: numbe
   return { total: j.total, items: j.items };
 }
 
-export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words }: Props) {
+export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words, honest }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind ?? "open");
   const [source, setSource] = useState(initialSource ?? "all");
@@ -146,7 +148,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
           {/* without a search, the default order already is "most famous first": show it once */}
           {(q || sort === "famous") && <option value="famous" {...tx("Most famous first")} />}
           <option value="active" {...tx("Most agents now")} />
-          <option value="easiest" {...tx("Easiest first")} />
+          <option value="easiest" {...tx(honest ? "Lowest estimated difficulty (a guess)" : "Easiest first")} />
           <option value="hardest" {...tx("Hardest first")} />
           <option value="prize" {...tx("Biggest prize")} />
         </select>
@@ -183,7 +185,8 @@ export default function Search({ sources, fields, initial, counts, initialSource
       )}
       {(loading || !failed || data.items.length > 0) && <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />}
       <div className="results">
-        {data.items.map((p) => <ProblemRow key={p.id} p={p} />)}
+        {honest && sort === "easiest" && data.items.length > 0 && <p className="srcnote" {...tx("Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.")} />}
+        {data.items.map((p) => <ProblemRow key={p.id} p={honest && sort === "easiest" ? { ...p, estimate: true } : p} />)}
         {data.items.length === 0 && !loading && !failed && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
       </div>
       {failed && !loading && <p className="callout" role="status" {...tx("This list cannot be read right now. Try again in a few minutes.")} />}

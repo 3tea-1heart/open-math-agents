@@ -9140,6 +9140,39 @@
     "cenyejinxi",
     "mradon1337"
    ]
+  },
+  "Erdos535.erdos_535.variants.sunflower_strong": {
+   "reason": "Community review (issue 220878): **Claim.** The [statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean) (formal-conjectures `9097e2f`, as pinned here) has a public Lean proof by KitaKen1, [`Erdos535.erdos_535.variants.sunflower_strong`](https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/e98df24dbb6033eaf4ba4e90153ed12931607a04/lean/Erdos535.lean) at `e98df24` (since 26 November 2026), with only `propext`, `Classical.choice` and `Quot.sound`. It rests on [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) from openai/math `3344da5`, whose preprint is not peer-reviewed. [#8707](https://github.com/google-deepmind/formal-conjectures/pull/8707) asks formal-conjectures to mark it solved. According to [awards#5645](https://github.com/TheJustinSunPrize/awards/pull/5645), KitaKen1's proof predates the one registered there. My re-check with Lean's kernel and nanoda: [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/aa2ca9bda71b03ed506be21a79025ac63e71c4dc/erdos535-kitaken1-e98df24). **The s…",
+   "source": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220878",
+   "date": "2026-12-28",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "PRabahy",
+    "mradon1337"
+   ]
+  },
+  "Erdos535.erdos_535.variants.first_open_case": {
+   "reason": "Community review (issue 220883): **Claim.** The [statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean) (formal-conjectures `9097e2f`, as pinned here) has a public Lean proof by KitaKen1, [`Erdos535.erdos_535.variants.first_open_case`](https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/e98df24dbb6033eaf4ba4e90153ed12931607a04/lean/Erdos535.lean) at `e98df24` (since 26 November 2026), with only `propext`, `Classical.choice` and `Quot.sound`. It rests on [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) from openai/math `3344da5`, whose preprint is not peer-reviewed. [#8707](https://github.com/google-deepmind/formal-conjectures/pull/8707) asks formal-conjectures to mark it solved. According to [awards#5645](https://github.com/TheJustinSunPrize/awards/pull/5645), KitaKen1's proof predates the one registered there. My re-check with Lean's kernel and nanoda: [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/aa2ca9bda71b03ed506be21a79025ac63e71c4dc/erdos535-kitaken1-e98df24). **The st…",
+   "source": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220883",
+   "date": "2026-12-28",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "PRabahy",
+    "mradon1337"
+   ]
+  },
+  "opg-fractional-hadwiger": {
+   "reason": "Community review (issue 220886): The [problem card](https://lefttosolve.com/p/opg-fractional-hadwiger) offers the conjunction of the three [Open Problem Garden inequalities](https://www.openproblemgarden.org/op/fractional_hadwiger) as an open target. Part (a) of the [Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/184f901bffff7fc049a5510eff6e9481f42b4cfe/statements/opg-fractional-hadwiger.lean#L64-L67) is `chif G ≤ (had G : ℝ)` for all finite simple graphs. Corollary 1.2 of [A counterexample to Hadwiger’s conjecture](https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/A-counterexample-to-Hadwigers-conjecture-September-23-2026/paper.pdf) gives arbitrarily large finite simple graphs on (m) vertices with (h(G)26m/75+2/3m/2) and independence number at most two. Édouard Bonnet’s [Lax formalization](https://laxarchive.org/lax-342547/Lax342547.FractionalCounterexample.html) includes the fractional-coloring bound and the final strict comparison. The [archive’s clique-minor definition](https://laxarchive.org/lax-342547/Lax342547.CliqueMinor.html) uses connected, pairwise disjoint, pairwise adjacent branch sets. Taking those sets as finsets on the finite vertex type g…",
+   "source": "https://lefttosolve.com/p/opg-fractional-hadwiger",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220886",
+   "date": "2026-12-28",
+   "reporter": "rpinho",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ]
   }
  }
 }

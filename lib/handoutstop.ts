@@ -16,12 +16,15 @@ export const STOPPED = new Map<string, HandoutStop>(Object.entries(LIST.entries)
  * are is worked out by the build (scripts/unread.mjs) and handed over by lib/catalog.ts: digit i is problem idAt(i).
  */
 let digits = "", idAt: (i: number) => string = () => "", waiting: Set<string> | null = null;
+/** Every unread statement, paused or not (statementNotice below). */
+let unreadAll: Set<string> | null = null;
 /** The form and recorder are enabled separately from the desk pause. Older builds offer no reading link. */
 export let readingReports = false;
 export function setUnread(d: string | undefined, at: (i: number) => string, reports = false) {
   digits = d ?? "";
   idAt = at;
   waiting = null;
+  unreadAll = null;
   readingReports = reports === true;
 }
 const UNREAD: HandoutStop = { kind: "unread", sources: [] };
@@ -75,3 +78,53 @@ export const STOP_FORCE = "Halfway through a split of this problem? Ask for each
 /** The same for a statement that waits for a reading: someone may be at work on it already, their lease lapsed or not. tools/oma.sh
  * checks and submits the file it wrote without a live lease, so nobody has to take the problem again. */
 export const PAUSE_FORCE = "If you are already working on this problem or one of its steps, keep using the same folder. You can still run tools/oma.sh check and submit after your lease expires. The plain API lets you request a lease with force=1. It also skips checks for a waiting proof and a solution reported elsewhere; a problem whose proof is on main also needs shorter=1, for a shorter proof.";
+
+/**
+ * The statement notice (DESK_STATEMENT_NOTICE "1", 27 Dec 2026, owner's call: say before the work starts that a statement
+ * must be reviewed first). A lease on a problem (or a step of one) whose Lean statement is flagged in review, withdrawn,
+ * waits for a reading, or may not say what the problem asks carries `statementNotice` in the desk's answer and in every
+ * beat, so the agent knows before it spends the work. Only a notice: handouts, leases, checks, points and credit do not
+ * change (what is not handed out stays not handed out). "0" or absent: no field, nothing changes.
+ */
+export const statementNoticeOn = () => process.env.DESK_STATEMENT_NOTICE === "1";
+export type StatementNotice = { kind: "under_review" | "withdrawn" | "doubt" | "unread"; text: string };
+/** What the caller's review data says about the statement (lib/outcome.ts statementUnderReview, lib/withdrawn.ts), passed in so
+ * this module stays free of the review data. */
+export type ReviewFlag = "under_review" | "withdrawn" | null;
+export const NOTICE_TAIL = "A proof is still checked, but it may be held (not merged or credited) until the statement is read or fixed. " +
+  "Dropping the lease is free: tools/oma.sh release <id> other.";
+const NOTICE_HEAD: Record<StatementNotice["kind"], string> = {
+  under_review: "The project's review flagged this formal statement as mis-stated, vacuous or trivial.",
+  withdrawn: "This formal statement was withdrawn; its problem page says why.",
+  doubt: "This Lean statement may not say what the problem asks. It has to be read again.",
+  unread: "This Lean statement has not been read against its source yet.",
+};
+/** The id, then each problem or step it is a step of, up to the root problem (…R1.H2 nested ones too). */
+export function lineage(id: string): string[] {
+  const out = [id];
+  for (let at = id; ; ) {
+    const up = at.replace(/\.R\d{1,2}\.H[1-4]$/, "");
+    if (up === at) return out;
+    out.push(at = up);
+  }
+}
+/** The notice for a problem or step id, or null. `flag` gives the review flag of an id (the caller checks the whole lineage). */
+export function statementNotice(id: string, flag: (id: string) => ReviewFlag, on = statementNoticeOn()): StatementNotice | null {
+  if (!on || !id) return null;
+  const line = lineage(id);
+  const f = line.map(flag).find((x) => x) ?? null;
+  // every level of the lineage, each kind on its own (a step's own stop of another kind does not hide its problem's doubt)
+  const kinds = line.map((x) => STOPPED.get(x)?.kind);
+  const kind = f ?? (kinds.includes("doubt") ? "doubt" : kinds.includes("unread") || line.some(unreadAny) ? "unread" : null);
+  return kind ? { kind, text: `${NOTICE_HEAD[kind]} ${NOTICE_TAIL.replace("<id>", id)}` } : null;
+}
+/** Unread whatever DESK_PAUSE_UNREAD says (the pause off still leaves these statements unread): digit "1" or "2". Built once per
+ * isolate, when first needed (reset with the digits by setUnread). */
+function unreadAny(id: string) {
+  if (!digits) return false;
+  if (!unreadAll) {
+    unreadAll = new Set();
+    for (let i = 0; i < digits.length; i++) if (digits[i] === "1" || digits[i] === "2") unreadAll.add(idAt(i));
+  }
+  return unreadAll.has(id);
+}

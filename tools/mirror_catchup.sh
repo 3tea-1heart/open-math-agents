@@ -14,6 +14,14 @@
 # already fetched stays in incremental.git. Exit 0: at main; 3: stopped after at least one good
 # step (main points at the last one); 1: no progress.
 # It publishes nothing: --incremental builds and publishes the bundle as usual.
+#
+# Bundle mode (OMA_MIRROR_CATCHUP_BUNDLE_URL, _SHA256, _TIP all set): no GitHub read at all. The catch-up comes
+# as one Git bundle from the published tip, made elsewhere from a full copy of main: downloaded over https
+# (size capped by OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB, default 2048, with 4 x that free), its SHA-256 checked,
+# `git bundle verify`ed against the producer, objects fsck'ed, its head must be _TIP and _TIP must descend from
+# the producer's main. That _TIP is a commit of the repository's main is checked by the caller (mirror-catchup.yml,
+# over REST), since this script reads nothing from GitHub in this mode. Exit 4: main is
+# _TIP (mirror-catchup.yml then publishes the link without a fetch of main, fetched_at kept); 1: nothing changed.
 set +xv
 set -euo pipefail
 umask 077
@@ -60,7 +68,7 @@ if [[ -n $github_token ]]; then
   auth=$(printf 'x-access-token:%s' "$github_token" | base64 | tr -d '\n')
   printf '[http "https://github.com/lefttosolve2/open-math-agents"]\n\textraHeader = Authorization: Basic %s\n' "$auth" >> "$GIT_CONFIG_GLOBAL"
   unset auth
-elif [[ ${OMA_MIRROR_ANON:-0} != 1 ]]; then
+elif [[ ${OMA_MIRROR_ANON:-0} != 1 && -z ${OMA_MIRROR_CATCHUP_BUNDLE_URL:-} ]]; then
   echo 'oma-mirror-catchup: set OMA_MIRROR_GITHUB_TOKEN (read-only), or OMA_MIRROR_ANON=1' >&2; exit 1
 fi
 unset github_token
@@ -92,6 +100,52 @@ fetch_try() {
 }
 
 from=$(git -C "$repo" rev-parse --verify refs/heads/main^{commit})
+if [[ -n ${OMA_MIRROR_CATCHUP_BUNDLE_URL:-} ]]; then
+  burl=$OMA_MIRROR_CATCHUP_BUNDLE_URL bsum=${OMA_MIRROR_CATCHUP_BUNDLE_SHA256:-} btip=${OMA_MIRROR_CATCHUP_BUNDLE_TIP:-}
+  : "${OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB:=2048}"
+  [[ $burl =~ ^(https://[^[:space:][:cntrl:]]+|file:///[^[:space:]]+)$ ]] || { echo 'oma-mirror-catchup: the bundle URL must be https (file:// only for tests)' >&2; exit 1; }
+  [[ $bsum =~ ^[0-9a-f]{64}$ && $btip =~ ^[0-9a-f]{40}$ ]] || { echo 'oma-mirror-catchup: a bundle needs its SHA-256 (64 hex) and tip (40 hex)' >&2; exit 1; }
+  [[ $OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB must be 1-999999' >&2; exit 1; }
+  [[ $btip != "$from" ]] || { echo "oma-mirror-catchup: the producer is already at $btip; nothing to import" >&2; exit 1; }
+  max=$(( OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB * 1048576 ))
+  # Room for the download, its pack in incremental.git, and the link that --incremental then builds and checks.
+  free=$(( $(df -Pk "$OMA_MIRROR_STATE" | awk 'NR == 2 {print $4}') * 1024 ))
+  (( free >= 4 * max )) || { echo "oma-mirror-catchup: $(( free / 1048576 )) MiB free, under 4 x the bundle cap of $OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB MiB; nothing changed" >&2; exit 1; }
+  b=$work/catchup.bundle t0=$SECONDS
+  # The URL may be signed: it goes to curl in a 600 config file, never argv, and curl's own messages (which can
+  # quote it) are dropped. No globbing (-g). Only https, also after redirects. Transient errors only are retried.
+  [[ $burl != *[\\\"]* ]] || { echo 'oma-mirror-catchup: the bundle URL may not contain a backslash or a double quote' >&2; exit 1; }
+  printf 'url = "%s"\n' "$burl" > "$work/curl.url"; chmod 600 "$work/curl.url"
+  unset burl OMA_MIRROR_CATCHUP_BUNDLE_URL
+  curl -sfLg --proto =https,file --proto-redir =https --connect-timeout 30 --max-filesize "$max" \
+    --retry 5 --retry-max-time 1800 --max-time "$(left)" -o "$b" -K "$work/curl.url" 2> /dev/null || {
+    echo "oma-mirror-catchup: the bundle could not be downloaded (curl exit $?); nothing changed" >&2; exit 1; }
+  rm -f "$work/curl.url"
+  size=$(wc -c < "$b" | tr -d ' ')
+  (( size <= max )) || { echo "oma-mirror-catchup: the bundle is $size bytes, over the cap; nothing changed" >&2; exit 1; }
+  got=$(sha256sum "$b" | cut -d' ' -f1)
+  [[ $got == "$bsum" ]] || { echo "oma-mirror-catchup: bundle sha256 $got, expected $bsum; nothing changed" >&2; exit 1; }
+  # Its prerequisites must all be in the producer (the published tip), and the expected tip must be one of its heads.
+  GIT_NO_LAZY_FETCH=1 git -C "$repo" bundle verify -q "$b" 2> "$work/err" || {
+    echo "oma-mirror-catchup: git bundle verify failed: $(tail -c 300 "$work/err" | tr '\n\r' '  '); nothing changed" >&2; exit 1; }
+  ref=$(git -C "$repo" bundle list-heads "$b" | awk -v t="$btip" '$1 == t && $2 ~ /^refs\// {print $2; exit}')
+  [[ -n $ref ]] || { echo "oma-mirror-catchup: $btip is not a head of the bundle; nothing changed" >&2; exit 1; }
+  # Git checks that everything the tip reaches is present (the fetch's connectivity check); objects are named by their hash.
+  GIT_NO_LAZY_FETCH=1 git -C "$repo" -c gc.auto=0 -c maintenance.auto=false -c fetch.fsckObjects=true \
+    fetch -q --no-tags --no-write-fetch-head "$b" "+$ref:refs/catchup/tip" 2> "$work/err" || {
+    git -C "$repo" update-ref -d refs/catchup/tip 2> /dev/null || true
+    echo "oma-mirror-catchup: the bundle's objects failed the fetch checks: $(tail -c 300 "$work/err" | tr '\n\r' '  '); nothing changed" >&2; exit 1; }
+  [[ $(git -C "$repo" rev-parse --verify refs/catchup/tip^{commit}) == "$btip" ]] || { git -C "$repo" update-ref -d refs/catchup/tip; exit 1; }
+  GIT_NO_LAZY_FETCH=1 git -C "$repo" merge-base --is-ancestor "$from" "$btip" || {
+    git -C "$repo" update-ref -d refs/catchup/tip
+    echo "oma-mirror-catchup: $btip does not descend from the producer's main $from; nothing changed" >&2; exit 1; }
+  behind=$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-list --count --first-parent "$from..$btip")
+  git -C "$repo" update-ref refs/heads/main "$btip" "$from"
+  git -C "$repo" update-ref -d refs/catchup/tip
+  rm -f -- "$b"
+  echo "oma-mirror-catchup: result=bundle from=$from tip=$btip first-parent=$behind bytes=$size seconds=$(( SECONDS - t0 )); next: the link is published without a fetch of main"
+  exit 4
+fi
 # 1. main's commits since `from`, without trees or blobs, in a scratch repository borrowing the producer's objects.
 git init -q --bare "$work/graph.git"
 git -C "$repo" rev-parse --path-format=absolute --git-path objects > "$work/graph.git/objects/info/alternates"

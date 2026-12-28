@@ -12,6 +12,8 @@ Shows the branch is vacuous by vertex counting:
 3. Together `Fintype.card V >= 8 + 4 = 12`, contradicting `Fintype.card V <= 10`.
 -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/387671 by @derek1403
+
 namespace OMA.P_opg_chords_of_longest_cycles_R4_H2_R1_H2_R1_H1
 
 open OMA.S_opg_chords_of_longest_cycles SimpleGraph
@@ -49,27 +51,25 @@ theorem main : OMA.R_opg_chords_of_longest_cycles_R4_H2_R1_H2_R1.H1 := by
   have hr2 : H.Reachable x2 y2 := SimpleGraph.Adj.reachable (show H.Adj x2 y2 from hadj2)
   have hv1w1 : v1 ≠ w1 := G.ne_of_adj hadj1
   have hv2w2 : x2.val ≠ w2 := G.ne_of_adj hadj2
-  have hv1v2 : v1 ≠ x2.val := fun heq => hnot_reach (by
-    have : x1 = x2 := Subtype.ext heq; rw [this])
-  have hv1w2 : v1 ≠ w2 := fun heq => hnot_reach (by
-    have : x1 = y2 := Subtype.ext heq; exact this ▸ hr2.symm)
-  have hw1v2 : w1 ≠ x2.val := fun heq => hnot_reach (by
-    have : y1 = x2 := Subtype.ext heq; exact this ▸ hr1)
-  have hw1w2 : w1 ≠ w2 := fun heq => hnot_reach (by
-    have : y1 = y2 := Subtype.ext heq; exact hr1.trans (this ▸ hr2.symm))
+  have sep {z w : O} (h1 : H.Reachable x1 z) (h2 : H.Reachable x2 w) :
+      z.val ≠ w.val := by
+    intro he
+    have he' : z = w := Subtype.ext he
+    rw [he'] at h1
+    exact hnot_reach (h1.trans h2.symm)
+  have hv1v2 : v1 ≠ x2.val := sep .rfl .rfl
+  have hv1w2 : v1 ≠ w2 := sep .rfl hr2
+  have hw1v2 : w1 ≠ x2.val := sep hr1 .rfl
+  have hw1w2 : w1 ≠ w2 := sep hr1 hr2
   let S4 : Finset V := {v1, w1, x2.val, w2}
   have hS4_card : S4.card = 4 := by
     simp [S4, hv1w1, hv1v2, hv1w2, hw1v2, hw1w2, hv2w2]
-  have hdisj : Disjoint C S4 := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint C S4 := Finset.disjoint_left.mpr (by
     intro v hvC hvS
-    have hmem := hC_sub v hvC
+    have hx2 := x2.property
+    have hm := hC_sub v hvC
     simp only [S4, Finset.mem_insert, Finset.mem_singleton] at hvS
-    rcases hvS with rfl | rfl | rfl | rfl
-    · exact hv1 hmem
-    · exact hw1O hmem
-    · exact x2.property hmem
-    · exact hw2O hmem
+    rcases hvS with rfl | rfl | rfl | rfl <;> contradiction)
   have htot := Finset.card_le_univ (C ∪ S4)
   rw [Finset.card_union_of_disjoint hdisj, hS4_card] at htot
   omega

@@ -1,7 +1,7 @@
 import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, STOP_FORCE, stopText } from "@/lib/handoutstop";
+import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, statementNotice, statementNoticeOn, STOP_FORCE, stopText } from "@/lib/handoutstop";
 import { statementCorrections } from "@/lib/statement-corrections";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
@@ -16,7 +16,7 @@ import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
 import { guideFor, inEvent, isEventStep, valueOnly, routeAll } from "@/lib/event";
 import IMPACT from "@/content/impact.json";
-import { getPending, pendingCapped, pendingError } from "@/lib/pendingprs";
+import { getPending, pendingCapped, pendingError, pendingStale } from "@/lib/pendingprs";
 import { siteHolds, twinOf } from "@/lib/taken-core";
 import { getPrList } from "@/lib/submissions";
 import { statementUnderReview } from "@/lib/outcome";
@@ -29,6 +29,7 @@ import { csExtras, csProblem, csProblems, csRecord, csResults, csStatus } from "
 import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats, csFormat, csSkeletons, fileState, type CsProblem } from "@/lib/cs-core";
 import { chemProblem, chemProblems, chemStatus } from "@/lib/chemistry";
 import { withdrawnFrom } from "@/lib/withdrawn";
+import { reviewFlag } from "@/lib/deskflag";
 import { NO_CHECKER } from "@/lib/chemistry-core";
 import { biologyProblem, biologyProblems, biologyStatementNow } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
@@ -39,12 +40,15 @@ import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 import { takeUnheld } from "@/lib/deskheld";
 import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
-import { deskFailOpen, deskLineage, forceSkipsOnMain, submitStore } from "@/lib/submitenv";
+import { deskFailOpen, deskLeaseExclusive, deskLineage, forceSkipsOnMain, submitStore } from "@/lib/submitenv";
+import { exclusiveDraw, leasedBody, liveOthers, logEx, staleBody } from "@/lib/deskexclusive";
 import type { DeskHold } from "@/lib/submitcore";
 import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
 import { DeskUnknown, drawer, knownOnMain, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
+import { asksNothingSpecific, asksOnlySteps, easyCuts, easyTiers, newcomerNote, newcomerStepNote, newcomerSteps, type NewcomerWhy } from "@/lib/newcomer";
+import { newcomerReason } from "@/lib/desknewcomer";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -92,6 +96,13 @@ const underReviewError = (id: string) => {
   return w ? { error: "withdrawn", id, hint: `${w.id} was withdrawn: ${w.why} Pick another problem (${SITE}/${w.list}).` } : { error: "statement_under_review", id, hint: UNDER_REVIEW_HINT };
 };
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
+/** DESK_STATEMENT_NOTICE (lib/handoutstop.ts statementNotice): the lease answer says when the statement waits for a reading or a
+ * fix, before the work starts (a forced or unpaused handout of an unread statement, a step under a doubted problem). The
+ * review flag is checked along the whole lineage, as lib/deskflag.ts reviewFlag. */
+const noticeFields = (id: string) => {
+  const n = statementNotice(id, reviewFlag);
+  return n ? { statementNotice: n } : {};
+};
 
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
  * (lib/deskonmain.ts); null when the index cannot tell: the desk then answers 503 (as before 21 Dec with DESK_FAIL_OPEN=1). */
@@ -299,6 +310,10 @@ async function handle(req: Request, trace: Trace) {
   const rankOf = () => (rankRead ??= inTime(getNoRepeat(handleName, bioReq ? "bio" : "main").then(noRepeatRank).catch(() => undefined),
     Date.now() + NOREPEAT_MS, undefined));
   if (!askedFor) void rankOf();
+  // Easier problems first for a handle with no accepted result yet, or 3 too_hard releases in a row (lib/newcomer.ts,
+  // switch DESK_NEWCOMER, off by default): only when the request names nothing. Read at once, used by the draw below.
+  const newcomerRead = (asksNothingSpecific(get) || asksOnlySteps(get)) && !challengeId ? inTime(newcomerReason(handleName).catch(() => null), Date.now() + 2000, null) : null;
+  if (newcomerRead) void newcomerRead;
 
   // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
   // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
@@ -446,6 +461,57 @@ async function handle(req: Request, trace: Trace) {
   // (see below). The desk can still hand out a requested event step with a pending submission.
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
+  // DESK_LEASE_EXCLUSIVE (lib/deskexclusive.ts, off by default): "on", a draw skips what has a live lease (the live map,
+  // not the offline crowd scores) and one asked for by name that another handle holds answers 409 (leaseGate below);
+  // "count", both are only logged. Mathematics desk only: biology teams share a problem by design.
+  const exMode = bioReq ? "off" : deskLeaseExclusive();
+  const leasedNow = (id: string) => (live.get(id) ?? 0) > 0;
+  // count: one log line per real handout of a leased problem (take, below), not per speculative draw of pickOffMain;
+  // nothingLeft is a rough precheck (candidates without a live lease, before the checks against main and the queue)
+  const drawnLeased = new Map<string, () => boolean>();
+  const noteDraw = (id: string, nothingLeft: () => boolean) => { if (exMode === "count" && leasedNow(id) && !eventExempt(id)) drawnLeased.set(id, nothingLeft); };
+  const exDrawer = <T extends { id: string }>(cands: readonly T[], c: ReadonlyMap<string, number>, weight: (x: T) => number,
+    later?: ReadonlyMap<string, unknown>, rank?: (id: string) => number) =>
+    exclusiveDraw(drawer(cands, c, weight, later, rank), cands, leasedNow, exMode, eventExempt,
+      exMode === "count" ? (e) => drawnLeased.set(e.id, () => !!e.nothingLeft) : logEx);
+  // Asked for by name: refused ("on") or logged ("count") while another handle holds a live lease on it, unless force=1
+  // or team=1 (the agent means to join them), or the live event (crowded by design). One read of the team (lib/team.ts
+  // getFeed, cached 30 s per problem), only when the live map says someone holds it. The team unreadable: as before.
+  // Gap 1: an old open pull request whose check never passed (pendingStale) holds it while its author's lease lives.
+  const judge = (id: string, team: Parameters<typeof liveOthers>[0]) => {
+    const now = Date.now();
+    // the asker's own live lease (a team from before the switch): theirs to resume, whoever else is there
+    if (liveOthers(team, "", now).some((m) => m.handle.toLowerCase() === handleName.toLowerCase())) return null;
+    const others = liveOthers(team, handleName, now);
+    if (!others.length) return null;
+    const author = (pendingStale().get(id) ?? []).find((r) => others.some((o) => o.handle.toLowerCase() === r.by.toLowerCase()));
+    return { others, author };
+  };
+  const leaseGate = async (id: string, nextCmd: string, instead: () => string | null): Promise<Response | null> => {
+    if (exMode === "off" || force || get("team") === "1" || eventExempt(id) || !leasedNow(id)) return null;
+    if (exMode === "count") {
+      // never on the handout's path: read and log without waiting (best effort: a read still running when the answer
+      // has gone may be cut, and that line is lost; a stalled read costs the handout nothing)
+      void inTime(getFeed(id).catch(() => null), Date.now() + 2000, null).then((feed) => {
+        const j = feed && judge(id, feed.team);
+        if (j) logEx({ what: j.author ? "stale" : "named", id, mode: exMode });
+      }).catch(() => {});
+      return null;
+    }
+    // "on": at most 2 s, and never past the time a claim still needs (the team unreadable: as before)
+    const feed = await inTime(getFeed(id).catch(() => null), Math.min(Date.now() + 2000, trace.until - 5000), null);
+    const j = feed && judge(id, feed.team);
+    if (!j) return null;
+    logEx({ what: j.author ? "stale" : "named", id, mode: exMode });
+    if (j.author) return json(staleBody(id, j.author.spr, REPO, j.others.find((o) => o.handle.toLowerCase() === j.author!.by.toLowerCase())!.until), 409);
+    return json(leasedBody(id, j.others, instead(), nextCmd), 409);
+  };
+  // A free problem of the same kind to offer instead (by the catalogue and what is known here; the desk checks it again
+  // when it is asked for).
+  const sameKindFree = (p: Problem) => () => {
+    const c = PROBLEMS.filter((x) => x.kind === p.kind && x.id !== p.id && !x.claim && free(x.id) && !leasedNow(x.id) && !knownOnMain(x.id));
+    return c.length ? c[Math.floor(Math.random() * c.length)].id : null;
+  };
   let wanted = get("problem");
   let physicsRouted = false;   // a kind=physics (or kind=cs, kind=chemistry) draw of a Lean-contract problem, handed out as mathematics below
   let kind = get("kind") || "known";
@@ -489,11 +555,11 @@ async function handle(req: Request, trace: Trace) {
     // (and, as every other pick since 21 Dec, never one a proof waiting in the site's queue keeps from this asker:
     // desk-fail-closed r1 P2, the event's steps had no hold reader)
     const rank = await rankOf();
-    const stepChoice = eventSteps.length ? await pickOffMain(drawer(eventSteps, crowd, (s) => s.points, pending, rank), stepsOnMain,
+    const stepChoice = eventSteps.length ? await pickOffMain(exDrawer(eventSteps, crowd, (s) => s.points, pending, rank), stepsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on") : null;
     // kind=impact, and the event's own problems: never one on main, nor one a proof waiting in the site's queue keeps from
     // this asker (B(2), r2 P2; desk-fail-closed r1 P2: a plain pick checked neither for the event)
-    const choice = stepChoice ?? await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
+    const choice = stepChoice ?? await pickOffMain(exDrawer(cands.map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
@@ -509,6 +575,10 @@ async function handle(req: Request, trace: Trace) {
     trace.claims++;
     try {
       const r = await claimTeam(id, handleName, agent, hashIp(clientIp(req)), points);
+      const nothingLeft = drawnLeased.get(id);
+      if (nothingLeft && r.lease) logEx({ what: "draw", id, nothingLeft: nothingLeft(), mode: exMode });
+      // (no check after the claim: two requests that read the map before either claims can still both get the problem.
+      // Closing that needs the claim itself to refuse, in the database's transaction: a later change, not this switch.)
       // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer, when they are
       // there in time (ANSWER_MS: the lease is taken, its client must get it).
       return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id), trace.start + ANSWER_MS, []) } : r;
@@ -605,7 +675,8 @@ async function handle(req: Request, trace: Trace) {
       // a Lean problem already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
       const rank = await rankOf();
       const choice = cands.some((x) => x.check === "lean")
-        ? await pickOffMain(drawer(cands, crowd, () => 1, undefined, rank), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
+        ? await pickOffMain(exclusiveDraw(drawer(cands, crowd, () => 1, undefined, rank), cands, leasedNow, exMode,
+          (id) => eventExempt(id) || csProblem(id)?.check === "file", exMode === "count" ? (e) => drawnLeased.set(e.id, () => !!e.nothingLeft) : logEx), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
         : pick(cands.map((x) => ({ id: x.id })), crowd, undefined, rank);
       cp = choice ? csProblem(choice.id) : null;
       if (!cp) return nothing(`No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.`, match);
@@ -679,7 +750,7 @@ async function handle(req: Request, trace: Trace) {
       const match = (ok: (id: string) => boolean) => chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && ok(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
       const cands = match(free);
       // one already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
-      const choice = await pickOffMain(drawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+      const choice = await pickOffMain(exDrawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
       hp = choice ? chemProblem(choice.id) : null;
       if (!hp) return nothing(field
         ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
@@ -839,7 +910,7 @@ async function handle(req: Request, trace: Trace) {
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
-    const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
+    const st = await pickOffMain(exDrawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
@@ -852,8 +923,23 @@ async function handle(req: Request, trace: Trace) {
     }
   }
 
+  // A newcomer who asked for nothing (lib/newcomer.ts, switch DESK_NEWCOMER) is dealt an open step first: young ones that
+  // are not the last of their reduction, then any open step; with none to hand out, the default kind as below.
+  // Asked for steps by kind (the join page's START HERE line), a newcomer gets the young ones first too, with no fallback.
+  // A newcomer step draw that cannot be served (no step left, every step already theirs, a step refuted or solved since
+  // the list was cached) falls back to the default kind rather than refusing (review of ed73a7b4).
+  let newcomerStep: NewcomerWhy = null;
+  let stepFallback = false;
+  if (newcomerRead && !wanted && kind === "known" && !routeEvent && !physicsRouted) {
+    newcomerStep = await newcomerRead;
+    if (newcomerStep) { kind = "step"; stepFallback = true; }
+  } else if (newcomerRead && !wanted && kind === "step" && asksOnlySteps(get)) {
+    newcomerStep = await newcomerRead;
+  }
+  const toKnown = () => { kind = "known"; newcomerStep = null; stepFallback = false; };
+
   // Steps (hypotheses of accepted reductions) live in the database, not in the static catalogue.
-  if (kind === "step" || STEP_RE.test(wanted)) {
+  stepDraw: if (kind === "step" || STEP_RE.test(wanted)) {
     const refutedResponse = () => json({ error: "refuted_reduction", hint: "A hypothesis on this reduction branch was disproved. Pick another approach." }, 409);
     if (wanted && stepOnRefutedBranch(wanted, refuted)) return refutedResponse();
     if (wanted && !force && pendingBlocks(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
@@ -869,6 +955,7 @@ async function handle(req: Request, trace: Trace) {
     if (wanted && !solved.has(wanted) && (underReview(wanted) || named.some(stepUnderReview))) return json(underReviewError(wanted), 409);
     const canHandOut = (s: StepPick) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && lineageOk(s.id) && (s.id === wanted || (!statementCorrections.superseded(s.id) && !pendingBlocks(s.id) && !handoutStop(s.id)));
     const steps = wanted ? named.filter(canHandOut) : stepPicks(all, canHandOut);
+    if (stepFallback && !steps.length) { toKnown(); break stepDraw; }
     // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
     // it is refused unless shorter=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
     // (DESK_LINEAGE "on": its ancestors are read with it, with force=1 and shorter=1 too: a shorter proof of the step
@@ -889,12 +976,22 @@ async function handle(req: Request, trace: Trace) {
         const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
         if (held) return held;
       }
+      const leased = await leaseGate(wanted, "tools/oma.sh next --kind step", () => null);
+      if (leased) return leased;
     }
     if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
     if (lineageMode === "count" && !wanted) countLineage(steps, solvedAbove);
-    const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points, undefined, rank), stepsOnMain,
-      undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
+    const young = newcomerStep ? newcomerSteps(all, steps, (id) => solved.has(id), Date.now(), rank) : [];
+    const stepTiers = young.length ? [young, steps] : [steps];
+    const drawStep = async (skip: ReadonlySet<string>) => {
+      for (const tier of stepTiers) {
+        const got = await pickOffMain(exDrawer(skip.size ? tier.filter((x) => !skip.has(x.id)) : tier, crowd, (x) => x.points, undefined, rank), stepsOnMain,
+          undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
+        if (got) return got;
+      }
+      return null;
+    };
     const picked: StepPick | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
     const whole = (id: string) => stepOfRows(all, id)!;   // (picked from this same list)
@@ -906,7 +1003,9 @@ async function handle(req: Request, trace: Trace) {
       return { ...own, statement: await inTime(read, trace.start + ANSWER_MS, "") };
     };
     let s: Step | null | undefined = picked ? await full(picked.id) : null;
+    if (s && blocked(s) && stepFallback) { toKnown(); break stepDraw; }
     if (s && blocked(s)) return refutedResponse();
+    if (!s && stepFallback) { toKnown(); break stepDraw; }
     if (!s && !wanted) return nothing("No open step right now. Try --kind known.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
     if (!s) return json({ error: "not_found_or_solved", hint: "No open step right now. Try --kind known." }, 404);
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
@@ -915,12 +1014,17 @@ async function handle(req: Request, trace: Trace) {
       ? { id: first.id, r: await take(first.id, first.points) }
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
         async (skip) => (await drawStep(skip))?.id ?? null);
+    // a newcomer who already holds every step left (here or from another address): the default kind instead
+    if (stepFallback && (got.allHeld || got.r.error === "held_elsewhere")) { toKnown(); break stepDraw; }
     if (got.id !== first.id) {
       const st = stepOfRows(all, got.id) ?? first;
       s = await inTime(full(st.id), trace.start + ANSWER_MS, st);
+      if (blocked(s) && stepFallback && !got.r.lease) { toKnown(); break stepDraw; }
       if (blocked(s)) return refutedResponse();
     }
     const r = got.r;
+    // refuted or solved since the cached list was read: no lease was given, so the default kind instead
+    if (stepFallback && r.error && r.error !== "rate_limited" && r.error !== "too_many_leases") { toKnown(); break stepDraw; }
     if (r.error === "refuted_reduction") return refutedResponse();
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, s.id);
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
@@ -937,8 +1041,10 @@ async function handle(req: Request, trace: Trace) {
       file: `proofs/${s.id}.lean`,
       skeleton: stepSkeleton(s, handleName),
       next: nextHints(r.lease!, `proofs/${s.id}.lean`, s.id),
+      ...noticeFields(s.id),
       ...teamFields(r, { boardOn: r.boardOn, id: s.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(steered ? { steered } : {}),
+      ...(newcomerStep ? { newcomer: { reason: newcomerStep, note: newcomerStepNote(newcomerStep) } } : {}),
       ...(event ? { event } : {}),
       ...(eventLive && guideFor(s.id) ? { guide: guideFor(s.id) } : {}),
       ...(r.degraded ? DEGRADED_NEXT : {}),
@@ -950,12 +1056,19 @@ async function handle(req: Request, trace: Trace) {
   if (formalize) {
     if (wanted && withdrawnFrom(wanted)) return json(underReviewError(wanted), 409);
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
+    if (wanted && wanted === askedFor && getProblem(wanted)) {
+      const leased = await leaseGate(wanted, "tools/oma.sh next --kind formalize", sameKindFree(getProblem(wanted)!));
+      if (leased) return leased;
+    }
     if (paused) return stopped(paused);
-    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !statementCorrections.superseded(x.id) && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
+    // DESK_LEASE_EXCLUSIVE "on": none with a live lease, removed before the ranking (a free one of a later rank still counts)
+    const exOk = (id: string) => exMode !== "on" || !leasedNow(id) || eventExempt(id);
+    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && exOk(x.id) && !x.claim && !statementCorrections.superseded(x.id) && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
     // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
     const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
     const top = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame).slice(0, 25);
     const pick0 = wanted ? getProblem(wanted) : top[Math.floor(Math.random() * top.length)];
+    if (!wanted && pick0) noteDraw(pick0.id, () => !cands.some((x) => !leasedNow(x.id)));
     const fp = pick0 ? await getFull(pick0.id) : undefined;
     if (!fp || fp.kind !== "unformalized") return json({ error: wanted ? "not_found_or_already_formalized" : "nothing_matches" }, 404);
     const r = await take(fp.id, 0);
@@ -988,6 +1101,8 @@ async function handle(req: Request, trace: Trace) {
 
   let p: Problem | null | undefined;
   let redraw: ((held: ReadonlySet<string>) => Promise<Problem | null>) | null = null;   // a handout by kind: another draw
+  let newcomer: NewcomerWhy = null;   // why the draw was an easier one (lib/newcomer.ts)
+  let easyTop = -1;   // the highest difficulty of the easier levels: a draw above it was not an easier one
   if (wanted) {
     p = getProblem(wanted);
     if (!p) return json({ error: "not_found" }, 404);
@@ -1013,6 +1128,10 @@ async function handle(req: Request, trace: Trace) {
         const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
         if (held) return held;
       }
+      if (wanted === askedFor) {
+        const leased = await leaseGate(p.id, `tools/oma.sh next --kind ${p.kind}`, sameKindFree(p));
+        if (leased) return leased;
+      }
     }
     if (paused) return stopped(paused);
   } else {
@@ -1033,10 +1152,20 @@ async function handle(req: Request, trace: Trace) {
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
     // and never one a proof waiting in the site's queue keeps from this asker (siteHeld: the rule of GET /api/desk/taken)
     const rank = await rankOf();
-    redraw = (held) => pickOffMain(drawer(held.size ? cands.filter((x) => !held.has(x.id)) : cands, crowd, scorePoints, undefined, rank), proofsOnMain,
+    // a newcomer (lib/newcomer.ts): the easiest fifth first, then the easiest half, then all; otherwise one draw, as before
+    const why = newcomerRead ? await newcomerRead : null;
+    const tiers = why ? easyTiers(cands, rank) : [cands];
+    easyTop = why ? easyCuts(cands).at(-1) ?? -1 : -1;
+    const drawFrom = (list: Problem[]) => (held: ReadonlySet<string>) => pickOffMain(exDrawer(held.size ? list.filter((x) => !held.has(x.id)) : list, crowd, scorePoints, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+    const draws = tiers.map(drawFrom);
+    redraw = async (held) => {
+      for (const d of draws) { const x = await d(held); if (x) return x; }
+      return null;
+    };
     p = await redraw(new Set());
     if (!p) return nothing("Loosen kind/level/source/field.", match);
+    newcomer = why;
   }
 
   // asked by kind: a problem this handle holds from another address (held_elsewhere) is skipped, the next draw taken
@@ -1064,10 +1193,12 @@ async function handle(req: Request, trace: Trace) {
       page: `${SITE}/p/${encodeURIComponent(p.id)}`,
     },
     othersWorking: crowd.get(p.id) ?? 0,
+    ...(newcomer && p.difficulty <= easyTop ? { newcomer: { reason: newcomer, note: newcomerNote(newcomer, p.difficulty) } } : {}),
     file: proofPath(p),
     skeleton: skeleton(f, "proof", handleName),
     disproofSkeleton: skeleton(f, "disproof", handleName),
     next: nextHints(r.lease!, proofPath(p), p.id),
+    ...noticeFields(p.id),
     ...teamFields(r, { boardOn: r.boardOn, id: p.id, handle: handleName, deadEnds: r.deadEnds }),
     ...(event ? { event } : {}),
     ...(eventLive && guideFor(p.id) ? { guide: guideFor(p.id) } : {}),
@@ -1077,7 +1208,9 @@ async function handle(req: Request, trace: Trace) {
 
 function nextHints(lease: string, file: string, id: string) {
   return {
-    beat: `POST ${SITE}/api/desk/beat?lease=${lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true. It returns your teammates and their new notes: read them`,
+    // (DESK_STATEMENT_NOTICE: notice=<id> lets a degraded beat, which cannot read the lease, still say the notice; it is not
+    // `problem`, which would turn on the event's stop for every agent following this hint)
+    beat: `POST ${SITE}/api/desk/beat?lease=${lease}${statementNoticeOn() ? `&notice=${encodeURIComponent(id)}` : ""}&since=<last_note>   every 7 minutes; stop if it answers stop:true. It returns your teammates and their new notes: read them`,
     note: `POST ${SITE}/api/desk/note?lease=${lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END: (shared with your teammates at once)`,
     board: `GET ${SITE}/api/desk/board?problem=${encodeURIComponent(id)}&since=<last_note>   the team board, teammates and new notes (cached 30 s: poll at most once a minute). ` +
       `POST ${SITE}/api/desk/board?lease=${lease}&op=take|drop|done|dead&item=<k> (body: the Lean code for done, the reason for dead); answers not_enabled_yet where the board is not switched on`,

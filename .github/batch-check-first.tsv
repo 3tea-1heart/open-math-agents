@@ -1,8 +1,16 @@
 # Pull requests with no verdict to check first, in this order. One answered, closed or changed is passed over.
+# Ahead of all: seven open proofs refused for their size alone, allowed since 27 Dec 21:07Z (tools/large_proofs.txt, #388505).
 # First: 687 open single pull requests whose proof file is not on main e08625f1219a, with nothing on main holding them
 # (statement or parent step on main, statement not flagged, no id in content/open_review.json or
 # content/community_review.json), never merged: 197 with an old "success" status, then 490 with no status, oldest first
 # (heads read 27 Dec 16:45Z; a head changed since is passed over; none set aside as heavy or large). Then the earlier list, as it was:
+286368	e99138c368bd7b6702ca6484add575ac438770d2
+385652	12ab0bafa717bc1c3178d96aec0b011f81acbfaf
+327650	343168d17fbe8b8702e4e3c7c1e3e48247e4d490
+324562	5d3d2a4f8817039024ae0b53d757e101514b8ff5
+34187	be02fab7011704d4d4fcb24924d84da5d32617b2
+7063	6c096a4ccb84dfd27917c03c8f414dfe4c49324a
+134858	54a09afcc10c93efb6042da74f125de1303a245b
 2180	d2afd044a629af4daeee2ee2d3b1345b0e9e4750
 2292	f13dc3a532db90b950215cfc4b6bfba9d2012a7a
 2905	82b50039a56ac29ff4f0958fac8a4e441978c123
@@ -12,7 +20,6 @@
 3292	7960d340e841633e2605614480a90ffe262d77d4
 3802	267598e550bec68532650b2d9d3f0889fb184a9f
 4608	dd80e74290d996de671e4d02b7f67fa0475ca14a
-7063	6c096a4ccb84dfd27917c03c8f414dfe4c49324a
 7469	121d49dfc93be4afa2e200284e88c9312121edac
 8253	5d4c8815f2f2c85149fc332169787a839dd771fa
 10384	c11442b7bbb5b4c27b623ac68d3164199f26e454
@@ -1560,7 +1567,6 @@
 327241	3765133970624a1d1cc979e47fcdc6628b2678d0
 327362	f9868cadbbdda661d5856965a0c5e59fd510e4e7
 327601	a2c94ca268005338a39a3a0c8d004c061bd4b689
-327650	343168d17fbe8b8702e4e3c7c1e3e48247e4d490
 327673	56ac66c26398aead800786244d367246db9caef7
 327974	bf2b1231a33e959052f9dcc4ba88274c9d147912
 328053	98d389e67245f530a4019b9dc5faa5dd0b927baa

@@ -26,6 +26,8 @@ const stubs = {
   "@/lib/clay": "export const CLAY = {}",
   "@/lib/levelcore": "export const levels = a => a.map(() => 1)",
   "@/data/settled_elsewhere/not_handed_out/list.json": "const e = {kind: 'settled', sources: ['https://example.invalid/proof']}; export default {entries: {a: e, h: e}}",
+  "@/lib/easiest": "export const easiestHonest = () => false, staleForEasiest = async () => null",
+  "@/lib/easiestcore": "export const honestEasiest = () => 0, staleLast = (l) => l, staleLastKept = (l) => l",
   "@/lib/d1": "export const catalogSearch = null, problemDetail = async () => ({}), problemDetails = null, excerpts = null",
 };
 registerHooks({

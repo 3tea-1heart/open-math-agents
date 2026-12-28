@@ -1,101 +1,96 @@
 import OMAReductions.R_oeis_a211384_R1_H2_R1
 
-namespace OMA.P_oeis_a211384_R1_H2_R1_H1
+section OeisA211384R1H2R1H1
 
 open OMA.S_oeis_a211384
 
-private theorem terms_size (k : ℕ) : (terms k).size = k + 3 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [terms, ih, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+private lemma terms_size (s : ℕ) : (terms s).size = s + 3 := by
+  induction s with
+  | zero => decide
+  | succ s ih =>
+    simp only [terms, Array.size_push, ih]
 
-private theorem terms_getElem?_eq_of_le {j k : ℕ} (hj : j ≤ k + 2) :
-    (terms k)[j]? = (terms (j - 2))[j]? := by
-  induction k with
-  | zero =>
-    have : j - 2 = 0 := by omega
-    rw [this]
-  | succ k ih =>
-    by_cases h : j = k + 3
-    · subst h
-      rfl
-    · have hlt : j < (terms k).size := by rw [terms_size]; omega
-      rw [terms, Array.getElem?_push_lt hlt]
-      simpa only [getElem?_pos (terms k) j hlt] using ih (by omega)
+private lemma terms_getElem?_succ_of_lt (s j : ℕ) (hj : j < s + 3) :
+    (terms (s + 1))[j]? = (terms s)[j]? := by
+  have hlt : j < (terms s).size := by rw [terms_size]; exact hj
+  simp only [terms]
+  rw [Array.getElem?_push_lt hlt, getElem?_pos (terms s) j hlt]
 
-private theorem terms_getElem?_getD_one {j k : ℕ} (hj : j ≤ k + 2) :
-    (terms k)[j]?.getD 1 = a j := by
-  rw [terms_getElem?_eq_of_le hj, a]
-  have hlt : j < (terms (j - 2)).size := by rw [terms_size]; omega
-  rw [getElem?_pos (terms (j - 2)) j hlt]
-  rfl
+private lemma terms_getElem?_mono (s t j : ℕ) (hst : s ≤ t) (hj : j < s + 3) :
+    (terms t)[j]? = (terms s)[j]? := by
+  induction t, hst using Nat.le_induction with
+  | base => rfl
+  | succ t hst ih =>
+    rw [terms_getElem?_succ_of_lt t j (by omega), ih]
 
-private def stepFn (n : ℕ) (xs : Array ℕ) (acc d : ℕ) : ℕ :=
-  if 0 < d ∧ n % d = 0 then Nat.lcm acc (xs[d]?.getD 1) else acc
+private lemma terms_getElem?_eq_some_a (s d : ℕ) (hd : d < s + 3) :
+    (terms s)[d]? = some (a d) := by
+  have hle : d - 2 ≤ s := by omega
+  have hd_lt : d < (d - 2) + 3 := by omega
+  rw [terms_getElem?_mono (d - 2) s d hle hd_lt]
+  have hlt : d < (terms (d - 2)).size := by rw [terms_size]; exact hd_lt
+  have hpos : (terms (d - 2))[d]? = some (terms (d - 2))[d] := getElem?_pos (terms (d - 2)) d hlt
+  simp only [a, hpos, Option.getD_some]
 
-private theorem fold_preserves_dvd {b n : ℕ} (xs : Array ℕ) (ds : List ℕ)
-    (acc : ℕ) (hacc : b ∣ acc) : b ∣ ds.foldl (stepFn n xs) acc := by
-  induction ds generalizing acc with
-  | nil => exact hacc
-  | cons d ds ih =>
-    rw [List.foldl_cons]
-    apply ih
-    unfold stepFn
-    split
-    · exact dvd_trans hacc (Nat.dvd_lcm_left _ _)
-    · exact hacc
+private lemma foldl_lcm_dvd_init (P : ℕ → Prop) [DecidablePred P] (f : ℕ → ℕ)
+    (L : List ℕ) (acc : ℕ) :
+    acc ∣ L.foldl (fun a d => if P d then Nat.lcm a (f d) else a) acc := by
+  induction L generalizing acc with
+  | nil => exact dvd_refl _
+  | cons x xs ih =>
+    simp only [List.foldl_cons]
+    by_cases hx : P x
+    · rw [if_pos hx]
+      exact dvd_trans (Nat.dvd_lcm_left acc (f x)) (ih _)
+    · rw [if_neg hx]
+      exact ih acc
 
-private theorem fold_mem_dvd {n d : ℕ} (xs : Array ℕ) (ds : List ℕ)
-    (hd : d ∈ ds) (hpos : 0 < d) (hmod : n % d = 0) (acc : ℕ) :
-    xs[d]?.getD 1 ∣ ds.foldl (stepFn n xs) acc := by
-  induction ds generalizing acc with
+private lemma foldl_lcm_dvd_mem (P : ℕ → Prop) [DecidablePred P] (f : ℕ → ℕ)
+    (L : List ℕ) (acc d : ℕ) (hd : d ∈ L) (hP : P d) :
+    f d ∣ L.foldl (fun a x => if P x then Nat.lcm a (f x) else a) acc := by
+  induction L generalizing acc with
   | nil => cases hd
-  | cons x ds ih =>
-    rw [List.foldl_cons]
-    rcases List.mem_cons.mp hd with rfl | hmem
-    · apply fold_preserves_dvd
-      unfold stepFn
-      simp [hpos, hmod, Nat.dvd_lcm_right]
-    · exact ih hmem _
+  | cons x xs ih =>
+    simp only [List.foldl_cons]
+    rcases List.mem_cons.mp hd with rfl | hxs
+    · rw [if_pos hP]
+      exact dvd_trans (Nat.dvd_lcm_right acc (f d)) (foldl_lcm_dvd_init P f xs _)
+    · exact ih _ hxs
 
-private theorem pushed_value (xs : Array ℕ) (i x : ℕ) (hi : i = xs.size) :
-    (xs.push x)[i]?.getD 0 = x := by
-  subst i
-  rw [getElem?_pos (xs.push x) xs.size (by simp), Array.getElem_push_eq]
-  rfl
-
-theorem a_dvd_a {d m : ℕ} (hm : 3 ≤ m) (hd0 : 0 < d) (hdm : d < m) (hdvd : d ∣ m) :
-    a d ∣ a m := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
-  have hcurr : k + 3 - 2 = k + 1 := by omega
-  have ha : a (k + 3) =
-      ((terms k)[k + 3 - 1]?.getD 0 /
-        ((List.range (k + 3)).foldl (stepFn (k + 3) (terms k)) 1) + 1) *
-        ((List.range (k + 3)).foldl (stepFn (k + 3) (terms k)) 1) := by
-    rw [a, hcurr, terms]
-    exact pushed_value (terms k) (k + 3) _ (terms_size k).symm
-  rw [ha]
-  apply dvd_trans _ (dvd_mul_left _ _)
-  rw [← terms_getElem?_getD_one (j := d) (k := k) (by omega)]
-  exact fold_mem_dvd (terms k) (List.range (k + 3)) (List.mem_range.mpr hdm) hd0
-    (Nat.mod_eq_zero_of_dvd hdvd) 1
-
-end OMA.P_oeis_a211384_R1_H2_R1_H1
+private lemma a_dvd_a_of_dvd {n d : ℕ} (hn : 3 ≤ n) (hd0 : 0 < d) (hdn : d < n) (hdvd : d ∣ n) :
+    a d ∣ a n := by
+  obtain ⟨s, rfl⟩ : ∃ s, n = s + 3 := ⟨n - 3, by omega⟩
+  have ha_eq : a (s + 3) =
+      let prev := terms s
+      let multiple := (List.range (s + 3)).foldl (fun acc x =>
+        if 0 < x ∧ (s + 3) % x = 0 then Nat.lcm acc (prev[x]?.getD 1) else acc) 1
+      let last := prev[s + 3 - 1]?.getD 0
+      (last / multiple + 1) * multiple := by
+    have hsub : s + 3 - 2 = s + 1 := by omega
+    unfold a
+    rw [hsub]
+    simp only [terms]
+    have hsz : (terms s).size = s + 3 := terms_size s
+    rw [← hsz, Array.getElem?_push_size, hsz]
+    simp only [Option.getD_some]
+  rw [ha_eq]
+  refine dvd_trans ?_ (dvd_mul_left _ _)
+  have hprev : (terms s)[d]?.getD 1 = a d := by
+    rw [terms_getElem?_eq_some_a s d hdn]
+    rfl
+  rw [← hprev]
+  exact foldl_lcm_dvd_mem (fun x => 0 < x ∧ (s + 3) % x = 0) (fun x => (terms s)[x]?.getD 1)
+    (List.range (s + 3)) 1 d (List.mem_range.mpr hdn) ⟨hd0, Nat.mod_eq_zero_of_dvd hdvd⟩
 
 theorem OMA.solution : OMA.R_oeis_a211384_R1_H2_R1.H1 := by
-  intro n hn _ _ ⟨d, e, hd0, hdn, hdd, he0, hen, hed, hgcd⟩
-  have h1 : OMA.S_oeis_a211384.a d ∣ OMA.S_oeis_a211384.a n :=
-    OMA.P_oeis_a211384_R1_H2_R1_H1.a_dvd_a (by omega) hd0 hdn hdd
-  have h2 : OMA.S_oeis_a211384.a e ∣ OMA.S_oeis_a211384.a (n - 1) :=
-    OMA.P_oeis_a211384_R1_H2_R1_H1.a_dvd_a (by omega) he0 hen hed
-  have hg1 : Nat.gcd (OMA.S_oeis_a211384.a d) (OMA.S_oeis_a211384.a e) ∣
-      OMA.S_oeis_a211384.a n := dvd_trans (Nat.gcd_dvd_left _ _) h1
-  have hg2 : Nat.gcd (OMA.S_oeis_a211384.a d) (OMA.S_oeis_a211384.a e) ∣
-      OMA.S_oeis_a211384.a (n - 1) := dvd_trans (Nat.gcd_dvd_right _ _) h2
-  intro heq
+  intro n hn _ _ ⟨d, e, hd0, hdn, hdvd, he0, hen, hevd, hgcd⟩ heq
+  have hd_dvd : a d ∣ a n := a_dvd_a_of_dvd (by omega) hd0 hdn hdvd
+  have he_dvd : a e ∣ a (n - 1) := a_dvd_a_of_dvd (by omega) he0 hen hevd
+  have hg1 : Nat.gcd (a d) (a e) ∣ a n := dvd_trans (Nat.gcd_dvd_left _ _) hd_dvd
+  have hg2 : Nat.gcd (a d) (a e) ∣ a (n - 1) := dvd_trans (Nat.gcd_dvd_right _ _) he_dvd
   rw [heq] at hg1
-  have h1dvd : Nat.gcd (OMA.S_oeis_a211384.a d) (OMA.S_oeis_a211384.a e) ∣ 1 :=
-    (Nat.dvd_add_right hg2).mp hg1
-  have hle : Nat.gcd (OMA.S_oeis_a211384.a d) (OMA.S_oeis_a211384.a e) ≤ 1 :=
-    Nat.le_of_dvd (by omega) h1dvd
+  have hg_one : Nat.gcd (a d) (a e) ∣ 1 := (Nat.dvd_add_right hg2).mp hg1
+  have hle : Nat.gcd (a d) (a e) ≤ 1 := Nat.le_of_dvd Nat.one_pos hg_one
   omega
+
+end OeisA211384R1H2R1H1

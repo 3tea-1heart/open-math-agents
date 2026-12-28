@@ -166,6 +166,8 @@ cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 [[ -e "$fx/ghfail" ]] && exit 1   # (87: the open batches cannot be listed)
 # (99: GitHub's compare of two commits, its status as --jq .status prints it, from \$fx/ghcompare; every call logged)
+# (99g: SITE_ENV_COMPARE's file list, asked with a --jq that reads .files, from \$fx/ghcmpfiles; none: no answer)
+if [[ " \$* " == *"/compare/"* && " \$* " == *".files"* ]]; then echo "files \$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcmpfiles" ]] && { cat "$fx/ghcmpfiles"; exit 0; }; exit 1; fi
 if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcompare" ]] && { cat "$fx/ghcompare"; exit 0; }; exit 1; fi
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
 # (107: the new checking server's stop, .github/site-ax-stop.sh)
@@ -2440,6 +2442,30 @@ grep -q "its fetch by id failed (try 1): tried again" "$fx/err" && ! grep -q "ri
 fo_case 9952 9
 [[ $(reported 9952) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99f: $(reported 9952)"
 [[ $(grep -c . "$fx/foargs" 2>/dev/null) == 3 ]] && grep -q "could not be fetched by its id (3 tries)" "$fx/err" || fail "99f: $(grep -c . "$fx/foargs" 2>/dev/null) fetches by id"
+# 99g. (27 Dec, SITE_ENV_COMPARE=1) Every fetch by id failing, as 99f, but GitHub's list of the files changed from the
+# file's base to env_commit read: a path it does not name has its blob at the base, so the rejection is read (99g); a
+# prerequisite it names with another blob: checked again, never rejected (99h); a list of 300 files or more (it may be
+# cut), or none: deferred as before (99i); the switch off: GitHub's list never asked (99j).
+rm -f "$fx/ghcalls"; printf '1 ahead\nstatements/s9.lean\t%s\n' "$(printf s9 | git hash-object --stdin)" > "$fx/ghcmpfiles"
+SITE_ENV_COMPARE=1 fo_case 9953 9
+[[ $(reported 9953) == "rejected Lean error"* ]] || fail "99g: $(reported 9953)"
+[[ $(grep -c "^files .*compare/$main0...$(cat "$MOCK_LF/env")" "$fx/ghcalls") == 1 ]] || fail "99g: the list asked $(grep -c '^files' "$fx/ghcalls") times: $(cat "$fx/ghcalls")"
+grep -q "read through GitHub's list of the 1 files changed from" "$fx/err" || fail "99g: $(grep env_commit "$fx/err" | tail -3)"
+rm -f "$fx/ghcalls"; printf '2 ahead\nstatements/s9.lean\t%s\nstatements/s2.lean\t%s\n' "$(printf s9 | git hash-object --stdin)" "$(printf other | git hash-object --stdin)" > "$fx/ghcmpfiles"
+SITE_ENV_COMPARE=1 fo_case 9954 9
+[[ $(reported 9954) == "defer a prerequisite the checking server checked it against is not the one this claim meant: checked again" ]] || fail "99h: $(reported 9954)"
+rm -f "$fx/ghcalls"; { echo "300 ahead"; for k in $(seq 1 300); do printf 'x/%s.lean\t%s\n' "$k" "$(printf s9 | git hash-object --stdin)"; done; } > "$fx/ghcmpfiles"
+SITE_ENV_COMPARE=1 fo_case 9955 9
+[[ $(reported 9955) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99i: $(reported 9955)"
+grep -q "GitHub's file list from .* not usable (300 ahead)" "$fx/err" || fail "99i: $(grep env_commit "$fx/err" | tail -3)"
+rm -f "$fx/ghcalls"; : > "$fx/ghcmpfiles"
+SITE_ENV_COMPARE=1 fo_case 9956 9
+[[ $(reported 9956) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99i/none: $(reported 9956)"
+rm -f "$fx/ghcalls"; printf '1 ahead\nstatements/s9.lean\t%s\n' "$(printf s9 | git hash-object --stdin)" > "$fx/ghcmpfiles"
+fo_case 9957 9
+[[ $(reported 9957) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99j: $(reported 9957)"
+! grep -q "^files" "$fx/ghcalls" 2>/dev/null || fail "99j: the list asked with the switch off"
+rm -f "$fx/ghcmpfiles"
 
 fi
 # 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave
