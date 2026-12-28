@@ -752,6 +752,21 @@ read, two blob reads) instead of about 11. A PR whose list needs a further page 
 and so are the PRs of a group whose request fails (the other groups keep their answers). The records are the same
 either way (tested byte for byte).
 
+### Waiting for the site's main (switch `OMA_PR_LEDGER_MAIN_WAIT`, minutes; the workflow sets 15)
+
+The first seed needs a site main that contains the run's own main (`main-behind` until then, section 9). A run looked
+at the site only after a whole catch-up: run 52290903997 (28 Dec 2026) looked once, 19 min after its start, found
+`main-behind`, began the next catch-up and reached its 45 min before it could look again. So the site had to refresh
+its main in about the first 19 min of a run.
+
+With the switch on, a run that finds `main-behind` posts its invalidate as before and then sends again every 60 s, for
+at most that many minutes in the whole run (0 to 30), until the answer is another one. Each time is an ordinary send:
+a fresh probe, the same main test, a fresh store snapshot, and a new invalidate while the main is still behind (about 2
+site exchanges a minute, reserved in the hourly cap). Nothing is sent at or after the run's end. No PR is read from
+GitHub meanwhile, so the seed's `through_at` can be that much older; it is still the claim the catch-up proved, and a
+receipt after it still reads unknown. `0` (or unset): no wait. The variable `OMA_PR_LEDGER_MAIN_WAIT` of the
+repository replaces the workflow's 15 from the next run on, without a merge.
+
 ## 9. What the sender guarantees (r16; r18)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
