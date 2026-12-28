@@ -97,6 +97,6 @@ theorem main : H1 → H2 → OMA.R_oeis_a087676_R1.H2 := by
   change d (k+2) = d k
   have h := flip k hk
   have h' := flip (k+1) (by omega)
-  omega
+  exact Nat.add_left_cancel (h'.trans ((Nat.add_comm (d (k+1)) (d k)).trans h).symm)
 
 end OMA.R_oeis_a087676_R1_H2_R2
