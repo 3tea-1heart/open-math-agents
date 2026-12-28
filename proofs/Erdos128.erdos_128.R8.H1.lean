@@ -99,6 +99,7 @@ private lemma countUpper {k : ℕ} (A : Matrix V V ℝ) (h : A.IsHermitian)
   have hy_nn : 0 ≤ A.toQuadraticForm' y.val := hnonneg y.val (LinearMap.mem_ker.mp hy_ker)
   linarith
 
+omit [DecidableEq V] in
 private lemma adjMatrix_mulVec_apply (J : SimpleGraph V) [DecidableRel J.Adj]
     (x : V → ℝ) (u : V) :
     (J.adjMatrix ℝ *ᵥ x) u = ∑ v : V, if J.Adj u v then x v else 0 := by
@@ -128,9 +129,9 @@ private def extAdj (G : SimpleGraph (Fin n)) : ExtV n N → ExtV n N → Prop
 
 private def extGraph (G : SimpleGraph (Fin n)) : SimpleGraph (ExtV n N) where
   Adj := extAdj G
-  symm := by
+  symm := ⟨by
     rintro (⟨u, i⟩ | u | u) (⟨v, j⟩ | v | v) h
-    · exact G.symm h
+    · exact h.symm
     · exact h
     · exact h
     · exact h
@@ -138,12 +139,12 @@ private def extGraph (G : SimpleGraph (Fin n)) : SimpleGraph (ExtV n N) where
     · exact h
     · exact h
     · exact h
-    · exact h
-  loopless := by
+    · exact h⟩
+  loopless := ⟨by
     rintro (⟨u, i⟩ | u | u) h
-    · exact G.loopless u h
+    · exact G.ne_of_adj h rfl
     · exact h
-    · exact h
+    · exact h⟩
 
 private lemma extGraph_no_tri_B (G : SimpleGraph (Fin n)) (w : Fin n)
     {x y : ExtV n N} (hx : (extGraph G).Adj x (.inr (.inr w)))
@@ -154,18 +155,18 @@ private lemma extGraph_no_tri_B (G : SimpleGraph (Fin n)) (w : Fin n)
     have hv : v = w := hy
     have hadj : G.Adj u v := hxy
     subst hu; subst hv
-    exact G.loopless u hadj
+    exact G.ne_of_adj hadj rfl
   · have hu : u = w := hx
     have hv : v = w := hy
     have hlt : v < u := hxy.2
     subst hu; subst hv
-    exact lt_irrefl u hlt
+    exact lt_irrefl _ hlt
   · exact hy
   · have hu : u = w := hx
     have hv : v = w := hy
     have hlt : u < v := hxy.2
     subst hu; subst hv
-    exact lt_irrefl u hlt
+    exact lt_irrefl _ hlt
   · exact hxy
   · exact hy
   · exact hx
@@ -183,7 +184,7 @@ private lemma extGraph_no_tri_A (G : SimpleGraph (Fin n)) (hG : G.CliqueFree 3) 
     have hu : u = v := hxy
     have hlt : w < u := hx.2
     subst hv; subst hu
-    exact lt_irrefl u hlt
+    exact lt_irrefl _ hlt
   · exact hx
   · exact hx
   · exact hx
@@ -191,7 +192,7 @@ private lemma extGraph_no_tri_A (G : SimpleGraph (Fin n)) (hG : G.CliqueFree 3) 
     have hv : v = u := hxy
     have hlt : w < v := hy.2
     subst hu; subst hv
-    exact lt_irrefl v hlt
+    exact lt_irrefl _ hlt
   · exact hy
   · exact hxy
 
@@ -203,10 +204,10 @@ private lemma extGraph_cliqueFree (G : SimpleGraph (Fin n)) (hG : G.CliqueFree 3
   · rcases y with ⟨v, j⟩ | v | v
     · rcases x with ⟨u, i⟩ | u | u
       · exact hG {u, v, w} (SimpleGraph.is3Clique_triple_iff.mpr ⟨hxy, hxz, hyz⟩)
-      · exact extGraph_no_tri_A G hG u ((extGraph G).symm hxy) ((extGraph G).symm hxz) hyz
-      · exact extGraph_no_tri_B G u ((extGraph G).symm hxy) ((extGraph G).symm hxz) hyz
-    · exact extGraph_no_tri_A G hG v hxy ((extGraph G).symm hyz) hxz
-    · exact extGraph_no_tri_B G v hxy ((extGraph G).symm hyz) hxz
+      · exact extGraph_no_tri_A G hG u hxy.symm hxz.symm hyz
+      · exact extGraph_no_tri_B G u hxy.symm hxz.symm hyz
+    · exact extGraph_no_tri_A G hG v hxy hyz.symm hxz
+    · exact extGraph_no_tri_B G v hxy hyz.symm hxz
   · exact extGraph_no_tri_A G hG w hxz hyz hxy
   · exact extGraph_no_tri_B G w hxz hyz hxy
 
@@ -321,14 +322,15 @@ private lemma extGraph_quad_eq (G : SimpleGraph (Fin n))
       dsimp only [sQ]
       apply Finset.sum_congr rfl; intro v _
       by_cases h : G.Adj u v ∧ u < v
-      · simp only [h, ↓reduceIte, sL]
+      · rw [if_pos h]
+        dsimp only [sL]
         apply Finset.sum_congr rfl; intro j _
         have hadj : J.Adj (.inr (.inl u)) (.inl (v, j)) := h
-        simp only [hadj, ↓reduceIte]
-      · simp only [h, ↓reduceIte]
+        rw [if_pos hadj]
+      · rw [if_neg h]
         apply Finset.sum_eq_zero; intro j _
         have hnot : ¬ J.Adj (.inr (.inl u)) (.inl (v, j)) := h
-        simp only [hnot, ↓reduceIte]
+        rw [if_neg hnot]
     have hA : (∑ v : Fin n,
         if J.Adj (.inr (.inl u)) (.inr (.inl v)) then x (.inr (.inl v)) else 0) = 0 := by
       apply Finset.sum_eq_zero; intro v _
@@ -345,7 +347,7 @@ private lemma extGraph_quad_eq (G : SimpleGraph (Fin n))
         · subst hvu
           have hadj : J.Adj (.inr (.inl v)) (.inr (.inr v)) := rfl
           simp only [hadj, ↓reduceIte]
-        · have hnot : ¬ J.Adj (.inr (.inl u)) (.inr (.inr v)) := fun h => hvu h.symm
+        · have hnot : ¬ J.Adj (.inr (.inl u)) (.inr (.inr v)) := fun h => hvu (Eq.symm h)
           simp only [hnot, hvu, ↓reduceIte]
       simp_rw [h1]
       simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -377,9 +379,9 @@ private lemma extGraph_quad_eq (G : SimpleGraph (Fin n))
       apply Finset.sum_congr rfl; intro v _
       by_cases h : G.Adj v u ∧ v < u
       · have hadj : J.Adj (.inl (u, i)) (.inr (.inl v)) := h
-        simp only [h, hadj, ↓reduceIte]
+        rw [if_pos hadj, if_pos h]
       · have hnot : ¬ J.Adj (.inl (u, i)) (.inr (.inl v)) := h
-        simp only [h, hnot, ↓reduceIte]
+        rw [if_neg hnot, if_neg h]
     have hB : (∑ v : Fin n,
         if J.Adj (.inl (u, i)) (.inr (.inr v)) then x (.inr (.inr v)) else 0) =
         x (.inr (.inr u)) := by
@@ -391,7 +393,7 @@ private lemma extGraph_quad_eq (G : SimpleGraph (Fin n))
         · subst hvu
           have hadj : J.Adj (.inl (v, i)) (.inr (.inr v)) := rfl
           simp only [hadj, ↓reduceIte]
-        · have hnot : ¬ J.Adj (.inl (u, i)) (.inr (.inr v)) := fun h => hvu h.symm
+        · have hnot : ¬ J.Adj (.inl (u, i)) (.inr (.inr v)) := fun h => hvu (Eq.symm h)
           simp only [hnot, hvu, ↓reduceIte]
       simp_rw [h1]
       simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -446,11 +448,11 @@ private lemma extGraph_quad_eq (G : SimpleGraph (Fin n))
       apply Finset.sum_congr rfl; intro u _
       apply Finset.sum_congr rfl; intro v _
       by_cases h : G.Adj u v ∧ u < v
-      · have h' : G.Adj v u ∧ u < v := ⟨G.symm h.1, h.2⟩
-        simp only [h, h', ↓reduceIte]
+      · have h' : G.Adj v u ∧ u < v := ⟨h.1.symm, h.2⟩
+        rw [if_pos h', if_pos h]
         ring
-      · have h' : ¬ (G.Adj v u ∧ u < v) := fun ⟨ha, hb⟩ => h ⟨G.symm ha, hb⟩
-        simp only [h, h', ↓reduceIte]
+      · have h' : ¬ (G.Adj v u ∧ u < v) := fun ⟨ha, hb⟩ => h ⟨ha.symm, hb⟩
+        rw [if_neg h', if_neg h]
     have hpull :
         (∑ u : Fin n, ∑ v : Fin n, if G.Adj u v ∧ u < v then sL u * sL v else 0) =
           ∑ u : Fin n, ∑ v : Fin n, sL u * (if G.Adj u v ∧ u < v then sL v else 0) := by
@@ -547,7 +549,11 @@ private lemma extGraph_inertia_eq (G : SimpleGraph (Fin n))
           | .inr (.inr u) => -c u
         map_add' := fun c₁ c₂ => by
           funext z
-          rcases z with ⟨u, i⟩ | u | u <;> simp [neg_add]
+          rcases z with ⟨u, i⟩ | u | u
+          · simp
+          · simp
+          · simp only [Pi.add_apply]
+            ring
         map_smul' := fun r c => by
           funext z
           rcases z with ⟨u, i⟩ | u | u <;> simp [smul_eq_mul, mul_neg] }
@@ -604,6 +610,7 @@ private lemma extGraph_neighborSet_ncard (hN : 0 < N) (G : SimpleGraph (Fin n)) 
   have h3 : (Finset.univ : Finset (Fin n ⊕ (Fin n ⊕ Fin n))).card = 3 * n := by
     simp [Finset.card_univ, Fintype.card_sum, Fintype.card_fin]
     omega
+  dsimp only [J] at h1
   omega
 
 end Extension
