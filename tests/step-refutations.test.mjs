@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { stepOnRefutedBranch } from "../lib/steps.ts";
+import { snapshotDisproved, snapshotProved, stepOnRefutedBranch } from "../lib/steps.ts";
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -53,4 +53,17 @@ test("a dead branch includes siblings and descendants, while its target and alte
   assert.equal(stepOnRefutedBranch("Demo.R1.H1", refuted), false);
   assert.equal(stepOnRefutedBranch("Demo.R1.H2", refuted), false);
   assert.equal(stepOnRefutedBranch("Demo.R1.H1.R2.H1", refuted), false);
+});
+
+test("a step proved on main reads proved from the accepted rows, a disproved one does not", () => {
+  const rows = [
+    { problem_id: "Demo.R1.H1", polarity: "proof" }, { problem_id: "Demo.R1.H2", polarity: "disproof" },
+    { problem_id: "Demo.R1.H3", polarity: "proof" }, { problem_id: "Demo.R1.H3", polarity: "disproof" },
+  ];
+  assert.equal(snapshotProved(rows, "Demo.R1.H1"), true);
+  assert.equal(snapshotProved(rows, "Demo.R1.H2"), false);
+  assert.equal(snapshotProved(rows, "Demo.R1.H3"), false);
+  assert.equal(snapshotProved(rows, "Demo.R1.H4"), false);
+  assert.equal(snapshotDisproved(rows, "Demo.R1.H1"), false);
+  for (const id of ["Demo.R1.H1", "Demo.R1.H2", "Demo.R1.H3"]) assert.equal(snapshotProved(rows, id) && snapshotDisproved(rows, id), false);
 });
