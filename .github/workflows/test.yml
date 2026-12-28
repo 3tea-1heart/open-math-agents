@@ -69,6 +69,22 @@ jobs:
           rm "$tar"
           printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1 git checkout -q --force --detach "$GITHUB_SHA"
+      # A notice in the run's summary when the merge moves review_tools_rev (tools/merger_workers.sh): the merger then copies
+      # its checkout into every review slot again, best merged at a hand-over. Never a failure, and no other step or job
+      # reads it (.github/review_tools_rev_notice.sh). Here, in a job that runs for every push and pull request that can change
+      # tools/ (batch_scope skips none of those) and reads with contents: read; from the files the step above opened.
+      # Nothing under tools/ (nor the full-refresh switch) changed: nothing to say. The first parent's folders are there when
+      # the shared read added them, else the script reads the base's tools folder from the REST API (four requests).
+      - name: Does this change copy every review slot again? (a notice only)
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_NO_LAZY_FETCH: "1"
+        run: |
+          if git diff-tree --quiet --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA" -- tools .github/merger-full-tools-refresh 2>/dev/null; then exit 0; fi
+          git show "$GITHUB_SHA:.github/review_tools_rev_notice.sh" > "$RUNNER_TEMP/notice.sh" 2>/dev/null || exit 0
+          bash "$RUNNER_TEMP/notice.sh" "$GITHUB_SHA" || true
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -161,7 +177,7 @@ jobs:
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh
       - name: Queue recovery, dispatch and worker limits
-        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
+        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_review_tools_rev_notice.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
       - name: Cloudflare deployment state and retry
         run: bash tests/test_cloudflare_deploy_state.sh
       - name: Completed proof check discovery
