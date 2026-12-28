@@ -1946,6 +1946,18 @@ land_audit_switch() {  # 0: the auditor is on (or shadow); 1: off, absent or unr
   case $w in on|shadow) return 0 ;; *) return 1 ;; esac   # (unreadable, off, or no mode (tools/land_audit.py mode_of): off)
 }
 LAND_AUDIT_ON=0; ! land_audit_switch || LAND_AUDIT_ON=1
+# The new checking server's stop (.github/site-ax-lane-stop, check_only_stop above), for a claim that lands on its word
+# (SITE_AX_LAND=1): written by whichever lane or claim met the wrong verdict, it holds for the accepts of every other one
+# too. Read as the land audit's stop is, in the tree of the very main a landing is made on (plan(), plan_holds): that push
+# is refused when main is no longer that commit, so none of its accepts lands on a main that has the stop. No call to
+# GitHub. A tree that cannot be read counts as the stop: the files go back, checked again at a later claim. (A stop that
+# could not be written on main, the tag oma-site-ax/in-use, is not seen here: the lanes read it before a claim)
+AX_LANE_STOP_FILE=.github/site-ax-lane-stop
+ax_stop_at() {  # $1 a commit of main: 0 when the stop is on it, or its tree cannot be read; 1 when not
+  local o
+  o=$("${G[@]}" ls-tree "$1" -- "$AX_LANE_STOP_FILE" 2>/dev/null) && [[ -z $o ]] && return 1
+  return 0
+}
 land_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or, the auditor on, its tree cannot be read), 1 when not
   local o
   [[ -n ${LAND_STOP_SEEN[$1]:-} ]] && return "${LAND_STOP_SEEN[$1]}"
@@ -3221,6 +3233,10 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
       if [[ -n ${ENVC[$i]:-} ]] && land_stop_at "$live"; then   # (the land audit's stop on main now: above)
         lane_audit_back "$i"; continue
       fi
+      if [[ ${SITE_AX_LAND:-0} == 1 && -n ${ENVC[$i]:-} ]] && ax_stop_at "$live"; then   # (ax_stop_at, above)
+        keep_place "$i" "the new checking server is stopped on main ($AX_LANE_STOP_FILE): its accept is not taken, checked again at a later claim" 60
+        log "$p (receipt ${SEQ[$i]}): the new checking server is stopped on main ($AX_LANE_STOP_FILE): its accept does not land"; continue
+      fi
       # The server may have checked an intervening revision, even if a rollback left main
       # identical to START. Compare trees once per distinct environment in this plan.
       if [[ $kind == proofs ]]; then
@@ -3618,6 +3634,7 @@ plan_holds() {
     ch=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --name-only "$1" "$2" 2> /dev/null) || { KEPT=0; return 1; }
     for i in "${LANDED[@]}"; do
       if [[ -n ${ENVC[$i]:-} ]] && land_stop_at "$2"; then log "main moved since the plan, and has the land audit stop ($LAND_STOP_FILE): planned again"; KEPT=0; return 1; fi
+      if [[ ${SITE_AX_LAND:-0} == 1 && -n ${ENVC[$i]:-} ]] && ax_stop_at "$2"; then log "main moved since the plan, and has the new checking server's stop ($AX_LANE_STOP_FILE): planned again"; KEPT=0; return 1; fi
     done
     plan_watch || { KEPT=0; return 1; }
     grep -qxF -f "$BC/plan.watch" <<< "$ch" || rc=$?
