@@ -108,7 +108,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_lucys_moonlight_bb6.main := by
         · change b t % 3 = 2 at reset
           apply ih _ (lt.trans_eq hw) _ mem rfl (n + t + 1)
           rw [advance one]
-          simp [step, reset]
+          simp [step, reset] <;> rfl
   exact done _ 14 seed rfl 3 (by rfl)
 
 end OMA.R_lucys_moonlight_bb6_R1
