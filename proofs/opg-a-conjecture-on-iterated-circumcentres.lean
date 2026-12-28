@@ -190,54 +190,6 @@ open scoped BigOperators RealInnerProductSpace
 
 namespace Goddyn
 
-/-- Equal distances between all the vertices and the centre force a second
-sphere through the vertices, contradicting uniqueness. -/
-private theorem secondSphere {d : ℕ} (hd : 0 < d) (q : Fin (d+1) → E d)
-    (c : E d) (r : ℝ) (hr : 0 < r)
-    (rad : ∀ i, dist (q i) c = r)
-    (pair : ∀ i j, i ≠ j → dist (q i) (q j) = r)
-    (uniq : ∀ z : E d, ∀ s : ℝ, 0 < s → (∀ i, dist (q i) z = s) → z = c) : False := by
-  let u (i : Fin (d+1)) := q i - c
-  let v := ∑ i, u i
-  have hnorm (i) : ‖u i‖ = r := by simpa only [u, dist_eq_norm] using rad i
-  have hdif (i j) (hij : i ≠ j) : ‖u i-u j‖ = r := by
-    rw [show u i - u j = q i-q j by dsimp [u]; abel, ← dist_eq_norm]
-    exact pair i j hij
-  have gram (i j) : ⟪u i, u j⟫ = r^2/2 + if j=i then r^2/2 else 0 := by
-    by_cases hij : j=i
-    · subst j
-      simp only [if_true, real_inner_self_eq_norm_sq, hnorm]
-      ring
-    · rw [if_neg hij, add_zero,
-        real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
-        hnorm i, hnorm j, hdif i j (Ne.symm hij)]
-      ring
-  have row (i) : ⟪u i,v⟫ = ((d:ℝ)+2)*r^2/2 := by
-    simp [v, inner_sum, gram, Finset.sum_add_distrib]
-    ring
-  have hv : v ≠ 0 := by
-    intro he
-    have hh := row (0 : Fin (d+1))
-    rw [he, inner_zero_right] at hh
-    have hp : 0 < ((d:ℝ)+2)*r^2/2 := by positivity
-    linarith
-  let z := c+v
-  have sqdist (i) : dist (q i) z ^ 2 = r^2 - 2*(((d:ℝ)+2)*r^2/2) + ‖v‖^2 := by
-    rw [dist_eq_norm, show q i-z=u i-v by dsimp [z,u]; abel,
-      norm_sub_sq_real, hnorm, row]
-  have allDist (i) : dist (q i) z = dist (q 0) z :=
-    (sq_eq_sq₀ dist_nonneg dist_nonneg).mp ((sqdist i).trans (sqdist 0).symm)
-  have hs : 0 < dist (q 0) z := by
-    apply dist_pos.mpr
-    intro h0
-    let j : Fin (d+1) := ⟨1, by omega⟩
-    have hj : q j = z := dist_eq_zero.mp (by rw [allDist j, h0, dist_self])
-    have hdj := pair 0 j (by intro he; have := congrArg Fin.val he; simp [j] at this)
-    rw [h0, hj, dist_self] at hdj
-    linarith
-  have hz := uniq z _ hs allDist
-  exact hv (add_left_cancel (show c+v=c+0 by simpa [z] using hz))
-
 theorem noShort {d : ℕ} {p : ℕ → E d} (hd : 0 < d) (h : IsCircumcentreSequence d p) :
     ¬ Function.Periodic p (d+2) := by
   intro hp
@@ -268,10 +220,37 @@ theorem noShort {d : ℕ} {p : ℕ → E d} (hd : 0 < d) (h : IsCircumcentreSequ
     have h1 := hs i.castSucc hn
     have h2 := hs m (ne_of_gt j.castSucc_lt_last)
     exact h1.trans (h2.symm.trans ((dist_comm _ _).trans (hq j)))
-  obtain ⟨_, _, _, _, hu⟩ := h 0
-  apply secondSphere hd q (p (d+1)) r hr hq pairs
-  intro z s hs hzs
-  simpa using (hu z s hs (by simpa [q] using hzs)).1
+  let u (i : Fin (d+1)) := q i - p (d+1)
+  let v := ∑ i, u i
+  have hnorm (i) : ‖u i‖ = r := by simpa only [u, dist_eq_norm] using hq i
+  have hdif (i j) (hij : i ≠ j) : ‖u i-u j‖ = r := by
+    rw [show u i - u j = q i-q j by dsimp [u]; abel, ← dist_eq_norm]
+    exact pairs i j hij
+  have gram (i j) : ⟪u i, u j⟫ = r^2/2 + if j=i then r^2/2 else 0 := by
+    by_cases hij : j=i
+    · subst j
+      simp only [if_true, real_inner_self_eq_norm_sq, hnorm]
+      ring
+    · rw [if_neg hij, add_zero,
+        real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
+        hnorm i, hnorm j, hdif i j (Ne.symm hij)]
+      ring
+  have row (i) : ⟪u i,v⟫ = ((d:ℝ)+2)*r^2/2 := by
+    simp [v, inner_sum, gram, Finset.sum_add_distrib]
+    ring
+  -- Equal Gram row sums make the vector sum orthogonal to every step.
+  -- The initial d steps span, yet the common row sum is positive.
+  have hv : v = 0 := by
+    apply local_total hd h 0
+    intro j hj
+    let a : Fin (d+1) := ⟨j, by omega⟩
+    let b : Fin (d+1) := ⟨j+1, by omega⟩
+    have diff : step p (0+j) = u b - u a := by
+      simp [step, u, q, a, b]
+    rw [diff, real_inner_comm, inner_sub_left, row, row, sub_self]
+  have hp' : 0 < ((d:ℝ)+2)*r^2/2 := by positivity
+  rw [← row 0, hv, inner_zero_right] at hp'
+  exact lt_irrefl _ hp'
 
 end Goddyn
 
