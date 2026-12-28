@@ -21,8 +21,12 @@ private theorem unique_fst {α : Type} (l r : List α) (nd : l.Nodup)
       rw [List.zip_cons_cons, List.mem_cons] at hp hq
       rcases hp with rfl | hp <;> rcases hq with rfl | hq
       · rfl
-      · exact False.elim (nd.1 (he.symm ▸ (List.of_mem_zip hq).1 : x ∈ xs))
-      · exact False.elim (nd.1 (he ▸ (List.of_mem_zip hp).1 : x ∈ xs))
+      · have t := (List.of_mem_zip hq).1
+        rw [← he] at t
+        exact False.elim (nd.1 t)
+      · have t := (List.of_mem_zip hp).1
+        rw [he] at t
+        exact False.elim (nd.1 t)
       · exact ih ys nd.2 hp hq
 
 private theorem unique_snd {α : Type} (l r : List α) (nd : r.Nodup)
@@ -37,8 +41,12 @@ private theorem unique_snd {α : Type} (l r : List α) (nd : r.Nodup)
       rw [List.zip_cons_cons, List.mem_cons] at hp hq
       rcases hp with rfl | hp <;> rcases hq with rfl | hq
       · rfl
-      · exact False.elim (nd.1 (he.symm ▸ (List.of_mem_zip hq).2 : y ∈ ys))
-      · exact False.elim (nd.1 (he ▸ (List.of_mem_zip hp).2 : y ∈ ys))
+      · have t := (List.of_mem_zip hq).2
+        rw [← he] at t
+        exact False.elim (nd.1 t)
+      · have t := (List.of_mem_zip hp).2
+        rw [he] at t
+        exact False.elim (nd.1 t)
       · exact ih ys nd.2 hp hq
 
 variable {n : ℕ} {G : Fin n → Fin n → Prop} {C : Finset (Fin n × Fin n)}
