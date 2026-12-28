@@ -65,7 +65,7 @@ theorem main : H1 → H2 → OMA.R_wp_singular_cardinals_hypothesis_R2_H1_R1.H1 
       subst h
       have empty : (∅ : Set ℕ) ∈ U := U.mem_of_superset ltU (fun n hn => (lt_irrefl (g n) hn).elim)
       have he : (∅ : Set ℕ) ∈ U.toFilter := empty
-      exact Filter.empty_notMem he
+      exact Filter.empty_notMem U.toFilter he
     refine ⟨sub hh.1, (total h (sub hh.1) g (sub hg) diff).resolve_right ?_⟩
     intro back
     exact hh.1.2 g (sub hg) back (U.mem_of_superset ltU (fun n hn => le_of_lt (show h n < g n from hn)))
