@@ -1,6 +1,16 @@
 import OMAStatements.S_mo_253709
-import Mathlib
-open MeasureTheory ProbabilityTheory
+import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.Gamma
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.Calculus.Rademacher
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FieldSimp
+open MeasureTheory ProbabilityTheory Real WithLp Module
 open scoped ENNReal NNReal BigOperators
 open OMA.S_mo_253709
 
@@ -10,20 +20,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 private noncomputable def gaussC (E : Type*) [AddCommGroup E] [Module ℝ E] : ℝ :=
-  ((Real.pi / (1 / 2)) ^ ((Module.finrank ℝ E : ℝ) / 2))⁻¹
+  ((Real.pi / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2))⁻¹
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma gaussC_pos : 0 < gaussC E := by
   unfold gaussC
-  exact inv_pos.mpr (Real.rpow_pos_of_pos (by positivity [Real.pi_pos]) _)
+  exact inv_pos.mpr (rpow_pos_of_pos (by positivity [pi_pos]) _)
 
 private lemma density :
     stdGaussian E = (volume : Measure E).withDensity
-      (fun x => ENNReal.ofReal (gaussC E * Real.exp (-(1/2) * ‖x‖^2))) := by
-  let d : E → ℝ := fun x => gaussC E * Real.exp (-(1/2) * ‖x‖^2)
+      (fun x => ENNReal.ofReal (gaussC E * exp (-(1/2) * ‖x‖^2))) := by
+  let d : E → ℝ := fun x => gaussC E * exp (-(1/2) * ‖x‖^2)
   change stdGaussian E = volume.withDensity (fun x => ENNReal.ofReal (d x))
   have hd : Continuous d := by unfold d; fun_prop
-  have hd₀ (x : E) : 0 ≤ d x := mul_nonneg gaussC_pos.le (Real.exp_pos _).le
+  have hd₀ (x : E) : 0 ≤ d x := mul_nonneg gaussC_pos.le (exp_pos _).le
   have hi : Integrable d volume := by
     have hc := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
       (b := (1/2 : ℂ)) (by norm_num) 0 (0 : E)
@@ -42,7 +51,7 @@ private lemma density :
   rw [charFun_stdGaussian, charFun_apply]
   have hν : ν = volume.withDensity (fun x => (↑(d x).toNNReal : ℝ≥0∞)) := rfl
   rw [hν, integral_withDensity_eq_integral_smul hd.measurable.real_toNNReal]
-  simp only [NNReal.smul_def, Real.coe_toNNReal _ (hd₀ _), Complex.real_smul, d,
+  simp only [NNReal.smul_def, coe_toNNReal _ (hd₀ _), Complex.real_smul, d,
     Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_pow, Complex.ofReal_neg,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat, mul_assoc]
   rw [integral_const_mul]
@@ -54,47 +63,47 @@ private lemma density :
   have he : (Complex.I ^ 2 * (‖t‖ : ℂ) ^ 2 / (4 * (1 / 2))) = -(‖t‖ : ℂ)^2 / 2 := by
     rw [Complex.I_sq]; ring
   rw [he, ← mul_assoc, gaussC, Complex.ofReal_inv]
-  rw [show ((Real.pi : ℂ) / (1 / 2)) ^ ((Module.finrank ℝ E : ℂ) / 2) =
-      (((Real.pi / (1 / 2)) ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) by
-    rw [Complex.ofReal_cpow (by positivity [Real.pi_pos])]
+  rw [show ((Real.pi : ℂ) / (1 / 2)) ^ ((finrank ℝ E : ℂ) / 2) =
+      (((Real.pi / (1 / 2)) ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) by
+    rw [Complex.ofReal_cpow (by positivity [pi_pos])]
     push_cast
     rfl]
   rw [inv_mul_cancel₀, one_mul]
-  exact_mod_cast (Real.rpow_pos_of_pos (show 0 < Real.pi / (1/2) by positivity [Real.pi_pos])
-    ((Module.finrank ℝ E : ℝ) / 2)).ne'
+  exact_mod_cast (rpow_pos_of_pos (show 0 < Real.pi / (1/2) by positivity [pi_pos])
+    ((finrank ℝ E : ℝ) / 2)).ne'
 
 private lemma radialMom (q : ℕ) :
     (∫ x, ‖x‖ ^ (2*q) ∂stdGaussian E) ≤
-      ((Module.finrank ℝ E : ℝ) + 2*((q-1 : ℕ) : ℝ))^q := by
+      ((finrank ℝ E : ℝ) + 2*((q-1 : ℕ) : ℝ))^q := by
   by_cases hn : Nontrivial E
   · let : Nontrivial E := hn
-    let d := Module.finrank ℝ E
-    have hd : 0 < d := Module.finrank_pos
+    let d := finrank ℝ E
+    have hd : 0 < d := finrank_pos
     let D : ℝ := d
     have hD : 0 < D := by dsimp [D]; exact_mod_cast hd
     let C : ℝ := gaussC E * D * (volume : Measure E).real (Metric.ball 0 1)
     have exactMom (k : ℕ) :
         (∫ x, ‖x‖ ^ (2*k) ∂stdGaussian E) =
-          C * ((1/2 : ℝ) ^ (-(D + 2*k)/2) * (1/2) * Real.Gamma ((D+2*k)/2)) := by
+          C * ((1/2 : ℝ) ^ (-(D + 2*k)/2) * (1/2) * Gamma ((D+2*k)/2)) := by
       rw [density]
       change (∫ x, ‖x‖ ^ (2*k) ∂volume.withDensity
-        (fun x : E => (↑(gaussC E * Real.exp (-(1/2) * ‖x‖^2)).toNNReal : ℝ≥0∞))) = _
+        (fun x : E => (↑(gaussC E * exp (-(1/2) * ‖x‖^2)).toNNReal : ℝ≥0∞))) = _
       rw [integral_withDensity_eq_integral_smul (by fun_prop)]
-      simp only [NNReal.smul_def, Real.coe_toNNReal _ (mul_nonneg gaussC_pos.le (Real.exp_pos _).le),
+      simp only [NNReal.smul_def, coe_toNNReal _ (mul_nonneg gaussC_pos.le (exp_pos _).le),
         smul_eq_mul, mul_assoc]
-      rw [integral_const_mul, integral_fun_norm_addHaar _ (fun r : ℝ => Real.exp (-(1/2)*r^2) * r^(2*k))]
+      rw [integral_const_mul, integral_fun_norm_addHaar _ (fun r : ℝ => exp (-(1/2)*r^2) * r^(2*k))]
       simp only [nsmul_eq_mul, smul_eq_mul]
       change gaussC E * (D * ((volume : Measure E).real (Metric.ball 0 1) *
-        ∫ r in Ioi (0 : ℝ), r^(d-1) * (Real.exp (-(1/2)*r^2) * r^(2*k)))) = _
-      have hR : (∫ r in Ioi (0 : ℝ), r^(d-1) * (Real.exp (-(1/2)*r^2) * r^(2*k))) =
-          ∫ r in Ioi (0 : ℝ), r^(D+2*k-1) * Real.exp (-(1/2)*r^(2:ℝ)) := by
+        ∫ r in Ioi (0 : ℝ), r^(d-1) * (exp (-(1/2)*r^2) * r^(2*k)))) = _
+      have hR : (∫ r in Ioi (0 : ℝ), r^(d-1) * (exp (-(1/2)*r^2) * r^(2*k))) =
+          ∫ r in Ioi (0 : ℝ), r^(D+2*k-1) * exp (-(1/2)*r^(2:ℝ)) := by
         apply setIntegral_congr_fun measurableSet_Ioi
         intro r hr
         dsimp only
         have hr' : 0 < r := hr
-        rw [Real.rpow_two, show D+2*k-1 = ((d-1+2*k : ℕ) : ℝ) by
+        rw [rpow_two, show D+2*k-1 = ((d-1+2*k : ℕ) : ℝ) by
           simp [D, Nat.cast_sub hd, Nat.cast_add, Nat.cast_mul]; ring,
-          Real.rpow_natCast, pow_add]
+          rpow_natCast, pow_add]
         ring
       rw [hR, integral_rpow_mul_exp_neg_mul_rpow (by norm_num) (by linarith : -1 < D + 2*k - 1)
         (by norm_num)]
@@ -106,9 +115,9 @@ private lemma radialMom (q : ℕ) :
       rw [exactMom, exactMom]
       push_cast
       rw [show (D + 2 * ((k : ℝ) + 1)) / 2 = (D+2*k)/2 + 1 by ring,
-        Real.Gamma_add_one (by positivity),
+        Gamma_add_one (by positivity),
         show -(D + 2 * ((k : ℝ) + 1)) / 2 = -(D+2*k)/2 + (-1) by ring,
-        Real.rpow_add (by norm_num : 0 < (1/2 : ℝ)), Real.rpow_neg_one]
+        rpow_add (by norm_num : 0 < (1/2 : ℝ)), rpow_neg_one]
       norm_num
       ring
     change _ ≤ (D + 2*((q-1 : ℕ) : ℝ))^q
@@ -128,38 +137,24 @@ private lemma radialMom (q : ℕ) :
     | succ q =>
       have hz (x : E) : ‖x‖ = 0 := by rw [Subsingleton.elim x (0 : E), norm_zero]
       simp_rw [hz, zero_pow (by omega : 2 * (q+1) ≠ 0)]
-      simpa using (show 0 ≤ ((Module.finrank ℝ E : ℝ) + 2*(q : ℝ))^(q+1) by positivity)
+      simpa using (show 0 ≤ ((finrank ℝ E : ℝ) + 2*(q : ℝ))^(q+1) by positivity)
 
 private lemma normMoment (q : ℕ) :
     (∫ x, ‖x‖ ^ (2*q) ∂stdGaussian E) ≤
-      (Real.sqrt ((Module.finrank ℝ E : ℝ) + 2*q))^(2*q) := by
-  rw [pow_mul, Real.sq_sqrt (by positivity)]
+      (sqrt ((finrank ℝ E : ℝ) + 2*q))^(2*q) := by
+  rw [pow_mul, sq_sqrt (by positivity)]
   refine (radialMom q).trans (pow_le_pow_left₀ (by positivity) ?_ _)
   gcongr
   omega
 
-private lemma realGauss : stdGaussian ℝ = gaussianReal 0 1 := by
-  apply Measure.ext_of_charFun
-  funext t
-  rw [charFun_stdGaussian, charFun_gaussianReal]
-  simp only [Real.norm_eq_abs, Complex.ofReal_zero, mul_zero, zero_mul, zero_sub, NNReal.coe_one,
-    Complex.ofReal_one, one_mul, ← Complex.ofReal_pow, sq_abs, neg_div]
-
 private lemma projectionMoment (B : E →L[ℝ] ℝ) (q : ℕ) :
-    (∫ x, |B x|^(2*q) ∂stdGaussian E) ≤ (‖B‖ * Real.sqrt (2*q : ℝ))^(2*q) := by
+    (∫ x, |B x|^(2*q) ∂stdGaussian E) ≤ (‖B‖ * sqrt (2*q : ℝ))^(2*q) := by
   let : CompleteSpace E := FiniteDimensional.complete ℝ E
   have hm : Measure.map B (stdGaussian E) = Measure.map (fun r : ℝ => ‖B‖ * r) (stdGaussian ℝ) := by
-    have hb : (∫ x, B x ∂stdGaussian E) = 0 := by
-      calc
-        _ = B (∫ x, id x ∂stdGaussian E) := B.integral_comp_id_comm IsGaussian.integrable_id
-        _ = 0 := by rw [show (∫ x, id x ∂stdGaussian E) = 0 from integral_id_stdGaussian, map_zero]
-    rw [realGauss, IsGaussian.map_eq_gaussianReal, variance_dual_stdGaussian,
-      hb,
-      gaussianReal_map_const_mul]
-    simp only [mul_zero, mul_one]
-    congr 1
-    apply NNReal.eq
-    exact Real.coe_toNNReal _ (by positivity)
+    apply Measure.ext_of_charFun
+    funext t
+    rw [charFun_map_eq_charFunDual_smul,charFunDual_stdGaussian,
+      charFun_map_mul,charFun_stdGaussian,norm_smul,norm_mul,norm_norm,mul_comm ‖t‖]
   rw [← integral_map B.continuous.measurable.aemeasurable (by fun_prop :
       AEStronglyMeasurable (fun r : ℝ => |r|^(2*q)) _), hm,
       integral_map (by fun_prop : AEMeasurable (fun r : ℝ => ‖B‖ * r) _)
@@ -167,9 +162,9 @@ private lemma projectionMoment (B : E →L[ℝ] ℝ) (q : ℕ) :
   simp_rw [abs_mul, abs_of_nonneg (norm_nonneg B), mul_pow]
   rw [integral_const_mul]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  rw [pow_mul, Real.sq_sqrt (by positivity)]
+  rw [pow_mul, sq_sqrt (by positivity)]
   refine (radialMom (E := ℝ) q).trans ?_
-  simp only [Module.finrank_self, Nat.cast_one]
+  simp only [finrank_self, Nat.cast_one]
   cases q with
   | zero => simp
   | succ q =>
@@ -177,44 +172,35 @@ private lemma projectionMoment (B : E →L[ℝ] ℝ) (q : ℕ) :
     exact pow_le_pow_left₀ (by positivity) (by linarith) _
 
 private noncomputable def turn (t : ℝ) (z : E × E) : E × E :=
-  (Real.cos t • z.1 + Real.sin t • z.2, -Real.sin t • z.1 + Real.cos t • z.2)
+  (cos t • z.1 + sin t • z.2, -sin t • z.1 + cos t • z.2)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma turn_norm_sq (t : ℝ) (z : E × E) :
     ‖(turn t z).1‖^2 + ‖(turn t z).2‖^2 = ‖z.1‖^2 + ‖z.2‖^2 := by
   simp only [← real_inner_self_eq_norm_sq, turn, inner_add_left, inner_add_right, real_inner_smul_left,
     real_inner_smul_right]
   linear_combination
-    (inner ℝ z.1 z.1 + inner ℝ z.2 z.2) * Real.sin_sq_add_cos_sq t
+    (inner ℝ z.1 z.1 + inner ℝ z.2 z.2) * sin_sq_add_cos_sq t
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private lemma turn_turn (t : ℝ) (z : E × E) : turn (-t) (turn t z) = z := by
-  ext <;> simp only [turn, Real.cos_neg, Real.sin_neg, neg_neg, smul_add, smul_smul]
-  all_goals match_scalars <;> nlinarith [Real.sin_sq_add_cos_sq t]
-
-private noncomputable def turnIso (t : ℝ) : WithLp 2 (E × E) ≃ₗᵢ[ℝ] WithLp 2 (E × E) where
-  toLinearEquiv :=
-    { toFun := fun z => WithLp.toLp 2 (turn t z.ofLp)
-      invFun := fun z => WithLp.toLp 2 (turn (-t) z.ofLp)
-      left_inv := fun z => congrArg (WithLp.toLp 2) (turn_turn t z.ofLp)
-      right_inv := fun z => by simpa only [neg_neg] using congrArg (WithLp.toLp 2) (turn_turn (-t) z.ofLp)
-      map_add' := by
-        intro x y
-        change WithLp.toLp 2 (turn t (x.ofLp + y.ofLp)) =
-          WithLp.toLp 2 (turn t x.ofLp + turn t y.ofLp)
-        congr 1
-        apply Prod.ext <;> simp only [turn, Prod.fst_add, Prod.snd_add, smul_add] <;> abel
-      map_smul' := by
-        intro c x
-        change WithLp.toLp 2 (turn t (c • x.ofLp)) = WithLp.toLp 2 (c • turn t x.ofLp)
-        congr 1
-        apply Prod.ext <;> simp only [turn, Prod.smul_fst, Prod.smul_snd, smul_add, smul_smul] <;> rw [mul_comm c, mul_comm c] }
-  norm_map' z := by
-    change ‖WithLp.toLp 2 (turn t z.ofLp)‖ = ‖z‖
-    have h : ‖WithLp.toLp 2 (turn t z.ofLp)‖^2 = ‖z‖^2 := by
-      rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.prod_norm_sq_eq_of_L2]
-      exact turn_norm_sq t z.ofLp
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) (by decide : (2 : ℕ) ≠ 0)).mp h
+private noncomputable def turnIso (t : ℝ) : WithLp 2 (E × E) ≃ₗᵢ[ℝ] WithLp 2 (E × E) := by
+  let R : WithLp 2 (E × E) →ₗᵢ[ℝ] WithLp 2 (E × E) := {
+    toFun := fun z => toLp 2 (turn t z.ofLp)
+    map_add' := by
+      intro x y
+      change toLp 2 (turn t (x.ofLp + y.ofLp)) =
+        toLp 2 (turn t x.ofLp + turn t y.ofLp)
+      congr 1
+      apply Prod.ext <;> simp only [turn, Prod.fst_add, Prod.snd_add, smul_add] <;> abel
+    map_smul' := by
+      intro c x
+      change toLp 2 (turn t (c • x.ofLp)) = toLp 2 (c • turn t x.ofLp)
+      congr 1
+      apply Prod.ext <;> simp only [turn, Prod.smul_fst, Prod.smul_snd, smul_add, smul_smul] <;>
+        rw [mul_comm c, mul_comm c]
+    norm_map' := fun z => by
+      apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+      rw [prod_norm_sq_eq_of_L2,prod_norm_sq_eq_of_L2]
+      exact turn_norm_sq t z.ofLp }
+  exact LinearIsometryEquiv.ofSurjective R (LinearMap.injective_iff_surjective.mp R.injective)
 
 private lemma turnLaw (t : ℝ) :
     MeasurePreserving (turn t : E × E → E × E)
@@ -225,9 +211,9 @@ private lemma turnLaw (t : ℝ) :
   have he : MeasurePreserving e ν (stdGaussian (WithLp 2 (E × E))) := by
     refine ⟨e.measurable, Measure.ext_of_charFun ?_⟩
     funext z
-    rw [show (⇑e : E × E → WithLp 2 (E × E)) = WithLp.toLp 2 from rfl, charFun_prod]
+    rw [show (⇑e : E × E → WithLp 2 (E × E)) = toLp 2 from rfl, charFun_prod]
     simp only [charFun_stdGaussian, ← Complex.ofReal_pow]
-    rw [← Complex.exp_add, WithLp.prod_norm_sq_eq_of_L2]
+    rw [← Complex.exp_add, prod_norm_sq_eq_of_L2]
     congr 1
     change -((‖z.ofLp.1‖^2 : ℝ) : ℂ)/2 + -((‖z.ofLp.2‖^2 : ℝ) : ℂ)/2 =
       -((‖z.ofLp.1‖^2 + ‖z.ofLp.2‖^2 : ℝ) : ℂ)/2
@@ -236,9 +222,7 @@ private lemma turnLaw (t : ℝ) :
   have hr : MeasurePreserving (turnIso t : WithLp 2 (E × E) → WithLp 2 (E × E))
       (stdGaussian (WithLp 2 (E × E))) (stdGaussian (WithLp 2 (E × E))) :=
     ⟨(turnIso t).continuous.measurable, stdGaussian_map _⟩
-  have he' : MeasurePreserving e.symm (stdGaussian (WithLp 2 (E × E))) ν :=
-    he.symm
-  exact he'.comp (hr.comp he)
+  exact he.symm.comp (hr.comp he)
 
 private lemma moment_iff {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ} {p : ℕ} (hp : 0 < p) (hf : MemLp f (p : ℝ≥0∞) μ)
@@ -247,45 +231,44 @@ private lemma moment_iff {α : Type*} [MeasurableSpace α] {μ : Measure α}
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
   have hi : 0 ≤ ∫ x, |f x|^p ∂μ := integral_nonneg (fun _ => by positivity)
   rw [hf.eLpNorm_eq_integral_rpow_norm (by simp [hp.ne']) (by simp)]
-  simp only [ENNReal.toReal_natCast, Real.norm_eq_abs, Real.rpow_natCast,
+  simp only [ENNReal.toReal_natCast, norm_eq_abs, rpow_natCast,
     ENNReal.ofReal_le_ofReal_iff hR]
-  rw [← Real.rpow_le_rpow_iff hi (pow_nonneg hR _) (inv_pos.mpr hp'),
-    ← Real.rpow_natCast_mul hR, mul_inv_cancel₀ hp'.ne', Real.rpow_one]
+  rw [← rpow_le_rpow_iff hi (pow_nonneg hR _) (inv_pos.mpr hp'),
+    ← rpow_natCast_mul hR, mul_inv_cancel₀ hp'.ne', rpow_one]
 
 private lemma affineMoment [CompleteSpace E] (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (q : ℕ) (hq : 0 < q) :
     Integrable (fun x : E => (a + b*‖x‖)^(2*q)) (stdGaussian E) ∧
     (∫ x : E, (a + b*‖x‖)^(2*q) ∂stdGaussian E) ≤
-      (a + b*Real.sqrt ((Module.finrank ℝ E : ℝ) + 2*q))^(2*q) := by
+      (a + b*sqrt ((finrank ℝ E : ℝ) + 2*q))^(2*q) := by
   let p := 2*q
   have hp : 0 < p := by omega
   have hp' : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast hp
   let μ := stdGaussian E
   let r : E → ℝ := fun x => ‖x‖
   let c : E → ℝ := fun _ => a
-  let R := Real.sqrt ((Module.finrank ℝ E : ℝ) + 2*q)
+  let R := sqrt ((finrank ℝ E : ℝ) + 2*q)
   have hr : MemLp r (p : ℝ≥0∞) μ :=
     (IsGaussian.memLp_id μ _ (by simp)).norm
   have hc : MemLp c (p : ℝ≥0∞) μ := memLp_const _
   have hs : MemLp (c + b • r) (p : ℝ≥0∞) μ := hc.add (hr.const_smul b)
   have hab (x : E) : 0 ≤ (c + b • r) x := add_nonneg ha (mul_nonneg hb (norm_nonneg _))
-  have hR : 0 ≤ R := Real.sqrt_nonneg _
+  have hR : 0 ≤ R := sqrt_nonneg _
   have hLp := (moment_iff hp hr hR).mp (by simpa [r] using normMoment (E := E) q)
   have hh : eLpNorm (c + b • r) (p : ℝ≥0∞) μ ≤ ENNReal.ofReal (a + b*R) := by
     refine (eLpNorm_add_le hc.aestronglyMeasurable (hr.const_smul b).aestronglyMeasurable hp').trans ?_
     rw [eLpNorm_const_smul, show eLpNorm c (p : ℝ≥0∞) μ = ENNReal.ofReal a by
       rw [eLpNorm_const' _ (by simp [hp.ne']) (by simp)]
-      simp [Real.enorm_eq_ofReal ha],
-      Real.enorm_eq_ofReal hb, ENNReal.ofReal_add ha (mul_nonneg hb hR), ENNReal.ofReal_mul hb]
+      simp [enorm_eq_ofReal ha],
+      enorm_eq_ofReal hb, ENNReal.ofReal_add ha (mul_nonneg hb hR), ENNReal.ofReal_mul hb]
     gcongr
   have hi := hs.integrable_norm_pow'
   have hj := (moment_iff hp hs (add_nonneg ha (mul_nonneg hb hR))).mpr hh
-  simp only [Real.norm_eq_abs, abs_of_nonneg (hab _)] at hi hj
+  simp only [norm_eq_abs, abs_of_nonneg (hab _)] at hi hj
   exact ⟨hi, hj⟩
 
 private noncomputable def quad (g : E → E) (x : E) : ℝ := inner ℝ x (g x)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma norm_g {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (x : E) :
     ‖g x‖ ≤ ‖g 0‖ + c * ‖x‖ := by
   have h := hg.dist_le_mul x 0
@@ -294,7 +277,6 @@ private lemma norm_g {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (x : E
   rw [sub_add_cancel] at ht
   linarith
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma quadDiff {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (x y : E) :
     |quad g x - quad g y| ≤ (‖g 0‖ + c * (‖x‖ + ‖y‖)) * ‖x-y‖ := by
   rw [show quad g x - quad g y = inner ℝ (x-y) (g x) + inner ℝ y (g x-g y) by
@@ -310,7 +292,6 @@ private lemma quadDiff {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (x y
         (mul_le_mul_of_nonneg_left hl (norm_nonneg _))
     _ = _ := by ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma quadFDeriv {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g)
     {x : E} (hx : DifferentiableAt ℝ g x) :
     DifferentiableAt ℝ (quad g) x ∧ ‖fderiv ℝ (quad g) x‖ ≤ ‖g 0‖ + 2*c*‖x‖ := by
@@ -321,7 +302,7 @@ private lemma quadFDeriv {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g)
   apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
   intro v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.id_apply, fderivInnerCLM_apply, id_eq, Real.norm_eq_abs]
+    ContinuousLinearMap.id_apply, fderivInnerCLM_apply, id_eq, norm_eq_abs]
   calc
     _ ≤ _ := abs_add_le _ _
     _ ≤ ‖x‖ * ‖fderiv ℝ g x v‖ + ‖v‖ * ‖g x‖ :=
@@ -340,51 +321,48 @@ private lemma quadMemLp [CompleteSpace E] {g : E → E} {c : ℝ≥0} (hg : Lips
     (IsGaussian.memLp_id μ _ (by simp)).norm
   have h2 : MemLp (fun x : E => ‖x‖^2) (p : ℝ≥0∞) μ := by
     have hh := (IsGaussian.memLp_id μ ((p : ℝ≥0∞) * 2) (ENNReal.mul_ne_top (by simp) (by simp))).norm_rpow_div 2
-    simpa [ENNReal.mul_div_cancel_right, Real.rpow_two] using hh
+    simpa [ENNReal.mul_div_cancel_right, rpow_two] using hh
   refine ((h1.const_mul ‖g 0‖).add (h2.const_mul (c : ℝ))).mono' ?_ (ae_of_all _ ?_)
   · exact (show Continuous (quad g) from continuous_id.inner hg.continuous).aestronglyMeasurable
   · intro x
-    simp only [Real.norm_eq_abs, quad, Pi.add_apply]
+    simp only [norm_eq_abs, quad, Pi.add_apply]
     calc
       _ ≤ ‖x‖ * ‖g x‖ := abs_real_inner_le_norm _ _
       _ ≤ ‖x‖ * (‖g 0‖ + c * ‖x‖) := mul_le_mul_of_nonneg_left (norm_g hg x) (norm_nonneg _)
       _ = _ := by ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma turn_path_lipschitz (z : E × E) :
     LipschitzWith (‖z.1‖₊ + ‖z.2‖₊) (fun t => (turn t z).1) := by
   apply LipschitzWith.of_dist_le_mul
   intro t s
   rw [dist_eq_norm, show (turn t z).1 - (turn s z).1 =
-      (Real.cos t - Real.cos s) • z.1 + (Real.sin t - Real.sin s) • z.2 by
+      (cos t - cos s) • z.1 + (sin t - sin s) • z.2 by
     simp only [turn, sub_smul]; abel]
-  have hc := Real.lipschitzWith_cos.dist_le_mul t s
-  have hs := Real.lipschitzWith_sin.dist_le_mul t s
-  simp only [Real.dist_eq, NNReal.coe_one, one_mul] at hc hs
+  have hc := lipschitzWith_cos.dist_le_mul t s
+  have hs := lipschitzWith_sin.dist_le_mul t s
+  simp only [dist_eq, NNReal.coe_one, one_mul] at hc hs
   calc
     _ ≤ _ := norm_add_le _ _
     _ ≤ dist t s * ‖z.1‖ + dist t s * ‖z.2‖ := by
-      simp only [norm_smul, Real.norm_eq_abs]
+      simp only [norm_smul, norm_eq_abs]
       exact add_le_add (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
         (mul_le_mul_of_nonneg_right hs (norm_nonneg _))
     _ = _ := by simp only [NNReal.coe_add, coe_nnnorm]; ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma turn_norm_le (z : E × E) (t : ℝ) : ‖(turn t z).1‖ ≤ ‖z.1‖ + ‖z.2‖ := by
   unfold turn
   refine (norm_add_le _ _).trans ?_
-  simp only [norm_smul, Real.norm_eq_abs]
-  exact add_le_add ((mul_le_mul_of_nonneg_right (Real.abs_cos_le_one t) (norm_nonneg _)).trans_eq (one_mul _))
-    ((mul_le_mul_of_nonneg_right (Real.abs_sin_le_one t) (norm_nonneg _)).trans_eq (one_mul _))
+  simp only [norm_smul, norm_eq_abs]
+  exact add_le_add ((mul_le_mul_of_nonneg_right (abs_cos_le_one t) (norm_nonneg _)).trans_eq (one_mul _))
+    ((mul_le_mul_of_nonneg_right (abs_sin_le_one t) (norm_nonneg _)).trans_eq (one_mul _))
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma quadPathAC {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (z : E × E) (T : ℝ) :
     AbsolutelyContinuousOnInterval (fun t => quad g (turn t z).1) 0 T := by
   let R := ‖z.1‖₊ + ‖z.2‖₊
   suffices hh : LipschitzWith ((‖g 0‖₊ + 2*c*R)*R) (fun t => quad g (turn t z).1) from
     hh.lipschitzOnWith.absolutelyContinuousOnInterval
   refine LipschitzWith.of_dist_le_mul fun t s => ?_
-  rw [Real.dist_eq]
+  rw [dist_eq]
   have hl := (turn_path_lipschitz z).dist_le_mul t s
   rw [dist_eq_norm] at hl
   have ht := turn_norm_le z t
@@ -397,10 +375,9 @@ private lemma quadPathAC {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) (z
       linarith [mul_le_mul_of_nonneg_left (add_le_add ht hs) c.coe_nonneg]
     _ = _ := by push_cast; ring
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma turnHasDeriv (z : E × E) (t : ℝ) :
     HasDerivAt (fun s => (turn s z).1) (turn t z).2 t :=
-  ((Real.hasDerivAt_cos t).smul_const z.1).add ((Real.hasDerivAt_sin t).smul_const z.2)
+  ((hasDerivAt_cos t).smul_const z.1).add ((hasDerivAt_sin t).smul_const z.2)
 
 private noncomputable def flow (h : E → ℝ) (z : E × E) : ℝ := fderiv ℝ h z.1 z.2
 
@@ -409,25 +386,28 @@ private lemma flowMeas (h : E → ℝ) : Measurable (flow h) := by
       Continuous (fun z : (E →L[ℝ] ℝ) × E => z.1 z.2)).measurable).comp
     (((measurable_fderiv ℝ h).comp measurable_fst).prodMk measurable_snd)
 
+private lemma gaussian_diff {g : E → E} {c : ℝ≥0} (hg : LipschitzWith c g) :
+    ∀ᵐ x ∂stdGaussian E, DifferentiableAt ℝ g x := by
+  rw [density]
+  exact (withDensity_absolutelyContinuous _ _).ae_le hg.ae_differentiableAt
+
 private lemma flowMoment [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     (hg : LipschitzWith c g) (q : ℕ) (hq : 0 < q) :
     let μ := stdGaussian E
     let P := μ.prod μ
     let H := fun z : E × E => |flow (quad g) z|^(2*q)
-    let R := Real.sqrt (2*q : ℝ) *
-      (‖g 0‖ + 2*c*Real.sqrt ((Module.finrank ℝ E : ℝ) + 2*q))
+    let R := sqrt (2*q : ℝ) *
+      (‖g 0‖ + 2*(c:ℝ)*sqrt ((finrank ℝ E : ℝ) + 2*q))
     Integrable H P ∧ (∫ z, H z ∂P) ≤ R^(2*q) := by
   dsimp only
   let μ := stdGaussian E
   let D := fun x => fderiv ℝ (quad g) x
   let p := 2*q
   let H : E × E → ℝ := fun z => |D z.1 z.2|^p
-  let C := Real.sqrt (2*q : ℝ)
+  let C := sqrt (2*q : ℝ)
   let b : E → ℝ := fun x => ‖g 0‖ + 2*c*‖x‖
   have hD : ∀ᵐ x ∂μ, ‖D x‖ ≤ b x := by
-    have hg' : ∀ᵐ x ∂(volume : Measure E), DifferentiableAt ℝ g x := hg.ae_differentiableAt
-    have hd : μ ≪ volume := by rw [show μ = stdGaussian E from rfl, density]; exact withDensity_absolutelyContinuous _ _
-    filter_upwards [hd.ae_le hg'] with x hx using (quadFDeriv hg hx).2
+    filter_upwards [gaussian_diff hg] with x hx using (quadFDeriv hg hx).2
   obtain ⟨hb, hb'⟩ := affineMoment (E := E) ‖g 0‖ (2*c) (norm_nonneg _) (by positivity) q hq
   have hH : Measurable H := (flowMeas (quad g)).abs.pow_const _
   have hx (x : E) : Integrable (fun y => H (x,y)) μ := by
@@ -436,7 +416,7 @@ private lemma flowMoment [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     have hgLp := (hn.const_mul ‖D x‖).mono'
       (D x).continuous.aestronglyMeasurable
       (ae_of_all _ fun y => (D x).le_opNorm y)
-    simpa only [Real.norm_eq_abs] using hgLp.integrable_norm_pow'
+    simpa only [norm_eq_abs] using hgLp.integrable_norm_pow'
   have hB : Integrable (fun x => C^p * (b x)^p) μ := hb.const_mul _
   have hI : ∀ᵐ x ∂μ, (∫ y, H (x,y) ∂μ) ≤ C^p * (b x)^p := by
     filter_upwards [hD] with x hx'
@@ -448,7 +428,7 @@ private lemma flowMoment [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     refine hB.mono' hH.stronglyMeasurable.integral_prod_right.aestronglyMeasurable ?_
     filter_upwards [hI] with x h
     have hh : 0 ≤ ∫ y, H (x,y) ∂μ := integral_nonneg (by intro y; dsimp [H]; positivity)
-    simpa only [Real.norm_eq_abs, abs_of_nonneg hh] using h
+    simpa only [norm_eq_abs, abs_of_nonneg hh] using h
   have hProd : Integrable H (μ.prod μ) := by
     refine (integrable_prod_iff hH.aestronglyMeasurable).mpr ⟨ae_of_all _ hx, ?_⟩
     convert houter using 1
@@ -481,7 +461,7 @@ private lemma centered_le_pair [CompleteSpace E] {g : E → E} {c : ℝ≥0}
   have hh : Integrable h μ := by simpa using (show MemLp (quad g) 1 μ by simpa using quadMemLp hg 1).integrable le_rfl
   have hpm := ((hLp.comp_snd μ).sub (hLp.comp_fst μ)).integrable_norm_pow'
   have hi : Integrable (fun z : E × E => (h z.2 - h z.1)^p) (μ.prod μ) := by
-    simpa only [Real.norm_eq_abs, he.pow_abs, Pi.sub_apply] using hpm
+    simpa only [norm_eq_abs, he.pow_abs, Pi.sub_apply] using hpm
   change (∫ x, |h x - ∫ y, h y ∂μ|^p ∂μ) ≤ _
   change _ ≤ ∫ z : E × E, |h z.2 - h z.1|^p ∂μ.prod μ
   simp_rw [abs_sub_comm (h _) (∫ y, h y ∂μ), he.pow_abs]
@@ -491,7 +471,7 @@ private lemma centered_le_pair [CompleteSpace E] {g : E → E} {c : ℝ≥0}
   intro x
   have hxLp := hLp.sub (memLp_const (h x))
   have hxI : Integrable (fun y => (h y - h x)^p) μ := by
-    simpa only [Real.norm_eq_abs, he.pow_abs, Pi.sub_apply] using hxLp.integrable_norm_pow'
+    simpa only [norm_eq_abs, he.pow_abs, Pi.sub_apply] using hxLp.integrable_norm_pow'
   have hj := he.convexOn_pow.map_integral_le (continuous_id.pow p).continuousOn
     isClosed_univ (ae_of_all _ fun _ => mem_univ _) (hh.sub (integrable_const (h x))) hxI
   simpa only [Pi.sub_apply, integral_sub hh (integrable_const (h x)), integral_const,
@@ -502,8 +482,8 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     let μ := stdGaussian E
     let h := quad g
     (∫ z : E × E, |h z.2 - h z.1|^(2*q) ∂μ.prod μ) ≤
-      (Real.pi/2 * (Real.sqrt (2*q : ℝ) *
-        (‖g 0‖ + 2*c*Real.sqrt ((Module.finrank ℝ E : ℝ) + 2*q))))^(2*q) := by
+      (Real.pi/2 * (sqrt (2*q : ℝ) *
+        (‖g 0‖ + 2*(c:ℝ)*sqrt ((finrank ℝ E : ℝ) + 2*q))))^(2*q) := by
   dsimp only
   let μ := stdGaussian E
   let P := μ.prod μ
@@ -511,9 +491,9 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
   let p := 2*q
   have he : Even p := ⟨q, two_mul q⟩
   let T := Real.pi/2
-  have hT : 0 < T := by positivity [Real.pi_pos]
+  have hT : 0 < T := by positivity [pi_pos]
   let ν := (volume : Measure ℝ).restrict (Ioc 0 T)
-  have hν : ν.real univ = T := by simp [ν, Measure.real, Real.volume_Ioc, hT.le]
+  have hν : ν.real univ = T := by simp [ν, Measure.real, volume_Ioc, hT.le]
   let H : E × E → ℝ := fun z => |flow h z|^p
   let J : ℝ × (E × E) → ℝ := fun w => H (turn w.1 w.2)
   have hturn : Continuous (fun w : ℝ × (E × E) => turn w.1 w.2) := by unfold turn; fun_prop
@@ -533,9 +513,7 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     simp_rw [Real.norm_eq_abs, show ∀ w, |J w| = J w from fun w => abs_of_nonneg (by
       dsimp [J, H]; positivity), hFt]
     exact integrable_const _
-  have hge : ∀ᵐ x ∂μ, DifferentiableAt ℝ g x := by
-    have hd : μ ≪ volume := by rw [show μ = stdGaussian E from rfl, density]; exact withDensity_absolutelyContinuous _ _
-    exact hd.ae_le hg.ae_differentiableAt
+  have hge := gaussian_diff hg
   have hdiff : ∀ᵐ z ∂P, ∀ᵐ t ∂ν, DifferentiableAt ℝ g (turn t z).1 := by
     have hm : MeasurableSet {w : ℝ × (E × E) | DifferentiableAt ℝ g (turn w.1 w.2).1} :=
       (measurableSet_of_differentiableAt ℝ g).preimage
@@ -543,11 +521,7 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     apply (Measure.ae_ae_comm hm).mp
     apply ae_of_all
     intro t
-    have hr : MeasurePreserving (turn t : E × E → E × E) P P := turnLaw t
-    have hf : MeasurePreserving (fun z : E × E => (turn t z).1) P μ :=
-      measurePreserving_fst.comp hr
-    apply ae_of_ae_map hf.measurable.aemeasurable
-    rwa [hf.map_eq]
+    exact (measurePreserving_fst.comp (turnLaw (E := E) t)).quasiMeasurePreserving.ae hge
   have hpoint : ∀ᵐ z ∂P, |h z.2 - h z.1|^p ≤
       T^p * (T⁻¹ * ∫ t, J (t,z) ∂ν) := by
     filter_upwards [hdiff, hJP.prod_left_ae] with z hz hzI
@@ -560,15 +534,15 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
     have hdi : Integrable d ν := hAC.intervalIntegrable_deriv.1.congr hdz
     have hFTC : (∫ t, d t ∂ν) = h z.2 - h z.1 := by
       rw [← integral_congr_ae hdz, ← intervalIntegral.integral_of_le hT.le]
-      simpa only [path, T, turn, Real.cos_zero, Real.sin_zero, Real.cos_pi_div_two,
-        Real.sin_pi_div_two, zero_smul, one_smul, zero_add, add_zero] using hAC.integral_deriv_eq_sub
+      simpa only [path, T, turn, cos_zero, sin_zero, cos_pi_div_two,
+        sin_pi_div_two, zero_smul, one_smul, zero_add, add_zero] using hAC.integral_deriv_eq_sub
     have hz' : IntegrableOn ((fun r : ℝ => r^p) ∘ d) (Ioc 0 T) volume := by
       change Integrable (fun t => (d t)^p) ν
       simpa only [d, J, H, he.pow_abs] using hzI
     have hj := he.convexOn_pow.map_set_average_le (continuous_id.pow p).continuousOn
-      isClosed_univ (by simpa [Real.volume_Ioc] using hT) (by simp [Real.volume_Ioc])
+      isClosed_univ (by simpa [volume_Ioc] using hT) (by simp [volume_Ioc])
       (ae_of_all _ fun _ => mem_univ _) hdi hz'
-    simp only [setAverage_eq, Measure.real, Real.volume_Ioc, sub_zero, ENNReal.toReal_ofReal hT.le,
+    simp only [setAverage_eq, Measure.real, volume_Ioc, sub_zero, ENNReal.toReal_ofReal hT.le,
       smul_eq_mul] at hj
     change (T⁻¹ * ∫ t, d t ∂ν)^p ≤ T⁻¹ * ∫ t, (d t)^p ∂ν at hj
     rw [hFTC, mul_pow, ← he.pow_abs (h z.2 - h z.1)] at hj
@@ -588,9 +562,9 @@ private lemma rotationBound [CompleteSpace E] {g : E → E} {c : ℝ≥0}
       field_simp
     _ ≤ _ := by rw [mul_pow]; exact mul_le_mul_of_nonneg_left hM (by positivity)
 
-private lemma normVec {n : ℕ} (x : Vec n) : ‖WithLp.toLp 2 x‖ = euclid n x := by
+private lemma normVec {n : ℕ} (x : Vec n) : ‖toLp 2 x‖ = euclid n x := by
   rw [EuclideanSpace.norm_eq, euclid]
-  simp only [Real.norm_eq_abs, sq_abs]
+  simp only [norm_eq_abs, sq_abs]
 
 private lemma tail {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
     {u : α → ℝ} {B : ℝ} {p : ℕ} (hu : Integrable (fun x => |u x|^p) μ)
@@ -612,7 +586,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_253709.main := by
   dsimp only
   let E := EuclideanSpace ℝ (Fin n)
   let e := MeasurableEquiv.toLp 2 (Vec n)
-  let g : E → E := fun x => WithLp.toLp 2 (mul n m A (f x.ofLp))
+  let g : E → E := fun x => toLp 2 (mul n m A (f x.ofLp))
   let C : ℝ≥0 := ⟨K*L, mul_nonneg hK hL⟩
   have hlin (y z : Vec m) :
       (fun i => mul n m A y i - mul n m A z i) = mul n m A (fun i => y i-z i) := by
@@ -623,12 +597,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_253709.main := by
     intro x y
     change dist (g x) (g y) ≤ (C : ℝ) * dist x y
     rw [dist_eq_norm, dist_eq_norm]
-    change ‖WithLp.toLp 2 (fun i => mul n m A (f x.ofLp) i - mul n m A (f y.ofLp) i)‖ ≤
-      K*L * ‖WithLp.toLp 2 (fun i => x.ofLp i - y.ofLp i)‖
+    change ‖toLp 2 (fun i => mul n m A (f x.ofLp) i - mul n m A (f y.ofLp) i)‖ ≤
+      K*L * ‖toLp 2 (fun i => x.ofLp i - y.ofLp i)‖
     rw [normVec, normVec, hlin]
     exact (hA _).trans ((mul_le_mul_of_nonneg_left (hf _ _) hK).trans_eq (by ring))
   have hg₀ : ‖g 0‖ ≤ K * euclid m (f (fun _ => 0)) := by
-    change ‖WithLp.toLp 2 (mul n m A (f (fun _ => 0)))‖ ≤ _
+    change ‖toLp 2 (mul n m A (f (fun _ => 0)))‖ ≤ _
     rw [normVec]
     exact hA _
   let h := hval n m A f
@@ -639,8 +613,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_253709.main := by
   have he : MeasurePreserving e ν μ := ⟨e.measurable, map_pi_eq_stdGaussian⟩
   have hEq : H ∘ e = h := by
     funext x
-    change inner ℝ (WithLp.toLp 2 x : EuclideanSpace ℝ (Fin n))
-      (WithLp.toLp 2 (mul n m A (f x))) = hval n m A f x
+    change inner ℝ (toLp 2 x : EuclideanSpace ℝ (Fin n))
+      (toLp 2 (mul n m A (f x))) = hval n m A f x
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp [hval, dotProduct, mul_comm]
   have hmean : (∫ x, h x ∂ν) = ∫ x, H x ∂μ := by
@@ -655,7 +629,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_253709.main := by
   let p := 2*q
   let F : E → ℝ := fun x => |H x - ∫ y, H y ∂μ|^p
   have hF : Integrable F μ := by
-    simpa only [F, Pi.sub_apply, Real.norm_eq_abs] using
+    simpa only [F, Pi.sub_apply, norm_eq_abs] using
       ((hLp p).sub (memLp_const (∫ y, H y ∂μ))).integrable_norm_pow'
   have hF' : F ∘ e = fun x => |h x - ∫ y, h y ∂ν|^p := by
     funext x
@@ -668,22 +642,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_253709.main := by
     change (∫ x, F (e x) ∂ν) ≤ _
     rw [he.integral_comp e.measurableEmbedding F]
     refine ((centered_le_pair hg q).trans (rotationBound hg q hq)).trans ?_
-    apply pow_le_pow_left₀ (by positivity [Real.pi_pos])
-    have hn : Module.finrank ℝ E = n := finrank_euclideanSpace_fin
+    apply pow_le_pow_left₀ (by positivity [pi_pos])
+    have hn : finrank ℝ E = n := finrank_euclideanSpace_fin
     rw [hn]
     simp only [bound, p, C, Nat.cast_mul, Nat.cast_ofNat]
-    have hM : ‖g 0‖ + 2*(K*L)*Real.sqrt ((n : ℝ) + 2*q) ≤
-        K*(euclid m (f (fun _ => 0)) + 2*L*Real.sqrt ((n : ℝ) + 2*q)) := by
+    have hM : ‖g 0‖ + 2*(K*L)*sqrt ((n : ℝ) + 2*q) ≤
+        K*(euclid m (f (fun _ => 0)) + 2*L*sqrt ((n : ℝ) + 2*q)) := by
       calc
-        _ ≤ K * euclid m (f (fun _ => 0)) + 2*(K*L)*Real.sqrt ((n : ℝ) + 2*q) :=
+        _ ≤ K * euclid m (f (fun _ => 0)) + 2*(K*L)*sqrt ((n : ℝ) + 2*q) :=
           add_le_add hg₀ le_rfl
         _ = _ := by ring
-    change (Real.pi/2) * (Real.sqrt (2*q : ℝ) *
-      (‖g 0‖ + 2*(K*L)*Real.sqrt ((n : ℝ) + 2*q))) ≤
-      (Real.pi/2)*Real.sqrt (2*q : ℝ)*K*
-        (euclid m (f (fun _ => 0)) + 2*L*Real.sqrt ((n : ℝ) + 2*q))
+    change (Real.pi/2) * (sqrt (2*q : ℝ) *
+      (‖g 0‖ + 2*(K*L)*sqrt ((n : ℝ) + 2*q))) ≤
+      (Real.pi/2)*sqrt (2*q : ℝ)*K*
+        (euclid m (f (fun _ => 0)) + 2*L*sqrt ((n : ℝ) + 2*q))
     simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hM
-      (show 0 ≤ (Real.pi/2) * Real.sqrt (2*q : ℝ) by positivity [Real.pi_pos])
+      (show 0 ≤ (Real.pi/2) * sqrt (2*q : ℝ) by positivity [pi_pos])
   refine ⟨hpν, hbound, ?_⟩
   intro t ht
   exact tail hpν hbound ht
