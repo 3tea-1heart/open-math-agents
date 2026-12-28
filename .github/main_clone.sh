@@ -166,10 +166,12 @@ steps() {
 }
 
 # the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
-# biggest stay as they are: folding every pack but one outgrew its 900 s, and 8 runs of 27 Dec gave nothing out ("21 packs")
+# biggest stay as they are: folding every pack but one outgrew its 900 s, and 8 runs of 27 Dec gave nothing out ("21 packs").
+# From 27 Dec 18:51Z no run gave one out: folding 13 of 21 outgrew the 900 s too, and 21 was over the limit of 20. Hence 14
+# kept, and a clone whose fold failed is still given out up to 26 packs: a lane adds its own and refuses over 30
 fold() {
   local small n f
-  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed "1,${FOLD_KEEP:-8}d" | cut -d' ' -f2)
+  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed "1,${FOLD_KEEP:-14}d" | cut -d' ' -f2)
   n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
   : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
   while read -r f; do
@@ -183,12 +185,12 @@ check() {
   local n r; WHY=""
   [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=main-clone::no tip to check against"; return 1; }
   find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null   # (what a fetch cut off leaves: up to a whole pack)
-  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || say "the packs could not be folded"
+  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || { find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null; say "the packs could not be folded"; }
   intact || { echo "::error title=main-clone::not given out: $WHY"; return 1; }
   for r in refs/heads/main "$REF"; do
     GT=120 g merge-base --is-ancestor "$TIP" "$r" 2> /dev/null || { echo "::error title=main-clone::not given out: $r does not hold $TIP, where main was before the fetch"; return 1; }
   done
-  n=$(npacks); (( n <= 20 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
+  n=$(npacks); (( n <= 26 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
   say "whole, main at $(g rev-parse refs/heads/main), $n packs, $(du -sb "$WS/.git" | cut -f1) bytes"; out ok=1
 }
 
