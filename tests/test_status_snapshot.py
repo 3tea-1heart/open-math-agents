@@ -567,6 +567,33 @@ with patch.dict(os.environ), patch.object(ss, "read_ledger", raises("writer_stor
 ok(sender_rc == 1 and query.call_count == 1 and sender_params[0] == "sender_status"
    and json.loads(sender_params[1])["red"], "missing credit URL still lets sender failure exit 1 and write its snapshot")
 
+# dead_prs: the last hourly pass of dead-door.yml, read from its log; not known is None, never a 0
+def door_gh(log, done="2026-12-20T10:40:00Z", runs=1):
+    def get(path, raw=False):
+        if "/workflows/" in path:
+            ok("dead-door.yml" in path and "event=schedule" in path, "dead_prs reads the scheduled pass only", path)
+            return {"workflow_runs": [{"id": 7}] * runs}
+        if raw:
+            return log
+        return {"jobs": [{"name": "door", "id": 70}, {"name": "pass", "id": 71, "completed_at": done}]}
+    return get
+T = "2026-12-20T10:39:59.1234567Z "
+DOOR_LOG = T + "##[group]Run python3\n" + T + "dead door: mode=x hours=24 opened=9 open=9 undecided=9\n" + T + "##[endgroup]\n" + T + "answered #5 (notice)\n" + T
+LINE = "dead door: mode=notice hours=24 opened=3 open=1 undecided=0\n"
+DOOR_NOW = dt.datetime(2026, 12, 20, 11, 0, tzinfo=dt.timezone.utc)
+ok(ss.read_dead_door(DOOR_NOW, door_gh(DOOR_LOG + LINE)) == {"at": "2026-12-20T10:40:00.000Z", "opened": 3, "open": 1, "undecided": 0},
+   "dead_prs from the pass's last line")
+for name, get in {"a pass that stopped": door_gh(DOOR_LOG), "a 2-hour pass": door_gh(DOOR_LOG + LINE.replace("24", "2")),
+                  "an old pass": door_gh(DOOR_LOG + LINE, "2026-12-20T07:00:00Z"), "no run": door_gh("", runs=0),
+                  "GitHub refuses": raises("github_unreadable")}.items():
+    ok(ss.read_dead_door(DOOR_NOW, get) is None, f"dead_prs not known: {name}", ss.read_dead_door(DOOR_NOW, get))
+for mode, want in (("", None), ("off", None), ("count", True)):
+    with patch.dict(os.environ, {"DEAD_DOOR": mode}), patch.object(ss, "read_ledger", lambda: row), \
+         patch.object(ss, "read_last_run", lambda: (last, [])), patch.object(ss, "read_dead_door", lambda now: {"at": None, "opened": 0, "open": 0, "undecided": 0}), \
+         patch.object(ss, "d1_query", return_value=[]) as query, contextlib.redirect_stdout(io.StringIO()):
+        ss.main(["sender"], now=NOW)
+    ok(("dead_prs" in json.loads(query.call_args.args[1][1])) == bool(want), f"dead_prs is stored only while the door is on ({mode or 'unset'})")
+
 # The real psql wrapper opens one READ ONLY transaction; its process is stubbed, no network or live database.
 def capture_psql(args, **kwargs):
     with open(args[args.index("-f") + 1]) as f:

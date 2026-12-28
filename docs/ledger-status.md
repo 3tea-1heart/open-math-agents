@@ -100,7 +100,9 @@ Any code makes the snapshot `red`.) A value that is not JSON reads `{"error": "u
 ```
 
 Shown: `rewind_hold` (boolean), `caught_up_through`, `from_sweep`, `caught_up_sweep` (times), `last_run` `{at` (time),
-`exit_code` (integer), `owed_doubts` (its count), `error` (code)`}`.
+`exit_code` (integer), `owed_doubts` (its count), `error` (code)`}`. With the variable `DEAD_DOOR` on, also `dead_prs`
+`{at, opened, open, undecided}`: pull requests opened in the last 24 hours for a file main had already, and not shorter
+(`tools/dead_door.py`, counted every hour); `opened` should read 0, `null` means not known.
 
 `credit_check_last` (`tools/credit_check.py`, which reads D1 and the credit store; "bad" as defined by the reviewers'
 SQL: per receipt exactly one `new` award, and per path exactly one):
