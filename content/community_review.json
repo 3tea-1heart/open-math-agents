@@ -38852,6 +38852,211 @@
     "mradon1337"
    ],
    "issue": 220798
+  },
+  "mo-321137": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/321137",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221034"
+   ],
+   "reason": "Community review (issue 221034): **Lean (`main`):** `def Parallel ... HasDerivWithinAt (fun u = e.coord u (D.action (p u))) (-e.theta t * e.coord t (D.action (p t))) (Icc 0 1) t` and conclusion `e.coord t (D.action (p t)) = Complex.exp (-(∫ u in (0 : ℝ)..t, e.theta u)) * e.coord 0 (D.action (p 0))`. **Source:** \"What is variation of the Chern-Simons action along a path of connections mean in this context? Why can it be computed as claimed?\" https://mathoverflow.net/questions/321137 (2019-01-17) **Why:** \"Parallel\" is defined as the scalar ODE s' = -theta s and the theorem is its solution formula. The data (D, MX, MY) is unconstrained, no Chern-Simons functional or variation appears, and unitarity is unused: a tautological ODE lemma, not the source's question. Checked by hand: the question asks what the variation of the Chern-Simons action along a path of connections means and why it can be computed as claimed. In the statement, `Parallel` is defined as the scalar ODE (d/dt) s(t) = -θ(t) s(t) for the coordinate s(t) = `e.coord t (D.action (p t))` on [0,1], and `main` concludes s(t) = exp(-∫_0^t θ) · s(0). That is the solution formula of the linear ODE used as the definition, valid for arbitrary data D, MX, MY (unit…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221034
+  },
+  "mse-3867716": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://math.stackexchange.com/questions/3867716",
+    "https://github.com/0thernes/right2solve-adversarial-chain",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221750"
+   ],
+   "reason": "Community review (issue 221750): - Source (https://math.stackexchange.com/questions/3867716): \"Open problems that can be stated in Presburger arithmetic\" — a soft reference-request asking for examples of open problems expressible in Presburger arithmetic. - `statements/mse-3867716.lean` defines a finite first-order formula encoding the finite graph Ramsey property `n → (r, b)_2` using only variable equality to `0` (`= 0` vs `≠ 0`, without using `+` or ``) and asserts only that the sentence realizes the finite Ramsey property. As `proofs/mse-3867716.lean` (lines 8–9) notes: \"The truth of any particular unresolved Ramsey threshold is not needed to build its sentence.\" - Encoding a finite-domain graph property in equality logic is a routine exercise and does not settle any open mathematical problem. Audit ledger: https://github.com/0thernes/right2solve-adversarial-chain",
+   "reporter": "0thernes",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 221750
+  },
+  "mo-352333": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/352333.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221795"
+   ],
+   "reason": "Community review (issue 221795): `statements/mo-352333.lean` (on main), source https://mathoverflow.net/questions/352333. `main : ∀ (R S : CommRingCat) (φ : R ⟶ S), Nonempty (Over.map (Spec.map φ.op) ⊣ Over.pullback (Spec.map φ.op))`. The proof is `exact ⟨CategoryTheory.Over.mapPullbackAdj _⟩` (175 bytes): the adjunction \"post-composition ⊣ base change\" holds in any category with pullbacks and is already in Mathlib. The title question (\"What is the left adjoint to base change of schemes?\") is answered by this textbook fact, so the result is known, not a new solution of an open problem. Suggest reclassifying it as known (or settled) rather than crediting it as open.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221795
+  },
+  "mo-466934": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/466934.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221797"
+   ],
+   "reason": "Community review (issue 221797): `statements/mo-466934.lean` (on main), source https://mathoverflow.net/questions/466934. The docstring says: \"The displayed tangent-vector inner products show that its pullback metric is cos²(r) ds² + dr². This gives the requested local metric; the Neumann spectral convergence is not addressed.\" `main` is a conjunction of trigonometric identities (`cos²+sin²=1` forms) and `HasDerivAt` facts for `cos`/`sin`. These are the routine coordinate computations, not the spectral-convergence question the post is about. Not a solution of the problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221797
+  },
+  "mo-52143": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/52143.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221798"
+   ],
+   "reason": "Community review (issue 221798): `statements/mo-52143.lean` (on main), source https://mathoverflow.net/questions/52143. The docstring says: \"For constant forcing c, the quadratic function below satisfies the scaled Poisson equation everywhere and vanishes on the unit circle. The general nonconstant forcing problem is not addressed.\" `main` checks that `u = c (x²+y²−1)/(2(d₁+d₂))` has the stated partial derivatives and vanishes on the unit circle: an explicit special case verified by differentiation of a quadratic. The question (general forcing) is not stated, so this does not solve it.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 221798
+  },
+  "mo-456216": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/456216.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221801"
+   ],
+   "reason": "Community review (issue 221801): `statements/mo-456216.lean` (on main), source https://mathoverflow.net/questions/456216. The docstring says: \"We prove these in the extended-metric setting for arbitrary self-maps; finiteness on compact metric spaces and any established name for this metric are not addressed.\" `main` is: zero diagonal, symmetry, triangle inequality and separation for `iterateDist f g` (a supremum of `edist (f^[n] x) (g^[n] x)`). These are routine properties of a supremum of extended distances. The parts the docstring says are not addressed are what the question asks, so this does not solve it.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 221801
+  },
+  "mo-427816": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/427816.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221893"
+   ],
+   "reason": "Community review (issue 221893): `statements/mo-427816.lean` (on main), source https://mathoverflow.net/questions/427816. The docstring says: \"This is the one-dimensional polynomial de Rham case mentioned in the question; it does not prove the general polynomial-to-smooth transfer.\" `main : ∀ {K} [Field K] [CharZero K] (p : K[X]), ∃ q, q.derivative = p`. This is integrating monomials term by term (`a X^n ↦ a/(n+1) X^(n+1)`), a standard first-year fact that the question mentions only as a known special case. The question itself (the general polynomial-to-smooth transfer) is explicitly not stated, so a proof of `main` does not solve the problem. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 221893
+  },
+  "mo-403687": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/403687.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221894"
+   ],
+   "reason": "Community review (issue 221894): `statements/mo-403687.lean` (on main), source https://mathoverflow.net/questions/403687. The docstring says: \"This verifies the full general linear group example in the question; it does not classify its subgroups.\" `main`: for finite-dimensional `V` over a field and nonzero `x y`, `∃ g : V ≃ₗ[K] V, g x = y`. This is standard linear algebra (extend `x` and `y` to bases), and the question gives it as an example. What the question asks (which subgroups act transitively) is explicitly not formalized, so this does not solve it. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221894
+  },
+  "mo-431639": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/431639.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221897"
+   ],
+   "reason": "Community review (issue 221897): `statements/mo-431639.lean` (on main), source https://mathoverflow.net/questions/431639. The docstring says: \"This is a concrete flat case, not a classification of applications on curved manifolds.\" `main`: `deriv (deriv (fun t = a e^{λt} + b e^{−λt})) x − λ² (a e^{λx} + b e^{−λx}) = 0`. This is differentiating an exponential twice, a calculus exercise. The question is about the screened Poisson equation on curved manifolds, and that is not stated. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 221897
+  },
+  "mo-423993": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/423993.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221899"
+   ],
+   "reason": "Community review (issue 221899): `statements/mo-423993.lean` (on main), source https://mathoverflow.net/questions/423993. The docstring says: \"This is a concrete annular case, not a general domain well-posedness theorem.\" `main`: `a + (b−a)/(log R − log r) · (log‖z‖ − log r)` is harmonic on `r ‖z‖ R` and equals `a` and `b` on the two boundary circles. This is the textbook explicit solution of the Dirichlet problem for an annulus with constant data, which follows from `log‖z‖` being harmonic away from 0. The question (general domains) is not stated, so this does not solve it. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 221899
+  },
+  "mo-424653": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/424653.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221902"
+   ],
+   "reason": "Community review (issue 221902): `statements/mo-424653.lean` (on main), source https://mathoverflow.net/questions/424653. The docstring says: \"This checks the algebraic symmetries underlying the cyclic covers, without proving their degrees or determining cyclic gonality.\" `main`: if `ζ^n = 1` and `η^m = 1` then `(ζs)^n = (ηt)^m + 1 ↔ s^n = t^m + 1`, together with `ζ⁻¹(ζs) = s` and `η⁻¹(ηt) = t`. The proof is `mul_pow` plus `inv_mul_cancel₀` (516 bytes). The question (degrees of the covers and cyclic gonality of the curve) is explicitly not formalized. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221902
+  },
+  "mo-312627": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/312627.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221904"
+   ],
+   "reason": "Community review (issue 221904): `statements/mo-312627.lean` (on main), source https://mathoverflow.net/questions/312627. The docstring says: \"This answers the question in the n=1 case; the principally interesting n=2 case is not addressed.\" `main`: in `K[X]/(X³)`, the class of `X²` is nonzero and `X · X² = 0`. This is a one-variable degree check. The docstring itself says the question is about the noncommutative n ≥ 2 case, so a proof of `main` does not solve the problem. Suggested action: reclassify this as a known/partial result, so that a proof of it is not credited as solving an open MathOverflow problem.",
+   "reporter": "lwcfr",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 221904
+  },
+  "mo-269405": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/269405",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-269405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-269405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222870"
+   ],
+   "reason": "Community review (issue 222870): The MathOverflow post asks whether a numerical near-identity is a coincidence or has a structural explanation, mentioning 'up to $3\\times 10^{-10}$ relative precision' only as an informal order-of-magnitude figure. By turning that rounded description into the exact theorem relativeError = 3 * 10^(-10) in statements/mo-269405.lean (line 38), PR #206321 merely disproves an overstated background precision estimate (~3.53e-10) rather than answering the question. Source: https://mathoverflow.net/questions/269405 and statement file https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-269405.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-269405.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222870
+  },
+  "mo-270401": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/270401",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270401.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270401.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222871"
+   ],
+   "reason": "Community review (issue 222871): The MathOverflow question seeks irreducible polynomials with prescribed singularities by 'prescribing the branches (polynomials $p,q$)', which requires non-constant polynomials defining curves rather than units. Because statements/mo-270401.lean (lines 13, 18-26) leaves constant polynomials unrestricted, PR #210139 disproves main via the degenerate witness p = 1, q = 1 where R[x,y]/(1) is the zero ring rather than addressing any singularity branches. Source: https://mathoverflow.net/questions/270401 and statement file https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270401.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270401.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222871
   }
  },
  "known": {
@@ -72931,6 +73136,186 @@
     "mradon1337"
    ],
    "issue": 220833
+  },
+  "mo-363550": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/363550",
+    "https://github.com/lefttosolve2/open-math-agents/issues/220836"
+   ],
+   "reason": "Community review (issue 220836): **Lean (`main`):** `theorem main : ∃ T : Lp ℝ 2 muPos →L[ℝ] Lp ℝ 2 muPos, ∀ f, ∀ᵐ x ∂muPos, Integrable (fun y = besselKernel x y * f y) muPos ∧ (T f) x = ∫ y, besselKernel x y * f y ∂muPos` **Source:** MO answer 363574, 2020-06-19 (https://mathoverflow.net/questions/363550): \"Yes it is. A sufficient condition for the boundedness of an integral operator ... Tf(x)=∫K(xy)f(y)dy is ∫|K(x)|/√x dx = C ∞ ... In our situation K(x)=J_1(2√x)/√x and C=∫|J_1(2√x)|/x ∞.\" **Why:** The answer settles boundedness of exactly this operator on L^2(0,∞) in 2020. Checked by hand (Stack Exchange API): answer 363574 by Giorgio Metafune (2020-06-19, score 1) answers \"Yes it is\". An operator Tf(x) = ∫_0^∞ K(xy) f(y) dy is bounded on L²(0,∞) whenever ∫_0^∞ |K(x)|/√x dx = C ∞ (Schur test). Here K(x) = J_1(2√x)/√x, and C = ∫ |J_1(2√x)|/x dx ∞ because J_1(x) ≈ x at 0 and |J_1(x)| ≤ C/√x at ∞. `main` asserts exactly this: a bounded operator T on L²((0,∞)) given a.e. by the absolutely convergent integral with `besselKernel x y = J_1(2√(xy))/√(xy)`. PR #216610 is from 2026-12-06. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220836
+  },
+  "oeis-a274315": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://oeis.org/A269526",
+    "https://github.com/lefttosolve2/open-math-agents/issues/220857"
+   ],
+   "reason": "Community review (issue 220857): **Lean (`main`):** `theorem main : Set.BijOn firstRow {k | 1 ≤ k} {v | 1 ≤ v}` **Source:** OEIS A269526 (https://oeis.org/A269526): \"Theorem R (Rob Pratt, Bob Selcoe, N. J. A. Sloane, Jul 02 2016): Every row is a permutation of the natural numbers. Proof: Fix n, and suppose j is the smallest number missing from that row. ...\" A274315 is the first row of A269526 (submitted Jun 29 2016, \"Conjectured to be a permutation\" is stale). **Why:** The counting argument in the proof file is the same as the A269526 proof; settled in the cross-referenced entry in 2016. Checked by hand (OEIS text): A274315 is \"First row of infinite Sudoku-type array A269526\", and its comment \"Conjectured to be a permutation of the natural numbers\" is stale. A269526 states \"Theorem R (Rob Pratt, Bob Selcoe, N. J. A. Sloane, Jul 02 2016): Every row is a permutation of the natural numbers\", with a proof. `main` (`firstRow` is a bijection from {k ≥ 1} onto {v ≥ 1}) is the row-1 case of Theorem R. PR #218399 is from 2026-12-07. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220857
+  },
+  "mo-455975": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/455975",
+    "https://github.com/lefttosolve2/open-math-agents/issues/220862"
+   ],
+   "reason": "Community review (issue 220862): **Lean (`main`):** `∃ (X : Type) (_ : TopologicalSpace X), T2Space X ∧ CountableExtent X ∧ PointsGδ X ∧ Cardinal.continuum Cardinal.mk X` **Source:** comment by Santi Spadaro (asker), 2023-10-08, https://mathoverflow.net/questions/455975 : \"if $\\kappa$ is any cardinal ..., the space of all ordinals of countable cofinality which are less than $\\kappa$ has countable extent.\" (plus the earlier comment by Anonymous, 2023-10-08, on the first countable subspace of ordinals). **Why:** the ordinal space (first countable, hence points G_δ, Hausdorff, size κ continuum) is the example given in the comments two years before the PR (PR created 2026-12-07); the file header admits this. mo-405919: FAITHFUL mo-457525: FAITHFUL mo-331122: FAITHFUL mo-50327: FAITHFUL mo-126440: FAITHFUL Checked by hand (Stack Exchange API, comments of 2023-10-08): an anonymous commenter observes that for an ordinal κ of uncountable cofinality, the subspace X of κ obtained by removing all points of uncountable cofinality is first countable and countably compact, hence has countable extent, and \"κ can be arbitrarily large\". The asker (Santi Spadaro) confirms and adds that the ordinals of countable cofinality below any…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220862
+  },
+  "mo-439671": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/a/440347",
+    "https://github.com/lefttosolve2/open-math-agents/issues/220875"
+   ],
+   "reason": "Community review (issue 220875): **Lean (`main`):** `theorem main : ∀ (d : ℕ) (G : Subgroup (SpecialOrthogonal d)) [Finite G], Claim ℝ d G ∧ Claim ℂ d G` (flat G-equivariant bundle on the ball is equivariantly trivial) **Source:** MO answer 440347, https://mathoverflow.net/a/440347 (2023-02-07): \"The answer is \"yes\". The trivialisation is given by parallel transport along radial lines starting at $0\\in B$. If the connection is $G$ equivariant, then elements of $G$ map parallel sections to parallel sections, so you get the desired \"$G$-equivariant trivial bundle\".\" **Why:** The accepted-style answer proves exactly the formal claim (the statement header credits it). The formalization (atlas of parallel frames) is a faithful flat-bundle encoding; only the Lean verification is new. Checked by hand (Stack Exchange API): answer 440347 by Sebastian Goette (2023-02-07, score 1): \"The answer is \"yes\". The trivialisation is given by parallel transport along radial lines starting at 0 ∈ B. If the connection is G equivariant, then elements of G map parallel sections to parallel sections, so you get the desired \"G-equivariant trivial bundle\".\" Since finite G ⊂ SO(d) fixes 0 and preserves radial lines, this proves `main`, the G…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220875
+  },
+  "mo-395098": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/220876"
+   ],
+   "reason": "Community review (issue 220876): **Lean (`main`):** `main : ∃ C 0, ∀ m d B, ... Integrable (err m d B) ∧ ∫ err ≤ C * ‖Σ‖ * max (√(r/m)) (r/m)` **Source:** Koltchinskii–Lounici, arXiv:1405.2468 (2014, Bernoulli 2017): \"E‖Σ̂-Σ‖ ≍ ‖Σ‖ (√(r(Σ)/n) ∨ r(Σ)/n)\" for Gaussian; the statement header cites it as the answer. **Why:** The dimension-free bound asked in the question (2021) was published in 2014/2017; the formalization just re-proves it. Checked by hand (arXiv API): Koltchinskii and Lounici, \"Concentration inequalities and moment bounds for sample covariance operators\", arXiv:1405.2468 (2014-05-10; Bernoulli 2017). The abstract states for i.i.d. centered Gaussian X that E‖Σ̂ - Σ‖ ≍ ‖Σ‖ (√(r(Σ)/n) ∨ r(Σ)/n) with r(Σ) = (E‖X‖)²/‖Σ‖, so the upper bound is dimension-free. In finite dimension r(Σ) is equivalent to tr Σ/‖Σ‖ up to absolute constants. `main` is exactly this upper bound with an absolute constant C, and the statement header cites the paper as the answer. The question is from 2021, PR #210753 from 2026-12-06. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220876
+  },
+  "mo-258887": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/258887",
+    "https://github.com/lefttosolve2/open-math-agents/issues/220882"
+   ],
+   "reason": "Community review (issue 220882): **Lean (`main`):** `∃ K L ..., FiniteDimensional K L ∧ IsPurelyInseparable K L ∧ ∀ s : Finset L, adjoin K s = ⊤ → finrank K L ∏ a ∈ s, finrank K (adjoin K {a})` **Source:** https://mathoverflow.net/questions/258887 answer 389977 (2021-04-12): \"k_2/k_0 ... is non-simple purely inseparable ... of degree 8 over k_0 ... every element of k_2\\k_1 is of degree 4 over k_0 ... the left-hand side ... is 16 and the right-hand side is 8\" (also cites Rasala 1971). **Why:** The answer gives an explicit purely inseparable counterexample with the same non-equality, with proof; the formal statement is that existence claim. Checked by hand (Stack Exchange API): answer 389977 by David Stewart (2021-04-12, score 1) takes k_0 = F_2(t,u,v), k_1 = k_0(t^{1/2}) and k_2 = k_1(α, β) with α = u^{1/2} t^{1/4}, β = (t^{1/2} + v)^{1/2}. Then k_2/k_0 is purely inseparable of degree 8 and non-simple over k_1, and every element of k_2 \\ k_1 has degree 4 over k_0. Any finite generating set s of k_2/k_0 therefore contains at least two elements outside k_1, each of degree 4, so ∏_{a∈s} [k_0(a):k_0] ≥ 16 8 = [k_2:k_0]. That is exactly the witness `main` asserts (finite purely inseparable L/K with finrank ∏ over every…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 220882
+  },
+  "mo-448742": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/448742",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221027"
+   ],
+   "reason": "Community review (issue 221027): **Lean (`main`):** `∃ L : E →L[ℂ] ℂ, ‖L‖ ≤ 1 ∧ ∀ u : D, (∀ i, r u i = 1) → L u = (sInf (cutoffNorm r) : ℝ)` **Source:** https://mathoverflow.net/questions/448742 (asked 2023-06-13): \"they have constructed L ∈ closure(A(G))* with ‖L‖≤1 and L(u)=Λ_U if u(x)=1 for x∈U, which they say follows from an application of the Hahn-Banach theorem.\" **Why:** The formal claim is the abstract Hahn-Banach step of Cowling-Haagerup Cor. 1.5 (1989), already asserted there; the Lean proof is a plain Hahn-Banach argument. Paper itself not opened. Checked by hand: the question (2023-06-13) quotes Cowling and Haagerup (1989, Cor. 1.5): they construct L ∈ closure(A(G))* with ‖L‖ ≤ 1 and L(u) = Λ_U whenever u(x) = 1 for x ∈ U, \"which they say follows from an application of the Hahn-Banach theorem\". The asker only asks how the Hahn-Banach step goes. `main` is exactly this functional (norm ≤ 1, value = inf of the cutoff norms on functions equal to 1 on U), and the merged proof is a plain Hahn-Banach argument. PR #178821 is from 2026-12-02. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221027
+  },
+  "mo-302993": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/302993,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221071"
+   ],
+   "reason": "Community review (issue 221071): **Lean (`main`):** `theorem main : ¬ ∃ X : Set (ℝ × ℝ), IsCompact X ∧ IsConnected X ∧ Linear X ∧ Triodic X ∧ TreeLike X` **Source:** \"I think your suspicion is correct. ... In a tree-like continuum, two points cannot be joined by two different arcs. ... Two of the $t_i$ lie on the same side of $s$, so one of these intervals contains another. ... Hence no such continuum exists. In fact, the planarity assumption is unnecessary.\" (https://mathoverflow.net/questions/302993, answer 514620, 2026-08-24) **Why:** The answer proves exactly the formal claim (same pigeonhole on the three arc endpoints) before the PR (created 2026-12-07). (All other batch items: FAITHFUL) mo-87050: FAITHFUL mo-94068: FAITHFUL mo-74046: FAITHFUL mo-315791: FAITHFUL mo-148723: FAITHFUL mo-370004: FAITHFUL mo-238182: FAITHFUL oeis-a329107: FAITHFUL Checked by hand (Stack Exchange API): answer 514620 (2026-08-24, score 0) proves non-existence. In a tree-like continuum two points are joined by at most one arc. For a continuous bijection f : [0,1) → X, the arc from f(a) to f(b) (a b) is f([a,b]), since f restricted to the compact interval is an embedding. If f(s) is the centre of a triod with endpoints f(t_1), f(t_2…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 221071
+  },
+  "mo-455753": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/455753",
+    "https://github.com/0thernes/right2solve",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221679"
+   ],
+   "reason": "Community review (issue 221679): statements/mo-455753.lean (lines 7-13) notes that the asker's remark \"Q_u(phi) = 0 means local minimum\" on https://mathoverflow.net/questions/455753 was already refuted directly in two comments on the MathOverflow post itself (citing -x^100 and x^4 - y^4). Lines 25-26 of statements/mo-455753.lean formalize only the elementary one-variable calculus statement that every smooth f : R - R with f'(0) = 0 and f''(0) = 0 has a local minimum at 0, which proofs/mo-455753.lean disproves with f(x) = -x^4. Because this was already answered on MathOverflow (and is a standard first-year calculus counterexample rather than an open problem), it should be classified as already settled elsewhere (known). Audit record: https://github.com/0thernes/right2solve .",
+   "reporter": "0thernes",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 221679
+  },
+  "mse-511808": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://math.stackexchange.com/questions/511808/using-the-brun-sieve-to-show-very-weak-approximation-to-twin-prime-conjecture",
+    "https://github.com/0thernes/right2solve-adversarial-chain",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221730"
+   ],
+   "reason": "Community review (issue 221730): - `statements/mse-511808.lean` (lines 22–23) states `{p : ℕ | p.Prime ∧ (p + 2).primeFactorsList.length ≤ 20}.Infinite`. - The source post (https://math.stackexchange.com/questions/511808/using-the-brun-sieve-to-show-very-weak-approximation-to-twin-prime-conjecture) explicitly identifies this as an MIT OCW analytic number theory homework exercise (\"Use Brun's Sieve to show that there are infinitely many primes p such that p+2 is the product of at most 20 primes\") and itself mentions Chen's far stronger theorem. - Viggo Brun (1919, *Bull. Sci. Math.* 43, pp. 100–104, 124–128) proved infinitely many primes satisfy Ω(p + 2) ≤ 9 (already strictly stronger than ≤ 20), and Chen Jingrun (1973, *Sci. Sinica* 16, pp. 157–176) proved infinitely many primes satisfy Ω(p + 2) ≤ 2. - The merged file `proofs/mse-511808.lean` explicitly labels itself a Brun-sieve formalization. This is a formalization of a classical textbook result (`known`), not an open problem. Audit ledger: https://github.com/0thernes/right2solve-adversarial-chain",
+   "reporter": "0thernes",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 221730
+  },
+  "mo-208955": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/208955",
+    "https://github.com/0thernes/right2solve-adversarial-chain",
+    "https://github.com/lefttosolve2/open-math-agents/issues/221741"
+   ],
+   "reason": "Community review (issue 221741): - `statements/mo-208955.lean` (lines 17–18) states: `∀ (n : ℕ), 0 n → ∀ a : Fin n → ℝ, (∀ j, 0 ≤ a j) → ‖RowCirculant a‖ = ∑ j, a j`. - This is a classical elementary consequence of standard textbook linear algebra cited in the MathOverflow question itself (https://mathoverflow.net/questions/208955): 1. Every circulant matrix is normal and unitarily diagonalized by the discrete Fourier transform (Philip J. Davis, *Circulant Matrices*, Wiley 1979, Theorem 3.2.2), so its operator 2-norm equals its spectral radius `max_m |∑_k a_k ω^{km}|`. 2. When `a_k ≥ 0`, the triangle inequality gives `|∑_k a_k ω^{km}| ≤ ∑_k a_k`, attained at `m = 0` (`ω^0 = 1`); equivalently, every row sum and column sum equals `∑_k a_k`, so Schur's test / Perron–Frobenius immediately yields `‖RowCirculant a‖₂ = ∑_k a_k`. - General-dimension row/column-sum invariance proof and audit ledger: https://github.com/0thernes/right2solve-adversarial-chain",
+   "reporter": "0thernes",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 221741
+  },
+  "mo-302132": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/302132",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-302132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-302132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/222874"
+   ],
+   "reason": "Community review (issue 222874): The question in https://mathoverflow.net/questions/302132 was already settled negatively in the MathOverflow thread itself, using the doubled-origin non-separated etale local isomorphism. The Lean disproof implements the same gluing-with-doubled-point construction over `Spec ℤ`. - Source ( https://mathoverflow.net/questions/302132 ): asks \"Let $\\phi:X\\to Y$ be an étale morphism of Noetherian schemes. Does $\\phi$ have to be quasi-affine? In other words, if $Y$ is affine does it mean that $X$ is quasi-affine?\". - Prior art ( https://mathoverflow.net/questions/302132 ): Marc Hoyois characterized quasi-affine etale morphisms via separatedness, and Denis Nardin commented: \"Silly example: the line with two origins projecting to $\\mathbb{A}^1$ is étale (it’s even a local isomorphism!) but it is certainly not quasi-affine.\" - Lean (`proofs/mo-302132.lean`): glues two copies of `Spec R` along `Spec (Localization.Away r)` (`XX (CommRingCat.of (ULift.{w} ℤ)) 2`) and proves `not_sep`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-302132.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-302132.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 222874
   }
  },
  "checked": {
