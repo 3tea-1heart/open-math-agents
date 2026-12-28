@@ -517,15 +517,15 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
     have hadj : ∀ i j : Fin 6, H'.Adj i j ↔ adj1 mv i j = true := by
       apply adj_iff_of_lt H' (adj1 mv) (adj1_symm mv) (adj1_diag mv)
       apply fin6_lt_cases (fun i j => H'.Adj i j ↔ adj1 mv i j = true)
-      · rw [h0_nbr]; dsimp only [adj1]; decide
-      · rw [h0_nbr]; dsimp only [adj1]; decide
-      · rw [h0_nbr]; dsimp only [adj1]; decide
-      · rw [h0_nbr]; dsimp only [adj1]; decide
-      · rw [h0_nbr]; dsimp only [adj1]; decide
-      · exact iff_of_false (h1_no 2 (by decide)) (by decide)
-      · exact iff_of_false (h1_no 3 (by decide)) (by decide)
-      · exact iff_of_false (h1_no 4 (by decide)) (by decide)
-      · exact iff_of_false (h1_no 5 (by decide)) (by decide)
+      · change H'.Adj 0 1 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 2 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 3 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 4 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 5 ↔ false = true; rw [h0_nbr]; decide
+      · exact iff_of_false (h1_no 2 (by decide)) (by change false ≠ true; decide)
+      · exact iff_of_false (h1_no 3 (by decide)) (by change false ≠ true; decide)
+      · exact iff_of_false (h1_no 4 (by decide)) (by change false ≠ true; decide)
+      · exact iff_of_false (h1_no 5 (by decide)) (by change false ≠ true; decide)
       · change H'.Adj 2 3 ↔ mv.testBit 0 = true; rw [hb0]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 2 4 ↔ mv.testBit 1 = true; rw [hb1]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 2 5 ↔ mv.testBit 2 = true; rw [hb2]; exact ⟨decide_eq_true, of_decide_eq_true⟩
@@ -536,10 +536,22 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
       dsimp only [tf1]
       simp only [Bool.and_eq_true]
       refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-      · exact not_and3 fun h0 h1 h3 => htri 2 3 4 ((hadj 2 3).mpr h0) ((hadj 3 4).mpr h3) ((hadj 2 4).mpr h1)
-      · exact not_and3 fun h0 h2 h4 => htri 2 3 5 ((hadj 2 3).mpr h0) ((hadj 3 5).mpr h4) ((hadj 2 5).mpr h2)
-      · exact not_and3 fun h1 h2 h5 => htri 2 4 5 ((hadj 2 4).mpr h1) ((hadj 4 5).mpr h5) ((hadj 2 5).mpr h2)
-      · exact not_and3 fun h3 h4 h5 => htri 3 4 5 ((hadj 3 4).mpr h3) ((hadj 4 5).mpr h5) ((hadj 3 5).mpr h4)
+      · apply not_and3; intro h0 h1 h3
+        exact htri 2 3 4 ((hadj 2 3).mpr (by change mv.testBit 0 = true; exact h0))
+          ((hadj 3 4).mpr (by change mv.testBit 3 = true; exact h3))
+          ((hadj 2 4).mpr (by change mv.testBit 1 = true; exact h1))
+      · apply not_and3; intro h0 h2 h4
+        exact htri 2 3 5 ((hadj 2 3).mpr (by change mv.testBit 0 = true; exact h0))
+          ((hadj 3 5).mpr (by change mv.testBit 4 = true; exact h4))
+          ((hadj 2 5).mpr (by change mv.testBit 2 = true; exact h2))
+      · apply not_and3; intro h1 h2 h5
+        exact htri 2 4 5 ((hadj 2 4).mpr (by change mv.testBit 1 = true; exact h1))
+          ((hadj 4 5).mpr (by change mv.testBit 5 = true; exact h5))
+          ((hadj 2 5).mpr (by change mv.testBit 2 = true; exact h2))
+      · apply not_and3; intro h3 h4 h5
+        exact htri 3 4 5 ((hadj 3 4).mpr (by change mv.testBit 3 = true; exact h3))
+          ((hadj 4 5).mpr (by change mv.testBit 5 = true; exact h5))
+          ((hadj 3 5).mpr (by change mv.testBit 4 = true; exact h4))
     have hchk := check_d1 ⟨mv, hmv⟩ htf
     dsimp only at hchk
     let c := tab1.getD mv 0
@@ -566,12 +578,12 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
     have hadj : ∀ i j : Fin 6, H'.Adj i j ↔ adj2 mv i j = true := by
       apply adj_iff_of_lt H' (adj2 mv) (adj2_symm mv) (adj2_diag mv)
       apply fin6_lt_cases (fun i j => H'.Adj i j ↔ adj2 mv i j = true)
-      · rw [h0_nbr]; dsimp only [adj2]; decide
-      · rw [h0_nbr]; dsimp only [adj2]; decide
-      · rw [h0_nbr]; dsimp only [adj2]; decide
-      · rw [h0_nbr]; dsimp only [adj2]; decide
-      · rw [h0_nbr]; dsimp only [adj2]; decide
-      · exact iff_of_false h12 (by decide)
+      · change H'.Adj 0 1 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 2 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 3 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 4 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 5 ↔ false = true; rw [h0_nbr]; decide
+      · exact iff_of_false h12 (by change false ≠ true; decide)
       · change H'.Adj 1 3 ↔ mv.testBit 0 = true; rw [hb0]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 1 4 ↔ mv.testBit 1 = true; rw [hb1]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 1 5 ↔ mv.testBit 2 = true; rw [hb2]; exact ⟨decide_eq_true, of_decide_eq_true⟩
@@ -585,13 +597,34 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
       dsimp only [tf2]
       simp only [Bool.and_eq_true]
       refine ⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
-      · exact not_and3 fun h0 h1 h6 => htri 1 3 4 ((hadj 1 3).mpr h0) ((hadj 3 4).mpr h6) ((hadj 1 4).mpr h1)
-      · exact not_and3 fun h0 h2 h7 => htri 1 3 5 ((hadj 1 3).mpr h0) ((hadj 3 5).mpr h7) ((hadj 1 5).mpr h2)
-      · exact not_and3 fun h1 h2 h8 => htri 1 4 5 ((hadj 1 4).mpr h1) ((hadj 4 5).mpr h8) ((hadj 1 5).mpr h2)
-      · exact not_and3 fun h3 h4 h6 => htri 2 3 4 ((hadj 2 3).mpr h3) ((hadj 3 4).mpr h6) ((hadj 2 4).mpr h4)
-      · exact not_and3 fun h3 h5 h7 => htri 2 3 5 ((hadj 2 3).mpr h3) ((hadj 3 5).mpr h7) ((hadj 2 5).mpr h5)
-      · exact not_and3 fun h4 h5 h8 => htri 2 4 5 ((hadj 2 4).mpr h4) ((hadj 4 5).mpr h8) ((hadj 2 5).mpr h5)
-      · exact not_and3 fun h6 h7 h8 => htri 3 4 5 ((hadj 3 4).mpr h6) ((hadj 4 5).mpr h8) ((hadj 3 5).mpr h7)
+      · apply not_and3; intro h0 h1 h6
+        exact htri 1 3 4 ((hadj 1 3).mpr (by change mv.testBit 0 = true; exact h0))
+          ((hadj 3 4).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 1 4).mpr (by change mv.testBit 1 = true; exact h1))
+      · apply not_and3; intro h0 h2 h7
+        exact htri 1 3 5 ((hadj 1 3).mpr (by change mv.testBit 0 = true; exact h0))
+          ((hadj 3 5).mpr (by change mv.testBit 7 = true; exact h7))
+          ((hadj 1 5).mpr (by change mv.testBit 2 = true; exact h2))
+      · apply not_and3; intro h1 h2 h8
+        exact htri 1 4 5 ((hadj 1 4).mpr (by change mv.testBit 1 = true; exact h1))
+          ((hadj 4 5).mpr (by change mv.testBit 8 = true; exact h8))
+          ((hadj 1 5).mpr (by change mv.testBit 2 = true; exact h2))
+      · apply not_and3; intro h3 h4 h6
+        exact htri 2 3 4 ((hadj 2 3).mpr (by change mv.testBit 3 = true; exact h3))
+          ((hadj 3 4).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 2 4).mpr (by change mv.testBit 4 = true; exact h4))
+      · apply not_and3; intro h3 h5 h7
+        exact htri 2 3 5 ((hadj 2 3).mpr (by change mv.testBit 3 = true; exact h3))
+          ((hadj 3 5).mpr (by change mv.testBit 7 = true; exact h7))
+          ((hadj 2 5).mpr (by change mv.testBit 5 = true; exact h5))
+      · apply not_and3; intro h4 h5 h8
+        exact htri 2 4 5 ((hadj 2 4).mpr (by change mv.testBit 4 = true; exact h4))
+          ((hadj 4 5).mpr (by change mv.testBit 8 = true; exact h8))
+          ((hadj 2 5).mpr (by change mv.testBit 5 = true; exact h5))
+      · apply not_and3; intro h6 h7 h8
+        exact htri 3 4 5 ((hadj 3 4).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 4 5).mpr (by change mv.testBit 8 = true; exact h8))
+          ((hadj 3 5).mpr (by change mv.testBit 7 = true; exact h7))
     obtain ⟨c, hchk⟩ := check_d2 mv hmv htf
     have heq := eq_of_eqUpper (adj2 mv) (fun i j => tplAdj (decTpl c) (decPhi c i) (decPhi c j))
       (adj2_symm mv) (fun i j => tplAdj_symm (decTpl c) (decPhi c i) (decPhi c j))
@@ -622,16 +655,16 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
     have hadj : ∀ i j : Fin 6, H'.Adj i j ↔ adj3 mv i j = true := by
       apply adj_iff_of_lt H' (adj3 mv) (adj3_symm mv) (adj3_diag mv)
       apply fin6_lt_cases (fun i j => H'.Adj i j ↔ adj3 mv i j = true)
-      · rw [h0_nbr]; dsimp only [adj3]; decide
-      · rw [h0_nbr]; dsimp only [adj3]; decide
-      · rw [h0_nbr]; dsimp only [adj3]; decide
-      · rw [h0_nbr]; dsimp only [adj3]; decide
-      · rw [h0_nbr]; dsimp only [adj3]; decide
-      · exact iff_of_false h12 (by decide)
-      · exact iff_of_false h13 (by decide)
+      · change H'.Adj 0 1 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 2 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 3 ↔ true = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 4 ↔ false = true; rw [h0_nbr]; decide
+      · change H'.Adj 0 5 ↔ false = true; rw [h0_nbr]; decide
+      · exact iff_of_false h12 (by change false ≠ true; decide)
+      · exact iff_of_false h13 (by change false ≠ true; decide)
       · change H'.Adj 1 4 ↔ mv.testBit 0 = true; rw [hb0]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 1 5 ↔ mv.testBit 3 = true; rw [hb3]; exact ⟨decide_eq_true, of_decide_eq_true⟩
-      · exact iff_of_false h23 (by decide)
+      · exact iff_of_false h23 (by change false ≠ true; decide)
       · change H'.Adj 2 4 ↔ mv.testBit 1 = true; rw [hb1]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 2 5 ↔ mv.testBit 4 = true; rw [hb4]; exact ⟨decide_eq_true, of_decide_eq_true⟩
       · change H'.Adj 3 4 ↔ mv.testBit 2 = true; rw [hb2]; exact ⟨decide_eq_true, of_decide_eq_true⟩
@@ -641,9 +674,18 @@ private lemma solve_norm (H' : SimpleGraph (Fin 6)) [DecidableRel H'.Adj]
       dsimp only [tf3]
       simp only [Bool.and_eq_true]
       refine ⟨⟨?_, ?_⟩, ?_⟩
-      · exact not_and3 fun h0 h3 h6 => htri 1 4 5 ((hadj 1 4).mpr h0) ((hadj 4 5).mpr h6) ((hadj 1 5).mpr h3)
-      · exact not_and3 fun h1 h4 h6 => htri 2 4 5 ((hadj 2 4).mpr h1) ((hadj 4 5).mpr h6) ((hadj 2 5).mpr h4)
-      · exact not_and3 fun h2 h5 h6 => htri 3 4 5 ((hadj 3 4).mpr h2) ((hadj 4 5).mpr h6) ((hadj 3 5).mpr h5)
+      · apply not_and3; intro h0 h3 h6
+        exact htri 1 4 5 ((hadj 1 4).mpr (by change mv.testBit 0 = true; exact h0))
+          ((hadj 4 5).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 1 5).mpr (by change mv.testBit 3 = true; exact h3))
+      · apply not_and3; intro h1 h4 h6
+        exact htri 2 4 5 ((hadj 2 4).mpr (by change mv.testBit 1 = true; exact h1))
+          ((hadj 4 5).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 2 5).mpr (by change mv.testBit 4 = true; exact h4))
+      · apply not_and3; intro h2 h5 h6
+        exact htri 3 4 5 ((hadj 3 4).mpr (by change mv.testBit 2 = true; exact h2))
+          ((hadj 4 5).mpr (by change mv.testBit 6 = true; exact h6))
+          ((hadj 3 5).mpr (by change mv.testBit 5 = true; exact h5))
     obtain ⟨c, hchk⟩ := check_d3 mv hmv htf
     have heq := eq_of_eqUpper (adj3 mv) (fun i j => tplAdj (decTpl c) (decPhi c i) (decPhi c j))
       (adj3_symm mv) (fun i j => tplAdj_symm (decTpl c) (decPhi c i) (decPhi c j))
@@ -816,11 +858,11 @@ private lemma solve_fin6 (H : SimpleGraph (Fin 6)) [DecidableRel H.Adj]
     { Adj := fun i j => H.Adj (e i) (e j)
       symm := ⟨fun _ _ h => h.symm⟩
       loopless := ⟨fun i h => H.loopless.irrefl (e i) h⟩ }
-  letI : DecidableRel H'.Adj := fun i j => inferInstanceAs (Decidable (H.Adj (e i) (e j)))
+  let _ : DecidableRel H'.Adj := fun i j => inferInstanceAs (Decidable (H.Adj (e i) (e j)))
   have he0 : e 0 = v₀ := by
     change toV 0 = v₀
     dsimp only [toV]
-    rw [dif_pos rfl]
+    rw [dif_pos Fin.val_zero]
   have h0_nbr : ∀ j : Fin 6, H'.Adj 0 j ↔ 1 ≤ j.val ∧ j.val ≤ d := by
     intro j
     change H.Adj (e 0) (e j) ↔ _
@@ -909,7 +951,7 @@ private lemma solve_H1 : OMA.R_Erdos128_erdos_128_R8_H2_R1.H1 := by
         rcases hi : back i with _ | xi
         · simp [hi] at h
         · simp only [hi] at h; exact G.loopless.irrefl (r xi) h⟩ }
-  letI : DecidableRel H.Adj := fun i j => by
+  let _ : DecidableRel H.Adj := fun i j => by
     change Decidable (match back i, back j with | some x, some y => G.Adj (r x) (r y) | _, _ => False)
     cases back i <;> cases back j <;> infer_instance
   have htri : ∀ a b c : Fin 6, H.Adj a b → H.Adj b c → ¬ H.Adj a c := by
