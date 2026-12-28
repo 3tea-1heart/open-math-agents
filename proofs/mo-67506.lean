@@ -1,29 +1,32 @@
 import OMAStatements.S_mo_67506
-import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Exp
+
+open OMA.S_mo_67506
 
 theorem OMA.solution : type_of% @OMA.S_mo_67506.main := by
   intro y hy
-  let c := Real.pi / y ^ 2
-  have hc : 0 < c := by unfold c; positivity
-  have hbase : Summable (fun j : ℕ => (2 / c ^ 2) * (1 / (j : ℝ) ^ 2)) :=
-    (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)).mul_left _
-  have hf : Summable (fun j : ℕ => (j : ℝ) ^ 2 * Real.exp (-Real.pi * (j : ℝ) ^ 2 / y ^ 2)) := by
-    refine Summable.of_nonneg_of_le (fun j => by positivity) (fun j => ?_) hbase
-    by_cases hj : j = 0
-    · simp [hj]
-    have hjp : (0 : ℝ) < j := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hj)
-    have hpow : c ^ 2 * (j : ℝ) ^ 4 / 2 ≤ Real.exp (c * (j : ℝ) ^ 2) := by
-      rw [show c ^ 2 * (j : ℝ) ^ 4 = (c * (j : ℝ) ^ 2) ^ 2 by ring]
-      simpa only [Nat.factorial_two, Nat.cast_ofNat] using
-        Real.pow_div_factorial_le_exp (c * (j : ℝ) ^ 2) (by positivity) 2
-    have hexp : Real.exp (-Real.pi * (j : ℝ) ^ 2 / y ^ 2) ≤
-        2 / (c ^ 2 * (j : ℝ) ^ 4) := by
-      rw [show -Real.pi * (j : ℝ) ^ 2 / y ^ 2 = -(c * (j : ℝ) ^ 2) by unfold c; ring,
-        Real.exp_neg]
-      simpa only [inv_div] using inv_anti₀ (by positivity) hpow
+  let r : ℝ := Real.pi / y ^ 2
+  have hr : 0 < r := div_pos Real.pi_pos (pow_pos hy _)
+  let f (j : ℕ) : ℝ := (j : ℝ) ^ 2 * Real.exp (-Real.pi * (j : ℝ) ^ 2 / y ^ 2)
+  have hf (j : ℕ) : 0 ≤ f j := mul_nonneg (sq_nonneg _) (Real.exp_pos _).le
+  have hs : Summable f := by
+    refine Summable.of_nonneg_of_le hf ?_ (Real.summable_pow_mul_exp_neg_nat_mul 2 hr)
+    intro j
+    have hj : (j : ℝ) ≤ (j : ℝ) ^ 2 := by
+      cases j with
+      | zero => norm_num
+      | succ j =>
+        push_cast
+        nlinarith [sq_nonneg (j : ℝ), Nat.cast_nonneg (α := ℝ) j]
+    apply mul_le_mul_of_nonneg_left _ (sq_nonneg (j : ℝ))
+    apply Real.exp_monotone
     calc
-      _ ≤ (j : ℝ) ^ 2 * (2 / (c ^ 2 * (j : ℝ) ^ 4)) :=
-        mul_le_mul_of_nonneg_left hexp (sq_nonneg _)
-      _ = (2 / c ^ 2) * (1 / (j : ℝ) ^ 2) := by field_simp
-  refine ⟨hf, mul_pos (by positivity) (hf.tsum_pos (fun j => by positivity) 1 ?_)⟩
-  positivity
+      -Real.pi * (j : ℝ) ^ 2 / y ^ 2 = -r * (j : ℝ) ^ 2 := by
+        dsimp [r]
+        ring
+      _ ≤ -r * (j : ℝ) := mul_le_mul_of_nonpos_left hj (neg_nonpos.mpr hr.le)
+  have hone : 0 < f 1 := by
+    simp only [f, Nat.cast_one, one_pow, one_mul]
+    exact Real.exp_pos _
+  exact ⟨hs, mul_pos (div_pos (mul_pos (by norm_num) Real.pi_pos) (pow_pos hy _))
+    (hs.tsum_pos hf 1 hone)⟩
