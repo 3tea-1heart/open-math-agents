@@ -49,11 +49,11 @@ private theorem locked {n : ℕ} {T : Finset (Finset (Fin n))}
   by_cases ea : A = L
   · subst A
     have eb := Ne.symm ne
-    simpa only [if_pos rfl, if_neg eb] using Ne.symm (safe B (Finset.mem_erase.mpr ⟨eb, hb⟩) hit)
+    simpa only [if_true, if_neg eb] using Ne.symm (safe B (Finset.mem_erase.mpr ⟨eb, hb⟩) hit)
   by_cases eb : B = L
   · subst B
     rw [Finset.inter_comm] at hit
-    simpa only [if_neg ea, if_pos rfl] using safe A (Finset.mem_erase.mpr ⟨ea, ha⟩) hit
+    simpa only [if_neg ea, if_true] using safe A (Finset.mem_erase.mpr ⟨ea, ha⟩) hit
   simpa only [if_neg ea, if_neg eb] using
     sep A (Finset.mem_erase.mpr ⟨ea, ha⟩) B (Finset.mem_erase.mpr ⟨eb, hb⟩) ne hit
 
