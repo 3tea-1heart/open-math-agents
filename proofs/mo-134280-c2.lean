@@ -1,519 +1,468 @@
 import OMAStatements.S_mo_134280_c2
 
-namespace OMA.P_mo_134280_c2
+/-!
+# Sharp Laplacian loss on removing a Hamiltonian cycle
 
-open OMA.S_mo_134280_c2 Matrix Finset
+Credit: @mjkang-estrella using OpenAI Codex (gpt-6.3-astra).
+Question by Felix Goldberg, https://mathoverflow.net/questions/134280
+Corrected sharp statement and the Rayleigh quotient strategy by
+@yhay81. The earlier edition in the catalogue treats a qualitative
+lower bound via compactness.
 
-universe u
+Let n be the number of vertices and g = 2 - 2 cos (2π/n). We index the
+actual Hamiltonian walk by residues and identify the difference D of
+the two Laplacians directly with the cyclic second difference. Fourier
+inversion shows that its centered eigenvectors have eigenvalue at
+least g, and the real part of the first character attains g.
 
-/-! ### The largest eigenvalue -/
+Subtract (g/n) times the Laplacian of the complete graph from D.
+The resulting matrix kills constants. A negative eigenvector would be
+centered, hence an eigenvector of D with eigenvalue below g. Thus the
+matrix is positive semidefinite. Testing the two graph Laplacians on
+centered eigenvectors proves the bound. The zero eigenvalue case uses
+the first character separately. The complete graph attains equality
+for each vertex type of size at least three.
+-/
 
-section Eigen
-variable {V : Type u} [Fintype V] [DecidableEq V]
+namespace SharpCycle
 
-lemma spec_fin (A : Matrix V V ℝ) (hA : A.IsHermitian) : (spectrum ℝ A).Finite := by
-  rw [hA.spectrum_real_eq_range_eigenvalues]; exact Set.finite_range _
+open Matrix Finset SimpleGraph
+open scoped Classical ZMod
+noncomputable section
 
-lemma rayleigh (A : Matrix V V ℝ) (hA : A.IsHermitian) (x : V → ℝ) :
-    x ⬝ᵥ (A *ᵥ x) ≤ sSup (spectrum ℝ A) * (x ⬝ᵥ x) := by
-  set c := sSup (spectrum ℝ A) with hc
-  have h : (algebraMap ℝ (Matrix V V ℝ) c - A).PosSemidef := by
-    rw [Matrix.posSemidef_iff_isHermitian_and_spectrum_nonneg]
-    refine ⟨?_, ?_⟩
-    · refine Matrix.IsHermitian.sub ?_ hA
-      rw [Matrix.algebraMap_eq_diagonal]
-      exact Matrix.isHermitian_diagonal _
-    · intro t ht
-      rw [← spectrum.singleton_sub_eq] at ht
-      obtain ⟨a, ha, b, hb, rfl⟩ := ht
-      have := le_csSup (spec_fin A hA).bddAbove hb
-      simp only [Set.mem_singleton_iff] at ha
-      subst ha
-      simp only [Set.mem_ofPred_eq]
-      linarith
-  have h2 := h.dotProduct_mulVec_nonneg x
-  rw [Matrix.sub_mulVec, dotProduct_sub, Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec,
-    Matrix.one_mulVec, dotProduct_smul] at h2
-  simp only [star_trivial, smul_eq_mul] at h2
-  linarith
+def gap (n : ℕ) : ℝ := 2 - 2 * Real.cos (2 * Real.pi / n)
 
-lemma exists_eig [Nonempty V] (A : Matrix V V ℝ) (hA : A.IsHermitian) :
-    ∃ v : V → ℝ, v ≠ 0 ∧ A *ᵥ v = sSup (spectrum ℝ A) • v := by
-  have hne : (spectrum ℝ A).Nonempty := by
-    rw [hA.spectrum_real_eq_range_eigenvalues]; exact Set.range_nonempty _
-  have hm := hne.csSup_mem (spec_fin A hA)
-  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hm
-  obtain ⟨v, hv⟩ := hm.exists_hasEigenvector
-  exact ⟨v, hv.2, by simpa using hv.apply_eq_smul⟩
+theorem gap_nonneg (n : ℕ) : 0 ≤ gap n := by
+  unfold gap
+  linarith only [Real.cos_le_one (2 * Real.pi / n)]
 
-end Eigen
+section Fourier
+variable {n : ℕ} [NeZero n]
 
-/-! ### The quadratic form of the Laplacian -/
-
-section Form
-variable {V : Type u} [Fintype V]
-
-def q (x : V → ℝ) : Sym2 V → ℝ :=
-  Sym2.lift ⟨fun a b => (x a - x b) ^ 2, fun a b => by ring⟩
-
-@[simp] lemma q_mk (x : V → ℝ) (a b : V) : q x s(a, b) = (x a - x b) ^ 2 := rfl
-
-open scoped Classical in
-noncomputable def Q (G : SimpleGraph V) (x : V → ℝ) : ℝ := x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x)
-
-open scoped Classical in
-lemma Q_eq (G : SimpleGraph V) (x : V → ℝ) :
-    Q G x = (∑ i, ∑ j, if G.Adj i j then (x i - x j) ^ 2 else 0) / 2 := by
-  rw [Q, ← G.lapMatrix_toLinearMap₂' ℝ x, Matrix.toLinearMap₂'_apply']
-
-lemma Q_nonneg (G : SimpleGraph V) (x : V → ℝ) : 0 ≤ Q G x := by
-  rw [Q_eq]
-  refine div_nonneg (sum_nonneg fun i _ => sum_nonneg fun j _ => ?_) (by norm_num)
-  split_ifs <;> positivity
-
-lemma dot_pos {x : V → ℝ} (hx : x ≠ 0) : 0 < x ⬝ᵥ x := by
-  have h0 : 0 ≤ x ⬝ᵥ x := sum_nonneg fun i _ => mul_self_nonneg _
-  exact lt_of_le_of_ne h0 fun h => hx (dotProduct_self_eq_zero.1 h.symm)
-
-lemma le_lambda {G : SimpleGraph V} {x : V → ℝ} (hx : x ≠ 0) {c : ℝ}
-    (h : c * (x ⬝ᵥ x) ≤ Q G x) : c ≤ lambdaMax G := by
-  classical
-  have := rayleigh _ (G.isHermitian_lapMatrix (R := ℝ)) x
-  exact le_of_mul_le_mul_right (h.trans this) (dot_pos hx)
-
-lemma lambda_eig [Nonempty V] (G : SimpleGraph V) : ∃ v : V → ℝ, v ≠ 0 ∧
-    Q G v = lambdaMax G * (v ⬝ᵥ v) ∧ lambdaMax G * ∑ i, v i = 0 := by
-  classical
-  obtain ⟨v, hv, h⟩ := exists_eig _ (G.isHermitian_lapMatrix (R := ℝ))
-  refine ⟨v, hv, ?_, ?_⟩
-  · unfold Q lambdaMax
-    rw [h, dotProduct_smul, smul_eq_mul]
-  · have h1 : (fun _ => (1 : ℝ)) ⬝ᵥ (G.lapMatrix ℝ *ᵥ v) = 0 := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, (G.isSymm_lapMatrix (R := ℝ)).eq,
-        G.lapMatrix_mulVec_const_eq_zero, zero_dotProduct]
-    rw [h, dotProduct_smul, smul_eq_mul] at h1
-    simpa [dotProduct, lambdaMax] using h1
-
-lemma one_edge [DecidableEq V] (x : V → ℝ) (e : Sym2 V) :
-    ∑ i, ∑ j, (if s(i, j) = e then q x e else 0) = 2 * q x e := by
-  induction e using Sym2.ind with
-  | _ a b =>
-    by_cases hab : a = b
-    · subst hab; simp
-    · have : ∀ i j, (if s(i, j) = s(a, b) then q x s(a, b) else 0) =
-          (if i = a then if j = b then q x s(a, b) else 0 else 0) +
-          (if i = b then if j = a then q x s(a, b) else 0 else 0) := by
-        intro i j
-        simp only [Sym2.eq_iff]
-        split_ifs <;> grind
-      simp_rw [this, sum_add_distrib]
-      simp
-      ring
-
-lemma sum_edges [DecidableEq V] (x : V → ℝ) (E : Finset (Sym2 V)) :
-    ∑ i, ∑ j, (if s(i, j) ∈ E then (x i - x j) ^ 2 else 0) = 2 * ∑ e ∈ E, q x e := by
-  have : ∀ i j, (if s(i, j) ∈ E then (x i - x j) ^ 2 else 0) =
-      ∑ e ∈ E, if s(i, j) = e then q x e else 0 := by
-    intro i j; rw [Finset.sum_ite_eq]; simp
-  simp_rw [this]
-  rw [mul_sum, sum_congr rfl fun i _ => sum_comm, sum_comm]
-  exact sum_congr rfl fun e _ => one_edge x e
-
-lemma walk_sum {G : SimpleGraph V} (x : V → ℝ) {a b : V} (p : G.Walk a b) :
-    (p.edges.map (q x)).sum =
-      ∑ i ∈ range p.length, (x (p.getVert (i + 1)) - x (p.getVert i)) ^ 2 := by
-  induction p with
-  | nil => simp
-  | cons h p ih =>
-    rw [SimpleGraph.Walk.length_cons, sum_range_succ', SimpleGraph.Walk.edges_cons,
-      List.map_cons, List.sum_cons, ih]
-    simp only [SimpleGraph.Walk.getVert_cons_succ, SimpleGraph.Walk.getVert_zero, q_mk]
-    ring
-
-lemma Q_split [DecidableEq V] {G : SimpleGraph V} {a : V} (p : G.Walk a a) (hp : p.IsCycle)
-    (x : V → ℝ) :
-    Q G x = Q (G.deleteEdges p.edgeSet) x +
-      ∑ i ∈ range p.length, (x (p.getVert (i + 1)) - x (p.getVert i)) ^ 2 := by
-  classical
-  rw [← walk_sum, ← List.sum_toFinset _ hp.isCircuit.isTrail.edges_nodup, Q_eq, Q_eq]
-  have h := sum_edges x p.edges.toFinset
-  have : (∑ i, ∑ j, if G.Adj i j then (x i - x j) ^ 2 else 0) =
-      (∑ i, ∑ j, if (G.deleteEdges p.edgeSet).Adj i j then (x i - x j) ^ 2 else 0) +
-      ∑ i, ∑ j, (if s(i, j) ∈ p.edges.toFinset then (x i - x j) ^ 2 else 0) := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun j _ => ?_
-    have h1 : s(i, j) ∈ p.edges → G.Adj i j := fun h => p.adj_of_mem_edges h
-    have h2 : s(i, j) ∈ p.edgeSet ↔ s(i, j) ∈ p.edges := Iff.rfl
-    simp only [SimpleGraph.deleteEdges_adj, h2, List.mem_toFinset]
-    by_cases hh : s(i, j) ∈ p.edges
-    · simp [hh, h1 hh]
-    · simp [hh]
-  rw [this, h]
+theorem char_int (j : ℤ) :
+    (ZMod.stdAddChar (j : ZMod n)).re = Real.cos (2 * Real.pi * j / n) := by
+  rw [ZMod.stdAddChar_coe, ← Complex.exp_ofReal_mul_I_re]
+  congr 2
+  push_cast
   ring
 
-lemma ham_inj [DecidableEq V] {G : SimpleGraph V} {a : V} {p : G.Walk a a}
-    (hp : p.IsHamiltonianCycle) : Set.InjOn p.getVert (range (Fintype.card V) : Set ℕ) := by
-  have hl := hp.length_eq
-  have h3 := hp.isCycle.three_le_length
-  intro i hi j hj hij
-  simp only [coe_range, Set.mem_Iio] at hi hj
-  exact hp.isCycle.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-    (by simp only [Set.mem_ofPred_eq]; omega) hij
+theorem char_bound (j : ZMod n) (hj : j ≠ 0) :
+    (ZMod.stdAddChar j).re ≤ Real.cos (2 * Real.pi / n) := by
+  have hp : (0 : ℝ) < n := Nat.cast_pos.mpr (NeZero.pos n)
+  have ht : j.valMinAbs ≠ 0 := mt (ZMod.valMinAbs_eq_zero j).mp hj
+  have hlow : (1 : ℝ) ≤ |(j.valMinAbs : ℝ)| := by
+    rw [← Int.cast_abs]
+    exact_mod_cast (show (1:ℤ) ≤ |j.valMinAbs| by rw [le_abs]; omega)
+  have hhigh : 2 * |(j.valMinAbs : ℝ)| ≤ n := by
+    rw [← Int.cast_abs]
+    obtain ⟨h₁,h₂⟩ := j.valMinAbs_mem_Ioc
+    exact_mod_cast (show 2 * |j.valMinAbs| ≤ (n : ℤ) by
+      rw [← abs_of_nonneg (by decide : (0:ℤ) ≤ 2), ← abs_mul, abs_le]; omega)
+  have he := char_int (n := n) j.valMinAbs
+  rw [ZMod.coe_valMinAbs] at he
+  rw [he, ← Real.cos_abs, abs_div, abs_mul, abs_of_pos hp,
+    abs_of_pos (by positivity : 0 < 2 * Real.pi)]
+  refine Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) ((div_le_iff₀ hp).mpr ?_) ?_
+  · linarith only [mul_le_mul_of_nonneg_left hhigh Real.pi_pos.le]
+  · exact div_le_div_of_nonneg_right
+      (le_mul_of_one_le_right (by positivity) hlow) hp.le
 
-lemma ham_image [DecidableEq V] {G : SimpleGraph V} {a : V} {p : G.Walk a a}
-    (hp : p.IsHamiltonianCycle) : (range (Fintype.card V)).image p.getVert = univ := by
-  apply eq_univ_of_card
-  rw [card_image_of_injOn (ham_inj hp), card_range]
+private theorem shift (x : ZMod n → ℂ) (k a : ZMod n) :
+    (∑ i, ZMod.stdAddChar (-(i*k)) * x (i+a)) =
+      ZMod.stdAddChar (a*k) * ZMod.dft x k := by
+  rw [ZMod.dft_apply,mul_sum]
+  refine Fintype.sum_equiv (Equiv.addRight a) _ _ ?_
+  intro i
+  simp only [Equiv.coe_addRight,smul_eq_mul,← mul_assoc,← AddChar.map_add_eq_mul]
+  rw [show a*k + -((i+a)*k) = -(i*k) by ring]
 
-lemma ham_sum [DecidableEq V] {G : SimpleGraph V} {a : V} {p : G.Walk a a}
-    (hp : p.IsHamiltonianCycle) (g : V → ℝ) :
-    ∑ i ∈ range (Fintype.card V), g (p.getVert i) = ∑ v, g v := by
-  rw [← ham_image hp, sum_image (ham_inj hp)]
+private theorem diagonalize {x : ZMod n → ℝ} (hx : x ≠ 0) (hs : ∑ i, x i = 0)
+    {t : ℝ} (h : ∀ i, 2 * x i - x (i + 1) - x (i - 1) = t * x i) :
+    gap n ≤ t := by
+  let y : ZMod n → ℂ := fun i => x i
+  have hy : y ≠ 0 := by
+    intro he
+    apply hx
+    funext i
+    simpa [y] using congrFun he i
+  have hz : ZMod.dft y ≠ 0 := (map_ne_zero_iff ZMod.dft ZMod.dft.injective).mpr hy
+  obtain ⟨k,hk⟩ : ∃ k, ZMod.dft y k ≠ 0 := by
+    by_contra! nh
+    exact hz (funext nh)
+  have hk0 : k ≠ 0 := by
+    intro e
+    apply hk
+    rw [e,ZMod.dft_apply_zero]
+    simpa [y] using (congrArg Complex.ofReal hs)
+  have eq (i : ZMod n) : 2 * y i - y (i+1) - y (i + -1) = (t : ℂ) * y i := by
+    simpa [y, sub_eq_add_neg] using congrArg Complex.ofReal (h i)
+  have H : 2 * ZMod.dft y k - ZMod.stdAddChar (1*k) * ZMod.dft y k -
+      ZMod.stdAddChar (-1*k) * ZMod.dft y k = (t : ℂ) * ZMod.dft y k := by
+    rw [← shift y k 1,← shift y k (-1),ZMod.dft_apply]
+    simp only [smul_eq_mul,mul_sum,← sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    linear_combination ZMod.stdAddChar (-(i*k)) * eq i
+  have he : 2 - (ZMod.stdAddChar k + ZMod.stdAddChar (-k)) = (t : ℂ) := by
+    apply mul_right_cancel₀ hk
+    rw [one_mul, neg_one_mul] at H
+    linear_combination H
+  rw [AddChar.map_neg_eq_conj,Complex.add_conj] at he
+  have he' : 2 - 2 * (ZMod.stdAddChar k).re = t := by exact_mod_cast he
+  unfold gap
+  linarith only [he', char_bound k hk0]
 
-end Form
+theorem mode [Nontrivial (ZMod n)] :
+    ∃ x : ZMod n → ℝ, x ≠ 0 ∧ (∑ i, x i) = 0 ∧
+      ∀ i, 2 * x i - x (i+1) - x (i-1) = gap n * x i := by
+  refine ⟨fun i => (ZMod.stdAddChar i).re,?_,?_,?_⟩
+  · intro h
+    simpa [AddChar.map_zero_eq_one] using congrFun h 0
+  · have hz : ∑ i : ZMod n, ZMod.stdAddChar (1*i) = 0 :=
+      AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar n one_ne_zero)
+    simpa [Complex.re_sum] using congrArg Complex.re hz
+  · intro i
+    have h1 : (ZMod.stdAddChar (1 : ZMod n)).re = Real.cos (2 * Real.pi / n) := by
+      simpa using char_int (n := n) 1
+    have he : ZMod.stdAddChar (i+1) + ZMod.stdAddChar (i-1) =
+        ZMod.stdAddChar i * ((2 * Real.cos (2 * Real.pi / n) : ℝ) : ℂ) := by
+      rw [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,← mul_add,
+        AddChar.map_neg_eq_conj, Complex.add_conj,h1]
+    have hh := congrArg Complex.re he
+    simp only [Complex.add_re,Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,mul_zero,sub_zero] at hh
+    unfold gap
+    linarith only [hh]
 
-/-! ### The discrete Wirtinger inequality -/
+end Fourier
 
-section Wirtinger
-open ZMod
-open scoped ZMod ComplexConjugate
+section Walk
 
-lemma parseval {n : ℕ} [NeZero n] (f : ZMod n → ℂ) :
-    ∑ k, ‖𝓕 f k‖ ^ 2 = n * ∑ j, ‖f j‖ ^ 2 := by
-  have key : ∑ k, 𝓕 f k * conj (𝓕 f k) = n * ∑ j, f j * conj (f j) := by
-    have h1 : ∀ k, 𝓕 f k * conj (𝓕 f k) =
-        ∑ j, f j * (stdAddChar (-(j * k)) * conj (𝓕 f k)) := by
-      intro k
-      conv_lhs => lhs; rw [ZMod.dft_apply]
-      rw [sum_mul]
-      refine sum_congr rfl fun j _ => ?_
-      rw [smul_eq_mul]; ring
-    simp_rw [h1]
-    rw [sum_comm, mul_sum]
-    refine sum_congr rfl fun j _ => ?_
-    rw [← mul_sum]
-    have h2 : ∑ k, stdAddChar (-(j * k)) * conj (𝓕 f k) = conj (𝓕 (𝓕 f) (-j)) := by
-      rw [ZMod.dft_apply, map_sum]
-      refine sum_congr rfl fun k _ => ?_
-      rw [smul_eq_mul, map_mul, ← AddChar.map_neg_eq_conj]
-      congr 2; ring
-    rw [h2, ZMod.dft_dft]
-    simp
-    ring
-  have h : ∀ z : ℂ, z * conj z = ((‖z‖ ^ 2 : ℝ) : ℂ) := fun z => by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  simp_rw [h] at key
-  exact_mod_cast key
+variable {V : Type*} [Fintype V] [DecidableEq V]
 
-lemma cos_le {n k : ℕ} (hk : 1 ≤ k) (hn : k < n) :
-    Real.cos (2 * Real.pi * k / n) ≤ Real.cos (2 * Real.pi / n) := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hpi := Real.pi_pos
-  have aux : ∀ m : ℕ, 1 ≤ m → 2 * m ≤ n →
-      Real.cos (2 * Real.pi * m / n) ≤ Real.cos (2 * Real.pi / n) := by
-    intro m h1 h2
-    have h1' : (1 : ℝ) ≤ m := by exact_mod_cast h1
-    have h2' : (2 : ℝ) * m ≤ n := by exact_mod_cast h2
-    apply Real.cos_le_cos_of_nonneg_of_le_pi
-    · positivity
-    · rw [div_le_iff₀ hn0]; nlinarith
-    · rw [div_le_div_iff_of_pos_right hn0]; nlinarith
-  rcases le_total (2 * k) n with h | h
-  · exact aux k hk h
-  · have := aux (n - k) (by omega) (by omega)
-    have e : 2 * Real.pi * ((n - k : ℕ) : ℝ) / n = 2 * Real.pi - 2 * Real.pi * k / n := by
-      rw [Nat.cast_sub hn.le]; field_simp
-    rwa [e, Real.cos_two_pi_sub] at this
+theorem complete_tour (hn : 3 ≤ Fintype.card V) :
+    ∃ (a : V) (c : (⊤ : SimpleGraph V).Walk a a), c.IsHamiltonianCycle := by
+  let l := (Finset.univ : Finset V).toList
+  have hl : l.length = Fintype.card V := by simp [l]
+  have hne : l ≠ [] := List.ne_nil_of_length_pos (by omega)
+  have hc : l.IsChain (⊤ : SimpleGraph V).Adj := by
+    simp only [show (⊤ : SimpleGraph V).Adj = (fun x y => x ≠ y) by
+      funext x y; exact propext (top_adj _ _)]
+    exact (List.nodup_iff_pairwise_ne.mp (Finset.nodup_toList _)).isChain
+  let p := Walk.ofSupport l hne hc
+  have hp : p.IsPath := by rw [Walk.isPath_def,Walk.support_ofSupport];exact Finset.nodup_toList _
+  have hh : p.IsHamiltonian := hp.isHamiltonian_of_mem (by simp [p,Walk.support_ofSupport,l])
+  have hlen := hh.length_eq
+  have ha : (⊤ : SimpleGraph V).Adj (l.getLast hne) (l.head hne) := by
+    rw [top_adj]
+    intro he
+    have e : p.getVert p.length = p.getVert 0 := by rw [Walk.getVert_length,Walk.getVert_zero]; exact he
+    have h := hp.getVert_injOn (le_refl p.length) (Nat.zero_le p.length) e
+    omega
+  refine ⟨_, Walk.cons ha p, Walk.isHamiltonianCycle_iff_isCycle_and_length_eq.mpr ⟨?_,?_⟩⟩
+  · rw [Walk.isCycle_iff_isPath_tail_and_le_length]
+    simp only [Walk.getVert_cons_succ, Walk.tail_cons, Walk.isPath_copy, Walk.length_cons]
+    exact ⟨hp,by omega⟩
+  · rw [Walk.length_cons]
+    omega
 
-lemma char_norm {n : ℕ} [NeZero n] (k : ZMod n) (hk : k ≠ 0) :
-    2 - 2 * Real.cos (2 * Real.pi / n) ≤ ‖(stdAddChar k : ℂ) - 1‖ ^ 2 := by
-  have h1 : (stdAddChar k : ℂ) = Complex.exp ((2 * Real.pi * k.val / n : ℝ) * Complex.I) := by
-    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-    congr 1; push_cast; ring
-  have h2 : ‖(stdAddChar k : ℂ) - 1‖ ^ 2 = 2 - 2 * Real.cos (2 * Real.pi * k.val / n) := by
-    rw [h1, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.exp_ofReal_mul_I_re,
-      Complex.exp_ofReal_mul_I_im, Complex.one_re, Complex.one_im]
-    nlinarith [Real.sin_sq_add_cos_sq (2 * Real.pi * k.val / n)]
-  rw [h2]
-  have := cos_le (n := n) (k := k.val)
-    (Nat.one_le_iff_ne_zero.2 (by rwa [Ne, ZMod.val_eq_zero])) k.val_lt
-  linarith
+variable {G : SimpleGraph V} {a : V} {c : G.Walk a a} {n : ℕ} [NeZero n]
 
-lemma wirtinger_zmod {n : ℕ} [NeZero n] (f : ZMod n → ℂ) (h0 : ∑ j, f j = 0) :
-    (2 - 2 * Real.cos (2 * Real.pi / n)) * ∑ j, ‖f j‖ ^ 2 ≤ ∑ j, ‖f (j + 1) - f j‖ ^ 2 := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
-  have hs : ∀ k, 𝓕 (fun j => f (j + 1) - f j) k = (stdAddChar k - 1) * 𝓕 f k := by
-    intro k
-    have e1 : ∑ j, stdAddChar (-(j * k)) • f (j + 1) =
-        ∑ j, stdAddChar (-((j - 1) * k)) • f j :=
-      Fintype.sum_equiv (Equiv.addRight 1) _ _ (fun j => by simp)
-    rw [ZMod.dft_apply, ZMod.dft_apply]
-    simp_rw [smul_sub]
-    rw [sum_sub_distrib, e1, sub_mul, one_mul, mul_sum]
-    congr 1
-    refine sum_congr rfl fun j _ => ?_
-    rw [smul_eq_mul, smul_eq_mul, ← mul_assoc, ← AddChar.map_add_eq_mul]
-    congr 2; ring
-  have p1 := parseval f
-  have p2 := parseval (fun j => f (j + 1) - f j)
-  have h : (2 - 2 * Real.cos (2 * Real.pi / n)) * ∑ k, ‖𝓕 f k‖ ^ 2 ≤
-      ∑ k, ‖𝓕 (fun j => f (j + 1) - f j) k‖ ^ 2 := by
-    rw [mul_sum]
-    refine sum_le_sum fun k _ => ?_
-    rw [hs, norm_mul, mul_pow]
-    by_cases hk : k = 0
-    · subst hk
-      rw [ZMod.dft_apply_zero, h0]; simp
-    · exact mul_le_mul_of_nonneg_right (char_norm k hk) (by positivity)
-  rw [p1, p2] at h
-  refine le_of_mul_le_mul_left ?_ hn0
-  linarith
-
-lemma sum_zmod {n : ℕ} [NeZero n] (F : ℕ → ℝ) :
-    ∑ j : ZMod n, F j.val = ∑ i ∈ range n, F i := by
-  cases n with
-  | zero => exact absurd rfl (NeZero.ne 0)
-  | succ m => exact Fin.sum_univ_eq_sum_range F (m + 1)
-
-lemma wirtinger {n : ℕ} (hn : 0 < n) (f : ℕ → ℝ) (hf : f n = f 0)
-    (h0 : ∑ i ∈ range n, f i = 0) :
-    (2 - 2 * Real.cos (2 * Real.pi / n)) * ∑ i ∈ range n, f i ^ 2 ≤
-      ∑ i ∈ range n, (f (i + 1) - f i) ^ 2 := by
-  have : NeZero n := ⟨hn.ne'⟩
-  have h := wirtinger_zmod (n := n) (fun j => (f j.val : ℂ)) (by
-    have := sum_zmod (n := n) f
-    rw [h0] at this
-    exact_mod_cast this)
-  have hstep : ∀ j : ZMod n, f (j + 1).val = f (j.val + 1) := by
-    intro j
-    have hv : (j + 1).val = (j.val + 1) % n := by
-      rw [ZMod.val_add, ZMod.val_one_eq_one_mod]; simp
-    rcases (Nat.succ_le_of_lt j.val_lt).lt_or_eq with hlt | heq
-    · rw [hv, Nat.mod_eq_of_lt hlt]
-    · have heq' : j.val + 1 = n := heq
-      rw [hv, heq', Nat.mod_self, hf]
-  simp only [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs, hstep] at h
-  rwa [sum_zmod (fun i => f i ^ 2), sum_zmod (fun i => (f (i + 1) - f i) ^ 2)] at h
-
-end Wirtinger
-
-/-! ### The lower bound -/
-
-section Main
-variable {V : Type u} [Fintype V] [DecidableEq V]
-
-lemma cycle_form {G : SimpleGraph V} {a : V} {p : G.Walk a a} (hp : p.IsHamiltonianCycle)
-    (x : V → ℝ) (h0 : ∑ v, x v = 0) :
-    (2 - 2 * Real.cos (2 * Real.pi / Fintype.card V)) * (x ⬝ᵥ x) ≤
-      ∑ i ∈ range p.length, (x (p.getVert (i + 1)) - x (p.getVert i)) ^ 2 := by
-  have hl := hp.length_eq
-  have h3 := hp.isCycle.three_le_length
-  have h := wirtinger (n := Fintype.card V) (by omega) (fun i => x (p.getVert i))
-    (by rw [← hl]; simp) (by rw [ham_sum hp x, h0])
-  rw [ham_sum hp (fun v => x v ^ 2)] at h
-  rw [hl]
-  simpa [dotProduct, pow_two] using h
-
-lemma lower {G : SimpleGraph V} {a : V} (p : G.Walk a a) (hp : p.IsHamiltonianCycle) :
-    2 - 2 * Real.cos (2 * Real.pi / Fintype.card V) ≤
-      lambdaMax G - lambdaMax (G.deleteEdges p.edgeSet) := by
-  have : Nonempty V := ⟨a⟩
-  set H := G.deleteEdges p.edgeSet with hH
-  obtain ⟨x, hx, h0, hq⟩ : ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧
-      lambdaMax H * (x ⬝ᵥ x) ≤ Q H x := by
-    obtain ⟨v, hv, h1, h2⟩ := lambda_eig H
-    rcases mul_eq_zero.1 h2 with h | h
-    · have h3 := hp.isCycle.three_le_length
-      rw [hp.length_eq] at h3
-      obtain ⟨b, hb⟩ := Fintype.exists_ne_of_one_lt_card (by omega) a
-      refine ⟨Pi.single a 1 - Pi.single b 1, ?_, ?_, ?_⟩
-      · intro h
-        have := congrFun h a
-        simp [hb.symm] at this
-      · simp [sum_sub_distrib]
-      · rw [h, zero_mul]; exact Q_nonneg _ _
-    · exact ⟨v, hv, h, h1.ge⟩
-  have h1 := cycle_form hp x h0
-  have h2 := Q_split p hp.isCycle x
-  have := le_lambda (G := G) hx
-    (c := lambdaMax H + (2 - 2 * Real.cos (2 * Real.pi / Fintype.card V)))
-    (by rw [h2, add_mul]; exact add_le_add hq h1)
-  linarith
-
-/-! ### Equality for the complete graph -/
-
-lemma Q_top (x : V → ℝ) :
-    Q (⊤ : SimpleGraph V) x = Fintype.card V * (x ⬝ᵥ x) - (∑ v, x v) ^ 2 := by
-  classical
-  rw [Q_eq]
-  trans (∑ i, ∑ j, (x i * x i + x j * x j - 2 * (x i * x j))) / 2
-  · congr 1
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    by_cases h : i = j
-    · subst h; simp; ring
-    · simp [h]; ring
-  · simp_rw [sum_sub_distrib, sum_add_distrib, ← mul_sum, ← sum_mul]
-    simp only [sum_const, card_univ, nsmul_eq_mul, dotProduct]
-    have h : ∑ i, x i * ((Fintype.card V : ℝ) * x i) = Fintype.card V * ∑ i, x i * x i := by
-      rw [mul_sum]; exact sum_congr rfl fun i _ => by ring
-    rw [h]
-    ring
-
-lemma lambda_top [Nonempty V] : lambdaMax (⊤ : SimpleGraph V) ≤ Fintype.card V := by
-  obtain ⟨v, hv, h1, -⟩ := lambda_eig (⊤ : SimpleGraph V)
-  rw [Q_top] at h1
-  refine le_of_mul_le_mul_right ?_ (dot_pos hv)
-  nlinarith [sq_nonneg (∑ i, v i)]
-
-lemma exists_ham (hV : 3 ≤ Fintype.card V) :
-    ∃ (a : V) (p : (⊤ : SimpleGraph V).Walk a a), p.IsHamiltonianCycle := by
-  obtain ⟨m, hm⟩ : ∃ m, Fintype.card V = m + 3 := ⟨_, (Nat.sub_add_cancel hV).symm⟩
-  let e : Fin (m + 3) ≃ V := (Fintype.equivFinOfCardEq hm).symm
-  let f : SimpleGraph.cycleGraph (m + 3) →g (⊤ : SimpleGraph V) :=
-    ⟨e, fun {a b} h => by simpa using h.ne⟩
-  refine ⟨_, (SimpleGraph.cycleGraph.cycle m).map f, ?_⟩
-  rw [SimpleGraph.Walk.isHamiltonianCycle_iff_isCycle_and_length_eq]
-  refine ⟨(SimpleGraph.cycleGraph.isCycle_cycle (n := m)).map e.injective, ?_⟩
-  rw [SimpleGraph.Walk.length_map, SimpleGraph.cycleGraph.length_cycle, hm]
-
-/-- The first cosine mode along the cycle. -/
-lemma mode {n : ℕ} (hn : 3 ≤ n) :
-    ∑ i ∈ range n, Real.cos (2 * Real.pi / n * i) = 0 ∧
-    ∑ i ∈ range n, (Real.cos (2 * Real.pi / n * (i + 1 : ℕ)) - Real.cos (2 * Real.pi / n * i)) ^ 2 =
-      (2 - 2 * Real.cos (2 * Real.pi / n)) * ∑ i ∈ range n, Real.cos (2 * Real.pi / n * i) ^ 2 := by
-  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  set θ := 2 * Real.pi / n with hθ
-  have hper : θ * n = 2 * Real.pi := by rw [hθ]; field_simp
-  have hpi := Real.pi_pos
-  have hθ0 : 0 < θ := by positivity
-  have hθ1 : θ < 2 * Real.pi := by rw [← hper]; nlinarith
-  have hc : Real.cos θ ≠ 1 := by
-    intro h
-    exact hθ0.ne' ((Real.cos_eq_one_iff_of_lt_of_lt (by linarith) hθ1).1 h)
-  have tel : ∀ F : ℕ → ℝ, F n = F 0 → ∑ i ∈ range n, F (i + 1) = ∑ i ∈ range n, F i := by
-    intro F hF
-    have := sum_range_sub F n
-    rw [sum_sub_distrib, hF] at this
-    linarith
+theorem cyclic_order (hc : c.IsHamiltonianCycle) (hn : n = Fintype.card V) :
+    ∃ e : ZMod n ≃ V, ∀ i v, s(e i,v) ∈ c.edgeSet ↔
+      v = e (i+1) ∨ v = e (i-1) := by
+  have hl : c.length = n := hc.length_eq.trans hn.symm
+  let f : ZMod n → V := fun i => c.getVert i.val
+  have hf : Function.Injective f := by
+    intro i j h
+    have hi := i.val_lt
+    have hj := j.val_lt
+    apply ZMod.val_injective n
+    exact hc.isCycle.getVert_injOn' (by change i.val ≤ c.length - 1;omega)
+      (by change j.val ≤ c.length - 1;omega) h
+  let e : ZMod n ≃ V := Equiv.ofBijective f
+    ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf,(ZMod.card n).trans hn⟩)
+  have he (j : ℕ) (hj : j ≤ n) : e (j : ZMod n) = c.getVert j := by
+    change c.getVert (j : ZMod n).val = _
+    rcases hj.eq_or_lt with h|h
+    · subst j
+      simp [← hl]
+    · rw [ZMod.val_natCast_of_lt h]
+  have hnxt (j : ℕ) (hj : j < n) :
+      e ((j : ZMod n) + 1) = c.getVert (j+1) := by
+    rw [← Nat.cast_succ]
+    exact he _ hj
+  have hm (i : ZMod n) : s(e i, e (i+1)) ∈ c.edgeSet := by
+    rw [Walk.mem_edgeSet,c.mk_mem_edges_iff_exists]
+    have ht := hnxt i.val i.val_lt
+    rw [ZMod.natCast_zmod_val] at ht
+    exact ⟨i.val,hl.symm ▸ i.val_lt, by rw [ht];rfl⟩
+  refine ⟨e,?_⟩
+  intro i v
   constructor
-  · -- telescoping `sin (θ i)` against the sum
-    have hC := tel (fun i => Real.cos (θ * i)) (by simp [hper])
-    have hS := tel (fun i => Real.sin (θ * i)) (by simp [hper])
-    have e1 : ∀ i : ℕ, Real.cos (θ * (i + 1 : ℕ)) =
-        Real.cos (θ * i) * Real.cos θ - Real.sin (θ * i) * Real.sin θ := by
-      intro i; rw [← Real.cos_add]; congr 1; push_cast; ring
-    have e2 : ∀ i : ℕ, Real.sin (θ * (i + 1 : ℕ)) =
-        Real.sin (θ * i) * Real.cos θ + Real.cos (θ * i) * Real.sin θ := by
-      intro i; rw [← Real.sin_add]; congr 1; push_cast; ring
-    simp only [e1, e2, sum_sub_distrib, sum_add_distrib, ← sum_mul] at hC hS
-    set A := ∑ i ∈ range n, Real.cos (θ * i)
-    set B := ∑ i ∈ range n, Real.sin (θ * i)
-    have h1 : A * (2 - 2 * Real.cos θ) = 0 := by
-      linear_combination (Real.cos θ - 1) * hC + Real.sin θ * hS - A * Real.sin_sq_add_cos_sq θ
-    rcases mul_eq_zero.1 h1 with h | h
-    · exact h
-    · exact absurd (by linarith) hc
-  · have hT := tel (fun i => Real.cos (θ * i) ^ 2) (by simp [hper])
-    have hU := tel (fun i => Real.cos (θ * i) * Real.sin (θ * i)) (by simp [hper])
-    have e1 : ∀ i : ℕ, Real.cos (θ * (i + 1 : ℕ)) =
-        Real.cos (θ * i) * Real.cos θ - Real.sin (θ * i) * Real.sin θ := by
-      intro i; rw [← Real.cos_add]; congr 1; push_cast; ring
-    have e2 : ∀ i : ℕ, Real.sin (θ * (i + 1 : ℕ)) =
-        Real.sin (θ * i) * Real.cos θ + Real.cos (θ * i) * Real.sin θ := by
-      intro i; rw [← Real.sin_add]; congr 1; push_cast; ring
-    set c := Real.cos θ
-    set s := Real.sin θ
-    have hcs : s ^ 2 + c ^ 2 = 1 := Real.sin_sq_add_cos_sq θ
-    set P := ∑ i ∈ range n, Real.cos (θ * i) ^ 2 with hP
-    set R := ∑ i ∈ range n, Real.cos (θ * i) * Real.sin (θ * i) with hR
-    set T := ∑ i ∈ range n, Real.sin (θ * i) ^ 2 with hT'
-    have f1 : ∑ i ∈ range n, Real.cos (θ * (i + 1 : ℕ)) ^ 2 =
-        c ^ 2 * P - 2 * c * s * R + s ^ 2 * T := by
-      rw [hP, hR, hT', mul_sum, mul_sum, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
-      exact sum_congr rfl fun i _ => by rw [e1]; ring
-    have f2 : ∑ i ∈ range n, Real.cos (θ * (i + 1 : ℕ)) * Real.sin (θ * (i + 1 : ℕ)) =
-        (c ^ 2 - s ^ 2) * R + c * s * P - c * s * T := by
-      rw [hP, hR, hT', mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
-      exact sum_congr rfl fun i _ => by rw [e1, e2]; ring
-    have f3 : ∑ i ∈ range n, (Real.cos (θ * (i + 1 : ℕ)) - Real.cos (θ * i)) ^ 2 =
-        c ^ 2 * P - 2 * c * s * R + s ^ 2 * T + P - 2 * c * P + 2 * s * R := by
-      rw [← f1, hP, hR, mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
-      exact sum_congr rfl fun i _ => by rw [e1]; ring
-    rw [f1] at hT
-    rw [f2] at hU
-    have g1 : s ^ 2 * (P - T) + 2 * c * s * R = 0 := by linear_combination -hT + P * hcs
-    have g2 : 2 * s ^ 2 * R - c * s * (P - T) = 0 := by linear_combination -hU + R * hcs
-    have g3 : s * R = 0 := by
-      linear_combination c / 2 * g1 + s / 2 * g2 - s * R * hcs
-    rw [f3]
-    linear_combination hT + 2 * g3
+  · rw [Walk.mem_edgeSet,c.mk_mem_edges_iff_exists]
+    rintro ⟨j,hj,hh⟩
+    rw [hl] at hj
+    rw [← he j hj.le,← hnxt j hj,Sym2.eq_iff] at hh
+    rcases hh with ⟨h,h'⟩|⟨h,h'⟩
+    · exact Or.inl (by rw [← e.injective h];exact h'.symm)
+    · exact Or.inr (by rw [← e.injective h',add_sub_cancel_right];exact h.symm)
+  · rintro (rfl|rfl)
+    · exact hm i
+    · simpa only [sub_add_cancel,Sym2.eq_swap] using hm (i-1)
 
-lemma equality {a : V} (p : (⊤ : SimpleGraph V).Walk a a) (hp : p.IsHamiltonianCycle) :
-    lambdaMax (⊤ : SimpleGraph V) - lambdaMax ((⊤ : SimpleGraph V).deleteEdges p.edgeSet) =
-      2 - 2 * Real.cos (2 * Real.pi / Fintype.card V) := by
-  have : Nonempty V := ⟨a⟩
-  refine le_antisymm ?_ (lower p hp)
-  have hl := hp.length_eq
-  have h3 := hp.isCycle.three_le_length
-  rw [hl] at h3
-  set n := Fintype.card V with hn
-  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hsurj : ∀ v, ∃ i, i < n ∧ p.getVert i = v := by
-    intro v
-    have := mem_univ v
-    rw [← ham_image hp] at this
-    simpa using this
-  choose idx hidx hidx' using hsurj
-  let x : V → ℝ := fun v => Real.cos (2 * Real.pi / n * idx v)
-  have hx : ∀ i, i ≤ n → x (p.getVert i) = Real.cos (2 * Real.pi / n * i) := by
-    have hlt : ∀ i, i < n → x (p.getVert i) = Real.cos (2 * Real.pi / n * i) := by
-      intro i hi
-      have : idx (p.getVert i) = i :=
-        ham_inj hp (by simpa using hidx _) (by simpa using hi) (hidx' _)
-      simp only [x, this]
-    intro i hi
-    rcases hi.lt_or_eq with h | h
-    · exact hlt i h
-    · have h0 := hlt 0 (by omega)
-      have e : 2 * Real.pi / n * (n : ℝ) = 2 * Real.pi := by field_simp
-      rw [h, e, Real.cos_two_pi, ← hl, SimpleGraph.Walk.getVert_length]
-      simpa using h0
-  obtain ⟨m1, m2⟩ := mode h3
-  have s1 : ∑ v, x v = 0 := by
-    rw [← ham_sum hp, ← m1]
-    exact sum_congr rfl fun i hi => hx i (mem_range.1 hi).le
-  have s2 : x ⬝ᵥ x = ∑ i ∈ range n, Real.cos (2 * Real.pi / n * i) ^ 2 := by
-    rw [dotProduct, ← ham_sum hp (fun v => x v * x v)]
-    exact sum_congr rfl fun i hi => by rw [hx i (mem_range.1 hi).le]; ring
-  have s3 : ∑ i ∈ range p.length, (x (p.getVert (i + 1)) - x (p.getVert i)) ^ 2 =
-      (2 - 2 * Real.cos (2 * Real.pi / n)) * (x ⬝ᵥ x) := by
-    rw [s2, ← m2, hl]
-    exact sum_congr rfl fun i hi => by
-      have := mem_range.1 hi
-      rw [hx i this.le, hx (i + 1) this]
-  have hne : x ≠ 0 := by
+theorem tour_matrix (hc : c.IsHamiltonianCycle) (hn : n = Fintype.card V)
+    (hn' : 3 ≤ n) :
+    ∃ e : ZMod n ≃ V, ∀ (x : V → ℝ) (i : ZMod n),
+      ((G.lapMatrix ℝ - (G.deleteEdges c.edgeSet).lapMatrix ℝ) *ᵥ x) (e i) =
+        2 * x (e i) - x (e (i+1)) - x (e (i-1)) := by
+  let : Fact (2 < n) := ⟨hn'⟩
+  obtain ⟨e,he⟩ := cyclic_order hc hn
+  refine ⟨e,?_⟩
+  intro x i
+  let u := e (i+1)
+  let v := e (i-1)
+  have huv : u ≠ v := by
     intro h
-    have h0 := hx 0 (by omega)
-    rw [h] at h0
-    simp at h0
-  have hs := Q_split p hp.isCycle x
-  rw [s3, Q_top, s1, ← hn] at hs
-  have hle := le_lambda (G := (⊤ : SimpleGraph V).deleteEdges p.edgeSet) hne
-    (c := n - (2 - 2 * Real.cos (2 * Real.pi / n))) (by linarith)
-  have ht := lambda_top (V := V)
-  rw [← hn] at ht
-  linarith
+    have ht := e.injective h
+    rw [sub_eq_add_neg] at ht
+    exact ZMod.neg_one_ne_one (add_left_cancel ht).symm
+  let H := G.deleteEdges c.edgeSet
+  have hnbr : G.neighborFinset (e i) = insert u (insert v (H.neighborFinset (e i))) := by
+    ext w
+    rw [mem_neighborFinset,mem_insert,mem_insert,mem_neighborFinset,deleteEdges_adj]
+    have hst : w = u ∨ w = v → G.Adj (e i) w := fun hw =>
+      c.adj_of_mem_edges ((he i w).mpr hw)
+    rw [he]
+    change G.Adj (e i) w ↔ w = u ∨ w = v ∨ G.Adj (e i) w ∧ ¬ (w = u ∨ w = v)
+    tauto
+  have hnu : u ∉ H.neighborFinset (e i) := by
+    rw [mem_neighborFinset,deleteEdges_adj,he]
+    exact fun h => h.2 (Or.inl rfl)
+  have hnv : v ∉ H.neighborFinset (e i) := by
+    rw [mem_neighborFinset,deleteEdges_adj,he]
+    exact fun h => h.2 (Or.inr rfl)
+  have hu : u ∉ insert v (H.neighborFinset (e i)) := by simp [huv,hnu]
+  rw [sub_mulVec,Pi.sub_apply,lapMatrix_mulVec_apply,lapMatrix_mulVec_apply,
+    ← card_neighborFinset_eq_degree,← card_neighborFinset_eq_degree, hnbr,
+    card_insert_of_notMem hu,card_insert_of_notMem hnv,sum_insert hu,sum_insert hnv]
+  push_cast
+  dsimp [u,v,H]
+  ring
 
-end Main
+theorem complete_mul (x : V → ℝ) (v : V) :
+    ((⊤ : SimpleGraph V).lapMatrix ℝ *ᵥ x) v =
+      (Fintype.card V : ℝ) * x v - ∑ w, x w := by
+  rw [lapMatrix_mulVec_apply,← card_neighborFinset_eq_degree,neighborFinset_top]
+  have he : ({v} : Finset V)ᶜ = Finset.univ.erase v := by ext; simp
+  rw [he,card_erase_of_mem (mem_univ v),card_univ,sum_erase_eq_sub (mem_univ v),
+    Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨v⟩),Nat.cast_one]
+  ring
 
-end OMA.P_mo_134280_c2
+end Walk
+
+section Spectral
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {A : Matrix V V ℝ} {t : ℝ}
+
+private theorem vector_of_mem (ht : t ∈ spectrum ℝ A) :
+    ∃ x : V → ℝ, x ≠ 0 ∧ A *ᵥ x = t • x := by
+  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at ht
+  obtain ⟨x,hx⟩ := ht.exists_hasEigenvector
+  exact ⟨x, hx.2, hx.apply_eq_smul⟩
+
+private theorem mem_of_vector {x : V → ℝ} (hx : x ≠ 0) (he : A *ᵥ x = t • x) :
+    t ∈ spectrum ℝ A := by
+  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum]
+  exact Module.End.hasEigenvalue_of_hasEigenvector (x := x)
+    ⟨Module.End.mem_eigenspace_iff.mpr he, hx⟩
+
+private theorem psd_of_test (ha : A.IsHermitian)
+    (h : ∀ t : ℝ, ∀ x : V → ℝ, x ≠ 0 → A *ᵥ x = t • x → 0 ≤ t) : A.PosSemidef := by
+  apply ha.posSemidef_iff_eigenvalues_nonneg.mpr
+  intro i
+  obtain ⟨x,hx,he⟩ := vector_of_mem (ha.eigenvalues_mem_spectrum_real i)
+  exact h _ _ hx he
+
+private theorem rayleigh (ha : A.IsHermitian) (x : V → ℝ) :
+    x ⬝ᵥ (A *ᵥ x) ≤ sSup (spectrum ℝ A) * (x ⬝ᵥ x) := by
+  let r := sSup (spectrum ℝ A)
+  have hpos : (r • (1 : Matrix V V ℝ) - A).PosSemidef := by
+    apply psd_of_test ((Matrix.isHermitian_one.smul (show IsSelfAdjoint r from star_trivial _)).sub ha)
+    intro t y hy he
+    rw [sub_mulVec,smul_mulVec,one_mulVec] at he
+    have hm := mem_of_vector hy (show A *ᵥ y = (r-t) • y by
+      rw [sub_smul,← he, sub_sub_cancel])
+    have hu : r-t ≤ r := le_csSup (Matrix.finite_real_spectrum.bddAbove) hm
+    linarith
+  have h := hpos.dotProduct_mulVec_nonneg x
+  rw [star_trivial,sub_mulVec,smul_mulVec,one_mulVec,dotProduct_sub,dotProduct_smul,smul_eq_mul] at h
+  exact sub_nonneg.mp h
+
+omit [DecidableEq V] in
+private theorem norm_pos {x : V → ℝ} (hx : x ≠ 0) : 0 < x ⬝ᵥ x :=
+  lt_of_le_of_ne (sum_nonneg (fun i _ => mul_self_nonneg (x i))) (Ne.symm (mt dotProduct_self_eq_zero.mp hx))
+
+omit [DecidableEq V] in
+private theorem centered_of_eigen (ha : A.IsSymm) (h1 : A *ᵥ (fun _ => 1) = 0)
+    {x : V → ℝ} (ht : t ≠ 0) (he : A *ᵥ x = t • x) : ∑ i, x i = 0 := by
+  have hh : (fun _ => (1:ℝ)) ⬝ᵥ (A *ᵥ x) = 0 := by
+    rw [dotProduct_mulVec,← mulVec_transpose, ha.eq,h1,zero_dotProduct]
+  rw [he,dotProduct_smul,smul_eq_mul] at hh
+  simpa only [dotProduct,one_mul] using (mul_eq_zero.mp hh).resolve_left ht
+
+variable {n : ℕ} [NeZero n] {G : SimpleGraph V} {a : V} {c : G.Walk a a}
+
+private theorem cycle_psd (hc : c.IsHamiltonianCycle) (hn : n = Fintype.card V) (hn' : 3 ≤ n) :
+    (G.lapMatrix ℝ - (G.deleteEdges c.edgeSet).lapMatrix ℝ -
+      (gap n / n) • (⊤ : SimpleGraph V).lapMatrix ℝ).PosSemidef := by
+  let H := G.deleteEdges c.edgeSet
+  let D := G.lapMatrix ℝ - H.lapMatrix ℝ
+  let B := D - (gap n / n) • (⊤ : SimpleGraph V).lapMatrix ℝ
+  have hB : B.IsHermitian := ((G.isHermitian_lapMatrix ℝ).sub
+    (H.isHermitian_lapMatrix ℝ)).sub ((SimpleGraph.isHermitian_lapMatrix ℝ ⊤).smul
+    (show IsSelfAdjoint (gap n / n) from star_trivial _))
+  apply psd_of_test hB
+  intro t x hx ht
+  by_contra! hnlt
+  have h1 : B *ᵥ (fun _ => 1) = 0 := by
+    simp only [B,D,sub_mulVec,smul_mulVec,lapMatrix_mulVec_const_eq_zero,sub_zero,smul_zero]
+  have hs := centered_of_eigen (Matrix.isHermitian_iff_isSymm.mp hB) h1 hnlt.ne ht
+  obtain ⟨e,he⟩ := tour_matrix hc hn hn'
+  let y : ZMod n → ℝ := fun i => x (e i)
+  have hy : y ≠ 0 := by
+    intro h
+    exact hx (funext fun v => by
+      obtain ⟨i,rfl⟩ := e.surjective v
+      exact congrFun h i)
+  have hys : ∑ i, y i = 0 := (Equiv.sum_comp e x).trans hs
+  have hnx : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+  have heq (i : ZMod n) :
+      2 * y i - y (i + 1) - y (i - 1) = (t + gap n) * y i := by
+    have h := congrFun ht (e i)
+    change ((D - (gap n / n) • (⊤ : SimpleGraph V).lapMatrix ℝ) *ᵥ x) (e i) = t * x (e i) at h
+    rw [sub_mulVec,smul_mulVec,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,complete_mul,hs,
+      sub_zero,← hn,← mul_assoc,div_mul_cancel₀ _ hnx] at h
+    change 2 * x (e i) - x (e (i+1)) - x (e (i-1)) = _
+    rw [← he]
+    change (D *ᵥ x) (e i) = (t + gap n) * x (e i)
+    linarith
+  linarith only [diagonalize hy hys heq,hnlt]
+
+private theorem mode_vector (hc : c.IsHamiltonianCycle) (hn : n = Fintype.card V) (hn' : 3 ≤ n) :
+    ∃ x : V → ℝ, x ≠ 0 ∧ (∑ i, x i) = 0 ∧
+      (G.lapMatrix ℝ - (G.deleteEdges c.edgeSet).lapMatrix ℝ) *ᵥ x = gap n • x := by
+  let : Fact (1 < n) := ⟨by omega⟩
+  obtain ⟨e,he⟩ := tour_matrix hc hn hn'
+  obtain ⟨y,hy,hs,hm⟩ := mode (n := n)
+  let x : V → ℝ := fun v => y (e.symm v)
+  have h (i : ZMod n) : x (e i) = y i := by simp [x]
+  refine ⟨x,?_,(Equiv.sum_comp e.symm y).trans hs,?_⟩
+  · intro hx
+    apply hy
+    funext i
+    rw [← h, hx]
+    rfl
+  · funext v
+    obtain ⟨i,rfl⟩ := e.surjective v
+    rw [he, Pi.smul_apply,smul_eq_mul,h,h,h,hm]
+
+open OMA.S_mo_134280_c2
+
+private theorem lambda_def (G : SimpleGraph V) [DecidableRel G.Adj] :
+    lambdaMax G = sSup (spectrum ℝ (G.lapMatrix ℝ)) := by
+  unfold lambdaMax
+  congr 3 <;> apply Subsingleton.elim
+
+private theorem matrix_nonempty (L : SimpleGraph V) [DecidableRel L.Adj] (a : V) :
+    (spectrum ℝ (L.lapMatrix ℝ)).Nonempty :=
+  ⟨_, (L.isHermitian_lapMatrix ℝ).eigenvalues_mem_spectrum_real a⟩
+
+omit [NeZero n] in
+private theorem centered_complete (hn : n = Fintype.card V)
+    {x : V → ℝ} (hs : ∑ i, x i = 0) :
+    (⊤ : SimpleGraph V).lapMatrix ℝ *ᵥ x = (n : ℝ) • x := by
+  funext v
+  rw [complete_mul,hs,sub_zero,Pi.smul_apply,smul_eq_mul,hn]
+
+private theorem gap_bound (hc : c.IsHamiltonianCycle) (hn : n = Fintype.card V) (hn' : 3 ≤ n) :
+    gap n ≤ lambdaMax G - lambdaMax (G.deleteEdges c.edgeSet) := by
+  let H := G.deleteEdges c.edgeSet
+  apply le_sub_comm.mpr
+  rw [lambda_def H]
+  apply csSup_le (matrix_nonempty H a)
+  intro t ht
+  have test (x : V → ℝ) (hx : x ≠ 0) (hs : ∑ i, x i = 0)
+      (he : t * (x ⬝ᵥ x) ≤ x ⬝ᵥ (H.lapMatrix ℝ *ᵥ x)) :
+      t ≤ lambdaMax G - gap n := by
+    have h := (cycle_psd hc hn hn').dotProduct_mulVec_nonneg x
+    have hnx : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+    rw [star_trivial, sub_mulVec, sub_mulVec,smul_mulVec,centered_complete hn hs,
+      smul_smul, div_mul_cancel₀ _ hnx, dotProduct_sub, dotProduct_sub,
+      dotProduct_smul, smul_eq_mul] at h
+    have hG : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ lambdaMax G * (x ⬝ᵥ x) :=
+      by rw [lambda_def]; exact rayleigh (G.isHermitian_lapMatrix ℝ) x
+    apply le_of_mul_le_mul_right _ (norm_pos hx)
+    dsimp only [H] at he
+    linarith only [h,hG,he]
+  rcases eq_or_ne t 0 with hz|hz
+  · obtain ⟨x,hx,hs,_⟩ := mode_vector hc hn hn'
+    apply test x hx hs
+    rw [hz, zero_mul]
+    simpa only [star_trivial] using (H.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg x
+  · obtain ⟨x,hx,he⟩ := vector_of_mem ht
+    have hs := centered_of_eigen (H.isSymm_lapMatrix ℝ) H.lapMatrix_mulVec_const_eq_zero hz he
+    apply test x hx hs
+    rw [he, dotProduct_smul,smul_eq_mul]
+
+omit [NeZero n] in
+private theorem complete_upper (a : V) (hn : n = Fintype.card V) :
+    lambdaMax (⊤ : SimpleGraph V) ≤ (n : ℝ) := by
+  rw [lambda_def]
+  apply csSup_le (matrix_nonempty ⊤ a)
+  intro t ht
+  rcases eq_or_ne t 0 with rfl|ht'
+  · positivity
+  obtain ⟨x,hx,h⟩ := vector_of_mem ht
+  have hs := centered_of_eigen (SimpleGraph.isSymm_lapMatrix ℝ ⊤)
+    (SimpleGraph.lapMatrix_mulVec_const_eq_zero ⊤) ht' h
+  have he := h.symm.trans (centered_complete hn hs)
+  exact (smul_left_injective ℝ hx he).le
+
+private theorem attained {b : V} {q : (⊤ : SimpleGraph V).Walk b b}
+    (hq : q.IsHamiltonianCycle) (hn : n = Fintype.card V) (hn' : 3 ≤ n) :
+    lambdaMax (⊤ : SimpleGraph V) - lambdaMax ((⊤ : SimpleGraph V).deleteEdges q.edgeSet) = gap n := by
+  refine le_antisymm ?_ (gap_bound hq hn hn')
+  obtain ⟨x,hx,hs,hm⟩ := mode_vector hq hn hn'
+  rw [sub_mulVec] at hm
+  have hc : (⊤ : SimpleGraph V).lapMatrix ℝ *ᵥ x -
+      ((⊤ : SimpleGraph V).deleteEdges q.edgeSet).lapMatrix ℝ *ᵥ x = gap n • x := by
+    convert hm using 4
+  rw [centered_complete hn hs] at hc
+  have hs' : ((⊤ : SimpleGraph V).deleteEdges q.edgeSet).lapMatrix ℝ *ᵥ x =
+      ((n : ℝ) - gap n) • x := by rw [sub_smul, ← hc, sub_sub_cancel]
+  have lower : (n : ℝ) - gap n ≤ lambdaMax ((⊤ : SimpleGraph V).deleteEdges q.edgeSet) :=
+    by rw [lambda_def]; exact le_csSup Matrix.finite_real_spectrum.bddAbove (mem_of_vector hx hs')
+  linarith only [lower,complete_upper b hn]
+
+end Spectral
+
+universe u
+open OMA.S_mo_134280_c2
+theorem answer : ∀ (V : Type u) [Fintype V] [DecidableEq V], 3 ≤ Fintype.card V →
+    (∀ (G : SimpleGraph V) (a : V) (C : G.Walk a a), C.IsHamiltonianCycle →
+      2 - 2 * Real.cos (2 * Real.pi / Fintype.card V) ≤
+        lambdaMax G - lambdaMax (G.deleteEdges C.edgeSet)) ∧
+    (∃ (G : SimpleGraph V) (a : V) (C : G.Walk a a), C.IsHamiltonianCycle ∧
+      lambdaMax G - lambdaMax (G.deleteEdges C.edgeSet) =
+        2 - 2 * Real.cos (2 * Real.pi / Fintype.card V)) := by
+  intro W _ _ hn
+  let : NeZero (Fintype.card W) := ⟨by omega⟩
+  refine ⟨fun G a C h => gap_bound h rfl hn, ?_⟩
+  obtain ⟨a,q,hq⟩ := complete_tour hn
+  exact ⟨⊤,a,q,hq,attained hq rfl hn⟩
+
+end
+end SharpCycle
 
 theorem OMA.solution : type_of% @OMA.S_mo_134280_c2.main := by
-  intro V _ _ hV
-  refine ⟨fun G a C hC => OMA.P_mo_134280_c2.lower C hC, ?_⟩
-  obtain ⟨a, p, hp⟩ := OMA.P_mo_134280_c2.exists_ham hV
-  exact ⟨⊤, a, p, hp, OMA.P_mo_134280_c2.equality p hp⟩
+  exact SharpCycle.answer
