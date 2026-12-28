@@ -3464,9 +3464,8 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
     (( ${LU_FETCH_MAX:-0} <= 0 || LU_FETCH_MAX >= w )) || w=$LU_FETCH_MAX
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  elif (( ${LU_FETCH_MAX:-0} > 0 )); then   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
-    git_told "$BC.main.err" timeout -k 2 "$LU_FETCH_MAX" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else git_told "$BC.main.err" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
+  else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
+    git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
     LAND_REFUSED=0 LAND_WAITED=0   # (main read: the next refusal is a first one, land_pause)
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
