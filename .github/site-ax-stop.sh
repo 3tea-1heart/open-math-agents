@@ -83,10 +83,14 @@ case ${1:-} in
       if [[ $s =~ ^[0-9a-f]{40}$ ]]; then
         printf '%s\n' "$s" > "$2.asked" || exit 2
         if api "$r/git/refs" -f ref="refs/tags/$tag" -f sha="$s" > /dev/null; then mv -f "$2.asked" "$2"; exit; fi
-        if holder; then
+        holder; c=$?
+        if (( c == 0 )); then
           [[ $h == "$s" ]] || { rm -f "$2.asked"; exit 1; }
           mv -f "$2.asked" "$2"; exit
         fi
+        # (no hold there at all: the ref was refused, never made, so this tag object is nobody's; the next try makes a
+        # new one on main's tip as it is then, rather than asking again for a ref on the same commit)
+        if (( c == 1 )); then rm -f "$2.asked"; s=""; fi
       else s=""; fi
       (( t == 3 )) || nap "$t"
     done

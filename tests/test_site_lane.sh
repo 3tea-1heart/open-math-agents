@@ -47,6 +47,7 @@ if [[ \$p == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=ma
 if [[ \$p == *" repos/o/r/git/ref/heads/main "* ]]; then [[ -s "$fx/axmain" ]] || exit 1; jq -R '{object: {sha: .}}' "$fx/axmain" | jq -r "\$jqf"; exit; fi
 if [[ \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$GITHUB_SHA "* || ( -s "$fx/axmain" && \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$(cat "$fx/axmain") "* ) ]]; then echo tag >> "$fx/axcalls"; echo "\$*" >> "$fx/axnote"; echo "\$\$ \$*" | sha1sum | jq -R '{sha: .[0:40]}' | jq -r "\$jqf"; exit; fi
 if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then echo hold >> "$fx/axcalls"
+  [[ ! -e "$fx/axreffail" ]] || { echo "gh: Resource not accessible by integration (HTTP 403)" >&2; exit 1; }   # (the ref refused, axreffail)
   ( set -C; echo "\${p##*-f sha=}" | tr -d ' ' > "$fx/axhold" ) 2> /dev/null || { echo '{"message":"Reference already exists"}'; exit 1; }
   [[ ! -e "$fx/axlost" ]] || exit 1; exit 0; fi
 if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use "* ]]; then echo free >> "$fx/axcalls"; [[ ! -e "$fx/axdelfail" ]] && rm "$fx/axhold"; exit; fi
@@ -299,6 +300,12 @@ rm -f "$fx/axmain"
 [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] && grep -q "could not be read" "$fx/err" || fail "3f: an unreadable stop was taken as none: the claim was given $(cat "$fx/remote" 2>/dev/null)"
 # (27 Dec: and GitHub's own words said in the log)
 grep -q "site-ax-stop.sh read: GitHub said: contents/.github: gh: test refusal (HTTP 403)" "$fx/err" || fail "3f: GitHub's message not said: $(grep -i github "$fx/err" | tail -2)"
+# (the hold's ref refused, no hold made: each try a new tag object, not the same one asked for again; GitHub's words said;
+# the usual server; no hold left)
+rm -f "$fx/axnote"; : > "$fx/axreffail"; ax; rm -f "$fx/axreffail"
+[[ $(cat "$fx/remote" 2>/dev/null) == "$usual" && ! -e $fx/axhold ]] || fail "3f: a refused hold: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+grep -q "site-ax-stop.sh hold: GitHub said: git/refs: gh: Resource not accessible by integration (HTTP 403)" "$fx/err" || fail "3f: the refusal not said: $(grep -i 'github said' "$fx/err" | tail -2)"
+(( $(grep -c . "$fx/axnote") >= 3 && $(grep -c . "$fx/axnote") == $(grep -cx hold "$fx/axcalls") )) || fail "3f: a refused hold: $(grep -c . "$fx/axnote") tag objects for $(grep -cx hold "$fx/axcalls") tries"
 : > "$fx/wrong"; : > "$fx/axputfail"; none; ax SITE_LANE_SECONDS=8; rm -f "$fx/axputfail" "$fx/wrong"
 grep -q '^::error title=New checking server, stop not saved::' "$fx/out" || fail "3f: a stop that could not be saved: no error annotation"
 grep -q '^LEANFAST_URL=https://usual.example$' "$fx/envs.2" || fail "3f: a stop that could not be saved: not stopped for this run"
