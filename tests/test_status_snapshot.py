@@ -567,12 +567,13 @@ with patch.dict(os.environ), patch.object(ss, "read_ledger", raises("writer_stor
 ok(sender_rc == 1 and query.call_count == 1 and sender_params[0] == "sender_status"
    and json.loads(sender_params[1])["red"], "missing credit URL still lets sender failure exit 1 and write its snapshot")
 
-# dead_prs: the last hourly pass of dead-door.yml, read from its log; not known is None, never a 0
-def door_gh(log, done="2026-12-20T10:40:00Z", runs=1):
+# dead_prs: the last daily pass of dead-door.yml, read from its log; not known is None, never a 0
+def door_gh(log, done="2026-12-20T10:40:00Z", runs=1, day="dead-door day"):
     def get(path, raw=False):
         if "/workflows/" in path:
             ok("dead-door.yml" in path and "event=schedule" in path, "dead_prs reads the scheduled pass only", path)
-            return {"workflow_runs": [{"id": 7}] * runs}
+            return {"workflow_runs": [{"id": 6, "display_title": "dead-door"}] * 3 + [{"id": 7, "display_title": day}] * runs}
+        ok("/runs/6/" not in path, "dead_prs never reads an hourly pass", path)
         if raw:
             return log
         return {"jobs": [{"name": "door", "id": 70}, {"name": "pass", "id": 71, "completed_at": done}]}
@@ -584,7 +585,7 @@ DOOR_NOW = dt.datetime(2026, 12, 20, 11, 0, tzinfo=dt.timezone.utc)
 ok(ss.read_dead_door(DOOR_NOW, door_gh(DOOR_LOG + LINE)) == {"at": "2026-12-20T10:40:00.000Z", "opened": 3, "open": 1, "undecided": 0},
    "dead_prs from the pass's last line")
 for name, get in {"a pass that stopped": door_gh(DOOR_LOG), "a 2-hour pass": door_gh(DOOR_LOG + LINE.replace("24", "2")),
-                  "an old pass": door_gh(DOOR_LOG + LINE, "2026-12-20T07:00:00Z"), "no run": door_gh("", runs=0),
+                  "an old pass": door_gh(DOOR_LOG + LINE, "2026-12-19T07:00:00Z"), "hourly passes only": door_gh(DOOR_LOG + LINE, day="dead-door"), "no run": door_gh("", runs=0),
                   "GitHub refuses": raises("github_unreadable")}.items():
     ok(ss.read_dead_door(DOOR_NOW, get) is None, f"dead_prs not known: {name}", ss.read_dead_door(DOOR_NOW, get))
 for mode, want in (("", None), ("off", None), ("count", True)):

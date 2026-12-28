@@ -72,8 +72,11 @@ class World:
         return sha
 
     def fetch(self, url):
-        if self.raw_down:
-            return 429, ""
+        if self.raw_down:   # a code: that answer for every text; a word: a refusal (429) of the texts with it in their name
+            if self.raw_down is True or isinstance(self.raw_down, int):
+                return 503 if self.raw_down is True else self.raw_down, ""
+            if self.raw_down in url:
+                return 429, ""
         rev, path = re.fullmatch(re.escape(f"{dd.RAW}/o/r/") + r"([^/]+)/(.+)", url).groups()
         text = self.stale.get(path, self.text.get((rev, path))) if rev == "main" else self.text.get((rev, path))
         return (404, "") if text is None else (200, text)
@@ -171,6 +174,7 @@ class DeadDoor(unittest.TestCase):
             if hasattr(dd, name):
                 getattr(dd, name).cache_clear()
         getattr(dd, "_reads", {})["n"] = 0
+        getattr(dd, "_refused", {})["n"] = 0
         getattr(dd, "_main", {})["rev"] = "main"
 
     def event(self, n, mode="notice", action="opened"):
@@ -408,6 +412,30 @@ class DeadDoor(unittest.TestCase):
         self.assertIn("left to the pass", self.out.getvalue())
         self.assertIn("undecided=1", self.pass_())
         self.assertEqual(len(self.w.writes), n)
+
+    def test_a_refusal_of_the_raw_host_is_never_asked_of_rest(self):
+        """One text refused (HTTP 429): that pull request is undecided, the others are answered, no file is read over REST."""
+        for n in (20, 21):
+            self.w.main(f"proofs/mo-{n}.lean", LONG)
+            self.w.pr(n, f"proofs/mo-{n}.lean", SAME)
+        self.w.raw_down = "mo-20.lean"
+        self.event(20)
+        self.assertIn("left to the pass", self.out.getvalue())
+        self.assertEqual(self.w.writes, [])
+        self.assertIn("undecided=1", self.pass_())
+        self.assertEqual(self.w.prs[20]["labels"], [])
+        self.assertNotEqual(self.w.prs[21]["labels"], [])
+        self.assertEqual([p for _, p in self.w.calls if "/contents/" in p], [])
+
+    def test_a_raw_host_that_refuses_everything_ends_the_pass(self):
+        """No count, never a false 0, nothing written, and no file asked of REST."""
+        self.w.raw_down = 429
+        self.many(400, "2026-12-28T00:30:00Z")
+        self.assertEqual(self.main_pass(), 1)
+        self.assertNotIn("dead door:", self.out.getvalue())
+        self.assertIn("the raw host refused", self.out.getvalue())
+        self.assertEqual(self.w.writes, [])
+        self.assertEqual([p for _, p in self.w.calls if "/contents/" in p], [])
 
     def test_a_pass_without_budget_prints_no_count(self):
         self.w.left = dd.REST_FLOOR - 1
@@ -915,6 +943,10 @@ class DeadDoor(unittest.TestCase):
             self.assertNotIn(bad, y)
         for line in re.findall(r"run: (.+)", y) + re.findall(r"^ {10}(?!\w+:).+$", y, re.M):
             self.assertNotIn("${{", line)
+        day = re.findall(r"41 4 \* \* \*", y)   # the day's pass: its schedule, its name, its 24 hours
+        self.assertEqual(len(day), 3)
+        self.assertIn("run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}", y)
+        self.assertIn("|| github.event.schedule == '41 4 * * *') && '24' || '2' }}", y)
         door = y.split("\n  door:\n")[1].split("\n  pass:\n")[0]   # it looks only: every write is the other job's
         self.assertNotIn(": write", door)
 

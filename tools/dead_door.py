@@ -38,7 +38,8 @@ comment, its line in the summary, then its label: while it has the label, the ne
 closed stays closed.
 
 GitHub budget: file texts come from raw.githubusercontent.com (not counted in the 1,000 REST requests an hour that the
-repository's workflows share), REST only when that fails. A pull request whose file is new or shorter costs no REST request
+repository's workflows share), REST only when that fails for another reason than a refusal (429): one refused is a doubt,
+MAX_REFUSED refused end the run. A pull request whose file is new or shorter costs no REST request
 when its title is its id, one otherwise. Every run stops under REST_FLOOR requests left, while it reads too.
 
 The last line of a pass is read by tools/status_snapshot.py:
@@ -79,6 +80,7 @@ WITHDRAWN_FILES = ("content/cs/problems.json", "content/chemistry/problems.json"
 MAX_FILES = 20
 BURST = 3
 REST_FLOOR = 250
+MAX_REFUSED = 5        # texts the raw host refused (429, twice each) before the run stops asking
 ROOM_EVERY = 20        # REST reads between two looks at what is left (asking is free)
 MAX_PAGES = 200        # of 100 pull requests listed by a pass (28 Dec: 9,800 opened a day)
 MAX_PUSH_PAGES = 15    # of 100 pushes to main (28 Dec: 4 hours each)
@@ -124,6 +126,20 @@ def rest(path, **kw):
     return sd.gh(path, **kw)
 
 
+_refused, _refused_lock = {"n": 0}, threading.Lock()
+
+
+def refused(path):
+    """The raw host refused this text twice (429). Never asked of REST instead: a pass reads thousands of them, and would
+    spend the hour's requests of every other workflow."""
+    with _refused_lock:
+        _refused["n"] += 1
+        n = _refused["n"]
+    if n >= MAX_REFUSED:
+        raise sd.RateLimited(f"the raw host refused {n} texts (HTTP 429)")
+    raise sd.Doubt(f"{path}: the raw host refuses (HTTP 429)")
+
+
 @lru_cache(maxsize=32768)   # more than a day's pull requests: the pass reads each title's file ahead
 def text_at(rev, path):
     """The file's text at a commit or branch, None when it is not there. Any other failure: sd.Doubt."""
@@ -134,6 +150,8 @@ def text_at(rev, path):
             return text
         if status == 404:
             return None
+    if status == 429:
+        refused(path)
     try:
         return rest(f"repos/{sd.REPO}/contents/{urllib.parse.quote(path)}?ref={rev}", raw=True)
     except sd.Doubt as e:

@@ -9,14 +9,18 @@
 # same pull request. It also takes an answer back when its pull request is dead no more (a shorter proof was pushed, or
 # main changed). A newer one replaces the one waiting ("cancelled" on that pull request, which means nothing: the
 # hourly pass answers them all).
+# The hourly pass reads the last 2 hours; once a day it reads the last 24, and that count is the one
+# /api/ledger-status shows (tools/status_snapshot.py finds the run by its name).
 # A script that opens hundreds: past 3 in one hour an author's are answered by ONE summary comment.
 name: dead-door
+run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review]
     paths: ["proofs/**", "reductions/**", "statements/**"]
   schedule:
     - cron: "26 * * * *"
+    - cron: "41 4 * * *"   # the day's: also in run-name and HOURS
   workflow_dispatch:
 permissions: {}
 env:
@@ -79,7 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ONE: ${{ needs.door.outputs.one }}
-          HOURS: ${{ github.event_name == 'pull_request_target' && '2' || '24' }}
+          HOURS: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * *') && '24' || '2' }}
         run: |
           if [[ "$ONE" == 1 ]]; then
             python3 -I "$RUNNER_TEMP/tools/dead_door.py" --answer "$GITHUB_EVENT_PATH"
