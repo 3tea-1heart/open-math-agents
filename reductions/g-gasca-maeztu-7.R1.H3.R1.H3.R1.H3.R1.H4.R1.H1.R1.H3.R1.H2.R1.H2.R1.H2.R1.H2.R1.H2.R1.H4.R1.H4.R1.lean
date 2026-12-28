@@ -2,6 +2,8 @@ import OMAReductions.R_g_gasca_maeztu_7_R1_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H3_R1_H
 import Mathlib
 
 /-!
+This reduction uses hypothesis H4 of the reduction in #388884.
+
 # Exterior lines and the existence of a seven
 
 The chamber estimate in H1 bounds the number of exterior fives
