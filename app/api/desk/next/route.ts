@@ -16,7 +16,7 @@ import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
 import { guideFor, inEvent, isEventStep, valueOnly, routeAll } from "@/lib/event";
 import IMPACT from "@/content/impact.json";
-import { getPending, pendingCapped, pendingError } from "@/lib/pendingprs";
+import { getPending, pendingCapped, pendingError, pendingStale } from "@/lib/pendingprs";
 import { siteHolds, twinOf } from "@/lib/taken-core";
 import { getPrList } from "@/lib/submissions";
 import { statementUnderReview } from "@/lib/outcome";
@@ -40,7 +40,8 @@ import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 import { takeUnheld } from "@/lib/deskheld";
 import { settleLead } from "@/lib/biology-lead";
 import { leaseRef } from "@/lib/leaseref";
-import { deskFailOpen, deskLineage, forceSkipsOnMain, submitStore } from "@/lib/submitenv";
+import { deskFailOpen, deskLeaseExclusive, deskLineage, forceSkipsOnMain, submitStore } from "@/lib/submitenv";
+import { exclusiveDraw, leasedBody, liveOthers, logEx, staleBody } from "@/lib/deskexclusive";
 import type { DeskHold } from "@/lib/submitcore";
 import { knownHold, queueBudget, QUEUE_BUDGET_MS, readDeskHolds, STRICT_BUDGET_MS, type Budget } from "@/lib/deskholds";
 import { freshMainSnapshot } from "@/lib/mainindex";
@@ -460,6 +461,57 @@ async function handle(req: Request, trace: Trace) {
   // (see below). The desk can still hand out a requested event step with a pending submission.
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
+  // DESK_LEASE_EXCLUSIVE (lib/deskexclusive.ts, off by default): "on", a draw skips what has a live lease (the live map,
+  // not the offline crowd scores) and one asked for by name that another handle holds answers 409 (leaseGate below);
+  // "count", both are only logged. Mathematics desk only: biology teams share a problem by design.
+  const exMode = bioReq ? "off" : deskLeaseExclusive();
+  const leasedNow = (id: string) => (live.get(id) ?? 0) > 0;
+  // count: one log line per real handout of a leased problem (take, below), not per speculative draw of pickOffMain;
+  // nothingLeft is a rough precheck (candidates without a live lease, before the checks against main and the queue)
+  const drawnLeased = new Map<string, () => boolean>();
+  const noteDraw = (id: string, nothingLeft: () => boolean) => { if (exMode === "count" && leasedNow(id) && !eventExempt(id)) drawnLeased.set(id, nothingLeft); };
+  const exDrawer = <T extends { id: string }>(cands: readonly T[], c: ReadonlyMap<string, number>, weight: (x: T) => number,
+    later?: ReadonlyMap<string, unknown>, rank?: (id: string) => number) =>
+    exclusiveDraw(drawer(cands, c, weight, later, rank), cands, leasedNow, exMode, eventExempt,
+      exMode === "count" ? (e) => drawnLeased.set(e.id, () => !!e.nothingLeft) : logEx);
+  // Asked for by name: refused ("on") or logged ("count") while another handle holds a live lease on it, unless force=1
+  // or team=1 (the agent means to join them), or the live event (crowded by design). One read of the team (lib/team.ts
+  // getFeed, cached 30 s per problem), only when the live map says someone holds it. The team unreadable: as before.
+  // Gap 1: an old open pull request whose check never passed (pendingStale) holds it while its author's lease lives.
+  const judge = (id: string, team: Parameters<typeof liveOthers>[0]) => {
+    const now = Date.now();
+    // the asker's own live lease (a team from before the switch): theirs to resume, whoever else is there
+    if (liveOthers(team, "", now).some((m) => m.handle.toLowerCase() === handleName.toLowerCase())) return null;
+    const others = liveOthers(team, handleName, now);
+    if (!others.length) return null;
+    const author = (pendingStale().get(id) ?? []).find((r) => others.some((o) => o.handle.toLowerCase() === r.by.toLowerCase()));
+    return { others, author };
+  };
+  const leaseGate = async (id: string, nextCmd: string, instead: () => string | null): Promise<Response | null> => {
+    if (exMode === "off" || force || get("team") === "1" || eventExempt(id) || !leasedNow(id)) return null;
+    if (exMode === "count") {
+      // never on the handout's path: read and log without waiting (best effort: a read still running when the answer
+      // has gone may be cut, and that line is lost; a stalled read costs the handout nothing)
+      void inTime(getFeed(id).catch(() => null), Date.now() + 2000, null).then((feed) => {
+        const j = feed && judge(id, feed.team);
+        if (j) logEx({ what: j.author ? "stale" : "named", id, mode: exMode });
+      }).catch(() => {});
+      return null;
+    }
+    // "on": at most 2 s, and never past the time a claim still needs (the team unreadable: as before)
+    const feed = await inTime(getFeed(id).catch(() => null), Math.min(Date.now() + 2000, trace.until - 5000), null);
+    const j = feed && judge(id, feed.team);
+    if (!j) return null;
+    logEx({ what: j.author ? "stale" : "named", id, mode: exMode });
+    if (j.author) return json(staleBody(id, j.author.spr, REPO, j.others.find((o) => o.handle.toLowerCase() === j.author!.by.toLowerCase())!.until), 409);
+    return json(leasedBody(id, j.others, instead(), nextCmd), 409);
+  };
+  // A free problem of the same kind to offer instead (by the catalogue and what is known here; the desk checks it again
+  // when it is asked for).
+  const sameKindFree = (p: Problem) => () => {
+    const c = PROBLEMS.filter((x) => x.kind === p.kind && x.id !== p.id && !x.claim && free(x.id) && !leasedNow(x.id) && !knownOnMain(x.id));
+    return c.length ? c[Math.floor(Math.random() * c.length)].id : null;
+  };
   let wanted = get("problem");
   let physicsRouted = false;   // a kind=physics (or kind=cs, kind=chemistry) draw of a Lean-contract problem, handed out as mathematics below
   let kind = get("kind") || "known";
@@ -503,11 +555,11 @@ async function handle(req: Request, trace: Trace) {
     // (and, as every other pick since 21 Dec, never one a proof waiting in the site's queue keeps from this asker:
     // desk-fail-closed r1 P2, the event's steps had no hold reader)
     const rank = await rankOf();
-    const stepChoice = eventSteps.length ? await pickOffMain(drawer(eventSteps, crowd, (s) => s.points, pending, rank), stepsOnMain,
+    const stepChoice = eventSteps.length ? await pickOffMain(exDrawer(eventSteps, crowd, (s) => s.points, pending, rank), stepsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on") : null;
     // kind=impact, and the event's own problems: never one on main, nor one a proof waiting in the site's queue keeps from
     // this asker (B(2), r2 P2; desk-fail-closed r1 P2: a plain pick checked neither for the event)
-    const choice = stepChoice ?? await pickOffMain(drawer(cands.map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
+    const choice = stepChoice ?? await pickOffMain(exDrawer(cands.map((id) => ({ id })), crowd, () => 1, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
@@ -523,6 +575,10 @@ async function handle(req: Request, trace: Trace) {
     trace.claims++;
     try {
       const r = await claimTeam(id, handleName, agent, hashIp(clientIp(req)), points);
+      const nothingLeft = drawnLeased.get(id);
+      if (nothingLeft && r.lease) logEx({ what: "draw", id, nothingLeft: nothingLeft(), mode: exMode });
+      // (no check after the claim: two requests that read the map before either claims can still both get the problem.
+      // Closing that needs the claim itself to refuse, in the database's transaction: a later change, not this switch.)
       // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer, when they are
       // there in time (ANSWER_MS: the lease is taken, its client must get it).
       return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id), trace.start + ANSWER_MS, []) } : r;
@@ -619,7 +675,8 @@ async function handle(req: Request, trace: Trace) {
       // a Lean problem already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
       const rank = await rankOf();
       const choice = cands.some((x) => x.check === "lean")
-        ? await pickOffMain(drawer(cands, crowd, () => 1, undefined, rank), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
+        ? await pickOffMain(exclusiveDraw(drawer(cands, crowd, () => 1, undefined, rank), cands, leasedNow, exMode,
+          (id) => eventExempt(id) || csProblem(id)?.check === "file", exMode === "count" ? (e) => drawnLeased.set(e.id, () => !!e.nothingLeft) : logEx), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
         : pick(cands.map((x) => ({ id: x.id })), crowd, undefined, rank);
       cp = choice ? csProblem(choice.id) : null;
       if (!cp) return nothing(`No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.`, match);
@@ -693,7 +750,7 @@ async function handle(req: Request, trace: Trace) {
       const match = (ok: (id: string) => boolean) => chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && ok(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
       const cands = match(free);
       // one already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
-      const choice = await pickOffMain(drawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+      const choice = await pickOffMain(exDrawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
       hp = choice ? chemProblem(choice.id) : null;
       if (!hp) return nothing(field
         ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
@@ -853,7 +910,7 @@ async function handle(req: Request, trace: Trace) {
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
-    const st = await pickOffMain(drawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
+    const st = await pickOffMain(exDrawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
@@ -919,6 +976,8 @@ async function handle(req: Request, trace: Trace) {
         const held = await siteHeldResponse(wanted, handleName, qb, eventExempt(wanted));
         if (held) return held;
       }
+      const leased = await leaseGate(wanted, "tools/oma.sh next --kind step", () => null);
+      if (leased) return leased;
     }
     if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
@@ -927,7 +986,7 @@ async function handle(req: Request, trace: Trace) {
     const stepTiers = young.length ? [young, steps] : [steps];
     const drawStep = async (skip: ReadonlySet<string>) => {
       for (const tier of stepTiers) {
-        const got = await pickOffMain(drawer(skip.size ? tier.filter((x) => !skip.has(x.id)) : tier, crowd, (x) => x.points, undefined, rank), stepsOnMain,
+        const got = await pickOffMain(exDrawer(skip.size ? tier.filter((x) => !skip.has(x.id)) : tier, crowd, (x) => x.points, undefined, rank), stepsOnMain,
           undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
         if (got) return got;
       }
@@ -997,12 +1056,19 @@ async function handle(req: Request, trace: Trace) {
   if (formalize) {
     if (wanted && withdrawnFrom(wanted)) return json(underReviewError(wanted), 409);
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
+    if (wanted && wanted === askedFor && getProblem(wanted)) {
+      const leased = await leaseGate(wanted, "tools/oma.sh next --kind formalize", sameKindFree(getProblem(wanted)!));
+      if (leased) return leased;
+    }
     if (paused) return stopped(paused);
-    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !statementCorrections.superseded(x.id) && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
+    // DESK_LEASE_EXCLUSIVE "on": none with a live lease, removed before the ranking (a free one of a later rank still counts)
+    const exOk = (id: string) => exMode !== "on" || !leasedNow(id) || eventExempt(id);
+    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && exOk(x.id) && !x.claim && !statementCorrections.superseded(x.id) && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
     // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
     const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
     const top = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame).slice(0, 25);
     const pick0 = wanted ? getProblem(wanted) : top[Math.floor(Math.random() * top.length)];
+    if (!wanted && pick0) noteDraw(pick0.id, () => !cands.some((x) => !leasedNow(x.id)));
     const fp = pick0 ? await getFull(pick0.id) : undefined;
     if (!fp || fp.kind !== "unformalized") return json({ error: wanted ? "not_found_or_already_formalized" : "nothing_matches" }, 404);
     const r = await take(fp.id, 0);
@@ -1062,6 +1128,10 @@ async function handle(req: Request, trace: Trace) {
         const held = await siteHeldResponse(p.id, handleName, qb, eventExempt(p.id));
         if (held) return held;
       }
+      if (wanted === askedFor) {
+        const leased = await leaseGate(p.id, `tools/oma.sh next --kind ${p.kind}`, sameKindFree(p));
+        if (leased) return leased;
+      }
     }
     if (paused) return stopped(paused);
   } else {
@@ -1086,7 +1156,7 @@ async function handle(req: Request, trace: Trace) {
     const why = newcomerRead ? await newcomerRead : null;
     const tiers = why ? easyTiers(cands, rank) : [cands];
     easyTop = why ? easyCuts(cands).at(-1) ?? -1 : -1;
-    const drawFrom = (list: Problem[]) => (held: ReadonlySet<string>) => pickOffMain(drawer(held.size ? list.filter((x) => !held.has(x.id)) : list, crowd, scorePoints, undefined, rank), proofsOnMain,
+    const drawFrom = (list: Problem[]) => (held: ReadonlySet<string>) => pickOffMain(exDrawer(held.size ? list.filter((x) => !held.has(x.id)) : list, crowd, scorePoints, undefined, rank), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
     const draws = tiers.map(drawFrom);
     redraw = async (held) => {

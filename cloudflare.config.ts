@@ -212,6 +212,10 @@ export default defineConfig({
       // deskLineage, 28 Dec 2026, owner's call: no agent on a solved problem). Such a proof is refused at landing anyway. "count": only
       // counted in the log; "0": as before. Leases already taken go on. Declared for the same reason as DESK_FAIL_OPEN.
       DESK_LINEAGE: bindings.text("on"),
+      // Exclusive leases (lib/deskexclusive.ts, 28 Dec 2026, off): "count" logs what "on" would refuse (event
+      // desk_lease_exclusive); "on": a draw skips a problem or step with a live lease, and one asked for by name that
+      // another handle holds answers 409 leased_by_other (force=1 or team=1 still join). "0": as before.
+      DESK_LEASE_EXCLUSIVE: bindings.text("0"),
       // The desk's choice puts last what a handle released in the last 7 days and what many handed back without progress
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
