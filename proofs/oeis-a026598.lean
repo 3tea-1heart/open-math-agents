@@ -144,27 +144,15 @@ lemma T_rec (i j : ℕ) (h1 : 2 ≤ j) (h2 : j ≤ 2 * i) :
 /-- The rows are symmetric. -/
 lemma T_sym (i j : ℕ) (h : j ≤ 2 * i) : T i (2 * i - j) = T i j := by
   induction i generalizing j with
-  | zero =>
-    obtain rfl : j = 0 := by omega
-    rfl
+  | zero => grind
   | succ i ih =>
-    rcases (show j = 0 ∨ j = 1 ∨ (2 ≤ j ∧ j ≤ 2 * i) ∨ j = 2 * i + 1 ∨ j = 2 * i + 2 by omega)
-      with hj | hj | hj | hj | hj
-    · subst hj
-      rw [Nat.sub_zero, T_top, T_zero]
-    · subst hj
-      rw [T_top1, T_one]
-    · have h0 := ih j hj.2
-      have h1 := ih (j-1) (by omega)
-      have h2 := ih (j-2) (by omega)
-      rw [T_rec i _ (by omega) (by omega),T_rec i j hj.1 hj.2]
+    simp only [T]
+    by_cases h : 2 ≤ j ∧ j ≤ 2 * i
+    · have a := ih j (by omega)
+      have b := ih (j-1) (by omega)
+      have c := ih (j-2) (by omega)
       grind
-    · subst hj
-      rw [show 2 * (i + 1) - (2 * i + 1) = 1 by omega, T_one,
-        show 2 * i + 1 = 2 * (i + 1) - 1 by omega, T_top1]
-    · subst hj
-      rw [show 2 * (i + 1) - (2 * i + 2) = 0 by omega, T_zero,
-        show 2 * i + 2 = 2 * (i + 1) by ring, T_top]
+    · grind
 
 /-- v(n, s) = T(n, n - s), the strings of the comment of A026584 that end at s (0 for s > n). -/
 def v (n s : ℕ) : ℕ := if s ≤ n then T n (n - s) else 0
@@ -177,36 +165,31 @@ lemma v_eqT (n s : ℕ) (h : s ≤ n) : v n s = T n (n - s) := by
 
 /-- The middle column: v(n+1, 0) = 2 v(n, 1), by the symmetry of the rows. -/
 lemma v_edge (n : ℕ) : v (n + 1) 0 = 2 * v n 1 := by
-  rcases n with _ | n
-  · decide
-  · have hs := T_sym (n + 1) (n + 2) (by omega)
-    rw [show 2 * (n + 1) - (n + 2) = n by omega] at hs
-    rw [v_eqT _ _ (by omega), v_eqT _ _ (by omega), show n + 1 + 1 - 0 = n + 2 by omega,
-      show n + 1 - 1 = n by omega, T_rec (n + 1) (n + 2) (by omega) (by omega), if_neg (by omega),
-      show n + 2 - 2 = n by omega, ← hs]
-    ring
+  cases n with
+  | zero => decide
+  | succ n =>
+    have e := T_sym (n+1) (n+2) (by omega)
+    have h := T_rec (n+1) (n+2) (by omega) (by omega)
+    grind [v]
 
 /-- The strings off the middle: from an odd value one may also stay. -/
 lemma v_rec (n s : ℕ) (hs : 1 ≤ s) :
     v (n + 1) s = v n (s - 1) + v n (s + 1) + (if s % 2 = 1 then v n s else 0) := by
-  rcases (show n + 1 < s ∨ s = n + 1 ∨ s = n ∨ s + 1 ≤ n by omega) with h | h | h | h
-  · rw [v_big _ _ h, v_big n (s - 1) (by omega), v_big n (s + 1) (by omega), v_big n s (by omega)]
-    simp
-  · subst h
-    rw [v_eqT _ _ le_rfl, Nat.sub_self, T_zero, show n + 1 - 1 = n by omega, v_eqT n n le_rfl,
-      Nat.sub_self, T_zero, v_big n (n + 1 + 1) (by omega), v_big n (n + 1) (by omega)]
-    simp
-  · subst h
-    obtain ⟨m, rfl⟩ : ∃ m, s = m + 1 := ⟨s - 1, by omega⟩
-    rw [v_eqT _ _ (by omega), show m + 1 + 1 - (m + 1) = 1 by omega, T_one, v_eqT _ _ (by omega),
-      show m + 1 - (m + 1 - 1) = 1 by omega, T_one, v_big _ (m + 1 + 1) (by omega),
-      v_eqT _ (m + 1) le_rfl, Nat.sub_self, T_zero]
-    split_ifs with h <;> omega
-  · rw [v_eqT _ _ (by omega), v_eqT n (s - 1) (by omega), v_eqT n (s + 1) (by omega),
-      v_eqT n s (by omega), T_rec n (n + 1 - s) (by omega) (by omega),
-      show (n + 1 + (n + 1 - s)) % 2 = s % 2 by omega, show n + 1 - s - 2 = n - (s + 1) by omega,
-      show n + 1 - s - 1 = n - s by omega, show n + 1 - s = n - (s - 1) by omega]
-    ring
+  by_cases h : s < n
+  · have e := T_rec n (n+1-s) (by omega) (by omega)
+    grind [v]
+  rcases (show n < s ∨ s = n by omega) with h | rfl
+  · rcases (show s = n+1 ∨ n+1 < s by omega) with rfl|h
+    · simp [v,T_zero] <;> omega
+    · simp (disch := omega) only [v, if_neg]
+      split <;> omega
+  cases s with
+  | zero => omega
+  | succ s =>
+    have a := T_one s
+    have b := T_one (s+1)
+    unfold v
+    grind [T_zero]
 
 /-- The even and odd parts of the half row n as polynomials in z = y^2:
 alpha_n = sum_m v(n, 2m) z^m, beta_n = sum_m v(n, 2m + 1) z^m. -/

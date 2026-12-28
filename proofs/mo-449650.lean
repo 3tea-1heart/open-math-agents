@@ -11,11 +11,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_449650.main := by
   intro X strips hits
   have e (x y : X) := Finset.card_filter_add_card_filter_not (s := strips x y) (fun i => hits i = true)
   constructor
-  · intro h x y
-    have a := e x y
-    have b := h x y
-    omega
-  · intro h x y
+  all_goals
+    intro h x y
     have a := e x y
     have b := h x y
     omega

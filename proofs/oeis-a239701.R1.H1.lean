@@ -122,32 +122,13 @@ set_option maxRecDepth 4096 in
 private theorem table (n : ℕ) (lo : 1 ≤ n) (hi : n ≤ 25) :
     ∃ k : ℕ, 0 < k ∧ k ≤ n ∧ Nat.Prime (strictPartitionNumber n + k) := by
   rw [number]
-  interval_cases n
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨2, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨2, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨2, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨2, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel⟩
-  · exact ⟨1, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel⟩
-  · exact ⟨8, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel⟩
+  interval_cases n <;> first
+    | exact ⟨1, by decide +kernel⟩
+    | exact ⟨3, by decide +kernel⟩
+    | exact ⟨2, by decide +kernel⟩
+    | exact ⟨5, by decide +kernel⟩
+    | exact ⟨8, by decide +kernel⟩
+    | exact ⟨7, by decide +kernel⟩
 
 end StrictCount
 

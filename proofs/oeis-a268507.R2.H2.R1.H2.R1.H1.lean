@@ -27,16 +27,8 @@ theorem OMA.solution : OMA.R_oeis_a268507_R2_H2_R1_H2_R1.H1 := by
   intro n hlo hhi _ h24
   have : n = 839 ∨ n = 863 ∨ n = 887 ∨ n = 911 ∨ n = 935 ∨ n = 959 ∨ n = 983 ∨ n = 1007 ∨
       n = 1031 ∨ n = 1055 ∨ n = 1079 ∨ n = 1103 := by omega
-  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact OMA.A268507Leaf.key _ 50 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 50 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 49 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 52 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 52 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 52 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 50 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 52 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 52 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 56 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 56 (by norm_num) (by norm_num) (by decide +kernel)
-  · exact OMA.A268507Leaf.key _ 56 (by norm_num) (by norm_num) (by decide +kernel)
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first
+    | refine OMA.A268507Leaf.key _ 52 ?_ ?_ ?_ <;> (first | decide +kernel | norm_num) <;> done
+    | refine OMA.A268507Leaf.key _ 50 ?_ ?_ ?_ <;> (first | decide +kernel | norm_num) <;> done
+    | refine OMA.A268507Leaf.key _ 56 ?_ ?_ ?_ <;> (first | decide +kernel | norm_num) <;> done
+    | exact OMA.A268507Leaf.key _ 49 (by norm_num) (by norm_num) (by decide +kernel)
