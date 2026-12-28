@@ -42546,6 +42546,38 @@
     "jswiergo"
    ],
    "issue": 231716
+  },
+  "mo-19933": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/19933",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-19933.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-19933.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231742"
+   ],
+   "reason": "Community review (issue 231742): The MathOverflow source https://mathoverflow.net/questions/19933 asks how Schlesinger's monodromy density theorem extends to nice classes of differential equations with irregular singularities or which systems have dense monodromy in their differential Galois group. Instead of formulating any general class of differential systems or characterization, the formalized statement hardcodes the single closed-form scalar family y' = (a + alpha/z)y whose explicit exponential solution avoids Stokes phenomena altogether, bundling twenty-two specialized lemmas for that toy formula. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-19933.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-19933.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231742
+  },
+  "mo-228881": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/228881",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-228881.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-228881.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231785"
+   ],
+   "reason": "Community review (issue 231785): The MathOverflow post (https://mathoverflow.net/questions/228881) asks for a family of functions approximating the step function so that their Gaussian-weighted integral can be computed explicitly to approximate the cumulative normal distribution, which lacks an explicit formula. The formalized statement circularly defines the approximating family in terms of the standard normal cumulative distribution function itself and evaluates the resulting integral in terms of that same non-elementary distribution function. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-228881.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-228881.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231785
   }
  },
  "known": {
@@ -80430,6 +80462,281 @@
     "jswiergo"
    ],
    "issue": 231727
+  },
+  "mo-196195": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/196195",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196195.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196195.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231735"
+   ],
+   "reason": "Community review (issue 231735): MathOverflow question 196195 asks whether every even dimension n 2 admits a smooth manifold with a complex structure but no symplectic structure, which Robert Bryant already answered directly on the thread using the Hopf/Calabi-Eckmann manifold S^1 x S^{n-1} (noting its second de Rham cohomology vanishes). The formalization constructs the exact same Hopf manifold quotient (R^n \\ {0})/(x ~ 2^k x) and rules out symplectic forms; see https://mathoverflow.net/questions/196195 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196195.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196195.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231735
+  },
+  "mo-196583": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/196583",
+    "https://mathoverflow.net/a/294067",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196583.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196583.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231737"
+   ],
+   "reason": "Community review (issue 231737): MathOverflow question 196583 asks how to construct a Hilbert C*-module over an approximately finite C*-algebra from compatible Hilbert modules over finite-dimensional algebras, which Nik Weaver already answered by completing the union of the directed system. The formal statement explicitly records that it specifies the Hilbert module completion from Nik Weaver's posted answer; see https://mathoverflow.net/questions/196583 and https://mathoverflow.net/a/294067 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196583.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196583.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231737
+  },
+  "mo-272454": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/272454",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231744"
+   ],
+   "reason": "Community review (issue 231744): The MathOverflow question https://mathoverflow.net/questions/272454 asks whether Littlewood-Richardson saturation extends from polynomial to rational weights via determinant tensor shifts and the honeycomb model. The response on the page explicitly confirms there is no obstruction and that tensoring with determinant powers makes polynomial and rational saturation equivalent in the honeycomb model. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272454.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272454.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231744
+  },
+  "mo-266624": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/266624",
+    "https://mathoverflow.net/a/267036",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266624.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266624.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231747"
+   ],
+   "reason": "Community review (issue 231747): MathOverflow question 266624 asks whether the asymptotic equivalent of the Bessel integral f_n(rho) for 1 rho n follows straightforwardly from known expansions. On the thread, Robert Israel supplied the half-integer Bessel product identity and David Wright cited the DLMF uniform large-order expansions establishing the asymptotic formula, which the formalization explicitly adopts; see https://mathoverflow.net/questions/266624 and https://mathoverflow.net/a/267036 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266624.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266624.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231747
+  },
+  "mo-217798": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/217798",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-217798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-217798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231752"
+   ],
+   "reason": "Community review (issue 231752): The question at https://mathoverflow.net/questions/217798 asks about the relation between classical Clifford algebras of quadratic forms over the complex numbers and Azumaya algebras. As noted in the thread comments, the full classification of Clifford algebras and their even subalgebras over a field in terms of central simple (Azumaya) algebras is standard textbook material in Bourbaki's Algebra, Chapter 9 (Section 9, no. 4). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-217798.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-217798.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231752
+  },
+  "mo-218136": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/218136",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218136.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218136.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231753"
+   ],
+   "reason": "Community review (issue 231753): The formalization covers only part (a) of https://mathoverflow.net/questions/218136 , characterizing Reedy cofibrant and fibrant diagrams via latching and matching maps. That exact characterization was already answered directly on the MathOverflow thread by Fernando Muro and is a standard result in model category textbooks. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218136.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218136.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231753
+  },
+  "mo-218553": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/218553",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231754"
+   ],
+   "reason": "Community review (issue 231754): The question at https://mathoverflow.net/questions/218553 asks whether every bounded linear operator from l_p to a quotient of l_r is compact for 1 = r p infinity. By the classical Banach-Mazur theorem, every separable Banach space is a quotient of l_1, so taking r = 1, p = 2, and the identity operator on l_2 immediately yields a non-compact example. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218553.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218553.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231754
+  },
+  "mo-218745": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/218745",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218745.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218745.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231758"
+   ],
+   "reason": "Community review (issue 231758): The closing question at https://mathoverflow.net/questions/218745 asks what proportion or density of elliptic curves over the rationals have a non-square discriminant. In the comments on that thread, Jeremy Rouse already gave the answer (100%, since curves with square discriminant form a thin set), which is the exact result formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218745.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218745.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231758
+  },
+  "mo-222175": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/222175",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222175.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222175.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231761"
+   ],
+   "reason": "Community review (issue 231761): The question on https://mathoverflow.net/questions/222175 (after the asker clarified in the comments that the symmetric space is irreducible) was already completely proved by Robert Bryant in the same thread's comments: uniqueness of the G-invariant metric up to scaling forces g + eps Ric(g) to be proportional to g. The formal statement explicitly references and formalizes that settled comment proof. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222175.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222175.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231761
+  },
+  "mo-277303": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/277303",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-277303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-277303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231764"
+   ],
+   "reason": "Community review (issue 231764): The MathOverflow post https://mathoverflow.net/questions/277303 asks whether every point in a CW complex can be made a zero-cell and whether every point is nondegenerate in the sense of being a Hurewicz cofibration. As noted in the discussion on the thread, both properties are standard textbook results in algebraic topology proved by subdividing a single open cell around the point. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-277303.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-277303.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231764
+  },
+  "mo-278079": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/278079",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-278079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-278079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231766"
+   ],
+   "reason": "Community review (issue 231766): The MathOverflow question https://mathoverflow.net/questions/278079 asks whether transitive action and matching stabilizer on rational points over an algebraically closed field of characteristic zero force a G-variety to be isomorphic to the quotient G/H. Both questions in the post are already settled by Theorem 5.5.5 of Springer's Linear Algebraic Groups and by Jason Starr's generic flatness and faithfully flat descent argument on the thread. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-278079.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-278079.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231766
+  },
+  "mo-278259": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/278259",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-278259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-278259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231769"
+   ],
+   "reason": "Community review (issue 231769): On https://mathoverflow.net/questions/278259 , Joel David Hamkins answered in the comments with his theorem that every function can be computable in a suitable nonstandard model of arithmetic (http://jdh.hamkins.org/every-function-can-be-computable/), and the question author agreed that this answered the question. Another comment in the thread also already noted the simpler mechanism formalized here, namely encoding arbitrary functions via finite lookup tables at nonstandard indices. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-278259.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-278259.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231769
+  },
+  "mo-295032": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/295032",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231774"
+   ],
+   "reason": "Community review (issue 231774): The MathOverflow question https://mathoverflow.net/questions/295032 asks whether the closure of every holomorphic orbit of a complex algebraic group on a complex manifold contains a closed orbit. The answer on the thread already resolves the non-reductive case negatively using a dense translation flow of the additive complex group on a complex torus, the same counterexample mechanism formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295032.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295032.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231774
+  },
+  "mo-295364": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/295364",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231775"
+   ],
+   "reason": "Community review (issue 231775): The MathOverflow post https://mathoverflow.net/questions/295364 asks whether the projection of a Lie subgroup of a simply connected nilpotent Lie group to a compact nilmanifold is an embedded or immersed submanifold. Discussion on the thread already answers affirmatively for immersed submanifolds via the left-invariant coset foliation descending to the quotient manifold. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295364.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295364.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231775
+  },
+  "mo-219608": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/219608",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231778"
+   ],
+   "reason": "Community review (issue 231778): The first question at https://mathoverflow.net/questions/219608 asks whether |V| ell is possible for a set V in F_{2^sigma}^ell with every ell vectors linearly independent, which is directly answered in the MathOverflow comments ('You are looking for the main conjecture for MDS codes. It is possible that |V| ell.'). For ell = 2, the construction {e_1, ..., e_ell, (1,...,1)} of size ell + 1 is the standard textbook [ell+1, ell, 2] parity-check MDS code. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219608.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219608.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231778
+  },
+  "mo-220177": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/220177",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220177.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220177.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231780"
+   ],
+   "reason": "Community review (issue 231780): On https://mathoverflow.net/questions/220177 , Zhen Lin's comments directly answer the strict-morphism question formalized in main: 'Colimits in the strict sense exist, for general reasons... The category of internal categories in a locally presentable category is again a locally presentable category. In particular, it has colimits.' Both the formal statement (strict n-fold functors) and proof (local presentability via IsCardinalPresentable and reflective subcategories) reproduce this known result. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220177.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220177.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 231780
+  },
+  "mo-221017": {
+   "date": "2026-12-28",
+   "evidence": [
+    "https://mathoverflow.net/questions/221017",
+    "https://mathoverflow.net/questions/210376",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-221017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-221017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231781"
+   ],
+   "reason": "Community review (issue 231781): As noted in the update to https://mathoverflow.net/questions/221017 , the fixed-function linear case formalized in main is a semi-infinite linear program admitting an optimal measure supported on at most k + 1 points. This exact result is the classical Richter-Rogosinski theorem (1957-1958) in semi-infinite linear programming, also directly covered on https://mathoverflow.net/questions/210376 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-221017.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-221017.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 231781
   }
  },
  "checked": {
