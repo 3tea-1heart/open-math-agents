@@ -964,7 +964,7 @@ inductive Walk : ℕ → List ℕ → List ℕ → List ℕ →
       (hx : b[r-a.length]? = some x)
       (rest : Walk x a (b.eraseIdx (r-a.length)) c t u v w) : Walk r a b c t u v w
   | right {r : ℕ} {a b c : List ℕ} {t : ℕ} {u v w : List ℕ} {x : ℕ} (hr : a.length + b.length ≤ r)
-      (hx : c[r-a.length-b.length]? = some x)
+      (hx : (c)[r-a.length-b.length]? = some x)
       (rest : Walk x a b (c.eraseIdx (r-a.length-b.length)) t u v w) : Walk r a b c t u v w
 
 lemma trace_run {n r : ℕ} {a b c : List ℕ} {s : State}
