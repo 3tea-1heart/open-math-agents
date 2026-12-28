@@ -121,14 +121,32 @@ echo d > "$R/tools/merger_standby.sh"; git -C "$R" commit -qam exempt3; E3=$(git
 [[ -z $(run "$R" "$E3") ]] || fail "a comment after the list broke the reading"
 grep -q "not compared" "$T/out" && fail "a comment after the list: not compared"
 echo "ok 7 a comment after the list's closing quote: the list still read"
-# 8: the gate in test.yml (batch_scope's tools_changed, from its own list of changed files): its line, run as written
-gate=$(grep -m1 -F 'then tc=true; else tc=false; fi' "$REPO_ROOT/.github/workflows/test.yml" | sed 's/^ *//') || fail "no gate line in test.yml"
-tc_of() { local delta=$1 tc; eval "$gate"; echo "$tc"; }
-[[ $(tc_of $':100644 100644 a b M\tproofs/x/y.lean\n:000000 100644 0 b A\tcontent/proposals/abc.json') == false ]] || fail "gate: proofs-only ran"
-[[ $(tc_of $':100644 100644 a b M\t.github/workflows/test.yml\n:100644 100644 a b M\tdocs/tools/x.md') == false ]] || fail "gate: no tools change ran"
-[[ $(tc_of $':100644 100644 a b M\ttools/merger_turn.py') == true ]] || fail "gate: tools change skipped"
-[[ $(tc_of $':100644 000000 a b D\t.github/merger-full-tools-refresh') == true ]] || fail "gate: switch change skipped"
-[[ $(tc_of $':100644 100644 a b M\t"tools/odd\\tname"') == true ]] || fail "gate: quoted tools name skipped"
-grep -q "needs.batch_scope.outputs.tools_changed != 'false'" "$REPO_ROOT/.github/workflows/test.yml" || fail "notice job not gated"
-echo "ok 8 the gate: skipped when nothing under tools/ (or the switch) changed, run otherwise or when not known"
+# 8: the step in test.yml (merger core, right after the step that opens the shared files), run as written: nothing under
+# tools/ changed: no notice and the script is not even read; a tools/ change: the notice; never a failure
+python3 -I - "$REPO_ROOT/.github/workflows/test.yml" "$T/step.sh" <<'PYS' || fail "the notice step in test.yml"
+import sys, yaml
+J = yaml.safe_load(open(sys.argv[1]))["jobs"]
+found = [(j, i) for j in J for i, s in enumerate(J[j].get("steps", [])) if ".github/review_tools_rev_notice.sh" in str(s.get("run", ""))]
+assert found and [j for j, _ in found] == ["merger_core"], found
+i = found[0][1]; steps = J["merger_core"]["steps"]
+assert i == 2 and "sha256sum" in steps[1]["run"], i   # (after the shared files are opened)
+assert "permissions" not in J["merger_core"] and len(J["batch_scope"]["steps"]) == 2
+st = steps[i]
+assert st.get("continue-on-error") is True and "|| true" in st["run"] and "if" not in st, st
+assert set(st) == {"name", "continue-on-error", "timeout-minutes", "env", "run"}, st
+open(sys.argv[2], "w").write(st["run"])
+PYS
+step() {  # $1 dir, $2 commit: the step's summary
+  : > "$T/summary"
+  (cd "$1" && GITHUB_SHA=$2 RUNNER_TEMP=$T GITHUB_STEP_SUMMARY=$T/summary bash -e "$T/step.sh" > "$T/out" 2>&1) || fail "the step failed ($2)"
+  cat "$T/summary"
+}
+git -C "$R" checkout -q -b step "$EXEMPT"; mkdir -p "$R/.github"; cp "$SCRIPT" "$R/.github/review_tools_rev_notice.sh"
+git -C "$R" add -A; git -C "$R" commit -qm script; S0=$(git -C "$R" rev-parse HEAD)
+echo y > "$R/README.md"; git -C "$R" commit -qam readme; S1=$(git -C "$R" rev-parse HEAD)
+rm -f "$T/notice.sh"; [[ -z $(step "$R" "$S1") && ! -e $T/notice.sh ]] || fail "step: ran for a change outside tools/"
+echo z > "$R/tools/merger_turn.py"; git -C "$R" commit -qam turn2; S2=$(git -C "$R" rev-parse HEAD)
+[[ $(step "$R" "$S2") == "$NOTICE" ]] || fail "step: no notice for a tools/ change"
+mkdir -p "$T/empty"; [[ -z $(step "$T/empty" "$S2") ]] || fail "step: notice without a repository"
+echo "ok 8 the merger core's notice step as written: skipped outside tools/, the notice for tools/, never a failure"
 echo "all passed"

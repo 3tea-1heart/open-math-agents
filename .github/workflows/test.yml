@@ -69,6 +69,22 @@ jobs:
           rm "$tar"
           printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1 git checkout -q --force --detach "$GITHUB_SHA"
+      # A notice in the run's summary when the merge moves review_tools_rev (tools/merger_workers.sh): the merger then copies
+      # its checkout into every review slot again, best merged at a hand-over. Never a failure, and no other step or job
+      # reads it (.github/review_tools_rev_notice.sh). Here, in a job that runs for every push and pull request that can change
+      # tools/ (batch_scope skips none of those) and reads with contents: read; from the files the step above opened.
+      # Nothing under tools/ (nor the full-refresh switch) changed: nothing to say. The first parent's folders are there when
+      # the shared read added them, else the script reads the base's tools folder from the REST API (four requests).
+      - name: Does this change copy every review slot again? (a notice only)
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_NO_LAZY_FETCH: "1"
+        run: |
+          if git diff-tree --quiet --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA" -- tools .github/merger-full-tools-refresh 2>/dev/null; then exit 0; fi
+          git show "$GITHUB_SHA:.github/review_tools_rev_notice.sh" > "$RUNNER_TEMP/notice.sh" 2>/dev/null || exit 0
+          bash "$RUNNER_TEMP/notice.sh" "$GITHUB_SHA" || true
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -356,30 +372,6 @@ jobs:
           test "$DATABASE" = "$want"
           test "$CLIENT" = "$want"
           test "$MAPS" = "$want"
-  # A notice in the run's summary when the change moves review_tools_rev (tools/merger_workers.sh): the merger then copies its
-  # checkout into every review slot again, best merged at a hand-over. Never a failure (.github/review_tools_rev_notice.sh).
-  # Only when batch_scope does not say that nothing under tools/ (nor .github/merger-full-tools-refresh) changed: it runs on
-  # small pull requests to main only, so a push, a large or "[infra]" pull request, or a batch_scope that could not tell
-  # (no output) still gets the notice, as those run every test.
-  review_tools_notice:
-    needs: [source, batch_scope]
-    if: ${{ !cancelled() && needs.source.result == 'success' && needs.batch_scope.outputs.tools_changed != 'false' }}
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    timeout-minutes: 3
-    steps:
-      - *get-tree
-      - name: Does this change copy every review slot again? (a notice only)
-        continue-on-error: true
-        env:
-          SHA256: ${{ needs.source.outputs.tree }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$SHA256  $RUNNER_TEMP/source/tree.tar" | sha256sum --quiet -c || exit 0
-          tar -xf "$RUNNER_TEMP/source/tree.tar" || exit 0
-          # (the base: the first parent, from the shared read when it has it, else its tools folder from the REST API)
-          git show "$GITHUB_SHA:.github/review_tools_rev_notice.sh" > "$RUNNER_TEMP/notice.sh" || exit 0
-          bash "$RUNNER_TEMP/notice.sh" "$GITHUB_SHA" || true
   # Can this pull request change what the merger, writer, client and batch tests do? The answer comes from the files that
   # differ between the exact merge GitHub is testing and its first parent, without checking out PR files or running
   # contributor code. skip_infra=true only when every one of them is on the short list below. Anything else (another path,
@@ -399,7 +391,6 @@ jobs:
     outputs:
       skip_infra: ${{ steps.scope.outputs.skip_infra }}
       skip_site: ${{ steps.scope.outputs.skip_site }}
-      tools_changed: ${{ steps.scope.outputs.tools_changed }}
     steps:
       - *get-tree
       - id: scope
@@ -420,10 +411,6 @@ jobs:
           [[ $parents =~ ^$GITHUB_SHA\ [0-9a-f]{40}\ $PR_HEAD$ ]] || exit 0
           # One line a file; a renamed file is two, its old path and its new one. A failed diff must never authorize a skip.
           delta=$(git diff-tree -r --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA")
-          # For review_tools_notice: does the merge change tools/ or the merger's full-refresh switch? (from this list; a
-          # quoted name counts as changed)
-          if grep -qE $'\t"?(tools/|\\.github/merger-full-tools-refresh"?$)' <<< "$delta"; then tc=true; else tc=false; fi
-          echo "tools_changed=$tc" >> "$GITHUB_OUTPUT"
           line=$'^:(000000|100644) (100644|000000) [0-9a-f]+ [0-9a-f]+ ([AMD])\t([A-Za-z0-9._/-]+)$'
           result='^evidence/(physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/(run\.py|claim\.json|README\.md|review\.md)|cs/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/(answer\.txt|claim\.json|README\.md))$'
           site=true
