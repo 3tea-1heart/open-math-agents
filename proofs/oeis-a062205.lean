@@ -68,9 +68,7 @@ lemma widths_zero (n j : ℕ) (hj : 4 * n < j) : (widths n j).card = 0 := by
   intro rows hr
   have hc : ∀ p : Fin j, ∃ i, p ∈ (rows i).val := (mem_filter.mp hr).2
   have hsub : (univ : Finset (Fin j)) ⊆ (univ : Finset (Fin n)).biUnion (fun i => (rows i).val) := by
-    intro p _
-    obtain ⟨i, hi⟩ := hc p
-    exact mem_biUnion.mpr ⟨i, mem_univ _, hi⟩
+    simpa [subset_iff] using hc
   have hle := (card_le_card hsub).trans (card_biUnion_le (s := univ) (t := fun i => (rows i).val))
   have hrow (i : Fin n) : (rows i).val.card = 4 := (rows i).property
   simp only [hrow, card_univ, Fintype.card_fin, sum_const, smul_eq_mul] at hle
@@ -94,31 +92,16 @@ lemma alignments_eq_of_powers (k n m : ℕ) (h : ∀ x : ZMod k, x ^ n = x ^ m) 
   rw [← ZMod.natCast_eq_natCast_iff, cast_a k n B (le_max_left _ _), cast_a k m B (le_max_right _ _)]
   simp only [columnFormula, h]
 
-lemma powers_eventually_periodic (k : ℕ) (hk : 0 < k) :
-    ∃ N P : ℕ, 0 < P ∧ ∀ n ≥ N, ∀ x : ZMod k, x ^ (n + P) = x ^ n := by
-  let _ : NeZero k := ⟨by omega⟩
-  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite (fun n : ℕ => fun x : ZMod k => x ^ n)
-  have period (i j : ℕ) (hij : i < j) (heq : ∀ x : ZMod k, x ^ i = x ^ j) :
-      ∃ N P : ℕ, 0 < P ∧ ∀ n ≥ N, ∀ x : ZMod k, x ^ (n + P) = x ^ n := by
-    refine ⟨i, j - i, by omega, ?_⟩
-    intro n hn x
-    have hi : n = i + (n - i) := by omega
-    have hj : n + (j - i) = j + (n - i) := by omega
-    rw [hj, pow_add, ← heq x, ← pow_add, ← hi]
-  rcases lt_or_gt_of_ne hij with h | h
-  · exact period i j h (congrFun heq)
-  · exact period j i h (congrFun heq.symm)
+-- Every common power relation of the residues gives a period of the counts.
+lemma period {k i p : ℕ} (h : ∀ x : ZMod k, x ^ (i+p) = x ^ i)
+    (n : ℕ) (hn : i ≤ n) : a (n+p) ≡ a n [MOD k] := by
+  apply alignments_eq_of_powers
+  intro x
+  rw [show n+p=i+p+(n-i) by omega, pow_add, h, ← pow_add, Nat.add_sub_of_le hn]
 
 lemma power_eight (x : ZMod 80) : x ^ 8 = x ^ 4 := by
   have h : ∀ r : Fin 80, (r.val : ZMod 80) ^ 8 = (r.val : ZMod 80) ^ 4 := by decide
   simpa using h ⟨x.val, ZMod.val_lt x⟩
-
-lemma period_eighty (n : ℕ) (hn : 4 ≤ n) : a (n + 4) ≡ a n [MOD 80] := by
-  apply alignments_eq_of_powers
-  intro x
-  have h₁ : n + 4 = 8 + (n - 4) := by omega
-  have h₂ : 4 + (n - 4) = n := by omega
-  rw [h₁, pow_add, power_eight, ← pow_add, h₂]
 
 set_option maxHeartbeats 4000000 in
 lemma initial_eighty (n : ℕ) (hn : n < 8) : a n ≡ 1 [MOD 80] := by
@@ -131,14 +114,21 @@ lemma all_eighty (n : ℕ) : a n ≡ 1 [MOD 80] := by
   | h n ih =>
     by_cases hn : n < 8
     · exact initial_eighty n hn
-    · have h := period_eighty (n - 4) (by omega)
+    · have h := period (i:=4) (p:=4) power_eight (n - 4) (by omega)
       rw [show n - 4 + 4 = n by omega] at h
       exact h.trans (ih (n - 4) (by omega))
 
 end OMA.A062205
 
+open OMA.A062205
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a062205.main := by
-  refine ⟨OMA.A062205.all_eighty, ?_⟩
-  intro k hk
-  obtain ⟨N, P, hP, h⟩ := OMA.A062205.powers_eventually_periodic k hk
-  exact ⟨N, P, hP, fun n hn => OMA.A062205.alignments_eq_of_powers k _ _ (h n hn)⟩
+  refine ⟨all_eighty, fun k hk => ?_⟩
+  letI : NeZero k := ⟨hk.ne'⟩
+  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite
+    (fun n : ℕ => fun x : ZMod k => x ^ n)
+  wlog h : i < j generalizing i j
+  · exact this j i hij.symm heq.symm (by omega)
+  refine ⟨i, j-i, by omega, period ?_⟩
+  rw [Nat.add_sub_of_le h.le]
+  exact congrFun heq.symm
