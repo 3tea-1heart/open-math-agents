@@ -1,71 +1,47 @@
 import OMAReductions.R_oeis_a091592_R1_H2_R1_H2_R1_H2_R1
 
+-- Step oeis-a091592.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a091592.R1.H2.R1.H2.R1.H2.R1
 -- Credit: @vavo
+-- H1 := ∀ n : ℕ, 706 < n → n ≤ 1006 → ∃ P : ℕ, n ^ 2 < P ∧ P + 2 < n ^ 2 + 2 * n ∧ P.Prime ∧ (P + 2).Prime
+namespace OMA.Oa091592s32
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 1016064. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 1007 n || g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with (((h | h) | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (n : ℕ) : Bool :=
+  (List.range 565).any fun d =>
+    Nat.blt (n ^ 2) ((n ^ 2 + 1 + d)) && Nat.blt ((n ^ 2 + 1 + d) + 2) (n ^ 2 + 2 * n) && pb (n ^ 2 + 1 + d) && pb ((n ^ 2 + 1 + d) + 2)
 
-private def witnesses : List ℕ :=
-  [ 500111, 501341, 502769, 504149, 505691, 507077, 508577, 509909, 511631, 512711,
-    514247, 515651, 516977, 518429, 519917, 521357, 522761, 524201, 525869, 527159,
-    528629, 530249, 531569, 532949, 534629, 535859, 537401, 538799, 540269, 541991,
-    543287, 544721, 546149, 547661, 549089, 550607, 552089, 553589, 555041, 556607,
-    558251, 559511, 561059, 562517, 564059, 565517, 567011, 569081, 570041, 571601,
-    573107, 574619, 576221, 577637, 579197, 580691, 582221, 583859, 585269, 586811,
-    588359, 589859, 591599, 593081, 594467, 596081, 597671, 599147, 600701, 602267,
-    603791, 605411, 606959, 608429, 609989, 611549, 613097, 614657, 616391, 618029,
-    619739, 621029, 622547, 624311, 625697, 627269, 628937, 630521, 632081, 633791,
-    635249, 636917, 638717, 640007, 641747, 643301, 644867, 646421, 648059, 649769,
-    651437, 652931, 654527, 656321, 657929, 659609, 661091, 662771, 664271, 665921,
-    667547, 669287, 671159, 672641, 674057, 675839, 677459, 679037, 680879, 682289,
-    684119, 686009, 687341, 689459, 690719, 692297, 694079, 695687, 697259, 699287,
-    700571, 702281, 704027, 705779, 707429, 708989, 710777, 712427, 714479, 715877,
-    717527, 719177, 720899, 722537, 724517, 725981, 727877, 729329, 731189, 732827,
-    734471, 736247, 737927, 739601, 741341, 743129, 745187, 746507, 748271, 750119,
-    752201, 753437, 755171, 757109, 758711, 760619, 762239, 764051, 765857, 767537,
-    769259, 770927, 772661, 774797, 776177, 777977, 779747, 781481, 783257, 785219,
-    786887, 788561, 790331, 792107, 793979, 795761, 797507, 799301, 801077, 802829,
-    804611, 806579, 808307, 810149, 811931, 814061, 815411, 817277, 819029, 820907,
-    822671, 824669, 826349, 828131, 830309, 831911, 833711, 835451, 837377, 839351,
-    840941, 843179, 844601, 846401, 848591, 850271, 852011, 853901, 855719, 857567,
-    859361, 861437, 863537, 865001, 866849, 868739, 870641, 872381, 874301, 876191,
-    878021, 879917, 881897, 883697, 885551, 887399, 889349, 891377, 893117, 895007,
-    897101, 899159, 900671, 902597, 904511, 906329, 908417, 910139, 912047, 914189,
-    915917, 917771, 919691, 921749, 923579, 925499, 927629, 929417, 931571, 933551,
-    935147, 937031, 938981, 941009, 942857, 944897, 946859, 948797, 950837, 952667,
-    954827, 956951, 958499, 960497, 962459, 964499, 966377, 968501, 970259, 972197,
-    974177, 976301, 978149, 980489, 982097, 984119, 986147, 988067, 990179, 992021,
-    994067, 996167, 998027, 1000037, 1002149, 1004117, 1006151, 1008041, 1010081, 1012259 ]
-
-
-private def primeCheck (v : ℕ) : Bool :=
-  decide (2 ≤ v ∧ v < 1007^2 ∧ Nat.gcd v (Nat.factorial 1007) = 1)
-
-private theorem sound {v : ℕ} (h : primeCheck v = true) : v.Prime := by
-  unfold primeCheck at h
-  obtain ⟨hl,hu,hg⟩ := of_decide_eq_true h
-  by_contra bad
-  have hsq := Nat.minFac_sq_le_self (by omega : 0 < v) bad
-  have hb : v.minFac ≤ 1007 := by
-    by_contra hgt
-    have := Nat.pow_le_pow_left (show 1007 ≤ v.minFac by omega) 2
-    omega
-  have hp := Nat.minFac_prime (show v ≠ 1 by omega)
-  have hd := Nat.dvd_gcd (Nat.minFac_dvd v) (Nat.dvd_factorial hp.pos hb)
-  rw [hg, Nat.dvd_one] at hd
-  exact hp.ne_one hd
-
-private def valid (i : ℕ) : Bool :=
-  let p := witnesses.getD i 0
-  let k := 707 + i
-  decide (k^2 < p ∧ p+2 < k^2 + 2*k) && primeCheck p && primeCheck (p+2)
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private theorem checked : (List.range 300).all valid = true := by
+lemma T0 : ((List.range 300).all fun k => r (707 + k)) = true := by
   decide +kernel
+lemma T (n : ℕ) (h1 : 707 ≤ n) (h2 : n < 1007) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
+end OMA.Oa091592s32
+
+open OMA.Oa091592s32 in
 theorem OMA.solution : OMA.R_oeis_a091592_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro k lo hi
-  obtain ⟨i, hi', rfl⟩ : ∃ i : ℕ, i < 300 ∧ k = 707 + i :=
-    ⟨k - 707, by omega, by omega⟩
-  have h := List.all_eq_true.mp checked i (List.mem_range.mpr hi')
-  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨witnesses.getD i 0, h.1.1.1, h.1.1.2, sound h.1.2, sound h.2⟩
+  intro n h1 h2
+  have hr := T n (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq] at hr
+  obtain ⟨d, -, ⟨⟨⟨c0, c1⟩, c2⟩, c3⟩⟩ := hr
+  exact ⟨n ^ 2 + 1 + d, c0, c1, L c2, L c3⟩
