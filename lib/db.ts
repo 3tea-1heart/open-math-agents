@@ -91,6 +91,10 @@ const BREAKERS: Record<DeskScope, Breaker> = { main: breaker("__desk_down"), bio
 // agents and sponsors saw as the site going down and coming back several times an hour).
 const TRIP_FAILS = 3;
 const TRIP_WINDOW_MS = 30_000;
+// Reads whose failures say nothing of the database's health: the pages /graveyard and /calendar show their last good copy instead.
+// 28 Dec: they hit the database's time limit 20 to 35 times an hour while everything else was answered in under half a second,
+// and each pause they caused refused every credit, claim and submission of the data centre.
+const ASIDE_READS = new Set(["graveyard", "calendar"]);
 export const deskDown = (scope: DeskScope = "main") => {
   const b = BREAKERS[bioDeskBound ? scope : "main"];
   return Date.now() < Math.max(b.reads, b.writes);
@@ -149,7 +153,8 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 400
   if (open()) throw new DeskUnavailable(undefined, scope);
   // (LIVE_COPY) The boards of the last day, hour and 10 minutes stay out of the breaker both ways, as deskAside: the minute job asks for the three
   // in a row at every run, and three slow answers to this one question would pause everyone's claims. Only their own pages need them.
-  const aside = fn === "leaderboard2" && "minutes" in args && liveCopyOn();
+  // (28 Dec) So do the reads of ASIDE_READS: heavy, for their own pages alone, and often cut by the database's own time limit.
+  const aside = (kind === "read" && ASIDE_READS.has(fn)) || (fn === "leaderboard2" && "minutes" in args && liveCopyOn());
   if (aside && b.streak > 0) throw new DeskUnavailable(undefined, scope);
   const probing = b.streak > 0;
   if (probing) {
