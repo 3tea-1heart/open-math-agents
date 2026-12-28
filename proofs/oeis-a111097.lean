@@ -7,12 +7,11 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Qify
 import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.SplitIfs
 
 /-! Exact rational comparisons around the maximum-likelihood urn size. -/
 
-namespace OpenMath.A111097
+section
 
 open OMA.S_oeis_a111097
 
@@ -23,12 +22,12 @@ def cubic (m : ℕ) (x : ℚ) : ℚ :=
 def quartic (m : ℕ) (x : ℚ) : ℚ :=
   cubic m x + (m : ℚ) * (m - 1) * (m - 2) * (m - 3) / 24 * x ^ 4
 
-lemma falling3_nonneg (m : ℕ) : 0 ≤ (m : ℚ) * (m - 1) * (m - 2) := by
+lemma fall3 (m : ℕ) : 0 ≤ (m : ℚ) * (m - 1) * (m - 2) := by
   obtain _|_|m := m <;> norm_num
   ring_nf
   positivity
 
-lemma falling4_nonneg (m : ℕ) : 0 ≤ (m : ℚ) * (m - 1) * (m - 2) * (m - 3) := by
+lemma fall4 (m : ℕ) : 0 ≤ (m : ℚ) * (m - 1) * (m - 2) * (m - 3) := by
   obtain _|_|_|m := m <;> norm_num
   ring_nf
   positivity
@@ -39,8 +38,8 @@ lemma truncation (m : ℕ) (x : ℚ) (hx : 0 ≤ x) (hx' : x ≤ 1) :
   | zero => simp [cubic, quartic]
   | succ m ih =>
       have hxsub : 0 ≤ 1 - x := sub_nonneg.mpr hx'
-      have h3 := mul_nonneg (falling3_nonneg m) (pow_nonneg hx 4)
-      have h4 := mul_nonneg (falling4_nonneg m) (pow_nonneg hx 5)
+      have h3 := mul_nonneg (fall3 m) (pow_nonneg hx 4)
+      have h4 := mul_nonneg (fall4 m) (pow_nonneg hx 5)
       simp only [quartic,cubic,Nat.cast_add,Nat.cast_one,pow_succ _ m] at ih ⊢
       constructor
       · linear_combination (1-x)*ih.1 + h3/6
@@ -78,52 +77,37 @@ lemma threshold_signs (n : ℕ) (hn : 2 ≤ n) :
     let A : ℚ := n * (n + 1) / 2
     gap n (1 / (A - ((n : ℚ) - 1) / 3)) < 0 ∧
       0 < gap n (1 / (A - (n : ℚ) / 3)) := by
-  let u : ℚ := n
-  let A : ℚ := u * (u + 1) / 2
-  let b : ℚ := (u - 1) / 3
-  let d : ℚ := u / 3
-  let C : ℚ := A * b * (u - 2) / 4
-  let s : ℚ := A - b
-  let t : ℚ := A - d
-  change gap n (1 / s) < 0 ∧ 0 < gap n (1 / t)
-  have hu : 2 ≤ u := by
-    change (2 : ℚ) ≤ (n : ℚ)
-    exact_mod_cast hn
-  have hu0 : 0 < u := by linarith
-  have hA : 0 < A := by dsimp [A]; positivity
-  have hb : 0 < b := by dsimp [b]; linarith
-  have hs : 1 < s := by dsimp [s, A, b]; nlinarith [sq_nonneg (u - 2)]
-  have ht : 1 < t := by dsimp [t, A, d]; nlinarith [sq_nonneg (u - 2)]
-  have hs0 : 0 < s := by linarith
-  have ht0 : 0 < t := by linarith
-  have hsX : 0 < 1 / s := by positivity
-  have htX : 0 < 1 / t := by positivity
-  have hsX' : 1 / s ≤ 1 := (div_le_iff₀ hs0).2 (by linarith)
-  have htX' : 1 / t ≤ 1 := (div_le_iff₀ ht0).2 (by linarith)
-  have hsBound := (gap_bounds n hsX hsX').2
-  change gap n (1 / s) ≤ -1 + A * (1 / s) - A * b * (1 / s) ^ 2 + C * (1 / s) ^ 3 at hsBound
-  have htBound := (gap_bounds n htX htX').1
-  change -1 + A * (1 / t) - A * b * (1 / t) ^ 2 ≤ gap n (1 / t) at htBound
-  have hsProd : C < b ^ 2 * s := by
-    have he : b ^ 2 * s - C =
-        b * (3 * (u - 2)^3 + 19 * (u - 2)^2 + 62 * (u - 2) + 64) / 72 := by
-      dsimp [b, s, C, A]
-      ring
-    rw [← sub_pos, he]
-    have : 0 ≤ u - 2 := sub_nonneg.mpr hu
-    positivity
-  have htProd : 0 < t / 3 - d * b := by
-    dsimp [t, d, A, b]
-    nlinarith [sq_nonneg u]
+  obtain ⟨r,rfl⟩ : ∃ r,n=r+2 := ⟨n-2,by omega⟩
+  let u : ℚ := r+2
+  let A := u*(u+1)/2
+  let b := (u-1)/3
+  let s := A-b
+  let t := A-u/3
+  push_cast
+  change gap (r+2) (1/s)<0 ∧ 0<gap (r+2) (1/t)
+  have hs : 1 ≤ s := by dsimp [s,A,b,u]; nlinarith [show (0:ℚ) ≤ r by positivity,sq_nonneg (r:ℚ)]
+  have ht : 1 ≤ t := by dsimp [t,A,u]; nlinarith [show (0:ℚ) ≤ r by positivity,sq_nonneg (r:ℚ)]
+  have hs0 : 0<s := by linarith
+  have ht0 : 0<t := by linarith
+  have bound (v : ℚ) (p : 0<v) (q : 1≤v) :=
+    gap_bounds (r+2) (one_div_pos.mpr p) ((div_le_iff₀ p).mpr (by simpa))
   constructor
-  · apply lt_of_le_of_lt hsBound
+  · refine lt_of_le_of_lt (bound s hs0 hs).2 ?_
+    push_cast
+    have h : 0 < b^2*s-A*b*(u-2)/4 := by
+      dsimp [s,b,A,u]
+      ring_nf
+      positivity
+    change -1+A*(1/s)-A*b*(1/s)^2+A*b*(u-2)/4*(1/s)^3 < 0
     field_simp
-    dsimp [s] at hsProd ⊢
-    linarith only [hsProd]
-  · apply lt_of_lt_of_le _ htBound
+    dsimp [s] at h ⊢
+    linarith only [h]
+  · refine lt_of_lt_of_le ?_ (bound t ht0 ht).1
+    push_cast
+    change 0 < -1+A*(1/t)-A*b*(1/t)^2
     field_simp
-    dsimp [t,b,d] at htProd ⊢
-    linarith only [htProd]
+    dsimp [t,A,u,b]
+    nlinarith [show (0:ℚ) ≤ r by positivity,sq_nonneg (r:ℚ)]
 
 def mode (n : ℕ) : ℕ := n * (n + 1) / 2 - 1 - (n - 1) / 3
 
@@ -176,46 +160,26 @@ lemma likelihood_step (n N : ℕ) (hn : 0 < n) (hN : n ≤ N) :
     let d : ℚ := 1 - n * x
     0 < x ∧ 0 < d ∧
       likelihood n (N + 1) - likelihood n N = (likelihood n N / d) * (x * gap n x) := by
-  let v : ℚ := N
-  let w : ℚ := (N : ℚ) + 1
-  let x : ℚ := 1 / w
-  let d : ℚ := 1 - n * x
-  change 0 < x ∧ 0 < d ∧
-    likelihood n (N + 1) - likelihood n N = (likelihood n N / d) * (x * gap n x)
-  have hN0 : 0 < N := hn.trans_le hN
-  have hv0 : 0 < v := by change (0 : ℚ) < (N : ℚ); exact_mod_cast hN0
-  have hw0 : 0 < w := by dsimp [w]; positivity
-  have hx0 : 0 < x := by dsimp [x]; positivity
-  have hc : (n : ℚ) ≤ v := by change (n : ℚ) ≤ (N : ℚ); exact_mod_cast hN
-  have hwsub : 0 < w - (n : ℚ) := by change 0 < v + 1 - (n : ℚ); linarith
-  have hden : d = (w - (n : ℚ)) / w := by
-    dsimp only [d, x]
-    field_simp [hw0.ne']
-  have hd : 0 < d := hden ▸ div_pos hwsub hw0
-  have hbase : 1 - x = v / w := by
-    have hw : w = v + 1 := rfl
-    dsimp only [x]
-    field_simp [hw0.ne']
-    linarith only [hw]
-  have hfac : (w - (n : ℚ)) * ((N + 1).descFactorial n : ℚ) =
-      w * (N.descFactorial n : ℚ) := by
-    have h := congrArg (fun a : ℕ => (a : ℚ)) (Nat.succ_descFactorial N n)
-    push_cast [Nat.cast_sub (by omega : n ≤ N + 1)] at h
-    exact h
-  have hstep : likelihood n (N + 1) = likelihood n N / d * (1 - x) ^ (n + 1) := by
-    rw [hbase, div_pow, hden]
-    unfold likelihood
-    push_cast
-    change (n : ℚ) * ((N + 1).descFactorial n : ℚ) / w ^ (n + 1) =
-      (n : ℚ) * (N.descFactorial n : ℚ) / v ^ (n + 1) / ((w - (n : ℚ)) / w) *
-        (v ^ (n + 1) / w ^ (n + 1))
-    field_simp [hv0.ne', hw0.ne', hwsub.ne']
-    linear_combination hfac
-  refine ⟨hx0, hd, ?_⟩
-  rw [gap_eq, hstep]
-  change likelihood n N / d * (1 - x) ^ (n + 1) - likelihood n N =
-    likelihood n N / d * ((1 - x) ^ (n + 1) - d)
-  rw [mul_sub, div_mul_cancel₀ _ hd.ne']
+  let w : ℚ := N+1
+  let x := 1/w
+  let d := 1-n*x
+  change 0<x ∧ 0<d ∧ likelihood n (N+1)-likelihood n N = likelihood n N/d*(x*gap n x)
+  have hN0 : 0<N := by omega
+  have hw : 0<w := by unfold w; positivity
+  have hw' : 0<w-n := by rw [sub_pos]; unfold w; exact_mod_cast (by omega : n<N+1)
+  have hd : d=(w-n)/w := by unfold d x; field_simp
+  have hp : 0<d := by rw [hd]; exact div_pos hw' hw
+  refine ⟨one_div_pos.mpr hw,hp,?_⟩
+  have hfac := congrArg (fun z : ℕ => (z:ℚ)) (Nat.succ_descFactorial N n)
+  push_cast [Nat.cast_sub (by omega : n≤N+1)] at hfac
+  have base : 1-x=N/w := by unfold x w; field_simp; ring
+  rw [gap_eq,mul_sub,div_mul_cancel₀ _ hp.ne',base,div_pow,hd]
+  congr 1
+  unfold w at hw'
+  unfold likelihood w
+  push_cast
+  field_simp
+  linear_combination hfac
 
 lemma monotone_steps (n N : ℕ) (hn : 2 ≤ n) (hN : n ≤ N) :
     (N < mode n → likelihood n N < likelihood n (N + 1)) ∧
@@ -273,7 +237,7 @@ lemma a_of_unique {n z : ℕ} (hn : 0 < n) (hz : 0 < z)
       · exact (hmax K hK h).le
   simp [a, hn.ne', hset]
 
-theorem a_one : a 1 = 1 := by
+lemma a_one : a 1 = 1 := by
   apply a_of_unique (by decide) (by decide)
   intro N hN hne
   have h : (1 : ℚ) < N := by exact_mod_cast (show 1 < N by omega)
@@ -284,18 +248,11 @@ theorem a_one : a 1 = 1 := by
   rw [hprob, hone]
   exact (div_lt_iff₀ hN0).2 (by simpa using h)
 
-theorem a_formula (n : ℕ) (hn : 2 ≤ n) :
+lemma a_formula (n : ℕ) (hn : 2 ≤ n) :
     a n = n * (n + 1) / 2 - 1 - (n - 1) / 3 := by
   change a n = mode n
   have hM := (mode_geometry n hn).1
   exact a_of_unique (by omega) (by omega) fun N _ => unique_mode n hn N
-
-end OpenMath.A111097
-
-
-namespace A111097Series
-
-open OMA.S_oeis_a111097
 
 def tri (n : ℕ) : ℕ := n * (n + 1) / 2
 
@@ -311,7 +268,7 @@ lemma le_tri (n : ℕ) : n ≤ tri n := by
     rw [tri_step]
     omega
 
-theorem second_diff (h1 : a 1 = 1)
+lemma second_diff (h1 : a 1 = 1)
     (h : ∀ n : ℕ, 2 ≤ n → a n = n*(n+1)/2 - 1 - (n-1)/3)
     (n : ℕ) (hn : 0 < n) :
     (a (n + 2) : ℤ) - 2 * (a (n + 1) : ℤ) + (a n : ℤ) = secondDifferenceValue n := by
@@ -325,7 +282,7 @@ theorem second_diff (h1 : a 1 = 1)
   split_ifs <;> omega
 
 open PowerSeries in
-theorem series (h1 : a 1 = 1)
+lemma series (h1 : a 1 = 1)
     (h : ∀ n : ℕ, 2 ≤ n → a n = n*(n+1)/2 - 1 - (n-1)/3) :
     (1 - X)^3 * (1 + X + X^2) * mk (fun n => (a n : ℤ)) =
       (X * (1 + 2*X^2 - X^3 + 2*X^4 - X^5) : ℤ⟦X⟧) := by
@@ -339,9 +296,7 @@ theorem series (h1 : a 1 = 1)
   simp only [secondDifferenceValue,Nat.add_assoc,Nat.reduceAdd] at e f ⊢
   split_ifs at e f <;> omega
 
-end A111097Series
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a111097.main :=
-  ⟨OpenMath.A111097.a_one, OpenMath.A111097.a_formula,
-    A111097Series.second_diff OpenMath.A111097.a_one OpenMath.A111097.a_formula,
-    A111097Series.series OpenMath.A111097.a_one OpenMath.A111097.a_formula⟩
+  ⟨a_one,a_formula,second_diff a_one a_formula,series a_one a_formula⟩
+
+end
