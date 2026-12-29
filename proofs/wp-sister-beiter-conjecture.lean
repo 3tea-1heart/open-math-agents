@@ -2992,33 +2992,10 @@ lemma C11_of_low {x : ℤ} (hx : x < C.Q) (h : C.S x ∨ C.Pp x) : C.C11 x := by
   · exact h
   · omega
 
-/-- Lemma 3.28 (v0 any low special integer with g ≤ v0). -/
-lemma l328 {v v0 : ℤ} (hv0 : C.S v0) (hv0l : v0 < C.Q) (hv : C.S v) (hvh : C.Q ≤ v)
-    (hS0 : C.Pl (v - C.R)) (hg0 : 0 ≤ 2 * v0 + C.R - v) (hg1 : 2 * v0 + C.R - v ≤ v0) :
-    ¬ (C.S (2 * v0 + C.R - v) ∨ C.Pp (2 * v0 + C.R - v)) := by
-  intro hg
-  have hQ := C.hQ
-  have hvp := (C.S_range hv).2
-  obtain ⟨hPw, hhw⟩ := C.l321 hv hvh (Or.inr hS0) hv0 hv0l
-  have hdw := (C.l320 (Or.inl hv) hvh hS0 hv0 hv0l).2
-  have hdv : C.d v = C.d (v - C.R) := (C.h_cong_iff v (v - C.R)).1 (by rw [hhw, sub_self]; exact dvd_zero _)
-  -- C11(g) and C21(v0)
-  obtain ⟨_, _, g1, g2⟩ := C.C11_of_low (by omega) hg
-  have hgR : 2 * v0 + C.R - v - C.R = 2 * v0 - v := by ring
-  rw [hgR] at g1 g2
-  have c21 : C.C21 v0 := by
-    rcases hv0 with ⟨_, h⟩ | ⟨⟨h, _⟩, _⟩
-    · exact h
-    · omega
-  obtain ⟨_, _, a1, a2⟩ := c21
-  have hb0 : C.b v0 < C.b (2 * v0 - v) := by
-    have hq0 : (0 : ℤ) ≤ C.q := by positivity
-    have : (2 * v0 + C.R - v) * (C.q : ℤ) ≤ v0 * C.q := mul_le_mul_of_nonneg_right hg1 hq0
-    have : (C.b v0 : ℤ) * C.p < C.b (2 * v0 - v) * C.p := by linarith
-    have := lt_of_mul_lt_mul_right this (by positivity)
-    exact_mod_cast this
-  -- E = 0
-  have hE : ((C.e v0 : ℤ) + C.e (v0 - C.R)) - (C.e (v - C.R) + C.e (2 * v0 - v)) = 0 := by
+set_option maxHeartbeats 1200000 in
+private lemma shift_balance {v v0 : ℤ} (hdw : C.d (v - C.R) ≠ C.d v0)
+    (hdv : C.d v = C.d (v - C.R)) :
+    ((C.e v0 : ℤ) + C.e (v0 - C.R)) - (C.e (v - C.R) + C.e (2 * v0 - v)) = 0 := by
     have haff := C.e_affine (x1 := v - C.R) (x2 := 2 * v0 - v) (x3 := v0) (x4 := v0 - C.R) (by ring)
     have s0 := C.e_shift v0
     have s1 := C.e_shift v
@@ -3051,15 +3028,44 @@ lemma l328 {v v0 : ℤ} (hv0 : C.S v0) (hv0l : v0 < C.Q) (hv : C.S v) (hvh : C.Q
           · exact absurd (k2.trans k0.symm) hdw
         rw [hw'] at hdv
         constructor <;> push_cast at * <;> omega
-    obtain ⟨s, hs⟩ := haff
-    have : s = 0 := by
-      rcases lt_trichotomy s 0 with h | h | h
-      · have : (C.p : ℤ) * s ≤ -C.p := by nlinarith
-        push_cast at *; omega
-      · exact h
-      · have : (C.p : ℤ) ≤ C.p * s := by nlinarith
-        push_cast at *; omega
-    rw [this, mul_zero] at hs; linarith
+    have hmod : (C.e (2 * v0 - v) : ℤ) ≡
+        (C.e v0 : ℤ) + C.e (v0 - C.R) - C.e (v - C.R) [ZMOD (C.p : ℤ)] := by
+      apply Int.ModEq.symm
+      apply Int.modEq_iff_dvd.mpr
+      convert haff using 1
+      ring
+    have e := hmod.eq
+    rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast C.he (2*v0-v)),
+      Int.emod_eq_of_lt hrange.1 hrange.2] at e
+    omega
+
+set_option maxHeartbeats 1600000 in
+/-- Lemma 3.28 (v0 any low special integer with g ≤ v0). -/
+lemma l328 {v v0 : ℤ} (hv0 : C.S v0) (hv0l : v0 < C.Q) (hv : C.S v) (hvh : C.Q ≤ v)
+    (hS0 : C.Pl (v - C.R)) (hg0 : 0 ≤ 2 * v0 + C.R - v) (hg1 : 2 * v0 + C.R - v ≤ v0) :
+    ¬ (C.S (2 * v0 + C.R - v) ∨ C.Pp (2 * v0 + C.R - v)) := by
+  intro hg
+  have hQ := C.hQ
+  have hvp := (C.S_range hv).2
+  obtain ⟨hPw, hhw⟩ := C.l321 hv hvh (Or.inr hS0) hv0 hv0l
+  have hdw := (C.l320 (Or.inl hv) hvh hS0 hv0 hv0l).2
+  have hdv : C.d v = C.d (v - C.R) := (C.h_cong_iff v (v - C.R)).1 (by rw [hhw, sub_self]; exact dvd_zero _)
+  -- C11(g) and C21(v0)
+  obtain ⟨_, _, g1, g2⟩ := C.C11_of_low (by omega) hg
+  have hgR : 2 * v0 + C.R - v - C.R = 2 * v0 - v := by ring
+  rw [hgR] at g1 g2
+  have c21 : C.C21 v0 := by
+    rcases hv0 with ⟨_, h⟩ | ⟨⟨h, _⟩, _⟩
+    · exact h
+    · omega
+  obtain ⟨_, _, a1, a2⟩ := c21
+  have hb0 : C.b v0 < C.b (2 * v0 - v) := by
+    have hq0 : (0 : ℤ) ≤ C.q := by positivity
+    have : (2 * v0 + C.R - v) * (C.q : ℤ) ≤ v0 * C.q := mul_le_mul_of_nonneg_right hg1 hq0
+    have : (C.b v0 : ℤ) * C.p < C.b (2 * v0 - v) * C.p := by linarith
+    have := lt_of_mul_lt_mul_right this (by positivity)
+    exact_mod_cast this
+  have hE := C.shift_balance hdw hdv
   have hX := C.b4_cong (v - C.R) (2 * v0 - v) v0 (v0 - C.R)
   rw [hE, sub_zero] at hX
   have hX2 := C.hρ.symm.dvd_of_dvd_mul_left hX
@@ -3209,12 +3215,12 @@ lemma f_inj {v w : ℤ} (hv : 0 ≤ v ∧ v < C.p) (hw : 0 ≤ w ∧ w < C.p) (e
 lemma SN_le_S0 : (C.SS.card : ℤ) - C.NN.card ≤ (C.SS.filter (fun v => C.Pl (C.f v))).card := by
   have hmap : Set.MapsTo C.f (C.SS.filter (fun v => ¬ C.Pl (C.f v)) : Set ℤ) (C.NN : Set ℤ) := by
     intro v hv
-    simp only [SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hv
-    simp only [NN, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq]
+    simp only [SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hv
+    simp only [NN, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq]
     exact ⟨C.f_range hv.1.1.1 hv.1.1.2, C.l325 hv.1.2, hv.2⟩
   have hinj : Set.InjOn C.f (C.SS.filter (fun v => ¬ C.Pl (C.f v)) : Set ℤ) := by
     intro v hv w hw e
-    simp only [SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hv hw
+    simp only [SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hv hw
     exact C.f_inj hv.1.1 hw.1.1 e
   have h1 := Finset.card_le_card_of_injOn _ hmap hinj
   have h2 := Finset.card_filter_add_card_filter_not (s := C.SS) (fun v => C.Pl (C.f v))
@@ -3246,14 +3252,14 @@ lemma case1 (h1 : C.v0 hB < C.R) : False := by
   have hmap : Set.MapsTo (fun v : ℤ => if v < C.Q then v else v - C.p + C.R) (C.SS : Set ℤ)
       (Finset.Ico (0 : ℤ) C.R : Set ℤ) := by
     intro v hv
-    simp only [SS, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hv
+    simp only [SS, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hv
     simp only [Finset.coe_Ico, Set.mem_Ico]
     split_ifs with h
     · have := C.v0_max hB hv.2 h; omega
     · omega
   have hinj : Set.InjOn (fun v : ℤ => if v < C.Q then v else v - C.p + C.R) (C.SS : Set ℤ) := by
     intro v hv w hw e
-    simp only [SS, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hv hw
+    simp only [SS, I, Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hv hw
     simp only at e
     split_ifs at e with h h' h'
     · exact e
@@ -3312,7 +3318,7 @@ lemma case3 (h3 : (C.Q : ℤ) - C.R ≤ C.v0 hB) : False := by
     intro v hv w hw e
     have cv := hcat v hv; have cw := hcat w hw
     have hv' := hv; have hw' := hw
-    simp only [S0, SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hv' hw'
+    simp only [S0, SS, I, Finset.coe_filter, Finset.mem_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hv' hw'
     by_cases a : v < C.Q <;> by_cases b : w < C.Q
     · simp only [H, if_pos a, if_pos b] at e; exact e
     · exfalso
@@ -3371,12 +3377,12 @@ lemma card_top3 : ((Finset.Ico (0 : ℤ) C.p).filter (fun x => C.p ≤ C.e x + 3
   have hmap : Set.MapsTo (fun x => (C.e x : ℤ)) ((Finset.Ico (0 : ℤ) C.p).filter (fun x => C.p ≤ C.e x + 3) : Set ℤ)
       (Finset.Ico ((C.p : ℤ) - 3) C.p : Set ℤ) := by
     intro x hx
-    simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hx
+    simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hx
     simp only [Finset.coe_Ico, Set.mem_Ico]
     have := C.he x; omega
   have hinj : Set.InjOn (fun x => (C.e x : ℤ)) ((Finset.Ico (0 : ℤ) C.p).filter (fun x => C.p ≤ C.e x + 3) : Set ℤ) := by
     intro x hx y hy e
-    simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hx hy
+    simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hx hy
     exact C.e_inj hx.1 hy.1 (by simp only at e; exact_mod_cast e)
   have := Finset.card_le_card_of_injOn _ hmap hinj
   rw [Int.card_Ico] at this
@@ -3450,7 +3456,7 @@ lemma claim329 (h2a : (C.R : ℤ) ≤ C.v0 hB) (h2b : C.v0 hB ≤ (C.Q : ℤ) - 
       · rw [← hfw]; exact C.l325 hSw
       · rw [show 2 * v0 - v = w - C.R by ring]; exact hPl
     · left; exact ⟨hw1, hw2, hSw⟩
-  · push_neg at hi
+  · push Not at hi
     set u := 2 * v0 - v
     have hu1 : v0 < u := by omega
     have hu2 : u ≤ (C.Q : ℤ) - C.R - 1 := by omega
@@ -3738,7 +3744,7 @@ lemma case2 (h2a : (C.R : ℤ) ≤ C.v0 hB) (h2b : C.v0 hB ≤ (C.Q : ℤ) - C.R
   rw [C.mem_highS] at hvh
   have c332 : ∃ v1, C.S v1 ∧ v1 < C.R := by
     by_contra hno
-    push_neg at hno
+    push Not at hno
     have hall : ∀ x : ℤ, 0 ≤ x → x < C.p → x ≠ v0 → C.d x ≠ C.d v0 := by
       intro x h0 h1 hx
       by_cases a : x < C.R
@@ -3857,13 +3863,13 @@ open Polynomial Finset
 /-! ## Brick 8: linking Section 3 to the concrete coefficients -/
 
 lemma dtA_r {p q r : ℕ} (hp : p.Prime) (hr : ¬ p ∣ r) : dtA p q r r = dtinv p q := by
-  haveI := Fact.mk hp
+  have := Fact.mk hp
   have h0 : (r : ZMod p) ≠ 0 := by rwa [Ne, ZMod.natCast_eq_zero_iff]
   unfold dtA dtinv; congr 1; push_cast
   rw [mul_inv, mul_comm ((q : ZMod p)⁻¹), ← mul_assoc, mul_inv_cancel₀ h0, one_mul]
 
 lemma dtA_q {p q r : ℕ} (hp : p.Prime) (hq : ¬ p ∣ q) : dtA p q r q = dtinv p r := by
-  haveI := Fact.mk hp
+  have := Fact.mk hp
   have h0 : (q : ZMod p) ≠ 0 := by rwa [Ne, ZMod.natCast_eq_zero_iff]
   unfold dtA dtinv; congr 1; push_cast
   rw [mul_inv, ← mul_assoc, mul_inv_cancel₀ h0, one_mul]
@@ -3932,7 +3938,7 @@ noncomputable def dtMk (p q r k : ℕ) (hp : p.Prime) (hq : q.Prime) (hr : r.Pri
   t := (q : ℤ) * r
   hp2 := hp.two_le
   hpq := hpq
-  hb := fun x => by haveI : NeZero q := ⟨hq.ne_zero⟩; exact dtU_lt r _
+  hb := fun x => by have : NeZero q := ⟨hq.ne_zero⟩; exact dtU_lt r _
   he := fun x => by
     have h0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
     have := Int.emod_lt_of_pos ((k : ℤ) - x * q * r - q) h0
@@ -3957,7 +3963,7 @@ noncomputable def dtMk (p q r k : ℕ) (hp : p.Prime) (hq : q.Prime) (hr : r.Pri
       rcases (Nat.Prime.dvd_mul hq).1 h with h | h
       · exact dt_not_dvd hq hp (by omega) h
       · exact dt_not_dvd hq hr hqr.symm h
-    haveI : NeZero q := ⟨hq.ne_zero⟩
+    have : NeZero q := ⟨hq.ne_zero⟩
     have hu := (dtU_char hq hpr' y (dtU_lt r y)).1 rfl
     have he' : (((y % p).toNat : ℕ) : ℤ) = y % p :=
       Int.toNat_of_nonneg (Int.emod_nonneg _ h0.ne')
@@ -3980,7 +3986,7 @@ noncomputable def dtMk (p q r k : ℕ) (hp : p.Prime) (hq : q.Prime) (hr : r.Pri
       = ((k : ℤ) - x * q * r - q) % p - ((k : ℤ) - q - x * (q * r)) by ring] at this
     exact this
   hRt := by
-    haveI := Fact.mk hp
+    have := Fact.mk hp
     have h0 : (r : ZMod p) ≠ 0 := by
       rw [Ne, ZMod.natCast_eq_zero_iff]; exact dt_not_dvd hp hr (by omega)
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -4011,21 +4017,21 @@ lemma dtMk_U (v : ℕ) (hv : v < p) :
     · by_cases hb : dtbr p q r k v < dtPP p q
       · left; left
         refine ⟨⟨by omega, by exact_mod_cast a1, a2, a3⟩, by omega, by exact_mod_cast a1, hb, ?_⟩
-        by_contra hc; exact a4 ⟨hb, by push_cast; linarith⟩
+        by_contra hc; exact a4 ⟨hb, by linarith⟩
       · right; left
         exact ⟨⟨by omega, by exact_mod_cast a1, a2, a3⟩, by omega⟩
     · by_cases hb : dtPP p q ≤ dtbr p q r k (v - dtinv p r)
       · left; right
         refine ⟨⟨by exact_mod_cast a1, by exact_mod_cast hv, a2, a3⟩, by exact_mod_cast a1,
           by exact_mod_cast hv, hb, ?_⟩
-        by_contra hc; exact a4 ⟨hb, by push_cast; linarith⟩
+        by_contra hc; exact a4 ⟨hb, by linarith⟩
       · right; right
         exact ⟨⟨by exact_mod_cast a1, by exact_mod_cast hv, a2, a3⟩, by omega⟩
   · rintro ((⟨⟨b1, b2, b3, b4⟩, b5⟩ | ⟨⟨b1, b2, b3, b4⟩, b5⟩) | (⟨⟨b1, b2, b3, b4⟩, b5⟩ | ⟨⟨b1, b2, b3, b4⟩, b5⟩))
     · left; refine ⟨by exact_mod_cast b2, b3, b4, ?_⟩
-      rintro ⟨-, h⟩; push_cast at h; linarith [b5.2.2.2]
+      rintro ⟨-, h⟩; linarith [b5.2.2.2]
     · right; refine ⟨by exact_mod_cast b1, b3, b4, ?_⟩
-      rintro ⟨-, h⟩; push_cast at h; linarith [b5.2.2.2]
+      rintro ⟨-, h⟩; linarith [b5.2.2.2]
     · left; refine ⟨by exact_mod_cast b2, b3, b4, ?_⟩
       rintro ⟨h, -⟩; omega
     · right; refine ⟨by exact_mod_cast b1, b3, b4, ?_⟩
@@ -4042,21 +4048,21 @@ lemma dtMk_L (v : ℕ) (hv : v < p) :
     · by_cases hb : dtbr p q r k (v - dtinv p r) < dtPP p q
       · left; left
         refine ⟨⟨by omega, by exact_mod_cast a1, hb, ?_⟩, by omega, by exact_mod_cast a1, a2, a3⟩
-        by_contra hc; exact a4 ⟨hb, by push_cast; linarith⟩
+        by_contra hc; exact a4 ⟨hb, by linarith⟩
       · right; left
         exact ⟨⟨by omega, by exact_mod_cast a1, a2, a3⟩, by omega⟩
     · by_cases hb : dtPP p q ≤ dtbr p q r k v
       · left; right
         refine ⟨⟨by exact_mod_cast a1, by exact_mod_cast hv, hb, ?_⟩, by exact_mod_cast a1,
           by exact_mod_cast hv, a2, a3⟩
-        by_contra hc; exact a4 ⟨hb, by push_cast; linarith⟩
+        by_contra hc; exact a4 ⟨hb, by linarith⟩
       · right; right
         exact ⟨⟨by exact_mod_cast a1, by exact_mod_cast hv, a2, a3⟩, by omega⟩
   · rintro ((⟨b5, ⟨b1, b2, b3, b4⟩⟩ | ⟨b5, ⟨b1, b2, b3, b4⟩⟩) | (⟨⟨b1, b2, b3, b4⟩, b5⟩ | ⟨⟨b1, b2, b3, b4⟩, b5⟩))
     · left; refine ⟨by exact_mod_cast b2, b3, b4, ?_⟩
-      rintro ⟨-, h⟩; push_cast at h; linarith [b5.2.2.2]
+      rintro ⟨-, h⟩; linarith [b5.2.2.2]
     · right; refine ⟨by exact_mod_cast b1, b3, b4, ?_⟩
-      rintro ⟨-, h⟩; push_cast at h; linarith [b5.2.2.2]
+      rintro ⟨-, h⟩; linarith [b5.2.2.2]
     · left; refine ⟨by exact_mod_cast b2, b3, b4, ?_⟩
       rintro ⟨h, -⟩; omega
     · right; refine ⟨by exact_mod_cast b1, b3, b4, ?_⟩
@@ -4103,7 +4109,7 @@ theorem dt_two_thirds {p q r : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : r.Prime)
     rcases abs_cases ((cyclotomic (2 * q * r) ℤ).coeff n) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> omega
   have hp3 : 3 ≤ p := by have := hp.two_le; omega
   by_contra hbig
-  push_neg at hbig
+  push Not at hbig
   have hg : dtGood p q r ((cyclotomic (p * q * r) ℤ).coeff n) :=
     ⟨hq, hr, hpq, by omega, by omega, ⟨n, rfl⟩⟩
   obtain ⟨q2, r2, c2, ⟨hq2, hr2, hpq2, hpr2, hqr2, n2, hn2⟩, -, habs, hch⟩ := dt_reduction hp hp3 hg
