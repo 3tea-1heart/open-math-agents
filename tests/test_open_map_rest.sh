@@ -146,9 +146,10 @@ unset BATCH_MAP_REST_SECONDS
 BATCH_MAP_REST_CALLS=6 map r3g "$T/k3g"; [[ $(ncalls) == 6 && $(nums "$T/r3g.missing") == "17 18 19 " ]] || fail "3g: $(ncalls) calls, missing $(nums "$T/r3g.missing")"
 grep -q "no other REST call this map: the map's calls are spent" "$T/r3g.log" || fail "3g: not said: $(cat "$T/r3g.log")"
 BATCH_MAP_REST_HOUR=6 map r3h "$T/k3h"; [[ $(ncalls) == 6 && $(nums "$T/r3h.missing") == "17 18 19 " ]] || fail "3h: $(ncalls) calls, missing $(nums "$T/r3h.missing")"
-# (refused from the third head on: those under way with it are the last, none in the pause)
+# (refused from the third head on: those under way with it are the last, none in the pause. Six at most: the first alone,
+# four at once, and the one that starts when the second head is read before the first refusal is known)
 echo "429 ($(head_of 13)|$(head_of 14)|$(head_of 15)|$(head_of 16)|$(head_of 17)|$(head_of 18)|$(head_of 19))" > "$T/status"
-map r3i "$T/k3i"; [[ $(ncalls) -ge 3 && $(ncalls) -le 5 && $(nums "$T/r3i.missing") == "13 14 15 16 17 18 19 " && $(nums "$T/r3i.moved") == "13 14 15 16 17 18 19 " ]] || fail "3i: $(ncalls) calls, missing $(nums "$T/r3i.missing")"
+map r3i "$T/k3i"; [[ $(ncalls) -ge 3 && $(ncalls) -le 6 && $(nums "$T/r3i.missing") == "13 14 15 16 17 18 19 " && $(nums "$T/r3i.moved") == "13 14 15 16 17 18 19 " ]] || fail "3i: $(ncalls) calls, missing $(nums "$T/r3i.missing")"
 map r3j "$T/k3i"; [[ $(ncalls) == 0 ]] || fail "3j: asked again in the pause: $(calls)"
 # (an answer in doubt among those at once: that batch alone unread)
 rm "$T/status"; echo "if p.endswith(\"$(head_of 14)?per_page=100\"): a[\"files\"].pop()" > "$T/spoil"
