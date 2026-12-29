@@ -16,9 +16,8 @@
 name: dead-door
 run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
-    paths: ["proofs/**", "reductions/**", "statements/**"]
+  # No pull_request_target: GitHub refuses it on public repositories unless an Actions policy allows it, and each pull
+  # request then got a failed run. The hourly pass answers them all; the door job below waits for that trigger.
   schedule:
     - cron: "26 * * * *"
     - cron: "41 4 * * *"   # the day's: also in run-name and HOURS
