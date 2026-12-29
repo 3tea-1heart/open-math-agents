@@ -970,7 +970,7 @@ merger_hz1_state load "$fx/forged" || fail "19: a forged file stopped the load"
 [[ ! -e $R/hz1/results.jsonl && ! -e $R/hz1/skip.tsv && $(cut -f1 "$R/hz1/tries.tsv" | tr '\n' ' ') == "814 814 " ]] || fail "19: forged rows taken: $(cat "$R"/hz1/*.tsv "$R/hz1/results.jsonl" 2>/dev/null)"
 printf '814\t%s\n' "${HD[814]}" >> "$R/hz1/tries.tsv"; merger_hz1_state save "$fx/out19" && jq -se 'map(select(.k == "t") | .n) == [2]' "$fx/out19" > /dev/null || fail "19: the last try is not left"
 # the bound; saved again only after 4 minutes; the retry tick never writes, it takes the last one; a merger's own state is kept
-for i in $(seq 1 400); do printf '%s\t%s\t%s\tgo\n' "$now" 811 "${HD[811]}"; printf '%s\t%s\tpath on main\n' "$i" "$(printf 'd%.0s' $(seq 40))"; done | awk -F'\t' -v a="$R/hz1/walk.tsv" -v b="$R/hz1/skip.tsv" '{ print > (NF == 4 ? a : b) }'
+for i in $(seq 1 400); do printf '%s\t%s\t%s\tgo\n' "$now" 811 "${HD[811]}"; printf '%s\t%s\tnot UTF-8\n' "$i" "$(printf 'd%.0s' $(seq 40))"; done | awk -F'\t' -v a="$R/hz1/walk.tsv" -v b="$R/hz1/skip.tsv" '{ print > (NF == 4 ? a : b) }'
 rm -f "$R/hz1/state.jsonl" "$R/hz1/refs.txt"
 MERGER_HZ1_STATE_BYTES=5000 merger_hz1_state save "$fx/out19"; [[ $(stat -c %s "$fx/out19") -le 5000 && $(wc -l < "$fx/out19") -gt 5 ]] || fail "19: the bound: $(stat -c %s "$fx/out19") bytes"
 merger_hz1_state save "$fx/out19b" && cmp -s "$fx/out19" "$fx/out19b" || fail "19: written again at once"
@@ -993,7 +993,43 @@ merger_hz1_state load "$fx/older" || fail "19: an older file not loaded"
 merger_hz1_py pass > /dev/null 2> "$fx/err"; merger_hz1_py pass > /dev/null 2>> "$fx/err"
 [[ $(posts) == $((n1 + 2)) && $(jq -sc --argjson n "$n1" '[.[$n:][].files[].id] | sort' "$MOCK_LF/posts.log") == *'"s811","s812","s813"'*'"s817"'* ]] ||
   fail "19: not sent again: $(ids "$n1") $(ids $((n1 + 1))): $(cat "$fx/err")"
-ok "19 the state: rejections, skips and titles kept for the next merger, never an accept; bounded; off: as before"
+# what main says: a rejection whose imported statement changed since, a title or a "path on main" whose file is withdrawn, and
+# a receipt whose key was not pinned are looked at again by the next merger; without a change, nothing is sent or read again
+walk_case 19g; echo on > "$R/base/.github/merger-hz1-walk"; echo on > "$R/base/.github/merger-hz1-state"; state_dirs
+for n in 806 807 808 809 810 812 813; do G -C "$O" update-ref -d "refs/pull/$n/merge"; done
+HD[814]=$(pr 814 1 'proofs/mo-814.lean=theorem r814 : True := by rejectme'); meta 814 0 - mo-814
+HD[818]=$(pr 818 1 $'proofs/mo-818.lean=import OMAStatements.S_a\n\ntheorem r818 : True := by rejectme'); meta 818 0 - mo-818
+HD[819]=$(pr 819 1 $'proofs/mo-819.lean=import OMAStatements.S_a\n\ntheorem r819 : True := by rejectme'); meta 819 0 - mo-819
+# (no list of keys: hz1's production key alone, which did not sign these)
+rm -f "$GHM/calls"; for _ in 1 2 3; do MERGER_HZ1_RECEIPT_KEYS="" merger_hz1_py pass > /dev/null 2> "$fx/err"; done
+[[ $(jq -r '"\(.pr):\(.hz1):\(.receipt)"' "$R/hz1/results.jsonl" | sort | tr '\n' ' ') == "811:unverified:unknown_key 814:rejected:none 818:rejected:none 819:rejected:none " &&
+   $(grep -c 'path on main$' "$R/hz1/skip.tsv") == 6 && $(cut -f2,4 "$R/hz1/walk.tsv" | grep -c 'main$') == 6 ]] || fail "19g: the setup: $(cat "$R/hz1/results.jsonl" "$R/hz1/skip.tsv" "$R/hz1/walk.tsv" "$fx/err")"
+printf '813\t%s\tnot shorter\n' "${HD[813]}" >> "$R/hz1/skip.tsv"
+( state_save ) > "$fx/ss" 2>&1 || fail "19g: state_save failed: $(cat "$fx/ss")"
+saved_state > "$fx/st19g"
+jq -se '(map(select(.k == "r") | .pr) | sort) == [814, 818, 819] and (map(select(.k == "s")) | length) == 0 and (map(select(.k == "w" and .code == "main")) | length) == 6' "$fx/st19g" > /dev/null ||
+  fail "19g: saved: $(cat "$fx/st19g")"
+# (an older version's file: those rows are in it; a rejection without its imports, #819, is one it cannot be checked by)
+{ jq -c 'if .pr == 819 then del(.imports) else . end' "$fx/st19g"; jq -c 'select(.pr == 811) + {k: "r"}' "$R/hz1/results.jsonl"
+  for n in 800 801; do jq -nc --argjson n "$n" --arg h "$(G -C "$O" rev-parse "refs/pull/$n/head")" --argjson t "$(date -u +%s)" '{k: "s", t: $t, pr: $n, head: $h, why: (if $n == 800 then "path on main" else "not shorter" end)}'; done; } > "$fx/older"
+next_merger 19h on; merger_hz1_state load "$fx/older" || fail "19g: not loaded"
+[[ $(jq -s 'map(.pr) | sort == [814, 818]' "$R/hz1/results.jsonl") == true && ! -e $R/hz1/skip.tsv && $(grep -c $'\tmain\t' "$R/hz1/walk.tsv") == 6 ]] ||
+  fail "19g: main as before: $(cat "$R/hz1/results.jsonl" "$R/hz1/walk.tsv"; cat "$R/hz1/skip.tsv" 2>/dev/null)"
+G -C "$W" checkout -q --detach "$(G -C "$O" rev-parse refs/heads/main)"
+printf 'changed\n' >> "$W/statements/a.lean"; rm "$W/proofs/mo-800.lean"
+G -C "$W" commit -qam "a statement corrected, a proof withdrawn"; G -C "$W" push -q "$O" HEAD:refs/heads/main
+pr 850 1 "proofs/mo-800.lean=theorem newer : True := trivial" > /dev/null; meta 850 0 - mo-800   # (a newer request for the withdrawn one)
+n1=$(posts); r1=$(reads); next_merger 19i on; merger_hz1_state load "$fx/older" || fail "19g: not loaded after the change"
+[[ $(jq -s 'map(.pr) == [814]' "$R/hz1/results.jsonl") == true && $(grep -c $'\tmain\t' "$R/hz1/walk.tsv") == 5 ]] && ! grep -q '^[0-9]*'$'\t800\t' "$R/hz1/walk.tsv" ||
+  fail "19g: main changed: $(cat "$R/hz1/results.jsonl" "$R/hz1/walk.tsv")"
+grep -q '; 3 dropped, main changed or not read$' "$R/hz1/log.txt" || fail "19g: the log: $(cat "$R/hz1/log.txt")"
+merger_hz1_py pass > /dev/null 2> "$fx/err"
+[[ $(ids "$n1") == '["s800","s811","s818","s819"]' && $(awk -F'\t' '$2 == 850 { print $4 }' "$R/hz1/held.tsv") == duplicate && $(reads) == $((r1 + 1)) ]] ||
+  fail "19g: the next merger: $(ids "$n1") reads $(reads) after $r1: $(cat "$fx/err" "$R/hz1/held.tsv")"
+# base/ not readable: nothing of main is taken for granted
+next_merger 19j on; mv "$R/base/.git" "$R/base/.git.off"; merger_hz1_state load "$fx/older" || fail "19g: base/ not read: not loaded"; mv "$R/base/.git.off" "$R/base/.git"
+[[ $(jq -s 'map(.pr) == [814]' "$R/hz1/results.jsonl") == true ]] && ! grep -q $'\tmain\t' "$R/hz1/walk.tsv" || fail "19g: base/ not read: $(cat "$R/hz1/results.jsonl" "$R/hz1/walk.tsv")"
+ok "19 the state: rejections, skips and titles kept for the next merger, never an accept; bounded; off: as before; main changed: looked at again"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

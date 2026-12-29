@@ -99,8 +99,11 @@ open pull requests are walked oldest first as before, but only the ones hz1 can 
 The state (switch base/.github/merger-hz1-state, first word "on"; off by default): `state-save FILE` writes what the
 next merger may use, `state-load FILE` gives it to a merger that has none (tools/merger_loop.sh state_save, state_load):
 rejections and receipts refused here (24 h; not one refused for its main, "env_...", which a failed read of GitHub also
-gives), heads skipped (48 h; not one too large, which the large files' list may name by then), bytes held (6 h), sends without an answer (one try is
-always left), the walk's codes, and a first line with counts and the last lines of hz1/log.txt. For heads still open only, at most MERGER_HZ1_STATE_BYTES
+gives, nor for a key not pinned yet, "unknown_key"), heads skipped for their own bytes (48 h; not one too large, which the
+large files' list may name by then, nor one skipped for what main holds), bytes held (6 h), sends without an answer (one
+try is always left), the walk's codes, and a first line with counts and the last lines of hz1/log.txt. What depends on main
+is asked again of base/ when it is loaded (still_so): a rejection is dropped when a merged module its file imports changed
+(or when they were not recorded), a title's "main" when that file is gone. For heads still open only, at most MERGER_HZ1_STATE_BYTES
 (3000000, 1000..9999999). An accept is never saved nor loaded: only a signed receipt read by this merger makes one.
 
 Subcommands (ROOT: the merger's directory, with base/ = main):
@@ -844,17 +847,36 @@ def state_ok(x, now, tries_max):
     if (k not in STATE_KEEP or any(type(x.get(f)) is not int for f in ("t", "pr")) or not 0 < x["pr"] < 10 ** 9 or not x["t"] > 0
             or not HEX40.fullmatch(str(x.get("head"))) or (STATE_KEEP[k] and now - x["t"] >= STATE_KEEP[k])):
         return False
-    if k == "r" and str(x.get("receipt")).startswith("env_"):
-        return False   # (a good proof whose main could not be placed: often a read of GitHub that failed; the next merger sends it again)
-    if k == "s" and x.get("why") in ("bytes not sendable", "not one new file"):
-        return False   # (the first: .github/merger-hz1-large.tsv can list it meanwhile. The second changes with main: once one of
-        #                its two files has landed elsewhere, an old request adds one file only, and must go before a newer one)
+    if k == "r" and (str(x.get("receipt")).startswith("env_") or x.get("receipt") == "unknown_key"):
+        return False   # (a good proof whose main could not be placed: often a read of GitHub that failed; or signed with a key
+        #                that tools/receipt_keys.json may list by then: the next merger sends it again)
+    if k == "s" and x.get("why") in ("bytes not sendable", "not one new file", "path on main", "not shorter"):
+        return False   # (the first: .github/merger-hz1-large.tsv can list it meanwhile. The others change with main: once one of
+        #                its two files has landed elsewhere, or main's proof is withdrawn, an old request adds one file only,
+        #                and must go before a newer one. "path on main" is also what a walk without "short" said of a shorter one)
     if k == "r":
         return (x.get("hz1") in ("rejected", "unverified") or (x.get("hz1") == "fault" and x.get("receipt") == "repeat_timeout")) \
             and bool(PATH_RE.fullmatch(str(x.get("path"))))
     return (k == "h" and bool(PATH_RE.fullmatch(str(x.get("path"))))) or (k == "t" and type(x.get("n")) is int and 0 < x["n"] < tries_max) or \
         (k == "s" and bool(re.fullmatch(r"[A-Za-z0-9 -]{1,60}", str(x.get("why"))))) or \
         (k == "w" and x.get("code") in WALK_CODES and (x.get("path") == "" or bool(PATH_RE.fullmatch(str(x.get("path"))))))
+
+
+def still_so(cfg, rows):
+    """The loaded rows that main, as base/ has it now, does not contradict: a rejection only when the merged modules its
+    file imports were recorded and are still the ones it was checked with (as recent_rejections' hold), a walk's "main"
+    only when its file is still there. Not read: dropped, asked again."""
+    r = subprocess.run(["git", "-C", cfg.base, "rev-parse", "HEAD"], capture_output=True, text=True)
+    oma = r.stdout.strip() if r.returncode == 0 else ""
+    needs = lambda x: x.get("imports") if x["k"] == "r" and x.get("hz1") == "rejected" else {}
+    mods = module_blobs(cfg, oma) if oma and any(needs(x) for x in rows) else None
+    now_on = {f"{lib}.{key}": oid for lib, keys in (mods or {}).items() for key, oid in keys.items()}
+    named = lambda x: x["k"] == "w" and x["code"] == "main"
+    paths, there = sorted({x["path"] for x in rows if named(x) and x["path"]}), set()
+    for i in range(0, len(paths) if oma else 0, 2000):   # (a command line's length)
+        there |= on_main(cfg, oma, set(paths[i:i + 2000]))
+    return [x for x in rows if (x["path"] in there if named(x) else
+                                isinstance(needs(x), dict) and all(now_on.get(m) == oid for m, oid in needs(x).items()))]
 
 
 def state_save(cfg, path) -> int:
@@ -890,9 +912,9 @@ def state_load(cfg, path) -> int:
     if os.path.getsize(path) > 10 ** 7:
         return 2
     now, out = time.time(), {k: [] for k in names}
-    for x in reversed(jsonl(path)):   # (the oldest first again: the last line of a head counts)
-        if not state_ok(x, now, cfg.tries):
-            continue
+    saved = [x for x in jsonl(path) if state_ok(x, now, cfg.tries)]
+    kept = still_so(cfg, saved)
+    for x in reversed(kept):   # (the oldest first again: the last line of a head counts)
         k, pr, h = x["k"], x["pr"], x["head"]
         out[k] += {"r": lambda: [json.dumps({a: b for a, b in x.items() if a != "k"}, sort_keys=True)],
                    "h": lambda: [f"{x['t']}\t{pr}\t{h}\trejected_bytes\t{x['path']}"], "t": lambda: [f"{pr}\t{h}"] * x["n"],
@@ -900,7 +922,8 @@ def state_load(cfg, path) -> int:
     for k, lines in out.items():
         if lines:
             write_atomic(cfg.p(names[k]), ("\n".join(lines) + "\n").encode())
-    log("state of the previous merger: " + ", ".join(f"{names[k].split('.')[0]} {len(v)}" for k, v in out.items()))
+    log("state of the previous merger: " + ", ".join(f"{names[k].split('.')[0]} {len(v)}" for k, v in out.items()) +
+        f"; {len(saved) - len(kept)} dropped, main changed or not read")
     return 0
 
 
