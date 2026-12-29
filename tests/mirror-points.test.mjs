@@ -199,7 +199,7 @@ for (const finish of ["accepted", "landed"]) test(`sweep award, mirror requeue, 
   const env = "e".repeat(40), landed = "c".repeat(40), source = "theorem OMA.proof : True := trivial\n";
   db.prepare("UPDATE sub_accept SET env_commit = ?").run(env);
   // (the catalogue of its env_commit confirmed on main after the acceptance: lib/submitstore.ts ACCEPT_CATALOGUE_CONFIRMED)
-  db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)")
+  db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
     .run(env, AT, AT, `content/proposals=${"1".repeat(40)};content/physics/problems=-`);
   db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit) VALUES (1, ?, ?, ?, ?)")
     .run(env, AT, new Date(NOW.getTime() + 600_000).toISOString(), env);
@@ -305,7 +305,7 @@ test(`FINAL=${creditFinal}: an acceptance requeued and rejected, then another ac
     assert.deepEqual(f.awards(), [], "r1 was only provisionally accepted: it never held paid credit");
   } else {
     // (as main: paid once main, observed after the acceptance, still has the env_commit's catalogue)
-    db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue) VALUES (?, ?, ?, ?)")
+    db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, catalogue, flagged) VALUES (?, ?, ?, ?, '[]')")
       .run(f.env, AT, AT, "content/proposals=" + "1".repeat(40) + ";content/physics/problems=-");
     db.prepare("UPDATE main_sync SET obs_commit = commit_sha, pending = NULL, observed_at = ? WHERE k = 1").run(new Date(NOW.getTime() + 3600_000).toISOString());
     assert.deepEqual(await f.verdict(1, f.env), { ok: true });
