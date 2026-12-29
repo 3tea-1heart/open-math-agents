@@ -1,23 +1,42 @@
 import OMAReductions.R_mo_463658_R1
 import Mathlib
 
+open OMA.S_mo_463658 renaming CellColouring → Cells
+open Function renaming update → upd
+open Option renaming some_inj → someEq
+open Finset renaming range → frange
+
+open Fintype renaming card → fcard
+open Bool renaming and_eq_true → andTrue
+open Bool renaming eq_iff_iff → boolIff
+open Finset renaming mem_filter → memFilter
+open List renaming mem_map → memMap
+
+open Finset renaming univ → Ω, mem_univ → memU, card_le_card → cardMono, sum_le_sum → sumMono, Ico → interval
+open Finset renaming disjoint_left → djLeft, mul_sum → mulSum, card_union_of_disjoint → unionSize, card_biUnion_le → unionBound, prod_range_succ → prodStep
+open Finset renaming card_bij → countBij, mem_union → mUnion, mem_sdiff → mDiff, sdiff_subset → diffSub, filter_eq_empty_iff → emptyFilter
+open List renaming length_take → lenTake, length_drop → lenDrop, length_cons → lenCons, mem_cons_of_mem → memMore, length_pos_iff_ne_nil → lenPos
+open List renaming getLast_eq_getElem → lastAt, head_eq_getElem_zero → headAt, mem_iff_getElem → atIff, take_append_drop → joinParts, map_cons → mapCons
+open List renaming length_singleton → lenOne, all_eq_true → allT, getElem_append_left → atLeft
+
 namespace MO463658H3
+open List
 open OMA.S_mo_463658 OMA.R_mo_463658_R1
 
 -- ============================================================
 -- Section A: Symmetry Reduction (arm → armTrue)
 -- ============================================================
 
-private def armTrue {w r : ℕ} (a : CellColouring w r) : Prop :=
+private def armTrue {w r : ℕ} (a : Cells w r) : Prop :=
   ∃ x y : ℕ, accessible a true (x, r + 1) (y, 2 * r + 1)
 
-private def armFalse {w r : ℕ} (a : CellColouring w r) : Prop :=
+private def armFalse {w r : ℕ} (a : Cells w r) : Prop :=
   ∃ x y : ℕ, accessible a false (x, r) (y, 0)
 
-private def flipCol {w r : ℕ} (a : CellColouring w r) : CellColouring w r :=
-  fun x y => !(a x ⟨2 * r + 1 - y.1, by omega⟩)
+private def flipCol {w r : ℕ} (a : Cells w r) : Cells w r :=
+  λ x y ↦ !(a x ⟨2 * r + 1 - y.1, by omega⟩)
 
-private lemma flipCol_involutive {w r : ℕ} (a : CellColouring w r) :
+private lemma flipCol_involutive {w r : ℕ} (a : Cells w r) :
     flipCol (flipCol a) = a := by
   funext x y
   simp only [flipCol, Bool.not_not]
@@ -26,7 +45,7 @@ private lemma flipCol_involutive {w r : ℕ} (a : CellColouring w r) :
   simp
   omega
 
-private lemma colour_flipCol {w r : ℕ} (a : CellColouring w r) {p : Vertex}
+private lemma colour_flipCol {w r : ℕ} (a : Cells w r) {p : Vertex}
     (h1 : 1 ≤ p.1) (h2 : p.1 ≤ w) (h3 : p.2 < 2 * r + 2) :
     colour (flipCol a) p.1 (2 * r + 1 - p.2) = !(colour a p.1 p.2) := by
   have hx : 0 < p.1 ∧ p.1 ≤ w := ⟨by omega, h2⟩
@@ -44,13 +63,13 @@ private lemma colour_flipCol {w r : ℕ} (a : CellColouring w r) {p : Vertex}
 private lemma adjacent_reflect (r : ℕ) {p q : Vertex} (hp : p.2 < 2 * r + 2) (hq : q.2 < 2 * r + 2) :
     adjacent p q → adjacent (p.1, 2 * r + 1 - p.2) (q.1, 2 * r + 1 - q.2) := by
   rintro (h | h | h | h) <;>
-    rcases Prod.ext_iff.mp h with ⟨h1, h2⟩ <;> simp only [adjacent]
+    rcases Prod.ext_iff.1 h with ⟨h1, h2⟩ <;> simp only [adjacent]
   · left; ext <;> omega
   · right; right; right; ext <;> omega
   · right; right; left; ext <;> omega
   · right; left; ext <;> omega
 
-private lemma accessible_false_to_true {w r : ℕ} {a : CellColouring w r} {x y : ℕ}
+private lemma accessible_false_to_true {w r : ℕ} {a : Cells w r} {x y : ℕ}
     (h : accessible a false (x, r) (y, 0)) :
     accessible (flipCol a) true (x, r + 1) (y, 2 * r + 1) := by
   rcases h with ⟨hu, hv, hpath⟩
@@ -62,9 +81,9 @@ private lemma accessible_false_to_true {w r : ℕ} {a : CellColouring w r} {x y 
     rw [colour_flipCol a h1 h2 h3, hc]
     rfl
   have hwalk : ∀ {v : Vertex},
-      Relation.ReflTransGen (fun p q => (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = false) ∧
+      Relation.ReflTransGen (λ p q ↦ (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = false) ∧
         (1 ≤ q.1 ∧ q.1 ≤ w ∧ q.2 < 2 * r + 2 ∧ colour a q.1 q.2 = false) ∧ adjacent p q) (x, r) v →
-      Relation.ReflTransGen (fun p q => (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour (flipCol a) p.1 p.2 = true) ∧
+      Relation.ReflTransGen (λ p q ↦ (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour (flipCol a) p.1 p.2 = true) ∧
         (1 ≤ q.1 ∧ q.1 ≤ w ∧ q.2 < 2 * r + 2 ∧ colour (flipCol a) q.1 q.2 = true) ∧ adjacent p q)
         (x, 2 * r + 1 - r) (v.1, 2 * r + 1 - v.2) := by
     intro v hv
@@ -85,7 +104,7 @@ private lemma accessible_false_to_true {w r : ℕ} {a : CellColouring w r} {x y 
   rw [hr1, h01] at hw
   exact hw
 
-private lemma accessible_true_to_false {w r : ℕ} {a : CellColouring w r} {x y : ℕ}
+private lemma accessible_true_to_false {w r : ℕ} {a : Cells w r} {x y : ℕ}
     (h : accessible (flipCol a) true (x, r + 1) (y, 2 * r + 1)) :
     accessible a false (x, r) (y, 0) := by
   rcases h with ⟨hu, hv, hpath⟩
@@ -98,9 +117,9 @@ private lemma accessible_true_to_false {w r : ℕ} {a : CellColouring w r} {x y 
     rw [flipCol_involutive, hc] at hcf
     simpa using hcf.symm
   have hwalk : ∀ {v : Vertex},
-      Relation.ReflTransGen (fun p q => (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour (flipCol a) p.1 p.2 = true) ∧
+      Relation.ReflTransGen (λ p q ↦ (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour (flipCol a) p.1 p.2 = true) ∧
         (1 ≤ q.1 ∧ q.1 ≤ w ∧ q.2 < 2 * r + 2 ∧ colour (flipCol a) q.1 q.2 = true) ∧ adjacent p q) (x, r + 1) v →
-      Relation.ReflTransGen (fun p q => (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = false) ∧
+      Relation.ReflTransGen (λ p q ↦ (1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = false) ∧
         (1 ≤ q.1 ∧ q.1 ≤ w ∧ q.2 < 2 * r + 2 ∧ colour a q.1 q.2 = false) ∧ adjacent p q)
         (x, 2 * r + 1 - (r + 1)) (v.1, 2 * r + 1 - v.2) := by
     intro v hv
@@ -121,7 +140,7 @@ private lemma accessible_true_to_false {w r : ℕ} {a : CellColouring w r} {x y 
   rw [hr1, h01] at hw
   exact hw
 
-private lemma armFalse_iff_armTrue_flipCol {w r : ℕ} (a : CellColouring w r) :
+private lemma armFalse_iff_armTrue_flipCol {w r : ℕ} (a : Cells w r) :
     armFalse a ↔ armTrue (flipCol a) := by
   constructor
   · rintro ⟨x, y, h⟩; exact ⟨x, y, accessible_false_to_true h⟩
@@ -132,29 +151,29 @@ private lemma count_arm_le_two_armTrue (w r : ℕ) :
   classical
   have hfalse : countEvent (@armFalse w r) = countEvent (@armTrue w r) := by
     unfold countEvent
-    refine Finset.card_bij (fun a _ => flipCol a) ?_ ?_ ?_
+    refine countBij (λ a _ ↦ flipCol a) ?_ ?_ ?_
     · intro a ha
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      simp only [memFilter, memU, true_and] at ha ⊢
       exact (armFalse_iff_armTrue_flipCol a).mp ha
     · intro a1 _ a2 _ h
       have h' := congrArg flipCol h
       simpa [flipCol_involutive] using h'
     · intro b hb
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
+      simp only [memFilter, memU, true_and] at hb
       refine ⟨flipCol b, ?_, flipCol_involutive b⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [memFilter, memU, true_and]
       exact (armFalse_iff_armTrue_flipCol (flipCol b)).mpr (by simpa [flipCol_involutive] using hb)
   have hunion : countEvent (@arm w r) ≤ countEvent (@armTrue w r) + countEvent (@armFalse w r) := by
     unfold countEvent
-    calc (Finset.univ.filter (@arm w r)).card
-        ≤ ((Finset.univ.filter (@armTrue w r)) ∪ (Finset.univ.filter (@armFalse w r))).card := by
-          apply Finset.card_le_card
+    calc (Ω.filter (@arm w r)).card
+        ≤ ((Ω.filter (@armTrue w r)) ∪ (Ω.filter (@armFalse w r))).card := by
+          apply cardMono
           intro a ha
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union] at ha ⊢
+          simp only [memFilter, memU, true_and, mUnion] at ha ⊢
           rcases ha with ⟨x, y, h | h⟩
           · left; exact ⟨x, y, h⟩
           · right; exact ⟨x, y, h⟩
-      _ ≤ (Finset.univ.filter (@armTrue w r)).card + (Finset.univ.filter (@armFalse w r)).card :=
+      _ ≤ (Ω.filter (@armTrue w r)).card + (Ω.filter (@armFalse w r)).card :=
           Finset.card_union_le _ _
   omega
 
@@ -165,7 +184,7 @@ private lemma count_arm_le_two_armTrue (w r : ℕ) :
 private def validV (w r : ℕ) (p : Vertex) : Prop :=
   1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2
 
-private def openV {w r : ℕ} (a : CellColouring w r) (p : Vertex) : Prop :=
+private def openV {w r : ℕ} (a : Cells w r) (p : Vertex) : Prop :=
   validV w r p ∧ colour a p.1 p.2 = true
 
 private def isAdjList : List Vertex → Prop
@@ -181,7 +200,7 @@ private lemma head?_append_left {α : Type*} {l1 : List α} (l2 : List α) (h : 
 
 private lemma getLast?_append_right {α : Type*} (l1 : List α) {l2 : List α} (h : l2 ≠ []) :
     (l1 ++ l2).getLast? = l2.getLast? := by
-  rw [List.getLast?_append, List.getLast?_eq_some_getLast h]
+  rw [getLast?_append, getLast?_eq_some_getLast h]
   rfl
 
 private lemma getLast_append_right {α : Type*} (l1 : List α) {l2 : List α} (h : l2 ≠ []) :
@@ -198,11 +217,11 @@ private lemma isAdjList_append_sing {l : List Vertex} {q : Vertex}
   | cons a rest ih =>
     cases rest with
     | nil =>
-      simp only [List.getLast_singleton] at hadj
+      simp only [getLast_singleton] at hadj
       exact ⟨hadj, trivial⟩
     | cons b bs =>
       simp only [List.cons_append, isAdjList]
-      refine ⟨hl.1, ih (List.cons_ne_nil b bs) hl.2 ?_⟩
+      refine ⟨hl.1, ih (cons_ne_nil b bs) hl.2 ?_⟩
       simpa using hadj
 
 private lemma isAdjList_append {l1 l2 : List Vertex} (h1 : l1 ≠ []) (h2 : l2 ≠ [])
@@ -217,11 +236,11 @@ private lemma isAdjList_append {l1 l2 : List Vertex} (h1 : l1 ≠ []) (h2 : l2 �
       cases l2 with
       | nil => exact absurd rfl h2
       | cons c cs =>
-        simp only [List.getLast_singleton, List.head_cons] at hadj
+        simp only [getLast_singleton, head_cons] at hadj
         exact ⟨hadj, ha2⟩
     | cons b bs =>
       simp only [List.cons_append, isAdjList]
-      exact ⟨ha1.1, ih (List.cons_ne_nil b bs) ha1.2 (by simpa using hadj)⟩
+      exact ⟨ha1.1, ih (cons_ne_nil b bs) ha1.2 (by simpa using hadj)⟩
 
 private lemma isAdjList_iff_getElem (l : List Vertex) :
     isAdjList l ↔ ∀ i (hi : i + 1 < l.length), adjacent l[i] l[i + 1] := by
@@ -246,7 +265,7 @@ private lemma isAdjList_subseg {l : List Vertex} (hl : isAdjList l) (a m : ℕ) 
     isAdjList ((l.drop a).take m) := by
   rw [isAdjList_iff_getElem] at hl ⊢
   intro i hi
-  simp only [List.length_take, List.length_drop] at hi
+  simp only [lenTake, lenDrop] at hi
   have hi1 : a + i + 1 < l.length := by omega
   have h1 : ((l.drop a).take m)[i]'(by simp; omega) = l[a + i]'(by omega) := by simp
   have h2 : ((l.drop a).take m)[i + 1]'(by simp; omega) = l[a + i + 1]'(by omega) := by
@@ -257,26 +276,26 @@ private lemma isAdjList_subseg {l : List Vertex} (hl : isAdjList l) (a m : ℕ) 
 private lemma isAdjList_drop {l : List Vertex} (hl : isAdjList l) (a : ℕ) :
     isAdjList (l.drop a) := by
   have h := isAdjList_subseg hl a l.length
-  rwa [List.take_of_length_le (by simp)] at h
+  rwa [take_of_length_le (by simp)] at h
 
 private lemma isAdjList_take {l : List Vertex} (hl : isAdjList l) (m : ℕ) :
     isAdjList (l.take m) := by
   have h := isAdjList_subseg hl 0 m
   simpa using h
 
-private def isArmPath {w r : ℕ} (a : CellColouring w r) (γ : List Vertex) : Prop :=
+private def isArmPath {w r : ℕ} (a : Cells w r) (γ : List Vertex) : Prop :=
   γ ≠ [] ∧ (∀ p ∈ γ, openV a p) ∧ isAdjList γ ∧
   (∀ p ∈ γ.head?, p.2 = r + 1) ∧ (∀ p ∈ γ.getLast?, p.2 = 2 * r + 1)
 
-private lemma exists_isArmPath {w r : ℕ} {a : CellColouring w r} (h : armTrue a) :
+private lemma exists_isArmPath {w r : ℕ} {a : Cells w r} (h : armTrue a) :
     ∃ γ, isArmPath a γ := by
   rcases h with ⟨x, y, hacc⟩
   unfold accessible at hacc
   rcases hacc with ⟨hu, _, hpath⟩
-  let inside := fun p : Vertex => 1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = true
-  have hinside_open : ∀ {p : Vertex}, inside p → openV a p := fun ⟨h1, h2, h3, h4⟩ => ⟨⟨h1, h2, h3⟩, h4⟩
+  let inside := λ p : Vertex ↦ 1 ≤ p.1 ∧ p.1 ≤ w ∧ p.2 < 2 * r + 2 ∧ colour a p.1 p.2 = true
+  have hinside_open : ∀ {p : Vertex}, inside p → openV a p := λ ⟨h1, h2, h3, h4⟩ ↦ ⟨⟨h1, h2, h3⟩, h4⟩
   have hwalk : ∀ {v : Vertex},
-      Relation.ReflTransGen (fun p q => inside p ∧ inside q ∧ adjacent p q) (x, r + 1) v →
+      Relation.ReflTransGen (λ p q ↦ inside p ∧ inside q ∧ adjacent p q) (x, r + 1) v →
       ∃ γ : List Vertex, γ ≠ [] ∧ (∀ p ∈ γ, openV a p) ∧ isAdjList γ ∧
         γ.head? = some (x, r + 1) ∧ γ.getLast? = some v := by
     intro v hrt
@@ -284,19 +303,19 @@ private lemma exists_isArmPath {w r : ℕ} {a : CellColouring w r} (h : armTrue 
     | refl =>
       refine ⟨[(x, r + 1)], by simp, ?_, trivial, rfl, rfl⟩
       intro p hp
-      simp only [List.mem_singleton] at hp
+      simp only [mem_singleton] at hp
       rw [hp]; exact hinside_open hu
     | @tail b c _ hbc ih =>
       rcases ih with ⟨γ, hne, hopen, hadj, hhead, hlast⟩
       refine ⟨γ ++ [c], by simp, ?_, ?_, ?_, ?_⟩
       · intro p hp
-        rcases List.mem_append.mp hp with hp | hp
+        rcases mem_append.1 hp with hp | hp
         · exact hopen p hp
-        · simp only [List.mem_singleton] at hp
+        · simp only [mem_singleton] at hp
           rw [hp]; exact hinside_open hbc.2.1
       · apply isAdjList_append_sing hne hadj
         have hb : γ.getLast hne = b := by
-          rw [← Option.some_inj, ← List.getLast?_eq_some_getLast hne]
+          rw [← someEq, ← getLast?_eq_some_getLast hne]
           exact hlast
         rw [hb]; exact hbc.2.2
       · cases γ with
@@ -339,15 +358,15 @@ private def vKey (r : ℕ) (p : Vertex) : ℕ :=
   p.1 * (2 * r + 2) + p.2
 
 private def listKey (w r : ℕ) (γ : List Vertex) : ℕ :=
-  γ.foldl (fun acc p => acc * ((w + 1) * (2 * r + 2)) + vKey r p) 0
+  γ.foldl (λ acc p ↦ acc * ((w + 1) * (2 * r + 2)) + vKey r p) 0
 
 private lemma listKey_fold_mono {w r : ℕ} :
     ∀ {l1 l2 : List Vertex} {acc1 acc2 : ℕ},
       l1.length = l2.length →
       (∀ p ∈ l1, validV w r p) →
       acc1 < acc2 →
-      l1.foldl (fun acc p => acc * ((w + 1) * (2 * r + 2)) + vKey r p) acc1 <
-      l2.foldl (fun acc p => acc * ((w + 1) * (2 * r + 2)) + vKey r p) acc2 := by
+      l1.foldl (λ acc p ↦ acc * ((w + 1) * (2 * r + 2)) + vKey r p) acc1 <
+      l2.foldl (λ acc p ↦ acc * ((w + 1) * (2 * r + 2)) + vKey r p) acc2 := by
   intro l1
   induction l1 with
   | nil =>
@@ -358,10 +377,10 @@ private lemma listKey_fold_mono {w r : ℕ} :
     cases l2 with
     | nil => simp at hl
     | cons p2 rest2 =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hl
-      simp only [List.foldl_cons]
-      apply ih hl (fun q hq => hv q (List.mem_cons_of_mem _ hq))
-      have hp1 := hv p1 List.mem_cons_self
+      simp only [lenCons, Nat.add_right_cancel_iff] at hl
+      simp only [foldl_cons]
+      apply ih hl (λ q hq ↦ hv q (memMore _ hq))
+      have hp1 := hv p1 mem_cons_self
       have hk1 : vKey r p1 < (w + 1) * (2 * r + 2) := by
         rcases hp1 with ⟨_, hpw, hpr⟩
         unfold vKey
@@ -374,8 +393,8 @@ private lemma listKey_strictMono_aux {w r : ℕ} :
       (∀ p ∈ l1, validV w r p) →
       (∀ p ∈ l2, validV w r p) →
       listLtN l1 l2 →
-      l1.foldl (fun a p => a * ((w + 1) * (2 * r + 2)) + vKey r p) acc <
-      l2.foldl (fun a p => a * ((w + 1) * (2 * r + 2)) + vKey r p) acc := by
+      l1.foldl (λ a p ↦ a * ((w + 1) * (2 * r + 2)) + vKey r p) acc <
+      l2.foldl (λ a p ↦ a * ((w + 1) * (2 * r + 2)) + vKey r p) acc := by
   intro l1
   induction l1 with
   | nil => intro l2 _ _ _ _ hlt; cases hlt
@@ -384,15 +403,15 @@ private lemma listKey_strictMono_aux {w r : ℕ} :
     cases l2 with
     | nil => cases hlt
     | cons p2 rest2 =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hl
-      simp only [List.foldl_cons]
+      simp only [lenCons, Nat.add_right_cancel_iff] at hl
+      simp only [foldl_cons]
       rcases hlt with ⟨heq, hrest⟩ | hltv
       · subst heq
-        exact ih rest2 _ hl (fun q hq => hv1 q (List.mem_cons_of_mem _ hq))
-          (fun q hq => hv2 q (List.mem_cons_of_mem _ hq)) hrest
-      · apply listKey_fold_mono hl (fun q hq => hv1 q (List.mem_cons_of_mem _ hq))
-        have hp1 := hv1 p1 List.mem_cons_self
-        have hp2 := hv2 p2 List.mem_cons_self
+        exact ih rest2 _ hl (λ q hq ↦ hv1 q (memMore _ hq))
+          (λ q hq ↦ hv2 q (memMore _ hq)) hrest
+      · apply listKey_fold_mono hl (λ q hq ↦ hv1 q (memMore _ hq))
+        have hp1 := hv1 p1 mem_cons_self
+        have hp2 := hv2 p2 mem_cons_self
         have hvlt : vKey r p1 < vKey r p2 := by
           rcases hp1 with ⟨_, _, h1y⟩
           rcases hp2 with ⟨_, _, h2y⟩
@@ -410,7 +429,7 @@ private lemma listKey_strictMono {w r : ℕ} {l1 l2 : List Vertex}
 
 private lemma adjacent_y_diff {u v : Vertex} (h : adjacent u v) :
     v.2 ≤ u.2 + 1 ∧ u.2 ≤ v.2 + 1 := by
-  rcases h with h | h | h | h <;> rcases Prod.ext_iff.mp h with ⟨_, h2⟩ <;> omega
+  rcases h with h | h | h | h <;> rcases Prod.ext_iff.1 h with ⟨_, h2⟩ <;> omega
 
 private lemma isAdjList_y_bound : ∀ {γ : List Vertex},
     isAdjList γ →
@@ -423,12 +442,12 @@ private lemma isAdjList_y_bound : ∀ {γ : List Vertex},
     cases rest with
     | nil => simp
     | cons b bs =>
-      have hsub := ih hadj.2 (List.cons_ne_nil b bs)
+      have hsub := ih hadj.2 (cons_ne_nil b bs)
       have hy := adjacent_y_diff hadj.1
-      simp only [List.getLast_cons (List.cons_ne_nil b bs), List.head_cons, List.length_cons] at hsub ⊢
+      simp only [getLast_cons (cons_ne_nil b bs), head_cons, lenCons] at hsub ⊢
       omega
 
-private lemma exists_lexMin_armPath {w r : ℕ} {a : CellColouring w r} (h : armTrue a) :
+private lemma exists_lexMin_armPath {w r : ℕ} {a : Cells w r} (h : armTrue a) :
     ∃ γ : List Vertex, isArmPath a γ ∧
       (∀ γ', isArmPath a γ' → γ.length ≤ γ'.length) ∧
       (∀ γ', isArmPath a γ' → γ'.length = γ.length → ¬ listLtN γ' γ) := by
@@ -449,7 +468,7 @@ private lemma exists_lexMin_armPath {w r : ℕ} {a : CellColouring w r} (h : arm
     exact Nat.find_min' hex ⟨γ', hγ', rfl⟩
   · intro γ' hγ' hlen' hlt
     have hltKey : listKey w r γ' < listKey w r γ :=
-      listKey_strictMono hlen' (fun p hp => (hγ'.2.1 p hp).1) (fun p hp => (hγ.2.1 p hp).1) hlt
+      listKey_strictMono hlen' (λ p hp ↦ (hγ'.2.1 p hp).1) (λ p hp ↦ (hγ.2.1 p hp).1) hlt
     have hkmin : minKey ≤ listKey w r γ' :=
       Nat.find_min' hexKey ⟨γ', hγ', hlen'.trans hlen, rfl⟩
     omega
@@ -482,16 +501,16 @@ private lemma l1DistN_le_one_eq_or_adj {u v : Vertex} (h : l1DistN u v ≤ 1) :
       · left; ext <;> omega
       · right; left; ext <;> omega
 
-private lemma min_armPath_len_ge {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma min_armPath_len_ge {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) : r + 1 ≤ γ.length := by
   rcases hγ with ⟨hne, _, hadj, hhead, hlast⟩
-  have h1 : (γ.head hne).2 = r + 1 := hhead _ (by simp [List.head?_eq_some_head hne])
-  have h2 : (γ.getLast hne).2 = 2 * r + 1 := hlast _ (by simp [List.getLast?_eq_some_getLast hne])
+  have h1 : (γ.head hne).2 = r + 1 := hhead _ (by simp [head?_eq_some_head hne])
+  have h2 : (γ.getLast hne).2 = 2 * r + 1 := hlast _ (by simp [getLast?_eq_some_getLast hne])
   have hb := isAdjList_y_bound hadj hne
-  have hpos : 1 ≤ γ.length := List.length_pos_of_ne_nil hne
+  have hpos : 1 ≤ γ.length := length_pos_of_ne_nil hne
   omega
 
-private lemma isArmPath_splice_dup {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma isArmPath_splice_dup {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) {i j : ℕ} (hi : i < j) (hj : j < γ.length)
     (heq : γ[i] = γ[j]) :
     ∃ γ', isArmPath a γ' ∧ γ'.length < γ.length := by
@@ -499,10 +518,10 @@ private lemma isArmPath_splice_dup {w r : ℕ} {a : CellColouring w r} {γ : Lis
   let suf := γ.drop (j + 1)
   let γ' := pre ++ suf
   have hpre_len : pre.length = i + 1 := by simp [pre]; omega
-  have hpre_ne : pre ≠ [] := by rw [← List.length_pos_iff_ne_nil, hpre_len]; omega
+  have hpre_ne : pre ≠ [] := by rw [← lenPos, hpre_len]; omega
   have hpre_last : pre.getLast hpre_ne = γ[i] := by
-    rw [List.getLast_eq_getElem]
-    simp only [pre, hpre_len, Nat.add_sub_cancel, List.getElem_take]
+    rw [lastAt]
+    simp only [pre, hpre_len, Nat.add_sub_cancel, getElem_take]
   have hpre_head : pre.head? = γ.head? := by
     cases γ with
     | nil => exact absurd rfl hγ.1
@@ -510,24 +529,24 @@ private lemma isArmPath_splice_dup {w r : ℕ} {a : CellColouring w r} {γ : Lis
   refine ⟨γ', ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp [γ', hpre_ne]
   · intro p hp
-    rcases List.mem_append.mp hp with hp | hp
-    · exact hγ.2.1 p (List.mem_of_mem_take hp)
-    · exact hγ.2.1 p (List.mem_of_mem_drop hp)
+    rcases mem_append.1 hp with hp | hp
+    · exact hγ.2.1 p (mem_of_mem_take hp)
+    · exact hγ.2.1 p (mem_of_mem_drop hp)
   · dsimp only [γ']
     cases hsuf : suf with
     | nil =>
-      simp only [List.append_nil]
+      simp only [append_nil]
       exact isAdjList_take hγ.2.2.1 (i + 1)
     | cons y ys =>
       have hsuf_ne : suf ≠ [] := by rw [hsuf]; simp
       have hsuf_adj : isAdjList suf := isAdjList_drop hγ.2.2.1 (j + 1)
       have hpre_adj : isAdjList pre := isAdjList_take hγ.2.2.1 (i + 1)
       have hj1 : j + 1 < γ.length := by
-        have := congrArg List.length hsuf
-        simp only [suf, List.length_drop, List.length_cons] at this
+        have := congrArg length hsuf
+        simp only [suf, lenDrop, lenCons] at this
         omega
       have hsuf_head : suf.head hsuf_ne = γ[j + 1] := by
-        rw [List.head_eq_getElem_zero]
+        rw [headAt]
         simp [suf]
       have hadj_j : adjacent γ[j] γ[j + 1] :=
         (isAdjList_iff_getElem γ).mp hγ.2.2.1 j hj1
@@ -542,38 +561,38 @@ private lemma isArmPath_splice_dup {w r : ℕ} {a : CellColouring w r} {γ : Lis
     cases hsuf : suf with
     | nil =>
       have hjend : j = γ.length - 1 := by
-        have := congrArg List.length hsuf
-        simp only [suf, List.length_drop, List.length_nil] at this
+        have := congrArg length hsuf
+        simp only [suf, lenDrop, length_nil] at this
         omega
       have hlast_eq : γ.getLast hγ.1 = γ[i] := by
-        rw [List.getLast_eq_getElem]
+        rw [lastAt]
         calc γ[γ.length - 1] = γ[j] := by congr 1; exact hjend.symm
           _ = γ[i] := heq.symm
       have hlast_p : pre.getLast hpre_ne = γ.getLast hγ.1 := by rw [hpre_last, hlast_eq]
-      simp only [List.append_nil, List.getLast?_eq_some_getLast hpre_ne, hlast_p]
+      simp only [append_nil, getLast?_eq_some_getLast hpre_ne, hlast_p]
       intro p hp; cases hp
-      exact hγ.2.2.2.2 _ (by simp [List.getLast?_eq_some_getLast hγ.1])
+      exact hγ.2.2.2.2 _ (by simp [getLast?_eq_some_getLast hγ.1])
     | cons y ys =>
       have hsuf_ne : suf ≠ [] := by rw [hsuf]; simp
       have hlast_eq : (pre ++ y :: ys).getLast? = suf.getLast? := by
         rw [← hsuf]; exact getLast?_append_right pre hsuf_ne
       have hsuf_last : suf.getLast? = γ.getLast? := by
         have hne_γ : γ ≠ [] := hγ.1
-        rw [List.getLast?_eq_some_getLast hsuf_ne, List.getLast?_eq_some_getLast hne_γ]
+        rw [getLast?_eq_some_getLast hsuf_ne, getLast?_eq_some_getLast hne_γ]
         congr 1
-        rw [List.getLast_eq_getElem, List.getLast_eq_getElem]
+        rw [lastAt, lastAt]
         have hj1 : j + 1 < γ.length := by
-          have := congrArg List.length hsuf
-          simp only [suf, List.length_drop, List.length_cons] at this
+          have := congrArg length hsuf
+          simp only [suf, lenDrop, lenCons] at this
           omega
-        simp only [suf, List.getElem_drop, List.length_drop]
+        simp only [suf, getElem_drop, lenDrop]
         congr 1; omega
       rw [hlast_eq, hsuf_last]
       exact hγ.2.2.2.2
-  · simp only [γ', pre, suf, List.length_append, List.length_take, List.length_drop]
+  · simp only [γ', pre, suf, length_append, lenTake, lenDrop]
     omega
 
-private lemma isArmPath_splice_adj {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma isArmPath_splice_adj {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) {i j : ℕ} (hij : i + 2 ≤ j) (hj : j < γ.length)
     (hadj : adjacent (γ[i]'(by omega)) (γ[j]'hj)) :
     ∃ γ', isArmPath a γ' ∧ γ'.length < γ.length := by
@@ -581,20 +600,20 @@ private lemma isArmPath_splice_adj {w r : ℕ} {a : CellColouring w r} {γ : Lis
   let suf := γ.drop j
   let γ' := pre ++ suf
   have hpre_len : pre.length = i + 1 := by simp [pre]; omega
-  have hpre_ne : pre ≠ [] := by rw [← List.length_pos_iff_ne_nil, hpre_len]; omega
-  have hsuf_ne : suf ≠ [] := by rw [← List.length_pos_iff_ne_nil]; simp [suf]; omega
+  have hpre_ne : pre ≠ [] := by rw [← lenPos, hpre_len]; omega
+  have hsuf_ne : suf ≠ [] := by rw [← lenPos]; simp [suf]; omega
   have hpre_last : pre.getLast hpre_ne = γ[i]'(by omega) := by
-    rw [List.getLast_eq_getElem]
-    simp only [pre, hpre_len, Nat.add_sub_cancel, List.getElem_take]
+    rw [lastAt]
+    simp only [pre, hpre_len, Nat.add_sub_cancel, getElem_take]
   have hsuf_head : suf.head hsuf_ne = γ[j] := by
-    rw [List.head_eq_getElem_zero]
+    rw [headAt]
     simp [suf]
   refine ⟨γ', ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp [γ', hpre_ne]
   · intro p hp
-    rcases List.mem_append.mp hp with hp | hp
-    · exact hγ.2.1 p (List.mem_of_mem_take hp)
-    · exact hγ.2.1 p (List.mem_of_mem_drop hp)
+    rcases mem_append.1 hp with hp | hp
+    · exact hγ.2.1 p (mem_of_mem_take hp)
+    · exact hγ.2.1 p (mem_of_mem_drop hp)
   · apply isAdjList_append hpre_ne hsuf_ne (isAdjList_take hγ.2.2.1 (i + 1)) (isAdjList_drop hγ.2.2.1 j)
     rw [hpre_last, hsuf_head]
     exact hadj
@@ -607,17 +626,17 @@ private lemma isArmPath_splice_adj {w r : ℕ} {a : CellColouring w r} {γ : Lis
     exact hγ.2.2.2.1
   · have hlast_eq : γ'.getLast? = suf.getLast? := getLast?_append_right pre hsuf_ne
     have hsuf_last : suf.getLast? = γ.getLast? := by
-      rw [List.getLast?_eq_some_getLast hsuf_ne, List.getLast?_eq_some_getLast hγ.1]
+      rw [getLast?_eq_some_getLast hsuf_ne, getLast?_eq_some_getLast hγ.1]
       congr 1
-      rw [List.getLast_eq_getElem, List.getLast_eq_getElem]
-      simp only [suf, List.getElem_drop, List.length_drop]
+      rw [lastAt, lastAt]
+      simp only [suf, getElem_drop, lenDrop]
       congr 1; omega
     rw [hlast_eq, hsuf_last]
     exact hγ.2.2.2.2
-  · simp only [γ', pre, suf, List.length_append, List.length_take, List.length_drop]
+  · simp only [γ', pre, suf, length_append, lenTake, lenDrop]
     omega
 
-private lemma min_armPath_chordless {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma min_armPath_chordless {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) (hmin : ∀ γ', isArmPath a γ' → γ.length ≤ γ'.length) :
     ∀ (i j : ℕ) (hij : i + 2 ≤ j) (hj : j < γ.length), 2 ≤ l1DistN (γ[i]'(by omega)) (γ[j]'hj) := by
   intro i j hij hj
@@ -629,39 +648,39 @@ private lemma min_armPath_chordless {w r : ℕ} {a : CellColouring w r} {γ : Li
   · rcases isArmPath_splice_adj hγ hij hj hadj with ⟨γ', hγ', hlen'⟩
     have := hmin γ' hγ'; omega
 
-private lemma min_armPath_nodup {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma min_armPath_nodup {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) (hmin : ∀ γ', isArmPath a γ' → γ.length ≤ γ'.length) :
     γ.Nodup := by
-  rw [List.nodup_iff_injective_getElem]
+  rw [nodup_iff_injective_getElem]
   intro i j heq
   by_contra hne
-  have hij : i.1 < j.1 ∨ j.1 < i.1 := Nat.lt_or_gt_of_ne (fun h => hne (Fin.ext h))
+  have hij : i.1 < j.1 ∨ j.1 < i.1 := Nat.lt_or_gt_of_ne (λ h ↦ hne (Fin.ext h))
   rcases hij with hlt | hlt
   · rcases isArmPath_splice_dup hγ hlt j.2 (by simpa using heq) with ⟨γ', hγ', hlen'⟩
     have := hmin γ' hγ'; omega
   · rcases isArmPath_splice_dup hγ hlt i.2 (by simpa using heq.symm) with ⟨γ', hγ', hlen'⟩
     have := hmin γ' hγ'; omega
 
-private lemma min_armPath_len_le {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma min_armPath_len_le {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ) (hnodup : γ.Nodup) : γ.length ≤ w * (2 * r + 2) := by
-  let f : Fin γ.length → Fin w × Fin (2 * r + 2) := fun i =>
-    have hv := (hγ.2.1 _ (List.getElem_mem i.2)).1
+  let f : Fin γ.length → Fin w × Fin (2 * r + 2) := λ i ↦
+    have hv := (hγ.2.1 _ (getElem_mem i.2)).1
     (⟨γ[i.1].1 - 1, by rcases hv with ⟨h1, h2, _⟩; omega⟩, ⟨γ[i.1].2, hv.2.2⟩)
   have hinj : Function.Injective f := by
     intro i j hij
-    have h1 : γ[i.1].1 - 1 = γ[j.1].1 - 1 := congrArg (fun p => p.1.1) hij
-    have h2 : γ[i.1].2 = γ[j.1].2 := congrArg (fun p => p.2.1) hij
-    have hvi := (hγ.2.1 _ (List.getElem_mem i.2)).1
-    have hvj := (hγ.2.1 _ (List.getElem_mem j.2)).1
+    have h1 : γ[i.1].1 - 1 = γ[j.1].1 - 1 := congrArg (λ p ↦ p.1.1) hij
+    have h2 : γ[i.1].2 = γ[j.1].2 := congrArg (λ p ↦ p.2.1) hij
+    have hvi := (hγ.2.1 _ (getElem_mem i.2)).1
+    have hvj := (hγ.2.1 _ (getElem_mem j.2)).1
     have heq : γ[i.1] = γ[j.1] := by
       rcases hvi with ⟨hi1, _, _⟩
       rcases hvj with ⟨hj1, _, _⟩
       ext <;> omega
-    exact (List.nodup_iff_injective_getElem.mp hnodup) heq
+    exact (nodup_iff_injective_getElem.mp hnodup) heq
   have hcard := Fintype.card_le_of_injective f hinj
   simpa [Fintype.card_prod] using hcard
 
-private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List Vertex}
+private lemma min_detour_blocked {w r : ℕ} {a : Cells w r} {γ : List Vertex}
     (hγ : isArmPath a γ)
     (hminLen : ∀ γ', isArmPath a γ' → γ.length ≤ γ'.length)
     (hminKey : ∀ γ', isArmPath a γ' → γ'.length = γ.length → ¬ listLtN γ' γ)
@@ -681,25 +700,25 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
     have hne : δ ≠ [] := by intro h; rw [h] at hd_len; simp at hd_len
     have hfirst : δ[0]'(by omega) = γ[ai] := by
       have := hd_head
-      rw [List.head?_eq_some_head hne, Option.some_inj, List.head_eq_getElem_zero] at this
+      rw [head?_eq_some_head hne, someEq, headAt] at this
       exact this
     have hlast : δ[δ.length - 1]'(by omega) = γ[bi] := by
       have := hd_last
-      rw [List.getLast?_eq_some_getLast hne, Option.some_inj, List.getLast_eq_getElem] at this
+      rw [getLast?_eq_some_getLast hne, someEq, lastAt] at this
       exact this
-    rcases List.mem_iff_getElem.mp hu with ⟨k, hk, rfl⟩
+    rcases atIff.1 hu with ⟨k, hk, rfl⟩
     by_cases hk0 : k = 0
-    · subst hk0; rw [hfirst]; exact (hγ.2.1 _ (List.getElem_mem _)).2
+    · subst hk0; rw [hfirst]; exact (hγ.2.1 _ (getElem_mem _)).2
     · by_cases hkend : k = δ.length - 1
-      · subst hkend; rw [hlast]; exact (hγ.2.1 _ (List.getElem_mem _)).2
+      · subst hkend; rw [hlast]; exact (hγ.2.1 _ (getElem_mem _)).2
       · apply hall
         have hkpos : 1 ≤ k := by omega
         have hklt : k - 1 < δ.tail.dropLast.length := by
-          simp only [List.length_dropLast, List.length_tail]
+          simp only [length_dropLast, length_tail]
           omega
-        have hmem := List.getElem_mem hklt
+        have hmem := getElem_mem hklt
         have heq : (δ.tail.dropLast)[k - 1] = δ[k] := by
-          rw [List.getElem_dropLast, List.getElem_tail]
+          rw [getElem_dropLast, getElem_tail]
           congr 1; omega
         rwa [← heq]
   let pre := γ.take ai
@@ -709,10 +728,10 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
   have hpre_len : pre.length = ai := by simp [pre]; omega
   have hsuf_len : suf.length = γ.length - (bi + 1) := by simp [suf]
   have hd_head_val : δ.head hd_ne = γ[ai] := by
-    rw [← Option.some_inj, ← List.head?_eq_some_head hd_ne]
+    rw [← someEq, ← head?_eq_some_head hd_ne]
     exact hd_head
   have hd_last_val : δ.getLast hd_ne = γ[bi] := by
-    rw [← Option.some_inj, ← List.getLast?_eq_some_getLast hd_ne]
+    rw [← someEq, ← getLast?_eq_some_getLast hd_ne]
     exact hd_last
   have hmid_adj : isAdjList (pre ++ δ) := by
     cases hpre : pre with
@@ -720,13 +739,13 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
     | cons x xs =>
       have hpre_ne : pre ≠ [] := by rw [hpre]; simp
       have haipos : 0 < ai := by
-        have := congrArg List.length hpre
+        have := congrArg length hpre
         rw [hpre_len] at this
         simp at this
         omega
       have hpre_last : pre.getLast hpre_ne = γ[ai - 1] := by
-        rw [List.getLast_eq_getElem]
-        simp only [pre, hpre_len, List.getElem_take]
+        rw [lastAt]
+        simp only [pre, hpre_len, getElem_take]
       rw [← hpre]
       apply isAdjList_append hpre_ne hd_ne (isAdjList_take hγ.2.2.1 ai) hd_adj
       rw [hpre_last, hd_head_val]
@@ -742,11 +761,11 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
       have hmid_last : (pre ++ δ).getLast hmid_ne = δ.getLast hd_ne :=
         getLast_append_right pre hd_ne
       have hbi1 : bi + 1 < γ.length := by
-        have := congrArg List.length hsuf
-        simp only [suf, List.length_drop, List.length_cons] at this
+        have := congrArg length hsuf
+        simp only [suf, lenDrop, lenCons] at this
         omega
       have hsuf_head : suf.head hsuf_ne = γ[bi + 1] := by
-        rw [List.head_eq_getElem_zero]
+        rw [headAt]
         simp [suf]
       rw [← hsuf]
       apply isAdjList_append hmid_ne hsuf_ne hmid_adj (isAdjList_drop hγ.2.2.1 (bi + 1))
@@ -755,22 +774,22 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
   have harm' : isArmPath a γ' := by
     refine ⟨by simp [γ', hd_ne], ?_, hfull_adj, ?_, ?_⟩
     · intro p hp
-      rcases List.mem_append.mp hp with hp | hp
-      · rcases List.mem_append.mp hp with hp | hp
-        · exact hγ.2.1 p (List.mem_of_mem_take hp)
+      rcases mem_append.1 hp with hp | hp
+      · rcases mem_append.1 hp with hp | hp
+        · exact hγ.2.1 p (mem_of_mem_take hp)
         · exact hall_δ p hp
-      · exact hγ.2.1 p (List.mem_of_mem_drop hp)
+      · exact hγ.2.1 p (mem_of_mem_drop hp)
     · dsimp only [γ']
       rw [head?_append_left suf (by simp [hd_ne])]
       by_cases hai0 : ai = 0
       · subst hai0
         have hpre_nil : pre = [] := by simp [pre]
-        rw [hpre_nil, List.nil_append, hd_head]
+        rw [hpre_nil, nil_append, hd_head]
         have hhead0 : γ.head? = some γ[0] := by
-          rw [List.head?_eq_some_head hγ.1, List.head_eq_getElem_zero]
+          rw [head?_eq_some_head hγ.1, headAt]
         rw [← hhead0]
         exact hγ.2.2.2.1
-      · have hpre_ne : pre ≠ [] := by rw [← List.length_pos_iff_ne_nil, hpre_len]; omega
+      · have hpre_ne : pre ≠ [] := by rw [← lenPos, hpre_len]; omega
         rw [head?_append_left δ hpre_ne]
         have hpre_head : pre.head? = γ.head? := by
           cases γ with
@@ -786,13 +805,13 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
       cases hsuf : suf with
       | nil =>
         have hbiend : bi = γ.length - 1 := by
-          have := congrArg List.length hsuf
-          simp only [suf, List.length_drop, List.length_nil] at this
+          have := congrArg length hsuf
+          simp only [suf, lenDrop, length_nil] at this
           omega
         have hmid_last : (pre ++ δ).getLast? = δ.getLast? := getLast?_append_right pre hd_ne
-        simp only [List.append_nil, hmid_last, hd_last]
+        simp only [append_nil, hmid_last, hd_last]
         have hlast_eq : γ.getLast? = some γ[bi] := by
-          rw [List.getLast?_eq_some_getLast hγ.1, List.getLast_eq_getElem]
+          rw [getLast?_eq_some_getLast hγ.1, lastAt]
           congr 2; exact hbiend.symm
         rw [← hlast_eq]
         exact hγ.2.2.2.2
@@ -801,33 +820,33 @@ private lemma min_detour_blocked {w r : ℕ} {a : CellColouring w r} {γ : List 
         have hlast_γ' : (pre ++ δ ++ y :: ys).getLast? = suf.getLast? := by
           rw [← hsuf]; exact getLast?_append_right (pre ++ δ) hsuf_ne
         have hsuf_last : suf.getLast? = γ.getLast? := by
-          rw [List.getLast?_eq_some_getLast hsuf_ne, List.getLast?_eq_some_getLast hγ.1]
-          congr 1; rw [List.getLast_eq_getElem, List.getLast_eq_getElem]
+          rw [getLast?_eq_some_getLast hsuf_ne, getLast?_eq_some_getLast hγ.1]
+          congr 1; rw [lastAt, lastAt]
           have hbi1 : bi + 1 < γ.length := by
-            have := congrArg List.length hsuf
-            simp only [suf, List.length_drop, List.length_cons] at this
+            have := congrArg length hsuf
+            simp only [suf, lenDrop, lenCons] at this
             omega
-          simp only [suf, List.getElem_drop, List.length_drop]
+          simp only [suf, getElem_drop, lenDrop]
           congr 1; omega
         rw [hlast_γ', hsuf_last]
         exact hγ.2.2.2.2
   have hlen_γ' : γ'.length = ai + δ.length + (γ.length - (bi + 1)) := by
-    simp only [γ', List.length_append, hpre_len, hsuf_len]
+    simp only [γ', length_append, hpre_len, hsuf_len]
   rcases hd_better with hshorter | ⟨heqlen, hlex⟩
   · have hlt : γ'.length < γ.length := by omega
     have := hminLen γ' harm'
     omega
   · have heqγ : γ'.length = γ.length := by omega
     have hsplit_γ : γ = pre ++ (γ.drop ai).take (bi - ai + 1) ++ suf := by
-      have h1 : γ.take ai ++ γ.drop ai = γ := List.take_append_drop ai γ
+      have h1 : γ.take ai ++ γ.drop ai = γ := joinParts ai γ
       have h2 : (γ.drop ai).take (bi - ai + 1) ++ (γ.drop ai).drop (bi - ai + 1) = γ.drop ai :=
-        List.take_append_drop _ _
-      rw [List.drop_drop, show ai + (bi - ai + 1) = bi + 1 by omega] at h2
-      rw [List.append_assoc, h2, h1]
+        joinParts _ _
+      rw [drop_drop, show ai + (bi - ai + 1) = bi + 1 by omega] at h2
+      rw [append_assoc, h2, h1]
     have hlt : listLtN γ' γ := by
       conv_rhs => rw [hsplit_γ]
       change listLtN (pre ++ δ ++ suf) (pre ++ (γ.drop ai).take (bi - ai + 1) ++ suf)
-      rw [List.append_assoc pre δ suf, List.append_assoc pre ((γ.drop ai).take (bi - ai + 1)) suf]
+      rw [append_assoc pre δ suf, append_assoc pre ((γ.drop ai).take (bi - ai + 1)) suf]
       exact listLtN_append_left (listLtN_append_right hlex)
     exact hminKey γ' harm' heqγ hlt
 
@@ -884,13 +903,13 @@ private def lexLtZ : List (ℤ × ℤ) → List (ℤ × ℤ) → Bool
   | u :: us, v :: vs => if u == v then lexLtZ us vs else zLt u v
 
 private def dirCode (ds : List Dir) : ℕ :=
-  ds.foldl (fun acc d => acc * 4 + d.toNat) 0
+  ds.foldl (λ acc d ↦ acc * 4 + d.toNat) 0
 
 private def inBBox (pts : List (ℤ × ℤ)) (u : ℤ × ℤ) : Bool :=
-  pts.any (fun p => decide (p.1 ≤ u.1)) &&
-  pts.any (fun p => decide (u.1 ≤ p.1)) &&
-  pts.any (fun p => decide (p.2 ≤ u.2)) &&
-  pts.any (fun p => decide (u.2 ≤ p.2))
+  pts.any (λ p ↦ decide (p.1 ≤ u.1)) &&
+  pts.any (λ p ↦ decide (u.1 ≤ p.1)) &&
+  pts.any (λ p ↦ decide (p.2 ≤ u.2)) &&
+  pts.any (λ p ↦ decide (u.2 ≤ p.2))
 
 private def chainAdjZ : List (ℤ × ℤ) → Bool
   | [] => true
@@ -915,85 +934,83 @@ private structure Pat where
   deriving DecidableEq
 
 
-private def patList : List Pat := [
-  ⟨[.E, .N], 10, [(0, 1)], [(0, 0), (0, 1), (1, 1)], [], ⟨1, 16, 2, 1, []⟩⟩,
-  ⟨[.E, .S], 10, [(0, -1)], [(0, 0), (0, -1), (1, -1)], [], ⟨1, 16, 3, 1, []⟩⟩,
-  ⟨[.N, .W], 10, [(-1, 0)], [(0, 0), (-1, 0), (-1, 1)], [(6, [.E, .N, .N, .W])], ⟨1, 16, 9, 1, [(1, 256, 41)]⟩⟩,
-  ⟨[.S, .W], 10, [(-1, 0)], [(0, 0), (-1, 0), (-1, -1)], [(6, [.E, .S, .S, .W])], ⟨1, 16, 13, 1, [(1, 256, 61)]⟩⟩,
-  ⟨[.W, .N, .N, .E], 6, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [(0, [.S, .W, .W, .N, .N, .E]), (2, [.W, .N, .N, .E, .E, .E, .S, .S]), (2, [.W, .N, .N, .E, .E, .S]), (2, [.W, .N, .N, .E, .N, .E, .E, .S])], ⟨256, 256, 104, 1, [(256, 4096, 3432), (1, 65536, 26639), (16, 4096, 1667), (1, 65536, 26755)]⟩⟩,
-  ⟨[.W, .S, .S, .E], 6, [(0, -1)], [(0, 0), (0, -1), (0, -2)], [(0, [.N, .W, .W, .S, .S, .E]), (2, [.W, .S, .S, .E, .E, .E, .N, .N]), (2, [.W, .S, .S, .E, .E, .N]), (2, [.W, .S, .S, .E, .S, .E, .E, .N])], ⟨256, 256, 124, 1, [(256, 4096, 2428), (1, 65536, 31754), (16, 4096, 1986), (1, 65536, 31938)]⟩⟩,
-  ⟨[.E, .E, .N, .N], 5, [(0, 1), (0, 2), (1, 2)], [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)], [(0, [.S, .E, .E, .N, .N]), (1, [.E, .E, .N, .N, .E, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .N, .N, .W, .W, .S]), (1, [.E, .E, .N, .N, .N, .W]), (1, [.E, .E, .N, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W]), (1, [.E, .E, .N, .N, .W, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W, .N, .W]), (1, [.E, .E, .N, .N, .W, .W])], ⟨1024, 256, 10, 3, [(1024, 1024, 778), (1, 262144, 10405), (4, 65536, 2725), (1, 262144, 10903), (64, 4096, 169), (16, 16384, 677), (256, 1024, 41), (1, 262144, 10661), (16, 16384, 665), (64, 4096, 165)]⟩⟩,
-  ⟨[.E, .E, .S, .S], 5, [(0, -2), (0, -1), (1, -2)], [(0, 0), (0, -1), (0, -2), (1, -2), (2, -2)], [(0, [.N, .E, .E, .S, .S]), (1, [.E, .E, .S, .S, .E, .S, .S, .W, .W]), (1, [.E, .E, .S, .S, .S, .S, .W, .W]), (1, [.E, .E, .S, .S, .S, .S, .W, .W, .N]), (1, [.E, .E, .S, .S, .S, .W]), (1, [.E, .E, .S, .S, .S, .W, .W]), (1, [.E, .E, .S, .S, .W]), (1, [.E, .E, .S, .S, .W, .S, .S, .W, .W]), (1, [.E, .E, .S, .S, .W, .S, .W]), (1, [.E, .E, .S, .S, .W, .W])], ⟨1024, 256, 15, 3, [(1024, 1024, 527), (1, 262144, 15605), (4, 65536, 4085), (1, 262144, 16342), (64, 4096, 253), (16, 16384, 1013), (256, 1024, 61), (1, 262144, 15861), (16, 16384, 989), (64, 4096, 245)]⟩⟩,
-  ⟨[.N, .N, .W, .W], 6, [(-2, 0), (-2, 1), (-1, 0)], [(0, 0), (-1, 0), (-2, 0), (-2, 1), (-2, 2)], [(0, [.E, .E, .N, .N, .W, .W]), (0, [.E, .N, .N, .N, .W, .W]), (0, [.N, .E, .N, .N, .W, .W]), (1, [.E, .N, .N, .W, .W]), (2, [.N, .N, .W, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .S, .S, .E]), (2, [.N, .N, .W, .W, .S, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .W, .W, .S]), (2, [.N, .N, .W, .W, .W, .S, .S, .E]), (2, [.N, .N, .W, .W, .W, .S, .S, .S]), (2, [.N, .N, .W, .W, .W, .W, .S, .S])], ⟨256, 256, 165, 3, [(256, 4096, 165), (256, 4096, 677), (256, 4096, 2213), (256, 1024, 165), (16, 4096, 2655), (1, 65536, 42492), (1, 65536, 42463), (1, 65536, 42455), (1, 65536, 42364), (1, 65536, 42367), (1, 65536, 42335)]⟩⟩,
-  ⟨[.S, .S, .W, .W], 6, [(-2, -1), (-2, 0), (-1, 0)], [(0, 0), (-1, 0), (-2, 0), (-2, -1), (-2, -2)], [(0, [.E, .E, .S, .S, .W, .W]), (0, [.E, .S, .S, .S, .W, .W]), (0, [.S, .E, .S, .S, .W, .W]), (1, [.E, .S, .S, .W, .W]), (2, [.S, .S, .W, .W, .N, .N]), (2, [.S, .S, .W, .W, .N, .N, .N, .E]), (2, [.S, .S, .W, .W, .N, .W, .N, .N]), (2, [.S, .S, .W, .W, .N, .W, .W, .N]), (2, [.S, .S, .W, .W, .W, .N, .N, .E]), (2, [.S, .S, .W, .W, .W, .N, .N, .N]), (2, [.S, .S, .W, .W, .W, .W, .N, .N])], ⟨256, 256, 245, 3, [(256, 4096, 245), (256, 4096, 1013), (256, 4096, 3317), (256, 1024, 245), (16, 4096, 3930), (1, 65536, 62888), (1, 65536, 62874), (1, 65536, 62870), (1, 65536, 62824), (1, 65536, 62826), (1, 65536, 62810)]⟩⟩,
-  ⟨[.E, .E, .N, .N, .W], 5, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (1, 2)], [(0, [.E, .E, .N, .N, .W, .N, .N, .W, .W]), (0, [.E, .E, .N, .N, .W, .N, .N, .W, .W, .S]), (0, [.E, .E, .N, .N, .W, .N, .W]), (0, [.E, .E, .N, .N, .W, .W])], ⟨1024, 1024, 41, 2, [(4, 262144, 10661), (1, 1048576, 42647), (64, 16384, 665), (256, 4096, 165)]⟩⟩,
-  ⟨[.E, .E, .S, .S, .W], 5, [(0, -2), (0, -1)], [(0, 0), (0, -1), (0, -2), (1, -2)], [(0, [.E, .E, .S, .S, .W, .S, .S, .W, .W]), (0, [.E, .E, .S, .S, .W, .S, .S, .W, .W, .N]), (0, [.E, .E, .S, .S, .W, .S, .W]), (0, [.E, .E, .S, .S, .W, .W])], ⟨1024, 1024, 61, 2, [(4, 262144, 15861), (1, 1048576, 63446), (64, 16384, 989), (256, 4096, 245)]⟩⟩,
-  ⟨[.E, .N, .N, .W, .W], 7, [(-1, 0), (-1, 1)], [(0, 0), (-1, 0), (-1, 1), (-1, 2)], [(0, [.E, .N, .E, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W, .W]), (2, [.E, .N, .N, .W, .W, .S, .W, .S]), (2, [.E, .N, .N, .W, .W, .S, .W, .W]), (2, [.E, .N, .N, .W, .W, .W, .S, .S])], ⟨64, 1024, 165, 2, [(64, 16384, 2213), (64, 4096, 165), (1, 65536, 10615), (1, 65536, 10613), (1, 65536, 10591)]⟩⟩,
-  ⟨[.E, .S, .S, .W, .W], 7, [(-1, -1), (-1, 0)], [(0, 0), (-1, 0), (-1, -1), (-1, -2)], [(0, [.E, .S, .E, .S, .S, .W, .W]), (1, [.E, .E, .S, .S, .W, .W]), (2, [.E, .S, .S, .W, .W, .N, .W, .N]), (2, [.E, .S, .S, .W, .W, .N, .W, .W]), (2, [.E, .S, .S, .W, .W, .W, .N, .N])], ⟨64, 1024, 245, 2, [(64, 16384, 3317), (64, 4096, 245), (1, 65536, 15718), (1, 65536, 15717), (1, 65536, 15706)]⟩⟩,
-  ⟨[.N, .E, .E, .S, .S], 6, [(0, -1), (1, -1)], [(0, 0), (0, -1), (1, -1), (2, -1)], [(0, [.N, .N, .E, .E, .S, .S]), (1, [.N, .E, .E, .S, .S, .E, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .S, .S, .W, .W]), (1, [.N, .E, .E, .S, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .S, .W, .W]), (1, [.N, .E, .E, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .W, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .W, .S, .W])], ⟨256, 1024, 527, 2, [(256, 4096, 2575), (1, 262144, 134973), (1, 262144, 135157), (16, 16384, 8445), (4, 65536, 33781), (64, 4096, 2109), (1, 262144, 135037), (4, 65536, 33757)]⟩⟩,
-  ⟨[.S, .E, .E, .N, .N], 6, [(0, 1), (1, 1)], [(0, 0), (0, 1), (1, 1), (2, 1)], [(0, [.S, .S, .E, .E, .N, .N]), (1, [.S, .E, .E, .N, .N, .E, .N, .N, .W]), (1, [.S, .E, .E, .N, .N, .N, .N, .W, .W]), (1, [.S, .E, .E, .N, .N, .N, .W]), (1, [.S, .E, .E, .N, .N, .N, .W, .W]), (1, [.S, .E, .E, .N, .N, .W]), (1, [.S, .E, .E, .N, .N, .W, .N, .N, .W]), (1, [.S, .E, .E, .N, .N, .W, .N, .W])], ⟨256, 1024, 778, 2, [(256, 4096, 3850), (1, 262144, 199209), (1, 262144, 199333), (16, 16384, 12457), (4, 65536, 49829), (64, 4096, 3113), (1, 262144, 199273), (4, 65536, 49817)]⟩⟩,
-  ⟨[.W, .N, .N, .N, .E], 7, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (0, 3)], [(0, [.S, .W, .W, .N, .N, .N, .E]), (2, [.W, .N, .N, .N, .E, .E, .E, .S]), (2, [.W, .N, .N, .N, .E, .E, .S]), (2, [.W, .N, .N, .N, .E, .E, .S, .S]), (2, [.W, .N, .N, .N, .E, .N, .E, .E])], ⟨64, 1024, 424, 2, [(64, 16384, 13736), (1, 65536, 27139), (4, 16384, 6787), (1, 65536, 27151), (1, 65536, 27168)]⟩⟩,
-  ⟨[.W, .S, .S, .S, .E], 7, [(0, -2), (0, -1)], [(0, 0), (0, -1), (0, -2), (0, -3)], [(0, [.N, .W, .W, .S, .S, .S, .E]), (2, [.W, .S, .S, .S, .E, .E, .E, .N]), (2, [.W, .S, .S, .S, .E, .E, .N]), (2, [.W, .S, .S, .S, .E, .E, .N, .N]), (2, [.W, .S, .S, .S, .E, .S, .E, .E])], ⟨64, 1024, 508, 2, [(64, 16384, 9724), (1, 65536, 32514), (4, 16384, 8130), (1, 65536, 32522), (1, 65536, 32560)]⟩⟩,
-  ⟨[.E, .E, .N, .N, .W, .W], 8, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [], ⟨16, 4096, 165, 1, []⟩⟩,
-  ⟨[.E, .E, .S, .S, .W, .W], 8, [(0, -1)], [(0, 0), (0, -1), (0, -2)], [], ⟨16, 4096, 245, 1, []⟩⟩,
-  ⟨[.N, .N, .E, .E, .S, .S], 6, [(1, 0)], [(0, 0), (1, 0), (2, 0)], [(0, [.N, .N, .E, .E, .S, .S, .E, .S, .S, .W]), (0, [.N, .N, .E, .E, .S, .S, .S, .S, .W, .W]), (0, [.N, .N, .E, .E, .S, .S, .S, .W])], ⟨256, 4096, 2575, 1, [(1, 1048576, 659261), (1, 1048576, 659445), (16, 65536, 41213)]⟩⟩,
-  ⟨[.S, .S, .E, .E, .N, .N], 6, [(1, 0)], [(0, 0), (1, 0), (2, 0)], [(0, [.S, .S, .E, .E, .N, .N, .E, .N, .N, .W]), (0, [.S, .S, .E, .E, .N, .N, .N, .N, .W, .W]), (0, [.S, .S, .E, .E, .N, .N, .N, .W])], ⟨256, 4096, 3850, 1, [(1, 1048576, 985641), (1, 1048576, 985765), (16, 65536, 61609)]⟩⟩,
-  ⟨[.N, .N, .W, .W, .S, .S], 8, [(-1, 0)], [(0, 0), (-1, 0), (-2, 0)], [(0, [.E, .N, .N, .N, .W, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .S, .S, .E])], ⟨16, 4096, 2655, 1, [(16, 65536, 10847), (1, 65536, 42492)]⟩⟩,
-  ⟨[.S, .S, .W, .W, .N, .N], 8, [(-1, 0)], [(0, 0), (-1, 0), (-2, 0)], [(0, [.E, .S, .S, .S, .W, .W, .N, .N]), (2, [.S, .S, .W, .W, .N, .N, .N, .E])], ⟨16, 4096, 3930, 1, [(16, 65536, 16218), (1, 65536, 62888)]⟩⟩,
-  ⟨[.W, .W, .N, .N, .E, .E], 8, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [(0, [.S, .W, .W, .W, .N, .N, .E, .E]), (2, [.W, .W, .N, .N, .E, .E, .E, .E]), (2, [.W, .W, .N, .N, .E, .E, .E, .S]), (2, [.W, .W, .N, .N, .E, .E, .N, .E])], ⟨16, 4096, 1440, 1, [(16, 65536, 54688), (1, 65536, 23040), (1, 65536, 23043), (1, 65536, 23048)]⟩⟩,
-  ⟨[.W, .W, .S, .S, .E, .E], 8, [(0, -1)], [(0, 0), (0, -1), (0, -2)], [(0, [.N, .W, .W, .W, .S, .S, .E, .E]), (2, [.W, .W, .S, .S, .E, .E, .E, .E]), (2, [.W, .W, .S, .S, .E, .E, .E, .N]), (2, [.W, .W, .S, .S, .E, .E, .S, .E])], ⟨16, 4096, 1520, 1, [(16, 65536, 38384), (1, 65536, 24320), (1, 65536, 24322), (1, 65536, 24332)]⟩⟩,
-  ⟨[.E, .E, .N, .N, .N, .W, .W], 7, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (0, 3)], [], ⟨64, 16384, 677, 2, []⟩⟩,
-  ⟨[.E, .E, .S, .S, .S, .W, .W], 7, [(0, -2), (0, -1)], [(0, 0), (0, -1), (0, -2), (0, -3)], [], ⟨64, 16384, 1013, 2, []⟩⟩,
-  ⟨[.E, .E, .E, .N, .N, .W, .W, .W], 9, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [], ⟨4, 65536, 661, 1, []⟩⟩,
-  ⟨[.E, .E, .E, .S, .S, .W, .W, .W], 9, [(0, -1)], [(0, 0), (0, -1), (0, -2)], [], ⟨4, 65536, 981, 1, []⟩⟩
-]
+-- Patterns come in north/south pairs. Keep both codes for fast checking
+-- but reflect the actual path, detour, forbidden strings and blocked vertices.
+private def pairPaths (p : Pat) (code : PatCode) (t : List Pat) : List Pat :=
+  let reflect := λ v : ℤ × ℤ ↦ (v.1, -v.2)
+  -- Only the first two blocked vertices can share a column.
+  let bs := p.blk.map reflect
+  let ordered := match bs with
+    | a::b::r => if a.1 = b.1 then b::a::r else bs
+    | _ => bs
+  p :: ⟨p.steps.map Dir.flip,p.ep,ordered,
+    p.detour.map reflect,p.forbids.map (λ f ↦ (f.1, f.2.map Dir.flip)),code⟩ :: t
 
+private def patList : List Pat :=
+  pairPaths ⟨[.E, .N], 10, [(0, 1)], [(0, 0), (0, 1), (1, 1)], [], ⟨1, 16, 2, 1, []⟩⟩ ⟨1, 16, 3, 1, []⟩ <|
+  pairPaths ⟨[.N, .W], 10, [(-1, 0)], [(0, 0), (-1, 0), (-1, 1)], [(6, [.E, .N, .N, .W])], ⟨1, 16, 9, 1, [(1, 256, 41)]⟩⟩ ⟨1, 16, 13, 1, [(1, 256, 61)]⟩ <|
+  pairPaths ⟨[.W, .N, .N, .E], 6, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [(0, [.S, .W, .W, .N, .N, .E]), (2, [.W, .N, .N, .E, .E, .E, .S, .S]), (2, [.W, .N, .N, .E, .E, .S]), (2, [.W, .N, .N, .E, .N, .E, .E, .S])], ⟨256, 256, 104, 1, [(256, 4096, 3432), (1, 65536, 26639), (16, 4096, 1667), (1, 65536, 26755)]⟩⟩ ⟨256, 256, 124, 1, [(256, 4096, 2428), (1, 65536, 31754), (16, 4096, 1986), (1, 65536, 31938)]⟩ <|
+  pairPaths ⟨[.E, .E, .N, .N], 5, [(0, 1), (0, 2), (1, 2)], [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)], [(0, [.S, .E, .E, .N, .N]), (1, [.E, .E, .N, .N, .E, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .N, .N, .W, .W, .S]), (1, [.E, .E, .N, .N, .N, .W]), (1, [.E, .E, .N, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W]), (1, [.E, .E, .N, .N, .W, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W, .N, .W]), (1, [.E, .E, .N, .N, .W, .W])], ⟨1024, 256, 10, 3, [(1024, 1024, 778), (1, 262144, 10405), (4, 65536, 2725), (1, 262144, 10903), (64, 4096, 169), (16, 16384, 677), (256, 1024, 41), (1, 262144, 10661), (16, 16384, 665), (64, 4096, 165)]⟩⟩ ⟨1024, 256, 15, 3, [(1024, 1024, 527), (1, 262144, 15605), (4, 65536, 4085), (1, 262144, 16342), (64, 4096, 253), (16, 16384, 1013), (256, 1024, 61), (1, 262144, 15861), (16, 16384, 989), (64, 4096, 245)]⟩ <|
+  pairPaths ⟨[.N, .N, .W, .W], 6, [(-2, 0), (-2, 1), (-1, 0)], [(0, 0), (-1, 0), (-2, 0), (-2, 1), (-2, 2)], [(0, [.E, .E, .N, .N, .W, .W]), (0, [.E, .N, .N, .N, .W, .W]), (0, [.N, .E, .N, .N, .W, .W]), (1, [.E, .N, .N, .W, .W]), (2, [.N, .N, .W, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .S, .S, .E]), (2, [.N, .N, .W, .W, .S, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .W, .W, .S]), (2, [.N, .N, .W, .W, .W, .S, .S, .E]), (2, [.N, .N, .W, .W, .W, .S, .S, .S]), (2, [.N, .N, .W, .W, .W, .W, .S, .S])], ⟨256, 256, 165, 3, [(256, 4096, 165), (256, 4096, 677), (256, 4096, 2213), (256, 1024, 165), (16, 4096, 2655), (1, 65536, 42492), (1, 65536, 42463), (1, 65536, 42455), (1, 65536, 42364), (1, 65536, 42367), (1, 65536, 42335)]⟩⟩ ⟨256, 256, 245, 3, [(256, 4096, 245), (256, 4096, 1013), (256, 4096, 3317), (256, 1024, 245), (16, 4096, 3930), (1, 65536, 62888), (1, 65536, 62874), (1, 65536, 62870), (1, 65536, 62824), (1, 65536, 62826), (1, 65536, 62810)]⟩ <|
+  pairPaths ⟨[.E, .E, .N, .N, .W], 5, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (1, 2)], [(0, [.E, .E, .N, .N, .W, .N, .N, .W, .W]), (0, [.E, .E, .N, .N, .W, .N, .N, .W, .W, .S]), (0, [.E, .E, .N, .N, .W, .N, .W]), (0, [.E, .E, .N, .N, .W, .W])], ⟨1024, 1024, 41, 2, [(4, 262144, 10661), (1, 1048576, 42647), (64, 16384, 665), (256, 4096, 165)]⟩⟩ ⟨1024, 1024, 61, 2, [(4, 262144, 15861), (1, 1048576, 63446), (64, 16384, 989), (256, 4096, 245)]⟩ <|
+  pairPaths ⟨[.E, .N, .N, .W, .W], 7, [(-1, 0), (-1, 1)], [(0, 0), (-1, 0), (-1, 1), (-1, 2)], [(0, [.E, .N, .E, .N, .N, .W, .W]), (1, [.E, .E, .N, .N, .W, .W]), (2, [.E, .N, .N, .W, .W, .S, .W, .S]), (2, [.E, .N, .N, .W, .W, .S, .W, .W]), (2, [.E, .N, .N, .W, .W, .W, .S, .S])], ⟨64, 1024, 165, 2, [(64, 16384, 2213), (64, 4096, 165), (1, 65536, 10615), (1, 65536, 10613), (1, 65536, 10591)]⟩⟩ ⟨64, 1024, 245, 2, [(64, 16384, 3317), (64, 4096, 245), (1, 65536, 15718), (1, 65536, 15717), (1, 65536, 15706)]⟩ <|
+  pairPaths ⟨[.N, .E, .E, .S, .S], 6, [(0, -1), (1, -1)], [(0, 0), (0, -1), (1, -1), (2, -1)], [(0, [.N, .N, .E, .E, .S, .S]), (1, [.N, .E, .E, .S, .S, .E, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .S, .S, .W, .W]), (1, [.N, .E, .E, .S, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .S, .W, .W]), (1, [.N, .E, .E, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .W, .S, .S, .W]), (1, [.N, .E, .E, .S, .S, .W, .S, .W])], ⟨256, 1024, 527, 2, [(256, 4096, 2575), (1, 262144, 134973), (1, 262144, 135157), (16, 16384, 8445), (4, 65536, 33781), (64, 4096, 2109), (1, 262144, 135037), (4, 65536, 33757)]⟩⟩ ⟨256, 1024, 778, 2, [(256, 4096, 3850), (1, 262144, 199209), (1, 262144, 199333), (16, 16384, 12457), (4, 65536, 49829), (64, 4096, 3113), (1, 262144, 199273), (4, 65536, 49817)]⟩ <|
+  pairPaths ⟨[.W, .N, .N, .N, .E], 7, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (0, 3)], [(0, [.S, .W, .W, .N, .N, .N, .E]), (2, [.W, .N, .N, .N, .E, .E, .E, .S]), (2, [.W, .N, .N, .N, .E, .E, .S]), (2, [.W, .N, .N, .N, .E, .E, .S, .S]), (2, [.W, .N, .N, .N, .E, .N, .E, .E])], ⟨64, 1024, 424, 2, [(64, 16384, 13736), (1, 65536, 27139), (4, 16384, 6787), (1, 65536, 27151), (1, 65536, 27168)]⟩⟩ ⟨64, 1024, 508, 2, [(64, 16384, 9724), (1, 65536, 32514), (4, 16384, 8130), (1, 65536, 32522), (1, 65536, 32560)]⟩ <|
+  pairPaths ⟨[.E, .E, .N, .N, .W, .W], 8, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [], ⟨16, 4096, 165, 1, []⟩⟩ ⟨16, 4096, 245, 1, []⟩ <|
+  pairPaths ⟨[.N, .N, .E, .E, .S, .S], 6, [(1, 0)], [(0, 0), (1, 0), (2, 0)], [(0, [.N, .N, .E, .E, .S, .S, .E, .S, .S, .W]), (0, [.N, .N, .E, .E, .S, .S, .S, .S, .W, .W]), (0, [.N, .N, .E, .E, .S, .S, .S, .W])], ⟨256, 4096, 2575, 1, [(1, 1048576, 659261), (1, 1048576, 659445), (16, 65536, 41213)]⟩⟩ ⟨256, 4096, 3850, 1, [(1, 1048576, 985641), (1, 1048576, 985765), (16, 65536, 61609)]⟩ <|
+  pairPaths ⟨[.N, .N, .W, .W, .S, .S], 8, [(-1, 0)], [(0, 0), (-1, 0), (-2, 0)], [(0, [.E, .N, .N, .N, .W, .W, .S, .S]), (2, [.N, .N, .W, .W, .S, .S, .S, .E])], ⟨16, 4096, 2655, 1, [(16, 65536, 10847), (1, 65536, 42492)]⟩⟩ ⟨16, 4096, 3930, 1, [(16, 65536, 16218), (1, 65536, 62888)]⟩ <|
+  pairPaths ⟨[.W, .W, .N, .N, .E, .E], 8, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [(0, [.S, .W, .W, .W, .N, .N, .E, .E]), (2, [.W, .W, .N, .N, .E, .E, .E, .E]), (2, [.W, .W, .N, .N, .E, .E, .E, .S]), (2, [.W, .W, .N, .N, .E, .E, .N, .E])], ⟨16, 4096, 1440, 1, [(16, 65536, 54688), (1, 65536, 23040), (1, 65536, 23043), (1, 65536, 23048)]⟩⟩ ⟨16, 4096, 1520, 1, [(16, 65536, 38384), (1, 65536, 24320), (1, 65536, 24322), (1, 65536, 24332)]⟩ <|
+  pairPaths ⟨[.E, .E, .N, .N, .N, .W, .W], 7, [(0, 1), (0, 2)], [(0, 0), (0, 1), (0, 2), (0, 3)], [], ⟨64, 16384, 677, 2, []⟩⟩ ⟨64, 16384, 1013, 2, []⟩ <|
+  pairPaths ⟨[.E, .E, .E, .N, .N, .W, .W, .W], 9, [(0, 1)], [(0, 0), (0, 1), (0, 2)], [], ⟨4, 65536, 661, 1, []⟩⟩ ⟨4, 65536, 981, 1, []⟩ <|
+  []
 
 private def vTable (i : ℕ) : ℕ := 0xcbc00000000000000002fe0000000000000000000000000000000000000011538200000000000000e08000000000000000000000000000000e1b44000000000000000000000054e0000020c00000000000000454003106520000000000000000000000001838000005040000000000000189318c3d9490256a85d83b9e42e564712814a415ce31ce2949915a24f3245ed7e1025d685d41153504c5d5a39e2c49ecf2aa14ce7d4b72a12947e9cf37846abe0dd934586d9c8620682a751511d54bc550c5ab2362a84ff1e573ca85a5aa33e685e3bb832a84dcfeaeb544d9d593104a068153a6752ae0d499a0646a64e141551a4c8a4a25474cbce198952aa9c633108e4d9ce0c77778be14a2b63869115b1892fe2517f1a141903c621a042ecbdcf1b12b4940b69d43fa9ed5faf84611ed94b10418cbd2f30f52aa5597b447f4bf9853173f499d55b9e2fe941fa2d254ee799491173c3ed4998b2643511e3835a4a84c125060ede1bc1c25f0d95d519254285d511f568862d51b782a43c1411c38f71ec7ab44680d9d7f3786ce649ac95133885c602177fe5451910c222a086d31365e7f4cbac3754badd5367646be0c53104a07f55fa956cec1cf9c776803117f0c652aa549f0c46527958810238270d282826cec291d2a165ea554aaa747885d0bb406f02b0e09bb5a6a8d519bc62e7e94aa1b376b4d282f83f4a8cd039e4f67e950a5e546a8d2839e2187e98ba1d5d6a850bb786ce6f1fd24f1fa660d895a42e7ce3baeb646c5cb13405364c8521111ae85c8f16235a818fa9327f479188367316bad091fd460e0d0b9d219a4dd8829537a4315919743a920cc131386940fac7b688bf8e1a8d6463d63db444a11eda01d48eed2cd647242ed9d94aa3474cbd18197474e0e390ff546de14aa308f664997aa152a545593aa60ea81282d33f6be0c547b37ac1d2240f5d6a85b3b4073c31984a5037675151b783846ed7c3eb5f8705063aa7f4941d51e5330a54863e842e876394775d6d9dbc2f85d6bf91ab785f09113da5073c2b15924462085d2f367528e0cd6a508f6a8d851c4646cbd1d1515fc4455094e8f6d9d1d1f38ee6c4b723c6cf1c94a2176ced2d1e2178dad2c4310c528a8591aa36f0d9d7c1526f04c9a22fe474badd52174888f07e8a75d64c52223c6f0ae1b3a5e4a11ee39212204808c91983f49f50126754e784fd2444a09a989c723fa4790da446463ed53a955f485e0ab4b3c8c42079c1478c5d2e2eb680cbc9da9b3c893d0ba50540afdf5a7d5447d5fd20c57e4c91d23a6810557d1d54a0ca63ba17218ac86221d5648194d88b5a45b52223c4a07f51e4724f6a08a4b445fca55c1a508f69d1c194a1ff1808021748869997ac36ce64905a6b6cebe0c51ac58685d7c2eb6ce7ce3bafe22293cddc7b42ee0da59fd52a85e3db23546cbd50afa382a6d97a9552a940febaa4a06811d4774a09a921b833405fc34aa042eb89a5a174044451e244478cbd509fa75494150aa3546bf85e2676ced017f2bf6ce941cf15462ec5d339a64a0d2db3a1749eafdb3a354a07d63d9d45422dd518ac53e2f23db678f66494f8bc4a09423d9515651c975b675f51ed1e23a8eed9db38da754fe8d01416cee79880ac40d1ecea3095a46ec993785f09423da50754fe90bad2474de23bb445fc85d69a502a2be0c52fe178a8cd01c36cebad2826b6ce5f0d02fa5d6d9d55b674791c935b671889111e2507e8be9c1a7b3faffd501fd6a51ed64b4b52a85ca51f543f1c8fd2a1404a8cbf86965effd362a35f0d11281c2754609a5abf42ebf85e1d4200d757f0bc540b0d282173aabe90ba6b57ed9db3c7b5429415030a54087d1d2504a0ea96c2fe34099d2847b4a0e795c2a262e978ff23a4791c95fa505d6d9dbc2f83eafe98bbaa43e81975b675fc528fab6e82ac6575b676a4705bc294376b05063785f07e98bb405fc430782b429286d5931754099d0fa504a11ed4d2eb6a5115692b64a11edc923c3aaac86241588a85ce0a174d6d9da02fe3e71dd4aab25fca6d61a3a5827f91d36742ea855fb67546bf85e340546a68be3445fc4450ba508f6941bc36737694151b8343e8c18ba6b6ce941d51f38ee681c1baa3fabf888a4414ea4d97b7852a8f2392502dad9e22c7242e75197b4b52b1dd592eb3403f92223c696c41a58ff42e5b9c1ab43facbd26b835467f63da5e5f07e9b3ac973ca5550b2f546a55bc2f83f481a3da176ceca58bbeb4365517123a42ea85a5b402187ce3ba506f0be150be84a0c64c5aa17d6a8e0aabf42e9411d23a5d6d9d2e1f7490de17c1bb7d0941d520252ac5cf0a1f5fc445882a3382badb3a444788f2392fc646be0fd32f5f4a89bc2f86b31155121740c5fd7c1fa4a0ac9cf2a0688bf9949fa42e9409c2505f0629b3a67754d9dfd1514d6d9dbc2f82c4b617f2a06ce9423db238e46814a2a16f0be197a174a099db3a1f4748ea3ba485f8de17c1bb5d6941d514a3eac5d2f21f696a357f1118f6bae3dafe1891dd509112a4de14a17b53e2f17d1828f7115ffa1757ec5da02fe460c41d51c15f5055a5a178eecbd0ba95688aca3da484a0c8c9f1fa324809592174bcb617f26c5869423d9fe474ca5bc2173f4d1153b40542a855a2a36f0be0fd1fd4a0e7930a1762e5890da955828f1224725d6d9cfe8da3eafea0abaa3c8941219c314ec8d2e1d282ac1d0ba17754941d54724b86812424f564c41b39c11b4ad90b97f754cbd50a9522229dbc2f83145f1283aa688bf888a504a11ec002323408c175b670009111e4724d6d9c000003e71de3dc7b632d2c0021700000000295000a8622aa38f670d4a1c1253054001d50007d5fd000120978c4a504888e9c197b582409a02fe17800197b29706de0fe9bb8ef1155721765e9d14ab6765e000001bb0009409723a42e001a5800564000002a20007195094a696e490b9d50000000000049ab4d5181c3860e0084ef2d41ac52000376000000000000002200c0153f8020002b40944a0041240dc140552a414c460003620000204d04412c42016352002c1800b040001257f0440000000e0000318e00087e0000000002c0400a3e1af72ee62b199941440604e01545c2604ea78132658009b20740057a0ac2ca19cbd8634b4088002255cc2642809526c1a50a9352602251c8413c01602ea380b057ca515b4b29502676b1cd6e49d7febb80002e1e4228163a16b00a50e50004d3f87d8174d29c10e002a2149294c170151fa838001b53b80a4658085de7700e1a48d4060977f73e27ebda9c937a620047d000000359a1c64c004df0080d0004f70000140237b000008000000053d0063cd9de214af0000005ec004bc42e0000600000014438877a14f88004dc000000a500000000000000a0b4100032f0140003480800001400004006000000000040040000000000000000000000000000000000000000000000000000000002be001465e9817000000c9a240005e83886906200000003001508004840a409428000052090002430000840000000003000017084000000000000040001300000000000000094001b40000ecb180461ccfc20cd39b211404ce40013640a85f000000a985f09a04418c9e0000000e00000090c00aadaa6064009301462b033a0523027a8448a136b78ed9f903ae26353da4e81600bc080e41519ace90653e13e007a0ab553e0159e2230709568d23f67407c516af9df9d9918da5a903a7380e01b8360a50f8f98130253600001f155150000179ce1b2868a7678bcc0000f4d6cc62732c6506dc0d8b41ce1480bb9187213a6a42e9ac2bd11048a2c314058440861305084007e2f50b03c74866d094ada4673d8938c83102cdb8304a6ff8d9aff9610b60f38a9a7051cdcf99d80b25c98593ac1a441bb906bc662979986c25f535a2f00480881001f1f15aa4f43668dfa9726c4954fe0c41c80303080010c1f4eb18c4168f99f959818ba56921e638f2cbb980426ef8b9abf8e0d7def2bf222f529347d77cb62468275789ce243bf738ea242aac5504de293b023ef5418aad67013662ba40891e987c501511a4de1f9502f141092508c0f40eb318811a97fbba961164d628d1292040894006c46006bcb064d769c451a20f40ce2d36fcd54009f2a8803a0bc730f82016f91a012e78004be9be404004698e90ae99bb6a78ee5baa7f5c4ee4be455980a622b10e93ea8c21bd30b8e268526a558ea55ca4d0011041b8368a8c4593204062c7557b1f118c754f29367c321539c904a9e1eba21624102210da0f91180d9b97861b00ba5102a1a00682b03831404c364f8de4058ef012cc80380600acb9509d40522d40c22a4d82c5fc38c1e6539a22201b45299d2e2148000ff8000271966e8109c0000080200e40e14086f644128f7cd32df156270825371858486311111d389236242165f073478205889823e6bc8830ab0f0decf391321a1d6570f44581c580a853c63dc7b09b5ec3cc4c90371a068dfc4f27f0964e823940044083b206459a74304936028d781725f0540d17537c151bb1a24648e5a12186d2114f942d3e26c568a473e305c6306b450824d38d317120cf12fb0bc0c5609323460445b05b0500342cc16150148d882721a305c28a4a80844d48f31062e46b80f7f0258000eb0002c40000000000000000000000000000007e4c88db0d6285b2815a407c4c492b1ca90a6c41f7b0028179236328e98294803d2fc001800720001c0005c6014000030ea004000100324340b90b18a4248885b770158079da15e3a4000f527c000001ce16a1380016b148000024bd0aa184000000806c4a4b9d638164fa8027300d80008b0ea1440183b0016ec0e08307a0780000302c6649894611ac5182824980644948738807882b9f56f00582a19a0aa7680481b00566c0012e0560a68e80c14a5e488926046086348c49405c4848ab / 2 ^ (11 * i) % 2048
 
 private def vFast (c : ℕ) : ℕ := 6 * vTable (1025 + vTable (c % 1025) + c / 1025)
 
+private def sliceEq (c shift modMask v : ℕ) := Nat.beq (c / shift % modMask) v
+
 private def ewK_2 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 1024) 778 && !(Nat.beq ((c / 256) % 4096) 3850) && !(Nat.beq ((c / 1) % 262144) 199209) && !(Nat.beq ((c / 1) % 262144) 199333) && !(Nat.beq ((c / 16) % 16384) 12457) && !(Nat.beq ((c / 4) % 65536) 49829) && !(Nat.beq ((c / 64) % 4096) 3113) && !(Nat.beq ((c / 1) % 262144) 199273) && !(Nat.beq ((c / 4) % 65536) 49817)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 16) % 4096) 165) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 256) % 4096) 3850 && !(Nat.beq ((c / 1) % 1048576) 985641) && !(Nat.beq ((c / 1) % 1048576) 985765) && !(Nat.beq ((c / 16) % 65536) 61609)) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 4) % 65536) 661) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 1024 778 && !(sliceEq c 256 4096 3850) && !(sliceEq c 1 262144 199209) && !(sliceEq c 1 262144 199333) && !(sliceEq c 16 16384 12457) && !(sliceEq c 4 65536 49829) && !(sliceEq c 64 4096 3113) && !(sliceEq c 1 262144 199273) && !(sliceEq c 4 65536 49817)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 16 4096 165) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 4096 3850 && !(sliceEq c 1 1048576 985641) && !(sliceEq c 1 1048576 985765) && !(sliceEq c 16 65536 61609)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 4 65536 661) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_3 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 1024) 527 && !(Nat.beq ((c / 256) % 4096) 2575) && !(Nat.beq ((c / 1) % 262144) 134973) && !(Nat.beq ((c / 1) % 262144) 135157) && !(Nat.beq ((c / 16) % 16384) 8445) && !(Nat.beq ((c / 4) % 65536) 33781) && !(Nat.beq ((c / 64) % 4096) 2109) && !(Nat.beq ((c / 1) % 262144) 135037) && !(Nat.beq ((c / 4) % 65536) 33757)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 16) % 4096) 245) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 256) % 4096) 2575 && !(Nat.beq ((c / 1) % 1048576) 659261) && !(Nat.beq ((c / 1) % 1048576) 659445) && !(Nat.beq ((c / 16) % 65536) 41213)) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 4) % 65536) 981) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 1024 527 && !(sliceEq c 256 4096 2575) && !(sliceEq c 1 262144 134973) && !(sliceEq c 1 262144 135157) && !(sliceEq c 16 16384 8445) && !(sliceEq c 4 65536 33781) && !(sliceEq c 64 4096 2109) && !(sliceEq c 1 262144 135037) && !(sliceEq c 4 65536 33757)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 16 4096 245) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 4096 2575 && !(sliceEq c 1 1048576 659261) && !(sliceEq c 1 1048576 659445) && !(sliceEq c 16 65536 41213)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 4 65536 981) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_6 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 16) % 4096) 1440 && !(Nat.beq ((c / 16) % 65536) 54688) && !(Nat.beq ((c / 1) % 65536) 23040) && !(Nat.beq ((c / 1) % 65536) 23043) && !(Nat.beq ((c / 1) % 65536) 23048)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 16 4096 1440 && !(sliceEq c 16 65536 54688) && !(sliceEq c 1 65536 23040) && !(sliceEq c 1 65536 23043) && !(sliceEq c 1 65536 23048)) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_7 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 16) % 4096) 1520 && !(Nat.beq ((c / 16) % 65536) 38384) && !(Nat.beq ((c / 1) % 65536) 24320) && !(Nat.beq ((c / 1) % 65536) 24322) && !(Nat.beq ((c / 1) % 65536) 24332)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 16 4096 1520 && !(sliceEq c 16 65536 38384) && !(sliceEq c 1 65536 24320) && !(sliceEq c 1 65536 24322) && !(sliceEq c 1 65536 24332)) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_9 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 256) 165 && !(Nat.beq ((c / 256) % 4096) 165) && !(Nat.beq ((c / 256) % 4096) 677) && !(Nat.beq ((c / 256) % 4096) 2213) && !(Nat.beq ((c / 256) % 1024) 165) && !(Nat.beq ((c / 16) % 4096) 2655) && !(Nat.beq ((c / 1) % 65536) 42492) && !(Nat.beq ((c / 1) % 65536) 42463) && !(Nat.beq ((c / 1) % 65536) 42455) && !(Nat.beq ((c / 1) % 65536) 42364) && !(Nat.beq ((c / 1) % 65536) 42367) && !(Nat.beq ((c / 1) % 65536) 42335)) (acc.1 * 7, acc.2 * 8) acc
-  let acc := cond (Nat.beq ((c / 1024) % 1024) 41 && !(Nat.beq ((c / 4) % 262144) 10661) && !(Nat.beq ((c / 1) % 1048576) 42647) && !(Nat.beq ((c / 64) % 16384) 665) && !(Nat.beq ((c / 256) % 4096) 165)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 16) % 4096) 2655 && !(Nat.beq ((c / 16) % 65536) 10847) && !(Nat.beq ((c / 1) % 65536) 42492)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 256 165 && !(sliceEq c 256 4096 165) && !(sliceEq c 256 4096 677) && !(sliceEq c 256 4096 2213) && !(sliceEq c 256 1024 165) && !(sliceEq c 16 4096 2655) && !(sliceEq c 1 65536 42492) && !(sliceEq c 1 65536 42463) && !(sliceEq c 1 65536 42455) && !(sliceEq c 1 65536 42364) && !(sliceEq c 1 65536 42367) && !(sliceEq c 1 65536 42335)) (acc.1 * 7, acc.2 * 8) acc
+  let acc := cond (sliceEq c 1024 1024 41 && !(sliceEq c 4 262144 10661) && !(sliceEq c 1 1048576 42647) && !(sliceEq c 64 16384 665) && !(sliceEq c 256 4096 165)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 16 4096 2655 && !(sliceEq c 16 65536 10847) && !(sliceEq c 1 65536 42492)) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_10 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 256) 104 && !(Nat.beq ((c / 256) % 4096) 3432) && !(Nat.beq ((c / 1) % 65536) 26639) && !(Nat.beq ((c / 16) % 4096) 1667) && !(Nat.beq ((c / 1) % 65536) 26755)) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 1024) % 256) 10 && !(Nat.beq ((c / 1024) % 1024) 778) && !(Nat.beq ((c / 1) % 262144) 10405) && !(Nat.beq ((c / 4) % 65536) 2725) && !(Nat.beq ((c / 1) % 262144) 10903) && !(Nat.beq ((c / 64) % 4096) 169) && !(Nat.beq ((c / 16) % 16384) 677) && !(Nat.beq ((c / 256) % 1024) 41) && !(Nat.beq ((c / 1) % 262144) 10661) && !(Nat.beq ((c / 16) % 16384) 665) && !(Nat.beq ((c / 64) % 4096) 165)) (acc.1 * 7, acc.2 * 8) acc
-  let acc := cond (Nat.beq ((c / 64) % 1024) 165 && !(Nat.beq ((c / 64) % 16384) 2213) && !(Nat.beq ((c / 64) % 4096) 165) && !(Nat.beq ((c / 1) % 65536) 10615) && !(Nat.beq ((c / 1) % 65536) 10613) && !(Nat.beq ((c / 1) % 65536) 10591)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 64) % 1024) 424 && !(Nat.beq ((c / 64) % 16384) 13736) && !(Nat.beq ((c / 1) % 65536) 27139) && !(Nat.beq ((c / 4) % 16384) 6787) && !(Nat.beq ((c / 1) % 65536) 27151) && !(Nat.beq ((c / 1) % 65536) 27168)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 64) % 16384) 677) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 256 256 104 && !(sliceEq c 256 4096 3432) && !(sliceEq c 1 65536 26639) && !(sliceEq c 16 4096 1667) && !(sliceEq c 1 65536 26755)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 1024 256 10 && !(sliceEq c 1024 1024 778) && !(sliceEq c 1 262144 10405) && !(sliceEq c 4 65536 2725) && !(sliceEq c 1 262144 10903) && !(sliceEq c 64 4096 169) && !(sliceEq c 16 16384 677) && !(sliceEq c 256 1024 41) && !(sliceEq c 1 262144 10661) && !(sliceEq c 16 16384 665) && !(sliceEq c 64 4096 165)) (acc.1 * 7, acc.2 * 8) acc
+  let acc := cond (sliceEq c 64 1024 165 && !(sliceEq c 64 16384 2213) && !(sliceEq c 64 4096 165) && !(sliceEq c 1 65536 10615) && !(sliceEq c 1 65536 10613) && !(sliceEq c 1 65536 10591)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 64 1024 424 && !(sliceEq c 64 16384 13736) && !(sliceEq c 1 65536 27139) && !(sliceEq c 4 16384 6787) && !(sliceEq c 1 65536 27151) && !(sliceEq c 1 65536 27168)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 64 16384 677) (acc.1 * 3, acc.2 * 4) acc
   acc
 private def ewK_13 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 256) 245 && !(Nat.beq ((c / 256) % 4096) 245) && !(Nat.beq ((c / 256) % 4096) 1013) && !(Nat.beq ((c / 256) % 4096) 3317) && !(Nat.beq ((c / 256) % 1024) 245) && !(Nat.beq ((c / 16) % 4096) 3930) && !(Nat.beq ((c / 1) % 65536) 62888) && !(Nat.beq ((c / 1) % 65536) 62874) && !(Nat.beq ((c / 1) % 65536) 62870) && !(Nat.beq ((c / 1) % 65536) 62824) && !(Nat.beq ((c / 1) % 65536) 62826) && !(Nat.beq ((c / 1) % 65536) 62810)) (acc.1 * 7, acc.2 * 8) acc
-  let acc := cond (Nat.beq ((c / 1024) % 1024) 61 && !(Nat.beq ((c / 4) % 262144) 15861) && !(Nat.beq ((c / 1) % 1048576) 63446) && !(Nat.beq ((c / 64) % 16384) 989) && !(Nat.beq ((c / 256) % 4096) 245)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 16) % 4096) 3930 && !(Nat.beq ((c / 16) % 65536) 16218) && !(Nat.beq ((c / 1) % 65536) 62888)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 256 256 245 && !(sliceEq c 256 4096 245) && !(sliceEq c 256 4096 1013) && !(sliceEq c 256 4096 3317) && !(sliceEq c 256 1024 245) && !(sliceEq c 16 4096 3930) && !(sliceEq c 1 65536 62888) && !(sliceEq c 1 65536 62874) && !(sliceEq c 1 65536 62870) && !(sliceEq c 1 65536 62824) && !(sliceEq c 1 65536 62826) && !(sliceEq c 1 65536 62810)) (acc.1 * 7, acc.2 * 8) acc
+  let acc := cond (sliceEq c 1024 1024 61 && !(sliceEq c 4 262144 15861) && !(sliceEq c 1 1048576 63446) && !(sliceEq c 64 16384 989) && !(sliceEq c 256 4096 245)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 16 4096 3930 && !(sliceEq c 16 65536 16218) && !(sliceEq c 1 65536 62888)) (acc.1 * 1, acc.2 * 2) acc
   acc
 private def ewK_15 (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
-  let acc := cond (Nat.beq ((c / 256) % 256) 124 && !(Nat.beq ((c / 256) % 4096) 2428) && !(Nat.beq ((c / 1) % 65536) 31754) && !(Nat.beq ((c / 16) % 4096) 1986) && !(Nat.beq ((c / 1) % 65536) 31938)) (acc.1 * 1, acc.2 * 2) acc
-  let acc := cond (Nat.beq ((c / 1024) % 256) 15 && !(Nat.beq ((c / 1024) % 1024) 527) && !(Nat.beq ((c / 1) % 262144) 15605) && !(Nat.beq ((c / 4) % 65536) 4085) && !(Nat.beq ((c / 1) % 262144) 16342) && !(Nat.beq ((c / 64) % 4096) 253) && !(Nat.beq ((c / 16) % 16384) 1013) && !(Nat.beq ((c / 256) % 1024) 61) && !(Nat.beq ((c / 1) % 262144) 15861) && !(Nat.beq ((c / 16) % 16384) 989) && !(Nat.beq ((c / 64) % 4096) 245)) (acc.1 * 7, acc.2 * 8) acc
-  let acc := cond (Nat.beq ((c / 64) % 1024) 245 && !(Nat.beq ((c / 64) % 16384) 3317) && !(Nat.beq ((c / 64) % 4096) 245) && !(Nat.beq ((c / 1) % 65536) 15718) && !(Nat.beq ((c / 1) % 65536) 15717) && !(Nat.beq ((c / 1) % 65536) 15706)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 64) % 1024) 508 && !(Nat.beq ((c / 64) % 16384) 9724) && !(Nat.beq ((c / 1) % 65536) 32514) && !(Nat.beq ((c / 4) % 16384) 8130) && !(Nat.beq ((c / 1) % 65536) 32522) && !(Nat.beq ((c / 1) % 65536) 32560)) (acc.1 * 3, acc.2 * 4) acc
-  let acc := cond (Nat.beq ((c / 64) % 16384) 1013) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 256 256 124 && !(sliceEq c 256 4096 2428) && !(sliceEq c 1 65536 31754) && !(sliceEq c 16 4096 1986) && !(sliceEq c 1 65536 31938)) (acc.1 * 1, acc.2 * 2) acc
+  let acc := cond (sliceEq c 1024 256 15 && !(sliceEq c 1024 1024 527) && !(sliceEq c 1 262144 15605) && !(sliceEq c 4 65536 4085) && !(sliceEq c 1 262144 16342) && !(sliceEq c 64 4096 253) && !(sliceEq c 16 16384 1013) && !(sliceEq c 256 1024 61) && !(sliceEq c 1 262144 15861) && !(sliceEq c 16 16384 989) && !(sliceEq c 64 4096 245)) (acc.1 * 7, acc.2 * 8) acc
+  let acc := cond (sliceEq c 64 1024 245 && !(sliceEq c 64 16384 3317) && !(sliceEq c 64 4096 245) && !(sliceEq c 1 65536 15718) && !(sliceEq c 1 65536 15717) && !(sliceEq c 1 65536 15706)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 64 1024 508 && !(sliceEq c 64 16384 9724) && !(sliceEq c 1 65536 32514) && !(sliceEq c 4 16384 8130) && !(sliceEq c 1 65536 32522) && !(sliceEq c 1 65536 32560)) (acc.1 * 3, acc.2 * 4) acc
+  let acc := cond (sliceEq c 64 16384 1013) (acc.1 * 3, acc.2 * 4) acc
   acc
 
 private def ewNonW (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
@@ -1008,10 +1025,10 @@ private def ewNonW (c : ℕ) (acc : ℕ × ℕ) : ℕ × ℕ :=
   | 15 => ewK_15 c acc
   | _ => acc
 
-private def ewW_2 (c : ℕ) : ℕ × ℕ := cond (Nat.beq ((c / 1) % 16) 2) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
-private def ewW_3 (c : ℕ) : ℕ × ℕ := cond (Nat.beq ((c / 1) % 16) 3) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
-private def ewW_9 (c : ℕ) : ℕ × ℕ := cond (Nat.beq ((c / 1) % 16) 9 && !(Nat.beq ((c / 1) % 256) 41)) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
-private def ewW_13 (c : ℕ) : ℕ × ℕ := cond (Nat.beq ((c / 1) % 16) 13 && !(Nat.beq ((c / 1) % 256) 61)) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
+private def ewW_2 (c : ℕ) : ℕ × ℕ := cond (sliceEq c 1 16 2) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
+private def ewW_3 (c : ℕ) : ℕ × ℕ := cond (sliceEq c 1 16 3) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
+private def ewW_9 (c : ℕ) : ℕ × ℕ := cond (sliceEq c 1 16 9 && !(sliceEq c 1 256 41)) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
+private def ewW_13 (c : ℕ) : ℕ × ℕ := cond (sliceEq c 1 16 13 && !(sliceEq c 1 256 61)) ((1, 2).1 * 1, (1, 2).2 * 2) (1, 2)
 
 private def ewW (c : ℕ) : ℕ × ℕ :=
   match c % 16 with
@@ -1059,35 +1076,35 @@ private def checkPatValid (pat : Pat) : Bool :=
   decide (det.getLast? = pts.getLast?) &&
   chainAdjZ det &&
   det.all (inBBox pts) &&
-  det.tail.dropLast.all (fun u => pat.blk.contains u) &&
+  det.tail.dropLast.all (λ u ↦ pat.blk.contains u) &&
   (decide (det.length < pts.length) || (decide (det.length = pts.length) && lexLtZ det pts)) &&
-  pat.forbids.all (fun fb => decide (fb.1 + fb.2.length ≤ 10)) &&
+  pat.forbids.all (λ fb ↦ decide (fb.1 + fb.2.length ≤ 10)) &&
   decide (pat.pc = {
     shift := 4 ^ (10 - pat.ep),
     modMask := 4 ^ pat.steps.length,
     patCode := dirCode pat.steps,
     blkLen := pat.blk.length,
-    forbids := pat.forbids.map (fun fb => (4 ^ (10 - (fb.1 + fb.2.length)), 4 ^ fb.2.length, dirCode fb.2))
+    forbids := pat.forbids.map (λ fb ↦ (4 ^ (10 - (fb.1 + fb.2.length)), 4 ^ fb.2.length, dirCode fb.2))
   })
 
 private def shiftPts (dxdy : ℤ × ℤ) (pts : List (ℤ × ℤ)) : List (ℤ × ℤ) :=
-  pts.map (fun p => (p.1 + dxdy.1, p.2 + dxdy.2))
+  pts.map (λ p ↦ (p.1 + dxdy.1, p.2 + dxdy.2))
 
 private def checkNoDistant (p1 p2 : Pat) : Bool :=
   let pts1 := walkZ (0, 0) p1.steps
   let pts2 := walkZ (0, 0) p2.steps
-  p1.blk.all fun b1 =>
-    p2.blk.all fun b2 =>
+  p1.blk.all λ b1 ↦
+    p2.blk.all λ b2 ↦
       let dx := b1.1 - b2.1
       let dy := b1.2 - b2.2
-      pts1.any fun u1 =>
-        pts2.any fun u2 =>
+      pts1.any λ u1 ↦
+        pts2.any λ u2 ↦
           decide (l1DistZ u1 (u2.1 + dx, u2.2 + dy) ≤ 1)
 
 private def matchesForbid (pat : Pat) (a_p : ℕ) (comb : List Dir) : Bool :=
   let L := pat.steps.length
   let ep := pat.ep
-  pat.forbids.any fun (e_lo, sub) =>
+  pat.forbids.any λ (e_lo, sub) ↦
     decide (e_lo + L + a_p ≥ ep) &&
     let c_lo := e_lo + L + a_p - ep
     decide (c_lo + sub.length ≤ comb.length) &&
@@ -1100,7 +1117,7 @@ private def checkTouchingPair (p1 p2 : Fin 30) : Bool :=
   let s2 := pat2.steps
   let L1 := s1.length
   let L2 := s2.length
-  let okOverlap := (List.range (L1 + 1)).all fun off =>
+  let okOverlap := (List.range (L1 + 1)).all λ off ↦
     if off = 0 ∧ p2.1 ≤ p1.1 then true
     else
       let ov := min L1 (off + L2) - off
@@ -1114,9 +1131,9 @@ private def checkTouchingPair (p1 p2 : Fin 30) : Bool :=
           let xoff := cpts.getD off (0, 0)
           let bx1 := shiftPts x0 pat1.blk
           let bx2 := shiftPts xoff pat2.blk
-          if !(bx1.any fun u => bx2.contains u) then true
+          if !(bx1.any λ u ↦ bx2.contains u) then true
           else matchesForbid pat1 0 comb || matchesForbid pat2 off comb
-  let okGap := Dir.all.all fun d =>
+  let okGap := Dir.all.all λ d ↦
     let comb := s1 ++ d :: s2
     let cpts := walkZ (0, 0) comb
     if !isChordlessPts cpts then true
@@ -1125,7 +1142,7 @@ private def checkTouchingPair (p1 p2 : Fin 30) : Bool :=
       let xoff := cpts.getD (L1 + 1) (0, 0)
       let bx1 := shiftPts x0 pat1.blk
       let bx2 := shiftPts xoff pat2.blk
-      if !(bx1.any fun u => bx2.contains u) then true
+      if !(bx1.any λ u ↦ bx2.contains u) then true
       else matchesForbid pat1 0 comb || matchesForbid pat2 (L1 + 1) comb
   okOverlap && okGap
 
@@ -1167,7 +1184,7 @@ private def canonCode9 (c : ℕ) : ℕ :=
 private def checkLeaf (code9 : ℕ) (cur : ℕ × ℕ) (tailPts : List (ℕ × ℕ)) : Bool :=
   let vs := vFast code9
   Nat.ble 500 vs && Nat.ble vs 7000 &&
-  let stepD := fun (d : ℕ) (st : Bool × ℕ) =>
+  let stepD := λ (d : ℕ) (st : Bool × ℕ) ↦
     let nxt := stepN cur d
     cond (noChordN nxt tailPts)
       (let extCode := code9 * 4 + d
@@ -1182,7 +1199,7 @@ private def checkLeaf (code9 : ℕ) (cur : ℕ × ℕ) (tailPts : List (ℕ × �
 private def checkStep (nextCheck : Bool → ℕ → ℕ × ℕ → List (ℕ × ℕ) → Bool)
     (seenNS : Bool) (code : ℕ) (cur : ℕ × ℕ) (revPts : List (ℕ × ℕ)) : Bool :=
   let tl := revPts.tail
-  let goD := fun (d : ℕ) =>
+  let goD := λ (d : ℕ) ↦
     let nxt := stepN cur d
     cond (noChordN nxt tl)
       (nextCheck (seenNS || Nat.beq d 2) (code * 4 + d) nxt (nxt :: revPts))
@@ -1236,18 +1253,18 @@ private def patCodeList : List PatCode := patList.map Pat.pc
 
 -- 1. dirCode lemmas
 private lemma dirCode_cons_fold (acc : ℕ) (ds : List Dir) :
-    ds.foldl (fun a d => a * 4 + d.toNat) acc = acc * 4 ^ ds.length + dirCode ds := by
+    ds.foldl (λ a d ↦ a * 4 + d.toNat) acc = acc * 4 ^ ds.length + dirCode ds := by
   induction ds generalizing acc with
   | nil => simp [dirCode]
   | cons d ds ih =>
-    simp only [dirCode, List.foldl_cons, List.length_cons]
+    simp only [dirCode, foldl_cons, lenCons]
     rw [ih (acc * 4 + d.toNat), ih (0 * 4 + d.toNat)]
     simp [pow_succ]
     ring
 
 private lemma dirCode_append (l1 l2 : List Dir) :
     dirCode (l1 ++ l2) = dirCode l1 * 4 ^ l2.length + dirCode l2 := by
-  simp only [dirCode, List.foldl_append]
+  simp only [dirCode, foldl_append]
   exact dirCode_cons_fold _ l2
 
 private lemma dirCode_cons (d : Dir) (ds : List Dir) :
@@ -1260,17 +1277,17 @@ private lemma dirCode_lt (ds : List Dir) : dirCode ds < 4 ^ ds.length := by
   induction ds with
   | nil => simp [dirCode]
   | cons d ds ih =>
-    rw [dirCode_cons, List.length_cons, pow_succ']
+    rw [dirCode_cons, lenCons, pow_succ']
     have hd : d.toNat < 4 := by cases d <;> decide
     nlinarith
 
 private lemma dirCode_slice (l : List Dir) (a len : ℕ) (h : a + len ≤ l.length) :
     (dirCode l / 4 ^ (l.length - (a + len))) % 4 ^ len = dirCode ((l.drop a).take len) := by
   have hsplit : l = l.take a ++ (l.drop a).take len ++ l.drop (a + len) := by
-    have h1 : l.take a ++ l.drop a = l := List.take_append_drop a l
-    have h2 : (l.drop a).take len ++ (l.drop a).drop len = l.drop a := List.take_append_drop len (l.drop a)
-    rw [List.drop_drop] at h2
-    rw [List.append_assoc, h2, h1]
+    have h1 : l.take a ++ l.drop a = l := joinParts a l
+    have h2 : (l.drop a).take len ++ (l.drop a).drop len = l.drop a := joinParts len (l.drop a)
+    rw [drop_drop] at h2
+    rw [append_assoc, h2, h1]
   have hlen_mid : ((l.drop a).take len).length = len := by simp; omega
   have hlen_suf : (l.drop (a + len)).length = l.length - (a + len) := by simp
   conv_lhs => rw [hsplit, dirCode_append, dirCode_append, hlen_suf, hlen_mid]
@@ -1297,7 +1314,7 @@ private lemma dirCode_inj : ∀ {l1 l2 : List Dir},
     cases l2 with
     | nil => simp at hl
     | cons d2 ds2 =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hl
+      simp only [lenCons, Nat.add_right_cancel_iff] at hl
       rw [dirCode_cons, dirCode_cons, hl] at hc
       have hlt1 := dirCode_lt ds1
       have hlt2 := dirCode_lt ds2
@@ -1316,7 +1333,7 @@ private lemma dirCode_inj : ∀ {l1 l2 : List Dir},
 -- 2. Bridge ewFastPair = ewSlow
 private def firesCode (pc : PatCode) (c10 : ℕ) : Bool :=
   Nat.beq ((c10 / pc.shift) % pc.modMask) pc.patCode &&
-  !(pc.forbids.any fun fb => Nat.beq ((c10 / fb.1) % fb.2.1) fb.2.2)
+  !(pc.forbids.any λ fb ↦ Nat.beq ((c10 / fb.1) % fb.2.1) fb.2.2)
 
 private def stepPatCode (c : ℕ) (acc : ℕ × ℕ) (pc : PatCode) : ℕ × ℕ :=
   if firesCode pc c then (acc.1 * (2 ^ pc.blkLen - 1), acc.2 * 2 ^ pc.blkLen) else acc
@@ -1349,16 +1366,16 @@ private def nonWMetaOk (pc : PatCode) : Bool :=
   decide (0 < pc.shift) && decide (0 < t) && decide (0 < r) &&
   decide (pc.shift * t = 1024) && decide (pc.modMask = t * 16 * r)
 
-private theorem nonW_all_metaOk : (patCodeList.drop 4).all nonWMetaOk = true := by
+private lemma nonW_all_metaOk : (patCodeList.drop 4).all nonWMetaOk = true := by
   decide
 
 private lemma firesCode_false_of_k34 {c : ℕ} {pc : PatCode} (hmeta : nonWMetaOk pc = true)
     (hne : k34Of pc ≠ (c / 1024) % 16) : firesCode pc c = false := by
-  simp only [nonWMetaOk, Bool.and_eq_true, decide_eq_true_eq] at hmeta
+  simp only [nonWMetaOk, andTrue, decide_eq_true_eq] at hmeta
   rcases hmeta with ⟨⟨⟨⟨_, ht⟩, hr⟩, hmul⟩, hmask⟩
   rw [firesCode]
   suffices h : Nat.beq ((c / pc.shift) % pc.modMask) pc.patCode = false by simp [h]
-  apply Bool.eq_false_iff.mpr
+  apply Bool.eq_false_iff.2
   intro hbeq
   rw [Nat.beq_eq] at hbeq
   apply hne
@@ -1369,14 +1386,14 @@ private lemma firesCode_false_of_k34 {c : ℕ} {pc : PatCode} (hmeta : nonWMetaO
 
 private lemma foldl_stepPatCode_filter (c k : ℕ) (hk : (c / 1024) % 16 = k)
     (l : List PatCode) (hl : l.all nonWMetaOk = true) (acc : ℕ × ℕ) :
-    l.foldl (stepPatCode c) acc = (l.filter (fun pc => Nat.beq (k34Of pc) k)).foldl (stepPatCode c) acc := by
+    l.foldl (stepPatCode c) acc = (l.filter (λ pc ↦ Nat.beq (k34Of pc) k)).foldl (stepPatCode c) acc := by
   induction l generalizing acc with
   | nil => simp
   | cons pc rest ih =>
-    simp only [List.all_cons, Bool.and_eq_true] at hl
-    simp only [List.foldl_cons, List.filter_cons]
+    simp only [all_cons, andTrue] at hl
+    simp only [foldl_cons, List.filter_cons]
     by_cases hkpc : Nat.beq (k34Of pc) k = true
-    · simp only [hkpc, ↓reduceIte, List.foldl_cons]
+    · simp only [hkpc, ↓reduceIte, foldl_cons]
       exact ih hl.2 _
     · have hne : k34Of pc ≠ (c / 1024) % 16 := by
         rw [hk]
@@ -1390,18 +1407,18 @@ private lemma foldl_stepPatCode_filter (c k : ℕ) (hk : (c / 1024) % 16 = k)
 
 private lemma ewW_eq (c : ℕ) : ewW c = (patCodeList.take 4).foldl (stepPatCode c) (1, 2) := by
   by_cases h2 : c % 16 = 2
-  · simp [ewW, h2, ewW_2, patCodeList, patList, stepPatCode, firesCode, Bool.cond_eq_ite]
+  · simp [ewW, h2, ewW_2, patCodeList, patList, pairPaths, sliceEq, stepPatCode, firesCode, Bool.cond_eq_ite]
   by_cases h3 : c % 16 = 3
-  · simp [ewW, h3, ewW_3, patCodeList, patList, stepPatCode, firesCode, Bool.cond_eq_ite]
+  · simp [ewW, h3, ewW_3, patCodeList, patList, pairPaths, sliceEq, stepPatCode, firesCode, Bool.cond_eq_ite]
   by_cases h9 : c % 16 = 9
-  · simp [ewW, h9, ewW_9, patCodeList, patList, stepPatCode, firesCode, Bool.cond_eq_ite]
+  · simp [ewW, h9, ewW_9, patCodeList, patList, pairPaths, sliceEq, stepPatCode, firesCode, Bool.cond_eq_ite]
   by_cases h13 : c % 16 = 13
-  · simp [ewW, h13, ewW_13, patCodeList, patList, stepPatCode, firesCode, Bool.cond_eq_ite]
+  · simp [ewW, h13, ewW_13, patCodeList, patList, pairPaths, sliceEq, stepPatCode, firesCode, Bool.cond_eq_ite]
   have hlt : c % 16 < 16 := Nat.mod_lt c (by decide)
   interval_cases h : c % 16
   all_goals first
     | contradiction
-    | simp [ewW, h, patCodeList, patList, stepPatCode, firesCode]
+    | simp [ewW, h, patCodeList, patList, pairPaths, sliceEq, stepPatCode, firesCode]
 
 private lemma ewNonW_eq (c : ℕ) (acc : ℕ × ℕ) :
     ewNonW c acc = (patCodeList.drop 4).foldl (stepPatCode c) acc := by
@@ -1410,15 +1427,15 @@ private lemma ewNonW_eq (c : ℕ) (acc : ℕ × ℕ) :
   interval_cases h : (c / 1024) % 16
   all_goals
     first
-    | (simp [ewNonW, h, patCodeList, patList, k34Of]; done)
+    | (simp [ewNonW, h, patCodeList, patList, pairPaths, sliceEq, k34Of]; done)
     | simp [ewNonW, h, ewK_2, ewK_3, ewK_6, ewK_7, ewK_9, ewK_10, ewK_13, ewK_15,
-        patCodeList, patList, k34Of, stepPatCode, firesCode, Bool.cond_eq_ite,
+        patCodeList, patList, pairPaths, sliceEq, k34Of, stepPatCode, firesCode, Bool.cond_eq_ite,
         Bool.not_or, Bool.and_assoc]
 
-theorem ewFastPair_eq_ewSlow (c : ℕ) : ewFastPair c = ewSlow c := by
+lemma ewFastPair_eq_ewSlow (c : ℕ) : ewFastPair c = ewSlow c := by
   rw [ewFastPair, ewW_eq, ewNonW_eq, ewSlow]
-  have hp : patCodeList = patCodeList.take 4 ++ patCodeList.drop 4 := (List.take_append_drop 4 patCodeList).symm
-  conv_rhs => rw [hp, List.foldl_append]
+  have hp : patCodeList = patCodeList.take 4 ++ patCodeList.drop 4 := (joinParts 4 patCodeList).symm
+  conv_rhs => rw [hp, foldl_append]
 
 private def checkPairsFlip : List Pat → Bool
   | [] => true
@@ -1427,10 +1444,10 @@ private def checkPairsFlip : List Pat → Bool
     decide (p2.steps = p1.steps.map Dir.flip) &&
     decide (p2.ep = p1.ep) &&
     decide (p2.blk.length = p1.blk.length) &&
-    decide (p2.forbids = p1.forbids.map (fun fb => (fb.1, fb.2.map Dir.flip))) &&
+    decide (p2.forbids = p1.forbids.map (λ fb ↦ (fb.1, fb.2.map Dir.flip))) &&
     checkPairsFlip rest
 
-theorem t_pairs_flip : checkPairsFlip patList = true := by
+lemma t_pairs_flip : checkPairsFlip patList = true := by
   decide
 
 
@@ -1443,7 +1460,7 @@ private structure PerronChecks : Prop where
   pats_valid : ∀ p : Fin 30, checkPatValid (patArr p) = true
   no_distant : ∀ p1 p2 : Fin 30, checkNoDistant (patArr p1) (patArr p2) = true
   touching : ∀ p1 p2 : Fin 30, checkTouchingPair p1 p2 = true
-  perron_p3List : p3List.all (fun t => checkCanon 6 t.1 t.2.1 t.2.2.1 t.2.2.2) = true
+  perron_p3List : p3List.all (λ t ↦ checkCanon 6 t.1 t.2.1 t.2.2.1 t.2.2.2) = true
 
 -- ============================================================
 -- Section B2: Path <-> Directions & Chordless Subsegments
@@ -1493,7 +1510,7 @@ private lemma lexLtZ_vToZ : ∀ (u v : List Vertex),
   | [], _ => by simp [lexLtZ, listLtN]
   | _ :: _, [] => by simp [lexLtZ, listLtN]
   | a :: as, b :: bs => by
-    simp only [List.map_cons, lexLtZ, listLtN]
+    simp only [mapCons, lexLtZ, listLtN]
     by_cases heq : a = b
     · subst heq
       have hna : ¬ vLtN a a := by simp [vLtN]
@@ -1529,9 +1546,9 @@ private lemma stepsOf_length (γ : List Vertex) (hne : γ ≠ []) :
     cases rest with
     | nil => simp [stepsOf]
     | cons b bs =>
-      simp only [stepsOf, List.length_cons]
-      have h := ih (List.cons_ne_nil b bs)
-      simp only [List.length_cons] at h
+      simp only [stepsOf, lenCons]
+      have h := ih (cons_ne_nil b bs)
+      simp only [lenCons] at h
       omega
 
 private lemma adjacent_stepZ {u v : Vertex} (h : adjacent u v) :
@@ -1554,10 +1571,10 @@ private lemma walkZ_stepsOf : ∀ {γ : List Vertex} (hne : γ ≠ []) (_hadj : 
   | [], hne, _ => absurd rfl hne
   | [_], _, _ => by simp [stepsOf, walkZ, vToZ]
   | u :: v :: rest, _, hadj => by
-    simp only [stepsOf, List.head_cons, walkZ, List.map_cons]
+    simp only [stepsOf, head_cons, walkZ, mapCons]
     congr 1
     rw [← adjacent_stepZ hadj.1]
-    exact walkZ_stepsOf (List.cons_ne_nil v rest) hadj.2
+    exact walkZ_stepsOf (cons_ne_nil v rest) hadj.2
 
 private lemma walkZ_length (p : ℤ × ℤ) (ds : List Dir) :
     (walkZ p ds).length = ds.length + 1 := by
@@ -1566,7 +1583,7 @@ private lemma walkZ_length (p : ℤ × ℤ) (ds : List Dir) :
   | cons d ds ih => simp [walkZ, ih]
 
 private lemma walkZ_ne_nil (p : ℤ × ℤ) (ds : List Dir) : walkZ p ds ≠ [] := by
-  rw [← List.length_pos_iff_ne_nil, walkZ_length]
+  rw [← lenPos, walkZ_length]
   omega
 
 private lemma walkZ_shift (dxdy p : ℤ × ℤ) (ds : List Dir) :
@@ -1574,7 +1591,7 @@ private lemma walkZ_shift (dxdy p : ℤ × ℤ) (ds : List Dir) :
   induction ds generalizing p with
   | nil => simp [walkZ, shiftPts]
   | cons d ds ih =>
-    simp only [walkZ, shiftPts, List.map_cons]
+    simp only [walkZ, shiftPts, mapCons]
     congr 1
     have hstep : stepZ (p.1 + dxdy.1, p.2 + dxdy.2) d =
         ((stepZ p d).1 + dxdy.1, (stepZ p d).2 + dxdy.2) := by
@@ -1590,7 +1607,7 @@ private lemma walkZ_take (q : ℤ × ℤ) (l : List Dir) (len : ℕ) :
     cases len with
     | zero => simp [walkZ]
     | succ m =>
-      simp only [walkZ, List.take_succ_cons]
+      simp only [walkZ, take_succ_cons]
       congr 1
       exact ih (stepZ q d) m
 
@@ -1603,8 +1620,8 @@ private lemma walkZ_drop (p : ℤ × ℤ) (ds : List Dir) (a : ℕ) (ha : a ≤ 
     cases ds with
     | nil => simp at ha
     | cons d rest =>
-      simp only [List.length_cons, Nat.add_le_add_iff_right] at ha
-      simp only [walkZ, List.drop_succ_cons, List.getElem_cons_succ]
+      simp only [lenCons, Nat.add_le_add_iff_right] at ha
+      simp only [walkZ, drop_succ_cons, getElem_cons_succ]
       exact ih (stepZ p d) rest ha
 
 private lemma walkZ_subseg (p : ℤ × ℤ) (ds : List Dir) (a len : ℕ) (ha : a ≤ ds.length) :
@@ -1615,6 +1632,23 @@ private lemma walkZ_subseg (p : ℤ × ℤ) (ds : List Dir) (a len : ℕ) (ha : 
   simp only [zero_add] at hshift
   rw [← hshift]
 
+private lemma entryShift {γ : List Vertex} {v : ℤ × ℤ} {l : List (ℤ × ℤ)} {a m k : ℕ}
+    (h : shiftPts v l = ((γ.drop a).take m).map vToZ)
+    (hk : k < l.length) (hp : a + k < γ.length) :
+    (l[k].1 + v.1, l[k].2 + v.2) = vToZ γ[a+k] := by
+  simpa [shiftPts] using getElem_of_eq (i := k) h (by simpa [shiftPts] using hk)
+
+private lemma offsetAt {γ : List Vertex} {v : ℤ × ℤ} {l : List (ℤ × ℤ)} {a b m k : ℕ}
+    (h : shiftPts v l = ((γ.drop a).take m).map vToZ)
+    (hk : k < l.length) (hb : b < γ.length) (he : a + k = b) :
+    l.getD k (0, 0) = ((vToZ γ[b]).1 - v.1, (vToZ γ[b]).2 - v.2) := by
+  subst b
+  rw [List.getD_eq_getElem _ _ hk]
+  have h' := entryShift h hk hb
+  ext
+  · have := congrArg Prod.fst h'; omega
+  · have := congrArg Prod.snd h'; omega
+
 private lemma walkZ_subseg_vToZ {p : ℤ × ℤ} {ds : List Dir} {γ : List Vertex}
     (hw : walkZ p ds = γ.map vToZ) (hγ_len : γ.length = ds.length + 1)
     {a len : ℕ} (ha : a ≤ ds.length) :
@@ -1622,13 +1656,9 @@ private lemma walkZ_subseg_vToZ {p : ℤ × ℤ} {ds : List Dir} {γ : List Vert
       ((γ.drop a).take (len + 1)).map vToZ := by
   have hsub := walkZ_subseg p ds a len ha
   have hpt : (walkZ p ds)[a]'(by rw [walkZ_length]; omega) = vToZ (γ[a]'(by omega)) := by
-    have h1 := congrArg (fun l : List (ℤ × ℤ) => l[a]?) hw
-    have ha_w : a < (walkZ p ds).length := by rw [walkZ_length]; omega
-    have ha_m : a < (γ.map vToZ).length := by simp [hγ_len]; omega
-    rw [List.getElem?_eq_getElem ha_w, List.getElem?_eq_getElem ha_m, Option.some_inj] at h1
-    simpa using h1
+    simpa using getElem_of_eq (i := a) hw (by rw [walkZ_length]; omega)
   rw [hpt] at hsub
-  rw [← hsub, hw, ← List.map_drop, ← List.map_take]
+  rw [← hsub, hw, ← map_drop, ← map_take]
 
 private lemma l1DistZ_shift (dxy u v : ℤ × ℤ) :
     l1DistZ (u.1 + dxy.1, u.2 + dxy.2) (v.1 + dxy.1, v.2 + dxy.2) = l1DistZ u v := by
@@ -1640,13 +1670,13 @@ private lemma noChordFrom_iff (p : ℤ × ℤ) (l : List (ℤ × ℤ)) :
   induction l with
   | nil => simp [noChordFrom]
   | cons q rest ih =>
-    simp only [noChordFrom, Bool.and_eq_true, decide_eq_true_eq, ih, List.mem_cons]
+    simp only [noChordFrom, andTrue, decide_eq_true_eq, ih, List.mem_cons]
     constructor
     · rintro ⟨hpq, hrest⟩ r (rfl | hr)
       · exact hpq
       · exact hrest r hr
     · intro h
-      exact ⟨h q (Or.inl rfl), fun r hr => h r (Or.inr hr)⟩
+      exact ⟨h q (Or.inl rfl), λ r hr ↦ h r (Or.inr hr)⟩
 
 private lemma isChordlessPts_iff : ∀ (pts : List (ℤ × ℤ)),
     isChordlessPts pts = true ↔
@@ -1654,11 +1684,11 @@ private lemma isChordlessPts_iff : ∀ (pts : List (ℤ × ℤ)),
         2 ≤ l1DistZ (pts[i]'(Nat.lt_of_lt_of_le (by omega) hj)) (pts[j]'hj)
   | [] => by simp [isChordlessPts]
   | [p] => by
-    simp only [isChordlessPts, List.length_singleton, true_iff]
+    simp only [isChordlessPts, lenOne, true_iff]
     intro i j hij hj
     omega
   | p :: q :: rest => by
-    simp only [isChordlessPts, Bool.and_eq_true, noChordFrom_iff, isChordlessPts_iff (q :: rest)]
+    simp only [isChordlessPts, andTrue, noChordFrom_iff, isChordlessPts_iff (q :: rest)]
     constructor
     · rintro ⟨hhead, htail⟩ i j hij hj
       cases i with
@@ -1669,28 +1699,28 @@ private lemma isChordlessPts_iff : ∀ (pts : List (ℤ × ℤ)),
           cases j1 with
           | zero => omega
           | succ j2 =>
-            simp only [List.getElem_cons_zero, List.getElem_cons_succ]
+            simp only [getElem_cons_zero, getElem_cons_succ]
             apply hhead
-            exact List.getElem_mem (by simp only [List.length_cons] at hj; omega)
+            exact getElem_mem (by simp only [lenCons] at hj; omega)
       | succ i1 =>
         cases j with
         | zero => omega
         | succ j1 =>
-          simp only [List.getElem_cons_succ]
-          exact htail i1 j1 (by omega) (by simp only [List.length_cons] at hj ⊢; omega)
+          simp only [getElem_cons_succ]
+          exact htail i1 j1 (by omega) (by simp only [lenCons] at hj ⊢; omega)
     · intro h
       refine ⟨?_, ?_⟩
       · intro r hr
-        rcases List.mem_iff_getElem.mp hr with ⟨k, hk, rfl⟩
+        rcases atIff.1 hr with ⟨k, hk, rfl⟩
         have hj : k + 2 < (p :: q :: rest).length := by simp; omega
         simpa using h 0 (k + 2) (by omega) hj
       · intro i j hij hj
-        have h1 := h (i + 1) (j + 1) (by omega) (by simp only [List.length_cons] at hj ⊢; omega)
-        simpa only [List.getElem_cons_succ] using h1
+        have h1 := h (i + 1) (j + 1) (by omega) (by simp only [lenCons] at hj ⊢; omega)
+        simpa only [getElem_cons_succ] using h1
 
 private lemma isChordlessPts_shift (dxy : ℤ × ℤ) (pts : List (ℤ × ℤ)) :
     isChordlessPts (shiftPts dxy pts) = isChordlessPts pts := by
-  apply Bool.eq_iff_iff.mpr
+  apply boolIff.2
   rw [isChordlessPts_iff, isChordlessPts_iff]
   constructor
   · intro h i j hij hj
@@ -1713,7 +1743,7 @@ private lemma isChordless_subseg_of_chordless {γ : List Vertex} (hγ_adj : isAd
   have hsub := walkZ_subseg_vToZ hw (by omega) (a := a) (len := len) ha
   rw [← isChordlessPts_shift (vToZ (γ[a]'(by omega))), hsub, isChordlessPts_iff]
   intro i j hij hj
-  simp only [List.length_map, List.length_take, List.length_drop] at hj
+  simp only [length_map, lenTake, lenDrop] at hj
   have hga : a + j < γ.length := by omega
   have heq_i : (((γ.drop a).take (len + 1)).map vToZ)[i]'(by simp; omega) =
       vToZ (γ[a + i]'(by omega)) := by simp
@@ -1724,20 +1754,20 @@ private lemma isChordless_subseg_of_chordless {γ : List Vertex} (hγ_adj : isAd
 
 private lemma inBBox_shift (dxy : ℤ × ℤ) (pts : List (ℤ × ℤ)) (z : ℤ × ℤ) :
     inBBox (shiftPts dxy pts) (z.1 + dxy.1, z.2 + dxy.2) = inBBox pts z := by
-  simp only [inBBox, shiftPts, List.any_map]
+  simp only [inBBox, shiftPts, any_map]
   congr 1
   · congr 1
     · congr 1
-      · apply Bool.eq_iff_iff.mpr; simp [Function.comp_def]
-      · apply Bool.eq_iff_iff.mpr; simp [Function.comp_def]
-    · apply Bool.eq_iff_iff.mpr; simp [Function.comp_def]
-  · apply Bool.eq_iff_iff.mpr; simp [Function.comp_def]
+      · apply boolIff.2; simp [Function.comp_def]
+      · apply boolIff.2; simp [Function.comp_def]
+    · apply boolIff.2; simp [Function.comp_def]
+  · apply boolIff.2; simp [Function.comp_def]
 
 private lemma validV_of_inBBox {w r : ℕ} {pts : List (ℤ × ℤ)}
     (hpts_val : ∀ p ∈ pts, ∃ u : Vertex, validV w r u ∧ vToZ u = p)
     {z : ℤ × ℤ} (hz : inBBox pts z = true) :
     1 ≤ z.1 ∧ z.1 ≤ (w : ℤ) ∧ 0 ≤ z.2 ∧ z.2 < (2 * r + 2 : ℤ) := by
-  simp only [inBBox, Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq] at hz
+  simp only [inBBox, andTrue, any_eq_true, decide_eq_true_eq] at hz
   rcases hz with ⟨⟨⟨⟨p1, hp1, h1⟩, ⟨p2, hp2, h2⟩⟩, ⟨p3, hp3, h3⟩⟩, ⟨p4, hp4, h4⟩⟩
   rcases hpts_val p1 hp1 with ⟨u1, hu1, rfl⟩
   rcases hpts_val p2 hp2 with ⟨u2, hu2, rfl⟩
@@ -1756,11 +1786,11 @@ private lemma validV_toNat_eq {w r : ℕ} {z : ℤ × ℤ}
   refine ⟨⟨by omega, by omega, by omega⟩, ?_⟩
   ext <;> simp [vToZ] <;> omega
 
-private noncomputable def lexMinArmPath {w r : ℕ} (a : CellColouring w r) : Option (List Vertex) := by
+private noncomputable def lexMinArmPath {w r : ℕ} (a : Cells w r) : Option (List Vertex) := by
   classical
   exact if h : armTrue a then some (Classical.choose (exists_lexMin_armPath h)) else none
 
-private noncomputable def armPathCoords {w r : ℕ} (a : CellColouring w r) : Option (Fin w × List Dir) := by
+private noncomputable def armPathCoords {w r : ℕ} (a : Cells w r) : Option (Fin w × List Dir) := by
   classical
   exact match lexMinArmPath a with
   | none => none
@@ -1768,23 +1798,23 @@ private noncomputable def armPathCoords {w r : ℕ} (a : CellColouring w r) : Op
     if h : isArmPath a γ then
       let hne := h.1
       let u0 := γ.head hne
-      let hv := (h.2.1 u0 (List.head_mem hne)).1
+      let hv := (h.2.1 u0 (head_mem hne)).1
       some (⟨u0.1 - 1, by rcases hv with ⟨h1, h2, _⟩; omega⟩, stepsOf γ)
     else none
 
-private lemma armPathCoords_some_of_armTrue {w r : ℕ} {a : CellColouring w r} (h : armTrue a) :
+private lemma armPathCoords_some_of_armTrue {w r : ℕ} {a : Cells w r} (h : armTrue a) :
     ∃ x0 ds, armPathCoords a = some (x0, ds) := by
   let γ := Classical.choose (exists_lexMin_armPath h)
   have hlex : lexMinArmPath a = some γ := by
     simp [lexMinArmPath, h, γ]
   have hspec := Classical.choose_spec (exists_lexMin_armPath h)
   have harm : isArmPath a γ := hspec.1
-  have hv := (harm.2.1 (γ.head harm.1) (List.head_mem harm.1)).1
+  have hv := (harm.2.1 (γ.head harm.1) (head_mem harm.1)).1
   let x0 : Fin w := ⟨(γ.head harm.1).1 - 1, by rcases hv with ⟨h1, h2, _⟩; omega⟩
   refine ⟨x0, stepsOf γ, ?_⟩
   simp [armPathCoords, hlex, harm, x0]
 
-private lemma armPathCoords_spec {w r : ℕ} {a : CellColouring w r} {x0 : Fin w} {ds : List Dir}
+private lemma armPathCoords_spec {w r : ℕ} {a : Cells w r} {x0 : Fin w} {ds : List Dir}
     (h : armPathCoords a = some (x0, ds)) :
     ∃ γ : List Vertex,
       isArmPath a γ ∧
@@ -1807,15 +1837,15 @@ private lemma armPathCoords_spec {w r : ℕ} {a : CellColouring w r} {x0 : Fin w
     dsimp only at h
     have hspec := Classical.choose_spec (exists_lexMin_armPath ha)
     have harm : isArmPath a γ := hspec.1
-    rw [dif_pos harm, Option.some_inj, Prod.mk.injEq] at h
+    rw [dif_pos harm, someEq, Prod.mk.injEq] at h
     rcases h with ⟨hx0, hds⟩
     have hne := harm.1
     have hnodup := min_armPath_nodup harm hspec.2.1
     have hlen_ge := min_armPath_len_ge harm
     have hlen_le := min_armPath_len_le harm hnodup
     have hsteps_len := stepsOf_length γ hne
-    have hhead_v := (harm.2.1 _ (List.head_mem hne)).1
-    have hhead_y : (γ.head hne).2 = r + 1 := harm.2.2.2.1 _ (by simp [List.head?_eq_some_head hne])
+    have hhead_v := (harm.2.1 _ (head_mem hne)).1
+    have hhead_y : (γ.head hne).2 = r + 1 := harm.2.2.2.1 _ (by simp [head?_eq_some_head hne])
     have hx0_eq : x0.1 + 1 = (γ.head hne).1 := by
       have : x0.1 = (γ.head hne).1 - 1 := congrArg Fin.val hx0 |>.symm
       rcases hhead_v with ⟨h1, _, _⟩
@@ -1842,13 +1872,13 @@ private lemma list_any_eq_of_forall {α : Type*} (l : List α) {p q : α → Boo
   induction l with
   | nil => rfl
   | cons a rest ih =>
-    simp only [List.any_cons]
-    rw [h a (by simp), ih (fun x hx => h x (by simp [hx]))]
+    simp only [any_cons]
+    rw [h a (by simp), ih (λ x hx ↦ h x (by simp [hx]))]
 
 private lemma mem_p3List_check :
-    Dir.all.all (fun d0 =>
-      Dir.all.all (fun d1 =>
-        Dir.all.all (fun d2 =>
+    Dir.all.all (λ d0 ↦
+      Dir.all.all (λ d1 ↦
+        Dir.all.all (λ d2 ↦
           cond (!hasSFirstList [d0, d1, d2] && isChordless [d0, d1, d2])
             (let rw := revWalkN (10, 10) [(10, 10)] [d0, d1, d2]
              p3List.contains (decide (Dir.N ∈ [d0, d1, d2]), dirCode [d0, d1, d2], (rw.1, rw.2.1), rw.2.2))
@@ -1860,15 +1890,15 @@ private lemma mem_p3List_of_valid : ∀ d0 d1 d2 : Dir,
     (let rw := revWalkN (10, 10) [(10, 10)] [d0, d1, d2]
      (decide (Dir.N ∈ [d0, d1, d2]), dirCode [d0, d1, d2], (rw.1, rw.2.1), rw.2.2) ∈ p3List) := by
   intro d0 d1 d2 hsf hch
-  have h := List.all_eq_true.mp mem_p3List_check d0 (Dir.mem_all d0)
-  have h1 := List.all_eq_true.mp h d1 (Dir.mem_all d1)
-  have h2 := List.all_eq_true.mp h1 d2 (Dir.mem_all d2)
-  simp only [hsf, hch, Bool.not_false, Bool.and_self, cond_true, List.contains_eq_mem,
+  have h := allT.1 mem_p3List_check d0 (Dir.mem_all d0)
+  have h1 := allT.1 h d1 (Dir.mem_all d1)
+  have h2 := allT.1 h1 d2 (Dir.mem_all d2)
+  simp only [hsf, hch, Bool.not_false, Bool.and_self, cond_true, contains_eq_mem,
     decide_eq_true_eq] at h2
   exact h2
 
 private lemma patList_eq_map_finRange :
-    patList = (List.finRange 30).map patArr := by
+    patList = (finRange 30).map patArr := by
   decide
 
 private def firesList (pat : Pat) (ext : List Dir) : Bool :=
@@ -1877,7 +1907,7 @@ private def firesList (pat : Pat) (ext : List Dir) : Bool :=
   decide (pat.ep ≤ 10) &&
   decide (L ≤ pat.ep) &&
   decide ((ext.drop a).take L = pat.steps) &&
-  !(pat.forbids.any fun fb =>
+  !(pat.forbids.any λ fb ↦
     decide (fb.1 + fb.2.length ≤ 10) &&
     decide ((ext.drop fb.1).take fb.2.length = fb.2))
 
@@ -1890,14 +1920,14 @@ private def edgeNumDenList (ext : List Dir) : ℕ × ℕ :=
 private lemma firesList_eq_firesCode {pat : Pat} (hpat : checkPatValid pat = true)
     {ext : List Dir} (hext : ext.length = 10) :
     firesList pat ext = firesCode pat.pc (dirCode ext) := by
-  simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hpat
+  simp only [checkPatValid, andTrue, decide_eq_true_eq] at hpat
   rcases hpat with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, hLep⟩, hep10⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, hfb⟩, hpc⟩
   rw [firesList, firesCode, hpc]
   dsimp only
   simp only [hep10, decide_true, Bool.true_and, hLep]
   have hmain : decide ((ext.drop (pat.ep - pat.steps.length)).take pat.steps.length = pat.steps) =
       Nat.beq ((dirCode ext / 4 ^ (10 - pat.ep)) % 4 ^ pat.steps.length) (dirCode pat.steps) := by
-    apply Bool.eq_iff_iff.mpr
+    apply boolIff.2
     rw [decide_eq_true_eq, Nat.beq_eq]
     have hslice := dirCode_slice ext (pat.ep - pat.steps.length) pat.steps.length (by omega)
     rw [hext, show (pat.ep - pat.steps.length) + pat.steps.length = pat.ep by omega] at hslice
@@ -1910,14 +1940,14 @@ private lemma firesList_eq_firesCode {pat : Pat} (hpat : checkPatValid pat = tru
       · exact hc
   rw [hmain]
   congr 2
-  rw [List.any_map]
+  rw [any_map]
   apply list_any_eq_of_forall
   intro fb hf
   have hfb10 : fb.1 + fb.2.length ≤ 10 := by
-    have := List.all_eq_true.mp hfb fb hf
+    have := allT.1 hfb fb hf
     simpa using this
   simp only [hfb10, decide_true, Bool.true_and, Function.comp_apply]
-  apply Bool.eq_iff_iff.mpr
+  apply boolIff.2
   rw [decide_eq_true_eq, Nat.beq_eq]
   have hslice := dirCode_slice ext fb.1 fb.2.length (by omega)
   rw [hext] at hslice
@@ -1932,26 +1962,26 @@ private lemma firesList_eq_firesCode {pat : Pat} (hpat : checkPatValid pat = tru
 private lemma edgeNumDenList_eq_ewSlow (hc : ∀ p : Fin 30, checkPatValid (patArr p) = true)
     {ext : List Dir} (hext : ext.length = 10) :
     edgeNumDenList ext = ewSlow (dirCode ext) := by
-  rw [edgeNumDenList, ewSlow, patCodeList, List.foldl_map]
+  rw [edgeNumDenList, ewSlow, patCodeList, foldl_map]
   suffices h : ∀ (l : List Pat) (_hl : ∀ pat ∈ l, checkPatValid pat = true) (acc : ℕ × ℕ),
       l.foldl (stepPatList ext) acc =
-        l.foldl (fun acc pat => stepPatCode (dirCode ext) acc pat.pc) acc by
+        l.foldl (λ acc pat ↦ stepPatCode (dirCode ext) acc pat.pc) acc by
     apply h
     intro pat hpat
-    rw [patList_eq_map_finRange, List.mem_map] at hpat
+    rw [patList_eq_map_finRange, memMap] at hpat
     rcases hpat with ⟨p, _, rfl⟩
     exact hc p
   intro l hl acc
   induction l generalizing acc with
   | nil => simp
   | cons pat rest ih =>
-    simp only [List.foldl_cons, stepPatList, stepPatCode]
+    simp only [foldl_cons, stepPatList, stepPatCode]
     have hpat : checkPatValid pat = true := hl pat (by simp)
     have hvalid_pc := hpat
-    simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hvalid_pc
+    simp only [checkPatValid, andTrue, decide_eq_true_eq] at hvalid_pc
     have hblk : pat.pc.blkLen = pat.blk.length := by rw [hvalid_pc.2]
     rw [firesList_eq_firesCode hpat hext, hblk]
-    exact ih (fun q hq => hl q (by simp [hq])) _
+    exact ih (λ q hq ↦ hl q (by simp [hq])) _
 
 private lemma dir_list_flip_involutive (l : List Dir) :
     (l.map Dir.flip).map Dir.flip = l := by
@@ -1961,7 +1991,7 @@ private lemma dir_list_flip_involutive (l : List Dir) :
 
 private lemma list_slice_flip (ext : List Dir) (a len : ℕ) :
     ((ext.map Dir.flip).drop a).take len = ((ext.drop a).take len).map Dir.flip := by
-  rw [← List.map_drop, ← List.map_take]
+  rw [← map_drop, ← map_take]
 
 private lemma list_map_flip_eq_iff (l1 l2 : List Dir) :
     l1.map Dir.flip = l2.map Dir.flip ↔ l1 = l2 := by
@@ -1975,18 +2005,18 @@ private lemma list_map_flip_eq_iff (l1 l2 : List Dir) :
 private lemma firesList_flip (p1 p2 : Pat)
     (hsteps : p2.steps = p1.steps.map Dir.flip)
     (hep : p2.ep = p1.ep)
-    (hfb : p2.forbids = p1.forbids.map (fun fb => (fb.1, fb.2.map Dir.flip)))
+    (hfb : p2.forbids = p1.forbids.map (λ fb ↦ (fb.1, fb.2.map Dir.flip)))
     (ext : List Dir) :
     firesList p2 (ext.map Dir.flip) = firesList p1 ext := by
   rw [firesList, firesList]
-  have hL : p2.steps.length = p1.steps.length := by rw [hsteps, List.length_map]
+  have hL : p2.steps.length = p1.steps.length := by rw [hsteps, length_map]
   rw [hL, hep, hsteps, list_slice_flip]
   simp only [list_map_flip_eq_iff]
   congr 2
-  rw [hfb, List.any_map]
+  rw [hfb, any_map]
   apply list_any_eq_of_forall
   intro fb _
-  simp only [Function.comp_apply, List.length_map, list_slice_flip, list_map_flip_eq_iff]
+  simp only [Function.comp_apply, length_map, list_slice_flip, list_map_flip_eq_iff]
 
 private lemma stepPatList_swap (ext : List Dir) (p1 p2 : Pat)
     (h12 : firesList p2 (ext.map Dir.flip) = firesList p1 ext)
@@ -2008,22 +2038,22 @@ private lemma foldl_pairs_flip (ext : List Dir) : ∀ (l : List Pat)
   | [], _, acc => by simp
   | [_], hp, _ => by simp [checkPairsFlip] at hp
   | p1 :: p2 :: rest, hp, acc => by
-    simp only [checkPairsFlip, Bool.and_eq_true, decide_eq_true_eq] at hp
+    simp only [checkPairsFlip, andTrue, decide_eq_true_eq] at hp
     rcases hp with ⟨⟨⟨⟨hsteps, hep⟩, hblk⟩, hfb⟩, hrest⟩
     have hsteps' : p1.steps = p2.steps.map Dir.flip := by
       rw [hsteps, dir_list_flip_involutive]
-    have hfb' : p1.forbids = p2.forbids.map (fun fb => (fb.1, fb.2.map Dir.flip)) := by
+    have hfb' : p1.forbids = p2.forbids.map (λ fb ↦ (fb.1, fb.2.map Dir.flip)) := by
       rw [hfb]
       symm
       induction p1.forbids with
       | nil => rfl
       | cons fb fbs ihf =>
-        simp only [List.map_cons, ihf]
+        simp only [mapCons, ihf]
         congr 1
         exact Prod.ext rfl (dir_list_flip_involutive fb.2)
     have h12 := firesList_flip p1 p2 hsteps hep hfb ext
     have h21 := firesList_flip p2 p1 hsteps' hep.symm hfb' ext
-    simp only [List.foldl_cons]
+    simp only [foldl_cons]
     rw [stepPatList_swap ext p1 p2 h12 h21 hblk acc]
     exact foldl_pairs_flip ext rest hrest _
 
@@ -2055,7 +2085,7 @@ private lemma hasSFirst9_go_dirCode : ∀ (ds : List Dir),
     hasSFirst9.go (dirCode ds) ds.length = hasSFirstList ds
   | [] => by simp [hasSFirst9.go, hasSFirstList]
   | d :: ds => by
-    rw [List.length_cons, dirCode_cons]
+    rw [lenCons, dirCode_cons]
     simp only [hasSFirst9.go]
     have hlt := dirCode_lt ds
     have hpos : 0 < 4 ^ ds.length := by positivity
@@ -2080,14 +2110,14 @@ private lemma hasSFirst9_dirCode {s : List Dir} (hs : s.length = 9) :
 
 private lemma flipCode9_go_dirCode (ds : List Dir) :
     flipCode9.go ds.length (dirCode ds) = dirCode (ds.map Dir.flip) := by
-  induction ds using List.reverseRecOn with
+  induction ds using reverseRecOn with
   | nil => simp [flipCode9.go, dirCode]
   | append_singleton pref d ih =>
-    rw [List.length_append, List.length_singleton, List.map_append, List.map_singleton]
+    rw [length_append, lenOne, map_append, map_singleton]
     rw [dirCode_append, dirCode_append]
     have h1 : dirCode [d] = d.toNat := by cases d <;> rfl
     have h2 : dirCode [d.flip] = d.flip.toNat := by cases d <;> rfl
-    rw [List.length_singleton, pow_one, h1, h2]
+    rw [lenOne, pow_one, h1, h2]
     simp only [flipCode9.go]
     have hdlt : d.toNat < 4 := by cases d <;> decide
     have hmod : (dirCode pref * 4 + d.toNat) % 4 = d.toNat := by
@@ -2097,7 +2127,7 @@ private lemma flipCode9_go_dirCode (ds : List Dir) :
         Nat.div_eq_of_lt hdlt, zero_add]
     have hfd : cond (Nat.beq d.toNat 2) 3 (cond (Nat.beq d.toNat 3) 2 d.toNat) = d.flip.toNat := by
       cases d <;> decide
-    rw [hmod, hdiv, hfd, ih, List.length_singleton, pow_one]
+    rw [hmod, hdiv, hfd, ih, lenOne, pow_one]
 
 private lemma flipCode9_dirCode {s : List Dir} (hs : s.length = 9) :
     flipCode9 (dirCode s) = dirCode (s.map Dir.flip) := by
@@ -2111,8 +2141,8 @@ private lemma hasSFirstList_flip_false : ∀ {s : List Dir},
   | [], h => by simp [hasSFirstList] at h
   | .N :: _, h => by simp [hasSFirstList] at h
   | .S :: _, _ => by simp [Dir.flip, hasSFirstList]
-  | .E :: ds, h => by simp only [List.map_cons, Dir.flip, hasSFirstList]; exact hasSFirstList_flip_false h
-  | .W :: ds, h => by simp only [List.map_cons, Dir.flip, hasSFirstList]; exact hasSFirstList_flip_false h
+  | .E :: ds, h => by simp only [mapCons, Dir.flip, hasSFirstList]; exact hasSFirstList_flip_false h
+  | .W :: ds, h => by simp only [mapCons, Dir.flip, hasSFirstList]; exact hasSFirstList_flip_false h
 
 private lemma flip_eq_self_of_both_false : ∀ {s : List Dir},
     hasSFirstList s = false → hasSFirstList (s.map Dir.flip) = false → s.map Dir.flip = s
@@ -2120,11 +2150,11 @@ private lemma flip_eq_self_of_both_false : ∀ {s : List Dir},
   | .N :: _, _, hf => by simp [Dir.flip, hasSFirstList] at hf
   | .S :: _, h, _ => by simp [hasSFirstList] at h
   | .E :: ds, h, hf => by
-    simp only [List.map_cons, Dir.flip] at hf ⊢
+    simp only [mapCons, Dir.flip] at hf ⊢
     congr 1
     exact flip_eq_self_of_both_false h hf
   | .W :: ds, h, hf => by
-    simp only [List.map_cons, Dir.flip] at hf ⊢
+    simp only [mapCons, Dir.flip] at hf ⊢
     congr 1
     exact flip_eq_self_of_both_false h hf
 
@@ -2145,11 +2175,11 @@ private lemma vVal_flip {s : List Dir} (hs : s.length = 9) :
       simp [h1, heq]
 
 private lemma walkZ_flip (p : ℤ × ℤ) (ds : List Dir) :
-    walkZ (p.1, -p.2) (ds.map Dir.flip) = (walkZ p ds).map (fun q => (q.1, -q.2)) := by
+    walkZ (p.1, -p.2) (ds.map Dir.flip) = (walkZ p ds).map (λ q ↦ (q.1, -q.2)) := by
   induction ds generalizing p with
   | nil => simp [walkZ]
   | cons d rest ih =>
-    simp only [List.map_cons, walkZ]
+    simp only [mapCons, walkZ]
     congr 1
     have hstep : stepZ (p.1, -p.2) d.flip = ((stepZ p d).1, -(stepZ p d).2) := by
       cases d <;> simp [Dir.flip, stepZ] <;> ring
@@ -2162,7 +2192,7 @@ private lemma isChordless_flip (ds : List Dir) :
   have hw := walkZ_flip (0, 0) ds
   simp only [neg_zero] at hw
   rw [hw]
-  apply Bool.eq_iff_iff.mpr
+  apply boolIff.2
   rw [isChordlessPts_iff, isChordlessPts_iff]
   have hdist : ∀ u v : ℤ × ℤ, l1DistZ (u.1, -u.2) (v.1, -v.2) = l1DistZ u v := by
     intro u v
@@ -2189,10 +2219,10 @@ private lemma dir_not_N_S_hasSFirst_append {pref : List Dir}
     | S => simp [hasSFirstList] at hsf
     | E =>
       simp only [List.cons_append, hasSFirstList]
-      exact ih hsf (fun h => hn (by simp [h]))
+      exact ih hsf (λ h ↦ hn (by simp [h]))
     | W =>
       simp only [List.cons_append, hasSFirstList]
-      exact ih hsf (fun h => hn (by simp [h]))
+      exact ih hsf (λ h ↦ hn (by simp [h]))
 
 private lemma hasSFirst_append_of_N_mem {pref : List Dir}
     (hsf : hasSFirstList pref = false) (hn : Dir.N ∈ pref) (d : Dir) :
@@ -2224,10 +2254,10 @@ private lemma isChordless_take {ds : List Dir} (h : isChordless ds = true) (m : 
   rw [← walkZ_take, isChordlessPts_iff]
   rw [isChordlessPts_iff] at h
   intro i j hij hj
-  simp only [List.length_take] at hj
+  simp only [lenTake] at hj
   have hj' : j < (walkZ (0, 0) ds).length := by omega
   have := h i j hij hj'
-  simpa [List.getElem_take] using this
+  simpa [getElem_take] using this
 
 private lemma walkZ_pos_of_len_le {ds : List Dir} (h : ds.length ≤ 9) :
     ∀ p ∈ walkZ ((10 : ℤ), (10 : ℤ)) ds, 1 ≤ p.1 ∧ 1 ≤ p.2 := by
@@ -2238,16 +2268,16 @@ private lemma walkZ_pos_of_len_le {ds : List Dir} (h : ds.length ≤ 9) :
   induction l generalizing x y with
   | nil =>
     intro hx hy p hp
-    simp only [walkZ, List.mem_singleton] at hp
+    simp only [walkZ, mem_singleton] at hp
     subst hp
     omega
   | cons d rest ih =>
     intro hx hy p hp
     simp only [walkZ, List.mem_cons] at hp
     rcases hp with rfl | hp
-    · simp only [List.length_cons] at hx hy; omega
+    · simp only [lenCons] at hx hy; omega
     · apply ih (stepZ (x, y) d).1 (stepZ (x, y) d).2 _ _ _ hp <;>
-      · cases d <;> simp only [stepZ, List.length_cons] at * <;> omega
+      · cases d <;> simp only [stepZ, lenCons] at * <;> omega
 
 private lemma stepZ_to_stepN {u : ℕ × ℕ} (hu : 1 ≤ u.1 ∧ 1 ≤ u.2) (d : Dir) :
     vToZ (stepN u d.toNat) = stepZ (vToZ u) d := by
@@ -2283,7 +2313,7 @@ private lemma revWalkN_inv (pref : List Dir) (h : pref.length ≤ 9) :
     rw.2.2 ≠ [] ∧
     rw.2.2.head? = some (rw.1, rw.2.1) ∧
     rw.2.2.map vToZ = (walkZ ((10 : ℤ), (10 : ℤ)) pref).reverse := by
-  induction pref using List.reverseRecOn with
+  induction pref using reverseRecOn with
   | nil => simp [revWalkN, walkZ, vToZ]
   | append_singleton xs d ih =>
     have hxs : xs.length ≤ 9 := by simp at h; omega
@@ -2293,8 +2323,8 @@ private lemma revWalkN_inv (pref : List Dir) (h : pref.length ≤ 9) :
       have hwne := walkZ_ne_nil ((10 : ℤ), (10 : ℤ)) xs
       have h1 : (walkZ ((10 : ℤ), (10 : ℤ)) xs).reverse.head? =
           some ((walkZ ((10 : ℤ), (10 : ℤ)) xs).getLast hwne) := by
-        rw [List.head?_reverse, List.getLast?_eq_some_getLast hwne]
-      rw [← hmap, List.head?_map, hhead] at h1
+        rw [head?_reverse, getLast?_eq_some_getLast hwne]
+      rw [← hmap, head?_map, hhead] at h1
       simpa using h1.symm
     have hwalk_app : walkZ ((10 : ℤ), (10 : ℤ)) (xs ++ [d]) =
         walkZ ((10 : ℤ), (10 : ℤ)) xs ++
@@ -2312,17 +2342,17 @@ private lemma revWalkN_inv (pref : List Dir) (h : pref.length ≤ 9) :
     rw [← hz_eq] at hpos_nxt
     simp only [vToZ] at hpos_nxt
     refine ⟨⟨by omega, by omega⟩, by simp, rfl, ?_⟩
-    · rw [List.map_cons, hz_eq, hwalk_app, List.reverse_append, List.reverse_singleton,
-        List.singleton_append, hmap]
+    · rw [mapCons, hz_eq, hwalk_app, reverse_append, reverse_singleton,
+        singleton_append, hmap]
 
 private lemma noChordN_eq (nxt : ℕ × ℕ) (ptsN : List (ℕ × ℕ)) :
     noChordN nxt ptsN = noChordFrom (vToZ nxt) (ptsN.map vToZ) := by
   induction ptsN with
   | nil => simp [noChordN, noChordFrom]
   | cons q rest ih =>
-    simp only [noChordN, List.map_cons, noChordFrom, ih]
+    simp only [noChordN, mapCons, noChordFrom, ih]
     congr 1
-    apply Bool.eq_iff_iff.mpr
+    apply boolIff.2
     simp only [Nat.ble_eq, decide_eq_true_eq, l1DistZ, absDiff, vToZ, int_natAbs_sub]
     split_ifs <;> omega
 
@@ -2337,17 +2367,17 @@ private lemma isChordless_append_sing {ds : List Dir} (hchord : isChordless ds =
   have htail_map : rw.2.2.tail.map vToZ = (walkZ ((10 : ℤ), (10 : ℤ)) ds).dropLast.reverse := by
     have hw_rev : ∀ l : List (ℤ × ℤ), l.reverse.tail = l.dropLast.reverse := by
       intro l
-      cases l using List.reverseRecOn with
+      cases l using reverseRecOn with
       | nil => simp
       | append_singleton ys y => simp
-    rw [List.map_tail, hmap, hw_rev]
+    rw [map_tail, hmap, hw_rev]
   rw [htail_map]
   have hlast_z : (walkZ ((10 : ℤ), (10 : ℤ)) ds).getLast (walkZ_ne_nil (10, 10) ds) = vToZ (rw.1, rw.2.1) := by
     have hwne := walkZ_ne_nil ((10 : ℤ), (10 : ℤ)) ds
     have h1 : (walkZ ((10 : ℤ), (10 : ℤ)) ds).reverse.head? =
         some ((walkZ ((10 : ℤ), (10 : ℤ)) ds).getLast hwne) := by
-      rw [List.head?_reverse, List.getLast?_eq_some_getLast hwne]
-    rw [← hmap, List.head?_map, hhead] at h1
+      rw [head?_reverse, getLast?_eq_some_getLast hwne]
+    rw [← hmap, head?_map, hhead] at h1
     simpa using h1.symm
   have hstep_app : walkZ ((10 : ℤ), (10 : ℤ)) (ds ++ [d]) =
       walkZ ((10 : ℤ), (10 : ℤ)) ds ++ [stepZ (vToZ (rw.1, rw.2.1)) d] := by
@@ -2357,7 +2387,7 @@ private lemma isChordless_append_sing {ds : List Dir} (hchord : isChordless ds =
   have hshift_app : walkZ ((10 : ℤ), (10 : ℤ)) (ds ++ [d]) =
       shiftPts (10, 10) (walkZ (0, 0) (ds ++ [d])) := by
     simpa [add_comm] using walkZ_shift (10, 10) (0, 0) (ds ++ [d])
-  apply Bool.eq_iff_iff.mpr
+  apply boolIff.2
   rw [noChordFrom_iff, isChordless, ← isChordlessPts_shift (10, 10), ← hshift_app, isChordlessPts_iff]
   have hchord_10 : isChordlessPts (walkZ ((10 : ℤ), (10 : ℤ)) ds) = true := by
     rw [hshift_pts, isChordlessPts_shift]
@@ -2368,28 +2398,28 @@ private lemma isChordless_append_sing {ds : List Dir} (hchord : isChordless ds =
   have hpts_len : 1 ≤ pts.length := by simp [pts, walkZ_length]
   constructor
   · intro h i j hij hj
-    rw [List.length_append, List.length_singleton] at hj
+    rw [length_append, lenOne] at hj
     by_cases hlt : j < pts.length
     · have hi' : i < pts.length := by omega
-      simpa [List.getElem_append_left hi', List.getElem_append_left hlt] using hchord_10 i j hij hlt
+      simpa [atLeft hi', atLeft hlt] using hchord_10 i j hij hlt
     · have hj_eq : j = pts.length := by omega
       subst hj_eq
       have hi' : i < pts.length - 1 := by omega
       have hmem : pts[i]'(by omega) ∈ pts.dropLast.reverse := by
-        rw [List.mem_reverse, List.mem_iff_getElem]
-        refine ⟨i, by simp [List.length_dropLast]; omega, by simp [List.getElem_dropLast]⟩
+        rw [mem_reverse, atIff]
+        refine ⟨i, by simp [length_dropLast]; omega, by simp [getElem_dropLast]⟩
       have hd := h (pts[i]'(by omega)) hmem
       have hi1 : i < pts.length := by omega
-      rw [List.getElem_append_left hi1, List.getElem_append_right (le_refl _)]
+      rw [atLeft hi1, getElem_append_right (le_refl _)]
       simpa [l1DistZ_comm] using hd
   · intro h q hq
-    rw [List.mem_reverse] at hq
-    rcases List.mem_iff_getElem.mp hq with ⟨i, hi, rfl⟩
-    simp only [List.length_dropLast] at hi
-    rw [List.getElem_dropLast]
+    rw [mem_reverse] at hq
+    rcases atIff.1 hq with ⟨i, hi, rfl⟩
+    simp only [length_dropLast] at hi
+    rw [getElem_dropLast]
     have hd := h i pts.length (by omega) (by simp)
     have hi1 : i < pts.length := by omega
-    rw [List.getElem_append_left hi1, List.getElem_append_right (le_refl _)] at hd
+    rw [atLeft hi1, getElem_append_right (le_refl _)] at hd
     simpa [l1DistZ_comm] using hd
 
 private lemma checkCanon_sound : ∀ (k : ℕ) (pref : List Dir)
@@ -2406,18 +2436,18 @@ private lemma checkCanon_sound : ∀ (k : ℕ) (pref : List Dir)
   | 0, pref, hlen, _, _, hchk, s, hs9, htake, _, _ => by
     have hp9 : pref.length = 9 := by omega
     have hsp : s = pref := by
-      have : s.take 9 = s := List.take_of_length_le (by omega)
+      have : s.take 9 = s := take_of_length_le (by omega)
       rw [← hp9, htake] at this
       exact this.symm
     subst hsp
     simpa [checkCanon] using hchk
   | k + 1, pref, hlen, hsf, hchord, hchk, s, hs9, htake, hsf_s, hchord_s => by
-    simp only [checkCanon, checkStep, Bool.and_eq_true] at hchk
+    simp only [checkCanon, checkStep, andTrue] at hchk
     rcases hchk with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
     have hlt : pref.length < s.length := by omega
     let d := s[pref.length]'hlt
     have htake1 : s.take (pref.length + 1) = pref ++ [d] := by
-      rw [List.take_succ_eq_append_getElem hlt, htake]
+      rw [take_succ_eq_append_getElem hlt, htake]
     have hchord_p1 : isChordless (pref ++ [d]) = true := by
       rw [← htake1]
       exact isChordless_take hchord_s (pref.length + 1)
@@ -2435,7 +2465,7 @@ private lemma checkCanon_sound : ∀ (k : ℕ) (pref : List Dir)
            (nxt.1, nxt.2, nxt :: r.2.2)) :=
         revWalkN_append_sing (10, 10) [(10, 10)] pref d
       have hcode_app : dirCode (pref ++ [d]) = dirCode pref * 4 + d.toNat := by
-        rw [dirCode_append, List.length_singleton, pow_one]
+        rw [dirCode_append, lenOne, pow_one]
         have hd : dirCode [d] = d.toNat := by cases d <;> rfl
         rw [hd]
       have hseen : decide (Dir.N ∈ pref ++ [d]) = (decide (Dir.N ∈ pref) || Nat.beq d.toNat 2) := by
@@ -2463,7 +2493,7 @@ private lemma checkCanon_sound : ∀ (k : ℕ) (pref : List Dir)
           have hsf1 : hasSFirstList (pref ++ [.S]) = true := by
             rw [dir_not_N_S_hasSFirst_append hsf hnot .S]; rfl
           have hsf_s' := hasSFirstList_append_true (pref ++ [.S]) (s.drop (pref.length + 1)) hsf1
-          rw [← hd, ← htake1, List.take_append_drop] at hsf_s'
+          rw [← hd, ← htake1, joinParts] at hsf_s'
           rw [hsf_s'] at hsf_s
           simp at hsf_s
         have hnc3 : noChordN (stepN ((revWalkN (10, 10) [(10, 10)] pref).1, (revWalkN (10, 10) [(10, 10)] pref).2.1) 3)
@@ -2478,7 +2508,7 @@ private lemma checkCanon_sound : ∀ (k : ℕ) (pref : List Dir)
           have hsf1 : hasSFirstList (pref ++ [.S]) = true := by
             rw [dir_not_N_S_hasSFirst_append hsf hN .S]; rfl
           have hsf_s' := hasSFirstList_append_true (pref ++ [.S]) (s.drop (pref.length + 1)) hsf1
-          rw [← hdS, ← htake1, List.take_append_drop] at hsf_s'
+          rw [← hdS, ← htake1, joinParts] at hsf_s'
           rw [hsf_s'] at hsf_s
           simp at hsf_s
         · rw [dir_not_N_S_hasSFirst_append hsf hN d]
@@ -2497,7 +2527,7 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
     500 ≤ vVal s ∧ vVal s ≤ 7000 ∧
     (∀ d : Dir, isChordless (s ++ [d]) = true →
       (edgeNumDenList (s ++ [d])).2 ∣ 32 ∧ 0 < (edgeNumDenList (s ++ [d])).2) ∧
-    1000 * (Dir.all.map fun d =>
+    1000 * (Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then
         let p := edgeNumDenList (s ++ [d])
         ((32 / p.2) * p.1) * vVal ((s ++ [d]).tail)
@@ -2521,17 +2551,17 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
     by_contra htr
     simp only [Bool.not_eq_false] at htr
     have hsf_s := hasSFirstList_append_true pref (s.drop 3) htr
-    simp only [pref, List.take_append_drop] at hsf_s
+    simp only [pref, joinParts] at hsf_s
     rw [hsf_s] at hsf; simp at hsf
   have hpref_ch : isChordless pref = true := isChordless_take hchord 3
   have hmem := mem_p3List_of_valid (s[0]'(by omega)) (s[1]'(by omega)) (s[2]'(by omega))
     (by rwa [← hpref_eq]) (by rwa [← hpref_eq])
   rw [← hpref_eq] at hmem
-  have hchk_pref := List.all_eq_true.mp hc.perron_p3List _ hmem
+  have hchk_pref := allT.1 hc.perron_p3List _ hmem
   dsimp only at hchk_pref
   have hleaf := checkCanon_sound 6 pref (by omega) hpref_sf hpref_ch hchk_pref
     s hs9 (by simp [pref]) hsf hchord
-  simp only [checkLeaf, Bool.and_eq_true, Nat.ble_eq] at hleaf
+  simp only [checkLeaf, andTrue, Nat.ble_eq] at hleaf
   rcases hleaf with ⟨⟨hvs_lo, hvs_hi⟩, hres⟩
   have hv_canon : vVal s = vFast (dirCode s) := by
     simp only [vVal, canonCode9, hasSFirst9_dirCode hs9, hsf, cond_false]
@@ -2549,7 +2579,7 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
     by_cases hch : isChordless (s ++ [d]) = true
     · simp only [hch, cond_true, ↓reduceIte]
       have hcode : dirCode s * 4 + d.toNat = dirCode (s ++ [d]) := by
-        rw [dirCode_append, List.length_singleton, pow_one]
+        rw [dirCode_append, lenOne, pow_one]
         have hd : dirCode [d] = d.toNat := by cases d <;> rfl
         rw [hd]
       have hew : ewFastPair (dirCode (s ++ [d])) = edgeNumDenList (s ++ [d]) := by
@@ -2559,8 +2589,8 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
         have hlen10 : (s ++ [d]).length = 10 := by simp [hs9]
         rw [hlen10] at hslice
         have htake9 : (s ++ [d]).tail.take 9 = (s ++ [d]).tail :=
-          List.take_of_length_le (by simp [hs9])
-        simpa [List.drop_one, htake9] using hslice
+          take_of_length_le (by simp [hs9])
+        simpa [drop_one, htake9] using hslice
       rw [hcode, hew, htail]
       rfl
     · simp only [hch, cond_false, Bool.false_eq_true, ↓reduceIte]
@@ -2571,9 +2601,9 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
            vFast (canonCode9 ((dirCode s * 4 + 0) % 262144)))
        else (true, 0)) = perronStepDir s .E (true, 0) := by
     simpa [Dir.toNat] using hstep_eq .E (true, 0)
-  have e1 := fun st => hstep_eq .W st
-  have e2 := fun st => hstep_eq .N st
-  have e3 := fun st => hstep_eq .S st
+  have e1 := λ st ↦ hstep_eq .W st
+  have e2 := λ st ↦ hstep_eq .N st
+  have e3 := λ st ↦ hstep_eq .S st
   simp only [Dir.toNat] at e1 e2 e3
   rw [e0, e1, e2, e3] at hres
   have hstep_b : ∀ (st : Bool × ℕ) (d : Dir),
@@ -2587,7 +2617,7 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
     intro st d; simp only [perronStepDir]; split_ifs <;> simp
   rcases hres with ⟨hb_all, hn_le⟩
   rw [hstep_b, hstep_b, hstep_b, hstep_b] at hb_all
-  simp only [Bool.and_eq_true] at hb_all
+  simp only [andTrue] at hb_all
   rw [hstep_n, hstep_n, hstep_n, hstep_n] at hn_le
   refine ⟨hvs_lo, hvs_hi, ?_, ?_⟩
   · intro d hch
@@ -2603,7 +2633,7 @@ private lemma perron_canon_bound (hc : PerronChecks) {s : List Dir}
       have hz : (edgeNumDenList (s ++ [d])).2 = 0 := by omega
       rw [hz] at hmod; simp at hmod
     exact ⟨Nat.dvd_of_mod_eq_zero hmod, hpos⟩
-  · simp only [Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+  · simp only [Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero]
     omega
 
 private lemma perron_any_bound (hc : PerronChecks) {s : List Dir}
@@ -2611,7 +2641,7 @@ private lemma perron_any_bound (hc : PerronChecks) {s : List Dir}
     500 ≤ vVal s ∧ vVal s ≤ 7000 ∧
     (∀ d : Dir, isChordless (s ++ [d]) = true →
       (edgeNumDenList (s ++ [d])).2 ∣ 32 ∧ 0 < (edgeNumDenList (s ++ [d])).2) ∧
-    1000 * (Dir.all.map fun d =>
+    1000 * (Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then
         let p := edgeNumDenList (s ++ [d])
         ((32 / p.2) * p.1) * vVal ((s ++ [d]).tail)
@@ -2633,7 +2663,7 @@ private lemma perron_any_bound (hc : PerronChecks) {s : List Dir}
       intro d; rw [hext_eq, edgeNumDenList_flip]
     have htl_v : ∀ d : Dir, vVal ((s' ++ [d.flip]).tail) = vVal ((s ++ [d]).tail) := by
       intro d
-      rw [hext_eq, ← List.map_tail]
+      rw [hext_eq, ← map_tail]
       exact vVal_flip (by simp [hs9])
     rcases hpb with ⟨hlo, hhi, hdvd, hsum⟩
     rw [hv] at hlo hhi hsum
@@ -2641,7 +2671,7 @@ private lemma perron_any_bound (hc : PerronChecks) {s : List Dir}
     · intro d hchd
       rw [← hch_d] at hchd
       simpa [hed_d] using hdvd d.flip hchd
-    · simp only [Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at hsum ⊢
+    · simp only [Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero] at hsum ⊢
       have fE := hch_d .E; have fW := hch_d .W; have fN := hch_d .N; have fS := hch_d .S
       have eE := hed_d .E; have eW := hed_d .W; have eN := hed_d .N; have eS := hed_d .S
       have vE := htl_v .E; have vW := htl_v .W; have vN := htl_v .N; have vS := htl_v .S
@@ -2662,7 +2692,7 @@ private lemma toU?_inj {w r : ℕ} {z1 z2 : ℤ × ℤ} {u : Fin w × Fin (2 * r
     (h1 : toU? w r z1 = some u) (h2 : toU? w r z2 = some u) : z1 = z2 := by
   simp only [toU?] at h1 h2
   split_ifs at h1 h2 with hb1 hb2
-  rw [Option.some_inj] at h1 h2
+  rw [someEq] at h1 h2
   have eq1 : u = (⟨z1.1.toNat - 1, by omega⟩, ⟨z1.2.toNat, by omega⟩) := h1.symm
   have eq2 : u = (⟨z2.1.toNat - 1, by omega⟩, ⟨z2.2.toNat, by omega⟩) := h2.symm
   rw [eq1, Prod.mk.injEq] at eq2
@@ -2683,9 +2713,9 @@ private def zListToFinset (w r : ℕ) (zs : List (ℤ × ℤ)) : Finset (Fin w �
 private lemma zListToFinset_disjoint {w r : ℕ} {zs1 zs2 : List (ℤ × ℤ)}
     (h : ∀ z ∈ zs1, z ∉ zs2) :
     Disjoint (zListToFinset w r zs1) (zListToFinset w r zs2) := by
-  rw [Finset.disjoint_left]
+  rw [djLeft]
   intro u hu1 hu2
-  simp only [zListToFinset, List.mem_toFinset, List.mem_filterMap] at hu1 hu2
+  simp only [zListToFinset, mem_toFinset, mem_filterMap] at hu1 hu2
   rcases hu1 with ⟨z1, hz1, h1⟩
   rcases hu2 with ⟨z2, hz2, h2⟩
   have heq := toU?_inj h1 h2
@@ -2698,9 +2728,9 @@ private lemma filterMap_toU?_length_of_valid {w r : ℕ} : ∀ (zs : List (ℤ �
   | [], _ => rfl
   | z :: rest, hval => by
     rcases hval z (by simp) with ⟨u, hu, rfl⟩
-    simp only [List.filterMap_cons, toU?_vToZ hu, List.length_cons]
+    simp only [filterMap_cons, toU?_vToZ hu, lenCons]
     congr 1
-    exact filterMap_toU?_length_of_valid rest (fun y hy => hval y (by simp [hy]))
+    exact filterMap_toU?_length_of_valid rest (λ y hy ↦ hval y (by simp [hy]))
 
 private lemma zListToFinset_card_of_valid {w r : ℕ} {zs : List (ℤ × ℤ)}
     (hnodup : zs.Nodup)
@@ -2711,19 +2741,19 @@ private lemma zListToFinset_card_of_valid {w r : ℕ} {zs : List (ℤ × ℤ)}
     induction zs with
     | nil => simp
     | cons z rest ih =>
-      simp only [List.nodup_cons] at hnodup
+      simp only [nodup_cons] at hnodup
       cases htu : toU? w r z with
       | none =>
-        simp only [List.filterMap_cons, htu]
+        simp only [filterMap_cons, htu]
         exact ih hnodup.2
       | some u =>
-        simp only [List.filterMap_cons, htu, List.nodup_cons, List.mem_filterMap]
+        simp only [filterMap_cons, htu, nodup_cons, mem_filterMap]
         refine ⟨?_, ih hnodup.2⟩
         rintro ⟨z', hz', htu'⟩
         have := toU?_inj htu htu'
         subst this
         exact hnodup.1 hz'
-  rw [zListToFinset, List.toFinset_card_of_nodup hnd]
+  rw [zListToFinset, toFinset_card_of_nodup hnd]
   exact filterMap_toU?_length_of_valid zs hval
 
 private def pathZ (w r : ℕ) (x0 : Fin w) (ds : List Dir) : List (ℤ × ℤ) :=
@@ -2745,11 +2775,7 @@ private def blockAt (w r : ℕ) (x0 : Fin w) (ds : List Dir) (t : ℕ) (p : Fin 
 private lemma pathZ_getD_eq {w r : ℕ} {x0 : Fin w} {ds : List Dir} {γ : List Vertex}
     (hwalk : pathZ w r x0 ds = γ.map vToZ) {k : ℕ} (hk : k < γ.length) :
     (pathZ w r x0 ds).getD k (0, 0) = vToZ (γ[k]'hk) := by
-  have h1 := congrArg (fun l : List (ℤ × ℤ) => l[k]?) hwalk
-  have hkm : k < (γ.map vToZ).length := by simp [hk]
-  have hkp : k < (pathZ w r x0 ds).length := by rw [hwalk]; exact hkm
-  rw [List.getElem?_eq_getElem hkm, List.getElem_map] at h1
-  rw [List.getD_eq_getElem?_getD, h1, Option.getD_some]
+  rw [hwalk, List.getD_eq_getElem _ _ (by simp [hk]), getElem_map]
 
 private lemma matchesForbid_not_firesList {pat : Pat} (hp : checkPatValid pat = true)
     {ds : List Dir} {t a0 a_p m : ℕ}
@@ -2757,16 +2783,16 @@ private lemma matchesForbid_not_firesList {pat : Pat} (hp : checkPatValid pat = 
     (ha : t + pat.ep - pat.steps.length = a0 + a_p)
     (hmatch : matchesForbid pat a_p ((ds.drop a0).take m) = true) :
     firesList pat ((ds.drop t).take 10) = false := by
-  simp only [matchesForbid, List.any_eq_true] at hmatch
+  simp only [matchesForbid, any_eq_true] at hmatch
   rcases hmatch with ⟨fb, hfb_mem, hrest⟩
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hrest
+  simp only [andTrue, decide_eq_true_eq] at hrest
   rcases hrest with ⟨hge, hc_len, hsub⟩
-  simp only [List.length_take, List.length_drop] at hc_len
+  simp only [lenTake, lenDrop] at hc_len
   have hfb10 : fb.1 + fb.2.length ≤ 10 := by
-    simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hp
-    exact decide_eq_true_eq.mp (List.all_eq_true.mp hp.1.2 fb hfb_mem)
+    simp only [checkPatValid, andTrue, decide_eq_true_eq] at hp
+    exact decide_eq_true_eq.mp (allT.1 hp.1.2 fb hfb_mem)
   have hLep : pat.steps.length ≤ pat.ep := by
-    simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hp
+    simp only [checkPatValid, andTrue, decide_eq_true_eq] at hp
     exact hp.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
   have hid : a0 + (fb.1 + pat.steps.length + a_p - pat.ep) = t + fb.1 := by omega
   have hsub_len : a0 + (fb.1 + pat.steps.length + a_p - pat.ep) + fb.2.length ≤ ds.length ∧
@@ -2774,20 +2800,20 @@ private lemma matchesForbid_not_firesList {pat : Pat} (hp : checkPatValid pat = 
   have hdrop : (ds.drop (t + fb.1)).take fb.2.length = fb.2 := by
     rw [← hid]
     have h1 := hsub
-    rw [List.drop_take, List.drop_drop, List.take_take] at h1
+    rw [drop_take, drop_drop, take_take] at h1
     have hmin : min fb.2.length (m - (fb.1 + pat.steps.length + a_p - pat.ep)) = fb.2.length := by
       omega
     rwa [hmin] at h1
   have hslice10 : (((ds.drop t).take 10).drop fb.1).take fb.2.length = fb.2 := by
-    rw [List.drop_take, List.drop_drop, List.take_take]
+    rw [drop_take, drop_drop, take_take]
     have hmin : min fb.2.length (10 - fb.1) = fb.2.length := by omega
     rw [hmin]
     exact hdrop
   rw [firesList]
-  have hany : (pat.forbids.any fun fb =>
+  have hany : (pat.forbids.any λ fb ↦
       decide (fb.1 + fb.2.length ≤ 10) &&
       decide ((((ds.drop t).take 10).drop fb.1).take fb.2.length = fb.2)) = true := by
-    rw [List.any_eq_true]
+    rw [any_eq_true]
     refine ⟨fb, hfb_mem, ?_⟩
     simp [hfb10, hslice10]
   simp [hany]
@@ -2800,19 +2826,19 @@ private lemma firesList_pat_slice {pat : Pat} (hp : checkPatValid pat = true)
     pat.ep ≤ 10 ∧
     (t + pat.ep - pat.steps.length) + pat.steps.length ≤ ds.length ∧
     (ds.drop (t + pat.ep - pat.steps.length)).take pat.steps.length = pat.steps := by
-  simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hp
+  simp only [checkPatValid, andTrue, decide_eq_true_eq] at hp
   have hL2 : 2 ≤ pat.steps.length := hp.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1
   have hLep : pat.steps.length ≤ pat.ep := hp.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
   have hep10 : pat.ep ≤ 10 := hp.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
-  simp only [firesList, Bool.and_eq_true, decide_eq_true_eq] at hfire
+  simp only [firesList, andTrue, decide_eq_true_eq] at hfire
   have hslice := hfire.1.2
-  rw [List.drop_take, List.drop_drop, List.take_take] at hslice
+  rw [drop_take, drop_drop, take_take] at hslice
   have hmin : min pat.steps.length (10 - (pat.ep - pat.steps.length)) = pat.steps.length := by omega
   have hadd : t + (pat.ep - pat.steps.length) = t + pat.ep - pat.steps.length := by omega
   rw [hmin, hadd] at hslice
   exact ⟨hL2, hLep, hep10, by omega, hslice⟩
 
-private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : CellColouring w r}
+private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cells w r}
     {x0 : Fin w} {ds : List Dir} (hcoords : armPathCoords a = some (x0, ds))
     {t1 t2 : ℕ} {p1 p2 : Fin 30}
     (ht1 : t1 + 10 ≤ ds.length) (ht2 : t2 + 10 ≤ ds.length)
@@ -2825,7 +2851,7 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
     ⟨γ, harm, _, _, _, hds_eq, hγ_len, _, _, hwalk, hchord⟩
   apply zListToFinset_disjoint
   intro z hz1 hz2
-  simp only [blockZ, shiftPts, List.mem_map] at hz1 hz2
+  simp only [blockZ, shiftPts, memMap] at hz1 hz2
   rcases hz1 with ⟨b1, hb1, rfl⟩
   rcases hz2 with ⟨b2, hb2, heq_z⟩
   have hs1 := firesList_pat_slice (hc.pats_valid p1) ht1 hf1
@@ -2855,10 +2881,10 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
       (b2.1 + (vToZ (γ[a2]'ha2_γ)).1, b2.2 + (vToZ (γ[a2]'ha2_γ)).2) := heq_z.symm
   by_cases hfar : a1 + L1 + 1 < a2
   · have hnd := hc.no_distant p1 p2
-    simp only [checkNoDistant, List.all_eq_true, List.any_eq_true, decide_eq_true_eq] at hnd
+    simp only [checkNoDistant, allT, any_eq_true, decide_eq_true_eq] at hnd
     rcases hnd b1 hb1 b2 hb2 with ⟨u1, hu1, u2, hu2, hdist⟩
-    rcases List.mem_iff_getElem.mp hu1 with ⟨k1, hk1, rfl⟩
-    rcases List.mem_iff_getElem.mp hu2 with ⟨k2, hk2, rfl⟩
+    rcases atIff.1 hu1 with ⟨k1, hk1, rfl⟩
+    rcases atIff.1 hu2 with ⟨k2, hk2, rfl⟩
     rw [walkZ_length] at hk1 hk2
     have hk1_le : k1 ≤ L1 := by change k1 < pat1.steps.length + 1 at hk1; omega
     have hk2_le : k2 ≤ L2 := by change k2 < pat2.steps.length + 1 at hk2; omega
@@ -2868,24 +2894,8 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
     have hsub2 := walkZ_subseg_vToZ hwalk hγ_len (a := a2) (len := L2) ha2_ds
     rw [hslice1] at hsub1
     rw [hslice2] at hsub2
-    have hv1 : vToZ (γ[a1 + k1]'hak1_lt) =
-        ((walkZ (0, 0) (patArr p1).steps)[k1].1 + (vToZ (γ[a1]'ha1_γ)).1,
-         (walkZ (0, 0) (patArr p1).steps)[k1].2 + (vToZ (γ[a1]'ha1_γ)).2) := by
-      have htmp := congrArg (fun l : List (ℤ × ℤ) => l[k1]?) hsub1
-      have hk1' : k1 < (shiftPts (vToZ (γ[a1]'ha1_γ)) (walkZ (0, 0) pat1.steps)).length := by
-        simp [shiftPts, walkZ_length]; omega
-      have hL_len : k1 < (((γ.drop a1).take (L1 + 1)).map vToZ).length := by simp; omega
-      rw [List.getElem?_eq_getElem hk1', List.getElem?_eq_getElem hL_len, Option.some_inj] at htmp
-      simpa [shiftPts, Nat.add_assoc, pat1] using htmp.symm
-    have hv2 : vToZ (γ[a2 + k2]'hak2_lt) =
-        ((walkZ (0, 0) (patArr p2).steps)[k2].1 + (vToZ (γ[a2]'ha2_γ)).1,
-         (walkZ (0, 0) (patArr p2).steps)[k2].2 + (vToZ (γ[a2]'ha2_γ)).2) := by
-      have htmp := congrArg (fun l : List (ℤ × ℤ) => l[k2]?) hsub2
-      have hk2' : k2 < (shiftPts (vToZ (γ[a2]'ha2_γ)) (walkZ (0, 0) pat2.steps)).length := by
-        simp [shiftPts, walkZ_length]; omega
-      have hL_len : k2 < (((γ.drop a2).take (L2 + 1)).map vToZ).length := by simp; omega
-      rw [List.getElem?_eq_getElem hk2', List.getElem?_eq_getElem hL_len, Option.some_inj] at htmp
-      simpa [shiftPts, Nat.add_assoc, pat2] using htmp.symm
+    have hv1 := (entryShift hsub1 (k := k1) (by rwa [walkZ_length]) hak1_lt).symm
+    have hv2 := (entryShift hsub2 (k := k2) (by rwa [walkZ_length]) hak2_lt).symm
     have hdiff1 : (vToZ (γ[a2]'ha2_γ)).1 - (vToZ (γ[a1]'ha1_γ)).1 = b1.1 - b2.1 := by
       have := congrArg Prod.fst heq_z'; dsimp at this; omega
     have hdiff2 : (vToZ (γ[a2]'ha2_γ)).2 - (vToZ (γ[a1]'ha1_γ)).2 = b1.2 - b2.2 := by
@@ -2909,11 +2919,11 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
     have ha1_le_a2 : a1 ≤ a2 := by rcases hord with h | ⟨h, _⟩ <;> omega
     set off := a2 - a1
     have htouch := hc.touching p1 p2
-    simp only [checkTouchingPair, Bool.and_eq_true] at htouch
+    simp only [checkTouchingPair, andTrue] at htouch
     rcases htouch with ⟨hokOv, hokGap⟩
     by_cases hoff_le : off ≤ L1
-    · have hmem_off : off ∈ List.range (L1 + 1) := List.mem_range.mpr (by omega)
-      have hrow := List.all_eq_true.mp hokOv off hmem_off
+    · have hmem_off : off ∈ List.range (L1 + 1) := mem_range.mpr (by omega)
+      have hrow := allT.1 hokOv off hmem_off
       have hnot_eq0 : ¬ (off = 0 ∧ p2.1 ≤ p1.1) := by
         rintro ⟨hoff0, hp21⟩
         rcases hord with hlt | ⟨_, h12⟩
@@ -2927,21 +2937,21 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
         split_ifs with hgt
         · have hm' : m = off + L2 := by omega
           rw [hm', show off + L2 = L1 + (off + L2 - L1) by omega,
-            ← List.take_append_drop L1 ((ds.drop a1).take (L1 + (off + L2 - L1))),
-            List.take_take, min_eq_left (by omega), hslice1]
+            ← joinParts L1 ((ds.drop a1).take (L1 + (off + L2 - L1))),
+            take_take, min_eq_left (by omega), hslice1]
           congr 1
-          rw [List.drop_take, List.drop_drop]
+          rw [drop_take, drop_drop]
           have : L2 - ov = off + L2 - L1 := by simp [ov]; omega
           have hadd : a1 + L1 = a2 + ov := by simp [ov, off]; omega
-          rw [hadd, show off + L2 - L1 = L2 - ov by omega, ← hslice2, List.drop_take, List.drop_drop, show L1 + (L2 - ov) - L1 = L2 - ov by omega]
+          rw [hadd, show off + L2 - L1 = L2 - ov by omega, ← hslice2, drop_take, drop_drop, show L1 + (L2 - ov) - L1 = L2 - ov by omega]
         · have hm' : m = L1 := by omega
           rw [hm', hslice1]
       have hov_eq : (pat1.steps.drop off).take ov = pat2.steps.take ov := by
-        rw [← hslice1, ← hslice2, List.drop_take, List.drop_drop, List.take_take, List.take_take]
+        rw [← hslice1, ← hslice2, drop_take, drop_drop, take_take, take_take]
         have hmin1 : min ov (L1 - off) = ov := by simp [ov]; omega
         have hmin2 : min ov L2 = ov := by simp [ov]; omega
         rw [hmin1, hmin2, show a1 + off = a2 by omega]
-      have hov_eq' : List.take ov (List.drop off (patArr p1).steps) = List.take ov (patArr p2).steps := hov_eq
+      have hov_eq' : take ov (drop off (patArr p1).steps) = take ov (patArr p2).steps := hov_eq
       rw [if_neg (by simp [hov_eq'])] at hrow
       let comb := if off + L2 > L1 then pat1.steps ++ pat2.steps.drop ov else pat1.steps
       have hcomb_eq : comb = (ds.drop a1).take (max L1 (off + L2)) := (hcomb_slice _ rfl).symm
@@ -2949,7 +2959,7 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
         have := isChordless_subseg_of_chordless harm.2.2.1 harm.1 hchord a1 (max L1 (off + L2))
           (by rw [hds_eq]; exact ha1_ds)
         rwa [isChordless, hds_eq, ← hcomb_eq] at this
-      have hch_comb' : (!isChordlessPts (walkZ (0, 0) (if off + (patArr p2).steps.length > (patArr p1).steps.length then (patArr p1).steps ++ List.drop ov (patArr p2).steps else (patArr p1).steps))) = false := by
+      have hch_comb' : (!isChordlessPts (walkZ (0, 0) (if off + (patArr p2).steps.length > (patArr p1).steps.length then (patArr p1).steps ++ drop ov (patArr p2).steps else (patArr p1).steps))) = false := by
         change (!isChordlessPts (walkZ (0, 0) comb)) = false
         simp [hch_comb]
       rw [hch_comb', if_neg (by decide)] at hrow
@@ -2957,35 +2967,21 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
       rw [← hcomb_eq] at hsub_c
       have hx0_eq : (walkZ (0, 0) comb).headD (0, 0) = (0, 0) := by
         cases comb <;> simp [walkZ]
-      have hxoff_eq : (walkZ (0, 0) comb).getD off (0, 0) =
-          ((vToZ (γ[a2]'ha2_γ)).1 - (vToZ (γ[a1]'ha1_γ)).1,
-           (vToZ (γ[a2]'ha2_γ)).2 - (vToZ (γ[a1]'ha1_γ)).2) := by
-        have hlen_c : off < (walkZ (0, 0) comb).length := by
-          rw [walkZ_length, hcomb_eq, List.length_take, List.length_drop]
+      have hlen_c : off < (walkZ (0, 0) comb).length := by
+          rw [walkZ_length, hcomb_eq, lenTake, lenDrop]
           omega
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen_c, Option.getD_some]
-        have htmp := congrArg (fun l : List (ℤ × ℤ) => l[off]?) hsub_c
-        have hoff_len : off < (((γ.drop a1).take (max L1 (off + L2) + 1)).map vToZ).length := by
-          simp; omega
-        have hoff_len' : off < (shiftPts (vToZ (γ[a1]'ha1_γ)) (walkZ (0, 0) comb)).length := by
-          simpa [shiftPts] using hlen_c
-        rw [List.getElem?_eq_getElem hoff_len', List.getElem?_eq_getElem hoff_len, Option.some_inj] at htmp
-        simp only [shiftPts, List.getElem_map, List.getElem_take, List.getElem_drop,
-          show a1 + off = a2 by omega] at htmp
-        ext
-        · have := congrArg Prod.fst htmp; omega
-        · have := congrArg Prod.snd htmp; omega
+      have hxoff_eq := offsetAt (b := a2) hsub_c hlen_c ha2_γ (by omega)
       have hbx_any : ((shiftPts ((walkZ (0, 0) comb).headD (0, 0)) pat1.blk).any
-          (fun u => (shiftPts ((walkZ (0, 0) comb).getD off (0, 0)) pat2.blk).contains u)) = true := by
-        rw [List.any_eq_true]
-        refine ⟨b1, by rw [hx0_eq, shiftPts, List.mem_map]; exact ⟨b1, hb1, by ext <;> simp⟩, ?_⟩
-        rw [List.contains_eq_mem, decide_eq_true_eq, hxoff_eq, shiftPts, List.mem_map]
+          (λ u ↦ (shiftPts ((walkZ (0, 0) comb).getD off (0, 0)) pat2.blk).contains u)) = true := by
+        rw [any_eq_true]
+        refine ⟨b1, by rw [hx0_eq, shiftPts, memMap]; exact ⟨b1, hb1, by ext <;> simp⟩, ?_⟩
+        rw [contains_eq_mem, decide_eq_true_eq, hxoff_eq, shiftPts, memMap]
         refine ⟨b2, hb2, ?_⟩
         ext
         · have := congrArg Prod.fst heq_z'; dsimp at this ⊢; omega
         · have := congrArg Prod.snd heq_z'; dsimp at this ⊢; omega
       have hbx_any' : (!(shiftPts ((walkZ (0, 0) comb).headD (0, 0)) (patArr p1).blk).any
-          (fun u => (shiftPts ((walkZ (0, 0) comb).getD off (0, 0)) (patArr p2).blk).contains u)) = false := by
+          (λ u ↦ (shiftPts ((walkZ (0, 0) comb).getD off (0, 0)) (patArr p2).blk).contains u)) = false := by
         simpa using hbx_any
       change (if (!_) = true then true else matchesForbid (patArr p1) 0 comb || matchesForbid (patArr p2) off comb) = true at hrow
       rw [hbx_any', if_neg (by decide), Bool.or_eq_true] at hrow
@@ -2999,18 +2995,18 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
     · have hoff_eq : a2 = a1 + L1 + 1 := by omega
       have ha1_L1_lt : a1 + L1 < ds.length := by omega
       let d := ds[a1 + L1]'ha1_L1_lt
-      have hrow := List.all_eq_true.mp hokGap d (Dir.mem_all d)
+      have hrow := allT.1 hokGap d (Dir.mem_all d)
       let comb := pat1.steps ++ d :: pat2.steps
       have hcomb_eq : comb = (ds.drop a1).take (L1 + 1 + L2) := by
         dsimp only [comb]
         rw [show L1 + 1 + L2 = L1 + (1 + L2) by omega,
-          ← List.take_append_drop L1 ((ds.drop a1).take (L1 + (1 + L2))),
-          List.take_take, min_eq_left (by omega), hslice1]
+          ← joinParts L1 ((ds.drop a1).take (L1 + (1 + L2))),
+          take_take, min_eq_left (by omega), hslice1]
         congr 1
-        rw [List.drop_take, List.drop_drop]
+        rw [drop_take, drop_drop]
         have hadd : (ds.drop (a1 + L1)).take (1 + L2) =
             ds[a1 + L1]'ha1_L1_lt :: (ds.drop (a1 + L1 + 1)).take L2 := by
-          rw [List.drop_eq_getElem_cons ha1_L1_lt, show 1 + L2 = L2 + 1 by omega, List.take_succ_cons]
+          rw [drop_eq_getElem_cons ha1_L1_lt, show 1 + L2 = L2 + 1 by omega, take_succ_cons]
         rw [show (L1 + (1 + L2)) - L1 = 1 + L2 by omega, hadd, ← hoff_eq, hslice2]
       have hch_comb : isChordlessPts (walkZ (0, 0) comb) = true := by
         have := isChordless_subseg_of_chordless harm.2.2.1 harm.1 hchord a1 (L1 + 1 + L2)
@@ -3024,40 +3020,25 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
       rw [← hcomb_eq] at hsub_c
       have hx0_eq : (walkZ (0, 0) comb).headD (0, 0) = (0, 0) := by
         cases comb <;> simp [walkZ]
-      have hxoff_eq : (walkZ (0, 0) comb).getD (L1 + 1) (0, 0) =
-          ((vToZ (γ[a2]'ha2_γ)).1 - (vToZ (γ[a1]'ha1_γ)).1,
-           (vToZ (γ[a2]'ha2_γ)).2 - (vToZ (γ[a1]'ha1_γ)).2) := by
-        have hlen_c : L1 + 1 < (walkZ (0, 0) comb).length := by
-          rw [walkZ_length, hcomb_eq, List.length_take, List.length_drop]
+      have hlen_c : L1 + 1 < (walkZ (0, 0) comb).length := by
+          rw [walkZ_length, hcomb_eq, lenTake, lenDrop]
           omega
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen_c, Option.getD_some]
-        have htmp := congrArg (fun l : List (ℤ × ℤ) => l[L1 + 1]?) hsub_c
-        have hoff_len : L1 + 1 < (((γ.drop a1).take (L1 + 1 + L2 + 1)).map vToZ).length := by
-          simp; omega
-        have hoff_len' : L1 + 1 < (shiftPts (vToZ (γ[a1]'ha1_γ)) (walkZ (0, 0) comb)).length := by
-          simpa [shiftPts] using hlen_c
-        rw [List.getElem?_eq_getElem hoff_len', List.getElem?_eq_getElem hoff_len, Option.some_inj] at htmp
-        simp only [shiftPts, List.getElem_map, List.getElem_take, List.getElem_drop] at htmp
-        have hidx_eq : a1 + (L1 + 1) = a2 := by omega
-        simp only [hidx_eq] at htmp
-        ext
-        · have := congrArg Prod.fst htmp; omega
-        · have := congrArg Prod.snd htmp; omega
+      have hxoff_eq := offsetAt (b := a2) hsub_c hlen_c ha2_γ (by omega)
       have hbx_any : ((shiftPts ((walkZ (0, 0) comb).headD (0, 0)) (patArr p1).blk).any
-          (fun u => (shiftPts ((walkZ (0, 0) comb).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = true := by
-        rw [List.any_eq_true]
-        refine ⟨b1, by rw [hx0_eq, shiftPts, List.mem_map]; exact ⟨b1, hb1, by ext <;> simp⟩, ?_⟩
-        rw [List.contains_eq_mem, decide_eq_true_eq]
+          (λ u ↦ (shiftPts ((walkZ (0, 0) comb).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = true := by
+        rw [any_eq_true]
+        refine ⟨b1, by rw [hx0_eq, shiftPts, memMap]; exact ⟨b1, hb1, by ext <;> simp⟩, ?_⟩
+        rw [contains_eq_mem, decide_eq_true_eq]
         change b1 ∈ shiftPts ((walkZ (0, 0) comb).getD (L1 + 1) (0, 0)) pat2.blk
-        rw [hxoff_eq, shiftPts, List.mem_map]
+        rw [hxoff_eq, shiftPts, memMap]
         refine ⟨b2, hb2, ?_⟩
         ext
         · have := congrArg Prod.fst heq_z'; dsimp at this ⊢; omega
         · have := congrArg Prod.snd heq_z'; dsimp at this ⊢; omega
       have hbx_any' : (!(shiftPts ((walkZ (0, 0) ((patArr p1).steps ++ d :: (patArr p2).steps)).headD (0, 0)) (patArr p1).blk).any
-          (fun u => (shiftPts ((walkZ (0, 0) ((patArr p1).steps ++ d :: (patArr p2).steps)).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = false := by
+          (λ u ↦ (shiftPts ((walkZ (0, 0) ((patArr p1).steps ++ d :: (patArr p2).steps)).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = false := by
         change (!(shiftPts ((walkZ (0, 0) comb).headD (0, 0)) (patArr p1).blk).any
-          (fun u => (shiftPts ((walkZ (0, 0) comb).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = false
+          (λ u ↦ (shiftPts ((walkZ (0, 0) comb).getD ((patArr p1).steps.length + 1) (0, 0)) (patArr p2).blk).contains u)) = false
         simp only [hbx_any, Bool.not_true]
       rw [hbx_any', if_neg (by decide), Bool.or_eq_true] at hrow
       rcases hrow with hm1 | hm2
@@ -3068,7 +3049,7 @@ private lemma blockAt_disjoint_ordered (hc : PerronChecks) {w r : ℕ} {a : Cell
           (by change a2 = a1 + (L1 + 1); omega) (by rwa [← hcomb_eq])
         rw [hff] at hf2; simp at hf2
 
-private lemma blockAt_disjoint (hc : PerronChecks) {w r : ℕ} {a : CellColouring w r}
+private lemma blockAt_disjoint (hc : PerronChecks) {w r : ℕ} {a : Cells w r}
     {x0 : Fin w} {ds : List Dir} (hcoords : armPathCoords a = some (x0, ds))
     {t1 t2 : ℕ} {p1 p2 : Fin 30}
     (ht1 : t1 + 10 ≤ ds.length) (ht2 : t2 + 10 ≤ ds.length)
@@ -3097,7 +3078,7 @@ private lemma blockAt_disjoint (hc : PerronChecks) {w r : ℕ} {a : CellColourin
           have : (patArr p2).steps.length ≤ (patArr p2).ep := h2.2.1
           omega
         · exact congrArg Fin.val hp
-      have hp_val_ne : p1.1 ≠ p2.1 := fun h => hp_ne (Fin.ext h)
+      have hp_val_ne : p1.1 ≠ p2.1 := λ h ↦ hp_ne (Fin.ext h)
       rcases lt_or_gt_of_ne hp_val_ne with h12 | h21
       · exact blockAt_disjoint_ordered hc hcoords ht1 ht2 hf1 hf2 (Or.inr ⟨ha_eq, h12⟩)
       · exact (blockAt_disjoint_ordered hc hcoords ht2 ht1 hf2 hf1 (Or.inr ⟨ha_eq.symm, h21⟩)).symm
@@ -3111,16 +3092,16 @@ private lemma l1DistN_eq_one_adjacent {u v : Vertex} (h : l1DistN u v = 1) : adj
 private lemma chainAdjZ_to_isAdjList {w r : ℕ} {zs : List (ℤ × ℤ)}
     (hch : chainAdjZ zs = true)
     (hval : ∀ z ∈ zs, 1 ≤ z.1 ∧ z.1 ≤ (w : ℤ) ∧ 0 ≤ z.2 ∧ z.2 < (2 * r + 2 : ℤ)) :
-    isAdjList (zs.map (fun z => (z.1.toNat, z.2.toNat))) := by
+    isAdjList (zs.map (λ z ↦ (z.1.toNat, z.2.toNat))) := by
   induction zs with
   | nil => simp [isAdjList]
   | cons z rest ih =>
     cases rest with
     | nil => simp [isAdjList]
     | cons z2 rest2 =>
-      simp only [chainAdjZ, Bool.and_eq_true, decide_eq_true_eq] at hch
-      simp only [List.map_cons, isAdjList]
-      refine ⟨?_, ih hch.2 (fun y hy => hval y (by simp [hy]))⟩
+      simp only [chainAdjZ, andTrue, decide_eq_true_eq] at hch
+      simp only [mapCons, isAdjList]
+      refine ⟨?_, ih hch.2 (λ y hy ↦ hval y (by simp [hy]))⟩
       apply l1DistN_eq_one_adjacent
       have hv1 := validV_toNat_eq (hval z (by simp))
       have hv2 := validV_toNat_eq (hval z2 (by simp))
@@ -3129,7 +3110,7 @@ private lemma chainAdjZ_to_isAdjList {w r : ℕ} {zs : List (ℤ × ℤ)}
 
 private lemma zLt_shift (dxy u v : ℤ × ℤ) :
     zLt (u.1 + dxy.1, u.2 + dxy.2) (v.1 + dxy.1, v.2 + dxy.2) = zLt u v := by
-  apply Bool.eq_iff_iff.mpr
+  apply boolIff.2
   simp only [zLt, decide_eq_true_eq]
   omega
 
@@ -3138,9 +3119,9 @@ private lemma lexLtZ_shift (dxy : ℤ × ℤ) : ∀ (us vs : List (ℤ × ℤ)),
   | [], _ => by simp [shiftPts, lexLtZ]
   | _ :: _, [] => by simp [shiftPts, lexLtZ]
   | u :: us, v :: vs => by
-    simp only [shiftPts, List.map_cons, lexLtZ]
+    simp only [shiftPts, mapCons, lexLtZ]
     have heq : ((u.1 + dxy.1, u.2 + dxy.2) == (v.1 + dxy.1, v.2 + dxy.2)) = (u == v) := by
-      apply Bool.eq_iff_iff.mpr
+      apply boolIff.2
       simp only [beq_iff_eq, Prod.ext_iff]
       constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, by omega⟩
     rw [heq]
@@ -3152,26 +3133,26 @@ private lemma lexLtZ_shift (dxy : ℤ × ℤ) : ∀ (us vs : List (ℤ × ℤ)),
 
 private lemma map_toNat_vToZ {w r : ℕ} : ∀ (zs : List (ℤ × ℤ)),
     (∀ z ∈ zs, 1 ≤ z.1 ∧ z.1 ≤ (w : ℤ) ∧ 0 ≤ z.2 ∧ z.2 < (2 * r + 2 : ℤ)) →
-    (zs.map (fun z => (z.1.toNat, z.2.toNat))).map vToZ = zs
+    (zs.map (λ z ↦ (z.1.toNat, z.2.toNat))).map vToZ = zs
   | [], _ => rfl
   | z :: rest, hz => by
-    simp only [List.map_cons]
+    simp only [mapCons]
     congr 1
     · exact (validV_toNat_eq (hz z (by simp))).2
-    · exact map_toNat_vToZ rest (fun y hy => hz y (by simp [hy]))
+    · exact map_toNat_vToZ rest (λ y hy ↦ hz y (by simp [hy]))
 
 private lemma chainAdjZ_shift (dxy : ℤ × ℤ) : ∀ (zs : List (ℤ × ℤ)),
     chainAdjZ (shiftPts dxy zs) = chainAdjZ zs
   | [] => rfl
   | [_] => rfl
   | z1 :: z2 :: rest => by
-    simp only [shiftPts, List.map_cons, chainAdjZ]
+    simp only [shiftPts, mapCons, chainAdjZ]
     have h1 := chainAdjZ_shift dxy (z2 :: rest)
-    simp only [shiftPts, List.map_cons] at h1
+    simp only [shiftPts, mapCons] at h1
     rw [h1]
     simp only [l1DistZ_shift]
 
-private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : CellColouring w r}
+private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cells w r}
     {x0 : Fin w} {ds : List Dir} (hcoords : armPathCoords a = some (x0, ds))
     {t : ℕ} {p : Fin 30}
     (ht : t + 10 ≤ ds.length) (hf : firesList (patArr p) ((ds.drop t).take 10) = true) :
@@ -3180,7 +3161,7 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
   rcases armPathCoords_spec hcoords with
     ⟨γ, harm, hminLen, hminKey, _, hds_eq, hγ_len, _, _, hwalk, _⟩
   have hpv := hc.pats_valid p
-  simp only [checkPatValid, Bool.and_eq_true, decide_eq_true_eq] at hpv
+  simp only [checkPatValid, andTrue, decide_eq_true_eq] at hpv
   rcases hpv with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hL2, hLep⟩, hep10⟩, _⟩, hblk_nd⟩, _⟩, _⟩, hblk_box⟩,
     hdet_len⟩, hdet_head⟩, hdet_last⟩, hdet_adj⟩, hdet_box⟩, hdet_blk⟩, hdet_bet⟩, _⟩, _⟩
   rcases firesList_pat_slice (hc.pats_valid p) ht hf with ⟨_, _, _, ha_len, hslice⟩
@@ -3201,12 +3182,12 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
     intro z hz
     have hz' : (z.1 + (vToZ (γ[a_idx]'ha_γ)).1, z.2 + (vToZ (γ[a_idx]'ha_γ)).2) ∈
         ((γ.drop a_idx).take (L + 1)).map vToZ := by
-      rw [← hsub_seg, shiftPts, List.mem_map]
+      rw [← hsub_seg, shiftPts, memMap]
       exact ⟨z, hz, rfl⟩
-    rw [List.mem_map] at hz'
+    rw [memMap] at hz'
     rcases hz' with ⟨u, hu, hu_eq⟩
-    refine ⟨u, (harm.2.1 u (List.mem_of_mem_drop (List.mem_of_mem_take hu))).1, hu_eq⟩
-  have hinj_shift : Function.Injective (fun z : ℤ × ℤ =>
+    refine ⟨u, (harm.2.1 u (mem_of_mem_drop (mem_of_mem_take hu))).1, hu_eq⟩
+  have hinj_shift : Function.Injective (λ z : ℤ × ℤ ↦
       (z.1 + (vToZ (γ[a_idx]'ha_γ)).1, z.2 + (vToZ (γ[a_idx]'ha_γ)).2)) := by
     intro u v h
     ext
@@ -3214,22 +3195,22 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
     · have := congrArg Prod.snd h; dsimp at this; omega
   have hblk_val : ∀ z ∈ blockZ w r x0 ds t p, ∃ u : Vertex, validV w r u ∧ vToZ u = z := by
     intro z hz
-    simp only [blockZ, hpts_getD, shiftPts, List.mem_map] at hz
+    simp only [blockZ, hpts_getD, shiftPts, memMap] at hz
     rcases hz with ⟨b, hb, rfl⟩
-    have hbox := List.all_eq_true.mp hblk_box b hb
+    have hbox := allT.1 hblk_box b hb
     have hbox' : inBBox (shiftPts (vToZ (γ[a_idx]'ha_γ)) (walkZ (0, 0) pat.steps))
         (b.1 + (vToZ (γ[a_idx]'ha_γ)).1, b.2 + (vToZ (γ[a_idx]'ha_γ)).2) = true := by
       rwa [inBBox_shift]
     have hbounds := validV_of_inBBox (pts := shiftPts (vToZ (γ[a_idx]'ha_γ)) (walkZ (0, 0) pat.steps))
-      (fun q hq => by
-        rw [shiftPts, List.mem_map] at hq
+      (λ q hq ↦ by
+        rw [shiftPts, memMap] at hq
         rcases hq with ⟨w0, hw0, rfl⟩
         exact hseg_val w0 hw0)
       hbox'
     exact ⟨_, validV_toNat_eq hbounds⟩
   have hblkZ_nd : (blockZ w r x0 ds t p).Nodup := by
     simp only [blockZ, hpts_getD, shiftPts]
-    exact List.nodup_map_iff hinj_shift |>.mpr hblk_nd
+    exact nodup_map_iff hinj_shift |>.mpr hblk_nd
   have hcard : (blockAt w r x0 ds t p).card = (patArr p).blk.length := by
     rw [blockAt, zListToFinset_card_of_valid hblkZ_nd hblk_val]
     simp [blockZ, shiftPts]
@@ -3237,23 +3218,23 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
   let δZ := shiftPts (vToZ (γ[a_idx]'ha_γ)) pat.detour
   have hdet_bounds : ∀ z ∈ δZ, 1 ≤ z.1 ∧ z.1 ≤ (w : ℤ) ∧ 0 ≤ z.2 ∧ z.2 < (2 * r + 2 : ℤ) := by
     intro z hz
-    simp only [δZ, shiftPts, List.mem_map] at hz
+    simp only [δZ, shiftPts, memMap] at hz
     rcases hz with ⟨d0, hd0, rfl⟩
-    have hbox := List.all_eq_true.mp hdet_box d0 hd0
+    have hbox := allT.1 hdet_box d0 hd0
     have hbox' : inBBox (shiftPts (vToZ (γ[a_idx]'ha_γ)) (walkZ (0, 0) pat.steps))
         (d0.1 + (vToZ (γ[a_idx]'ha_γ)).1, d0.2 + (vToZ (γ[a_idx]'ha_γ)).2) = true := by
       rwa [inBBox_shift]
     exact validV_of_inBBox (pts := shiftPts (vToZ (γ[a_idx]'ha_γ)) (walkZ (0, 0) pat.steps))
-      (fun q hq => by
-        rw [shiftPts, List.mem_map] at hq
+      (λ q hq ↦ by
+        rw [shiftPts, memMap] at hq
         rcases hq with ⟨w0, hw0, rfl⟩
         exact hseg_val w0 hw0)
       hbox'
-  let δ : List Vertex := δZ.map (fun z => (z.1.toNat, z.2.toNat))
+  let δ : List Vertex := δZ.map (λ z ↦ (z.1.toNat, z.2.toNat))
   have hδ_map : δ.map vToZ = δZ := map_toNat_vToZ δZ hdet_bounds
   have hδ_val : ∀ u ∈ δ, validV w r u := by
     intro u hu
-    simp only [δ, List.mem_map] at hu
+    simp only [δ, memMap] at hu
     rcases hu with ⟨z, hz, rfl⟩
     exact (validV_toNat_eq (hdet_bounds z hz)).1
   have hδ_adj : isAdjList δ := by
@@ -3263,41 +3244,32 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
       exact hdet_adj
     exact chainAdjZ_to_isAdjList hch_s hdet_bounds
   have hδ_head : δ.head? = some (γ[a_idx]'ha_γ) := by
-    have hhm : δ.head?.map vToZ = δZ.head? := by rw [← List.head?_map, hδ_map]
+    have hhm : δ.head?.map vToZ = δZ.head? := by rw [← head?_map, hδ_map]
     rw [show δZ.head? = some (vToZ (γ[a_idx]'ha_γ)) by
-      simp [δZ, shiftPts, List.head?_map, hdet_head]] at hhm
+      simp [δZ, shiftPts, head?_map, hdet_head]] at hhm
     cases hh : δ.head? with
     | none => simp [hh] at hhm
-    | some u => simp only [hh, Option.map_some, Option.some_inj] at hhm; rw [vToZ_inj hhm]
+    | some u => simp only [hh, Option.map_some, someEq] at hhm; rw [vToZ_inj hhm]
   have hbi_γ : a_idx + L < γ.length := by change t + pat.ep - L + L < γ.length; omega
   have hδ_last : δ.getLast? = some (γ[a_idx + L]'hbi_γ) := by
-    have hhm : δ.getLast?.map vToZ = δZ.getLast? := by rw [← List.getLast?_map, hδ_map]
+    have hhm : δ.getLast?.map vToZ = δZ.getLast? := by rw [← getLast?_map, hδ_map]
     have hpts_last : (walkZ (0, 0) pat.steps).getLast? =
         some ((walkZ (0, 0) pat.steps)[L]'(by rw [walkZ_length]; omega)) := by
       have hwne := walkZ_ne_nil (0, 0) pat.steps
-      rw [List.getLast?_eq_some_getLast hwne, List.getLast_eq_getElem]
+      rw [getLast?_eq_some_getLast hwne, lastAt]
       congr 2; rw [walkZ_length]; simp [L]
-    have hshift_last :
-        (((walkZ (0, 0) pat.steps)[L]'(by rw [walkZ_length]; omega)).1 + (vToZ (γ[a_idx]'ha_γ)).1,
-         ((walkZ (0, 0) pat.steps)[L]'(by rw [walkZ_length]; omega)).2 + (vToZ (γ[a_idx]'ha_γ)).2) =
-        vToZ (γ[a_idx + L]'hbi_γ) := by
-      have htmp := congrArg (fun l : List (ℤ × ℤ) => l[L]?) hsub_seg
-      have hlen_l : L < (shiftPts (vToZ (γ[a_idx]'ha_γ)) (walkZ (0, 0) pat.steps)).length := by
-        simp [shiftPts, walkZ_length, L]
-      have hlen_r : L < (((γ.drop a_idx).take (L + 1)).map vToZ).length := by simp; omega
-      rw [List.getElem?_eq_getElem hlen_l, List.getElem?_eq_getElem hlen_r, Option.some_inj] at htmp
-      simpa [shiftPts, Nat.add_assoc] using htmp
+    have hshift_last := entryShift hsub_seg (k := L) (by rw [walkZ_length]; omega) hbi_γ
     rw [show δZ.getLast? = some (vToZ (γ[a_idx + L]'hbi_γ)) by
-      simp only [δZ, shiftPts, List.getLast?_map, hdet_last, hpts_last, Option.map_some]
+      simp only [δZ, shiftPts, getLast?_map, hdet_last, hpts_last, Option.map_some]
       exact congrArg some hshift_last] at hhm
     cases hl : δ.getLast? with
     | none => simp [hl] at hhm
-    | some u => simp only [hl, Option.map_some, Option.some_inj] at hhm; rw [vToZ_inj hhm]
+    | some u => simp only [hl, Option.map_some, someEq] at hhm; rw [vToZ_inj hhm]
   have hδ_better : δ.length < (a_idx + L) - a_idx + 1 ∨
       (δ.length = (a_idx + L) - a_idx + 1 ∧ listLtN δ ((γ.drop a_idx).take ((a_idx + L) - a_idx + 1))) := by
     have hlen_eq : (a_idx + L) - a_idx + 1 = L + 1 := by omega
     rw [hlen_eq]
-    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hdet_bet
+    simp only [Bool.or_eq_true, andTrue, decide_eq_true_eq] at hdet_bet
     have hδlen : δ.length = pat.detour.length := by simp [δ, δZ, shiftPts]
     have hptslen : (walkZ (0, 0) pat.steps).length = L + 1 := walkZ_length _ _
     rcases hdet_bet with hlt | ⟨heq_len, hlex⟩
@@ -3313,28 +3285,28 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
     hδ_len2 hδ_head hδ_last hδ_adj hδ_val hδ_better
   simp only [not_forall, Bool.not_eq_true] at hnot_open
   rcases hnot_open with ⟨u, hu_mem, hu_col⟩
-  have hu_val : validV w r u := hδ_val u (List.mem_of_mem_tail (List.mem_of_mem_dropLast hu_mem))
+  have hu_val : validV w r u := hδ_val u (mem_of_mem_tail (mem_of_mem_dropLast hu_mem))
   have huv : vToZ u ∈ δZ.tail.dropLast := by
     rw [← hδ_map]
     have hmap_td : (δ.map vToZ).tail.dropLast = (δ.tail.dropLast).map vToZ := by
       cases δ with
       | nil => simp
-      | cons _ xs => simp [List.map_dropLast]
+      | cons _ xs => simp [map_dropLast]
     rw [hmap_td]
-    exact List.mem_map_of_mem hu_mem
+    exact mem_map_of_mem hu_mem
   have huv' : vToZ u ∈ blockZ w r x0 ds t p := by
     have htd : δZ.tail.dropLast = shiftPts (vToZ (γ[a_idx]'ha_γ)) (pat.detour.tail.dropLast) := by
-      simp [δZ, shiftPts, List.map_dropLast, List.map_tail]
-    rw [htd, shiftPts, List.mem_map] at huv
+      simp [δZ, shiftPts, map_dropLast, map_tail]
+    rw [htd, shiftPts, memMap] at huv
     rcases huv with ⟨d0, hd0, hd0_eq⟩
-    have hb_mem := List.all_eq_true.mp hdet_blk d0 hd0
-    simp only [List.contains_eq_mem, decide_eq_true_eq] at hb_mem
-    simp only [blockZ, hpts_getD, shiftPts, List.mem_map]
+    have hb_mem := allT.1 hdet_blk d0 hd0
+    simp only [contains_eq_mem, decide_eq_true_eq] at hb_mem
+    simp only [blockZ, hpts_getD, shiftPts, memMap]
     exact ⟨d0, hb_mem, hd0_eq⟩
   let uFin : Fin w × Fin (2 * r + 2) :=
     (⟨u.1 - 1, by rcases hu_val with ⟨_, h2, _⟩; omega⟩, ⟨u.2, hu_val.2.2⟩)
   refine ⟨uFin, ?_, ?_⟩
-  · simp only [blockAt, zListToFinset, List.mem_toFinset, List.mem_filterMap]
+  · simp only [blockAt, zListToFinset, mem_toFinset, mem_filterMap]
     exact ⟨vToZ u, huv', toU?_vToZ hu_val⟩
   · have hcol_eq : colour a u.1 u.2 = a uFin.1 uFin.2 := by
       rcases hu_val with ⟨h1, h2, h3⟩
@@ -3350,10 +3322,10 @@ private lemma blockAt_valid_and_blocked (hc : PerronChecks) {w r : ℕ} {a : Cel
 
 private noncomputable def bitCard {U : Type*} [Fintype U] [DecidableEq U] (P : (U → Bool) → Prop) : ℕ := by
   classical
-  exact (Finset.univ.filter P).card
+  exact (Ω.filter P).card
 
 private lemma bitCard_eq_card {U : Type*} [Fintype U] [DecidableEq U] (P : (U → Bool) → Prop)
-    [DecidablePred P] : bitCard P = (Finset.univ.filter P).card := by
+    [DecidablePred P] : bitCard P = (Ω.filter P).card := by
   simp only [bitCard]
   congr 1; ext f; simp
 
@@ -3361,99 +3333,99 @@ private lemma bitCard_mono {U : Type*} [Fintype U] [DecidableEq U] {P Q : (U →
     (h : ∀ a, P a → Q a) : bitCard P ≤ bitCard Q := by
   classical
   simp only [bitCard]
-  apply Finset.card_le_card
+  apply cardMono
   intro a ha
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+  simp only [memFilter, memU, true_and] at ha ⊢
   exact h a ha
 
 private lemma bitCard_split_coord {U : Type*} [Fintype U] [DecidableEq U]
     (u : U) (P : (U → Bool) → Prop)
-    (hP : ∀ f : U → Bool, P (Function.update f u true) ↔ P f)
-    (hP' : ∀ f : U → Bool, P (Function.update f u false) ↔ P f) :
-    2 * bitCard (fun f => P f ∧ f u = true) = bitCard P := by
+    (hP : ∀ f : U → Bool, P (upd f u true) ↔ P f)
+    (hP' : ∀ f : U → Bool, P (upd f u false) ↔ P f) :
+    2 * bitCard (λ f ↦ P f ∧ f u = true) = bitCard P := by
   classical
-  let sT := Finset.univ.filter (fun f : U → Bool => P f ∧ f u = true)
-  let sF := Finset.univ.filter (fun f : U → Bool => P f ∧ f u = false)
+  let sT := Ω.filter (λ f : U → Bool => P f ∧ f u = true)
+  let sF := Ω.filter (λ f : U → Bool => P f ∧ f u = false)
   have hdisj : Disjoint sT sF := by
-    rw [Finset.disjoint_left]
+    rw [djLeft]
     intro f h1 h2
-    simp only [sT, sF, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    simp only [sT, sF, memFilter, memU, true_and] at h1 h2
     rw [h1.2] at h2
     simp at h2
-  have hunion : sT ∪ sF = Finset.univ.filter P := by
+  have hunion : sT ∪ sF = Ω.filter P := by
     ext f
-    simp only [sT, sF, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [sT, sF, mUnion, memFilter, memU, true_and]
     cases hfu : f u <;> simp
   have hbij : sT.card = sF.card := by
-    apply Finset.card_bij (fun f _ => Function.update f u false)
+    apply countBij (λ f _ ↦ upd f u false)
     · intro f hf
-      simp only [sT, sF, Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+      simp only [sT, sF, memFilter, memU, true_and] at hf ⊢
       exact ⟨(hP' f).mpr hf.1, by simp⟩
     · intro f1 hf1 f2 hf2 heq
-      simp only [sT, Finset.mem_filter, Finset.mem_univ, true_and] at hf1 hf2
+      simp only [sT, memFilter, memU, true_and] at hf1 hf2
       ext v
       by_cases hv : v = u
       · subst hv; rw [hf1.2, hf2.2]
       · have := congrFun heq v
-        simpa [Function.update, hv] using this
+        simpa [upd, hv] using this
     · intro g hg
-      simp only [sT, sF, Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
-      refine ⟨Function.update g u true, ⟨(hP g).mpr hg.1, by simp⟩, ?_⟩
+      simp only [sT, sF, memFilter, memU, true_and] at hg ⊢
+      refine ⟨upd g u true, ⟨(hP g).mpr hg.1, by simp⟩, ?_⟩
       ext v
       by_cases hv : v = u
       · subst hv; simp [hg.2]
-      · simp [Function.update, hv]
+      · simp [upd, hv]
   rw [bitCard_eq_card, bitCard_eq_card]
-  have hcard_union := Finset.card_union_of_disjoint hdisj
+  have hcard_union := unionSize hdisj
   rw [hunion, ← hbij] at hcard_union
-  change (Finset.univ.filter P).card = sT.card + sT.card at hcard_union
-  change 2 * sT.card = (Finset.univ.filter P).card
+  change (Ω.filter P).card = sT.card + sT.card at hcard_union
+  change 2 * sT.card = (Ω.filter P).card
   omega
 
 private lemma bitCard_all_true_of_outside {U : Type*} [Fintype U] [DecidableEq U]
     (S : Finset U) (P : (U → Bool) → Prop)
-    (hP : ∀ u ∈ S, ∀ (f : U → Bool) (b : Bool), P (Function.update f u b) ↔ P f) :
-    2 ^ S.card * bitCard (fun f => P f ∧ ∀ u ∈ S, f u = true) = bitCard P := by
+    (hP : ∀ u ∈ S, ∀ (f : U → Bool) (b : Bool), P (upd f u b) ↔ P f) :
+    2 ^ S.card * bitCard (λ f ↦ P f ∧ ∀ u ∈ S, f u = true) = bitCard P := by
   induction S using Finset.induction_on generalizing P with
   | empty =>
     simp only [Finset.card_empty, pow_zero, one_mul]
     congr 1; ext f; simp
   | @insert u S hu ih =>
-    have hsplit : bitCard (fun f => P f ∧ ∀ v ∈ insert u S, f v = true) =
-        bitCard (fun f => (P f ∧ ∀ v ∈ S, f v = true) ∧ f u = true) := by
+    have hsplit : bitCard (λ f ↦ P f ∧ ∀ v ∈ insert u S, f v = true) =
+        bitCard (λ f ↦ (P f ∧ ∀ v ∈ S, f v = true) ∧ f u = true) := by
       congr 1; ext f; simp only [Finset.mem_insert, forall_eq_or_imp]; tauto
     have hQ : ∀ (f : U → Bool) (b : Bool),
-        (P (Function.update f u b) ∧ ∀ v ∈ S, (Function.update f u b) v = true) ↔
+        (P (upd f u b) ∧ ∀ v ∈ S, (upd f u b) v = true) ↔
           (P f ∧ ∀ v ∈ S, f v = true) := by
       intro f b
       refine and_congr (hP u (Finset.mem_insert_self u S) f b) ?_
       constructor
       · intro h v hv
-        have hne : v ≠ u := fun he => hu (he ▸ hv)
-        simpa [Function.update, hne] using h v hv
+        have hne : v ≠ u := λ he ↦ hu (he ▸ hv)
+        simpa [upd, hne] using h v hv
       · intro h v hv
-        have hne : v ≠ u := fun he => hu (he ▸ hv)
-        simpa [Function.update, hne] using h v hv
-    have hstep := bitCard_split_coord u (fun f => P f ∧ ∀ v ∈ S, f v = true)
-      (fun f => hQ f true) (fun f => hQ f false)
-    have ih' := ih P (fun v hv => hP v (Finset.mem_insert_of_mem hv))
+        have hne : v ≠ u := λ he ↦ hu (he ▸ hv)
+        simpa [upd, hne] using h v hv
+    have hstep := bitCard_split_coord u (λ f ↦ P f ∧ ∀ v ∈ S, f v = true)
+      (λ f ↦ hQ f true) (λ f ↦ hQ f false)
+    have ih' := ih P (λ v hv ↦ hP v (Finset.mem_insert_of_mem hv))
     rw [Finset.card_insert_of_notMem hu, pow_succ, hsplit]
     rw [mul_assoc, hstep, ih']
 
 private lemma bitCard_ex_false_prod {U : Type*} [Fintype U] [DecidableEq U] :
-    ∀ (bs : List (Finset U)) (_hpw : bs.Pairwise Disjoint),
-      (bs.map fun B => 2 ^ B.card).prod *
-        bitCard (fun f => ∀ B ∈ bs, ∃ u ∈ B, f u = false) =
-      (bs.map fun B => 2 ^ B.card - 1).prod * Fintype.card (U → Bool)
+    ∀ (bs : List (Finset U)) (_hpw : bs.Pairwise _root_.Disjoint),
+      (bs.map λ B ↦ 2 ^ B.card).prod *
+        bitCard (λ f ↦ ∀ B ∈ bs, ∃ u ∈ B, f u = false) =
+      (bs.map λ B ↦ 2 ^ B.card - 1).prod * fcard (U → Bool)
   | [], _ => by
-    simp only [List.map_nil, List.prod_nil, one_mul, List.not_mem_nil, false_implies,
+    simp only [map_nil, prod_nil, one_mul, not_mem_nil, false_implies,
       forall_const, bitCard]
     simp
   | B :: rest, hpw => by
-    simp only [List.pairwise_cons] at hpw
+    simp only [pairwise_cons] at hpw
     rcases hpw with ⟨hdisj, hpw_rest⟩
-    let Q : (U → Bool) → Prop := fun f => ∀ R ∈ rest, ∃ u ∈ R, f u = false
-    have hQ_inv : ∀ u ∈ B, ∀ (f : U → Bool) (b : Bool), Q (Function.update f u b) ↔ Q f := by
+    let Q : (U → Bool) → Prop := λ f ↦ ∀ R ∈ rest, ∃ u ∈ R, f u = false
+    have hQ_inv : ∀ u ∈ B, ∀ (f : U → Bool) (b : Bool), Q (upd f u b) ↔ Q f := by
       intro u huB f b
       simp only [Q]
       constructor
@@ -3462,32 +3434,32 @@ private lemma bitCard_ex_false_prod {U : Type*} [Fintype U] [DecidableEq U] :
         have hne : v ≠ u := by
           intro heq
           subst heq
-          exact Finset.disjoint_left.mp (hdisj R hR) huB hvR
-        exact ⟨v, hvR, by simpa [Function.update, hne] using hv_eq⟩
+          exact djLeft.mp (hdisj R hR) huB hvR
+        exact ⟨v, hvR, by simpa [upd, hne] using hv_eq⟩
       · intro h R hR
         rcases h R hR with ⟨v, hvR, hv_eq⟩
         have hne : v ≠ u := by
           intro heq
           subst heq
-          exact Finset.disjoint_left.mp (hdisj R hR) huB hvR
-        exact ⟨v, hvR, by simpa [Function.update, hne] using hv_eq⟩
+          exact djLeft.mp (hdisj R hR) huB hvR
+        exact ⟨v, hvR, by simpa [upd, hne] using hv_eq⟩
     have hT := bitCard_all_true_of_outside B Q hQ_inv
-    have hsum : bitCard (fun f => (∃ u ∈ B, f u = false) ∧ Q f) +
-        bitCard (fun f => Q f ∧ ∀ u ∈ B, f u = true) = bitCard Q := by
+    have hsum : bitCard (λ f ↦ (∃ u ∈ B, f u = false) ∧ Q f) +
+        bitCard (λ f ↦ Q f ∧ ∀ u ∈ B, f u = true) = bitCard Q := by
       classical
       rw [bitCard_eq_card, bitCard_eq_card, bitCard_eq_card]
-      let s1 := Finset.univ.filter (fun f : U → Bool => (∃ u ∈ B, f u = false) ∧ Q f)
-      let s2 := Finset.univ.filter (fun f : U → Bool => Q f ∧ ∀ u ∈ B, f u = true)
+      let s1 := Ω.filter (λ f : U → Bool => (∃ u ∈ B, f u = false) ∧ Q f)
+      let s2 := Ω.filter (λ f : U → Bool => Q f ∧ ∀ u ∈ B, f u = true)
       have hds : Disjoint s1 s2 := by
-        rw [Finset.disjoint_left]
+        rw [djLeft]
         intro f hf1 hf2
-        simp only [s1, s2, Finset.mem_filter, Finset.mem_univ, true_and] at hf1 hf2
+        simp only [s1, s2, memFilter, memU, true_and] at hf1 hf2
         rcases hf1.1 with ⟨u, huB, hfu⟩
         rw [hf2.2 u huB] at hfu
         simp at hfu
-      have hun : s1 ∪ s2 = Finset.univ.filter Q := by
+      have hun : s1 ∪ s2 = Ω.filter Q := by
         ext f
-        simp only [s1, s2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [s1, s2, mUnion, memFilter, memU, true_and]
         constructor
         · rintro (⟨_, h⟩ | ⟨h, _⟩) <;> exact h
         · intro h
@@ -3495,86 +3467,86 @@ private lemma bitCard_ex_false_prod {U : Type*} [Fintype U] [DecidableEq U] :
           · exact Or.inr ⟨h, hall⟩
           · push Not at hall
             rcases hall with ⟨u, huB, hfu⟩
-            exact Or.inl ⟨⟨u, huB, Bool.eq_false_iff.mpr hfu⟩, h⟩
-      exact (Finset.card_union_of_disjoint hds).symm.trans (congrArg Finset.card hun)
-    have hmul_step : 2 ^ B.card * bitCard (fun f => (∃ u ∈ B, f u = false) ∧ Q f) =
+            exact Or.inl ⟨⟨u, huB, Bool.eq_false_iff.2 hfu⟩, h⟩
+      exact (unionSize hds).symm.trans (congrArg Finset.card hun)
+    have hmul_step : 2 ^ B.card * bitCard (λ f ↦ (∃ u ∈ B, f u = false) ∧ Q f) =
         (2 ^ B.card - 1) * bitCard Q := by
       have h1pos : 1 ≤ 2 ^ B.card := Nat.one_le_two_pow
       zify [h1pos] at hT hsum ⊢
       nlinarith
     have ih := bitCard_ex_false_prod rest hpw_rest
-    have hmem_eq : bitCard (fun f => ∀ B1 ∈ B :: rest, ∃ u ∈ B1, f u = false) =
-        bitCard (fun f => (∃ u ∈ B, f u = false) ∧ Q f) := by
+    have hmem_eq : bitCard (λ f ↦ ∀ B1 ∈ B :: rest, ∃ u ∈ B1, f u = false) =
+        bitCard (λ f ↦ (∃ u ∈ B, f u = false) ∧ Q f) := by
       congr 1; ext f; simp [Q]
-    simp only [List.map_cons, List.prod_cons, hmem_eq]
-    calc (2 ^ B.card * (rest.map fun x => 2 ^ x.card).prod) *
-          bitCard (fun f => (∃ u ∈ B, f u = false) ∧ Q f)
-        = (rest.map fun x => 2 ^ x.card).prod *
-            (2 ^ B.card * bitCard (fun f => (∃ u ∈ B, f u = false) ∧ Q f)) := by ring
-      _ = (rest.map fun x => 2 ^ x.card).prod * ((2 ^ B.card - 1) * bitCard Q) := by rw [hmul_step]
-      _ = (2 ^ B.card - 1) * ((rest.map fun x => 2 ^ x.card).prod * bitCard Q) := by ring
-      _ = (2 ^ B.card - 1) * ((rest.map fun x => 2 ^ x.card - 1).prod * Fintype.card (U → Bool)) := by
+    simp only [mapCons, prod_cons, hmem_eq]
+    calc (2 ^ B.card * (rest.map λ x ↦ 2 ^ x.card).prod) *
+          bitCard (λ f ↦ (∃ u ∈ B, f u = false) ∧ Q f)
+        = (rest.map λ x ↦ 2 ^ x.card).prod *
+            (2 ^ B.card * bitCard (λ f ↦ (∃ u ∈ B, f u = false) ∧ Q f)) := by ring
+      _ = (rest.map λ x ↦ 2 ^ x.card).prod * ((2 ^ B.card - 1) * bitCard Q) := by rw [hmul_step]
+      _ = (2 ^ B.card - 1) * ((rest.map λ x ↦ 2 ^ x.card).prod * bitCard Q) := by ring
+      _ = (2 ^ B.card - 1) * ((rest.map λ x ↦ 2 ^ x.card - 1).prod * fcard (U → Bool)) := by
           rw [ih]
-      _ = ((2 ^ B.card - 1) * (rest.map fun x => 2 ^ x.card - 1).prod) * Fintype.card (U → Bool) := by
+      _ = ((2 ^ B.card - 1) * (rest.map λ x ↦ 2 ^ x.card - 1).prod) * fcard (U → Bool) := by
           ring
 
 private lemma bitCard_OB_bound {U : Type*} [Fintype U] [DecidableEq U]
-    (O : Finset U) (bs : List (Finset U)) (hpw : bs.Pairwise Disjoint) :
-    (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ) ≤
-      (Fintype.card (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
-        (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
-  let bs' := bs.map (fun B => B \ O)
-  have hpw' : bs'.Pairwise Disjoint := by
-    simp only [bs', List.pairwise_map]
-    refine hpw.imp (fun {A B} h => ?_)
-    exact h.mono Finset.sdiff_subset Finset.sdiff_subset
-  have hle_bits : bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) ≤
-      bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) := by
+    (O : Finset U) (bs : List (Finset U)) (hpw : bs.Pairwise _root_.Disjoint) :
+    (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ) ≤
+      (fcard (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
+        (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
+  let bs' := bs.map (λ B ↦ B \ O)
+  have hpw' : bs'.Pairwise _root_.Disjoint := by
+    simp only [bs', pairwise_map]
+    refine hpw.imp (λ {A B} h ↦ ?_)
+    exact h.mono diffSub diffSub
+  have hle_bits : bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) ≤
+      bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) := by
     apply bitCard_mono
     rintro f ⟨hO, hB⟩
     refine ⟨hO, ?_⟩
     intro B' hB'
-    simp only [bs', List.mem_map] at hB'
+    simp only [bs', memMap] at hB'
     rcases hB' with ⟨B, hBm, rfl⟩
     rcases hB B hBm with ⟨u, huB, hfu⟩
-    refine ⟨u, Finset.mem_sdiff.mpr ⟨huB, ?_⟩, hfu⟩
+    refine ⟨u, mDiff.2 ⟨huB, ?_⟩, hfu⟩
     intro huO
     rw [hO u huO] at hfu
     simp at hfu
   have hQ_inv : ∀ u ∈ O, ∀ (f : U → Bool) (b : Bool),
-      (∀ B' ∈ bs', ∃ v ∈ B', (Function.update f u b) v = false) ↔
+      (∀ B' ∈ bs', ∃ v ∈ B', (upd f u b) v = false) ↔
         (∀ B' ∈ bs', ∃ v ∈ B', f v = false) := by
     intro u huO f b
     constructor <;> intro h B' hB'
     · rcases h B' hB' with ⟨v, hvB', hv_eq⟩
       have hvnotO : v ∉ O := by
-        simp only [bs', List.mem_map] at hB'
+        simp only [bs', memMap] at hB'
         rcases hB' with ⟨B, _, rfl⟩
-        exact (Finset.mem_sdiff.mp hvB').2
-      have hne : v ≠ u := fun heq => hvnotO (heq ▸ huO)
-      exact ⟨v, hvB', by simpa [Function.update, hne] using hv_eq⟩
+        exact (mDiff.1 hvB').2
+      have hne : v ≠ u := λ heq ↦ hvnotO (heq ▸ huO)
+      exact ⟨v, hvB', by simpa [upd, hne] using hv_eq⟩
     · rcases h B' hB' with ⟨v, hvB', hv_eq⟩
       have hvnotO : v ∉ O := by
-        simp only [bs', List.mem_map] at hB'
+        simp only [bs', memMap] at hB'
         rcases hB' with ⟨B, _, rfl⟩
-        exact (Finset.mem_sdiff.mp hvB').2
-      have hne : v ≠ u := fun heq => hvnotO (heq ▸ huO)
-      exact ⟨v, hvB', by simpa [Function.update, hne] using hv_eq⟩
-  have hO_eq := bitCard_all_true_of_outside O (fun f => ∀ B' ∈ bs', ∃ u ∈ B', f u = false) hQ_inv
-  have hO_comm : bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) =
-      bitCard (fun f : U → Bool => (∀ B' ∈ bs', ∃ u ∈ B', f u = false) ∧ (∀ u ∈ O, f u = true)) := by
+        exact (mDiff.1 hvB').2
+      have hne : v ≠ u := λ heq ↦ hvnotO (heq ▸ huO)
+      exact ⟨v, hvB', by simpa [upd, hne] using hv_eq⟩
+  have hO_eq := bitCard_all_true_of_outside O (λ f ↦ ∀ B' ∈ bs', ∃ u ∈ B', f u = false) hQ_inv
+  have hO_comm : bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) =
+      bitCard (λ f : U → Bool => (∀ B' ∈ bs', ∃ u ∈ B', f u = false) ∧ (∀ u ∈ O, f u = true)) := by
     congr 1; ext f; rw [and_comm]
   rw [← hO_comm] at hO_eq
   have hbs_eq := bitCard_ex_false_prod bs' hpw'
-  have hnat_eq : 2 ^ O.card * (bs'.map fun B => 2 ^ B.card).prod *
-      bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) =
-      (bs'.map fun B => 2 ^ B.card - 1).prod * Fintype.card (U → Bool) := by
-    calc 2 ^ O.card * (bs'.map fun B => 2 ^ B.card).prod *
-          bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false))
-        = (bs'.map fun B => 2 ^ B.card).prod *
-            (2 ^ O.card * bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false))) := by ring
-      _ = (bs'.map fun B => 2 ^ B.card).prod * bitCard (fun f => ∀ B' ∈ bs', ∃ u ∈ B', f u = false) := by rw [hO_eq]
-      _ = (bs'.map fun B => 2 ^ B.card - 1).prod * Fintype.card (U → Bool) := hbs_eq
+  have hnat_eq : 2 ^ O.card * (bs'.map λ B ↦ 2 ^ B.card).prod *
+      bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) =
+      (bs'.map λ B ↦ 2 ^ B.card - 1).prod * fcard (U → Bool) := by
+    calc 2 ^ O.card * (bs'.map λ B ↦ 2 ^ B.card).prod *
+          bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false))
+        = (bs'.map λ B ↦ 2 ^ B.card).prod *
+            (2 ^ O.card * bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false))) := by ring
+      _ = (bs'.map λ B ↦ 2 ^ B.card).prod * bitCard (λ f ↦ ∀ B' ∈ bs', ∃ u ∈ B', f u = false) := by rw [hO_eq]
+      _ = (bs'.map λ B ↦ 2 ^ B.card - 1).prod * fcard (U → Bool) := hbs_eq
   have h_one_mono : ∀ {a b : ℕ}, a ≤ b →
       ((2 ^ a - 1 : ℕ) : ℝ) / (2 ^ a : ℝ) ≤ ((2 ^ b - 1 : ℕ) : ℝ) / (2 ^ b : ℝ) := by
     intro a b hab
@@ -3588,72 +3560,72 @@ private lemma bitCard_OB_bound {U : Type*} [Fintype U] [DecidableEq U]
     have hpb : (0 : ℝ) < (2 : ℝ) ^ b := by positivity
     rw [sub_div, div_self hpa.ne', sub_div, div_self hpb.ne']
     linarith [one_div_le_one_div_of_le hpa h2ab]
-  have hprod_le : (bs'.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod ≤
-      (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
+  have hprod_le : (bs'.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod ≤
+      (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
     clear hO_eq hO_comm hbs_eq hnat_eq hle_bits hQ_inv hpw hpw'
     induction bs with
     | nil => simp [bs']
     | cons B rest ih =>
-      simp only [bs', List.map_cons, List.prod_cons] at ih ⊢
-      apply mul_le_mul (h_one_mono (Finset.card_le_card Finset.sdiff_subset)) ih
+      simp only [bs', mapCons, prod_cons] at ih ⊢
+      apply mul_le_mul (h_one_mono (cardMono diffSub)) ih
       · apply List.prod_nonneg
         intro x hx
-        simp only [List.mem_map] at hx
+        simp only [memMap] at hx
         rcases hx with ⟨_, _, rfl⟩
         positivity
       · positivity
-  have hden_pos : ∀ l : List (Finset U), 0 < (((l.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) := by
+  have hden_pos : ∀ l : List (Finset U), 0 < (((l.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) := by
     intro l
-    have hN : 0 < (l.map fun B => (2 ^ B.card : ℕ)).prod := by
+    have hN : 0 < (l.map λ B ↦ (2 ^ B.card : ℕ)).prod := by
       induction l with
       | nil => simp
-      | cons B rest ih => simp only [List.map_cons, List.prod_cons]; positivity
+      | cons B rest ih => simp only [mapCons, prod_cons]; positivity
     exact_mod_cast hN
-  have hratio : (((bs'.map fun B => (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) /
-      (((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) =
-      (bs'.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
+  have hratio : (((bs'.map λ B ↦ (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) /
+      (((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) =
+      (bs'.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
     clear hO_eq hO_comm hbs_eq hnat_eq hle_bits hQ_inv hpw hpw' hprod_le
     induction bs' with
     | nil => simp
     | cons B rest ih =>
-      simp only [List.map_cons, List.prod_cons, Nat.cast_mul]
+      simp only [mapCons, prod_cons, Nat.cast_mul]
       rw [← ih, div_mul_div_comm]
       simp only [Nat.cast_pow, Nat.cast_ofNat]
-  have hle_real : (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ) ≤
-      (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by
+  have hle_real : (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ) ≤
+      (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by
     exact_mod_cast hle_bits
-  have hnat_real : (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) =
-      (Fintype.card (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
-        ((((bs'.map fun B => (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) /
-          (((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ)) := by
-    have hcast : (2 : ℝ) ^ O.card * (((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
-        (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) =
-        (((bs'.map fun B => (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) * (Fintype.card (U → Bool) : ℝ) := by
+  have hnat_real : (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) =
+      (fcard (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
+        ((((bs'.map λ B ↦ (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) /
+          (((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ)) := by
+    have hcast : (2 : ℝ) ^ O.card * (((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
+        (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) =
+        (((bs'.map λ B ↦ (2 ^ B.card - 1 : ℕ)).prod : ℕ) : ℝ) * (fcard (U → Bool) : ℝ) := by
       simpa only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using congrArg (Nat.cast (R := ℝ)) hnat_eq
     have hp1 : (0 : ℝ) < (2 : ℝ) ^ O.card := by positivity
     have hp2 := hden_pos bs'
-    have hscaled := congrArg (fun x : ℝ =>
-      x * ((2 : ℝ) ^ O.card)⁻¹ * ((((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹) hcast
-    have hL : ((2 : ℝ) ^ O.card * (((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
-        (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ)) *
-        ((2 : ℝ) ^ O.card)⁻¹ * ((((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹ =
-        (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by
+    have hscaled := congrArg (λ x : ℝ ↦
+      x * ((2 : ℝ) ^ O.card)⁻¹ * ((((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹) hcast
+    have hL : ((2 : ℝ) ^ O.card * (((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
+        (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ)) *
+        ((2 : ℝ) ^ O.card)⁻¹ * ((((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹ =
+        (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by
       calc _ = ((2 : ℝ) ^ O.card * ((2 : ℝ) ^ O.card)⁻¹) *
-            ((((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
-              ((((bs'.map fun B => (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹) *
-            (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by ring
+            ((((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ) *
+              ((((bs'.map λ B ↦ (2 ^ B.card : ℕ)).prod : ℕ) : ℝ))⁻¹) *
+            (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := by ring
         _ = 1 * 1 * _ := by rw [mul_inv_cancel₀ hp1.ne', mul_inv_cancel₀ hp2.ne']
         _ = _ := by ring
     rw [hL] at hscaled
     rw [hscaled, one_div, inv_pow, div_eq_mul_inv]
     ring
   rw [hratio] at hnat_real
-  calc (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ)
-      ≤ (bitCard (fun f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := hle_real
-    _ = (Fintype.card (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
-          (bs'.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := hnat_real
-    _ ≤ (Fintype.card (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
-          (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
+  calc (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)) : ℝ)
+      ≤ (bitCard (λ f : U → Bool => (∀ u ∈ O, f u = true) ∧ (∀ B' ∈ bs', ∃ u ∈ B', f u = false)) : ℝ) := hle_real
+    _ = (fcard (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
+          (bs'.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := hnat_real
+    _ ≤ (fcard (U → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
+          (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := by
         apply mul_le_mul_of_nonneg_left hprod_le
         positivity
 
@@ -3673,10 +3645,10 @@ private lemma foldl_stepPatList_prod (ext : List Dir) :
       0 < (l.foldl (stepPatList ext) acc).2 ∧
       ((l.foldl (stepPatList ext) acc).1 : ℝ) / ((l.foldl (stepPatList ext) acc).2 : ℝ) =
         ((acc.1 : ℝ) / (acc.2 : ℝ)) *
-          ((l.filter (fun pat => firesList pat ext)).map patFactor).prod
+          ((l.filter (λ pat ↦ firesList pat ext)).map patFactor).prod
   | [], acc, hacc => by simp [hacc]
   | pat :: rest, acc, hacc => by
-    simp only [List.foldl_cons, List.filter_cons]
+    simp only [foldl_cons, List.filter_cons]
     by_cases hfire : firesList pat ext = true
     · have hstep : stepPatList ext acc pat =
           (acc.1 * (2 ^ pat.blk.length - 1), acc.2 * 2 ^ pat.blk.length) := by
@@ -3685,7 +3657,7 @@ private lemma foldl_stepPatList_prod (ext : List Dir) :
       have hpos2 : 0 < acc.2 * 2 ^ pat.blk.length := by positivity
       have ih := foldl_stepPatList_prod ext rest (acc.1 * (2 ^ pat.blk.length - 1), acc.2 * 2 ^ pat.blk.length) hpos2
       refine ⟨ih.1, ?_⟩
-      simp only [hfire, ↓reduceIte, List.map_cons, List.prod_cons]
+      simp only [hfire, ↓reduceIte, mapCons, prod_cons]
       rw [ih.2, patFactor]
       push_cast
       have h2pos : (0 : ℝ) < (2 : ℝ) ^ pat.blk.length := by positivity
@@ -3698,34 +3670,34 @@ private lemma foldl_stepPatList_prod (ext : List Dir) :
 
 private lemma edgeFactor_eq_prod (ext : List Dir) :
     edgeFactor ext =
-      (1 / 2 : ℝ) * (((List.finRange 30).filter (fun p => firesList (patArr p) ext)).map
-        (fun p => patFactor (patArr p))).prod := by
+      (1 / 2 : ℝ) * (((finRange 30).filter (λ p ↦ firesList (patArr p) ext)).map
+        (λ p ↦ patFactor (patArr p))).prod := by
   have h := foldl_stepPatList_prod ext patList (1, 2) (by omega)
   have heq : edgeFactor ext = ((patList.foldl (stepPatList ext) (1, 2)).1 : ℝ) /
       ((patList.foldl (stepPatList ext) (1, 2)).2 : ℝ) := rfl
   rw [heq, h.2]
   simp only [Nat.cast_one, Nat.cast_ofNat]
   congr 2
-  rw [patList_eq_map_finRange, List.filter_map, List.map_map]
+  rw [patList_eq_map_finRange, filter_map, map_map]
   rfl
 
 private def firingPairs (ds : List Dir) : List (ℕ × Fin 30) :=
   (List.range (ds.length - 9)).flatMap
-    (fun t => ((List.finRange 30).filter (fun p => firesList (patArr p) ((ds.drop t).take 10))).map
-      (fun p => (t, p)))
+    (λ t ↦ ((finRange 30).filter (λ p ↦ firesList (patArr p) ((ds.drop t).take 10))).map
+      (λ p ↦ (t, p)))
 
 private lemma list_nodup_flatMap_pair {α β : Type*} (l : List α) (g : α → List β)
     (hl : l.Nodup) (hg : ∀ a, (g a).Nodup) :
-    (l.flatMap (fun a => (g a).map (fun b => (a, b)))).Nodup := by
+    (l.flatMap (λ a ↦ (g a).map (λ b ↦ (a, b)))).Nodup := by
   induction l with
   | nil => simp
   | cons a rest ih =>
-    simp only [List.nodup_cons] at hl
-    simp only [List.flatMap_cons, List.nodup_append]
+    simp only [nodup_cons] at hl
+    simp only [flatMap_cons, nodup_append]
     refine ⟨?_, ih hl.2, ?_⟩
-    · exact (hg a).map (fun b1 b2 h => by simpa using congrArg Prod.snd h)
+    · exact (hg a).map (λ b1 b2 h ↦ by simpa using congrArg Prod.snd h)
     · intro x hx y hy hxy
-      simp only [List.mem_map, List.mem_flatMap] at hx hy
+      simp only [memMap, mem_flatMap] at hx hy
       rcases hx with ⟨b1, _, rfl⟩
       rcases hy with ⟨a2, ha2, b2, _, rfl⟩
       have := congrArg Prod.fst hxy
@@ -3735,136 +3707,139 @@ private lemma list_nodup_flatMap_pair {α β : Type*} (l : List α) (g : α → 
 
 private lemma firingPairs_nodup (ds : List Dir) : (firingPairs ds).Nodup := by
   apply list_nodup_flatMap_pair
-  · exact List.nodup_range
-  · intro t; exact List.Nodup.filter _ (List.nodup_finRange 30)
+  · exact nodup_range
+  · intro t; exact Nodup.filter _ (nodup_finRange 30)
 
 private lemma list_prod_flatMap_map {α β : Type*} (l : List α) (g : α → List β) (f : β → ℝ) :
-    ((l.flatMap g).map f).prod = (l.map fun a => ((g a).map f).prod).prod := by
+    ((l.flatMap g).map f).prod = (l.map λ a ↦ ((g a).map f).prod).prod := by
   induction l with
   | nil => simp
   | cons a rest ih =>
-    simp only [List.flatMap_cons, List.map_append, List.prod_append, ih, List.map_cons, List.prod_cons]
+    simp only [flatMap_cons, map_append, prod_append, ih, mapCons, prod_cons]
 
 private lemma finset_prod_range_eq_list_map (n : ℕ) (f : ℕ → ℝ) :
-    (Finset.range n).prod f = ((List.range n).map f).prod := by
+    (frange n).prod f = ((List.range n).map f).prod := by
   induction n with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_range_succ, List.range_succ, List.map_append, List.prod_append,
-      List.map_singleton, List.prod_singleton, ih]
+    rw [prodStep, range_succ, map_append, prod_append,
+      map_singleton, prod_singleton, ih]
 
 private lemma half_pow_mul_list_prod (l : List ℕ) (g : ℕ → ℝ) :
-    (1 / 2 : ℝ) ^ l.length * (l.map g).prod = (l.map fun t => (1 / 2 : ℝ) * g t).prod := by
+    (1 / 2 : ℝ) ^ l.length * (l.map g).prod = (l.map λ t ↦ (1 / 2 : ℝ) * g t).prod := by
   induction l with
   | nil => simp
   | cons t rest ih =>
-    simp only [List.length_cons, pow_succ', List.map_cons, List.prod_cons]
+    simp only [lenCons, pow_succ', mapCons, prod_cons]
     calc (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ rest.length * (g t * (rest.map g).prod)
         = ((1 / 2 : ℝ) * g t) * ((1 / 2 : ℝ) ^ rest.length * (rest.map g).prod) := by ring
-      _ = ((1 / 2 : ℝ) * g t) * (rest.map fun x => (1 / 2 : ℝ) * g x).prod := by rw [ih]
+      _ = ((1 / 2 : ℝ) * g t) * (rest.map λ x ↦ (1 / 2 : ℝ) * g x).prod := by rw [ih]
+
+private noncomputable def pathFiber {w : ℕ} (r : ℕ) (x0 : Fin w) (ds : List Dir) :=
+  Ω.filter (λ a : Cells w r ↦ armPathCoords a = some (x0, ds))
 
 private lemma fiber_card_bound (hc : PerronChecks) (w r : ℕ) (x0 : Fin w) (ds : List Dir)
     (hds9 : 9 ≤ ds.length) :
-    ((Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).card : ℝ) ≤
-      (Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
-        (Finset.range (ds.length - 9)).prod (fun t => edgeFactor ((ds.drop t).take 10)) := by
-  by_cases hne : (Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).Nonempty
+    ((pathFiber r x0 ds).card : ℝ) ≤
+      (fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
+        (frange (ds.length - 9)).prod (λ t ↦ edgeFactor ((ds.drop t).take 10)) := by
+  by_cases hne : (pathFiber r x0 ds).Nonempty
   · rcases hne with ⟨a0, ha0⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha0
+    simp only [pathFiber, memFilter, memU, true_and] at ha0
     rcases armPathCoords_spec ha0 with ⟨γ0, harm0, _, _, hnd0, _, hlen0, _, _, hwalk0, _⟩
     let O := pathFinset w r x0 ds
-    let bs := (firingPairs ds).map (fun tp => blockAt w r x0 ds tp.1 tp.2)
+    let bs := (firingPairs ds).map (λ tp ↦ blockAt w r x0 ds tp.1 tp.2)
     have hpath_nd : (pathZ w r x0 ds).Nodup := by
       rw [pathZ, hwalk0]
       exact hnd0.map vToZ_inj
     have hpath_val : ∀ z ∈ pathZ w r x0 ds, ∃ u : Vertex, validV w r u ∧ vToZ u = z := by
       intro z hz
-      rw [pathZ, hwalk0, List.mem_map] at hz
+      rw [pathZ, hwalk0, memMap] at hz
       rcases hz with ⟨u, hu, rfl⟩
       exact ⟨u, (harm0.2.1 u hu).1, rfl⟩
     have hO_card : O.card = ds.length + 1 := by
       dsimp only [O]
       rw [pathFinset, zListToFinset_card_of_valid hpath_nd hpath_val, pathZ, walkZ_length]
-    have hpw : bs.Pairwise Disjoint := by
+    have hpw : bs.Pairwise _root_.Disjoint := by
       dsimp only [bs]
-      rw [List.pairwise_map]
+      rw [pairwise_map]
       have himp : ∀ {l : List (ℕ × Fin 30)}, l.Nodup → (∀ x ∈ l, x.1 + 9 < ds.length ∧
           firesList (patArr x.2) ((ds.drop x.1).take 10) = true) →
-          l.Pairwise (fun tp1 tp2 => Disjoint (blockAt w r x0 ds tp1.1 tp1.2) (blockAt w r x0 ds tp2.1 tp2.2)) := by
+          l.Pairwise (λ tp1 tp2 ↦ Disjoint (blockAt w r x0 ds tp1.1 tp1.2) (blockAt w r x0 ds tp2.1 tp2.2)) := by
         intro l hnd hok
         induction l with
         | nil => simp
         | cons a rest ih =>
-          simp only [List.nodup_cons, List.pairwise_cons] at hnd ⊢
-          refine ⟨fun b hb => ?_, ih hnd.2 (fun x hx => hok x (List.mem_cons_of_mem _ hx))⟩
-          have ha := hok a (List.mem_cons_self ..)
-          have hbm := hok b (List.mem_cons_of_mem _ hb)
-          have hne : a ≠ b := fun he => hnd.1 (he ▸ hb)
+          simp only [nodup_cons, pairwise_cons] at hnd ⊢
+          refine ⟨λ b hb ↦ ?_, ih hnd.2 (λ x hx ↦ hok x (memMore _ hx))⟩
+          have ha := hok a (mem_cons_self ..)
+          have hbm := hok b (memMore _ hb)
+          have hne : a ≠ b := λ he ↦ hnd.1 (he ▸ hb)
           exact blockAt_disjoint hc ha0 ha.1 hbm.1 ha.2 hbm.2 hne
-      refine himp (firingPairs_nodup ds) (fun x hx => ?_)
-      simp only [firingPairs, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter] at hx
+      refine himp (firingPairs_nodup ds) (λ x hx ↦ ?_)
+      simp only [firingPairs, mem_flatMap, mem_range, memMap, List.mem_filter] at hx
       rcases hx with ⟨t, ht, p, ⟨_, hf⟩, rfl⟩
       exact ⟨by omega, hf⟩
-    let equivU : CellColouring w r ≃ (Fin w × Fin (2 * r + 2) → Bool) :=
-      { toFun := fun a u => a u.1 u.2
-        invFun := fun f x y => f (x, y)
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
-    have hcard_fintype : Fintype.card (CellColouring w r) =
-        Fintype.card (Fin w × Fin (2 * r + 2) → Bool) := Fintype.card_congr equivU
+    let equivU : Cells w r ≃ (Fin w × Fin (2 * r + 2) → Bool) :=
+      { toFun := λ a u ↦ a u.1 u.2
+        invFun := λ f x y ↦ f (x, y)
+        left_inv := λ _ ↦ rfl
+        right_inv := λ _ ↦ rfl }
+    have hcard_fintype : fcard (Cells w r) =
+        fcard (Fin w × Fin (2 * r + 2) → Bool) := Fintype.card_congr equivU
     let P_U : (Fin w × Fin (2 * r + 2) → Bool) → Prop :=
-      fun f => (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)
-    have hsub : Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds)) ⊆
-        Finset.univ.filter (fun a : CellColouring w r => P_U (equivU a)) := by
+      λ f ↦ (∀ u ∈ O, f u = true) ∧ (∀ B ∈ bs, ∃ u ∈ B, f u = false)
+    have hsub : pathFiber r x0 ds ⊆
+        Ω.filter (λ a : Cells w r ↦ P_U (equivU a)) := by
       intro a ha
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      simp only [pathFiber, memFilter, memU, true_and] at ha ⊢
       rcases armPathCoords_spec ha with ⟨γ, harm, _, _, _, _, _, _, _, hwalk, _⟩
       refine ⟨?_, ?_⟩
       · intro u hu
-        simp only [O, pathFinset, zListToFinset, List.mem_toFinset, List.mem_filterMap] at hu
+        simp only [O, pathFinset, zListToFinset, mem_toFinset, mem_filterMap] at hu
         rcases hu with ⟨z, hz, htu⟩
-        rw [pathZ, hwalk, List.mem_map] at hz
+        rw [pathZ, hwalk, memMap] at hz
         rcases hz with ⟨v, hv, rfl⟩
         have hv_open := harm.2.1 v hv
         have heqv := toU?_vToZ hv_open.1
-        rw [heqv, Option.some_inj] at htu
+        rw [heqv, someEq] at htu
         subst htu
         rcases hv_open.1 with ⟨h1, h2, h3⟩
         have hcol := hv_open.2
         have h0 : 0 < v.1 := by omega
         simpa [equivU, colour, h0, h2, h3] using hcol
       · intro B hB
-        simp only [bs, List.mem_map, firingPairs, List.mem_flatMap, List.mem_range,
+        simp only [bs, memMap, firingPairs, mem_flatMap, mem_range,
           List.mem_filter] at hB
         rcases hB with ⟨tp, ⟨t, htr, p, ⟨_, hfp⟩, rfl⟩, rfl⟩
         rcases (blockAt_valid_and_blocked hc ha (by omega) hfp).2 with ⟨u, huB, hua⟩
         exact ⟨u, huB, hua⟩
-    have hcard_le : (Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).card ≤
+    have hcard_le : (pathFiber r x0 ds).card ≤
         bitCard P_U := by
-      calc (Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).card
-          ≤ (Finset.univ.filter (fun a : CellColouring w r => P_U (equivU a))).card := Finset.card_le_card hsub
+      calc (pathFiber r x0 ds).card
+          ≤ (Ω.filter (λ a : Cells w r ↦ P_U (equivU a))).card := cardMono hsub
         _ = bitCard P_U := by
             classical
-            apply Finset.card_bij (fun a _ => equivU a)
+            apply countBij (λ a _ ↦ equivU a)
             · intro a ha; simpa using ha
             · intro a1 _ a2 _ h; exact equivU.injective h
             · intro f hf
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+              simp only [memFilter, memU, true_and] at hf ⊢
               exact ⟨equivU.symm f, by simpa using hf, by simp⟩
     have hOB := bitCard_OB_bound O bs hpw
-    have hbs_prod : (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod =
-        ((List.range (ds.length - 9)).map fun t =>
-          (((List.finRange 30).filter (fun p => firesList (patArr p) ((ds.drop t).take 10))).map
-            (fun p => patFactor (patArr p))).prod).prod := by
-      simp only [bs, firingPairs, List.map_map]
+    have hbs_prod : (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod =
+        ((List.range (ds.length - 9)).map λ t ↦
+          (((finRange 30).filter (λ p ↦ firesList (patArr p) ((ds.drop t).take 10))).map
+            (λ p ↦ patFactor (patArr p))).prod).prod := by
+      simp only [bs, firingPairs, map_map]
       rw [list_prod_flatMap_map]
       congr 1
-      apply List.map_congr_left
+      apply map_congr_left
       intro t htr
-      rw [List.mem_range] at htr
-      rw [List.map_map]
-      apply congrArg List.prod
-      apply List.map_congr_left
+      rw [mem_range] at htr
+      rw [map_map]
+      apply congrArg prod
+      apply map_congr_left
       intro p hp
       rw [List.mem_filter] at hp
       simp only [Function.comp_apply, patFactor]
@@ -3873,31 +3848,31 @@ private lemma fiber_card_bound (hc : PerronChecks) (w r : ℕ) (x0 : Fin w) (ds 
     have hpow_split : (1 / 2 : ℝ) ^ O.card = (1 / 2 : ℝ) ^ 10 * (1 / 2 : ℝ) ^ (ds.length - 9) := by
       rw [hO_card, show ds.length + 1 = 10 + (ds.length - 9) by omega, pow_add]
     have hcomb_prod : (1 / 2 : ℝ) ^ (ds.length - 9) *
-        (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod =
-        (Finset.range (ds.length - 9)).prod (fun t => edgeFactor ((ds.drop t).take 10)) := by
+        (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod =
+        (frange (ds.length - 9)).prod (λ t ↦ edgeFactor ((ds.drop t).take 10)) := by
       rw [hbs_prod, finset_prod_range_eq_list_map]
-      have hhl := half_pow_mul_list_prod (List.range (ds.length - 9)) (fun t =>
-        (((List.finRange 30).filter (fun p => firesList (patArr p) ((ds.drop t).take 10))).map
-          (fun p => patFactor (patArr p))).prod)
-      rw [List.length_range] at hhl
+      have hhl := half_pow_mul_list_prod (List.range (ds.length - 9)) (λ t ↦
+        (((finRange 30).filter (λ p ↦ firesList (patArr p) ((ds.drop t).take 10))).map
+          (λ p ↦ patFactor (patArr p))).prod)
+      rw [length_range] at hhl
       rw [hhl]
       congr 1
-      apply List.map_congr_left
+      apply map_congr_left
       intro t _
       exact (edgeFactor_eq_prod _).symm
-    have hcard_le_real : ((Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).card : ℝ) ≤
+    have hcard_le_real : ((pathFiber r x0 ds).card : ℝ) ≤
         (bitCard P_U : ℝ) := by exact_mod_cast hcard_le
-    calc ((Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, ds))).card : ℝ)
+    calc ((pathFiber r x0 ds).card : ℝ)
         ≤ (bitCard P_U : ℝ) := hcard_le_real
-      _ ≤ (Fintype.card (Fin w × Fin (2 * r + 2) → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
-            (bs.map fun B => ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := hOB
-      _ = (Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
-            (Finset.range (ds.length - 9)).prod (fun t => edgeFactor ((ds.drop t).take 10)) := by
+      _ ≤ (fcard (Fin w × Fin (2 * r + 2) → Bool) : ℝ) * (1 / 2 : ℝ) ^ O.card *
+            (bs.map λ B ↦ ((2 ^ B.card - 1 : ℕ) : ℝ) / (2 ^ B.card : ℝ)).prod := hOB
+      _ = (fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
+            (frange (ds.length - 9)).prod (λ t ↦ edgeFactor ((ds.drop t).take 10)) := by
           rw [hcard_fintype, hpow_split, ← hcomb_prod]
           ring
   · simp only [Finset.not_nonempty_iff_eq_empty] at hne
     rw [hne, Finset.card_empty, Nat.cast_zero]
-    have hp : (0 : ℝ) ≤ (Finset.range (ds.length - 9)).prod (fun t => edgeFactor ((ds.drop t).take 10)) := by
+    have hp : (0 : ℝ) ≤ (frange (ds.length - 9)).prod (λ t ↦ edgeFactor ((ds.drop t).take 10)) := by
       apply Finset.prod_nonneg
       intro t _
       exact edgeFactor_nonneg _
@@ -3926,7 +3901,7 @@ private lemma sum_fin4_eq_dir_all (F : Dir → ℝ) :
     (∑ i : Fin 4, F (toDir i)) = (Dir.all.map F).sum := by
   rw [Fin.sum_univ_four, show toDir 0 = .E from rfl, show toDir 1 = .W from rfl,
     show toDir 2 = .N from rfl, show toDir 3 = .S from rfl]
-  simp only [Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+  simp only [Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero]
   ring
 
 private lemma isChordlessPts_cons_tl {p : ℤ × ℤ} {pts : List (ℤ × ℤ)}
@@ -3934,7 +3909,7 @@ private lemma isChordlessPts_cons_tl {p : ℤ × ℤ} {pts : List (ℤ × ℤ)}
   cases pts with
   | nil => rfl
   | cons q tl =>
-    simp only [isChordlessPts, Bool.and_eq_true] at h
+    simp only [isChordlessPts, andTrue] at h
     exact h.2
 
 private lemma isChordless_tail {ds : List Dir} (h : isChordless ds = true) :
@@ -3942,7 +3917,7 @@ private lemma isChordless_tail {ds : List Dir} (h : isChordless ds = true) :
   cases ds with
   | nil => rfl
   | cons d rest =>
-    simp only [isChordless, List.tail_cons] at h ⊢
+    simp only [isChordless, tail_cons] at h ⊢
     rw [walkZ] at h
     have hshift := walkZ_shift (stepZ (0, 0) d) (0, 0) rest
     simp only [zero_add] at hshift
@@ -3953,20 +3928,20 @@ private lemma isChordless_tail {ds : List Dir} (h : isChordless ds = true) :
 private lemma perron_real_step (hc : PerronChecks) {s : List Dir}
     (hs9 : s.length = 9) (hchord : isChordless s = true) :
     (500 : ℝ) ≤ (vVal s : ℝ) ∧ (vVal s : ℝ) ≤ 7000 ∧
-    (Dir.all.map fun d =>
+    (Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then edgeFactor (s ++ [d]) * (vVal ((s ++ [d]).tail) : ℝ)
       else 0).sum ≤ (999 / 1000 : ℝ) * (vVal s : ℝ) := by
   rcases perron_any_bound hc hs9 hchord with ⟨hlo, hhi, hdvd, hnat⟩
   refine ⟨by exact_mod_cast hlo, by exact_mod_cast hhi, ?_⟩
-  have hcast : (1000 : ℝ) * ((Dir.all.map fun d =>
+  have hcast : (1000 : ℝ) * ((Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then
-        ((edgeNumDenList (s ++ [d])).2 |> fun q => ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
+        ((edgeNumDenList (s ++ [d])).2 |> λ q ↦ ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
           vVal ((s ++ [d]).tail)
       else 0).sum : ℕ) ≤ 999 * 32 * (vVal s : ℝ) := by
     exact_mod_cast hnat
   have hterm : ∀ d : Dir,
       (((if isChordless (s ++ [d]) then
-        ((edgeNumDenList (s ++ [d])).2 |> fun q => ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
+        ((edgeNumDenList (s ++ [d])).2 |> λ q ↦ ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
           vVal ((s ++ [d]).tail)
       else 0) : ℕ) : ℝ) =
       32 * (if isChordless (s ++ [d]) then edgeFactor (s ++ [d]) * (vVal ((s ++ [d]).tail) : ℝ) else 0) := by
@@ -3987,14 +3962,14 @@ private lemma perron_real_step (hc : PerronChecks) {s : List Dir}
         _ = 32 * (((edgeNumDenList (s ++ [d])).1 : ℝ) / ((edgeNumDenList (s ++ [d])).2 : ℝ) *
               (vVal (s ++ [d]).tail : ℝ)) := by rw [hmul32]; ring
     · simp [hch]
-  have hsum_cast : ((Dir.all.map fun d =>
+  have hsum_cast : ((Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then
-        ((edgeNumDenList (s ++ [d])).2 |> fun q => ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
+        ((edgeNumDenList (s ++ [d])).2 |> λ q ↦ ((32 / q) * (edgeNumDenList (s ++ [d])).1)) *
           vVal ((s ++ [d]).tail)
       else 0).sum : ℝ) =
-      32 * (Dir.all.map fun d =>
+      32 * (Dir.all.map λ d ↦
         if isChordless (s ++ [d]) then edgeFactor (s ++ [d]) * (vVal ((s ++ [d]).tail) : ℝ) else 0).sum := by
-    simp only [Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_add]
+    simp only [Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero, Nat.cast_add]
     rw [hterm .E, hterm .W, hterm .N, hterm .S]
     ring
   rw [hsum_cast] at hcast
@@ -4003,7 +3978,7 @@ private lemma perron_real_step (hc : PerronChecks) {s : List Dir}
 private noncomputable def W_tail : List Dir → ℕ → ℝ
   | _, 0 => 1
   | s, m + 1 =>
-    (Dir.all.map fun d =>
+    (Dir.all.map λ d ↦
       if isChordless (s ++ [d]) then edgeFactor (s ++ [d]) * W_tail (s ++ [d]).tail m else 0).sum
 
 private lemma W_tail_bound (hc : PerronChecks) :
@@ -4029,14 +4004,14 @@ private lemma W_tail_bound (hc : PerronChecks) :
         nlinarith [mul_le_mul_of_nonneg_left ih hef]
       · simp [hch]
     have hsum : 500 * W_tail s (m + 1) ≤
-        (999 / 1000 : ℝ) ^ m * (Dir.all.map fun d =>
+        (999 / 1000 : ℝ) ^ m * (Dir.all.map λ d ↦
           if isChordless (s ++ [d]) then edgeFactor (s ++ [d]) * (vVal (s ++ [d]).tail : ℝ) else 0).sum := by
-      simp only [W_tail, Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+      simp only [W_tail, Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero]
       have eE := hstep_le .E
       have eW := hstep_le .W
       have eN := hstep_le .N
       have eS := hstep_le .S
-      simp only [Dir.all, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at *
+      simp only [Dir.all, mapCons, map_nil, sum_cons, sum_nil, add_zero] at *
       have hfactor : ∀ b : Bool, ∀ a c : ℝ,
           500 * (if b = true then a * c else 0) = if b = true then a * (500 * c) else 0 := by
         intro b a c; cases b <;> simp; ring
@@ -4064,7 +4039,7 @@ private lemma W_tail_le_14 (hc : PerronChecks) (m : ℕ) (s : List Dir)
   nlinarith
 
 private def finSuccEquiv4 (m : ℕ) : (Fin (m + 1) → Fin 4) ≃ Fin 4 × (Fin m → Fin 4) where
-  toFun f := (f 0, fun i => f i.succ)
+  toFun f := (f 0, λ i ↦ f i.succ)
   invFun x := Fin.cons x.1 x.2
   left_inv f := by
     ext i
@@ -4074,40 +4049,40 @@ private def finSuccEquiv4 (m : ℕ) : (Fin (m + 1) → Fin 4) ≃ Fin 4 × (Fin 
   right_inv x := Prod.ext rfl (by ext i; simp)
 
 private lemma prod_range_succ_zero (m : ℕ) (g : ℕ → ℝ) :
-    (Finset.range (m + 1)).prod g = g 0 * (Finset.range m).prod (fun k => g (k + 1)) := by
+    (frange (m + 1)).prod g = g 0 * (frange m).prod (λ k ↦ g (k + 1)) := by
   induction m with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_range_succ, ih, Finset.prod_range_succ (fun j => g (j + 1)) k]
+    rw [prodStep, ih, prodStep (λ j ↦ g (j + 1)) k]
     ring
 
 private lemma sum_chordless_tail :
     ∀ (m : ℕ) (s : List Dir), s.length = 9 →
       ∑ f : Fin m → Fin 4,
-        (if isChordless (s ++ List.ofFn (fun i => toDir (f i))) then
-          (Finset.range m).prod (fun t => edgeFactor (((s ++ List.ofFn (fun i => toDir (f i))).drop t).take 10))
+        (if isChordless (s ++ ofFn (λ i ↦ toDir (f i))) then
+          (frange m).prod (λ t ↦ edgeFactor (((s ++ ofFn (λ i ↦ toDir (f i))).drop t).take 10))
          else 0) ≤ W_tail s m
   | 0, s, _ => by
-    simp only [W_tail, Fintype.sum_unique, List.ofFn_zero, List.append_nil]
+    simp only [W_tail, Fintype.sum_unique, ofFn_zero, append_nil]
     split_ifs <;> norm_num
   | m + 1, s, hs9 => by
     rw [Fintype.sum_equiv (finSuccEquiv4 m) _
-      (fun x =>
-        let ds := s ++ toDir x.1 :: List.ofFn (fun i => toDir (x.2 i))
+      (λ x ↦
+        let ds := s ++ toDir x.1 :: ofFn (λ i ↦ toDir (x.2 i))
         if isChordless ds then
-          (Finset.range (m + 1)).prod (fun t => edgeFactor ((ds.drop t).take 10))
+          (frange (m + 1)).prod (λ t ↦ edgeFactor ((ds.drop t).take 10))
         else 0)
-      (fun f => by
+      (λ f ↦ by
         simp only [finSuccEquiv4, Equiv.coe_fn_mk]
-        have hof : List.ofFn (fun i => toDir (f i)) = toDir (f 0) :: List.ofFn (fun i => toDir (f i.succ)) :=
-          List.ofFn_succ
+        have hof : ofFn (λ i ↦ toDir (f i)) = toDir (f 0) :: ofFn (λ i ↦ toDir (f i.succ)) :=
+          ofFn_succ
         rw [hof]; rfl)]
     rw [Fintype.sum_prod_type]
     have hsplit_inner : ∀ (d0 : Fin 4),
         (∑ g : Fin m → Fin 4,
-          if isChordless (s ++ toDir d0 :: List.ofFn (fun i => toDir (g i))) = true then
-            (Finset.range (m + 1)).prod (fun t =>
-              edgeFactor (((s ++ toDir d0 :: List.ofFn (fun i => toDir (g i))).drop t).take 10))
+          if isChordless (s ++ toDir d0 :: ofFn (λ i ↦ toDir (g i))) = true then
+            (frange (m + 1)).prod (λ t ↦
+              edgeFactor (((s ++ toDir d0 :: ofFn (λ i ↦ toDir (g i))).drop t).take 10))
           else 0) ≤
         if isChordless (s ++ [toDir d0]) then
           edgeFactor (s ++ [toDir d0]) * W_tail (s ++ [toDir d0]).tail m
@@ -4115,43 +4090,43 @@ private lemma sum_chordless_tail :
       intro d0
       set d := toDir d0
       have hterm_le : ∀ (g : Fin m → Fin 4),
-          (if isChordless (s ++ d :: List.ofFn (fun i => toDir (g i))) = true then
-            (Finset.range (m + 1)).prod (fun t =>
-              edgeFactor (((s ++ d :: List.ofFn (fun i => toDir (g i))).drop t).take 10))
+          (if isChordless (s ++ d :: ofFn (λ i ↦ toDir (g i))) = true then
+            (frange (m + 1)).prod (λ t ↦
+              edgeFactor (((s ++ d :: ofFn (λ i ↦ toDir (g i))).drop t).take 10))
            else 0) ≤
           if isChordless (s ++ [d]) then
             edgeFactor (s ++ [d]) *
-              (if isChordless ((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))) = true then
-                (Finset.range m).prod (fun k =>
-                  edgeFactor ((((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))).drop k).take 10))
+              (if isChordless ((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))) = true then
+                (frange m).prod (λ k ↦
+                  edgeFactor ((((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))).drop k).take 10))
                else 0)
           else 0 := by
         intro g
-        by_cases hfull : isChordless (s ++ d :: List.ofFn (fun i => toDir (g i))) = true
+        by_cases hfull : isChordless (s ++ d :: ofFn (λ i ↦ toDir (g i))) = true
         · have hpre : isChordless (s ++ [d]) = true := by
             have h1 := isChordless_take hfull 10
-            have htake10 : (s ++ d :: List.ofFn (fun i => toDir (g i))).take 10 = s ++ [d] := by
-              rw [show s ++ d :: List.ofFn (fun i => toDir (g i)) = (s ++ [d]) ++ List.ofFn (fun i => toDir (g i)) by simp,
-                List.take_left' (by simp [hs9])]
+            have htake10 : (s ++ d :: ofFn (λ i ↦ toDir (g i))).take 10 = s ++ [d] := by
+              rw [show s ++ d :: ofFn (λ i ↦ toDir (g i)) = (s ++ [d]) ++ ofFn (λ i ↦ toDir (g i)) by simp,
+                take_left' (by simp [hs9])]
             rwa [htake10] at h1
-          have htl_eq : (s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i)) =
-              (s ++ d :: List.ofFn (fun i => toDir (g i))).tail := by
+          have htl_eq : (s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i)) =
+              (s ++ d :: ofFn (λ i ↦ toDir (g i))).tail := by
             cases s with
             | nil => simp at hs9
             | cons x xs => simp
-          have htl : isChordless ((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))) = true := by
+          have htl : isChordless ((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))) = true := by
             rw [htl_eq]
             exact isChordless_tail hfull
           simp only [hfull, hpre, htl, ↓reduceIte]
           rw [prod_range_succ_zero]
-          have h0 : ((s ++ d :: List.ofFn (fun i => toDir (g i))).drop 0).take 10 = s ++ [d] := by
-            simp only [List.drop_zero]
-            rw [show s ++ d :: List.ofFn (fun i => toDir (g i)) = (s ++ [d]) ++ List.ofFn (fun i => toDir (g i)) by simp,
-              List.take_left' (by simp [hs9])]
-          have hrest : ∀ k, ((s ++ d :: List.ofFn (fun i => toDir (g i))).drop (k + 1)).take 10 =
-              (((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))).drop k).take 10 := by
+          have h0 : ((s ++ d :: ofFn (λ i ↦ toDir (g i))).drop 0).take 10 = s ++ [d] := by
+            simp only [drop_zero]
+            rw [show s ++ d :: ofFn (λ i ↦ toDir (g i)) = (s ++ [d]) ++ ofFn (λ i ↦ toDir (g i)) by simp,
+              take_left' (by simp [hs9])]
+          have hrest : ∀ k, ((s ++ d :: ofFn (λ i ↦ toDir (g i))).drop (k + 1)).take 10 =
+              (((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))).drop k).take 10 := by
             intro k
-            rw [htl_eq, ← List.drop_one, List.drop_drop, Nat.add_comm 1 k]
+            rw [htl_eq, ← drop_one, drop_drop, Nat.add_comm 1 k]
           rw [h0]
           apply le_of_eq
           congr 1
@@ -4167,27 +4142,27 @@ private lemma sum_chordless_tail :
           · simp
           · exact le_rfl
       calc (∑ g : Fin m → Fin 4,
-            if isChordless (s ++ d :: List.ofFn (fun i => toDir (g i))) = true then
-              (Finset.range (m + 1)).prod (fun t =>
-                edgeFactor (((s ++ d :: List.ofFn (fun i => toDir (g i))).drop t).take 10))
+            if isChordless (s ++ d :: ofFn (λ i ↦ toDir (g i))) = true then
+              (frange (m + 1)).prod (λ t ↦
+                edgeFactor (((s ++ d :: ofFn (λ i ↦ toDir (g i))).drop t).take 10))
             else 0)
           ≤ ∑ g : Fin m → Fin 4,
               if isChordless (s ++ [d]) then
                 edgeFactor (s ++ [d]) *
-                  (if isChordless ((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))) = true then
-                    (Finset.range m).prod (fun k =>
-                      edgeFactor ((((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))).drop k).take 10))
+                  (if isChordless ((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))) = true then
+                    (frange m).prod (λ k ↦
+                      edgeFactor ((((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))).drop k).take 10))
                    else 0)
-              else 0 := Finset.sum_le_sum (fun g _ => hterm_le g)
+              else 0 := sumMono (λ g _ ↦ hterm_le g)
         _ = if isChordless (s ++ [d]) then
               edgeFactor (s ++ [d]) * (∑ g : Fin m → Fin 4,
-                if isChordless ((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))) = true then
-                  (Finset.range m).prod (fun k =>
-                    edgeFactor ((((s ++ [d]).tail ++ List.ofFn (fun i => toDir (g i))).drop k).take 10))
+                if isChordless ((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))) = true then
+                  (frange m).prod (λ k ↦
+                    edgeFactor ((((s ++ [d]).tail ++ ofFn (λ i ↦ toDir (g i))).drop k).take 10))
                 else 0)
             else 0 := by
               by_cases hch : isChordless (s ++ [d]) = true
-              · simp [hch, Finset.mul_sum]
+              · simp [hch, mulSum]
               · simp [hch]
         _ ≤ if isChordless (s ++ [d]) then
               edgeFactor (s ++ [d]) * W_tail (s ++ [d]).tail m
@@ -4198,14 +4173,14 @@ private lemma sum_chordless_tail :
                 exact sum_chordless_tail m (s ++ [d]).tail (by simp [hs9])
               · simp [hch]
     have hsum4 : (∑ d0 : Fin 4, ∑ g : Fin m → Fin 4,
-        if isChordless (s ++ toDir d0 :: List.ofFn (fun i => toDir (g i))) = true then
-          (Finset.range (m + 1)).prod (fun t =>
-            edgeFactor (((s ++ toDir d0 :: List.ofFn (fun i => toDir (g i))).drop t).take 10))
+        if isChordless (s ++ toDir d0 :: ofFn (λ i ↦ toDir (g i))) = true then
+          (frange (m + 1)).prod (λ t ↦
+            edgeFactor (((s ++ toDir d0 :: ofFn (λ i ↦ toDir (g i))).drop t).take 10))
         else 0) ≤
         ∑ d0 : Fin 4,
           if isChordless (s ++ [toDir d0]) then
             edgeFactor (s ++ [toDir d0]) * W_tail (s ++ [toDir d0]).tail m
-          else 0 := Finset.sum_le_sum (fun d0 _ => hsplit_inner d0)
+          else 0 := sumMono (λ d0 _ ↦ hsplit_inner d0)
     rw [W_tail, ← sum_fin4_eq_dir_all]
     exact hsum4
 
@@ -4213,7 +4188,7 @@ private def appendFinEquiv (a b : ℕ) : (Fin a → Fin 4) × (Fin b → Fin 4) 
   toFun x i :=
     if h : i.1 < a then x.1 ⟨i.1, h⟩
     else x.2 ⟨i.1 - a, by omega⟩
-  invFun f := (fun i => f ⟨i.1, by omega⟩, fun j => f ⟨a + j.1, by omega⟩)
+  invFun f := (λ i ↦ f ⟨i.1, by omega⟩, λ j ↦ f ⟨a + j.1, by omega⟩)
   left_inv x := by
     ext i
     · simp
@@ -4226,140 +4201,134 @@ private def appendFinEquiv (a b : ℕ) : (Fin a → Fin 4) × (Fin b → Fin 4) 
     · apply congrArg f; apply Fin.ext; dsimp; omega
 
 private lemma ofFn_appendFinEquiv (a b : ℕ) (f1 : Fin a → Fin 4) (f2 : Fin b → Fin 4) :
-    List.ofFn (fun i => toDir (appendFinEquiv a b (f1, f2) i)) =
-      List.ofFn (fun i => toDir (f1 i)) ++ List.ofFn (fun i => toDir (f2 i)) := by
-  apply List.ext_getElem
+    ofFn (λ i ↦ toDir (appendFinEquiv a b (f1, f2) i)) =
+      ofFn (λ i ↦ toDir (f1 i)) ++ ofFn (λ i ↦ toDir (f2 i)) := by
+  apply ext_getElem
   · simp
   · intro i hi1 hi2
     simp only [List.getElem_ofFn, appendFinEquiv, Equiv.coe_fn_mk]
     split_ifs with h
-    · rw [List.getElem_append_left (by simp [h])]
+    · rw [atLeft (by simp [h])]
       simp
-    · rw [List.getElem_append_right (by simp; omega)]
+    · rw [getElem_append_right (by simp; omega)]
       simp
 
 private lemma armTrue_card_fixed_len (hc : PerronChecks) (w r : ℕ) (x0 : Fin w) (L : ℕ) (hL9 : 9 ≤ L) :
     ∑ f : Fin L → Fin 4,
-      (if isChordless (List.ofFn (fun i => toDir (f i))) then
-        ((Finset.univ.filter (fun a : CellColouring w r =>
-          armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card : ℝ)
+      (if isChordless (ofFn (λ i ↦ toDir (f i))) then
+        ((pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card : ℝ)
        else 0) ≤
-      (Fintype.card (CellColouring w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (L - 9) := by
+      (fcard (Cells w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (L - 9) := by
   obtain ⟨m, rfl⟩ : ∃ m, L = 9 + m := ⟨L - 9, by omega⟩
   simp only [Nat.add_sub_cancel_left]
   rw [Fintype.sum_equiv (appendFinEquiv 9 m).symm _
-    (fun x : (Fin 9 → Fin 4) × (Fin m → Fin 4) =>
-      let s := List.ofFn (fun i => toDir (x.1 i))
-      let tail := List.ofFn (fun i => toDir (x.2 i))
+    (λ x : (Fin 9 → Fin 4) × (Fin m → Fin 4) =>
+      let s := ofFn (λ i ↦ toDir (x.1 i))
+      let tail := ofFn (λ i ↦ toDir (x.2 i))
       if isChordless (s ++ tail) then
-        ((Finset.univ.filter (fun a : CellColouring w r => armPathCoords a = some (x0, s ++ tail))).card : ℝ)
+        ((pathFiber r x0 (s ++ tail)).card : ℝ)
       else 0)
-    (fun f => by
+    (λ f ↦ by
       dsimp only
       simp only [appendFinEquiv, Equiv.coe_fn_symm_mk]
-      have heq_f : List.ofFn (fun i => toDir (f i)) =
-          List.ofFn (fun i : Fin 9 => toDir (f ⟨i.1, by have := i.isLt; omega⟩)) ++
-          List.ofFn (fun j : Fin m => toDir (f ⟨9 + j.1, by have := j.isLt; omega⟩)) := by
+      have heq_f : ofFn (λ i ↦ toDir (f i)) =
+          ofFn (λ i : Fin 9 ↦ toDir (f ⟨i.1, by have := i.isLt; omega⟩)) ++
+          ofFn (λ j : Fin m ↦ toDir (f ⟨9 + j.1, by have := j.isLt; omega⟩)) := by
         rw [← ofFn_appendFinEquiv]
         congr 1; funext i
         dsimp [appendFinEquiv]
         split_ifs with h
         · rfl
-        · exact congrArg (fun k => toDir (f k)) (Fin.ext (by dsimp; omega))
+        · exact congrArg (λ k ↦ toDir (f k)) (Fin.ext (by dsimp; omega))
       rw [heq_f]; rfl)]
   rw [Fintype.sum_prod_type]
   have hinner : ∀ f9 : Fin 9 → Fin 4,
       (∑ fm : Fin m → Fin 4,
-        if isChordless (List.ofFn (fun i => toDir (f9 i)) ++ List.ofFn (fun i => toDir (fm i))) then
-          ((Finset.univ.filter (fun a : CellColouring w r =>
-            armPathCoords a = some (x0, List.ofFn (fun i => toDir (f9 i)) ++
-              List.ofFn (fun i => toDir (fm i))))).card : ℝ)
+        if isChordless (ofFn (λ i ↦ toDir (f9 i)) ++ ofFn (λ i ↦ toDir (fm i))) then
+          ((pathFiber r x0 (ofFn (λ i ↦ toDir (f9 i)) ++
+              ofFn (λ i ↦ toDir (fm i)))).card : ℝ)
         else 0) ≤
-      (Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m) := by
+      (fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m) := by
     intro f9
-    set s := List.ofFn (fun i => toDir (f9 i))
+    set s := ofFn (λ i ↦ toDir (f9 i))
     have hs9 : s.length = 9 := by simp [s]
     by_cases hch_s : isChordless s = true
     · have hterm : ∀ fm : Fin m → Fin 4,
-          (if isChordless (s ++ List.ofFn (fun i => toDir (fm i))) then
-            ((Finset.univ.filter (fun a : CellColouring w r =>
-              armPathCoords a = some (x0, s ++ List.ofFn (fun i => toDir (fm i))))).card : ℝ)
+          (if isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) then
+            ((pathFiber r x0 (s ++ ofFn (λ i ↦ toDir (fm i)))).card : ℝ)
            else 0) ≤
-          ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
-            (if isChordless (s ++ List.ofFn (fun i => toDir (fm i))) then
-              (Finset.range m).prod (fun t =>
-                edgeFactor (((s ++ List.ofFn (fun i => toDir (fm i))).drop t).take 10))
+          ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
+            (if isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) then
+              (frange m).prod (λ t ↦
+                edgeFactor (((s ++ ofFn (λ i ↦ toDir (fm i))).drop t).take 10))
              else 0) := by
         intro fm
-        by_cases hch : isChordless (s ++ List.ofFn (fun i => toDir (fm i))) = true
+        by_cases hch : isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) = true
         · simp only [hch, ↓reduceIte]
-          have hfib := fiber_card_bound hc w r x0 (s ++ List.ofFn (fun i => toDir (fm i))) (by simp [s])
+          have hfib := fiber_card_bound hc w r x0 (s ++ ofFn (λ i ↦ toDir (fm i))) (by simp [s])
           simpa [s, hs9, mul_assoc] using hfib
         · simp [hch]
       calc (∑ fm : Fin m → Fin 4,
-            if isChordless (s ++ List.ofFn (fun i => toDir (fm i))) then
-              ((Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, s ++ List.ofFn (fun i => toDir (fm i))))).card : ℝ)
+            if isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) then
+              ((pathFiber r x0 (s ++ ofFn (λ i ↦ toDir (fm i)))).card : ℝ)
             else 0)
           ≤ ∑ fm : Fin m → Fin 4,
-              ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
-                (if isChordless (s ++ List.ofFn (fun i => toDir (fm i))) then
-                  (Finset.range m).prod (fun t =>
-                    edgeFactor (((s ++ List.ofFn (fun i => toDir (fm i))).drop t).take 10))
-                 else 0) := Finset.sum_le_sum (fun fm _ => hterm fm)
-        _ = ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
+              ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
+                (if isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) then
+                  (frange m).prod (λ t ↦
+                    edgeFactor (((s ++ ofFn (λ i ↦ toDir (fm i))).drop t).take 10))
+                 else 0) := sumMono (λ fm _ ↦ hterm fm)
+        _ = ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10) *
               (∑ fm : Fin m → Fin 4,
-                if isChordless (s ++ List.ofFn (fun i => toDir (fm i))) then
-                  (Finset.range m).prod (fun t =>
-                    edgeFactor (((s ++ List.ofFn (fun i => toDir (fm i))).drop t).take 10))
-                 else 0) := by rw [← Finset.mul_sum]
-        _ ≤ ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10) * W_tail s m := by
+                if isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) then
+                  (frange m).prod (λ t ↦
+                    edgeFactor (((s ++ ofFn (λ i ↦ toDir (fm i))).drop t).take 10))
+                 else 0) := by rw [← mulSum]
+        _ ≤ ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10) * W_tail s m := by
             apply mul_le_mul_of_nonneg_left (sum_chordless_tail m s hs9) (by positivity)
-        _ ≤ ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10) * (14 * (999 / 1000 : ℝ) ^ m) := by
+        _ ≤ ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10) * (14 * (999 / 1000 : ℝ) ^ m) := by
             apply mul_le_mul_of_nonneg_left (W_tail_le_14 hc m s hs9 hch_s) (by positivity)
-        _ = (Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m) := by
+        _ = (fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m) := by
             ring
     · have hzero : ∀ fm : Fin m → Fin 4,
-          isChordless (s ++ List.ofFn (fun i => toDir (fm i))) = false := by
+          isChordless (s ++ ofFn (λ i ↦ toDir (fm i))) = false := by
         intro fm
-        apply Bool.eq_false_iff.mpr
+        apply Bool.eq_false_iff.2
         intro htr
         have h1 := isChordless_take htr 9
-        rw [List.take_left' hs9] at h1
+        rw [take_left' hs9] at h1
         exact hch_s h1
       simp only [hzero, Bool.false_eq_true, ↓reduceIte, Finset.sum_const_zero]
       positivity
   have houter : (∑ x : Fin 9 → Fin 4, ∑ y : Fin m → Fin 4,
-        if isChordless (List.ofFn (fun i => toDir (x i)) ++ List.ofFn (fun i => toDir (y i))) = true then
-          ((Finset.univ.filter (fun a : CellColouring w r =>
-            armPathCoords a = some (x0, List.ofFn (fun i => toDir (x i)) ++
-              List.ofFn (fun i => toDir (y i))))).card : ℝ)
+        if isChordless (ofFn (λ i ↦ toDir (x i)) ++ ofFn (λ i ↦ toDir (y i))) = true then
+          ((pathFiber r x0 (ofFn (λ i ↦ toDir (x i)) ++
+              ofFn (λ i ↦ toDir (y i)))).card : ℝ)
         else 0) ≤
-      (4 : ℝ) ^ 9 * ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
+      (4 : ℝ) ^ 9 * ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
         (14 * (999 / 1000 : ℝ) ^ m)) := by
     calc _ ≤ ∑ _f9 : Fin 9 → Fin 4,
-          ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m)) :=
-            Finset.sum_le_sum (fun f9 _ => hinner f9)
-      _ = ((Fintype.card (Fin 9 → Fin 4) : ℕ) : ℝ) *
-          ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m)) := by
+          ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m)) :=
+            sumMono (λ f9 _ ↦ hinner f9)
+      _ = ((fcard (Fin 9 → Fin 4) : ℕ) : ℝ) *
+          ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 * (14 * (999 / 1000 : ℝ) ^ m)) := by
             simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      _ = (4 : ℝ) ^ 9 * ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
+      _ = (4 : ℝ) ^ 9 * ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
           (14 * (999 / 1000 : ℝ) ^ m)) := by
             congr 1
             simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
   calc (∑ x : Fin 9 → Fin 4, ∑ y : Fin m → Fin 4,
-        if isChordless (List.ofFn (fun i => toDir (x i)) ++ List.ofFn (fun i => toDir (y i))) = true then
-          ((Finset.univ.filter (fun a : CellColouring w r =>
-            armPathCoords a = some (x0, List.ofFn (fun i => toDir (x i)) ++
-              List.ofFn (fun i => toDir (y i))))).card : ℝ)
+        if isChordless (ofFn (λ i ↦ toDir (x i)) ++ ofFn (λ i ↦ toDir (y i))) = true then
+          ((pathFiber r x0 (ofFn (λ i ↦ toDir (x i)) ++
+              ofFn (λ i ↦ toDir (y i)))).card : ℝ)
         else 0)
-      ≤ (4 : ℝ) ^ 9 * ((Fintype.card (CellColouring w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
+      ≤ (4 : ℝ) ^ 9 * ((fcard (Cells w r) : ℝ) * (1 / 2 : ℝ) ^ 10 *
           (14 * (999 / 1000 : ℝ) ^ m)) := houter
-    _ = (Fintype.card (CellColouring w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ m := by ring
+    _ = (fcard (Cells w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ m := by ring
 
 private lemma geom_999_bound (n : ℕ) :
-    ∑ k ∈ Finset.range n, (999 / 1000 : ℝ) ^ k ≤ 1000 := by
-  have heq : ∀ k : ℕ, ∑ j ∈ Finset.range k, (999 / 1000 : ℝ) ^ j = 1000 * (1 - (999 / 1000 : ℝ) ^ k) := by
+    ∑ k ∈ frange n, (999 / 1000 : ℝ) ^ k ≤ 1000 := by
+  have heq : ∀ k : ℕ, ∑ j ∈ frange k, (999 / 1000 : ℝ) ^ j = 1000 * (1 - (999 / 1000 : ℝ) ^ k) := by
     intro k
     induction k with
     | zero => simp
@@ -4372,124 +4341,114 @@ private lemma geom_999_bound (n : ℕ) :
 
 private lemma armTrue_card_bound (hc : PerronChecks) (w r : ℕ) (_hw : 1 ≤ w) (hr : 9 ≤ r) :
     (countEvent (@armTrue w r) : ℝ) ≤
-      (Fintype.card (CellColouring w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by
+      (fcard (Cells w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by
   classical
-  have hcover : Finset.univ.filter (@armTrue w r) ⊆
-      Finset.univ.biUnion fun x0 : Fin w =>
-        (Finset.Ico r (w * (2 * r + 2))).biUnion fun L =>
-          Finset.univ.biUnion fun f : Fin L → Fin 4 =>
-            Finset.univ.filter (fun a : CellColouring w r =>
-              armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i)))) := by
+  have hcover : Ω.filter (@armTrue w r) ⊆
+      Ω.biUnion λ x0 : Fin w ↦
+        (interval r (w * (2 * r + 2))).biUnion λ L ↦
+          Ω.biUnion λ f : Fin L → Fin 4 =>
+            pathFiber r x0 (ofFn (λ i ↦ toDir (f i))) := by
     intro a ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
+    simp only [memFilter, memU, true_and] at ha
     rcases armPathCoords_some_of_armTrue ha with ⟨x0, ds, hcoords⟩
     rcases armPathCoords_spec hcoords with ⟨_, _, _, _, _, _, _, hr_le, h_lt, _, _⟩
-    simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_Ico, Finset.mem_filter, true_and]
-    refine ⟨x0, ds.length, ⟨hr_le, h_lt⟩, fun i => ofDir ds[i.1], ?_⟩
-    have hof : List.ofFn (fun i : Fin ds.length => toDir (ofDir ds[i.1])) = ds := by
-      apply List.ext_getElem
+    simp only [pathFiber, Finset.mem_biUnion, memU, Finset.mem_Ico, memFilter, true_and]
+    refine ⟨x0, ds.length, ⟨hr_le, h_lt⟩, λ i ↦ ofDir ds[i.1], ?_⟩
+    have hof : ofFn (λ i : Fin ds.length => toDir (ofDir ds[i.1])) = ds := by
+      apply ext_getElem
       · simp
       · intro i hi1 hi2
         simp [toDir_ofDir]
     rwa [hof]
-  have hcard_all : (Finset.univ.filter (@armTrue w r)).card ≤
-      ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+  have hcard_all : (Ω.filter (@armTrue w r)).card ≤
+      ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
         ∑ f : Fin L → Fin 4,
-          (if isChordless (List.ofFn (fun i => toDir (f i))) then
-            (Finset.univ.filter (fun a : CellColouring w r =>
-              armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card
+          (if isChordless (ofFn (λ i ↦ toDir (f i))) then
+            (pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card
            else 0) := by
-    calc (Finset.univ.filter (@armTrue w r)).card
-        ≤ _ := Finset.card_le_card hcover
-      _ ≤ ∑ x0 : Fin w, ((Finset.Ico r (w * (2 * r + 2))).biUnion fun L =>
-            Finset.univ.biUnion fun f : Fin L → Fin 4 =>
-              Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card := Finset.card_biUnion_le
-      _ ≤ ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
-            (Finset.univ.biUnion fun f : Fin L → Fin 4 =>
-              Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card :=
-          Finset.sum_le_sum (fun _ _ => Finset.card_biUnion_le)
-      _ ≤ ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+    calc (Ω.filter (@armTrue w r)).card
+        ≤ _ := cardMono hcover
+      _ ≤ ∑ x0 : Fin w, ((interval r (w * (2 * r + 2))).biUnion λ L ↦
+            Ω.biUnion λ f : Fin L → Fin 4 =>
+              pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card := unionBound
+      _ ≤ ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
+            (Ω.biUnion λ f : Fin L → Fin 4 =>
+              pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card :=
+          sumMono (λ _ _ ↦ unionBound)
+      _ ≤ ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
             ∑ f : Fin L → Fin 4,
-              (Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card :=
-          Finset.sum_le_sum (fun _ _ => Finset.sum_le_sum (fun _ _ => Finset.card_biUnion_le))
-      _ = ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+              (pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card :=
+          sumMono (λ _ _ ↦ sumMono (λ _ _ ↦ unionBound))
+      _ = ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
             ∑ f : Fin L → Fin 4,
-              if isChordless (List.ofFn (fun i => toDir (f i))) then
-                (Finset.univ.filter (fun a : CellColouring w r =>
-                  armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card
+              if isChordless (ofFn (λ i ↦ toDir (f i))) then
+                (pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card
               else 0 := by
           congr 1; funext x0
           congr 1; funext L
           congr 1; funext f
-          by_cases hch : isChordless (List.ofFn (fun i => toDir (f i))) = true
+          by_cases hch : isChordless (ofFn (λ i ↦ toDir (f i))) = true
           · simp [hch]
           · simp only [hch, Bool.false_eq_true, ↓reduceIte]
-            rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+            rw [pathFiber, Finset.card_eq_zero, emptyFilter]
             intro a _ hcoords
             rcases armPathCoords_spec hcoords with ⟨γ, harm, _, _, _, hds_eq, _, _, _, _, hchord⟩
             have hch' := isChordless_subseg_of_chordless harm.2.2.1 harm.1 hchord 0 (stepsOf γ).length (Nat.zero_le _)
-            simp only [List.drop_zero, List.take_length, hds_eq] at hch'
+            simp only [drop_zero, take_length, hds_eq] at hch'
             rw [hch'] at hch
             simp at hch
   have hcast_all : (countEvent (@armTrue w r) : ℝ) ≤
-      ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+      ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
         ∑ f : Fin L → Fin 4,
-          (if isChordless (List.ofFn (fun i => toDir (f i))) then
-            ((Finset.univ.filter (fun a : CellColouring w r =>
-              armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card : ℝ)
+          (if isChordless (ofFn (λ i ↦ toDir (f i))) then
+            ((pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card : ℝ)
            else 0) := by
-    have h1 : (countEvent (@armTrue w r) : ℝ) = ((Finset.univ.filter (@armTrue w r)).card : ℝ) := by
+    have h1 : (countEvent (@armTrue w r) : ℝ) = ((Ω.filter (@armTrue w r)).card : ℝ) := by
       simp [countEvent]
     rw [h1]
-    have hcR : ((Finset.univ.filter (@armTrue w r)).card : ℝ) ≤
-        ((∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+    have hcR : ((Ω.filter (@armTrue w r)).card : ℝ) ≤
+        ((∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
           ∑ f : Fin L → Fin 4,
-            (if isChordless (List.ofFn (fun i => toDir (f i))) then
-              (Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card
+            (if isChordless (ofFn (λ i ↦ toDir (f i))) then
+              (pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card
              else 0) : ℕ) : ℝ) := by
       exact_mod_cast hcard_all
     simpa [Nat.cast_sum, apply_ite (Nat.cast (R := ℝ)), Nat.cast_zero] using hcR
   have hlen_sum : ∀ x0 : Fin w,
-      (∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+      (∑ L ∈ interval r (w * (2 * r + 2)),
         ∑ f : Fin L → Fin 4,
-          if isChordless (List.ofFn (fun i => toDir (f i))) then
-            ((Finset.univ.filter (fun a : CellColouring w r =>
-              armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card : ℝ)
+          if isChordless (ofFn (λ i ↦ toDir (f i))) then
+            ((pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card : ℝ)
           else 0) ≤
-      (Fintype.card (CellColouring w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r) := by
+      (fcard (Cells w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r) := by
     intro x0
-    calc (∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+    calc (∑ L ∈ interval r (w * (2 * r + 2)),
           ∑ f : Fin L → Fin 4,
-            if isChordless (List.ofFn (fun i => toDir (f i))) then
-              ((Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card : ℝ)
+            if isChordless (ofFn (λ i ↦ toDir (f i))) then
+              ((pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card : ℝ)
             else 0)
-        ≤ ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
-            ((Fintype.card (CellColouring w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (L - 9)) := by
-            apply Finset.sum_le_sum
+        ≤ ∑ L ∈ interval r (w * (2 * r + 2)),
+            ((fcard (Cells w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (L - 9)) := by
+            apply sumMono
             intro L hL
             rw [Finset.mem_Ico] at hL
             exact armTrue_card_fixed_len hc w r x0 L (by omega)
-      _ = ((Fintype.card (CellColouring w r) : ℝ) * 3584) *
-            ∑ L ∈ Finset.Ico r (w * (2 * r + 2)), (999 / 1000 : ℝ) ^ (L - 9) := by
-            simp only [mul_assoc, ← Finset.mul_sum]
-      _ = ((Fintype.card (CellColouring w r) : ℝ) * 3584) *
-            ∑ k ∈ Finset.range (w * (2 * r + 2) - r), (999 / 1000 : ℝ) ^ ((r + k) - 9) := by
+      _ = ((fcard (Cells w r) : ℝ) * 3584) *
+            ∑ L ∈ interval r (w * (2 * r + 2)), (999 / 1000 : ℝ) ^ (L - 9) := by
+            simp only [mul_assoc, ← mulSum]
+      _ = ((fcard (Cells w r) : ℝ) * 3584) *
+            ∑ k ∈ frange (w * (2 * r + 2) - r), (999 / 1000 : ℝ) ^ ((r + k) - 9) := by
             congr 1
             rw [Finset.sum_Ico_eq_sum_range]
-      _ = ((Fintype.card (CellColouring w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (r - 9)) *
-            ∑ k ∈ Finset.range (w * (2 * r + 2) - r), (999 / 1000 : ℝ) ^ k := by
+      _ = ((fcard (Cells w r) : ℝ) * 3584 * (999 / 1000 : ℝ) ^ (r - 9)) *
+            ∑ k ∈ frange (w * (2 * r + 2) - r), (999 / 1000 : ℝ) ^ k := by
             have hpow_k : ∀ k : ℕ, (999 / 1000 : ℝ) ^ ((r + k) - 9) =
                 (999 / 1000 : ℝ) ^ (r - 9) * (999 / 1000 : ℝ) ^ k := by
               intro k
               rw [show (r + k) - 9 = (r - 9) + k by omega, pow_add]
-            simp only [hpow_k, ← Finset.mul_sum]
+            simp only [hpow_k, ← mulSum]
             ring
-      _ ≤ ((Fintype.card (CellColouring w r) : ℝ) * 3584 * (2 * (999 / 1000 : ℝ) ^ r)) * 1000 := by
+      _ ≤ ((fcard (Cells w r) : ℝ) * 3584 * (2 * (999 / 1000 : ℝ) ^ r)) * 1000 := by
             apply mul_le_mul _ (geom_999_bound _) (by positivity) (by positivity)
             apply mul_le_mul_of_nonneg_left _ (by positivity)
             have h2pow9 : (1 : ℝ) ≤ 2 * (999 / 1000 : ℝ) ^ 9 := by norm_num
@@ -4499,41 +4458,40 @@ private lemma armTrue_card_bound (hc : PerronChecks) (w r : ℕ) (_hw : 1 ≤ w)
                   mul_le_mul_of_nonneg_left h2pow9 (by positivity)
               _ = 2 * ((999 / 1000 : ℝ) ^ (r - 9) * (999 / 1000 : ℝ) ^ 9) := by ring
               _ = 2 * (999 / 1000 : ℝ) ^ r := by rw [← pow_add, show r - 9 + 9 = r by omega]
-      _ = (Fintype.card (CellColouring w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r) := by ring
-  have houter := Finset.sum_le_sum (fun x0 (_ : x0 ∈ Finset.univ) => hlen_sum x0)
+      _ = (fcard (Cells w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r) := by ring
+  have houter := sumMono (λ x0 (_ : x0 ∈ Ω) => hlen_sum x0)
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at houter
   calc (countEvent (@armTrue w r) : ℝ)
-      ≤ ∑ x0 : Fin w, ∑ L ∈ Finset.Ico r (w * (2 * r + 2)),
+      ≤ ∑ x0 : Fin w, ∑ L ∈ interval r (w * (2 * r + 2)),
           ∑ f : Fin L → Fin 4,
-            if isChordless (List.ofFn (fun i => toDir (f i))) then
-              ((Finset.univ.filter (fun a : CellColouring w r =>
-                armPathCoords a = some (x0, List.ofFn (fun i => toDir (f i))))).card : ℝ)
+            if isChordless (ofFn (λ i ↦ toDir (f i))) then
+              ((pathFiber r x0 (ofFn (λ i ↦ toDir (f i)))).card : ℝ)
             else 0 := hcast_all
-    _ ≤ (w : ℝ) * ((Fintype.card (CellColouring w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r)) := houter
-    _ = (Fintype.card (CellColouring w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by ring
+    _ ≤ (w : ℝ) * ((fcard (Cells w r) : ℝ) * (7168000 * (999 / 1000 : ℝ) ^ r)) := houter
+    _ = (fcard (Cells w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by ring
 
-private lemma arm_false_of_w_zero {r : ℕ} (a : CellColouring 0 r) : ¬ arm a := by
+private lemma arm_false_of_w_zero {r : ℕ} (a : Cells 0 r) : ¬ arm a := by
   rintro ⟨x, y, (⟨⟨_, hx, _⟩, _, _⟩ | ⟨⟨_, hx, _⟩, _, _⟩)⟩ <;> omega
 
-private theorem solution_of_checks (hc : PerronChecks) :
+private lemma solution_of_checks (hc : PerronChecks) :
     ∃ C : ℝ, 0 < C ∧ ∀ w r : ℕ,
       (countEvent (@arm w r) : ℝ) ≤
-        (Fintype.card (CellColouring w r) : ℝ) * (C * (w : ℝ) * Real.exp (-(r : ℝ) / C)) := by
-  refine ⟨20000000, by norm_num, fun w r => ?_⟩
+        (fcard (Cells w r) : ℝ) * (C * (w : ℝ) * Real.exp (-(r : ℝ) / C)) := by
+  refine ⟨20000000, by norm_num, λ w r ↦ ?_⟩
   by_cases hw : w = 0
   · subst hw
     have hc0 : countEvent (@arm 0 r) = 0 := by
       classical
-      rw [countEvent, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [countEvent, Finset.card_eq_zero, emptyFilter]
       intro a _
       exact arm_false_of_w_zero a
     simp [hc0]
   · have hw1 : 1 ≤ w := Nat.one_le_iff_ne_zero.mpr hw
     have hwR : (1 : ℝ) ≤ (w : ℝ) := by exact_mod_cast hw1
     by_cases hr : r < 9
-    · have hc_le : (countEvent (@arm w r) : ℝ) ≤ (Fintype.card (CellColouring w r) : ℝ) := by
+    · have hc_le : (countEvent (@arm w r) : ℝ) ≤ (fcard (Cells w r) : ℝ) := by
         classical
-        exact_mod_cast Finset.card_filter_le (Finset.univ : Finset (CellColouring w r)) (@arm w r)
+        exact_mod_cast Finset.card_filter_le (Ω : Finset (Cells w r)) (@arm w r)
       have hrR : (r : ℝ) ≤ 8 := by exact_mod_cast (show r ≤ 8 by omega)
       have hexp : (1 / 2 : ℝ) ≤ Real.exp (-(r : ℝ) / 20000000) := by
         have h1 : (1 / 2 : ℝ) ≤ (-1 / 2 : ℝ) + 1 := by norm_num
@@ -4547,8 +4505,8 @@ private theorem solution_of_checks (hc : PerronChecks) :
           _ ≤ 20000000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000) := by
               apply mul_le_mul_of_nonneg_left hexp (by positivity)
       calc (countEvent (@arm w r) : ℝ)
-          ≤ (Fintype.card (CellColouring w r) : ℝ) * 1 := by simpa using hc_le
-        _ ≤ (Fintype.card (CellColouring w r) : ℝ) * (20000000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000)) :=
+          ≤ (fcard (Cells w r) : ℝ) * 1 := by simpa using hc_le
+        _ ≤ (fcard (Cells w r) : ℝ) * (20000000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000)) :=
             mul_le_mul_of_nonneg_left hC_ge (by positivity)
     · have hr9 : 9 ≤ r := by omega
       have h2 := count_arm_le_two_armTrue w r
@@ -4568,10 +4526,10 @@ private theorem solution_of_checks (hc : PerronChecks) :
                 linarith)
       calc (countEvent (@arm w r) : ℝ)
           ≤ 2 * (countEvent (@armTrue w r) : ℝ) := h2R
-        _ ≤ 2 * ((Fintype.card (CellColouring w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r)) := by
+        _ ≤ 2 * ((fcard (Cells w r) : ℝ) * (7168000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r)) := by
             linarith
-        _ = (Fintype.card (CellColouring w r) : ℝ) * (14336000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by ring
-        _ ≤ (Fintype.card (CellColouring w r) : ℝ) * (20000000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000)) := by
+        _ = (fcard (Cells w r) : ℝ) * (14336000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r) := by ring
+        _ ≤ (fcard (Cells w r) : ℝ) * (20000000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000)) := by
             apply mul_le_mul_of_nonneg_left _ (by positivity)
             calc 14336000 * (w : ℝ) * (999 / 1000 : ℝ) ^ r
                 ≤ 14336000 * (w : ℝ) * Real.exp (-(r : ℝ) / 20000000) := by
@@ -4580,65 +4538,23 @@ private theorem solution_of_checks (hc : PerronChecks) :
                     have hwe : 0 ≤ (w : ℝ) * Real.exp (-(r : ℝ) / 20000000) := by positivity
                     linarith
 
-private theorem t_pats_valid : ∀ p : Fin 30, checkPatValid (patArr p) = true := by
+private lemma t_pats_valid : ∀ p : Fin 30, checkPatValid (patArr p) = true := by
   decide +kernel
 
-private theorem t_no_distant : ∀ p1 p2 : Fin 30, checkNoDistant (patArr p1) (patArr p2) = true := by
+private lemma t_no_distant : ∀ p1 p2 : Fin 30, checkNoDistant (patArr p1) (patArr p2) = true := by
   decide +kernel
 
-private theorem t_touching : ∀ p1 p2 : Fin 30, checkTouchingPair p1 p2 = true := by
+private lemma t_touching : ∀ p1 p2 : Fin 30, checkTouchingPair p1 p2 = true := by
   decide +kernel
 
-private theorem perron_p3_0 : checkCanon 6 false 0 (13, 10) [(13, 10), (12, 10), (11, 10), (10, 10)] = true := by
-  decide +kernel
+-- Expand the same list of initial paths and check each continuation separately.
+private lemma perron_p3List :
+    p3List.all (λ t ↦ checkCanon 6 t.1 t.2.1 t.2.2.1 t.2.2.2) = true := by
+  simp only [p3List, List.all_cons, List.all_nil, andTrue]
+  repeat' apply And.intro
+  all_goals decide +kernel
 
-private theorem perron_p3_1 : checkCanon 6 true 2 (12, 11) [(12, 11), (12, 10), (11, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_2 : checkCanon 6 true 8 (12, 11) [(12, 11), (11, 11), (11, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_3 : checkCanon 6 true 10 (11, 12) [(11, 12), (11, 11), (11, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_4 : checkCanon 6 false 21 (7, 10) [(7, 10), (8, 10), (9, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_5 : checkCanon 6 true 22 (8, 11) [(8, 11), (8, 10), (9, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_6 : checkCanon 6 true 25 (8, 11) [(8, 11), (9, 11), (9, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_7 : checkCanon 6 true 26 (9, 12) [(9, 12), (9, 11), (9, 10), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_8 : checkCanon 6 true 32 (12, 11) [(12, 11), (11, 11), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_9 : checkCanon 6 true 34 (11, 12) [(11, 12), (11, 11), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_10 : checkCanon 6 true 37 (8, 11) [(8, 11), (9, 11), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_11 : checkCanon 6 true 38 (9, 12) [(9, 12), (9, 11), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_12 : checkCanon 6 true 40 (11, 12) [(11, 12), (10, 12), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_13 : checkCanon 6 true 41 (9, 12) [(9, 12), (10, 12), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3_14 : checkCanon 6 true 42 (10, 13) [(10, 13), (10, 12), (10, 11), (10, 10)] = true := by
-  decide +kernel
-
-private theorem perron_p3List :
-    p3List.all (fun t => checkCanon 6 t.1 t.2.1 t.2.2.1 t.2.2.2) = true := by
-  simp only [p3List, List.all_cons, List.all_nil, Bool.and_true, perron_p3_0, perron_p3_1, perron_p3_2, perron_p3_3, perron_p3_4, perron_p3_5, perron_p3_6, perron_p3_7, perron_p3_8, perron_p3_9, perron_p3_10, perron_p3_11, perron_p3_12, perron_p3_13, perron_p3_14]
-
-theorem solution : OMA.R_mo_463658_R1.H3 :=
+lemma solution : OMA.R_mo_463658_R1.H3 :=
   solution_of_checks ⟨t_pats_valid, t_no_distant, t_touching, perron_p3List⟩
 
 end MO463658H3

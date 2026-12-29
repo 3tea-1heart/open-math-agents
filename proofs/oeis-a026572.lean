@@ -15,7 +15,7 @@ gives F_0^2 (1 - X)(1 - X - 4X^2) = 1 for F_0 = sum_n v(n, 0) X^n (`hF0`, `KL`).
 the diagonals then gives 2 X^s F_s = P_s + Q_s F_0 for explicit polynomials (`hF`). So F_0 satisfies
 a first-order differential equation in θ = X d/dX (`ode0`), and Mathar's recurrence is the
 differential equation L f = B for the target series f, an identity linear in F_0 (`ode`); its
-coefficient of X^n is the recurrence (`recur`). The square root of van Hoeij's generating function
+coefficient of X^n is the recurrence (`OMA.solution`). The square root of van Hoeij's generating function
 is (1 - X) F_0 (`hS`), which gives the generating function (`gf`).
 -/
 
@@ -29,13 +29,12 @@ open Finset PowerSeries
 noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
 
 lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
-  change coeff n (X * d⁄dX ℚ F) = _
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff_apply]
-  | succ n => simp [coeff_succ_X_mul, coeff_derivative, mul_comm]
+  cases n <;> simp [θ, Derivation.smul_apply, coeff_succ_X_mul, coeff_derivative, mul_comm]
+
+lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 :=
+  θ.map_natCast c
 
 lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
-lemma θ_C (c : ℚ) : θ (C c) = 0 := by simp [θ, Derivation.smul_apply]
 
 lemma coeff_mul_low (A B : ℚ⟦X⟧) (K : ℕ) (h : ∀ j ≤ K, coeff j B = 0) : coeff K (A * B) = 0 := by
   rw [coeff_mul]
@@ -54,6 +53,24 @@ lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G 
 lemma cc_ofNat (c : ℕ) [c.AtLeastTwo] :
     constantCoeff (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = OfNat.ofNat c := by
   rw [← map_ofNat C c, constantCoeff_C]
+
+/-- The polynomial sum_i cs_i X^i. -/
+noncomputable def pl (cs : List ℚ) : ℚ⟦X⟧ := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
+
+lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1) :
+    coeff n (pl cs * G) = ∑ i ∈ range cs.length, cs.getD i 0 * coeff (n - i) G := by
+  unfold pl
+  rw [sum_mul, map_sum]
+  refine sum_congr rfl (fun i hi => ?_)
+  rw [mem_range] at hi
+  rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul', if_pos (by omega)]
+
+lemma coeff_pl_big (cs : List ℚ) (n : ℕ) (h : cs.length ≤ n) : coeff n (pl cs) = 0 := by
+  unfold pl
+  rw [map_sum]
+  refine sum_eq_zero (fun i hi => ?_)
+  rw [mem_range] at hi
+  rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
 
 /-! ### The kernel root -/
 
@@ -122,34 +139,15 @@ lemma T_rec (i j : ℕ) (h1 : 2 ≤ j) (h2 : j ≤ 2 * i) :
 /-- The rows are symmetric. -/
 lemma T_sym (i j : ℕ) (h : j ≤ 2 * i) : T i (2 * i - j) = T i j := by
   induction i generalizing j with
-  | zero =>
-    obtain rfl : j = 0 := by omega
-    rfl
+  | zero => grind
   | succ i ih =>
-    rcases (show j = 0 ∨ j = 1 ∨ (2 ≤ j ∧ j ≤ 2 * i) ∨ j = 2 * i + 1 ∨ j = 2 * i + 2 by omega)
-      with hj | hj | hj | hj | hj
-    · subst hj
-      rw [Nat.sub_zero, T_top, T_zero]
-    · subst hj
-      rw [T_top1, T_one]
-    · have a1 : T i (2 * (i + 1) - j - 2) = T i j := by
-        rw [show 2 * (i + 1) - j - 2 = 2 * i - j by omega]
-        exact ih j (by omega)
-      have a2 : T i (2 * (i + 1) - j) = T i (j - 2) := by
-        rw [show 2 * (i + 1) - j = 2 * i - (j - 2) by omega]
-        exact ih (j - 2) (by omega)
-      have a3 : T i (2 * (i + 1) - j - 1) = T i (j - 1) := by
-        rw [show 2 * (i + 1) - j - 1 = 2 * i - (j - 1) by omega]
-        exact ih (j - 1) (by omega)
-      have hp : (i + 1 + (2 * (i + 1) - j)) % 2 = (i + 1 + j) % 2 := by omega
-      rw [T_rec i _ (by omega) (by omega), T_rec i j hj.1 hj.2, a1, a2, a3, hp]
-      ring
-    · subst hj
-      rw [show 2 * (i + 1) - (2 * i + 1) = 1 by omega, T_one,
-        show 2 * i + 1 = 2 * (i + 1) - 1 by omega, T_top1]
-    · subst hj
-      rw [show 2 * (i + 1) - (2 * i + 2) = 0 by omega, T_zero,
-        show 2 * i + 2 = 2 * (i + 1) by ring, T_top]
+    simp only [T]
+    by_cases h : 2 ≤ j ∧ j ≤ 2 * i
+    · have a := ih j (by omega)
+      have b := ih (j-1) (by omega)
+      have c := ih (j-2) (by omega)
+      grind
+    · grind
 
 /-- v(n, s) = T(n, n - s), the strings of the comment of A026568 that end at s (0 for s > n). -/
 def v (n s : ℕ) : ℕ := if s ≤ n then T n (n - s) else 0
@@ -162,37 +160,31 @@ lemma v_eqT (n s : ℕ) (h : s ≤ n) : v n s = T n (n - s) := by
 
 /-- The middle column: v(n+1, 0) = v(n, 0) + 2 v(n, 1), by the symmetry of the rows. -/
 lemma v_edge (n : ℕ) : v (n + 1) 0 = v n 0 + 2 * v n 1 := by
-  rcases n with _ | n
-  · decide
-  · have hs := T_sym (n + 1) (n + 2) (by omega)
-    rw [show 2 * (n + 1) - (n + 2) = n by omega] at hs
-    rw [v_eqT _ _ (by omega), v_eqT _ _ (by omega), v_eqT _ _ (by omega),
-      show n + 1 + 1 - 0 = n + 2 by omega, show n + 1 - 0 = n + 1 by omega,
-      show n + 1 - 1 = n by omega, T_rec (n + 1) (n + 2) (by omega) (by omega), if_pos (by omega),
-      show n + 2 - 2 = n by omega, show n + 2 - 1 = n + 1 by omega, ← hs]
-    ring
+  cases n with
+  | zero => decide
+  | succ n =>
+    have e := T_sym (n+1) (n+2) (by omega)
+    have h := T_rec (n+1) (n+2) (by omega) (by omega)
+    grind [v]
 
 /-- The strings off the middle: from an even value one may also stay. -/
 lemma v_rec (n s : ℕ) (hs : 1 ≤ s) :
     v (n + 1) s = v n (s - 1) + v n (s + 1) + (if s % 2 = 0 then v n s else 0) := by
-  rcases (show n + 1 < s ∨ s = n + 1 ∨ s = n ∨ s + 1 ≤ n by omega) with h | h | h | h
-  · rw [v_big _ _ h, v_big n (s - 1) (by omega), v_big n (s + 1) (by omega), v_big n s (by omega)]
-    simp
-  · subst h
-    rw [v_eqT _ _ le_rfl, Nat.sub_self, T_zero, show n + 1 - 1 = n by omega, v_eqT n n le_rfl,
-      Nat.sub_self, T_zero, v_big n (n + 1 + 1) (by omega), v_big n (n + 1) (by omega)]
-    simp
-  · subst h
-    obtain ⟨m, rfl⟩ : ∃ m, s = m + 1 := ⟨s - 1, by omega⟩
-    rw [v_eqT _ _ (by omega), show m + 1 + 1 - (m + 1) = 1 by omega, T_one, v_eqT _ _ (by omega),
-      show m + 1 - (m + 1 - 1) = 1 by omega, show m + 1 = m + 1 by rfl, T_one,
-      v_big _ (m + 1 + 1) (by omega), v_eqT _ (m + 1) le_rfl, Nat.sub_self, T_zero]
-    split_ifs with h <;> omega
-  · rw [v_eqT _ _ (by omega), v_eqT n (s - 1) (by omega), v_eqT n (s + 1) (by omega),
-      v_eqT n s (by omega), T_rec n (n + 1 - s) (by omega) (by omega),
-      show (n + 1 + (n + 1 - s)) % 2 = s % 2 by omega, show n + 1 - s - 2 = n - (s + 1) by omega,
-      show n + 1 - s - 1 = n - s by omega, show n + 1 - s = n - (s - 1) by omega]
-    ring
+  by_cases h : s < n
+  · have e := T_rec n (n+1-s) (by omega) (by omega)
+    grind [v]
+  rcases (show n < s ∨ s = n by omega) with h | rfl
+  · rcases (show s = n+1 ∨ n+1 < s by omega) with rfl|h
+    · simp [v,T_zero] <;> omega
+    · simp (disch := omega) only [v, if_neg]
+      split <;> omega
+  cases s with
+  | zero => omega
+  | succ s =>
+    have a := T_one s
+    have b := T_one (s+1)
+    unfold v
+    grind [T_zero]
 
 /-- The even and odd parts of the half row n as polynomials in z = y^2:
 alpha_n = sum_m v(n, 2m) z^m, beta_n = sum_m v(n, 2m + 1) z^m. -/
@@ -394,39 +386,24 @@ lemma hF3 : (2 * X ^ 3) * F 3 = (-1 + X + X ^ 2) + (1 - 2 * X - 2 * X ^ 2 + 3 * 
 /-- The middle column's differential equation, from F_0^2 R = c^2. -/
 lemma ode0 : (2 - 4 * X - 6 * X ^ 2 + 8 * X ^ 3) * θ (F 0) = (2 * X + 6 * X ^ 2 - 12 * X ^ 3) * F 0 := by
   have h := congrArg θ KL
-  simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C] at h
-  simp only [map_ofNat] at h
+  simp only [map_add, map_sub, θ.leibniz, smul_eq_mul, θ.leibniz_pow, θ_X, θ_ofNat, θ.map_one_eq_zero] at h
   linear_combination (F 0 * (1 - 2 * X - 3 * X ^ 2 + 4 * X ^ 3)) * h - (2 * (1 - 2 * X - 3 * X ^ 2 + 4 * X ^ 3) * θ (F 0) + F 0 * (-2 * X - 6 * X ^ 2 + 12 * X ^ 3)) * KL
 
-set_option maxHeartbeats 900000 in
 /-- Mathar's recurrence as a differential equation: L f = B. -/
-lemma ode : (1 - 3*X^1 - 4*X^2 + 13*X^3 + 5*X^4 - 12*X^5) * θ (F 3) + (3 - 8*X^1 - 12*X^2 + 30*X^3 + 11*X^4 - 18*X^5) * F 3 = (6*X^3 - 3*X^4) := by
-  have e1 : (2 * X ^ 3) * F 3 = (-1 + X + X ^ 2) + (1 - 2 * X - 2 * X ^ 2 + 3 * X ^ 3) * F 0 := hF3
-  have e2 : (6 * X ^ 3) * F 3 + (2 * X ^ 3) * θ (F 3) =
-      (X + 2 * X ^ 2) + (-2 * X - 4 * X ^ 2 + 9 * X ^ 3) * F 0 + (1 - 2 * X - 2 * X ^ 2 + 3 * X ^ 3) * θ (F 0) := by
-    have h := congrArg θ e1
-    simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C] at h
-    simp only [map_ofNat] at h
-    linear_combination h
+lemma ode : pl [1, -3, -4, 13, 5, -12] * θ (F 3) + pl [3, -8, -12, 30, 11, -18] * F 3 = pl [0, 0, 0, 6, -3] := by
+  have e1 := hF3
+  have e2 := congrArg θ e1
   have o1 := ode0
+  simp only [map_add,map_sub,θ.leibniz, smul_eq_mul,θ.leibniz_pow,θ_X,θ_ofNat,θ.map_one_eq_zero,map_neg] at e2
+  simp [pl, sum_range_succ, map_ofNat C]
   have hK : ((X ^ 3 * (4)) : ℚ⟦X⟧) ≠ 0 := mul_ne_zero (pow_ne_zero _ X_ne_zero) (ne_zero_of_constantCoeff (by simp [cc_ofNat]))
   apply mul_left_cancel₀ hK
-  linear_combination (2 * X - 18 * X ^ 3 - 8 * X ^ 4 + 36 * X ^ 5) * e1 + (2 - 6 * X - 8 * X ^ 2 + 26 * X ^ 3 + 10 * X ^ 4 - 24 * X ^ 5) * e2 + (1 - 3 * X - 3 * X ^ 2 + 11 * X ^ 3 + 3 * X ^ 4 - 9 * X ^ 5) * o1
+  linear_combination (2 * X - 18 * X ^ 3 - 8 * X ^ 4 + 36 * X ^ 5) * e1
+    + (2 - 6 * X - 8 * X ^ 2 + 26 * X ^ 3 + 10 * X ^ 4 - 24 * X ^ 5) * e2
+    + (1 - 3 * X - 3 * X ^ 2 + 11 * X ^ 3 + 3 * X ^ 4 - 9 * X ^ 5) * o1
 
 lemma u_a (m : ℕ) (hm : 3 ≤ m) : v m 3 = a m := by
   rw [v, if_pos hm, a]
-
-/-- Mathar's recurrence. -/
-theorem recur : ∀ n : ℕ, 8 ≤ n →
-    ((n : ℤ) + 3) * (a n : ℤ) + (-3 * (n : ℤ) - 5) * (a (n - 1) : ℤ) + 4 * (-(n : ℤ) - 1) * (a (n - 2) : ℤ) + (13 * (n : ℤ) - 9) * (a (n - 3) : ℤ) + (5 * (n : ℤ) - 9) * (a (n - 4) : ℤ) + 6 * (-2 * (n : ℤ) + 7) * (a (n - 5) : ℤ) = 0 := by
-  intro n hn
-  have h := congrArg (coeff n) ode
-  simp (disch := omega) only [add_mul, sub_mul, mul_assoc, neg_mul, map_add, map_sub, map_neg,
-    one_mul, ← map_ofNat C, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow,
-    coeff_θ, F, coeff_mk, if_pos, if_neg, u_a] at h
-  simp (disch := omega) [Nat.cast_sub] at h
-  qify
-  linear_combination h
 
 /-! ### The generating function -/
 
@@ -490,16 +467,17 @@ lemma gf : X ^ 3 * PowerSeries.mk (fun n => if 3 ≤ n then (a n : ℚ) else 0) 
   rw [hm, hS]
   linear_combination C (1 / 2 : ℚ) * hF3 - X ^ 3 * F 3 * h2
 
-/-- The block: van Hoeij's generating function, as the series sum_{n >= 3} a(n) x^n,
-and Mathar's recurrence. -/
-theorem conjecture :
-    X ^ 3 * PowerSeries.mk (fun n => if 3 ≤ n then (a n : ℚ) else 0) =
-        C (1 / 2 : ℚ) * ((-3 * X ^ 2 - X + 1) * S - 1 + X + X ^ 2) ∧
-    ∀ n : ℕ, 8 ≤ n →
-      ((n : ℤ) + 3) * (a n : ℤ) + (-3 * (n : ℤ) - 5) * (a (n - 1) : ℤ) + 4 * (-(n : ℤ) - 1) * (a (n - 2) : ℤ) + (13 * (n : ℤ) - 9) * (a (n - 3) : ℤ) + (5 * (n : ℤ) - 9) * (a (n - 4) : ℤ) + 6 * (-2 * (n : ℤ) + 7) * (a (n - 5) : ℤ) = 0 :=
-  ⟨gf, recur⟩
-
 end OMA.S_oeis_a026572
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a026572.main :=
-  OMA.S_oeis_a026572.conjecture
+open PowerSeries Finset OMA.S_oeis_a026572 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a026572.main := by
+  refine ⟨gf,?_⟩
+  intro n hn
+  have h := congrArg (coeff n) ode
+  rw [map_add, coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_big _ _ (by norm_num; omega)] at h
+  simp only [coeff_θ, F, coeff_mk, sum_range_succ, sum_range_zero, zero_add, List.getD_cons_zero,
+    List.getD_cons_succ, List.length_cons, List.length_nil, Nat.sub_zero] at h
+  simp (disch := omega) only [u_a] at h
+  simp (disch := omega) [Nat.cast_sub] at h
+  qify
+  linear_combination h

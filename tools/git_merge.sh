@@ -1602,6 +1602,29 @@ log_throttle_retry() {
     "$(date -u +%H:%M:%S)" "$1" "$slot" "${#REQS[@]}" >> "$log" || :
 }
 
+# A push that failed or was cut leaves the clock at its start + the push limit + 10 s (tools/merger_spacing.sh
+# writer_transport), so the next turn is that much later than after a good push: 28 Dec, up to 160 s for each of GitHub's
+# hung pushes, with 20 and more finished reviews waiting. .github/merger-failed-clock "on" or "on <expiry>": once main is
+# confirmed at the old commit, the gap counts from the start of that push instead. Only on our own stamp, only here, and
+# never less than the gap (or 91 s): a push that lands late meets the next one as another writer's would. Main is only
+# ever moved by a fast-forward from the main each push was built on, so at most one of the two lands on it.
+failed_push_clock() {
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-failed-clock" clock=${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}
+  local mode="" expiry="" extra="" before stamp rest current now start
+  [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${GITHUB_WORKSPACE:-} && -r $control ]] || return 1
+  { read -r mode expiry extra < "$control" || [[ -n $mode ]]; } || return 1
+  now=$(date +%s) && [[ $mode == on && -z $extra ]] || return 1
+  [[ -z $expiry ]] || { [[ $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )); } || return 1
+  declare -F merger_push_kill >/dev/null || return 1
+  read -r before stamp rest 2>/dev/null < "$clock.before" && read -r current 2>/dev/null < "$clock" || return 1
+  [[ $before =~ ^[0-9]+$ && $stamp =~ ^[1-9][0-9]{9}$ && $current == "$stamp" ]] || return 1
+  start=$(( stamp - $(merger_push_kill) - 10 ))
+  (( start >= before && start <= now )) || return 1
+  printf '%s\n' "$start" > "$clock.tmp" && mv -f "$clock.tmp" "$clock" || return 1
+  rm -f "$clock.before"
+  echo "group push: the next turn counts from this push's start, $(( stamp - start )) s earlier" >&2
+}
+
 # Keep the original file turn when a fresh publication attempt fits inside
 # this worker's deadline. One expired or previously retried row must not
 # discard its peers. Rebuild every retained result on fresh main and heads.
@@ -2282,6 +2305,7 @@ lead() {
               elif [[ $last_observed_main == "$MAIN" ]]; then
                 log_push_failure "$shared_rc" unmoved
                 if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
+                failed_push_clock || :
                 retry_shared_group transport-base-confirmed
                 return 0
               elif (( main_passed )); then

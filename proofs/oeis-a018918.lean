@@ -1,6 +1,14 @@
 import OMAStatements.S_oeis_a018918
 import Mathlib.Tactic.IntervalCases
 
+/-!
+Credit: @eliayousf for the original proof in PR #27642, Apache-2.0.
+Source: https://oeis.org/A018918
+Adapted by JB-EE with OpenAI Codex.
+Expand the factored denominator directly at each coefficient. Both the
+recurrence and the generating function then follow from the same shift.
+-/
+
 open OMA.S_oeis_a018918 PowerSeries
 
 def c : ℕ → ℤ
@@ -51,10 +59,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a018918.main := by
     simp [key, c]
     ring
   ext n
-  rw [show ((1 - X) * (1 - 2 * X + X ^ 2 - X ^ 3) : ℤ⟦X⟧) =
-      1 - C 3 * X ^ 1 + C 3 * X ^ 2 - C 2 * X ^ 3 + X ^ 4 by simp; ring,
-    show (3 - 3 * X + 2 * X ^ 2 - X ^ 3 : ℤ⟦X⟧) = C 3 - C 3 * X ^ 1 + C 2 * X ^ 2 - X ^ 3 by simp]
-  simp only [sub_mul, add_mul, mul_assoc, map_add, map_sub,
-    coeff_C_mul, coeff_X_pow_mul', coeff_C, coeff_X_pow]
-  rcases n with _ | _ | _ | _ | k <;> simp [key, c]
+  rcases n with _ | _ | _ | _ | k <;>
+    simp [sub_mul, add_mul, mul_add, mul_sub, mul_assoc, pow_succ', two_mul,
+      show (3 : ℤ⟦X⟧) = 1 + 1 + 1 by norm_num, coeff_X, key, c]
   ring
